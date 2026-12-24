@@ -13,7 +13,7 @@ import lab, halls  # noqa: E402
 from kit import clip, area2  # noqa: E402
 from inside import Inside, Looks  # noqa: E402
 
-L = [-0.95, 2.05, 5.05, 8.05]; TOP = 11.05; LV = L + [TOP]; PAR = 0.5; low = -3.2; MID_ROOF = L[3] - 0.1
+L = [-0.95, 2.05, 5.05, 8.05]; TOP = 11.05; LV = L + [TOP]; PAR = 0.5; low = -3.2; MID_ROOF = L[3] - 0.03
 h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street
 TAN, CREAM, COPE = "stucco#a29e89@0.45", "concrete#b9b4a4@0.35", "concrete#aca797@0.35"  # TAN is what the shared parts call the wall: here grey render
 ORANGE, TURQ, TEAL, MAROON = "canvas#c9662a@0.15", "paint#33302c@0.15", "paint#8a5a5c@0.15", "paint#5a1a26@0.15"

@@ -6,7 +6,7 @@ VF, gz, zl = grandstair(10, 10, 5.4, ROUGH, BRICK, "concrete#b7b1a3@0.35", run=0
 CZ, CL, CV = L[1] + 3.02, 9.1, 3.75; legs = {}  # the canopy: how high, how long, half how wide
 for i, v in enumerate((2.6, 5.7, 8.6)):
     for o in (-1, 1):
-        c = P_(o * 3.45, v); g = land(*c) - 0.3; p = kit.panel(f"leg.{i}.{(o + 1) // 2}", "column", "steelBeam", (*c, (g + CZ - 0.3) / 2), P_.angle, 0, (0.18, CZ - 0.3 - g, 0.18), 0); t = (CZ - 0.3 - g) / 2; p.mesh(None).box((-0.09, -0.09, -t), (0.09, 0.09, t), DARKC, "z- z+"); p.mesh(None).box((-0.16, -0.16, -t), (0.16, 0.16, -t + 0.34), CREAM, "z-"); legs[i, o] = p.name
+        c = P_(o * 3.45, v); g = land(*c) - 0.3; p = kit.panel(f"leg.{i}.{(o + 1) // 2}", "column", "steelColumn", (*c, (g + CZ - 0.3) / 2), P_.angle, 0, (0.18, CZ - 0.3 - g, 0.18), 0); t = (CZ - 0.3 - g) / 2; p.mesh(None).box((-0.09, -0.09, -t), (0.09, 0.09, t), DARKC, "z- z+"); p.mesh(None).box((-0.16, -0.16, -t), (0.16, 0.16, -t + 0.34), CREAM, "z-"); legs[i, o] = p.name
 def canopy():
     for i, (v0, v1) in enumerate(((0.02, 4.15), (4.15, 7.15), (7.15, CL))):
         a, e = P_(-CV, v0), P_(CV, v1); x0, x1, y0, y1 = min(a[0], e[0]), max(a[0], e[0]), min(a[1], e[1]), max(a[1], e[1])

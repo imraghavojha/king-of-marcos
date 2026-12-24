@@ -66,7 +66,7 @@ def pile(n0, n1):
             z = -hh / 2 + i * LT; dx, dy, t = q.uniform(-0.07, 0.07), q.uniform(-0.07, 0.07), q.uniform(-0.03, 0.03); F = lab.Frame(dx, dy, t)
             for o in (-1, 1): c = q.choice(NAVY); F.box(m, (o * 0.52 - 0.5, -1.0, z + 0.012), (o * 0.52 + 0.5, 1.0, z + LT), c, "z-" if i else ""); F.box(m, (o * 0.52 - 0.505, -1.005, z + LT * 0.5 - 0.006), (o * 0.52 + 0.505, 1.005, z + LT * 0.5 + 0.006), "canvas#c9c4b4@0.2", "z- z+")
     return draw
-for i in range(4): ob("bigbed", E, BX, 0.0, 1, 2.1, 2.05, BH / 4, pile(i * 5, i * 5 + 5), 0.0, SET, "woodPost", z=L[1] + BH / 4 * i, force=True, health=160)
+for i in range(4): ob("bigbed", E, BX, 0.0, 1, 2.1, 2.05, BH / 4, pile(i * 5, i * 5 + 5), 0.0, SET, "woodPost", z=L[1] + BH / 4 * i, force=True, health=160, **({"supports": kit.panels[-1].name} if i else {}))
 m = on(E, BX, -1.4, 1); m.lathe([(0.0, 0.0), (0.09, 0.03), (0.12, 0.12), (0.09, 0.21), (0.0, 0.24)], (BX - 0.55, -1.38, L[1]), "steel#3b3d40@0.3", 10)  # what was under the lowest one: a cannon ball
 def royal(m, w, d, hh):
     """His sheets, his crown, a heaven of maroon cloth on four pikes."""
@@ -91,7 +91,7 @@ n_ = math.hypot(1.24, 0.23); up_ = (0, 0.23 / n_, 1.24 / n_)
 for word, z, hh_, c_ in (("SILENCE", 0.36, 0.13, "paint#7d2430@0.1"), ("THE KING", 0.14, 0.1, "paint#26221e@0.1"), ("SLEPT BADLY", -0.05, 0.085, "paint#26221e@0.1"), ("REWARD FOR THE PEA", -0.33, 0.055, "paint#7d2430@0.1")): y = -(0.02 + 0.23 * (0.62 - z) / 1.24 + 0.006); m.text(word, (0, y, z), hh_, c_, 0.003, right=(1, 0, 0), up=up_, fit=0.66)
 for x, y, t in ((-9.4, -4.2, 0.3), (-9.9, 8.4, 1.0)): kitbag(E, x, y, 1, t, 1)
 pikes(E, XB_ - 0.09, -3.2, 1, "u-", 4); pikes(E, XB_ - 0.09, 6.4, 1, "u-", 4); shield_on(E, XB_ - 0.09, -4.6, "u-", 1, 1.7, 0.42); shield_on(E, XB_ - 0.09, 7.9, "u-", 1, 1.7, 0.42)
-m = on(E, XB_ - 0.8, -6.6, 1); m.text("STERRY", (XB_ - 0.085, -6.6, L[1] + 1.35), 0.62, "paint#efe9dc@0.1", 0.03, right=(0, -1, 0), fit=3.2)
+m = on(E, XB_ - 0.8, -6.6, 1); m.text("STERRY", (XB_ - 0.085, -7.2, L[1] + 1.35), 0.62, "paint#efe9dc@0.1", 0.03, right=(0, -1, 0), fit=3.2)
 
 # ---- Seats and what goes with them.
 couch(E, -19.1, 6.6, 1, math.pi / 2, ORANGE, 2.6); couch(E, -19.1, 9.3, 1, math.pi / 2, "canvas#5f6b4c@0.2", 1.9); low_table(E, -17.8, 7.4, 1, 1.1, 0.6, math.pi / 2, 3); couch(E, -16.6, 9.9, 1, 0, ORANGE, 1.9); tree(E, -15.6, 5.4, 1, 1.9, 9); board(E, 0.0, 7.9, 1, 1.6, 0.85, 4, 0, 51, "packed"); board(E, 0.2, -7.8, 1, 1.6, 0.85, 4, 0, 52)
