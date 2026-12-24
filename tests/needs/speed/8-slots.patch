@@ -1,0 +1,31 @@
+diff --git a/src/sim/slots.ts b/src/sim/slots.ts
+index 44e1a29a..f1b77ae4 100644
+--- a/src/sim/slots.ts
++++ b/src/sim/slots.ts
+@@ -19,11 +19,21 @@ export function open(g: Game, units: readonly UnitId[]) {
+   if (v.count > v.id.length / 4 && !units.some((u) => FRESH.has(u))) {
+     const taken = new Uint8Array(v.count);
+     for (const q of g.s.acts.squads) taken.fill(1, q.first, q.first + q.count);
+-    for (let i = 0, run = 0; i < v.count; i++) {
+-      const free =
+-        !taken[i] && a.hp[i] <= 0 && v.phase[i] >= 1 && away(g, v.x[i], v.z[i]) > 45 && hidden(g, v.x[i], v.y[i], v.z[i]);
+-      run = free ? run + 1 : 0;
+-      if (run < n) continue;
++    // Whether anybody can see a man takes dozens of lines of sight. So that is asked last, only where enough of them lie side by side,
++    // and from the last one on: if he is in view, no group can lie across him.
++    const free = (i: number) => !taken[i] && a.hp[i] <= 0 && v.phase[i] >= 1 && away(g, v.x[i], v.z[i]) > 45;
++    // From `from` on all of them are free, and nobody sees those before `known`.
++    for (let i = 0, from = 0, known = 0; i < v.count; i++) {
++      if (!free(i)) from = i + 1;
++      if (i - from + 1 < n) continue;
++      const least = Math.max(from, known);
++      let j = i;
++      while (j >= least && hidden(g, v.x[j], v.y[j], v.z[j])) j--;
++      if (j >= least) {
++        from = j + 1;
++        known = i + 1;
++        continue;
++      }
+       a.run = [i - n + 1, i + 1];
+       return i - n + 1;
+     }

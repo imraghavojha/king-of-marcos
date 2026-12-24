@@ -238,3 +238,18 @@ times each, and a step counts with its least time.
 | 14-office-hours.1 | 1.29 → 1.28 | 53 → 51 | 3 → 2 | 1 → 1 |
 
 Steps in which somebody looks for a post: 22 → 4, 18 → 5, 17 → 5 (mission 13), 15 → 4 (mission 10), 15 → 9 (mission 14) ms.
+
+## 8. Room among the fallen — `8-slots.patch` (`src/sim/slots.ts`)
+
+Once a quarter of the army's slots is taken, a new group gets those of men who fell long ago where nobody looks. `open()` drew the lines of sight to every one of them, up to
+72 each, also where there was no room for the whole group anyway. Now everything cheap is asked first, and the lines of sight only where enough lie side by side, from the last one
+on. `slots.ts` asks both 4000 times with armies fallen anywhere: always the same slots, 9.0 → 1.0 million lines of sight in mission 2, 14.2 → 0.9 in mission 14. (In mission 4
+it says nothing: its ground is too small for anybody to be far enough away.)
+
+The same game to the last digit in all 50 recordings. Three recordings played in turns, three times each, a step counts with its least time:
+
+| recording | mean step, ms | the steps that place somebody, ms |
+|---|---|---|
+| 02-toll-road.0 | 1.44 → 1.42 | 15 → 5, 7 → 3, 7 → 4 |
+| 02-toll-road.2 | 1.40 → 1.36 | 14 → 7, 7 → 3, 6 → 3 |
+| 14-office-hours.0 | 1.35 → 1.29 | 8 → 5, 8 → 6 |

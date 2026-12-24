@@ -1,5 +1,5 @@
 state: ready
-step: points 1 to 7 are ready. Going on with the last long steps and the final tables
+step: points 1 to 8 are ready. Last: the final tables
 
 ## Take over
 
@@ -12,6 +12,7 @@ One commit and one patch per point, tables in `tests/needs/speed/README.md`. All
 5. `tests/needs/speed/5-restart-rest.patch` (`src/sim/floors.ts`, `world.ts`, `population.ts`, `director.ts`): the rest of a restart. The same game to the last digit.
 6. `tests/needs/speed/6-ground.patch` (`src/shared/height.ts`, `src/sim/world.ts`): the height of the ground beside ramps, stairs and dams, three times faster. The same game to the last digit.
 7. `tests/needs/speed/7-same-way.patch` (`src/sim/land.ts`, `choice.ts`, `population.ts`): looking for a post along the players' way searches the city once and not six times. 15 to 22 ms → 4 to 9. The same game to the last digit.
+8. `tests/needs/speed/8-slots.patch` (`src/sim/slots.ts`): room for a new group among the fallen, with a tenth of the lines of sight. 15 → 5 ms. The same game to the last digit.
 
 ## Tested
 
