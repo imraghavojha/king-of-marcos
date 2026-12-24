@@ -1,11 +1,11 @@
 state: working
-step: the trial “seen and pressed”: all moments are there, the other 96 games are running
+step: the trial “seen and pressed”: all moments are there, the other games are running
 
 ## The trial “seen and pressed”: which part is there
 
 Measured on 922d1fe6 (`cloud/trial-seen-and-pressed`), a clean checkout, nothing repaired. Everything lies in `tests/needs/seen-and-pressed/`.
 
-- **Games:** 32 of 128 in `press.jsonl`, the lines as they were printed; the first 32 are the ones asked for first. All with KOM_HOLD=off and KOM_PULL=0; KOM_PRESS stands in each line as `press`, and `press-settings.tsv` has all three variables for each line number.
+- **Games:** 64 of 128 in `press.jsonl`, the lines as they were printed; the first 32 are the ones asked for first. All with KOM_HOLD=off and KOM_PULL=0; KOM_PRESS stands in each line as `press`, and `press-settings.tsv` has all three variables for each line number.
 - **Moments (a),** KOM_HOLD=off KOM_PULL=0 KOM_PRESS=0: `moments-a.txt`, the whole output, exit code 1.
 - **Moments (b),** KOM_HOLD=both KOM_PULL=0 KOM_PRESS=0: `moments-b.txt`, the whole output, exit code 1.
 - **Moments (c),** KOM_HOLD=both KOM_PULL=60 KOM_PRESS=0: `moments-c.txt`, the whole output, exit code 1.
