@@ -1,15 +1,15 @@
 state: done
-step: whole brief finished. Merged with build 68df753. Three patches wait for their owners, one of them a bug in mission 09
+step: whole brief finished. Merged with build 3f38f4c. Three patches, one of them for a bug in mission 09
 ## Take over
-- `src/sim/groups/`, `tests/sim/groups-*.ts`, `content/missions/yard/groups.ts`. `nest.ts` and its line in `index.ts` are yours and unchanged. Nothing outside of these was touched. You have the state of `e9abf43`; everything since then is better at showing its idea, and **two things were wrong in between** (engineers stood about instead of building, and the drum of mission 6 waited for nobody; your own tests found both): take the tip of the branch, not a commit on the way.
-- Tip against `e9abf43`: men stand straight behind the big shields and the front waits for them; fewer roles end a group when they are gone;  phases have names your sound knows. Giving up was called `loose` and sounded like a bow being drawn. It is called `apart` now.
+- `src/sim/groups/`, `tests/sim/groups-*.ts`, `content/missions/yard/groups.ts`. `nest.ts` and its line in `index.ts` are yours and unchanged. Nothing outside of these was touched. You have the state of `e9abf43`; everything since then is better at showing its idea, and **two things were wrong on the way** (engineers stood about instead of building, and the drum of mission 6 waited for nobody; your own tests found both): take the tip of the branch, not a commit on the way.
+- Tip against `e9abf43`: men stand straight behind the big shields and the front waits for them; fewer roles end a group when they are gone; phases have names your sound knows. Giving up was called `loose` and sounded like a bow being drawn. It is called `apart` now.
 - Your line in `ground.ts` (errands out of sight) is in, with a test that fails without it.
 - To try: `?mission=yard-shields`, `yard-drum`, `yard-riders`, `yard-engineers`, `yard-hooks`, `yard-archers`, `yard-falcon`, `yard-smoke`.
 - For whoever writes the next plan: the last section of `src/sim/groups/README.md`.
 ## Tested
 - Groups: 112 tests, green. For each group one where it works and one for every way to break it, the same after a restore, somebody who joins late, one to four players, fair from the player's side (warning, at most one thing that takes control). With each patch alone and with `ready` and `men` together: green.
-- All test files of the repository, the build against my branch: the same 19 fail on both sides (some because this machine lacks parts of the built assets), 1215 pass there and 1221 here.
-- `npm run lab`, all 16 missions, 256 games each: 244 finished on the build and 244 with my branch, mission by mission the same, with the same problems. With `ready` and `men` 242; the one game of mission 13 that hangs has no group near it. The build has my groups of `e9abf43` in it. Against a build with no groups at all I compared earlier, and no difference could be shown there either.
+- All test files of the repository on this build (3f38f4c), without and with my branch: the same 21 fail on both sides (some because this machine lacks parts of the built assets), 1264 pass there and 1270 here.
+- `npm run lab`, all 16 missions, 256 games each, **played on the build before this one (68df753)**, as were the numbers below: 244 finished on the build and 244 with my branch, mission by mission the same, with the same problems. With `ready` and `men` 242; the one game of mission 13 that hangs has no group near it. The build has my groups of `e9abf43` in it. Against a build with no groups at all I compared earlier, and no difference could be shown there either.
 - `lab numbers`, 13 missions, 52 games each, what the bots got to see:
 
 | | groups formed | main act shown | down in 10 min |
@@ -20,7 +20,7 @@ step: whole brief finished. Merged with build 68df753. Three patches wait for th
 
   All eight kinds came. Main acts on my branch: drum 8, shields 7, engineers 4, riders 2, archers 1, falcon 1, **hooks 0, smoke 0**: these two form, but are beaten or left behind before the throw or the rush.
 - Forms when the director sends it between houses, distance to the player, eight games each: 4 to 16 m as it is, 21 to 34 m with `ready.patch`.
-- Cost, 300 awake men and four players, p95 of a tick: 1.33 ms without groups, 1.39 to 1.42 with three to five at once, 1.57 with ten at once (over the 1.5 allowed, but no mission has ten). About 0.7 KB of state for each group.
+- Cost, 300 awake men and four players: bands and groups take 1.5 to 2.9 % of a tick with one to five of them at once, about 0.03 ms. A whole tick, p95: 1.37 to 1.41 ms without groups on this build, 1.32 to 1.62 with them, depending on how the fight goes. **So single fights are over the 1.5 allowed**, and the build alone is close to it. At most 0.7 KB of state for each group.
 - 200 games with random goals, places and players: no crash, no broken number.
 ## Pictures, please
 Each of the eight yards, player at [1458.5, -37, -240] looking north, 16:00, clear, 45 s of film with sound. They come 3 s after the start, from 38 m. What I want to know:
@@ -42,7 +42,7 @@ Also:
 ## Open
 - **I cannot judge whether it is fun, how it looks or how it sounds.** Nothing was rendered or heard. The tests show that it works and is fair, nothing more.
 - In the open at 28 m a good shot still beats some of them before they have done anything: of 12 games each, engineers finished a wall in 5 and riders charged in 4, even with `men.patch`. They need corners.
-- Groups are rare: less than one in a game of eight minutes, and only about half of them get to their main act. On open ground a test proves each of them; in the missions `hooks` and `smoke` have not shown theirs once on this branch. If you want to see more of them, the lever is the director's limits, not the plans.
+- Groups are rare: less than one in a game of eight minutes, and 43 of them showed 23 main acts, several of these from the same group. On open ground a test proves each of them; in the missions `hooks` and `smoke` have not shown theirs once on this branch. If you want to see more of them, the lever is the director's limits, not the plans.
 - A small effect on "big moments" that fail in the lab cannot be excluded: one other random number changes as many of them as the groups do.
 - When a group breaks, those who come back are ordinary soldiers.
 - Not built: meat for the dogs, taking a horse, naming the officer, stakes and platforms, wind other than storm, arrows on a fixed place.
