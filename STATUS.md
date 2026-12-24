@@ -1,18 +1,20 @@
 state: working
-step: which part of the walk makes the missions harder alone: b588af37 is played (table below), now one part taken back at a time in scratch copies
+step: which part of the walk makes the missions harder alone: all five parts are played once (table below), none of them is it. Now 558fd3ea and 28841ca6 with the same seeds, and four more seeds
 
 ## Alone: downs in ten minutes, by part
 tools/lab/zz-acts.ts, one player, seeds 1 to 4, mission 10, 11, 13. In brackets the number of downs. Four games are few: with five downs the true value can be anything from half to twice as much.
 
-| | 10 | 11 | 13 | all three |
-|---|---|---|---|---|
-| ec0bb15b, 28841ca6, 558fd3ea, as you wrote | 0.8, 0.8, 3.8 | 3.8, 5.2, 7.3 | 0.0, 2.6, 5.3 | |
-| **b588af37** | 1.0 (5) | 4.2 (21) | 1.6 (8) | 2.3 (34) |
-| b588af37, soldiers without `hurry` | playing | | | |
-| b588af37, player with PUSH.rest = 1 | playing | | | |
-| b588af37, `heed` as on ec0bb15b | playing | | | |
-| b588af37, soldiers lose nothing on stairs | playing | | | |
-| b588af37, the lab's player as on 28841ca6 | playing | | | |
+| | 10 | 11 | 13 | all three, and the range chance allows | squad:7 damage / squad:17 sides, 200 seeds |
+|---|---|---|---|---|---|
+| ec0bb15b, 28841ca6, 558fd3ea, as you wrote | 0.8, 0.8, 3.8 | 3.8, 5.2, 7.3 | 0.0, 2.6, 5.3 | | 65.7 / 1.38 on ec0bb15b |
+| **b588af37** | 1.0 (5) | 4.2 (21) | 1.6 (8) | 2.3 (34), 1.7 to 2.9 | 65.3 / 1.37 |
+| soldiers without `hurry` | 2.6 (13) | 4.9 (26) | 0.0 (0) | 2.9 (39), 2.1 to 3.7 | 59.9 / 1.23 |
+| player with PUSH.rest = 1 | 2.8 (14) | 3.5 (15) | 0.8 (3) | 2.4 (32), 1.8 to 3.1 | 65.3 / 1.37 |
+| `heed` as on ec0bb15b (10 ticks for 12) | 1.0 (5) | 4.9 (23) | 2.4 (11) | 2.7 (39), 2.3 to 3.2 | 66.9 / 1.39 |
+| soldiers lose nothing on stairs | 2.7 (13) | 4.9 (29) | 0.2 (1) | 2.9 (43), 2.3 to 3.6 | 65.3 / 1.37 |
+| the lab's player as on 28841ca6 | 1.2 (6) | 5.1 (27) | 3.0 (17) | 3.1 (50), 2.8 to 3.4 | not touched |
+
+The range is nine out of ten draws of twelve games from the twelve that were played. **No part taken back makes it easier: all five are as hard as b588af37 or harder, and all ranges overlap.** So far none of the four numbers is the cause. Single games decide the sums: the boss in `court` of mission 10 alone gives 3 to 10 downs in four games.
 
 **b588af37 is much nearer to ec0bb15b than to 558fd3ea.** I play 558fd3ea with the same seeds too, to see whether we measure the same thing.
 The last two lines are my addition: soldiers on stairs and the lab's own player (tools/lab/players.ts, he brakes before the end of his way) changed between 28841ca6 and 558fd3ea as well.
