@@ -3,10 +3,9 @@ import math
 
 import plant as pl
 from heraldry import hang, sandbags, standard
-from modern import carton, desk
-from plant import BLACK, BRASS, GREEN, GREY, IRON, PAPER, RED, RUST, STEEL, WHITE, WOOD, YELLOW, put
+from plant import BLACK, GREY, IRON, PAPER, RED, RUST, STEEL, WHITE, WOOD, YELLOW, put
 from shell import rnd
-from shops import embers, papers, shield, spears, sword
+from shops import embers
 
 PI = math.pi; F, L, C, D, T = -0.5, 1.1, 2.4, 4.9, 9.2
 FOAM, COLD, WARM, BODY = "canvas#2b2d2e@0.35", "paint#41607a@0.3", "paint#7a8f6a@0.3", "paint#8c9a9e@0.3"
@@ -108,7 +107,7 @@ def deck(h, slats):
     xm = x0 + g * 2.5; screen("sc.n2", xm, yn - 0.1, g, N, 7.6, T, 2).props["supports"] = "sc.n1"; p = kit.panel("hoist", "column", "steelColumn", (x1 - 0.08, yn - 0.1, (D + 7.6) / 2), 0, 0, (0.16, 7.6 - D, 0.16), 3); m = p.mesh((0, 0, 0)); m.box((x1 - 0.16, yn - 0.18, D), (x1, yn - 0.02, 7.6), "paint#6f6a5a@0.35"); m.beam((xm, 2.4, 7.5), (xm, 6.0, 7.5), 0.12, 0.2, YELLOW); m.box((xm - 0.12, 5.4, 7.1), (xm + 0.12, 5.75, 7.42), RED); pl.chain(m, (xm, 5.55, 7.1), (xm, 5.55, 3.4)); m.lathe([(0.02, -0.2), (0.09, -0.14), (0.09, -0.04), (0.03, 0.03), (0, 0.03)], (xm, 5.55, 3.4), IRON, 8); m.beam((xm - 1.25, yn - 0.12, D + 1.0), (xm - 0.3, yn - 0.12, D + 1.0), 0.05, 0.05, YELLOW)
     [screen(f"sc.e{i}", x1 - 0.1, y, w, E, 7.5) for i, (y, w) in enumerate(((-1.8, 3.3), (1.5, 3.3)))]; screen("sc.e2", x1 - 0.1, 3.8, 1.3, E, 7.5).props["supports"] = "sc.e1"
     m = b.on(0, 3.4, D); [m.box((-4.9 + i * 0.12, 3.95, D), (-4.82 + i * 0.12, 4.2, D + 1.3), ("paint#5b6f66@0.5", "paint#6f8078@0.5")[i % 2], "z-") for i in range(8)]; pl.bucket(m, -3.6, 4.0, D); m.box((-3.2, 3.8, D), (-2.5, 4.15, D + 0.35), "paint#c06a3a@0.35", "z-")
-    kit.light((-0.95, -0.2, 7.9), "#ffe2bd", 900, 8, "main"); kit.light((0.9, 3.4, 7.4), "#ffe2bd", 900, 8, "main"); m = kit.panels[-1].mesh((0, 0, 0)); [m.lathe([(0.0, -0.1), (0.1, -0.08), (0.11, 0.04), (0, 0.06)], q, "paint#fff0cf@0!0.6", 10) for q in ((2.5, 3.3, 7.6),)]
+    kit.light((-0.95, -0.2, 7.9), "#ffe2bd", 900, 8, "main"); kit.light((0.9, 3.4, 7.4), "#ffe2bd", 900, 8, "main"); m = next(p for p in kit.panels if p.name == "hoist").mesh((0, 0, 0)); [m.lathe([(0.0, -0.1), (0.1, -0.08), (0.11, 0.04), (0, 0.06)], q, "paint#fff0cf@0!0.6", 10) for q in ((2.42, 4.2, 7.45),)]
 
 
 def yard(h, site, f_n, f_nb, f_sb, f_e):

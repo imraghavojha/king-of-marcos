@@ -13,7 +13,7 @@ import plant as pl  # noqa: E402
 from halls import Hall  # noqa: E402
 from hillside import Site  # noqa: E402
 from modern import BRONZE, flat, leaves  # noqa: E402
-from plant import BLACK, GREY, IRON, STEEL, YELLOW, put  # noqa: E402
+from plant import IRON, YELLOW  # noqa: E402
 from shell import Front  # noqa: E402
 
 PI = math.pi; F, L, C, D, T = -0.5, 1.1, 2.4, 4.9, 9.2  # machine floor and yard, south landing, catwalk, tower deck, top of the louvres
