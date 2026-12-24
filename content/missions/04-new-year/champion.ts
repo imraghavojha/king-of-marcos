@@ -131,15 +131,20 @@ export function champion(ctx: MissionContext): boolean {
     }
     a.hp[i] = c.champion = 240;
   }
-  if (a.hp[i] <= 0) {
+  // Before he has knelt nothing kills him: blow() takes it back and counts it, if it counts.
+  if (a.hp[i] <= 0 && c.yield !== undefined) {
     mark(ctx, 'champion/dead');
     cue(ctx, 'champion/dead');
     hush(ctx, 2.5);
     return false;
   }
   if (c.yield !== undefined) return lost(ctx, i);
+  // Blows cost everybody else their nerve.
+  a.morale[i] = 100;
+  a.panic[i] = 0;
   const crew = standing(ctx);
   if (!crew.length) {
+    if (a.hp[i] <= 0) blow(ctx, i);
     go(ctx, i, v.x[i], v.z[i]);
     return false;
   }
@@ -446,7 +451,7 @@ function blow(ctx: MissionContext, i: number): (PlayerState & { harried?: boolea
   void z;
   if (!open) {
     // Plate: he does not even turn his head. A blow that only rings must not hold him up either.
-    a.stun[i] = 0;
+    a.stun[i] = a.flinch[i] = 0;
     a.vx[i] = a.vz[i] = 0;
     if (c['ch/mode'] !== DOWN) a.wind[i] = Math.max(a.wind[i], c.swing ?? 0);
   }

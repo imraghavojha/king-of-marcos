@@ -48,6 +48,7 @@ uniform vec3 uCorner; uniform float uScale;
 #ifdef CARS
 uniform sampler2D uTable; uniform int uFirst;
 #endif
+invariant gl_Position;
 #ifdef DEPTH
 uniform mat4 uLight;
 #else

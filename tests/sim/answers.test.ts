@@ -12,9 +12,8 @@ test('every answer is told once: a soldier shouts and lifts his arm, and a secon
     const log = play(g, 420, (l) => l.some((x) => x.phase === 'says ' + line), () => {
       look(g, id);
       if (army(g).said.includes(id) && !shout) {
-        const b = army(g).bearers.find((o) => o.id === id);
-        // What is drawn, not what is noted.
-        if (b?.slots.some((i) => ANIMS[g.s.army.view.anim[i]] === 'cheer')) shout = g.s.time;
+        // What is drawn, not what is noted. Two groups may carry it, and either may have the man who shouts.
+        if (army(g).bearers.some((b) => b.id === id && b.slots.some((i) => ANIMS[g.s.army.view.anim[i]] === 'cheer'))) shout = g.s.time;
       }
     });
     const seen = has(log, `answer/${id}/seen`),

@@ -14,13 +14,16 @@ export interface LeanLook {
 }
 export interface Lit { apply(p: Program): void }
 
-interface Shape { vao: WebGLVertexArrayObject; buffers: Map<string, { gl: WebGLBuffer; version: number; size: number }>; index: WebGLBuffer | null; indexType: number; count: number; keys: string; box: THREE.Sphere }
+/** One list of numbers on the chip. Many shapes may read it: a car's levels share their corners. */
+interface Store { gl: WebGLBuffer; version: number; size: number; users: number }
+interface Shape { vao: WebGLVertexArrayObject; /** What each attribute was bound to. */ buffers: Map<string, { source: object; store: Store }>; index: Store | null; indexSource: object | null; indexType: number; count: number; keys: string; box: THREE.Sphere }
 interface Item { object: THREE.Mesh; material: THREE.Material; group: { start: number; count: number } | null; key: number; far: number }
 const AT: Record<string, number> = { position: 0, normal: 1, uv: 2, color: 3, skinIndex: 4, skinWeight: 5, look: 11, size: 12, finish: 13, tint: 3, extra: 11, info: 3, slot: 11, under: 12, phaseHeatFadeFlip: 11, sootColor: 12, burstState: 11, burstTint: 12, burstMorph: 13, place: 11, age: 3 };
 const FLAGS = { SKIN: 1, INSTANCED: 2, MAP: 4, VCOLOR: 8, GLOW: 16, CUT: 32, PIECE: 64, FINISH: 128, MORPH: 256 } as const;
 
 export class Bridge {
   private readonly gl: GL; private readonly shapes = new WeakMap<THREE.BufferGeometry, Shape>(); private readonly pictures = new WeakMap<THREE.Texture, { gl: WebGLTexture; version: number }>(); private readonly programs = new Map<number, Program>();
+  private readonly stores = new WeakMap<object, Store>();
   private readonly bones = new WeakMap<THREE.Skeleton, { gl: WebGLTexture; rows: number; stamp: number }>(); private readonly morphs = new WeakMap<THREE.BufferGeometry, { gl: WebGLTexture; width: number; count: number } | null>();
   private readonly solid: Item[] = []; private readonly clear: Item[] = []; private readonly casters: Item[] = []; private stamp = 0;
   private readonly white: WebGLTexture; private readonly sphere = new THREE.Sphere(); private readonly m = new THREE.Matrix4(); private readonly f32 = new Float32Array(16); private readonly color = new THREE.Color(); private readonly flat = new Float32Array(76 * 16);
@@ -74,25 +77,25 @@ export class Bridge {
   private shape(g: THREE.BufferGeometry): Shape {
     const { gl } = this; let s = this.shapes.get(g); const a = g.attributes as Record<string, THREE.BufferAttribute>;
     if (!s) {
-      const vao = gl.createVertexArray()!; s = { vao, buffers: new Map(), index: null, indexType: gl.UNSIGNED_SHORT, count: 0, keys: '', box: new THREE.Sphere() }; this.shapes.set(g, s); g.addEventListener('dispose', () => this.forget(g));
-      gl.bindVertexArray(vao);
-      if (!a.normal && a.position) { g.computeVertexNormals(); }
-      for (const [name, usual] of Object.entries(AT)) { const b = a[name], at = placeOf(a, name, usual); if (b && at >= 0) this.attach(s, name, at, b); }
-      if (g.index) { const i = g.index.array as Uint16Array | Uint32Array; s.index = gl.createBuffer()!; gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, s.index); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, i, gl.STATIC_DRAW); s.indexType = i instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT; s.count = i.length; } else s.count = a.position.count;
-      gl.bindVertexArray(null); return s;
+      s = { vao: gl.createVertexArray()!, buffers: new Map(), index: null, indexSource: null, indexType: gl.UNSIGNED_SHORT, count: 0, keys: '', box: new THREE.Sphere() }; this.shapes.set(g, s); g.addEventListener('dispose', () => this.forget(g)); if (!a.normal && a.position) g.computeVertexNormals();
+      if (g.index) { const i = g.index.array as Uint16Array | Uint32Array; gl.bindVertexArray(null); s.index = this.store(g.index, i, gl.ELEMENT_ARRAY_BUFFER); s.index.users++; s.indexSource = g.index; gl.bindVertexArray(s.vao); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, s.index.gl); s.indexType = i instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT; s.count = i.length; } else s.count = a.position.count;
     }
-    for (const [name, usual] of Object.entries(AT)) { const b = a[name], at = placeOf(a, name, usual); if (!b || at < 0) continue; const had = s.buffers.get(name), v = versionOf(b); if (had && had.version === v) continue; gl.bindVertexArray(s.vao); this.attach(s, name, at, b); }
+    for (const [name, usual] of Object.entries(AT)) {
+      const b = a[name]; if (!b) continue; const at = placeOf(a, name, usual); if (at < 0) continue; const inter = b as unknown as { isInterleavedBufferAttribute?: boolean; data?: THREE.InterleavedBuffer; offset?: number }, source = inter.isInterleavedBufferAttribute ? inter.data! : b, had = s.buffers.get(name); if (had && had.source === source && had.store.version === source.version) continue;
+      const array = source.array as Float32Array; if (!array.length) continue; const store = this.store(source, array, gl.ARRAY_BUFFER); if (had?.source === source && had.store === store) continue; if (had) this.leave(had.source, had.store); store.users++; s.buffers.set(name, { source, store });
+      const bytes = array.BYTES_PER_ELEMENT, stride = inter.isInterleavedBufferAttribute ? inter.data!.stride * bytes : 0, type = array instanceof Float32Array ? gl.FLOAT : (array as unknown) instanceof Uint8Array ? gl.UNSIGNED_BYTE : (array as unknown) instanceof Int8Array ? gl.BYTE : (array as unknown) instanceof Uint16Array ? gl.UNSIGNED_SHORT : (array as unknown) instanceof Int16Array ? gl.SHORT : gl.UNSIGNED_INT;
+      gl.bindVertexArray(s.vao); gl.bindBuffer(gl.ARRAY_BUFFER, store.gl); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, b.itemSize, (b as unknown as { isFloat16BufferAttribute?: boolean }).isFloat16BufferAttribute ? gl.HALF_FLOAT : type, b.normalized ?? false, stride, (inter.offset ?? 0) * bytes); gl.vertexAttribDivisor(at, (b as unknown as THREE.InstancedBufferAttribute).isInstancedBufferAttribute ? 1 : 0);
+    }
     return s;
   }
-  private attach(s: Shape, name: string, at: number, a: THREE.BufferAttribute): void {
-    const { gl } = this, inter = a as unknown as { isInterleavedBufferAttribute?: boolean; data?: THREE.InterleavedBuffer; offset?: number }, source = inter.isInterleavedBufferAttribute ? inter.data!.array as Float32Array : a.array as Float32Array; if (!source.length) return;
-    let had = s.buffers.get(name); const v = versionOf(a), moving = (a.usage ?? 0) !== THREE.StaticDrawUsage;
-    if (!had || had.size !== source.byteLength) { if (had) gl.deleteBuffer(had.gl); had = { gl: gl.createBuffer()!, version: v, size: source.byteLength }; s.buffers.set(name, had); gl.bindBuffer(gl.ARRAY_BUFFER, had.gl); gl.bufferData(gl.ARRAY_BUFFER, source, moving ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); }
-    else { gl.bindBuffer(gl.ARRAY_BUFFER, had.gl); const ranges = a.updateRanges ?? []; if (ranges.length && !inter.isInterleavedBufferAttribute) for (const r of ranges) gl.bufferSubData(gl.ARRAY_BUFFER, r.start * source.BYTES_PER_ELEMENT, source, r.start, r.count); else gl.bufferSubData(gl.ARRAY_BUFFER, 0, source); had.version = v; a.clearUpdateRanges?.(); }
-    const bytes = source.BYTES_PER_ELEMENT, stride = inter.isInterleavedBufferAttribute ? inter.data!.stride * bytes : 0, type = source instanceof Float32Array ? gl.FLOAT : (source as unknown) instanceof Uint8Array ? gl.UNSIGNED_BYTE : (source as unknown) instanceof Int8Array ? gl.BYTE : (source as unknown) instanceof Uint16Array ? gl.UNSIGNED_SHORT : (source as unknown) instanceof Int16Array ? gl.SHORT : gl.UNSIGNED_INT;
-    gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, a.itemSize, (a as unknown as { isFloat16BufferAttribute?: boolean }).isFloat16BufferAttribute ? gl.HALF_FLOAT : type, a.normalized ?? false, stride, (inter.offset ?? 0) * bytes); gl.vertexAttribDivisor(at, (a as unknown as THREE.InstancedBufferAttribute).isInstancedBufferAttribute ? 1 : 0);
+  /** The numbers of one attribute on the chip, sent again only where they changed. */
+  private store(source: THREE.BufferAttribute | THREE.InterleavedBuffer, array: Float32Array | Uint16Array | Uint32Array, target: number): Store {
+    const { gl } = this; let s = this.stores.get(source); if (s && s.version === source.version) return s; gl.bindVertexArray(null);
+    if (!s || s.size !== array.byteLength) { if (s) gl.deleteBuffer(s.gl); const users = s?.users ?? 0; s = { gl: gl.createBuffer()!, version: source.version, size: array.byteLength, users }; this.stores.set(source, s); gl.bindBuffer(target, s.gl); gl.bufferData(target, array, (source.usage ?? 0) === THREE.StaticDrawUsage ? gl.STATIC_DRAW : gl.DYNAMIC_DRAW); return s; }
+    gl.bindBuffer(target, s.gl); const ranges = source.updateRanges ?? []; if (ranges.length) for (const r of ranges) gl.bufferSubData(target, r.start * array.BYTES_PER_ELEMENT, array, r.start, r.count); else gl.bufferSubData(target, 0, array); s.version = source.version; source.clearUpdateRanges?.(); return s;
   }
-  private forget(g: THREE.BufferGeometry): void { const s = this.shapes.get(g); if (!s) return; const { gl } = this; for (const b of s.buffers.values()) gl.deleteBuffer(b.gl); if (s.index) gl.deleteBuffer(s.index); gl.deleteVertexArray(s.vao); this.shapes.delete(g); }
+  private leave(source: object, s: Store): void { if (--s.users > 0) return; this.gl.deleteBuffer(s.gl); if (this.stores.get(source) === s) this.stores.delete(source); }
+  private forget(g: THREE.BufferGeometry): void { const s = this.shapes.get(g); if (!s) return; for (const { source, store } of s.buffers.values()) this.leave(source, store); if (s.index) this.leave(s.indexSource!, s.index); this.gl.deleteVertexArray(s.vao); this.shapes.delete(g); }
 
   /** A picture as three.js describes it: an image, a canvas, plain numbers or compressed blocks. */
   picture(t: THREE.Texture): WebGLTexture {
@@ -167,4 +170,4 @@ export class Bridge {
 const PERSON = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 1.9);
 /** Pieces of real walls carry both a tint and their own notes. Which building they belong to does not matter here. */
 const placeOf = (a: Record<string, unknown>, name: string, usual: number): number => (a.tint && a.info ? name === 'info' ? 11 : name === 'slot' ? -1 : usual : usual);
-const versionOf = (a: THREE.BufferAttribute): number => { const i = a as unknown as { isInterleavedBufferAttribute?: boolean; data?: { version: number } }; return i.isInterleavedBufferAttribute ? i.data!.version : a.version; };
+

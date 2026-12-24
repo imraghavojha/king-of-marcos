@@ -69,13 +69,13 @@ export class Town {
   }
 
   /** `pass` draws one stretch of the index. Houses near the camera are whole, and their rooms show within `rooms` metres. Panes there are left out: `panes` draws them once everything behind them stands. */
-  draw(p: Program, seen: Float32Array, x: number, z: number, detail: number, rooms: number, pass: (range: Range) => void, panes = false): void {
+  draw(p: Program, seen: Float32Array, x: number, z: number, detail: number, rooms: number, pass: (range: Range) => void, panes = false, only = false): void {
     const { gl } = this, order = this.order; order.length = 0;
     for (const t of this.tiles) if ((t.plain || t.full) && this.away(t, x, z) < this.reach.plain * 1.3) order.push([this.away(t, x, z), t]); order.sort((a, b) => a[0] - b[0]);
     for (const [away, t] of order) for (const source of [t.full, t.plain]) {
       if (!source) continue; const full = source === t.full; if (full && away > detail) continue; let bound = false;
       for (const q of source.head.squares) {
-        const X = q.i * 64, Z = q.j * 64, near = Math.hypot(Math.max(X - x, 0, x - X - 64), Math.max(Z - z, 0, z - Z - 64)); if (full ? near > detail : near <= detail && t.full) continue;
+        const X = q.i * 64, Z = q.j * 64, near = Math.hypot(Math.max(X - x, 0, x - X - 64), Math.max(Z - z, 0, z - Z - 64)); if (full ? near > detail : only || near <= detail && t.full) continue;
         if (!sees(seen, X - 8, q.y[0], Z - 8, X + 72, q.y[1], Z + 72)) continue; if (!bound) { bound = true; gl.bindVertexArray(source.vao); } p.vec('uCorner', X, 0, Z); const s = q.sections;
         if (full) { if (panes) { if (near < rooms && s[3][1]) pass(s[3]); continue; } if (s[0][1]) pass(s[0]); if (near < rooms) { if (s[2][1]) pass(s[2]); } else if (s[3][1]) pass(s[3]); } else if (!panes && s[1][1]) pass(s[1]);
       }

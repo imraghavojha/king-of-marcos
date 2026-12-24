@@ -115,7 +115,7 @@ for (const id of ids) {
         // Collars are what a face is framed by, so what lies round the neck is thinned out by itself, and less.
         const near = [], rest = [], around = (i) => kind === 0 && name === 'body' && position[i * 3 + 1] > 1.42 && Math.abs(position[i * 3]) < 0.17; for (let i = 0; i < index.length; i += 3) (around(index[i]) && around(index[i + 1]) && around(index[i + 2]) ? near : rest).push(index[i], index[i + 1], index[i + 2]);
         const thin = (part, wanted) => wanted >= part.length ? new Uint32Array(part) : MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(part), position, 3, traits, 6, [0.6, 0.6, 0.6, 0.3, 0.3, 0.3], null, Math.floor(wanted / 3) * 3, [0.02, 0.05][level], near.length ? ['LockBorder'] : [])[0];
-        const first = near.length ? thin(near, Math.min(near.length, (want * 0.25))) : []; index = new Uint32Array([...first, ...thin(rest, Math.max(want - first.length, want * [0.88, 1][level]))]);
+        const first = near.length ? thin(near, Math.min(near.length, want * [0.25, 0.13][level])) : []; index = new Uint32Array([...first, ...thin(rest, Math.max(want - first.length, want * [0.88, 1][level]))]);
       }
       return [put(index), index.length];
     }));

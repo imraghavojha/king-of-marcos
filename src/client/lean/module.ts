@@ -14,7 +14,9 @@ import { LeanRenderer, type Knobs, type Lamp, type LeanFrame } from './renderer.
 /** Colours of the ground by the numbers in the height map, for where there is no picture of it. */
 const GROUND = [0xab995e, 0x65723f, 0x75603e, 0xb79c75, 0x67533d, 0x959051, 0xa76443, 0xbcae92, 0x52514e, 0xb7afa2, 0xb7896d, 0x796e68, 0x736454, 0x666563, 0x467972, 0xb8a691].map((c) => new THREE.Color(c).toArray());
 /** What the meter reads, as a share of what the open air sends: below the first it is dark in here, above the second something glares. */
-const MIDDLE = 0.45, BRIGHT = 2.6;
+const MIDDLE = 0.3, BRIGHT = 2.6;
+/** How bright a room is shown at least, as a share of white. */
+const ROOM = 0.05;
 let renderer: LeanRenderer | null = null;
 
 /** The army asks for this instead of its own crowd. */
@@ -26,7 +28,7 @@ class Lean implements ClientModule {
   readonly rows: number[][] = []; private last = 0;
 
   async init(ctx: ClientContext): Promise<void> {
-    const files = leanFiles(ctx.assets), knobs: Partial<Knobs> = {}; for (const k of ['pixels', 'detail', 'rooms', 'trees', 'cards', 'shadows'] as const) if (ctx.params.has(k)) knobs[k] = Number(ctx.params.get(k)) as never;
+    const files = leanFiles(ctx.assets), knobs: Partial<Knobs> = {}; for (const k of ['pixels', 'detail', 'rooms', 'trees', 'cards', 'shadows', 'first'] as const) if (ctx.params.has(k)) knobs[k] = Number(ctx.params.get(k)) as never;
     const lean = this.lean = renderer = new LeanRenderer(ctx.renderer.domElement, knobs), { gl } = lean, height = ctx.level?.world.ground, start = ctx.level?.mission.start ?? [0, 0, 0], none = GROUND[0]; lean.bridge = new Bridge(gl);
     const [index, hours, buildings] = await Promise.all([files.json<GroundIndex>('lean/ground/index.json'), Hours.open(files, (height?.heightAt(start[0], start[2], 'terrain') ?? 0) - 1), LeanBuildings.open(gl, { ...ctx, assets: files } as ClientContext), lean.load(files)]);
     this.hours = hours; this.buildings = buildings; lean.town = buildings.town; lean.town.changed = (x, z) => lean.dirty(x, z);
@@ -41,7 +43,7 @@ class Lean implements ClientModule {
   private light(ctx: ClientContext, dt: number, snap: boolean): void {
     const e = ctx.environment, l = { ...this.hours.update(e.weather, e.hour, dt, snap, render.weatherSeconds) }, s = l.sunDirection, open = openAir(l), seen = this.seen = this.lean.measured / open;
     if (this.cuts !== render.cuts) { this.cuts = render.cuts; this.shut = 24; } if (snap) this.shut = 24;
-    if (seen > 0) { const goal = Math.min(12, Math.max(0.3, seen < MIDDLE ? (MIDDLE / seen) ** 0.75 : (BRIGHT / Math.max(seen, BRIGHT)) ** 0.6)); this.eye *= (goal / this.eye) ** (this.shut > 0 ? 0.4 : 1 - Math.exp(-dt * (goal > this.eye ? 1.1 : 2.2))); if (this.shut > 0) this.shut--; }
+    if (seen > 0) { const goal = Math.min(12, Math.max(0.3, this.roofed && this.lean.measured * l.exposure < ROOM ? (ROOM / (this.lean.measured * l.exposure)) ** 0.85 : seen < MIDDLE ? (MIDDLE / seen) ** 0.5 : (BRIGHT / Math.max(seen, BRIGHT)) ** 0.6)); this.eye *= (goal / this.eye) ** (this.shut > 0 ? 0.4 : 1 - Math.exp(-dt * (goal > this.eye ? 1.1 : 2.2))); if (this.shut > 0) this.shut--; }
     l.exposure *= this.eye; l.gains = [l.gains[0] * this.eye, l.gains[1] * this.eye]; const c = 0.155 / 1.019; l.haze = l.haze.map((v, i) => { if (i > 2) return v; const x = c * v / (1 - Math.min(v, 1.0) / 1.019 + 1e-6) * this.eye; return x / (x + 0.155) * 1.019; }); if (this.frame) { this.frame.light = l; this.frame.skies = this.hours.skies; this.frame.skyMix = this.hours.mix; }
     // A few modules ask for these on the processor.
     frame.exposure.value = l.exposure; shared.sunDirection.value.set(s[0], s[1], s[2]); shared.sunColor.value.set(l.sun[0] * Math.PI, l.sun[1] * Math.PI, l.sun[2] * Math.PI); for (let i = 0; i < 3; i++) render.skyNits[i] = l.skyUp[i];
@@ -52,13 +54,15 @@ class Lean implements ClientModule {
   private dt = 0;
   /** For the tools: what the meter says, and what the eye made of it. */
   get meter(): number[] { return [this.seen, this.eye]; }
-  private seen = 0;
+  private seen = 0; private roofed = false;
   events(events: Parameters<NonNullable<ClientModule['events']>>[0]): void { this.buildings.events(events); }
   reset(broken: Record<number, number[]>): void { this.buildings.reset(broken); render.decals.clear(); render.snap = true; this.lean.crowd?.rows; }
   resize(w: number, h: number): void { const k = Math.min(devicePixelRatio, 2); this.lean.resize(w * k, h * k); }
 
   private draw(ctx: ClientContext): void {
     const began = performance.now(), { lean, frame: f, lamps, spots } = this, cam = ctx.camera, { crowd: men } = lean; cam.updateMatrixWorld(); ctx.scene.updateMatrixWorld(); const eye = cam.matrixWorld.elements;
+    // Under a roof the eye opens until the room can be read. Out of doors the dark of the hour stays dark.
+    if (this.frames % 9 === 0) this.roofed = !!ctx.world.raycast([eye[12], eye[13], eye[14]], [0, 1, 0], 9);
     f.eye = [eye[12], eye[13], eye[14]]; f.view = cam.matrixWorldInverse.elements; f.world = eye; f.fov = cam.zoom === 1 ? cam.fov : 2 * Math.atan(Math.tan(cam.fov * Math.PI / 360) / cam.zoom) * 180 / Math.PI; f.aspect = cam.aspect; f.time = this.time;
     const p = ctx.local?.position; f.centre = p && Math.hypot(p[0] - eye[12], p[2] - eye[14]) < 30 ? p : f.eye;
     render.lights.update(cam, this.dt, this.time); lamps.length = 0; const scale = 1 / Math.PI;

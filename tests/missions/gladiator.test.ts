@@ -60,7 +60,9 @@ test('the evening reaches midnight and a way out with nobody lifting a hand', { 
   const { said, run, act } = game();
   run(1, grass);
   assert.equal(act(), 'The bowl');
-  run(1100, grass, () => act() === 'Out');
+  run(1100, grass, () => said.includes('moment/tower'));
+  // From here on nobody holds him to the grass, and somebody pulls him up.
+  run(100, undefined, () => act() === 'Out');
   for (const step of ['round/1', 'round/2', 'round/3', 'round/4', 'evening/breaks', 'stadium/salvo']) assert.ok(said.includes(step), step);
   // Outside alone is not enough. Two and a half minutes later the others have found their own way.
   run(20, bowl(0, 147));
@@ -75,7 +77,8 @@ test('each way of breaking it works, once', { skip: !installed }, () => {
     run(30, grass, () => said.includes('round/1'));
     work(prop);
     // A hundred seconds of everything at once, then the tower.
-    run(200, grass, () => act() === 'Out');
+    run(200, grass, () => said.includes('moment/tower'));
+    run(100, undefined, () => act() === 'Out');
     assert.equal(act(), 'Out');
     assert.deepEqual(said.filter((s) => s.startsWith('break/')), [cause]);
     assert.equal(said.filter((s) => s === 'mast/falls').length, 1);
@@ -150,7 +153,7 @@ function ring() {
 test('plate is plate: he can be hammered at from morning to night, and he does not even stop', { skip: !installed }, () => {
   const { g, run, c, him, said } = ring(), a = g.s.army, before = a.hp[him], from: Vec3 = [a.view.x[him], 0, a.view.z[him]];
   c['ch/fought'] = 1;
-  for (let k = 0; k < 150 && !c['ch/mode']; k++) { if (k % 10 === 0) wound(g, him, 40, [0, 0, 0], 'melee'); run(1 / 30, bowl(12, 20)); }
+  for (let k = 0; k < 150 && !said.includes('champion/salute'); k++) { if (k % 10 === 0) wound(g, him, 40, [0, 0, 0], 'melee'); run(1 / 30, bowl(12, 20)); }
   assert.equal(a.hp[him], before);
   assert.ok(Math.hypot(a.view.x[him] - from[0], a.view.z[him] - from[2]) > 3 || said.includes('champion/salute'));
 });

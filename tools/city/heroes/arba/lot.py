@@ -87,7 +87,7 @@ def paving(b, d, put, hedge):
             x = x0 + i * step
             head = y + nose * (deep / 2)
             if title != "carport 1":
-                k.number(number, x, y - nose * (deep / 2 - 0.42), 0.0 if nose < 0 else math.pi)
+                k.number(number, x, y - nose * (deep / 2 - 0.42), math.pi if nose < 0 else 0.0)  # read by whoever drives in
                 put("wheel_stop", x, head - nose * 0.35, r.uniform(-.03, .03), depth="big")
             number += 1
             # An engine has stood over the front half of every bay for twelve years
@@ -177,13 +177,14 @@ def lamp(b, d):
     import grounds as g
     cx, cy = b.local(*HEDGE)
     x, y = cx - 4.6, cy + 3.4
-    g.lamp_post(b, "hedge lamp", x, y, 6.2, 1, math.atan2(cy - y, cx + 2.0 - x), candela=1900)
+    g.lamp_post(b, "hedge lamp", x, y, 6.2, 1, math.atan2(cy - y, cx + 2.0 - x), candela=9000)
     t = math.atan2(cy - y, cx + 2.0 - x)
     hx, hy, hz = x + 0.75 * math.cos(t), y + 0.75 * math.sin(t), b.ground(x, y) + 6.2 - 0.25
     # Down and a little forwards, over the hedge to the horse
     aim = (0.42 * math.cos(t), 0.42 * math.sin(t))
     b.lights.pop()
-    b.lamp(hx, hy, hz, 1900, 0xffb469, 20, "hedge lamp", False, direction=(*aim, -0.9), angle=1.02, softness=0.55, far=70, shadow=True)
+    # The sky at 6:41 already gives some 25 lux. A street lamp's pool has to be several times that to be one.
+    b.lamp(hx, hy, hz, 9000, 0xffb469, 24, "hedge lamp", False, direction=(*aim, -0.9), angle=0.98, softness=0.7, far=70, shadow=True)
     b.lights[-1]["face"] = [0.17, 0.08]
     b.mark("Mission", "Lamp post at the hedge", x, y, b.ground(x, y) + 5.9, "burns before dawn and goes out with the power")
 

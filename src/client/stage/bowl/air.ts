@@ -60,7 +60,8 @@ export class Air {
 }
 
 const DOWN = new T.Vector3(0, -1, 0);
-/** The exposure of the ring under two masts, measured there. */
+/** The most a shaft gains from an open eye. Under the two masts the exposure is 0.12 to 0.2, by firelight 0.3 to 2.8. This is well
+ * below both, chosen by eye, so the shaft looks the same in either. The renderer adds the lamp's own light in the air to it. */
 const FLOODLIT = 0.02;
 /**
  * The path of a floodlight through dirty air. Not a surface but a volume: for every pixel it asks how much of the shaft the eye
