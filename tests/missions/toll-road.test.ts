@@ -263,6 +263,18 @@ test('saved and restored while they hang over the edge', () => {
   follow(g, 20, () => ended(g));
   assert.ok(ended(g), c.big);
 });
+test('whoever ends up on foot under the new bridge walks up the workmen’s stair', () => {
+  const g = start(4, 'out'), c = g.runtime;
+  c.act({ director: false });
+  stand(g, [2612, -32, -418]);
+  g.s.players.forEach((p) => { p.position[1] = g.world.groundHeight(p.position[0], p.position[2], -31); });
+  hold(g, 0.5);
+  assert.ok(g.s.objective!.target![0] > 2630 && g.s.objective!.target![0] < 2640, 'the marker shows them the stair');
+  follow(g, 60, () => g.s.players[0].position[1] > TOP - 0.3);
+  assert.ok(g.s.players[0].position[1] > TOP - 0.3, g.s.players[0].position.join());
+  follow(g, 40, () => c.big !== '');
+  assert.notEqual(c.big, '', 'and the moment begins for them');
+});
 test('from the broken edge to the motel, and the mission ends', () => {
   const g = start(1, 'out'), c = g.runtime;
   hold(g, 1);

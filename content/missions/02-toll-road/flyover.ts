@@ -23,11 +23,33 @@ const slope = (from: number, to: number, x: number, up: number, half: [number, n
   return { at: [x, -(mid * rise) / run + up, HEAD - LIP + mid], half: [half[0], half[1], long], pitch: lean, look };
 };
 const column = (x: number, z: number, top: number): Block => ({ at: [x, (top - (TOP - GROUND)) / 2, z], half: [0.7, (top + (TOP - GROUND)) / 2, 0.7], look: 'concrete' });
+/**
+ * The workmen's stair, on the south side of the head: four flights folded over each other, from the road below to the new road.
+ * Whoever ends up under the bridge, on foot, does not have to go back eighty metres to the foot of the ramp.
+ */
+const STAIR = [5.8, 10.4] as const, LANDING = 1.3, RISERS = 10, FLIGHTS = 4, LANES = [-5.25, -6.45] as const;
+export const stairFoot: Vec3 = [LIP + STAIR[1] + 0.9, GROUND + 0.1, Z - LANES[0]];
+const stairs: Piece = {
+  id: 'stairs', at: at(LIP), yaw: WEST, keys: [],
+  blocks: Array.from({ length: FLIGHTS }, (_, n) => {
+    const high = TOP - GROUND, up = high / FLIGHTS / RISERS, deep = (STAIR[1] - STAIR[0]) / (RISERS - 1), y = (k: number) => -high + (n * RISERS + k) * up;
+    // Odd flights come back toward the ramp, and the last landing lies level with the road.
+    const there = n % 2 === 0, from = there ? STAIR[1] : STAIR[0], way = there ? -1 : 1, end = there ? STAIR[0] - LANDING / 2 : STAIR[1] + LANDING / 2;
+    return [
+      ...Array.from({ length: RISERS - 1 }, (_, k): Block => ({ at: [LANES[n % 2], y(k + 1) - 0.04, from + way * deep * (k + 0.5)], half: [0.56, 0.04, deep / 2], look: 'wood', surface: 'wood' })),
+      { at: [(LANES[0] + LANES[1]) / 2 - 0.02 + (n === FLIGHTS - 1 ? 0.04 : 0), y(RISERS) - 0.06, end], half: [n === FLIGHTS - 1 ? 1.24 : 1.18, 0.06, LANDING / 2], look: 'wood', surface: 'wood' } as Block,
+    ];
+  }).flat().concat([STAIR[0] - LANDING, STAIR[1] + LANDING].map((z): Block => ({ at: [-7.12, -(TOP - GROUND) / 2 + 0.5, z], half: [0.05, (TOP - GROUND) / 2 + 0.5, 0.05], look: 'steel', surface: 'metal' })),
+    [STAIR[0] - LANDING].map((z): Block => ({ at: [-4.72, -(TOP - GROUND) / 2, z], half: [0.05, (TOP - GROUND) / 2, 0.05], look: 'steel', surface: 'metal' })),
+    [{ at: [-7.12, 0.95, (STAIR[0] + STAIR[1]) / 2], half: [0.04, 0.04, (STAIR[1] - STAIR[0]) / 2 + LANDING], look: 'steel', surface: 'metal' }]),
+};
 const road: Piece = {
   id: 'ramp', at: at(LIP), yaw: WEST, keys: [],
   blocks: [
     { at: [0, -0.4, (HEAD - LIP) / 2], half: [WIDE, 0.4, (HEAD - LIP) / 2], look: 'road', torn: ['z0'] },
-    ...[-1, 1].map((s): Block => ({ at: [s * (WIDE - 0.15), 0.45, (HEAD - LIP) / 2 + 0.4], half: [0.15, 0.45, (HEAD - LIP) / 2 - 0.4], look: 'concrete' })),
+    { at: [WIDE - 0.15, 0.45, (HEAD - LIP) / 2 + 0.4], half: [0.15, 0.45, (HEAD - LIP) / 2 - 0.4], look: 'concrete' },
+    // The south side has a gap where the workmen's stair comes up.
+    ...([[0.8, STAIR[1]], [STAIR[1] + LANDING, HEAD - LIP]] as const).map(([a, b]): Block => ({ at: [-(WIDE - 0.15), 0.45, (a + b) / 2], half: [0.15, 0.45, (b - a) / 2], look: 'concrete' })),
     ...Array.from({ length: PARTS }, (_, i) => [(i * run) / PARTS, ((i + 1) * run) / PARTS] as const).flatMap(([a, b]): Block[] => [
       slope(a, b, 0, -0.4, [WIDE, 0.4], 'road'),
       ...[-1, 1].map((s) => slope(a, b, s * (WIDE - 0.15), 0.45, [0.15, 0.45], 'concrete')),
@@ -120,7 +142,13 @@ const pier: Piece = {
 const LEAF = 14.4, DECK = -25.5, STANDS_UP = 1.15, LIES = -Math.asin((TOP - DECK) / LEAF);
 const leaf: Piece = {
   id: 'leaf', at: at(PIER_AT - PIER / 2), yaw: WEST,
-  blocks: Array.from({ length: 6 }, (_, i): Block => ({ at: [0, -0.12, -LEAF * ((i + 0.5) / 6)], half: [WIDE - 0.1, 0.12, LEAF / 12], look: 'wood', surface: 'wood' })),
+  blocks: [
+    ...Array.from({ length: 6 }, (_, i): Block => ({ at: [0, -0.12, -LEAF * ((i + 0.5) / 6)], half: [WIDE - 0.1, 0.12, LEAF / 12], look: 'wood', surface: 'wood' })),
+    // A beam along each side. Nobody gets onto it from the wrecks beside it, the way on is at its low end.
+    ...[-1, 1].map((s): Block => ({ at: [s * (WIDE - 0.24), 0.5, -LEAF / 2 + 0.6], half: [0.12, 0.5, LEAF / 2 - 0.8], look: 'wood', surface: 'wood' })),
+    // The braces below it come to rest on the wrecks on the deck, and nobody crawls in between.
+    { at: [0.6, -0.95, -7.4], half: [2.7, 0.72, 2.9], look: 'wood', surface: 'wood' },
+  ],
   keys: [{ t: 0, turn: [0, STANDS_UP, 0] }, { t: 0.5, turn: [0, STANDS_UP - 0.06, 0], ease: 'fall' }, { t: 1.2, turn: [0, STANDS_UP - 0.09, 0], ease: 'stop' }, { t: 2.6, turn: [0, LIES, 0], ease: 'fall' }, { t: 2.8, turn: [0, LIES + 0.05, 0], ease: 'stop' }, { t: 3, turn: [0, LIES, 0], ease: 'fall' }],
   cues: [{ t: 0.2, what: 'crack', energy: 0.7 }, { t: 2.6, what: 'hit', at: [0, 0, -LEAF], energy: 1 }],
 };
@@ -154,7 +182,7 @@ const breastwork = ({ id, at: [x, y, z], yaw }: (typeof SITES)[number]): Piece =
   cues: [{ t: 0.2, what: 'creak', energy: 0.5 }, { t: 1.5, what: 'hit', energy: 0.5 }],
 });
 export const course: CourseDef = {
-  pieces: [road, span, taken, scaffold, trestle, pier, leaf, rim, rods, ...SITES.map(breastwork)],
+  pieces: [road, stairs, span, taken, scaffold, trestle, pier, leaf, rim, rods, ...SITES.map(breastwork)],
   // Two hands at the lip, and on either side of them room for whoever needs none. One hand pulls one man at a time.
   edges: ([['lipNorth', 0, 'walt'], ['lipSouth', -REACH, 'teo'], ['farNorth', REACH, undefined], ['farSouth', -REACH * 2, undefined]] as const).map(([id, x, hand]) => ({ id, on: 'ramp', a: [x, 0, 0], b: [x + REACH, 0, 0], out: [0, -1], reach: 2.4, ...(hand && { hand }) })),
   lines: [

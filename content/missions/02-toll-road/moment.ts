@@ -5,7 +5,7 @@ import { newMotion } from '../../../src/shared/movement.ts';
 import type { Big, MissionContext, Spot } from '../../../src/sim/mission.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { course, DROPS, LANDS, LIP, onSpan, rampAt, REACH, SPAN, TOP, Z } from './flyover.ts';
+import { course, DROPS, LANDS, LIP, onSpan, PIER_AT, rampAt, REACH, SPAN, TOP, Z } from './flyover.ts';
 import { lines } from './lines.ts';
 
 // The deck. The new exit gives way under the truck: first the trestle in front of it with the shield wall on it, then the span
@@ -99,6 +99,13 @@ function standing(c: C): Vec3 | null {
   const car = c.counters['deck/car'];
   return car === undefined || c.players.some((p) => p.vehicle === car) ? null : [...host(c).s.vehicles[car].position];
 }
+/** The men know what they have built it with. As soon as somebody is out on the new span, whoever is up there backs off it, and it is quiet when it cracks. */
+export function shy(c: C) {
+  if (c.big || !c.players.some((p) => p.health > 0 && onSpan(p.position) && p.position[1] > TOP - 1)) return;
+  const a = host(c).s.army, v = a.view;
+  for (let i = 0; i < v.count; i++)
+    if (a.hp[i] > 0 && !v.pose[i] && v.y[i] > TOP - 6 && v.x[i] > PIER_AT - 16 && v.x[i] < LIP + 50 && Math.abs(v.z[i] - Z) < 5.4) a.panic[i] = Math.max(a.panic[i], 60);
+}
 /** The truck on the span: the one somebody drove there. If they came on foot, the motel's own comes up behind them. */
 function caught(c: C) {
   const { counters } = c, cars = host(c).s.vehicles;
@@ -172,6 +179,7 @@ export function moment(c: C) {
     if (s?.kind === 'climb' && s.t > (s.on === line('cab') ? 75 : 110) && order >= step('climb')) p.stunt = { ...s, u: s.u + 0.028 };
     // First the truck passes them, then somebody pulls them up.
     if (!landed && (s?.kind === 'held' || s?.kind === 'hang')) p.stunt = { ...s, t: Math.min(s.t, s.kind === 'held' ? 20 : 40) };
+    if (s?.kind === 'climb' && s.on === line('slab')) counters['up/' + p.id] = Math.max(counters['up/' + p.id] ?? 0, s.u);
     if (hanging(p)) mark(c, 'hung/' + p.id);
     // Hand over hand is one thing, jumping about below the edge another: he lands where he was. And nobody hangs there for ever.
     if (s && (hanging(p) || s.kind === 'leap') && landed && since(c, 'hung/' + p.id) > 5.5 && !['pull', 'lift'].includes(s.kind)) {
@@ -185,7 +193,8 @@ export function moment(c: C) {
     if (p.stunt && p.stunt.kind !== 'skid' || lifted(p) || p.position[0] > LIP + 0.5) continue;
     // Let go, or thrown off.
     if (order >= step('truck')) reach(c, p, i % 2 ? 1 : -1);
-    else hold(c, p, 'slab', 0.4 + i * 0.7);
+    // Where he was, and a hand's breadth higher: whoever hammers on the jump key gets up as well.
+    else hold(c, p, 'slab', Math.min(3.9, Math.max(0.4 + i * 0.7, (counters['up/' + p.id] ?? 0) + 0.15)));
   }
   // Everybody is over it. The last bars spring up behind them, and nobody steps off backwards.
   if (order >= step('falls') && crew.every(lifted) && mark(c, 'deck/rods')) c.act({ piece: 'rods', do: 'start' });

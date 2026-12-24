@@ -8,8 +8,8 @@ import { lines } from './lines.ts';
 import { volley } from './volley.ts';
 import { closed as nothingYet, load, props as loads } from './load.ts';
 import './bands.ts';
-import { course, LIP, PIER_AT, rampAt, SPAN, TOP, Z } from './flyover.ts';
-import { afterwards, big, moment, wayOut } from './moment.ts';
+import { course, LIP, PIER_AT, rampAt, stairFoot, SPAN, TOP, Z } from './flyover.ts';
+import { afterwards, big, moment, shy, wayOut } from './moment.ts';
 
 // One pickup, one wall, one gate, eleven people. See PLAN.md, and road.ts for everything that moves by itself.
 type C = MissionContext;
@@ -88,11 +88,13 @@ const gateBeacon = (c: C) => {
 };
 /** One stretch of the way at a time, for whoever is not on the road yet: down the bank, out from under the new bridge, along the road. */
 const stretch = (c: C): Vec3 | null => {
-  const p = c.players.find((q) => q.health > 0)?.position;
+  const who = c.players.find((q) => q.health > 0), p = who?.position;
   if (!p) return null;
   // Up there already, from the ramp or over their own gangway.
   if (onRamp(p) || (p[1] > -21 && p[0] > 2589 && p[0] < LIP + 1 && Math.abs(p[2] - Z) < 5)) return c.id === 'out' ? areas.span.center as Vec3 : rampAt(80);
   if (p[1] > -27 && p[0] < 2606) return [2640, -33, -448];
+  // On foot, below the new bridge: up the workmen's stair. Halfway up it, simply on.
+  if (c.id === 'out' && who!.vehicle === null && p[0] > 2600 && p[0] < 2668 && p[1] < -19) return p[1] > -31 && p[2] < -420.6 && p[2] > -424 ? areas.span.center as Vec3 : stairFoot;
   if (p[0] > 2574 && p[0] < 2622 && p[2] < -417 && p[2] > -442 && p[1] < -26.4) return [2606, -31.9, -410];
   if (p[0] < 2640 && c.id === 'out') return [2650, -32.2, -411];
   return p[0] < 2690 && c.id === 'motel' ? [2698, -32.2, -438] : null;
@@ -123,6 +125,7 @@ const always: Beat[] = [
   alive('convoy', convoy),
   alive('load', load),
   alive('strays', strays),
+  alive('shy', shy),
   { id: 'met', when: (c) => calmly(c) && since(c, 'freed') > 0.4 && mark(c, 'said/walt1'), actions: [lines.walt1] },
   { id: 'told', when: (c) => calmly(c) && since(c, 'freed') > 4.4 && !open(c) && mark(c, 'said/walt2'), actions: [lines.walt2] },
   { id: 'sister', when: (c) => calmly(c) && since(c, 'freed') > 9 && mark(c, 'said/rosa'), actions: [lines.rosa] },
@@ -348,7 +351,8 @@ export default {
         ...always,
         catchUp,
         alive('home', afterwards),
-        { id: 'column', when: () => true, actions: [{ group: 'column', pose: 'flee' }] },
+        // The column stands at the other side of the gap and looks across. Once nobody can see it any more, it is only weight.
+        { id: 'column', once: false, when: (c) => c.elapsed % 5 < 0.05 && (dismiss(c, 95, 'column'), false), actions: [] },
         { id: 'exit', when: (c) => c.elapsed > 1.5, actions: [lines.stand] },
         { id: 'scene', when: (c) => settled(c) && !!c.near('court', 24) && mark(c, 'scene'), actions: [{ director: false }, { weather: 'rain', hour: 18.12 }, cue('film/tray')] },
         { id: 'calm', when: (c) => since(c, 'scene') > 0.1 && (calm(c), true), actions: [] },
