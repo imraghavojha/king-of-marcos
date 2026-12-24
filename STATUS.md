@@ -1,11 +1,13 @@
-state: ready
-step: 12, Pleasant Street Garage, whole. I carry on with 13 gary
+state: done
+step: 13, Edward Gary Street Garage, whole: all five car parks are ready
 
 **Step 10: `landmark-woods` can go in.** Three levels, a flat bay and a bay that slopes, so people park on the ramp. The upper ramp is open to the sky, as the aerial photograph shows. Four stair houses, two lifts, the way in from Talbot Street.
 
 **Step 11: `landmark-tower-deck` can go in.** Four decks in the slope below Tower Hall. The top is level with the lane, as in the photograph, so from there it is a plain car park and from North Guadalupe Street a building. Two shafts with one ramp per level: one takes them in turn, so there is no turning round on the way up.
 
 **Step 12: `landmark-pleasant` can go in.** Three wide decks on a falling corner: level 1 opens to Pleasant Street, level 2 to LBJ Drive and to the cut-out corner. One ramp shaft with two lanes.
+
+**Step 13: `landmark-gary` can go in, and with it the car parks are complete.** Six decks and a round ramp from the street to the roof that falls in behind a truck, for mission 11. **The round ramp is my invention**, the aerial photograph does not show one; `NOTES.md` says what it does show.
 
 **Car parks, step 9: `landmark-matthews` can go in.** Six decks in the hill, five straight ramps on top of each other, three stair houses with glass, two lifts that do not run, both ways in level with their streets. A pickup drives from Matthews Street to the roof and back. It needs one thing from you before its parked cars can stand on the decks, see Needs.
 
@@ -24,6 +26,8 @@ step: 12, Pleasant Street Garage, whole. I carry on with 13 gary
 `tools/city/heroes/landmark-tower-deck/`, all of it, after or with `landmark-matthews` (its `deck/` has grown). The same two commands with its name. `hero.ts` notes 8.6 m instead of 11.9 m: the survey has no laser point there, see NOTES.md.
 
 `tools/city/heroes/landmark-pleasant/`, all of it, after or with `landmark-matthews` (its `deck/` has grown). The same two commands with its name. `hero.ts` notes 11.0 m instead of 9.5 m: the stair roofs.
+
+`tools/city/heroes/landmark-gary/`, all of it, after or with `landmark-matthews` (new in its `deck/`: `helix.py`, and `drive.ts` has grown). The same two commands with its name. `hero.ts` notes 24.6 m instead of 26.0 m.
 
 `tools/city/heroes/landmark-matthews/`, all of it: `python3 tools/city/heroes/landmark-matthews/model.py`, then `hero.ts build landmark-matthews`. It brings cuts (the two lowest decks lie in the hill) and `clear` in `hero.json`. Its folder `deck/` is shared by all five car parks, so it must go in with or before the others.
 
@@ -55,6 +59,15 @@ Pleasant Street Garage (step 12):
 - 1,858 panels, 27,166 triangles outside, 75,937 inside, 100 far. Same files with two hash seeds; Matthews and Tower come out unchanged after the changes in `deck/`.
 - `drive.ts`: 6 of 6 with the pickup and 6 of 6 with the sedan. Pleasant Street to the top (278 m), LBJ Drive through level 2 to the cut-out corner, one ramp at 12 m/s, each both ways. Wheels within 3.8 cm of one plane, least free height 2.03 m (under a bar on a sloping drive).
 - `holes.ts` 196,699 points, all with their floor, and no ground above the lowest floor. `fall.ts`: one column none of 1,172 floors, three in a row 32, the ramp pair by pair 119. `walk.ts` 3 of 3, `reach.ts` 12 of 12 with and without `occupied`, `clash.py` none.
+
+Edward Gary Street Garage (step 13):
+- 2,981 panels, 50,250 triangles outside, 110,137 inside, 128 far. Same files with two hash seeds.
+- `drive.ts`, pickup: 7 of 7. Street to the roof and back (427 m), the ramp flat out both ways at 12.4 m/s, a round on level 4 both ways, and down while the ramp falls in behind. Wheels within 3.6 cm of one plane, least free height 2.37 m.
+- The ramp falling in: 176 of its 180 pieces come down, no piece of a deck with them, the nearest 8.3 m from the truck at its own height; the truck arrives unharmed.
+- `drive.ts`, sedan: **6 of 7.** From the street up it fails at once on the crown of Edward Gary Street, 4 m before the ground I made (x -45.7): its body stands 15.3 cm off the plane of its wheels, the limit is 15. That is the survey's ground. The same way back passes.
+- `holes.ts` 262,499 points, all with their floor. The ground stands above the lowest floor only behind the hill wall in the east (x 36). `fall.ts`: one column none of 1,613 floors, three in a row 64. `walk.ts` 3 of 3, one of them the whole ramp on foot; `reach.ts` 15 of 15 with and without `occupied`; `clash.py` none.
+
+All five car parks: the other four driven again with the new `drive.ts`, 28 of 28 with the pickup. `tsc --noEmit` clean. `tests/sim`: 321 of 324. The three failures are all of `tests/sim/slabs.test.ts` ("somebody who stands still is hit", "0 ticks held on", nobody grabbed). They build their own floors and load no building, and my branch has the same `src`, `content` and `tests` as `build`, so they are not from here. They are not on the list of known failures.
 
 Matthews Street Garage (step 9), with the game's own simulation, all scripts in `landmark-matthews/deck/`:
 - 2,248 panels, 46,683 triangles outside, 102,912 inside, 134 far. Two builds with different hash seeds give the same files. No panel floats.
@@ -134,6 +147,18 @@ Pleasant Street Garage:
 61. Lookout over the crossing: from -190.6 -8.5 -97.9 to -199.3 -9.6 -102.7, 17:30, `occupied` shown
 62. Stairs and lifts: from -153.0 -11.8 -72.4 to -142.6 -12.4 -69.2, 20:00
 
+Edward Gary Street Garage:
+63. From -7.6 -19.3 410.8 to -60.3 -23.3 382.2, 10:00. From the crossing with University Drive
+64. From -23.7 -27.3 356.6 to -46.3 -27.3 368.0, 16:30. The way in
+65. From -77.6 -19.3 375.2 to -94.3 -20.9 385.2, 20:00. Onto the ramp from level 4. Does it read as a round ramp?
+66. From -82.6 -19.3 389.0 to -96.0 -22.3 380.4, 10:00. On the ramp, going down
+67. From -87.5 -13.0 375.1 to -97.9 -19.3 387.8, 20:00. Down into the ramp from the roof, the view at the start of the chase
+68. From -79.1 -28.9 371.8 to -70.3 -29.9 362.5, 20:00, `occupied` shown. Horses on level 1
+69. From -99.0 -25.8 398.2 to -102.9 -27.5 402.1, 10:00. The sleeping place
+70. From -75.6 -12.9 392.0 to -68.2 -14.0 397.5, 17:30, `occupied` shown
+71. From -59.3 -26.1 382.7 to -51.4 -26.6 388.0, 20:00. Stairs and lifts on level 2
+72. From -53.4 -19.1 361.0 to -41.8 -21.1 377.5, 16:30. The roof of the low front, from level 4
+
 Matthews Street Garage:
 35. From the street: from -428.5 3.3 -166.4 to -464.0 8.3 -144.9, 10:00. Does it read as a real car park, and do the bands of wall turn blue anywhere?
 36. The way in: from -444.7 2.1 -143.5 to -460.1 1.9 -159.2, 20:00. Bar, island, lamps in the dark behind
@@ -202,6 +227,7 @@ The ground between:
 - `docs/CAMPUS.md`: the row of Sima Hall still says "missing".
 - A wish: creaking boards. `west-thornton/PLACES.md` lists eight loose boards under "Creaking boards". A step there could call `s.noise` with a sound of its own, so that one hears people in the house. The sim has no such place today.
 ## Open
+- **Mission 11 and the round ramp.** The mission's `deck` lies at (1299, -338), which is none of my five garages. The ramp that falls stands at Edward Gary Street, centre about (-95, 383). Either the chase goes through there, or `deck/helix.py` puts the same ramp where the mission is. The order of the columns is in `landmark-gary/drives.json`, see its `NOTES.md`. The truck takes the ramp at about 11 m/s, not at 70 km/h.
 - Pleasant: the drive in the west lies on ground that the survey smooths; the edges of the new ground there are rough where they meet the old.
 - **Which garage is in mission 13?** Its places lie at (-600, -36), in `lbj-garage`, "LBJ Student Center Parking Garage", with decks at 14.05 to 24.91. That folder was not in your list, so I leave it alone. If you want it, give it to me: the same library builds it.
 - Woods: the north-east stair stands inside the outline; in the photograph its roof lies 2 m outside it.

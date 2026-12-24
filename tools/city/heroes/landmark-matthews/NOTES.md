@@ -7,6 +7,7 @@ This folder also holds `deck/`, the shared parts of all five car parks (`landmar
 ## Checks (all in `deck/`, run in the staged game folder)
 - `drive.ts <slug> [--kind pickup] [--cruise 14]`: the game's own vehicle with a player at the wheel, real inputs and ticks, every line in `drives.json` there and back. Fails on a wheel without floor (12 cm off the plane of the other three), a body in or over the floor (15 cm), a knock, less than 1.95 m of free height, a wrong level, a car that stops.
 - `holes.ts <slug>`: asks the world for the floor every 23 cm on every deck and ramp.
+- A route with `chase` in `drives.json` runs one way and shoots columns away behind the truck; it fails when too few floors come down or anything touches the truck. `helix.py` (round ramp, used by `landmark-gary`) writes that list.
 - `fall.ts <slug>`: takes columns away (`falls.json`) and counts what comes down.
 - `reach.ts <slug> x,y,z [--without occupied]`: what somebody on foot can reach. `clash.py <slug>`: things and parked cars standing in each other, in doors or in a lane. `near.py`: what stands at a point.
 
