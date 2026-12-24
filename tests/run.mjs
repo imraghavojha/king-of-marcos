@@ -1,6 +1,6 @@
 // Runs test files, each in its own process, and says for every one how long it took and what failed.
 //   node tests/run.mjs                      everything, about a minute on four cores
-//   node tests/run.mjs --quick              types and the files in quick.txt
+//   node tests/run.mjs --quick              types and everything but the slow files in quick.txt
 //   node tests/run.mjs --table              everything, and writes TABLE.md
 //   node tests/run.mjs tests/sim net/codec  only files whose path contains one of these
 //   node tests/run.mjs --reverse            the tests of every file from the last to the first, see reverse.mjs
@@ -16,13 +16,16 @@ const quick = flag('--quick'), table = flag('--table'), reverse = flag('--revers
 // Somebody else is usually working on the Mac at the same time.
 const jobs = at >= 0 ? Number(args.splice(at, 2)[1]) : Math.min(process.platform === 'darwin' ? 3 : 4, availableParallelism());
 const LIMIT = 240_000;
+// Measures real time: thirty snapshots a second for four players. Next to other tests it may be measuring those.
+const ALONE = ['tests/net/server.test.ts'];
 
 const all = ['tests', 'src', 'tools', 'server'].flatMap((dir) => readdirSync(dir, { recursive: true }).map((f) => `${dir}/${f}`.replaceAll('\\', '/'))).filter((f) => /\.test\.(ts|mjs)$/.test(f) && !f.includes('node_modules'));
 let files = all;
 if (quick) {
-  files = readFileSync('tests/quick.txt', 'utf8').split('\n').map((l) => l.replace(/#.*/, '').trim()).filter(Boolean);
-  const gone = files.filter((f) => !existsSync(f));
+  // quick.txt names what is left out, so that a new test is in from its first day.
+  const slow = readFileSync('tests/quick.txt', 'utf8').split('\n').map((l) => l.replace(/#.*/, '').trim()).filter(Boolean), gone = slow.filter((f) => !all.includes(f));
   if (gone.length) { console.error('tests/quick.txt names files that do not exist: ' + gone.join(', ')); process.exit(1); }
+  files = all.filter((f) => !slow.includes(f));
 }
 if (args.length) files = files.filter((f) => args.some((a) => f.includes(a.replace(/^\.\//, ''))));
 // Nothing played is nothing shown.
@@ -57,11 +60,13 @@ function read(file, { code, text, late, seconds }) {
   return { file, seconds, pass: count('pass'), failed, skipped };
 }
 
-const began = performance.now(), results = [], todo = [...files];
+const began = performance.now(), results = [], todo = [...files], again = [];
 let types = null;
-const one = async () => { for (let f; (f = todo.shift()); ) { const r = read(f, await run(process.execPath, ['--test', ...(reverse ? ['--import', './tests/reverse.mjs'] : []), '--test-reporter=tap', '--experimental-strip-types', '--no-warnings', f])); results.push(r); for (const [name, why] of r.failed) console.log(`FAILS  ${f}\n       ${name}\n       ${why}`); } };
+const one = async () => { for (let f; (f = todo.shift()); ) { const r = read(f, await run(process.execPath, ['--test', ...(reverse ? ['--import', './tests/reverse.mjs'] : []), '--test-reporter=tap', '--experimental-strip-types', '--no-warnings', f])); if (r.failed.length && ALONE.includes(f) && !again.includes(f)) { again.push(f); continue; } results.push(r); for (const [name, why] of r.failed) console.log(`FAILS  ${f}\n       ${name}\n       ${why}`); } };
 const check = async () => { types = await run(process.execPath, ['node_modules/typescript/bin/tsc', '--noEmit']); if (types.code) console.log('FAILS  types\n' + types.text.split('\n').slice(0, 20).join('\n')); };
 await Promise.all([...(quick ? [check()] : []), ...Array.from({ length: quick ? Math.max(1, jobs - 1) : jobs }, one)]);
+// What failed next to others gets one more run in peace, and only that one counts.
+if (again.length) { console.log('again, alone: ' + again.join(', ')); todo.push(...again); await one(); }
 
 const seconds = (performance.now() - began) / 1000, sum = (key) => results.reduce((n, r) => n + (Array.isArray(r[key]) ? r[key].length : r[key]), 0);
 results.sort((a, b) => b.seconds - a.seconds);
@@ -70,6 +75,7 @@ for (const r of results) for (const [name, why] of r.skipped) { const k = `${r.f
 for (const [k, names] of reasons) console.log(`skips  ${k} (${names.length})`);
 console.log(`\nslowest: ${results.slice(0, 6).map((r) => `${r.file} ${r.seconds.toFixed(1)} s`).join(', ')}`);
 if (types) console.log(`types: ${types.code ? 'FAIL' : 'clean'}, ${types.seconds.toFixed(1)} s`);
+if (quick) console.log(`left out: ${all.length - files.length} slow files, see tests/quick.txt`);
 console.log(`${files.length} files: ${sum('pass')} pass, ${sum('failed')} fail, ${sum('skipped')} skip, in ${seconds.toFixed(0)} s with ${jobs} at once`);
 if (table && !quick && !reverse && !args.length) {
   const cell = (s) => s.replaceAll('|', '\\|').replace(/\s+/g, ' ').slice(0, 160);

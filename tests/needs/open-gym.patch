@@ -1,0 +1,31 @@
+diff --git a/content/missions/15-open-gym/herd.ts b/content/missions/15-open-gym/herd.ts
+index ee053fd..d2310f4 100644
+--- a/content/missions/15-open-gym/herd.ts
++++ b/content/missions/15-open-gym/herd.ts
+@@ -53,7 +53,11 @@ export function horse(k: number, way: Way, t: number): { at: Vec3; yaw: number;
+   const join = 1.5 + far * 0.05, d = run < join ? 0 : (run - join) * PACE * (0.94 + noise(k, 6) * 0.12), p = along(WAY[way], d);
+   if (p.end) return null;
+   // Four metres wide through a door, twelve over a field.
+-  const wide = d < 46 ? 1.35 : Math.min(6, 1.35 + (d - 46) * 0.07), side = (noise(k, 7) - 0.5) * 2 * wide, at: Vec3 = [p.at[0] + Math.cos(p.yaw) * side, p.at[1], p.at[2] - Math.sin(p.yaw) * side];
++  const wide = d < 46 ? 1.35 : Math.min(6, 1.35 + (d - 46) * 0.07), side = (noise(k, 7) - 0.5) * 2 * wide;
++  // Round a corner, not across it: whoever runs six metres to the side would jump there.
++  const a = along(WAY[way], Math.max(0, d - 2 - wide)).at, b = along(WAY[way], d + 2 + wide).at;
++  p.yaw = Math.atan2(a[0] - b[0], a[2] - b[2]);
++  const at: Vec3 = [p.at[0] + Math.cos(p.yaw) * side, p.at[1], p.at[2] - Math.sin(p.yaw) * side];
+   if (run >= join) return { at, yaw: p.yaw, speed: PACE };
+   const s = run / join, ease = s * s * (3 - 2 * s);
+   return { at: [home.at[0] + (at[0] - home.at[0]) * ease, at[1], home.at[2] + (at[2] - home.at[2]) * ease], yaw: Math.atan2(home.at[0] - at[0], home.at[2] - at[2]), speed: (far / join) * 6 * s * (1 - s) };
+diff --git a/content/missions/15-open-gym/index.ts b/content/missions/15-open-gym/index.ts
+index 7e83182..597854c 100644
+--- a/content/missions/15-open-gym/index.ts
++++ b/content/missions/15-open-gym/index.ts
+@@ -148,7 +148,8 @@ export default {
+     {
+       id: 'officers',
+       goal: 'The war banner',
+-      region: ['blanco', 'heights', 'field', 'west'],
++      // Not the field: whoever walks onto it early would skip the act that belongs there.
++      region: ['blanco', 'heights'],
+       beacon: (c) => (fallen(c) ? null : 'banner'),
+       population: [
+         { id: 'colours', kind: 'guard', at: 'lawn', count: [4, 5, 6, 8], units: ['knight', 'manAtArms', 'bearer', 'spearman'], contingent: 'household' },
