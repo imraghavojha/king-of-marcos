@@ -3,7 +3,7 @@
 if (!game) return;
 const { ctx, input, view, modules } = game, { renderer, params } = ctx, combat = modules.find((m) => m.name === 'combat');
 // `carbine.hip.low.cut`: words after the gun. hip, low (crouched), dark (midnight), walk, empty (fires until nothing is left), swap (changes to
-// the next gun instead of loading), cut (breaks the reload off with another gun and comes back).
+// the pistol, or from it to the carbine, instead of loading), cut (breaks the reload off with another gun and comes back).
 const wanted = (params.get('guns') ?? 'pistol').split(','), all = params.get('weapons').split(','), units = params.get('units')?.split(',') ?? null;
 const seconds = Number(params.get('seconds') ?? 3.2), near = Number(params.get('near') ?? 10), W = Number(params.get('w') ?? 960), H = Math.round(W * 9 / 16);
 /** `count`: no pictures, only the question whether anything had to be made on the GPU while playing. */
@@ -146,7 +146,7 @@ for (const name of wanted) {
       const spent = params.get('reload') === 'empty' || is('empty') ? ctx.local.state.ammo === 0 : i === 24;
       if (spent && input.isHeld(1)) { input.release(1); }
       if (!input.isHeld(1) && i > 24 && where === gun) { where = gun + ' reload'; reloadAt = i + 18; cutAt = is('cut') ? reloadAt + Number(params.get('cut') ?? 48) : -1; }
-      if (i === reloadAt) { if (is('swap')) input.select((all.indexOf(gun) + 1) % all.length); else input.press(32); marks += 'r'; }
+      if (i === reloadAt) { if (is('swap')) input.select(all.indexOf(gun === 'pistol' ? 'carbine' : 'pistol')); else input.press(32); marks += 'r'; }
       if (i === cutAt) { input.select(all.indexOf(gun === 'pistol' ? 'carbine' : 'pistol')); marks += 'c'; }
       if (i === cutAt + 40 && cutAt > 0) { input.select(all.indexOf(gun)); marks += 'b'; }
       if (i === reloadAt + 4) input.release(32);

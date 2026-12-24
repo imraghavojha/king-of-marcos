@@ -523,9 +523,11 @@ function lost(ctx: MissionContext, i: number): boolean {
   v.anim[i] = anim.kneel;
   if (t > 4 && mark(ctx, 'king/hand')) {
     cue(ctx, 'king/hand');
+    // Somebody has to say that there is something to decide.
+    ctx.act(lines.ask);
     const [x, , z] = local(him),
       from = x > RING.x ? -1 : 1;
-    for (let k = 0; k < 4; k++) ctx.act({ spawn: { unit: 'manAtArms', at: bowl(x + from * 13, z - 2.4 + k * 1.6), group: DOOM, yaw: east, contingent: 'household', fixed: true } });
+    for (let k = 0; k < 4; k++) ctx.act({ spawn: { unit: 'manAtArms', at: bowl(x + from * 21, z - 2.4 + k * 1.6), group: DOOM, yaw: east, contingent: 'household', fixed: true } });
   }
   const doom = a.groups.indexOf(DOOM);
   let arrived = false;
@@ -540,7 +542,7 @@ function lost(ctx: MissionContext, i: number): boolean {
       a.delay[k] = Math.max(a.delay[k], 15);
     }
   const beside = standing(ctx).filter((p) => flat(p.position, him[0], him[2]) < 2.4);
-  if ((arrived || t > 13) && beside.length) {
+  if ((arrived || t > 11) && beside.length) {
     mark(ctx, 'spared');
     for (let k = 0; k < v.count; k++) if (a.group[k] === doom) a.orders[k] = 0;
     ctx.act({ group: 'champion', pose: 'join' });
@@ -550,7 +552,7 @@ function lost(ctx: MissionContext, i: number): boolean {
     please(ctx, 'mercy', 1.6);
     return false;
   }
-  if (arrived || t > 16) {
+  if ((arrived && t > 17) || t > 25) {
     // They take him by the arms. He goes with them, and does not look at anybody.
     mark(ctx, 'left');
     cue(ctx, 'champion/taken');

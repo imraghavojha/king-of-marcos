@@ -28,9 +28,11 @@ export const newFooting = (): Footing => ({ piece: -1, v: [0, 0, 0], a: [0, 0, 0
 const SUDDEN = 4;
 /** Does it move now, or has it just moved, or will it in a moment? */
 const lively = (c: Course, i: number, k: number) => c.moving(i, k - SUDDEN - 1) || c.moving(i, k) || c.moving(i, k + 2);
-/** Change of the floor's speed within the last ticks, at a place that belongs to the piece, given in its own metres. */
-function sudden(c: Course, i: number, own: Vec3, k: number, out: Vec3): number {
-  const a = toWorld(c.pose(i, k), own), b = toWorld(c.pose(i, k - 1), own), d = toWorld(c.pose(i, k - SUDDEN), own), e = toWorld(c.pose(i, k - SUDDEN - 1), own);
+/** His weight is so far above his feet: a floor that only turns throws him as well. */
+const WEIGHT = 1;
+/** Change of the floor's speed within the last ticks, for a man who stands at a place that belongs to the piece, given in its own metres. */
+function sudden(c: Course, i: number, own: Vec3, k: number, out: Vec3, span = SUDDEN): number {
+  const at: Vec3 = [own[0], own[1] + WEIGHT, own[2]], a = toWorld(c.pose(i, k), at), b = toWorld(c.pose(i, k - 1), at), d = toWorld(c.pose(i, k - span), at), e = toWorld(c.pose(i, k - span - 1), at);
   for (let n = 0; n < 3; n++) out[n] = (a[n] - b[n] - d[n] + e[n]) / dt;
   return Math.hypot(out[0], out[2]);
 }
@@ -71,11 +73,22 @@ function lip(c: Course, at: Vec3, k: number, reach: number): Footing['edge'] {
 }
 
 /**
- * For events: the horizontal jolt at `at`, which stands on piece `i`, in the one tick in which it was at its strongest. Null in every other
- * tick, and when it was weaker than `least`. Needs no memory, so it is right after a checkpoint too.
+ * For events: the horizontal jolt at `at`, which stands on piece `i`, told once, in the tick in which it is first felt and with the strength
+ * it is going to have. Null in every other tick, and when it is weaker than `least`. Needs no memory, so it is right after a checkpoint too.
  */
 export function joltNow(c: Course, i: number, at: Vec3, tick: number, least = 0.5): Vec3 | null {
   if (!lively(c, i, tick)) return null;
-  const own = toLocal(c.pose(i, tick), at), out: Vec3 = [0, 0, 0], other: Vec3 = [0, 0, 0], peak = sudden(c, i, own, tick - 1, out);
-  return peak >= least && peak > sudden(c, i, own, tick - 2, other) && peak >= sudden(c, i, own, tick, other) ? out : null;
+  const own = toLocal(c.pose(i, tick), at), out: Vec3 = [0, 0, 0], next: Vec3 = [0, 0, 0];
+  if (sudden(c, i, own, tick - 1, next, 2) >= least) return null;
+  let most = sudden(c, i, own, tick, out, 2);
+  if (most < least) return null;
+  // Where a piece will be is known. A stop that takes three ticks is one jolt, not three.
+  for (let n = 1; n < 4; n++) {
+    const speed = sudden(c, i, own, tick + n, next, 2);
+    if (speed > most) {
+      most = speed;
+      for (let m = 0; m < 3; m++) out[m] = next[m];
+    }
+  }
+  return out;
 }

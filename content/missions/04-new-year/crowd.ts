@@ -97,7 +97,7 @@ function opinion(ctx: MissionContext) {
     }
     c['step/' + k] = step;
     if (!c['fled/' + k]) mood(ctx, k, c['mood/' + k] ?? 0);
-    if (f >= 14 && mark(ctx, 'said/torches')) ctx.act(lines.torches);
+    if (f >= 14 && since(ctx, 'field') > 40 && mark(ctx, 'said/torches')) ctx.act(lines.torches);
     if (f >= WON && mark(ctx, 'said/feet')) ctx.act(lines.feet);
   }
   const love = Math.round(sum / 7);
@@ -167,6 +167,8 @@ function throwing(ctx: MissionContext) {
   const c = ctx.counters,
     p = ctx.players.find((q) => q.health > 0 && local(q.position)[0] < 38);
   if (!p) return;
+  // Not while the herald is still saying who they are.
+  if (since(ctx, 'field') < 28) return;
   const [x, , z] = local(p.position);
   GIFTS.forEach(({ at, block, reward }, i) => {
     if (c['gift/' + i]) {
@@ -201,6 +203,8 @@ function deeds(ctx: MissionContext) {
       c.busy = ctx.tick;
     } else if (e.type === 'soldierHit') c.busy = ctx.tick;
     else if (e.type === 'playerHurt') {
+      // Whoever is being hit is not standing about.
+      c.busy = ctx.tick;
       const p = ctx.players.find((q) => q.id === e.player);
       // Still standing with that much blood on you is worth a great deal to people who walked here barefoot.
       if (p && p.health > 0 && p.health < 40 && (since(ctx, 'bled') < 0 || since(ctx, 'bled') > 12) && (c.bleeds = (c.bleeds ?? 0) + 1) < 5) {

@@ -20,9 +20,9 @@ For whoever draws them ([client/characters/physical](../client/characters/physic
 
 * `who`: soldier id, or player id with `player: true`. `by`: the soldier who shoved him, or ran or fell into him.
 * `part`: `head`, `torso`, `armL`, `armR`, `legL`, `legR`, his own left and right. `at`: where he was touched. For a blast: where it was.
-* A car that brushes a player on foot is a `shove` with cause `vehicle` and `ticks` 0, at most twice a second. The car itself still goes through him: that is for whoever owns vehicles.
+* A car that brushes a player on foot is a `shove` with cause `vehicle` and `ticks` 0, at most twice a second. With `?car=2` the car is solid for him: from 3 m/s it is a `stagger` (11 ticks), from 7 m/s a `fall` (36 ticks), both with cause `vehicle` and the speed he is thrown with in `push`. See "Cars and players on foot" in [README.md](README.md).
 * `push`: metres per second at the moment of contact, world axes, with its upward part for a blast.
-* `cause`: `bullet`, `blast`, `vehicle`, `hands`, `body`, `kerb` (the ground fell away).
+* `cause`: `bullet`, `blast`, `vehicle`, `hands`, `body`, `kerb` (the ground fell away), `floor` (the ground under him moves, see below).
 * A stagger loses 21% of its speed with every tick, so `metres` is about 0.159 × speed. A man in a pose or a herd is told with `metres` 0.
 * One `stagger` per man and tick, the last one with the whole speed. At most 24 events per tick, those nearest to a player. None further than 60 m away.
 
@@ -30,9 +30,19 @@ For whoever draws them ([client/characters/physical](../client/characters/physic
 
 `[{ id, what }]`, only men with something that lasts, so that a late joiner needs no event. Bits of `what`: 1 left leg, 2 right leg, 4 weapon gone, 8 shield gone, 16 on one knee, 32 has given up, 64 plays dead.
 
+## A floor that moves
+
+Everybody on a moving piece of the course is told with cause `floor`, from `heave.ts`:
+
+* **A jolt:** the floor stops, starts or turns suddenly, by 0.5 m/s or more at the height of his weight. Told once, in the first tick of it, with the strength it is going to have. `push` is the way he is thrown, against the change.
+* **Swaying:** from about 6 degrees on, as long as the piece still moves, once in one to two seconds, one man now and another then. `push` points downhill.
+* A soldier gets a `stagger`: he is really not his own master for 8 ticks or more and moves a little, never over a brink. A player gets a `shove` with `ticks` 0 and `metres` 0: nothing is taken from him, it is only to be seen.
+
+What happens between these events, frame by frame, is asked with one call, [`footing()`](../shared/footing.ts): speed and acceleration under his feet, the way up, how much footing is left, the last jolt, the nearest lip and the nearest thing to hold. It needs no event, costs nothing on the line and may be asked for the moment between two ticks.
+
 ## Not told yet
 
-Men who slide or cling on tipping floors (heave.ts).
+That somebody slides or clings on a tipping floor. `footing().slip` says how near he is to it: from 0.35 on soldiers go down, from 0.6 on players slide (stunt `skid`).
 
 ## The other side promises
 
