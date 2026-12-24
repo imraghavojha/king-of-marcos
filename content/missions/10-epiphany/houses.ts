@@ -1,0 +1,143 @@
+import type { MissionContext } from '../../../src/sim/mission.ts';
+import type { UnitId } from '../../../src/shared/types.ts';
+import { pose } from '../../../src/sim/roles.ts';
+import { hidden } from '../../../src/sim/director.ts';
+import { host, mark, since } from '../06-home-court/host.ts';
+import { breach } from './breach.ts';
+import { alleyWall, barAt, bars, doorways, lookout, middle } from './places.ts';
+import { flat, say, slots, stopped } from './trial.ts';
+import { lines } from './lines.ts';
+
+// House to house. What lives in the row while they fight through it: the charge, the ram, the bulbs, the men on the lawn.
+type C = MissionContext;
+const standing = (c: C) => c.players.filter((p) => p.health > 0);
+
+/** The army has pulled the front wall of one roof down with its own hooks, long before anybody came. */
+export function opened(c: C) {
+  if (mark(c, 'lookout')) breach(c, lookout);
+}
+/** The Guild left one charge in the alley wall. Light it, get clear, and the wall goes four seconds later. */
+export function fuse(c: C) {
+  if (!c.used('charge')) return;
+  if (mark(c, 'fuse')) c.act({ signal: 'wall/fuse' });
+  if (since(c, 'fuse') < 4 || !mark(c, 'fuse/out')) return;
+  breach(c, alleyWall);
+  c.act({ signal: 'wall/through' });
+  c.act({ blast: alleyWall[0], radius: 3.2, kind: 'dynamite', damage: 150 });
+}
+
+const BLOWS = [0, 5, 10];
+/**
+ * Their set piece. It happens once, in whichever bar somebody has been for 25 s: three blows, five seconds apart, against
+ * the wall on the side where nobody stands. At the third it comes in, and they come with it.
+ */
+export function ram(c: C) {
+  const { counters } = c;
+  if (counters['ram/wall'] === undefined) {
+    if (c.id !== 'houses') return;
+    for (const p of standing(c)) {
+      const k = barAt(p.position), key = 'stay/' + p.id;
+      if (k < 0 || counters[key + '/in'] !== k) { counters[key + '/in'] = k; counters[key] = 0; continue; }
+      if (++counters[key] < 25 * 30) continue;
+      const choice = pick(c, k);
+      if (!choice) continue;
+      [counters['ram/wall'], counters['ram/door'], counters['ram/from']] = choice;
+      mark(c, 'ram');
+      c.act({ signal: 'ram/begins' });
+      return;
+    }
+    return;
+  }
+  const t = since(c, 'ram'), at = doorways[counters['ram/wall']][counters['ram/door']];
+  if (t < 0 || counters['ram/in'] !== undefined) return;
+  BLOWS.forEach((s, i) => {
+    if (t < s || !mark(c, 'ram/' + i)) return;
+    c.act({ signal: 'ram/blow' + (i + 1) });
+    if (i === 1) say(c, 'ram', lines.ram);
+    if (i < 2) return;
+    mark(c, 'ram/in');
+    const [x, y, z] = at, side = counters['ram/from'] > counters['ram/wall'] ? 1 : -1, crew = c.players.length;
+    breach(c, [at]);
+    c.act({ signal: 'ram/through' });
+    // Whoever stood by it is thrown off his feet. It must not kill him.
+    c.act({ blast: [x - side * 0.6, y - 0.6, z], radius: 2.4, kind: 'boulder', damage: 26 });
+    const men: UnitId[] = ['porter', 'manAtArms', 'levy', 'manAtArms', 'levy', 'spearman', 'levy', 'penitent', 'levy'];
+    men.slice(0, 3 + crew * 2 - (crew > 2 ? 1 : 0)).forEach((unit, n) => c.act({
+      spawn: { unit, at: [x + side * (1.5 + Math.floor(n / 2) * 1.25), y - 1.3, z + (n % 2 ? 0.75 : -0.75)], group: 'ram', fixed: true, yaw: side > 0 ? Math.PI / 2 : -Math.PI / 2 },
+    }));
+  });
+}
+/** The boarded opening furthest from everybody in this bar, with nobody on its other side. */
+function pick(c: C, k: number): [number, number, number] | null {
+  const g = host(c);
+  let best: [number, number, number] | null = null, far = 3.5;
+  for (const wall of [k - 1, k]) {
+    if (wall < 0 || wall >= doorways.length) continue;
+    const other = wall === k ? k + 1 : k - 1;
+    if (standing(c).some((p) => barAt(p.position) === other)) continue;
+    doorways[wall].forEach((at, d) => {
+      const near = Math.min(...standing(c).filter((p) => barAt(p.position) === k).map((p) => flat(p.position, at)));
+      const whole = g.world.boxes.some((q, i) => q.panel.kind === 'wall' && g.world.hp[i] > 0 && flat(q.panel.center, at) < 0.6 && Math.abs(q.panel.center[1] - at[1]) < 1);
+      const seen = !hidden(g, at[0] + (other > k ? 2 : -2), at[1] - 1.3, at[2]);
+      if (whole && !seen && near > far) [best, far] = [[wall, d, other], near];
+    });
+  }
+  return best;
+}
+
+/** A house in which nobody of theirs is left gets its light back, one after the other. From the street one can count them. */
+export function bulbs(c: C) {
+  const { counters } = c;
+  for (const p of standing(c)) { const k = barAt(p.position); if (k >= 0) counters['been/' + k] ??= c.tick; }
+  if (c.tick % 15 || c.id === 'roofs') return;
+  const a = host(c).s.army, v = a.view, held = bars.map(() => false);
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && a.group[i]) { const k = barAt([v.x[i], v.y[i], v.z[i]]); if (k >= 0) held[k] = true; }
+  bars.forEach((id, k) => {
+    if (counters['been/' + k] === undefined || held[k] || c.tick - counters['been/' + k] < 90) return;
+    const last = Math.max(-999, ...bars.map((_, j) => counters['bulb/' + j] ?? -999));
+    if (c.tick - last > 40 && mark(c, 'bulb/' + k)) c.act({ signal: 'bulb/' + id });
+  });
+}
+/** She is at her window, and she has done this every winter for nineteen years. */
+export function hers(c: C) {
+  if (c.counters['hers/there'] === undefined || since(c, 'hers/there') < 1.6 || !mark(c, 'hers/lit')) return;
+  c.act({ signal: 'bulb/hers' });
+  if (c.id === 'houses') c.act(lines.light);
+}
+export const lit = (c: C) => c.counters['hers/lit'] !== undefined;
+
+/** Forty men in ranks. They look at the street, and eight at a time they do something about it. */
+export function lawn(c: C) {
+  if (!stopped(c) || c.counters['post/0'] === undefined || c.tick % 30 || c.id !== 'houses') return;
+  const seen = standing(c).find((p) => p.position[1] < -22 && barAt(p.position) < 0 && (c.inside('street') || c.inside('lawnWest')) && p.position[2] > 676);
+  if (!seen) return;
+  const n = c.counters['lawn/files'] ?? 0, g = host(c), a = g.s.army;
+  if (n >= 5 || (n && since(c, 'lawn/last') < 26) || c.alive('lawn') - (40 - n * 8) > 6) return;
+  c.counters['lawn/files'] = n + 1;
+  c.counters['lawn/last'] = c.tick;
+  if (!n) say(c, 'lawn', lines.lawn);
+  c.act({ signal: 'lawn/file' });
+  slots(c, 'lawn').slice(n * 8, n * 8 + 8).forEach((i) => { if (a.hp[i] > 0 && a.view.pose[i]) { a.steady[i] = 0; pose(g, i, 'join'); } });
+}
+/** Up there nobody can reach them, so somebody throws a line. */
+export function hooks(c: C) {
+  const { counters } = c;
+  if (c.id !== 'houses') return;
+  const high = standing(c).length > 0 && standing(c).every((p) => p.position[1] > -19.5);
+  counters.high = high ? (counters.high ?? 0) + 1 : Math.max(0, (counters.high ?? 0) - 3);
+  if (counters.high < 40 * 30 || (counters.hooks ?? 0) >= 4) return;
+  counters.high = 12 * 30;
+  counters.hooks = (counters.hooks ?? 0) + 1;
+  say(c, 'hooks', lines.hooks);
+  c.act({ send: ['hookman', 'levy', 'hookman'], from: standing(c)[0].position[0] < -188 ? 'streetWest' : 'streetEast', group: 'hooks' });
+}
+/** Nobody told the kitchen that there is a war on. They hold up their hands and are out of the back door. */
+export const KITCHEN = ['cook', 'boy1', 'boy2', 'boy3'];
+export function kitchen(c: C) {
+  if (c.counters.kitchen !== undefined) return;
+  const near = c.near(middle.barfish, 8.5);
+  if (!near && !(since(c, 'stopped') > 9)) return;
+  mark(c, 'kitchen');
+  if (near) c.act(lines.cook);
+  KITCHEN.forEach((person, i) => c.act({ person, to: [-236 + i * 1.3, -23.5, 612], pace: 'run' }));
+}
