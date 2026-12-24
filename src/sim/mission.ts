@@ -184,6 +184,8 @@ export interface MissionContext {
   /** Seconds since a piece of the course began to move, 0 before. */
   piece(id: string): number;
   inside(area: string): boolean;
+  /** Air left in somebody's lungs, 1 to 0. Always 1 in a mission without `dive`. */
+  breath(player: number): number;
   remaining(group?: string): number;
   act(action: Action): void;
 }

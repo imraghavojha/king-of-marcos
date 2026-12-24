@@ -3,9 +3,14 @@ import { test } from 'node:test';
 import { breathOf, depthAt, installDive, type Diving, type Pocket } from '../../src/shared/dive.ts';
 import { newMotion, stepMovement } from '../../src/shared/movement.ts';
 import { Button as B, type InputFrame, type PlayerState, type Vec3 } from '../../src/shared/types.ts';
+import { ChaseCamera } from '../../src/client/core/camera.ts';
 import { Game } from '../../src/sim/index.ts';
 import type { Mission } from '../../src/sim/mission.ts';
 import { World } from '../../src/sim/world.ts';
+import { led } from '../../src/lab/adapter.ts';
+import { quantizeInput } from '../../src/shared/codec.ts';
+import { person } from '../../tools/lab/person.ts';
+import { route } from '../../tools/lab/route.ts';
 import { arena, building, config, wall } from './arenas.ts';
 import type { Panel } from '../../src/shared/city.ts';
 
@@ -133,12 +138,16 @@ test('a bell of air: he comes up in it, breathes, and goes down again', () => {
   assert.ok(Math.abs(depthAt(w, 5, 5, 0) - 5) < 1e-9);
 });
 
-test('a dry room on the bed of the lake: he walks in it, and swims out through the hatch', () => {
-  // Walls round a floor at 2 m, a hatch in its middle. The water stands at the floor.
+/** Walls round a floor at 2 m, a hatch in its middle. The water stands at the floor. */
+function dryRoom() {
   const slab = (x: number, z: number, half: Vec3, y = 1.85) => wall([x, y, z], half, { kind: 'slab' as never });
   const room: Pocket = { id: 'room', at: [0, 2.65, 0], half: [4, 2.15, 4], level: 1.9 };
   const w = world({ pockets: [room] }, slab(-2.75, 0, [1.5, 0.15, 4.2]), slab(2.75, 0, [1.5, 0.15, 4.2]), slab(0, -2.75, [1.25, 0.15, 1.5]), slab(0, 2.75, [1.25, 0.15, 1.5]),
     slab(0, 0, [4.2, 0.15, 4.2], 5), wall([0, 3.5, -4.1], [4.2, 1.5, 0.12]), wall([0, 3.5, 4.1], [4.2, 1.5, 0.12]), wall([-4.1, 3.5, 0], [0.12, 1.5, 4.2]), wall([4.1, 3.5, 0], [0.12, 1.5, 4.2]));
+  return w;
+}
+test('a dry room on the bed of the lake: he walks in it', () => {
+  const w = dryRoom();
   let p = swim(diver([2.5, 2, 0]), w, 30);
   assert.ok(!p.swimming && !p.under && Math.abs(p.position[1] - 2) < 0.02, JSON.stringify(p));
   p = swim(p, w, 20, { moveX: 1 });
@@ -149,4 +158,117 @@ test('a dry room on the bed of the lake: he walks in it, and swims out through t
 test('two machines that begin alike stay alike', () => {
   const w = world({}, wall([0, 4, -4], [3, 4, 0.2])), run = () => { let p = diver([0, 9, 0]); for (let t = 0; t < 400; t++) p = stepMovement(p, keys({ moveY: Math.sin(t / 9), moveX: Math.cos(t / 17), yaw: t / 40, pitch: Math.sin(t / 23), buttons: t % 90 < 40 ? B.crouch : t % 90 < 60 ? B.jump : B.sprint }), w); return JSON.stringify(p); };
   assert.equal(run(), run());
+});
+
+test('out of the dry room through its hatch, under the lake and up to the surface', () => {
+  const w = dryRoom();
+  let p = swim(diver([2.5, 2, 0]), w, 10, { moveX: -1 }), t = 0;
+  for (; t < 60 && !p.swimming; t++) p = stepMovement(p, keys({ moveX: -1 }), w);
+  assert.ok(p.swimming, `he does not fall into the hatch: ${p.position}`);
+  p = swim(p, w, 25, { buttons: B.crouch });
+  assert.ok(p.under && p.position[1] < 0.7, String(p.position));
+  p = swim(p, w, 90, { moveY: 1, buttons: B.sprint });
+  p = swim(p, w, 200, { buttons: B.jump });
+  assert.ok(p.swimming && !p.under && p.position[1] > LEVEL - 1.3, JSON.stringify(p.position));
+});
+
+const post = (at: Vec3, more: object = {}) => ({ spawn: { unit: 'levy' as const, at, count: 4, group: 'post', ...more } });
+/** An island for them to stand on: a slab a hand above the water. */
+const island = [building(wall([0, LEVEL - 0.2, -14], [12, 0.5, 6], { kind: 'slab' as never }))];
+function shore(dive: boolean, ticks: number) {
+  const g = new Game(config(5), { mission: arena({ start: [0, LEVEL - 1.24, -4], ...water(), breath: 90, setup: [post([0, LEVEL + 0.3, -13])] }), buildings: island });
+  let near = Infinity, blows = 0;
+  for (let t = 1; t < ticks; t++) {
+    g.input(0, keys({ seq: t, buttons: dive ? B.crouch : 0 }));
+    blows += g.tick().events.filter((e) => e.type === 'playerHurt').length;
+    const b = g.s.army.view;
+    if (t > 60) for (let i = 0; i < b.count; i++) near = Math.min(near, Math.hypot(b.x[i], b.z[i] + 4));
+  }
+  return { g, near, blows };
+}
+test('soldiers come for a swimmer, and not for a diver', () => {
+  const seen = shore(false, 400), gone = shore(true, 400);
+  assert.ok(gone.g.s.players[0].under);
+  assert.equal(gone.g.s.players[0].health, 100, 'nobody without health is left behind by the trick');
+  assert.ok(seen.near < gone.near - 1, `they come as near as ${seen.near.toFixed(1)} m to a swimmer, ${gone.near.toFixed(1)} m to a diver`);
+});
+
+test('a bolt finds a swimmer and one just below, and nobody deeper than a metre', () => {
+  const shot = (y: number) => {
+    const g = new Game(config(5), { mission: arena({ start: [0, y, 0], ...water() }), buildings: island });
+    for (let t = 1; t < 4; t++) { g.input(0, keys({ seq: t, buttons: y < 8 ? B.crouch : 0 })); g.tick(); }
+    const p = g.s.players[0], from: Vec3 = [0, p.position[1] + 0.5, 4];
+    g.s.missiles.push({ id: 1, kind: 'bolt', position: [...from], from, velocity: [0, 0, -40], fuse: 60, damage: 20, enemy: true, blast: null, radius: 0, pierced: -1, gravity: 0 } as never);
+    for (let t = 4; t < 16; t++) { g.input(0, keys({ seq: t })); g.tick(); }
+    return p.health;
+  };
+  assert.ok(shot(LEVEL - 1.24) < 100);
+  assert.equal(shot(4), 100);
+});
+
+test('no shot, no aim and no throw under water', () => {
+  const { g, go } = lakeside();
+  go(40, { buttons: B.crouch });
+  const p = g.s.players[0], ammo = p.ammo, slow = speed(p);
+  go(30, { buttons: B.crouch | B.fire | B.aim | B.throwItem });
+  assert.ok(p.under && p.ammo === ammo && !p.aiming && !g.s.missiles.length && slow > 0);
+});
+
+test('hands are free for things: a lever at the bottom of the lake is pulled', () => {
+  const g = new Game(config(5), { mission: arena({ start: [0, 1, 0], ...water(), props: [{ id: 'lever', at: [0, 1, -1], via: 'use', actions: [{ signal: 'pulled' }] }] }) });
+  for (let t = 1; t < 12; t++) { g.input(0, keys({ seq: t, buttons: B.crouch })); g.tick(); }
+  assert.ok(g.s.players[0].under);
+  for (let t = 12; t < 40; t++) { g.input(0, keys({ seq: t, buttons: B.crouch | (t % 4 < 2 ? B.use : 0) })); g.tick(); }
+  assert.ok(g.runtime.used('lever'), JSON.stringify(g.s.props));
+});
+
+test('missions can read the air, and the number for the picture knows the pocket', () => {
+  const { g, go } = lakeside();
+  assert.equal(g.runtime.breath(0), 1);
+  go(240, { buttons: B.crouch });
+  assert.ok(g.runtime.breath(0) < 0.55 && g.runtime.breath(0) > 0.4, String(g.runtime.breath(0)));
+  const w = dryRoom();
+  assert.ok(depthAt(w, 2.5, 3.6, 0) < 0 && depthAt(w, 8, 3.6, 0) > 6);
+});
+
+test('the lens goes under with him, and comes out with him', () => {
+  const w = world(), look = (y: number, pitch: number, ticks = 40) => {
+    const c = new ChaseCamera(), lens = { position: { fromArray() {} }, rotation: { set() {} }, updateProjectionMatrix() {}, updateMatrixWorld() {} } as never, p = diver([0, y, 0], y < LEVEL - 1.3 ? { under: true, swimming: true, stance: 'dive' } : { swimming: true });
+    c.pitch = pitch;
+    for (let t = 0; t < ticks; t++) c.update(1 / 30, p, p.position, w, lens);
+    return depthAt(w, ...c.position);
+  };
+  for (const pitch of [-1.2, -0.6, 0, 0.6, 1.2]) {
+    assert.ok(look(LEVEL - 1.7, pitch) > 0.1, `${look(LEVEL - 1.7, pitch)} just below, looking ${pitch}`);
+    assert.ok(look(LEVEL - 5, pitch) > 0.5, String(pitch));
+    assert.ok(look(LEVEL - 1.24, pitch) < 0, `${look(LEVEL - 1.24, pitch)} at the surface, looking ${pitch}`);
+  }
+});
+
+/** Two shores with a wall between them that stands on the bed and ends above the water. There is a gap at its foot. */
+function divided(breath?: number, bells: Pocket[] = []) {
+  const bank = (z: number) => wall([0, LEVEL - 0.2, z], [12, 0.5, 5], { kind: 'slab' as never });
+  const panels = [bank(-30), bank(30), wall([-11, 6.5, 0], [10, 6.5, 0.2]), wall([11, 6.5, 0], [10, 6.5, 0.2]), wall([0, 7.6, 0], [1, 5.4, 0.2]),
+    wall([-20.5, 6.5, 0], [0.5, 6.5, 62]), wall([20.5, 6.5, 0], [0.5, 6.5, 62])];
+  const goal: Vec3 = [0, LEVEL + 0.3, -29];
+  const g = new Game(config(5), { mission: arena({ start: [0, LEVEL + 0.3, 29], ...water({ breath, pockets: bells }), areas: { goal: { center: goal, radius: 2 } }, objectives: [{ id: 'over', kind: 'reach', area: 'goal' }] }), buildings: [building(...panels)] });
+  return { g, goal };
+}
+test('the lab finds the way through under water, comes up in time, and says so when nobody has the breath for it', () => {
+  const { g, goal } = divided(), r = route(g.world, g.s.players[0].position, goal, 1.5, 200_000, 4);
+  assert.ok(r.reached, `${r.size} places`);
+  assert.ok(r.points.some((p) => p[1] < 1.4 && Math.abs(p[2]) < 0.6), 'not through the gap');
+  const short = divided(3);
+  assert.ok(!route(short.g.world, short.g.s.players[0].position, goal, 1.5, 200_000, 4).reached);
+  const bot = person(g, 3, 0);
+  let s = g.tick().snapshot, low = 1, under = 0, t = 0;
+  for (; t < 90 * 30 && Math.hypot(s.players[0].position[0] - goal[0], s.players[0].position[2] - goal[2]) > 3; t++) {
+    g.input(0, quantizeInput({ ...bot.play(led(g, s)), seq: t + 1 }));
+    s = g.tick().snapshot;
+    low = Math.min(low, g.runtime.breath(0));
+    if (s.players[0].under) under++;
+  }
+  if (process.env.SHOW) console.log({ seconds: t / 30, low, under, at: s.players[0].position, route: r.points.length, size: r.size });
+  assert.ok(t < 90 * 30, `he is at ${s.players[0].position}`);
+  assert.ok(under > 60 && low > 0.15 && s.players[0].health === 100, `${under} ticks under, ${low} of his air left`);
 });

@@ -1,4 +1,4 @@
-import { FLOAT, TALL, type Dive } from '../shared/dive.ts';
+import { breathOf, FLOAT, TALL, type Dive } from '../shared/dive.ts';
 import { hurt } from './combat.ts';
 import type { Game } from './index.ts';
 
@@ -12,17 +12,26 @@ declare module './world.ts' {
 
 // What being under water means for everybody else. How a diver moves and breathes is src/shared/dive.ts. See DIVING.md.
 
+declare module './runtime.ts' {
+  interface Runtime {
+    breath(player: number): number;
+  }
+}
+
 /** Health a second without air, in blows of 5. */
 export const DROWN = 10;
 
+/** ctx.breath(). */
+export function breath(g: Game, id: number) {
+  const p = g.s.players[g.playerIndex(id)];
+  return p ? breathOf(p, g.mission) : 1;
+}
 export function diveTick(g: Game) {
   for (const p of g.s.players) {
     if (p.vehicle !== null || p.stance === 'dead') {
       delete p.under;
       delete p.air;
     }
-    // In other hands, or carried off by the water: that has its own rules.
-    if (p.under && p.stunt) delete p.under;
     if (p.under && p.air === 0 && p.health > 0 && g.s.time % 15 === 0) hurt(g, p, DROWN / 2, p.position);
   }
 }

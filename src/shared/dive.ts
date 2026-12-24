@@ -37,6 +37,8 @@ export const DIVE = { swim: 2.4, sprint: 3.4, rise: 0.5, /** Outside every area 
 /** He lies in the water, so he is no taller than somebody who crawls. FLOAT: how deep the feet are when the head is out. */
 export const TALL = 0.89, FLOAT = 1.24;
 const R = 0.31, STEP = 0.39,
+  /** Less water than this and there is nowhere to go down to. */
+  SHALLOW = 1.7,
   /** The point of a body that says which water it is in. */
   CHEST = 0.95,
   /** Share of the wanted speed he takes up in one tick. */
@@ -71,6 +73,15 @@ export function mayDive(d: Dive, x: number, y: number, z: number) {
 }
 /** Metres of water above a point. Less than nothing in the air, and -Infinity where there is no water at all. The one number for the picture and for sound. */
 export const depthAt = (w: MovementWorld, x: number, y: number, z: number) => (w.waterHeight?.(x, z, y) ?? -Infinity) - y;
+/**
+ * How far the lens has to go up or down to be on the same side of the surface as the head it follows. `head` is the point beside his
+ * shoulder that it turns about, `lens` where it would stand.
+ */
+export function lensDip(w: MovementWorld, head: Readonly<Vec3>, lens: Readonly<Vec3>) {
+  const level = w.waterHeight?.(head[0], head[2], head[1]) ?? -Infinity;
+  const y = head[1] < level - 0.2 ? Math.min(lens[1], level - 0.2) : head[1] > level + 0.12 ? Math.max(lens[1], level + 0.12) : lens[1];
+  return y === lens[1] || w.blocked?.(lens[0], y - 0.1, lens[2], 0.15, 0.2) ? 0 : y - lens[1];
+}
 /** 1 with full lungs, 0 when they are empty. `m`: the mission, if it has a `breath` of its own. */
 export const breathOf = (p: PlayerState, m: Diving = {}) => (p.air === undefined ? 1 : p.air / Math.round(30 * (m.breath ?? BREATH)));
 
@@ -86,22 +97,30 @@ function hull(w: MovementWorld, x: number, y: number, z: number) {
   }
   return false;
 }
+/**
+ * How far a piece of the course that moves reaches into him from above. The host measures everybody as if he crouched, 1.29 m, when it
+ * decides who is caught between two pieces (src/sim/heave.ts). So a diver keeps that much from them, and gets on with less from what rests.
+ */
+function pressed(w: MovementWorld, x: number, y: number, z: number) {
+  const c = w.course, deep = c ? c.overlap(x, y, z, R, 1.29) : 0;
+  return deep > 0.005 && c!.normal[1] < 0 && c!.moving(c!.found) ? deep : 0;
+}
 const shut = (w: MovementWorld, x: number, y: number, z: number) => !!w.blocked?.(x, y, z, R, TALL) || hull(w, x, y, z);
 
 /**
  * One step of somebody in the water of a mission with `dive`. False: he is not under it, and walks and swims as everywhere.
- * `b` are the keys that count, `pressed` those that are new.
+ * `b` are the keys that count, `fresh` those that are new.
  */
-export function stepDive(p: PlayerState, input: InputFrame, b: number, pressed: number, w: MovementWorld): boolean {
+export function stepDive(p: PlayerState, input: InputFrame, b: number, fresh: number, w: MovementWorld): boolean {
   const d = w.dive!, pos = p.position, v = p.velocity, m = p.motion!, [x, y, z] = pos;
   const level = w.waterHeight!(x, z, chest(y)), depth = level - y, bed = support(w, x, z, y + STEP);
   const wet = (w.deckAt?.(x, y, z) ?? -1) < 0 && depth > 1.05 && level - bed > (w.swimDepth?.(x, z) ?? 1.35), here = mayDive(d, x, y + 0.45, z);
   const down = p.stance === 'downed', held = !!p.netTicks || p.hooked !== undefined || p.draggedBy !== undefined, low = !!(b & B.crouch) && !down;
   const busy = held || p.carrying !== undefined || p.dragging !== undefined || !!p.floored;
-  if (!wet || (!p.under && !(here && ((low && !busy && level - bed > 2) || v[1] < -7 || depth > FLOAT + 0.45)))) {
+  if (!wet || (!p.under && !(here && ((low && !busy && level - bed > SHALLOW) || v[1] < -7 || depth > FLOAT + 0.45)))) {
     delete p.under;
     if (p.air !== undefined && (p.air += Math.ceil(d.full / (30 * REFILL))) >= d.full) delete p.air;
-    return wet && here && !down && !busy && heave(p, input, pressed, w);
+    return wet && here && !down && !busy && heave(p, input, fresh, w);
   }
   p.under = true;
   p.swimming = true;
@@ -131,6 +150,11 @@ export function stepDive(p: PlayerState, input: InputFrame, b: number, pressed: 
   v[1] += (Y - v[1]) * GRIP;
   v[2] += (Z - v[2]) * GRIP;
 
+  const push = pressed(w, ...pos);
+  if (push) {
+    pos[1] = Math.max(pos[1] - push, Math.min(pos[1], support(w, pos[0], pos[2], pos[1] + STEP)));
+    v[1] = Math.min(v[1], 0);
+  }
   const move = [v[0] * dt, 0, (v[2] + (w.wavePush?.(pos[0], pos[1], pos[2]) ?? 0)) * dt];
   const go = (dx: number, dz: number) => {
     const floor = support(w, pos[0] + dx, pos[2] + dz, pos[1] + STEP), h = Math.max(pos[1], floor);
@@ -156,7 +180,10 @@ export function stepDive(p: PlayerState, input: InputFrame, b: number, pressed: 
   if (next <= floor) {
     pos[1] = floor;
     if (v[1] < 0) v[1] = 0;
-  } else if (!shut(w, pos[0], next, pos[2])) pos[1] = next;
+  } else if (!shut(w, pos[0], next, pos[2])) {
+    if (v[1] > 0 && pressed(w, pos[0], next, pos[2])) v[1] = 0;
+    else pos[1] = next;
+  }
   else {
     // The rim of a hole. He slips round it if there is room beside.
     const free = RIM.find(([dx, dz]) => !shut(w, pos[0] + dx, next, pos[2] + dz) && !shut(w, pos[0] + dx, pos[1], pos[2] + dz) && support(w, pos[0] + dx, pos[2] + dz, pos[1] + STEP) <= Math.max(next, pos[1]));
@@ -182,10 +209,10 @@ export function stepDive(p: PlayerState, input: InputFrame, b: number, pressed: 
 const RIM = Array.from({ length: 8 }, (_, k) => [Math.cos((k * Math.PI) / 4) * 0.1, Math.sin((k * Math.PI) / 4) * 0.1]);
 
 /** Out of the water over an edge: a jetty, the rim of a hatch, the floor of a dry room. Up to 0.7 m above the water. */
-function heave(p: PlayerState, input: InputFrame, pressed: number, w: MovementWorld): boolean {
+function heave(p: PlayerState, input: InputFrame, fresh: number, w: MovementWorld): boolean {
   const m = p.motion!, pos = p.position, [x, y, z] = pos;
   if (!(m.ticks && m.action === 'climb')) {
-    if (!(pressed & B.jump) || w.ladder?.(x, y, z)) return false;
+    if (!(fresh & B.jump) || w.ladder?.(x, y, z)) return false;
     const sin = Math.sin(p.yaw), cos = Math.cos(p.yaw), length = Math.hypot(input.moveX, input.moveY) || 1, f = length === 1 && !input.moveX && !input.moveY ? 1 : input.moveY / length, side = input.moveX / length;
     const X = x + (side * cos - f * sin) * 0.86, Z = z + (-side * sin - f * cos) * 0.86, top = support(w, X, Z, y + 1.94);
     if (top <= y + STEP || w.blocked?.(X, top, Z, R, 1.75) || w.blocked?.(x, top, z, R, 1.75)) return false;

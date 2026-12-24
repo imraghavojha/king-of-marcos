@@ -18,7 +18,7 @@ import { appendStructures } from './structures.ts';
 export { appendStructures, missionStructures } from './structures.ts';
 import { waterTick } from './water.ts';
 import { installDive } from '../shared/dive.ts';
-import { diveTick, unseen } from './dive.ts';
+import { breath, diveTick, unseen } from './dive.ts';
 import { peopleTick, withdrawReserves } from './roles.ts';
 import { reserves } from './reserves.ts';
 import { direct, hunt, press } from './director.ts';
@@ -161,6 +161,7 @@ export class Game implements Sim {
     this.s.flood = this.world.ground?.flood;
     for (const member of config.players) this.join(member);
     this.runtime = new Runtime(this);
+    this.runtime.breath = (id) => breath(this, id);
     this.s.director.next = Math.round((this.mission.director?.initialDelay ?? 6) * 30);
     for (const prop of this.mission.props ?? [])
       this.s.props.push({ id: prop.id, position: this.point(prop.at), active: !prop.phase });
