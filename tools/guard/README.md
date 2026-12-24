@@ -13,6 +13,7 @@ The Mac this is built on has a weak charger and a full disk. macOS runs `guard.s
 | 5% and less | the shared folder is saved into git's store (`refs/guard/…`), nothing new starts, and after one more minute everything heavy is frozen where it is |
 | above 15% again | one step back every few minutes, frozen jobs go on where they stopped |
 
+Whoever only stands in line for the graphics chip is left alone.
 Heavy means: whatever runs through `tools/heavy.sh` or the picture queue, and long tests, simulations, renders and encodes started in the project. Frozen jobs keep their memory and lose nothing. Agents, cloud sessions and the game server go on.
 If your command says it is waiting, do nothing: it starts by itself. Don't work around it.
 

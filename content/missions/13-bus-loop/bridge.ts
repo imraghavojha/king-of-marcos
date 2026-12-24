@@ -244,7 +244,7 @@ export const bridge: Big = {
   steps: [
     // It stands there with its bridge in the air, and everybody can see where that will come down.
     { id: 'comes', matters: HEAD, stand: deck, behind: 'below', men: 'busy', actions: [{ signal: 'tower/comes' }, lines.bridge, { reward: 'ammo', at: edge(13, -6.5) }, { reward: 'heal', at: edge(10.5, -7.5) }, ...nest] },
-    { id: 'rams', after: 3.4, atMost: 100, when: (c) => rolled(c) && ((c.counters['comes/seen'] ?? 0) > 145 || since(c, 'keep/ready') > 11), faces: true, matters: { on: 'keep', at: [0, 14.6, -1], half: [2.6, 4.6, 4], pull: 1, wider: 4 }, stand: deck, men: 'busy', actions: [{ piece: 'keep', do: 'start' }, { signal: 'tower/bridge' }, ...first.map(([u, x, z, group]) => man(u, x, z, true, group, 5))] },
+    { id: 'rams', after: 3.4, atMost: 100, when: (c) => rolled(c) && ((c.counters['comes/seen'] ?? 0) > 170 || since(c, 'keep/ready') > 11), faces: true, matters: { on: 'keep', at: [0, 14.6, -1], half: [2.6, 4.6, 4], pull: 1, wider: 4 }, stand: deck, men: 'busy', actions: [{ piece: 'keep', do: 'start' }, { signal: 'tower/bridge' }, ...first.map(([u, x, z, group]) => man(u, x, z, true, group, 5))] },
     {
       id: 'across', after: 4.6, matters: { on: 'keep', at: [0, 15, 0], half: [2.5, 3, 2.8], pull: 0.7, wider: 4 }, stand: deck,
       actions: [
@@ -252,10 +252,11 @@ export const bridge: Big = {
         { signal: 'bridge/men' }, { signal: 'winch/turns' }, { signal: 'ladders/up' }, lines.winch,
       ],
     },
-    { id: 'taut', after: 3, atMost: 80, when: (c) => c.used('eye'), matters: { on: 'keep', at: [0, 14.2, -1], half: [2.3, 2.9, 3.4] }, stand: floor, men: 'busy', actions: [{ setProp: 'eye', active: false }, { signal: 'hook/taut' }, lines.hooked] },
+    { id: 'taut', after: 3, atMost: 80, when: (c) => c.used('eye'), matters: { on: 'keep', at: [0, 14.2, -1], half: [2.3, 2.9, 3.4] }, stand: floor, late: floor, men: 'busy', actions: [{ setProp: 'eye', active: false }, { signal: 'hook/taut' }, lines.hooked] },
+    // Whoever falls off now is put back on the tower, not on the roof: it has to tip with somebody on it.
     // The cable holds, the wheels of the bus spin. It gives when somebody looks along the bridge. Uphill, over what slides towards them, to where the deck begins.
-    { id: 'tips', after: 2.4, faces: true, when: (c) => !off(c), atMost: 13.4, matters: { on: 'keep', at: [0, 14, -6.6], half: [2.6, 2.5, 5], pull: 1, wider: 8 }, actions: [{ piece: 'keep', do: 'then' }, { signal: 'bridge/tips' }, { group: 'ladder', pose: 'flee' }] },
-    { id: 'falls', after: 2.8, atMost: 5.8, actions: [{ reward: 'ammo', at: edge(15.5, -7) }], when: off, matters: { on: 'keep', at: [0, 15.2, 0], half: [2.6, 4.3, 2.9], pull: 1, wider: 2 }, stand: deck, men: 'flee' },
-    { id: 'look back', after: 4.6, matters: { at: edge(20, 8, 27.5), half: [4, 5, 4], pull: 1, wider: 2 }, stand: deck, men: 'flee', lasts: 6, actions: [{ signal: 'tower/lands' }, lines.quiet] },
+    { id: 'tips', after: 2.4, faces: true, when: (c) => !off(c), atMost: 9, matters: { on: 'keep', at: [0, 14, -6.6], half: [2.6, 2.5, 5], pull: 1, wider: 8 }, actions: [{ piece: 'keep', do: 'then' }, { signal: 'bridge/tips' }, { group: 'ladder', pose: 'flee' }] },
+    { id: 'falls', after: 3.4, atMost: 5.8, actions: [{ reward: 'ammo', at: edge(15.5, -7) }], when: off, matters: { on: 'keep', at: [0, 15.2, 0], half: [2.6, 4.3, 2.9], pull: 1, wider: 2 }, stand: deck, men: 'flee' },
+    { id: 'look back', after: 5.2, matters: { at: edge(20, 8, 27.5), half: [4, 5, 4], pull: 1, wider: 2 }, stand: deck, men: 'flee', lasts: 6, actions: [{ signal: 'tower/lands' }, lines.quiet] },
   ],
 };

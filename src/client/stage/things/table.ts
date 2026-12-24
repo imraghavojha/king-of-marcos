@@ -41,21 +41,21 @@ function ashes(m: Make): void {
 
 export const table = {
   /** Enamel, with soup in it. Foot at the origin. */
-  soupBowl: thing('hand', [0.174, 0.069, 0.174], (m) => bowl(m, true)),
+  soupBowl: thing('hand', [0.174, 0.068, 0.174], (m) => bowl(m, true)),
   /** The same, empty: for the shelf, or lying on its side or its rim. */
-  soupBowlEmpty: thing('hand', [0.174, 0.069, 0.174], (m) => bowl(m, false)),
+  soupBowlEmpty: thing('hand', [0.174, 0.068, 0.174], (m) => bowl(m, false)),
   /** A tin mug with a handle that is hot. */
-  tinMug: thing('hand', [0.122, 0.082, 0.086], (m) => {
+  tinMug: thing('hand', [0.12, 0.082, 0.084], (m) => {
     m.turn(enamel, [0, 0, 0], [[0, 0.003], [0.036, 0.003], [0.038, 0], [0.0405, 0.004], [0.0405, 0.08]], 16); m.turn(enamel, [0, 0, 0], [[0.0385, 0.08], [0.0385, 0.007], [0, 0.006]], 16);
     m.tube(rimmed, Array.from({ length: 10 }, (_, i): Vec3 => [0.0402 * Math.cos(i * 0.6283), 0.08, 0.0402 * Math.sin(i * 0.6283)]), 0.004, 5, 20, true); m.disc(look('glass', 0x2a1609, { rough: 0.1 }), [0, 0.058, 0], 0.0383, 16);
     m.tube({ ...rimmed, wear: 0.7 }, [[0.039, 0.068, 0], [0.064, 0.066, 0], [0.075, 0.046, 0], [0.066, 0.022, 0], [0.039, 0.016, 0]], 0.0075, 6, 14);
   }),
   /** A round loaf with a cross cut into it, floured. Origin on the board. */
-  loaf: thing('hand', [0.25, 0.12, 0.2], (m) => {
+  loaf: thing('hand', [0.25, 0.12, 0.199], (m) => {
     m.ball({ ...crust, c: (x, y, z) => (y < -0.4 * 0.06 ? 0x5a3a1c : Math.abs(x * 0.7 + z) < 0.012 || Math.abs(x - z * 0.9) < 0.01 ? 0xd0b078 : y > 0.035 ? 0xb58a52 : 0x8c5a28) }, [0, 0.056, 0], [0.25, 0.128, 0.2], [0, 0, 0], 22, 14, (x, y, z) => { const cut = Math.exp(-(((x * 0.7 * 0.125 + z * 0.1) / 0.012) ** 2)) + Math.exp(-(((x * 0.125 - z * 0.09) / 0.011) ** 2)); return (y < -0.82 ? 0.88 : 1) * (1 + 0.02 * Math.sin(x * 7 + z * 5) - (y > 0.2 ? 0.055 * Math.min(1, cut) : 0)); });
   }),
   /** A slice off it. */
-  breadSlice: thing('hand', [0.13, 0.017, 0.105], (m) => {
+  breadSlice: thing('hand', [0.13, 0.016, 0.099], (m) => {
     const edge = (r: number, y: number) => (u: number): Vec3 => { const a = -u * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); return [0.065 * r * c * (1 - 0.1 * s), y, 0.0525 * r * s * (s > 0 ? 0.86 : 1.02)]; };
     m.sheet(crust, 16, 1, (u, t) => edge(1, t ? 0.0155 : 0.0005)(u), 'u');
     for (const y of [0.0005, 0.0155]) m.sheet(look('earth', 0xc9b184, { rough: 0.95 }), 16, 2, (u, t) => { const k = y > 0.01 ? t : 1 - t; return edge(mix(1, 0.01, k), y + (y > 0.01 && t === 0.5 ? 0.0012 * Math.sin(u * 30) : 0))(u); }, 'u');
@@ -66,16 +66,18 @@ export const table = {
     m.rod(look('cloth', 0xa08c5c, { edge: 0 }), [0, 0.068, 0], [0.006, 0.0865, 0.002], 0.011, 0.005, 6); for (let i = 0; i < 6; i++) m.rod(look('cloth', 0xb7a988, { edge: 0 }), [0.004 * Math.cos(i), 0.004, 0.004 * Math.sin(i)], [0.011 * Math.cos(i), 0.0004, 0.011 * Math.sin(i)], 0.0014, 0.001, 3);
   }),
   /** One cent. Every man in the queue has one. */
-  penny: thing('hand', [0.019, 0.0016, 0.019], (m) => {
+  penny: thing('hand', [0.019, 0.002, 0.019], (m) => {
     const copper = look('metal', 0x7a4526, { under: 0xc98a5c, wear: 0.4 }); m.turn(copper, [0, 0, 0], [[0, 0], [0.0095, 0], [0.0095, 0.0016], [0.0085, 0.0016], [0.0082, 0.0012], [0, 0.0012]], 16);
     m.sheet(look('metal', 0x4c2c1a, { under: 0xb98054, wear: 0.4 }), 9, 1, (u, t) => { const a = -u * Math.PI * 2; return [t * 0.005 * Math.cos(a) * (1 + 0.2 * Math.sin(a * 2)), 0.00135 + 0.0002 * (1 - t), t * 0.006 * Math.sin(a)]; }, 'u');
   }),
   /** Twenty litres of stew on an iron stand over what is left of a fire. Its rim is 0.78 m up. */
   stewPot: thing('stand', [0.55, 0.833, 0.515], (m) => { m.at([0, 0.46, 0], [0, 0, 0], () => pot(m, true)); trivet(m); ashes(m); }),
   /** The same without stand and fire, for a cart or a stove. Foot at the origin. */
-  soupPot: thing('stand', [0.55, 0.373, 0.445], (m) => pot(m, true)),
+  soupPot: thing('stand', [0.55, 0.357, 0.437], (m) => pot(m, true)),
+  /** The same with nothing in it. */
+  soupPotEmpty: thing('stand', [0.55, 0.325, 0.424], (m) => pot(m, false)),
   /** Kicked over: the pot on its side, what was in it, the stand on its rim. Origin where the fire was. */
-  stewPotSpilt: thing('stand', [2.19, 0.549, 0.839], (m) => {
+  stewPotSpilt: thing('stand', [2.19, 0.588, 0.839], (m) => {
     ashes(m); m.at([0.3, 0.205, 0.05], [0, 0.35, -1.62], () => pot(m, false)); m.at([-0.38, 0.265, -0.1], [0, 0.5, 1.48], () => trivet(m), 1);
     m.sheet(look('glass', (x, _, z) => (Math.sin(x * 19) * Math.sin(z * 23) > 0.4 ? 0x6d4a26 : 0x4f3318), { rough: 0.25 }), 30, 5, (u, t) => { const a = -u * Math.PI * 2, r = (0.42 + 0.07 * Math.sin(a * 3) + 0.05 * Math.sin(a * 5 + 1)) * (1 - t); return [0.82 + r * Math.cos(a), t === 0 ? 0.001 : 0.008 + 0.004 * t, 0.12 + r * 0.95 * Math.sin(a)]; }, 'u');
     for (let i = 0; i < 24; i++) { const a = i * 2.4, r = 0.085 * Math.sqrt(i); m.ball(look('leather', [0xa8551e, 0xb39a62, 0x8f7a48, 0x6a4a30][i % 4], { edge: 0, rough: 0.35 }), [0.82 + r * Math.cos(a), 0.014, 0.12 + r * 0.95 * Math.sin(a)], [0.034, 0.02, 0.026], [0, i, 0.1], 6, 4); }
@@ -91,14 +93,14 @@ export const table = {
     for (let i = 0; i < 6; i++) { const a = i * 1.05, c = Math.cos(a), k = Math.sin(a); m.rod(look('wood', (_, y) => (y > 0.3 ? 0x5a4330 : 0x171311), { under: 0x6a6460, wear: 0.3 }), [0.16 * c, 0.39, 0.16 * k], [-0.2 * c, 0.56 + 0.05 * w(i), -0.2 * k + 0.05], 0.055, 0.045, 7); }
   }),
   /** Brown paper, folded over twice, with its ticket stapled on. Grease has come through at one corner. */
-  takeawayBag: thing('hand', [0.24, 0.27, 0.16], (m) => {
+  takeawayBag: thing('hand', [0.228, 0.266, 0.159], (m) => {
     const kraft = look('paper', (x, y, z) => (x > 0.03 && y < 0.09 && Math.hypot(x - 0.09, y - 0.03) < 0.055 + 0.01 * Math.sin(z * 90) ? 0x5f4526 : 0x94714a), { edge: 0, under: 0xb8976a, wear: 0.15 });
     const ring = (u: number, t: number): Vec3 => { const a = -u * Math.PI * 2, c = Math.cos(a), k = Math.sin(a), q = 1 / Math.max(Math.abs(c), Math.abs(k)), y = [0, 0.07, 0.14, 0.19, 0.225, 0.262][Math.round(t * 5)], deep = [0.074, 0.076, 0.07, 0.048, 0.016, 0.009][Math.round(t * 5)]; return [0.112 * Math.max(-1, Math.min(1, c * q)) * (1 + 0.012 * Math.sin(y * 90)), y, deep * Math.max(-1, Math.min(1, k * q)) * (1 + 0.05 * Math.sin(y * 70 + c * 5))]; };
     m.sheet(kraft, 24, 5, ring, 'u'); m.sheet(kraft, 1, 1, (u, t) => [mix(-0.112, 0.112, u), 0.0005, mix(-0.074, 0.074, t)]);
     m.box(kraft, [0, 0.246, -0.006], [0.228, 0.036, 0.018], [0.08, 0, 0.01], 0.003); m.at([-0.03, 0.225, -0.018], [0.12, Math.PI, 0.05], () => { m.board(look('paper', 0xc8c2b0, { edge: 0 }), [[-0.028, -0.075], [0.028, -0.075], [0.028, 0.028], [-0.028, 0.028]], 0.002, { round: 0.0005 }); for (let i = 0; i < 6; i++) m.flat(look('paper', 0x37343a), [[-0.021, -0.062 + i * 0.012], [0.004 + 0.012 * w(i), -0.062 + i * 0.012], [0.004 + 0.012 * w(i), -0.0585 + i * 0.012], [-0.021, -0.0585 + i * 0.012]], 0.0004); m.box(look('metal', 0x9a9b9b), [0, 0.018, 0.001], [0.012, 0.0015, 0.002], [0, 0, 0], 0); });
   }),
   /** Twenty-five kilos of flour in printed cotton, one seam open. Origin on the ground, lying. */
-  flourSack: thing('stand', [0.72, 0.2, 0.46], (m) => {
+  flourSack: thing('stand', [0.709, 0.194, 0.429], (m) => {
     const cotton = look('cloth', (x, y, z) => (Math.sin(x * 30 + z * 12) * Math.sin(z * 26) > 0.75 ? 0x9a937f : 0xbdb6a2), { edge: 0, under: 0xd8d3c4, wear: 0.15 });
     m.sheet(cotton, 40, 14, (u, t) => { const a = -u * Math.PI * 2, b = (t - 0.5) * Math.PI, sq = (v: number): number => Math.sign(v) * Math.abs(v) ** 0.45, c = Math.cos(b) ** 0.7, x = sq(Math.cos(a)) * c, z = sq(Math.sin(a)) * c; return [0.32 * (t === 0 || t === 1 ? 0 : x) * (1 - 0.05 * Math.abs(z)), 0.09 + 0.09 * Math.sin(b) * (b < 0 ? 0.98 : 1 + 0.08 * Math.sin(x * 6 + z * 4) * Math.cos(b)), 0.205 * (t === 0 || t === 1 ? 0 : z) * (1 - 0.07 * Math.abs(x))]; }, 'u');
     for (const s of [-1, 1]) for (const k of [-1, 1]) m.ball(cotton, [s * 0.305, 0.09, k * 0.185], [0.085, 0.03, 0.05], [0, -s * k * 0.6, 0], 7, 5);
@@ -115,14 +117,14 @@ export const table = {
     for (let i = 0; i < 14; i++) { const a = i * 0.449; m.ball(look('metal', 0x5a5b5c, { under: 0x93928e }), [0.42 * Math.cos(a) * (1 + 0.05 * w(i)), 0.014, 0.35 * Math.sin(a) * (1 + 0.05 * w(i, 3))], [0.034, 0.028, 0.03], [0, a, 0], 6, 4); m.tube(twine, [[0.42 * Math.cos(a), 0.018, 0.35 * Math.sin(a)], [0.36 * Math.cos(a + 0.12), 0.05, 0.3 * Math.sin(a + 0.12)], [0.3 * Math.cos(a), 0.09, 0.24 * Math.sin(a)]], 0.006, 3, 4); }
   }),
   /** The same in the air, 3 m across: threads in rings and spokes, lead round the edge. Origin in its middle, opening downwards. */
-  netThrown: thing('stand', [3.05, 0.7, 3.05], (m) => {
+  netThrown: thing('stand', [3.015, 0.654, 3.065], (m) => {
     const dome = (r: number, a: number): Vec3 => [r * Math.cos(a) * (1 + 0.03 * Math.sin(a * 5)), 0.34 - 0.27 * r * r + 0.03 * Math.sin(a * 7) * r, r * Math.sin(a) * (1 + 0.03 * Math.cos(a * 4))];
     for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12; m.tube(twine, [dome(0.02, a), dome(0.5, a + 0.05), dome(1, a - 0.04), dome(1.48, a)], 0.009, 3, 6); }
     for (const [k, r] of [0.14, 0.32, 0.52, 0.72, 0.92, 1.12, 1.31].entries()) m.tube(twine, Array.from({ length: 24 }, (_, i) => dome(r + (i % 2 ? 1 : -1) * 0.045 * Math.min(1, r / 0.7) ** 2, i * Math.PI / 12 + 0.02 * k)), 0.007, 3, 48, true);
     m.tube(look('cloth', 0x5f5640, { edge: 0 }), Array.from({ length: 24 }, (_, i) => dome(1.48, i * Math.PI / 12)), 0.016, 4, 48, true); for (let i = 0; i < 24; i++) { const p = dome(1.48, (i + 0.5) * Math.PI / 12); m.ball(look('metal', 0x5a5b5c), p, [0.034, 0.028, 0.034], [0, 0, 0], 5, 3); }
   }),
   /** A letter written on the back of a menu, with a stub of pencil. */
-  letterPage: thing('hand', [0.216, 0.012, 0.282], (m) => {
+  letterPage: thing('hand', [0.216, 0.008, 0.279], (m) => {
     m.sheet(look('paper', 0xcdbf9a, { edge: 0, under: 0x8f7c56, wear: near([0.09, 0, 0.12], 0.05, 0.8) }), 7, 5, (u, t) => { const x = (u - 0.5) * 0.216, z = (0.5 - t) * 0.279; return [x, 0.001 + 0.004 * clamp((Math.abs(x) - 0.07) * 20) * clamp(z * 10 + 0.4), z]; });
     for (let i = 0; i < 11; i++) { const long = 0.12 + 0.03 * w(i), z = -0.105 + i * 0.0165; m.sheet(look('paper', 0x3c3a42, { edge: 0 }), 12, 1, (u, t) => [-0.07 + long * u, 0.0018, z + (0.5 - t) * 0.0032 + 0.0018 * Math.sin(u * 60 + i)]); }
     m.rod(look('wood', 0xb8862a, { wear: 0.5 }), [0.02, 0.0055, 0.095], [0.082, 0.0055, 0.07], 0.0075, 0.0075, 6); m.rod(wood, [0.02, 0.0055, 0.095], [0.008, 0.0055, 0.1], 0.007, 0.0015, 6);
