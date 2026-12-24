@@ -1,3 +1,9 @@
+// AN OFFER, NOT PART OF THE GAME. How ordinary men come (press, waves, pincer, screen) and what they do at the truck, the
+// crate, the door and the prisoner, on top of choice.ts of build 52c317e. It ran there with the patches and 27 tests of
+// commit 3cc47c0 (tests/sim/choice.test.ts, choice-goals.test.ts, choice-level.test.ts, src/sim/choice/hooks/).
+// It made the game a little harder for a careful bot too: 88 of 100 got through and not 92 (600 games on each side).
+// answers.ts does not need it.
+
 import type { Game } from './index.ts';
 import type { PlayerState, UnitId, Vec3 } from '../shared/types.ts';
 import { approach, type Goal, type Sentence } from './choice.ts';

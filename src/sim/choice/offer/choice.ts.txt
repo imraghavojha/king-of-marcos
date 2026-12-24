@@ -3,7 +3,7 @@
 //
 // What works:
 // - Ordinary men who do something about a goal: beginJob() and work(). They run to the truck and light it (5 s), carry
-//   off a crate (1.5 s), bar a door, free a man (6 s). One shot ends it. A corrected version is in src/sim/tactics.ts:
+//   off a crate (1.5 s), bar a door, free a man (6 s). One shot ends it. A corrected version is in tactics.ts.txt:
 //   here a truck that drove off in time was still damaged, and a crate somebody else took first still counted as stolen.
 // - Two halves from two sides that wait for each other out of reach, and two halves 7 s apart. A pincer closed within
 //   7 s on average in the tests.

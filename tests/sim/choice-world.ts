@@ -1,4 +1,4 @@
-// Tactics, habits and answers together with their hooks, for tests. director.ts and the others belong to somebody else,
+// Habits and answers together with their hooks, for tests. director.ts and the others belong to somebody else,
 // so the lines that connect them are patches in src/sim/choice/hooks. As long as they have not been applied, this copies the
 // simulation to a temporary folder, applies them there and plays that. So the hooks themselves are tested too.
 import { execFileSync } from 'node:child_process';
@@ -16,7 +16,7 @@ import { arena, building, config, wall } from './arenas.ts';
 const root = fileURLToPath(new URL('../../', import.meta.url)),
   hooks = join(root, 'src/sim/choice/hooks');
 function patched() {
-  if (readFileSync(join(root, 'src/sim/director.ts'), 'utf8').includes('split(g, x)')) return root;
+  if (readFileSync(join(root, 'src/sim/director.ts'), 'utf8').includes('placed(g, x)')) return root;
   const sum = createHash('sha256'),
     files = (dir: string): string[] => readdirSync(join(root, dir), { recursive: true, encoding: 'utf8' }).filter((f) => /\.(ts|patch)$/.test(f)).sort().map((f) => join(root, dir, f));
   for (const f of [...files('src/sim'), ...files('src/shared')]) sum.update(f).update(readFileSync(f));
@@ -42,10 +42,8 @@ const load = (file: string) => import(pathToFileURL(join(home, 'src/sim', file))
 export const { Game }: typeof import('../../src/sim/index.ts') = await load('index.ts');
 export const { wound, explode, hurt, shoot }: typeof import('../../src/sim/combat.ts') = await load('combat.ts');
 export const { limitOf, hunters, hidden }: typeof import('../../src/sim/director.ts') = await load('director.ts');
-export const { BANDS }: typeof import('../../src/sim/choice.ts') = await load('choice.ts');
-export const { doings, wits, TACTICS, WITS, mindTick }: typeof import('../../src/sim/tactics.ts') = await load('tactics.ts');
-export const { habitOf, taste, keep, recall, HABITS, memory }: typeof import('../../src/sim/habits.ts') = await load('habits.ts');
-export const { army, active, ANSWERS, leads }: typeof import('../../src/sim/answers.ts') = await load('answers.ts');
+export const { habitOf, habitsTick, taste, keep, recall, HABITS, LESSON, memory }: typeof import('../../src/sim/habits.ts') = await load('habits.ts');
+export const { army, ANSWERS, answered, answersTick, leads, placed, threshold }: typeof import('../../src/sim/answers.ts') = await load('answers.ts');
 const { combinations }: typeof import('../../src/sim/director.ts') = await load('director.ts');
 export const { LEVELS }: typeof import('../../src/sim/difficulty.ts') = await load('difficulty.ts');
 export const { warned, RULES }: typeof import('../../src/sim/pressure.ts') = await load('pressure.ts');
@@ -124,29 +122,6 @@ export function defend(g: Game, every = 40, reach = 40, who = 0) {
   }
   if (best >= 0) wound(g, best, 999, [0, 0, 0], 'bullet');
   return best;
-}
-export interface Heard {
-  at: number;
-  band: string;
-  goal: string;
-  /** In eighths of a turn. */
-  side: number;
-  /** How they came. Only for ordinary men who came for the players. */
-  tactic?: string;
-  place: Vec3;
-}
-const counted = new WeakMap<Game, number>();
-/** The encounter that began in this tick. The players only hear who and what for. */
-export function words(g: Game, events: Readonly<ReturnType<Game['tick']>['events']>): Heard | undefined {
-  const count = TACTICS.reduce((n, t) => n + (g.s.counters['tactic/' + t] ?? 0), 0),
-    fresh = count > (counted.get(g) ?? 0);
-  counted.set(g, count);
-  for (const e of events) {
-    const [kind, band, goal] = e.type === 'mission' ? e.phase.split('/') : [];
-    if (kind !== 'encounter' || goal === 'leave' || e.type !== 'mission') continue;
-    const said = g.s.acts.said.findLast((x) => x.band === band && x.goal === goal);
-    return { at: g.s.time, band, goal, side: said?.side ?? -1, place: e.at as Vec3, ...(fresh && { tactic: doings(g).past.at(-1) }) };
-  }
 }
 /**
  * Does something at the beginning of the next tick, as a weapon does. Whatever happens between two ticks is not heard

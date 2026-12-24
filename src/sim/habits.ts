@@ -2,26 +2,53 @@ import type { Game } from './index.ts';
 import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { unit as U, type State } from './state.ts';
 
-// What each player does again and again. A habit is a share, not a count: of his kills, how many with
-// explosives; of his time in a fight, how much of it on a roof. So it fades by itself as soon as he does
-// something else, and one lucky grenade is not a habit. Between fights it fades too, only slowly.
-// And it has to be told: what nobody survived to tell, the army does not know. See witness().
+// What each player does again and again: section 2 of docs/DIRECTOR.md. Counted in fights. A fight shows a habit or it
+// does not, each that does is worth a quarter, and two in a row that do not halve it. And it has to be told: evidence
+// counts only if somebody who was there is still alive ten seconds later. No witness, no lesson.
 
 export const HABITS = ['roof', 'blast', 'far', 'still', 'run', 'officer', 'wheels', 'indoors'] as const;
 export type HabitId = (typeof HABITS)[number];
 const [ROOF, BLAST, FAR, STILL, RUN, OFFICER, WHEELS, INDOORS] = HABITS.map((_, k) => k);
+/** One fight with evidence. Four of them are a whole habit. */
+export const LESSON = 0.25;
 
+type Eye = [slot: number, id: number];
+/** One fight of one player, while it lasts. */
+interface Fight {
+  from: number;
+  /** Tick at which somebody was near for the last time, and who. */
+  last: number;
+  eyes: Eye[];
+  /** He has shot, killed or been hit. Whoever only watches shows nothing, and forgets nothing either. */
+  real: boolean;
+  /** Looks, twice a second: all, from above, under a roof. */
+  looks: number;
+  high: number;
+  inside: number;
+  /** Metres of his kills with a gun, at most the last 24. */
+  shots: number[];
+  blasts: number;
+  /** Men the last explosion took, and when it was. */
+  boom: [count: number, tick: number];
+  over: number;
+  fallen: number;
+  /** What this fight has shown already. */
+  shown: number[];
+}
 /** Plain data in g.s, by player id. It is saved and restored with everything else and never sent to a client. */
 export interface Taste {
   /** What the army knows, 0 to 1, in the order of HABITS. */
   share: number[];
-  /** The same with what has happened since a witness last got away. */
-  seen: number[];
+  /** Fights in a row without a sign of it. */
+  idle: number[];
+  fight: Fight | null;
   /** Where he has been standing, and since when. */
   spot: [number, number];
   since: number;
-  /** Shots of his last eight seconds that something came of. */
   fired: number;
+  /** He runs past them now, since then. Groups he has left behind like that. */
+  passing: number;
+  passed: number;
 }
 export interface Memory {
   tastes: Record<number, Taste>;
@@ -29,34 +56,28 @@ export interface Memory {
   boom: number;
   boomAt: Vec3;
   told: boolean;
-  /** Men who were there ten seconds ago: slot, id. */
-  eyes: [number, number][];
+  /** Seen, but not yet told to the others. */
+  rumours: { player: number; habit: number; at: number; eyes: Eye[] }[];
 }
 /** Made the first time somebody asks, so state.ts need not know about it. */
 export function memory(g: Game): Memory {
   const s = g.s as State & { habits?: Memory };
-  return (s.habits ??= { tastes: {}, boom: -99, boomAt: [0, 0, 0], told: false, eyes: [] });
+  return (s.habits ??= { tastes: {}, boom: -99, boomAt: [0, 0, 0], told: false, rumours: [] });
 }
 export function taste(g: Game, id: number): Taste {
-  return (memory(g).tastes[id] ??= { share: HABITS.map(() => 0), seen: HABITS.map(() => 0), spot: [Infinity, Infinity], since: 0, fired: -999 });
+  return (memory(g).tastes[id] ??= { share: HABITS.map(() => 0), idle: HABITS.map(() => 0), fight: null, spot: [Infinity, Infinity], since: 0, fired: -999, passing: 0, passed: 0 });
 }
 
 const EVERY = 15,
-  /** How far one sign moves a share: about so many of a kind make a habit. */
-  KILL = 1 / 11,
-  LEADER = 1 / 3.2,
-  /** The same for a look, twice a second. A minute of fighting is 120 looks. */
-  LOOK = 1 / 75,
-  PASS = 1 / 18,
-  /** Ticks after which half of it is gone when nothing happens. */
-  HALF = 30 * 420;
-const FADE = 0.5 ** (EVERY / HALF);
+  /** Ticks without anybody near end a fight. A longer one counts as the next: they never stop coming. */
+  QUIET = 150,
+  LONGEST = 1800,
+  /** Ticks somebody has to live to tell of it. */
+  TELL = 300,
+  NEAR = 45;
 /** Metres from which a shot counts as one from far away, and above the fight as on a roof. */
-export const LONG = 36,
-  HIGH = 2.6;
-const learn = (t: Taste, k: number, yes: boolean, rate: number) => {
-  t.seen[k] += ((yes ? 1 : 0) - t.seen[k]) * rate;
-};
+export const LONG = 35,
+  HIGH = 2.5;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const leads = (u: string) => u === 'sergeant' || u === 'bearer' || u === 'drummer' || u === 'hornblower';
 
@@ -84,41 +105,102 @@ function author(g: Game, at: Vec3, cause: string): PlayerState | undefined {
   return best;
 }
 
-/** After the army has moved, before the events of this tick are gone. Cheap: a loop over the men only twice a second. */
+/** This fight has shown a habit. Whoever is there now may tell of it. */
+function show(g: Game, p: PlayerState, f: Fight, habit: number, eyes: Eye[]) {
+  if (f.shown.includes(habit)) return;
+  f.shown.push(habit);
+  if (eyes.length) memory(g).rumours.push({ player: p.id, habit, at: g.s.time, eyes });
+}
+/** Up to six who are awake and close enough to see or hear it. */
+function around(g: Game, p: PlayerState, reach: number): Eye[] {
+  const a = g.s.army,
+    v = a.view,
+    out: Eye[] = [];
+  for (let i = 0; i < v.count && out.length < 6; i++)
+    if (a.hp[i] > 0 && !v.pose[i] && !a.passive[i] && !v.engine[i] && (v.x[i] - p.position[0]) ** 2 + (v.z[i] - p.position[2]) ** 2 < reach * reach) out.push([i, v.id[i]]);
+  return out;
+}
+function over(g: Game, p: PlayerState, t: Taste) {
+  const f = t.fight!;
+  t.fight = null;
+  // Those who were there at the end. If he left nobody, nobody can say how he did it.
+  const eyes = f.eyes.filter(([i, id]) => g.s.army.view.id[i] === id && g.s.army.hp[i] > 0),
+    shots = [...f.shots].sort((a, b) => a - b);
+  if (f.looks >= 16 && f.high > f.looks * 0.4) show(g, p, f, ROOF, eyes);
+  if (f.looks >= 16 && f.inside > f.looks * 0.5) show(g, p, f, INDOORS, eyes);
+  if (shots.length > 2 && shots[shots.length >> 1] > LONG) show(g, p, f, FAR, eyes);
+  if (!f.real) return;
+  for (let k = 0; k < HABITS.length; k++) {
+    if (f.shown.includes(k)) t.idle[k] = 0;
+    else if (++t.idle[k] > 1) {
+      t.idle[k] = 0;
+      t.share[k] = t.share[k] < 0.1 ? 0 : t.share[k] / 2;
+    }
+  }
+}
+/** Was he among the first three of his group to fall, while others still stood? */
+function early(g: Game, slot: number, f: Fight) {
+  const { hp, view: v } = g.s.army,
+    q = g.s.acts.squads.find((o) => slot >= o.first && slot < o.first + o.count);
+  let dead = 0,
+    alive = 0;
+  if (q) for (let i = q.first; i < q.first + q.count; i++) hp[i] > 0 ? alive++ : dead++;
+  else {
+    dead = f.fallen;
+    for (let i = 0; i < v.count && alive < 2; i++) if (hp[i] > 0 && !v.pose[i] && Math.hypot(v.x[i] - v.x[slot], v.z[i] - v.z[slot]) < 25) alive++;
+  }
+  return dead <= 3 && alive > 1;
+}
+
+/** Once per tick, after the army has moved and while g.events still holds this tick. A loop over the men twice a second. */
 export function habitsTick(g: Game) {
   const s = g.s,
     m = memory(g),
     v = s.army.view,
     hp = s.army.hp;
+  // Ten seconds later: has anybody lived to tell?
+  while (m.rumours.length && s.time >= m.rumours[0].at + TELL) {
+    const { player, habit, eyes } = m.rumours.shift()!;
+    if (!eyes.some(([i, id]) => v.id[i] === id && hp[i] > 0)) continue;
+    const t = taste(g, player);
+    t.share[habit] = Math.min(1, t.share[habit] + LESSON);
+  }
   // A tutorial, or an act that asks for one way of playing. Nothing is noted there.
   if ((g.mission.acts?.[s.step]?.pressure as { learn?: boolean } | undefined)?.learn === false) return;
   for (const e of g.events) {
     if (e.type === 'explosion' && e.kind !== 'firePot' && e.kind !== 'boulder') {
       m.boom = s.time;
       m.boomAt = [...e.position];
+      const p = author(g, e.position, 'blast'),
+        f = p && taste(g, p.id).fight;
+      if (f && ++f.blasts > 2) show(g, p, f, BLAST, around(g, p, 70));
+    }
+    if (e.type === 'playerHurt') {
+      const f = m.tastes[e.player]?.fight;
+      if (f) f.real = true;
     }
     if (e.type !== 'soldierDeath' || e.cause === 'crush' || e.cause === 'fall') continue;
-    const own = e.cause === 'blast' && s.time - m.boom < 3 && Math.hypot(e.position[0] - m.boomAt[0], e.position[2] - m.boomAt[2]) < 14;
     // One of their own pots, or a house that came down.
-    if (e.cause === 'blast' && !own) continue;
-    const p = author(g, e.position, e.cause);
-    if (!p) continue;
-    const t = taste(g, p.id),
-      d = Math.hypot(e.position[0] - p.position[0], e.position[2] - p.position[2]);
-    learn(t, BLAST, e.cause === 'blast' || e.cause === 'fire', KILL);
-    learn(t, WHEELS, e.cause === 'vehicle' || p.vehicle !== null, KILL / 2);
-    if (e.cause === 'bullet') learn(t, FAR, d > LONG, KILL);
-    // An officer who falls while his men still stand was looked for. A man who falls beside a living officer was not.
-    let men = 0,
-      officer = false;
-    for (let i = 0; i < v.count && (men < 3 || !officer); i++)
-      if (hp[i] > 0 && !s.army.passive[i] && (v.x[i] - e.position[0]) ** 2 + (v.z[i] - e.position[2]) ** 2 < 500) {
-        men++;
-        if (v.unit[i] === U.sergeant || v.unit[i] === U.bearer || v.unit[i] === U.drummer) officer = true;
-      }
+    if (e.cause === 'blast' && (s.time - m.boom > 2 || Math.hypot(e.position[0] - m.boomAt[0], e.position[2] - m.boomAt[2]) > 14)) continue;
+    const p = author(g, e.position, e.cause),
+      f = p && taste(g, p.id).fight;
+    if (!f) continue;
+    f.real = true;
+    f.fallen++;
+    if (e.cause === 'blast') {
+      f.boom = [f.boom[1] === m.boom ? f.boom[0] + 1 : 1, m.boom];
+      if (f.boom[0] > 2) show(g, p, f, BLAST, around(g, p, 70));
+    }
+    if (e.cause === 'bullet') {
+      f.shots.push(Math.round(Math.hypot(e.position[0] - p.position[0], e.position[2] - p.position[2])));
+      if (f.shots.length > 24) f.shots.shift();
+    }
+    if (e.cause === 'vehicle' && ++f.over > 4) show(g, p, f, WHEELS, around(g, p, 70));
     if (leads(e.unit)) {
-      if (men >= 3) learn(t, OFFICER, true, LEADER);
-    } else if (officer) learn(t, OFFICER, false, 1 / 14);
+      let slot = 0;
+      while (slot < v.count && v.id[slot] !== e.soldier) slot++;
+      if (slot < v.count && early(g, slot, f)) show(g, p, f, OFFICER, around(g, p, 70));
+    }
   }
   if (s.time % EVERY) return;
   for (let k = 0; k < s.players.length; k++) {
@@ -126,61 +208,51 @@ export function habitsTick(g: Game) {
       t = taste(g, p.id),
       q = p.position,
       kit = s.kit[k];
-    for (let h = 0; h < t.share.length; h++) {
-      t.share[h] *= FADE;
-      t.seen[h] *= FADE;
-    }
     if (kit.fireTick >= 0 && s.time - kit.fireTick < EVERY) t.fired = s.time;
-    if ((q[0] - t.spot[0]) ** 2 + (q[2] - t.spot[1]) ** 2 > 30) {
+    if ((q[0] - t.spot[0]) ** 2 + (q[2] - t.spot[1]) ** 2 > 16) {
       t.spot = [q[0], q[2]];
       t.since = s.time;
     }
-    if (p.health <= 0) continue;
     let near = 0,
       close = 0,
       ground = 0;
-    for (let i = 0; i < v.count; i++) {
-      if (hp[i] <= 0 || v.pose[i] || s.army.passive[i]) continue;
-      const d = (v.x[i] - q[0]) ** 2 + (v.z[i] - q[2]) ** 2;
-      if (d > 6400) continue;
-      near++;
-      ground += v.y[i];
-      if (d < 900) close++;
+    if (p.health > 0)
+      for (let i = 0; i < v.count; i++) {
+        if (hp[i] <= 0 || v.pose[i] || s.army.passive[i] || v.engine[i]) continue;
+        const d = (v.x[i] - q[0]) ** 2 + (v.z[i] - q[2]) ** 2;
+        // Whoever is shot at from afar is in a fight as well.
+        if (d > (s.time - t.fired < 240 ? 6400 : NEAR * NEAR)) continue;
+        near++;
+        ground += v.y[i];
+        if (d < 625) close++;
+      }
+    let f = t.fight;
+    if (f && (s.time - f.last > QUIET || s.time - f.from >= LONGEST || p.health <= 0)) {
+      over(g, p, t);
+      f = null;
     }
-    // Only a fight says anything about how somebody fights.
-    if (near < 2) continue;
-    const fights = s.time - t.fired < 240,
-      speed = Math.hypot(p.velocity[0], p.velocity[2]);
-    learn(t, WHEELS, p.vehicle !== null, LOOK);
-    if (fights && p.vehicle === null) {
-      learn(t, ROOF, q[1] - ground / near > HIGH, LOOK);
-      learn(t, STILL, s.time - t.since > 300, LOOK);
-      const here = g.land?.near(q, 2) ?? -1;
-      learn(t, INDOORS, here >= 0 && g.land.kind(here) === 'room', LOOK);
-    }
-    if (close >= 3 || (t.seen[RUN] && fights)) learn(t, RUN, p.vehicle === null && speed > 4.4 && s.time - t.fired > 100, close >= 3 && speed > 4.4 ? PASS : LOOK);
-  }
-  if (s.time % 300 === 0) witness(g);
-}
-/**
- * Every ten seconds somebody who was there and is still alive tells the others. When all of them are dead, what
- * happened in between is lost: to finish a group quickly is the answer to every answer.
- */
-function witness(g: Game) {
-  const s = g.s,
-    m = memory(g),
-    a = s.army,
-    v = a.view,
-    before = m.eyes;
-  m.eyes = [];
-  for (let i = 0; i < v.count && m.eyes.length < 6; i++)
-    if (a.hp[i] > 0 && !v.pose[i] && !a.passive[i] && s.players.some((p) => (v.x[i] - p.position[0]) ** 2 + (v.z[i] - p.position[2]) ** 2 < 4900)) m.eyes.push([i, v.id[i]]);
-  // Whoever has come in between can tell of it too.
-  const lived = before.length ? before.some(([i, id]) => v.id[i] === id && a.hp[i] > 0) : m.eyes.length > 0;
-  for (const p of s.players) {
-    const t = taste(g, p.id);
-    if (lived) t.share = t.seen.map((x) => Math.round(x * 1000) / 1000);
-    else t.seen = [...t.share];
+    // Past three or more who are awake, at a run, without a shot. It counts once they are behind him.
+    const runs = p.vehicle === null && Math.hypot(p.velocity[0], p.velocity[2]) > 4.4;
+    if (t.passing && (t.fired >= t.passing || p.health <= 0 || p.vehicle !== null)) t.passing = 0;
+    else if (t.passing && !close) {
+      t.passing = 0;
+      if (++t.passed > 1 && f) {
+        t.passed = 0;
+        f.real = true;
+        show(g, p, f, RUN, around(g, p, 90));
+      }
+    } else if (!t.passing && close > 2 && runs && s.time - t.fired > 90) t.passing = s.time;
+    if (!near) continue;
+    f ??= t.fight = { from: s.time, last: s.time, eyes: [], real: false, looks: 0, high: 0, inside: 0, shots: [], blasts: 0, boom: [0, -1], over: 0, fallen: 0, shown: [] };
+    f.last = s.time;
+    f.eyes = around(g, p, 80);
+    if (s.time - t.fired >= 240 || p.vehicle !== null) continue;
+    f.real = true;
+    f.looks++;
+    if (q[1] - ground / near > HIGH) f.high++;
+    const here = g.land?.near(q, 2) ?? -1;
+    if (here >= 0 && g.land.kind(here) === 'room') f.inside++;
+    if (s.time - Math.max(t.since, f.from) >= 360) show(g, p, f, STILL, f.eyes);
   }
 }
 
@@ -204,16 +276,14 @@ export function habitOf(g: Game, id: HabitId): { share: number; player: number }
 export const KEPT = 0.5;
 export function keep(g: Game, id: number): number[] {
   const { share } = taste(g, id),
-    second = [...share].sort((a, b) => b - a)[1];
-  let left = 2;
-  return share.map((v) => (v > 0 && v >= second && left-- > 0 ? Math.round(v * 100 * KEPT) : 0));
+    best = [...share.keys()].sort((a, b) => share[b] - share[a] || a - b).slice(0, 2);
+  return share.map((v, k) => (best.includes(k) ? Math.round(v * 100 * KEPT) : 0));
 }
 /** And brings to the next one. Anything else than eight numbers is no memory at all. */
 export function recall(g: Game, id: number, kept: readonly number[] | undefined) {
   if (!Array.isArray(kept) || kept.length !== HABITS.length || memory(g).tastes[id]) return;
   const t = taste(g, id);
   t.share = kept.map((v) => (Number.isFinite(v) ? Math.max(0, Math.min(100, v)) / 100 : 0));
-  t.seen = [...t.share];
 }
 /** Once, when the mission is over: habits/<player id>/12.0.40.0.0.0.0.0. Each client keeps its own. */
 export function tell(g: Game) {
