@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { levelFor } from '../../tools/lab/level.ts';
 import { person } from '../../tools/lab/person.ts';
+import { Body } from '../../tools/lab/players.ts';
 import { Session, type Recipe } from '../../src/lab/session.ts';
 import { vehicleHeight } from '../../src/shared/vehicle.ts';
 import type { Snapshot, Vec3 } from '../../src/shared/types.ts';
@@ -38,4 +39,13 @@ test('on the roof with the goal down in the street: he does not hang at the edge
   const r = beside(([x, , z], _, top) => [x, top, z], 12, (car) => [car[0] + 12, car[1], car[2] + 12]);
   assert.ok(r.last < -0.6, `he is down (${r.last.toFixed(2)} m)`);
   assert.ok(r.longest < 1.8, `he hung for ${r.longest.toFixed(1)} s`);
+});
+
+test('a restart puts the clock back: he does not go on with the detour of before', () => {
+  const session = new Session({ mission, seed: 1, players: [{ id: 0, character: 'dana', name: '' }] } as Recipe, level()), { game } = session, body = new Body(game.world, 1), me = game.s.players[0];
+  const walk = (tick: number) => { const s = { tick, players: [me] } as unknown as Snapshot, f = body.blank(s, 0); body.walk(f, s, 0, 0); return f.yaw; };
+  let turned = false;
+  for (let t = 5000; t < 5100; t++) turned ||= Math.abs(walk(t)) > 0.01;
+  assert.ok(turned, 'stuck, he tries another way');
+  assert.equal(walk(1000), 0, 'and after the restart he goes where he wants to go');
 });

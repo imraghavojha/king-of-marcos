@@ -85,6 +85,8 @@ export class Body {
   walk(f: InputFrame, s: Snapshot, i: number, yaw: number, run = false) {
     const p = s.players[i].position, t = s.tick;
     if (Math.hypot(p[0] - this.spot[0], p[1] - this.spot[1], p[2] - this.spot[2]) > 0.9 || t < this.since) { this.spot = [...p]; this.since = t; }
+    // A restart puts the clock back. A detour lasts 45 ticks at most, so one that ends later than that is from before it.
+    if (this.detourUntil > t + 45) this.detourUntil = 0;
     const stuck = t - this.since;
     // Hung up for good: look round properly and leave by the way that works.
     if (stuck > 60 && t > this.detourUntil) { const ways = probe(this.w, s.players[i]).filter((k) => k.far > 1.5); if (ways.length) { this.detour = wrap(ways[Math.floor(this.rnd() * ways.length)].yaw - yaw); this.detourUntil = t + 45; } }
