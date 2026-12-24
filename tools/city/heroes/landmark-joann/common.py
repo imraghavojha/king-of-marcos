@@ -20,6 +20,14 @@ class Plain(Inside):
             for o in (1, -1): x = s_ + 0.026 * o; [m.quad((x, a, u), (x, c, u), (x, c, v), (x, a, v), mat, (o, 0, 0)) for a, c, u, v, mat in ((lo + 0.02, hi - 0.02, z0 + 0.03, z0 + 0.25, "steel#9da0a0@0.25"), (hi - 0.26, hi - 0.12, z0 + 1.15, z0 + 1.95, "paint#17181a@0.05"))]
         elif q.get("leaf"): super()._door(p, m, q, z0, t, L_, storey, name, i, centre)
 
+# The kit turns profiles from the bottom to the top. Written the other way round they would show their inside, so turn them here.
+import kit as _kit  # noqa: E402
+if not hasattr(_kit.Mesh, "_turned"):
+    _kit.Mesh._turned = _kit.Mesh.lathe
+    def _lathe(self, profile, at, material, sides=12):
+        area = sum((a[0] + e[0]) * (e[1] - a[1]) for a, e in zip(profile, profile[1:])); flat = abs(area) < 1e-9 and profile[-1][0] > profile[0][0]
+        self._turned(profile[::-1] if area < -1e-9 or flat else profile, at, material, sides)
+    _kit.Mesh.lathe = _lathe
 def land(x, y):
     g, st, r = ground["rows"], ground["step"], ground.get("reach", -ground.get("x0", 0)); u, v = (x + r) / st, (y + r) / st; i, j = min(max(int(u), 0), len(g) - 2), min(max(int(v), 0), len(g) - 2); u, v = u - i, v - j
     return (g[j][i] * (1 - u) + g[j][i + 1] * u) * (1 - v) + (g[j + 1][i] * (1 - u) + g[j + 1][i + 1] * u) * v
