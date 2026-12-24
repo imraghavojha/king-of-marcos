@@ -8,7 +8,7 @@ step: 2 of 4, structure and outside of `landmark-joann` are in; working on step 
 ## Tested
 - Types and `tests/sim` before the start (`tools/cloud/setup.sh`: Ready in 92 s).
 - Compiled and staged: 2,684 panels, 37,658 triangles outside, 41,889 inside, 160 far.
-- `science-kit/flood.ts` (the check behind `walk.sh`, with a box wide enough for the bridge) with `--ways`: every named place is reached and none of them hangs on a single door.
+- `science-kit/flood.ts` (the check behind `walk.sh`, with a box wide enough for the bridge): every named place is reached. With `--ways`, the first run lost one of its three parts to lack of memory and I reported it as passed too early. Run again complete in eight parts, it found one place behind a single door, the annex. The annex has a second door now; the `--ways` run on the furnished model is still to come.
 - Supports: with any one wall of any storey gone, at most 50 panels fall. With a row of columns gone, the floor over it falls (18 to 42 panels). Measured on step 1; the outside pieces came later.
 - I looked at the shapes in a plain viewer of my own (flat colours, no game). That says nothing about materials, light or trees.
 

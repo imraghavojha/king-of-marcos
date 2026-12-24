@@ -22,6 +22,8 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Kiln room, roller door east | -816.44 | 12.41 | -26.02 | level 1 |
 | Kiln room, side door | -812.8 | 12.41 | -22.02 | level 1 |
 | Wood shop, door to the annex | -820.52 | 12.41 | -5.98 | level 1 |
+| Annex, back door | -814.51 | 12.41 | -13.81 | level 1 |
+| Annex, roller door | -814.32 | 12.41 | -8.17 | level 1 |
 | Wood shop, roller door to the lumber shed | -812.85 | 12.41 | 2.22 | level 1, 4.4 wide |
 | Wood shop, roller door to the yard | -805.77 | 12.41 | 10.0 | level 1 |
 | Yard stair, outside door | -802.79 | 12.41 | 13.51 | level 1 |
@@ -178,4 +180,4 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 `lights.json` lists every lamp. Switch power by circuit.
 
-`court` 3, `kiln` 2, `yard` 13
+`casts` 2, `court` 3, `darkroom` 3, `forge` 3, `gallery` 7, `hall1` 9, `hall2` 9, `hall3` 4, `hall4` 3, `kiln` 3, `level1` 30, `level2` 26, `level3` 16, `level4` 12, `skylight` 3, `stairs` 15, `yard` 13

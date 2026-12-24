@@ -17,13 +17,31 @@ import lab  # noqa: E402
 from kit import clip  # noqa: E402
 
 h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street
-from inside import Looks  # noqa: E402
+from inside import Inside, Looks  # noqa: E402
+
+
+class Plain(Inside):
+    """Doors of a plain building of the 1990s: a flat steel frame, drawn only where it is seen, and a flush leaf with a kick plate."""
+
+    def _door(self, p, m, q, z0, t, L_, storey, name, i, centre):
+        s0, s1, top_ = q["at"] - q["wide"] / 2, q["at"] + q["wide"] / 2, z0 + q["high"]; trim, w = L_.trim or L_.wall, q.get("casing", 0.07)
+        for s_, n in ((s0, 1), (s1, -1)): m.quad((s_, -t, z0), (s_, t, z0), (s_, t, top_), (s_, -t, top_), trim, (n, 0, 0))
+        m.quad((s0, -t, top_), (s1, -t, top_), (s1, t, top_), (s0, t, top_), trim, (0, 0, -1))
+        for out in (1, -1):
+            y, e = t * out, (t + 0.03) * out
+            for a, c, n in ((s0 - w, s0, -1), (s1, s1 + w, 1)): m.upright([(a, z0), (c, z0), (c, top_ + w), (a, top_ + w)], e, trim, out); o = a if n < 0 else c; m.quad((o, y, z0), (o, e, z0), (o, e, top_ + w), (o, y, top_ + w), trim, (n, 0, 0))
+            m.upright([(s0, top_), (s1, top_), (s1, top_ + w), (s0, top_ + w)], e, trim, out)
+        if q.get("leaf") == "open":
+            side = q.get("swing", 1); lo, hi = (t, t + q["wide"] - 0.06) if side > 0 else (-t - q["wide"] + 0.06, -t); s_ = s0 + 0.03 if q.get("hinge", 0) == 0 else s1 - 0.03
+            m.box((s_ - 0.022, lo, z0 + 0.01), (s_ + 0.022, hi, top_ - 0.02), q.get("door", L_.door), "z-")
+            for o in (1, -1): x = s_ + 0.026 * o; [m.quad((x, a, u), (x, c, u), (x, c, v), (x, a, v), mat, (o, 0, 0)) for a, c, u, v, mat in ((lo + 0.02, hi - 0.02, z0 + 0.03, z0 + 0.25, "steel#9da0a0@0.25"), (hi - 0.26, hi - 0.12, z0 + 1.15, z0 + 1.95, "paint#17181a@0.05"))]
+        elif q.get("leaf"): super()._door(p, m, q, z0, t, L_, storey, name, i, centre)
 
 TAN, COPE, BLACK, BRONZE, RED = "brickTan#c9b594@0.25", "paint#5a4534@0.2", "paint#17181a@0.1", "paint#2e2620@0.1", "membrane#8a4f45@0.5"
 WALL, CONC, BLOCKW, OAK = "paint#e2ddd0@0.1", "concrete#b1ada2@0.25", "block#c4bfb2@0.15", "paint#a98a5e@0.1"
 CEIL, DECKED, WALK, MULCH = "paint#cfcbc0@0.1", "corrugated#b9b7b0@0.15", "concrete#c6bfb0@0.4", "gravelRoof#4f3b2c@0.6"
 FLOOR = {0: "concrete#9c988e@0.5", 1: "granite#cbc6ba@0.08", 2: "tileFloor#5d7078@0.15", 3: "planks#a88a63@0.4"}  # one floor finish for each storey, to know them apart
-b.looks = LOOK = Looks(WALL, None, None, "paint#57534c@0.1", OAK, "paint#4b4a48@0.1"); halls.WHITEWALL = WALL
+b.__class__ = Plain; b.looks = LOOK = Looks(WALL, None, None, "paint#57534c@0.1", OAK, None); LOOK.base = None; halls.WHITEWALL = WALL
 lab.FRAME = halls.FRAME = FRAME = BRONZE
 L = [0.1, 4.19, 8.99, 13.79]; TOP = 20.2; LV = L + [TOP]; HEAD = 23.3; PAR = 0.95; LOWF = -0.5  # L[1] is 16.5 above the sea, where the joint to Roy Mitte begins
 ground = json.loads((HERE / "ground.json").read_text())
@@ -192,7 +210,12 @@ for k in range(4):
 D_ = lambda at, leaf="open", **k: {"at": at, "wide": 1.15, "high": 2.2, "leaf": leaf, "panels": "half", "casing": 0.07, "knob": False, **k}
 O = lambda at, w=2.6, high=2.7: {"at": at, "wide": w, "high": high, "leaf": None, "casing": 0.06}
 BLK = Looks(BLOCKW, None, None, "paint#57534c@0.1", OAK, "paint#4b4a48@0.1")
-def P(name, a, z, k, doors=(), F=E, thick=0.18, top=None, **more): return b.partition(name, F(*a), F(*z), L[k], top or LV[k + 1] - (0.35 if k == 3 else 0.3), k, doors, thick=thick, **{"step": 4.6, **more})
+BANDS = {0: "paint#c08f38@0.2", 1: "paint#8c3b30@0.2", 2: "paint#3b6d70@0.2", 3: "paint#66753c@0.2"}  # the corridors of each storey are painted to the hip in its own colour
+BANDED = {"cn": 1, "cs": 0, "sp": 1, "hb": 0, "wva": 1, "wvb": 0, "wvc": 1, "wvd": 0, "wha": 0, "whb": 1, "whc": 0, "whd": 1, "sn": 1, "so": 0, "yw": 1}; NUMBERED = []
+def P(name, a, z, k, doors=(), F=E, thick=0.18, top=None, **more):
+    key = "".join(c for c in name if not c.isdigit()); side = {"n0b": 1, "n0c": 1}.get(name, BANDED.get(key)); side = None if name[:3] in ("sp2", "sp3") and F is S else side
+    if side is not None: more = {"looks": Looks(WALL, BANDS[k], "paint#3a3835@0.1", "paint#57534c@0.1", OAK, "paint#4b4a48@0.1", 1.15), "dado": (side == 0, side == 1), **more}; NUMBERED.append((F(*a), F(*z), k, doors, 1 if side == 0 else -1))
+    return b.partition(name, F(*a), F(*z), L[k], top or LV[k + 1] - (0.35 if k == 3 else 0.3), k, doors, thick=thick, **{"step": 4.6, **more})
 def Bk(name, a, z, k, doors=(), F=E, **more): return P(name, a, z, k, doors, F, thick=0.3, build="block", looks=BLK, **more)
 def glasswall(name, a, z, k, F=E, top=2.7, skip=(), sill=0.0, pitch=2.6):
     """A storefront between a corridor and a studio: panes to shoot out, a strip of wall above."""
@@ -265,7 +288,7 @@ for i, (x0, y0, x1, y1) in enumerate(LIGHTS):  # a curb with a sloping light on 
     n = max(3, round((y1 - y0) / 2))
     for j in range(n): u0, u1 = y0 + (y1 - y0) * j / n, y0 + (y1 - y0) * (j + 1) / n; p = kit.panel(f"sky{i}.g{j}", "window", "glass", ((x0 + x1) / 2, (u0 + u1) / 2, RW + 0.58), 0, 0, (x1 - x0, 0.08, u1 - u0), 2, supports=f"sky{i}.0,sky{i}.2"); m = p.mesh(None); X, Y = (x1 - x0) / 2, (u1 - u0) / 2; [m.face([(-X, -Y, 0.03 * o), (X, -Y, 0.03 * o), (X, Y, 0.03 * o), (-X, Y, 0.03 * o)], "glass#c9d4d2", (0, 0, o)) for o in (1, -1)]; m.box((-X, -Y - 0.03, -0.04), (X, -Y + 0.03, 0.06), "paint#b9b3a4@0.3"); [m.box((q - 0.03, -Y, -0.04), (q + 0.03, Y, 0.06), "paint#b9b3a4@0.3") for q in (-X + 0.03, 0, X - 0.03)]
 
-for part in ("outside.py", "dress.py"):
+for part in ("outside.py", "things.py", "dress.py", "army.py"):
     if (HERE / part).exists(): exec(compile((HERE / part).read_text(), part, "exec"))
 exec(compile((HERE / "places.py").read_text(), "places.py", "exec"))
 h.finish()
@@ -275,4 +298,7 @@ if "--count" in sys.argv:
     n, mats_ = Counter(), Counter()
     for p in kit.panels:
         for (_, i, tag), m in p.meshes.items(): n[("in " if i else "out ") + re.sub(r"[\d.\-]+.*", "", p.name) + ("/" + tag if tag else "")] += m.triangles; [mats_.update({("in " if i else "out ") + s_: len(q[2]) // 3}) for s_, q in m.parts.items()]
-    print(n.most_common(40)); print(mats_.most_common(24)); print(Counter(p.kind for p in kit.panels))
+    it = Counter()
+    for p in kit.panels:
+        if p.name.startswith("i."): it[re.sub(r"[\d.\-]+$", "", p.name)] += sum(m.triangles for m in p.meshes.values())
+    print(it.most_common(40)); print(n.most_common(40)); print(mats_.most_common(24)); print(Counter(p.kind for p in kit.panels))
