@@ -1,5 +1,5 @@
 state: working
-step: the old walk before the new one: all sixteen played, one game of 48 was cut off and is being played again
+step: restarts on 5a86579a: every-1 to every-8 pass, every checkpoint twice is running; one game of the old walk is still being played to its end
 
 ## The old walk, before the new one
 
@@ -34,7 +34,11 @@ step: the old walk before the new one: all sixteen played, one game of 48 was cu
 
 ## Restarts on 5a86579a
 
-Next, after the table above: `every-1` to `every-8`, `restart.ts`, every checkpoint of all sixteen missions loaded twice.
+Done so far, the rest is running:
+
+- `tests/missions/every-1` to `every-8`: 48 of 48 pass, none skipped, all sixteen missions. **But `every-6` also passes with all four repairs taken out again.** Mission 14 has changed since, and the place that set it off is gone. A green `every` does not show that the repairs hold.
+- Every checkpoint loaded twice, `restart.ts`: running.
+
 
 ## Take over
 
@@ -42,5 +46,5 @@ Nothing new to take over here. The patches of the last job are still in `tests/n
 
 ## Needs from others
 
-Nothing yet.
+1. Mission 12, `ears.ts` (`known`, by Land) and `life.ts` (`known`, by Land): the ways of the brothers outlive a restart. With walls broken before it, up to 12 men walk elsewhere from the same checkpoint, at most 42.7 m apart. The repair is `tests/needs/speed/kept-ways.patch`, tried: the same to the last digit afterwards.
 

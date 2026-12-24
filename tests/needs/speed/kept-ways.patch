@@ -1,0 +1,81 @@
+diff --git a/content/missions/10-epiphany/crowd.ts b/content/missions/10-epiphany/crowd.ts
+index 8fdd469a..1b3d8a9e 100644
+--- a/content/missions/10-epiphany/crowd.ts
++++ b/content/missions/10-epiphany/crowd.ts
+@@ -49,7 +49,8 @@ function cast(g: Game): Cast[] {
+ 
+ // ---- Ways. Steps to each of the four gaps and to each place where men fall in again, for every square of the land.
+ interface Ways { land: Land; revision: number; at: number; fields: (Uint16Array | null)[] }
+-const known = new WeakMap<Game, Ways>();
++/** By crowd, which is a new one after every checkpoint: the clock of the last time can stand far ahead of this one. */
++const known = new WeakMap<object, Ways>();
+ const FAR = 65535;
+ function field(land: Land, to: Vec3) {
+   const out = new Uint16Array(land.count).fill(FAR), start = land.near(to, 4), todo = new Int32Array(land.count);
+@@ -73,10 +74,10 @@ function field(land: Land, to: Vec3) {
+ }
+ function way(g: Game, k: number) {
+   const { land } = g;
+-  let w = known.get(g);
++  let w = known.get(g.crowd);
+   // Walls fall while they run. Once in two seconds is soon enough to notice.
+   if (!w || w.land !== land || w.fields[k]?.length !== land.count || (w.revision !== land.revision && g.s.time - w.at > 60)) {
+-    if (!w || w.land !== land || w.revision !== land.revision) known.set(g, (w = { land, revision: land.revision, at: g.s.time, fields: [] }));
++    if (!w || w.land !== land || w.revision !== land.revision) known.set(g.crowd, (w = { land, revision: land.revision, at: g.s.time, fields: [] }));
+   }
+   return (w.fields[k] ??= field(land, k < outs.length ? outs[k] : posts[k - outs.length].spots[0]));
+ }
+diff --git a/content/missions/12-quiet-floor/ears.ts b/content/missions/12-quiet-floor/ears.ts
+index 54ddf233..4df595cc 100644
+--- a/content/missions/12-quiet-floor/ears.ts
++++ b/content/missions/12-quiet-floor/ears.ts
+@@ -2,7 +2,6 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
+ import type { PlayerState, UnitId, Vec3 } from '../../../src/shared/types.ts';
+ import { pose } from '../../../src/sim/roles.ts';
+ import { anim } from '../../../src/sim/state.ts';
+-import type { Land } from '../../../src/sim/land.ts';
+ import { WEAPON_STATS } from '../../../src/shared/weapons.ts';
+ import { host, mark, since } from '../06-home-court/host.ts';
+ import { BLIND_WAY, areas, BROTHERS, COPYISTS, WICKS, type Brother } from './places.ts';
+@@ -62,13 +61,14 @@ export function body(c: C, i: number): Vec3 | undefined {
+   return undefined;
+ }
+ 
+-// --- Ways. The same for the same two points, so that nothing about them has to be saved.
+-const known = new WeakMap<Land, Map<string, Vec3[]>>();
++// --- Ways. The same for the same two points, so that nothing about them has to be saved. They belong to the crowd, which is a new one after
++// every checkpoint: a way from before it can lead through a wall that stands again.
++const known = new WeakMap<object, Map<string, Vec3[]>>();
+ export function wayTo(c: C, from: Vec3, to: Vec3): Vec3[] {
+-  const { land } = host(c);
++  const { land, crowd } = host(c);
+   if (!land) return [from, to];
+-  let ways = known.get(land);
+-  if (!ways) known.set(land, (ways = new Map()));
++  let ways = known.get(crowd);
++  if (!ways) known.set(crowd, (ways = new Map()));
+   const key = [...from, ...to].map((n) => n.toFixed(1)).join();
+   const old = ways.get(key);
+   if (old) return old;
+diff --git a/content/missions/12-quiet-floor/life.ts b/content/missions/12-quiet-floor/life.ts
+index 2738bade..b000a1c7 100644
+--- a/content/missions/12-quiet-floor/life.ts
++++ b/content/missions/12-quiet-floor/life.ts
+@@ -131,13 +131,14 @@ function open(w: World, a: Vec3, b: Vec3) {
+   }
+   return true;
+ }
++/** By crowd, as in ears.ts: a new one after every checkpoint. */
+ const known = new WeakMap<object, Map<string, Vec3[]>>();
+ /** Straight, or round the furniture with the corners cut. The same for the same two points. */
+ function way(c: C, from: Vec3, to: Vec3): Vec3[] {
+-  const { land, world } = host(c);
++  const { land, world, crowd } = host(c);
+   if (!land) return [from, to];
+-  let ways = known.get(land);
+-  if (!ways) known.set(land, (ways = new Map()));
++  let ways = known.get(crowd);
++  if (!ways) known.set(crowd, (ways = new Map()));
+   const key = [...from, ...to].map((v) => v.toFixed(2)).join(), old = ways.get(key);
+   if (old) return old;
+   let out = [from, to];
