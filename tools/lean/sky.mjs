@@ -14,7 +14,7 @@ try {
   const faces = [];
   // Eight round and one straight up. Four leave black corners above the horizon.
   for (const [yaw, pitch] of [...Array.from({ length: 8 }, (_, i) => [i * Math.PI / 4, 0.55]), [0, Math.PI / 2]]) {
-    await page.evaluate(({ yaw, pitch }) => { const c = window.__game.ctx.camera; c.fov = 95; c.aspect = 1; c.updateProjectionMatrix(); c.rotation.set(pitch, yaw, 0, 'YXZ'); c.position.set(3560, -20, -300); c.updateMatrixWorld(); }, { yaw, pitch });
+    await page.evaluate(({ yaw, pitch }) => { const c = window.__game.ctx.camera; c.fov = 95; c.aspect = 1; c.updateProjectionMatrix(); c.rotation.set(pitch, yaw, 0, 'YXZ'); c.position.set(3560, 60, -300); c.updateMatrixWorld(); }, { yaw, pitch });
     await page.waitForTimeout(260); faces.push({ yaw, pitch, png: (await page.screenshot({ type: 'png' })).toString('base64') });
   }
   const values = await page.evaluate(() => {

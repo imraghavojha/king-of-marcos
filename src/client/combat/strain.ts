@@ -61,11 +61,12 @@ export class Strain {
     // Along the wall, and up it.
     const ax=flat?1:-normal[2],az=flat?0:normal[0],spot=(u:number,v:number):Vec3=>[point[0]+ax*u,point[1]+(flat?0:v),point[2]+az*u+(flat?v:0)];
     const decals=lighting(this.ctx)?.render.decals;
-    for(let k=0;k<stage+1;k++)decals?.add({kind:'crack',position:spot(k?r.signed()*.5*stage:0,k?r.signed()*.45*stage:0),normal,size:.55+.5*stage*(.6+r.next()*.6),seed:r.next()*1000,amount:.65+.12*stage,owner});
+    // One more crack with every step, away from the last. Heaped up they would look like hair.
+    decals?.add({kind:'crack',position:spot(r.signed()*.55*(stage-1),r.signed()*.5*(stage-1)),normal,size:.8+.45*stage,seed:r.next()*1000,amount:.6+.1*stage,owner});
     if(this.far(point)>45)return;
     const wood=surface==='wood',tint=TINT[surface],skin=surface==='drywall'||surface==='stucco';
     // Skin and corners come off and lie at its foot.
-    if(stage>1||!wood)fx.debris.burst(spot(0,.1),[normal[0]*1.8,.4,normal[2]*1.8],surface,r.seed,(this.ctx.tier==='low'?3:5)*stage,wood?.11:.05+.035*stage);
+    if(stage>1||!wood)fx.debris.burst(spot(0,.1),[normal[0]*1.8,.4,normal[2]*1.8],surface,r.seed,(this.ctx.tier==='low'?3:5)*stage,wood?.1:.035+.014*stage);
     for(let k=0,n=(this.ctx.tier==='low'?5:12)*stage;k<n;k++) {
       const chip=fx.particles.emit(wood?TILE.splinter+(k&1):TILE.lump+(k&3),spot(r.signed()*.3*stage,r.signed()*.3*stage),k%3?tint:0xb9b1a3,wood?.12+r.next()*.16:.02+r.next()**3*.09,.7+r.next()*.7,1);
       chip.vel.set(normal[0]*(1+r.next()*2)+r.signed(),r.next()*1.8,normal[2]*(1+r.next()*2)+r.signed());chip.gravity=9.81;chip.spin=r.signed()*12;

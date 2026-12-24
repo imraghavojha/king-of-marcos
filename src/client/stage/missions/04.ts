@@ -27,7 +27,13 @@ function under(f: Frame) {
   const shut = f.active('mouth');
   if (shut) f.put('mouthBoards', 'mouthBoards', bowl(41, 46, 0.18), { yaw: west });
   else if (f.recent('mouth/opens', 1.2)) f.put('mouthBoards', 'mouthBoards', bowl(41, 46, 0.18 + 3.4 * clamp(f.age('mouth/opens') / 0.7) ** 2), { yaw: west });
-  if (!shut) f.light('mouth', bowl(43, 46, 3), dark ? 40 : 520, 11, 0xe8efff);
+  // Once the masts are out the only light is the burning ring, and it comes in from outside, low and along the walls. A lamp in here,
+  // however weak, turns the walls white for an eye that is used to the night.
+  if (!shut) {
+    if (dark || f.has('crowd/flood')) f.light('mouth', bowl(37.6, 46, 1.5), 24 * (0.84 + 0.1 * Math.sin(f.t * 9.7) + 0.06 * Math.sin(f.t * 21.3)), 15, 0xff7a2e);
+    // Before that it is the masts' light, from above the mouth. It comes up while the eye gets used to it.
+    else f.light('mouth', bowl(37.6, 46, 4.4), 600 * (f.has('mouth/opens') ? clamp(f.age('mouth/opens') / 1.2) : 1), 15, 0xe8efff);
+  }
   for (const [id, x, z, turn] of [['grilleA', 42.4, -6, west], ['grilleB', 42.4, 46, west], ['grilleS', 0, 88.4, north]] as const) if (f.active(id)) f.put(id, id === 'grilleS' ? 'grilleWide' : 'cageDoor', bowl(x, z, 0.2), { yaw: turn });
   // The next ones, in the pens by the other tunnel.
   if (!f.is('Out') && !f.has('stadium/salvo'))

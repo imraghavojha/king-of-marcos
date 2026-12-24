@@ -1,0 +1,234 @@
+import type { Action, MissionContext } from '../../../src/sim/mission.ts';
+import type { Vec3 } from '../../../src/shared/types.ts';
+import { ended, phaseOf, strikes } from '../../../src/sim/bosses/basis.ts';
+import { herald as script, type Stage } from '../../../src/sim/bosses/herald.ts';
+import { bossIndex } from '../../../src/sim/roles.ts';
+import { hurt, wound } from '../../../src/sim/combat.ts';
+import { host, mark, since } from '../06-home-court/host.ts';
+import { across, men, stagePoint, STAGE, SWING, SPIN } from './machines.ts';
+import { areas } from './places.ts';
+import { HIDE } from './sets.ts';
+import { lines } from './lines.ts';
+
+// The Herald, once he has nobody left to act for him. The man himself is src/sim/bosses/herald.ts: he reads scenes, he
+// drops weights, he comes with the staff. What is ours is the stage, and one rule that everybody understands who has ever met an actor:
+//
+//   HE CANNOT LEAVE A LIGHT EMPTY.
+//
+// Whoever stands at a machine lights the place on the stage that belongs to it. He sees it, he walks into it, it turns gold,
+// and he opens his arms to the house. Then you pull. Three times.
+type C = MissionContext;
+export type By = 'swing' | 'trap' | 'deck' | 'weight';
+export interface Rig {
+  by: By;
+  /** What one pulls, and where it is. */
+  prop: string;
+  hand: Vec3;
+  /** Where he has to stand. */
+  at: Vec3;
+  say: Action;
+}
+export const rigs: Rig[] = [
+  { by: 'swing', prop: 'rig/swing', hand: areas.swingRope.center as Vec3, at: stagePoint(0, SWING.lane), say: lines.hintSwing },
+  { by: 'trap', prop: 'lever', hand: areas.lever.center as Vec3, at: areas.trapEast.center as Vec3, say: lines.trapdoor },
+  { by: 'deck', prop: 'rig/deck', hand: areas.crank.center as Vec3, at: stagePoint(-0.6, 0.6), say: lines.hintDeck },
+  { by: 'weight', prop: 'rig/weight', hand: areas.weightRope.center as Vec3, at: stagePoint(-2.6, 2.2), say: lines.hintWeight },
+];
+/** Wounds, as many as he has parts to play. */
+export const WOUNDS = 3;
+/** Metres from a machine at which its light goes on, from the light at which he stands in it, and seconds it burns on by itself. */
+const HAND = 3, IN = 1.1, GLOW = 5;
+/** Seconds he hides behind his castle after a wound, at least and at most. No light tempts him then: his company has the stage. */
+const HIDES = [10, 26] as const;
+
+/** Wounds so far, whatever gave them to him. */
+export const hits = (c: C) => (silenced(c) ? WOUNDS : (c.counters['boss/herald/wounds'] ?? 0));
+export const silenced = (c: C) => ended(c, 'herald') !== null;
+export const spent = (c: C, by: string) => c.counters['by/' + by] !== undefined;
+export const fighting = (c: C) => c.counters['fight'] !== undefined;
+const left = (c: C) => rigs.filter((r) => !spent(c, r.by));
+/** Also in the tick in which somebody believes that he has killed him. The bosses' own file knows better. */
+const slot = (c: C) => bossIndex(host(c), 'herald');
+const where = (c: C): Vec3 | null => { const i = slot(c), v = host(c).s.army.view; return i < 0 ? null : [v.x[i], v.y[i], v.z[i]]; };
+const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+
+/** The machine the marker stays with: the same one until it has been used on him, or until somebody walks up to another one. */
+export const current = (c: C): Rig | undefined => rigs.find((r) => r.by === rigs[c.counters['aim'] ?? 0]?.by && !spent(c, r.by)) ?? left(c)[0];
+/** The machine whose light burns, if any does. */
+export const lit = (c: C): Rig | undefined => rigs[c.counters['lit'] ?? -1];
+/** He stands in it. */
+export const full = (c: C) => { const r = lit(c), at = where(c); return !!r && !!at && flat(at, r.at) < IN; };
+
+/** Something of the theatre has come down where he stands. */
+export function struck(c: C, by: string) {
+  if (!mark(c, 'by/' + by)) return;
+  c.counters['herald/struck'] = c.tick;
+  strikes(c, 'herald');
+  c.act({ signal: 'herald/by/' + by });
+  c.act({ signal: 'house/roars' });
+}
+/** A machine has gone off over a circle. Returns whether he was in it, and could be hurt. */
+export function caught(c: C, by: string, x: number, z: number, radius: number) {
+  const at = where(c);
+  if (!fighting(c) || silenced(c) || !at || flat(at, [x, 0, z]) > radius || hiding(c) || (since(c, 'herald/struck') >= 0 && since(c, 'herald/struck') < 3)) return false;
+  struck(c, by);
+  return true;
+}
+
+/**
+ * Every wound is an act of its own. He says something, his castle comes down out of the loft with him behind it, and his
+ * company comes on. Wood stops bullets; he is as easy to kill as before. When they are beaten it goes up again, and he needs a light.
+ */
+export const hiding = (c: C) => c.counters['hides'] !== undefined;
+function hides(c: C) {
+  const m = c.counters, n = hits(c), t = since(c, 'hides');
+  if (n > (m['herald/told'] ?? 0)) {
+    m['herald/told'] = n;
+    c.act({ signal: 'herald/hit' + n });
+    c.act([lines.hurt1, lines.hurt2, lines.hurt3][n - 1]);
+    if (n < WOUNDS) { m['hides'] = c.tick; c.act({ piece: 'castle/' + n, do: 'start', in: 1.6 }); }
+  }
+  if (t < 0) return;
+  if (t > 2.6 && mark(c, 'company/' + n)) company(c, n);
+  if (t < HIDES[0] || (t < HIDES[1] && c.alive('company') > 1)) return;
+  delete m['hides'];
+  c.act({ piece: 'castle/' + n, do: 'then' });
+  c.act({ signal: 'castle/up' });
+}
+
+/** Which light burns. Somebody at a machine turns it on, and it does not go out the moment he steps aside for a weight. */
+function lights(c: C) {
+  const m = c.counters, shaken = hiding(c);
+  const at = shaken || silenced(c) || since(c, 'fight') < 9 ? -1 : rigs.findIndex((r) => !spent(c, r.by) && !!c.near(r.hand, HAND));
+  if (at >= 0) { m['aim'] = m['lit/by'] = at; m['lit/at'] = c.tick; }
+  let on = at >= 0 ? at : since(c, 'lit/at') >= 0 && since(c, 'lit/at') < GLOW && !shaken && !spent(c, rigs[m['lit/by']].by) ? m['lit/by'] : -1;
+  // The first light of all comes on by itself. He is in it before anybody has touched anything, and the house claps.
+  const show = since(c, 'fight') > 1 && since(c, 'fight') < 9;
+  const spot: Vec3 | null = show ? FIRST : on >= 0 ? rigs[on].at : null;
+  if (on < 0 || silenced(c)) { on = -1; delete m['lit']; } else m['lit'] = on;
+  const prop = c.prop('mark');
+  if (spot && (prop?.position[0] !== spot[0] || prop?.position[2] !== spot[2])) c.act({ moveProp: 'mark', at: spot });
+  if (prop && prop.active !== !!spot) { c.act({ setProp: 'mark', active: !!spot }); if (spot) c.act({ signal: 'mark/waits' }); }
+  const him = where(c), inside = !!spot && !!him && flat(him, spot) < IN;
+  if (inside !== !!m['mark/in']) {
+    m['mark/in'] = inside ? 1 : 0;
+    if (inside) { c.act({ signal: 'mark/full' }); if (show) { c.act({ signal: 'house/applause' }); c.act(lines.light); } }
+  }
+  return spot;
+}
+/** Down front on the left, where everybody can see it who comes onto the stage. */
+const FIRST = stagePoint(-2.4, 2.6);
+
+/** What he may use of the stage. The place he reads from is wherever the light is. */
+function stage(c: C, light: Vec3 | null): Stage {
+  const reading = phaseOf(c, 'herald') === 1;
+  return {
+    desk: hiding(c) ? HIDE : light ?? (areas.lectern.center as Vec3),
+    marks: hiding(c) ? [HIDE] : light ? [light] : (['lectern', 'fly1', 'lectern', 'fly0'] as const).map((k) => areas[k].center as Vec3),
+    empty: stagePoint(3, 3), wings: [stagePoint(-6.5, -3), stagePoint(6.5, -3)], door: stagePoint(6, -2.6), light: 'spot',
+    // In a light he forgets his part. Only in the middle of the evening does he go on reading while he stands in it.
+    radius: hiding(c) || (light && !reading) ? 0.01 : 9,
+  };
+}
+
+/**
+ * Nobody dies of something they have never seen. The first blow of the staff is held up for a second longer, and the first
+ * of each kind that meets somebody leaves them a quarter of their blood. The bosses' own basis does the same from its next
+ * version on. Then `long` is there, and this only checks.
+ */
+const KEPT = 25, HELD = 28;
+function gently(c: C, tick: () => void) {
+  const g = host(c), m = c.counters, before = g.s.players.map((p) => p.health), from = g.events.length;
+  g.s.players.forEach((p) => { if (p.health > 0) p.health += 200; });
+  tick();
+  const heard = new Set(g.events.slice(from).flatMap((e) => (e.type === 'mission' ? [e.phase] : []))), kind = heard.has('herald/blow/staff') ? 'staff' : 'weight';
+  g.s.players.forEach((p, i) => {
+    if (before[i] <= 0) return;
+    const loss = before[i] + 200 - p.health;
+    p.health = before[i] - loss;
+    if (loss <= 0) return;
+    const met = 'met/' + kind + '/' + p.id;
+    if (m[met] === undefined) { m[met] = c.tick; p.health = Math.max(p.health, Math.min(before[i], KEPT)); m['peace/long'] = 1; }
+    m['peace'] = c.tick;
+    // Going down is left to the engine: it knows what that means.
+    if (p.health <= 0) { p.health = before[i]; hurt(g, p, loss, where(c) ?? p.position); }
+  });
+  if (heard.has('herald/tell/staff')) c.act({ signal: 'herald/raises' });
+  if (heard.has('herald/tell/staff') && m['boss/herald/long'] === undefined && mark(c, 'staff/first')) { m['staff/held'] = c.tick; c.act({ signal: 'herald/first/staff' }); }
+  if (since(c, 'staff/held') >= 0 && since(c, 'staff/held') * 30 < HELD && m['boss/herald/blow'] !== undefined) m['boss/herald/blowAt'] = c.tick;
+  // Whoever is hit gets up and away before anything else comes: he bows to the house first. After a lesson he bows twice.
+  if (since(c, 'peace') === 0) { const long = c.tick + (m['peace/long'] ? 120 : 75); delete m['boss/herald/duel']; m['boss/herald/next'] = m['boss/herald/dryTo'] = m['boss/herald/openTo'] = long; delete m['peace/long']; }
+  // The flash on the staff and its swing have their picture and their sound already.
+  if (heard.has('herald/ward')) c.act({ signal: 'herald/parry' });
+  if (heard.has('herald/blow/staff')) c.act({ signal: 'herald/staff' });
+}
+
+/** His company, from under the stage. More of them for more players, never stronger ones. */
+export function company(c: C, wave: number) {
+  const n = Math.min(4, Math.max(1, c.players.length)), west = wave % 2 === 0;
+  for (const [k, unit] of (['levy', 'manAtArms', 'spearman', 'levy', 'manAtArms', 'levy'] as const).entries())
+    if (k < 2 + n) c.act({ spawn: { unit, at: (west !== (k > 2) ? areas.dockWest : areas.dockEast).center as Vec3, group: 'company' } });
+  c.act({ signal: 'company/enters' });
+}
+/** The house is on somebody's side. It throws what it has at whoever stands nearest to the footlights. */
+export function house(c: C) {
+  const m = c.counters, { army: a } = host(c).s, v = a.view, will = Math.min(6, 1 + (m['house'] ?? 0));
+  if (since(c, 'throw') >= 0 && since(c, 'throw') < 11 - will) return;
+  let best = -1, front = -3;
+  for (let i = 0; i < v.count; i++) {
+    if (a.hp[i] <= 0 || v.pose[i] || a.boss[i] || Math.abs(v.y[i] - STAGE) > 1) continue;
+    const [u, w] = across(v.x[i], v.z[i]);
+    if (Math.abs(u) < 7 && w > front && w < 6) [best, front] = [i, w];
+  }
+  if (best < 0) return;
+  m['throw'] = c.tick;
+  c.act({ moveProp: 'thrown', at: [v.x[best], v.y[best] + 1.5, v.z[best]] });
+  c.act({ signal: 'house/throws' });
+  a.stun[best] = Math.max(a.stun[best], 40);
+  wound(host(c), best, 30, [0, 1, -2], 'crush');
+}
+
+/** Under the stage there is no way out for a man in a robe but one: up through the prompter, hat first. */
+function fromBelow(c: C, i: number) {
+  const v = host(c).s.army.view, m = c.counters;
+  if (v.y[i] > STAGE - 1) return void delete m['below'];
+  if (m['below'] === undefined) m['below'] = c.tick;
+  if (since(c, 'below') < 2.6) return;
+  delete m['below'];
+  [v.x[i], v.y[i], v.z[i]] = BOX;
+  c.act({ signal: 'box/climbs' });
+}
+/** Where the prompter sits: down front, in the middle, with only her head above the boards. */
+export const BOX: Vec3 = stagePoint(0, 3.9);
+
+/** Everything that happens between the first page and the last. Runs every tick once somebody has to have it out with him. */
+export function fight(c: C) {
+  const g = host(c), i = slot(c), a = g.s.army;
+  if (i < 0) return;
+  if (mark(c, 'fight')) { a.hp[i] = a.max[i]; c.counters['aim'] = 0; c.act({ signal: 'herald/alone' }); }
+  hides(c);
+  const light = lights(c);
+  gently(c, () => script(c, stage(c, light)));
+  fromBelow(c, i);
+  // He gives a light away to nobody. While he is in it he plays to the seats.
+  if (light && full(c) && c.counters['boss/herald/blow'] === undefined && c.counters['boss/herald/scene'] === undefined) {
+    const v = a.view, h = areas.house.center;
+    v.yaw[i] = Math.atan2(v.x[i] - h[0], v.z[i] - h[2]);
+  }
+  house(c);
+  if (silenced(c) && mark(c, 'herald/quiet')) c.act({ signal: 'herald/silent' });
+  offers(c);
+}
+/** One can only pull what would do something: him in the light, or two of his men where it goes. */
+function offers(c: C) {
+  const r = lit(c);
+  for (const rig of rigs) {
+    const ready = since(c, rig.prop) < 0 || since(c, rig.prop) > PAUSE[rig.by], on = !spent(c, rig.by) && ready && ((r === rig && full(c)) || men(c, rig.at, 2.4) > 1);
+    if (!!c.prop(rig.prop)?.active !== on) c.act({ setProp: rig.prop, active: on });
+  }
+}
+export const PAUSE: Record<By, number> = { swing: SWING.seconds + SWING.reset, deck: SPIN.seconds + SPIN.reset, trap: 2, weight: 4 };
+
+/** One thing after the other. First where the light is, then what it is for. */
+export const target = (c: C): Vec3 | null => (slot(c) < 0 || silenced(c) ? null : (current(c)?.hand ?? where(c)));
+export const hint = (c: C): Action => (full(c) ? lines.pull : (current(c)?.say ?? lines.idleHerald));

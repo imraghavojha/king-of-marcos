@@ -1,6 +1,6 @@
 import { ANIMS } from '../../../shared/constants.ts';
 import type { Vec3 } from '../../../shared/types.ts';
-import { areas, HALVES, OUT, TRUCK, WAGONS, wagon } from '../../../../content/missions/11-last-mile/places.ts';
+import { areas, DOOR as HOME, HALVES, OUT, TRUCK, WAGONS, wagon } from '../../../../content/missions/11-last-mile/places.ts';
 import { clamp, mix, type Frame, type Score } from '../score.ts';
 
 type Car = Frame['s']['vehicles'][number];
@@ -8,8 +8,8 @@ const heading = ([x, y, z, w]: readonly number[]) => Math.atan2(2 * (x * z + w *
 /** Right, up and back from the middle of a car. */
 const on = (f: Frame, car: Car, x: number, y: number, z: number) => f.at(car.position, x, y, z, heading(car.rotation));
 const dead = ANIMS.indexOf('death');
-/** The house on Holland Street: right beside where the engine is switched off. */
-const DOOR: Vec3 = [areas.porch.center[0] - 9, areas.porch.center[1], areas.porch.center[2] - 7];
+/** In front of her door, `out` metres towards the street and `side` to the right of whoever comes out. */
+const step = (out: number, side = 0, up = 0): Vec3 => [HOME.at[0] + HOME.out[0] * out - HOME.out[1] * side, HOME.at[1] - 1.05 + up, HOME.at[2] + HOME.out[1] * out + HOME.out[0] * side];
 
 export const lastMile: Score = (f) => {
   const { vehicles, soldiers } = f.s, truck = vehicles[0], eye = f.s.players[0]?.position ?? f.at('cooler');
@@ -19,7 +19,7 @@ export const lastMile: Score = (f) => {
   for (let i = 0; i < soldiers.count; i++) {
     if (!(soldiers.flags[i] & 8) || soldiers.anim[i] === dead) continue;
     const yaw = soldiers.yaw[i];
-    f.put('pennon' + soldiers.id[i], 'flag', f.at([soldiers.x[i], soldiers.y[i], soldiers.z[i]], 0.48, 1.11, 0.08, yaw), { yaw: yaw - 1.37, pitch: 0.075 * Math.sin(f.t * 5 + i), roll: 0.18, size: 1.04 });
+    f.put('pennon' + soldiers.id[i], 'flag', f.at([soldiers.x[i], soldiers.y[i], soldiers.z[i]], 0.48, 1.11, 0.08, yaw), { yaw: yaw - 1.37, pitch: 0.075 * Math.sin(f.t * 5 + i), roll: 0.18, size: 0.6 });
   }
 
   // The bed of the truck: what was on it from the beginning, and what you put there.
@@ -27,7 +27,7 @@ export const lastMile: Score = (f) => {
   if (truck) {
     const yaw = heading(truck.rotation), back = (x: number, y: number, z: number) => on(f, truck, x, y, z);
     if (truck.health > 0) {
-      const knock = f.age('trunk/knock'), beat = knock >= 0 && !out && knock % 1.4 < 0.5 ? Math.abs(Math.sin(knock * 21)) : 0, lid = f.has('trunk/opens') ? clamp(f.age('trunk/opens') / 0.5) : beat * 0.05;
+      const knock = f.age('trunk/knock'), beat = knock >= 0 && !out && knock % 1.4 < 0.5 ? Math.abs(Math.sin(knock * 21)) : 0, open = f.age('trunk/opens'), lid = open >= 0 ? clamp(open / 0.4) * (1 - clamp((open - 2.6) / 0.5)) : beat * 0.05;
       f.put('hamper', 'hamper', back(0, 0.74 + beat * 0.012, 1.1), { yaw });
       f.put('lid', 'hamperLid', back(0, 1.35 + beat * 0.02, 0.79), { yaw, pitch: -lid * 1.9 });
       for (let n = 1; n <= 4; n++) if (!f.has(`cask/${n}/gone`) && !(n === casks(f) + 1 && f.recent('crew/lifts', 0.8))) f.put('cask' + n, 'cask', back(n % 2 ? -0.62 : 0.62, 0.74, n > 2 ? 2.05 : 1.45), { yaw: yaw + n, size: 0.8 });
@@ -60,9 +60,9 @@ export const lastMile: Score = (f) => {
       f.actor('ybarra', 'elder', f.at(at, 0.05, 0.95, -0.55, yaw), 'sit', yaw + 1.3, { roll: 0.14 * Math.sin(f.t * 9) });
       f.put('cold', 'cooler', f.at(at, -0.32, 1.35, -0.62, yaw), { yaw, size: 0.8 });
     } else if (car) {
-      const yaw = heading(car.rotation), open = car.kind === 'pickup', seat = open ? on(f, car, 0.1, 0.78, 0.78) : on(f, car, 0.42, 0.32, 0.62);
+      const yaw = heading(car.rotation), open = car.kind === 'pickup', up = 0.55 * (1 - clamp((f.age('trunk/opens') - 0.3) / 1.6)), seat = open ? on(f, car, 0, 0.95 - (f.recent('trunk/opens', 2) ? up : 0), 1.1) : on(f, car, 0.42, 0.32, 0.62);
       f.actor('ybarra', 'elder', seat, 'sit', open ? yaw + Math.PI : yaw);
-      if (open) f.put('cold', 'cooler', on(f, car, 0.1, 1.16, 1.12), { yaw, size: 0.8 });
+      if (open) f.put('cold', 'cooler', on(f, car, 0, 1.5, 1.48), { yaw, size: 0.8 });
     }
   } else if (out && guest) f.put('cold', 'cooler', f.at(guest.position, 0.35, 0, 0.1), { ground: true, size: 0.8 });
 
@@ -89,13 +89,12 @@ export const lastMile: Score = (f) => {
     f.put('cough' + i, 'steam', on(f, truck, -0.5, 0.3 + 0.8 * u, 2.5 + u), { size: 0.3 + 0.6 * u });
   }
 
-  // A light on a porch, switched on in daylight, and everybody who has been waiting.
-  if (close(DOOR, 330)) {
-    const home = f.has('car/home');
-    f.put('porchPost', 'torchPole', DOOR, { ground: true, far: 330 });
-    f.light('porch', f.at(DOOR, 0, 2.4), 900, 14, 0xffc37a, 330);
-    f.put('porchLamp', 'lamp', f.at(DOOR, 0, 2.3), { far: 330 });
-    for (let i = 0; i < 6; i++) f.actor('street' + i, ['neighbour', 'child', 'owner', 'student', 'elder', 'nurse'][i], f.at(DOOR, 1.6 * (i - 2.5) + 0.3 * Math.sin(i * 9), 0, 1.2 + (i % 2) * 0.9), home || f.t % 7 < 3 + i * 0.4 ? 'wave' : 'wait', Math.atan2(DOOR[0] - areas.porch.center[0], DOOR[2] - areas.porch.center[2]), { ground: true, far: 120 });
+  // A light over a door, switched on in daylight, and everybody who has been waiting.
+  if (close(step(0), 330)) {
+    const home = f.has('car/home'), street = Math.atan2(-HOME.out[0], -HOME.out[1]);
+    f.put('porchLamp', 'lamp', step(0.35, 0.75, 1.95), { far: 330 });
+    f.light('porch', step(0.7, 0.4, 2.1), 1500, 16, 0xffc37a, 330);
+    for (let i = 0; i < 7; i++) f.actor('street' + i, ['neighbour', 'child', 'owner', 'student', 'elder', 'nurse', 'rancher'][i], step(5.5 + (i % 3) * 1.1 + Math.sin(i * 9) * 0.4, (i - 3) * 1.35), home || f.t % 7 < 3 + i * 0.4 ? 'wave' : 'wait', street, { ground: true, far: 140 });
   }
 };
 const casks = (f: Frame) => [1, 2, 3, 4].filter((n) => f.has(`cask/${n}/gone`)).length;

@@ -29,12 +29,14 @@ export function npz(path) {
   return result;
 }
 
-const BONES = 76, SKIN = 13, EYE = 14, HAIR = 15, GLASS = 16, STITCH = 11;
+const BONES = 76, SKIN = 13, EYE = 14, HAIR = 15, GLASS = 16, STITCH = 11, PRINT = 17;
+/** Threads, laces, buttons, zips and soles: many small pieces that hardly thin out. They get a share of their own, or they take it from the cloth. */
+const FINE = new Set([6, 7, 8, 9, STITCH]);
 const SHEETS = ['young_f', 'young_m', 'mid_f', 'mid_m', 'old_f', 'old_m', 'dark_young_f', 'dark_young_m', 'dark_old_f', 'dark_old_m'];
 /** Which of the players' fifteen expressions a civilian has: blink, pain, shout, worry, wide eyes, open jaw. Same order as FACE in src/client/stage/folk/data.ts. */
 const FACE = [0, 2, 3, 7, 9, 10];
 /** Triangles for a whole body per level: up to 5 m, 13 m, 32 m and beyond. Hair cards come on top at the first two. */
-const BODY = [21000, 8200, 2300, 620], CARDS = [9000, 3000, 0, 0], BROWS = [1500, 420, 0, 0], SHELL = [0, 0, 420, 130];
+const BODY = [30000, 9500, 2300, 620], CARDS = [9000, 3000, 0, 0], BROWS = [1500, 420, 0, 0], SHELL = [0, 0, 420, 130];
 const RANGE = 1.25, MORPH = 0.05;
 
 /** Bones of a hand count as one, and a foot with its toes. */
@@ -52,12 +54,14 @@ function shuffled(index) {
 }
 
 /** Thins one stretch of triangles. Faces and hands are thinned apart from the rest, and less. */
-function thin(index, want, level, p, traits, joints) {
+function thin(index, want, level, p, traits, joints, seam = false) {
   want = Math.max(0, Math.floor(want / 3) * 3); if (want >= index.length) return new Uint32Array(index); if (want < 12) return new Uint32Array(0); index = new Uint32Array(index);
   const weights = [0.6, 0.6, 0.6, 0.3, 0.3, 0.3], tries = [];
-  for (const [error, flags] of [[0.02, []], [0.06, ['Prune']], [0.2, ['Prune']], [0.6, []], [1, []]]) tries.push(MeshoptSimplifier.simplifyWithAttributes(index, p, 3, traits, 6, weights, null, want, error, flags)[0]);
-  tries.push(MeshoptSimplifier.simplifySloppy(index, p, 3, null, want, 1)[0]);
-  const cost = tries.map((x, i) => Math.max(0, Math.log(Math.max(x.length, 3) / want)) * 1.6 + Math.max(0, Math.log(want / Math.max(x.length, 3))) * 0.5 + (i === tries.length - 1 ? [9, 1.6, 0.5, 0.1][level] : i * 0.02) + Math.max(0, 0.5 - kept(index, x, p, joints)) * [8, 8, 3, 1.5][level]);
+  // `seam`: another piece is thinned by itself and has to go on fitting along the edge.
+  const edge = seam ? ['LockBorder'] : [];
+  for (const [error, flags] of [[0.02, []], [0.06, ['Prune']], [0.2, ['Prune']], [0.6, []], [1, []]]) tries.push(MeshoptSimplifier.simplifyWithAttributes(index, p, 3, traits, 6, weights, null, want, error, [...flags, ...edge])[0]);
+  if (!seam) tries.push(MeshoptSimplifier.simplifySloppy(index, p, 3, null, want, 1)[0]);
+  const cost = tries.map((x, i) => Math.max(0, Math.log(Math.max(x.length, 3) / want)) * 1.6 + Math.max(0, Math.log(want / Math.max(x.length, 3))) * 0.5 + (!seam && i === tries.length - 1 ? [9, 1.6, 0.5, 0.1][level] : i * 0.02) + Math.max(0, 0.5 - kept(index, x, p, joints)) * [8, 8, 3, 1.5][level]);
   return tries[cost.indexOf(Math.min(...cost))];
 }
 
@@ -66,7 +70,7 @@ const half = new Uint16Array(1), toHalf = (v) => { half[0] = THREE.DataUtils.toH
 for (const id of ids) {
   const d = npz(join(work, 'built', `${id}.npz`)), groups = JSON.parse(readFileSync(join(work, 'built', `${id}.json`), 'utf8')), who = JSON.parse(readFileSync(join(work, 'built', `${id}.who.json`), 'utf8')), total = d.p.length / 3;
   const kindOf = (t) => { const l = d.layer[d.tri[t]], g = groups[d.group[t / 3]]; return l === HAIR ? (g === 'hairfar' ? 'shell' : g === 'hair' ? 'cards' : 'brow') : l === GLASS ? 'glass' : l === SKIN || l === EYE ? (Math.abs(d.p[d.tri[t] * 3]) < 0.13 && d.p[d.tri[t] * 3 + 1] > 1.44 ? 'face' : 'skin') : 'cloth'; };
-  const sets = { cloth: [], skin: [], face: [], glass: [], cards: [], brow: [], shell: [] }; for (let t = 0; t < d.tri.length; t += 3) sets[kindOf(t)].push(d.tri[t], d.tri[t + 1], d.tri[t + 2]);
+  const sets = { cloth: [], skin: [], face: [], glass: [], cards: [], brow: [], shell: [] }; for (let t = 0; t < d.tri.length; t += 3) if (d.layer[d.tri[t]] !== PRINT) sets[kindOf(t)].push(d.tri[t], d.tri[t + 1], d.tri[t + 2]);
   const traits = new Float32Array(total * 6); for (let i = 0; i < total; i++) for (let k = 0; k < 3; k++) { traits[i * 6 + k] = d.n[i * 3 + k]; traits[i * 6 + 3 + k] = d.color[i * 3 + k] / 255; }
   // What lies under other clothes and never sees the sky is not drawn, except right at the edges, where cloth moves.
   const solid = []; for (let t = 0; t < d.tri.length; t += 3) if (!['cards', 'brow', 'shell', 'glass'].includes(kindOf(t))) solid.push(d.tri[t], d.tri[t + 1], d.tri[t + 2]);
@@ -76,10 +80,19 @@ for (const id of ids) {
   const bare = (list, level) => { const o = []; for (let t = 0; t < list.length; t += 3) if (!(layers[level][list[t]] && layers[level][list[t + 1]] && layers[level][list[t + 2]])) o.push(list[t], list[t + 1], list[t + 2]); return o; };
   const shown = (list, least) => { const o = []; for (let t = 0; t < list.length; t += 3) if (Math.max(seen[list[t]], seen[list[t + 1]], seen[list[t + 2]]) > least) o.push(list[t], list[t + 1], list[t + 2]); return o; };
   const body = [], hair = [];
+  /** Cloth round the neck frames the face and keeps more. Small hard pieces get at most a quarter near by and less further off. */
+  const garments = (list, want, level) => {
+    const fine = [], neck = [], rest = [], high = (v) => d.p[v * 3 + 1] > 1.36 && Math.abs(d.p[v * 3]) < 0.23;
+    for (let t = 0; t < list.length; t += 3) (FINE.has(d.layer[list[t]]) ? fine : level < 2 && high(list[t]) && high(list[t + 1]) && high(list[t + 2]) ? neck : rest).push(list[t], list[t + 1], list[t + 2]);
+    const small = thin(fine, want * [0.24, 0.16, 0.12, 0.08][level], level, d.p, traits, d.joints), collar = neck.length ? thin(neck, Math.min(neck.length, want * [0.30, 0.24][level]), level, d.p, traits, d.joints, true) : [];
+    return [...small, ...collar, ...thin(rest, Math.max(want - small.length - collar.length, want * 0.5), level, d.p, traits, d.joints, neck.length > 0)];
+  };
   for (let level = 0; level < 4; level++) {
     const wear = shown(bare(sets.cloth, level), [0.015, 0.03, 0.08, 0.12][level]), cloth = level < 1 ? wear : wear.filter((_, i) => d.layer[wear[i - (i % 3)]] !== STITCH), share = (n) => BODY[level] * 3 * n, one = (name, part) => sets[name].length ? thin(shown(name === 'skin' ? bare(sets[name], level) : sets[name], [0, 0.02, 0.05, 0.08][level]), share(part), level, d.p, traits, d.joints) : [];
-    const face = one('face', [0.27, 0.27, 0.22, 0.17][level]), skin = one('skin', Math.min(0.24, sets.skin.length / (sets.skin.length + sets.cloth.length) + 0.05)); body.push([...face, ...skin, ...thin(cloth, share(1) - face.length - skin.length, level, d.p, traits, d.joints), ...(level < 2 ? sets.glass : [])]);
-    const cards = CARDS[level] ? shuffled(sets.cards).slice(0, CARDS[level] * 3 - (CARDS[level] * 3) % 6) : [], brow = BROWS[level] ? [...sets.brow.slice(0, 0), ...shuffled(sets.brow).slice(0, BROWS[level] * 3)] : [];
+    const face = one('face', [0.27, 0.27, 0.22, 0.17][level]), skin = one('skin', Math.min(0.24, sets.skin.length / (sets.skin.length + sets.cloth.length) + 0.05)); body.push([...face, ...skin, ...garments(cloth, share(1) - face.length - skin.length, level), ...(level < 2 ? sets.glass : [])]);
+    // A shell of hair is one piece and stays whole. Only loose strands are thinned out.
+    const shellOf = (i) => d.uv[sets.cards[i - (i % 3)] * 2] > 0.5 || d.uv[sets.cards[i - (i % 3)] * 2 + 1] > 0.2857, whole = sets.cards.filter((_, i) => shellOf(i)), loose = sets.cards.filter((_, i) => !shellOf(i)), room = Math.max(0, CARDS[level] * 3 - whole.length);
+    const cards = CARDS[level] ? [...whole, ...shuffled(loose).slice(0, room - (room % 6))] : [], brow = BROWS[level] ? [...sets.brow.slice(0, 0), ...shuffled(sets.brow).slice(0, BROWS[level] * 3)] : [];
     const shell = SHELL[level] && sets.shell.length ? (sets.shell.length > SHELL[level] * 3 ? MeshoptSimplifier.simplifySloppy(new Uint32Array(sets.shell), d.p, 3, null, SHELL[level] * 3, 1)[0] : sets.shell) : []; hair.push([...cards, ...brow, ...shell]);
   }
   // Only what is still drawn is kept. Finest level first, so that coarse levels use a part of the same vertices.
@@ -97,6 +110,9 @@ for (const id of ids) {
   const blobs = []; let bytes = 0; const put = (a) => { const at = bytes; blobs.push(Buffer.from(a.buffer, a.byteOffset, a.byteLength)); bytes += a.byteLength; const pad = (4 - (bytes % 4)) % 4; if (pad) { blobs.push(Buffer.alloc(pad)); bytes += pad; } return at; };
   const wide = n > 65535, index = (l) => { const a = wide ? l : Uint16Array.from(l); return [put(a), a.length]; };
   const info = { ...who, bones: BONES, vertices: n, moving, faces: FACE.length, range: RANGE, morphRange: MORPH, wide, position: put(position), normal: put(normal), uv: put(uv), joints: put(joints), weights: put(weights), tint: put(tint), extra: put(extra), morph: put(morph), body: levels.body.map(index), hair: levels.hair.map(index) }; info.bytes = bytes;
+  // A person without a coat or without legs is seen at once, so no such file leaves here.
+  const cover = (index) => { const by = new Map(); for (let t = 0; t < index.length; t += 3) { const [a, b, c] = [source[index[t]] * 3, source[index[t + 1]] * 3, source[index[t + 2]] * 3], u = [0, 1, 2].map((k) => d.p[b + k] - d.p[a + k]), v = [0, 1, 2].map((k) => d.p[c + k] - d.p[a + k]), j = d.joints[(a / 3) * 4], part = PART[j] ?? j; by.set(part, (by.get(part) ?? 0) + Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2); } return by; }, finest = cover(levels.body[0]);
+  levels.body.forEach((index, level) => { const now = cover(index); for (const [part, area] of finest) if (area > 0.02 && (now.get(part) ?? 0) < area * [1, 0.45, 0.3, 0.15][level]) { console.error(`${id}: level ${level} lost bone ${part}: ${Math.round(((now.get(part) ?? 0) / area) * 100)}% of its surface is left`); process.exitCode = 1; } });
   const packed = gzipSync(Buffer.concat(blobs), { level: 9 }); swap(`${id}.bin.gz`, packed); swap(`${id}.json`, JSON.stringify(info));
   console.log(id, (packed.length / 1e6).toFixed(2), 'MB,', n, 'vertices,', moving, 'in the face; body', info.body.map((l) => l[1] / 3).join('/'), 'hair', info.hair.map((l) => l[1] / 3).join('/'));
 }

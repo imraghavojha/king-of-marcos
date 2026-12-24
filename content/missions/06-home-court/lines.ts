@@ -16,6 +16,10 @@ export const lines = {
   student: say('neighbour', 'Give me the mic. Give me the mic!'),
   idlePens: say('aadin', 'There’s still people in there.'),
   march: say('mohit', 'They’re leaving. All of them. Go, go.'),
+  // Small things
+  laces: say('neighbour', 'Under, then pull. No. Your other left.'),
+  saint: say('neighbour', 'Are they gone? I’ve been sitting like this since half-time.'),
+  father: say('neighbour', 'It’s her coat. She’ll say she isn’t cold. She’s cold.'),
   // The doors
   horn: say('dhruv', 'That’s them. They’re back for dinner.'),
   shut: say('neighbour', 'There’s no other way out. I’ve been here four days.'),

@@ -1,6 +1,6 @@
 import { face, type Score } from '../score.ts';
 import { clamp, mix } from '../score.ts';
-import { court, DOORSTEP, front4, LAMP, LANE, MOUTH, on as road } from '../../../../content/missions/01-quiet-hours/places.ts';
+import { court, DOORSTEP, front4, LAMP, LANE, MOUTH, on as road, FAMILY } from '../../../../content/missions/01-quiet-hours/places.ts';
 
 // What stays in Quiet Hours for as long as the world is in that state. Things
 // that happen once, around the player, are moments and belong to ../film.
@@ -128,13 +128,13 @@ export const quietHours: Score = (f) => {
     }
     // Their engine is running, and the boot is open. Three seconds after the riders come it burns.
     const late = f.age('road/overrun');
-    f.light('theirLamps', road(109, 7).at.map((v, i) => v + (i === 1 ? 0.9 : 0)) as [number, number, number], late > 3.1 ? 0 : 900, 18, 0xffe6bd, 150);
+    f.light('theirLamps', road(FAMILY + 8, 7).at.map((v, i) => v + (i === 1 ? 0.9 : 0)) as [number, number, number], late > 3.1 ? 0 : 900, 18, 0xffe6bd, 150);
     if (late > 3.2) {
-      f.put('theirFire', 'blaze', road(105, 7).at, { size: 3.4, far: 260 });
-      f.light('theirGlow', f.at(road(105, 5).at, 0, 2.4, 0), 9000 + 1500 * Math.sin(f.t * 13), 34, 0xff7a28, 200);
+      f.put('theirFire', 'blaze', road(FAMILY + 4, 7).at, { size: 3.4, far: 260 });
+      f.light('theirGlow', f.at(road(FAMILY + 4, 5).at, 0, 2.4, 0), 9000 + 1500 * Math.sin(f.t * 13), 34, 0xff7a28, 200);
     }
   }
-  if (act === 4) {
+  if (act >= 4) {
     const flame = (n: number) => 0.84 + 0.1 * Math.sin(f.t * 11 + n) + 0.07 * Math.sin(f.t * 18 + n * 2),
       above = (s: number, side: number, up: number) => f.at(road(s, side).at, 0, up, 0);
     // The bar on the roof of the patrol car, on its side in the wet grass. Red, blue, and nobody there.
@@ -162,6 +162,13 @@ export const quietHours: Score = (f) => {
       if (all > 0.2) f.put('pumpFire2', 'blaze', above(1090, -17, 3), { size: 7, far: 300 });
       f.light('pumpGlow', above(1080, -11, 5), (all > 0 ? 42000 - 20000 * clamp(all / 3) : 6000) * flame(5), all > 0 ? 70 : 36, 0xff7a28, 300);
     }
+    // The host has torches. Through the haze one sees them long before the men, row behind row, up to the edge of the town.
+    if (f.has('road/host'))
+      for (let row = 0; row < 7; row++)
+        for (let n = 0; n < 9; n++) {
+          const sway = Math.sin(f.t * 5 + row * 3 + n * 7);
+          f.put('host' + row + '/' + n, 'led', [2512 - row * 17 + ((n * 5) % 7), -28.7 + 0.08 * sway + row * 0.25, -458 + n * 10 + ((row * 3) % 5)], { size: 0.5 + 0.06 * sway, far: 420 });
+        }
     // The ones who run against you: every one of them somebody else.
     for (const p of people)
       if (p.id.startsWith('flees')) {

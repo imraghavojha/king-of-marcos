@@ -15,7 +15,7 @@ const aiming=uniform(0);
 export const openView=():T.Node<'float'>=>{
   const far=positionView.z.negate(),off=screenUV.sub(.5).mul(vec2(screenSize.x.div(screenSize.y),1)).length();
   const centre=mix(mix(float(.5),float(.16),aiming),float(1),smoothstep(.05,.34,off));
-  return smoothstep(.9,5.5,far).mul(mix(centre,float(1),smoothstep(14,34,far)));
+  return smoothstep(.9,5.5,far).mul(mix(centre,float(1),smoothstep(7,17,far)));
 };
 
 /** Share of the picture that dust may cover for longer than a moment. */

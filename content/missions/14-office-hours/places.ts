@@ -5,13 +5,15 @@ import { polygon } from '../../../src/sim/region.ts';
 // Heights: Woods Street -6, Ingram's level 1 -5.07, level 2 0.03, level 3 and its courtyard 4.83, terrace 9.43, roof 22.23.
 // Supple's foot 9, Mitte's lawn 15.7, the lot behind it 17.6, McCoy's front 2.2.
 const spot = (center: Vec3, radius = 4, height = 2.25) => ({ center, radius, height });
-/** The bank on the far side of Comanche Street, two metres above the forecourt, with a clear view of the big window. */
-export const start: Vec3 = [-566, -2.05, 204];
-export const starts: Vec3[] = [start, [-564, -2.06, 206], [-566, -1.8, 200], [-563, -1.82, 202]];
+/** On North Street, below the building site. The crane stands over them, and behind it the forge glows. */
+export const start: Vec3 = [-745, -4.3, 296];
+export const starts: Vec3[] = [start, [-742, -4.4, 295], [-746, -4.1, 299], [-742, -4.6, 299]];
 
 export const areas = {
   // Ground of the acts
   street: polygon([[-546, 176], [-598, 166], [-606, 152], [-650, 150], [-668, 172], [-700, 208], [-706, 252], [-690, 272], [-600, 274], [-546, 266]], -1, 12.5),
+  // Sima Hall, eight storeys of open floors, its yard and the street below it.
+  site: polygon([[-838, 226], [-776, 226], [-745, 262], [-706, 256], [-700, 330], [-742, 342], [-838, 314]], 10, 22),
   // The house itself, every floor and the roof. The arcade on Woods Street belongs to it.
   ingram: polygon([[-653, 241], [-674, 239], [-695, 215], [-694, 201], [-683, 191], [-657, 213], [-635, 196], [-644, 157], [-622, 159], [-604, 170], [-601, 188], [-611, 201], [-641, 231]], 8.6, 15.2),
   court: polygon([[-683, 191], [-657, 213], [-635, 196], [-644, 158], [-660, 171]], 5.5, 3),
@@ -19,6 +21,24 @@ export const areas = {
   lawn: polygon([[-733, 43], [-765, 74], [-798, 104], [-798, 118], [-740, 112], [-704, 101], [-690, 80], [-700, 52], [-712, 40]], 14.5, 6),
 // Comanche Street down to McCoy. It ends where the lawn and the hill begin, and every act has it, so that nobody finishes by a stroll.
   road: polygon([[-712, 34], [-690, 56], [-655, 80], [-625, 106], [-592, 130], [-564, 148], [-566, 176], [-598, 166], [-606, 152], [-640, 144], [-666, 126], [-689, 101], [-689, 80], [-699, 52]], 8, 11),
+
+  /** Yard and street under the first half of the swing. The load is never lower than twelve metres there. */
+  fallen: polygon([[-838, 226], [-700, 226], [-700, 346], [-838, 346]], -9, 21),
+  /** And under the second half, only as high as the load never sinks before it is past. */
+  fallenEast: polygon([[-700, 262], [-620, 262], [-620, 346], [-700, 346]], -20, 15.4),
+  // The building site. Once the load has left, nobody is in the house any more.
+  building: polygon([[-838, 226], [-787.8, 226], [-787.8, 312], [-838, 314]], 10, 24),
+  top: spot([-792.6, 25, 269.4], 4, 1.5),
+  yard: spot([-765, -2.6, 289], 7, 3),
+  hall: spot([-778, -1.5, 290], 7, 3),
+  lobbySite: spot([-791.3, -1.4, 282.7], 6),
+  canteen: spot([-790.3, 7.4, 285.7], 6),
+  beds: spot([-800, 7.4, 256], 7),
+  hoistDeck: spot([-819, 11.8, 283.3], 4),
+  boards: spot([-804.4, 16.2, 278.9], 6),
+  glassStore: spot([-803.4, 20.6, 292], 5),
+  scaffold: spot([-813.5, 5.6, 239.6], 5, 4),
+  northStreet: spot([-735, -5, 312], 9, 4),
 
   // Woods Street and the house
   atrium: spot([-627.97, -5.07, 216.92], 6),
@@ -98,7 +118,16 @@ export const hall = (u: number, v: number, y = 0): Vec3 => [-719.6 - u * 0.62 - 
 const PORCH = 2.5044, m = against([-579.6, 2.2, 142.8], PORCH);
 export const porch = m;
 export const porchYaw = PORCH;
+// Sima Hall is a building site, and its open stair has no railing on any side yet. Without one people fall off it, bots and players alike.
+// Two flights a storey: the first climbs towards the west, the second back towards the east, 1.5 m wide each.
+const FLOORS = [-1.4, 3, 7.4, 11.8, 16.2, 20.6];
+/** One railing beside a flight: its line in z, height at the west and at the east end. */
+export const RAILS = FLOORS.flatMap((y) => [{ z: 269.67, west: y + 2.2, east: y }, { z: 268.07, west: y + 2.2, east: y + 4.4 }, { z: 266.48, west: y + 2.2, east: y + 4.4 }]);
+const WEST = -796.35, EAST = -793.05;
+const railing: Panel[] = RAILS.flatMap(({ z, west, east }) =>
+  [0.125, 0.375, 0.625, 0.875].map((t): Panel => ({ kind: 'rail', surface: 'metal', build: 'railing', storey: 0, center: [WEST + (EAST - WEST) * t, west + (east - west) * t + 0.52, z], half: [0.43, 0.56, 0.035], yaw: 0, pitch: 0, health: 300, mass: 30, need: 0, supports: [], outline: null, opening: null })));
 export const structures: CompiledBuilding[] = [
+  { id: 140004, name: 'Railing on the open stair', hero: false, enterable: false, min: [-797, -2, 266], max: [-792, 27, 270], panels: railing },
   {
     // The turntable it stands on, and the timber behind it. The barrel turns above.
     id: 140003, name: 'Gun bed', hero: false, enterable: false, min: [-738, 14, 72], max: [-730, 18, 80],

@@ -1,5 +1,5 @@
-// Three things for buildings. Grass: none where one of their floors lies on the ground (a courtyard or a playing field has no floor, so it keeps
-// its lawn). Trees: none within a metre and a half of a building that asks for its own plants, or their branches grow into its rooms. And it
+// Three things for buildings. Grass: none where one of their floors lies on the ground. A courtyard has no floor and the floor of the stadium is a lawn, so
+// both keep their grass. Trees: none within a metre and a half of a building that asks for its own plants, or their branches grow into its rooms. And it
 // puts the plants that buildings ask for (plants.json next to a hero's model.py, written with planting.py) into the live plant list, and spreads
 // hedges and bushes over the variants of their family, so that no two neighbours are the same. Two seconds. Run it after place.py, settle.mjs,
 // patch.mjs or whenever a plants.json has changed: it takes out what it put in the last time and leaves everything else alone.
@@ -60,8 +60,8 @@ const files = { 'instances.bin': gzipSync(Buffer.concat([head(magic, kept.length
 const land = loadHeight(own(readFileSync(`${built}${GROUND_PATH}`))), cover = own(gunzipSync(read('cover.bin'))), [, W, H] = new Uint32Array(cover, 0, 4), [X, Z] = new Float32Array(cover, 16, 2), cells = new Uint8Array(cover, 24, W * H), was = new Map(), FLOOR = 6;
 if (existsSync(`${out}/floors.bin`)) { const old = new Int32Array(own(read('floors.bin'))); for (let i = 0; i < old.length; i += 2) if (cells[old[i]] === FLOOR) cells[old[i]] = old[i + 1]; }
 const tiles = `${built}city/buildings/tiles/`;
-for (const name of readdirSync(tiles)) for (const { panels } of loadCityTile(own(readFileSync(tiles + name))).buildings) for (const { kind, center: [cx, cy, cz], half: [hx, , hz], yaw, pitch, outline } of panels) {
-  if (kind !== 'floor' || Math.abs(pitch) > 0.05) continue;
+for (const name of readdirSync(tiles)) for (const { panels } of loadCityTile(own(readFileSync(tiles + name))).buildings) for (const { kind, surface, center: [cx, cy, cz], half: [hx, , hz], yaw, pitch, outline } of panels) {
+  if (kind !== 'floor' || surface === 'grass' || surface === 'dirt' || Math.abs(pitch) > 0.05) continue;
   const c = Math.cos(yaw), s = Math.sin(yaw), r = Math.hypot(hx, hz), shape = outline && Array.from({ length: outline.length / 2 }, (_, i) => [outline[i * 2], outline[i * 2 + 1]]);
   for (let j = Math.floor(cz - r - Z); j <= cz + r - Z; j++) for (let i = Math.floor(cx - r - X); i <= cx + r - X; i++) {
     if (i < 0 || j < 0 || i >= W || j >= H) continue; const x = X + i + 0.5, z = Z + j + 0.5, dx = x - cx, dz = z - cz, u = dx * c - dz * s, v = dx * s + dz * c;

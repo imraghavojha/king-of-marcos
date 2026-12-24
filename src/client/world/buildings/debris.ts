@@ -58,7 +58,7 @@ function shape(name: Shape): THREE.BufferGeometry {
   const line: [number, number][] = [];
   if (name === 'board') {
     // Snapped across the grain: long splinters at both ends, clean edges along it.
-    for (const [x, y] of [[-0.5, -0.36], [-0.3, -0.5], [-0.16, -0.4], [0.06, -0.47], [0.2, -0.37], [0.5, -0.44], [0.5, 0.41], [0.31, 0.5], [0.12, 0.39], [-0.08, 0.46], [-0.27, 0.37], [-0.5, 0.45]]) line.push([x, y]);
+    for (const [x, y] of [[-0.5, -0.47], [-0.34, -0.485], [-0.26, -0.455], [0.08, -0.5], [0.16, -0.462], [0.5, -0.478], [0.5, 0.462], [0.22, 0.448], [0.1, 0.5], [-0.02, 0.47], [-0.36, 0.488], [-0.5, 0.455]]) line.push([x, y]);
   } else if (name === 'flake') {
     // Almost a rectangle, so that neighbours still fit, with an edge that wanders.
     for (let side = 0; side < 4; side++) for (let k = 0; k < 3; k++) {
@@ -115,8 +115,10 @@ export class Debris {
     this.state = this.capacity.map((n) => new Float32Array(n * STRIDE));
     this.live = SHAPES.map(() => new Set());
     this.slabsOf = SHAPES.map(() => []);
+    // Glass is nothing but edges and reflections. It lies there and glitters.
+    const glass = new THREE.MeshStandardMaterial({ name: 'loose glass', color: 0xa8c0ba, roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.36, depthWrite: false, side: THREE.DoubleSide });
     this.meshes = SHAPES.map((name, k) => {
-      const g = shape(name), n = this.capacity[k], mesh = new THREE.InstancedMesh(g, material, n);
+      const g = shape(name), n = this.capacity[k], mesh = new THREE.InstancedMesh(g, name === 'shard' ? glass : material, n);
       g.setAttribute('look', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4));
       g.setAttribute('size', new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3));
       mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = tier !== 'low' && name !== 'shard' && name !== 'brick'; mesh.receiveShadow = true;
@@ -281,7 +283,8 @@ export class Debris {
         const tall = this.tall(a, at), low = a[at + 1] - tall;
         // High above everything known there is nothing to ask.
         if (a[at + 4] < 0 && low < a[at + 16] + 3) {
-          const spot = this.spot(a[at], a[at + 2], a[at + 1], this.slabsOf[k][i]), floor = spot.ground + spot.pile;
+          // Only what was under it a moment ago can stop it. The edge of the roof above a falling wall is not its floor.
+          const spot = this.spot(a[at], a[at + 2], low - a[at + 4] * step + 0.06, this.slabsOf[k][i]), floor = spot.ground + spot.pile;
           a[at + 16] = spot.ground;
           if (low >= floor) { this.write(k, i); continue; }
           const speed = -a[at + 4], kg = a[at + 13] * a[at + 14] * a[at + 15] * DENSITY[SHAPES[k]];
@@ -320,11 +323,11 @@ export class Debris {
   private spot(x: number, z: number, y: number, slabs: readonly Slab[]): Spot {
     const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), id = (cx * 73856093) ^ (cz * 19349663);
     let list = this.cells.get(id), best: Spot | null = null;
-    if (list) for (const s of list) if (s.ground <= y + 0.35 && (!best || s.ground > best.ground)) best = s;
+    if (list) for (const s of list) if (s.ground <= y && (!best || s.ground > best.ground)) best = s;
     if (best && (y <= best.seen || this.probes <= 0)) return best;
     this.probes--;
     // In the middle of the cell, so that whoever asks first does not matter.
-    const mx = (cx + 0.5) * CELL, mz = (cz + 0.5) * CELL, found = this.floorAt([mx, y + 0.35, mz], slabs), ground = Number.isFinite(found) ? found : this.world().groundHeight(mx, mz);
+    const mx = (cx + 0.5) * CELL, mz = (cz + 0.5) * CELL, found = this.floorAt([mx, y + 0.2, mz], slabs), ground = Number.isFinite(found) ? found : this.world().groundHeight(mx, mz);
     if (best && Math.abs(best.ground - ground) < 0.1) { best.seen = y; return best; }
     const made = { ground, pile: 0, seen: y };
     if (!list) this.cells.set(id, (list = []));
@@ -338,7 +341,8 @@ export class Debris {
     return 0.5 * (Math.abs(2 * (x * y + z * w)) * a[at + 13] + Math.abs(1 - 2 * (x * x + z * z)) * a[at + 14] + Math.abs(2 * (y * z - x * w)) * a[at + 15]);
   }
 
-  private top(x: number, z: number, y: number, slabs: readonly Slab[]) { const s = this.spot(x, z, y, slabs); return s.ground + s.pile; }
+  /** How high the ground or the rubble reaches there, for something at height y. A step of a foot is still in reach. */
+  private top(x: number, z: number, y: number, slabs: readonly Slab[]) { const s = this.spot(x, z, y + 0.35, slabs); return s.ground + s.pile; }
 
   /** How something is carried along one line through its middle: height there and slope. It lies on the two points that hold it on either side. */
   private bear(x: number, z: number, y: number, ux: number, uz: number, reach: number, slabs: readonly Slab[], out: [height: number, slope: number]) {
@@ -406,7 +410,7 @@ export class Debris {
       const s = ((i + 0.5) / nu - 0.5) * 2 * L, t = ((j + 0.5) / nv - 0.5) * 2 * M;
       let cx = x + ax * s - az * t, cz = z + az * s + ax * t, more = each, y = height + 0.3 + L;
       for (let n = 0; n < 6; n++) {
-        const here = this.spot(cx, cz, y, slabs), h = here.ground + here.pile + more; let low = h, dx = 0, dz = 0;
+        const here = this.spot(cx, cz, y + 0.35, slabs), h = here.ground + here.pile + more; let low = h, dx = 0, dz = 0;
         for (const [ex, ez] of NEAR) { const o = this.top(cx + ex * CELL, cz + ez * CELL, h, slabs); if (o < low) { low = o; dx = ex; dz = ez; } }
         const spill = Math.min(here.pile + more, h - low > 0.28 ? (h - low - 0.28) / 2 : 0);
         here.pile += more - spill;

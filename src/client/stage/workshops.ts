@@ -95,4 +95,10 @@ export const workshops = {
     for (const h of [0.35, 0.68, 1.02]) p.rod(h > 1 ? tar : iron, [-1.9, y(-1.9) + h, 0], [1.9, y(1.9) + h, 0], h > 1 ? 0.05 : 0.026);
     for (let i = 0; i < 5; i++) { const x = -1.9 + i * 0.95; p.rod(iron, [x, y(x), 0], [x, y(x) + 1.02, 0], 0.042); }
   },
+  /** Site railing along one flight, 3.3 m long, 2.2 m up towards +x: yellow tube. Mission 14. */
+  siteRail(p: Part) {
+    const y = (x: number) => ((x + 1.65) / 3.3) * 2.2;
+    for (const h of [0.5, 1.02]) p.rod(yellow, [-1.65, y(-1.65) + h, 0], [1.65, y(1.65) + h, 0], 0.045);
+    for (let i = 0; i < 4; i++) { const x = -1.65 + i * 1.1; p.rod(yellow, [x, y(x), 0], [x, y(x) + 1.02, 0], 0.045); }
+  },
 };
