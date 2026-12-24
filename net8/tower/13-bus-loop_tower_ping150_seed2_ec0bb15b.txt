@@ -1,0 +1,41 @@
+GAME {"mission":"13-bus-loop","ping":150,"seed":2,"minutes":2.7,"acts":"rain tower out","complete":0,"pulls5cm":3.7,"pulls30cm":0.55,"jumps":0,"kbs":8.9,"kbsTop":12.8,"missing":0,"late":0,"twice":0,"waited":12.1,"dropped":0,"lost":0,"statuses":"","wall":103,"stopped":""}
+  PULL beside a vehicle             19  >5cm    14  >30cm    3  middle 0.10  worst 0.93
+  PULL on foot                      15  >5cm     9  >30cm    0  middle 0.06  worst 0.28
+  PULL in a crowd                   11  >5cm     7  >30cm    1  middle 0.10  worst 0.45
+  PULL put somewhere                 7  >5cm     7  >30cm    7  middle 94.94  worst 99.31
+  PULL stunt grip                    2  >5cm     2  >30cm    1  middle 1.85  worst 1.85
+  PULL on a moving piece             1  >5cm     1  >30cm    0  middle 0.06  worst 0.06
+  JERKS a minute: on foot 1.1, riding 0 in 0 minutes, worst 0.33 m
+  STEP position | here     -Infinity # | there     -Infinity #: 59 of 18669, worst 0.071 m, player 3 act tower at [-608.22,25.486,-48.45] from speed [-1.44,0,2.352] stand input {"seq":3252,"moveX":-0.638,"moveY":0.48,"yaw":1.67,"pitch":0.15,"buttons":0,"weaponSlot":0} speeds [-1.431,0,2.355] [-1.435,0,2.361], others [[-609.677,25.043,-45.915],[-611.991,24.909,-38.261],[-609.306,22.682,-46.025]]: here [-608.306,25.556,-48.41], server [-608.284,25.493,-48.387]; ground     -Infinity 25.56 |     -Infinity 25.56
+  STEP position | here   vehicle  -Infinity # | there     -Infinity #: 20 of 18669, worst 0.268 m, player 3 act out at [-597.65,13.385,-49.726] from speed [0.958,0,-1.643] stand input {"seq":4068,"moveX":0.63,"moveY":0.488,"yaw":0,"pitch":0.015,"buttons":0,"weaponSlot":0} speeds [0.023,0,-0.197] [1.225,0,-1.656], others [[-597.579,14.112,-49.556],[-596.667,13.423,-47.135],[-597.949,13.381,-49.885]]: here [-597.822,13.384,-49.617], server [-597.609,13.385,-49.781]; ground   vehicle  -Infinity 13.39 |     -Infinity 13.39
+  STEP position | here     -Infinity # | there   vehicle  -Infinity #: 10 of 18669, worst 0.012 m, player 1 act out at [-594.313,13.456,-43.965] from speed [1.981,0,0.592] stand input {"seq":3988,"moveX":0.535,"moveY":0.126,"yaw":-1.224,"pitch":0.015,"buttons":0,"weaponSlot":0} speeds [1.033,0,1.61] [1.033,0,1.61], others [[-600.49,13.403,-44.94],[-596.881,13.428,-43.615],[-598.36,13.415,-44.723]]: here [-593.999,13.462,-43.585], server [-594.006,13.462,-43.574]; ground     -Infinity 13.46 |   vehicle  -Infinity 13.46
+  STEP position motion | here     -Infinity # | there     -Infinity #: 4 of 18669, worst 0.081 m, player 3 act tower at [-608.106,25.476,-48.589] from speed [-1.463,0,2.36] stand input {"seq":3251,"moveX":-0.583,"moveY":0.543,"yaw":1.772,"pitch":0.15,"buttons":0,"weaponSlot":0} speeds [-1.437,0,2.347] [-1.44,0,2.352], others [[-609.598,25.131,-46.166],[-611.991,24.909,-38.261],[-609.306,22.726,-46.025]]: here [-608.265,25.535,-48.496], server [-608.22,25.486,-48.45]; ground     -Infinity 25.54 |     -Infinity 25.54
+  STEP velocity crush | here     -Infinity # | there     -Infinity #: 2 of 18669, worst 0.007 m, player 3 act tower at [-604.323,25.2,-54.319] from speed [1.508,0,-2.419] stand input {"seq":2878,"moveX":-0.48,"moveY":0.638,"yaw":-1.34,"pitch":0.537,"buttons":0,"weaponSlot":1} speeds [1.389,0,-2.137] [1.226,0,-2.288], others [[-605.994,25.2,-49.92],[-607.511,25.2,-50.546],[-608.958,24.909,-43.777]]: here [-604.276,25.2,-54.39], server [-604.276,25.2,-54.39]; ground     -Infinity 25.20 |     -Infinity 25.20
+  STEP velocity | here     -Infinity # | there     -Infinity #: 1 of 18669, worst 0.007 m, player 3 act tower at [-604.276,25.2,-54.39] from speed [1.226,0,-2.288] stand input {"seq":2879,"moveX":-0.472,"moveY":0.646,"yaw":-1.37,"pitch":0.54,"buttons":0,"weaponSlot":1} speeds [1.178,0,-1.996] [1.06,0,-2.158], others [[-605.989,25.2,-49.898],[-607.46,25.2,-50.586],[-608.958,24.909,-43.777]]: here [-604.237,25.2,-54.457], server [-604.237,25.2,-54.457]; ground     -Infinity 25.20 |     -Infinity 25.20
+  STEP velocity motion crush | here     -Infinity # | there     -Infinity #: 1 of 18669, worst 0.075 m, player 3 act tower at [-603.532,25.2,-54.438] from speed [-0.759,0,1.089] stand input {"seq":2903,"moveX":0.354,"moveY":-0.937,"yaw":-1.168,"pitch":-0.208,"buttons":0,"weaponSlot":1} speeds [-0.954,0,1.236] [-1.962,0,-0.775], others [[-606.061,25.2,-49.596],[-607.313,25.2,-50.341],[-609.856,24.909,-44.65]]: here [-603.564,25.2,-54.397], server [-603.564,25.2,-54.397]; ground     -Infinity 25.20 |     -Infinity 25.20
+  STEP position stance | here     -Infinity # | there     -Infinity #: 1 of 18669, worst 0.021 m, player 2 act tower at [-609.408,25.469,-46.502] from speed [0.76,0,1.716] stand input {"seq":3235,"moveX":0.504,"moveY":-0.213,"yaw":-0.693,"pitch":-0.008,"buttons":0,"weaponSlot":0} speeds [0.821,0,1.707] [0.671,-0.6,1.556], others [[-608.057,25.407,-48.965],[-611.991,24.909,-38.265],[-606.857,25.404,-50.225]]: here [-609.386,25.468,-46.45], server [-609.386,25.451,-46.45]; ground     -Infinity 25.47 |     -Infinity 25.47
+  STEP velocity stunt | here     -Infinity # | there     -Infinity #: 1 of 18669, worst 0.054 m, player 0 act tower at [-609.199,25.513,-47.305] from speed [-0.806,0,1.711] stand input {"seq":3294,"moveX":0.283,"moveY":-0.472,"yaw":-0.96,"pitch":0.073,"buttons":128,"weaponSlot":0} speeds [-0.688,0,1.473] [0,0,0], others [[-611.991,24.909,-38.261],[-609.306,22.91,-46.025],[-608.106,25.476,-48.589]]: here [-609.247,25.523,-47.281], server [-609.247,25.523,-47.281]; ground     -Infinity 25.52 |     -Infinity 25.52
+  PICTURE a soldier near by is in the wrong place: 82 in 1285 looks
+  PICTURE a friend is more than 0.5 m away from his place: 23 in 1285 looks
+  PICTURE props differ: 6 in 1285 looks
+  PICTURE told differ: 4 in 1285 looks
+  PICTURE walls that stand here and not there, or the other way round: 1 in 1285 looks
+  PICTURE course differ: 1 in 1285 looks
+  PICTURE panels apart: 0 1 0 0
+  JERK friend 0 111.38s 0.33 m grip
+  JERK friend 0 131.95s 0.27 m dive
+  JERK friend 0 101.65s 0.20 m stand
+  JERK friend 0 53.78s 0.19 m stand
+  JERK friend 0 53.82s 0.19 m stand
+  JERK friend 1 130.11s 0.24 m dive
+  JERK friend 2 131.51s 0.24 m dive
+  JERK friend 2 112.64s 0.19 m lift
+  JERK friend 3 130.99s 0.28 m dive
+  JERK friend 3 138.63s 0.17 m stand
+  JERK friend 3 112.83s 0.15 m hang
+  JERK friend 3 117.46s 0.15 m hang
+  AT 111.4s friend 0 1.85 m stunt grip -609.8 24.9 -45.6 | velocity [-0.69,0,1.47] -> [0,0,0]; stunt undefined -> {"kind":"grip","on":0,"t":0,"n":0,"u":1,"face":-0.79,"with":2}
+  AT 138.8s friend 0 0.31 m beside a vehicle -597.3 13.4 -50.4 | the same
+  AT 135.4s friend 1 0.39 m beside a vehicle -593.6 13.5 -42.9 | the same
+  AT 99.7s friend 3 0.45 m in a crowd -603.8 25.2 -54.4 | velocity [-0.93,0,1.38] -> [-1.96,0,-0.78]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":5715} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":5715,"thrown":11}; health 100 -> 97; crush 321 -> 260
+  AT 138.6s friend 3 0.93 m beside a vehicle -597 13.4 -50.1 | velocity [-0.49,0,-0.8] -> [1.23,0,-1.66]

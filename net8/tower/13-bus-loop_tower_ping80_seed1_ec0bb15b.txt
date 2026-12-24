@@ -1,0 +1,22 @@
+GAME {"mission":"13-bus-loop","ping":80,"seed":1,"minutes":2.7,"acts":"rain tower out","complete":0,"pulls5cm":1.1,"pulls30cm":0,"jumps":0,"kbs":8.4,"kbsTop":12,"missing":0,"late":0,"twice":0,"waited":3.8,"dropped":0,"lost":0,"statuses":"","wall":127,"stopped":""}
+  PULL put somewhere                13  >5cm    13  >30cm   13  middle 18.45  worst 99.31
+  PULL on foot                       9  >5cm     9  >30cm    0  middle 0.14  worst 0.18
+  PULL in a crowd                    1  >5cm     1  >30cm    0  middle 0.07  worst 0.07
+  PULL on a moving piece             1  >5cm     1  >30cm    0  middle 0.16  worst 0.16
+  JERKS a minute: on foot 0.8, riding 0 in 0 minutes, worst 0.31 m
+  STEP position | here     -Infinity # | there     -Infinity #: 3 of 18444, worst 0.008 m, player 1 act tower at [-612.829,25.598,-47.733] from speed [3.298,0,-3.968] mantle input {"seq":3271,"moveX":0.024,"moveY":-0.551,"yaw":-0.689,"pitch":0.179,"buttons":0,"weaponSlot":1} speeds [3.401,0.002,-3.864] [3.319,0,-3.947], others [[-608.035,25.716,-52],[-609.117,25.523,-51.94],[-610.333,22.61,-47.061]]: here [-612.726,25.598,-47.872], server [-612.72,25.598,-47.866]; ground     -Infinity 25.62 |     -Infinity 25.62
+  PICTURE a soldier near by is in the wrong place: 19 in 1283 looks
+  PICTURE a friend is more than 0.5 m away from his place: 9 in 1283 looks
+  PICTURE props differ: 6 in 1283 looks
+  PICTURE a soldier near by is missing: 6 in 1283 looks
+  PICTURE told differ: 3 in 1283 looks
+  PICTURE course differ: 2 in 1283 looks
+  JERK friend 0 127.5s 0.24 m dive
+  JERK friend 1 104.73s 0.31 m hang
+  JERK friend 1 128.93s 0.24 m dive
+  JERK friend 1 108.67s 0.20 m stand
+  JERK friend 1 108.7s 0.19 m stand
+  JERK friend 2 128.42s 0.24 m dive
+  JERK friend 2 93.82s 0.21 m dive
+  JERK friend 3 132.89s 0.24 m dive
+  JERK friend 3 109.56s 0.17 m hang

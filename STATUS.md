@@ -1,8 +1,8 @@
-state: working
-step: the final walk (0aec911a), missions 11 and 13: all eight jobs are played, table below; the bridge in 13 is being played once more on its own
+state: ready
+step: the final walk (0aec911a), missions 11 and 13: done, table below. Stopped and open: network of ec0bb15b, missions 07 to 10, 12, 14 to 16
 
 ## Measured: the final walk that goes live (0aec911a, `net8/`), missions 11 and 13
-**In these eight games I found nothing that speaks against going live today.** All eight ran to the end without an error.
+**I found nothing in it that speaks against going live today.** All eight games ran to the end without an error.
 
 Commit 0aec911a (`src/shared/movement.ts` has the SHA-1 f656a794…), clean checkout, four players, `evening.ts <mission> --ping <p> --seed <s> --tour 30 --pulls --steps --jerks`.
 Corrections and jerks are per player and minute. *old* is the old walk on 552917bc. Seed 1 of the two older versions is from `net8/` on cloud/encounter-groups; my replays give the same line to the digit. Seed 2 I played here.
@@ -21,20 +21,33 @@ Corrections and jerks are per player and minute. *old* is the old walk on 552917
 | **mean, 80 ms (jumps: sum)** | | | **6.03** | **3.62** | **3.20** | **1.15** | **0.43** | **0.42** | **1.88** | **2.17** | **1.77** | **2** | **0** | **1** | **10.3, 15.3** | **10.9, 16.4** | **10.7, 16.8** |
 | **mean, 150 ms (jumps: sum)** | | | **5.65** | **5.03** | **5.15** | **0.68** | **0.69** | **0.75** | **2.23** | **2.40** | **2.00** | **1** | **0** | **1** | **11.2, 16.1** | **11.7, 18.6** | **11.2, 21.4** |
 
-**Worse than on ec0bb15b, and none of it on foot:**
+**Worse than on ec0bb15b in the eight games.** Counted are corrections over 5 cm:
 
 | place | seed 1, ec0bb15b → now | seed 2, ec0bb15b → now | holds with both? |
 |---|---|---|---|
-| 11, 150 ms, act `gold`, seconds 16 to 17, 23 and 26 to 27: at the wheel, corrections over 5 cm | 64 → 52 | 56 → **87** | no |
+| 11, 150 ms, act `gold`, seconds 16 to 17, 23 and 26 to 27: at the wheel | 64 → 52 | 56 → **87** | no |
 | 11, 150 ms, act `over`, second 1: beside the car, 7 cm each | 0 → 0 | 0 → **25** | no |
-| 13, 150 ms, act `over`: on foot and beside the car, small | 4 → **14** | 6 → 0 | no |
+| 13, 150 ms, act `over`, seconds 1 to 33: on foot, beside the car and in the crowd, 8 to 19 cm each | 4 → **18** | 6 → 0 | no |
 
 - **The two jumps in 11** are the pick-up being corrected, 2.57 m (150 ms, seed 1, act `run`, second 29) and 2.53 m (80 ms, seed 2, act `gold`, second 15). Counted is what is over 2.5 m; ec0bb15b has 2.49 m, the old walk 5.87 m.
 - **29 KB/s in 11 at 150 ms, seed 1:** one second, 113 s. All four had gone down and the game went back to the checkpoint. Two arrows were not told in that same moment. Seed 2 has 17.5.
 - **Whoever is not on the truck yet when `ride` begins in 11 is pulled onto it**, up to 29 m. The mission does that, on ec0bb15b too (34 and 32 m). It is not counted as a jump in the table.
 
 **What this cannot say.** Bots, two games for each cell: a difference of a few corrections a minute is chance. The old walk is not quite the same journey: `bed` and `ride` in 11 did not exist on 552917bc.
-Mission 13 changed between ec0bb15b and 0aec911a: `tower` now begins at the wall and has one step more, so the thirty seconds of the tour no longer reach the moving bridge.
+Mission 13 changed between ec0bb15b and 0aec911a: `tower` now begins at the wall and has one step more, so the thirty seconds of the tour no longer reach the moving bridge. So I played it on its own as well:
+
+**13, `--act tower --minutes 2.6`, the whole bridge and the start of `out`** (`net8/tower/`)
+
+| ping, seed | >5 cm/min, ec0bb15b → now | >30 cm/min | jumps | corrections in a grip in `out`, now |
+|---|---|---|---|---|
+| 80, 1 | 1.1 → 3.9 | 0 → 0.94 | 0 → 0 | 17, worst 1.61 m |
+| 80, 2 | 3.9 → 4.5 | 0.1 → **2.18** | 0 → 0 | 32, worst 1.47 m |
+| 150, 1 | 3.7 → 2.7 | 0.66 → 1.21 | 0 → 0 | 20, worst 2.27 m |
+| 150, 2 | 3.7 → 2.3 | 0.55 → 0 | 0 → 0 | 0 |
+
+- **On the bridge itself nothing got worse.** What is worse comes after it, **in both seeds: `out`, about seconds 0 to 33, at the edge of the parking deck** [−610, 24.9, −45]. Somebody hangs there, a friend presses use and takes the hand, and the server moves that friend to the edge. His own screen does not know (`src/sim/heave.ts:183`), so he is pulled there, over and over. On ec0bb15b nobody hung there in four games.
+- **It does not need the new walk.** It also came on 0aec911a with `--gait 1` (1 of 3 games) and on ec0bb15b with only mission 13 taken from 0aec911a (1 of 3). With the final walk it was 3 of 4. That is too few to say whether the walk makes it more frequent. The fault itself is older: I had it in 09 on 4866962e. For the owner of the engine.
+- Until the first of them stands at the wall it takes 65 to 84 s with the new walk and 49 to 56 s with the old one on the same commit. The network has no part in that.
 
 ## Repairs of the network faults
 **For builds from 5a86579a on: `tests/needs/net/on-3f44bfb3/`** (1b, 2, 3, 5, 6; own-tick.ts has cured 1 and 4). What follows is the first set, for 4866962e.
