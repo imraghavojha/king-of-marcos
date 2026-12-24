@@ -40,7 +40,7 @@ index bec99794..14b03bae 100644
  export interface Patient<S> extends Plan<S> {
    stays(c: Band, state: S): boolean;
 diff --git a/src/sim/population.ts b/src/sim/population.ts
-index ad78ddbf..5b86c265 100644
+index 5a38afc7..48ebad41 100644
 --- a/src/sim/population.ts
 +++ b/src/sim/population.ts
 @@ -156,6 +156,8 @@ export function enlist(g: Game, first: number, act: number, more: Partial<Squad>
@@ -52,7 +52,7 @@ index ad78ddbf..5b86c265 100644
  /** Ticks a group waits where it was sent to be first. */
  const PATIENCE = 1350;
  /** What a group is sent for. `stay`: they are there first and wait, looking away from this yaw. */
-@@ -894,6 +896,11 @@ export function watch(g: Game) {
+@@ -899,6 +901,11 @@ export function watch(g: Game) {
          }
        if (q.awake) continue;
      }

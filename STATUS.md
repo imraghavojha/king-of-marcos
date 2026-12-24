@@ -1,5 +1,32 @@
 state: working
-step: table for four players, ten worst, five best and the ten ideas are here; one, two and three players are still being played on f295c93c
+step: build c18095e3 is merged, group tests are green, both patches are made again; lab on 02, 13 and 16 is running
+**NOT IN BUILD: MY NEWER GROUPS.** Everything under "Take over" is on this branch and missing in build (checked against c18095e3). `tools/lab/crew.ts` is missing too.
+## Take over
+The branch is build c18095e3 plus these files, and nothing else outside STATUS.md and the folders with results. The merge had no conflict. What others changed in the groups since (`gathered()` with a goal, `nest.ts`, `groups-hears`, `groups-ride`) is in. `nest.ts`, `index.ts`, `types.ts`, `list.ts`, `fits.ts` and `content/missions/yard/groups.ts` are the same as in build.
+
+In `src/sim/groups/`:
+
+| File | What a player notices |
+|---|---|
+| `archers.ts` | The volley is announced by the sound of drawn bows instead of a drum beat. If those in front are shot, the archers still shoot; in build they give up. |
+| `drum.ts` | Officer and drummer come in a narrow column behind the shields, and at the roll it opens and he sees them. In build they walk behind the gap between two shields and are easily shot. |
+| `engineers.ts` | They hammer behind their own shields, so more often a wall gets finished before he has shot them. |
+| `falcon.ts` | Dogs bark when the hunt begins. **In build he hears hammers on a wedge there**, because the phase is called `drive`. |
+| `hooks.ts` | A rope creaks before the hook comes, instead of a drum beat. The shields wait for each other, the hookman walks behind one and not in the gap, and he goes on when the men beside him are dead. |
+| `riders.ts` | The first charge comes as soon as the horses are at his side, (in build three seconds later), and it comes too when the spears in front are dead (in build it does not). |
+| `shields.ts`, `smoke.ts` | When they give up, he no longer hears a bow being drawn, which sounded like a volley that never came. |
+| `ground.ts` | By itself nothing: it holds what the others share (straight behind a shield, wait for each other, wait round the corner). |
+| `README.md` | Nothing. The new names of the phases, and a section for whoever writes another plan. |
+| `patches/ready.patch` | A group stands ready 21 to 34 m away round the corner instead of forming 4 to 16 m in front of him. |
+| `patches/stones.patch` | Mission 09: with player 1 or 2 on the ground after the red cloth, three stones come and not 174. |
+
+In `tests/sim/` (a player notices nothing): `groups-archers`, `groups-director`, `groups-engineers`, `groups-falcon`, `groups-hooks`, `groups-riders`, `groups-unseen`, `groups-field.ts`, and new `groups-helpers`, `groups-residents`. `groups-director` now also checks that the sound knows every sign.
+
+In `tools/lab/`: `crew.ts`, new (the crew task below). A player notices nothing.
+
+- **`men.patch` is gone.** I do not stand by it: the groups get larger, and a quarter fewer of them come.
+- Both patches are made on today's files. Each applies alone and with the other, and types are clean with both.
+- To try: `?mission=yard-shields`, `yard-drum`, `yard-riders`, `yard-engineers`, `yard-hooks`, `yard-archers`, `yard-falcon`, `yard-smoke`.
 ## Has each of four friends a part to play?
 Clean checkout of f295c93c (the newest build when it began), `tools/lab/crew.ts`, regular, 20 minutes at most. **Bots play, two games for each cell.** All 32 games with four players ran without an error. One, two and three players are still being played. Raw data, a page for each game and the summary: `crew/`.
 ### Ten worst, five best
@@ -320,14 +347,8 @@ Old → new. `tour` is 30 s in every act, `play` up to 12 minutes or until the m
 - Mission 11 `tour` at 80 ms: one correction of 1828 m on foot, on both sides (1837 m before). Probably the jump of the tour to another act; I have not looked into it.
 
 `life.ts`, all other cases: good, on both sides.
-## Take over
-- `src/sim/groups/`, `tests/sim/groups-*.ts`, `content/missions/yard/groups.ts`. `nest.ts` and its line in `index.ts` are yours and unchanged. Nothing outside of these was touched. You have the state of `e9abf43`; everything since then is better at showing its idea, and **two things were wrong on the way** (engineers stood about instead of building, and the drum of mission 6 waited for nobody; your own tests found both): take the tip of the branch, not a commit on the way.
-- Tip against `e9abf43`: men stand straight behind the big shields and the front waits for them; fewer roles end a group when they are gone; phases have names your sound knows. Giving up was called `loose` and sounded like a bow being drawn. It is called `apart` now.
-- Your line in `ground.ts` (errands out of sight) is in, with a test that fails without it.
-- To try: `?mission=yard-shields`, `yard-drum`, `yard-riders`, `yard-engineers`, `yard-hooks`, `yard-archers`, `yard-falcon`, `yard-smoke`.
-- For whoever writes the next plan: the last section of `src/sim/groups/README.md`.
-- Units: no plan needs others than `BANDS` has. A handful of residents: new test `tests/sim/groups-residents.test.ts`, 24 random handfuls for each plan, with every goal. Either the plan begins with those who fit and the others stay as they were, or it does not begin at all and nobody is touched.
-## Tested
+## Tested earlier (groups)
+These numbers are from builds before today's, and both sides had the built city of 05:55.
 - Groups: 112 tests, green. For each group one where it works and one for every way to break it, the same after a restore, somebody who joins late, one to four players, fair from the player's side (warning, at most one thing that takes control). With each patch alone and with `ready` and `men` together: green.
 - All test files of the repository on this build (3f38f4c), without and with my branch: the same 21 fail on both sides (some because this machine lacks parts of the built assets), 1264 pass there and 1270 here.
 - `npm run lab`, all 16 missions, 256 games each, **played on the build before this one (68df753)**, as were the numbers below: 244 finished on the build and 244 with my branch, mission by mission the same, with the same problems. With `ready` and `men` 242; the one game of mission 13 that hangs has no group near it. The build has my groups of `e9abf43` in it. Against a build with no groups at all I compared earlier, and no difference could be shown there either.
@@ -350,10 +371,9 @@ Each of the eight yards, player at [1458.5, -37, -240] looking north, 16:00, cle
 - `yard-engineers`: do the mantlets look like something two men have just hammered together?
 - `yard-smoke`: do men stick out of the clouds while they gather?
 ## Needs from others
-Patches in `src/sim/groups/patches/`, each alone, in any order, each with a test that fails without it:
+Patches in `src/sim/groups/patches/`, made again on c18095e3, each alone or both, each with a test that fails without it:
 1. **`ready.patch`** (`bands.ts`, `population.ts`, one number in my `ground.ts`), owner of the soldiers: a group with a plan gets ready round the corner and waits there, up to ten seconds, instead of forming under the player's nose. I expected more main acts from it, and the bots did not see more (table above). What it does give is distance: nobody has a drum forming at his elbow. A matter of taste, so look at it in a yard with houses.
-2. **`stones.patch`** (mission 09, `cloth.ts`, two lines): a bug that is there without my groups. `cloth/1` means both "player 1 carries it" and "stone 1 has been thrown". With player 1 or 2 on the ground after red cloth was hung, a stone comes in every tick for 2.4 s: 172 instead of 3 in its test. `tests/missions/top-down.test.ts` (four players) turned red on it with my branch on the build before the last, and green with this patch. On the present build it is green either way, by luck of the seed.
-3. `men.patch` (`choice.ts`): big shields for those the idea depends on. **I advise against it as it is.** On an open field it helps a lot, but the groups get larger (six men instead of four for the engineers), so the director has room for a quarter fewer of them. Worth another look only if the limits of the acts go up.
+2. **`stones.patch`** (mission 09, `cloth.ts`, two lines): a bug that is there without my groups. `cloth/1` means both "player 1 carries it" and "stone 1 has been thrown". With player 1 or 2 on the ground after red cloth was hung, a stone comes in every tick for 2.4 s: 174 instead of 3 in its test. `tests/missions/top-down.test.ts` (four players) turned red on it with my branch on the build before the last, and green with this patch. In the rewritten mission it is still there, and `top-down.test.ts` is green with the patch.
 Also:
 - Missions with a group of their own called `riders` (02, 03, 07, 08, 13), `hooks` (03, 07, 13) or `shields` (09) never get the plan of that name. If they should: `plan: 'riders'` in that line.
 - The director's announced `falcon` and `drum` (`specials` in `director.ts`) have these names as well, but no plan.
@@ -362,7 +382,7 @@ Also:
 - Lab: in mission 10 the player of the lab gets stuck in the hole at -180, -26.6, 727.7. In mission 07 a lone spearman stood stuck at 511, -40, 119 (seen on the build before this one).
 ## Open
 - **I cannot judge whether it is fun, how it looks or how it sounds.** Nothing was rendered or heard. The tests show that it works and is fair, nothing more.
-- In the open at 28 m a good shot still beats some of them before they have done anything: of 12 games each, engineers finished a wall in 5 and riders charged in 4, even with `men.patch`. They need corners.
+- In the open at 28 m a good shot still beats some of them before they have done anything: of 12 games each, engineers finished a wall in 5 and riders charged in 4, even with more big shields. They need corners.
 - Groups are rare: less than one in a game of eight minutes, and 43 of them showed 23 main acts, several of these from the same group. On open ground a test proves each of them; in the missions `hooks` and `smoke` have not shown theirs once on this branch. If you want to see more of them, the lever is the director's limits, not the plans.
 - A small effect on "big moments" that fail in the lab cannot be excluded: one other random number changes as many of them as the groups do.
 - When a group breaks, those who come back are ordinary soldiers.
