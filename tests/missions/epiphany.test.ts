@@ -13,7 +13,7 @@ import { answers, list } from '../../content/missions/10-epiphany/lines.ts';
 import { barAt, DOCK, doorways, HERS, JUDGE, middle, NORTH_DOOR, READER, SILL, STAY, VIEW, WINDOW } from '../../content/missions/10-epiphany/places.ts';
 import { passed, WAIT } from '../../content/missions/10-epiphany/moment.ts';
 import { BAG, BASKET, CAKE, DOORS, LANDED, PANE, PLUG, SILL_OUT, SLEEPER, SLICE, SNOWMEN, TREE, VIGIL } from '../../content/missions/10-epiphany/life.ts';
-import { ENGINE, HOUSES, PANEL, PHONES, SONG, TABLE } from '../../content/missions/10-epiphany/list.ts';
+import { ENGINE, HOUSES, PANEL, PHONES, PULLS, REST, SONG, TABLE } from '../../content/missions/10-epiphany/list.ts';
 import { TALKS } from '../../content/missions/10-epiphany/market.ts';
 import { COUNTER, FIRE, RUG, SEAT, SALE } from '../../content/missions/10-epiphany/stalls.ts';
 import { startAt } from '../../src/lab/adapter.ts';
@@ -894,7 +894,37 @@ test('three of five in any order, they come to her room, and the stairs are kept
   const events: SimEvent[] = [];
   for (let n = 0; n < 200 && act(g) === 'wire'; n++) { events.push(...run(g, 1, { at: HERS })); if (n % 5 === 4) for (const i of men(g, 'stairs')) g.s.army.hp[i] = 0; }
   assert.ok(said(events, 'wire/dark') && phases(events).filter((s) => s === 'wire/come').length >= 2);
+  assert.equal(act(g), 'power');
+});
+test('three pulls at the cord: two flashes that bring somebody to the door, and the third one lights the star', () => {
+  const g = start();
+  startAt(g, 'power');
+  assert.equal(act(g), 'power');
+  const by: Vec3 = [ENGINE[0] + 0.6, ENGINE[1], ENGINE[2] + 0.8], events = run(g, 2, { at: by });
+  for (let n = 0; n < PULLS; n++) {
+    const pull = run(g, 5, { at: by, buttons: Button.use, until: (e) => said(e, 'engine/coughs') || said(e, 'engine/runs') });
+    events.push(...pull);
+    assert.ok(said(pull, n < 2 ? 'engine/coughs' : 'engine/runs'), `pull ${n}`);
+    if (n === 2) break;
+    // The cord has to come back first.
+    const rest = run(g, REST - 1, { at: by, buttons: Button.use });
+    assert.ok(!said(rest, 'engine/coughs') && !said(rest, 'engine/runs'));
+    assert.ok(men(g, 'looks').length >= 3, 'nobody comes to see what that was');
+    for (const i of men(g, 'looks')) g.s.army.hp[i] = 0;
+    run(g, 1.5, { at: by });
+  }
+  assert.ok(!said(events, 'star/on'));
+  assert.ok(said(run(g, 3, { at: by }), 'star/on'));
   assert.equal(act(g), 'star');
+});
+test('whoever has no floor left under her window is with her too, and whoever walks off to the north is brought back', () => {
+  const g = start();
+  startAt(g, 'wire');
+  run(g, 14, { at: [HERS[0], -25.9, HERS[2] - 3] });
+  assert.ok(g.s.counters['wire'] !== undefined, 'she waits for somebody who cannot come up');
+  g.s.players[0].position = [-182, -27, 496];
+  run(g, 24);
+  assert.ok(g.s.players[0].position[2] > 600, 'he is still out there');
 });
 
 // ---- Four small things at the market

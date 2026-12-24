@@ -70,10 +70,12 @@ function star(f: Frame) {
   const whole = up >= 0 || over >= 0 || f.is('star', 'court', 'names', 'complete');
   // Before that there is one point for each of them who has come back, and none for a dark house.
   const n = whole ? (up >= 0 ? Math.max(0, Math.min(BULBS.length, Math.floor((up - 1.2) * 5))) : BULBS.length) : lit < 0 || f.is('wire') ? 0 : 3 * bars.filter((id) => since(f, 'free/' + id, 'free-' + id) >= 0).length;
+  // A second of all of it, for every pull at the cord in the taproom.
+  const cough = f.is('power') && f.recent('engine/coughs', 1.3);
   let on = 0;
   BULBS.forEach((p, i) => {
     // Every third one does not live through the wall.
-    const dead = broken >= 0 && (i % 3 === 1 || (Math.sin(f.t * 13 + i * 5) > 0.93)), burns = i < n && !dead;
+    const dead = broken >= 0 && (i % 3 === 1 || (Math.sin(f.t * 13 + i * 5) > 0.93)), burns = (i < n || (cough && Math.sin(f.t * 31 + i) > -0.6)) && !dead;
     if (burns) on++;
     f.put('starBulb' + i, burns ? 'headlamp' : 'coldBulb', toWorld(pose, p), { far: 420, size: 1.5 });
   });
@@ -261,14 +263,14 @@ function stands(f: Frame) {
 function kept(f: Frame) {
   if (f.is('market', 'reader', 'place', 'shot')) return;
   const near = (at: Vec3, r = 26) => f.s.players.some((p) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < r);
-  const [x, y, z] = ENGINE, runs = f.age('engine/runs');
+  const [x, y, z] = ENGINE, ran = f.age('engine/runs'), stops = f.age('engine/stops'), runs = f.is('star', 'court', 'names') ? Math.max(ran, 99) : stops >= 0 && (ran < 0 || stops < ran) ? -1 : ran, coughs = f.recent('engine/coughs', 1.3), waits = f.active('engine') || [0, 1, 2].some((k) => f.active('pull' + k));
   if (near(ENGINE)) {
-    const shake = runs >= 0 ? 0.015 * Math.sin(f.t * 90) : 0, from: Vec3 = [x, y + shake, z];
+    const shake = runs >= 0 || coughs ? 0.015 * Math.sin(f.t * 90) : 0, from: Vec3 = [x, y + shake, z];
     f.put('engineBody', 'chemDrum', from, { roll: Math.PI / 2, yaw: 0.3 });
-    f.put('engineWheel', 'wheelRim', f.at(from, 0.62, 0.32, 0), { yaw: Math.PI / 2, roll: runs >= 0 ? f.t * 14 : 0 });
+    f.put('engineWheel', 'wheelRim', f.at(from, 0.62, 0.32, 0), { yaw: Math.PI / 2, roll: runs >= 0 || coughs ? f.t * 14 : 0 });
     f.put('engineCord', 'wire', f.at(from, 0.7, 0.3, 0.3), { size: 0.5 });
-    f.light('engineLight', f.at(from, 0, 1.1, 0.6), runs >= 0 ? 760 : f.active('engine') ? 90 : 0, runs >= 0 ? 9 : 3, BULB);
-    if (runs >= 0) f.put('engineSmoke', 'fume', f.at(from, -0.5, 0.7), { size: 0.8 });
+    f.light('engineLight', f.at(from, 0, 1.1, 0.6), runs >= 0 ? 760 : coughs ? 500 + 260 * Math.sin(f.t * 37) : waits ? 90 : 0, runs >= 0 || coughs ? 9 : 3, BULB);
+    if (runs >= 0 || coughs) f.put('engineSmoke', 'fume', f.at(from, -0.5, 0.7), { size: 0.8 });
   }
   if (near(TABLE)) {
     f.put('drillTable', 'table', TABLE, { yaw: 0.05, ground: true });

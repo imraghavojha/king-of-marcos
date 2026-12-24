@@ -245,6 +245,22 @@ export default {
       done: (c) => c.id === 'wire' && list.wired(c) >= list.wires(c),
     },
     {
+      id: 'power',
+      goal: 'Start the generator',
+      quiet: true,
+      region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
+      enter: 'done',
+      beacon: list.ENGINE,
+      beats: [
+        ...square,
+        alive('before', (c) => before(c, 3)),
+        alive('power', list.power),
+        { id: 'gen', when: (c) => c.elapsed > 0.6, actions: [lines.gen] },
+      ],
+      nudge: () => [lines.idlePower],
+      done: (c) => c.id === 'power' && list.caught(c),
+    },
+    {
       id: 'star',
       goal: 'Follow the star',
       // The hall is part of it: whoever walks in from the street sees the other end of the same thing. See moment.ts.
@@ -337,9 +353,8 @@ function met(c: C) {
   if (c.elapsed > 12.5) say(c, 'need', lines.need);
 }
 function told(c: C) {
-  if (!c.near(HERS, 6)) return;
-  if (c.elapsed > 1) say(c, 'star', lines.star);
-  if (c.elapsed > 6.5) say(c, 'forty', lines.forty);
+  if (c.elapsed > 2.5) say(c, 'star', lines.star);
+  if (c.elapsed > 8) say(c, 'forty', lines.forty);
 }
 /** Where he is. */
 function his(c: C): Vec3 | null { const i = who(c), v = host(c).s.army.view; return i < 0 ? null : [v.x[i], v.y[i], v.z[i]]; }

@@ -119,8 +119,8 @@ function saloon(c: C) {
 }
 // ---- The taproom. A generator. It is on the stage, for everybody to be afraid of, and nobody has dared to pull the cord.
 function taproom(c: C) {
-  const { counters } = c, here = up(c).filter((p) => barAt(p.position) === 1), runs = c.used('engine'), v = host(c).s.army.view;
-  if (runs && mark(c, 'engine')) c.act({ signal: 'engine/runs' });
+  const { counters } = c, here = up(c).filter((p) => barAt(p.position) === 1), runs = c.used('engine') || !!counters.pulls, v = host(c).s.army.view;
+  if (runs && mark(c, 'engine') && !counters.pulls) c.act({ signal: 'engine/runs' });
   if (since(c, 'engine') > 3) free(c, 1);
   if (!runs && (hurt(c, key(1)) || here.some((p) => bang(c, p.position, 3)))) wake(c, 1);
   // They sit with their backs to the door and look at the thing. Whoever climbs over them is noticed.
@@ -236,6 +236,7 @@ export function already(c: C, n: number) {
 }
 export const props = [
   { id: 'engine', at: by(ENGINE, 0, 0) as Vec3, via: 'use' as const, radius: 2.3, work: 4, actions: [] as Action[] },
+  ...[0, 1, 2].map((k) => ({ id: 'pull' + k, at: by(ENGINE, 0, 0) as Vec3, via: 'use' as const, radius: 2.3, work: 3.5, actions: [] as Action[] })),
   { id: 'panel', at: PANEL, via: 'use' as const, radius: 2.2, actions: [] as Action[] },
   { id: 'again', at: PANEL, via: 'use' as const, radius: 2.2, actions: [] as Action[] },
   ...PHONES.map((at, k) => ({ id: 'ring' + k, at: [at[0], at[1] + 0.8, at[2]] as Vec3, via: 'use' as const, radius: 2.2, actions: [] as Action[] })),
@@ -270,3 +271,35 @@ export function wire(c: C) {
 const COMES: Vec3[] = [[-161.6, -25.8, 640.2], [-157.6, -25.9, 646.4], [-152, -26.1, 673], [-163, -25.8, 673.5], [-150, -26, 678], [-172, -25.5, 676]];
 /** When, and who. They have been told that a witch lives up there, and they come in small groups. */
 const STAIRS: [number, UnitId[]][] = [[5, ['levy', 'levy', 'spearman', 'levy']], [16, ['penitent', 'levy', 'spearman', 'levy']], [29, ['manAtArms', 'levy', 'levy', 'spearman']], [43, ['levy', 'penitent', 'levy', 'levy']]];
+
+// ---- The taproom once more. Her own fuse holds, and the star wants a generator. Every pull at the cord lights it for a
+// second, the whole Square sees that, and somebody comes to look. The third pull catches.
+export const PULLS = 3, REST = 8;
+export const caught = (c: C) => (c.counters.pulls ?? 0) >= PULLS && since(c, 'pull') > 1.6;
+export function power(c: C) {
+  const { counters } = c, g = host(c), n = counters.pulls ?? 0, a = g.s.army, v = a.view;
+  if (mark(c, 'power')) {
+    // Whoever has had it running this evening: it did not like the cold.
+    if (c.used('engine')) c.act({ signal: 'engine/stops' });
+    c.act({ setProp: 'engine', active: false });
+  }
+  for (let k = 0; k < PULLS; k++) {
+    const id = 'pull' + k, on = k === n && !c.used(id) && (n === 0 || since(c, 'pull') > REST);
+    if (c.prop(id)!.active !== on && !c.used(id)) c.act({ setProp: id, active: on });
+    if (k !== n || !c.used(id)) continue;
+    counters.pulls = k + 1;
+    counters.pull = c.tick;
+    c.act({ signal: k < PULLS - 1 ? 'engine/coughs' : 'engine/runs' });
+    c.act(lines.pulls[k]);
+    // Nobody of theirs has ever seen a hundred bulbs at once.
+    for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !a.boss[i]) a.stun[i] = Math.max(a.stun[i], 40);
+  }
+  if (!n || n >= PULLS || (counters['pull/sent'] ?? 0) >= n || since(c, 'pull') < 1.4) return;
+  const from = [STREET, ...COMES.slice(2), ...COMES.slice(0, 2)].find(([x, y, z]) => hidden(g, x, y, z) && up(c).every((p) => flat(p.position, [x, 0, z]) > 12));
+  if (!from) return;
+  counters['pull/sent'] = n;
+  LOOK[n - 1].slice(0, 2 + Math.ceil(c.players.length / 2)).forEach((unit, k) => c.act({ spawn: { unit, at: by(from, (k % 2) * 1.1, Math.floor(k / 2) * 1.1), group: 'looks', fixed: true } }));
+  if (n === 1) say(c, 'saw', lines.saw);
+}
+/** Who comes to see what that was. */
+const LOOK: UnitId[][] = [['levy', 'levy', 'spearman', 'levy'], ['penitent', 'levy', 'manAtArms', 'levy']];

@@ -761,6 +761,9 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | captain/leans | He is out of breath, and leans on the sword. |
 | belt | The key, on his belt. It is where he is. |
 | now/free-saloon, now/free-taproom, now/free-harvers, now/free-barfish, now/free-root | Nothing new, as above. |
+| pull0, pull1, pull2 | The cord of the same generator, one pull after the other. |
+| engine/stops | It chokes. The lights over the stage go out again. |
+| engine/coughs | It turns over and dies. For one second the whole star over the saloon burns. |
 | star/on | Over the saloon a star of bulbs as large as a room warms up, one point after another. It has been dark for nineteen years. |
 | dome/whistle | Something large is in the air, and coming closer. |
 | mast/struck | A burning stone hits the saloon at the foot of the mast. Dust, embers, and a groan of steel. |

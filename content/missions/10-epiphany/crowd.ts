@@ -160,7 +160,7 @@ export function south(c: C) {
 
 /** And whoever was still on his way here is not missed. The houses keep theirs. */
 export function thin(c: C) {
-  if (c.counters['files/off'] === undefined || c.tick % 15 || c.id === 'court' || c.id === 'names' || c.id === 'wire') return;
+  if (c.counters['files/off'] === undefined || c.tick % 15 || c.id === 'court' || c.id === 'names' || c.id === 'wire' || c.id === 'power') return;
   const g = host(c), a = g.s.army, v = a.view;
   for (let i = 0; i < v.count; i++) {
     if (a.hp[i] <= 0 || v.pose[i] || a.boss[i] || barAt([v.x[i], v.y[i], v.z[i]]) >= 0 || !hidden(g, v.x[i], v.y[i], v.z[i])) continue;
