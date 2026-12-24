@@ -1298,6 +1298,28 @@ Acts: candles, quiet, dark, door, names.
 | cross/pressed | The button lights up. |
 | cross/angry | They shout across the street, and stay on the kerb. |
 | cross/dark | Splinters under a dead sign. |
+| soup | The cart, wherever it is just now. |
+| soup/up, soup/down | He sets off. |
+| soup/empty | He takes the lid off and points into it. |
+| soup/rolls, soup/crash | It runs down the ramp, shaking. At the foot it lies on its side. |
+| soup/flees | He runs, the cart stays. |
+| kettle, camp/tea | It steams, less and less. Then it is empty. |
+| mat, camp/key | The mat is turned over. A key lies by the stove. |
+| camp/spilt | The pot and two cups lie on their sides, the stove is out. |
+| camp/shoes | The four pairs are gone. |
+| bay/0 to bay/3 | The lamp over that part of the deck flickers and burns for eight seconds. |
+| lamp/met, lamp/both | He points up at it. Later it is dark for both of you. |
+| fuse, lamp/off | The lever hangs down, the four small red lights are weak. |
+| lamp/flees | He runs, and one lamp after the other goes on. |
+| seat, drill/guest | A ticket lies on the free chair. |
+| drill/met | The sergeant at the wheel points at the free chair. |
+| drill/stop | They get off one after another. One chair falls. |
+| case, cases/open | The last of the eleven stands open. |
+| cases/fall | They fall from the middle to both ends. |
+| cases/taken | Two are left. |
+| timetable, hours/torn | Half a page is left in the case. |
+| hours/comes, hours/went | The light at the stop is brighter as long as the bus is near. |
+| hours/flee | They duck, then run. |
 
 ## 14 · Office Hours
 

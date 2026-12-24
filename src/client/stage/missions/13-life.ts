@@ -129,8 +129,9 @@ function camp(f: Frame, put: Put) {
   put('stove', 'can', by(KETTLE, 0, 0, 0), 0, 1.2);
   put('kettle', 'flask', spilt ? by(KETTLE, 0.4, 0.06, 0.2) : by(KETTLE, 0, 0.2, 0), 0.7, 1.3, { roll: spilt ? 1.5 : 0 });
   for (let k = 0; k < 4; k++) put('cup' + k, 'cup', by(KETTLE, 0.45 * Math.cos(k * 1.3 + 1), 0.02, 0.45 * Math.sin(k * 1.3 + 1)), k, 1, { roll: spilt && k < 2 ? 1.5 : 0 });
-  // Somebody was here a short time ago. The longer one waits, the less it steams.
-  const warm = Math.max(0, 1 - f.age('life/begins') / 150);
+  // Somebody was here a short time ago. The longer one waits, the less it steams. The rounds begin in the first act already,
+  // and nobody comes up here before the second.
+  const warm = Math.max(0, 1 - f.age('life/begins') / 600);
   if (!tea && !spilt && warm > 0) put('kettleSteam', 'steam', by(KETTLE, 0, 0.62 + 0.08 * Math.sin(f.t * 1.3), 0), 0, 0.12 + 0.3 * warm);
   f.light('life/stoveLight', by(KETTLE, 0, 0.35, 0), spilt ? 0 : 70, 3.4, 0xffa050, 45);
 }
