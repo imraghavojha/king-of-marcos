@@ -61,9 +61,9 @@ export const lasts = (keys: Key[]) => keys[keys.length - 1].t;
 // ---- The blind man's way through the smoke on five, and nobody else knows it
 export const LEADS = 2.5;
 export const CANE_IN: Vec3[] = [at(-2.1, 19, FIVE), at(-1.8, 14.6, FIVE), at(-3.4, 14.4, FIVE)];
-export const CANE_ON: Vec3[] = [at(-3.4, 14.4, FIVE), at(-7.6, 14.4, FIVE), at(-7.6, 1.9, FIVE), at(-3.1, 2, FIVE)];
+export const CANE_ON: Vec3[] = [at(-3.4, 14.4, FIVE), at(-7.6, 14.4, FIVE), at(-7.6, 1.9, FIVE), at(-4.4, 2, FIVE)];
 /** And on, to the stair in the north-east, past where the floor breaks off behind them. */
-export const CANE_OUT: Vec3[] = [at(-3.1, 2, FIVE), at(-4.6, 0.6, FIVE), at(-4.7, -8.5, FIVE), at(-2, -13, FIVE), at(-1.6, -14.8, FIVE)];
+export const CANE_OUT: Vec3[] = [at(-4.4, 2, FIVE), at(-4.6, 0.6, FIVE), at(-4.7, -8.5, FIVE), at(-2, -13, FIVE), at(-1.6, -14.8, FIVE)];
 /** All of it, as one way, for those who hold on to each other behind him. */
 export const CANE: Vec3[] = [at(-2.1, 33, FIVE), ...CANE_IN, ...CANE_ON.slice(1), ...CANE_OUT.slice(1)];
 
