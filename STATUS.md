@@ -1,9 +1,10 @@
 state: working
-step: quad-boiler, quad-hill, quad-chiller and quad-info are ready; now quad-mccarty, then baptist, stops, stop-woods
+step: quad-boiler, quad-hill, quad-chiller, quad-info and quad-mccarty are ready; now quad-baptist, then stops, stop-woods
 ## Take over
 - `tools/city/heroes/quad-boiler` (ready): `python3 tools/city/heroes/quad-boiler/model.py` writes model.glb, lights.json, PLACES.md and the `cuts` in hero.json. Its helpers `shell.py`, `hillside.py`, `plant.py` and `modern.py` are used by the other folders of this branch too, so take them together.
 - `tools/city/heroes/quad-hill` (ready): the same command in its folder.
 - `tools/city/heroes/quad-chiller` and `tools/city/heroes/quad-info` (ready): the same command in each folder. Both use the helpers in quad-boiler; quad-info also reads `quad-hill/campus.json` for its map.
+- `tools/city/heroes/quad-mccarty` (ready): the same command in its folder.
 ## Tested
 - `tools/cloud/setup.sh`: Ready, types and sim tests pass, lab 01 played 16 games.
 - quad-boiler: staged (792 panels); 9 of 9 routes of walks.json walk with the game's movement and with the occupation shown; 324000 rays from the named places reach the sky only through broken panes; looked at with a plain software renderer from 24 views, not in the game.
@@ -12,6 +13,7 @@ step: quad-boiler, quad-hill, quad-chiller and quad-info are ready; now quad-mcc
 - After a repair in `hillside.py` (it had sunk hidden points under the boiler plant by up to 95 m; now 6.5 m below a floor at most) quad-boiler was staged and all 9 routes walked again.
 - quad-chiller: staged (180 panels); 7 of 7 routes walk with the occupation shown, one of them the drop from the hoist opening; 90000 rays from the named places, 12 single ones reach the sky; looked at from 16 software views, not in the game.
 - quad-info: staged (46 panels); 2 of 2 routes walk with the occupation shown; no ray test, because the booth is open on three sides; looked at from 16 software views, not in the game.
+- quad-mccarty: staged (557 panels); 9 of 9 routes walk with the occupation shown, one of them the drop from the loft; 306000 rays from the named places, none reaches the sky (before the last two wall pieces at the stage door were added); with every wall gone no roof panel stays up; looked at from 28 software views, not in the game.
 ## Pictures, please
 quad-boiler (camera -> target, world metres):
 1. (-46.6, -15.5, -141.2) -> (-32.7, -14.5, -108.0), 9:00, clear: the yard front. Do the tall windows and the lantern read as a boiler house?
@@ -44,9 +46,17 @@ quad-info:
 4. (69.4, -32.1, 130.7) -> (66.9, -32.6, 128.9), 21:00: hatch, heater and coloured lamps at night.
 5. (65.4, -32.2, 129.4) -> (67.2, -33.1, 127.2), 9:00, inside.
 6. (66.5, -32.1, 127.1) -> (67.1, -33.0, 129.5), 9:00, inside: counter and heater.
+
+quad-mccarty:
+1. (-272.4, -13.8, 298.3) -> (-264.9, -15.8, 268.8), 17:00, clear: the coloured windows in the south gable. Do they look like glass?
+2. (-287.9, -15.8, 270.3) -> (-271.1, -15.8, 267.7), 9:00, set `occupied`: the porch as a hospital.
+3. (-237.2, -14.8, 277.6) -> (-252.1, -16.8, 272.8), 9:00, clear: kitchen door and bay from the east. Do ramp and path meet the grass?
+4. (-248.8, -14.8, 242.0) -> (-255.7, -15.8, 256.2), 9:00, clear: the stage door on the high side.
+5. (-262.3, -16.9, 269.8) -> (-262.0, -16.2, 279.4), 17:00, inside: the lounge against the windows. Does coloured light show?
+6. (-262.7, -16.8, 268.0) -> (-264.7, -17.2, 258.6), 21:00, inside, set `occupied`: the ward.
 ## Needs from others
 - `src/client/stage/campus.ts`, in the line `circuit === 'camp' || circuit === 'chapel'`: add `|| circuit === 'occupied'`. Then fires and lamps on the circuit `occupied` burn exactly while the set `occupied` of that building is shown. Until then they follow the ordinary power.
-- `docs/CAMPUS.md`: mark quad-boiler, quad-hill, quad-chiller and quad-info as built.
+- `docs/CAMPUS.md`: mark quad-boiler, quad-hill, quad-chiller, quad-info and quad-mccarty as built.
 ## Open
 - The brief's lean-to on the south is on the west, where the survey has it (NOTES.md).
 - quad-hill: the survey says one storey, eaves 3.3 m, highest point 8.1 m. I built two storeys on the north-west block and one on the rest (NOTES.md).
