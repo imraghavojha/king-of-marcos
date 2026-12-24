@@ -1,8 +1,10 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
+import { ANIMS } from '../../../src/shared/constants.ts';
 import { ended, phaseOf, strikes } from '../../../src/sim/bosses/basis.ts';
 import { herald as script, type Stage } from '../../../src/sim/bosses/herald.ts';
 import { bossIndex } from '../../../src/sim/roles.ts';
+import { hidden } from '../../../src/sim/director.ts';
 import { hurt, wound } from '../../../src/sim/combat.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { across, men, stagePoint, STAGE, SWING, SPIN } from './machines.ts';
@@ -179,7 +181,9 @@ const LATE: UnitId[] = ['spearman', 'crossbowman', 'levy', 'manAtArms', 'spearma
 const CALLED: UnitId[] = ['levy', 'manAtArms', 'crossbowman', 'spearman', 'levy', 'pavise', 'sergeant', 'spearman', 'crossbowman', 'manAtArms', 'levy', 'spearman', 'manAtArms', 'crossbowman', 'levy', 'spearman'];
 /** His company, from under the stage, up both ramps. More of them for more players, never stronger ones: `each` more for every friend. */
 export function company(c: C, wave: number, least = 2, each = 2) {
-  const n = Math.min(4, Math.max(1, c.players.length)), west = wave % 2 === 0, many = Math.min(CALLED.length, least + 1 + each * (n - 1), 6 + 3 * n - c.alive('company'));
+  // The stage has room for twenty. Whoever kneels on the gantry does not take up any of it.
+  const below = c.alive('company') - high(c).length;
+  const n = Math.min(4, Math.max(1, c.players.length)), west = wave % 2 === 0, many = Math.min(CALLED.length, least + 1 + each * (n - 1), 6 + 3 * n - below, 19 - below - c.alive('extras'));
   // Up one ramp, up the other, and one in four through the side of the house, so that no single place holds all of them.
   const doors = west ? [areas.dockWest, areas.dockEast, areas.dockWest, areas.gantryEast] : [areas.dockEast, areas.dockWest, areas.dockEast, areas.gantryWest];
   for (let k = 0; k < many; k++) {
@@ -188,6 +192,38 @@ export function company(c: C, wave: number, least = 2, each = 2) {
   }
   c.act({ signal: 'company/enters' });
   if (c.players.length > 1 && c.prop('bolt')?.active && mark(c, 'said/bolt')) c.act(lines.bolt);
+}
+/** Metres from the middle of the stage to the gantry on either side, how far back in the house they come from, and how fast. */
+const HIGH = 8, FROM = 16, RUN = 4.8;
+/** Rows of the army: his crossbows on the gantries. */
+export function high(c: C) {
+  const { army: a } = host(c).s, v = a.view, group = a.groups.indexOf('company'), out: number[] = [];
+  for (let i = 0; i < v.count; i++) if (a.group[i] === group && a.hp[i] > 0 && !v.pose[i] && v.y[i] > STAGE + 3) out.push(i);
+  return out;
+}
+/** How many of them for this crew. A bolt has one target, so a crew needs more of them than one player does. */
+export const archers = (c: C) => [2, 4, 6, 8][Math.min(4, c.players.length) - 1] ?? 2;
+/** Crossbows on the gantries, once the first lot has been seen: whoever stands and fights below is stood over from above.
+ * They come from behind the lighting booth, where nobody sees them, and run the length of the house before they kneel: three seconds in which everybody can see what is coming.
+ * For a crew two in three carry a shield. He turns it to whoever he shoots at, so somebody else takes him from the other half of the stage. A blast or a heavy rifle does it too.
+ * The next one comes five seconds after the last, sooner for a crew, and on the other side. */
+export function above(c: C) {
+  const g = host(c), { army: a } = g.s, v = a.view, up = high(c);
+  for (const i of up) {
+    const [u, w] = across(v.x[i], v.z[i]);
+    if (w <= 1 + 1.6 * (v.id[i] % 3) || Math.abs(Math.abs(u) - HIGH) > 1.5) continue;
+    const to = stagePoint(u, w - RUN / 30);
+    v.yaw[i] = Math.atan2(v.x[i] - to[0], v.z[i] - to[2]);
+    v.x[i] = to[0]; v.z[i] = to[2]; v.y[i] = g.world.groundHeight(to[0], to[2], v.y[i] + 0.4);
+    v.anim[i] = ANIMS.indexOf('run'); a.wind[i] = 0;
+  }
+  if (c.tick % 30 || silenced(c) || !(c.id === 'herald' ? hits(c) > 0 || (c.players.length > 1 && since(c, 'fight') > 14) : c.id === 'swords' && c.counters['swords/wave2'] !== undefined && c.counters['swords/done'] === undefined)) return;
+  if (up.length >= archers(c) || (c.counters['above'] !== undefined && since(c, 'above') < 5 - 0.75 * (c.players.length - 1))) return;
+  const m = c.counters, side = (m['above/side'] = -(m['above/side'] ?? 1)), at = stagePoint(side * HIGH, FROM, 4.35);
+  if (c.near(at, 7) || !hidden(g, ...at)) return;
+  m['above'] = c.tick;
+  c.act({ spawn: { unit: c.players.length > 1 && (m['above/n'] = (m['above/n'] ?? 0) + 1) % 3 ? 'pavise' : 'crossbowman', at, group: 'company', fixed: true } });
+  c.act({ signal: 'company/above' });
 }
 /** The rope of the flap at the west ramp is worth something as long as men come up there in earnest. */
 export function bolts(c: C) {

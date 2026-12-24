@@ -5,11 +5,11 @@ import { levelFor } from '../../tools/lab/level.ts';
 import { Session } from '../../src/lab/session.ts';
 import { areas, building, traps } from '../../content/missions/08-command-performance/places.ts';
 import { group, scenes } from '../../content/missions/08-command-performance/life.ts';
-import { SCENES, lamp, pool } from '../../content/missions/08-command-performance/scenes.ts';
+import { SCENES, drawn, lamp, pool } from '../../content/missions/08-command-performance/scenes.ts';
 import { RACKS, part, played } from '../../content/missions/08-command-performance/wardrobe.ts';
-import { stagePoint, STAGE } from '../../content/missions/08-command-performance/machines.ts';
+import { across, stagePoint, STAGE } from '../../content/missions/08-command-performance/machines.ts';
 import { aboard, bus, cast, everybody, freed, stopped } from '../../content/missions/08-command-performance/show.ts';
-import { current, full, hiding, hits, lit, rigs, silenced, spent, struck, target } from '../../content/missions/08-command-performance/fight.ts';
+import { archers, current, full, hiding, high, hits, lit, rigs, silenced, spent, struck, target } from '../../content/missions/08-command-performance/fight.ts';
 import type { Mission } from '../../src/sim/mission.ts';
 import definition from '../../content/missions/08-command-performance/index.ts';
 import { common } from '../../src/client/stage/common.ts';
@@ -262,12 +262,25 @@ test('then they are given real swords: guns are up at once, it ends by itself, a
     step(10);
     assert.ok(heard.includes('battle/real') && !g.s.weaponsLowered && !g.s.army.passive.every((x: number, i: number) => x || g.s.army.hp[i] <= 0), heard.join(' '));
     let most = 0;
-    for (let i = 0; i < 30 * 75 && c.id === 'swords'; i++) { step(1); most = Math.max(most, c.alive('extras') + c.alive('company')); }
+    for (let i = 0; i < 30 * 95 && c.id === 'swords'; i++) { step(1); most = Math.max(most, c.alive('extras') + c.alive('company') - high(c).length); }
     assert.ok(c.id === 'death' && most >= 5 && most <= 20, crew + ': ' + c.id + ' ' + most);
     step(20);
     assert.ok(g.s.weaponsLowered, 'they walk to their own death with a gun up');
   }
 });
+test('somebody may draw in the very tick in which a scene begins, in every one of them', () => {
+  for (const scene of ['storm', 'wood', 'battle', 'swords']) {
+    const { c, heard, step, put } = evening(scene);
+    put(stagePoint(0, 2));
+    // The scene has not been set up yet: this is what hands() does when a gun comes out first.
+    for (const key of Object.keys(c.counters)) if (key.startsWith(scene + '/')) delete c.counters[key];
+    drawn(c);
+    assert.equal(c.counters[scene + '/i'], 0, scene);
+    step(60);
+    assert.ok(heard.includes(`cue/${scene}/0`), scene + ': the gun was lost');
+  }
+});
+
 test('the last scene begins for whoever a charge has pushed into a corner of the pit', () => {
   for (const u of [-7.4, 0, 7.4]) {
     const { c, step, put } = evening('death'), [x, , z] = stagePoint(u, 5.6);
@@ -522,6 +535,23 @@ test('the flap at the west ramp keeps his company below while somebody holds the
   step(150);
   assert.ok(ramp() === 3 && !c.prop('bolt')?.active, 'eight seconds did not jam it');
   assert.deepEqual(['bolt/open', 'bolt/shut', 'bolt/wedged'].filter((x) => !heard.includes(x)), []);
+});
+
+test('crossbows run the length of the gantry in sight of everybody before the first of them shoots, for any crew', () => {
+  for (const crew of [1, 4]) {
+    const { s, g, c, heard, step, put } = evening('herald', crew);
+    for (let i = 0; i < crew; i++) s.do({ do: 'teleport', player: i, to: stagePoint(i * 1.5 - 2, 3) });
+    step(30 * 10);
+    for (let i = 0; i < 30 * 40 && !hits(c); i++) { put(rigs[0].hand); step(1); if (full(c) && c.prop(rigs[0].prop)!.active) pull(g, rigs[0].prop); }
+    assert.equal(hits(c), 1);
+    step(30 * 60, {}, () => heard.includes('company/above'));
+    assert.ok(heard.includes('company/above'), crew + ': nobody comes up there');
+    const a = g.s.army, [who] = high(c), far = across(a.view.x[who], a.view.z[who])[1];
+    for (let i = 0; i < 60; i++) { step(1); assert.equal(a.wind[who], 0, 'he shoots on the run'); }
+    assert.ok(across(a.view.x[who], a.view.z[who])[1] < far - 8, 'he does not come forward');
+    step(30 * 12);
+    assert.ok(high(c).length > 0 && high(c).length <= archers(c), `${crew}: ${high(c).length} up there`);
+  }
 });
 
 test('the crossbows at the end of the causeway look at whoever makes noise, not at whoever walks', () => {
