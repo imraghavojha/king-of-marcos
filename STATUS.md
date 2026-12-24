@@ -1,5 +1,5 @@
 state: ready
-step: Commons done (steps 1 to 4: structure, outside, inside, set `occupied`, lamps, places). Jones is next, Education after it.
+step: Commons done (steps 1 to 4: structure, outside, inside, set `occupied`, lamps, places). Jones: structure, floors, stairs, ways in and the outside are in (steps 1 and 2), its rooms are still bare. Education after it.
 ## Take over
 `tools/city/heroes/landmark-commons/`: `model.py` (structure, places), `outside.py`, `dress.py` (inside and the army), `pieces.py` (shared by all three buildings), `hero.json`, `ground.json`, `lights.json`, `PLACES.md`, `NOTES.md`. Build: `python3 tools/city/heroes/landmark-commons/model.py`, then `hero.ts build`.
 `hero.json` was turned by half a turn: +y is now the real front, toward the Quad. The cuts lower the terrain inside the cellar only.
