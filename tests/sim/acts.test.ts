@@ -132,7 +132,8 @@ test('one player who leaves takes the mission along and leaves the others in pea
   g.s.players[2].position = [0, 0, -30];
   run(g, 3);
   assert.equal(g.s.objective?.id, 'yard');
-  assert.deepEqual(g.s.players[1].position, at);
+  // Places are counted in steps of a quarter of a millimetre, see onGrid.
+  assert.ok(Math.hypot(...g.s.players[1].position.map((v, i) => v - at[i])) < 1e-3, String(g.s.players[1].position));
 });
 
 test('ground shared by two acts belongs to the current one', () => {

@@ -71,8 +71,18 @@ function outOfReach(g: Session['game'], from: Vec3, to: { at: Vec3; radius: numb
 
 /** Plays from the act of the big moment, and misbehaves whenever a new part of it begins. */
 export function watch(mission: string, level: () => SimOptions & { mission: Mission }, build: string, habit: Habit, seed = 1, which?: string): Watched {
+  const once = watchFrom(mission, level, build, habit, seed, which);
+  if (!once.misses.some((m) => m.rule === 'moment never began')) return once;
+  // The lab puts players into the act somewhere. In the real game they come out of the act before, perhaps on a crane that sets them down in the middle of it.
+  const { acts = [] } = level().mission, at = acts.findIndex((a) => a.id === (which ?? placeOf(mission, level)));
+  if (at < 1 || !acts[at].big) return once;
+  const again = watchFrom(mission, level, build, habit, seed, acts[at].id, acts[at - 1].id);
+  return again.misses.some((m) => m.rule === 'moment never began') ? once : again;
+}
+/** `from`: the act to start in, if it is not the one with the moment. */
+function watchFrom(mission: string, level: () => SimOptions & { mission: Mission }, build: string, habit: Habit, seed: number, which?: string, from?: string): Watched {
   const options = level(), act = which ?? placeOf(mission, level), own = bigActs(options.mission).includes(act), crew = habit === 'stays behind' ? 2 : 1;
-  const recipe: Recipe = { mission, seed, players: ([{ id: 0, character: 'raghav', name: '' }, { id: 1, character: 'aadin', name: '' }] as Recipe['players']).slice(0, crew), ...(act && { act }) };
+  const recipe: Recipe = { mission, seed, players: ([{ id: 0, character: 'raghav', name: '' }, { id: 1, character: 'aadin', name: '' }] as Recipe['players']).slice(0, crew), ...(act && { act: from ?? act }) };
   const session = new Session(recipe, options), { game } = session, { world } = game, g = game.s, audience = new Audience(world), who = recipe.players.map((_, i) => person(game, seed + i * 31, i)), wins = recipe.players.map((_, i) => contender(game, i));
   const known = new Set<string>();
   let s: Snapshot = { tick: 0, players: g.players, soldiers: g.army.view, vehicles: g.vehicles, objective: g.objective, props: g.props, people: g.people, pickups: g.pickups }, events: SimEvent[] = [], began = -1, quiet = 0, away: [number, number] | null = null, back: Vec3 | null = null, elsewhere = 0, home = 0;
@@ -90,7 +100,7 @@ export function watch(mission: string, level: () => SimOptions & { mission: Miss
   };
   let came = 0;
   session.do({ do: 'god', on: true });
-  while (session.tick < (own && began < 0 ? PATIENCE : LONGEST)) {
+  while (session.tick < (own && began < 0 && !from ? PATIENCE : LONGEST)) {
     const t = session.tick, sulks = bout >= 0 && t - bout < SULK && habit !== 'plays along';
     if (t % 15 === 0) trail.push([...s.players[0].position]);
     const frames = who.map((w, i): InputFrame => {
@@ -152,8 +162,9 @@ export function watch(mission: string, level: () => SimOptions & { mission: Miss
     add('moment missed', `${habit}${x.player ? ', second player' : ''}: "${x.step}" ${reason}${list.length > 1 ? `, at best in ${list.length} tries` : ''}`, x.step, x.player, x.worst?.tick ?? x.to, pictures.get(x) ?? '', x.worst?.at);
   }
   // It has to move him or make him fight. Not in every part: the last look back is quiet on purpose. And only somebody who takes part can tell.
-  const busy = all.reduce((n, x) => n + x.busy, 0), long = all.reduce((n, x) => n + x.ticks, 0);
-  if (habit === 'plays along' && long && busy / long < 0.3) { const x = all[0]; add('moment missed', `${habit}: nothing asked this player to move or fight for ${Math.round((1 - busy / long) * 100)}% of the moment`, x.step, 0, x.to, pictures.get(x) ?? ''); }
+  const busy = all.reduce((n, x) => n + x.busy, 0), long = all.reduce((n, x) => n + x.ticks - x.calm, 0);
+  // Five seconds with a weapon in the hand are too little to say anything.
+  if (habit === 'plays along' && long > 150 && busy / long < 0.3) { const x = all[0]; add('moment missed', `${habit}: nothing asked this player to move or fight for ${Math.round((1 - busy / long) * 100)}% of the moment${all.some((o) => o.calm) ? ', not counting the time with weapons down' : ''}`, x.step, 0, x.to, pictures.get(x) ?? ''); }
   if (began < 0) {
     const played = `${habit}: ${Math.round(session.tick / 30)} s of play from "${act || 'the beginning'}"`, wait = own ? waitsFor(game) : null;
     if (!wait) add('moment never began', `${played}, and nothing ${own ? 'began' : 'moved'}`, '', 0, session.tick, '');

@@ -63,6 +63,25 @@ export function play(c: C, group: string, k: number, steps: readonly Step[], t: 
   for (const s of steps) { if (s[0] > t) break; now = s; at = s[2] ?? at; }
   if (!at || towards(c, i, at, pace)) doing(c, i, now[1], now[3]);
 }
+/** On foot to any place, round whatever stands in between, one square of the land after another. True when he is there. */
+export function seek(c: C, key: string, i: number, to: ArrayLike<number>, pace = 1.35): boolean {
+  const { counters } = c, g = host(c), v = g.s.army.view, { land } = g;
+  if (flat([v.x[i], 0, v.z[i]], to) < 0.5) return true;
+  if (c.tick % 9 === 0 || counters[key + '/x'] === undefined) {
+    const from = land.near([v.x[i], v.y[i], v.z[i]], 3), goal = from < 0 ? -1 : land.near([to[0], to[1], to[2]], 4, land.part[from]);
+    if (goal < 0) return true;
+    if (goal === from) [counters[key + '/x'], counters[key + '/z']] = [to[0], to[2]];
+    else {
+      land.spread(from, 70, goal);
+      const way = land.route(goal);
+      if (!way) return true;
+      const n = way.length > 3 ? 3 : 0;
+      [counters[key + '/x'], counters[key + '/z']] = [way[n], way[n + 2]];
+    }
+  }
+  towards(c, i, [counters[key + '/x'], v.y[i], counters[key + '/z']], pace);
+  return false;
+}
 /** They have had enough of being looked at: from now on they are soldiers. */
 export function rise(c: C, group: string, only?: number) {
   const a = host(c).s.army;
@@ -98,6 +117,8 @@ export function seen(c: C, at: Vec3, r: number) {
     return d < 1 || w.ray(x, y + 1.5, z, dx / d, dy / d, dz / d, d - 0.6) < 0;
   });
 }
+/** The same, and there is something in their hands. Somebody with a hood and nothing else is one of four hundred. */
+export const caught = (c: C, at: Vec3, r: number) => (host(c).s.weaponsLowered ? undefined : seen(c, at, r));
 /** Seconds of a round that has gone on since the mission began, and how many rounds there have been. */
 export function round(c: C, key: string, long: number): [t: number, n: number] {
   mark(c, key);
