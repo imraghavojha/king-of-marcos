@@ -1,6 +1,7 @@
 import type { Block, CourseDef, Key, Piece } from '../../../src/shared/course.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { launch } from '../../../src/sim/combat.ts';
+import { anim } from '../../../src/sim/state.ts';
 import type { Action, Area, Big, MissionContext } from '../../../src/sim/mission.ts';
 import { polygon } from '../../../src/sim/region.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
@@ -307,13 +308,8 @@ export const big: Big = {
       atMost: 11.5,
       matters: { at: LAMP, pull: 0.45, wider: 4 },
       stand: [court(LANE - 1.5, MOUTH - 1), court(LANE - 3, MOUTH - 0.6), court(LANE - 2.4, MOUTH - 2.2), court(LANE - 4.4, MOUTH - 1.4)],
-      actions: [
-        { spawn: { unit: 'cavalry', at: [3622, -32.6, -330], count: 2, group: 'crossing' } },
-        { spawn: { unit: 'cavalry', at: [3560, -32.4, -345], count: 2, group: 'crossing' } },
-      ],
       behind: 'passage',
-      // They cross in front of them and beside them. What one fears here is being run down, not a sword.
-      men: 'busy',
+      men: 'flee',
       // The door is far away on purpose.
       lost: 75,
     },
@@ -331,7 +327,8 @@ export const big: Big = {
       id: 'quiet',
       after: 8.2,
       matters: { at: court(-1, -14.4, 8.4), pull: 0.6, wider: -8 },
-      actions: [{ signal: 'run/door' }, start('shutter', 2.2)],
+      actions: [{ signal: 'run/door' }, start('shutter', 2.2), { reward: 'huntingRifle', at: 'hall' }],
+      // The first gun of the morning leans in the staircase behind it. Not a second earlier, or people look for a back way in.
       men: 'flee',
       lasts: 7,
     },
@@ -343,6 +340,41 @@ function stone(c: C, to: Vec3, seconds: number, harm = false) {
   const from: Vec3 = [to[0] - 70, to[1] + 26, to[2] + 66],
     g = 9.81;
   launch(host(c), 'boulder', from, [(to[0] - from[0]) / seconds, (to[1] - from[1]) / seconds + (g * seconds) / 2, (to[2] - from[2]) / seconds], false, 0, g, harm ? 'boulder' : undefined, harm ? 3.4 : 0, Math.round(seconds * 30) + 2);
+}
+/** Pairs of riders who cross at full gallop, along the aisles between the carports, and do not stop for anybody: seconds, line c, from a to a. */
+const RIDES: [after: number, c: number, from: number, to: number][] = [
+  [0.4, -37.5, 34, -52],
+  [0.9, -33.6, -72, 30],
+  [6.5, -36, 40, -52],
+];
+function riders(c: C) {
+  const g = host(c),
+    w = g.world,
+    a = g.s.army,
+    v = a.view;
+  RIDES.forEach(([after, line, from, to], n) => {
+    const t = since(c, 'run/lot') - after,
+      group = 'crossing' + n,
+      way = Math.sign(to - from);
+    if (t < 0 || c.counters['run/rode' + n]) return;
+    if (mark(c, 'run/rides' + n)) c.act({ spawn: { unit: 'cavalry', at: court(from, line), count: 2, fixed: true, group, pose: 'guard', yaw: YAW - (way * Math.PI) / 2 } });
+    const code = a.groups.indexOf(group),
+      far = from + way * 11.5 * t;
+    let k = 0;
+    for (let i = 0; i < v.count; i++) {
+      if (a.group[i] !== code || !(a.hp[i] > 0)) continue;
+      const [x, y, z] = court(far - way * 4.2 * k, line + k * 1.7);
+      k++;
+      v.x[i] = x;
+      v.z[i] = z;
+      v.y[i] = w.groundHeight(x, z, y + 1.2);
+      v.yaw[i] = YAW - (way * Math.PI) / 2;
+      v.anim[i] = anim.mountedCharge;
+      v.phase[i] = (v.phase[i] + 0.06) % 1;
+      if (way * (far - to) > 0) c.retire(v.id[i]);
+    }
+    if (way * (far - to) > 6) c.counters['run/rode' + n] = 1;
+  });
 }
 /** Where the way goes on, for the beacon and for people who run ahead. */
 export function way(c: C): Vec3 {
@@ -356,6 +388,7 @@ export function way(c: C): Vec3 {
 export function run(c: C) {
   if (!c.big || c.big === 'over') return;
   mark(c, 'run/' + c.big);
+  if (since(c, 'run/lot') >= 0) riders(c);
   const at = (step: string, seconds: number, key: string) => since(c, 'run/' + step) >= seconds && mark(c, 'run/' + step + '/' + key);
   if (at('corner', 0, 'stone')) stone(c, court(9.2, 0, 9.5), T.stone);
   if (at('front', 0, 'stone')) stone(c, court(0, 0.2, 2.6), T.hole);

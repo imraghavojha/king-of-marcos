@@ -126,7 +126,7 @@ export function drawPiece(def: Piece): MeshData {
 }
 
 /** Things that slide. Their foot is at y 0. */
-const THINGS: Record<string, (put: (a: Vec3, b: Vec3, l: Look) => void, r: Random) => void> = {
+const THINGS: Record<string, (put: (a: Vec3, b: Vec3, l: Look) => void, r: Random, sink: MeshSink, f: Frame) => void> = {
   desk(put, r) {
     put([-0.8, 0.71, -0.38], [0.8, 0.75, 0.38], r() < 0.5 ? OAK : WHITE);
     put([-0.8, 0, -0.36], [-0.76, 0.71, 0.36], STEEL); put([0.38, 0, -0.36], [0.8, 0.71, 0.36], STEEL); put([-0.76, 0.3, 0.3], [0.38, 0.71, 0.33], STEEL);
@@ -150,13 +150,13 @@ const THINGS: Record<string, (put: (a: Vec3, b: Vec3, l: Look) => void, r: Rando
   /** Its hinge is the origin, and closed it lies along x. */
   door(put) { put([0, 0.01, -0.022], [0.9, 2.05, 0.022], look('lumber', '#7a5a3c', 0.5)); for (const z of [-1, 1]) put([0.8, 1, z * 0.05 - 0.02], [0.86, 1.04, z * 0.05 + 0.02], STEEL); },
   pipe(put) { put([-2.2, -0.06, -0.06], [2.2, 0.06, 0.06], RUST); },
-  barrel(put) { put([-0.28, 0, -0.28], [0.28, 0.88, 0.28], RUST); },
+  barrel(put, r, sink, f) { tube(sink, f, [0, 0, 0], [0, 0.88, 0], 0.28, look('steel', r() < 0.5 ? '#3f5a4a' : '#5a3a2c', 0.8), 14); for (const y of [0.02, 0.29, 0.58, 0.84]) tube(sink, f, [0, y, 0], [0, y + 0.025, 0], 0.295, STEEL, 14); void put; },
   crate(put) { put([-0.4, 0, -0.4], [0.4, 0.8, 0.4], OAK); },
 };
 function thing(sink: MeshSink, f: Frame, model: string, r: Random) {
   const make = THINGS[model];
   if (!make) throw new Error('Nothing is called ' + model + '. There are ' + Object.keys(THINGS).join(', '));
-  make((a, b, l) => box(sink, f, a, b, l), r);
+  make((a, b, l) => box(sink, f, a, b, l), r, sink, f);
 }
 export function drawLoose(def: Pick<Loose, 'model' | 'at'>): MeshData {
   const sink = new MeshSink();

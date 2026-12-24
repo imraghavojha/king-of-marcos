@@ -46,6 +46,8 @@ export function create(): ClientModule {
   let weather: WeatherId = 'clear', room = 0, hour = 8, met = false, refill = false, flash = 0, nextFlash = 4, dazzled = 0;
   /** The hour that is shown. In mist it glides to where a mission sets it. */
   let clock = 8, bound = 8, pace = 0;
+  /** Seconds for which the clouds are still painted fast, because the hour moves or has just stopped. */
+  let gliding = 0;
   /** Height of the ground where the mission starts. Mist lies a little above it. */
   let home: number | null = null;
   /** What the eye is used to, as a power of two in nits. */
@@ -64,10 +66,13 @@ export function create(): ClientModule {
     // The mission's first weather arrives with the first snapshot. That is a start, not a change.
     if (!met && ctx.snapshot) { met = true; if (e.weather !== weather || Math.abs(e.hour - hour) > 0.02) render.snap = refill = true; }
     weather = e.weather; hour = e.hour;
-    // Acts of a mission set the hour in jumps. A sunrise must not jump, so in mist it takes fifteen seconds. Only the picture does this.
-    if (hour !== bound) { bound = hour; pace = Math.abs(hour - clock) / 15; }
-    if (render.snap || (weather as string) !== 'mist' || Math.abs(hour - clock) > 1) clock = hour;
-    else clock += THREE.MathUtils.clamp(hour - clock, -pace * dt, pace * dt);
+    // Acts of a mission set the hour in jumps. The sky must not jump, so evening falls within half a minute, and a sunrise in mist takes
+    // fifteen seconds. Only the picture does this. More than three hours is a cut: then the whole sky is painted at once.
+    if (hour !== bound) { bound = hour; pace = Math.abs(hour - clock) / ((weather as string) === 'mist' ? 15 : 28); }
+    if (!render.snap && Math.abs(hour - clock) > 3) render.snap = refill = true;
+    if (render.snap) clock = hour;
+    else if (clock !== hour) { clock += THREE.MathUtils.clamp(hour - clock, -pace * dt, pace * dt); gliding = 3; }
+    gliding -= dt;
     const share = render.snap ? 1 : 1 - Math.exp(-dt * 3 / render.weatherSeconds);
     approach(now, weatherAt(weather, clock), share);
     // The ground gets wet or white by itself, faster than it dries. Anyone who sets these values takes over.
@@ -283,7 +288,7 @@ export function create(): ClientModule {
     render.probes.update(eye);
     falling.update();
     if (smoked !== render.smokeVersion) { smoked = render.smokeVersion; columns.set(render.smoke); }
-    void sky.draw(refill); refill = false;
+    void sky.draw(refill, gliding > 0); refill = false;
     const mask = camera.layers.mask;
     renderer.setMRT(null); renderer.setClearColor(0x000000, 0);
     cover.update(eye);

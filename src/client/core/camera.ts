@@ -65,11 +65,14 @@ export class ChaseCamera {
     this.lean = ease(this.lean, want, want > this.lean ? 2 : 14, dt);
     if (!g || this.lean < 0.01) return;
     const x = g.at[0] - shown[0], y = g.at[1] - shown[1] - 1.6, z = g.at[2] - shown[2], flat = Math.hypot(x, z);
-    if (flat < 1) return;
-    const turn = Math.atan2(-x, -z) - this.yaw, side = Math.atan2(Math.sin(turn), Math.cos(turn)), up = Math.max(-0.7, Math.min(0.6, Math.atan2(y, flat))) - this.pitch;
+    if (Math.hypot(x, y, z) < 1) return;
+    const turn = Math.atan2(-x, -z) - this.yaw, side = Math.atan2(Math.sin(turn), Math.cos(turn)), up = Math.max(-1.15, Math.min(0.6, Math.atan2(y, flat))) - this.pitch;
     // A few degrees off is close enough. Beyond that never faster than a person turns the head.
-    const step = (v: number, slack: number, most: number) => Math.sign(v) * Math.min(Math.max(0, Math.abs(v) - slack) * 2.4, most) * this.lean * dt;
-    this.yaw += step(side, 0.08, 1.7);
+    // Far out of sight it is a hand on the shoulder: a second, whatever the pull.
+    const lost = Math.max(0, Math.min(1, (Math.max(Math.abs(side), Math.abs(up) * 1.4) - 0.6) / 0.8)), lean = this.lean / g.pull * (g.pull + (1 - g.pull) * lost);
+    const step = (v: number, slack: number, most: number) => Math.sign(v) * Math.min(Math.max(0, Math.abs(v) - slack) * 2.4, most * (1 + lost)) * lean * dt;
+    // Straight above or below there is no side to turn to.
+    if (flat > 0.8) this.yaw += step(side, 0.08, 1.7);
     this.pitch += step(up, 0.05, 0.9);
   }
 

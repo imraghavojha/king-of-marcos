@@ -129,7 +129,7 @@ Small things say how far the ground has tipped, and cost little: `litter: true` 
 
 `{ signal: 'dust/wave' }` puts everybody inside the cloud: brown and nothing else for two seconds, then it thins. Sound can go quiet on the same signal.
 
-`cues: [{ t, what, at?, energy? }]` on a piece: `creak` (warning, dust trickles), `crack`, `hit`, and `break`, after which the piece is gone and becomes rubble. Each sends the event `heave` for dust, sound and shaking.
+`cues: [{ t, what, at?, energy? }]` on a piece: `creak` (warning, dust trickles), `crack`, `hit`, and `break`, after which the piece is gone and becomes rubble. Each sends the event `heave` for dust, sound and shaking. `dust` sets the dust apart from the force: indoors 0 to 0.3, or nobody sees the men slide.
 
 ## Rhythm, from what works in the tower
 

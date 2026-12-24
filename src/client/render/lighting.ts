@@ -102,7 +102,14 @@ class SceneLights extends THREE.LightsNode {
     // Light that bounced off sunny ground and walls nearby. Baked volumes already contain it.
     const bounced = environment.groundRadiance.mul(Math.PI).mul(vec3(0.95, 0.92, 0.88)).mul(baked.a.oneMinus()).mul(share.oneMinus()).mul(0.5)
       // Walls that face the sun throw it back at the shade opposite, and lit ground shines upward.
-      .mul(flat.y.mul(-0.45).add(flat.dot(environment.sunDirection).mul(-0.55)).add(1).max(0.2));
+      .mul(flat.y.mul(-0.45).add(flat.dot(environment.sunDirection).mul(-0.55)).add(1).max(0.2)).toVar();
+    // A low sun hardly lights flat ground, but it fully lights every blade of grass, clod and man that stands up. Whoever turns his back to
+    // the sun faces the lit side of all of them, and that is what shows the colour and folds of his clothes.
+    const facesLit = flat.x.mul(environment.sunDirection.x).add(flat.z.mul(environment.sunDirection.z)).mul(-0.5).add(0.5).clamp();
+    bounced.addAssign(environment.sunColor.mul(vec3(0.19, 0.166, 0.134)).mul(environment.sunDirection.y.max(0).oneMinus().pow(2)).mul(facesLit.mul(facesLit))
+      .mul(flat.y.mul(-0.5).add(1)).mul(share).mul(baked.a.oneMinus()).mul(0.4).mul(environment.bounce)
+      // High walls look over all that and see mostly sky.
+      .mul(smoothstep(2, 11, position.y.sub(frame.cameraPosition.y)).mul(-0.8).add(1)));
     // A trace of light everywhere, about what eyes get used to. A cellar at midnight is dark, not blank.
     const trace = vec3(0.075, 0.09, 0.12).mul(normalWorld.y.mul(0.35).add(0.65)).toVar();
     // What stands close to the camera never turns into a black shape. This is the soft light a film crew keeps beside the lens. It

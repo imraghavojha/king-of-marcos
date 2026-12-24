@@ -303,7 +303,11 @@ export class Runtime implements MissionContext {
     const g = this.g,
       s = g.s;
     if ('heroSets' in action) applyHeroSets(g.world, g.cityIndex, s.heroSets, action.heroSets);
-    else if ('piece' in action) {
+    // Before 'pace', which a herd may have as well.
+    else if ('herd' in action) {
+      if (action.way) startHerd(g, action.herd, action.way.map((at) => g.point(at)), action);
+      else stopHerd(g, action.herd);
+    } else if ('piece' in action) {
       if (action.do !== 'remove') startPiece(g, action.piece, action.in, action.do === 'then');
       else removePiece(g, action.piece);
     } else if ('gaze' in action) {
@@ -421,10 +425,8 @@ export class Runtime implements MissionContext {
     else if ('reward' in action) s.pickups.push({ reward: action.reward, position: g.point(action.at) });
     else if ('band' in action) bandGroup(g, action.plan, action.band, action);
     else if ('orders' in action) orderGroup(g, action.orders, action);
-    else if ('herd' in action) {
-      if (action.way) startHerd(g, action.herd, action.way.map((at) => g.point(at)), action);
-      else stopHerd(g, action.herd);
-    } else if ('send' in action) {
+    else if ('encounter' in action) s.acts.asked.push({ ...action.encounter, at: s.time });
+    else if ('send' in action) {
       if (action.horn) g.events.push({ type: 'mission', id: g.mission.id, phase: 'horn', at: [...g.point(action.from)] });
       s.acts.sends.push({
         at: s.time + (action.horn ? 75 : 0),
