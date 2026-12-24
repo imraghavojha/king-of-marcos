@@ -15,7 +15,7 @@ Regular, a person plays, 12 minutes at most, the games of `npm run lab -- number
 | b8bc33e0 | 5.5 ± 0.8 | 2.9 ± 0.5 | 2.5 ± 0.3 (20) |
 | 894f210a | 3.0 ± 0.8 | 2.3 ± 0.5 | 1.9 ± 0.3 (20) |
 | 552917bc | 2.9 ± 0.6 | 3.3 ± 0.5 | 3.1 ± 0.3 (30) |
-| 552917bc with the patch | 2.4 ± 0.6 | 1.8 ± 0.5 | 2.0 ± 0.2 (30) |
+| 552917bc with the patch | 2.4 ± 0.6 | 1.8 ± 0.3 | 2.0 ± 0.2 (30) |
 | b6c5193, build now | 2.4 ± 0.6 | 1.9 ± 0.4 | |
 | b6c5193 with the patch | 2.6 ± 0.4 | 1.1 ± 0.3 | |
 
@@ -27,7 +27,7 @@ Regular, a person plays, 12 minutes at most, the games of `npm run lab -- number
 
 | | |
 |---|---|
-| Who | men on foot 41 % (of it spearman 46, levy 22, man-at-arms 16, sergeant 14), crossbow 19 %, fire 13 %, falling walls 8 % |
+| Who | men on foot 41 % (of it spearman 46, levy 22, man-at-arms 16, sergeant 14), crossbow 20 %, fire 13 %, falling walls 8 % |
 | Which act, downs in ten minutes | learned 5.0, gun 3.3, store 3.0, forge 0.4, site 0.3 |
 | Side | front 57 %, back 26 %, side 16 % |
 | Tell | told 82 %, unclear 18 % (fire, walls), without one 0 % |
