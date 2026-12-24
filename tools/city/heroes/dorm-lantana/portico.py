@@ -40,15 +40,15 @@ def portico(k0, words, plinth, foot):
     # The name, on the edge of the canopy.
     r_ = P_.way(-1, 0)
     for i, word in enumerate(words): u = (FW / 2, -FW / 2)[i]; p = next(p for p in kit.panels if p.name.startswith(f"log.{0 if u < 0 else 1}.top")); p.mesh((0, 0, 0)).text(word, P_(u, FD - 0.1, TOP + 0.115), 0.15, BLACK, 0.012, right=r_, fit=2.2)
-def grandstair(n1, n2, wide, tread, side, cap, run=0.33, build="limestone"):
+def grandstair(n1, n2, wide, tread, side, cap, run=0.33, build="limestone", top=3.7, rest=1.4):
     """Two flights with a landing between, low walls at their sides. Returns how far out it begins, and the heights of its foot and landing."""
-    v2 = 3.7 + (n2 - 1) * run; v1 = v2 + 1.4; v0 = v1 + (n1 - 1) * run; gz = land(*P_(0, v0)) + 0.03; hs = (PZ - gz) / (n1 + n2); zl = gz + hs * n1; W_ = wide
+    v2 = top + (n2 - 1) * run; v1 = v2 + rest; v0 = v1 + (n1 - 1) * run; gz = land(*P_(0, v0)) + 0.03; hs = (PZ - gz) / (n1 + n2); zl = gz + hs * n1; W_ = wide
     s.steps((*P_(0, v0), gz), (*P_(0, v1), zl), W_, n1, tread, side, deep=0.6)
-    c = P_(0, v1 - 0.7); s.pad(c[0] - W_ / 2, c[1] - 0.7, c[0] + W_ / 2, c[1] + 0.7, zl, zl - gz + 0.7, tread, side, turn=P_.angle, cut=9)
-    s.steps((*P_(0, v2), zl), (*P_(0, 3.7), PZ), W_, n2, tread, side, deep=0.6)
+    c = P_(0, v1 - rest / 2); s.pad(c[0] - W_ / 2, c[1] - rest / 2, c[0] + W_ / 2, c[1] + rest / 2, zl, zl - gz + 0.7, tread, side, turn=P_.angle, cut=9)
+    s.steps((*P_(0, v2), zl), (*P_(0, top), PZ), W_, n2, tread, side, deep=0.6)
     for o in (-1, 1):
-        w_ = o * (W_ / 2 + 0.27); pts = [(v0 + 0.3, gz + 0.34), (v1, zl + 0.42), (v2, zl + 0.42), (3.6, PZ + 0.42), (0.3, PZ + 0.42)]
+        w_ = o * (W_ / 2 + 0.27); pts = [(v0 + 0.3, gz + 0.34), (v1, zl + 0.42), (v2, zl + 0.42), (top - 0.1, PZ + 0.42), (0.3, PZ + 0.42)]
         for (va, za), (ve, ze) in zip(pts, pts[1:]): s.sloped_wall(P_(w_, va), P_(w_, ve), gz - 0.7, za, ze, 0.5, side, cap=cap, build=build)
         c = P_(w_, v0 + 0.3); s.block(c[0] - 0.36, c[1] - 0.36, c[0] + 0.36, c[1] + 0.36, gz - 0.5, gz + 0.72, side, top=cap, turn=P_.angle)
-    s.pipe_rail(P_(0, v0, gz + 0.02), P_(0, v1, zl), posts=1.9, solid=False); s.pipe_rail(P_(0, v2, zl), P_(0, 3.75, PZ), posts=1.9, solid=False)
+    s.pipe_rail(P_(0, v0, gz + 0.02), P_(0, v1, zl), posts=1.9, solid=False); s.pipe_rail(P_(0, v2, zl), P_(0, top + 0.05, PZ), posts=1.9, solid=False)
     return v0, gz, zl

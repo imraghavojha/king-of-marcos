@@ -93,7 +93,7 @@ class Wing:
         if bv - v0 > 1.3: Pt(f"{T}b", S, (c - 1.98, bv), (c + 1.98, bv), k)
         Pt(f"{T}c", S, (c, bv + 0.08), (c, v1 - 0.1), k)
     def stair(self, S, u0, k):
-        if k < len(L) - 1 or self.tag in ROOFSTAIR: lab.switchback(h, f"st.{self.tag}.{k}", *stairframe(S, u0), L[k], LV[k + 1], k)
+        if k < len(L) - 1 or self.tag in ROOFSTAIR: lab.switchback(h, f"st.{self.tag}{'' if next(q for q in UNITS if q[0] == 'S' and q[1] is self and q[2] == k)[3:5] == (S, u0) else 'b'}.{k}", *stairframe(S, u0), L[k], LV[k + 1], k)
     def firedoor(self, name, u, k, left=1, right=1):
         """A pair of steel doors across the corridor, held open against its walls."""
         F = self.F; Pt(name, F, (u, HALF), (u, -HALF), k, [O_(HALF, 1.56, 2.14)], FIRE)
