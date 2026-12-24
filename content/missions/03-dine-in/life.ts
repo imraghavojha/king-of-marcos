@@ -154,7 +154,7 @@ const bowlScene: Scene = {
     if (over(c) || c.id !== 'among') return;
     if (once(c, 'bowls/kicked', near(c, bowls[5], 4.5) && bowls.some((b) => near(c, b, 0.4)))) { c.counters.unease = Math.max(0, c.counters.unease ?? 0) + 0.7; s.say('kick'); s.go('kicked'); }
     // One turned over: somebody knows that he is not coming. It will be told at the table.
-    if (once(c, 'bowls/turned', c.used('turnBowl'))) { s.say('turned'); s.go('turned'); }
+    if (once(c, 'bowls/turned', c.used('turnBowl'))) { c.counters.unease = (c.counters.unease ?? 0) - 1; s.say('turned'); s.go('turned'); }
   },
 };
 
