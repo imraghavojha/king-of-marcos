@@ -338,8 +338,9 @@ export class Room {
     if (!queue.length) {
       slot.idle++;
       if (slot.idle <= WAIT_TICKS && slot.link) { slot.owed++; uneven.waited++; return { frame: slot.last, moves: [] }; }
+      // He stands where he was, so what comes later still begins in the right place.
       slot.last = { ...slot.last, ...STILL };
-      slot.owed = 0;
+      if (slot.link) slot.owed = Math.min(MOST_MISSED, slot.owed + 1);
       return { frame: slot.last, moves: [slot.last] };
     }
     const late = Math.min(slot.owed, Math.max(0, queue.length - 1 - CUSHION));

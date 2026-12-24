@@ -57,7 +57,7 @@ A round is a kind of fight, not a wave. It ends when its *thing* is over, by any
 |---|---|---|---|
 | Hands | three frightened levies, two penitents, a duelist who asks properly | winning the crowd, walking off | nothing yet |
 | Riders | they circle and hurt nobody there. A horn, a lane of torches, 2.3 s, then one of them rides it. In the last wave two at once | a cart, stakes or a pad in the lane; the pickup; sprinklers; or reach him while he is stopping the horse | lists, pavilions, a goalpost |
-| The tower | rolls from the north to the 30-yard line with crew and bows | ramming, rockets, propane, or cutting it at the foot | whatever it falls on. That hole stays |
+| The tower | rolls through the north gate to its place at (13, 17.5) and stays there, with crew and bows | cutting its two lashings (3.5 s each), ramming, rockets, propane, or enough blows against its wall | whatever it falls on. It lies there for the rest of the evening, and horses fall over it |
 | The Champion | mounted, then on foot. He stops when he is beaten and waits for the king's hand | leave him alone and he lives | the king's evening |
 
 **The crowd** is five contingents in seven blocks. Each has its own liking for you, kept in counters.

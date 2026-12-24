@@ -170,7 +170,8 @@ export function bench(c: C) {
   // The order is the player's: a moment holds its act, but only once it has begun.
   if (c.big === '' && !ended(c)) {
     if (since(c, 'boiler/burst') > 3) return c.act({ goto: 'store' });
-    if (!['ingram', 'court', 'street', 'road'].some((a) => c.inside(a))) for (const [area, act] of [['lawn', 'gun'], ['hill', 'store']]) if (c.inside(area)) return c.act({ goto: act });
+    // Whom the crane has set down in the middle of it, he gets to know. Whoever came on foot may walk past.
+    if (c.counters['crane/in'] === undefined && !['ingram', 'court', 'street', 'road'].some((a) => c.inside(a))) for (const [area, act] of [['lawn', 'gun'], ['hill', 'store']]) if (c.inside(area)) return c.act({ goto: act });
   }
   if (c.big === 'loud') finish(c, 'drawn');
   if (c.big && c.big !== 'over' && mark(c, 'bn/begins')) for (const id of ['proof']) c.act({ setProp: id, active: true });

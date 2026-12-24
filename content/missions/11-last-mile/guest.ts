@@ -179,8 +179,11 @@ export function lane(c: C, to: Vec3, end: 'west' | 'thief' | 'any' = 'west'): Ve
   if (end === 'any') return to;
   const past = (p.position[0] - areas.wall.center[0]) * OUT[0] + (p.position[2] - areas.wall.center[2]) * OUT[1] > 0;
   let best: { x: number; z: number; off: number } | undefined;
+  // On this side of the wall, or back through it to somebody who is still on the other.
+  const over = (to[0] - areas.wall.center[0]) * OUT[0] + (to[2] - areas.wall.center[2]) * OUT[1] > 0;
+  if (past && !over && Math.hypot(p.position[0] - areas.wall.center[0], p.position[2] - areas.wall.center[2]) < 40) return [...areas.before.center];
   for (const id of end === 'thief' ? (['river'] as const) : past ? (['out'] as const) : (['river', 'hill', 'south'] as const)) {
-    const t = track(roads[id]), n = nearest(t, p.position[0], p.position[2]), off = Math.hypot(t.x[n] - p.position[0], t.z[n] - p.position[2]), at = Math.min(t.x.length - 1, n + (off > 25 ? 4 : LEAD));
+    const t = track(roads[id]), n = nearest(t, p.position[0], p.position[2]), off = Math.hypot(t.x[n] - p.position[0], t.z[n] - p.position[2]), aim = nearest(t, to[0], to[2]), way = aim < n - 6 ? -1 : 1, at = Math.max(0, Math.min(t.x.length - 1, n + way * (off > 25 ? 4 : LEAD)));
     if (!best || off < best.off - 1) best = { x: t.x[at], z: t.z[at], off };
   }
   // A wagon stands across one half there. The mark is on the other half.

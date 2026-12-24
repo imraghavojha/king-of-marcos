@@ -294,3 +294,24 @@ test('whoever takes her rides beside the car, never on it', () => {
     }
   }
 });
+
+test('whoever comes after them on foot finds them stalled, and the goal leads back to her when she is behind', () => {
+  const g = start('load');
+  run(g, 0.2);
+  g.s.used.push('cooler', 'bonnet');
+  run(g, 5);
+  const truck = g.s.vehicles[0], p = g.s.players[0], away = () => { p.position = [truck.position[0] + 60, 0, truck.position[2] + 60]; return {}; };
+  assert.ok(heard(run(g, 16, away), 'crew/stalls'));
+  run(g, 4, away);
+  assert.ok(Math.abs(truck.speed) < 1.5, String(truck.speed));
+  // Now the other thing: she stands at the beginning of Read Street, and somebody has run ahead of her.
+  const t = track(roads.out), far = owned('gold');
+  far.g.s.counters.her = 3;
+  far.g.runtime.act({ person: 'ybarra', kind: 'neighbour', at: [t.x[60], 0, t.z[60]] });
+  for (const v of far.g.s.vehicles) v.health = 0;
+  far.g.s.counters.lifts = 6;
+  const q = far.g.s.players[0], n = 200;
+  run(far.g, 0.3, () => { q.vehicle = null; q.position = [t.x[n], 0, t.z[n]]; return {}; });
+  const to = far.g.s.objective!.target!;
+  assert.ok(nearest(t, to[0], to[2]) < n - 8, 'back along the street');
+});

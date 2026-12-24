@@ -234,6 +234,12 @@ export const newYear: Score = (f) => {
   if (f.is('complete')) return;
   box(f);
   furniture(f);
+  // Where the tower is only tied together. Its own crew has hung a lamp there, to see what they were doing.
+  for (const [k, id] of (['lashing0', 'lashing1'] as const).entries())
+    if (f.active(id)) {
+      f.put(id, 'torchPole', f.at(id, 0, 0.1), { size: 0.7 });
+      f.light(id + 'light', f.at(id, 0, 0.75), 95 + 25 * Math.sin(f.t * 8 + k * 2), 4.5, 0xff9a4a);
+    }
   squire(f);
   lanes(f);
   floor(f);
