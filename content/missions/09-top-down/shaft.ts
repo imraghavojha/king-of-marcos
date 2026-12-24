@@ -22,7 +22,11 @@ const GOES = RIDE[2][0], ENDS = RIDE[RIDE.length - 1][0];
 
 export const cut = (c: C) => since(c, 'stairs/gone') >= 0;
 export const riding = (c: C) => since(c, 'lift/go') >= 0 && since(c, 'lift/down') < 0;
-export const arrived = (c: C) => since(c, 'lift/down') >= 0;
+/** Down, and out of it: the game is saved here, and nobody is to come back to life in the doorway of a lift. */
+export const arrived = (c: C) => since(c, 'lift/down') > 12 || (since(c, 'lift/down') >= 0 && living(c).length > 0 && living(c).every((p) => {
+  const [x, y] = inTower(p.position[0], p.position[2]);
+  return p.stance !== 'air' && (y > SHAFT.front + 0.9 || y < SHAFT.back - 0.9 || Math.abs(x - SHAFT.x) > SHAFT.half + 0.8);
+}));
 /** How far down the roof of the car is, in metres. */
 const depth = (c: C) => { const { course } = host(c).world, i = course!.piece('car'); return levels[4] - course!.pose(i).p[1]; };
 /** On the roof of it, or in the air just above. */

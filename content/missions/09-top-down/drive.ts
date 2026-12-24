@@ -44,7 +44,8 @@ export function driveGoal(c: C): Vec3 | null {
     c.counters['drive/near'] = 14;
     return ground(c, CARTS);
   }
-  if (since(c, 'drive/halt') >= 0 && !passed(c) && !broken(c)) return ground(c, POST);
+  // Past his raised hand, so that nobody thinks this is where one gets out.
+  if (since(c, 'drive/halt') >= 0 && !passed(c) && !broken(c)) return ground(c, [POST[0], POST[1] + 9]);
   const next = WAY.find(([, z], k) => k > 0 && z > v.position[2] + 7) ?? CARTS;
   return ground(c, next);
 }
@@ -74,6 +75,8 @@ export function drive(c: C) {
     c.act({ signal: 'drive/broken' });
     if (!passed(c)) c.act({ piece: 'wagon', do: 'start' });
   }
+  // With a brick in his hand he would jam the pedal instead of getting in.
+  for (const p of living(c)) if (p.holding === 'brick') delete p.holding;
   if (!broken(c)) {
     truce(c);
     halt(c);
@@ -98,6 +101,8 @@ function halt(c: C) {
   const stands = pace(car) < 0.9 && d < 17;
   if (!passed(c)) {
     face(c, i, car.position[0], car.position[2]);
+    // His hand is on the bonnet by now. Back out of it one may, but not on.
+    if (d < 13 && car.speed > 0) car.speed = car.velocity[0] = car.velocity[2] = 0;
     if (stands && mark(c, 'drive/stood')) c.act({ signal: 'drive/stood' });
     if (since(c, 'drive/stood') < 0) {
       v.anim[i] = anim.point;

@@ -61,8 +61,12 @@ export function door(c: C) {
   // Loud enough for a floor above.
   if (!c.used('door')) wake(c);
 }
-/** Where one goes: the door, the bar, the door. */
-export const doorGoal = (c: C) => (c.used('bar') || opened(c) ? (opened(c) ? 'post' : 'door') : 'bar');
+/** Where one goes: the door, up the stairs to the bar, the door. */
+export const doorGoal = (c: C) => {
+  if (opened(c)) return 'post';
+  if (c.used('bar')) return 'door';
+  return living(c).some((p) => floorOf(p) === 10) ? 'bar' : spot(10, 2, -0.6);
+};
 /** Whoever has got in, or stands in the hole. */
 export const reaches = (c: C) => (opened(c) ? living(c).find((p) => floorOf(p) === 9 && near([-5.4, -12.3], inTower(p.position[0], p.position[2])) < 3.4) : undefined);
 

@@ -39,6 +39,8 @@ const BEDS: At[] = [[1.2, 1.6], [3.6, 1.6]];
 const two = [0, 1].map((k) => 'bed' + k);
 const fetched = (c: C, k: number) => since(c, 'ward/bed/' + k) >= 0;
 export function fetch(c: C) {
+  // Whoever has followed them down here stops at the door like everybody else.
+  if (c.id === 'ward' && since(c, 'ward/shot') < 0) truce(c);
   if (since(c, 'ward/shot') >= 0 || since(c, 'ward/lit') < 1.2 || since(c, 'ward/pact') >= 0) return;
   if (mark(c, 'ward/crack')) {
     c.act({ signal: 'ward/crack' });
@@ -185,7 +187,13 @@ export function empties(c: C) {
   c.act({ signal: 'ward/empty' });
   unaware(c, 'wounded', (i) => { if (i !== doc) c.retire(v.id[i]); });
   [v.x[doc], v.y[doc], v.z[doc]] = spot(3, COT[0] + 1.3, COT[1] + 0.4);
-  for (const person of two) if (c.person(person)) c.act({ person, mode: 'hide' });
+  // Gone with the others. The engine would still let somebody lift them, so they are no longer wounded either.
+  for (const person of two) {
+    const h = c.person(person);
+    if (!h) continue;
+    c.act({ person, mode: 'hide' });
+    h.kind = 'neighbour';
+  }
   c.act({ person: 'last', kind: 'wounded', at: spot(3, ...COT, 0.02) });
   c.act({ weaponsLowered: true });
 }

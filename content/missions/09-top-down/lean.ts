@@ -235,9 +235,12 @@ function fetch(c: C, all: readonly PlayerState[]) {
   // Down the hill stairs or through a hole after all of them were in here: it is about to happen, so he is fetched before it does.
   for (const [i, p] of all.entries()) {
     const key = 'lean/off/' + p.id;
-    if (floorOf(p) >= 8 || !landed(p)) delete n[key];
+    if (!landed(p)) continue;
+    if (floorOf(p) >= 8) delete n[key];
     else if ((n[key] = (n[key] ?? 0) + 1) > 30 * FETCHED) delete n[key], haul(c, p, spot(8, -5.4 + 0.6 * i, 3 + 1.1 * i, 0.1));
   }
+  // The boards have two sides, and from the other one it takes somebody a while to see what is being asked of him.
+  if (!there.length && since(c, 'lean/ready') > 24) return all.forEach((p, i) => haul(c, p, spot(8, -5.4 + 0.6 * i, 3 + 1.1 * i, 0.1)));
   if (!there.length || !mark(c, 'lean/at') && since(c, 'lean/at') < 4) return;
   for (const [i, p] of all.entries()) if (!there.includes(p) && (since(c, 'lean/at') > 14 || c.tick - (c.counters['still/' + p.id] ?? c.tick) > 4 * 30)) haul(c, p, spot(8, -5.4 + 0.6 * i, 3 + 1.1 * i, 0.1));
 }
