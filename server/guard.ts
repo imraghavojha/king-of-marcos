@@ -1,3 +1,4 @@
+import { cleanHabits } from '../src/shared/habits.ts';
 import { readExplore } from '../content/missions/explore.ts';
 import { CHARACTERS } from '../src/shared/constants.ts';
 import { CODE_LENGTH, normalizeCode, type ClientText } from '../src/client/core/net-protocol.ts';
@@ -46,7 +47,7 @@ export function parseText(raw: string): ClientText | null {
   return {
     t: 'hello', protocol: m.protocol, action: m.action, code, token: text(m.token, 64) ? m.token : undefined, name: cleanName(m.name),
     character: CHARACTERS.includes(m.character) ? (m.character as CharacterId) : undefined, mission: m.mission,
-    difficulty: ['easy', 'regular', 'hard'].includes(m.difficulty) ? m.difficulty : undefined,
+    difficulty: ['easy', 'regular', 'hard'].includes(m.difficulty) ? m.difficulty : undefined, habits: cleanHabits(m.habits),
   };
 }
 export const isMissionId = (v: unknown): v is string => typeof v === 'string' && (/^[a-z0-9][a-z0-9-]{0,39}$/.test(v) || readExplore(v) !== null);

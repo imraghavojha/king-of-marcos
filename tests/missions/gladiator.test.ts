@@ -8,6 +8,7 @@ import { WON, won } from '../../content/missions/04-new-year/crowd.ts';
 import { INDEX_PATH } from '../../src/shared/city-load.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { Game } from '../../src/sim/index.ts';
+import { wound } from '../../src/sim/combat.ts';
 import { Button, type Vec3 } from '../../src/shared/types.ts';
 
 // Rules of the evening, on the installed city because most of them are about places. gladiator-runs.ts plays all of it.
@@ -108,11 +109,65 @@ test('an act never begins with everybody on the ground', { skip: !installed }, (
     assert.ok(act() !== 'Out' || g.s.players.some((p) => p.health > 0));
   }
 });
-test('the king leaves when somebody comes up the stairs, and it goes on without him', { skip: !installed }, () => {
-  const { said, run, c } = game();
+test('the king asks one question, and whoever waits is back in the ring and will see him again', { skip: !installed }, () => {
+  const { g, said, run, c } = game();
   run(30, grass, () => said.includes('round/1'));
-  run(1, bowl(-44, 27, 5.2));
-  assert.ok(said.includes('king/leaves') && said.includes('king/press'));
+  g.s.players[0].position = bowl(-44, 27, 5.2);
+  run(12);
+  assert.ok(said.includes('king/asks') && !said.includes('moment/thrown'));
+  assert.ok(local(g.s.players[0].position)[0] < -40, 'he is held where he was taken');
+  run(9, undefined, () => said.includes('moment/thrown'));
+  assert.ok(said.includes('king/nods') && local(g.s.players[0].position)[0] > -8 && c['king/gone'] === undefined);
+  assert.equal(c.broken, undefined);
+  // The second time nobody asks him anything.
+  said.length = 0;
+  g.s.players[0].position = bowl(-44, 27, 5.2);
+  run(4, undefined, () => said.includes('moment/thrown'));
+  assert.ok(said.includes('moment/thrown') && !said.includes('king/asks'));
+});
+test('a hand raised against the king brings the Champion at once', { skip: !installed }, () => {
+  const { g, said, run, c } = game();
+  run(30, grass, () => said.includes('round/1'));
+  g.s.players[0].position = bowl(-44, 27, 5.2);
+  run(6);
+  for (let k = 0; k < 60 && !said.includes('king/struck'); k++) {
+    g.input(0, { seq: 5000 + k, moveX: 0, moveY: 0, yaw: g.s.players[0].yaw, pitch: 0, buttons: Button.melee, weaponSlot: 0 });
+    run(1 / 30);
+  }
+  run(1);
+  assert.ok(said.includes('king/struck') && said.includes('champion/enters'));
+  assert.equal(c.round, 4);
+});
+/** Straight to his round, with him on his feet or in the saddle. */
+function ring() {
+  const all = game(), { g, run, c } = all;
+  run(30, grass, () => all.said.includes('round/1'));
+  c['ch/now'] = 1;
+  run(0.2, grass);
+  const a = g.s.army, him = a.boss.findIndex((b) => b > 0), at = (): Vec3 => [a.view.x[him], a.view.y[him], a.view.z[him]];
+  return { ...all, him, at };
+}
+test('plate is plate: he can be hammered at from morning to night, and he does not even stop', { skip: !installed }, () => {
+  const { g, run, c, him, said } = ring(), a = g.s.army, before = a.hp[him], from: Vec3 = [a.view.x[him], 0, a.view.z[him]];
+  c['ch/fought'] = 1;
+  for (let k = 0; k < 150 && !c['ch/mode']; k++) { if (k % 10 === 0) wound(g, him, 40, [0, 0, 0], 'melee'); run(1 / 30, bowl(12, 20)); }
+  assert.equal(a.hp[him], before);
+  assert.ok(Math.hypot(a.view.x[him] - from[0], a.view.z[him] - from[2]) > 3 || said.includes('champion/salute'));
+});
+test('he kneels, and whoever stands beside him then has him on their side', { skip: !installed }, () => {
+  const { g, run, c, him, said, at } = ring();
+  c['ch/fought'] = 1;
+  g.runtime.act({ boss: 'champion', role: 'foot' });
+  c['ch/hits'] = 2;
+  c['ch/mode'] = 3;
+  c['ch/at'] = g.s.time;
+  wound(g, him, 60, [0, 0, 0], 'melee');
+  run(0.1, at());
+  assert.ok(said.includes('moment/yield'));
+  const kneels = at();
+  run(14, [kneels[0] + 1.4, kneels[1], kneels[2]], () => said.includes('champion/spared'));
+  assert.ok(said.includes('king/hand') && said.includes('champion/spared'));
+  assert.ok(Math.hypot(at()[0] - kneels[0], at()[2] - kneels[2]) < 0.6, 'he has not moved from the spot');
   assert.equal(c.broken, undefined);
 });
 test('the mood, the round and the lights survive a checkpoint', { skip: !installed }, () => {

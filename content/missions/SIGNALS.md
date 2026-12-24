@@ -32,6 +32,15 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
 | road/jam | Three empty cars across the road, one with its hazard lights on. |
 | road/shop | Looters at the store on the corner. |
 | road/bridge | Men wait under the interstate. |
+| run/stone | A stone is thrown at building 3. |
+| run/door | They have turned round and seen it. Behind them somebody finds the key. |
+| big/corner | The run, 1: the east corner of the court breaks, a gas main burns in it. |
+| big/front | 2: the wall beside them opens, three storeys lean over the way out. |
+| big/slab | 3: the ceiling of the passage comes down in front of them. |
+| big/lot | 4: the car park, riders across it, one warm lamp over a shutter that is locked. |
+| big/wing | 5: the whole wing behind them goes. |
+| big/quiet | 6: dust, and the shutter goes up. |
+| office/cables | Jumper cables off their hook in the office. |
 | film/title | The engine dies. One rider. The host. The title. |
 
 ## 02 · Toll Road
@@ -66,40 +75,76 @@ Made of acts, see its PLAN.md. Everything lasting is drawn from the act and the 
 
 ## 03 · Dine In
 
-Made of acts, see its PLAN.md. `film/caught` belongs to the Gladiator story: it is sent once, when the last player is held.
+Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it is sent once, when the last player is held. `now/<name>` repeats every second what has happened and stays so, for whoever joins late or comes back after a restart. Where the sign is, the client reads from the course (`sign`), not from a signal. `<i>` is a player, 0 to 3.
 
 | Signal or prop | What the player sees |
 |---|---|
-| film/soup | Soup, a paper cup, a mail glove, the line, the violet sign. Then control. |
+| film/soup | Soup, a paper cup, a mail glove, the line, the men who have the violet sign on ropes. Then control. |
 | camp/shadow | They look up, then at each other. |
-| guard/open | The two at the door step aside. |
+| camp/rude | A gun was up on the way in. The camp runs, the guards fight. Supper takes place all the same. |
+| camp/hush | He has called them off. |
+| guard/open | The two at the door step aside, and one explains how to nod. |
+| door/told | He has seen it done. |
 | sole | The shoe somebody holds for the cobbler. |
 | camp/awl | He gives his awl away. |
-| bread | The loaf on the table. |
-| guards/eat | Bread goes round. |
+| roof/heave | The men on the roof pull. The ropes jump, the sign gives a hand's breadth. |
+| roof/dust | Plaster in the soup. |
+| roof/dust2 | More of it. |
+| supper/laid | Four bowls, a loaf, eight candles. |
 | ledger/open | The book is opened. |
-| ledger/tally | He writes a number down. |
-| spoon/down | One of the eight stops eating. Eight times. |
+| ledger/tally | He writes a number down. While he writes he sees nothing. |
+| ask/<i> | He turns to this player and asks. The light over that seat goes up. |
+| ask/all | The last question, to everybody. |
+| answer/yes | A nod was seen. |
+| answer/no | A shake of the head was seen. |
+| answer/none | Nobody moved. |
+| bowl/<i> | A spoonful, on `use`, four at most. The bowl stops steaming. |
+| hand/<i> | A hand went under the table. |
+| guards/eat | Bread goes round. |
+| spoon/down | One of the eight stops eating. His candle goes out. |
+| spoon/up | One of them goes on eating. |
+| spoons/<n> | How many are down, 0 to 8. At 8 it is over. |
 | meal/wrap | He wraps a portion while he talks. |
 | cooler/bang | A fist against the cooler door. Repeats. |
-| truce/broken | A gun is up, ours. |
+| supper/<end> | How it ended: drawn, spoons, deal, refused, silent, slipped, late. |
+| truce/broken | It ends because of us. |
 | truce/over | They have finished eating. |
+| camp/run | The mess line runs from the noise. |
+| sign/lean | The sign leaves its feet. |
+| sign/roof | It lies on the roof, over the table. |
+| sign/through | It comes through, with rain and violet light. |
+| sign/down | The rest of it. |
 | booths/tip | Tables go over. |
+| guards/stay | Those who had not put their spoon down keep their seats. |
+| host/out | He comes from behind his flour: somebody's gun is empty, or somebody is in his kitchen. |
+| host/back | He goes back to it. |
+| dust/up | He has cut the sacks open. White cloud, 3.4 m, 13 s. No shot in it, his or yours. |
+| dust/a | One sack. |
+| dust/b | The second. |
+| dust/c | The third. |
+| dust/lit | Somebody has fired into it. |
+| book | His book in the wreck. Hold `use` for 3.5 s. |
+| book/taken | It is in somebody's hands. He gives up. |
+| host/beaten | He sits down and counts. |
 | kitchen/grate | The grille of the service pass comes down. |
 | breakerPin | The bent pin in the cooler door. |
 | cooler/unpin | It is out. |
 | cooler/open | The cook. |
 | cutBand | The strap around the flour. |
-| cases/spill | Flour, on whoever stands there. |
+| cases/spill | Flour, on whoever stands there. His cover is gone. |
 | pullChain | The chain of the hanging rack. |
 | shootLatch | Its latch, with a bullet. |
 | rack/fall | The rack comes down. |
-| host/beaten | He sits down and counts. |
+| stray/horn | Two riders in front of somebody who walks away. |
+| stray/back | He is set down where he came from. |
 | lane/roll | The camp is awake. |
+| camp/riders | Riders leave for the hall, because he was told that somebody is there. |
 | cobbler/divert | The cobbler sends them the wrong way. |
 | meal/load | Her van drives off. |
 | camp/silence | Nobody is there any more. |
+| horn | From far away. |
 | film/caught | The net. The players cannot act from here on. |
+| now/<name> | over, tipped, beaten, cases, rack, cook, wrap: true already. |
 
 ## 04 · Gladiator
 
@@ -655,7 +700,17 @@ Acts: candles, quiet, dark, door, names.
 | alkek/dark | Every candle goes out |
 | alkek/candles | They light them again |
 | alkek/still | It is over. Only wind |
-| blind/chain | The Archivist's chain on the carpet, every 1.3 s while he walks |
+| wick/out | Somebody has snuffed a desk candle |
+| wick/desk | The candle of the brother at the desk. `wick/desk/lit`: he has fetched a new light |
+| wick/kettle | The same, by the coffee bar |
+| wick/maps | The same, on floor 3 |
+| wick/ringer | The same, beside the rope on floor 4 |
+| wick/reader | The same, in the lab |
+| monk/sighs | His candle is out. He sighs and gets up |
+| monk/finds-him | He has found one of his own on the ground |
+| novice/rings | A small handbell on floor 5: they have seen your lamp |
+| blind/near | He is within six metres. Your own heart and breath |
+| blind/cane | The Archivist's iron-shod stick, left, right, while he walks |
 | blind/hears | He stops. He has heard something |
 | blind/lifts | He raises his arm |
 | blind/strikes | A blow with an iron staff |

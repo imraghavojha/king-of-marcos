@@ -832,6 +832,94 @@ def boxleaf(c):
                 c.poly([(x, y), (m[0] + n[0], m[1] + n[1]), e, (m[0] - n[0], m[1] - n[1])], r.choice(["#3a5a2c", "#466834", "#2f4a26", "#55753c"]))
 
 
+# Marks on the ground. Soft edged: their opacity is blended, not cut.
+def soft(c, seed, blobs, alpha, tones, blur=3.0):
+    """Clouds of many soft dots, clear at the rim."""
+    import numpy as np
+    r = random.Random(seed)
+    veil = Image.new("L", c.im.size, 0)
+    d = ImageDraw.Draw(veil)
+    for x, y, q, a in blobs(r):
+        d.ellipse([(x - q) * S, (y - q) * S, (x + q) * S, (y + q) * S], fill=int(255 * a))
+    veil = veil.filter(ImageFilter.GaussianBlur(blur * S))
+    rng = np.random.default_rng(seed)
+    n = np.asarray(Image.fromarray((rng.random((c.h // 2, c.w // 2)) * 255).astype("uint8")).resize(c.im.size, Image.BICUBIC), float) / 255
+    a = np.asarray(veil, float) / 255 * (0.62 + 0.55 * n) * alpha
+    yy, xx = np.mgrid[0:c.im.size[1], 0:c.im.size[0]]
+    rim = np.minimum(np.minimum(xx, c.im.size[0] - 1 - xx) / (c.im.size[0] * 0.04), np.minimum(yy, c.im.size[1] - 1 - yy) / (c.im.size[1] * 0.04)).clip(0, 1)
+    rgb = np.array(Image.new("RGB", (1, 1), tones[0]).getpixel((0, 0)), float) * (0.85 + 0.3 * n[..., None])
+    c.im = Image.fromarray(np.dstack([rgb.clip(0, 255), (a * rim * 255).clip(0, 255)]).astype("uint8"), "RGBA")
+
+
+def oil(i):
+    def blobs(r):
+        out = [(64 + r.gauss(0, 9), 64 + r.gauss(0, 13), r.uniform(12, 25), 1) for _ in range(5)]
+        out += [(64 + r.gauss(0, 24), 64 + r.gauss(0, 30), r.uniform(1.2, 5), r.uniform(.5, 1)) for _ in range(34)]
+        return out
+    return lambda c: soft(c, 40 + i, blobs, 0.86, ["#17150f"], 1.6)
+
+
+for i in range(3):
+    CARDS[f"mark_oil_{i}"] = (128, 128, oil(i))
+
+
+@card(256, 256)
+def mark_arc(c):
+    """Two tyres turning out of a bay: a quarter circle round the lower left corner, darker where the wheel was forced."""
+    def blobs(r):
+        out = []
+        for q in (150, 222):
+            for j in range(210):
+                t = j / 209
+                a = t * math.pi / 2
+                w = 0.75 * math.sin(math.pi * min(1, t * 1.15)) ** 0.6
+                if r.random() < 0.92:
+                    out.append((q * math.cos(a) + r.gauss(0, 1.6), 256 - q * math.sin(a) + r.gauss(0, 1.6), 4.4, w * r.uniform(.6, 1)))
+        return out
+    soft(c, 51, blobs, 0.62, ["#191816"], 1.0)
+
+
+@card(64, 384)
+def mark_tread(c):
+    """Where wheels always roll: a dark, polished band."""
+    soft(c, 52, lambda r: [(32 + r.gauss(0, 5), r.uniform(-10, 394), r.uniform(7, 14), r.uniform(.25, .7)) for _ in range(330)], 0.42, ["#1d1b18"], 3.5)
+
+
+@card(256, 256)
+def mark_dirt(c):
+    """What rain and brooms leave: a brown cloud with no edge."""
+    soft(c, 53, lambda r: [(128 + r.gauss(0, 48), 128 + r.gauss(0, 44), r.uniform(8, 34), r.uniform(.15, .6)) for _ in range(120)], 0.5, ["#2b241b"], 7)
+
+
+@card(384, 64)
+def mark_edge(c):
+    """Silt along a kerb: thick at the lower edge, gone at the upper."""
+    soft(c, 54, lambda r: [(r.uniform(0, 384), 66 - abs(r.gauss(0, 15)), r.uniform(3, 12), r.uniform(.3, .9)) for _ in range(520)], 0.8, ["#2c241a"], 2.4)
+
+
+def worn(c, draw, seed, keep=0.72):
+    """Road paint after eight summers: chipped, thin where tyres cross."""
+    import numpy as np
+    c.im = Image.new("RGBA", c.im.size, (0, 0, 0, 0))
+    c.d = ImageDraw.Draw(c.im)
+    draw(c)
+    a = np.asarray(c.im, float)[..., 3] / 255
+    rng = np.random.default_rng(seed)
+    def cloud(k):
+        return np.asarray(Image.fromarray((rng.random((max(2, c.h // k), max(2, c.w // k))) * 255).astype("uint8")).resize(c.im.size, Image.BICUBIC), float) / 255
+    n = 0.5 * cloud(3) + 0.3 * cloud(9) + 0.3 * cloud(26)
+    a = a * np.clip((n - (1.04 - keep)) * 5 + 0.45, 0, 0.92)
+    rgb = np.ones((*a.shape, 3)) * [196, 190, 172] * (0.86 + 0.2 * cloud(4))[..., None]
+    c.im = Image.fromarray(np.dstack([rgb.clip(0, 255), a * 255]).astype("uint8"), "RGBA")
+
+
+for i in range(2):
+    CARDS[f"mark_line_{i}"] = (32, 400, (lambda i: lambda c: worn(c, lambda c: c.box(5, 3, 22, 394, "#ffffff"), 60 + i, (0.70, 0.58)[i]))(i))
+for i in range(10):
+    CARDS[f"mark_digit_{i}"] = (56, 84, (lambda i: lambda c: worn(c, lambda c: c.text(str(i), 28, 46, 86, "#ffffff", "din"), 70 + i, 0.72))(i))
+CARDS["mark_arrow"] = (120, 300, lambda c: worn(c, lambda c: (c.box(50, 110, 20, 180, "#ffffff"), c.poly([(60, 8), (108, 120), (12, 120)], "#ffffff")), 81, 0.62))
+
+
 for i in range(2):
     def print_(c, i=i):
         """A shod hoof in thin mud: the crescent of the shoe, some of it missing, toe upwards."""

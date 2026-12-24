@@ -11,6 +11,8 @@ export interface Hello {
   name?: string;
   character?: CharacterId;
   mission?: string;
+  /** What the army remembers of this player. See shared/habits.ts. */
+  habits?: number[];
   /** Only for a new room. */
   difficulty?: 'easy' | 'regular' | 'hard';
 }

@@ -149,6 +149,8 @@ export interface MissionContext {
   melee(player?: number): boolean;
   nearest(at: string | Vec3): PlayerState | undefined;
   boss(id: Boss): { id: number; health: number; role: BossRole } | undefined;
+  /** How strong a habit of the players is, 0 to 1, as far as the army knows. From about 0.5 it is one. For a line, or a boss who has studied them. */
+  habit(id: import('../shared/habits.ts').HabitId): number;
   person(id: string): NonNullable<import('../shared/types.ts').Snapshot['people']>[number] | undefined;
   tick: number;
   elapsed: number;
@@ -251,6 +253,10 @@ export interface Pressure {
   bands?: string[];
   /** What a goal is about, when that isn't obvious: an area, a car by its tag, a person. { burn: 'truck', free: 'marshal' } */
   things?: Partial<Record<import('./choice.ts').Goal, string>>;
+  /** False: nothing is noted about how they play here. For a tutorial, or an act that asks for one way of playing. */
+  learn?: boolean;
+  /** Which habits the army answers here: false for none, or a list. Default all. See answers.ts. */
+  answers?: boolean | import('../shared/habits.ts').HabitId[];
 }
 /** A place in the world, an area by name, a point in the metres of a piece that moves, or `u` metres along a line, holding on to it. */
 export type Spot = Place | { on: string; at: Vec3 } | { line: string; u?: number };
@@ -338,6 +344,8 @@ export interface Act {
   done(ctx: MissionContext): boolean;
 }
 export interface Mission {
+  /** What the army has heard about whoever brings no habits of his own: eight numbers from 0 to 100. For yards. */
+  habits?: readonly number[];
   /** Replaces objectives, which must then be empty. */
   acts?: Act[];
   /** Hours of the day that pass in one minute of play. Acts only. */

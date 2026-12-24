@@ -34,14 +34,16 @@ export const players = {
     if (!l || !s) return 'waiting';
     const p = l.state, me = l.position, step = c.state.gaze?.step ?? '', m = (g.__me ??= { t: 0, in: {} }), B = { fire: 1, aim: 2, sprint: 8, use: 128 }, car = s.vehicles[0], v = s.soldiers;
     m.t++; m.in[step] ??= m.t;
-    const since = (m.t - m.in[step]) / 30;
+    
     let wx = 0, wz = 0, want = 0, yaw = null, pitch = 0;
     if (p.vehicle !== null) { g.input.scripted = { moveX: 0, moveY: step ? 0.5 : 0.75, yaw: 0, pitch: 0 }; for (const b of Object.values(B)) g.input.release(b); return `${step} driving ${car.position[2].toFixed(1)}`; }
     if (!step && car.held === undefined) { const x = car.position[0] - me[0], z = car.position[2] - me[2], d = Math.hypot(x, z); if (m.t > 45) { if (d > 2) { wx = x / d; wz = z / d; } else { m.at ??= m.t; if ((m.t - m.at) % 60 < 2) want = B.use; } } }
-    if (step === 'climb' && since > 1 && since < 3.1) {
+    if (p.stunt?.kind === 'climb' && p.stunt.on === 1) m.slab ??= m.t;
+    const turned = m.slab ? (m.t - m.slab) / 30 : -1;
+    if (p.stunt?.kind === 'climb' && turned > 0.7 && turned < 2.9) {
       let near = 99;
       for (let i = 0; i < v.count; i++) { if (v.anim[i] === 21) continue; const x = v.x[i] - me[0], z = v.z[i] - me[2], d = Math.hypot(x, z); if (d < near) { near = d; yaw = Math.atan2(-x, -z); pitch = Math.atan2(v.y[i] + 1.2 - me[1] - 1.5, d); } }
-      if (yaw !== null) { want = B.aim; if (m.t % 15 < 4 && since > 1.5) want |= B.fire; }
+      if (yaw !== null) { want = B.aim; if (m.t % 15 < 4 && turned > 1.3) want |= B.fire; }
     } else if (p.stunt?.kind === 'climb' && step !== 'abyss' && step !== 'break') wz = 1;
     const at = g.view.yaw, moveX = wx * Math.cos(at) - wz * Math.sin(at), moveY = -wx * Math.sin(at) - wz * Math.cos(at);
     let turn = 0, nod = 0;

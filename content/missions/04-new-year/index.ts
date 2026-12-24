@@ -2,7 +2,7 @@ import type { Act, Action, Mission, MissionContext, Prop } from '../../../src/si
 import { ashore, away, below, burning, climbing, evening, field, leaving, OTHERS, PRISONERS, waiting } from './evening.ts';
 import { seated } from './crowd.ts';
 import { camp, ladders } from './camp.ts';
-import { course, LADDER } from './moment.ts';
+import { course, LADDER, big } from './moment.ts';
 import { areas, bowl, doors, east, local, outside, south, start, west, yaw } from './places.ts';
 import { lines } from './lines.ts';
 
@@ -77,8 +77,9 @@ const acts: Act[] = [
     // Its own top, and outside, so that somebody out there is not taken for having left already. Not the bowl: the engine
     // moves on to the furthest act whose ground somebody enters, and this one has to be begun.
     region: ['towerTop', ...AROUND],
-    beacon: (ctx) => (ctx.counters['tm/up'] === undefined ? LADDER : null),
+    beacon: (ctx) => (ctx.big ? null : LADDER),
     quiet: true,
+    big,
     beats: [always(evening, climbing)],
     done: ashore,
   },

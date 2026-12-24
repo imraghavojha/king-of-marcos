@@ -43,6 +43,7 @@ export class Plumes {
     const mat=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false});
     mat.name="plumes"; mat.lights=false;
     const sheets=[loadSheet(ctx,densityUrl),loadSheet(ctx,flowUrl)], [{map:smoke},{map:flow}]=sheets;
+    mat.userData.lean={kind:"plume",map:smoke};
     this.ready=Promise.all(sheets.map(s=>s.ready));
     const state=attribute('phaseHeatFadeFlip','vec4');
     const frame=state.x.floor(), blend=state.x.fract();

@@ -1,11 +1,12 @@
 import * as T from 'three/webgpu';
 import type { ClientContext } from '../../core/context.ts';
-import { nits, particleLight, softEdge, surfaceNoise } from '../../render/api.ts';
+import { particleLight, sceneDistance, softEdge, surfaceNoise } from '../../render/api.ts';
+import { pixelNoise } from '../../render/gpu.ts';
 import { tsl, type Node } from '../../render/tsl.ts';
 import { frame } from '../../render/uniforms.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 
-const { attribute, uv, vec2, vec3, float, smoothstep, positionLocal, positionWorld, cameraPosition, cameraWorldMatrix, normalWorld } = tsl;
+const { Fn, attribute, uv, vec2, vec3, float, smoothstep, positionLocal, positionView, positionWorld, cameraPosition, cameraWorldMatrix } = tsl;
 
 interface Puff { x: number; y: number; z: number; size: number; grow: number; rise: number; dx: number; dz: number; age: number; life: number; alpha: number; tone: number }
 /** Dust and smoke that hang in the light: a low bank that never leaves, smoke off the fires, and what hooves throw up. */
@@ -59,26 +60,58 @@ export class Air {
 }
 
 const DOWN = new T.Vector3(0, -1, 0);
-/** The path of a floodlight through dirty air. A shell that is bright where the eye looks along it and torn by drifting dust. */
+/** The exposure of the ring under two masts, measured there. */
+const FLOODLIT = 0.02;
+/**
+ * The path of a floodlight through dirty air. Not a surface but a volume: for every pixel it asks how much of the shaft the eye
+ * looks through, thick in the middle and nothing at the rim, so it has no wall and no end from anywhere, not even from inside.
+ * The mesh is only the space in which that question is asked. We draw its far side, which is there wherever the camera is.
+ */
 export class Beam {
-  readonly mesh: T.Mesh; private readonly power = tsl.uniform(0) as Node; private readonly axis = tsl.uniform(new T.Vector3(0, -1, 0)) as Node; private readonly long: number; private readonly way = new T.Vector3();
+  readonly mesh: T.Mesh; private readonly power = tsl.uniform(0) as Node;
+  private readonly from = tsl.uniform(new T.Vector3()) as Node; private readonly axis = tsl.uniform(new T.Vector3(0, -1, 0)) as Node; private readonly reach = tsl.uniform(1) as Node;
+  private readonly long: number; private readonly way = new T.Vector3();
   constructor(ctx: ClientContext, from: Vec3, to: Vec3, near = 3.4, far = 15) {
-    const a = new T.Vector3(...from), b = new T.Vector3(...to), length = a.distanceTo(b);
-    this.long = length;
-    const g = new T.CylinderGeometry(near, far, length, 40, 14, true).translate(0, -length / 2, 0);
-    const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending });
+    this.long = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+    const g = new T.CylinderGeometry(near, far, this.long, 40, 1).translate(0, -this.long / 2, 0);
+    const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, depthTest: false, side: T.BackSide, blending: T.AdditiveBlending });
     m.lights = false; m.fog = false;
-    const down: Node = uv().y.oneMinus(), view: Node = cameraPosition.sub(positionWorld).normalize(), edge: Node = normalWorld.dot(view).abs();
-    const p: Node = positionWorld, drift: Node = surfaceNoise(vec2(p.x.add(p.z.mul(0.6)).mul(0.021).add(frame.time.mul(0.004)), p.y.mul(0.034).sub(frame.time.mul(0.006)))).r, fine: Node = surfaceNoise(vec2(p.z.mul(0.06), p.y.mul(0.08).add(frame.time.mul(0.01)))).g;
-    m.colorNode = nits(vec3(0.8, 0.9, 1), this.power.mul(smoothstep(0.93, 0.6, this.axis.dot(view).abs())).mul(edge.pow(2.2)).mul(down.add(0.05).pow(-0.55)).mul(smoothstep(0.66, 0.12, down)).mul(smoothstep(0, 0.16, down)).mul(drift.mul(0.9).add(0.2)).mul(fine.mul(0.35).add(0.8)));
-    m.opacityNode = softEdge(3).mul(float(0.5));
+    m.colorNode = this.look(near, far, ctx.tier === 'low' ? 5 : 10);
     this.mesh = new T.Mesh(g, m); this.mesh.renderOrder = 16; this.mesh.name = 'Arena beam'; this.mesh.frustumCulled = false;
-    this.mesh.position.copy(a); this.mesh.quaternion.setFromUnitVectors(new T.Vector3(0, -1, 0), b.sub(a).normalize());
-    this.axis.value.copy(b).normalize();
     ctx.scene.add(this.mesh);
+    this.aim(from, to);
+  }
+  private look(near: number, far: number, steps: number): Node {
+    return Fn(() => {
+      const ray: Node = positionWorld.sub(cameraPosition).toConst(), out: Node = ray.length().toConst(), dir: Node = ray.div(out).toConst();
+      const o: Node = cameraPosition.sub(this.from).toConst(), os: Node = o.dot(this.axis).toConst(), ds: Node = dir.dot(this.axis).toConst(), k: Node = float(far - near).div(this.reach).toConst();
+      // Where the line of sight comes in through the side of the cone. Looking steeply up it, it comes in through the open end.
+      const r0: Node = k.mul(os).add(near).toConst(), a0: Node = float(1).sub(ds.mul(ds).mul(k.mul(k).add(1))).toConst(), a: Node = a0.abs().lessThan(1e-4).select(1e-4, a0).toConst();
+      const b: Node = o.dot(dir).sub(os.mul(ds)).sub(k.mul(ds).mul(r0)).toConst(), c: Node = o.dot(o).sub(os.mul(os)).sub(r0.mul(r0)).toConst(), disc: Node = b.mul(b).sub(a.mul(c)).toConst();
+      const side: Node = disc.lessThan(0).or(a.lessThan(0).and(ds.lessThan(0))).select(0, b.negate().sub(disc.max(0).sqrt()).div(a));
+      const flat: Node = ds.abs().lessThan(1e-4).select(1e-4, ds).toConst(), ends: Node = os.negate().div(flat).min(this.reach.sub(os).div(flat));
+      const start: Node = side.max(ends).clamp(0, out).toConst();
+      // Whatever stands in it cuts it short.
+      const wall: Node = sceneDistance().mul(out).div(positionView.z.negate().max(0.01)), stop: Node = out.min(wall).max(start).toConst(), part: Node = stop.sub(start).div(steps).toConst();
+      const sum: Node = float(0).toVar(), skip: Node = pixelNoise().toConst();
+      for (let i = 0; i < steps; i++) {
+        const at: Node = o.add(dir.mul(start.add(part.mul(skip.add(i))))).toConst(), s: Node = at.dot(this.axis).toConst(), r: Node = k.mul(s).add(near).max(0.1).toConst();
+        const rim: Node = at.dot(at).sub(s.mul(s)).max(0).div(r.mul(r)).oneMinus().max(0), u: Node = s.div(this.reach).clamp().toConst(), wide: Node = float(near).div(r);
+        const dust: Node = surfaceNoise(vec2(at.x.add(at.z.mul(0.6)).mul(0.019).add(frame.time.mul(0.004)), at.y.mul(0.03).sub(frame.time.mul(0.006)).add(at.z.mul(0.008)))).r;
+        sum.addAssign(rim.mul(rim).mul(wide.mul(wide)).mul(smoothstep(0, 0.09, u)).mul(u.oneMinus().pow(1.6)).mul(dust.mul(1.1).add(0.3)));
+      }
+      // An eye that has opened for firelight would make a white wedge of it. So it gains nothing beyond the exposure it was made for.
+      const seen: Node = sum.mul(part).mul(this.power).mul(0.2).mul(frame.exposure.min(FLOODLIT)).toConst();
+      return vec3(0.8, 0.9, 1).mul(seen).div(seen.mul(2).add(1));
+    })();
   }
   /** Turns it to another place, for a lamp that is on its way down. */
-  aim(from: Vec3, to: Vec3) { this.way.set(to[0] - from[0], to[1] - from[1], to[2] - from[2]); const l = this.way.length() || 1; this.axis.value.copy(this.way).divideScalar(l); this.mesh.position.set(...from); this.mesh.scale.set(1, l / this.long, 1); this.mesh.quaternion.setFromUnitVectors(DOWN, this.way.divideScalar(l)); }
+  aim(from: Vec3, to: Vec3) {
+    this.way.set(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+    const l = this.way.length() || 1;
+    this.way.divideScalar(l); this.from.value.set(...from); this.axis.value.copy(this.way); this.reach.value = l;
+    this.mesh.position.set(...from); this.mesh.scale.set(1, l / this.long, 1); this.mesh.quaternion.setFromUnitVectors(DOWN, this.way);
+  }
   set(value: number) { this.power.value = value; this.mesh.visible = value > 0.01; }
   dispose() { this.mesh.removeFromParent(); this.mesh.geometry.dispose(); (this.mesh.material as T.Material).dispose(); }
 }

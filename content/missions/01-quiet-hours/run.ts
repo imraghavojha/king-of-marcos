@@ -1,4 +1,5 @@
 import type { Block, CourseDef, Key, Piece } from '../../../src/shared/course.ts';
+import { newMotion } from '../../../src/shared/movement.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { launch } from '../../../src/sim/combat.ts';
 import { anim } from '../../../src/sim/state.ts';
@@ -399,4 +400,24 @@ export function run(c: C) {
   });
   // Five seconds with everybody at the door, or nine with one of them. Nobody has to wait for a friend who has gone to make tea.
   if (c.big === 'lot' && up(c).some(atDoor)) c.counters['run/knock'] = (c.counters['run/knock'] ?? 0) + (up(c).every(atDoor) ? 1.8 : 1);
+}
+/** Whoever was miles away when the horn went is found by riders and runs until he is back at the pool, where everybody is running. */
+export function drivenHome(c: C) {
+  const g = host(c);
+  g.s.players.forEach((p, i) => {
+    const seat = g.s.vehicles.find((v) => v.occupants.includes(p.id));
+    if (seat) seat.occupants.splice(seat.occupants.indexOf(p.id), 1);
+    const x = 3527 + (i % 2) * 1.6,
+      z = -311 + (i >> 1) * 1.6;
+    p.position = [x, g.world.groundHeight(x, z, -31), z];
+    p.velocity = [0, 0, 0];
+    p.vehicle = null;
+    p.health = Math.max(45, Math.min(p.health, 70));
+    p.stance = 'stand';
+    delete p.stunt;
+    p.motion = newMotion();
+    p.yaw = Math.atan2(x - court(-6, 9)[0], z - court(-6, 9)[2]);
+    g.events.push({ type: 'brought', player: p.id, yaw: p.yaw });
+  });
+  c.counters['run/lost'] = 0;
 }

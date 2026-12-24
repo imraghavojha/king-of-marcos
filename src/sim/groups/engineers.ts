@@ -1,0 +1,181 @@
+import { anim as A, counter, unit as U } from '../state.ts';
+import { spawn } from '../army.ts';
+import { ignite } from '../combat.ts';
+import { dissolve, registerPlan, type Band, type Plan } from '../bands.ts';
+import { carry, down, face, flanked, front, gathered, line, off, reached, spot, step, target, type Front } from './ground.ts';
+
+// Two men hammer, others hold shields before them. When two wooden walls stand, crossbows shoot from behind them, and
+// the next pair goes up nearer. Nothing flies before that: the hammering is the warning. Whoever gets to the hammers
+// from the side ends it, and whatever stands by then is his. Sent to a car, they pile wood round it and light it.
+
+interface State extends Front {
+  /** The walls that stand: slot and id. */
+  works: [slot: number, id: number][];
+  built: number;
+  /** Blows of the hammer on the next one, in ticks of one man. */
+  work: number;
+  beside: number;
+  volleys: number;
+  /** Something they built is gone. */
+  lost: boolean;
+  loose: boolean;
+}
+const FAR = 17,
+  /** From something that burns. */
+  SAFE = 6.5,
+  NEARER = 5,
+  MOST = 4,
+  /** Ticks for two men. */
+  WORK = { easy: 210, regular: 165, hard: 135 },
+  VOLLEY = 110,
+  OPEN = 50,
+  PAUSE = 60,
+  /** Ticks to come up into the gap. The bolt is a whole warning later. */
+  UP = 25;
+const post = (c: Band) => c.goal !== 'kill';
+/** Left of the gap, right of it. Where they stay, the next two go outside of those. */
+const site = (c: Band, s: State): [number, number] => {
+  const k = s.built,
+    side = k & 1 ? 1 : -1;
+  return spot(s, side * (1.75 + (post(c) ? (k >> 1) * 2.4 : 0)), 1.2);
+};
+
+const engineers: Plan<State> = {
+  id: 'engineers',
+  roles: [
+    { id: 'hammer', units: ['engineer'], least: 1, most: 2 },
+    { id: 'bow', units: ['crossbowman'], most: 3 },
+    { id: 'cover', units: ['pavise', 'manAtArms', 'levy'] },
+  ],
+  begin(c) {
+    carry(c);
+    return { ...front(c), works: [], built: 0, work: 0, beside: 0, volleys: 0, lost: false, loose: false };
+  },
+  think(c, s) {
+    const { g } = c,
+      a = g.s.army,
+      v = a.view,
+      p = c.player.position,
+      to = target(c, s);
+    if (!to || (s.stuck > 48 && !s.built)) {
+      c.enter('loose');
+      return dissolve(g, c.data, false);
+    }
+    if (s.works.some(([i, id]) => v.id[i] !== id || !(a.hp[i] > 0))) s.lost = true;
+    s.loose = !s.built && c.phase !== 'build' && !gathered(c, s);
+    if (s.loose) return;
+    s.beside = s.built && flanked(g, s, 7) ? s.beside + 1 : 0;
+    if (c.phase === 'form') {
+      face(s, p[0], p[2], 0.3);
+      if (c.age > 60) c.enter('go');
+      return;
+    }
+    if (c.phase === 'go') {
+      face(s, p[0], p[2], 0.12);
+      const left = off(s, to[0], to[2]) - (post(c) ? (c.goal === 'burn' ? 2.5 : 0.5) : s.built < 2 ? FAR : FAR - NEARER);
+      if (left > 0.3 && s.stuck < 24) s.stuck = step(g, s, to[0], to[2], Math.min(0.3, left)) ? 0 : s.stuck + 1;
+      else if (s.built < MOST) {
+        reached(c, s, to);
+        c.enter('build');
+      } else c.enter('wait');
+      return;
+    }
+    if (c.phase === 'build') {
+      const [x, z] = site(c, s);
+      for (const i of c.in('hammer')) if (!a.stun[i] && !a.hold[i] && Math.hypot(v.x[i] - x, v.z[i] - z) < 1.3) s.work += 5;
+      if (s.work && c.age % 15 < 5) g.events.push({ type: 'mission', id: g.mission.id, phase: 'garage/picks/group', at: [x, s.y + 0.8, z] });
+      if (s.work < 2 * WORK[g.s.difficulty]) return;
+      s.work = 0;
+      if (c.goal === 'burn') {
+        c.enter('light');
+        return;
+      }
+      const first = v.count;
+      if (first < v.id.length) spawn(g, { unit: 'mantlet', at: [x, s.y, z], yaw: s.yaw, fixed: true, group: 'works' });
+      if (v.count > first) {
+        // Planks that somebody put down. They stand, burn and stop bolts, for him as well. Nobody has to be shot for them.
+        v.flags[first] |= 16;
+        s.works.push([first, v.id[first]]);
+      }
+      s.built++;
+      g.events.push({ type: 'mission', id: g.mission.id, phase: 'band/engineers/built', at: [x, s.y + 1, z] });
+      counter(g.s, 'band/engineers/built');
+      if (s.built % 2 === 0) c.enter('wait');
+      return;
+    }
+    if (c.phase === 'light') {
+      // Everybody back first. Whoever sees them run from it has a moment to drive it away.
+      const d = Math.max(0.1, off(s, to[0], to[2]));
+      if (d < SAFE) step(g, s, s.x + ((s.x - to[0]) / d) * 2, s.z + ((s.z - to[2]) / d) * 2, 0.55);
+      if (c.age > 75) {
+        ignite(g, [to[0], to[1], to[2]], 2.4);
+        c.enter('burn');
+      }
+      return;
+    }
+    if (c.goal === 'burn' && c.phase === 'burn') {
+      // Fire does nothing to a car that can be driven. This one takes seven seconds, and driving off saves it.
+      const o = c.data.about,
+        car = o && 'car' in o ? g.s.vehicles.find((x) => x.tag === o.car) : undefined,
+        fire = g.s.fires.some((f) => car && Math.hypot(f.position[0] - car.position[0], f.position[2] - car.position[2]) < 3);
+      if (car && fire) {
+        if (!s.work) s.work = car.health;
+        car.health = Math.max(0, car.health - s.work / 40);
+        if (car.health) return;
+      }
+      // Done, or gone. Now they are here, and here they stay.
+      s.work = 0;
+      c.data.goal = 'hold';
+      c.data.about = null;
+      s.home = [s.x, s.y, s.z];
+      return;
+    }
+    if (c.phase === 'volley' && c.age > VOLLEY) c.enter('open');
+    else if (c.phase === 'open' && c.age > OPEN) c.enter('wait');
+    else if ((c.phase === 'wait' || c.phase === 'burn') && c.age > PAUSE) {
+      if (c.in('bow').length && s.volleys <= s.built / 2 && off(s, p[0], p[2]) < 30) {
+        s.volleys++;
+        c.enter('volley');
+      } else if (s.built < MOST) c.enter('go');
+      else s.volleys = 0;
+    }
+  },
+  place(c, i, s, out) {
+    if (s.loose) return false;
+    const at = c.phase === 'build',
+      out_ = c.phase === 'volley' || c.phase === 'open';
+    out.yaw = s.yaw;
+    out.pace = 3;
+    if (c.is(i, 'hammer')) {
+      const n = line(c, s, 'hammer').indexOf(i);
+      if (at) {
+        // Behind the wood, one at each end.
+        const [x, z] = site(c, s);
+        out.x = x + Math.cos(s.yaw) * (n ? 0.5 : -0.5) + Math.sin(s.yaw) * 0.65;
+        out.z = z - Math.sin(s.yaw) * (n ? 0.5 : -0.5) + Math.cos(s.yaw) * 0.65;
+        if (Math.hypot(out.x - c.g.s.army.view.x[i], out.z - c.g.s.army.view.z[i]) < 0.8) out.anim = A.operate;
+      } else [out.x, out.z] = s.built ? spot(s, n ? 1.7 : -1.7, -0.6) : c.in('cover').length > 1 ? spot(s, n ? 0.4 : -0.4, -0.6) : spot(s, 0, n ? -1.3 : -0.5);
+    } else if (c.is(i, 'bow')) {
+      const men = line(c, s, 'bow'),
+        n = men.indexOf(i) - (men.length - 1) / 2;
+      // They come up into the gap to shoot, and go back again.
+      [out.x, out.z] = spot(s, n * 0.8, out_ ? 0.8 : -1.8);
+      out.anim = c.g.s.army.delay[i] ? A.reload : A.kneel;
+    } else {
+      const men = line(c, s, 'cover'),
+        n = men.indexOf(i) - (men.length - 1) / 2;
+      if (at) {
+        const [x, z] = site(c, s);
+        out.x = x + Math.cos(s.yaw) * n * 0.85 - Math.sin(s.yaw) * 0.7;
+        out.z = z - Math.sin(s.yaw) * n * 0.85 - Math.cos(s.yaw) * 0.7;
+      } else [out.x, out.z] = spot(s, out_ && s.built ? (n < 0 ? -1.9 : 1.9) + n * 0.4 : n * 0.8, s.built ? 0.2 : 0.6);
+      if (c.g.s.army.view.shield[i]) out.anim = A.shieldWall;
+    }
+  },
+  strikes: (c, i) =>
+    c.is(i, 'bow')
+      ? c.phase === 'volley' && c.age >= UP && !(c.in('bow').length > 1 && c.spoils(i, (c.data.state as State).volleys + 10 * (c.data.state as State).built))
+      : c.is(i, 'cover') && c.g.s.army.view.unit[i] !== U.pavise && c.far(i) < 3.6,
+  broken: (c, s) => s.lost || s.beside > 9 || c.men.length < s.of * 0.45 || down(c, c.in('hammer')) > 1,
+};
+registerPlan(engineers);

@@ -104,7 +104,7 @@ async function main() {
   if (!missions.length || missions.includes('')) { console.error(`Which mission? npm run lab -- 01, or all\n${names.join('\n')}`); process.exit(2); }
 
   const all = missions.length > 2, who = option('who', players.join()).split(',') as Who[], seeds = Number(option('seeds', all ? '1' : '3')), minutes = Number(option('minutes', all ? '2' : '3')), finish = Number(option('finish', all ? '15' : '25')), budget = Number(option('budget', all ? '330' : '55')) * 1000;
-  if (who.some((w) => w !== 'control' && !players.includes(w))) { console.error(`Players: ${players.join(', ')}`); process.exit(2); }
+  if (who.some((w) => w !== 'control' && w !== 'quiet' && !players.includes(w))) { console.error(`Players: ${players.join(', ')}, quiet`); process.exit(2); }
   // The control plays without misbehaving first. If it cannot finish either, the fault is not the misbehaviour.
   // Every mission gets its first games before any gets its last ones, so that a short run still says something about all.
   // With many missions the time runs out before the games do. The players take turns, and the next run goes on where this one stopped.
@@ -114,8 +114,11 @@ async function main() {
   const jobs: Job[] = missions.map((mission) => ({ mission, who: 'control', seed: 1, minutes, finish, brief: all }));
   // A big moment must be impossible to miss. Everybody who tries to comes right after the controls.
   if (!args.includes('--who')) {
-    const [{ hasMoment, bigActs }, { loadMission }, { HABITS }] = await Promise.all([import('../../src/lab/adapter.ts'), import('../../content/missions/index.ts'), import('./moments.ts')]);
-    for (const mission of missions) { const m = await loadMission(mission), own = bigActs(m); if (hasMoment(m)) for (const act of own.length ? own : [undefined]) for (const habit of HABITS) jobs.push({ mission, who: `moment, ${habit}`, seed: 1, minutes, finish, brief: all, ...(act && { act }) }); }
+    const [{ hasMoment, bigActs, hasAlarm }, { loadMission }, { HABITS }] = await Promise.all([import('../../src/lab/adapter.ts'), import('../../content/missions/index.ts'), import('./moments.ts')]);
+    for (const mission of missions) { const m = await loadMission(mission), own = bigActs(m);
+      // Where an alarm can be avoided somebody has to try.
+      if (hasAlarm(m)) for (let seed = 1; seed <= (all ? 2 : 4); seed++) jobs.push({ mission, who: 'quiet', seed, minutes, finish, brief: all });
+      if (hasMoment(m)) for (const act of own.length ? own : [undefined]) for (const habit of HABITS) jobs.push({ mission, who: `moment, ${habit}`, seed: 1, minutes, finish, brief: all, ...(act && { act }) }); }
   }
   for (let seed = 1; seed <= seeds; seed++) for (let n = 0; n < others.length; n++) for (const [i, mission] of missions.entries()) jobs.push({ mission, who: others[(n + i + turn) % others.length], seed, minutes, finish, brief: all });
   const folder = mkdtempSync(join(tmpdir(), 'king-of-marcos-games-')), results: Result[] = [], broken: Broken[] = [], asked = Date.now();
@@ -204,11 +207,13 @@ async function tell(mission: string, results: Result[], broken: Broken[], build:
   for (const w of whoRows) say(`${w.who.padEnd(26)}${w.finished.padEnd(10)}${String(w.accident || '').padEnd(12)}${w.quiet.padStart(8)}${w.kbps.padStart(7)}${w.ms.padStart(9)}   ${w.rules}`);
   for (const b of broken) say(`did not run: ${b.job.who ?? ''} ${b.job.seed ?? ''} ${b.error.split('\n').slice(0, 2).join(' ')}`);
   if (doubt) say(doubt);
+  const hush = results.flatMap((r) => (r.hush ? [`quiet ${r.job.seed}: ${r.hush.finished ? 'finished' : `got as far as "${r.reached}"`} after ${clock(r.hush.seconds * 30)}, ${r.hush.loud.length ? `loud ${r.hush.loud.length}x: ${r.hush.loud.slice(0, 6).map((l) => `${clock(l.at * 30)} in "${l.act}" ${l.why} (${l.doing}, at ${l.place.map(Math.round).join(', ')})`).join('; ')}` : 'never loud'}. Waited ${r.hush.did.waits}, froze ${r.hush.did.freezes}, threw ${r.hush.did.throws}, knife ${r.hush.did.knives}, took a risk ${r.hush.did.dares}`] : []));
+  hush.forEach(say);
   problems.forEach((p, i) => say(`${String(i + 1).padStart(3)}  ${p.rule.padEnd(20)}${p.act.slice(0, 26).padEnd(28)}${`${p.games} games`.padEnd(10)}${p.what}   (${p.at.map(Math.round).join(', ')}) ${clock(p.tick)} ${p.r.job.who} ${p.r.job.seed}`));
 
   const cell = (text: string) => text.replace(/\|/g, '/').replace(/\n/g, ' ');
   const list = [
-    `# What the lab found`, ``, `Written by \`npm run lab\`, overwritten each time. ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC, build ${build}. ${results.length} games, ${won} finished${chance ? `, ${chance} of them by accident` : ''}${late ? `, ${late} were still getting on when the time was up` : ''}.${control ? ` The well-behaved control ${good(control) ? 'finished' : `got as far as "${control.reached}"`}.` : ''}`, ...(doubt ? ['', doubt] : []), ``,
+    `# What the lab found`, ``, `Written by \`npm run lab\`, overwritten each time. ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC, build ${build}. ${results.length} games, ${won} finished${chance ? `, ${chance} of them by accident` : ''}${late ? `, ${late} were still getting on when the time was up` : ''}.${control ? ` The well-behaved control ${good(control) ? 'finished' : `got as far as "${control.reached}"`}.` : ''}`, ...(doubt ? ['', doubt] : []), ``, ...(hush.length ? ['Somebody who tries to get through unheard:', '', ...hush.map((h) => `- ${h}`), ''] : []),
     ...(problems.length ? ['| | Rule | Act | What | Where | When | Games | Report |', '|---|---|---|---|---|---|---|---|', ...problems.map((p, i) => `| ${i + 1} | ${p.rule} | ${cell(p.act)} | ${cell(p.what)} | ${p.at.map(Math.round).join(', ')} | ${clock(p.tick)} ${p.r.job.who} ${p.r.job.seed} | ${p.games} | ${p.report ?? ''} |`)] : ['Nothing. Every game kept every rule.']),
     ...(broken.length ? ['', ...broken.map((b) => `- Did not run: ${b.job.who ?? 'the map'} ${b.job.seed ?? ''}: ${cell(b.error.split('\n').slice(0, 2).join(' '))}`)] : []),
     ``, `Watch one: open \`/?lab\` on this computer and click it, or \`node tools/lab/watch.mjs <report>\`. Map: \`reports/maps/${mission}.svg\`. Again: \`npm run lab -- ${mission}\`.`, ``,

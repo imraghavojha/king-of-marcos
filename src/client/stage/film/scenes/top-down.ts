@@ -38,7 +38,8 @@ function coffee(root: T.Group): SetPiece {
   const sleeve = [[0.0322, 0.03], [0.0385, 0.092]].map(([x, y]) => new T.Vector2(x, y));
   const part = (g: T.BufferGeometry, m: T.Material, y = 0) => { const mesh = new T.Mesh(g, m); mesh.position.y = y; mesh.castShadow = mesh.receiveShadow = true; cup.add(mesh); return mesh; };
   const white = paint(0xe9e4d8, 0.8), card = paint(0x8f6a48, 0.95), dark = new T.MeshStandardNodeMaterial({ color: 0x1d0f08, roughness: 0.08 }), shine = new T.MeshStandardNodeMaterial({ color: 0x9a7152, roughness: 0.1 });
-  white.side = card.side = T.DoubleSide;
+  // Two-sided things dissolve close to the lens unless they say otherwise, and this one is all about being close.
+  white.side = card.side = T.DoubleSide; white.userData.nearFade = card.userData.nearFade = false;
   part(new T.LatheGeometry(profile, 48), white);
   part(new T.LatheGeometry(sleeve, 48), card);
   const level = part(new T.CircleGeometry(0.0368, 48), dark, 0.094); level.rotation.x = -Math.PI / 2;

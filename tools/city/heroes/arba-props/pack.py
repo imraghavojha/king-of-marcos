@@ -5,7 +5,7 @@ library.bin    vertices of 32 bytes (position f32 x3, normal i8 x4, uv f32 x2, t
 colour.bc7     512 x 512 per layer with all mips: sRGB colour, opacity
 surface.bc7    normal x y, roughness, occlusion
 Tint is the square root of the linear colour / 4, and in its last byte the square root of nits / 1200. Info is layer, metal, occlusion, and flags:
-1 lit with the small lamps, 2 with the big ones, 4 see-through, 8 takes the tint of its place.
+1 lit with the small lamps, 2 with the big ones, 4 see-through, 8 takes the tint of its place, 16 a soft mark on the ground.
 """
 import hashlib
 import json
@@ -205,7 +205,7 @@ def main():
             im = pictures[key].resize((iw, ih), Image.LANCZOS)
             a = np.asarray(im, np.uint8).copy()
             b = np.dstack([np.full((ih, iw), 128, np.uint8)] * 2 + [np.full((ih, iw), 60 if key.startswith("screen") or key in ("mirror", "tv_news") else 90 if key[:3] in ("can", "tin") else 170, np.uint8), np.full((ih, iw), 255, np.uint8)])
-            if a[..., 3].min() < 200:
+            if a[..., 3].min() < 200 and not key.startswith("mark_"):
                 solid = a[..., 3:] > 60
                 edge_ = a[..., :3][solid[..., 0]].mean(0)
                 a[..., :3] = np.where(solid, a[..., :3], edge_)
@@ -274,6 +274,8 @@ def main():
                             arm = np.asarray(Image.open(spec["arm"]).convert("RGB").resize((256, 256)))
                             uv = np.clip(t.reshape(-1, 2), 0, 1)
                             metal = arm[(255 - uv[:, 1] * 255).astype(int), (uv[:, 0] * 255).astype(int), 2] / 255 * 0.35
+                    elif key.startswith("mark_"):
+                        flags |= 16
                     elif key == "fir" or key == "boxleaf" or key.startswith("hoof"):
                         flags |= 4
                         cut |= tri
@@ -303,7 +305,7 @@ def main():
             total[0] += len(flat)
             total[1] += len(idx)
         P = z["p0"]
-        names[name] = dict(lods=lods, low=[round(float(v), 3) for v in P.min(0)], high=[round(float(v), 3) for v in P.max(0)])
+        names[name] = dict(lods=lods, **({"mark": 1} if any(k == "card" and key.startswith("mark_") for k, key, _ in parts) else {}), low=[round(float(v), 3) for v in P.min(0)], high=[round(float(v), 3) for v in P.max(0)])
     blob = b"".join(verts)
     (HERE / "library.bin").write_bytes(blob + b"".join(index))
     jobs = [(A[i], "a") for i in range(count)] + [(B[i], "b") for i in range(count)]

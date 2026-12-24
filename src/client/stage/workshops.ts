@@ -89,4 +89,10 @@ export const workshops = {
     for (const a of [0.6, 2.7, 4.8]) p.rod(0x9a855c, [0, 6.4, 0], [Math.cos(a) * 3.4, 0, Math.sin(a) * 3.4], 0.03);
     p.box(oak, [0.35, 1.05, 0], [0.3, 0.09, 0.09]); for (let i = 0; i < 6; i++) p.ring(0x9a855c, [0.34, 0.98 + i * 0.03, 0], 0.2, 0.2, [1.57, 0, 0]);
   },
+  /** A steel railing along one flight, 3.8 m long, 1.77 m down towards +x. Mission 13. */
+  flightRail(p: Part) {
+    const y = (x: number) => ((1.9 - x) / 3.8) * 1.77;
+    for (const h of [0.35, 0.68, 1.02]) p.rod(h > 1 ? tar : iron, [-1.9, y(-1.9) + h, 0], [1.9, y(1.9) + h, 0], h > 1 ? 0.05 : 0.026);
+    for (let i = 0; i < 5; i++) { const x = -1.9 + i * 0.95; p.rod(iron, [x, y(x), 0], [x, y(x) + 1.02, 0], 0.042); }
+  },
 };

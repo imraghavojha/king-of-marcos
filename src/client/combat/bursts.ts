@@ -62,7 +62,7 @@ class Sheet {
     const toSun=smoothstep(-.05,.62,through).mul(.86).add(.14);
     const lit=api?api.smokeLight(tint,toSun):tint.mul(through.mul(1.2).add(.15));
     const mat=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false});
-    mat.name=`burst ${kind}`; mat.lights=false;
+    mat.name=`burst ${kind}`; mat.lights=false; mat.userData.lean={kind:kind==='fire'?'fireball':'burst',map:sheet.map};
     if(kind==='fire') {
       // White, yellow, orange, a dull red in the folds. Display values, so a fire is as hot at noon as at night.
       const h=gas.b.mul(state.y).toConst();

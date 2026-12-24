@@ -114,13 +114,13 @@ test('every scene with a set is built while its own mission loads', async () => 
     for (const m of readFileSync(`content/missions/${mission.name}/${f}`, 'utf8').matchAll(/film\/(\w+)/g)) if (dressed.has(live.get(m[1])!)) assert.ok(sets[mission.name]?.includes(m[1]), `${mission.name}: ${m[1]} is missing in SETS`);
 });
 test('a long look brings the subject closer, a glance or a step does not', async () => {
-  const { Gaze, regard, framing } = await import('../../../src/client/stage/film/gaze.ts'), { ctx } = stage(), horse = { id: 'horse', at: [10, -5, -18] as [number, number, number], size: 6 }, clear = () => true;
+  const { Gaze, regard, framing, hidden } = await import('../../../src/client/stage/film/gaze.ts'), { ctx } = stage(), horse = { id: 'horse', at: [10, -5, -18] as [number, number, number], size: 6 }, clear = () => true;
   const l = ctx.local as unknown as { yaw: number; pitch: number; zoom: number; state: { velocity: number[]; stance: string; vehicle: null } }; l.state.velocity = [0, 0, 0]; l.state.vehicle = null; l.zoom = 0; l.yaw = 0; l.pitch = Math.atan2(-7, 23);
   ctx.camera.position.set(10, 2, 5); const gaze = new Gaze(); gaze.subjects = [horse];
   const run = (seconds: number) => { for (let i = 0; i < seconds * 30; i++) { ctx.camera.fov = 60; gaze.update(1 / 30, ctx, true, clear); gaze.apply(ctx); } return ctx.camera.fov; };
   assert.equal(run(0.4), 60, 'a glance'); assert.ok(run(5) < 25, 'the lens has gone in'); assert.equal(gaze.at, 'horse');
   let last = ctx.camera.fov, most = 0; l.state.velocity = [1, 0, 0]; for (let i = 0; i < 90; i++) { run(1 / 30); most = Math.max(most, Math.abs(ctx.camera.fov - last)); last = ctx.camera.fov; } assert.equal(last, 60, 'a step ends it'); assert.ok(most < 3.5, `no jump, ${most.toFixed(1)}`);
-  assert.equal(regard([horse], [10, 2, 5], 1.2, 0, null, clear), null, 'not beside the view'); assert.equal(regard([horse], [10, 2, 5], 0, -0.3, null, () => false), null, 'not through a wall'); assert.ok(framing(6, 24) < 16 + 4);
+  assert.equal(regard([horse], [10, 2, 5], 1.2, 0, null, clear), null, 'not beside the view'); assert.equal(regard([horse], [10, 2, 5], 0, -0.3, null, () => false), null, 'not through a wall'); assert.ok(framing(6, 24) < 16 + 4); assert.ok(hidden([0, 1.6, 3], [0, 1.4, -9], [0, 1.35, 0]) && !hidden([0.6, 1.6, 3], [2, 1.4, -9], [0, 1.35, 0]), 'his own back');
 });
 test('a walk keeps the player\'s camera on its own line, closer, and gives everything back', async () => {
   const { Walks } = await import('../../../src/client/stage/film/walk.ts'), { render } = await import('../../../src/client/render/api.ts'), { ctx } = stage(), walks = new Walks(), usual = render.grade;

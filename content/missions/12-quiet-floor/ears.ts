@@ -5,7 +5,7 @@ import { anim } from '../../../src/sim/state.ts';
 import type { Land } from '../../../src/sim/land.ts';
 import { WEAPON_STATS } from '../../../src/shared/weapons.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, BROTHERS, COPYISTS, type Brother } from './places.ts';
+import { areas, BROTHERS, COPYISTS, WICKS, type Brother } from './places.ts';
 import { lines } from './lines.ts';
 
 // Who hears what, and what he does about it. A sound never rings the bell. A man does, and he can be stopped.
@@ -35,14 +35,29 @@ const hears = (at: Vec3, s: Sound) => {
   const storeys = Math.abs(s.at[1] - at[1]);
   return storeys < 2.6 ? flat(at, s.at) < s.reach : s.reach > 25 && storeys < 7 && flat(at, s.at) < s.reach * 0.5;
 };
-/** Straight ahead, not far, and by the light he sits in himself. */
-function sees(c: C, i: number): PlayerState | undefined {
+/** Whoever stands up holds the lamp up. Whoever crouches has a hand round it. It shows him the way, and everybody else where he is. */
+export const lampUp = (p: PlayerState) => p.stance !== 'crouch' && p.stance !== 'slide';
+/** Straight ahead. By the light of his own candle he sees four metres, a lamp that somebody holds up he sees at thirteen. */
+export function sees(c: C, i: number, far = 13): PlayerState | undefined {
   const g = host(c), v = g.s.army.view;
   return c.players.find((p) => {
     const dx = p.position[0] - v.x[i], dz = p.position[2] - v.z[i], d = Math.hypot(dx, dz);
-    if (!(p.health > 0) || Math.abs(p.position[1] - v.y[i]) > 2 || d > (p.stance === 'crouch' ? 4.5 : 9)) return false;
-    return (d < 1.2 || -dx * Math.sin(v.yaw[i]) - dz * Math.cos(v.yaw[i]) > d * 0.45) && !g.world.covered(v.x[i], v.y[i] + 1.5, v.z[i], p.position[0], p.position[1] + 1.1, p.position[2]);
+    if (!(p.health > 0) || Math.abs(p.position[1] - v.y[i]) > 2 || d > (lampUp(p) ? far : 4)) return false;
+    return (d < 1.1 || -dx * Math.sin(v.yaw[i]) - dz * Math.cos(v.yaw[i]) > d * 0.5) && !g.world.covered(v.x[i], v.y[i] + 1.5, v.z[i], p.position[0], p.position[1] + (lampUp(p) ? 1.3 : 0.8), p.position[2]);
   });
+}
+/** A brother on the ground whom nobody has found yet. */
+function body(c: C, i: number): Vec3 | undefined {
+  const g = host(c), a = g.s.army, v = a.view;
+  for (const b of BROTHERS) {
+    const k = slot(c, 'monk/' + b.id);
+    if (k < 0 || k === i || a.hp[k] > 0 || c.counters['found/' + b.id] || Math.abs(v.y[k] - v.y[i]) > 2) continue;
+    const dx = v.x[k] - v.x[i], dz = v.z[k] - v.z[i], d = Math.hypot(dx, dz);
+    if (d > 8 || (d > 1.5 && -dx * Math.sin(v.yaw[i]) - dz * Math.cos(v.yaw[i]) < d * 0.4) || g.world.covered(v.x[i], v.y[i] + 1.5, v.z[i], v.x[k], v.y[k] + 0.4, v.z[k])) continue;
+    c.counters['found/' + b.id] = 1;
+    return [v.x[k], v.y[k], v.z[k]];
+  }
+  return undefined;
 }
 
 // --- Ways. The same for the same two points, so that nothing about them has to be saved.
@@ -160,7 +175,61 @@ function subside(c: C) {
   }
 }
 
-const EAR = { idle: 0, stopped: 1, goes: 2, pulls: 3, waits: 4 } as const;
+const EAR = { idle: 0, stopped: 1, goes: 2, pulls: 3, waits: 4, fetches: 5 } as const;
+/** What he does while nothing is wrong: sit, or walk his round and look about him at each corner. */
+function round(c: C, b: Brother, i: number, at: Vec3) {
+  const { counters } = c, v = host(c).s.army.view, key = 'round/' + b.id;
+  if (!b.way) return;
+  const wait = counters[key + '/p'] ?? 90;
+  if (wait > 0) {
+    counters[key + '/p'] = wait - 1;
+    v.anim[i] = anim.idle;
+    // Left, right, and on.
+    v.yaw[i] += (wait > 60 ? 0.022 : wait > 20 ? -0.03 : 0);
+    if (wait === 1) {
+      counters[key + '/d'] = 0;
+      [counters[key + '/x'], counters[key + '/y'], counters[key + '/z']] = at;
+    }
+    return;
+  }
+  const n = counters[key + '/n'] ?? 1, d = (counters[key + '/d'] = (counters[key + '/d'] ?? 0) + 1.05 / 30);
+  if (step(c, i, wayTo(c, [counters[key + '/x'], counters[key + '/y'], counters[key + '/z']], b.way[n % b.way.length]), d, false)) {
+    counters[key + '/n'] = n + 1;
+    counters[key + '/p'] = 90;
+  }
+}
+/** His candle is out. He gets up, fetches a light from the stair, comes back, and all that time his back is turned. */
+function fetch(c: C, b: Brother, i: number, at: Vec3): boolean {
+  const { counters } = c, wick = WICKS.find((w) => w.of === b.id), key = 'fetch/' + b.id;
+  if (!wick) return false;
+  if (counters[key] === undefined) {
+    if (!c.used(wick.id) || c.prop(wick.id)?.active) return false;
+    counters[key] = c.tick;
+    counters[key + '/d'] = 0;
+    [counters[key + '/x'], counters[key + '/y'], counters[key + '/z']] = at;
+    c.act({ signal: 'monk/sighs' });
+  }
+  const t = c.tick - counters[key];
+  if (t < 45) return true;
+  const from: Vec3 = [counters[key + '/x'], counters[key + '/y'], counters[key + '/z']], light = areas[b.rope].center, back = counters[key + '/b'] !== undefined;
+  const d = (counters[key + '/d'] += 1.2 / 30);
+  if (!step(c, i, back ? wayTo(c, light, from) : wayTo(c, from, light), d, false)) return true;
+  if (!back) {
+    if ((counters[key + '/w'] = (counters[key + '/w'] ?? 0) + 1) > 60) {
+      counters[key + '/b'] = 1;
+      counters[key + '/d'] = 0;
+    }
+    return true;
+  }
+  for (const part of ['', '/d', '/x', '/y', '/z', '/b', '/w']) delete counters[key + part];
+  c.act({ setProp: wick.id, active: true });
+  host(c).s.used.splice(host(c).s.used.indexOf(wick.id), 1);
+  c.act({ signal: wick.id + '/lit' });
+  pose(host(c), i, b.pose);
+  own(c, i);
+  host(c).s.army.view.yaw[i] = b.yaw;
+  return false;
+}
 function brother(c: C, b: Brother, now: Sound[], going: number): boolean {
   const g = host(c), a = g.s.army, v = a.view, { counters } = c, i = slot(c, 'monk/' + b.id), key = 'ear/' + b.id;
   if (i < 0 || !(a.hp[i] > 0)) return false;
@@ -177,12 +246,17 @@ function brother(c: C, b: Brother, now: Sound[], going: number): boolean {
     if (mark(c, 'said/goes')) c.act(lines.goes);
   };
   if (state === EAR.idle) {
-    if (!loud && !seen && !hurt) return false;
+    const dead = body(c, i);
+    if (!loud && !seen && !hurt && !dead) {
+      if (!fetch(c, b, i, at)) round(c, b, i, at);
+      return false;
+    }
     counters[key] = EAR.stopped;
     counters[key + '/t'] = c.tick;
     // How sure he is already. A shot leaves nothing to wonder about.
-    counters[key + '/s'] = hurt || (loud && loud.reach > 25) ? 60 : 0;
-    turn(seen?.position ?? loud?.at ?? at);
+    counters[key + '/s'] = hurt || dead || (loud && loud.reach > 25) ? 120 : 0;
+    turn(seen?.position ?? loud?.at ?? dead ?? at);
+    if (dead) c.act({ signal: 'monk/finds-him' });
     v.anim[i] = anim.idle;
     c.act({ signal: 'monk/stops' });
     if (mark(c, 'said/stopped')) c.act(lines.stopped);
@@ -191,13 +265,20 @@ function brother(c: C, b: Brother, now: Sound[], going: number): boolean {
   if (state === EAR.stopped) {
     const t = c.tick - counters[key + '/t'];
     if (seen || (loud && t > 24)) {
-      counters[key + '/s'] += seen ? 3 : 2;
+      counters[key + '/s'] += 2;
       turn(seen?.position ?? loud!.at);
-    }
-    if (counters[key + '/s'] >= 45 && t > 30 && going < 2) go();
+    } else counters[key + '/s'] = Math.max(0, counters[key + '/s'] - 0.6);
+    // A second and a half in his eyes. Whoever drops at the first look has not been there.
+    if (counters[key + '/s'] >= 90 && t > 30 && going < 2) go();
     else if (t > 150) {
       counters[key] = EAR.idle;
-      v.yaw[i] = b.yaw;
+      if (!b.way) v.yaw[i] = b.yaw;
+      else {
+        // Where he stands now, his round goes on.
+        const r = 'round/' + b.id;
+        counters[r + '/d'] = 0;
+        [counters[r + '/x'], counters[r + '/y'], counters[r + '/z']] = at;
+      }
       pose(g, i, b.pose);
       own(c, i);
       c.act({ signal: 'monk/writes' });
