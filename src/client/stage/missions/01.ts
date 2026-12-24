@@ -71,12 +71,9 @@ export const quietHours: Score = (f) => {
     if (left) f.light('hazards', f.at(left.position, 0, 0.9, 0), 420, 13, 0xff8a1e, 120);
   }
 
-  // One arrow, a hand deep in the steel door by the stairs, and one in the wall.
-  f.put('arrowInDoor', 'arrow', f.at('arrow', 0, 0.62, 0), { pitch: 1.38, yaw: 0.8 });
-  f.put('arrowInWall', 'arrow', f.at('arrow', 0.9, 1.7, 0.5), { pitch: 1.5, yaw: 0.72 });
-
-  // The dryer is the only warm light on the ground floor.
-  if (act < 3) f.light('dryerLight', f.at('dryer', 0.6, 0.9, 0.9), 38 + 5 * Math.sin(f.t * 9), 4.5, 0xffb76a);
+  // One arrow, a hand deep in the steel door beside the passage, and one in the wall next to it.
+  f.put('arrowInDoor', 'arrow', f.at('arrow', 0, 1, 0), { pitch: 1.38, yaw: 0.8 });
+  f.put('arrowInWall', 'arrow', f.at('arrow', -0.77, 1.9, 0.79), { pitch: 1.5, yaw: 0.72 });
 
   // The first stone, in the air for as long as somebody needs to look up.
   const thrown = f.age('moment/stone');

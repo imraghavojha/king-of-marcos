@@ -1,4 +1,4 @@
-import { Button as B, type VehicleState, type VehicleId, type InputFrame } from './types.ts';
+import { Button as B, type Vec3, type VehicleState, type VehicleId, type InputFrame } from './types.ts';
 import type { MovementWorld } from './movement.ts';
 interface Handling {
   max: number;
@@ -76,6 +76,32 @@ export function stepVehicle(state: VehicleState, f: InputFrame | null, world: Ve
   return v;
 }
 
+/** What stands on a piece goes with it, turns with it, and rolls or slides once it tips. */
+function aboard(v: DrivingState, course: NonNullable<MovementWorld['course']>) {
+  const p = v.position,
+    now = (course.now = v.clock = (v.clock ?? 0) + 1),
+    on = course.under(p, now - 1);
+  if (on < 0) return;
+  const ahead: Vec3 = [p[0] - Math.sin(v.yaw), p[1], p[2] - Math.cos(v.yaw)];
+  if (course.carry(on, p)) {
+    course.carry(on, ahead);
+    v.yaw = Math.atan2(p[0] - ahead[0], p[2] - ahead[2]);
+  }
+  if (course.top(p[0], p[2], p[1] + 0.64) === -Infinity) return;
+  const [nx, ny, nz] = course.normal,
+    slope = Math.hypot(nx, nz);
+  // A brake holds a while. From about 17 degrees nothing does, and then it goes sideways too.
+  if (slope < 0.05) return;
+  const fx = -Math.sin(v.yaw),
+    fz = -Math.cos(v.yaw),
+    loose = Math.max(0, Math.min(1, (slope - 0.22) / 0.16));
+  v.speed += (nx * fx + nz * fz) * ny * 9.8 * (v.occupants.length ? 1 : loose) / 30;
+  const slide = (nx * -fz + nz * fx) * ny * loose * 0.3;
+  if (course.overlap(p[0] - fz * slide * 4, p[1] + 0.3, p[2] + fx * slide * 4, 0.3, 1) > 0.05) return;
+  p[0] -= fz * slide;
+  p[2] += fx * slide;
+}
+
 /** Mutating host path. Only the authoritative host can break walls on impact. */
 export function integrateVehicle<T extends DrivingState>(
   v: T,
@@ -86,7 +112,9 @@ export function integrateVehicle<T extends DrivingState>(
 ) {
   const h = handling[v.kind],
     p = v.position,
-    boat = v.kind === 'glassBoat';
+    boat = v.kind === 'glassBoat',
+    course = boat ? undefined : W.course;
+  if (course) aboard(v, course);
   const oldX = p[0],
     oldZ = p[2],
     oldYaw = v.yaw;
@@ -118,7 +146,7 @@ export function integrateVehicle<T extends DrivingState>(
   const x = p[0] + vx / 30,
     z = p[2] + vz / 30;
   const water = W.waterHeight?.(x, z) ?? -Infinity,
-    floor = W.groundHeight(x, z, p[1] + 0.64, true);
+    floor = Math.max(W.groundHeight(x, z, p[1] + 0.64, true), course ? course.top(x, z, p[1] + 0.64) : -Infinity);
   const front = Math.sign(v.speed) * Math.max(0, h.length - h.width);
   let blocked = W.blocked?.(x + dx * front, p[1], z + dz * front, h.width, 1.5, true);
 
@@ -126,6 +154,9 @@ export function integrateVehicle<T extends DrivingState>(
     impact(v, dx, dz, vx, vz);
     blocked = W.blocked?.(x + dx * front, p[1], z + dz * front, h.width, 1.5, true);
   }
+  if (course && !blocked)
+    for (const side of [0, -0.7, 0.7])
+      if (course.overlap(x + dx * front * 1.3 - dz * side * h.width, p[1] + 0.25, z + dz * front * 1.3 + dx * side * h.width, 0.3, 1.2) > 0.05) blocked = true;
   if (!boat && !blocked && W.parkedAt && Math.abs(v.speed) > 0.1) {
     const id = W.parkedAt(x + dx * front, p[1], z + dz * front, h.width);
     if (id >= 0) {

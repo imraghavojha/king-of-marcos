@@ -1080,6 +1080,14 @@ def cloak(p):
     ch = outward(grid(pts, mat="wool", slot="field", arms="none", sharp=80), (0, 1.0, -0.15))
     top = np.repeat(np.linspace(0, 1, rows), seg); pin = smooth(0.06, 0.02, top)
     ch.v = drape(ch.v, ch.f, pin=pin, grow=0.04, frames=45, gap=0.022, stiff=4, bend=0.3, mass=0.35, body=False, extra=[_padded()])
+    # The gather at the collar crumples like paper in the solver. Heavy wool rolls over the shoulder in soft waves.
+    roll = smooth(1.27, 1.36, ch.v[:, 1]); ch.v = relax(ch.v, ch.f, 14, 0.6, 1 - roll * 0.95); ch.v = ch.v + weld_normals(ch) * (0.007 * roll * (1 + 0.8 * np.sin(np.arctan2(ch.v[:, 0], ch.v[:, 2]) * 9)))[:, None]
+    tree = make_bvh(*_padded())
+    for i in np.flatnonzero(roll > 0.01):  # clear of mail and the cape of a coif
+        hit, hn, _, dist = tree.find_nearest(Vector(ch.v[i])); hit, hn = np.array(hit), np.array(hn); out = (ch.v[i] - hit) @ hn
+        if out < 0.05 and dist < 0.12:
+            ch.v[i] = ch.v[i] + hn * (0.05 - out) * roll[i]
+    ch.v = relax(ch.v, ch.f, 2, 0.4, 1 - roll * 0.8)
     low = smooth(1.12, 0.9, ch.v[:, 1])[:, None]; r = np.linalg.norm(ch.v * [1, 0, 1] - [0, 0, -0.02], axis=1); a = np.degrees(np.arctan2(ch.v[:, 0], -(ch.v[:, 2] + 0.02))); need = envelope(ch.v[:, 1], a) + layer(ch.v[:, 1], (0.075, 0.135)) + 0.03 * (0.5 + 0.5 * np.sin(np.radians(a) * 15 + 0.8)) * low[:, 0]
     ch.v += (ch.v * [1, 0, 1] - [0, 0, -0.02]) / r[:, None] * (np.maximum(need - r, 0)[:, None] * low)
     v = ch.v; w = np.zeros((len(v), len(NAMES))); top = nearest_weights(v, only=["chest", "clavL", "clavR", "upperarmL", "upperarmR"])

@@ -104,7 +104,11 @@ test('men jump out of its way, but not before they see it, and a spear stops it'
   g.s.players[0].position = [-1.6, 0, -0.4];
   run(g, 25, { buttons: B.use });
   let early = 99;
+  // Three men are a squad and would go round him long before. Here they stand in its way until it is close.
+  const x0 = [...a.view.x.slice(0, 3)],
+    z0 = [...a.view.z.slice(0, 3)];
   for (let t = 0; t < 200; t++) {
+    for (let i = 0; i < 3; i++) if (!a.dodged[i] && Math.abs(g.s.vehicles[0].position[2] - z0[i]) > 9) [a.view.x[i], a.view.z[i]] = [x0[i], z0[i]];
     run(g, 1);
     const v = g.s.vehicles[0];
     for (let i = 0; i < 3; i++) if (a.dodged[i] === g.s.time) early = Math.min(early, 0), assert.ok(v.position[2] - a.view.z[i] < 12.1);
@@ -114,7 +118,12 @@ test('men jump out of its way, but not before they see it, and a spear stops it'
   assert.ok(a.hp.slice(0, 3).filter((h) => h > 0).length >= 2);
   const h = lot(men('spearman'));
   const log = run(h, 25, { buttons: B.use });
-  run(h, 230, {}, log);
+  const sx = [...h.s.army.view.x.slice(0, 3)],
+    sz = [...h.s.army.view.z.slice(0, 3)];
+  for (let t = 0; t < 230; t++) {
+    for (let i = 0; i < 3; i++) if (Math.abs(h.s.vehicles[0].position[2] - sz[i]) > 6) [h.s.army.view.x[i], h.s.army.view.z[i]] = [sx[i], sz[i]];
+    run(h, 1, {}, log);
+  }
   assert.ok(log.some((e) => e.type === 'crash'));
   assert.ok(h.s.vehicles[0].position[2] > -48);
 });

@@ -2,6 +2,7 @@ import { startingReserve } from '../shared/weapons.ts';
 import type { CharacterId, InputFrame, SimEvent, Snapshot, UnitId, Vec3, WeaponId, WeatherId } from '../shared/types.ts';
 import type { Campaign } from '../../content/missions/campaign.ts';
 import { Game, type Mission, type SimOptions } from '../sim/index.ts';
+import { hurt } from '../sim/combat.ts';
 import { inventory } from '../sim/players.ts';
 import { place, startAt } from './adapter.ts';
 
@@ -23,7 +24,9 @@ export interface Recipe {
 export type Command =
   | { do: 'god' | 'ammo' | 'freeze'; on: boolean }
   | { do: 'spawn'; units: UnitId[]; at: Vec3 }
-  | { do: 'teleport'; player: number; to: Vec3 };
+  | { do: 'teleport'; player: number; to: Vec3 }
+  /** Knocked out at once, for finding out what somebody on the ground gets to see. */
+  | { do: 'down'; player: number };
 
 export interface Recording {
   v: 1;
@@ -38,6 +41,8 @@ export interface Recording {
   marks: [tick: number, hash: string][];
 }
 
+/** Yaw and pitch of each player's camera, in their order. */
+export type Looks = readonly (readonly [number, number])[];
 const ROW = 27;
 /** Inputs as the simulation receives them, plus where the camera looked. */
 export class Tape {
@@ -45,7 +50,8 @@ export class Tape {
   private data = new DataView(new ArrayBuffer(ROW * 4096));
   readonly players: number;
   constructor(players: number) { this.players = players; }
-  add(frames: readonly InputFrame[], look: readonly [number, number] = [frames[0].yaw, frames[0].pitch]) {
+  /** Without `looks` a camera is taken to look where the hands point. */
+  add(frames: readonly InputFrame[], looks: Looks = []) {
     const at = this.length * this.players * ROW;
     if (at + this.players * ROW > this.data.byteLength) {
       const bigger = new Uint8Array(this.data.byteLength * 2);
@@ -55,7 +61,7 @@ export class Tape {
     frames.forEach((f, i) => {
       const o = at + i * ROW, d = this.data;
       d.setFloat32(o, f.moveX); d.setFloat32(o + 4, f.moveY); d.setFloat32(o + 8, f.yaw); d.setFloat32(o + 12, f.pitch);
-      d.setUint16(o + 16, f.buttons); d.setUint8(o + 18, f.weaponSlot); d.setFloat32(o + 19, look[0]); d.setFloat32(o + 23, look[1]);
+      d.setUint16(o + 16, f.buttons); d.setUint8(o + 18, f.weaponSlot); d.setFloat32(o + 19, looks[i]?.[0] ?? f.yaw); d.setFloat32(o + 23, looks[i]?.[1] ?? f.pitch);
     });
     this.length++;
   }
@@ -63,8 +69,8 @@ export class Tape {
     const o = (tick * this.players + player) * ROW, d = this.data;
     return { seq: tick + 1, moveX: d.getFloat32(o), moveY: d.getFloat32(o + 4), yaw: d.getFloat32(o + 8), pitch: d.getFloat32(o + 12), buttons: d.getUint16(o + 16), weaponSlot: d.getUint8(o + 18) };
   }
-  look(tick: number): [number, number] {
-    const o = tick * this.players * ROW;
+  look(tick: number, player = 0): [number, number] {
+    const o = (tick * this.players + player) * ROW;
     return [this.data.getFloat32(o + 19), this.data.getFloat32(o + 23)];
   }
   pack(): string {
@@ -123,6 +129,9 @@ export class Session {
     if ('on' in command) {
       this[command.do] = command.on;
       if (command.do === 'god' && command.on) for (const [i, p] of s.players.entries()) if (!p.health) { p.health = 100; p.stance = 'stand'; s.kit[i] = inventory(s.kit[i].guns, p.yaw); }
+    } else if (command.do === 'down') {
+      const i = game.playerIndex(command.player), p = s.players[i];
+      if (p?.health > 0) hurt(game, p, 1e4, [p.position[0] + 1, p.position[1] + 1, p.position[2]]);
     } else if ('to' in command) place(game, game.playerIndex(command.player), command.to);
     else for (const [i, unit] of command.units.entries()) {
       const across = (i % 4 - 1.5) * 1.6, back = Math.floor(i / 4) * 1.8;
@@ -130,10 +139,10 @@ export class Session {
     }
   }
 
-  /** One step for everybody. `look` is where the first player's camera points, for watching it again. */
-  step(frames: readonly InputFrame[], look?: readonly [number, number]): { snapshot: Snapshot; events: SimEvent[] } {
+  /** One step for everybody. `looks` is where each player's camera points, for watching it again. */
+  step(frames: readonly InputFrame[], ...looks: Looks): { snapshot: Snapshot; events: SimEvent[] } {
     const { game } = this, { players } = game.s, inputs = frames.map((f) => ({ ...settle(f), seq: this.tick + 1 }));
-    this.tape.add(inputs, look);
+    this.tape.add(inputs, looks);
     inputs.forEach((f, i) => game.input(this.recipe.players[i].id, f));
     if (this.god) for (const p of players) if (p.health > 0) p.health = FEVER;
     if (this.ammo) game.s.players.forEach((p, i) => { p.reserve = startingReserve(p.weapon); const k = game.s.kit[i]; k.grenades = 3; k.guns.forEach((g, j) => { if (k.clips[j] >= 0) k.spare[j] = startingReserve(g); }); });
@@ -210,11 +219,11 @@ export class Player implements Replay {
     this.tape = Tape.unpack(rec.inputs, rec.recipe.players.length);
   }
   get done() { return this.session.tick >= this.rec.ticks; }
-  look(tick = this.session.tick) { return this.tape.look(Math.min(tick, this.rec.ticks - 1)); }
+  look(tick = this.session.tick, player = 0) { return this.tape.look(Math.min(tick, this.rec.ticks - 1), player); }
   next() {
     const { session, rec } = this, { tick } = session;
     for (; this.command < rec.commands.length && rec.commands[this.command][0] <= tick; this.command++) session.do(rec.commands[this.command][1]);
-    const out = session.step(rec.recipe.players.map((_, i) => this.tape.frame(tick, i)), this.tape.look(tick));
+    const out = session.step(rec.recipe.players.map((_, i) => this.tape.frame(tick, i)), ...rec.recipe.players.map((_, i) => this.tape.look(tick, i)));
     for (; this.mark < rec.marks.length && rec.marks[this.mark][0] <= session.tick; this.mark++) {
       const [at, hash] = rec.marks[this.mark];
       if (at === session.tick && this.apart === null && hash !== fingerprint(session.game)) this.apart = at;

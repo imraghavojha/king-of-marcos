@@ -39,3 +39,21 @@ Looters with a cart system in the food court and the shop. A cooking fire under 
 
 ## Four players
 Three groups, three directions: split up. The hook needs one on the ground and one at the wheel; alone, the driver does it.
+
+## The big moment: the bridge (docs/SETPIECES.md)
+
+Not built yet. It replaces the plain fall in act 3. Helm's Deep for the bridge, Children of Men for the bus. About three minutes, one way in, one way out.
+
+| Step | What happens | How it gets tight, and what must be seen |
+|---|---|---|
+| 1 Called up | The queue is full. The driver: the cable has to go on from above. The ramp behind you burns | Stairs to the top deck are the only way. They end facing the tower, 9 m away, its bridge still up |
+| 2 It drops | Chains run, four seconds, and 9 m of oak come down on the parapet in front of your feet. The parapet breaks | Waits until everybody is on the deck and somebody looks. Fills half the picture |
+| 3 Across | Eight men at a time, two wide. You go against them, because the only cable eye is on the tower | Sides are air, 11.7 m down. Kicks and falls count |
+| 4 Hooked | Cable on. The bus pulls. The bridge tips: 12 degrees, then 25, men and barrels slide past you | You run back uphill. Left half breaks first, so there is a second to choose |
+| 5 The lip | The end tears off the deck. You jump and hang from the broken slab, pistol in hand. A friend's wrist, or the student from the car | `edges`, reach 2.2, `hand` |
+| 6 Down it goes | The tower falls away along the drive, seen from the lip, over your shoulder | The picture already there (`film/topple`) becomes a moment without a cut |
+| 7 Through | The last bus goes through what is left. You are on it: jump from the second deck to its roof, or run | Then ten seconds of rain and dust |
+
+Measured: parapet of the top deck runs (-600, -36.1) to (-611.1, -47.3), top 25.8, floor 24.91. The road below is 13.2. The tower stops at (-603.4, -53), 9 to 10 m out, and is only 11.5 m high, so its own bridge reaches the deck below (21.29). The moment needs a taller tower: 15 m, or an upper gallery added as a `piece`.
+
+Needs from others: moving pieces that are drawn (src/sim/SETPIECES.md says this follows), vehicles on moving pieces for step 7, men who find a way across a piece for step 3.

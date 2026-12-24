@@ -31,8 +31,8 @@ export function hill(c: C) {
     calm(c);
   }
   // It gets light inside the dust. When that is gone, they stand there.
-  hour(c, 7.3, 0.14);
-  hour(c, 7.78, 0.01);
+  hour(c, 7.6, 0.17);
+  hour(c, 7.95, 0.008);
   if (since(c, 'sky') > 3 && mark(c, 'said/sky')) c.act(lines.sky);
   if (since(c, 'sky') > 9 && mark(c, 'said/quiet')) c.act(lines.quiet);
   const fired = c.projectiles.some((m) => !m.enemy && m.ticks > 200) || g.events.some((e) => e.type === 'shot' || e.type === 'explosion') || c.melee();
@@ -61,7 +61,14 @@ export function hill(c: C) {
   if (counters.fired !== undefined && c.remaining()) calm(c);
   if (c.tick % 4) return;
   for (const i of slots(c, 'hill')) {
-    if (!(a.hp[i] > 0) || counters['knelt/' + i]) continue;
+    if (!(a.hp[i] > 0) || !v.pose[i]) continue;
+    // Whatever they hear, they stay as they are.
+    a.steady[i] = 4e9;
+    a.startle[i] = 0;
+    if (counters['knelt/' + i]) {
+      if (v.pose[i] !== 1) pose(g, i, 'sit');
+      continue;
+    }
     const by = c.players.find((p) => p.health > 0 && !p.aiming && Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < REACH - (v.id[i] % 5) * 0.8 && Math.abs(p.position[1] - v.y[i]) < 5);
     if (!by) continue;
     counters['knelt/' + i] = 1;

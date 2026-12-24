@@ -2,29 +2,41 @@ import type { ClientContext } from '../../core/context.ts';
 import type { Frame } from '../score.ts';
 import type { Scene } from './film.ts';
 import type { Moment, Watcher } from './moments.ts';
+import type { Walk } from './walk.ts';
 import { MORNING } from './morning.ts';
 import { counted, rain, topple } from './scenes/bus-loop.ts';
+import { pins, printer, recoil } from './scenes/office-hours.ts';
 import { lesson, siege, swords } from './scenes/first-day.ts';
+import { below, tunnel } from './scenes/gladiator.ts';
 import { page, playbill } from './scenes/command-performance.ts';
 import { soup } from './scenes/dine-in.ts';
+import { names, star, string } from './scenes/epiphany.ts';
 import { brown, turtle } from './scenes/high-water.ts';
 import { hazard, tray } from './scenes/toll-road.ts';
 import { title } from './scenes/overpass.ts';
 import { wake } from './scenes/wake.ts';
 
 /** `{ signal: 'film/<id>' }` in a mission plays the scene with that name. */
-export const SCENES: Record<string, Scene> = { wake, title, rain, topple, turtle, playbill, page, hazard, tray, siege, swords, lesson, soup };
+export const SCENES: Record<string, Scene> = { wake, title, rain, topple, printer, recoil, turtle, playbill, page, hazard, tray, siege, swords, lesson, soup, below, epiphany: star, names };
 /** Scenes that end a mission. They play by themselves when it is complete, and it stays dark until the next one. */
 export const ENDS: Record<string, Scene> = {
   '07-high-water': brown,
+  '10-epiphany': string,
   '13-bus-loop': counted,
+  '14-office-hours': pins,
 };
+/** Scenes with things of their own, by mission. They are built while the mission loads. A test compares this with the missions' signals. */
+export const SETS: Record<string, string[]> = { '01-quiet-hours': ['wake', 'title'], '04-new-year': ['below'], '10-epiphany': ['epiphany'] };
+/** Ways that look like a film while the player walks them. */
+export const WALKS: Record<string, readonly Walk[]> = { '04-new-year': [tunnel] };
 /** `{ signal: 'moment/<id>' }` stages one of these around the player. */
 export const MOMENTS: Record<string, Record<string, Moment>> = { '01-quiet-hours': MORNING };
 export { Film } from './film.ts';
 export { Moments } from './moments.ts';
 export { Touch } from './touch.ts';
-export { HOLDS, Morning, heard } from './morning.ts';
+export { Gaze } from './gaze.ts';
+export { Walks } from './walk.ts';
+export { HOLDS, Morning, heard, worth } from './morning.ts';
 
 /** This machine's own player, as somebody who can notice things. */
 export function watcher(ctx: ClientContext): Watcher {

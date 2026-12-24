@@ -117,6 +117,10 @@ export interface SoldierView {
 }
 
 export interface VehicleState {
+  /** As for players: the tick this state belongs to, only where the ground moves. */
+  clock?: number;
+  /** A piece of the course has taken its place. Nobody can see it, use it or hit it. */
+  gone?: true;
   driveSpeed?: number;
   slip?: number;
   throttleLocked?: boolean;
@@ -216,6 +220,8 @@ export type SimEvent =
   | { type: 'jam'; player: PlayerId; vehicle: EntityId; position: Vec3; ticks: number }
   /** Somebody begins to hang, climb, slide, be swept off, held or lifted. */
   | { type: 'stunt'; player: PlayerId; kind: import('./stunts.ts').StuntKind; position: Vec3 }
+  /** A big piece of the course does something. energy 0 to 1. After `break` it is gone. */
+  | { type: 'heave'; piece: string; what: import('./course.ts').Cue['what']; position: Vec3; energy: number; seed: number }
   /** A gas tank stands in the bed of a pickup. */
   | { type: 'loaded'; vehicle: EntityId; position: Vec3 }
   /** The driverless car has hit something it cannot go through. With tanks in the bed the explosion comes as its own event. */

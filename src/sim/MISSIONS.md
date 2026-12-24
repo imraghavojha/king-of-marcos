@@ -125,10 +125,11 @@ Everything is deterministic: no clocks, no `Math.random`, no variables outside `
 - Write down only what matters to your story. The engine fills the rest, so that nobody walks down an empty street.
 - Everybody stands on ground that can be walked to, and out of sight. Only an exact `at` may be in view, and only at load.
 - Acts are filled at load, except on ground that an earlier act uses too. That follows when the act begins, one group per tick.
+- `perch: true` puts men on a roof or a wall where nobody can walk to, exactly `at` a point, side by side across `yaw`.
 - Patrols follow `route` in a circle, or make rounds that like to cross the way between players and beacon.
 - Men join the fight when they see a player, are hurt, or a shot falls within 14 m. A shot within 60 m alerts the others. They come one group at a time, the nearest first, while `pressure.limit` has room.
 - `{ alert: true }` alerts the whole act like that. `calm` men fight only when hurt, on that alert, or on `{ group: id, pose: 'join' }`.
-- `{ group: id, pose: 'flee' }` and later `pose: 'resume'` is how a group reacts and carries on. `join` wakes all of them, however far away.
+- `{ group: id, pose: 'flee' }` and later `pose: 'resume'` is how a group reacts and carries on. `join` wakes all of them, however far away. `flee` runs from the nearest player and along walls, and never stops by itself: retire them, or let the act end.
 - `problems(game)` from [population.ts](population.ts) lists places nobody can walk to.
 
 ## The director
