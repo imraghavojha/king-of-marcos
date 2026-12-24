@@ -303,10 +303,8 @@ export default {
       enter: 'done',
       beacon: liftGoal,
       pressure: { limit: 6, mobs: false, specials: false, every: [16, 24], rest: [18, 28], mix: ropes },
-      beats: [
-        ...always,
-        { id: 'late', when: (c) => since(c, 'stairs/gone') > 5 && !riding(c), actions: [{ send: ['manAtArms', 'levy', 'spearman', 'levy'], from: 'six' }] },
-      ],
+      // Whoever comes after them down the stairs does not wait for room: shaft.ts.
+      beats: always,
       nudge: (c) => (riding(c) ? undefined : [lines.idleLift]),
       settle: [],
       done: (c) => arrived(c) || (!riding(c) && c.counters['lift/ready'] === undefined && stays(c, 4, 6)),
