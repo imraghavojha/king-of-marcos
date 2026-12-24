@@ -121,7 +121,7 @@ interface Job {
 export interface Choice {
   /** The last encounters, newest last. */
   past: Words[];
-  /** How worn each formation and tactic is: one for every time it was used, and a fifth less with every encounter since. */
+  /** How worn each formation, tactic and goal is: one for every time it was used, and a fifth less with every encounter since. */
   worn: Record<string, number>;
   due: Part[];
   jobs: Job[];
@@ -254,7 +254,8 @@ function targets(g: Game, p: PlayerState): Target[] {
   // They are there first, on the way he has to go.
   if (s.objective?.target) out.push({ goal: 'hold', player: p, ...(things.hold && { at: place(g, things.hold) }) });
   const clear = (at: Vec3) => Math.min(...alive.map((q) => d(q.position, at)));
-  for (const car of s.vehicles) {
+  // Twice is a lesson, a third time a chore.
+  for (const car of (s.counters['goal/burn/done'] ?? 0) < 2 ? s.vehicles : []) {
     const r = clear(car.position);
     if (typeof things.burn === 'string' && car.tag !== things.burn) continue;
     if (car.health > 0 && !car.occupants.length && r > 7 && r < 55 && land.near(car.position, 5) >= 0 && Math.abs(car.speed) < 0.5) {
@@ -415,7 +416,7 @@ function ideas(g: Game, from: Pool, p: PlayerState): Idea[] {
     }
     // Three times the same idea with other men is still the same idea.
     if (!only && m.tactics.length > 1 && words.tactic !== 'plan' && c.past.length === PAST && c.past.every((o) => o.tactic === words.tactic)) return;
-    all.push({ words, target, band, score: weigh(words) * merit - again + extra + whim(words.band, 1.2) + whim(words.tactic, 1) + whim(words.goal, 0.4) + whim(words.side, 0.6) - (c.worn[words.band] ?? 0) * 0.5 - (c.worn[words.tactic] ?? 0) * 0.4 });
+    all.push({ words, target, band, score: weigh(words) * merit - again + extra + whim(words.band, 1.2) + whim(words.tactic, 1) + whim(words.goal, 0.4) + whim(words.side, 0.6) - (c.worn[words.band] ?? 0) * 0.5 - (c.worn[words.tactic] ?? 0) * 0.4 - (c.worn[words.goal] ?? 0) * 1.1 });
   };
   for (const f of FORMATIONS) {
     if (!f.core.some((u) => from.units.has(u)) || (f.sky && roofed) || (f.takes && held)) continue;
@@ -559,7 +560,7 @@ export function compose(g: Game): boolean {
     c.due.push(...parts.filter((q) => !first.includes(q)));
     c.past.push(now);
     for (const k in c.worn) if ((c.worn[k] *= 0.8) < 0.1) delete c.worn[k];
-    for (const k of [now.band, now.tactic]) c.worn[k] = Math.round(((c.worn[k] ?? 0) + 1) * 100) / 100;
+    for (const k of [now.band, now.tactic, ...(now.goal === 'kill' ? [] : [now.goal])]) c.worn[k] = Math.round(((c.worn[k] ?? 0) + 1) * 100) / 100;
     if (c.past.length > PAST) c.past.shift();
     c.row++;
     c.n++;
