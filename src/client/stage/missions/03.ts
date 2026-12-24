@@ -1,6 +1,8 @@
 import { Course, toWorld } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
-import { bowls, eaters, glow, HEAD, leavers, letter, nets, off, riggers, room, speaker, stew, tooth, wagon, yaw } from '../../../../content/missions/03-dine-in/places.ts';
+import { bay, bowls, eaters, glow, HEAD, leavers, letter, nets, off, riggers, room, speaker, stew, tooth, trays, wagon, washYaw, yaw } from '../../../../content/missions/03-dine-in/places.ts';
+import { goes } from '../../../../content/missions/03-dine-in/kitchen.ts';
+import { BELT } from '../../../../content/missions/03-dine-in/ride.ts';
 import { course, T } from '../../../../content/missions/03-dine-in/sign.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 
@@ -11,7 +13,7 @@ const EATS = 2;
 const flicker = (f: Frame, k: number) => 1 + 0.15 * Math.sin(f.t * 8.7 + k * 2.1) + 0.08 * Math.sin(f.t * 21 + k);
 /** Neon that has not been serviced since the owners ran. */
 const hum = (f: Frame) => (Math.sin(f.t * 1.7) > 0.985 ? 0.25 : 1) * (0.96 + 0.04 * Math.sin(f.t * 60));
-const hung = new Course(course), SIGN = hung.piece('sign'), still = hung.state;
+const hung = new Course(course), SIGN = hung.piece('sign'), BELTED = hung.piece('belt'), still = hung.state;
 /** Seconds since something happened that stays so. Whoever was not there to see it is told by the mission a second later. */
 const since = (f: Frame, cue: string, now: string) => (f.has(cue) ? f.age(cue) : f.has('now/' + now) ? 99 : -1);
 function fire(f: Frame, key: string, at: Vec3, cd: number, radius: number) {
@@ -207,8 +209,109 @@ function life(f: Frame) {
   else if (f.age('life/stew/spilt') < 8) for (let i = 0; i < 5; i++) f.put('scald' + i, 'steam', off(stew.pot, Math.cos(i * 1.3) * 1.4, Math.sin(i * 1.3) * 1.4, 0.4 + f.age('life/stew/spilt') * 0.2), { size: 1.1 });
 }
 
+/** Before supper: four bowls on trays, on the counter, in somebody's hands, or where they were wanted. */
+function bringing(f: Frame) {
+  if (!f.is('kitchen', 'supper') || f.has('now/over')) return;
+  for (const [k, id] of (['window', 'cold', 'wall', 'his'] as const).entries()) {
+    let state = 1, best = -1;
+    for (let v = 0; v < 4; v++) { const a = f.cues.get(`now/bowl/${id}/${v}`) ?? -1; if (a > best) { best = a; state = Math.max(1, v); } }
+    let who = -1, held = -1;
+    f.s.players.forEach((_, i) => { const a = f.cues.get(`tray/${id}/${i}`) ?? -1; if (a > held) { held = a; who = i; } });
+    // What has just happened counts before what is said once a second.
+    if (held > best) state = 2;
+    if ((f.cues.get('tray/up/' + id) ?? -1) > Math.max(best, held)) state = 1;
+    if ((f.cues.get('tray/down/' + id) ?? -1) > Math.max(best, held)) state = 3;
+    const p = f.s.players[who];
+    if (state === 2 && p) {
+      // It leans before it goes over, and everybody can see that.
+      const slides = f.recent('tray/slides/' + who, 0.9) ? 0.3 * Math.sin(f.age('tray/slides/' + who) * 11) : 0, spilt = f.has('tray/spilt/' + who), at = f.at(p.position, -0.42 * Math.sin(p.yaw), p.stance === 'crouch' ? 0.8 : 1.08, -0.42 * Math.cos(p.yaw));
+      f.put('tray' + k, 'tray', at, { yaw: p.yaw, roll: slides, size: 1.05 });
+      f.put('trayBowl' + k, 'cup', f.at(at, 0.12 * slides, 0.04), { size: 1.5, roll: slides, yaw: p.yaw });
+      if (!spilt) f.put('traySteam' + k, 'steam', f.at(at, 0, 0.32), { size: 0.24 });
+      if (f.recent('tray/spilt/' + who, 2)) for (let i = 0; i < 3; i++) f.put(`slop${k}${i}`, 'steam', f.at(p.position, 0.3 * Math.cos(i * 2), 0.15 + f.age('tray/spilt/' + who) * 0.3, 0.3 * Math.sin(i * 2)), { size: 0.5 });
+    } else if (state === 1 && f.is('kitchen')) {
+      f.put('tray' + k, 'tray', trays[k], { yaw: yaw + 1.57, size: 1.05 });
+      f.put('trayBowl' + k, 'cup', f.at(trays[k], 0, 0.04), { size: 1.5 });
+      f.put('traySteam' + k, 'steam', f.at(trays[k], 0, 0.32), { size: 0.26 });
+    } else if (state === 3 && id !== 'cold') f.put('served' + k, 'cup', f.at(goes[id].to, 0, 0.8), { size: 1.5 });
+  }
+  if (f.is('kitchen')) f.light('pass', room(5, 4.4, 2), 420, 4, WARM);
+  // He who mended the van still has his lamp.
+  const boy = f.s.people?.find((p) => p.id === 'boy')?.position;
+  if (boy) { f.lamp('boyLamp', f.at(boy, 0.32, 0.75), true, 260); if (f.has('answer/yes') && f.age('answer/yes') < f.age('now/boy')) f.put('boyBread', 'bread', f.at(boy, -0.25, 1.05), { size: 0.7 }); }
+}
+
+/** The brightest thing in town: a violet box on the roof of a small car. */
+function light(f: Frame) {
+  const car = f.s.vehicles.filter((v) => v.kind === 'sedan')[1];
+  if (!car || !(car.health > 0) || car.position[1] < -200) return;
+  const turn = 2 * Math.atan2(car.rotation[1], car.rotation[3]), on = (x: number, y: number, z: number) => f.at(car.position, x, y, z, turn);
+  f.put('topper', 'cooler', on(0, 1.42, 0.1), { yaw: turn, size: 1.55 });
+  const out = since(f, 'light/out', 'dark'), again = since(f, 'light/on', 'lit'), driven = since(f, 'ride/on', 'drive') >= 0, wanted = f.has('delivery/lit') || f.has('now/runs') || driven;
+  // It goes the way old neon goes: twice, and then not at all.
+  const dead = out >= 0 && !(again >= 0 && (again < out || !f.has('light/out'))), n = !wanted ? 0 : dead ? (out < 1.1 && Math.sin(out * 23) > 0.2 ? 0.7 : 0) : again >= 0 && again < 0.6 ? 0.4 : hum(f);
+  if (n) {
+    for (const s of [-1, 1]) f.put('topper' + s, 'stripe', on(0.36 * s, 1.72, 0.1), { yaw: turn + 1.57, pitch: 1.57, size: 0.42 });
+    f.light('topperLight', on(0, 2.5, 0.1), 2100 * n, 15, NEON);
+  }
+  if (driven && !dead) { f.light('carBeam', on(0, 0.8, -6.5), 2200, 18, 0xffe9c8); f.light('carTail', on(0, 0.8, 2.8), 260, 5, RED); }
+  // The cable comes out of the boot, and where it ends there is a small light, because somebody has thought of that.
+  if (dead) {
+    const plug = f.at('plug', 0, 0);
+    if (f.active('plug')) { f.put('cable', 'rope', mix(on(0, 0.95, 2), plug, 0.1), { yaw: turn, pitch: 1.2, size: 0.45 }); f.put('plugEnd', 'battery', f.at(plug, 0, 0.05), { ground: true, yaw: turn }); f.light('plugLight', f.at(plug, 0, 0.7), 210 * (0.7 + 0.3 * Math.sin(f.t * 5)), 2.6, 0xfff0d0); }
+    f.light('bootLight', on(0, 1.1, 2.3), 70, 2, WARM);
+  }
+}
+
+const FROM_WASH = 7.5;
+/** Nobody has switched it off. Two lamps, six brushes, water, foam: in there nobody sees anybody. */
+function washing(f: Frame) {
+  if (!f.is('ride', 'wash', 'home', 'complete')) return;
+  const me = f.s.players.find((p) => p.health > 0), o = bay(0);
+  if (!me || Math.hypot(me.position[0] - o[0], me.position[2] - o[2]) > 130) return;
+  const start = f.s.course?.starts[BELTED] ?? 0, t = start ? (f.s.tick - start) / 30 : -1, runs = t < BELT.gone, turn = washYaw, cold = 0xbfe4ff;
+  f.light('washIn', bay(-6.5, 0, 3.6), 1500, 11, cold);
+  f.light('washMid', bay(0.5, 0, 3.4), runs ? 1200 : 500, 8, 0xd6b8ff);
+  f.light('washSign', [2356.9, -24.4, -369.6], 1700 * hum(f), 16, 0x58c8ff);
+  for (const s of [-1, 1]) for (const [k, u] of [-5.4, 5.4].entries()) f.put(`washEdge${s}${k}`, 'stripe', bay(u, 1.7 * s, 4.1), { yaw: turn, pitch: 1.57, size: 1.1 });
+  // Red as long as it works, green when somebody may drive out.
+  f.light('washOut', bay(6.6, 2.4, 2.6), 620, 6, t > BELT.out ? 0x5cff8a : RED);
+  if (!runs) return;
+  // Strips of cloth, thrown outwards. They close on the car while it goes by.
+  const near = t > 0 ? -FROM_WASH + 0.44 * t : -9;
+  for (const [b, u] of [-2.6, 2.4].entries()) for (const s of [-1, 1]) {
+    const close = t > 0 ? clamp(1 - Math.abs(near - u) / 4) : 0, at = bay(u, s * (2.06 - 0.5 * close), 0);
+    for (let k = 0; k < 4; k++) { const a = f.t * 5.2 * s + (k * Math.PI) / 2; for (const y of [0.75, 1.75]) f.put(`brush${b}${s}${k}${y}`, 'sheet', f.at(at, 0.3 * Math.cos(a), y, 0.3 * Math.sin(a)), { yaw: -a, size: 0.62 }); }
+  }
+  // The one from above. It beats on the roof.
+  for (let k = 0; k < 5; k++) f.put('hang' + k, 'sheet', bay(4.4 + 0.25 * Math.sin(f.t * 3 + k), -1.6 + k * 0.8, 2.35 + 0.1 * Math.sin(f.t * 7 + k)), { yaw: turn, pitch: 0.5 * Math.sin(f.t * 4.2 + k * 0.7), size: 0.95 });
+  for (let i = 0; i < 6; i++) { const u = (f.t * 1.9 + i * 0.31) % 1; f.put('jet' + i, 'spray', bay(-5 + (i >> 1) * 2.4, (i % 2 ? 1 : -1) * (1.7 - u * 1.2), 2.6 - u * 1.4), { size: 0.9, yaw: i }); }
+  // Foam: over the car, on the ground, and slowly down the glass.
+  if (t < BELT.foam) return;
+  const k = clamp((t - BELT.foam) / 2.5), thin = clamp((BELT.gone - t) / 5), u0 = Math.min(near, 6);
+  for (let i = 0; i < 14; i++) f.put('foam' + i, 'spume', bay(u0 - 2.6 + (i % 7) * 0.85, (i < 7 ? -1 : 1) * (0.55 + 0.25 * Math.sin(i * 2.7)), 0.9 + ((i * 3) % 5) * 0.2 + 0.08 * Math.sin(f.t * 1.3 + i)), { size: (0.7 + 0.12 * (i % 4)) * k * (0.4 + 0.6 * thin), yaw: i });
+  for (let i = 0; i < 12; i++) f.put('haze' + i, 'steam', bay(-5.2 + (i % 6) * 2 + 0.3 * Math.sin(f.t * 0.6 + i), i < 6 ? -1.9 : 1.9, 0.9 + (i % 3) * 0.55), { size: 1.9 * k * (0.4 + 0.6 * thin), yaw: i });
+  for (let i = 0; i < 4; i++) f.put('suds' + i, 'bubbles', bay(-4 + i * 2.4, i % 2 ? 1.3 : -1.3, 0.05), { ground: true, yaw: turn + i, size: 0.9 });
+}
+/** Two lamps come round the corner, side by side, as far apart as they are on a car. Then they are further apart. */
+function hers(f: Frame) {
+  const t = f.age('home/lights');
+  if (t < 0 || t > 30) return;
+  const far = Math.max(41, 64 - t * 3.4), wide = 0.75 + Math.max(0, t - 6.5) * 0.9;
+  for (const s of [-1, 1]) f.light('hers' + s, bay(far + (t > 6.5 ? 0.6 * s : 0), s * Math.min(6, wide), 1 + Math.min(1.2, Math.max(0, t - 6.5) * 0.7) + 0.05 * Math.sin(f.t * 6 + s)), t < 6.5 ? 1500 : 900 * flicker(f, s), t < 6.5 ? 14 : 8, t < 6.5 ? 0xffe9c8 : FIRE);
+}
+
 export const dineIn: Score = (f) => {
-  const early = f.is('among', 'supper') && !f.has('truce/broken') && !f.has('truce/over') && !f.has('now/over') && !f.s.course?.starts[SIGN], broken = !early, last = f.is('home', 'complete');
+  // West of the interstate nobody sees the house any more.
+  bringing(f);
+  light(f);
+  washing(f);
+  hers(f);
+  // They come back along the row, with a lantern each.
+  if (f.has('home/search') && !f.has('home/past') && !f.has('home/seen')) for (const x of [-7.5, 7.8]) { const him = doer(f, bay(46 - 2.9 * f.age('home/search'), x), 14); if (him) f.lamp('search' + x, f.at(him, 0.4, 1.9), true, 900); }
+  if (f.s.players.length && f.s.players.every((p) => p.position[0] < 2540)) return;
+
+  const early = f.is('among', 'kitchen', 'supper') && !f.has('truce/broken') && !f.has('truce/over') && !f.has('now/over') && !f.s.course?.starts[SIGN], broken = !early, last = f.is('home', 'complete');
 
   // ---- The place itself, from every side
   const fell = sign(f);
@@ -288,20 +391,23 @@ export const dineIn: Score = (f) => {
   if (f.active('breakerPin')) f.put('cold', 'pin', 'breakerPin', { yaw, size: 1.6, roll: f.recent('cooler/bang', 0.8) ? 0.25 * Math.sin(f.t * 40) : 0 });
   if (broken) { f.light('hatch', f.at('hatch', 0, 2.8), 620, 5, 0xa4ddff); f.lamp('roofLamp', room(-3.2, 4.8, 3.62), true, 520); }
 
-  // ---- Her van: engine on, lights on, full of people who are not coming out
-  const van = f.s.vehicles.find((v) => v.kind === 'suburban');
+  // ---- Her van: full of people who are not coming out, and dark, until it catches
+  const van = f.s.vehicles.find((v) => v.kind === 'suburban'), runs = since(f, 'van/catches', 'runs') >= 0;
   if (van && van.health > 0) {
     const turn = 2 * Math.atan2(van.rotation[1], van.rotation[3]), on = (x: number, y: number, z: number) => f.at(van.position, x, y, z, turn);
     if (broken) {
-      f.light('vanBeam', on(0, 0.95, -7), 2600, 20, 0xffe9c8);
-      f.light('vanTail', on(0, 0.9, 3), 460, 7, RED);
+      // It coughs while somebody pushes: the lamps come up, and go out again.
+      const cough = f.recent('push/cough', 1.4) ? Math.max(0, Math.sin(f.age('push/cough') * 9)) : 0, beam = runs ? 1 : cough * 0.6;
+      if (beam > 0.05) { f.light('vanBeam', on(0, 0.95, -7), 2600 * beam, 20, 0xffe9c8); f.light('vanTail', on(0, 0.9, 3), 460 * beam, 7, RED); }
+      if (cough || f.recent('van/catches', 5)) for (let i = 0; i < 3; i++) f.put('vanSmoke' + i, 'fume', on(0.5, 0.35 + i * 0.25, 3 + i * 0.5), { size: 0.8 + i * 0.4 });
+      if (!runs) { f.light('vanPush', on(0, 1.5, 3.4), 180, 3.5, WARM); f.put('vanTools', 'tools', on(-1.4, 0, 0.2), { ground: true, yaw: turn }); }
       f.light('vanCab', on(0, 1.4, 0), 140, 3, WARM);
       for (let i = 0; i < 3; i++) f.actor('kid' + i, (['student', 'neighbour', 'roommate'] as const)[i], on(i === 1 ? 0.4 : -0.4, 0.4, 0.9 - (i >> 1) * 1.1), 'sit', turn);
     } else f.light('vanOff', on(0, 1.2, 0), 60, 3, WARM);
   }
 
   // ---- The road afterwards. Lamps, far out, that were not there a minute ago.
-  if (last) {
+  if (last && !(f.s.course?.starts[BELTED])) {
     const t = f.age('camp/silence');
     for (let i = 0; i < 16; i++) if (t > 4 + i * 0.35) {
       const a = 1.1 + i * 0.33, at: Vec3 = [2688 + Math.sin(a) * 46, -32, -398 + Math.cos(a) * 40 - 6];
