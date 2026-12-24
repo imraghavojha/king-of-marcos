@@ -301,8 +301,9 @@ function around(c: C) {
 /** It waits until all of them are there. Seven seconds after the first one it stops waiting, and nobody is left out. */
 function gather(c: C) {
   const { counters } = c, all = host(c).s.players, up = all.filter((p) => p.health > 0);
-  if (!up.length || !stopped(c)) return;
-  const there = lit(c) && c.id !== 'houses', above = there ? all.filter((p) => onDeck(c, p)) : [], roof = there ? all.filter((p) => onDeck(c, p) || beside(p)) : [], under = all.filter((p) => p.health > 0 && inHall(c, p));
+  // Not before she has lit it. Whoever is in the hall earlier finds a hall.
+  if (!up.length || !stopped(c) || (c.id !== 'star' && c.id !== 'court')) return;
+  const there = lit(c), above = there ? all.filter((p) => onDeck(c, p)) : [], roof = there ? all.filter((p) => onDeck(c, p) || beside(p)) : [], under = all.filter((p) => p.health > 0 && inHall(c, p));
   const wait = (key: string, list: P[], long: number) => {
     // Whoever falls off and is back within three seconds has not left.
     if (list.length) counters[key + '/seen'] = c.tick;

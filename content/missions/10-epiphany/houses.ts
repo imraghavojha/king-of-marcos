@@ -91,7 +91,7 @@ function pick(c: C, k: number): [number, number, number] | null {
 export function bulbs(c: C) {
   const { counters } = c;
   for (const p of standing(c)) { const k = barAt(p.position); if (k >= 0) counters['been/' + k] ??= c.tick; }
-  if (c.tick % 15 || c.id === 'roofs') return;
+  if (c.tick % 15 || !stopped(c)) return;
   const a = host(c).s.army, v = a.view, held = bars.map(() => false);
   for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && a.group[i]) { const k = barAt([v.x[i], v.y[i], v.z[i]]); if (k >= 0) held[k] = true; }
   bars.forEach((id, k) => {

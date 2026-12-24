@@ -5,7 +5,7 @@ import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { DOME, NORTH_DOOR } from './places.ts';
-import { flat, say, slots, stopped } from './trial.ts';
+import { close, flat, say, slots, stopped } from './trial.ts';
 import { lines } from './lines.ts';
 
 // The captain of the pilgrims. He judged, and now he guards. One large old man with a very long sword: slow, no hurry, and
@@ -136,7 +136,7 @@ export function captain(c: C) {
   way(c, i);
   // He is posed for the engine, so that nothing but this file has a say.
   const now = mode(c), t = since(c, 'captain/at');
-  if (now === SEATED && (!stopped(c) || since(c, 'stopped') < 1.4)) return;
+  if (now === SEATED && (!stopped(c) || since(c, 'stopped') < (close(c) ? 6 : 1.4))) return;
   if (v.pose[i] !== 8) { pose(g, i, 'patrol'); a.steady[i] = 4e9; a.calm[i] = 1; }
   a.stun[i] = a.vx[i] = a.vz[i] = a.vy[i] = 0;
   if (now >= WAITS && now !== YIELDS)

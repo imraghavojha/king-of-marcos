@@ -16,7 +16,7 @@ import { DOCK, outs, posts } from './places.ts';
 type C = MissionContext;
 
 /** Number of the act in which those who stay belong to the row. */
-const HOUSES = 2;
+const HOUSES = 4;
 /** Nobody moves before this. Then the fright runs outwards at 12 m/s. */
 const STUNNED = 0.7, FRIGHT = 12, FOREVER = 4e9;
 const flat = (a: ArrayLike<number>, b: ArrayLike<number>) => Math.hypot(a[0] - b[0], a[2] - b[2]);

@@ -1,4 +1,6 @@
 const say = (speaker: string, line: string) => ({ speaker, line });
+/** Which of the two says it, and what. */
+export type Said = [who: 0 | 1, line: { speaker: string; line: string }];
 
 /** The list. Hers is the first name anybody hears. He reads all of them, for as long as it takes, and then he starts again. */
 export const list: string[] = [
@@ -43,14 +45,43 @@ export const list: string[] = [
   'Sofia Lindqvist. She fed somebody on this list.',
   'Earl Dobbs. He came to ask about the others.',
 ];
-/** Whoever is called says something like this. */
+/** Whoever is called says something like this, and somebody else says it for those who are not there. In the order of the list. */
 export const answers = [
-  'Here.', 'It’s a nightlight. She’s four.', 'I mean, yeah. It’s a car.', 'Present.', 'It was in the bread because you people keep taking them.', 'Can I put my hands down?',
-  'It just tells you when it’s hot.', 'They’re for the smoke alarm.', 'Here.', 'I said sorry about that.', 'Can you say that again? I can’t hear you.', 'We were going to take them down.',
+  'Here.', 'It’s a nightlight. She’s four.', 'I mean, yeah. It’s a car.', 'It was in the bread because you people keep taking them.', 'Present.', 'She’s in your kitchen.',
+  'He stepped out.', 'Can I put my hands down?', 'I said sorry about that.', 'Can you say that again? I can’t hear you.', 'We were going to take them down.', 'Here.',
 ].map((line) => say('held', line));
 
 export const lines = {
   next: say('reader', 'Next.'),
+  // The market
+  rows: [
+    [0, say('pageBoy', 'Candle and a place, two pennies.')], [1, say('guard', 'What place?')],
+    [0, say('pageBoy', 'Third row. Walk up like you were asked. Nobody stops a candle.')], [1, say('guard', 'And if I sneeze?')],
+  ] as Said[],
+  oneRope: [
+    [0, say('porter', 'They gave me six ropes for that canvas.')], [1, say('guard', 'I see one.')],
+    [0, say('porter', 'Five went round the firewood.')], [1, say('guard', 'I’m not standing under that.')],
+  ] as Said[],
+  behind: [
+    [0, say('guard', 'My brother’s on the north door.')], [1, say('levy', 'Cold?')],
+    [0, say('guard', 'He sits behind the judge and eats. Nobody ever looks behind the judge.')], [1, say('levy', 'What’s he eat?')],
+  ] as Said[],
+  book: [
+    [0, say('guard', 'Which one is it that reads?')], [1, say('penitent', 'The thin one, with the book. The large one only sits.')],
+    [0, say('guard', 'How many has he got?')], [1, say('penitent', 'Forty. Then he starts again with her.')],
+  ] as Said[],
+  hood: say('raghav', 'Hoods up. Everything under the coat. We’re just cold.'),
+  down: say('guard', 'Get down. When he reads, you get down.'),
+  chair: say('sergeant', 'You. Waiting for a chair?'),
+  better: say('sergeant', 'There. Wasn’t hard.'),
+  deaf: say('sergeant', 'Deaf. Leave him, he’s deaf.'),
+  rail: say('guard', 'Back a bit. Nobody goes up till they’re called.'),
+  under: say('sergeant', 'What have you got under there?'),
+  idleMarket: say('mohit', 'Stand next to somebody. Look cold.'),
+  // Where from
+  choose: say('aadin', 'The rope, from a roof. Or behind the chair. Or third row.'),
+  early: say('guard', 'You’re early. It’s an hour yet.'),
+  idlePlace: say('raghav', 'Pick one. Roof, back, front. I’m freezing.'),
   // Roofs
   voice: say('raghav', 'Is that church? Who does church outside?'),
   small: say('dhruv', 'One rope. That whole thing’s on one rope.'),
@@ -64,6 +95,20 @@ export const lines = {
   five: say('dhruv', 'He’s not stopping. He’s got pages.'),
   quiet: say('raghav', 'Nobody’s looked up. Four hundred people.'),
   idleTrial: say('aadin', 'So who’s going first? Somebody has to go first.'),
+  // Her turn again. Seconds after her name.
+  hearing: [
+    [5, say('pilgrimCaptain', 'You have lit this town for nineteen years.')],
+    [9.5, say('okafor', 'Somebody has to go up the ladder.')],
+    [14, say('pilgrimCaptain', 'Say that you are sorry, and go home.')],
+    [18.5, say('okafor', 'They’re four watts.')],
+    [23, say('pilgrimCaptain', 'Who laughed?')],
+    [29, say('pilgrimCaptain', 'Say it, and all forty go home.')],
+    [35, say('okafor', 'And who does the lights?')],
+    [39, say('pilgrimCaptain', 'Nobody does the lights.')],
+    [42.5, say('okafor', 'Then no.')],
+    [47, say('pilgrimCaptain', 'Take her in.')],
+  ] as const,
+  now: say('aadin', 'Now. Whatever we’re doing. Now!'),
   row: say('pageBoy', 'You can’t stand here. This is third row.'),
   took: say('okafor', 'Well, don’t just stand there. Which way?'),
   who: say('pilgrimCaptain', 'Who let him through?'),
@@ -92,6 +137,7 @@ export const lines = {
     say('okafor', 'You just walked up. Nobody ever just walks up.'),
     say('okafor', 'You came out of the courthouse? Then you walked right past them.'),
     say('okafor', 'They let everybody go? Just like that?'),
+    say('okafor', 'I did that part myself, you know.'),
   ],
   forty: say('okafor', 'The other thirty-nine are in the waiting room. Not by the front. There’s a plank off my balcony. I go over the roofs.'),
   // The star

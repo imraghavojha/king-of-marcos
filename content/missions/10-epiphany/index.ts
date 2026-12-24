@@ -7,9 +7,10 @@ import { door, hold, knock, opened, out, peace, read, reading, riders } from './
 import { captain } from './captain.ts';
 import { KNOT, ring } from './ring.ts';
 import { course, moment, passed, pointer } from './moment.ts';
-import { mark, since } from '../06-home-court/host.ts';
+import { host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 import { life, props, QUARTERS, setup } from './life.ts';
+import { enough, hands, listened, market, next, placed, ROOF, stalls, waits } from './market.ts';
 
 // A trial in the snow, a crowd that is a wall and then a river, a row of bars, and one large man in a quiet hall. See PLAN.md.
 type C = MissionContext;
@@ -21,6 +22,7 @@ const alive = (id: string, tick: (c: C) => void): Beat => ({ id, when: (c) => (t
 const square = [
   alive('hush', hush),
   alive('life', life),
+  alive('market', market),
   alive('lookout', lookout),
   alive('door', door),
   alive('trial', trial),
@@ -54,6 +56,8 @@ export default {
   id: '10-epiphany',
   day: 8,
   contingent: 'pilgrims',
+  // They have collected every telephone in town. The only one that rings tonight lies in Root Collar.
+  phone: false,
   start,
   starts,
   yaw: 3.4,
@@ -73,6 +77,7 @@ export default {
     ...held.map((at, i): Action => ({ person: 'held' + i, kind: 'prisoner', at, hideAt: at })),
     ...KITCHEN.map((person, i): Action => ({ person, kind: 'neighbour', at: [middle.barfish[0] + (i % 2) * 1.6 - 0.8, middle.barfish[1], middle.barfish[2] - 5 - i * 1.1] })),
     ...setup,
+    ...stalls,
     { vehicle: 'horse', at: [-189.6, -24.3, 652], yaw: 0.2 },
     { vehicle: 'horse', at: [-188.6, -24.3, 646], yaw: 2.9 },
     { reward: 'heal', at: 'midRoof' }, { reward: 'ammo', at: 'view' }, { reward: 'ammo', at: 'saloon' }, { reward: 'heal', at: 'taproom' },
@@ -80,6 +85,7 @@ export default {
   ],
   props: [
     ...props,
+    ...hands,
     { id: 'stay', at: [-209.6, -13.1, 652.2], via: 'shot', radius: 0.55, actions: [] },
     { id: 'awning', at: STAY, via: 'shot', radius: 1.1, actions: [] },
     { id: 'charge', at: [-187.4, -23.2, 654.5], via: 'use', radius: 2.6, actions: [] },
@@ -92,13 +98,13 @@ export default {
   ],
   acts: [
     {
-      id: 'roofs',
-      goal: 'Who is reading?',
+      id: 'market',
+      goal: 'Hear what they say',
       quiet: true,
-      region: ['row'],
-      // Up there somebody has pulled the parapet down. From there one sees who it is.
-      beacon: (c) => (c.near(VIEW, 5) ? READER : VIEW),
-      arrive: [cue('film/epiphany'), { setProp: 'page', active: false }],
+      region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
+      // From one pair of people who are talking to the next.
+      beacon: next,
+      arrive: [cue('film/epiphany'), { setProp: 'page', active: false }, { setProp: 'waiting', active: false }, { weaponsLowered: true, allowRaise: true }],
       population: [
         // More interested in the trial than in the roof they are on.
         { id: 'first', kind: 'guard', at: 'firstRoof', count: [2, 2, 2, 3], units: ['levy'], pose: 'sit' },
@@ -110,25 +116,58 @@ export default {
       ],
       beats: [
         ...square,
-        { id: 'voice', when: (c) => c.elapsed > 7, actions: [lines.voice] },
+        { id: 'hood', when: (c) => c.elapsed > 4, actions: [lines.hood] },
+        { id: 'voice', when: (c) => c.elapsed > 11, actions: [lines.voice] },
         { id: 'small', gap: 3, when: (c) => !c.used('stay') && !!c.looks([-211, -13.4, 652.5], 16), actions: [lines.small] },
         { id: 'powder', gap: 3, when: (c) => !c.used('charge') && !!c.near('alley', 7), actions: [lines.charge] },
       ],
-      nudge: () => [lines.idleRoofs],
-      done: (c) => c.id === 'roofs' && c.elapsed > 1 && (!!c.looks(DOCK, 120) || stopped(c)),
+      nudge: () => [lines.idleMarket],
+      done: (c) => c.id === 'market' && c.elapsed > 1 && (listened(c) || placed(c) === ROOF || stopped(c)),
+    },
+    {
+      id: 'reader',
+      goal: 'Find out who reads',
+      quiet: true,
+      region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
+      beacon: next,
+      beats: [
+        ...square,
+        { id: 'small', gap: 3, when: (c) => !c.used('stay') && !!c.looks([-211, -13.4, 652.5], 16), actions: [lines.small] },
+      ],
+      nudge: () => [lines.idleMarket],
+      done: (c) => c.id === 'reader' && c.elapsed > 0.5 && (enough(c) || placed(c) === ROOF || stopped(c)),
+    },
+    {
+      id: 'place',
+      goal: 'Choose your place',
+      quiet: true,
+      region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
+      // Up there somebody has pulled the parapet down. It is one of three, and the best.
+      beacon: (c) => (c.near(VIEW, 5) ? READER : VIEW),
+      // Going in by the back and letting the others out is a fourth. Until he has gone in there himself, and has sat down in front of it.
+      arrive: [{ setProp: 'waiting', active: true }],
+      beats: [
+        ...square,
+        { id: 'choose', when: (c) => c.elapsed > 1 && !placed(c), actions: [lines.choose] },
+        { id: 'early', when: (c) => host(c).s.weaponsLowered && !!c.near('midRoof', 7), actions: [lines.early] },
+        { id: 'small', gap: 3, when: (c) => !c.used('stay') && !!c.looks([-211, -13.4, 652.5], 16), actions: [lines.small] },
+      ],
+      nudge: () => [lines.idlePlace],
+      done: (c) => c.id === 'place' && c.elapsed > 0.5 && ((c.counters.place = placed(c)) > 0 || stopped(c)),
     },
     {
       id: 'shot',
       goal: 'Stop the trial',
       quiet: true,
       region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
-      beacon: DOCK,
+      // Everybody has a place, and what there is to see is in front of them. When he has her taken away, it is her.
+      beacon: (c) => (c.counters['hear/taken'] !== undefined || stopped(c) ? DOCK : waits(c.counters.place)),
       arrive: [cue('trial/seen')],
       beats: [
         ...square,
         { id: 'her', when: (c) => c.elapsed > 1.5 && !!c.looks(DOCK, 120), actions: [lines.her] },
-        { id: 'quiet', gap: 6, when: (c) => c.elapsed > 9 && !stopped(c), actions: [lines.quiet] },
-        { id: 'rope', gap: 6, when: (c) => c.elapsed > 18 && !stopped(c) && c.players.some((p) => p.position[1] > -20), actions: [lines.rope] },
+        { id: 'quiet', gap: 6, when: (c) => c.elapsed > 24 && !stopped(c), actions: [lines.quiet] },
+        { id: 'rope', gap: 6, when: (c) => c.elapsed > 30 && !stopped(c) && c.players.some((p) => p.position[1] > -20), actions: [lines.rope] },
       ],
       nudge: () => [lines.idleTrial],
       done: (c) => c.id === 'shot' && stopped(c),
@@ -140,7 +179,7 @@ export default {
       enter: 'done',
       // Before anything has happened it is where this ends: whoever is set down in the next act begins there.
       beacon: (c) => (lit(c) || !stopped(c) ? HERS : c.person('okafor')?.position ?? HERS),
-      arrive: [cue('square/dark')],
+      arrive: [cue('square/dark'), { setProp: 'waiting', active: false }],
       settle: [cue('square/dark')],
       population: [
         { id: 'saloonmen', kind: 'guard', at: 'saloon', count: QUARTERS[0], units: ['levy', 'spearman'] },
@@ -163,7 +202,7 @@ export default {
       region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east', 'court', 'over'],
       enter: 'done',
       beacon: pointer,
-      arrive: [cue('star/on')],
+      arrive: [cue('star/on'), { setProp: 'waiting', active: true }],
       settle: [cue('star/on')],
       pressure: { limit: 7, rest: [18, 28], every: [14, 24], mix: files, mobs: false },
       beats: [
@@ -180,7 +219,8 @@ export default {
       id: 'court',
       goal: 'Open the waiting room',
       quiet: true,
-      // Only what is under its roof. Whoever crosses the lawn has not come in yet.
+      // The hall is quiet, and empty but for him, for whoever looks in earlier. Nothing ends here before the star has come down.
+      enter: 'done',
       region: ['court'],
       // The door is open, but nobody comes out of it past a man with a sword.
       beacon: (c) => (opened(c) || (c.counters['mo/go'] !== undefined && !passed(c)) ? pointer(c) : SILL),
