@@ -359,5 +359,357 @@ GAME {"mission":"02-toll-road","level":"hard","crew":4,"seed":3,"minutes":5,"dow
   DOWN 261s out mood fade unseen 0% director 0% within8m 7 by crossbowman from afar 34, sergeant 22
   DOWN 277s out mood rest unseen 0% director 0% within8m 8 by levy 55, sergeant 23
   DOWN 278s out mood rest unseen 0% director 0% within8m 8 by sergeant 46, levy 14
+GAME {"mission":"03-dine-in","level":"easy","crew":1,"seed":1,"minutes":5,"downs":1,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":100,"unseen":34}
+  SENT engineers/door dogs/kill
+  DOWN 272s house mood fade unseen 0% director 0% within8m 1 by levy 66
+GAME {"mission":"03-dine-in","level":"easy","crew":1,"seed":2,"minutes":5,"downs":0,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":71,"unseen":17}
+  SENT ladder/kill
+GAME {"mission":"03-dine-in","level":"easy","crew":1,"seed":3,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":139,"unseen":9}
+  SENT 
+GAME {"mission":"03-dine-in","level":"easy","crew":2,"seed":1,"minutes":5,"downs":0,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":133,"unseen":0}
+  SENT engineers/burn
+GAME {"mission":"03-dine-in","level":"easy","crew":2,"seed":2,"minutes":5,"downs":1,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":241,"unseen":51}
+  SENT wall/steal dogs/kill
+  DOWN 265s lane mood fade unseen 0% director 0% within8m 5 by manAtArms 66
+GAME {"mission":"03-dine-in","level":"easy","crew":2,"seed":3,"minutes":5,"downs":0,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT cutters/steal
 GAME {"mission":"03-dine-in","level":"easy","crew":3,"seed":1,"minutes":5,"downs":0,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":231,"unseen":17}
   SENT wall/door riders/burn
+GAME {"mission":"03-dine-in","level":"easy","crew":3,"seed":2,"minutes":5,"downs":0,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":345,"unseen":34}
+  SENT ladder/kill wall/steal
+GAME {"mission":"03-dine-in","level":"easy","crew":3,"seed":3,"minutes":5,"downs":1,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":119,"unseen":16}
+  SENT cutters/kill carts/steal
+  DOWN 187s house mood fade unseen 0% director 0% within8m 2 by fire, blast or fall 94
+GAME {"mission":"03-dine-in","level":"easy","crew":4,"seed":1,"minutes":5,"downs":1,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":385,"unseen":157}
+  SENT ladder/steal carts/door
+  DOWN 221s lane mood rest unseen 100% director 0% within8m 3 by spearman 62
+GAME {"mission":"03-dine-in","level":"easy","crew":4,"seed":2,"minutes":5,"downs":0,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":475,"unseen":190}
+  SENT dogs/kill
+GAME {"mission":"03-dine-in","level":"easy","crew":4,"seed":3,"minutes":4.9,"downs":0,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":235,"unseen":235}
+  SENT dogs/kill
+GAME {"mission":"03-dine-in","level":"regular","crew":1,"seed":1,"minutes":5,"downs":0,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":34,"unseen":34}
+  SENT cutters/door
+GAME {"mission":"03-dine-in","level":"regular","crew":1,"seed":2,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":55,"unseen":0}
+  SENT 
+GAME {"mission":"03-dine-in","level":"regular","crew":1,"seed":3,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":117,"unseen":22}
+  SENT 
+GAME {"mission":"03-dine-in","level":"regular","crew":2,"seed":1,"minutes":5,"downs":0,"encounters":3,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":153,"unseen":0}
+  SENT engineers/door dogs/kill wall/burn
+GAME {"mission":"03-dine-in","level":"regular","crew":2,"seed":2,"minutes":5,"downs":0,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":217,"unseen":78}
+  SENT dogs/kill
+GAME {"mission":"03-dine-in","level":"regular","crew":2,"seed":3,"minutes":5,"downs":0,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":180,"unseen":0}
+  SENT carts/steal
+GAME {"mission":"03-dine-in","level":"regular","crew":3,"seed":1,"minutes":5,"downs":0,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":208,"unseen":122}
+  SENT dogs/kill
+GAME {"mission":"03-dine-in","level":"regular","crew":3,"seed":2,"minutes":5,"downs":1,"encounters":3,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":274,"unseen":21}
+  SENT fuse/kill wall/steal ladder/burn
+  DOWN 180s house mood fade unseen 0% director 0% within8m 3 by fire, blast or fall 66
+GAME {"mission":"03-dine-in","level":"regular","crew":3,"seed":3,"minutes":5,"downs":1,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":285,"unseen":40}
+  SENT wall/kill cutters/steal
+  DOWN 208s lane mood fade unseen 0% director 0% within8m 2 by boss 13
+GAME {"mission":"03-dine-in","level":"regular","crew":4,"seed":1,"minutes":5,"downs":0,"encounters":3,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":209,"unseen":95}
+  SENT ladder/steal carts/door fuse/kill
+GAME {"mission":"03-dine-in","level":"regular","crew":4,"seed":2,"minutes":5,"downs":2,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":390,"unseen":190}
+  SENT dogs/cut fuse/kill
+  DOWN 168s house mood fade unseen 0% director 0% within8m 5 by manAtArms 5
+  DOWN 169s house mood fade unseen 0% director 0% within8m 4 by manAtArms 5
+GAME {"mission":"03-dine-in","level":"regular","crew":4,"seed":3,"minutes":5,"downs":1,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":326,"unseen":326}
+  SENT dogs/kill
+  DOWN 192s lane mood fade unseen 100% director 0% within8m 0 by fire, blast or fall 89
+GAME {"mission":"03-dine-in","level":"hard","crew":1,"seed":1,"minutes":5,"downs":0,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":97,"unseen":0}
+  SENT cutters/door fuse/kill
+GAME {"mission":"03-dine-in","level":"hard","crew":1,"seed":2,"minutes":5,"downs":0,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":136,"unseen":34}
+  SENT dogs/kill
+GAME {"mission":"03-dine-in","level":"hard","crew":1,"seed":3,"minutes":5,"downs":2,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":192,"unseen":5}
+  SENT engineers/door
+  DOWN 248s house mood fade unseen 0% director 0% within8m 4 by pavise from afar 34, pavise 6
+  DOWN 253s house mood fade unseen 5% director 0% within8m 4 by fire, blast or fall 52, pavise from afar 34, pavise 6
+GAME {"mission":"03-dine-in","level":"hard","crew":2,"seed":1,"minutes":5,"downs":0,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":223,"unseen":128}
+  SENT dogs/cut fuse/kill
+GAME {"mission":"03-dine-in","level":"hard","crew":2,"seed":2,"minutes":5,"downs":3,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":513,"unseen":134}
+  SENT engineers/door fuse/kill
+  DOWN 201s house mood rest unseen 63% director 0% within8m 0 by spearman 68
+  DOWN 203s house mood rest unseen 5% director 0% within8m 0 by pavise 95, boss 5
+  DOWN 250s house mood fade unseen 5% director 0% within8m 0 by manAtArms 95, spearman 5
+GAME {"mission":"03-dine-in","level":"hard","crew":2,"seed":3,"minutes":5,"downs":0,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":95,"unseen":95}
+  SENT riders/steal
+GAME {"mission":"03-dine-in","level":"hard","crew":3,"seed":1,"minutes":5,"downs":1,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":229,"unseen":184}
+  SENT fuse/kill
+  DOWN 227s lane mood fade unseen 0% director 0% within8m 3 by spearman 3
+GAME {"mission":"03-dine-in","level":"hard","crew":3,"seed":2,"minutes":5,"downs":3,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":429,"unseen":122}
+  SENT cutters/kill wall/steal dogs/cut fuse/kill
+  DOWN 272s house mood rest unseen 0% director 100% within8m 1 by pavise from afar 32
+  DOWN 281s house mood peak unseen 0% director 100% within8m 4 by pavise from afar 53
+  DOWN 291s lane mood fade unseen 100% director 0% within8m 3 by fire, blast or fall 58
+GAME {"mission":"03-dine-in","level":"hard","crew":3,"seed":3,"minutes":5,"downs":0,"encounters":3,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":147,"unseen":1}
+  SENT wall/steal cutters/kill carts/burn
+GAME {"mission":"03-dine-in","level":"hard","crew":4,"seed":1,"minutes":5,"downs":0,"encounters":3,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":190,"unseen":95}
+  SENT ladder/steal carts/door dogs/kill
+GAME {"mission":"03-dine-in","level":"hard","crew":4,"seed":2,"minutes":4.6,"downs":1,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":325,"unseen":135}
+  SENT wall/kill ladder/steal
+  DOWN 154s supper mood build unseen 100% director 0% within8m 0 by engineer 40
+GAME {"mission":"03-dine-in","level":"hard","crew":4,"seed":3,"minutes":5,"downs":1,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":431,"unseen":239}
+  SENT ladder/burn hooks/door
+  DOWN 206s lane mood rest unseen 0% director 0% within8m 3 by pavise 40
+GAME {"mission":"04-new-year","level":"easy","crew":1,"seed":1,"minutes":5,"downs":3,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":486,"unseen":61}
+  SENT 
+  DOWN 120s The bowl mood build unseen 47% director 0% within8m 0 by levy 20, spearman 18
+  DOWN 146s The bowl mood build unseen 0% director 0% within8m 0 by spearman 42
+  DOWN 186s The bowl mood build unseen 0% director 0% within8m 0 by duelist 25, spearman 3
+GAME {"mission":"04-new-year","level":"easy","crew":1,"seed":2,"minutes":5,"downs":3,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":481,"unseen":38}
+  SENT 
+  DOWN 163s The bowl mood build unseen 0% director 0% within8m 0 by penitent 21, spearman 20, levy 6
+  DOWN 199s The bowl mood build unseen 40% director 0% within8m 0 by manAtArms 6, spearman 6, penitent 3
+  DOWN 252s The bowl mood build unseen 0% director 0% within8m 0 by spearman 23, levy 3
+GAME {"mission":"04-new-year","level":"easy","crew":1,"seed":3,"minutes":5,"downs":4,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":531,"unseen":41}
+  SENT 
+  DOWN 146s The bowl mood build unseen 0% director 0% within8m 0 by penitent 28, levy 6
+  DOWN 164s The bowl mood build unseen 0% director 0% within8m 0 by penitent 51, levy 3
+  DOWN 235s The bowl mood build unseen 0% director 0% within8m 0 by duelist 12
+  DOWN 258s The bowl mood build unseen 0% director 0% within8m 0 by spearman 25, duelist 25
+GAME {"mission":"04-new-year","level":"easy","crew":2,"seed":1,"minutes":5,"downs":6,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":1117,"unseen":83}
+  SENT 
+  DOWN 120s The bowl mood build unseen 0% director 0% within8m 1 by penitent 31
+  DOWN 132s The bowl mood build unseen 0% director 0% within8m 3 by spearman 24
+  DOWN 146s The bowl mood build unseen 0% director 0% within8m 0 by penitent 105
+  DOWN 168s The bowl mood build unseen 0% director 0% within8m 0 by penitent 36
+  DOWN 198s The bowl mood build unseen 0% director 0% within8m 0 by levy 17, penitent 13
+  DOWN 219s The bowl mood build unseen 0% director 0% within8m 0 by penitent 36
+GAME {"mission":"04-new-year","level":"easy","crew":2,"seed":2,"minutes":5,"downs":5,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":821,"unseen":65}
+  SENT 
+  DOWN 140s The bowl mood build unseen 0% director 0% within8m 8 by spearman 50, levy 17
+  DOWN 151s The bowl mood build unseen 0% director 0% within8m 0 by spearman 43, levy 17
+  DOWN 203s The bowl mood build unseen 0% director 0% within8m 7 by spearman 21
+  DOWN 206s The bowl mood build unseen 0% director 0% within8m 0 by spearman 25, penitent 16
+  DOWN 225s The bowl mood build unseen 0% director 0% within8m 0 by duelist 44
+GAME {"mission":"04-new-year","level":"easy","crew":2,"seed":3,"minutes":5,"downs":4,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":802,"unseen":55}
+  SENT 
+  DOWN 167s The bowl mood build unseen 100% director 0% within8m 7 by penitent 11
+  DOWN 169s The bowl mood build unseen 0% director 0% within8m 0 by penitent 11
+  DOWN 184s The bowl mood build unseen 0% director 0% within8m 0 by spearman 70
+  DOWN 227s The bowl mood build unseen 0% director 0% within8m 5 by duelist 27, spearman 19, manAtArms 3
+GAME {"mission":"04-new-year","level":"easy","crew":3,"seed":1,"minutes":5,"downs":2,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":765,"unseen":105}
+  SENT 
+  DOWN 134s The bowl mood build unseen 0% director 0% within8m 5 by spearman 10, levy 6
+  DOWN 170s The bowl mood build unseen 59% director 0% within8m 9 by penitent 13, manAtArms 6, levy 3
+GAME {"mission":"04-new-year","level":"easy","crew":3,"seed":2,"minutes":5,"downs":4,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":976,"unseen":103}
+  SENT 
+  DOWN 129s The bowl mood build unseen 14% director 0% within8m 9 by penitent 13, manAtArms 6, levy 3
+  DOWN 177s The bowl mood build unseen 0% director 0% within8m 10 by spearman 19, levy 3
+  DOWN 195s The bowl mood build unseen 0% director 0% within8m 10 by duelist 47
+  DOWN 213s The bowl mood build unseen 0% director 0% within8m 7 by duelist 27, spearman 18, manAtArms 3
+GAME {"mission":"04-new-year","level":"easy","crew":3,"seed":3,"minutes":5,"downs":3,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":890,"unseen":130}
+  SENT 
+  DOWN 183s The bowl mood build unseen 0% director 0% within8m 6 by spearman 19
+  DOWN 221s The bowl mood build unseen 0% director 0% within8m 6 by duelist 77
+  DOWN 232s The bowl mood build unseen 0% director 0% within8m 4 by duelist 45, spearman 28
+GAME {"mission":"04-new-year","level":"easy","crew":4,"seed":1,"minutes":5,"downs":2,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":1081,"unseen":185}
+  SENT 
+  DOWN 136s The bowl mood build unseen 56% director 0% within8m 5 by spearman 42, levy 3
+  DOWN 167s The bowl mood build unseen 0% director 0% within8m 2 by spearman 49, levy 6
+GAME {"mission":"04-new-year","level":"easy","crew":4,"seed":2,"minutes":5,"downs":2,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":1024,"unseen":105}
+  SENT 
+  DOWN 164s The bowl mood build unseen 0% director 0% within8m 5 by penitent 47, levy 20
+  DOWN 170s The bowl mood build unseen 5% director 0% within8m 3 by penitent 30, spearman 25, manAtArms 3
+GAME {"mission":"04-new-year","level":"easy","crew":4,"seed":3,"minutes":5,"downs":3,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":870,"unseen":208}
+  SENT 
+  DOWN 99s The bowl mood build unseen 10% director 0% within8m 5 by levy 20, penitent 10
+  DOWN 210s The bowl mood build unseen 6% director 0% within8m 17 by duelist 49, levy 3
+  DOWN 237s The bowl mood build unseen 10% director 0% within8m 14 by duelist 24, manAtArms 6
+GAME {"mission":"04-new-year","level":"regular","crew":1,"seed":1,"minutes":5,"downs":4,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":654,"unseen":88}
+  SENT 
+  DOWN 107s The bowl mood build unseen 0% director 0% within8m 0 by penitent 33
+  DOWN 142s The bowl mood build unseen 0% director 0% within8m 0 by spearman 42, penitent 18, levy 6
+  DOWN 195s The bowl mood build unseen 10% director 0% within8m 0 by duelist 27, manAtArms 3
+  DOWN 297s The bowl mood build unseen 100% director 0% within8m 0 by crossbowman from afar 2
+GAME {"mission":"04-new-year","level":"regular","crew":1,"seed":2,"minutes":5,"downs":3,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":466,"unseen":43}
+  SENT 
+  DOWN 152s The bowl mood build unseen 0% director 0% within8m 0 by penitent 24, spearman 9, levy 6
+  DOWN 174s The bowl mood build unseen 30% director 0% within8m 0 by levy 31, penitent 6
+  DOWN 218s The bowl mood build unseen 0% director 0% within8m 0 by duelist 22, levy 6
+GAME {"mission":"04-new-year","level":"regular","crew":1,"seed":3,"minutes":5,"downs":6,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":566,"unseen":129}
+  SENT 
+  DOWN 93s Below mood build unseen 72% director 0% within8m 0 by manAtArms 58
+  DOWN 111s Below mood build unseen 39% director 0% within8m 0 by manAtArms 54
+  DOWN 163s The bowl mood build unseen 0% director 0% within8m 0 by penitent 33, levy 17
+  DOWN 181s The bowl mood build unseen 0% director 0% within8m 0 by penitent 75, levy 17
+  DOWN 225s The bowl mood build unseen 0% director 0% within8m 0 by spearman 23, levy 3, penitent 3
+  DOWN 268s The bowl mood build unseen 0% director 0% within8m 0 by duelist 46
+GAME {"mission":"04-new-year","level":"regular","crew":2,"seed":1,"minutes":5,"downs":6,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":990,"unseen":72}
+  SENT 
+  DOWN 120s The bowl mood build unseen 0% director 0% within8m 6 by penitent 36, manAtArms 10, spearman 3
+  DOWN 126s The bowl mood build unseen 0% director 0% within8m 0 by penitent 36, spearman 15
+  DOWN 171s The bowl mood build unseen 18% director 0% within8m 7 by manAtArms 11, penitent 6
+  DOWN 197s The bowl mood build unseen 0% director 0% within8m 8 by duelist 13
+  DOWN 210s The bowl mood build unseen 0% director 0% within8m 0 by duelist 48
+  DOWN 225s The bowl mood build unseen 0% director 0% within8m 0 by spearman 48
+GAME {"mission":"04-new-year","level":"regular","crew":2,"seed":2,"minutes":5,"downs":5,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":934,"unseen":212}
+  SENT 
+  DOWN 90s The bowl mood build unseen 0% director 0% within8m 4 by levy 17, penitent 12
+  DOWN 103s The bowl mood build unseen 0% director 0% within8m 0 by penitent 84, levy 17
+  DOWN 136s The bowl mood build unseen 0% director 0% within8m 0 by penitent 16
+  DOWN 199s The bowl mood build unseen 0% director 0% within8m 14 by duelist 27
+  DOWN 222s The bowl mood build unseen 0% director 0% within8m 10 by spearman 14, levy 9
+GAME {"mission":"04-new-year","level":"regular","crew":2,"seed":3,"minutes":5,"downs":6,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":976,"unseen":131}
+  SENT 
+  DOWN 115s The bowl mood build unseen 0% director 0% within8m 2 by penitent 78
+  DOWN 126s The bowl mood build unseen 0% director 0% within8m 0 by penitent 83
+  DOWN 136s The bowl mood build unseen 0% director 0% within8m 0 by penitent 66, levy 34
+  DOWN 155s The bowl mood build unseen 0% director 0% within8m 0 by penitent 35
+  DOWN 208s The bowl mood build unseen 0% director 0% within8m 30 by duelist 44
+  DOWN 231s The bowl mood build unseen 5% director 0% within8m 24 by duelist 46, manAtArms 6, penitent 3
+GAME {"mission":"04-new-year","level":"regular","crew":3,"seed":1,"minutes":5,"downs":6,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":1153,"unseen":123}
+  SENT 
+  DOWN 107s The bowl mood build unseen 8% director 0% within8m 3 by penitent 21, manAtArms 16, levy 3
+  DOWN 131s The bowl mood build unseen 0% director 0% within8m 3 by spearman 8
+  DOWN 172s The bowl mood build unseen 0% director 0% within8m 13 by sergeant 23, penitent 14
+  DOWN 183s The bowl mood build unseen 0% director 0% within8m 3 by penitent 70, levy 17
+  DOWN 193s The bowl mood build unseen 0% director 0% within8m 0 by spearman 38, penitent 36
+  DOWN 212s The bowl mood build unseen 0% director 0% within8m 2 by penitent 36
+GAME {"mission":"04-new-year","level":"regular","crew":3,"seed":2,"minutes":5,"downs":7,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":1138,"unseen":25}
+  SENT 
+  DOWN 102s The bowl mood build unseen 0% director 0% within8m 4 by penitent 83
+  DOWN 157s The bowl mood build unseen 0% director 0% within8m 7 by spearman 28, penitent 18
+  DOWN 168s The bowl mood build unseen 0% director 0% within8m 5 by spearman 73, sergeant 23
+  DOWN 171s The bowl mood build unseen 0% director 0% within8m 0 by sergeant 16
+  DOWN 209s The bowl mood build unseen 47% director 0% within8m 4 by penitent 34
+  DOWN 210s The bowl mood build unseen 0% director 0% within8m 4 by duelist 27, penitent 18
+  DOWN 228s The bowl mood build unseen 0% director 0% within8m 2 by spearman 46, duelist 27
+GAME {"mission":"04-new-year","level":"regular","crew":3,"seed":3,"minutes":5,"downs":8,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":1307,"unseen":200}
+  SENT 
+  DOWN 154s The bowl mood build unseen 0% director 0% within8m 5 by levy 20, spearman 12
+  DOWN 167s The bowl mood build unseen 0% director 0% within8m 7 by spearman 50
+  DOWN 191s The bowl mood build unseen 0% director 0% within8m 2 by spearman 67, levy 17
+  DOWN 198s The bowl mood build unseen 0% director 0% within8m 0 by levy 17, spearman 14
+  DOWN 207s The bowl mood build unseen 0% director 0% within8m 0 by spearman 73, levy 17
+  DOWN 224s The bowl mood build unseen 0% director 0% within8m 9 by duelist 26, spearman 25
+  DOWN 242s The bowl mood build unseen 100% director 0% within8m 10 by penitent 36, manAtArms 14
+  DOWN 244s The bowl mood build unseen 70% director 0% within8m 0 by crossbowman from afar 50, manAtArms 21
+GAME {"mission":"04-new-year","level":"regular","crew":4,"seed":1,"minutes":5,"downs":6,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":1439,"unseen":246}
+  SENT 
+  DOWN 126s The bowl mood build unseen 0% director 0% within8m 8 by manAtArms 24, levy 16
+  DOWN 161s The bowl mood build unseen 0% director 0% within8m 2 by spearman 18
+  DOWN 178s The bowl mood build unseen 0% director 0% within8m 7 by levy 34, spearman 15
+  DOWN 181s The bowl mood build unseen 56% director 0% within8m 10 by spearman 22, levy 17
+  DOWN 222s The bowl mood build unseen 34% director 0% within8m 3 by manAtArms 42, duelist 22
+  DOWN 228s The bowl mood build unseen 0% director 0% within8m 3 by manAtArms 47, duelist 30
+GAME {"mission":"04-new-year","level":"regular","crew":4,"seed":2,"minutes":5,"downs":5,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":1386,"unseen":134}
+  SENT 
+  DOWN 104s The bowl mood build unseen 0% director 0% within8m 5 by penitent 42, levy 30
+  DOWN 147s The bowl mood build unseen 0% director 0% within8m 3 by spearman 44, penitent 18
+  DOWN 167s The bowl mood build unseen 45% director 0% within8m 2 by levy 31
+  DOWN 209s The bowl mood build unseen 0% director 0% within8m 2 by penitent 16
+  DOWN 227s The bowl mood build unseen 0% director 0% within8m 15 by manAtArms 17, spearman 3
+GAME {"mission":"04-new-year","level":"regular","crew":4,"seed":3,"minutes":5,"downs":6,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":1430,"unseen":144}
+  SENT 
+  DOWN 111s The bowl mood build unseen 0% director 0% within8m 7 by penitent 51
+  DOWN 167s The bowl mood build unseen 0% director 0% within8m 13 by levy 10
+  DOWN 172s The bowl mood build unseen 16% director 0% within8m 12 by spearman 16, levy 3
+  DOWN 175s The bowl mood build unseen 0% director 0% within8m 11 by levy 34
+  DOWN 190s The bowl mood build unseen 0% director 0% within8m 3 by penitent 18
+  DOWN 239s The bowl mood build unseen 0% director 0% within8m 2 by spearman 24, levy 17
+GAME {"mission":"04-new-year","level":"hard","crew":1,"seed":1,"minutes":5,"downs":4,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":541,"unseen":56}
+  SENT 
+  DOWN 97s The bowl mood build unseen 0% director 0% within8m 0 by penitent 110
+  DOWN 130s The bowl mood build unseen 21% director 0% within8m 0 by penitent 16, levy 12
+  DOWN 170s The bowl mood build unseen 20% director 0% within8m 0 by penitent 9, manAtArms 3, spearman 3
+  DOWN 208s The bowl mood build unseen 0% director 0% within8m 0 by spearman 13, penitent 6
+GAME {"mission":"04-new-year","level":"hard","crew":1,"seed":2,"minutes":5,"downs":4,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":575,"unseen":23}
+  SENT 
+  DOWN 130s The bowl mood build unseen 0% director 0% within8m 0 by penitent 74
+  DOWN 149s The bowl mood build unseen 0% director 0% within8m 0 by levy 37, penitent 24, spearman 11
+  DOWN 198s The bowl mood build unseen 45% director 0% within8m 0 by levy 3, spearman 3, manAtArms 3
+  DOWN 227s The bowl mood build unseen 0% director 0% within8m 0 by duelist 52
+GAME {"mission":"04-new-year","level":"hard","crew":1,"seed":3,"minutes":5,"downs":5,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":574,"unseen":57}
+  SENT 
+  DOWN 93s The bowl mood build unseen 36% director 0% within8m 0 by manAtArms 42, levy 16
+  DOWN 136s The bowl mood build unseen 0% director 0% within8m 0 by penitent 30, levy 17, manAtArms 6
+  DOWN 182s The bowl mood build unseen 25% director 0% within8m 0 by penitent 9, manAtArms 3
+  DOWN 217s The bowl mood build unseen 13% director 0% within8m 0 by spearman 20, levy 3
+  DOWN 240s The bowl mood build unseen 0% director 0% within8m 0 by duelist 52
+GAME {"mission":"04-new-year","level":"hard","crew":2,"seed":1,"minutes":5,"downs":8,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":1383,"unseen":119}
+  SENT 
+  DOWN 95s The bowl mood build unseen 0% director 0% within8m 4 by penitent 87
+  DOWN 106s The bowl mood build unseen 0% director 0% within8m 0 by penitent 124
+  DOWN 113s The bowl mood build unseen 0% director 0% within8m 0 by penitent 90
+  DOWN 131s The bowl mood build unseen 0% director 0% within8m 0 by penitent 36
+  DOWN 187s The bowl mood build unseen 17% director 0% within8m 17 by levy 18
+  DOWN 216s The bowl mood build unseen 71% director 0% within8m 12 by spearman 15, manAtArms 6
+  DOWN 232s The bowl mood build unseen 0% director 0% within8m 0 by duelist 27, spearman 19
+  DOWN 299s The bowl mood build unseen 0% director 0% within8m 10 by cavalry 26, levy 17
+GAME {"mission":"04-new-year","level":"hard","crew":2,"seed":2,"minutes":5,"downs":6,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":962,"unseen":72}
+  SENT 
+  DOWN 93s The bowl mood build unseen 0% director 0% within8m 2 by penitent 18
+  DOWN 123s The bowl mood build unseen 0% director 0% within8m 2 by penitent 50
+  DOWN 138s The bowl mood build unseen 0% director 0% within8m 0 by levy 84
+  DOWN 197s The bowl mood build unseen 0% director 0% within8m 2 by duelist 27
+  DOWN 211s The bowl mood build unseen 0% director 0% within8m 8 by spearman 52, levy 6, duelist 3
+  DOWN 232s The bowl mood build unseen 0% director 0% within8m 0 by duelist 52
+GAME {"mission":"04-new-year","level":"hard","crew":2,"seed":3,"minutes":5,"downs":6,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":1042,"unseen":60}
+  SENT 
+  DOWN 105s The bowl mood build unseen 0% director 0% within8m 5 by penitent 88, manAtArms 3
+  DOWN 115s The bowl mood build unseen 0% director 0% within8m 2 by penitent 49
+  DOWN 132s The bowl mood build unseen 0% director 0% within8m 0 by penitent 121
+  DOWN 152s The bowl mood build unseen 0% director 0% within8m 0 by penitent 34
+  DOWN 205s The bowl mood build unseen 0% director 0% within8m 8 by duelist 9
+  DOWN 206s The bowl mood build unseen 0% director 0% within8m 0 by duelist 24
+GAME {"mission":"04-new-year","level":"hard","crew":3,"seed":1,"minutes":5,"downs":8,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":1133,"unseen":106}
+  SENT 
+  DOWN 134s The bowl mood build unseen 0% director 0% within8m 7 by spearman 24, levy 17
+  DOWN 146s The bowl mood build unseen 0% director 0% within8m 2 by levy 35
+  DOWN 149s The bowl mood build unseen 0% director 0% within8m 0 by spearman 22
+  DOWN 160s The bowl mood build unseen 0% director 0% within8m 0 by spearman 95
+  DOWN 180s The bowl mood build unseen 0% director 0% within8m 2 by spearman 48, sergeant 26
+  DOWN 181s The bowl mood build unseen 0% director 0% within8m 0 by spearman 25, sergeant 20
+  DOWN 213s The bowl mood build unseen 0% director 0% within8m 7 by duelist 22
+  DOWN 226s The bowl mood build unseen 0% director 0% within8m 5 by spearman 28, duelist 3, levy 3
+GAME {"mission":"04-new-year","level":"hard","crew":3,"seed":2,"minutes":5,"downs":8,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":1358,"unseen":164}
+  SENT 
+  DOWN 105s The bowl mood build unseen 32% director 0% within8m 2 by levy 34, penitent 19
+  DOWN 114s The bowl mood build unseen 0% director 0% within8m 4 by penitent 83
+  DOWN 129s The bowl mood build unseen 5% director 0% within8m 0 by penitent 57
+  DOWN 135s The bowl mood build unseen 0% director 0% within8m 0 by penitent 90
+  DOWN 161s The bowl mood build unseen 6% director 0% within8m 16 by spearman 27, levy 20, sergeant 3
+  DOWN 178s The bowl mood build unseen 0% director 0% within8m 1 by levy 28
+  DOWN 180s The bowl mood build unseen 0% director 0% within8m 0 by levy 34
+  DOWN 213s The bowl mood build unseen 0% director 0% within8m 1 by spearman 48
+GAME {"mission":"04-new-year","level":"hard","crew":3,"seed":3,"minutes":5,"downs":8,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":1312,"unseen":193}
+  SENT 
+  DOWN 122s The bowl mood build unseen 0% director 0% within8m 4 by penitent 52, levy 34
+  DOWN 138s The bowl mood build unseen 0% director 0% within8m 6 by penitent 108
+  DOWN 159s The bowl mood build unseen 0% director 0% within8m 2 by spearman 72
+  DOWN 186s The bowl mood build unseen 10% director 0% within8m 11 by spearman 20, manAtArms 6, levy 3
+  DOWN 201s The bowl mood build unseen 6% director 0% within8m 8 by sergeant 23, spearman 20, levy 3
+  DOWN 219s The bowl mood build unseen 0% director 0% within8m 10 by duelist 27, spearman 17, levy 3
+  DOWN 293s The bowl mood build unseen 0% director 0% within8m 11 by levy 17, crossbowman from afar 13
+  DOWN 295s The bowl mood build unseen 71% director 0% within8m 9 by boss 27, lantern 10, levy 3
+GAME {"mission":"04-new-year","level":"hard","crew":4,"seed":1,"minutes":5,"downs":8,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":1785,"unseen":215}
+  SENT 
+  DOWN 128s The bowl mood build unseen 0% director 0% within8m 8 by manAtArms 10, spearman 3, levy 3
+  DOWN 136s The bowl mood build unseen 100% director 0% within8m 7 by levy 13
+  DOWN 145s The bowl mood build unseen 0% director 0% within8m 4 by levy 28, spearman 25
+  DOWN 170s The bowl mood build unseen 0% director 0% within8m 1 by spearman 16
+  DOWN 194s The bowl mood build unseen 0% director 0% within8m 12 by duelist 76
+  DOWN 223s The bowl mood build unseen 8% director 0% within8m 10 by manAtArms 24, levy 15
+  DOWN 225s The bowl mood build unseen 0% director 0% within8m 10 by levy 13, spearman 6
+  DOWN 231s The bowl mood build unseen 0% director 0% within8m 1 by manAtArms 18
+GAME {"mission":"04-new-year","level":"hard","crew":4,"seed":2,"minutes":5,"downs":9,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":1674,"unseen":292}
+  SENT 
+  DOWN 102s The bowl mood build unseen 0% director 0% within8m 7 by penitent 32, manAtArms 24
+  DOWN 113s The bowl mood build unseen 0% director 0% within8m 3 by penitent 29, levy 17
+  DOWN 151s The bowl mood build unseen 43% director 0% within8m 6 by spearman 48, levy 6
+  DOWN 152s The bowl mood build unseen 46% director 0% within8m 6 by levy 20, penitent 17
+  DOWN 156s The bowl mood build unseen 0% director 0% within8m 11 by sergeant 22
+  DOWN 166s The bowl mood build unseen 39% director 0% within8m 0 by levy 20, penitent 18, manAtArms 6
+  DOWN 293s The bowl mood build unseen 0% director 0% within8m 14 by levy 5
+  DOWN 296s The bowl mood build unseen 0% director 0% within8m 8 by sergeant 6, boss 2
+  DOWN 297s The bowl mood build unseen 0% director 0% within8m 4 by penitent 8
+GAME {"mission":"04-new-year","level":"hard","crew":4,"seed":3,"minutes":5,"downs":7,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":1778,"unseen":184}
+  SENT 
+  DOWN 110s The bowl mood build unseen 0% director 0% within8m 6 by manAtArms 7, levy 3
+  DOWN 117s The bowl mood build unseen 0% director 0% within8m 2 by manAtArms 18, levy 17
+  DOWN 128s The bowl mood build unseen 0% director 0% within8m 10 by levy 56, spearman 25
+  DOWN 168s The bowl mood build unseen 0% director 0% within8m 8 by spearman 25, sergeant 23
+  DOWN 188s The bowl mood build unseen 45% director 0% within8m 8 by levy 30, spearman 25
+  DOWN 210s The bowl mood build unseen 0% director 0% within8m 14 by spearman 17
+  DOWN 212s The bowl mood build unseen 0% director 0% within8m 12 by duelist 27

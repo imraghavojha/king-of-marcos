@@ -1,5 +1,27 @@
-state: working
-step: measuring for you: 73 of 144 balance games so far (balance/ is PARTIAL, build 8529f1c2), then 28 network jobs (0d072bad). Groups finished
+state: ready
+step: balance of missions 01 to 04 is finished (balance/). Two network matrices are running: net/ (0d072bad), then net2/ (8529f1c2)
+## Measured: balance, missions 01 to 04
+Clean checkout of build 8529f1c2. **All 144 games ran and all 144 are in the table**; none ended with an error, none was stopped (the slowest took 146 s). Four at a time. `balance/all-01-04.txt`, `balance/sum-01-04.txt`.
+```
+                          games  downs/10 min/player  encounters/10 min  same group  same goal  hurt/min  unseen
+01-quiet-hours               36                  2.4                3.2          5%         3%        28     16%
+02-toll-road                 36                  2.5                9.3          5%         6%        35     24%
+03-dine-in                   36                  0.4                3.3          0%         0%        18     36%
+04-new-year                  36                  4.2                0.0          0%         0%        81     12%
+all                         144                  2.4                3.9          4%         4%        40     18%
+easy, 1 player               12                  2.3                2.7          0%         0%        40     12%
+easy, 2 players              12                  2.1                3.3          0%         5%        37     12%
+easy, 3 players              12                  0.7                3.7          0%         0%        26     17%
+easy, 4 players              12                  1.5                4.5          7%         4%        32     24%
+hard, 1 player               12                  3.8                3.8          9%         0%        51     12%
+hard, 2 players              12                  2.6                4.4          4%         0%        49     16%
+hard, 3 players              12                  3.1                5.2          3%        10%        41     17%
+hard, 4 players              12                  3.5                5.0          3%         7%        49     20%
+regular, 1 player            12                  2.9                2.5          7%         0%        45     20%
+regular, 2 players           12                  2.2                4.0          0%         8%        41     18%
+regular, 3 players           12                  2.1                3.7          9%         5%        40     15%
+regular, 4 players           12                  2.8                4.3          4%         8%        44     20%
+```
 ## Take over
 - `src/sim/groups/`, `tests/sim/groups-*.ts`, `content/missions/yard/groups.ts`. `nest.ts` and its line in `index.ts` are yours and unchanged. Nothing outside of these was touched. You have the state of `e9abf43`; everything since then is better at showing its idea, and **two things were wrong on the way** (engineers stood about instead of building, and the drum of mission 6 waited for nobody; your own tests found both): take the tip of the branch, not a commit on the way.
 - Tip against `e9abf43`: men stand straight behind the big shields and the front waits for them; fewer roles end a group when they are gone; phases have names your sound knows. Giving up was called `loose` and sounded like a bow being drawn. It is called `apart` now.
