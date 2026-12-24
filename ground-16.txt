@@ -7,8 +7,8 @@ WHAT IT SAYS
 - The newly blocked places: they are the new stone sides of stairs. About (-137, -9, 2) and (-137, -9, 4), and at the stairs beside the start, (-373, -4, 43) to (-357, -4, 49), 89.5 of 218,101 m2 in the whole mission. From the start everything
   else is still reached, no patch over 8.25 m2 is lost, and real legs put down at nine of them get out again. The way on foot is searched in steps of half a metre. No new hole that cannot be left; the deepest is 0.9 m, at (-68, -10, 27).
 - Strangers, who do not look at the marker, lose their way in the same two acts as on de81cabf and finish all the same: hill at (-45, -16, 79) 8:05 and king at (-1, 11, -13) 10:50 (de81cabf: hill (-141, -9, 16) and (-48, -24, 127), king (-23, 0, -10) and (-50, -1, -1)).
-- Not in de81cabf's games: two soldiers in one place for 3 s, wall at (-260, -10, 39) 2:51 and quad at (-320, -4, 4) 3:37, and 40 KB/s for one player, just at the 40 that are allowed, hill at (-137, -9, 9) 3:55, 3 games. Whether that is the ground is being
-  played on the old ground now.
+- Not in de81cabf's games, and played again on the OLD ground (68b1e00a, the same simulation, the old pack, 13 games, output at the end): the 40 KB/s for one player, just at the 40 that are allowed, hill at (-137, -9, 9) 3:55, 3 games, is not the ground;
+  there it is 42, in 2 games. Two soldiers in one place for 3 s, wall at (-260, -10, 39) 2:51 and quad at (-320, -4, 4) 3:37, one game each, did not come up in those 13 games; two single cases do not say that the ground does it.
 - There are no big-moment games in mission 16, and no game here is a film.
 
 THE WHOLE OUTPUT
@@ -43,3 +43,23 @@ stranger 1: found the way in 3 of 5 acts. wall alone (2:46), quad alone (2:21), 
   5  soldiers stacked    quad                        1 games   two men in one place for 3 s   (-320, -4, 4) 3:37 jumper 1
 
 36 games, 349 minutes of play in 438 s (1257 s of computing). Lists: content/missions/<mission>/LAB.md
+
+
+ON THE OLD GROUND, npm run lab -- 16 --who control,jumper,pair,speedrunner,pacifist --budget 900 on 68b1e00a, the whole output
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts 16 --who control,jumper,pair,speedrunner,pacifist --budget 900
+
+Up to 13 games on build 4d176ec6-2236b22b
+.............
+
+16-first-day
+player                    finished  by accident  quiet s   KB/s  step ms   broken rules
+pair                      3 of 3                       5     37      7.2   
+control                   1 of 1                       0     39      5.2   
+jumper                    3 of 3                       0     42      6.9   1
+speedrunner               3 of 3                       0     36      7.8   
+pacifist                  3 of 3                       0     42      8.4   1
+  1  snapshot            hill                        2 games   42 KB/s for one player, 40 are allowed   (-125, -6, 9) 4:55 jumper 1
+
+13 games, 117 minutes of play in 169 s (474 s of computing). Lists: content/missions/<mission>/LAB.md

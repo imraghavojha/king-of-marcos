@@ -11,7 +11,8 @@ THE BARE LIST
 - GONE since de81cabf (3): dine-in:661, running spills the bowl; fire-12:54, the fire with everybody out alive; all:46, mission 14 stands on ground that can be walked on.
 
 THE REASONS: nothing is new, so there is none to give here. Those of the 15 old ones stand in tests-558fd3ea.txt and tests-de81cabf.txt.
-fire-12:54 passes here with its one seed. On de81cabf it failed in 3 of 8 seeds, so one pass does not show that it is repaired; I have not played the other seeds on 68b1e00a.
+BUT fire-12:54 is green by luck. GAME, the OLD fault is still there: in mission 12's fire, with the bell rung, he falls through the open stair and ends below floor four in 3 of 8 seeds: 4 (4.3 m below), 5 (2.1 m) and 8 (4.4 m).
+de81cabf: 3 of 8 too (2, 7, 8). The test plays seed 2 only, and that one goes well now. He loses no health.
 
 SECOND RUN of the red files: still going, it follows.
 
