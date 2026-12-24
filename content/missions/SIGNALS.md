@@ -1229,6 +1229,42 @@ Acts: candles, quiet, dark, door, names.
 | names/read | A page is turned |
 | stacks/safe | The people with the books are alive |
 
+### Life
+
+What the small situations say (`12-quiet-floor/life.ts`). Nothing here has a sound yet in `src/client/audio/told.ts`. Without a place it comes from the prop named in brackets.
+
+| Cue or prop | What it is |
+|---|---|
+| exam | The copied page, only while he is at the counter |
+| life/exam/writes, life/exam/doubts, life/exam/looks-up, life/exam/corrects | A pen; it stops; leaves are turned fast; two short strokes (exam) |
+| life/exam/taken, life/exam/misses | Paper is drawn off a table. He looks for it: a stool, a sigh |
+| life/exam/stops, life/chest/stops, life/priest/stops, life/chess/stops | He has noticed something. Always with `monk/stops` |
+| life/exam/spoiled and the same for the others | He is certain, and puts down what he holds |
+| strap | The strap of the next book chest, 1.5 s with a knife |
+| life/chest/up, life/chest/down | Two men lift, two men set down. In between their feet and the wood, loud: whoever is near is covered by it |
+| life/chest/cut, life/chest/crash, life/chest/gathered | A strap half through. Forty books on a floor, very loud. The lid |
+| life/chest/stacked/1 to 4 | One more under the window |
+| blanket | The sleeper's |
+| life/sleeper/covered, life/sleeper/father, life/sleeper/slips | Somebody, or the Archivist, pulls it up. It slides off |
+| life/sleeper/wakes, life/sleeper/calls | He wakes. One word, half asleep |
+| volume, gap | The missing volume on the cart on 2, and where it belongs on 3 |
+| life/priest/looks, life/priest/gap | His lamp comes out to the landing. He stands before the gap |
+| life/priest/volume, life/priest/back, life/priest/finds | Taken, put back, found: he laughs without a sound |
+| slot | One of the three books on the ground outside, through the flap |
+| life/slot/comes, /pushes, /falls, /back, /hides, /runs, /home | A woman in soft shoes. `falls`: a book on stone |
+| life/slot/thanks, /carries, /laid/1 to 12, /pushed/1 to 3 | The novice with it, on his way to the cart. `pushed`: by a player |
+| shoes | The row at the foot of the stair, as often as one likes |
+| life/shoes/off/0, life/shoes/on/0 | Player 0 has left his shoes there, or put them on again |
+| mic, micShot | The microphone at the desk on 2. The same, shot |
+| life/voice/1 to 4 | A chime and a woman's voice out of a ceiling, 11 s: closes in fifteen, ten, five minutes; closed, good night |
+| life/voice/dead | It breaks off |
+| board | The chessboard, only while he is away |
+| life/chess/sends, /answers, /moves, /wax, /moved, /stares, /mate | A lamp in the window and one across the Quad, and what happens on the board |
+| lookout | What the student on the half landing has to give |
+| life/tally/holds, /waves, /takes, /gives, /hides, /out | He holds up his hand, he waves on, he gives, he is gone, he is outside |
+| plug | The plug of the headphones on 6 |
+| life/phones/hums, /loud, /off | A few bars, wrong. Nine seconds of music out of something very small. Nothing |
+
 ## 13 · Bus Loop
 
 | Signal or prop | What the player sees |

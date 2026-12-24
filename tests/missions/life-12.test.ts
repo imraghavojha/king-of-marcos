@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import test from 'node:test';
 import mission from '../../content/missions/12-quiet-floor/index.ts';
 import { alarmed, slot, sounds } from '../../content/missions/12-quiet-floor/ears.ts';
-import { CARRY, CHESTS, EXAM, GAP, SLEEPER, VOLUME, chestAt, covers, hushed, plays } from '../../content/missions/12-quiet-floor/life.ts';
+import { BOOKS, CHESS, CHESTS, GAP, MIC, OUTSIDE, PHONES, SHOES, SLEEPER, SLOT, TALLY, VOLUME, chestAt, covers, hushed, plays } from '../../content/missions/12-quiet-floor/life.ts';
 import { INDEX_PATH } from '../../src/shared/city-load.ts';
 import { ANIMS } from '../../src/shared/constants.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
@@ -23,21 +23,24 @@ function house(act = 'quiet', seed = 4) {
   // Loading a checkpoint puts new ones in their place.
   const t = { g, heard, get a() { return g.s.army; }, get v() { return g.s.army.view; }, get n() { return g.s.counters; }, get p() { return g.s.players[0]; } };
   g.s.next = act;
-  let stands: Vec3 = AWAY, low = true;
+  let stands: Vec3 = AWAY, low = true, runs = false;
   const step = (buttons = 0) => {
     // Held where he is put, on the ground there, ducked unless a test wants something else.
     const p = t.p;
     p.position = [stands[0], g.world.groundHeight(stands[0], stands[2], stands[1] + (stands === AWAY ? 9 : 0.6)), stands[2]];
-    p.velocity = [0, 0, 0];
+    // Somebody who runs, on the spot: he makes as much noise as one who gets somewhere.
+    p.velocity = [0, 0, runs ? -7 : 0];
     p.health = 100;
-    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: buttons | (low ? Button.crouch : 0) });
+    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: runs ? 1 : 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: buttons | (runs ? Button.sprint : low ? Button.crouch : 0) });
     const { events, snapshot } = g.tick();
     for (const e of events) if (e.type === 'mission' && e.phase) heard.push(e.phase);
     return { events, snapshot };
   };
   const wait = (seconds: number, each?: () => void, buttons = 0) => { for (let k = 0; k < seconds * 30; k++) { step(buttons); each?.(); } };
   const until = (what: () => boolean, seconds = 90) => { for (let k = 0; k < seconds * 30 && !what(); k++) step(); return what(); };
-  const put = (at: Vec3 = AWAY, ducked = true) => { stands = at; low = ducked; };
+  const put = (at: Vec3 = AWAY, ducked = true, noisy = false) => { stands = at; low = ducked; runs = noisy; };
+  /** How far the loudest of it carries, just now. */
+  const loud = () => Math.max(0, ...sounds(g.runtime).map((s) => s.reach));
   const i = (id: string, k = 0) => slot(g.runtime, `life/${id}/${k}`), at = (id: string, k = 0): Vec3 => { const { v } = t; return [v.x[i(id, k)], v.y[i(id, k)], v.z[i(id, k)]]; };
   const use = (from: Vec3, seconds = 0.4) => { put(from); wait(0.2); wait(seconds, undefined, Button.use); put(); };
   const prop = (id: string) => g.s.props.find((q) => q.id === id)!;
@@ -45,7 +48,7 @@ function house(act = 'quiet', seed = 4) {
   const alone = (...keep: string[]) => { const { a, v } = t; for (let k = 0; k < v.count; k++) if (!keep.some((w) => a.groups[a.group[k]].startsWith(w))) a.hp[k] = 0, v.y[k] = -60; };
   const count = (what: string) => heard.filter((s) => s === what).length;
   wait(0.2);
-  return Object.assign(t, { step, wait, until, put, i, at, use, prop, alone, count });
+  return Object.assign(t, { step, wait, until, put, i, at, use, prop, alone, count, loud });
 }
 type House = ReturnType<typeof house>;
 const doing = (t: House, id: string, k = 0) => ANIMS[t.v.anim[t.i(id, k)]];
@@ -99,8 +102,8 @@ test('exam, used: the page can be taken only while he is away, and then he looks
   // Deaf and with his back to everybody: somebody runs behind him.
   t.wait(4);
   const at = t.at('exam');
-  t.put([at[0], at[1], at[2] - 3], false);
-  t.wait(12, () => { t.p.velocity = [0, 0, 6]; });
+  t.put([at[0], at[1], at[2] - 3], false, true);
+  t.wait(12, () => assert.ok(t.loud() > 5, 'somebody runs'));
   t.put();
   assert.ok(!t.heard.includes('monk/stops') && !alarmed(t.g.runtime));
   assert.ok(t.until(() => t.n['life/exam/step'] === 0, 60), 'and then he goes on from memory');
@@ -135,9 +138,8 @@ test('chest: every one of them ends at the window, and under their feet nobody h
   t.wait(1.5);
   const c = chestAt(g.runtime);
   // Behind the second one: he has his chin on the lid and looks ahead.
-  t.put([c[0], 13, c[2] - 3], false);
-  t.wait(0.1);
-  t.p.velocity = [0, 0, 6];
+  t.put([c[0], 13, c[2] - 3], false, true);
+  t.wait(0.2);
   assert.ok(sounds(g.runtime).length > 0, 'somebody runs');
   assert.equal(sounds(hushed(g.runtime)).length, 0, 'and nobody hears it');
   t.put();
@@ -244,8 +246,8 @@ test('priest, used: the volume from the cart on two goes into the gap on three, 
   const at = t.at('priest');
   assert.ok(at[0] < -408.5 && Math.abs(t.v.yaw[t.i('priest')] - Math.PI / 2) < 0.5, 'with his back to the stair');
   // Somebody runs up the stair behind him.
-  t.put([-404, 8.6, 15], false);
-  t.wait(10, () => { t.p.velocity = [0, 0, 7]; });
+  t.put([-402.3, 8.6, 16], false, true);
+  t.wait(10, () => assert.ok(t.loud() > 5, 'somebody runs'));
   assert.ok(!t.heard.includes('monk/stops') && !alarmed(t.g.runtime));
 });
 test('priest, spoiled: seen in the light of his lamp one has to be quicker than he is', built, () => {
@@ -255,6 +257,154 @@ test('priest, spoiled: seen in the light of his lamp one has to be quicker than 
   assert.ok(t.until(() => alarmed(t.g.runtime), 60));
 });
 
+test('slot: she comes when the guard at the gate is far away, and there is one more on the cart each time', built, () => {
+  const t = house(), { g } = t;
+  const gate = () => { const k = slot(g.runtime, 'monk/gate'); return [t.v.x[k], 0, t.v.z[k]] as Vec3; };
+  let least = Infinity, was = 0;
+  t.wait(100, () => { const n = t.count('life/slot/comes'); if (n > was) { least = Math.min(least, flat(gate(), OUTSIDE)); was = n; } });
+  assert.ok(was >= 2 && least > 10, `${was} times, ${least.toFixed(1)} m`);
+  assert.ok(t.heard.includes('life/slot/laid/1') && t.heard.includes('life/slot/laid/2'));
+  assert.ok(t.until(() => t.heard.includes('life/slot/home'), 500), 'when the bag is empty she goes home');
+  assert.equal(t.count('life/slot/falls'), BOOKS);
+  const her = () => g.runtime.person('returns')!.position;
+  assert.ok(t.until(() => flat(her(), SLOT) > 30, 60), 'and is gone');
+});
+test('slot, used: three books lie there, each makes heads turn inside, and nobody is woken by one', built, () => {
+  const t = house(), { g } = t;
+  for (let k = 0; k < 3; k++) { t.use([OUTSIDE[0], 3.18, OUTSIDE[2] + 0.2]); t.wait(3); }
+  assert.ok(t.heard.includes('life/slot/pushed/3') && !t.prop('slot').active, 'no more than three');
+  assert.ok(t.until(() => t.heard.includes('life/slot/laid/3'), 90), 'the novice carries each of them away');
+  assert.ok(!alarmed(g.runtime));
+});
+test('slot, spoiled: when somebody runs she is behind her pillar again, and comes back later', built, () => {
+  const t = house();
+  t.alone('life/novice');
+  assert.ok(t.until(() => t.heard.includes('life/slot/comes'), 60));
+  t.put([-398, 3.18, 37], false, true);
+  t.wait(0.5);
+  t.put();
+  assert.ok(t.heard.includes('life/slot/runs'), 'she has ears as well');
+  assert.ok(t.until(() => t.count('life/slot/comes') >= 2, 200), 'she comes back');
+});
+
+test('shoes: without them somebody runs as softly as others walk, and nobody else does', built, () => {
+  const t = house(), { g } = t;
+  t.alone();
+  const reach = () => { t.put([-402.2, 3.18, 28], false, true); t.wait(0.1); const [s] = sounds(hushed(g.runtime)); t.put(); return s.reach; };
+  const before = reach();
+  t.use([SHOES[0] + 0.5, 3.18, SHOES[2] + 0.6]);
+  assert.ok(t.heard.includes('life/shoes/off/0'));
+  const after = reach();
+  assert.ok(before > 12 && after < 5, `${before} and ${after}`);
+  t.use([SHOES[0] + 0.5, 3.18, SHOES[2] + 0.6]);
+  assert.ok(t.heard.includes('life/shoes/on/0') && reach() === before, 'and on again');
+  // Walking is walking.
+  assert.ok(t.prop('shoes').active);
+});
+
+test('voice: four times it says that they close, and for eleven seconds nobody on two, three and four hears a foot', built, () => {
+  const t = house(), { g } = t;
+  assert.ok(t.until(() => t.heard.includes('life/voice/1'), 110));
+  t.put([-404, 13, 33], false, true);
+  t.wait(0.1);
+  assert.ok(t.loud() > 5, 'somebody runs');
+  assert.equal(sounds(hushed(g.runtime)).length, 0);
+  // Not where the blind man is. It has never been loud up there.
+  t.put([-398, 17.4, 60], false, true);
+  t.wait(0.1);
+  assert.equal(sounds(hushed(g.runtime)).length, 1);
+  t.put();
+  t.wait(12);
+  assert.ok(!covers(g.runtime).some((m) => m.reach === 80));
+  assert.ok(t.until(() => t.heard.includes('life/voice/4'), 480));
+  t.wait(160);
+  assert.equal(t.heard.filter((s) => /^life\/voice\/\d/.test(s)).length, 4, 'and then it is closed');
+  assert.ok(!alarmed(g.runtime), 'a voice wakes nobody');
+});
+test('voice, used: at the desk where one asks it can be had at once; shot, it is silent for good', built, () => {
+  const t = house(), stand: Vec3 = [MIC[0] + 0.2, 3.18, MIC[2] - 1.2];
+  t.wait(10);
+  t.use(stand);
+  assert.ok(t.heard.includes('life/voice/1') && !t.prop('mic').active, 'now');
+  t.g.runtime.activate(t.g.s.props.indexOf(t.prop('micShot')));
+  t.wait(200);
+  assert.ok(t.heard.includes('life/voice/dead') && !t.heard.includes('life/voice/2') && !t.prop('mic').active);
+});
+
+test('chess: he asks across the Quad, and somebody answers; he has his back to whoever walks by', built, () => {
+  const t = house();
+  t.alone('life/chess');
+  t.put([-388.6, 13, 67.5]);
+  assert.ok(t.until(() => t.heard.includes('life/chess/moves'), 60));
+  assert.ok(t.heard.includes('life/chess/answers') && !t.heard.includes('monk/stops'));
+});
+test('chess, used: somebody has moved for him, and he stares at it and is deaf; it is mate', built, () => {
+  const t = house();
+  t.alone('life/chess');
+  assert.ok(!t.prop('board').active);
+  assert.ok(t.until(() => t.prop('board').active, 90), 'while he fetches wax');
+  t.use([CHESS.board[0] - 0.9, 13, CHESS.board[2] + 0.4]);
+  assert.ok(t.g.runtime.used('board'));
+  assert.ok(t.until(() => t.heard.includes('life/chess/stares'), 40));
+  t.put([-388, 13, 66], false, true);
+  t.wait(20, () => assert.ok(t.loud() > 5, 'somebody runs'));
+  t.put();
+  assert.ok(!t.heard.includes('monk/stops'));
+  assert.ok(t.until(() => t.heard.includes('life/chess/mate'), 20));
+  assert.ok(t.until(() => t.count('life/chess/sends') >= 2, 60), 'the next game');
+});
+test('chess, spoiled: he runs for the rope like anybody else', built, () => {
+  const t = house();
+  t.alone('life/chess');
+  // On his way to the wax he has the whole floor before him.
+  assert.ok(t.until(() => t.n['life/chess/step'] === 5, 60));
+  assert.ok(spoil(t, 'chess', 0, [0, 0, 2.2]));
+  assert.ok(t.until(() => alarmed(t.g.runtime), 60));
+});
+
+test('tally: he holds up his hand while the blind man is near the door above, and waves when he is not', built, () => {
+  const t = house(), { g } = t;
+  let wrong = 0;
+  t.wait(150, () => {
+    const him = g.runtime.boss('archivist')!, j = t.v.id.indexOf(him.id), d = Math.hypot(t.v.x[j] + 385, t.v.z[j] - 84), says = t.n['life/tally/says'];
+    if ((d < 32 && says !== 2) || (d > 39 && says !== 1)) wrong++;
+  });
+  assert.ok(wrong < 6, `${wrong} ticks wrong`);
+  assert.ok(t.heard.includes('life/tally/waves') && t.heard.includes('life/tally/holds'), 'both');
+});
+test('tally, used: he gives what he has to throw, and later he is outside; spoiled, he was never there', built, () => {
+  const t = house(), { g } = t;
+  t.use([TALLY[0] - 1.1, 15.2, TALLY[2] - 0.2]);
+  assert.ok(t.heard.includes('life/tally/takes'));
+  assert.ok(t.p.holding || g.s.pickups.some((q) => q.reward === 'bottle' && flat(q.position, TALLY) < 2), 'a bottle');
+  assert.ok(t.until(() => t.heard.includes('life/tally/out'), 60));
+  assert.ok(flat(g.runtime.person('tally')!.position, TALLY) > 20);
+  const u = house();
+  u.wait(1);
+  u.put([-385.2, 15.2, 89], false, true);
+  u.wait(0.5);
+  assert.ok(u.heard.includes('life/tally/hides') && !u.prop('lookout').active, 'gone');
+  u.put();
+  assert.ok(u.until(() => u.n['life/tally/says'] > 0, 60), 'after a while he is back');
+});
+
+test('phones: he hears nothing at all; pulled out, all of six hears it, and one floor down he who listens comes', built, () => {
+  const t = house(), { g } = t;
+  t.alone('life/phones', 'blind');
+  t.put([-405, 21.8, 13], false, true);
+  t.wait(20, () => assert.ok(t.loud() > 5, 'somebody runs'));
+  assert.ok(!t.heard.includes('monk/stops') && doing(t, 'phones') !== 'cower');
+  t.use([PHONES.plug[0] + 0.9, 21.8, PHONES.plug[2] + 1]);
+  assert.ok(t.heard.includes('life/phones/loud'));
+  const him = () => { const j = t.v.id.indexOf(g.runtime.boss('archivist')!.id); return [t.v.x[j], t.v.y[j], t.v.z[j]] as Vec3; }, before = flat(him(), PHONES.at);
+  t.wait(3);
+  if (before < 30) assert.ok(t.until(() => flat(him(), PHONES.at) < 3.5, 20), 'he stands under the table');
+  assert.ok(t.until(() => t.heard.includes('life/phones/off'), 20));
+  t.wait(8);
+  assert.equal(doing(t, 'phones'), 'pray');
+  assert.ok(!t.prop('plug').active && !alarmed(g.runtime));
+});
+
 const PICTURE = async () => ({ ...(await import('../../src/client/stage/score.ts')), score: (await import('../../src/client/stage/missions.ts')).SCORES[M.id] });
 test('life: a checkpoint in the middle of all of it goes on the same way every time, and who comes late sees the same', built, async () => {
   const { Timeline, score } = await PICTURE(), t = house(), { g } = t, draw = (await score!()), watcher = new Timeline();
@@ -262,16 +412,17 @@ test('life: a checkpoint in the middle of all of it goes on the same way every t
   const see = (line: InstanceType<typeof Timeline>, s: never, events: SimEvent[]) => { const f = line.read(g.mission, s, events); draw(f); return f.notes.filter((n) => n.key.startsWith('life/')).map((n) => `${n.key} ${n.model} ${n.position.map((q) => q.toFixed(2))} ${n.yaw.toFixed(2)} ${(n.roll ?? 0).toFixed(1)}`).sort(); };
   const mine = () => plays.flatMap((p) => p.men.flatMap((_, k) => [...t.at(p.id, k), t.v.anim[t.i(p.id, k)], t.v.yaw[t.i(p.id, k)]])).concat(Object.entries(g.s.counters).filter(([k]) => k.startsWith('life/')).flat() as number[]);
   // Everything that can be used is used as soon as it can be. Every floor is looked at.
-  const views: Vec3[] = [[-402.5, 3.18, 26], [-400, 8.6, 18.5], [-404.6, 13, 33.6], [-388, 17.4, 60]];
+  const views: Vec3[] = [[-402.5, 3.18, 26], [-400, 8.6, 18.5], [-399, 13, 33.2], [-388, 17.4, 60], [-385.5, 15.2, 89], [-397, 21.8, 4]];
   let compared = 0;
-  for (let part = 0; part < 12; part++) {
-    t.put(views[part % 4]);
+  for (let part = 0; part < 18; part++) {
+    t.put(views[part % 6]);
     for (let k = 0; k < 330; k++) { const { events, snapshot } = t.step(); sent.push(...events); if (k % 30 === 0) { watcher.read(g.mission, snapshot, sent); sent = []; } }
-    for (const q of g.s.props) if (['exam', 'strap', 'blanket', 'volume', 'gap'].includes(q.id) && q.active && part % 3 === 1) g.runtime.activate(g.s.props.indexOf(q));
+    for (const q of g.s.props) if (['exam', 'strap', 'blanket', 'volume', 'gap', 'slot', 'shoes', 'mic', 'board', 'lookout', 'plug'].includes(q.id) && q.active && part % 3 === 1) g.runtime.activate(g.s.props.indexOf(q));
     const { events, snapshot } = t.step();
     const there = see(watcher, snapshot as never, [...sent, ...events]), late = see(new Timeline(), snapshot as never, events);
     sent = [];
     assert.deepEqual(late, there, `part ${part}`);
+    assert.equal(new Set(late.map((n) => n.split(' ')[0])).size, late.length, 'no two things under one name');
     compared += late.length;
     if (part % 4 !== 3) continue;
     const saved = g.save(), again = () => { g.restore(saved); t.wait(8); return mine(); }, first = again();

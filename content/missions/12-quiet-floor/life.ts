@@ -47,9 +47,22 @@ export const pushed = (k: number, far = PUSH): Vec3 => { const { at } = along(CA
 export const SLEEPER: Vec3 = [-393.9, 17.4, 47.5];
 /** Three, the two aisles beside the open stair, and what is missing there. It lies among the returned ones on two. */
 export const GAP: Vec3 = [-405, 9.9, 14.8], VOLUME: Vec3 = [-393.6, 4.1, 21.5];
+/** Two, a slot in the wall to the breezeway, for books that come back when nobody is there. */
+export const SLOT: Vec3 = [-394.3, 4.1, 31], OUTSIDE: Vec3 = [-394.4, 3.18, 32.3], INSIDE: Vec3 = [-394.2, 3.18, 29.9], CART: Vec3 = [-394.4, 3.18, 22.1], BEHIND: Vec3 = [-392.6, 3.18, 40.6];
+export const BOOKS = 12;
+/** Two, at the foot of the open stair. */
+export const SHOES: Vec3 = [-400.7, 3.18, 20.6];
+/** Two, the counter where one asks, and where they speak from into every room. */
+export const MIC: Vec3 = [-409.4, 4.3, 18.6], SPEAKER: Vec3 = [-402, 5.8, 30.5];
+/** Four, the last window before the stair. Whoever plays the other colours sits in a tower on the far side of the Quad. */
+export const CHESS = { at: [-384.7, 13, 66] as Vec3, board: [-384.05, 13.76, 66] as Vec3, wax: [-389.5, 13, 59.5] as Vec3, far: [-306, 17, 72] as Vec3 };
+/** On the half landing between four and five, with his ear to the wall. */
+export const TALLY: Vec3 = [-383.5, 15.2, 89.2];
+/** Six, an empty hall and one table that somebody sits at. */
+export const PHONES = { at: [-407.6, 21.8, 9.7] as Vec3, plug: [-407.2, 22.65, 8.9] as Vec3 };
 const aisle = (k: number, x: number): Vec3 => [x, 8.6, (k ? 16.7 : 14.2) - 0.139 * (x + 407)];
 const search = (k: number, x: number): Play['loop'] => [{ for: 3, men: [[aisle(k, x), 'spot', by(aisle(k, x), 0, -2)]] }, { for: 3, men: [[aisle(k, x), 'spot', by(aisle(k, x), 0, 2)]] }];
-const looksOut = (k: number): Play['loop'] => [{ for: 2.4, men: [[aisle(k, -403), 'idle', aisle(k, -390)]], cue: 'life/priest/looks' }, { for: 0.5, men: [[aisle(k, -411.6), 'idle', aisle(k, -420)]] }];
+const looksOut = (k: number): Play['loop'] => [{ for: 2.4, men: [[aisle(k, -403), 'idle', aisle(k, -390)]], cue: 'life/priest/looks' }];
 
 export const plays: Play[] = [
   {
@@ -66,10 +79,24 @@ export const plays: Play[] = [
     // One volume of forty is missing, and he does not sleep before he has it. His lamp comes out between the shelves and goes in again.
     id: 'priest', men: [{ unit: 'lantern', at: aisle(1, -411.6), yaw: -1.43, rope: 'rope3' }],
     loop: [
-      ...search(1, -408.5), ...search(1, -405.2), ...looksOut(1), ...search(0, -408.5),
+      ...search(1, -408.5), ...looksOut(1), ...search(1, -405.2), ...looksOut(1), ...search(0, -408.5), ...looksOut(0),
       { for: 4, men: [[aisle(0, -405), 'operate', GAP]], cue: 'life/priest/gap' }, { for: 3, men: [[aisle(0, -405), 'pray', GAP]] }, ...looksOut(0),
     ],
   },
+  {
+    // White has a lamp in this window, black one across the Quad. They have been at it for nine nights, and neither knows who the other is.
+    id: 'chess', men: [{ unit: 'lantern', at: CHESS.at, yaw: -1.43, rope: 'rope4', slow: 1 }],
+    loop: [
+      { for: 4, men: [[CHESS.at, 'point', CHESS.far]], cue: 'life/chess/sends' }, { for: 6, men: [[CHESS.at, 'idle', CHESS.far]] },
+      { for: 5, men: [[CHESS.at, 'spot', CHESS.far]], cue: 'life/chess/answers' }, { for: 3, men: [[CHESS.at, 'operate', CHESS.board]], cue: 'life/chess/moves' },
+      { for: 11, men: [[CHESS.at, 'pray', CHESS.board]] }, { for: 5, men: [[CHESS.wax, 'operate', by(CHESS.wax, -2, 0)]], cue: 'life/chess/wax' },
+      { for: 4, men: [[CHESS.at, 'idle', CHESS.board]] },
+    ],
+  },
+  // Kneels on the other side of the slot and takes what comes through it for a gift. He has never asked himself from whom.
+  { id: 'novice', loop: [], men: [{ unit: 'surgeon', at: INSIDE, yaw: SOUTH }] },
+  // Somebody has left a player on this table with half a charge in it. It is the only music in the house, and it is all his.
+  { id: 'phones', loop: [], men: [{ unit: 'lantern', at: PHONES.at, yaw: NORTH }] },
   // These two have no list. What they do depends on what they carry, and on who wakes him.
   { id: 'chest', loop: [], men: [{ unit: 'porter', at: along(CARRY, waits(0) + 0.95).at, yaw: SOUTH, rope: 'rope4', slow: 2.6 }, { unit: 'porter', at: along(CARRY, waits(0) - 0.95).at, yaw: SOUTH, rope: 'rope4', slow: 3.2 }] },
   { id: 'sleeper', loop: [], men: [{ unit: 'surgeon', at: SLEEPER, yaw: WEST }] },
@@ -246,25 +273,33 @@ export function covers(c: C): Cover[] {
   if (n['life/chest/loud'] === 1) out.push({ at: chestAt(c), reach: 5.5 });
   if (since(c, 'life/chest/crash') >= 0 && since(c, 'life/chest/crash') < 4) out.push({ at: chestAt(c), reach: 22 });
   if (i >= 0 && snores(c)) out.push({ at: SLEEPER, reach: 7.5 });
+  if (speaks(c)) for (const y of [3.18, 8.6, 13]) out.push({ at: [SPEAKER[0], y, SPEAKER[2]], reach: 80 });
+  if (music(c)) out.push({ at: PHONES.at, reach: 30 });
   return out;
 }
 /** A foot under something louder is not heard, by anybody. A shot is. For whatever listens through the mission: see index.ts. */
 export function hushed(c: C): C {
-  const all = covers(c);
-  if (!all.length) return c;
+  const all = covers(c), soft = (p: PlayerState) => barefoot(c, p) && Math.hypot(p.velocity[0], p.velocity[2]) > 5.5;
   const under = (p: PlayerState) => all.some((m) => Math.abs(p.position[1] - m.at[1]) < 2.4 && flat(p.position, m.at) < m.reach);
-  if (!c.players.some(under)) return c;
+  if (!c.players.some((p) => under(p) || soft(p))) return c;
   // The same players in everything else: whoever hurts one of them hurts him.
-  const players = c.players.map((p) => (under(p) ? new Proxy(p, { get: (t, k) => (k === 'velocity' ? [0, 0, 0] : Reflect.get(t, k)) }) : p));
+  const players = c.players.map((p) => {
+    const share = under(p) ? 0 : soft(p) ? 4 / Math.hypot(p.velocity[0], p.velocity[2]) : 1;
+    return share < 1 ? new Proxy(p, { get: (t, k) => (k === 'velocity' ? t.velocity.map((v) => v * share) : Reflect.get(t, k)) }) : p;
+  });
   return new Proxy(c as object, { get: (t, k) => { if (k === 'players') return players; const v = Reflect.get(t, k, t); return typeof v === 'function' ? v.bind(t) : v; } }) as C;
 }
 /** What only the blind man hears in this tick: somebody calls. He is told like of anything that falls, and nobody else is. */
 export function called(c: C, blind: (c: C) => void) {
-  const { events } = host(c), fake = c.counters['life/sleeper/calls'] === c.tick - 1 ? { type: 'clatter' as const, kind: 'brick' as const, position: [...SLEEPER] as Vec3, reach: 15 } : null;
+  const { events } = host(c), at = c.counters['life/sleeper/calls'] === c.tick - 1 ? SLEEPER : c.counters['life/phones/loud'] === c.tick - 60 ? below : null;
+  const fake = at && { type: 'clatter' as const, kind: 'brick' as const, position: [...at] as Vec3, reach: 15 };
   if (fake) events.push(fake);
   blind(hushed(c));
   if (fake) events.splice(events.indexOf(fake), 1);
 }
+
+/** Under the table on six, one floor down. */
+const below: Vec3 = [PHONES.at[0], SLEEPER[1], PHONES.at[2]];
 
 // ---- 1. The exam
 function exam(c: C, now: Sound[]) {
@@ -416,6 +451,149 @@ function priest(c: C, now: Sound[]) {
 }
 const GAPS = play('priest').loop.findIndex((s) => s.cue === 'life/priest/gap');
 
+// ---- 5. The slot
+/** She has them from the time before. Nobody is there to stamp them, and still she brings them back, because of the date. */
+const GUARDED = 11, HOME: Vec3 = [-352, -3.7, 58];
+function slotted(c: C, now: Sound[]) {
+  const n = c.counters, key = 'life/slot', g = host(c), i = man(c, 'novice');
+  if (mark(c, key)) c.act({ person: 'returns', kind: 'neighbour', at: BEHIND });
+  const her = c.person('returns'), given = n[key + '/given'] ?? 0;
+  const falls = () => { n[key + '/inside'] = (n[key + '/inside'] ?? 0) + 1; c.act({ signal: key + '/falls' }); };
+  // What a player pushes through is louder, because he has no practice, and it falls when he wants it to.
+  lies(c, 'slot', (n[key + '/pushed'] ?? 0) < 3);
+  if (c.used('slot')) {
+    g.s.used.splice(g.s.used.indexOf('slot'), 1);
+    n[key + '/pushed'] = (n[key + '/pushed'] ?? 0) + 1;
+    falls();
+    c.act({ signal: `${key}/pushed/${n[key + '/pushed']}` });
+    lure(g, SLOT, 16);
+    g.s.lures = g.s.lures.filter((l) => l.slot !== i);
+  }
+  if (her && since(c, key + '/home') < 0) {
+    // 0 behind the pillar, 1 on her way, 2 at the slot, 3 on her way back.
+    const s = n[key + '/s'] ?? 0, t = (c.tick - (n[key + '/since'] ?? c.tick)) / 30, set = (to: number) => { n[key + '/s'] = to; n[key + '/since'] = c.tick; };
+    n[key + '/since'] ??= c.tick;
+    const gate = slot(c, 'monk/gate'), v = g.s.army.view, free = gate < 0 || !(g.s.army.hp[gate] > 0) || Math.hypot(v.x[gate] - OUTSIDE[0], v.z[gate] - OUTSIDE[2]) > GUARDED, loud = alarmed(c) || now.some((q) => q.reach > 9 && hears(her.position as Vec3, q));
+    const goes = (to: Vec3, pace: number) => {
+      const at = her.position, d = flat(at, to);
+      if (d < 0.05) return true;
+      const m = Math.min(1, pace / 30 / d);
+      her.position = [at[0] + (to[0] - at[0]) * m, 3.18, at[2] + (to[2] - at[2]) * m];
+      return false;
+    };
+    if (loud && s !== 4 && s !== 0) { set(4); c.act({ signal: key + '/runs' }); }
+    if (s === 0 && t > 9 && free && !loud) { if (given >= BOOKS) { n[key + '/home'] = c.tick; c.act({ person: 'returns', to: HOME, pace: 'walk' }); c.act({ signal: key + '/home' }); } else { set(1); c.act({ signal: key + '/comes' }); } }
+    else if (s === 1 && goes(OUTSIDE, 1.5)) { set(2); c.act({ signal: key + '/pushes' }); }
+    else if (s === 2 && t > 2.4) { n[key + '/given'] = given + 1; falls(); set(3); c.act({ signal: key + '/back' }); }
+    else if (s === 3 && goes(BEHIND, 1.5)) { set(0); c.act({ signal: key + '/hides' }); }
+    else if (s === 4 && goes(BEHIND, 3.6) && t > 20 && !loud) { set(0); c.act({ signal: key + '/hides' }); }
+  }
+  // Inside: catch, thank, carry, lay down.
+  if (i < 0 || minds(c, 'novice', 0, now, true)) return;
+  const step = n[key + '/novice'] ?? 0, t = (c.tick - (n[key + '/novice/t'] ?? 0)) / 30, next = (to: number, cue?: string) => { n[key + '/novice'] = to; n[key + '/novice/t'] = c.tick; if (cue) c.act({ signal: `${key}/${cue}` }); };
+  if (step === 0) {
+    if (!walks(c, i, name('novice', 0), INSIDE)) return;
+    does(c, i, 'kneel', SLOT);
+    if ((n[key + '/inside'] ?? 0) > (n[key + '/carried'] ?? 0)) next(1, 'thanks');
+  } else if (step === 1) { does(c, i, 'pray', SLOT); if (t > 3) next(2, 'carries'); }
+  else if (step === 2) { if (walks(c, i, name('novice', 0), CART, 0.9, 'carry')) { n[key + '/carried'] = (n[key + '/carried'] ?? 0) + 1; next(3, 'laid/' + Math.min(BOOKS, n[key + '/carried'])); } }
+  else { does(c, i, 'operate', VOLUME); if (t > 3) next(0); }
+}
+
+// ---- 6. Shoes
+/** Whoever has left his at the stair runs as softly as others walk. */
+const barefoot = (c: C, p: PlayerState) => !!c.counters['life/shoes/' + p.id];
+function shoes(c: C) {
+  const g = host(c), n = c.counters;
+  lies(c, 'shoes', true);
+  if (!c.used('shoes')) return;
+  g.s.used.splice(g.s.used.indexOf('shoes'), 1);
+  const who = c.players.filter((p) => p.health > 0 && Math.abs(p.position[1] - SHOES[1]) < 2).sort((p, q) => flat(p.position, SHOES) - flat(q.position, SHOES))[0];
+  if (!who) return;
+  n['life/shoes/' + who.id] = barefoot(c, who) ? 0 : 1;
+  c.act({ signal: `life/shoes/${barefoot(c, who) ? 'off' : 'on'}/${who.id}` });
+}
+
+// ---- 7. The voice. The current has been gone for a week, but this has a battery, and nobody has found it.
+const VOICE = 11, TIMES = 4;
+export function speaks(c: C) { const t = since(c, 'life/voice'); return t >= 0 && t < VOICE && !c.used('micShot'); }
+function voice(c: C) {
+  const n = c.counters, said = n['life/voice/n'] ?? 0, dead = c.used('micShot'), quiet = !speaks(c);
+  lies(c, 'mic', !dead && quiet && said < TIMES);
+  lies(c, 'micShot', !dead);
+  if (dead) { if (mark(c, 'life/voice/dead')) c.act({ signal: 'life/voice/dead' }); return; }
+  n['life/voice/next'] ??= c.tick + 100 * 30;
+  const pressed = c.used('mic');
+  if (pressed) host(c).s.used.splice(host(c).s.used.indexOf('mic'), 1);
+  if (said >= TIMES || !quiet || !(pressed || c.tick >= n['life/voice/next'])) return;
+  n['life/voice'] = c.tick;
+  n['life/voice/n'] = said + 1;
+  n['life/voice/next'] = c.tick + 150 * 30;
+  // "The library closes in fifteen minutes." In ten. In five. And then that it is closed, and good night.
+  c.act({ signal: `life/voice/${said + 1}` });
+  // On each of the three floors, and not on the one above them.
+  for (const y of [3.18, 8.6, 13]) lure(host(c), [SPEAKER[0], y, SPEAKER[2]], 14);
+}
+
+// ---- 8. Chess by lamplight
+function chess(c: C, now: Sound[]) {
+  const n = c.counters, key = 'life/chess', i = man(c, 'chess'), stares = since(c, key + '/stares') >= 0 && since(c, key + '/stares') < 34, away = n[key + '/step'] === 5 && (n[key + '/t'] ?? 0) > 0;
+  lies(c, 'board', !c.used('board') && (i < 0 || away));
+  if (i < 0 || minds(c, 'chess', 0, now, stares)) return;
+  if (c.used('board') && n[key + '/step'] === 6 && n[key + '/t'] > 30 && mark(c, key + '/stares')) c.act({ signal: key + '/stares' });
+  if (!stares) return onward(c, play('chess'));
+  // That was not where it stood. It is better there. It is mate in three, and he has not touched it.
+  const t = since(c, key + '/stares');
+  if (t === 26) c.act({ signal: key + '/mate' });
+  does(c, i, t < 4 ? 'flinch' : t < 14 ? 'pray' : t < 26 ? 'kneel' : 'point', t < 26 ? CHESS.board : CHESS.far);
+}
+
+// ---- 9. The one who counts
+function tally(c: C, now: Sound[]) {
+  const n = c.counters, key = 'life/tally', g = host(c), him = c.boss('archivist'), j = him ? g.s.army.view.id.indexOf(him.id) : -1, v = g.s.army.view;
+  if (mark(c, key)) c.act({ person: 'tally', kind: 'student', at: TALLY });
+  const p = c.person('tally'), gave = c.used('lookout');
+  if (!p || since(c, key + '/out') >= 0) return lies(c, 'lookout', false);
+  // Somebody makes a noise on his stair, or it rings: then he was never there.
+  const loud = alarmed(c) || now.some((s) => s.reach > 8 && Math.abs(s.at[1] - TALLY[1]) < 2.9 && flat(s.at, TALLY) < 16);
+  if (loud) { if (since(c, key + '/hides') < 0 || since(c, key + '/hides') >= 45) c.act({ signal: key + '/hides' }); n[key + '/hides'] = c.tick; }
+  const hides = since(c, key + '/hides') >= 0 && since(c, key + '/hides') < 45;
+  lies(c, 'lookout', !gave && !hides);
+  if (gave && mark(c, key + '/gives')) c.act({ reward: 'bottle', at: by(TALLY, -0.9, -0.5) });
+  if (hides) { n[key + '/says'] = 0; return; }
+  // He comes no nearer to the door above than the end of his round. Everybody else needs luck to know when.
+  const near = j >= 0 && g.s.army.hp[j] > 0 && Math.hypot(v.x[j] - areas.southUp.center[0], v.z[j] - 84) < (n[key + '/says'] === 2 ? 38 : 33), says = near ? 2 : 1;
+  if (n[key + '/says'] !== says) { n[key + '/says'] = says; c.act({ signal: key + (near ? '/holds' : '/waves') }); }
+  // He has one more thing to do here: to get out. When nobody looks he has done it.
+  if (gave && since(c, key + '/gives') > 40 && !c.near(TALLY, 16) && !c.looks(TALLY, 60)) {
+    const at: Vec3 = [-372, 0, 58];
+    p.position = [at[0], g.world.groundHeight(at[0], at[2], 3), at[2]];
+    n[key + '/out'] = c.tick;
+    c.act({ signal: key + '/out' });
+  }
+}
+
+// ---- 10. The only music in the house
+/** Out of a speaker as big as a thumbnail, and in this hall it is an orchestra. */
+function music(c: C) { const t = since(c, 'life/phones/loud'); return t >= 0 && t < 9; }
+function phones(c: C, now: Sound[]) {
+  const n = c.counters, key = 'life/phones', i = man(c, 'phones'), pulled = c.used('plug');
+  lies(c, 'plug', !pulled && !alarmed(c));
+  if (pulled && mark(c, key + '/loud')) c.act({ signal: key + '/loud' });
+  if (since(c, key + '/loud') === 9) c.act({ signal: key + '/off' });
+  if (i < 0 || minds(c, 'phones', 0, now, true)) return;
+  const t = since(c, key + '/loud');
+  if (t < 0) {
+    // He keeps time on the table, and every half minute he forgets himself and hums.
+    const beat = (c.tick / 30) % 30;
+    if (c.tick % 900 === 0) c.act({ signal: key + '/hums' });
+    return does(c, i, beat < 4 ? 'cheer' : beat < 16 ? 'sit' : 'operate', PHONES.plug);
+  }
+  // Which of the buttons is it. Not that one. Nine seconds are long.
+  if (t < 9) return does(c, i, t < 1 ? 'flinch' : 'operate', PHONES.plug);
+  does(c, i, t < 14 ? 'cower' : 'pray', PHONES.plug);
+}
+
 /** All of it, every tick, in every act that has the house in it. */
 export function life(c: C) {
   if (mark(c, 'life')) for (const p of plays) p.men.forEach(({ unit, at, yaw }, k) => c.act({ spawn: { unit, at, group: name(p.id, k), pose: 'work', yaw, fixed: true, contingent: 'lantern' } }));
@@ -424,6 +602,12 @@ export function life(c: C) {
   chest(c, now);
   sleeper(c);
   priest(c, now);
+  slotted(c, now);
+  shoes(c);
+  voice(c);
+  chess(c, now);
+  tally(c, now);
+  phones(c, now);
 }
 /** What of it can be used. When, is decided above. */
 export const things = [
@@ -432,4 +616,11 @@ export const things = [
   { id: 'blanket', at: by(SLEEPER, 0, 0, 0.4), via: 'use' as const, radius: 1.8, actions: [] },
   { id: 'volume', at: VOLUME, via: 'use' as const, radius: 1.8, actions: [{ signal: 'life/priest/volume' }] },
   { id: 'gap', at: GAP, via: 'use' as const, radius: 1.7, actions: [{ signal: 'life/priest/back' }] },
+  { id: 'slot', at: by(SLOT, 0, 0.6), via: 'use' as const, radius: 1.6, repeat: true, actions: [] },
+  { id: 'shoes', at: by(SHOES, 0, 0, 0.3), via: 'use' as const, radius: 1.7, repeat: true, actions: [] },
+  { id: 'mic', at: MIC, via: 'use' as const, radius: 1.9, repeat: true, actions: [] },
+  { id: 'micShot', at: MIC, via: 'shot' as const, radius: 0.3, actions: [] },
+  { id: 'board', at: by(CHESS.board, 0, 0, 0.1), via: 'use' as const, radius: 1.7, actions: [{ signal: 'life/chess/moved' }] },
+  { id: 'lookout', at: by(TALLY, 0, 0, 1.1), via: 'use' as const, radius: 1.9, actions: [{ signal: 'life/tally/takes' }] },
+  { id: 'plug', at: PHONES.plug, via: 'use' as const, radius: 1.8, actions: [] },
 ];
