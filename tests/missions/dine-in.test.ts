@@ -6,13 +6,15 @@ import { Game } from '../../src/sim/index.ts';
 import { enterAct } from '../../src/sim/acts.ts';
 import { problems } from '../../src/sim/population.ts';
 import { levelFor } from '../../tools/lab/level.ts';
+import { Lens, sight } from '../../tools/lab/view.ts';
+import { mattersNow } from '../../src/lab/adapter.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 import type { MissionContext } from '../../src/sim/mission.ts';
 import { cloudy } from '../../content/missions/03-dine-in/boss.ts';
 import { free } from '../../content/missions/03-dine-in/hall.ts';
 import { lines, questions } from '../../content/missions/03-dine-in/lines.ts';
 import { group, scenes } from '../../content/missions/03-dine-in/life.ts';
-import { down, lane as laneOf, leaks, stew, stoves, areas, bay, bowls, depthOf, eaters, glow, HEAD, indoors, leavers, letter, nets, room, speaker, till, tooth, wagon, doors, laundry, tins, counted, GAP, HOOK } from '../../content/missions/03-dine-in/places.ts';
+import { beside, down, lane as laneOf, leaks, stew, stoves, areas, bay, bowls, depthOf, eaters, glow, HEAD, indoors, leavers, letter, nets, room, speaker, till, tooth, wagon, doors, laundry, tins, counted, GAP, HOOK } from '../../content/missions/03-dine-in/places.ts';
 import { BOWLS, bowl, goes, served, type Bowl } from '../../content/missions/03-dine-in/kitchen.ts';
 import { asked, KNOWS, POST, warmProps } from '../../content/missions/03-dine-in/fires.ts';
 import { BOILS } from '../../content/missions/03-dine-in/chores.ts';
@@ -80,6 +82,49 @@ test('nobody says a word: the spoons go down one after the other, and the last o
   assert.equal(how(ctx(g)), 'spoons');
   assert.deepEqual([...seen].sort((a, b) => a - b), [0, 1, 2, 3, 4, 5, 6, 7, 8]);
   assert.ok(line(events, lines.silence) && said(events, 'truce/over'));
+});
+test('when the table breaks up, the picture stays what it was until the roof groans, and questions nobody hears do not begin', () => {
+  for (const at of ['count', 'boy', 'knock']) {
+    const g = inside(2), lasts: Record<string, number> = {};
+    dine(g, 100, [{}, {}], () => {
+      // His patience is at an end in the middle of this question.
+      if (ctx(g).big === at && (g.s.counters['tb/q0'] !== undefined || at !== 'count')) g.s.counters.unease = 9;
+      if (g.s.counters['tb/end'] !== undefined) lasts[ctx(g).big] = (lasts[ctx(g).big] ?? 0) + 1;
+      return (lasts.groan ?? 0) > 3;
+    });
+    assert.ok(lasts.groan > 3 && lasts[at] > 25 && lasts[at] < 45, JSON.stringify([at, lasts]));
+    for (const id of ['count', 'boy', 'knock', 'terms']) if (id !== at) assert.ok((lasts[id] ?? 0) <= 5, `${at}: ${JSON.stringify(lasts)}`);
+  }
+});
+test('whoever stands in the dead end by the cabinets is back at the table before the roof groans, and nobody who walks past it', () => {
+  for (const [from, moved] of [[room(-2.8, -0.35), true], [room(-3, -1.3), false]] as const) {
+    const g = inside(2), p = g.s.players[0];
+    let brought = 0;
+    dine(g, 60, [{}, {}], () => ctx(g).big === 'knock');
+    p.position = [from[0], g.world.groundHeight(from[0], from[2], from[1] + 0.5), from[2]];
+    p.velocity = [0, 0, 0];
+    delete p.stunt;
+    // He stands there and does nothing. The other one goes on as before.
+    for (let k = 0; k < 150; k++) { g.s.players.forEach((q) => g.input(q.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: deep, pitch: 0, buttons: 0, weaponSlot: 0 })); brought += g.tick().events.filter((e) => e.type === 'brought' && e.player === p.id).length; }
+    assert.equal(brought, moved ? 1 : 0, `${moved}: ${ctx(g).big}`);
+    assert.ok(depthOf(p.position) < -1, String(depthOf(p.position)));
+  }
+});
+test('wherever somebody is put who has wandered off, he sees the table and does not look at it through the front of the house', () => {
+  const g = inside();
+  dine(g, 20, [{}], () => ctx(g).big === 'seat');
+  const p = g.s.players[0], [table] = mattersNow(g);
+  for (const at of beside) for (const turn of [-0.3, 0, 0.3]) {
+    const yaw = Math.atan2(at[0] - table.middle[0], at[2] - table.middle[2]) + turn, lens = new Lens(g.world);
+    p.position = [at[0], g.world.groundHeight(at[0], at[2], at[1] + 0.5), at[2]];
+    p.velocity = [0, 0, 0];
+    delete p.stunt;
+    g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw, pitch: -0.1, buttons: 0, weaponSlot: 0 });
+    const { snapshot } = g.tick();
+    let eye = lens.step(snapshot, p, [yaw, -0.1]);
+    for (let k = 0; k < 30; k++) eye = lens.step(snapshot, p, [yaw, -0.1]);
+    assert.ok(sight(g.world, eye, p, table).reached > 0.65 && indoors(eye.at), `${beside.indexOf(at)}, turned ${turn}: ${sight(g.world, eye, p, table).reached.toFixed(2)}`);
+  }
 });
 test('the truth, a clean bowl and a no: he understands, and most of the room goes on eating', () => {
   const g = inside(), events = dine(g, 90, [{ say: honest, eats: true }], ended);

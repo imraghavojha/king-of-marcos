@@ -244,3 +244,5 @@ Bots nod when they are told to. Whether a person understands within one question
 ## Speed
 
 Nothing here counts on how fast a player runs. What asks whether somebody is quick lies between the two gaits in both sets of numbers: a tray slides for as long as somebody sprints (W alone is a walk in the kitchen, 1.6, and safe): seen after 3.5 m, spilt after 6, on ways of 9 to 12 m, counted with `unfit` from `src/shared/stride.ts`. Men in the foam hear more than 3.1, riders hear more than 5.2 under the roof. The time limits are for people who walk at 1.6.
+
+At the table two places are blind for the camera, and nobody stands there for long: the strip right inside the open front door (x -1 to 0, nobody is put there) and the dead end between the counter and the cabinets (`cabinets`, closed from "knock" on). When the table breaks up, the step that is on stays until the groan.
