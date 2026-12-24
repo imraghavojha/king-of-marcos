@@ -17,6 +17,9 @@ import type { CompiledBuilding, Panel } from '../shared/city.ts';
 import { appendStructures } from './structures.ts';
 export { appendStructures, missionStructures } from './structures.ts';
 import { waterTick } from './water.ts';
+import { installUnder } from '../shared/under.ts';
+import { sought, torches } from './lost.ts';
+import { breath, underTick, unseen } from './under.ts';
 import { peopleTick, withdrawReserves } from './roles.ts';
 import { reserves } from './reserves.ts';
 import { direct, hunt, press } from './director.ts';
@@ -142,6 +145,7 @@ export class Game implements Sim {
     );
     this.walls = new Walls(this.world, opts.cityIndex);
     if (opts.parked) this.world.installParked(opts.parked, this.mission);
+    installUnder(this.world, this.mission);
     this.s = initial(config.seed, Math.max(0, Math.min(opts.capacity ?? LIMIT, LIMIT)), this.world.hp);
     this.s.difficulty = config.difficulty ?? 'regular';
     this.world.hiddenHp = this.s.hiddenHp;
@@ -161,6 +165,7 @@ export class Game implements Sim {
     this.s.flood = this.world.ground?.flood;
     for (const member of config.players) this.join(member);
     this.runtime = new Runtime(this);
+    this.runtime.breath = (id) => breath(this, id);
     this.s.director.next = Math.round((this.mission.director?.initialDelay ?? 6) * 30);
     for (const prop of this.mission.props ?? [])
       this.s.props.push({ id: prop.id, position: this.point(prop.at), active: !prop.phase });
@@ -396,6 +401,7 @@ export class Game implements Sim {
     const before = s.players.map((p) => ({ id: p.id, seat: p.vehicle, at: [...(p.vehicle === null ? p : s.vehicles[p.vehicle]).position] as Vec3 }));
     beginPieces(this);
     for (let i = 0; i < s.players.length; i++) playerTick(this, i);
+    if (this.world.under) underTick(this);
     heaveTick(this);
     while (s.falls.length && s.falls[0].at <= s.time) {
       const fall = s.falls.shift()!;
@@ -407,11 +413,13 @@ export class Game implements Sim {
     errandTick(this);
     if (s.props.length)
       for (const car of s.vehicles) if (Math.abs(car.speed) > 3) this.runtime.interact(car.position, 'vehicle');
-    hazards(this);
+    unseen(this, 1, hazards);
     mapTick(this);
     if (!s.openingHold) {
-      specialistTick(this);
-      armyTick(this);
+      sought(this, (g) => {
+        specialistTick(g);
+        armyTick(g);
+      });
       stayAboard(this);
     }
     leaveLanes(this);
@@ -496,6 +504,7 @@ export class Game implements Sim {
     snap.lightsOut = s.lightsOut;
     remember(this);
     snap.told = s.told;
+    if (this.world.under) torches(this, snap);
     return this.output;
   }
 }

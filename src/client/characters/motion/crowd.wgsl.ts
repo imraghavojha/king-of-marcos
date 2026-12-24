@@ -2,8 +2,10 @@
 // arrays P, G and the clip's skeleton. The numbers of crowd.ts come in eight words of the command, two half floats each.
 // Compared once with legs.ts in a browser with software WebGPU (48 poses, 0.42 mm), a check that was not allowed: see STATUS.md. Never on a real graphics chip.
 
-/** Words this adds to a command. */
-export const LEG_WORDS = 8;
+import { on } from './switch.ts';
+
+/** Words this adds to a command: none while the switch is off. */
+export const LEG_WORDS = on.ranks ? 8 : 0;
 /** Bones of the shader stay as they are; call `legsPlanted(first word)` in place of the block "Feet follow the ground". */
 export const legsShader = /* wgsl */ `
 fn legsPlanted(w: u32) {
@@ -37,3 +39,12 @@ fn legsPlanted(w: u32) {
   }
 }
 `;
+
+/** What compute.ts puts into its text, in the order of the text. With the switch off all of it is empty, and the shader is the one it always was, to the letter. */
+export const planted = on.ranks ? {
+  functions: legsShader,
+  flag: '\n  let planned = half2(commands[c + 43u]).y > 0.5;',
+  // The hips may be behind the eyes. The back makes up for it, so that he looks and strikes where the snapshot says.
+  back: '\n    if (planned) { let round = turn(Y, half2(commands[c + 41u]).y / 3.0); L[1] = qmul(round, L[1]); L[2] = qmul(round, L[2]); L[3] = qmul(round, L[3]); }',
+  legs: 'if (planned && skeleton == 0u) { legsPlanted(c + 36u); } else ',
+} : { functions: '', flag: '', back: '', legs: '' };

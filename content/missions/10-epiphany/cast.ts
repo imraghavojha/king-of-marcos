@@ -3,6 +3,7 @@ import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { anim } from '../../../src/sim/state.ts';
+import { gesture } from '../../../src/sim/gesture.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { flat, slots } from './trial.ts';
 
@@ -15,7 +16,7 @@ const FOREVER = 4e9;
 /** What a man does where he stands: the pose the picture knows, and the movement under it. */
 const DO = {
   stand: [8, anim.idle], work: [8, anim.operate], kneel: [8, anim.kneel], pray: [8, anim.pray], shout: [8, anim.shout], point: [8, anim.point],
-  cheer: [8, anim.cheer], salute: [8, anim.brace], carry: [8, anim.carry], duck: [8, anim.cower], sit: [1, anim.idle], eat: [2, anim.kneel], talk: [5, anim.idle],
+  cheer: [8, anim.cheer], salute: [8, anim.brace], carry: [8, anim.carry], duck: [8, anim.cower], sit: [1, anim.idle], eat: [2, anim.kneel], talk: [5, anim.idle], sleep: [1, anim.idle], chalk: [8, anim.operate],
 } as const;
 export type Doing = keyof typeof DO;
 /** From second `t` on he does this at `at`, facing `to`. Without a place he stays where he was. */
@@ -61,6 +62,9 @@ export function play(c: C, group: string, k: number, steps: readonly Step[], t: 
   if (i === undefined || a.hp[i] <= 0 || !a.view.pose[i] || a.stun[i] || a.vy[i]) return;
   let now = steps[0], at = steps[0][2];
   for (const s of steps) { if (s[0] > t) break; now = s; at = s[2] ?? at; }
+  // Whoever sleeps lies down for it, and nobody walks before he is on his feet again. See src/sim/gesture.ts.
+  const there = !at || Math.hypot(at[0] - a.view.x[i], at[2] - a.view.z[i]) < 0.12;
+  if (!gesture(host(c), i, there && (now[1] === 'sleep' || now[1] === 'chalk') ? now[1] : null)) return;
   if (!at || towards(c, i, at, pace)) doing(c, i, now[1], now[3]);
 }
 /** On foot to any place, round whatever stands in between, one square of the land after another. True when he is there. */

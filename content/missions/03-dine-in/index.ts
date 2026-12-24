@@ -2,6 +2,7 @@ import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { areas, avenue, beside, delivery, deliveryYaw, camp, campYaw, company, eaters, fires, HEAD, indoors, ladders, looted, mourner, riggers, room, round, start, starts, stock } from './places.ts';
 import { aftermath, cook, free, hush, lesson, melt, net, now, outdoors, rude, scatter, strays, truce, usher, van, inHerWay } from './hall.ts';
+import { call, callOver, cartProp, lamp } from './call.ts';
 import { apart, fooled, loud } from './lane.ts';
 import { have, keys, keysDone, keysProp, wanted } from './keys.ts';
 import { stores } from './boss.ts';
@@ -41,7 +42,7 @@ const lane: Encounter[] = [
 /** Lives in every act: nobody has to do any of it in this order. */
 const always: Beat[] = [
   alive('truce', truce), alive('after', aftermath), alive('sign', signTick), alive('stores', stores), alive('cook', cook), alive('van', van), alive('locked', locked), alive('strays', strays), alive('mourner', grief), alive('boy', boy), alive('push', push), alive('now', now), alive('life', life),
-  alive('fires', (c) => { if (c.id !== 'home') keepFires(c, fires); }),
+  alive('fires', (c) => { if (!['hide', 'call', 'home'].includes(c.id)) keepFires(c, fires); }),
 ];
 /** One file of the company for each player, one after the other. The others have eaten with you. */
 function files(c: C) {
@@ -130,6 +131,7 @@ export default {
     { reward: 'ammo', at: 'speaker' },
   ],
   props: [
+    cartProp,
     ...bowlProps,
     { id: 'sole', via: 'use', at: 'cobbler', radius: 2.7, work: 3, actions: [lines.gift, cue('camp/awl')] },
     // Everybody who has eaten here is in it.
@@ -345,18 +347,43 @@ export default {
       done: washOver,
     },
     {
-      // The camp has gone quiet, and then it is behind them as well. Mission 4 begins where this stops.
-      id: 'home',
+      // Two come back for the lamp. Low and still under the roof, nobody is found.
+      id: 'hide',
+      goal: 'Stay low',
       region: ['road', 'streetEast', 'streetWest', 'washYard', ...camp],
       enter: 'done',
       beacon: waiting,
       quiet: true,
       arrive: [{ director: false }, cue('camp/silence')],
+      beats: [alive('van', van), { id: 'melt', when: (c) => (c.elapsed > 0.05 ? (melt(c), true) : false), actions: [] }, alive('hide', hide), alive('scatter', scatter), alive('now', now)],
+      done: (c) => c.id === 'hide' && (!atWash(c) || since(c, 'hide/over') > 1),
+    },
+    {
+      // Everybody follows the light. So does she, and it is the wrong one.
+      id: 'call',
+      goal: 'Another light',
+      region: ['road', 'streetWest', 'washYard'],
+      enter: 'done',
+      beacon: lamp,
+      quiet: true,
+      arrive: [{ director: false }],
+      beats: [alive('call', call), alive('scatter', scatter), alive('now', now)],
+      nudge: (c) => (c.used('handcart') || c.counters['call/other'] === undefined ? [] : [lines.idleCart]),
+      done: callOver,
+    },
+    {
+      // The camp has gone quiet, and then it is behind them as well. Mission 4 begins where this stops.
+      id: 'home',
+      goal: 'Wait for her',
+      region: ['road', 'streetEast', 'streetWest', 'washYard', ...camp],
+      enter: 'done',
+      beacon: waiting,
+      quiet: true,
+      arrive: [{ director: false }],
       beats: [
         alive('van', van),
         { id: 'melt', when: (c) => (c.elapsed > 0.05 ? (melt(c), true) : false), actions: [] },
-        alive('hide', hide),
-        { id: 'quiet', when: (c) => c.elapsed > 2.5 && !atWash(c), actions: [lines.quiet] },
+        { id: 'quiet', when: (c) => c.elapsed > 2.5 && !hopeful(c), actions: [lines.quiet] },
         { id: 'promised', when: (c) => hopeful(c) && c.elapsed > lull(c) - 16, actions: [lines.promised] },
         // She has said that she would come. Two lights come round the corner, side by side, and get no louder.
         { id: 'lights', gap: 2.5, when: (c) => hopeful(c) && c.elapsed > lull(c) - 6, actions: [cue('home/lights'), lines.hers] },

@@ -239,10 +239,12 @@ export class Screen {
         const source = fogGlow(unit, sun, open).toVar(), shown = inside.select(1, environment.outdoors);
         // Close to a lamp the light changes faster than these few steps can follow, which used to show as dots. The falloff along a
         // straight piece of the ray has an exact average, so use that instead of the value at one point.
-        eachLight(p, ({ direction, lux, distance: d }) => {
+        eachLight(p, ({ direction, lux, distance: d, core }) => {
           const ahead = direction.dot(unit).mul(d).toConst(), side = d.mul(d).sub(ahead.mul(ahead)).max(0).add(0.35).sqrt().toConst();
           const mean = ahead.negate().div(side).atan().sub(ahead.negate().sub(step).div(side).atan()).div(side.mul(step.max(1e-3)));
-          source.addAssign(lux.mul(d.mul(d)).mul(mean).mul(unit.dot(direction).mul(0.4).add(0.65)).mul(0.09));
+          // Mist round a big fire glows, mist at the lens does not. Lit evenly it would lie over the whole picture like milk.
+          const near = core.greaterThan(0).select(float(1.3).div(d.mul(d).div(core.max(1).mul(6)).add(1)), 1);
+          source.addAssign(lux.mul(d.mul(d).add(core)).mul(mean).mul(unit.dot(direction).mul(0.4).add(0.65)).mul(near).mul(0.09));
         });
         // The mist is shallower than a step is long, so what lies in between is taken exactly.
         const mist = mistDepth(unit, t).toConst(), more = mist.sub(passed).max(0).toConst(); passed.assign(mist);

@@ -1,0 +1,53 @@
+diff --git a/src/sim/groups/ground.ts b/src/sim/groups/ground.ts
+index 3ae3bd8..f63e1ed 100644
+--- a/src/sim/groups/ground.ts
++++ b/src/sim/groups/ground.ts
+@@ -38,7 +38,8 @@ export function front(c: Band, lead = c.men): Front {
+ /** Those of a role who are still there, from the left to the right. Nobody ever has to cross the line. */
+ export const line = (c: Band, f: Front, role: string) => {
+   const men = c.in(role);
+-  return f.row.filter((i) => men.includes(i));
++  // Whoever was running away when they formed is not in the row. Calm again, he stands at its right end.
++  return [...f.row.filter((i) => men.includes(i)), ...men.filter((i) => !f.row.includes(i))];
+ };
+ /** Metres to the right of the middle and in front of it, in the world. */
+ export const spot = (f: Front, right: number, ahead: number): [number, number] => [
+diff --git a/tests/sim/groups-ride.test.ts b/tests/sim/groups-ride.test.ts
+index 3c9bcab..52603e7 100644
+--- a/tests/sim/groups-ride.test.ts
++++ b/tests/sim/groups-ride.test.ts
+@@ -1,6 +1,6 @@
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+-import { field, band, has, look, middle, pain, run, type Game } from './groups-field.ts';
++import { field, band, has, look, middle, pain, run, wound, type Game } from './groups-field.ts';
+ import '../../src/sim/groups/index.ts';
+ 
+ test('riders: a horse does not stop in the middle of a charge to let its rider strike, and he still hits', () => {
+@@ -27,3 +27,26 @@ test('riders: a horse does not stop in the middle of a charge to let its rider s
+   }
+   assert.ok(hurt >= 80, `${hurt}`);
+ });
++
++test('riders: a man who was running away when they formed gets a place in the line once he is calm, even as the last of it', () => {
++  const { g } = field({ kind: 'riders', far: 24 }),
++    a = g.s.army,
++    late = has(g, 'spearman')[0];
++  for (let t = 0; t < 30 && !band(g)?.formed; t++) {
++    a.panic[late] = 90;
++    g.tick();
++  }
++  assert.ok(band(g)?.formed, 'they never formed');
++  assert.ok(!(band(g)!.state as { row: number[] }).row.includes(late), 'he was in the line from the start, so this shows nothing');
++  a.panic[late] = 0;
++  const { slots, roles } = band(g)!,
++    foot = slots.filter((_, n) => roles[n] === roles[slots.indexOf(late)]);
++  assert.ok(foot.length > 1);
++  for (const i of foot) if (i !== late) wound(g, i, 999, [0, 0, 0], 'blast');
++  for (let t = 0; t < 150; t++) {
++    g.s.players[0].health = 100;
++    g.tick();
++    assert.ok(Number.isFinite(a.view.x[late] + a.view.y[late] + a.view.z[late]), `after ${t} ticks he is nowhere`);
++  }
++  assert.ok(a.hp[late] > 0 && band(g), 'he or his band did not last long enough to need a place');
++});

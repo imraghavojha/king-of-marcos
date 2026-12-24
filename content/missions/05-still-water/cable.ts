@@ -66,6 +66,8 @@ const cabin = (id: string, side: number, u: number, keys: Key[], then: Key[]): P
     { at: [0, -0.08, 0], half: [1, 0.08, 1.4], ...wood },
     // Waist high round three sides. The fourth is where one gets in.
     ...[-0.97, 0.97].map((x): Block => ({ at: [x, 0.55, 0], half: [0.04, 0.5, 1.4], ...steel })), { at: [0, 0.55, -1.37], half: [1, 0.5, 0.04], ...steel },
+    // And a rail at the chest, or whoever hops in there for fun goes over the side into the lake.
+    ...[-0.97, 0.97].map((x): Block => ({ at: [x, 1.36, 0], half: [0.03, 0.04, 1.4], ...steel })), { at: [0, 1.36, -1.37], half: [1, 0.04, 0.03], ...steel },
     { at: [0, 2.35, 0], half: [1.05, 0.05, 1.45], ...steel }, { at: [0, 2.65, 0], half: [0.05, 0.3, 0.05], ...steel },
     ...[-0.94, 0.94].flatMap((x) => [-1.34, 1.34].map((z): Block => ({ at: [x, 1.2, z], half: [0.035, 1.15, 0.035], ...steel }))),
   ],
@@ -88,7 +90,7 @@ export const cabins: Piece[] = [
   ropes,
   cabin('ours', -SIDE, 0, out(0, 1), way(0, HOME, 1, 0, 'smooth', 'stop')),
   // The bar behind whoever has got in. It comes down when it goes, and up again when it is back.
-  { id: 'bar', on: 'ours', at: [0, 2.3, 1.37], blocks: [{ at: [0, 0, 0], half: [0.94, 0.1, 0.04], ...steel }], keys: [{ t: 0.5, move: [0, -1.5, 0], ease: 'slam' }], then: { keys: [{ t: 0.6, move: [0, 0, 0] }] } },
+  { id: 'bar', on: 'ours', at: [0, 2.3, 1.37], blocks: [0, 0.54].map((y): Block => ({ at: [0, y, 0], half: [0.94, y ? 0.04 : 0.1, 0.04], ...steel })), keys: [{ t: 0.5, move: [0, -1.5, 0], ease: 'slam' }], then: { keys: [{ t: 0.6, move: [0, 0, 0] }] } },
   cabin('theirs', SIDE, 1, back(out(1, 0)), back(way(0, HOME, 0, 1, 'smooth', 'stop'))),
 ];
 export const poseOf = (c: C, id: string): Pose => { const w = host(c).world.course!; return w.pose(w.piece(id), host(c).s.time); };

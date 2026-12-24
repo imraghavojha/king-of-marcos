@@ -1,5 +1,6 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { gestures } from '../../../src/sim/gesture.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
@@ -24,7 +25,7 @@ function snowman(c: C) {
   if (c.used('helmet')) tell(c, 'snow/knocked');
   if (c.counters['snow/over'] === undefined) {
     const player = caught(c, by(MAN, 0.6, 1.6), 8.5);
-    if (hurt(c, 'snowboy') || hurt(c, 'snowmen') || bang(c, MAN, 34) || c.used('helmet')) { mark(c, 'snow/over'); rise(c, 'snowmen'); }
+    if (hurt(c, 'snowboy') || hurt(c, 'snowmen') || bang(c, MAN, 34) || c.used('helmet')) { mark(c, 'snow/over'); rise(c, 'snowmen'); tell(c, 'snow/trodden'); }
     else if (stopped(c) && since(c, 'stopped') > 2.5) mark(c, 'snow/over');
     else if (player) {
       // First the boy, then the enemy. Whoever has put the helmet straight is no enemy.
@@ -54,12 +55,19 @@ function snowman(c: C) {
 }
 
 // ---- 2. The doors of the bars. A priest chalks this year's blessing on each, and the quartermaster how many men it sleeps.
-export const DOORS: Vec3[] = [[-178.72, -23.1, 667.3], [-171.21, -23.85, 666.31], [-155.71, -24.3, 664.03], [-146.49, -24.7, 662.68], [-139.5, -24.8, 661.66]];
+// Each on the wall itself, beside its door, with room for the sign and for the tally to the left of it.
+export const DOORS: Vec3[] = [[-178.55, -23.35, 667.22], [-172, -23.95, 666.29], [-157.4, -24.45, 664.14], [-147.5, -24.75, 662.68], [-140.35, -24.75, 661.64]];
+/** So far to the left of the blessing the quartermaster writes. */
+export const TALLY = -0.78;
+/** Where the two stand at each of them, priest and quartermaster. At the fourth something stands against the wall. */
+const HERE = [[0.1, TALLY], [0.1, TALLY], [0.1, TALLY], [0.3, -0.48], [0.1, TALLY]];
 /** How many live in each of the five, for a crew of one to four. */
 export const QUARTERS = [[2, 3, 4, 5], [3, 3, 4, 5], [3, 3, 4, 5], [2, 3, 3, 4], [2, 2, 3, 4]];
+/** So far along the wall, and so far off it. */
+const off = ([x, y, z]: Vec3, u: number, v: number): Vec3 => [x + u, y, z - 0.1467 * u + v];
 const EACH = 22, CORNER: Vec3 = [-141.5, -26.4, 666.8];
 /** From each door to the next, between benches, lamps and what the army has piled up. */
-const WAYS: [x: number, z: number][][] = [[], [[-178.6, 672.2], [-169.1, 672.2], [-169.1, 668.2]], [[-169.1, 671.6], [-154.5, 671.6], [-154.5, 665.9]], [[-154.5, 667.5], [-150.2, 667.5], [-150.2, 665.3], [-146.6, 665.1]], [[-146.6, 665.1], [-150.2, 665.3], [-150.2, 667.5], [-138.3, 667.5], [-138.3, 664]]];
+const WAYS: [x: number, z: number][][] = [[], [[-178.6, 672.2], [-169.1, 672.2], [-169.1, 668.2]], [[-169.1, 671.6], [-154.5, 671.6], [-154.5, 665.9]], [[-154.5, 667.5], [-150.2, 667.5], [-150.2, 665.3], [-146.6, 665.1]], [[-146.6, 665.1], [-150.2, 665.3], [-150.2, 667.5], [-138.3, 667.5], [-138.3, 664], [-139.5, 662.2]]];
 const along = (k: number, late: number): Step[] => {
   let t = k * EACH + late, [x, , z] = DOORS[Math.max(0, k - 1)];
   return WAYS[k].map(([X, Z]) => { const step: Step = [t, 'stand', [X, -25, Z]]; t += Math.hypot(X - x, Z - z) / 1.9 + 0.1; [x, z] = [X, Z]; return step; });
@@ -74,9 +82,9 @@ function chalk(c: C) {
   }
   if (c.counters['chalk/over'] !== undefined) { leave(c, 'billet', [[-128, -27, 668], [-108, -28, 674]], 4.4); return; }
   if (!cast(c, 'billet').length) return;
-  const spell = (t - all - 3) % 24, priest = DOORS.flatMap((d, k): Step[] => [...along(k, 0), [k * EACH + 15.6, 'work', by(d, 0.1, 0.8), d]]).concat([[all, 'stand', [-138.3, -26, 665.3]]]);
-  const clerk = DOORS.flatMap((d, k): Step[] => [...along(k, 1), [k * EACH + 17, 'talk', by(d, 0.95 * (k ? 1 : -1), 0.9), d], [k * EACH + 19.2, 'work', undefined, d]]).concat([[all, 'stand', [-138.3, -26, 664.2]], [all + 0.8, 'stand', [-138.3, -26, 665.3]]]);
-  if (t < all + 3) { play(c, 'billet', 0, priest, t, 1.9); play(c, 'billet', 1, [[0, 'talk', by(DOORS[0], -0.95, 0.9), DOORS[0]], ...clerk], t, 1.9); }
+  const spell = (t - all - 3) % 24, priest = DOORS.flatMap((d, k): Step[] => [...along(k, 0), [k * EACH + 15.6, 'chalk', off(d, HERE[k][0], 0.66), off(d, HERE[k][0], 0)]]).concat([[all, 'stand', [-138.3, -26, 665.3]]]);
+  const clerk = DOORS.flatMap((d, k): Step[] => [...along(k, 1), [k * EACH + 17, 'talk', off(d, HERE[k][1], 0.66), d], [k * EACH + 19.2, 'chalk', undefined, off(d, HERE[k][1], 0)]]).concat([[all, 'stand', [-138.3, -26, 664.2]], [all + 0.8, 'stand', [-138.3, -26, 665.3]]]);
+  if (t < all + 3) { play(c, 'billet', 0, priest, t, 1.9); play(c, 'billet', 1, [[0, 'talk', by(DOORS[0], TALLY, 0.9), DOORS[0]], ...clerk], t, 1.9); }
   else {
     // Whose doors they are is not settled.
     play(c, 'billet', 0, [[0, 'shout', CORNER, by(CORNER, 1.5, 0)], [4, 'pray'], [14, 'point', by(CORNER, 1.6, 0.4), DOORS[4]], [18, 'talk', CORNER, by(CORNER, 1.5, 0)]], spell);
@@ -123,12 +131,12 @@ function watch(c: C) {
   const over = since(c, 'watch/over'), beside = by(SLEEPER, 1.1, 0.9);
   if (over < 0) {
     play(c, 'watch', 0, [[0, 'salute', POSTS[0], out(POSTS[0])], [5, 'stand', undefined, POSTS[1]], [8, 'salute', POSTS[1], out(POSTS[1])], [24, 'stand', undefined, by(POSTS[1], 9, -5)], [27, 'work', beside, SLEEPER], [38, 'stand', undefined, SLEEPER], [39.5, 'salute', POSTS[0], out(POSTS[0])]], t);
-    play(c, 'sleeper', 0, [[0, 'sit', SLEEPER, by(SLEEPER, 4, 3)]], t);
+    play(c, 'sleeper', 0, [[0, 'sleep', SLEEPER, by(SLEEPER, 4, 3)]], t);
     return;
   }
   // He stands in front of him first, and then he shakes him. The one who sleeps wakes last.
   play(c, 'watch', 0, [[0, 'work', beside, SLEEPER]], over, 3.4);
-  play(c, 'sleeper', 0, [[0, 'sit', SLEEPER, by(SLEEPER, 4, 3)], [4.5, 'stand']], over);
+  play(c, 'sleeper', 0, [[0, 'sleep', SLEEPER, by(SLEEPER, 4, 3)], [4.5, 'stand']], over);
   if (over > 5) rise(c, 'watch');
   if (over > 7.5) rise(c, 'sleeper');
 }
@@ -274,7 +282,7 @@ function vigil(c: C) {
 const GROUPS = ['snowboy', 'snowmen', 'billet', 'king', 'watch', 'sleeper', 'lazy', 'bread', 'vigil'];
 export const setup: Action[] = [
   one('snowboy', 'looter', by(MAN, 0.8, 0.7)), one('snowmen', 'manAtArms', WAGON), one('snowmen', 'sergeant', DESK),
-  one('billet', 'priest', by(DOORS[0], 0.1, 0.8)), one('billet', 'porter', by(DOORS[0], -0.95, 0.9)),
+  one('billet', 'priest', [-178.45, -24.8, 667.87]), one('billet', 'porter', [-179.33, -24.8, 668.1]),
   one('king', 'levy', by(CAKE, 0, -1.25)), one('king', 'levy', by(CAKE, -1.25, 0)), one('king', 'manAtArms', by(CAKE, 1.25, 0)),
   one('watch', 'crossbowman', POSTS[0]), one('sleeper', 'levy', SLEEPER), one('lazy', 'spearman', LAZY),
   one('bread', 'levy', NIGHT), one('vigil', 'penitent', by(VIGIL, -2.7, -1)),
@@ -293,6 +301,7 @@ export const props = [
 ];
 /** All ten, every tick, in every act. */
 export function life(c: C) {
+  gestures(c);
   if (mark(c, 'life')) {
     for (const group of GROUPS) engage(c, group);
     // The window he went out of has been open since last night.
