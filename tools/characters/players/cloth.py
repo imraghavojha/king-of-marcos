@@ -11,6 +11,7 @@ from mathutils import Vector  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 from mathutils.kdtree import KDTree  # noqa: E402
 import base as B  # noqa: E402
+from creases import crease  # noqa: E402
 
 # Layer order of the detail texture. Mirrored in src/client/characters/players/material.ts.
 LAYERS = ["denim", "canvas", "jersey", "nylon", "flannel", "leather", "rubber", "webbing", "metal", "plastic", "rib", "stitch", "fleece", "skin", "eye", "hair", "glass", "print", "indigo"]
@@ -74,6 +75,35 @@ def cut(v, faces, w, keep):
 def neckline(v, f, w, radius, drop=0.012):
     """Cuts a round opening for the neck, a little lower in front."""
     return cut(v, f, w, lambda p: np.where(p[:, 1] > 1.38, np.hypot(p[:, 0] / 1.02, p[:, 2] + 0.018 + drop) - radius, 1))
+
+
+def neck_round(p):
+    """Place round the neck (0 in front) and distance from its middle line."""
+    return np.arctan2(p[..., 0], -(p[..., 2] + 0.026)), np.hypot(p[..., 0] / 1.03, p[..., 2] + 0.026)
+
+
+def neck_height(a, front=0.036):
+    """How high the seam between a garment and its collar runs: low in front, highest at the sides and the back."""
+    return 1.491 - front * np.maximum(0, np.cos(a)) ** 1.5 + 0.004 * np.maximum(0, -np.cos(a))
+
+
+def neck_hole(v, f, w, radius, front=0.036, low=0.0, draw=True):
+    """Cuts the opening for the neck along a cone, so that it follows the shoulders up to the neck, and draws thick cloth in towards it. A
+    jacket's cloth stands far off the body, but at its collar seam it lies close. draw=False only cuts."""
+    if not draw:
+        return cut(v, f, w, lambda p: np.where((p[:, 1] > 1.36) & (np.abs(p[:, 0]) < 0.17), neck_edge(p, radius, front, low), 1))
+    a, r = neck_round(v); h = neck_height(a, front) - low; reach = radius + 0.004 + np.maximum(0, h - v[:, 1]) * 1.9; k = smooth(h - 0.075, h - 0.015, v[:, 1]) * (np.abs(v[:, 0]) < 0.17) * smooth(radius + 0.062, radius + 0.034, r); s = lerp(r, np.minimum(r, reach), k) / np.maximum(r, 1e-6); v = v.copy(); v[:, 0] *= s; v[:, 2] = (v[:, 2] + 0.026) * s - 0.026
+    skin_ = BVHTree.FromPolygons([tuple(p) for p in B.REF], [[int(i) for i in q if i >= 0] for q in B.FACES[B.FGROUPS == "body"]])
+    for i in np.where(k > 0)[0]:
+        q, n, _, d = skin_.find_nearest(Vector(v[i])); out = (v[i] - np.array(q)) @ np.array(n)
+        if out < 0.010:
+            v[i] = v[i] + np.array(n) * (0.010 - out)
+    v = lerp(v, relax(v, f, 3, 0.4), np.minimum(k, 1)[:, None])
+    return cut(v, f, w, lambda p: np.where((p[:, 1] > 1.36) & (np.abs(p[:, 0]) < 0.17), neck_edge(p, radius, front, low), 1))
+
+
+def neck_edge(p, radius, front, low):
+    a, r = neck_round(p); return r - radius + neck_height(a, front) - low - p[:, 1]
 
 
 def armholes(v, f, w, at=0.45):
@@ -157,7 +187,7 @@ def gather(v, w, y, reach=0.05, spread=0.006, arms=None):
     return v
 
 
-def covered(under, over, margin=0.045, keep=None):
+def covered(under, over, margin=0.045, keep=None, sure=None):
     """Drops the parts of an inner garment that an outer one hides. keep(points) protects what shows through an opening."""
     n = weld_normals(under); hid = np.zeros(len(under.v), bool)
     for i, (p, d) in enumerate(zip(under.v, n)):
@@ -173,6 +203,8 @@ def covered(under, over, margin=0.045, keep=None):
     for _ in range(3):
         h = np.array([h[i] and all(h[j] for j in r) for i, r in enumerate(ring)])
     hid = h[same]
+    if sure is not None:
+        hid |= sure(under.v)  # under a raised arm two layers part, and the lower one would look out
     under.f = [q for q in under.f if not all(hid[i] for i in q)]; return under  # corners stay so nothing shows at the edge
 
 
@@ -201,7 +233,16 @@ def remember(v, f, w, target, which, **k):
         low = k.pop("low", 0.95); pin = smooth(low + 0.10, low + 0.04, v[:, 1]) * (arm < 0.3); pin = np.maximum(pin, smooth(1.44, 1.49, v[:, 1]) * (arm < 0.3)); pin = np.maximum(pin, smooth(k.pop("cuff", 0.9) - 0.10, 0.93, sleeve_t(v)) * (arm > 0.6))
     else:
         pin = np.maximum(smooth(0.92, 0.99, v[:, 1]), smooth(0.10, 0.05, v[:, 1]))
-    d, n = posed.folds(v, f, w, getattr(posed, target), pin * 0.95, **k); a = posed.folds(v, f, w, posed.AIM, pin * 0.95, **k) if which == "arms" else (d * 0, n * 0); SOURCES.append((which, BVHTree.FromPolygons([tuple(p) for p in v], f), v, f, np.concatenate([d, a[0]], 1), np.concatenate([n, a[1]], 1)))
+    d, n = posed.folds(v, f, w, getattr(posed, target), pin * 0.95, **k); a = posed.folds(v, f, w, posed.AIM, pin * 0.95, **k) if which == "arms" else (d * 0, n * 0)
+    if which == "arms":
+        # In the armpit two sheets of cloth press on each other and the simulation throws neighbours apart. There the offset is evened out and calmed.
+        near = smooth(0.13, 0.07, np.linalg.norm((np.abs(v) - [0.205, 1.31, 0]) * [1, 0.72, 0.8] + [0, 0, 0.012], axis=1)); near = relax(np.repeat(near[:, None], 3, 1), f, 8, 0.5)[:, :1]
+        def calm(x):
+            for _ in range(5):
+                x = lerp(x, relax(x, f, 8, 0.5), near)
+            return x * (1 - 0.6 * near)
+        flat = normals(v, f); d = calm(d); n = lerp(n, normals(v + d, f) - flat, near); d4, n4 = a; d4 = calm(d4); a = (d4, lerp(n4, normals(v + d4, f) - flat, near))
+    SOURCES.append((which, BVHTree.FromPolygons([tuple(p) for p in v], f), v, f, np.concatenate([d, a[0]], 1), np.concatenate([n, a[1]], 1)))
 
 
 def fold_deltas(points, reach=0.05):
@@ -333,26 +374,78 @@ def ring(centre_fn, rows, seg=32):
     return np.array([[centre_fn(t, q) for q in a] for t in rows])
 
 
-def turn_down_collar(surf, y=1.485, stand=0.03, fall=0.055, color=(60, 60, 60), layer="denim", open_deg=16, spread=0.02, point=0.02):
-    """A shirt or jacket collar: rises round the neck, folds over and lies on the shoulders, with points in front."""
-    a = np.radians(np.linspace(open_deg, 360 - open_deg, 49)); rows, base = [], []
-    neck = lambda t, r, h: np.array([np.sin(t) * (0.071 + r), h, -0.020 - np.cos(t) * (0.075 + r)])
-    lift = lambda t: 0.018 * (1 - np.cos(t)) / 2 - 0.030 * max(0, np.cos(t)) ** 2
-    for t in a:
-        front = max(0, np.cos(t)) ** 2; h = y + lift(t); prof = []
-        for u in np.linspace(0, 1, 5):
-            prof.append(neck(t, 0.014 + 0.004 * u, h - 0.01 + (stand + 0.01) * u))
-        top = h + stand; f = fall + point * smooth(0.55, 0.95, np.cos(t))
-        for u in np.linspace(0.15, 1, 7):
-            out = 0.018 + 0.010 * min(u * 3, 1) + spread * u + 0.012 * u * abs(np.sin(t)); q = neck(t, out, top + 0.004 * np.sin(np.pi * min(u * 2.4, 1)) - f * u * (0.82 - 0.1 * abs(np.sin(t))))
-            s, n = surf.near(q)
-            if u > 0.2 and (q - s) @ n < 0.009:
-                q = s + n * 0.009
-            prof.append(q)
-        rows.append(prof)
-    P = np.transpose(np.array(rows), (1, 0, 2)); c = grid(P, mat=layer, slot=color, sharp=80)
-    c = outward(c, (0, y - 0.05, -0.02)); fall = np.repeat(smooth(4, 7, np.arange(P.shape[0]))[:, None], P.shape[1], 1).reshape(-1, 1); c.w = nearest_weights(c.v, only=["neck", "chest", "clavL", "clavR"]) * (1 - fall) + surf.weights(c.v) * fall; c.fold = 0.3
-    return lip(c, 0.0035)
+THROAT = np.array([0, 1.37, -0.02])
+
+
+def tree_of(*parts):
+    """One search tree over garments (Surface) and sewn pieces (Chunk)."""
+    P, F = [], []
+    for c in parts:
+        F += [[i + len(P) for i in q] for q in c.f]; P += [tuple(p) for p in c.v]
+    return BVHTree.FromPolygons(P, F)
+
+
+def over(P, tree, clear, rows=None, rounds=4, soft=0.35):
+    """Lays a sheet of cloth, (rows, columns, 3), on whatever lies under it: every point goes outside the outermost layer, seen from inside the
+    chest, and between the rounds the sheet is smoothed, so it spans hollows as cloth does. rows says how much each row takes part, 0 to 1."""
+    P = np.array(P, float); k = np.ones(len(P)) if rows is None else np.asarray(rows, float)
+    for r in range(rounds):
+        for a in np.where(k > 0)[0]:
+            for b in range(P.shape[1]):
+                p = P[a, b]; o = unit(p - THROAT); h = tree.ray_cast(Vector(p + o * 0.10), Vector(-o), 0.16)
+                if h[0] is not None:
+                    need = (np.array(h[0]) - p) @ o + clear
+                    if need > 0:
+                        P[a, b] = p + o * need * k[a]
+        if r < rounds - 1:
+            m = P.copy(); m[1:-1] += (P[:-2] + P[2:] - 2 * P[1:-1]) * 0.25; m[:, 1:-1] += (P[:, :-2] + P[:, 2:] - 2 * P[:, 1:-1]) * 0.25; P = P + (m - P) * (soft * 2 * np.minimum(k, 1))[:, None, None]
+    return P
+
+
+LAY = over  # for functions that call a garment `over`
+
+
+def neck_ring(surf, hole, count=97):
+    """The edge that neck_hole() cut, as points at even angles from one side of the front opening round the back to the other."""
+    e = np.array(sorted({i for q in boundary(Chunk(surf.v, surf.f, np.zeros((len(surf.v), 2)))) for i in q})); v = surf.v[e]; v = v[(v[:, 1] > 1.40) & (np.abs(v[:, 0]) < 0.17)]; v = v[np.abs(neck_edge(v, *hole)) < 0.003]; a = neck_round(v)[0] % (2 * np.pi); o = np.argsort(a); a, v = a[o], v[o]
+    first = a[0] if a[0] > np.radians(6) else 0.0; last = a[-1] if a[-1] < np.radians(354) else 2 * np.pi; t = np.linspace(first, last, count); q = np.stack([np.interp(t, a, v[:, k], period=2 * np.pi) for k in range(3)], 1); closed = first == 0 and last == 2 * np.pi
+    for _ in range(10):
+        q[1:-1] = (q[:-2] + 2 * q[1:-1] + q[2:]) / 4
+        if closed:
+            q[0] = q[-1] = (q[1] + q[-2] + 2 * q[0]) / 4
+    return t, q
+
+
+def round_neck(c, surf, low):
+    """Weights for a collar: like the neck and shoulders, and like the garment where low is 1."""
+    low = np.asarray(low, float).reshape(-1, 1); c.w = nearest_weights(c.v, only=["neck", "chest", "clavL", "clavR"]) * (1 - low) + surf.weights(c.v) * low; return c
+
+
+def turn_down_collar(surf, hole, stand=0.03, fall=0.055, color=(60, 60, 60), layer="denim", point=0.02, under=(), clear=0.005):
+    """A shirt or jacket collar. It grows out of the garment's own neckline, rises, folds and falls onto the shoulders, always as wide as it was
+    cut, with points in front. `under`: other pieces it has to lie on."""
+    t, q = neck_ring(surf, hole); tree = tree_of(surf, *under); out = np.stack([np.sin(t), np.zeros(len(t)), -np.cos(t)], 1); back = smooth(0.85, -0.2, np.cos(t))[:, None]; up = A3(0, 1, 0); rows = [q - up * 0.007 - out * 0.002]
+    for u in (0.0, 0.35, 0.7, 0.92):
+        rows.append(q + up * stand * u * lerp(0.62, 1, back) + out * (0.003 + 0.004 * u))
+    p = q + up * stand * lerp(0.62, 1, back) + out * 0.009; d = unit(out + up * 0.25); rows.append(p); n = 14; tip = np.minimum(np.arange(len(t)), np.arange(len(t))[::-1]) / 9.0; long = (fall + point * smooth(1.0, 0.0, tip)) / n; lean = unit(np.gradient(q, axis=0)) * np.where(np.arange(len(t)) < len(t) / 2, -1, 1)[:, None]
+    for s in range(n):
+        d = unit(d + [0, -0.42, 0]); p = p + d * long[:, None]; r = p.copy()
+        for k in range(len(p)):
+            o = unit(p[k] - THROAT); h = tree.ray_cast(Vector(p[k] + o * 0.10), Vector(-o), 0.16)
+            if h[0] is not None and (np.array(h[0]) - p[k]) @ o + clear > 0:
+                r[k] = np.array(h[0]) + o * clear
+        d = unit(r - rows[-1]); p = rows[-1] + d * long[:, None]; rows.append(p)
+    P = np.array(rows); k = smooth(5, 8, np.arange(len(P))); P = over(P, tree, clear, k); c = grid(P, mat=layer, slot=color, sharp=80); m = P[-1].mean(0); c = c if (weld_normals(c)[-len(t):] * out).sum() > 0 else flip(c); c = round_neck(c, surf, np.repeat(k, len(t))); c.fold = 0.3
+    return lip(c, 0.003)
+
+
+def stand_collar(surf, hole, height=0.055, color=(60, 60, 60), layer="nylon", lining=None, flare=0.006, puff=0.0):
+    """A collar that stands up from the garment's own neckline: outside, over the edge and down again inside."""
+    t, q = neck_ring(surf, hole); out = np.stack([np.sin(t), np.zeros(len(t)), -np.cos(t)], 1); up = A3(0, 1, 0); h = (height * lerp(0.72, 1, smooth(0.95, -0.2, np.cos(t))))[:, None]; tree = tree_of(surf); P = [q - up * 0.012 + out * 0.010] + [q + up * h * u + out * (0.004 + flare * u + puff * np.sin(np.pi * u) ** 0.6) for u in (0.0, 0.2, 0.4, 0.6, 0.8, 0.94)] + [q + up * h * 1.0 + out * (0.002 + flare)] + [q + up * h * u + out * (flare * u - 0.001) for u in (0.94, 0.7, 0.4, 0.1)] + [q - up * 0.010 - out * 0.003]
+    P = np.array(P); P[:1] = over(P[:1], tree, 0.0025, rounds=1); c = grid(P, mat=layer, slot=color, sharp=80); c = c if (weld_normals(c)[len(t):2 * len(t)] * out).sum() > 0 else flip(c); c = round_neck(c, surf, np.repeat(smooth(2, 0, np.arange(len(P))), len(t))); c.fold = 0.4
+    if lining is not None:
+        c.colors = np.repeat(np.array(color, float)[None], len(c.v), 0); c.colors[8 * len(t):] = lining
+    return c
 
 
 def even(points, closed, lift, axis=(0, 1, 0), rounds=4):
@@ -458,11 +551,17 @@ class Kit:
                 src = np.array(src); p, n, uv, w, wear, color = c.v[src], np.array(nn), c.uv[src], c.w[src], c.wear[src], getattr(c, "colors", None)
                 color = None if color is None else color[src]
             w = w if w.shape[1] == len(B.NAMES) else twist(p, widen(w)); col = np.repeat(np.array(c.slot if not isinstance(c.slot, str) else (128, 128, 128), float)[None], len(p), 0) if color is None else color
+            # Folds, for all cloth and what is sewn on it. Inner layers get the same, so none comes through the other.
+            style = getattr(self, "folds", None); folded = style is not None and g == "body" and c.mat not in ("skin", "eye", "hair", "glass") and not getattr(c, "still", False)
+            if folded:
+                flat = p; p, n, bent, tilt, valley = crease(p, unit(n), style); col = col * (1 - 0.30 * valley)[:, None]
             P.append(p); N.append(n); UV.append(uv); W.append(w); C.append(col); L.append(np.full(len(p), LAYERS.index(c.mat))); E.append(wear); T.append(idx + base); G.append(np.full(len(idx), groups.index(g))); F.append(np.full(len(p), getattr(c, 'fold', 0.12))); base += len(p)
             if c.mat in ("skin", "eye", "hair", "glass") or getattr(c, "still", False):
                 x, xn = (np.zeros((FACES, len(p), 3)), np.zeros((FACES, len(p), 3))) if c.morph is None else (c.morph[:, src], c.morph_normals[:, src])
             else:
-                (x, xn), (y, yn) = fold_deltas(p), pressed(p, n) if g in ("body", "pack", "rig") else (np.zeros((len(p), 3)), np.zeros((len(p), 3))); none = np.zeros((FACES - MOODS, len(p), 3)); x, xn = np.concatenate([x, y[None], none]), np.concatenate([xn, yn[None], none])
+                (x, xn), (y, yn) = fold_deltas(flat if folded else p), pressed(p, n) if g in ("body", "pack", "rig") else (np.zeros((len(p), 3)), np.zeros((len(p), 3))); none = np.zeros((FACES - MOODS, len(p), 3)); x, xn = np.concatenate([x, y[None], none]), np.concatenate([xn, yn[None], none])
+            if folded:
+                x = x.copy(); xn = xn.copy(); x[:4] += bent; xn[:4] += tilt
             X.append(x); XN.append(xn)
         X, XN = np.concatenate(X, 1), np.concatenate(XN, 1)
         P, N, UV, W, C, L, E, T, G, F = map(np.concatenate, (P, N, UV, W, C, L, E, T, G, F))

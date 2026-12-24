@@ -4,6 +4,7 @@ import { WEAPONS } from '../shared/constants.ts';
 import { anim as A, unit as U, dist, counter } from './state.ts';
 import { exit } from './vehicles.ts';
 import { holds, hookOn } from './hook.ts';
+import { netsLeft, took } from './control.ts';
 import { hurt, ignite, launch, rangedHit } from './combat.ts';
 
 export const teams = ['', 'pilgrims', 'redBoar', 'orsola', 'guild', 'lantern', 'household'] as const;
@@ -317,9 +318,12 @@ export function specialStrike(g: Game, i: number, p: PlayerState, o: Vec3): bool
       }
       p.velocity[0] = (-dx / d) * 6;
       p.velocity[2] = (-dz / d) * 6;
+      took(g, p);
       break;
     }
     case U.netter:
+      if (!netsLeft(g)) return false;
+      counter(s, 'net/thrown');
       if (
         !clear ||
         miss > 2.3 ||
@@ -425,8 +429,8 @@ export function tactics(g: Game, i: number, p: PlayerState, d: number, out: Stee
     return;
   }
   if (team === 1) {
-    if (s.time % 126 < 48) out.pace *= 1.45;
-    else out.pace *= 0.77;
+    // They walk, and nothing stops them.
+    out.pace *= 0.86;
   } else if (team === 2) {
     if (d < 7 && u !== U.porter && u !== U.hookman && u !== U.looter) {
       out.x = -nx;
@@ -439,7 +443,7 @@ export function tactics(g: Game, i: number, p: PlayerState, d: number, out: Stee
       out.pace = out.x ** 2 + out.z ** 2 < 0.12 ? 0 : 3.6;
     } else if (a.delay[i] > 20 && g.world.boxes.length && (s.time + i) % 12 === 0) {
       for (const j of g.world.nearby(x, z)) {
-        if (!g.world.hp[j]) continue;
+        if (!(g.world.hp[j] > 0)) continue;
         const c = g.world.boxes[j].panel.center,
           X = c[0] - nx * 1.1,
           Z = c[2] - nz * 1.1;

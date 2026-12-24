@@ -1,8 +1,10 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { areas, start, starts } from './places.ts';
-import { banner, broken, calm, charge, drawUp, fallen, gates, herd, loose, opened, out, over, regroup } from './works.ts';
+import { banner, beaten, broken, calm, captain, charge, drawUp, enough, fallen, gates, herd, job, left, loose, opened, out, over, peace, regroup } from './works.ts';
 import { mark, since } from '../06-home-court/host.ts';
+import { course, ride, stands, theRide } from './ride.ts';
 import { lines } from './lines.ts';
+import { life, lifeProps } from './life.ts';
 
 // Horsemen without horses, then horses without horsemen, and once, alone on a field, both. See PLAN.md, herd.ts and works.ts.
 type C = MissionContext;
@@ -20,6 +22,12 @@ const chase: Encounter[] = [
   { id: 'runners', contingent: 'orsola', units: ['levy', 'spearman', 'levy', 'dog'] },
   ...grooms,
 ];
+/** The king's huntsmen. What they hunt today is on horseback. */
+const hunt: Encounter[] = [
+  { id: 'hounds', contingent: 'orsola', units: ['dog', 'dog', 'dog'] },
+  { id: 'hawking', contingent: 'orsola', units: ['falconer', 'dog', 'dog'] },
+  { id: 'huntsmen', contingent: 'orsola', units: ['cavalry', 'dog', 'cavalry'] },
+];
 const officers: Encounter[] = [
   { id: 'staff', contingent: 'household', units: ['knight', 'manAtArms', 'crossbowman', 'levy'] },
   { id: 'porch', contingent: 'household', units: ['duelist', 'manAtArms', 'manAtArms'] },
@@ -27,7 +35,15 @@ const officers: Encounter[] = [
   ...chase,
 ];
 
-const works: Beat[] = [alive('gates', gates), alive('herd', herd), alive('charge', charge), alive('banner', banner), alive('regroup', regroup)];
+/** The house: on every floor something else, and nobody has to meet all of them. Their own map ends at the glass doors, so each has his place. */
+const sits = (unit: 'knight' | 'levy' | 'sergeant' | 'priest' | 'crossbowman' | 'pavise' | 'bearer' | 'manAtArms', at: [number, number, number], yaw: number, group: string, pose?: 'eat' | 'work' | 'talk' | 'guard'): Action => ({ spawn: { unit, at, yaw, count: 1, fixed: true, group, contingent: 'household', ...(pose && { pose, wakes: 'seen' as const }) } });
+const house: Action[] = [
+  sits('sergeant', [-1337.1, 23.67, 210.7], 0.8, 'mess', 'eat'), sits('knight', [-1335.4, 23.67, 212], 0.8, 'mess', 'eat'), sits('levy', [-1338.3, 23.67, 212.3], 0.8, 'mess', 'eat'),
+  sits('crossbowman', [-1333.6, 26.53, 215.5], -2.4, 'rail'), sits('pavise', [-1332.4, 26.53, 216.7], -2.4, 'rail'),
+  sits('priest', [-1277.2, 26.53, 250.5], 0, 'maps', 'work'), sits('knight', [-1322.4, 29.39, 236.1], 0.6, 'captains', 'talk'), sits('levy', [-1321.2, 29.39, 237], -2, 'captains', 'talk'),
+  sits('manAtArms', [-1318.6, 32.3, 245.6], 0.6, 'roof'), sits('bearer', [-1325, 32.25, 214.6], -2.4, 'roof'), sits('crossbowman', [-1329, 32.25, 215.4], -2.4, 'roof'),
+];
+const works: Beat[] = [alive('gates', gates), alive('herd', herd), alive('charge', charge), alive('banner', banner), alive('regroup', regroup), alive('ride', ride), alive('life', life)];
 /** Where a door can be opened: the nearest one, until one stands open. Then what makes the noise. */
 const next = (c: C) => {
   if (loose(c)) return null;
@@ -44,11 +60,10 @@ export default {
   starts,
   yaw: 3.01,
   areas,
-  heroSets: { 'landmark-rec': { cavalry: true } },
+  heroSets: { 'landmark-rec': { cavalry: true }, 'landmark-blanco': { occupied: true }, 'landmark-blanco-deck': { occupied: true } },
   weapons: ['leverAction', 'autoShotgun', 'knife'],
   objectives: [],
-  // Nothing moves here. The gentle turn of the view when the herd breaks loose belongs to the course.
-  course: {},
+  course,
   setup: [
     { weather: 'clear', hour: 16.55 },
     { reward: 'heal', at: 'desk' },
@@ -73,8 +88,12 @@ export default {
     { id: 'gateCourt', at: [-1088.6, 22.1, 71.6], via: 'use', radius: 3, work: 1.4, actions: [] },
     { id: 'gateEast', at: [-1061, 22.1, 122], via: 'use', radius: 3, work: 1.4, actions: [] },
     { id: 'alarm', at: [areas.alarm.center[0], 22.3, areas.alarm.center[2]], via: 'use', radius: 2.6, work: 0.6, actions: [] },
+    { id: 'saddles', at: [-1140, 21, 36], via: 'use', radius: 2.6, work: 2.2, actions: [cue('job/saddles'), lines.saddles1] },
+    { id: 'winch', at: [-1183.6, 21.9, 76.4], via: 'use', radius: 2.6, work: 2.8, actions: [cue('job/ramp'), lines.winch] },
+    { id: 'horn', at: [-1119.2, 25.9, 37], via: 'use', radius: 2.4, work: 0.8, actions: [cue('job/horn'), lines.hornGone] },
     { id: 'board', at: 'board', via: 'shot', radius: 1.3, actions: [] },
-    { id: 'rope', at: [-1286, 22.8, 206], via: 'use', radius: 2.6, work: 2.4, actions: [cue('rope/cut')] },
+    { id: 'rope', at: [-1326.6, 33.2, 212.6], via: 'use', radius: 2.6, work: 2.4, actions: [cue('rope/cut')] },
+    ...lifeProps,
   ],
   acts: [
     {
@@ -110,8 +129,37 @@ export default {
       done: (c) => c.inside('courts') || loose(c),
     },
     {
+      id: 'ready',
+      goal: 'Get them ready',
+      enter: 'done',
+      region: ['courts', 'gym', 'front', 'back'],
+      beacon: job,
+      // The grooms do not fight. They want their animals quiet, and that is all they want.
+      quiet: true,
+      population: [
+        { id: 'waterers', kind: 'camp', at: 'pool', count: [4, 5, 6, 7], units: ['levy'], pose: 'work', calm: true },
+        { id: 'poolmen', kind: 'guard', at: 'ramp', count: [2, 2, 3, 4], units: ['spearman', 'levy'] },
+        { id: 'hornman', kind: 'guard', at: 'ledge', count: [1, 1, 2, 2], units: ['crossbowman'] },
+        { id: 'tackmen', kind: 'patrol', at: 'tack', count: [2, 3, 3, 4], units: ['levy', 'manAtArms'], route: ['tack', 'lobby', 'tack'] },
+      ],
+      pressure: { limit: 6, rest: [30, 45], mix: grooms },
+      beats: [
+        ...works,
+        { id: 'jobs', when: (c) => c.elapsed > 1.5, actions: [lines.jobs] },
+        { id: 'groom', gap: 4, when: (c) => c.elapsed > 9 && !!c.near('middle', 16) && c.noise < 30, actions: [lines.groom] },
+        { id: 'groom2', gap: 4, when: (c) => left(c).length < 3 && (!!c.near('pool', 12) || !!c.near('middle', 14)), actions: [lines.groom2] },
+        { id: 'sunset', gap: 3, when: (c) => !!c.near('ramp', 9), actions: [lines.sunset] },
+        { id: 'uneasy', gap: 5, when: (c) => c.noise > 34 && c.noise < 55 && c.inside('courts'), actions: [lines.uneasy] },
+        // Somebody has been loud after all.
+        { id: 'early', when: (c) => loose(c), actions: [{ goto: 'stampede' }] },
+      ],
+      nudge: () => [lines.jobs],
+      done: (c) => c.id === 'ready' && !left(c).length,
+    },
+    {
       id: 'stampede',
       goal: 'Let them go',
+      enter: 'done',
       region: ['courts', 'gym', 'front', 'back', 'heights'],
       beacon: next,
       pressure: { limit: 7, rest: [25, 36], mix: grooms },
@@ -125,16 +173,31 @@ export default {
       done: (c) => c.id === 'stampede' && out(c),
     },
     {
+      id: 'ride',
+      goal: 'The four with saddles',
+      region: ['courts', 'gym', 'front', 'back'],
+      enter: 'done',
+      beacon: (c) => (c.big === '' || c.big === 'saddles' ? stands[Math.min(3, c.players.length - 1)].at : null),
+      quiet: true,
+      arrive: stands.map(({ at, yaw }, k): Action => ({ vehicle: 'horse', at, yaw, tag: 'ride' + k })),
+      big: theRide,
+      beats: [...works, alive('line', drawUp), { id: 'afoot', when: (c) => c.big === '' && c.elapsed > 12 && c.inside('field'), actions: [{ goto: 'field' }] }],
+      nudge: () => [lines.saddles],
+      done: (c) => c.id === 'ride' && c.big === 'over',
+    },
+    {
       id: 'field',
       goal: 'Across the field',
+      // Out here they are after the ride, or on foot if they would not get on. Nobody strolls past the stable by accident.
+      enter: 'done',
       region: ['field', 'west', 'heights'],
-      beacon: (c) => (over(c) || broken(c) ? 'touch' : 'far'),
+      beacon: 'far',
       breath: 5,
       population: [
         { id: 'grounds', kind: 'stragglers', at: 'shed', count: 3 },
         { id: 'touchmen', kind: 'patrol', at: 'touch', count: [3, 4, 5, 5], units: ['spearman', 'levy', 'crossbowman'] },
       ],
-      pressure: { limit: 9, rest: [20, 30], mix: chase },
+      pressure: { limit: 8, rest: [14, 22], mix: hunt },
       beats: [
         ...works,
         alive('line', drawUp),
@@ -145,29 +208,46 @@ export default {
         { id: 'second', when: (c) => since(c, 'line/go') > 14 && !broken(c), actions: [{ send: ['cavalry', 'cavalry', 'cavalry'], from: 'meadow', contingent: 'orsola', horn: true }] },
       ],
       nudge: () => [lines.idleField],
-      done: (c) => c.id === 'field' && c.elapsed > 3 && broken(c),
+      // Riders who have not caught anybody after a minute and a half are called back.
+      done: (c) => c.id === 'field' && ((c.elapsed > 4 && broken(c) && !!c.near('far', 24)) || c.elapsed > 95),
+    },
+    {
+      id: 'duel',
+      goal: 'Unhorse their captain',
+      enter: 'done',
+      // He follows them into the hall, and only there she slows down.
+      region: ['field', 'west', 'gym', 'courts', 'front', 'back'],
+      beacon: () => null,
+      quiet: true,
+      breath: 4,
+      arrive: [{ signal: 'captain/comes' }, lines.captain, { reward: 'ammo', at: 'centre' }, { reward: 'ammo', at: 'far' }, { reward: 'ammo', at: 'near' }, { reward: 'heal', at: 'shed' }],
+      beats: [
+        ...works,
+        alive('captain', captain),
+        { id: 'hint', when: (c) => c.elapsed > 28 && !beaten(c), actions: [lines.shy] },
+      ],
+      nudge: () => [lines.shy],
+      done: (c) => c.id === 'duel' && c.elapsed > 3 && (beaten(c) || enough(c)),
     },
     {
       id: 'officers',
       goal: 'The war banner',
       region: ['blanco', 'heights'],
       beacon: (c) => (fallen(c) ? null : 'banner'),
+      arrive: [{ weather: 'clear', hour: 17.2 }, { reward: 'ammo', at: 'touch' }, { reward: 'ammo', at: 'lawn' }, { reward: 'heal', at: 'lawn' }, { reward: 'ammo', at: 'siege' }, { reward: 'heal', at: 'siege' }, { reward: 'ammo', at: 'mess' }, ...house],
       population: [
-        { id: 'colours', kind: 'guard', at: 'lawn', count: [4, 5, 6, 8], units: ['knight', 'manAtArms', 'bearer', 'spearman'], contingent: 'household' },
-        { id: 'council', kind: 'camp', at: [-1291, 21.6, 199], count: [5, 6, 7, 9], units: ['knight', 'sergeant', 'priest', 'levy'], contingent: 'household' },
-        { id: 'readmen', kind: 'patrol', at: 'read', count: [4, 5, 6, 7], units: ['spearman', 'levy', 'crossbowman'] },
-        { id: 'wing', kind: 'guard', at: 'wing', count: [2, 3, 4, 4], units: ['crossbowman', 'pavise'], contingent: 'household' },
-        { id: 'deckmen', kind: 'patrol', at: 'deck', count: [3, 4, 4, 5], units: ['manAtArms', 'levy', 'dog'] },
+        // A house full of officers, on every floor something else: nobody has to meet all of them.
+        { id: 'colours', kind: 'guard', at: 'lawn', count: [3, 4, 5, 6], units: ['manAtArms', 'spearman', 'bearer'], contingent: 'household' },
+        { id: 'readmen', kind: 'patrol', at: 'read', count: [3, 4, 5, 6], units: ['spearman', 'levy', 'crossbowman'] },
         { id: 'door', kind: 'guard', at: 'portal', count: [2, 2, 3, 4], units: ['spearman', 'manAtArms'], contingent: 'household' },
         { id: 'mounts', kind: 'horses', at: 'circle', count: [2, 2, 3, 4] },
       ],
-      pressure: { limit: 10, rest: [16, 26], mix: officers },
+      pressure: { limit: 6, rest: [28, 42], mix: officers },
       beats: [
         ...works,
-        { id: 'see', when: (c) => !!c.looks([-1286, 30, 206], 130), actions: [lines.banner] },
+        { id: 'see', when: (c) => !!c.looks([-1326.6, 37, 212.6], 130), actions: [lines.banner] },
         // While it stands they come back, and every time a little better dressed.
-        { id: 'rally', when: (c) => c.elapsed > 26 && !fallen(c), actions: [{ send: ['knight', 'manAtArms', 'spearman', 'levy'], from: 'portal', contingent: 'household', horn: true }] },
-        { id: 'rally2', when: (c) => c.elapsed > 62 && !fallen(c), actions: [{ send: ['cavalry', 'cavalry', 'knight'], from: 'deck', contingent: 'orsola', horn: true }] },
+        { id: 'rally', when: (c) => c.elapsed > 75 && !fallen(c), actions: [{ send: ['knight', 'manAtArms', 'spearman', 'levy'], from: 'portal', contingent: 'household', horn: true }] },
       ],
       nudge: () => [lines.idleBanner],
       done: (c) => since(c, 'banner/down') > 4.5,
@@ -180,24 +260,34 @@ export default {
       region: ['heights', 'blanco'],
       beacon: 'ridge',
       breath: 12,
-      arrive: [{ weather: 'clear', hour: 17.35 }, { vehicle: 'horse', at: [-1274, 19.8, 183], yaw: 0.2, tag: 'bay' }, { reward: 'ammo', at: 'road' }, { reward: 'heal', at: 'freedom' }],
+      arrive: [{ weather: 'clear', hour: 18.2 }, { vehicle: 'horse', at: [-1274, 19.8, 183], yaw: 0.2, tag: 'bay' }, { reward: 'ammo', at: 'road' }, { reward: 'heal', at: 'freedom' }],
       population: [
         { id: 'roadmen', kind: 'stragglers', at: 'road', groups: 2, count: 3 },
         { id: 'camp', kind: 'camp', at: 'freedom', count: [5, 6, 7, 8], units: ['levy', 'priest', 'levy', 'spearman'], contingent: 'pilgrims' },
-        { id: 'bendmen', kind: 'guard', at: 'bend', count: [3, 4, 5, 6], units: ['spearman', 'crossbowman', 'levy'] },
+        { id: 'bendmen', kind: 'guard', at: 'bend', count: [2, 3, 3, 4], units: ['spearman', 'levy'] },
       ],
       cars: ['suburban'],
-      pressure: { limit: 8, rest: [16, 26], mix: chase },
+      pressure: { limit: 4, rest: [40, 60], mix: grooms },
       beats: [
         ...works,
         { id: 'stopped', when: (c) => c.elapsed > 0.6 && fallen(c), actions: [lines.down] },
         { id: 'up', gap: 4, when: () => true, actions: [lines.up] },
-        { id: 'riders', when: (c) => !!c.near('road', 34), actions: [{ send: ['cavalry', 'cavalry', 'cavalry'], from: 'touch', contingent: 'orsola', horn: true }] },
-        { id: 'late', when: (c) => !!c.near('bend', 26), actions: [{ send: ['cavalry', 'cavalry'], from: 'freedom', contingent: 'orsola' }] },
+        { id: 'riders', when: (c) => !!c.near('road', 34), actions: [{ send: ['cavalry', 'cavalry'], from: 'touch', contingent: 'orsola', horn: true }] },
         { id: 'top', when: (c) => !!c.near('ridge', 34) && (calm(c), true), actions: [{ director: false }] },
       ],
       nudge: () => [lines.idleRidge],
       done: (c) => c.id === 'ridge' && c.inside('ridge'),
+    },
+    {
+      id: 'last',
+      // One second between the last step and the ending, so that nobody dies while it plays.
+      enter: 'done',
+      region: ['ridge'],
+      beacon: () => null,
+      quiet: true,
+      arrive: [{ director: false }],
+      beats: [alive('peace', (c) => peace(c, areas.ridge.center, 40))],
+      done: (c) => c.id === 'last' && c.elapsed > 0.8,
     },
   ],
 } satisfies Mission;

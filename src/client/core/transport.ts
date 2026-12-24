@@ -1,4 +1,4 @@
-import { encodeInput, MAX_INPUT_FRAMES, PROTOCOL, SnapshotDecoder, type TimedInput } from '../../shared/codec.ts';
+import { encodeInput, MAX_INPUT_FRAMES, PROTOCOL, SnapshotDecoder, type StatePacket, type TimedInput } from '../../shared/codec.ts';
 import type { CharacterId, InputFrame, PlayerId, PlayerState, SessionConfig, SimEvent, Snapshot, Transport, VehicleState } from '../../shared/types.ts';
 import { Playout } from './net-playout.ts';
 import { CLOSE_REFUSED, normalizeCode, type Hello, type Refusal, type RosterEntry, type ServerText, type Welcome } from './net-protocol.ts';
@@ -41,6 +41,7 @@ export interface ConnectOptions {
   character?: CharacterId;
   mission?: string;
   difficulty?: 'easy' | 'regular' | 'hard';
+  habits?: number[];
   /** From lastRoom(), to come back as the same player after a reload. */
   token?: string;
 }
@@ -55,7 +56,11 @@ export interface NetTransport extends Transport {
   readonly self: PlayerState | null;
   /** The vehicle this player sits in, equally fresh. */
   readonly vehicle: VehicleState | null;
+  /** The newest packet as it came. `self` belongs to it, and so must the ground he is predicted on. */
+  readonly newest: StatePacket | null;
   readonly stats: { bytesDown: number; packets: number; bytesUp: number; delayTicks: number; viewTick: number };
+  /** Where the picture stands between the last two snapshots, 0 to 1. */
+  blend(now?: number): number;
   onStatus(listener: (status: NetStatus, reason?: Refusal | 'unreachable') => void): void;
   onRoster(listener: (roster: RosterEntry[]) => void): void;
   /**
@@ -63,7 +68,8 @@ export interface NetTransport extends Transport {
    * effects. Anything built from the last mission should be reset.
    */
   onStart(listener: (start: { mission: string; seed: number; broken: Record<number, number[]> }) => void): void;
-  /** Only the player who has been in the room longest can do this. */
+  /** This player may choose the next mission: the first of those who are there now. The server sees it the same way. */
+  readonly leads: boolean;
   startMission(id: string): void;
   /** Optional. Call at the top of each frame for the smoothest pacing. A timer does it otherwise. */
   pump(now?: number): void;
@@ -112,6 +118,7 @@ class NetClient implements NetTransport {
   roster: RosterEntry[] = [];
   self: PlayerState | null = null;
   vehicle: VehicleState | null = null;
+  newest: StatePacket | null = null;
   readonly ready: Promise<void>;
   private url: string;
   private options: ConnectOptions;
@@ -119,6 +126,7 @@ class NetClient implements NetTransport {
   private socket: WebSocket | null = null;
   private decoder: SnapshotDecoder | null = null;
   private playout = new Playout(0);
+  /** Inputs that have not gone out yet. */
   private frames: TimedInput[] = [];
   private echo: { stamp: number; at: number } | null = null;
   private heardAt = 0;
@@ -148,11 +156,13 @@ class NetClient implements NetTransport {
 
   get stats() { return { ...this.counts, delayTicks: this.playout.delay, viewTick: this.playout.viewTick(performance.now()) }; }
 
+  blend(now = performance.now()) { return this.playout.blend(now); }
   send(input: InputFrame) {
     if (this.status === 'closed') return;
     const now = performance.now();
     this.frames.push({ ...input, view: this.playout.viewTick(now) });
-    if (this.frames.length > MAX_INPUT_FRAMES) this.frames.splice(0, this.frames.length - MAX_INPUT_FRAMES);
+    // More than two seconds that never went out are of no use to anybody.
+    if (this.frames.length > 60) this.frames.shift();
     if (now - this.sentAt > SEND_EVERY_MS * 0.7) this.flush(now);
   }
   onSnapshot(listener: (s: Snapshot) => void) { this.snapshotListener = listener; }
@@ -160,6 +170,7 @@ class NetClient implements NetTransport {
   onStatus(listener: (s: NetStatus, r?: Refusal | 'unreachable') => void) { this.statusListener = listener; }
   onRoster(listener: (r: RosterEntry[]) => void) { this.rosterListener = listener; listener(this.roster); }
   onStart(listener: (s: { mission: string; seed: number; broken: Record<number, number[]> }) => void) { this.startListener = listener; if (this.started) listener(this.started); }
+  get leads() { return this.playerId === this.roster.find((r) => r.connected)?.id; }
   startMission(id: string) { this.text({ t: 'mission', id }); }
 
   close() {
@@ -173,16 +184,31 @@ class NetClient implements NetTransport {
     if (this.status === 'connected' && now - this.heardAt > SILENCE_MS) { this.lost(); return; }
     if (!this.decoder) return;
     for (const { snapshot, events } of this.playout.advance(now)) {
+      this.keep(events);
       this.snapshotListener?.(snapshot);
       if (events.length) this.eventListener?.(events);
     }
     if (now - this.sentAt > SEND_EVERY_MS * 1.3) this.flush(now);
   }
 
+  /**
+   * Whoever comes in loads for half a minute, or for five the first time, and hears nothing meanwhile. Walls that break in that time
+   * would stand for him for good. So what `onStart` tells him always includes everything up to now.
+   */
+  private keep(events: SimEvent[]) {
+    if (!this.started) return;
+    for (const e of events) {
+      if (e.type === 'walls') { this.started.broken[e.building] = [...(this.started.broken[e.building] ?? []).filter((p) => !e.back.includes(p)), ...e.gone]; continue; }
+      if (e.type !== 'panelBreak' && e.type !== 'collapse') continue;
+      const list = (this.started.broken[e.building] ??= []);
+      if (e.type === 'panelBreak') list.push(e.panel); else list.push(...e.panels);
+    }
+  }
+
   private open() {
     const hello: Hello = {
       t: 'hello', protocol: PROTOCOL, action: this.token ? 'resume' : this.code ? 'join' : 'create', code: this.code || undefined,
-      token: this.token || undefined, name: this.options.name, character: this.options.character, mission: this.options.mission, difficulty: this.options.difficulty,
+      token: this.token || undefined, name: this.options.name, character: this.options.character, mission: this.options.mission, difficulty: this.options.difficulty, habits: this.options.habits,
     };
     let socket: WebSocket;
     try { socket = new WebSocket(this.url); } catch { this.finish('unreachable'); return; }
@@ -235,9 +261,12 @@ class NetClient implements NetTransport {
       const rtt = ((Math.round(now) - packet.echo.stamp) & 0xffff) - packet.echo.held;
       if (rtt >= 0 && rtt < 5000) this.latencyMs += (rtt - this.latencyMs) * (this.latencyMs ? 0.1 : 1);
     }
+    this.newest = packet;
     this.self = packet.players.find((p) => p.id === this.playerId) ?? null;
     this.vehicle = packet.vehicles?.find((v) => v.id === this.self?.vehicle) ?? null;
-    if (this.self) { const done = this.self.ackSeq; while (this.frames.length && this.frames[0].seq <= done) this.frames.shift(); }
+    // He is put somewhere else in this very frame, so he must hear of it in this frame too: his eyes close over the jump.
+    const mine = packet.events.filter((e) => (e.type === 'brought' || e.type === 'moved') && e.player === this.playerId);
+    if (mine.length) { packet.events = packet.events.filter((e) => !mine.includes(e)); this.eventListener?.(mine); }
     this.playout.push(packet, now);
     // Timers sleep in a hidden tab but messages do not, so confirm from here when the timer is late.
     if (now - this.sentAt > SEND_EVERY_MS * 2) this.flush(now);
@@ -246,14 +275,17 @@ class NetClient implements NetTransport {
   private flush(now: number) {
     const socket = this.socket;
     if (!this.decoder || socket?.readyState !== WebSocket.OPEN || socket.bufferedAmount > 16_384) return;
-    const data = encodeInput({
-      epoch: this.decoder.epoch, ack: this.decoder.ack, stamp: Math.round(now) & 0xffff,
-      echo: this.echo && { stamp: this.echo.stamp, held: Math.round(now - this.echo.at) }, frames: this.frames,
-    });
-    this.echo = null;
+    // Whatever has been handed to the socket arrives, and in order. So every input goes out once. After a hitch there are many at once.
+    do {
+      const data = encodeInput({
+        epoch: this.decoder.epoch, ack: this.decoder.ack, stamp: Math.round(now) & 0xffff,
+        echo: this.echo && { stamp: this.echo.stamp, held: Math.round(now - this.echo.at) }, frames: this.frames.splice(0, MAX_INPUT_FRAMES),
+      });
+      this.echo = null;
+      this.counts.bytesUp += data.length;
+      socket.send(data as Uint8Array<ArrayBuffer>);
+    } while (this.frames.length);
     this.sentAt = now;
-    this.counts.bytesUp += data.length;
-    socket.send(data as Uint8Array<ArrayBuffer>);
   }
 
   private text(message: object) { if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(message)); }

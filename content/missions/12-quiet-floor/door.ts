@@ -1,0 +1,98 @@
+import type { MissionContext } from '../../../src/sim/mission.ts';
+import { inside } from '../../../src/sim/region.ts';
+import type { Vec3 } from '../../../src/shared/types.ts';
+import { host, mark, since } from '../06-home-court/host.ts';
+import { areas, DOOR, DOWN, READERS, UP } from './places.ts';
+import { ring } from './ears.ts';
+import { lines } from './lines.ts';
+
+type C = MissionContext;
+/** What it says on the sign. Whoever has already lost it once waits less. */
+export const LOCK = 75;
+const lock = (c: C) => (host(c).s.acts.retries ? 45 : LOCK);
+
+/** Next point of a way that nobody has reached yet. Whoever leaves it for another storey is taken from where he is. */
+export function follow(c: C, key: string, way: Vec3[]): Vec3 {
+  let k = c.counters[key] ?? 0;
+  const p = c.players.find((q) => q.health > 0), up = way[way.length - 1][1] > way[0][1], last = way[k - 1];
+  // Only a whole floor lost is a way given up. Half a stair is somebody who looks round the corner.
+  if (p && last && (up ? p.position[1] < last[1] - 4.2 : p.position[1] > last[1] + 4.2)) {
+    k = way.findIndex((at) => (up ? at[1] > p.position[1] - 1.6 : at[1] < p.position[1] + 1.6));
+    // Of the marks on this floor the nearest: the stair beside him, not the door he came in by.
+    const far = (at: Vec3) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]);
+    if (k >= 0) way.forEach((at, i) => { if (Math.abs(at[1] - way[k][1]) < 1 && far(at) < far(way[k])) k = i; });
+    // Outside, everything begins at the doors.
+    if (k < 0 || !indoors(p.position)) k = 0;
+  }
+  if (p) way.forEach((at, i) => { if (i >= k && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < 4.5 && Math.abs(p.position[1] - at[1]) < 1.2) k = i + 1; });
+  c.counters[key] = k;
+  return way[Math.min(k, way.length - 1)];
+}
+export const wayUp = (c: C) => follow(c, 'up', UP);
+export const wayDown = (c: C): Vec3 => (c.counters['door/open'] !== undefined ? areas.bench.center : follow(c, 'down', DOWN));
+
+/** Push until alarm sounds. It works from both sides, in every act. */
+export function door(c: C) {
+  const { counters } = c, g = host(c), base = g.world.panelBase(DOOR), gone = base !== undefined && g.world.hp[base] <= 0;
+  const pushed = c.used('exit') || c.used('breakIn');
+  if (gone && mark(c, 'door/open') && !c.used('cable') && counters.pushed === undefined) ring(c, 'door');
+  if (pushed && counters.pushed === undefined && counters['door/open'] === undefined) {
+    if (c.used('cable')) {
+      open(c);
+      c.act(lines.silent);
+    } else {
+      mark(c, 'pushed');
+      c.act({ signal: 'door/alarm' });
+      c.act({ setProp: 'switch', active: true });
+      c.act(lines.sign);
+      if (counters.alarm === undefined) ring(c, 'door');
+      counters.alarm = c.tick;
+    }
+  }
+  const t = since(c, 'pushed');
+  if (t < 0 || counters['door/open'] !== undefined) return;
+  // It goes on ringing, and as long as it rings they do not calm down.
+  counters.lost = c.tick;
+  if (t > 4 && mark(c, 'said/hold')) c.act(lines.hold);
+  if (t > 9 && mark(c, 'said/switch') && counters.readers) c.act(lines.switch);
+  if (t > 6 && mark(c, 'door/first')) c.act({ send: ['levy', 'manAtArms', 'levy', 'spearman', 'lantern'], from: 'north', group: 'column', contingent: 'lantern' });
+  if (t > 30 && mark(c, 'door/second')) c.act({ send: ['lantern', 'manAtArms', 'pavise', 'crossbowman', 'levy', 'levy'], from: 'third', group: 'column', contingent: 'lantern', horn: true });
+  if (g.s.objective) g.s.objective.progress = Math.min(1, t / lock(c));
+  if (t > lock(c) || c.used('switch')) open(c);
+}
+function open(c: C) {
+  if (!mark(c, 'door/open')) return;
+  c.act({ collapse: DOOR, panels: [0] });
+  for (const id of ['exit', 'breakIn', 'switch', 'cable']) c.act({ setProp: id, active: false });
+  c.act({ signal: 'door/opens' });
+  if (c.counters.pushed !== undefined) c.act(lines.open);
+}
+
+/** Four people who have been reading the tax code aloud for a week. */
+export function readers(c: C) {
+  const { counters } = c;
+  if (mark(c, 'readers/here')) READERS.forEach((at, k) => c.act({ person: 'reader/' + k, kind: 'student', at }));
+  if (counters.readers || !c.near('lab', 5) || c.tick % 10) return;
+  // Not while somebody stands over them.
+  const g = host(c), v = g.s.army.view, [x, y, z] = areas.lab.center;
+  for (let i = 0; i < v.count; i++) if (g.s.army.hp[i] > 0 && Math.hypot(v.x[i] - x, v.z[i] - z) < 9 && Math.abs(v.y[i] - y) < 2) return;
+  counters.readers = 1;
+  READERS.forEach((_, k) => c.act({ person: 'reader/' + k, mode: 'follow' }));
+  c.act({ signal: 'readers/free' });
+  c.act(lines.readers);
+}
+/** In the building, on any floor. West of it the hill is as high as its fifth. */
+export const indoors = (at: Vec3) => inside(areas.low, ...at) || inside(areas.high, ...at) || (inside({ ...areas.low, height: undefined }, ...at) && at[1] > 0 && at[1] < 32);
+/** Outside, and nobody behind them any more. Under the grand steps is not outside: floor 1 leads there, and it is a dead end. */
+export function out(c: C) {
+  const { counters } = c;
+  const [bx, , bz] = areas.bench.center, me = c.players.find((p) => p.health > 0 && p.position[1] < 2 && Math.hypot(p.position[0] - bx, p.position[2] - bz) < 17);
+  const within = c.players.some((p) => p.health > 0 && indoors(p.position));
+  if (within) counters.within = 1;
+  if (!counters.within || !me) return false;
+  counters.outside ??= c.tick;
+  const g = host(c), a = g.s.army, v = a.view;
+  let near = 0;
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && Math.hypot(v.x[i] - me.position[0], v.z[i] - me.position[2]) < 24) near++;
+  return !near || since(c, 'outside') > 25;
+}

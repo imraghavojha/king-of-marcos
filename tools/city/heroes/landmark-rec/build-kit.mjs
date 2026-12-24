@@ -1,7 +1,7 @@
 // Runs, floors with holes, stairs and glazing for the campus halls on the west side. Axes as in the theatre kit:
 // x along Academy Street, +y towards it, z up. The outdoor face of a wall is on the left of A to B.
 import { seq, sides, between, PI, hypot, atan2, ceil, max, min, abs, turn, black, steel, bronze } from '../theatre-center/kit.mjs';
-export const tan = 'brickTan#c2a075', band = 'brickRed#59382f', stoneBase = 'ashlar#dccbaa', cream = 'stucco#e9dcbd', trim = 'ashlar#e6d9bd',
+export const tan = 'brickTan#c3ab8b', band = 'brickRed#59382f', stoneBase = 'ashlar#dccbaa', cream = 'stucco#e9dcbd', trim = 'ashlar#e6d9bd',
   tileRoof = 'clayTile#b5603c', flatRoof = 'membrane#9d5c50', oldRoof = 'membrane#6d4a45', concrete = 'concrete#b9b3a6', white = 'paint#efece2',
   wallPaint = 'paint#e8e0cd', khaki = 'paint#b3a27c', terrazzo = 'granite#e3dbca', maroon = 'paint#5a1f2b', rubberRed = 'carpet#7b3f38',
   maple = 'woodFloor#dda75f', trackGrey = 'carpet#85908a', poolTile = 'granite#d6cdb8', plum = 'paint#3b2028', ceiling = 'ceilingTile#e8e5dc';

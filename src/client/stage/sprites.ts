@@ -12,7 +12,7 @@ export type Kind = 'torchFire' | 'steam' | 'fume' | 'spume' | 'silt';
 
 function material(kind: Kind) {
   const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide });
-  m.forceSinglePass = true;
+  m.forceSinglePass = true; m.userData.lean = { kind: kind === 'torchFire' ? 'flame' : 'steam' };
   const at = modelWorldMatrix.mul(vec4(0, 0, 0, 1)).xyz, to = cameraPosition.sub(at), side = vec3(to.z, 0, to.x.negate()).normalize();
   // Every one of them burns in its own time.
   const own = at.x.mul(3.7).add(at.z.mul(2.3)).add(positionLocal.z), x = uv().x.sub(0.5).mul(2), y = uv().y;

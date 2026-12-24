@@ -1,5 +1,7 @@
 # 03 · Dine In · the same night, rain and neon
 
+> The plan as it was made. What the mission is now, with numbers, is in NOTES.md, and that counts.
+
 A quartermaster has made the taco place his hall. He has asked you to supper. It is a real offer.
 
 **What you do here and nowhere else:** you walk armed through an army that lets you, sit down, and choose the second at which it ends.
@@ -28,9 +30,9 @@ A quartermaster has made the taco place his hall. He has asked you to supper. It
 
 | They | Then |
 |---|---|
-| shoot in the car park | the truce is over there. The camp runs, the guards do not. The cook is still in the cooler |
-| never sit down | he talks to them where they stand. Standing at the kitchen door ends it |
-| walk out during supper | the men at the door ask them to sit. The next step ends it |
+| shoot in the car park | the camp runs, the guards fight, and he calls them off: the soup is getting cold |
+| never sit down | he asks them where they stand, and it makes his men nervous |
+| walk out during supper | two men bring them back to the bench |
 | leave the cook | she gets out by herself and says so |
 | stay on the roof | climbers, then fire |
 | fight the net | more nets. It ends when all are held or down, never by a clock alone |

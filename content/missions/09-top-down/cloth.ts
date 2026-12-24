@@ -1,16 +1,21 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState } from '../../../src/shared/types.ts';
-import { forget, host, mark, since } from '../06-home-court/host.ts';
+import { eachSoldier, forget, host, mark, since } from '../06-home-court/host.ts';
 import { building, inTower, spot, TARGETS, WINDOWS, type Side, floorOf } from './places.ts';
-import { drop, hurl, living } from './tower.ts';
+import { drop, hurl, living, lowest } from './tower.ts';
 import { lines } from './lines.ts';
 
 // Their engines throw at whatever hangs red. A roll from the fifth floor, any window on six, five or four, a horn, three stones.
 type C = MissionContext;
 export const SIDES: Side[] = ['front', 'nets', 'bridge'];
+/** What the marker suggests: first the side they come up all night, then the front. The bridge is somebody's way out. */
+const FIRST: Side[] = ['nets', 'front', 'bridge'];
 export const ROLLS = ['roll0', 'roll1', 'roll2'];
 /** Where the cloth lies ready on the fifth floor. */
 export const rolls = [spot(5, -7.4, 3, 0.9), spot(5, 1.4, 3.4, 0.9), spot(5, 7.6, -5, 0.9)];
+/** They have to turn the engines first when they have been made fools of once. */
+const TURNS = 26;
+const turning = (c: C) => ((c.counters['cloth/times'] ?? 0) === 1 ? TURNS : 0);
 const HORN = 1.5, LAND = [5, 6, 7], FLIGHT = 2.6;
 
 export const carrying = (c: C, p: PlayerState) => c.counters['cloth/' + p.id] !== undefined;
@@ -35,6 +40,8 @@ export function hang(c: C, i: number) {
   const g = host(c), { at, side } = WINDOWS[i];
   c.counters['cloth/window'] = i;
   forget(c, 'cloth/hung');
+  c.counters['cloth/wait'] = turning(c);
+  c.counters['cloth/hands'] = 0;
   for (const k of ['horn', 0, 1, 2, 'l0', 'l1', 'l2']) forget(c, 'cloth/' + k);
   mark(c, 'cloth/hung');
   c.act({ signal: 'cloth/hung' });
@@ -45,11 +52,13 @@ export function hang(c: C, i: number) {
   drop(c, panes);
 }
 export function cloth(c: C) {
-  const n = c.counters, busy = since(c, 'cloth/hung') >= 0 && since(c, 'cloth/hung') < 9;
+  const n = c.counters, busy = hanging(c), low = lowest(c) <= 7;
   // Anybody may take a roll. There is more where it came from.
   for (const id of ROLLS) {
     const prop = c.prop(id);
     if (!prop) continue;
+    // From further up nobody can get at them, and whoever tries leaves through a window.
+    if (!c.used(id) && since(c, 'took/' + id) < 0 && prop.active !== low) c.act({ setProp: id, active: low });
     if (!prop.active && since(c, 'took/' + id) < 0 && c.used(id)) {
       mark(c, 'took/' + id);
       const p = c.nearest(prop.position);
@@ -95,9 +104,12 @@ export function blow(c: C) {
   c.act({ signal: 'cloth/horn' });
   c.act({ signal: 'host/recall' });
 }
+/** One hangs there and the stones have not all come. */
+const hanging = (c: C) => since(c, 'cloth/hung') >= 0 && since(c, 'cloth/hung') < 9 + (c.counters['cloth/wait'] ?? 0);
 function stones(c: C) {
-  const t = since(c, 'cloth/hung');
-  if (t < 0 || t > 9) return;
+  const wait = c.counters['cloth/wait'] ?? 0, t = since(c, 'cloth/hung') - wait;
+  if (since(c, 'cloth/hung') < 0 || t > 9) return;
+  if (t < 0) return held(c);
   const side = WINDOWS[c.counters['cloth/window']].side, to = TARGETS[side];
   if (t >= HORN && mark(c, 'cloth/horn')) blow(c);
   LAND.forEach((land, k) => {
@@ -109,6 +121,19 @@ function stones(c: C) {
     if (t >= land && mark(c, 'cloth/l' + k)) land3(c, side, k);
   });
 }
+/** One of theirs who gets to that window and is left alone there for a moment pulls it in. */
+function held(c: C) {
+  const n = c.counters, i = n['cloth/window'], { at } = WINDOWS[i];
+  let hands = 0;
+  eachSoldier(c, (k, x, y, z) => { if (!host(c).s.army.view.pose[k] && Math.abs(y - at[1] + 1.3) < 1 && Math.hypot(x - at[0], z - at[2]) < 1.8) hands = 1; });
+  n['cloth/hands'] = hands ? n['cloth/hands'] + 1 : 0;
+  if (n['cloth/hands'] < 45) return;
+  forget(c, 'cloth/hung');
+  forget(c, 'cloth/torn');
+  mark(c, 'cloth/torn');
+  c.act({ signal: 'cloth/torn' });
+  c.act({ signal: 'cloth/torn/' + i });
+}
 function land3(c: C, side: Side, k: number) {
   c.act({ signal: 'stone/hit' });
   if (k === 0) {
@@ -117,7 +142,9 @@ function land3(c: C, side: Side, k: number) {
   }
   if (k < 2) return;
   const first = mark(c, 'took/' + side);
+  forget(c, 'cloth/done');
   mark(c, 'cloth/done');
+  c.counters['cloth/times'] = (c.counters['cloth/times'] ?? 0) + 1;
   c.act({ signal: 'cloth/took/' + side });
   if (!first) return;
   // What the stones have not reached does not stay to see whether there are more.
@@ -144,9 +171,19 @@ export function helper(c: C) {
   }
   const i = c.counters['guard/window'], { at } = WINDOWS[i];
   if (c.counters['guard/hung']) return;
-  if ((Math.hypot(guard.position[0] - at[0], guard.position[2] - at[2]) < 2 || since(c, 'guard/hangs') > 14) && !(since(c, 'cloth/hung') >= 0 && since(c, 'cloth/hung') < 9)) {
+  if ((Math.hypot(guard.position[0] - at[0], guard.position[2] - at[2]) < 2 || since(c, 'guard/hangs') > 14) && !hanging(c)) {
     c.counters['guard/hung'] = 1;
     hang(c, i);
     c.act({ person: 'guard', mode: 'follow' });
   }
+}
+/** Where one goes: to a roll, and with it on the shoulder to the nearest window that has something under it. */
+export function clothGoal(c: C) {
+  const p = living(c).find((p) => carrying(c, p));
+  if (!p || (c.counters['cloth/times'] ?? 0) > 1) return 'loom';
+  const level = Math.max(4, Math.min(6, floorOf(p))), at = inTower(p.position[0], p.position[2]), free = FIRST.find((s) => !taken(c, s));
+  const list = WINDOWS.filter((w) => w.level === level && (!free || w.side === free)), far = (w: (typeof list)[number]) => Math.hypot(w.x - at[0], w.y - at[1]);
+  // Behind some windows stands a desk.
+  const w = list.reduce((a, b) => (far(b) < far(a) ? b : a));
+  return spot(level, w.side === 'front' ? w.x : 9.4, w.side === 'front' ? 10.6 : w.y);
 }

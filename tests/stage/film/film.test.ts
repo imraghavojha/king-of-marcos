@@ -114,20 +114,20 @@ test('every scene with a set is built while its own mission loads', async () => 
     for (const m of readFileSync(`content/missions/${mission.name}/${f}`, 'utf8').matchAll(/film\/(\w+)/g)) if (dressed.has(live.get(m[1])!)) assert.ok(sets[mission.name]?.includes(m[1]), `${mission.name}: ${m[1]} is missing in SETS`);
 });
 test('a long look brings the subject closer, a glance or a step does not', async () => {
-  const { Gaze, regard, framing } = await import('../../../src/client/stage/film/gaze.ts'), { ctx } = stage(), horse = { id: 'horse', at: [10, -5, -18] as [number, number, number], size: 6 }, clear = () => true;
+  const { Gaze, regard, framing, hidden } = await import('../../../src/client/stage/film/gaze.ts'), { ctx } = stage(), horse = { id: 'horse', at: [10, -5, -18] as [number, number, number], size: 6 }, clear = () => true;
   const l = ctx.local as unknown as { yaw: number; pitch: number; zoom: number; state: { velocity: number[]; stance: string; vehicle: null } }; l.state.velocity = [0, 0, 0]; l.state.vehicle = null; l.zoom = 0; l.yaw = 0; l.pitch = Math.atan2(-7, 23);
   ctx.camera.position.set(10, 2, 5); const gaze = new Gaze(); gaze.subjects = [horse];
   const run = (seconds: number) => { for (let i = 0; i < seconds * 30; i++) { ctx.camera.fov = 60; gaze.update(1 / 30, ctx, true, clear); gaze.apply(ctx); } return ctx.camera.fov; };
   assert.equal(run(0.4), 60, 'a glance'); assert.ok(run(5) < 25, 'the lens has gone in'); assert.equal(gaze.at, 'horse');
   let last = ctx.camera.fov, most = 0; l.state.velocity = [1, 0, 0]; for (let i = 0; i < 90; i++) { run(1 / 30); most = Math.max(most, Math.abs(ctx.camera.fov - last)); last = ctx.camera.fov; } assert.equal(last, 60, 'a step ends it'); assert.ok(most < 3.5, `no jump, ${most.toFixed(1)}`);
-  assert.equal(regard([horse], [10, 2, 5], 1.2, 0, null, clear), null, 'not beside the view'); assert.equal(regard([horse], [10, 2, 5], 0, -0.3, null, () => false), null, 'not through a wall'); assert.ok(framing(6, 24) < 16 + 4);
+  assert.equal(regard([horse], [10, 2, 5], 1.2, 0, null, clear), null, 'not beside the view'); assert.equal(regard([horse], [10, 2, 5], 0, -0.3, null, () => false), null, 'not through a wall'); assert.ok(framing(6, 24) < 16 + 4); assert.ok(hidden([0, 1.6, 3], [0, 1.4, -9], [0, 1.35, 0]) && !hidden([0.6, 1.6, 3], [2, 1.4, -9], [0, 1.35, 0]), 'his own back');
 });
 test('a walk keeps the player\'s camera on its own line, closer, and gives everything back', async () => {
-  const { Walks } = await import('../../../src/client/stage/film/walk.ts'), { render, environment } = await import('../../../src/client/render/api.ts'), { ctx } = stage(), walks = new Walks(), usual = render.grade, fill = environment.fill.value;
-  let on = true, last = 60, most = 0; const walk = { on: () => on, back: 1.2, low: 0.1, lens: 36, pace: 0.4, look: () => ({ stops: -1, fill: 0 }) }, head: [number, number, number] = [10, 3.6, 5];
+  const { Walks } = await import('../../../src/client/stage/film/walk.ts'), { render } = await import('../../../src/client/render/api.ts'), { ctx } = stage(), walks = new Walks(), usual = render.grade;
+  let on = true, last = 60, most = 0; const walk = { on: () => on, back: 1.2, low: 0.1, lens: 36, pace: 0.4, look: () => ({ stops: -1, fill: 0 }), veil: () => 0.9 }, head: [number, number, number] = [10, 3.6, 5];
   const step = () => { ctx.camera.position.set(10, 3.8, 8); ctx.camera.fov = 60; walks.update({} as never, 1 / 30, [walk], true); walks.apply(ctx, head); most = Math.max(most, Math.abs(ctx.camera.fov - last)); last = ctx.camera.fov; };
-  for (let i = 0; i < 180; i++) step(); assert.ok(Math.abs(ctx.camera.position.z - 6.2) < 0.05 && ctx.camera.position.x === 10); assert.ok(Math.abs(walks.pace - 0.4) < 0.01); assert.ok(ctx.camera.fov < 37 && render.grade.stops < -0.9 && environment.fill.value < 0.05);
-  on = false; for (let i = 0; i < 240; i++) step(); assert.equal(ctx.camera.position.z, 8); assert.equal(walks.pace, 1); assert.equal(render.grade, usual); assert.equal(environment.fill.value, fill); assert.ok(most < 1.6, `no jump, ${most.toFixed(2)}`);
+  for (let i = 0; i < 180; i++) step(); assert.ok(Math.abs(ctx.camera.position.z - 6.2) < 0.05 && ctx.camera.position.x === 10); assert.ok(Math.abs(walks.pace - 0.4) < 0.01 && walks.veil > 0.88); assert.ok(ctx.camera.fov < 37 && render.grade.stops < -0.9 && render.fill! < 0.05);
+  on = false; for (let i = 0; i < 240; i++) step(); assert.equal(ctx.camera.position.z, 8); assert.equal(walks.veil, 0); assert.equal(walks.pace, 1); assert.equal(render.grade, usual); assert.equal(render.fill, null); assert.ok(most < 1.6, `no jump, ${most.toFixed(2)}`);
 });
 test('the dead and the fleeing do not stop a scene, a man who was knocked down does', async () => {
   const { ANIMS } = await import('../../../src/shared/constants.ts'), can = (anim: (typeof ANIMS)[number]) => { const { ctx, film } = stage([{ x: 14, anim: ANIMS.indexOf(anim), pose: 0 }]); return film.play(scene, ctx); };
@@ -136,4 +136,15 @@ test('the dead and the fleeing do not stop a scene, a man who was knocked down d
 test('a line of the player moves their own lips, a voice on the phone does not', async () => {
   const { bodies } = await import('../../../src/client/characters/players/api.ts'), { ctx, film, run } = stage(), said: string[] = []; bodies.set(0, { say: (text: string) => said.push(text) } as never);
   film.play({ ...scene, lines: [{ at: 0.5, seconds: 1, text: 'Hey.', speaker: 'phone' }, { at: 1.5, seconds: 1, text: 'No.', speaker: 'player' }] }, ctx); run(3); bodies.delete(0); assert.deepEqual(said, ['No.']);
+});
+test('a scene through the player\'s own eyes leaves their body out, and gives it back', () => {
+  const { ctx, film } = stage(), group = new T.Group(), animator = { pose: { p: new Float32Array(300) } } as never, body = () => film.body(0, animator, {} as never, group);
+  body(); assert.ok(group.visible); film.play({ ...scene, unseen: true }, ctx); assert.equal(body(), true); assert.equal(group.visible, false); film.stop(ctx); body(); assert.ok(group.visible);
+});
+test('a close-up of the player keeps their body solid, a wide shot and the game itself do not touch it', () => {
+  const { ctx, film, run } = stage(), group = new T.Group(), animator = { pose: { p: new Float32Array(300) } } as never, body = () => film.body(0, animator, {} as never, group);
+  group.position.set(10, 3.6, 5); group.updateMatrixWorld(true); assert.equal(body(), false, 'nothing plays');
+  const from = (z: number): Scene => ({ ...scene, place: { origin: [10, 3.6, 5], yaw: 0 }, control: 9, home: [8, 9], shots: [{ at: 0, eye: [[0, [0, 0, z]]], look: [[0, [0, 0, 0]]], lens: [[0, 25]] }] });
+  film.play(from(-0.8), ctx); run(0.5); assert.equal(body(), true, 'the lens is near'); film.stop(ctx); assert.equal(body(), false, 'the scene is over');
+  film.play(from(-4), ctx); run(0.5); assert.equal(body(), false, 'far away'); film.stop(ctx);
 });

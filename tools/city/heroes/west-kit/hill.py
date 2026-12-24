@@ -14,6 +14,8 @@ from halls import switchback as stair  # noqa: E402,F401
 from heraldry import hang, sandbags, standard  # noqa: E402,F401
 from inside import Looks  # noqa: E402,F401
 from kit import NAMES, Arch, Facade, add, area2, mul  # noqa: E402,F401
+import kit as _kit  # noqa: E402
+from panes import office  # noqa: E402
 from lab import Frame, glass_rail, monitor, slab4, strip, whiteboard  # noqa: E402,F401
 
 BUFF, BUFFDARK, REDBROWN = "brickTan#cbb28c@0.4", "brickTan#b0936c@0.45", "brickRed#94604a@0.4"
@@ -26,6 +28,18 @@ ARMYGREEN, CRATE, CANVAS = "paint#4a5138@0.35", "lumber#8b734b@0.4", "canvas#6d6
 RAIL = {"top": "steel#6d6a64@0.15", "bars": "steel#55534e@0.15", "steel": True}
 leaf = lambda at, w=1.9, h=2.45, **k: dict(at=at, w=w, h=h, door=True, open="leaf", cols=2, rows=1, frame=BRONZE, pane=lab.GLASS, **k)
 shut = lambda at, w=1.0, h=2.25, **k: dict(at=at, w=w, h=h, door=True, cols=1, rows=1, frame=BRONZE, solid=k.pop("solid", "paint#5b5147@0.25"), **k)
+
+
+_plain = _kit.Kit.write
+
+
+def _write(self):
+    """Every building on this kit: write the model, then tell the window shader what kind of windows these are (panes.py). Then cut the hill out of its rooms."""
+    if (self.folder / "ground.json").exists(): save_info(self, cuts=earthworks(self, terrain(self.folder), json.loads((self.folder / "hero.json").read_text()).get("cuts") or []))
+    _plain(self); office(self.folder / "model.glb")
+
+
+_kit.Kit.write = _write
 
 
 def door(at, state="open", wide=1.05, panels="slim", **k): return {"at": at, "wide": wide, "high": 2.2, "leaf": state, "panels": panels, **k}
@@ -161,7 +175,7 @@ def leafed(kit, p, m, q, z0, t, L, storey, name, centre):
 def table(m, F, u, v, z, w=1.5, d=0.55, high=0.74, top=LAMINATE):
     F.box(m, (u - w / 2, v - d / 2, z + high - 0.035), (u + w / 2, v + d / 2, z + high), top, "z-")
     for s in (-1, 1):
-        x = u + s * (w / 2 - 0.14); F.box(m, (x - 0.03, v - d / 2 + 0.03, z), (x + 0.03, v + d / 2 - 0.03, z + 0.04), lab.GREY, "z- y- y+")
+        x = u + s * (w / 2 - 0.14); [m.face([F(x + 0.035 * o, v - d / 2 + 0.03, z), F(x + 0.035 * o, v + d / 2 - 0.03, z), F(x, v + d / 2 - 0.03, z + 0.05), F(x, v - d / 2 + 0.03, z + 0.05)], lab.GREY, F.way(o, 0, 0.7)) for o in (1, -1)]
         for o in (1, -1): m.face([F(x + 0.012 * o, v - 0.05, z + 0.04), F(x + 0.012 * o, v + 0.05, z + 0.04), F(x + 0.012 * o, v + 0.05, z + high - 0.03), F(x + 0.012 * o, v - 0.05, z + high - 0.03)], lab.GREY, F.way(o, 0))
 
 
@@ -186,8 +200,8 @@ def lockers(h, name, F, u0, u1, v, z, storey, colour="paint#6b2a2c@0.2", high=1.
                 if wide:
                     m.upright([(a, lo), (c, lo), (c, hi), (a, hi)], f + 0.012, "paint#1c1512@0.2", -1); m.box((a - 0.01, f - (c - a), lo), (a + 0.01, f + 0.01, hi), colour); continue
                 m.upright([(a, lo), (c, lo), (c, hi), (a, hi)], f, colour, -1)
-                for j in range(2): m.upright([(a + 0.07, hi - 0.1 - j * 0.045), (c - 0.07, hi - 0.1 - j * 0.045), (c - 0.07, hi - 0.085 - j * 0.045), (a + 0.07, hi - 0.085 - j * 0.045)], f - 0.002, "paint#26110f@0.1", -1)
-                m.box((c - 0.075, f - 0.018, (lo + hi) / 2 - 0.06), (c - 0.045, f, (lo + hi) / 2 + 0.06), STEELY, "y+ z- x-")
+                m.upright([(a + 0.07, hi - 0.13), (c - 0.07, hi - 0.13), (c - 0.07, hi - 0.1), (a + 0.07, hi - 0.1)], f - 0.002, "paint#26110f@0.1", -1)
+                m.box((c - 0.075, f - 0.018, (lo + hi) / 2 - 0.06), (c - 0.045, f, (lo + hi) / 2 + 0.06), STEELY, "y+ z- z+ x-")
                 if r.random() < 0.18: m.tube((c - 0.06, f - 0.02, (lo + hi) / 2 - 0.09), (c - 0.06, f - 0.045, (lo + hi) / 2 - 0.09), 0.024, ("steel#2b2d30@0.1", "paint#234a7a@0.1", "steel#9a9c9e@0.1")[r.randrange(3)], 6)
         for i in range(n + 1): x = -w / 2 + w * i / n; m.upright([(x - 0.008, b + 0.1), (x + 0.008, b + 0.1), (x + 0.008, t / 2), (x - 0.008, t / 2)], f + 0.01, "paint#26110f@0.1", -1)
     return solid(h, name, F, (u0 + u1) / 2, v - 0.21, z, w, 0.42, high, storey, "metalSheet", draw=draw)
@@ -237,7 +251,7 @@ def desk(h, name, F, u, v, z, storey, w=1.55, d=0.75, top=OAK, body="paint#8d877
 
 def swivel(m, F, u, v, z, turn=0.0, cloth="canvas#33363b@0.2"):
     """An office chair on a star of five, facing -v before the turn."""
-    G = Frame(*F(u, v), F.angle + turn); G.box(m, (-0.24, -0.24, z + 0.44), (0.24, 0.22, z + 0.51), cloth, "z-"); G.box(m, (-0.21, 0.2, z + 0.56), (0.21, 0.26, z + 1.0), cloth, "z-"); G.box(m, (-0.025, 0.235, z + 0.3), (0.025, 0.26, z + 0.6), IRON, "z- z+ y-"); m.tube(G(0, 0, z + 0.08), G(0, 0, z + 0.44), 0.025, STEELY, 4, caps=False)
+    G = Frame(*F(u, v), F.angle + turn); G.box(m, (-0.24, -0.24, z + 0.44), (0.24, 0.22, z + 0.51), cloth, "z-"); G.box(m, (-0.21, 0.2, z + 0.56), (0.21, 0.26, z + 1.0), cloth, "z-"); G.box(m, (-0.025, 0.235, z + 0.3), (0.025, 0.26, z + 0.6), IRON, "z- z+ y-"); m.tube(G(0, 0, z + 0.08), G(0, 0, z + 0.44), 0.025, STEELY, 3, caps=False)
     for i in range(5):
         t = i * 2 * math.pi / 5; c, e = math.cos(t), math.sin(t); m.face([G(0.02 * e, -0.02 * c, z + 0.1), G(0.28 * c, 0.28 * e, z + 0.06), G(-0.02 * e, 0.02 * c, z + 0.1)], IRON, (0, 0, 1))
 
@@ -247,7 +261,7 @@ def seats(m, F, u0, u1, v, z, shell=MAROON, up=0.7, seed=1, cloth="canvas#5a1f22
     n = max(1, round(abs(u1 - u0) / 0.56)); r = random.Random(seed)
     for i in range(n):
         u = u0 + (u1 - u0) * (i + 0.5) / n; q = lambda a, o, e: F(u + a, v + o, z + e)
-        m.face([q(-0.23, 0.16, 0.45), q(0.23, 0.16, 0.45), q(0.23, 0.26, 0.86), q(-0.23, 0.26, 0.86)], cloth, F.way(0, -1, 0.2)); m.face([q(-0.23, 0.18, 0.4), q(0.23, 0.18, 0.4), q(0.23, 0.28, 0.86), q(-0.23, 0.28, 0.86)], shell, F.way(0, 1, -0.2)); m.face([q(-0.23, 0.26, 0.86), q(0.23, 0.26, 0.86), q(0.23, 0.28, 0.86), q(-0.23, 0.28, 0.86)], shell, (0, 0, 1))
+        m.face([q(-0.23, 0.16, 0.45), q(0.23, 0.16, 0.45), q(0.23, 0.26, 0.86), q(-0.23, 0.26, 0.86)], cloth, F.way(0, -1, 0.2)); m.face([q(-0.23, 0.18, 0.4), q(0.23, 0.18, 0.4), q(0.23, 0.262, 0.862), q(-0.23, 0.262, 0.862)], shell, F.way(0, 1, -0.2))
         if r.random() < up: F.box(m, (u - 0.21, v + 0.06, z + 0.45), (u + 0.21, v + 0.15, z + 0.83), cloth, "z- y+ x- x+")
         else: F.box(m, (u - 0.21, v - 0.24, z + 0.41), (u + 0.21, v + 0.16, z + 0.47), cloth, "z- y+")
 
@@ -293,10 +307,10 @@ def stalls(h, name, F, u0, u1, v, z, storey, deep=1.5, colour="paint#6a6f6a@0.12
         if 0 < i < n or (i == 0 and 0 in ends) or (i == n and 1 in ends): solid(h, f"{name}.d{i}", F, u, v - deep / 2, z + 0.15, deep, 0.03, 1.8, storey, "metalSheet", kind="partition", turn=math.pi / 2, draw=lambda m, a, d, t: m.box((-a / 2, -d / 2, -t / 2), (a / 2, d / 2, t / 2), colour), supports=h.inside.floors and nearest(h, *F(u, v - deep / 2), z).name)
     for i in range(n):
         a, c = u0 + w * i, u0 + w * (i + 1); m = h.inside.on(*F((a + c) / 2, v - 0.6), z)
-        F.box(m, (a, f - 0.015, z + 0.15), (a + 0.13, f + 0.015, z + 1.95), colour); F.box(m, (c - 0.13, f - 0.015, z + 0.15), (c, f + 0.015, z + 1.95), colour)
+        F.box(m, (a, f - 0.015, z + 0.15), (a + 0.13, f + 0.015, z + 1.95), colour, "z- z+"); F.box(m, (c - 0.13, f - 0.015, z + 0.15), (c, f + 0.015, z + 1.95), colour, "z- z+")
         if i == ajar_ % n: F.box(m, (a + 0.13, f, z + 0.18), (a + 0.155, f + w - 0.28, z + 1.9), colour)
-        else: F.box(m, (a + 0.14, f - 0.012, z + 0.18), (c - 0.14, f + 0.012, z + 1.9), colour); F.box(m, (c - 0.2, f - 0.03, z + 1.0), (c - 0.16, f - 0.012, z + 1.08), STEELY)
-        x, y = F((a + c) / 2, v - 0.42); m.lathe([(0.11, 0), (0.2, 0.38), (0.2, 0.42), (0.13, 0.42), (0.1, 0.34)], (x, y, z), "paint#e9e7e0@0.08", 8); F.box(m, ((a + c) / 2 - 0.2, v - 0.18, z + 0.4), ((a + c) / 2 + 0.2, v - 0.01, z + 0.8), "paint#e9e7e0@0.08", "y+ z-"); F.box(m, (c - 0.12, v - 0.75, z + 0.65), (c - 0.02, v - 0.6, z + 0.78), STEELY, "x+")
+        else: F.box(m, (a + 0.14, f - 0.012, z + 0.18), (c - 0.14, f + 0.012, z + 1.9), colour, "z- z+"); F.box(m, (c - 0.2, f - 0.03, z + 1.0), (c - 0.16, f - 0.012, z + 1.08), STEELY)
+        x, y = F((a + c) / 2, v - 0.42); m.lathe([(0.11, 0), (0.2, 0.38), (0.2, 0.42), (0.13, 0.42), (0.1, 0.34)], (x, y, z), "paint#e9e7e0@0.08", 7); F.box(m, ((a + c) / 2 - 0.2, v - 0.18, z + 0.4), ((a + c) / 2 + 0.2, v - 0.01, z + 0.8), "paint#e9e7e0@0.08", "y+ z-"); F.box(m, (c - 0.12, v - 0.75, z + 0.65), (c - 0.02, v - 0.6, z + 0.78), STEELY, "x+")
 
 
 def nearest(h, x, y, z):
@@ -363,8 +377,8 @@ def round_table(F, m, u, v, z, r=0.9, top=OAK, seats_=4, pad="canvas#77694a@0.2"
 
 def clock(m, F, u, v, z, high=2.7, r=0.17):
     """A round clock on the wall at v, seen from -v. It stopped with the power, at twenty past nine."""
-    ring = lambda q, o: [F(u + q * math.cos(i * math.pi / 8), v - o, z + high + q * math.sin(i * math.pi / 8)) for i in range(16)]; a, e = ring(r, 0.0), ring(r, 0.05); n = F.way(0, -1); c = F(u, v, z + high)
-    for i in range(16): j = (i + 1) % 16; m.quad(a[i], a[j], e[j], e[i], IRON, tuple(a[i][k] - c[k] for k in range(3)))
+    ring = lambda q, o: [F(u + q * math.cos(i * math.pi / 6), v - o, z + high + q * math.sin(i * math.pi / 6)) for i in range(12)]; a, e = ring(r, 0.0), ring(r, 0.05); n = F.way(0, -1); c = F(u, v, z + high)
+    for i in range(12): j = (i + 1) % 12; m.quad(a[i], a[j], e[j], e[i], IRON, tuple(a[i][k] - c[k] for k in range(3)))
     m.face(e, IRON, n); m.face(ring(r - 0.018, 0.052), "paint#eeebe2@0.05", n)
     for i in range(12): p, q, w = math.cos(math.pi * i / 6), math.sin(math.pi * i / 6), 0.005; m.face([F(u + p * d - q * o, v - 0.054, z + high + q * d + p * o) for d, o in ((r - 0.05, -w), (r - 0.026, -w), (r - 0.026, w), (r - 0.05, w))], IRON, n)
     for t, long, w in ((-0.35, r * 0.5, 0.007), (0.52, r * 0.78, 0.0045)): p, q = -math.cos(t), math.sin(t); m.face([F(u + p * d - q * o, v - 0.056, z + high + q * d + p * o) for d, o in ((-0.01, -w), (long, -w), (long, w), (-0.01, w))], IRON, n)
@@ -394,19 +408,22 @@ def books(h, name, F, u, v, z, w, high, storey, d=0.36, seed=1, wood=OAK, full=0
     r = random.Random(seed); from_ = ("canvas#4a2b28@0.35", "canvas#2e3a47@0.35", "canvas#5e5440@0.35", "canvas#39443a@0.35", "canvas#8f8671@0.35", "canvas#2b2826@0.35", "canvas#6e4a36@0.35", "canvas#a39c8c@0.35")
     def draw(m, a, e, t):
         f = -e / 2; rows = max(2, round(high / 0.36)); m.box((-a / 2, f, -t / 2), (a / 2, e / 2, t / 2), wood, "z- y- y+"); m.upright([(-a / 2, -t / 2), (a / 2, -t / 2), (a / 2, t / 2), (-a / 2, t / 2)], -0.02, "paint#241d18@0.2", -1)
-        for i in range(rows + 1): zz = -t / 2 + 0.06 + i * (t - 0.09) / rows; m.box((-a / 2 + 0.02, f, zz - 0.03), (a / 2 - 0.02, -0.02, zz), wood, "x- x+ y+" + ("" if zz < 0.2 else " z+"))
+        for i in range(rows + 1): zz = -t / 2 + 0.06 + i * (t - 0.09) / rows; m.box((-a / 2 + 0.02, f, zz - 0.03), (a / 2 - 0.02, -0.02, zz), wood, "x- x+ y+" + (" z-" if zz + t / 2 < 1.4 else "") + ("" if zz < 0.2 else " z+"))
         for x in (-a / 2, a / 2 - 0.03): m.box((x, f, -t / 2), (x + 0.03, -0.02, t / 2), wood, "z- z+ y+")
         for i in range(rows):
-            zz, x = -t / 2 + 0.06 + i * (t - 0.09) / rows, -a / 2 + 0.04
+            zz, x = -t / 2 + 0.06 + i * (t - 0.09) / rows, -a / 2 + 0.04; end = None  # the last run's open side, drawn only where a gap follows
+            side = lambda e: e and m.quad((e[0], e[1], zz), (e[0], -0.02, zz), (e[0], -0.02, zz + e[2]), (e[0], e[1], zz + e[2]), "canvas#b5ab95@0.3", (1, 0, 0))
             while x < a / 2 - 0.12:
-                if r.random() > full: x += r.uniform(0.12, 0.4); continue
+                if r.random() > full: side(end); end = None; x += r.uniform(0.12, 0.4); continue
                 run = r.randrange(3, 7); tall, back = r.uniform(0.19, 0.28), f + r.uniform(0.02, 0.07); x1 = x
                 for _ in range(run):
                     k = r.uniform(0.05, 0.115)
                     if x1 + k > a / 2 - 0.04: break
                     m.upright([(x1 + 0.002, zz), (x1 + k - 0.002, zz), (x1 + k - 0.002, zz + tall - r.uniform(0, 0.02)), (x1 + 0.002, zz + tall)], back, from_[r.randrange(8)], -1); x1 += k
-                if x1 > x: m.quad((x, back, zz + tall), (x1, back, zz + tall), (x1, -0.02, zz + tall), (x, -0.02, zz + tall), "canvas#b5ab95@0.3", (0, 0, 1)); m.quad((x1, back, zz), (x1, -0.02, zz), (x1, -0.02, zz + tall), (x1, back, zz + tall), "canvas#b5ab95@0.3", (1, 0, 0)); x = x1
-                x += r.choice((0.0, 0.0, 0.1))
+                if x1 > x: m.quad((x, back, zz + tall), (x1, back, zz + tall), (x1, -0.02, zz + tall), (x, -0.02, zz + tall), "canvas#b5ab95@0.3", (0, 0, 1)) if zz + tall + t / 2 < 1.75 else None; end = (x1, back, tall); x = x1
+                g = r.choice((0.0, 0.0, 0.1)); x += g
+                if g: side(end); end = None
+            side(end)
     return solid(h, name, F, u, v - d / 2, z, w, d, high, storey, draw=draw, set_=set_)
 
 
@@ -477,6 +494,59 @@ def terrain(folder):
         a, c = (x + reach) / step, (y + reach) / step; i, j = max(0, min(len(rows[0]) - 2, int(a))), max(0, min(len(rows) - 2, int(c))); f, e = a - i, c - j; r = lambda p, q: rows[q][p]
         return (r(i, j) * (1 - f) + r(i + 1, j) * f) * (1 - e) + (r(i, j + 1) * (1 - f) + r(i + 1, j + 1) * f) * e
     return land
+
+
+def earthworks(kit, land, cuts=(), gap=0.1, step=0.4, tell=0.15):
+    """Cuts the hill where it would come up through a floor. The game's ground is a grid of 2 m along the world's axes, a cut lowers its corners only, and
+    every square is split from (x, z + 2) to (x + 2, z); so earth can slope far into a room whose cut ends at the wall. The corners of a triangle that
+    rises above a floor or a stair of this building go down, no further than they must. `cuts` are the ones made by hand. Returns all of them, and says where ground
+    outside sinks by more than `tell` with nothing of ours over it."""
+    (ox, oy, oz), yaw = kit.info["origin"], kit.info["yaw"]; c, s = math.cos(yaw), math.sin(yaw); out = lambda x, y: (ox + x * c - y * s, oz - x * s - y * c)
+    back = lambda X, Z: ((X - ox) * c - (Z - oz) * s, -(X - ox) * s - (Z - oz) * c); known, need, covered = {}, [], set()
+    def inside(ring, x, y):
+        odd = False
+        for a, b in zip(ring, [*ring[1:], ring[0]]): odd ^= (a[1] > y) != (b[1] > y) and x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]
+        return odd
+    def tri(X, Z):
+        i, j = math.floor(X / 2), math.floor(Z / 2); u, v = X / 2 - i, Z / 2 - j
+        return ((i, j, 0), ((i, j), (i + 1, j), (i, j + 1)), (1 - u - v, u, v)) if u + v <= 1 else ((i, j, 1), ((i + 1, j), (i, j + 1), (i + 1, j + 1)), (1 - v, 1 - u, u + v - 1))
+    def high(q):
+        if q not in known: x, y = back(q[0] * 2, q[1] * 2); known[q] = min([land(x, y)] + [k["top"] - oy for k in cuts if inside(k["outline"], x, y)])
+        return known[q]
+    for p in kit.panels:
+        if p.kind not in ("floor", "stair") or p.props.get("set") or "foot" in p.name: continue  # a footing belongs under the earth
+        w, l, t = p.props["size"]; ring = p.props.get("outline"); ring = list(zip(ring[::2], ring[1::2])) if ring else None; cy, sy, ct, st = math.cos(p.yaw), math.sin(p.yaw), math.cos(p.tilt), math.sin(p.tilt)
+        nu, nv = max(2, math.ceil(w / step) + 1), max(2, math.ceil(l / step) + 1)
+        for i in range(nu):
+            for j in range(nv):
+                u, v = -w / 2 + w * i / (nu - 1), -l / 2 + l * j / (nv - 1)
+                if ring and not inside(ring, u, v): continue
+                d = v * ct + t / 2 * st; x, y, z = p.center[0] + u * cy - d * sy, p.center[1] + u * sy + d * cy, p.center[2] - v * st + t / 2 * ct; X, Z = out(x, y); key, corners, share = tri(X, Z)
+                g = sum(high(q) * e for q, e in zip(corners, share)); covered.add((round(X), round(Z)))
+                if g > z - 0.06: need.append((corners, share, sum(e * e for e in share), z - gap))
+    low, rows, bare = {}, {}, {}; made = list(cuts)
+    for turn in range(400):
+        worst = 0
+        for corners, share, square, top in need:
+            over = sum(low.get(q, high(q)) * e for q, e in zip(corners, share)) - top
+            if over <= 0: continue
+            worst = max(worst, over)
+            for q, e in zip(corners, share):
+                if e > 1e-6: low[q] = low.get(q, high(q)) - over * e / square
+        if worst < 0.01: break
+    for (i, j), z in low.items(): low[i, j] = z = math.floor(z * 20) / 20; rows.setdefault((j, z), []).append(i)
+    for (j, z), line in sorted(rows.items()):
+        line.sort(); start = last = line[0]
+        for i in line[1:] + [None]:
+            if i is not None and i == last + 1: last = i; continue
+            made.append(cut_ring(kit, [back(start * 2 - 0.3, j * 2 - 0.3), back(last * 2 + 0.3, j * 2 - 0.3), back(last * 2 + 0.3, j * 2 + 0.3), back(start * 2 - 0.3, j * 2 + 0.3)], z)); start = last = i
+    for i, j in low:
+        for a in range(-2, 2):
+            for b in range(-2, 2):
+                X, Z = i * 2 + a + 0.5, j * 2 + b + 0.5; _, corners, share = tri(X, Z); d = sum((high(q) - low.get(q, high(q))) * e for q, e in zip(corners, share))
+                if d > tell and not any((math.floor(X) + m, math.floor(Z) + n) in covered for m in (0, 1) for n in (0, 1)): bare[X, Z] = d
+    for (X, Z), d in sorted(bare.items(), key=lambda q: -q[1])[:4]: x, y = back(X, Z); print(f"   the ground sinks {d:.2f} m at {x:.1f}, {y:.1f} with nothing over it")
+    print(f"earthworks: {len(made)} cuts, {len(made) - len(cuts)} of them for {len(low)} corners of the ground, {len(bare)} m2 sunk and bare"); return made
 
 
 def way_down(s, land, a, out, wide, top, set_=None, slope=9.0, always=None, over="concrete#bdb4a3@0.45", cheeks=None):

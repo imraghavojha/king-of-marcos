@@ -1,5 +1,5 @@
 // Runs test files, each in its own process, and says for every one how long it took and what failed.
-//   node tests/run.mjs                      everything, under two minutes on four cores
+//   node tests/run.mjs                      everything, several minutes on four cores
 //   node tests/run.mjs --quick              types and everything but the slow files in quick.txt
 //   node tests/run.mjs --table              everything, and writes TABLE.md
 //   node tests/run.mjs tests/sim net/codec  only files whose path contains one of these
@@ -18,8 +18,12 @@ const jobs = at >= 0 ? Number(args.splice(at, 2)[1]) : Math.min(process.platform
 const LIMIT = 240_000;
 // Measures real time: thirty snapshots a second for four players. Next to other tests it may be measuring those.
 const ALONE = ['tests/net/server.test.ts'];
+// Share one process, because they look at the same expensive thing: walk.ts builds the whole town once for all of them.
+const TOGETHER = [['doors', 'fronts', 'roofs'].map((f) => `tools/city/buildings/${f}.test.ts`)];
 
-const all = ['tests', 'src', 'tools', 'server'].flatMap((dir) => readdirSync(dir, { recursive: true }).map((f) => `${dir}/${f}`.replaceAll('\\', '/'))).filter((f) => /\.test\.(ts|mjs)$/.test(f) && !f.includes('node_modules'));
+const all = ['tests', 'src', 'tools', 'server'].flatMap((dir) => readdirSync(dir, { recursive: true }).map((f) => `${dir}/${f}`.replaceAll('\\', '/'))).filter((f) => /\.test\.(ts|mjs)$/.test(f) && !f.includes('node_modules')
+  // Patches somebody else has made, with copies of their tests. Where they were taken in the tests run from their own place.
+  && !f.includes('/hooks/'));
 let files = all;
 if (quick) {
   // quick.txt names what is left out, so that a new test is in from its first day.
@@ -32,7 +36,7 @@ if (args.length) files = files.filter((f) => args.some((a) => f.includes(a.repla
 if (!files.length) { console.error('No test file matches.'); process.exit(1); }
 
 // The long ones first, by the times of last time, so that none of them is left over at the end.
-const before = new Map(existsSync('tests/TABLE.md') ? [...readFileSync('tests/TABLE.md', 'utf8').matchAll(/^\| (\S+) \| ([\d.]+) \|/gm)].map((m) => [m[1], Number(m[2])]) : []);
+const before = new Map(existsSync('tests/TABLE.md') ? [...readFileSync('tests/TABLE.md', 'utf8').matchAll(/^\| (\S.*?) \| ([\d.]+) \|/gm)].flatMap((m) => m[1].split(' ').map((f) => [f, Number(m[2])])) : []);
 files.sort((a, b) => (before.get(b) ?? 5) - (before.get(a) ?? 5) || (a < b ? -1 : 1));
 
 const run = (command, list) => new Promise((done) => {
@@ -43,16 +47,21 @@ const run = (command, list) => new Promise((done) => {
   const timer = setTimeout(() => { late = true; child.kill('SIGKILL'); }, LIMIT);
   child.on('close', (code) => { clearTimeout(timer); done({ code, text, late, seconds: (performance.now() - began) / 1000 }); });
 });
-/** Names and reasons at the top level of a TAP report. */
+/** Names and reasons in a TAP report. When a group failed, those of the first test inside it that did: "1 subtest failed" helps nobody. */
 function read(file, { code, text, late, seconds }) {
   const lines = text.split('\n'), count = (what) => Number(text.match(new RegExp(`^# ${what} (\\d+)`, 'm'))?.[1] ?? 0), failed = [], skipped = [];
+  let inner = null;
   lines.forEach((line, i) => {
-    const bad = line.match(/^not ok \d+ - (.*)/), skip = line.match(/^ok \d+ - (.*) # SKIP ?(.*)/);
+    const bad = line.match(/^( *)not ok \d+ - (.*)/), skip = line.match(/^ok \d+ - (.*) # SKIP ?(.*)/);
     if (skip) skipped.push([skip[1], skip[2] || 'no reason given']);
     if (!bad) return;
-    const from = lines.findIndex((l, k) => k > i && /^  error:/.test(l)), one = lines[from]?.replace(/^  error: /, '') ?? '';
-    const more = []; for (let k = from + 1; /^ {4}/.test(lines[k] ?? '') && more.length < 9; k++) if (lines[k].trim()) more.push(lines[k].trim());
-    failed.push([bad[1], from < 0 ? '' : /^\|/.test(one) ? more.join(' ') : one]);
+    const pad = bad[1], from = lines.findIndex((l, k) => k > i && l.startsWith(pad + '  error:')), one = lines[from]?.trim().replace(/^error: /, '') ?? '';
+    const more = []; for (let k = from + 1; (lines[k] ?? '').startsWith(pad + '    ') && more.length < 9; k++) if (lines[k].trim()) more.push(lines[k].trim());
+    const why = from < 0 ? '' : /^\|/.test(one) ? more.join(' ') : one;
+    // The tests of a group come before the group itself.
+    if (pad) { if (!/subtests? failed/.test(why)) inner ??= [bad[2], why]; return; }
+    failed.push(inner ? [`${bad[2]}: ${inner[0]}`, inner[1]] : [bad[2], why]);
+    inner = null;
   });
   if (late) failed.push(['the file as a whole', `not finished after ${LIMIT / 1000} s`]);
   else if (code && !failed.length) failed.push(['the file as a whole', lines.filter((l) => /Error/.test(l))[0]?.trim() ?? 'exit code ' + code]);
@@ -60,11 +69,13 @@ function read(file, { code, text, late, seconds }) {
   return { file, seconds, pass: count('pass'), failed, skipped };
 }
 
-const began = performance.now(), results = [], todo = [...files], again = [];
+const began = performance.now(), results = [], todo = [], again = [];
+for (const f of files) { const set = files.filter((g) => TOGETHER.some((t) => t.includes(f) && t.includes(g))); if (!set.length) todo.push(f); else if (set[0] === f) todo.push(set.join(' ')); }
 let types = null;
-const one = async () => { for (let f; (f = todo.shift()); ) { const r = read(f, await run(process.execPath, ['--test', ...(reverse ? ['--import', './tests/reverse.mjs'] : []), '--test-reporter=tap', '--experimental-strip-types', '--no-warnings', f])); if (r.failed.length && ALONE.includes(f) && !again.includes(f)) { again.push(f); continue; } results.push(r); for (const [name, why] of r.failed) console.log(`FAILS  ${f}\n       ${name}\n       ${why}`); } };
+const one = async () => { for (let f; (f = todo.shift()); ) { const r = read(f, await run(process.execPath, ['--test', ...(reverse ? ['--import', './tests/reverse.mjs'] : []), '--test-reporter=tap', '--experimental-strip-types', '--no-warnings', ...(f.includes(' ') ? ['--experimental-test-isolation=none'] : []), ...f.split(' ')])); if (r.failed.length && ALONE.includes(f) && !again.includes(f)) { again.push(f); continue; } results.push(r); for (const [name, why] of r.failed) console.log(`FAILS  ${f}\n       ${name}\n       ${why}`); } };
 const check = async () => { types = await run(process.execPath, ['node_modules/typescript/bin/tsc', '--noEmit']); if (types.code) console.log('FAILS  types\n' + types.text.split('\n').slice(0, 20).join('\n')); };
-await Promise.all([...(quick ? [check()] : []), ...Array.from({ length: quick ? Math.max(1, jobs - 1) : jobs }, one)]);
+// The type check takes a core for a few seconds, then that core goes on with tests.
+await Promise.all([...(quick ? [check().then(one)] : []), ...Array.from({ length: quick ? Math.max(1, jobs - 1) : jobs }, one)]);
 // What failed next to others gets one more run in peace, and only that one counts.
 if (again.length) { console.log('again, alone: ' + again.join(', ')); todo.push(...again); await one(); }
 

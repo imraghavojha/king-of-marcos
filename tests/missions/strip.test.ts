@@ -13,6 +13,8 @@ import type { Mission } from '../../src/sim/mission.ts';
 // Missions 2 and 3 on flat, empty ground: what each promises whatever the players do. The lab plays them in the real city.
 const flat = (p: Vec3): Vec3 => [p[0], 0, p[2]];
 function start(mission: Mission, players = 1) {
+  // No city, so no building that could show or hide a part of itself either.
+  mission = { ...mission, heroSets: undefined };
   const g = new Game({ seed: 5, mission: mission.id, players: Array.from({ length: players }, (_, id) => ({ id, name: '', character: 'raghav' as const })) }, { mission, capacity: 1200 });
   g.runtime.act({ director: false });
   // The town lies thirty metres below this field.
@@ -104,7 +106,8 @@ test('losing every car of the convoy still ends mission 2', () => {
   run(g, 0.2);
   for (const p of g.s.players) { p.vehicle = null; p.stance = 'stand'; }
   g.s.vehicles[0].occupants = [];
-  go(g, 'out');
+  // How one gets over the ramp is played in toll-road.test.ts, on the real one.
+  go(g, 'motel');
   for (const id of ['one', 'two']) c.vehicle(id)!.health = 0;
   run(g, 28, [2747, 0, -445]);
   assert.ok(settled(c));
@@ -116,32 +119,6 @@ test('losing every car of the convoy still ends mission 2', () => {
   assert.equal(said(events, 'film/tray') + said(events, 'complete') > 0, true);
 });
 
-test('supper ends by itself when the last spoon is down, and one goes down after the other', () => {
-  const g = start(dine), c = g.runtime;
-  go(g, 'supper');
-  const seen = new Set<number>(), events = run(g, 62, flat(hall.table.center), 0, () => seen.add(spoons(c)));
-  assert.deepEqual([...seen], [0, 1, 2, 3, 4, 5, 6, 7, 8]);
-  assert.ok(over(c));
-  assert.equal(said(events, 'truce/over'), 1);
-  assert.ok(c.boss('quartermaster'));
-  assert.equal(g.s.weaponsLowered, false);
-});
-test('raising a gun ends supper at once, and they need a second to believe it', () => {
-  const g = start(dine), c = g.runtime;
-  go(g, 'supper');
-  run(g, 6, flat(hall.table.center));
-  assert.ok(!over(c) && !c.boss('quartermaster'));
-  const events = run(g, 0.3, flat(hall.table.center), Button.aim);
-  assert.equal(said(events, 'truce/broken'), 1);
-  assert.ok(!c.boss('quartermaster'));
-  run(g, 1.6, flat(hall.table.center));
-  assert.ok(c.boss('quartermaster'));
-});
-test('walking away from the invitation has a price', () => {
-  const g = start(dine);
-  const events = run(g, 1, [2900, 0, -500]);
-  assert.equal(said(events, 'truce/over'), 1);
-});
 test('the cook gets out without help, only later', () => {
   const g = start(dine), c = g.runtime;
   go(g, 'house');

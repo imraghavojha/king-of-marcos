@@ -1,63 +1,127 @@
+import type { CompiledBuilding, Panel } from '../../../src/shared/city.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { polygon } from '../../../src/sim/region.ts';
 
-// c27444. Surveyed foot marks in tools/city/heroes/alkek/PLACES.md.
-// The open stair stops at four. Five is reached by an enclosed corner stair.
-const mark = (center: Vec3, radius = 3, height = 2) => ({ center, radius, height });
-export const start: Vec3 = [-351, -4, 40];
+// Alkek, c27444. Floors at -3, 3.18, 8.6, 13, 17.4, 21.8 and 26.2. The breezeway cuts floor 2 into a north and a south wing.
+// The open stair with the bell rope ends on floor 4. Above it only the corners go up.
+const spot = (center: Vec3, radius = 3, height = 2) => ({ center, radius, height });
+const HOUSE = [[-446, -12], [-380, -12], [-374, 104], [-440, 104]] as const;
+export const start: Vec3 = [-351, -3.7, 40];
+export const starts: Vec3[] = [start, [-349.6, -3.7, 41.6], [-349.4, -3.7, 38.4], [-347.8, -3.7, 40.2]];
+export const WEST = 1.55;
+
 export const areas = {
-  railNorth: mark([-414.6, 17.4, 2.6]),
-  railSouth: mark([-403, 17.4, 85.7]),
-  staff: mark([-430.48, 17.4, 23.9]),
-  gallery7: mark([-413.26, 26.2, 13.42], 4),
-  south7: mark([-419.42, 26.2, 87.98], 4),
-  theatreStair: mark([-386.93, 3.18, 83.45], 4),
-  wing: mark([-384.75, 8.6, 83.15], 4),
-  seal: mark([-408.77, 3.18, 45.61], 7),
-  gallery: mark([-383.05, -3, 30], 5),
-  mats: mark([-413.37, 3.18, 33.63], 4),
-  desk: mark([-412.23, 3.18, 24.38], 4),
-  coffee: mark([-423.54, 3.18, 22.93]),
-  stair: mark([-397.26, 3.18, 20.27], 4),
-  lift: mark([-402.41, 3.18, 26.04]),
-  gate: mark([-408, 3.18, 32]),
-  candles: mark([-421, 3.18, 19]),
-  west: mark([-436, 3.7, 49]),
-  models: mark([-413, 8.6, 11], 5),
-  language: mark([-425.52, 8.6, 23.21]),
-  commons: mark([-404.77, 8.6, 72.82], 5),
-  screens: mark([-421.14, 8.6, 82.17]),
-  southStair: mark([-386.93, 8.6, 83.45], 4),
-  lab: mark([-416, 13, 70]),
-  tutoring: mark([-410.74, 13, 42.35], 6),
-  northStair: mark([-432.72, 13, 8.56], 4),
-  bell: mark([-396.11, 13, 19.81]),
-  rope: mark([-395.43, 13.05, 15.98]),
-  southDoor: mark([-419.42, 13, 87.98]),
-  data: mark([-398.05, 13, 3.73]),
-  archive: mark([-430.54, 17.4, 8.26], 4),
-  oak: mark([-397.7, 17.4, 34.47]),
-  bridge: mark([-408.92, 17.4, 43.1], 8),
-  carrel: mark([-421.14, 17.4, 82.17]),
-  hinge: mark([-406.5, 17.4, 87.19]),
-  north: mark([-400, 17.4, 3]),
-  east: mark([-397, 17.4, 52]),
-  end: mark([-384.75, 17.4, 83.15]),
-  page: mark([-404.77, 17.4, 72.82], 2.5),
-};
-export const soundSources = {
-  'alkek/pen': areas.oak.center,
-  'alkek/chain': areas.bridge.center,
-  'alkek/cough': areas.carrel.center,
-  'alkek/bell': areas.bell.center,
-  'alkek/false': areas.east.center,
-} satisfies Record<string, Vec3>;
+  // Ground of the acts
+  quad: polygon([[-383, -14], [-296, -14], [-296, 106], [-383, 106]], 0, 9),
+  terrace: polygon([[-470, 30], [-440, 30], [-440, 66], [-470, 66]], 3, 5),
+  low: polygon(HOUSE, 6, 9.4),
+  high: polygon(HOUSE, 24, 7.4),
 
-// Lamp positions on both sides of the public and staff landings.
-export const stairLights = [
-  [-397.26, 20.27, -1],
-  [-432.72, 8.56, -1],
-  [-398.05, 3.73, -1],
-  [-421.6, 88.29, 1],
-  [-386.93, 83.45, 1],
+  // Outside
+  steps: spot([-357, -3.7, 45], 6, 3),
+  seal: spot([-408.8, 3.18, 45.6], 7),
+  circle: spot([-336, -4.4, 40], 6),
+  bench: spot([-345.4, -2.9, 35.6], 3),
+
+  // Ways in and out
+  north: spot([-406, 3.18, 34.5], 4),
+  exit: spot([-411, 4, 59.8], 2),
+  breakIn: spot([-411.3, 4, 56.6], 2),
+  lobby: spot([-404, 3.18, 62], 6),
+  // Beside the foot of the south-west stair, and two floors above it
+  cable: spot([-419.5, 4.2, 84], 1.5),
+  switch: spot([-415, 14, 71], 2),
+
+  // The bell
+  rope1: spot([-396, -3, 18.4], 2),
+  rope2: spot([-398, 3.18, 18.2], 2),
+  rope3: spot([-397, 8.6, 19.4], 2),
+  rope4: spot([-396.1, 13, 20], 2),
+  bell: spot([-396, 14.6, 18.6], 2),
+
+  // Up
+  desk: spot([-411, 3.18, 22.6], 4),
+  third: spot([-404, 8.6, 14], 6),
+  study: spot([-411, 13, 42], 6),
+  lab: spot([-414, 13, 74], 6),
+  southUp: spot([-385, 15.2, 89], 3),
+  fifthSouth: spot([-394, 17.4, 76], 5),
+  oak: spot([-398, 17.4, 34.5], 4),
+  fifthNorth: spot([-399, 17.4, 5], 4),
+  gallery: spot([-413.3, 26.2, 12.4], 5),
+  list: spot([-413.3, 27.1, 13.4], 2),
+  horn7: spot([-425, 26.2, 9], 2),
+};
+export type Mark = keyof typeof areas;
+
+/** The way up, for whoever asks. Each once somebody is near the one before. */
+export const UP: Vec3[] = [areas.north.center, areas.rope2.center, areas.rope3.center, areas.rope4.center, areas.study.center, areas.southUp.center, areas.fifthSouth.center, areas.oak.center, areas.fifthNorth.center, areas.list.center];
+/** And down again: the south-west corner stair, then across the lobby. */
+export const DOWN: Vec3[] = [[-432.7, 21.8, 8.6], [-430.5, 17.4, 8.3], [-404, 17.4, 60], [-420, 15.2, 92], [-415, 13, 88], [-420, 8.6, 89], [-420, 3.18, 86], areas.exit.center];
+
+/** Everybody with ears. `rope` is where he runs to. */
+export interface Brother {
+  id: string; at: Vec3; rope: Mark; pose: 'work' | 'sit' | 'guard'; yaw: number; lamp?: boolean;
+  /** He walks this round, stops at each point and looks about him. */
+  way?: Vec3[];
+}
+export const BROTHERS: Brother[] = [
+  // Outside. It is a long way from there to the rope.
+  { id: 'steps', at: [-359.5, -3.7, 48.4], rope: 'rope2', pose: 'guard', yaw: -1.6, lamp: true, way: [[-359.5, -3.7, 48.4], [-374, -0.9, 46], [-390, 3.18, 48], [-374, -0.9, 40], [-358, -3.7, 34]] },
+  { id: 'circle', at: [-323.6, -6, 43.6], rope: 'rope2', pose: 'guard', yaw: 1.5, lamp: true, way: [[-323.6, -6, 43.6], [-338, -3.9, 46], [-344.5, -4.9, 51.5], [-332, -5, 48]] },
+  { id: 'gate', at: [-404, 3.18, 41], rope: 'rope2', pose: 'guard', yaw: -1.6, lamp: true, way: [[-404, 3.18, 46], [-388, 3.18, 46], [-404, 3.18, 48], [-430, 3.18, 46]] },
+  { id: 'porter', at: [-409, 3.18, 29], rope: 'rope2', pose: 'guard', yaw: 3.1, lamp: true, way: [[-409, 3.18, 27], [-419, 3.18, 17], [-406, 3.18, 11], [-402, 3.18, 22]] },
+  { id: 'desk', at: [-413.4, 3.18, 23.4], rope: 'rope2', pose: 'work', yaw: -1.5 },
+  { id: 'kettle', at: [-424, 3.18, 24], rope: 'rope2', pose: 'sit', yaw: -1.2, lamp: true },
+  { id: 'cellar', at: [-409.7, -3, 40.3], rope: 'rope1', pose: 'work', yaw: 0.4, lamp: true },
+  { id: 'maps', at: [-412, 8.6, 9.6], rope: 'rope3', pose: 'work', yaw: -1.2 },
+  { id: 'stairhead', at: [-401, 8.6, 17], rope: 'rope3', pose: 'guard', yaw: 1.4, lamp: true, way: [[-401, 8.6, 17], [-402, 8.6, 5], [-414, 8.6, 5], [-416, 8.6, 20], [-402.6, 8.6, 26.4]] },
+  { id: 'tongues', at: [-423, 8.6, 25], rope: 'rope3', pose: 'sit', yaw: -0.8 },
+  { id: 'atlas', at: [-402.7, 8.6, 68.3], rope: 'rope3', pose: 'work', yaw: 0.2, lamp: true },
+  { id: 'ringer', at: [-398.8, 13, 21.6], rope: 'rope4', pose: 'sit', yaw: -0.6, lamp: true },
+  { id: 'ink', at: [-408, 13, 12.5], rope: 'rope4', pose: 'work', yaw: -1.9 },
+  { id: 'rounds', at: [-405, 13, 46], rope: 'rope4', pose: 'guard', yaw: 3.0, lamp: true, way: [[-405, 13, 46], [-398, 13, 54], [-400, 13, 70], [-393, 13, 80], [-398, 13, 62], [-410, 13, 58]] },
+  { id: 'reader', at: [-409.4, 13, 74.3], rope: 'rope4', pose: 'guard', yaw: 1.4, lamp: true },
 ];
-export const floorLevels = [-3, 3.18, 8.6, 13, 17.4, 21.8, 26.2];
+/** Desk candles that can be snuffed, and whose they are. He has to get up and fetch a light. */
+export const WICKS: { id: string; of: string }[] = [{ id: 'wick/desk', of: 'desk' }, { id: 'wick/kettle', of: 'kettle' }, { id: 'wick/maps', of: 'maps' }, { id: 'wick/ringer', of: 'ringer' }, { id: 'wick/reader', of: 'reader' }];
+export const deskOf = (b: Brother): Vec3 => [b.at[0] - Math.sin(b.yaw) * 0.8, b.at[1] + (b.pose === 'guard' ? 0.4 : 0.9), b.at[2] - Math.cos(b.yaw) * 0.8];
+/** Two novices on floor 5. They are the blind man's eyes, and all they can see is a light. */
+export const NOVICES: { at: Vec3; yaw: number }[] = [{ at: [-405.5, 17.4, 58], yaw: 0.2 }, { at: [-397.2, 17.4, 26], yaw: 2.9 }];
+/** Their books matter more to them than you do. */
+export const COPYISTS: [number, number, number, number][] = [[-416, 26.2, 9, 0.3], [-410, 26.2, 9.4, -0.4], [-417.5, 26.2, 15, 2.6], [-409, 26.2, 16, -2.6], [-421, 26.2, 12, 1.2], [-405.5, 26.2, 12.6, -1.4]];
+/** Made to read aloud, so that somebody can write it down. */
+export const READERS: Vec3[] = [[-412.6, 13, 72.4], [-411.2, 13, 73.6], [-413.8, 13, 74], [-412.4, 13, 75.2]];
+
+/** Where the blind man walks when nobody makes a sound. Between shelves that lean. */
+export const BLIND_WAY: Vec3[] = [[-398, 17.4, 60], [-398, 17.4, 48], [-405, 17.4, 40], [-398, 17.4, 30], [-398, 17.4, 14], [-406, 17.4, 23], [-412, 17.4, 31], [-406, 17.4, 40]];
+
+/** The line of the south lobby's front. */
+const FRONT = 0.128;
+const pane = (center: Vec3, half: Vec3, health: number): Panel => ({
+  kind: 'wall', surface: 'metal', build: 'metalDoor', storey: 1, center, half, yaw: FRONT, pitch: 0, health, mass: 140, need: 0, supports: [], outline: null, opening: null,
+});
+export const DOOR = 120001, BOARDS = 120002;
+/** The solid part under the grand steps, forty centimetres below them: strips across, as [from, to, top] in metres east of the middle. */
+const UNDER: [number, number, number][] = [[-6.6, -4.5, 2.4], [-4.5, -3, 1.7], [-3, -1.5, 1.1], [-1.5, 0, 0.5], [0, 1.5, -0.1], [1.5, 3, -0.7], [3, 4.5, -1.3], [4.5, 9, -1.8], [9, 10.5, -2.4], [10.5, 12, -2.9], [12, 13.4, -3.3]];
+const TURN = 0.139;
+const strip = ([from, to, top]: [number, number, number], v = 4.2, wide = 11.4): Panel => {
+  const u = (from + to) / 2;
+  return {
+    ...pane([-379.9 + u * Math.cos(TURN) + v * Math.sin(TURN), (top - 4.6) / 2, 40 - u * Math.sin(TURN) + v * Math.cos(TURN)], [(to - from) / 2 + 0.02, (top + 4.6) / 2, wide], 9000),
+    kind: 'floor', surface: 'concrete', build: 'slab', yaw: TURN,
+  };
+};
+export const structures: CompiledBuilding[] = [
+  {
+    // Floor 1 leads out under the grand steps, and from there nowhere. The brothers have boarded it up against the cold.
+    // The hollow itself is open at the south-east corner. People crawled in and did not find the way back, so it is filled, and so is the ditch beside it.
+    id: BOARDS, name: 'Boarded front', hero: false, enterable: false, min: [-392, -4, 15], max: [-383, 1, 58],
+    panels: [{ ...pane([-387.3, -1.4, 36.5], [20, 1.75, 0.08], 9000), surface: 'wood', build: 'woodPost', yaw: 1.71 }, ...UNDER.map((u) => strip(u)), strip([-6.6, 10, -2.2], -9.1, 1.95)],
+  },
+  {
+    id: DOOR, name: 'South lobby', hero: false, enterable: false, min: [-415, 3, 53], max: [-384, 7, 61],
+    // The alarmed door, and the grille that comes down over the wide entrance every evening.
+    panels: [pane([-411, 4.7, 58.3], [1.9, 1.6, 0.07], 900), pane([-398.9, 4.7, 56.9], [4.6, 1.6, 0.06], 5200), pane([-406.2, 4.7, 57.75], [2.9, 1.6, 0.06], 5200), pane([-386.2, 4.7, 55.2], [1, 1.6, 0.06], 5200)],
+  },
+];

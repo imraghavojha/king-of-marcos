@@ -63,7 +63,9 @@ export const SIGNATURES: Record<WeaponId, Signature> = {
 };
 
 /** Things that make a sound at an exact frame and have no event of their own. */
-export type Moment = 'case' | 'steel' | 'flesh' | 'shield' | 'open' | 'insert' | 'chamber' | 'cycle';
+/** `wall`: a wall cracks or loses its skin, strength 0.33, 0.67 or 1. It has no weapon. */
+/** `magazine`: an empty one hits the ground, strength 0 to 1. `dry`: the trigger of an empty gun. `draw`: a gun comes up into the hands. */
+export type Moment = 'magazine' | 'dry' | 'draw' | 'wall' | 'case' | 'steel' | 'flesh' | 'shield' | 'open' | 'insert' | 'chamber' | 'cycle';
 export type MomentListener = (moment: Moment, position: readonly [number, number, number], strength: number, weapon?: WeaponId) => void;
 
 /**

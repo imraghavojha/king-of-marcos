@@ -6,7 +6,7 @@ import type { Animator } from '../../characters/players/animator.ts';
 import type { Rig } from '../../characters/players/skeleton.ts';
 import { smooth } from '../../characters/players/maths.ts';
 import { bodies } from '../../characters/players/api.ts';
-import { environment, render, type Grade } from '../../render/api.ts';
+import { render, type Grade } from '../../render/api.ts';
 import { sound } from '../lines.ts';
 import type { Frame } from '../score.ts';
 import type { Touch } from './touch.ts';
@@ -33,7 +33,7 @@ export interface Shot {
   /** The look of this take alone, over the scene's: a brighter face, thinner mist. */
   grade?: Look;
 }
-/** `fill` is the soft light beside the lens that keeps near things readable during play (0.65). In a scene it flattens faces, so scenes have 0.15 unless they say otherwise. */
+/** `fill` is the soft light beside the lens that keeps near things readable during play (about 0.35 to 0.65). In a scene it flattens faces, so scenes have 0.15 unless they say otherwise. */
 export type Look = Partial<Pick<Grade, 'stops' | 'contrast' | 'saturation' | 'vignette' | 'grain' | 'warmth' | 'haze'>> & { fill?: number };
 export interface Line { at: number; seconds: number; text: string; speaker: string }
 export interface Noise { at: number; id: string; position: Vec3 }
@@ -54,6 +54,8 @@ export interface Scene {
   /** Large, over the picture. */
   title?: { at: number; until: number; text: string };
   star?: Performance;
+  /** The picture is what the player sees, so their own body is not in it. */
+  unseen?: boolean;
   /** The picture's own look, on top of the mission's. It goes when the camera goes. */
   grade?: Look;
   lines?: Line[];
@@ -77,6 +79,7 @@ const STYLE = `
 #ui .hud { transition: opacity .5s; }
 .film { position: absolute; inset: 0; pointer-events: none; }
 .film .dark { position: absolute; inset: 0; background: #000; opacity: 0; }
+.film .veil { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 42%, #fffdf6 0%, #f3ede0 45%, #cfc9bd 100%); mix-blend-mode: screen; opacity: 0; }
 .film .say { position: absolute; bottom: 11%; left: 50%; transform: translateX(-50%); max-width: 32em; text-align: center; font-size: 21px; text-shadow: 0 1px 3px rgb(0 0 0 / .85); opacity: 0; transition: opacity .15s; }
 .film .say.on { opacity: 1; }
 .film .skip { position: absolute; right: 36px; bottom: 30px; font-size: 16px; opacity: 0; transition: opacity .25s; text-shadow: 0 1px 3px rgb(0 0 0 / .85); }
@@ -93,8 +96,8 @@ export class Film implements FilmControl {
   private readonly root = new T.Group(); private readonly actor = new Actor();
   private shot = -1; private ended = true; private startTick = -1; private heard = 0; private said = 0;
   private keys = new Set<string>(); private held = 0; private hint = 0; private black = 0; private skipping = false; private health = 100;
-  private dom: { root: HTMLElement; dark: HTMLElement; say: HTMLElement; skip: HTMLElement; bar: HTMLElement; name: HTMLElement; title: HTMLElement } | null = null;
-  private usual: Grade | null = null; private fill: number | null = null; private place: Place = { origin: [0, 0, 0], yaw: 0 }; private named = 0;
+  private dom: { root: HTMLElement; dark: HTMLElement; veil: HTMLElement; say: HTMLElement; skip: HTMLElement; bar: HTMLElement; name: HTMLElement; title: HTMLElement } | null = null;
+  private usual: Grade | null = null; private place: Place = { origin: [0, 0, 0], yaw: 0 }; private named = 0;
   /** An ending has been seen: the picture stays dark until the next mission. */
   private dark = false;
   private lens: { distance: number; range: number; spread: number } | null = null;
@@ -105,8 +108,8 @@ export class Film implements FilmControl {
     ctx.film = this; this.root.name = 'Film'; ctx.scene.add(this.root);
     const make = (tag: string, name: string, parent: HTMLElement) => { const e = document.createElement(tag); e.className = name; parent.append(e); return e; };
     const style = document.createElement('style'); style.textContent = STYLE; document.head.append(style);
-    const root = make('div', 'film', ctx.ui), dark = make('div', 'dark', root), say = make('div', 'say', root), skip = make('div', 'skip', root); skip.textContent = 'Hold Space'; const bar = make('i', '', skip), name = make('div', 'name', root), title = make('div', 'title', root);
-    this.dom = { root, dark, say, skip, bar, name, title };
+    const root = make('div', 'film', ctx.ui), veil = make('div', 'veil', root), dark = make('div', 'dark', root), say = make('div', 'say', root), skip = make('div', 'skip', root); skip.textContent = 'Hold Space'; const bar = make('i', '', skip), name = make('div', 'name', root), title = make('div', 'title', root);
+    this.dom = { root, dark, veil, say, skip, bar, name, title };
     window.addEventListener('keydown', (e) => { if (this.holds) { this.keys.add(e.code); if (!e.repeat) this.hint = 2.5; } });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code)); window.addEventListener('blur', () => this.keys.clear());
   }
@@ -128,7 +131,7 @@ export class Film implements FilmControl {
     this.stop(ctx); this.gaze?.reset(); this.walks?.reset();
     if (scene.black === undefined && danger(ctx)) return false;
     this.place = typeof scene.place === 'function' ? scene.place(ctx) : scene.place;
-    this.scene = scene; this.t = 0; this.named = 0; this.ended = false; this.shot = -1; this.heard = this.said = 0; this.held = this.hint = 0; this.skipping = false;
+    this.scene = scene; this.close = false; this.t = 0; this.named = 0; this.ended = false; this.shot = -1; this.heard = this.said = 0; this.held = this.hint = 0; this.skipping = false;
     this.startTick = ctx.snapshot?.tick ?? 0;
     if (ctx.local) { const [x, y, z] = ctx.local.position; if (Math.hypot(this.head[0] - x, this.head[1] - y - 1.6, this.head[2] - z) > 2) this.head = [x, y + 1.66, z]; } this.health = ctx.local?.state.health ?? 100;
     this.build(scene, ctx); const built = this.sets.get(scene); this.set = built?.set ?? null; this.stand = built?.root ?? null;
@@ -140,7 +143,7 @@ export class Film implements FilmControl {
     if (!this.scene) return;
     this.set?.end?.(); if (this.stand) this.stand.visible = false; this.set = this.stand = null; this.scene = null; this.ended = true; render.lens = null; this.lens = null;
     if (this.usual) { render.grade = this.usual; this.usual = null; }
-    if (this.fill !== null) { environment.fill.value = this.fill; this.fill = null; }
+    render.fill = null;
     this.keys.clear(); ctx.ui.classList.remove('filming'); this.dom?.say.classList.remove('on'); this.dom?.skip.classList.remove('on'); if (this.dom) this.dom.title.style.opacity = '0';
   }
   /** The mission starts again, or goes back to a checkpoint: out of the dark. */
@@ -159,6 +162,7 @@ export class Film implements FilmControl {
     if (!this.dark) this.black = Math.max(0, this.black - dt / 0.4); d.dark.style.opacity = String(this.black);
     // Nothing of the game shows over a dark ending, whoever else turns `filming` off.
     ctx.ui.classList.toggle('over', this.dark);
+    d.veil.style.opacity = scene ? '0' : (this.walks?.veil ?? 0).toFixed(3);
     if (this.named > 0) this.named -= dt; d.name.classList.toggle('on', this.named > 0);
     if (!scene) { if (this.dark) return; this.gaze?.apply(ctx); this.walks?.apply(ctx, this.head); return; }
     // Behind the loading card the clock stands still, so the first frame waits for its audience.
@@ -192,12 +196,12 @@ export class Film implements FilmControl {
     // ---- and the way back to the player, without a cut
     const k = Math.max(scene.black !== undefined ? 0 : smooth(scene.home[0], scene.home[1], t), scene.leave ? 1 - smooth(0, scene.leave, t) : 0), cam = ctx.camera, wanted = cam.fov;
     cam.position.lerp(eye, 1 - k); homeTurn.copy(cam.quaternion); cam.quaternion.copy(turn).slerp(homeTurn, k); cam.fov = fov + (wanted - fov) * k;
-    cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    cam.updateProjectionMatrix(); cam.updateMatrixWorld(); this.close = k < 0.02 && Math.hypot(cam.position.x - this.head[0], cam.position.y - this.head[1], cam.position.z - this.head[2]) < 1.1;
     const focus = s.focus && world(point(s.focus, t), away).distanceTo(eye);
     if (focus === undefined || k > 0.98) this.lens = null;
     else this.lens = { distance: focus, range: (s.range ?? focus * 0.12) * (1 + k * 40), spread: (s.spread ?? 2) * (1 - k * 0.7) };
     render.lens = this.lens;
-    const soft = (this.fill ??= environment.fill.value as number), { fill = 0.15, ...tint } = { ...scene.grade, ...s.grade }; environment.fill.value = fill + (soft - fill) * k;
+    const { fill = 0.15, ...tint } = { ...scene.grade, ...s.grade }; render.fill = k > 0.97 ? null : fill + (0.5 - fill) * k;
     if (scene.grade || this.usual || s.grade) {
       const usual = (this.usual ??= render.grade), mixed: Grade = { ...usual };
       for (const [name, value] of Object.entries(tint) as [keyof typeof tint, number][]) mixed[name] = value + (usual[name] - value) * k;
@@ -212,12 +216,16 @@ export class Film implements FilmControl {
   body(id: number, animator: Animator, rig: Rig, group: T.Group): boolean {
     if (id !== this.me) return false;
     { const h = animator.pose.p; away.set(h[15], h[16] + 0.06, h[17]).applyMatrix4(group.matrixWorld); this.head = [away.x, away.y, away.z]; }
+    // Seen through his own eyes: his hands would stand right in front of the lens.
+    const own = !!this.scene?.unseen && this.active; if (own || this.hidden) group.visible = !own; this.hidden = own; if (own) return true;
     const star = this.scene?.star, p = group.position;
-    if (!star || !this.active) { this.touch?.apply(this.actor, animator, rig, [p.x, p.y, p.z]); return false; }
+    if (!star || !this.active) { this.touch?.apply(this.actor, animator, rig, [p.x, p.y, p.z]); return this.active && this.close; }
     this.actor.play(star, this.t, this.place, animator, rig, [p.x, p.y, p.z]);
     return this.actor.weight > 0;
   }
-  me = 0;
+  me = 0; private hidden = false;
+  /** A close-up of this player. The game would make a body so near the lens see-through. */
+  private close = false;
   /** This player's head in the world, from the last frame. */
   private head: Vec3 = [0, 0, 0]; private spot: Place | null = null;
   /** Hands on walls and railings while nothing is wrong. */

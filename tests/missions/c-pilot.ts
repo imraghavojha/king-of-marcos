@@ -2,7 +2,6 @@ import { navigator as makeNavigator } from './c-path.ts';
 import { ANIMS, UNITS } from '../../src/shared/constants.ts';
 import { Button as B, type InputFrame, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 import type { Mission } from '../../src/sim/mission.ts';
-import { soundSources } from '../../content/missions/12-quiet-floor/places.ts';
 
 const distance = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const toward = (a: Vec3, b: Vec3) => Math.atan2(a[0] - b[0], a[2] - b[2]);
@@ -309,7 +308,6 @@ export function pilot(
       if (id === 'Walk with the standard' && seed % 2 === 0) target = at('east');
       if (id === 'Enter the library' && seed % 3 === 0) target = at('gallery');
       if (id === 'Open a way upstairs' && seed % 2 === 0) target = at('bowl');
-      if (id === 'Follow the scratching') target = soundSources[s.bossPhase as keyof typeof soundSources] ?? pos;
       // Get out of the engine frame after reaching the medical bag.
       // The upper flags offer a way out even with an empty revolver.
       if (id === 'Face the remaining captains')

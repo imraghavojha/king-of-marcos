@@ -5,7 +5,7 @@ import type { CharacterId } from '../../shared/types.ts';
 
 export const DIFFICULTIES = ['easy', 'regular', 'hard'] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
-interface Save { version: number; done: string[]; campaign: Campaign; character: CharacterId; name: string; difficulty: Difficulty }
+interface Save { version: number; done: string[]; campaign: Campaign; character: CharacterId; name: string; difficulty: Difficulty; /** What the army remembers of this player. See shared/habits.ts. */ habits?: number[] }
 const KEY = 'kom-save', VERSION = 2;
 /** Missions that got another number since version 1. */
 const RENAMED: Record<string, string> = { '14-office-hours': '16-quad', '15-first-day': '16-first-day' };

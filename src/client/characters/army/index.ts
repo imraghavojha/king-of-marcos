@@ -1,5 +1,5 @@
 import { prepareWater } from './land.ts';
-import { DeathMotion, type Strike } from './impact.ts';
+import { DeathMotion, shock, type Strike } from './impact.ts';
 export { onFallContact, type FallSound } from './land.ts';
 import { Mounts, stadiumLoose, stadiumLook, stagedHorses } from './mounts.ts';
 export { stageHorse, type StagedHorse } from './mounts.ts';
@@ -15,11 +15,13 @@ import { Ranks } from './ranks.ts';
 import { Drill } from './drill.ts';
 import * as T from 'three/webgpu';
 import type { ClientContext, ClientModule } from '../../core/context.ts';
+import { isLean } from '../../lean/wanted.ts';
 import { lookOf } from '../../../shared/look.ts';
 import { loadArmy } from './data.ts';
 import { bits, Crowd } from './crowd.ts';
 import { dressUp, PartFlag } from './outfit.ts';
 import { FIRST_LIFE, Man, pose, seatOf, type SoldierPose } from './march.ts';
+import { MORE, armed, gestured, type Hands } from '../../stage/gestures.ts';
 
 export const CrowdPose = {
   snapshot: 0,
@@ -49,6 +51,7 @@ export const CrowdPose = {
   phone: 23,
   slide: 24,
   cling: 25,
+  ...MORE,
 } as const;
 export function stageSoldier(ctx: ClientContext, id: number, pose: keyof typeof CrowdPose) {
   active.get(ctx)?.stage(id, CrowdPose[pose]);
@@ -61,10 +64,21 @@ export function soldierPose(ctx: ClientContext, id: number): SoldierPose | undef
   return m && m.seen === army?.frame ? m : undefined;
 }
 
+/** How his bones stand in this frame, for what he holds. Only until the next call. See stage/gestures.ts. */
+export function soldierHands(ctx: ClientContext, id: number): Hands | undefined {
+  return active.get(ctx)?.hands(id);
+}
+
 export class Army implements ClientModule {
   name = 'army';
   mounts?: Mounts;
   private readonly main: boolean;
+  hands(id: number): Hands | undefined {
+    const man = this.men[id];
+    if (man?.drawn !== this.frame || !man.alive || this.crowd === undefined) return undefined;
+    this.falls.rig.sample(man, this.time);
+    return { man, rig: this.falls.rig };
+  }
   constructor(main = false) {
     this.main = main;
   }
@@ -108,7 +122,7 @@ export class Army implements ClientModule {
     ctx.scene.add(this.ranks.mesh);
     const data = ctx.params.has('armyStandin')
       ? null
-      : await loadArmy(ctx.assets, ctx.tier === 'low').catch((error) => {
+      : await loadArmy(ctx.assets, ctx.tier === 'low', isLean(ctx)).catch((error) => {
           console.warn('Unable to load the army pack, using spare models.', error);
           return null;
         });
@@ -116,7 +130,7 @@ export class Army implements ClientModule {
     const motion = data ?? backup();
     prepareBeasts(motion);
     if (!data || !('device' in ctx.renderer.backend)) {
-      this.gl = new TextureCrowd(ctx, motion);
+      this.gl = isLean(ctx) ? ((await (await import('../../lean/module.ts')).crowd(ctx, motion)) as unknown as TextureCrowd) : new TextureCrowd(ctx, motion);
       this.support.expect(ctx);
       if (this.main) this.mounts = new Mounts(motion, undefined, this.gl, this.support);
       return;
@@ -167,6 +181,7 @@ export class Army implements ClientModule {
         blast = e;
         hit = undefined;
         this.alarm(e.position, 70, ctx);
+        shock(this.men, e);
       }
       if (e.type === 'shot') {
         shot = e;
@@ -260,6 +275,21 @@ export class Army implements ClientModule {
       if (m.slot >= 0) c.redress(m.slot);
     }
   }
+  /** 0 to 0.86: how much of a man has to go so that he doesn't hide the player, or fill the lens. */
+  private between(m: Man, ctx: ClientContext) {
+    const me = ctx.local, eye = ctx.camera.position;
+    if (!me || ctx.film?.active || me.state.vehicle !== null) return 0;
+    const x = me.position[0] - eye.x, z = me.position[2] - eye.z, far = Math.hypot(x, z);
+    if (far < 0.4 || far > 6) return 0;
+    const dx = m.position[0] - eye.x, dz = m.position[2] - eye.z, ahead = (dx * x + dz * z) / far, aside = Math.abs(dx * z - dz * x) / far;
+    // He stands well in front of the player, and the line from the lens to the player's chest goes through him, not over him.
+    const step = (v: number, none: number, all: number) => { const t = Math.max(0, Math.min(1, (v - none) / (all - none))); return t * t * (3 - 2 * t); };
+    const line = eye.y + (me.position[1] + 1.1 - eye.y) * Math.max(0, Math.min(1, ahead / far)), top = m.position[1] + (m.flags & 8 ? 2.7 : 1.95);
+    const hides = step(far - ahead, 0.35, 0.8) * step(ahead, -0.5, 0) * step(aside, 0.85, 0.45) * step(top - line, -0.05, 0.25);
+    const fills = step(Math.hypot(dx, dz), 1.15, 0.7) * step(top - eye.y, -0.1, 0.2);
+    return 0.86 * Math.max(hides, fills);
+  }
+
   update(dt: number, ctx: ClientContext) {
     this.support.reset();
     this.drill?.advance(dt);
@@ -314,6 +344,8 @@ export class Army implements ClientModule {
       if (j >= 0 && j < prev.count && prev.id[j] === id) m.sample(v, i, prev, j, t, dt, fresh);
       else m.sample(v, i, v, i, 1, dt, true);
       m.seen = this.frame;
+      if (c && !m.alive) this.falls.ride(m, ctx);
+      if (m.ride?.gone) continue;
       if (m.dying && !m.alive) {
         if (m.physics || (m.frozen && !m.dying.sleeping)) {
           m.position[0] = m.chest[0];
@@ -330,7 +362,7 @@ export class Army implements ClientModule {
       if (m.distance > 510 || (m.distance > 12 && !this.frustum.intersectsSphere(this.sphere))) continue;
       if (m.distance < 16) closeCount++;
       if (m.alive && m.unit >= 16 && m.unit <= 29 && m.distance < 123) priority++;
-      m.staging = this.overrides[id] || seatOf(v.pose?.[i] ?? 0);
+      m.staging = this.overrides[id] || gestured(v, i) || seatOf(v.pose?.[i] ?? 0);
       if (m.distance < 19 && (!m.staging || m.staging === 7) && !v.engine?.[i] && m.unit !== 10 && !(m.flags & 8)) this.contact.add(m);
       else m.shiftX = m.shiftZ = m.squeeze = 0;
       const k = m.distance | 0;
@@ -345,7 +377,10 @@ export class Army implements ClientModule {
     if (hasVehicles) this.mounts!.update(ctx, dt, this.frame, vehicles);
     const dense = ctx.tier === 'low' && closeCount > 42;
     let count = 0,
-      band = 0;
+      band = 0,
+      // Men drawn so far at the two finest levels.
+      fine = 0,
+      rich = 0;
     for (let k = 0; k < this.first.length && count < this.limit; k++) {
       if (c && band < this.bands.length && k === this.bands[band].far) {
         const b = this.bands[band++];
@@ -388,7 +423,7 @@ export class Army implements ClientModule {
           if (!m.beast?.riding && m.alive && (m.flags & 8 || outfit.look.mount)) m.seatY = 1.61 - 0.948 * outfit.look.height;
         }
         const fresh = m.drawn !== this.frame - 1;
-        const far = m.unit >= 16 && m.unit <= 29 ? 123 : (ctx.tier === 'low' ? 36 : ctx.tier === 'medium' ? 45 : 54) + m.offset * 12;
+        const far = this.gl?.reach ? this.gl.reach : m.unit >= 16 && m.unit <= 29 ? 123 : (ctx.tier === 'low' ? 36 : ctx.tier === 'medium' ? 45 : 54) + m.offset * 12;
         if (m.distance >= far) {
           this.ranks.add(m);
           count++;
@@ -408,7 +443,11 @@ export class Army implements ClientModule {
         if (m.slot < 0) continue;
         const near = count < c.budget.near || (!!outfit.look.boss && k < 14);
 
-        let level = near && k < 5 ? 0 : near && k < 14 ? 1 : k < 30 ? 2 : 3;
+        // Detail by how tall he stands in the picture, in pixels of a 1080 line screen, so a rifle sight asks for more and a crowd at the
+        // lens cannot eat everything. Whoever has a level keeps it a little longer, or he would flicker on the border.
+        const tall = (cam.projectionMatrix.elements[5] * 972 * outfit.look.height) / Math.max(0.3, m.distance),
+          keep = (l: number) => (m.level <= l && !fresh ? 0.92 : 1);
+        let level = near && fine < 12 && tall > 468 * keep(0) ? 0 : near && rich < 70 && tall > 180 * keep(1) ? 1 : tall > 67 * keep(2) ? 2 : 3;
         if (dense) {
           // Keep detailed faces in the front row, with a dead band at both edges.
           const d = m.distance,
@@ -417,7 +456,13 @@ export class Army implements ClientModule {
             d < 2.45 && count < 1 ? 0 : d < 4.85 + keep && count < 6 ? 1 : d < 7.4 + (m.level === 2 ? 0.5 : 0) && count < 30 ? 2 : 3;
         }
         while (level < 3 && c.solid.written + outfit.solid[level] > c.solid.capacity * 0.78) level++;
-        if (fresh || !m.alive) m.transition = 1;
+        if (level === 0) fine++;
+        else if (level === 1) rich++;
+        // Whoever stands between the lens and the player turns thin, or a crowd hides the one it is about.
+        const thin = m.alive && m.distance < 6 ? this.between(m, ctx) : 0;
+        m.veil = fresh ? thin : m.veil + (thin - m.veil) * (1 - Math.exp(-9 * dt));
+        const veiled = m.veil > 0.03;
+        if (fresh || !m.alive || veiled) m.transition = 1;
         else if (level !== m.level) {
           m.previousLevel = m.level;
           m.transition = 0;
@@ -426,7 +471,7 @@ export class Army implements ClientModule {
         const distant = m.alive && m.distance > far - 3;
         // Opaque front-to-back drawing lets early depth rejection skip most of the rear ranks.
         // Fading meshes and damaged shields join the cutout pass.
-        const cutout = distant || m.transition < 1 || (outfit.shieldAt >= 0 && (m.shield !== 15 || (mask !== 15 && mask !== 0)));
+        const cutout = distant || veiled || m.transition < 1 || (outfit.shieldAt >= 0 && (m.shield !== 15 || (mask !== 15 && mask !== 0)));
         const list = cutout ? c.cards : c.solid;
         const tag = m.slot | (cutout ? 32768 : 0);
         if (!list.add(tag, level, outfit.solid[level])) {
@@ -438,7 +483,7 @@ export class Army implements ClientModule {
           m.transition = 1;
         }
         if (level <= 1) c.cards.add(m.slot, level, outfit.cards[level]);
-        m.fade = 0;
+        m.fade = veiled ? m.veil : 0;
         if (distant) {
           m.fade = (m.distance - far + 3) / 3;
           this.ranks.add(m, m.fade);
@@ -458,7 +503,7 @@ export class Army implements ClientModule {
           }
         }
         // Whoever stirs a pot has laid his weapon aside.
-        const aside = m.alive ? seat >= FIRST_LIFE : m.aside;
+        const aside = m.alive ? seat >= FIRST_LIFE && !armed(seat) : m.aside;
         if (aside !== m.aside) {
           m.aside = aside;
           for (const k of [outfit.heldAt, outfit.shieldAt])

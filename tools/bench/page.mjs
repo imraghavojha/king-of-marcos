@@ -13,6 +13,8 @@ export const arguments_ = () => Object.fromEntries(process.argv.slice(2).join('\
 
 const LOCK = '/tmp/king-of-marcos-gpu.lock', LINE = '/tmp/king-of-marcos-gpu.line', INSIDE = '/tmp/king-of-marcos-gpu.inside';
 const PICTURES_AT_ONCE = 3, OVERTAKE = 12 * 60_000;
+/** Longest turn, not counting time in which the guard has frozen the job. Films of real play need about six minutes. A page that hangs would keep everyone waiting. */
+const LONGEST = Number(process.env.GPU_TURN_MINUTES ?? 12) * 3;
 
 /** How much may run at once. tools/guard lowers it when the battery or the free space runs low; timings then wait, because their numbers would be wrong. */
 function allowance() {
@@ -37,7 +39,8 @@ async function living(folder) {
  */
 export async function takeTurn(kind = 'timing', patience = 3_600_000) {
   await mkdir(LINE, { recursive: true }); await mkdir(INSIDE, { recursive: true });
-  const name = `${Date.now()}_${process.pid}_${kind}`, started = Date.now();
+  // The line is in the order of these names. GPU_FIRST=1 is for checking a release that people wait for and for the films of docs/LOCOMOTION.md (one at a time, four minutes at most), and for nothing else.
+  const name = `${process.env.GPU_FIRST ? 0 : Date.now()}_${process.pid}_${kind}`, started = Date.now();
   await writeFile(join(LINE, name), '');
   // A killed run must not make everyone else wait.
   const leave = () => {
@@ -74,7 +77,13 @@ export async function takeTurn(kind = 'timing', patience = 3_600_000) {
     await new Promise((r) => setTimeout(r, 250));
   }
   await rm(join(LINE, name), { force: true });
-  const beat = setInterval(() => { const now = new Date(); utimes(LOCK, now, now).catch(() => {}); }, 20_000);
+  let beats = 0;
+  const beat = setInterval(() => {
+    const now = new Date(); utimes(LOCK, now, now).catch(() => {});
+    if (++beats < LONGEST) return;
+    console.error(`Stopped: this job had the GPU for ${LONGEST / 3} minutes and others are waiting. Does the page hang? Split long recordings, or set GPU_TURN_MINUTES.`);
+    quit();
+  }, 20_000);
   return async () => { clearInterval(beat); process.off('SIGTERM', quit); process.off('SIGINT', quit); leave(); };
 }
 

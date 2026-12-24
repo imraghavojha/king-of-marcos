@@ -1,0 +1,80 @@
+diff --git a/tools/lab/person.ts b/tools/lab/person.ts
+index 2c9c5904..8fb381c2 100644
+--- a/tools/lab/person.ts
++++ b/tools/lab/person.ts
+@@ -82,7 +82,7 @@ export function person(g: Game, seed: number, i = 0) {
+ 
+       const go = legs.play(s, i);
+       // Under water he looks where he swims.
+-      if (world.dive && (p.under || (p.swimming && go.pitch))) { camera.yaw = go.yaw; camera.pitch = go.pitch; return go; }
++      if (world.under && (p.under || (p.swimming && go.pitch))) { camera.yaw = go.yaw; camera.pitch = go.pitch; return go; }
+       const armed = !p.unarmed && kit.guns.some((w, k) => WEAPON_STATS[w].reload.length > 0 && (k === kit.slot ? p.ammo + p.reserve > 0 : kit.clips[k] + kit.spare[k] > 0));
+       // The seeker thinks in directions of the world.
+       const heading = go.yaw, way: [number, number] = [go.moveX * Math.cos(heading) - go.moveY * Math.sin(heading), -go.moveX * Math.sin(heading) - go.moveY * Math.cos(heading)];
+diff --git a/tools/lab/players.ts b/tools/lab/players.ts
+index 2660fc99..829bb290 100644
+--- a/tools/lab/players.ts
++++ b/tools/lab/players.ts
+@@ -7,8 +7,8 @@ import { newMotion, stepMovement } from '../../src/shared/movement.ts';
+ import type { PlayerState } from '../../src/shared/types.ts';
+ import { WEAPON_STATS } from '../../src/shared/weapons.ts';
+ import { courseState, route } from './route.ts';
+-import { Diver } from './dive.ts';
+-import { breathOf } from '../../src/shared/dive.ts';
++import { Swimmer } from './under.ts';
++import { breathOf } from '../../src/shared/under.ts';
+ 
+ const DEATH = ANIMS.indexOf('death'), DOG = UNITS.indexOf('dog');
+ export const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+@@ -58,8 +58,8 @@ export class Body {
+   private to: Vec3 | null = null;
+   private busy = 0;
+   private slot = 0;
+-  /** Only in a mission with `dive`. */
+-  diver?: Diver;
++  /** Only in a mission with `under`. */
++  swimmer?: Swimmer;
+   constructor(w: World, seed: number) { this.w = w; this.seed = (seed * 7919 + 13) % 2147483647; }
+   rnd() { return (this.seed = (this.seed * 16807) % 2147483647) / 2147483647; }
+   blank(s: Snapshot, i: number): InputFrame { const p = s.players[i]; return { seq: 0, moveX: 0, moveY: 0, yaw: p.yaw, pitch: 0, buttons: 0, weaponSlot: this.slot }; }
+@@ -94,12 +94,12 @@ export class Body {
+     const course = courseState(this.w), changed = course !== this.course;
+     if (changed) this.patience = 75;
+     if (moved || lost || changed || t < this.planned || (this.at >= this.points.length && t - this.planned > this.patience)) {
+-      const found = this.w.dive ? route(this.w, p, to, near, 40_000, 4, false, undefined, ((1 - breathOf(s.players[i], { breath: this.w.dive.full / 30 })) * this.w.dive.full) / 30) : route(this.w, p, to, near, 25_000);
++      const found = this.w.under ? route(this.w, p, to, near, 40_000, 4, false, undefined, ((1 - breathOf(s.players[i], { breath: this.w.under.full / 30 })) * this.w.under.full) / 30) : route(this.w, p, to, near, 25_000);
+       // No way through: thinking again at once gives the same answer. Try with the legs for a while.
+       this.patience = found.reached ? 75 : Math.min(600, this.patience * 2);
+       this.points = found.points; this.at = 1; this.planned = t; this.to = [...to]; this.course = course;
+     }
+-    if (this.w.dive) { const at = (this.diver ??= new Diver(this.w)).steer(f, s.players[i], this.points, this.at, t); if (at !== undefined) { this.at = at; this.since = t; return left; } }
++    if (this.w.under) { const at = (this.swimmer ??= new Swimmer(this.w)).steer(f, s.players[i], this.points, this.at, t); if (at !== undefined) { this.at = at; this.since = t; return left; } }
+     while (this.at < this.points.length && flat(p, this.points[this.at]) < 0.42 && Math.abs(p[1] - this.points[this.at][1]) < 1.6) this.at++;
+     let next = this.points[Math.min(this.at, this.points.length - 1)] ?? to;
+     if (this.smooth) for (let k = Math.min(this.at + 11, this.points.length - 1); k > this.at; k--) {
+diff --git a/tools/lab/route.ts b/tools/lab/route.ts
+index e2f19b91..14cb8b1e 100644
+--- a/tools/lab/route.ts
++++ b/tools/lab/route.ts
+@@ -1,10 +1,10 @@
+ import type { Vec3 } from '../../src/shared/types.ts';
+ import type { World } from '../../src/sim/world.ts';
+-import { airAt, lungs, PACE, waysHere } from './dive.ts';
++import { airAt, lungs, PACE, waysHere } from './under.ts';
+ 
+ // Half-metre search over the floors a player can stand on, with everything a player can do: steps, ledges, any drop, ladders and swimming.
+ // Began as tests/missions/b-path.ts, which only knows authored routes.
+-interface Node { p: Vec3; cost: number; rank: number; from?: Node; /** Seconds since his last air, in a mission with `dive`. */ held?: number }
++interface Node { p: Vec3; cost: number; rank: number; from?: Node; /** Seconds since his last air, in a mission with `under`. */ held?: number }
+ export interface Route {
+   points: Vec3[];
+   reached: boolean;
+@@ -73,7 +73,7 @@ export function route(w: World, from: Vec3, to: Vec3, near = 1.2, limit = 60_000
+   const course = courseState(w, true);
+   if (!grid || fresh || grid.course !== course || (grid.revision !== w.revision && ++grid.plans > 10) || grid.plans > 60) { grid = new Grid(); grid.revision = w.revision; grid.course = course; grids.set(w, grid); }
+   grid.plans++;
+-  const heap: Node[] = [], seen = new Set<number>(), dry = w.dive ? new Map<number, number>() : null, wet = !!dry && !airAt(w, from);
++  const heap: Node[] = [], seen = new Set<number>(), dry = w.under ? new Map<number, number>() : null, wet = !!dry && !airAt(w, from);
+   const left = (p: Vec3) => Math.hypot(p[0] - to[0], p[2] - to[2], (p[1] - to[1]) * 1.5);
+   const push = (p: Vec3, cost: number, before?: Node) => {
+     if (!Number.isFinite(p[1])) return;

@@ -3,9 +3,13 @@ import { releasePixels } from '../texture-array.ts';
 import { discardUploaded } from '../immutable.ts';
 import { tsl } from '../../render/tsl.ts';
 import { Mask } from './mask.ts';
-import { api,asClass,finish,perturb,sampleGround,shared,type Scans } from './finish.ts';
+import { api,asClass,finish,perturb,moved,sampleGround,shared,type Scans } from './finish.ts';
+import { dig } from './relief.ts';
+import { trodden as feetAt,troddenRange } from '../vegetation/trodden.ts';
+import { damp,greenAt,greenAtPlain,shadedAt,troddenAt } from './turf.ts';
+import { drained,inLot,nearestLot,slabTone } from './lots.ts';
 import { Arena,type Lane,type Piece } from '../arena.ts';
-const {attribute,cameraPosition,float,mix,positionLocal,positionWorld,texture,materialColor,vec2,vec3}=tsl;
+const {Fn,If,vec4,attribute,cameraPosition,float,mix,positionLocal,positionWorld,texture,materialColor,vec2,vec3}=tsl;
 import type { HeightField } from '../../../shared/height.ts';
 import type { ClientContext } from '../../core/context.ts';
 
@@ -13,10 +17,11 @@ import type { ClientContext } from '../../core/context.ts';
 // asphalt, poured walk, campus aggregate, ballast, wood, steel, water, tile.
 const colours = [0xab995e,0x65723f,0x75603e,0xb79c75,0x67533d,0x959051,0xa76443,0xbcae92,
   0x52514e,0xb7afa2,0xb7896d,0x796e68,0x736454,0x666563,0x467972,0xb8a691];
-const farPalette=colours.map(c=>new T.Color(c));
+const farPalette=colours.map(c=>new T.Color(c)),blend=new T.Color();
 const palette = Uint32Array.from(colours,c=>0xff000000|((c&255)<<16)|(c&0xff00)|(c>>16));
 export const span=(ctx:ClientContext)=>ctx.tier==='low'?32:ctx.tier==='medium'?48:64;
 
+interface Wanted {key:string;u:number;v:number;s:number;quad:boolean;/** Metres from the camera. */d:number}
 export class Land {
   private h:HeightField;
   private mask:Mask;
@@ -34,12 +39,14 @@ export class Land {
   private far:T.MeshStandardNodeMaterial;
   private near:T.MeshStandardNodeMaterial;
   private ppm:number;
+  /** Real depth in mud close to the camera, on High. */
+  private deep:boolean;
   private tile:number;
 
   constructor(ctx:ClientContext,h:HeightField,mask:Mask,tone:ArrayBuffer,detail:Scans,lows:Uint8Array){
     this.h=h; this.mask=mask; this.detail=detail;this.lows=lows;
     this.tile=span(ctx);
-    this.ppm=ctx.tier==='high'?20:16;
+    this.ppm=ctx.tier==='high'?20:16;this.deep=shared&&ctx.tier==='high';
     const g=h.fine;
     const base=Uint32Array.from(h.cover,i=>palette[i]);
     this.global=new T.DataTexture(new Uint8Array(base.buffer),g.width,g.height);
@@ -50,6 +57,7 @@ export class Land {
     releasePixels(this.global);
     this.global.needsUpdate=true;
     this.tone=new Uint8Array(tone);
+    damp.at=(x,z)=>{const i=Math.min(g.width-1,Math.max(0,Math.round((x-g.x)*.5)))+Math.min(g.height-1,Math.max(0,Math.round((z-g.z)*.5)))*g.width,t=Math.min(1,Math.max(0,(lows[i]/255-.12)/.48));return t*t*(3-2*t);};
     this.far=this.material(false);
     this.near=this.material(true);
     this.group.name='Survey and pavement';
@@ -81,7 +89,7 @@ export class Land {
     const hard=mask.r.greaterThan(.5);
     const paint=mask.b.smoothstep(.36,.69).mul(hard.select(1,0));
     const yellow=mask.g.mul(paint).smoothstep(.008,.021);
-    const coverage=mask.r.mul(255/64).clamp();
+    const ownCoverage=mask.r.mul(255/64).clamp();
     const code=mask.g.mul(255/42).round();
     const soft=hard.select(0,1);
     const stain=texture(this.detail.macro,p.mul(.052));
@@ -93,7 +101,17 @@ export class Land {
     const soilId=lo.greaterThanEqual(hi).select(
       weights.x.greaterThanEqual(weights.y).select(1,2),
       weights.z.greaterThanEqual(weights.w).select(3,4));
-    const terrainId=coverage.greaterThan(.02).select(soilId,0);
+    // Rain and dew turn bare patches of the turf to mud. It uses the soil blend that is there anyway, so it costs no further reads.
+    const soaked=shared?api.environment.wetness.smoothstep(.22,.8):float(0);
+    // Where people and horses went. Only close by, and only on ground that gives way.
+    const steps=Fn(()=>{const w=vec4(0).toVar();If(soft.greaterThan(.5).and(dist.lessThan(troddenRange*1.42)),()=>{w.assign(feetAt(p));});return w;})().toConst();
+    // Torn in lumps, in the same span in which the blades come out.
+    const torn=steps.x.add(wear.a.sub(.5).mul(.34)).add(stain.a.sub(.5).mul(.12)).smoothstep(.42,.8).mul(steps.x.smoothstep(.05,.3)).toConst();
+    const rained=soft.mul(soaked).mul(stain.a.mul(.72).add(wear.a.mul(.28)).add(soaked.mul(.07)).smoothstep(.5,.6)).mul(mask.g.smoothstep(.05,.5).mul(.25).oneMinus());
+    const mud=rained.max(torn).toConst();
+    // Below two hundredths nothing is blended, so mud may not be chosen there, or its edge shows as a dark line.
+    const terrainId=mud.greaterThan(ownCoverage.max(.02)).select(3,ownCoverage.greaterThan(.02).select(soilId,0));
+    const coverage=ownCoverage.max(mud);
     const hardId=mix(code.min(5).add(5),float(11),code.greaterThan(4.5).select(1,0));
     const wetBed=hardId.equal(11).and(hard).select(1,0);
     const baseId=hard.select(paint.greaterThan(.1).select(5,hardId),terrainId);
@@ -110,14 +128,18 @@ export class Land {
     const bank=asClass(baseId,9);
     const panel=vec2(p.x.add(p.y.mul(.58)),positionWorld.y.sub(p.y.mul(.18)));
     const finishUV=mix(rotated,panel,bank);
-    const tex=sampleGround(this.detail,finishUV,layer,inlay.add(walk).add(bank).clamp(),seam.lessThan(.43).or(soft.greaterThan(.5).and(coverage.greaterThan(.02)).and(coverage.lessThan(.985))));
+    // Bare wet soil has real depth close to the camera. Dry soil that feet have bared stays flat, or its edge would show as a crack.
+    const dug=this.deep?dig(this.detail,3,rotated,(m)=>vec2(m.x.sub(m.y.mul(.14)),m.y.add(m.x.mul(.14))),moved(this.detail,rotated),rained.max(torn.mul(soaked)).toConst(),dist):null;
+    const seen=dug?finishUV.add(vec2(dug.shift.x.sub(dug.shift.y.mul(.14)),dug.shift.y.add(dug.shift.x.mul(.14)))):finishUV;
+    const tex=sampleGround(this.detail,seen,layer,inlay.add(walk).add(bank).clamp(),seam.lessThan(.43).or(soft.greaterThan(.5).and(coverage.greaterThan(.02)).and(coverage.lessThan(.985))),finishUV);
     const soil=float(1).sub(seam.smoothstep(.08,.43));
     const ground=tex.ground;
     const meadow=soft.mul(terrainId.equal(0).select(1,0));
     const tuft=wear.a.mul(.76).add(stain.a.mul(.49)).sub(.58);
     const rows=rotated.y.mul(1.86).add(stain.a.mul(.62)).sin();
     const clipped=rows.mul(.091).mul(stain.r.smoothstep(.17,.62));
-    const footfall=mask.b.mul(6).clamp().mul(meadow);
+    const frayed=stain.a.sub(.5).mul(.5).add(wear.a.sub(.5)).toConst(),trodden=troddenAt(p,frayed).mul(meadow).toConst();
+    const footfall=mask.b.mul(6).clamp().mul(meadow).max(trodden).max(steps.x.smoothstep(.08,.45).mul(meadow));
     const patches=meadow.mul(tuft.mul(.75).add(clipped).sub(footfall.mul(.28)));
     const duff=soft.mul(terrainId.equal(1).select(1,0));
     const litter=wear.b.add(stain.a.mul(.52)).smoothstep(1.01,1.13).mul(meadow.add(duff).clamp());
@@ -131,8 +153,8 @@ export class Land {
     // At the scan midpoint (0.337, 0.242, 0.091) this produces the
     // olive midpoint of the grass blades, about (0.13, 0.17, 0.05).
     // The coverage ramp spans 1.6 m of a two-metre survey cell.
-    const rye=soft.mul(mask.g.add(overhang).smoothstep(.10,.90));
-    const olive=mix(vec3(.42,.65,.53),vec3(.35,.75,.57),stain.a);
+    const rye=soft.mul(mask.g.add(overhang).smoothstep(.10,.90)).mul(greenAt(p,frayed,climate.x.smoothstep(.12,.6).max(shared?shadedAt(p,positionWorld.y):float(0)))).mul(trodden.oneMinus()).mul(steps.x.smoothstep(.1,.5).oneMinus());
+    const olive=mix(vec3(.50,.65,.62),vec3(.44,.72,.64),stain.a);
     const palette=mix(vec3(1),olive,rye)
       .mul(mix(vec3(1),vec3(1.12,.81,.665),brick.mul(float(1).sub(band))));
     const tar=float(1).sub(mask.r.smoothstep(.67,.96)).mul(hard.select(1,0)).mul(asphalt);
@@ -144,23 +166,28 @@ export class Land {
       .mul(walk.add(brick).add(bank).clamp()).mul(float(1).sub(dist.sub(bank.mul(29)).smoothstep(6,25)));
     const gum=walk.add(brick).mul(hard.select(1,0)).mul(float(1).sub(mask.r.smoothstep(.66,.904)));
     const shoulder=gum.mul(.28).add(soil.mul(.45)).add(joint.mul(.65)).add(tar.mul(.39)).clamp(0,.7);
-    const mottled=albedo.mul(palette).mul(grit).mul(mottling).mul(patches.add(1));
+    const driven=inLot(p).mul(walk).mul(hard.select(1,0)).toVar();
+    const cast=mix(vec3(1),slabTone(finishUV.div(2.25)),driven);
+    const mottled=albedo.mul(cast).mul(palette).mul(grit).mul(mottling).mul(patches.add(1));
     const worn=mix(mottled,vec3(.28,.19,.108),sunken.mul(.57));
     const road=mix(worn,vec3(.2,.082,.026),litter.mul(.72)).mul(float(1).sub(shoulder))
       .mul(float(1).sub(wheel.mul(.09))).mul(mix(vec3(1),vec3(1.32,1.48,1.13),wetBed));
+    // Trodden mud: dark, with darker dips.
+    const mire0=mix(road,mix(vec3(.095,.066,.043),vec3(.105,.077,.052),soaked).mul(tex.c.a.mul(.9).add(.45)).mul(mottling),mud.mul(.8));
+    const mire=dug?mire0.mul(dug.shade).mul(dug.height.smoothstep(0,.75).mul(.45).add(.55)):mire0;
     const abrasion=wear.b.mul(.47).add(stain.a.mul(.42)).add(tex.c.a.mul(.28)).sub(wheel.mul(.08));
     const enamel=paint.mul(abrasion.smoothstep(.35,.55));
     const paintTone=mix(vec3(.72,.69,.596),vec3(.86,.51,.045),yellow).mul(wear.a.mul(.35).add(.79));
     const fade=dist.smoothstep(this.tile*1.67,this.tile*3.14);
-    mat.colorNode=mix(mix(road,paintTone,enamel),broad,fade).mul(macro).clamp(.02,.85);
+    mat.colorNode=mix(mix(mire,paintTone,enamel),broad.mul(soaked.mul(-.25).add(1)),fade).mul(macro).clamp(.02,.85);
     const gloss=relief.b.max(asphalt.mul(.69)).sub(tar.mul(.14)).sub(wheel.mul(.024)).sub(enamel.mul(.105));
     mat.roughnessNode=mix(gloss,float(.88),fade).clamp(.25,.98);
     mat.aoNode=relief.a.mul(float(1).sub(joint.mul(.45))).clamp(.38,1);
-    const height=tex.c.a.add(enamel.mul(.18)).sub(joint.mul(.49)).sub(climate.x.mul(.54)).clamp();
+    const height=(dug?mix(tex.c.a,dug.height,dug.deep):tex.c.a).add(enamel.mul(.18)).sub(joint.mul(.49)).sub(climate.x.mul(.54)).clamp();
     const bevel=vec2(enamel.dFdx(),enamel.dFdy()).mul(.095)
       .add(wear.rg.sub(.5).mul(meadow.mul(.53)));
-    mat.normalNode=perturb(relief.rg.sub(.5).mul(2).add(bevel),float(1).sub(fade).mul(1.23));
-    return finish(mat,height,.81,1);
+    mat.normalNode=perturb(relief.rg.sub(.5).mul(2).add(bevel).add(dug?vec2(dug.slope.x.negate(),dug.slope.y):vec2(0)),float(1).sub(fade).mul(mud.mul(1.1).add(1.23)));
+    return finish(mat,height,.81,1,mud.mul(.9).max(asphalt.mul(.55)).max(walk.add(brick).mul(.3).mul(driven.oneMinus())).max(soft.mul(coverage).mul(.5)),drained(p,driven));
   }
 
   private build(x:number,z:number,size:number,quad=false) {
@@ -187,7 +214,7 @@ export class Land {
       const az=Math.min(g0.height-1,Math.max(0,Math.round((v-g0.z)*.5)));
       const idx=ax+az*g0.width,tone=Math.min((g0.width>>2)-1,ax>>2)+Math.min((g0.height>>2)-1,az>>2)*(g0.width>>2);
       const id=h.cover[idx];
-      const rgb=farPalette[id];
+      const rgb=id===1?blend.copy(farPalette[0]).lerp(farPalette[1],greenAtPlain(u,v,damp.at(u,v))):farPalette[id];
       if(size===tile)weights.push(id===2?255:0,id===3||id===6?255:0,id===4?255:0,id===7?255:0);
       distant.push(rgb.r,rgb.g,rgb.b);
       basin.push(this.lows[idx]/255,this.tone[tone]/255);
@@ -225,38 +252,71 @@ export class Land {
     return {mesh,centre,local,stamp:this.tick};
   }
 
-  update(ctx:ClientContext){
+  /** The set of tiles for where the camera is now, while it is still being built. Until it is whole the last one stays. */
+  private next:{x:number;z:number;wanted:Map<string,Wanted>;missing:Wanted[]}|null=null;
+  /** Milliseconds a picture may spend on new ground. A tile takes about ten, so usually one is built and the rest wait. */
+  private readonly budget=6;
 
+  update(ctx:ClientContext){
     const {x,z}=ctx.camera.position;
     // Also while standing still: new buffers let go of their copies here.
     this.arena.update();
-    if(Math.hypot(x-this.lastX,z-this.lastZ)<1.4)return;
-    this.tick++;this.lastX=x;this.lastZ=z;
-    const tile=this.tile;
+    const moved=Math.hypot(x-this.lastX,z-this.lastZ);
+    // After a jump nothing that is there fits. What lies around the new place is built at once, the rest within a few pictures.
+    const jumped=moved>this.tile*3;
+    if(jumped||(!this.next&&moved>=1.4)){this.lastX=x;this.lastZ=z;nearestLot(x,z);this.next=this.plan(x,z,ctx.camera.far);}
+    const {next}=this;if(!next)return;
+    const until=performance.now()+(jumped&&Number.isFinite(moved)?0:Number.isFinite(moved)?this.budget:Infinity);
+    while(next.missing.length&&(performance.now()<until||(jumped&&next.missing[0].d<this.tile*2)))this.make(next.missing.shift()!);
+    if(next.missing.length&&!this.torn){if(jumped)this.torn=true;else return;}
+    this.show(next);
+    if(!next.missing.length){this.next=null;this.torn=false;}
+    this.arena.update();
+  }
+  /** After a jump: what is ready shows, although there are gaps farther out. */
+  private torn=false;
+
+  private plan(x:number,z:number,far:number){
+    const tile=this.tile,wanted=new Map<string,Wanted>(),missing:Wanted[]=[];
     const visit=(u:number,v:number,s:number)=>{
       const d=Math.hypot(Math.max(0,u-x,x-u-s),Math.max(0,v-z,z-v-s));
-      if(d>ctx.camera.far+100)return;
-      const quad=s>tile*2 && d<s*1.7 && d>=s*.85 && d+s*1.415<ctx.camera.far+100;
+      if(d>far+100)return;
+      const quad=s>tile*2 && d<s*1.7 && d>=s*.85 && d+s*1.415<far+100;
       if(s>tile&&d<s*1.7&&!quad){
         const r=s/2;
         visit(u,v,r);visit(u+r,v,r);visit(u,v+r,r);visit(u+r,v+r,r);
         return;
       }
-      const key=u+','+v+','+s+(quad?'q':'');
-      let t=this.cache.get(key);
-      if(!t) this.cache.set(key,t=this.build(u,v,quad?s/2:s,quad));
-      if(t.local&&d<tile*.86&&t.local.image.width<(tile+2)*this.ppm){
-        // A tile first seen at the horizon must gain near detail on approach.
-        const full=this.mask.page(u,v,this.ppm);
-        t.local.dispose();
-        releasePixels(full);
-        t.local=full;
-        (t.mesh!.material as T.MeshStandardNodeMaterial).map=full;
-      }
-      t.stamp=this.tick;if(t.mesh)t.mesh.visible=true;else this.arena.show(t.piece??null,true);
+      const w:Wanted={key:u+','+v+','+s+(quad?'q':''),u,v,s,quad,d},t=this.cache.get(w.key);
+      wanted.set(w.key,w);
+      // A tile first seen at the horizon must gain near detail on approach.
+      if(!t||(t.local&&d<tile*.86&&t.local.image.width<(tile+2)*this.ppm))missing.push(w);
     };
     const root=tile*(tile===32?128:64);
     for(let j=-3;j<4;j++)for(let i=-3;i<4;i++) visit(i*root,j*root,root);
+    missing.sort((a,b)=>a.d-b.d);
+    return {x,z,wanted,missing};
+  }
+  private make({key,u,v,s,quad}:Wanted){
+    const t=this.cache.get(key);
+    if(!t){
+      const made=this.build(u,v,quad?s/2:s,quad);this.cache.set(key,made);
+      // Nobody sees it before its neighbours are there.
+      if(made.mesh)made.mesh.visible=false;else this.arena.show(made.piece??null,false);
+      return;
+    }
+    const full=this.mask.page(u,v,this.ppm);
+    t.local!.dispose();
+    releasePixels(full);
+    t.local=full;
+    (t.mesh!.material as T.MeshStandardNodeMaterial).map=full;
+  }
+  private show({x,z,wanted}:{x:number;z:number;wanted:Map<string,Wanted>}){
+    this.tick++;
+    for(const key of wanted.keys()){
+      const t=this.cache.get(key);if(!t)continue;
+      t.stamp=this.tick;if(t.mesh)t.mesh.visible=true;else this.arena.show(t.piece??null,true);
+    }
     for(const [k,t] of this.cache){
       if(t.stamp===this.tick)continue;
       if(t.mesh)t.mesh.visible=false;else this.arena.show(t.piece??null,false);
@@ -266,6 +326,5 @@ export class Land {
         this.cache.delete(k);
       }
     }
-    this.arena.update();
   }
 }

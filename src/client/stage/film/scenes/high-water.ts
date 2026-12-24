@@ -1,8 +1,39 @@
 import type { Vec3 } from '../../../../shared/types.ts';
+import { across } from '../../../../../content/missions/07-high-water/places.ts';
 import { ending, opening, take } from '../compose.ts';
+import * as T from 'three/webgpu';
+import { meadows, RISE, spread } from '../../../../../content/missions/07-high-water/basin.ts';
+import type { ClientContext } from '../../../core/context.ts';
+import type { SetPiece } from '../film.ts';
 
 // The men in both scenes are the real ones. They march in while the first one plays.
 const TURTLE: Vec3 = [474.1, -43.92, 115];
+
+/**
+ * The water for the lawns, once, while the mission loads. It is the river's own surface with the river's own material, so that it
+ * rises, falls, flows and gets rained on like the rest of it. Until then it lies under the grass and nobody sees it.
+ */
+export function lawns(_: T.Group, ctx: ClientContext): SetPiece {
+  const ground = ctx.level?.world.ground, river = ctx.scene.getObjectByName('Springs') as T.Mesh | undefined;
+  if (!ground) return {};
+  const { position, bed, index } = meadows(ground);
+  spread(ground);
+  if (!river || !index.length) return {};
+  const g = new T.BufferGeometry();
+  g.setIndex(index);
+  g.setAttribute('position', new T.Float32BufferAttribute(position, 3));
+  g.setAttribute('bed', new T.Float32BufferAttribute(bed, 1));
+  g.setAttribute('falls', new T.Float32BufferAttribute(new Float32Array(bed.length), 1));
+  g.computeVertexNormals();
+  g.computeBoundingSphere();
+  // The material lifts it. The picture must not lose it when that happens.
+  g.boundingSphere!.radius += RISE + 1;
+  const lake = new T.Mesh(g, river.material);
+  lake.name = 'Lake';
+  lake.receiveShadow = true;
+  ctx.scene.add(lake);
+  return {};
+}
 
 /** January 3. Rain on dry river. Somebody small has been left behind, and somebody steps over her. Then all of them do. */
 export const turtle = opening('High Water', [
@@ -10,11 +41,11 @@ export const turtle = opening('High Water', [
   take(3.8, { from: [477.4, -42.9, 113.5], to: [477.2, -42.2, 114], look: [471.6, -42.9, 98], lookTo: [471.4, -42.8, 97], lens: 34, lensTo: 38, hand: 1.3 }),
   // The four of them under the last trees. That is where the river should be.
   take(3.8, { from: [506, -36.1, 194.4], to: [505, -36.2, 192.4], look: [478, -40.6, 124], lens: 36, lensTo: 'wide', hand: 1 }),
-], { facing: 0.38, pitch: -0.03, grade: { stops: -0.1, saturation: 0.82, contrast: 1.26, vignette: 0.42 } });
+], { facing: 0.38, pitch: -0.03, dress: lawns, grade: { stops: -0.1, saturation: 0.82, contrast: 1.26, vignette: 0.42 } });
 
-/** Brown water, slow. Everything they had goes by. On the other bank a man empties a boot. */
+/** Brown water, slow. Half a bridge, and everything they had goes by under it. On the other bank a man empties a boot. */
 export const brown = ending([
-  take(6.8, { from: [478.6, -41.1, 106.5], to: [477.9, -41.2, 108.6], look: [470, -42.6, 97], lookTo: [467.5, -42.6, 101], lens: 40, lensTo: 'normal', hand: 0.8 }),
-  take(6, { from: [466, -41.3, 125.6], to: [465.5, -41.25, 124.8], look: [456.2, -40.95, 118.5], lens: 24, lensTo: 20, sharp: [456.1, -40.9, 118.4], range: 1.4 }),
-  take(5.6, { from: [481.5, -38.6, 141], to: [484, -36.4, 146], look: [464, -42, 112], lookTo: [464, -42, 100], lens: 42, lensTo: 'wide', hand: 0.6 }),
+  take(6.8, { from: across(13.6, -41, 4.6), to: across(13.2, -41.1, 2.6), look: across(1, -42.5, -9), lookTo: across(-1, -42.5, -3), lens: 40, lensTo: 'normal', hand: 0.8 }),
+  take(6, { from: across(-6.6, -41.4, 0.6), to: across(-6.9, -41.35, 0), look: across(-10.4, -41, -2.1), lens: 24, lensTo: 20, sharp: across(-10.5, -40.95, -2.2), range: 1.4 }),
+  take(5.6, { from: across(17, -39.6, 9), to: across(19.5, -37.6, 12), look: across(0, -42.2, -8), lookTo: across(-2, -42.2, -22), lens: 42, lensTo: 'wide', hand: 0.6 }),
 ], { grade: { saturation: 0.72, contrast: 1.2, vignette: 0.36 } });

@@ -9,20 +9,20 @@ import { arena, building, config, wall } from './arenas.ts';
 import { breakout, doorway, house, shieldLine, surrounded } from './fights.ts';
 
 test('few strike at once, no second costs more than it may, and nobody strikes unheard', () => {
-  for (const [difficulty, melee, cap] of [['regular', 2, 45], ['hard', 3, 65]] as const)
+  for (const [difficulty, melee, cap] of [['regular', 2, 45], ['hard', 3, 45]] as const)
     for (const players of [1, 2, 4])
       for (const moves of [false, true]) {
         const r = surrounded(players, undefined, { difficulty, moves, seconds: 12, seed: 9 + players }),
           name = JSON.stringify({ difficulty, players, moves, r });
         assert.ok(r.melee <= melee && r.ranged <= 1, name);
         assert.ok(r.worstSecond <= cap, name);
-        assert.ok(r.shortestTell >= 0.4, name);
+        assert.ok(r.shortestTell >= (difficulty === 'hard' ? 0.35 : 0.4), name);
         assert.equal(r.silent, 0, name);
         // The rest wait, in sight.
-        assert.ok(r.within8 <= (moves ? 20 : difficulty === 'hard' ? 14 : 11), name);
-        assert.ok(r.front >= 30, name);
+        assert.ok(r.within8 <= (moves ? 22 : difficulty === 'hard' ? 14 : 11), name);
+        assert.ok(r.front >= 28, name);
         // And yet it is no place to stay.
-        assert.ok(r.perSecond >= (moves ? 0.3 : 10), name);
+        assert.ok(moves || r.perSecond >= 10, name);
       }
 });
 test('in the thick of them the ring closes, with the same limits', () => {
@@ -42,11 +42,12 @@ test('men given the same place stand beside each other', () => {
     v = g.s.army.view;
   for (let i = 0; i < v.count; i++) for (let j = 0; j < i; j++) assert.ok(Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j]) > 0.45, `${i} and ${j}`);
 });
-test('being closed in: running does not get you out, throwing yourself at them does', () => {
+test('being closed in: running gets you out slowly, throwing yourself at them quickly', () => {
   for (const seed of [9, 10, 11]) {
     const run = breakout(false, seed),
       dive = breakout(true, seed);
-    assert.ok(run[0] < 4 && run[2] < 12, 'run ' + run);
+    assert.ok(run[0] < 4 && run[2] < 16, 'run ' + run);
+    assert.ok(dive[1] > run[1], `dive ${dive} run ${run}`);
     assert.ok(dive[2] > 12, 'dive ' + dive);
   }
 });

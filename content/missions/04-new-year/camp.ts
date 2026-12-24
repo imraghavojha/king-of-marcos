@@ -74,7 +74,7 @@ for (const [x, z] of [[35.4, 38], [35, 22], [22, -8], [-6, -4], [-20, 21], [-20,
 for (const [x, z, t] of [[33.2, 49.6, 1.3], [-18.6, 45, 4.5], [-17.4, 12, 4.9], [24, 66, 2.9]] as const) put('rack', x, z, t);
 for (const [x, z, t] of [[33, 3, 1.57], [33.4, -8.5, 1.57]] as const) put('pen', x, z, t);
 for (const [x, z] of [[36.2, 44], [31, 66], [-19, 28], [-31, 30], [20, -11], [-10, 71], [37.4, 19]] as const) put('barrels', x, z, roll() * 6);
-for (const [x, z, t] of [[-12.6, 38, 4.9], [-11.8, 17.4, 4.5]] as const) put('drums', x, z, t);
+for (const [x, z, t] of [[-12.4, 51.5, 5.3], [-11.8, 17.4, 4.5]] as const) put('drums', x, z, t);
 for (const [x, z, t] of [[28.4, 55.6, 0.2], [30, 55, 0.1], [29, 57, 0.4]] as const) put('crates', x, z, t);
 for (const [x, z, t] of [[29.6, 69, 0.3], [-5, 70, 1.2], [-34, 56, 1.5]] as const) put('trough', x, z, t);
 for (const [x, z, t] of [[14, 74, 1.5], [-20, 67, 0.4], [34, -15, 0.8], [-31, -14, 0.5], [21, 80, 0.2]] as const) put('wagon', x, z, t);
@@ -82,6 +82,8 @@ for (const [x, z, t] of [[36.6, 51, 0], [-34, 22, 0.4], [33, 80, 0.7], [-22, 78,
 // Inside: what the last fights left. A wagon somebody drove in and nobody drove out, and enough to trip over.
 for (const [x, z, t] of [[4, 40, 0.8], [20, 21, 2.2], [1, 22, 1.5]] as const) put('wreck', x, z, t);
 for (let k = 0; k < 13; k++) put((['lances', 'shields', 'arrows'] as const)[k % 3], RING.x + Math.cos(k * 2.399) * RING.rx * 0.82 * Math.sqrt((k + 1) / 13), RING.z + Math.sin(k * 2.399) * RING.rz * 0.82 * Math.sqrt((k + 1) / 13), k * 1.3);
+// Stakes against horses, where somebody has thought about it before. Everybody sees them on the way in.
+for (const [x, z, t] of [[25, 36, 0.9], [4.5, 14.5, 2.4], [12, 50, 0.2]] as const) put('stakes', x, z, t);
 // Linemen's pads, dragged in from the sleds. Three of them, propped where there is room to stand behind one.
 export const PADS: [number, number][] = [[15, 36], [8, 29], [18, 45]];
 for (const [x, z] of PADS) put('pad', x, z, 1.57);

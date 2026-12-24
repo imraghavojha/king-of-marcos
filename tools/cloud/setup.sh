@@ -2,6 +2,9 @@
 # Turns a fresh cloud machine (Ubuntu, a clone of this repository) into a working copy, and checks it.
 #   tools/cloud/setup.sh             simulation, lab, tests, content, code, campus models that are plain Python
 #   tools/cloud/setup.sh --models    also the model sources of all hero buildings, for a full build of the city
+#   tools/cloud/setup.sh --audio     also all finished sounds, voices and music
+#   tools/cloud/setup.sh --army      also Blender and the soldiers' build cache, in data/army: export ARMY_CACHE=$PWD/data/army
+#   tools/cloud/setup.sh --vehicles  also Blender, zsh and the vehicles' raw meshes
 #   tools/cloud/setup.sh --blender   also Blender, for scripts that import bpy
 #   --no-check                       leaves out the checks at the end
 # Run it again at any time: what is there already is kept. Written for README.md in this folder.
@@ -9,18 +12,18 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 [ "$(uname)" = Linux ] || { echo "This is for cloud machines. On the Mac everything is here already."; exit 1; }
 want=(core meshes) blender=no check=yes
-for a in "$@"; do case $a in --models) want+=(models);; --blender) blender=yes; want+=(blender);; --no-check) check=no;; *) echo "unknown: $a"; exit 2;; esac; done
+for a in "$@"; do case $a in --models) want+=(models);; --audio) want+=(audio);; --vehicles) blender=yes; want+=(vehicles blender);; --army) blender=yes; want+=(army blender);; --blender) blender=yes; want+=(blender);; --no-check) check=no;; *) echo "unknown: $a"; exit 2;; esac; done
 began=$SECONDS logs=$(mktemp -d) sudo=; [ "$(id -u)" = 0 ] || sudo=sudo
 say() { echo "[$((SECONDS - began)) s] $*"; }
 
 node -e 'const [a, b] = process.versions.node.split(".").map(Number); if (a < 22 || (a === 22 && b < 18)) { console.error("Node 22.18 or newer is needed, this is " + process.version); process.exit(1); }'
 
 # Files that belong on the Mac or in the release never go into a commit from here.
-for line in '*.glb' 'data/' 'node_modules' 'reports/' '.cloud-*'; do grep -qxF "$line" "$(git rev-parse --git-path info/exclude)" 2>/dev/null || echo "$line" >> "$(git rev-parse --git-path info/exclude)"; done
+for line in '*.glb' 'data/' 'node_modules' 'reports/' '.cloud-*' 'tools/city/heroes/arba-props/colour.bin' 'tools/city/heroes/arba-props/surface.bin'; do grep -qxF "$line" "$(git rev-parse --git-path info/exclude)" 2>/dev/null || echo "$line" >> "$(git rev-parse --git-path info/exclude)"; done
 
 system() {
   local need=()
-  for t in rsync zstd xz curl; do command -v $t > /dev/null || need+=(${t/#xz/xz-utils}); done
+  for t in rsync zstd xz curl zsh; do command -v $t > /dev/null || need+=(${t/#xz/xz-utils}); done
   [ $blender = no ] || need+=(libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 libgl1 libegl1)
   [ ${#need[@]} = 0 ] || { $sudo apt-get update -qq; DEBIAN_FRONTEND=noninteractive $sudo apt-get install -y -qq --no-install-recommends "${need[@]}"; }
 }
@@ -29,7 +32,7 @@ python() { python3 -c 'import numpy, PIL, scipy, shapely' 2> /dev/null || python
 
 # owner/name from the remote, whatever stands in front of it: cloud machines reach GitHub through a proxy.
 repo=${KOM_REPOSITORY:-$(git remote get-url origin | sed -E 's#\.git/?$##; s#/$##; s#^.*[:/]([^/:]+/[^/]+)$#\1#')}
-field() { node -p 'const f = require("./tools/cloud/inputs.json"); const x = f.files[process.argv[1]]; process.argv[2] === "release" ? f.release : x[process.argv[2]]' "$1" "$2"; }
+field() { node -p 'const f = require("./tools/cloud/inputs.json"); const x = f.files[process.argv[1]]; process.argv[2] === "release" ? x.release ?? f.release : x[process.argv[2]]' "$1" "$2"; }
 have() { [ "$(cat ".cloud-$1" 2> /dev/null)" = "$(field "$1" sha256)" ]; }
 fetch() {
   local key=$1 name sum id file n
@@ -64,8 +67,8 @@ unpack() {
 }
 for k in "${want[@]}"; do start "unpack-$k" unpack "$k"; done
 finish || exit 1
-# The release has newer copies of these two than git. They must not end up in a commit.
-git update-index --skip-worktree tools/city/heroes/arba-props/surface.bc7 tools/city/heroes/arba-props/colour.bc7
+# The release has newer copies of these than git. They must not end up in a commit.
+git update-index --skip-worktree tools/city/heroes/arba-props/surface.bc7 tools/city/heroes/arba-props/colour.bc7 tools/city/heroes/arba-props/library.bin
 if [ $blender = yes ]; then
   # Every script names the program where it is on the Mac.
   $sudo mkdir -p /Applications/Blender.app/Contents/MacOS; $sudo ln -sf /opt/blender/blender /Applications/Blender.app/Contents/MacOS/Blender

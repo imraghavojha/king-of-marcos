@@ -1,21 +1,26 @@
 import type { Game } from './index.ts';
 import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { anim as A, unit as U, counter } from './state.ts';
+import { standoff } from './space.ts';
 import { hurt } from './combat.ts';
 import { herdBodies } from './herd.ts';
+import { mayControl, reach, spared } from './control.ts';
 
 // Being surrounded is frightening because of what the others do, not because
 // of how fast health disappears. A few men strike. The rest close the ring, take
 // the way out, shove, grab and shout.
 
-/** melee and ranged: men winding up at one player at once. gap and shots: ticks between two starts. */
+/** melee and ranged: men winding up at one player at once. gap and shots: ticks between two starts.
+ * tell: how long every warning lasts. The same wounds on every level: hard asks for better decisions, it does not hit harder. */
 export const RULES = {
-  easy: { melee: 1, ranged: 1, perSecond: 30, gap: 38, shots: 110 },
-  regular: { melee: 2, ranged: 1, perSecond: 45, gap: 27, shots: 70 },
-  hard: { melee: 3, ranged: 1, perSecond: 65, gap: 16, shots: 42 },
+  easy: { melee: 1, ranged: 1, perSecond: 45, gap: 38, shots: 110, tell: 1.4 },
+  regular: { melee: 2, ranged: 1, perSecond: 45, gap: 27, shots: 70, tell: 1 },
+  hard: { melee: 3, ranged: 1, perSecond: 45, gap: 16, shots: 42, tell: 0.7 },
 } as const;
 export type Difficulty = keyof typeof RULES;
 export const rules = (g: Game) => RULES[g.s.difficulty];
+/** A warning of this many ticks on this level. Never under 0.35 s. */
+export const warned = (g: Game, ticks: number) => Math.max(11, Math.round(ticks * rules(g).tell));
 
 export interface Guard {
   /** Tick and amount of every counted wound of the last second. */
@@ -30,6 +35,11 @@ export interface Guard {
   until: number;
   /** No new shield wall against him before this tick. */
   wall: number;
+  /** The last tick at which something frightened those around him, and by how many metres it drives them back. See space.ts. */
+  scared?: number;
+  fear?: number;
+  /** How many stand packed in front of him, the way he wants to go. */
+  mass?: number;
 }
 export function guardOf(g: Game, p: PlayerState): Guard {
   return (g.s.guards[p.id] ??= { log: [], strike: 0, shot: 0, shove: 0, grab: 0, held: 0, until: 0, wall: 0 });
@@ -83,6 +93,8 @@ const press = new Float32Array(4 * 8),
   pushZ = new Float32Array(4);
 const at = (k: number, s: number) => ring[k * SECTORS + ((s + SECTORS) % SECTORS)];
 
+/** The way his feet want to take him, or nothing. */
+export const heading = (k: number) => [goalX[k], goalZ[k]] as const;
 /** After select: who stands where around each player, and what their bodies do to him. */
 export function crowdTick(g: Game) {
   const s = g.s,
@@ -156,7 +168,14 @@ export function crowdTick(g: Game) {
     for (let o = 0; o < 8; o++) {
       const n = press[k * 8 + o];
       if (n >= 0.9) bodies++;
-      crush |= (n < 0.9 ? 0 : n < 1.9 ? 1 : n < 2.8 ? 2 : 3) << (o * 2);
+      // Bodies slow him down to a crawl, and never stop him. Only arms round his neck do that.
+      // Against people in flight nobody gets on at all.
+      crush |= (n < 0.9 ? 0 : p.swept ? (n < 1.9 ? 1 : n < 2.8 ? 2 : 3) : n < 1.7 ? 1 : 2) << (o * 2);
+    }
+    if ((m.mass ?? 0) > 3 && (goalX[k] || goalZ[k])) {
+      const to = Math.round(Math.atan2(goalX[k], goalZ[k]) / (Math.PI / 4)) & 7,
+        slow = m.mass! > 6 ? 2 : 1;
+      for (const o of [to, (to + 1) & 7, (to + 7) & 7]) if (((crush >> (o * 2)) & 3) < slow) crush = (crush & ~(3 << (o * 2))) | (slow << (o * 2));
     }
     if (m.held) {
       const i = m.held - 1,
@@ -231,19 +250,14 @@ export function station(g: Game, i: number, k: number, q: Vec3, out: { x: number
   if ((gx || gz) && x * gx + z * gz > far * 0.3 && far < 4.2) {
     const across = -x * gz + z * gx,
       width = Math.max(-1.1, Math.min(1.1, across * 0.45)),
-      depth = 0.8 + (place >> 3) * 0.55;
+      depth = 1.7 + (place >> 3) * 0.55;
     out.x = gx * depth - gz * width - x;
     out.z = gz * depth + gx * width - z;
     out.pace = Math.min(5.2, 1 + Math.hypot(out.x, out.z) * 4);
     return;
   }
-  // Once there are enough of them they come right up to him, chest to chest.
-  let around = 0;
-  for (let o = 0; o < SECTORS; o++) if (at(k, o)) around++;
-  const tight = around >= 6;
-  let radius = (tight ? (place < 7 ? 0.92 : long ? 2.5 : 1.7) : long ? 2.7 : 1.75) + (place >> 3) * 0.8 + ((look >> 3) % 4) * 0.12;
-  // Somebody always leans in and back out again.
-  if ((s.time + look) % 96 < 13) radius -= 0.55;
+  // As close as they dare. See space.ts.
+  const radius = Math.max(standoff(g, k, i, x, z), long ? 2.6 : 0) + 0.05 + (place >> 3) * 0.8;
   const angle = Math.atan2(x, z) + (turn * WEDGE * 0.8);
   out.x = Math.sin(angle) * radius - x;
   out.z = Math.cos(angle) * radius - z;
@@ -260,15 +274,16 @@ export function crowdIn(g: Game, i: number, p: PlayerState, d: number) {
   if (d > 1.95 || a.delay[i] || p.vehicle !== null || p.health <= 0 || u === U.dog || u === U.cavalry || b.flags[i] & 8 || a.boss[i]) return false;
   const m = guardOf(g, p);
   let kind = 0;
-  if (s.time >= m.grab && !m.held && !b.shield[i] && u !== U.spearman && d < 1.7 && (goalX[g.playerIndex(p.id)] || goalZ[g.playerIndex(p.id)] || behind(p, b.x[i], b.z[i]))) {
+  if (s.time >= m.grab && !m.held && mayControl(g, p, i) && !b.shield[i] && u !== U.spearman && d < 1.7 && (goalX[g.playerIndex(p.id)] || goalZ[g.playerIndex(p.id)] || behind(p, b.x[i], b.z[i]))) {
     kind = GRAB;
     m.grab = s.time + 120;
-  } else if (s.time >= m.shove && (b.shield[i] || b.look[i] % 3 === 0)) {
+  } else if (s.time >= m.shove && !spared(g, p, i) && (b.shield[i] || b.look[i] % 3 === 0)) {
     kind = SHOVE;
     m.shove = s.time + 48;
   }
   if (!kind || g.world.covered(b.x[i], b.y[i] + 1, b.z[i], p.position[0], p.position[1] + 1, p.position[2])) return false;
-  a.press[i] = TELL;
+  a.press[i] = warned(g, TELL);
+  if (kind === GRAB) reach(g, p, i, a.press[i]);
   a.pressKind[i] = kind;
   a.target[i] = p.id;
   return true;
@@ -305,8 +320,8 @@ export function pressing(g: Game, i: number) {
     return true;
   }
   if (!a.press[i]) return false;
-  b.anim[i] = grab ? A.cheer : b.shield[i] ? A.shieldWall : A.thrust;
-  b.phase[i] = 1 - a.press[i] / TELL;
+  b.anim[i] = grab ? A.grab : A.shove;
+  b.phase[i] = 1 - a.press[i] / warned(g, TELL);
   if (--a.press[i]) return true;
   a.delay[i] = 26 + (b.look[i] % 20);
   if (d > (grab ? 1.6 : 2.15) || p.stance === 'dive' || Math.abs(b.y[i] - p.position[1]) > 1) {
@@ -325,7 +340,8 @@ export function pressing(g: Game, i: number) {
   return true;
 }
 
-const ROOM = 0.46;
+const ROOM = 0.46,
+  APART = [0, 1.2, -1.2];
 /** Two men never share one place, whatever they are doing. Eases them apart, never through a wall. */
 export function unstack(g: Game) {
   const a = g.s.army,
@@ -357,15 +373,20 @@ export function unstack(g: Game) {
           }
           const step = Math.min(0.06, (wide - d) * 0.35) / Math.max(0.01, Math.hypot(dx, dz));
           for (const [k, s] of [[i, step], [j, -step]]) {
-            const x = b.x[k] + dx * s,
-              z = b.z[k] + dz * s;
-            if (w.boxes.length || w.ground || w.lot) {
-              const y = w.groundHeight(x, z, b.y[k] + 0.4);
-              if (Math.abs(y - b.y[k]) > 0.4 || (b.flags[k] & 8 ? w.blocked(x, y, z, 0.42, 2.5) : w.blocked(x, y, z, 0.28, 1.66))) continue;
-              b.y[k] = y;
+            // Straight apart, or past whatever is in the way there. Two horses in a place too tight for one: any way out.
+            const tight = b.flags[k] & 8 && d < 0.3 && w.blocked(b.x[k], b.y[k], b.z[k], 0.42, 2.5);
+            for (const turn of APART) {
+              const x = b.x[k] + (dx * Math.cos(turn) + dz * Math.sin(turn)) * s,
+                z = b.z[k] + (dz * Math.cos(turn) - dx * Math.sin(turn)) * s;
+              if (w.boxes.length || w.ground || w.lot) {
+                const y = w.groundHeight(x, z, b.y[k] + 0.4);
+                if (Math.abs(y - b.y[k]) > 0.4 || (b.flags[k] & 8 && !tight ? w.blocked(x, y, z, 0.42, 2.5) : w.blocked(x, y, z, 0.28, 1.66))) continue;
+                b.y[k] = y;
+              }
+              b.x[k] = x;
+              b.z[k] = z;
+              break;
             }
-            b.x[k] = x;
-            b.z[k] = z;
           }
         }
       }
@@ -385,10 +406,13 @@ export function unstackPosed(g: Game) {
   if (chain.length < b.count) chain = new Int32Array(b.id.length);
   cells.clear();
   for (let i = 0; i < b.count; i++) {
-    if (!a.hp[i] || a.boss[i] || a.deck[i] || b.engine[i] || (a.rail[i] && !b.pose[i] && b.anim[i] === A.walk) || a.climb[i]) continue;
+    // A mass that presses mostly keeps itself apart (herd.ts, space.ts).
+    if (!a.hp[i] || (a.herd[i] && b.anim[i] !== A.idle && g.s.time % 24) || a.boss[i] || a.deck[i] || b.engine[i] || (a.rail[i] && !b.pose[i] && b.anim[i] === A.walk) || a.climb[i]) continue;
     const u = Math.floor(b.x[i] / 0.7),
       v = Math.floor(b.z[i] / 0.7),
-      room = b.pose[i] >= 7 ? 0.55 : b.pose[i] === 3 || !b.pose[i] ? 0.3 : 0;
+      // Not the stands, where they sit by the thousand and nobody moves.
+      // Who walks or runs along a way has a lane of his own (lanes.ts). A herd in flight has not.
+      room = b.pose[i] >= 6 ? (a.herd[i] ? 0.55 : 0) : 0.3;
     if (room)
       for (let m = u - 1; m <= u + 1; m++)
         for (let o = v - 1; o <= v + 1; o++)

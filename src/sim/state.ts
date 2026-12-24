@@ -18,6 +18,9 @@ import type { Wall } from './walls.ts';
 import type { Cast } from './front.ts';
 import type { Squad as Few } from './squad.ts';
 import type { Herd } from './herd.ts';
+import type { Control } from './control.ts';
+import { crewState } from './crew.ts';
+import type { BandState } from './bands.ts';
 
 export const LIMIT = 3000,
   ACTIVE = 800;
@@ -143,6 +146,10 @@ export interface Projectile {
 }
 export interface Inventory {
   frame: InputFrame;
+  /** The steps of this tick, when it is not just the one in `frame`. */
+  moves?: InputFrame[];
+  /** Until this tick whoever he drags may lag behind. */
+  late?: number;
   previous: number;
   slot: number;
   guns: WeaponId[];
@@ -202,10 +209,14 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
     difficulty: 'regular' as 'easy' | 'regular' | 'hard',
     // By player id.
     guards: {} as Record<number, Guard>,
+    /** For each player and contingent, by player id times 8 plus contingent. See manner.ts. */
+    hosts: {} as Record<number, import('./manner.ts').Host>,
     walls: {} as Record<number, Wall>,
     casts: {} as Record<number, Cast>,
     squads: {} as Record<number, Few>,
     herds: [] as Herd[],
+    controls: {} as Record<number, Control>,
+    bands: [] as BandState[],
     ways: {} as Record<number, Ways>,
     hp,
     players: [] as Snapshot['players'],
@@ -252,6 +263,8 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
       nextVolley: 0,
     },
     acts: {
+      /** The big moment of the current act. See big.ts. */
+      big: null as import('./big.ts').BigState | null,
       /** Acts whose done() has been seen false, so that a change means something. */
       open: [] as boolean[],
       beats: {} as Record<string, boolean>,
@@ -267,8 +280,22 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
       moodAt: 0,
       restUntil: 0,
       nextSpecial: 0,
-      /** Directions the last groups came from, in eighths of a turn. */
-      sides: [] as number[],
+      /** The last few encounters, newest at the end. See choice.ts. */
+      said: [] as import('./choice.ts').Said[],
+      /** When men who live here may next be given a plan. */
+      nextIdea: 0,
+      /** Since when there has been nothing new to send. 0: there is. */
+      dry: 0,
+      /** Encounters since the last rest. */
+      wave: 0,
+      /** By player: when somebody was last sent for him. */
+      turns: {} as Record<number, number>,
+      /** What authors have ordered and nobody has sent yet. */
+      asked: [] as { band: string; goal?: import('./choice.ts').Goal; from?: Vec3 | string; at: number }[],
+      /** One player and four. See crew.ts. */
+      crew: crewState(),
+      /** Last time a man was near a player, or a player was hurt. */
+      contactAt: 0,
       announced: [] as import('./director.ts').Announced[],
       gifts: [] as Vec3[],
       nextGift: 0,
@@ -313,6 +340,8 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
     baseline: 0,
     fired: [] as boolean[],
     objective: null as Snapshot['objective'],
+    /** Every signal so far. See told.ts. */
+    told: [] as NonNullable<Snapshot['told']>,
     next: '',
     checkpoint: false,
     retry: false,

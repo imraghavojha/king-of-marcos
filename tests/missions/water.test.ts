@@ -1,91 +1,577 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
+import type { MissionContext } from '../../src/sim/mission.ts';
 import { problems } from '../../src/sim/population.ts';
 import { levelFor } from '../../tools/lab/level.ts';
-import { MEN } from '../../content/missions/07-high-water/bed.ts';
-import { areas, DAM, wedges } from '../../content/missions/07-high-water/places.ts';
+import { startAt } from '../../src/lab/adapter.ts';
+import { bearerOf, companyOf, FILES, DEEP, MEN, NARROWS } from '../../content/missions/07-high-water/bed.ts';
+import { across, along, areas, BANK, DAM, damZ, onPool, WAGON, wedges } from '../../content/missions/07-high-water/places.ts';
+import { front } from '../../content/missions/07-high-water/dam.ts';
+import { SKIN } from '../../content/missions/07-high-water/drum.ts';
+import { first } from '../../content/missions/07-high-water/life.ts';
+import { BUS, PILE, POST, SAW, TOW } from '../../content/missions/07-high-water/posts.ts';
+import { onBank, pointer } from '../../content/missions/07-high-water/moment.ts';
+import { CLOSES } from '../../content/missions/07-high-water/course.ts';
+import { UNITS } from '../../src/shared/constants.ts';
+import { toWorld } from '../../src/shared/course.ts';
+import { launch } from '../../src/sim/combat.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 
-// Mission 7 on the real ground, because its river is the mission. One test for each way it can be played wrongly.
+// Mission 7 on the real ground, because its river is the mission. One test for each way it can be played, the wrong ones included.
 const level = await levelFor('07-high-water');
-function start(players = 1) {
-  return new Game({ seed: 5, mission: '07-high-water', players: Array.from({ length: players }, (_, id) => ({ id, name: '', character: 'raghav' as const })) }, level());
+const CREW = ['raghav', 'aadin', 'mohit', 'dhruv'] as const;
+const start = (players = 1, seed = 5) => new Game({ seed, mission: '07-high-water', players: Array.from({ length: players }, (_, id) => ({ id, name: '', character: CREW[id] })) }, level());
+const ctx = (g: Game) => g.runtime as unknown as MissionContext;
+const LAWN: Vec3 = [490, -41.2, 128], WEST: Vec3 = [440, -41.2, 90], FOOT: Vec3 = [464.2, -43.8, 47.4];
+interface How { at?: Vec3 | (Vec3 | undefined)[]; buttons?: number; until?(e: SimEvent[]): boolean; mortal?: true }
+/** Plays. Whoever has a place in `at` is held there. */
+function run(g: Game, seconds: number, { at, buttons = 0, until, mortal }: How = {}) {
+  const events: SimEvent[] = [], places = at && typeof at[0] === 'number' ? g.s.players.map((_, k) => [(at as Vec3)[0] + (k ? 0.5 * k : 0), (at as Vec3)[1], (at as Vec3)[2]] as Vec3) : ((at ?? []) as (Vec3 | undefined)[]);
+  for (let i = 0; i < seconds * 30; i++) {
+    g.s.players.forEach((p, k) => {
+      const spot = places[k];
+      if (spot) { p.position = [spot[0], g.world.groundHeight(spot[0], spot[2], spot[1] + 0.6), spot[2]]; p.velocity = [0, 0, 0]; }
+      if (!mortal) p.health = 100;
+      g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons });
+    });
+    events.push(...g.tick().events);
+    if (until?.(events)) break;
+  }
+  return events;
 }
-const LAWN: Vec3 = [490, -41.2, 128], WEST: Vec3 = [440, -41.2, 90];
-function run(g: Game, seconds: number, at?: Vec3, buttons = 0) {
+/** Plays as somebody does who wants to live: runs where the arrow points. Those in `idle` never touch anything. */
+function race(g: Game, seconds: number, { idle = [], jump, until }: { idle?: number[]; jump?: boolean; until?(e: SimEvent[]): boolean } = {}) {
   const events: SimEvent[] = [];
   for (let i = 0; i < seconds * 30; i++) {
-    const p = g.s.players[0];
-    if (at) { p.position = [at[0], g.world.groundHeight(at[0], at[2], at[1] + 0.6), at[2]]; p.velocity = [0, 0, 0]; p.health = 100; }
-    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons });
+    const to = pointer(ctx(g)), big = g.runtime.big;
+    g.s.players.forEach((p) => {
+      const base = { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: p.yaw, pitch: 0, weaponSlot: 0, buttons: 0 };
+      if (idle.includes(p.id)) g.input(p.id, base);
+      else if (p.use === 'work') g.input(p.id, { ...base, buttons: Button.use });
+      else if (to && Math.hypot(to[0] - p.position[0], to[2] - p.position[2]) > 0.6 && big !== 'gives') g.input(p.id, { ...base, yaw: Math.atan2(p.position[0] - to[0], p.position[2] - to[2]), moveY: 1, buttons: Button.sprint | (jump && big === 'bridge' && i % 9 === 0 ? Button.jump : 0) });
+      else g.input(p.id, base);
+    });
+    events.push(...g.tick().events);
+    if (until?.(events)) break;
+  }
+  return events;
+}
+const act = (g: Game) => g.runtime.id;
+const said = (events: SimEvent[], phase: string) => events.some((e) => e.type === 'mission' && e.phase === phase);
+const line = (events: SimEvent[], text: string) => events.some((e) => e.type === 'line' && e.id.includes(text));
+const steps = (events: SimEvent[]) => events.flatMap((e) => (e.type === 'mission' && e.phase.startsWith('big/') ? [e.phase.slice(4)] : []));
+const beside = (k: number): Vec3 => [wedges[k][0], -41.35, 44.6];
+const under = (k: number): Vec3 => [wedges[k][0], -43.4, 46.6];
+const living = (g: Game) => { let n = 0; for (let i = 0; i < MEN; i++) if (g.s.army.hp[i] > 0) n++; return n; };
+const ALL = ['pin', 'gives', 'run', 'swept', 'bridge', 'lookback', 'over'];
+const holdUse = (g: Game, at: Vec3 | (Vec3 | undefined)[], phase: string, seconds = 20) => run(g, seconds, { at, buttons: Button.use, until: (e) => said(e, phase) });
+/** Up on the pile: once, not held, because a second press would be a second timber. */
+const lift = (g: Game, at: Vec3 = [PILE[0], PILE[1], PILE[2]]) => { run(g, 0.3, { at }); const e = run(g, 0.1, { at, buttons: Button.use }); e.push(...run(g, 0.4, { at })); return e; };
+/** At the wheel, straight away from the dam, until the chain gives or the time is up. `pace` in metres per second, or all it has. */
+function tow(g: Game, seconds = 9, pace = Infinity, id = 0) {
+  const v = g.s.vehicles.find((o) => o.tag === 'gate')!, p = g.s.players[id], events: SimEvent[] = [];
+  p.position = [v.position[0], v.position[1], v.position[2] + 1.9]; p.velocity = [0, 0, 0];
+  for (let i = 0; i < 20 && p.vehicle === null; i++) { g.input(id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: i % 6 < 2 ? Button.use : 0 }); g.tick(); }
+  assert.equal(p.vehicle, v.id, 'not at the wheel');
+  for (let i = 0; i < seconds * 30 && !said(events, 'tow/out'); i++) {
+    g.s.players.forEach((q) => { if (q.id !== id) { q.position = [...LAWN]; q.velocity = [0, 0, 0]; } q.health = 100; });
+    g.input(id, { seq: g.s.time + 1, moveX: 0, moveY: Math.abs(v.speed) < pace ? 1 : 0, yaw: v.yaw, pitch: 0, weaponSlot: 0, buttons: 0 });
     events.push(...g.tick().events);
   }
   return events;
 }
-const act = (g: Game) => g.s.objective?.id;
-const said = (events: SimEvent[], phase: string) => events.some((e) => e.type === 'mission' && e.phase === phase);
-const beside = (k: number): Vec3 => [wedges[k][0], -41.35, 44.6];
-const inBed = (g: Game) => { let n = 0; for (let i = 0; i < MEN; i++) if (g.s.army.hp[i] > 0) n++; return n; };
+const leave = (g: Game, id = 0) => { for (let i = 0; i < 60 && g.s.players[id].vehicle !== null; i++) { g.input(id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: i % 8 < 2 ? Button.use : 0 }); g.tick(); } };
+const drums = (g: Game) => holdUse(g, [SKIN[0], SKIN[1], SKIN[2] - 1], 'drum/turns', 32);
+const ready = new Map<number, ReturnType<Game['save']>>();
+/** All three out, each its own way, and the drum beaten. Played once for each number of players. */
+function toPin(players = 1) {
+  const g = start(players);
+  if (!ready.has(players)) {
+    holdUse(g, beside(SAW), 'wedge0');
+    lift(g);
+    holdUse(g, beside(POST), 'wedge2');
+    tow(g);
+    leave(g);
+    run(g, 0.2, { at: LAWN });
+    assert.equal(act(g), 'drum');
+    drums(g);
+    run(g, 0.2, { at: LAWN });
+    ready.set(players, structuredClone(g.save()));
+  } else g.restore(structuredClone(ready.get(players)!));
+  assert.equal(act(g), 'water');
+  return g;
+}
+/** In front of the pin, with the moment begun. */
+function toMoment(players = 1) {
+  const g = toPin(players);
+  assert.ok(said(run(g, 14, { at: FOOT, until: (e) => said(e, 'big/pin') }), 'big/pin'), 'it did not begin');
+  return g;
+}
+/** The wave and its bridge are over: from here on the park is a lake, see water-lake.test.ts. */
+const finished = (e: SimEvent[]) => said(e, 'tide');
 
+// ---- The ground, and the men in it
 test('everybody has a place to stand, and the bed is full of men', () => {
   const g = start();
   assert.deepEqual(problems(g), []);
-  assert.equal(inBed(g), MEN);
+  assert.equal(living(g), MEN);
   run(g, 20);
-  assert.equal(inBed(g), MEN);
+  assert.equal(living(g), MEN);
+  const v = g.s.army.view;
+  for (let i = 0; i < MEN; i++) assert.equal(companyOf(bearerOf(companyOf(i))), companyOf(i));
+  assert.equal(new Set(Array.from({ length: MEN }, (_, i) => i).filter((i) => v.unit[i] === v.unit[bearerOf(0)])).size, MEN / (FILES * DEEP), 'one cloth for each company');
 });
-test('two wedges are enough, and the river takes everybody who stands in it', () => {
+test('a death among them runs through the files, and the hole closes', () => {
   const g = start();
-  assert.ok(said(run(g, 9, beside(1), Button.use), 'dam/jet1'));
+  run(g, 16);
+  const v = g.s.army.view, i = 24 * FILES + 3, near = Array.from({ length: MEN }, (_, k) => k).filter((k) => k !== i && Math.hypot(v.x[k] - v.x[i], v.z[k] - v.z[i]) < 2.2), was = near.map((k) => [v.x[k], v.z[k]]), at = [v.x[i], v.z[i]];
+  // Something small that goes off at his feet.
+  launch(g, 'grenade', [at[0], v.y[i] + 5, at[1]], [0, -60, 0], false, 400, 0, 'grenade', 1.6);
+  let far = 0;
+  const events: SimEvent[] = [];
+  for (let t = 0; t < 45; t++) { events.push(...run(g, 1 / 30)); far = Math.max(far, ...near.map((k, n) => Math.hypot(v.x[k] - was[n][0], v.z[k] - was[n][1]))); }
+  assert.ok(events.some((e) => e.type === 'soldierDeath'), 'nobody fell');
+  assert.ok(far > 0.2, `nobody moved, ${far.toFixed(2)} m`);
+  run(g, 8);
+  const back = near.filter((k, n) => g.s.army.hp[k] > 0 && v.pose[k] && Math.hypot(v.x[k] - was[n][0], v.z[k] - was[n][1]) < 0.3).length;
+  assert.ok(back >= near.length * 0.6, `${back} of ${near.length} stand where they stood`);
+});
+test('without its cloth a company runs, and only that one', () => {
+  const g = start(), { hp, fleeX, view: v } = g.s.army;
+  run(g, 16);
+  hp[bearerOf(4)] = 0;
+  const events = run(g, 9);
+  assert.ok(said(events, 'bed/breaks'));
+  const ran = (k: number) => Array.from({ length: FILES * DEEP }, (_, i) => k * FILES * DEEP + i).filter((i) => hp[i] > 0 && fleeX[i] > 0).length;
+  assert.ok(ran(4) > 18, `${ran(4)} of thirty ran`);
+  for (const k of [0, 1, 2, 3, 5, 6, 7, 8, 9]) assert.equal(ran(k), 0, `company ${k} ran as well`);
+  // They end up where the walls are close together, and one now and then gets out.
+  run(g, 45);
+  let there = 0, out = 0;
+  for (let i = 4 * FILES * DEEP; i < 5 * FILES * DEEP; i++) { if (hp[i] <= 0 || v.pose[i] === 7 || !v.pose[i]) { out++; continue; } if (fleeX[i] > NARROWS[0] - 2) there++; }
+  assert.ok(there > 12, `${there} at the walls, ${out} out`);
+});
+
+// ---- Ways to the last pin
+const quiet = (g: Game) => !g.s.counters['life/watch/over'] && !g.s.counters['life/gang/over'];
+test('the three pins, in every order: a leak, the drum stops, the wall groans, and the dam stands', () => {
+  for (const order of [[SAW, POST, TOW], [TOW, POST, SAW], [POST, TOW, SAW]]) {
+    const g = start(), told: string[] = [];
+    for (const k of order) {
+      if (k === TOW) { told.push(...tow(g).flatMap((e) => (e.type === 'mission' ? [e.phase] : []))); leave(g); }
+      else { if (k === POST) lift(g); told.push(...holdUse(g, beside(k), 'wedge' + k).flatMap((e) => (e.type === 'mission' ? [e.phase] : []))); }
+      told.push('|', ...run(g, 0.2, { at: LAWN }).flatMap((e) => (e.type === 'mission' ? [e.phase] : [])));
+    }
+    const name = order.join(), at = (cue: string) => told.indexOf(cue), out = order.map((k) => at('dam/jet' + k));
+    assert.ok(out.every((n) => n >= 0) && out[0] < out[1] && out[1] < out[2], name + ' ' + told.join(' '));
+    assert.ok(at('drum/stops') >= out[1] - 2 && at('drum/stops') < out[2], name + ': the drum');
+    assert.ok(at('dam/groan') > out[1], name + ': the wall');
+    assert.equal(act(g), 'drum', name);
+  }
+});
+test('the saw: low and still nobody sees him, sawing under the lamp he does', () => {
+  // Under the crown for two rounds of the man with the lamp. Only the buttons differ.
+  const under = (crouch: boolean, saws: boolean) => { const g = start(); const e = run(g, 60, { at: [wedges[SAW][0], -43.2, 46.6], buttons: (crouch ? Button.crouch : 0) | (saws ? Button.use : 0), until: (e) => said(e, 'watch/calls') || said(e, 'wedge0') }); return { g, e }; };
+  const still = under(true, false);
+  assert.ok(said(still.e, 'watch/leans') && !said(still.e, 'watch/calls') && quiet(still.g));
+  assert.ok(said(under(false, false).e, 'watch/calls'));
+});
+test('the post: a timber on the shoulder is a pass, and whoever has none is a stranger', () => {
+  const g = start(), gang = first('gang'), { hp, view: v } = g.s.army;
+  run(g, 2, { at: LAWN });
+  assert.ok(said(lift(g), 'plank/up/0'));
+  // Among them, for as long as he likes, and with their help in half the time.
+  const e = run(g, 6, { at: beside(POST) });
+  assert.ok(said(e, 'post/hold') && quiet(g) && !e.some((o) => o.type === 'playerHurt'));
+  const from = g.s.time;
+  assert.ok(said(holdUse(g, beside(POST), 'wedge2'), 'wedge2'));
+  assert.ok((g.s.time - from) / 30 < 7.5, `${(g.s.time - from) / 30} s`);
+  assert.ok([0, 1, 2].every((k) => hp[gang + k] > 0));
+  const h = start();
+  run(h, 1, { at: LAWN });
+  holdUse(h, beside(POST), 'wedge2', 3);
+  assert.ok(h.s.counters['life/gang/over'] !== undefined, 'three men looked on');
+  assert.ok(v.count > 0);
+});
+test('the post: a shot, and it is only a piece of wood', () => {
+  const g = start();
+  lift(g);
+  run(g, 1, { at: beside(POST), buttons: Button.fire });
+  assert.ok(g.s.counters['plank/0'] === undefined);
+});
+test('the bus: whoever creeps is held, whoever drives has it', () => {
+  const g = start(), bus = g.s.vehicles.find((o) => o.tag === 'gate')!, held = tow(g, 14, 2);
+  assert.ok(said(held, 'tow/taut') && !said(held, 'tow/out') && g.runtime.prop('wedge1')?.active);
+  assert.ok(Math.hypot(bus.position[0] - wedges[TOW][0], bus.position[2] - wedges[TOW][2]) < Math.hypot(BUS.at[0] - wedges[TOW][0], BUS.at[2] - wedges[TOW][2]) + 6.5, 'the chain is made of rubber');
+  const h = start(), events = tow(h);
+  assert.ok(said(events, 'tow/out') && said(events, 'dam/jet1') && !h.runtime.prop('wedge1')?.active);
+  // No bus any more. Then it is half a minute by hand.
+  const w = start();
+  run(w, 1, { at: beside(TOW) });
+  w.s.vehicles.find((o) => o.tag === 'gate')!.health = 0;
+  assert.ok(said(holdUse(w, beside(TOW), 'wedge1', 34), 'wedge1'));
+});
+test('the drum: nobody beats it before the wall stands, and once they have heard enough he may leave', () => {
+  const early = start(), g = start(), at: Vec3 = [SKIN[0], SKIN[1], SKIN[2] - 1];
+  run(early, 1, { at: LAWN });
+  assert.ok(!said(run(early, 20, { at, buttons: Button.use }), 'bigDrum'), 'too early');
+  for (const k of [0, 1, 2]) { g.runtime.activate(g.mission.props!.findIndex((p) => p.id === 'wedge' + k)); run(g, 0.2, { at: LAWN }); }
+  // Until they lean on it. Then he is interrupted for so long that they come back, and gives them the rest.
+  run(g, 25, { at: LAWN });
+  const beat = (seconds: number) => run(g, seconds, { at, buttons: Button.use });
+  assert.ok(!said(beat(6), 'drum/turns'));
+  assert.equal(act(g), 'drum');
+  run(g, 60, { at: LAWN });
+  assert.ok(!said(beat(7.9), 'drum/turns'), 'there is no room yet');
+  assert.ok(said(run(g, 25, { at: LAWN, until: (e) => said(e, 'drum/turns') }), 'drum/turns'), 'he had to stay');
+});
+test('the drum: they come past him on both sides, and nobody touches him', () => {
+  const g = start();
+  for (const k of [0, 1, 2]) { g.runtime.activate(g.mission.props!.findIndex((p) => p.id === 'wedge' + k)); run(g, 0.2, { at: LAWN }); }
+  run(g, 25, { at: LAWN });
+  const { fleeX, hp } = g.s.army, close = () => { let n = 0; for (let i = 0; i < MEN; i++) if (hp[i] > 0 && Math.hypot(g.s.army.view.x[i] - FOOT[0], g.s.army.view.z[i] - FOOT[2]) < 14) n++; return n; }, before = close();
+  assert.ok(before > 25, `${before} men lean on it`);
+  assert.ok(fleeX.length > MEN);
+  // Only those with the drum in their legs. The sergeant who comes for him is another matter.
+  const e = run(g, 32, { at: [SKIN[0], SKIN[1], SKIN[2] - 1], buttons: Button.use, until: (e) => { for (let i = MEN; i < hp.length; i++) hp[i] = 0; return said(e, 'drum/turns'); } });
+  assert.ok(said(e, 'drum/turns'));
+  assert.ok(close() < 6, `${close()} are still there`);
+  assert.ok(e.filter((o) => o.type === 'playerHurt').length < 3, `hurt ${e.filter((o) => o.type === 'playerHurt').length} times`);
+  // Let go in the middle of it, and they are back.
+  const h = start();
+  for (const k of [0, 1, 2]) { h.runtime.activate(h.mission.props!.findIndex((p) => p.id === 'wedge' + k)); run(h, 0.2, { at: LAWN }); }
+  run(h, 25, { at: LAWN });
+  run(h, 9, { at: [SKIN[0], SKIN[1], SKIN[2] - 1], buttons: Button.use });
+  run(h, 20, { at: LAWN });
+  assert.equal(act(h), 'drum');
+});
+test('all three out, and the dam stands until somebody pulls the pin', () => {
+  const g = toPin();
+  assert.ok(!said(run(g, 40, { at: LAWN }), 'dam/breaks'), 'it went while nobody was there');
+  assert.ok(!g.runtime.prop('pin')?.active);
+});
+test('from the mud as well as from the crown', () => {
+  const g = start();
+  assert.ok(said(holdUse(g, under(SAW), 'wedge0'), 'wedge0'));
+  assert.ok(said(holdUse(g, under(POST), 'wedge2'), 'wedge2'));
+});
+test('one stick, one pin, and never the last one before its time', () => {
+  const g = start(), bang = () => { launch(g, 'grenade', [464.2, -41.6, 46.6], [0, -30, 0], false, 400, 0, 'dynamite', 6); run(g, 5, { at: LAWN }); }, count = () => [0, 1, 2].filter((k) => !g.runtime.prop('wedge' + k)?.active).length;
+  run(g, 1, { at: [464, -41.35, 44.6] });
   assert.equal(act(g), 'dam');
-  assert.ok(said(run(g, 9, beside(0), Button.use), 'dam/groan'));
-  const events = run(g, 58, LAWN);
-  assert.ok(said(events, 'dam/breaks') && said(events, 'wave/after'));
-  assert.ok(inBed(g) < 20, `${inBed(g)} men are still alive`);
-  assert.equal(act(g), 'after');
-  assert.ok(said(run(g, 14, LAWN), 'complete'));
-});
-test('the third wedge does it at once', () => {
-  const g = start();
-  for (const k of [2, 1, 0]) run(g, 9, beside(k), Button.use);
-  assert.ok(said(run(g, 8, LAWN), 'dam/breaks'));
-});
-test('an explosion takes a wedge out, and whoever starts at the dam has skipped nothing', () => {
-  const g = start();
-  run(g, 1, [464, -41.35, 44.6]);
-  assert.equal(act(g), 'dam');
-  g.runtime.act({ blast: [464.2, -42.4, 46.4], radius: 6, kind: 'dynamite' });
-  assert.ok(said(run(g, 1, LAWN), 'dam/first') || g.runtime.used('wedge1'));
-  assert.equal(inBed(g) > MEN * 0.9, true);
+  bang();
+  assert.equal(count(), 1);
+  assert.ok(living(g) > MEN * 0.9);
+  bang();
+  assert.equal(count(), 2);
+  bang();
+  assert.equal(act(g), 'drum');
+  bang();
+  assert.ok(!said(run(g, 10, { at: LAWN }), 'dam/breaks'));
+  // In front of it, it does the same as a hand.
+  const h = toMoment();
+  launch(h, 'grenade', [464.2, -41.6, 46.6], [0, -30, 0], false, 400, 0, 'dynamite', 4);
+  assert.ok(said(run(h, 3), 'big/gives'));
 });
 test('left alone with one wedge out, the crew drives it back in', () => {
   const g = start();
-  run(g, 9, beside(2), Button.use);
+  holdUse(g, beside(SAW), 'wedge0');
   g.runtime.act({ spawn: { unit: 'engineer', at: areas.crown.center, group: 'crew', pose: 'work', fixed: true } });
-  assert.ok(said(run(g, 46, LAWN), 'dam/mended2'));
-  assert.ok(g.runtime.prop('wedge2')?.active);
-  assert.ok(said(run(g, 9, beside(2), Button.use), 'dam/jet2'), 'and it can be taken out again');
+  assert.ok(said(run(g, 46, { at: LAWN }), 'dam/mended0'));
+  assert.ok(g.runtime.prop('wedge0')?.active);
+  assert.ok(said(run(g, 10, { at: beside(SAW), buttons: Button.use }), 'dam/jet0'), 'and it can be taken out again');
 });
-test('the wave does not kill a player who is in its way', () => {
+test('whoever begins at the pin has skipped nothing', () => {
   const g = start();
-  for (const k of [2, 1, 0]) run(g, 9, beside(k), Button.use);
-  const p = g.s.players[0];
-  g.s.army.hp.fill(0);
-  p.position = [474, -44, 104];
-  p.health = 100;
-  for (let i = 0; i < 14 * 30; i++) { g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 }); g.tick(); }
-  assert.ok(p.health > 0, 'alive');
+  startAt(g, 'water');
+  run(g, 0.5);
+  assert.equal(act(g), 'water');
+  assert.ok([0, 1, 2].every((k) => g.runtime.used('wedge' + k)));
+  assert.equal(living(g), MEN);
 });
-test('a checkpoint puts the dam back', () => {
+
+// ---- Groups with an idea
+const bandOf = (g: Game, plan: string) => g.s.bands.find((b) => b.plan === plan);
+const alive = (g: Game, slots: number[], unit: string) => slots.filter((i) => g.s.army.hp[i] > 0 && UNITS[g.s.army.view.unit[i]] === unit);
+/** Two are out, the crew is on its way, and the player looks on from the lawn. */
+function toCrew(seed = 5) {
+  const g = start(1, seed);
+  holdUse(g, beside(SAW), 'wedge0');
+  lift(g);
+  holdUse(g, beside(POST), 'wedge2');
+  run(g, 90, { at: [480, -41.2, 70], until: () => !!bandOf(g, 'wedge')?.formed });
+  assert.ok(bandOf(g, 'wedge')?.formed, 'no crew came');
+  return g;
+}
+test('a repair crew puts the wedge back in', () => {
+  const g = toCrew(), events = run(g, 60, { at: [480, -41.2, 70], until: (e) => said(e, 'dam/mended0') });
+  assert.ok(said(events, 'band/wedge/drive') && said(events, 'dam/mended0'));
+  assert.ok(g.runtime.prop('wedge0')?.active);
+});
+test('without its hammers the crew is only some men', () => {
+  const g = toCrew(), { slots } = bandOf(g, 'wedge')!;
+  for (const i of slots) if (UNITS[g.s.army.view.unit[i]] === 'engineer') g.s.army.hp[i] = 0;
+  const events = run(g, 25, { at: [480, -41.2, 70] });
+  assert.ok(said(events, 'band/wedge/broken') && !said(events, 'dam/mended0'));
+});
+test('nobody hammers with a stranger beside him', () => {
+  const g = toCrew(), { slots } = bandOf(g, 'wedge')!, v = g.s.army.view;
+  run(g, 60, { at: [480, -41.2, 70], until: (e) => said(e, 'band/wedge/drive') });
+  let mended = false;
+  // Beside whichever of them is nearest to the hole, for longer than the work takes.
+  for (let n = 0; n < 130; n++) {
+    const man = alive(g, slots, 'engineer').sort((a, b) => Math.hypot(v.x[a] - wedges[0][0], v.z[a] - damZ) - Math.hypot(v.x[b] - wedges[0][0], v.z[b] - damZ))[0];
+    mended ||= said(run(g, 0.1, { at: [v.x[man] + 0.9, v.y[man], v.z[man]] }), 'dam/mended0');
+  }
+  assert.ok(!mended, 'he drove it in all the same');
+});
+test('a group goes on as before after a save', () => {
+  const g = toCrew();
+  run(g, 3, { at: [480, -41.2, 70] });
+  const again = start();
+  again.restore(structuredClone(g.save()));
+  const names = (e: SimEvent[]) => e.flatMap((q) => (q.type === 'mission' && /^band|^dam/.test(q.phase) ? [q.phase] : []));
+  const [a, b] = [g, again].map((q) => names(run(q, 45, { at: [480, -41.2, 70] })));
+  assert.ok(a.includes('dam/mended0'));
+  assert.deepEqual(b, a);
+});
+test('crossbows keep to their bank, shoot in volleys, and stop when the shield is down', () => {
+  const g = start();
+  startAt(g, 'bed');
+  const at: Vec3 = [481, -41.4, 100];
+  run(g, 40, { at, until: () => !!bandOf(g, 'bank')?.formed });
+  const b = bandOf(g, 'bank')!, v = g.s.army.view;
+  assert.ok(b?.formed, 'they never formed');
+  const events = run(g, 16, { at });
+  assert.ok(said(events, 'band/bank/volley'));
+  for (const i of b.slots) if (g.s.army.hp[i] > 0) assert.ok(v.x[i] < 468, `one of them is at ${v.x[i].toFixed(0)}, ${v.z[i].toFixed(0)}`);
+  for (const i of alive(g, b.slots, 'pavise')) g.s.army.hp[i] = 0;
+  assert.ok(said(run(g, 1, { at }), 'band/bank/broken'));
+});
+test('a company behind its cloth runs without it', () => {
+  const g = start();
+  startAt(g, 'bed');
+  const at: Vec3 = [480, -41.3, 118];
+  for (let i = 0; i < 50 && !bandOf(g, 'cloth')?.formed; i++) { run(g, 1, { at, buttons: i % 2 ? Button.fire : 0 }); }
+  const b = bandOf(g, 'cloth');
+  assert.ok(b?.formed, 'nobody came up the stairs');
+  for (const i of alive(g, b.slots, 'bearer')) g.s.army.hp[i] = 0;
+  assert.ok(said(run(g, 1, { at }), 'band/cloth/broken'));
+});
+
+// ---- The big moment
+test('pulled, run, taken, thrown on the bridge, over it, and quiet', () => {
+  const g = toMoment(), events = race(g, 110, { until: finished });
+  assert.deepEqual(steps(events), ALL.slice(1));
+  assert.ok(finished(events));
+  for (const cue of ['pin/out', 'dam/breaks', 'mast/falls', 'bridge/struck', 'wave/after']) assert.ok(said(events, cue), cue);
+  assert.ok(events.filter((e) => e.type === 'mission' && e.phase === 'dam/breaks').length === 1);
+  assert.ok(living(g) < 30, `${living(g)} of them are still alive`);
+  assert.ok(g.s.players[0].health > 0);
+});
+test('the reversal: the wave they made is the one that takes them, and the player with them', () => {
+  const g = toMoment();
+  const ever = new Set<number>();
+  let ahead = 0, riders = 0;
+  race(g, 60, { until: () => {
+    const v = g.s.army.view, p = g.s.players[0], me = along(p.position[0], p.position[2]).s;
+    if (g.runtime.big === 'run') { let a = 0; for (let i = 0; i < MEN; i++) if (g.s.army.hp[i] > 0 && g.s.army.fleeX[i]) { ever.add(i); if (g.s.army.fleeX[i] > me && g.s.army.fleeX[i] < me + 25) a++; } ahead = Math.max(ahead, a); }
+    if (p.stunt?.kind === 'swept' && me < 150) { let n = 0; for (let i = 0; i < MEN; i++) if (g.s.army.hp[i] > 0 && Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]) < 20) n++; riders = Math.max(riders, n); }
+    return g.runtime.big === 'bridge';
+  } });
+  assert.ok(ever.size > 250, `only ${ever.size} ran`);
+  assert.ok(ahead > 30, `only ${ahead} ran in front of him`);
+  assert.ok(riders > 15, `only ${riders} swam with him`);
+});
+test('nobody runs or swims inside somebody else', () => {
+  const g = toMoment(), v = g.s.army.view, long = new Map<number, number>();
+  let worst = 0;
+  race(g, 60, { until: () => {
+    if (g.s.time % 10 || (g.runtime.big !== 'run' && g.runtime.big !== 'swept')) return g.runtime.big === 'bridge';
+    for (let i = 0; i < MEN; i++) for (let j = i + 1; j < MEN; j++) {
+      const key = i * MEN + j;
+      if (g.s.army.hp[i] > 0 && g.s.army.hp[j] > 0 && Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j]) < 0.22 && Math.abs(v.y[i] - v.y[j]) < 0.5) { const n = (long.get(key) ?? 0) + 1; long.set(key, n); worst = Math.max(worst, n); } else long.delete(key);
+    }
+    return false;
+  } });
+  assert.ok(worst < 10, `two of them share a place for ${(worst / 3).toFixed(1)} s`);
+});
+test('whoever never moves gets there as well', () => {
+  const g = toMoment(), events = race(g, 120, { idle: [0], until: finished });
+  assert.deepEqual(steps(events), ALL.slice(1));
+  assert.ok(finished(events) && g.s.players[0].health > 0);
+});
+test('it takes somebody on the bank as well, and nobody stays on the road', () => {
+  const g = toMoment();
+  race(g, 40, { until: () => g.runtime.big === 'run' });
+  // Out of the bed, on the west lawn, as far as he could have got.
+  g.s.players[0].position = [454.5, -41.4, 66];
+  assert.ok(said(race(g, 20, { idle: [0], until: () => g.s.players[0].stunt?.kind === 'swept' }), 'big/swept'));
+  const h = toMoment();
+  race(h, 40, { until: () => h.runtime.big === 'run' });
+  h.s.players[0].position = [464, -40.4, 36];
+  const events = race(h, 8, { idle: [0] });
+  assert.ok(events.some((e) => e.type === 'brought') || h.s.players[0].stunt?.kind === 'swept');
+});
+test('the front stays behind whoever runs, and nobody wins the race', () => {
+  const g = toMoment();
+  let gap = Infinity, best = 0;
+  const events = race(g, 50, { until: () => { const p = g.s.players[0], { s } = along(p.position[0], p.position[2]); if (g.runtime.big === 'run' && !p.stunt && s < WAGON) gap = Math.min(gap, s - front(ctx(g))); if (g.runtime.big === 'run') best = Math.max(best, s); return g.runtime.big === 'swept'; } });
+  assert.ok(said(events, 'big/swept'));
+  assert.ok(gap > 6, `it was ${gap.toFixed(1)} m behind him`);
+  assert.ok(best > WAGON + 10 && best < 140, `caught at ${best.toFixed(0)} m`);
+});
+test('off the bridge and into the river: somebody has him by the collar', () => {
+  const g = toMoment();
+  race(g, 80, { until: () => g.runtime.big === 'bridge' });
+  run(g, 1);
+  // Short of the ramp.
+  const p = g.s.players[0], at = across(6.9, -42.4, 0);
+  p.position = at; p.velocity = [0, -2, 0]; delete p.stunt; p.stance = 'air';
+  const events = race(g, 12, { idle: [0], until: () => onBank(p) });
+  assert.ok(events.some((e) => e.type === 'stunt' && e.kind === 'hang'), 'he did not catch the end of it');
+  assert.ok(said(events, 'hand/ramp') && line(events, 'got you'), 'nobody took his hand');
+  // And in the middle of the pool, where no hand reaches.
+  const h = toMoment();
+  race(h, 80, { until: () => h.runtime.big === 'bridge' });
+  const q = h.s.players[0];
+  run(h, 1);
+  q.position = across(0, -43.6, 5); delete q.stunt;
+  assert.ok(race(h, 14, { idle: [0], until: () => onBank(q) }).length && onBank(q), 'he is still in it');
+});
+test('the bridge: a length that floats comes round to the ramp', () => {
+  const g = toMoment();
+  race(g, 80, { until: () => g.runtime.big === 'bridge' });
+  const course = g.world.course!, i = course.piece('adrift');
+  // How far down the river its ramp-side end is from the ramp.
+  const away = (t: number) => onPool(toWorld(course.poseAt(i, course.state.starts[i] + Math.round(t * 30)), [2, 0, 0])).v;
+  assert.ok(away(3.3) > 1.8, `it never was away, ${away(3.3).toFixed(2)} m`);
+  assert.ok(Math.abs(away(CLOSES)) < 1, `it does not come back, ${away(CLOSES).toFixed(2)} m`);
+});
+
+test('no patrol goes on with its round while the river takes the army', () => {
+  const g = toMoment(), v = g.s.army.view, rounds = () => g.s.acts.squads.filter((q) => !q.awake && q.going === 'walk' && v.z[q.first] > 30 && v.z[q.first] < 250 && along(v.x[q.first], v.z[q.first]).off < 90 && Array.from({ length: q.count }, (_, k) => q.first + k).some((i) => g.s.army.hp[i] > 0));
+  assert.ok(rounds().length > 0, 'there was none');
+  race(g, 80, { until: () => g.runtime.big === 'bridge' });
+  assert.equal(rounds().length, 0);
+});
+test('the ramp goes, and nobody who hangs from it goes under the river with it', () => {
+  // One grabs it in good time and is pulled up, one just before it slides. Both are on the bank afterwards.
+  for (const when of [7, 9.9]) {
+    const g = toMoment();
+    race(g, 80, { until: () => g.runtime.big === 'bridge' });
+    const course = g.world.course!, ramp = course.piece('ramp'), p = g.s.players[0], floor = -44.6;
+    const idle = (until: () => boolean, seconds: number) => { for (let i = 0; i < seconds * 30 && !until(); i++) { g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: p.yaw, pitch: 0, weaponSlot: 0, buttons: 0 }); g.tick(); assert.ok(p.position[1] > floor, `${when}: ${p.position} ${JSON.stringify(p.stunt)}`); } };
+    idle(() => g.s.time >= course.state.starts[ramp] + when * 30, 14);
+    p.stunt = { kind: 'hang', on: 0, u: 1.6, t: 0, n: 0, face: 0 }; p.stance = 'mantle'; p.velocity = [0, 0, 0];
+    idle(() => false, 9);
+    assert.ok(!p.stunt && (p.stance as string) === 'stand' && p.health > 0, `${when}: ${p.stance} ${JSON.stringify(p.stunt)}`);
+    assert.ok(onPool(p.position).u > BANK - 1.6, `${when}: ${p.position}`);
+    // Nor does the one who came to help.
+    assert.ok(onPool(ctx(g).person('ranger')!.position).u > BANK, String(ctx(g).person('ranger')!.position));
+    assert.ok(finished(race(g, 60, { until: finished })) || act(g) === 'tide', `${when}: it does not end`);
+  }
+});
+
+// ---- One to four
+test('four players: all three pins at once, all of them in the moment, and one who stays behind is brought along', () => {
+  const g = start(4);
+  // Three at three pins, one of them at the wheel: one after the other would have taken twice as long.
+  lift(g, [PILE[0], PILE[1], PILE[2]]);
+  const pulled = run(g, 14, { at: [beside(POST), beside(SAW), LAWN, LAWN], buttons: Button.use, until: (e) => said(e, 'wedge0') && said(e, 'wedge2') });
+  assert.ok(said(pulled, 'wedge0') && said(pulled, 'wedge2'), 'two at the same time');
+  assert.ok(said(tow(g, 9, Infinity, 2), 'dam/groan'));
+  leave(g, 2);
+  // One beats, three look on.
+  assert.ok(said(run(g, 32, { at: [LAWN, LAWN, LAWN, [SKIN[0], SKIN[1], SKIN[2] - 1]], buttons: Button.use, until: (e) => said(e, 'drum/turns') }), 'drum/turns'));
+  const began = run(g, 14, { at: [FOOT, [465.4, -43.8, 47.8], [463, -43.8, 47.8], LAWN], until: (e) => said(e, 'big/pin') });
+  assert.ok(said(began, 'big/pin'));
+  assert.ok(began.some((e) => e.type === 'brought' && e.player === 3));
+  const rest = race(g, 120, { idle: [2], until: finished });
+  assert.deepEqual(steps(rest), ALL.slice(1));
+  assert.ok(finished(rest));
+  assert.ok(g.s.players.every((p) => p.health > 0));
+});
+test('one can do all of it, and four are not asked to press at once', () => {
+  assert.equal(act(toPin(4)), 'water');
+});
+test('somebody joins in the middle of it', () => {
+  for (const when of ['run', 'swept', 'bridge']) {
+    const g = toMoment();
+    race(g, 80, { until: () => g.runtime.big === when });
+    assert.ok(g.join({ id: 1, name: '', character: 'aadin' }));
+    const events = race(g, 110, { until: finished });
+    assert.ok(finished(events), 'it did not end, joined at ' + when);
+    assert.ok(g.s.players.length === 2 && g.s.players.every((p) => p.health > 0), when);
+  }
+});
+
+// ---- Checkpoints
+test('saved and restored in the middle of every act, it ends the same way', () => {
+  const again = (g: Game, name: string) => {
+    const kept = g.save(), men = living(g);
+    run(g, 6);
+    g.restore(kept);
+    assert.equal(living(g), men, name);
+  };
+  const g = start();
+  run(g, 5);
+  again(g, 'rain');
+  run(g, 1, { at: areas.edge.center });
+  run(g, 2, { at: WEST });
+  assert.equal(act(g), 'bed');
+  again(g, 'bed');
+  holdUse(g, beside(SAW), 'wedge0');
+  assert.equal(act(g), 'dam');
+  again(g, 'dam');
+  assert.ok(!g.runtime.prop('wedge0')?.active && g.runtime.prop('wedge1')?.active);
+  lift(g);
+  again(g, 'timber');
+  assert.ok(g.s.counters['plank/0'] !== undefined);
+  holdUse(g, beside(POST), 'wedge2');
+  tow(g);
+  leave(g);
+  run(g, 0.2, { at: LAWN });
+  again(g, 'drum');
+  drums(g);
+  run(g, 0.2, { at: LAWN });
+  assert.equal(act(g), 'water');
+  again(g, 'water');
+  run(g, 14, { at: FOOT, until: (e) => said(e, 'big/pin') });
+  for (const step of ['pin', 'run', 'swept', 'bridge', 'lookback']) {
+    race(g, 80, { until: () => g.runtime.big === step });
+    race(g, 1.2);
+    again(g, step);
+    assert.equal(g.runtime.big, step);
+  }
+  assert.ok(finished(race(g, 60, { until: finished })));
+});
+test('a checkpoint puts the dam back, and the standard, and the bridge', () => {
   const g = start(), base = g.world.panelBase(DAM)!, stands = () => g.world.blocked(464, -43, 44.6, 0.3, 1.5);
-  run(g, 1, beside(1));
+  run(g, 1, { at: beside(1) });
   const save = g.save();
-  for (const k of [2, 1, 0]) run(g, 9, beside(k), Button.use);
-  run(g, 8, WEST);
+  g.restore(structuredClone((toPin(), ready.get(1)!)));
+  run(g, 14, { at: FOOT, until: (e) => said(e, 'big/pin') });
+  race(g, 100, { until: () => g.runtime.big === 'lookback' });
   assert.ok(!stands());
   g.restore(save);
-  run(g, 0.2, WEST);
+  run(g, 0.2, { at: WEST });
   assert.ok(stands() && g.world.hp[base] > 0);
-  assert.equal(inBed(g), MEN);
+  assert.equal(living(g), MEN);
+  assert.ok(g.s.course!.starts.every((t) => t === 0));
+  // Lower than with any wedge out. Only the rain has been at work.
+  assert.ok(g.s.flood!.drawdown > 2.4, String(g.s.flood!.drawdown));
+  assert.ok(g.world.groundHeight(...([across(0, 0)[0], across(0, 0)[2]] as [number, number]), -40) > -41.5, 'the bridge is not there');
+});
+test('dying in it costs seconds', () => {
+  const g = toMoment();
+  race(g, 80, { until: () => g.runtime.big === 'run' });
+  race(g, 1.5);
+  const p = g.s.players[0];
+  p.health = 0; p.stance = 'dead';
+  race(g, 1);
+  assert.equal(g.runtime.big, 'run');
+  assert.ok(p.health > 0 || g.s.players[0].health > 0);
+  assert.ok(finished(race(g, 110, { until: finished })));
 });

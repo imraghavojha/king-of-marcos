@@ -7,63 +7,16 @@ from rooms import BLACK, CHROME, OAK, STEEL, TEAL, WALNUT, words
 
 DARK, DECKING, COPING = "paint#2c2b2b", "concrete#dcc0a6@0.3", "ashlar#d9ccb4@0.3"
 AQUA, WICKER, MULCH = "canvas#8fc3c4@0.15", "canvas#8d857b@0.3", "planks#4b3527@0.6"
-SAIL, SAILGREY, GREEN, HEDGE = "canvas#33c3d2@0", "canvas#a8a199@0.2", "carpet#4a6436", "carpet#3f5630"
+SAIL, SAILGREY, GREEN = "canvas#33c3d2@0", "canvas#a8a199@0.2", "carpet#4a6436"
 
 
-def bush(m, x, y, z, r=0.5, c=HEDGE, n=7, seed=0, squash=0.85):
-    r2 = random.Random(seed)
-    m.ball((x, y, z + r * 0.55), r * 0.9, c, n, (1, 1, squash), 0.3, seed, True)
-    for k in range(4):  # Smaller mounds break up the outline
-        a = k * 1.7 + seed
-        m.ball((x + math.cos(a) * r * 0.55, y + math.sin(a) * r * 0.55, z + r * r2.uniform(0.6, 1.05)), r * r2.uniform(0.34, 0.5), (c, "carpet#5a7040")[k % 2], 5, (1, 1, 0.8), 0.4, seed + k, True)
-
-
-def hedge(m, a, b, z, w=0.7, h=0.8, seed=0):
-    L = math.dist(a, b)
-    n = max(2, round(L / 0.7))
-    for i in range(n):
-        t = (i + 0.5) / n
-        bush(m, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, z, h * 0.62, (HEDGE, "carpet#4c6438")[i % 2], 6, seed + i)
-
-
-def grass_tuft(m, x, y, z, seed=0, c="paint#b29a5e@0.2"):
-    r = random.Random(seed)
-    for i in range(9):
-        a, h, o = r.uniform(0, 6.28), r.uniform(0.5, 0.95), r.uniform(0.2, 0.5)
-        q, s = math.cos(a), math.sin(a)
-        for f in (1, -1):
-            m.poly([(x - s * 0.03, y + q * 0.03, z), (x + s * 0.03, y - q * 0.03, z), (x + q * o, y + s * o, z + h)][::f], c)
-
-
-def myrtle(m, x, y, z, seed=0, s=1.0):
-    """Crape myrtle as it stands in December: bare vase of trunks, a few rust leaves and seed heads."""
-    r = random.Random(seed)
-    bark = "paint#94816c@0.4"
-    for i in range(6):
-        a = i * 1.05 + r.uniform(-.2, .2)
-        p = (x + math.cos(a) * 0.12, y + math.sin(a) * 0.12, z)
-        q = (x + math.cos(a) * 0.55 * s, y + math.sin(a) * 0.55 * s, z + 1.7 * s)
-        m.rod(p, q, 0.045 * s, bark, 5, 0.03 * s, False)
-        for j in range(4):
-            b = a + r.uniform(-1, 1)
-            e = (q[0] + math.cos(b) * r.uniform(.3, .9) * s, q[1] + math.sin(b) * r.uniform(.3, .9) * s, q[2] + r.uniform(.8, 1.7) * s)
-            m.rod(q, e, 0.022 * s, bark, 4, 0.006, False)
-            for k in range(3):
-                    f = (e[0] + r.uniform(-.3, .3) * s, e[1] + r.uniform(-.3, .3) * s, e[2] + r.uniform(-.35, .2) * s)
-                    m.ball(f, r.uniform(0.07, 0.12), ("carpet#6e4a34", "carpet#7d6040", "carpet#5c5238")[(i + j + k) % 3], 4, (1.2, 1.2, 0.6), 0.6, i * 7 + j + k)
-
-
-def sago(m, x, y, z, s=1.0):
-    m.rod((x, y, z), (x, y, z + 0.45 * s), 0.2 * s, "lumber#6b5440@0.5", 8, 0.17 * s)
-    for i in range(14):
-        a = i * 2.4
-        t = 0.55 + (i % 3) * 0.22
-        c, d = math.cos(a), math.sin(a)
-        p = [(x, y, z + 0.45 * s), (x + c * 0.5 * s, y + d * 0.5 * s, z + (0.55 + t * 0.6) * s), (x + c * 1.0 * s, y + d * 1.0 * s, z + (0.3 + t * 0.55) * s)]
-        for u, v, w0, w1 in ((p[0], p[1], 0.04, 0.12), (p[1], p[2], 0.12, 0.02)):
-            quad = [(u[0] - d * w0, u[1] + c * w0, u[2]), (u[0] + d * w0, u[1] - c * w0, u[2]), (v[0] + d * w1, v[1] - c * w1, v[2]), (v[0] - d * w1, v[1] + c * w1, v[2])]
-            m.poly(quad, "paint#3f6a34@0.1")
-            m.poly(quad[::-1], "paint#355a2d@0.1")
+def bed(b):
+    """Which plants stand where. The vegetation draws them: tools/models/vegetation/planted.mjs reads the plants.json this saves."""
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "models/vegetation"))
+    from planting import Bed
+    return Bed(b.info["origin"], b.info["yaw"], b.info["slug"])
 
 
 def lounger(m):

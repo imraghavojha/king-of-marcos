@@ -42,3 +42,5 @@ The shell and the kinds of rooms are shared with A in `../west-kit/elliott.py`.
 - The upper floors hang on the outer walls alone, so the light walls between the rooms can all go without anything falling.
 - The stage says the height is 13.2 m: that is the lamp at the top of the promenade, not the house.
 - Trees inside the angular beds are not cleared. Change a bed and look whether its tree still stands in it.
+- Every west building runs `../west-kit/panes.py` over its finished model: windows show off-white blinds or nothing, never curtains. Glass that lies
+  flat cannot go through it; use paint there. `../west-kit/panes.ts` counts what the shader draws. `../west-kit/hung.py` finds boards and posters that cover a door or a window.

@@ -36,6 +36,10 @@ export const PartFlag = {
   drape: 1 << 24,
   /** Hidden below the belt by a skirted outer layer: drawn slimmer there, so a stride does not push plate through cloth. */
   under: 1 << 25,
+  /** With `under`: a cloak hangs over it, so only the back gives way, and up to the ribs. */
+  cloaked: 1 << 26,
+  /** Livery on this part is drawn in his second wool. */
+  homespun: 1 << 27,
   hidden: 0x80000000,
 } as const;
 
@@ -103,6 +107,20 @@ const SKIN_MEAN = [
   [0.834, 0.65, 0.54],
 ];
 
+/**
+ * Pieces made for one commander. The look keeps saying what a thing is (plate, a cap, a robe), because the simulation, the sound and
+ * the small renderer ask for that. Only here it becomes his own. A piece the pack does not have falls back to the ordinary one.
+ */
+type Own = Partial<Record<'helmet' | 'body' | 'arms' | 'over' | 'cloak' | 'feet', string>>;
+const OWN: Partial<Record<NonNullable<Look['boss']>, Own>> = {
+  champion: { helmet: 'champion', body: 'plateChampion', arms: 'plateChampion' },
+  king: { body: 'king', arms: 'king', cloak: 'king' },
+  herald: { helmet: 'herald', over: 'tabardHerald', cloak: 'herald' },
+  archivist: { helmet: 'archivist', body: 'archivist', arms: 'archivist', over: 'scapularArchivist', feet: 'felt' },
+};
+/** The Champion once he has lost horse, helm and one shoulder. */
+const BEATEN: Own = { helmet: 'championCap', body: 'plateChampion', arms: 'plateChampionBare' };
+
 export function dressUp(data: MotionData, look: Look): Outfit {
   const parts: Part[] = [],
     flags: number[] = [];
@@ -116,6 +134,11 @@ export function dressUp(data: MotionData, look: Look): Outfit {
     flags.push(flag | (part.morphBase >= 0 ? PartFlag.morph : 0));
     return parts.length - 1;
   };
+  const own: Own = look.pack === 'championFoot' ? BEATEN : ((look.boss && OWN[look.boss]) ?? {}),
+    piece = (kind: keyof Own, usual: string): string => {
+      const his = own[kind] && `${kind}_${own[kind]}`;
+      return his && data.part.has(his) ? his : usual;
+    };
   const closed = look.helmet === 'great' || look.helmet === 'bascinet',
     wrapped =
       look.helmet === 'hood' || look.helmet === 'coif' || look.helmet === 'leatherHood' || (look.aventail && look.helmet !== 'crown');
@@ -124,20 +147,21 @@ export function dressUp(data: MotionData, look: Look): Outfit {
   if (!wrapped && !closed && look.hairstyle !== 'bald' && bare) put(`hair_${look.hairstyle}`, PartFlag.cards | PartFlag.skull);
   if (!closed && look.beard !== 'none' && look.beard !== 'stubble')
     put(`beard_${wrapped && look.beard !== 'moustache' ? 'short' : look.beard}`, PartFlag.cards | PartFlag.jaw);
-  if (look.helmet !== 'none') helmetAt = put(`helmet_${look.helmet}`, PartFlag.helmet);
+  if (look.helmet !== 'none') helmetAt = put(piece('helmet', `helmet_${look.helmet}`), PartFlag.helmet | (look.helmet === 'cap' && !look.boss ? PartFlag.homespun : 0));
   if (look.aventail) put('helmet_coif');
   if (look.crest !== 'none') put(`crest_${look.crest}`, PartFlag.helmet);
   const body = look.body;
   if (look.over === 'hoodie') put('arms_hoodie');
-  else put(`arms_${look.arms}`);
+  else put(piece('arms', `arms_${look.arms}`));
   const skirted = look.over === 'surcoat' || look.over === 'tabard' || look.over === 'scapular' || look.over === 'apron';
-  put(`body_${body}`, PartFlag.drape | (look.over === 'surcoat' || look.over === 'scapular' ? PartFlag.under : 0));
+  put(piece('body', `body_${body}`), PartFlag.drape | (look.over === 'surcoat' || look.over === 'scapular' ? PartFlag.under : look.cloak ? PartFlag.under | PartFlag.cloaked : 0));
   put(`hands_${look.hands}`);
   put(`legs_${look.legs}`, skirted || body === 'robe' ? PartFlag.under : 0);
-  put(`feet_${look.feet}`);
-  if (look.over !== 'none') put(`over_${look.over}`, PartFlag.drape);
+  put(piece('feet', `feet_${look.feet}`));
+  if (look.over !== 'none') put(piece('over', `over_${look.over}`), PartFlag.drape | (look.cloak ? PartFlag.under | PartFlag.cloaked : 0));
   if (look.pads) put('pads');
-  if (look.cloak) put('cloak');
+  if (look.cloak) put(piece('cloak', 'cloak'));
+  if (look.scarf) put('scarf');
   if (look.shield !== 'none') shieldAt = put(`shield_${look.shield}`, PartFlag.shield);
   if (look.held !== 'none') heldAt = put(HELD_PART[look.held] ?? `held_${look.held}`, PartFlag.held);
   if (look.pack !== 'none') put(`pack_${look.pack}`);
@@ -175,6 +199,8 @@ export function dressUp(data: MotionData, look: Look): Outfit {
   });
   dress[41] = (tint[0] | (tint[1] << 8) | (tint[2] << 16) | (skinLayer << 24)) >>> 0;
   dress[42] = (byte(look.dirt) | (byte(look.wear) << 8) | (byte(look.rust) << 16) | (byte(look.tear) << 24)) >>> 0;
+  // A strap across the back, drawn by the material. Packs bring their own, and nobody wears one over a bare breastplate.
+  const slung = look.pack === 'none' && !look.cloak && look.over !== 'hoodie' && look.over !== 'mattress' && (look.body !== 'plate' || look.over !== 'none') && (look.wear * 57.3) % 1 < 0.6;
   const stubble = look.beard === 'none' ? 0 : look.beard === 'stubble' ? 0.55 : 0.85;
   dress[43] =
     (CHARGES.indexOf(h.device) |
@@ -183,12 +209,18 @@ export function dressUp(data: MotionData, look: Look): Outfit {
       (look.head << 17) |
       ((look.hairstyle === 'bald' ? 1 : look.hairstyle === 'receding' ? 2 : look.hairstyle === 'tonsure' ? 3 : 0) << 23) |
       ((helmetAt >= 0 && !bare ? 1 : 0) << 25) |
-      (look.scar << 26)) >>>
+      (look.scar << 26) |
+      ((slung ? 1 : 0) << 29) |
+      ((((look.wear * 173.1) % 1) < 0.5 ? 1 : 0) << 30)) >>>
     0;
   dress[44] = Math.floor((Math.sin(look.head * 91.7 + look.dirt * 1371 + look.wear * 733) * 0.5 + 0.5) * 0xffff) | (byte(look.age) << 16);
   // The low byte also picks the iris: above 0.55 it turns green or blue. Dark skin keeps brown eyes, and most others do too.
   const brown = ((look.skin >> 16) & 255) <= 0xb6 || (dress[44] & 0x300) !== 0;
   if (brown) dress[44] = (dress[44] & ~0xff) | Math.floor((dress[44] & 255) * 0.54);
+
+  // The top byte is polish. Whoever owns a harness, or his page, rubs it with sand and oil. A borrowed helmet stays black.
+  const polish = look.body === 'plate' || look.arms === 'plate' ? 0.62 + ((look.wear * 91.7) % 1) * 0.38 - look.dirt * 0.25 : 0.05 + ((look.wear * 91.7) % 1) * 0.3;
+  dress[44] = (dress[44] | (byte(look.boss ? 0.9 : polish) << 24)) >>> 0;
 
   const count = (cards: boolean) =>
     [0, 1, 2, 3].map((l) => parts.reduce((n, p, i) => n + (((flags[i] & PartFlag.cards) !== 0) === cards ? p.lods[l][1] : 0), 0));

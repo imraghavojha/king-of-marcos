@@ -23,9 +23,28 @@ Each man has an `unease` between 0 and 1. It jumps to 1 when he fights, runs or 
 All of it is worked out in `material.ts` from the bind pose, so it stays where it is when he moves, and from his own seed, so no two match.
 
 - **Mud** climbs to a line of his own around the knee, with lumps, a dark lip under its edge and a wet band above it. Drops thin out towards the chest. It is laid on from the front or the side, whichever the surface faces, and the two are scattered into each other.
-- **Cloth** takes long folds from the drape layer. Wool and linen get all of it, leather and quilting under a third. Hems are torn in the vertex stage by `look.tear`.
+- **Grain.** `fine` and `grit` come from the clods layer (`eye`), which uses the whole range. Never take a mask from the alpha of `leather`: it is flat (standard deviation 0.002), and until December 24 that turned every edge into fog. `blot` is the stain map of `paint`, spread out, because it is faint as well (0.057).
+- **Cloth.** The weave is read twice, the second time three times as coarse, which is what shows at 2 m. Folds from the drape layer hang from the belt down and are weak over the shoulders. Stains have a darker rim and are brown, not grey. Hems are torn in the vertex stage by `look.tear`.
+- **How a coat is made** is drawn from the bind pose within 11 m, on parts with `PartFlag.drape`: back seam, side seams, armholes, yoke, stitched hem, and up to three patches with whip stitches. Each is also a height in metres in `dented`, so it catches light. Lines are never thinner than a pixel, they fade. Bits 29 and 30 of dress word 43 are the strap across the back and which shoulder it hangs from. If the bind pose of a trunk piece moves, these move off the garment.
+- **Heads.** Shorn scalps use the fur layer for short hairs and are matt. The nape is red and dirty. Every fourth man has dried blood on his face.
+- **Colour** is in `CLOTHS`, `DYED` and `BRIGHT` in `src/shared/look.ts`: three cloths per contingent, one dark, one in its colour, one pale. Count a crowd with `refs/shots/army/crush/count.mjs`. The share of metal hats was kept, because armour follows the look.
 - **Under-layers** (`PartFlag.under`) are drawn up to 2.6 cm slimmer between hip and knee when a skirt covers them, so a stride does not push plate through cloth.
-- **Rim.** Against a low sun, wool and steel get a bright line on the sun's side. It reads the sun's shadow, so there is none indoors. Not on Low.
+- **Steel.** The top byte of dress word 44 is polish, high for whoever wears a breastplate or plate arms. It lowers roughness, tarnish, rust and soot. Dents are a height in metres, one at most per 17 cm cell, turned into a slope with screen derivatives, so they bend whatever the plate reflects. Below the horizon the renderer's reflection is one even colour, so the material adds a bright far edge, dark ground at his feet and legs of others. Dents, the mirrored ground and the bright edge against the sun are not on Low.
+- **Who wears it:** `HARNESS` in `src/shared/look.ts`. Combat goes by unit, not by the drawn kit.
+
+## Work in progress
+
+Seven points from the lead, December 24. The comparison is `node refs/shots/army/crush/crush.mjs <folder>`: he runs into 900 men, same seed and input every time, stills at fixed ticks. `PACK=<assets tree>` looks at a pack before it goes live. Backs at rest: `crush/backs.mjs` through `demo/stage.mjs`.
+
+1. Cloth from behind, 2. hair and heads, 3. colours by contingent: see above.
+   Sheet: `refs/shots/army/crush/sheet.jpg`. High, `army=press` (120 men close): 8.93 ms before, 9.54 ms after. Always shoot with `drs=0`: with a floating resolution the picture gets soft as soon as something else uses the GPU, and it looks like bad cloth.
+   Weak: Low has the seams but no relief, knees come through a skirt when a man kneels, cloak collars stand off in front, blood has not been judged at half a metre.
+4. Life before contact, and a real start: heads first, then weapons. Open. Clips exist (`life.py`), never judged in the game.
+5. `shock()` is called on explosions since December 24.
+6. Close-ups at half a metre: the man at the dryer (mission 1), the netter (mission 3). Open.
+7. Atlas for the lean renderer. Open.
+
+Hoods, apron, cloak, trunks and sleeves and the commanders Champion, king, Herald and Archivist come from a cloud session (branch `cloud/army-looks`, its STATUS.md says what is worn over what). Live since December 24. A commander's own pieces are in `OWN` in `outfit.ts`: `look.ts` keeps the ordinary kind (plate, cap, robe), because armour, sound and the small renderer ask for that. See them with `crush/lords.mjs` through `demo/stage.mjs`.
 
 ## Passive poses
 
@@ -53,7 +72,7 @@ The death renderer consumes the ordered shot, soldierHit, explosion and soldierD
 
 The render pose tracks incoming velocity. Close bodies inherit it, including velocity over a ledge or from a saddle. The hit adds translation, a push at the struck joint and a turn about the centre of mass. The three shotguns retain their close throw through 8 m. Shove, lift and rotation then taper together through 21 m. A distant hit can buckle the knees without launching the body. Armour reduces displacement. The combat material response already supplies plate sparks. Word 59 in the dress buffer stores the location and side of the most recent chest dent.
 
-The nearest eligible deaths in each batch take free physics slots up to 24 m. Active bodies keep their slots through landing, even if the camera moves. Overflow deaths and distant ranks use a prepared pose on a moving root. Belt-fed hits can end prone, on one shoulder or on the back, including after an immediate head collapse. Nearby prepared bodies use the same pile heights as the joint solver. One in eight eligible isolated torso hits beyond 8 m gets a slower seated reach. An active articulated body samples the local floor, nearby solid panels and water. It can catch a rail, push another body or make someone running through the pile stumble. Collisions are visual only. Resting bodies do not wake when scenery is later destroyed.
+The nearest eligible deaths in each batch take free physics slots up to 24 m. Active bodies keep their slots through landing, even if the camera moves. Overflow deaths and distant ranks use a prepared pose on a moving root. Belt-fed hits can end prone, on one shoulder or on the back, including after an immediate head collapse. Nearby prepared bodies use the same pile heights as the joint solver. One in eight eligible isolated torso hits beyond 8 m gets a slower seated reach. An active articulated body samples the local floor, nearby solid panels and water. It can catch a rail, push another body or make someone running through the pile stumble. Collisions are visual only. Resting bodies do not wake when scenery is later destroyed. On missions with moving ground (`level.world.course`) a body at rest follows its place in the simulation, without turning, and is hidden once that place has left the world (`Falls.ride`). Loose helmets there fall again when their floor goes.
 
 Contact sounds are emitted locally at the first landing of a weapon, shield or body, when a loose helmet bounces and when a body splashes. The callback receives the kind, world coordinates in metres and speed in metres per second. It returns no data. Save the unsubscribe function. The army never opens an audio device.
 

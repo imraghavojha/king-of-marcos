@@ -167,6 +167,19 @@ def made_canvas(m):
     return finish(0.86 + 0.18 * weave + 0.035 * slub + 0.05 * noise(83, 1, 8), 0.3 + 0.4 * weave + 0.05 * slub, 0.95 + 0 * weave, m, 0.0012, 0.8)
 
 
+def made_drywall(m):
+    """Painted gypsum board as in most Texan homes: flat drops of plaster, knocked down with a wide knife, under two coats of roller paint."""
+    drops = noise(101, 40, 150, power=0.6) + 0.5 * noise(102, 90, 260, power=0.4)
+    flat = np.clip((drops - 0.55) / 0.35, 0, 1)
+    flat = flat * flat * (3 - 2 * flat)
+    nap = noise(103, 150, 500, (1, 0.7), 0.3)
+    h = blur(0.35 + 0.4 * flat, 1.1) + 0.03 * nap
+    # The colour hardly changes. What one sees is light catching the edges, a little wear and the lanes of the roller.
+    lane = noise(104, 1, 9, (1, 0.12))
+    c = 1 + 0.006 * lane + 0.008 * noise(105, 1, 6) + 0.006 * (flat - flat.mean())
+    return finish(np.stack([c, c, c * (1 - 0.004 * lane)], -1), h, 0.86 + 0.02 * noise(106, 2, 40) - 0.04 * flat, m, 0.0011, 0.35)
+
+
 def made_steel(m):
     scratch = noise(91, 20, 500, (0.1, 1.5), 0.4)
     return finish(1 + 0.025 * scratch + 0.03 * noise(92, 1, 14), 0.5 + 0.04 * scratch, 0.38 + 0.07 * noise(93, 1, 20) + 0.03 * scratch, m, 0.0008, 0.5)
@@ -175,6 +188,7 @@ def made_steel(m):
 MADE = {
     "paint": made_paint, "lapSiding": made_lap, "boardBatten": made_batten, "shingle": made_shingle, "seamMetal": made_seam,
     "membrane": made_membrane, "ceilingTile": made_ceiling, "insulation": made_insulation, "canvas": made_canvas, "steel": made_steel,
+    "drywall": made_drywall,
 }
 
 
@@ -291,13 +305,45 @@ def build(layer):
     return blocks, raw, small
 
 
+def replace(layers, name, sheet):
+    at = next(i for i, layer in enumerate(layers) if layer["name"] == name)
+    blocks, raw, small = build(layers[at])
+    done = []
+    for key in ("a", "b"):
+        for size, first in ((1024, 0), (512, 1)):
+            path, start = OUT / ("low" if size == 512 else "medium/high") / f"{key}.bc7", 0
+            data = bytearray(path.read_bytes())
+            for level in range(first, LEVELS):
+                piece = blocks[key][level]
+                data[start + at * len(piece) : start + (at + 1) * len(piece)] = piece
+                start += len(layers) * len(piece)
+            if start != len(data):
+                raise SystemExit(f"{path} was built for other layers, build them all")
+            done.append((path, data))
+        path = OUT / "raw" / f"{key}.rgba"
+        data = bytearray(path.read_bytes())
+        data[at * len(raw[key]) : (at + 1) * len(raw[key])] = raw[key]
+        done.append((path, data))
+    for path, data in done:
+        part = path.with_suffix(path.suffix + ".part")
+        part.write_bytes(data)
+        part.replace(path)
+    if sheet:
+        z = np.sqrt(np.clip(1 - ((small["b"][..., :2] / 127.5 - 1) ** 2).sum(-1), 0, 1)) * 127.5 + 127.5
+        pair = np.concatenate([small["a"][..., :3], np.dstack([small["b"][..., :2], z])], 1)
+        Image.fromarray(pair.clip(0, 255).astype(np.uint8)).save(sheet, quality=90)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--sheet")
     parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("--only", help="replace this one layer in the finished files")
     args = parser.parse_args()
     layers = json.loads((ROOT / "src/client/world/buildings/palette.json").read_text())["layers"]
     OUT.mkdir(parents=True, exist_ok=True)
+    if args.only:
+        return replace(layers, args.only, args.sheet)
     with ProcessPoolExecutor(args.jobs) as pool:
         built = list(pool.map(build, layers))
     tiles = [(layer["name"], small["a"], small["b"]) for layer, (_, _, small) in zip(layers, built)]

@@ -23,11 +23,13 @@ export class Lens {
   step(s: Snapshot, p: PlayerState, look: readonly [number, number], events: readonly SimEvent[] = [], guide: ChaseCamera['guide'] = null): Eye {
     // `look` has already been drawn towards it. Here it only makes the lens wider and moves it back.
     this.camera.guide = guide && { ...guide, pull: 0 };
+    this.camera.army = s.soldiers;
     const { camera } = this, me = this, from = this.was ?? p.position, jump = Math.hypot(...p.position.map((v, i) => v - from[i])) > 2.5, [a, b] = this.was ? this.turned : look;
     const glass = { position: { fromArray() {} }, rotation: { set(pitch: number, yaw: number) { me.shown = [yaw, pitch]; } }, get fov() { return me.fov; }, set fov(v: number) { me.fov = v; }, updateProjectionMatrix() {}, updateMatrixWorld() {} } as never;
     // As in core/game.ts, react().
     for (const e of events) {
-      if (e.type === 'shot' && e.shooter === p.id) camera.shot(e.weapon, p.aiming);
+      if (e.type === 'brought' && e.player === p.id) look = [e.yaw, 0];
+      else if (e.type === 'shot' && e.shooter === p.id) camera.shot(e.weapon, p.aiming);
       else if (e.type === 'playerHurt' && e.player === p.id) camera.shake(Math.min(0.6, 0.15 + e.amount / 60));
       else if (e.type === 'explosion') camera.shake(Math.max(0, 0.9 - Math.hypot(...e.position.map((v, i) => v - p.position[i])) / (e.radius * 5)));
     }
@@ -51,6 +53,13 @@ export function project(eye: Eye, p: Vec3): [x: number, y: number, z: number] {
 }
 const world_ = (m: Matter, a: number, b: number, c: number): Vec3 => { const { r, middle: o } = m; return [r[0] * a + r[3] * b + r[6] * c + o[0], r[1] * a + r[4] * b + r[7] * c + o[1], r[2] * a + r[5] * b + r[8] * c + o[2]]; };
 const local = (m: Matter, p: Vec3): Vec3 => { const { r, middle: o } = m, x = p[0] - o[0], y = p[1] - o[1], z = p[2] - o[2]; return [r[0] * x + r[1] * y + r[2] * z, r[3] * x + r[4] * y + r[5] * z, r[6] * x + r[7] * y + r[8] * z]; };
+
+/** A box that is the top of a tower has a lower side inside the tower. What is in front of that is the tower itself, close by, and hides nothing. */
+function part(m: Matter, hit: Vec3): boolean {
+  if (!m.rest) return false;
+  const p = local(m, hit), near = Math.max(...m.half);
+  return p.every((v, k) => Math.abs(v) < m.half[k] + near) && m.rest.some(([a, b]) => p.every((v, k) => v > a[k] - 0.2 && v < b[k] + 0.2));
+}
 
 export interface Sight {
   /** Share of the rays to its near sides that arrive. */
@@ -83,7 +92,8 @@ export function sight(world: World, eye: Eye, player: PlayerState, m: Matter): S
       rays++;
       const d: Vec3 = [p[0] - eye.at[0], p[1] - eye.at[1], p[2] - eye.at[2]], far = Math.hypot(...d) || 1;
       // Its own walls and holes are part of it: whatever stops the ray inside the box is the thing itself.
-      if (solidRay(world, eye.at, [d[0] / far, d[1] / far, d[2] / far], far + 1) > far - 0.35) arrive++;
+      const stop = solidRay(world, eye.at, [d[0] / far, d[1] / far, d[2] / far], far + 1);
+      if (stop > far - 0.35 || part(m, eye.at.map((v, k) => v + (d[k] / far) * stop) as Vec3)) arrive++;
     }
   }
   bearings.sort((a, b) => a - b);
@@ -96,7 +106,7 @@ export function sight(world: World, eye: Eye, player: PlayerState, m: Matter): S
 }
 
 /** What one player got out of one step of a big moment. */
-export interface Seen { step: string; player: number; from: number; to: number; good: number; ticks: number; peak: number; around: number; busy: number; /** Only a place to look at: its size says nothing. */ point: boolean; worst: { tick: number; eye: Eye; sight: Sight; at: Vec3 } | null }
+export interface Seen { step: string; player: number; from: number; to: number; good: number; ticks: number; peak: number; around: number; busy: number; /** Ticks with weapons down. */ calm: number; /** Only a place to look at: its size says nothing. */ point: boolean; worst: { tick: number; eye: Eye; sight: Sight; at: Vec3 } | null }
 
 /** Watches the big moments on every player's screen. */
 export class Audience {
@@ -116,13 +126,15 @@ export class Audience {
       const key = `${m.step} ${i}`, view = sight(this.world, this.eyes[i], p, m);
       now.add(key);
       let seen = this.open.get(key);
-      if (!seen) this.open.set(key, (seen = { step: m.step, player: i, from: tick, to: tick, good: 0, ticks: 0, peak: 0, around: 0, busy: 0, point: !!m.point, worst: null, bad: -1 }));
+      if (!seen) this.open.set(key, (seen = { step: m.step, player: i, from: tick, to: tick, good: 0, ticks: 0, peak: 0, around: 0, busy: 0, calm: 0, point: !!m.point, worst: null, bad: -1 }));
       seen.to = tick; seen.ticks++;
       if (view.good) seen.good++;
       if (view.around) seen.around++;
       if (view.reached >= 0.6) seen.peak = Math.max(seen.peak, view.height);
+      // With weapons down people talk, and look, and nod. Whether that asks anything of him no machine can tell.
+      if (s.weaponsLowered) seen.calm++;
       // Where he is and where he was: whoever is carried or slides moves as well, although his legs don't.
-      if (paces[i] > 0.8 || p.stunt || events.some((e) => (e.type === 'shot' && e.shooter === p.id) || (e.type === 'playerHurt' && e.player === p.id))) seen.busy++;
+      else if (paces[i] > 0.8 || p.stunt || p.play || events.some((e) => (e.type === 'shot' && e.shooter === p.id) || (e.type === 'playerHurt' && e.player === p.id))) seen.busy++;
       // The picture for the report: from the middle of the step on, the one that shows the least.
       const bad = view.good ? 0 : 1 - Math.min(0.9, view.reached * view.height * 2) + Math.min(0.2, seen.ticks / 300);
       if (bad > seen.bad) { seen.bad = bad; seen.worst = { tick, eye: this.eyes[i], sight: view, at: [...p.position] }; }

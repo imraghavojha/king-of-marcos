@@ -67,10 +67,28 @@ function redraw(group: HTMLElement, choices: HTMLElement[]) {
   if (at >= 0) choices[at]?.focus();
 }
 
+/** The army on the interstate, from the end of the first day. Missing until it has been recorded, and then the menu is plain. */
+const PICTURE = import.meta.glob<string>('/assets/built/menu/title.{mp4,jpg}', { query: '?url', import: 'default', eager: true });
+
+function backdrop(): HTMLElement | null {
+  const film = PICTURE['/assets/built/menu/title.mp4'], still = PICTURE['/assets/built/menu/title.jpg'];
+  if (!film && !still) return null;
+  if (!film || pickTier() === 'low' || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const image = el('img', 'backdrop');
+    Object.assign(image, { src: still ?? '', alt: '' });
+    return image;
+  }
+  const video = el('video', 'backdrop');
+  Object.assign(video, { src: film, poster: still ?? '', muted: true, loop: true, autoplay: true, playsInline: true });
+  return video;
+}
+
 export function showMenu(ui: HTMLElement) {
+  const behind = backdrop();
+  if (behind) ui.append(behind);
   const screen = el('div', 'screen shade');
   const show = (...nodes: (Node | null)[]) => { screen.replaceChildren(el('div', 'menu', ...nodes)); screen.querySelector<HTMLElement>('input[type=text], .pick')?.focus({ preventScroll: true }); };
-  const home = () => show(el('h1', '', 'King of', el('br'), 'Marcos'), pick('Play', play), pick('Explore', explore), pick('Join', join), pick('Settings', () => { screen.replaceChildren(settingsPanel(home)); screen.querySelector<HTMLElement>('.pick')?.focus(); }), /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? pick('Lab', () => { location.search = '?lab'; }) : null);
+  const home = () => show(el('h1', 'name', 'KING OF', el('br'), 'MARCOS'), pick('Play', play), pick('Explore', explore), pick('Join', join), pick('Settings', () => { screen.replaceChildren(settingsPanel(home)); screen.querySelector<HTMLElement>('.pick')?.focus(); }), /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? pick('Lab', () => { location.search = '?lab'; }) : null);
   const play = () => {
     let chosen = CAMPAIGN.findLast(isOpen) ?? CAMPAIGN[0];
     const list = el('div', 'days');
@@ -141,7 +159,7 @@ export function pauseScreen(ui: HTMLElement, options: { resume(): void; code(): 
   const draw = () => {
     const code = options.code();
     const link = code ? `${location.origin}/?join=${code}` : '';
-    const copy: HTMLButtonElement | null = code ? pick(code, () => { void navigator.clipboard.writeText(link).then(() => { copy!.textContent = 'Link copied'; setTimeout(() => { copy!.textContent = code; }, 1500); }, () => {}); }) : null;
+    const copy: HTMLButtonElement | null = code ? pick(code, () => { if (!navigator.clipboard) { copy!.textContent = link; return; } void navigator.clipboard.writeText(link).then(() => { copy!.textContent = 'Link copied'; setTimeout(() => { copy!.textContent = code; }, 1500); }, () => {}); }) : null;
     screen.replaceChildren(el('div', 'menu', pick('Resume', options.resume), copy, pick('Settings', () => { screen.replaceChildren(settingsPanel(draw, true)); screen.querySelector<HTMLElement>('input')?.focus(); }), pick('Leave', () => { location.search = ''; })));
   };
   ui.append(screen);

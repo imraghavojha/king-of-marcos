@@ -17,6 +17,8 @@ export function indoors([X, , Z]: Vec3, more = 0) {
   const u = X - 2663.035, v = Z + 329.455, x = u * Math.cos(yaw) - v * Math.sin(yaw), depth = -u * Math.sin(yaw) - v * Math.cos(yaw);
   return x > -6.9 - more && x < 7 + more && depth > -9.8 - more && depth < 9.8 + more;
 }
+/** Metres into the house: 0 is the counter, the street is negative. */
+export const depthOf = ([X, , Z]: Vec3) => -(X - 2663.035) * Math.sin(yaw) - (Z + 329.455) * Math.cos(yaw);
 const mark = (x: number, z: number, radius = 1.6, up = 0): Area => ({ center: room(x, z, up), radius });
 const lot = (x: number, z: number, radius = 4): Area => ({ center: [x, -32.3, z], radius });
 /** On the road in front of the motel, with the violet sign at the end of a lane of men. */
@@ -24,7 +26,23 @@ export const start: Vec3 = [2737, -32.2, -400];
 export const campYaw = 2.13;
 const corner = (x: number, depth: number): [number, number] => { const [a, , b] = room(x, depth); return [a, b]; };
 export const starts: Vec3[] = [start, [2738.6, -32.2, -398.4], [2738.8, -32.2, -401.8], [2740.2, -32.2, -400]];
+// ---- Away from here. Mission 2 has come the other way along the same road.
+/** The taco place's own car, parked by the road with a violet sign on its roof. */
+export const delivery: Vec3 = [2684, -32.3, -394];
+export const deliveryYaw = 1.04;
+/** Two open bays beside the burger place. Metres along the one on the right, across it, and up. */
+export const washYaw = Math.atan2(0.293, -0.956);
+export const bay = (along: number, across = 0, up = 0): Vec3 => [2351.28 - 0.293 * along + 0.956 * across, -28.34 + up, -369.69 + 0.956 * along + 0.293 * across];
+/** Under the interstate there are pillars on -410: past them on the left. */
+export const way: Vec3[] = [[2660, -32, -408], [2625, -32, -411.5], [2590, -31.9, -414], [2562, -31.4, -415.5], [2520, -31.4, -415.5], [2480, -30.8, -411], [2450, -30.2, -410], [2420, -29.4, -406], [2388, -28.9, -403], [2366, -28.9, -399], bay(-20), bay(-9)];
+const street = (x0: number, z0: number, x1: number, z1: number, wide: number, y: number, height: number): Area => polygon([[x0, z0 - wide], [x1, z1 - wide], [x1, z1 + wide], [x0, z0 + wide]], y, height);
+
 export const areas = {
+  /** The road west, under the interstate and along the shops, and the yard round the wash. */
+  streetEast: street(2560, -411, 2700, -406, 24, -31.8, 3.5),
+  streetWest: street(2400, -404, 2560, -411, 24, -30.4, 3.5),
+  washYard: polygon([[2310, -418], [2400, -428], [2400, -380], [2372, -322], [2318, -322]], -28.4, 3),
+  wash: { center: bay(19), radius: 5 },
   // Ground of the acts. The camp is everything outside the four walls, and belongs to all of them.
   campLane: polygon([corner(-135, -10), corner(-135, 28), corner(-70, 25), corner(-40, 32), corner(-6.8, 32), corner(-6.8, -112), corner(-20, -118), corner(-92, -50)], -31.8, 2.8),
   campFront: polygon([corner(-6.8, -112), corner(-6.8, -9.9), corner(48, -9.9), corner(48, -55)], -31.8, 2.8),
@@ -33,6 +51,20 @@ export const areas = {
   hall: polygon([corner(-6.6, -9.8), corner(6.8, -9.8), corner(6.8, -0.2), corner(-6.6, -0.2)], -31.3, 1.9),
   back_rooms: polygon([corner(-6.6, 0.4), corner(6.8, 0.4), corner(6.8, 9.8), corner(-6.6, 9.8)], -31.3, 1.9),
   top: polygon([corner(-6.4, -9.4), corner(6.6, -9.4), corner(6.6, 9.4), corner(-6.4, 9.4)], -28, 1.4),
+  /** Hall and kitchen: whoever is in here is his guest, whichever door he took. */
+  indoors: polygon([corner(-6.7, -9.8), corner(6.9, -9.8), corner(6.9, 9.8), corner(-6.7, 9.8)], -31.3, 1.9),
+  /** The free end of the long bench, inside the door. */
+  seat: mark(-2.05, -8.35, 1.2),
+  /** Far enough in to see him: the hall without its doorways. */
+  guests: polygon([corner(-6.2, -8.4), corner(6.2, -8.4), corner(6.2, -0.6), corner(-6.2, -0.6)], -31.3, 1.9),
+  /** In front of the house and on its open side: from there nobody sees what happens inside. */
+  // Whoever stands there looks through the glass at the car park, and not at what comes through the roof.
+  windows: polygon([corner(-6.9, -10.1), corner(-4.9, -10.1), corner(-4.9, 0.4), corner(-6.9, 0.4)], -31.8, 2.8),
+  doorsteps: polygon([corner(-24, -48), corner(26, -48), corner(26, 14), corner(7.3, 14), corner(7.3, -10.1), corner(-24, -10.1)], -31.8, 2.8),
+  /** The middle of the long table. */
+  bowls: mark(-1.55, -4.6, 1.2),
+  /** What he writes in. It lies there when he is under the counter. */
+  book: mark(0.2, -2.1, 1.1, 0.6),
   cook: lot(2696, -408),
   kettle: lot(2698, -400),
   // Open asphalt between the truck and the way home, with nothing to stand behind.
@@ -111,6 +143,22 @@ export const boothSeats = { collapse: 1965, panels: [8, 9, 10, 17, 18, 19, 20, 7
 export const cases = { collapse: 1965, panels: [224, 74, 11, 22] };
 export const rack = { collapse: 1965, panels: [75] };
 
+/** The long table: four small ones in a row, a bench on the left, two on the right, and his own seat at the head. */
+export const HEAD: Vec3 = room(-1.55, -2.5, 1.25);
+export const BENCH = { left: -1.99, right: -1.11, from: -8.3, to: -2.95 };
+/** Where they stand after a restart, and where somebody comes in who was still outside. */
+export const beside: Vec3[] = [room(-2.05, -8.35), room(-0.75, -8.3), room(-3.3, -6.6), room(0.3, -5.2)];
+/** Later: against the wall by the counter, between two men who sit there. */
+export const GAP: Vec3 = room(1.8, -3.05);
+/** One, two and four. Three is the gap. */
+export const counted: readonly Vec3[] = [room(0.3, -6.1), room(3.25, -3.1), room(0.3, -3.1)];
+/** Where he has hung up her keys: on the wall by the counter, beside the man who counts his sacks. */
+export const HOOK: Vec3 = room(2.6, -0.9, 1.1);
+/** Tables and benches. They go over when everybody jumps up. */
+export const furniture = { collapse: 1965, panels: [8, 9, 10, 11, 17, 18, 19, 20, 21, 22] };
+/** The men on the roof who take the sign down for the king. */
+export const riggers: Vec3[] = [room(-2.2, -5.2, 3.6), room(-0.4, -4.6, 3.6), room(1.4, -5.4, 3.6), room(-1.3, -3.4, 3.6), room(0.7, -3.2, 3.6)];
+
 /** Everything outside the four walls. */
 export const camp = ['campLane', 'campFront', 'campSide', 'campBack'];
 
@@ -132,11 +180,49 @@ export const avenue: { at: Vec3; yaw: number; row: number }[] = [];
     }
   }
 }
+/** Four files of eight, a sergeant at the head of each, on the empty half of the car park. */
+export const company: { at: Vec3; yaw: number; n: number }[] = Array.from({ length: 32 }, (_, n) => {
+  const x = (n >> 3) * 1.7 - 2.5, z = (n % 8) * 1.15 - 4, c = Math.cos(campYaw), s = Math.sin(campYaw);
+  return { at: [2672 + x * c + z * s, -32.3, -392 + z * c - x * s], yaw: campYaw + Math.PI, n };
+});
 /** Cooking fires on parking spaces. */
 export const fires: [Vec3, number][] = ([['kettle', 0.9], ['fire', 0.9], ['brazier', 0.8], ['flood', 0.7], ['hill', 0.8], ['station', 0.7]] as const).map(([name, r]) => [[areas[name].center[0] + 1.2, areas[name].center[1], areas[name].center[2] + 0.8], r]);
 
-/** Where the eight sit and stand who eat while you talk, in the order in which they stop. */
-export const eaters: Vec3[] = ([[5, -7.2], [3.6, -4.8], [-3.7, -7.5], [-5.5, -4.5], [3.4, -8.4], [-3.7, -4.6], [4.6, -2.2], [-3.6, -1.2]] as const).map(([x, d]) => room(x, d));
+/** Where the eight sit and stand who eat while you talk, in the order in which they stop. The
+ * first two can be seen from every seat; the others are out of the way of what comes through the roof. */
+export const eaters: Vec3[] = ([[1.6, -7.2], [1.9, -3.4], [-5, -7.6], [-5.5, -4.5], [-5, -2.8], [-4.4, -8.8], [4.6, -2.2], [-3.6, -1.2]] as const).map(([x, d]) => room(x, d));
+
+// ---- Life. Ten small situations, see life.ts: where each of them is. Heights are the ground there, as the world has it.
+const at = (x: number, z: number, y: number): Vec3 => [x, y, z];
+/** So many metres from a place, along x and z of the world. */
+export const off = (p: Vec3, x: number, z: number, up = 0): Vec3 => [p[0] + x, p[1] + up, p[2] + z];
+export const speaker = { post: room(-11.2, 9, -0.13), front: room(-9.9, 9, -0.13), line: [room(-9, 10.7, -0.13), room(-8.1, 12.3, -0.13)] };
+/** The drive-up window, from outside: last night's bags stand below it. */
+export const till = { front: room(-7.9, 3.7, -0.13) };
+/** Eleven bowls in a row on the asphalt, for eleven men who have not come back from the toll road. */
+export const bowls: Vec3[] = Array.from({ length: 11 }, (_, i) => at(2680.9 + i * 0.62, -384.9 - i * 0.33, -32.18 + i * 0.027));
+/** The pole sign, a bowl under it, and somebody by the wall who cannot walk that far. */
+export const glow = { pole: at(2659.2, -351.3, -32.4), under: at(2661.4, -349.3, -32.38), beside: at(2662.5, -350.3, -32.38), friend: at(2668.8, -347.6, -32.6) };
+/** One writes, one says what, one holds a shield over the paper. */
+export const letter = { desk: at(2657, -383, -32.54), says: at(2655.7, -382.6, -32.54), holds: at(2657.3, -382, -32.54) };
+/** Two men who practise with a net, and the heap of nets behind them. */
+export const nets = { a: at(2720.6, -409.6, -32.14), b: at(2716.8, -411.4, -32.14), heap: at(2719.2, -413.6, -32.14) };
+/** The car that did not get away, and the way to it from the pot. */
+export const wagon = { car: at(2684.6, -415.4, -32.04), yaw: 1.9, door: at(2685.2, -413.3, -32.05), pot: at(2695.7, -404, -32.14) };
+/** Two men who have had enough, behind the house. */
+export const leavers = { bundle: room(1.4, 15, -0.33), corner: room(7.6, 11.6, -0.2), wall: room(-0.4, 14.2, -0.33), road: [room(-3, 20, -0.33), room(-9, 31, -0.33)] };
+/** A folding chair under a lamp: somebody from the clinic pulls teeth. */
+export const tooth = { chair: at(2708.4, -369.4, -31.65), she: at(2709.3, -368.9, -31.64), light: at(2707.9, -368.2, -31.65), holds: at(2708, -370.3, -31.65), next: at(2705.9, -371, -31.65), last: at(2705.3, -372.4, -31.65) };
+/** The big pot in the kitchen, and the shelf with the salt. */
+export const stew = { pot: room(5.15, 1.9), man: room(4.35, 2.2), shelf: room(4.7, 4.9) };
+/** Where the four bowls stand that go out, one after the other along the counter. */
+export const trays: Vec3[] = [3.5, 4.1, 4.7, 5.3].map((d) => room(5.35, d, 0.95));
+/** He sits by himself, with his face to the wall. */
+export const mourner: Vec3 = room(5.3, -5.1);
+/** And later in the rain, beside the side door. */
+export const outside: Vec3[] = [room(5.6, -1.4), room(8.4, -1.4), room(8.4, 2.2)];
+/** Round the house to the back door, for a marker that goes ahead. */
+export const round: Vec3[] = [room(9.4, -11.5), room(9.6, 11.4), room(0.4, 11.6), room(0.4, 7.4)];
 
 // The loaded trolley closes the grill side of the service pass. It is
 // visible at supper, so players can learn the open gap on the way out.
@@ -168,3 +254,9 @@ export const stock: CompiledBuilding = {
     },
   ],
 };
+/** Two at the shelves in the corner behind the stoves, out of everybody's way. */
+export const tins = { shelf: room(2.3, 6.9), clerk: room(2.2, 8.2), pile: room(2.5, 7.5) };
+/** Three shut shops, along the pavement where the sign goes out. */
+export const doors: Vec3[] = [at(2474, -399, -30.7), at(2460, -399.5, -30.5), at(2446, -400, -30.2)];
+/** Before the car wash, beside the way in. */
+export const laundry = { tub: bay(-11, -5.5), line: bay(-8.5, -5.2), warm: bay(-7.2, -3.2) };

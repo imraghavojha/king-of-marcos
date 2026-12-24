@@ -1,6 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
-import { areas, busYaw, groups, ids, start, starts, structures, towerWay } from './places.ts';
-import { ahead, arrived, board, called, calm, coach, down, everybody, people, place, queued, ride, tower, towerAt, volley } from './crowd.ts';
+import { areas, busYaw, groups, ids, start, starts, structures } from './places.ts';
+import { ahead, board, called, calm, coach, everybody, people, place, queued, ride, volley } from './crowd.ts';
+import { aboard, bridge, course, down, edge, rolled, rolling, tower, LADDERS } from './bridge.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 
@@ -37,14 +38,9 @@ const towerParts = [
   alive('people', people),
   alive('volley', volley),
   alive('tower', tower),
-  // It comes whatever they do. Both acts have these, and each thing happens once.
-  { id: 'rolls', when: (c: C) => !towerAt(c) && c.elapsed > (c.id === 'queue' ? 8 : 0) && mark(c, 'rolls'), actions: [{ spawn: { unit: 'siegeTower', at: towerWay[0], group: 'tower' } }, cue('tower/creak')] },
-  { id: 'crew', when: (c: C) => (c.counters.rolled ?? 0) > 60 && mark(c, 'crew'), actions: [{ send: ['engineer', 'manAtArms', 'manAtArms', 'sapper'], from: 'driveNorth', group: 'crew' }] },
-  { id: 'wet', when: (c: C) => (c.counters['tower/shots'] ?? 0) > 6 && !down(c) && mark(c, 'said/wet'), actions: [lines.wet] },
-  { id: 'bridge', when: (c: C) => arrived(c) && !down(c) && mark(c, 'said/bridge'), actions: [lines.bridge] },
-  { id: 'cable', when: (c: C) => since(c, 'said/bridge') > 3 && !down(c) && !c.used('hook') && !!c.near('hook', 30) && mark(c, 'said/cable'), actions: [lines.hook] },
-  // Timber lands where the road was, a moment after it has begun to lean.
-  { id: 'lands', when: (c: C) => since(c, 'tower/down') > 1.7 && mark(c, 'lands'), actions: [{ blast: 'fall', radius: 4.5, damage: 40 }, cue('tower/lands')] },
+  // It comes whatever they do, and it takes a minute and a half. Both acts have these, and each thing happens once.
+  { id: 'rolls', when: (c: C) => c.elapsed > (c.id === 'queue' ? 24 : 0) && mark(c, 'rolls'), actions: [{ piece: 'roller', do: 'start' }, cue('tower/creak')] },
+  { id: 'crew', when: (c: C) => c.piece('roller') > 38 && mark(c, 'crew'), actions: [{ send: ['engineer', 'manAtArms', 'manAtArms', 'sapper'], from: 'driveNorth', group: 'crew' }] },
 ] satisfies Beat[];
 
 export default {
@@ -56,14 +52,14 @@ export default {
   yaw: 1.5,
   areas,
   structures,
+  course,
   weapons: ['battleRifle', 'doubleBarrel', 'knife'],
   objectives: [],
   setup: [
-    { weather: 'storm', hour: 15.3 },
+    { weather: 'storm', hour: 16.3 },
     { vehicle: 'bus', at: 'bus', yaw: busYaw, tag: 'coach' },
     ...ids.map((id): Action => ({ person: id, kind: 'student', at: groups[id].way[0] })),
-    { setProp: 'pin', active: false },
-    { setProp: 'leg', active: false },
+    { setProp: 'eye', active: false }, ...LADDERS.map(({ id }) => ({ setProp: id, active: false })),
     { reward: 'heal', at: 'desk' },
     { reward: 'ammo', at: 'georgys' },
     { reward: 'ammo', at: 'dock' },
@@ -71,10 +67,11 @@ export default {
     { reward: 'grenadeLauncher', at: 'launcher' },
     { reward: 'ammo', at: 'lowDeck' },
   ],
+  // The only iron eye that will hold the cable is on their side.
   props: [
-    { id: 'hook', at: 'hook', via: 'use', radius: 2.2, actions: [cue('hook/taken')] },
-    { id: 'leg', at: 'leg', via: 'use', radius: 3.6, work: 2, actions: [cue('hook/on')] },
-    { id: 'pin', at: 'pin', via: 'shot', radius: 0.8, actions: [cue('pin/out')] },
+    { id: 'eye', at: aboard(0, 13.1, 2.1), via: 'use', radius: 2.8, work: 1.3, actions: [cue('hook/on')] },
+    // Whoever puts a shoulder to it is rid of that ladder, and of everybody on it.
+    ...LADDERS.map(({ id, a }) => ({ id, at: edge(a, -0.6), via: 'use' as const, radius: 2, work: 0.7, actions: [cue(id + '/topple')] })),
   ],
   acts: [
     {
@@ -100,7 +97,7 @@ export default {
         { id: 'papers', kind: 'looters', at: 'offices', count: [2, 2, 3, 3], units: ['looter', 'levy'], contingent: 'redBoar' },
         { id: 'dance', kind: 'camp', at: 'grand', count: [5, 6, 7, 9], contingent: 'pilgrims' },
       ],
-      pressure: { limit: 8, rest: [25, 40], mix: looting },
+      pressure: { limit: 6, rest: [26, 40], mix: looting, mobs: false },
       beats: [
         { id: 'again', once: false, when: (c) => c.elapsed % 21 > 19, actions: [cue('bus/horn')] },
         { id: 'who', when: (c) => c.elapsed > 14, actions: [lines.horn] },
@@ -111,6 +108,7 @@ export default {
         },
         { id: 'candles', gap: 4, when: (c) => !!c.near('shop', 14) || !!c.near('market', 12), actions: [lines.looters] },
         alive('people', people),
+        alive('tower', tower),
       ],
       nudge: () => [lines.idleRain, cue('bus/horn')],
       done: (c) => !!c.near('bus', 16),
@@ -118,7 +116,8 @@ export default {
     {
       id: 'queue',
       goal: 'Fetch them',
-      region: ['loop', 'garage', 'jackson', 'centre', 'under', 'back', 'mall', 'south'],
+      // Not the Mall: nobody has to go back there, and its people would fill up the queue's act.
+      region: ['loop', 'garage', 'jackson', 'centre', 'under', 'back'],
       beacon: next,
       arrive: [cue('bus/lamps')],
       population: [
@@ -130,7 +129,7 @@ export default {
         { id: 'pickets', kind: 'guard', at: 'driveWest', count: [4, 5, 6, 8], units: ['manAtArms', 'levy', 'levy'] },
         { id: 'street', kind: 'patrol', at: 'matthews', count: [3, 4, 5, 6], contingent: 'pilgrims' },
       ],
-      pressure: { limit: 9, rest: [22, 34], mix: works },
+      pressure: { limit: 6, rest: [26, 38], mix: works, goals: ['kill', 'hold', 'cut'], mobs: false },
       beats: [
         ...towerParts,
         { id: 'count', when: (c) => !!c.near('bus', 14), actions: [lines.driver1] },
@@ -139,8 +138,8 @@ export default {
           id: 'what',
           gap: 3,
           when: (c) => {
-            const t = towerAt(c);
-            return !!t && !!c.looks([t[0], t[1] + 9, t[2]], 130);
+            const t = rolling(c.piece('roller'));
+            return c.piece('roller') > 0 && !!c.looks([t[0], t[1] + 13, t[2]], 150);
           },
           actions: [lines.tower],
         },
@@ -150,15 +149,17 @@ export default {
     },
     {
       id: 'tower',
-      goal: 'Bring it down',
-      // Only its foot, so that nobody walks into this act past the one before.
-      region: ['towerFoot'],
-      beacon: (c) => towerAt(c) ?? areas.towerFoot.center,
-      arrive: [{ reward: 'ammo', at: 'queue' }, { reward: 'heal', at: 'queue' }],
-      pressure: { limit: 9, rest: [14, 24], mix: works },
-      beats: [...towerParts, { id: 'full', when: (c) => c.elapsed > 0.5 && !down(c), actions: [lines.full] }],
+      goal: 'Up on the garage',
+      region: ['deckEdge'],
+      // First the lit stair at the corner, then the edge, then their side of the bridge, and back.
+      beacon: (c) => (['comes', 'rams', 'falls', 'look back'].includes(c.big) ? null : c.big === 'across' ? aboard(0, 12, 1) : c.big || c.players.some((p) => p.health > 0 && p.position[1] > 24) ? 'deckEdge' : 'launcher'),
+      // Dusk. What is left of the day is a strip behind the tower.
+      arrive: [{ weather: 'storm', hour: 16.9 }, { reward: 'ammo', at: 'queue' }, { reward: 'heal', at: 'queue' }, { reward: 'ammo', at: 'launcher' }, { person: 'lee', kind: 'student', at: [-617, 24.91, -36] },],
+      quiet: true,
+      beats: [...towerParts, { id: 'full', when: (c) => c.elapsed > 0.5 && c.big === '', actions: [lines.full] }],
+      big: bridge,
       nudge: () => [lines.idleTower],
-      done: (c) => everybody(c) && since(c, 'tower/down') > 5,
+      done: (c) => c.id === 'tower' && c.big === 'over',
     },
     {
       id: 'out',

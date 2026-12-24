@@ -4,7 +4,7 @@ import { Game, type Act, type Mission, type Spawn } from '../../src/sim/index.ts
 import { unit } from '../../src/sim/state.ts';
 import { hidden, limitOf, press } from '../../src/sim/director.ts';
 import { polygon } from '../../src/sim/region.ts';
-import { problems } from '../../src/sim/population.ts';
+import { enlist, problems } from '../../src/sim/population.ts';
 import { hurt, wound } from '../../src/sim/combat.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
 import type { Panel } from '../../src/shared/city.ts';
@@ -198,7 +198,8 @@ test('the director builds up, peaks, lets go and rests as long as it should', ()
   for (let i = 1; i < moods.length; i++)
     if (moods[i - 1][0] === 'rest') {
       const seconds = (moods[i][1] - moods[i - 1][1]) / 30;
-      assert.ok(seconds >= 24.9 && seconds <= 45.1, seconds + ' s of rest');
+      // A fifth more for whoever is alone.
+      assert.ok(seconds >= 24.9 && seconds <= 54.1, seconds + ' s of rest');
     }
   assert.equal(late, 0, 'nobody is sent while they rest');
   assert.ok(awake <= 30, awake + ' awake');
@@ -281,7 +282,11 @@ test('the same seed gives the same town, also after a restart', () => {
 });
 
 test('a shot brings the nearest, up to the limit, and the others as those fall', () => {
-  const g = town({ population: [{ kind: 'camp', groups: 8, count: 5 }], pressure: { limit: 10, rest: [600, 600] } }, 1, 4);
+  // Alone: whoever joins finds fewer than 14 in the fight, and brings his whole group of five.
+  for (const seed of [1, 4, 6, 8]) atOnce(seed, 18);
+});
+function atOnce(seed: number, limit: number) {
+  const g = town({ population: [{ kind: 'camp', groups: 8, count: 5 }], pressure: { limit: 10, rest: [600, 600] } }, 1, seed);
   const v = g.s.army.view,
     a = g.s.army;
   let most = 0,
@@ -303,13 +308,13 @@ test('a shot brings the nearest, up to the limit, and the others as those fall',
             break;
           }
     });
-  assert.ok(v.count > 45, v.count + ' men');
+  assert.ok(v.count > 30, v.count + ' men');
   shoot(600, false);
-  assert.ok(most >= 5 && most <= 15, most + ' at once');
+  assert.ok(most >= 5 && most <= limit, most + ' at once');
   shoot(1800, true);
-  assert.ok(most <= 15, most + ' at once');
+  assert.ok(most <= limit, most + ' at once');
   assert.ok(fallen >= 10, fallen + ' came in turn');
-});
+}
 
 test('nobody is fed into the fight while the players are meant to breathe', () => {
   const g = town({ population: [{ kind: 'camp', groups: 8, count: 5 }], pressure: { limit: 10 } }, 1, 4);
@@ -362,7 +367,8 @@ test('a restart puts everybody on his feet, away from the crowd that killed them
       assert.ok(p.health > 90 && p.stance !== 'downed' && p.stance !== 'dead');
       assert.ok(g.land.near(p.position, 1) >= 0);
     }
-    assert.ok(limitOf(g) < 14 * 2.1 * 0.67 ** round + 0.01);
+    // On regular they get clumsier first, then fewer.
+    assert.ok(Math.abs(limitOf(g) - 14 * 1.5 * (round === 1 ? 1 : 0.75)) < 0.01);
     let harm = 0;
     for (let t = 0; t < 120; t++) harm += g.tick().events.filter((e) => e.type === 'playerHurt').length;
     assert.equal(harm, 0, 'four seconds to breathe');
@@ -515,7 +521,7 @@ test('small groups often, a crowd seldom, and more of the crowds from behind', (
           first ||= g.s.time / 30;
           // The goal is to the north-east.
           if ((e.at![0] - 15) * 30 + (e.at![2] - 15) * -60 < 0) behind++;
-          assert.ok(g.s.acts.announced.some((a) => a.id === 'mob' && a.units.length >= 10));
+          assert.ok(g.s.acts.announced.some((a) => a.band === 'mob' && a.units.length >= 10));
         }
     });
   }
@@ -532,7 +538,7 @@ test('rest ends early for a team that walks on, but never before twelve seconds'
     run(g, 2);
     assert.equal(g.s.acts.mood, 'rest');
     const from = g.s.time;
-    run(g, 30 * 45, () => {
+    run(g, 30 * 52, () => {
       if (walk && g.s.time - from < 330) {
         const k = (g.s.time - from) / 330;
         g.s.players[0].position = [-45 + 90 * k, 0, 45 - 60 * k];
@@ -543,7 +549,8 @@ test('rest ends early for a team that walks on, but never before twelve seconds'
   };
   const still = rested(false),
     walking = rested(true);
-  assert.ok(Math.abs(still - 40) < 1, still + ' s');
+  // Alone everybody gets a fifth more.
+  assert.ok(Math.abs(still - 48) < 1, still + ' s');
   assert.ok(walking >= 12 && walking < 14, walking + ' s');
 });
 
@@ -786,4 +793,39 @@ test('men who flee go round a house, away from whoever is nearest', () => {
   g.runtime.act({ group: 'gone', pose: 'flee' });
   run(g, 240);
   assert.ok(Math.hypot(v.x[i] - near.position[0], v.z[i] - near.position[2]) > 20, `${v.x[i]} ${v.z[i]}`);
+});
+test('signals are remembered with their tick, and a checkpoint forgets what came after it', () => {
+  const g = town({ population: [] });
+  run(g, 10);
+  g.runtime.act({ signal: 'gate/opens' });
+  run(g, 5);
+  const saved = g.save(),
+    at = (id: string) => g.tick().snapshot.told!.find((t) => t.id === id)?.at;
+  assert.equal(at('gate/opens'), 10);
+  g.runtime.act({ signal: 'gate/falls' });
+  g.runtime.act({ signal: 'gate/opens' });
+  run(g, 5);
+  assert.ok(at('gate/falls')! > 10 && at('gate/opens')! > 10);
+  g.restore(saved);
+  assert.equal(at('gate/opens'), 10);
+  assert.equal(at('gate/falls'), undefined);
+});
+test('a patrol walks up a flight of steps in peace, and notices when the floor is gone', () => {
+  const walk = (from: number, to: number) => {
+    const g = town({ population: [] }, 1, 11, [15, 0, 45]);
+    g.runtime.act({ spawn: { unit: 'levy', at: [-15, 0, 40], count: 3, fixed: true, pose: 'patrol' } });
+    const v = g.s.army.view,
+      first = v.count - 3,
+      q = enlist(g, first, 0, { count: 3, going: 'walk' });
+    // One straight line from the foot to the head of the steps. The ground below stays at 0 almost to the end.
+    q.way = [-15, from, 40, -15, to, 10];
+    for (let t = 0; t < 30 * 18 && !q.awake; t++) {
+      g.tick();
+      g.s.players[0].health = 100;
+      g.s.army.wits.fill(0);
+    }
+    return q.awake;
+  };
+  assert.equal(walk(0, 4), false);
+  assert.equal(walk(3, 4), true);
 });

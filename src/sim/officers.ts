@@ -14,8 +14,9 @@ const SPECTATOR = 6;
  * A crowd breaks when its officer falls, so a crowd without one can only be shot man by man.
  * Whoever has just been spawned is looked at together with the rest of his group, and if
  * there are too few officers, some of the new men become sergeants and standard-bearers.
+ * `alone`: they came by themselves, and officers of others with the same name do not count.
  */
-export function appoint(g: Game, first: number, count: number) {
+export function appoint(g: Game, first: number, count: number, alone = false) {
   const a = g.s.army,
     v = a.view,
     group = a.group[first],
@@ -24,7 +25,7 @@ export function appoint(g: Game, first: number, count: number) {
     officers = 0;
   for (let i = 0; i < v.count; i++) {
     // Men without a group name have nothing to do with each other.
-    if (a.hp[i] <= 0 || a.group[i] !== group || (!group && !fresh(i)) || v.pose[i] === SPECTATOR) continue;
+    if (a.hp[i] <= 0 || a.group[i] !== group || ((alone || !group) && !fresh(i)) || v.pose[i] === SPECTATOR) continue;
     men++;
     if (v.unit[i] === U.sergeant || v.unit[i] === U.bearer) officers++;
   }

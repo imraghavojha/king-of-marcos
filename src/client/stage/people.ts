@@ -1,243 +1,456 @@
 import * as T from 'three/webgpu';
-import { surface } from '../render/api.ts';
-import data from './company.json' with { type: 'json' };
+import type { ClientContext } from '../core/context.ts';
+import type { Snapshot, Vec3 } from '../../shared/types.ts';
+import { clamp, ease, wrap } from '../characters/players/maths.ts';
+import { BONES, FACE } from './folk/data.ts';
+import { Body, type Wish } from './folk/body.ts';
+import { Mind, around, doing, type Pose } from './folk/mind.ts';
+import { Casting, hash, isPerson, ROLES, roles } from './folk/roles.ts';
+import { Troupe, type Seen } from './folk/troupe.ts';
+import type { Frame, Note } from './score.ts';
+import { inHand } from './gestures.ts';
 
-export type Pose = keyof typeof data.clips;
-type Part = keyof typeof data.pieces;
-type Outfit = [
-  head: Part,
-  hair: Part,
-  shirt: number,
-  denim: number,
-  skin: number,
-  width: number,
-  height: number,
-  ...kit: Part[],
-];
-const cast: Record<string, Outfit> = {
-  neighbour: ['head_14', 'hair_short', 0xa44a39, 0x384655, 0xb07857, 0.94, 0.94],
-  student: ['head_08', 'hair_cropped', 0xdeaa52, 0x444c52, 0x79513b, 0.9, 1.02],
-  roommate: ['head_13', 'hair_long', 0x55767a, 0x35495e, 0xbf8562, 0.86, 0.92],
-  prisoner: ['head_00', 'hair_short', 0x989182, 0x3c4453, 0xd49878, 0.95, 0.99],
-  // Eight people who were on the road, or at work, or walking a dog when the army came.
-  held0: ['head_04', 'hair_receding', 0x3d4a3a, 0x2b2c30, 0xb98463, 1.06, 0.98, 'feet_boots'],
-  held1: ['head_13', 'hair_long', 0x6a3230, 0x23252b, 0xc49272, 0.84, 0.91],
-  held2: ['head_08', 'hair_cropped', 0x27303c, 0x4a4338, 0x6b442f, 0.98, 1.04, 'feet_boots'],
-  held3: ['head_14', 'hair_short', 0xa9a294, 0x3a3029, 0xa8714f, 0.92, 0.94, 'over_apron'],
-  held4: ['head_11', 'hair_receding', 0x4d3b2a, 0x31353d, 0xc08b69, 1.12, 1.01, 'hands_leather'],
-  held5: ['head_13', 'hair_cropped', 0x35495e, 0x54493c, 0x8a5a3e, 0.86, 0.95],
-  held6: ['head_00', 'hair_long', 0x57503f, 0x26282d, 0xcd9a7c, 0.9, 0.99, 'feet_boots'],
-  held7: ['head_04', 'hair_short', 0x5e2f22, 0x3b4148, 0x7d5139, 0.99, 0.96],
-  mechanic: ['head_11', 'hair_cropped', 0x385474, 0x485566, 0xb98462, 1.08, 0.99, 'feet_boots', 'hands_leather'],
-  owner: ['head_04', 'hair_receding', 0x586447, 0x574639, 0xcf9473, 0.93, 0.97, 'feet_boots', 'beard_short'],
-  cook: ['head_14', 'hair_cropped', 0xddd6c8, 0x34343a, 0xb27f61, 1.04, 0.95, 'over_apron'],
-};
+export type { Pose } from './folk/mind.ts';
+export { isPerson, roles };
 
-export const roles = Object.keys(cast);
+/**
+ * Everybody who is neither a player nor a soldier. A mission says who, where and roughly what: `f.actor(id, role, place, pose, yaw)`.
+ * Who plays a role, what they do while they 'wait', where they look and how they start at a shot is decided here. See README.md, "People".
+ */
+let troupe: Troupe | null = null,
+  opened: (ctx: ClientContext) => void = () => {},
+  opening = new Promise<ClientContext>((done) => (opened = done));
+const casting = new Casting(),
+  all = new Map<Actor, Seen>();
+let clock = 0,
+  step = 1 / 60;
 
-const cloth = surface(new T.MeshStandardNodeMaterial({ vertexColors: true, roughness: 0.83 }), {
-  porosity: 0.93,
-  puddles: 0,
-});
-const geometries = new Map<string, T.BufferGeometry>();
-let source: ArrayBuffer;
-export async function wardrobe(bytes?: ArrayBuffer) {
-  if (source) return;
-  if (!bytes) {
-    const response = await fetch(new URL('./company.bin.gz', import.meta.url));
-    if (!response.ok) throw Error('Stage wardrobe unavailable');
-    bytes = await response.arrayBuffer();
-  }
-  source =
-    new Uint8Array(bytes)[0] === 31
-      ? await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-      : bytes;
+/** company.ts has the client's context first and passes it on. */
+export function open(ctx: ClientContext) {
+  opened(ctx);
 }
-function geometry(role: string) {
-  const cached = geometries.get(role);
-  if (cached) return cached;
-  const [head, hair, shirt, pants, hands, , , ...kit] = cast[role];
-  const parts: Part[] = [head, hair, 'legs_hose', ...kit];
-  parts.push('over_hoodie', 'arms_hoodie');
-  if (!parts.includes('feet_boots')) parts.push('feet_shoes');
-  if (!parts.includes('hands_leather')) parts.push('hands_bare');
-  const g = new T.BufferGeometry(),
-    pos: number[] = [],
-    normal: number[] = [],
-    color: number[] = [],
-    skin: number[] = [],
-    weights: number[] = [],
-    index: number[] = [],
-    mouth: number[] = [];
-  const tint = new T.Color(),
-    n = new T.Vector3(),
-    bytes = new Uint8Array(source),
-    view = new DataView(source);
-  for (const part of parts) {
-    const [start, count, offset, num] = data.pieces[part],
-      base = pos.length / 3;
-    for (const i of new Uint16Array(source, offset, num)) index.push(base + i);
-    for (let i = 0; i < count; i++) {
-      const p = start + i * 24,
-        mat = bytes[p + 11];
-      for (let j = 0; j < 3; j++) {
-        let x = (view.getUint16(p + 2 * j, true) / 65535 - 0.5) * 6.5536;
-        // Looser trouser cut over the ankle and calf.
-        if (part === 'legs_hose' && j !== 1) x += 0.012 * (j === 0 ? Math.sign(x) * 0.5 : Math.sign(x + 0.018));
-        pos.push(x);
-        mouth.push((view.getInt8(p + 21 + j) * 0.04) / 128);
-      }
-      const x = bytes[p + 6] / 127.5 - 1,
-        y = bytes[p + 7] / 127.5 - 1,
-        z = 1 - Math.abs(x) - Math.abs(y);
-      n.set(z < 0 ? Math.sign(x) * (1 - Math.abs(y)) : x, z < 0 ? Math.sign(y) * (1 - Math.abs(x)) : y, z).normalize();
-      normal.push(n.x, n.y, n.z);
-      for (let j = 0; j < 4; j++) {
-        skin.push(bytes[p + 12 + j]);
-        weights.push(bytes[p + 16 + j]);
-      }
-      if ((mat === 0 || mat === 16) && part === head)
-        tint.setRGB(bytes[p + 8] / 255, bytes[p + 9] / 255, bytes[p + 10] / 255, T.SRGBColorSpace);
-      else
-        tint.set(
-          mat === 0
-            ? hands
-            : mat === 9
-              ? role === 'owner'
-                ? 0xa39c8c
-                : 0x3b302b
-              : part === 'legs_hose'
-                ? pants
-                : part === 'over_apron'
-                  ? 0xe0ceb0
-                  : mat === 13
-                    ? 0xd8ae5a
-                    : mat === 7
-                      ? 0x49362c
-                      : mat === 2 || mat === 3 || mat === 1
-                        ? 0x727373
-                        : mat === 10
-                          ? 0xe2d9c8
-                          : shirt,
-        );
-      tint.multiplyScalar(0.45 + (0.55 * bytes[p + 20]) / 255);
-      color.push(tint.r, tint.g, tint.b);
+/** Loads everybody. Resolves when they can go on stage. `bare`: a context without a graphics chip, for tests; bodies and movement only. */
+export async function wardrobe(bare?: ClientContext) {
+  const ctx = bare ?? (await opening);
+  if (!bare) opening = new Promise((done) => (opened = done));
+  troupe?.dispose();
+  all.clear();
+  casting.reset();
+  const next = new Troupe(ctx);
+  await next.load(!!bare);
+  // The scene places its objects right before it is drawn. That is when everybody has been put where they belong for this frame.
+  const place = next.group.updateMatrixWorld.bind(next.group);
+  next.group.updateMatrixWorld = (force) => {
+    settle();
+    place(force);
+  };
+  troupe = next;
+}
+
+const CLING: Wish = { clip: 'cling', arms: null, look: null, mood: [0, 0, 0, 0, 0, 0], talk: false, fade: 0.4, still: false },
+  CHEST = 9;
+const matrix = new T.Matrix4(),
+  turn = new T.Quaternion(),
+  upright = new T.Euler(0, 0, 0, 'YXZ'),
+  one = new T.Vector3(1, 1, 1),
+  shown = new T.Vector3();
+
+/** Somebody's place on the stage. Has no triangles of its own: folk/troupe.ts draws all of them together. */
+class Actor extends T.Object3D {
+  private body: Body | null = null;
+  private mind: Mind | null = null;
+  private readonly role: string;
+  private pose: Pose = 'wait';
+  private talk = false;
+  private carried = false;
+  private fall = 0;
+  private asked = false;
+  private readonly at: Vec3 = [0, 0, 0];
+  private readonly aside: Vec3 = [0, 0, 0];
+  private yaw = 0;
+  private speed = 0;
+  private fresh = true;
+  private rest = 0;
+  private bones: T.Skeleton | null = null;
+  /** The child on somebody's arm. */
+  private kid: Seen | null = null;
+  constructor(role: string) {
+    super();
+    this.role = role;
+    this.castShadow = true;
+  }
+  private get key() {
+    return this.name.replace(/^stage\//, '');
+  }
+  private ready() {
+    if (this.body || !troupe) return !!this.body;
+    const id = troupe.folk.has(this.role) ? this.role : casting.pick(this.key, this.role, troupe.folk, keys());
+    const folk = id ? troupe.folk.get(id) : undefined;
+    if (!folk) return false;
+    const seed = hash(this.key + folk.who.id) % 1000003;
+    this.body = new Body(troupe.motion, folk.who, seed);
+    this.mind = new Mind(folk.who, seed);
+    all.set(this, { body: this.body, folk, world: new T.Matrix4(), rows: new Float32Array(BONES * 12), frame: -9, origin: -1, shade: true, grime: grime(this.key, this.role, seed), floor: null, seed: (seed % 997) / 997 });
+    return true;
+  }
+  say(pose: Pose, talk: boolean, carried: boolean, fall: number) {
+    this.pose = pose;
+    this.talk = talk;
+    this.carried = carried;
+    this.fall = fall;
+    this.asked = true;
+    this.bones = null;
+    this.ready();
+  }
+
+  /** Once a frame, after the mission has placed this object: moves the body there and works its pose out. */
+  settle(dt: number) {
+    const seen = all.get(this),
+      { body, mind } = this;
+    if (!seen || !body || !mind || !this.asked) return;
+    const { x, y, z } = this.position,
+      far = troupe!.distance(this.matrixWorld),
+      tipped = Math.abs(this.rotation.x) + Math.abs(this.rotation.z) > 0.35,
+      still = tipped || this.fall > 0,
+      attached = this.carried || tipped || this.pose === 'sit';
+    seen.shade = this.castShadow;
+    let dx = x - this.at[0],
+      dz = z - this.at[2];
+    const gap = Math.hypot(dx, dz);
+    if (this.fresh || gap > 1.6 || attached) {
+      this.at[0] = x;
+      this.at[1] = y;
+      this.at[2] = z;
+      if (this.fresh) this.yaw = this.rotation.y;
+      dx = dz = 0;
+      if (this.fresh || attached) this.speed = 0;
+      this.fresh = false;
+    } else {
+      // Missions move people 30 times a second. In between they walk on.
+      const k = 1 - Math.exp(-14 * dt),
+        mx = dx * k,
+        mz = dz * k;
+      this.at[0] += mx;
+      this.at[1] = ease(this.at[1], y, 14, dt);
+      this.at[2] += mz;
+      this.speed = ease(this.speed, dt > 0 ? Math.hypot(mx, mz) / dt : 0, 9, dt);
     }
+    this.giveWay(dt, attached || still);
+    // A body turns with its feet, not like a compass needle.
+    const want = wrap(this.rotation.y - this.yaw),
+      fast = attached ? 1e9 : this.speed > 0.4 ? 7 : 3.2;
+    this.yaw = wrap(this.yaw + clamp(want * (1 - Math.exp(-9 * dt)), -fast * dt, fast * dt));
+    shown.set(this.at[0] + this.aside[0], this.at[1], this.at[2] + this.aside[2]);
+    if (tipped || this.carried) matrix.copy(this.matrixWorld);
+    else matrix.compose(shown, turn.setFromEuler(upright.set(0, this.yaw, 0, 'YXZ')), one);
+    seen.world.copy(matrix);
+    seen.floor = tipped || this.carried ? null : shown.y;
+    this.hold(seen, dt);
+    // Far away a pose every second or fourth frame is enough.
+    this.rest += dt;
+    if (this.bones) this.read();
+    else if (far < 26 || this.rest > (far < 55 ? 0.03 : 0.06)) {
+      this.think(this.rest);
+      this.rest = 0;
+    }
+    this.asked = false;
+    if (inHand.bearers.size && inHand.bearers.has(this.key)) inHand.serve(this.key, body, seen.world, troupe!.motion.clips);
   }
-  g.setIndex(index);
-  for (const [k, v] of Object.entries({ position: pos, normal, color }))
-    g.setAttribute(k, new T.Float32BufferAttribute(v, 3));
-  g.setAttribute('skinIndex', new T.Uint16BufferAttribute(skin, 4));
-  g.setAttribute('skinWeight', new T.Uint8BufferAttribute(weights, 4, true));
-  g.morphTargetsRelative = true;
-  g.morphAttributes.position = [new T.Float32BufferAttribute(mouth, 3)];
-  geometries.set(role, g);
-  return g;
+  private think(dt: number) {
+    const body = this.body!,
+      still = Math.abs(this.rotation.x) + Math.abs(this.rotation.z) > 0.35 || this.fall > 0,
+      here: Vec3 = [this.at[0] + this.aside[0], this.at[1], this.at[2] + this.aside[2]];
+    const wish = this.mind!.think(this.pose, here, this.yaw, this.speed, this.talk, this.key, troupe!.motion, still || this.carried);
+    if (inHand.bearers.size && inHand.bearers.has(this.key)) wish.arms = inHand.arms(troupe!.motion.clips, this.key);
+    body.update(Math.min(dt, 0.1), wish, this.speed, here, this.yaw);
+    if (this.carried) drape(body, clock);
+    else if (this.fall) tumble(body, this.fall);
+  }
+
+  /** With the pose 'child' a child clings to the chest and goes along with it. */
+  private hold(seen: Seen, dt: number) {
+    const small = troupe!.folk.get('child');
+    if (this.pose !== 'child' || !small || seen.folk === small) {
+      this.kid = null;
+      return;
+    }
+    const seed = hash(this.key + '/child') % 1000003;
+    this.kid ??= { body: new Body(troupe!.motion, small.who, seed), folk: small, world: new T.Matrix4(), rows: new Float32Array(BONES * 12), frame: -9, origin: -1, shade: true, grime: seen.grime, floor: null, seed: 0.5 };
+    const { body } = this.kid,
+      p = seen.body.p,
+      k = seen.body.tall;
+    CLING.mood[FACE.worry] = 0.6;
+    body.update(dt, CLING, 0, this.at, this.yaw + Math.PI);
+    // Their hips at the height of the belt, a hand's breadth in front of the chest, a little to the left.
+    shown.set(p[CHEST] * k - 0.05, (p[CHEST + 1] - 0.14) * k - 0.948 * body.tall, p[CHEST + 2] * k - 0.235);
+    this.kid.world.copy(seen.world).multiply(matrix.compose(shown, turn.setFromEuler(upright.set(0, Math.PI, 0, 'YXZ')), one));
+  }
+  get company() {
+    return this.kid;
+  }
+
+  /** Somebody comes running: one step to the side, and back when they are past. */
+  private giveWay(dt: number, fixed: boolean) {
+    let x = 0,
+      z = 0;
+    if (!fixed)
+      for (const p of around.players) {
+        const v = Math.hypot(p.vx, p.vz);
+        if (v < 2.2) continue;
+        const dx = this.at[0] - p.at[0],
+          dz = this.at[2] - p.at[2],
+          ahead = (dx * p.vx + dz * p.vz) / v;
+        if (ahead < -0.6 || ahead > v * 0.9 || Math.abs(this.at[1] - p.at[1]) > 1.5) continue;
+        const side = (dx * p.vz - dz * p.vx) / v;
+        if (Math.abs(side) > 1) continue;
+        const go = (1.05 - Math.abs(side)) * (side < 0 ? -1 : 1);
+        x += (p.vz / v) * go;
+        z += (-p.vx / v) * go;
+      }
+    const rate = x || z ? 7 : 1.4;
+    this.aside[0] = ease(this.aside[0], clamp(x, -1, 1), rate, dt);
+    this.aside[2] = ease(this.aside[2], clamp(z, -1, 1), rate, dt);
+  }
+  startle(amount: number) {
+    this.body?.startle(amount);
+  }
+
+  /** Bone objects exist only for whoever has a hand held to something, see reach.ts. */
+  get skeleton() {
+    if (!this.bones) {
+      const { parent } = troupe?.motion ?? { parent: [] },
+        list = parent.map(() => new T.Bone());
+      if (this.body) {
+        this.think(this.rest || step);
+        this.rest = 0;
+        const b = this.body,
+          k = b.tall;
+        list.forEach((bone, i) => {
+          const p = parent[i];
+          bone.quaternion.fromArray(b.local, i * 4);
+          if (p < 0) bone.position.fromArray(b.p, 0).multiplyScalar(k);
+          else {
+            bone.position.set(b.p[i * 3] - b.p[p * 3], b.p[i * 3 + 1] - b.p[p * 3 + 1], b.p[i * 3 + 2] - b.p[p * 3 + 2]).multiplyScalar(k);
+            bone.position.applyQuaternion(turn.fromArray(b.q, p * 4).invert());
+            list[p].add(bone);
+          }
+        });
+        this.clear();
+        this.add(list[0]);
+        this.updateMatrixWorld(true);
+      }
+      this.bones = new T.Skeleton(list, list.map(() => new T.Matrix4()));
+      const drop = this.bones.dispose.bind(this.bones);
+      this.bones.dispose = () => {
+        drop();
+        this.leave();
+      };
+    }
+    return this.bones;
+  }
+  private read() {
+    const b = this.body!;
+    for (const i of [7, 8, 9, 14, 15, 16]) this.bones!.bones[i].quaternion.toArray(b.local, i * 4);
+    b.again();
+    this.clear();
+  }
+  leave() {
+    all.delete(this);
+    doing.delete(this.key);
+    this.body = this.mind = null;
+  }
 }
 
-const q = new T.Quaternion(),
-  target = new T.Quaternion(),
-  pelvis = new T.Vector3();
-export function performer(name: string) {
-  const role = cast[name] ? name : 'student';
-  const bones = data.parents.map(() => new T.Bone());
-  data.parents.forEach((p, i) => {
-    bones[i].position.fromArray(data.joints[i]);
-    if (p >= 0) bones[p].add(bones[i]);
-  });
-  const mesh = new T.SkinnedMesh(geometry(role), cloth);
-  mesh.add(bones[0]);
-  mesh.bind(new T.Skeleton(bones));
-  const [, , , , , width, height] = cast[role];
-  mesh.scale.set(width, height, width);
-  mesh.castShadow = mesh.receiveShadow = true;
-  mesh.boundingSphere = new T.Sphere(new T.Vector3(0, 0.9, 0), 1.23);
-  const stride = 3 + 4 * bones.length;
-  let last = '',
-    frame = -1,
-    blendUntil = -1,
-    keys: Int16Array;
-  return {
-    mesh,
-    animate(clip: Pose, time: number, talk: boolean, carried = false, fall = 0) {
-      if (carried) {
-        const sway = 0.061 * Math.sin(time * 4.5);
-        if (last !== 'draped') {
-          for (const bone of bones) bone.quaternion.identity();
-          bones[0].position.set(0, 0, 0);
-          mesh.boundingSphere!.center.set(0, -0.25, -0.2);
-          bones[0].rotation.x = -0.71;
-          bones[1].rotation.x = -0.56;
-          bones[2].rotation.x = -0.32;
-          bones[4].rotation.x = -0.57;
-          bones[5].rotation.y = 0.47;
-          bones[21].rotation.x = bones[25].rotation.x = -0.46;
-          last = 'draped';
-        }
-        bones[3].rotation.x = -0.165 + sway * 0.35;
-        for (const side of [-1, 1]) {
-          const i = side < 0 ? 7 : 14;
-          bones[i].rotation.set(1.76 + sway, 0, -side * 0.74, 'XYZ');
-          bones[i + 1].rotation.set(-0.39, 0.62 * side, 0);
-          bones[side < 0 ? 20 : 24].rotation.x = 0.93 + side * 0.09 + sway;
-        }
-        return;
-      }
-      if (last === 'draped') {
-        last = '';
-        mesh.boundingSphere!.center.set(0, 0.9, 0);
-      }
+function* keys() {
+  for (const a of all.keys()) yield a.name.replace(/^stage\//, '');
+}
+let last = 0;
+/** Moves everybody and hands them to the drawing. Runs once per frame however often the scene is asked. */
+function settle() {
+  if (!troupe || clock === last) return;
+  const dt = step;
+  last = clock;
+  for (const a of all.keys()) {
+    if (!a.parent) a.leave();
+    else a.settle(dt);
+  }
+  troupe.flush(everybody());
+}
+function* everybody() {
+  for (const [a, seen] of all) {
+    yield seen;
+    if (a.company) yield a.company;
+  }
+}
 
-      mesh.morphTargetInfluences![0] = talk ? 0.52 + 0.44 * Math.sin(29 * time) : 0;
-      const f = Math.floor(time * 30);
-      if (last === clip && frame === f) return;
-      if (last !== clip) {
-        if (last) blendUntil = f + 5;
-        keys = new Int16Array(source, data.clips[clip], stride * 12);
-        last = clip;
-      }
-      const mix = f >= blendUntil ? 1 : Math.min(1, (f - frame + 1) / (blendUntil - f + 1));
-      frame = f;
-      const speed =
-        clip === 'run'
-          ? 1.44
-          : clip === 'walk' || clip === 'carry'
-            ? 1.02
-            : clip === 'wait' || clip === 'sit'
-              ? 0.26
-              : 0.59;
-      const at = (time * speed * 12) % 12,
-        k = Math.floor(at),
-        t = at - k;
-      const a = k * stride,
-        b = ((k + 1) % 12) * stride;
-      pelvis
-        .set(
-          (1 - t) * keys[a] + t * keys[b],
-          (1 - t) * keys[a + 1] + t * keys[b + 1],
-          (1 - t) * keys[a + 2] + t * keys[b + 2],
-        )
-        .multiplyScalar(1 / 30000);
-      bones[0].position.lerp(pelvis, mix);
-      for (let i = 0, j = 3; i < bones.length; i++, j += 4) {
-        target
-          .fromArray(keys, a + j)
-          .normalize()
-          .slerp(q.fromArray(keys, b + j).normalize(), t);
-        bones[i].quaternion.slerp(target, mix);
-        if (fall) {
-          const bend = Math.sin(fall * Math.PI);
-          if (i === 7 || i === 14) bones[i].rotateZ((i === 7 ? 1 : -1) * (0.41 * fall + 0.7 * bend));
-          if (i === 20 || i === 24) bones[i].rotateX(0.54 * bend);
-          if (i === 21 || i === 25) bones[i].rotateX(-1.13 * bend);
-          if (i === 3) bones[i].rotateX(-0.37 * bend);
-          if (i === 5) bones[i].rotateY(0.38 * fall);
-        } else if (clip === 'wait' || clip === 'sit' || clip === 'hide') {
-          if (i === 3) bones[i].rotateX(0.019 * Math.sin(time * 2.38));
-          if (i === 5) bones[i].rotateY(0.11 * Math.sin(time * 1.2) + 0.062 * Math.sin(time * 2.7));
-          if (i === 0) bones[i].rotateZ(0.016 * Math.sin(time * 1.37));
-        }
-      }
+/** How clean somebody is: dirt, soot, blood. Whoever lies there or was in a cell has seen worse. */
+function grime(key: string, role: string, seed: number): [number, number, number] {
+  const own = (seed % 101) / 101,
+    held = role === 'prisoner' || role.startsWith('held');
+  return [held ? 0.42 + 0.2 * own : 0.1 + 0.16 * own, 0.05 + 0.3 * soot * (0.4 + own), /patient|wounded|hurt|ana\b|face\d/.test(key) ? 0.3 : 0];
+}
+/** 0 to 1: how much of this mission has burned so far. Set by gather(). */
+let soot = 0;
+
+/** Over a shoulder: hips on it, arms and legs hanging down on either side. */
+function drape(b: Body, time: number) {
+  const sway = 0.061 * Math.sin(time * 4.5),
+    q = new T.Quaternion(),
+    e = new T.Euler(),
+    set = (i: number, x: number, y = 0, z = 0) => q.setFromEuler(e.set(x, y, z, 'XYZ')).toArray(b.local, i * 4);
+  for (let i = 0; i < BONES; i++) b.local.set([0, 0, 0, 1], i * 4);
+  b.root.fill(0);
+  set(0, -0.71);
+  set(1, -0.56);
+  set(2, -0.32);
+  set(3, -0.165 + sway * 0.35);
+  set(4, -0.57);
+  set(5, 0, 0.47);
+  for (const side of [-1, 1]) {
+    const i = side < 0 ? 7 : 14;
+    set(i, 1.76 + sway, 0, -side * 0.74);
+    set(i + 1, -0.39, 0.62 * side);
+    set(side < 0 ? 20 : 24, 0.93 + side * 0.09 + sway);
+    set(side < 0 ? 21 : 25, -0.46);
+  }
+  b.again();
+}
+/** Falling: arms fly out, knees give way. */
+function tumble(b: Body, fall: number) {
+  const bend = Math.sin(fall * Math.PI),
+    q = new T.Quaternion(),
+    t = new T.Quaternion(),
+    add = (i: number, x: number, y: number, z: number) => q.fromArray(b.local, i * 4).multiply(t.setFromEuler(new T.Euler(x, y, z))).toArray(b.local, i * 4);
+  for (const s of [1, -1]) {
+    add(s > 0 ? 7 : 14, 0, 0, s * (0.41 * fall + 0.7 * bend));
+    add(s > 0 ? 20 : 24, 0.54 * bend, 0, 0);
+    add(s > 0 ? 21 : 25, -1.13 * bend, 0, 0);
+  }
+  add(3, -0.37 * bend, 0, 0);
+  add(5, 0, 0.38 * fall, 0);
+  b.again();
+}
+
+/** What index.ts asks for when a new key comes on stage. */
+export function performer(role: string) {
+  const actor = new Actor(role);
+  return {
+    // For index.ts it is a figure with bones, as it always was.
+    mesh: actor as unknown as T.SkinnedMesh,
+    animate(pose: Pose, _time: number, talk: boolean, carried = false, fall = 0) {
+      actor.say(pose, talk, carried, fall);
     },
   };
 }
+
+/** Shots and explosions of the last moment. */
+const bangs: { at: Vec3; loud: number; time: number }[] = [];
+export function heard(at: Vec3, loud: number) {
+  bangs.push({ at, loud, time: clock });
+  for (const [a] of all) {
+    const d = Math.hypot(a.position.x - at[0], a.position.z - at[2]),
+      hit = loud * Math.max(0, 1 - d / (30 + 70 * loud));
+    if (hit > 0.08) a.startle(Math.min(1, hit * 1.3));
+  }
+}
+
+const speeds = new Map<number, { at: Vec3; vx: number; vz: number }>();
+/** Before the stage is drawn: what there is to see for everybody, and who holds on to whom. */
+export function gather(f: Frame, ctx: ClientContext, dt: number) {
+  step = Math.min(dt, 0.1);
+  clock += Math.max(step, 1e-5);
+  around.time = clock;
+  const { sights, people, players } = around;
+  sights.length = people.length = players.length = 0;
+  while (bangs.length && clock - bangs[0].time > 1.2) bangs.shift();
+  const loudest = bangs.reduce<(typeof bangs)[number] | null>((a, b) => (!a || b.loud > a.loud ? b : a), null);
+  if (loudest) sights.push({ at: loudest.at, pull: 1, fear: loudest.loud * 0.8, kind: 'bang' });
+  for (const n of f.notes) {
+    if (n.model === 'blaze' && sights.length < 24) sights.push({ at: [n.position[0], n.position[1] + 2 + (n.size ?? 1) * 0.6, n.position[2]], pull: Math.min(1, 0.45 + (n.size ?? 1) / 9), fear: 0.2, kind: 'fire' });
+    else if (n.model === 'actor' && n.role && isPerson(n.role)) people.push({ key: n.key, at: n.position });
+  }
+  if (sights.some((s) => s.kind === 'fire')) soot = Math.min(1, soot + step / 40);
+  soldiers(f.s, ctx);
+  inHand.update(ctx, f.s.soldiers, step, f.s.people);
+  for (const p of f.s.players) {
+    const own = ctx.local?.state.id === p.id ? ctx.local.position : p.position,
+      was = speeds.get(p.id) ?? { at: [...own] as Vec3, vx: 0, vz: 0 };
+    was.vx = ease(was.vx, (own[0] - was.at[0]) / step, 10, step);
+    was.vz = ease(was.vz, (own[2] - was.at[2]) / step, 10, step);
+    was.at = [own[0], own[1], own[2]];
+    speeds.set(p.id, was);
+    players.push({ at: was.at, head: 1.6, vx: was.vx, vz: was.vz });
+  }
+  pairs(f.notes);
+}
+/** The nearest few soldiers to the camera on their feet. Nobody can watch a whole host. */
+function soldiers(s: Snapshot, ctx: ClientContext) {
+  const a = s.soldiers,
+    { x, z } = ctx.camera.position,
+    near: [number, number][] = [];
+  for (let i = 0; i < a.count; i++) {
+    const d = (a.x[i] - x) ** 2 + (a.z[i] - z) ** 2;
+    if (d < 70 ** 2) near.push([d, i]);
+  }
+  near.sort((p, q) => p[0] - q[0]);
+  for (const [, i] of near.slice(0, 8)) around.sights.push({ at: [a.x[i], a.y[i] + 1.5, a.z[i]], pull: 0.9, fear: 0.9, kind: 'soldier' });
+}
+/** Two who ask for 'hug' near each other hold on to each other. Whoever tends somebody kneels at the side of the one who lies there. */
+function pairs(notes: Note[]) {
+  const alone = notes.filter((n) => n.model === 'actor' && n.pose === 'hug');
+  while (alone.length > 1) {
+    const a = alone.shift()!,
+      near = alone.reduce((m, n, i) => (Math.hypot(n.position[0] - a.position[0], n.position[2] - a.position[2]) < Math.hypot(alone[m].position[0] - a.position[0], alone[m].position[2] - a.position[2]) ? i : m), 0),
+      b = alone[near],
+      dx = b.position[0] - a.position[0],
+      dz = b.position[2] - a.position[2],
+      d = Math.hypot(dx, dz);
+    if (d > 2.6) continue;
+    alone.splice(near, 1);
+    const ux = d > 0.05 ? dx / d : 0,
+      uz = d > 0.05 ? dz / d : 1,
+      mx = (a.position[0] + b.position[0]) / 2,
+      mz = (a.position[2] + b.position[2]) / 2;
+    a.position = [mx - ux * 0.17, a.position[1], mz - uz * 0.17];
+    b.position = [mx + ux * 0.17, a.position[1], mz + uz * 0.17];
+    b.pose = 'hugged';
+    a.yaw = Math.atan2(-ux, -uz);
+    b.yaw = Math.atan2(ux, uz);
+  }
+}
+
+/** Where somebody stands turned to who has nothing to do: to the fire, else to whoever is near, never squarely and never all alike. */
+export function facing(key: string, at: Vec3): number {
+  const h = hash(key),
+    own = ((h % 1000) / 1000 - 0.5) * 2;
+  let to: Vec3 | null = null,
+    best = 0;
+  for (const s of around.sights) {
+    if (s.kind !== 'fire') continue;
+    const k = s.pull / (1 + Math.hypot(s.at[0] - at[0], s.at[2] - at[2]) / 40);
+    if (k > best) [best, to] = [k, s.at];
+  }
+  if (!to) {
+    let near = 5;
+    for (const o of around.people) {
+      const d = Math.hypot(o.at[0] - at[0], o.at[2] - at[2]);
+      if (o.key !== key && d > 0.3 && d < near) [near, to] = [d, o.at];
+    }
+  }
+  return to ? Math.atan2(at[0] - to[0], at[2] - to[2]) + own * 0.8 : own * Math.PI;
+}
+
+/** Forgets who plays whom, for a new run of the mission. */
+export function strike() {
+  inHand.reset();
+  soot = 0;
+  bangs.length = 0;
+  speeds.clear();
+  doing.clear();
+  casting.reset();
+}
+/** Everybody on stage with their body and their shape, for tests and measurements. */
+export const onStage = () => [...all.values()];
+/** How many are drawn and with how many triangles, for tests and the frame budget. */
+export const count = () => ({ people: all.size, drawn: troupe?.drawn ?? 0, triangles: troupe?.triangles ?? 0, cast: troupe ? [...troupe.folk.keys()] : [] });
+export { ROLES };

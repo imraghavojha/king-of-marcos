@@ -32,7 +32,7 @@ F = wall("y-", SW + 0.08, 4.0); f.thing("bar", F, 0, -0.33, 0, 4.0, 0.64, 1.0, p
 for i, (year, words) in enumerate((("1963", "THREE HOUSES"), ("1988", "OFFICES MOVE IN"), ("2025", "ONE KITCHEN"))):
     u = (i - 1) * 1.3; F.box(m, (u - 0.5, -0.03, G + 1.35), (u + 0.5, 0, G + 2.25), DARKOAK, "y+"); patch(m, F, u - 0.46, G + 1.55, u + 0.46, G + 2.21, -0.031, ("paint#9c9a92@0.2", "paint#a99c86@0.2", "paint#8fa38f@0.2")[i]); flat(m, F, [(u - 0.38, G + 1.62), (u + 0.38, G + 1.62), (u + 0.38, G + 1.85), (u, G + 1.98 if i == 2 else G + 1.85), (u - 0.38, G + 1.85)], -0.033, ("paint#5f5d58@0.2", "paint#6f5f4a@0.2", "paint#a5705f@0.2")[i]); [patch(m, F, u - 0.32 + j * 0.14, G + 1.68, u - 0.24 + j * 0.14, G + 1.78, -0.035, "paint#e8e2d2@0.1") for j in range(5)]
     small(m, year, F(u - 0.24, -0.034, G + 1.41), 0.1, CREAM, F.way(1, 0), fit=0.4); small(m, words, F(u + 0.2, -0.034, G + 1.43), 0.045, CREAM, F.way(1, 0), fit=0.44)
-f.notice(F, 2.75, 0, ("WASH YOUR", "MUG"), ("SOMEBODY ELSE", "HAS TO DRINK", "FROM IT TOO"), field="paint#dfe2d2@0.12", ink="paint#46543c@0.15"); f.bin(F, 2.35, -0.3, 0)
+f.notice(F, 2.4, 0, ("WASH YOUR", "MUG"), ("SOMEBODY ELSE", "HAS TO DRINK", "FROM IT TOO"), field="paint#dfe2d2@0.12", ink="paint#46543c@0.15"); f.bin(F, 2.35, -0.3, 0)
 # ---- The kitchen: two islands, ovens, cold store, racks, pans over the hobs.
 def island(hob):
     def draw(m, w, d, t):

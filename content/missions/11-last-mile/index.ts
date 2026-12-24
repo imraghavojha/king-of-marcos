@@ -1,278 +1,165 @@
-import { host } from '../06-home-court/host.ts';
-import type { Action, Mission, Objective, Spawn, Trigger } from '../../../src/sim/mission.ts';
+import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { Campaign } from '../campaign.ts';
-import { areas, start, west, spurs } from './places.ts';
-import { convoy } from './convoy.ts';
+import { host, mark, since } from '../06-home-court/host.ts';
+import { areas, EAST, SPARES, start, starts, structures, TRUCK } from './places.ts';
+import { ahead } from './ahead.ts';
+import { beds, driven, ours } from './bed.ts';
+import { again, aside, barrels, flight, kerb, leaps, lift, limit, patch, rival, theft, touch, truck } from './crew.ts';
+import { grab, guest, her, lane, ready, takes, toward } from './guest.ts';
+import { hunted, riders } from './riders.ts';
+import { through, wagons, wall } from './wall.ts';
 import { lines } from './lines.ts';
+import { life, lifeProps, lifeSetup } from './life.ts';
 
-type Place = keyof typeof areas;
-const hunt = (at: Place, unit: Spawn['unit'], count = 1): Action => ({
-  spawn: { at, unit, count, fixed: unit === 'falconer' },
-});
-const rider = (group: string): Action => {
-  const [from, to] = spurs[group];
-  return {
-    spawn: {
-      unit: 'cavalry',
-      group,
-      pose: 'guard',
-      fixed: true,
-      at: from,
-      yaw: Math.atan2(from[0] - to[0], from[2] - to[2]),
-    },
-  };
-};
-const pass = (enter: Place, ...actions: Action[]): Trigger => ({ enter, actions });
-const spare = (id: string, area: Place, next: string): Objective => ({
-  id,
-  kind: 'reach',
-  area,
-  next,
-  // The next checkpoint accepts the salvaged load by any means. The
-  // replacement starts back at the last stop, never on top of a moving car.
-});
+// Somebody steals your truck. You steal it back, and it turns out that somebody else has been stolen as well. See PLAN.md.
+type C = MissionContext;
+const cue = (signal: string): Action => ({ signal });
+const gift = (reward: 'heal' | 'repair' | 'ammo', at: [number, number, number]): Action => ({ reward, at });
+/** Not an event: something that lives while its act runs. */
+const alive = (id: string, ...parts: ((c: C) => void)[]): Beat => ({ id, when: (c) => { for (const part of parts) part(c); return false; }, actions: [] });
+const wheels = [aside, again, lift, leaps, touch, (c: C) => beds(c, takes(c)), (c: C) => riders(c, grab(c)), ahead, limit, wagons];
+
+const horse: Encounter[] = [
+  { id: 'dogs', contingent: 'orsola', units: ['dog', 'dog', 'dog', 'levy'] },
+  { id: 'corner', contingent: 'orsola', units: ['spearman', 'crossbowman', 'levy', 'levy'] },
+  { id: 'boars', contingent: 'redBoar', units: ['manAtArms', 'levy', 'crossbowman'] },
+];
+const street = { limit: 9, rest: [14, 24] as [number, number], mix: horse, mobs: true };
 
 export function lastMile(state: Campaign = {}): Mission {
   const freed = state.freed ?? {};
-  const downtown: Trigger[] = [
-    pass('crest', { signal: 'car/mirror' }),
-    pass('arena', hunt('ponies', 'cavalry', 3), hunt('east', 'falconer')),
-    pass('river', hunt('east', 'dog', 3), hunt('theatre', 'spearman', 2)),
-    pass('theatre', hunt('alleys', 'cavalry', 2)),
-    pass('bridge', hunt('dogs', 'dog', 4), hunt('dogs', 'falconer')),
-    pass('eastGate', hunt('escape', 'dog', 2)),
-  ];
-  const climb: Trigger[] = [
-    pass('turnNorth', hunt('escape', 'cavalry', 3)),
-    pass('uphill', { signal: 'car/radiator' }, hunt('avenue', 'falconer'), hunt('avenue', 'dog', 4)),
-    pass('bendWest', hunt('hill', 'cavalry', 2)),
-    pass('gate', hunt('last', 'spearman', 2), hunt('last', 'dog', 2)),
-    pass('viaduct', hunt('switch', 'cavalry', 2), { signal: 'car/steam' }),
-    pass('switch', hunt('rise', 'dog', 3), hunt('rise', 'falconer')),
-    pass('rise', hunt('westFork', 'hookman'), { signal: 'hunt/ridge' }),
-    pass('loop', { signal: 'loop/headlights' }),
-  ];
-  const drive = (id: string, area: Place, next: string, failTo: string, triggers: Trigger[]): Objective => ({
-    id,
-    kind: 'chase',
-    vehicle: 'blue',
-    area,
-    next,
-    failTo,
-    triggers,
-  });
   return {
     id: '11-last-mile',
     day: 10,
     contingent: 'orsola',
     start,
-    yaw: west,
+    starts,
+    yaw: 0.2,
     areas,
+    structures,
     weapons: ['leverAction', 'pumpShotgun', 'knife'],
+    objectives: [],
     setup: [
-      { weather: 'clear', hour: 9.2 },
-      rider('creekCut'),
-      rider('ovensCut'),
-      rider('overpassCut'),
-      { setProp: 'free-reins', active: false },
-      { setProp: 'latch', active: false },
-      { vehicle: 'sedan', tag: 'blue', at: 'keys', yaw: west },
-      { vehicle: 'pickup', tag: 'hill', at: 'hillCar', yaw: 2.4 },
-      { vehicle: 'pickup', tag: 'tail', at: 'turnout', yaw: 2.32 },
-      { vehicle: 'sedan', tag: 'river', at: 'spare', yaw: 2.9 },
-      ...(freed.kitchen === false ? [] : [{ reward: 'heal', at: 'loading' } as const]),
-      ...(freed.stadium === false ? [] : [{ reward: 'repair', at: 'workshop' } as const]),
-      ...(freed.square === false ? [] : [{ reward: 'ammo', at: 'cooler' } as const]),
+      { weather: 'clear', hour: 14.6 },
+      { setProp: 'bonnet', active: false },
+      { setProp: 'her', active: false },
+      { vehicle: 'pickup', tag: 'truck', at: TRUCK, yaw: EAST },
+      { throttle: 'truck', enabled: false },
+      { vehicle: 'sedan', tag: 'blue', at: 'sedan', yaw: EAST },
+      { vehicle: 'suburban', tag: 'big', at: 'suburban', yaw: EAST },
+      { vehicle: 'dirtBike', tag: 'bike', at: 'bike', yaw: EAST + 0.4 },
+      // Along every street something with wheels has been left. Losing the truck is a pity and not the end.
+      ...SPARES,
+      // What you have freed shows itself on the kerb of the Square.
+      ...(freed.kitchen === false ? [] : [gift('heal', [-168, -25.5, 697])]),
+      ...(freed.stadium === false ? [] : [gift('repair', [-186, -25, 686.5])]),
+      ...(freed.square === false ? [] : [gift('ammo', [-179, -25.1, 698])]),
+      ...lifeSetup,
     ],
     props: [
+      { id: 'cooler', at: 'cooler', via: 'use', radius: 2.8, actions: [{ setProp: 'bonnet', active: true }, cue('cooler/up'), lines.bonnet] },
+      { id: 'bonnet', at: 'bonnet', via: 'use', radius: 2.8, work: 2.2, actions: [cue('engine/starts')] },
+      { id: 'her', at: TRUCK, via: 'shot', radius: 0, repeat: true, actions: [] },
+      ...lifeProps,
+    ],
+    acts: [
       {
-        id: 'latch',
-        at: 'latch',
-        via: 'use',
-        radius: 2.5,
-        actions: [{ signal: 'bus/heater-starts' }, { goto: 'complete' }],
+        id: 'load',
+        goal: 'The cooler',
+        region: ['square'],
+        beacon: (c) => (c.used('cooler') ? 'bonnet' : 'cooler'),
+        quiet: true,
+        arrive: [cue('film/key')],
+        beats: [
+          alive('life', life),
+          alive('kerb', kerb, (c) => { if (c.used('bonnet')) mark(c, 'engine'); }, theft, aside),
+          { id: 'cooler', when: (c) => c.elapsed > 3, actions: [lines.cooler] },
+        ],
+        nudge: () => [lines.idleSquare],
+        settle: [cue('cooler/up')],
+        done: (c) => since(c, 'stolen') > 1,
       },
       {
-        id: 'free-reins',
-        at: 'loose',
-        via: 'use',
-        radius: 3.2,
-        actions: [{ person: 'rider', mode: 'hide' }, { signal: 'orsola/paroled' }, { signal: 'horse/rises' }],
+        id: 'chase',
+        goal: 'Catch the truck',
+        region: ['square', 'bend'],
+        enter: 'done',
+        beacon: (c) => { const t = truck(c); return t ? lane(c, t.position, 'thief') : null; },
+        arrive: [{ setProp: 'cooler', active: false }, { setProp: 'bonnet', active: false }, { throttle: 'truck', enabled: true }, { weather: 'clear', hour: 15.4 }],
+        pressure: street,
+        beats: [
+          alive('life', life),
+          alive('drive', flight, barrels, ...wheels, (c) => hunted(c, 30, 1, 2, ['bed'], 3)),
+          { id: 'cars', gap: 1.5, when: (c) => c.elapsed > 1.5 && !driven(c).length, actions: [lines.cars] },
+        ],
+        nudge: () => [lines.idleChase],
+        // Sitting in it before anybody has stolen it is not winning it back.
+        done: (c) => { const t = truck(c); return c.counters.stolen !== undefined && (!t || !(t.health > 0) || ours(c, t)); },
       },
       {
-        id: 'shutters',
-        at: 'lot',
-        via: 'vehicle',
-        radius: 18,
-        actions: [{ signal: 'market/shutters-down' }, { blast: 'lane', radius: 4 }],
+        id: 'run',
+        goal: 'Holland Street',
+        region: ['before', 'hillside'],
+        enter: 'done',
+        beacon: (c) => toward(c, 'before'),
+        arrive: [cue('truck/ours'), { weather: 'clear', hour: 16.4 }],
+        pressure: street,
+        beats: [alive('life', life), alive('drive', guest, ...wheels, (c) => { if (c.counters.lid !== undefined) hunted(c, 33, 2, 4, ['bed', 'guest'], 5); }, wall)],
+        nudge: () => [lines.idleRun],
+        done: (c) => c.counters.lid !== undefined && !!c.near('before', 34),
+      },
+      {
+        id: 'wagons',
+        goal: 'Through or around',
+        region: ['before'],
+        enter: 'done',
+        beacon: (c) => toward(c, 'beyond'),
+        arrive: [{ checkpoint: true }, { weather: 'clear', hour: 17 }],
+        pressure: { ...street, mobs: false },
+        beats: [alive('life', life), alive('drive', (c) => { if (c.elapsed < 0.1) (ready(c), patch(c)); }, guest, ...wheels, wall)],
+        nudge: () => [lines.idleRun],
+        done: through,
+      },
+      {
+        id: 'gold',
+        goal: 'The porch light',
+        region: ['field', 'porch'],
+        enter: 'done',
+        beacon: (c) => toward(c, 'porch'),
+        arrive: [cue('gold/light'), { weather: 'clear', hour: 17.45 }],
+        pressure: { ...street, limit: 7 },
+        beats: [
+          alive('life', life),
+          alive('drive', (c) => { if (c.elapsed < 0.1) (ready(c), patch(c)); }, guest, ...wheels, (c) => { if (c.elapsed > 3) rival(c, 'out', areas.porch.center); }, (c) => hunted(c, 16, 3, 6, ['bed', 'guest'], 3)),
+          { id: 'left', when: (c) => c.elapsed > 11, actions: [lines.gold] },
+        ],
+        nudge: () => [lines.gold],
+        done: (c) => home(c),
+      },
+      {
+        id: 'porch',
+        region: ['porch'],
+        enter: 'done',
+        beacon: 'porch',
+        quiet: true,
+        pace: 'walk',
+        arrive: [{ director: false }, cue('car/home')],
+        beats: [alive('still', rest, life)],
+        done: (c) => c.id === 'porch' && c.elapsed > 2.5,
       },
     ],
-    objectives: (
-      [
-        {
-          id: 'Take the blue sedan',
-          kind: 'script',
-          area: 'keys',
-          start: [lines.keys],
-          update(c) {
-            if (c.players.some((p) => p.vehicle !== null)) c.act({ goto: 'Drive to the kitchens' });
-          },
-        },
-        drive('Drive to the kitchens', 'ovens', 'Load the fuel', 'Borrow the pickup', [
-          pass('exit', hunt('bend', 'dog', 3)),
-          pass('creek', hunt('pursuit', 'falconer')),
-        ]),
-        spare('Borrow the pickup', 'ovens', 'Load the fuel'),
-        {
-          id: 'Load the fuel',
-          area: 'loading',
-          kind: 'interact',
-          start: [hunt('kennel', 'dog', 3), hunt('ditch', 'falconer'), { vehicle: 'suburban', at: 'ditch', yaw: 1.5 }],
-          finish: [{ signal: 'car/jerrycans' }, { reward: 'repair', at: 'ovens' }],
-        },
-        {
-          ...drive('Take Thorpe or Aquarena', 'fork', 'Choose a crossing', 'Carry fuel west', [
-            pass('crossing', hunt('ramp', 'cavalry', 3)),
-          ]),
-          checkpoint: true,
-        },
-        spare('Carry fuel west', 'fork', 'Choose a crossing'),
-        {
-          id: 'Choose a crossing',
-          kind: 'script',
-          area: 'stands',
-          start: [lines.fork, rider('stadiumCut'), rider('marketCut')],
-          triggers: [
-            pass('stands', { goto: 'Cross the high bridge' }),
-            pass('turn', { goto: 'Cut through the market' }),
-            pass('lot', { goto: 'Reach the Square' }),
-            pass('deck', { goto: 'Reach the Square' }),
-            pass('square', { goto: 'Pack the cold box' }),
-          ],
-        },
-        {
-          id: 'Cross the high bridge',
-          area: 'deck',
-          kind: 'reach',
-          next: 'Reach the Square',
-          start: [rider('stadiumReturn'), rider('riverCut'), hunt('crest', 'cavalry', 2), hunt('deck', 'falconer')],
-          triggers: freed.stadium === false ? [] : [pass('workshop', lines.wrench)],
-        },
-        {
-          id: 'Cut through the market',
-          area: 'lot',
-          kind: 'reach',
-          start: [rider('marketReturn'), hunt('lane', 'dog', 5), hunt('forecourt', 'cavalry', 2)],
-        },
-        {
-          ...drive('Reach the Square', 'square', 'Pack the cold box', 'Bring fuel downtown', downtown),
-          checkpoint: true,
-        },
-        { ...spare('Bring fuel downtown', 'square', 'Pack the cold box'), triggers: downtown },
-        {
-          id: 'Pack the cold box',
-          kind: 'interact',
-          area: 'cooler',
-          start: [
-            { person: 'rider', kind: 'wounded', at: 'stirrup', hideAt: 'steps' },
-            { vehicle: 'pickup', at: 'pawn', yaw: 1.68 },
-            hunt('steps', 'dog', 3),
-            hunt('escape', 'falconer'),
-            { reward: 'heal', at: 'cooler' },
-          ],
-          finish: [{ signal: 'car/ice' }, { setProp: 'free-reins', active: true }, lines.reins],
-        },
-        {
-          id: 'Get back behind wheels',
-          kind: 'script',
-          area: 'square',
-          checkpoint: true,
-          triggers: [pass('handoff', { goto: 'Open the trunk' })],
-          update(c) {
-            if (!c.players.some((p) => p.health && p.vehicle !== null)) return;
-            if (!c.used('free-reins')) c.act(hunt('steps', 'cavalry', 3));
-            c.act({ goto: 'Cross Hopkins under fire' });
-          },
-        },
-        {
-          id: 'Cross Hopkins under fire',
-          kind: 'reach',
-          area: 'bank',
-          start: [
-            lines.diverted,
-            { signal: 'road/ambulance' },
-            { vehicle: 'suburban', at: 'rescue', yaw: -1.4 },
-            { spawn: { unit: 'trebuchet', at: 'engine', group: 'battery', pose: 'work' } },
-          ],
-          triggers: [
-            pass('eastGate', { signal: 'road/ramp' }),
-            pass('springboard', lines.jump),
-            pass('ditchWest', hunt('bank', 'dog', 3)),
-          ],
-          finish: [{ signal: 'road/river-clear' }],
-        },
-        {
-          id: 'Find the stalled ambulance',
-          kind: 'reach',
-          area: 'infirmary',
-          triggers: [
-            pass('austin', { signal: 'road/turn-north' }, hunt('stadiumRoad', 'cavalry', 3)),
-            pass(
-              'stadiumRoad',
-              hunt('cortege', 'netter'),
-              hunt('infirmary', 'falconer'),
-              hunt('cortege', 'crossbowman', 2),
-            ),
-          ],
-        },
-        {
-          id: 'Carry the stretcher',
-          kind: 'interact',
-          area: 'ambulance',
-          checkpoint: true,
-          start: [
-            // The medic walks with the stretcher. A second carry action
-            // here would intercept every attempt to open a car door.
-            { person: 'medic', kind: 'neighbour', at: 'ambulance', hideAt: 'latch' },
-            { reward: 'heal', at: 'ambulance' },
-            { vehicle: 'pickup', at: 'cortege', yaw: 1.98 },
-          ],
-          finish: [{ signal: 'car/seat-out' }, { person: 'medic', mode: 'follow' }, lines.steam],
-        },
-        {
-          id: 'Clamp the radiator hose',
-          kind: 'interact',
-          area: 'hose',
-          update(c) {
-            if (c.elapsed > 1 / 30) return;
-            // Leave the clamp kit on the passenger side of the actual
-            // delivery vehicle, including the spare if the sedan was lost.
-            const [x, , z] = areas.ambulance.center;
-            const car = host(c)
-              .s.vehicles.filter((v) => v.health > 0)
-              .sort(
-                (a, b) =>
-                  Math.hypot(a.position[0] - x, a.position[2] - z) - Math.hypot(b.position[0] - x, b.position[2] - z),
-              )[0];
-            if (car && Math.hypot(car.position[0] - x, car.position[2] - z) < 38) {
-              const [u, y, w] = car.position;
-              c.act({ reward: 'repair', at: [u + 1.52 * Math.cos(car.yaw), y, w - 1.52 * Math.sin(car.yaw)] });
-            }
-          },
-          finish: [{ signal: 'car/wire' }, rider('southCut'), rider('ridgeCut'), rider('busCut')],
-        },
-        {
-          ...drive('Run for the bus loop', 'handoff', 'Open the trunk', 'Carry the cold box', climb),
-          finish: [{ signal: 'car/home' }],
-        },
-        { ...spare('Carry the cold box', 'handoff', 'Open the trunk'), triggers: climb },
-        {
-          id: 'Open the trunk',
-          kind: 'interact',
-          start: [lines.latch, { setProp: 'latch', active: true }],
-        },
-      ] satisfies Objective[]
-    ).map(convoy),
   };
 }
+/** She is at her own door, and whoever brought her is not going past it at seventy. */
+const home = (c: C) => {
+  const [x, , z] = her(c), [u, , w] = areas.porch.center, car = host(c).s.vehicles[c.counters['her/car']];
+  return Math.hypot(x - u, z - w) < areas.porch.radius && (c.counters.her === 3 || (c.counters.her === 1 && Math.abs(car.speed) < 3));
+};
+/** Whatever was still coming has turned round. It is one house too far. */
+const rest = (c: C) => {
+  const a = host(c).s.army, v = a.view;
+  if (!mark(c, 'rest')) return;
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0) c.retire(v.id[i]);
+  host(c).s.missiles.length = 0;
+};
 export default lastMile();

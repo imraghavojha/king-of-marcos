@@ -1,10 +1,15 @@
 import type { Act, Action, Mission, MissionContext, Prop } from '../../../src/sim/mission.ts';
 import { ashore, away, below, burning, climbing, evening, field, leaving, OTHERS, PRISONERS, waiting } from './evening.ts';
 import { seated } from './crowd.ts';
-import { camp, ladders } from './camp.ts';
-import { course, LADDER } from './moment.ts';
+import { camp, ladders, RING } from './camp.ts';
+import { first, whereabouts } from './champion.ts';
+import { PLACE } from './siege.ts';
+import { course, LADDER, big } from './moment.ts';
 import { areas, bowl, doors, east, local, outside, south, start, west, yaw } from './places.ts';
 import { lines } from './lines.ts';
+import { life, lifeProps, lifeSetup } from './life.ts';
+import { camped, roadAct, roadAreas, roadProps, roadSetup } from './road.ts';
+import type { Vec3 } from '../../../src/shared/types.ts';
 
 // Gladiator. PLAN.md has the map and the reasons, evening.ts what happens, crowd.ts who is watching.
 
@@ -26,6 +31,12 @@ const prop = (id: string, x: number, z: number, y: number, signal: string, more:
 const gifts: Prop[] = [0, 1, 2, 3].map((i) => ({ id: 'gift' + i, at: bowl(10, 30, 0.2), via: 'shot', radius: 0.01, actions: [] }));
 
 /** The north gate is behind the north stand and cannot be reached from the grass, so it is nobody's nearest. */
+function fight(ctx: MissionContext): Vec3 {
+  const c = ctx.counters,
+    of = c.r4 !== undefined ? null : c['over/' + (c.round ?? 0)] !== undefined ? '' : ['', 'anselm', 'r2', 'tower'][c.round ?? 0];
+  // What the round is about, and it is over when that is: Sir Anselm, the last rider, the tower, him.
+  return (of === null ? whereabouts(ctx) : of ? first(ctx, of) : null) || bowl(RING.x, RING.z, 0.3);
+}
 const exits = ['southOut', 'eastOut', 'westOut'] as const;
 /** The nearest way out for whoever is furthest from one. */
 function nearestExit(ctx: MissionContext) {
@@ -51,7 +62,7 @@ const acts: Act[] = [
     region: ['under', ...AROUND],
     beacon: 'light',
     quiet: true,
-    beats: [always(evening, below)],
+    beats: [always(life, evening, below)],
     nudge: (ctx) => (ctx.counters.gate === undefined ? [lines.edge] : [lines.walk]),
     settle: [{ weaponsLowered: false }, { setProp: 'bars', active: false }],
     done: (ctx) =>
@@ -63,11 +74,12 @@ const acts: Act[] = [
   },
   {
     id: 'The bowl',
-    goal: 'The king is watching',
+    goal: 'Win the crowd',
     region: ['bowl', 'eastSeats', 'northStand', 'tunnelSouth', 'under', ...AROUND],
-    beacon: 'throne',
+    // Where it is fought. The way to the king leads through forty spears, and nobody is sent there.
+    beacon: fight,
     quiet: true,
-    beats: [always(evening, field)],
+    beats: [always(life, evening, field)],
     done: burning,
   },
   {
@@ -77,9 +89,10 @@ const acts: Act[] = [
     // Its own top, and outside, so that somebody out there is not taken for having left already. Not the bowl: the engine
     // moves on to the furthest act whose ground somebody enters, and this one has to be begun.
     region: ['towerTop', ...AROUND],
-    beacon: (ctx) => (ctx.counters['tm/up'] === undefined ? LADDER : null),
+    beacon: (ctx) => (ctx.big ? null : LADDER),
     quiet: true,
-    beats: [always(evening, climbing)],
+    big,
+    beats: [always(life, evening, climbing)],
     done: ashore,
   },
   {
@@ -88,15 +101,17 @@ const acts: Act[] = [
     region: AROUND,
     beacon: nearestExit,
     // Riders without orders. They hunt, but there are more people running than there are of them.
-    pressure: { limit: 8 },
+    pressure: { limit: 5, rest: [30, 50] },
     population: [
       { kind: 'camp', at: 'southYard', contingent: 'pilgrims', count: 5 },
       { kind: 'horses', at: 'northYard', contingent: 'orsola', count: 2 },
       { kind: 'patrol', contingent: 'household', groups: 2, count: 3 },
     ],
-    beats: [always(evening, leaving)],
+    beats: [always(life, evening, leaving, camped)],
     done: away,
   },
+  // From the door to the road. See road.ts.
+  roadAct,
 ];
 
 export default {
@@ -108,7 +123,9 @@ export default {
   weapons: [],
   // Nobody in there has a gun, and falling over does not give him one.
   sidearm: false,
-  areas,
+  // Prisoners have no telephone, and nobody they could ring knows where they are.
+  phone: false,
+  areas: { ...areas, ...roadAreas },
   structures: [...doors, camp],
   course,
   ladders,
@@ -121,6 +138,7 @@ export default {
     cue('stadium/relay'),
     cue('stadium/floodlights'),
     { weaponsLowered: true, allowRaise: false },
+    ...['laneA0', 'laneB0', 'laneA1', 'laneB1'].map((id): Action => ({ setProp: id, active: false })),
     ...seated,
     // It has been standing at the north end all evening under a sheet. Nobody has explained it.
     { spawn: { unit: 'siegeTower', at: 'northEnd', group: 'tower', yaw: south, contingent: 'guild', pose: 'work' } },
@@ -138,11 +156,15 @@ export default {
     ...[0, 1, 2, 3, 4, 5, 6].map((k): Action => ({ setProp: 'mood' + k, active: false })),
     ...['grilleA', 'grilleB', 'grilleS'].map((id): Action => ({ setProp: id, active: false })),
     { setProp: 'wire', active: false },
+    { setProp: 'lashing0', active: false },
+    { setProp: 'lashing1', active: false },
     { setProp: 'mastWinch', active: false },
     { setProp: 'gift0', active: false },
     { setProp: 'gift1', active: false },
     { setProp: 'gift2', active: false },
     { setProp: 'gift3', active: false },
+    ...lifeSetup,
+    ...roadSetup,
   ],
   props: [
     prop('cut', 66.5, 10.95, 1.05, 'hands/free', { work: 2.5 }),
@@ -160,10 +182,19 @@ export default {
     prop('mastWinch', -71.6, 66.4, 14, 'mast/loose', { work: 3, radius: 2.4 }),
     prop('valveA', 35.4, -2, 0.7, 'sprinkler/a', { repeat: true }),
     prop('valveB', 35.4, 62, 0.7, 'sprinkler/b', { repeat: true }),
+    // The two lashings at its feet. rolls() in siege.ts puts them there once it stands.
+    prop('lashing0', PLACE[0] - 2.7, PLACE[1] + 1.7, 0.7, 'tower/cut0', { work: 3.5, radius: 1.9 }),
+    prop('lashing1', PLACE[0] + 2.7, PLACE[1] + 1.7, 0.7, 'tower/cut1', { work: 3.5, radius: 1.9 }),
     prop('striper', 22, 13, 0.8, 'striper/burst'),
     prop('cannon', 29.4, 31, 1, 'cannon/fire', { repeat: true }),
     ...gifts,
+    // Where the riders will ride, from A to B. Read by stage/missions/04.ts, which lights the torches.
+    ...['laneA0', 'laneB0', 'laneA1', 'laneB1'].map((id): Prop => ({ id, at: bowl(12, 31), via: 'shot', radius: 0.01, actions: [] })),
+    // What the whole stand thinks of them, -40 to 100, in x.
+    { id: 'love', at: [0, 0, 0], via: 'shot', radius: 0.01, actions: [] },
     // The mood of each block, as a number in x. It is never touched, only read. See crowd.ts and stage/stand.ts.
     ...[0, 1, 2, 3, 4, 5, 6].map((k): Prop => ({ id: 'mood' + k, at: [1, 0, 0], via: 'shot', radius: 0.01, actions: [] })),
+    ...lifeProps,
+    ...roadProps,
   ],
 } satisfies Mission;

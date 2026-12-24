@@ -1,12 +1,18 @@
 import type { CompiledBuilding, Panel } from '../../../src/shared/city.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { polygon } from '../../../src/sim/region.ts';
+import { LIP, SPAN, TOP, Z } from './flyover.ts';
 
 // The interstate runs north-east to south-west over Aquarena. The army holds the deck, the underpass and the strip
 // west of it. `deck(side, along)`: metres across and along the northbound lanes from the toll beam, along = north-east.
 export const NORTH = -0.667;
 export const SOUTH = NORTH + Math.PI;
 export const deck = (side: number, along: number, y = -25.51): Vec3 => [2575.7 + 0.786 * side + 0.619 * along, y, -424 + 0.619 * side - 0.786 * along];
+/**
+ * What a clock on the wall says, as the hour the sky needs. The sky counts from the sun: it is due south at 12, and in San Marcos at the
+ * end of December that is at 12:34. Sunset is at 17:41 on the wall.
+ */
+export const clock = (hour: number, minute: number) => hour + (minute - 34) / 60;
 const spot = (center: Vec3, radius = 4, height = 2.25) => ({ center, radius, height });
 
 export const start = deck(0, 262, -27.7);
@@ -40,6 +46,8 @@ export const areas = {
   north: spot(deck(0, 300, -28), 16, 5),
   jam: spot(deck(1, 150, -26.6), 12, 4),
   rails: spot(deck(4, 96, -26), 10, 4),
+  /** Where the other queue ends, behind the row of cars. */
+  southEnd: spot(deck(-8, -205, -26.8), 9, 4),
   // West of it: the burger place, where everybody waits who could not pay
   sign: spot([2356.9, -20, -369.6], 3, 9),
   clerk: spot([2392, -28.6, -377]),
@@ -73,8 +81,17 @@ export const areas = {
   court: spot([2747, -32, -445], 6, 3),
   lounge: spot([2765, -31.5, -470], 5, 1.6),
   tray: spot([2741, -32.1, -428], 2),
+  // The new exit, see flyover.ts. One drives round the foot of it and up.
+  span: polygon([[LIP - SPAN + 1.4, Z - 4.4], [LIP - 0.6, Z - 4.4], [LIP - 0.6, Z + 4.4], [LIP - SPAN + 1.4, Z + 4.4]], TOP, 2),
+  ramp: polygon([[LIP - 0.6, Z - 5], [2722, Z - 5], [2722, Z + 5], [LIP - 0.6, Z + 5]], -26, 7),
+  foot: spot([2739, -32, -418], 5, 3),
 };
 
+/** The yard has one open side, and a parapet runs round its roof. Its people have put up two ladders to watch the road from the roof: one in the yard, one outside, west of the wing. */
+export const ladders = [
+  { id: 'yard', foot: [2741, -31.96, -450] as Vec3, height: 5.05 },
+  { id: 'wing', foot: [2738, -31.99, -454] as Vec3, height: 5.08 },
+];
 /** Doors of the motel that stand open: people have been running in all day. */
 export const motelDoors = { collapse: 69, panels: [432, 441, 449, 481, 487, 645] };
 
@@ -87,7 +104,7 @@ export const ranks: Vec3[] = [0, 1, 2].flatMap((rank) =>
 export const tollGate = { collapse: 1965, panels: [248, 67, 166, 167, 168, 0, 1, 2, 3, 68, 169, 170, 171, 4, 5, 6, 7, 38] };
 
 // The gate: wrecks dragged into a row from bank to bank, and between them two leaves of roof beams with a bar across.
-const panel = (x: number, y: number, z: number, half: Vec3, surface: Panel['surface'], build: Panel['build'], health: number): Panel => ({
+export const panel = (x: number, y: number, z: number, half: Vec3, surface: Panel['surface'], build: Panel['build'], health: number): Panel => ({
   kind: 'wall', surface, build, storey: 0, center: [x, y, z], half, yaw: Math.PI / 2, pitch: 0, health, mass: 900, need: 0, supports: [], outline: null, opening: null,
 });
 const rows = [-427.6, -423.4, -419.2, -402.8, -398.6, -394.4, -390.2, -386];
@@ -123,8 +140,8 @@ export const queue: CompiledBuilding = {
 
 /** Everything that burns, and how wide. The first ones are cars. */
 export const fires: Record<'line' | 'strip' | 'east', [Vec3, number][]> = {
-  line: [[[wreckAt[1][0], wreckAt[1][1] + 0.9, wreckAt[1][2]], 1.7], [[wreckAt[5][0], wreckAt[5][1] + 0.9, wreckAt[5][2]], 1.5], [deck(-8.8, 31.4), 0.9], [deck(8.8, 31.4), 0.9], [deck(-27, 31.4), 0.9], [deck(-14.4, 31.4), 0.9], [deck(2.2, 12), 0.7]],
-  strip: [[[2406.5, -28.9, -380.5], 0.8], [[2571, -31.7, -401.5], 1.1], [[2556.8, -31.6, -418.5], 0.9], [[2555.2, -31.9, -428.6], 0.7], [[2444, -30.4, -436], 0.8]],
+  line: [[[wreckAt[1][0], wreckAt[1][1] + 0.9, wreckAt[1][2]], 1.7], [[wreckAt[5][0], wreckAt[5][1] + 0.9, wreckAt[5][2]], 1.5], [deck(-8.8, 31.4), 0.9], [deck(8.8, 31.4), 0.9], [deck(-27, 31.4), 0.9], [deck(-14.4, 31.4), 0.9], [deck(-4, 15.4), 0.5]],
+  strip: [[[2406.5, -28.9, -380.5], 0.8], [[2571, -31.7, -401.5], 1.1], [[2556.8, -31.6, -418.5], 0.9], [[2555.2, -31.9, -428.6], 0.7], [[2444, -30.4, -436], 0.8], [[2490.17, -26.29, -311.81], 0.7]],
   east: [[[2700, -31.8, -384], 0.8], [[2662, -32.1, -416.5], 0.8]],
 };
 

@@ -1,4 +1,5 @@
 import { ANIMS, CHARACTERS, SURFACES, UNITS, VEHICLES, WEAPONS, WEATHERS } from './constants.ts';
+import { GRID } from './movement.ts';
 import { STUNTS } from './stunts.ts';
 import { JUNK } from './toss.ts';
 import type { InputFrame, PlayerState, SimEvent, Snapshot, SoldierView, VehicleState } from './types.ts';
@@ -13,7 +14,7 @@ import type { InputFrame, PlayerState, SimEvent, Snapshot, SoldierView, VehicleS
  * Fields this file does not know about still travel: they go through a slower self-describing path. Give a field an entry
  * in the tables below when it is sent often. Bump CODEC_VERSION when the layout changes.
  */
-export const CODEC_VERSION = 6;
+export const CODEC_VERSION = 9;
 
 const TABLES = { UNITS, ANIMS, WEAPONS, VEHICLES, SURFACES, CHARACTERS, WEATHERS };
 
@@ -273,26 +274,26 @@ const rotation: Kind = {
   r: (r, b) => [0, 1, 2, 3].map((i) => r.int(5) + (b ? b[i] : 0)),
 };
 
-const ACTIONS = ['', 'roll', 'vault', 'climb', 'ladder', 'slide', 'dive'];
+const ACTIONS = ['', 'roll', 'vault', 'climb', 'ladder', 'slide', 'dive', 'gap'];
 /** Movement state the client needs to replay its own inputs. */
 const motion: Kind = {
   q: (v) => {
     const action = ACTIONS.indexOf(v?.action);
-    if (action < 0 || Object.keys(v).length !== 9) return null;
-    return [v.buttons, v.ticks, v.cooldown, v.grace, v.buffered, action, ...[v.x, v.y, v.z].map((n) => quant(n, 512))].map((n) => quant(n, 1));
+    if (action < 0 || Object.keys(v).length !== 9 + (v.pressing === undefined ? 0 : 1) + (v.leavingLadder === undefined ? 0 : 1)) return null;
+    return [v.buttons, v.ticks, v.cooldown, v.grace, v.buffered, action, ...[v.x, v.y, v.z].map((n) => quant(n, GRID)), v.pressing ?? 0, v.leavingLadder ? 1 : 0].map((n) => quant(n, 1));
   },
-  dq: (c) => ({ buttons: c[0], ticks: c[1], cooldown: c[2], grace: c[3], buffered: c[4], action: ACTIONS[c[5]], x: c[6] / 512, y: c[7] / 512, z: c[8] / 512 }),
-  w: (w, c, b) => { for (let i = 0; i < 9; i++) if (w.bool(c[i] !== (b ? b[i] : 0))) w.int(c[i] - (b ? b[i] : 0), 5); },
-  r: (r, b) => Array.from({ length: 9 }, (_, i) => (b ? b[i] : 0) + (r.bool() ? r.int(5) : 0)),
+  dq: (c) => ({ buttons: c[0], ticks: c[1], cooldown: c[2], grace: c[3], buffered: c[4], action: ACTIONS[c[5]], x: c[6] / GRID, y: c[7] / GRID, z: c[8] / GRID, ...(c[9] && { pressing: c[9] }), ...(c[10] && { leavingLadder: true }) }),
+  w: (w, c, b) => { for (let i = 0; i < 11; i++) if (w.bool(c[i] !== (b ? b[i] : 0))) w.int(c[i] - (b ? b[i] : 0), 5); },
+  r: (r, b) => Array.from({ length: 11 }, (_, i) => (b ? b[i] : 0) + (r.bool() ? r.int(5) : 0)),
 };
 /** What holds a player. All numbers are whole ones on the wire. */
 const stunt: Kind = {
   q: (v) => {
     const kind = STUNTS.indexOf(v?.kind);
     if (kind < 0) return null;
-    return [kind, v.on, v.t, v.n, quant(v.u, 512), quant(v.face, 256), v.with === undefined ? 0 : v.with + 1].map((n) => quant(n, 1));
+    return [kind, v.on, v.t, v.n, quant(v.u, GRID), quant(v.face, GRID), v.with === undefined ? 0 : v.with + 1].map((n) => quant(n, 1));
   },
-  dq: (c) => ({ kind: STUNTS[c[0]], on: c[1], t: c[2], n: c[3], u: c[4] / 512, face: c[5] / 256, ...(c[6] && { with: c[6] - 1 }) }),
+  dq: (c) => ({ kind: STUNTS[c[0]], on: c[1], t: c[2], n: c[3], u: c[4] / GRID, face: c[5] / GRID, ...(c[6] && { with: c[6] - 1 }) }),
   w: (w, c, b) => { for (let i = 0; i < 7; i++) if (w.bool(c[i] !== (b ? b[i] : 0))) w.int(c[i] - (b ? b[i] : 0), 4); },
   r: (r, b) => Array.from({ length: 7 }, (_, i) => (b ? b[i] : 0) + (r.bool() ? r.int(4) : 0)),
 };
@@ -324,15 +325,16 @@ const STANCES = ['stand', 'crouch', 'slide', 'air', 'mantle', 'dive', 'downed', 
 type Keys<T> = [T extends unknown ? Exclude<keyof T, 'type'> : never, Kind][];
 
 const PLAYER: Keys<PlayerState> = [
-  ['id', uint(3)], ['character', oneOf(CHARACTERS)], ['position', position(512, 7)], ['velocity', vector(256, 6)],
+  ['id', uint(3)], ['character', oneOf(CHARACTERS)], ['position', position(GRID, 8)], ['velocity', vector(GRID, 8)],
   ['yaw', angle(16)], ['pitch', angle(16)], ['stance', oneOf(STANCES)], ['health', scaled(4, 5)], ['weapon', oneOf(WEAPONS)],
   ['ammo', uint(5)], ['reserve', uint(6)], ['reloading', bool], ['aiming', bool], ['vehicle', orNull(uint(6))], ['ackSeq', scaled(1, 3)],
   ['motion', optional(motion)], ['use', orNull(oneOf(['take', 'help', 'carry', 'drive', 'work', 'drag', 'free', 'jam', 'drop', 'pull']))],
-  ['crush', optional(uint(8))], ['swept', optional(pair)], ['stunt', optional(stunt)], ['clock', optional(scaled(1, 3))],
+  ['crush', optional(uint(8))], ['swept', optional(pair)], ['stunt', optional(stunt)], ['clock', optional(scaled(1, 3))], ['behind', optional(uint(3))],
+  ['under', optional(bool)], ['air', optional(scaled(1, 3))],
 ];
 const VEHICLE: Keys<VehicleState> = [
   ['id', uint(6)], ['kind', oneOf(VEHICLES)], ['position', position(256, 7)], ['rotation', rotation], ['velocity', vector(64, 6)],
-  ['steer', scaled(64, 4)], ['wheelSpin', scaled(16, 6)], ['health', scaled(1, 6)], ['occupants', uints(3)], ['clock', optional(scaled(1, 3))],
+  ['steer', scaled(64, 4)], ['wheelSpin', scaled(16, 6)], ['health', scaled(1, 6)], ['occupants', uints(3)], ['clock', optional(scaled(1, 3))], ['behind', optional(uint(3))],
 ];
 const OBJECTIVE: Schema = [['id', text], ['target', orNull(position(8, 5))], ['progress', scaled(255, 5)], ['startTick', optional(uint(8))]];
 
@@ -618,7 +620,7 @@ export const POS_SCALE = 64;
 const VEL_SCALE = 32;
 export const GONE = -1;
 const ANIM_BITS = bitsFor(ANIMS.length), UNIT_BITS = bitsFor(UNITS.length);
-const ONCE = new Set(['attackHigh', 'attackLow', 'thrust', 'shoot', 'reload', 'throw', 'stagger', 'knockdown', 'getUp', 'death']);
+const ONCE = new Set(['attackHigh', 'attackLow', 'thrust', 'shoot', 'reload', 'throw', 'stagger', 'knockdown', 'getUp', 'death', 'flinch', 'shove', 'grab']);
 const LOOPS = ANIMS.map((name) => !ONCE.has(name));
 const loops = (anim: number) => LOOPS[anim] ?? true;
 const phaseSteps = (anim: number) => (loops(anim) ? 64 : 63);

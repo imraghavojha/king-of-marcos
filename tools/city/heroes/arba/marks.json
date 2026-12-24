@@ -1100,6 +1100,16 @@
 ""
 ],
 [
+"Mission",
+"Neighbour's balcony, middle",
+[
+3509.61,
+-25.36,
+-291.13
+],
+"she stands here; free floor 0.7 m around, 12 m from the home balcony"
+],
+[
 "Neighbour",
 "Neighbour's door",
 [
@@ -1518,5 +1528,25 @@
 -251.9
 ],
 "open roof on steel posts"
+],
+[
+"Mission",
+"Hedge: where the horse eats",
+[
+3502.44,
+-32.19,
+-317.25
+],
+"the eaten end; 4 m are free on this side, towards building 1's far corner. The horse stands 1.6 m further and faces the hedge"
+],
+[
+"Mission",
+"Lamp post at the hedge",
+[
+3509.35,
+-26.61,
+-319.32
+],
+"burns before dawn and goes out with the power"
 ]
 ]

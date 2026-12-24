@@ -2,6 +2,7 @@ import type { Game } from './index.ts';
 import { Button as B, type PlayerState, type Vec3 } from '../shared/types.ts';
 import { HAUL } from '../shared/movement.ts';
 import { counter, dist, unit as U, type Inventory } from './state.ts';
+import { carry } from './blocks.ts';
 import { HOLD } from './nerve.ts';
 
 // Hold use on a friend who is down and walk backwards: he comes with you. Both of you can
@@ -23,6 +24,7 @@ export function letGo(g: Game, p: PlayerState) {
   const id = p.dragging;
   if (id === undefined) return;
   delete p.dragging;
+  delete p.hands;
   if (typeof id === 'number') {
     const q = g.s.players[g.playerIndex(id)];
     if (q?.draggedBy === p.id) {
@@ -68,6 +70,7 @@ function take(g: Game, p: PlayerState, k: Inventory) {
 
 /** After his own step. The friend's own movement then follows the velocity he is given here, on every machine alike. */
 export function haul(g: Game, p: PlayerState, k: Inventory) {
+  if ((p.dragging === undefined || typeof p.dragging === 'string') && carry(g, p, k)) return;
   const f = k.frame,
     back = f.moveY < -0.3,
     able = !!(f.buttons & B.use) && p.health > 0 && p.vehicle === null && !p.netTicks && !p.floored && !p.swimming && !g.s.weaponsLowered;
@@ -87,7 +90,9 @@ export function haul(g: Game, p: PlayerState, k: Inventory) {
     d = Math.hypot(dx, dz);
   if (d > 2.6 || Math.abs(p.position[1] - at[1]) > 1.6) return letGo(g, p);
   // He is caught on something. So are you, until you go round it.
-  if (d > REACH - 0.1) {
+  // Unless he has only just caught up on several steps: his line was stuck, and the other one follows in a moment.
+  if (k.moves && k.moves.length > 1) k.late = g.s.time + 20;
+  if (d > REACH - 0.1 && !(k.late && g.s.time < k.late)) {
     const x = at[0] + (dx / d) * (REACH - 0.1),
       z = at[2] + (dz / d) * (REACH - 0.1);
     if (!g.world.blocked(x, p.position[1], z, 0.31, 1.29)) {

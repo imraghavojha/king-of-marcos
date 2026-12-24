@@ -90,37 +90,61 @@ if (params.has('on')) {
     if (good) { at.splice(0, 3, x, y, z); console.log(`PLAY ground ${params.get('on')} ${at.map((v) => v.toFixed(1))}`); break search; }
   }
 }
+// `wall=brick`: the nearest wall of that build, from eight metres in front of it, shot at until it is gone.
+let target = null;
+if (params.has('wall')) {
+  const world = ctx.level.world, away = Number(params.get('away') ?? 7), kinds = params.get('wall') === 'glass' ? ['window'] : ['wall', 'door'];
+  const list = world.boxes.map((b, i) => ({ b, i, d: Math.hypot(b.panel.center[0] - start[0], b.panel.center[2] - start[2]) })).filter(({ b, i }) => b.panel.build === params.get('wall') && kinds.includes(b.panel.kind) && b.panel.storey === 0 && b.panel.half[0] > .6 && world.hp[i] > 0).sort((a, c) => a.d - c.d);
+  for (const { b, i } of list) {
+    const c = b.panel.center, out = [-Math.sin(b.panel.yaw), -Math.cos(b.panel.yaw)], x = c[0] + out[0] * away, z = c[2] + out[1] * away, y = ctx.world.groundHeight(x, z);
+    if (Math.abs(y - c[1]) > 2.6 || world.blocked(x, y + .3, z, .4, 1.5)) continue;
+    const l = Math.hypot(away, c[1] - y - 1.5), hit = ctx.world.raycast([x, y + 1.5, z], [-out[0] * away / l, (c[1] - y - 1.5) / l, -out[1] * away / l], away + 2);
+    if (hit?.building !== b.b || hit.panel !== b.id) continue;
+    target = { i, c }; at.splice(0, 3, x, y, z); console.log(`PLAY wall ${params.get('wall')} building ${b.b} panel ${b.id} health ${b.panel.health} at ${c.map((v) => v.toFixed(1))}`); break;
+  }
+  if (!target) { console.log(`PLAY no ${params.get('wall')} of ${list.length} can be reached`); return; }
+}
 const report = [];
 { const old = combat.events.bind(combat); combat.events = (batch, c) => { if (where.startsWith('load')) for (const e of batch) if (e.type === 'explosion') console.log('PLAY before ' + JSON.stringify([e.kind, e.radius, e.position.map((v) => +v.toFixed(1))])); old(batch, c); }; }
 for (const gun of wanted) {
   where = `load ${gun}`;
   worker.postMessage({ type: 'again', recipe });
   await frame(false);
-  for (const what of ['god', 'ammo']) worker.postMessage({ type: 'command', command: { do: what, on: true } });
+  for (const what of params.has('reload') ? ['god'] : ['god', 'ammo']) worker.postMessage({ type: 'command', command: { do: what, on: true } });
   worker.postMessage({ type: 'command', command: { do: 'teleport', player: 0, to: at } });
   if (units) worker.postMessage({ type: 'command', command: { do: 'spawn', units, at: [at[0], at[1], at[2] - near - 1] } });
   if (lob !== null) worker.postMessage({ type: 'command', command: { do: 'freeze', on: true } });
   input.clear(); input.select(all.indexOf(gun)); view.yaw = 0; view.pitch = 0;
   for (let i = 0; i < 30; i++) { await frame(i > 26); }
   if (!hip) input.press(2);
-  for (let i = 0; i < 900; i++) {
+  if (target) { const dx = target.c[0] - at[0], dz = target.c[2] - at[2]; view.yaw = Math.atan2(-dx, -dz); view.pitch = Math.atan2(target.c[1] - at[1] - 1.55, Math.hypot(dx, dz)); for (let i = 0; i < 90; i++) await frame(i % 4 === 0); }
+  for (let i = 0; i < 900 && !target; i++) {
     const m = aim(14), close = m && m.d <= near + 1.5;
     await frame(close || i % 30 === 0);
     if (close && i > 24) break;
   }
-  for (let i = 0; i < 14; i++) { aim(14); await frame(); }
+  for (let i = 0; i < 14; i++) { if (!target) aim(14); await frame(); }
   const events = [], old = combat.events.bind(combat);
   let marks = ''; const died = [];
-  combat.events = (batch, c) => { for (const e of batch) if (e.type === 'soldierDeath') died.push(e.soldier), marks += 'D'; else if (['shot', 'soldierHit', 'soldierDeath', 'explosion'].includes(e.type)) { marks += e.type === 'soldierHit' ? { none: 'h', pierce: 'p', deflect: 'x' }[e.armor] : e.type[0] === 's' && e.type !== 'shot' ? 'D' : e.type[0]; } old(batch, c); };
+  combat.events = (batch, c) => { for (const e of batch) if (e.type === 'soldierDeath') died.push(e.soldier), marks += 'D'; else if (['shot', 'soldierHit', 'soldierDeath', 'explosion', 'panelBreak'].includes(e.type)) { if (e.type === 'panelBreak') marks += 'B'; else marks += e.type === 'soldierHit' ? { none: 'h', pierce: 'p', deflect: 'x' }[e.armor] : e.type[0] === 's' && e.type !== 'shot' ? 'D' : e.type[0]; } old(batch, c); };
   where = gun; const from = made.length;
-  let shots = 0, blown = null;
+  let shots = 0, blown = null, reloadAt = -1;
   const { soldierPose } = await import('/src/client/characters/index.ts'), heads = () => { const b = ctx.snapshot.soldiers, m = new Map(); for (let k = 0; k < b.count; k++) { const h = soldierPose(ctx, b.id[k])?.head; if (h) m.set(b.id[k], [...h]); } return m; };
   const trace = [];
   if (lob !== null) view.pitch += lob;
   for (let i = 0; i < seconds * 60; i++) {
     marks = ''; died.length = 0; const before = blown ? null : heads();
-    if (!still && lob === null) aim();
-    if (i === 12 && !params.has('fake')) input.press(1);
+    if (!still && lob === null && !target) aim();
+    if (i === 12 && !params.has('fake') && !params.has('reload')) input.press(1);
+    // `reload`: three shots, then the magazine is changed. `reload=empty`: the gun is emptied first.
+    if (params.has('reload')) {
+      if (i === 6) input.press(1);
+      const spent = params.get('reload') === 'empty' ? ctx.local.state.ammo === 0 : i === 24;
+      if (spent && input.isHeld(1)) { input.release(1); }
+      if (!input.isHeld(1) && i > 24 && where === gun) { where = gun + ' reload'; reloadAt = i + 18; }
+      if (i === reloadAt) { input.press(32); marks += 'r'; }
+      if (i === reloadAt + 4) input.release(32);
+    }
     if (i === (lob === null ? Math.round((seconds - .9) * 60) : 16)) input.release(1);
     // `fake=propane`: looks only, for what a player cannot set off alone. Everybody hears of it, but nobody is hurt.
     if (i === 12 && params.has('fake')) {

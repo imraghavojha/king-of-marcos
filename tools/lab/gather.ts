@@ -17,6 +17,11 @@ export function gather(results: Result[]): Problem[] {
     const ticks = list.map((e) => e.ticks), least = Math.min(...ticks), most = Math.max(...ticks), who = new Set(list.map((e) => e.r.job.who));
     if (who.size >= 3 && least > 600 && most - least <= 30) problems.push({ rule: 'fixed wait', act, what: `takes ${(least / 30).toFixed(0)} s for everybody, whatever they do`, at: list[0].r.track.at(Math.min(Math.floor(list[0].end / 15), list[0].r.track.length - 1))?.flatMap((v, i) => (i ? [0, v] : [v])) ?? [0, 0, 0], tick: list[0].end, games: list.length, r: list[0].r, f: null });
   }
-  const worst = ['crash', 'cannot finish', 'moment never began', 'moment missed', 'won by accident', 'not a number', 'goal out of reach', 'act does not begin', 'stuck', 'below ground', 'inside a wall', 'fixed wait', 'waiting', 'nothing happens', 'death', 'too few ways in'], rank = (p: Problem) => { const i = worst.indexOf(p.rule); return i < 0 ? 99 : i; };
+  const worst = ['crash', 'cannot finish', 'moment out of reach', 'moment never began', 'moment missed', 'won by accident', 'not a number', 'goal out of reach', 'act does not begin', 'stuck', 'below ground', 'inside a wall', 'fixed wait', 'waiting', 'nothing happens', 'death', 'too few ways in'], rank = (p: Problem) => { const i = worst.indexOf(p.rule); return i < 0 ? 99 : i; };
+  // Infinity and NaN arrive here as null, and one of them must not cost the results of all the other games. The next best place is where he was then.
+  for (const p of problems) if (!p.at.every(Number.isFinite)) {
+    const [x, z] = p.r.track[Math.min(Math.floor(p.tick / 15), p.r.track.length - 1)] ?? [];
+    p.at = p.at.map((v, k) => (Number.isFinite(v) ? v : [x, 0, z][k] ?? 0)); p.what += ' (its place was not a number)';
+  }
   return problems.sort((a, b) => rank(a) - rank(b) || b.games - a.games);
 }

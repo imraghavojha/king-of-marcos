@@ -26,18 +26,40 @@ export const host: typeof groups = [
   { units: [...many('cavalry', 3), ...many('dog', 3), ...many('levy', 12), 'bearer', ...many('spearman', 6)] },
   { units: [...many('levy', 14), 'sergeant', ...many('penitent', 3)] },
 ];
+/** Two hundred and sixty who only want to get away, straight through the player, and a hundred who press after them. */
+export const flood: typeof groups = [];
+const running = (at: Vec3): Action[] => [
+  { spawn: { unit: 'levy', count: 200, at: [at[0] + 34, at[1] + 1, at[2] - 6], fixed: true, pose: 'talk', group: 'runners', yaw: Math.PI / 2 } },
+  { spawn: { unit: 'spearman', count: 60, at: [at[0] + 44, at[1] + 1, at[2] - 6], fixed: true, pose: 'talk', group: 'runners', yaw: Math.PI / 2 } },
+];
+/** Nine hundred press down the street, body against body, and a dozen fight in front of them. */
+export const breach: typeof groups = [];
+/** A dozen who watch the roofs, and a player held five metres above the street. */
+export const watch: typeof groups = [];
+const watching = (at: Vec3): Action[] => [
+  ...(['manAtArms', 'spearman', 'crossbowman', 'levy'] as const).map((unit, i): Action => ({ spawn: { unit, count: 3, at: [at[0] + 8 + i * 1.6, at[1] + 1, at[2] - 3 + i * 1.2], fixed: true, pose: 'guard', group: 'watch', yaw: Math.PI / 2 } })),
+  { orders: 'watch', apart: true, lookUp: 9 },
+];
+const pressing = (at: Vec3): Action[] => [
+  ...(['manAtArms', 'levy', 'spearman', 'levy', 'manAtArms', 'levy'] as const).map((unit, i): Action => ({ spawn: { unit, count: 150, at: [at[0] + 9 + i * 4.8, at[1] + 1, at[2] - 5], fixed: true, pose: 'guard', group: 'host', yaw: Math.PI / 2 } })),
+  { spawn: { unit: 'bearer', count: 5, at: [at[0] + 14, at[1] + 1, at[2] - 5], fixed: true, pose: 'guard', group: 'host', yaw: Math.PI / 2 } },
+  ...(['manAtArms', 'levy', 'spearman'] as const).map((unit, i): Action => ({ spawn: { unit, count: 4, at: [at[0] + 6, at[1] + 1, at[2] - 8 + i * 4], fixed: true, yaw: Math.PI / 2 } })),
+];
 export function scene(place: keyof typeof places, spots: Vec3[][], men = groups): Mission {
   const { mission, start, yaw, hour, contingent, day } = places[place];
   return {
-    id: mission, day, start, yaw, contingent,
+    id: mission, day, start, yaw: men === flood || men === breach || men === watch ? -1.45 : yaw, contingent,
     weapons: ['carbine', 'pumpShotgun', 'knife'],
     areas: { lot: { center: start, radius: 60 } },
     setup: [{ weather: 'clear', hour }],
     objectives: [{
       id: 'fight', kind: 'survive', seconds: 100000,
-      start: men.flatMap((g, i) => g.units.map((unit, j): Action => ({ spawn: { unit, at: spots[i][j], fixed: true, pose: g.pose, group: 'g' + i, yaw: i } }))),
+      triggers: men === breach ? [{ after: 1, actions: [{ herd: 'host', way: [[start[0] - 40, start[1], start[2] - 6]], press: true, pace: 1.1, width: 15 }] }] : men === flood ? [{ after: 2, actions: [{ herd: 'runners', way: [[start[0] + 6, start[1], start[2] - 5], [start[0] - 30, start[1], start[2] - 6], [start[0] - 62, start[1], start[2] - 8]], width: 9 }] }] : [],
+      start: men === watch ? watching(start) : men === breach ? pressing(start) : men === flood ? running(start) : men.flatMap((g, i) => g.units.map((unit, j): Action => ({ spawn: { unit, at: spots[i][j], fixed: true, pose: g.pose, group: 'g' + i, yaw: i } }))),
       // He can be hurt, and shows it, but he lives to the end of the film.
-      update(ctx) { for (const p of ctx.players) { if (p.health > 0) p.health = Math.max(p.health, 50); p.reserve = 120; } },
+      update(ctx) { for (const p of ctx.players) { if (p.health > 0) p.health = Math.max(p.health, 50); p.reserve = 120; }
+        if (men === watch && ctx.tick > 240) for (const p of ctx.players) { p.position = [start[0], start[1] + 5, start[2]]; p.velocity = [0, 0, 0]; }
+        if (men === watch) for (const s of [(ctx as unknown as { g: { s: { army: { calm: Uint8Array } } } }).g.s.army]) s.calm.fill(1); },
     }],
   };
 }

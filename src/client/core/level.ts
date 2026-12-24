@@ -4,6 +4,7 @@ import { cutGround, INDEX_PATH, loadCityTile, tilePath } from '../../shared/city
 import { missionTiles } from '../../shared/mission-tiles.ts';
 import { GROUND_PATH, loadHeight } from '../../shared/height.ts';
 import { Course } from '../../shared/course.ts';
+import { installUnder } from '../../shared/under.ts';
 import { PARKED_PATH, type ParkedFile } from '../../shared/parked.ts';
 import type { SimEvent, Vec3 } from '../../shared/types.ts';
 import type { Mission } from '../../sim/mission.ts';
@@ -50,7 +51,8 @@ export async function loadLevel(id: string, assets: AssetStore, campaign?: Campa
   if (field) cutGround(field, cuts);
   const world = new World(appendStructures(buildings, mission), field, mission.ladders);
   if (parked) world.installParked(parked, mission);
-  if (mission.course) world.course = new Course(mission.course);
+  if (mission.course || mission.acts?.some((a) => a.big)) world.install(new Course(mission.course ?? {}));
+  installUnder(world, mission);
   undamaged.set(world, world.hp.slice());
   return { mission, cityIndex: index, ground, tiles, parked, cuts, world };
 }
@@ -58,10 +60,23 @@ export async function loadLevel(id: string, assets: AssetStore, campaign?: Campa
 /** Keeps the client's copy of the walls in step with the simulation. */
 export function applyDamage(world: World, events: SimEvent[]) {
   for (const e of events) {
+    if (e.type === 'walls') {
+      const base = world.panelBase(e.building);
+      if (base === undefined) continue;
+      for (const [panels, up] of [[e.gone, false], [e.back, true]] as const) for (const p of panels) {
+        world.hp[base + p] = up ? world.boxes[base + p].panel.health || 1 : 0;
+        world.hiddenHp.delete(base + p);
+      }
+      world.revision++;
+      continue;
+    }
     if (e.type !== 'panelBreak' && e.type !== 'collapse') continue;
     const at = world.panelBase(e.building);
     if (at === undefined) continue;
-    for (const panel of e.type === 'panelBreak' ? [e.panel] : e.panels) world.hp[at + panel] = 0;
+    for (const panel of e.type === 'panelBreak' ? [e.panel] : e.panels) {
+      world.hp[at + panel] = 0;
+      if (world.hiddenHp.has(at + panel)) world.hiddenHp.set(at + panel, 0);
+    }
     world.revision++;
   }
 }

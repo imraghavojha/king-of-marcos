@@ -15,7 +15,7 @@ import { readLooks, writeLooks, type BuildingLook } from '../../../src/client/wo
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { findEstates } from './estates.ts';
 import { area, type Point } from './footprint.ts';
-import { generate, type Site } from './grammar.ts';
+import { generate, type ParkedCar, type Site } from './grammar.ts';
 import overrides from './overrides.json' with { type: 'json' };
 import { buildHero, heroSlugs } from './hero.ts';
 import { checkBuilding, packTile } from './pack.ts';
@@ -28,7 +28,7 @@ const json = async <T>(p: string) => JSON.parse(await readFile(path(p), 'utf8'))
 
 /** `heroes` are the ids that authored models replace: they bring their own surroundings. */
 export async function loadCity(heroes: ReadonlySet<string> = new Set()) {
-  const [survey, { roads }] = await Promise.all([json<Source[]>('data/geo/buildings.json'), json<{ roads: { name: string | null; class: string; width: number; tunnel: boolean; points: Vec3[] }[] }>('data/geo/roads.json')]);
+  const [survey, { roads, parking }] = await Promise.all([json<Source[]>('data/geo/buildings.json'), json<{ roads: { name: string | null; class: string; width: number; tunnel: boolean; points: Vec3[] }[]; parking: { polygon: [number, number][][] }[] }>('data/geo/roads.json')]);
   const gone = new Set(overrides.remove), change = overrides.change as Record<string, Partial<Source>>;
   const buildings: Source[] = [
     ...survey.map((b) => ({ ...b, ...change[b.id], underground: b.underground || gone.has(b.id) })),
@@ -67,19 +67,22 @@ export async function loadCity(heroes: ReadonlySet<string> = new Set()) {
   const owner = (px: number, pz: number) => (near.get(key(px, pz)) ?? []).find((j) => !buildings[j].underground && contains(buildings[j].footprint[0], px, pz)) ?? -1;
 
   // The street edge: distance to the nearest carriageway, less half its width.
-  const lanes = new Map<number, [number, number, number, number, number][]>();
-  for (const road of roads) {
-    if (['footway', 'steps', 'cycleway', 'path', 'service', 'rail'].includes(road.class) || road.tunnel) continue;
-    for (let i = 1; i < road.points.length; i++) {
-      const [p, q] = [road.points[i - 1], road.points[i]], lane: [number, number, number, number, number] = [p[0], p[2], q[0], q[2], road.width / 2];
-      for (let x = Math.floor((Math.min(p[0], q[0]) - 18) / CELL); x <= Math.floor((Math.max(p[0], q[0]) + 18) / CELL); x++) for (let z = Math.floor((Math.min(p[2], q[2]) - 18) / CELL); z <= Math.floor((Math.max(p[2], q[2]) + 18) / CELL); z++) { const at = x + z * 4096, list = lanes.get(at); if (list) list.push(lane); else lanes.set(at, [lane]); }
+  const gapTo = (wanted: (road: (typeof roads)[number]) => boolean) => {
+    const lanes = new Map<number, [number, number, number, number, number][]>();
+    for (const road of roads) {
+      if (!wanted(road)) continue;
+      for (let i = 1; i < road.points.length; i++) {
+        const [p, q] = [road.points[i - 1], road.points[i]], lane: [number, number, number, number, number] = [p[0], p[2], q[0], q[2], road.width / 2];
+        for (let x = Math.floor((Math.min(p[0], q[0]) - 18) / CELL); x <= Math.floor((Math.max(p[0], q[0]) + 18) / CELL); x++) for (let z = Math.floor((Math.min(p[2], q[2]) - 18) / CELL); z <= Math.floor((Math.max(p[2], q[2]) + 18) / CELL); z++) { const at = x + z * 4096, list = lanes.get(at); if (list) list.push(lane); else lanes.set(at, [lane]); }
+      }
     }
-  }
-  const roadGap = (x: number, z: number) => {
-    let least = 99;
-    for (const [ax, az, bx, bz, half] of lanes.get(key(x, z)) ?? []) { const dx = bx - ax, dz = bz - az, t = Math.min(Math.max(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0), 1); least = Math.min(least, Math.hypot(ax + dx * t - x, az + dz * t - z) - half); }
-    return least;
+    return (x: number, z: number) => {
+      let least = 99;
+      for (const [ax, az, bx, bz, half] of lanes.get(key(x, z)) ?? []) { const dx = bx - ax, dz = bz - az, t = Math.min(Math.max(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0), 1); least = Math.min(least, Math.hypot(ax + dx * t - x, az + dz * t - z) - half); }
+      return least;
+    };
   };
+  const roadGap = gapTo((road) => !['footway', 'steps', 'cycleway', 'path', 'service', 'rail'].includes(road.class) && !road.tunnel), laneGap = gapTo((road) => road.class === 'service' && !road.tunnel);
   const field = existsSync(path('assets/built/city/ground/height.bin')) ? loadHeight(await bufferOf(path('assets/built/city/ground/height.bin'))) : null, clear = await missionPoints();
 
   const facts = (i: number) => {
@@ -116,8 +119,30 @@ export async function loadCity(heroes: ReadonlySet<string> = new Set()) {
     }
   }
 
+  // The surveyed car parks: the ground paints their stalls itself.
+  const lots = parking.map(({ polygon: [ring] }) => ({ ring, x0: Math.min(...ring.map((p) => p[0])), x1: Math.max(...ring.map((p) => p[0])), z0: Math.min(...ring.map((p) => p[1])), z1: Math.max(...ring.map((p) => p[1])) }));
+  const painted = (x: number, z: number) => lots.some((l) => x > l.x0 && x < l.x1 && z > l.z0 && z < l.z1 && l.ring.reduce((odd, [ax, az], i) => { const [bx, bz] = l.ring[(i + 1) % l.ring.length]; return az > z !== bz > z && x < ((bx - ax) * (z - az)) / (bz - az) + ax ? !odd : odd; }, false));
+  /** The building whose wall is nearest to a point, or -1. Small sheds have no say. */
+  const nearest = (x: number, z: number, most = 30) => {
+    let best = most, whose = -1;
+    for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) for (const j of near.get(key(x + a * CELL, z + c * CELL)) ?? []) {
+      if (buildings[j].underground || known[j].place.area < 60) continue;
+      const ring = buildings[j].footprint[0];
+      for (let q = 0; q < ring.length; q++) { const [ax, az] = ring[q], [bx, bz] = ring[(q + 1) % ring.length], dx = bx - ax, dz = bz - az, t = Math.min(Math.max(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0), 1), d = Math.hypot(ax + dx * t - x, az + dz * t - z); if (d < best) { best = d; whose = j; } }
+    }
+    return whose;
+  };
+  // Every parked car belongs to the nearest building. Without the cars' own file the lots are laid out by themselves.
+  const cars = new Map<number, ParkedCar[]>(), parked = path('assets/built/vehicles/parked.json');
+  if (existsSync(parked)) for (const [, x, z, yaw, , flags] of (JSON.parse(await readFile(parked, 'utf8')) as { cars: [number, number, number, number, number, number][] }).cars) {
+    // Upside down, on its side or across the road is not a stall.
+    if (flags & 22 || roadGap(x, z) < 2.6) continue;
+    const whose = nearest(x, z, 46);
+    if (whose >= 0) { const list = cars.get(whose); if (list) list.push({ x, z, yaw, half: 2.4 }); else cars.set(whose, [{ x, z, yaw, half: 2.4 }]); }
+  }
+
   const site = (i: number): Site => ({
-    ...known[i], salt: salts[i], estate: estates[i], owner, roadGap,
+    ...known[i], laneGap, painted, nearest, cars: cars.get(i) ?? [], salt: salts[i], estate: estates[i], owner, roadGap,
     ground: (x, z) => field?.heightAt(x, z, 'ground') ?? buildings[i].groundY, surface: (x, z) => field?.surfaceAt(x, z, 'ground') ?? 'grass',
     hasLot: (j) => !heroes.has(buildings[j].id) && known[j].place.area > 38,
     keepClear: (x, z) => (clear.get(key(x, z)) ?? []).some(([a, b, r]) => Math.hypot(a - x, b - z) < r),
