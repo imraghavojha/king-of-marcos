@@ -35,6 +35,18 @@ PINE, PINE2, OAK, WALNUT, RAW = "woodFloor#a5743f@0.25", "woodFloor#92643a@0.45"
 PLASTER, GREEN, ROSE, OCHRE, BLUE = "plaster#ded6c2@0.2", "plaster#a9b39a@0.2", "plaster#c9a99a@0.2", "plaster#cfb98a@0.2", "plaster#a7b4bb@0.2"
 CEILING, BEAD, LINO, RUG = "plaster#e8e3d6@0.12", "planks#d8d1bf@0.2", "tileFloor#a9a18c@0.35", "carpet#6c2b2b@0.3"
 DOORRED = "paint#5a2a26@0.18"
+MEET, READ, STUDY, WEST, MIDDLE, RECORDS, WASH, KITCHEN, ENTRY = GREEN, OCHRE, BLUE, ROSE, "plaster#d3cfae@0.2", "plaster#cfc8b6@0.3", "plaster#c3d0c6@0.2", "plaster#ddcb94@0.25", "plaster#d9c9a4@0.2"
+WM, WE, XM = -7.1, -3.1, -4.6                       # walls between the back offices, and between the two front rooms
+XK, YW = 6.1, -4.0                                  # the kitchen's west wall; the wall between the washroom and the pantry
+
+
+def tone(x, y):
+    """The wall colour of the room a point lies in."""
+    if y > FRONT: return MEET if x < XM else READ if x < HW else ENTRY if x < HE else STUDY
+    if y > BACK: return ENTRY if x < HE else STUDY
+    return WEST if x < WM else MIDDLE if x < WE else RECORDS if x < HW else ENTRY if x < HE else KITCHEN if x > XK or y > YW else WASH
+
+
 HOME = Looks(PLASTER, None, None, TRIM, WALNUT, TRIM)
 WOOD = House(KIT, SIDING, TRIM, PLASTER, "paint#e9e5d8@0.3", DOORRED)
 

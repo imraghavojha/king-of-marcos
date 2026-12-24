@@ -29,11 +29,11 @@ def deck():
         p = KIT.panel(f"porch.half{i}", "column", "woodPost", (x, Y1 + 0.08, (PORCH + 4.5) / 2), 0, 0, (0.15, 4.5 - PORCH, 0.12), 1); turned(p.mesh((x, Y1 + 0.08, 0)), PORCH, 4.5)
     for i, (a, b) in enumerate(zip(POSTS, POSTS[1:])):
         lo, hi = XP if i == 0 else a, XB if i == 4 else b; p = KIT.panel(f"porch.beam{i}", "wall", "woodPost", ((lo + hi) / 2, YC, (4.5 + ATTIC) / 2), 0, 0, (hi - lo, ATTIC - 4.5, 0.24), 1, supports=f"porch.post{i},porch.post{i + 1}"); m = p.mesh((0, YC, 0))
-        m.box((lo, -0.1, 4.5), (hi, 0.14, ATTIC + 0.02), TRIM, "z+" + ("" if i == 0 else " x-") + ("" if i == 4 else " x+")); m.box((lo, 0.14, 4.92), (hi, 0.2, 5.0), TRIM, "y-" + ("" if i == 0 else " x-") + ("" if i == 4 else " x+"))
+        ends = ("" if i == 0 else " x-") + ("" if i == 4 else " x+"); m.box((lo, -0.1, 4.5), (hi, 0.1, CEIL), TRIM, "y+ z+" + ends); m.box((lo, 0.1, 4.5), (hi, 0.14, ATTIC), TRIM, "y- z+" + ends); m.box((lo, 0.14, 4.92), (hi, 0.2, 5.0), TRIM, "y-" + ("" if i == 0 else " x-") + ("" if i == 4 else " x+"))
         frill(m, a + 0.07, b - 0.07, lambda s, o, z: (s, o, z), (1, 0, 0))
     for i, x in enumerate((XP, XB)):
         s = -1 if i == 0 else 1; f = Facade(KIT, f"porch.end{i}", *(((XP, Y1), (XP, YP)) if i == 0 else ((XB, YP), (XB, Y1)))); p = f.panel(f"porch.end{i}", 0, f.length, 4.5, ATTIC, "woodPost", 0.24, 1, supports=f"porch.post{0 if i == 0 else 5},porch.half{i}"); m = f.mesh(p)
-        m.box((0, -0.24, 4.5), (f.length, 0, ATTIC + 0.02), TRIM, "z+ x- x+"); m.box((0, 0, 4.92), (f.length, 0.06, 5.0), TRIM, "y-"); frill(m, 0.2, f.length - 0.2, lambda q, o, z: (q, -0.12 + o, z), (1, 0, 0))
+        m.box((0, -0.24, 4.5), (f.length, -0.04, CEIL), TRIM, "y+ z+ x- x+"); m.box((0, -0.04, 4.5), (f.length, 0, ATTIC + 0.12), RAW, "x- x+"); m.box((0, 0, 4.92), (f.length, 0.06, 5.0), TRIM, "y-"); frill(m, 0.2, f.length - 0.2, lambda q, o, z: (q, -0.12 + o, z), (1, 0, 0))
 
 
 def frill(m, a, b, at, along):
@@ -73,7 +73,7 @@ def steps():
 
 
 def under():
-    """Lattice between the piers, a bay of it hanging loose at the east end: the way into the cellar."""
+    """Lattice between the piers, one bay of it swung open at the east end: the way into the cellar."""
     edges = [((POSTS[i], YP - 0.05), (POSTS[i + 1], YP - 0.05)) for i in range(5)] + [((XP + 0.05, Y1), (XP + 0.05, YP - 0.3))]
     for i, (a, b) in enumerate(edges):
         l = math.dist(a, b); lo = min(land(*a), land(*b)) - 0.05; hi = PORCH - 0.24; f = Facade(KIT, f"lattice{i}", a, b); p = f.panel(f"lattice.{i}", 0.2 if i < 5 else 0, l - 0.2 if i < 5 else l, lo, hi, "woodDoor", 0.05, 1, kind="rail", supports=f"porch.{min(i, 4) if i < 5 else 0}"); m = f.mesh(p); a0, b0, h = 0.2 if i < 5 else 0, l - 0.2 if i < 5 else l, hi - lo
@@ -84,7 +84,7 @@ def under():
                 if s1 - s0 > 0.05: z = (lambda s: lo + (s - k)) if d > 0 else (lambda s: hi - (s - k)); m.face([(a0 + s0, 0.004 * d, z(s0) - 0.024), (a0 + s1, 0.004 * d, z(s1) - 0.024), (a0 + s1, 0.004 * d, z(s1) + 0.024), (a0 + s0, 0.004 * d, z(s0) + 0.024)], LATTICE, (0, 1, 0)); m.face([(a0 + s0, 0.004 * d - 0.001, z(s0) - 0.024), (a0 + s1, 0.004 * d - 0.001, z(s1) - 0.024), (a0 + s1, 0.004 * d - 0.001, z(s1) + 0.024), (a0 + s0, 0.004 * d - 0.001, z(s0) + 0.024)], "paint#6f6b60@0.5", (0, -1, 0))
                 k += 0.24
         for z in (lo, hi - 0.09): m.box((a0, -0.02, z), (b0, 0.025, z + 0.09), LATTICE, "x- x+")
-    m = STREET.block(XB + 0.05, 7.0, XB + 0.12, 8.7, land(XB, 8), land(XB, 8) + 1.9, LATTICE, build="woodDoor", kind="rail", name="lattice.loose", turn=0.35, draw=lambda m, w, d, h: ([m.beam((0, -d / 2 + 0.02 + k * 0.24, -h / 2), (0, min(d / 2, -d / 2 + 0.02 + k * 0.24 + h), -h / 2 + min(h, d - 0.02 - k * 0.24)), 0.048, 0.012, LATTICE, up=(1, 0, 0), caps=False) for k in range(7)], [m.beam((0.012, d / 2 - 0.02 - k * 0.24, -h / 2), (0.012, max(-d / 2, d / 2 - 0.02 - k * 0.24 - h), -h / 2 + min(h, d - 0.02 - k * 0.24)), 0.048, 0.012, LATTICE, up=(1, 0, 0), caps=False) for k in range(7)], [m.box((-0.02, -d / 2, z), (0.03, d / 2, z + 0.08), LATTICE) for z in (-h / 2, h / 2 - 0.08)]))
+    m = STREET.block(9.05, 8.0, 9.12, 9.7, land(9, 8.8) - 0.05, land(9, 8.8) + 1.85, LATTICE, build="woodDoor", kind="rail", name="lattice.loose", turn=-1.42, draw=lambda m, w, d, h: ([m.beam((0, -d / 2 + 0.02 + k * 0.24, -h / 2), (0, min(d / 2, -d / 2 + 0.02 + k * 0.24 + h), -h / 2 + min(h, d - 0.02 - k * 0.24)), 0.048, 0.012, LATTICE, up=(1, 0, 0), caps=False) for k in range(7)], [m.beam((0.012, d / 2 - 0.02 - k * 0.24, -h / 2), (0.012, max(-d / 2, d / 2 - 0.02 - k * 0.24 - h), -h / 2 + min(h, d - 0.02 - k * 0.24)), 0.048, 0.012, LATTICE, up=(1, 0, 0), caps=False) for k in range(7)], [m.box((-0.02, -d / 2, z), (0.03, d / 2, z + 0.08), LATTICE) for z in (-h / 2, h / 2 - 0.08)]))
 
 
 def rails():
@@ -138,7 +138,7 @@ def life():
     for k in range(5): m.box((-0.75, -0.22 + 0.09 * k, 0.08), (0.75, -0.15 + 0.09 * k, 0.1), "planks#7c8f86@0.4")
     for k in range(4): m.beam((-0.75, 0.24 + 0.03 * k, 0.2 + 0.11 * k), (0.75, 0.24 + 0.03 * k, 0.2 + 0.11 * k), 0.02, 0.08, "planks#7c8f86@0.4")
     for s in (-0.72, 0.72): m.box((s - 0.025, -0.25, 0.3), (s + 0.025, 0.27, 0.34), "planks#7c8f86@0.4"); m.box((s - 0.025, -0.24, 0.08), (s + 0.025, -0.19, 0.3), "planks#7c8f86@0.4"); m.tube((s, -0.2, 0.34), (s * 1.02, 0.0, CEIL - z - 0.36), 0.008, IRON, 4, caps=False); m.tube((s, 0.25, 0.34), (s * 1.02, 0.0, CEIL - z - 0.36), 0.008, IRON, 4, caps=False)
-    for i, (x, y, t) in enumerate(((-2.05, 7.95, 0.25), (-0.15, 7.75, -0.2))): rocker(f"rocker{i}", x, y, z, t)
+    for i, (x, y, t) in enumerate(((-2.05, 7.95, 0.25), (4.3, 7.1, 0.15))): rocker(f"rocker{i}", x, y, z, t)
     m = next(q for q in KIT.panels if q.name == "porch.0").box_mesh(); m.lathe([(0.2, 0.44), (0.24, 0.46), (0.0, 0.47)], (-1.1, 8.0, z), "paint#6e7f74@0.4", 10); m.tube((-1.1, 8.0, z), (-1.1, 8.0, z + 0.45), 0.025, "paint#6e7f74@0.4", 6); m.lathe([(0.04, 0), (0.045, 0.1), (0.0, 0.02)], (-1.04, 8.05, z + 0.47), "paint#e4dfd2@0.1", 7)
     m.box((-2.75, 6.55, z), (-2.35, 6.9, z + 0.02), "canvas#8a7a5c@0.5", "z-")
     wall = next(q for q in KIT.panels if q.name.startswith("p.") and q.kind == "wall" and q.props.get("opening") and abs(q.center[0] - 1.72) < 0.35); f = Facade(KIT, "x", (XP, Y1), (XB, Y1)); m = f.mesh(wall); s = 1.72 - XP

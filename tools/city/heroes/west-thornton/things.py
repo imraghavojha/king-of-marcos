@@ -16,6 +16,12 @@ def facing(x, y, way):
     return Frame(x, y, {"y-": 0.0, "x+": math.pi / 2, "y+": math.pi, "x-": -math.pi / 2}[way])
 
 
+def planted(name, at, z, size, build="woodDoor", turn=0.0, set_=None, kind="parapet", low=-0.7, **more):
+    """A solid thing out of doors. Its panel reaches down into the slope, because only what touches the lowest ground counts as standing."""
+    top, foot = z + size[2], min(z, low); p = KIT.panel(name, kind, build, (*at, (top + foot) / 2), turn, 0.0, (size[0], top - foot, size[1]), 0, set=set_, **more)
+    return p, p.mesh((*at, z))
+
+
 def carton(m, F, u, v, z, w=0.33, d=0.42, h=0.27, seed=0, label=True):
     """An archive box with its lid, a hand hole and a label toward -v."""
     c = pick(CARD, "card", seed); F.box(m, (u - w / 2, v - d / 2, z), (u + w / 2, v + d / 2, z + h - 0.06), c, "z- z+"); F.box(m, (u - w / 2 - 0.008, v - d / 2 - 0.008, z + h - 0.07), (u + w / 2 + 0.008, v + d / 2 + 0.008, z + h), pick(CARD, "lid", seed), "z-"); q = lambda a, e, o: F(u + a, v - d / 2 - o, z + e)

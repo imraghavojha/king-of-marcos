@@ -1,8 +1,18 @@
-state: working
-step: 6 of 8, Thornton House (`west-thornton`): the outside stands, the garage and the rooms follow. Then 7 the greenhouses, 8 the ground between them and the fence. Sima Hall (1 to 5) is finished; I will act on its pictures
+state: ready
+step: 6 of 8 can go in: Thornton House and its garage (`west-thornton`). I carry on with 7, the greenhouses; then 8, the ground between them and the fence. Sima Hall (1 to 5) is finished; I will act on its pictures
 ## Take over
 `tools/city/heroes/sima-hall/`, all of it. Build it with `python3 tools/city/heroes/sima-hall/model.py`, then `hero.ts build sima-hall` or the stage. It replaces `c289924` and brings its own ground cuts in `hero.json`.
+
+`tools/city/heroes/west-thornton/`, all of it: `python3 tools/city/heroes/west-thornton/model.py`, then `hero.ts build west-thornton`. It replaces `c23881` and `c32966` and brings cuts and `clear` in `hero.json`.
 ## Tested
+Thornton House:
+- `model.py`: 823 panels, 30,124 triangles outside, 54,903 inside, 327 far. Two builds with different hash seeds give the same five files. No panel floats.
+- `quad-kit/walk.ts west-thornton`: 13 of 13 routes finish, from the cellar to the attic, down the iron stair, and through the garage and its loft.
+- `science-kit/walk.sh west-thornton 2.1,20,-2.8`: every place in `PLACES.md` is reached, with `occupied` and without it.
+- `clash.py`: none of 129 solid things stands in a wall or a doorway.
+- Not tested: the running game, textures and light. `tests/sim` was not run again, nothing outside the hero folders changed.
+
+Sima Hall:
 - `model.py`: 2,951 panels, 59,902 triangles outside (limit 60,000), 115,044 inside (limit 120,000), 930 far. Two builds in a row give the same file. No panel floats.
 - `quad-kit/walk.ts sima-hall` from the stage: 13 of 13 routes finish.
 - `science-kit/walk.sh sima-hall`: every place in `PLACES.md` is reached from the street, with `occupied` and without it. With `--ways`, only the hoist deck depends on a single door, as intended.
@@ -28,13 +38,24 @@ Camera and target in world metres, x y z. Clear weather.
 10. Loading deck, level 7: from -793.7 26.7 271.1 to -786.6 25 266.2, 16:30. Is it clear that one can step out there?
 11. The same as 9 at 20:00. Do the lamps at the slot edges show who moves there?
 12. Terrace hall from the corner: from -766.3 -1.6 310.5 to -785.0 2 288.2, 16:30, a few people in the hall. Is the frame readable behind the bare wire fence?
+Thornton House:
+13. Porch from West Woods Street: from -720.4 0.2 268.6 to -734.5 5.8 248.9, 10:00. Does it read as a house of 1907 and not as a new one? Is the metal roof too bright?
+14. The porch gable from the greenhouses' side: from -735.5 0.6 274.2 to -734.0 5.8 253.1, 16:30, `occupied` shown. Is the king's cloth under the window too much?
+15. Photographs: from -734.1 5.3 251.6 to -733.0 5.2 250.8, 20:00. Do the empty ovals read as cut-out faces from two metres?
+16. Hall from the back door: from -738.5 5.3 243.2 to -732.7 4.8 253.5, 20:00. Is it light enough, and is the stair clear?
+17. Meeting room: from -723.4 5.3 243.9 to -725.6 4.5 249.9, 16:30. Striped wallpaper, table, sliding doors: too dark or right?
+18. Attic: from -724.0 8.6 243.0 to -735.9 8.0 249.6, 20:00, `occupied` shown. Do the bulbs and lanterns leave it readable?
+19. Attic, table with the cut-out faces: from -732.8 8.5 255.4 to -733.6 7.7 256.9, 16:30. Can one tell what is on the table?
+20. Garage from the drive: from -747.6 5.0 239.9 to -761.4 5.8 245.9, 10:00. Open bay against the light: does one see the cart and the car?
 ## Needs from others
 - `occupied` has to be hidden everywhere but in its mission.
-- `src/client/stage/campus.ts`, near line 135: lamps of the circuit `occupied` should follow the set, as `camp` and `chapel` do. Now they follow the power and would burn with the set hidden.
+- `src/client/stage/campus.ts`, near line 135: lamps of the circuit `occupied` (Sima Hall, Thornton House) should follow the set, as `camp` and `chapel` do. Now they follow the power and would burn with the set hidden.
 - Paint the ground inside the site fence as gravel or dirt.
 - Run `tools/models/vegetation/settle.mjs` again. Sima's `hero.json` now has `clear` with the area inside the site fence, so trees and grass leave it.
 - `docs/CAMPUS.md`: the row of Sima Hall still says "missing".
+- A wish: creaking boards. `west-thornton/PLACES.md` lists eight loose boards under "Creaking boards". A step there could call `s.noise` with a sound of its own, so that one hears people in the house. The sim has no such place today.
 ## Open
+- Thornton House, a question for the story: every face in the hall's photographs has been cut out, and the ovals stand in a jar in the attic. Nothing explains it. Say so if a mission wants the reason, or if it should go.
 - The brief puts James Street at the north-east corner. In `data/geo` it runs past the north-west one. I followed the data.
 - The slabs add up to about 143,000 sq ft, not 168,000. `NOTES.md` says why.
 - Steps 4 and 5 came as one commit, not two.

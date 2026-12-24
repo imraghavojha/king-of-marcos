@@ -18,7 +18,7 @@ def foundation():
     for i, (a, b) in enumerate(zip(ring, ring[1:] + ring[:1])):
         f = facade(f"base.{names[i]}", a, b); ops = []
         if names[i] == "f":  # the cellar door and its two windows look out under the porch
-            ops = [dict(at=17.0, w=1.2, h=2.1, sill=0.5, kind="shut", style="boards", colour="paint#4f5f55@0.5", casing=0.1, hood=False), dict(at=11.6, w=1.0, h=0.5, sill=1.9, kind="sash", single=True, casing=0, hood=False), dict(at=14.6, w=1.0, h=0.5, sill=1.9, kind="sash", single=True, casing=0, hood=False)]
+            ops = [dict(at=17.0, w=1.2, h=2.1, sill=0.5, kind="door", style="boards", colour="paint#4f5f55@0.5", casing=0.1, hood=False), dict(at=11.6, w=1.0, h=0.5, sill=1.9, kind="sash", single=True, casing=0, hood=False), dict(at=14.6, w=1.0, h=0.5, sill=1.9, kind="sash", single=True, casing=0, hood=False)]
         stone = House(KIT, STONE, "paint#d5cfbd@0.45", "ledgestone#8f8676@0.5", "paint#77776b@0.4")
         lo = -1.5 if names[i] in ("f", "fj", "fr", "e") else -0.9
         stone.run(f, f"base.{names[i]}", lo, G - 0.25, 0, ops, "studStone", 0.35, base=False, step=3.4)
@@ -45,7 +45,7 @@ def flooring():
         if 3.8 < x < 10.7 and y < -1.3: return LINO if x > 6.1 or y < -4 else PINE2
         return PINE2 if x < HW and y < BACK else PINE
     under = "lumber#8b6a48@0.5"
-    parts = [(X0 + 0.05, Y0 + 0.05, X1 - 0.05, YB), (X0 + 0.05, YB, X2 - 0.05, BACK), (X0 + 0.05, BACK, X2 - 0.05, FRONT), (X0 + 0.05, FRONT, HW, Y1 - 0.05), (HW, FRONT, HE, Y1 - 0.05), (HE, FRONT, XB, Y1 - 0.05), (XB, FRONT, X2 - 0.05, Y2 - 0.05)]
+    xs = [X0 + 0.05, WE, HW, HE, XK]; parts = [(a, c, b, d) for c, d, last in ((Y0 + 0.05, YB, X1 - 0.05), (YB, BACK, X2 - 0.05)) for a, b in zip(xs, xs[1:] + [last])] + [(X0 + 0.05, BACK, X2 - 0.05, FRONT), (X0 + 0.05, FRONT, HW, Y1 - 0.05), (HW, FRONT, HE, Y1 - 0.05), (HE, FRONT, XB, Y1 - 0.05), (XB, FRONT, X2 - 0.05, Y2 - 0.05)]
     floors["ground"] = plate(HALL, "floor", parts, G, 0.25, "woodFloor", 1, over, under, [hole], step=3.0)
     hole = (STAIR[0], STAIR[1], STAIR[2] + 0.02, 3.85); cols = [(a, b) for a, b in ((X0, -7.1), (-7.1, -3.1), (-3.1, HW), (HW, HE), (HE, XB), (XB, X2))]
     stacks = [(-5.15, 3.9, -4.05, 5.5), (6.9, -1.85, 8.3, -0.75)]
@@ -59,19 +59,19 @@ def outer():
     """The ground storey. Openings are measured along each wall, clockwise round the house."""
     W, S = WOOD, sash; z0, z1, low = G, ATTIC, G - 0.3
     f = facade("w", (X0, Y0), (X0, Y1)); y = lambda v: v - Y0
-    walls["w"] = W.run(f, "w", z0, z1, 1, [S(y(-4.3), cloth=BLIND, room=BLUE), S(y(-0.55), 0.8, 1.6, 0.9), S(y(2.0), cloth=DRAPE), S(y(4.7), cloth=DRAPE)], low=low)
+    walls["w"] = W.run(f, "w", z0, z1, 1, [S(y(-4.3), cloth=BLIND, room=BLUE), S(y(-0.55), 0.8, 1.6, 0.9), S(y(2.0), cloth=DRAPE), S(y(4.7), cloth=DRAPE)], room=lambda s: tone(X0 + 0.5, s + Y0), breaks=[y(BACK), y(FRONT)], low=low)
     f = facade("f", (X0, Y1), (XP, Y1)); x = lambda v: v - X0
-    walls["f"] = W.run(f, "f", z0, z1, 1, [S(x(-9.3), cloth=DRAPE), S(x(-6.6), cloth=DRAPE), S(x(-3.7), 0.8, cloth=BLIND)], low=low)
+    walls["f"] = W.run(f, "f", z0, z1, 1, [S(x(-9.3), cloth=DRAPE), S(x(-6.6), cloth=DRAPE), S(x(-3.7), 0.8, cloth=BLIND)], room=lambda s: tone(s + X0, 5), breaks=[x(XM)], low=low)
     f = facade("p", (XP, Y1), (XB, Y1)); x = lambda v: v - XP
-    walls["p"] = W.run(f, "p", z0, z1, 1, [leaf(x(-1.35), 1.3, 2.3, leaves=2, glazed=0.72, colour="paint#dcd6c6@0.25", style="plain"), S(x(0.2), 0.9, cloth=BLIND), leaf(x(1.72), 1.15, 2.2, glazed=0.5), S(x(2.95), 0.42, 1.6, 0.62, single=True, hood=False), S(x(5.0), cloth=LACE), S(x(6.9), cloth=LACE)], low=low, skin="lapSiding#e6e3d6@0.3")
-    f = facade("j", (XB, Y1), (XB, Y2)); walls["j"] = W.run(f, "j", z0, CEIL, 1, low=low)
-    f = facade("r", (XB, Y2), (X2, Y2)); walls["r"] = W.run(f, "r", z0, CEIL, 1, [S(1.62, 1.8, pairs=2, cloth=LACE)], low=low)
+    walls["p"] = W.run(f, "p", z0, z1, 1, foot=PORCH - 0.02, ops= [leaf(x(-1.35), 1.3, 2.3, leaves=2, glazed=0.72, colour="paint#dcd6c6@0.25", style="plain"), S(x(0.2), 0.9, cloth=BLIND), leaf(x(1.72), 1.15, 2.2, glazed=0.5), S(x(2.95), 0.42, 1.6, 0.62, single=True, hood=False), S(x(5.0), cloth=LACE), S(x(6.9), cloth=LACE)], room=lambda s: tone(s + XP, 5), breaks=[x(HW), x(HE)], low=low, skin="lapSiding#e6e3d6@0.3")
+    f = facade("j", (XB, Y1), (XB, Y2)); walls["j"] = W.run(f, "j", z0, CEIL, 1, room=STUDY, breaks=[], low=low)
+    f = facade("r", (XB, Y2), (X2, Y2)); walls["r"] = W.run(f, "r", z0, CEIL, 1, [S(1.62, 1.8, pairs=2, cloth=LACE)], room=STUDY, breaks=[], low=low)
     f = facade("e", (X2, Y2), (X2, YB)); y = lambda v: Y2 - v
-    walls["e"] = W.run(f, "e", z0, z1, 1, [S(y(4.7), cloth=LACE), S(y(1.4), cloth=LACE), S(y(-2.6), 1.0, 1.35, 1.15)], low=low)
-    f = facade("k", (X2, YB), (X1, YB)); walls["k"] = W.run(f, "k", z0, z1, 1, low=low)
-    f = facade("s", (X1, YB), (X1, Y0)); walls["s"] = W.run(f, "s", z0, z1, 1, [leaf(YB + 5.6, 1.1, 2.1, glazed=0.45, colour="paint#cdc6b2@0.35", hinge=1)], low=low)
+    walls["e"] = W.run(f, "e", z0, z1, 1, [S(y(4.7), cloth=LACE), S(y(1.4), cloth=LACE), S(y(-2.6), 1.0, 1.35, 1.15)], room=lambda s: tone(X2 - 0.5, Y2 - s), breaks=[y(BACK)], low=low)
+    f = facade("k", (X2, YB), (X1, YB)); walls["k"] = W.run(f, "k", z0, z1, 1, room=KITCHEN, breaks=[], low=low)
+    f = facade("s", (X1, YB), (X1, Y0)); walls["s"] = W.run(f, "s", z0, z1, 1, foot=G - 0.15, ops= [leaf(YB + 5.6, 1.1, 2.1, glazed=0.45, colour="paint#cdc6b2@0.35", hinge=1)], room=KITCHEN, breaks=[], low=low)
     f = facade("b", (X1, Y0), (X0, Y0)); x = lambda v: X1 - v
-    walls["b"] = W.run(f, "b", z0, z1, 1, [S(x(8.4), 1.5, 1.2, 1.15, pairs=2), S(x(5.0), 0.6, 0.8, 1.55, cloth=("blind", "paint#d6dbd6@0.1", 1.0)), leaf(x(2.35), 1.15, 2.15, glazed=0.45, colour="paint#6e7f74@0.35"), S(x(-1.1), cloth=BLIND), S(x(-5.1), cloth=BLIND), S(x(-9.2), cloth=BLIND)], low=low)
+    walls["b"] = W.run(f, "b", z0, z1, 1, foot=G - 0.2, ops= [S(x(8.4), 1.5, 1.2, 1.15, pairs=2), S(x(5.0), 0.6, 0.8, 1.55, cloth=("blind", "paint#d6dbd6@0.1", 1.0)), leaf(x(2.35), 1.15, 2.15, glazed=0.45, colour="paint#6e7f74@0.35"), S(x(-1.1), cloth=BLIND), S(x(-5.1), cloth=BLIND), S(x(-9.2), cloth=BLIND)], room=lambda s: tone(X1 - s, Y0 + 0.5), breaks=[x(v) for v in (XK, HE, HW, WE, WM)], low=low)
     dress()
 
 
@@ -83,6 +83,7 @@ def dress():
             w = p.props["size"][0]; m = f.mesh(p); top = CEIL if tag == "r" else ATTIC; o = p.props.get("opening"); door = o and o[1] < -p.props["size"][1] / 2 + 0.05
             m.box((s, 0, G - 0.3), (s + w, 0.035, G - 0.12), TRIM, "x- x+ y-")
             m.box((s, 0, top - 0.32), (s + w, 0.04, top - 0.02), TRIM, "x- x+ y-")
+            if tag in ("f", "b"): m.box((s, -0.12, top - 0.02), (s + w, 0, top + 0.13), RAW, "x- x+")  # closes the eaves
             if i == 0 and tag != "p": m.box((0, 0, G - 0.12), (0.13, 0.03, top - 0.32), TRIM, "y- z- z+ x-")
             if i == len(row) - 1 and tag not in ("f", "p"): m.box((f.length - 0.13, 0, G - 0.12), (f.length, 0.03, top - 0.32), TRIM, "y- z- z+ x+")
             s += w
@@ -187,10 +188,13 @@ def chimneys():
             w, d = (x1 - x0, y1 - y0) if k < 2 else (0.62, 0.95); p = KIT.panel(f"stack.{tag}{k}", "column", "brick", (cx, cy, (a + b) / 2), 0, 0, (w, b - a, d), st, supports=prev, health=1500); prev = p.name; m = p.mesh((cx, cy, 0), k < 3)
             if k == 1: m.box((-w / 2, -d / 2, a), (w / 2, d / 2, b), "plaster#d3c8b0@0.35", "z- z+")
             else: m.box((-w / 2, -d / 2, a), (w / 2, d / 2, b), BRICK, "z-")
+            if k == 2:  # the shoulder, where the stack narrows on the attic floor
+                for i, z in enumerate((0.0, 0.12, 0.24)): e = i * 0.2; hx, hy = [max(q / 2 - e * (q / 2 - r / 2) / 0.45, r / 2 + 0.02) for q, r in ((x1 - x0, w), (y1 - y0, d))]; m.box((-hx, -hy, a + z - (0.26 if i == 0 else 0)), (hx, hy, a + z + 0.12), BRICK)
             if k == 3:
                 for z, e in ((top - 0.42, 0.05), (top - 0.28, 0.1)): m.box((-w / 2 - e, -d / 2 - e, z), (w / 2 + e, d / 2 + e, z + 0.14), BRICK)
                 for v in (-0.22, 0.22): m.tube((0, v, top), (0, v, top + 0.4), 0.13, "clayTile#a4573a@0.4", 10, 0.11)
-                m.box((-w / 2 - 0.1, -d / 2 - 0.1, main(cy) - 0.35), (w / 2 + 0.1, d / 2 + 0.1, main(cy) + 0.12), "seamMetal#9ea6a5@0.4", "z-")
+                a_, b_ = w / 2 + 0.05, d / 2 + 0.05; foot = lambda y_: main(cy + y_) - 0.1; up = [(-a_, -b_), (a_, -b_), (a_, b_), (-a_, b_)]  # lead round the foot, cut to the slope
+                for (ax, ay), (bx, by) in zip(up, up[1:] + up[:1]): m.face([(ax, ay, foot(ay)), (bx, by, foot(by)), (bx, by, foot(by) + 0.32), (ax, ay, foot(ay) + 0.32)], "seamMetal#9ea6a5@0.4", (by - ay, ax - bx, 0))
 
 
 def stairs():

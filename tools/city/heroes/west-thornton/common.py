@@ -88,8 +88,8 @@ def sash(at, w=1.0, h=1.9, sill=0.62, **k): return dict(at=at, w=w, h=h, sill=si
 def leaf(at, w=1.1, h=2.15, **k): return dict(at=at, w=w, h=h, sill=0.0, kind="door", **k)
 
 
-def cut(length, ops, step=3.0, side=0.24):
-    """Cells of a wall: (s0, s1, opening or None). Every opening lies in one cell."""
+def cut(length, ops, step=3.0, side=0.24, breaks=()):
+    """Cells of a wall: (s0, s1, opening or None). Every opening lies in one cell. A blank cell is parted at `breaks`, where a room ends."""
     out, s = [], 0.0; ops = sorted(ops, key=lambda o: o["at"])
     for i, o in enumerate(ops):
         lo, hi = max(o["at"] - o["w"] / 2 - side, s), min(o["at"] + o["w"] / 2 + side, length)
@@ -102,6 +102,8 @@ def cut(length, ops, step=3.0, side=0.24):
     if length - s > 0.6 or not out:
         n = max(1, math.ceil((length - s) / step - 0.05)); out += [(s + (length - s) * k / n, s + (length - s) * (k + 1) / n, None) for k in range(n)]
     else: out[-1] = (out[-1][0], length, out[-1][2])
+    for b in breaks:
+        out = [c for s0, s1, o in out for c in ([(s0, b, None), (b, s1, None)] if not o and s0 + 0.2 < b < s1 - 0.2 else [(s0, s1, o)])]
     return out
 
 
@@ -111,15 +113,18 @@ class House:
     def __init__(self, kit, skin, trim, room, sashes=None, door="paint#5a2a26@0.15", hood=True):
         self.kit, self.skin, self.trim, self.room, self.sashes, self.door, self.hood = kit, skin, trim, room, sashes or trim, door, hood
 
-    def run(self, f, tag, z0, z1, storey, ops=(), build="studSiding", thick=0.18, skin=None, room=None, foot=None, step=3.0, low=None, base=True, supports=None, set_=None):
-        """One storey of a facade. `foot` lets the panels go deeper than their visible foot, `low` moves the skin's lower edge."""
+    def run(self, f, tag, z0, z1, storey, ops=(), build="studSiding", thick=0.18, skin=None, room=None, foot=None, step=3.0, low=None, base=True, supports=None, set_=None, breaks=()):
+        """One storey of a facade. `room` may be a function of the place along it. `foot` lets the panels and their doors start lower, at the level
+        of a porch or a step outside: a player cannot walk over a panel's lower edge. `low` moves the skin's lower edge."""
         skin, room, made = skin or self.skin, room or self.room, []; foot = z0 if foot is None else foot; low = z0 if low is None else low
-        for i, (s0, s1, o) in enumerate(cut(f.length, ops, step)):
+        for i, (s0, s1, o) in enumerate(cut(f.length, ops, step, breaks=breaks)):
             arch = sill = hole = None
-            if o: sill = z0 + o["sill"]; arch = Arch(o["at"], o["w"] / 2, sill + o["h"], "flat"); hole = (o["at"] - o["w"] / 2, sill, o["at"] + o["w"] / 2, sill + o["h"])
+            if o: sill = z0 + o["sill"]; arch = Arch(o["at"], o["w"] / 2, sill + o["h"], "flat"); door = o["kind"] != "sash" and o["sill"] == 0; hole = (o["at"] - o["w"] / 2, foot if door else sill, o["at"] + o["w"] / 2, sill + o["h"])
+            step_ = bool(o) and door and foot < z0 - 0.01
             p = f.panel(f"{tag}.{i}", s0, s1, foot, z1, build, thick, storey, opening=hole, supports=supports, set=set_); m, n = f.mesh(p), f.mesh(p, True); made.append(p)
-            m.pierced(s0, s1, low, z1, 0, skin, arch, sill); n.pierced(s0, s1, z0, z1, -thick, room, arch, sill, -1)
+            m.pierced(s0, s1, low, z1, 0, skin, arch, foot if step_ else sill); n.pierced(s0, s1, z0, z1, -thick, room((s0 + s1) / 2) if callable(room) else room, arch, sill, -1)
             if base and not (o and o["kind"] != "sash" and o["sill"] == 0): n.box((s0, -thick - 0.025, z0), (s1, -thick, z0 + 0.2), base if isinstance(base, str) else self.trim, "x- x+ y+ z-")
+            if step_: m.box((o["at"] - o["w"] / 2, -thick, foot), (o["at"] + o["w"] / 2, 0.03, z0), "planks#6f5a41@0.45", "x- x+ y-")
             if o: self.fill(f, p, m, n, o, arch, sill, thick, storey, set_)
         return made
 

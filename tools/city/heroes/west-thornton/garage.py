@@ -21,11 +21,11 @@ def shell():
     v = lambda x: x
     front = [dict(at=3.35, w=2.6, h=2.35, sill=0.0, kind="shut", leaves=2, style="boards", glazed=0.0, colour="paint#41574c@0.4", inset="paint#4d665a@0.4", casing=0.13), dict(at=6.75, w=2.6, h=2.35, sill=0.0, kind="gap", casing=0.13), leaf(10.6, 1.1, 2.1, glazed=0.45, colour="paint#41574c@0.4"), sash(12.8, 0.95, 1.25, 1.0)]
     low = GF - 0.26
-    G.run(wall("g.w", *ring["w"]), "g.w", GF, GU, 1, front, low=low, base=False); G.run(wall("g.n", *ring["n"]), "g.n", GF, GU, 1, [sash(2.0, 0.95, 1.25, 1.0), sash(5.2, 0.95, 1.25, 1.0)], low=low, base=False)
+    G.run(wall("g.w", *ring["w"]), "g.w", GF, GU, 1, front, foot=GF - 0.06, low=low, base=False); G.run(wall("g.n", *ring["n"]), "g.n", GF, GU, 1, [sash(2.0, 0.95, 1.25, 1.0), sash(5.2, 0.95, 1.25, 1.0)], low=low, base=False)
     G.run(wall("g.e", *ring["e"]), "g.e", GF, GU, 1, [sash(2.6, 0.95, 1.1, 1.15), sash(7.2, 0.95, 1.1, 1.15), sash(10.8, 0.95, 1.1, 1.15)], low=low, base=False); G.run(wall("g.s", *ring["s"]), "g.s", GF, GU, 1, [], low=low, base=False)
     room = "plaster#c8b98f@0.3"; blind = ("blind", "canvas#cfc3a4@0.35", 0.3)
     G.run(wall("g.W", *ring["w"]), "g.W", GU, GP, 2, [sash(2.2, 0.95, 1.55, 0.7), sash(5.4, 0.95, 1.55, 0.7, cloth=blind), sash(8.7, 0.95, 1.55, 0.7), sash(12.0, 0.95, 1.55, 0.7)], room=room); G.run(wall("g.N", *ring["n"]), "g.N", GU, GP, 2, [sash(2.4, 0.95, 1.55, 0.7), sash(5.0, 0.95, 1.55, 0.7)], room=room)
-    G.run(wall("g.E", *ring["e"]), "g.E", GU, GP, 2, [sash(2.4, 0.95, 1.55, 0.7), sash(6.2, 0.95, 1.55, 0.7, cloth=blind), sash(9.4, 0.95, 1.55, 0.7), sash(12.2, 0.95, 1.55, 0.7)], room=room); G.run(wall("g.S", *ring["s"]), "g.S", GU, GP, 2, [leaf(GW - 4.85, 1.1, 2.1, glazed=0.45, colour="paint#41574c@0.4"), sash(5.8, 0.95, 1.55, 0.7)], room=room)
+    G.run(wall("g.E", *ring["e"]), "g.E", GU, GP, 2, [sash(2.4, 0.95, 1.55, 0.7), sash(6.2, 0.95, 1.55, 0.7, cloth=blind), sash(9.4, 0.95, 1.55, 0.7), sash(12.2, 0.95, 1.55, 0.7)], room=room); G.run(wall("g.S", *ring["s"]), "g.S", GU, GP, 2, [leaf(GW - 4.85, 1.1, 2.1, glazed=0.45, colour="paint#41574c@0.4"), sash(5.8, 0.95, 1.55, 0.7)], room=room, foot=GU - 0.06)
     for tag, (a, b) in ring.items():  # belt course, corner boards, frieze
         f = wall(f"g.t{tag}", a, b)
         for lvl, z0, z1 in ((tag, GF, GU), (tag.upper(), GU, GP)):
@@ -62,7 +62,7 @@ def floors():
     P("g.mid", GA(0.18, V1), GA(GW - 0.18, V1), GF, GU - 0.22, 1, [hill.door(1.2, "open", 1.15, panels="half", swing=1)], 0.14, (False, False), "studSiding", kind="wall", looks=look)
     look = Looks("plaster#c8b98f@0.3", None, None, "paint#d8d0be@0.3", "paint#8a8f7f@0.3", "paint#d8d0be@0.3")
     P("g.loftwall", GA(0.16, 7.05), GA(GW - 0.16, 7.05), GU, GP + 0.05, 2, [hill.door(1.6, None, 1.15)], 0.12, (False, False), looks=look)
-    for i, (a, b) in enumerate(((3.7, 3.2), (3.7, 6.3), (3.7, 11.8))): x, y = GA(a, b); hill.column(HALL, f"g.post{i}", x, y, GF, GU - 0.22, 1, 0.075, "lumber#8b6a48@0.5", True, "woodPost"); m = ROOM.above(x, y, GF + 1); GA.box(m, (a - 0.08, b - 1.2, GU - 0.42), (a + 0.08, b + 1.2, GU - 0.22), "lumber#8b6a48@0.5", "z+")
+    for i, (a, b) in enumerate(((3.7, 4.72), (3.7, 8.75), (3.7, 11.8))): x, y = GA(a, b); hill.column(HALL, f"g.post{i}", x, y, GF, GU - 0.22, 1, 0.075, "lumber#8b6a48@0.5", True, "woodPost"); m = ROOM.above(x, y, GF + 1); GA.box(m, (a - 0.08, max(b - 1.3, 0.2), GU - 0.42), (a + 0.08, b + (0.62 if i == 1 else 1.3), GU - 0.22), "lumber#8b6a48@0.5", "z+")
 
 
 def roof():
@@ -127,7 +127,7 @@ def below():
         m.face([q(-0.018, 0.5 - 0.04 * (i % 4)), q(0.018, 0.5 - 0.04 * (i % 4)), q(0.018, 0.0), q(-0.018, 0.0)], mat, n)
         if i % 3 != 1: m.face([q(-0.07, 0.12, 0.036), q(0.07, 0.12, 0.036), q(0.06, 0.02, 0.036), q(-0.06, 0.02, 0.036)], mat if i in (3, 8) else "steel#6d7275@0.4", n)
     def press(m, w, d, t): b = -t / 2; m.box((-0.22, -0.25, b), (0.22, 0.25, b + 0.06), "steel#3f5a52@0.4", "z-"); m.tube((0, 0.12, b + 0.06), (0, 0.12, t / 2 - 0.1), 0.045, "steel#8f9496@0.3", 8); m.box((-0.17, -0.3, t / 2 - 0.35), (0.17, 0.3, t / 2), "steel#3f5a52@0.4"); m.tube((0, -0.2, t / 2 - 0.62), (0, -0.2, t / 2 - 0.35), 0.03, "steel#8f9496@0.3", 7); m.box((-0.18, -0.36, b + 0.95), (0.18, 0.06, b + 1.0), "steel#8f9496@0.3")
-    S("g.press", Frame(*GA(5.55, 13.55), GA.angle), 0, 0, 0.45, 0.6, 1.7, press, "metalSheet")
+    S("g.press", Frame(*GA(1.3, 13.5), GA.angle), 0, 0, 0.45, 0.6, 1.7, press, "metalSheet")
     def trestle(m, w, d, t):  # a sign half painted: the office was about to get a new name
         for x in (-w / 2 + 0.25, w / 2 - 0.25): m.beam((x, -0.3, t / 2 - 0.09), (x, 0.3, t / 2 - 0.09), 0.09, 0.08, RAW); [m.beam((x, y * 0.6, t / 2 - 0.12), (x, y, -t / 2), 0.05, 0.05, RAW, up=(1, 0, 0)) for y in (-0.3, 0.3)]
         m.box((-w / 2, -0.36, t / 2 - 0.05), (w / 2, 0.36, t / 2), "paint#5a1c22@0.15"); small(m, "THORNTON HOUSE", (0, 0.12, t / 2 + 0.002), 0.13, "paint#e6dcc0@0.1", (1, 0, 0), up=(0, 1, 0), fit=w - 0.2); small(m, "OFFICE OF", (-0.35, -0.12, t / 2 + 0.002), 0.09, "paint#e6dcc0@0.1", (1, 0, 0), up=(0, 1, 0), fit=0.8); m.lathe([(0.07, 0), (0.07, 0.13), (0.06, 0.12), (0, 0.1)], (w / 2 - 0.25, -0.22, t / 2), "paint#e6dcc0@0.2", 9); m.beam((w / 2 - 0.5, -0.27, t / 2 + 0.01), (w / 2 - 0.35, -0.2, t / 2 + 0.01), 0.02, 0.012, "planks#a8865c@0.2")
