@@ -106,12 +106,14 @@ export function withHer(c: C, r: number) {
   const under = standing(c).some((p) => flat(p.position, HERS) < 9 && p.position[1] < HERS[1] + 6), n = (c.counters['hers/under'] = under ? (c.counters['hers/under'] ?? 0) + 1 : 0);
   return n > 12 * 30;
 }
-/** Nobody comes back from out there on his own: a long way north everything goes down, and nothing up again. */
+/** Nobody comes back from out there on his own: to the north everything goes down and nothing up again, and in every other
+ *  direction there is a whole county. The friends would wait for him. Whoever drives is on a trip, not lost. */
+const OUT = 150, MIDDLE: Vec3 = [-180, -25, 680];
 export function stray(c: C) {
   if (c.tick % 30) return;
   c.players.forEach((p) => {
     const key = 'stray/' + p.id;
-    if (p.health <= 0 || p.position[2] > 565) { delete c.counters[key]; return; }
+    if (p.health <= 0 || p.vehicle !== null || (p.position[2] > 565 && flat(p.position, MIDDLE) < OUT)) { delete c.counters[key]; return; }
     c.counters[key] = (c.counters[key] ?? 0) + 1;
     if (c.counters[key] === 4) c.act(lines.stray);
     if (c.counters[key] < 20) return;

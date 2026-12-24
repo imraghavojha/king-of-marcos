@@ -999,3 +999,14 @@ test('market 4: a place that is kept. He brushes the snow off it, and pours for 
   run(h, 3, { at: [SEAT[0] - 5, SEAT[1], SEAT[2]] });
   assert.ok(h.s.counters['seat/over'] !== undefined && h.s.props.find((q) => q.id === 'flask')!.active, 'it stays where it is');
 });
+test('nobody is lost: whoever walks out of town hears it, and is back with the others after twenty seconds', () => {
+  for (const far of [[40, 0, 636], [-180, 0, 860], [-190, 0, 540]] as Vec3[]) {
+    const g = start(), p = g.s.players[0], y = g.world.groundHeight(far[0], far[2], 0);
+    const early = run(g, 10, { at: [far[0], y, far[2]] });
+    assert.ok(!said(early, 'moment/hauled'), 'ten seconds are a look round, not a stray');
+    assert.ok(said(run(g, 14, { until: () => flat(p.position, YARD) < 60 }), 'moment/hauled') && flat(p.position, YARD) < 60, `still out there at ${p.position}`);
+  }
+  // On the edge of the Square nobody is fetched.
+  const g = start();
+  assert.ok(!said(run(g, 30, { at: [-100, g.world.groundHeight(-100, 680, 0), 680] }), 'moment/hauled'));
+});
