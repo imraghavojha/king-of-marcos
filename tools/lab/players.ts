@@ -403,7 +403,9 @@ export function seeker(g: Game, seed: number, { fight = true, rush = false, smoo
           return f;
         }
       }
-      const boards = p.use === 'drive' && !wont(i, [...s.vehicles].sort((a, b) => flat(a.position, p.position) - flat(b.position, p.position))[0], s.tick);
+      const beside = [...s.vehicles].sort((a, b) => flat(a.position, p.position) - flat(b.position, p.position))[0], boards = p.use === 'drive' && !wont(i, beside, s.tick);
+      // The marker stands on the car itself or at its door: he is meant to get in, not to climb onto its roof.
+      const meant = !!target && !!beside && flat(beside.position, target) < 2.5;
       const away = target ? Math.hypot(flat(p.position, target), Math.max(0, Math.abs(p.position[1] - target[1]) - 1.5)) : 0;
       // With the weapon at his cheek he is half as fast as he was. Whoever has far to go keeps it for those who are close.
       const foe = s.weaponsLowered || !fight ? -1 : body.enemy(s, i, gait.on && away > 25 ? 15 : 32);
@@ -432,7 +434,7 @@ export function seeker(g: Game, seed: number, { fight = true, rush = false, smoo
       if (p.carrying) { plan = null; if (target && body.go(f, s, i, target, 3, false) < 3.5) f.buttons |= body.tap(s, i, 10); return f; }
       if (p.use === 'carry' && plan?.key.startsWith('person')) f.buttons |= body.tap(s, i, 10);
       if (p.use && p.use !== 'drive' && p.use !== 'carry') f.buttons |= body.tap(s, i, 10);
-      else if (boards && (plan?.key.startsWith('car') || (away > 40 && age > 60))) f.buttons |= body.tap(s, i, 10);
+      else if (boards && (meant || plan?.key.startsWith('car') || (away > 40 && age > 60))) f.buttons |= body.tap(s, i, 10);
       // Work that wants the key held.
       if (p.use === 'work' && s.tick % 300 > 150) f.buttons |= B.use;
       // A car that puts him out again as soon as he sits: he walks away after the third time.
