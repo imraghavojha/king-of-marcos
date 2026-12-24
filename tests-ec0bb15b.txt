@@ -33,7 +33,7 @@ A MISSING ROW
 - The switch: src/shared/gait.ts alone does not turn the lab's tests back. tools/lab/gait.ts, which every test with a real level loads, sets gait.on again. Both have to be off, or
   LAB_GAIT=1 for the second. With only the first one off I had 9 failures "with the old walk" which were none.
 - Not run: tests/missions from m to z, and in tests/sim everything but the ten files at the end.
-- A second run of every file with a failure is still going on; its result will stand here.
+- Every file with a failure, and command, ran a second time: exactly the same tests failed, command passed again.
 - "since" was found by running the twelve on every commit from 5a86579a to ec0bb15b.
 
 WHAT IS BEHIND THEM. Nothing repaired. What is said to be tried was tried in throwaway copies.
