@@ -129,13 +129,13 @@ def vest(p):
     neck = np.where(front, np.interp(y, [1.30, 1.36, 1.44, 1.50], [-0.01, 0.030, 0.074, 0.082]), np.interp(y, [1.42, 1.455, 1.50], [-0.01, 0.055, 0.082]))
     inside = np.minimum.reduce([y - (1.005 + 0.012 * np.cos(x * 9)), wide - X, X - neck]); f, base, n, w, inside = C.trim(f, -inside, base, n, w, inside); x, y, z = base.T; X = np.abs(x); front = z < -0.025
     # Foam is cut in blocks so that one can bend in it. The one down the middle is the zip. Edges are round, the cloth over it is tight.
-    cut = np.where(front, np.minimum.reduce([np.abs(y - 1.135), np.abs(y - 1.262), X - 0.004]), np.minimum(np.abs(X - 0.062) + 0.004 * smooth(1.05, 1.0, y), np.where(X < 0.062, np.abs(y - 1.19), 1))); u = np.clip(np.minimum(inside, np.maximum(cut, 0) + 0.0035) / 0.019, 0, 1); T = np.where(front, 0.052, 0.046) * (1 - 0.55 * smooth(1.40, 1.46, y)); lift = 0.004 + T * np.sqrt(1 - (1 - u) ** 2) + 0.0012 * np.sin(x * 90 + y * 40) * np.sin(y * 110) * u; lift = C.even(lift, f, 2, 0.4)
+    cut = np.where(front, np.minimum.reduce([np.abs(y - 1.135), np.abs(y - 1.262), X - 0.004]), np.minimum(np.abs(X - 0.062) + 0.004 * smooth(1.05, 1.0, y), np.where(X < 0.062, np.abs(y - 1.19), 1))); u = np.clip(np.minimum((inside + 0.002) / 0.011, (np.maximum(cut, 0) + 0.0035) / 0.019), 0, 1); T = np.where(front, 0.052, 0.046) * (1 - 0.55 * smooth(1.40, 1.46, y)); lift = np.where(front, 0.007, 0.005) + T * np.sqrt(1 - (1 - u) ** 2) + 0.0012 * np.sin(x * 90 + y * 40) * np.sin(y * 110) * u; lift = C.even(lift, f, 2, 0.4)
     out = base + n * lift[:, None]; out = np.where((lift > 0.012)[:, None], C.even(out, f, 2, 0.4), out); foam = with_seams(out, f, w, mat="foam", slot=ORANGE, sharp=70); foam.wear = np.full(len(foam.v), 0.12); p.add(foam); tree = surface([foam])
     def ribbon(path, width, mat, slot, off=0.002):
         q = np.array([k for k in path if k is not None]); c0 = lambda P: P - np.stack([np.zeros(len(P)), P[:, 1] - 0.0, np.full(len(P), -0.03)], 1); c = W.strap(q + unit(c0(q)) * off, width, 0.003, c0, mat=mat, slot=slot); return copy_weights(c, foam)
     for lo, hi, yy in ((9, 46, 1.325), (-46, -9, 1.325), (141, 219, 1.335)):
         p.add(ribbon([onto(tree, yy, t) for t in np.linspace(lo, hi, 18)], 0.046, "plastic", TAPE))
-    z_ = np.array([(0, y_, onto(tree, y_, 0)[2]) for y_ in np.linspace(1.02, 1.315, 16)]); p.add(copy_weights(W.strap(z_, 0.011, 0.003, lambda P: np.tile([0.0, 0, -1], (len(P), 1)), mat="plastic", slot=BLACK), foam))
+    z_ = np.array([(0, y_, h[2]) for y_ in np.linspace(1.02, 1.315, 16) for h in [onto(tree, y_, 0.4)] if h is not None]); p.add(copy_weights(W.strap(z_, 0.011, 0.003, lambda P: np.tile([0.0, 0, -1], (len(P), 1)), mat="plastic", slot=BLACK), foam))
     for yy in (1.20, 1.075):
         q = np.array([onto(tree, yy, t, 0.0015) if onto(tree, yy, t) is not None else [np.nan] * 3 for t in np.linspace(-180, 180, 73)[:-1]]); bad = np.isnan(q[:, 0]); j = np.arange(72)
         for k in range(3):

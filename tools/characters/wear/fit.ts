@@ -36,8 +36,14 @@ export const POSES: Record<string, Scene> = {
 };
 const ARM = new Set<number>([B.upperarmL, B.rootarmL, B.forearmL, B.twistL, B.handL, B.upperarmR, B.rootarmR, B.forearmR, B.twistR, B.handR]);
 
-/** Plays a scene and hands over the bones, cloth bones included, several times. */
-export function play(rig: Rig, scene: Scene, worn: Worn, each: (bones: Float32Array, a: Animator) => void, times = 5) {
+/** The animator throws dice for glances, breath and gestures. Here they fall the same way every time, or a limit would mean nothing. */
+function sameDice<T>(seed: number, work: () => T): T {
+  const real = Math.random; let x = seed * 7919 + 1; Math.random = () => { x = (x * 48271) % 2147483647; return x / 2147483647; };
+  try { return work(); } finally { Math.random = real; }
+}
+/** Plays a scene three times with other dice and hands over the bones, cloth bones included, several times. */
+export function play(rig: Rig, scene: Scene, worn: Worn, each: (bones: Float32Array, a: Animator) => void, times = 2) { for (const seed of [1, 2, 3]) sameDice(seed, () => once(rig, scene, worn, each, times)); }
+function once(rig: Rig, scene: Scene, worn: Worn, each: (bones: Float32Array, a: Animator) => void, times: number) {
   const p = { id: 0, character: 'raghav', position: [0, 0, 0], velocity: [0, 0, 0], yaw: 0, pitch: 0, stance: 'stand', health: 100, weapon: scene.weapon ?? 'carbine', ammo: 30, reserve: 90, reloading: false, aiming: false, vehicle: null, ackSeq: 0, motion: newMotion(), ...scene.state } as PlayerState;
   const a = new Animator(rig), s: Shown = { state: p, position: [0, 0, 0], yaw: 0, pitch: 0, zoom: p.aiming ? 1 : 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: false, cold: false, friend: null, watched: false, ...scene.shown }, bones = new Float32Array(BONES * 16), group = new THREE.Group();
   for (let i = 0; i < 90 + times * 7; i++) { s.position[2] -= (scene.speed ?? 0) / 60; a.update(1 / 60, s, null, null); group.position.fromArray(s.position); group.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), a.yaw); rig.write(a.pose, bones); worn.update(1 / 60, a, rig.rest, bones, group, 1, !scene.off); if (i >= 90 && (i - 90) % 7 === 0) each(bones, a); }
@@ -48,15 +54,15 @@ export function skin(position: ArrayLike<number>, joints: ArrayLike<number>, wei
   return out;
 }
 export interface Fit { /** Clothes that come through: share of what lies below the garment, in per cent. */ through: number; where: string; /** Longest edge that grew to more than twice its length, metres. */ torn: number; tear: string; /** Vertices in front of the face. Sleeves do not count: he raises his arms himself. */ face: number; lying: string; /** Lowest point above the ground. */ low: number }
-export function examine(rig: Rig, piece: Piece, body: Person, scene: Scene, times = 5): Fit {
+export function examine(rig: Rig, piece: Piece, body: Person, scene: Scene, times = 2): Fit {
   const worn = new Worn(), group = new THREE.Group(), material = new THREE.MeshBasicMaterial(); worn.take(piece); worn.put(group, new THREE.Skeleton(Array.from({ length: BONES }, () => new THREE.Bone())), material, body);
   const mesh = group.children[0] as THREE.SkinnedMesh, g = mesh.geometry.attributes, tri = piece.levels[1], cloth = body.kinds.find((k) => k.name === 'cloth')!, c = cloth.geometry.attributes, parts = body.groups.map((name, i) => (name === 'body' && !worn.hides(name) ? cloth.levels[i][1] : null)).filter((x) => x !== null), all = Uint32Array.from(parts.flatMap((x) => [...x])), index = worn.trim(cloth, all);
   // Below it at rest: whoever steps outwards from here meets the garment.
   const at = g.position.array as Float32Array, tree = (v: Float32Array) => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(v, 3)); q.setIndex(new THREE.BufferAttribute(tri.slice(), 1)); return new MeshBVH(q); }, ray = new THREE.Ray(), used = new Set(index), P = c.position.array, N = c.normal.array;
   const meets = (t: MeshBVH, p: ArrayLike<number>, n: ArrayLike<number>, i: number, far: number) => { ray.direction.set(n[0], n[1], n[2]).normalize(); ray.origin.set(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).addScaledVector(ray.direction, -0.002); return t.raycastFirst(ray, THREE.DoubleSide, 0, far) !== null; };
   const resting = tree(at.slice()), TILTS = [[0, 0, 0], [0.9, 0, 0], [-0.9, 0, 0], [0, 0.9, 0], [0, -0.9, 0], [0, 0, 0.9], [0, 0, -0.9]],
-    // Not what lies near an opening: one may look in there.
-    lies = [...new Set(all)].filter((i) => TILTS.every((d) => meets(resting, P, [N[i * 4] / 127 + d[0], N[i * 4 + 1] / 127 + d[1], N[i * 4 + 2] / 127 + d[2]], i, 0.14))), under = lies.filter((i) => used.has(i)), fit: Fit = { through: 0, where: '', torn: 0, tear: '', lying: '', face: 0, low: 9 }, spots = new Map<string, number>(), edge = (v: ArrayLike<number>, a: number, b: number) => Math.hypot(v[a * 3] - v[b * 3], v[a * 3 + 1] - v[b * 3 + 1], v[a * 3 + 2] - v[b * 3 + 2]); let out = 0, seen = 0; // what was left out cannot come through, but it counts as covered
+    // Not what lies near an opening: one may look in there. Nor a standing collar: it looks out at the neck of everything.
+    lies = [...new Set(all)].filter((i) => !(c.skinIndex.array[i * 4] === B.neck && P[i * 3 + 1] > 1.53) && TILTS.every((d) => meets(resting, P, [N[i * 4] / 127 + d[0], N[i * 4 + 1] / 127 + d[1], N[i * 4 + 2] / 127 + d[2]], i, 0.14))), under = lies.filter((i) => used.has(i)), fit: Fit = { through: 0, where: '', torn: 0, tear: '', lying: '', face: 0, low: 9 }, spots = new Map<string, number>(), edge = (v: ArrayLike<number>, a: number, b: number) => Math.hypot(v[a * 3] - v[b * 3], v[a * 3 + 1] - v[b * 3 + 1], v[a * 3 + 2] - v[b * 3 + 2]); let out = 0, seen = 0; // what was left out cannot come through, but it counts as covered
   const names = Object.keys(B) as (keyof typeof B)[];
   play(rig, scene, worn, (bones, a) => {
     const v = skin(at, g.skinIndex.array, g.skinWeight.array, bones), w = skin(P, c.skinIndex.array, c.skinWeight.array, bones), t = tree(v.slice()), n = [0, 0, 0]; seen += lies.length;

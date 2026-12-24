@@ -51,10 +51,11 @@ function covers(p, tri, [low, high], sleeves) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setIndex(new THREE.BufferAttribute(tri.slice(), 1)); const bvh = new MeshBVH(g), ray = new THREE.Ray(), list = [];
   // Where a sleeve is sewn in, a ray from the trunk runs down the arm and one from the shoulder into the trunk. That is no opening.
   const joints = ['L', 'R'].map((S) => J(`upperarm${S}`)), line = new THREE.Vector3(), at = new THREE.Vector3(), inside = (name, along) => name === 'trunk' ? joints.some((j) => { ray.at(Math.max(0, line.copy(j).sub(ray.origin).dot(ray.direction)), at); return line.copy(j).sub(ray.origin).dot(ray.direction) > 0 && at.distanceTo(j) < 0.085; }) : name.startsWith('upper') && along < 0.09;
-  const table = (name, from, to, limit) => {
+  // Without sleeves it lies close to the body, and one looks in from the side less than into a coat.
+  const edge = sleeves ? 2 : 1, table = (name, from, to, limit) => {
     const d = to.clone().sub(from), length = d.length(); d.normalize(); const x = new THREE.Vector3(0, 0, -1).addScaledVector(d, d.z).normalize(), y = new THREE.Vector3().crossVectors(d, x), rows = Math.ceil(length / STEP) + 1, far = new Uint8Array(rows * COLS);
     for (let r = 0; r < rows; r++) for (let c = 0; c < COLS; c++) { const a = (c / COLS) * 2 * Math.PI; ray.origin.copy(from).addScaledVector(d, r * STEP); ray.direction.set(0, 0, 0).addScaledVector(x, Math.cos(a)).addScaledVector(y, Math.sin(a)); const hit = bvh.raycastFirst(ray, THREE.DoubleSide); if (hit && hit.distance < limit) far[r * COLS + c] = Math.max(1, Math.min(255, Math.floor(hit.distance / 0.002))); else if (sleeves && inside(name, r * STEP)) far[r * COLS + c] = 110; }
-    const kept = far.slice(); for (let r = 0; r < rows; r++) for (let c = 0; c < COLS; c++) for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const q = r + i; if (q < 0 ? name === 'trunk' : q >= rows ? name === 'trunk' : false) kept[r * COLS + c] = 0; else if (q >= 0 && q < rows && !far[q * COLS + (c + j + COLS) % COLS]) kept[r * COLS + c] = 0; }
+    const kept = far.slice(); for (let r = 0; r < rows; r++) for (let c = 0; c < COLS; c++) for (let i = -2; i <= 2; i++) for (let j = -edge; j <= edge; j++) { const q = r + i; if (q < 0 ? name === 'trunk' : q >= rows ? name === 'trunk' : false) kept[r * COLS + c] = 0; else if (q >= 0 && q < rows && !far[q * COLS + (c + j + COLS) % COLS]) kept[r * COLS + c] = 0; }
     list.push({ name, from: from.toArray(), d: d.toArray(), x: x.toArray(), y: y.toArray(), rows, cols: COLS, step: STEP, far: kept });
   };
   table('trunk', new THREE.Vector3(0, low, -0.03), new THREE.Vector3(0, high, -0.03), 0.42);
