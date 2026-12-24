@@ -1,4 +1,4 @@
-state: ready
+state: working
 step: tools/cloud/look.mjs takes pictures of the real game here, 12 to 25 s each; next Colorado, richer
 ## Take over
 - `tools/cloud/look.mjs` and its section in `tools/cloud/README.md` (also one rule there: look yourself before asking for pictures)

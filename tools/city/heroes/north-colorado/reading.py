@@ -19,7 +19,15 @@ def cases_(q, w, seed):  # book cases of oak, five shelves of bound years
             if left < 0: tone, left = r.pick(FILES + (RED.replace("paint", "canvas"), GREEN.replace("paint", "canvas"))), int(r(4, 12))
             q.quad((u, -0.13, z + 0.025), (u + t - 0.004, -0.13, z + 0.025), (u + t - 0.004, -0.13, z + hh), (u, -0.13, z + hh), tone, (0, -1, 0)); q.quad((u, -0.13, z + hh), (u + t - 0.004, -0.13, z + hh), (u + t - 0.004, 0.1, z + hh), (u, 0.1, z + hh), PAPERW, (0, 0, 1)); u += t
 solid("years.0", -4.6, HY + 0.4, G, 2.9, 0.36, 2.42, lambda q: cases_(q, 2.9, 3), math.pi, build="woodPost"); solid("years.1", 0.2, HY + 0.4, G, 3.0, 0.36, 2.42, lambda q: cases_(q, 3.0, 5), math.pi, build="woodPost"); m = b.on(-0.6, 4.6, G); m.text("PLEASE WHISPER IN CAPITALS", (0.1, HY + 0.206, G + 2.88), 0.2, BLUEB, 0.01, right=(-1, 0, 0), fit=4.4)
-def globe_(q): q.lathe([(0.3, 0), (0.05, 0.06), (0.05, 0.4)], OAKY, sides=10); q.lathe([(0.4 * math.sin(math.pi * i / 10), 0.88 - 0.4 * math.cos(math.pi * i / 10)) for i in range(11)], "paint#5f8397@0.15", sides=16); q.ring((0, 0, 0.88), 0.44, 0.02, BRASS, (1, 0.35, 0), 20, 4); r = Dice(3); [q.face([(0.405 * math.cos(a + 0.28 * math.cos(TAU * i / 7)) * math.cos(e + 0.3 * math.sin(TAU * i / 7)), 0.405 * math.sin(a + 0.28 * math.cos(TAU * i / 7)) * math.cos(e + 0.3 * math.sin(TAU * i / 7)), 0.88 + 0.405 * math.sin(e + 0.3 * math.sin(TAU * i / 7))) for i in range(7)], "paint#b9a06a@0.2", (math.cos(a), math.sin(a), math.sin(e))) for a, e in ((0.4, 0.2), (2.0, -0.3), (3.4, 0.4), (4.9, 0.1))]
+def globe_(q):
+    q.lathe([(0.3, 0), (0.05, 0.06), (0.05, 0.4)], OAKY, sides=10); at = lambda i, k: (0.4 * math.sin(math.pi * k / 18) * math.cos(TAU * i / 36), 0.4 * math.sin(math.pi * k / 18) * math.sin(TAU * i / 36), 0.88 - 0.4 * math.cos(math.pi * k / 18)); n = lambda i, k: tuple(v / 0.4 for v in add(at(i, k), (0, 0, -0.88)))
+    for i in range(36):
+        for k in range(18):
+            for c in ([(i, k), (i + 1, k + 1), (i, k + 1)], [(i, k), (i + 1, k), (i + 1, k + 1)]):
+                if c[0][1] == c[1][1] == 0 or c[1][1] == c[2][1] == 18: continue
+                u, v = TAU * sum(p[0] for p in c) / 108, math.pi * sum(p[1] for p in c) / 54; land = math.sin(2 * u + 1.7 * math.sin(2.3 * v)) + 0.55 * math.cos(3 * u + 4 * v) + 0.3 * math.sin(5 * u - 7 * v) > 0.55 and 0.35 < v < 2.8
+                q.face([at(*p) for p in c], "paint#b9a06a@0.2" if land else "paint#41718a@0.15", n(i + 0.5, k + 0.5), [n(*p) for p in c])
+    ring = [(0.44 * math.cos(TAU * i / 28), 0.15 * math.cos(TAU * i / 28), 0.88 + 0.44 * math.sin(TAU * i / 28)) for i in range(29)]; [q.tube(p, r, 0.016, BRASS, 6, caps=False) for p, r in zip(ring, ring[1:])]
 solid("globe", 2.7, 10.9, G, 0.9, 0.9, 1.35, globe_, 0.0, build="woodPost"); R.flowerpot(prop(-6.4, 11.5, G), 0.24, 0.8, 5); chart(XA + 0.42, 10.9, G, (1, 0), 1.3, 1.0, 14, 1.2); R.coats(prop(XA + 0.42, 5.0, G, math.pi / 2), 1.4, 4, 5)
 # ---- Maps and repairs: chests with flat drawers, a press, a table with a torn sheet, rolls on the wall.
 def chest(q): q.box((-0.75, -0.5, 0), (0.75, 0.5, 0.95), GREEN, "z-"); [(q.box((-0.72, -0.512, 0.08 + 0.085 * i), (0.72, -0.5, 0.155 + 0.085 * i), "paint#4f7259@0.2", "y+"), [q.box((u - 0.06, -0.528, 0.105 + 0.085 * i), (u + 0.06, -0.512, 0.12 + 0.085 * i), BRASS) for u in (-0.4, 0.4)]) for i in range(10)]
