@@ -1,11 +1,13 @@
-state: ready
-step: 6, rooms and speech. Steps 1 (the cost), 2 (hits on exact frames, new mechanics), 3 (the big crowd), 4 (music and the director) and 5 (a picture for each mission) are ready
+state: done
+step: all six are ready
 ## Take over
 **Step 1, the cost.** `src/client/audio/`, `tools/audio/`. A battle on the small laptop costs 8.0 M cycles a frame, it was 65.3 (the audio thread alone 3.2, it was 56.7); the table with all scenes is in `src/client/audio/README.md`. `master.ts` is gone, `core.ts`, `dsp.ts`, `worklet.ts`, `packer.ts` are new.
 **Step 2, hits on exact frames, new mechanics.** `src/client/audio/`, `tools/audio/`. New files `steel.ts` (their blades, which had no sound at all, and the doors they hack at) and `stunt.ts` (hang, pull, leap, climb, squeeze, slide, swept off, held by a hand, and the `heave` pieces). New sounds for them in `tools/audio/sfx/acts.py`, all synthesised. **On the Mac, once, before the pack is built:** `python tools/audio/sfx/acts.py && python tools/audio/pack.py sfx`. Until then these names are missing and the game is silent there, nothing breaks.
 **Step 3, the big crowd.** `src/client/audio/`, `tools/audio/`. New `tide.ts`: a far layer from 26 to 260 m with four moods, and the drum with the "Ho!" of the ranks on the ticks of the shield wall. `mass.ts` keeps the near men. New sounds in `tools/audio/sfx/ranks.py`, all synthesised, computed throats. **On the Mac, once:** `python tools/audio/sfx/ranks.py && python tools/audio/pack.py sfx`.
 **Step 4, music that follows the director.** `src/client/audio/music.ts`. Build holds back, peak opens everything, fade takes away, rest is silence first. Three ways to play each, never the same twice in a row. No new sounds needed.
 **Step 5, a picture for each mission.** `src/client/audio/`, `tools/audio/`. New `picture.ts`: two or three leading sounds, what is silent, how it begins and ends for all 16, and big moments in five steps (warning, first hit, worse, finish, quiet) from the signals that are there already. The table is in the README. New sounds in `tools/audio/sfx/places.py`, all synthesised. **On the Mac, once:** `python tools/audio/sfx/places.py && python tools/audio/pack.py sfx`.
+**Step 6, rooms and speech.** `src/client/audio/`, `tools/audio/`. Words have a bus of their own and room is made for them only in the band where words live (`speak` in `dsp.ts`). Walls count by their material, open doors and corners let sound through. New rooms: a library that rings for 3 s, the wet tunnel under the stadium, a dry field. No new sounds needed.
+**The three scripts together, on the Mac, once:** `cd tools/audio && python sfx/acts.py && python sfx/ranks.py && python sfx/places.py && python pack.py sfx`. They need no recordings.
 ## Tested
 `tools/cloud/setup.sh`: inputs, packages, simulation tests and lab 01 ran. It ends with NOT READY because of one type error that was there before me: `tests/missions/c-pilot.ts(5,10): Module '"../../content/missions/12-quiet-floor/places.ts"' has no exported member 'soundSources'`.
 Step 1, all with made-up sounds of the right length and level, because the pack is not here. **Everything below is numbers, nobody has listened:**
@@ -31,16 +33,22 @@ Step 5, numbers again, **nobody has listened**:
 - Recorded moments of 01, 04, 09 and 10: nothing clipped. In 01 the loudest bus stands at -18 to -23 before the wing falls and at -25 to -28 after it. In 04 it falls from -16 to -34 when they look back.
 - Not reached by the bot, so only tested by signal: the big moments of the other twelve missions.
 - Cost, low: battle 9.9 M cycles a frame, empty street 3.6.
+Step 6 and everything once more with the real pack (`tools/cloud/setup.sh --audio`), numbers again, **nobody has listened**:
+- `speech.py`, six fights, 48 lines: a line stands 8.9 dB above the rest from 300 to 4000 Hz (it was 3.8), the lowest tenth 4.1 (it was -7.8), none below the noise (it was 42 %). The herald of mission 08, with the bot: his worst line went from -4.5 to 4.6 dB.
+- Ducking: at most 48 dB a second down and 14 back, only from 330 to 4600 Hz, the deep moves less than 1.5 dB (`core.test.mjs`).
+- `rooms.test.mjs`: 5 of 5. `rooms.mjs` on the real maps: the library is a hall in 23 of 25 places, the tunnel is heard in 7 places, all under the stadium.
+- The sounds made here stood too loud beside the recordings, up to 9 dB, the pages of the library too quiet. Set right by the levels of 12 missions, 45 s each: no errors, nothing clipped.
+- Cost, low, real pack: battle 11.3 M cycles a frame, storm 11.5, crowd 5.4, empty street 3.6, all threads. Step 1 said 8.0 with the stand-in and without the steps after it. Before this task: 65.3, 62.4, 36.8, 19.9.
+- All sound tests 34 of 34, `built.mjs` runs bundled on the real server's rules, `tests/net/pack.test.ts` 4 of 4, `tests/sim` 347 of 347, `tsc` only the error named below.
 ## Pictures, please
 None. This task is sound.
 ## Needs from others
-**The sound pack, to hear in numbers.** From `assets/built/audio` on the Mac, as they are:
-- `sounds.json`, `sfx.bin`, `voice.bin` (and `extra.bin` if the folder has one). All of them, because the mix is judged with everything in it. If it must be less, these ids matter most: `mass.*`, `crowd.*`, `gun.*.close`, `tail.*`, `hit.*`, `imp.*`, `kick*`, `drag.loop`, `foot.*`, `drum.*`, `special.*`, `break.*`, `collapse.*`, `rain.*`, `tone.*`, `line.*`.
-- `low/*.bin` and `medium-high/{combat,seven,approach,dread,stadium,finale,library,chase}.bin`.
-An extra archive `audio` in the release that `tools/cloud/inputs.json` names, unpacked to `assets/built/audio`, is enough.
+The sound pack has arrived, thank you. It is used below.
 **`content/missions/12-quiet-floor/places.ts`** no longer exports `soundSources`, which `tests/missions/c-pilot.ts:5` imports: `tsc` fails and the bot of missions 11 to 16 cannot start. My own tools work around it.
 **`tests/TABLE.md:58`** names `tools/audio/listen/master.test.mjs`. It is `core.test.mjs` now.
 ## Open
+- Somebody has to listen: the leading sounds of each mission (`play.mjs --missions N --cap 45 --pack reports/whole-audio` writes files; `whole.py` makes that pack here), the "Ho!" of computed throats, and whether the room made for words is noticed.
+- `line.dhruv.now-give-it-everything` has 1.7 s of near silence after its last word and holds back the next line for that long.
 - Not measured on the small laptop itself, only on a 2.8 GHz Xeon, offline. `node tools/bench/...` with `?audio=file` on the real one would settle it.
 - Sound with a head's shadow (HRTF) is gone. Close and urgent sounds get the delay and the shadow of a head from a simple model instead. Whether that is enough on headphones, somebody has to hear.
 - `record.ts` (the lab's own player): in `yard-deck` and `13-bus-loop` the moment was not reached in 4 minutes of play, so those two were not listened to. In `yard-tower` he dies again and again from second 24 on.

@@ -9,7 +9,7 @@ const RAIN: Record<string, number> = { rain: -2, storm: 3 };
 export class Surroundings {
   private readonly scene: Scene;
   private wait = 0;
-  private thunderAt = 6; private gustAt = 8; private birdAt = 5; private trainAt = 70;
+  private thunderAt = 6; private gustAt = 8; private birdAt = 5; private trainAt = 70; private dropAt = 0;
   private water: [number, number, number, number] | null = null;
   private look = 0;
   /** Set by mission cues. */
@@ -64,6 +64,8 @@ export class Surroundings {
     }
     this.river();
     this.fires();
+    // A wet tunnel says how long it is with every drop.
+    if (space.place === 'tunnel' && now > this.dropAt) { if (this.dropAt) { const a = Math.random() * 6.283, d = 3 + Math.random() * 11, e = mixer.ear; mixer.play('drop.well', e.x + Math.cos(a) * d, e.y - 1.4, e.z + Math.sin(a) * d, 0, OPEN); } this.dropAt = now + 0.9 + Math.random() * 3.4; }
     if (this.floodlights) mixer.hold('lights', 'lights.stadium', mixer.ear.x, mixer.ear.y + 24, mixer.ear.z - 30, -4, OPEN);
     if (this.neon) mixer.hold('neon', 'neon', ...this.neon);
   }

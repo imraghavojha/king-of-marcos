@@ -138,7 +138,7 @@ export class Scene {
     if (this.paused(dt)) { this.master(); this.core.flush(); return; }
     mixer.din = this.fight.heat;
     space.update(dt, x, y, z, at?.[1] ?? y);
-    this.reverb.set(space.place, ac.currentTime);
+    this.reverb.set(space.place, ac.currentTime); this.mixer.shell = space.indoors * 0.55; this.mixer.walls = space.width * 2 + 8;
     this.fight.update(dt);
     this.touch.update(dt);
     this.steel.update();

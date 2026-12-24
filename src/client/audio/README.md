@@ -10,9 +10,9 @@ The mix is worked out from sim events and snapshots only. Nothing here changes p
 | `sounds.ts` | The mix as one table: loudness, reach, priority and copies for every kind of sound |
 | `mixer.ts` | Decides what is worth hearing: a fixed set of voices, priorities, distance, delay by the speed of sound, walls, loops |
 | `core.ts` | The game thread's end of the mixer: a ring of commands in shared memory, and samples handed over without a copy |
-| `dsp.ts` | The mixer itself: voices, one shared room, ducking, levelling, limiter below -1 dB true peak, night mode, mono |
+| `dsp.ts` | The mixer itself: voices, one shared room, room for words, levelling, limiter below -1 dB true peak, night mode, mono |
 | `worklet.ts`, `packer.ts` | The audio thread that runs `dsp.ts`, and a helper that turns decoded sound into 16 bit |
-| `space.ts` | Rays and the hero building's name pick one of 21 rooms: how long it rings below, in the middle and above, its size, its flutter. Muffling through walls |
+| `space.ts` | Rays and the hero building's name pick one of 24 rooms: how long it rings below, in the middle and above, its size, its flutter. What walls, doors and corners keep out |
 | `fight.ts`, `host.ts`, `body.ts`, `place.ts` | Events, the army, players and vehicles, weather and rooms |
 | `touch.ts`, `steel.ts`, `stunt.ts` | What a shot hits and what falls; their blades and the doors they hack at; hands, climbing, sliding, being swept off, and the big pieces of a moment |
 | `mass.ts`, `tide.ts` | The crowd in front of you, man by man; and behind it the far layer, its mood, the drum and the "Ho!" |
@@ -27,12 +27,12 @@ Everything between a decoded sample and the loudspeaker runs in one worklet, bec
 
 | Scene, 24 s | Low before | Low now | of that the audio thread | Medium before | Medium now |
 |---|---|---|---|---|---|
-| `battle`: 290 men, rain, riders, a truck, four guns, score | 65.3 | 8.0 | 3.2 | 76.3 | 17.1 |
-| `storm`: everything at once | 62.4 | 8.7 | 3.1 | 73.9 | 15.8 |
-| `mass`: 300 men | 36.8 | 4.2 | 2.0 | 45.0 | 7.9 |
-| `quiet`: an empty street | 19.9 | 2.9 | 1.0 | 25.4 | 6.8 |
+| `battle`: 290 men, rain, riders, a truck, four guns, score | 65.3 | 11.3 | 3.8 | 76.3 | 15.1 |
+| `storm`: everything at once | 62.4 | 11.5 | 3.9 | 73.9 | 15.4 |
+| `mass`: 300 men | 36.8 | 5.4 | 2.6 | 45.0 | 6.3 |
+| `quiet`: an empty street | 19.9 | 3.6 | 1.2 | 25.4 | 5.9 |
 
-The rest is almost all decoding, which happens on threads of the browser's own. Measured with made-up sounds of the real lengths on a 2.8 GHz Xeon, rendered offline, so a game that also draws pays somewhat more.
+The rest is almost all decoding, which happens on threads of the browser's own. The columns "now" are of the last step, with the real pack. Measured on a 2.8 GHz Xeon, rendered offline, so a game that also draws pays somewhat more.
 
 Rules that keep it there:
 
@@ -105,6 +105,27 @@ A big moment is told in five steps, from the signals of the mission or `big/<ste
 
 If a mission has no signal for the end, the quiet comes by itself 3 to 7 s after the finish. `picture.test.mjs` checks that every sound, act and signal named there exists.
 
+## Words
+
+A line of the story or a friend's call has a bus of its own (`line`). While somebody speaks, `speak` in `dsp.ts` compares it with everything behind it from 330 to 4600 Hz, where words live, and makes room there and nowhere else:
+
+- Only as much as is missing to stand 8 dB above the rest. Half of it is the speaker, who raises the voice by up to 6.5 dB, the other half, up to 12.5 dB, is the rest stepping back. If it is quiet, nothing moves.
+- At most 48 dB a second down and 14 back. The world begins 0.22 s before the first word. The deep of the guns and the edge of the steel stay.
+- A player who turned the voices down gets them lower. The need is worked out as if they were at full.
+
+`scenes.mjs --talk 1` lets somebody speak every four seconds in any scene, `speech.py` says how far each line stands above the rest. Six fights, 48 lines, the real pack:
+
+| | Middle | Lowest tenth | Below the noise |
+|---|---|---|---|
+| Before | +3.8 dB | -7.8 dB | 42 % |
+| Now | +8.9 dB | +4.1 dB | none |
+
+## Rooms, walls and doors
+
+A wall keeps out what its material keeps out: glass 0.45, drywall and wood 0.55, brick and concrete 1, two walls up to 1.35 (1 is 9 dB and everything above 1000 Hz). A sound round a corner, through an open door or over a fence loses a third of that. Answers are remembered for half a second per spot, so forty sounds in a frame cost at most 12 rays, and none of them is suddenly in the clear because the rays ran out. What is `OPEN` and far outside, a crowd or a drum, is behind the shell of the building when you are inside.
+
+The library rings for more than 3 s, except between the shelves. Under the stadium it is a wet tunnel that drips. A field has nearly no answer at all. `rooms.mjs` prints the room of every area, `rooms.test.mjs` holds the rest.
+
 ## Working on it
 
 Nobody may play sound on the shared Mac. Listen with files:
@@ -116,6 +137,10 @@ node --test --experimental-strip-types --no-warnings tools/audio/listen/crowd.te
 node --test --experimental-strip-types --no-warnings tools/audio/listen/music.test.mjs      # the score and the director
 node --test --experimental-strip-types --no-warnings tools/audio/listen/picture.test.mjs    # each mission's own sounds, big moments
 node --experimental-strip-types --no-warnings tools/audio/listen/built.mjs                # does it also work bundled, under the real server's rules?
+node --test --experimental-strip-types --no-warnings tools/audio/listen/rooms.test.mjs      # walls, doors, which room is which
+node tools/audio/listen/scenes.mjs --out DIR --talk 1 --scenes battle,storm,charge          # somebody speaks in every fight, then:
+python3 tools/audio/listen/speech.py DIR                                                   # can it be understood? Also reads play.mjs
+python3 tools/audio/listen/whole.py                                                       # the real pack and what was made here, in one, for --pack
 node tools/audio/listen/cost.mjs --scenes battle,quiet --tier low                         # processor time per thread. --old DIR for an earlier version
 python3 tools/audio/listen/standin.py                                                     # no packed sounds here? makes made-up ones of the right length and level
 tools/heavy.sh node tools/audio/listen/scenes.mjs --out /tmp/scenes --scenes fight,library   # scripted, offline

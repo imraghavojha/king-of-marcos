@@ -62,7 +62,7 @@ export const PICTURES: Record<string, Picture> = {
   '07': { leads: [{ id: 'flood.growl', db: -3, acts: /^(bed|dam|after)$/, brave: true, off: /^wave\/after$/ }, { id: 'trunk.knock', every: [2.6, 9], round: 24, acts: /^(bed|dam|after)$/, brave: true }, { id: 'drop.gutter', every: [0.5, 1.7], round: 7, acts: /^rain$/ }], silent: { ...NOBODY }, begin: [4, 7], end: { id: 'trunk.knock', every: [3, 8], quiet: 8 },
     warn: /^(dam\/groan|wave\/birds)$/, first: /^dam\/breaks$/, worse: /^wave\/front$/, finish: /^wave\/hits$/, after: /^wave\/after$/, blows: /./ },
   // Ropes over your head, small flames, and a full house that tries not to cough.
-  '08': { leads: [{ id: 'fly.rope', every: [5, 13], round: 6, up: 10, only: 'in' }, { id: 'torch.flutter', db: -3, up: 2, only: 'in' }, { id: 'cough', db: -6, every: [9, 26], round: 17, acts: /^play$/ }], silent: { caller: true, train: true, birds: true }, begin: [4, 6], end: { id: 'torch.flutter', every: [5, 5], quiet: 7 },
+  '08': { leads: [{ id: 'fly.rope', every: [5, 13], round: 6, up: 10, only: 'in' }, { id: 'torch.flutter', db: -3, up: 2, only: 'in' }, { id: 'cough', db: 3, every: [9, 26], round: 17, acts: /^play$/ }], silent: { caller: true, train: true, birds: true }, begin: [4, 6], end: { id: 'torch.flutter', every: [5, 5], quiet: 7 },
     warn: /^(moment\/spotted|weight\/call)$/, first: /^(house\/torches|herald\/hit1)$/, worse: /^(herald\/hit2|fly\/fall\d)$/, finish: /^(curtain\/fall|moment\/fire)$/, after: /^herald\/silent$/, blows: /^(fly|curtain|weight|moment\/fire)/ },
   // Wind through a facade with no glass in it, steel that gives a little, paper.
   '09': { leads: [{ id: 'wind.howl', brave: true }, { id: 'tower.groan', every: [8, 20], round: 5, up: 7, brave: true }, { id: 'paper.flutter', every: [2.5, 8], round: 7 }], silent: { ...NOBODY }, begin: [5, 7], end: { id: 'paper.flutter', every: [0.8, 3], quiet: 9 },
@@ -74,7 +74,7 @@ export const PICTURES: Record<string, Picture> = {
   '11': { leads: [{ id: 'grass.wind', only: 'out' }, { id: 'falcon.call', db: 3, every: [22, 55], round: 40, up: 24, only: 'out' }], silent: { birds: true, crickets: true, train: true }, begin: [4, 6], end: { id: 'engine.tick', every: [0.5, 2], quiet: 6 },
     warn: /^road\/ramp$/, first: /^road\/stone$/, worse: /^road\/jump$/, blows: /./ },
   // Pens, shelves, a page. The weather is not allowed in here.
-  '12': { leads: [{ id: 'page', every: [5, 17], round: 14, only: 'in' }, { id: 'shelf.creak', db: -8, every: [11, 28], round: 9, only: 'in' }], silent: { ...NOBODY, wind: true, gust: true, air: true }, begin: [8, 8], end: { id: 'page', every: [3, 7], quiet: 10 },
+  '12': { leads: [{ id: 'page', db: 12, every: [5, 17], round: 14, only: 'in' }, { id: 'shelf.creak', db: -4, every: [11, 28], round: 9, only: 'in' }], silent: { ...NOBODY, wind: true, gust: true, air: true }, begin: [8, 8], end: { id: 'page', every: [3, 7], quiet: 10 },
     warn: /^(monk\/goes|blind\/hears)$/, first: /^alkek\/dark$/, after: /^(alkek\/still|blind\/dead)$/ },
   // An axle as thick as a man comes down the hill, and the bus waits with its lights ticking.
   '13': { leads: [{ id: 'rain.tin', db: -3, up: 3, only: 'out', brave: true }, { id: 'hazard.tick', db: 2, round: 6, off: /^(bus\/go|hook\/on)$/ }, { id: 'axle', every: [4, 9], round: 46, acts: /^(queue|tower)$/, brave: true, off: /^(tower\/falls|big\/falls)$/ }], silent: { ...NOBODY }, begin: [4, 6], end: { id: 'hazard.tick', every: [7, 7], quiet: 6 },

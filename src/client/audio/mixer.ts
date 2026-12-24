@@ -42,6 +42,8 @@ export class Mixer {
   readonly ear = { x: 0, y: 0, z: 0, fx: 0, fy: 0, fz: -1 };
   muffle: Muffle = () => 0;
   now = 0;
+  /** How much the building around you keeps out, 0 to 1, and how far away its walls are at most. */
+  shell = 0; walls = 1e9;
   /** How loud the fight is, 0 to 1. Small sounds that nobody could hear in it are not played at all. */
   din = 0;
   /** Trims set by the player, as linear gains. */
@@ -87,11 +89,12 @@ export class Mixer {
   /** Loudness for a channel at its position. Leaves tone and reverb in `cuts`. */
   private place(c: Channel): number {
     const spec = c.spec!, d = this.distance(c.x, c.y, c.z), urgent = (c.flags & URGENT) !== 0;
-    const wall = c.flags & OPEN ? 0 : this.muffle(c.x, c.y, c.z) * (urgent ? 0.45 : 1);
+    // Whatever is large enough to be heard everywhere is still outside when you are not.
+    const wall = c.flags & OPEN ? (d > this.walls ? this.shell * (urgent ? 0.3 : 1) : 0) : this.muffle(c.x, c.y, c.z) * (urgent ? 0.45 : 1);
     let level = toGain(spec.gain + c.db - wall * 9) * falloff(spec, d);
     if (urgent) level = Math.max(level, 0.16);
     const e = this.ear, behind = d > 1 && ((c.x - e.x) * e.fx + (c.y - e.y) * e.fy + (c.z - e.z) * e.fz) / d < -0.2;
-    this.cuts.x = Math.min(20000, airCutoff(d) * (behind ? 0.72 : 1)) * (1 - wall) + 750 * wall;
+    this.cuts.x = Math.min(20000, airCutoff(d) * (behind ? 0.72 : 1)) * 0.05 ** Math.min(1.2, wall);
     // More of the room and less of the source as it moves away.
     this.cuts.send = spec.send * Math.min(3, 0.6 + d / 25) * (1 + wall * 0.6);
     return (c.level = level * this.trim[spec.bus]);
