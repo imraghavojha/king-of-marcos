@@ -18,6 +18,9 @@ export const areas = {
   /** The bridge over the water that is held back, both ends of it, and the foot of the dam. */
   damhead: polygon([[436, 16], [436, 50], [452, 56], [478, 56], [492, 50], [492, 16]], -42, 3),
 
+  /** Everything that goes under. */
+  lakeside: polygon([[366, 6], [366, 236], [500, 236], [548, 150], [532, 6]], -39.6, 6),
+
   // Things in it
   edge: spot([477, -41.5, 122], 9),
   crown: spot([464.2, -41.35, 44.6], 9),
@@ -138,3 +141,6 @@ export const crosswise = Math.atan2(mid.dx, mid.dz);
 export const DECK = -41.3, LIP = -41.6, BANK = 12;
 /** Metres down the bed at which their war wagon stands. */
 export const WAGON = 57;
+
+/** The man with the chair: on the bridge behind the dam, and at the pool when there is no dam any more. */
+export const ANGLER = { seat: [473.6, 17.6] as readonly [number, number], pool: [436.4, 215.2] as readonly [number, number] };

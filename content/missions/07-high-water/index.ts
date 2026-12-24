@@ -10,13 +10,15 @@ import './bands.ts';
 import { big, moment, pointer } from './moment.ts';
 import { life, people, SAWS, things } from './life.ts';
 import { since } from '../06-home-court/host.ts';
+import { drained, heading, lake } from './lake.ts';
+import { spots } from './lakeside.ts';
 import { lines } from './lines.ts';
 
 // The army drained a river to march in it. All of it is behind the road bridge. See PLAN.md.
 type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
 /** Not an event: the men in the bed and the dam live in every act. */
-const always: Beat = { id: 'river', when: (c) => (moment(c), pins(c), dam(c), drum(c), bed(c), life(c), false), actions: [] };
+const always: Beat = { id: 'river', when: (c) => (moment(c), pins(c), dam(c), drum(c), bed(c), life(c), lake(c), false), actions: [] };
 
 const wet: Encounter[] = [
   { id: 'pickets', contingent: 'pilgrims', units: ['levy', 'spearman', 'levy'] },
@@ -57,6 +59,7 @@ export default {
     { weather: 'storm', hour: 17.5 },
     { flood: closed },
     { setProp: 'pin', active: false },
+    ...spots.map((s) => ({ setProp: 'save/' + s.id, active: false })),
     { person: 'ranger', kind: 'neighbour', at: 'hire' },
     { vehicle: 'bus', at: BUS.at, yaw: BUS.yaw, tag: BUS.tag },
     { vehicle: 'pickup', at: [470, -37.8, 246], yaw: 0.9, tag: 'truck' },
@@ -78,6 +81,8 @@ export default {
     { id: 'bigDrum', at: SKIN, via: 'use' as const, radius: 2.8, work: BEATS, actions: [] },
     // Bare wood as thick as a leg, in the mud. It can only be worked once somebody stands there and everybody sees it.
     { id: 'pin', at: PIN, via: 'use' as const, radius: 2, work: 5, actions: [cue('pin/out')] },
+    // Hands over the side. Only from a boat, lake.ts.
+    ...spots.map((s) => ({ id: 'save/' + s.id, at: [s.at[0], Math.min(s.at[1], -38.4), s.at[2]] as [number, number, number], via: 'use' as const, radius: 6.4, work: s.work, actions: [] })),
     ...things,
   ],
   acts: [
@@ -210,6 +215,59 @@ export default {
       ],
       nudge: (c) => (c.big === '' ? [lines.idlePin] : undefined),
       done: over,
+    },
+    {
+      id: 'tide',
+      goal: 'Stay above it',
+      // The river has gone by, and then it comes back. Wherever anybody is.
+      enter: 'done',
+      region: ['lawn', 'park', 'damhead', 'lakeside'],
+      beacon: (c) => heading(c),
+      quiet: true,
+      arrive: [{ director: false }, { alert: false }, { weather: 'rain', hour: 17.54 }, cue('lake/rises')],
+      beats: [
+        always,
+        { id: 'calm', when: (c) => (calm(c), false), actions: [] },
+        { id: 'backs', when: (c) => c.elapsed > 4, actions: [lines.backs] },
+        { id: 'rises', gap: 3, when: (c) => c.elapsed > 9, actions: [lines.rises] },
+        { id: 'fish', gap: 2, when: (c) => since(c, 'lake/ride') > 9, actions: [lines.fish] },
+      ],
+      nudge: (c) => [c.counters['lake/ride'] === undefined && c.elapsed < 60 ? lines.idleDoor : lines.idleBoat],
+      done: (c) => c.id === 'tide' && since(c, 'lake/boat') >= 0,
+    },
+    {
+      id: 'lake',
+      goal: 'Get them down',
+      enter: 'done',
+      region: ['lawn', 'park', 'damhead', 'lakeside'],
+      beacon: (c) => heading(c),
+      quiet: true,
+      arrive: [{ director: false }, { alert: false }],
+      beats: [
+        always,
+        { id: 'calm', when: (c) => (calm(c), false), actions: [] },
+        { id: 'glass', when: (c) => c.elapsed > 1.5, actions: [lines.glass] },
+      ],
+      nudge: () => [lines.idleLake],
+      done: (c) => c.id === 'lake' && since(c, 'lake/bus') >= 0,
+    },
+    {
+      id: 'drift',
+      goal: 'Catch that bus',
+      // It was a pin, and a car park, and now it is a boat with a driver.
+      enter: 'done',
+      region: ['lawn', 'park', 'damhead', 'lakeside'],
+      beacon: (c) => heading(c),
+      quiet: true,
+      arrive: [{ director: false }, { alert: false }, cue('lake/horn')],
+      beats: [
+        always,
+        { id: 'calm', when: (c) => (calm(c), false), actions: [] },
+        { id: 'horn', when: (c) => c.elapsed > 1.5, actions: [lines.horn] },
+        { id: 'drains', when: (c) => since(c, 'lake/jam') > 5, actions: [lines.drains] },
+      ],
+      nudge: (c) => (since(c, 'lake/jam') >= 0 || c.counters['lake/is/bus'] !== undefined ? undefined : [lines.idleBus2]),
+      done: (c) => c.id === 'drift' && drained(c),
     },
     {
       id: 'after',

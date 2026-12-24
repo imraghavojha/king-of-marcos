@@ -1,5 +1,6 @@
 import type { Block, CourseDef, Piece } from '../../../src/shared/course.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { raft } from './lakeside.ts';
 import { across, BANK, crosswise, DECK, down, inBed, LIP, WAGON } from './places.ts';
 
 // What moves in the big moment, and nothing else: the standard on their war wagon, and the bridge that breaks. All of it
@@ -126,7 +127,7 @@ const ashore: Vec3[] = [across(-9, AFLOAT, 3), across(2, AFLOAT, 5), across(BANK
 
 export const RIDE = 9.5;
 export const course: CourseDef = {
-  pieces: [wagon, mast, ...bridge, ways],
+  pieces: [wagon, mast, ...bridge, ways, raft],
   lines: [
     { id: 'wave', kind: 'sweep', points: way, speed: RIDE, width: 1.6 },
     { id: 'ashore', kind: 'sweep', points: ashore, speed: 5, width: 0.8 },

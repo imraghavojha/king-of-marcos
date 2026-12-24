@@ -5,7 +5,7 @@ import { ANIMS } from '../../../src/shared/constants.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { MEN } from './bed.ts';
-import { across, inBed } from './places.ts';
+import { ANGLER, across, inBed } from './places.ts';
 import { posts } from './posts.ts';
 import { lines } from './lines.ts';
 
@@ -83,7 +83,7 @@ export const GRAVES: P = [397, 171.5];
 /** Texas has one river in which this grass grows, and it is this one. */
 export const RICE = { edge: [441.6, 172.4] as P, tub: [463.4, 178.4] as P, bank: [447.2, 213.6] as P };
 export const PLANTS = 6;
-export const ANGLER = { seat: [473.6, 17.6] as P, pool: [436.4, 215.2] as P };
+export { ANGLER };
 
 const beside = (k: number): P => { const [x, z] = BOATS[k]; return [x + 0.55, z + 0.75]; };
 const go = (to: P, pace = 1.2, anim: Anim = 'walk', cue?: string): Leg => ({ to, pace, anim, cue });
