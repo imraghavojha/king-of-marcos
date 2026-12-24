@@ -1,16 +1,16 @@
 state: working
-step: downs on the final new walk (e0ef4115), missions 9 to 16, 2 of 8 played. The critiques of 9 and 10 are finished.
+step: downs on the final new walk (e0ef4115), missions 9 to 16, 4 of 8 played. The critiques of 9 and 10 are finished.
 
 <!-- walk -->
 # Downs on the final new walk, e0ef4115 (558fd3ea and one script), missions 9 to 16
-2 of 8 played. The bar: downs for each player in ten minutes, alone 1 to 2.5, with four 2 to 4.5. ▼ under it, ▲ over it. Bold: both games together, behind it seed 1 / seed 2. The two older commits: alone / with four. Every line as it was printed: `acts-558fd3ea.jsonl`.
+4 of 8 played. The bar: downs for each player in ten minutes, alone 1 to 2.5, with four 2 to 4.5. ▼ under it, ▲ over it. Bold: both games together, behind it seed 1 / seed 2. The two older commits: alone / with four. Every line as it was printed: `acts-558fd3ea.jsonl`.
 
 | mission | alone | with four | 28841ca6 | ec0bb15b (north-halls) | minutes alone | minutes with four |
 |---|---|---|---|---|---|---|
 | 09-top-down | ▼ **0.4** (0.0 / 0.8) | ▼ **0.3** (0.3 / 0.3) | 0.4 / 0.4 | 0.8 / 0.7 | 12:14 / 11:52 | 8:31 / 8:41 |
 | 10-epiphany | ▲ **3.8** (2.4 / 5.2) | ▼ **1.2** (0.9 / 1.5) | 0.8 / 1.1 | 0.8 / 1.7 | 12:36, 1 restart / 13:23, helped 1, 2 restarts | 11:44 / 11:41 |
-| 11-last-mile | not played yet | | 5.2 / 2.8 | 3.8 / 1.4 | | |
-| 12-quiet-floor | not played yet | | 0.0 / 0.2 | 0.0 / 0.6 | | |
+| 11-last-mile | ▲ **7.3** (9.5 / 4.3) | ▼ **1.6** (2.2 / 1.1) | 5.2 / 2.8 | 3.8 / 1.4 | 15:52, helped 3, 6 restarts / 11:35, helped 2, 1 restart | 13:25, helped 1 / 17:39, helped 1, 1 restart |
+| 12-quiet-floor | **1.4** (0.0 / 3.2) | ▼ **0.0** (0.0 / 0.0) | 0.0 / 0.2 | 0.0 / 0.6 | 8:04 / 6:18, 1 restart | 5:41 / 4:48 |
 | 13-bus-loop | not played yet | | 2.6 / 3.8 | 0.0 / 2.6 | | |
 | 14-office-hours | not played yet | | 2.0 / 0.6 | 2.6 / 3.9 | | |
 | 15-open-gym | not played yet | | 0.0 / 0.5 | 0.6 / 0.2 | | |
@@ -24,8 +24,10 @@ step: downs on the final new walk (e0ef4115), missions 9 to 16, 2 of 8 played. T
 
 - **09-top-down** alone too few, 0.4: `knocking` 1; with four too few, 0.3: `cloth` 2.
 - **10-epiphany** alone too many, 3.8: `court` 6, `houses` 4; with four too few, 1.2: `court` 6, `houses` 5.
+- **11-last-mile** alone too many, 7.3: `gold` 8, `run` 5, `wagons` 5, `chase` 1, `bed` 1; with four too few, 1.6: `wagons` 13, `run` 5, `bed` 1, `chase` 1.
+- **12-quiet-floor** with four too few, 0.0: nobody goes down at all.
 
-**Inside it:** none so far.
+**Inside it:** 12-quiet-floor alone, 1.4: `dark` 2.
 
 **The quick tests on 558fd3ea:** of the nine test files in which 21 tests failed on 28841ca6, 12 of 104 still fail, with the old walk none. All nine of `tests/sim/course.test.ts` (catching a lip, leaping from slab to slab, being pulled up by a neighbour or a friend, a tipping floor), one each of `boss-rules` (nets), `mission-tools` (the wounded are carried), `plays` (somebody on his shoulders). I have not looked into whether the walk is wrong or the tests press the keys for the old one. Every single one of the 21 is in the version of this file at acc2e67c.
 
