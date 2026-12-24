@@ -294,6 +294,13 @@ export function calm(c: C) {
   for (const group of new Set(host(c).s.army.groups)) if (group) c.act({ group, pose: 'flee' });
   host(c).s.missiles.length = 0;
 }
+/** Who ran from the shield wall runs as far as he can, and that was the motel: eight of them crouched in a heap where it is supposed to be quiet. */
+const WALL = ['wallLeft', 'wallRight', 'wallMiddle', 'wallWest', 'bows', 'tent'];
+export function remains(c: C) {
+  if ((c.id !== 'out' && c.id !== 'motel') || c.tick % 60) return;
+  // Out of sight at the start of it, and from the motel on nobody of them is left over there at all.
+  for (const group of WALL) dismiss(c, c.id === 'out' ? 60 : 30, group);
+}
 /** The road they wanted is gone. Whoever is not at arm's length already lets go of them and runs, and at eighty metres in this rain he is gone. */
 export function pullBack(c: C) {
   if (c.id !== 'motel' || c.elapsed < 1) return;

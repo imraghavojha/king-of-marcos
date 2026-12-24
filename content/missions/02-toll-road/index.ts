@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { areas, barrier, closed, deck, fires, HOOK, motelDoors, NORTH, queue, ranks, SOUTH, starts, tollGate, truckAt } from './places.ts';
-import { aboard, along, caltrops, tough, calm, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, onDeck, open, riding, settled, pullBack, spears, strays, truck, wedged } from './road.ts';
+import { aboard, along, caltrops, tough, calm, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, onDeck, open, riding, settled, pullBack, remains, spears, strays, truck, wedged } from './road.ts';
 import { keepFires } from './fires.ts';
 import { host as game, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
@@ -142,6 +142,7 @@ const always: Beat[] = [
   alive('caltrops', caltrops),
   alive('wedged', wedged),
   alive('spears', spears),
+  alive('remains', remains),
   alive('fires', (c) => { if (c.id === 'line') keepFires(c, fires.line); if (c.id !== 'motel') keepFires(c, fires.strip); if (open(c)) keepFires(c, fires.east); }),
   alive('doors', (c) => { if (!freed(c) && inPlace(c)) free(c); }),
   alive('convoy', convoy),

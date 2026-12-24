@@ -430,6 +430,15 @@ test('when their road is gone, whoever is still after them lets go of them', () 
   const far = theirs().map((i) => Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]));
   assert.ok(far.length <= 4 && far.every((d) => d > 12), far.map((d) => d.toFixed(0)).join());
 });
+test('nobody from the shield wall crouches at the motel', () => {
+  const g = start(1, 'out');
+  g.runtime.act({ director: false });
+  g.runtime.act({ spawn: { unit: 'manAtArms', at: [2758, -31.7, -468], count: 6, group: 'wallRight', pose: 'flee' } });
+  const { hp, view: v } = g.s.army, there = () => { let n = 0; for (let i = 0; i < v.count; i++) if (hp[i] > 0 && Math.hypot(v.x[i] - 2758, v.z[i] + 468) < 20) n++; return n; };
+  assert.equal(there(), 6);
+  hold(g, 3);
+  assert.equal(there(), 0);
+});
 test('from the broken edge to the motel, and the mission ends', () => {
   const g = start(1, 'out'), c = g.runtime;
   hold(g, 1);
