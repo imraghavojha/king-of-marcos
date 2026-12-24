@@ -1,0 +1,33 @@
+Tests on 68b1e00a (branch trial, the joined state for the first players), clean checkout, 24 December 2026. THE BARE LIST; the reasons follow in this same file.
+
+16 of 572 fail in my files, the eight new ones among them (de81cabf: 16 of 543), 0 of 174 in the ten files of tests/sim (de81cabf: 0 of 174). 13 skipped.
+
+NEW, green or not there on build 03733b2b and on de81cabf, 8
+  tests/characters/players-ground.test.ts   whoever crawls, falls, rolls, kneels or gets up does it on the ground and not in it
+  tests/characters/players-hands.test.ts   nobody has claws: a hand that holds nothing is half closed, and on the ground it lies flat
+  tests/stage/people.test.ts   a fright takes everybody down within half a second, but not all in the same moment
+  tests/stage/people.test.ts   one is pulled up by another: the hands meet, and the head of one is not in the legs of the other
+  tests/stage/people.test.ts   ten who flee run in at least four ways, and the foot on the ground stays there
+  tests/stage/people.test.ts   who sleeps has the head on the shoulder beside them, with the eyes shut
+  tests/stage/people.test.ts   who stumbles is on hands and knees after 0.7 seconds and stays there
+  tests/stage/people.test.ts   whoever tears bread has it in the hands, and a roar above only lifts the head
+
+OLD, red on build or on de81cabf, 8
+  src/client/stage/gestures.test.ts   every gesture has its movement in the pack [both]
+  tests/characters/physical.test.ts   a pushed body stays near the game, leaves the aim alone, comes to rest and does the same thing twice [de81cabf]
+  tests/stage/people.test.ts   one pulls the other along and the hands meet, standing and running, whoever they are [both]
+  tests/stage/people.test.ts   whoever films sees the picture, and the fingers are round the phone [both]
+  tests/stage/people.test.ts   whoever pushes has both hands on the car, and whoever learns lines holds the script [both]
+  tools/audio/listen/signals.test.mjs   every signal an author has written down has a sound, or a reason why it has none [both]
+  tools/audio/listen/signals.test.mjs   no name in the tables that the missions do not know, and every place exists [both]
+  tools/audio/listen/signals.test.mjs   what the missions really send is known to the ear, whether or not it is on the list [both]
+
+GONE since de81cabf, 8
+  src/client/core/awnings.test.ts   it sinks and rises, it never jumps
+  src/client/core/awnings.test.ts   under every awning on the Square, whichever way one looks, cloth is never more than a quarter of the picture
+  tests/characters/physical.test.ts   many soldiers die, slow: twelve bodies at most, nobody stuck, lost or left out of the picture
+  tests/characters/players-stunts.test.ts   hanging, climbing, leaping, being held, hooked and dragged: hands stay on their holds and nothing jumps
+  tests/stage/meet.test.ts   mission 6: father and daughter, and the two with the ring, really hold each other
+  tests/stage/people-in-mission.test.ts   the people of mission 1 are drawn when the real stage plays the real mission
+  tools/city/heroes/quad-academic/places.test.ts   quad-academic: every route in walks.json can be walked, with the army there and without it
+  tools/city/heroes/quad-nueces/places.test.ts   quad-nueces: every route in walks.json can be walked, with the army there and without it
