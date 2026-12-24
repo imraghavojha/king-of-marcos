@@ -1,14 +1,119 @@
 state: working
-step: net6: 64 network jobs on 552917bc are done (raw in net6/, tables net6/sum-gait1.txt and sum-gait2.txt); reading them
+step: net6: the two tables, the ten places and the causes are in STATUS.md and can be used; the ten places are being played again with other seeds
 
-**NOTHING OF MINE IS MISSING IN BUILD ANY MORE** (checked against b8bc33e0: groups, their tests and `tools/lab/crew.ts` are the same there). **Two patches lie in build but are not applied:** `src/sim/groups/patches/ready.patch` and `stones.patch`.
+**NOTHING OF MINE IS MISSING IN BUILD** (checked against 552917bc: groups, their tests and `tools/lab/crew.ts` are the same there, and `ready.patch` is in). **Open is only `src/sim/groups/patches/stones.patch`:** it lies in build, is not applied, and still fits.
+
+## Measured: network with the new gait and without it (`net6/`)
+Commit 552917bc, all sixteen missions, 30 s in each act, 80 and 150 ms, four at a time, your command word for word. **All 64 jobs ran to the end: no error, none stopped, the longest 206 s.** Raw output: `net6/*.txt`; the plain tables of `sum`: `net6/sum-gait1.txt` (old), `net6/sum-gait2.txt` (new).
+
+**In short**
+- **Walking itself costs nothing more.** Starting, stopping, turning, stairs, slopes, walls and aiming are not corrected more often with the new gait (table below).
+- **Blows do.** Whoever is struck is pulled back about twice as far, and corrections over 30 cm after a blow go from 103 to 192. That is the gait, and it is reproduced below with nothing but one blow.
+- **Nearly everything else in the table is chance, or in the game with both gaits:** friends standing inside each other, falling floors, men who push in the mud. One game for each cell; with the new gait the bots walk elsewhere, so the two games drift apart after a few seconds.
+
+### The two tables side by side
+Old is without `--gait 2`, new with it. Corrections and jerks are per player and minute.
+
+| mission | ping | >5 cm/min | | >30 cm/min | | jerks/min on foot | | jumps | | KB/s, top 5 s | |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| | | **old** | **new** | **old** | **new** | **old** | **new** | **old** | **new** | **old** | **new** |
+| 01-quiet-hours | 80 | 2.5 | 6.4 | 0.64 | 3.09 | 1.3 | 3.1 | 0 | 0 | 11.6, 21.2 | 13, 21.9 |
+| 01-quiet-hours | 150 | 3.6 | 4.3 | 1.43 | 2.1 | 2.5 | 3.1 | 0 | 0 | 12.1, 22 | 12.7, 22.5 |
+| 02-toll-road | 80 | 15.6 | 19.5 | 0.31 | 1.01 | 2.6 | 3.8 | 0 | 0 | 18, 26.1 | 16.9, 23.6 |
+| 02-toll-road | 150 | 14 | 19 | 1.39 | 2.29 | 4.0 | 6.3 | 0 | 1 | 18.1, 30.1 | 17.7, 26.8 |
+| 03-dine-in | 80 | 17.3 | 19 | 3.6 | 4.75 | 1.3 | 1.0 | 0 | 0 | 11.3, 24.1 | 11.1, 23.4 |
+| 03-dine-in | 150 | 22.9 | 19.5 | 7.53 | 6.16 | 1.1 | 0.7 | 0 | 1 | 11.9, 27.2 | 12.3, 29.1 |
+| 04-new-year | 80 | 14.7 | 43.4 | 5.21 | 2.61 | 1.6 | 0.8 | 0 | 0 | 12.4, 25.1 | 12.6, 23.6 |
+| 04-new-year | 150 | 47.8 | 68.9 | 4.11 | 6.39 | 2.0 | 2.9 | 1 | 1 | 13.4, 26.1 | 14, 28.6 |
+| 05-still-water | 80 | 17.9 | 5.6 | 0.25 | 0.15 | 3.1 | 4.1 | 0 | 0 | 7.7, 10.8 | 7.8, 11.5 |
+| 05-still-water | 150 | 5.2 | 2.7 | 0.37 | 0.05 | 3.3 | 2.5 | 0 | 0 | 8.1, 13.5 | 7.8, 12.8 |
+| 06-home-court | 80 | 2.3 | 0.6 | 0.27 | 0 | 8.5 | 6.4 | 0 | 0 | 8.5, 13.6 | 8.7, 15.6 |
+| 06-home-court | 150 | 3.5 | 2.1 | 0.34 | 0.14 | 11.2 | 11.6 | 0 | 0 | 9, 14.8 | 8.6, 16.1 |
+| 07-high-water | 80 | 6.9 | 18 | 0.66 | 0.33 | 5.4 | 4.1 | 0 | 0 | 13.6, 25.8 | 14.9, 32 |
+| 07-high-water | 150 | 21.1 | 16.3 | 0.87 | 0.46 | 4.8 | 5.1 | 0 | 0 | 14.7, 31.2 | 14.8, 28.9 |
+| 08-command-performance | 80 | 5.8 | 1.7 | 1.06 | 0.85 | 1.2 | 1.3 | 0 | 0 | 12.2, 22.2 | 14.9, 40.4 |
+| 08-command-performance | 150 | 4.3 | 1.3 | 0.8 | 0.45 | 1.4 | 0.5 | 0 | 0 | 11.2, 18.3 | 9.9, 18 |
+| 09-top-down | 80 | 3.2 | 21.7 | 0.42 | 0.68 | 1.6 | 3.1 | 0 | 3 | 10.8, 30.8 | 10.8, 24.2 |
+| 09-top-down | 150 | 27.1 | 4.8 | 1.92 | 0.49 | 3.5 | 1.6 | 6 | 3 | 11.4, 24.8 | 11.2, 22.2 |
+| 10-epiphany | 80 | 2.3 | 2 | 0.12 | 0.9 | 4.1 | 4.1 | 0 | 0 | 11.2, 39.1 | 11.4, 38.1 |
+| 10-epiphany | 150 | 2.3 | 1.9 | 0.17 | 0.83 | 5.0 | 3.9 | 0 | 0 | 11.6, 38.5 | 11.9, 39.8 |
+| 11-last-mile | 80 | 10.9 | 6.5 | 2.63 | 1.27 | 1.5 | 1.4 | 2 | 1 | 9.3, 13.9 | 9.3, 15.2 |
+| 11-last-mile | 150 | 10.7 | 4 | 1.43 | 0.96 | 0.5 | 1.6 | 1 | 0 | 9.6, 15.1 | 9.8, 14.5 |
+| 12-quiet-floor | 80 | 1.9 | 2.2 | 0.09 | 0 | 2.4 | 1.7 | 0 | 0 | 7.5, 11.2 | 7.7, 12 |
+| 12-quiet-floor | 150 | 2.1 | 2.2 | 0.29 | 0.19 | 0.7 | 0.6 | 0 | 0 | 7.6, 11.8 | 7.8, 11.9 |
+| 13-bus-loop | 80 | 3.6 | 7.5 | 0 | 0.33 | 2.1 | 1.3 | 0 | 0 | 11.7, 17.8 | 11.7, 15.1 |
+| 13-bus-loop | 150 | 1.5 | 0.7 | 0 | 0 | 2.8 | 1.3 | 0 | 0 | 12.4, 16.6 | 12.5, 16.9 |
+| 14-office-hours | 80 | 0.5 | 0.9 | 0 | 0.73 | 3.1 | 1.9 | 0 | 0 | 12.2, 24 | 12.5, 21.2 |
+| 14-office-hours | 150 | 0.5 | 0.4 | 0.19 | 0 | 1.7 | 2.4 | 0 | 0 | 12.8, 23.2 | 13.1, 19.5 |
+| 15-open-gym | 80 | 1.6 | 4.6 | 0.67 | 1.22 | 3.1 | 1.0 | 0 | 1 | 15.8, 27.6 | 19.2, 32.4 |
+| 15-open-gym | 150 | 1.2 | 7.5 | 0.71 | 4.04 | 0.4 | 11.5 | 0 | 8 | 22, 37.8 | 20.2, 34.4 |
+| 16-first-day | 80 | 1.7 | 1.4 | 0.22 | 0 | 2.3 | 1.3 | 0 | 0 | 23.5, 39.6 | 20, 35.3 |
+| 16-first-day | 150 | 0.8 | 0.8 | 0 | 0.11 | 2.6 | 1.2 | 0 | 0 | 21.8, 34.2 | 20.4, 35.6 |
+| **all, by time** | 80 | **6.84** | **9.55** | **0.93** | **1.1** | **3.05** | **2.8** | 2 | 5 | | |
+| **all, by time** | 150 | **10.53** | **8.35** | **1.4** | **1.46** | **3.34** | **3.79** | 8 | 14 | | |
+
+**Still running: the ten places again with other seeds**, to separate the gait from chance. Until that is here, take the ten places as one game each. Seed 2 already turns 15 `stampede` round (150 ms: 7.3 → 4.2).
+
+### The ten places with the largest difference
+Measured in metres of correction per player and minute (corrections over 5 cm, without teleports, getting in or out, and the dead). The act counts once, at the ping where it differs most. Seconds count from the start of the act.
+
+| | Mission, act, ping | Seconds | What the player does | Old → new | What pulls |
+|---|---|---|---|---|---|
+| 1 | 15 `stampede`, 150 ms | 2 to 4 | runs straight on, turns, aims | 2.9 → **14.5** | blows |
+| 2 | 03 `ride`, 150 ms | all the time | stands at her car or pushes against it | **64.4** → 54.7 | friends inside each other |
+| 3 | 07 `water`, 80 ms | 3 to 9 | aims and turns in the mud | 4.3 → **13.1** | the crowd's push |
+| 4 | 05 `sky`, 80 ms | 19 to 23 | turns or stands on the boat | **12.2** → 3.4 | moving boat |
+| 5 | 09 `look`, 80 ms | 1 to 9 | stands, starts, against a wall | 0 → **8.3** | not settled; friends 0.1 to 0.8 m away |
+| 6 | 09 `lift`, 80 ms | 5 | turns in the air | 0.6 → **8.8** | one single jump of 5.1 m |
+| 7 | 04 `The tower`, 80 ms | 22 to 29 | walks up the slope of the falling tower | 8.0 → **15.9** | moving floor |
+| 8 | 04 `Out`, 150 ms | 19 to 28 | runs straight on, sprints | 1.6 → **9.1** | blows |
+| 9 | 01 `drive`, 80 ms | 22 to 29 | runs straight on | 1.4 → **7.6** | blows |
+| 10 | 04 `The road`, 80 ms | 12 to 15 | sprints, straight on | **5.8** → 0.2 | blows, with the old gait only |
+
+In four of the ten the new gait is the better one or the other ping turns the sign round (2, 3, 4, 10), so do not read this list as ten faults of the gait.
+
+### My reading of the cause for the worst three
+1. **15 `stampede`: the gait.** Every pull there is a blow while he runs: 2 with the old gait, 9 with the new. The size is what the table of blows above gives. What to look at: `stagger()` and `thrown` in `src/shared/gait.ts`. His own machine cannot know of the blow before it arrives; the longer the blow lasts, the longer the two disagree.
+2. **03 `ride`: not the gait.** All four stand on the same spot beside her car (2688.65, −372.93) and `makeRoom` pushes them apart, on the server and on each machine, but each machine has the friends where they were a moment ago. **Proof:** with nobody making room, on both sides, the same 30 s have 4 corrections over 5 cm and not 374. Four bots go to exactly the same point; people will hardly do that, so the size is exaggerated.
+3. **07 `water`: not the gait.** `push()` in `content/missions/07-high-water/bed.ts:306` moves everybody who stands in the crowd by writing to `position`, only on the server. His own machine learns of it a ping later, all the time. Direction and speed fit: he is pulled straight up the river, by 2.3 m/s; the crowd turns back with 2.4 m/s.
+
+### What the new gait does, and what it does not
+**Walking.** Corrections over 5 cm for each minute in which somebody does that; on foot, without blows and crowds, and without the few spots where one friend is corrected twenty times and more:
+
+| | starts | stops | turns | stairs | slope | against a wall | aims | sprints | crouches | straight on | stands |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 80 ms, old → new | 3.3 → 3.4 | 11.0 → 6.5 | 2.0 → 0.7 | 1.1 → 0.5 | 0.6 → 0.9 | 1.4 → 1.3 | 0.3 → 0.3 | 0.2 → 0.1 | 1.3 → 0.7 | 0.5 → 0.3 | 2.7 → 1.7 |
+| 150 ms, old → new | 2.3 → 1.4 | 7.2 → 6.5 | 1.0 → 0.7 | 1.6 → 0 | 0.7 → 0.8 | 2.5 → 3.5 | 0.6 → 1.0 | 0.2 → 0.1 | 0.4 → 1.1 | 0.4 → 0.2 | 1.6 → 1.7 |
+
+Stairs are only two minutes in each game, so they say little. The rest is 6 to 68 minutes for each number.
+
+**Blows.** In the 64 games: 252 corrections after a blow with the old gait, 257 with the new one. The middle one is 0.23 m → 0.49 m; over 30 cm 103 → 192; over 1 m 17 → 46. Without blows, corrections over 30 cm go from 390 to 326.
+
+One blow of 6 m/s on an empty plain, only `stepMovement` and `strike`; his own machine learns of it 6 steps later (about 80 ms) or 10 steps later. So far he is pulled:
+
+| he | blow from | old | new | new, thrown without `strike()` |
+|---|---|---|---|---|
+| stands | anywhere | 0.11 / 0.11 m | 0.46 / 0.52 m | 1.00 / 1.48 m |
+| walks | the side | 0.20 / 0.21 m | 0.58 / 0.87 m | 0.96 / 1.40 m |
+| walks | the front | 0.20 / 0.21 m | 0.81 / 1.22 m | 1.00 / 1.48 m |
+| sprints | the side | 0.20 / 0.21 m | 0.76 / 1.31 m | 0.97 / 1.42 m |
+| sprints | the front | 0.20 / 0.21 m | 1.06 / 1.72 m | 1.01 / 1.53 m |
+
+- Why: with the old gait half of the speed of a blow is gone after one step. With the new one `stagger()` leaves 73 % in each step, and his keys count for little for eleven steps. On the server he staggers, on his own screen he runs on, and that difference is the pull. It grows with the ping; with the old gait it does not.
+- **Five places push the player by adding to `velocity`, not with `strike()`:** `content/missions/10-epiphany/captain.ts:99` and `:151`, `content/missions/08-command-performance/machines.ts:21`, `big.ts:58` and `scenes.ts:259`. With the new gait he then slides 1 to 1.5 m, last column. I have only read these places, not played each of them alone.
+
+### How far to trust this
+- **Bots, not people.** This says where the picture jumps, not whether anybody minds.
+- The two tables are one game for each cell. The sign turns round between 80 and 150 ms in 03 `ride` and 07 `water`.
+- What the player does at each correction is not in the output of `evening.ts` (`--pulls` lists 25, without keys). So a recorder that only watches was loaded beside your unchanged command. The 8 jobs of missions 01 and 02 ran both with it and without it and gave the same output apart from the time they took; the other 56 ran with it only.
+
 ## Take over
-The branch is build b8bc33e0 plus STATUS.md and the folders with results (`balance/`, `balance4/`, `net/`, `net3/`, `crew/`). There is no code to take. What is left to decide is the two patches, for `src/sim` and mission 09, where I may not write:
+The branch is build 552917bc plus STATUS.md and the folders with results (`balance/`, `balance4/`, `net/`, `net3/`, `net6/`, `crew/`). There is no code to take. `ready.patch` is in build. What is left to decide is one patch, for mission 09, where I may not write:
 
 | Patch | What a player notices |
 |---|---|
-| `ready.patch` | A group stands ready 21 to 34 m away round the corner instead of forming 4 to 16 m in front of him. |
 | `stones.patch` | Mission 09: with player 1 or 2 on the ground after the red cloth, three stones come and not 174. |
+
 ### Tested on b8bc33e0
 - Group tests: 120, all green. With both patches: 126 in `tests/sim/groups-*`, all green, types clean. The test for the stones is red without its patch and green with it.
 - Older, on c18095e3: `npm run lab -- 02`, `13` and `16` had the same findings with my groups and without. Each played only 6 to 8 of about 40 games in its 80 seconds, so that shows only that nothing broke.
