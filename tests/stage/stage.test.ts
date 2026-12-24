@@ -63,6 +63,7 @@ function read(t: Timeline, m: Mission, s: Snapshot, events: SimEvent[] = []) {
 function keys(f: Frame) {
   return f.notes.map((n) => n.key);
 }
+const twice = (f: Frame) => keys(f).filter((k, i, all) => all.indexOf(k) !== i);
 /** The same promises for a mission of acts: every act can be the first thing anyone sees of it. */
 function acted(m: Mission, cues: string[]) {
   const steps = [...m.acts!.map((a) => a.id), 'complete'];
@@ -73,9 +74,9 @@ function acted(m: Mission, cues: string[]) {
       if (s.objective) s.objective.startTick = 5400;
       const before = structuredClone(s),
         join = read(new Timeline(), m, s);
-      assert.equal(new Set(keys(join)).size, join.notes.length, id + ' draws two things under one name');
+      assert.deepEqual(twice(join), [], id + ' draws two things under one name');
       const live = read(t, m, s, cues.map((c) => cue(m, c)));
-      assert.equal(new Set(keys(live)).size, live.notes.length, id + ' with every signal draws two things under one name');
+      assert.deepEqual(twice(live), [], id + ' with every signal draws two things under one name');
       for (const n of [...join.notes, ...live.notes])
         assert.ok([...n.position, n.yaw, n.pitch ?? 0, n.roll ?? 0].every(Number.isFinite), id + ' ' + n.key);
       t.reset();
@@ -185,11 +186,11 @@ test('blackout, toppling, active shot points, repeated signals and moving props'
   const f = read(t, m, s);
   assert.equal(f.notes.find((n) => n.key === 'ladder0')?.pitch, -1.56);
   assert.ok(!f.notes.some((n) => n.model === 'light'));
-  const lib = by('12-quiet-floor'),
-    cart = snapshot(lib, 'Wheel the books south'),
-    mark: Vec3 = [1, 2, 3];
-  cart.props!.find((p) => p.id === 'cart')!.position = mark;
-  assert.deepEqual(read(new Timeline(), lib, cart).notes.find((n) => n.key === 'trolley')?.position, mark);
+  // The baggage cart in the doorway of the hall: it is where the prop is, wherever somebody has pushed that.
+  const hall = by('03-dine-in'), pushed = snapshot(hall, 'supper'), barricade = pushed.props!.find((p) => p.id === 'barricade')!;
+  const cart = () => read(new Timeline(), hall, pushed).notes.find((n) => n.key === 'baggage')!.position, stood = cart();
+  barricade.position = [barricade.position[0] + 3, barricade.position[1] + 1, barricade.position[2] - 2];
+  assert.deepEqual(cart().map((v, i) => +(v - stood[i]).toFixed(6)), [3, 1, -2]);
   const road = by('02-toll-road'),
     snap = snapshot(road, 'line');
   const once = read(t, road, snap, [cue(road, 'toll/broken')]),
