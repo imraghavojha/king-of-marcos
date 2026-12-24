@@ -1,5 +1,7 @@
 state: ready
-step: all four of the third brief are ready for build: `dorm-chautauqua`, `dorm-college-inn`, `west-central-plant`, `west-housing-office`. Nothing in work; waiting for pictures.
+step: tests of tests/missions, a to l, on 6680d1eb of build are done: `tests-6680d1eb.txt`. 24 files, 369 tests, 360 passed, 9 failed, 0 skipped. Of the 9 one is new since
+77ac5f7d (SIGNALS.md has no rows for four names of mission 11). Of the eleven known ones in tests/sim 6 are still there, 5 gone. Nothing repaired.
+My buildings are as before: all four of the third brief are ready for build (`dorm-chautauqua`, `dorm-college-inn`, `west-central-plant`, `west-housing-office`); waiting for pictures.
 ## Take over
 - `tools/city/heroes/west-housing-office`: the Housing Office (c34856). New. It needs the newest `west-kit`.
 - **Take everything of mine again.** Build (2f74582) holds older versions of my files: no central plant, no housing office, both halls with invisible stair landings, and the `hero.json`

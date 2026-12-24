@@ -1,0 +1,241 @@
+Tests on 6680d1eb of build, 24 December 2026
+Clean checkout with the packs that its tools/cloud/inputs.json names. Linux, 4 processors, node 22.24. Every file a process of its own, four at once,
+at most eight minutes a file. No file ran out of time, none was cancelled, no test was skipped.
+
+MY SHARE: tests/missions, names from a to l
+
+file                                       tests  passed  failed  skipped  seconds
+tests/missions/all.test.ts                    32      32       0        0     28.6
+tests/missions/b-game.test.ts                  4       3       1        0      7.2
+tests/missions/c-game.test.ts                  2       2       0        0      1.1
+tests/missions/c-signals.test.ts              16      11       5        0      1.2
+tests/missions/caught.test.ts                  4       4       0        0      6.7
+tests/missions/command.test.ts                31      30       1        0     85.6
+tests/missions/dine-in.test.ts                41      41       0        0     77.0
+tests/missions/epiphany.test.ts               45      45       0        0    180.2
+tests/missions/every-1.test.ts                 6       6       0        0     47.9
+tests/missions/every-2.test.ts                 6       6       0        0     32.7
+tests/missions/every-3.test.ts                 6       6       0        0     17.3
+tests/missions/every-4.test.ts                 6       6       0        0     14.5
+tests/missions/every-5.test.ts                 6       6       0        0     21.9
+tests/missions/every-6.test.ts                 6       6       0        0     23.3
+tests/missions/every-7.test.ts                 6       6       0        0     29.8
+tests/missions/every-8.test.ts                 6       6       0        0     27.6
+tests/missions/explore.test.ts                 3       3       0        0     19.1
+tests/missions/first-day.test.ts              15      15       0        0     17.0
+tests/missions/gladiator.test.ts              14      14       0        0     57.6
+tests/missions/gym.test.ts                    14      14       0        0      3.2
+tests/missions/home-court.test.ts             49      47       2        0    131.5
+tests/missions/last-mile.test.ts              18      18       0        0      7.5
+tests/missions/life-04.test.ts                23      23       0        0     45.4
+tests/missions/life-11.test.ts                10      10       0        0     37.2
+24 files                                     369     360       9        0
+
+SHORT
+
+- tests/missions a to l: 9 failures in 4 files. None of them is on your list of eleven. I ran those 4 files on 77ac5f7d as well: 8 of the 9 failed there
+  too, at the same places. New since 77ac5f7d is one: "11-last-mile staging cues have a description".
+  The one for 04-new-year was there, but has two names more now: life/step and life/blot.
+- Your eleven in tests/sim, from ten files that I ran besides my share:
+    still there (6): acts:129, boss-yards:23, fifth:46, mission-tools:181, specialists:338, town:284
+    gone (5):        courage:74, course:416, manner:41, manner:48, nerve:13
+    The test files of the five that are gone (courage, course, manner, nerve) were changed themselves between 77ac5f7d and 6680d1eb. Whether the game or the test
+    was mended I did not look into. Three of the six that are left (acts, fifth, mission-tools) are off by less than 0.0001 m: rounding against an exact comparison.
+    new in those ten files: none. The other files of tests/sim I did not run.
+- All 14 files with a failure or a known one ran a second time on 6680d1eb: the same tests failed at the same places, the five that are gone passed again.
+
+LIKELY CAUSES, of the nine that are not on your list. Nothing repaired.
+
+1. c-signals.test.ts:9, five missions (01, 02, 04, 11, 14). content/missions/SIGNALS.md is behind: the names listed below stand in the missions and have no
+   row in the table. 11 and the two more in 04 came with the small situations of 6680d1eb. Certain. The missing names are in the messages below, word for word.
+2. b-game.test.ts:101, "coats reaches no roof". The test asks of every ladder in mission 10 that it lifts a player by more than 7 m (line 106). The ladder `coats`, eleven
+   knotted coats out of a window (10-epiphany/places.ts:97, since 692cf61), is 6.5 m high. The test is older than that ladder. Certain that 7 m cannot be reached;
+   whether its top leads into the window I did not check.
+3. command.test.ts:422, the marker. The test puts the player on the balcony and lets him stand there for 90 s. Soldiers on the balcony push him along, half a metre in the first
+   minute, and after 1,850 ticks (62 s) he goes over the edge. Falling, he passes within reach of the crank (`c.near(r.hand, HAND)` in fight.ts:104), and the marker
+   jumps from `swing` to `deck`. Seen tick by tick. So: soldiers can push a standing player off the balcony, and a machine counts somebody who falls past it.
+4. home-court.test.ts:123, the microphone. `halts` in 06-home-court/people.ts:34 writes `a.hold[i] = 6` and means six ticks. But `hold` is the kind of pose (HOLD in
+   src/sim/nerve.ts:16 goes from 0 to 5); the time stands in `a.holdTicks`, which stays 0, so `standing` (nerve.ts:610) lets go at once. In the probe ten men walked
+   on, 1.1 to 6.6 m in two seconds, while the halt was running. `hold(g, i, what, ticks)` in nerve.ts is there for this, but `standing` also lets go within 4.5 m.
+5. home-court.test.ts:436, "SE: band/drum/form". The drum forms and never walks. In drum.ts it goes on only if `gathered` is true (groups/ground.ts:90), and for that the man in
+   the middle must see the player. In 30 s he never does: they stop 8 to 12 m from the middle of the hall, in the same places from the tenth second on, two of them standing
+   0.6 to 1.0 m up on something. Two of the six see him, but not the one in the middle. What hides the player there I did not find out.
+
+EVERY FAILING TEST OF MY SHARE, word for word (after "|" stands the message of the test)
+
+not ok  10 both ladders carry a player between street and roof
+  test at tests/missions/b-game.test.ts:101, the line that failed: 107
+  | coats reaches no roof
+
+not ok  01-quiet-hours staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 25
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'leads'
+  | + ]
+  | - []
+
+not ok  02-toll-road staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 25
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'load/doors',
+  | +   'load/chest',
+  | +   'load/gas',
+  | +   'life/stocking',
+  | +   'life/kettle',
+  | +   'life/receipt',
+  | +   'life/wash',
+  | +   'life/phones',
+  | +   'life/drill',
+  | +   'life/wedding',
+  | +   'life/window',
+  | +   'life/roof',
+  | +   'life/towels',
+  | +   'life/roof/ducks',
+  | +   'life/roof/warns'
+  | + ]
+  | - []
+
+not ok  04-new-year staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 25
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'mouth',
+  | +   'grilleA',
+  | +   'grilleB',
+  | +   'grilleS',
+  | +   'lashing0',
+  | +   'lashing1',
+  | +   'laneA0',
+  | +   'laneB0',
+  | +   'laneA1',
+  | +   'laneB1',
+  | +   'love',
+  | +   'life/step',
+  | +   'life/blot'
+  | + ]
+  | - []
+
+not ok  11-last-mile staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 25
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'life/shrine',
+  | +   'life/dog',
+  | +   'life/jury',
+  | +   'life/guard'
+  | + ]
+  | - []
+
+not ok  14-office-hours staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 25
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'proof',
+  | +   'lay',
+  | +   'bench/back',
+  | +   'bench/look',
+  | +   'bench/ask',
+  | +   'bench/rule',
+  | +   'bench/talk',
+  | +   'bench/taken',
+  | +   'bench/laid'
+  | + ]
+  | - []
+
+not ok  the marker stays with one machine until it has been used, or until somebody walks up to another one
+  test at tests/missions/command.test.ts:422, the line that failed: 427
+  | Expected values to be strictly deep-equal:
+  | + actual - expected
+  | 
+  |   [
+  | +   142.746,
+  | -   151.454,
+  |     -32.87,
+  | +   263.187
+  | -   261.916
+  |   ]
+
+not ok  the student has the microphone: everybody of theirs stands still for four seconds
+  test at tests/missions/home-court.test.ts:123, the line that failed: 133
+  | 0.0 0.0 3.8 5.0 0.3 4.3 1.1 5.7 0.0 3.5 0.6 0.1 0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0 6.6 6.6 6.5 5.4
+
+not ok  each pen has its own idea to beat: smoke, shields, and a drum, and in the dark a drum again
+  test at tests/missions/home-court.test.ts:436, the line that failed: 443
+  | SE: band/drum/form
+
+
+BESIDES MY SHARE: the ten files of tests/sim in which your eleven known failures stood
+
+file                                       tests  passed  failed  skipped  seconds
+tests/sim/acts.test.ts                        22      21       1        0      2.4
+tests/sim/boss-yards.test.ts                   7       6       1        0     12.5
+tests/sim/courage.test.ts                      8       8       0        0      2.6
+tests/sim/course.test.ts                      26      26       0        0      4.1
+tests/sim/fifth.test.ts                       16      15       1        0      0.8
+tests/sim/manner.test.ts                       7       7       0        0      8.9
+tests/sim/mission-tools.test.ts               15      14       1        0      0.8
+tests/sim/nerve.test.ts                        7       7       0        0      4.8
+tests/sim/specialists.test.ts                 22      21       1        0      1.5
+tests/sim/town.test.ts                        40      39       1        0     15.3
+10 files                                     170     164       6        0
+
+The six that are still there, word for word
+
+not ok  one player who leaves takes the mission along and leaves the others in peace
+  test at tests/sim/acts.test.ts:129, the line that failed: 135
+  | Expected values to be strictly deep-equal:
+  | + actual - expected
+  | 
+  |   [
+  | +   1.219970703125,
+  | +   3.10009765625,
+  | -   1.22,
+  | -   3.1,
+  |     0
+  |   ]
+
+not ok  whoever runs across the floor is found
+  test at tests/sim/boss-yards.test.ts:23, the line that failed: 27
+  | The expression evaluated to a falsy value:
+  | 
+  |   assert.ok(y.hurt[0] > 0)
+
+not ok  a pedestrian cannot walk through an empty sedan, and lands on the roof from above
+  test at tests/sim/fifth.test.ts:46, the line that failed: 56
+  | Expected values to be strictly equal:
+  | + actual - expected
+  | 
+  | + 1.429931640625
+  | - 1.43
+  |      ^
+
+not ok  a driver turns a boat under walking passengers and a guard on deck
+  test at tests/sim/mission-tools.test.ts:181, the line that failed: 204
+  | Expected values to be strictly equal:
+  | + actual - expected
+  | 
+  | + 0.449951171875
+  | - 0.45
+  |      ^
+
+not ok  contingents change movement and the Guild breaks through occupied buildings
+  test at tests/sim/specialists.test.ts:338, the line that failed: 355
+  | The expression evaluated to a falsy value:
+  | 
+  |   assert.ok(night.s.army.view.z[0] > day.s.army.view.z[0] + 0.45)
+
+not ok  a shot brings the nearest, up to the limit, and the others as those fall
+  test at tests/sim/town.test.ts:284, the line that failed: 311
+  | 17 at once
