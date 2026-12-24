@@ -1,5 +1,5 @@
-state: ready
-step: the final walk (0aec911a), missions 11 and 13: done, table below. Stopped and open: network of ec0bb15b, missions 07 to 10, 12, 14 to 16
+state: working
+step: the final walk is now 558fd3ea: mission 11 is played, 13 is running; the table below is still 0aec911a
 
 ## Measured: the final walk that goes live (0aec911a, `net8/`), missions 11 and 13
 **I found nothing in it that speaks against going live today.** All eight games ran to the end without an error.
