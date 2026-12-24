@@ -38,7 +38,7 @@ export interface Site {
   /** The estate it was built with, if one builder put up several together. */
   estate: Estate | null;
 }
-export interface Generated { building: CompiledBuilding; look: BuildingLook & { /** What December and the army did here, for variety.ts. */ marks?: string[] }; meta: Uint8Array; floating: number; /** How many panels are the house. The rest stands about on its lot. */ house: number }
+export interface Generated { building: CompiledBuilding; look: BuildingLook & { /** What December and the army did here, for variety.ts. */ marks?: string[] }; meta: Uint8Array; floating: number; /** How many panels are the house. The rest stands about on its lot. */ house: number; /** A garage that people walk through. */ through: boolean }
 
 type Hole = { style: Opening; w: number; h: number; sill: number };
 interface Extra { out?: Ink; in?: Ink; style?: Opening; flags?: number }
@@ -227,11 +227,14 @@ export function generate(b: Source, id: number, site: Site): Generated {
   const climb = tall * 1.12, stairs = storeys > 1 && rear && ['downtown', 'strip', 'office', 'duplex', 'bungalow', 'victorian'].includes(family) && rear.length > climb + 3.4 && r() < 0.72 ? { wall: rear, up: r() < 0.5 ? 1 : -1 } : null;
   const wallIds: { wall: Wall; storey: number; ids: number[]; widths: number[]; holes: Hole[] }[] = [];
   const garage = (family === 'ranch' || family === 'suburban') && plot > 130 && r() < 0.6 ? open.filter((w) => w !== main && w.side !== 'back' && w.length > 5.6).concat(main.length > 11 ? [main] : [])[0] : undefined;
+  // An old one-car garage in the back yard. In every third one the doors were taken off at both ends, and people walk through.
+  const hut = family === 'shed' && plot > 26 && plot < 95 && b.use !== 'greenhouse' && main.length > 3.3 && r() < 0.7, through = hut && !!rear && rear !== main && rear.length > 2.6 && r() < 0.4;
   const deck = family === 'deck', rail: Ink = flats && style.rail ? k.ink('steel', style.rail[1], 0.45) : 'frame';
   if (!roofless) for (const w of walls) {
     if (w.length < 0.05) continue;
     let widths = bays(w.length, style.bay * (0.92 + r() * 0.16));
     if (w === garage) { const rest = w.length - 5.2; widths = rest > 0.6 ? [5.2, ...bays(rest, style.bay)] : [w.length]; }
+    if ((hut && w === main) || (through && w === rear)) widths = w.length < 6.4 ? [w.length] : [w.length / 2, w.length / 2];
     const middle = main.length > 7 && homes ? Math.min(widths.length - 1, Math.round(widths.length * (0.3 + r() * 0.4))) : Math.floor(widths.length / 2);
     const onCourt = court.has(w), decked = onCourt && style.access === 'gallery' && w.length > 6.5, breeze = family === 'garden' && w.length > 14 && (flats ? style.access === 'passage' && (onCourt || w.side !== 'side') : w.side !== 'side');
     // Two flats behind one front: their doors share the middle of the wall.
@@ -257,6 +260,7 @@ export function generate(b: Source, id: number, site: Site): Generated {
         else if (trade === 'storage' && w.length > 9) { hole = i && i % 9 === 8 ? NO : { style: 'rollDoor', w: Math.min(bay - 0.5, 2.8), h: Math.min(2.3, tall - 0.3), sill: 0 }; if (r() < 0.07) filler = false; }
         else if (trade === 'wash' && n === 0) { const tunnel = plot < 230 && lengthwise > Math.sqrt(plot) * 1.5; if (tunnel ? w.length < lengthwise * 0.7 && i === middle : w.length > lengthwise * 0.7 && bay > 3) { hole = { style: 'none', w: Math.min(bay - 0.5, 3.7), h: Math.min(2.7, tall - 0.4), sill: 0 }; filler = false; } }
         else if (trade === 'garage' && n === 0 && w === main && bay > 3 && i !== middle) { hole = { style: 'rollDoor', w: bay - 0.7, h: Math.min(3, tall - 0.5), sill: 0 }; if (r() < 0.35) filler = false; }
+        else if (n === 0 && ((hut && w === main) || (through && w === rear))) { hole = { style: through ? 'none' : 'garageDoor', w: Math.min(bay - 0.5, 2.75), h: Math.min(2.14, tall - 0.2), sill: 0 }; if (through) filler = false; }
         else if (i === landing && n === 1 && bay > 1.5) hole = { style: homes ? 'panelDoor' : 'metalDoor', w: 0.92, h: Math.min(2.08, tall - 0.3), sill: 0 };
         else if (deck) { hole = { style: 'none', w: Math.max(bay - 0.7, 0.3), h: Math.max(tall - 1.65, 0.5), sill: n === 0 && w === main && i === middle ? 0 : 1.1 }; filler = false; if (hole.sill === 0) hole.h = tall - 0.6; }
         else if (n === 0 && w === garage && i === 0) hole = { style: 'garageDoor', w: Math.min(4.88, bay - 0.4), h: Math.min(2.14, tall - 0.3), sill: 0 };
@@ -527,6 +531,7 @@ export function generate(b: Source, id: number, site: Site): Generated {
   }
   const garageAt = garage && !garage.party ? (() => { const at = place(garage, 2.6, 0, 0); return { u: at[0], v: at[2], du: (garage.b[0] - garage.a[0]) / garage.length, dv: (garage.b[1] - garage.a[1]) / garage.length }; })() : null;
 
+  const edge = Math.min(...roofIds.map((i) => { const p = k.panels[i]; return p.center[1] - p.half[2] * Math.abs(Math.sin(p.pitch)) + p.half[1]; }), 9e3);
   const made = finish(k, b, id, family, seed, !roofless);
   const doorAt = (row: (typeof wallIds)[number] | undefined, bay: number) => {
     if (!row || bay < 0) return null;
@@ -534,14 +539,14 @@ export function generate(b: Source, id: number, site: Site): Generated {
     return { u, v, du: (w.b[0] - w.a[0]) / w.length, dv: (w.b[1] - w.a[1]) / w.length };
   };
   const extra: number[] = [];
-  made.house = made.building.panels.length;
+  made.house = made.building.panels.length; made.through = through;
   // Everything on the lot stands on its own feet, so it joins after the building's supports are worked out.
   const lot = random(seed ^ 0x51ed270b);
   const yard = addLot({
     add: (panel, skin) => { made.building.panels.push(panel); extra.push(row(skin), row(skin), 0, 0); return made.building.panels.length - 1; },
     part: (kind, panel, at, size, skin, words) => { let t = -1; if (words) { t = made.look.texts.indexOf(words); if (t < 0) t = made.look.texts.push(words) - 1; } made.look.parts.push([PARTS.indexOf(kind), panel, ...at, ...size, row(skin), t] as unknown as Part); },
     ink: (layer, color, dirt = 0.4) => { const at = layerOf(layer), found = made.look.skins.findIndex((s, i) => i >= SKINS.length && s[0] === at && s[1] === color); return found >= 0 ? found : made.look.skins.push([at, color, dirt]) - 1; },
-  }, { plan, family, profile: site.profile, site, id, storeys, floorY, street, plot, doors: { front: doorAt(mainRow, doorBay), back: null }, porchDeep, trade, garage: garageAt, use: b.use, first: site.estate?.id === b.id, text }, lot);
+  }, { plan, family, profile: site.profile, site, id, storeys, floorY, street, plot, doors: { front: doorAt(mainRow, doorBay), back: null }, porchDeep, trade, garage: garageAt, use: b.use, first: site.estate?.id === b.id, stands: over(made.building.panels), eave: storeys === 1 ? edge : 9e3, over: pitched ? style.overhang : 0.1, text }, lot);
   const [mx, , mz] = k.at(0, 0, 0), marks = aftermath(made, made.meta, made.house, yard, { family, street: toRoad < 30, tall, at: [mx, mz], porchDeep }, random(seed ^ 0x3b9ac9ff));
   if (marks.length) made.look.marks = marks;
   made.meta = Uint8Array.from([...made.meta, ...extra]);
@@ -565,7 +570,7 @@ function finish(k: Builder, b: Source, id: number, family: string, seed: number,
   return {
     building: { id, name: b.name, hero: false, enterable, min, max, panels },
     look: { family, seed, skins: [...SKINS.map((id) => style.skins[id]), ...k.inks], texts: k.texts, parts: k.parts.filter((p) => keep[p[1]]).map((p) => { const q = p.slice() as Part; q[1] = to[p[1]]; return q; }) },
-    meta: Uint8Array.from(k.meta.filter((_, i) => keep[i >> 2])), floating: floating.length, house: panels.length,
+    meta: Uint8Array.from(k.meta.filter((_, i) => keep[i >> 2])), floating: floating.length, through: false, house: panels.length,
   };
 }
 
@@ -582,6 +587,12 @@ function trailerPorch(k: Kit, w: Wall, door: number, panel: number): number {
     k.add({ kind: 'roof', build: 'trussMetal', center: k.place(w, at, k.floorY + low + 0.08, -(deep + 0.2) / 2), half: [wide / 2 + 0.1, 0.05, Math.hypot(deep + 0.2, 0.2) / 2], yaw: w.yaw, pitch: -Math.atan2(0.2, deep + 0.2), storey: 0 }, { out: tin, in: tin, flags: PanelFlag.eave });
   } else k.part('hood', panel, [0, 2.3 - k.tall / 2, -k.style.thickness / 2], [1.2, 0.1, 0.8], 'trim');
   return deep;
+}
+
+/** Tells whether a world point lies over a floor of the ground storey. */
+export function over(panels: readonly Panel[]) {
+  const floors = panels.filter((p) => p.kind === 'floor' && !p.storey && !p.furnishing);
+  return (x: number, z: number) => floors.some((p) => { const c = Math.cos(p.yaw), s = Math.sin(p.yaw), dx = x - p.center[0], dz = z - p.center[2]; return Math.abs(dx * c - dz * s) <= p.half[0] + 0.03 && Math.abs(dx * s + dz * c) <= p.half[2] + 0.03; });
 }
 
 /** Unfinished floors: posts at the slab edge and orange netting on a rail. */

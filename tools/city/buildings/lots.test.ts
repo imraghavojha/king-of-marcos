@@ -6,7 +6,7 @@ import { MeshSink, Frame } from '../../../src/client/world/buildings/mesh.ts';
 import { YARD, YARD_IDS } from '../../../src/client/world/buildings/yard-list.ts';
 import { drawYard } from '../../../src/client/world/buildings/yard.ts';
 import { loadCity } from './compile.ts';
-import { generate } from './grammar.ts';
+import { generate, over } from './grammar.ts';
 import { makePanel } from './builds.ts';
 import { likeness, styleFor } from './style.ts';
 
@@ -29,7 +29,7 @@ test('lots stay off the road, out of other buildings and on the ground', () => {
       if (owner >= 0 && owner !== i) { inside++; console.log(kind, buildings[i].id, buildings[owner].id, p.half); }
       // Things on a porch stand on its floor, everything else on the ground.
       const gap = y - p.half[1] - s.ground(x, z);
-      if (gap > 1.4 || gap < -1.2) floating++;
+      if (gap > 1.4 || gap < -1.2 || (kind === 'yard' && gap > 0.45 && !over(g.building.panels.slice(0, g.house))(x, z))) floating++;
     }
   }
   console.log(`${sample.length} buildings, ${lots.size} with a lot, ${fences} fence pieces, ${things} things`);

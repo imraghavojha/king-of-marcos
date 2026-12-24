@@ -24,6 +24,10 @@ export interface LotInput {
   trade: Trade; garage: Door | null; use: string;
   /** The house of an estate that carries its sign, and the name on it. */
   first: boolean; text: string;
+  /** Is there a floor of the house, or its porch, under this world point? */
+  stands(x: number, z: number): boolean;
+  /** World height of the lowest edge of the roof, and how far it hangs out over the wall. */
+  eave: number; over: number;
 }
 
 /** What the plates in front of the old houses say. Trades only, so there is no name to change a letter in. */
@@ -180,9 +184,27 @@ export function addLot(k: LotSink, input: LotInput, r: () => number): Lot | null
   const chance = (p: number) => r() < p;
 
   // On the porch, beside the door.
-  const door = doors.front, porch = (what: YardId, x: number, out: number) => {
-    if (!door || input.porchDeep < 1) return;
-    put(what, door.u + door.du * x + door.dv * out, door.v + door.dv * x - door.du * out, Math.atan2(-door.dv, door.du), floorY - 0.04);
+  const door = doors.front, porch = (what: YardId, x: number, out: number): boolean => {
+    if (!door || input.porchDeep < 1) return false;
+    const [w, , d] = YARD[what], u = door.u + door.du * x + door.dv * out, v = door.v + door.dv * x - door.du * out;
+    // A small porch has no room for a couch.
+    for (const a of [-0.42, 0.42]) for (const b of [-0.42, 0.42]) if (!input.stands(...world(u + door.du * w * a + door.dv * d * b, v + door.dv * w * a - door.du * d * b))) return false;
+    return put(what, u, v, Math.atan2(-door.dv, door.du), floorY - 0.04);
+  };
+  const wayUp = () => {
+    for (let i = 0; i < 8; i++) {
+      const side = i % 2 ? aside : back, at0 = beside(side, 0.12 + r() * 0.76, 0), rise = input.eave - height(at0.u, at0.v);
+      if (rise > 3.45 || rise < 1.6) continue;
+      // Boards for a job that was never done, under a tarp; or, where the eave is higher, the tank that takes the rain from it.
+      const tank = rise > 3.1, half: Vec3 = tank ? [0.62, 0.84, 0.62] : [1.15, 0.67, 0.5], at = beside(side, 0.12 + r() * 0.76, input.over + 0.14 + half[2]);
+      if (reach[side] < input.over + half[2] * 2 + 0.9 || taken.some((t) => Math.hypot(t.u - at.u, t.v - at.v) < t.r + half[0])) continue;
+      const id = block(tank ? k.ink('corrugated', '#92948d', 0.6) : k.ink('planks', '#a08a68', 0.6), at.u, at.v, half, at.turn, { health: tank ? 260 : 320, surface: tank ? 'metal' : 'wood' });
+      if (id < 0) continue;
+      if (tank) { for (const y of [-0.45, 0.1, 0.65]) k.part('pilaster', id, [0, y, -half[2]], [half[0] * 2 + 0.04, 0.05, 0.03], k.ink('steel', '#7c7e78', 0.5)); k.part('pilaster', id, [0.3, -0.62, -half[2]], [0.07, 0.07, 0.14], k.ink('steel', '#7c7e78', 0.5)); }
+      else { const tarp = k.ink('canvas', r() < 0.5 ? '#4d6a86' : '#6f7355', 0.6); k.part('pilaster', id, [0, half[1] - 0.17, -half[2]], [half[0] * 2 + 0.06, 0.36, 0.03], tarp); for (const x of [-0.7, 0.1, 0.8]) k.part('pilaster', id, [x, -0.2, -half[2]], [0.09, 0.8, 0.02], 'frame'); }
+      taken.push({ u: at.u, v: at.v, r: half[0] });
+      return;
+    }
   };
   const across = Math.atan2(toward[0], toward[1]), rented = household === 'student';
   let drive = -1;
@@ -236,8 +258,11 @@ export function addLot(k: LotSink, input: LotInput, r: () => number): Lot | null
   }
   if (home) {
     const pick: YardId[] = household === 'student' ? ['couch', 'bikes', 'cooler', 'chairs', 'bin', 'couch'] : household === 'old' ? ['chairs', 'planter', 'bench', 'planter'] : household === 'rural' ? ['cooler', 'chairs', 'tyres', 'woodpile'] : ['bench', 'planter', 'chairs', 'bikes'];
-    for (const side of [-1, 1]) if (chance(0.72)) porch(pick[Math.floor(r() * pick.length)], side * (1.35 + r() * 0.5), Math.min(input.porchDeep * 0.45, 0.8));
+    for (const side of [-1, 1]) if (chance(0.72)) for (let i = 0; i < 4; i++) if (porch(i === 3 ? 'planter' : pick[Math.floor(r() * pick.length)], side * (1.05 + r() * 0.7), Math.min(input.porchDeep * 0.45, 0.8))) break;
     if (chance(household === 'student' ? 0.5 : 0.2)) porch('planter', 0.85, 0.35);
+    // One house in three has something under the eave that a boy, or a soldier's enemy, can step up on. It stands clear of
+    // the overhang, so that there is air above whoever climbs it.
+    if (chance(0.42)) wayUp();
     // Round the walls.
     wall('bin', chance(0.6) ? aside : back); if (chance(0.75)) wall('recycling', aside);
     // The postman stays in his van, so the box stands at the edge of the road, mostly beside the drive.
