@@ -296,14 +296,14 @@ export default {
       arrive: [cue('film/hazard')],
       settle: [...[...PIECES, 'bows'].map((group): Action => ({ group, pose: 'flee' })), tollGate],
       population: [
-        { id: 'tent', kind: 'camp', at: 'tents', count: [5, 6, 8, 9], units: ['levy', 'spearman', 'priest', 'levy'] },
-        { id: 'west', kind: 'guard', at: [2606, -29.4, -520], count: [3, 4, 5, 6], units: ['spearman', 'levy', 'spearman'] },
+        { id: 'tent', kind: 'camp', pastime: true, at: 'tents', count: [5, 6, 8, 9], units: ['levy', 'spearman', 'priest', 'levy'] },
+        { id: 'west', kind: 'guard', pastime: true, at: [2606, -29.4, -520], count: [3, 4, 5, 6], units: ['spearman', 'levy', 'spearman'] },
         // Close on both sides of the first two hundred metres. They have never seen one of these drive at them.
-        { id: 'first', kind: 'looters', at: deck(-10.4, 206, -27.2), count: [3, 3, 4, 4], units: ['levy', 'looter', 'levy'] },
-        { id: 'second', kind: 'guard', at: deck(10.2, 176, -27), count: [4, 4, 5, 6], units: ['levy', 'spearman', 'levy', 'priest'] },
-        { id: 'third', kind: 'camp', at: deck(-11, 112, -26.3), count: [5, 5, 6, 7], units: ['levy', 'levy', 'manAtArms'] },
-        { id: 'jam', kind: 'looters', at: 'jam', count: [3, 3, 4, 5], units: ['looter', 'looter', 'levy'], contingent: 'redBoar' },
-        { id: 'bank', kind: 'patrol', at: [2672, -31.5, -470], count: [3, 4, 5, 5] },
+        { id: 'first', kind: 'looters', pastime: true, at: deck(-10.4, 206, -27.2), count: [3, 3, 4, 4], units: ['levy', 'looter', 'levy'] },
+        { id: 'second', kind: 'guard', pastime: true, at: deck(10.2, 176, -27), count: [4, 4, 5, 6], units: ['levy', 'spearman', 'levy', 'priest'] },
+        { id: 'third', kind: 'camp', pastime: true, at: deck(-11, 112, -26.3), count: [5, 5, 6, 7], units: ['levy', 'levy', 'manAtArms'] },
+        { id: 'jam', kind: 'looters', pastime: true, at: 'jam', count: [3, 3, 4, 5], units: ['looter', 'looter', 'levy'], contingent: 'redBoar' },
+        { id: 'bank', kind: 'patrol', pastime: true, at: [2672, -31.5, -470], count: [3, 4, 5, 5] },
       ],
       pressure: { limit: 9, rest: [16, 28], mix: road },
       beats: [
@@ -343,11 +343,11 @@ export default {
       arrive: [{ director: true }, { weather: 'rain', hour: clock(17, 18) }, cue('sign/horn'), { group: 'wallWest', pose: 'flee' }],
       population: [
         { id: 'clerk', kind: 'guard', at: 'clerk', count: [4, 5, 6, 8], units: ['manAtArms', 'levy', 'spearman', 'crossbowman'] },
-        { id: 'lot', kind: 'camp', at: 'lot', count: [4, 5, 7, 8], units: ['levy', 'looter', 'levy', 'spearman'] },
-        { id: 'penned', kind: 'looters', at: 'penned', count: [3, 3, 4, 5], units: ['looter', 'looter', 'porter'], contingent: 'redBoar' },
-        { id: 'inn', kind: 'patrol', at: 'innLot', count: [4, 5, 6, 7] },
+        { id: 'lot', kind: 'camp', pastime: true, at: 'lot', count: [4, 5, 7, 8], units: ['levy', 'looter', 'levy', 'spearman'] },
+        { id: 'penned', kind: 'looters', pastime: true, at: 'penned', count: [3, 3, 4, 5], units: ['looter', 'looter', 'porter'], contingent: 'redBoar' },
+        { id: 'inn', kind: 'patrol', pastime: true, at: 'innLot', count: [4, 5, 6, 7] },
         { id: 'corner', kind: 'guard', at: 'frontage', count: [3, 4, 5, 5], units: ['pavise', 'crossbowman', 'levy'], contingent: 'redBoar' },
-        { id: 'fires', kind: 'camp', at: 'fires', count: [6, 7, 9, 10], units: ['levy', 'spearman', 'levy', 'manAtArms'] },
+        { id: 'fires', kind: 'camp', pastime: true, at: 'fires', count: [6, 7, 9, 10], units: ['levy', 'spearman', 'levy', 'manAtArms'] },
         { id: 'sleepers', kind: 'stragglers', at: 'sleepers', count: [4, 5, 6, 7] },
         { id: 'gap', kind: 'guard', at: 'gap', count: [2, 2, 3, 3], units: ['spearman', 'levy'] },
       ],
@@ -373,7 +373,7 @@ export default {
       quiet: true,
       arrive: [{ director: false }, { weather: 'rain', hour: clock(17, 22) }, ...pickers, { reward: 'brick', at: [2462, -29.4, -346] }],
       population: [
-        { id: 'lanterns', kind: 'patrol', at: patrolWay[0], count: [2, 2, 3, 4], units: ['lantern', 'levy', 'spearman'], route: patrolWay },
+        { id: 'lanterns', kind: 'patrol', pastime: true, at: patrolWay[0], count: [2, 2, 3, 4], units: ['lantern', 'levy', 'spearman'], route: patrolWay },
       ],
       beats: [
         ...always,
@@ -398,8 +398,8 @@ export default {
       // The sign is dark now, and the cars stand there with their hoods up.
       arrive: [{ director: true }, { weather: 'rain', hour: clock(17, 26) }, cue('sign/dark'), ...[...CREW, 'posse'].map((group): Action => ({ group, pose: 'flee' })), { reward: 'ammo', at: [2390.6, -28.2, -357] }],
       population: [
-        { id: 'keepers', kind: 'guard', at: 'penned', count: [3, 3, 4, 5], units: ['porter', 'looter', 'levy'] },
-        { id: 'hoods', kind: 'looters', at: 'lot', count: [3, 4, 5, 6], units: ['engineer', 'levy', 'looter'] },
+        { id: 'keepers', kind: 'guard', pastime: true, at: 'penned', count: [3, 3, 4, 5], units: ['porter', 'looter', 'levy'] },
+        { id: 'hoods', kind: 'looters', pastime: true, at: 'lot', count: [3, 4, 5, 6], units: ['engineer', 'levy', 'looter'] },
       ],
       pressure: { limit: 8, rest: [22, 34], mix: onFoot, mobs: false },
       beats: [
@@ -446,10 +446,10 @@ export default {
       beacon: (c) => wayOut(c) ?? stretch(c) ?? (c.counters['ramp/foot'] !== undefined && c.near('foot', 45) ? rampAt(76) : 'foot'),
       arrive: [{ director: true }, { weather: 'rain', hour: clock(17, 38) }, { reward: 'ammo', at: 'corner' }, ...column, { piece: 'leaf', do: 'start' }, cue('leaf/down')],
       population: [
-        { id: 'cornermen', kind: 'guard', at: 'corner', count: [3, 5, 6, 7], units: ['levy', 'levy', 'manAtArms'] },
-        { id: 'stores', kind: 'camp', at: 'pumps', count: [4, 7, 8, 10], units: ['levy', 'levy', 'looter', 'priest'] },
-        { id: 'shop', kind: 'looters', at: 'store', count: [2, 3, 4, 5], units: ['looter', 'looter', 'crossbowman'], contingent: 'redBoar' },
-        { id: 'drive', kind: 'patrol', at: 'drive', count: [2, 4, 5, 6] },
+        { id: 'cornermen', kind: 'guard', pastime: true, at: 'corner', count: [3, 5, 6, 7], units: ['levy', 'levy', 'manAtArms'] },
+        { id: 'stores', kind: 'camp', pastime: true, at: 'pumps', count: [4, 7, 8, 10], units: ['levy', 'levy', 'looter', 'priest'] },
+        { id: 'shop', kind: 'looters', pastime: true, at: 'store', count: [2, 3, 4, 5], units: ['looter', 'looter', 'crossbowman'], contingent: 'redBoar' },
+        { id: 'drive', kind: 'patrol', pastime: true, at: 'drive', count: [2, 4, 5, 6] },
         { id: 'stables', kind: 'horses', at: 'stores', count: [2, 2, 3, 4], contingent: 'orsola' },
       ],
       pressure: { limit: 9, rest: [20, 32], mix: push },

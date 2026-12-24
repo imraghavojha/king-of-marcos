@@ -47,6 +47,10 @@ const GUARD = 3,
   REACH = 105,
   EVERY = 10,
   STOREY = 1.2,
+  /** Ticks until a patrol stops again. In a car park it would look into one car after the other and never get round. */
+  ROUND = 2700,
+  /** Ticks. Longer than anything in the simulation itself keeps a man steady. */
+  HELD = 300,
   LANTERN = 5,
   /** Metres a second with the chest: HAUL in tools/characters/army/gestures.py, or their feet slide. And from one man to the other. */
   HAUL = 0.45,
@@ -271,11 +275,11 @@ function wishes(g: Game, q: Squad, men: number[], past: Past, key: number) {
     .sort((a, b) => b.w - a.w);
 }
 
-/** Is nothing the matter with him, as far as he knows? */
+/** Is nothing the matter with him, as far as he knows? Nor has his mission taken him by the hand: it holds a man by making him steady for good. */
 function settled(g: Game, i: number) {
   const a = g.s.army,
     v = a.view;
-  return a.hp[i] >= a.max[i] && v.pose[i] > 0 && v.pose[i] !== 6 && v.pose[i] !== 7 && !a.startle[i] && !a.flinch[i] && a.wits[i] < 25 && !a.dazed[i] && !a.thrown[i] && !g.s.lures.some((l) => l.slot === i && l.stage !== 'hear');
+  return a.steady[i] < g.s.time + HELD && a.hp[i] >= a.max[i] && v.pose[i] > 0 && v.pose[i] !== 6 && v.pose[i] !== 7 && !a.startle[i] && !a.flinch[i] && a.wits[i] < 25 && !a.dazed[i] && !a.thrown[i] && !g.s.lures.some((l) => l.slot === i && l.stage !== 'hear');
 }
 const ordinary = (g: Game, i: number) => {
   const a = g.s.army,
@@ -370,7 +374,7 @@ export function pastimes(g: Game) {
         scene.ends = true;
         // Where one looks up nobody goes on as if nothing had happened.
         for (const [i, id] of scene.men) if (v.id[i] === id && doing(g, i)?.stage === 'does') gesture(g, i, null);
-        past.next = s.time + (quiet ? 120 + Math.floor(dice(key, past.n, 6) * 240) : 450);
+        past.next = s.time + (!quiet ? 450 : q.going === 'walk' ? ROUND : 120 + Math.floor(dice(key, past.n, 6) * 240));
       }
       const up = scene.men.every(([i, id]) => v.id[i] !== id || !doing(g, i) || doing(g, i)!.stage === 'up');
       if (!up) continue;

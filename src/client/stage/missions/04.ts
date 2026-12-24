@@ -62,9 +62,10 @@ function under(f: Frame) {
     for (const [k, from] of [[0, 5], [1, 14]] as const) if (t > from && t < from + 6) f.route('stalker', 'soldier', bowl(37.6, k ? 49.6 : 42.4), bowl(37.6, k ? 42.4 : 49.6), (t - from) / 6);
   }
   if (f.active('breaker')) {
-    const p = f.at('breaker', 0, -0.05, -0.3, north);
-    f.put('breakerBox', 'breaker', p, { yaw: south });
-    f.put('breakerLever', 'lever', f.at(p, 0, 0, 0.16, south), { yaw: south, pitch: -0.96 });
+    // Against its wall, and it looks at whoever comes in.
+    const p = f.at('breaker', 0, -0.94, -1.2, north);
+    f.put('breakerBox', 'switchGear', p, { yaw: south });
+    f.put('breakerLever', 'switchLever', f.at(p, 0, 1.18, -0.186, south), { yaw: south, pitch: 0.9 });
     f.light('breakerLamp', f.at('breaker', 0, 0.5, 0.4, north), 60, 4, 0xffb45e);
   }
   concourse(f);
@@ -151,7 +152,7 @@ function furniture(f: Frame) {
     for (let i = 0; i < 5; i++)
       f.put('jet' + name + i, 'waterJet', bowl(i % 2 ? 24 : 9, z + (name === 'a' ? 1 : -1) * (i * 9 - 2), 0.15), { yaw: yaw + f.t * 0.9 + i * 1.3 + turn, size: 0.2 + 0.8 * swell });
   }
-  if (!f.has('mast/falls') && !f.has('mast/down')) f.put('winch', 'guyWinch', bowl(-71.6, 66.4, 13.12), { yaw: east });
+  if (!f.has('mast/falls') && !f.has('mast/down')) f.put('winch', 'mastWinch', bowl(-71.6, 66.4, 13.12), { yaw: east });
 }
 
 /** The Guild under the grass. A clank, a square of black, and a chain that tells you exactly how far. */
@@ -249,9 +250,9 @@ export const newYear: Score = (f) => {
   // Where the tower is only tied together. Its own crew has hung a lamp there, to see what they were doing.
   for (const [k, id] of (['lashing0', 'lashing1'] as const).entries())
     if (f.active(id)) {
-      f.put(id, 'torchPole', f.at(id, 0, 0.1), { size: 0.7 });
-      f.light(id + 'light', f.at(id, 0, 0.75), 95 + 25 * Math.sin(f.t * 8 + k * 2), 4.5, 0xff9a4a);
-    }
+      f.put(id, 'towerLashing', f.at(id, 0, -0.56), { yaw: k ? 0.5 : -0.3 });
+      f.light(id + 'light', f.at(id, 0, 0.45, 0.3), 95 + 25 * Math.sin(f.t * 8 + k * 2), 4.5, 0xff9a4a);
+    } else if (f.has('tower/cut' + k)) f.put(id + 'cut', 'cutLashing', f.at(id, 0, -0.55), { yaw: k * 2 });
   squire(f);
   lanes(f);
   floor(f);

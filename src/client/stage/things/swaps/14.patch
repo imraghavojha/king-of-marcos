@@ -1,102 +1,44 @@
-diff --git a/src/client/stage/missions/14-life.ts b/src/client/stage/missions/14-life.ts
-index 142d7150..d7a79681 100644
---- a/src/client/stage/missions/14-life.ts
-+++ b/src/client/stage/missions/14-life.ts
-@@ -42,12 +42,13 @@ function printer(f: Frame) {
-   const turn = (n: number) => out * odd(n + 5) * 3;
--  put('sheet', 'sheet', [0, 0.012, 0.05], 0, { pitch: -Math.PI / 2, size: 1.75 });
--  (['rail', 'rail', 'wheel', 'crate', 'crate'] as Model[]).forEach((m, i) => put('big' + i, m, fly(i, [-1.35 + i * 0.62, 0.05, -0.75]), turn(i), { size: m === 'wheel' ? 0.26 : m === 'rail' ? 0.2 : 0.34 - i * 0.03 }));
--  for (let i = 0; i < 6; i++) put('spool' + i, 'spool', fly(10 + i, [-1.35 + i * 0.5, 0.21 * (0.5 - i * 0.05), -0.3]), turn(10 + i), { size: 0.5 - i * 0.05 });
--  for (let i = 0; i < 9; i++) put('pin' + i, 'pin', fly(20 + i, [-1.4 + i * 0.35, 0.035, 0.1]), 0.2 + turn(20 + i), { size: 0.4 - i * 0.02, roll: Math.PI / 2 });
--  for (let i = 0; i < 3; i++) put('row' + i, 'pinRow', fly(30 + i, [-1.05 + i * 1.02, 0.018, 0.42]), turn(30 + i), { size: 1.35 - i * 0.1 });
-+  put('sheet', 'partCloth', [0, 0, 0]);
-+  // Ten big ones, four motors and three fans, nine pulleys, sixty-three small ones, sixteen screws: a hundred and five.
-+  ([['partFrame', -1.4], ['partPosts', -0.92], ['partBed', -0.52], ['partSpool', -0.13], ['partHead', 0.13], ['partPower', 0.42], ['partBoard', 0.7]] as [Model, number][]).forEach(([m, x], i) => put('big' + i, m, fly(i, [x, 0.012, -0.46]), turn(i)));
-+  for (let i = 0; i < 7; i++) put('spool' + i, i < 4 ? 'partMotor' : 'partFan', fly(10 + i, [-1.55 + i * 0.17, 0.012, 0.02]), 0.1 * odd(i) + turn(10 + i));
-+  for (let i = 0; i < 9; i++) put('pin' + i, 'partPulley', fly(20 + i, [-0.3 + i * 0.16, 0.012, 0.03]), 0.2 + turn(20 + i), { size: 1 - i * 0.07 });
-+  (['partBearings', 'partNuts', 'partSprings'] as Model[]).forEach((m, i) => put('row' + i, m, fly(30 + i, [-1.08 + i * 1.07, 0.012, 0.38]), turn(30 + i)));
-   // The last row is the screws, and at the end of it is a gap, with a cup beside it so that nobody sweeps it up.
--  for (let i = 0; i < 16; i++) if (i < 15 || found) put('screw' + i, 'pin', fly(40 + i, [-1.45 + i * 0.185, 0.02, 0.72]), 1.3 + turn(40 + i), { size: 0.15 - i * 0.004, roll: Math.PI / 2 });
-+  for (let i = 0; i < 16; i++) if (i < 15 || found) put('screw' + i, 'partScrew', fly(40 + i, [-1.45 + i * 0.185, 0.012, 0.72]), 1.3 + turn(40 + i), { size: 1.3 - i * 0.02 });
-   put('cup', 'cup', fly(60, [1.62, 0.015, 0.72]), turn(60));
-   put('list', 'ledger', [-1.9, 0.03, 0.6], 0.3, { size: 0.55 });
--  if (!found) f.put('life/printer/screw', 'pin', f.at(SCREW, 0, 0.03), { yaw: 0.9, size: 0.2, roll: Math.PI / 2, far: 14 });
-+  if (!found) f.put('life/printer/screw', 'partScrew', f.at(SCREW, 0, 0.002), { yaw: 0.9, far: 14 });
-   // His box. It is shut as long as there is something missing.
-@@ -110,6 +111,6 @@ function stamp(f: Frame) {
-   put('table', 'table', [0, 0, 0], 0);
--  put('ink', 'cup', [0.42, 0.8, -0.1]); put('book', 'ledger', [-0.36, 0.83, 0.02], 0.2, { size: 0.75 });
-+  put('ink', 'stampPad', [0.42, 0.798, -0.1]); put('book', 'ledger', [-0.36, 0.83, 0.02], 0.2, { size: 0.75 });
-   // It goes up, it comes down, and it is the wrong date.
-   const down = f.recent('life/stamp/down', 1.2) && !over ? Math.sin(Math.PI * clamp(f.age('life/stamp/down') / 0.5)) * 0.3 : 0;
--  put('stamp', 'plunger', [0.08, 0.9 + down, 0.05], 0, { size: 0.32 });
-+  put('stamp', 'officeStamp', [0.08, 0.798 + down, 0.05]);
-   put('lampFoot', 'lamp', [-0.53, 0.8, -0.2], 0.6);
-@@ -147,3 +148,3 @@ function wait(f: Frame) {
-   put('bell', 'bell', [0.45, 0.8, 0.1], 0, { size: 0.35 }); put('book', 'ledger', [-0.3, 0.83, 0], 0.1, { size: 0.8 });
--  put('stamp', 'plunger', [0.1, 0.9, 0.12], 0, { size: 0.32 }); put('lamp', 'lamp', [-0.52, 0.8, -0.2], 0.4);
-+  put('stamp', 'officeStamp', [0.1, 0.798, 0.12]); put('lamp', 'lamp', [-0.52, 0.8, -0.2], 0.4);
-   f.light('life/wait/glow', f.at(DESK, -0.4, 1.5, 0), 380, 6, 0xffe2b8, 60);
-@@ -177,13 +178,12 @@ function hats(f: Frame) {
-   const down = f.has('life/hats/over'), put = from(f, 'hats', HATS, 0, 40), falls = since(f, 'life/hats/over', 0.5);
--  for (const s of [-1, 1]) put('post' + s, 'post', [s * 0.95, 0, -0.12]);
--  put('board', 'paper', [0, 1.75, -0.12], 0, { size: 2.6 });
-+  for (const s of [-1, 1]) put('post' + s, 'hatPost', [s * 0.6, 0, 0]);
-+  put('board', 'dayBoard', [0, 1.6, -0.12]);
-   // Six strokes, and somebody's sleeve across them.
--  for (let i = 0; i < 6; i++) put('day' + i, 'stripe', [-0.3 + i * 0.12, 1.68, -0.08], 0, { roll: Math.PI / 2 + 0.1 * odd(i), size: 0.12 });
-+  for (let i = 0; i < 6; i++) put('day' + i, 'stripe', [-0.3 + i * 0.12, 1.6, -0.108], 0, { roll: Math.PI / 2 + 0.1 * odd(i), size: 0.12 });
-   put('shelf', 'plank', [0, 1.02 - 0.96 * falls, 0], Math.PI / 2, { size: 0.86, roll: 0.3 * falls * (1 - falls) });
-   // Seven hats. An eighth nail without one, and one is gone when you have taken it.
--  for (let i = 0; i < 7; i++) if (!(i === 3 && f.has('life/hats'))) put('hat' + i, 'helmet', [-0.84 + i * 0.28 + odd(i) * 0.7 * falls, 1.06 * (1 - falls) + 0.02, 0.5 * Math.abs(odd(i + 2)) * falls], odd(i), { roll: down ? odd(i + 5) * falls : 0 });
-+  for (let i = 0; i < 7; i++) if (!(i === 3 && f.has('life/hats'))) put('hat' + i, 'hardHat', [-0.84 + i * 0.28 + odd(i) * 0.7 * falls, 1.025 * (1 - falls) + 0.02, 0.5 * Math.abs(odd(i + 2)) * falls], Math.PI + odd(i) * (0.3 + 0.7 * falls), { roll: down ? odd(i + 5) * falls : 0 });
-   // What it was wiped for lies under a sheet beside it, with the hat on top and a candle at the head.
--  put('sheet', 'sheet', [2.1, 0.25, 0.2], 0.1, { pitch: -Math.PI / 2, size: 0.95 });
--  put('under', 'case', [2.1, -0.05, 0.2], 0.1, { size: 1.2 });
--  put('hisHat', 'helmet', [2.45, 0.28, 0.15], 0.6);
-+  put('under', 'underSheet', [2.1, -0.055, 0.2], 0, { roll: -0.03 });
-+  put('hisHat', 'hardHatWhite', [2.4, 0.18, 0.2], 1.4);
-   put('candle', 'candle', [3.15, -0.09, 0.3], 0, { size: 1.3 });
-@@ -193,5 +193,5 @@ function hats(f: Frame) {
- // ---- 7. Three floors down
--/** Two sheets folded against each other. */
- function plane(f: Frame, key: string, at: Vec3, yaw: number, pitch: number, size = 1) {
--  for (const s of [-1, 1]) f.put(`life/planes/${key}${s}`, 'leaf', f.at(at, s * 0.06 * size, 0, 0, yaw), { yaw, pitch, roll: s * 0.75, size: size * 0.8, far: 60 });
-+  // In the air it leans into its circle. On the floor it has fallen on one wing.
-+  f.put(`life/planes/${key}-1`, 'formPlane', at, { yaw, pitch, roll: pitch ? 0.3 : -0.35, size, far: 60 });
- }
-@@ -236,12 +236,13 @@ function hours(f: Frame) {
-   // What they have come about: which way round does it go in?
--  put('part', 'pinRow', [0.05, 0.49, -1], 0.5, { size: 0.7 });
-+  put('part', 'partMotor', [0.05, 0.482, -1], 0.5);
-   // The clock. It has said twenty to four since the power went, and it is always office hours.
--  const hour = five >= 0 ? 5 : 3.67, minute = five >= 0 ? 0 : 40, wall = face(CLOCK, PROF), at = f.at(CLOCK, 0, 1.75, 0, wall);
--  f.put('life/hours/clock', 'shield', at, { yaw: wall, pitch: Math.PI / 2, size: 0.6, far: 26 });
--  for (const [k, turn, long] of [['hour', hour / 12, 0.055], ['minute', minute / 60, 0.085]] as const) {
--    const a = turn * 2 * Math.PI, reach = long * 0.9;
--    f.put('life/hours/' + k, 'stripe', f.at(at, -Math.sin(a) * reach, Math.cos(a) * reach, -0.03, wall), { yaw: wall, roll: Math.PI / 2 + a, size: long, far: 26 });
--  }
-+  const hour = five >= 0 ? 5 : 3.67, minute = five >= 0 ? 0 : 40;
-+  // On the wall behind the place where one reaches for it, a metre further on. The wall runs aslant.
-+  const wall = 2.297, at: Vec3 = [CLOCK[0] + 1.065, CLOCK[1] + 1.85, CLOCK[2] - 0.1];
-+  f.put('life/hours/clock', 'wallClock', at, { yaw: wall, far: 26 });
-+  f.put('life/hours/hour', 'clockHour', at, { yaw: wall, roll: (hour / 12) * 2 * Math.PI, far: 26 });
-+  f.put('life/hours/minute', 'clockMinute', at, { yaw: wall, roll: (minute / 60) * 2 * Math.PI, far: 26 });
-   // A line on the floor at the door, and a sheet above it: what has to stay outside.
--  f.put('life/hours/sign', 'paper', f.at(BOWS, 0, 1.35, 0.35), { yaw: Math.PI / 2, far: 26 });
-+  f.put('life/hours/sign', 'noBowSign', f.at(BOWS, -0.062, 1.15, 0.35), { yaw: Math.PI / 2, far: 26 });
-+  f.put('life/hours/signFoot', 'post', f.at(BOWS, 0, 0, 0.35), { yaw: Math.PI / 2, far: 26 });
-   f.put('life/hours/line', 'stripe', f.at(BOWS, -0.5, 0.005, 0), { yaw: Math.PI / 2, size: 0.6, far: 26 });
-@@ -257,5 +258,5 @@ function fish(f: Frame) {
-     const at = bucket(k), tips = over && k === 6;
--    f.put('life/fish/bucket' + k, 'bucket', f.at(at, 0, tips ? 0.16 : 0), { yaw: odd(k), roll: tips ? 1.5 : 0, far: 60 });
-+    f.put('life/fish/bucket' + k, tips ? 'fishBucketEmpty' : 'fishBucket', f.at(at, 0, tips ? 0.16 : 0), { yaw: odd(k), roll: tips ? 1.5 : 0, far: 60 });
-     // Round and round, one in each, and two in the third. Nobody has died of this war yet in this row.
--    for (let n = 0; n < (k === 2 ? 2 : 1); n++) { const a = f.t * (1.1 + 0.2 * odd(k)) + n * Math.PI + k; f.put(`life/fish/fish${k}${n}`, 'fish', f.at(at, 0.06 * Math.sin(a), 0.3, 0.06 * Math.cos(a)), { yaw: a, size: 0.42, far: 20 }); }
-+    for (let n = 0; n < (k === 2 ? 2 : 1); n++) { const a = f.t * (1.1 + 0.2 * odd(k)) + n * Math.PI + k, wet = !tips; f.put(`life/fish/fish${k}${n}`, 'smallCarp', wet ? f.at(at, 0.06 * Math.sin(a), 0.238, 0.06 * Math.cos(a)) : f.at(at, -0.55, 0.012, 0.1), { yaw: wet ? a - Math.PI / 2 : 0.4, roll: wet ? 0 : 1.45 + 0.12 * Math.sin(f.t * 9) * Math.max(0, Math.sin(f.t * 1.3)), far: 20 }); }
+diff --git a/src/client/stage/missions/14.ts b/src/client/stage/missions/14.ts
+index a1fcc086..acac9d4a 100644
+--- a/src/client/stage/missions/14.ts
++++ b/src/client/stage/missions/14.ts
+@@ -64,5 +64,5 @@ export const officeHours: Score = (f) => {
+   // ---- Her bench: printers that never stop, and what comes out of them
+   const bench: Vec3 = [-650.9, -5.07, 219.2];
+-  f.put('bench', 'table', bench, { yaw: 0.72 });
++  f.put('bench', 'gunBench', bench, { yaw: 0.72 });
+   // The table between them and the prisoner, the one on the right with a gun on it, and on the left what nobody is to look at.
+   const floor = -5.07, top = floor + 0.8;
+@@ -70,15 +70,17 @@ export const officeHours: Score = (f) => {
+   // His table, two of them end to end. They stand on one side of it and he on the other.
+   TABLE.forEach((at, i) => f.put('talkTable' + i, 'table', at)); f.put('proofTable', 'table', [PROOF[0], floor, PROOF[2]], { yaw: 2.29 });
+-  if (f.has('bench/laid')) f.put('shopGun', 'shopGun', [LAY[0], top, LAY[2]], { yaw: 0.9 });
++  if (f.has('bench/laid')) f.put('shopGun', 'pipeGun', [LAY[0], top, LAY[2]], { yaw: 0.9 });
+   else if (f.has('bench/taken')) {
+     // In both hands, held out a little, until it is put down.
+     const by = f.s.players[[0, 1, 2, 3].find((i) => f.has('bench/by/' + i)) ?? 0];
+-    if (by && !ENDED.some((e) => f.has('bench/' + e))) f.put('shopGun', 'shopGun', f.at(by.position, 0.05, 1.08, -0.42, by.yaw), { yaw: by.yaw + 0.25, roll: 0.12 });
+-  } else f.put('shopGun', 'shopGun', [PROOF[0], top, PROOF[2]], { yaw: 2.5 });
++    if (by && !ENDED.some((e) => f.has('bench/' + e))) f.put('shopGun', 'pipeGun', f.at(by.position, 0.05, 1.08, -0.42, by.yaw), { yaw: by.yaw + 0.25, roll: 0.12 });
++  } else f.put('shopGun', 'pipeGun', [PROOF[0], top, PROOF[2]], { yaw: 2.5 });
+   if (talk) {
+     // One lamp over the table where they stand, and a small one that makes the gun shine.
+     f.light('talkLamp', [-651.45, -2.85, 223.45], 2600, 5, 0xffd2a0); if (!f.has('bench/laid')) f.light('proofLamp', [PROOF[0], top + 0.75, PROOF[2]], 170, 2.6, 0xfff0d8);
    }
-@@ -271,3 +272,3 @@ function aim(f: Frame) {
-   f.put('life/aim/mark', 'crate', f.at(MARK), { yaw: away, size: 1.4, far: 60 });
--  f.put('life/aim/paper', 'playbill', f.at(MARK, 0.05, 1.05, 0), { yaw: away, size: 1.05, far: 60 });
-+  f.put('life/aim/paper', 'targetSheet', f.at(MARK, 0, 1.0, 0), { yaw: away + Math.PI, far: 60 });
-   // All that has been hit so far is what stands beside it, and what stands behind it, and a boot.
+-  if (f.active('chain')) { f.light('benchLamp', f.at(bench, 0.2, 1.5, 0.2), 900, 5, 0xfff0d8); f.put('chainEnd', 'chain', [-650.4, -4.95, 219.9], { pitch: 1.4, yaw: 0.6 }); }
++  if (f.active('chain')) f.light('benchLamp', f.at(bench, 0.23, 1.3, 0.12, 0.72), 900, 5, 0xfff0d8);
++  // The cuff in front of the bench, the ring under it.
++  f.put('chainEnd', f.has('chain/off') ? 'legIronOpen' : 'legIron', [-650.1, floor, 220.15], { yaw: 0.72 });
+   if (f.active('printers')) for (let i = 0; i < 3; i++) { const at: Vec3 = [-645.6 + i * 0.62, -4.1, 218.7 + i * 0.58]; f.put('printer' + i, 'printer', at, { yaw: 0.72 }); f.light('print' + i, f.at(at, 0, 0.3, -0.35), 130 + 60 * Math.sin(w * 3 + i * 2), 3, 0xbfe0ff); }
+   if (f.active('bell')) f.put('alarm', 'bell', [-629.92, -3.2, 206.33], { roll: f.has('bell/rung') ? Math.sin(w * 11) * 0.5 : 0 });
+@@ -94,5 +96,9 @@ export const officeHours: Score = (f) => {
+       for (let i = 0; i < 4; i++) { const t = (w * 0.15 + i / 4 + k * 0.13) % 1; f.put('fume' + k + i, 'fume', [at[0] + 0.5 + t * 1.6, at[1] + 0.4 + t * 6.5, at[2] + 0.4 + t * 1.2], { size: 0.9 + t * 2.6, far: 190 }); }
+     }
+-    if (f.active('tap')) { f.put('tapWheel', 'valve', f.at('tap'), { yaw: 0.9 }); f.light('tapLight', f.at('tap', 0, 0.5), 420, 4, 0xffd27a); }
++    // On the lid of the drum that stands there.
++    const lid = hall(1, 1.35, 0.94), out = -2.24;
++    f.put('tapValve', 'drumTap', lid, { yaw: out });
++    f.put('tapWheel', 'drumTapWheel', f.at(lid, 0, 0.3, -0.13, out), { yaw: out, roll: f.has('store/tap') ? 9 * clamp(f.age('store/tap') / 1.2) : 0 });
++    if (f.active('tap')) { f.light('tapLight', f.at('tap', 0, 0.5), 420, 4, 0xffd27a); }
+   } else if (f.age('store/gone') < 140) for (let i = 0; i < 5; i++) f.put('storeFire' + i, 'blaze', hall(-4.6 + i * 2.3, 0.6 + (i % 2) * 0.8), { size: 1.8 - i * 0.12, far: 190 });
+ 

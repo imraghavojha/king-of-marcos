@@ -9,7 +9,7 @@ const session = await open({ query: `play&mission=yard-bodies&hour=14&gear=2&cha
 const alarm = setTimeout(() => { console.error('Took longer than four minutes, stopped.'); process.kill(process.pid, 'SIGTERM'); }, 240_000);
 try {
   const { page } = session; page.on('console', (m) => { if (m.text().startsWith('BODY') || /body of/.test(m.text())) console.log(m.text()); });
-  await page.waitForFunction(() => window.__game?.ctx.snapshot?.soldiers?.count > 7, null, { timeout: 80_000 });
+  await page.waitForFunction(() => window.__game?.ctx.snapshot?.soldiers?.count > 7, null, { timeout: 150_000 });
   const strips = await page.evaluate(async ({ shots }) => {
     const g = window.__game, { ctx, input } = g, { Button: B } = await import('/src/shared/types.ts'), say = (...t) => console.log('BODY', ...t), army = g.modules.find((m) => m.name === 'characters').army, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
     input.scripted = { moveX: 0, moveY: 0, yaw: 0, pitch: 0 }; const real = performance.now.bind(performance);

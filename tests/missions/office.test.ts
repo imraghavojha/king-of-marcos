@@ -132,7 +132,7 @@ test('the crane waits until somebody is on the load, goes once round, and ends i
   assert.ok(Math.hypot(p[0] - there[0], p[2] - there[2]) < 3, p.map((v) => v.toFixed(1)).join() + ' and the load at ' + there.map((v) => v.toFixed(1)).join());
   // The street is lower than the empty world's ground. Down there he is held on it.
   events.push(...run(g, 9, loadAt(25, seat(0, 0))));
-  for (const id of ['out', 'round', 'rope', 'in']) assert.equal(said(events, 'big/' + id), 1, id);
+  for (const id of ['out', 'round', 'rope', 'street', 'in']) assert.equal(said(events, 'big/' + id), 1, id);
   events.push(...run(g, 14, [-655.5, -5, 230.6]));
   assert.equal(said(events, 'big/over'), 1);
   assert.equal(act(g), 'forge');

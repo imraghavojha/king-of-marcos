@@ -1,5 +1,6 @@
 import { Matrix4, Quaternion, Vector3 } from 'three/webgpu';
 import type { Man } from './march.ts';
+import { rigLegs } from '../motion/army.ts';
 import { BONES, type MotionData, type Clip } from './data.ts';
 
 const up = new Vector3(0, 1, 0),
@@ -62,7 +63,8 @@ export class Rig {
   sample(m: Man, time: number) {
     const { a, b, u, v, q, p, rest, rot, pos } = this,
       t = m.blend * m.blend * (3 - 2 * m.blend),
-      h = m.outfit.look.height;
+      h = m.outfit.look.height,
+      tread = m.tread?.on ? m.tread : undefined;
     const ready = m.recovery ?? (m.anim === 4 ? m.wall : m.ready);
     a.set(m.body, m.cycle);
     b.set(m.old, m.oldCycle);
@@ -87,8 +89,9 @@ export class Rig {
       if (i === 4 || i === 5) local.multiply(other.setFromAxisAngle(up, m.gaze * 0.4)).multiply(other.setFromAxisAngle(x, m.pitch * 0.4));
       if (i >= 1 && i <= 3)
         local
-          .premultiply(other.setFromAxisAngle(z, (-m.turn - m.side * m.flinch) / 3))
-          .premultiply(other.setFromAxisAngle(x, (m.outfit.look.posture * 0.065 + m.push * m.flinch) / 3));
+          .premultiply(other.setFromAxisAngle(z, (-(tread ? tread.right : m.turn) - m.side * m.flinch) / 3))
+          .premultiply(other.setFromAxisAngle(x, (m.outfit.look.posture * 0.065 - (tread ? tread.forward : 0) + m.push * m.flinch) / 3));
+      if (tread && i >= 1 && i <= 3) local.premultiply(other.setFromAxisAngle(up, tread.twist / 3));
       if (i === 5) local.premultiply(other.setFromAxisAngle(x, m.recoil.head));
       if (i === 3) local.premultiply(other.setFromAxisAngle(up, m.squeeze + m.recoil.shoulder));
       if (seated) {
@@ -99,7 +102,7 @@ export class Rig {
       }
       if (i === 0 && seat === 10) local.setFromAxisAngle(z, m.offset > 0.5 ? 1.57 : -1.57);
       if (parent < 0) {
-        q[0].setFromAxisAngle(up, m.yaw);
+        q[0].setFromAxisAngle(up, tread ? tread.hips : m.yaw);
         p[0].copy(root).multiplyScalar(h).applyQuaternion(q[0]).add(temp.fromArray(m.position));
         p[0].x += m.seatX + m.staggerX;
         p[0].y += m.seatY;
@@ -110,6 +113,7 @@ export class Rig {
         q[i].multiplyQuaternions(q[parent], local);
       }
     }
+    if (tread) rigLegs(p, q, rest, tread, m.position[0] + m.seatX + m.staggerX, m.position[1] + m.seatY, m.position[2] + m.seatZ + m.staggerZ, h);
   }
 }
 
