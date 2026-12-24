@@ -1,10 +1,11 @@
 state: ready
-step: 5, a sound picture for each mission. Steps 1 (the cost), 2 (hits on exact frames, new mechanics), 3 (the big crowd) and 4 (music and the director) are ready
+step: 6, rooms and speech. Steps 1 (the cost), 2 (hits on exact frames, new mechanics), 3 (the big crowd), 4 (music and the director) and 5 (a picture for each mission) are ready
 ## Take over
 **Step 1, the cost.** `src/client/audio/`, `tools/audio/`. A battle on the small laptop costs 8.0 M cycles a frame, it was 65.3 (the audio thread alone 3.2, it was 56.7); the table with all scenes is in `src/client/audio/README.md`. `master.ts` is gone, `core.ts`, `dsp.ts`, `worklet.ts`, `packer.ts` are new.
 **Step 2, hits on exact frames, new mechanics.** `src/client/audio/`, `tools/audio/`. New files `steel.ts` (their blades, which had no sound at all, and the doors they hack at) and `stunt.ts` (hang, pull, leap, climb, squeeze, slide, swept off, held by a hand, and the `heave` pieces). New sounds for them in `tools/audio/sfx/acts.py`, all synthesised. **On the Mac, once, before the pack is built:** `python tools/audio/sfx/acts.py && python tools/audio/pack.py sfx`. Until then these names are missing and the game is silent there, nothing breaks.
 **Step 3, the big crowd.** `src/client/audio/`, `tools/audio/`. New `tide.ts`: a far layer from 26 to 260 m with four moods, and the drum with the "Ho!" of the ranks on the ticks of the shield wall. `mass.ts` keeps the near men. New sounds in `tools/audio/sfx/ranks.py`, all synthesised, computed throats. **On the Mac, once:** `python tools/audio/sfx/ranks.py && python tools/audio/pack.py sfx`.
 **Step 4, music that follows the director.** `src/client/audio/music.ts`. Build holds back, peak opens everything, fade takes away, rest is silence first. Three ways to play each, never the same twice in a row. No new sounds needed.
+**Step 5, a picture for each mission.** `src/client/audio/`, `tools/audio/`. New `picture.ts`: two or three leading sounds, what is silent, how it begins and ends for all 16, and big moments in five steps (warning, first hit, worse, finish, quiet) from the signals that are there already. The table is in the README. New sounds in `tools/audio/sfx/places.py`, all synthesised. **On the Mac, once:** `python tools/audio/sfx/places.py && python tools/audio/pack.py sfx`.
 ## Tested
 `tools/cloud/setup.sh`: inputs, packages, simulation tests and lab 01 ran. It ends with NOT READY because of one type error that was there before me: `tests/missions/c-pilot.ts(5,10): Module '"../../content/missions/12-quiet-floor/places.ts"' has no exported member 'soundSources'`.
 Step 1, all with made-up sounds of the right length and level, because the pack is not here. **Everything below is numbers, nobody has listened:**
@@ -24,6 +25,12 @@ Step 3, numbers again, **nobody has listened**:
 Step 4, numbers again, **nobody has listened**:
 - `music.test.mjs`: 2 of 2, five games of eight rounds. `power` closed in every build, open 6 s into every peak, one bar of nothing in every `gap`, more than 3 s of nothing in every rest, no section again before two others.
 - Scene `arc:music`: build -23, peak -20, rest -36 (tail) in half-second levels. Missions 08 and 14 with the bot: no errors, nothing clipped.
+Step 5, numbers again, **nobody has listened**:
+- `picture.test.mjs`: 6 of 6. Every sound, act and signal in the table exists; the first sound is alone; the five steps come in order, and the quiet comes even if no signal ends the moment.
+- The first 34 to 45 s of all 16 missions with the bot: every one opens with its own sounds, no errors, nothing clipped. Three bugs found this way: birds sang for one frame before they were silenced, mission 01 dripped nowhere, the hawk of 11 was too far to be heard.
+- Recorded moments of 01, 04, 09 and 10: nothing clipped. In 01 the loudest bus stands at -18 to -23 before the wing falls and at -25 to -28 after it. In 04 it falls from -16 to -34 when they look back.
+- Not reached by the bot, so only tested by signal: the big moments of the other twelve missions.
+- Cost, low: battle 9.9 M cycles a frame, empty street 3.6.
 ## Pictures, please
 None. This task is sound.
 ## Needs from others

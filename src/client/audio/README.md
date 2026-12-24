@@ -16,6 +16,7 @@ The mix is worked out from sim events and snapshots only. Nothing here changes p
 | `fight.ts`, `host.ts`, `body.ts`, `place.ts` | Events, the army, players and vehicles, weather and rooms |
 | `touch.ts`, `steel.ts`, `stunt.ts` | What a shot hits and what falls; their blades and the doors they hack at; hands, climbing, sliding, being swept off, and the big pieces of a moment |
 | `mass.ts`, `tide.ts` | The crowd in front of you, man by man; and behind it the far layer, its mood, the drum and the "Ho!" |
+| `picture.ts` | What leads in each mission, what is silent, how it begins and ends, and the five steps of a big moment |
 | `cues.ts` | Mission signals and spoken lines. Add a rule here for a new signal |
 | `film.ts` | Sound for the scenes in `src/client/stage/film`: picks the sample for each cue, stops on a skip, and holds the silence after the opening |
 | `music.ts` | Which cue plays, which of its layers are open, changes on bar lines |
@@ -70,6 +71,40 @@ Two layers and one mood. `mass.ts` has the men within 62 m: three spots, single 
 
 The way is drawn anew each time and never the same twice in a row. A section comes back only after two others. `music.hush(seconds)` takes everything away, for a dead boss or a big moment. Missions without acts behave as before. `music.test.mjs` holds all this; the scene `arc` lets you listen.
 
+## A picture for each mission
+
+`picture.ts` gives every mission two or three sounds to be remembered by. The first one is alone at the beginning, the others and then nature come up behind it. They leave when a fight starts, except those that belong to it. What is not there matters as much: birds are heard in the mornings of the yard, and in the campaign only at the end of 01, by day in 15 and in the last act of 16.
+
+| | Leads, first one first | Never heard | Begins | Ends with |
+|---|---|---|---|---|
+| 01 | `drop.gutter`, `host.under` | birds, crickets, caller, train | 6 s alone | `engine.tick`, 7 s without a score |
+| 02 | `rain.tin`, `chain.sway` | birds, crickets, caller, train | 4 s alone | `drop.gutter`, 6 s without a score |
+| 03 | `spoon`, `drop.gutter` | birds, crickets, caller, train | 5 s alone | `neon`, 6 s without a score |
+| 04 | `stomp.above`, `mast.creak`, `torch.flutter` | birds, crickets, caller, train | 5 s alone | `halyard`, 8 s without a score |
+| 05 | `hull.creak`, `oar.far`, `drop.well` | birds, crickets, caller, train, gust | 8 s alone | `drop.gutter`, 9 s without a score |
+| 06 | `lamp.hum`, `roof.tick`, `ball.far` | birds, crickets, caller, train | 4 s alone | `ball.far`, 6 s without a score |
+| 07 | `flood.growl`, `trunk.knock`, `drop.gutter` | birds, crickets, caller, train | 4 s alone | `trunk.knock`, 8 s without a score |
+| 08 | `fly.rope`, `torch.flutter`, `cough` | caller, train, birds | 4 s alone | `torch.flutter`, 7 s without a score |
+| 09 | `wind.howl`, `tower.groan`, `paper.flutter` | birds, crickets, caller, train | 5 s alone | `paper.flutter`, 9 s without a score |
+| 10 | `chant.far`, `halyard`, `drop.well` | birds, crickets, caller, train | 7 s alone | `halyard`, 9 s without a score |
+| 11 | `grass.wind`, `falcon.call` | birds, crickets, train | 4 s alone | `engine.tick`, 6 s without a score |
+| 12 | `page`, `shelf.creak` | birds, crickets, caller, train, wind, gust, air | 8 s alone | `page`, 10 s without a score |
+| 13 | `rain.tin`, `hazard.tick`, `axle` | birds, crickets, caller, train | 4 s alone | `hazard.tick`, 6 s without a score |
+| 14 | `forge.hammer`, `lab.hum` | birds, crickets, caller, train | 4 s alone | `lab.hum`, 6 s without a score |
+| 15 | `horse.snort`, `pool.lap`, `flag.flap` | crickets, train, caller | 4 s alone | `flag.flap`, 6 s without a score |
+| 16 | `host.under`, `torch.flutter`, `chalk` | crickets, caller, train | 6 s alone | `chalk`, 4 s without a score |
+
+A big moment is told in five steps, from the signals of the mission or `big/<step>`:
+
+| | Nature | Crowd | Score | Blow |
+|---|---|---|---|---|
+| warn | -9 dB | 1.6 s of silence | gone, 9 s, once in 40 s at most | |
+| first, worse | -5 dB | as it is | all four layers | `moment.hit`, each larger than the last |
+| finish | -5 dB | as it is | cut dead, 6 s | `moment.finish` |
+| after | -20 dB, home after 17 s | 3.5 s of silence | nothing, 13 s | `after.air`, dust that settles |
+
+If a mission has no signal for the end, the quiet comes by itself 3 to 7 s after the finish. `picture.test.mjs` checks that every sound, act and signal named there exists.
+
 ## Working on it
 
 Nobody may play sound on the shared Mac. Listen with files:
@@ -79,6 +114,7 @@ node --test --experimental-strip-types --no-warnings tools/audio/listen/core.tes
 node --test --experimental-strip-types --no-warnings tools/audio/listen/exact.test.mjs      # seen and heard in the same frame
 node --test --experimental-strip-types --no-warnings tools/audio/listen/crowd.test.mjs      # the crowd's moods, the drum on its ticks
 node --test --experimental-strip-types --no-warnings tools/audio/listen/music.test.mjs      # the score and the director
+node --test --experimental-strip-types --no-warnings tools/audio/listen/picture.test.mjs    # each mission's own sounds, big moments
 node --experimental-strip-types --no-warnings tools/audio/listen/built.mjs                # does it also work bundled, under the real server's rules?
 node tools/audio/listen/cost.mjs --scenes battle,quiet --tier low                         # processor time per thread. --old DIR for an earlier version
 python3 tools/audio/listen/standin.py                                                     # no packed sounds here? makes made-up ones of the right length and level
@@ -96,7 +132,7 @@ node tools/audio/listen/rooms.mjs                                               
 
 `?audio=file` keeps a running game away from the speakers, `?audio=off` skips sound.
 
-A sound is a WAV in the build cache with an entry in its catalogue. `tools/audio/sfx/*.py` make them (`guns.py`, `combat.py`, `army.py`, `world.py` and `moments.py` first, then `takes.py` for more takes and `character.py` for the guns; `acts.py` and `ranks.py` need no recordings and run anywhere), `music/render.py` renders the score, `voice/generate.py`, `check.py` and `finish.py` make the voices, and `pack.py` writes `assets/built/audio`.
+A sound is a WAV in the build cache with an entry in its catalogue. `tools/audio/sfx/*.py` make them (`guns.py`, `combat.py`, `army.py`, `world.py` and `moments.py` first, then `takes.py` for more takes and `character.py` for the guns; `acts.py`, `ranks.py` and `places.py` need no recordings and run anywhere), `music/render.py` renders the score, `voice/generate.py`, `check.py` and `finish.py` make the voices, and `pack.py` writes `assets/built/audio`.
 
 ## Levels
 

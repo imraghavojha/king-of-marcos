@@ -33,6 +33,7 @@ const RULES: [string, Spec][] = [
   rule('forge.hammer', -1, 22, 0.75, 'world', 6, 4, 0.4, 0.015), rule('engine.tick', 0, 4, 1, 'world', 3, 3, 0.1, 0.08), rule('hazard.tick', 0, 5, 0.9, 'world', 4, 1, 0.15, 0), rule('wind.howl', 0, 1, 1, 'bed', 6, 2, 0, 0), rule('torch.flutter', 0, 4, 0.9, 'world', 4, 2, 0.15, 0),
   rule('grass.wind', 0, 1, 1, 'bed', 5, 2, 0, 0), rule('flag.flap', 0, 13, 0.8, 'world', 4, 2, 0.15, 0.08), rule('paper.flutter', 1, 7, 0.9, 'world', 4, 3, 0.25, 0.08), rule('host.under', 0, 1, 1, 'bed', 6, 2, 0, 0), rule('chant.far', 2, 45, 0.7, 'world', 6, 2, 0.2, 0),
   rule('stomp.above', 1, 8, 0.7, 'world', 6, 2, 0.35, 0.04), rule('lamp.hum', 1, 9, 0.9, 'world', 4, 1, 0.2, 0), rule('lab.hum', 0, 1, 1, 'bed', 4, 1, 0, 0), rule('ball.far', 0, 18, 0.8, 'world', 4, 1, 0.5, 0.03), rule('chalk', 1, 6, 0.9, 'world', 4, 2, 0.35, 0.04), rule('bell.school', 2, 10, 0.7, 'world', 7, 1, 0.4, 0),
+  rule('cough', -4, 4, 0.9, 'world', 4, 6, 0.2, 0.05), rule('page', -4, 4, 0.9, 'world', 4, 6, 0.2, 0.05),
   rule('moment.hit', 1, 30, 0.45, 'loud', 10, 2, 0.3, 0.03), rule('moment.finish', 2, 45, 0.4, 'loud', 10, 1, 0.25, 0), rule('after.air', 0, 3, 1, 'world', 7, 1, 0.1, 0),
   rule('gun.suppressed', -4, 3, 1, 'loud', 9, 6, 0.3),
   rule('gun.', -3, 5, 0.72, 'loud', 9, 14, 0.16, 0.03),
