@@ -1,47 +1,49 @@
-state: ready
-step: habits.ts and answers.ts are done, with tests, patches and nine yards. Some of what section 8 asks for is not proven, see Open
+state: working
+step: merged with build 8e9ab0e and measured again there. The lab over all missions is still running, for build and for this branch
 
 ## Take over
 
-1. `src/sim/habits.ts` and `src/sim/answers.ts`.
-2. The lines that connect them: `git apply src/sim/choice/hooks/*.patch`, eight small patches, made on build 52c317e. Or by hand after `src/sim/choice/INTERFACE.md`. Neither `choice.ts` nor `difficulty.ts` is touched.
-3. Tests: `habits`, `answers`, `answers-shapes`, `answers-fair` and `answers-bots` in `tests/sim/`. They run with and without the patches.
-4. `content/missions/yard/director.ts`: `?mission=yard-smoke`, `-mantlet`, `-watch`, `-spread`, `-decoy`, `-hounds`, `-stakes`, `-indoors`, and `-director` with everything.
-5. Only if you want it: `src/sim/choice/offer/`. My old `choice.ts` and `difficulty.ts` with notes, `tactics.ts`, and a repair for `lure.ts`.
+1. `src/sim/answers.ts`: your version from build, with what I learned after you took mine. `habits.ts` is yours, unchanged.
+2. `tests/sim/`: `answers*`, `habits.test.ts` and `choice-*`.
+3. Nine yards in `content/missions/yard/director.ts`. The list of missions gets them with `git apply src/sim/choice/hooks/yards.patch`: `?mission=yard-habit-smoke`, `-mantlet`, `-watch`, `-spread`, `-decoy`, `-hounds`, `-stakes`, `-indoors`, and `-director` with everything. All my other patches are in build already.
+4. Not part of the game: `src/sim/choice/offer/`, my old `choice.ts`, `difficulty.ts` and `tactics.ts`. Delete them when you have looked.
 
-`Level.evidence` (4, 3, 2) is still missing in `difficulty.ts`. Until it is there, `answers.ts` uses these numbers itself.
+New in `answers.ts` against build:
+
+- **The false officer was hardly ever understood.** He shouted before anybody could see him: 1 of 29 shouts was seen. Your test "every answer is told once" fails on build because of it here. Now the first shout waits up to seven seconds for somebody to see it.
+- Groups that cannot carry an answer (horses, dogs, those with a plan) stay in the list and are not sent home. Sending them home was a present to the habit.
+- Smoke is smaller and shorter, and they do not strike through it at somebody who has left.
+- Two climb and two look up against somebody on a roof.
+- If nobody has the breath to shout, they wait up to three seconds for somebody who has.
+- Planks: "Throw something!" and not "Go around!". Whoever went around did worse than whoever ignored them.
 
 ## Tested
 
-- All of `tests/sim` and `tests/lab` with the patches: 443 pass, 1 fails (`occupied.test.ts`, "only 3 buildings have the set"). It fails without my files too, the city data here is incomplete.
-- **Lab, all 16 missions, 226 games on each side, against an army that knows all eight habits from the start**, so that the answers really come. 15 of 16 finish as often as before, `10-epiphany` 16 of 19 and not 18. That is its big moment, which can be missed: in the three further seeds that were played to the end on each side, not the same three, it was 13 of 18, before and after. New notes: one "goal out of reach" in `14-office-hours`, and over 34 games on each side three notes there and two before.
-- An army that knows nothing yet: 01, 08 and 16 played again, note for note as before. The run over all 16 still had the repair for `lure.ts` in it, which is no longer in the set: none finished less often, `09-top-down` 17 of 19 and not 15.
-- Cost, rests, difficulty and the eight bots: `src/sim/choice/NOTES.md`. In short: 0.002 ms a tick (0.05 allowed), the rhythm stays, no answer costs a third.
+- `tests/sim` and `tests/lab`: 5 tests fail, and the same 5 on an untouched build here: `balk`, `occupied`, `courage` and two in `drag`. All 38 of habits and answers pass.
+- Bots, cost, difficulty and rhythm, all on the new base: `src/sim/choice/NOTES.md`. In short: 0.002 ms a tick (0.05 allowed), no answer costs a third, as many careful players get through and as many rests as with an army that knows nothing.
+- Lab: running.
 
 ## Where I depart from the design, and why
 
-- **Stakes and a rope across the way**: there is no object for either, in the simulation or on the screen. A block of spears stands on the road (wheels), and dogs with spears in the lane (run). What one has to do is the same.
+- **Stakes and a rope across the way**: there is no object for either. A block of spears stands on the road (wheels), and dogs with spears in the lane (run). What one has to do is the same.
 - **"No shield wall" (blast)**: pressure.ts forms it for each player, not for each group. While a group that keeps apart is near, nobody forms one.
-- **Planks**: the friend says "Throw something!" and not "Go around!". Whoever went around did worse than whoever ignored them.
-- **run, wheels, indoors** need a place on his way, or him in a house, and never come right after another post. If there is none for three seconds, an ordinary group comes.
+- **run, wheels, indoors** need a place on his way, or him in a house, and never come right after another post. If there is none for eight seconds, an ordinary group comes.
 
 ## Pictures, please
 
-`yard-smoke`, `yard-spread`, `yard-mantlet` and `yard-decoy`, 90 s each. Can one see within four seconds what is different, without reading the line? With `yard-decoy`: does one notice that they look at the other man?
+`yard-habit-smoke`, `-spread`, `-mantlet` and `-decoy`, 90 s each. Can one see within four seconds what is different, without reading the line? With `-decoy`: does one notice that they look at the other man?
 
 ## Needs from others
 
-- **`src/client/core/save.ts`**: per person `habits: number[]`, eight whole numbers from 0 to 100. At the end of a mission comes the signal `habits/<player id>/0.0.0.40.0.12.0.0`. Each client keeps the one with its own id and sends it in `SessionConfig.players[].habits` next time, over the hello for whoever joins. The server should take exactly eight numbers from 0 to 100 and drop anything else. Without this nothing goes from one mission to the next.
-- Voices for the eight lines in `answers.ts`, a shout for soldiers, a sound for the wheels of the planks.
+- Voices for the eight lines in `answers.ts`, if they are not made yet. The one for `far` has changed.
 - Stakes and a rope, as objects one can see and drive into.
 - `tests/quick.txt`: `answers-shapes`, `answers-bots` and `answers-fair` take 15 to 30 s each.
-- `BANDS` in `choice.ts` waits for plans called `shields`, `drum`, `riders`, `hooks`, `archers`, `falcon` and `smoke`. Those in `cloud/encounter-groups` are called `shieldWall`, `drumOfficer`, `ridersFoot`, `hookmen`, `archersFoot`, `falconDogs` and `smokeRush`. As they are, only the engineers would ever come.
-- `content/missions/12-quiet-floor/places.ts` does not export `soundSources`, so nobody in the lab can play 11-last-mile by its script.
+- `content/missions/12-quiet-floor/places.ts` does not export `soundSources`, and `11-last-mile/places.ts` not `spurs`. So nobody in the lab can play 11-last-mile by its script.
 
 ## Open
 
-- **"The opposite habit does better against it than before" (section 8) is only shown for `roof`** (+18 ± 5 %). For the other seven the opposite is as good as before, or a little worse against `officer` (−7 ± 5) and `far` (−12 ± 4). What does hold: whoever changes his ways when a friend says so does better than whoever does not.
-- **`roof` and `indoors` cost a bot nothing**, he even gains (+20 ± 10 and +15 ± 7 %). `run` changes nothing for one who only runs. Whether people feel cornered, a bot cannot say.
-- **The army is slow to learn**: the first answer comes after four to five minutes on regular, as the three fights of the design ask for. In a short mission nobody will see one unless the save works. Fewer fights would be the number to turn.
-- With the eight groups of `cloud/encounter-groups` I have not tried this version. Groups with a plan carry no answer, so the more of them there are, the rarer the answers.
+- **"The opposite habit does better against it than before" (section 8) is not met.** Closest is `roof` (+15 ± 9 %). `run`, `wheels` and `indoors` stay as they were, `blast` too within the error, and against `still`, `officer` and `far` the opposite is a little worse (−13 to −14 ± 6). It is still far better than the habit, except for the officer.
+- **`roof` is a present to a bot** (+49 ± 14 %), `far` perhaps (+15 ± 9). More men come up, and he shoots them. Whether people feel cornered, a bot cannot say.
+- **The army is slow to learn**: the first answer came after four to five minutes on regular (measured on the base before), as the three fights of the design ask for. In a short mission it depends on the save.
+- With the eight groups answers come once or twice in two minutes, because a group with a plan carries none.
 - Nobody has played this over a network, or looked at it. Whether it is fun, whether people notice that the army has noticed, and whether the gestures can be read, I cannot judge.
