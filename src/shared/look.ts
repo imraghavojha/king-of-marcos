@@ -188,7 +188,7 @@ const HAIRS = [0x15110e, 0x241a13, 0x3a2a1d, 0x54402b, 0x766044, 0x55331f];
 // own, far apart in brightness: one dark, one in its colour, one pale. How many wear which is the same everywhere (see DYED).
 const CLOTHS: Record<Contingent, { dark: readonly number[]; dyed: readonly number[]; pale: readonly number[] }> = {
   // Rust and bleached linen.
-  pilgrims: { dark: [0x3a2a1f, 0x44342a, 0x2f2620], dyed: [0x8a4526, 0x7a3a22, 0x96562c], pale: [0xd2c7a8, 0xc6b996, 0xb9a985] },
+  pilgrims: { dark: [0x3a2a1f, 0x44342a, 0x2f2620], dyed: [0x743f2a, 0x663528, 0x855a36], pale: [0xd2c7a8, 0xc6b996, 0xb9a985] },
   // Blood red and black.
   redBoar: { dark: [0x211c1b, 0x2b2220, 0x191616], dyed: [0x7d1c18, 0x6b1715, 0x8c2620], pale: [0xb8ab90, 0xa3937a] },
   // Blue and white.

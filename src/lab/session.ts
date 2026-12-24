@@ -17,6 +17,8 @@ export interface Recipe {
   weapons?: WeaponId[];
   hour?: number;
   weather?: WeatherId;
+  /** Regular if left out, as in every recording made before there was a choice. */
+  difficulty?: 'easy' | 'regular' | 'hard';
   /** How many soldiers stand around at the start. Left out: as the mission says. */
   soldiers?: number;
 }
@@ -114,7 +116,7 @@ export class Session {
     this.recipe = recipe;
     // The clock and the soldiers belong to one game. Ground can carry a flood from the last one.
     const mission = recipe.weapons?.length ? { ...level.mission, weapons: recipe.weapons } : level.mission;
-    this.game = new Game({ mission: recipe.mission, campaign: recipe.campaign, seed: recipe.seed, players: recipe.players }, { ...level, mission });
+    this.game = new Game({ mission: recipe.mission, campaign: recipe.campaign, seed: recipe.seed, players: recipe.players, difficulty: recipe.difficulty }, { ...level, mission });
     this.tape = new Tape(recipe.players.length);
     if (recipe.act) startAt(this.game, recipe.act);
     if (recipe.soldiers !== undefined) this.muster(recipe.soldiers);

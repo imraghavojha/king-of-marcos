@@ -227,24 +227,26 @@ def dress(k, color, layer="floral", hem=0.42, sleeve=0.55, low_neck=0.055):
     v, f, w = shell(0.006, lambda p, w: np.where(TRUNKY(w), 0.026, 0.022), low=0.95, neck=1.535, to=0.25, grow=0.08, stiff=4, bend=0.15, mass=0.22, hold=False); w = soft_armpit(v, f, w); v, f, w = neck_hole(v, f, w, 0.086, low_neck, 0.0, draw=False); v, f, w = cut(v, f, w, lambda p: np.where(np.abs(p[:, 0]) > 0.2, sleeve - upper_t(p), 1)); v = gather(v, w, 0.95, 0.10, 0.0); s = Surface(v, f, w); s.hole = (0.086, low_neck, 0.0); c = lip(cloth_chunk(v, f, w, layer, color), 0.003); k.add("body", c); neckband(k, s, dim(color, 0.9), 0.004, "jersey"); skirt_of(k, s, 1.02, hem, (0.008, 0.020), (0.030, 0.080), layer, color, slit=False, folds=15, grow=0.08, stiff=3, pleats=11); return s
 
 
-def blanket(k, inner, color=(96, 60, 52), layer="tartan", hem=0.62, open_=62):
-    """A blanket held together in front by one hand. It lies on everything worn below it."""
-    seg, rows = 84, 40; a = np.radians(np.linspace(open_ * 0.35, 360 - open_ * 0.35, seg)); tree = tree_of(inner); P = []
-    for t in np.linspace(0, 1, rows):
-        y = 1.500 - 0.06 * smooth(0, 0.12, t) - (1.44 - hem) * max(0, t - 0.06) / 0.94; r = lerp(0.115, 0.275, smooth(0.02, 0.22, t)) + 0.03 * t; spread = lerp(1.0, 1.0 - 0.10 * t, 1); w_ = 1 + (0.035 * np.sin(a * 9 + 1) + 0.022 * np.sin(a * 17)) * smooth(0.12, 0.8, t); P.append(np.stack([np.sin(a) * r * 1.12 * w_ * spread, np.full(seg, y) + 0.014 * np.cos(a * 2) * t, -0.02 - np.cos(a) * r * 0.86 * w_], 1))
+def blanket(k, inner, color=(96, 60, 52), layer="tartan", hem=0.60, open_=24):
+    """A blanket round the shoulders, drawn together in front. It is shaped round arms that hang, not round the spread arms of the modelling pose."""
+    seg, rows = 96, 44; a = np.radians(np.linspace(open_, 360 - open_, seg)); t = np.linspace(0, 1, rows); y = 1.515 - 0.075 * smooth(0, 0.14, t) - (1.44 - hem) * np.maximum(0, t - 0.08) / 0.92
+    wide = np.interp(y, [hem, 1.0, 1.25, 1.36, 1.44, 1.52], [0.300, 0.305, 0.312, 0.285, 0.205, 0.098]); deep = np.interp(y, [hem, 1.0, 1.25, 1.36, 1.44, 1.52], [0.215, 0.205, 0.195, 0.180, 0.140, 0.092]); trunk = [i for i, p in enumerate(inner.v) if abs(p[0]) < 0.215]; ok = set(trunk); tree = BVHTree.FromPolygons([tuple(p) for p in inner.v], [f for f in inner.f if all(i in ok for i in f)]); P = []
+    for i in range(rows):
+        fold = 1 + (0.050 * np.sin(a * 7 + 0.8 + 0.5 * np.sin(a * 3)) + 0.028 * np.sin(a * 15 + 2 * t[i])) * smooth(1.40, 1.05, y[i]); P.append(np.stack([np.sin(a) * wide[i] * fold, np.full(seg, y[i]) - 0.030 * smooth(0.25, 1.0, np.cos(a)) * smooth(0, 0.2, t[i]), -0.02 - np.cos(a) * deep[i] * fold], 1))
     P = np.array(P)
     for _ in range(3):
         for i in range(rows):
+            c = np.array([0, min(y[i], 1.36), -0.02])
             for j in range(seg):
-                p = P[i, j]; c = np.array([0, p[1], -0.02]) if p[1] < 1.40 else A3(0, 1.36, -0.02); o = unit(p - c); h_ = tree.ray_cast(Vector(p + o * 0.25), Vector(-o), 0.32)
-                if h_[0] is not None and (np.array(h_[0]) - p) @ o + 0.012 > 0:
+                o = unit(P[i, j] - c); h_ = tree.ray_cast(Vector(P[i, j] + o * 0.2), Vector(-o), 0.3)
+                if h_[0] is not None and (np.array(h_[0]) - P[i, j]) @ o + 0.012 > 0:
                     P[i, j] = np.array(h_[0]) + o * 0.012
-        P[1:-1] = P[1:-1] * 0.5 + (P[:-2] + P[2:]) * 0.25; P[:, 1:-1] = P[:, 1:-1] * 0.6 + (P[:, :-2] + P[:, 2:]) * 0.2
-    ch = outward(grid(P, mat=layer, slot=color, sharp=180), (0, 1.0, -0.02)); top = np.repeat(np.linspace(0, 1, rows), seg); ch.v = cloth._simulate(ch.v, ch.f, pin=np.maximum(smooth(0.16, 0.05, top), 0.0), grow=0.03, frames=24, gap=0.010, stiff=5, bend=0.5, mass=0.35, extra=[(inner.v, inner.f)]); ch.v = relax(ch.v, ch.f, 2, 0.4); y = ch.v[:, 1]
-    # It follows the shoulders on top, the upper arms at the sides and hangs from there.
-    base = nearest_weights(ch.v, only=["chest", "clavL", "clavR", "upperarmL", "upperarmR", "spine2"]); hang = smooth(1.32, 1.05, y)[:, None]; free = np.zeros_like(base); a_ = np.arctan2(ch.v[:, 0], -(ch.v[:, 2] + 0.02)); free[:, INDEX["pelvis"]] = 0.45
+        P[1:-1] = P[1:-1] * 0.6 + (P[:-2] + P[2:]) * 0.2; P[:, 1:-1] = P[:, 1:-1] * 0.7 + (P[:, :-2] + P[:, 2:]) * 0.15
+    ch = outward(grid(P, mat=layer, slot=color, sharp=180), (0, 1.0, -0.02)); start = ch.v.copy(); top = np.repeat(t, seg); ch.v = cloth._simulate(ch.v, ch.f, pin=np.maximum(smooth(0.22, 0.08, top), 0.12), grow=0.05, frames=18, gap=0.008, stiff=5, bend=0.4, mass=0.35, body=False, gravity=0.6); far = np.linalg.norm(ch.v - start, axis=1)[:, None]; ch.v = start + (ch.v - start) * np.minimum(1, 0.05 / np.maximum(far, 1e-6)); ch.v = relax(ch.v, ch.f, 1, 0.4); yy = ch.v[:, 1]
+    # The shoulders carry it. Below them it hangs from the back and swings a little.
+    base = nearest_weights(ch.v, only=["chest", "clavL", "clavR", "spine2"]); hang = smooth(1.34, 0.95, yy)[:, None]; free = np.zeros_like(base); a_ = np.arctan2(ch.v[:, 0], -(ch.v[:, 2] + 0.02)); free[:, INDEX["pelvis"]] = 0.35; free[:, INDEX["spine1"]] = 0.30
     for b, s_ in (("skirtF", np.clip(np.cos(a_), 0, 1) ** 2), ("skirtB", np.clip(-np.cos(a_), 0, 1) ** 2), ("skirtR", np.clip(np.sin(a_), 0, 1) ** 2), ("skirtL", np.clip(-np.sin(a_), 0, 1) ** 2)):
-        free[:, INDEX[b]] = 0.55 * s_
+        free[:, INDEX[b]] = 0.35 * s_
     ch.w = cloth.widen(base * (1 - hang) + free * hang); ch.fold = 0.6; ch = lip(ch, 0.007); ch.sharp = 180; k.add("body", ch); return ch
 
 

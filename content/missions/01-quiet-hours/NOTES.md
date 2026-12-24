@@ -11,10 +11,10 @@ Nobody tells you anything. A call breaks off, dogs stop barking, a horse in armo
 | Act | You are | It ends when | Goal on screen |
 |---|---|---|---|
 | home | in an ordinary flat, unarmed, nobody hostile near you | you are seen, loud, gone from the complex or at the truck; or you have found four of the six wrong things; or after 170 s, 20 s less for each thing found | none |
-| run | unarmed, with neighbours running the same way | somebody has a gun, or is at the truck, or after 95 s | Get out |
-| armed | crossing the whole complex against the director | somebody is at the truck | Reach the truck |
+| run | unarmed, with neighbours running the same way, into the court of building 3 | the big moment is over: they stand at the shutter of building 4 and have looked back | Get out |
+| armed | crossing the complex for jump leads, with the first gun in your hands | the leads are taken from the lounge of the clubhouse and somebody is at the truck | Cables from the clubhouse |
 | truck | holding a car park while a dead battery charges | the battery holds | Get it running |
-| drive | on River Road and Aquarena, riders on both sides | somebody is up on the interstate | The overpass |
+| drive | on Aquarena, with something going on every hundred metres | somebody is up on the interstate | The overpass |
 | overpass | looking at the host | you have taken it in: looked that way for 6.5 s in all, walked up to the rider, or fired. After 26 s otherwise | none |
 
 Any later act can begin early. Whoever skips one still gets the world it leaves behind.
@@ -30,24 +30,44 @@ Any later act can begin early. Whoever skips one still gets the world it leaves 
 
 The dogs, the power and the starter motor behind building 4 come to you wherever you are.
 
+## The run
+
+`run.ts`, six steps: the corner falls, the wall opens under three storeys that lean, the ceiling of the passage comes down, the car park with riders crossing, the wing you came out of goes, quiet. It takes real wall panels out of building 3 by boxes. If that building is rebuilt, the mission says at load when a box catches nothing, and `npm run lab -- moments 01` says whether everybody still sees it.
+
+The act is `quiet`: no director and no filler groups. Men who stand about near the shutter pull the view away from the wing.
+
+## The errand
+
+Three ways from the shutter to the lounge, each with a sight and a find:
+
+- **Through building 4** (`four`): the quick one. Two looters at a refrigerator, one man who wants to go home and warns you, a phone, Ana who cannot walk. Whoever carries her to the hall gets what is in the cabinet.
+- **Over the pool deck** (`pool`): the obvious one. A priest gathers everybody who is afraid around a fire. Ammunition and a bandage.
+- **Around the north** (`north`): the long one. A family with farm tools and their dogs. A pistol.
+
+The way they came by is shut when they have the leads: a shutter falls, or a band holds it.
+
 ## How you learn where to go
 
-By people first: your roommate (solo) has heard the truck and runs ahead, waits at the court gate, runs on. Eight neighbours run there from every exit. By light and sound: an amber beacon and a dragging starter behind building 4. By text last: a goal of at most four words, once.
+By people first: your roommate (solo) and eight neighbours run into building 3. By light and sound: one warm lamp over the shutter, later an amber beacon and a dragging starter behind building 4. By text last: a goal of at most four words, once.
 
 ## Guns
 
-None at first. Hunting rifle in the closet of bedroom 4, pistol by the parked midsize under carport 1, shotgun in the clubhouse office, an old double barrel at the maintenance truck so that nobody has to hold the lot with bare hands.
+None at first, and none in the flat. The hunting rifle leans behind the shutter and appears when the run is over. Pistols by the parked midsize under carport 1 and on the north way, shotgun with the leads in the lounge, an old double barrel at the maintenance truck.
 
 ## Three ways everywhere
 
 - Flat to ground: balcony, north stairs, south stairs.
-- Home to truck: over the pool deck, through or around building 3, around the front past the clubhouse.
-- Out: the back gate and River Road, the front entry, or straight over the grass to Aquarena.
+- Shutter to clubhouse: see above.
+- Out: round building 4 to the front (the beacon goes this way), the back gate and River Road, or straight over the grass.
 - No truck: three abandoned cars along the road, one by the front, or on foot.
 
 ## The road
 
-Five sights, one after the other, so that neither a driver nor somebody on foot has minutes of empty road: the burning block by the river (`house`), a father and his daughter who want to be taken along (`family`), three empty cars with one lane left open (`jam`), looters at the store (`shop`), men under the interstate (`underpass`). The cars of the jam and three more along the way can be taken by whoever lost the truck. `leg` remembers how far the party has been and never goes back.
+Thirteen sights in 1.4 km, a hundred metres apart, listed at the top of `drive.ts` with their distances. At the usual 16 m/s that is one every six seconds and 85 s in all. Most of them happen whether somebody looks or not, and those that move are moved by hand, so that they are where the car is: riders round the corner at the family, a stone that throws a car across the lane, riders who overtake and jump the ditch, three volleys into the bed.
+
+`out` in places.ts is the way, `on(s, side)` a place on it, `along(p)` how far somebody is. `drive/s` only grows. While the truck runs and nobody sits in it, the beacon is the truck. Whoever leaves by the back gate follows the old way (`road`, `leg`) until it meets this one, and misses the first three sights.
+
+A spear stops a car once; then it is broken. The engine alone would stop it again and again at the same man until the truck is dead.
 
 The host is 1,740 men in nine blocks, front rank first. After a long game with four players about 1,000 of the 3,000 slots are taken, so do not add more.
 

@@ -95,7 +95,7 @@ export function brain(M: Mission, w: World, plan: Person, name: string, begun = 
       if (flat(hood, at) > 2.2) walk(hood); else { f.yaw = face(at, truck.position); f.pitch = -0.2; f.buttons |= B.use; } return f;
     }
     if (goal === 'drive') {
-      const car = snap.vehicles.filter((v) => v.health > 0 && v.kind !== 'horse').sort((a, b) => flat(a.position, at) - flat(b.position, at))[0];
+      const car = snap.vehicles.filter((v) => v.health > 0 && v.held === undefined && v.kind !== 'horse').sort((a, b) => flat(a.position, at) - flat(b.position, at))[0];
       if (car && flat(car.position, at) < 160) { const d = flat(car.position, at); if (d < 4.4) pulse(B.use, 20); if (d > 2.6) walk(car.position); return f; }
       if (snap.objective!.target) walk(snap.objective!.target); return f;
     }

@@ -1122,15 +1122,15 @@ def mark_foot(c):
     """Two wet boots, one step, toes upwards."""
     def blobs(r):
         out = []
-        for x, y in ((38, 182), (90, 66)):
-            for _ in range(95):
-                t = r.uniform(-1, 1)
-                w = 13 if t < 0.25 else 10
-                if -0.02 < t < 0.24 and r.random() < 0.85:
-                    continue
-                out.append((x + r.uniform(-w, w) * math.sqrt(max(0.05, 1 - abs(t) ** 3)), y + t * 42, r.uniform(1.6, 3.6), r.uniform(.5, 1)))
+        for x, y in ((36, 190), (92, 66)):
+            for _ in range(60):  # the ball of the foot, then the heel
+                a, q = r.uniform(0, 6.28), math.sqrt(r.random())
+                out.append((x + 11.5 * q * math.cos(a), y - 15 + 25 * q * math.sin(a), 3.4, r.uniform(.7, 1)))
+            for _ in range(26):
+                a, q = r.uniform(0, 6.28), math.sqrt(r.random())
+                out.append((x + 8.5 * q * math.cos(a), y + 29 + 9.5 * q * math.sin(a), 3.2, r.uniform(.7, 1)))
         return out
-    soft(c, 90, blobs, 0.55, ["#17150f"], 1.0)
+    soft(c, 90, blobs, 0.62, ["#17150f"], 1.6)
 
 
 @card(256, 256)

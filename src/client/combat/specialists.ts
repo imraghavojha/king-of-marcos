@@ -167,7 +167,7 @@ export class Specialists {
     for(const p of this.slots) {
       if(p.kind!=='censer'||p.id<0||p.life<=p.age)continue;
       if(p.from.distanceToSquared(this.tmp.fromArray(e.position))>e.radius*e.radius)continue;
-      this.fx.particles.disperse(p.id);this.fx.plumes.disperse(p.id);
+      this.fx.particles.disperse(p.id);this.fx.haze.disperse(p.id);
       p.life=0;
     }
     if(e.kind==='propane' && this.owner(e.position,'siphoneer')>=0)this.rupture(e.position,e.seed);
@@ -307,13 +307,11 @@ export class Specialists {
         p.from.toArray(pos);
         const radius=p.id===-1?3.4:p.flight;
         const n=p.step===1?5:2;
+        // Incense: a low veil round the man that carries it, always moving. It hides him, not the whole street.
         for(let i=0;i<n;i++) {
-          const smoke=fx.plumes.spawn(pos,radius*(1.09+r.next()*.46),3.1+r.next(),0xb7afa2,0,p.step+i,.14,13+i%4);
-          smoke.pos.x+=radius*(p.step===1?(i-2)*.36:r.signed()*.82);
-          smoke.pos.z+=r.signed()*radius*.47; smoke.pos.y-=.75+r.next()*.54;
-          const fog=particles.emit(i%4,smoke.pos.toArray(this.at),0xb8afa0,1.73,2.67,.61);
-          fog.censer=smoke.censer=p.id;
-          fog.growth=1.75;fog.pos.y+=.68;fog.wind=.14;
+          const a=r.next()*6.283,out=radius*Math.sqrt(r.next())*.85;
+          const veil=fx.haze.puff([pos[0]+Math.cos(a)*out,pos[1]-.5+r.next()*1.1,pos[2]+Math.sin(a)*out],[-Math.sin(a)*.8,.25+r.next()*.3,Math.cos(a)*.8],radius*.5,1.7+r.next()*.7,0xaaa395,.4,radius*.45,1.9);
+          veil.drag=.4;veil.wind=.35;veil.censer=p.id;
         }
         break;
       }

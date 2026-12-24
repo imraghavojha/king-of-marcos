@@ -38,9 +38,11 @@ export const areas = {
   bike: spot([-177, -25.2, 697.5], 3),
   /** Academy Street, where every road to the west goes through. */
   wall: spot([-1120, 19.7, 11.5], 9),
+  /** Read Street, on the far side of it. */
+  beyond: spot([-1137, 19.9, -4], 6),
   before: spot([-1101, 19.4, 18], 34),
   field: spot([-1240, 20, 97], 40),
-  porch: spot([-1497, 20, -186], 16),
+  porch: spot([-1497, 27, -190], 16),
 };
 
 /** Left at the kerb, about every four hundred metres of every street. */

@@ -11,6 +11,13 @@ export const lines = {
   neon: say('levy', 'It hums. Is it alive?'),
   ropes: say('sergeant', 'Slowly, slowly! The king wants it whole!'),
   idleCamp: say('player', 'He said the place with the purple light.'),
+  // Life: what somebody says who is busy with something else
+  bolt: say('cook', 'Up, and then turn! The bolt! Up, and then turn!'),
+  old: say('levy', 'Let the old one through. He’s got two to feed.'),
+  tooth: say('student', 'Open. Wider. No, don’t bite.'),
+  leavers: say('levy', 'You haven’t seen us.'),
+  stew: say('levy', 'Not now. It’ll burn.'),
+  pennies: he('Nine pennies at my window, and now there are none. Sit.'),
   // The rule, before it counts
   door: say('marshal', 'He asks, you nod. Or you shake your head. Understood?'),
   doorYes: say('marshal', 'Just like that. In you go.'),

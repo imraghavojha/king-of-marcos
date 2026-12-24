@@ -121,10 +121,11 @@ export class Swing {
     mesh.frustumCulled = false;
     group.add(mesh);
   }
-  update(dt: number, pose: Pose, visible: boolean) {
-    this.mesh.visible = visible;
-    if (!visible || !dt) return;
+  update(dt: number, pose: Pose, visible: boolean, eye: T.Vector3) {
     const { at, yaw = 0, model } = this.def, top = toWorld(pose, at), { r } = pose;
+    // The camera may rise through a lamp. Then the lamp steps out of the way, or it fills the picture for a moment.
+    this.mesh.visible = visible && (model !== 'lamp' || Math.hypot(eye.x - top[0], eye.z - top[2]) > 1.3 || Math.abs(eye.y - top[1] + 0.6) > 1);
+    if (!visible || !dt) return;
     if (model === 'door') {
       // How the piece turns throws the door about as well.
       const tilt = Math.atan2(-r[7], r[4]), jerk = (tilt - this.last) / dt, open = yaw + this.angle;
@@ -195,13 +196,13 @@ export class Sign {
     } else if (visible && t > 0 && t < (def.lasts ?? 4)) {
       const fx = combatFor(ctx)?.fx, [a, b] = def.dust;
       if (!fx) return;
-      for (let i = 0; i < Math.max(1, Math.round(90 * dt)); i++) {
+      for (let i = 0; i < Math.max(1, Math.round(170 * dt)); i++) {
         const k = this.r(), at = toWorld(pose, [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]);
-        const grain = fx.particles.emit(TILE.smoke, at, 0xd8ccb4, 0.05 + this.r() * 0.07, 1.1 + this.r() * 0.5, 0.75);
+        const grain = fx.particles.emit(TILE.smoke, at, 0xe6dcc6, 0.1 + this.r() * 0.13, 1.2 + this.r() * 0.6, 0.95);
         grain.vel.y = -0.7;
         grain.gravity = 2.4;
         grain.drag = 0.7;
-        grain.growth = 0.28;
+        grain.growth = 0.45;
         grain.wind = 0;
       }
     }
@@ -216,7 +217,7 @@ function crack(points: Vec3[], like: T.Mesh, material: T.Material, r: () => numb
   }
   const n = line.length, source = like.geometry, g = new T.BufferGeometry(), V = n * 4;
   const position = new Float32Array(V * 3), normal = new Int8Array(V * 4), uv = new Uint16Array(V * 2), tint = new Uint8Array(V * 4), info = new Uint8Array(V * 4), slot = new Uint16Array(V * 2), index: number[] = [];
-  const pale = [214, 205, 186], dark = [8, 7, 6], layer = layerOf('concreteBroken'), plain = layerOf('paint');
+  const pale = [148, 140, 126], dark = [8, 7, 6], layer = layerOf('concreteBroken'), plain = layerOf('paint');
   line.forEach(([x, y, z], i) => {
     const w = 0.05 + r() * 0.09, wide = w + 0.07 + r() * 0.13;
     [[-wide, 0.012, pale], [wide, 0.012, pale], [-w, 0.02, dark], [w, 0.02, dark]].forEach(([o, up, c], k) => {

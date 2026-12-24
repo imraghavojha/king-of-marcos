@@ -36,6 +36,17 @@ function bay(p: Part, kind: number) {
     for (let i = 0; i < 6; i++) p.egg(0x57492f, [-1.2 + i * 0.47, 2.76 + 0.03 * (i % 2), 0.5], [0.5, 0.17, 0.3], [0, 0.2 * i, 0.1 * (i % 3)]);
   }
 }
+/** One strip of their standard. It hangs from its top edge, 2.8 m long, a little hollow, and torn at the foot. */
+function strip(p: Part, sign: number) {
+  for (let i = 0; i < 7; i++) {
+    const y = -0.2 - i * 0.4, z = 0.05 * Math.sin(i * 0.9);
+    p.box(i % 2 ? cloth : 0x82291f, [0, y, z], [0.92 - 0.012 * i, 0.415, 0.022], [0.06 * Math.cos(i * 0.9), 0, 0]);
+  }
+  for (let i = 0; i < 4; i++) p.box(cloth, [-0.33 + i * 0.22, -2.92 - 0.07 * (i % 2), 0.05], [0.17, 0.3, 0.02], [0.05 * i, 0, 0.05 * (i - 1.5)]);
+  for (const x of [-0.36, 0, 0.36]) p.rod(paper, [x, 0.08, 0], [x, -0.06, 0.02], 0.03);
+  const ochre = 0xd0a04c;
+  if (sign) for (const z of [0.065, -0.045]) { p.box(ochre, [0, -1.5, z], [0.13, 1.75, 0.012]); p.box(ochre, [0, -0.72, z], [0.9, 0.42, 0.012]); }
+}
 /** High Water only: a river that is not there, and what it was stopped with. */
 export const river = {
   damBayA: (p: Part) => bay(p, 0),
@@ -50,6 +61,21 @@ export const river = {
     p.rod(iron, [-0.4, -0.5, -0.05], [-0.22, 0.55, 0.05], 0.05);
     p.box(iron, [-0.21, 0.6, 0.05], [0.3, 0.13, 0.13], [0, 0, 0.17], 0.015);
   },
+  // What holds the middle: a post out of somebody's porch, beaten through the foot of the wall, with a ring for a rope.
+  pin(p: Part) {
+    p.rod(oak, [0, 0, -0.5], [0, 0.03, 0.62], 0.27);
+    for (const z of [0.1, 0.5]) p.rod(iron, [0, 0.01, z - 0.035], [0, 0.012, z + 0.035], 0.31);
+    p.box(0xd6b98a, [0, 0.03, 0.63], [0.2, 0.2, 0.03], undefined, 0.02);
+    p.ring(iron, [0, -0.2, 0.5], 0.3, 0.3, [0, 0, 0]);
+    p.box(cloth, [0, 0.01, 0.3], [0.32, 0.31, 0.16], undefined, 0.03);
+    p.box(cloth, [0.15, -0.3, 0.32], [0.02, 0.5, 0.13], [0.1, 0, 0.12]);
+    p.box(cloth, [-0.12, -0.24, 0.29], [0.02, 0.4, 0.1], [-0.08, 0, -0.1]);
+    // Two boards were nailed across it so that nobody trips over it in the dark.
+    for (const y of [-0.38, 0.42]) p.box(wet, [0.04, y, -0.02], [1.25, 0.18, 0.06], [0, 0, 0.05 * Math.sign(y)]);
+  },
+  // Sailcloth, dyed in the rain. The hammer of the guild goes over all three strips.
+  warCloth: (p: Part) => strip(p, 0),
+  warClothMiddle: (p: Part) => strip(p, 1),
   // Pine, pitch and a bandage. Held at shoulder height, so its foot is the hand.
   torchPole(p: Part) {
     p.rod(wood, [0, -0.55, 0], [0, 0.5, 0], 0.045);
