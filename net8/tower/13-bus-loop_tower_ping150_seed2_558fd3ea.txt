@@ -1,0 +1,22 @@
+GAME {"mission":"13-bus-loop","ping":150,"seed":2,"minutes":2.7,"acts":"rain tower out","complete":0,"pulls5cm":2.3,"pulls30cm":0,"jumps":0,"kbs":8.4,"kbsTop":10.1,"missing":0,"late":0,"twice":0,"waited":12.1,"dropped":0,"lost":0,"statuses":"","wall":212,"stopped":""}
+  PULL on foot                      20  >5cm     9  >30cm    0  middle 0.05  worst 0.14
+  PULL beside a vehicle             17  >5cm     9  >30cm    0  middle 0.07  worst 0.19
+  PULL put somewhere                 9  >5cm     9  >30cm    9  middle 17.14  worst 99.31
+  PULL on a moving piece             4  >5cm     3  >30cm    0  middle 0.13  worst 0.30
+  JERKS a minute: on foot 0.7, riding 0 in 0 minutes, worst 0.34 m
+  STEP position | here     -Infinity # | there     -Infinity #: 1 of 18730, worst 0.007 m, player 1 act tower at [-609.699,24.846,-45.95] from speed [-0.474,-4.801,1.363] air input {"seq":3404,"moveX":0.055,"moveY":-0.543,"yaw":-0.391,"pitch":0.155,"buttons":0,"weaponSlot":1} speeds [-0.547,0,1.831] [-0.547,0,1.831], others [[-608.731,24.909,-42.205],[-611.303,24.909,-38.094],[-612.203,24.909,-38.316]]: here [-609.793,24.909,-45.527], server [-609.788,24.909,-45.522]; ground     -Infinity 24.91 |     -Infinity 24.91
+  STEP position motion | here     -Infinity # | there     -Infinity #: 1 of 18730, worst 0.013 m, player 3 act out at [-591.037,13.489,-45.071] from speed [0.123,0,0.168] stand input {"seq":4239,"moveX":0.181,"moveY":0.78,"yaw":2.232,"pitch":-0.12,"buttons":0,"weaponSlot":0} speeds [0.005,0,0.213] [-0.111,0,-0.151], others [[-591.493,13.475,-46],[-591.55,13.476,-46.044],[-591.811,13.475,-46.124]]: here [-591.037,13.489,-45.063], server [-591.041,13.489,-45.076]; ground     -Infinity 13.49 |     -Infinity 13.49
+  PICTURE a soldier near by is in the wrong place: 41 in 1285 looks
+  PICTURE a friend is more than 0.5 m away from his place: 23 in 1285 looks
+  PICTURE props differ: 6 in 1285 looks
+  PICTURE a soldier near by is missing: 6 in 1285 looks
+  PICTURE told differ: 1 in 1285 looks
+  PICTURE course differ: 1 in 1285 looks
+  JERK friend 0 132.88s 0.24 m dive
+  JERK friend 0 40.15s 0.17 m stand
+  JERK friend 0 40.18s 0.17 m stand
+  JERK friend 1 135.21s 0.25 m dive
+  JERK friend 2 133.34s 0.24 m dive
+  JERK friend 3 101.43s 0.34 m dive
+  JERK friend 3 132.46s 0.24 m dive
+  JERK friend 3 23.79s 0.20 m mantle
