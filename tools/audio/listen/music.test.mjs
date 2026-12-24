@@ -52,3 +52,14 @@ test('hush: nothing plays, however loud the fight, and then it is back', async (
   const o = orchestra(3); o.host.threat = 3; o.fight.heat = 0.9; await o.run(8); assert.ok(o.heard().length);
   o.music.hush(5); await o.run(1); let n = 0; await o.run(3.8, (h) => { n += h.length; }); assert.equal(n, 0); await o.run(2); assert.ok(o.heard().length); o.done();
 });
+test('what they want colours the score, and only for a while', async () => {
+  const loud = async (what, after = 3) => { const o = orchestra(11); o.music.mood = 'build'; o.host.threat = 3; o.host.strength = 14; o.fight.heat = 0.75; await o.run(12); o.music.mood = 'peak'; await o.run(10); if (what) o.music.goal(what); await o.run(after); const db = (s) => 20 * Math.log10(ofStem(o.heard(), s).reduce((a, v) => a + v.level, 0) + 1e-6), r = { pulse: db('pulse'), power: db('power'), bed: db('bed') }; o.done(); return r; };
+  const plain = await loud(''), hold = await loud('hold'), steal = await loud('steal'), kill = await loud('kill');
+  assert.ok(hold.power < plain.power - 2 && hold.bed > plain.bed, JSON.stringify({ plain, hold })); assert.ok(steal.pulse - steal.bed > plain.pulse - plain.bed + 5, 'a thief is all legs'); assert.ok(kill.power > hold.power + 3);
+  const later = await loud('hold', 30), same = await loud('', 30); assert.ok(Math.abs(later.power - same.power) < 1.5, 'half a minute later it is forgotten');
+});
+test('when they leave, the score leaves; for a call the drums step back; a broken band takes the weight away', async () => {
+  const o = orchestra(5); o.host.threat = 2; o.host.strength = 9; o.fight.heat = 0.6; o.music.mood = 'build'; await o.run(20); assert.ok(o.heard().length); o.fight.heat = 0; o.host.threat = 0; o.host.strength = 0; o.music.goal('leave'); await o.run(4.5); let n = 0; await o.run(3, (h) => { n += h.length; }); assert.equal(n, 0); o.done();
+  const p = orchestra(7), power = () => ofStem(p.heard(), 'power').reduce((a, v) => a + v.level, 0); p.host.threat = 3; p.fight.heat = 0.9; p.music.mood = 'peak'; await p.run(12); const full = power(); assert.ok(full > 0.35);
+  p.music.listen(1.6); await p.run(0.5); assert.ok(power() < full * 0.5); await p.run(2); assert.ok(power() > full * 0.8); p.music.relief(); await p.run(1); assert.ok(power() < full * 0.4); await p.run(8); assert.ok(power() > full * 0.8); p.done();
+});

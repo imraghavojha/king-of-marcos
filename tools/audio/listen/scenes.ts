@@ -47,6 +47,8 @@ function film(skipAt: number): Script['step'] {
     s.speed = t > wake.control + 1.6 && t < wake.control + 3 ? 1.6 : 0;
   };
 }
+const SAID = [...['kill', 'door', 'burn', 'free', 'cut', 'steal', 'hold', 'leave'].map((g) => `encounter/shields/${g}`), ...['roof', 'blast', 'far', 'still', 'run', 'officer', 'wheels', 'indoors'].map((h) => `answer/${h}/seen`), 'answer/far/over', 'band/shields/form', 'band/shields/close', 'band/shields/volley', 'band/shields/charge', 'band/shields/broken'];
+function said(s: Stage) { const n = Math.floor(s.t / 4); if (SAID[n] && at(s, n * 4 + 1)) s.events.push({ type: 'mission', id: s.scene.mission, phase: SAID[n], at: [30, 0, s.at[2] - 40] }); }
 export const SCENES: Record<string, Script> = {
   stairwell: { seconds: 26, mission: '01-quiet-hours', place: 'stair', indoors: 1, hour: 6, step(s, _dt, every) {
     if (at(s, 1.5)) rush(s, 5, 2, -9, 4, 'pilgrims', ['levy', 'levy', 'penitent']);
@@ -171,6 +173,10 @@ export const SCENES: Record<string, Script> = {
     if (every(13, 9)) for (let i = 0; i < 12; i++) s.events.push({ type: 'panelBreak', building: 0, panel: i, impulse: [0, 0, 0], point: [8 + i, 2, s.at[2] - 12], seed: 1 });
     s.reloading = s.t % 5 > 3.6; s.ammo = 20;
   } },
+  // Everything the army can tell you, 50 m away, one after the other: the goals, the answers, and the band. `callsfight`: the same in a fight. `callshot`: as loud as they are in a fight, without the fight, to measure them.
+  calls: { seconds: 100, mission: 'yard', place: 'street', indoors: 0, step: said },
+  callshot: { seconds: 100, mission: 'yard', place: 'street', indoors: 0, step(s) { s.scene.fight.heat = 0.8; said(s); } },
+  callsfight: { seconds: 100, mission: 'yard', place: 'street', indoors: 0, music: true, start(s) { SCENES.battle.start!(s); s.scene.music.mood = 'peak'; }, step(s, dt, every) { SCENES.battle.step(s, dt, every); said(s); } },
   // The worst case asked for: sixty shots and blasts a second, for the load test.
   storm: { seconds: 20, mission: 'yard', place: 'street', indoors: 0, music: true, start(s) { rush(s, 400, 0, -60, 80, 'household', ['levy', 'manAtArms', 'knight', 'cavalry']); }, step(s) {
     meet(s);
@@ -202,7 +208,7 @@ async function render(name: string, only: 'all' | 'fx' | 'music' = 'all', volume
   if (!script.music) scene.music.update = () => {};
   script.start?.(stage);
   let busy = 0, peak = 0, sum = 0, live = 0; const log: string[] = [], dt = 1 / 30, frames = Math.floor(seconds * 30) - 1, places: string[] = [], states: any[] = [], heard: string[] = [];
-  if (name === 'touches' || name === 'mass' || name === 'ranks') scene.mixer.heard = (kind, id, _b, when, level) => { if (kind === 'play' || (kind === 'cut' && id.startsWith('mass'))) heard.push(`${when.toFixed(2)} ${kind === 'cut' ? 'stop ' : ''}${id} ${(20 * Math.log10(level + 1e-6)).toFixed(0)}`); };
+  if (name === 'touches' || name === 'mass' || name === 'ranks' || name.startsWith('calls')) scene.mixer.heard = (kind, id, _b, when, level) => { if (kind === 'play' || (kind === 'cut' && id.startsWith('mass'))) heard.push(`${when.toFixed(2)} ${kind === 'cut' ? 'stop ' : ''}${id} ${(20 * Math.log10(level + 1e-6)).toFixed(0)}`); };
   if (talk) scene.mixer.heard = (kind, id, _b, when) => { if (kind === 'play' || (kind === 'cut' && id.startsWith('line'))) spoken.push([kind, +when.toFixed(3), id]); };
   const settle = async () => { for (let k = 0; k < 200; k++) { const waiting = [...any.bank.sounds.values()].some((x: any) => x.pending) || (any.music.next && !any.music.next.buffers); if (!waiting) return any.core?.arrived(); await new Promise((r) => setTimeout(r, 1)); } };
   const frame = async (i: number) => {

@@ -28,6 +28,15 @@ const BOSS_CUE: Record<string, string> = { quartermaster: 'quarter', champion: '
 export const FORMS: Record<string, readonly string[]> = { build: ['open', 'drum', 'late'], peak: ['straight', 'gap', 'drop'], fade: ['thin', 'cut', 'drum'], rest: ['nothing', 'late', 'friends'] };
 
 /**
+ * What they are after colours the score for a while: how much more it leans forward, and decibels for the layers.
+ * Someone who only holds a passage is a threat that does not move. A thief is all legs. When they leave, so does the music.
+ */
+const GOAL: Record<string, readonly [lean: number, bed: number, pulse: number, lead: number, power: number]> = {
+  kill: [0.1, 0, 0, 0, 1], door: [0.06, 0, 1, -3, 1], burn: [0.08, 0, 0, 1, 1], free: [0, 1, -2, 1, -3], cut: [0.08, -2, 2, 0, -1], steal: [0.02, -4, 3, -3, -2], hold: [-0.08, 2, -4, -4, -4], leave: [-0.3, 0, -6, 0, -30],
+};
+const NOTHING = [0, 0, 0, 0, 0] as const, COLOUR = 26;
+
+/**
  * The score. Every cue is a set of sections that follow one another in any order, each with four layers.
  * What happens on screen opens and closes layers at once, and changes cue on a bar line.
  */
@@ -41,6 +50,7 @@ export class Music {
   readonly form: Record<string, string> = {};
   /** Nothing begins before this. Unlike a rest it holds for loud cues too. */
   private heldUntil = 0; private liftUntil = 0;
+  private aim = ''; private aimAt = -99; private easeUntil = 0; private listenUntil = 0;
   /** For tests and the settings page: what plays now. */
   get playing() { return this.now ? `${this.now.cue}/${this.now.index}` : ''; }
   private readonly ac: BaseAudioContext;
@@ -72,11 +82,26 @@ export class Music {
 
   /** Everything it said was lost. It begins again. */
   lost() { for (let v = 0; v < SCORE; v++) this.core.say(OP.stop, this.first + v, 0.1); this.inUse.fill(0); this.now = this.next = null; this.fading.length = 0; }
-  reset() { this.tension = 0; this.fought = 0; this.wonUntil = 0; this.hopeUntil = 0; this.bossUntil = 0; this.act = ''; this.heldUntil = this.liftUntil = 0; this.ended = false; this.calmSince = this.ac.currentTime; this.stopAll(1.2); this.restUntil = this.ac.currentTime + 1.5; }
+  reset() { this.tension = 0; this.fought = 0; this.wonUntil = 0; this.hopeUntil = 0; this.bossUntil = 0; this.act = this.aim = ''; this.heldUntil = this.liftUntil = this.easeUntil = this.listenUntil = 0; this.ended = false; this.calmSince = this.ac.currentTime; this.stopAll(1.2); this.restUntil = this.ac.currentTime + 1.5; }
   /** Nothing for so long, whatever happens. A big moment, a dead boss: what comes after it is heard because nothing plays. */
   hush(seconds: number, fade = 0.25) { this.liftUntil = 0; this.stopAll(fade); this.heldUntil = Math.max(this.heldUntil, this.ac.currentTime + seconds); }
   /** The fight is only half of it: something enormous is happening. The score plays everything for so long. */
   lift(seconds: number) { this.heldUntil = 0; this.restUntil = 0; this.liftUntil = Math.max(this.liftUntil, this.ac.currentTime + seconds); }
+  /** The director has sent somebody, and this is what they want. */
+  goal(what: string) {
+    const t = this.ac.currentTime; this.aim = what; this.aimAt = t;
+    if (what !== 'leave' || this.lifted || this.act === 'peak') return;
+    // Their horn goes away, and nobody is there any more. The friends have the road to themselves.
+    if (this.now && !QUIET.has(this.now.cue)) this.leave(this.now.bar * 0.35, this.line(this.now, t));
+    this.restUntil = Math.max(this.restUntil, t + 11); this.hopeUntil = Math.max(this.hopeUntil, t + 60); this.heldUntil = Math.max(this.heldUntil, t + 9); this.tension *= 0.3; this.calmSince = Math.min(this.calmSince, t - 8);
+  }
+  /** A band has lost its idea. The weight goes for a few bars, and the tune is left. */
+  relief() { this.easeUntil = this.ac.currentTime + 7; }
+  /** Something is being said with a sound. The drums step back for it. */
+  listen(seconds: number) { this.listenUntil = Math.max(this.listenUntil, this.ac.currentTime + seconds); }
+  /** The colour of the goal, whole for the first half and then less and less. */
+  private get colour(): readonly number[] { return GOAL[this.aim] ?? NOTHING; }
+  private get colourful() { return Math.max(0, Math.min(1, 2 - (2 * (this.ac.currentTime - this.aimAt)) / COLOUR)); }
   private get lifted() { return this.ac.currentTime < this.liftUntil; }
   /** They changed the act. */
   private turn(mood: string) {
@@ -128,8 +153,8 @@ export class Music {
   private choose(t: number, dt: number): string {
     const { host, fight, ctx, mission, me } = this.scene, own = ctx.snapshot?.players.find((p) => p.id === me);
     // The director knows a second or two before the ear does. It leans on the score, it does not play it.
-    const lean = this.mood === 'peak' ? 0.22 : this.mood === 'build' ? 0.05 : this.mood === 'rest' ? -0.25 : 0;
-    const press = lean + Math.min(1, host.threat / 3.2) * 0.6 + fight.heat * 0.65 + Math.min(0.25, host.strength / 90);
+    const lean = this.mood === 'peak' ? 0.22 : this.mood === 'build' ? 0.05 : this.mood === 'rest' ? -0.25 : 0, aim = this.colour[0] * this.colourful;
+    const press = lean + aim + Math.min(1, host.threat / 3.2) * 0.6 + fight.heat * 0.65 + Math.min(0.25, host.strength / 90);
     this.tension += (Math.max(0, Math.min(1, press)) - this.tension) * Math.min(1, dt / (press > this.tension ? 0.9 : this.mood === 'rest' ? 3 : 6));
     if (this.tension > 0.42) { this.calmSince = t; this.fought += dt; }
     if (this.ended) return mission.startsWith('16') ? 'finale' : 'victory';
@@ -224,8 +249,15 @@ export class Music {
     this.next = null;
   }
 
-  /** What the act allows, on top of what the fight asks for. */
+  /** What the act allows, on top of what the fight asks for, in the colour of what they want. */
   private mix(cue: string): Mix {
+    const m = this.play(cue), t = this.ac.currentTime;
+    if (QUIET.has(cue) || cue === 'victory' || cue === 'defeat' || this.lifted) return m;
+    const c = this.colour, k = this.colourful, ease = t < this.easeUntil, listen = t < this.listenUntil;
+    m.bed += c[1] * k; m.pulse += c[2] * k - (listen ? 7 : 0); m.lead += c[3] * k + (ease ? 2 : 0) - (listen ? 3 : 0); m.power += c[4] * k - (ease ? 14 : 0) - (listen ? 9 : 0);
+    return m;
+  }
+  private play(cue: string): Mix {
     const m = this.ask(cue), since = this.ac.currentTime - this.actAt, slow = (after: number, rate: number) => -Math.max(0, since - after) * rate;
     if ((!this.act && !this.lifted) || QUIET.has(cue) || cue === 'victory' || cue === 'defeat' || cue === 'finale') return m;
     if (this.act === 'peak' || this.lifted) {

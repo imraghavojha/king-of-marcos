@@ -36,9 +36,9 @@ test('one man after the other passes from the far layer into the near one, and n
 });
 test('strokes fall on every 24th tick at any frame rate, the ranks fall in on them, and no phrase comes twice in a row', () => {
   for (const fps of [30, 47, 60, 144]) {
-    const g = field(300, 14, 150, true), phrases = []; g.run(40, fps, () => { const p = g.scene.tide.phrase; if (p && g.scene.tide.done % 8 === 0 && phrases.at(-1)?.[1] !== g.scene.tide.done) phrases.push([p, g.scene.tide.done]); });
+    const g = field(300, 14, 150, true), phrases = []; let asked = 0, seen = -1; g.run(40, fps, () => { const p = g.scene.tide.phrase; if (p && g.scene.tide.done !== seen) { seen = g.scene.tide.done; if (p[seen & 7] === 'H') asked++; } if (p && g.scene.tide.done % 8 === 0 && phrases.at(-1)?.[1] !== g.scene.tide.done) phrases.push([p, g.scene.tide.done]); });
     const strokes = g.heard.filter((h) => h.id.startsWith('drum.stroke')), hos = g.heard.filter((h) => h.id === 'mass.ho.near');
-    assert.ok(strokes.length >= 48 && hos.length > 12, `${strokes.length} strokes, ${hos.length} calls`);
+    assert.ok(strokes.length >= 48 && asked > 5 && Math.abs(hos.length - asked) <= 1, `${strokes.length} strokes, ${hos.length} calls, the phrases ask for ${asked}`);
     for (const h of [...strokes, ...hos]) { const off = h.at / (BEAT * TICK_DT); assert.ok(Math.abs(off - Math.round(off)) * BEAT * TICK_DT < 0.004, `${fps} fps: ${h.id} ${((off - Math.round(off)) * 800).toFixed(1)} ms off`); }
     for (let i = 1; i < phrases.length; i++) assert.notEqual(phrases[i][0], phrases[i - 1][0]);
     assert.equal(g.loops.filter((l) => l.id.startsWith('drum.')).length, 0, 'no second drum beside it');

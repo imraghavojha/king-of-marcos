@@ -7,11 +7,11 @@ import { OPEN, URGENT } from './mixer.ts';
 const A = Object.fromEntries(ANIMS.map((a, i) => [a, i])) as Record<(typeof ANIMS)[number], number>;
 const U = Object.fromEntries(UNITS.map((u, i) => [u, i])) as Record<UnitId, number>;
 /** Sound names of the contingents, in the order of CONTINGENTS. */
-const NAMES = ['pilgrims', 'boar', 'orsola', 'guild', 'lantern', 'household'] as const;
+export const NAMES = ['pilgrims', 'boar', 'orsola', 'guild', 'lantern', 'household'] as const;
 type Name = (typeof NAMES)[number];
 const SOUND_OF: Record<string, number> = { pilgrims: 0, redBoar: 1, orsola: 2, guild: 3, lantern: 4, household: 5 };
-const CONTINGENT = HOUSES.map((h) => SOUND_OF[h.contingent]);
-const MOVE_FEW = NAMES.map((n) => `move.${n}.few`), MOVE_MANY = NAMES.map((n) => `move.${n}.many`), DRUM = NAMES.map((n) => `drum.${n}`), HORN = NAMES.map((n) => (n === 'lantern' ? 'warn.lantern' : `horn.${n}`));
+export const CONTINGENT = HOUSES.map((h) => SOUND_OF[h.contingent]);
+export const MOVE_FEW = NAMES.map((n) => `move.${n}.few`), MOVE_MANY = NAMES.map((n) => `move.${n}.many`), DRUM = NAMES.map((n) => `drum.${n}`), HORN = NAMES.map((n) => (n === 'lantern' ? 'warn.lantern' : `horn.${n}`));
 const KEY_MOVE = NAMES.map((n) => `move:${n}`), KEY_DRUM = NAMES.map((n) => `drum:${n}`), KEY_HORSE = ['horse:0', 'horse:1', 'horse:2'];
 
 /** Units you should know about before you see them: sound, seconds between calls, reach in metres, only while moving. */

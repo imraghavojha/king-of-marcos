@@ -11,6 +11,8 @@ export const URGENT = 2;
 export const OPEN = 4;
 /** Arrives at once, however far away. */
 export const NOW = 8;
+/** Part of a call, whatever it is made of. Nothing ducks it. */
+export const CALL = 16;
 
 /** Up to here a thing sounds in the frame you see it. Only beyond does its sound travel. */
 const TOGETHER = 45;
@@ -134,28 +136,29 @@ export class Mixer {
     const d = flat ? 0 : this.distance(x, y, z);
     const rough = toGain(spec.gain + db) * (flat ? 1 : falloff(spec, d));
     if (!(flags & URGENT) && rough < (spec.priority < 5 ? 0.0016 + 0.05 * this.din * this.din : 0.0011)) return 0;
+    const at = this.now + delay + (flat || flags & NOW ? 0 : travel(d));
     let live = 0, fresh = 0, quietest: Channel | null = null, least = Infinity;
     for (const c of this.all) if (c.spec === spec && c.end > this.now && c.score) {
       live++;
-      if (this.now - c.start < 0.03) fresh++;
+      if (Math.abs(at - c.start) < 0.03) fresh++;
       const worth = this.worth(c);
       if (worth < least) { least = worth; quietest = c; }
     }
     // Ten pellets land in one tick. Three sounds are as big as ten and far cleaner.
     if (fresh >= 3 && !flat) return 0;
     const score = spec.priority * 0.1 + Math.min(1, rough) + (flags & URGENT ? 2 : 0) + (flags & FLAT ? 0.5 : 0);
-    const most = this.lean && spec.max > 4 ? Math.ceil(spec.max * 0.6) : spec.max;
+    // A call is a rhythm. None of its beats may be missing because the last one still rings.
+    const most = (this.lean && spec.max > 4 ? Math.ceil(spec.max * 0.6) : spec.max) + (flags & URGENT ? 3 : 0);
     if (live >= most) { if (!quietest || least >= score) { this.dropped++; return 0; } this.yield(quietest); }
     const take = this.bank.pick(id);
     if (!take) { if (spec.priority > 3) this.late(id, x, y, z, db, flags, rate, delay); return 0; }
     const c = this.claim(score);
     if (!c) { this.dropped++; this.heard?.('full', id, take, this.now, 0, spec.bus, flags, d); return 0; }
     const speed = rate * (1 + (Math.random() * 2 - 1) * spec.vary);
-    const at = this.now + delay + (flat || flags & NOW ? 0 : travel(d));
     this.load(c, spec, take, x, y, z, db, flags, null, at, at + take.seconds / speed, score, flat, d);
     c.id = id;
     const level = c.mode === FLAT_MODE ? c.level : c.level * (spec.vary > 0.05 ? 0.84 + Math.random() * 0.3 : 1);
-    this.core.say(OP.start, c.index, take.slot, Math.round(at * this.core.rate), speed, 0, 0, 0, LINE[spec.bus], c.mode, level, this.dull(spec, this.cuts.x), this.cuts.send, 0, x, y, z);
+    this.core.say(OP.start, c.index, take.slot, Math.round(at * this.core.rate), speed, 0, 0, 0, flags & CALL ? BUS.ui : LINE[spec.bus], c.mode, level, this.dull(spec, this.cuts.x), this.cuts.send, 0, x, y, z);
     this.played++;
     this.heard?.('play', id, take, at, c.level, spec.bus, flags, d);
     return take.seconds / speed + (at - this.now);
@@ -164,7 +167,8 @@ export class Mixer {
   /** The first time a sound is needed it may still be Opus. Decoding takes a few milliseconds, which is better than silence. */
   private late(id: string, x: number, y: number, z: number, db: number, flags: number, rate: number, delay: number) {
     const asked = this.now;
-    if (this.waiting.has(id) || !this.bank.has(id)) return;
+    // One is enough for a burst. But the later beats of a call are not the same sound twice.
+    if ((this.waiting.has(id) && !(flags & CALL)) || !this.bank.has(id)) return;
     this.waiting.add(id);
     void this.bank.decode(id, true).then(() => {
       this.waiting.delete(id);

@@ -17,6 +17,7 @@ The mix is worked out from sim events and snapshots only. Nothing here changes p
 | `touch.ts`, `steel.ts`, `stunt.ts` | What a shot hits and what falls; their blades and the doors they hack at; hands, climbing, sliding, being swept off, and the big pieces of a moment |
 | `mass.ts`, `tide.ts` | The crowd in front of you, man by man; and behind it the far layer, its mood, the drum and the "Ho!" |
 | `picture.ts` | What leads in each mission, what is silent, how it begins and ends, and the five steps of a big moment |
+| `calls.ts` | What the army is up to: goals, answers to your habits, and what a band does next |
 | `cues.ts` | Mission signals and spoken lines. Add a rule here for a new signal |
 | `film.ts` | Sound for the scenes in `src/client/stage/film`: picks the sample for each cue, stops on a skip, and holds the silence after the opening |
 | `music.ts` | Which cue plays, which of its layers are open, changes on bar lines |
@@ -70,6 +71,31 @@ Two layers and one mood. `mass.ts` has the men within 62 m: three spots, single 
 | rest | At least five seconds of nothing | `nothing` the place has it to itself, `late` a quiet cue after 11 to 18 s, `friends` the theme, soon |
 
 The way is drawn anew each time and never the same twice in a row. A section comes back only after two others. `music.hush(seconds)` takes everything away, for a dead boss or a big moment. Missions without acts behave as before. `music.test.mjs` holds all this; the scene `arc` lets you listen.
+
+What they are after colours it for 26 s (`GOAL`, `music.goal()`): `hold` is broad and still, `steal` and `cut` are nearly only pulse, `free` holds the drums back, `kill` leans forward. After `leave` there are nine seconds of nothing, and then the theme may come. A broken band takes the great drums away for 7 s.
+
+## What the army says
+
+`calls.ts` turns the director's signals ([DIRECTOR.md](../../../docs/DIRECTOR.md)) into short calls from the place in `at`. Each has a rhythm of its own, so that after two evenings you know what comes before you see it.
+
+| `encounter/<band>/…` | You hear | `answer/<habit>/seen` | You hear |
+|---|---|---|---|
+| `kill` | the horn of their house, a roar | `roof` | a whistle that rises, a rope |
+| `door` | three blows of a ram | `blast` | shields, further and further apart |
+| `burn` | two sparks, it catches | `far` | a cart, planks set down |
+| `free` | a hand bell, a chain | `still` | a pot with a fuse, steam |
+| `cut` | a whistle, and another answers | `run` | a dog, a rope pulled tight, a dog |
+| `steal` | a low quick whistle, coins, a load | `officer` | a horn that is too high, and a wrong answer |
+| `hold` | three stakes, evenly, and a shield | `wheels` | three quick stakes, a hook |
+| `leave` | a horn that goes away | `indoors` | a shutter, wood against a door, steam |
+
+`answer/<habit>/over` is a whistle that falls and the first beat once more, slack. `band/<plan>/<phase>` goes by how the name of the phase begins (`PHASES`: form, volley, charge, dogs, smoke, net, lift, wind, open, close, walk and their neighbours); any other name is one stroke of the drum. `band/<plan>/broken`: shields fall out of step, and the crowd is still for a second.
+
+- A phase sounds in the frame of its signal, because its first blow may be 0.4 s away. Goals and answers wait for each other and for `special/…`, 1.9 s apart, and are dropped if they would be more than 5 s late.
+- Without `at` a call comes from nowhere in particular, never from a wrong side.
+- Everything else steps back 5 dB while a call sounds, and in a fight they call up to 6 dB louder. Scene `callshot` against `battle`, real pack, from 50 m: the best band of each call stands 8 to 19 dB above the middle of the battle.
+
+`calls.test.mjs` compares the tables with the ones in DIRECTOR.md.
 
 ## A picture for each mission
 
@@ -135,6 +161,7 @@ node --test --experimental-strip-types --no-warnings tools/audio/listen/core.tes
 node --test --experimental-strip-types --no-warnings tools/audio/listen/exact.test.mjs      # seen and heard in the same frame
 node --test --experimental-strip-types --no-warnings tools/audio/listen/crowd.test.mjs      # the crowd's moods, the drum on its ticks
 node --test --experimental-strip-types --no-warnings tools/audio/listen/music.test.mjs      # the score and the director
+node --test --experimental-strip-types --no-warnings tools/audio/listen/calls.test.mjs      # goals, answers and bands
 node --test --experimental-strip-types --no-warnings tools/audio/listen/picture.test.mjs    # each mission's own sounds, big moments
 node --experimental-strip-types --no-warnings tools/audio/listen/built.mjs                # does it also work bundled, under the real server's rules?
 node --test --experimental-strip-types --no-warnings tools/audio/listen/rooms.test.mjs      # walls, doors, which room is which
@@ -157,7 +184,7 @@ node tools/audio/listen/rooms.mjs                                               
 
 `?audio=file` keeps a running game away from the speakers, `?audio=off` skips sound.
 
-A sound is a WAV in the build cache with an entry in its catalogue. `tools/audio/sfx/*.py` make them (`guns.py`, `combat.py`, `army.py`, `world.py` and `moments.py` first, then `takes.py` for more takes and `character.py` for the guns; `acts.py`, `ranks.py` and `places.py` need no recordings and run anywhere), `music/render.py` renders the score, `voice/generate.py`, `check.py` and `finish.py` make the voices, and `pack.py` writes `assets/built/audio`.
+A sound is a WAV in the build cache with an entry in its catalogue. `tools/audio/sfx/*.py` make them (`guns.py`, `combat.py`, `army.py`, `world.py` and `moments.py` first, then `takes.py` for more takes and `character.py` for the guns; `acts.py`, `ranks.py`, `places.py` and `calls.py` need no recordings and run anywhere), `music/render.py` renders the score, `voice/generate.py`, `check.py` and `finish.py` make the voices, and `pack.py` writes `assets/built/audio`.
 
 ## Levels
 

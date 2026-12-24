@@ -94,7 +94,9 @@ export class Cues {
   constructor(scene: Scene) { this.scene = scene; }
   reset() { this.speech = []; this.lines = []; this.busy = this.speakUntil = this.hushUntil = this.calledUntil = 0; this.horn = null; }
   /** How far everything else steps back right now, in decibels. */
-  get duck() { const t = this.scene.mixer.now; return t > this.hushFrom && t < this.hushUntil ? 15 : t < this.calledUntil ? 6 : 0; }
+  get duck() { const t = this.scene.mixer.now; return t > this.hushFrom && t < this.hushUntil ? 15 : t < this.calledUntil ? 6 : t < this.scene.calls.until ? 5 : 0; }
+  /** One of the special ones is being announced. */
+  get calls() { return this.scene.mixer.now < this.calledUntil || this.horn !== null; }
   /** Somebody speaks, or will in a moment. The mixer makes room for the words (`speak` in dsp.ts). */
   get speaks() { const t = this.scene.mixer.now; return t >= this.speakFrom - AHEAD && t < this.speakUntil; }
   /** The place holds its breath, so what comes next is heard. */

@@ -26,6 +26,8 @@ const rule = (prefix: string, gain: number, ref: number, roll: number, bus: Bus,
   [prefix, { gain, ref, roll, bus, priority, max, send, vary }];
 
 const RULES: [string, Spec][] = [
+  // What the army is up to, told by ear (calls.ts).
+  rule('call.', 1, 30, 0.6, 'call', 9, 2, 0.3, 0.02),
   // What a mission is remembered by (picture.ts). Quiet, and heard because nothing else is there.
   rule('drop.gutter', 0, 6, 0.9, 'world', 3, 3, 0.35, 0.06), rule('drop.well', 1, 9, 0.8, 'world', 3, 3, 0.5, 0.06), rule('oar.far', 1, 40, 0.8, 'world', 5, 2, 0.1, 0.05), rule('flood.growl', -7, 1, 1, 'bed', 6, 2, 0, 0), rule('pool.lap', 0, 1, 1, 'bed', 4, 1, 0, 0),
   rule('trunk.knock', -2, 20, 0.8, 'world', 5, 2, 0.2, 0.08), rule('hull.creak', 1, 3, 0.9, 'world', 5, 2, 0.1, 0.06), rule('axle', -5, 34, 0.7, 'world', 7, 2, 0.2, 0.05), rule('fly.rope', 0, 11, 0.8, 'world', 4, 2, 0.4, 0.06), rule('spoon', 2, 5, 0.9, 'world', 5, 4, 0.35, 0.05),
