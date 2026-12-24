@@ -12,6 +12,7 @@ import { study } from '../../src/sim/bosses/champion.ts';
 import { herald } from '../../src/sim/bosses/herald.ts';
 import { rider } from '../../src/sim/bosses/rider.ts';
 import { blind } from '../../content/missions/12-quiet-floor/blind.ts';
+import { stores } from '../../content/missions/03-dine-in/boss.ts';
 import { captain } from '../../content/missions/10-epiphany/captain.ts';
 import { champion } from '../../content/missions/04-new-year/champion.ts';
 import { bowl } from '../../content/missions/04-new-year/places.ts';
@@ -87,8 +88,10 @@ export const ATTACKS: Attack[] = [
     // No map of the floor here: he only stands and strikes.
     const g = game(c) as { land?: unknown }, had = g.land;
     g.land = { near: () => -1, part: [] };
+    const swings = c.counters['captain/swings'];
     captain(c);
     g.land = had;
+    if (c.counters['captain/swings'] !== swings) c.counters['captain/openTo'] = c.tick + (c.counters['captain/rest'] ?? 0);
   } },
   // Mission 12 has an Archivist of its own. His floor is 17.4 m up; here he is told that everybody is on it.
   { id: 'M12 Archivist staff', from: [2.2, 1.2], sign: 'blind/lifts', blow: 'blind/strikes', open: 96, past: true, him: at, run: (c) => {
@@ -109,10 +112,13 @@ export const ATTACKS: Attack[] = [
   { id: 'M3 Quartermaster ladle', front: true, from: [2.3, 1.5], sign: 'q/tell', blow: 'q/blow', open: 29, him: at, run: (c) => {
     const { army: a } = game(c).s;
     if (!c.counters['ready']) { c.counters['ready'] = 1; c.act({ spawn: { unit: 'boss', boss: 'quartermaster', at, group: 'host', contingent: 'redBoar', yaw: 0, fixed: true } }); }
+    // His mission has him out on the floor, and nobody waits there for long enough to bore him.
+    Object.assign(c.counters, { host: 2, 'host/at': c.tick });
+    stores(new Proxy(c, { get: (o, k) => (k === 'id' ? 'supper' : typeof Reflect.get(o, k) === 'function' ? (Reflect.get(o, k) as (...x: unknown[]) => unknown).bind(o) : Reflect.get(o, k)) }));
     const i = a.boss.findIndex((b) => b > 0), w = i < 0 ? 0 : a.wind[i], was = c.counters['q'] ?? 0;
     c.counters['q'] = w;
     if (w > was) c.act({ signal: 'q/tell' });
-    if (was && !w) c.act({ signal: 'q/blow' });
+    if (was && !w) { c.act({ signal: 'q/blow' }); c.counters['q/openTo'] = c.tick + a.delay[i]; }
   } },
   { id: 'any horseman', from: [3.6], sign: 'q/tell', blow: 'q/blow', open: 0, him: at, run: (c) => {
     const { army: a } = game(c).s;
@@ -187,7 +193,8 @@ export function latest(a: Attack, start: Start, from: number, dive: boolean, dif
 export function opening(a: Attack, from: number, dive: boolean, reach = 3.2) {
   if (!a.open) return null;
   let best: { there: number; back: number; away: number; open: number } | null = null;
-  for (const way of WAYS) {
+  // No further than he has to: whoever has a second to get going needs longer for the same way.
+  for (const steps of [12, 18, 24, 30]) for (const way of WAYS) {
     if (a.front && Math.cos(way) > 0.5) continue;
     const r = new Ring(a.run, 1, [[0, 0, 0]], {}, 5);
     let sign = -1, blow = -1, to = 0, hit = false, away = 0, there = -1, back = -1, open = a.open;
@@ -195,7 +202,7 @@ export function opening(a: Attack, from: number, dive: boolean, reach = 3.2) {
       const p = r.p(), him = r.slot >= 0 ? r.boss : (a.him ?? at), d = far(p.position, him), yaw = face(p.position, him);
       if (sign < 0) { p.position = [him[0], 0, him[2] + from]; p.velocity = [0, 0, 0]; p.health = 100; to = yaw; a.before?.(r); }
       const since = sign < 0 ? -1 : r.t - sign;
-      if (blow < 0) r.play(1 / 30, () => (since < 12 ? { yaw: to } : { yaw: to + way, moveY: since < 24 || a.id.includes('pass') ? 1 : 0, buttons: B.sprint | (dive && since === 12 ? B.dive : 0) }));
+      if (blow < 0) r.play(1 / 30, () => (since < 12 ? { yaw: to } : { yaw: to + way, moveY: since < 12 + steps || a.id.includes('pass') ? 1 : 0, buttons: B.sprint | (dive && since === 12 ? B.dive : 0) }));
       else if (there < 0) { r.play(1 / 30, () => ({ yaw, moveY: 1, buttons: B.sprint })); if (far(r.p().position, r.boss) < 1.7) there = r.t; }
       // A stab, and away.
       else { r.play(1 / 30, () => (r.t - there < 6 ? { yaw, moveY: 0 } : { yaw: yaw + Math.PI, moveY: 1, buttons: B.sprint })); if (far(r.p().position, r.boss) > reach) back = r.t; }
