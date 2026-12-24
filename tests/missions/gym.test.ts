@@ -57,6 +57,17 @@ test('three jobs in any order, and then the doors', () => {
   for (const id of ['horn', 'saddles', 'winch']) { assert.equal(act(g), 'ready'); use(g, id); run(g, 0.2, TRACK); }
   assert.equal(act(g), 'stampede');
 });
+test('one shot in the stable is a warning, and a long fight sets the herd off', () => {
+  const g = start();
+  run(g, 0.2, areas.middle.center);
+  const loud = (seconds: number) => { for (let i = 0; i < seconds * 30; i++) { g.s.noise = 90; run(g, 1 / 30, areas.middle.center); } };
+  loud(2);
+  run(g, 3, areas.middle.center);
+  assert.equal(act(g), 'ready');
+  assert.equal(g.s.counters['herd/hush'], undefined);
+  loud(10);
+  assert.notEqual(g.s.counters['herd/hush'], undefined);
+});
 test('the ride: everybody in a saddle, through the pool and the glass, and out onto the field', () => {
   const g = new Game({ seed: 5, mission: mission.id, players: [0, 1, 2, 3].map((id) => ({ id, name: '', character: (['raghav', 'aadin', 'dhruv', 'mohit'] as const)[id] })) }, { mission, capacity: 400 });
   g.runtime.act({ director: false });

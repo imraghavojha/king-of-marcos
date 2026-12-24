@@ -148,6 +148,13 @@ export const structures: CompiledBuilding[] = [{
     wood('partition', 'studSiding', west(0.72, -22.2), [0.6, 0.86, 0.06], WEST, 900),
     ...[2.3, 4.2, 5.75].map((d, i) => wood('partition', 'studSiding', west(d, -23.32), [i === 2 ? 0.6 : 0.95, 2, 0.06], WEST, 900)),
   ],
+}, {
+  // A low wall runs all along the lawn, just too high to walk over with something in one's hands. The army has carried 380 men's
+  // supper across it for a week, so there are boards over it, with a step on either side. One place only: where the crowd runs,
+  // boards are what they get stuck on.
+  id: 130011, name: 'Boards over the lawn wall', hero: false, enterable: false, min: [-173, -25.8, 694.5], max: [-170, -24.8, 698],
+  panels: [-1, 0, 1].map((side) =>
+    ({ ...wood('floor', 'woodFloor', [-171.5 + side * 0.09, -25.16 + (side ? -0.27 : -0.02), 696.15 + side * 0.62], [1.3, 0.06, side ? 0.33 : 0.34], 0.1417, 900), mass: 90 })),
 }];
 /** Every wall of the row that can be opened, one list for each. */
 export const walls: Vec3[][] = [alleyWall, ...doorways];
