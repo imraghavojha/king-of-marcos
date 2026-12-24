@@ -1,5 +1,5 @@
-state: ready
-step: north-music, north-agriculture, north-pecos, north-pedernales, north-trinity, north-sabinal are finished; next is north-colorado
+state: done
+step: north-music, north-agriculture, north-pecos, north-pedernales, north-trinity, north-sabinal, north-colorado are finished; the whole brief is worked through
 ## Take over
 - `tools/city/heroes/north-music` (Music, c39312), needs `tools/city/heroes/north-kit`
 - `tools/city/heroes/north-agriculture` (Agriculture with yard shed and pavilion, c37363 c32794 c32205), needs `north-kit` too
@@ -7,11 +7,11 @@ step: north-music, north-agriculture, north-pecos, north-pedernales, north-trini
 - `tools/city/heroes/north-pedernales` (Pedernales, c29462), needs `north-kit`
 - `tools/city/heroes/north-trinity` (Trinity, c27783), needs `north-kit`
 - `tools/city/heroes/north-sabinal` (Sabinal, c33133), needs `north-kit`
+- `tools/city/heroes/north-colorado` (Colorado, c23851), needs `north-kit`
 
-Not yet: `north-colorado` holds only survey data (`hero.json`, `ground.json`) and has no model.
 ## Tested
 - `tools/cloud/setup.sh`: Ready after 99 s (types, tests/sim, lab 01 with 9 games), before any of my changes.
-- `npx tsc --noEmit` and `tests/sim`: no failure.
+- At the end, with all seven in place: `npx tsc --noEmit` clean, `tests/sim` 291 of 291 pass, `quad-kit/walk.ts` passes all 60 routes.
 - north-music: `stage.ts` builds 2,194 panels, 59,787 triangles near plus 670 glass, 133,054 inside, 112 far. The inside is over the 120,000 of HERO.md. One note left: `lobby.stair` still stands when the ground storey is gone.
 - north-music: `quad-kit/walk.ts`, all 16 routes pass. `science-kit/walk.sh` reaches every place in PLACES.md with doors open and with doors shut. Repair shop, percussion and studio have one door only.
 - north-agriculture: `stage.ts` builds 1,726 panels, 57,622 triangles near plus 1,057 glass, 108,563 inside, 156 far. One note left: the two loft stairs still stand when the ground storey is gone.
@@ -24,6 +24,8 @@ Not yet: `north-colorado` holds only survey data (`hero.json`, `ground.json`) an
 - north-trinity: `quad-kit/walk.ts`, all 5 routes pass. `science-kit/walk.sh` reaches every place with doors open and with doors shut.
 - north-sabinal: `stage.ts` builds 573 panels, 39,273 triangles near plus 166 glass, 42,308 inside, 120 far. No note.
 - north-sabinal: `quad-kit/walk.ts`, all 6 routes pass. `science-kit/walk.sh` reaches every place with doors open and with doors shut.
+- north-colorado: `stage.ts` builds 380 panels, 33,784 triangles near plus 128 glass, 50,758 inside, 84 far. No note.
+- north-colorado: `quad-kit/walk.ts`, all 5 routes pass. `science-kit/walk.sh` reaches every place with doors open and with doors shut.
 - Not tested: the look and the frame time in the game. I only saw my own software preview.
 ## Pictures, please
 north-music, hour 16, clear sky, camera and target in world metres. Does it read as one building at speed, and is anything flickering or floating?
@@ -73,6 +75,14 @@ north-sabinal, hour 10, clear sky, set `occupied` off for 5 and 6. Is the printe
 4. Under the pergola: camera -45.2, -22.7, -180.9 · target -42.6, -24.3, -191.4
 5. Press hall with the web overhead: camera -47.3, -23.8, -194.2 · target -55.7, -23.3, -198.4
 6. Brass boxes: camera -52.2, -23.8, -220.4 · target -61.3, -24.3, -213.9
+
+north-colorado, hour 16, clear sky, set `occupied` off for 5, on for 6. Do the gaps between the shelves stay dark, and can the years on their ends be read at 2 m?
+1. Porch in the notch: camera -6.5, -24.5, -213.0 · target -16.3, -25.9, -205.1
+2. Reader's door from the north-west: camera -7.7, -22.5, -230.7 · target -15.2, -25.7, -219.3
+3. Yard on the east: camera -23.0, -23.5, -185.5 · target -20.5, -25.9, -196.1
+4. Stone books and porch: camera -11.0, -25.5, -200.0 · target -12.8, -27.1, -204.2
+5. Cross aisle of the rolling shelves: camera -22.0, -25.6, -215.2 · target -31.6, -26.3, -211.8
+6. Reading room as a court: camera -12.4, -25.5, -212.7 · target -20.1, -26.5, -218.0
 ## Needs from others
 - `src/client/stage/campus.ts` loads `lights.json` and the probes of `hero.json` for `quad-*` and `old-main` only. Please add `north-*`, else these buildings are dark inside.
 - A piano that sounds when it is hit: `Touch.impact(surface, position, energy)` in `src/client/audio/touch.ts` knows no single objects. `north-music/sounds.json` lists the panels that answer (`instrument`, world `center`, `half` size, `yaw`). Wanted: when `position` lies inside one of these boxes grown by 0.1 m, play that instrument too, louder with `energy`. The CC0 library in `tools/audio/music/sampler.py` has a piano and drums.
@@ -82,12 +92,13 @@ north-sabinal, hour 10, clear sky, set `occupied` off for 5 and 6. Is the printe
 - `docs/CAMPUS.md`: the row of Pedernales can go from **box** to `north-pedernales`.
 - `docs/CAMPUS.md`: the row of Trinity can go from **box** to `north-trinity`.
 - `docs/CAMPUS.md`: the row of Sabinal can go from **box** to `north-sabinal`.
+- `docs/CAMPUS.md`: the row of Colorado can go from **box** to `north-colorado`.
 - `hero.json` has `clear` plots for the court, the doors and the yard of Music. If hand-placed plants stand in the court, they should go: the building brings its own oak.
 ## Open
-- Colorado.
 - Guessed in north-music: all rooms, windows, the staff on the wall. See its NOTES.md.
 - Guessed in north-agriculture: all rooms, the levels of the glasshouses, the pavilion as a sale ring. See its NOTES.md.
 - Guessed in north-pecos: all rooms and windows, the use as a river office, the river of tile. See its NOTES.md.
 - Guessed in north-pedernales: all rooms and windows, the use as a clock house, the clock on the ridge. See its NOTES.md.
 - Guessed in north-trinity: the hipped shape of the roof, twelve skylights in two rows of six, all rooms, the use as a parade workshop. See its NOTES.md.
 - Guessed in north-sabinal: hips and valleys of the roof, eaves of 1.3 m, all rooms, windows and doors. See its NOTES.md.
+- Guessed in north-colorado: hips and valleys of the roof, eaves of 1.1 m, the grey part as a porch, all rooms, windows and doors. See its NOTES.md.
