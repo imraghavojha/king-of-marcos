@@ -954,3 +954,19 @@ test('the box, loudly: he drops the ring and runs, and it lies there until someb
   use(g, 'box');
   assert.ok(said(run(g, 3, { at: UP }), 'box/open') && act(g) === 'roof');
 });
+test('the last pen calls men as well, and they come too late: nobody shoots at whoever leads the eight out', () => {
+  for (const last of ['NW', 'SW', 'SE'] as const) {
+    const g = from('pens');
+    g.s.counters.wake = g.s.time;
+    run(g, 0.2, { at: court(0, 0, 0) });
+    for (const side of (['NE', 'NW', 'SW', 'SE'] as const).filter((q) => q !== last)) { use(g, 'cell/' + side); run(g, 0.2, { at: court(0, 0, 0) }); }
+    run(g, 20, { at: court(0, 0, 0), each: () => { if (g.s.time % 30 === 0) clear(g); } });
+    use(g, 'cell/' + last);
+    run(g, 0.3, { at: court(0, 0, 0) });
+    assert.equal(act(g), 'out');
+    // Upright in the passage, where the crossbows used to find him.
+    const events = run(g, 45, { at: [598.3, -36.1, 121] });
+    assert.ok(!events.some((e) => e.type === 'playerHurt'), last);
+    for (const id of ['west', 'south', 'dogs', 'front']) assert.equal(alive(g, id), 0, `${last}: ${id} are still about`);
+  }
+});

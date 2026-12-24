@@ -19,6 +19,8 @@ export const LANES: { id: string; route: Vec3[]; z: [number, number] }[] = [
   { id: 'lane', route: [[586, -36.1, 110], [614, -36.1, 110]], z: [103.5, 115.5] },
   { id: 'cross', route: [[612, -36.1, 137.6], [586, -36.1, 137.6]], z: [134.6, 141] },
 ];
+/** Whom the pens have called (people.ts). */
+const LATE = ['west', 'south', 'dogs', 'front'];
 /** How many times somebody has waved. */
 export const waved = (c: C) => c.counters['out/n'] ?? 0;
 const target = (n: number): Vec3 => (n < 2 ? PASSAGE : DOOR);
@@ -58,6 +60,8 @@ export function lead(c: C) {
     // Whoever still stands in the hall has seen enough. They run, and not from you: they run to tell the others.
     if (host(c).s.counters.wake !== undefined) { scatter(c); cue(c, 'hall/empties'); }
   }
+  // Each pen has called somebody, and those for the last one are still on their way. They come into an empty hall with four open pens, and run after the others.
+  for (const id of LATE) if (k['scatter/' + id] === undefined && c.alive(id)) { c.act({ group: id, pose: 'flee' }); mark(c, 'scatter/' + id); }
   if (c.tick % 15 === 0) scattered(c);
   const walking = eight.flatMap((id) => { const h = c.person(id); return h ? [h.position] : []; });
   LANES.forEach((l, i) => watch(c, l.id, 'out/seen/' + i, walking, (p) => p[2] > l.z[0] && p[2] < l.z[1], i ? 'pool' : 'laneEnd'));
