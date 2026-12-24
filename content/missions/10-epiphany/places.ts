@@ -92,9 +92,9 @@ export const ladders = [
   { id: 'rear', foot: [-219.25, -23.59, 640] as Vec3, height: 8.39 },
   { id: 'alley', foot: [-190.25, -24.25, 659.5] as Vec3, height: 9.71 },
   // The saloon's own, for whoever has to see to the mast.
+  { id: 'mast', foot: [-186.15, -24.27, 661.2] as Vec3, height: 8.2 },
   // Eleven coats, knotted, out of a window on the south side. Somebody left by it last night. See life.ts.
   { id: 'coats', foot: [-188.5, -26.5, 737.9] as Vec3, height: 6.5 },
-  { id: 'mast', foot: [-186.15, -24.27, 661.2] as Vec3, height: 8.2 },
 ];
 
 // ---- Those who stay: forty in ranks on the west lawn, and ten groups of six between the stalls and along the street
