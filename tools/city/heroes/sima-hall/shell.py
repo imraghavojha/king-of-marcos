@@ -5,7 +5,7 @@ from plan import *
 from plan import _node  # noqa: F401
 from lab import Frame, switchback, well
 
-XS = [-28.0, -23.6, -19.2, -15.3, -11.4, -7.5, -3.6, 0.0, 3.6, 7.45, 11.3, 15.15, 19.0, 23.5, 27.1, 30.2, 33.4]
+XS = [-28.0, -19.2, -11.4, -3.6, 3.6, 11.3, 19.0, 27.1, 33.4]
 YS = [-26.5, -21.3, -16.05, -11.6, -7.6, -3.6, 0.4, 4.6, 8.9, 13.2, 17.4, 21.0, 24.0, 27.1]
 
 NORTH_CORE, SOUTH_CORE, OPEN = Frame(-30.7, -5.6, -math.pi), Frame(21.2, -19.4, -math.pi), Frame(0.0, 2.6, -math.pi)  # v climbs toward the west
@@ -45,14 +45,14 @@ def tidy(ring):
 
 
 def slab(k, tag, ring, holes=(), z=None, over=CONC, under=RAW, kind="floor", build="slab", need=0.6, below=None):
-    """A level of floor. Each piece hangs on the three columns round it, two of which will still carry it."""
+    """A level of floor. Each piece hangs on the four columns round it: it stays when one goes and falls when a line of them does."""
     z = Z[k] if z is None else z
     for i, r in enumerate(pieces(ring, holes)):
         r = tidy(r)
         if len(r) < 3 or abs(area2(r)) < 0.02: continue
         xs, ys = [p[0] for p in r], [p[1] for p in r]; c = ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2)
         if max(xs) - min(xs) < 0.03 or max(ys) - min(ys) < 0.03: continue
-        near = sorted((math.dist(c, q[:2]), q[2]) for q in COLUMNS[k - 1]) if k else []; near = [n for d, n in near if d < 7.2][:3]
+        near = sorted((math.dist(c, q[:2]), q[2]) for q in COLUMNS[k - 1]) if k else []; near = [n for d, n in near if d < 7.6][:4]
         grade = k == 0 or (k == 1 and not inside(PLANT, *c)); more = {"supports": ",".join(near), "need": need} if len(near) > 1 and not grade else {}
         square = len(r) == 4 and abs(abs(area2(r)) - (max(xs) - min(xs)) * (max(ys) - min(ys))) < 1e-3
         p = KIT.slab(f"f{k}{tag}.{i}", min(xs), min(ys), max(xs), max(ys), z, SLAB, build, 0 if grade else k, over, None if grade else under, kind=kind, outline=None if square else r, inside=False, **more)
@@ -84,8 +84,8 @@ def columns():
             for x, y in NORTH: column(1, x, y, 0.3, foot=-4.4, storey=0)
         if k in (1, 2):
             for x, y in PROW + (NORTH if k == 2 else []): column(k, x, y, 0.3)
-            if k == 2: column(2, 33.0, -12.8, 0.25, square=True); column(2, 28.2, 2.4, 0.25, square=True)
-            else: column(1, 33.0, -12.8, 0.25, square=True); column(1, 28.2, 2.4, 0.25, square=True)
+            if k == 2: column(2, 33.0, -12.8, 0.25, square=True); column(2, 30.05, 2.35, 0.25, square=True)
+            else: column(1, 33.0, -12.8, 0.25, square=True); column(1, 30.05, 2.35, 0.25, square=True)
 
 
 def holes(k):
@@ -115,9 +115,9 @@ def ramp(name, a, b, wide, storey, over, build="woodFloor", thick=0.14, posts=()
     return p, m, c
 
 
-def rail(name, a, b, z, storey, supports=None, posts=1.9, set_=None):
+def rail(name, a, b, z, storey, supports=None, posts=1.9, set_=None, shown=True):
     """The builders' guard: yellow posts, two rails and a toe board."""
-    l = math.dist(a, b); p = KIT.panel(name, "rail", "railing", ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z + 0.55), math.atan2(b[1] - a[1], b[0] - a[0]), 0, (l, 1.1, 0.06), storey, supports=supports, set=set_); m = p.mesh(None); n = max(1, round(l / posts))
+    l = math.dist(a, b); p = KIT.panel(name, "rail", "railing", ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z + 0.55), math.atan2(b[1] - a[1], b[0] - a[0]), 0, (l, 1.1, 0.06), storey, supports=supports, set=set_); m = p.mesh(None, not shown); n = max(1, round(l / posts))
     for i in range(n + 1): x = min(max(-l / 2 + l * i / n, -l / 2 + 0.03), l / 2 - 0.03); m.box((x - 0.025, -0.025, -0.55), (x + 0.025, 0.025, 0.55), YELLOW, "z-")
     for z0, z1 in ((0.44, 0.49), (-0.06, -0.01)): m.box((-l / 2, -0.02, z0), (l / 2, 0.02, z1), YELLOW, "x- x+")
     m.box((-l / 2, -0.012, -0.55), (l / 2, 0.012, -0.4), LUMBER, "x- x+ z-")
@@ -131,7 +131,7 @@ def shafts():
         for i, (x0, y0, x1, y1) in enumerate(LIFTS):
             c = (x0 + x1) / 2
             ROOM.partition(f"lift{i}.{k}.front", (x1 + 0.2, y1 + 0.1), (x0 - 0.2 if i == 0 else x0 - 0.35, y1 + 0.1), Z[k], top, k if k > 1 else 0, [{"at": x1 + 0.2 - c, "wide": 1.3, "high": 2.3}], thick=0.2, build="concrete", kind="wall", looks=ROUGH, supports=carriers(k, [(c, y1 + 0.4)]))
-            if k > 1: rail(f"lift{i}.{k}.bar", (c + 0.62, y1 + 0.05), (c - 0.62, y1 + 0.05), Z[k], k, carriers(k, [(c, y1 + 0.4)]))
+            if k > 1: rail(f"lift{i}.{k}.bar", (c + 0.62, y1 + 0.05), (c - 0.62, y1 + 0.05), Z[k], k, carriers(k, [(c, y1 + 0.4)]), shown=False)
         for tag, a, b in (("w", (10.8, -20.1), (17.3, -20.1)), ("n", (10.9, -17.0), (10.9, -20.0)), ("m", (14.05, -20.0), (14.05, -17.0)), ("s", (17.2, -20.0), (17.2, -17.0))):
             ROOM.partition(f"lift.{k}.{tag}", a, b, Z[k], top, k if k > 1 else 0, thick=0.2, build="concrete", kind="wall", looks=ROUGH, step=7, supports=carriers(k, [((a[0] + b[0]) / 2 + (0.5 if tag == "s" else -0.5 if tag == "n" else 0), (a[1] + b[1]) / 2 - (0.5 if tag == "w" else 0))]) if tag != "m" else carriers(k, [(14.05, -16.6)]))
 
@@ -237,7 +237,7 @@ def edges():
             c = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); rail(f"slot{k}.{i}", a, b, Z[k], k, carriers(k, [c]))
     x0, y0, x1, y1 = wellhole(OPEN, 1, 2)
     for k in range(2, 8):
-        for i, (a, b) in enumerate((((x0 - 0.06, y0), (x0 - 0.06, y1 - 1.3)), ((x1 + 0.06, y1 - 1.3), (x1 + 0.06, y0)), ((x1, y0 - 0.06), (x0, y0 - 0.06)))): rail(f"open{k}.{i}", a, b, Z[k], k, carriers(k, [((a[0] + b[0]) / 2 + (-0.4, 0.4, 0)[i], (a[1] + b[1]) / 2 - (0, 0, 0.4)[i])]))
+        for i, (a, b) in enumerate((((x0 - 0.06, y0), (x0 - 0.06, y1 - 1.3)), ((x1 + 0.06, y1 - 1.3), (x1 + 0.06, y0)), ((x1, y0 - 0.06), (x0, y0 - 0.06)))): rail(f"open{k}.{i}", a, b, Z[k], k, carriers(k, [((a[0] + b[0]) / 2 + (-0.4, 0.4, 0)[i], (a[1] + b[1]) / 2 - (0, 0, 0.4)[i])]), shown=False)
     pts = [(33.3, -13.2), (33.0, -5.4), (32.9, 2.0), *CURVE[1:], (1.6, 26.95), (-6.5, 21.4), (-14.5, 16.0), (-16.7, 18.15), (-22.4, 14.2), (-27.9, 10.25), (-27.9, 9.0)]
     n = 0
     for a, b in zip(pts, pts[1:]):
@@ -246,9 +246,9 @@ def edges():
             p, q = [tuple(a[j] + (b[j] - a[j]) * t for j in (0, 1)) for t in (i / m, (i + 1) / m)]; d = ((q[0] - p[0]), (q[1] - p[1])); e = math.hypot(*d); o = (-d[1] / e * 0.1, d[0] / e * 0.1); p, q = (p[0] + o[0], p[1] + o[1]), (q[0] + o[0], q[1] + o[1])
             rail(f"terrace.{n}", p, q, Z[3], 3, carriers(3, [((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)])); n += 1
     x0, y0, x1, y1 = DROP
-    for i, (a, b) in enumerate((((x0, y0 - 0.06), (x1, y0 - 0.06)), ((x1 + 0.06, y1), (x1 + 0.06, 3.6)), ((x1, y1 + 0.06), (x0, y1 + 0.06)), ((x0 - 0.06, y0), (x0 - 0.06, y1)))): rail(f"drop.{i}", a, b, Z[1], 1, carriers(1, [((a[0] + b[0]) / 2 + (0, 0.4, 0, -0.4)[i], (a[1] + b[1]) / 2 + (-0.4, 0, 0.4, 0)[i])]))
+    for i, (a, b) in enumerate((((x0, y0 - 0.06), (x1, y0 - 0.06)), ((x1 + 0.06, y1), (x1 + 0.06, 3.6)), ((x1, y1 + 0.06), (x0, y1 + 0.06)), ((x0 - 0.06, y0), (x0 - 0.06, y1)))): rail(f"drop.{i}", a, b, Z[1], 1, carriers(1, [((a[0] + b[0]) / 2 + (0, 0.4, 0, -0.4)[i], (a[1] + b[1]) / 2 + (-0.4, 0, 0.4, 0)[i])]), shown=False)
     for k in range(4, 8):
-        x0, y0, x1, y1 = RISER; rail(f"riser{k}", (x0 - 0.06, y1), (x0 - 0.06, y0), Z[k], k, carriers(k, [(x0 - 0.4, (y0 + y1) / 2)]))
+        x0, y0, x1, y1 = RISER; rail(f"riser{k}", (x0 - 0.06, y1), (x0 - 0.06, y0), Z[k], k, carriers(k, [(x0 - 0.4, (y0 + y1) / 2)]), shown=False)
 
 
 def ways():
@@ -284,7 +284,7 @@ def ways():
     foot, head = (19.3, 2.5, Z[0]), (25.0, 2.5, Z[1])
     ROOM.stairs("dropstair", foot, head, 1.5, 0, "steel#8e9396@0.25", under=DARK, open_sides=(1,), build="steelDeck", stringer=DARK, rail={"top": YELLOW, "bars": YELLOW, "steel": True}, steps=23)
     # Boards from the slabs down to the gravel, where the ground is not quite there.
-    for name, a, b, wide in (("sill.w", (-9.4, -20.4), (-9.4, -16.0), 2.4), ("sill.s", (25.4, -17.6), (25.4, -13.25), 1.8), ("sill.n", (-29.6, 13.7), (-26.5, 11.45), 1.6)):
+    for name, a, b, wide in (("sill.w", (-10.1, -20.4), (-10.1, -16.0), 2.4), ("sill.s", (25.4, -17.6), (25.4, -13.25), 1.8), ("sill.n", (-29.6, 13.7), (-26.5, 11.45), 1.6)):
         p, m, _ = ramp(name, (*a, land(*a) + 0.03), (*b, Z[2]), wide, 0 if name != "sill.w" else 0, PLY, thick=0.12, need=0)
 
 
@@ -292,7 +292,7 @@ def backfill():
     """Gravel put back over the trench round the lowest storeys. What you see is the ground as it was; what you stand on is this."""
     n = 0
     for x0, y0, x1, y1 in ((-28.2, -21.8, 3.7, -16.1), (-3.55, -16.1, 3.55, -14.9), (3.4, -32.0, 23.6, -26.6), (-2.6, -32.0, 3.4, -21.8), (23.6, -32.0, 29.2, -21.0), (23.6, -21.0, 37.6, -17.2), (23.6, -17.2, 37.6, -13.4), (-39.0, -21.8, -33.4, 5.0), (-33.4, -21.8, -28.2, -12.9), (-33.4, -0.7, -28.1, 5.0), (-34.0, 5.0, -28.1, 13.6), (-13.6, 17.2, -3.4, 25.6), (37.6, -17.0, 42.4, 14.5)):
-        nx, ny = max(1, round((x1 - x0) / 3.6)), max(1, round((y1 - y0) / 3.0))
+        nx, ny = max(1, round((x1 - x0) / 5.4)), max(1, round((y1 - y0) / 4.0))
         for i in range(nx):
             for j in range(ny):
                 q = [(x0 + (x1 - x0) * u / nx, y0 + (y1 - y0) * v / ny) for u, v in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))]
