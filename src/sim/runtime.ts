@@ -9,8 +9,10 @@ import type { Posture, TrucePose } from './mission.ts';
 import { Button, type Vec3 } from '../shared/types.ts';
 import { spawn } from './army.ts';
 import { bandGroup, orderGroup } from './bands.ts';
+import { habitOf } from './habits.ts';
+import type { HabitId } from '../shared/habits.ts';
 import { startHerd, stopHerd } from './herd.ts';
-import { openCourse, removePiece, startPiece, sweepOff } from './heave.ts';
+import { openCourse, openPiece, removePiece, startPiece, sweepOff } from './heave.ts';
 import { explode, wound } from './combat.ts';
 import type { Game } from './index.ts';
 import type { Action, Area, MissionContext } from './mission.ts';
@@ -70,6 +72,9 @@ export class Runtime implements MissionContext {
   }
   nearest(at: Vec3 | string) {
     return nearest(this.g, this.g.point(at));
+  }
+  habit(id: HabitId) {
+    return habitOf(this.g, id).share;
   }
   person(id: string) {
     return this.g.s.people.find((h) => h.id === id);
@@ -232,7 +237,7 @@ export class Runtime implements MissionContext {
         dist(p.position, pos) < (def.radius ?? 2) ** 2 &&
         !world.covered(pos[0], pos[1] + 1, pos[2], ...p.position) &&
         // Work takes as long as it takes. acts.ts counts it.
-        (def.work ? true : this.activate(i, apply))
+        (def.work || def.hold ? true : !def.heavy && this.activate(i, apply))
       )
         return true;
     }
@@ -308,8 +313,9 @@ export class Runtime implements MissionContext {
       if (action.way) startHerd(g, action.herd, action.way.map((at) => g.point(at)), action);
       else stopHerd(g, action.herd);
     } else if ('piece' in action) {
-      if (action.do !== 'remove') startPiece(g, action.piece, action.in, action.do === 'then');
-      else removePiece(g, action.piece);
+      if (action.do === 'open' || action.do === 'shut') openPiece(g, action.piece, action.do === 'open' ? 1 : 0);
+      else if (action.do === 'remove') removePiece(g, action.piece);
+      else startPiece(g, action.piece, 'in' in action ? action.in : undefined, action.do === 'then');
     } else if ('gaze' in action) {
       const state = g.world.course!.state;
       if (action.gaze) state.gaze = action.gaze;

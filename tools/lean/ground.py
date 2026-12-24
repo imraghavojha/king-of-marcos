@@ -1,5 +1,5 @@
-# Packs the harvested ground pictures as BC1 with mip levels, one file. Every machine with a desktop graphics chip reads BC1.
-# python3 tools/lean/ground.py refs/perf/pass6/data
+# Packs the harvested ground pictures as BC1 with mip levels, one file a tile. Every machine with a desktop graphics chip reads BC1.
+# python3 tools/lean/ground.py <folder with ground_*.jpg> assets/built/lean/ground [far]
 import json, re, struct, sys, glob
 import numpy as np
 from PIL import Image
@@ -14,10 +14,16 @@ def bc1(a):
     un = lambda e: np.stack([(e >> 11) * 255 / 31, ((e >> 5) & 63) * 255 / 63, (e & 31) * 255 / 31], 1).astype(np.float32); p0, p1 = un(e0), un(e1)
     pal = np.stack([p0, p1, (2 * p0 + p1) / 3, (p0 + 2 * p1) / 3], 1); i = ((b[:, :, None] - pal[:, None]) ** 2).sum(3).argmin(2).astype(np.uint32); i[e0 == e1] = 0
     bits = (i << (np.arange(16, dtype=np.uint32) * 2)).sum(1).astype(np.uint32); return np.stack([e0 | (e1 << 16), bits], 1).astype('<u4').tobytes()
-tiles = sorted(fs); size = Image.open(fs[tiles[0]]).size[0]; levels = []; s = size
-while s >= 4: levels.append(s); s //= 2
-out = [[] for _ in levels]
-for k in tiles:
-    im = Image.open(fs[k]).convert('RGB')
-    for n, s in enumerate(levels): out[n].append(bc1(np.asarray(im if s == size else im.resize((s, s), Image.BOX))))
-data = b''.join(b''.join(l) for l in out); open(d + '/ground.bc1', 'wb').write(data); json.dump({'size': size, 'levels': len(levels), 'tiles': tiles}, open(d + '/ground.json', 'w')); print(len(tiles), 'tiles', size, len(levels), 'levels', round(len(data) / 1e6, 1), 'MB')
+# One file a tile, every level after the other, and a list of what there is.
+import gzip, os
+from concurrent.futures import ProcessPoolExecutor
+out = sys.argv[2]; end = '.far' if 'far' in sys.argv[3:] else '.bc1'
+def one(k):
+    im = Image.open(fs[k]).convert('RGB'); size = im.size[0]; s = size; b = []
+    while s >= 4: b.append(bc1(np.asarray(im if s == size else im.resize((s, s), Image.BOX)))); s //= 2
+    open(f'{out}/{k[0]}_{k[1]}{end}', 'wb').write(gzip.compress(b''.join(b), 6)); return size, len(b)
+if __name__ == '__main__':
+    os.makedirs(out, exist_ok=True)
+    with ProcessPoolExecutor(3) as pool: done = list(pool.map(one, sorted(fs)))
+    have = lambda end: sorted(f[:-len(end)] for f in os.listdir(out) if f.endswith(end))
+    json.dump({'fine': {'size': 1024, 'levels': 9, 'tiles': have('.bc1')}, 'far': {'size': 256, 'levels': 7, 'tiles': have('.far')}, 'streets': have('.streets')}, open(out + '/index.json', 'w')); print(len(done), 'tiles', done[0], round(sum(os.path.getsize(f'{out}/{f}') for f in os.listdir(out)) / 1e6, 1), 'MB')

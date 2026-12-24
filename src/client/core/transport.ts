@@ -1,4 +1,4 @@
-import { encodeInput, MAX_INPUT_FRAMES, PROTOCOL, SnapshotDecoder, type TimedInput } from '../../shared/codec.ts';
+import { encodeInput, MAX_INPUT_FRAMES, PROTOCOL, SnapshotDecoder, type StatePacket, type TimedInput } from '../../shared/codec.ts';
 import type { CharacterId, InputFrame, PlayerId, PlayerState, SessionConfig, SimEvent, Snapshot, Transport, VehicleState } from '../../shared/types.ts';
 import { Playout } from './net-playout.ts';
 import { CLOSE_REFUSED, normalizeCode, type Hello, type Refusal, type RosterEntry, type ServerText, type Welcome } from './net-protocol.ts';
@@ -41,6 +41,7 @@ export interface ConnectOptions {
   character?: CharacterId;
   mission?: string;
   difficulty?: 'easy' | 'regular' | 'hard';
+  habits?: number[];
   /** From lastRoom(), to come back as the same player after a reload. */
   token?: string;
 }
@@ -55,7 +56,11 @@ export interface NetTransport extends Transport {
   readonly self: PlayerState | null;
   /** The vehicle this player sits in, equally fresh. */
   readonly vehicle: VehicleState | null;
+  /** The newest packet as it came. `self` belongs to it, and so must the ground he is predicted on. */
+  readonly newest: StatePacket | null;
   readonly stats: { bytesDown: number; packets: number; bytesUp: number; delayTicks: number; viewTick: number };
+  /** Where the picture stands between the last two snapshots, 0 to 1. */
+  blend(now?: number): number;
   onStatus(listener: (status: NetStatus, reason?: Refusal | 'unreachable') => void): void;
   onRoster(listener: (roster: RosterEntry[]) => void): void;
   /**
@@ -112,6 +117,7 @@ class NetClient implements NetTransport {
   roster: RosterEntry[] = [];
   self: PlayerState | null = null;
   vehicle: VehicleState | null = null;
+  newest: StatePacket | null = null;
   readonly ready: Promise<void>;
   private url: string;
   private options: ConnectOptions;
@@ -148,6 +154,7 @@ class NetClient implements NetTransport {
 
   get stats() { return { ...this.counts, delayTicks: this.playout.delay, viewTick: this.playout.viewTick(performance.now()) }; }
 
+  blend(now = performance.now()) { return this.playout.blend(now); }
   send(input: InputFrame) {
     if (this.status === 'closed') return;
     const now = performance.now();
@@ -182,7 +189,7 @@ class NetClient implements NetTransport {
   private open() {
     const hello: Hello = {
       t: 'hello', protocol: PROTOCOL, action: this.token ? 'resume' : this.code ? 'join' : 'create', code: this.code || undefined,
-      token: this.token || undefined, name: this.options.name, character: this.options.character, mission: this.options.mission, difficulty: this.options.difficulty,
+      token: this.token || undefined, name: this.options.name, character: this.options.character, mission: this.options.mission, difficulty: this.options.difficulty, habits: this.options.habits,
     };
     let socket: WebSocket;
     try { socket = new WebSocket(this.url); } catch { this.finish('unreachable'); return; }
@@ -235,6 +242,7 @@ class NetClient implements NetTransport {
       const rtt = ((Math.round(now) - packet.echo.stamp) & 0xffff) - packet.echo.held;
       if (rtt >= 0 && rtt < 5000) this.latencyMs += (rtt - this.latencyMs) * (this.latencyMs ? 0.1 : 1);
     }
+    this.newest = packet;
     this.self = packet.players.find((p) => p.id === this.playerId) ?? null;
     this.vehicle = packet.vehicles?.find((v) => v.id === this.self?.vehicle) ?? null;
     if (this.self) { const done = this.self.ackSeq; while (this.frames.length && this.frames[0].seq <= done) this.frames.shift(); }

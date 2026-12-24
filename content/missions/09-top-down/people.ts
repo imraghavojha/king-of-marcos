@@ -2,10 +2,11 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import { spawn } from '../../../src/sim/army.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim, unit } from '../../../src/sim/state.ts';
-import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, flat, inTower, levels, NET, nets, spot, storey, TO, floorOf } from './places.ts';
+import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
+import { areas, flat, FURNITURE, inTower, levels, NET, nets, spot, storey, TO, floorOf } from './places.ts';
 import { blow, taken } from './cloth.ts';
 import { highest, hurl, living, lowest, standing, warned } from './tower.ts';
+import { leaning, settled } from './lean.ts';
 import { lines } from './lines.ts';
 
 // Who lives here, as far as it needs more than a group in the act.
@@ -22,6 +23,19 @@ export function empty(c: C) {
   }
 }
 
+/**
+ * Whoever thinks he has seen something walks over to look. The engine remembers four ways for that, and with a fifth man they
+ * all work out theirs again on every step. A hundred and eighty in ranks see a lot, so four go and the others only look.
+ */
+export function curious(c: C) {
+  const { lures } = host(c).s, walks = (l: (typeof lures)[number]) => l.goes || l.stage === 'back' || l.stage === 'look';
+  if (lures.length < 4) return;
+  let going = 0;
+  for (const l of lures) if (walks(l) && ++going > 4 && (l.stage === 'hear' || l.stage === 'stare')) l.goes = false;
+  // Each of the four has a way of his own if they come first.
+  lures.sort((p, q) => Number(walks(q)) - Number(walks(p)));
+}
+
 // ---- Climbers. They come up the outside, hand over hand, and can be shot off it. The nets catch them.
 const PACE = 1.25;
 export function climbers(c: C) {
@@ -29,10 +43,10 @@ export function climbers(c: C) {
   let up = 0;
   const own = a.groups.indexOf('climbers');
   for (let i = 0; i < v.count; i++) {
+    if (a.group[i] !== own) continue;
     const key = 'climb/' + v.id[i], net = nets[(n[key] ?? 0) - 1];
     if (!net) continue;
-    // Numbers are given out again. A newcomer must not inherit a dead man's place on the net.
-    if (a.group[i] !== own || !(a.hp[i] > 0)) {
+    if (!(a.hp[i] > 0)) {
       delete n[key];
       delete n[key + '/t'];
       continue;
@@ -59,7 +73,7 @@ export function climbers(c: C) {
   // Only to a floor somebody is on or will come through, and never to one that is about to go.
   const low = lowest(c), high = highest(c);
   if (low > 9 || high < 4 || c.intensity > 0.75) return;
-  const open = nets.filter((k) => k.level >= low - 1 && k.level <= high + 1 && !(k.level === 8 && warned(c, 4)) && !(k.level === 6 && warned(c, 5)));
+  const open = nets.filter((k) => !(k.level === 8 && !settled(c)) && k.level >= low - 1 && k.level <= high + 1 && !(k.level === 8 && warned(c, 4)) && !(k.level === 6 && warned(c, 5)));
   n['climb/next'] = c.tick + 30 * (11 - Math.min(4, c.players.length));
   if (!open.length || v.count >= v.id.length - 1) return;
   const net = open[(n['climb/sent'] ?? 0) % open.length], unit = (n['climb/sent'] ?? 0) % 4 === 3 ? 'hookman' : 'climber';
@@ -94,7 +108,7 @@ export function guard(c: C) {
   // Wherever the floor has taken them, he has found another way by the time they look round.
   const friend = standing(c)[0];
   if (friend && mark(c, 'guard/tick')) n['guard/lost'] = 0;
-  if (friend && since(c, 'guard/follows') > 0 && since(c, 'guard/hangs') < 0) {
+  if (friend && leaning(c) < 0 && since(c, 'guard/follows') > 0 && since(c, 'guard/hangs') < 0) {
     const far = Math.abs(p.position[1] - friend.position[1]) > 6;
     n['guard/lost'] = far ? (n['guard/lost'] ?? 0) + 1 : 0;
     if (n['guard/lost'] > 150 && friend.stance === 'stand') {
@@ -154,7 +168,7 @@ export function banner(c: C) {
 }
 
 // ---- Running away, one after the other and the last row first. Sixty men who turn at the same moment run into each other.
-const RUN: Record<string, number> = { front: 1.6, ranks: 1.2, bridge: 5, climbers: 6 };
+const RUN: Record<string, number> = { front: 1.6, ranks: 1.2, bridge: 5, climbers: 6, saws: 6, 'life/listener/0': 6 };
 const FLEE = 7;
 export function run(c: C, ...groups: string[]) {
   for (const id of groups) mark(c, 'run/' + id);
@@ -174,6 +188,12 @@ export function runners(c: C) {
       if (next < 0) break;
       c.counters['ran/' + v.id[next]] = 1;
       pose(g, next, 'flee');
+    }
+    // Any noise makes the engine put a running man back on guard. These have heard enough.
+    for (let i = 0; i < v.count; i++) {
+      if (a.group[i] !== code || !(a.hp[i] > 0) || !c.counters['ran/' + v.id[i]]) continue;
+      a.startle[i] = 0;
+      if (v.pose[i] !== FLEE) pose(g, i, 'flee');
     }
   }
 }
@@ -210,8 +230,32 @@ export function sidestep(c: C) {
   }
 }
 
-/** The sewers do not fight. They take the stairs that are farther from whoever has come in, one behind the other, and are gone. */
+/** Down one of the two stairs from any floor, at a run, and gone where nobody sees him any more. One pace of it for one man. True when he is out of the world. */
 const STAIRS = [-7.1, 1.1], SEW = 4.4 / 30;
+export function downstairs(c: C, i: number, k: string, stair: number) {
+  const n = c.counters, g = host(c), v = g.s.army.view, s = STAIRS[(n[k + '/stair'] ??= stair)];
+  const way: [number, number][] = [[s + 1, 1.7], [s + 0.95, 0], [s + 0.95, -7.4], [s - 0.95, -7.4], [s - 0.95, 0], [s - 2.5, 1.8]], at = Math.floor(n[k] ?? 0), [x, y] = inTower(v.x[i], v.z[i]);
+  // Whatever wakes them, they do not turn round.
+  if (v.pose[i] !== 4) pose(g, i, 'work');
+  if (at >= way.length) {
+    c.retire(v.id[i]);
+    return true;
+  }
+  const dx = way[at][0] - x, dy = way[at][1] - y, d = Math.hypot(dx, dy);
+  if (d < 0.35) {
+    n[k] = at + 1;
+    return false;
+  }
+  const [X, Z] = flat(x + (dx / d) * SEW, y + (dy / d) * SEW), h = g.world.groundHeight(X, Z, v.y[i] + 0.5);
+  v.yaw[i] = Math.atan2(v.x[i] - X, v.z[i] - Z);
+  v.x[i] = X;
+  v.z[i] = Z;
+  if (Math.abs(h - v.y[i]) < 0.8) v.y[i] = h;
+  v.anim[i] = anim.flee;
+  v.phase[i] = (v.phase[i] + 0.03) % 1;
+  return false;
+}
+/** The sewers do not fight. They take the stairs that are farther from whoever has come in, one behind the other, and are gone. */
 export function sewers(c: C) {
   const n = c.counters, g = host(c), a = g.s.army, v = a.view, code = a.groups.indexOf('sewers');
   if (code < 0 || since(c, 'five/seen') < 0) return;
@@ -219,31 +263,27 @@ export function sewers(c: C) {
     const p = living(c).find((p) => floorOf(p) === 5) ?? living(c)[0], x = p ? inTower(p.position[0], p.position[2])[0] : 0;
     n['five/stair'] = Math.abs(x - STAIRS[0]) > Math.abs(x - STAIRS[1]) ? 0 : 1;
   }
-  const s = STAIRS[n['five/stair']], way: [number, number][] = [[s + 1, 1.7], [s + 0.95, 0], [s + 0.95, -7.4], [s - 0.95, -7.4], [s - 0.95, 0], [s - 2.5, 1.8]];
   let order = 0;
   for (let i = 0; i < v.count; i++) {
     if (a.group[i] !== code || !(a.hp[i] > 0)) continue;
-    // Whatever wakes them, they do not turn round.
     if (v.pose[i] !== 4) pose(g, i, 'work');
     if (since(c, 'five/seen') < 0.6 + 0.55 * order++) continue;
-    const k = 'sew/' + v.id[i], at = Math.floor(n[k] ?? 0), [x, y] = inTower(v.x[i], v.z[i]);
-    if (at >= way.length) {
-      c.retire(v.id[i]);
-      return;
-    }
-    const dx = way[at][0] - x, dy = way[at][1] - y, d = Math.hypot(dx, dy);
-    if (d < 0.35) {
-      n[k] = at + 1;
-      continue;
-    }
-    const [X, Z] = flat(x + (dx / d) * SEW, y + (dy / d) * SEW), h = g.world.groundHeight(X, Z, v.y[i] + 0.5);
-    v.yaw[i] = Math.atan2(v.x[i] - X, v.z[i] - Z);
-    v.x[i] = X;
-    v.z[i] = Z;
-    if (Math.abs(h - v.y[i]) < 0.8) v.y[i] = h;
-    v.anim[i] = anim.flee;
-    v.phase[i] = (v.phase[i] + 0.03) % 1;
+    if (downstairs(c, i, 'sew/' + v.id[i], n['five/stair'])) return;
   }
+}
+
+/** The engine takes a table top for a floor and puts people on it, who then cannot get down. So they stand beside it. */
+export function tables(c: C) {
+  if (c.tick % 15) return;
+  const v = host(c).s.army.view;
+  eachSoldier(c, (i, X, Y, Z) => {
+    const level = storey(Y);
+    if (v.engine[i] || Y - levels[level - 1] < 0.35) return;
+    const [x, y] = inTower(X, Z), on = FURNITURE.find((q) => q.level === level && q.surface === 'wood')?.list.find(([a, b, , half]) => Math.abs(x - a) < half[0] + 0.1 && Math.abs(y - b) < half[2] + 0.1);
+    if (!on) return;
+    const beside = on[1] + (y > on[1] ? 1 : -1) * (on[3][2] + 0.45);
+    [v.x[i], v.y[i], v.z[i]] = spot(level, x, beside, 0.02);
+  });
 }
 
 /** Soldiers know nothing of the rubble that has come up in front of the steps, and would walk against it for ever. So its squares are taken off their map. */

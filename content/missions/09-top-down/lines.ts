@@ -1,5 +1,5 @@
 const say = (speaker: string, line: string) => ({ speaker, line });
-// Names of the four, and 'neighbour' for the night guard. 'driver' is his sister, over the radio and at the van.
+// Names of the four, and 'neighbour' for the night guard. 'driver' is his sister, over the radio and at the van. 'caller' is on the telephone on seven.
 export const lines = {
   // Roof
   see: say('raghav', 'They’re not aiming at us. They hit the flag.'),
@@ -15,12 +15,16 @@ export const lines = {
   bearer: say('mohit', 'Why would they hit their own guy? Oh. Oh, it’s the red.'),
   guard: say('neighbour', 'I’m on nights. Nobody told me it was over.'),
   coffee: say('neighbour', 'Last of the coffee. Go on, I’ve had six days of it.'),
+  sweeper: say('neighbour', 'You can leave that on. It’s been company.'),
+  candles: say('neighbour', 'They were on the cake upstairs. Didn’t seem right to leave them.'),
   sister: say('neighbour', 'She’s here? She drove here? In the van?'),
   idleKnock: say('raghav', 'He’s still knocking. Listen at the stairs.'),
-  desks: say('dhruv', 'They’ve stacked half an office on these stairs. Go across!'),
+  desks: say('dhruv', 'Stairs are blocked. And somebody’s boarded up the rest.'),
   groan: say('mohit', 'Guys? The floor just moved.'),
-  slide: say('raghav', 'Hold on to something!'),
+  slide: say('raghav', 'It’s going over. The whole side’s going over!'),
+  jump: say('dhruv', 'Up! Get up there and jump!'),
   alive: say('aadin', 'Everybody? Say something. Anything.'),
+  hold: say('caller', 'Oh, finally. I’ve been on hold since Wednesday. Is this Financial Aid?'),
   // Red cloth
   red: say('mohit', 'They throw at red. That’s a whole floor of red.'),
   cloth: say('raghav', 'Got one. Find me a window with something nasty under it.'),

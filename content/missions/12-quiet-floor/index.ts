@@ -1,6 +1,6 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, start, starts, structures, WEST } from './places.ts';
+import { areas, BROTHERS, deskOf, start, starts, structures, WEST, WICKS } from './places.ts';
 import { alarmed, copyistsLeft, ears } from './ears.ts';
 import { blind, gallery } from './blind.ts';
 import { door, indoors, out, readers, wayDown, wayUp } from './door.ts';
@@ -37,6 +37,8 @@ export default {
   structures,
   weapons: ['crossbow', 'knife', 'pumpShotgun', 'pistol'],
   objectives: [],
+  // Nobody rings anybody in here.
+  phone: false,
   setup: [
     { weather: 'fog', hour: 22.25 },
     { setProp: 'switch', active: false },
@@ -61,6 +63,7 @@ export default {
     { id: 'exit', at: 'exit', via: 'use', radius: 2.4, actions: [] },
     { id: 'breakIn', at: 'breakIn', via: 'use', radius: 2.2, actions: [] },
     { id: 'switch', at: 'switch', via: 'use', radius: 2.6, work: 1.5, actions: [cue('door/off')] },
+    ...WICKS.map(({ id, of }) => ({ id, at: deskOf(BROTHERS.find((b) => b.id === of)!), via: 'use' as const, radius: 1.7, actions: [cue('wick/out')] })),
     { id: 'list', at: 'list', via: 'use', radius: 2.6, work: 1.5, actions: [] },
     { id: 'names', at: 'bench', via: 'use', radius: 3.4, actions: [cue('names/read')] },
   ],
@@ -72,11 +75,7 @@ export default {
       beacon: (c) => (c.elapsed < 22 ? 'gallery' : 'north'),
       quiet: true,
       arrive: [{ setProp: 'names', active: false }, cue('film/pen')],
-      population: [
-        { id: 'walkers', kind: 'patrol', at: 'steps', count: [2, 2, 3, 3], units: ['lantern', 'levy'], contingent: 'lantern' },
-        { id: 'gatemen', kind: 'guard', at: 'seal', count: [2, 2, 3, 3], units: ['crossbowman', 'lantern'], contingent: 'lantern' },
-        { id: 'circle', kind: 'patrol', at: 'circle', count: [2, 2, 3, 4], units: ['lantern', 'levy'], contingent: 'lantern' },
-      ],
+      // Everybody out here has ears as well: see BROTHERS.
       beats: [
         house,
         { id: 'light', when: (c) => c.elapsed > 13, actions: [lines.light] },
@@ -101,7 +100,7 @@ export default {
     },
     {
       id: 'dark',
-      goal: 'The list',
+      goal: 'The list, seventh floor',
       region: ['high', 'low'],
       // The lower floors belong to the act before as well, so only standing up there begins it.
       enter: 'done',

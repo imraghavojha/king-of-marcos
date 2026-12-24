@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import floor from '../../content/missions/12-quiet-floor/index.ts';
-import { BLIND_WAY, areas } from '../../content/missions/12-quiet-floor/places.ts';
-import { alarmed, slot } from '../../content/missions/12-quiet-floor/ears.ts';
-import { LOCK } from '../../content/missions/12-quiet-floor/door.ts';
+import { BLIND_WAY, UP, areas } from '../../content/missions/12-quiet-floor/places.ts';
+import { alarmed, slot, sounds } from '../../content/missions/12-quiet-floor/ears.ts';
+import { LOCK, wayUp } from '../../content/missions/12-quiet-floor/door.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 
 // The rules of sound, in a building without walls. Every storey is a height, and people are held where they stand.
@@ -124,4 +124,47 @@ test('whoever leaves the way up is shown the doors again', () => {
   const g = start('quiet'), at = (p: Vec3) => { run(g, 0.2, p); return g.s.objective!.target!; };
   assert.ok(at([-396, 13, 20])[1] > 12);
   assert.deepEqual(at([-351, -3.7, 60]).map(Math.round), areas.north.center.map(Math.round));
+});
+
+test('walking is heard close by, running from far away', () => {
+  const heard = (speed: number) => {
+    const g = start();
+    const at = areas.north.center;
+    let reach = 0;
+    g.s.players[0].position = [...at];
+    g.s.players[0].velocity = [speed, 0, 0];
+    g.s.players[0].stance = 'stand';
+    for (const s of sounds({ g, players: g.s.players } as never)) reach = Math.max(reach, s.reach);
+    return reach;
+  };
+  assert.ok(heard(4.8) < 6 && heard(4.8) > 3);
+  assert.ok(heard(7.6) > 10);
+});
+
+test('the scribe keeps quiet for whoever comes quietly, even if a bell rang long ago, but not for a killer', () => {
+  const horn = (before: (g: Game) => void) => {
+    const g = start('dark');
+    before(g);
+    run(g, 0.5, FAR);
+    g.s.used.push('list');
+    run(g, 1, FAR);
+    return g.s.counters['boy/goes'] !== undefined;
+  };
+  assert.equal(horn(() => {}), false);
+  assert.equal(horn((g) => { g.s.counters.rings = 1; g.s.counters.relit = g.s.time - 60 * 30; }), false);
+  assert.equal(horn((g) => { g.s.counters.relit = g.s.time - 5 * 30; }), true);
+  assert.equal(horn((g) => { g.s.kills = 1; }), true);
+});
+
+test('whoever turns round on the stairs is not sent back to the front door', () => {
+  const at = (p: Vec3, counters: Record<string, number>) => wayUp({ counters, players: [{ health: 100, position: p }] } as never);
+  const [, rope2, rope3] = UP, counters: Record<string, number> = {};
+  at(UP[0], counters);
+  at(rope2, counters);
+  const half: Vec3 = [rope3[0], (rope2[1] + rope3[1]) / 2, rope3[2]];
+  // Half a stair up, down again, and up: always the same mark.
+  for (const p of [half, rope2, half, rope2]) assert.deepEqual(at(p, counters), rope3);
+  // On the next floor, and then all the way down: the stair beside him, not the entrance.
+  at(rope3, counters);
+  assert.notDeepEqual(at(rope2, counters), UP[0]);
 });

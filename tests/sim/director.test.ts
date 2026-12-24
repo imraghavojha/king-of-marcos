@@ -138,7 +138,7 @@ test('hard differs in coordination, a restart takes that away first, and one mor
 test('an author can narrow it down, and order one by hand', () => {
   const only = encounters(street({ pressure: { mobs: false, specials: false, bands: ['shields', 'engineers'], goals: ['hold', 'burn'] } }, 1, 4), 300);
   assert.ok(only.length > 5);
-  for (const x of only) assert.ok(['shields', 'engineers', 'none'].includes(x.band) && ['hold', 'burn'].includes(x.goal), `${x.band} ${x.goal}`);
+  for (const x of only) assert.ok(['shields', 'engineers', 'none'].includes(x.band) && ['hold', 'burn', 'leave'].includes(x.goal), `${x.band} ${x.goal}`);
   const g = street({ pressure: { every: [500, 500], mobs: false, specials: false } });
   encounters(g, 20);
   g.runtime.act({ encounter: { band: 'smoke', goal: 'burn' } });
@@ -186,4 +186,60 @@ test('a street full of people who live there does not silence the director', () 
     assert.ok(g.runtime.alive('director') <= 6, 'his share and no more');
   }
   assert.ok(sent > 0);
+});
+test('men on their way to a fight arrive, however much is being shot', () => {
+  const g = street({ pressure: { every: [500, 500], mobs: false, specials: false } });
+  g.s.director.next = 1e9;
+  g.runtime.act({ encounter: { band: 'smoke', goal: 'kill' } });
+  const p = g.s.players[0],
+    v = g.s.army.view;
+  let q = g.s.acts.squads.find((q) => q.hired);
+  for (let t = 0; t < 30 * 40 && !q?.awake; t++) {
+    p.health = 100;
+    // Somebody fires three times a second, and they hear it.
+    if (g.s.time % 10 === 0) for (let i = 0; i < v.count; i++) g.s.army.startle[i] = Math.max(g.s.army.startle[i], 4);
+    g.tick();
+    q ??= g.s.acts.squads.find((q) => q.hired);
+  }
+  assert.ok(q?.awake, 'still on the way after 40 s');
+});
+test('while they breathe nobody shoots at whoever is badly hurt, except on hard, and in a fight nobody is spared', () => {
+  const shots = (mood: 'rest' | 'build', difficulty: keyof typeof LEVELS) => {
+    const g = street({ pressure: { every: [500, 500], mobs: false, specials: false } }, 1, 3, difficulty);
+    for (const x of [-3, 0, 3]) g.runtime.act({ spawn: { unit: 'crossbowman', at: [x, 0, 50], count: 1, fixed: true } });
+    let n = 0;
+    for (let t = 0; t < 30 * 20; t++) {
+      Object.assign(g.s.acts, { mood, moodAt: g.s.time, restUntil: 1e9 });
+      g.s.acts.heat = {};
+      g.s.players[0].health = 25;
+      const { events } = g.tick();
+      // Whoever has drawn already lets go.
+      if (t > 30) n += events.filter((e) => e.type === 'projectile').length;
+    }
+    return n;
+  };
+  assert.equal(shots('rest', 'regular'), 0);
+  assert.ok(shots('rest', 'hard') > 0, 'hard');
+  assert.ok(shots('build', 'regular') > 0, 'build');
+});
+test('in open country they come from far down the road, never into the middle of the view', () => {
+  // Nothing to hide behind for 300 m.
+  const open = { ...areas, town: polygon([[-130, -130], [130, -130], [130, 130], [-130, 130]], 1.5, 3), gate: { center: [0, 0, -120] as Vec3, radius: 4 } };
+  const g = new Game(config(4, 2), { mission: arena({ start: [0, 0, 0], areas: open, acts: [act({ pressure: { mobs: false, specials: false } })] }), buildings: [building(wall([0, 1.5, -129], [2, 1.5, 0.1], { health: 1e9 }))], capacity: 1500 });
+  // One looks north, one looks south.
+  const [a, b] = g.s.players;
+  let came = 0;
+  for (let t = 0; t < 30 * 60; t++) {
+    a.yaw = g.s.kit[0].frame.yaw = 0;
+    b.yaw = g.s.kit[1].frame.yaw = Math.PI;
+    for (const p of g.s.players) p.health = 100;
+    g.s.acts.heat = {};
+    const { events } = g.tick();
+    for (const e of events) {
+      if (e.type !== 'mission' || !e.phase.startsWith('encounter/') || !e.at) continue;
+      came++;
+      for (const p of g.s.players) assert.ok(Math.hypot(e.at[0] - p.position[0], e.at[2] - p.position[2]) > 85, e.at.join());
+    }
+  }
+  assert.ok(came > 0);
 });

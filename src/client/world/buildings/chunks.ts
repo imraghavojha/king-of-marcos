@@ -9,19 +9,27 @@ export interface PanelSpec { build: BuildId; kind: Panel['kind']; center: Panel[
   slabs: readonly Slab[] }
 export interface Slab { x: number; z: number; cos: number; sin: number; w: number; d: number; top: number }
 
-export const SHAPES = ['block', 'rough', 'plate', 'shard'] as const;
+/**
+ * block: straight bars and sheets. rough: stone and concrete. board: wood, torn at both ends, grain along its length. flake: plaster, board
+ * and other skins with an uneven edge. shard: glass. brick: one brick or block. courses: some bricks that still hold together.
+ */
+export const SHAPES = ['block', 'rough', 'board', 'flake', 'shard', 'brick', 'courses'] as const;
 export type Shape = (typeof SHAPES)[number];
 /** Position and size in the panel's own space. */
 export interface Chunk { shape: Shape; x: number; y: number; z: number; w: number; h: number; d: number; spin: number; layer: number; tint: Tint; heavy: number }
 
-const raw = (l: { layer: number; tint: Tint }) => ({ layer: l.layer, tint: l.tint });
+type Skin = { layer: number; tint: Tint };
+const raw = (l: Skin): Skin => ({ layer: l.layer, tint: l.tint });
+/** Wood and wool that have been in a wall for years: greyer than new. */
+const aged = (l: Skin, by = 0.35, dark = 0.8): Skin => { const g = (l.tint[0] + l.tint[1] + l.tint[2]) / 3; return { layer: l.layer, tint: l.tint.map((v) => (v + (g - v) * by) * dark) as unknown as Tint }; };
+const STUD = aged(RAW.stud), OSB = aged(RAW.sheathing, 0.3, 0.78), WOOL = aged(RAW.wool, 0.45, 0.8), GLASS: Skin = { layer: layerOf('steel'), tint: [0.4, 0.49, 0.47] };
 
 /** Cuts a panel into the pieces its material breaks into. Together they fill the panel, so nothing jumps when they part. */
 export function cutPanel(p: PanelSpec, seed: number, detail: number): Chunk[] {
   const r = seeded(seed), flat = isFlat(p.kind), W = p.half[0], H = p.half[flat ? 2 : 1], T = p.half[flat ? 1 : 2], out: Chunk[] = [], family = FAMILY[p.build];
-  const area = 4 * W * H;
+  const area = 4 * W * H, fine = detail > 0.6;
   /** Rectangle in the plane, and a depth range from the outdoor face (0) to the indoor one (1). */
-  const add = (shape: Shape, x0: number, y0: number, x1: number, y1: number, d0: number, d1: number, l: { layer: number; tint: Tint }, heavy = 1, spin = 0) => {
+  const add = (shape: Shape, x0: number, y0: number, x1: number, y1: number, d0: number, d1: number, l: Skin, heavy = 1, spin = 0) => {
     for (const [a, b, c, e] of p.opening ? around([x0, y0, x1, y1], p.opening) : [[x0, y0, x1, y1]]) {
       const w = c - a, h = e - b, x = (a + c) / 2, y = (b + e) / 2;
       if (w < 0.03 || h < 0.03) continue;
@@ -38,30 +46,50 @@ export function cutPanel(p: PanelSpec, seed: number, detail: number): Chunk[] {
       for (let x = -W; x < W - 0.01;) { const w = Math.min((cw / detail) * (0.6 + r() * 0.8) * (bond && j % 2 && x === -W ? 0.5 : 1), W - x), to = W - x - w < cw * 0.2 ? W : x + w; make(x, y0, to, y1); x = to; }
     }
   };
+  /** Lumps of a few courses, and between them bricks that came out one by one. */
+  const bricks = (d0: number, d1: number, heavy: number) => grid(0.46, 0.225, true, (a, b, c, d) => {
+    if (!fine || r() < 0.6) { add('courses', a, b, c, d, d0, d1, p.outer, heavy); return; }
+    const n = Math.max(1, Math.round((c - a) / 0.215)), w = (c - a) / n, h = (d - b) / 3;
+    for (let j = 0; j < 3; j++) for (let k = 0; k < n; k++) add('brick', a + k * w, b + j * h, a + (k + 1) * w, b + (j + 1) * h, d0, d1, p.outer, heavy);
+  });
+  /** Timber that snapped somewhere along its length. Now and then one half stays with the wall. */
+  const snapped = (every: number, d0: number, d1: number, keep = 0.88) => {
+    for (let x = -W + 0.05; x < W; x += every) { const at = H * (r() * 1.3 - 0.65); if (r() < keep) add('board', x, -H, x + 0.042, at, d0, d1, STUD, 1.3); if (r() < keep) add('board', x, at, x + 0.042, H, d0, d1, STUD, 1.3); }
+  };
   switch (family) {
-    case 'glass': grid(area > 3 ? 0.4 : 0.24, area > 3 ? 0.55 : 0.34, true, (a, b, c, d) => add('shard', a - r() * 0.05, b - r() * 0.08, c + r() * 0.09, d + r() * 0.05, 0.4, 0.6, { layer: layerOf('steel'), tint: [0.45, 0.52, 0.5] }, 0.4, r() * 6)); break;
+    case 'glass': grid(area > 3 ? 0.21 : 0.14, area > 3 ? 0.27 : 0.18, true, (a, b, c, d) => add('shard', a - r() * 0.02, b - r() * 0.03, c + r() * 0.03, d + r() * 0.02, 0.42, 0.58, GLASS, 0.5, r() * 6)); break;
     case 'masonry': {
-      const block = p.build === 'limestone' ? 0.62 : p.build === 'block' ? 0.45 : 0.4;
-      grid(block, block * 0.6, true, (a, b, c, d) => { if (T > 0.13 && r() < 0.55) { add('rough', a, b, c, d, 0, 0.55, p.outer, 2); add('rough', a, b, c, d, 0.55, 1, r() < 0.5 ? p.outer : RAW.mortar, 2); } else add('rough', a, b, c, d, 0, 1, p.outer, 2); });
+      if (p.build === 'brick') { if (T > 0.13) { bricks(0, 0.5, 2); grid(0.5, 0.34, true, (a, b, c, d) => { if (r() < 0.6) add('rough', a, b, c, d, 0.5, 1, RAW.mortar, 2); }); } else bricks(0, 1, 2); break; }
+      if (p.build === 'block') { grid(0.4, 0.2, true, (a, b, c, d) => add(r() < 0.66 ? 'brick' : 'rough', a, b, c, d, 0, 1, p.outer, 2.2)); break; }
+      grid(0.6, 0.36, true, (a, b, c, d) => { if (T > 0.13 && r() < 0.55) { add('rough', a, b, c, d, 0, 0.55, p.outer, 2.4); add('rough', a, b, c, d, 0.55, 1, r() < 0.5 ? p.outer : RAW.mortar, 2.4); } else add('rough', a, b, c, d, 0, 1, p.outer, 2.4); });
       break;
     }
     case 'concrete': grid(0.85, 0.75, false, (a, b, c, d) => add('rough', a, b, c, d, 0, 1, r() < 0.45 ? RAW.concrete : p.outer, 3)); for (let i = 0; i < Math.ceil(area * 0.5 * detail); i++) { const x = (r() * 2 - 1) * W, y = (r() * 2 - 1) * H * 0.4; add('block', x, y, x + 0.03, y + 0.7 + r() * 0.8, 0.46, 0.46 + 0.02 / (2 * T), RAW.rebar, 1); } break;
     case 'stud': {
-      if (p.build === 'studSiding') grid(1.5, 0.2, true, (a, b, c, d) => add('block', a, b, c, d, 0, 0.13, p.outer)); else grid(0.42, 0.26, true, (a, b, c, d) => add('rough', a, b, c, d, 0, p.build === 'studStucco' ? 0.14 : 0.38, p.outer, 1.6));
-      grid(0.75, 0.8, false, (a, b, c, d) => add('plate', a, b, c, d, 0.9, 1, p.inner, 0.7));
-      for (let x = -W + 0.05; x < W; x += 0.42) add('block', x, -H, x + 0.04, H * (r() < 0.4 ? 0.1 : 1), 0.4, 0.88, RAW.stud);
-      grid(0.55, 1.2, false, (a, b, c, d) => { if (r() < 0.55 * detail) add('plate', a, b, c, d, 0.42, 0.85, RAW.wool, 0.25); });
+      if (p.build === 'studSiding') grid(1.5, 0.2, true, (a, b, c, d) => add('board', a, b, c, d, 0, 0.13, p.outer));
+      else if (p.build === 'studBrick') bricks(0, 0.38, 1.8);
+      else if (p.build === 'studStone') grid(0.42, 0.26, true, (a, b, c, d) => add('rough', a, b, c, d, 0, 0.38, p.outer, 2));
+      else grid(0.5, 0.4, true, (a, b, c, d) => add('flake', a, b, c, d, 0, 0.14, p.outer, 1.4));
+      grid(1, 0.85, false, (a, b, c, d) => { if (r() < 0.4 * detail) add('flake', a, b, c, d, 0.38, 0.44, OSB, 0.8); });
+      grid(0.62, 0.6, false, (a, b, c, d) => add('flake', a, b, c, d, 0.9, 1, p.inner, 0.8));
+      snapped(0.42, 0.42, 0.88);
+      grid(0.42, 0.7, false, (a, b, c, d) => { if (r() < 0.26 * detail) add('flake', a, b, c, d, 0.46, 0.8, WOOL, 0.25); });
       break;
     }
     case 'timber': {
-      grid(0.8, 0.7, false, (a, b, c, d) => { add('plate', a, b, c, d, 0, 0.14, p.outer, 0.8); if (r() < 0.6 * detail) add('plate', a, b, c, d, 0.15, 0.26, RAW.sheathing, 0.7); });
-      for (let x = -W + 0.05; x < W; x += 0.5) add('block', x, -H, x + 0.04, H * (r() < 0.4 ? 0 : 1), 0.28, 1, RAW.stud);
-      if (p.kind === 'floor') grid(1, 1, false, (a, b, c, d) => add('plate', a, b, c, d, 0.93, 1, p.inner, 0.6));
+      grid(0.6, 0.5, true, (a, b, c, d) => { add('flake', a, b, c, d, 0, 0.14, p.outer, 0.9); if (r() < 0.35 * detail) add('flake', a, b, c, d, 0.15, 0.24, OSB, 0.8); });
+      snapped(0.5, 0.28, 1);
+      if (p.kind === 'floor') grid(1.3, 0.24, true, (a, b, c, d) => add('board', a, b, c, d, 0.93, 1, p.inner, 0.7));
       break;
     }
-    case 'deck': grid(0.8, 0.8, false, (a, b, c, d) => add('rough', a, b, c, d, 0, 0.5, p.outer, 1.5)); grid(1.3, 1.2, false, (a, b, c, d) => add('plate', a, b, c, d, 0.85, 1, RAW.steel, 0.8)); break;
-    case 'sheet': grid(1.1, 1.2, false, (a, b, c, d) => add('plate', a, b, c, d, 0, 0.12, p.outer, 0.7)); for (let x = -W + 0.05; x < W; x += 1.2) add('block', x, -H, x + 0.05, H, 0.4, 0.9, RAW.steel); break;
-    case 'board': grid(p.kind === 'column' ? 1 : 0.55, 0.6, false, (a, b, c, d) => add(p.kind === 'column' ? 'block' : 'plate', a, b, c, d, 0, p.kind === 'partition' ? 0.12 : 1, p.outer, 0.7)); if (p.kind === 'partition') { grid(0.7, 0.7, false, (a, b, c, d) => add('plate', a, b, c, d, 0.88, 1, p.inner, 0.7)); for (let x = -W + 0.05; x < W; x += 0.5) add('block', x, -H, x + 0.04, H, 0.15, 0.85, RAW.stud); } break;
+    case 'deck': grid(0.8, 0.8, false, (a, b, c, d) => add('rough', a, b, c, d, 0, 0.5, p.outer, 1.8)); grid(1.3, 1.2, false, (a, b, c, d) => add('block', a, b, c, d, 0.85, 1, RAW.steel, 0.9)); break;
+    case 'sheet': grid(1.1, 1.2, false, (a, b, c, d) => add('block', a, b, c, d, 0, 0.12, p.outer, 0.8)); for (let x = -W + 0.05; x < W; x += 1.2) add('block', x, -H, x + 0.05, H, 0.4, 0.9, RAW.steel); break;
+    case 'board':
+      if (p.kind === 'column') { const at = H * (r() - 0.5); add('block', -W, -H, W, at, 0, 1, p.outer, 1.6); add('block', -W, at, W, H, 0, 1, p.outer, 1.6); for (let k = 0; k < 5; k++) { const x = -W + (2 * W * k) / 5, l = 0.12 + r() * 0.35; add('board', x, at - l * r(), x + Math.max(0.031, W * 0.34), at + l, k / 5, k / 5 + 0.2, p.outer); } break; }
+      if (p.build === 'woodDoor') { grid(0.17, 1.15, false, (a, b, c, d) => add('board', a, b, c, d, 0, 1, p.outer, 1)); break; }
+      grid(0.55, 0.5, true, (a, b, c, d) => add('flake', a, b, c, d, 0, p.kind === 'partition' ? 0.12 : 1, p.outer, 0.8));
+      if (p.kind === 'partition') { grid(0.6, 0.55, true, (a, b, c, d) => add('flake', a, b, c, d, 0.88, 1, p.inner, 0.8)); snapped(0.5, 0.15, 0.85); }
+      break;
     case 'metal': grid(p.kind === 'rail' ? 0.9 : 2, p.kind === 'rail' ? 0.35 : 1.6, false, (a, b, c, d) => add('block', a, b + (d - b) * (p.kind === 'rail' ? 0.8 : 0), c, d, 0, 1, p.outer, 1.4)); break;
   }
   return out;

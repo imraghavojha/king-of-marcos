@@ -64,5 +64,5 @@ Checks: `../quad-evans/check.sh quad-flowers -1.6,-27,3.6` after `model.py`.
 
 - The middle bay has no side walls on the river side, x -8.1 and 6.7, y 2.5 to 8.2, on both upper floors. From the roof of the wing one looks and walks in. Cloth hangs there now, which stops nobody.
 - The roof of the wing runs through the back of the poets' room, from 1.8 m over the floor down to 0.3 m. The chimney stands in front of it.
-- The west steps lead to a window. The door is 3.6 m north of them, with a sill of about 0.2 m; a walking player stops there and must hop.
+- The west steps lead to a window. The door is 3.6 m north of them, with a sill of about 0.2 m; a walking player stops there and must hop. That way is in `through.json`, with the door broken; `walks.json` ends at the foot of the sill.
 - Slabs meet at x -0.7. Exactly on such a joint `groundHeight` finds no floor and a player set down there falls through. The places are off the joint by some millimetres.

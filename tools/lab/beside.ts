@@ -9,8 +9,8 @@ import { basename, join, resolve } from 'node:path';
 import { chromium } from 'playwright';
 
 export interface Panel { image: string; text: string }
-interface Reference { file: string; at?: number; text: string; for?: string }
-interface Film { stills: { file: string; text: string }[]; build: string; tier: string; mission: string; moments: { tick: number }[]; rows: [number, number][] }
+interface Reference { file: string; at?: number; text: string; for?: string; /** The step of the big moment it is like. */ step?: string }
+interface Film { steps?: unknown[]; stills: { file: string; text: string }[]; build: string; tier: string; mission: string; moments: { tick: number }[]; rows: [number, number][] }
 
 /** Draws a page of pictures. No GPU and no turn needed. */
 async function draw(html: string, out: string, width: number) {
@@ -51,11 +51,13 @@ export async function beside(args: string[], project: string): Promise<number> {
     const own = existsSync(join(a, 'film.json')), mission = own ? read(a).mission : readdirSync(films).find((m) => m === a || m.startsWith(`${a.padStart(2, '0')}-`)), home = own ? a : mission && readdirSync(join(films, mission)).filter((f) => existsSync(join(films, mission, f, 'film.json'))).sort().map((f) => join(films, mission, f)).at(-1);
     if (!mission || !home) { console.error(`No film of ${a} yet. npm run lab -- film ${a}`); return 2; }
     const here = home, out = option('out') || join(here, 'beside.jpg'), { stills } = read(here), list = join(project, 'refs/references.json');
-    const refs = existsSync(list) ? ((JSON.parse(readFileSync(list, 'utf8')) as Record<string, Reference[]>)[mission.slice(0, 2)] ?? []) : [];
-    if (!refs.length) { console.error(`No references for ${mission}. Add some to refs/references.json`); return 2; }
+    const refs_ = existsSync(list) ? ((JSON.parse(readFileSync(list, 'utf8')) as Record<string, Reference[]>)[mission.slice(0, 2)] ?? []) : [];
+    if (!refs_.length) { console.error(`No references for ${mission}. Add some to refs/references.json`); return 2; }
     // Each reference says what kind of moment it is for. Otherwise in turn.
+    // A film of the big moment has references of its own, if somebody has chosen any.
+    const own_ = refs_.filter((r) => r.for === 'moment'), refs = read(here).steps && own_.length ? own_ : refs_.filter((r) => r.for !== 'moment');
     const used = new Set<number>(), take = (i: number) => { if (i >= 0) used.add(i); return i; };
-    const match = refs.map((r) => take(stills.findIndex((s, k) => !used.has(k) && r.for && s.text.includes(r.for)))).map((i) => (i >= 0 ? i : take(stills.findIndex((_, k) => !used.has(k)))));
+    const match = refs.map((r) => take(stills.findIndex((s, k) => !used.has(k) && (r.step ?? r.for) && s.text.includes(r.step ?? r.for!)))).map((i) => (i >= 0 ? i : take(stills.findIndex((_, k) => !used.has(k)))));
     // A short film has few pictures. The same one twice says nothing new.
     const rows = refs.flatMap((r, n): [Panel, Panel][] => {
       const i = match[n];

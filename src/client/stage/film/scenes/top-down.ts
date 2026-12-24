@@ -10,16 +10,16 @@ import { ending, opening, take } from '../compose.ts';
 // The roof in the tower's own metres: x to the hill, up from the roof, z away from the engines.
 const roof = { origin: spot(12, 0, 0), yaw: TO.engines };
 const on = (x: number, y: number, up: number): Vec3 => [x, up, -y];
-/** Where somebody has put down a coffee: on the coping, a hand from the edge. */
-const CUP = { x: -6.3, y: 15.52, up: 0.215 };
+/** Where somebody has put down a coffee: on the edge beam, from y 15.52 to 15.88 and 0.92 above the roof. */
+const CUP = { x: -6.3, y: 15.67, up: 0.921 }, EDGE = 15.88;
 /** Something hits the building, far down. Each time harder. The third one is too much for the cup. */
 const HITS = [0.9, 2.3, 3.5], KNOCK = [0.35, 0.7, 1.15], OVER = 4.05;
 
 /** January 5, on top of eleven floors. Somebody's coffee, and what makes it shake. */
 export const above = opening('Top Down', [
-  take(4.5, { from: on(-6.05, 15.02, 0.5), to: on(-6.08, 15.08, 0.47), look: on(CUP.x, CUP.y, 0.28), lookTo: on(CUP.x, CUP.y + 0.05, 0.27), lens: 'portrait', sharp: on(CUP.x, CUP.y, 0.3), range: 0.12, hand: 0.5 }),
+  take(4.5, { from: on(-6.05, 15.17, 1.206), to: on(-6.08, 15.23, 1.176), look: on(CUP.x, CUP.y, 0.986), lookTo: on(CUP.x, CUP.y + 0.05, 0.976), lens: 'portrait', sharp: on(CUP.x, CUP.y, 0.3), range: 0.12, hand: 0.5 }),
   // After it, over the edge. Three of them, and one arm is already on its way up.
-  take(2.6, { from: on(-6.5, 14.9, 1.75), to: on(-6.4, 15.75, 1.5), look: on(-3, 24, -14), lookTo: on(-2, 60, -36), lens: 40, lensTo: 30, hand: 1.6 }),
+  take(2.6, { from: on(-6.5, 15.3, 1.95), to: on(-6.4, 15.75, 1.5), look: on(-3, 24, -9), lookTo: on(-2, 60, -36), lens: 40, lensTo: 30, hand: 1.6 }),
   // And whoever is up here, with a red standard on the corner in front of them.
   take(3.4, { from: on(1.2, 7.4, 2.9), to: on(-2, 8.7, 2.15), look: on(-14, 9.9, 2.6), lens: 46, lensTo: 48, hand: 0.9 }),
 ], {
@@ -38,7 +38,8 @@ function coffee(root: T.Group): SetPiece {
   const sleeve = [[0.0322, 0.03], [0.0385, 0.092]].map(([x, y]) => new T.Vector2(x, y));
   const part = (g: T.BufferGeometry, m: T.Material, y = 0) => { const mesh = new T.Mesh(g, m); mesh.position.y = y; mesh.castShadow = mesh.receiveShadow = true; cup.add(mesh); return mesh; };
   const white = paint(0xe9e4d8, 0.8), card = paint(0x8f6a48, 0.95), dark = new T.MeshStandardNodeMaterial({ color: 0x1d0f08, roughness: 0.08 }), shine = new T.MeshStandardNodeMaterial({ color: 0x9a7152, roughness: 0.1 });
-  white.side = card.side = T.DoubleSide;
+  // Two-sided things dissolve close to the lens unless they say otherwise, and this one is all about being close.
+  white.side = card.side = T.DoubleSide; white.userData.nearFade = card.userData.nearFade = false;
   part(new T.LatheGeometry(profile, 48), white);
   part(new T.LatheGeometry(sleeve, 48), card);
   const level = part(new T.CircleGeometry(0.0368, 48), dark, 0.094); level.rotation.x = -Math.PI / 2;
@@ -58,8 +59,8 @@ function coffee(root: T.Group): SetPiece {
           const r = rings[ring++], size = 0.036 * (1 - u) + 0.002; r.visible = true; r.scale.set(size, size, 0.02 + 0.05 * KNOCK[i] * (1 - u));
         }
       });
-      const fall = Math.max(0, t - OVER), out = 0.032 * walk + 0.55 * fall;
-      cup.position.set(CUP.x + 0.0012 * shake, CUP.up + Math.abs(shake) * 0.0016 - 4.9 * Math.max(0, fall - 0.14) ** 2, -(CUP.y + out + 0.35 * fall ** 2));
+      const slid = Math.max(0, t - OVER), out = 0.032 * walk + 0.55 * slid, fall = Math.max(0, slid - (EDGE - CUP.y - 0.032 * walk) / 0.55);
+      cup.position.set(CUP.x + 0.0012 * shake, CUP.up + Math.abs(shake) * 0.0016 - 4.9 * Math.max(0, fall - 0.05) ** 2, -(CUP.y + out + 0.35 * fall ** 2));
       cup.rotation.set(-Math.min(1.4, fall * 6) - 5 * Math.max(0, fall - 0.24), 0.18 * walk, shake * 0.012);
       cup.visible = t < 6;
     },

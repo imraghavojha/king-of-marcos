@@ -196,7 +196,7 @@ class Car:
         # ---- roof
         roof = np.vstack([wstop[::-1], roofside, bltop[::-1], (bltop * [-1, 1, 1])[1:], roofside[::-1] * [-1, 1, 1], (wstop * [-1, 1, 1])[:-1]])
         m.panel(C['top'], roof, S.get('roofMat', 'paint'), 'body', gap=.0015, grid=.11)
-        m.panel(C['top'], roof, 'headliner', 'body', gap=.01, grid=.3, off=-.035, lip=0, flip=True, refine=1, detail=1)
+        m.panel(C['top'], roof, 'headliner', 'body', gap=.01, grid=.3, off=S.get('linerOff', -.035), lip=0, flip=True, refine=1, detail=1)
         for sx in (1, -1):  # drip rail
             m.sweep(roofside * [sx, 1, 1] + [0, .002, 0], [(-.006, -.004), (.006, -.004), (.006, .003), (-.006, .003)], 'rubber', detail=1)
         # ---- fender
@@ -246,18 +246,10 @@ class Car:
         for k, (tag, o, zf_, zr_) in enumerate(doors):
             nm = 'door' + tag + 'R'; m.part(nm, hinge(zf_, .7), (0, 1, 0)); loop = s.side(self.even(clean(o)))
             w = self.window(tag, o, zf_, zr_); win = s.side(self.even(w))
-            m.panel(C['section'], loop, S.get('sideMat', 'paint'), nm, holes=[win], gap=.0035, grid=.07, mirror=True, lip=.02, hole_lip=.045)
+            m.panel(C['section'], loop, S.get('sideMat', 'paint'), nm, holes=[win] + self.doorholes(tag, zf_, zr_), gap=.0035, grid=.07, mirror=True, lip=.02, hole_lip=.045)
             m.panel(C['section'], loop, 'plastic', nm, holes=[win], gap=.02, grid=.16, off=-.075, lip=.05, flip=True, refine=1, mirror=True, detail=1)
             self.glass('glass' + tag + 'R', C['section'], win, nm, mirror=True, trim=True)
-            xo = float(s.side([(zr_ - .13, S['handleY'])])[0][0]); hm = S.get('handleMat', 'trim')
-            n = s.normal(s.side([(zr_ - .13, S['handleY'])]))[0]
-            m.box([xo - .004, S['handleY'], zr_ - .15], [.003, .026, .085], 'trim', nm, r=.002, detail=1, mirror=True)
-            m.box([xo + .02, S['handleY'] + .006, zr_ - .15], [.008, .012, .075], hm, nm, r=.007, seg=2, detail=1, mirror=True)
-            # armrest, winder, inner handle
-            xi = xo - .11; ym = (belt + yrk) / 2 + .02; zm = (zf_ + zr_) / 2
-            m.box([xi - .02, ym, zm + .05], [.035, .022, .2], 'plastic', nm, r=.018, seg=2, detail=2, mirror=True)
-            m.box([xi + .012, ym - .16, zm], [.02, .06, .28], 'cloth', nm, r=.015, detail=2, mirror=True)
-            m.box([xi - .005, ym + .11, zf_ + .3], [.008, .014, .045], 'chrome', nm, r=.006, detail=2, mirror=True)
+            self.doorkit(nm, tag, o, zf_, zr_, w)
             # belt weatherstrip
             zl = np.linspace(w[:, 0].min() - .01, w[:, 0].max() + .01, 14)
             q = s.side(np.c_[zl, np.interp(zl, *self.sill(w)) - .004]); nn = s.normal(q)
@@ -278,6 +270,21 @@ class Car:
         return m
 
     # ------------------------------------------------ pieces
+    def doorholes(self, tag, zf_, zr_): return []
+
+    def doorkit(self, nm, tag, o, zf_, zr_, w):
+        """What is screwed to a door: handle, armrest, winder, inner handle."""
+        S, m, s = self.S, self.m, self.s; belt, yrk = S['belt'], S['rocker']
+        xo = float(s.side([(zr_ - .13, S['handleY'])])[0][0]); hm = S.get('handleMat', 'trim')
+        n = s.normal(s.side([(zr_ - .13, S['handleY'])]))[0]
+        m.box([xo - .004, S['handleY'], zr_ - .15], [.003, .026, .085], 'trim', nm, r=.002, detail=1, mirror=True)
+        m.box([xo + .02, S['handleY'] + .006, zr_ - .15], [.008, .012, .075], hm, nm, r=.007, seg=2, detail=1, mirror=True)
+        # armrest, winder, inner handle
+        xi = xo - .11; ym = (belt + yrk) / 2 + .02; zm = (zf_ + zr_) / 2
+        m.box([xi - .02, ym, zm + .05], [.035, .022, .2], 'plastic', nm, r=.018, seg=2, detail=2, mirror=True)
+        m.box([xi + .012, ym - .16, zm], [.02, .06, .28], 'cloth', nm, r=.015, detail=2, mirror=True)
+        m.box([xi - .005, ym + .11, zf_ + .3], [.008, .014, .045], 'chrome', nm, r=.006, detail=2, mirror=True)
+
     def even(self, p, step=.03):
         return resample(clean(p, 2e-3), step, True)
 

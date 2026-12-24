@@ -53,6 +53,17 @@ export interface SoldierPose {
 }
 
 /** Stable across snapshot reorderings. The first render after culling seeds both motion buffers. */
+/** A dead man at rest on ground that may still tip, break or go. */
+export interface Ride {
+  /** His place in the simulation when his body was last moved. */
+  at?: [number, number, number];
+  /** The finished pose, if the solver made it. A prepared pose is worked out again instead. */
+  bones?: Float32Array<ArrayBuffer>;
+  moving: boolean;
+  /** Fallen out of the world. */
+  gone: boolean;
+}
+
 export class Man implements SoldierPose {
   id: number;
   unit: number;
@@ -98,6 +109,8 @@ export class Man implements SoldierPose {
   pressZ = 0;
   pass = 0;
   squeeze = 0;
+  /** Share of his pixels left out while he stands between the lens and the player. */
+  veil = 0;
   flinch = 0;
   side = 0;
   push = 0;
@@ -112,6 +125,8 @@ export class Man implements SoldierPose {
   seatZ = 0;
   saved?: Float32Array;
   physics = false;
+  /** Where he lay when he came to rest, on missions whose ground moves. See Falls.ride. */
+  ride?: Ride;
   fall = '';
   reaction = 'hit_front';
   elapsed = 0;
@@ -238,6 +253,7 @@ export class Man implements SoldierPose {
     this.alive = anim !== death;
     if (this.alive) {
       this.frozen = false;
+      this.ride = undefined;
       if (!this.physics) this.dying = undefined;
     }
     if (this.staggerX || this.staggerZ) {
@@ -282,7 +298,8 @@ const FLINCH = act('flinch'),
   SHOUT = act('shout'),
   SHOVE = act('shove'),
   GRAB = act('grab'),
-  COWER = act('cower');
+  COWER = act('cower'),
+  POINT = act('point');
 
 function key(a: Uint32Array, o: number, clip: Clip, phase: number) {
   const f = clip.loop ? (phase - Math.floor(phase)) * clip.count : Math.min(1, Math.max(0, phase)) * (clip.count - 1);
@@ -476,7 +493,7 @@ export function pose(
       (Math.round(f * 235) << 24)
     : 0;
   a[o + 26] = near
-    ? (action ? 227 : reaction && anim === SHOUT ? 255 : charge ? Math.round(85 + 153 * Math.max(0, Math.sin(time * 4.1 + m.offset * 33))) : 0) |
+    ? (action ? 227 : reaction && (anim === SHOUT || anim === POINT) ? 255 : charge ? Math.round(85 + 153 * Math.max(0, Math.sin(time * 4.1 + m.offset * 33))) : 0) |
       ((l.boss ? Math.round(m.speech * 255) : seat === 5 ? Math.floor(90 + 80 * Math.sin(time * 18)) : 0) << 8)
     : 0;
   a[o + 21] = 0;

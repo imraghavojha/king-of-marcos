@@ -1,7 +1,9 @@
 // Takes the plants of a few places from a freshly built set and leaves the rest of town exactly as it is.
 // place.py draws from one long random sequence, so any change to the map moves nearly every plant. Run it into a staging folder, then:
 // node tools/models/vegetation/patch.mjs STAGED/vegetation assets/built/vegetation x0,x1,z0,z1 [x0,x1,z0,z1 ...]
+import { spawnSync } from 'node:child_process';
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
 
 const [from, to, ...boxes] = process.argv.slice(2), places = boxes.map((b) => b.split(',').map(Number));
@@ -28,3 +30,5 @@ put('instances.bin', gzipSync(Buffer.concat([head(live.magic, rows.length, trees
 put('roofs.bin', Buffer.from(new Int32Array(roofs).buffer)); put('cover.bin', gzipSync(Buffer.from(cells.buffer), { level: 6 }));
 for (const name of ['instances.bin', 'trunks.bin', 'roofs.bin', 'cover.bin']) renameSync(`${to}/${name}.part`, `${to}/${name}`);
 console.log({ trees: [live.trees, trees], all: [live.count, rows.length], roofs: [live.roofs.length / 3, roofs.length / 3] });
+// Nothing grows in a room, and the beds of the buildings come back.
+const last = spawnSync(process.execPath, ['--no-warnings', '--experimental-strip-types', fileURLToPath(new URL('planted.mjs', import.meta.url)), to], { stdio: 'inherit' }); process.exitCode = last.status ?? 1;

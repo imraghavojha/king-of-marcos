@@ -1,94 +1,113 @@
 import { ANIMS } from '../../../shared/constants.ts';
-import { clamp, type Score } from '../score.ts';
+import type { Vec3 } from '../../../shared/types.ts';
+import { areas, DOOR as HOME, HALVES, OUT, TRUCK, WAGONS, wagon } from '../../../../content/missions/11-last-mile/places.ts';
+import { clamp, mix, type Frame, type Score } from '../score.ts';
+
+type Car = Frame['s']['vehicles'][number];
+const heading = ([x, y, z, w]: readonly number[]) => Math.atan2(2 * (x * z + w * y), 1 - 2 * (x * x + y * y));
+/** Right, up and back from the middle of a car. */
+const on = (f: Frame, car: Car, x: number, y: number, z: number) => f.at(car.position, x, y, z, heading(car.rotation));
+const dead = ANIMS.indexOf('death');
+/** In front of her door, `out` metres towards the street and `side` to the right of whoever comes out. */
+const step = (out: number, side = 0, up = 0): Vec3 => [HOME.at[0] + HOME.out[0] * out - HOME.out[1] * side, HOME.at[1] - 1.05 + up, HOME.at[2] + HOME.out[1] * out + HOME.out[0] * side];
+
 export const lastMile: Score = (f) => {
-  for (const [area, role] of [
-    ['workshop', 'mechanic'],
-    ['loading', 'cook'],
-    ['cooler', 'owner'],
-  ]) {
-    if (f.m.setup?.some((a) => 'reward' in a && a.at === area))
-      f.actor(role, role, f.at(area, -0.76), role === 'mechanic' ? 'work' : 'wave', -0.74);
+  const { vehicles, soldiers } = f.s, truck = vehicles[0], eye = f.s.players[0]?.position ?? f.at('cooler');
+  const close = (p: Vec3 | readonly number[], r: number) => f.s.players.some((q) => Math.hypot(q.position[0] - p[0], q.position[2] - p[2]) < r) || Math.hypot(eye[0] - p[0], eye[2] - p[2]) < r;
+
+  // A pennon on every lance, so that you see them two bends ahead.
+  for (let i = 0; i < soldiers.count; i++) {
+    if (!(soldiers.flags[i] & 8) || soldiers.anim[i] === dead) continue;
+    const yaw = soldiers.yaw[i];
+    f.put('pennon' + soldiers.id[i], 'flag', f.at([soldiers.x[i], soldiers.y[i], soldiers.z[i]], 0.48, 1.11, 0.08, yaw), { yaw: yaw - 1.37, pitch: 0.075 * Math.sin(f.t * 5 + i), roll: 0.18, size: 0.6 });
   }
-  // Distinguish the rider from civilian traffic several bends ahead.
-  // The pennon travels on a mounted soldier and goes down with him.
-  const riders = f.s.soldiers;
-  for (let i = 0; i < riders.count; i++) {
-    if (!(riders.flags[i] & 8) || riders.anim[i] === ANIMS.indexOf('death')) continue;
-    const yaw = riders.yaw[i];
-    f.put('pennon' + riders.id[i], 'flag', f.at([riders.x[i], riders.y[i], riders.z[i]], 0.48, 1.11, 0.08, yaw), {
-      yaw: yaw - 1.37,
-      pitch: 0.075 * Math.sin(f.t * 5 + i),
-      roll: 0.18,
-      size: 1.04,
-    });
-  }
-  const sedan = f.s.vehicles.find((v) => v.kind === 'sedan');
-  // The driver can arrive in a replacement car. Keep the load by its
-  // catch after everyone gets out, even with the original sedan miles away.
-  const catchAt = f.at('latch');
-  const delivery =
-    f.from('Open the trunk') &&
-    f.s.vehicles.find((v) => v.health && Math.hypot(v.position[0] - catchAt[0], v.position[2] - catchAt[2]) < 3.4);
-  const active = delivery || f.s.vehicles.find((v) => v.occupants.length && v.health) || sedan;
-  if (f.is('Load the fuel') || f.recent('car/jerrycans', 0.71)) f.cargo = sedan;
-  if (delivery) f.cargo = delivery;
-  const car = active?.position ?? f.at('keys'),
-    [x, y, z, w] = active?.rotation ?? [0, 0, 0, 1];
-  const yaw = Math.atan2(2 * (x * z + w * y), 1 - 2 * (x * x + y * y)),
-    loaded = f.from('Take Thorpe or Aquarena');
-  for (const s of [-1, 1])
-    f.put(
-      'fuel' + s,
-      'can',
-      loaded ? f.at(car, s * 0.23, active?.kind === 'sedan' ? 0.99 : 0.51, 1.78, yaw) : f.at('loading', s * 0.24),
-      { yaw },
-    );
-  if (f.from('Get back behind wheels')) f.put('cold', 'cooler', f.at(car, 0.21, 0.61, 0.66, yaw), { yaw });
-  else f.put('cold', 'cooler', 'cooler', { ground: true });
-  if (f.is('Cross Hopkins under fire')) {
-    f.put('bed', 'loadingRamp', f.at('springboard', -21, 0, 4.4), { yaw: -1.36, ground: true });
-    f.actor('marshal', 'mechanic', f.at('springboard', -25, 0, 7.4), 'wave', 1.79, { ground: true });
-    if (f.recent('road/stone', 2.8)) f.light('stoneFire', f.at('engine', 0, 2.5), 1700, 12, 0xff7131);
-  }
-  if (f.is('Take Thorpe or Aquarena', 'Choose a crossing')) {
-    for (const [i, at] of ['highMarker', 'lowMarker'].entries()) {
-      f.put('way' + i, 'flag', at, { ground: true, yaw: 1.75, size: i ? 1.3 : 1.7 });
-      f.actor('guide' + i, i ? 'cook' : 'mechanic', f.at(at, 1.65), 'wave', -1.6, { ground: true });
+
+  // The bed of the truck: what was on it from the beginning, and what you put there.
+  const guest = f.s.props?.find((p) => p.id === 'her'), out = !!guest?.active;
+  if (truck) {
+    const yaw = heading(truck.rotation), back = (x: number, y: number, z: number) => on(f, truck, x, y, z);
+    if (truck.health > 0) {
+      const knock = f.age('trunk/knock'), beat = knock >= 0 && !out && knock % 1.4 < 0.5 ? Math.abs(Math.sin(knock * 21)) : 0, open = f.age('trunk/opens'), lid = open >= 0 ? clamp(open / 0.4) * (1 - clamp((open - 2.6) / 0.5)) : beat * 0.05;
+      f.put('hamper', 'hamper', back(0, 0.74 + beat * 0.012, 1.1), { yaw });
+      f.put('lid', 'hamperLid', back(0, 1.35 + beat * 0.02, 0.79), { yaw, pitch: -lid * 1.9 });
+      for (let n = 1; n <= 4; n++) if (!f.has(`cask/${n}/gone`) && !(n === casks(f) + 1 && f.recent('crew/lifts', 0.8))) f.put('cask' + n, 'cask', back(n % 2 ? -0.62 : 0.62, 0.74, n > 2 ? 2.05 : 1.45), { yaw: yaw + n, size: 0.8 });
+    }
+    // Over his head, and then where you are, or were.
+    const lift = f.age('crew/lifts'), n = casks(f);
+    if (lift >= 0 && lift < 0.8 && n < 4) f.put('thrown', 'cask', back(0.1, 1.9 + 1.1 * Math.sin(clamp(lift / 0.45) * 1.57), 1.6), { yaw: yaw + lift * 3, size: 0.8 });
+    const gone = Math.min(...[f.age('crew/hits'), f.age('crew/misses')].filter((a) => a >= 0).concat(99));
+    if (gone < 1.2) {
+      const from = back(0.1, 2.6, 2.4), to = back(0, 0.2, 9 + gone * 9), u = clamp(gone / 0.45), p = mix(from, to, u);
+      f.put('thrown', 'cask', [p[0], p[1] + Math.sin(u * 3.14) * 1.1, p[2]], { yaw, pitch: gone * 9, roll: 1.57, size: 0.8 });
+      if (u === 1) f.put('burst', 'dust', to, { size: 1.6 * clamp((1.2 - gone) * 2) });
     }
   }
-  if (sedan && active === sedan && f.has('car/bumper')) {
-    const drop = clamp(f.age('car/bumper') / 0.9);
-    const shake = 0.025 * Math.sin(f.t * 26);
-    f.put('tin', 'looseBumper', f.at(car, 0, 0.43 - drop * 0.18 + shake, 2.47, yaw), {
-      yaw,
-      roll: drop * 0.23 + shake,
-    });
-    if (drop === 1 && Math.hypot(sedan.velocity[0], sedan.velocity[2]) > 9 && Math.sin(f.t * 40) > 0.38)
-      f.put('scrape', 'flash', f.at(car, -0.88, 0.06, 2.61, yaw), { size: 0.12 });
-  }
-  if (f.is('Reach the Square', 'Bring fuel downtown', 'Pack the cold box')) {
-    f.lamp('coolLamp', f.at('cooler', -0.66, 0.38), true, 84);
-  }
-  if (f.is('Run for the bus loop', 'Carry the cold box') && (f.has('car/steam') || f.has('car/radiator'))) {
-    for (let i = 0; i < 3; i++) {
-      const u = (f.t * 0.74 + i / 3) % 1;
-      f.put('leak' + i, 'bubbles', f.at(car, 0.7, 0.93 + 0.68 * u, -1.72 + u, yaw), { size: 0.13 + 0.28 * u });
+
+  // Mrs. Ybarra and the cooler. She does not let go of it.
+  if (!f.has('cooler/up')) f.put('cold', 'cooler', 'cooler', { ground: true });
+  else if (!out && truck) f.put('cold', 'cooler', on(f, truck, 0.56, 0.74, 0.75), { yaw: heading(truck.rotation) + 1.57 });
+  if (out && guest && !f.s.people?.some((p) => p.id === 'ybarra')) {
+    let rider = -1, near = 2.2;
+    for (let i = 0; i < soldiers.count; i++) {
+      if (!(soldiers.flags[i] & 8) || soldiers.anim[i] === dead) continue;
+      const d = Math.hypot(soldiers.x[i] - guest.position[0], soldiers.z[i] - guest.position[2]);
+      if (d < near && f.age('guest/taken') >= 0 && f.age('guest/taken') < last(f)) [rider, near] = [i, d];
     }
+    const car = vehicles.filter((v) => v.health > 0).sort((a, b) => Math.hypot(a.position[0] - guest.position[0], a.position[2] - guest.position[2]) - Math.hypot(b.position[0] - guest.position[0], b.position[2] - guest.position[2]))[0];
+    if (rider >= 0) {
+      // Across his saddle, and not quietly.
+      const yaw = soldiers.yaw[rider], at: Vec3 = [soldiers.x[rider], soldiers.y[rider], soldiers.z[rider]];
+      f.actor('ybarra', 'elder', f.at(at, 0.05, 0.95, -0.55, yaw), 'sit', yaw + 1.3, { roll: 0.14 * Math.sin(f.t * 9) });
+      f.put('cold', 'cooler', f.at(at, -0.32, 1.35, -0.62, yaw), { yaw, size: 0.8 });
+    } else if (car) {
+      const yaw = heading(car.rotation), open = car.kind === 'pickup', up = 0.55 * (1 - clamp((f.age('trunk/opens') - 0.3) / 1.6)), seat = open ? on(f, car, 0, 0.95 - (f.recent('trunk/opens', 2) ? up : 0), 1.1) : on(f, car, 0.42, 0.32, 0.62);
+      f.actor('ybarra', 'elder', seat, 'sit', open ? yaw + Math.PI : yaw);
+      if (open) f.put('cold', 'cooler', on(f, car, 0, 1.5, 1.48), { yaw, size: 0.8 });
+    }
+  } else if (out && guest) f.put('cold', 'cooler', f.at(guest.position, 0.35, 0, 0.1), { ground: true, size: 0.8 });
+
+  // Wagons. The planks you break are the engine's, what makes a wagon of them is ours.
+  const out11 = Math.atan2(OUT[0], OUT[1]);
+  WAGONS.forEach((s, k) => {
+    const at = wagon(s, -1.05 + 1.05);
+    if (!f.has(`wagon/${k}/gone`)) f.put('wain' + k, k % 2 ? 'housewain' : 'haywain', at, { yaw: out11, ground: true, far: 260 });
+    else shards(f, k, at, OUT);
+  });
+  HALVES.forEach(([x, y, z, yaw], n) => {
+    const k = n + WAGONS.length;
+    if (!close([x, y, z], 170)) return;
+    if (!f.has(`wagon/${k}/gone`)) f.put('wain' + k, n % 2 ? 'housewain' : 'haywain', [x, y, z], { yaw, ground: true, far: 170 });
+    else shards(f, k, [x, y, z], [Math.sin(yaw), Math.cos(yaw)]);
+  });
+  if (!f.has('wall/breaks') && close(areas.wall.center, 200))
+    for (const s of [-7.2, -2.4, 2.4, 7.2]) f.put('chain' + s, 'torchPole', f.at(wagon(s), -OUT[0] * 1.2, 0, -OUT[1] * 1.2), { ground: true, far: 200 });
+
+  // Before the engine runs somebody has to look under the hood.
+  if (truck && f.has('cooler/up') && !f.has('engine/starts')) f.lamp('hood', on(f, truck, 0, 1.2, -2.2), true, 30);
+  if (f.recent('engine/starts', 5) && truck) for (let i = 0; i < 3; i++) {
+    const u = (f.t * 0.8 + i / 3) % 1;
+    f.put('cough' + i, 'steam', on(f, truck, -0.5, 0.3 + 0.8 * u, 2.5 + u), { size: 0.3 + 0.6 * u });
   }
-  if (f.active('free-reins')) f.put('stirrup', 'rope', f.at('free-reins', 0, 0.32), { roll: 1.38, size: 0.61 });
-  if (f.active('shutters') || f.recent('market/shutters-down', 2))
-    f.put('market', 'shutter', f.at('lot', 0, 2.39 * (1 - clamp(f.age('market/shutters-down') * 2))));
-  if (f.is('Cross Hopkins under fire', 'Find the stalled ambulance', 'Carry the stretcher')) {
-    f.actor('driver', 'owner', 'infirmary', 'wave');
-    f.put('ambulance', 'siren', f.at('ambulance', -2.73));
-    f.put('cot', 'litter', f.at('ambulance', 0, 0.12));
+
+  // A light over a door, switched on in daylight, and everybody who has been waiting.
+  if (close(step(0), 330)) {
+    const home = f.has('car/home'), street = Math.atan2(-HOME.out[0], -HOME.out[1]);
+    f.put('porchLamp', 'lamp', step(0.35, 0.75, 1.95), { far: 330 });
+    f.light('porch', step(0.7, 0.4, 2.1), 1500, 16, 0xffc37a, 330);
+    for (let i = 0; i < 7; i++) f.actor('street' + i, ['neighbour', 'child', 'owner', 'student', 'elder', 'nurse', 'rancher'][i], step(5.5 + (i % 3) * 1.1 + Math.sin(i * 9) * 0.4, (i - 3) * 1.35), home || f.t % 7 < 3 + i * 0.4 ? 'wave' : 'wait', street, { ground: true, far: 140 });
   }
-  if (f.is('Clamp the radiator hose')) f.put('hose', 'pin', 'hose');
-  if (f.from('Run for the bus loop') && active?.occupants.length === 1)
-    f.actor('medic', 'prisoner', f.at(car, 0.37, 0.56, 0.21, yaw), 'sit', yaw);
-  if (f.is('Open the trunk')) {
-    f.put('lid', 'latch', 'latch', { yaw });
-    f.actor('unloader', 'neighbour', f.at('latch', 1.42, -0.8, 0.5, yaw), 'wave', yaw + 1.25, { ground: true });
-  }
-  if (f.has('loop/headlights') || f.is('Open the trunk')) f.light('loop', f.at('latch', 0, 1), 3600, 12, 0xffe5bc);
 };
+const casks = (f: Frame) => [1, 2, 3, 4].filter((n) => f.has(`cask/${n}/gone`)).length;
+/** Since she was last safely with you. */
+const last = (f: Frame) => Math.min(...['trunk/opens', 'guest/back', 'guest/falls'].map((c) => f.age(c)).filter((a) => a >= 0).concat(1e9));
+/** Two seconds of planks. */
+function shards(f: Frame, k: number, at: Vec3, way: readonly number[]) {
+  const t = f.age(`wagon/${k}/gone`);
+  if (t > 2.6) return;
+  for (let i = 0; i < 9; i++) {
+    const s = Math.sin(i * 12.9 + k), c = Math.cos(i * 7.7 + k), fly = 9 + 5 * c;
+    f.put(`shard${k}/${i}`, i % 3 ? 'plank' : 'leaf', [at[0] + way[0] * t * fly - way[1] * s * (1.5 + 3 * t), at[1] + 1 + (3 + 2 * c) * t - 4.9 * t * t < at[1] ? at[1] + 0.05 : at[1] + 1 + (3 + 2 * c) * t - 4.9 * t * t, at[2] + way[1] * t * fly + way[0] * s * (1.5 + 3 * t)], { yaw: i + t * 5 * s, pitch: t * 7 * c, size: 0.8 });
+  }
+  if (t < 1) f.put('shardDust' + k, 'dust', f.at(at, way[0] * t * 5, 0.8, way[1] * t * 5), { size: 3 * (1 - t) });
+}
+export { TRUCK };

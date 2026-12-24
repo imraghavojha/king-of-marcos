@@ -1,7 +1,8 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { areas, groups, ids, type GroupId } from '../../../../content/missions/13-bus-loop/places.ts';
-import { aboard, rolling, ROLL } from '../../../../content/missions/13-bus-loop/bridge.ts';
+import { areas, groups, ids, RAILS, type GroupId } from '../../../../content/missions/13-bus-loop/places.ts';
+import { aboard, edge, rolling, ROLL, WOUND } from '../../../../content/missions/13-bus-loop/bridge.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
+import { PARKED } from '../siege/roof.ts';
 
 const ROLES = ['roommate', 'student', 'owner', 'neighbour', 'student', 'mechanic', 'roommate', 'prisoner', 'student'];
 const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
@@ -65,6 +66,8 @@ export const busLoop: Score = (f) => {
     for (const id of ids) crowd(f, id);
   }
 
+  for (const [i, r] of RAILS.entries()) f.put('stairRail' + i, 'flightRail', f.at(r.at, 0, 1.85), { yaw: -r.yaw });
+
   // ---- The bus
   if (bus) {
     const lit = !f.is('counted', 'complete');
@@ -86,10 +89,19 @@ export const busLoop: Score = (f) => {
   const came = f.age('tower/creak'), stands = !f.has('tower/falls') && !gone;
   if (stands) {
     const docked = f.has('tower/bridge') && f.age('tower/bridge') > 2.3, foot = came < ROLL ? rolling(Math.max(0, came)) : rolling(ROLL), top: Vec3 = docked ? aboard(0, 13.6, 0.8) : [foot[0], foot[1] + 13.6, foot[2]];
-    f.light('towerFire', top, 5200 + Math.sin(f.t * 11) * 900, 26, 0xff822e, 220);
-    if (docked) { f.light('bridgeFire', aboard(0, 13.4, -5.5), 1500 + Math.sin(f.t * 9) * 300, 11, 0xff9b55, 120); f.put('towerBlaze', 'blaze', aboard(-1.7, 12, 2), { size: 0.5 }); }
-    if (f.active('eye')) { f.light('eyeLight', f.at('eye', 0, 0.2), 900 + 300 * Math.sin(f.t * 5), 5, 0xffd27a); f.put('eyeRing', 'latch', f.at('eye'), { size: 2, yaw: 2.35 }); }
+    f.light('towerFire', top, 1500 + Math.sin(f.t * 11) * 260, 15, 0xff822e, 220);
+    if (docked) { f.light('bridgeFire', aboard(0, 13.4, -5.5), 420 + Math.sin(f.t * 9) * 80, 9, 0xff9b55, 120); f.put('towerBlaze', 'blaze', aboard(-1.7, 12, 2), { size: 0.5 }); }
+    // While he winds, the eye hangs up under the roof and shakes. Then it comes down on its chain, past where it belongs and back.
+    const loose = f.age('winch/free');
+    if (f.has('winch/turns') && !f.has('hook/taut') && !(loose > 0.55)) {
+      const at = aboard(0, loose < 0 ? WOUND + 0.05 * Math.sin(f.t * 5) : WOUND - (WOUND - 13.1) * clamp(loose / 0.45) ** 2, 2.1);
+      f.put('eyeRing', 'latch', at, { size: 2, yaw: 2.35, roll: 0.12 * Math.sin(f.t * 7) }); f.light('eyeLight', at, 700, 5, 0xff6a3a);
+    }
+    if (f.active('eye') && !(loose >= 0 && loose <= 0.55)) { f.light('eyeLight', f.at('eye', 0, 0.2), 900 + 300 * Math.sin(f.t * 5), 5, 0xffd27a); f.put('eyeRing', 'latch', f.at('eye'), { size: 2, yaw: 2.35 }); }
   }
+  // The roof as people left it, and what burns in the field between the garage and the houses. The rest is in stage/siege.
+  for (const [i, c] of PARKED.entries()) f.put('deckCar' + i, 'sedan', edge(c.a, c.o, 24.915), { yaw: 2.352 + c.turn, far: 90 });
+  if (came >= 0 || f.has('tower/falls')) for (const [i, [a, o, y, size]] of ([[-5, 21, 13.8, 1.7], [33, 30, 13.2, 2.1], [8, 47, 13.6, 1.5]] as const).entries()) f.put('fieldFire' + i, 'blaze', edge(a, o, y + 0.5), { size, far: 170 });
   // The stairs burn behind them: from here on there is one way.
   if (f.has('tower/comes') && !gone) for (const [i, at] of ([[-609.3, 21.4, -7.6], [-607, 23, -3.4], [-622, 22.6, -33]] as Vec3[]).entries()) f.put('stairFire' + i, 'blaze', at, { size: 2.2 - i * 0.3 });
   if (bus && !gone) {

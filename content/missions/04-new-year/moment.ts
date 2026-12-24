@@ -1,7 +1,8 @@
 import { toWorld, type CourseDef } from '../../../src/shared/course.ts';
 import { newMotion } from '../../../src/shared/movement.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
-import type { MissionContext } from '../../../src/sim/mission.ts';
+import type { Big, MissionContext, Spot } from '../../../src/sim/mission.ts';
+import { exit } from '../../../src/sim/vehicles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { bowl, local, yaw } from './places.ts';
 
@@ -105,11 +106,6 @@ export const course: CourseDef = {
 };
 /** The lamps of the mast while it stands. */
 const BANK = bowl(MAST.x + 3, MAST.z - 5, 33);
-const faces = (p: { position: Vec3; yaw: number }, at: Vec3) => {
-  const x = at[0] - p.position[0],
-    z = at[2] - p.position[2];
-  return (-x * Math.sin(p.yaw) - z * Math.cos(p.yaw)) / (Math.hypot(x, z) || 1) > 0.8;
-};
 /** A horizontal direction of the model as [x, z] of the world. */
 function out(x: number, z: number): [number, number] {
   const a = bowl(0, 0),
@@ -133,57 +129,73 @@ function haul(p: PlayerState, i: number) {
   p.motion = newMotion();
 }
 
-/** Every step begins with a checkpoint, so that dying here costs seconds. */
-export function moment(ctx: MissionContext, midnight: () => void, done: () => void) {
-  const c = ctx.counters,
-    s = host(ctx).s,
-    cue = (signal: string) => ctx.act({ signal });
+const deck: Spot[] = [0, 1, 2, 3].map((i) => ({ on: 'tower', at: [0.6 - (i % 2) * 1.2, TOWER.top + 0.2, i > 1 ? 1.1 : -1.1] }));
+/** A few steps inside the mouth. From further back the stand hides three quarters of the ring. */
+const COVE: Vec3[] = [0, 1, 2, 3].map((i) => bowl(45.8 + (i > 1 ? 1.3 : 0), 46 + (i % 2) * 1.2, 0.2));
+const swept = (p: PlayerState) => p.health > 0 && !p.stunt && local(p.position)[0] > 50;
+
+/**
+ * The steps. The engine waits for the crew and for somebody who looks, brings in whoever is missing, and starts a step
+ * again for whoever dies in it (src/sim/big.ts). The seconds are BEAT's: everything that moves has been timed by it.
+ */
+export const big: Big = {
+  place: 'towerTop',
+  late: deck,
+  steps: [
+    { id: 'midnight', matters: { at: BANK, half: [5, 4.4, 5], pull: 0.95, wider: -14 }, stand: deck, truce: true, men: 'busy' },
+    // To the left of where it comes down: whoever looks straight at a thing covers it with their own back.
+    { id: 'mast', after: BEAT.mast, matters: { at: bowl(-67, 64, 21), half: [5, 7.4, 9], pull: 0.95, wider: 2, back: 0.8 }, truce: true, men: 'busy', actions: [{ piece: 'mast', do: 'start' }] },
+    {
+      id: 'rows', after: BEAT.slam + 0.4 - BEAT.mast, matters: { at: bowl(-55, 58, 11.5), half: [4, 4.4, 9], pull: 0.95, wider: -2, back: 0.8 }, truce: true, men: 'busy',
+      actions: [{ piece: 'tower', do: 'start' }, { blast: bowl(-58, 51, 9.6), radius: 5, kind: 'boulder', damage: 120 }],
+    },
+    { id: 'tips', after: BEAT.struck + 0.4 - BEAT.slam, matters: { at: bowl(-47, 40, 6), half: [3.5, 2.4, 6], pull: 0.6, wider: 8, back: 0.6 }, truce: true, men: 'busy' },
+    { id: 'thousands', after: BEAT.flood - BEAT.struck - 0.8, matters: { at: bowl(-2, 46, 2.5), half: [9, 3, 9], pull: 0.6, wider: 8 }, stand: [0, 1, 2, 3].map((i) => seat(-44.6, 38.6 + i * 0.7, 0.2)), lost: 999, truce: true, men: 'busy' },
+    // Always what is ahead: the hole they are all running for, and then the dark end of it.
+    { id: 'tunnel', after: 5, matters: { at: bowl(38, 45.6, 2.2), half: [4, 3, 5], pull: 0.7, wider: 8 }, truce: true, men: 'busy' },
+    { id: 'through', after: 5.2, matters: { at: bowl(58, 45.6, 1.6), half: [5, 2, 3], pull: 0.7, wider: 8 }, truce: true, men: 'busy' },
+    { id: 'look back', after: 3, when: (ctx) => ctx.players.every(swept), atMost: 9, matters: { at: bowl(12, 46, 3), half: [6, 3, 2.6], pull: 1, wider: -20, back: -0.3 }, stand: COVE, lost: 999, truce: true, lasts: 9 },
+  ],
+};
+
+/** What the engine does not know about: the way up, the edge, the crowd, and that nobody lies on the ground through this. */
+export function moment(ctx: MissionContext, midnight: () => void) {
+  const g = host(ctx),
+    c = ctx.counters,
+    s = g.s,
+    cue = (signal: string) => ctx.act({ signal }),
+    step = ctx.big;
   if (mark(ctx, 'tm')) {
     ctx.act({ course: 'ladder', open: true });
     cue('moment/tower');
-    ctx.act({ gaze: { at: bowl(TOWER.x, TOWER.z, 8), step: 'the tower', half: [2.6, 7, 2.6], pull: 0.35 } });
+    ctx.act({ gaze: { at: bowl(TOWER.x, TOWER.z, 8), pull: 0.35 } });
     ctx.act({ checkpoint: true });
   }
-  const up = s.players.filter(onDeck);
-  if (c['tm/up'] === undefined) {
-    // It waits for them to come. Whoever is on it first turns round, and there is the whole stand.
-    if (up.length && c['tm/first'] === undefined) mark(ctx, 'tm/first');
-    const all = up.length === s.players.length,
-      late = since(ctx, 'tm/first') > 7 || since(ctx, 'tm') > 21;
-    if (!(all && since(ctx, 'tm/first') > 1.2) && !late) return;
+  if (!step) {
+    // Everything else is burning. Who has not found the ladder by now is pulled up it.
+    if (s.players.some(onDeck) || since(ctx, 'tm') < 21) return;
     s.players.forEach((p, i) => {
-      if (onDeck(p)) return;
-      const seat = s.vehicles.find((v) => v.occupants.includes(p.id));
-      if (seat) seat.occupants.splice(seat.occupants.indexOf(p.id), 1);
+      if (p.vehicle !== null) exit(g, p);
       haul(p, i);
+      brought(ctx, p, BANK);
       cue('moment/hauled');
     });
-    // Both hands on the rail from here on, and nothing begins behind anybody's back.
-    if (mark(ctx, 'tm/look')) {
-      ctx.act({ course: 'ladder', open: false });
-      ctx.act({ weaponsLowered: true, allowRaise: false });
-      ctx.act({ gaze: { at: BANK, step: 'midnight', half: [5, 4, 5], pull: 0.95, wider: 8 } });
-    }
-    const away = s.players.filter((p) => p.health > 0 && !faces(p, BANK));
-    if (since(ctx, 'tm/look') < (away.length ? 4 : 1.6)) return;
-    for (const p of away) {
-      p.yaw = Math.atan2(p.position[0] - BANK[0], p.position[2] - BANK[2]);
-      s.kit[s.players.indexOf(p)].frame.yaw = p.yaw;
-      host(ctx).events.push({ type: 'brought', player: p.id, yaw: p.yaw });
-    }
-    mark(ctx, 'tm/up');
-    midnight();
-    ctx.act({ checkpoint: true });
     return;
   }
-  const t = since(ctx, 'tm/up');
-  const at = (key: string, seconds: number) => t >= seconds && mark(ctx, 'tm/' + key);
-  // It hurts, and it does not kill: nobody may lie on the ground during the one thing everybody has to see.
+  /** True once, as a step begins. */
+  const begins = (id: string) => step === id && mark(ctx, 'tm/' + id);
+  if (begins('midnight')) {
+    ctx.act({ course: 'ladder', open: false });
+    midnight();
+  }
+  if (step === 'tips') {
+    if (since(ctx, 'tm/tips') > BEAT.over - BEAT.struck && mark(ctx, 'tm/lies')) cue('tower/over');
+  }
   // Whoever steps off the edge is caught by the collar and is back on it, wherever the deck is by now.
-  if (t < BEAT.over - 0.2)
+  if ((step === 'midnight' || step === 'mast' || step === 'rows' || step === 'tips') && c['tm/lies'] === undefined && since(ctx, 'tm/tips') < BEAT.over - BEAT.struck - 1)
     s.players.forEach((p, i) => {
-      const { course: run } = host(ctx).world;
-      const pose = run!.poseAt(run!.piece('tower'), s.time),
+      const run = g.world.course!,
+        pose = run.poseAt(run.piece('tower'), s.time),
         x = p.position[0] - pose.p[0],
         y = p.position[1] - pose.p[1],
         z = p.position[2] - pose.p[2];
@@ -192,8 +204,12 @@ export function moment(ctx: MissionContext, midnight: () => void, done: () => vo
       p.position = toWorld(pose, [0.6 - (i % 2) * 1.2, TOWER.top + 0.2, i > 1 ? 1.1 : -1.1]);
       cue('moment/hauled');
     });
-  if (c['tm/done'] === undefined)
-    s.players.forEach((p) => {
+  // It hurts, and it does not kill: nobody may lie on the ground during the one thing everybody has to see.
+  if (step === 'over') {
+    mark(ctx, 'tm/done');
+    return;
+  }
+  s.players.forEach((p) => {
       if (p.health >= 35 && p.stance !== 'downed' && p.stance !== 'dead') return;
       if (p.stance === 'downed' || p.stance === 'dead') {
         p.stance = 'crouch';
@@ -202,58 +218,41 @@ export function moment(ctx: MissionContext, midnight: () => void, done: () => vo
       }
       p.health = Math.max(35, p.health);
     });
-  if (at('mast', BEAT.mast)) {
-    ctx.act({ piece: 'mast', do: 'start' });
-    cue('mast/falls');
-    // To the left of where it comes down: whoever looks straight at a thing covers it with their own back.
-    ctx.act({ gaze: { at: bowl(-67, 64, 21), step: 'the mast falls', half: [5, 7.4, 9], pull: 0.95, wider: 12, back: 0.8 } });
-  }
-  if (at('slam', BEAT.slam + 0.4)) {
-    ctx.act({ piece: 'tower', do: 'start' });
-    cue('mast/lands');
-    ctx.act({ gaze: { at: bowl(-55, 58, 11.5), step: 'it rolls down the rows', half: [4, 4.4, 9], pull: 0.95, wider: 4, back: 0.8 } });
-    ctx.act({ blast: bowl(-58, 51, 9.6), radius: 5, kind: 'boulder', damage: 120 });
-  }
-  if (at('struck', BEAT.struck + 0.4 + 0.4)) {
-    cue('tower/struck');
-    ctx.act({ gaze: { at: bowl(-47, 40, 6), step: 'the tower goes over', half: [3.5, 2.4, 6], pull: 0.6, wider: 8, back: 0.6 } });
-  }
-  if (at('over', BEAT.over + 0.8)) {
-    cue('tower/over');
-    s.players.forEach((p) => {
-      if (p.health > 0) p.health = Math.max(35, p.health);
-    });
-  }
-  if (at('flood', BEAT.flood)) {
+  if (begins('mast')) cue('mast/falls');
+  if (begins('rows')) cue('mast/lands');
+  if (begins('tips')) cue('tower/struck');
+  if (begins('thousands')) {
     // Nobody is left behind on the grass or under it.
     s.players.forEach((p, i) => {
-      if (Math.hypot(p.position[0] - LANDING[0], p.position[2] - LANDING[2]) > 7 || p.health <= 0) {
-        haul(p, i);
-        p.position = seat(-44.6, 39 + i * 0.7, 0.2);
-      }
+      if (Math.hypot(p.position[0] - LANDING[0], p.position[2] - LANDING[2]) <= 7) return;
+      haul(p, i);
+      p.position = seat(-44.6, 38.6 + i * 0.7, 0.2);
     });
     cue('crowd/flood');
     ctx.act({ sweep: 'flood' });
-    ctx.act({ gaze: { at: bowl(-2, 46, 2.5), step: 'thousands', half: [9, 3, 9], pull: 0.6, wider: 8 } });
   }
-  // Always what is ahead: the hole they are all running for, and then the dark end of it.
-  if (at('mouth', BEAT.flood + 5)) ctx.act({ gaze: { at: bowl(38, 45.6, 2.2), step: 'the tunnel', half: [4, 3, 5], pull: 0.7, wider: 8 } });
-  if (at('inside', BEAT.flood + 10.2)) ctx.act({ gaze: { at: bowl(58, 45.6, 1.6), step: 'through it', half: [5, 2, 3], pull: 0.7, wider: 8 } });
-  const ashore = s.players.every((p) => (local(p.position)[0] > 50 && !p.stunt) || p.health <= 0);
-  if (t > BEAT.flood + 4 && (ashore || t > BEAT.ashore + 5) && mark(ctx, 'tm/ashore')) {
+  begins('tunnel');
+  begins('through');
+  if (begins('look back')) {
+    // They have been run over by everybody who was behind them. When they open their eyes it has gone quiet.
     s.players.forEach((p, i) => {
-      if (local(p.position)[0] > 50 && p.health > 0) return;
       haul(p, i);
-      p.position = bowl(56.6 + (i % 2) * 1.1, 45.3 + i * 0.5, 0.3);
+      p.position = [...COVE[i % 4]];
+      brought(ctx, p, bowl(12, 46, 3));
     });
-    // The look back: the whole of it, small, at the end of the tunnel, which is why the run ends in the line of it.
-    ctx.act({ gaze: { at: bowl(12, 46, 3), step: 'the look back', half: [6, 2.5, 2.4], pull: 1, wider: -30, back: -0.3 } });
     cue('moment/lookback');
-    ctx.act({ checkpoint: true });
   }
-  if (since(ctx, 'tm/ashore') > 9 && mark(ctx, 'tm/done')) {
-    ctx.act({ gaze: null });
-    ctx.act({ weaponsLowered: false });
-    done();
-  }
+  // It takes them five seconds to get up. Nobody has the breath for more.
+  if (step === 'look back' && since(ctx, 'tm/look back') < 5.5)
+    s.players.forEach((p, i) => {
+      p.position = [COVE[i % 4][0], p.position[1], COVE[i % 4][2]];
+      p.velocity = [0, p.velocity[1], 0];
+      p.stance = 'crouch';
+    });
+}
+function brought(ctx: MissionContext, p: PlayerState, at: Vec3) {
+  const g = host(ctx);
+  p.yaw = Math.atan2(p.position[0] - at[0], p.position[2] - at[2]);
+  g.s.kit[g.s.players.indexOf(p)].frame.yaw = p.yaw;
+  g.events.push({ type: 'brought', player: p.id, yaw: p.yaw });
 }

@@ -141,11 +141,62 @@ It needs nothing from you. **Build:** three or four men every 15 to 25 s, and ev
 
 **What comes** is chosen by [choice.ts](choice.ts): a group, a goal (`kill`, `hold`, `cut`, `burn`, `door`, `steal`, `free`, `leave`), a direction. None of the three comes twice in three encounters, as far as the act allows. An act with a beacon, a car with a tag and somebody who follows gives it more to choose from. To steer it: `goals: ['burn', 'hold']`, `bands: ['shields', 'vigil']` (ids of `mix` or of `BANDS`), `things: { burn: 'truck', free: 'marshal', hold: 'gate' }` for what a goal is about, and the action `{ encounter: { band: 'shields', goal: 'hold', from: 'gate' } }` for one of your own, now. The design is in [DIRECTOR.md](../../docs/DIRECTOR.md).
 
+**What they remember.** `ctx.habit('roof')` is 0 to 1 for the strongest player, and from about 0.5 it is a habit: `roof`, `blast`, `far`, `still`, `run`, `officer`, `wheels`, `indoors`. It is there from the first tick, because everybody brings his two strongest from the mission before at half strength. What the army does about each is in [answers.ts](answers.ts); `answers: false` or a list limits it. Signals: `answer/<habit>/seen` and `over`, `goal/<goal>/work`, `done`, `stopped` and `gone`. `learn: false` in `pressure` notes nothing in an act that asks for one way of playing.
+
+**Breathing.** In `fade` and `rest` the men who live here do not join on sight any more, nobody comes from behind on somebody who is busy, and nobody shoots at whoever is badly hurt. Men sent with `send` or by the director do not stop for shots on their way.
+
+## One player and four
+
+[crew.ts](crew.ts) does this in every act without a word from you:
+
+- **Together.** From three on, the second group wants something at another place. Whoever is over 40 m from everybody for 12 s gets a pack of his own, which everybody hears, at most every 90 s. Whoever has nobody near him while friends fight is the next one they come for. Two at a prop with `work` need 0.6 of the time, four a third; one can always do it alone. A friend's hand brings somebody back with 78 health, gives the helper 12, and nobody falls upon the two for two seconds. Whoever is left lying comes back with 45.
+- **Alone.** One group with a plan at a time. Specials half as often, heard a second earlier. A fifth more rest. A friend on the phone, each line once. `phone: false` on the mission where that makes no sense: no phone, or a quiet place.
+
+What only you can do: a job at two places at once, two ways that meet again. Give it a reward, never make it a condition: every goal must be possible alone. `count: [3, 5, 6, 8]` in a population is for one to four players.
+
+### Reasons to help each other
+
+Four building blocks ([blocks.ts](blocks.ts)). You only place them. Each works alone, only slower or with a trick, and nobody is told to help: it is simply better.
+
+**Something heavy.** Whoever holds use pulls it along at 1.6 m/s and can fire a pistol. Two on it make 2.8 m/s, three 3.4. Meanwhile somebody has to cover them. `actions` run when it has arrived.
+
+```ts
+{ id: 'generator', at: 'shed', via: 'use', radius: 2, heavy: { to: 'gate', within: 2 }, actions: [{ signal: 'generator/runs' }, { setProp: 'gateLamp', active: true }] }
+```
+
+Good for 15 to 30 m with a bend in it. The model has to follow `props[].position`.
+
+**A door, a rope, a valve that somebody holds.** Open while use is held and `lasts` seconds longer (4), enough for the friend to come after. Whoever is alone jams it: after `wedge` seconds of holding in all (8) it stays open and `actions` run. Signals: `<id>/open`, `/shut`, `/wedged`.
+
+```ts
+{ id: 'winch', at: 'gatehouse', via: 'use', hold: { open: [{ setProp: 'bars', active: false }], shut: [{ setProp: 'bars', active: true }], lasts: 4, wedge: 8 }, actions: [] }
+```
+
+Put the winch where one can see the gate, and something on the other side that is worth being first.
+
+**A post that looks at whoever makes noise.** Crossbows behind something solid. They see and shoot only at whoever fired last, for three and a half seconds, even if his friend is closer. Whoever comes within 4 m from the side breaks it. Alone a bottle, a brick or a telephone turns their heads for a second and a half.
+
+```ts
+population: [{ id: 'post', kind: 'guard', at: 'steps', count: [3, 4, 5, 6], units: ['crossbowman', 'pavise', 'crossbowman', 'pavise'], yaw: 0 }],
+arrive: [{ band: 'post', plan: 'nest' }],
+```
+
+It needs a second way in, at least 60 degrees off their front, and bottles or bricks nearby (`{ reward: 'bottle', at }`).
+
+**One on the truck.** The driver cannot shoot, whoever sits beside him or on the bed can. So put something across the road that opens when it is hit, and that one alone can also open on foot.
+
+```ts
+{ id: 'chain', at: [410, -30.2, 88], via: 'shot', radius: 0.7, actions: [{ setProp: 'barrier', active: false }, { signal: 'chain/falls' }] },
+{ id: 'pin', at: 'barrier', via: 'use', work: 4, actions: [{ setProp: 'barrier', active: false }] },
+```
+
+One switches the other off with `setProp`, so that nothing happens twice. A spear nearly stops a car and costs it 55 health, once: another reason to have somebody who shoots.
+
 `{ send: ['cavalry', 'cavalry'], from: 'gate', horn: true }` calls one group from a direction. It counts towards the limit and waits up to 20 s for room.
 
 ## Dying and saving
 
-The engine saves when an act begins and at the start of a rest, never in mid-air. Alone, a player can help himself up once per save. In a crew the dead are back beside a friend after 2 s, as long as one still stands. When all are down, everybody restarts after 2 s: on their feet, pursuers out of sight, 9 s of peace, tagged vehicles repaired to 60 %. `sidearm: false`: no pistol out of nowhere for those who go down.
+The engine saves when an act begins and at the start of a rest, never in mid-air. Alone, a player can help himself up once per save. In a crew the dead are back beside a friend after 2 s with 45 health, as long as one still stands. When all are down, everybody restarts after 2 s: on their feet, pursuers out of sight, 9 s of peace, tagged vehicles repaired to 60 %. `sidearm: false`: no pistol out of nowhere for those who go down.
 
 ## More tools
 
@@ -168,4 +219,4 @@ The engine signals `director/<mood>`, `encounter/<band>/<goal>` with its place i
 
 ## Before you hand it over
 
-`npm run lab -- 01` plays your mission with a dozen disobedient players in about a minute. A wrong name, two acts with one id, or a goal of five words throw at load.
+`npm run lab -- 01` plays your mission with a dozen disobedient players in about a minute. `npm run lab -- curve 01` draws its danger, noise, talk and quiet over the minutes and names the stretches that are too long: more than a minute of nothing, more than three of the same fight. A wrong name, two acts with one id, or a goal of five words throw at load.

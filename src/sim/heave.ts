@@ -13,6 +13,11 @@ import { letGo } from './drag.ts';
 export const LEAD = 12;
 const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 
+/** How far a door stands open, 0 to 1. */
+export function openPiece(g: Game, id: string, share: number) {
+  const c = g.world.course!, i = c.piece(id);
+  c.state.opens = [...(c.state.opens ?? []).filter(([n]) => n !== i), [i, Math.round(share * 100) / 100]];
+}
 export function startPiece(g: Game, id: string, seconds = 0, then = false) {
   const c = g.world.course!, i = c.piece(id), at = g.s.time + Math.max(LEAD, Math.round(seconds * 30)), { starts, thens } = c.state;
   if (then && !c.def.pieces![i].then) throw new Error(id + ' has nothing to do then');
@@ -238,11 +243,17 @@ export function heaveTick(g: Game) {
         p.stance = 'dead';
       }
   cues(g);
-  a.aboard.fill(0, 0, b.count);
+  // The dead keep theirs: it says that they lay on moving ground and may still have to fall.
+  for (let i = 0; i < b.count; i++) if (a.hp[i] > 0 || a.aboard[i] !== 255) a.aboard[i] = 0;
   if (!pieces.length) return;
-  for (const p of s.players)
-    if (p.health > 0 && p.vehicle === null && (!p.stunt || p.stunt.kind === 'skid') && c.overlap(...p.position, 0.31, 1.29) > 0.12 && c.moving(c.found) && now % 4 === 0)
-      hurt(g, p, 30, [...p.position]);
+  if (now % 4 === 0)
+    for (const p of s.players) {
+      if (p.health <= 0 || p.vehicle !== null || (p.stunt && p.stunt.kind !== 'skid')) continue;
+      // On a bad line he is still where he was some ticks ago, and so is the ground around him.
+      c.now = Math.min(now, (p.clock ?? now) + 1);
+      if (c.overlap(...p.position, 0.31, 1.29) > 0.12 && c.moving(c.found)) hurt(g, p, 30, [...p.position]);
+      c.now = now;
+    }
   const spot: Vec3 = [0, 0, 0];
   let on = -1;
   /** Moves a point with its piece. The share of footing lost there, or -1 if it stands on none. */
@@ -262,7 +273,11 @@ export function heaveTick(g: Game) {
     return slip;
   };
   for (let i = 0; i < b.count; i++) {
-    if (!(a.hp[i] > 0) || b.engine[i]) continue;
+    if (b.engine[i]) continue;
+    if (!(a.hp[i] > 0)) {
+      fallen(g, i, spot, ride);
+      continue;
+    }
     spot[0] = b.x[i];
     spot[1] = b.y[i];
     spot[2] = b.z[i];
@@ -305,6 +320,27 @@ export function heaveTick(g: Game) {
     if (ride(spot) >= 0) thing.position = [...spot];
   }
   loose(g);
+}
+/** The dead lie on it, slide with it, and fall when it is gone. `aboard` tells who has lain on moving ground before. */
+function fallen(g: Game, i: number, spot: Vec3, ride: (at: Vec3) => number) {
+  const a = g.s.army,
+    b = a.view;
+  if (b.y[i] < -800) return;
+  spot[0] = b.x[i];
+  spot[1] = b.y[i];
+  spot[2] = b.z[i];
+  if (ride(spot) >= 0) {
+    a.aboard[i] = 255;
+    a.vy[i] = 0;
+  } else if (a.aboard[i] === 255) {
+    const floor = g.world.groundHeight(spot[0], spot[2], spot[1] + 0.3);
+    a.vy[i] -= 9.8 / 30;
+    spot[1] = Math.max(floor, spot[1] + a.vy[i] / 30);
+    if (spot[1] === floor) a.aboard[i] = 0;
+  } else return;
+  b.x[i] = spot[0];
+  b.y[i] = spot[1];
+  b.z[i] = spot[2];
 }
 /** Is there a place to cling to here? True as long as the grip lasts, false once it is gone. */
 function clings(c: Course, i: number, at: Vec3, now: number) {

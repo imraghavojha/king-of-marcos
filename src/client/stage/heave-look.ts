@@ -121,7 +121,7 @@ export function drawPiece(def: Piece): MeshData {
     DRAW[b.look ?? 'concrete'](sink, f, b.half, r, !!b.litter);
     for (const side of b.torn ?? []) tear(sink, f, b.half, side, r);
   }
-  for (const d of def.dress ?? []) thing(sink, new Frame(d.at, d.yaw ?? 0), d.model, dice(def.id + d.at));
+  for (const d of def.dress ?? []) thing(sink, new Frame(d.at, d.yaw ?? 0, d.pitch ?? 0), d.model, dice(def.id + d.at));
   return sink.finish();
 }
 
@@ -147,6 +147,17 @@ const THINGS: Record<string, (put: (a: Vec3, b: Vec3, l: Look) => void, r: Rando
   chunk(put) { put([-0.07, 0, -0.05], [0.07, 0.09, 0.05], RAW); put([-0.03, 0.02, -0.08], [0.09, 0.07, 0.03], RAW); },
   /** Hangs from its origin on two cables, 0.9 m long. */
   lamp(put) { for (const x of [-0.45, 0.45]) put([x - 0.006, -0.9, -0.006], [x + 0.006, 0, 0.006], BLACK); put([-0.62, -0.9, -0.09], [0.62, -0.84, 0.09], WHITE); put([-0.58, -0.915, -0.03], [0.58, -0.9, 0.03], look('paint', '#f2fff6', 0, 1)); },
+  /** The surface of the water in an open tank, which stays level. The tank itself is `tank`, and stands on the floor. */
+  water(put) { put([-0.44, -0.012, -0.19], [0.44, 0.012, 0.19], look('paint', '#5fa3ad', 0)); },
+  tank(put) {
+    put([-0.5, 0, -0.24], [0.5, 0.8, 0.24], OAK);
+    for (const x of [-0.46, 0.46]) for (const z of [-0.21, 0.21]) put([x - 0.012, 0.8, z - 0.012], [x + 0.012, 1.24, z + 0.012], BLACK);
+    for (const y of [0.8, 1.22]) { for (const z of [-0.21, 0.21]) put([-0.47, y, z - 0.014], [0.47, y + 0.025, z + 0.014], BLACK); for (const x of [-0.46, 0.46]) put([x - 0.014, y, -0.21], [x + 0.014, y + 0.025, 0.21], BLACK); }
+    put([-0.45, 0.82, -0.2], [0.45, 0.88, 0.2], look('paint', '#b89a62', 0.3)); put([0.1, 0.88, -0.08], [0.26, 1.05, 0.06], RAW); put([-0.28, 0.88, 0], [-0.25, 1.06, 0.03], look('paint', '#3c7a3e', 0));
+  },
+  plant(put, r) { put([-0.09, 0, -0.09], [0.09, 0.17, 0.09], look('paint', '#a5583a', 0.3)); for (let i = 0; i < 9; i++) { const x = (r() - 0.5) * 0.3, z = (r() - 0.5) * 0.3, y = 0.2 + r() * 0.26; put([x - 0.05, y, z - 0.015], [x + 0.05, y + 0.12, z + 0.015], look('paint', i % 2 ? '#3f7a35' : '#2f5f2c', 0.1)); } },
+  mug(put) { put([-0.045, 0, -0.045], [0.045, 0.1, 0.045], WHITE); put([0.045, 0.03, -0.01], [0.075, 0.08, 0.01], WHITE); },
+  phone(put) { put([-0.036, 0, -0.075], [0.036, 0.008, 0.075], look('paint', '#eaf4ff', 0, 1)); },
   /** Its hinge is the origin, and closed it lies along x. */
   door(put) { put([0, 0.01, -0.022], [0.9, 2.05, 0.022], look('lumber', '#7a5a3c', 0.5)); for (const z of [-1, 1]) put([0.8, 1, z * 0.05 - 0.02], [0.86, 1.04, z * 0.05 + 0.02], STEEL); },
   pipe(put) { put([-2.2, -0.06, -0.06], [2.2, 0.06, 0.06], RUST); },

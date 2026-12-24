@@ -9,3 +9,4 @@ GAUGE = [rect(i * 512, 768, 512, 180) for i in range(4)]
 RADIO = rect(0, 960, 256, 80)
 def sticker(n): i = [b[0] for b in D['stickers']].index(n); return rect(i % 8 * 256, 1152 + i // 8 * 160, 256, 160)
 def sign(n): i = [b[0] for b in D['signs']].index(n); return rect(i % 2 * 1024, 1536 + i // 2 * 128, 1024, 128)
+def wear(n): return rect(*D['wear'][n])

@@ -1,225 +1,285 @@
-import { clamp, face, mix, type Score } from '../score.ts';
+import { Course, toWorld } from '../../../shared/course.ts';
+import type { Vec3 } from '../../../shared/types.ts';
+import { areas, bearing, BELLS, booth, COAT, FLOOR, hall, HALL, LAKE, MID, STAND, start } from '../../../../content/missions/05-still-water/places.ts';
+import { course, GLASS, RISES, T } from '../../../../content/missions/05-still-water/room.ts';
+import { BOTTLES, COUNTER, CRUMBS, CUP, GRASS, LINE, LOG, RACK, SHOES, SHUTTER, WAITER, WAY } from '../../../../content/missions/05-still-water/life.ts';
+import { clamp, face, mix, type Frame, type Score } from '../score.ts';
+
+// Almost no colour: grey, black, and the amber of a few flames. The only blue comes from below, and from there it is wrong.
+const FLAME = 0xffa24e, GREY = 0xc9d6e2, BELOW = 0x8ecbff;
+const room = new Course(course), ROOM = room.piece('room');
+/** Lamps on the floor of the ballroom, in front of those who kneel. */
+const LAMPS: Vec3[] = Array.from({ length: 12 }, (_, i) => [-7.6 + i * 1.55, 0, i % 2 ? -3.3 : -5.3 + (i < 5 || i > 8 ? 1.9 : 0)]);
+const TRAIL: Vec3[] = [[start[0] - 3, start[1], start[2] - 6], [896, -36.4, -508], hall(12, 3.4, 12), hall(0.2, FLOOR, 7)];
+
+/** The ballroom, wherever it is by now: lamps, the key, and the light that stands in it once the glass is gone. */
+function ballroom(f: Frame) {
+  if (f.s.course) room.state = f.s.course;
+  const start = room.state.starts[ROOM], age = start ? Math.max(0, (f.s.tick - start) / 30) : 0, lies = !start && (f.has('room/gone') || f.has('lake/begins'));
+  if (lies || age > T.gone + 25) return;
+  const pose = room.poseAt(ROOM, f.s.tick), at = (p: Vec3) => toWorld(pose, p), yaw = Math.atan2(pose.r[6], pose.r[8]), pitch = Math.asin(Math.max(-1, Math.min(1, -pose.r[7])));
+  LAMPS.forEach(([x, , z], i) => {
+    // They roll to the windows when it tips, and burn on under water.
+    const roll = clamp((age - T.slides) / 3), p = at([x + Math.sin(i * 2.1) * roll, 0.02, z + (-5.2 - z) * roll * 0.8]);
+    f.put('prayer' + i, 'lamp', p, { yaw, roll: roll * 1.4 });
+    f.put('prayerFlame' + i, 'flame', f.at(p, 0, 0.18), { size: p[1] < LAKE ? 0.7 : 1 });
+    if (i % 3 === 0) f.light('prayerLight' + i, f.at(p, 0, 0.5), p[1] < LAKE ? 260 : 120, 6, FLAME, 110);
+  });
+  const stand = at([GLASS.x, 0.84, STAND.z + 0.9]);
+  f.put('keyStand', 'post', stand, { yaw });
+  if (!f.has('key/taken') && f.active('key')) { f.put('boatKey', 'keys', f.at(stand, 0, 1.05), { yaw, roll: 0.07 * Math.sin(f.t * 2), size: 1.5 }); f.light('keyLight', f.at(stand, 0, 1.4), 60, 3, FLAME); }
+  // Grey day through the hole, with the dust of a hundred years in it.
+  if (f.has('glass/falls')) {
+    for (const [i, y] of [0.6, 1.8, 3].entries()) f.light('shaft' + i, at([GLASS.x, y, GLASS.z]), 900 + i * 500, 6 + i, GREY, 120);
+    for (let i = 0; i < 10; i++) { const u = (f.t * 0.09 + i * 0.1) % 1; f.put('mote' + i, 'dust', at([GLASS.x + Math.sin(i * 2.4 + u * 2) * 1.2, 3 - u * 2.8, GLASS.z + Math.cos(i * 1.7 + u) * 1.2]), { size: 0.32 }); }
+  }
+  if (age > T.drops && age < T.drops + 5) for (let i = 0; i < 9; i++) f.put('plaster' + i, 'dust', at([-9 + i * 2.2, 0.4 + (i % 3) * 0.7, 5.6 - (age - T.drops) * 0.3]), { size: 1.6 + (age - T.drops) * 0.5 });
+  // The bow wave, and after it white water along the windows.
+  const wash = age - T.splash;
+  if (wash > -0.7 && wash < 5) for (let i = 0; i < 8; i++) f.put('wash' + i, 'spume', f.at(at([-9.8 + i * 2.8, 0, -7.4 - wash * 0.5]), 0, LAKE - at([-9.8 + i * 2.8, 0, -7.4])[1] + 0.3 * Math.sin(i + wash * 5)), { yaw: yaw + i, size: 1.5 * (1 - clamp(wash / 5)) + 0.4 });
+  if (age > T.floats && age < T.under) for (const [i, x] of [-11.4, -4, 5, 11.4].entries()) { const p = at([x, 0, i % 3 ? -6.6 : 0]); f.put('gush' + i, 'springBoil', [p[0], LAKE + 0.05, p[2]], { yaw: yaw + i, size: 1.3 + 0.2 * Math.sin(f.t * 4 + i) }); }
+  if (age > T.under - 3 && age < T.gone) for (let i = 0; i < 6; i++) { const p = at([-9 + i * 3.6, 0, 6.8 - (i % 2) * 13]); f.put('foam' + i, 'bubbles', [p[0], LAKE + 0.06, p[2]], { yaw: i, size: 1.1 }); }
+  passes(f, at, yaw, pitch);
+}
+/** What slides past the roof. Longer than the roof, no head, no end, and it takes its time. */
+function passes(f: Frame, at: (p: Vec3) => Vec3, yaw: number, _pitch: number) {
+  const t = f.age('deep/passes');
+  if (t < 0 || t > 10) return;
+  const lift = clamp(t / 1.6) * (1 - clamp((t - 6.4) / 2.6));
+  for (let i = 0; i < 4; i++) {
+    const p = at([RISES[0], 0, RISES[2] + 13 - t * 2.6 + (i - 1.5) * 5.4]);
+    // Its back goes up and down once along its length, as a swimmer's does.
+    f.put('back' + i, 'turtle', [p[0], LAKE - 3.3 + lift * (2.5 + 0.7 * Math.sin(t * 0.9 - i * 0.8)), p[2]], { yaw, size: 21 - Math.abs(i - 1.5) * 3, far: 160 });
+    f.put('backFoam' + i, 'bubbles', [p[0] - Math.cos(yaw) * 3.4, LAKE + 0.08, p[2] + Math.sin(yaw) * 3.4], { yaw: yaw + 1.57, size: 1.5 * lift + 0.2 });
+  }
+  f.light('backLight', [at(RISES)[0], LAKE - 1.6, at(RISES)[2]], 5200 * lift, 24, BELOW, 160);
+}
+
+function shore(f: Frame) {
+  f.put('boothPost', 'post', booth);
+  f.lamp('boothLamp', f.at(booth, 0, 1.3), !f.has('booth/bolts') && (!f.has('booth/dark') || latest(f, 'booth/light', 'booth/dark')), 90);
+  if (!f.is('shore', 'hall')) return;
+  // Bare feet, wet, from the car park to the door on the hill. They lead there and not back.
+  for (let i = 0; i < 48; i++) {
+    const k = Math.min(TRAIL.length - 2, Math.floor((i / 48) * (TRAIL.length - 1))), u = (i / 48) * (TRAIL.length - 1) - k;
+    f.put('wet' + i, 'wetPrint', f.at(mix(TRAIL[k], TRAIL[k + 1], u), i % 2 ? 0.14 : -0.14), { ground: true, yaw: face(TRAIL[k], TRAIL[k + 1]), size: 0.8 });
+  }
+  // In front of the tanks, one for each of them.
+  if (!f.has('room/slides')) for (let i = 0; i < 7; i++) f.lamp('lobby' + i, hall(-9 + i * 1.7, 0.23, 1.2 + (i % 2) * 0.5), true, i % 2 ? 0 : 120);
+  f.lamp('hillLamp', hall(-0.1, FLOOR, 7.4), true, 130);
+  f.lamp('stairLamp', hall(4, 0.23, -8), true, 90);
+}
+
+const yawOf = (r: ArrayLike<number>) => Math.atan2(2 * (r[0] * r[2] + r[3] * r[1]), 1 - 2 * (r[0] * r[0] + r[1] * r[1]));
+/** Everything of theirs that floats has one lamp at the bow. When the last bell is still they are all out. */
+function boats(f: Frame) {
+  const dark = f.has('lake/dark') && !f.is('far');
+  for (const v of f.s.vehicles) {
+    if (v.kind !== 'glassBoat' || !(v.health > 0) || v.held !== undefined) continue;
+    const yaw = yawOf(v.rotation), bow = f.at(v.position, -1.2, 0.87, -3.9, yaw);
+    if (!v.occupants.length && v.id > 0) f.lamp('bow' + v.id, bow, !dark, f.recent('lake/listens', 6) ? 60 : 190);
+    if (v.id === 0 && f.recent('boat/dead', 3)) f.put('hook', 'chain', f.at(v.position, 0.3, 1.1, -1.4, yaw), { size: 0.18 });
+    if (f.recent('deep/bumps', 1.6)) f.put('bump' + v.id, 'springBoil', f.at(v.position, 1.8, 0.1, 0.4, yaw), { yaw, size: 1.7 });
+    // Whoever looks down through the glass sees what they are above.
+    if (f.is('sky') && f.has('sky/opens')) f.light('well' + v.id, f.at(v.position, 0, 0.25, 0.4, yaw), v.occupants.length ? 380 : 0, 4, BELOW);
+  }
+  if (f.is('shore', 'hall')) return;
+  BELLS.forEach((b, i) => {
+    const hush = f.has('bell/hush/' + i) && !f.recent('bell/rings/' + i, 9), t = f.age('bell/' + i), swing = t >= 0 && t < 5 ? Math.sin(t * 4.4) * 0.5 * Math.exp(-t * 0.6) : 0, buoy: Vec3 = [b[0], LAKE + 0.04 * Math.sin(f.t + i), b[2]];
+    f.put('raft' + i, 'crate', f.at(buoy, 0, -0.25), { yaw: i, size: 1.7 });
+    for (const s of [-1, 1]) f.put(`leg${i}${s}`, 'propTimber', f.at(buoy, 0, 1.5, s * 0.55, bearing), { yaw: bearing, pitch: 1.5708 - s * 0.32 });
+    f.put('ring' + i, 'bell', f.at(buoy, 0, 2, 0), { yaw: bearing, roll: swing, size: 1.7 - i * 0.2 });
+    f.lamp('bellLamp' + i, f.at(buoy, 0.5, 0.45), !hush, 150);
+  });
+}
+/** The lamp that follows. On the water it is only a lamp, and that is what is wrong with it. */
+function follower(f: Frame) {
+  const at = f.at('follower');
+  if (f.is('shore', 'hall') || !Number.isFinite(at[0])) return;
+  if (f.active('follower')) {
+    f.put('lone', 'lamp', [at[0], LAKE + 0.9, at[2]], { yaw: f.t * 0.2 });
+    f.put('loneFlame', 'flame', [at[0], LAKE + 1.08, at[2]]);
+    f.light('loneLight', [at[0], LAKE + 1.3, at[2]], 330, 9, FLAME, 130);
+  }
+  const under = f.age('follower/under');
+  if (under >= 0) {
+    // The same lamp, now below the surface. It never went out.
+    const deep = LAKE - 0.5 - clamp(under / 2) * 0.7;
+    f.light('sunk', [at[0], deep, at[2]], 560 + 90 * Math.sin(f.t * 3), 8, FLAME, 130);
+    f.put('sunkWake', 'bubbles', [at[0], LAKE + 0.05, at[2]], { yaw: f.t * 0.3, size: 0.8 + 0.2 * Math.sin(f.t * 2) });
+    f.put('sunkBack', 'lakeShadow', [at[0], LAKE + 0.03, at[2]], { yaw: f.t * 0.12, size: 5.5 });
+  }
+  const t = f.age('deep/takes');
+  if (t >= 0 && t < 7) for (let i = 0; i < 7; i++) f.put('taken' + i, i % 2 ? 'springBoil' : 'spume', f.at('taken', Math.sin(i * 0.9) * (0.6 + t * 0.7), 0.1, Math.cos(i * 0.9) * (0.6 + t * 0.7)), { yaw: i, size: 1.8 * (1 - clamp(t / 7)) + 0.2 });
+}
+const FACES = ['held2', 'neighbour', 'held5', 'owner', 'held1'];
+/** Reeds that stand where no reeds grow. Whoever comes near them sees them go under, one after the other. */
+const REEDS: Vec3[] = [[846, LAKE, -506], [812, LAKE, -484], [771, LAKE, -469], [716, LAKE, -431], [690, LAKE, -418], [655, LAKE, -389], [627, LAKE, -340]];
+function reeds(f: Frame) {
+  if (f.is('shore', 'far', 'complete')) return;
+  REEDS.forEach((r, k) => {
+    for (let i = 0; i < 3; i++) {
+      const at: Vec3 = [r[0] + Math.sin(i * 2.4 + f.t * 0.05) * 2.2, LAKE, r[2] + Math.cos(i * 2.4 + f.t * 0.05) * 2.2];
+      const near = Math.min(...f.s.players.map((p) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]))), up = clamp((near - 6.5 - i * 0.8) / 2.5);
+      if (near > 45 || up <= 0) continue;
+      f.put(`reed${k}${i}`, 'pole', f.at(at, 0, 0.02 + 0.3 * up), { roll: Math.PI - 0.16, yaw: i * 2, size: 0.2 });
+      f.put(`reedRing${k}${i}`, 'bubbles', f.at(at, 0, 0.04), { yaw: i, size: 0.25 });
+    }
+  });
+}
+/** A sky with a crack in it, on the ground of the lake. */
+function sky(f: Frame) {
+  const t = f.age('sky/opens');
+  if (t < 0 || f.is('shore', 'hall', 'lake')) return;
+  const [x, , z] = areas.spring.center, k = clamp(t / 6) * (f.has('sky/closes') || f.is('far') ? 0.3 : 1);
+  f.put('otherSide', 'spring', [x, LAKE - 1.2, z], { yaw: bearing, size: 2.6 * k + 0.1, far: 140 });
+  for (let i = -3; i <= 3; i++) f.put('split' + i, 'crack', [x + Math.sin(bearing) * i * 4.3 + Math.sin(i * 2) * 0.9, LAKE + 0.03, z + Math.cos(bearing) * i * 4.3], { yaw: bearing + Math.sin(i * 1.7) * 0.4, size: (1.35 - Math.abs(i) * 0.16) * k + 0.05, far: 140 });
+  for (let i = -1; i <= 1; i++) f.light('open' + i, [x + Math.sin(bearing) * i * 9, LAKE - 1, z + Math.cos(bearing) * i * 9], (4200 + 500 * Math.sin(f.t * 0.8 + i)) * k, 20, BELOW, 170);
+  // Ash Lake has trees down there. This has people, on their backs, and they look up.
+  if (f.is('sky')) for (const v of f.s.vehicles) if (v.id === 0 && v.occupants.length && v.held === undefined) for (let i = 0; i < 5; i++) {
+    const u = (f.t * 0.022 + i * 0.2) % 1, side = i % 2 ? 0.45 : -0.5, r = yawOf(v.rotation);
+    f.actor('face' + i, FACES[i], f.at(v.position, side, -1.15 - 0.5 * Math.abs(u - 0.5), 4.6 - u * 8, r), 'wait', r + i * 1.3, { pitch: 1.5708 });
+  }
+  if (f.recent('dive/down', 9)) for (let i = 0; i < 5; i++) f.put('breath' + i, 'bubbles', [x + Math.sin(i * 2) * 2, LAKE + 0.06, z + Math.cos(i * 2) * 2], { yaw: i, size: 0.9 });
+}
+function bank(f: Frame) {
+  const [x, , z] = areas.lamp.center, wick: Vec3 = [x - 0.25, -35.2, z - 0.45], out = f.has('lamp/snuff') || f.is('complete'), t = f.age('lamp/snuff');
+  f.put('lastLamp', 'lamp', wick);
+  f.put('lastHood', 'hood', f.at(wick, 0, out ? 0.05 + 0.5 * (1 - clamp(t < 0 ? 1 : t * 2.2)) : 0.62));
+  if (!out) { f.put('lastFlame', 'flame', f.at(wick, 0, 0.18), { size: 1.2 }); f.light('lastLight', f.at(wick, 0, 0.5), 520, 12, FLAME, 190); }
+  else if (t >= 0 && t < 5) f.put('lastSmoke', 'fume', f.at(wick, 0, 0.6 + t * 0.2), { size: 0.4 });
+}
+/** Three herons that stand still until somebody comes. */
+function herons(f: Frame) {
+  (f.m.areas.heron1 ? ['heron1', 'heron2', 'heron3'] : []).forEach((name, i) => {
+    const t = f.age('heron/' + i), a = i * 2.2 + 0.6;
+    if (t < 0) f.put(name, 'gull', name, { yaw: a, size: 1.7 });
+    else if (t < 7) f.put(name, 'glide', f.at(name, Math.sin(a) * t * 5, 0.6 + t * 1.5, Math.cos(a) * t * 5), { yaw: a + Math.PI, roll: 0.3 * Math.sin(t * 9), size: 1.7 });
+  });
+}
+
+// ---- Life. What one sees of the ten small situations in life.ts, and only from close by: the fog keeps the rest.
+/** Has `a` happened, and after `b`? */
+const latest = (f: Frame, a: string, b: string) => f.has(a) && (!f.has(b) || f.age(a) < f.age(b));
+const close = (f: Frame, at: Vec3, d = 45) => f.s.players.some((p) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < d);
+const VIEW = Math.atan2(SHUTTER[0] - booth[0], SHUTTER[2] - booth[2]);
+function onShore(f: Frame) {
+  if (!f.is('shore', 'hall')) return;
+  if (close(f, SHUTTER)) {
+    // As wide as a hand, for three seconds, and somebody behind it.
+    const up = Math.max(...['booth/looks', 'booth/gives'].map((q) => { const t = f.age(q); return t < 0 || t > 3 ? 0 : Math.min(1, t * 3, (3 - t) * 3); }));
+    f.put('ticketShutter', 'shutter', [SHUTTER[0], SHUTTER[1] + 0.24 * up, SHUTTER[2]], { yaw: VIEW, size: 0.44 });
+    f.put('ticketTray', 'tray', f.at(SHUTTER, 0, -0.03, 0.12, VIEW), { yaw: VIEW });
+    if (up > 0 && f.recent('booth/gives', 3)) f.put('ticketHand', 'glove', f.at(SHUTTER, 0.1, 0.05, 0.1 + 0.16 * up, VIEW), { yaw: VIEW, pitch: 1.4, size: 0.8 });
+  }
+  if (close(f, SHOES)) {
+    // Eight pairs in a row, toes to the lake, as one puts them down. One pair has been kicked over in a hurry.
+    for (let i = 0; i < 16; i++) {
+      const pair = i >> 1, hurry = pair === 5;
+      f.put('shoe' + i, 'boot', f.at(SHOES, (i % 2) * 0.17 + (hurry && i % 2 ? 0.5 : 0), 0, pair * 0.62, 0.45), { ground: true, yaw: hurry ? 2.1 + i : 1.2 + 0.09 * Math.sin(i * 2.3), roll: hurry && i % 2 ? 1.5 : 0, size: 0.78 + 0.05 * (pair % 4) });
+    }
+    BOTTLES.forEach((b, i) => { f.put('swimCup' + i, 'cup', f.at(b, 0.4, 0, 0.3 - i * 0.7), { ground: true, roll: i ? 1.5 : 0 }); f.put('swimTowel' + i, 'shawl', f.at(b, 0.8, 0.12, -0.5), { ground: true, pitch: 1.5, yaw: i * 2 }); });
+    // Out of the water and past their shoes, long steps, all the way to the cars.
+    for (let i = 0; i < 26; i++) f.put('fled' + i, 'wetPrint', f.at(mix([882.5, -37.4, -505], [908, -36.4, -489], i / 26), (i % 2 ? 0.2 : -0.2) + 0.3 * Math.sin(i), 0, 0.2 * Math.sin(i * 1.7)), { ground: true, yaw: face([882.5, 0, -505], [908, 0, -489]), size: 0.85 });
+  }
+  if (close(f, WAITER)) {
+    f.lamp('waiterLamp', f.at(CUP, -0.1, -0.3, 0.7), true, 110);
+    f.put('waiterFlask', 'flask', f.at(WAITER, 0.7, 0.05, 0.15), { ground: true, roll: f.recent('cup/pours', 1.6) ? 1.1 : 0 });
+    f.put('waiterCup', 'cup', f.at(WAITER, 0.55, 0.02, -0.1), { ground: true });
+    const gone = f.recent('cup/shared', 40), pours = f.age('cup/gives'), rings = f.age('cup/answers');
+    f.put('secondCup', 'cup', f.at(CUP, 0, 0, 0), { ground: true, roll: gone ? 1.5 : pours >= 0 && pours < 2 ? 1.2 : 0 });
+    // It goes into the lake, and a little later a ring comes back from where there is nobody.
+    const IN: Vec3 = [875.4, LAKE + 0.04, -513.6];
+    if (pours >= 0 && pours < 3) f.put('poured', 'bubbles', IN, { size: 0.3 + pours * 0.2 });
+    if (rings >= 0 && rings < 5) f.put('answered', 'bubbles', [IN[0] - 7 + rings * 1.4, IN[1], IN[2] - 0.6], { yaw: 1.2, size: 1.5 - rings * 0.22 });
+  }
+  birds(f);
+  if (!f.is('hall') || f.has('room/slides')) return;
+  if (close(f, CRUMBS) && !f.has('flock/fed')) f.put('crust', 'bread', CRUMBS, { ground: true, yaw: 0.6 });
+  if (close(f, COUNTER)) {
+    f.put('coatRail', 'coats', f.at(COUNTER, 0, 0, 2.6, HALL), { yaw: HALL });
+    f.put('coatCounter', 'mess', COUNTER, { yaw: HALL + Math.PI, size: 0.62 });
+    f.lamp('coatLamp', f.at(COUNTER, 1.1, 0.5, 0, HALL), true, 130);
+    f.put('coatBook', 'ledger', f.at(COUNTER, -0.7, 0.49, 0, HALL), { yaw: HALL });
+    const hands = ['coat/given', 'coat/back'].some((q) => f.recent(q, 5));
+    if (hands) f.put('coatNow', 'shawl', f.at(COUNTER, 0.1, 0.72, 0, HALL), { yaw: HALL, pitch: 1.3 });
+    f.put('coatNext', 'shawl', f.at(RACK, 0, 1.25, 0, HALL), { yaw: HALL });
+  }
+  f.s.players.forEach((p) => { if (latest(f, 'coat/taken/' + p.id, 'coat/off/' + p.id)) f.put('coatOn' + p.id, 'shawl', f.at(p.position, 0, 1.4, 0), { yaw: p.yaw + Math.PI, size: 1.12 }); });
+  if (close(f, LINE)) {
+    const taut = f.recent('line/taut', 2) ? 1 : 0, runs = f.age('line/runs'), out = f.has('line/up') || (runs >= 0 && runs < 14), over = f.at(LINE, 0.15, 0, -1.1, HALL);
+    f.put('lineCoil', 'mesh', f.at(LINE, 0.6, 0.1, 0.4, HALL), { size: 0.4, yaw: 1 });
+    if (!out) f.put('lineDown', 'rope', [over[0] + 0.03 * Math.sin(f.t * 40) * taut, LAKE - 0.6, over[2]], { yaw: HALL, roll: 0.05 * Math.sin(f.t * 1.4) * (1 - taut) });
+    if (runs >= 0 && runs < 2.5) f.put('lineRuns', 'springBoil', [over[0], LAKE + 0.05, over[2]], { size: 0.5 + runs * 0.4 });
+    f.put('lineBook', 'ledger', f.at(LINE, 0.9, 0.05, 0.9, HALL), { yaw: 0.4 });
+    // It is still lit.
+    if (f.recent('line/up', 30)) f.light('lineFound', f.at(LINE, -1.4, 0.3, 1.1, HALL), 70, 2.5, BELOW);
+  }
+}
+function birds(f: Frame) {
+  const at = f.at('flock'), gone = f.age('flock/up'), hop = f.age('flock/warns');
+  if (!f.is('hall') || gone > 7 || !Number.isFinite(at[0]) || !close(f, at, 60)) return;
+  for (let i = 0; i < 5; i++) {
+    const a = i * 1.26 + 0.4, x = Math.sin(a) * (0.5 + 0.22 * i), z = Math.cos(a) * (0.5 + 0.2 * i);
+    if (gone >= 0) f.put('bird' + i, i % 2 === Math.floor(f.t * 6) % 2 ? 'glide' : 'gull', f.at(at, x + Math.sin(a) * gone * 4, 0.3 + gone * (1.6 + 0.2 * i), z + Math.cos(a) * gone * 4), { yaw: a + Math.PI, size: 0.8 });
+    else f.put('bird' + i, hop >= 0 && hop < 2 && Math.floor(f.t * 7 + i) % 2 ? 'glide' : 'gull', f.at(at, x, hop >= 0 && hop < 2 ? 0.7 * Math.sin((hop / 2) * Math.PI) : 0.02 * Math.abs(Math.sin(f.t * 5 + i)), z), { yaw: f.recent('flock/hush', 3) ? face(at, GRASS[1]) : f.t * 0.3 + a, size: 0.62 });
+  }
+}
+/** Which way a boat lies on the skipper's course. */
+const lies = (p: Vec3) => { let best = 0; for (let i = 1; i < WAY.length - 1; i++) if (Math.hypot(p[0] - WAY[i][0], p[2] - WAY[i][2]) < Math.hypot(p[0] - WAY[best][0], p[2] - WAY[best][2])) best = i; return face(WAY[best], WAY[best + 1]); };
+function onLake(f: Frame) {
+  if (!f.is('lake', 'sky')) return;
+  if (close(f, COAT, 60)) {
+    const buoy: Vec3 = [COAT[0], LAKE + 0.05 * Math.sin(f.t * 0.9), COAT[2]], off = f.has('coat/have') || f.has('coat/falls'), t = Math.min(...['coat/knock', 'coat/rings'].map((q) => (f.has(q) ? f.age(q) : 99))), swing = t < 5 ? Math.sin(t * 4.4) * 0.4 * Math.exp(-t * 0.6) : 0;
+    f.put('raft3', 'crate', f.at(buoy, 0, -0.25), { yaw: 2, size: 1.7 });
+    for (const s of [-1, 1]) f.put('leg3' + s, 'propTimber', f.at(buoy, 0, 1.5, s * 0.55, bearing), { yaw: bearing, pitch: 1.5708 - s * 0.32 });
+    f.put('ring3', 'bell', f.at(buoy, 0, 2, 0), { yaw: bearing, roll: swing, size: 1.25 });
+    // Both sleeves knotted round it. With every stroke it slides a little.
+    const slid = off ? 0 : clamp(f.elapsed / 150) * 0.45;
+    if (!off) for (const s of [0, 1]) f.put('coatRound' + s, 'shawl', f.at(buoy, 0, 2.2 - slid, 0), { yaw: bearing + s * Math.PI, roll: swing, size: 1.35 });
+    if (f.recent('coat/falls', 40)) f.put('coatFloats', 'shawl', f.at(buoy, 1.2 + f.age('coat/falls') * 0.05, -2, 0.6), { pitch: 1.5, yaw: f.t * 0.05, size: 1.3 });
+    f.put('bellBoat', 'kayak', f.at(buoy, 1.9, 0, 0.5 + 0.15 * Math.sin(f.t * 0.4)), { yaw: 0.5 + 0.1 * Math.sin(f.t * 0.3) });
+  }
+  if (f.has('coat/have')) { const v = f.s.vehicles.find((q) => q.occupants.length && q.held === undefined); if (v) f.put('coatOverMotor', 'shawl', f.at(v.position, 0, 0.9, 3.7, yawOf(v.rotation)), { yaw: yawOf(v.rotation), size: 1.5 }); }
+  const boat = f.at('skiff'), away = f.age('skipper/gone');
+  if (f.is('lake') && Number.isFinite(boat[0]) && away < 7 && close(f, boat, 60)) {
+    const yaw = lies(boat), at: Vec3 = [boat[0] + Math.max(0, away) * 1.1, LAKE + 0.02 * Math.sin(f.t), boat[2] - Math.max(0, away) * 2.6], flat = latest(f, 'skipper/flat', 'skipper/up') || away >= 0;
+    f.put('skiffHull', 'kayak', at, { yaw, size: 1.5 });
+    f.actor('skipper', 'elder', f.at(at, 0, flat ? 0.05 : 0.12, 0.9, yaw), flat ? 'lie' : f.recent('skipper/gives', 6) ? 'point' : f.recent('skipper/waves', 4) ? 'wave' : 'kerb', f.recent('skipper/gives', 6) ? face(at, COAT) : yaw);
+    if (!flat) f.put('skipperPole', 'pole', f.at(at, 0.5, 0.2, 0.8, yaw), { roll: 0.35 + 0.12 * Math.sin(f.t * 1.6), yaw, size: 0.8 });
+    // Somebody under a blanket, on the way over. On the way back the boat is empty.
+    if (!latest(f, 'skipper/lands', 'skipper/fetches')) f.actor('ferried', 'resident', f.at(at, 0, 0.05, -1.1, yaw), 'lie', yaw + Math.PI);
+  }
+  // On an old log, in order of size, and every head turned to the same place in the water.
+  if (close(f, LOG, 50)) {
+    const it = f.at('follower'), down = f.age('turtles/down'), dry = down < 0 || latest(f, 'turtles/up', 'turtles/down');
+    f.put('turtleLog', 'propTimber', [LOG[0], LAKE + 0.08, LOG[2]], { yaw: bearing + 1.1, size: 1.6 });
+    for (let i = 0; i < 6; i++) {
+      const p = f.at([LOG[0], LAKE + 0.27, LOG[2]], 0, 0, (i - 2.5) * 0.42, bearing + 1.1), slide = dry ? 0 : clamp((down - i * 0.12) * 2.5);
+      if (slide < 1) f.put('turtle' + i, 'turtle', f.at(p, slide * 0.7, -slide * 0.4, 0, bearing + 1.1), { yaw: Number.isFinite(it[0]) ? face(p, it) : 0, roll: -slide * 0.8, size: 1.9 - i * 0.17 });
+      else if (down < 3) f.put('turtlePlop' + i, 'bubbles', f.at(p, 0.8, -0.24, 0, bearing + 1.1), { size: 0.25 + down * 0.1 });
+    }
+  }
+}
+function onFarBank(f: Frame) {
+  if (!f.is('far', 'complete')) return;
+  // He is across, and so is somebody with a blanket round the shoulders.
+  if (!f.has('skipper/gone')) { f.put('skiffHull', 'kayak', [596, -36.7, -117], { ground: true, yaw: 0.8, size: 1.5 }); f.put('skipperPole', 'pole', [597.4, -36.8, -117.6], { ground: true, roll: 1.5, yaw: 0.8, size: 0.8 }); f.put('ferryBlanket', 'shawl', [595.2, -36.6, -115.4], { ground: true, pitch: 1.5 }); }
+  const ring = f.at('ring');
+  if (Number.isFinite(ring[0])) f.put('swimRing', 'tube', f.has('lesson/ring') ? ring : f.at(ring, 0, 0.1), { pitch: 1.5708, size: 0.95 });
+  // Whoever has drunk with the one at the boat finds the second cup here.
+  if (f.has('cup/shared')) f.put('secondCup', 'cup', f.at(areas.lamp.center, -1, 0, 0.5), { ground: true });
+}
 export const stillWater: Score = (f) => {
-  if (
-    f.is(
-      'Follow the wet footprints',
-      'Slip behind the display',
-      'Take the dock keys',
-      'Follow the lamp downstairs',
-      'Stay below the lights',
-    )
-  ) {
-    const crossing = f.is('Follow the wet footprints'),
-      inside = f.is('Slip behind the display', 'Take the dock keys');
-    const facing = crossing ? 'terrace' : inside ? 'lobby' : f.is('Follow the lamp downstairs') ? 'oldSlip' : 'landing';
-    // A beam moves over the glass before the lantern itself appears.
-    const sweep = inside
-      ? f.at(facing, Math.max(-4, Math.min(4, (f.elapsed - 16) * 1.4)), 1.58, 0)
-      : f.at(facing, Math.cos(f.t * 0.71) * 2.7, 0.98, Math.sin(f.t * 0.71) * 1.6);
-    f.light('watchGlass', sweep, inside ? 680 : 290, 5, 0xffc37d);
-    const source = f.at(facing, 1.27, 0.86);
-    f.lamp('watchGlassLantern', source, true, 60);
-    f.put('mount', 'post', f.at(source, 0, -0.86));
-    if (crossing) {
-      const start = f.at('passage');
-      const bend = f.at('shed', 10, 1.5, -2);
-      const path = [start, bend, f.at('terrace')];
-      for (let i = 0; i < 24; i++) {
-        const k = i < 12 ? 0 : 1,
-          u = (i % 12) / 12;
-        const foot = mix(path[k], path[k + 1], u);
-        f.put('wet' + i, 'wetPrint', f.at(foot, i % 2 ? 0.14 : -0.14), {
-          ground: true,
-          yaw: face(path[k], path[k + 1]),
-          size: 0.8,
-        });
-      }
-    }
-    if (inside) {
-      const hook = f.at('exhibit', 0, 1.19);
-      f.put('keys', 'keys', hook, { roll: 0.07 * Math.sin(f.t * 4), size: 1.5 });
-      f.put('stand', 'post', f.at('exhibit', 0, 0, -0.1));
-      f.light('keyLight', f.at(hook, 0, 0.5), 215, 3, 0x89dbff);
-      f.put('tag', 'led', f.at(hook, 0, 0.17), { size: 1.7 });
-      if (f.is('Take the dock keys') || f.has('glass/print'))
-        f.put('wetHand', 'glove', f.at(hook, 0.34, 0.1), { roll: 0.34 });
-    }
-    if (f.is('Follow the lamp downstairs')) {
-      f.lamp('upper', f.at('glassDoor', 0.79, 0.36), true, 117);
-      f.actor('keeper', 'owner', f.at('oldSlip', 1.2), 'wave', 1.92);
-    }
-  }
-  const hull = f.s.vehicles.find((v) => v.kind === 'glassBoat');
-  if (hull) {
-    const [x, y, z, w] = hull.rotation,
-      yaw = Math.atan2(2 * (x * z + w * y), 1 - 2 * (x * x + y * y));
-    const local = (a: number, b: number, c: number) => f.at(hull.position, a, b, c, yaw);
-    if (
-      f.recent('glass/print', 4) ||
-      f.recent('glass/drag', 4) ||
-      f.recent('diver/hand', 4) ||
-      f.recent('glass/reach', 3)
-    ) {
-      const age = Math.max(
-        0,
-        Math.min(
-          ...['glass/print', 'glass/drag', 'diver/hand', 'glass/reach'].map((k) => (f.recent(k, 4) ? f.age(k) : 4)),
-        ),
-      );
-      f.put('hand', 'glove', local(0.15, 0.18, -1.23 + age), { pitch: 1.57, yaw, size: 1.3 });
-    }
-    if (f.recent('motor/start', 4) || f.recent('motor/choke', 1) || f.recent('motor/miss', 4))
-      f.put('washBack', 'bubbles', local(0.32, 0.079, 4.79), { yaw, size: 0.79 + 0.18 * Math.sin(7 * f.t) });
-    if (f.is('Look through the glass') || f.recent('glass/fade', 2)) {
-      const size = f.has('glass/fade') ? 1 - clamp(f.age('glass/fade') / 2) : 1;
-      f.put('window', 'spring', local(0, 0.084, 0.7), { yaw, size });
-      f.put('sky', 'crack', local(0, 0.137, 0.7), { yaw, size });
-    }
-    if (f.is('Look through the glass', 'Follow the split', 'Drift over the spring')) {
-      const strength = f.is('Look through the glass') ? 1 : 0.64;
-      // Follow the cut over the gunwale: the same light falls across the
-      // wood and comes up in the water either side of the viewing well.
-      for (const side of [-1, 1]) {
-        f.put('split' + side, 'crack', local(side * 2.14, 0.105, -2.85), {
-          yaw: yaw + side * 0.41,
-          size: 1.12 * strength,
-        });
-        f.light('waterline' + side, local(side * 1.24, 0.69, -1.26), 960 * strength, 4, 0x8ecaff);
-      }
-    }
-    if (f.is('Let the shadow pass')) {
-      // One pass across the bow, under the glass at the knock, then into the port wake.
-      const u = clamp(f.elapsed / 9),
-        v = clamp((f.elapsed - 9) / 9);
-      const x = 4.9 * (1 - u * u) - 4.8 * v,
-        z = -6.8 + 6.91 * u + 3 * v;
-      if (v < 1) {
-        f.put('swimmer', 'lakeShadow', local(x, 0.068, z), { yaw: yaw + 0.74 - 0.52 * v, size: 1.18 });
-        f.put('swimmerWake', 'bubbles', local(x + 0.76, 0.104, z - 0.43), { yaw: yaw + 0.8, size: 0.58 });
-        if (f.recent('diver/knock', 1.3)) f.put('fist', 'glove', local(0.27, 0.119, 0.12), { pitch: 1.57, yaw });
-      }
-    }
-    if (f.is('Wait for the last bubbles') && !f.has('vent/silence')) {
-      for (const side of [-1, 1])
-        f.put('vent' + side, 'springBoil', local(2.6 * side, 0.083, -1.3), {
-          yaw,
-          size: 1.2 + 0.25 * Math.sin(5 * f.t + side),
-        });
-    }
-    if (f.is('Coast into the fog', 'Clear the propeller') && !f.has('rope/free'))
-      f.put('jam', 'rope', local(0, 0.14, 4.29), { yaw, roll: 1.45 + Math.sin(f.t * 4) * 0.16 });
-    if (
-      f.is('Let the shadow pass', 'Clear the propeller') ||
-      (f.is('Wait for the last bubbles') && !f.has('vent/silence'))
-    )
-      f.put('wash', 'bubbles', local(0.77 * Math.sin(f.t), 0.064, -3.4 + (f.t % 6)), { yaw });
-  }
-  // Put the trail on the water rather than on the screen. The last
-  // stream breaks the surface between the hull and the next spring.
-  const target = f.s.objective?.target;
-  if (
-    hull &&
-    target &&
-    f.is(
-      'Follow the bubbles',
-      'Cross the sounding line',
-      'Follow the split',
-      'Take the south channel',
-      'Coast into the fog',
-    )
-  ) {
-    const dx = target[0] - hull.position[0],
-      dz = target[2] - hull.position[2],
-      length = Math.hypot(dx, dz);
-    for (let i = 0; i < 4; i++) {
-      const d = 5 + ((i * 4 + f.t * 1.45) % 16);
-      if (d > length) continue;
-      // The canopy masks the centre of the wake from the helm. Break
-      // the surface alongside the gunwale, converging on the spring.
-      const side = (5.7 + 0.39 * Math.sin(d * 0.36)) * clamp((length - d) / 7);
-      f.put(
-        'bubbleLine' + i,
-        'springBoil',
-        [
-          hull.position[0] + (dx * d - dz * side) / length,
-          f.at('boat')[1] + 0.081,
-          hull.position[2] + (dz * d + dx * side) / length,
-        ],
-        {
-          yaw: Math.atan2(dx, dz) + 0.09 * Math.sin(i),
-          size: 1.14 + 0.19 * Math.sin(4 * f.t + i),
-        },
-      );
-    }
-  }
-  if (f.is('Clear the propeller') && hull && !f.has('rope/free')) {
-    const r = hull.rotation,
-      angle = 2 * Math.atan2(r[1], r[3]);
-    const end = f.at(hull.position, -0.4, 0.52, 2.7, angle);
-    f.light('shaft', end, 60, 2.6, 0xaff7f0);
-    f.put('shaftKnife', 'knife', end, { yaw: angle + 0.65, roll: 0.34 });
-  }
-  for (const boat of f.s.vehicles)
-    if (boat.kind === 'glassBoat' && boat !== hull) {
-      const [x, y, z, w] = boat.rotation;
-      const bearing = Math.atan2(2 * (x * z + w * y), 1 - 2 * (x * x + y * y));
-      f.lamp('bow' + boat.id, f.at(boat.position, -1.26, 0.87, -4.18, bearing), !f.has('patrol/astern'), 205);
-    }
-  const army = f.s.soldiers;
-  if (army.water)
-    for (let i = 0; i < army.count; i++)
-      if (army.water[i] === 2)
-        f.put('diver' + army.id[i], 'bubbles', [army.x[i], f.at('boat')[1] + 0.061, army.z[i]], {
-          yaw: army.yaw[i],
-          size: 0.95 + 0.2 * Math.sin(f.t * 3),
-        });
-  if (!f.from('Cast off')) {
-    f.put('pier', 'post', 'booth');
-    f.lamp('slip', 'slip', true, 85);
-    f.actor('dockhand', 'owner', f.at('landing', 0.2, 0, -1.45), f.has('boat/loose') ? 'wave' : 'pull', -1.43);
-    f.lamp('kiosk', f.at('booth', 0, 1.36), !f.has('lamp/out'), 71);
-    if (!f.has('boat/loose')) f.put('knot', 'rope', f.at('landing', 0, 0.39), { roll: -1.58 });
-  }
-  if (f.is('Pass the reeds', 'Let the shadow pass', 'Drift past the patrol', 'Lose the patrol', 'Round the island')) {
-    const a = f.is('Round the island') ? 'bend' : f.from('Drift past the patrol') ? 'patrol' : 'reeds';
-    const p = f.at(a, Math.sin(f.t * 0.58) * 1.3, 0.74 + 0.04 * Math.sin(2 * f.t), 1.91);
-    f.lamp('watch', p, true, f.recent('watch/answer', 2) && Math.sin(6.28 * f.t) > 0 ? 480 : 82);
-    f.put('buoy', 'crate', f.at(p, 0, -0.47));
-    if (f.recent('diver/line', 4)) f.put('sounder', 'rope', f.at('skiff', 0, 0.28), { roll: 1.32 });
-  }
-  if (f.is('Pass between the floats', 'Slip past the lanterns', 'Duck under the chain')) {
-    for (const s of [-1, 1]) {
-      const p = f.at(f.is('Pass between the floats') ? 'floats' : 'narrows', s * 4, 0.091);
-      f.put('float' + s, 'crate', p, { pitch: 0.07 * Math.sin(f.t + s) });
-      f.lamp('lamp' + s, f.at(p, 0, 0.49), true, 140);
-    }
-    if (f.is('Pass between the floats')) {
-      const lift = clamp(f.age('net/rise') / 2) - clamp(f.age('net/fall') / 1.4);
-      f.put('net', 'mesh', f.at('floats', 0, -1.42 + lift * 1.12));
-      if (f.recent('net/knife', 5)) f.put('knife', 'knife', f.at('floats', 0.35, 0.39), { roll: 0.98 });
-    }
-    if (f.is('Duck under the chain'))
-      for (let i = -2; i < 3; i++)
-        f.put(
-          'span' + i,
-          'chain',
-          f.at('net', 2 * i - 1, f.has('chain/slack') ? 0.06 : f.has('chain/dip') ? 0.69 : 1.92),
-          { roll: 1.57 },
-        );
-  }
-  if (f.is('Clear the propeller') && hull) {
-    for (const side of [-1, 1]) {
-      const r = hull.rotation;
-      f.put('coil' + side, 'rope', f.at(hull.position, side * 0.8, 0.69, 1.54, 2 * Math.atan2(r[1], r[3])), {
-        roll: 1.23,
-      });
-    }
-  }
-  if (f.is('Beach the boat', 'Tie off')) f.lamp('lower', f.at('steps', 0.46, 0.23), true, 69);
-  const dark = f.is('complete', 'Reach the tree line') || f.has('lamp/snuff') || f.has('watch/dark');
-  const hood = f.age('lamp/snuff');
-  if (dark) f.put('lastHood', 'hood', f.at('lamp', 0, 2.43 + 0.46 * (hood < 0 ? 0 : 1 - clamp(hood * 2.2))));
-  else f.light('lastWick', f.at('lamp', 0, 2.44), 71, 4);
-  if (f.active('rope') || f.has('boat/moored') || f.is('Put out the lamp'))
-    f.put('line', 'rope', f.at('steps', 0, 0.32), { roll: f.active('rope') ? 1.28 : 1.58 });
+  shore(f);
+  ballroom(f);
+  boats(f);
+  follower(f);
+  sky(f);
+  reeds(f);
+  bank(f);
+  herons(f);
+  onShore(f);
+  onLake(f);
+  onFarBank(f);
 };

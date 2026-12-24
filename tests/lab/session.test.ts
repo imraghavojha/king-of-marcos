@@ -57,3 +57,14 @@ test('every act can be started directly', () => {
     assert.equal(s.game.s.objective?.id, act.id, 'nobody starts an act by finishing it');
   }
 });
+test('the level is part of the recipe, reaches the game, and comes back with a recording', () => {
+  for (const difficulty of ['easy', 'regular', 'hard', undefined] as const) {
+    const s = new Session({ ...recipe, difficulty }, { mission });
+    assert.equal(s.game.s.difficulty, difficulty ?? 'regular');
+    for (let i = 0; i < 30; i++) s.step([frame(i, 0), frame(i, 1)]);
+    const again = new Player(JSON.parse(JSON.stringify(s.recording('test'))), { mission });
+    while (!again.done) again.next();
+    assert.equal(again.apart, null);
+    assert.equal(again.session.game.s.difficulty, difficulty ?? 'regular');
+  }
+});

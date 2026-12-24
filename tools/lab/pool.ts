@@ -6,16 +6,16 @@ const HEAVY = fileURLToPath(new URL('../heavy.sh', import.meta.url)), NODE = ['-
 
 /**
  * Does jobs three at a time, each lane in a process of its own, and tells the results in the order the jobs were given.
- * `file` calls worker() at its end. `heavy`: the lanes share the three places of tools/heavy.sh with everybody on this machine.
+ * `file` calls worker() at its end. `lanes`: fewer for something that takes half an hour, so that others get a place too. `heavy`: the lanes share the three places of tools/heavy.sh with everybody on this machine.
  */
-export async function pool<Job, Out>(file: string, jobs: readonly Job[], extra: string, tell: (job: Job, out: Out) => void, heavy = false): Promise<void> {
+export async function pool<Job, Out>(file: string, jobs: readonly Job[], extra: string, tell: (job: Job, out: Out) => void, heavy = false, lanes = 3): Promise<void> {
   const left = jobs.map((job, i) => ({ job, i })), done = new Map<number, Out>(), children = new Set<ChildProcess>(), project = process.env.LAB_PROJECT, script = project && existsSync(`${project}/tools/heavy.sh`) ? `${project}/tools/heavy.sh` : HEAVY;
   let told = 0;
   // The whole group: the shell in between would leave the player behind.
   const stop = (c: ChildProcess) => { try { process.kill(-c.pid!, 'SIGKILL'); } catch { /* It is gone already. */ } }, quit = () => { children.forEach(stop); process.exit(130); };
   process.once('SIGINT', quit); process.once('SIGTERM', quit);
   try {
-    await Promise.all(Array.from({ length: Math.min(3, jobs.length) }, () => new Promise<void>((resolve, reject) => {
+    await Promise.all(Array.from({ length: Math.min(lanes, jobs.length) }, () => new Promise<void>((resolve, reject) => {
       const node = [process.execPath, ...NODE, file, '--worker', extra], [command, args] = heavy && existsSync(script) ? [script, node] : ['nice', ['-n', '5', ...node]];
       const child = spawn(command, args, { stdio: ['ignore', 'inherit', 'inherit', 'ipc'], detached: true });
       let now: { job: Job; i: number } | undefined;

@@ -44,6 +44,8 @@ export interface PlayerState {
   carrying?: string;
   /** The player id or person he is dragging along backwards. Pistol only, and slow. */
   dragging?: PlayerId | string;
+  /** More than one has hold of the heavy thing named in `dragging`, and it goes faster. */
+  hands?: number;
   /** The friend who is dragging him. He moves with his `velocity`, not with his own keys. */
   draggedBy?: PlayerId;
   /** Knocked off his feet. Counts down to 0, on every machine alike. */
@@ -51,6 +53,8 @@ export interface PlayerState {
   /** The hookman who has him on the rope, and since which tick. After 180 he is in their line. He turns, but the rope moves him. */
   hooked?: EntityId;
   hookedAt?: number;
+  /** What a big moment asks of him now. value: breath left, or how loose he has got. danger: how close he is to losing. 0 to 1. */
+  play?: { kind: 'chase' | 'hide' | 'hold' | 'carried' | 'ring' | 'burden'; value: number; danger: number };
   /** Weapons are down and his hand is moving to his. 0 to 1, and at 1 it is drawn. */
   reaching?: number;
   /** One thing off the street. The throwing key throws it before any grenade. */
@@ -90,6 +94,8 @@ export interface PlayerState {
   reloading: boolean;
   aiming: boolean;
   vehicle: EntityId | null;
+  /** Online, his line is stuck: so many ticks he should have moved on already. His friends show him that much further. */
+  behind?: number;
   /** Last input the sim has applied, for client prediction. */
   ackSeq: number;
 }
@@ -126,6 +132,8 @@ export interface VehicleState {
   /** The piece of the course whose body it is now, by position in the course. Nobody can drive it, and `rotation` is its whole attitude. */
   held?: number;
   driveSpeed?: number;
+  /** As for players: its driver's line is stuck, and it should be so many ticks further on. */
+  behind?: number;
   slip?: number;
   throttleLocked?: boolean;
   /** Nobody drives, a brick lies on the pedal. Until this tick at the latest. It moves off 240 ticks before that. */
@@ -255,7 +263,8 @@ export interface SessionConfig {
   /** What earlier missions decided. Missions play without it. */
   campaign?: import('../../content/missions/campaign.ts').Campaign;
   seed: number;
-  players: { id: PlayerId; character: CharacterId; name: string }[];
+  /** habits: what the army remembers of him from the missions before. See habits.ts. */
+  players: { id: PlayerId; character: CharacterId; name: string; habits?: readonly number[] }[];
 }
 
 /** The client's only link to the simulation, whether it runs in a worker or on a server. */

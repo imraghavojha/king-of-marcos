@@ -17,10 +17,12 @@ export const lines = {
   idleIn: say('raghav', 'The stairs stop at four. After that it’s the corners.'),
   // The blind man
   dark: say('mohit', 'No candles up here at all.'),
-  chain: say('aadin', 'Something’s dragging.'),
+  chain: say('aadin', 'Something’s tapping.'),
   blind: say('dhruv', 'He doesn’t see. Look at him. He’s listening.'),
+  lamp: say('mohit', 'Lamp down! They see the lamp!'),
   still: say('raghav', 'Don’t move. Don’t even—'),
   scribe: say('scribe', 'You could have asked. We would have made you a copy.'),
+  shh: say('scribe', 'Take it. Mind the step. And quietly, please.'),
   got: say('raghav', 'That’s it. That’s all of them.'),
   idleDark: say('raghav', 'North side. The stairs by the window.'),
   // The door

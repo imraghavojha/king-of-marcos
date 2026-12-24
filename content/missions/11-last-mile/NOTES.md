@@ -1,19 +1,26 @@
-# Last Mile · January 8
+# Last Mile: how it is built
 
-A fuel run becomes an ambulance run, and the cavalry know every service drive that cuts across your road.
+PLAN.md says what it is. This says where things are.
 
-## First solo pass · 14 minutes planned
+| File | What |
+|---|---|
+| `places.ts` | Five real streets as lines, marks, spare cars, the wagons |
+| `wheel.ts` | Somebody at a wheel who is not a player: looks ahead along a street, slows down for corners |
+| `bed.ts` | Men on a moving car: where they stand, how they shoot, strike, lose their grip and fall |
+| `crew.ts` | The thieves: kerb, theft, flight, casks. Jumping across, cars that touch, the top speed, spare cars, the second truck |
+| `riders.ts` | Riders beside a car, who board or reach for her. `street()`: which street a car is on |
+| `ahead.ts` | What stands on the street, 124 m ahead of you, whichever street you take |
+| `guest.ts` | Mrs. Ybarra, and where the goal is |
+| `wall.ts` | The five wagons in chains, and which wagons are firewood |
+| `src/client/stage/missions/11.ts`, `last-mile-kit.ts` | Everything that is seen of it |
+| `tests/missions/last-mile.test.ts` | One test for each rule |
 
-- **0–3** Leave home in the blue sedan. A dog pack cuts the first curve. In the rear mirror a horse leans into the second one. Get both cans out of the kitchens while the car cools.
-- **3–6** Choose the market on Thorpe or the high road by the stadium. Market shutters fall behind the car. The stadium has a mechanic but the crest belongs to the cavalry. Shooting a bird, lure or handler denies the relay its interception.
-- **6–8** Reach the Square, load ice and decide whether to lose a few seconds freeing a fallen rider. A driver redirects the car east. The ambulance has lost an axle.
-- **8–11** Cross Hopkins against measured trebuchet shots. Take the tilted bed fast for a real jump or skirt it and run underneath the falling stones. Turn north at Charles Austin. Get the stretcher into the back and bind the hose by the arena.
-- **11–14** Take Sessom over the ridge or head through town to Comanche. Coasting relieves pressure. A passenger can work the pump with reload while another fires. The bus headlights flash under the shelter. Lift the trunk latch.
+All memory is in saved counters: `on/<soldier>` stands on a car, `ride/<soldier>` rides beside one, `her` says where she is.
 
-**New** · Mounted relays, a manual pump, a sedan that loses glass, a door and its bumper, and a loaded suspension. The ice and fuel ride together.
-
-**Recovery** · Substitute a bigger vehicle, use the spare by the theatre, take the stranded Suburban past the jump or carry the load on foot. A paroled rider takes Orsola's company out of the next siege.
-
-**Remember** · The bumper sparks on landing and the car keeps going. **Quiet** · The driver knows exactly which way to lift the bad latch.
-
-**Fit** · Road and deck marks use the geo samples. The damaged parts, jump bed and passenger gestures are staging cues. The sim owns wear, heat, launch velocity and vehicle loss.
+**Rules that are easy to break**
+- Regions must stay small. The engine surveys every square metre of them, and a whole town takes minutes.
+- `army.deck` must be set for everybody who stands on a car, or the car runs its own passengers over.
+- The mission runs at the end of a tick, so whoever stands on a car is put there last. Anything that moves soldiers later than that breaks it.
+- Every act has `enter: 'done'`. They share their streets.
+- No car goes faster than 26 m/s (`TOP`). At 36 a wall takes a sedan in one hit.
+- Cars do not know each other in the engine. `touch` does it here, for this mission only.

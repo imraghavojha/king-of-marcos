@@ -7,7 +7,7 @@ import { atHisPlace, mode, who } from './captain.ts';
 import { lit } from './houses.ts';
 import { lines } from './lines.ts';
 import { DOME } from './places.ts';
-import { ALONG, aside, drop, fallen, HUNG, LANDS, pieces as ringPieces, planks, WIDE } from './ring.ts';
+import { ALONG, aside, drop, fallen, FLOOR, HUNG, LANDS, pieces as ringPieces, planks, RADIUS, WIDE } from './ring.ts';
 import { flat, say, stopped } from './trial.ts';
 
 // The big moment. docs/SETPIECES.md says what it is for, PLAN.md where it sits in the evening.
@@ -370,8 +370,12 @@ function roofs(c: C, t: number) {
 function inside(c: C) {
   const g = host(c), t = since(c, 'mo/in'), all = g.s.players, w = g.world.course!, now = w.poseAt(w.piece('bridge'), g.s.time);
   if (mark(c, 'mo/planks')) { c.act({ gaze: { on: 'bridge', at: STANDS, pull: 0.75, wider: 6 } }); c.act({ checkpoint: true }); c.act({ signal: 'bridge/creaks' }); }
-  if (t > 0.5) fall(c);
+  // It does not end before the mast lies still out there, however fast they were.
+  const i = w.piece('mast'), rests = (mast.keys.at(-1)?.t ?? 0) + 1.1 - (g.s.time - w.state.starts[i]) / 30;
+  if (t > 0.5 && rests < LANDS + 2) fall(c);
   const down = since(c, 'ring');
+  // Nor does anybody stay under the floor whom the planks have pushed there.
+  if (down >= LANDS) all.forEach((p, k) => { if (p.position[1] < FLOOR - 0.5 && flat(p.position, HUNG) < 6) haul(c, p, [HUNG[0] + Math.sin(k * 1.6) * (RADIUS + 1.1), FLOOR + 0.05, HUNG[2] + Math.cos(k * 1.6) * (RADIUS + 1.1)]); });
   // Nobody gets off between two floors.
   if (down < LANDS) all.forEach((p, i) => {
     const [x, y, z] = toLocal(now, p.position);

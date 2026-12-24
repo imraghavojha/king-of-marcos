@@ -4,6 +4,7 @@ import { ANIMS, TICK_DT } from '../../shared/constants.ts';
 import { toWorld } from '../../shared/course.ts';
 import { eyeHeight, flatWorld } from '../../shared/movement.ts';
 import { Button, type SimEvent, type Transport, type Vec3 } from '../../shared/types.ts';
+import { cleanHabits, habitsTold } from '../../shared/habits.ts';
 import { record } from '../../../content/missions/campaign.ts';
 import { filterLocalEchoes, predictLocalShot } from '../combat/prediction.ts';
 import { endScreen, pauseScreen, titleCard } from '../ui/menu.ts';
@@ -16,10 +17,13 @@ import { debugBodies } from './debug.ts';
 import { Input } from './input.ts';
 import { applyDamage, loadLevel, resetWorld, worldQuery } from './level.ts';
 import { createModules } from './modules.ts';
-import { DrivePredictor, Predictor, Stepper } from './predict.ts';
+import { Mirror } from './mirror.ts';
+import { Predictor, Stepper } from './predict.ts';
 import { after, finish, keep, save } from './save.ts';
 import { pickTier, settings } from './settings.ts';
 import { render } from '../render/api.ts';
+import { standIn } from '../lean/stand-in.ts';
+import { wantsLean } from '../lean/wanted.ts';
 import { soloTransport, type SoloTransport } from './solo.ts';
 import { connect, lastRoom, NetError, type NetTransport } from './transport.ts';
 
@@ -42,15 +46,15 @@ export async function run(params: URLSearchParams) {
   try { await start(); } catch (error) { console.error(error); if (!card) throw error; card.fail(explain(error)); }
 
   async function start() {
-    const requested = pickTier(params.get('tier'));
-    const renderer = new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL: params.has('webgl') });
+    const requested = pickTier(params.get('tier') ?? (wantsLean(params) ? 'low' : null));
+    const renderer = wantsLean(params) ? standIn(canvas) : new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL: params.has('webgl') });
     const [assets] = await Promise.all([openAssets(requested, params), renderer.init()]);
     const tier = 'tier' in assets ? assets.tier : requested;
 
     let net: NetTransport | null = null, solo: SoloTransport | null = null;
     if (online) {
       const room = lastRoom(), code = params.get('join') ?? undefined, server = params.get('server') ?? undefined;
-      net = await connect({ url: server, code, mission: params.get('host') ?? undefined, difficulty: save.difficulty, character: save.character, name: save.name, token: room && room.code === code ? room.token : undefined });
+      net = await connect({ url: server, code, mission: params.get('host') ?? undefined, difficulty: save.difficulty, character: save.character, name: save.name, habits: cleanHabits(save.habits), token: room && room.code === code ? room.token : undefined });
       missionId = net.mission;
       // From here a reload comes back to the same place in the same room.
       history.replaceState(null, '', `?${new URLSearchParams({ join: net.code, ...(server && { server }) })}`);
@@ -76,7 +80,7 @@ export async function run(params: URLSearchParams) {
     void loading.catch(() => {});
     const level = playing ? await loadLevel(missionId, assets, lab ? lab.campaign : net ? undefined : save.campaign) : null;
     if (!net) {
-      const config = { mission: playing ? missionId : 'none', difficulty: save.difficulty, campaign: save.campaign, seed: Number(params.get('seed') ?? 1), players: [{ id: 0, character: save.character, name: '' }] };
+      const config = { mission: playing ? missionId : 'none', difficulty: save.difficulty, campaign: save.campaign, seed: Number(params.get('seed') ?? 1), players: [{ id: 0, character: save.character, name: '', habits: cleanHabits(save.habits) }] };
       solo = lab ? await lab.transport(config, level) : await soloTransport(config, level);
     }
     const transport: Transport = net ?? solo!;
@@ -92,13 +96,13 @@ export async function run(params: URLSearchParams) {
     if (level) ctx.camera.position.fromArray(level.mission.start); else ctx.camera.position.set(0, 1.7, 4);
 
     const input = new Input(canvas), view = new ChaseCamera(), stepper = new Stepper();
-    const predictor = new Predictor(level && (level.ground || level.tiles.length) ? level.world : flatWorld);
-    const drive = net && level ? new DrivePredictor(level.world) : null;
+    const mirror = level && (level.ground || level.tiles.length) ? new Mirror(level) : null;
+    const predictor = mirror?.predictor ?? new Predictor(flatWorld);
     view.yaw = level?.mission.yaw ?? 0;
     const guns: string[] = [...(level?.mission.weapons?.length ? level.mission.weapons : DEFAULT_GUNS)];
     input.slots = guns.length;
 
-    let rewound = false, snapshotTime = 0, seq = 0, paused = false, waiting = !testing, over = false, confirmed = -1;
+    let rewound = false, snapshotTime = 0, seq = 0, paused = false, waiting = !testing, over = false;
     let pending: SimEvent[] = [];
     let inFlight = 0, skippedTime = 0;
     /** The time of day the mission wants. A change of up to an hour and a half is a change of light, not a cut. */
@@ -111,8 +115,8 @@ export async function run(params: URLSearchParams) {
       ctx.snapshot = snapshot;
       snapshotTime = performance.now();
       if (rewound) { rewound = false; choices = choices.filter((c) => c.tick <= snapshot.tick); }
-      level?.world.syncParked(snapshot.parked ?? []);
-      if (level?.world.course && snapshot.course) level.world.course.state = snapshot.course;
+      // Online the ground is as new as the answer it belongs to, see Mirror.answer.
+      if (!net) mirror?.ground(snapshot, snapshot.vehicles, snapshot.players);
       const me = net ? null : snapshot.players.find((p) => p.id === transport.playerId);
       if (me) predictor.answer(me);
       if (snapshot.weather) ctx.environment.weather = snapshot.weather;
@@ -125,7 +129,7 @@ export async function run(params: URLSearchParams) {
     for (const [i, module] of modules.entries()) { await module.init(ctx); initialized = (i + 1) / modules.length; progress(); }
     await foreground;
     const drawBodies = params.get('debug') === 'bodies' ? debugBodies(ctx) : null;
-    const reset = (broken: Record<number, number[]>) => { if (level) resetWorld(level.world, broken); pending = []; rewound = true; lit = false; for (const module of modules) module.reset?.(broken, ctx); };
+    const reset = (broken: Record<number, number[]>) => { if (mirror) mirror.reset(broken); else if (level) resetWorld(level.world, broken); pending = []; rewound = true; lit = false; for (const module of modules) module.reset?.(broken, ctx); };
     solo?.onReset(reset);
     // A new mission means a different part of town. Reloading is quick because everything is already on this machine.
     net?.onStart((s) => { if (s.mission === missionId) reset(s.broken); else location.reload(); });
@@ -156,7 +160,7 @@ export async function run(params: URLSearchParams) {
       let yaw = view.yaw, pitch = view.pitch, moveX = still ? 0 : input.moveX * pace, moveY = still ? 0 : input.moveY * pace;
       if (me && ctx.local) {
         const eye: Vec3 = [me.position[0], me.position[1] + eyeHeight(me) - 0.09, me.position[2]];
-        const aim = aimPoint(level?.world ?? null, ctx.snapshot?.soldiers, DEATH, view.position, direction(view.yaw, view.pitch), eye);
+        const aim = aimPoint(level?.world ?? null, ctx.snapshot?.soldiers, DEATH, view.position, direction(view.yaw, view.pitch - view.tip), eye);
         ctx.local.aim = aim;
         if (me.vehicle === null) {
           [yaw, pitch] = anglesTo(eye, aim);
@@ -166,8 +170,7 @@ export async function run(params: URLSearchParams) {
       let frame = { seq: ++seq, moveX, moveY, yaw, pitch, buttons: still ? 0 : buttons, weaponSlot: input.slot };
       if (net) frame = quantizeInput(frame);
       if (lab) frame = lab.frame(frame);
-      predictor.step(frame);
-      drive?.step(frame);
+      if (net && mirror) mirror.step(frame); else predictor.step(frame);
       if (net) predictLocalShot(ctx, frame, (event) => pending.push(event));
       transport.send(frame);
       if (solo) inFlight++;
@@ -203,6 +206,9 @@ export async function run(params: URLSearchParams) {
         else if (e.type === 'explosion' && me) view.shake(Math.max(0, 0.9 - Math.hypot(...e.position.map((v, i) => v - me.position[i])) / (e.radius * 5)));
         else if (e.type === 'pickup' && e.player === transport.playerId && !guns.includes(e.weapon)) { guns.push(e.weapon); input.slots = guns.length; }
         else if (e.type === 'mission') {
+          // Told once, when the mission is over, for each player his own.
+          const habits = testing || lab ? undefined : habitsTold(e.phase, net?.playerId ?? 0);
+          if (habits) keep({ habits });
           choices.push({ signal: e.phase, tick: ctx.snapshot?.tick ?? 0 });
           if (e.phase === 'complete' && !over && !testing) complete();
         }
@@ -226,8 +232,7 @@ export async function run(params: URLSearchParams) {
       if (!testing && !net && (document.hidden || paused || (waiting && warm))) return;
       if (net) {
         net.pump(now);
-        const self = net.self;
-        if (self && self.ackSeq !== confirmed) { confirmed = self.ackSeq; predictor.answer(self); drive?.answer(net.vehicle?.occupants[0] === self.id ? net.vehicle : null, self.ackSeq); }
+        mirror?.answer(net);
       }
       if (playing) {
         const turned = input.poll(dt, view.zoom), facing = ctx.film?.facing;
@@ -247,15 +252,11 @@ export async function run(params: URLSearchParams) {
       }
       // Solo snapshots answer our own steps, so everyone else moves on exactly the same clock as this player.
       const mine = net ? null : ctx.snapshot?.players.find((p) => p.id === transport.playerId);
-      ctx.alpha = mine ? Math.min(Math.max(stepper.alpha + seq - mine.ackSeq, 0), 1) : Math.min((now - snapshotTime) / (TICK_DT * 1000), 1);
+      ctx.alpha = mine ? Math.min(Math.max(stepper.alpha + seq - mine.ackSeq, 0), 1) : net ? net.blend(now) : Math.min((now - snapshotTime) / (TICK_DT * 1000), 1);
       if (pending.length) { const events = pending; pending = []; react(events); for (const module of modules) module.events?.(events, ctx); }
       const me = predictor.current;
       if (playing && me) {
-        const position = predictor.show(dt, stepper.alpha), car = drive?.show(dt, stepper.alpha);
-        if (car) {
-          for (const snapshot of [ctx.previous, ctx.snapshot]) { const at = snapshot?.vehicles.findIndex((v) => v.id === car.id) ?? -1; if (at >= 0) snapshot!.vehicles[at] = car; }
-          for (let i = 0; i < 3; i++) position[i] = car.position[i] + (net!.vehicle ? me.position[i] - net!.vehicle.position[i] : 0);
-        }
+        const position = mirror ? mirror.show(dt, stepper.alpha, net, ctx.previous, ctx.snapshot, ctx.alpha) : predictor.show(dt, stepper.alpha);
         const course = level?.world.course, gaze = course?.state.gaze;
         view.guide = gaze ? { at: gaze.on ? toWorld(course!.pose(course!.piece(gaze.on)), gaze.at) : gaze.at, pull: gaze.pull ?? 0.5, wider: gaze.wider ?? 0, back: gaze.back ?? 0 } : null;
         view.army = ctx.snapshot?.soldiers ?? null;
