@@ -112,6 +112,9 @@ Four fixed smaller steps of 1/120 s in each step of 1/30 s. Forward is `f`, righ
 - More grip across than a real car: 0.85 g for the pickup, which lies between the guess for GTA IV (0.7) and for V (1). A foot on the brake uses only 84 % of it, so braking stays long.
 - The two tall cars carry their weight 6 to 8 cm lower than in truth, and past 9 degrees of lean the tyres lever them over with a shorter arm. So no zigzag on a flat road turns a car over (480 tried). Kerbs, ramps and blows do.
 - Whoever holds the key while the nose pushes wide gets help, as from the stability control of a real car: the engine eases off and the rear wheel on the inside brakes. Not with the handbrake or with the tail out.
+- Soft ground holds better than in truth. A pickup with four people leaves wet grass, leaves or mud by itself, 3 m in two seconds, forwards and back. With real values it rocked on a verge for ever.
+- Near straight ahead the foot gives only what the tyres hold. In a full bend, with the handbrake or the tail out, all of it.
+- Walls take three times the energy that one blow of the front would give them in the damage rules, as they did before: missions count on cars that go through houses.
 - No tyre temperature, no wear, no clutch, no locked differential. One tyre curve for all kinds of tyre.
 - A spin dies down sooner than in a real car, and part of the counter-steer comes by itself.
 
@@ -123,6 +126,10 @@ Four fixed smaller steps of 1/120 s in each step of 1/30 s. Forward is `f`, righ
 | spins | 0 | 0 | 0 | 0 |
 | seconds off the road, mean (before, with the old cars) | 3.1 (2.2) | 3.4 (4.2) | 3 (1.6) | 0.7 (0.3) |
 | somebody good: seconds, metres from the middle at worst | 49, 2.0 | 49, 2.0 | 50, 1.9 | 56, 2.7 |
+
+## A wall on the driver's own machine
+
+`src/shared/car-mirror.patch` is for `src/client/core/mirror.ts`, five lines (`git apply src/shared/car-mirror.patch`). When the server answers, the last steps are driven again. A wall that broke in them has no strength left by then and costs nothing the second time, so the car is too fast at the next wall and drives through it, on this machine only. Mission 2, act `out`, two walls in a row: the correction is 4.2 m without it and 0.5 m with it, in each of four runs the same place.
 
 ## Keys, stick, camera
 
