@@ -121,7 +121,7 @@ export function lastMile(state: Campaign = {}): Mission {
         beacon: inside,
         arrive: [{ checkpoint: true }, { director: false }, { weather: 'clear', hour: 17 }],
         population: campPeople,
-        pressure: { ...street, limit: 7, mobs: false, specials: false },
+        pressure: { ...street, limit: 7, mobs: false, specials: false, goals: ['kill', 'hold'] },
         beats: [alive('life', life), alive('drive', (c) => { if (c.elapsed < 0.1) (ready(c), patch(c)); }, camp, guest, ...onFoot, wall)],
         nudge: hints,
         done: opened,

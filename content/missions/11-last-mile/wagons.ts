@@ -54,7 +54,7 @@ export const campStructures: CompiledBuilding[] = [{
   id: WALL + 90, name: 'Stakes', hero: false, enterable: false, min: [-1140, 17, -10], max: [-1095, 25, 35], panels: STAKES.map(stake),
 }];
 export const campProps: Prop[] = [
-  { id: 'pin', at: PIN, via: 'use', radius: 1.6, work: 5, actions: [] },
+  { id: 'pin', at: PIN, via: 'use', radius: 1.6, work: 9, actions: [] },
   { id: 'oxen', at: [YOKE[0], YOKE[1] + 1, YOKE[2]], via: 'use', radius: 2.7, actions: [] },
   /** The mare from the river road, or where she is. Nobody uses her here. */
   { id: 'camp/mare', at: LINES, via: 'shot', radius: 0, repeat: true, actions: [] },
@@ -121,6 +121,8 @@ const fans = (c: C) => ago(c, 'life/jury/2') < Infinity || ago(c, 'life/jury/3')
 export function camp(c: C) {
   if (mark(c, 'camp')) {
     wall(c);
+    // She says that only once a day, and today she says it at the wheel.
+    mark(c, 'said/drives');
     const n = c.players.length;
     // Round the fire, with their backs to nobody in particular.
     for (let k = 0; k < 2 + n; k++) { const a = 0.7 + k * 1.15, at: Vec3 = [FIRE[0] + Math.cos(a) * 1.9, FIRE[1], FIRE[2] + Math.sin(a) * 1.9]; c.act(spawn('camp', k % 3 === 2 ? 'manAtArms' : 'levy', at, facing(at, FIRE), k % 2 ? 'eat' : 'sit')); }
@@ -145,22 +147,29 @@ export function camp(c: C) {
   }
   if (seated(c) && c.elapsed > 1 && c.near(COVER, 30) && !ours(c, carOf(c)!)) say(c, 'mind');
 }
-/** Whoever stops the truck in the open finds out why there is a wagon to stand behind. */
+/**
+ * Whoever stops the truck in the open finds out why there is a wagon to stand behind, and whoever runs up the middle of the street
+ * finds out why the others go through the gardens. First they shout, then they shoot, and between two volleys there are three seconds.
+ */
 function volley(c: C) {
-  const g = host(c), car = driven(c).find((v) => past(v.position) > -21 && past(v.position) < -2 && Math.abs(right(v.position)) < 16);
-  if (!car || c.tick < (c.counters['camp/volley'] ?? 0)) return;
-  const bows = shooters(c), p = c.players.find((q) => q.vehicle === car.id && q.health > 0);
-  if (!bows.length || !p) return;
-  c.counters['camp/volley'] = c.tick + 85;
+  const g = host(c), street = (p: Vec3, near: number) => past(p) > -25 && past(p) < near && Math.abs(right(p)) < 9;
+  const aim = up(c).filter((p) => street(p.position, p.vehicle === null ? -3.5 : -2) && !g.world.covered(...spot(0, 0, 3.2), p.position[0], p.position[1] + 1.2, p.position[2]));
+  if (!aim.length) return void delete c.counters['camp/volley'];
+  const bows = shooters(c);
+  if (!bows.length) return;
+  const at = (c.counters['camp/volley'] ??= c.tick + 26);
+  if (c.tick === at - 25) cue(c, 'wall/aims');
+  if (c.tick < at) return;
+  c.counters['camp/volley'] = c.tick + 90;
   cue(c, 'wall/volley');
   bows.forEach((i, k) => {
     // Over the boards, high, and down again.
-    const v = g.s.army.view, from: Vec3 = [v.x[i], v.y[i] + 2.4, v.z[i]], t = 0.75 + 0.08 * k, at = [p.position[0] + p.velocity[0] * t + (k - 1) * 0.7, p.position[1] + 1, p.position[2] + p.velocity[2] * t];
-    launch(g, 'bolt', from, [(at[0] - from[0]) / t, (at[1] - from[1]) / t + 4.9 * t, (at[2] - from[2]) / t], true, 6, 9.81);
+    const p = aim[k % aim.length], v = g.s.army.view, from: Vec3 = [v.x[i], v.y[i] + (v.y[i] > 21 ? 1.5 : 2.4), v.z[i]], t = 0.62 + 0.08 * k, lead = k === 0 ? 0.9 : 0.5, to = [p.position[0] + p.velocity[0] * t * lead + (k - 1) * 0.5, p.position[1] + 1, p.position[2] + p.velocity[2] * t * lead];
+    launch(g, 'bolt', from, [(to[0] - from[0]) / t, (to[1] - from[1]) / t + 4.9 * t, (to[2] - from[2]) / t], true, 17, 9.81);
   });
 }
 const members = (c: C, group: string) => { const a = host(c).s.army, k = a.groups.indexOf(group), out: number[] = []; if (k > 0) for (let i = 0; i < a.view.count; i++) if (a.group[i] === k && a.hp[i] > 0) out.push(i); return out; };
-const shooters = (c: C) => members(c, 'wall').filter((_, k) => k % 2 === 0).slice(0, 3);
+const shooters = (c: C) => [...members(c, 'wall/top'), ...members(c, 'wall')].slice(0, 2 + Math.min(2, c.players.length));
 function alarm(c: C) {
   const { counters } = c, a = host(c).s.army;
   if (!loud(c)) {
