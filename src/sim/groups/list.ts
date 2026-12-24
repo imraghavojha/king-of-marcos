@@ -10,11 +10,11 @@ export const list: readonly Card[] = [
   {
     id: 'shieldWall', title: 'Shield wall with crossbows',
     does: 'Walks at you behind shields, opens for one volley, closes.',
-    units: (p, d) => men(['manAtArms', 4 + p + more(d)], ['crossbowman', 2 + (p > 1 ? 1 : 0) + (p > 3 ? 1 : 0)]),
+    units: (p, d) => men(['pavise', 2 + Math.ceil(p / 2) + more(d)], ['manAtArms', p > 2 ? 4 : 2], ['crossbowman', 2 + (p > 1 ? 1 : 0) + (p > 3 ? 1 : 0)]),
     of: ['household', 'orsola', 'redBoar'], danger: 3, lasts: 45, again: 150, sound: 'drum', warning: 105,
     needs: { range: [9, 26], wide: [2.4, 6], land: ['street', 'yard', 'roof'], drop: 1.6 },
     breaks: ['flank', 'blast', 'kick', 'losses', 'car', 'fire'],
-    answers: ['get round the end of it', 'throw something that explodes', 'kick a man out of it', 'shoot the crossbows while it is open', 'drive through', 'fire at their feet'],
+    answers: ['get round the end of it: the big shields are in the middle', 'throw something that explodes', 'kick a man out of it', 'shoot while it is open', 'drive through', 'fire at their feet'],
   },
   {
     id: 'drumOfficer', title: 'Drum and officer',

@@ -1,0 +1,27 @@
+diff --git a/src/sim/runtime.ts b/src/sim/runtime.ts
+index 799ef98..769121d 100644
+--- a/src/sim/runtime.ts
++++ b/src/sim/runtime.ts
+@@ -1,3 +1,5 @@
++import { form } from './groups/index.ts';
++import { card } from './groups/list.ts';
+ import { applyHeroSets } from './hero-sets.ts';
+ import { inside } from './region.ts';
+ import { appoint } from './officers.ts';
+@@ -425,12 +427,14 @@ export class Runtime implements MissionContext {
+       if (action.horn) g.events.push({ type: 'mission', id: g.mission.id, phase: 'horn', at: [...g.point(action.from)] });
+       s.acts.sends.push({
+         at: s.time + (action.horn ? 75 : 0),
+-        units: action.send,
++        units: typeof action.send === 'string' ? card(action.send).units(s.players.length, s.difficulty) : action.send,
++        band: typeof action.send === 'string' ? action.send : undefined,
+         from: [...g.point(action.from)],
+         contingent: action.contingent,
+         group: action.group ?? 'sent',
+       });
+-    } else if ('alert' in action) {
++    } else if ('band' in action) form(g, action.band, action.group);
++    else if ('alert' in action) {
+       s.army.passive.fill(action.alert ? 0 : 1, 0, s.army.view.count);
+       if (action.alert) alarm(g);
+     }

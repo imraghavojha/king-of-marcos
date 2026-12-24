@@ -1,0 +1,24 @@
+diff --git a/src/sim/mission.ts b/src/sim/mission.ts
+index 26fee70..72cd7be 100644
+--- a/src/sim/mission.ts
++++ b/src/sim/mission.ts
+@@ -113,7 +113,9 @@ export type Action =
+    * reaches the end unseen is gone. With `press` it pushes slowly, body against body, as in a breach. `way: null` ends it.
+    */
+   | { herd: string; way: (Vec3 | string)[] | null; press?: boolean; pace?: number; width?: number }
+-  | { send: UnitId[]; from: Vec3 | string; contingent?: Contingent; group?: string; horn?: boolean }
++  | { send: UnitId[] | import('./groups/types.ts').GroupId; from: Vec3 | string; contingent?: Contingent; group?: string; horn?: boolean }
++  /** Men who are there already become one group with one mind. See groups/README.md. */
++  | { band: import('./groups/types.ts').GroupId; group: string }
+   | { checkpoint: true }
+   | { goto: string };
+ export interface Trigger {
+@@ -210,6 +212,8 @@ export interface Group {
+   /** Men in each group: for one player, or a list for one to four players. */
+   count?: number | readonly number[];
+   units?: UnitId[];
++  /** A group with one mind. It brings the right men for the number of players, so leave out `count` and `units`. */
++  band?: import('./groups/types.ts').GroupId;
+   contingent?: Contingent;
+   /** What they do. Each kind has its own default. */
+   pose?: TrucePose;

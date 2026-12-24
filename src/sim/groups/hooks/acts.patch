@@ -1,0 +1,30 @@
+diff --git a/src/sim/acts.ts b/src/sim/acts.ts
+index dcdb4ce..37a65ef 100644
+--- a/src/sim/acts.ts
++++ b/src/sim/acts.ts
+@@ -220,7 +220,7 @@ function work(g: Game) {
+ function arrivals(g: Game) {
+   const list = g.s.acts.sends;
+   for (let i = 0; i < list.length; i++) {
+-    const { at, units, from, contingent, group } = list[i];
++    const { at, units, from, contingent, group, band } = list[i];
+     if (g.s.time < at || g.s.time < g.s.acts.calmUntil) continue;
+     // Wait for room, but not for ever: the author wanted them.
+     if (g.s.time - at < 600 && hunters(g) + units.length > Math.max(units.length, limitOf(g) * 1.4)) continue;
+@@ -237,7 +237,7 @@ function arrivals(g: Game) {
+         best = k;
+       }
+     }
+-    if (best >= 0 && muster(g, units, best, group, contingent)) list.splice(i--, 1);
++    if (best >= 0 && muster(g, units, best, group, contingent, band)) list.splice(i--, 1);
+   }
+ }
+ /** Lets the map catch up with what fell or was pushed aside during this tick. */
+@@ -333,6 +333,6 @@ export function actTick(g: Game) {
+   }
+   if (act.done(ctx)) enterAct(g, s.step + 1, true);
+ }
+-export type Send = { at: number; units: import('../shared/types.ts').UnitId[]; from: Vec3; group: string } & {
++export type Send = { at: number; units: import('../shared/types.ts').UnitId[]; from: Vec3; group: string; band?: import('./groups/types.ts').GroupId } & {
+   contingent?: import('./mission.ts').Contingent;
+ };

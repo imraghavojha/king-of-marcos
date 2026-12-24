@@ -1,0 +1,20 @@
+diff --git a/src/sim/army.ts b/src/sim/army.ts
+index 7564b79..8b41f92 100644
+--- a/src/sim/army.ts
++++ b/src/sim/army.ts
+@@ -21,6 +21,7 @@ import { hauling, hookTick } from './hook.ts';
+ import { behind, CRY, crowdIn, crowdTick, guardOf, knock, pressing, rules, station, unstack, unstackPosed } from './pressure.ts';
+ import { apart, clinging, hurl, mayHurl, slabTick } from './slabs.ts';
+ import { herdTick } from './herd.ts';
++import { banded } from './groups/core.ts';
+ import { witsTick } from './wits.ts';
+ import { squadMove, weave } from './squad.ts';
+ import { wallTick } from './walls.ts';
+@@ -572,6 +573,7 @@ export function armyTick(g: Game) {
+     if (s.hook && hauling(g, i)) continue;
+     if (s.vehicles.length && aside(g, i)) continue;
+     if (a.call[i] && called(g, i)) continue;
++    if (a.band[i] && banded(g, i)) continue;
+     if (a.hold[i] && standing(g, i, d)) continue;
+     if (a.pressKind[i] && pressing(g, i)) continue;
+     if (a.cling[i] && clinging(g, i, k, p, d)) continue;

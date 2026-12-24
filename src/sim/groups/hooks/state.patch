@@ -1,0 +1,21 @@
+diff --git a/src/sim/state.ts b/src/sim/state.ts
+index b98d6a8..219ffe4 100644
+--- a/src/sim/state.ts
++++ b/src/sim/state.ts
+@@ -66,6 +66,8 @@ export function army(capacity: number) {
+     stun: u(),
+     burn: u(),
+     group: u(),
++    /** Number of the group with one mind he belongs to, or 0. See groups/. */
++    band: u(),
+     rank: f(),
+     passive: u(),
+     panic: u(),
+@@ -206,6 +208,7 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
+     casts: {} as Record<number, Cast>,
+     squads: {} as Record<number, Few>,
+     herds: [] as Herd[],
++    bands: [] as import('./groups/types.ts').Band[],
+     ways: {} as Record<number, Ways>,
+     hp,
+     players: [] as Snapshot['players'],

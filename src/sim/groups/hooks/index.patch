@@ -1,0 +1,20 @@
+diff --git a/src/sim/index.ts b/src/sim/index.ts
+index f0f05a8..14d3d7e 100644
+--- a/src/sim/index.ts
++++ b/src/sim/index.ts
+@@ -19,6 +19,7 @@ import type { Land } from './land.ts';
+ import { errandTick } from './errands.ts';
+ import { specialistTick } from './specialists.ts';
+ import { armyTick } from './army.ts';
++import { groupsTick } from './groups/index.ts';
+ import { beginPieces, heaveTick, stayAboard } from './heave.ts';
+ import { Course } from '../shared/course.ts';
+ import { hazards, hurt, wound } from './combat.ts';
+@@ -366,6 +367,7 @@ export class Game implements Sim {
+     mapTick(this);
+     if (!s.openingHold) {
+       specialistTick(this);
++      groupsTick(this);
+       armyTick(this);
+       stayAboard(this);
+     }

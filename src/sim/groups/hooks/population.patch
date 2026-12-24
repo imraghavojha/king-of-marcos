@@ -1,0 +1,53 @@
+diff --git a/src/sim/population.ts b/src/sim/population.ts
+index 0ae2c6f..b13cbf2 100644
+--- a/src/sim/population.ts
++++ b/src/sim/population.ts
+@@ -1,3 +1,5 @@
++import { enrol } from './groups/index.ts';
++import { card } from './groups/list.ts';
+ import type { Game } from './index.ts';
+ import type { Area, Contingent, Group, TrucePose } from './mission.ts';
+ import type { UnitId, Vec3 } from '../shared/types.ts';
+@@ -153,7 +155,7 @@ export function enlist(g: Game, first: number, act: number, more: Partial<Squad>
+   return q;
+ }
+ /** Brings in a group that already hunts the players, out of sight. A large one may lose a few men to a lack of room. */
+-export function muster(g: Game, units: readonly UnitId[], square: number, group: string, contingent?: Contingent) {
++export function muster(g: Game, units: readonly UnitId[], square: number, group: string, contingent?: Contingent, band?: import('./groups/types.ts').GroupId) {
+   const spots = ranks(g, square, units.length, false, true);
+   const come = units.slice(0, spots.length),
+     first = spots.length < units.length * 0.7 ? -1 : open(g, come);
+@@ -162,6 +164,7 @@ export function muster(g: Game, units: readonly UnitId[], square: number, group:
+   close(g);
+   appoint(g, first, come.length);
+   enlist(g, first, g.s.step, { going: 'march', hired: true, count: come.length });
++  if (band) enrol(g, band, first, come.length);
+   return true;
+ }
+ 
+@@ -169,7 +172,7 @@ export function queuePopulation(g: Game) {
+   const crew = g.s.players.length;
+   g.mission.acts!.forEach((act, i) => {
+     act.population?.forEach((group, j) => {
+-      const count = members(group.count, habits[group.kind].count, crew);
++      const count = group.band ? card(group.band).units(crew, g.s.difficulty).length : members(group.count, habits[group.kind].count, crew);
+       for (let k = 0; k < (group.groups ?? 1); k++)
+         g.s.acts.pending.push({ act: i, name: group.id ?? act.id + '/' + j, group, count });
+     });
+@@ -275,7 +278,7 @@ function place(g: Game, { act, name, group, count, filler }: Waiting, tries: num
+       return true;
+     }
+     const yaw = group.yaw ?? chance(g) * Math.PI * 2,
+-      units = group.units ?? habit.units,
++      units = group.band ? card(group.band).units(s.players.length, s.difficulty) : (group.units ?? habit.units),
+       first = open(g, spots.map((_, i) => units[i % units.length]));
+     if (first < 0) return true;
+     spots.forEach((at, i) =>
+@@ -292,6 +295,7 @@ function place(g: Game, { act, name, group, count, filler }: Waiting, tries: num
+     close(g);
+     appoint(g, first, spots.length);
+     if (group.calm) s.army.calm.fill(1, first, first + spots.length);
++    if (group.band) enrol(g, group.band, first, spots.length);
+     const walks = group.kind === 'patrol' && (group.pose ?? 'patrol') === 'patrol';
+     enlist(g, first, act, {
+       count: spots.length,

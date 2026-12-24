@@ -89,6 +89,10 @@ export interface Band {
   /** Metres of front it has room for at the moment, and ticks for which it has had none. */
   room: number;
   stuck: number;
+  /** Where it was when it last got anywhere, and when. */
+  wasX: number;
+  wasZ: number;
+  moved: number;
   /** A place it is about: where the arrows will fall, where the riders start, where the stakes stand. */
   atX: number;
   atZ: number;
