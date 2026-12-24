@@ -1,6 +1,7 @@
 state: ready
-step: tests of tests/missions, a to l, on 558fd3ea (the final new walk): the bare list is in `tests-558fd3ea.txt`, the reasons are being added there. 34 files, 745 tests, 725 passed, 20 failed;
-in ten files of tests/sim 11 more. Of the 31 red ones 16 are old (red on build b62c332c too), 15 are green on build. Nothing repaired. Before: `tests-ec0bb15b.txt`.
+step: tests of tests/missions, a to l, on 558fd3ea (the final new walk): done, with reasons, in `tests-558fd3ea.txt`. 34 files, 745 tests, 725 passed, 20 failed; in ten files of tests/sim 11 more.
+Of the 31 red ones 16 are old (red on build b62c332c too); the other 15 each have a named reason: 9 tests count the old steps, 6 are the game's. New among those six: the captain on his horse
+sticks in the gym (`src/sim/horse.ts`, not the walk), and riders linger at the courthouse door (the same file). Nothing repaired. Before: `tests-ec0bb15b.txt`.
 My buildings are as before: all four of the third brief are ready for build (`dorm-chautauqua`, `dorm-college-inn`, `west-central-plant`, `west-housing-office`); waiting for pictures.
 ## Take over
 - **`cloud/encino-tests`** (622c4840, one commit on 544f4c44, only files in tests/missions): the tests that expected the old walk. All pass with both walks. Each was also run against a

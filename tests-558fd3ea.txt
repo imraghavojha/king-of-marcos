@@ -29,7 +29,7 @@ GREEN ON BUILD, RED HERE (15)                                                   
     sim/course:301    whoever has pulled a friend up steps back                                   NEW                green
     sim/boss-yards:35 the rider follows into the gym                                              NEW                green
     sim/mission-tools:98  wounded are carried, dropped                                            NEW                green
-    fire-12:54        "when the bell has rung ...": ends below floor four                         moved again        green
+    fire-12:54        "when the bell has rung ...": ends below floor four                         moved again        green, and another of the three red, on build too
     dine-in:660       running spills the bowl                                                     as before          green
     home-court:848    zero: the men with torches                                                  as before          green
     epiphany:387      riders do not queue at the door of a courthouse                             NEW                RED, so not the walk itself
@@ -37,7 +37,67 @@ GREEN ON BUILD, RED HERE (15)                                                   
 GONE since ec0bb15b (6)
     sim/course:198 (whoever walks at a table no longer slides round it), life-01:197, life-04:205, life-11:407, home-court:249, and fire-12:54 in "when nobody has heard anything" (see above).
 
-THE REASONS follow in the next push.
+THE REASONS
+
+All 15 that are green on build have a reason. In short:
+
+    game, new with 558fd3ea or the walk     boss-yards:35, epiphany:387 (both the length of the horse, not the walk), dine-in:660 (the walk)
+    game, old, only seen now                course:112, fire-12:54, home-court:848
+    test, written for the old steps         course:79 :91 :104 :130 :163 :173 :216 :301, mission-tools:98
+
+If only one thing is looked at before the first players: the captain on his horse (1), then the bowls (3).
+
+GAME
+
+1. sim/boss-yards:35, the rider follows into the gym. NEW, from src/sim/horse.ts (558fd3ea), not from the walk.
+   He comes in at the front and sticks at the first bend, (-1117.7, 55.1), 4 to 5 m past the inner door. Head and croup are free there; he wants to turn towards (-1097, 86), backs off, turns,
+   and boss/rider.ts takes 1.5 s without 0.3 m of progress for a shut door: he rears and turns round, again and again. In 150 s he never came out; nearest 94 m from the end.
+   Six places for the player in the gym, 75 s each:   558fd3ea: out in 1 of 6, up to 28 s on one spot.   558fd3ea without `stable(this)` (sim/index.ts:462): out in 6 of 6, after 68 to 69 s.
+   build: 6 of 6, after 52 to 53 s. Leaving only bosses out of `riders` in horse.ts makes this test green again (tried, not kept); epiphany stays red then.
+   Mission 15 has the same way through the gym (15-open-gym/field.ts:83, word for word). There I tried one situation, after the herd by the front gate with the player in the gym: the captain waits at
+   the front steps (-1106, 35) and does not get in at all, on 558fd3ea with and without horse.ts (46 s on the spot) and on build (33 s). So in the mission the bend was not reached, and I cannot
+   say how it goes for somebody who plays up to there.
+
+2. missions/epiphany:387, riders do not queue at the door of a courthouse. NEW, from src/sim/horse.ts, not from the walk: red with the old walk too, green without `stable(this)`.
+   The test wants less than 5 rider-seconds at the wall and nobody left after 28 s. 558fd3ea: 32, and one left. Without the horse's length: 4, all gone within 8 s.
+   One of the five riders stands at (-195, 706) from second 12 to 24 and leaves at about 30 s. He does get away, so it is ugly and not stuck.
+
+3. missions/dine-in:660, running spills the bowl and jogging does not. As before, from the walk: 03-dine-in/kitchen.ts:65 counts (pace - 2.4) x 0.35 a second, for the old sprint that was there at once.
+   Now, from standing: at a sprint the bowl slides after 5.8 m (1.5 s) and spills after 10.2 m (2.2 s). The ways to the tables are 11.2, 9.3, 8.4 and 7.1 m: on three of four a sprint costs nothing.
+   A jog never slides. The game goes on, only the rule has lost its teeth.
+
+4. sim/course:112, a floor tips. OLD fault, src/sim/slabs.ts:44, which the new walk makes visible. The three men do fall 20 m, and stand alive at the bottom.
+   `dropping` ends when the ground is less than 0.42 m under him. At 24 m/s a man falls 0.8 m a tick, so some end a tick in that last bit: nobody counts the landing, he keeps his -23 to -25 m/s and
+   80 health and dies only at his next step. With the old walk the player falls down after them and they step; now he scrambles up as he should, and they stand.
+   Twelve seeds, six men each: 558fd3ea 13 of 72 alive after 14 s, build 0 of 72 (but 5 died only after more than a second). They hang 0.07 to 0.33 m over the ground.
+
+5. missions/fire-12:54, in "the bell has rung". OLD, and red on build as well when the whole file is run: there the third of the three tests fails ("somebody has killed the blind man"), here the second.
+   The player drops through the open stair on floor four at (-397, 18.3), from 13.0 to 9.0 m, and climbs back. Which of the three seeds it hits changes with every step he makes.
+   Seeds 1 to 4 end at 13.0, 11.5, 13.0, 13.0 (new walk) and 13.0, 13.0, 8.6, 13.0 (old walk); floor four is 13.0.
+
+6. missions/home-court:848, zero, the men with torches. OLD, green on build by the luck of one place. After about 26 s the torches become guards and notice somebody who stands still in the dark:
+   at 8 of 10 places here, after 27 to 33 s. With the old walk it was 6 of 10 (measured on ec0bb15b). With army.calm = 1 it was 0 of 10.
+
+TEST
+
+7. sim/course:91 :104 :163 :173 :216 :301, six tests with one cause: `hanging` (line 88) walks 14 ticks at 0.4 towards the edge. The first step is softer now (PUSH.rest 0.45), and after 14 ticks he stands
+   5 cm before the edge (z 0.05) and never hangs. After 16 ticks he hangs exactly where he should (-0.34). With 22 ticks all six are green.
+8. sim/course:79, catches the far lip: the test jogs 17 ticks and jumps; he falls short and hangs on the near lip. With a sprint of 22 ticks or more he catches the far one and pulls himself up (22, 24, 26: yes; 17, 20: no).
+9. sim/course:130, from a sinking slab to one that rises: jumps after 7 ticks of sprint. With 24 ticks and 0.8 m more room behind him it is green, including the speed he takes with him.
+   With the changes of 7, 8 and 9 together 27 of the 28 tests of course.test.ts are green; the last one is 4. Tried on a copy, not kept.
+10. sim/mission-tools:98, wounded are carried: 20 ticks have to be enough for more than 1 m. He has carried him 0.84 m, 1.19 m after 25 ticks. 2.10 m/s with a man on his back, 2.88 before.
+
+OLD, RED ON BUILD TOO (16), not caused by the walk
+
+11. GAME  missions/all:46: mission 14, 14-office-hours/places.ts:44, the north street [-672, -7.6, 300] lies outside the ground of the act, so no gatemen come there. None instead of six.
+12. TEST  missions/home-13:40 :52 :60 :68, new file: it starts `loop` without a cityIndex, and mission 13 has hero sets. Four tests throw in the constructor, so they have shown nothing about the driver.
+13. GAME  missions/life-13:152, small, mission 13: the lookout warns 4.5 s before volleys 2, 3 and 4 (12.5, 29.6, 46.6 s) and not before the first (0.0 s, the moment somebody is in the line) nor the fifth (68.2 s).
+    From 111.7 s on it warns every 6.5 s of arrows that no longer come, eight times up to 157 s: life.ts:131 goes on counting after crowd.ts has stopped at five volleys.
+14. TEST  missions/home-court:423: the scene `zero` calls root.add and the test gives it null.
+15. TEST  missions/life-04:229: the shirt; test and mission do not agree, nothing comes over the wall in the first 28 s and the test waits 9.
+16. TEST  missions/c-game:18 and c-signals:9 (seven): stadium/encore is never signalled, and rows are missing in SIGNALS.md. Paper, not play.
+
+SECOND RUN of the whole files with failures: still going, it follows.
 
 MY SHARE: tests/missions, names from a to l
 
