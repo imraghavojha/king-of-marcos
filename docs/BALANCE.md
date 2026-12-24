@@ -13,21 +13,21 @@
 
 ## The sixteen missions
 
-2026-12-24 22:13 UTC, commit b62c332c, lab build 0c89775d, 185 games, each played to its end. **Not played yet: 01-quiet-hours, 02-toll-road, 04-new-year, 06-home-court, 07-high-water, 08-command-performance, 11-last-mile.**
+2026-12-24 22:31 UTC, commit b62c332c, lab build 0c89775d, 269 games, each played to its end. **Not played yet: 01-quiet-hours, 02-toll-road, 07-high-water.**
 
 | Mission | Written in | Everybody of the lab gets to the end, from wherever they had got to | Rules still broken, and whose | Big moment | Can it be missed? |
 |---|---|---|---|---|---|
 | 01-quiet-hours | acts, 6 | not played yet | | run | |
 | 02-toll-road | acts, 7 | not played yet | | out | |
 | 03-dine-in | acts, 10 | **yes**, 14 of 14 | none | yes: supper | no, 7 of 7 saw it |
-| 04-new-year | acts, 5 | not played yet | | The tower | |
+| 04-new-year | acts, 5 | not all, 13 of 14. Not over when the time was up: stranger 1 in "Out" | moment missed 6x (author), goal out of reach (author), stranger lost 2x (author) | yes: The tower | **yes**, by 6 of 7: goes down, looks away, plays along, runs back, shoots elsewhere, stays behind |
 | 05-still-water | acts, 11 | not all, 12 of 13. Not over when the time was up: stranger 1 in "coats". Given up: stranger 2 (still not over after 600 s) | fixed wait (author) | yes: hall | no, 7 of 7 saw it |
-| 06-home-court | acts, 12 | not played yet | | board | |
+| 06-home-court | acts, 12 | not all, 12 of 14. Not over when the time was up: stranger 1 in "roof"; stranger 2 in "zero" | stranger lost 7x (author) | yes: board | no, 7 of 7 saw it |
 | 07-high-water | acts, 10 | not played yet | | water | |
-| 08-command-performance | acts, 13 | not played yet | | death, fall | |
+| 08-command-performance | acts, 13 | not all, 13 of 14. Not over when the time was up: stranger 2 in "herald" | stranger lost 2x (author) | yes: death, fall | no, 14 of 14 saw it |
 | 09-top-down | acts, 13 | **yes**, 14 of 14 | moment missed 2x (author) | yes: lean | **yes**, by 2 of 7: runs back, stays behind |
 | 10-epiphany | acts, 14 | **yes**, 14 of 14 | stranger lost 8x (author) | yes: star | no, 7 of 7 saw it |
-| 11-last-mile | acts, 8 | not played yet | | none | |
+| 11-last-mile | acts, 8 | **yes**, 14 of 14 | stranger lost 3x (author) | **none** | - |
 | 12-quiet-floor | acts, 6 | not all, 13 of 14. Not: pair 1 in "fire" | cannot finish (author), moment missed (author), stranger lost 3x (author), soldiers stacked (engine, soldiers) | yes: fire | **yes**, by 1 of 7: goes down |
 | 13-bus-loop | acts, 5 | not all, 13 of 14. Not over when the time was up: stranger 2 in "tower" | moment missed 2x (author), stranger lost 2x (author) | yes: tower | **yes**, by 7 of 7: goes down, looks away, plays along, runs back, shoots elsewhere, stays behind, stops |
 | 14-office-hours | acts, 6 | **yes**, 14 of 14 | moment missed (author), stranger lost 5x (author) | yes: site | **yes**, by 1 of 7: goes down |
@@ -41,9 +41,13 @@ People who play it, nothing made easier, two seeds alone and one game each for t
 | Mission | Groups with an idea | Control taken | Hits without a tell | Downs and waiting | To the end |
 |---|---|---|---|---|---|
 | 03-dine-in | not measured yet | | | | |
+| 04-new-year | not measured yet | | | | |
 | 05-still-water | not measured yet | | | | |
+| 06-home-court | not measured yet | | | | |
+| 08-command-performance | not measured yet | | | | |
 | 09-top-down | 3.5 different in a game, 3.6 in 10 min, 0x the same within two | 0x, 0 of 0 less than 20 s after the last; struck meanwhile 0x | 0 of 27, 17 not known | 0.5 · 0.0 · 0.3; waiting 27% · 30% | 4 of 4 |
 | 10-epiphany | not measured yet | | | | |
+| 11-last-mile | not measured yet | | | | |
 | 12-quiet-floor | not measured yet | | | | |
 | 13-bus-loop | not measured yet | | | | |
 | 14-office-hours | not measured yet | | | | |
@@ -54,7 +58,25 @@ People who play it, nothing made easier, two seeds alone and one game each for t
 
 | | Rule | Act | What | Where | Games | Whose |
 |---|---|---|---|---|---|---|
+| 04 | moment missed | The tower | "tips" missed by whoever goes down, plays along, runs back, shoots elsewhere, stays behind. plays along: "tips" in sight for 48% of the 5.3 s, more than half is needed | 1260, -22, -176 | 5 | author |
+| 04 | moment missed | The tower | "tunnel" missed by whoever runs back, shoots elsewhere, stays behind. runs back: "tunnel" in sight for 27% of the 9.0 s, more than half is needed | 1296, -36, -178 | 3 | author |
+| 04 | moment missed | The tower | "midnight" missed by whoever goes down, looks away. goes down: after the fall in "midnight", "midnight" in sight for 3% of the 2.6 s, more than half is needed | 1264, -22, -177 | 2 | author |
+| 04 | moment missed | The tower | "thousands" missed by whoever goes down. goes down: after the fall in "midnight", "thousands" in sight for 40% of the 5.0 s, more than half is needed | 1259, -36, -177 | 1 | author |
+| 04 | moment missed | The tower | "rows" missed by whoever looks away. looks away: "rows" in sight for 32% of the 3.1 s, more than half is needed | 1263, -22, -178 | 1 | author |
+| 04 | moment missed | The tower | "mast, second player" missed by whoever stays behind. stays behind, second player: "mast" in sight for 18% of the 4.2 s, more than half is needed | 1261, -22, -178 | 1 | author |
+| 04 | goal out of reach | Below | no way on foot to "Below", 51 m away | 1355, -35, -222 | 1 | author |
+| 04 | stranger lost | Below | 180 s, most of them with enemies about, without getting nearer, still 98 m to go. Followed light "way/glow" 6x, light "life/usherfire" 6x, gaze "way/guard" 4x. At the goal there is voice "guard: Straight on. Don’t run at them." and light "mouth", but it did no | 1419, -37, -177 | 1 | author |
+| 04 | stranger lost | The road | 60 s without getting nearer, still 198 m to go. Followed voice "aadin: Who’d tell them to?", voice "mohit: No you won’t.". At the goal there is no light, nobody looks there and no voice comes from there | 1287, -36, -311 | 1 | author |
 | 05 | fixed wait | reeds | takes 39 s for everybody, whatever they do | 633, 0, -185 | 12 | author |
+| 06 | stranger lost | pens | 2 strangers got lost here. The first: 60 s without getting nearer, still 71 m to go. Followed light "fire" 24x, light "fireLight" 19x, light "shaft" 7x. At the goal there is light "shaft" and light "cell/SW-lamp", but it did not draw him | 537, -38, 98 | 2 | author |
+| 06 | stranger lost | out | 2 strangers got lost here. The first: 60 s without getting nearer, still 70 m to go. Followed light "shaft" 39x, light "boardGlow" 9x, light "courtTable" 8x. At the goal there is light "tunnelLight", but it did not draw him | 588, -36, 81 | 2 | author |
+| 06 | stranger lost | missing | 2 strangers got lost here. The first: 60 s without getting nearer, still 26 m to go. Followed light "shaft" 10x, light "lockerLight" 5x, light "candles" 4x. At the goal there is light "lockerLight", but it did not draw him | 599, -36, 141 | 2 | author |
+| 06 | stranger lost | board | 2 strangers got lost here. The first: 60 s without getting nearer, still 227 m to go. Followed light "candles" 4x, light "tunnelLight". At the goal there is no light, nobody looks there and no voice comes from there | 711, -39, 254 | 2 | author |
+| 06 | stranger lost | zero | 60 s without getting nearer, still 120 m to go. Followed light "clock" 15x, light "brandLight" 8x, light "ringShine" 4x. At the goal there is no light, nobody looks there and no voice comes from there | 699, -37, 33 | 1 | author |
+| 06 | stranger lost | box | 60 s without getting nearer, still 44 m to go. Followed light "clock" 17x, light "brandLight" 6x, voice "dhruv: It just clicks. It’s not doing anything, it just clicks.". At the goal there is light "boxShine", but it did not draw him | 593, -36, 121 | 1 | author |
+| 06 | stranger lost | keys | 60 s without getting nearer, still 75 m to go. Followed light "shaft" 12x, light "fire" 4x, light "dryingLight" 3x. At the goal there is light "keyShine", but it did not draw him | 544, -38, 76 | 1 | author |
+| 08 | stranger lost | herald | 60 s without getting nearer, still 52 m to go. Followed light "barfly/" 11x, light "footlight" 7x, light "tieLamp" 6x. At the goal there is light "footlight" and light "promptLampfire", but it did not draw him | 100, -35, 267 | 1 | author |
+| 08 | stranger lost | battle | 180 s, most of them with enemies about, without getting nearer, still 34 m to go. Followed light "footlight" 4x, light "tieLamp" 3x, light "barfly/" 3x. At the goal there is light "footlight" and light "backdrop", but it did not draw him | 119, -37, 264 | 1 | author |
 | 09 | moment missed | lean | "hangs and falls" missed by whoever runs back, stays behind. runs back: "hangs and falls" in sight for 20% of the 16.4 s, more than half is needed | 136, -7, 64 | 2 | author |
 | 09 | moment missed | lean | "hangs and falls, second player" missed by whoever stays behind. stays behind, second player: "hangs and falls" in sight for 7% of the 90.0 s, more than half is needed | 138, -7, 62 | 1 | author |
 | 10 | stranger lost | houses | 2 strangers got lost here. The first: 60 s without getting nearer, still 75 m to go. Followed light "droppedLight" 6x, light "ovenLight" 4x, light "bulbIn" 3x. At the goal there is light "bulbOut" and light "hersIn", but it did not draw him | -212, -25, 702 | 2 | author |
@@ -65,6 +87,9 @@ People who play it, nothing made easier, two seeds alone and one game each for t
 | 10 | stranger lost | list | 60 s without getting nearer, still 43 m to go. Followed light "bulbOut" 7x, light "droppedLight" 6x, light "hersIn" 4x. At the goal there is light "fuseLight" and light "bulbIn", but it did not draw him | -172, -25, 696 | 1 | author |
 | 10 | stranger lost | court | 60 s without getting nearer, still 80 m to go. Followed light "vigilLight" 8x, light "ringLight" 3x, light "hole" 2x. At the goal there is light "ringLight" and light "hole", but it did not draw him | -204, -23, 659 | 1 | author |
 | 10 | stranger lost | star | 60 s without getting nearer, still 56 m to go. Followed light "bulbOut" 6x, light "evening" 2x, light "droppedLight" 2x. At the goal there is light "bulbOut" and light "hersIn", but it did not draw him | -198, -25, 692 | 1 | author |
+| 11 | stranger lost | load | 2 strangers got lost here. The first: 60 s without getting nearer, still 136 m to go. Followed light "life/shrineLight" 4x, voice "mohit: Holland Street needs this by dark.". At the goal there is no light, nobody looks there and no voice comes from there | -131, -29, 595 | 2 | author |
+| 11 | stranger lost | chase | 2 strangers got lost here. The first: 60 s without getting nearer, still 95 m to go. Followed light "life/shrineLight" 3x, voice "aadin: They’ve been watching us drive.", voice "mohit: They have the truck!". At the goal there is no light, nobody looks there an | -116, -29, 761 | 2 | author |
+| 11 | stranger lost | wagons | 2 strangers got lost here. The first: 60 s without getting nearer, still 88 m to go. Followed voice "ybarra: Holland Street. That cooler is mine.", voice "dhruv: They watch the street. Not the yards.". At the goal there is no light, nobody looks there and no v | -1046, 19, 46 | 2 | author |
 | 12 | cannot finish | fire | left at "fire", nothing new for 4 minutes in "fire" | -405, 13, 54 | 1 | author |
 | 12 | moment missed | fire | "slide" missed by whoever goes down. goes down: after the fall in "nods", "slide" in sight for 37% of the 7.0 s, more than half is needed | -398, 15, -2 | 1 | author |
 | 12 | stranger lost | quiet | 2 strangers got lost here. The first: 60 s without getting nearer, still 100 m to go. Followed light "stepFire" 21x, light "under" 7x, light "guide0fire" 4x. At the goal there is no light, nobody looks there and no voice comes from there | -386, -3, 75 | 2 | author |
