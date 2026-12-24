@@ -76,8 +76,7 @@ test('no car gets through the wall, however fast, and none gets round it', () =>
       if (past(car.position) < -2.5 && i < 14) { car.yaw = yaw; car.speed = 24; }
       run(g, 1 / 30, { each: alone });
     }
-    // On real tyres it slides on along the wagons into the corner beside them. Through is fourteen metres.
-    assert.ok(past(car.position) < 3, `through at ${right(at).toFixed(0)}: ${past(car.position).toFixed(1)}`);
+    assert.ok(past(car.position) < 1.5, `through at ${right(at).toFixed(0)}: ${past(car.position).toFixed(1)}`);
     assert.ok(board(g) > 1e5);
   }
   assert.equal(act(g), 'wagons');
