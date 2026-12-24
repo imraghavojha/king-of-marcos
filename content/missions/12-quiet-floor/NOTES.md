@@ -68,6 +68,8 @@ The big moment (`docs/SETPIECES.md`, row 12), an act of its own between `dark` a
 
 **Everybody does what belongs to him.** The Archivist knows the way in the dark. The sleeper walks behind him. The two carriers carry. The novice at the slot, who took every book for a gift, gives twelve back through it to the woman outside. The student who counted the rounds fetches the four readers down to the lobby. If the Archivist is dead a novice leads, with his handbell. If a carrier is dead the next brother holds the sheet.
 
+**And then.** Away from the well, along floor 4 to the corner stair in the south, and to the alarmed door. The four readers and the boy wait in the lobby and come along. The open stair is no way out: it is hard to climb, with or without a fire.
+
 **What is from where**
 - *The Name of the Rose:* the cause is small and lies with those who love the books, and the blind man is the only one who is at home in his library. There he starts the fire. Here he leads them out.
 - *Uncharted 3, the burning chateau:* taken from it: the way closes behind the player, each floor is another task, and the fire is always one room behind.
@@ -76,6 +78,7 @@ The big moment (`docs/SETPIECES.md`, row 12), an act of its own between `dark` a
 **Rules that are easy to break**
 - Every step waits until somebody has had it in view for 20 ticks (`minds`), at most 7 to 14 s. That is what makes it impossible to miss. Change `atMost` and run `moments 12` with seeds 1, 2 and 3.
 - `late` and `stand` must lie outside the area that `behind` closes, or everybody is brought there twice a second for ever.
+- The flames may singe only those who stay (`burns`). When they once did it 2.5 s after `fire/cane`, whoever followed the blind man was hit from behind, turned round and lost him.
 - The blind man waits at (-4.4, 2) in the frame of the well. Further on, a partition hides him from whoever comes late.
 - What falls is `building: 26`, the index of the box, not the number of the house.
 - The piece `cane` and the people behind it move by the same numbers (`led`). Whoever changes `LEADS` changes both.
