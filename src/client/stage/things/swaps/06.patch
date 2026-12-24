@@ -1,5 +1,5 @@
 diff --git a/src/client/stage/missions/06.ts b/src/client/stage/missions/06.ts
-index 9923c64..7cadbab 100644
+index 9923c64..bf414a5 100644
 --- a/src/client/stage/missions/06.ts
 +++ b/src/client/stage/missions/06.ts
 @@ -213,27 +213,27 @@ function inHouse(f: Frame) {
@@ -49,9 +49,9 @@ index 9923c64..7cadbab 100644
 -  f.put('beltBox', 'control', f.at(BELT, 0, 0.88, 1.02), { size: 0.8, pitch: 0.4 });
 +  // He looks towards +z. Its feet are let into the floor, so that he does not walk in the belt up to his ankles.
 +  const mill = f.at(BELT, 0, -0.1), figures = f.has('mill/arrived') ? 'treadFiguresDone' : 'treadFigures';
-+  f.put('treadmill', 'treadmill', mill, { yaw: Math.PI });
-+  f.put('treadMarks', 'treadMarks', f.at(mill, 0, 0, run, Math.PI), { yaw: Math.PI });
-+  f.put(figures, figures, mill, { yaw: Math.PI });
++  f.put('belt', 'treadmill', mill, { yaw: Math.PI });
++  f.put('beltMarks', 'treadMarks', f.at(mill, 0, 0, run, Math.PI), { yaw: Math.PI });
++  f.put('beltBox', figures, mill, { yaw: Math.PI });
    f.light('beltLamp', f.at(BELT, 0, 1.6, 0.8), stopped ? 34 : 70, 2.2, stopped ? 0xff6a3c : 0x8dffa8);
    // One loaf for every visit, until he is alone.
    const him = f.s.people?.find((q) => q.id === 'mascot'), at = him?.position, bitten = f.has('saint/eats') && (!f.has('saint/bread') || f.age('saint/eats') < f.age('saint/bread'));
@@ -108,3 +108,16 @@ index 9923c64..7cadbab 100644
    }
  }
  /** Through a square of evening over the west steps, and up there two horns and a cable that somebody has cut. */
+diff --git a/tests/missions/home-court.test.ts b/tests/missions/home-court.test.ts
+index cfedead..b4c1cd7 100644
+--- a/tests/missions/home-court.test.ts
++++ b/tests/missions/home-court.test.ts
+@@ -718,7 +718,7 @@ test('the small things on the stage: each once, each in its place, and nothing l
+   play(42, AWAY);
+   for (const key of ['coatParcel', 'phoneBox', 'taken3', 'overIt', 'drying', 'hornItself', 'hornPost']) assert.ok(seen.has(key), key);
+   play(3, [612, -36.1, 128]);
+-  for (const key of ['belt01', 'beltMark2', 'beltBox', 'saintHead', 'offering', 'candle1']) assert.ok(seen.has(key), key);
++  for (const key of ['belt', 'beltMarks', 'beltBox', 'saintHead', 'offering', 'candle1']) assert.ok(seen.has(key), key);
+   play(2, [599, -36.1, 50]);
+   for (const key of ['leashPost', 'leashRope']) assert.ok(seen.has(key), key);
+   play(2, court(8, 0, 0));
