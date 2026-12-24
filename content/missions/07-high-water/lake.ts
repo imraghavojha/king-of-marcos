@@ -2,6 +2,7 @@ import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { ANIMS, UNITS } from '../../../src/shared/constants.ts';
 import { launch } from '../../../src/sim/combat.ts';
+import { gesture, gestures } from '../../../src/sim/gesture.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { lake as level, LAKE, RISE, RIVER, spread, wet } from './basin.ts';
@@ -317,13 +318,14 @@ function adrift(c: C) {
 /** A few who swim, each to the nearest thing he can stand on. Nobody chases them. */
 function swim(c: C) {
   const g = host(c), a = g.s.army, v = a.view, n0 = crew.length - EDGE - SWIMMERS.length, t = since(c, 'lake/at');
+  gestures(g);
   SWIMMERS.forEach(({ from, to, starts }, k) => {
     const i = slot(c, n0 + k);
     if (i < 0 || a.hp[i] <= 0) return;
     keep(c, i);
     if (height(c) < 1.2 && since(c, 'lake/jam') < 0) return;
     const dx = to[0] - v.x[i], dz = to[1] - v.z[i], d = Math.hypot(dx, dz), wade = v.water[i] === 0;
-    if (d < 0.3 || t < starts) { v.anim[i] = code(d < 0.3 ? 'kneel' : 'cower'); return; }
+    if (d < 0.3 || t < starts) { gesture(g, i, null); v.anim[i] = code(d < 0.3 ? 'kneel' : 'cower'); return; }
     // Three strokes and a rest.
     const pace = wade ? 1.1 : 0.55 + 0.35 * Math.max(0, Math.sin(c.tick * 0.07 + k)), x = v.x[i] + (dx / d) * (pace / 30), z = v.z[i] + (dz / d) * (pace / 30);
     v.x[i] = x; v.z[i] = z;
@@ -331,6 +333,8 @@ function swim(c: C) {
     if (c.tick % 6 === 0) v.yaw[i] = Math.atan2(-dx, -dz);
     v.anim[i] = code('walk');
     v.phase[i] = (v.phase[i] + 0.02) % 1;
+    // With his arms, until there is ground under him.
+    gesture(g, i, wade ? null : 'swim', { yaw: v.yaw[i] });
     void from;
   });
 }

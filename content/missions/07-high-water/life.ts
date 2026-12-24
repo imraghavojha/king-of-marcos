@@ -416,7 +416,7 @@ function deeds(c: C) {
     const group = a.groups.indexOf('courts');
     for (const q of g.s.acts.squads) if (!q.awake && a.group[q.first] === group) { q.calm = q.wary = true; q.going = undefined; for (let i = q.first; i < q.first + q.count; i++) a.calm[i] = 1; }
   }
-  if (did(c, 'life/vest')) { const p = g.s.players.filter((q) => q.health > 0).sort((p, q) => Math.hypot(p.position[0] - HOOK[0], p.position[2] - HOOK[1]) - Math.hypot(q.position[0] - HOOK[0], q.position[2] - HOOK[1]))[0]; if (p) m['life/vest/on' + p.id] = c.tick; }
+  if (did(c, 'life/vest')) { const p = g.s.players.filter((q) => q.health > 0).sort((p, q) => Math.hypot(p.position[0] - HOOK[0], p.position[2] - HOOK[1]) - Math.hypot(q.position[0] - HOOK[0], q.position[2] - HOOK[1]))[0]; if (p) { m['life/vest/on' + p.id] = c.tick; c.act(told(`life/vest/on/${p.id}`)); } }
   if (did(c, 'life/bucket')) plant(c, 2);
   boats(c);
   // Half of it was sawn through last night. Whoever sees the saw needs little more than half the time.

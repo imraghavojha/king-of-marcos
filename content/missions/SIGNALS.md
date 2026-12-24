@@ -994,6 +994,7 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | life/candles | Four candles in half bottles before four spades. They burn straight. |
 | life/boat | A bark boat as long as a hand, with a candle. It moves to the nearest one. |
 | life/vest | The last life jacket, on a hook. |
+| life/vest/on/<player> | This one has it on. |
 | life/bucket | A bucket beside pulled-up wild rice. Two plants more in the tub. |
 | life/cup | Something hot in the cup of a flask, on a cooler. |
 | life/saw | The bow saw in the west wedge goes on where somebody stopped. |

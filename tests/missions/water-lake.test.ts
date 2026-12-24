@@ -4,11 +4,13 @@ import type { Game } from '../../src/sim/index.ts';
 import { Session } from '../../src/lab/session.ts';
 import type { MissionContext } from '../../src/sim/mission.ts';
 import { levelFor } from '../../tools/lab/level.ts';
-import { UNITS } from '../../src/shared/constants.ts';
+import { ANIMS, UNITS } from '../../src/shared/constants.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 import { lake as flood, LAKE, meadows, RIVER, spread, squares } from '../../content/missions/07-high-water/basin.ts';
-import { crew, DECK, DOOR, DOWN, FLOTSAM, MOORED, sail, SHORE, SLIP, spots, STALL, UP } from '../../content/missions/07-high-water/lakeside.ts';
+import { crew, DECK, DOOR, DOWN, FLOTSAM, MOORED, sail, SHORE, SLIP, spots, STALL, SWIMMERS, UP } from '../../content/missions/07-high-water/lakeside.ts';
 import { along, slot, where } from '../../content/missions/07-high-water/lake.ts';
+import { EDGE } from '../../content/missions/07-high-water/shallows.ts';
+import { gestureOf } from '../../src/sim/gesture.ts';
 import { highWater } from '../../src/client/stage/missions/07.ts';
 import { river } from '../../src/client/stage/river.ts';
 import { Timeline } from '../../src/client/stage/score.ts';
@@ -225,6 +227,20 @@ test('a hull finds open water from every place to every other', () => {
   for (const s of [0, 60, 140, 220]) assert.ok(Number.isFinite(along(s).yaw));
 });
 
+test('whoever crosses the lake by himself swims with his arms, and gets up where there is ground under him', () => {
+  const g = start('lake'), n0 = crew.length - EDGE - SWIMMERS.length, swam = new Set<number>(), dry = new Map<number, number>(), v = g.s.army.view;
+  run(g, 100, { each: () => SWIMMERS.forEach((_, k) => {
+    const i = slot(ctx(g), n0 + k);
+    if (i < 0 || g.s.army.hp[i] <= 0 || gestureOf(g, i) !== 'swim') return;
+    swam.add(k);
+    // It takes him a moment to find out.
+    dry.set(k, v.water[i] ? 0 : (dry.get(k) ?? 0) + 1);
+    assert.ok(dry.get(k)! < 4, `${k} swims on the lawn`);
+  }) });
+  assert.ok(swam.size > SWIMMERS.length / 2, `${swam.size} of ${SWIMMERS.length}`);
+  const there = SWIMMERS.map((_, k) => slot(ctx(g), n0 + k)).filter((i) => i >= 0 && ANIMS[v.anim[i]] === 'kneel');
+  assert.ok(there.length > 1 && there.every((i) => gestureOf(g, i) === ''), `${there.length} are there`);
+});
 test('it can be saved and taken up again in the middle of it', () => {
   const g = start('lake');
   run(g, 1);

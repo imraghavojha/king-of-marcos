@@ -11,6 +11,7 @@ import { SKIN } from '../../content/missions/07-high-water/drum.ts';
 import { pull } from '../../content/missions/07-high-water/dam.ts';
 import { pointer } from '../../content/missions/07-high-water/moment.ts';
 import { BOAT_Y, GRAVE_Y, highWater } from '../../src/client/stage/missions/07.ts';
+import { wearing } from '../../src/client/characters/players/wear.ts';
 import { Timeline } from '../../src/client/stage/score.ts';
 
 // Ten small situations, docs/LIFE.md. Each one runs without anybody, and each way of meeting it comes to an end.
@@ -128,6 +129,9 @@ test('the life jackets: one is left on its hook, and whoever takes it keeps more
   assert.ok(!g.runtime.prop('life/vest')!.active);
   assert.equal(floats(ctx(g), 0), 60);
   assert.equal(floats(ctx(g), 1), 35);
+  // And everybody sees it on them, also from far away and for as long as the evening lasts.
+  hold(g, 3, AWAY);
+  assert.equal(wearing('07-high-water', { tick: g.s.time, told: g.s.told, props: g.s.props, players: g.s.players }).get(0), 'vest');
 });
 
 test('the one in the mud: a pair of hands more and he is out, and nobody fights afterwards', () => {
