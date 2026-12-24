@@ -16,10 +16,10 @@ Everything is drawn by code, comes out the same every time and shares one materi
 Metres. What stands has its foot at the origin; what is worn or held says where its origin is. The front looks towards -z, so
 `yaw` is where it looks. What moves is a thing of its own, put with its own pose.
 
-`build` already knows the names (`ThingName` in `score.ts`, `isThing` and `build` in `make()` of `index.ts`), and missions 1, 4, 5
-and 8 to 16 use them. For 2, 3, 6 and 7: `git apply src/client/stage/things/swaps/06.patch` and so on, in any order. All of
-them fit `build`, except `03-dine-in`: that one is for the branch of that author and takes the place of `03`, not both. A
-patch that is in is deleted here.
+`build` already knows the names (`ThingName` in `score.ts`, `isThing` and `build` in `make()` of `index.ts`). What is not in
+yet lies in `swaps/`, one patch for each mission: `git apply src/client/stage/things/swaps/shared.patch` first, then the others in
+any order. They fit `build`; `07` needs `shared` before it, and `07-high-water` is the one for the branch of that author and takes
+the place of `07`. A patch that is in is deleted here.
 
 ## The table
 
@@ -555,3 +555,6 @@ Drawn from scratch; nothing was copied, no picture is stored. Only sizes and how
 - Lance: 2.4 to 3.6 m as a rule; one that has survived measures 4.36 m; the hand guard is round, later a cone ([Medievalists](https://www.medievalists.net/2022/11/lance/), [World History Encyclopedia](https://www.worldhistory.org/Jousting)). Ours is 4.05 m, as long as the pole it replaces.
 - Ice machine: 22 inches wide, 31 to 33 deep, 47 to 75 high ([one sheet](https://quench.culligan.com/wp-content/uploads/2024/11/992-Product-Sheet_LR_110824.pdf), [another](https://www.katom.com/362-DHD13022.html)). Ours is 0.72 m wide, 16 cm more, because the coolers it replaces were.
 - Parking meter: a window with a pointer, a scale and a flag, a housing on a post ([a patent of the fifties](https://patents.google.com/patent/US2660283)). No sheet with sizes was found: 1.47 m and the shape of the head are from general knowledge. So are the pram, the monitor, the garage lamp, the anvil, the tent, the kettle, the bags and the bus stop.
+- The last round. Generator: 28.4 by 27.2 by 28 inches ([one maker](https://www.briggsandstratton.com/en-us/products/5000-watt-portable-generator)), 33.5 by 26.5 by 27.5 ([another](https://www.abt.com/Generac-GP-Series-5000-Watts-Portable-Generator-5622/p/44908.html)). Lattice mast: legs of 1 1/4 inches, 12.5 inches wide, struts of 5/16 inch, bays of about 15.75 inches ([sheet](https://3starinc.com/rohn_25g_towers.html)). Field radio: 273 by 100 by 273 mm ([sheet](https://www.rigreference.com/rigs/5079-anprc-77)). Wrecking bar: 36 inches of 3/4 inch hexagon ([one](https://www.staples.com/Ames-True-Temper-Painted-Medium-Carbon-Steel-Wrecking-Bar-Hexagon-Shape-3-4-in-Dia-36-in-L/product_853581)).
+- Parcel lockers: compartments 12 inches wide, 15 deep, 15 to 20.5 high ([sheet](https://www.florencemailboxes.com/node/2366)). Entry phone: 86 by 187 by 47 mm ([sheet](https://manualmachine.com/alpha/ht40w/6880320-specsheet/)). Hand winch: a crank of 10 inches, a drum 2 to 2 1/2 inches wide ([sheet](https://www.etrailer.com/Trailer-Winch/CURT/C85ZJ.html)). Pin rail: a pipe of 3 1/2 inches with a hole every 12, pins of 17 or 21 inches ([sheet](https://www.wengercorp.com/Lit/JR%20Clancy_Wenger/JR%20Clancy_Pin%20Rail%20and%20Accessories_TS.pdf)); ours are closer together, so that the coil can be reached.
+- Kegs, quick-release hook, field gate, drum, lighting desk, hamper and the rest of that round: no drawing with sizes was looked up. They have the sizes the missions gave the makeshifts, or general knowledge.

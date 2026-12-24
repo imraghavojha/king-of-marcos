@@ -26,39 +26,45 @@ Measured, not guessed: every act of all sixteen missions was run for 20 s, and f
 | 5 | 15 | halyard of the banner, 6 s: none | winch of the ramp, 2.8 s: none | saddles, 2.2 s: none; and the horn, a cupboard latch |
 | 6 | 3 | bolt of the cooler, 13 s: a clevis pin | chain and catch over the hall: the same latch | cobbler's bench, 3 s: a table and a boot |
 | 7 | 2 | open hood, 9 s twice and 4 s: a lid with nothing under it | windlass of the gate, 6 s | tow hook on their chain: a cupboard latch at 190 % |
-| 8 | 6 | lock of the pens, 4 x 3.5 s: a cupboard latch | iron box of the horn, 2.5 s: a suitcase | locker, 2.5 s: the same suitcase |
+| 8 | 6 | lock of the pens, 4 x 3.5 s: a cupboard latch | the last bar and the two before it: planks, the last one along the way instead of across the door | chain on the front and gate doors: links in a heap |
 | 9 | 14 | the gun on the table, carried through the talk | her bench and chain, 2.2 s: a table | the tap, 1.4 s |
 | 10 | 4 | lashings of the tower, 2 x 3.5 s: a torch | guy winch of the mast, 3 s | switchgear, 2.5 s: a box on two legs |
 | 11 | 12 | alarm cable at the door, 4 s: a rope chain | the list and its lectern: a crate and a ledger at 150 % | the bench with the names: two crates and two planks |
 | 12 | 7 | the big drum and its beaters, 14 s | the timber one carries: 60 triangles | his armour on the table, 9 s |
-| 13 | 8 | the lighting board | ropes on their pins, four places: a rope beside a square post | crank of the deck |
+| 13 | 8 | the lighting board: nine faders on nothing | ropes on their pins, four places: a rope beside a square post | crank of the deck: the wheel of a valve |
 | 14 | 16 | bar of the stockade, 6 s: none | the rope held to the end: a rope beside a square post | powder kegs and fire basket: crates |
 | 15 | 11 | her cooler, all mission long: 228 triangles | the hamper that knocks | the casks they throw |
-| 16 | 13 | the iron eye, 1.3 s under fire: a cupboard latch at 200 % | the bus's cable: a chain | the winch upstairs |
+| 16 | 13 | the chain between bus and roof: 14 pieces, each across its way | what it is hung to on the bus: none | the bus of chairs |
+
+All 48 are drawn, some of them as two or three things because a part of them moves. Where a mission had something worse than its third place I took that.
 
 ## Take over
 
 - Everything is in `src/client/stage/things/` and `tests/stage/things.test.ts`. No mission, score or shared file is changed.
 - `README.md` there has the table and how to use one.
 
-| Patch | Fits | What is new since the last one |
-|---|---|---|
-| `03.patch` | `build` | **first**: the brush of the car wash has bristles now (names as before): the driver's eye is half a metre from their tips. Also in it: the sign on the car, curtain, washing line, shirts, tub, cable |
-| 04 | is in `build` | saddles on pegs with girths, the line machine with its cord and reel, a slate for the odds, a trainer's table with rolls of tape, folded and dropped blankets, a shirt on a nail, the counter in the usher's hand |
-| 12 | is in `build` | chess (a real position, mate in one), a chest of books with rope loops and a strap that is cut, loudspeakers on pipes, microphone, headphones with their cord, the slot with its flap, shoes, a blanket |
-| 14 | is in `build` | a 3D printer laid out in a hundred and five parts on a sheet, the lost screw, a paper plane, yellow hats and one white, the board of days with its posts, somebody under a sheet, a wall clock with hands, no-crossbow sign, pails with water and carp, a stamp and its pad, a target |
-| 15 | is in `build` | the groom's broom, a halter rope from the ring under the mare's chin to the hand that leads her (also under the window), a goal with a net, a ball, boots, a splint, the war banner after the dryer and its half, sewing things, a signal lantern that opens |
-| 16 | is in `build` | flat iron, ironing board, white shirts (held, on the board, on the line, burnt), a lace, a bench, a door as a blackboard, a board and eight chessmen, a paper on every sword, bowl, leash, telephones |
-| 01 | is in `build` | pram, monitor with bars, ice machine and its ice, star on a pole, cooking fire with pot and plates, garage lamp, gauze |
-| 11 | is in `build` | parking meter with handle and flag, white shields, a STOP paddle, anvil, saddle pocket, lance and pennant, half a tent in the air (and as a heap when it has come down), a cord with nine bulbs |
-| 13 | is in `build` | soup cart with wheels that turn, five kinds of bags, kettle on a gas ring, mat, four pairs of shoes, blankets, saucepan, crossing with a hand and a man, fuse box, lid as a steering wheel, bus stop with its page, the number 12 |
-| 05 | is in `build` | the creature, trident, herons, coots, reeds, weed, skiff, the wreck of their boat in the theatre, stakes with string and bells, log, boat hooks, lamp stand and hood, cabins and wheels of the sky ride |
-| `06.patch` | `build` | the gaoler's ring, the box of the horn, locker 22, plates before the gate, cage of balls, telephones, both cabinets, the scorer's box and button, ox horn, banner, ring; on the roof two horns, their box, the cable cut and taped |
-| `07.patch` | `build` | brace, king post, wedge, pin, dam, paddles, the jacket in the lake. This is the one that was called `07-high-water` until your acts came into `build`; the old `07.patch` is gone |
-| `02.patch` | `build` | nothing. The author has drawn all of the new acts in `toll-kit.ts` |
-| 09 | is in `build` | nothing: one line, a real coat for the watcher on storey 12 |
+| Patch | What it puts in |
+|---|---|
+| `shared.patch` | **First of all.** River's `pin` and `chain` get names of their own, see the top of this page |
+| `10.patch` | generator, bar and hooks on the door of the forty, ring of candles with its chain and the hook that lets it go |
+| `09.patch` | aerial, field radio, crowbar |
+| `05.patch` | grate, lever of the sky ride, the boat key. **Made again and new**: everything the old one had is in `build`; this one holds only the three of this round |
+| `01.patch` | leads on the battery, entry phone, parcel lockers with doors |
+| `15.patch` | halyard on its post, winch of the ramp, saddles on a trestle, the horn on its stand |
+| `03.patch` | bolt of the cooler, chain and catch of the hall, cobbler's bench; and what of the open `03` was not in yet. It fits `cloud/dine-in` too, so `03-dine-in` is gone |
+| `02.patch` | open hood, windlass, tow hook and chain. Fits `cloud/toll-road` too |
+| `06.patch` | locks, chains, bars; and the open `06`. Fits `cloud/command-performance` too. One line in `home-court.test.ts` goes with it |
+| `14.patch` | the pipe gun, her bench and leg iron, the tap |
+| `04.patch` | lashings whole and cut, mast winch, switchgear |
+| `12.patch` | alarm cable whole and cut, reading desk and book, bench with the roll of names |
+| `07.patch` | after `shared`: drum and beaters, the beam one carries, the armour laid down; and the open `07` |
+| `07-high-water.patch` | **instead of `07`** on the branch of its author, who has most of the old `07` in by hand: the three of this round and the paddles. After `shared`. Their `brace` and `kingPost` stay as they are |
+| `08.patch` | lighting desk, four pin rails, gear and wheel of the deck |
+| `16.patch` | a gate with a bar in the stockade, watch baskets, kegs, posts and the line that is held |
+| `11.patch` | ice chest, hamper and lid, casks |
+| `13.patch` | the chain, the bracket, the chairs |
 
-- `06.patch` is made on the 06.ts in `build`. If a rewrite moves these lines, the names in the README stay what they are.
+`shared` first, the others in any order. All of them together apply to `build` fbde4cf7 and `tsc` has nothing to say about them.
 
 ## Tested
 
