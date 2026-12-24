@@ -1,0 +1,17 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts 07
+
+Up to 43 games on build 4d176ec6-295c6b8c
+.
+
+07-high-water
+player                    finished  by accident  quiet s   KB/s  step ms   broken rules
+stranger                  0 of 1                       0      0      0.0   1
+Everybody was still getting on when the time was up. Whether it can be finished is not known yet: use a larger --finish.
+stranger 1: found the way in 2 of 4 acts. rain alone (0:15), bed alone (3:02), dam NOT alone (4:56), drum NOT alone (16:47)
+  1  stranger lost       dam                         1 games   81 s without getting nearer, still 134 m to go. Followed light "fireLight" 10x, light "bridgeLight" 7x, light "boatLight" 6x. At the goal there is light "basketFire" and light "wedgeLight", but it did not draw him   (441, -41, 162) 6:50 stranger 1
+
+1 games, 25 minutes of play in 80 s (82 s of computing). No time for 42 more. Lists: content/missions/<mission>/LAB.md
+
+[82 s. The command ends after its own time limit: 1 of 43 games was played. The run with time for all of them follows below in this file.]
