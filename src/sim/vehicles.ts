@@ -161,14 +161,20 @@ function patrol(g: Game, v: Game['s']['vehicles'][number]) {
   if (tyres && inTheWay(g, v)) f.moveY = v.speed > 0.7 ? -1 : 0;
   return f;
 }
-/** A player on foot ahead, so near that whoever sits at the wheel has to brake now to stand in front of him. */
+/** Is one of the enemy's men in it, or on it? */
+function theirs(g: Game, v: Car) {
+  const { hp, view: b } = g.s.army;
+  for (let i = 0; i < b.count; i++) if (hp[i] && Math.abs(b.y[i] - v.position[1]) < 2 && withinVehicle(v, b.x[i], b.z[i], 0)) return true;
+  return false;
+}
+/** A player on foot ahead, so near that whoever sits at the wheel has to brake now to stand in front of him. The other side does not brake for you. */
 function inTheWay(g: Game, v: Car) {
   if (g.s.softCars) return false;
   const h = handling[v.kind], sin = Math.sin(v.yaw), cos = Math.cos(v.yaw), fast = Math.max(0, v.speed), room = h.length + 2 + fast * 0.4 + (fast * fast) / 11;
   for (const p of g.s.players) {
     if (p.vehicle !== null || p.stance === 'dead' || p.deck !== undefined) continue;
     const x = p.position[0] - v.position[0], z = p.position[2] - v.position[2], ahead = -x * sin - z * cos;
-    if (ahead > 0 && ahead < room && Math.abs(x * cos - z * sin) < h.width + 0.45 && Math.abs(p.position[1] - v.position[1]) < 2) return true;
+    if (ahead > 0 && ahead < room && Math.abs(x * cos - z * sin) < h.width + 0.45 && Math.abs(p.position[1] - v.position[1]) < 2) return !theirs(g, v);
   }
   return false;
 }
