@@ -3,6 +3,7 @@
 # With a private copy its src/client/characters/players goes in at the same moment, after checking that code and pack fit each other.
 # Several people publish. <private copy>/.base remembers what each file was when this copy last agreed with the game: what only somebody else has changed
 # since is fetched, what only you have changed goes in, and what both have changed stops everything until you have merged it by hand.
+# Published from another folder than the private copy's own, shared files (takes, grips, garments) go into the private copy too, or old ones would come back with the next bodies.
 # publish.sh <staging folder> <private copy> sync : only fetches, publishes nothing. Do it before you start working.
 # Each person's two files carry the same length and bone count, so a page that loads in between says so instead of drawing loose pieces.
 set -e
@@ -24,5 +25,7 @@ if [ -n "$2" ]; then
   bad=$(cd "$2" && npx tsc --noEmit -p tsconfig.json --preserveSymlinks 2>&1 | grep "characters/players" || true); [ -z "$bad" ] || { echo "Not published, the player code does not compile:"; echo "$bad"; exit 1; }
   GAME_ROOT="$2" node tools/characters/players/whole.mjs "$1"
 else node tools/characters/players/whole.mjs "$1"; fi
-for f in "$1"/*; do n=$(basename "$f"); cmp -s "$f" "$out/$n" || { put "$f" "$out/$n"; echo "published $n"; }; [ -z "$2" ] || put "$f" "$2/.base/pack/$n"; done
+# The checks take a while, and somebody may have written in the meantime. So look again right before the files go in; once a change of nine seconds was lost.
+if [ -n "$2" ]; then agree "$2/$code" "$code" "$2/.base/code" > /tmp/players-late.txt || { cat /tmp/players-late.txt; exit 1; }; [ ! -s /tmp/players-late.txt ] || { cat /tmp/players-late.txt; echo "Not published: this changed while the checks ran. Start again."; exit 1; }; fi
+for f in "$1"/*; do n=$(basename "$f"); cmp -s "$f" "$out/$n" || { put "$f" "$out/$n"; echo "published $n"; }; [ -z "$2" ] || { put "$f" "$2/.base/pack/$n"; mine="$2/$out/$n"; [ "$f" -ef "$mine" ] || [ "$f" -ef "$(readlink "$mine" 2>/dev/null)" ] || case $n in motion.*|moves.*|grips.*|wear*) put "$f" "$mine";; esac; }; done
 [ -z "$2" ] || for f in "$2/$code"/*.ts; do n=$(basename "$f"); cmp -s "$f" "$code/$n" || { put "$f" "$code/$n"; echo "published code $n"; }; put "$f" "$2/.base/code/$n"; done

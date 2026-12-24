@@ -22,6 +22,11 @@ PLAN.md says what it is. This says where things are.
 - A passenger does not see what is under the load. Everything they are to see is ahead on the arc, about 50 m away.
 - Until the second drop the load stays above the trees (tops at 18.4). Two trees still stand in its last stretch: a live oak at (-670, 320.6) and an elm at (-649.5, 252.5).
 - It goes when all are on it, when somebody has stood on it for five seconds, or after 13 s. Whoever is left on the floor is pulled on.
+- The marker stands on the landing of the open stair, and seven bullets into one column used to take that landing away. `stair.ts` lets its columns and flights hold 6000 while `site` runs. If a charge brings it down all the same, the marker goes to the stair in the west and `idleSite` is said at once.
+- Nobody fights behind a passenger (`watchers`): whoever does makes him turn round, and he sees nothing of the ride. The men in the house stand and look, the six ahead span for 2.8 s before the first bolt, and those under the load run. The marker (`bound`) rides along at the front of the load for the same reason.
+- Whoever jumps off the load is back on it after 0.8 s (`holds`).
+- It begins on the roof itself (`top` is only 0.7 m high), not on the last landing: whoever is hit there has the stair to think of. With several on the load the marker lies in the middle between them (`between`).
+- The step `street` begins with the fall of the load (14.6 s after the brake), not with the rope. Before that the game asked people to look at something that had not begun.
 - Without the railings people fall off the stair half a storey at a time. With them everybody is up in about 35 s. The building itself should have them.
 - An act with a big moment does not end by walking into the next one. The beat `opposite` lets people go to the store or the gun first.
 

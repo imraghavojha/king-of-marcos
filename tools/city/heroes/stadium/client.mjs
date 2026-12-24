@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import {city} from '../../../../src/client/world/buildings/api.ts';
 import {INDEX_PATH,heroId} from '../../../../src/shared/city-load.ts';
 import {render} from '../../../../src/client/render/api.ts';
+import {ride} from '../../../../src/client/stage/heave.ts';
 import {installVenue} from './runtime.mjs';
 import stadium from './venue.json';
 import strahan from '../strahan/venue.json';
@@ -35,6 +36,8 @@ export async function mountVenue(ctx,slug,buildingId,set=true){
       return x>38&&z<76?0:z>84?.1:.07;
     }:undefined});
   if(slug!=='strahan')return controller;
+  // The screens hang on the scoreboard, and mission 6 lets that fall.
+  data.screens.forEach((s,i)=>ride(buildingId,s.panel,controller.screens[i]));
   // Stage requests one venue per mission. Use the same switch for the
   // connecting corridor so the walk into Jowers never crosses a power seam.
   const adjacent=heroId(await ctx.assets.json(INDEX_PATH),'jowers');

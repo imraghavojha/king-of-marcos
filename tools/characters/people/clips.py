@@ -13,6 +13,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent / "army")]
 import motion as M  # noqa: E402
 from motion import *  # noqa: E402,F401,F403
+import panic  # noqa: E402
 
 M.BVH = Path(os.environ.get("CMU_BVH", "/tmp/army/dl/cmu/bvh")); STORE = list(range(28))
 # Arms that simply hang. Hands are measured from the middle of the shoulders: x to the right, y up, -z forwards.
@@ -87,6 +88,11 @@ def low():
     hold("yield", 3.4, back({**EVEN, "root": (0, -0.49, 0.06), "hips": (0, 4, 0), "spine": (0, 8, 0), "head": (0, 10, 0), "lf": (-0.13, 0.36, 4, 0.05, 66), "rf": (0.13, 0.37, -4, 0.05, 66), "rp": (0.115, 0.335, 0.02), "rd": (-0.75, 0.5, 0.35), "re": (1, 0.05, -0.35), "lp": (-0.115, 0.335, 0.02), "ld": (0.75, 0.5, 0.35), "le": (-1, 0.05, -0.35), "rg": 0.12, "lg": 0.12}, (0.5, dict(head=(8, 14, 0)))), at="low", breathe=1.8)
     # On the back, one knee up, a hand on the wound.
     lie = dict(root=(0, -0.845, 0.0), hips=(0, -88, 0), spine=(0, 5, 0), head=(18, -76, 0), lf=(-0.12, -0.88, 14, 0.02, -78), rf=(0.17, -0.50, -8, 0.0, -10), rp=(0.04, 0.16, 0.38), rd=(-0.8, 0.0, -0.4), re=(0.9, 0.3, 0.2), rg=0.35, lp=(-0.40, -0.07, 0.24), ld=(0.2, 0.2, -0.9), le=(-0.9, -0.3, 0), lg=0.3)
+    # A piece of bread: turned over, torn, one half looked at, and then the larger one held out until somebody takes it.
+    b = {**kneel, "rp": (0.045, -0.30, -0.33), "rd": (-0.75, 0.45, -0.35), "re": (0.8, -0.55, 0.1), "rg": 0.6, "lp": (-0.045, -0.30, -0.33), "ld": (0.75, 0.45, -0.35), "le": (-0.8, -0.55, 0.1), "lg": 0.6, "head": (0, 22, 0)}; out = dict(rp=(0.07, -0.44, -0.55), rd=(-0.5, 0.35, -0.75), head=(4, 14, 0), spine=(0, 24, 0))
+    hold("bread", 11.0, back(b, (0.10, dict(rp=(0.05, -0.29, -0.34), lp=(-0.05, -0.31, -0.32))), (0.17, dict(rp=(0.05, -0.27, -0.33), rd=(-0.75, 0.3, -0.5), lp=(-0.05, -0.33, -0.33))), (0.21, dict(rp=(0.13, -0.26, -0.32), lp=(-0.13, -0.33, -0.32)), "in"), (0.31, dict(rp=(0.12, -0.27, -0.33), lp=(-0.12, -0.31, -0.32), head=(-10, 24, 0))), (0.42, out), (0.78, {**out, "head": (2, 17, 0)}), (0.90, dict(rp=(0.10, -0.30, -0.33), lp=(-0.10, -0.30, -0.33)))), at="low", breathe=1.2, prop="bread")
+    # Asleep where they sit, sunk to the left on to whoever sits there. Nothing moves but the breath, and once the head slides a little.
+    hold("asleep", 9.0, back({**floor, "root": (-0.03, -0.80, 0.16), "hips": (0, -14, -4), "spine": (4, 20, -20), "head": (-6, 20, -26), "rp": (0.05, -0.40, -0.26), "rd": (-0.8, 0.0, -0.5), "re": (0.9, -0.3, 0.1), "lp": (-0.07, -0.42, -0.24), "ld": (0.8, 0.0, -0.5), "le": (-0.9, -0.3, 0.1), "rg": 0.3, "lg": 0.3}, (0.45, dict(head=(-6, 23, -27))), (0.7, dict(head=(-6, 21, -26)))), at="low", breathe=2.4)
     hold("lie", 4.0, back(lie, (0.5, dict(head=(-14, -72, 0), rf=(0.15, -0.52, -8, 0, -8)))), at="low", breathe=1.4)
 
 
@@ -143,7 +149,7 @@ def close():
     # Against the back of a car: arms almost straight, head between them, one leg far behind. Three heaves, the last one long, and it does not go.
     p = dict(root=(0, -0.20, 0.02), hips=(0, 16, 0), spine=(0, 30, 0), head=(0, -6, 0), lf=(-0.12, -0.10, 6, 0, 0), rf=(0.13, 0.52, -14, 0, 0), rp=(0.21, 0.02, -0.50), rd=(-0.45, 0.85, -0.25), re=(0.75, -0.6, 0.2), lp=(-0.21, 0.02, -0.50), ld=(0.45, 0.85, -0.25), le=(-0.75, -0.6, 0.2), rg=0.05, lg=0.05)
     heave = dict(root=(0, -0.23, -0.08), spine=(0, 34, 0), head=(0, 22, 0), rp=(0.21, 0.05, -0.41), lp=(-0.21, 0.05, -0.41))
-    hold("push", 5.2, back(p, (0.10, heave, "in"), (0.20, p), (0.30, heave, "in"), (0.40, p), (0.50, {**heave, "root": (0, -0.25, -0.11)}, "in"), (0.66, {**heave, "root": (0, -0.26, -0.12), "head": (0, 28, 0)}), (0.80, {"root": (0, -0.17, 0.05), "spine": (0, 24, 0), "head": (24, -4, 0)}), (0.90, {"head": (20, 6, 0)})), breathe=2.2)
+    hold("push", 5.2, back(p, (0.10, heave, "in"), (0.20, p), (0.30, heave, "in"), (0.40, p), (0.50, {**heave, "root": (0, -0.25, -0.11)}, "in"), (0.66, {**heave, "root": (0, -0.26, -0.12), "head": (0, 28, 0)}), (0.80, {"root": (0, -0.19, 0.0), "spine": (0, 28, 0), "head": (24, -4, 0)}), (0.90, {"head": (20, 6, 0)})), breathe=2.2)
     # A script in both hands. Down to the page, then up with the eyes on nothing and the words on the lips, and down again because one is missing.
     b = dict(lp=(-0.125, -0.13, -0.30), ld=(0.35, 0.75, -0.55), le=(-0.75, -0.65, 0.1), rp=(0.125, -0.13, -0.30), rd=(-0.35, 0.75, -0.55), re=(0.75, -0.65, 0.1), rg=0.5, lg=0.5)
     hold("lines", 7.0, back({**LEFT, **b, "head": (0, 26, 0), "spine": (0, 8, 0)}, (0.24, dict(head=(5, 28, 0))), (0.34, dict(head=(16, -10, 4), spine=(0, 2, 0), lp=(-0.125, -0.19, -0.28), rp=(0.125, -0.19, -0.28))), (0.56, dict(head=(-8, -12, -3), hips=(8, 1, 3))), (0.63, dict(head=(0, 30, 0), spine=(0, 10, 0), lp=(-0.125, -0.10, -0.30), rp=(0.125, -0.10, -0.30)))), grip=dict(R="cloth", L="cloth"), prop="script")
@@ -208,9 +214,9 @@ def step(name, file, like=None, **o):
 
 def moving():
     step("walk", "16_15", lean=1); step("stroll", "07_01", lean=1); step("limp", "91_16", lean=2); step("drag", "91_25", lean=3); step("holdSide", "91_26", lean=5); step("scared", "91_32", lean=5)
-    run = step("run", "09_01", lean=4); fast = step("dash", "35_22", lean=5); step("trot", "16_35", lean=4)
-    # Panic: a look back over the shoulder in every second step, arms that no longer keep time. Walking quickly and looking back.
-    for name, src, base, turn_, lift in (("panic", fast, "dash", 58, 0.0), ("lookBack", next(c for c in CLIPS if c["name"] == "walk")["poses"], "walk", 74, 0.0)):
+    step("run", "09_01", lean=4); step("dash", "35_22", lean=5); step("trot", "16_35", lean=4)
+    # Walking quickly and looking back.
+    for name, src, base, turn_, lift in (("lookBack", next(c for c in CLIPS if c["name"] == "walk")["poses"], "walk", 74, 0.0),):
         c = next(c for c in CLIPS if c["name"] == base); two = []
         for i in range(2 * len(src)):
             p = src[i % len(src)].copy(); t = i / (2 * len(src)); k = float(smooth(0.10, 0.28, t) * smooth(0.72, 0.52, t)); [p.spread(b, axis_angle((0, 1, 0), turn_ * k * s)) for b, s in (("spine2", 0.12), ("chest", 0.20), ("neck", 0.26), ("head", 0.42))]; two.append(p)
@@ -232,7 +238,7 @@ def write(out):
 if __name__ == "__main__" and sys.argv[1:] == ["grips"]:  # once, and again only when a grip changes
     json.dump(grips(), open(HERE / "grips.json", "w"))
 elif __name__ == "__main__":
-    out = Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/people/next"); out.mkdir(parents=True, exist_ok=True); CLIPS.clear(); standing(); low(); busy(); water(); clinging(); close(); once(); moving(); write(out)
+    out = Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/people/next"); out.mkdir(parents=True, exist_ok=True); CLIPS.clear(); standing(); low(); busy(); water(); clinging(); close(); once(); moving(); panic.runs(); panic.frights(); write(out)
     for c in CLIPS:
         if c["stride"]:
             print(c["name"], round(c["stride"] / c["seconds"], 2), "m/s")

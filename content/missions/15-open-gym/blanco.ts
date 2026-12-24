@@ -10,6 +10,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { cast, doing, engage, one, rise, towards } from '../10-epiphany/cast.ts';
 import { areas } from './places.ts';
 import { fallen, scatter } from './works.ts';
+import { before, cupboards, inHut, keeper, lastDoor, moved, pair, roles, waiting, yielded } from './stairs.ts';
 import { remind, shout as now, tell, told, word } from './words.ts';
 
 // The act "officers": up through Blanco Hall to the one rope that holds the banner. Outside it is a fight, inside it is a house full of
@@ -94,6 +95,7 @@ function movein(c: C) {
   const m = host(c), n = Math.min(4, Math.max(1, c.players.length));
   respite(c);
   for (const o of OPEN) open(c, o.at);
+  moved(c);
   const go = (group: string, unit: UnitId, at: Vec3, to: Vec3) => { const s = one(group, unit, at, looks(at, to)); if ('spawn' in s) s.spawn.contingent = 'household'; c.act(s); };
   go(G.watch, WATCH[0], STAIRS.west.stand[1], STAIRS.west.well);
   for (let k = 0; k < [3, 4, 5, 7][n - 1]; k++) go(G.watch, WATCH[k + 1], PLACES.watch[k], PLACES.watch[(k + 1) % 3]);
@@ -278,6 +280,12 @@ function roof(c: C, heard: Sound[]) {
   const [i] = ours(c, G.edge), [z] = ours(c, G.asleep), [h] = ours(c, G.head);
   const alarm = (k: number, group: string) => { shout(c, nearest(c, place(c, k))); mark(c, 'hall/up'); rise(c, group, k); };
   const calm = m['hall/up'] === undefined;
+  // One of theirs is on his knees at the door. Nobody does anything until that is over, unless somebody shoots.
+  if (waiting(c)) {
+    if (heard.some((s) => s.reach > 20 && s.at[1] > ROOF - 1)) { for (const g of [G.edge, G.asleep, G.head]) rise(c, g); return; }
+    for (const g of [G.edge, G.asleep, G.head]) for (const k of ours(c, g)) doing(c, k, 'salute', STAIRS.west.out);
+    return;
+  }
   if (i !== undefined) {
     const t = c.elapsed % ROUND.back, there = t >= ROUND.there && t < ROUND.looks;
     if (notices(c, i, there ? 13 : 11, heard, there && LEAN)) alarm(i, G.edge);
@@ -333,11 +341,12 @@ function watch(c: C, heard: Sound[]) {
     else { const [first] = living(c, G.watch).sort((a, b) => a - b); men.forEach((i) => { if (m['hall/n/' + v.id[i]] > 0.35) return; if (i === first && v.unit[i] === LEVY) duty(c, i, heard); else doing(c, i, i === first + 1 ? 'stand' : 'talk', PLACES.watch[i === first + 1 ? 1 : 0]); }); return; }
   }
   if (mark(c, 'hall/watch/up')) cue(c, 'hall/watch/up');
+  roles(c, living(c, G.watch));
   // Bangs, breaking glass, pans, a bottle that somebody threw. They go by the ear, and that can be used.
   const loud = heard.find((s) => s.reach > 20 && inside(HOUSE, s.at[0], Math.min(s.at[1], ROOF), s.at[2]));
   if (loud) heardAt(c, loud.at);
   const crash = since(c, 'hall/crash');
-  const top = c.players.some((p) => up(p) && p.position[1] > ROOF - 0.8 && inside(HOUSE, p.position[0], ROOF, p.position[2]));
+  const top = c.players.some((p) => up(p) && p.position[1] > ROOF - 0.8 && !inHut(p) && inside(HOUSE, p.position[0], ROOF, p.position[2]));
   const want: Post = c.work('rope') > 0.02 || (top && since(c, 'hall/last') < 12) ? 'mast' : crash >= 0 && crash < 40 ? 'south' : m['hall/x'] === undefined ? 'west' : sideOf(m['hall/x'], m['hall/z']);
   const now = post(c);
   // Somebody has to hear it, say it and be believed. That is five seconds.
@@ -346,6 +355,8 @@ function watch(c: C, heard: Sound[]) {
   men.forEach((i) => {
     const key = 'hall/down/' + v.id[i];
     if (m[key] !== undefined) return;
+    const loudSide = at === 'west' || at === 'east' ? at : null;
+    if (keeper(c, i, loudSide, march, PLACES.mast[0]) || pair(c, i, loudSide, march)) return;
     // On the stair they look down into the well.
     const holds = m['hall/there'] !== undefined;
     if (notices(c, i, v.unit[i] === BOW ? 20 : holds ? 7 : 11, heard.filter((s) => s.reach > 20 && flat(s.at, place(c, i)) < 9), holds && 0)) { heardAt(c, nearest(c, place(c, i))); rise(c, G.watch, i); return; }
@@ -462,12 +473,15 @@ export function hall(c: C) {
   const heard = since(c, 'hall/moved in') < 1 ? [] : sounds(c).filter((s) => flat(s.at, areas.portal.center) < 130), m = c.counters;
   if (c.used('hall/bell') && m['hall/bell'] === undefined) { heardAt(c, PLACES.bell); ring(c); }
   strings(c, heard); siege(c, heard);
-  mess(c, heard); boy(c, heard); clerk(c, heard); roof(c, heard); lantern(c, heard); watch(c, heard); light(c); threshold(c);
+  cupboards(c); lastDoor(c);
+  mess(c, heard); boy(c, heard); clerk(c, heard);
+  if (yielded(c, [G.edge, G.asleep, G.head, G.watch])) { threshold(c); return; }
+  roof(c, heard); lantern(c, heard); watch(c, heard); light(c); threshold(c);
 }
 /** The door that stands open and is nearer, then the stair, floor by floor (with the plan in hand the one that nobody holds), then the rope. */
 export function beacon(c: C): Vec3 | string | null {
   if (fallen(c)) return null;
-  const alive = c.players.filter(up), high = alive.find((p) => p.position[1] > ROOF - 0.8 && inside(HOUSE, p.position[0], ROOF, p.position[2])), p = high ?? alive.find((q) => within(c, q)) ?? alive[0] ?? c.players[0];
+  const alive = c.players.filter(up), high = alive.find((p) => p.position[1] > ROOF - 0.8 && !(inHut(p) && (before(c, 'west', p) || before(c, 'east', p))) && inside(HOUSE, p.position[0], ROOF, p.position[2])), p = high ?? alive.find((q) => within(c, q)) ?? alive[0] ?? c.players[0];
   if (high || !p) return 'banner';
   if (!within(c, p)) return flat(p.position, doorstep.back) + 12 < flat(p.position, doorstep.portal) ? doorstep.back : doorstep.portal;
   const side = sideOf(p.position[0], p.position[2]), held = post(c);
@@ -476,7 +490,8 @@ export function beacon(c: C): Vec3 | string | null {
   // Floor by floor. A light three ceilings up says nothing about where the stair is: first to it, then up to the next landing, then out.
   const floor = FLOORS.reduce((a, b) => (Math.abs(b - p.position[1]) < Math.abs(a - p.position[1]) ? b : a)), near = flat(p.position, stair.well) < 3.4;
   const next = near ? FLOORS.find((y) => y > p.position[1] + 0.7) : floor;
-  return next === undefined ? stair.out : [stair.foot[0], next, stair.foot[2]];
+  if (next === undefined || p.position[1] > TOP + 0.9) return before(c, stair === STAIRS.west ? 'west' : 'east', p) ?? stair.out;
+  return [stair.foot[0], next, stair.foot[2]];
 }
 
 const high = (at: Vec3, by: number): Vec3 => [at[0], at[1] + by, at[2]];

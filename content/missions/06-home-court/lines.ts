@@ -2,6 +2,17 @@ const say = (speaker: string, line: string) => ({ speaker, line });
 // What somebody would really say, and mostly to somebody else. Nobody describes the hall.
 export const lines = {
   // Outside
+  /** He has brought a coat every day, so he has seen it every day. */
+  walk4: say('neighbour', 'When that horn goes they all march off. Every day. I’ve watched it four times.'),
+  blowIt: say('raghav', 'Okay. So we blow the horn.'),
+  band: say('aadin', 'Give me that. Four years of marching band.'),
+  where: say('raghav', 'Not here. Down where they can hear it.'),
+  /** Only for a crew: alone there is one. */
+  two: say('raghav', 'There’s two of them. One here, one round the back. We take both.'),
+  other: say('dhruv', 'They’re all just standing there. They want the other one.'),
+  north: say('mohit', 'Then round the back. North side.'),
+  front: say('mohit', 'So who’s at the front? Nobody’s at the front.'),
+  idleHorn: say('dhruv', 'He hangs it up when his hands get cold.'),
   names: say('dhruv', 'He can’t even read. He’s doing them by jersey number.'),
   many: say('aadin', 'How many is that? No, don’t count.'),
   back: say('mohit', 'There’s a tunnel from the pool. I had weights here Tuesdays.'),
@@ -11,9 +22,11 @@ export const lines = {
   // The pens
   fled: say('aadin', 'They’re running. They’re going to go get everybody.'),
   first: say('neighbour', 'Over here! No, get him first, he’s got the keys!'),
+  /** They have blown him out of the house themselves. */
+  went: say('neighbour', 'He went out with them! The one with the shoes. He’s got the keys!'),
   coach: say('neighbour', 'Those are my dogs. They took my dogs.'),
   nurse: say('neighbour', 'Who’s bleeding? Sit down. Sit.'),
-  janitor: say('neighbour', 'I’ll lock the front. I’ve locked it nine thousand times.'),
+  janitor: say('neighbour', 'Give me the front door. I’ll lock it.'),
   student: say('neighbour', 'Give me the mic. Give me the mic!'),
   /** He is still kneeling there. */
   took: say('neighbour', 'Don’t look at me. Look at your shoe. That’s it. Pull.'),
@@ -59,6 +72,7 @@ export const lines = {
   listen: say('aadin', 'Shh. Left aisle.'),
   buzzer: say('raghav', 'Somebody could just go down there and lean on it.'),
   cover: say('neighbour', 'Okay. I’m going down there. Yell if they come.'),
+  when: say('raghav', 'Now? Is this when?'),
   rows: say('neighbour', 'They fold out, too. Wait till they’re right in front.'),
   idleDark: say('mohit', 'Stay up here. Let them come to us.'),
   // Zero
@@ -66,10 +80,6 @@ export const lines = {
   dead: say('dhruv', 'It just clicks. It’s not doing anything, it just clicks.'),
   idleZero: say('neighbour', 'Press it by hand. On the table. Just press it.'),
   nothing: say('aadin', 'That was zero. That was zero, right?'),
-  box: say('neighbour', 'It goes to a box under the table. Locked. Everything in here is locked.'),
-  sameGuy: say('aadin', 'He’s got his keys back. Same guy. Same shoe.'),
-  again: say('mohit', 'Sorry. Again.'),
-  idleBox: say('dhruv', 'Wait till he’s busy with the shoe.'),
   cut: say('neighbour', 'It’s wired to the horns on the roof. Somebody’s been up there.'),
   still: say('mohit', 'They’re waiting for it too. Don’t wake them up.'),
   hatch: say('dhruv', 'Oh, that’s high. That’s so many of them.'),

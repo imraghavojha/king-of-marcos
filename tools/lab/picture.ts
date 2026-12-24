@@ -1,8 +1,31 @@
 import { spawn } from 'node:child_process';
 
 /** What was in front of the lens for one picture. Written by the page, see Lab.film. */
-export interface Row { at: number; tick: number; every: number; cpu: number; eye: [number, number, number]; yaw: number; pitch: number; hidden: boolean; wall: boolean; scene: boolean }
-export const row = (r: number[]): Row => ({ at: r[0], tick: r[1], every: r[2], cpu: r[3], eye: [r[4], r[5], r[6]], yaw: r[7], pitch: r[8], hidden: r[9] === 1, wall: r[10] === 1, scene: r[11] === 1 });
+export interface Row { at: number; tick: number; every: number; cpu: number; eye: [number, number, number]; yaw: number; pitch: number; hidden: boolean; wall: boolean; scene: boolean;
+  /** Share of the full width the game drew in, and what the graphics chip needed, in ms. Films from before Christmas 2026 do not have them. */ scale?: number; chip?: number }
+export const row = (r: number[]): Row => ({ at: r[0], tick: r[1], every: r[2], cpu: r[3], eye: [r[4], r[5], r[6]], yaw: r[7], pitch: r[8], hidden: r[9] === 1, wall: r[10] === 1, scene: r[11] === 1, ...(r[12] > 0 && { scale: r[12], chip: r[13] }) });
+
+/** How sharp a film is: the game draws smaller when the graphics chip falls behind. `drops` says when it went down, from and to, and what the chip needed then. */
+export interface Sharpness { least: number; most: number; median: number; /** Share of the time at the least the game allows itself. */ floor: number; drops: { at: number; from: number; to: number; every: number; chip: number }[] }
+export function sharpness(rows: Row[], least = 0): Sharpness | null {
+  const known = rows.filter((r): r is Row & { scale: number } => r.scale !== undefined); if (!known.length) return null;
+  const drops: Sharpness['drops'] = [], sorted = known.map((r) => r.scale).sort((a, b) => a - b);
+  for (let i = 1; i < known.length; i++) {
+    const from = known[i - 1].scale, to = known[i].scale, at = (known[i].at - rows[0].at) / 1000, last = drops.at(-1); if (to >= from - 0.001) continue;
+    // Steps close together are one fall. What the pictures before it took is the reason.
+    if (last && at - last.at < 1 && from <= last.to + 0.001) { last.to = to; continue; }
+    const before = known.slice(Math.max(0, i - 6), i), mean = (of: (r: Row) => number) => before.reduce((a, r) => a + of(r), 0) / before.length; drops.push({ at, from, to, every: mean((r) => r.every), chip: mean((r) => r.chip ?? 0) });
+  }
+  return { least: sorted[0], most: sorted.at(-1)!, median: sorted[sorted.length >> 1], floor: known.filter((r) => r.scale <= least + 0.005).length / known.length, drops };
+}
+/** The same in words, for FILM.md. `budget` is how long the chip may take. */
+export function sharp(s: Sharpness | null, least: number, budget: number, alone: boolean): string {
+  const of = (x: number) => Math.round(x * 100), when = (t: number) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`; if (!s) return 'Resolution: not written down in this film.';
+  const range = of(s.least) === of(s.most) ? `${of(s.most)}% all the time` : `${of(s.least)} to ${of(s.most)}%, median ${of(s.median)}`, bottom = s.floor > 0.005 ? ` At the lowest it may go, ${of(least)}%, for ${of(s.floor)}% of the time.` : '';
+  if (!s.drops.length) return `Resolution: ${range}.${bottom}`;
+  const why = (d: Sharpness['drops'][number]) => `${when(d.at)} from ${of(d.from)} to ${of(d.to)}% (pictures took ${d.every.toFixed(0)} ms, ${d.chip ? `the chip ${d.chip.toFixed(1)} of ${budget} allowed` : 'the chip did not say'})`;
+  return `Resolution: ${range}.${bottom} It went down ${s.drops.length} ${s.drops.length === 1 ? 'time' : 'times'}${alone ? '' : ', and others used the chip meanwhile'}: ${s.drops.slice(0, 8).map(why).join(', ')}${s.drops.length > 8 ? ', and so on' : ''}.`;
+}
 
 /** Something that looks wrong, from and to in seconds of the film. */
 export interface Fault { what: string; from: number; to: number; how: number; note: string }

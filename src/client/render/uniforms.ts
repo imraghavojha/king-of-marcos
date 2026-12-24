@@ -39,7 +39,12 @@ export const environment = {
   outdoors: make(1),
   /** Soft light beside the lens, as a share of what the exposure expects. */
   fill: make(0.65),
-  groundRadiance: v3(),
+  /** How much stronger that light is on people and other things that move. */
+  body: make(1),
+  /** How much more the mist shows of the lamps in it. */
+  halo: make(1),
+  /** What ordinary ground sends back in the open, and the same without the sun on it. */
+  groundRadiance: v3(), groundShade: v3(),
   /** 1 when a low sun makes the picture: light from all around steps back, so that everything has a bright and a dark side. */
   drama: make(0),
   /** Strength of the light a low sun sends back from everything that stands upright. */

@@ -1,11 +1,25 @@
 # First Day: how it is built
 
+## Handed over, 24 December, 16:39
+1. **Finished:** the order of the acts and the ways through them. Type check clean, `first-day` 23 of 23, `life-16` 41 of 41, stage and signal rows pass. All lab games since the rebuild reached the end; alone the lab had to help its player on 3 times in 8 games (seeds 5 and 7), nobody has looked why.
+2. **Missing: a big moment.** There is no `Act.big`, so nothing measures that everybody sees one. PLAN.md, "The big moment: the breach, and the stairs", is the idea. Nobody has seen the ladders, the bridges, the king's round or his three things in a picture; lean and hooks of the ladders are calculated.
+3. **`wall`, measured** (lab's player, 8 games alone / 4 with four, before his repair of 16:20): enemy near 53 to 75 % / 54 to 64 %, attacks 2 to 11 % / 1 to 5 %, health a minute 40 to 73 / 20 to 41, longest quiet 13 s / 12 s, downs in ten minutes 4.3 / 3.0 in this act, 2.4 / 2.1 in the whole mission. It lasts 207 to 322 s alone.
+4. **`wall`, half done:** attacks are still too rare (8 to 20 % wanted), four players too easy. The quiet 13 s are probably the beginning, not checked. `fray.ts`: four may come up to one player, two strike. That men fight the friends and drag wounded back is only in the code: no test, no picture, and the friends themselves do not fight back in the picture.
+5. **`wall`, the breath** after the first tower burns: measured in 3 games, nobody begins a blow, 84 to 92 of 107 waiting men in the player's line of sight in one, 50 to 82 in another. Who waits is not `steady` people yet: ranks that react to a death come from "Soldiers who fight back".
+6. **`king`, measured:** 86 to 99 s (was 213), no health lost in the last 3 games. He walks through the hall, lays down gloves, helmet and sword, asks at the ladder. Answers: hold the rope, or sit down beside him. Half done: putting the gun down is no answer of its own, and sitting down has no pose.
+7. **`quad`, measured:** enemy near 90 % / 87 %, attacks 9 % / 7 % (was 3 %), downs in ten minutes 1.7 / 1.6. `keepers` in night.ts sends shield walls and archers to the fire. No test for it. One of the lab's games went by in under a minute.
+8. **Traps found today:** the marker of `wall` stood outside the wall and everybody followed it; the friends shot everybody before he arrived; captains nobody has beaten follow into the king's house (`truce`); a tower burned before its bridge was down.
+9. **For the voices:** cook, from upstairs, out of breath: "They're in the house! Somebody!" Until then `callHouse` and `callWall` use lines of missions 1 and 15. The lines "Upstairs. He has been awake for three days.", "Up. The attic, then the ladder." and "Whatever that is, it's over the roof. So is he." are out, they send people the wrong way now.
+10. **Next, if I went on:** a film of `wall` and `king` first, then the breach as `Act.big` (the wall goes bay by bay, the step tips, out through the dust), then attacks and four players. To measure: `tools/cloud/send.sh sh tools/lab/zz-wall.sh <crew> <seeds>` and `tools/lab/zz-king.ts`, both scratch.
+
 PLAN.md says what it is. This says where things are.
 
 | File | What |
 |---|---|
 | `places.ts` | Ground of the acts, marks, ways of the towers, lamps, the host in rank and file, the stockade, the ridge boards |
 | `night.ts` | Acts 1 and 2: lamps, fire, waves, towers, rockets, the light carrier, both breaches. All memory is in saved counters |
+| `ladders.ts` | Four ladders and the bridges of the towers: who comes, climbs, falls, and which place calls for help |
+| `fray.ts` | Who may strike at whom at the wall, what the others do meanwhile, and the breath in the middle |
 | `friends.ts` | Who was set free, where they stand, and that they hit something |
 | `hill.ts` | The host that kneels, or gets up |
 | `king.ts` | Old Main, the rope, and the morning |
@@ -15,7 +29,11 @@ PLAN.md says what it is. This says where things are.
 | `src/client/stage/film/scenes/first-day.ts` | Opening, the cut to the morning, a placeholder for the last picture |
 | `tests/missions/first-day.test.ts` | One test for each way it can be played wrongly |
 
+**The wall (24 December).** Eight friends shot everybody in the field before anybody arrived. Until the wall is decided they only hit within 17 m of themselves, leave whoever is within 13 m of a player mostly to that player, and lose their aim when nobody has been at the gate for 15 s. Four ladders: two at Derrick's upper windows, whose men run through the rooms and drop out of the south window into the yard, two over the palisade. Whoever stands above one shoves it over. After three men the place calls, and the marker goes there.
+
 **Rules that are easy to break**
+- A man on a ladder is moved by `ladders.ts` alone. Whoever is let go must go through `release`, or he stays harmless for ever.
+- Derrick has no door on the side of the gate upstairs. Whoever is left there by the engine stands above the player's head and fills the limit.
 - The ranks must be `steady` and `calm`, or every shot wakes them (`still` in night.ts).
 - `quad` has no region behind our wall. The engine fills an act's ground with enemies, and our camp is there.
 - `king` must not contain `slope`, or whoever breaks through the stockade skips the hill.

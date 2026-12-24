@@ -5,7 +5,7 @@ import test, { afterEach } from 'node:test';
 import * as T from 'three/webgpu';
 import type { ClientContext } from '../../src/client/core/context.ts';
 import type { Snapshot, Vec3 } from '../../src/shared/types.ts';
-import { around, POSES, type Pose } from '../../src/client/stage/folk/mind.ts';
+import { around, FRIGHT, POSES, type Pose } from '../../src/client/stage/folk/mind.ts';
 import { Small, type Paint } from '../../src/client/stage/folk/small.ts';
 import { Casting } from '../../src/client/stage/folk/roles.ts';
 import { facing, gather, heard, onStage, performer, strike, wardrobe } from '../../src/client/stage/people.ts';
@@ -86,6 +86,12 @@ test('who plays whom does not depend on who was loaded first', () => {
   assert.deepEqual(cast(ids), cast([...ids].reverse()));
 });
 
+test('whoever has to sprint is young enough for it, however many they are', () => {
+  const ids = ['robe', 'nightcoat', 'barefoot', 'shawl', 'oneshoe', 'parka', 'hoodie', 'runner', 'cardigan', 'vest', 'rancher', 'coach'], there = new Map(ids.map((id) => [id, 1])), c = new Casting(), keys = Array.from({ length: 14 }, (_, i) => 'flee/' + i), out = keys.map((k, i) => c.pick(k, 'sprinter', there, keys.slice(0, i))!);
+  assert.deepEqual([...new Set(out)].sort(), ['barefoot', 'hoodie', 'nightcoat', 'oneshoe', 'parka', 'runner']);
+  assert.ok(Math.max(...[...new Set(out)].map((id) => out.filter((o) => o === id).length)) <= 3);
+});
+
 test('people who only wait do not move alike and do not stand still', packed, () => {
   const { out, end } = play(Array.from({ length: 6 }, (_, i) => ['w' + i, 'someone', 'wait', [i * 1.2, 0, 0]]), 3), first = out.map((s) => s.body.q.slice());
   for (let i = 0; i < 6; i++) for (let j = 0; j < i; j++) { let d = 0; for (let k = 0; k < 28 * 4; k++) d += Math.abs(first[i][k] - first[j][k]); assert.ok(d > 1.2, `${i} and ${j} stand alike (${d.toFixed(2)})`); }
@@ -137,7 +143,8 @@ test('two who hug stand close and face each other, wherever the mission put them
 test('in every pose the feet or the seat are on the ground, in every size', packed, () => {
   const bad: string[] = [];
   for (const pose of POSES) {
-    if (['sit', 'write', 'wrap', 'eat', 'hug', 'hugged'].includes(pose)) continue;
+    // On a chair or in the water nobody's feet are on the ground.
+    if (['sit', 'sitShake', 'sitHold', 'write', 'wrap', 'eat', 'hug', 'hugged', 'swim', 'afloat'].includes(pose)) continue;
     const { out, end } = play([['p-' + pose, 'someone', pose, [0, 0, 0]], ['q-' + pose, 'someone', pose, [2, 0, 0]]], 1.6);
     for (const s of out) { const { low, high } = reach(s); if (low < -0.36 || low > 0.09 || high > 2.35) bad.push(`${pose} (${s.folk.who.id}): ${low.toFixed(2)} to ${high.toFixed(2)}`); }
     end();
@@ -205,4 +212,68 @@ test('whoever shakes trembles, and does not stop', () => {
   const restless = (pose: Pose) => { let was: number[] | null = null, sum = 0; const { end } = play([['s', 'someone', pose, [0, 0, 0]]], 4, {}, (t) => { const s = onStage()[0]; if (t < 1.5 || !s) return; const now = [...s.body.q.subarray(60, 64)]; if (was) sum += now.reduce((a, v, i) => a + Math.abs(v - was![i]), 0); was = now; }); end(); return sum; };
   const calm = restless('cold'), shakes = restless('shake');
   assert.ok(shakes > calm * 1.8, `${shakes.toFixed(2)} against ${calm.toFixed(2)}`);
+});
+test('who sleeps has the head on the shoulder beside them, with the eyes shut', () => {
+  for (const [a, b] of [['rancher', 'nurse'], ['nurse', 'heavy']]) {
+    const { out, end } = play([['x', a, 'floorHug', [0, 0, 0]], ['y', b, 'asleep', [0.4, 0, 0]]], 2.5), find = (id: string) => out.find((s) => s.folk.who.id === id)!, at = (s: (typeof out)[number], bone: number) => new T.Vector3().fromArray(s.body.p, bone * 3).multiplyScalar(s.body.tall).applyMatrix4(s.world);
+    const head = at(find(b), 5), shoulder = at(find(a), 14), far = head.distanceTo(shoulder);
+    assert.ok(far > 0.08 && far < 0.3, `${b} on ${a}: head ${far.toFixed(2)} m from the shoulder, ${(head.x - shoulder.x).toFixed(2)} aside, ${(head.y - shoulder.y).toFixed(2)} above`);
+    assert.ok(find(b).body.face[0] > 0.9, 'the eyes are open');
+    end();
+  }
+});
+test('whoever tears bread has it in the hands, and a roar above only lifts the head', () => {
+  const { out: [s], end } = play([['b', 'someone', 'bread', [0, 0, 0]]], 1.5);
+  assert.equal(s.body.holds, 'bread');
+  end();
+  const nod = (pose: Pose) => { const { out: [q], end: stop } = play([['h', 'someone', pose, [0, 0, 0], 0]], 2.5), up = new T.Vector3(0, 0, -1).applyQuaternion(new T.Quaternion().fromArray(q.body.q, 20)).y, turned = q.world.elements[8]; stop(); return [up, turned]; };
+  const [rest, a] = nod('stand'), [hark, b] = nod('hark');
+  assert.ok(hark > rest + 0.25, `${hark.toFixed(2)} against ${rest.toFixed(2)}`);
+  assert.ok(Math.abs(a - b) < 0.01);
+});
+
+const fright = (cast: Parameters<typeof play>[0], seconds: number, extra: Extra, each: (t: number, find: (id: string) => ReturnType<typeof onStage>[number]) => void) => play(cast, seconds, extra, (t) => { const all = onStage(); if (all.length === cast.length) each(t, (id) => all.find((s) => s.folk.who.id === id)!); }).end();
+test('a fright takes everybody down within half a second, but not all in the same moment', packed, () => {
+  const ids = ['robe', 'denim', 'office', 'nurse', 'scarf', 'vest', 'hoodie', 'cook'], down = new Map<string, number>(), rest = new Map<string, number>();
+  fright(ids.map((id, i) => ['s' + i, id, 'startle', [i * 1.5, 0, 0]]), 2.6, {}, (t, find) => { for (const id of ids) { const y = find(id).body.p[13] ; if (!rest.has(id)) rest.set(id, y); if (y < rest.get(id)! - 0.25 && !down.has(id)) down.set(id, t); } });
+  assert.equal(down.size, ids.length, `only ${[...down.keys()].join()} ducked`);
+  const all = [...down.values()];
+  assert.ok(Math.max(...all) < 0.65, `the last one after ${Math.max(...all).toFixed(2)} s`);
+  assert.ok(Math.max(...all) - Math.min(...all) > 0.12, 'all at once');
+});
+test('ten who flee run in at least four ways, and the foot on the ground stays there', packed, () => {
+  const ids = ['robe', 'barefoot', 'oneshoe', 'parka', 'bun', 'runner', 'courier', 'denim', 'scarf', 'cook'];
+  for (const [walk, ways] of [[3.4, 4], [6.4, 4]] as const) {
+    const runs = new Set<string>(), was = new Map<string, number[]>(), slip: number[] = [];
+    fright(ids.map((id, i) => ['r' + i, id, 'flee', [i * 1.5, 0, 0]]), 3, { walk }, (t, find) => {
+      for (const id of ids) {
+        const s = find(id), { body } = s, now = [22, 26].map((b) => (body.p[b * 3 + 2] * body.tall) + s.world.elements[14]), low = [22, 26].map((b) => body.p[b * 3 + 1]), old = was.get(id);
+        if (t > 1.5) { runs.add((body as unknown as { clip: { name: string } }).clip.name); const k = low[0] < low[1] ? 0 : 1; if (old && low[k] < 0.085) slip.push(Math.abs(now[k] - old[k]) * 60); }
+        was.set(id, now);
+      }
+    });
+    slip.sort((a, b) => a - b);
+    assert.ok(runs.size >= ways, `${walk} m/s: ${[...runs].join()}`);
+    assert.ok(slip.length > 60 && slip[slip.length >> 1] < walk * 0.3, `${walk} m/s: the foot slides at ${slip[slip.length >> 1]?.toFixed(2)} m/s (${slip.length} pictures)`);
+  }
+});
+test('one is pulled up by another: the hands meet, and the head of one is not in the legs of the other', packed, () => {
+  for (const [a, b] of [['denim', 'robe'], ['nurse', 'parka'], ['heavy', 'bun']]) for (const from of [[0.4, 0, -1.4], [-0.6, 0, 1.6]] as Vec3[]) {
+    let hands = 9, heads = 9, apart = 0, low = 9, high = 0;
+    fright([['h', a, 'haul', from], ['f', b, 'hauled', [0, 0, 0]]], FRIGHT.haul, {}, (t, find) => {
+      const up = find(a), down = find(b), far = fist(up, false).distanceTo(fist(down, false)), joint = (s: typeof up, i: number) => new T.Vector3().fromArray(s.body.p, i * 3).multiplyScalar(s.body.tall).applyMatrix4(s.world);
+      if (t < 0.1) low = Math.min(low, joint(down, 5).y);
+      if (t > 0.45 && t < 1.2) { hands = Math.min(hands, far); apart = Math.max(apart, far); heads = Math.min(heads, joint(down, 5).distanceTo(joint(up, 21)), joint(down, 5).distanceTo(joint(up, 25)), joint(down, 5).distanceTo(joint(up, 5))); }
+      high = joint(down, 5).y;
+    });
+    assert.ok(apart < 0.2, `${a} and ${b}: hands up to ${apart.toFixed(2)} m apart`);
+    assert.ok(heads > 0.16, `${a} and ${b}: ${heads.toFixed(2)} m from the head to a knee or the other head`);
+    assert.ok(high - low > 0.6, `${b} did not get up`);
+  }
+});
+test('who stumbles is on hands and knees after 0.7 seconds and stays there', packed, () => {
+  let at = 9, end = 0;
+  fright([['t', 'denim', 'trip', [0, 0, 0]]], 3, {}, (t, find) => { const y = find('denim').body.p[1]; if (y < 0.56 && at > 8) at = t; end = y; });
+  assert.ok(at > 0.35 && at <= FRIGHT.down + 0.05, `after ${at.toFixed(2)} s`);
+  assert.ok(end < 0.56, 'got up alone');
 });

@@ -2,6 +2,7 @@ import type { Snapshot, SimEvent, Vec3 } from '../shared/types.ts';
 // First the simulation as the game loads it. Its files import each other, and starting in the middle fails.
 import '../sim/index.ts';
 import { enterAct } from '../sim/acts.ts';
+import { spot } from '../sim/big.ts';
 import { regionOf, within } from '../sim/population.ts';
 import { toWorld } from '../shared/course.ts';
 import type { Game, Mission } from '../sim/index.ts';
@@ -118,7 +119,7 @@ export function inside(g: Game): Inside {
 }
 
 /** True where waiting is meant: a quiet act, or an opening that waits for the first step. */
-export const isQuiet = (g: Game): boolean => g.s.openingHold || !g.s.objective || !!g.mission.acts?.[g.s.step]?.quiet;
+export const isQuiet = (g: Game): boolean => g.s.openingHold || !g.s.objective || g.mission.acts?.[g.s.step]?.quiet === true;
 
 /** Rule 4. The later act whose ground this player stands on although an earlier one is still running, or null. */
 export function trespass(g: Game, at: Vec3): string | null {
@@ -175,8 +176,8 @@ export function waitsFor(g: Game): Wait | null {
   if (!big || b?.over) return null;
   const begun = !!b && b.step >= 0, place = begun ? big.steps.slice(b.step + 1).find((s) => !s.onlyDrawn)?.place : big.place;
   if (!place) return null;
-  const at = g.point(place), area = typeof place === 'string' ? g.mission.areas[place] : null;
-  return { name: typeof place === 'string' ? place : at.map(Math.round).join(), at, radius: area?.radius ?? 6, begun, since: begun ? (g.s.time - b.since) / 30 : g.runtime.elapsed, inside: (p) => (area ? within([area], p) : Math.hypot(p[0] - at[0], p[1] - at[1], p[2] - at[2]) < 6) };
+  const at = spot(g, place), area = typeof place === 'string' ? g.mission.areas[place] : null, rides = typeof place === 'object' && !Array.isArray(place);
+  return { name: typeof place === 'string' ? place : at.map(Math.round).join(), at, radius: area?.radius ?? (rides ? 3 : 6), begun, since: begun ? (g.s.time - b.since) / 30 : g.runtime.elapsed, inside: (p) => (area ? within([area], p) : Math.hypot(p[0] - at[0], p[1] - at[1], p[2] - at[2]) < (rides ? 3 : 6)) };
 }
 /** What a player goes for: the marker. Only without one is it the place where the big moment waits, and never for somebody in a car, who would turn round for it. */
 export function led(g: Game, s: Snapshot): Snapshot {

@@ -3,6 +3,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, BROTHERS, deskOf, start, starts, structures, WEST, WICKS } from './places.ts';
 import { alarmed, copyistsLeft, ears } from './ears.ts';
 import { blind, gallery } from './blind.ts';
+import { barProps } from './hold.ts';
 import { door, indoors, out, readers, wayDown, wayUp } from './door.ts';
 import { called, hushed, life, things } from './life.ts';
 import { act as fire, ashes, peopled, wayOut } from './fire.ts';
@@ -46,6 +47,7 @@ export default {
   setup: [
     { weather: 'fog', hour: 22.25 },
     { setProp: 'switch', active: false },
+    ...barProps.map((p): Action => ({ setProp: p.id, active: false })),
     { reward: 'bottle', at: [-347, -3.7, 43.4] },
     { reward: 'brick', at: [-371, -1.2, 47.4] },
     { reward: 'bottle', at: [-414, 3.18, 31] },
@@ -68,6 +70,7 @@ export default {
     { id: 'breakIn', at: 'breakIn', via: 'use', radius: 2.2, actions: [] },
     { id: 'switch', at: 'switch', via: 'use', radius: 2.6, work: 1.5, actions: [cue('door/off')] },
     ...WICKS.map(({ id, of }) => ({ id, at: deskOf(BROTHERS.find((b) => b.id === of)!), via: 'use' as const, radius: 1.7, actions: [cue('wick/out')] })),
+    ...barProps,
     { id: 'list', at: 'list', via: 'use', radius: 2.6, work: 1.5, actions: [] },
     { id: 'names', at: 'bench', via: 'use', radius: 3.4, actions: [cue('names/read')] },
     ...things,
@@ -127,7 +130,9 @@ export default {
       quiet: true,
       breath: 20,
       pressure: { limit: 10, rest: [16, 26], mix: night },
-      arrive: [{ setProp: 'list', active: false }, { reward: 'ammo', at: [-420, 13, 86] }, { reward: 'heal', at: 'lobby' }, { reward: 'ammo', at: [-407, 3.18, 63] }],
+      // The cable hangs beside the stair they come down now, and everybody cut it in passing: nobody ever heard the alarm. Whoever did it on the way up
+      // walks out in silence. After the fire it is a black string.
+      arrive: [{ setProp: 'list', active: false }, { setProp: 'cable', active: false }, { reward: 'ammo', at: [-420, 13, 86] }, { reward: 'heal', at: 'lobby' }, { reward: 'ammo', at: [-407, 3.18, 63] }],
       beats: [peopled(house), alive((c) => ears(hushed(c)), door, ashes)],
       nudge: () => [lines.idleDoor],
       done: (c) => c.id === 'door' && out(c),

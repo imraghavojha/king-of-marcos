@@ -105,7 +105,7 @@ export type Action =
   | { flood: Partial<import('../shared/height.ts').Flood> }
   | { advanceBoss: true }
   | { setProp: string; active: boolean }
-  | { director: boolean }
+  | { director: boolean | 'no waves' }
   /** Acts: how people move when they do not sprint. */
   | { pace: 'walk' | 'run' }
   | { spawn: Spawn }
@@ -295,7 +295,7 @@ export interface BigStep {
   matters: { at: Place; /** The piece it is on. `at` is then in its metres. */ on?: string; /** Half its size, if it is not the whole piece. */ half?: Vec3; pull?: number; wider?: number; back?: number };
   /** Begins when all of these are true: seconds since the step before (4), somebody in this place, somebody facing what matters, your own condition. */
   after?: number;
-  place?: Place;
+  place?: Spot;
   faces?: true;
   when?(ctx: MissionContext): boolean;
   /** Begins then in any case. */
@@ -324,8 +324,8 @@ export interface BigStep {
 }
 /** The big moment of an act. See SETPIECES.md. */
 export interface Big {
-  /** It waits until somebody stands here and looks at what matters in the first step, and up to 7 s for the rest of the crew. */
-  place: Place;
+  /** It waits until somebody stands here and looks at what matters in the first step, and up to 7 s for the rest of the crew. On a piece that moves: within 3 m of the point, and up there with it. */
+  place: Spot;
   steps: BigStep[];
   late?: Spot[];
   /** It may be refused: whoever leaves is not brought back, and the ground of another act leads on as usual. The lab does not mind if somebody misses it. */
@@ -360,8 +360,12 @@ export interface Act {
   /** The state this act would have left behind. Runs instead when players skip the rest of it. */
   settle?: Action[];
   population?: Group[];
-  /** No director and no filling up of empty streets until { director: true }. */
-  quiet?: boolean;
+  /**
+   * true: no director and no filling up of empty streets until { director: true }.
+   * 'no waves': nobody new comes, but those who are here do more than wait: groups join a fight in turns, get ideas, come to look
+   * when it has been calm for too long, and spare somebody who is nearly down. Men in a scene (calm, or steady for good) stay in it.
+   */
+  quiet?: boolean | 'no waves';
   /** Everybody walks, unless he holds sprint. { pace: 'run' } ends it. */
   pace?: 'walk';
   /** Seconds of silence when the act begins, after the big moment of the one before: nobody comes at all. */
@@ -393,6 +397,8 @@ export interface Mission {
   pockets?: readonly import('../shared/under.ts').Pocket[];
   /** Seconds of air. Default 14. */
   breath?: number;
+  /** Groups that do nothing at all when somebody dies beside them, because their scene must not move. 'extras*' stands for all that begin with it. See ranks.ts. */
+  unmoved?: readonly string[];
   structures?: readonly import('../shared/city.ts').CompiledBuilding[];
   id: string;
   start: Vec3;
@@ -402,6 +408,8 @@ export interface Mission {
   startOnGround?: boolean;
   yaw?: number;
   areas: Record<string, Area>;
+  /** Streets between the places, as corners x, z. Whoever is within 40 m of one is on the ground of the mission. */
+  roads?: Record<string, readonly (readonly [number, number])[]>;
   setup?: Action[];
   objectives: Objective[];
   weapons?: WeaponId[];

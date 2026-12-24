@@ -24,9 +24,28 @@ export interface SurfaceOptions {
 
 let cover: Cover | null = null;
 export const useCover = (value: Cover): void => { cover = value; };
-/** 1 under open sky, 0 under any roof. */
+/**
+ * 0 where a roof keeps the light of a lamp outside away from a point under it. The map of heights answers that for every lamp, also the many
+ * that have no shadow map. A lamp in the same room gets through, and so does one that shines in sideways past the edge of the roof.
+ */
+export const underRoof = (position: Node, direction: Node, distance: Node): Node => {
+  if (!cover) return float(1);
+  const { heightAt } = cover;
+  return Fn(() => {
+    const free = float(1).toVar(), out = float(0).toVar();
+    If(heightAt(position.xz).greaterThan(position.y.add(0.5)), () => {
+      for (const share of [0.04, 0.12, 0.25, 0.45, 0.7, 1]) {
+        const at = position.add(direction.mul(distance.mul(share))).toConst(), top = heightAt(at.xz).toConst();
+        // The first place where the ray stands above whatever is there: it came through a roof, or out past its edge with only the ground below.
+        If(out.lessThan(0.5).and(at.y.greaterThan(top)), () => { out.assign(1); free.assign(top.greaterThan(position.y.add(0.5)).select(0, 1)); });
+      }
+    });
+    return free;
+  })();
+};
 /** Height of the highest thing over a spot, in metres. */
 export const roofAt = (xz: Node): Node => Fn(() => cover ? cover.heightAt(xz) : float(-1e4))();
+/** 1 under open sky, 0 under any roof. */
 export const skyOpen = (position: Node): Node => Fn(({}: Node, { shaderStage }: Node) => cover ? cover.open(position, shaderStage === 'fragment' ? pixelNoise() : float(0.3)) : float(1))();
 
 /** x wet, y puddle, z snow, w noise. */

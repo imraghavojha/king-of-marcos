@@ -19,7 +19,7 @@ const shared = fileURLToPath(new URL('../../../assets/built/', import.meta.url))
 const notes = resolve(out) === resolve(`${shared}vegetation`) ? fileURLToPath(new URL('../../../data/raw/vegetation/placed', import.meta.url)) : `${out}-notes`; mkdirSync(notes, { recursive: true });
 const read = (n) => readFileSync(`${out}/${n}`);
 const { variants } = JSON.parse(read('plants.json').toString()), of = (...names) => variants.flatMap((v, i) => (names.includes(v.name) ? [i] : []));
-const first = of('box')[0], HEDGE = [first, ...of('hedge')], BALL = [of('box')[1], ...of('ball')], YAUPON = of('yaupon');
+const first = of('box')[0], HEDGE = [first, ...of('hedge')], BALL = [of('box')[1], ...of('ball')], YAUPON = of('yaupon'), WILD = of('shrub');
 const KIND = { myrtle: of('crepe'), liveoak: of('liveoak').slice(-1), elm: of('elm').slice(-1), sapling: of('sapling'), hedge: HEDGE, box: BALL, yaupon: YAUPON, nandina: of('nandina'), rosemary: of('rosemary'), shrub: of('shrub'), palmetto: of('palmetto'), border: of('border'), bunchgrass: of('bunchgrass'), weed: of('weed'), ivy: of('vine'), pear: of('pear'), agave: of('agave'), pansy: of('pansy'), drift: of('drift'), mulch: of('mulch'), soil: of('soil') };
 // Plant files from before the new bushes: the rule is applied all the same, the beds wait.
 const beds = HEDGE.length > 1; if (!beds) console.log('These plant files have no new bushes yet. Only the rule for rooms is applied.');
@@ -57,7 +57,7 @@ const height = new Map([...before].map((k) => { const [x, y, z, seed] = k.split(
 const added = [[], []], said = {}, refused = [], onRoof = new Set(); for (let i = 0; i < roofs.length; i += 3) onRoof.add(roofs[i]);
 for (const slug of beds ? readdirSync(HEROES).sort() : []) {
   // plants.json: what the builder asked for. facets.json: real plants for the ones he modelled, written when the house is compiled.
-  const lists = ['plants.json', 'facets.json'].map((f) => new URL(`${slug}/${f}`, HEROES)).filter((f) => existsSync(f)); if (!lists.length) continue;
+  const own_ = existsSync(`${out}/../../../facets/${slug}.json`) ? [`${out}/../../../facets/${slug}.json`] : [new URL(`${slug}/facets.json`, HEROES)], lists = [new URL(`${slug}/plants.json`, HEROES), ...own_].filter((f) => existsSync(f)); if (!lists.length) continue; // a stage has facets of its own
   const wanted = lists.flatMap((f) => JSON.parse(readFileSync(f, 'utf8'))); said[slug] = wanted.length;
   for (const [name, x, y, z, turn, wide, high, seed, pick, panel = -1] of wanted) {
     const kind = KIND[name]; if (!kind) throw new Error(`${slug}: no plant called ${name}`);
@@ -72,11 +72,25 @@ const chance = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.545
 // If the notes were lost, the beds of the last run are still in the list. They are not planted twice.
 const there = new Set(); for (let i = 0; i < count; i++) { const k = key(rows, i * 8); if (!before.has(k)) there.add(k); }
 const asked = [...added[0], ...added[1]].map((a) => key(a.row, 0)); for (const k of [0, 1]) added[k] = added[k].filter((a) => !there.has(key(a.row, 0)));
-const kept = [], keptPoles = [], place = new Map(); let taken = 0, spread = 0, low = 0, moved_ = 0, felled = 0, pulled = 0, slid = 0, smaller = 0;
+// Who stands near whom: trees and bushes in cells of three metres.
+const crowd = new Map(), cell3 = (x, z) => Math.floor(x / 3) * 100003 + Math.floor(z / 3), company = new Set([...WILD, ...HEDGE, ...BALL, ...YAUPON, ...of('nandina'), ...of('thicket'), ...of('sapling')]);
+if (beds) for (let i = 0; i < count; i++) { const x = rows[i * 8], z = rows[i * 8 + 2]; if ((i >= trees && !company.has(rows[i * 8 + 7])) || !mine(x, z)) continue; const k = cell3(x, z), l = crowd.get(k); if (l) l.push(i); else crowd.set(k, [i]); }
+const alone = (i, row) => {
+  const k = rooms.at(row[0], row[2]), kind = k < 0 ? 0 : cells[k] & 7; if (kind !== 1 && kind !== 5) return false;
+  for (let a = -4; a <= 4; a += 2) for (let b = -4; b <= 4; b += 2) { const f = rooms.at(row[0] + a, row[2] + b); if (f >= 0 && rooms.floor[f]) return false; }
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const j of crowd.get(cell3(row[0] + a * 3, row[2] + b * 3)) ?? []) if (j !== i && Math.hypot(rows[j * 8] - row[0], rows[j * 8 + 2] - row[2]) < (j < trees ? 4 : 1.8)) return false;
+  return true;
+};
+const kept = [], keptPoles = [], place = new Map(); let taken = 0, spread = 0, low = 0, moved_ = 0, felled = 0, pulled = 0, slid = 0, smaller = 0, lonely = 0;
 for (let i = 0; i < count; i++) {
   const o = i * 8; if (i === trees) { for (const a of added[0]) { kept.push(a.row); keptPoles.push(a.pole); } low = kept.length; }
   if (before.has(key(rows, o))) { taken++; continue; }
   const row = rows.slice(o, o + 8);
+  if (beds && i >= trees && row[7] <= WILD[1] && row[7] >= WILD[0] && mine(row[0], row[2]) && !onRoof.has(i)) {
+    // Bushes that nobody planted grow by walls, under trees and next to each other. Alone in the middle of a mown lawn one in five stays.
+    if (alone(i, row) && chance(row[6], row[3]) > 0.2) { lonely++; continue; }
+    const v = WILD[Math.floor(chance(row[3], row[6]) * WILD.length)]; if (v !== row[7]) { spread++; row[7] = v; }
+  }
   if (beds && i >= trees && (row[7] === HEDGE[0] || row[7] === BALL[0])) {
     // From the plant's own seed and turn, which stay the same when it steps aside. Round bushes: one kind for a bed of eight metres, as a gardener would.
     const kinds = row[7] === HEDGE[0] ? HEDGE : chance(Math.floor(row[0] / 8), Math.floor(row[2] / 8)) < 0.55 ? YAUPON : BALL, v = kinds[Math.floor(chance(row[3], row[6]) * kinds.length)]; if (v !== row[7]) spread++; row[7] = v;
@@ -97,4 +111,4 @@ const files = { 'instances.bin': gzipSync(Buffer.concat([head(magic, kept.length
 files['cover.bin'] = gzipSync(Buffer.from(cover), { level: 6 });
 writeFileSync(`${notes}/floors.bin`, gzipSync(Buffer.from(Int32Array.from(was).buffer), { level: 6 })); writeFileSync(`${notes}/planted.json`, JSON.stringify(asked));
 for (const [name, data] of Object.entries(files)) writeFileSync(`${out}/${name}.part`, data); for (const name in files) renameSync(`${out}/${name}.part`, `${out}/${name}`);
-const many = Object.keys(said).length; console.log({ ...(many > 12 ? { houses: many, 'plants they asked for': Object.values(said).reduce((a, b) => a + b, 0) } : said), 'taken out first': taken, 'given another variant': spread, 'square metres of floor': was.length / 2, 'bushes moved out of rooms': slid, 'bushes dropped': pulled, 'trees moved out of rooms': moved_, 'of these made smaller': smaller, 'trees dropped': felled, ...(refused.length ? { refused } : {}), trees: [trees, low], all: [count, kept.length] });
+const many = Object.keys(said).length; console.log({ ...(many > 12 ? { houses: many, 'plants they asked for': Object.values(said).reduce((a, b) => a + b, 0) } : said), 'taken out first': taken, 'given another variant': spread, 'square metres of floor': was.length / 2, 'bushes moved out of rooms': slid, 'bushes dropped': pulled, 'bushes alone on a lawn dropped': lonely, 'trees moved out of rooms': moved_, 'of these made smaller': smaller, 'trees dropped': felled, ...(refused.length ? { refused } : {}), trees: [trees, low], all: [count, kept.length] });

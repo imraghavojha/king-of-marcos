@@ -45,6 +45,8 @@ export class Car {
   dispose(): void { this.pool.release(this.row); }
 
   part(name: string): number { return this.model.part.get(name) ?? -1; }
+  /** Metres by which something heavy presses the back down at the moment: a man who has jumped on. The springs do the rest. */
+  laden = 0;
   open(name: string, wide: boolean): void { this.hang(name, wide ? 1.12 : 0); }
   /** Leaves a part standing at an angle: a bonnet on its catch, a bumper on its last bracket. */
   hang(name: string, angle: number): void { const p = this.part(name); if (p >= 0) this.wanted[p] = angle; }
@@ -129,7 +131,7 @@ export class Car {
       const span = spec.wheelbase, track = Math.max(0.3, Math.abs(hub[0].center[0]) * 2), flying = !this.grounded;
       const sunk = this.flat.reduce((a, b) => a + b, 0) / Math.max(1, hub.length) * 0.095;
       if (jumped) { this.heave.at = high; this.heave.speed = 0; this.pitch.at = Math.atan((2 * nose) / span); this.roll.at = hub.length > 2 ? Math.atan((2 * tilt) / track) : 0; this.pitch.speed = this.roll.speed = 0; }
-      this.heave.step(flying ? 0 : high - sunk - (this.occupied ? 0.012 : 0), hz, damping, dt); this.pitch.step(flying ? -0.05 : Math.atan((2 * nose) / span), hz * 1.5, damping * 1.4, dt); this.roll.step(flying || hub.length < 3 ? 0 : Math.atan((2 * tilt) / track), hz * 1.5, damping * 1.4, dt);
+      this.heave.step(flying ? 0 : high - sunk - this.laden - (this.occupied ? 0.012 : 0), hz, damping, dt); this.pitch.step(flying ? -0.05 : Math.atan((2 * nose) / span + this.laden * 0.7), hz * 1.5, damping * 1.4, dt); this.roll.step(flying || hub.length < 3 ? 0 : Math.atan((2 * tilt) / track), hz * 1.5, damping * 1.4, dt);
       this.dive.step(clamp(along, -14, 12) * dip, hz, damping, dt); this.lateral.step(hub.length < 3 ? clamp(Math.atan(across / -9.81), -0.75, 0.75) : clamp(across, -12, 12) * lean, hub.length < 3 ? 1.6 : hz, hub.length < 3 ? 0.9 : damping, dt);
     }
     if (this.kind === 'dirtBike' && !this.occupied) this.lateral.at = 0.2;

@@ -84,7 +84,8 @@ export function looks(sheets: Sheets, table: T.DataTexture, faces: T.DataTexture
     broad: Node = texture(sheets.folds, vec2(uv().x.mul(0.8).sub(uv().y.mul(0.6)), uv().x.mul(0.6).add(uv().y.mul(0.8))).mul(0.83).add(0.37)),
     face: Node = texture(sheets.skins, uv()).depth(kind.z.add(0.5).floor().toInt()),
     // Skins come in pairs, young, middle-aged and old, then the dark ones.
-    age: Node = select(kind.z.lessThan(5.5), kind.z.mul(0.5).floor(), select(kind.z.lessThan(7.5), float(0), float(2))),
+    // The last sheet is the child's.
+    age: Node = select(kind.z.lessThan(5.5), kind.z.mul(0.5).floor(), select(kind.z.lessThan(7.5).or(kind.z.greaterThan(9.5)), float(0), float(2))),
     pores: Node = texture(sheets.relief, uv()).depth(age.add(0.5).floor().toInt());
   const stripe = (x: Node, middle: number, half: number): Node => smoothstep(half + 0.03, half, x.sub(middle).abs());
   const cloth = Fn(() => {

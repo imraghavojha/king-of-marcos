@@ -14,6 +14,8 @@ export function nerves(n: number) {
     roused: new Uint8Array(n),
     /** How often a posed man has started and gone back to his post. */
     unrest: new Uint8Array(n),
+    /** Up to this tick he only watches, because enough of them are fighting already. */
+    kept: new Uint32Array(n),
     /** His troop is getting up, so he does too. */
     sworn: new Uint8Array(n),
     /** Set by the mission: he looks up, but fights only when hurt or told to join. */

@@ -199,6 +199,21 @@ test('nobody throws smoke in front of a big moment, though he stands still and s
   assert.deepEqual(g.s.smoke.map((c) => c.soldier), [0], 'smoke the author wants stays');
 });
 
+test('the place it waits for may ride on a piece', () => {
+  const lorry: Mission['course'] = { pieces: [...mission().course!.pieces!, { id: 'bed', at: [0, 1, 20], blocks: [{ at: [0, -0.1, 0], half: [1.2, 0.1, 2.5] }], keys: [{ t: 10, move: [0, 0, 20], ease: 'linear' }] }] };
+  const g = new Game(config(), { mission: mission({ ...big, place: { on: 'bed', at: [0, 0, 0] } }, { course: lorry, setup: [{ piece: 'bed', do: 'start' }] }) });
+  run(g, 150);
+  const z = () => g.world.course!.pose(g.world.course!.piece('bed'), g.s.time).p[2];
+  put(g, 0, [2, 0, z() + 1]);
+  run(g, 20);
+  assert.equal(g.runtime.big, '', 'not from the ground beside it');
+  put(g, 0, [0, 1, z()]);
+  run(g, 45);
+  assert.ok(Math.abs(g.s.players[0].position[2] - z()) < 1, 'he rides along');
+  assert.equal(g.runtime.big, 'warning');
+  assert.throws(() => new Game(config(), { mission: mission({ ...big, place: { on: 'bad', at: [0, 0, 0] } }) }), /No such piece: bad/);
+});
+
 test('mistakes are named at load', () => {
   assert.throws(() => new Game(config(), { mission: mission({ ...big, place: 'nowhere' }) }), /no such area: nowhere/);
   assert.throws(() => new Game(config(), { mission: mission({ place: 'spot', steps: [big.steps[0]] }) }), /at least a warning and a finish/);

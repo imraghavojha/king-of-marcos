@@ -4,6 +4,8 @@ import type { CharacterId, PlayerId } from '../../shared/types.ts';
 export interface Hello {
   t: 'hello';
   protocol: string;
+  /** Which build this page and its city are from. A page in development has none. */
+  build?: string;
   action: 'create' | 'join' | 'resume';
   code?: string;
   /** Proves this is the same player after a drop. */

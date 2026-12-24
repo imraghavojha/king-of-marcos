@@ -45,7 +45,8 @@ test('the heavier, the later he is at his speed, the longer he runs out, the wid
     assert.ok(kinds[k].g.start < kinds[k - 1].g.start && runOut(4, kinds[k].g) > runOut(4, kinds[k - 1].g) && swing(3, kinds[k].g, dt) < swing(3, kinds[k - 1].g, dt));
   }
   // Nobody is there within a step, and nobody needs longer than a man in plate does on film.
-  for (const { t, way, back } of kinds) assert.ok(t > 0.4 && t < 3 && way > 1 && back > 0.6 && back < 4, JSON.stringify({ t, way, back }));
+  // He stands within 0.58 to 1.04 m: in a fight soldiers brake 1.6 times as hard as on the way (PUSH.hurry), as a player who aims. It was 0.93 m at least.
+  for (const { t, way, back } of kinds) assert.ok(t > 0.4 && t < 3 && way > 1 && back > 0.5 && back < 4, JSON.stringify({ t, way, back }));
   // Nobody of them runs as fast as the player, and in mail not 6.4 m/s.
   for (const g of [GEARS.light, GEARS.mail, GEARS.plate, GEARS.wall]) assert.ok(PACE.sprint * g.top < PACE.sprint);
   assert.ok(run(GEARS.mail).most < 5.1);

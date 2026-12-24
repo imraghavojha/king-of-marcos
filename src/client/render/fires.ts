@@ -1,7 +1,11 @@
+import { Color } from 'three/webgpu';
 import { LocalLight } from './lights.ts';
 
 /** One light for everything that burns close together. */
 interface Hearth { light: LocalLight; x: number; y: number; z: number; /** Sum of size squared, what it is moving to and what it is now. */ goal: number; now: number; beat: number }
+
+/** Colour of firelight on walls and ground, linear. As a hue of 0xff8030 it was salmon by the time film had shown it. */
+const FLAME = new Color().setRGB(1, 0.3, 0.045);
 
 /** Smaller flames keep the light they came with. */
 const BIG = 1.2, TOGETHER = 20;
@@ -38,7 +42,7 @@ export class Hearths {
       const { x, y, z } = light.position, [ox, oz] = this.outward(light), far = light.fire * OUT, a = x + ox * far, b = y + light.fire * 0.35, c = z + oz * far, area = light.fire ** 2;
       let near = all.find((h) => Math.hypot(h.x - a, h.y - b, h.z - c) < TOGETHER);
       if (!near) {
-        near = { light: new LocalLight({ position: [a, b, c], color: 0xff8030, candela: 0, radius: 1, shadow: false }), x: a, y: b, z: c, goal: 0, now: 0, beat: Math.random() * 60 };
+        near = { light: new LocalLight({ position: [a, b, c], color: FLAME, candela: 0, radius: 1, shadow: false }), x: a, y: b, z: c, goal: 0, now: 0, beat: Math.random() * 60 };
         all.push(near);
       }
       // The middle of what burns, by size.
@@ -51,7 +55,7 @@ export class Hearths {
     const first = all.filter((h) => h.goal > 0).sort((p, q) => worth(q) - worth(p));
     first.forEach((h, i) => { h.light.shadow = i === 0; if (i >= MOST) h.goal = 0; });
     // Candela per square metre of flame. At dawn a burning house has to stand up to the sky, and at night the same light would be a sheet of white.
-    const strength = Math.min(50_000, 350 + 28 * sky) * spared ** 0.1, ease = 1 - Math.exp(-dt * 2.2);
+    const strength = Math.min(50_000, 350 + 28 * sky) * spared ** 0.28, ease = 1 - Math.exp(-dt * 2.2);
     for (let i = all.length - 1; i >= 0; i--) {
       const h = all[i], { light } = h, t = time + h.beat;
       h.now += (h.goal - h.now) * ease;
@@ -60,7 +64,7 @@ export class Hearths {
       p.set(p.x + (h.x - p.x) * follow, p.y + (h.y - p.y) * follow, p.z + (h.z - p.z) * follow);
       light.fire = Math.sqrt(h.now);
       light.radius = Math.min(FARTHEST, 14 + light.fire * 6);
-      light.candela = h.now * strength * (0.9 + 0.09 * Math.sin(t * 1.7) + 0.06 * Math.sin(t * 3.9 + 1) + 0.03 * Math.sin(t * 8.3));
+      light.candela = h.now * strength * (0.9 + 0.1 * Math.sin(t * 1.7) + 0.09 * Math.sin(t * 3.9 + 1) + 0.06 * Math.sin(t * 8.3) + 0.04 * Math.sin(t * 13.1 + 2));
     }
     return all.map((h) => h.light);
   }

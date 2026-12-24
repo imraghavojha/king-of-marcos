@@ -51,8 +51,9 @@ export class LampShadows {
     ranked.length = 0;
     for (const light of lights) {
       if (light.shadow === false) continue;
-      // Judge by the ground a few steps ahead, and for spots by whether they point there at all.
-      const reach = Math.min(light.radius * 0.5, 7), to = this.at.copy(eye).addScaledVector(forward, reach), square = Math.max(this.way.subVectors(to, light.position).lengthSq(), 0.6), distance = Math.sqrt(square);
+      // Judge by the ground a few steps ahead, and for spots by whether they point there at all. A big fire counts from further off:
+      // whoever runs past in front of it throws a long shadow toward the camera.
+      const reach = Math.min(light.radius * 0.5, light.fire ? 16 : 7), to = this.at.copy(eye).addScaledVector(forward, reach), square = Math.max(this.way.subVectors(to, light.position).lengthSq(), 0.6), distance = Math.sqrt(square);
       if (distance > light.radius * 1.15) continue;
       let lux = light.power / Math.max(square, light.spot ? 9 : 2);
       if (light.spot) { const facing = this.way.dot(light.direction) / distance; lux *= THREE.MathUtils.smoothstep(facing, Math.cos(Math.min(light.angle * 1.7, 3)), Math.cos(light.angle * 0.5)) * 1.6 + 0.12; }
@@ -144,6 +145,19 @@ export class LampShadows {
           }
           lit.assign(sum.div(TAPS));
         });
+      });
+      return lit;
+    })();
+  };
+  /** The same with one hard look, for smoke, dust and breath. It works per vertex too. */
+  readonly at1 = (layer: Node, clip: Node): Node => {
+    if (!this.depth) return float(1);
+    const { depth, size } = this, reversed = this.gpu.renderer.reversedDepthBuffer;
+    return Fn(() => {
+      const lit = float(1).toVar(), w = clip.w.max(1e-3).toConst(), at = clip.xy.div(w).mul(vec2(0.5, -0.5)).add(0.5).toConst();
+      If(clip.w.greaterThan(0.02).and(at.x.min(at.y).greaterThan(0.002)).and(at.x.max(at.y).lessThan(0.998)), () => {
+        const pixel = ivec2(at.mul(size)), stored = (this.slots.length > 1 ? textureLoad(depth, pixel).depth(int(layer)) : textureLoad(depth, pixel)).r.toConst(), lens = this.lenses.element(int(layer)).toConst();
+        lit.assign(smoothstep(0.35, 0.05, w.sub(lens.x.div((reversed ? stored : stored.oneMinus()).add(lens.y)))));
       });
       return lit;
     })();

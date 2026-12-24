@@ -557,6 +557,7 @@ export function nerveTick(g: Game) {
         if (free < 0) free = room(g, 8);
         // One shot far off is none of his business. A fight that goes on is.
         up = a.hp[i] < a.max[i] || a.sworn[i] > 0 || ((a.roused[i] > 0 || a.unrest[i] > 1) && free > 0);
+        if (!up && a.roused[i] > 0) a.kept[i] = s.time + 240 + (temper(g, i, 52) % 120);
         if (!up && a.unrest[i] < 9) a.unrest[i]++;
         if (up) free--;
       }

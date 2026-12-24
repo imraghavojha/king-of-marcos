@@ -92,7 +92,8 @@ export default {
 | `beats` | Things that can happen, in any order |
 | `big` | The big moment, step by step. See [SETPIECES.md](SETPIECES.md) |
 | `nudge` | Called after 45 s without progress. Returns actions, usually one spoken line |
-| `quiet` | Nobody is added and nobody is sent until `{ director: true }` |
+| `quiet: true` | Nobody is added and nobody is sent until `{ director: true }` |
+| `quiet: 'no waves'` | Between the two: nobody new comes, no phone, no gifts, but the groups you have put there do more than wait. They join a fight in turns with pauses in between, get ideas of their own, the nearest one comes to look after 25 s without a fight, and in a pause nobody shoots at somebody who is nearly down. Men with `calm`, or `steady` for good, stay in their scene, bosses and big moments are untouched. Also `{ director: 'no waves' }` in the middle of an act |
 | `pace: 'walk'` | Everybody walks unless he sprints. Ends with the act or with `{ pace: 'run' }` |
 | `breath: 35` | So many seconds of real silence at the start: nobody is sent, whatever asks for it. For the act after a big moment |
 | `enter: 'done'` | Only the end of the act before leads here, not walking in. For acts that share their ground |
@@ -101,7 +102,7 @@ export default {
 
 **The mission follows the players.** The act ends when `done` is true. One living player who stands in a later act's region, and not in the current one, takes everybody's mission there. So does a later `done` that turns true. Shared ground belongs to the current act. The mission never goes back. No act ends while everybody is on the ground.
 
-**Leaving.** Whoever is outside the regions of all acts for 4 s is hunted by riders, more of them each time, until he turns back. Give the last street of a region some width.
+**Leaving.** The ground of the mission is every `region`, 40 m around every road in `roads: { river: [[x, z], ...] }`, and wherever a player comes closer to the marker (or did in the last 20 s) or has a companion or a friend on that ground within 25 m. Whoever is elsewhere for 4 s first hears a horn and sees one rider far off. If he has not turned round 10 s later he is hunted, by more riders each time. This goes for quiet acts too. A mission that drives between its places should name its roads.
 
 ## Beats
 
@@ -207,6 +208,8 @@ The engine saves when an act begins and at the start of a rest, never in mid-air
 - **Work:** a prop with `work: 20` takes 20 s of holding use, by anybody, with breaks. Switched on again with `setProp`, it starts from nothing.
 - **People:** `{ person: 'lee', to: 'gate', pace: 'run' }` sends somebody any distance by a real way.
 - **Your own men:** `{ spawn: { ..., pose: 'sit', wakes: 'hurt' } }` wake together when one is hurt, with `'seen'` also when they notice a player.
+
+**Ranks that stand.** Men with `steady` set for good react to a death beside them without leaving the scene: they flinch, raise shields, close the gap, and fall back for a while where several die in one place. Nothing to call. Where a scene must not move at all, name its groups in the mission: `unmoved: ['company', 'seats*']`.
 
 ## Explore
 

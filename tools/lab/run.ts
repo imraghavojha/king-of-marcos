@@ -27,7 +27,7 @@ const HERE = fileURLToPath(new URL('../../', import.meta.url)), PROJECT = proces
 const args = process.argv.slice(2), option = (name: string, or: string) => { const i = args.indexOf(`--${name}`); return i < 0 ? or : args[i + 1]; };
 /** Which commit of build the games of a merge were played on. */
 let played = '';
-const PICTURES = ['film', 'optics', 'moments', 'bodies', 'judge'], TOOLS = [...PICTURES, 'numbers', 'curve', 'armies'];
+const PICTURES = ['film', 'optics', 'moments', 'bodies', 'judge'], TOOLS = [...PICTURES, 'numbers', 'curve', 'armies', 'blocked'];
 const NODE = ['--experimental-strip-types', '--no-warnings'], NOT_NOW = 75, SCREEN = PICTURES.includes(args[0]) && !args.includes('--no-film'), LONGEST = 600_000, GRACE = 25_000;
 
 if (args.includes('--detach')) detach();
@@ -298,11 +298,13 @@ async function tell(mission: string, results: Result[], broken: Broken[], build:
   hush.forEach(say);
   const stray = results.flatMap((r) => (r.stray ? [`stranger ${r.job.seed}: found the way in ${r.stray.acts.filter((a) => a.alone).length} of ${r.stray.acts.length} acts${r.stray.sees ? '' : ', without knowing the lamps and people of the stage'}. ${r.stray.acts.map((a) => `${a.id} ${a.alone ? 'alone' : 'NOT alone'} (${clock(a.seconds * 30)})`).join(', ')}`] : []));
   stray.forEach(say);
+  const saw = results.filter((r) => r.seen), crowd = saw.length ? (await import('./witness.ts')).witnessed(saw.map((r) => ({ seen: r.seen!, name: `${r.job.who} ${r.job.seed}` }))) : [];
+  crowd.forEach(say);
   problems.forEach((p, i) => say(`${String(i + 1).padStart(3)}  ${p.rule.padEnd(20)}${p.act.slice(0, 26).padEnd(28)}${`${p.games} games`.padEnd(10)}${p.what}   (${p.at.map(Math.round).join(', ')}) ${clock(p.tick)} ${p.r.job.who} ${p.r.job.seed}`));
 
   const cell = (text: string) => text.replace(/\|/g, '/').replace(/\n/g, ' ');
   const list = [
-    `# What the lab found`, ``, `Written by \`npm run lab\`, overwritten each time. ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC, build ${build}${played && `, commit ${played}, in the cloud`}. ${results.length} games, ${won} finished${chance ? `, ${chance} of them by accident` : ''}${late ? `, ${late} were still getting on when the time was up` : ''}.${control ? ` The well-behaved control ${good(control) ? 'finished' : `got as far as "${control.reached}"`}.` : ''}`, ...(doubt ? ['', doubt] : []), ``, ...(stray.length ? ['Somebody who knows nothing and does not look at the marker:', '', ...stray.map((h) => `- ${h}`), ''] : []), ...(hush.length ? ['Somebody who tries to get through unheard:', '', ...hush.map((h) => `- ${h}`), ''] : []),
+    `# What the lab found`, ``, `Written by \`npm run lab\`, overwritten each time. ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC, build ${build}${played && `, commit ${played}, in the cloud`}. ${results.length} games, ${won} finished${chance ? `, ${chance} of them by accident` : ''}${late ? `, ${late} were still getting on when the time was up` : ''}.${control ? ` The well-behaved control ${good(control) ? 'finished' : `got as far as "${control.reached}"`}.` : ''}`, ...(doubt ? ['', doubt] : []), ``, ...(crowd.length ? ['People of the stage and what they do (only the body: everybody flinches and turns the eyes to a bang by himself):', '', ...crowd.map((h) => `- ${h.trim()}`), ''] : []), ...(stray.length ? ['Somebody who knows nothing and does not look at the marker:', '', ...stray.map((h) => `- ${h}`), ''] : []), ...(hush.length ? ['Somebody who tries to get through unheard:', '', ...hush.map((h) => `- ${h}`), ''] : []),
     ...(problems.length ? ['| | Rule | Act | What | Where | When | Games | Report |', '|---|---|---|---|---|---|---|---|', ...problems.map((p, i) => `| ${i + 1} | ${p.rule} | ${cell(p.act)} | ${cell(p.what)} | ${p.at.map(Math.round).join(', ')} | ${clock(p.tick)} ${p.r.job.who} ${p.r.job.seed} | ${p.games} | ${p.report ?? ''} |`)] : ['Nothing. Every game kept every rule.']),
     ...(broken.length ? ['', ...broken.map((b) => `- Did not run: ${b.job.who ?? 'the map'} ${b.job.seed ?? ''}: ${cell(b.error.split('\n').slice(0, 2).join(' '))}`)] : []),
     ``, `Watch one: open \`/?lab\` on this computer and click it, or \`node tools/lab/watch.mjs <report>\`. Map: \`reports/maps/${mission}.svg\`. Again: \`npm run lab -- ${mission}\`.`, ``,

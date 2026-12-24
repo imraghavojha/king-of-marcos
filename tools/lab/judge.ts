@@ -18,7 +18,7 @@ import { facts, HONEST, measure, places, ways, type Game } from './numbers.ts';
 import type { Summary } from './run.ts';
 
 export interface Film {
-  report: string; build: string; tier: string; seconds: number; alone: boolean; apart: number | null; errors: string[]; crashed?: string;
+  report: string; build: string; tier: string; /** Of film.mp4. Before 24 December, 16:00 it was made smaller, and nothing said so. */ size?: string; seconds: number; alone: boolean; apart: number | null; errors: string[]; crashed?: string;
   frames: { perSecond: number; half: number; most: number; long: number; pace: number; slowest: { at: number; most: number } };
   bodies: { wounds: { who: string; what: string }[]; players: number; soldiers: number; problem: string };
   /** Of a film of the big moment. */
@@ -53,7 +53,7 @@ export function page(mission: string, lab: Summary | null, f: Film | null, compa
   const steps = f?.steps;
   return [
     `# ${mission}: ${steps ? 'its big moment, ' : ''}ready for a critic?`, '',
-    f ? `${f.seconds.toFixed(0)} s of real play, ${f.tier}, 1920x1080, build ${f.build}. ${steps ? 'The whole big moment, from ten seconds before its warning to five after its look back, as somebody sees it who plays along.' : 'A machine that plays like a person chose the stretch.'} Nothing is posed.` : `Without a film, build ${lab?.build ?? 'unknown'}. How it looks has not been judged.`, '',
+    f ? `${f.seconds.toFixed(0)} s of real play, ${f.tier}, ${f.size ?? '1280x720'}, build ${f.build}. ${steps ? 'The whole big moment, from ten seconds before its warning to five after its look back, as somebody sees it who plays along.' : 'A machine that plays like a person chose the stretch.'} Nothing is posed.` : `Without a film, build ${lab?.build ?? 'unknown'}. How it looks has not been judged.`, '',
     ...(f?.crashed ? [f.crashed, ''] : []),
     '## For the critic', '',
     'You have not worked on this.', '',

@@ -35,6 +35,8 @@ class VehiclesApi {
   frame(id: EntityId, target: THREE.Matrix4): boolean { const car = this.cars.get(id); if (car) target.copy(car.body); return !!car; }
   /** Doors, `hood`, `trunk` or `tailgate`. Doors also open by themselves when someone gets in or out. */
   openDoor(id: EntityId, door: string, open: boolean): void { this.cars.get(id)?.open(door, open); }
+  /** Something heavy on the back, in metres of spring. Stays until it is set again. */
+  load(id: EntityId, metres: number): void { const car = this.cars.get(id); if (car) car.laden = metres; }
   /** For damage that has no simulation event. */
   hit(report: HitReport): void { this.onHit?.(report); }
   setSiege(states: SiegeState[]): void { this.machines = states; }

@@ -39,6 +39,7 @@ const missions: Record<string, () => Promise<{ default: Mission }>> = {
   'yard-herald': () => import('./yard/bosses.ts').then((m) => ({ default: m.heraldYard })),
   'yard-escort': () => import('./yard/bosses.ts').then((m) => ({ default: m.escortYard })),
   'yard-champion': () => import('./yard/bosses.ts').then((m) => ({ default: m.championYard })),
+  'yard-street': () => import('./yard/street.ts').then((m) => ({ default: m.street })),
   '01-quiet-hours': () => import('./01-quiet-hours/index.ts'),
   '02-toll-road': () => import('./02-toll-road/index.ts'),
   '03-dine-in': () => import('./03-dine-in/index.ts'),

@@ -10,6 +10,9 @@ const CONCRETE = look('concrete', '#8d8a82', 0.6), RAW = look('concreteBroken', 
   DRYWALL = look('drywall', '#b9b3a4', 0.5), BRICK = look('brickTan', '#9c7f62', 0.7), ASPHALT = look('membrane', '#3b3b3c', 0.7), WHITE = look('paint', '#c9c7bd', 0.7), YELLOW = look('paint', '#b08a26', 0.7),
   LAMP = look('paint', '#e8efe9', 0.1, 0.35), BLACK = look('paint', '#1b1b1c', 0.3), OAK = look('lumber', '#8a6340', 0.4), PAPER = look('paint', '#e4e1d6', 0.1), CLOTH = look('canvas', '#46525e', 0.5);
 
+// Steel somebody painted: dark, and bare only along edges and where hands and boots go.
+const PAINTED = look('paint', '#3d4443', 0.55), TREAD = look('paint', '#2f3535', 0.7), WORN = look('steel', '#8f908b', 0.35);
+
 type Random = () => number;
 export function dice(text: string): Random {
   let n = 2166136261;
@@ -43,6 +46,32 @@ const DRAW: Record<NonNullable<Block['look']>, (sink: MeshSink, f: Frame, half: 
   brick: (s, f, [w, h, d]) => box(s, f, [-w, -h, -d], [w, h, d], BRICK),
   steel: (s, f, [w, h, d]) => box(s, f, [-w, -h, -d], [w, h, d], STEEL),
   wood: (s, f, [w, h, d]) => box(s, f, [-w, -h, -d], [w, h, d], OAK),
+  /** A painted tube along its longest side, with clamps where it meets the next, bare where hands and boots go. */
+  pipe(s, f, half, r) {
+    const k = half.indexOf(Math.max(...half)), long = half[k], thick = Math.min(...half.filter((_, i) => i !== k)) * 1.05, at = (u: number): Vec3 => [0, 1, 2].map((i) => (i === k ? u : 0)) as Vec3;
+    tube(s, f, at(-long), at(long), thick, PAINTED, 8);
+    for (const e of [-1, 1]) tube(s, f, at(e * (long - 0.02)), at(e * Math.max(0, long - 0.09)), thick * 1.45, WORN, 8);
+    for (let u = -long + 0.4 + r(); u < long - 0.3; u += 0.9 + r() * 2.2) tube(s, f, at(u), at(Math.min(long, u + 0.05 + r() * 0.3)), thick * 1.03, WORN, 8);
+  },
+  /** A walkway: painted plate in a frame of angle iron, bars across it to stand on, the paint gone along the middle. */
+  plate(s, f, [w, h, d], r) {
+    const long = w >= d, L = long ? w : d, D = long ? d : w, put = (a: number, b: number, y0: number, y1: number, c: number, e: number, l: Look) => box(s, f, long ? [a, y0, c] : [c, y0, a], long ? [b, y1, e] : [e, y1, b], l);
+    put(-L, L, -h, h - 0.006, -D, D, PAINTED);
+    for (const e of [-1, 1]) put(-L, L, h - 0.03, h + 0.002, e > 0 ? D - 0.04 : -D, e > 0 ? D : -D + 0.04, WORN);
+    for (const [a, b] of spans(-L, L, 2.5)) { put(a, a + 0.03, h - 0.03, h + 0.002, -D, D, WORN); put(b - 0.03, b, h - 0.03, h + 0.002, -D, D, WORN); }
+    for (const [a, b] of spans(-L + 0.05, L - 0.05, 0.13)) { const u = (a + b) / 2, cut = D * (0.25 + 0.3 * r()); put(u - 0.012, u + 0.012, h - 0.01, h, -D + 0.05, -cut, TREAD); put(u - 0.012, u + 0.012, h - 0.01, h, -cut, cut, WORN); put(u - 0.012, u + 0.012, h - 0.01, h, cut, D - 0.05, TREAD); }
+  },
+  /** A frame of tube with wire in it, crosswise. Thin along one side. */
+  guard(s, f, half, r) {
+    const n = half.indexOf(Math.min(...half)), [a, b] = [0, 1, 2].filter((i) => i !== n), A = half[a], B = half[b], at = (u: number, v: number): Vec3 => { const p: Vec3 = [0, 0, 0]; p[a] = u; p[b] = v; return p; };
+    for (const e of [-1, 1]) { tube(s, f, at(-A, e * B), at(A, e * B), 0.022, PAINTED, 7); tube(s, f, at(e * A, -B), at(e * A, B), 0.022, PAINTED, 7); }
+    for (const [u] of spans(-A, A, 1.2)) tube(s, f, at(u, -B), at(u, B), 0.018, WORN, 6);
+    for (let c = -A - B; c < A + B; c += 0.11) for (const e of [-1, 1]) {
+      if (r() < 0.04) continue;
+      const v0 = Math.max(-B, e > 0 ? -A - c : c - A), v1 = Math.min(B, e > 0 ? A - c : c + A);
+      if (v1 - v0 > 0.03) tube(s, f, at(e * v0 + c, v0), at(e * v1 + c, v1), 0.0035, WORN, 3);
+    }
+  },
   wall(s, f, [w, h, d]) {
     box(s, f, [-w, -h, -d], [w, h, d], DRYWALL);
     for (const z of [-1, 1]) box(s, f, [-w, -h, z * d - 0.012], [w, -h + 0.1, z * d + 0.012], FRAME);

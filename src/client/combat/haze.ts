@@ -74,7 +74,7 @@ export class Haze {
     const mat=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false});
     mat.name='haze';mat.lights=false;
     mat.colorNode=api.smokeLight(look.xyz,lit);
-    mat.opacityNode=solid.mul(smoothstep(1,.62,p.length())).mul(look.w).mul(api.softEdge(.8)).mul(mix(openView(),smoothstep(.8,7,positionView.z.negate()),sunward.z));
+    mat.opacityNode=solid.mul(smoothstep(1,.62,p.length())).mul(look.w).mul(api.softEdge(.8)).mul(mix(openView(),smoothstep(.6,4.6,positionView.z.negate()),sunward.z));
     this.mesh=new T.InstancedMesh(geo,mat,most);
     this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     this.mesh.frustumCulled=this.mesh.visible=false;
@@ -105,11 +105,14 @@ export class Haze {
     if(now-this.fell<900&&this.at.distanceTo(this.to.fromArray(at))<16)return;
     this.fell=now;this.at.fromArray(at);
     const r=this.particles.random,few=this.mesh?1:.5,world=this.ctx.world,rain=this.ctx.environment.weather==='rain'||this.ctx.environment.weather==='storm'?.3:1;
-    for(let i=0,n=Math.round(20*few);i<n;i++) {
-      const a=(i+r.next()*.8)*6.283/n,dx=Math.cos(a),dz=Math.sin(a),drag=.62;
-      const free=Math.min(19,(world.raycast([at[0]+dx*reach*.5,at[1]+1.4,at[2]+dz*reach*.5],[dx,0,dz],20)?.distance??20)+reach*.5),out=Math.max(1.5,free-2)*drag;
-      const w=this.puff([at[0]+dx*reach*.5,at[1]+.9+r.next()*.9,at[2]+dz*reach*.5],[dx*out,.14+r.next()*.22,dz*out],3.4+r.next(),9+r.next()*2.5,i%3?pale:tint,(.62+r.next()*.14)*rain,5.5+r.next()*2.5,1.4);
-      w.drag=drag;w.wind=.25;w.age=-r.next()*.12;if(w instanceof Wisp)w.stays=true;
+    // First the front, then what fills the street behind it: without the second a ring runs away and leaves clear air in the middle.
+    const front=Math.round(16*few),body=Math.round(20*few);
+    for(let i=0;i<front+body;i++) {
+      const first=i<front,a=first?(i+r.next()*.8)*6.283/front:i*2.4+r.next()*.5,dx=Math.cos(a),dz=Math.sin(a),drag=first?.62:.5,edge=reach*(first?.5:.25+r.next()*.4);
+      // Looked for at the height of a van's roof: walls stop it, parked cars do not.
+      const free=Math.min(19,(world.raycast([at[0]+dx*edge,at[1]+2.4,at[2]+dz*edge],[dx,0,dz],20)?.distance??20)+edge),share=first?1:Math.sqrt((i-front+.5)/body)*.8,out=Math.max(1.5,free-2)*drag*share;
+      const w=this.puff([at[0]+dx*edge,at[1]+.9+r.next()*(first?.9:1.6),at[2]+dz*edge],[dx*out,.12+r.next()*.2,dz*out],first?3.4+r.next():3.8+r.next()*1.4,9+r.next()*2.5,i%3?pale:tint,(first?.62+r.next()*.14:.5+r.next()*.14)*rain,first?5.5+r.next()*2.5:4.5+r.next()*2.5,1.4);
+      w.drag=drag;w.wind=.25;w.age=-r.next()*(first?.12:.5);if(w instanceof Wisp)w.stays=true;
     }
     for(let i=0,n=Math.round(8*few);i<n;i++) {
       const a=r.next()*6.283,out=reach*(.3+r.next()*1.1);
@@ -155,7 +158,7 @@ export class Haze {
         if(far>1) { const h=2*size/(far*tall);if(Math.abs(to.dot(up))/(far*tall)<.5+h&&Math.abs(to.dot(right))/(far*tall*camera.aspect)<.5+h)if(!w.stays)cover+=Math.min(1,h*h*s*.6/camera.aspect)*w.alpha*fade; }
       }
       // Round the player it thins first, and from there outwards.
-      if(w.stays)w.age+=dt*(1+rain*1.5+2.2*Math.max(0,1-Math.max(0,w.pos.distanceTo(camera.position)-w.size)/14)*Math.min(1,Math.max(0,w.age-1.6)));
+      if(w.stays)w.age+=dt*(1+rain*1.5+.9*Math.max(0,1-Math.max(0,w.pos.distanceTo(camera.position)-w.size)/14)*Math.min(1,Math.max(0,w.age-2.5)));
       else w.age+=dt*hurry*(1+rain*.7);
       w.pos.addScaledVector(w.vel,dt);
       w.pos.x+=environment.wind[0]*dt*w.wind;w.pos.z+=environment.wind[2]*dt*w.wind;

@@ -1,3 +1,4 @@
+import { otherGame } from '../../lab/build.ts';
 import './lab.css';
 import type * as THREE from 'three/webgpu';
 import { WEAPONS, WEATHERS, TICK_DT } from '../../shared/constants.ts';
@@ -51,7 +52,7 @@ export class Lab {
   readonly filming: boolean;
   /** The step at which a film stops. */
   until = Infinity;
-  /** One row for each picture shown while filming: when, step, ms since the last, main thread ms, camera (3), yaw, pitch, player hidden, lens in a wall, scene. */
+  /** One row for each picture shown while filming: when, step, ms since the last, main thread ms, camera (3), yaw, pitch, player hidden, lens in a wall, scene, share of the full width, ms the graphics chip needed. */
   readonly film: number[][] = [];
   get build() { return BUILD; }
   /** Looks at the bodies a few times a second while filming. */
@@ -188,7 +189,7 @@ export class Lab {
     this.frames.push({ every, cpu });
     if (this.frames.length > 900) this.frames.splice(0, 300);
     if (this.filming && ++this.pictures % 9 === 0) this.anatomy.look(this.game!.ctx, this.game!.modules, this.tick);
-    if (this.filming) this.film.push([performance.now(), this.tick, every, cpu, ...this.witness()]);
+    if (this.filming) this.film.push([performance.now(), this.tick, every, cpu, ...this.witness(), ...this.sharp()]);
     this.panel?.draw();
   }
   /** Siege engines are soldiers to the simulation, so no wall stops the camera there. Rough boxes: trebuchet, ballista, ram, tower, mantlet. */
@@ -201,6 +202,11 @@ export class Lab {
       for (let t = 0; t <= far - 0.4; t += 0.15) { const x = eye[0] + (d[0] * t) / far - v.x[i], y = eye[1] + (d[1] * t) / far - v.y[i], z = eye[2] + (d[2] * t) / far - v.z[i]; if (y > 0.3 && y < h && Math.abs(x * c - z * s) < w && Math.abs(x * s + z * c) < l) return true; }
     }
     return false;
+  }
+  /** How large the game draws right now, and what the graphics chip needed for one of the last pictures. */
+  private sharp(): number[] {
+    const { __lean: lean, __render: full } = window as { __lean?: { lean: { share: number } }; __render?: { scale: number; gpu: { total: number } } };
+    return [lean?.lean.share ?? full?.scale ?? 0, full?.gpu.total ?? 0];
   }
   /** Where the lens is, and whether it can see the player. */
   private witness(): number[] {
@@ -234,8 +240,8 @@ export class Lab {
     window.addEventListener('keyup', (e) => this.fly.keys.delete(e.code));
     window.addEventListener('blur', () => this.fly.keys.clear());
     if (this.replay) {
-      if (this.replay.build !== BUILD) this.say('Recorded on another build. It may play out differently.');
-      else this.say('');
+      // An empty line takes away what stood there.
+      this.say(otherGame(this.replay.build, BUILD) ?? '');
       return;
     }
     if (navigator.webdriver || this.params.has('go')) { this.say(''); return; }

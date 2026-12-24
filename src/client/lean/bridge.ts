@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { Program, planes, sees, type GL, type Mat } from './gl.ts';
+import { note, Program, planes, sees, type GL, type Mat } from './gl.ts';
 import { BY_NAME, BY_THING, KIND, THING_SHADERS } from './things.ts';
 
 /**
@@ -41,18 +41,29 @@ export class Bridge {
     this.gl = gl; const one = (v: number): WebGLTexture => { const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([v, v, v, v])); return t; }; this.white = one(255); this.nothing = one(0);
     // What the game is known to need is built behind the title card. Anything else is built when it is first seen.
     for (const k of [0, 4, 8, 12, 128 | 8, 2, 2 | 8, 2 | 64, 1 | 8, 1, 1 | 8 | 256, 1 | 256, 16, 16 | 8, 16 | 4, 16 | 4 | 8, 16 | 2, 32 | 4, 4 | 8 | 32]) this.program(k, false); for (const k of [0, 1, 2, 32 | 4]) this.program(k, true);
-    const of = (kind: keyof typeof KIND, flags: number): Program => this.program(KIND[kind] * 4096 | flags, false); for (const k of ['smoke', 'spark'] as const) of(k, 4 | 8 | 16); for (const k of ['plume', 'burst', 'fireball'] as const) of(k, 2 | 4 | 16); of('dust', 2 | 16); of('breath', 16); of('sigh', 2 | 16); of('puff', 16); of('banner', 4); of('hole', 0); of('arrow', 8); of('flame', 16); of('steam', 16); of('glow', 2 | 16); of('cloth', 1 | 256); of('skin', 1 | 4 | 256); of('hair', 1 | 4 | 256); of('wall', 0); of('prop', 0); of('car', 0); of('carGlass', 0); of('carShade', 16); this.program(KIND.car * 4096, true);
+    const of = (kind: keyof typeof KIND, flags: number): Program => this.program(KIND[kind] * 4096 | flags, false); for (const k of ['smoke', 'spark'] as const) of(k, 4 | 8 | 16); for (const k of ['plume', 'burst', 'fireball'] as const) of(k, 2 | 4 | 16); of('dust', 2 | 16); of('breath', 16); of('sigh', 2 | 16); of('puff', 16); of('banner', 4); of('hole', 0); of('arrow', 8); of('flame', 16); of('steam', 16); of('beam', 16); of('glow', 2 | 16); of('cloth', 1 | 256); of('skin', 1 | 4 | 256); of('hair', 1 | 4 | 256); of('wall', 0); of('prop', 0); of('car', 0); of('carGlass', 0); of('carShade', 16); this.program(KIND.car * 4096, true);
   }
   finish(): void { for (const p of this.programs.values()) p.finish(); }
+  /** Programs the driver is still working on. */
+  get pending(): number { let n = 0; for (const p of this.programs.values()) if (!p.ready(this.stamp)) n++; return n; }
+  /** Starts the programs of everything below, hidden or not, so that they are there when it is shown. */
+  announce(roots: readonly THREE.Object3D[]): void {
+    for (const root of roots) root.traverse((o) => {
+      const mesh = o as THREE.Mesh; if (!(mesh.isMesh || (o as THREE.Sprite).isSprite) || !mesh.geometry?.attributes.position || !mesh.material) return;
+      for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) { const look = m.userData.lean as LeanLook | undefined; if (look?.skip) continue; const key = this.keyOf(mesh, m); if (this.strange.has(m) && (m.transparent || m.blending === THREE.AdditiveBlending)) continue; this.program(key, false); this.bring(mesh, key, look, key & 4 ? look?.map ?? (m as THREE.MeshStandardMaterial).map : null); if (o.castShadow && !m.transparent && !(look?.kind && MOVED.has(look.kind))) this.program(shadowKey(key), true); }
+    });
+  }
+  /** For the tools: what had to be built after the title card had gone. */
+  readonly late: string[] = []; playing = false;
   private program(key: number, depth: boolean): Program {
     const k = key + (depth ? 1 << 20 : 0); let p = this.programs.get(k);
-    if (!p) { const d: Record<string, number> = depth ? { DEPTH: 1 } : {}; d.KIND = key >> 12; for (const [n, bit] of Object.entries(FLAGS)) if (key & bit) d[n] = 1; this.programs.set(k, p = new Program(this.gl, `thing ${k}`, THING_SHADERS[0], THING_SHADERS[1], d)); }
+    if (!p) { const d: Record<string, number> = depth ? { DEPTH: 1 } : {}; d.KIND = key >> 12; for (const [n, bit] of Object.entries(FLAGS)) if (key & bit) d[n] = 1; this.programs.set(k, p = new Program(this.gl, `thing ${k}`, THING_SHADERS[0], THING_SHADERS[1], d)); if (this.playing) this.late.push(`${KIND_NAMES[key >> 12]} ${key & 4095}${depth ? ' shadow' : ''}`); }
     return p;
   }
 
   /** Goes through the scene once a frame and lists what this camera may see. */
   gather(scene: THREE.Scene, vp: Mat, eye: ArrayLike<number>, seen: Float32Array): void {
-    this.stamp++; this.solid.length = this.clear.length = this.casters.length = 0; this.draws = this.triangles = this.objects = 0; planes(seen, vp);
+    this.stamp++; this.spent = 0; this.solid.length = this.clear.length = this.casters.length = 0; this.draws = this.triangles = this.objects = 0; planes(seen, vp);
     const visit = (o: THREE.Object3D): void => {
       if (!o.visible) return;
       const mesh = o as THREE.Mesh;
@@ -182,19 +193,28 @@ export class Bridge {
   /** Faces and folds: every shape is a stretch of rows with the way each vertex moves. */
   private morph(g: THREE.BufferGeometry): { gl: WebGLTexture; width: number; count: number } | null {
     let m = this.morphs.get(g); if (m !== undefined) return m; const { gl } = this, list = g.morphAttributes.position; if (!list?.length) { this.morphs.set(g, null); return null; }
-    const n = list[0].count, width = 1024, rows = Math.ceil(n / width), count = Math.min(6, list.length), data = new Float32Array(width * rows * count * 4); for (let k = 0; k < count; k++) { const a = list[k]; for (let i = 0; i < n; i++) { const o = (k * rows * width + i) * 4; data[o] = a.getX(i); data[o + 1] = a.getY(i); data[o + 2] = a.getZ(i); } }
+    const n = list[0].count, width = 1024, rows = Math.ceil(n / width), count = Math.min(6, list.length), data = new Float32Array(width * rows * count * 4); for (let k = 0; k < count; k++) { const a = list[k], plain = a.itemSize === 3 && !a.normalized && !(a as unknown as { isInterleavedBufferAttribute?: boolean }).isInterleavedBufferAttribute ? a.array : null; if (plain) for (let i = 0, o = k * rows * width * 4, p = 0; i < n; i++, o += 4, p += 3) { data[o] = plain[p]; data[o + 1] = plain[p + 1]; data[o + 2] = plain[p + 2]; } else for (let i = 0; i < n; i++) { const o = (k * rows * width + i) * 4; data[o] = a.getX(i); data[o + 1] = a.getY(i); data[o + 2] = a.getZ(i); } }
     const t = gl.createTexture()!; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, width, rows * count, 0, gl.RGBA, gl.FLOAT, data); for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST);
     m = { gl: t, width: rows, count }; this.morphs.set(g, m); return m;
   }
 
+  private spent = 0;
+  /** Sends what a thing needs to the chip before it is drawn for the first time. In the middle of play that gets a few milliseconds of each picture, and what is not there yet comes in with the next. */
+  private bring(o: THREE.Mesh, key: number, look: LeanLook | undefined, map: THREE.Texture | null): boolean {
+    const g = o.geometry; if (this.shapes.has(g) && (!map || this.pictures.has(map))) return true;
+    const step = (what: string, send: () => void): boolean => { if (this.playing && this.spent > ENOUGH) return false; const t = performance.now(); send(); this.spent += performance.now() - t; note(`${what} of ${path(o)}`); return true; };
+    if (map && !this.pictures.has(map) && !step('picture', () => { this.picture(map); })) return false; const second = look?.map2; if (second && !this.pictures.has(second) && !step('second picture', () => { this.picture(second); })) return false;
+    if (key & 256 && this.morphs.get(g) === undefined && !step('morphs', () => { this.morph(g); })) return false;
+    return this.shapes.has(g) || step('shape', () => { this.shape(g); });
+  }
   private paint(list: Item[], light: Lit | null, clip: Mat | null): void {
     const { gl } = this; let last: Program | null = null, side = -1, blend = '';
     let named = -1; for (const { object: o, material: mat, group, key: full, x, y, z, r, runs, near } of list) {
-      const key = clip ? full & 3 | ((full & 36) === 36 ? 36 : 0) | (full >> 12 === KIND.car ? KIND.car * 4096 : 0) : full, p = this.program(key, !!clip).finish(), m = mat as THREE.MeshStandardMaterial, look = mat.userData.lean as LeanLook | undefined;
+      const key = clip ? shadowKey(full) : full, p = this.program(key, !!clip); if (!p.ready(this.stamp)) continue; const m = mat as THREE.MeshStandardMaterial, look = mat.userData.lean as LeanLook | undefined; if (!this.bring(o, key, look, key & 4 ? look?.map ?? m.map : null)) continue;
       if (p !== last) { p.use(); last = p; if (clip) p.mat('uLight', clip); else light!.apply(p); p.int('uMap', 1).int('uBones', 2).int('uMorphs', 3).int('uMap2', 4).int('uWalls', 5).int('uRows', 6).int('uRig', 7).int('uLooks', 8).int('uLayers', 10); }
       if (this.onKind && !clip && full >> 12 !== named) { named = full >> 12; this.onKind(`${KIND_NAMES[named]}${full & 1 ? ' skinned' : ''}`); }
       if (!clip) light!.near(p, x, y, z, r, named < 0 ? !(full >> 12 >= KIND.car && full >> 12 <= KIND.carShade) : !(named >= KIND.car && named <= KIND.carShade));
-      const wanted = mat.side === THREE.DoubleSide || o.matrixWorld.determinant() < 0 || clip ? 0 : mat.side === THREE.BackSide ? 2 : 1; if (wanted !== side) { side = wanted; if (side) { gl.enable(gl.CULL_FACE); gl.cullFace(side === 2 ? gl.FRONT : gl.BACK); } else gl.disable(gl.CULL_FACE); }
+      const wanted = mat.side === THREE.DoubleSide || o.matrixWorld.determinant() < 0 || clip || look?.kind === 'beam' ? 0 : mat.side === THREE.BackSide ? 2 : 1; if (wanted !== side) { side = wanted; if (side) { gl.enable(gl.CULL_FACE); gl.cullFace(side === 2 ? gl.FRONT : gl.BACK); } else gl.disable(gl.CULL_FACE); }
       if (!clip) {
         const adds = mat.blending === THREE.AdditiveBlending || (mat.blending === THREE.CustomBlending && mat.blendDst === THREE.OneFactor), b = mat.transparent || adds ? `${adds ? 'add' : 'mix'}${mat.depthWrite}` : 'none'; if (b !== blend) { blend = b; if (b === 'none') gl.disable(gl.BLEND); else { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, adds ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA); } gl.depthMask(b === 'none' || mat.depthWrite); }
         if (look?.color !== undefined) this.color.set(look.color); else if (this.strange.has(m)) this.color.setRGB(0.24, 0.23, 0.21); else if (m.color) this.color.copy(m.color); else this.color.setRGB(1, 1, 1);
@@ -236,6 +256,10 @@ export class Bridge {
 /** Where a thing without a name hangs. For the tools. */
 const path = (o: THREE.Object3D): string => { const names: string[] = []; for (let p: THREE.Object3D | null = o; p && names.length < 3; p = p.parent) if (p.name) names.push(p.name); const g = (o as THREE.Mesh).geometry, r = g?.boundingSphere?.radius; return `${names.join(' < ') || o.type}${r ? ` (${g.type}, ${r.toFixed(1)} m)` : ''}`; };
 const KIND_NAMES = Object.keys(KIND);
+/** Milliseconds of one picture that may go into things nobody has seen yet. */
+const ENOUGH = 5;
+/** For its shadow a thing needs bones, copies, holes and the wheels of a car, and nothing else. */
+const shadowKey = (key: number): number => key & 3 | ((key & 36) === 36 ? 36 : 0) | (key >> 12 === KIND.car ? KIND.car * 4096 : 0);
 /** These put their corners somewhere only their own shader knows. They throw no shadow here. */
 const MOVED = new Set(['banner', 'hole', 'arrow', 'breath', 'puff', 'flame', 'steam', 'rank']);
 /** Copies that their own shader puts in place, whatever their matrices say. */

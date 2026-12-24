@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { environment, nits, particleLight, softEdge, surfaceNoise } from '../render/api.ts';
 import { tsl, type Node } from '../render/tsl.ts';
 
-const { Fn, attribute, cameraViewMatrix, mix, positionGeometry, select, smoothstep, uv, varying, vec3 } = tsl;
+const { Fn, attribute, cameraViewMatrix, mix, positionGeometry, positionView, select, smoothstep, uv, varying, vec3 } = tsl;
 
 export interface Puff { at: THREE.Vector3; velocity: THREE.Vector3; size: number; grow: number; life: number; color: number; alpha: number; /** Rises on its own, m/s². */ lift?: number; /** Lies on the water. */ flat?: boolean; /** Glows. */ fire?: boolean }
 
@@ -28,7 +28,9 @@ export class Puffs {
     const at: Node = uv().sub(0.5).mul(2), noise: Node = surfaceNoise(uv().mul(0.23).add(kind.x.mul(7)).add(environment.time.mul(0.012)));
     const hot: Node = nits(mix(vec3(1, 0.2, 0.02), vec3(1, 0.62, 0.22), noise.r), 26000);
     m.colorNode = mix(particleLight(tint.rgb, { thickness: 0.55 }), hot, kind.z);
-    m.opacityNode = smoothstep(1, 0.15, at.length().add(noise.r.sub(0.5).mul(0.9))).mul(smoothstep(0.15, 0.65, noise.g.add(0.25))).mul(tint.a).mul(select(kind.y.greaterThan(0.5), 1, softEdge(0.35)));
+    m.opacityNode = smoothstep(1, 0.15, at.length().add(noise.r.sub(0.5).mul(0.9))).mul(smoothstep(0.15, 0.65, noise.g.add(0.25))).mul(tint.a)
+      // Nobody looks through a wall of smoke because he stands beside a broken car.
+      .mul(select(kind.y.greaterThan(0.5), 1, softEdge(0.35).mul(smoothstep(0.9, 6, positionView.z.negate()))));
     m.userData.lean = { kind: 'puff' }; this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 20; this.mesh.visible = false; this.mesh.name = 'Vehicle smoke';
     this.slots = Array.from({ length: this.most }, () => ({ at: new THREE.Vector3(), v: new THREE.Vector3(), age: 1, life: 0, size: 0, grow: 0, lift: 0, alpha: 0 }));
   }

@@ -20,17 +20,22 @@ interface Step {
   tx: number; tz: number; wx: number; wz: number;
   /** How far the next foothold is from where the take would put it, x and z, because a tread is there and not half a metre further; and the floor of that place. */
   gx: number; gz: number; next: number;
+  /** Where it left the ground: x, z and the floor there; and the place it goes to. */
+  lx: number; lz: number; lf: number; nx: number; nz: number;
+  /** Metres the leg is too short for where it stands. */ short: number;
   /** Floor under it, eased. */
   floor: number; high: number;
   shoe: Foot;
 }
-const step = (): Step => ({ x: 0, z: 0, yaw: 0, vx: 0, vz: 0, down: false, since: 1, ox: 0, oz: 0, oyaw: 0, dx: 0, dz: 0, asked: 0, own: 1, sx: 0, sz: 0, took: 0.2, tx: 0, tz: 0, wx: 0, wz: 0, gx: 0, gz: 0, next: 0, floor: 0, high: 0, shoe: { load: 1, tilt: 0, y: 0, base: 0, clear: 0 } as Foot });
+const step = (): Step => ({ x: 0, z: 0, yaw: 0, vx: 0, vz: 0, down: false, since: 1, ox: 0, oz: 0, oyaw: 0, dx: 0, dz: 0, asked: 0, own: 1, sx: 0, sz: 0, took: 0.2, tx: 0, tz: 0, wx: 0, wz: 0, gx: 0, gz: 0, next: 0, lx: 0, lz: 0, lf: 0, nx: 0, nz: 0, short: 0, floor: 0, high: 0, shoe: { load: 1, tilt: 0, y: 0, base: 0, clear: 0 } as Foot });
 const q1 = new Float32Array(4), q2 = new Float32Array(4), v0 = new Float32Array(3), v1 = new Float32Array(3), was = new Float32Array(6);
 
 export class Strides {
   private wanted = 0; private wantV = 0; private land = new Float32Array(3);
   readonly foot = [step(), step()]; private set = false; private level = 0; private levelV = 0; private lower = 0; private lowerV = 0; private ankles = [new Float32Array(4), new Float32Array(4)];
-  forget() { this.set = false; }
+  /** Metres the ground climbs under him for every metre he goes, eased. */
+  climbs = 0;
+  forget() { this.set = false; this.climbs = 0; }
   /** This shoe stands or hangs somewhere else than where it was put last. */
   move(n: number, x: number, z: number, yaw: number) { const f = this.foot[n]; f.ox += x - f.x; f.oz += z - f.z; f.oyaw = wrap(f.oyaw + yaw - f.yaw); f.x = x; f.z = z; f.yaw = yaw; }
 
@@ -49,8 +54,8 @@ export class Strides {
       f.since += dt; const wants = carries(n); f.asked = wants ? f.asked + dt : 0; const far = Math.hypot(tx - f.x, tz - f.z), hx = f.x - at[0], hz = f.z - at[2], reach = Math.hypot(hx, hz), behind = speed > 0.3 ? -(hx * vx + hz * vz) / speed : 0;
       if (f.down) {
         // It leaves with the take, or sooner when the body has gone too far for it.
-        const lost = far > 0.3 + 0.03 * speed || behind > 0.62 || reach > 0.75; if ((!wants && f.since > 0.05) || (lost && f.since > 0.06 && (!other.down || other.since > 0.05))) {
-          f.down = false; f.since = 0; f.ox = f.x - tx; f.oz = f.z - tz; f.oyaw = wrap(f.yaw - tyaw); f.dx = -f.wx; f.dz = -f.wz;
+        const lost = far > 0.3 + 0.03 * speed || behind > 0.62 || reach > 0.75 || (f.short > 0.04 && f.since > 0.12 && other.down); if ((!wants && f.since > 0.05) || (lost && f.since > 0.06 && (!other.down || other.since > 0.05))) {
+          f.down = false; f.since = 0; f.lx = f.x; f.lz = f.z; f.lf = f.next = f.floor; f.nx = f.x; f.nz = f.z; f.ox = f.x - tx; f.oz = f.z - tz; f.oyaw = wrap(f.yaw - tyaw); f.dx = -f.wx; f.dz = -f.wz;
           if (wants) { f.own = 0; f.sx = f.x; f.sz = f.z; f.took = clamp(0.16 + far * 0.12, 0.17, 0.3); } else f.own = 1;
         }
       }
@@ -62,7 +67,7 @@ export class Strides {
           if (!Number.isNaN(h)) {
             let a = 0, b = 0; while (a < 7 && Math.abs(ground(X - wx_ * 0.05 * (a + 1), Z - wz_ * 0.05 * (a + 1), most_) - h) < 0.04) a++; while (b < 7 && Math.abs(ground(X + wx_ * 0.05 * (b + 1), Z + wz_ * 0.05 * (b + 1), most_) - h) < 0.04) b++;
             if (a < 7 || b < 7) { const both = a < 7 && b < 7, move = both ? ((b - a) * 0.05) / 2 + 0.05 : a < 4 ? (4 - a) * 0.05 : b < 2 ? (b - 2) * 0.05 : 0; gx = wx_ * clamp(move, -0.2, 0.2); gz = wz_ * clamp(move, -0.2, 0.2); }
-            f.next = h;
+            f.next = h; f.nx = X + gx; f.nz = Z + gz;
           }
         } else f.next = f.floor;
         f.gx = ease(f.gx, gx, 12, dt); f.gz = ease(f.gz, gz, 12, dt);
@@ -80,24 +85,29 @@ export class Strides {
       // The floor: the shoe in the air already clears the step it is coming to.
       const most = y + 0.45, dx = -Math.sin(f.yaw), dz = -Math.cos(f.yaw); let h = ground(f.x, f.z, most); if (Number.isNaN(h)) h = f.floor; let tilt = 0;
       if (f.down) { const a = ground(f.x + dx * 0.07, f.z + dz * 0.07, h + 0.25), b = ground(f.x - dx * 0.15, f.z - dz * 0.15, h + 0.25), k = (a - b) / 0.22; if (Math.abs(k) < 0.55 && Math.abs(h - (a * 0.15 + b * 0.07) / 0.22) < 0.03) tilt = Math.atan(k); }
-      else { const lead = clamp(speed * 0.09, 0.1, 0.32), a = ground(f.x + dx * TIP, f.z + dz * TIP, most), b = ground(f.x + ux * 0 + (speed > 0.3 ? vx / speed : 0) * lead, f.z + (speed > 0.3 ? vz / speed : 0) * lead, most), c = ground(f.x - dx * SOLE, f.z - dz * SOLE, most); const top = Math.max(h, a || h, c || h, Math.min(b || h, h + 0.25)); if (top - h > 0.03) h = top + 0.02; tilt = 0; }
-      f.floor = f.down && Math.abs(h - f.floor) < 0.02 ? h : ease(f.floor, h, h > f.floor ? 32 : f.down ? 30 : 13, dt); const s = f.shoe; s.tilt = ease(s.tilt, tilt, 18, dt); s.load = ease(s.load, f.down ? 1 : 0, f.down ? 24 : 26, dt); s.base = f.floor; s.y = f.floor + (f.down ? high * (1 - s.load) : high) + f.high; s.clear = f.down ? 0 : 0.012;
+      else {
+        // In the air it goes along the line from the foothold it left to the next one, early when that is higher and late when it is lower, and over every edge between.
+        const a = ground(f.x + dx * TIP, f.z + dz * TIP, most), c = ground(f.x - dx * SOLE, f.z - dz * SOLE, most), all = Math.hypot(f.nx - f.lx, f.nz - f.lz), p = all > 0.08 ? clamp(Math.hypot(f.x - f.lx, f.z - f.lz) / all) : 1, up = f.next - f.lf, line = f.lf + up * (up > 0 ? smooth(0, 0.7, p) : smooth(0.25, 1, p));
+        const top = Math.max(h, a || h, c || h, Math.abs(up) > 0.03 ? Math.min(line, Math.max(f.next, f.lf)) : h); if (top - h > 0.03 || Math.abs(up) > 0.03) h = top + 0.015; tilt = 0;
+      }
+      f.floor = f.down && Math.abs(h - f.floor) < 0.02 ? h : ease(f.floor, h, h > f.floor ? 32 : f.down ? 30 : 24, dt); const s = f.shoe; s.tilt = ease(s.tilt, tilt, 18, dt); s.load = ease(s.load, f.down ? 1 : 0, f.down ? 24 : 26, dt); s.base = f.floor; s.y = f.floor + (f.down ? high * (1 - s.load) : high) + f.high; s.clear = f.down ? 0 : 0.012;
       if (f.down) f.next = f.floor;
     }
-    // The simulation climbs in jumps, the hips do not: they ride on the floor of the feet, and the lower one counts more.
-    const a = this.foot[0], b = this.foot[1], ex = b.x - a.x, ez = b.z - a.z, far2 = ex * ex + ez * ez, t = far2 < 1e-3 ? 0.5 : clamp(((at[0] - a.x) * ex + (at[2] - a.z) * ez) / far2), ha = a.down ? a.floor : mix(a.floor, a.next, 0.5), hb = b.down ? b.floor : mix(b.floor, b.next, 0.5), want = clamp(ha + (hb - ha) * t, y - 0.4, y + 0.4), w = 13, h = Math.min(dt, 1 / 30);
+    // The simulation climbs in jumps, the hips do not: they ride on the line from the foot that carries to the place where the other one will.
+    const a = this.foot[0], b = this.foot[1], ax = a.down ? a.x : a.nx, az = a.down ? a.z : a.nz, ha = a.down ? a.floor : a.next, bx = b.down ? b.x : b.nx, bz = b.down ? b.z : b.nz, hb = b.down ? b.floor : b.next, ex = bx - ax, ez = bz - az, far2 = ex * ex + ez * ez, t = far2 < 4e-3 ? 0.5 : clamp(((at[0] - ax) * ex + (at[2] - az) * ez) / far2), want = clamp(ha + (hb - ha) * t, y - 0.4, y + 0.4), w = 13, h = Math.min(dt, 1 / 30);
     // Knowing how fast that line climbs, the spring does not hang behind it.
     this.wantV = ease(this.wantV, Math.abs(want - this.wanted) > 0.12 ? this.wantV : clamp((want - this.wanted) / Math.max(dt, 1e-3), -3, 3), 9, dt); this.wanted = want; this.levelV += ((want - this.level) * w * w + 2 * w * (this.wantV - this.levelV)) * h; this.level += this.levelV * h; if (Math.abs(this.level - y) > 0.55) { this.level = y + Math.sign(this.level - y) * 0.55; }
+    this.climbs = ease(this.climbs, speed > 0.5 ? clamp(this.levelV / speed, -0.8, 0.8) : 0, 7, dt);
     pose.root[1] += this.level - y - Math.max(0, stretch - 1) * 0.05 - this.lower; rig.solve(pose, 0, 1); rig.joint(pose, B.thighL); rig.joint(pose, B.thighR);
     let short = 0;
     for (let n = 0; n < 2; n++) {
       const S = n ? 'R' : 'L', f = this.foot[n], foot = n ? B.footR : B.footL, toe = foot + 1, hip = (foot - 2) * 3, ankle = this.ankles[n], leg = (rig.length[`thigh${S}`] + rig.length[`calf${S}`]) * 0.985; q1.set(pose.q.subarray(foot * 4, foot * 4 + 4)); q2.set(pose.q.subarray(toe * 4, toe * 4 + 4));
-      const dx = f.x - at[0], dz = f.z - at[2]; short = Math.max(short, shoe(f.shoe, 0, q1, q2, wrap(f.yaw - yaw), dx * cy - dz * sy, f.shoe.y - y, dx * sy + dz * cy, pose.p[hip], pose.p[hip + 1], pose.p[hip + 2], leg, ankle) * f.shoe.load);
+      const dx = f.x - at[0], dz = f.z - at[2]; f.short = shoe(f.shoe, 0, q1, q2, wrap(f.yaw - yaw), dx * cy - dz * sy, f.shoe.y - y, dx * sy + dz * cy, pose.p[hip], pose.p[hip + 1], pose.p[hip + 2], leg, ankle) * f.shoe.load; short = Math.max(short, f.short);
       const turn = ankle[3]; rotate(v0, 0, pose.q, (foot - 1) * 4, 0, 0, -1); rotate(v1, 0, pose.q, (foot - 2) * 4, 0, 0, -1); for (let k = 0; k < 3; k++) v0[k] += v1[k]; const ct = Math.cos(turn), st = Math.sin(turn), ax = was[n * 3], ay = was[n * 3 + 1], az = was[n * 3 + 2];
       v1[0] = v0[0] * ct + v0[2] * st + (n ? 0.03 : -0.03); v1[1] = v0[1]; v1[2] = -v0[0] * st + v0[2] * ct; carry(v1, ax * ct + az * st, ay, -ax * st + az * ct, ankle[0] - pose.p[hip], ankle[1] - pose.p[hip + 1], ankle[2] - pose.p[hip + 2]);
       rig.reach(pose, foot - 2, foot - 1, foot, 'leg', S, ankle[0], ankle[1], ankle[2], v1[0], v1[1], v1[2]); rig.place(pose, foot, q1, 0); rig.joint(pose, foot); rig.place(pose, toe, q2, 0); rig.joint(pose, toe);
     }
-    { const to = short > 0 ? this.lower + short * 1.1 : 0, k = short > 0 ? 20 : 7; this.lowerV += ((to - this.lower) * k * k - 2 * k * this.lowerV) * h; this.lower = clamp(this.lower + this.lowerV * h, 0, 0.3); }
+    { const to = short > 0 ? this.lower + short * 1.1 : 0, k = short > 0 ? 20 : 7; this.lowerV += ((to - this.lower) * k * k - 2 * k * this.lowerV) * h; this.lower = clamp(this.lower + this.lowerV * h, 0, 0.16); }
   }
   /** The whole shoe goes on the tread. */
   private settle(f: Step, y: number, ground: (x: number, z: number, most: number) => number) {

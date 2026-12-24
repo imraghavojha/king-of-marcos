@@ -5,10 +5,12 @@ import type { World } from '../../src/sim/world.ts';
 import { actOf, hasActs, hasAlarm, isComplete, isQuiet, led, mattersNow } from '../../src/lab/adapter.ts';
 import { Player, Session, type Recipe, type Recording } from '../../src/lab/session.ts';
 import { AMBITIOUS, disobey, seeker, type Name } from './players.ts';
-import { watch, type Habit } from './moments.ts';
+import { counted, watch, type Habit } from './moments.ts';
 import { Ears, quiet, type Hush } from './quiet.ts';
 import { Rules, type Failure } from './rules.ts';
 import { stray, type Stray } from './stranger.ts';
+import { Witness, type Seen } from './witness.ts';
+import { loadScore } from '../../src/client/stage/missions.ts';
 
 export type Who = Name | 'control' | 'quiet' | 'stranger' | `moment, ${Habit}`;
 class TooLong extends Error {}
@@ -25,6 +27,8 @@ export interface Result {
   hush?: Hush;
   /** Of the stranger. */
   stray?: Stray;
+  /** Who stood near an explosion or a killing, and what they did. */
+  seen?: Seen;
   /** Files with the whole game, and with what the scripted player did when it was asked. */
   recording: string; second?: string;
   /** Seconds of computing. */
@@ -54,7 +58,7 @@ async function scripted(mission: Mission, seed: number, world: World): Promise<D
 export async function run(job: Job, level: Level, build: string, file: string): Promise<Result> {
   const began = performance.now(), cpu = process.cpuUsage(), { who, seed } = job;
   if (who.startsWith('moment, ')) {
-    const { misses, recording, acts } = watch(job.mission, level, build, who.slice(8) as Habit, seed, job.act);
+    const seen = watch(job.mission, level, build, who.slice(8) as Habit, seed, job.act), { recording, acts } = seen, misses = counted(seen);
     writeFileSync(`${file}.json`, JSON.stringify(recording));
     const { user, system } = process.cpuUsage(cpu), seconds = recording.ticks / 30;
     return { job, failures: misses.map((m) => ({ rule: m.rule, what: m.what, at: m.at, tick: m.tick, act: m.act, picture: m.picture, as: m.player, part: m.rule === 'moment missed' ? `${m.step}${m.player ? ', second player' : ''}` : '' })), recording: `${file}.json`, cost: (user + system) / 1e6, finished: misses.length ? null : 'onward', left: acts[0], reached: acts.at(-1) ?? '', seconds, wall: performance.now() - began, acts: [], track: [], tick: { middle: 0, p99: 0 }, kbps: 0, quiet: 0 };
@@ -74,7 +78,7 @@ export async function run(job: Job, level: Level, build: string, file: string): 
     players: [{ id: 0, character: 'raghav', name: '' }, ...(who === 'pair' ? [{ id: 1, character: 'aadin' as const, name: '' }] : [])],
   };
   const enough = job.enough ?? (job.brief ? ENOUGH : WHOLE);
-  const session = new Session(recipe, level()), rules = new Rules(session), modern = hasActs(session.mission), track: Result['track'] = [], acts: Result['acts'] = [];
+  const session = new Session(recipe, level()), rules = new Rules(session), witness = new Witness(session.game, await loadScore(job.mission)), modern = hasActs(session.mission), track: Result['track'] = [], acts: Result['acts'] = [];
   session.every = 150;
   let snapshot = first(session), events: SimEvent[] = [], done = false, act = { id: actOf(snapshot), from: 0, quiet: isQuiet(session.game), big: false };
   const used = () => { const { user, system } = process.cpuUsage(cpu); return (user + system) / 1e6; };
@@ -87,6 +91,7 @@ export async function run(job: Job, level: Level, build: string, file: string): 
     if (isComplete(events)) done = true;
     if (s !== session) return;
     rules.after(snapshot, events, frames, ms);
+    witness.after(s.tick, snapshot, events);
     if (s.tick % 15 === 0) track.push([+snapshot.players[0].position[0].toFixed(1), +snapshot.players[0].position[2].toFixed(1)]);
     if (!act.big && mattersNow(s.game).length) act.big = true;
     if (actOf(snapshot) !== act.id || done) {
@@ -163,7 +168,7 @@ export async function run(job: Job, level: Level, build: string, file: string): 
     if (count < 30) rules.found.splice(slow, 1); else rules.found[slow].what = `${count} steps take longer than the 33 ms they may take, twice in a row, the longest ${most.toFixed(0)} ms`;
   }
   const times = rules.ticks.sort((a, b) => a - b);
-  return { job, failures: [...rules.found, ...extra], recording: `${file}.json`, second, cost: used(), finished, left, reached: done ? 'complete' : reached, seconds: session.tick / 30, wall: performance.now() - began, acts, track, tick: { middle: times[times.length >> 1] ?? 0, p99: times[Math.floor(times.length * 0.99)] ?? 0 }, kbps: rules.bytes / 1000, quiet: rules.longestQuiet / 30, ...(sly.player && { hush: { loud: ears.out, seconds: session.tick / 30, finished: done, did: sly.player.did } }) };
+  return { job, failures: [...rules.found, ...extra], recording: `${file}.json`, second, cost: used(), finished, left, reached: done ? 'complete' : reached, seconds: session.tick / 30, wall: performance.now() - began, acts, track, tick: { middle: times[times.length >> 1] ?? 0, p99: times[Math.floor(times.length * 0.99)] ?? 0 }, kbps: rules.bytes / 1000, quiet: rules.longestQuiet / 30, seen: witness.end(), ...(sly.player && { hush: { loud: ears.out, seconds: session.tick / 30, finished: done, did: sly.player.did } }) };
 }
 
 const message = (error: unknown) => (error instanceof Error ? `${error.message} ${error.stack?.split('\n')[1]?.trim().replace(/\(?file:\/\/.*\/(src|content|tools|tests)\//, '($1/') ?? ''}` : String(error));

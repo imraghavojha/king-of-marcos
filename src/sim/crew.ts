@@ -69,7 +69,8 @@ function say(g: Game, line: string, speaker: string) {
 export function tellGoal(g: Game, goal: Goal) {
   const words = WANTS[goal];
   if (!words || g.s.weaponsLowered) return;
-  if (isAlone(g)) phone(g) && say(g, words[1], 'phone');
+  // Not into the end of another call. The next time they want it is early enough.
+  if (isAlone(g)) phone(g) && g.s.time - g.s.acts.crew.spoke >= 90 && say(g, words[1], 'phone');
   else say(g, words[0], 'player');
 }
 /** Nobody rings somebody who has no phone, who is held, or who is hiding. */

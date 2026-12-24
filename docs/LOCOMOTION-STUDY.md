@@ -63,31 +63,35 @@ Tried on our bones and our course (`film.mjs --gait 3`, film `procedural-1`). Go
 
 Largest jolt and slide of a foot over the whole course come from `measure.ts`; run it for both gaits instead of trusting an old table.
 
-## State on 24 December, 13:15, and what is next
+## State on 24 December, 14:50, and what is next
 
-Runs only with `?gait=2`, alone. Agreed with the lead: a trial group in the evening, everybody when these five are done.
+`gait.ts` (e69ffb385091f9f1) and `movement.ts` (f656a79491c60292) are **frozen**; a wish that touches them goes through the lead. The second cloud round runs on them. The critic's report is `reports/critique/walk.md`; what was done about it:
 
-| | Who | State |
+| Critic | Done | Known by |
 |---|---|---|
-| Played in real missions (1, 4, 13) | Locomotion | **not done.** The film tool `mission.mjs` got no picture yet; at a machine load of 200 to 300 it is not known whether that is the load or the walk |
-| Switch as a constant, wire format | Level engine | being made |
-| Soldiers' half | cloud, moving-bodies | ready by their account, 299 of 299 lab games |
-| `moves.bin`, `moves.json` in the core pack | coordinator | paths given; without them the game shows the older clips and says so |
-| `npm run check` on everything together | whoever assembles | not run |
+| Stairs down slower, sprint stop longer, walk starts softer, a moment without push in a turn back | gait.ts: down stairs 1.97 m/s at a jog and 2.41 at a sprint, sprint to a stand 0.87 s, jog 0.53, standing to walk 0.53. The first step is a lean: 45% of the push. Aiming, shooting, crouching: brakes 1.6 times as hard, no soft step | computed, `gait.test.ts` |
+| Never a long gun in one hand while running | Both hands from a jog on; one hand only when he has strolled for 0.7 s. Pistol or nothing: both arms pump (`pump()` in animator.ts) | film for the rifle; **pistol never filmed** |
+| Shoulders against hips | walk 10 against 4 degrees to each side, jog 14 against 8, sprint 15 against 8, always opposed | `measure.ts --trunk` |
+| Pack late | `players/hang.ts` by "Players again"; the old springs are gone | film |
+| Down stairs always a foot under him | quick short walking steps, a shoe goes from foothold to foothold | joints followed one by one, film |
+| Turn back with a leg that pushes | the recorded plant now has time to be seen | film |
+| Arriving | trunk back while he brakes, then forward; one foot stays ahead | film |
+| Hand on walls and door frames | **not done.** `Actor.touch()` in client/stage/film/actor.ts does it for scenes; use that one | |
 
-Done since the first films: a gun low in one hand and a free arm that swings (`relax()` in animator.ts), an arm that pumps in the sprint, braking hard first and soft at the end, a lens a little nearer that follows a moment late, sliding along turned walls (stood still for 69 of 99 steps, now none), blows that make him stagger, feet that go onto the middle of a tread.
+Walls (movement.ts): nearly square to one he holds against it (up to 6 degrees off), from 12 he slides; doors and moving pieces he holds at any angle and is pushed straight back; tipping floors as in the old walk; in a crowd the whole push at once.
 
-Seams with others: `animator.adopt(pose)` and `animator.going` for physical/, `animator.carried` for what swings on him ("Players again"; when their springs are live, `dangle()` goes except for the folds), `GunMotion.body` and `load` for combat/, `footfall()` in audio/steps.ts, `strike()` in movement.ts for everybody who hits a player.
+Seams with others: `animator.adopt(pose)` and `animator.going` for physical/, `animator.carried` for hang.ts, `GunMotion.body` and `load` for combat/, `footfall()` in audio/steps.ts, `strike()` in movement.ts for everybody who hits a player.
+
+Without the graphics chip: `measure.ts --gait 2 --trunk` (degrees of the trunk, broken body), `measure.ts --sticks file` and then `sticks.py` (the figure as capsules from behind or, with `--side`, from the side).
+
+Films for judging (refs/shots/locomotion): `before-newlens.mp4` and `now-5.mp4` (90 s, uninterrupted, same course and lens), `side-by-side.mp4` (22 s, with the references), `mission-11.mp4` (30 s of daylight in the real mission). `before.mp4` is the state of the morning with the old lens and stays for ever.
 
 ## What still looks wrong
 
-1. Stairs: feet stand on the treads now by the measure (worst slide 13 cm before, 3 now). **Not seen in a film yet.** Speed on stairs is a guess.
-2. Side steps, backwards and aiming still use a walk that is turned round. Legs cross. Needs recorded side steps: 100STYLE has them.
-3. Crouched walking is the old clip.
-4. Turning on the spot is steps by formula.
-5. The start after a turn back leans too far to the side.
-6. The pack moves almost as one piece with the back.
-7. Hands on walls and rails, a shoulder in the crowd, mud, posture by health and tiredness, a key for walking, walking outside of quiet scenes when nothing is wrong: not begun. `Button.walk` and `motion.tired` have their place on the wire already.
-8. Sprint: 3.1 to 3.3 steps a second by the measure against 3.5 in Red Dead.
-9. No reference yet for: stops and turns in Red Dead, stairs anywhere but Uncharted 4, anything in GTA IV.
-10. How it feels to play: nobody has played it.
+1. Side steps, backwards and aiming to the side still use a walk that is turned round; legs cross. 100STYLE has recorded side steps.
+2. Crouched walking comes from the recorded walk now, hips 20 cm lower, trunk forward: 0.4 cm of slip by the measure, seen only as a drawn figure, not in a film. Turning on the spot is steps by formula, and the knees cross.
+3. The lens comes so near at a wall behind him that he leaves the picture for up to 0.4 s (course, before the stairs).
+4. Hands on walls and rails, a shoulder in the doorway, mud, posture by health and tiredness, a key for walking, walking outside of quiet scenes when nothing is wrong: not begun. `Button.walk` and `motion.tired` have their place on the wire.
+5. From the cloud, picture only: after a throw the feet snap up 34 to 67 cm in one picture; pushed while aiming, the left hand leaves the gun by 26 mm.
+6. No reference yet for: Red Dead jog, stop and turn back; stairs anywhere but Uncharted 4; a rifle carried at a run; anything in GTA IV.
+7. How it feels to play: nobody has played it.

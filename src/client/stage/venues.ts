@@ -180,10 +180,11 @@ export class Venues {
     }
     // Early bakes have the trial on the south side. Only use the built
     // awning if its named panels really cover the mission's north dock.
-    if (this.day === 10 && index.sets?.courthouse?.awning && ctx.level) {
+    const dock = m.areas.bench ?? m.areas.dock;
+    if (this.day === 10 && dock && index.sets?.courthouse?.awning && ctx.level) {
       const id = heroId(index, 'courthouse'),
         panels = new Set(setPanels(index, 'courthouse', 'awning'));
-      const [x, y, z] = m.areas.bench.center;
+      const [x, y, z] = dock.center;
       if (
         ctx.level.world.boxes.some(
           (b) => b.b === id && panels.has(b.id) && Math.hypot(b.panel.center[0] - x, b.panel.center[2] - z) < 8,
@@ -484,6 +485,7 @@ export class Venues {
           time = String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
         if (time !== this.minute) v.score(0, 0, (this.minute = time));
       }
+      if (f.house) v.house?.(f.house);
       v.update(dt);
     }
     events.length = 0;

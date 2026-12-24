@@ -7,15 +7,16 @@ import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 
-export const arguments_ = () => Object.fromEntries(process.argv.slice(2).join('\u0000').split('--').filter(Boolean).map((part) => {
+export const arguments_ = () => Object.fromEntries(('\u0000' + process.argv.slice(2).join('\u0000')).split('\u0000--').map((part) => part.replace(/^\u0000/, '')).filter(Boolean).map((part) => {
   const [key, ...rest] = part.split('\u0000');
   return [key, rest.filter(Boolean).join(' ') || 'true'];
 }));
 
-const LOCK = '/tmp/king-of-marcos-gpu.lock', LINE = '/tmp/king-of-marcos-gpu.line', INSIDE = '/tmp/king-of-marcos-gpu.inside';
+/** The test has its own line, so it never stands in the real one. */
+const AT = process.env.GPU_LINE_TEST ?? '/tmp/king-of-marcos-gpu', LOCK = `${AT}.lock`, LINE = `${AT}.line`, INSIDE = `${AT}.inside`;
 const PICTURES_AT_ONCE = 3, OVERTAKE = 30 * 60_000;
 /** Each timing empties the chip first, which costs everybody minutes. So timings go one after the other: when one ends, the next one in line follows at once, for at most a quarter of an hour. */
-const BATCH = '/tmp/king-of-marcos-gpu.batch', TOGETHER = 15 * 60_000;
+const BATCH = `${AT}.batch`, TOGETHER = 15 * 60_000;
 const batch = () => { try { const [from, last] = readFileSync(BATCH, 'utf8').split(' ').map(Number); return Date.now() - last < 6000 && Date.now() - from < TOGETHER ? from : 0; } catch { return 0; } };
 /** Longest turn, not counting time in which the guard has frozen the job. Films of real play need about six minutes. A page that hangs would keep everyone waiting. */
 const LONGEST = Number(process.env.GPU_TURN_MINUTES ?? 12) * 3;
@@ -61,6 +62,23 @@ async function living(folder) {
   return alive;
 }
 
+/** When the last job with GPU_FIRST ended, if no other has had a turn since. */
+const URGENT = `${AT}.last`, PATIENT = process.env.GPU_LINE_TEST ? 1500 : 40 * 60_000, OFFER = 90_000;
+const urgentLast = () => { try { return Date.now() - Number(readFileSync(URGENT, 'utf8')) < OFFER; } catch { return false; } };
+const urgent = (n) => n.startsWith('0'), patient = (n, now) => !urgent(n) && n.endsWith('_picture') && now - Number(n.split('_')[0]) > PATIENT;
+
+/**
+ * Who is next, first to last. `names` are the names in the line, oldest first.
+ * A timing that may not start keeps its place, but nobody waits behind it: on an empty battery one of them once held up every ordinary picture for two hours.
+ */
+export function order(names, { own = '', frozen = new Set(), room = PICTURES_AT_ONCE, together = false } = {}) {
+  const timing = (n) => n.endsWith('_timing');
+  let line = names.filter((n) => n === own || !(frozen.has(n.split('_')[1]) || (timing(n) && room < PICTURES_AT_ONCE)));
+  // Right after a timing the other timings come first, but nobody goes ahead of a release check.
+  if (together && line.some(timing) && !urgent(line[0])) line = [...line.filter(timing), ...line.filter((n) => !timing(n))];
+  return line;
+}
+
 /**
  * One GPU, many agents. First come, first served. Timings get the GPU to themselves; pictures may share it.
  * While pictures are being taken, a picture may pass the timings ahead of it, until one of those has waited half an hour.
@@ -68,10 +86,10 @@ async function living(folder) {
  * gigabyte for nothing, and with thirty in line that was all the memory there is.
  * Returns a function that ends the turn.
  */
-export async function takeTurn(kind = 'timing', patience = 3_600_000, near = null) {
+export async function takeTurn(kind = 'timing', patience = 4 * 3_600_000, near = null) {
   await mkdir(LINE, { recursive: true }); await mkdir(INSIDE, { recursive: true });
-  // The line is in the order of these names. GPU_FIRST=1 is for checking a release that people wait for and for the films of docs/LOCOMOTION.md (one at a time, four minutes at most), and for nothing else.
-  const name = `${process.env.GPU_FIRST ? 0 : Date.now()}_${process.pid}_${kind}`, started = Date.now();
+  // The line is in the order of these names: 0a and the time comes before the time alone, and after the 0_ of older copies. GPU_FIRST=1 is for checking a release that people wait for and for the films of docs/LOCOMOTION.md (one at a time, four minutes at most), and for nothing else.
+  const name = `${process.env.GPU_FIRST ? '0a' : ''}${Date.now()}_${process.pid}_${kind}`, started = Date.now();
   await writeFile(join(LINE, name), '');
   // A killed run must not make everyone else wait.
   const leave = () => {
@@ -80,18 +98,27 @@ export async function takeTurn(kind = 'timing', patience = 3_600_000, near = nul
   };
   const quit = () => { leave(); process.exit(1); };
   process.once('SIGTERM', quit); process.once('SIGINT', quit);
-  let waited = 0;
+  let waited = 0, away = false;
   for (;;) {
     const room = allowance();
     if (room === 0 || (kind === 'timing' && room < PICTURES_AT_ONCE)) {
       // Waiting for the charger does not use up anyone's patience.
       if (!waited) console.error('Waiting: the battery or the free space of this Mac is too low (tools/guard/README.md). This starts by itself.');
+      // It leaves the line meanwhile, or jobs from older copies of this file wait behind it. Its name brings it back to its old place.
+      await rm(join(LINE, name), { force: true });
       waited += 5000; await new Promise((r) => setTimeout(r, 5000)); continue;
     }
-    const all = await living(LINE), before = asleep(all.slice(0, all.indexOf(name)));
-    let line = all.filter((n) => n === name || !before.has(n.split('_')[1]));
-    // Right after a timing the other timings come first, but nobody goes ahead of a release check.
-    if (batch() && line.some((n) => n.endsWith('_timing')) && !line[0].startsWith('0_')) line = [...line.filter((n) => n.endsWith('_timing')), ...line.filter((n) => !n.endsWith('_timing'))];
+    const all = await living(LINE);
+    const still = asleep(all);
+    // Jobs with GPU_FIRST go first. But when one of them has just ended, the others step out of the line until a picture that has waited 40 minutes has taken its turn,
+    // for a minute and a half at most. So it works with jobs from older copies of this file too: they only ever look at who stands before them.
+    if (urgent(name)) {
+      const lets = urgentLast() && all.some((n) => patient(n, Date.now()) && !still.has(n.split('_')[1])) && !(await living(INSIDE)).length;
+      if (lets !== away) { away = lets; if (away) await rm(join(LINE, name), { force: true }); else await writeFile(join(LINE, name), ''); }
+      if (away) { await new Promise((r) => setTimeout(r, 250)); continue; }
+    }
+    const line = order(all, { own: name, frozen: still, room, together: batch() > 0 });
+    if (!line.includes(name)) { await writeFile(join(LINE, name), ''); continue; }
     const ahead = line.slice(0, line.indexOf(name));
     if (near && ahead.length <= 2) { near(); near = null; }
     const pass = kind === 'picture' && ahead.length > 0 && !batch() && ahead.every((n) => n.endsWith('_timing')) && Date.now() - Number(ahead[0].split('_')[0]) < OVERTAKE;
@@ -126,6 +153,7 @@ export async function takeTurn(kind = 'timing', patience = 3_600_000, near = nul
   return async () => {
     clearInterval(beat); process.off('SIGTERM', quit); process.off('SIGINT', quit);
     if (kind === 'timing') writeFileSync(BATCH, `${first} ${Date.now()}`);
+    if (urgent(name)) writeFileSync(URGENT, String(Date.now())); else rmSync(URGENT, { force: true });
     leave();
   };
 }

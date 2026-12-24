@@ -297,6 +297,14 @@ export class Army implements ClientModule {
     return 0.86 * Math.max(hides, fills);
   }
 
+  /** The player lies on the ground and this man stands right at his lens. A little further out he counts as gone aside, or he would flicker. */
+  private atLens(m: Man, ctx: ClientContext) {
+    const me = ctx.local, eye = ctx.camera.position;
+    if (!me || me.state.stance !== 'downed' || ctx.film?.active) return false;
+    const [x, y, z] = m.position, up = Math.max(y - eye.y, eye.y - y - 1.85, 0);
+    return Math.hypot(x - eye.x, up, z - eye.z) < (m.parted ? 1.05 : 0.9);
+  }
+
   update(dt: number, ctx: ClientContext) {
     this.support.reset();
     this.drill?.advance(dt);
@@ -474,7 +482,11 @@ export class Army implements ClientModule {
         // Whoever stands between the lens and the player turns thin, or a crowd hides the one it is about.
         const thin = m.alive && m.distance < 6 ? this.between(m, ctx) : 0;
         m.veil = fresh ? thin : m.veil + (thin - m.veil) * (1 - Math.exp(-9 * dt));
-        const veiled = m.veil > 0.03;
+        // Lying there, he sees past whoever stands at his lens. In a fifth of a second, both ways. The shadow stays.
+        const part = m.alive && m.distance < 3 && this.atLens(m, ctx) ? 1 : 0;
+        m.parted = fresh || !m.alive ? part : m.parted + Math.max(-dt * 5, Math.min(dt * 5, part - m.parted));
+        const thinned = m.veil + (1 - m.veil) * m.parted,
+          veiled = thinned > 0.03;
         if (fresh || !m.alive || veiled) m.transition = 1;
         else if (level !== m.level) {
           m.previousLevel = m.level;
@@ -496,7 +508,7 @@ export class Army implements ClientModule {
           m.transition = 1;
         }
         if (level <= 1) c.cards.add(m.slot, level, outfit.cards[level]);
-        m.fade = veiled ? m.veil : 0;
+        m.fade = veiled ? thinned : 0;
         if (distant) {
           m.fade = (m.distance - far + 3) / 3;
           this.ranks.add(m, m.fade);
@@ -519,13 +531,18 @@ export class Army implements ClientModule {
         // Or it was shot out of his hand, or he has thrown it down (snapshot.maimed, src/sim/BODY.md: 4 his weapon, 32 he has given up).
         const lost = m.alive && ctx.snapshot?.maimed?.length ? ctx.snapshot.maimed.some((o) => o.id === m!.id && o.what & 36) : false;
         const aside = m.alive ? lost || (seat >= FIRST_LIFE && !armed(seat)) : m.aside;
-        if (aside !== m.aside) {
+        // Two limits, or it would flicker. A dead man has his shield again.
+        const bared = m.alive && thinned > (m.bared ? 0.2 : 0.4);
+        if (aside !== m.aside || bared !== m.bared) {
+          const was = [m.aside, m.aside || m.bared],
+            is = [aside, aside || bared];
           m.aside = aside;
-          for (const k of [outfit.heldAt, outfit.shieldAt])
-            if (k >= 0) {
-              outfit.dress[k] = (aside ? outfit.dress[k] | PartFlag.hidden : outfit.dress[k] & ~PartFlag.hidden) >>> 0;
-              c.redress(m.slot, k, k + 1);
-            }
+          m.bared = bared;
+          [outfit.heldAt, outfit.shieldAt].forEach((k, n) => {
+            if (k < 0 || was[n] === is[n]) return;
+            outfit.dress[k] = (is[n] ? outfit.dress[k] | PartFlag.hidden : outfit.dress[k] & ~PartFlag.hidden) >>> 0;
+            c.redress(m.slot, k, k + 1);
+          });
         }
         if (m.physics || (!m.alive && m.frozen)) {
           // A living man with a body: his clips go on, only nobody draws them.

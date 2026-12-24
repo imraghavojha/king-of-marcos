@@ -24,6 +24,10 @@ import { Siege } from './siege/index.ts';
 import { Stand } from './stand.ts';
 import { HostLamps } from './host-lamps.ts';
 import { Herd } from './herd.ts';
+import { material } from './bowl/kit.ts';
+import { rough } from './missions/toll-kit.ts';
+import { stageHorse } from '../characters/army/index.ts';
+import { tied } from '../../../content/missions/02-toll-road/camp.ts';
 import { performer, roles, wardrobe } from './people.ts';
 import { Timeline, type Note } from './score.ts';
 import { common } from './common.ts';
@@ -35,6 +39,8 @@ import { loadScore } from './missions.ts';
 import { ENDS, Film, SCENES, Moments, MOMENTS, Gaze, Morning, SETS, WALKS, Walks, worth, Touch, HOLDS, heard, quiet, watcher } from './film/index.ts';
 export { onStageLine, onStageSound, type Sound, type Speech } from './lines.ts';
 const catalogue = { ...models, ...supplies, ...street, ...effects, ...business, ...crossing, ...arena, ...river, ...workshops };
+/** Cloth and wood of mission 2. Made when the first of it is drawn. */
+let weave: ReturnType<typeof material> | undefined;
 interface Item {
   signature: string;
   seen: number;
@@ -68,6 +74,7 @@ function make(n: Note, signature: string): Item {
   }
   const object =
     n.model === 'ladder' ? piece(signature, (p) => ladder(p, n.height!)) : piece(n.model, catalogue[n.model as keyof typeof catalogue]);
+  if (rough.has(n.model)) object.material = weave ??= material();
   return { signature, seen: 0, object };
 }
 
@@ -107,6 +114,8 @@ export function create(): ClientModule & { film(id: string): void } {
   }
   let pending: SimEvent[] = [],
     serial = 0,
+    /** Milliseconds this picture has spent on making props. */
+    making = 0,
     ready = false,
     army = false;
   function reset(broken: Record<number, number[]> = {}, ctx?: ClientContext) {
@@ -161,8 +170,15 @@ export function create(): ClientModule & { film(id: string): void } {
     const signature = n.model + (n.role ?? '') + (n.height ?? '');
     let item = items.get(n.key);
     if (!item || item.signature !== signature) {
+      // A whole room of props at once would hold up the picture. In a scene of a film nothing may come in late.
+      if (making > 6 && render.playing && !film.active) {
+        if (item) item.seen = serial;
+        return;
+      }
+      const from = performance.now();
       if (item) drop(item);
       item = make(n, signature);
+      making += performance.now() - from;
       items.set(n.key, item);
       if (item.object) {
         item.object.name = 'stage/' + n.key;
@@ -240,7 +256,8 @@ export function create(): ClientModule & { film(id: string): void } {
         }),
       );
       for (const kind of ['torchFire', 'steam', 'fume', 'spume', 'silt'] as const) early.push(sprite(kind));
-      if (day === 5) early.push(spring(true), spring(false));
+      // The wreck is a big thing: made in the moment it sinks, it stops the picture for half a second.
+      if (day === 5) early.push(spring(true), spring(false), build('glassWreck'), build('deepBack'));
       if (day === 7) early.push(bore());
       render.prepare(...early);
       await Promise.all([
@@ -312,6 +329,7 @@ export function create(): ClientModule & { film(id: string): void } {
       moments.update(f, watcher(ctx));
       lamps?.update(f, ctx);
       horses?.update(f, ctx, dt);
+      if (f.m.id === '02-toll-road') tied.forEach((h, k) => stageHorse(ctx, 200 + k, f.is('line', 'strip') ? { ...h, speed: 0 } : null));
       morning?.update(f, ctx, dt);
       const calm = quiet(ctx, f);
       touch.update(dt, ctx, calm);
@@ -327,6 +345,7 @@ export function create(): ClientModule & { film(id: string): void } {
       venues.update(f, dt);
       pending.length = 0;
       serial++;
+      making = 0;
       for (const n of f.notes) present(n, ctx, f.t);
       for (const [key, item] of items)
         if (item.seen !== serial) {

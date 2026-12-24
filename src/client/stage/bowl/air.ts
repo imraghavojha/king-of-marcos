@@ -19,7 +19,7 @@ export class Air {
     this.place = new T.InstancedBufferAttribute(new Float32Array(this.most * 4), 4); this.look = new T.InstancedBufferAttribute(new Float32Array(this.most * 4), 4);
     g.setAttribute('puff', this.place); g.setAttribute('look', this.look);
     const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
-    m.lights = false;
+    m.lights = false; m.userData.lean = { skip: true };
     const at: Node = attribute('puff', 'vec4'), look: Node = attribute('look', 'vec4'), turn: Node = look.y;
     const c: Node = positionLocal.x.mul(turn.cos()).sub(positionLocal.y.mul(turn.sin())), s: Node = positionLocal.x.mul(turn.sin()).add(positionLocal.y.mul(turn.cos()));
     m.positionNode = at.xyz.add(cameraWorldMatrix.element(0).xyz.mul(c.mul(at.w))).add(cameraWorldMatrix.element(1).xyz.mul(s.mul(at.w).mul(look.w)));

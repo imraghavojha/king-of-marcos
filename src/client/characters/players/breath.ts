@@ -16,7 +16,9 @@ export class Breath {
   init(ctx: ClientContext) {
     const g = new THREE.PlaneGeometry(1, 1); g.setAttribute('strength', this.strength);
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }), r: Node = uv().sub(0.5).length().mul(2), torn: Node = mx_noise_float(positionWorld.mul(26)).mul(0.5).add(0.6);
-    m.colorNode = particleLight(vec3(0.8, 0.82, 0.85), { thickness: 0.3 }); m.opacityNode = smoothstep(1, 0.1, r).mul(torn).mul(attribute('strength', 'float')).mul(softEdge(0.12)).mul(smoothstep(0.5, 1.6, positionWorld.sub(cameraPosition).length()).mul(0.85).add(0.15)); // close to the lens it would hide the face it belongs to
+    // Breath is only seen by the light it scatters: without any it is not a grey ball but nothing.
+    const lit: Node = particleLight(vec3(0.8, 0.82, 0.85), { thickness: 0.3 }), shows: Node = smoothstep(0.015, 0.30, lit.dot(vec3(0.21, 0.72, 0.07)));
+    m.colorNode = lit; m.opacityNode = shows.mul(smoothstep(1, 0.1, r)).mul(torn).mul(attribute('strength', 'float')).mul(softEdge(0.12)).mul(smoothstep(0.5, 1.6, positionWorld.sub(cameraPosition).length()).mul(0.85).add(0.15)); // close to the lens it would hide the face it belongs to
     this.mesh = new THREE.InstancedMesh(g, m, COUNT); this.mesh.frustumCulled = false; this.mesh.renderOrder = 20; this.mesh.visible = false; this.mesh.name = 'breath'; ctx.scene.add(this.mesh); this.camera = ctx.camera;
   }
   add(dt: number, body: Body, ctx: ClientContext) {

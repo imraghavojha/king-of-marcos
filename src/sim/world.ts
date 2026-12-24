@@ -7,7 +7,7 @@ import { vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
 import { onDeck } from './water.ts';
 import { Columns, STRIDE } from './floors.ts';
 import type { CompiledBuilding, Panel } from '../shared/city.ts';
-import { panelCovers } from '../shared/city-load.ts';
+import { faceCovers, panelCovers } from '../shared/city-load.ts';
 import { isFlat } from '../shared/city.ts';
 import type { HeightField } from '../shared/height.ts';
 import type { MovementWorld } from '../shared/movement.ts';
@@ -509,10 +509,11 @@ export class World implements MovementWorld {
   }
 /** The box that blocked() found last, or -1 when it was a car, a boat, the ground or nothing. */
   stopped = -1;
-  blocked(x: number, y: number, z: number, r: number, h: number, sceneryOnly = false) {
+  /** `eye`: for the lens, which does not mind a rail. */
+  blocked(x: number, y: number, z: number, r: number, h: number, sceneryOnly = false, eye = false) {
     this.stopped = -1;
     if (!sceneryOnly && this.lot?.overlap(x, y, z, r, h)) return true;
-    if (this.course && !sceneryOnly && this.course.overlap(x, y, z, r, h) > 0.03) return true;
+    if (this.course && !sceneryOnly && this.course.overlap(x, y, z, r, h, eye) > 0.03) return true;
     if (!sceneryOnly && this.boats)
       for (const v of this.boats) {
         if (v.held !== undefined || manned(v) || y + h <= v.position[1] || y >= v.position[1] + vehicleHeight[v.kind] - 0.01) continue;
@@ -563,7 +564,7 @@ export class World implements MovementWorld {
         y + h - p.center[1] <= p.opening[3]
       )
         continue;
-      if (p.outline && !panelCovers(p, side, isFlat(p.kind) ? v * cp - dy * sp : dy)) continue;
+      if (p.outline && !faceCovers(p, side, isFlat(p.kind) ? v * cp - dy * sp : dy)) continue;
       if (cp > 0.1 && p.center[1] + (p.half[1] - v * sp) / cp <= y + 0.39) continue;
       this.stopped = i;
       return true;
@@ -649,7 +650,7 @@ export class World implements MovementWorld {
           const side = (a + dx * near) * c - (f + dz * near) * s;
           const h = b + dy * near,
             depth = v + w * near;
-          if (!panelCovers(p, side, isFlat(p.kind) ? depth * cp - h * sp : h * cp + depth * sp)) continue;
+          if (!faceCovers(p, side, isFlat(p.kind) ? depth * cp - h * sp : h * cp + depth * sp)) continue;
         }
         hit = i;
         this.distance = near;

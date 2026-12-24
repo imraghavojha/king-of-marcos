@@ -4,7 +4,7 @@ import type { UnitId, Vec3 } from '../shared/types.ts';
 import { spawn } from './army.ts';
 import { formBand, type Mission as Task } from './bands.ts';
 import { distant } from './choice.ts';
-import { hidden, hunters, limitOf, residentsOf } from './director.ts';
+import { hidden, hunters, inTurns, limitOf, residentsOf } from './director.ts';
 import { close, open } from './slots.ts';
 import { appoint } from './officers.ts';
 import { inside } from './region.ts';
@@ -679,7 +679,7 @@ function summon(g: Game) {
   const s = g.s,
     v = s.army.view;
   // Relief is for everybody. What they have heard they do not forget meanwhile.
-  if ((s.director.enabled && s.acts.mood !== 'build') || s.time < s.acts.calmUntil) {
+  if ((inTurns(g) && s.acts.mood !== 'build') || s.time < s.acts.calmUntil) {
     for (const q of s.acts.squads) if (q.alert > s.time) q.alert += 20;
     return;
   }
@@ -861,7 +861,7 @@ export function watch(g: Game) {
   // More men than the director would send do not join a fight on sight, only at arm's length.
   // While the players are meant to breathe, that goes for a few already.
   const after = hunters(g),
-    relief = s.director.enabled && (s.acts.mood === 'fade' || s.acts.mood === 'rest'),
+    relief = inTurns(g) && (s.acts.mood === 'fade' || s.acts.mood === 'rest'),
     crowded = after >= Math.max(6, relief ? residentsOf(g) * 0.6 : limitOf(g) * 1.4);
   const heard = Math.min(60, s.noise * 0.5),
     sight = Math.min(26, g.viewDistance * 0.2);

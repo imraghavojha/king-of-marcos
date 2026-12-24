@@ -106,14 +106,14 @@ export function sight(world: World, eye: Eye, player: PlayerState, m: Matter): S
 }
 
 /** What one player got out of one step of a big moment. */
-export interface Seen { step: string; player: number; from: number; to: number; good: number; ticks: number; peak: number; around: number; busy: number; /** Ticks with weapons down. */ calm: number; /** Only a place to look at: its size says nothing. */ point: boolean; worst: { tick: number; eye: Eye; sight: Sight; at: Vec3 } | null }
+export interface Seen { step: string; player: number; from: number; to: number; good: number; ticks: number; /** Ticks until it was in sight for half a second in one piece, or null if it never was. */ late?: number | null; peak: number; around: number; busy: number; /** Ticks with weapons down. */ calm: number; /** Only a place to look at: its size says nothing. */ point: boolean; worst: { tick: number; eye: Eye; sight: Sight; at: Vec3 } | null }
 
 /** Watches the big moments on every player's screen. */
 export class Audience {
   readonly done: Seen[] = [];
   private lenses: Lens[] = [];
   private places: Vec3[] = [];
-  private open = new Map<string, Seen & { bad: number }>();
+  private open = new Map<string, Seen & { bad: number; row: number }>();
   readonly eyes: Eye[] = [];
   private readonly world: World;
   constructor(world: World) { this.world = world; }
@@ -126,9 +126,11 @@ export class Audience {
       const key = `${m.step} ${i}`, view = sight(this.world, this.eyes[i], p, m);
       now.add(key);
       let seen = this.open.get(key);
-      if (!seen) this.open.set(key, (seen = { step: m.step, player: i, from: tick, to: tick, good: 0, ticks: 0, peak: 0, around: 0, busy: 0, calm: 0, point: !!m.point, worst: null, bad: -1 }));
+      if (!seen) this.open.set(key, (seen = { step: m.step, player: i, from: tick, to: tick, good: 0, ticks: 0, late: null, row: 0, peak: 0, around: 0, busy: 0, calm: 0, point: !!m.point, worst: null, bad: -1 }));
       seen.to = tick; seen.ticks++;
       if (view.good) seen.good++;
+      seen.row = view.good ? seen.row + 1 : 0;
+      if (seen.row === 15) seen.late ??= seen.ticks - 15;
       if (view.around) seen.around++;
       if (view.reached >= 0.6) seen.peak = Math.max(seen.peak, view.height);
       // With weapons down people talk, and look, and nod. Whether that asks anything of him no machine can tell.

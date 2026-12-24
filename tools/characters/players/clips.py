@@ -1,5 +1,7 @@
 """The players' clips. ARMY_CACHE=... python clips.py <folder of CMU .bvh files> <output folder> [names...]
 
+With names, only those takes are made again and put into the motion file that is there; every other take stays as it is, to the byte.
+
 Gaits, falls, rolls and swimming come from CMU motion capture with the army's retargeting. Actions tied to the simulation's timing are keyed.
 Arms are mostly left to the game, which holds whatever weapon is in hand with inverse kinematics.
 """
@@ -12,6 +14,12 @@ os.environ.setdefault("ARMY_CACHE", "/tmp/army/cache")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "army"))
 import motion as M  # noqa: E402
 from motion import *  # noqa: E402,F401,F403
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from settle import settle  # noqa: E402
+
+"""Takes in which more than the soles touch the ground."""
+LOW = ("crawl", "revive", "dive", "roll", "getUp", "knockdown", "deathBack", "deathKnees", "deathSide", "deathSpin")
 
 BVH, OUT = Path(sys.argv[1]), Path(sys.argv[2])
 M.BVH = BVH
@@ -100,10 +108,52 @@ def actions():
     keyed("ride", 1.0, [(0, dict(root=(0, -0.44, 0.02), hips=(0, 6, 0), spine=(0, 10, 0), head=(0, 0, 0), lf=(-0.30, -0.12, 14, 0.10, -8), rf=(0.30, -0.12, -14, 0.10, -8), rp=(0.10, -0.36, -0.34), rd=(-0.3, 0.8, -0.5), lp=(-0.10, -0.36, -0.34), ld=(0.3, 0.8, -0.5), lg=1.0)), (0.5, dict(root=(0, -0.425, 0.025), spine=(0, 13, 0))), (1, dict(root=(0, -0.44, 0.02), spine=(0, 10, 0)))], loop=True, layer="full")
 
 
+def flat_foot(S, f, point=30):
+    """A foot that lies on its inner edge, toes outwards, at the end of a shin that runs along f. point: how far the toes are stretched."""
+    f = unit(f); m = np.array([0, -1.0, 0]); m = unit(m - f * (m @ f)); inner = np.array([1.0 if S == "L" else -1.0, 0, 0]); down = np.array([0, -1.0, 0])
+    R = np.column_stack([f, m, np.cross(f, m)]) @ np.column_stack([down, inner, np.cross(down, inner)]).T; toe = R @ np.array([0, 0, -1.0]); return axis_angle(np.cross(toe, f), point) @ R
+
+
+def eased(p, S, share):
+    """A bent knee that lies outwards is turned partly in the hip and partly below the knee. Left to the hip alone, the seat of the trousers goes along."""
+    t = INDEX["thigh" + S]; H = p.G[INDEX["pelvis"]]; along = unit(LOCAL[INDEX["calf" + S]]); swing = between(H @ along, p.G[t] @ along) @ H; p.G[t] = mat(slerp(quat(p.G[t]), quat(swing), share))
+
+
+LAID = {}  # hands that lie on something, see settle.py
+CRAWL = 0.60  # metres in one cycle
+
+
+def crawl():
+    """Under fire: belly down, one elbow and the opposite knee go forward together. The leg is drawn up flat beside him, on the inside of knee and foot."""
+    out, hands = [], dict(L=[], R=[]); LAID["crawl"] = hands
+    for i in range(LOOP):
+        t = i / LOOP; way = lambda u: (0.5 - u / 0.5) if u < 0.5 else -0.5 + float(smooth(0, 1, (u - 0.5) / 0.5)); lift = lambda u: 0.0 if u < 0.5 else float(np.sin(np.pi * (u - 0.5) / 0.5)) ** 2
+        # way: 0.5 in front, -0.5 behind. On the ground everything moves back at exactly his speed; then it goes forward again.
+        a, b = t % 1, (t + 0.5) % 1; side = np.sin(2 * np.pi * (t + 0.08)); p = Pose(); p.root = REST[0] * [1, 0, 1] + [0.022 * side, 0.142, 0.0]; H = euler(7 * side, 85, 0) @ euler(0, 0, 9 * side); p.spread("pelvis", H)
+        for bone, k in (("spine1", 0.3), ("spine2", 0.35), ("chest", 0.35)):
+            p.spread(bone, axis_angle((1, 0, 0), 17 * k) @ axis_angle((0, 1, 0), -13 * side * k))
+        face = euler(-3 * side, 6, 2 * side); B = p.G[INDEX["chest"]].copy(); p.G[INDEX["head"]] = face; p.G[INDEX["neck"]] = mat(slerp(quat(B @ euler(0, 9, 0)), quat(face @ euler(0, 7, 0)), 0.5)); p.G[INDEX["eyeL"]] = p.G[INDEX["eyeR"]] = face
+        for S, u in (("L", a), ("R", b)):
+            sg = -1 if S == "L" else 1; hip = p.positions()[INDEX["thigh" + S]]; ankle = np.array([sg * (0.21 + 0.05 * way(u)), 0.056 + 0.020 * lift(u), 0.70 - CRAWL / 2 * way(u)]); knee = 0.066 + 0.030 * lift(u); y = -0.1
+            # The knee lies on the ground: its direction is turned until its height is right.
+            for _ in range(24):
+                leg(p, S, ankle, None, np.array([sg, y, -0.15])); K = p.positions()[INDEX["calf" + S]]; y = float(np.clip(y + (knee - K[1]) * 3.0, -2.5, 2.5))
+            P = p.positions(); foot = flat_foot(S, P[INDEX["foot" + S]] - P[INDEX["calf" + S]], 34 - 16 * way(u)); leg(p, S, ankle, foot, np.array([sg, y, -0.15])); eased(p, S, 0.35); p.G[INDEX["toe" + S]] = axis_angle(foot @ np.array([1.0, 0, 0]), 10) @ foot
+        for S, u in (("L", b), ("R", a)):
+            sg = -1 if S == "L" else 1; reach = way(u); p.spread("clav" + S, axis_angle((0, 1, 0), 13 * reach * sg) @ axis_angle((0, 0, 1), 6 * sg)); up = p.positions()[INDEX["upperarm" + S]]; l1, l2 = (np.linalg.norm(LOCAL[INDEX[b_ + S]]) for b_ in ("forearm", "hand"))
+            # Elbow first: it stands on the ground and he pulls himself over it. The forearm lies flat in front of it, turned in.
+            e = np.array([sg * (0.265 + 0.03 * lift(u)), 0.072 + 0.050 * lift(u), up[2] + 0.02 - CRAWL / 2 * reach * 0.92]); d = e - up; flat = np.sqrt(max(l1 * l1 - d[1] ** 2, 1e-4)); h = d * [1, 0, 1]; over = np.linalg.norm(h); e = up + h * min(1.0, flat / over) + [0, d[1], 0] if over > flat else e
+            w = e + unit(np.array([-sg * 0.42, 0.03 + 0.10 * lift(u), -1.0])) * l2; w[1] = max(w[1], 0.050 if S == "L" else 0.062); arm(p, S, w, e - (up + w) / 2)
+            curl(p, S, 0.0 if S == "L" else 0.6)
+            # The left hand lies on its palm, the right one, which has the pistol, on the edge of a loose fist.
+            hands[S].append((0.036 + 0.075 * lift(u), -0.06 + 0.22 * lift(u), 0, -1, 0, 0.045 + 0.055 * lift(u)) if S == "L" else (0.052 + 0.06 * lift(u), -0.05 + 0.2 * lift(u), -1, -0.35, 0, 0.045 + 0.055 * lift(u)))
+        out.append(p)
+    add("crawl", out, True, CRAWL, 1.4, layer="full")
+
+
 def low():
     """On the ground, in the water and on a ladder."""
-    prone = dict(root=(0, -0.79, 0.02), hips=(0, 78, 0), spine=(0, -44, 0), head=(0, 0, 0), rp=(0.16, -0.14, -0.34), rd=(-0.2, 0.9, -0.3), le=(-0.9, -0.2, 0.3), lg=0.5)
-    keyed("crawl", 1.4, [(0, {**prone, "lf": (-0.20, 0.52, 40, 0.0, 70), "rf": (0.13, 0.86, -20, 0.0, 84), "lp": (-0.14, -0.24, -0.46), "ld": (0.95, 0.1, -0.2)}), (0.5, {"root": (0.02, -0.80, -0.02), "hips": (6, 80, 4), "lf": (-0.13, 0.88, 20, 0.0, 84), "rf": (0.20, 0.54, -40, 0.0, 70), "lp": (-0.20, -0.30, -0.12)}), (0.75, {"root": (0.01, -0.77, 0.0), "lp": (-0.24, -0.16, -0.34)}), (1, {**prone, "lf": (-0.20, 0.52, 40, 0.0, 70), "rf": (0.13, 0.86, -20, 0.0, 84), "lp": (-0.14, -0.24, -0.46)})], loop=True, layer="full")
+    crawl()
     swim = dict(root=(0, 0.10, 0.1), hips=(0, 52, 0), spine=(0, 4, 0), head=(0, 6, 0), rd=(-0.9, 0.2, -0.2), ld=(0.9, 0.2, -0.2), rg=0.1, lg=0.1)
     keyed("swim", 1.3, [(0, {**swim, "rp": (0.10, 0.04, -0.54), "lp": (-0.10, 0.04, -0.54), "lf": (-0.12, 0.78, 0, 0.36, 60), "rf": (0.12, 0.78, 0, 0.36, 60)}), (0.30, dict(rp=(0.46, -0.06, -0.26), lp=(-0.46, -0.06, -0.26)), "s"), (0.52, dict(rp=(0.18, -0.26, -0.16), lp=(-0.18, -0.26, -0.16), lf=(-0.32, 0.36, 40, 0.42, 30), rf=(0.32, 0.36, -40, 0.42, 30), root=(0, 0.15, 0.1)), "s"), (0.72, dict(rp=(0.08, -0.06, -0.42), lp=(-0.08, -0.06, -0.42), lf=(-0.42, 0.62, 30, 0.34, 40), rf=(0.42, 0.62, -30, 0.34, 40)), "s"), (1, {**swim, "rp": (0.10, 0.04, -0.54), "lp": (-0.10, 0.04, -0.54), "lf": (-0.12, 0.78, 0, 0.36, 60), "rf": (0.12, 0.78, 0, 0.36, 60)}, "s")], loop=True, layer="full")
     tread = dict(root=(0, 0.08, 0), hips=(0, 10, 0), spine=(0, 8, 0), head=(0, 0, 0), rd=(-0.9, 0.1, -0.3), ld=(0.9, 0.1, -0.3), rg=0.1, lg=0.1)
@@ -147,26 +197,53 @@ def seam(P, n=LOOP):
     return out
 
 
+def frames(poses):
+    rows, prev = [], None
+    for p in poses:
+        L = p.local(); r = np.array([quat(L[i]) for i in STORE])
+        if prev is not None:
+            r = np.where(((r * prev).sum(1) < 0)[:, None], -r, r)
+        prev = r; rows.append(np.concatenate([r.ravel(), p.root - REST[0]]))
+    return rows
+
+
+def packed(rows):
+    a = np.array(rows, np.float32); q = np.clip(np.round(a[:, :112] * 32767), -32767, 32767).astype("<i2"); pos = np.clip(np.round(a[:, 112:] * 8192), -32767, 32767).astype("<i2"); return np.concatenate([q, pos, np.zeros((len(a), 1), "<i2")], 1)
+
+
+def replace(names):
+    """Puts takes made again into the motion file that is there; they must have as many frames as before. A captured take is not made again but laid on the ground as it is."""
+    info = json.load(open(OUT / "motion.json")); data = np.frombuffer((OUT / "motion.bin").read_bytes(), "<i2").reshape(-1, 116).copy(); fresh = {c["name"]: c for c in M.CLIPS}
+    for name in names:
+        old = next(x for x in info["clips"] if x["name"] == name); span = slice(old["start"], old["start"] + old["count"]); c = fresh.get(name)
+        if c:
+            poses = c["poses"] if c["poses"] is not None else M.bake(c.pop("job")); assert old["count"] == len(poses), f"{name} had {old['count']} frames, now {len(poses)}"; rows = np.array(frames(poses)); old.update({k: v for k, v in c.items() if k not in ("poses", "job")})
+        else:
+            rows = np.concatenate([data[span, :112] / 32767, data[span, 112:115] / 8192], 1)
+        data[span] = packed(settle(rows, info["parents"], info["rest"], old["loop"], LAID.get(name)) if name in LOW else rows); print("replaced" if c else "laid on the ground:", name)
+    for name, blob in (("motion.bin", data.tobytes()), ("motion.json", json.dumps(info).encode())):
+        (OUT / ("." + name)).write_bytes(blob); os.replace(OUT / ("." + name), OUT / name)
+
+
 def write():
-    rows, meta, start = [], [], 0
+    import base as B
+    rows, meta, start, rest = [], [], 0, [B.J[n] for n in B.NAMES]
     for c in M.CLIPS:
-        prev = None
-        for p in c["poses"]:
-            L = p.local(); r = np.array([quat(L[i]) for i in STORE])
-            if prev is not None:
-                r = np.where(((r * prev).sum(1) < 0)[:, None], -r, r)
-            prev = r; rows.append(np.concatenate([r.ravel(), p.root - REST[0]]))
+        if c["poses"] is None:
+            c["poses"] = M.bake(c.pop("job"))
+        made = frames(c["poses"]); rows += list(settle(made, B.PARENT, rest, c["loop"], LAID.get(c["name"]))) if c["name"] in LOW else made
         # Which feet carry weight, for locking them to the ground.
         info = {k: v for k, v in c.items() if k != "poses"} | dict(start=start, count=len(c["poses"])); start += len(c["poses"]); meta.append(info)
-    a = np.array(rows, np.float32); q = np.clip(np.round(a[:, :112] * 32767), -32767, 32767).astype("<i2"); pos = np.clip(np.round(a[:, 112:] * 8192), -32767, 32767).astype("<i2"); pad = np.zeros((len(a), 1), "<i2")
-    (OUT / "motion.bin").write_bytes(np.concatenate([q, pos, pad], 1).tobytes())
-    import base as B
+    a = packed(rows); (OUT / "motion.bin").write_bytes(a.tobytes())
     json.dump(dict(names=B.NAMES, parents=B.PARENT, rest=[[round(float(x), 5) for x in B.J[n]] for n in B.NAMES], tips={k: [round(float(x), 5) for x in B.J[k]] for k in ("pinkyL", "pinkyR", "middleL", "middleR", "indexTipL", "indexTipR", "tipL", "tipR", "thumbTipL", "thumbTipR", "top")}, clips=meta), open(OUT / "motion.json", "w"))
     print(len(a), "frames", round((OUT / "motion.bin").stat().st_size / 1e3), "KB")
 
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True); sys.path.insert(0, str(Path(__file__).resolve().parent))
+    if sys.argv[3:]:
+        actions(); low()
+        replace(sys.argv[3:]); sys.exit()
     gaits(); stances(); actions(); low(); captured(); write()
     for c in M.CLIPS:
         if c["stride"]:
