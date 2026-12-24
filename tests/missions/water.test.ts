@@ -6,7 +6,7 @@ import { problems } from '../../src/sim/population.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { startAt } from '../../src/lab/adapter.ts';
 import { bearerOf, companyOf, FILES, DEEP, MEN, NARROWS } from '../../content/missions/07-high-water/bed.ts';
-import { across, along, areas, BANK, bays, DAM, damZ, onPool, WAGON, wedges } from '../../content/missions/07-high-water/places.ts';
+import { across, along, areas, inBed, BANK, bays, DAM, damZ, onPool, WAGON, wedges } from '../../content/missions/07-high-water/places.ts';
 import { front } from '../../content/missions/07-high-water/dam.ts';
 import { SKIN } from '../../content/missions/07-high-water/drum.ts';
 import { first } from '../../content/missions/07-high-water/life.ts';
@@ -358,8 +358,10 @@ test('crossbows keep to their bank, shoot in volleys, and stop when the shield i
   const g = start();
   startAt(g, 'bed');
   const at: Vec3 = [481, -41.4, 100];
-  run(g, 40, { at, until: () => !!bandOf(g, 'bank')?.formed });
-  const b = bandOf(g, 'bank')!, v = g.s.army.view;
+  // Those who stood there. The director may send others with the same plan.
+  const { army } = g.s, there = () => g.s.bands.find((o) => o.plan === 'bank' && o.slots.some((i) => army.groups[army.group[i]] === 'boltsWest'));
+  run(g, 40, { at, until: () => !!there()?.formed });
+  const b = there()!, v = army.view;
   assert.ok(b?.formed, 'they never formed');
   const events = run(g, 16, { at });
   assert.ok(said(events, 'band/bank/volley'));
@@ -592,4 +594,93 @@ test('dying in it costs seconds', () => {
   assert.equal(g.runtime.big, 'run');
   assert.ok(p.health > 0 || g.s.players[0].health > 0);
   assert.ok(finished(race(g, 110, { until: finished })));
+});
+
+test('a man the engine made run comes back to his river without its map', () => {
+  // Found with four friends in the tour through all acts: while the engine lets somebody run it keeps the place he runs to where we keep
+  // how far down the bed he is, and 458 metres down there is no bed.
+  const g = start(4);
+  startAt(g, 'water');
+  run(g, 1);
+  const a = g.s.army, v = a.view, him = [226, 244, 257];
+  for (const [n, i] of him.entries()) { v.x[i] = 470 - 4 * n; v.z[i] = 58; v.pose[i] = 7; a.fleeX[i] = 458.1; a.fleeZ[i] = 81.8; }
+  startAt(g, 'after');
+  for (const i of him) if (!(a.hp[i] > 0)) { a.hp[i] = 60; v.anim[i] = 0; }
+  // At the start of an act the engine sits down whoever runs.
+  for (const i of him) { v.pose[i] = 1; a.fleeX[i] = 458.1; a.fleeZ[i] = 81.8; }
+  run(g, 1);
+  for (const i of him) assert.ok(a.hp[i] <= 0 || (Number.isFinite(v.x[i]) && a.fleeX[i] < 276 && Math.hypot(v.x[i] - 466, v.z[i] - 58) < 25), `${i} at ${v.x[i]}, ${v.z[i]}, ${a.fleeX[i]} m down`);
+});
+test('no man in the rout is anywhere but in a place, however far beside the bed he starts', () => {
+  for (const [s, off] of [[257, 14], [262, 30], [270, 13], [257, -14], [100, 30], [1, -20]]) {
+    const g = start();
+    startAt(g, 'dam');
+    run(g, 1);
+    const a = g.s.army, v = a.view, i = 120, [x, y, z] = inBed(s, off);
+    ctx(g).counters['bed/rout'] = g.s.time - 900;
+    v.x[i] = x; v.z[i] = z; v.pose[i] = 8; a.fleeX[i] = a.fleeZ[i] = 0;
+    // Only for somebody near by does he look whose backs are in front of him.
+    run(g, 0.3, { at: [x, y + 4, z] });
+    assert.ok(Number.isFinite(v.x[i] + v.y[i] + v.z[i] + a.fleeX[i]), `${s}, ${off}: ${v.x[i]}, ${v.z[i]}`);
+  }
+});
+
+test('the post on the bank: whoever is quiet is nobody to them, whoever is heard gets a bolt, and a friend beside them ends it', () => {
+  const g = start(2), v = g.s.army.view, a = g.s.army, at: Vec3 = [457.8, -41.1, 45.9];
+  // In the first three and a half seconds of a game nest.ts takes somebody who has never fired for somebody who just did.
+  run(g, 4);
+  startAt(g, 'dam');
+  run(g, 1);
+  const own = () => [...Array(v.count).keys()].filter((i) => a.hp[i] > 0 && a.groups[a.group[i]] === 'nest'), band = () => g.s.bands.find((b) => b.plan === 'nest');
+  assert.equal(own().length, 5);
+  assert.ok(g.s.told.some((t) => t.id === 'fire/nest') && !g.s.told.some((t) => t.id === 'fire/nestEast'), 'one fire for two players');
+  // Theirs only. What the others on the banks think of it is not the question.
+  const bolts = (e: SimEvent[]) => e.filter((x) => x.type === 'projectile' && x.kind === 'bolt' && own().some((i) => Math.hypot(v.x[i] - x.origin[0], v.z[i] - x.origin[2]) < 1.2)).length;
+  const far: Vec3 = [418, -41, 76];
+  assert.equal(bolts(run(g, 8, { at: [at, far] })), 0, 'nobody has made a sound');
+  assert.ok(band(), 'they stand there');
+  const loud: SimEvent[] = [];
+  for (let k = 0; k < 12; k++) loud.push(...run(g, 0.1, { at: [at, far], buttons: Button.fire }), ...run(g, 0.7, { at: [at, far] }));
+  assert.ok(bolts(loud) > 0, 'now they shoot');
+  run(g, 1, { at: [at, [447.5, -41.2, 64]] });
+  assert.ok(!band() || band()!.phase === 'after' || (band() as { over?: unknown }).over !== undefined, 'it is broken by whoever stands beside them');
+});
+test('nobody shoots from the west bank at whoever beats the drum', () => {
+  const g = start();
+  startAt(g, 'drum');
+  run(g, 2);
+  const v = g.s.army.view, a = g.s.army;
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && a.groups[a.group[i]] === 'nest') assert.equal(v.pose[i], 7);
+});
+
+test('whoever sits in the bus after the drum is shown where to get out, and then the way up', () => {
+  const g = start();
+  startAt(g, 'water');
+  run(g, 0.5);
+  const bus = g.s.vehicles.find((o) => o.tag === 'gate')!, p = g.s.players[0];
+  bus.position = [474.8, g.world.groundHeight(474.8, 96.3, -42), 96.3];
+  p.position = [...bus.position]; p.vehicle = bus.id; p.stance = 'driving'; bus.occupants = [p.id];
+  run(g, 0.2);
+  const out = pointer(ctx(g))!, gap = (to: Vec3) => Math.hypot(to[0] - bus.position[0], to[2] - bus.position[2]);
+  assert.ok(gap(out) < 5, `${gap(out)} m from the bus`);
+  p.vehicle = null; p.stance = 'stand'; bus.occupants = [];
+  assert.ok(pointer(ctx(g))![1] > -42 && gap(pointer(ctx(g))!) > 6);
+});
+
+test('two who have stopped on one spot after the rout make room for each other, and nobody else is moved', () => {
+  const g = start(), m = ctx(g).counters;
+  startAt(g, 'water');
+  run(g, 1, { at: LAWN });
+  g.runtime.act({ spawn: { unit: 'levy', at: [470, -41.2, 200], count: 4, group: 'lot', pose: 'spectate' } });
+  run(g, 0.2, { at: LAWN });
+  const a = g.s.army, v = a.view, lot = Array.from({ length: v.count }, (_, i) => i).filter((i) => a.hp[i] > 0 && a.groups[a.group[i]] === 'lot');
+  assert.equal(lot.length, 4);
+  m['bed/rout'] ??= g.s.time;
+  const [i, j, far] = lot;
+  for (const n of [i, j]) { v.x[n] = 470; v.z[n] = 200; v.y[n] = g.world.groundHeight(470, 200, -40); }
+  v.x[far] = 474; v.z[far] = 200; v.y[far] = g.world.groundHeight(474, 200, -40);
+  const was = [v.x[far], v.z[far]];
+  run(g, 1.5, { at: LAWN });
+  assert.ok(Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j]) > 0.3, `${Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j])}`);
+  assert.ok(Math.hypot(v.x[far] - was[0], v.z[far] - was[1]) < 0.05, 'moved');
 });
