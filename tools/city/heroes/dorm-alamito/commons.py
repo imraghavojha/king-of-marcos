@@ -127,3 +127,9 @@ def floorlounge(F, k, style, w=9.0):
         G = P(-1.8, 2.9, 0.15); q = big(n + "g", G, z, k, 2.74, 1.52, 0.76, None, None); q.box((-1.37, -0.76, 0.72), (1.37, 0.76, 0.76), "paint#2f5a6b@0.1"); [q.face([(a, c, 0.763), (d, c, 0.763), (d, e, 0.763), (a, e, 0.763)], R_.WHITE, (0, 0, 1)) for a, c, d, e in ((-1.37, -0.01, 1.37, 0.01), (-1.37, -0.76, 1.37, -0.735), (-1.37, 0.735, 1.37, 0.76))]; q.box((-0.01, -0.85, 0.76), (0.01, 0.85, 0.91), "canvas#e0dfd8@0.1", "z-"); [q.box((s_ * 1.0 - 0.04, -0.6, 0), (s_ * 1.0 + 0.04, 0.6, 0.72), R_.BLACKMETAL, "z- z+") for s_ in (-1, 1)]; [q.face([(u + 0.08 * math.cos(j), v + 0.08 * math.sin(j), 0.775) for j in range(6)], "paint#9c2a30@0.1", (0, 0, 1)) for u, v in ((-1.0, 0.4), (0.9, -0.2))]
         redsofa(n + "s", P(3.1, 2.7), 1.0, -1.3, 1.3, 4, z, k); r.lowtable(m, P(3.1, 2.7), z, 0.7, 0.5, stuff=k + 1)
     if k % 2: a, c = F(-w / 2 + 0.3, 0.45, z + 2.9), F(w / 2 - 0.3, 0.45, z + 2.9); r.lightstring(m, a, c, 18, k != 5, seed=k, out=F.way(0, 1))
+def stairfloors(g):
+    """Concrete where a stair stands; the boards of the bedrooms stop at its wall."""
+    s_ = -g.side; e = g.W / 2 - T; hole = stairframe(g)
+    for k in range(7):
+        q = well(0, 0, L[k - 1], L[k], SW["wide"], SW["landing"], SW["slope"]) if k else None
+        for v0, v1 in ((C2 + 0.07, e),) if k == 0 else ((C2 + 0.07, C2 + 0.94), (C2 + 0.95 + q[3] + 0.02, e)): rug(g.F, g.st - 1.52, s_ * v0, g.st + 1.5, s_ * v1, L[k], "concrete#9c9a94@0.2") if v1 - v0 > 0.1 else None

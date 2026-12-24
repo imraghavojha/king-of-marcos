@@ -96,7 +96,7 @@ def paintleg(g, s):
     def paint(k, at_):
         u = (g.L(s) if s < 0 else g.pre[0]) - at_ if s < 0 else at_ + g.pre[0]; i = int(max(u, 0) / g.P) + g.shift
         if k == 0: return BASE_
-        band = 0 if k < 3 else 1 if k < 5 else 2; q = (i // 2 * 5 + band * 3 + (3 if s > 0 else 0)) % 8; return RENDERS[(0, 1, 0, 0, 2, 0, 1, 0)[q]]
+        band = 0 if k < 3 else 1 if k < 5 else 2; q = (i // 2 * 5 + band * 3 + (3 if s > 0 else 0)) % 8; return RENDERS[(0, 1, 0, 0, 2, 1, 0, 1)[q]]
     return paint
 def legwall(g, s, ground, mitre=(1, 1), foot=None):
     """The long front of a leg. `ground(i)` gives the opening of module i on the lowest storey; -1 is the piece before the first module."""
@@ -167,7 +167,7 @@ def corridor(g, k, OPEN, first):
         if s != g.side:
             u = g.st if s > 0 else g.long - g.st; a = u - 1.52, u + 1.52; seen.append(a); doors.append({**STAIRDOOR(u + 0.72 - lo)}); q = g.long - 3.44 - 0.9; doors.append(service((q if s > 0 else g.long - q) - lo))
             for n_, e in (("i", g.st - 1.55), ("o", g.long - T - 0.02)):
-                if n_ == "i": r.wall(f"{g.name}sh{k}", g.F(e, -g.side * (C2 + 0.07)), g.F(e, -g.side * (g.W / 2 - T)), z, hi, k, left=1 if g.side < 0 else 0, right=0 if g.side < 0 else 1)
+                if n_ == "i": r.wall(f"{g.name}sh{k}", g.F(e, -g.side * (C2 + 0.07)), g.F(e, -g.side * (g.W / 2 - T)), z, hi, k, left=1 if g.side > 0 else 0, right=0 if g.side > 0 else 1)
         inner = lambda x, y, seen=seen, H=H: 1 if any(p - 0.02 < (x - H.x) * H.c + (y - H.y) * H.s < q + 0.02 for p, q in seen) else 0
         r.wall(f"{g.name}w{k}{'l' if s > 0 else 'r'}", H(lo, 0), H(hi_u, 0), z, hi, k, doors, left=inner)
     for (s, i), st in OPEN.items():
@@ -200,10 +200,10 @@ def dressroom(G, P, deep, k, st, i, leg):
         if keep: kit.light((*D(0.35, 0.4), z + 1.35), "#ffd19a", 170, 4.0, "rooms")
         if st in "lh" and q == 0 or (st == "b" and (i + q) % 4 == 0): r.poster(m, by(G, u - 0.02 if q == 0 else u + 0.02, deep - 1.2, way), z + 1.35, seed=i + q)
     r.dresser(m, by(G, 2.35, VB + 0.08, "v+"), z, 2 if st == "h" else 0, maple, i)
-    if deep > 6.0 and not lone and st != "s": r.dresser(m, by(G, 0.09, VB + 0.55, "u+"), z, 0, maple, i + 1)
+    if deep > 6.0 and not lone and st not in "sl": r.dresser(m, by(G, 0.09, VB + 0.55, "u+"), z, 0, maple, i + 1)
     if st in "lh" or i % 5 == 0: r.lightstring(m, G(0.1, deep - 0.03, z + 2.9), G(P - 0.1, deep - 0.03, z + 2.9), 10, st == "l", seed=i, fallen=st == "h", out=G.way(0, -1))
     if st == "h": r.suitcase(m, turned(G, P / 2, deep - 1.6, rnd.uniform(-0.5, 0.5)), z, True, i) if i % 2 else r.heap(m, turned(G, P / 2, deep - 1.5), z, i, 3); r.carton(m, by(G, P - 0.12, VB + 0.45, "u-"), z, open_=True, fill=R_.CLOTHS[i % 6])
-    if st == "l": r.flat(m, G, 1.1, deep - 2.3, 2.3, deep - 0.5, z + 0.006, ("carpet#6d4a3c@0.2", "carpet#5e6d58@0.2")[i % 2]); r.fridge(m, by(G, 0.09, 1.95, "u+"), z)
+    if st == "l": r.flat(m, G, 1.1, deep - 2.3, 2.3, deep - 0.5, z + 0.006, ("carpet#6d4a3c@0.2", "carpet#5e6d58@0.2")[i % 2]); r.fridge(m, by(G, 0.09, VB + 0.45, "u+"), z)
     if st == "b" and i % 4 == 1: r.carton(m, by(G, 0.12, VB + 0.2 if lone else deep - 3.6, "u+"), z) if lone else None
     F = turned(G, P / 2, deep - 2.0); flatlamp(F, k, 0.5, 0.5)
     if st in "lh" or i % 3 == 0: kit.light((F.x, F.y, HI[k] - 0.5), "#ffeccf", 380 if st != "b" else 220, 6.0, "rooms")

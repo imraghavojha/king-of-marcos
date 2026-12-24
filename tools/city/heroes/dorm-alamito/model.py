@@ -44,7 +44,7 @@ ring_ = [B.F(5, -W_ / 2), B0, Q3, P4, P5, P6, P7, A.F(5, W_ / 2)]; mt = [bend(*r
 wall("m0", B0, Q3, range(7), lambda k, n: cut(n), (mt[0], mt[1]), bf, dark); wall("m1", Q3, P4, range(7), lambda k, n: one_(n, wide(2.75, 3.2 if k == 0 else 2.4, 0.1 if k == 0 else 0.3)), (mt[1], mt[2]), bf, dark); wall("m2", P4, P5, range(7), lambda k, n: cut(n), (mt[2], mt[3]), bf, dark); wall("m3", P5, P6, range(7), big3, (mt[3], mt[4]), bf, dark); wall("m4", P6, P7, range(7), lambda k, n: cut(n), (mt[4], mt[5]), bf, dark)
 for tag, p, q in (("m5", P1, E1), ("m6", E2, P2)): wall(tag, p, q, range(7), lambda k, n: cut(n), (bend(A.F(5, -W_ / 2), P1, E1), -1) if tag == "m5" else (-1, bend(E2, P2, B.F(5, W_ / 2))), foot(P1, P2), lambda k, s_: BASE_ if k == 0 else RENDERS[0])
 tower(); core()
-for g in LEGS: legfloors(g); legstairs(g); rooftops(g)
+for g in LEGS: legfloors(g); legstairs(g); rooftops(g); stairfloors(g)
 for k, z in enumerate(LV): sheet(lab.Frame(), f"mf{k}", MID, z, k, PINK if k == 7 else TILE if k == 0 else CARPET, CEIL if k else None, step=6.0, **(dict(thick=0.5) if k == 0 else dict(kind="roof", build="steelDeck") if k == 7 else {}))
 
 FIRST = {A: {1: 3, -1: 2}, B: {1: 2, -1: 3}}  # modules of the ground floor next to the bend that are common rooms

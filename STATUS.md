@@ -1,6 +1,13 @@
 state: ready
-step: San Jacinto Hall (dorm-san-jacinto) is ready. Alamito and Cibolo are next, in that order; each will be reported here. McCoy is finished.
+step: Alamito Hall (dorm-alamito) is ready, San Jacinto Hall was before it. Cibolo is next and will be reported here. McCoy is finished.
 ## Take over
+### Alamito Hall (new)
+`tools/city/heroes/dorm-alamito/`: everything in the folder. `python3 tools/city/heroes/dorm-alamito/model.py` makes the model. It needs `dorm-san-jacinto/rooms.py` beside it (beds, desks, doors). `NOTES.md` says what is measured and what is guessed.
+- Outside: two wings that meet at 41 degrees, blocks of white, light grey and mid grey, black windows 1.2 by 1.8, the entrance on the court side between two grey boxes with a stack of dark glass and a flat white canopy, pink-red roofs with grey strips.
+- What one remembers: the lobby. A forest of light tubes over a bow of pale birch, a wall of glass behind it, and next door the red bow of the sofa under the word STAY.
+- Inside: seven floors of corridor, 92 rooms that open (stripped, packed in a hurry, lived in, soldiers), always in pairs with the baths between them; kitchen with two steel hoods and the white stone; laundry; post room; a lounge behind glass on every floor; three stairs, one of them up to the roof.
+- `hero.json` has `clear` now. Origin and turn are the old ones.
+### San Jacinto Hall
 `tools/city/heroes/dorm-san-jacinto/`: everything in the folder. `python3 tools/city/heroes/dorm-san-jacinto/model.py` makes the model; the old `model.mjs` only calls it now, so older build lists keep working. `NOTES.md` says what is measured and what is guessed.
 - Outside: the surveyed bays, render over a stone ground floor, arcade, porch, tower with the lantern, hip roofs that cut into each other as on the aerial picture. The aerial picture also shows a big square roof in the court, joined to the front: that is the hall now.
 - What one remembers: the hall. A tree nobody took down, the luggage nobody could carry, and a board where everyone who leaves hangs a brass tag from HERE to AWAY. Nine tags still say HERE. The army has nailed its own list under it.
@@ -8,15 +15,34 @@ step: San Jacinto Hall (dorm-san-jacinto) is ready. Alamito and Cibolo are next,
 - The common room that existed is kept piece by piece (`common.bin`), at its old height; its fake window panes are left as they were.
 - `hero.json` has `clear` now. Origin and turn are the old ones, so the mirrors in `dorm-kit/reflections.mjs` still fit.
 ## Tested
-Here, on this machine:
+Here, on this machine. Alamito:
+- `try.sh dorm-alamito`: 4136 panels, near 29,309, inside 107,049, far 806. Its two notes are explained in `NOTES.md` (the grey boxes are 1.6 m over the survey's ridge; inner walls stand on the floor slab).
+- `walk.sh dorm-alamito -5,18,1.6`: all 287 named places reached, with and without the set `occupied`.
+- `ways.sh`: one bath of each pair, the roof and rooms 8 and 9 on level 2 have one way; everything else has two. In 8 and 9 the second way is there too, but the test's grid of 0.25 m misses the door.
+- `supports.ts dorm-alamito 5.1`: no single piece costs more than 16 others; with the ground storey gone nothing above stays up.
+- The same model came out of two runs.
+San Jacinto:
 - `try.sh dorm-san-jacinto`: 5089 panels, near 59,746, inside 152,031, far 2,027. Inside is above the budget of 120k and above Ingram (146,630). It says the building is 4 m taller than the survey: that is the lantern.
 - `walk.sh dorm-san-jacinto 0,-26,0.3`: all 237 named places reached, with and without the set `occupied`.
 - `ways.sh` (new, in the folder, for any hero): only bedrooms have one door; everything else has two ways round.
 - `supports.ts` (in the folder, takes a slug): no single piece costs more than 3 others; with the ground storey gone nothing above stays up.
 - The same model came out of two runs.
-- Not done: the game itself was never started, no frame rate, no night light, no mission. I looked with a small renderer of my own (flat colours, no lamps). `settle.mjs` was not run. `sim` tests and types were not run again since McCoy; nothing outside hero folders has changed.
+- Not done, for both halls: the game itself was never started, no frame rate, no night light, no mission. I looked with a small renderer of my own (flat colours, no lamps). `settle.mjs` was not run. `sim` tests and types were not run again since McCoy; nothing outside hero folders has changed.
 ## Pictures, please
-World metres, camera then target. Clear weather. San Jacinto:
+World metres, camera then target. Clear weather. Alamito:
+1. Entrance and canopy from the square, 16:00: (-320.7, 7.6, -129.8), (-310.1, 8.7, -150.6)
+2. Whole building from over the court, 10:00: (-346.5, 43.7, -98.8), (-305.8, 15.7, -153.3)
+3. Glass front of the bend from the street side, 22:00: (-258.7, 7.2, -174.0), (-296.0, 10.7, -162.7)
+4. West steps, 16:00: (-262.5, 5.3, -102.8), (-275.0, 3.7, -105.7)
+5. Lobby from the door, 22:00: (-307.4, 6.2, -151.8), (-298.1, 5.6, -161.9)
+6. Lounge under the tubes, 22:00: (-292.9, 6.2, -141.8), (-291.0, 5.8, -150.3)
+7. Kitchen, 22:00: (-312.1, 6.2, -162.4), (-316.6, 5.8, -170.7)
+8. Laundry, 22:00: (-315.0, 6.2, -162.7), (-317.2, 5.5, -157.9)
+9. Corridor on level 2, 22:00: (-296.5, 10.4, -146.0), (-288.7, 10.1, -129.8)
+10. Floor lounge on level 2, 22:00: (-307.6, 10.4, -160.0), (-295.9, 9.8, -159.9)
+What to look for: are the three greys too far apart or too close, does the lobby glow at night from the street, is the maroon too dark, are the corridors light enough.
+
+San Jacinto:
 1. Front, porch and tower, 16:00: (-466.8, 1.3, 212.2), (-484.0, 6.3, 256.5)
 2. Whole building from the air, 10:00: (-432.2, 42.3, 188.4), (-479.7, 2.3, 283.2)
 3. West steps, down in the lane, 16:00: (-411.7, -5.3, 302.5), (-434.6, 0.8, 286.0)
