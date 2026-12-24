@@ -1,15 +1,20 @@
 state: ready
-step: **south-admissions is ready** (c39932 with c27014, set `occupied`). Commons, Jones and Education stand unchanged since the second round. Next, in progress: south-chill-plant, then the rooms of quad-academic, quad-nueces, quad-brazos.
+step: **south-chill-plant is ready** (c29478 with c40160, set `occupied`), and **south-admissions is ready** (c39932 with c27014, set `occupied`). Commons, Jones and Education stand unchanged since the second round. Next, in progress: the rooms of quad-academic, quad-nueces, quad-brazos.
 ## Take over
 `tools/city/heroes/landmark-commons/`: `model.py` (structure, places), `outside.py`, `dress.py` (inside and the army), `pieces.py` (shared by all three buildings), `hero.json`, `ground.json`, `lights.json`, `PLACES.md`, `NOTES.md`. Build: `python3 tools/city/heroes/landmark-commons/model.py`, then `hero.ts build`.
 `hero.json` of Commons was turned by half a turn: +y is now the real front, toward the Quad.
 `tools/city/heroes/landmark-jones/` and `tools/city/heroes/landmark-education/`: the same files, on `landmark-commons/pieces.py`.
 `cuts` in all three `hero.json` are written by `model.py`. They now hold many small squares: the terrain grid is 2 m wide, and a cut that ends at the wall leaves earth sloping into the room. Take the new cuts together with the new models, not one without the other.
 `clear` in all three `hero.json` is written by `model.py` too (`P.clear`): paving, steps, decks and 2.5 m before each door. Planting beds are left out.
-`tools/city/heroes/south-admissions/`: the same files, and `mini.json`, the campus at 1:200 boiled down from the game's own map for the model on the table. `landmark-commons/pieces.py` gained one method (`Turned.text`); nothing in the three older buildings uses it.
+`tools/city/heroes/south-admissions/`: the same files, and `mini.json`, the campus at 1:200 boiled down from the game's own map for the model on the table. `landmark-commons/pieces.py` gained `Turned.text` and `down`; nothing in the three older buildings uses them.
+`tools/city/heroes/south-chill-plant/`: the same files. Take `pieces.py`, South Admissions and South Chill Plant together: both now use `down` from there.
 ## South Admissions
 There is no photo, so nearly everything but outline, heights, roof shapes and ground is guessed; `NOTES.md` lists which is which. House: stripped lobby, model of the campus under its plastic, brochures on pallets, in the bath and down the chute into the skip in front. Annex: call room, copy room, mail room knee-deep in leaflets. With `occupied` the king recruits in the lobby and the generals use the model as a war table.
-675 panels, 38,351 triangles outside, 58,727 inside, 242 far. Walked with and without `occupied`: every place reached, every room by two routes; only the balcony has a single door. 33 doorways without a slot. Earth above the floor: none inside, 1.2 % of one cut at the annex's entrance paving, at most 0.34 m. Collapse: 63 ground-storey walls gone bring down 127 more panels; five annex columns 13; the whole south wall 7. `stage.ts` says 279 panels still stand with the ground storey gone: it leaves floors standing, and the walls rest on them.
+675 panels, 38,351 triangles outside, 58,595 inside, 242 far. Walked with and without `occupied`: every place reached, every room by two routes; only the balcony has a single door. 33 doorways without a slot. Earth above the floor: none inside, 1.2 % of one cut at the annex's entrance paving, at most 0.34 m. Collapse: 63 ground-storey walls gone bring down 127 more panels; five annex columns 13; the whole south wall 7. `stage.ts` says 279 panels still stand with the ground storey gone: it leaves floors standing, and the walls rest on them.
+## South Chill Plant
+No photo of the front, so the street sides and the whole inside are guessed; outline, heights and roofs follow survey and aerial picture (`NOTES.md`). Machine hall two floors high with four chillers, mains with blue and red bands, gallery and control room; a wing with workshop, water treatment, lockers, switch room and batteries; three cooling towers one can walk into, two of them raining, the middle one stripped; a fenced yard with two transformers. With `occupied` the hall is frozen over and serves as the king's larder.
+843 panels, 41,951 triangles outside, 84,418 inside, 208 far. Walked with and without `occupied`: every place reached by two routes. 78 doorways, no slot a person fits into. Earth above the floor: 0.2 % of the cut, at most 0.22 m, outdoors. Collapse: one hall column brings down nothing, all three 33 more; the south wall of the hall 43; the west wall of the towers 41; all ground-storey walls 327.
+The pools are only a picture of water, ankle-deep; the ice does not make anybody slip.
 ## Changed after the first pictures
 - Commons: the travertine texture is gone. Plain soft stone with thin, uneven joints, faint streaks and more dirt below the balcony and the sills, the render lighter. Jones's lower storey has the same stone.
 - One of the two banner lamps before the arch lost its banner: it hung in front of the arch.
@@ -129,6 +134,26 @@ South Admissions at night with `occupied`:
 - lobby2: -355.4, -12.9, 329.9 -> -350.0, -13.9, 322.9
 - war table: -357.6, -12.6, 330.5 -> -363.1, -14.1, 326.5
 - press: -395.0, -8.5, 367.4 -> -401.9, -10.4, 374.8
+South Chill Plant (c29478, c40160), noon and dusk:
+- west front: -168.8, -24.6, 380.3 -> -142.9, -22.3, 377.4
+- yard and pipes: -140.8, -25.3, 386.1 -> -127.0, -23.3, 384.1
+- transformers: -126.2, -24.9, 380.3 -> -119.8, -25.3, 385.0
+- towers from the west: -131.9, -25.5, 393.6 -> -123.0, -21.3, 394.6
+- corner on University Drive: -112.8, -26.3, 420.8 -> -113.6, -20.3, 405.9
+- north alley: -132.5, -26.4, 353.9 -> -130.3, -23.3, 368.7
+- fan deck: -115.6, -17.0, 405.2 -> -121.1, -18.3, 389.3
+South Chill Plant inside, by day without the set:
+- control room: -124.0, -21.0, 368.5 -> -119.5, -22.0, 374.4
+- water treatment: -117.0, -24.8, 386.2 -> -110.6, -25.9, 392.3
+- switch room: -118.4, -17.0, 376.3 -> -113.0, -17.8, 383.0
+- loft: -123.8, -16.8, 378.2 -> -136.8, -18.3, 372.4
+- rain in tower 1: -117.7, -25.1, 400.3 -> -120.5, -26.1, 405.8
+- stripped tower 2: -118.7, -25.1, 393.8 -> -121.5, -24.9, 399.3
+- tower alley: -118.3, -25.0, 387.3 -> -116.2, -25.5, 402.7
+South Chill Plant at night with `occupied`:
+- frozen hall: -141.9, -24.9, 378.6 -> -129.6, -25.1, 372.9
+- hall from the east: -124.4, -24.9, 375.2 -> -137.5, -24.7, 374.5
+- meat lane: -125.5, -25.2, 369.3 -> -138.0, -24.7, 371.4
 ## Needs from others
 - **`tests/sim/slabs.test.ts` fails in `build` itself** (`ed2a0a7`, clean checkout without my folders): all three tests, "somebody who stands still is hit", "0 ticks held on", "one who holds on grabs a player". Whoever owns mission 9's falling slabs. Everything else in `tests/sim` passes.
 - **Curtains, `src/client/world/buildings/material.ts`, `makeGlass`.** There is no kind for offices, and a building's author cannot choose one: the kind comes from the number of the panel. My panes now carry the mark `!1` (`glass#93a4ad!1`), which today changes nothing. **Until these two edits are in, the red and blue curtains stay.**
@@ -136,7 +161,7 @@ South Admissions at night with `occupied`:
   2. in the same statement `cloth = step(0.42, kind).mul(shop.oneMinus())` becomes `cloth = step(0.42, kind).mul(shop.oneMinus()).mul(office.oneMinus())`
 
   Marked panes then have off-white blinds (about 6 in 10) or nothing. No other building uses the mark, so none changes; any other hero can use it. `tsc` is clean with it; the shader itself was not run, there is no graphics chip here.
-- `docs/CAMPUS.md`: rows Commons, Jones Dining, Education and Admissions can say "done, inside and outside, set occupied" (I do not touch that file).
+- `docs/CAMPUS.md`: rows Commons, Jones Dining, Education, Admissions and South Chill Plant can say "done, inside and outside, set occupied" (I do not touch that file).
 - Whoever owns `cutGround` in `src/shared/city-load.ts` or Ingram: the 2 m grid leaves earth inside other cut rooms too. Measured in Ingram: 1.4 to 5.7 % of the cut area lies above the floor, at worst 5.57 m. `P.dig` and `P.beds` in `landmark-commons/pieces.py` solve it from the building's side.
 ## Open
-Still to build: south-chill-plant, then the rooms of the three quad buildings. Worth a look in the game: the pictures above, frame rate in Education's lecture hall and library, the corner of the west porch.
+Still to do: the rooms of the three quad buildings. Worth a look in the game: the pictures above, frame rate in Education's lecture hall and library, the corner of the west porch.

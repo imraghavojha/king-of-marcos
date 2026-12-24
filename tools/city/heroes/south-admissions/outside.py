@@ -2,6 +2,7 @@
 import math
 
 import pieces as P
+from pieces import down
 from lab import *  # noqa: F401,F403
 from roofs import downpipes
 
@@ -55,15 +56,6 @@ def carton(m, x, y, z, w=0.42, d=0.32, h=0.3, turn=0.0, k=0, open_=False):
         for q in (-1, 1): [t.face([(q * a, -e, h), (q * a, e, h), (q * (a + 0.11), e * 0.96, h + 0.07), (q * (a + 0.11), -e * 0.96, h + 0.07)], c, (0, 0, n)) for n in (1, -1)]; [t.face([(-a, q * e, h), (a, q * e, h), (a * 0.96, q * (e + 0.09), h - 0.06), (-a * 0.96, q * (e + 0.09), h - 0.06)], c, (0, q * n, n)) for n in (1, -1)]
     else: t.face([(-a, -0.025, h + 0.003), (a, -0.025, h + 0.003), (a, 0.025, h + 0.003), (-a, 0.025, h + 0.003)], "paint#c9b27c@0.1", (0, 0, 1))
     if k % 2 == 0: t.face([(-0.09, -e - 0.004, h * 0.4), (0.09, -e - 0.004, h * 0.4), (0.09, -e - 0.004, h * 0.8), (-0.09, -e - 0.004, h * 0.8)], "paint#e9e4d4@0.1", (0, -1, 0))
-
-
-def down(s, land, x, y, dx, dy, z, wide, tone=CONC, rails=0.0, deep=0.4):
-    """Steps from the edge (x, y) of a level z to the ground that way, up or down, as many as it takes."""
-    run = 0.6
-    for _ in range(6): g = land(x + dx * run, y + dy * run); n = max(1, round(abs(z - g) / 0.16)); run = max(0.35, 0.33 * n)
-    if abs(z - g) < 0.1: return
-    foot, head = ((x + dx * run, y + dy * run, g), (x, y, z)) if g < z else ((x, y, z), (x + dx * run, y + dy * run, g)); s.steps(foot, head, wide, n + 1, tone, deep=deep)
-    if rails: [s.pipe_rail((foot[0] - dy * o * rails, foot[1] + dx * o * rails, foot[2]), (head[0] - dy * o * rails, head[1] + dx * o * rails, head[2])) for o in (-1, 1)]
 
 
 def chimney(g):

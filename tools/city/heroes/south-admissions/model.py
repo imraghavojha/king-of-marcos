@@ -114,7 +114,8 @@ b.stairs("st1", (5.16, 2.7, G), (5.16, -2.1, U), 1.4, 0, **RL); b.stairs("st2", 
 b.rail("rail.u1", (4.36, -2.1), (4.36, 2.45), U, 1, 1.0, WOODEN); b.rail("rail.a1", (4.36, -1.95), (4.36, 2.5), A, 2, 0.95, WOODEN); b.rail("rail.a2", (4.36, 2.54), (5.9, 2.54), A, 2, 0.95, WOODEN); [b.newel(b.on(4.2, y, z), (4.36, y, z), 1.12, "planks#5a3a24@0.2") for y, z in ((-2.14, U), (2.5, U), (2.54, A), (-1.98, A))]; b.newel(b.on(4.3, 2.9, G), (4.5, 2.84, G), 1.2, "planks#5a3a24@0.2")
 
 # ---- Walls and posts that carry the upper floor.
-D = lambda at_, wide=1.2, high=2.15, leaf="open", **m: dict(at=at_, wide=wide, high=high, leaf=leaf, **m)
+D = lambda at_, wide=1.2, high=2.15, leaf="open", **m: dict(at=at_, wide=wide, high=high, leaf=leaf, **{"inset": "planks#55371f@0.3", **m})
+DA = lambda *a, **m: D(*a, **{"panels": "slim", **m})
 wall = lambda name, a, c, z0, z1, st, doors=(), t=0.16, look=LOOK, kind="partition", **m: b.partition(name, a, c, z0, z1, st, doors, t, looks=look, kind=kind, **m)
 UG, AG = U - 0.25, A - 0.2
 wall("h1", (5.97, S + 0.35), (5.97, N - 0.35), G, UG, 0, [D(3.4, 1.3), D(13.2, 1.3, leaf=None)], kind="wall"); wall("h2", (6.05, 0.6), (E - 0.35, 0.6), G, UG, 0, [D(3.2)])
@@ -148,10 +149,10 @@ inner(-63.25, -9.9, -51.1, -5.0, LINO, "fa"); inner(-63.25, -5.0, -57.1, -3.65, 
 inner(-59.95, -32.95, -42.95, -29.45, MAIL, "fg"); inner(-59.95, -34.45, -46.65, -32.95, MAIL, "fh"); inner(-60.95, -38.35, -45.35, -34.45, MAIL, "fi")
 pieces(kit, b, "ra", ANNEX, R, 0.3, "steelDeck", 1, WHITE, "ceilingTile#dcdad0@0.3", step=4.6, kind="roof", shown=True); kit.slab("porch.roof", -57.1, -5.0, -54.0, -3.6, R, 0.25, "steelDeck", 1, WHITE, "paint#e2dfd4@0.3", kind="roof", inside=False, edge="paint#e2dfd4@0.3", supports="aq.0.0,ap.0.0")
 RA = R - 0.3
-wall("c0", (-62.98, -10.0), (-51.35, -10.0), Q, RA, 0, [D(3.6), D(6.05, 1.5, 2.4, leaf=None), D(10.0)], look=OFFICE); wall("c1", (-57.9, -21.0), (-57.9, -10.08), Q, RA, 0, [D(2.6), D(8.4)], look=OFFICE); wall("c2", (-56.0, -21.0), (-56.0, -10.08), Q, RA, 0, [D(2.6, leaf=None), D(8.4)], look=OFFICE)
-wall("c3", (-62.98, -15.6), (-57.98, -15.6), Q, RA, 0, [D(1.4)], look=OFFICE); wall("c4", (-55.92, -15.6), (-51.35, -15.6), Q, RA, 0, [D(3.6)], look=OFFICE); wall("c5", (-62.98, -21.08), (-57.82, -21.08), Q, RA, 0, [D(4.2)], look=OFFICE); wall("c6", (-56.08, -21.08), (-48.8, -21.08), Q, RA, 0, look=OFFICE)
+wall("c0", (-62.98, -10.0), (-51.35, -10.0), Q, RA, 0, [DA(3.6), DA(6.05, 1.5, 2.4, leaf=None), DA(10.0)], look=OFFICE); wall("c1", (-57.9, -21.0), (-57.9, -10.08), Q, RA, 0, [DA(2.6), DA(8.4)], look=OFFICE); wall("c2", (-56.0, -21.0), (-56.0, -10.08), Q, RA, 0, [DA(2.6, leaf=None), DA(8.4)], look=OFFICE)
+wall("c3", (-62.98, -15.6), (-57.98, -15.6), Q, RA, 0, [DA(1.4)], look=OFFICE); wall("c4", (-55.92, -15.6), (-51.35, -15.6), Q, RA, 0, [DA(3.6)], look=OFFICE); wall("c5", (-62.98, -21.08), (-57.82, -21.08), Q, RA, 0, [DA(4.2)], look=OFFICE); wall("c6", (-56.08, -21.08), (-48.8, -21.08), Q, RA, 0, look=OFFICE)
 RAWL = Looks("block#b9b4a5@0.35", None, None, "paint#6a6d6c@0.3", "paint#6b5a3a@0.3", None)
-wall("d0", (-59.7, -29.6), (-43.2, -29.6), Q, RA, 0, [D(4.0, 1.8, 2.5, leaf=None), D(13.6)], look=RAWL, build="block", kind="wall", t=0.2); wall("d1", (-48.6, -29.5), (-48.6, -24.1), Q, RA, 0, [D(3.4)], look=OFFICE)
+wall("d0", (-59.7, -29.6), (-43.2, -29.6), Q, RA, 0, [DA(4.0, 1.8, 2.5, leaf=None), DA(13.6)], look=RAWL, build="block", kind="wall", t=0.2); wall("d1", (-48.6, -29.5), (-48.6, -24.1), Q, RA, 0, [DA(3.4)], look=OFFICE)
 for i, (x, y) in enumerate(((-57.0, -25.3), (-52.4, -25.3), (-57.0, -34.0), (-52.4, -34.0), (-48.0, -34.0))): post(f"acol.{i}", x, y, Q, RA, 0, 0.2, "steel#8d9290@0.3", "steelColumn", False)
 
 # ---- Places.

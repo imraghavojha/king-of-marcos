@@ -680,6 +680,15 @@ def far_away(h, *shells, also=()):
 ROCK = ("granite#b9ae98@0.5", "granite#a39a88@0.5", "granite#c9bfa9@0.45")
 
 
+def down(s, land, x, y, dx, dy, z, wide, tone="concrete#a9a294@0.45", rails=0.0, deep=0.4):
+    """Steps from the edge (x, y) of a level z to the ground that way, up or down, as many as it takes."""
+    run = 0.6
+    for _ in range(6): g = land(x + dx * run, y + dy * run); n = max(1, round(abs(z - g) / 0.16)); run = max(0.35, 0.33 * n)
+    if abs(z - g) < 0.1: return
+    foot, head = ((x + dx * run, y + dy * run, g), (x, y, z)) if g < z else ((x, y, z), (x + dx * run, y + dy * run, g)); s.steps(foot, head, wide, n + 1, tone, deep=deep)
+    if rails: [s.pipe_rail((foot[0] - dy * o * rails, foot[1] + dx * o * rails, foot[2]), (head[0] - dy * o * rails, head[1] + dx * o * rails, head[2])) for o in (-1, 1)]
+
+
 def rock(m, x, y, z, r, seed, flat=0.55):
     """A rounded field stone, five sides by three rings."""
     import random
