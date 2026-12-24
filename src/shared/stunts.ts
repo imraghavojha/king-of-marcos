@@ -198,6 +198,8 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
       if (s.u >= l.length) Object.assign(s, { kind: 'rise', t: 0, n: RISE });
       return true;
     }
+    // Still in the seat he has no room to turn round and aim.
+    if (s.u < 1.2 && course.def.pieces?.some((o) => o.aboard === def.id)) p.aiming = false;
     const at = along(l.points, l.along, s.u), into = Math.hypot(l.out[0], l.out[1]) > 0 ? -(wish.x * l.out[0] + wish.z * l.out[1]) : 0;
     const drive = wish.x * at.dir[0] + wish.z * at.dir[2] + into * Math.abs(at.dir[1]) * (at.dir[1] < 0 ? -1 : 1);
     if (kind === 'climb' && s.t > 6) {

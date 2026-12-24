@@ -59,35 +59,35 @@ export const quietHours: Score = (f) => {
       out = f.has('big/lot'),
       wing = since('wing', 1);
     // The door of building 4, on from the horn. The warmest thing outside.
-    f.put('doorGlass', 'led', LAMP, { size: 3.2, far: 180 });
-    f.light('doorLamp', f.at(LAMP, 0.7, 0, 0.9), 1100, 21, 0xffb056, 180);
+    f.put('doorGlass', 'led', LAMP, { size: 0.55, far: 180 });
+    f.light('doorLamp', front4(0.4, -2.2, 2.7), 3600, 27, 0xffa94e, 180);
     if (!out) {
       // Before: one lamp by the garden door. Then the gas main in the broken corner lights everything that falls.
-      f.light('courtLamp', court(-4.2, 8.4, 3.3), 240 * (1 - broken * 0.7), 13, 0xffb46a);
+      f.light('courtLamp', court(-4.2, 8.4, 3.3), 800 * (1 - broken * 0.7), 15, 0xffb46a);
       if (broken > 0) {
         f.put('cornerFire', 'blaze', court(11.4, 0.6, 7), { size: 2 + 3.5 * broken });
-        f.light('cornerGlow', court(7.4, 5.4, 6.2), 6800 * broken * flicker(0), 36, 0xff7d2c);
+        f.light('cornerGlow', court(7.4, 5.4, 6.2), 19000 * broken * flicker(0), 46, 0xff7d2c);
       }
-      if (since('corner', 4.6) > 0) f.put('wreckFire', 'blaze', court(8.6, 4.4, 1.2), { size: 4.5 * since('corner', 4.6, 1.5) + 0.5 });
+      if (since('corner', 4.6) > 0) f.put('wreckFire', 'blaze', court(11.2, 3, 1.6), { size: 3.2 * since('corner', 4.6, 1.5) + 0.5 });
       // The way out is a cold bright rectangle in a dark wall.
-      if (open > 0) f.light('holeLight', court(-0.7, -1.7, 2.5), 760 * open, 12, 0xdce8ff);
+      if (open > 0) f.light('holeLight', court(-0.7, -1.7, 2.5), 2200 * open, 15, 0xdce8ff);
     }
     // Somebody left his headlights on, straight into the passage and into the dust.
-    if (f.has('big/front') && !wing) f.light('headlights', court(LANE + 0.3, MOUTH - 3.4, 1.1), 3400, 25, 0xfff1da);
+    if (f.has('big/front') && !wing) f.light('headlights', court(LANE + 0.3, MOUTH - 3.4, 1.1), 5200, 28, 0xfff1da);
     if (out) {
       const lit = since('lot', 3.6);
       if (lit > 0) {
         f.put('lotFire', 'blaze', [3602.4, -32, -337.6], { size: 5 * lit });
-        f.light('lotGlow', [3599.6, -28.6, -339.6], 5200 * lit * flicker(2), 38, 0xff7a28, 170);
+        f.light('lotGlow', [3599.6, -28.6, -339.6], 15000 * lit * flicker(2), 50, 0xff7a28, 170);
       }
     }
     // The shutter goes up, and the light of a staircase falls out under it.
     const lift = since('quiet', 2.5, 2.4);
-    if (lift > 0 || act > 1) f.light('hallLight', front4(-3.4, -2.2, 0.7 + 1.5 * (act > 1 ? 1 : lift)), 1500 * (act > 1 ? 1 : lift), 17, 0xffc27a);
+    if (lift > 0 || act > 1) f.light('hallLight', front4(-3.4, -2.2, 0.7 + 1.5 * (act > 1 ? 1 : lift)), 3000 * (act > 1 ? 1 : lift), 20, 0xffc27a);
     if (wing > 0) {
       f.put('wingFireA', 'blaze', court(-5.4, -11.6, 8.4), { size: 6 * wing });
       f.put('wingFireB', 'blaze', court(4.2, -11.6, 5.2), { size: 7 * wing });
-      f.light('wingGlow', court(-1, -21, 7.5), 15000 * wing * flicker(4), 52, 0xff7426, 170);
+      f.light('wingGlow', court(-1, -21, 7.5), 42000 * wing * flicker(4), 78, 0xff7426, 170);
     }
   }
 

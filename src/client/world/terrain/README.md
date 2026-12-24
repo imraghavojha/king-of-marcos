@@ -28,6 +28,8 @@ The classifier uses visible colour and near-infrared reflectance at 0.6 m, exclu
 
 `forecourts.json` is a data-only export of the seven local `layout` traces in the strip kit. That kit imports an already compiled elevation field, so the clean ground build cannot import it. Refresh the export if those parcels change. Use `access.mjs` to test the lane widths against simulation surfaces and kerb heights.
 
+Wet bare soil has real depth on High. `relief.ts` follows the line of sight into the height of the scan, boot prints and clods, 14 steps at most, up to 7.6 m from the camera and only where there is mud. The mesh and the physics stay flat. `sampleGround` takes the flat place as its last argument, so that the size of a pixel is not measured across the edges of a print.
+
 For a cover-only iteration, `sh tools/city/ground/rebuild.sh` stages the map under the private review directory. Check that directory's height file with `check.mjs` and `access.mjs` before running `tools/geo/.venv/bin/python tools/city/ground/publish.py`. This path preserves existing building floor cuts and both texture arrays. Use the full build whenever the terrain survey, grading or scans change.
 
 The following comparison requires the private critic route, the original reference stills, and the geo mosaic. It writes paired views and two survey sheets to `refs/shots/terrain/v4/`.

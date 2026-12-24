@@ -12,11 +12,14 @@ const LIT = [5.9, 7.2] as const;
 
 /** One bulb in a dead string. It turns, it lights once, and then it does not. */
 function bulb(root: T.Group): SetPiece {
-  const glass = new T.MeshStandardMaterial({ color: 0xc4b9aa, roughness: 0.25, emissive: 0xffd9a0, emissiveIntensity: 0 }), brass = new T.MeshStandardMaterial({ color: 0x8a6a32, metalness: 0.9, roughness: 0.4 }), wire = new T.MeshStandardMaterial({ color: 0x14120f, roughness: 0.9 }), dull = new T.MeshStandardMaterial({ color: 0x4a4640, roughness: 0.4 });
+  const glass = new T.MeshStandardNodeMaterial({ color: 0xa9adb0, roughness: 0.04, transparent: true, opacity: 0.3, emissive: 0xffb765, emissiveIntensity: 0 }), coil = new T.MeshStandardNodeMaterial({ color: 0x3a2f26, roughness: 0.5, emissive: 0xffc27a, emissiveIntensity: 0 }), brass = new T.MeshStandardMaterial({ color: 0x8a6a32, metalness: 0.9, roughness: 0.4 }), wire = new T.MeshStandardMaterial({ color: 0x14120f, roughness: 0.9 }), dull = new T.MeshStandardMaterial({ color: 0x4a4640, roughness: 0.4 });
   const set = new T.Group(), turning = new T.Group();
   const add = (to: T.Group, g: T.BufferGeometry, m: T.Material, x: number, y: number, z: number) => { const mesh = new T.Mesh(g, m); mesh.position.set(x, y, z); to.add(mesh); return mesh; };
-  add(turning, new T.SphereGeometry(0.052, 20, 14).scale(1, 1.36, 1), glass, 0, -0.062, 0);
-  add(turning, new T.CylinderGeometry(0.026, 0.026, 0.07, 14), brass, 0, 0.03, 0);
+  add(turning, new T.SphereGeometry(0.052, 36, 26).scale(1, 1.36, 1), glass, 0, -0.062, 0);
+  // The wire inside, on its little glass foot, and the thread of the cap.
+  add(turning, new T.TubeGeometry(new T.CatmullRomCurve3([[-0.012, -0.012, 0], [-0.017, -0.066, 0], [-0.009, -0.088, 0.004], [0, -0.071, 0], [0.009, -0.088, -0.004], [0.017, -0.066, 0], [0.012, -0.012, 0]].map(([x, y, z]) => new T.Vector3(x, y, z))), 48, 0.0011, 6), coil, 0, 0, 0);
+  add(turning, new T.CylinderGeometry(0.006, 0.011, 0.03, 12), wire, 0, -0.008, 0); for (let i = 0; i < 5; i++) add(turning, new T.TorusGeometry(0.0268, 0.0021, 6, 28).rotateX(Math.PI / 2 + 0.05), brass, 0, 0.008 + i * 0.0105, 0);
+  add(turning, new T.CylinderGeometry(0.026, 0.026, 0.07, 28), brass, 0, 0.03, 0);
   add(set, new T.CylinderGeometry(0.036, 0.036, 0.07, 14), wire, 0, 0.085, 0);
   const line = add(set, new T.CylinderGeometry(0.008, 0.008, 9, 6), wire, 0, 0.125, 0);
   line.rotation.z = Math.PI / 2 - 0.03;
@@ -33,8 +36,9 @@ function bulb(root: T.Group): SetPiece {
       turning.rotation.y = turns * 7;
       turning.position.y = -0.035 * (1 - turns);
       set.rotation.x = 0.03 * Math.sin(t * 1.3) + (t > LIT[1] ? 0.16 * Math.sin((t - LIT[1]) * 7) * Math.exp(-(t - LIT[1]) * 1.6) : 0);
-      glass.emissiveIntensity = on * 9;
-      light.intensity = on * 60;
+      // It comes up red, burns, and dies in a flicker.
+      const rise = Math.min(1, Math.max(0, (t - LIT[0]) / 0.16)), tail = t > LIT[1] - 0.35 && t < LIT[1] ? (Math.sin(t * 95) > -0.2 ? 1 : 0.15) : 1, glow = on * rise * tail; coil.emissiveIntensity = glow * 42000 + (t > LIT[1] ? 900 * Math.exp(-(t - LIT[1]) * 7) : 0); glass.emissiveIntensity = glow * 520;
+      light.intensity = glow * 60;
     },
   };
 }

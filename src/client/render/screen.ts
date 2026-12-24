@@ -3,6 +3,7 @@ import { Pass, distanceFromDepth, internalUv, isLit, luma, noiseAt, octDecode, o
 import { farGlow, fogAt, fogDepth, fogGlow, indoors, mistDepth } from './fog.ts';
 import { aboveSkyline, indirectShare, roomShare, wallLight } from './lighting.ts';
 import { eachLight } from './lights.ts';
+import type { Probes } from './probes.ts';
 import type { Quality } from './quality.ts';
 import { Layer, type Cover, type Shadows } from './shadows.ts';
 import { skyMirror, type Sky } from './sky.ts';
@@ -45,7 +46,7 @@ export class Screen {
   private readonly farPass: Pass; private readonly occlusionPass: Pass; private readonly settlePass: Pass; private readonly mirrorPass: Pass | null; private readonly shaftPass: Pass; private readonly softenPass: Pass; private readonly composePass: Pass;
   private readonly gpu: Gpu; private readonly shaftDivide: number; private readonly settles: boolean; private readonly thrifty: boolean; private mirrored = false;
 
-  constructor(gpu: Gpu, quality: Quality, width: number, height: number, sky: Sky, shadows: Shadows, cover: Cover) {
+  constructor(gpu: Gpu, quality: Quality, width: number, height: number, sky: Sky, shadows: Shadows, cover: Cover, probes: Probes) {
     this.gpu = gpu; this.settles = quality.settleOcclusion; this.thrifty = quality.reflectionSteps < 10; this.width = width; this.height = height;
     const rt = this.opaque = target('output', width, height, { depth: true });
     const add = (name: string, format: THREE.PixelFormat, type: THREE.TextureDataType): THREE.Texture => {
@@ -233,7 +234,7 @@ export class Screen {
         last.assign(t);
         const p = frame.cameraPosition.add(unit.mul(t)).toConst(), inside = cover.heightAt(p.xz).greaterThan(p.y.add(0.3)).toConst(), thick = inside.select(environment.roomAir, fogAt(p.y)).toConst();
         const sun = shadows.sunAtPoint(p), open = inside.select(0.15, 1);
-        const source = fogGlow(unit, sun, open).toVar();
+        const source = fogGlow(unit, sun, open).toVar(), shown = inside.select(1, environment.outdoors);
         // Close to a lamp the light changes faster than these few steps can follow, which used to show as dots. The falloff along a
         // straight piece of the ray has an exact average, so use that instead of the value at one point.
         eachLight(p, ({ direction, lux, distance: d }) => {
@@ -244,7 +245,7 @@ export class Screen {
         // The mist is shallower than a step is long, so what lies in between is taken exactly.
         const mist = mistDepth(unit, t).toConst(), more = mist.sub(passed).max(0).toConst(); passed.assign(mist);
         const thin = thick.mul(step).add(inside.select(float(0), more)).negate().exp().toConst();
-        light.addAssign(source.mul(left).mul(thin.oneMinus()));
+        light.addAssign(source.mul(shown).mul(left).mul(thin.oneMinus()));
         left.mulAssign(thin);
       });
       return vec4(light.mul(frame.exposure).min(200), end);
@@ -266,7 +267,7 @@ export class Screen {
       const nothing = gpu.renderer.reversedDepthBuffer ? raw.lessThanEqual(0) : raw.greaterThanEqual(1);
       const distance = distanceFromDepth(raw).toConst(), color = vec3(0).toVar(), length = float(24_000).toVar();
       If(nothing, () => {
-        color.assign(sky.background(unit).mul(frame.exposure).min(300));
+        color.assign(sky.background(unit).mul(frame.exposure).mul(environment.outdoors).min(300));
       }).Else(() => {
         length.assign(distance.mul(along));
         const scene = textureLoad(this.color, pixel).toConst(), n4 = textureLoad(this.normal, pixel).toConst();
@@ -317,6 +318,10 @@ export class Screen {
             color.assign(color.add(instead).max(color.mul(0.35)));
           });
         }
+        // Behind the window it is still night. A step along the surface's own direction tells the outside of a wall from its inside.
+        If(environment.outdoors.lessThan(0.98), () => {
+          color.mulAssign(mix(environment.outdoors, 1, probes.within(frame.cameraPosition.add(unit.mul(length)).add(world.mul(0.2)))));
+        });
       });
       const within = fogDepth(unit, indoors(unit, length.min(REACH), pixelNoise())).toConst();
       const clear = fogDepth(unit, length).sub(within).negate().exp().toConst(), nearClear = fogDepth(unit, length.min(REACH)).sub(within).negate().exp().toConst();
@@ -329,7 +334,7 @@ export class Screen {
         beam.addAssign(vec4(c.rgb.mul(w), w));
       }
       beam.divAssign(beam.a);
-      const beyond = farGlow(unit, float(1)).mul(frame.exposure).mul(nearClear.sub(clear).max(0));
+      const beyond = farGlow(unit, float(1)).mul(frame.exposure).mul(environment.outdoors).mul(nearClear.sub(clear).max(0));
       // Bright sky already contains its own haze, so only ground fog is laid over it.
       const share = nothing.select(environment.fogSky.oneMinus().mul(0.85).add(0.15), float(1));
       color.assign(color.mul(mix(1, clear, share)).add(beyond.add(beam.rgb).mul(share)));

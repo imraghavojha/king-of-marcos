@@ -45,6 +45,10 @@ export function crowdings(n: number) {
     part: new Uint8Array(n),
     /** Ordered to keep four metres from the next man: his number among them, from 1. */
     apart: new Uint8Array(n),
+    /** Until this tick his ears ring: he ducks where he is, hears no order and strikes nobody. */
+    deaf: new Uint32Array(n),
+    /** Until this tick a commander does not let himself be stabbed again. */
+    wary: new Uint32Array(n),
     /** What he wears, two bits for each part. See armour.ts. */
     armour: new Uint8Array(n),
     /** Ordered to watch roofs and windows. */

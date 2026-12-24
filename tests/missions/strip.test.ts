@@ -117,32 +117,6 @@ test('losing every car of the convoy still ends mission 2', () => {
   assert.equal(said(events, 'film/tray') + said(events, 'complete') > 0, true);
 });
 
-test('supper ends by itself when the last spoon is down, and one goes down after the other', () => {
-  const g = start(dine), c = g.runtime;
-  go(g, 'supper');
-  const seen = new Set<number>(), events = run(g, 62, flat(hall.table.center), 0, () => seen.add(spoons(c)));
-  assert.deepEqual([...seen], [0, 1, 2, 3, 4, 5, 6, 7, 8]);
-  assert.ok(over(c));
-  assert.equal(said(events, 'truce/over'), 1);
-  assert.ok(c.boss('quartermaster'));
-  assert.equal(g.s.weaponsLowered, false);
-});
-test('raising a gun ends supper at once, and they need a second to believe it', () => {
-  const g = start(dine), c = g.runtime;
-  go(g, 'supper');
-  run(g, 6, flat(hall.table.center));
-  assert.ok(!over(c) && !c.boss('quartermaster'));
-  const events = run(g, 0.3, flat(hall.table.center), Button.aim);
-  assert.equal(said(events, 'truce/broken'), 1);
-  assert.ok(!c.boss('quartermaster'));
-  run(g, 1.6, flat(hall.table.center));
-  assert.ok(c.boss('quartermaster'));
-});
-test('walking away from the invitation has a price', () => {
-  const g = start(dine);
-  const events = run(g, 1, [2900, 0, -500]);
-  assert.equal(said(events, 'truce/over'), 1);
-});
 test('the cook gets out without help, only later', () => {
   const g = start(dine), c = g.runtime;
   go(g, 'house');

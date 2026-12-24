@@ -106,7 +106,14 @@ export const areas: Record<string, Area> = {
   lane3: { center: [3587.6, -32, -340], radius: 4 },
   lane4: { center: [3586.4, -32.1, -352], radius: 4 },
   lane5: { center: [3585.4, -32.2, -363], radius: 4 },
-  // Behind the steel door of building 4.
+  // Three ways from the shutter to the office. Through building 4, over the pool deck, around the north.
+  four: { center: [3559, -31.94, -372], radius: 9, height: 1.8 },
+  deck4: { center: [3558, -32.15, -340], radius: 11 },
+  north: { center: [3568, -32.23, -410], radius: 13 },
+  northBack: { center: [3547, -32.3, -393], radius: 8 },
+  hurt: { center: [3552, -31.94, -376.5], radius: 2, height: 1.8 },
+  homesick: { center: [3545, -31.94, -372], radius: 1.2, height: 1.8 },
+  // Behind the shutter of building 4.
   hall: { center: [3583.6, -32, -370], radius: 3 },
   tv: { center: [3520.2, -25.36, -295.6], radius: 3.2, height: 1.4 },
   // Far down Aquarena, where the interstate crosses it.

@@ -111,7 +111,12 @@ for (const id of ids) {
         const fine = index, tries = [[0.03, ['Prune']], [0.08, ['Prune']], [0.2, ['Prune']], [0.5, []], [1, []]].map(([error, flags]) => MeshoptSimplifier.simplifyWithAttributes(index, position, 3, traits, 6, [0.6, 0.6, 0.6, 0.3, 0.3, 0.3], null, want, error, flags)[0]);
         tries.push(MeshoptSimplifier.simplifySloppy(index, position, 3, null, want, 1)[0]);
         const cost = tries.map((x, i) => Math.abs(Math.log(Math.max(x.length, 3) / want)) + (i === 5 ? 0.45 : 0) + (name === 'body' ? Math.max(0, 0.45 - kept(fine, x, position, joints, weights)) * 12 : 0)); index = tries[cost.indexOf(Math.min(...cost))];
-      } else if (want < index.length) [index] = MeshoptSimplifier.simplifyWithAttributes(index, position, 3, traits, 6, [0.6, 0.6, 0.6, 0.3, 0.3, 0.3], null, want, [0.02, 0.05][level], []);
+      } else if (want < index.length) {
+        // Collars are what a face is framed by, so what lies round the neck is thinned out by itself, and less.
+        const near = [], rest = [], around = (i) => kind === 0 && name === 'body' && position[i * 3 + 1] > 1.42 && Math.abs(position[i * 3]) < 0.17; for (let i = 0; i < index.length; i += 3) (around(index[i]) && around(index[i + 1]) && around(index[i + 2]) ? near : rest).push(index[i], index[i + 1], index[i + 2]);
+        const thin = (part, wanted) => wanted >= part.length ? new Uint32Array(part) : MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(part), position, 3, traits, 6, [0.6, 0.6, 0.6, 0.3, 0.3, 0.3], null, Math.floor(wanted / 3) * 3, [0.02, 0.05][level], near.length ? ['LockBorder'] : [])[0];
+        const first = near.length ? thin(near, Math.min(near.length, (want * 0.25))) : []; index = new Uint32Array([...first, ...thin(rest, Math.max(want - first.length, want * [0.88, 1][level]))]);
+      }
       return [put(index), index.length];
     }));
     kinds.push({ name: KINDS[kind], vertices: n, position: put(position), normal: put(normal), uv: put(uv), skinIndex: put(joints), skinWeight: put(weights), color: put(color), extra: put(extra), morphs, morph: morphs ? put(morph) : 0, slope: slope && morphs ? put(slope) : -1, levels });

@@ -43,7 +43,7 @@ export function create(): ClientModule {
   let parade: Parade, lantern: LocalLight | null = null, quiet = 0, forging = false; const forge = new Forge();
   let scale = 1, slow = 0, quick = 0, sinceUp = 100, patience = 1, time = 0, index = 0, step = 1 / 60;
   const now: Weather = { ...WEATHER.clear }, air: Weather = { ...WEATHER.clear };
-  let weather: WeatherId = 'clear', room = 0, hour = 8, met = false, refill = false, flash = 0, nextFlash = 4, dazzled = 0;
+  let weather: WeatherId = 'clear', room = 0, known = 0, hour = 8, met = false, refill = false, flash = 0, nextFlash = 4, dazzled = 0;
   /** The hour that is shown. In mist it glides to where a mission sets it. */
   let clock = 8, bound = 8, pace = 0;
   /** Seconds for which the clouds are still painted fast, because the hour moves or has just stopped. */
@@ -128,10 +128,14 @@ export function create(): ClientModule {
     let goal = Math.log2(guess);
     // Outdoors the weather is a steadier guide than whatever happens to be in the middle of the picture.
     if (seen) goal = THREE.MathUtils.lerp(Math.log2(Math.max(seen.nits, 1e-3)), goal, 0.3 * seen.open);
+    // Lamps nearby are only a hint. Where they shine elsewhere, or have just gone out, the picture decides.
+    if (seen && lux < 60) goal = Math.min(goal, Math.log2(Math.max(seen.nits, 1e-3)) + 0.7);
+    // A black night stays black: outdoors the last few stops are only half made up for.
+    if (seen && goal < -4.2) goal += (-4.2 - goal) * 0.5 * seen.open;
     goal = THREE.MathUtils.clamp(goal, -6.6, 13);
     if (render.snap || (seen && seen.id < 4)) sight = goal;
     // An eye does not get used to lightning. If it did, every flash would leave a few seconds of darkness behind.
-    else if (dazzled === 0) sight += (goal - sight) * (1 - Math.exp(-dt / (goal > sight ? 0.35 : 1)));
+    else if (dazzled === 0) sight += (goal - sight) * (1 - Math.exp(-dt / (goal > sight ? 0.35 / (1 + Math.max(goal - sight - 1, 0)) : 1)));
     // Bright scenes are shown bright, dim rooms a little dim, and night stays night.
     const depth = sight * Math.LOG10E * Math.LN2, dark = THREE.MathUtils.clamp((depth + 0.8) / 2.6, 0, 1);
     // A low sun is worth seeing against dark ground. Evening everything out would lose it.
@@ -139,7 +143,10 @@ export function create(): ClientModule {
     // A room, not merely a roof overhead: there the lamps decide how things look, however early it is outside.
     const under = seen ? THREE.MathUtils.smoothstep(environment.indoor.value, 0.55, 0.95) * THREE.MathUtils.smoothstep(seen.inside, 0.5, 0.8) : room;
     room += (under - room) * (render.snap || (seen && seen.id < 4) ? 1 : 1 - Math.exp(-dt * 2));
-    const stops = now.blue > 0 ? now.stops * (1 - 0.85 * now.blue * room) : now.stops;
+    const stops = now.blue > 0 ? now.stops * (1 - 0.6 * now.blue * room) : now.stops;
+    // Seen from there the world outside keeps nearly the darkness it has in the street, or every window would be a sheet of light.
+    known += (Number(render.probes.holds(eye)) - known) * (render.snap || (seen && seen.id < 4) ? 1 : 1 - Math.exp(-dt * 2));
+    environment.outdoors.value = 2 ** ((now.stops - stops) * 0.6 * 0.9 * known);
     frame.exposure.value = tone(depth) * 2 ** (stops * 0.6 - 0.3 * drama) / 2 ** sight;
     // The eye calls the main light white. It does so fully under cloud and only in part at sunset, or sunsets would vanish.
     const main = balance.copy(environment.sunColor.value).multiplyScalar(up).add(sky.skyColor), bright = Math.max(main.x * 0.2126 + main.y * 0.7152 + main.z * 0.0722, 1e-9);
@@ -152,7 +159,8 @@ export function create(): ClientModule {
     if (now.blue > 0) balance.lerp(BLUE, now.blue * (1 - room));
     post?.setGrade(render.grade, now.saturation, 1 + 0.24 * drama - 0.05 * (1 - now.sun) - 0.1 * (1 - dark), balance, drama);
     // By day the light beside the lens would only flatten faces. In the dark it keeps people readable.
-    environment.fill.value = render.fill ?? THREE.MathUtils.lerp(0.65, 0.34, dark * (1 - 0.6 * environment.indoor.value));
+    // In a room with baked lamplight it steps back further, or it washes grey over every wall that the lamp leaves dark.
+    environment.fill.value = render.fill ?? THREE.MathUtils.lerp(0.65, 0.34, dark * (1 - 0.6 * environment.indoor.value)) * (1 - 0.65 * known * environment.indoor.value);
   };
 
   const build = (width: number, height: number): void => {
@@ -166,8 +174,8 @@ export function create(): ClientModule {
     const w = fixed ? even(fixed[0]) : even(size.x * share), h = fixed ? even(fixed[1]) : even(size.y * share);
     if (screen && screen.width === w && screen.height === h && post && frame.outputSize.value.equals(size)) return;
     screen?.dispose(); post?.dispose();
-    screen = new Screen(gpu, q, w, h, sky, shadows, cover);
-    post = new Post(gpu, q, screen, cover, size.x, size.y);
+    screen = new Screen(gpu, q, w, h, sky, shadows, cover, render.probes);
+    post = new Post(gpu, q, screen, cover, render.probes, size.x, size.y);
     frame.outputSize.value.copy(size);
     screenTextures.behind.value = screen.behind.texture; screenTextures.far.value = screen.far.texture;
   };

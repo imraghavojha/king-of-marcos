@@ -141,6 +141,10 @@ It needs nothing from you. **Build:** three or four men every 15 to 25 s, and ev
 
 **What comes** is chosen by [choice.ts](choice.ts): a group, a goal (`kill`, `hold`, `cut`, `burn`, `door`, `steal`, `free`, `leave`), a direction. None of the three comes twice in three encounters, as far as the act allows. An act with a beacon, a car with a tag and somebody who follows gives it more to choose from. To steer it: `goals: ['burn', 'hold']`, `bands: ['shields', 'vigil']` (ids of `mix` or of `BANDS`), `things: { burn: 'truck', free: 'marshal', hold: 'gate' }` for what a goal is about, and the action `{ encounter: { band: 'shields', goal: 'hold', from: 'gate' } }` for one of your own, now. The design is in [DIRECTOR.md](../../docs/DIRECTOR.md).
 
+**What they remember.** `ctx.habit('roof')` is 0 to 1 for the strongest player, and from about 0.5 it is a habit: `roof`, `blast`, `far`, `still`, `run`, `officer`, `wheels`, `indoors`. It is there from the first tick, because everybody brings his two strongest from the mission before at half strength. `learn: false` in `pressure` notes nothing in an act that asks for one way of playing.
+
+**Breathing.** In `fade` and `rest` the men who live here do not join on sight any more, nobody comes from behind on somebody who is busy, and nobody shoots at whoever is badly hurt. Men sent with `send` or by the director do not stop for shots on their way.
+
 `{ send: ['cavalry', 'cavalry'], from: 'gate', horn: true }` calls one group from a direction. It counts towards the limit and waits up to 20 s for room.
 
 ## Dying and saving

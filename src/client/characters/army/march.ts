@@ -98,6 +98,8 @@ export class Man implements SoldierPose {
   pressZ = 0;
   pass = 0;
   squeeze = 0;
+  /** Share of his pixels left out while he stands between the lens and the player. */
+  veil = 0;
   flinch = 0;
   side = 0;
   push = 0;

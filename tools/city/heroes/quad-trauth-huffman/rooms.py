@@ -1,14 +1,16 @@
 """The rooms of Trauth-Huffman. The army holds the two rooms over the arch, and counts everybody who walks under it.
 
-Nothing here touches the shell: no panel of model.py is moved, cut or renamed. Partitions end 0.3 m below the slabs (see `House`).
+No panel of model.py is moved or renamed. Six floor pieces of the west wing are cut for the stair, see cut.json and `stair`. Partitions end 0.3 m below the slabs (see `House`).
 x is west and y south, as in model.py. A and B are the floors over the arch, D the one beside the forecourt, C the one under it.
 """
 
 import math
+from pathlib import Path
 
+from halls import switchback
 from inside import STEEL, Looks
 from props import BRASS, CARD, DARKWOOD, GOLD, INK, IRON, LINEN, LUMBER, MUGS, PAPER, RED, T3, WOOD, WOOLS, Pen, dice
-from things import (BLACK, BRIGHTS, E, IVORY, N, OAK, S, W, armchair, bags, basket, bear, bedstead, bench, cabinet, dress, drum, fiddle, frame, globe, globeofearth, horn, inner, ladder, oval,
+from things import (BLACK, BRIGHTS, E, IVORY, N, OAK, S, W, allowed, armchair, bags, basket, bear, bedstead, bench, cabinet, carve, dress, drum, fiddle, frame, globe, globeofearth, horn, inner, ladder, last, oval,
                     pendant, portrait, radiator, radio, rifle, sconce, standard, stove, suitcase, telephone, telescope, typewriter, umbrella)
 
 A, B, D, C, TOP = 12.2, 15.7, 0.6, -4.4, 14.8
@@ -19,8 +21,11 @@ BARE = Looks("plaster#d3cab4@0.2", None, None, OILED, "planks#7a5232@0.15", OILE
 TILE, CEILING = "tileFloor#c9c2b2@0.25", "ceilingTile#e4e1da@0.1"
 
 
+CUT = allowed(Path(__file__).resolve().parent); LOWER = CUT.get("U.f1.4")  # the stair between the two rooms over the arch is ready and waits for this one piece
+
+
 def rooms(h):
-    kit = h.kit; b = dress(h, LOOKS)
+    kit = h.kit; b = dress(h, LOOKS); [carve(b, n, c["hole"]) for n, c in CUT.items() if "hole" in c]
     low = lambda p: p.name.split(".")[0] in "WE" and len(p.name.split(".")) > 2 and p.center[2] < 5.3
     inner(kit, lambda p: p.name[:2] in ("W.", "E.") and low(p), "brickRed#93594a@0.3"); inner(kit, lambda p: p.name[:2] in ("W.", "E.") and not low(p), "brickPainted#d3c8ad@0.25"); inner(kit, lambda p: p.name[:2] == "U.", "brickPainted#cdc3ab@0.3")
     for p in kit.panels:  # boards underfoot, painted boards overhead
@@ -33,13 +38,14 @@ def rooms(h):
     walls(b); galleries(b); watch(b); quarters(b); drill(b); mess(b)
     exam(b); confiscated(b); sharpener(b); marking(b); nervous(b); questions(b); bigprint(b); waiting(b)
     advising(b); corridor(b); hats(b); pairs(b); gowns(b); jar(b); plants(b); abroad(b); excuses(b); forms(b); hammock(b); fiveminutes(b)
-    keys(b); signposts(b); upstairs(b); names(kit)
+    keys(b); signposts(b); upstairs(b); names(kit); stair(h, b); LOWER and downward(b); last(kit)
 
 
 def names(kit):
     g = "Trauth-Huffman, over the arch"
-    for n, q, note in (("The count, middle of the room", (18.4, 6.6, A), "no way up yet, see NOTES"), ("Window to the Quad", (18.4, 2.6, A), "signal lamp; looks north over the forecourt"), ("Window to town", (15.2, 9.9, A), "telescope; looks down the road"), ("Bunks", (14.6, 5.8, B), "through the window of either wing"), ("Behind the banners", (23.2, 5.6, B), "twelve coats, twelve suitcases")): kit.place(g, n, q, note)
+    for n, q, note in (("The count, middle of the room", (18.4, 6.6, A), "down the stair from the bunks" if LOWER else "no way in yet, see NOTES"), ("Window to the Quad", (18.4, 2.6, A), "signal lamp; looks north over the forecourt"), ("Window to town", (15.2, 9.9, A), "telescope; looks down the road"), ("Bunks", (14.6, 5.8, B), "up the stair in the waiting hall, through the thin wall into the drill hall, through the window"), ("Behind the banners", (23.2, 5.6, B), "twelve coats, twelve suitcases")): kit.place(g, n, q, note)
     for n, q, note in (("The long exam", (31.6, -13.5, D), "break a window beside the forecourt to walk in"), ("What you may not take in", (31.0, 4.6, D), ""), ("Waiting hall", (40.6, -2.2, D), ""), ("Advising", (4.6, -1.6, D), "break a window beside the forecourt to walk in"), ("Corridor of the advisers", (-28.0, 0, D), "")): kit.place("Trauth-Huffman, ground floor", n, q, note)
+    for n, q, note in (("Stair, foot", (39.3, -1.6, D), "in the waiting hall"), ("Stair, first floor", (40.1, -1.4, 5.4), ""), ("Stair, second floor", (40.1, -1.4, 10.0), ""), ("Stair, head", (40.1, -1.4, TOP), "the wall to the drill hall is drywall and falls to a few shots"), ("Drill hall", (31.5, 2.0, TOP), "")): kit.place("Trauth-Huffman, stair in the west wing", n, q, note)
 
 
 def walls(b):
@@ -274,8 +280,52 @@ def bigprint(b):
 
 def waiting(b):
     z = D
-    for k, y in enumerate((-6.2, -3.2, 2.4)): [bench(b.pen(41.0 + 2.2 * i, y, z), 0, 0, 1.9, 0) for i in (0, 1)]; umbrella(b.pen(39.6, y, z), 0, 0, 0.0, k)
-    w = b.wall(45.1, -5.6, z, E); w.poster(0, 1.3, 1.9, 1.0, BLACK, None, ("NOW SERVING", "7"), "paint#ff9a50@0!0.5", 0.26, OILED); q = b.pen(38.0, 1.2, z); q.cyl(0, 0, 0, 1.1, 0.07, STEEL, 6); q.box(-0.14, -0.12, 1.1, 0.14, 0.12, 1.36, RED); q.write("TAKE ONE", 0, 1.2, 0.05, PAPER, 0.122, fit=0.25); q.pin(-0.03, 0.98, 0.03, 1.12, PAPER, 0.13); [pendant(b, 40.8, y, z + 4.5, 1.9, "trauth1", 560, 8) for y in (-6.0, 1.6)]
+    for k, (x, y) in enumerate(((43.6, -6.6), (43.6, -4.2), (41.0, 2.4), (43.2, 2.4))): bench(b.pen(x, y, z), 0, 0, 1.9, 0); k < 3 and umbrella(b.pen(x - 1.3 if y > 0 else x + 1.15, y, z), 0, 0, 0.0, k)
+    w = b.wall(45.1, -5.6, z, E); w.poster(0, 1.3, 1.9, 1.0, BLACK, None, ("NOW SERVING", "7"), "paint#ff9a50@0!0.5", 0.26, OILED); q = b.pen(38.0, 1.2, z); q.cyl(0, 0, 0, 1.1, 0.07, STEEL, 6); q.box(-0.14, -0.12, 1.1, 0.14, 0.12, 1.36, RED); q.write("TAKE ONE", 0, 1.2, 0.05, PAPER, 0.122, fit=0.25); q.pin(-0.03, 0.98, 0.03, 1.12, PAPER, 0.13); [pendant(b, x, y, z + 4.5, 1.9, "trauth1", 560, 8) for x, y in ((43.4, -5.4), (40.8, 1.6))]
+
+
+def stair(h, b):
+    """The way up for everybody who has waited long enough. Each landing asks for a little less noise, because of what is over the arch."""
+    B1, B2 = 5.4, 10.0; w = b.wall_; kit = b.kit; shut = lambda at: {"at": at, "wide": 1.0, "high": 2.15, "leaf": "shut", "bullseye": True}
+    for k, (z0, z1) in enumerate(((D, B1), (B1, B2), (B2, TOP))): switchback(h, f"way{k}", 40.1, -3.0, z0, z1, k, (0, -1), tread="planks#7d5b3b@0.25", side="paint#4c5a50@0.2")
+    for k, z in enumerate((B1, B2, TOP)):
+        for i, (p, q) in enumerate((((38.46, -3.0), (38.46, -8.24)), ((38.46, -8.24), (41.74, -8.24)), ((41.74, -8.24), (41.74, -3.0)))): b.rail(f"way{k}.r{i}", p, q, z, k + 1, rail={"top": OILED, "bars": "steel#4a4c50@0.2", "steel": True})
+        if k == 2: b.rail("way2.r3", (38.46, -3.0), (40.08, -3.0), z, 3, rail={"top": OILED, "bars": "steel#4a4c50@0.2", "steel": True})  # nothing leads further up
+        high = z + (3.98 if k < 2 else 4.0); gap = 0.3 if k < 2 else 0.0  # the hall round the stair; behind its doors nobody has been for years
+        w(f"s{k}.n", (36.38, -9.6), (45.2, -9.6), z, high, 1 + k, [shut(6.9)], gap=gap); w(f"s{k}.s", (36.38, 1.6), (45.2, 1.6), z, high, 1 + k, [shut(4.0)], gap=gap); w(f"s{k}.w", (45.2, -9.6), (45.2, 1.6), z, high, 1 + k, gap=gap)
+        for x, y in ((43.5, -5.6), (38.4, -0.7)): pendant(b, x, y, z + (4.3 if k < 2 else 4.45), 1.5, f"trauth{2 + k}", 420, 7)
+        s = b.wall(45.12, -3.0, z, E); s.write(("QUIET", "QUIETER", "QUIETEST")[k], 0, 2.2, 0.42 - 0.12 * k, INK, 0.012)
+    first(b, B1); second(b, B2); third(b, TOP)
+
+
+def first(b, z):
+    """Whoever failed may sit here until the face is dry. Somebody fills the box of handkerchiefs."""
+    bench(b.pen(44.6, -3.0, z, math.pi / 2), 0, 0, 2.4, 0); bench(b.pen(44.6, -6.4, z, math.pi / 2), 0, 0, 2.4, 0); q = b.pen(44.5, -4.7, z); q.stool(0, 0, 0, 0.5); q = q.at(0, 0, 0.5); q.box(-0.13, -0.08, 0, 0.13, 0.08, 0.09, "paint#8fa6ad@0.1"); q.both([(-0.06, 0, 0.08), (0.06, 0, 0.08), (0.03, 0.01, 0.2), (-0.04, 0.01, 0.18)], PAPER, (0, 1, 0)); basket(b.pen(44.6, -1.2, z), 0, 0, 0.2, 0.34)
+    s = b.wall(42.4, 1.52, z, N); s.poster(0.0, 1.05, 1.5, 1.0, "paint#2f3b36@0.1", None, ("FAILED? SIT.", "THE NEXT DATE IS", "ON THE OTHER SIDE"), PAPER, 0.13, OILED); s = b.wall(36.38, -5.4, z, W); r = dice(23)  # what people wrote while they sat
+    for i, words in enumerate((("TWICE", "NOW"), ("ME TOO",), ("IT WAS THE", "COMMAS"), ("MY FATHER", "FAILED HERE", "IN 1961"), ("PASSED", "4TH TIME"), ("WHO FILLS", "THE BOX?"), ("I DO",), ("THANK YOU",))): s.note(-1.5 + 1.0 * (i % 4), 1.75 - 0.5 * (i // 4) + 0.06 * next(r), words, 0.44, 0.32, (PAPER, "paint#d8c9a2@0.12", "paint#c9d3cc@0.12")[i % 3], (next(r) - 0.5) * 0.14, size=0.05)
+
+
+def second(b, z):
+    """The soldiers' boots stay on this floor. Over the arch one goes in socks."""
+    r = dice(31); q = b.pen(44.8, -4.4, z, math.pi / 2); q.box(-2.6, -0.2, 0.3, 2.6, 0.2, 0.34, WOOD, ""); [q.box(u - 0.03, -0.18, 0, u + 0.03, 0.18, 0.3, WOOD) for u in (-2.5, 0, 2.5)]
+    for i in range(11): q.boots(-2.3 + 0.46 * i, 0.0, 0.34 if i % 2 else 0.0, 0.2 * (next(r) - 0.5), ("canvas#3b2a20@0.4", "canvas#4a3a2a@0.5", "canvas#2a2a2e@0.3")[i % 3])
+    s = b.wall(45.12, -5.6, z, E); s.note(0.9, 1.5, ("BOOTS OFF.", "THE ARCH", "HEARS YOU"), 0.44, 0.4); s = b.wall(42.4, 1.52, z, N); [s.coat(-0.9 + 0.45 * i, 1.8, 0, 1.0 - 0.05 * (i % 2), 0.4, 0.03, KHAKI) for i in range(5)]; suitcase(b.pen(43.9, 0.9, z), 0, 0, 0, 0.6, 0.2, 0.42, 3); q = b.pen(37.2, -6.0, z); [q.box(-0.4, -0.5 + 0.62 * i, 0, 0.4, 0.02 + 0.62 * i, 0.42, KHAKI) for i in range(3)]; q.box(-0.4, -0.2, 0.42, 0.4, 0.3, 0.84, KHAKI)
+    s = b.wall(36.38, -3.2, z, W); s.write("ELEVEN PAIRS. TWELVE SOLDIERS.", 0, 1.9, 0.15, INK, 0.012, fit=3.4); s.write("WHO IS ALREADY IN SOCKS?", 0, 1.62, 0.1, INK, 0.012, fit=2.6)
+
+
+def third(b, z):
+    """The drill hall is next door, and there is no door. The wall is thin, and someone has drawn what is missing. The drawing hangs on the wall and falls with it."""
+    p = next(q for q in b.kit.panels if q.name == "u2.w.6"); y = p.center[1]; s = Pen(p.mesh(None, True), 0, -0.08, z - p.center[2], math.pi); chalk = "paint#f2efe4@0.05"
+    s.pin(-0.62, 0.0, 0.62, 2.2, "paint#54605a@0.2", 0.008); [s.bar(a, c, 0.035, 0.004, chalk, up=(0, 1, 0)) for a, c in (((-0.5, 0.016, 0.02), (-0.5, 0.016, 2.08)), ((-0.51, 0.016, 2.08), (0.5, 0.016, 2.1)), ((0.5, 0.016, 2.1), (0.49, 0.016, 0.02)))]; s.shape(oval(0.36, 1.02, 0.05, 0.05, 8), chalk, 0.016); s.write("DOOR", 0, 1.5, 0.2, chalk, 0.016, fit=0.8); s.write("ORDERED 1987", 0, 1.3, 0.07, chalk, 0.016, fit=0.8)
+    s = b.wall(36.38, y - 2.6, z, W); s.poster(0, 1.2, 1.3, 0.95, PAPER, None, ("TO THE ARCH", "THIS WALL IS THIN.", "KNOCK HARD."), INK, 0.12); q = b.pen(37.0, y + 2.0, z); q.box(-0.3, -0.25, 0, 0.3, 0.25, 0.4, LUMBER); q.bar((-0.1, 0, 0.42), (0.35, 0.3, 0.42), 0.03, 0.03, WOOD); q.box(0.3, 0.2, 0.4, 0.44, 0.4, 0.5, IRON)  # a hammer, for the polite
+    s = b.wall(42.4, 1.52, z, N); s.poster(0, 1.2, 1.4, 0.9, "paint#d8c9a2@0.12", None, ("BAND PRACTISES", "NEXT DOOR", "PLEASE CRY SOFTLY"), INK, 0.11); bench(b.pen(44.6, -4.6, z, math.pi / 2), 0, 0, 2.0, 0); horn(b.pen(44.4, -1.6, z), 0, 0)
+
+
+def downward(b):
+    """From the bunks to the count: a ship's stair at the east end."""
+    look = {"tread": OAK, "riser": OILED, "stringer": OILED, "rail": {"top": OILED, "bars": "steel#4a4c50@0.2", "steel": True}}
+    b.stairs("arch.down", (12.5, 8.9, A), (12.5, 3.9, B), 1.16, 3, steps=20, open_sides=(-1, 1), under="planks#cbbd9f@0.2", **look)
+    for i, (p, q) in enumerate((((11.85, 3.95), (11.85, 7.35)), ((11.85, 7.35), (13.15, 7.35)), ((13.15, 7.35), (13.15, 3.95)))): b.rail(f"arch.r{i}", p, q, B, 4, rail=look["rail"])
 
 
 # Ground floor, east: advising.

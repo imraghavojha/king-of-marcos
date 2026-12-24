@@ -1,129 +1,152 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
-import { wound } from '../../../src/sim/combat.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, cases, coldLine, eaters, indoors, rack, room, stock } from './places.ts';
+import { areas, beside, coldLine, HEAD, indoors } from './places.ts';
+import { alive, bring, endSupper, finish, flat, gestures, over } from './table.ts';
+import { rise, settle } from './boss.ts';
+import { letGo, upend } from './sign.ts';
 import { lines } from './lines.ts';
 
-// The truce, the supper, the man himself, the cook and her van, the net. All memory is in the saved counters.
+// Around the supper: the truce in the camp, who is brought back, what follows when it is over, the cook and her van, the net.
+// All memory is in the saved counters.
 type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
-const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
-const alive = (c: C) => c.players.filter((p) => p.health > 0);
 
-// ---- The truce
-export const over = (c: C) => c.counters['truce/end'] !== undefined;
-/** Somebody has a gun up, has used one, or stands where nobody was asked to stand. */
-function breach(c: C) {
-  return !host(c).s.weaponsLowered || c.kills > 0 || c.melee() || c.noise > 45 || c.inside('back_rooms') || c.inside('top') || alive(c).some((p) => p.aiming);
-}
-/** `ours`: we were first. Then they need a second to believe it. */
-export function end(c: C, ours: boolean) {
-  if (!mark(c, 'truce/end')) return;
-  c.act({ weaponsLowered: false });
-  c.act({ pace: 'run' });
-  c.act(cue(ours ? 'truce/broken' : 'truce/over'));
-  c.counters['truce/ours'] = ours ? 1 : 0;
-  if (ours) c.act(lines.early);
-  else if (c.id === 'supper') c.act(lines.silence);
-  for (const group of ['mess', 'hungry', 'tailor']) c.act({ group, pose: 'flee' });
-  if (!ours) rise(c);
-}
-function rise(c: C) {
-  if (!mark(c, 'risen')) return;
-  for (let i = 0; i < eaters.length; i++) c.act({ group: 'eater' + i, pose: 'join' });
-  for (const group of ['door', 'guard', 'roofmen']) c.act({ group, pose: 'join' });
-  c.act({ spawn: { unit: 'boss', boss: 'quartermaster', at: room(0, 2.2), group: 'host', contingent: 'redBoar' } });
-  c.act({ group: 'host', pose: 'join' });
-  c.act({ director: true });
-}
+// ---- The truce in the camp
+/** Groups that were told to let you through. */
+const GUARDS = ['pikes', 'guard', 'door', 'hunt'], FOLK = ['mess', 'hungry', 'tailor'];
+export const rude = (c: C) => c.counters.rude !== undefined;
+/** Somebody has a gun up, or has used one, on the way in. Then there is a fight in the car park, and supper all the same. */
 export function truce(c: C) {
-  if (!over(c)) {
-    // Whoever turns his back on an invitation is a stranger again.
-    if (alive(c).some((p) => flat(p.position, areas.booth.center) > 150)) {
-      c.act(lines.gone);
-      c.act({ send: ['cavalry', 'cavalry', 'cavalry'], from: 'cook', group: 'hunt', horn: true, contingent: 'orsola' });
-      end(c, false);
-    } else if (breach(c)) end(c, true);
+  if (c.id !== 'among' || over(c)) return;
+  if (!rude(c)) {
+    if (host(c).s.weaponsLowered && !c.kills && !c.melee() && c.noise < 45 && !alive(c).some((p) => p.aiming)) return;
+    mark(c, 'rude');
+    c.act({ weaponsLowered: false });
+    c.act({ pace: 'run' });
+    c.act(cue('camp/rude'));
+    for (const group of FOLK) c.act({ group, pose: 'flee' });
+    for (const group of GUARDS) c.act({ group, pose: 'join' });
+    c.counters.unease = 3;
     return;
   }
-  // The first second belongs to whoever drew first.
-  if (since(c, 'truce/end') > 1.3) rise(c);
+  if (since(c, 'rude') > 5 && c.tick % 20 === 0) thin(c, FOLK, 40);
+  if (since(c, 'rude') > 9 && mark(c, 'rude/said')) c.act(lines.rude);
 }
-
-// ---- Supper
-/** What he says, and after how many spoons. The room is the clock, and everybody can see it. */
-const talk: [spoons: number, line: Action, cue?: string][] = [
-  [0, lines.seat, 'ledger/open'], [1, lines.count, 'ledger/tally'], [2, lines.answer], [3, lines.took], [5, lines.terms, 'meal/wrap'], [7, lines.no],
-];
-export const spoons = (c: C) => c.counters.spoons ?? 0;
-export function supper(c: C) {
+/** He has sat down with them. Outside they stand where they stand, and look at the window. */
+export function hush(c: C) {
   if (over(c)) return;
-  const { counters } = c;
-  // He begins as soon as somebody comes to the table, and he does not wait for ever for anybody to.
-  if (counters.sat === undefined) {
-    if (c.inside('table') || c.near(areas.table.center, 3.4) || c.elapsed > 9) mark(c, 'sat');
-    return;
-  }
-  const guests = alive(c), far = guests.length && guests.every((p) => flat(p.position, areas.table.center) > 5.5);
-  // Walking about makes them nervous. So does somebody at the kitchen, and at the door.
-  const pace = (far ? 2.2 : 1) * (guests.some((p) => flat(p.position, areas.pass.center) < 3.2) ? 1.8 : 1);
-  counters.patience = (counters.patience ?? 0) + pace / 30;
-  if (c.used('bread') && mark(c, 'ate')) {
-    counters.patience = Math.max(0, counters.patience - 5);
-    c.act(lines.bread);
-    c.act(cue('guards/eat'));
-  }
-  for (const [k, [n, line, signal]] of talk.entries()) if (spoons(c) >= n && counters.patience > 1.2 + n * 5 && !counters['say/' + k] && (!k || counters['say/' + (k - 1)] === 1)) {
-    counters['say/' + k] = 1;
-    c.act(line);
-    if (signal) c.act(cue(signal));
-    break;
-  }
-  const n = Math.min(eaters.length, Math.floor((counters.patience - 3) / 5));
-  if (n > spoons(c)) {
-    counters.spoons = n;
-    c.act({ group: 'eater' + (n - 1), pose: 'guard' });
-    c.act(cue('spoon/down'));
-  }
-  if (counters.patience > 3 + eaters.length * 5 + 4) end(c, false);
+  const first = mark(c, 'hush');
+  if (first) c.act({ director: false });
+  // Whoever was still on his way hears it when he arrives.
+  if (!rude(c) || (!first && c.tick % 30)) return;
+  for (const group of new Set(host(c).s.army.groups)) if (group && !/^eater|^rig|^cook/.test(group)) c.act({ group, pose: 'guard' });
+  if (first) c.act(cue('camp/hush'));
+}
+/** Somebody who stops in the doorway, or in the kitchen, is still a guest. He calls once, and then they show him the bench. */
+export function usher(c: C) {
+  if (c.id !== 'supper' || c.big !== '' || over(c)) return;
+  const armed = alive(c).some((p) => p.aiming) || c.melee() || c.noise > 45;
+  if (armed && mark(c, 'usher/armed')) c.counters.unease = (c.counters.unease ?? 0) + 1.5;
+  if (c.elapsed > (armed ? 0.5 : 6) && mark(c, 'usher/said')) c.act(armed ? lines.hand : lines.stands);
+  const t = since(c, 'usher/said');
+  if (t < (c.counters['usher/armed'] !== undefined ? 1.5 : 7)) return;
+  c.players.forEach((p, i) => { if (p.health > 0) bring(c, i, beside[i % beside.length], HEAD); });
+}
+/** The man at the door says how it goes, and tries it out once. */
+export function lesson(c: C) {
+  if (c.id !== 'among' || rude(c)) return;
+  const { counters: n } = c;
+  if (n['door/ask'] === undefined) { if (c.near('porch', 6)) { mark(c, 'door/ask'); c.act(lines.door); c.act(cue('guard/open')); } return; }
+  if (n['door/told'] !== undefined) return;
+  gestures(c);
+  const t = since(c, 'door/ask'), i = c.players.findIndex((_, k) => (n[`head/${k}/at`] ?? -1) > n['door/ask'] + 25), says = i < 0 ? 0 : n['head/' + i];
+  if (!says && t < 7.5) return;
+  mark(c, 'door/told');
+  c.act(says === 1 ? lines.doorYes : says === 2 ? lines.doorNo : lines.doorNone);
+  c.act(cue('door/told'));
 }
 
-// ---- The Quartermaster in his stock
-export function stores(c: C) {
-  const boss = c.boss('quartermaster');
-  if (!boss || c.counters.beaten !== undefined) return;
-  const g = host(c), a = g.s.army, i = a.view.id.indexOf(boss.id);
-  if (i < 0) return;
-  const at: Vec3 = [a.view.x[i], a.view.y[i], a.view.z[i]];
-  const drop = (key: string, used: boolean, what: Action[], under: Vec3) => {
-    if (!used || !mark(c, key)) return;
-    for (const x of what) c.act(x);
-    c.act(lines.shelf);
-    if (flat(at, under) < 3.4) wound(g, i, 190, [0, -4, 0], 'crush');
-  };
-  drop('fell/cases', c.used('cutBand'), [cases, { collapse: stock.id, panels: [0] }, cue('cases/spill')], areas.spill.center);
-  drop('fell/rack', c.used('pullChain') || c.used('shootLatch'), [rack, cue('rack/fall')], areas.beneath.center);
-  // He is a man who counts. When he can no longer stand he does that.
-  if (a.hp[i] > 0 && a.hp[i] < 90) {
-    c.counters['beaten/x'] = at[0];
-    c.counters['beaten/z'] = at[2];
-    mark(c, 'beaten');
-    c.retire(boss.id);
-    c.act(cue('host/beaten'));
-    c.act(lines.beaten);
-    for (let k = 0; k < eaters.length; k++) c.act({ group: 'eater' + k, pose: 'flee' });
+/** Whoever has run far enough is gone. Nobody counts them, except one. */
+function thin(c: C, groups: readonly string[], far: number) {
+  const a = host(c).s.army, v = a.view, list = groups.map((k) => a.groups.indexOf(k)).filter((k) => k >= 0);
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && list.includes(a.group[i]) && !alive(c).some((p) => flat(p.position, [v.x[i], 0, v.z[i]]) < far)) c.retire(v.id[i]);
+}
+
+// ---- Nobody simply walks off
+/** He has written down how many come. Whoever goes the other way is fetched, by riders with a net, and set down where he left. */
+export function strays(c: C) {
+  if (c.id === 'home' || (c.id === 'supper' && c.big !== 'over') || (c.id === 'lane' && c.counters['van/go'] !== undefined)) return;
+  const g = host(c), { counters: n } = c;
+  c.players.forEach((p, i) => {
+    const far = flat(p.position, areas.booth.center), limit = c.id === 'among' ? 142 : 135;
+    if (p.health <= 0 || (far < limit && n['stray/' + i] === undefined)) return;
+    if (n['stray/' + i] === undefined) {
+      n['stray/' + i] = c.tick;
+      c.act((n.fetched ?? 0) ? lines.back2 : lines.back);
+      const k = 13 / Math.max(1, far), at: Vec3 = [p.position[0] + (areas.booth.center[0] - p.position[0]) * k, p.position[1], p.position[2] + (areas.booth.center[2] - p.position[2]) * k];
+      at[1] = g.world.groundHeight(at[0], at[2], at[1] + 3);
+      c.act(cue('stray/horn'));
+      if (!g.world.blocked(at[0], at[1], at[2], 1, 1.7)) c.act({ spawn: { unit: 'cavalry', at, group: 'fetch', count: 2, fixed: true, pose: 'guard', contingent: 'orsola', yaw: Math.atan2(at[0] - p.position[0], at[2] - p.position[2]) } });
+      return;
+    }
+    const t = since(c, 'stray/' + i), player = g.s.players[i];
+    // Turned round in time: they only ride beside him.
+    if (t < 2.4 && far < limit - 14) { delete n['stray/' + i]; thin(c, ['fetch'], 0); return; }
+    if (t > 2.4 && t < 5) { if (player.vehicle !== null) exit(g, player); player.netTicks = 12; }
+    if (t < 5) return;
+    delete n['stray/' + i];
+    n.fetched = (n.fetched ?? 0) + 1;
+    thin(c, ['fetch'], 0);
+    c.act(cue('stray/back'));
+    const to = c.id === 'among' ? areas.porch.center : areas.van.center;
+    bring(c, i, [to[0] + i * 0.8, to[1], to[2] - 1], c.id === 'among' ? HEAD : areas.road.center);
+  });
+}
+
+// ---- What follows when it is over
+/** Second by second after the last word, with the sign or, for somebody who was never at the table, without him. */
+export function aftermath(c: C) {
+  if (c.id === 'supper' && c.big !== '' && c.big !== 'over' && !over(c)) {
+    if (c.big !== 'groan') return;
+    // The hand was quicker than any answer.
+    endSupper(c, (c.counters['big/drawn'] ?? 0) > (c.counters['drawn/was'] ?? 0) ? 'drawn' : 'silent');
+  } else if (!over(c)) {
+    if (c.id === 'among' || c.id === 'supper') return;
+    endSupper(c, 'late');
   }
+  const t = since(c, 'truce/end'), at = (key: string, when: number, ...what: Action[]) => { if (t >= when && mark(c, key)) for (const x of what) c.act(x); };
+  // Out there most of them have been running for a while before anybody looks.
+  if (t > 0.5 && mark(c, 'after/thin')) thin(c, FOLK, 42);
+  at('after/run', 0.6, ...FOLK.map((group): Action => ({ group, pose: 'flee' })), cue('camp/run'));
+  at('after/look', 1.2, lines.whole);
+  if (t > 2.1) upend(c);
+  if (t > 3 && t < 40 && c.tick % 20 === 0) thin(c, FOLK, 34);
+  at('after/up', 2.3, lines.up1);
+  at('after/yet', 9.4, lines.up2);
+  settle(c);
+  // While it comes down nobody has time for anybody. Then they remember what they are.
+  if (t > (c.id === 'supper' ? 16.5 : 3)) rise(c);
+  letGo(c);
+}
+export { over, spoons } from './table.ts';
+
+/** What is true, said again every second, for whoever has joined or come back after a restart. The client can see the sign itself. */
+const NOW = { over: 'truce/end', tipped: 'upended', beaten: 'beaten', cases: 'fell/cases', rack: 'fell/rack', cook: 'cook/out', wrap: 'wrapped' } as const;
+export function now(c: C) {
+  if (c.tick % 30 === 0) for (const [name, key] of Object.entries(NOW)) if (c.counters[key] !== undefined) c.act(cue('now/' + name));
 }
 
 // ---- The cook
 export const free = (c: C) => c.counters['cook/out'] !== undefined;
 export function cook(c: C) {
-  if (!over(c)) return;
+  // Somebody can get her out while the others keep him talking. It is loud, and then supper is over.
+  if (!over(c) && !c.used('breakerPin')) return;
   const h = c.person('cook');
   if (!h) return;
   if (!free(c)) {
+    if (!over(c)) finish(c, 'slipped');
     const alone = since(c, 'truce/end') > (alive(c).every((p) => flat(p.position, h.position) > 45) ? 110 : 200);
     if (!c.used('breakerPin') && !alone) return;
     mark(c, 'cook/out');
@@ -175,6 +198,11 @@ export function melt(c: C) {
     if (near > 26 || (indoors(at) && !alive(c).some((p) => indoors(p.position)))) c.retire(v.id[i]);
   }
   for (const group of new Set(a.groups)) if (group) c.act({ group, pose: 'flee' });
+}
+
+/** And they go on walking until nobody can see them. */
+export function scatter(c: C) {
+  if (c.tick % 15 === 0) thin(c, host(c).s.army.groups.filter((k) => k && !/^(ring|nets2?)$/.test(k)), 34);
 }
 
 // ---- The net. The players can fight it, run or stand still with the bag. It ends when it has them.

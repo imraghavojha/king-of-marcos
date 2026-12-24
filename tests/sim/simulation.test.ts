@@ -84,7 +84,8 @@ test('every weapon has a usable close range and damage drops at distance', () =>
 test('armor, visor, shield sectors and bullet pass-through', () => {
   const g = one('knight');
   shoot(g, 'pistol', [0, 1.2, 0], [0, 0, -1]);
-  assert.equal(g.s.army.hp[0], 112);
+  // Stopped by the plate, and still felt as a blow.
+  assert.ok(g.s.army.hp[0] < 112 && g.s.army.hp[0] > 90);
   assert.ok(g.events.some((e) => e.type === 'soldierHit' && e.armor === 'deflect'));
   shoot(g, 'pistol', [0, 1.61, 0], [0, 0, -1]);
   assert.equal(g.s.kills, 1);
