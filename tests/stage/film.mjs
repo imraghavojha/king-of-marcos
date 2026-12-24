@@ -1,4 +1,4 @@
-// node tests/stage/film.mjs --scene wake --seconds 16 --out refs/shots/stage/film/wake [--tier high] [--size 1280x720] [--fps 30] [--live] [--walk wake] [--stills 1,2.5,4]
+// node tests/stage/film.mjs --scene wake --seconds 16 --out refs/shots/stage/film/wake [--tier high] [--size 1280x720] [--fps 30] [--live] [--walk wake] [--stills 1,2.5,4] [--from 30] [--file gladiator --mission 04-new-year] [--each "js with ctx, before every frame"]
 // Records a scene without sound, one drawn frame at a time on a clock of our own, so it plays at its real speed however busy the machine is.
 // Without --live the mission is a quiet stand-in that only puts the player where the scene ends.
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -6,13 +6,12 @@ import { execFileSync } from 'node:child_process';
 import { arguments_ } from '../../tools/bench/page.mjs';
 import { walker, walks } from './film/walks.mjs';
 const args = arguments_(), scene = args.scene ?? 'wake', fps = Number(args.fps ?? (args.stills ? 15 : 30)), out = args.out ?? `refs/shots/stage/film/${scene}`, dir = `${out}.frames`;
-process.env.GAME_ROOT = process.cwd();
-process.env.GAME_CACHE = `${process.cwd()}/refs/shots/stage/film/.vite`;
+// The project's own warm cache, like every other tool. A private one is rebuilt while the game loads, and then it never starts.
 const { open } = await import('../../tools/bench/page.mjs');
 const STAND_IN = {
   wake: { file: '01-quiet-hours', mission: `{ id: '01-quiet-hours', day: 0, contingent: 'pilgrims', start: [3517.84, -25.36, -294.47], yaw: 0.7984, areas: { home: { center: [3517.84, -25.36, -294.47], radius: 3 } }, weapons: [], setup: [{ weather: 'fog', hour: 6.68 }], props: [], objectives: [{ id: 'home', kind: 'script', area: 'home' }] }` },
   // Under seven hundred metres of host: the overpass act of mission 1 without the drive that leads to it.
-  title: { file: '01-quiet-hours', mission: `(() => { const block = (at, count, group) => ({ spawn: { unit: 'levy', at, count, group, yaw: -Math.PI / 2, pose: 'guard', fixed: true } }); return { id: '01-quiet-hours', day: 0, contingent: 'pilgrims', start: [2577, -25.5, -426], yaw: 1.55, weapons: [], areas: { deck: { center: [2577, -25.5, -426], radius: 26, height: 3 } }, props: [], setup: [{ weather: 'sunrise', hour: 7.48 }, { vehicle: 'pickup', at: [2581, -25.5, -431], yaw: 0.7, tag: 'truck' }, { spawn: { unit: 'cavalry', at: [2566, -25.5, -412], count: 1, fixed: true, group: 'lantern', pose: 'guard', yaw: -2.5 } }, block([2508, -31, -418], 240, 'van'), block([2480, -30.6, -418], 240, 'van'), block([2452, -30.3, -418], 260, 'van'), block([2425, -30, -418], 260, 'van'), block([2396, -29.6, -418], 300, 'main'), block([2362, -28.9, -414], 300, 'main'), block([2326, -28.4, -411], 260, 'main')], objectives: [{ id: 'x', kind: 'script', area: 'deck' }] }; })()` },
+  title: { file: '01-quiet-hours', mission: `(() => { const block = (at, count, group) => ({ spawn: { unit: 'levy', at, count, group, yaw: -Math.PI / 2, pose: 'guard', fixed: true } }); return { id: '01-quiet-hours', day: 0, contingent: 'pilgrims', start: [2577, -25.5, -426], yaw: 1.55, weapons: [], areas: { deck: { center: [2577, -25.5, -426], radius: 26, height: 3 } }, props: [], setup: [{ weather: 'sunrise', hour: 7.48 }, { vehicle: 'pickup', at: [2581, -25.5, -431], yaw: 0.7, tag: 'truck' }, { spawn: { unit: 'cavalry', at: [2566, -25.5, -412], count: 1, fixed: true, group: 'lantern', pose: 'guard', yaw: -2.5 } }, block([2508, -31, -418], 240, 'van'), block([2480, -30.6, -418], 240, 'van'), block([2452, -30.3, -418], 260, 'van'), block([2425, -30, -418], 260, 'van'), block([2410, -29.8, -418], 200, 'main'), block([2396, -29.6, -418], 300, 'main'), block([2379, -29.2, -416], 220, 'main'), block([2362, -28.9, -414], 300, 'main'), block([2326, -28.4, -411], 260, 'main')], objectives: [{ id: 'x', kind: 'script', area: 'deck' }] }; })()` },
 }[scene];
 const clock = () => {
   const real = performance.now.bind(performance), native = window.requestAnimationFrame.bind(window); let on = false, at = 0, queue = new Map(), next = 1e6;
@@ -35,23 +34,35 @@ try {
   await page.waitForFunction(() => window.__game?.ctx.snapshot && window.__game.modules.find((m) => m.name === 'buildings')?.settled !== false, null, { timeout: 120_000 }).catch(() => console.log('buildings still loading'));
   await page.waitForTimeout(Number(args.settle ?? 4000));
   await page.evaluate(async () => { window.__clock.start(); window.__game.pause(false); });
-  const step = (ms, extra) => page.evaluate(async ({ ms, extra }) => {
+  const step = (ms, extra) => page.evaluate(async ({ ms, extra, each }) => {
     const g = window.__game, was = g.ctx.snapshot; const at = extra ? new Function(`return (${extra.walker})(${extra.steps})`)() : undefined;
+    if (each) new Function('ctx', each)(g.ctx);
     window.__clock.step(ms); const until = Date.now() + 250; while (g.ctx.snapshot === was && Date.now() < until) await new Promise((r) => setTimeout(r, 2));
     return { t: g.ctx.film?.time ?? 0, on: g.ctx.film?.active, walk: at, act: g.ctx.snapshot.objective?.id, at: g.ctx.local?.position.map((v) => +v.toFixed(2)) };
-  }, { ms, extra });
+  }, { ms, extra, each: args.each });
   const walk = args.walk && { walker: walker.toString(), steps: JSON.stringify(walks[args.walk]) };
-  if (!args.live) { for (let i = 0; i < 20; i++) await step(1000 / fps); await page.evaluate((id) => window.__game.modules.find((m) => m.name === 'stage').film(id), scene); }
+  if (!args.live) { for (let i = 0; i < 20; i++) await step(1000 / fps); // --file gladiator: a scene that is not in SCENES yet, straight from its file, so that nobody else gets it before it has been seen.
+    await page.evaluate(async ({ id, file }) => { const g = window.__game; if (file) g.ctx.film.play((await import(`/src/client/stage/film/scenes/${file}.ts`))[id], g.ctx); else g.modules.find((m) => m.name === 'stage').film(id); }, { id: scene, file: args.file }); }
   const stills = args.stills?.split(',').map(Number), total = Math.round(Number(args.seconds ?? 16) * fps); let n = 0, last = 0, info;
-  for (let i = 0; i < total; i++) {
+  // Stills of a scene: large steps through what nobody looks at, and the last 0.6 s before each one at the full rate, so that light, cloth and the lens have settled.
+  if (stills && !args.live && !walk) {
+    const begun = Date.now(); let steps = 0;
+    for (const due of stills) {
+      do { const left = due - (info?.t ?? 0); info = await step(left > 0.7 ? Math.min(90, (left - 0.6) * 1000) : 1000 / fps); steps++; } while (info.on !== false && info.t < due - 0.001 && steps < 2000);
+      await page.screenshot({ path: `${out}-${due.toFixed(1)}.png` });
+    }
+    console.log(`${steps} steps in ${((Date.now() - begun) / 1000).toFixed(1)} s`);
+  } else for (let i = 0; i < total; i++) {
     info = await step(1000 / fps, walk && !info?.on && i > 30 ? walk : null);
     if (stills) { const t = i / fps, due = stills.find((s) => s > last && s <= t); if (due === undefined) continue; last = due; await page.screenshot({ path: `${out}-${due.toFixed(1)}.png` }); continue; }
+    // --from 30: walk there first, and film only from then on.
+    if (i / fps < Number(args.from ?? 0)) continue;
     await page.screenshot({ path: `${dir}/${String(n++).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 92 });
   }
   console.log(JSON.stringify({ frames: n, info, errors: session.errors().slice(0, 8) }));
   if (n) {
     execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', String(fps), '-i', `${dir}/%05d.jpg`, '-an', '-c:v', 'libx264', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', `${out}.mp4`]);
-    execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', `${out}.mp4`, '-vf', `fps=2,scale=480:-1,tile=6x${Math.ceil((Number(args.seconds ?? 16) * 2) / 6)}`, '-frames:v', '1', `${out}-sheet.jpg`]);
+    execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', `${out}.mp4`, '-vf', `fps=2,scale=480:-1,tile=6x${Math.ceil((n / fps) * 2 / 6)}`, '-frames:v', '1', `${out}-sheet.jpg`]);
   }
   rmSync(dir, { recursive: true, force: true });
 } finally { await session.close(); }

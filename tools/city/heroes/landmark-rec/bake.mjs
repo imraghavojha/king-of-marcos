@@ -1,3 +1,5 @@
+// NOT IN USE. Probe volumes are boxes along the compass. Around this hall they overlap, and a ceiling then reads probes above its roof.
+// Kept for the day volumes can be turned: see PLACES.md, "Light".
 // tools/heavy.sh node --experimental-strip-types tools/city/heroes/landmark-rec/bake.mjs [volume-day|volume-night ...]
 // Light bounced inside the hall, for a winter day and for the night. Needs the published mesh. One volume per process is fine.
 import fs from 'node:fs';

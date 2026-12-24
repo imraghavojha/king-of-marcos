@@ -68,6 +68,8 @@ export type Action =
   | { heroSets: import('../shared/city.ts').HeroSets }
   /** Moving ground, see shared/course.ts. start: it begins to move, 0.4 s later or after `in` seconds. */
   | { piece: string; do: 'start' | 'remove'; in?: number }
+  /** Pulls the view of everybody gently towards something. null ends it. */
+  | { gaze: import('../shared/course.ts').Gaze | null }
   /** An edge or line can be used from now on, or no longer. */
   | { course: string; open: boolean }
   /** Water, a crowd or a blast carries off everybody, or those within `radius` (8 m) of `near`, along a line of kind sweep. */
@@ -106,6 +108,11 @@ export type Action =
   | { alert: boolean }
   | { signal: string }
   /** Acts: a group that arrives out of sight, from the direction of a place. The horn sounds first. */
+  /**
+   * A whole group in poses moves as one. Without `press` it runs along the way and takes players with it, and whoever
+   * reaches the end unseen is gone. With `press` it pushes slowly, body against body, as in a breach. `way: null` ends it.
+   */
+  | { herd: string; way: (Vec3 | string)[] | null; press?: boolean; pace?: number; width?: number }
   | { send: UnitId[]; from: Vec3 | string; contingent?: Contingent; group?: string; horn?: boolean }
   | { checkpoint: true }
   | { goto: string };
@@ -209,6 +216,8 @@ export interface Group {
   yaw?: number;
   /** Fights only when hurt, alerted, or told to join. */
   calm?: boolean;
+  /** Up on a roof or a wall, where nobody can walk to: exactly `at` this point, side by side across `yaw`. */
+  perch?: boolean;
 }
 /** Settings for the director. All of them have defaults. */
 export interface Pressure {
@@ -248,7 +257,7 @@ export interface Act {
   /** Cars that stand about in the streets, ready to be driven. */
   cars?: VehicleId[];
   /** The thing in the world that is the goal. It may move. */
-  beacon: Place | ((ctx: MissionContext) => Place | null);
+  beacon: Place | null | ((ctx: MissionContext) => Place | null);
   /** Runs once when the act becomes current. Must be safe from any state. */
   arrive?: Action[];
   /** The state this act would have left behind. Runs instead when players skip the rest of it. */

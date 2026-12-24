@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu';
 import type { ClientContext } from '../../core/context.ts';
-import { moving, surface } from '../../render/api.ts';
+import { markShadowOnly, moving, surface } from '../../render/api.ts';
 import { tsl, type Node } from '../../render/tsl.ts';
 import { BONES, type ArmyData, type MotionData } from './data.ts';
 import { bone, Rig } from './rig.ts';
@@ -11,7 +11,7 @@ const { Fn, vec3, vec4, attribute, positionGeometry, normalGeometry, normalLocal
 const stride = BONES * 12;
 
 /** One representative mesh per stance on GL. The same per-man clip matrices drive the stand-ins. */
-function model(data: MotionData, kit: number, outfit?: Outfit) {
+function model(data: MotionData, kit: number, outfit: Outfit | undefined, level: number) {
   const speech: number[] = [];
   const dst: Model = { p: [], n: [], i: [], j: [], t: [] };
   if ('vertices' in data) {
@@ -35,7 +35,7 @@ function model(data: MotionData, kit: number, outfit?: Outfit) {
     for (const name of names) {
       const p = data.part.get(name);
       if (!p) continue;
-      const [begin, n] = p.lods[1],
+      const [begin, n] = p.lods[level],
         remap = new Int32Array(p.vertexCount).fill(-1);
       for (let i = begin; i < begin + n; i++) {
         const k = indices[i],
@@ -69,7 +69,13 @@ function model(data: MotionData, kit: number, outfit?: Outfit) {
   return g;
 }
 
+/** Metres up to which a man keeps the finer mesh, and the slack that stops him from changing back and forth. */
+const CLOSE = 8,
+  SLACK = 1.5;
+
+/** `level` 1 is the finer mesh. Its shadow, and everybody farther away, gets by with a fifth of the triangles. */
 class Kit {
+  readonly shade?: T.Mesh<T.InstancedBufferGeometry, T.MeshStandardNodeMaterial>;
   readonly mesh: T.Mesh<T.InstancedBufferGeometry, T.MeshStandardNodeMaterial>;
   readonly tint: T.InstancedBufferAttribute;
   readonly face: T.InstancedBufferAttribute;
@@ -80,9 +86,10 @@ class Kit {
     kit: number,
     capacity: number,
     material: T.MeshStandardNodeMaterial,
-    outfit?: Outfit
+    outfit?: Outfit,
+    level = 1
   ) {
-    const g = model(data, kit, outfit);
+    const g = model(data, kit, outfit, level);
     this.tint = new T.InstancedBufferAttribute(new Float32Array(capacity * 4), 4).setUsage(T.DynamicDrawUsage);
     this.face = new T.InstancedBufferAttribute(new Float32Array(capacity * 4), 4).setUsage(T.DynamicDrawUsage);
     g.setAttribute('livery', this.tint);
@@ -91,13 +98,25 @@ class Kit {
     this.mesh.name = kit === 0 ? 'Army' : 'Army kit';
     this.mesh.frustumCulled = false;
     this.mesh.visible = false;
-    this.mesh.castShadow = this.mesh.receiveShadow = true;
+    this.mesh.receiveShadow = true;
     ctx.scene.add(this.mesh);
+    // The stand-ins have one level only.
+    if (level === 1 && 'vertices' in data) {
+      const s = model(data, kit, outfit, 2);
+      s.setAttribute('livery', this.tint);
+      s.setAttribute('faceColor', this.face);
+      this.shade = new T.Mesh(s, material);
+      this.shade.name = this.mesh.name;
+      this.shade.frustumCulled = this.shade.visible = false;
+      markShadowOnly(this.shade);
+      ctx.scene.add(this.shade);
+    } else this.mesh.castShadow = true;
   }
 }
 
 export class TextureCrowd {
   private kits: Kit[] = [];
+  private distant: Kit[] = [];
   private horse?: Kit;
   private unique = new Map<number, Kit>();
   private rows: number;
@@ -147,6 +166,7 @@ export class TextureCrowd {
     m.roughnessNode = select(metal, 0.41, 0.84);
     surface(m, { puddles: 0, snow: 0.6 });
     for (let i = 0; i < 4; i++) this.kits.push(new Kit(ctx, data, i, this.capacity, m));
+    if ('vertices' in data) for (let i = 0; i < 4; i++) this.distant.push(new Kit(ctx, data, i, this.capacity, m, undefined, 2));
   }
   addHorse(ctx: ClientContext, outfit: Outfit, rows: Float32Array, previous: Float32Array) {
     if (this.count >= this.rows || !this.data.part.has('horse_body')) return false;
@@ -181,7 +201,12 @@ export class TextureCrowd {
         this.kits.push(cached);
       }
       k = cached;
-    } else k = this.kits[l.shield !== 'none' && m.shield ? 1 : l.held === 'spear' ? 2 : l.held === 'crossbow' ? 3 : 0];
+    } else {
+      const close = m.distance < (m.level === 1 ? CLOSE + SLACK : CLOSE),
+        kind = l.shield !== 'none' && m.shield ? 1 : l.held === 'spear' ? 2 : l.held === 'crossbow' ? 3 : 0;
+      m.level = close ? 1 : 2;
+      k = (!close && this.distant[kind]) || this.kits[kind];
+    }
     const j = k.count++,
       row = this.count++,
       o = row * stride * 2;
@@ -202,9 +227,13 @@ export class TextureCrowd {
   }
   flush() {
     if (this.count) this.texture.needsUpdate = true;
-    for (const k of this.kits) {
+    for (const k of [...this.kits, ...this.distant]) {
       k.mesh.visible = k.count > 0;
       k.mesh.geometry.instanceCount = k.count;
+      if (k.shade) {
+        k.shade.visible = k.count > 0;
+        k.shade.geometry.instanceCount = k.count;
+      }
       if (k.count) k.face.needsUpdate = k.tint.needsUpdate = true;
       k.count = 0;
     }

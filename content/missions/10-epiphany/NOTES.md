@@ -1,23 +1,51 @@
-# Epiphany · January 6
+# Epiphany: how it is built
 
-Stop a trial from the rooftops, then take the woman it was for out through the walls of the same shops you ran across.
+PLAN.md says what it is. This says where things are and what is easy to break.
 
-## First solo plan · 13 to 16 minutes
+| File | What |
+|---|---|
+| `places.ts` | The stage, the row, the waiting room, four gaps, regions, the ways she and the ten take. Everything measured on the real Square |
+| `seats.ts` | Where 380 people stand. Made by a script, checked against the ground |
+| `crowd.ts` | Silence, the wave of knees, the fright, the four ways out, the jam, those who stay, those who come back |
+| `trial.ts` | The endless list and the five ways it stops (a sixth: the waiting room is opened first). `go` walks a person along a way |
+| `houses.ts` | The charge, the ram, a bulb for every house that is free, her window, the files from the lawn, the hooks, the kitchen |
+| `breach.ts` | Which panels of a wall a charge takes out |
+| `captain.ts` | The judge once he is the guard. Only this file moves him |
+| `ring.ts` | The bridge, the iron ring, the chain, the stone through the dome. `course` is the piece people ride on |
+| `court.ts` | The wooden door, the knocking, soldiers who wait, the ten, the names |
+| `index.ts` | The five acts. `square` is what goes on in the first four, whatever act it is |
+| `lines.ts` | What is said, and forty names |
+| `src/client/stage/missions/10.ts` | Lamps, bulbs, awnings, dust, the ring and its candles, the other thirty people |
+| `src/client/stage/film/scenes/epiphany.ts` | `star` opens, `names` while she reads, `string` closes |
+| `tests/missions/epiphany.test.ts` | One test for each way it can be played, the wrong ones included |
 
-- **0–2** Up a ladder behind the north row in light snow.
-- **2–4** Across the roofs with lookouts and climbers. Get above the courthouse steps.
-- **4–5** Hear the trial. She is charged with lighting a lamp in the tower. She was changing a bulb.
-- **5–7** Break it up from the roof in front of 380 people. The awning over the guards hangs by one stay.
-- **7–9** Down to the alley and hold it until she reaches you. The street closes at both ends.
-- **9–14** Go through the walls. The first is yours: light the charge and get clear. The next has been knocked through already, behind a blanket. The last is theirs: while you hold the bar somebody takes a ram to it from the other side, three blows, and then it comes in on you. Go out through the hole they made and hold the room they came from.
-- **14–18** Let the snow settle. Read the page on the empty table. There are forty names on it, and the rest are still inside. Clear the rotunda, open the waiting room and count them out into the snow.
+**What happens**
 
-**New** · The roof run and the street fight use one row of buildings at two heights. One charge on a four-second fuse, and one wall that comes the other way.
+1. **Who is reading?** A dark yard behind the row, a voice over a silent crowd. A small awning on the first roof hangs by one pin over two sleepy lookouts: that is the lesson.
+2. **Stop the trial.** He reads for ever. The rope, the judge, any shot, walking up to her, coming out behind his chair. Nobody moves for 0.7 s, then 280 run and 100 stay.
+3. **The lit window.** She runs to Harvers and turns on a bulb. Through the walls, over the roofs or down the street. Once, a wall comes in from the side where nobody stands.
+4. **Open the waiting room.** One large man under forty candles. From the front nothing stops him, a shot in the back of the knee puts him down for 5.5 s. The ring falls once, by hand or because a stone comes through the dome, and whoever stands on its bridge rides down with it.
+5. **Names.** She reads them. One does not answer. Then it is light.
 
-**Optional** · The awning. The trial can be broken at any point with a shot.
+**Rules that are easy to break**
 
-**If it goes wrong** · Five checkpoints. The alley ladder drops behind the last person, so nobody follows and nobody is stuck on it.
+- **The crowd is pose 8 (`patrol`), never 6.** The renderer plays its own clips for spectators and lets a third of them cheer. In pose 8 a man shows exactly the `anim` he is given. The same is true for the captain.
+- **`steady` 4e9 and `calm` 1 keep a man out of the engine's hands.** `enlist` and `pose(…, 'join')` clear `calm`, so set it afterwards. `hush` also takes such men out of `s.lures` every tick. Without that one broken board sent the whole crowd to have a look, at 17 ms a step instead of 2.
+- **A posed man with a wound is woken by the engine in every tick.** `calm` in `court.ts` therefore sets `max` to what he has left.
+- **Shots are judged two ticks after they are heard,** because the engine reports the noise before it reports what was hit. Otherwise the shot at the rope counts as any shot.
+- **`court` is only what is under the courthouse roof.** With the stage in its region, everybody who walks up to her would skip act 3.
+- Harvers' upstairs is not connected to the rest in `g.land`, though people can walk there. She takes `FLIGHT`, a baked way. Soldiers cannot get up there by themselves.
+- The waiting room is open to the hall in the model. `structures` closes it. Three ways in: use the door for 6 s, break it, or come through its windows.
+- A piece of a `course` may not sink faster than 16 m/s, or people lose it under their feet. `ring.ts` stays below 15.
+- What lasts is repeated as `now/…` every four seconds for whoever joins late. Give a new lasting thing its name in `remind`.
+- `freed/square` lights the Square in the campaign. It is sent when she turns the bulb.
 
-**Quiet** · A tablecloth round her shoulders. **Memory** · She reaches up and turns a loose bulb until it lights.
+**Not there yet**, of the plan and of row 10 in docs/SETPIECES.md
 
-**Fit** · Roofs, lookout, ladders, shops, breaches and the courthouse all use the finished Square. Walls are found by position, so a rebuild that only renumbers panels is safe. The ten people who walk out follow tested legs in `places.ts`. The mission sends `freed/square` for the campaign record.
+- The way over the roofs to the dome. No roof of the row reaches the courthouse, and there is no zip line in the engine. The ring is reached by the stairs of the courthouse.
+- The engine and its crew who shoot the stone. One hears it come and sees what it does.
+- The client does not draw pieces of a `course`. The score draws the ring itself.
+- Her hands on the bulb and the glove on the wrist. The scene has the bulb, the light, the sound and the look, no acted hand.
+- The judge keeps his sword in his hand when he lays it down: the figure has no empty hand.
+
+**Costs**, on the real level with one player: the trial standing 0.3 ms a step, the first four seconds of the flight 1.3 to 1.4 ms (p95 3.7, longest 5.4) and 31 KB/s, after half a minute under 1 ms.

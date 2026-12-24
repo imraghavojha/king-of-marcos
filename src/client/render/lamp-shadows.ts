@@ -5,7 +5,9 @@ import type { Quality } from './quality.ts';
 import { Layer, casterPass } from './shadows.ts';
 import { tsl, type Node } from './tsl.ts';
 
-const { Fn, If, texture, vec2, float, int } = tsl;
+const { Fn, If, texture, textureLoad, ivec2, uniformArray, vec2, float, int } = tsl;
+/** Half the width of a household lamp with its shade, in metres. It makes a shadow sharp where it starts and soft further away. */
+const BULB = 0.045;
 
 interface Slot { light: LocalLight | null; readonly camera: THREE.PerspectiveCamera; readonly matrix: THREE.Matrix4; score: number; age: number; /** Where it looks, the view its kept map was drawn with, the view of the last frame. */ readonly look: THREE.Vector3; readonly kept: THREE.Matrix4; readonly last: THREE.Matrix4; stale: boolean; aged: boolean }
 
@@ -20,6 +22,8 @@ export class LampShadows {
   private readonly still: THREE.RenderTarget | null = null; private readonly region = new THREE.Box3();
   private readonly gpu: Gpu; private readonly scene: THREE.Scene; private readonly size: number; private turn = 0;
   private readonly at = new THREE.Vector3(); private readonly way = new THREE.Vector3(); private readonly caster: ReturnType<typeof casterPass> | null = null;
+  /** Per lamp, to turn stored depth back into metres: depth = x / metres - y. z: metres to texture at one metre. w: half the lamp's width. */
+  private readonly lens = Array.from({ length: 8 }, () => new THREE.Vector4(1, 0, 1, 0)); private readonly lenses: Node = uniformArray(this.lens, 'vec4');
   private readonly ranked: { light: LocalLight; score: number }[] = [];
 
   constructor(gpu: Gpu, scene: THREE.Scene, quality: Quality) {
@@ -91,6 +95,7 @@ export class LampShadows {
       camera.updateProjectionMatrix();
       slot.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       light.layer = index + 1; light.matrix = slot.matrix;
+      const n = camera.near, f = camera.far, y = n / (f - n); this.lens[index].set(y * f, y, 0.5 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), light.spot && light.radius > 60 ? 0.3 : Math.min(BULB, light.radius * 0.02));
       // Lamps that stand still keep the still part of their map. One that is carried is drawn whole.
       const same = !slot.aged && slot.kept.equals(slot.matrix), held = !slot.aged && slot.last.equals(slot.matrix);
       slot.last.copy(slot.matrix); slot.aged = false;
@@ -113,19 +118,30 @@ export class LampShadows {
   /** Share of a lamp's light that gets past everything in front of a point. `clip` is the point in the lamp's own view. */
   readonly at4 = (layer: Node, clip: Node, facing: Node): Node => {
     if (!this.depth) return float(1);
-    const { depth, size } = this, reversed = this.gpu.renderer.reversedDepthBuffer;
+    const { depth, size } = this, fine = size >= 1024, SEARCH = fine ? 6 : 4, TAPS = fine ? 9 : 5, reversed = this.gpu.renderer.reversedDepthBuffer;
     return Fn(() => {
       const lit = float(1).toVar(), w = clip.w.max(1e-3).toConst(), ndc = clip.xyz.div(w).toConst(), at = vec2(ndc.x.mul(0.5).add(0.5), float(0.5).sub(ndc.y.mul(0.5))).toConst();
       If(clip.w.greaterThan(0.02).and(at.x.min(at.y).greaterThan(0.002)).and(at.x.max(at.y).lessThan(0.998)), () => {
-        // Depth is not linear here, so the slack is taken in metres before converting.
-        const slack = float(0.012).add(w.mul(float(2.6 / size))).mul(float(1).add(facing.oneMinus().mul(2))).div(w).toConst();
-        const here = (reversed ? ndc.z.mul(slack.add(1)) : ndc.z.mul(slack.oneMinus())).toConst();
-        const turn = pixelNoise().mul(6.2831853).toConst(), sum = float(0).toVar();
-        for (let i = 0; i < 4; i++) {
-          const a = turn.add(i * 1.5708), r = Math.sqrt((i + 0.6) / 4) * 1.9 / size;
-          sum.addAssign(texture(depth, at.add(vec2(a.cos(), a.sin()).mul(r))).depth(int(layer)).compare(here).r);
+        const lens = this.lenses.element(int(layer)).toConst(), turn = pixelNoise().mul(6.2831853).toConst(), slope = facing.max(0.12).toConst(), lean = slope.mul(slope).oneMinus().sqrt().div(slope).min(3).toConst();
+        const metres = (stored: Node): Node => lens.x.div((reversed ? stored : stored.oneMinus()).add(lens.y)), texel = w.div(lens.z).div(size).toConst();
+        // With a single lamp, as on Low, the map has no layers and may not be asked for one.
+        const read = (pixel: Node): Node => (this.slots.length > 1 ? textureLoad(depth, pixel).depth(int(layer)) : textureLoad(depth, pixel)).r;
+        const base = float(0.004).add(texel.mul(1.5)).add(texel.mul(lean)).toConst();
+        // What stands between here and the lamp, and how far away is it?
+        const reach = lens.w.div(w).mul(lens.z).mul(1.6).clamp(1.5 / size, 0.06).toConst(), wide = reach.div(lens.z).mul(w).toConst(), limit = w.sub(base).sub(wide.mul(lean).min(0.05)).toConst(), near = float(0).toVar(), hits = float(0).toVar();
+        for (let i = 0; i < SEARCH; i++) {
+          const a = turn.add(i * 2.39996), r = Math.sqrt((i + 0.5) / SEARCH), d = metres(read(ivec2(at.add(vec2(a.cos(), a.sin()).mul(reach.mul(r))).clamp(0, 0.9999).mul(size)))).toConst(), hit = d.lessThan(limit).select(1, 0);
+          near.addAssign(d.mul(hit)); hits.addAssign(hit);
         }
-        lit.assign(sum.div(4));
+        If(hits.greaterThan(0), () => {
+          const blocker = near.div(hits).max(0.05).toConst(), blur = w.sub(blocker).max(0).div(blocker).mul(lens.w).div(w).mul(lens.z).clamp(1.3 / size, 0.06).toConst(), slack = base.add(blur.div(lens.z).mul(w).mul(lean).min(0.05)).div(w).toConst();
+          const here = (reversed ? lens.x.div(w.mul(slack.oneMinus())).sub(lens.y) : lens.x.div(w.mul(slack.oneMinus())).sub(lens.y).oneMinus()).toConst(), sum = float(0).toVar();
+          for (let i = 0; i < TAPS; i++) {
+            const a = turn.add(1.3 + i * 2.39996), r = Math.sqrt((i + 0.5) / TAPS);
+            sum.addAssign(texture(depth, at.add(vec2(a.cos(), a.sin()).mul(blur.mul(r)))).depth(int(layer)).compare(here).r);
+          }
+          lit.assign(sum.div(TAPS));
+        });
       });
       return lit;
     })();

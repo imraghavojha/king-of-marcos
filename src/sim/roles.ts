@@ -15,6 +15,7 @@ export function pose(g: Game, i: number, value: TrucePose | 'join') {
   a.passive[i] = code ? 1 : 0;
   a.progress[i] = a.attempt[i] = a.detour[i] = a.sentry[i] = 0;
   a.wind[i] = a.special[i] = a.climb[i] = a.panic[i] = 0;
+  a.rail[i] = 0;
   a.hold[i] = a.holdTicks[i] = a.flinch[i] = a.startle[i] = a.roused[i] = 0;
   if (value === 'join') a.calm[i] = 0;
   if (a.hp[i]) {

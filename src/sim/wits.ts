@@ -41,7 +41,7 @@ export function witsTick(g: Game) {
   const see = s.players.map((p) => (p.health > 0 ? plain(g, p) : 0));
   for (let i = s.time % EVERY; i < b.count; i += EVERY) {
     const pose = b.pose[i];
-    if (!a.hp[i] || !pose || pose === SPECTATOR || pose === FLEEING || a.boss[i] || a.diver[i] === 2 || b.engine[i]) {
+    if (!a.hp[i] || !pose || a.herd[i] || pose === SPECTATOR || pose === FLEEING || a.boss[i] || a.diver[i] === 2 || b.engine[i]) {
       a.wits[i] = 0;
       continue;
     }

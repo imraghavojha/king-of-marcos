@@ -125,9 +125,9 @@ export const structures: CompiledBuilding[] = [
     panels: [-7.3, 7.3].map((d) => plank([areas.walk.center[0] + d * Math.cos(0.133), 23.145, areas.walk.center[2] - d * Math.sin(0.133)], [6, 0.075, 0.94], 0.133, 'floor', 3200)),
   },
   {
-    // Derrick's light well is open under the pavement. Whoever fell in could not get out again.
-    id: WELL, name: 'Light well', hero: false, enterable: false, min: [-338, -8, 25], max: [-332, -4, 43],
-    panels: [{ ...plank([-335.1, -5.7, 34], [0.95, 1.05, 8.4], 0.15, 'floor', 9000), surface: 'concrete', build: 'slab' }],
+    // Between Math and Derrick a passage leads under Alkek's broad steps and ends there. Whoever crawled in did not get out.
+    id: WELL, name: 'Under the steps', hero: false, enterable: false, min: [-341, -8, 22], max: [-333, -4, 26],
+    panels: [{ ...plank([-337, -5.9, 23.7], [3.4, 1.8, 0.2], 0.13, 'wall', 9000), surface: 'concrete', build: 'slab' }],
   },
   {
     id: THEIRS, name: 'Last stockade', hero: false, enterable: false, min: [-151, -11, -8], max: [-143, -4, 22],
@@ -158,8 +158,8 @@ export const LAMPS: Vec3[] = Array.from({ length: 46 }, (_, i) => {
 export const mass: File[] = [[-256, 12, -256, 47, 4, 'pilgrims']];
 export const files: File[] = [
   // Both sides of the walk, facing it.
-  [-117, 16, -58, 9, 7, 'pilgrims'],
-  [-116, -11, -62, -14, -5, 'redBoar'],
+  [-117, 9.4, -62, 3.6, 7, 'pilgrims'],
+  [-116, -1.6, -62, -7, -7, 'redBoar'],
   // The plaza, west front and lawn.
   [-56, 10, -42, 8, 5, 'household'],
   [-58, -17, -38, -18, -8, 'household'],

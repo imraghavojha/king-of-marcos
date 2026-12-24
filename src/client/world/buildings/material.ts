@@ -86,6 +86,8 @@ export interface Materials {
   glass: THREE.Material; glassFading: THREE.Material;
   /** For loose pieces: no building state, moved by the mesh. */
   loose: THREE.Material;
+  /** For whole pieces of a building that move. Stains stay where they are on them. */
+  moving: THREE.Material;
   /** 0 by day to 1 at night. */
   night: { value: number };
 }
@@ -122,7 +124,8 @@ export async function createMaterials(assets: AssetStore, tier: TierName, render
     Discard(keep.not().and(vLevel.lessThan(2.5)));
   };
 
-  const makeSolid = (fading: boolean, loose = false) => {
+  const makeSolid = (fading: boolean, loose = false, own = false) => {
+    if (own) return paint(false, true, { tint: vTint, layer: vLayer, info: vInfo, metre: vMetre, coord: vCoord, metal: vMetal, state: vec4(1, 1, 0, 0) }, true);
     if (loose) {
       // Pieces carry colour, layer and true size per instance. The texture is laid on along the flattest axis.
       const look = attribute('look', 'vec4'), at = positionGeometry.mul(attribute('size', 'vec3')), n = normalGeometry.abs();
@@ -131,12 +134,12 @@ export async function createMaterials(assets: AssetStore, tier: TierName, render
     }
     return paint(fading, false, { tint: vTint, layer: vLayer, info: vInfo, metre: vMetre, coord: vCoord, metal: vMetal, state: vState });
   };
-  const paint = (fading: boolean, loose: boolean, { tint: vTint, layer: vLayer, info: vInfo, metre: vMetre, coord: vCoord, metal: vMetal, state: vState }: Record<string, Node>) => {
+  const paint = (fading: boolean, loose: boolean, { tint: vTint, layer: vLayer, info: vInfo, metre: vMetre, coord: vCoord, metal: vMetal, state: vState }: Record<string, Node>, own = false) => {
     const m = new THREE.MeshStandardNodeMaterial(), depth = int(vLayer.add(0.5));
     const a = texture(mapA, vCoord).depth(depth), b = texture(mapB, vCoord).depth(depth);
     m.colorNode = Fn(() => {
       if (fading) dissolve();
-      const p = positionWorld, wall = normalWorldGeometry.y.abs().oneMinus().smoothstep(0.35, 0.8).toConst();
+      const p = own ? positionGeometry : positionWorld, wall = (own ? normalGeometry : normalWorldGeometry).y.abs().oneMinus().smoothstep(0.35, 0.8).toConst();
       const broad = surfaceNoise(vec2(p.x.add(p.z), p.y).mul(0.11)).toConst(), fine = surfaceNoise(vec2(p.x.add(p.z), p.y).mul(0.9)).toConst();
       const color = a.rgb.mul(vTint).div(MEAN).mul(broad.r.sub(0.5).mul(0.16).add(1)).toVar();
       // Water: streaks run down from edges, splashes rise from the ground, and low spots in the material hold the dirt.
@@ -238,5 +241,5 @@ export async function createMaterials(assets: AssetStore, tier: TierName, render
     return surface(m, { porosity: 0, snow: 0, puddles: 0 });
   };
   const slotSeed = () => fract(slot.x.mul(0.7548777));
-  return { states, signs, night: night as { value: number }, solid: makeSolid(false), solidFading: makeSolid(true), glass: makeGlass(false), glassFading: makeGlass(true), loose: makeSolid(false, true) };
+  return { states, signs, night: night as { value: number }, solid: makeSolid(false), solidFading: makeSolid(true), glass: makeGlass(false), glassFading: makeGlass(true), loose: makeSolid(false, true), moving: makeSolid(false, true, true) };
 }

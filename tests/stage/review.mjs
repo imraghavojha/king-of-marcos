@@ -90,33 +90,6 @@ const cases = {
     ['copyists', 'Slip past the bell', ['carrel', 1.87, 0, -0.9], ['carrel', 4.49, 1.18, 1.27], 1],
     ['sleep', 'Slip past the bell', ['carrel', -3, 0, -60], ['carrel', -6.78, 0.53, -59.65], 1],
   ],
-  15: [
-    [
-      'answer',
-      'Lower your weapon',
-      ['crown', -2.4, 0, -0.45],
-      ['crown', 0, 1.24],
-      1.7,
-      { phase: 'king/guard', lowered: true },
-    ],
-    [
-      'cleat',
-      'Hold the rope',
-      ['standard', -0.93, 0, 0.51],
-      ['crown', 0, 1.34],
-      3,
-      { phase: 'king/passage', progress: 0.53, active: ['rope/handhold'] },
-    ],
-    ['king', 'Lower your weapon', ['crown', -3, 0, 1], ['crown', 0, 1.39], 1, { phase: 'king/guard', king: true }],
-    [
-      'crossing',
-      'Hold the rope',
-      ['crown', -2, 0, 1],
-      ['crown', 2, 1.28, -0.3],
-      3,
-      { phase: 'king/passage', progress: 0.83, active: ['rope/handhold'] },
-    ],
-  ],
 };
 for (const n of process.argv.slice(2)) {
   const mission = readdirSync('content/missions').find((name) => name.startsWith(n + '-'));

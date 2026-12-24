@@ -1,7 +1,8 @@
 import type { Act, Action, Mission, MissionContext, Prop } from '../../../src/sim/mission.ts';
-import { away, below, emptying, evening, field, leaving, OTHERS, PRISONERS, waiting } from './evening.ts';
+import { ashore, away, below, burning, climbing, evening, field, leaving, OTHERS, PRISONERS, waiting } from './evening.ts';
 import { seated } from './crowd.ts';
 import { camp, ladders } from './camp.ts';
+import { course, LADDER } from './moment.ts';
 import { areas, bowl, doors, east, local, outside, south, start, west, yaw } from './places.ts';
 import { lines } from './lines.ts';
 
@@ -67,7 +68,19 @@ const acts: Act[] = [
     beacon: 'throne',
     quiet: true,
     beats: [always(evening, field)],
-    done: emptying,
+    done: burning,
+  },
+  {
+    // The big moment. One way, and it is up. See moment.ts.
+    id: 'The tower',
+    goal: 'Up',
+    // Its own top, and outside, so that somebody out there is not taken for having left already. Not the bowl: the engine
+    // moves on to the furthest act whose ground somebody enters, and this one has to be begun.
+    region: ['towerTop', ...AROUND],
+    beacon: (ctx) => (ctx.counters['tm/up'] === undefined ? LADDER : null),
+    quiet: true,
+    beats: [always(evening, climbing)],
+    done: ashore,
   },
   {
     id: 'Out',
@@ -97,6 +110,7 @@ export default {
   sidearm: false,
   areas,
   structures: [...doors, camp],
+  course,
   ladders,
   // The jousting set is a clean one. The camp in camp.ts takes its place.
   heroSets: { stadium: { tournament: false } },
