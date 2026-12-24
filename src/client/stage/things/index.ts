@@ -16,10 +16,12 @@ import { gym } from './gym.ts';
 import { soap } from './soap.ts';
 import { snow } from './snow.ts';
 import { quiet } from './quiet.ts';
+import { lastMile } from './lastmile.ts';
+import { busLoop } from './busloop.ts';
 import { sport } from './sport.ts';
 import { tower } from './tower.ts';
 
-export const things = { ...theatre, ...tower, ...table, ...snow, ...sport, ...cloth, ...lake, ...dam, ...depths, ...soap, ...evening, ...newyear, ...library, ...offices, ...gym, ...lastday, ...quiet };
+export const things = { ...theatre, ...tower, ...table, ...snow, ...sport, ...cloth, ...lake, ...dam, ...depths, ...soap, ...evening, ...newyear, ...library, ...offices, ...gym, ...lastday, ...quiet, ...lastMile, ...busLoop };
 export type ThingName = keyof typeof things;
 export { kingHangs, MOUTH } from './theatre.ts';
 
