@@ -1,8 +1,68 @@
 state: working
-step: life in mission 14, "Office Hours": reading and measuring before the first change
+step: life in mission 14, "Office Hours": all ten are in, the lab is counting
 
 ## Take over
-Nothing yet.
+- `content/missions/14-office-hours/life.ts` (new), `src/client/stage/missions/14-life.ts` (new), `tests/missions/life-14.test.ts` (new, 36 tests)
+- the part "Life" at the end of `NOTES.md` (a line for each: where, why, what goes on, what one can do, what is left) and of section 14 in `SIGNALS.md`
+
+**Hook lines in the author's files**, nothing else is touched there:
+- `content/missions/14-office-hours/index.ts`: the import of `./life.ts`; `alive('life', life)` at the end of `works`; `...lifeOff, ...lifeSetup,` in `setup` after `...off,`; `...lifeProps,` at the end of `props`, so that the mission's own come first where two are in reach
+- `src/client/stage/missions/14.ts`: the import of `./14-life.ts`, and `life(f);` as the first line of `officeHours`
+
+**The ten:** wait (nobody's number is called), hats (days without an accident), printer (your seed), planes (forms that fly), hours (the professor's, for everybody), fish (nine buckets), flag, stamp, wedge (the three around the gun), aim (eyes shut).
+
+**"gun" without a fight**, each on its own or together:
+1. *flag*: raise the spare red flag, and for 26 s everybody within 46 m lies down with hands over the ears. The barrel needs 9 s to the wagons with the hoist, the match 1.
+2. *stamp*: "Work on this gun has ended." The crew leaves it and queues for its copy, 55 s.
+3. *wedge*: pull it, and the barrel rolls to the powder wagons by itself in 13 s. No horn, so the author's waves are not called before the shot.
+
+@@TESTED@@
+
+## Pictures, please
+**One film, 60 s, in which nobody shoots.** Mission 14, act `gun`, night as the mission has it, start at (-716, 14, 98), weapon down:
+1. 0–15 s: walk to (-719, 15, 90), look at the row of recruits (-723.7, 15, 87). At the shout and the red flag, crouch with them. One of the three should be down late.
+2. 15–30 s: on to the table (-750, 16.7, 91), look at the queue: the first is sent to the back.
+3. 30–45 s: take the spare flag at (-724.6, 15, 90). Everybody around the gun should lie down, one after another, not all in one tick.
+4. 45–60 s: pull the wedge at (-731.3, 15.6, 78.3), stand back at (-727, 15.5, 82) and watch the barrel follow the chalk to the candle.
+
+Questions it should answer: does one understand the rule of the flag without a word? Does the barrel really end at the candle? Does the queue read as a queue?
+
+If there is time for two stills: the printer from (-641.5, 6.4, 206.5) to (-637.8, 4.9, 203.8) (does it read as "in order of size"?), and the lobby from (-631, -3.4, 209) to (-622, 5, 213) six seconds after `life/planes/fly` (does the folded sheet read as a paper plane?).
+
+## Needs from others
+- **Author of 14, one line:** the beacon in `gun` points to `hoist` as long as the hoist is active. After the wedge it should point to the match. In `index.ts`, act `gun`, `beacon`, change `!c.prop('hoist')?.active` to `(!c.prop('hoist')?.active || c.used('life/wedge'))`. I cannot do it from my side, because `works.ts` reads a hoist that is off as a chain that runs. Without it the goal marker sends whoever has pulled the wedge to a chain they do not need. They can still light the gun.
+- **Whoever does sound:** the names in SIGNALS.md have no sounds of their own yet. The three that matter: `life/flag/up` (a shout; without it nobody looks at the flag), `life/wait/call` (a hand bell), and a long groan of wood from `life/wedge` to `life/wedge/rests`.
+- **Whoever does models, not urgent:** a paper plane (now two sheets leaned together), a yellow hard hat (now the iron helmet), a wall clock (now a round shield with two hands). A hat that a player has put on is not drawn on them.
+
+## Could not judge
+- Everything that is a picture: whether the poses read from ten metres, whether the props are the right size, whether the light is too much. There is no graphics chip here.
+- Whether anybody finds the ways around the gun without being told. The machines in the lab do not use them: they go for the hoist. The tests show that each way works, not that somebody thinks of it.
+- Whether it is funny.
+
+## For the author: the one change to the shape that would help most
+**Put an act of pretending between `store` and `gun`, and let the gun be guarded by paper instead of men.** Everything for it is on the map.
+
+Why, from `npm run lab -- curve 14` on the first commit (two games alone, 7:04 and 12:39; docs/GAMEPLAY.md wants 10 to 14 minutes and four kinds of play):
+
+| Act | Seconds | Of them fighting | |
+|---|---|---|---|
+| site | 65 / 68 | 57 / 54 % | the crane, 36 s: good |
+| forge | 26 / 17 | 65 / 35 % | the bench is the best idea of the mission, and it is the shortest act |
+| store | 191 / 304 | 78 / 99 % | |
+| gun | 107 / 238 | 95 / 97 % | |
+| learned | 34 / 131 | 38 / 88 % | |
+
+`store` and `gun` together are 70 and 71 % of the mission, one after the other, and both are the same: get to a thing in the open while men come from all sides. Only climbing, sabotage and the bench differ from fighting. Nobody ever has to sneak or pretend.
+
+The change, in four steps:
+1. **New act `permit`, about 2:30, after `store`.** The goal is a sheet of paper: "Work on this gun has ended." Room 2203 in Ingram, (-653, 0.03, 213), level 2, 60 m from Supple and out of the smoke. The professor has the form, because everybody asks the professor. Weapons stay outside the door.
+2. **It needs a stamp and a hat.** The stamp is on the desk of whoever sits at the bench, so the forge is seen a second time, after the boiler: cold, full of steam, and with nobody at the hammer. That is the place that comes back changed. The hat makes the walk across the lawn quiet, as it already does on the site.
+3. **`gun` begins quiet.** From (-716, 14, 98) past the recruits (-723, 87) to the table (-750, 91), 45 m, weapon down. Whoever shoots or runs has the fight there is now, all of it. Whoever hands in the sheet has 55 s with the crew in the queue. Then the wedge or the hoist, and the match.
+4. **The shot is where the fight starts, not where it ends.** Send the first and the second wave on `gun/hits` instead of on `gun/first`, and let `learned` be the way out through them, 60 to 90 s.
+
+In numbers: `gun` from 95 % fighting to about 40 %, the longest fight in one piece from over four minutes to under two, and the straight run from 7:04 to about 10 minutes. This is an estimate from the lengths of the ways, not a measurement.
+
+Before that, smaller, and perhaps the first thing to look at: the forge is over 17 to 26 s after it has begun. Whoever has just learned what the bench is, is already outside.
 
 ## Missing in build from my last jobs
 The halls are all there. These raw files of the two measurements are not; if you want them, `git show f54ea8f:<path>`:
