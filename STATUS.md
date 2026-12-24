@@ -1,5 +1,5 @@
-state: done
-step: second round after the first pictures in the game: windows, Encino, Elliott A's north door, plants. All seven models must be made again.
+state: working
+step: Chautauqua and Gaillardia halls (`dorm-chautauqua`): shell, towers, student rooms and the lobby block stand; furniture of the lobby, the court and the checks are next. Then `dorm-college-inn`, `west-central-plant`, `west-housing-office`. The first seven buildings are unchanged.
 ## Take over
 - `tools/city/heroes/west-encino`: Encino Hall (c21082). It needs `tools/city/heroes/west-kit` (shared pieces).
 - `tools/city/heroes/west-elliott-a`: Elliott Hall A (c24629). It needs `west-kit` too.
