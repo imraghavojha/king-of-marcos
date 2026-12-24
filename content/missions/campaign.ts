@@ -1,5 +1,5 @@
 /**
- * Host save data. Pass a snapshot to lastMile(), officeHours() or firstDay()
+ * Host save data. Pass a snapshot to lastMile(), or firstDay()
  * before creating the sim. Commit only on mission completion, after discarding
  * signals on a rolled-back timeline. No shared mutable state across sessions.
  * Omitted values give a standalone run the previously liberated stops and all
@@ -65,8 +65,6 @@ export async function missionFor(
   switch (id) {
     case '11-last-mile':
       return (await import('./11-last-mile/index.ts')).lastMile(campaign);
-    case '16-quad':
-      return (await import('./16-quad/index.ts')).officeHours(campaign);
     case '16-first-day':
       return (await import('./16-first-day/index.ts')).firstDay(campaign);
     default:

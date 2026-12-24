@@ -35,8 +35,8 @@ Gzip. After unpacking, three little-endian arrays follow each other:
 | 5 | occlusion 0-7, wear 8-15, material 16-20, colour slot 21-25, heraldry 26-28 |
 
 - **u, v** are metres on most materials, so detail tiles at a real size. On `skin` they point into the skin atlas, on `hair` into the hair atlas (both 0 to 1, v down). On `eye` they are the direction from the eyeball's centre: length 0 is the pupil, about 0.47 the edge of the iris.
-- **wear** is 1 on edges that get polished or chipped. On `skin` it is where a beard grows.
-- **Material**, in the order of the detail layers: skin, mail, steel, iron, linen, wool, quilt, leather, wood, hair, rope, paint, sign, brass, fur, straw, eye, teeth, glass, bone, hide. `hide` has no detail layer: it uses `hide.webp`, and the `fur` layer suits it up close.
+- **wear** is 1 on edges that get polished or chipped. On `skin` it is where a beard grows. On linen and wool below 0.95 m `pack.mjs` overwrites it: 1 on the open hem, 0 from 5 cm up. The game tears the hem there, differently on every man.
+- **Material**, in the order of the detail layers: skin, mail, steel, iron, linen, wool, quilt, leather, wood, hair, rope, paint, sign, brass, fur, straw, eye, teeth, glass, bone, hide. Eyes and teeth need no detail, so their layers hold something everybody shares: `eye` is thrown mud (normal, drops in blue, lumps in alpha), `teeth` is hanging cloth (normal, shade in the folds in blue, height in alpha). `hide` has no detail layer: it uses `hide.webp`, and the `fur` layer suits it up close.
 - **Colour slot**: white, field, cloth, under, leather, metal, skin, hair, wood, gold, dark, coat, signRed, signYellow, signWhite, rope, green, blood. `field`, `cloth`, `under`, `leather`, `hair` and `coat` come from `lookOf()`.
 - **Heraldry**: 0 none, 1 chest (project from the bind position), 2 shield, 3 banner, 4 horse. For 2 to 4, u and v are metres from the middle of the device.
 
@@ -242,7 +242,7 @@ python heads.py <MPFB data> <MakeHuman assets> $ARMY_CACHE      # 26 heads with 
 tools/heavy.sh blender -b --factory-startup --python run.py -- wear|gear|heads|beasts|boss|siege [part names]
 python motion.py <CMU .bvh folder> <output>                     # clips
 python clash.py <clips.pkl>                                     # weapons through bodies, in centimetres
-python textures.py <ambientCG folder> <MakeHuman assets> <output>
+python textures.py <ambientCG folder> <MakeHuman assets> <output>   # ONLY=detail for the tiling surfaces alone, 8 s
 ./publish.sh                                                    # packs what changed and swaps it in
 ```
 

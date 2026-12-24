@@ -1,5 +1,7 @@
 # Encounter and counter trials
 
+These are results of the old missions, kept for their numbers. The scripts campaign, rhythm, replay, theatre, first-minute, old-main and river-balance went with those missions. Today `npm run lab` plays every mission, and `tests/sim/tick-cost.ts` measures the cost of a tick.
+
 Run `node --experimental-strip-types tests/sim/variety.ts 24` from the repository root. These scripted probes measure how much a chosen response helps. Human players may discover different tactics.
 
 In 24 tours the director produced 275 encounters. The bot saw an average of 9.63 of the ten combinations by the end of a tour. No combination repeated within the previous three. Each tour stopped at 12 encounters or three simulated minutes. The observer's health and ammunition were refreshed for the tour.

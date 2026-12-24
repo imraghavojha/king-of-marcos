@@ -1,0 +1,118 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Game } from '../../src/sim/index.ts';
+import { SnapshotDecoder, SnapshotEncoder, WorldFrame } from '../../src/shared/codec.ts';
+import { stepMovement } from '../../src/shared/movement.ts';
+import { Button as B, type Vec3 } from '../../src/shared/types.ts';
+import { arena, building, config, wall } from './arenas.ts';
+
+const solid = { health: 1e6 };
+function run(count: number, action: object, walls: ReturnType<typeof wall>[] = [], at: Vec3 = [0, 0, -30]) {
+  const g = new Game(config(4), {
+    capacity: 3000,
+    mission: arena({ setup: [{ spawn: { unit: 'levy', count, at, fixed: true, pose: 'guard', group: 'herd' } }] }),
+    buildings: walls.length ? [building(...walls)] : [],
+  });
+  // They have other things on their minds than him.
+  g.s.army.calm.fill(1);
+  g.tick();
+  g.runtime.act({ herd: 'herd', ...action } as never);
+  return g;
+}
+const tick = (g: Game, n: number, each?: () => void) => {
+  while (n--) {
+    for (const p of g.s.players) if (p.health > 0) p.health = 100;
+    g.tick();
+    each?.();
+  }
+};
+
+test('a fleeing crowd carries a player along, even one who runs against it', () => {
+  for (const against of [false, true]) {
+    const g = run(160, { way: [[0, 0, -10], [0, 0, 60]], width: 5 }),
+      p = g.s.players[0],
+      f = g.s.kit[0].frame;
+    // -z is where they come from.
+    if (against) Object.assign(f, { moveY: 1, buttons: B.sprint });
+    let most = 0,
+      lowest = 0,
+      exact = true;
+    tick(g, 1);
+    for (let t = 0; t < 300; t++) {
+      p.health = 100;
+      const next = stepMovement(p, f, g.world);
+      g.tick();
+      if (Math.hypot(next.position[0] - p.position[0], next.position[2] - p.position[2]) > 1e-9) exact = false;
+      lowest = Math.min(lowest, p.position[2]);
+      most = Math.max(most, p.position[2] - lowest);
+    }
+    assert.ok(most > (against ? 5 : 15), `${against}: ${most} m`);
+    assert.ok(exact, 'the client can work it out by itself');
+  }
+});
+test('it flows round a corner and through a gate, and nobody ends in a wall', () => {
+  const g = run(120, { way: [[0, 0, -12], [0, 0, 0], [22, 0, 4]], width: 4 }, [wall([-6, 1.5, -10], [3.5, 1.5, 0.2], solid), wall([6, 1.5, -10], [3.5, 1.5, 0.2], solid)]),
+    v = g.s.army.view;
+  g.s.players[0].position = [-40, 0, 40];
+  let through = 0;
+  tick(g, 620);
+  for (let i = 0; i < v.count; i++) {
+    assert.ok(!g.world.blocked(v.x[i], v.y[i], v.z[i], 0.2, 1.6));
+    if (!(g.s.army.hp[i] > 0) || v.x[i] > 14) through++;
+  }
+  assert.ok(through > 100, `${through} of 120`);
+});
+test('in the press of a breach a player can hardly move', () => {
+  const g = run(700, { way: [[0, 0, 40]], press: true, width: 12 }, [wall([-9, 1.5, -6], [6, 1.5, 0.3], solid), wall([9, 1.5, -6], [6, 1.5, 0.3], solid)], [0, 0, -34]),
+    p = g.s.players[0],
+    f = g.s.kit[0].frame;
+  p.position = [0, 0, -4];
+  Object.assign(f, { moveY: 1, buttons: B.sprint });
+  let pressed = 0;
+  // They need a while to fill the gate. Until then he waits in it.
+  tick(g, 700, () => (p.position = [0, 0, -5]));
+  tick(g, 240, () => {
+    if (p.crush) pressed++;
+  });
+  assert.ok(pressed > 150, `${pressed} ticks pressed`);
+  assert.ok(p.position[2] > -11.5, `${p.position[2]} after eight seconds of running against them`);
+});
+test('three thousand in a press cost little, and stay apart', () => {
+  const g = run(2900, { way: [[0, 0, 80]], press: true, width: 40 }, [], [0, 0, -20]),
+    v = g.s.army.view,
+    ms: number[] = [];
+  tick(g, 60);
+  for (let t = 0; t < 240; t++) {
+    const from = performance.now();
+    g.tick();
+    ms.push(performance.now() - from);
+  }
+  ms.sort((a, b) => a - b);
+  let stacked = 0;
+  for (let i = 0; i < 600; i++) for (let j = 0; j < i; j++) if (Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j]) < 0.25) stacked++;
+  assert.ok(stacked < 12, `${stacked} pairs inside each other`);
+  // Generous, because this machine is shared. The figure is in the README.
+  assert.ok(ms[60] < 12, `${ms[60]} ms`);
+  console.log(`# three thousand: a tick takes ${ms[24].toFixed(2)} ms`);
+});
+test('hurt, a man leaves the herd and fights, and an order ends it for all', () => {
+  const g = run(30, { way: [[0, 0, 60]], press: true }),
+    a = g.s.army;
+  a.calm.fill(0);
+  a.hp[3] -= 5;
+  tick(g, 20);
+  assert.equal(a.herd[3], 0);
+  assert.equal(a.view.pose[3], 0);
+  g.runtime.act({ herd: 'herd', way: null } as never);
+  assert.ok(a.herd.every((n) => !n));
+});
+test('being swept along survives the network', () => {
+  const g = run(4, { way: [[0, 0, 60]] });
+  g.s.players[0].swept = [1.125, -3.5];
+  g.s.players[0].crush = 0b1101;
+  const wire = new WorldFrame();
+  wire.update({ tick: g.s.time, players: g.s.players, soldiers: g.s.army.view, vehicles: [], objective: null } as never);
+  const out = new SnapshotDecoder(1).decode(new SnapshotEncoder(1).encode(wire, { tolerance: new Float32Array(0), budget: 1e4, events: [], ref: [0, 0, 0], stamp: 0, echo: null }));
+  assert.deepEqual((out as unknown as { players: typeof g.s.players }).players[0].swept, [1.125, -3.5]);
+  assert.equal((out as unknown as { players: typeof g.s.players }).players[0].crush, 0b1101);
+});

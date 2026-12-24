@@ -6,7 +6,6 @@ import { Button as B, type InputFrame } from '../../src/shared/types.ts';
 import { VEHICLES } from '../../src/shared/constants.ts';
 import { config, arena, wall, building } from './arenas.ts';
 import { stepMovement } from '../../src/shared/movement.ts';
-import { fortifications } from '../../content/missions/16-quad/places.ts';
 import { shoot } from '../../src/sim/combat.ts';
 const f: InputFrame = { buttons: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, seq: 0 };
 test('driving replay follows the host without mutating a received vehicle', () => {
@@ -87,14 +86,16 @@ test('drift cannot put a player or soldier inside a raised bank', () => {
   g.tick();
   assert.equal(g.s.army.view.z[0], 0);
 });
-test('Quad loads the same physical palisades exactly once, breaking them changes cover', () => {
-  const mission = arena({ id: '16-quad' });
-  for (const buildings of [[], fortifications]) {
+test('a mission brings its own walls, exactly once, and breaking them changes cover', () => {
+  const palisade = { ...building(wall([0, 1.5, -5]), wall([7, 1.5, -5])), id: 900_001 },
+    mission = arena({ structures: [palisade] });
+  // The host may already have them in its list.
+  for (const buildings of [[], [palisade]]) {
     const g = new Game(config(), { mission, buildings });
-    assert.equal(g.world.boxes.length, 15);
-    const p = fortifications[0].panels[2];
+    assert.equal(g.world.boxes.length, 2);
+    const p = palisade.panels[1];
     assert.ok(g.world.blocked(...p.center, 0.3, 1));
-    g.runtime.act({ collapse: fortifications[0].id });
+    g.runtime.act({ collapse: palisade.id });
     assert.ok(!g.world.blocked(...p.center, 0.3, 1));
   }
 });

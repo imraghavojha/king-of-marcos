@@ -28,6 +28,32 @@ LOOKS = {0: Looks(BLOCK, "paint#c9a53a@0.2", "paint#3a3c3e@0.2", "paint#4a4c4e@0
          2: Looks("paint#e9e8e1@0.05", "paint#e0b93c@0.08", "paint#d8d6cd@0.08", "paint#8d9092@0.1", WHITEDOOR, "paint#6f7274@0.1", 0.35), 3: Looks("paint#3d5168@0.08", None, None, "paint#1f2a36@0.1", BLUEDOOR, "paint#1f2a36@0.1"),
          4: Looks("paint#d6ccb4@0.08", "planks#8b6a47@0.12", "planks#6d5136@0.1", "planks#6d5136@0.1", OAK, "planks#6d5136@0.1", 0.95)}
 b.looks = LOOKS[1]
+import kit as kitmodule  # noqa: E402
+_partition, _box = b.partition, kitmodule.Mesh.box
+
+
+def thin_partition(name, a, z, z0, z1, storey, doors=(), thick=0.16, **more):
+    """The kit's partition without the sides of boards and casings that lie against the wall."""
+    t = thick / 2
+    def box_(self, low, high, material, skip=""):
+        y0, y1 = sorted((low[1], high[1]))
+        if abs(y0 - t) < 1e-4: skip += " y-" + (" z-" if high[2] - low[2] > 1 else "")
+        if abs(y1 + t) < 1e-4: skip += " y+" + (" z-" if high[2] - low[2] > 1 else "")
+        tall = high[2] - low[2]
+        if "y-" in skip or "y+" in skip: skip += " z+" if tall > 1 or 0.1 < tall < 0.16 else " z-" if tall < 0.06 else ""  # ends of a casing, the underside of a rail
+        _box(self, low, high, material, skip)
+    kitmodule.Mesh.box = box_
+    try: return _partition(name, a, z, z0, z1, storey, doors, thick, **more)
+    finally: kitmodule.Mesh.box = _box
+b.partition = thin_partition
+
+
+def floor_under(x, y, z):
+    """The mesh of the floor that really lies under a point: steps, courts and halls stand at many heights here."""
+    c = [f for f in b.floors if f[0] - 0.02 <= x <= f[2] + 0.02 and f[1] - 0.02 <= y <= f[3] + 0.02 and f[4] <= z + 0.2]; return max(c, key=lambda f: f[4])[5].mesh((0, 0, 0), True) if c else _on(x, y, z)
+def floor_over(x, y, z):
+    c = [f for f in b.floors if f[0] - 0.02 <= x <= f[2] + 0.02 and f[1] - 0.02 <= y <= f[3] + 0.02 and f[4] > z + 1.5]; return min(c, key=lambda f: f[4])[5].mesh((0, 0, 0), True) if c else _above(x, y, z)
+_on, _above = b.on, b.above; b.on, b.above = floor_under, floor_over
 halls.WHITEWALL = WALL
 lab.FRAME = halls.FRAME = FRAME = BRONZE
 L = [-3.4, 2.5, 7.3, 12.1, 16.9]; TOP = 21.7; LV = L + [TOP]; TOWER = 25.1; NROOF = L[2]; YARD = -3.0
@@ -138,9 +164,9 @@ def side(turn, holes):
 lrun("ln", (OUT(LY1), LY1), (X0, LY1), (1, 2, 3, 4), side(1, {(1, 1): ajar(1.8, deep=0.08)}), foot=IN)
 lrun("ls", (X0, LY0), (OUT(LY0), LY0), (1, 2, 3, 4), side(-1, {(1, 1): ajar(1.8, deep=0.08), (1, 4): gap(2.2, 3.0), (1, 5): gap(2.2, 3.0), (1, 6): None, (2, 5): ajar(1.8, deep=0.08), (2, 6): ajar(1.8, deep=0.08)}), foot=IN)
 # The twin's floors lie 1.3 m lower and meet the link on two levels, in openings 3 m wide; the link steps down to them.
-JOINT, SUNK = [None, 1.2, 6.0], (-43.0, -10.8, -38.3, -6.2)
+JOINT, SUNK, SLOPE = [None, 1.2, 6.0], (-43.0, -10.8, -38.3, -6.2), (-43.0, -6.2, -32.8, -4.65)
 tw = Shell(h, [0, JOINT[1], JOINT[2], L[3], L[4]], LTOP, BRICK, thick=0.3)
-tw.run("lw", (OUT(LY0), LY0), (OUT(LY1), LY1), (1, 2, 3, 4), lambda k, n: [(0, 2.6, None), (2.6, 6.46, gap(3.0, 3.0, at=4.528, reveal=BRONZE) if k < 3 else win(4, w=3.2, h=1.7, sill=1.45, closed=False) if k == 4 else None), (6.46, 9.2, None), (9.2, n, None)], foot=IN)
+tw.run("lw", (OUT(LY0), LY0), (OUT(LY1), LY1), (1, 2, 3, 4), lambda k, n: [(0, 2.6, None), (2.6, 6.46, gap(3.0, 3.0, at=4.528, reveal=BRONZE) if k < 3 else win(4, w=3.2, h=1.7, sill=1.45, closed=False) if k == 4 else win(3, w=2.6, h=1.25, sill=0.12, at=4.528, cols=2)), (6.46, 9.2, None), (9.2, n, None)], foot=IN)
 base = Shell(h, [YARD], IN, SOFTBRICK, thick=0.3, build="brick")
 base.run("lbn", (OUT(LY1), LY1), (X0, LY1), (0,), blank, foot=DEEP, rooms=False)
 
@@ -183,12 +209,30 @@ P_("f2", MAIN, L[2], 0.3, "slab", 2, FLOORS[2], CEIL, holes=[A1, B1, *V2]); P_("
 P_("roof", MAIN, TOP, 0.3, "steelDeck", 5, RED, CEIL, holes=[A1, B1], shown=True, kind="roof")
 P_("nroof", box(NX0, Y1, NX1, NY1), NROOF, 0.3, "steelDeck", 2, RED, DECKING, shown=True, kind="roof", step=5.9)
 LINKRING = [(OUT(LY0), LY0), (OUT(LY1), LY1), (X0, LY1), (X0, LY0)]; WELL = (-39.4, -4.6, -23.2, LY1 + 0.1)
-P_("l1", LINKRING, L[1], 2.1, "slab", 0, FLOORS[1], None, holes=[SUNK])
-for k in (2, 3, 4): P_(f"l{k}", LINKRING, L[k], 0.3, "slab", k, "tileFloor#b9bdba@0.12", WALL, holes=[WELL, SUNK] if k == 2 else [WELL], edge=BRONZE)
-JX = -40.65  # where the steps end
+P_("l1", LINKRING, L[1], 2.1, "slab", 0, FLOORS[1], None, holes=[SUNK, SLOPE])
+for k in (2, 3, 4): P_(f"l{k}", LINKRING, L[k], 0.3, "slab", k, "tileFloor#b9bdba@0.12", WALL, holes=[WELL, SUNK, (*SLOPE[:3], WELL[1]), (SUNK[0], WELL[1], WELL[0], LY1 + 0.1)] if k == 2 else [WELL], edge=BRONZE)
+# The joint: at the west end the floor lies 1.3 m lower, level with the twin. Seven steps lead down, a ramp runs beside them
+# along the well, and the wall between the two stands 1 m over the floor: cover for whoever holds the link.
+JX, RX, RY0, RY1 = -40.65, -32.8, SUNK[3], -4.65  # where the steps end, where the ramp ends, and its two sides
 for k in (1, 2):
-    c = [(OUT(SUNK[1]), SUNK[1]), (JX, SUNK[1]), (JX, SUNK[3]), (OUT(SUNK[3]), SUNK[3])]; slab4(kit, b, f"lj{k}", c, JOINT[k], 0.3 if k == 2 else 1.0, "slab", 2 if k == 2 else 0, "tileFloor#b9bdba@0.12", WALL if k == 2 else None, BRONZE)
-    b.stairs(f"lj{k}.st", (JX, -8.5, JOINT[k]), (SUNK[2], -8.5, L[k]), 4.56, k, "granite#bdb9ae@0.1", riser="paint#9a9c9c@0.1", build="steelDeck", stringer=BRONZE)
+    slab4(kit, b, f"lj{k}", [(OUT(SUNK[1]), SUNK[1]), (JX, SUNK[1]), (JX, RY1), (OUT(RY1), RY1)], JOINT[k], 0.3 if k == 2 else 1.0, "slab", 2 if k == 2 else 0, "tileFloor#b9bdba@0.12", WALL if k == 2 else None, BRONZE)
+    if k == 2: slab4(kit, b, "lj2n", [(OUT(RY1), RY1), (WELL[0], RY1), (WELL[0], LY1), (OUT(LY1), LY1)], JOINT[2], 0.3, "slab", 2, "tileFloor#b9bdba@0.12", WALL, BRONZE)
+    b.stairs(f"lj{k}.st", (JX, (SUNK[1] + RY0 - 0.2) / 2, JOINT[k]), (SUNK[2], (SUNK[1] + RY0 - 0.2) / 2, L[k]), RY0 - 0.2 - SUNK[1] - 0.04, k, "granite#bdb9ae@0.1", riser="paint#9a9c9c@0.1", build="steelDeck", stringer=BRONZE)
+    rise, on_ramp = L[k] - JOINT[k], lambda x, k=k: JOINT[k] + (L[k] - JOINT[k]) * (x - JX) / (RX - JX); long = math.hypot(RX - JX, rise) / 2; nx, nz = -rise / (2 * long), (RX - JX) / (2 * long)
+    held = [q.name for x0, y0, x1, y1, z, q in b.floors if z == L[k] and abs(x0 - RX) < 0.06 and y0 < RY1 - 0.1 and y1 > RY0 + 0.1]
+    assert held
+    b.on(RX + 0.1, (RY0 + RY1) / 2, L[k]).box((RX - 0.05, RY0, L[k] - 0.06), (RX + 0.08, RY1, L[k] + 0.006), "steel#8d9092@0.3", "z- y- y+")  # a steel lip at the head of the ramp
+    if k == 1: b.on(RX - 0.1, RY1 + 0.5, L[1]).quad((RX - 0.6, RY1, L[1] - 0.2), (RX, RY1, L[1] - 0.2), (RX, RY1, L[1]), (RX - 0.6, RY1, L[1]), "paint#c9c6be@0.2", (0, -1, 0))
+    for i in (1, 0):  # the upper half hangs on the floor, the lower one on the landing and the upper half
+        x = JX + (RX - JX) * (0.25 + 0.5 * i); p = kit.panel(f"lj{k}.ramp{i}", "floor", "slab", (x - 0.15 * nx, (RY0 + RY1) / 2, on_ramp(x) - 0.15 * nz), math.pi / 2, math.atan2(rise, RX - JX), (RY1 - RY0, long, 0.3), k, supports=",".join(held if i else [f"lj{k}", f"lj{k}.ramp1"]), need=0.5)
+        m = p.mesh(None, True); m.box((-(RY1 - RY0) / 2, -long / 2, -0.15), ((RY1 - RY0) / 2, long / 2, 0.15), "concrete#a9a69d@0.3", "y- y+" if k == 2 else "x- x+ y- y+ z-")
+    for i, (x0, x1) in enumerate(((JX, SUNK[2]), (SUNK[2], (SUNK[2] + RX) / 2), ((SUNK[2] + RX) / 2, RX))):
+        top, foot = L[k] + 1.0, on_ramp(x0); c = ((x0 + x1) / 2, RY0 - 0.07, (foot + top) / 2); w, hh = (x1 - x0) / 2, (top - foot) / 2; o = [(-w, -hh), (w, on_ramp(x1) - c[2]), (w, hh), (-w, hh)]
+        p = kit.panel(f"lj{k}.wall{i}", "parapet", "concrete", c, 0, 0, (2 * w, 2 * hh, 0.2), k, outline=[v for q in o for v in q]); m = p.mesh(None, True)
+        for s_ in (1, -1): m.upright(o if s_ > 0 or i == 0 else [(-w, L[k] - c[2]), (w, L[k] - c[2]), (w, hh), (-w, hh)], 0.1 * s_, "concrete#b4afa4@0.3", s_)
+        m.box((-w - (0.03 if i == 0 else 0), -0.13, hh), (w + (0.03 if i == 2 else 0), 0.13, hh + 0.05), "granite#77726a@0.06", ("" if i == 0 else "x-") + (" " if i == 2 else " x+"))
+        for u, n, there in ((-w, -1, i == 0), (w, 1, i == 2)):
+            if there: m.quad((u, -0.1, -hh if n < 0 else L[k] - c[2]), (u, 0.1, -hh if n < 0 else L[k] - c[2]), (u, 0.1, hh), (u, -0.1, hh), "concrete#b4afa4@0.3", (n, 0, 0))
 P_("cf", [(OUT(Y0), Y0), (OUT(LY0), LY0), (LX, LY0), (LX, Y0)], L[1], 2.1, "slab", 0, "carpet#5a4a44@0.2", None); P_("croof", [(OUT(Y0), Y0), (OUT(LY0), LY0), (LX, LY0), (LX, Y0)], NROOF, 0.3, "steelDeck", 2, RED, CEIL, shown=True, kind="roof")
 P_("pf", [(OUT(LY1), LY1), (OUT(11), 11), (LX, 11), (LX, LY1)], YARD, 0.5, "slab", 0, WORN, None); P_("proof", [(OUT(LY1), LY1), (OUT(11), 11), (LX, 11), (LX, LY1)], L[1], 0.35, "slab", 1, RED, DECKING, shown=True, kind="roof")
 
@@ -238,10 +282,11 @@ def ring(k):
     P(f"{n}w1", (IX, -5.5), (CW0, -5.5), k, [D_(7.8)]); P(f"{n}w2", (IX, -8.5), (CW0, -8.5), k, [D_(3.4)]); P(f"{n}w3", (IX, CN0), (CW0, CN0), k, [D_(3.0)]); P(f"{n}w4", (IX, CS1), (CW0, CS1), k, [D_(7.4)])
     P(f"{n}w5", (CW0, -5.5), (CW0, CN0), k, []); P(f"{n}w6", (CW0, CS1), (CW0, -8.5), k, [])
     # south rooms
-    P(f"{n}s", (IX, CS0), (13.0, CS0), k, {1: [D_(2.6), D_(8.6), O(11.9, 1.8, 2.4)], 2: [D_(2.6), D_(8.6), O(31.2, 1.8, 2.4)]}.get(k, [D_(2.6), D_(8.4), D_(13.2), D_(19.4), D_(24.0), D_(30.6)]))
-    P(f"{n}sa", (CW0, IY), (CW0, CS0), k, [D_(9.0)] if k > 2 else [D_(1.3)] if k == 1 else [])
+    P(f"{n}s", (IX, CS0), (13.0, CS0), k, {1: [D_(2.6), D_(8.6), O(11.9, 1.8, 2.4)], 2: [D_(2.6), D_(8.6), O(31.2, 1.8, 2.4)]}.get(k, [D_(2.6), D_(8.4), D_(13.2), D_(19.4), D_(24.0), D_(30.6)]), **({"dado": (True, False)} if k == 2 else {}))
+    hall_ = lambda *side: {"dado": side} if k == 2 else {}  # the lecture hall is one room over two floors: no band of yellow there
+    P(f"{n}sa", (CW0, IY), (CW0, CS0), k, [D_(9.0)] if k > 2 else [D_(1.3)] if k == 1 else [], **hall_(True, False))
     if k > 2: P(f"{n}sb", (2.0, IY), (2.0, CS0), k, [D_(2.4)])
-    P(f"{n}sc", (13.0, IY), (13.0, CS0), k, [O(9.6, 1.8, 2.4)] if k == 2 else [D_(8.6)] if k > 2 else [])
+    P(f"{n}sc", (13.0, IY), (13.0, CS0), k, [O(9.6, 1.8, 2.4)] if k == 2 else [D_(8.6)] if k > 2 else [], **hall_(False, False))
     # lifts and the way to stair A
     P(f"{n}t1", (TX, -0.98), (TX, -12.27), k, [O(2.1, 1.9, 2.5), O(5.9, 1.25, 2.3), O(8.9, 1.25, 2.3)], build="tiltUp", looks=Looks(CONC, None, None, "paint#4a4c4e@0.2", STEELDOOR, None)); P(f"{n}t2", (TX, -0.98), (X1 - 0.4, -0.98), k, [], build="tiltUp"); P(f"{n}t3", (TX, -12.27), (27.4, -12.27), k, [], build="tiltUp"); P(f"{n}t4", (TX, -5.4), (28.8, -5.4), k, [], build="tiltUp")
 def core(k, mid, west=(), east=(), north=(), south=(), midd=()):
@@ -277,23 +322,28 @@ for y in (17.8, 24.4, 29.6, 37.0, 41.6):
 column(9.2, 24.8, 0, 0.3, z1=L[1] - 0.35, mat="paint#4c6275@0.25", build="steelColumn"); column(9.2, 28.4, 0, 0.3, z1=L[1] - 0.35, mat="paint#4c6275@0.25", build="steelColumn")
 for x in (-37.0, -31.0, -25.0):
     for k in (1, 2, 3, 4):
-        for y in (-4.6, -9.6): column(x, y, k, 0.28, z1=(LV[k + 1] if k < 4 else LTOP) - 0.3, mat="paint#4b4f52@0.15", build="steelColumn")
+        for y in (-4.6, -9.6): column(x, y, k, 0.28, z1=(LV[k + 1] if k < 4 else LTOP) - (0 if (x, y, k) == (-37.0, -4.6, 1) else 0.3), mat="paint#4b4f52@0.15", build="steelColumn")
 for y in (-10.55, -6.45): column(-40.8, y, 1, 0.16, z0=JOINT[1], z1=JOINT[2] - 0.3, mat="paint#4b4f52@0.15", build="steelColumn")
+column(-39.55, -4.45, 1, 0.16, z1=JOINT[2] - 0.3, mat="paint#4b4f52@0.15", build="steelColumn")
 for y in (4.0, 8.0): column(-36.6, y, 0, 0.4, z0=YARD, name=f"colp{y}")
 
 # ---- Rails.
 def gr(name, a, z, k): glass_rail(h, name, (*a, L[k]), (*z, L[k]), 0, k)
 for k in (1, 2):
-    for i, y in enumerate((SUNK[1] - 0.06, SUNK[3] + 0.06)): gr(f"lj{k}.r{i}", (-41.7, y), (SUNK[2], y), k)
+    gr(f"lj{k}.r0", (-41.7, SUNK[1] - 0.06), (SUNK[2], SUNK[1] - 0.06), k)
+gr("lj1.r1", (-41.7, -4.6), (-37.16, -4.6), 1); gr("lj1.r2", (-36.84, -4.6), (RX, -4.6), 1)
+for i, (x0, x1) in enumerate(((WELL[0], -37.16), (-36.84, RX))): glass_rail(h, f"lj2.r{i + 1}", (x0, -4.6, on_ramp(x0)), (x1, -4.6, on_ramp(x1)), 0, 2)
+glass_rail(h, "lj2.r3", (-39.45, -4.6, JOINT[2]), (-39.45, -1.3, JOINT[2]), 0, 2)
 gr("g2b", (16.0, -16.65), (27.6, -16.65), 2); gr("g3a", (16.05, IY), (16.05, -18.6), 3); gr("g3b", (16.05, -18.5), (16.05, -16.65), 3); gr("g3c", (16.05, -16.65), (24.6, -16.65), 3); gr("g3d", (24.6, -18.65), (27.6, -18.65), 3)
 STEELRAIL = {"top": "paint#c9a53a@0.2", "bars": "paint#4c6275@0.25", "steel": True}
 for i, (a, z) in enumerate((((9.05, 24.65), (9.05, 28.55)), ((9.05, 24.65), (BAY, 24.65)), ((BAY + 0.05, Y1 + 0.2), (BAY + 0.05, 19.0)), ((BAY + 0.05, 19.0), (BAY + 0.05, 24.5)), ((BAY + 0.05, 28.7), (BAY + 0.05, 33.0)), ((BAY + 0.05, 33.0), (BAY + 0.05, 38.0)), ((BAY + 0.05, 38.0), (BAY + 0.05, 43.1)))): b.rail(f"wr{i}", a, z, L[1], 1, rail=STEELRAIL)
 for k in (2, 3, 4):
-    for i, (a, z) in enumerate((((-39.4, -4.65), (-34.0, -4.65)), ((-34.0, -4.65), (-28.6, -4.65)), ((-28.6, -4.65), (-23.2, -4.65)), ((-39.45, -4.6), (-39.45, -1.3)), ((-23.15, -4.6), (-23.15, -1.3)))): gr(f"lr{k}.{i}", a, z, k)
+    for i, (a, z) in enumerate((((-39.4, -4.65), (-34.0, -4.65)), ((-34.0, -4.65), (-28.6, -4.65)), ((-28.6, -4.65), (-23.2, -4.65)), ((-39.45, -4.6), (-39.45, -1.3)), ((-23.15, -4.6), (-23.15, -1.3)))): gr(f"lr{k}.{i}", (RX, a[1]) if k == 2 and i == 1 else a, z, k) if k > 2 or i not in (0, 3) else None
 
 exec(compile((HERE / "roof.py").read_text(), "roof.py", "exec"))
 exec(compile((HERE / "plant.py").read_text(), "plant.py", "exec"))
-if (HERE / "dress.py").exists(): exec(compile((HERE / "dress.py").read_text(), "dress.py", "exec"))
+for part in ("dress.py", "works.py", "rooms.py", "occupied.py"):
+    if (HERE / part).exists(): exec(compile((HERE / part).read_text(), part, "exec"))
 if (HERE / "outside.py").exists(): exec(compile((HERE / "outside.py").read_text(), "outside.py", "exec"))
 exec(compile((HERE / "bearing.py").read_text(), "bearing.py", "exec"))
 exec(compile((HERE / "places.py").read_text(), "places.py", "exec"))

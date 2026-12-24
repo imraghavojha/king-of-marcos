@@ -168,7 +168,7 @@ def sconce(front, s_, z, k, warm=True, circuit="porch"):
     f = RUN[front] if isinstance(front, str) else front; x, y, _ = f.point(s_, 0.35)
     def draw(m): m.box((-0.07, 0, -0.05), (0.07, 0.05, 0.5), LEAD); m.box((-0.03, 0.05, 0.3), (0.03, 0.16, 0.34), LEAD); m.box((-0.1, 0.06, 0.0), (0.1, 0.26, 0.3), "paint#ffe2b0@0!0.7"); m.box((-0.12, 0.04, 0.3), (0.12, 0.28, 0.34), LEAD); m.box((-0.12, 0.04, -0.03), (0.12, 0.28, 0.0), LEAD); [m.box((u - 0.012, w - 0.012, 0), (u + 0.012, w + 0.012, 0.3), LEAD, "z- z+") for u in (-0.1, 0.1) for w in (0.06, 0.26)]
     onwall(f, "sconce", s_, z, 0.24, 0.5, 0.26, which(f, k, s_), k, draw); kit.light((x, y, z + 0.15), "#ffcf96", 420, 8, circuit)
-sconce("fc", STAIRX - 1.6, 1.75, 0); sconce("fc", STAIRX + 1.6, 1.75, 0); sconce("gb", 17.3, L[1] + 1.9, 1); sconce("ga", 6.6, L[1] + 1.9, 1); sconce("ga", 8.8, L[2] + 1.9, 2); sconce("ha", 8.4, L[0] + 2.0, 0); sconce("ha", 2.4, L[0] + 2.6, 0); sconce("bay1", 0.3, 1.7, 0) if False else None; sconce("rl", 2.9, L[2] + 1.9, 2); sconce("t2", 1.0, L[1] + 1.9, 1); sconce("ge", 6.0, L[2] + 1.9, 2); sconce("ge", 18.6, L[2] + 1.9, 2); sconce("id", 16.0, L[4] + 1.9, 4); sconce("ie", 26.6, L[4] + 1.9, 4); sconce("ie", 35.2, L[4] + 1.9, 4)
+sconce("fc", STAIRX - 1.6, 1.75, 0); sconce("fc", STAIRX + 1.6, 1.75, 0); sconce("gb", 17.3, L[1] + 1.9, 1); sconce("ga", 6.6, L[1] + 1.9, 1); sconce("ga", 8.8, L[2] + 1.9, 2); sconce("ha", 8.4, L[0] + 2.0, 0); sconce("ha", 2.4, L[0] + 2.6, 0); sconce("rl", 2.9, L[2] + 1.9, 2); sconce("t2", 1.0, L[1] + 1.9, 1); sconce("ge", 6.0, L[2] + 1.9, 2); sconce("ge", 18.6, L[2] + 1.9, 2); sconce("id", 16.0, L[4] + 1.9, 4); sconce("ie", 26.6, L[4] + 1.9, 4); sconce("ie", 35.2, L[4] + 1.9, 4)
 def plate(front, s_, z, k, wide, tall, lines_, ink="paint#d9c79b@0.1", ground_="paint#3b2b22@0.1"):
     """A small bronze plate with raised letters."""
     f = RUN[front]
@@ -232,9 +232,9 @@ for x, y, t in ((-8.0, -18.4, 0.3), (-2.0, -19.0, 1.0), (4.2, -18.2, 0.1), (9.4,
 for i, x0 in enumerate((-11.4, -6.2, -1.0, 4.2)): onroof(lambda x, y, z, i=i, x0=x0: s.planter(x0, YB + 0.42, x0 + 3.6, YB + 1.12, z, 0.5, LOWWALL, CAPS, seed=30 + i), x0 + 1.8, YB + 0.8, tz)
 for x, y in ((-11.0, -15.9), (11.6, -15.9)): onroof(s.pot, x, y, tz, 0.55)
 onroof(s.bin, 7.4, -15.8, tz); onroof(lambda x, y, z: s.lamp(x, y, z, turn=1.2, circuit="terrace"), 11.4, -20.6, tz); onroof(lambda x, y, z: s.lamp(x, y, z, turn=1.2, circuit="terrace"), -11.2, -20.6, tz)
-for x, y, t in ((9.4, 16.3, 0.2), (3.0, 16.3, 0.6)): onroof(s.patio, x, y, L[4], t, 3)
+for x, y, t in ((9.8, 16.55, 0.0), (3.4, 16.55, 0.0)): onroof(s.patio, x, y, L[4], t, 3)
 for x, y in ((17.6, 16.6), (-6.0, 16.8), (0.4, 16.9)): onroof(s.pot, x, y, L[4], 0.5)
 onroof(s.bench, -14.0, 18.6, L[4], 0.0); onroof(s.bench, -17.4, 21.6, L[4], math.pi)
 for x, y, w, d, h_ in ((-26.0, 18.8, 3.6, 1.9, 1.5), (-26.0, 13.2, 3.6, 1.9, 1.5)): p = roofbox(x, y, L[4], w, d, h_, chiller, st=5)
-for x, y in ((-22.0, 10.4), (-14.4, 21.4)): roofbox(x, y, L[4], 0.8, 0.8, 0.84, fan, st=5)
+for x, y in ((-23.0, 9.2), (-14.4, 21.4)): roofbox(x, y, L[4], 0.8, 0.8, 0.84, fan, st=5)
 for x, y in ((-27.8, 5.6), (-28.4, -4.8)): roofbox(x, y, L[3], 0.8, 0.8, 0.84, fan, st=4)

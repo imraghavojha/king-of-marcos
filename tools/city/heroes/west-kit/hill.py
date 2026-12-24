@@ -285,12 +285,12 @@ def copier(h, name, F, u, v, z, storey):
     return solid(h, name, F, u, v - 0.38, z, 0.95, 0.72, 1.15, storey, "metalSheet", draw=draw)
 
 
-def stalls(h, name, F, u0, u1, v, z, storey, deep=1.5, colour="paint#6a6f6a@0.12", ajar_=1):
-    """Lavatory stalls along the wall at v, doors toward -v, one of them open, with bowls."""
+def stalls(h, name, F, u0, u1, v, z, storey, deep=1.5, colour="paint#6a6f6a@0.12", ajar_=1, ends=()):
+    """Lavatory stalls along the wall at v, doors toward -v, one of them open, with bowls. `ends` (0, 1) gives the first and last a side of their own where no wall stands."""
     n = max(1, round((u1 - u0) / 0.95)); w = (u1 - u0) / n; f = v - deep
     for i in range(n + 1):
         u = u0 + w * i
-        if 0 < i < n: solid(h, f"{name}.d{i}", F, u, v - deep / 2, z + 0.15, deep, 0.03, 1.8, storey, "metalSheet", kind="partition", turn=math.pi / 2, draw=lambda m, a, d, t: m.box((-a / 2, -d / 2, -t / 2), (a / 2, d / 2, t / 2), colour), supports=h.inside.floors and nearest(h, *F(u, v - deep / 2), z).name)
+        if 0 < i < n or (i == 0 and 0 in ends) or (i == n and 1 in ends): solid(h, f"{name}.d{i}", F, u, v - deep / 2, z + 0.15, deep, 0.03, 1.8, storey, "metalSheet", kind="partition", turn=math.pi / 2, draw=lambda m, a, d, t: m.box((-a / 2, -d / 2, -t / 2), (a / 2, d / 2, t / 2), colour), supports=h.inside.floors and nearest(h, *F(u, v - deep / 2), z).name)
     for i in range(n):
         a, c = u0 + w * i, u0 + w * (i + 1); m = h.inside.on(*F((a + c) / 2, v - 0.6), z)
         F.box(m, (a, f - 0.015, z + 0.15), (a + 0.13, f + 0.015, z + 1.95), colour); F.box(m, (c - 0.13, f - 0.015, z + 0.15), (c, f + 0.015, z + 1.95), colour)
@@ -487,3 +487,159 @@ def way_down(s, land, a, out, wide, top, set_=None, slope=9.0, always=None, over
         n = max(1, round((top - g) / 0.155))
         if always != "ramp" and top - g > 0.42 and l >= 0.33 * (n - 1): s.steps((a[0] + out[0] * l, a[1] + out[1] * l, g), (*a, top), wide, n, over, cheeks=cheeks, set_=set_); return "steps", l, g
     raise ValueError("the ground runs away")
+
+
+def ramp(s, a, b, wide, over=CONC, deep=0.45, set_=None):
+    """The street's ramp, with a footing under it where the hill stands high above the origin."""
+    before = len(s.kit.panels); s.ramp(a, b, wide, over, deep, set_=set_)
+    for p in s.kit.panels[before:]:
+        l = p.props["size"][1]; low = p.center[2] - abs(math.sin(p.tilt)) * l / 2 - 0.32
+        if low - 0.3 > 0.1: p.props["supports"] = s.kit.panel(s.name("footing"), "floor", "concrete", (p.center[0], p.center[1], (low + 0.3) / 2), p.yaw, 0.0, (wide, l * math.cos(p.tilt), low - 0.3), 0, set=set_).name
+
+
+def footpath(s, land, points, wide, over=("concrete#c6bca9@0.4",), lift=0.05, step=3.4, cuts=None, ends=None):
+    """A paved walk laid on the hill along `points`, in slabs that follow the slope. Appends the ground cuts it needs to `cuts`."""
+    n = 0; heights = ends or {}
+    for a, c in zip(points, points[1:]):
+        l = math.dist(a, c); k = max(1, round(l / step)); q = [(a[0] + (c[0] - a[0]) * i / k, a[1] + (c[1] - a[1]) * i / k) for i in range(k + 1)]; side = (-(c[1] - a[1]) / l * wide / 2, (c[0] - a[0]) / l * wide / 2)
+        top = lambda p: heights.get(tuple(p), max(land(*p), (land(p[0] + side[0], p[1] + side[1]) + land(p[0] - side[0], p[1] - side[1])) / 2) + lift)
+        for p, e in zip(q, q[1:]):
+            z0, z1 = top(p), top(e); ramp(s, (*p, z0), (*e, z1), wide, over[n % len(over)]); n += 1
+            if cuts is not None: cuts.append(cut_ring(s.kit, [(p[0] + side[0], p[1] + side[1]), (e[0] + side[0], e[1] + side[1]), (e[0] - side[0], e[1] - side[1]), (p[0] - side[0], p[1] - side[1])], min(z0, z1) - 0.2))
+
+
+def bed_ring(s, x0, y0, x1, y1, land, over=0.42, wall=None, seed=1): g = min(land(x, y) for x in (x0, x1) for y in (y0, y1)); hi = max(land(x, y) for x in (x0, x1) for y in (y0, y1)); return s.planter(x0, y0, x1, y1, g - 0.1, hi - g + over, wall or STONE, "stucco#d6ccb6@0.35", seed=seed, thick=0.28)
+
+
+def vent_unit(m, w, d, t):
+    """An air-conditioning unit on legs, a fan on top."""
+    m.box((-w / 2, -d / 2, 0.0), (w / 2, d / 2, 0.15), IRON, "z-"); m.box((-w / 2, -d / 2, 0.15), (w / 2, d / 2, t), "paint#c9c7bd@0.4", "z-"); n = max(1, round(w / 0.9))
+    for i in range(n): x = -w / 2 + 0.06 + i * w / n; [m.box((x, -d / 2 - 0.02, 0.3 + j * 0.16), (x + w / n - 0.12, -d / 2, 0.36 + j * 0.16), "paint#7d7f7d@0.4", "y+") for j in range(int((t - 0.45) / 0.16))]
+    for i in range(n): x = -w / 2 + (i + 0.5) * w / n; r = min(w / n, d) * 0.42; m.lathe([(r, t), (r, t + 0.1), (r * 0.9, t + 0.1), (r * 0.85, t + 0.02), (0, t + 0.03)], (x, 0, 0), IRON, 10); m.beam((x - r * 0.8, 0, t + 0.08), (x + r * 0.8, 0, t + 0.08), 0.07, 0.02, "paint#8f9294@0.3")
+
+
+def rack(s, land, x, y, turn=0.0):
+    c = (x, y); g = land(*c); p = s.kit.panel(s.name("rack"), "rail", "railing", (*c, g + 0.42), turn, 0, (0.8, 0.84, 0.06), 0); m = p.mesh((*c, g)); pts = [(-0.35, 0, -0.1), (-0.35, 0, 0.6), (-0.22, 0, 0.8), (0.22, 0, 0.8), (0.35, 0, 0.6), (0.35, 0, -0.1)]; [m.tube(a, e, 0.026, GALV, 6, caps=False) for a, e in zip(pts, pts[1:])]
+
+
+def bicycle(s, land, x, y, turn, colour, lean=0.12):
+    g = land(x, y); p = s.kit.panel(s.name("bicycle"), "rail", "railing", (x, y, g + 0.5), turn, 0, (1.7, 1.0, 0.1), 0); m = p.mesh((x, y, g)); T_ = lambda u, z: (u, z * lean, z)
+    for u in (-0.52, 0.52): ring = [T_(u + 0.33 * math.cos(i * math.pi / 6), 0.34 + 0.33 * math.sin(i * math.pi / 6)) for i in range(12)]; [m.tube(ring[i], ring[(i + 1) % 12], 0.02, "paint#17181a@0.3", 4, caps=False) for i in range(12)]; [m.tube(T_(u, 0.34), ring[i], 0.004, STEELY, 3, caps=False) for i in range(0, 12, 2)]
+    for a, e in (((-0.52, 0.34), (-0.12, 0.3)), ((-0.12, 0.3), (0.38, 0.78)), ((-0.24, 0.78), (0.38, 0.8)), ((-0.12, 0.3), (-0.26, 0.86)), ((-0.24, 0.78), (-0.52, 0.34)), ((0.36, 0.92), (0.52, 0.34))): m.tube(T_(*a), T_(*e), 0.017, colour, 5, caps=False)
+    m.box((-0.38, 0.05, 0.86), (-0.14, 0.17, 0.91), IRON); m.beam((0.38, -0.15, 0.95), (0.38, 0.37, 0.95), 0.025, 0.025, IRON)
+
+
+def wheelie(m, w, d, t, colour="paint#3b5a46@0.3"):
+    """A big waste bin on four wheels."""
+    b = -t / 2; a, e = w / 2, d / 2; lo = [(-a + 0.08, -e + 0.05), (a - 0.08, -e + 0.05), (a - 0.08, e - 0.05), (-a + 0.08, e - 0.05)]; hi = [(-a, -e), (a, -e), (a, e), (-a, e)]
+    for i in range(4): j = (i + 1) % 4; m.quad((*lo[i], b + 0.18), (*lo[j], b + 0.18), (*hi[j], t / 2 - 0.12), (*hi[i], t / 2 - 0.12), colour, (hi[i][0] + hi[j][0], hi[i][1] + hi[j][1], 0))
+    m.box((-a - 0.03, -e - 0.03, t / 2 - 0.12), (a + 0.03, e + 0.03, t / 2), "paint#26282b@0.3"); [m.tube((x, y - 0.05, b + 0.09), (x, y + 0.05, b + 0.09), 0.09, IRON, 8) for x in (-a + 0.2, a - 0.2) for y in (-e + 0.15, e - 0.15)]
+
+
+def set_down(h, p, x, y, z, storey):
+    """Moves a street piece of the occupation, made for the ground, on to a floor upstairs."""
+    k = h.kit; tall = p.props["size"][1]; p.center = (x, y, z + tall / 2); p.props["storey"] = storey; p.props["supports"] = nearest(h, x, y, z).name; p.meshes = {(tuple(p.center), False, ""): list(p.meshes.values())[0]}; return p
+
+
+def bags(h, x, y, z, storey, turn=0.0, long=2.4, rows=4):
+    p = sandbags(h.street, x, y, z, turn, long, rows)
+    if storey: p.props["size"][1] = round(0.27 * rows, 4); set_down(h, p, x, y, z, storey)
+    return p
+
+
+class Raised:
+    """A mesh seen from a higher floor, and turned a quarter if asked."""
+    def __init__(self, m, z, turned=False): self.m, self.z, self.t = m, z, turned
+    def p(self, q): x, y, z = q; return (-y, x, z + self.z) if self.t else (x, y, z + self.z)
+    def box(self, a, c, material, skip=""):
+        if not self.t: return self.m.box(self.p(a), self.p(c), material, skip)
+        turn_ = {"x-": "y-", "x+": "y+", "y-": "x+", "y+": "x-"}; self.m.box((-c[1], a[0], a[2] + self.z), (-a[1], c[0], c[2] + self.z), material, " ".join(turn_.get(k, k) for k in skip.split()))
+    def lathe(self, profile, at, *more): self.m.lathe(profile, self.p(at), *more)
+    def beam(self, a, c, *more, **k): self.m.beam(self.p(a), self.p(c), *more, **k)
+
+
+def flat(m, F, pts, v, material):
+    """A flat shape on a wall: corners (u, z) in any order, dents allowed, at distance v from the frame's line."""
+    area = sum(a[0] * c[1] - c[0] * a[1] for a, c in zip(pts, pts[1:] + pts[:1])); q = list(pts) if area > 0 else list(pts)[::-1]; out = F.way(0, -1)
+    cross = lambda a, b_, c: (b_[0] - a[0]) * (c[1] - a[1]) - (b_[1] - a[1]) * (c[0] - a[0])
+    while len(q) >= 3:
+        for i in range(len(q)):
+            a, b_, c = q[i - 1], q[i], q[(i + 1) % len(q)]
+            if len(q) == 3 or (cross(a, b_, c) > 0 and not any(cross(a, b_, p) > 0 and cross(b_, c, p) > 0 and cross(c, a, p) > 0 for p in q if p not in (a, b_, c))): break
+        else: i = 0; a, b_, c = q[-1], q[0], q[1]
+        m.face([F(p[0], v, p[1]) for p in (a, b_, c)], material, out); q.pop(i)
+
+
+def patch(m, F, u0, z0, u1, z1, v, material): m.quad(F(u0, v, z0), F(u1, v, z0), F(u1, v, z1), F(u0, v, z1), material, F.way(0, -1))
+
+
+def level_slab(h, name, ring, z, over, land, deep=0.35, border=None, build="slab"):
+    """A level paved polygon with skirts that reach the ground on every side."""
+    xs, ys = [p[0] for p in ring], [p[1] for p in ring]; p = h.kit.slab(name, min(xs), min(ys), max(xs), max(ys), z, deep, build, 0, over, None, outline=ring, inside=False); m = p.mesh((0, 0, 0)); cx, cy = sum(xs) / len(xs), sum(ys) / len(ys)
+    for a, c in zip(ring, ring[1:] + ring[:1]):
+        n = (c[1] - a[1], a[0] - c[0]); n = n if n[0] * ((a[0] + c[0]) / 2 - cx) + n[1] * ((a[1] + c[1]) / 2 - cy) > 0 else (-n[0], -n[1]); g = [min(land(*q), z - 0.1) - 0.35 for q in (a, c)]; m.quad((*a, g[0]), (*c, g[1]), (*c, z), (*a, z), border or CONC, (*n, 0))
+    return p
+
+
+def way(h, name, land, line, wide, over, edge=None, band=None, step=3.6):
+    """A paved way along `line` = [(x, y, z) ...] with mitred joints, a border and cross bands. Returns the corner rings, one per slab."""
+    out = []; pts = []
+    for a, c in zip(line, line[1:]): n = max(1, round(math.dist(a[:2], c[:2]) / step)); pts += [tuple(a[k] + (c[k] - a[k]) * i / n for k in range(3)) for i in range(n)]
+    pts.append(tuple(line[-1])); w = wide / 2
+    def side_(i):
+        d = [((pts[j + 1][0] - pts[j][0]), (pts[j + 1][1] - pts[j][1])) for j in (i - 1, i) if 0 <= j < len(pts) - 1]; u = [(q[0] / math.hypot(*q), q[1] / math.hypot(*q)) for q in d]; s_ = (sum(q[0] for q in u), sum(q[1] for q in u)); l = math.hypot(*s_); t = (s_[0] / l, s_[1] / l); k = 1 / max(0.5, t[0] * u[0][0] + t[1] * u[0][1]); return (t[1] * k, -t[0] * k)
+    for i, (a, c) in enumerate(zip(pts, pts[1:])):
+        low, high = (a, c) if a[2] <= c[2] else (c, a); rise, r = high[2] - low[2], math.dist(a[:2], c[:2]); e = ((high[0] - low[0]) / r, (high[1] - low[1]) / r); long = math.hypot(r, rise); yaw, tilt = math.atan2(-e[1], -e[0]) - math.pi / 2, math.atan2(rise, r); mid = tuple((a[k] + c[k]) / 2 for k in range(3)); nrm = (-e[0] * rise / long, -e[1] * rise / long, r / long)
+        g = min(land(*q[:2]) for q in (a, c)); foot = None
+        if min(a[2], c[2]) - 0.35 > 0.4: top = min(a[2], c[2]) - 0.32; foot = h.kit.panel(f"{name}.foot{i}", "floor", "concrete", (mid[0], mid[1], top / 2), yaw, 0.0, (wide, r, top), 0).name
+        p = h.kit.panel(f"{name}.{i}", "floor", "slab", tuple(mid[k] - nrm[k] * 0.15 for k in range(3)), yaw, tilt, (wide, long + 0.2, 0.3), 0, supports=foot); m = p.mesh(); sa, sc = side_(i), side_(i + 1); at = lambda t, o, lift=0.0: p.local((a[0] + (c[0] - a[0]) * t + (sa[0] + (sc[0] - sa[0]) * t) * o, a[1] + (c[1] - a[1]) * t + (sa[1] + (sc[1] - sa[1]) * t) * o, a[2] + (c[2] - a[2]) * t + lift)); up = (0, 0, 1); b = 0.45 if edge else 0.0; t1 = 1 - 0.4 / r if band else 1.0
+        rect = lambda t0, t1_, o0, o1, mat: m.quad(at(t0, o0), at(t1_, o0), at(t1_, o1), at(t0, o1), mat, up); rect(0, t1, -w + b, w - b, over[i % len(over)])
+        if band: rect(t1, 1, -w + b, w - b, band)
+        for o in (-1, 1):
+            if edge: rect(0, 1, *sorted((o * w, o * (w - b))), edge)
+            qa, qc = [(q[0] + n_[0] * o * w, q[1] + n_[1] * o * w) for q, n_ in ((a, sa), (c, sc))]; ga, gc = min(land(*qa), a[2] - 0.1) - 0.3, min(land(*qc), c[2] - 0.1) - 0.3; m.quad(p.local((*qa, ga)), p.local((*qc, gc)), at(1, o * w), at(0, o * w), CONC, p.local(tuple(p.center[k] + (sa[0] * o, sa[1] * o, 0)[k] for k in range(3))))
+        out.append(([(a[0] + sa[0] * w, a[1] + sa[1] * w), (c[0] + sc[0] * w, c[1] + sc[1] * w), (c[0] - sc[0] * w, c[1] - sc[1] * w), (a[0] - sa[0] * w, a[1] - sa[1] * w)], min(a[2], c[2]) - 0.25))
+    return out
+
+
+def angular_bed(h, name, ring, land, high=0.45, wall=None, cap=None, seed=1, thick=0.3, top=None):
+    """A planter with any corners: walls to sit on, soil, tufts of winter grass, sotol and low shrubs."""
+    wall, cap = wall or STONE, cap or "stucco#d6ccb6@0.35"; area = sum(a[0] * c[1] - c[0] * a[1] for a, c in zip(ring, ring[1:] + ring[:1])); ring = ring if area > 0 else ring[::-1]; g = [land(*q) for q in ring]; T = top if top is not None else max(g) + high; n = len(ring); cx, cy = sum(q[0] for q in ring) / n, sum(q[1] for q in ring) / n; low = min(g) - 0.35; r = random.Random(seed); first = None
+    def inner(i, t):
+        a, b_, c = ring[i - 1], ring[i], ring[(i + 1) % n]; u, v = [((q[0] - p[0]) / math.dist(p, q), (q[1] - p[1]) / math.dist(p, q)) for p, q in ((a, b_), (b_, c))]; nu, nv = (-u[1], u[0]), (-v[1], v[0]); k = t / (1 + nu[0] * nv[0] + nu[1] * nv[1]); return (b_[0] + (nu[0] + nv[0]) * k, b_[1] + (nu[1] + nv[1]) * k)
+    core = [inner(i, thick) for i in range(n)]; lip = [inner(i, -0.04) for i in range(n)]
+    for i in range(n):
+        a, c = ring[i], ring[(i + 1) % n]; l = math.dist(a, c); yaw = math.atan2(c[1] - a[1], c[0] - a[0]); o = (-(c[1] - a[1]) / l * thick / 2, (c[0] - a[0]) / l * thick / 2); z0 = min(land(*a), land(*c)) - 0.35; base = min(z0, 0.2) if z0 > 0.2 else z0
+        p = h.kit.panel(f"{name}.{i}", "parapet", "limestone", ((a[0] + c[0]) / 2 + o[0], (a[1] + c[1]) / 2 + o[1], (base + T) / 2), yaw, 0, (l, T - base, thick), 0); m = p.mesh(); L = lambda q, z: p.local((*q, z)); j = (i + 1) % n; out = (0, -1, 0); m.quad(L(a, z0), L(c, z0), L(c, T - 0.09), L(a, T - 0.09), wall, out); m.quad(L(lip[i], T - 0.09), L(lip[j], T - 0.09), L(lip[j], T), L(lip[i], T), cap, out); m.quad(L(a, T - 0.09), L(c, T - 0.09), L(lip[j], T - 0.09), L(lip[i], T - 0.09), cap, (0, 0, -1)); m.quad(L(lip[i], T), L(lip[j], T), L(core[j], T), L(core[i], T), cap, (0, 0, 1)); m.quad(L(core[i], T - 0.14), L(core[j], T - 0.14), L(core[j], T), L(core[i], T), cap, (0, 1, 0))
+        first = first or (p, m, L)
+    p, m, L = first; soil = T - 0.1; m.face([L(q, soil) for q in core], "gravelRoof#4b3a2b@0.6", (0, 0, 1)); box = [min(q[0] for q in core), min(q[1] for q in core), max(q[0] for q in core), max(q[1] for q in core)]
+    def room(x, y): return min((c[0] - a[0]) / math.dist(a, c) * (y - a[1]) - (c[1] - a[1]) / math.dist(a, c) * (x - a[0]) for a, c in zip(core, core[1:] + core[:1]))
+    want = max(4, min(26, round(abs(area) / 2 * 0.7))); tries = 0
+    while want and tries < 900:
+        tries += 1; x, y = r.uniform(box[0], box[2]), r.uniform(box[1], box[3])
+        if room(x, y) < 0.3: continue
+        want -= 1; kind = r.random(); tone = r.choice(("paint#5d7049@0.2", "paint#6f7a48@0.2", "paint#8a7f55@0.25", "paint#a08d5c@0.25")); tall = r.uniform(0.3, 0.6) if kind < 0.75 else r.uniform(0.6, 0.85); blades = 7 if kind < 0.75 else 10
+        for k in range(blades):
+            t, e = k * 2.4 + r.random(), r.uniform(0.7, 1.35); q = (x + tall * math.cos(t) * math.cos(e), y + tall * math.sin(t) * math.cos(e)); s_ = (-math.sin(t) * 0.035, math.cos(t) * 0.035); tri = [L((x + s_[0], y + s_[1]), soil - 0.02), L((x - s_[0], y - s_[1]), soil - 0.02), L(q, soil + tall * math.sin(e))]; [m.face(tri, tone, (f_ * 0.3, 0, 1)) for f_ in (1,)]; m.face(tri[::-1], tone, (0, 0, -1))
+    return T
+
+
+def clip(ring, x0, y0, x1, y1):
+    """The part of a convex outline inside a rectangle."""
+    for axis, lim, keep in ((0, x0, 1), (0, x1, -1), (1, y0, 1), (1, y1, -1)):
+        out = []
+        for a, c in zip(ring, ring[1:] + ring[:1]):
+            ia, ic = (a[axis] - lim) * keep >= -1e-9, (c[axis] - lim) * keep >= -1e-9
+            if ia: out.append(a)
+            if ia != ic: t = (lim - a[axis]) / (c[axis] - a[axis]); out.append((a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t))
+        ring = [p for i, p in enumerate(out) if math.dist(p, out[i - 1]) > 1e-4]
+        if len(ring) < 3: return []
+    return ring
+
+
+def beanbag(m, x, y, z, r, cloth): m.lathe([(r * 0.8, 0), (r, 0.12), (r * 0.95, 0.3), (r * 0.6, 0.52), (0.08, 0.66), (0, 0.67)], (x, y, z), cloth, 10)
+
+
+def pendant(kit, b, x, y, top, z, r=0.32, colour="paint#5d6b52@0.15", circuit="hall", candela=700):
+    """A deep dome lamp on a cord from the ceiling or roof above."""
+    m = b.above(x, y, z); m.tube((x, y, z + 0.3), (x, y, top), 0.008, IRON, 4, caps=False); m.lathe([(r, z), (r * 0.9, z + 0.14), (r * 0.45, z + 0.27), (0.05, z + 0.32), (0.05, z + 0.4), (0, z + 0.4)], (x, y, 0), colour, 14); m.face([(x + r * 0.96 * math.cos(-i * math.pi / 6), y + r * 0.96 * math.sin(-i * math.pi / 6), z + 0.03) for i in range(12)], "paint#ffe9c4@0!0.7", (0, 0, -1)); kit.light((x, y, z - 0.15), "#ffdcaa", candela, 9, circuit)

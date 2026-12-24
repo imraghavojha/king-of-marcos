@@ -53,7 +53,7 @@ export function king(c: C) {
     mark(c, 'sky');
   }
   truce(c);
-  hour(c, 8.1, 0.004);
+  hour(c, 8.3, 0.004);
   const [i] = slots(c, 'king');
   if (i === undefined) return;
   const alive = a.hp[i] > 0;
@@ -84,6 +84,8 @@ export function king(c: C) {
     counters.offer = heard ? (counters.offer ?? 0) + 1 : (counters.offer ?? 0);
     if ((counters.offer > 90 || since(c, 'met') > 26) && mark(c, 'asked')) c.act(lines.ask);
   }
+  // Nobody has come up. Then his own men have to do it, and it does not wait for ever.
+  if (counters.asked === undefined && since(c, 'house') > 190 && mark(c, 'asked')) c.act(lines.ask);
   if (counters.asked === undefined) return;
   if (mark(c, 'rope/out')) {
     c.act({ setProp: 'rope', active: true });

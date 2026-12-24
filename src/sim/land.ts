@@ -50,7 +50,7 @@ export class Land {
     };
     for (const at of mission.starts ?? [mission.start]) seed(at);
     for (const act of acts) {
-      if (typeof act.beacon !== 'function') seed(typeof act.beacon === 'string' ? mission.areas[act.beacon].center : act.beacon);
+      if (act.beacon && typeof act.beacon !== 'function') seed(typeof act.beacon === 'string' ? mission.areas[act.beacon].center : act.beacon);
     }
     // Ground behind a locked gate or across a river does not hang together with the start.
     for (const act of acts) for (const name of act.region) seed(mission.areas[name].center);

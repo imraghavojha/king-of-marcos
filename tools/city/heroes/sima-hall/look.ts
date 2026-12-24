@@ -1,7 +1,9 @@
 // Quick pictures of this model without a graphics chip: a z-buffer, one sun with a shadow map, sky light, the lamps.
 // It shows shapes, colours and holes. It says nothing about how the game looks: ask for real pictures for that.
 //   node --experimental-strip-types tools/city/heroes/sima-hall/look.ts <out folder> [ids ...]     cameras in looks.json, in the model's axes
+//   HERO=west-thornton takes another hero, with the looks.json and lights.json in its folder
 //   --plan z cuts everything above that height and looks straight down
+//   --people people.json puts figures at the places in the file and says how much of each one every camera sees
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { cutGround, loadCityTile } from '../../../../src/shared/city-load.ts';
@@ -10,9 +12,9 @@ import { isFlat, type Panel } from '../../../../src/shared/city.ts';
 import { buildHero } from '../../buildings/hero.ts';
 
 type V = [number, number, number];
-const root = new URL('../../../../', import.meta.url), here = new URL('./', import.meta.url), args = process.argv.slice(2), folder = args.shift()!;
+const root = new URL('../../../../', import.meta.url), args = process.argv.slice(2), folder = args.shift()!, slug = process.env.HERO ?? 'sima-hall', here = new URL(`../${slug}/`, import.meta.url);
 const W = Number(process.env.W ?? 1200), H = Number(process.env.H ?? 750), hide = new Set((process.env.HIDE ?? '').split(','));
-const { info, building, meshes, cuts, sets } = await buildHero('sima-hall', 0);
+const { info, building, meshes, cuts, sets } = await buildHero(slug, 0);
 const [ox, oy, oz] = info.origin, c = Math.cos(info.yaw), s = Math.sin(info.yaw);
 const local = (x: number, y: number, z: number): V => { const a = x - ox, b = z - oz; return [a * c - b * s, -(a * s + b * c), y - oy]; };
 const buffer = (p: URL) => { const b = readFileSync(p); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer; };
@@ -54,13 +56,28 @@ if (!hide.has('town')) {
   for (const tile of new Set(near.map((b: { tile: string }) => b.tile))) for (const b of loadCityTile(buffer(new URL(`assets/built/city/buildings/tiles/${tile}.bin`, root))).buildings) if (ids.has(b.id)) b.panels.forEach(box);
 }
 
+// Figures of a person's size, to see whether people on the open floors can be seen from outside.
+const crowd = args.indexOf('--people'), people: { name: string; from: number }[] = [];
+if (crowd >= 0) {
+  for (const [name, at] of Object.entries(JSON.parse(readFileSync(args[crowd + 1], 'utf8')) as Record<string, V>)) {
+    people.push({ name, from: n });
+    for (const [w, d, lo, hi] of [[0.24, 0.14, 0, 1.45], [0.11, 0.11, 1.45, 1.75]]) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const q = (e: number, z: number): V => [at[0] + (i ? i * w : e * w), at[1] + (i ? e * d : j * d), at[2] + z];
+      tri(q(-1, lo), q(1, lo), q(1, hi), 0.75, 0.05, 0.35, 0.25); tri(q(-1, lo), q(1, hi), q(-1, hi), 0.75, 0.05, 0.35, 0.25);
+      tri(q(1, lo), q(-1, lo), q(1, hi), 0.75, 0.05, 0.35, 0.25); tri(q(1, hi), q(-1, lo), q(-1, hi), 0.75, 0.05, 0.35, 0.25);
+    }
+  }
+  args.splice(crowd, 2);
+}
+const each = n - (people[0]?.from ?? n);
+
 // A picture from any camera. `ortho` is the half width in metres for plans and the shadow map.
 interface Cam { from: V; to: V; fov?: number; ortho?: number; top?: number }
 const dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a: V): V => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-function raster(cam: Cam, w: number, h: number) {
+function raster(cam: Cam, w: number, h: number, first = 0) {
   const fwd = unit(sub(cam.to, cam.from)), right = unit(cross(fwd, Math.abs(fwd[2]) > 0.99 ? [0, 1, 0] : [0, 0, 1])), up = cross(right, fwd), k = cam.ortho ? w / 2 / cam.ortho : h / 2 / Math.tan(((cam.fov ?? 55) * Math.PI) / 360);
   const depth = new Float32Array(w * h).fill(Infinity), who = new Int32Array(w * h).fill(-1), P = new Float64Array(12), Q = new Float64Array(15), near = 0.08;
-  for (let t = 0; t < n; t++) {
+  for (let t = first; t < n; t++) {
     let m = 0;
     if (cam.top !== undefined && Math.max(pos[t * 9 + 2], pos[t * 9 + 5], pos[t * 9 + 8]) > cam.top) continue;
     for (let i = 0; i < 3; i++) { const a = pos[t * 9 + i * 3] - cam.from[0], b = pos[t * 9 + i * 3 + 1] - cam.from[1], d = pos[t * 9 + i * 3 + 2] - cam.from[2]; P[i * 3] = a * right[0] + b * right[1] + d * right[2]; P[i * 3 + 1] = a * up[0] + b * up[1] + d * up[2]; P[i * 3 + 2] = a * fwd[0] + b * fwd[1] + d * fwd[2]; }
@@ -101,6 +118,11 @@ const png = (w: number, h: number, rgb: Uint8Array) => {
 mkdirSync(folder, { recursive: true });
 for (const [id, cam] of Object.entries(cams)) {
   const w = W * 2, h = H * 2, { depth, who, fwd, right, up, k } = raster(cam, w, h), light = new Float32Array(w * h * 3), dark = Number(process.env.SKY ?? 0.42);
+  if (people.length) {  // alone against the sky, then in the building
+    const size = each / people.length, count = (ids: Int32Array) => { const c = new Array(people.length).fill(0); for (const t of ids) if (t >= people[0].from) c[Math.floor((t - people[0].from) / size)]++; return c; };
+    const seen = count(who), alone = people.map((_, i) => { const end = n; n = people[i].from + size; const c = count(raster(cam, w, h, people[i].from).who)[i]; n = end; return c; });
+    console.log(`${id}: ${people.map((p, i) => `${p.name} ${alone[i] ? Math.round((100 * seen[i]) / alone[i]) : 0}%`).join('  ')}`);
+  }
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const o = x + y * w, t = who[o]; let r = 0.5, g = 0.58, b = 0.68;
     if (t >= 0) {

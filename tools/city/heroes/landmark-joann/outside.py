@@ -1,5 +1,6 @@
 # The bridge, the court under it, roofs, the yards behind. Runs inside model.py.
 import random as _r
+TITLE = "JOANN COLE MITTA"  # one letter changed, as the brief asks and as the twin (landmark-roy) reads; the real name goes back in here if the pair is to keep it
 WHITE, COLUMN, STONEW, GREYPIPE, DARKTIN = "paint#e4e3dd@0.2", "stucco#c7b08c@0.3", "concrete#c2bbab@0.4", "steel#a9aaa6@0.35", "seamMetal#4a4440@0.35"
 LEAF = ("paint#7a5a34@0.3", "paint#8c6a3c@0.3", "paint#6a4a2c@0.3")
 
@@ -48,17 +49,6 @@ a, c = (B1[0] + 0.3, B1[1], BTOP - 0.02), (B1[0] + 4.2, B1[1] - 0.6, land(B1[0] 
 kit.panel("hill", "floor", "concrete", ((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, (low_ + 0.3) / 2), math.atan2(c[1] - a[1], c[0] - a[0]), 0, (3.9, 3.4, low_ - 0.3), 0); s.ramp(a, c, 3.4, WALK, deep=0.4)
 
 
-def bike(at, turn, tint, z, storey=1, supports=None, lean=0.12):
-    """A bicycle leaning on something."""
-    p = kit.panel(s.name("bike"), "rail", "railing", (*at, z + 0.52), turn, 0, (1.7, 1.0, 0.18), storey, supports=supports, health=30); m = p.mesh((*at, z)); G_ = "paint#1c1c1e@0.2"; tilt = lambda u, h_: (u, -h_ * lean, h_)
-    for c in (-0.52, 0.52):
-        for i in range(10):
-            a, e = math.pi * i / 5, math.pi * (i + 1) / 5; q = lambda t, r: tilt(c + r * math.cos(t), 0.34 + r * math.sin(t))
-            for o in (1, -1): m.face([q(a, 0.34), q(e, 0.34), q(e, 0.305), q(a, 0.305)], G_, (0, o, 0))
-        for i in range(4): t = math.pi * i / 4; m.beam(tilt(c - 0.31 * math.cos(t), 0.34 - 0.31 * math.sin(t)), tilt(c + 0.31 * math.cos(t), 0.34 + 0.31 * math.sin(t)), 0.006, 0.006, STEEL, up=(0, 1, 0), caps=False)
-    J = {"bb": (-0.08, 0.3), "seat": (-0.2, 0.78), "head": (0.36, 0.76), "rear": (-0.52, 0.34), "front": (0.52, 0.34)}
-    for a, e in (("bb", "seat"), ("bb", "head"), ("seat", "head"), ("bb", "rear"), ("seat", "rear"), ("head", "front")): m.beam(tilt(*J[a]), tilt(*J[e]), 0.032, 0.032, tint, up=(0, 1, 0), caps=False)
-    a = tilt(-0.23, 0.9); m.box((a[0] - 0.13, a[1] - 0.05, a[2] - 0.03), (a[0] + 0.12, a[1] + 0.05, a[2] + 0.02), G_); a = tilt(0.34, 0.95); m.beam((a[0], a[1] - 0.26, a[2]), (a[0], a[1] + 0.26, a[2]), 0.026, 0.026, G_); m.beam(tilt(0.36, 0.76), a, 0.028, 0.028, STEEL, up=(0, 1, 0), caps=False)
 way = math.atan2(e_[1], e_[0])
 for t, o, tint in ((0.10, 1, "paint#7f2620@0.2"), (0.135, 1, "paint#2c4a5c@0.2"), (0.33, -1, "paint#c9b37a@0.2"), (0.36, -1, "paint#3f5a3f@0.2"), (0.72, 1, "paint#d8d6d0@0.2")): bike(bp(t, o * (BW - 0.32)), way + (math.pi if o < 0 else 0), tint, bz(t), 1, f"bridge.{int(t * NB)}")
 for u, tint in ((1.0, "paint#5b2f6a@0.2"), (3.1, "paint#26282b@0.2")): bike(S(u, PV + 0.42), S.angle + math.pi, tint, BZ, 1, "landing.0")
@@ -85,9 +75,9 @@ for u in (2.4, 7.9): kit.light((*S(u, -4.0), BZ - 0.75), "#ffe2b8", 380, 8, "cou
 m = kit.panel("sign", "parapet", "metalSheet", (33.4, -38.6, land(33.4, -38.6) + 0.85), math.radians(-33.5), 0, (2.0, 1.7, 0.1), 0).mesh(None)
 for x in (-0.86, 0.86): m.box((x - 0.05, -0.05, -1.2), (x + 0.05, 0.05, 0.85), "paint#4a3a2c@0.2", "z-")
 m.box((-0.98, -0.035, 0.02), (0.98, 0.035, 0.78), "paint#501214@0.15")
-for o in (1, -1): m.text("JOANN COLE MITTE", (0, 0.036 * o, 0.5), 0.15, "paint#e9e2d0@0.1", 0.004, right=(-o, 0, 0), fit=1.8, font="serif"); m.text("ART AND DESIGN", (0, 0.036 * o, 0.27), 0.11, "paint#c9b37a@0.1", 0.004, right=(-o, 0, 0), fit=1.6); m.text("GALLERY UPSTAIRS", (0, 0.036 * o, 0.1), 0.07, "paint#e9e2d0@0.1", 0.004, right=(-o, 0, 0), fit=1.6)
+for o in (1, -1): m.text(TITLE, (0, 0.036 * o, 0.5), 0.15, "paint#e9e2d0@0.1", 0.004, right=(-o, 0, 0), fit=1.8, font="serif"); m.text("ART AND DESIGN", (0, 0.036 * o, 0.27), 0.11, "paint#c9b37a@0.1", 0.004, right=(-o, 0, 0), fit=1.6); m.text("GALLERY UPSTAIRS", (0, 0.036 * o, 0.1), 0.07, "paint#e9e2d0@0.1", 0.004, right=(-o, 0, 0), fit=1.6)
 g = WALLS["se"]; n = g.length; near = [p for p in kit.panels if p.name.startswith("se.1.")]  # letters on the plain wall, read from the bridge
-for word, z in (("JOANN COLE MITTE", 8.15), ("BUILDING", 7.7)):
+for word, z in ((TITLE, 8.15), ("BUILDING", 7.7)):
     for p in near[-1:]: g.mesh(p).text(word, (n - 2.55, 0.0, z), 0.32, BLACK, 0.05, right=(-1, 0, 0), fit=4.6)
 
 
@@ -132,7 +122,7 @@ for x, y in ((3.2, 25.6),):  # the tall flues of the gas kilns come through the 
     for dx in (-3.6, 0, 3.4): p = kit.panel(s.name("flue"), "parapet", "metalSheet", (x + dx, y + 2.2, RW + 1.5), 0, 0, (0.5, 3.0, 0.5), 2); m = p.mesh((x + dx, y + 2.2, RW)); m.tube((0, 0, 0), (0, 0, 2.7), 0.24, "steel#8a8c8a@0.4", 10, caps=False); m.lathe([(0.24, 2.7), (0.4, 2.72), (0.38, 2.8), (0.0, 3.0)], (0, 0, 0), "steel#7a6a5a@0.5", 10)
 
 # ---- Doorsteps, level with the floor, so that every door opens onto ground.
-for x0, y0, x1, y1 in ((-22.6, -27.6, -19.0, -25.85), (-39.4, -6.0, -37.55, -1.0), (-39.4, -20.2, -37.55, -15.4), (-39.4, 14.8, -37.55, 19.6), (-22.6, 32.3, -19.0, 34.0), (-16.0, 32.3, -9.6, 34.0), (41.0, 19.6, 44.9, 21.2)): s.pad(x0, y0, x1, y1, 0.06, 0.5, WALK, WALK, cut=9)
+for x0, y0, x1, y1 in ((-22.6, -27.6, -19.0, -25.85), (-39.4, -6.0, -37.55, -1.0), (-39.4, -20.2, -37.55, -15.4), (-39.4, 14.8, -37.55, 19.6), (-22.6, 32.3, -19.0, 34.0), (-16.0, 32.3, -9.6, 34.0), (41.0, 19.6, 44.9, 21.2)): s.pad(x0, y0, x1, y1, 0.09, 0.5, WALK, WALK, cut=9)
 sheet("step.k", [(-6.7, 33.0), (-6.7, 35.0), (12.4, 36.0), (12.4, 34.2)], 0.06, 0.5, "slab", 0, WALK, None, shown=True, edge=WALK, step=7); p, q = S(0.05, -11.6), S(1.9, -14.6)
 sheet("step.s", [S(0.05, -14.6), S(0.05, -11.6), S(1.7, -11.6), S(1.7, -14.6)][::-1], 0.06, 0.5, "slab", 0, WALK, None, S, shown=True, edge=WALK); sheet("step.e", [S(-17.6, -26.3), S(-17.6, -24.5), S(-13.0, -24.5), S(-13.0, -26.3)], 0.06, 0.5, "slab", 0, WALK, None, S, shown=True, edge=WALK); sheet("step.c", [S(-24.8, -4.6), S(-24.8, -1.8), S(-22.9, -1.8), S(-22.9, -4.6)], 0.06, 0.5, "slab", 0, WALK, None, S, shown=True, edge=WALK)
 exec(compile((HERE / "yard.py").read_text(), "yard.py", "exec"))

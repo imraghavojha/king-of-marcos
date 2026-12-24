@@ -1,16 +1,13 @@
 import type { Vec3 } from '../../../../shared/types.ts';
 import type { Scene, Shot } from '../film.ts';
-import { ending, face, take } from '../compose.ts';
+import { aboard, bus, ending, face, take } from '../compose.ts';
 
 // Both scenes stand in world metres, so the frame is the world's own.
 const world = { origin: [0, 0, 0] as Vec3, yaw: 0 };
 const LOOP: Vec3 = [-592.9, 14.6, -44.9];
 
-/** The bus that stands at Tower Hall, wherever exactly the player has stopped it. x right, y up from its floor's ground, z to the back. */
-const onBus: Shot['place'] = (ctx) => {
-  const bus = ctx.snapshot?.vehicles.filter((v) => v.kind === 'bus' && v.health > 0).at(-1), [x, y, z, w] = bus?.rotation ?? [0, 0, 0, 1];
-  return { origin: [...(bus?.position ?? [-420, -5, 221])] as Vec3, yaw: Math.atan2(2 * (x * z + w * y), 1 - 2 * (y * y + x * x)) };
-};
+/** The bus at Tower Hall, wherever exactly the player has stopped it. */
+const onBus: Shot['place'] = (ctx) => aboard(ctx, bus, { origin: [-420, -5, 221], yaw: 0 });
 
 /** January 10. Rain on the Mall, a horn behind the building, and somebody who counts the seconds between. */
 export const rain: Scene = {

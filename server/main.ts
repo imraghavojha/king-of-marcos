@@ -112,7 +112,7 @@ export async function startServer(overrides: Partial<ServerOptions> = {}) {
         if (rooms.size >= options.maxRooms) return refuse('busy');
         if (hello.mission && missions.length && !missions.includes(hello.mission) && !hello.mission.startsWith('explore:')) return refuse('bad-request');
         if (!allowed(address, now, 5)) return refuse('too-many-tries');
-        room = open(hello.mission ?? (missions.length && !missions.includes(DEFAULT_MISSION) ? missions[0] : DEFAULT_MISSION));
+        room = open(hello.mission ?? (missions.length && !missions.includes(DEFAULT_MISSION) ? missions[0] : DEFAULT_MISSION), hello.difficulty);
       } else {
         // Wrong codes use up tries, so codes cannot be guessed by running through them.
         room = rooms.get(hello.code!);
@@ -135,11 +135,11 @@ export async function startServer(overrides: Partial<ServerOptions> = {}) {
 
   const tell = (room: RoomHandle, message: ToRoom) => room.worker.postMessage(message);
 
-  function open(mission: string): RoomHandle {
+  function open(mission: string, difficulty: RoomData['difficulty']): RoomHandle {
     let code: string;
     do code = Array.from({ length: CODE_LENGTH }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join(''); while (rooms.has(code));
     const worker = new Worker(new URL('./room-worker.ts', import.meta.url), {
-      workerData: { code, mission, missions, sim: options.sim } satisfies RoomData, resourceLimits: { maxOldGenerationSizeMb: options.roomMemoryMb },
+      workerData: { code, mission, difficulty, missions, sim: options.sim } satisfies RoomData, resourceLimits: { maxOldGenerationSizeMb: options.roomMemoryMb },
     });
     const room: RoomHandle = { code, worker, connections: new Set(), heard: Date.now(), stats: null, memoryMb: 0 };
     rooms.set(code, room);

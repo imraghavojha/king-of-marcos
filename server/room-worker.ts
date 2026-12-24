@@ -15,13 +15,13 @@ export type FromRoom =
   | { k: 'close'; connection: number; code: number; reason: string }
   | { k: 'stats'; stats: RoomStats; memoryMb: number }
   | { k: 'end' };
-export interface RoomData { code: string; mission: string; missions: string[]; sim: string }
+export interface RoomData { code: string; mission: string; difficulty?: 'easy' | 'regular' | 'hard'; missions: string[]; sim: string }
 
 const port = parentPort!, setup = workerData as RoomData;
 const post = (message: FromRoom) => port.postMessage(message);
 const { createHostedSim } = (await import(setup.sim)) as { createHostedSim: SimFactory };
 const room = new Room({
-  code: setup.code, mission: setup.mission, missions: new Set(setup.missions), createSim: createHostedSim,
+  code: setup.code, mission: setup.mission, difficulty: setup.difficulty, missions: new Set(setup.missions), createSim: createHostedSim,
   out: { send: (connection, data) => post({ k: 'send', connection, data }), close: (connection, code, reason) => post({ k: 'close', connection, code, reason }) },
 });
 

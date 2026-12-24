@@ -143,7 +143,7 @@ function rockets(c: C) {
     const [i] = slots(c, 'tower' + (k % 2)), v = g.s.army.view, live = i !== undefined && g.s.army.hp[i] > 0;
     const to: Vec3 = live ? [v.x[i], v.y[i] + 6 + (k % 5) * 0.9, v.z[i]] : [-280, -7, 24 + ((k * 7) % 22)], d = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]), s = d / 30;
     const off = Math.sin(k * 5.3) * (k > 9 ? 4 : 0.8);
-    launch(g, 'rocket', from, [(to[0] - from[0]) / s, (to[1] - from[1]) / s + s * 1.5 + (k > 11 ? 5 : 0), (to[2] - from[2] + off) / s], false, 60, 3, 'firework', 3.4, 170);
+    launch(g, 'rocket', from, [(to[0] - from[0]) / s, (to[1] - from[1]) / s + s * 3.5 + (k > 11 ? 5 : 0), (to[2] - from[2] + off) / s], false, 60, 7, 'firework', 3.4, 170);
     counters(c, 'arrives' + (k % 2), c.tick + Math.round(s * 30));
   }
   for (const j of [0, 1]) if (c.counters['arrives' + j] <= c.tick && slots(c, 'tower' + j).some((i) => g.s.army.hp[i] > 0)) torch(c, j);
@@ -246,24 +246,12 @@ export const decided = (c: C) => {
   return t >= 0 && (c.counters.how === 1 ? t > 8 : t > 13 && (c.alive('crush') <= 3 || t > 60));
 };
 
-/** Whoever was told to run, runs: into the lane between History and Comal, and is gone. The engine only gives them the pose. */
+/** Whoever was told to run is gone once he is far enough from everybody. The engine does the running. */
 export function retreat(c: C) {
-  const g = host(c), a = g.s.army, v = a.view, FLEEING = 7, half = c.tick % 3;
-  for (let i = half; i < v.count; i += 3) {
-    if (!(a.hp[i] > 0) || v.pose[i] !== FLEEING || a.boss[i] || v.engine[i]) continue;
-    const to = v.z[i] > 1 ? [-212, -3] : [-207, -36], dx = to[0] - v.x[i], dz = to[1] - v.z[i], d = Math.hypot(dx, dz) || 1, step = ((4.2 + (v.id[i] % 7) * 0.2) * 3) / 30;
-    if (v.z[i] < -31 && Math.abs(dx) < 14) {
-      c.retire(v.id[i]);
-      continue;
-    }
-    const x = v.x[i] + (dx / d) * step + Math.sin(v.id[i]) * 0.02, z = v.z[i] + (dz / d) * step;
-    v.x[i] = x;
-    v.z[i] = z;
-    v.y[i] = g.world.groundHeight(x, z, v.y[i] + 0.7);
-    v.yaw[i] = Math.atan2(-dx, -dz);
-    v.anim[i] = anim.flee;
-    v.phase[i] = (c.tick / 22 + v.id[i] * 0.37) % 1;
-  }
+  if (c.tick % 10) return;
+  const { s } = host(c), a = s.army, v = a.view, FLEEING = 7, up = standing(c);
+  for (let i = 0; i < v.count; i++)
+    if (a.hp[i] > 0 && v.pose[i] === FLEEING && !a.boss[i] && !up.some((p) => Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < 58)) c.retire(v.id[i]);
 }
 /** Act 1, until the wall is decided. In later acts only what has begun goes on. */
 export function wall(c: C) {

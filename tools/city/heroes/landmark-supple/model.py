@@ -107,9 +107,9 @@ def edge(name, a, z, row, mitre=(0, 0), first=0, buried=True, ks=(1, 2)):
 edge("n1", A0, A1, bays()); edge("n2", A1, A2, lambda k, n: [(0, n, door(1.2, 2.3, at=n / 2 + 0.05, solid="paint#4a4d4c@0.3") if k == 1 else None)], (0, 1)); edge("n3", A2, A3, lambda k, n: [(0, n, win(1.1))], (1, 1)); edge("n4", A3, A4, blank, (1, 0))
 edge("n6", B0, B1, bays(4.1), ks=(1,)); n7 = 5 * 20.41 / 5
 sh.run("n7", G2, B1, (2,), lambda k, n: [(0, 3.4, None), (3.4, n - 20.41, win(at=(3.4 + n - 20.41) / 2 + 0.3))] + [(n - 20.41 + 4.082 * i, n - 20.41 + 4.082 * (i + 1), win()) for i in range(5)])
-edge("n8", B1, B2, blank); edge("n9", B2, B3, bays(3.6))
+edge("n8", B1, B2, blank, (1, 0)); edge("n9", B2, B3, bays(3.6))
 edge("e1", B3, B4, lambda k, n: ([(0, 4.6, None), (4.6, 9.2, None), (9.2, 13.6, win()), (13.6, 18.0, door(1.8, at=16.0, open="leaf")), (18.0, n, None)] if k == 0 else even(n, 4.6, win())), buried=False)
-edge("e2", B4, B5, bays(), buried=False); edge("e3", B5, B6, blank, buried=False); edge("e4", B6, B7, blank, buried=False)
+edge("e2", B4, B5, bays(), (1, 0), buried=False); edge("e3", B5, B6, blank, buried=False); edge("e4", B6, B7, blank, buried=False)
 slit = dict(w=1.0, h=3.1, sill=0.5, cols=1, rows=3, frame=NAVY, pane=DARKGLASS, deep=0.3)
 edge("e5", B7, B8, lambda k, n: [(0, 2.2, None), (2.2, 4.4, slit), (4.4, n, None)], (1, 1), buried=False); edge("e6", B8, B9, blank, (1, 1), buried=False); edge("e7", B9, B10, blank, buried=False)
 edge("s1", B10, B11, lambda k, n: ([(0, 4.4, win()), (4.4, 8.9, win()), (8.9, 13.3, win()), (13.3, n, door(2.0, at=15.6, open="leaf"))] if k == 0 else even(n, 4.5, win())), buried=False)
@@ -132,7 +132,7 @@ def retaining(name, a, z):
         u0, u1 = g.length * j / n, g.length * (j + 1) / n
         m.upright([(u0, L[0]), (u1, L[0]), (u1, 4.0), (u0, 4.0)], -0.35, WALLS[0], -1); m.upright([(u0, L[0]), (u1, L[0]), (u1, L[0] + 1.35), (u0, L[0] + 1.35)], -0.37, DADOS[0], -1); m.box((u0, -0.42, L[0] + 1.35), (u1, -0.35, L[0] + 1.41), "paint#35494c@0.2", "x- x+ y+")
 K0, K1, K2 = (-1.55, 7.06), W(5.8, -3.85), W(36.0, -3.85)
-retaining("hill1", (-1.55, -34.9), K0); retaining("hill2", K0, K2)
+retaining("hill0", (-0.2, -34.8), (-1.55, -34.8)); retaining("hill1", (-1.55, -34.9), K0); retaining("hill2", K0, K2)
 for i, (x, y) in enumerate([(-5.6, -34.9 + 4.3 * j) for j in range(9)] + [W(u, v) for u in (12, 16, 20, 24, 28, 32.6) for v in (0.2,)] + [(-6.4, -9.9), (-6.4, -6.0), (-6.4, -2.0), (-3.2, 3.0), (-9.1, -9.9), (-9.1, -7.36), (-9.1, -4.78), (-9.1, -2.24)]): kit.panel(f"pile{i}", "column", "concrete", (x, y, 1.85), 0, 0, (0.5, 4.3, 0.5), 0)
 
 # ---- Floors. Stairs: one behind the lobby, one at the end of the wing, one at the car park.
@@ -200,7 +200,7 @@ for tag, a, z in (("l", 0, GC - HW), ("r", GC + HW, GW)):
     d = 0.24 * math.hypot(TIP - SPRING, HW) / HW; m.upright([(c0, head(c0)), (c1, head(c1)), (c1, head(c1) + d), (c0, head(c0) + d)], 0.014, SOLDIER)
     for pn, a_, z_ in ((f"gab.{tag}", a, z), (f"gab.h{tag}", c0, c1)): m2 = g.mesh(next(q for q in kit.panels if q.name == pn)); m2.beam((a_, -0.22, line(a_) + 0.06), (z_, -0.22, line(z_) + 0.06), 0.66, 0.16, COPE)
     m = g.mesh(next(q for q in kit.panels if q.name == f"gab.{tag}")); s_ = c0 if tag == "l" else c1; m.quad((s_, -0.5, SILL), (s_, 0, SILL), (s_, 0, SPRING), (s_, -0.5, SPRING), BUFF, (1 if tag == "l" else -1, 0, 0))
-pts = [(GC - HW, SILL), (GC + HW, SILL), (GC + HW, SPRING), (GC, TIP), (GC - HW, SPRING)]; p = g.panel("gab.glass", GC - HW, GC + HW, SILL, TIP, "curtainWall", 0.12, 2, kind="window", out=-0.3, outline=[round(v, 4) for q in pts for v in (q[0] - GC, q[1] - (SILL + TIP) / 2)], supports="gab.l,gab.r"); m = g.mesh(p); m.upright(pts, -0.34, DARKGLASS)
+pts = [(GC - HW, SILL), (GC + HW, SILL), (GC + HW, SPRING), (GC, TIP), (GC - HW, SPRING)]; p = g.panel("gab.glass", GC - HW, GC + HW, SILL, TIP, "curtainWall", 0.12, 2, kind="window", out=-0.3, outline=[round(v, 4) for q in pts for v in (q[0] - GC, q[1] - (SILL + TIP) / 2)], supports="gab.l,gab.r"); m = g.mesh(p)  # no painted pane: from the court one sees the lit lobby and the whale
 for q0, q1 in zip(pts, pts[1:] + pts[:1]): m.beam((q0[0], -0.34, q0[1]), (q1[0], -0.34, q1[1]), 0.1, 0.12, NAVY, up=(0, 1, 0), caps=False)
 for i in range(1, 6): x = GC - HW + 2 * HW * i / 6; m.box((x - 0.03, -0.38, SILL), (x + 0.03, -0.29, head(x)), NAVY, "z- z+")
 for i in range(1, 8): z = SILL + 0.75 * i; r = HW if z < SPRING else HW * (TIP - z) / (TIP - SPRING); m.box((GC - r, -0.375, z - 0.03), (GC + r, -0.295, z + 0.03), NAVY, "x- x+")
@@ -215,7 +215,7 @@ for i, (u0, u1) in enumerate(zip(marks, marks[1:])):
         p = g.panel(f"porch.t{i}", u0, u1, ZD, 8.2, "curtainWall", 0.12, 1, kind="window", supports=f"porch.p{i - 1},porch.p{i + 1}"); _kitglaze(g.mesh(p), Arch(c, (u1 - u0) / 2, 8.2, "flat"), ZD, 0, 2, 2, NAVY, "clear")
         if i == 3: m = g.mesh(p); [m.box((e_ - 0.03, 0.0, L[1]), (e_ + 0.03, 0.98, ZD - 0.05), NAVY, "z-") for e_ in (u0 + 0.04, u1 - 0.04)]
 for name, a, z in (("porch.s0", (-9.2, -10.2), (-6.4, -10.2)), ("porch.s1", (-6.4, -1.94), (-9.2, -1.94))):
-    f_ = Facade(kit, name, a, z); p = f_.panel(name, 0, f_.length, L[1], 8.2, "studBrick", 0.34, 1, out=0.0 if name == "porch.s0" else 0.34); [f_.mesh(p).upright([(0, L[1]), (f_.length, L[1]), (f_.length, 8.2), (0, 8.2)], y, m_, o) for y, m_, o in (((0.0, WALLS[1], 1), (-0.34, BUFF, -1)) if name == "porch.s0" else ((0.34, WALLS[1], 1), (0, BUFF, -1)))]
+    f_ = Facade(kit, name, a, z); p = f_.panel(name, 0, f_.length, L[1], 8.2, "studBrick", 0.34, 1, out=0.0 if name == "porch.s0" else 0.34); [f_.mesh(p).upright([(0, L[1]), (f_.length, L[1]), (f_.length, 8.2), (0, 8.2)], y, m_, o) for y, m_, o in (((0.0, BUFF, 1), (-0.34, WALLS[1], -1)) if name == "porch.s0" else ((0.34, BUFF, 1), (0, WALLS[1], -1)))]
 for p in [q for q in kit.panels if q.name.startswith("f2.")]:  # the dark ceiling of the porch
     x0, x1, y0, y1 = p.center[0] - p.props["size"][0] / 2, p.center[0] + p.props["size"][0] / 2, p.center[1] - p.props["size"][1] / 2, p.center[1] + p.props["size"][1] / 2; a, c, u, v = max(x0, -9.2), min(x1, -6.4), max(y0, -10.2), min(y1, -1.9)
     if c - a > 0.05 and v - u > 0.05: p.mesh((0, 0, 0)).face([(a, u, 8.17), (c, u, 8.17), (c, v, 8.17), (a, v, 8.17)], SOFFIT, (0, 0, -1))
@@ -323,20 +323,45 @@ def lean(old):
     def box(m, low, high, material, skip=""):
         back, front = sorted((low[1], high[1]), key=abs)
         if 0.05 < abs(back) and abs(front) - abs(back) < 0.06:
+            thin = abs(front) - abs(back)
+            if abs(thin - 0.035) < 1e-6: m.upright([(low[0], low[2]), (high[0], low[2]), (high[0], high[2]), (low[0], high[2])], front, material, 1 if front > back else -1); return  # a door frame: its face alone
+            if abs(thin - 0.03) < 1e-6: skip += " z+"
             skip += " y-" if back < front else " y+"
             if high[0] - low[0] > high[2] - low[2]: skip += " z-"
             else: skip += " z- z+"
         old(m, low, high, material, skip)
     return box
+def vision(m, q, at_, w, high, n, looks):
+    """A door of a laboratory: a tall pane beside the handle, a kick plate."""
+    for o in (1, -1):
+        for u0, u1, v0, v1, mat, d in ((w - 0.42, w - 0.2, 1.05, 1.9, "paint#9fb3b4@0.05", 0.0), (0.08, w - 0.08, 0.06, 0.28, "steel#8f9496@0.2", 0.0), (w - 0.13, w - 0.05, 0.95, 1.15, "steel#a9adaf@0.1", 0.012)): c_ = [at_(u, v, o) for u, v in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))]; m.face([tuple(p_[i] + n[i] * o * d for i in range(3)) for p_ in c_], mat, tuple(v * o for v in n))
+b._panels = vision
 def P(name, a, z, k, doors=(), F=E, top=None, **more):
+    if name in ("cn", "ss", "wn", "wo", "lf"): doors = [{"swing": -1, **q} if q.get("leaf") == "open" else q for q in doors]  # into the room, not across the corridor
     keep = Mesh.box; Mesh.box = lean(keep)
-    try: return b.partition(f"i.{name}.{k}", F(*a), F(*z), L[k], top or LV[k + 1] - 0.3, k, doors, thick=0.18, looks=LOOKS[k], **more)
+    try: return b.partition(f"i.{name}.{k}", F(*a), F(*z), L[k], top or LV[k + 1] - 0.3, k, doors, step=4.4, thick=0.18, looks=LOOKS[k], **more)
     finally: Mesh.box = keep
 def core(x, y, k, size=0.42, F=E): z0, z1 = L[k], LV[k + 1] - 0.3; c = F(x, y); p = kit.panel(f"col{k}.{'w' if F is W else 'b'}{x:.0f}.{y:.0f}", "column", "concrete", (*c, (z0 + z1) / 2), F.angle, 0, (size, z1 - z0, size), k); p.mesh(None, True).box((-size / 2, -size / 2, -(z1 - z0) / 2), (size / 2, size / 2, (z1 - z0) / 2), "concrete#a9a498@0.25", "z- z+")
 exec(compile((HERE / "rooms.py").read_text(), "rooms.py", "exec"))
 def corners_of(p):
     w, d = p.props["size"][0] / 2, p.props["size"][1] / 2; o = p.props.get("outline"); return [(p.center[0] + o[i], p.center[1] + o[i + 1]) for i in range(0, len(o), 2)] if o else [(p.center[0] + a * w, p.center[1] + e_ * d) for a, e_ in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-for part in ("dress.py", "outside.py", "roof.py"):
+def within(ring, x, y): ring = ring if area2(ring) > 0 else ring[::-1]; return all((c[0] - a[0]) * (y - a[1]) - (c[1] - a[1]) * (x - a[0]) > -0.05 for a, c in zip(ring, ring[1:] + ring[:1]))
+# Where the outline turns inward the rooms see a corner of the wall from outside it: carry both inner faces on until they meet.
+for ends in (sh.facades + sh4.facades + slow.facades,):
+    for f_ in ends:
+        for g_ in ends:
+            if f_ is g_ or math.dist(f_.b, g_.a) > 0.06: continue
+            turn = math.atan2(f_.dir[0] * g_.dir[1] - f_.dir[1] * g_.dir[0], f_.dir[0] * g_.dir[0] + f_.dir[1] * g_.dir[1])
+            if turn < 0.05: continue
+            for q, at_ in ((f_, f_.length), (g_, 0.0)):
+                for p in [p for p in kit.panels if p.name.startswith(q.name + ".") and p.kind == "wall" and p.props["size"][2] > 0.3]:
+                    u = (p.center[0] - q.a[0]) * q.dir[0] + (p.center[1] - q.a[1]) * q.dir[1]; w = p.props["size"][0] / 2
+                    if abs(abs(u - at_) - w) > 0.05: continue
+                    t_ = p.props["size"][2]; ext = t_ * math.tan(turn / 2); z0, z1 = p.center[2] - p.props["size"][1] / 2, p.center[2] + p.props["size"][1] / 2; s0, s1 = (at_, at_ + ext) if at_ else (-ext, 0.0)
+                    q.mesh(p, True).upright([(s0, z0), (s1, z0), (s1, z1), (s0, z1)], -t_, WALLS[min(p.props["storey"], 3)], -1)
+for p in kit.panels:  # the end of the short wall beside the gable
+    if re.match(r"n4\.[12]\.0$", p.name): f_ = next(q for q in sh.facades if q.name == "n4"); n = f_.length; z0, z1 = p.center[2] - 2.1, p.center[2] + 2.1; f_.mesh(p, True).quad((n, -T, z0), (n, 0.1, z0), (n, 0.1, z1), (n, -T, z1), WALLS[p.props["storey"]], (1, 0, 0))
+for part in ("fit.py", "dress.py", "outside.py", "roof.py", "occupied.py"):
     if (HERE / part).exists(): exec(compile((HERE / part).read_text(), part, "exec"))
 exec(compile((HERE / "places.py").read_text(), "places.py", "exec"))
 for p in kit.panels:  # walls round the court stand on their own foundations, not on the paving beside them
@@ -356,7 +381,6 @@ for p in kit.panels:  # a floor that a column holds up rests on columns and oute
         if any(abs((x - q.center[0]) * c_ + (y - q.center[1]) * s_) < hw and abs(-(x - q.center[0]) * s_ + (y - q.center[1]) * c_) < hd for x, y in pts): held_.append(q)
     hill = p.name.startswith("f1.") and (p.center[0] < -2.5 or (p.center[0] + p.center[1]) * -lab.R_ > -3.0 and p.center[1] > 3)
     if held_ and (hill or any(q.kind == "column" for q in held_)): p.props["supports"] = ",".join(q.name for q in held_); p.props["need"] = 0.45
-def within(ring, x, y): ring = ring if area2(ring) > 0 else ring[::-1]; return all((c[0] - a[0]) * (y - a[1]) - (c[1] - a[1]) * (x - a[0]) > -0.05 for a, c in zip(ring, ring[1:] + ring[:1]))
 low_floor = [(p.name, corners_of(p)) for p in kit.panels if p.name.startswith("f1.")]
 for p in kit.panels:  # and the walls that end near the beds stand on the floor, not on the soil outside
     if p.name.startswith("porch.col"): p.props["supports"] = ",".join(n for n, r_ in low_floor if any(within(r_, p.center[0] + a, p.center[1] + e_) for a in (-0.3, 0.3) for e_ in (-0.3, 0.3)))
@@ -368,4 +392,4 @@ if "--count" in sys.argv:
     n, mats_ = Counter(), Counter()
     for p in kit.panels:
         for (_, i, tag), m in p.meshes.items(): n[("in " if i else "out ") + re.sub(r"[\d.\-]+.*", "", p.name) + ("/" + tag if tag else "")] += m.triangles; [mats_.update({("in " if i else "out ") + s_: len(q[2]) // 3}) for s_, q in m.parts.items()]
-    print(n.most_common(40)); print(mats_.most_common(30)); print(Counter(p.kind for p in kit.panels))
+    print(n.most_common(90)); print(mats_.most_common(30)); print(Counter(p.kind for p in kit.panels))

@@ -2,6 +2,16 @@
 
 World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
+## Occupation: set `occupied`
+
+| Place | x | y | z | Note |
+|---|---|---|---|---|
+| The surgeons' table | -756.4 | 18.57 | 164.12 | teaching lab by the car park, white-blue lamp, leeches; screens and cots give low cover |
+| The still | -746.77 | 14.37 | 150.08 | copper still over blue gas flames, forge-orange light through the lobby doors; room behind the lobby's east wall |
+| The falconer's perches | -764.35 | 22.77 | 141.83 | insect room on level 4, three perches and a cadge |
+| Post before the porch | -751.23 | 14.29 | 130.62 | sandbags and two standards |
+| Post at the car park door | -774.82 | 9.58 | 176.71 | sandbags |
+
 ## Exterior doors
 
 | Place | x | y | z | Note |
@@ -190,7 +200,7 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 `lights.json` lists every lamp. Switch power by circuit.
 
-`roof` 2, `walk` 15
+`aquarium` 6, `level1` 47, `level2` 63, `level3` 59, `level4` 6, `lobby` 8, `occupied` 9, `roof` 2, `stairs` 13, `walk` 15
 
 # Supple Science: notes
 

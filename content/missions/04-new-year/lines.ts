@@ -38,6 +38,7 @@ export const lines = {
   early: { speaker: 'herald', line: 'It is not midnight. Who has done that?' },
   count: { speaker: 'herald', line: 'The numbers are going down. Is that meant?' },
   gone: { speaker: 'herald', line: 'One of them has left the building.' },
+  up: { speaker: 'student', line: 'Up here! Up! Come on!' },
   leave: { speaker: 'aadin', line: 'We can’t leave them in there.' },
   back: { speaker: 'herald', line: 'One of them went for a walk. He is back.' },
   them: { speaker: 'student', line: 'Don’t leave us! Hey! Don’t leave us!' },

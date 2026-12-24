@@ -4,6 +4,7 @@ Tiles 0-15 are the first atlas, bake/fx-base.png. The rest is made here from noi
 16-23 muzzle flash from behind or in front   24-27 flame along the barrel, muzzle at the bottom   28-31 side jets
 32-39 torn smoke and dust   40-43 blood spray, wound at the bottom   44-45 blood drops   46-47 thread and cloth
 48 spark burst   49 pressure ring   50-51 dust skirt   52-53 splinters   54 star glint   55 paint and rust flakes
+56-63 clods.py, which runs at the end
 """
 from pathlib import Path
 import numpy as np
@@ -191,3 +192,4 @@ for j in range(40):
 put(55, np.repeat((.6 + .4 * noise(1061, 20, 2))[..., None], 3, -1), gaussian_filter(a, .5))
 
 Image.fromarray((np.clip(sheet, 0, 1) * 255 + .5).astype(np.uint8)).save(HERE.parent / 'fx.png', optimize=True)
+import clods  # noqa: E402,F401  the last row

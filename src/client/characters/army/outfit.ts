@@ -34,6 +34,8 @@ export const PartFlag = {
   morph: 1 << 22,
   worn: 1 << 23,
   drape: 1 << 24,
+  /** Hidden below the belt by a skirted outer layer: drawn slimmer there, so a stride does not push plate through cloth. */
+  under: 1 << 25,
   hidden: 0x80000000,
 } as const;
 
@@ -128,9 +130,10 @@ export function dressUp(data: MotionData, look: Look): Outfit {
   const body = look.body;
   if (look.over === 'hoodie') put('arms_hoodie');
   else put(`arms_${look.arms}`);
-  put(`body_${body}`, PartFlag.drape);
+  const skirted = look.over === 'surcoat' || look.over === 'tabard' || look.over === 'scapular' || look.over === 'apron';
+  put(`body_${body}`, PartFlag.drape | (look.over === 'surcoat' || look.over === 'scapular' ? PartFlag.under : 0));
   put(`hands_${look.hands}`);
-  put(`legs_${look.legs}`);
+  put(`legs_${look.legs}`, skirted || body === 'robe' ? PartFlag.under : 0);
   put(`feet_${look.feet}`);
   if (look.over !== 'none') put(`over_${look.over}`, PartFlag.drape);
   if (look.pads) put('pads');
