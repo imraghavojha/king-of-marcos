@@ -169,7 +169,9 @@ async function capture(o: { url: string; query: string; begin: number; to: numbe
       same = s.tick === last ? same + 1 : 0; last = s.tick;
       if (same > 25) throw new Error(`The game stopped at step ${s.tick}`);
     }
-    const { began, rows, apart, build, bodies } = await page.evaluate(async () => { const w = window as never as { __lab: { film: number[][]; apart: number | null; build?: string; anatomy: Taken['bodies'] }; __film: { began: number; stop(): Promise<void> } }; await w.__film.stop(); return { began: w.__film.began, rows: w.__lab.film, apart: w.__lab.apart, build: w.__lab.build ?? 'unknown', bodies: (({ wounds, players, soldiers, problem }) => ({ wounds, players, soldiers, problem }))(w.__lab.anatomy) }; });
+    const { sent, began, rows, apart, build, bodies } = await page.evaluate(async () => { const w = window as never as { __lab: { film: number[][]; apart: number | null; build?: string; anatomy: Taken['bodies'] }; __film: { began: number; sent: number; stop(): Promise<void> } }; await w.__film.stop(); return { sent: w.__film.sent, began: w.__film.began, rows: w.__lab.film, apart: w.__lab.apart, build: w.__lab.build ?? 'unknown', bodies: (({ wounds, players, soldiers, problem }) => ({ wounds, players, soldiers, problem }))(w.__lab.anatomy) }; });
+    const got = await Promise.race([arrived, new Promise<number>((r) => setTimeout(() => r(bytes), 60_000))]);
+    if (got !== sent) throw new Error(`Of the film only ${(got / 1e6).toFixed(0)} of ${(sent / 1e6).toFixed(0)} MB arrived`);
     await new Promise((r) => file.end(r));
     return { rows, began, apart, build, bodies, errors: [...errors].map(([t, n]) => (n > 1 ? `${t} (${n} times)` : t)) };
   } catch (error) { console.error(String(error).split('\n')[0]); for (const [t] of [...errors].slice(0, 5)) console.error(`  ${t}`); return null; } finally { sink.close(); file.destroy(); await scene.close(); }

@@ -2,6 +2,7 @@
 // The players' clips are packed the way the army's are. The CPU skeleton has never had feet on the ground, so "today" is worse here than on the
 // graphics chip; for today's numbers take soldiers.ts, for the patch take these.
 //   node --experimental-strip-types --no-warnings src/client/characters/motion/bench/army.ts [root of a copy with the patch]
+import './asked.ts';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import type { Ground } from '../feet.ts';
 import { judge, newFilm, row, sum, type Film, type Step } from '../measure.ts';

@@ -277,6 +277,13 @@ const STAIRS: [number, UnitId[]][] = [[5, ['levy', 'levy', 'spearman', 'levy']],
 // second, the whole Square sees that, and somebody comes to look. The third pull catches.
 export const PULLS = 3, REST = 8;
 export const caught = (c: C) => (c.counters.pulls ?? 0) >= PULLS && since(c, 'pull') > 1.6;
+/** Right at the generator inside, and from anywhere else by the nearest door. There is a wall between it and her stairs. */
+export function cord(c: C): Vec3 {
+  const p = up(c).sort((a, b) => flat(a.position, ENGINE) - flat(b.position, ENGINE))[0];
+  if (!p || barAt(p.position) === 1) return ENGINE;
+  return p.position[2] < 643 ? BACK : DOORS[1];
+}
+const BACK: Vec3 = [-169.2, -25.4, 637];
 export function power(c: C) {
   const { counters } = c, g = host(c), n = counters.pulls ?? 0, a = g.s.army, v = a.view;
   if (mark(c, 'power')) {
