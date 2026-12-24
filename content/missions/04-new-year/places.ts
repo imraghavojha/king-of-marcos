@@ -85,6 +85,7 @@ export const areas = {
   aroundNorth: ground([[110, -130], [110, -70], [-110, -70], [-110, -130]], -8, 9),
   aroundEast: ground([[81, -70], [120, -70], [120, 92], [81, 92]], -8, 12),
   aroundWest: ground([[-120, -70], [-86, -70], [-86, 92], [-120, 92]], -8, 12),
+  towerTop: ground([[-27.6, 37.6], [-27.6, 42.4], [-32.4, 42.4], [-32.4, 37.6]], 13, 19),
   // Where the riders and the camp outside keep themselves
   southYard: mark(18, 160, 14, -0.2),
   northYard: mark(-10, -98, 14, -0.2),

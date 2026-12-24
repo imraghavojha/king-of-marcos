@@ -45,6 +45,12 @@ None at first. Hunting rifle in the closet of bedroom 4, pistol by the parked mi
 - Out: the back gate and River Road, the front entry, or straight over the grass to Aquarena.
 - No truck: three abandoned cars along the road, one by the front, or on foot.
 
+## The road
+
+Five sights, one after the other, so that neither a driver nor somebody on foot has minutes of empty road: the burning block by the river (`house`), a father and his daughter who want to be taken along (`family`), three empty cars with one lane left open (`jam`), looters at the store (`shop`), men under the interstate (`underpass`). The cars of the jam and three more along the way can be taken by whoever lost the truck. `leg` remembers how far the party has been and never goes back.
+
+The host is 1,740 men in nine blocks, front rank first. After a long game with four players about 1,000 of the 3,000 slots are taken, so do not add more.
+
 ## Testing
 
 - `tests/missions/m1/run.sh "jumper 1 trace" "good 2"` plays misbehaving players on the real level, a few seconds each. Who they are: `brain.ts`.

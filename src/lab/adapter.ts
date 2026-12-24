@@ -3,6 +3,7 @@ import type { Snapshot, SimEvent, Vec3 } from '../shared/types.ts';
 import '../sim/index.ts';
 import { enterAct } from '../sim/acts.ts';
 import { regionOf, within } from '../sim/population.ts';
+import { toWorld } from '../shared/course.ts';
 import type { Game, Mission } from '../sim/index.ts';
 
 /**
@@ -142,3 +143,38 @@ export function placesAhead(g: Game): { act: string; at: Vec3; radius: number; i
   });
 }
 export const hasActs = (mission: Mission) => !!mission.acts?.length;
+
+/** The thing that matters in a big moment, as a box: its middle, half its size, and how it is turned (column-major, like a Pose). */
+export interface Matter { step: string; middle: Vec3; half: Vec3; r: number[]; /** Only a place to look at, without a size of its own. */ point?: boolean }
+type Course = NonNullable<Game['world']['course']>;
+function boxOf(course: Course, i: number, tick: number, step: string): Matter {
+  const low: Vec3 = [Infinity, Infinity, Infinity], high: Vec3 = [-Infinity, -Infinity, -Infinity];
+  for (const b of course.def.pieces![i].blocks) {
+    const c = Math.abs(Math.cos(b.yaw ?? 0)), s = Math.abs(Math.sin(b.yaw ?? 0)), size: Vec3 = [b.half[0] * c + b.half[2] * s, b.half[1] + Math.abs(Math.sin(b.pitch ?? 0)) * b.half[2], b.half[0] * s + b.half[2] * c];
+    for (let k = 0; k < 3; k++) { low[k] = Math.min(low[k], b.at[k] - size[k]); high[k] = Math.max(high[k], b.at[k] + size[k]); }
+  }
+  return { step, middle: toWorld(course.poseAt(i, tick), low.map((v, k) => (v + high[k]) / 2) as Vec3), half: low.map((v, k) => (high[k] - v) / 2) as Vec3, r: course.poseAt(i, tick).r };
+}
+/** Where the camera is gently drawn, exactly as core/game.ts works it out. */
+export function guideOf(g: Game): { at: Vec3; pull: number; wider: number; back: number } | null {
+  const course = g.world.course, gaze = course?.state.gaze;
+  return gaze ? { at: gaze.on ? toWorld(course!.poseAt(course!.piece(gaze.on), g.s.time), gaze.at) : gaze.at, pull: gaze.pull ?? 0.5, wider: gaze.wider ?? 0, back: gaze.back ?? 0 } : null;
+}
+/**
+ * docs/SETPIECES.md, "The test". What the author points at with { gaze } is what matters: the whole piece, or a place.
+ * As long as nobody points at anything it is every piece that moves, from its first movement to a second after its last.
+ */
+export function mattersNow(g: Game): Matter[] {
+  const course = g.world.course, tick = g.s.time, gaze = course?.state.gaze;
+  if (!course) return [];
+  if (gaze) {
+    const i = gaze.on === undefined ? -1 : course.piece(gaze.on), name = `${gaze.on ?? 'place'} ${gaze.at.map(Math.round).join()}`;
+    return i >= 0 && !course.state.gone.includes(i) ? [boxOf(course, i, tick, name)] : [{ step: name, middle: guideOf(g)!.at, half: [2, 2, 2], r: [1, 0, 0, 0, 1, 0, 0, 0, 1], point: true }];
+  }
+  return (course.def.pieces ?? []).flatMap((piece, i) => {
+    const start = course.state.starts[i], age = (tick - start) / 30;
+    return !start || age < 0 || age > (piece.keys.at(-1)?.t ?? 0) + 1 || course.state.gone.includes(i) ? [] : [boxOf(course, i, tick, piece.id)];
+  });
+}
+/** Has this mission a big moment that can be watched? */
+export const hasMoment = (mission: Mission): boolean => !!mission.course?.pieces?.some((p) => p.keys.length > 0);

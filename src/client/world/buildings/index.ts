@@ -309,6 +309,8 @@ class Buildings implements ClientModule, CityHost {
     if (!shown) this.blankFar(this.tiles.get(this.index.buildings[id].tile), id, panels);
     this.touch(id);
   }
+  get moving() { return this.materials.moving; }
+  rubble(specs: PanelSpec[], seed: number, push: Vec3) { this.debris.spawn(specs, seed, push, null); }
   light(building: string | number, share: number) { this.materials.states.set(typeof building === 'string' ? heroId(this.index, building) : building, 2, share); }
   zones(zones: readonly Zone[]) {
     this.index.buildings.forEach((b, id) => {

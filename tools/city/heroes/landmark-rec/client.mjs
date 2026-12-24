@@ -1,10 +1,9 @@
-// What the hall needs besides its mesh: lamps near the eye, baked light, sheets of glass you can see through, and the pools.
+// What the hall needs besides its mesh: lamps near the eye, sheets of glass you can see through, and the pools.
 // Mounted by ../landmark-kit/client.mjs in every mission and by look.js for pictures.
 import * as T from 'three/webgpu';
 import { render, surface } from '../../../../src/client/render/api.ts';
 import site from './site.json';
 import hero from './hero.json';
-const files = import.meta.glob('./*.probes', { eager: true, query: '?url', import: 'default' });
 
 export async function install(ctx) {
   const root = new T.Group(), low = ctx.params?.get('tier') === 'low' || ctx.tier === 'low', most = low ? 8 : 18;
@@ -55,38 +54,51 @@ export async function install(ctx) {
     mesh.rotation.x = -Math.PI / 2; mesh.position.y = level; mesh.renderOrder = 9; root.add(mesh);
   }
   // ---- light
-  const lit = new Map(), eye = new T.Vector3(), ahead = new T.Vector3();
-  let on = true, camp = true, forced, last = '', night = null, disposed = false;
+  // The hall has 230 lamps and a frame can afford few. Lamps hang in groups of about 20 by 17 m; the groups near the eye burn lamp by
+  // lamp, each one further off as a single lamp with the strength of them all, so the far end of a big room is never black.
+  const turn = [Math.cos(hero.yaw), Math.sin(hero.yaw)], local = (x, z) => { const u = x - hero.origin[0], v = hero.origin[2] - z; return [turn[0] * u + turn[1] * v, turn[0] * v - turn[1] * u]; };
+  const groups = new Map();
+  site.lights.forEach((l, i) => {
+    const [x, y] = local(l.position[0], l.position[2]), h = l.position[1] - hero.origin[1], floor = [0, 5, 10, 12].filter((v) => h > v).length;
+    const key = [Math.floor(x / 20), Math.floor(y / 17.2), floor, l.direction ? 'd' : i, l.set ?? ''].join();
+    if (!groups.has(key)) groups.set(key, { key, lamps: [], set: l.set, inside: !!l.direction });
+    groups.get(key).lamps.push(l);
+  });
+  for (const g of groups.values()) {
+    const n = g.lamps.length, first = g.lamps[0];
+    g.centre = [0, 1, 2].map((k) => g.lamps.reduce((s, l) => s + l.position[k], 0) / n);
+    g.whole = { ...first, position: g.centre, candela: g.lamps.reduce((s, l) => s + l.candela, 0), radius: first.radius + (n > 1 ? 7 : 0) };
+  }
+  const lit = new Map(), eye = new T.Vector3(), ahead = new T.Vector3(), ring = hero.footprints[0];
+  const indoors = (x, y, z) => { const [u, v] = local(x, z); let odd = false; for (let i = 0, k = ring.length - 1; i < ring.length; k = i++) if (ring[i][1] > v !== ring[k][1] > v && u < ((ring[k][0] - ring[i][0]) * (v - ring[i][1])) / (ring[k][1] - ring[i][1]) + ring[i][0]) odd = !odd; return odd && y < hero.origin[1] + 17; };
+  let on = true, camp = true, forced, last = '', disposed = false;
   function choose() {
     ctx.camera.getWorldPosition(eye); ctx.camera.getWorldDirection(ahead);
-    const key = [eye.x / 3, eye.y / 1.5, eye.z / 3, Math.atan2(ahead.x, ahead.z) * 3].map(Math.round).join() + on + camp + broken.size;
+    const inside = indoors(eye.x, eye.y, eye.z), key = [eye.x / 3, eye.y / 1.5, eye.z / 3, Math.atan2(ahead.x, ahead.z) * 3].map(Math.round).join() + on + camp + inside + broken.size;
     if (key === last) return; last = key;
-    const want = site.lights.map((l, i) => {
-      // The army's fires need no current, only the army.
-      if (l.set ? !camp : !on) return [i, 0];
-      const [x, y, z] = l.position, dx = x - eye.x, dy = y - eye.y, dz = z - eye.z, far = Math.hypot(dx, dz), along = dx * ahead.x + dz * ahead.z;
-      return [i, far > 52 || Math.abs(dy) > 14 || along < -l.radius ? 0 : l.candela / (30 + (dx - ahead.x * 7) ** 2 + (dz - ahead.z * 7) ** 2 + 9 * dy * dy)];
-    }).filter((v) => v[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, most);
-    const keep = new Set(want.map((v) => v[0]));
-    for (const [i, l] of lit) if (!keep.has(i)) { l.remove(); lit.delete(i); }
-    for (const [i] of want) if (!lit.has(i)) lit.set(i, render.lights.add(site.lights[i]));
+    // The army's fires need no current, only the army.
+    const near = [...groups.values()].filter((g) => (g.set ? camp : on)).map((g) => {
+      const dx = g.centre[0] - eye.x, dy = g.centre[1] - eye.y, dz = g.centre[2] - eye.z, far = Math.hypot(dx, dz), along = dx * ahead.x + dz * ahead.z;
+      return { g, far, score: far > 75 || Math.abs(dy) > 14 || along < -g.whole.radius ? 0 : g.whole.candela / (90 + (dx - ahead.x * 8) ** 2 + (dz - ahead.z * 8) ** 2 + 9 * dy * dy) };
+    }).filter((v) => v.score > 0).sort((a, b) => b.score - a.score).slice(0, most);
+    const want = new Map(); let room = most - near.length;
+    // Outdoors the lamps inside are turned down: they have no shadows, and would light the brick from behind.
+    for (const { g, far } of near) {
+      const split = far < 17 && g.lamps.length - 1 <= room, dim = g.inside && !inside ? 0.3 : 1;
+      if (split) room -= g.lamps.length - 1;
+      (split ? g.lamps : [g.whole]).forEach((l, i) => want.set(`${g.key}/${split ? i : 'all'}/${dim}`, { ...l, candela: l.candela * dim }));
+    }
+    for (const [k, l] of lit) if (!want.has(k)) { l.remove(); lit.delete(k); }
+    for (const [k, l] of want) if (!lit.has(k)) lit.set(k, render.lights.add(l));
   }
-  const bakes = {};
-  await Promise.all(Object.entries(files).map(async ([path, url]) => { bakes[path.slice(2, -7)] = await (await fetch(url)).arrayBuffer(); }));
-  // Baked light keeps the hall's shape in a blackout. Without it the sky would shine through the roof.
-  const dark = Object.fromEntries(Object.entries(bakes).filter(([k]) => k.endsWith('-day')).map(([k, b]) => { const c = b.slice(0); new Uint8Array(c).fill(0, 44); return [k.slice(0, -4), c]; }));
-  function baked() {
-    const hour = ctx.environment?.hour ?? 12, state = (hour < 6.8 || hour > 17.9 ? 'night' : 'day') + on;
-    if (state === night) return; night = state;
-    for (const name of Object.keys(dark)) render.probes.add('rec-' + name, on ? bakes[`${name}-${state.startsWith('night') ? 'night' : 'day'}`] ?? bakes[`${name}-day`] : dark[name]);
-  }
-  function update() { if (disposed) return; follow(); choose(); baked(); }
+  // No baked volumes: their boxes follow the compass, this hall stands at 45 degrees to it, and they overlapped (see PLACES.md).
+  function update() { if (disposed) return; follow(); choose(); }
   update();
   return {
     name: 'landmark-rec', init() {}, update,
     power(value) { on = value; update(); },
     /** For pictures: show the set's fires whatever the world says. */
     cavalry(value) { forced = camp = value; update(); },
-    dispose() { disposed = true; for (const l of lit.values()) l.remove(); for (const name of Object.keys(dark)) render.probes.remove('rec-' + name); ctx.scene.remove(root); flat.dispose(); round.dispose(); glass.dispose(); wet.dispose(); },
+    dispose() { disposed = true; for (const l of lit.values()) l.remove(); ctx.scene.remove(root); flat.dispose(); round.dispose(); glass.dispose(); wet.dispose(); },
   };
 }

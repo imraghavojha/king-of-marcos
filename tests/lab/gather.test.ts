@@ -10,6 +10,8 @@ test('rule 6: an act that lasts the same for everybody is ended by a clock', () 
   assert.deepEqual(rules([game('runner', 52), game('sitter', 52), game('vandal', 52)]), ['fixed wait cell']);
   assert.deepEqual(rules([game('runner', 52), game('sitter', 52), game('vandal', 31)]), [], 'somebody could end it sooner');
   assert.deepEqual(rules([game('runner', 52), game('runner', 52), game('runner', 52)]), [], 'one kind of player proves nothing');
+  const big = { acts: [{ id: 'cell', ticks: 1560, end: 1560, quiet: false, big: true }] };
+  assert.deepEqual(rules([game('runner', 52, big), game('sitter', 52, big), game('vandal', 52, big)]), [], 'in a big moment the clock may lead');
   assert.deepEqual(rules([game('runner', 8), game('sitter', 8), game('vandal', 8)]), [], 'a short pause is no wait');
 });
 test('the same failure in the same act is one problem, told by the earliest game, and the worst come first', () => {

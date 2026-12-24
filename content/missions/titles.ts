@@ -15,6 +15,5 @@ export const TITLES: Record<string, { date: string; place: string }> = {
   '13-bus-loop': { date: 'January 10', place: 'The Bus Loop' },
   '14-office-hours': { date: 'January 11', place: 'The Workshops' },
   '15-open-gym': { date: 'January 12', place: 'The Stables' },
-  '16-quad': { date: 'January 13', place: 'The Quad' },
   '16-first-day': { date: 'January 13', place: 'Old Main' },
 };

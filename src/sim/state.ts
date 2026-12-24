@@ -16,6 +16,7 @@ import type { Difficulty, Guard } from './pressure.ts';
 import type { Ways } from './ways.ts';
 import type { Wall } from './walls.ts';
 import type { Cast } from './front.ts';
+import type { Squad as Few } from './squad.ts';
 
 export const LIMIT = 3000,
   ACTIVE = 800;
@@ -51,6 +52,8 @@ export function army(capacity: number) {
     diver: new Uint8Array(capacity),
     air: u(),
     deck: u(),
+    /** The piece of the course he stands on, plus one. See heave.ts. */
+    aboard: new Uint8Array(capacity),
     hp: f(),
     max: f(),
     vx: f(),
@@ -200,6 +203,7 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
     guards: {} as Record<number, Guard>,
     walls: {} as Record<number, Wall>,
     casts: {} as Record<number, Cast>,
+    squads: {} as Record<number, Few>,
     ways: {} as Record<number, Ways>,
     hp,
     players: [] as Snapshot['players'],

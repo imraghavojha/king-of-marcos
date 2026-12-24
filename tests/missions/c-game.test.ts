@@ -3,28 +3,19 @@ import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import type { Action, Mission } from '../../src/sim/mission.ts';
+import type { CompiledBuilding, Panel } from '../../src/shared/city.ts';
 import { Button } from '../../src/shared/types.ts';
 import { unit } from '../../src/sim/state.ts';
 import { record } from '../../content/missions/campaign.ts';
 import mile from '../../content/missions/11-last-mile/index.ts';
 import library from '../../content/missions/12-quiet-floor/index.ts';
 import { footsteps } from '../../content/missions/12-quiet-floor/acoustics.ts';
-import quad, { officeHours } from '../../content/missions/16-quad/index.ts';
-import {
-  areas as siegeAreas,
-  batteries,
-  fortifications,
-  inTowPath,
-  clothAt,
-  inProcession,
-} from '../../content/missions/16-quad/places.ts';
 import { Timeline } from '../../src/client/stage/score.ts';
-import { officeHours as stageQuad } from '../../src/client/stage/missions/16-quad.ts';
 
 function start(m: Mission, step?: string) {
   const g = new Game(
     { seed: 37, mission: m.id, players: [{ id: 0, name: '', character: 'raghav' }] },
-    { mission: m, capacity: 3000, buildings: m.id === quad.id ? fortifications : [] },
+    { mission: m, capacity: 3000 },
   );
   if (step) {
     const i = m.objectives.findIndex((o) => o.id === step);
@@ -42,7 +33,7 @@ function press(g: Game, buttons: number, slot = 0, yaw = 0) {
   g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, pitch: 0, yaw, weaponSlot: slot, buttons });
   return g.tick();
 }
-for (const m of [mile, library, quad] as Mission[]) {
+for (const m of [mile, library] as Mission[]) {
   test(m.id + ' has short unique objectives and resolved references', () => {
     const keys = new Set(m.objectives.map((o) => o.id));
     assert.equal(keys.size, m.objectives.length);
@@ -116,58 +107,6 @@ test('the first suppressed shot is safe for the bell, the second is not', () => 
   press(g, Button.fire, 3);
   assert.equal(g.runtime.id, 'Cut the bell rope');
 });
-test('cutting the axle chain early saves a return trip and checkpoints the moving tower', () => {
-  const g = start(quad, 'Bring the tower around');
-  place(g, 'letters');
-  // The fixture's Quad is flat at zero. Match the prop to that ground.
-  g.s.props.find((p) => p.id === 'wheel/chain')!.position = [g.point('letters')[0], 0, g.point('letters')[2]];
-  g.s.players[0].position[1] = 0;
-  press(g, Button.use);
-  assert.ok(g.runtime.used('wheel/chain'));
-  const v = g.s.army.view;
-  const i = v.engine.subarray(0, v.count).lastIndexOf(4);
-  g.s.counters.wheelGoal = 2;
-  [v.x[i], v.y[i], v.z[i]] = g.point('crossing');
-  const e = press(g, 0).events;
-  assert.equal(e.filter((a) => a.type === 'mission' && a.phase === 'quad/chain').length, 1);
-  assert.equal(g.runtime.id, 'Push into the breach');
-  g.restore();
-  assert.equal(g.runtime.id, 'Push into the breach');
-});
-test('a paroled captain stays away and a shattered engine gets a fuse', () => {
-  const m = officeHours(record({}, 'orsola/paroled')),
-    g = start(m, 'Turn the trebuchets');
-  const i = g.s.army.group.indexOf(g.s.army.groups.indexOf('west'));
-  assert.ok(i >= 0);
-  g.s.army.hp[i] = 0;
-  place(g, 'westWall');
-  press(g, Button.use);
-  const saved = g.save();
-  for (let pass = 0; pass < 2; pass++) {
-    if (pass) g.restore(saved);
-    place(g, 'westCast');
-    for (let k = 0; k < 181; k++) press(g, 0);
-    assert.equal(g.runtime.remaining('captains'), 0);
-    assert.ok(g.s.counters['open/west'] > 0);
-    assert.equal(g.world.hp[0], 0);
-    assert.ok(g.world.hp[5] > 0);
-  }
-});
-test('each captured engine can land a real boulder before any other wall falls', () => {
-  for (const b of batteries) {
-    const g = start(quad, 'Turn the trebuchets');
-    const [x, , z] = g.point(b.cast),
-      [tx, , tz] = g.point(b.wall);
-    // No terrain in this fixture. Put the battery and foot on the same floor.
-    const i = g.s.army.group.indexOf(g.s.army.groups.indexOf(b.name));
-    g.s.army.view.y[i] = 0;
-    g.s.players[0].position = [x, 0, z];
-    press(g, Button.use, 0, Math.atan2(x - tx, z - tz));
-    assert.ok(g.s.army.view.flags[i] & 16);
-    for (let k = 0; k < 140; k++) press(g, 0);
-    assert.ok(g.s.counters['open/' + b.name], b.name);
-  }
-});
 test('the bell column is playable after a missed cut', () => {
   const g = start(library, 'Cut the bell rope');
   g.s.since = -46 * 30;
@@ -176,24 +115,6 @@ test('the bell column is playable after a missed cut', () => {
   place(g, 'northStair');
   press(g, 0);
   assert.equal(g.runtime.id, 'Save the last binder');
-});
-test('relief choices stay local to the chosen campaign snapshot', () => {
-  const state = record(record({}, 'redBoar/dead'), 'guild/paroled');
-  const m = officeHours(state);
-  const g = start(m, 'Turn the trebuchets');
-  for (const b of batteries) {
-    const i = g.s.army.group.indexOf(g.s.army.groups.indexOf(b.name));
-    g.s.army.hp[i] = 0;
-    place(g, b.wall);
-    press(g, Button.use);
-  }
-  place(g, 'upper');
-  for (let i = 0; i < 181; i++) press(g, 0);
-  assert.equal(g.runtime.remaining('captains'), 2);
-  assert.equal(g.runtime.boss('boarCaptain'), undefined);
-  assert.equal(g.runtime.boss('guildCaptain'), undefined);
-  assert.ok(g.runtime.boss('orsolaCaptain'));
-  assert.ok(g.runtime.boss('pilgrimCaptain'));
 });
 test('campaign router covers standalone, saved, and walk sessions', async () => {
   const { missionFor } = await import('../../content/missions/campaign.ts');
@@ -206,16 +127,6 @@ test('campaign router covers standalone, saved, and walk sessions', async () => 
   assert.ok(!absent.setup?.some((a) => 'reward' in a && a.at === 'workshop'));
 });
 
-test('the host and siege are physical ranks, with room for co-op specialists', () => {
-  for (const m of [quad]) {
-    const g = start(m);
-    const v = g.s.army.view,
-      rank = v.pose.slice(0, v.count).filter(Boolean).length;
-    assert.ok(rank >= 1500 && rank < 2500);
-    assert.ok(g.s.army.hp.subarray(0, rank).every((n) => n > 0));
-    assert.ok(!g.runtime.remaining('reserve'));
-  }
-});
 test('loaded trolley rolls back to its actual position on restore', () => {
   const g = start(library, 'Wheel the books south');
   g.runtime.act({ setProp: 'cart', active: true });
@@ -236,39 +147,32 @@ test('loaded trolley rolls back to its actual position on restore', () => {
   assert.equal(g.s.counters.rolled, distance);
 });
 
-test('the breach drops only the timber bays over the named wall', () => {
-  const g = start(quad, 'Turn the trebuchets');
-  const { snapshot } = press(g, 0);
-  const timeline = new Timeline();
-  const initial = timeline.read(quad, snapshot);
-  stageQuad(initial);
-  const panels = initial.notes.filter((n) => n.model === 'stockade');
-  assert.equal(panels.length, 15);
-  for (const [i, n] of panels.entries()) {
-    const box = fortifications[Math.floor(i / 5)].panels[i % 5];
-    assert.equal(n.yaw, box.yaw);
-    assert.equal(n.position[0], box.center[0]);
-    assert.equal(n.position[2], box.center[2]);
-  }
-  timeline.read(quad, snapshot, [{ type: 'mission', id: quad.id, phase: 'wall/north' }]);
-  const after = timeline.read(quad, { ...snapshot, tick: snapshot.tick + 40 });
-  stageQuad(after);
-  const fallen = after.notes.filter((n) => n.model === 'stockade' && Math.abs(n.pitch ?? 0) > 1.5);
-  assert.equal(fallen.length, 5);
-  assert.ok(fallen.every((n) => n.key.startsWith('wallnorth')));
-});
 test('the east lane opens through wood only, leaving the adjacent partition alone', () => {
-  const structure = structuredClone(fortifications[0]);
-  structure.id = 45001;
-  structure.min = [-140, -30, 669];
-  structure.max = [-126, -21, 689];
-  for (const [i, p] of structure.panels.entries()) {
-    p.center = [-133, -26, 672 + 3 * i];
-    p.kind = 'partition';
-    p.yaw = 0;
-  }
-  structure.panels[0].center[0] = -138;
-  structure.panels[1].kind = 'wall';
+  const wood = (i: number): Panel => ({
+    kind: i === 1 ? 'wall' : 'partition',
+    surface: 'wood',
+    build: 'woodPost',
+    center: [i ? -133 : -138, -26, 672 + 3 * i],
+    half: [1.5, 2.55, 0.23],
+    yaw: 0,
+    pitch: 0,
+    storey: 0,
+    health: 460,
+    mass: 210,
+    supports: [],
+    need: 0,
+    outline: null,
+    opening: null,
+  });
+  const structure: CompiledBuilding = {
+    id: 45001,
+    name: null,
+    hero: false,
+    enterable: false,
+    min: [-140, -30, 669],
+    max: [-126, -21, 689],
+    panels: [0, 1, 2, 3, 4].map(wood),
+  };
   const g = new Game(
     { seed: 1, mission: mile.id, players: [{ id: 0, name: '', character: 'raghav' }] },
     { mission: mile, buildings: [structure] },
@@ -277,26 +181,6 @@ test('the east lane opens through wood only, leaving the adjacent partition alon
   assert.ok(g.world.hp[0] > 0 && g.world.hp[1] > 0);
   for (let i = 2; i < 5; i++) assert.equal(g.world.hp[i], 0);
 });
-test('the tower marker clears its chassis and the cloth leaves a space for the escort', () => {
-  const g = start(quad, 'Bring the tower around');
-  const { snapshot } = press(g, 0),
-    v = snapshot.soldiers;
-  const a = g.s.army;
-  for (let j = 0; j < v.count; j++)
-    if (a.groups[a.group[j]] === 'reserve') assert.equal(inTowPath(v.x[j], v.z[j]), false);
-  const tower = v.engine!.lastIndexOf(4);
-  const at = snapshot.objective!.target!;
-  assert.ok(tower >= 0);
-  const gap = Math.hypot(v.x[tower] - at[0], v.z[tower] - at[2]);
-  assert.ok(gap >= 4 && gap < 6);
-  const s = start(quad, 'Walk between the armies');
-  place(s, 'westWall');
-  const { snapshot: escort } = press(s, 0);
-  const hand = escort.objective!.target!,
-    sheet = escort.props!.find((p) => p.id === 'sheet')!;
-  assert.ok(Math.hypot(hand[0] - sheet.position[0], hand[2] - sheet.position[2]) > 2.9);
-});
-
 test('the trunk catch follows the arriving car even when the driver stops short of the shelter', () => {
   const g = start(mile, 'Open the trunk');
   const car = g.s.vehicles[0];
@@ -313,31 +197,6 @@ test('the trunk catch follows the arriving car even when the driver stops short 
   const step = press(g, Button.use);
   assert.ok(step.events.some((e) => e.type === 'mission' && e.phase === 'bus/heater-starts'));
   assert.equal(step.snapshot.objective, null);
-});
-
-test('the prisoners pass outside all three winch beds with a clear lane between the ranks', () => {
-  const reserve = quad.setup!.flatMap((a) => ('spawn' in a && a.spawn.group === 'reserve' ? [a.spawn] : []));
-  assert.equal(reserve.length, 1710);
-  for (const man of reserve) {
-    assert.ok(Array.isArray(man.at));
-    assert.ok(!inProcession(man.at[0], man.at[2]));
-  }
-  for (let i = 0; i <= 500; i++) {
-    const [x, , z] = clothAt(i / 500);
-    for (const { cast } of batteries) {
-      const [u, , v] = siegeAreas[cast].center;
-      assert.ok(Math.hypot(x - u, z - v) > 5, cast);
-    }
-  }
-});
-
-test('taking the white sheet lowers arms and the player can break the truce', () => {
-  const g = start(quad, 'Collect the white sheet');
-  place(g, 'westWall');
-  const step = press(g, Button.use);
-  assert.equal(g.runtime.id, 'Walk between the armies');
-  assert.ok(step.snapshot.weaponsLowered);
-  assert.ok(!press(g, Button.aim).snapshot.weaponsLowered);
 });
 
 test('letting go of the trolley beside the binder pads the joint and saves the shelves', () => {
@@ -384,46 +243,6 @@ test('a forward scout takes the shortcut once, then rejoins the army if hit', ()
   assert.equal(g.s.counters['joined/creekCut'], 1);
 });
 
-test('the captain’s offer covers the collecting party before the sheet is lifted', () => {
-  const g = start(quad, 'Collect the white sheet');
-  g.runtime.act({ spawn: { unit: 'hookman', at: 'north', fixed: true } });
-  const i = g.s.army.view.count - 1;
-  const step = press(g, 0);
-  assert.ok(step.snapshot.weaponsLowered);
-  assert.ok(g.s.army.view.pose[i] && g.s.army.hp[i]);
-  assert.equal(g.runtime.id, 'Collect the white sheet');
-});
-
-test('the surrendered captains report their own fates without overwriting an absent one', () => {
-  const g = start(quad, 'Collect the white sheet');
-  g.runtime.act({ spawn: { unit: 'boss', boss: 'guildCaptain', group: 'captains', at: 'north' } });
-  g.runtime.act({ spawn: { unit: 'boss', boss: 'pilgrimCaptain', group: 'captains', at: 'upper' } });
-  g.s.army.hp[g.s.army.view.count - 1] = 0;
-  const events = press(g, 0).events;
-  const phases = events.flatMap((e) => (e.type === 'mission' ? [e.phase] : []));
-  assert.ok(phases.includes('guild/paroled'));
-  assert.ok(phases.includes('pilgrims/dead'));
-  assert.ok(!phases.some((k) => k.startsWith('orsola/')));
-});
-
-test('breaking the parapet during the warning prevents the returning shot', () => {
-  for (const fallen of [false, true]) {
-    const g = start(quad, 'Turn the trebuchets');
-    let shooter = -1;
-    for (let i = 0; i < 39; i++) {
-      place(g, 'northCast');
-      for (const e of press(g, 0).events)
-        if (e.type === 'rangedWarning' && e.unit === 'longbowman') shooter = e.soldier;
-    }
-    assert.ok(shooter > 0);
-    if (fallen) g.s.counters['open/north'] = g.s.time;
-    for (let i = 0; i < 36; i++) press(g, 0);
-    assert.equal(
-      g.s.missiles.some((m) => m.kind === 'arrow' && m.owner === shooter),
-      !fallen,
-    );
-  }
-});
 test('every flag of the campaign is still earned somewhere in its mission', () => {
   for (const [folder, key, place] of [
     ['03-dine-in', 'meal/load', 'kitchen'],
@@ -450,16 +269,3 @@ test('the medic no longer competes with a car door for the carry command', () =>
   assert.ok(!g.s.players[0].carrying);
 });
 
-test('the three side grips all reach a real winch', () => {
-  for (const b of batteries) {
-    const g = start(quad, 'Turn the trebuchets');
-    const [x, , z] = g.point(b.grip);
-    const [u, , v] = g.point(b.cast);
-    const j = g.s.army.group.indexOf(g.s.army.groups.indexOf(b.name));
-    g.s.army.view.y[j] = 0;
-    assert.ok(Math.hypot(u - x, v - z) > 2.2);
-    g.s.players[0].position = [x, 0, z];
-    press(g, Button.use);
-    assert.ok(g.s.army.view.flags[j] & 16, b.name);
-  }
-});

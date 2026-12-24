@@ -86,9 +86,19 @@ def compact(v, f, w):
     return v[use], [[int(back[i]) for i in q] for q in f], w[use]
 
 
-def shell(lo, hi, low=0.95, neck=1.49, to=None, grow=0.07, sub=2, ease=4, stiff=6, bend=0.35, mass=0.3, frames=22, top=None, arms=0.62, extra=(), hold=True):
+def hang_straight(v, b, top=1.17):
+    """Cloth slides down and piles up in rolls on the hips. A hanging shirt has folds that run down it instead. So every point goes back to the
+    height it was cut at (b), and stands off as far as its neighbours above and below do, not those beside it."""
+    c = np.array([0, 0, -0.012]); m = np.where((b[:, 1] < top + 0.09) & (np.abs(b[:, 0]) < 0.24))[0]; q, o = v[m], b[m]; ang = lambda p: np.arctan2(p[:, 0], -(p[:, 2] - c[2])); a = ang(o); r = np.hypot(q[:, 0], q[:, 2] - c[2]); s = (ang(q) - a + np.pi) % (2 * np.pi) - np.pi; r2, s2 = np.zeros(len(m)), np.zeros(len(m))
+    for i in range(0, len(m), 400):
+        d = (a[i:i + 400, None] - a[None] + np.pi) % (2 * np.pi) - np.pi; w = np.exp(-(d / 0.045) ** 2 - ((o[i:i + 400, 1, None] - o[None, :, 1]) / 0.06) ** 2); w /= w.sum(1, keepdims=True); r2[i:i + 400] = w @ r; s2[i:i + 400] = w @ s
+    t = smooth(top + 0.08, top - 0.06, o[:, 1]); r = lerp(r, r2, t); s = lerp(s, s2, t); v = v.copy(); v[m, 0] = np.sin(a + s) * r; v[m, 2] = c[2] - np.cos(a + s) * r; v[m, 1] = lerp(q[:, 1], o[:, 1], t); return v
+
+
+def shell(lo, hi, low=0.95, neck=1.49, to=None, grow=0.07, sub=2, ease=4, stiff=6, bend=0.35, mass=0.3, frames=22, top=None, arms=0.62, extra=(), hold=True, free=False):
     """A garment cut from the body-hugging mesh and simulated with spare cloth. lo and hi bound its distance from the body and may be
-    functions of (points, weights). to is how far down the forearm the sleeves run; None makes a vest. Returns points, faces, weights."""
+    functions of (points, weights). to is how far down the forearm the sleeves run; None makes a vest.
+    free: the hem hangs instead of being held in a waistband. Returns points, faces, weights."""
     if to is None:
         pick = lambda p, w: (p[:, 1] > low - 0.05) & (p[:, 1] < neck + 0.06) & (w[:, ARM_W].sum(1) < arms) & (w[:, HEAD_W].sum(1) < 0.8)
     else:
@@ -98,11 +108,13 @@ def shell(lo, hi, low=0.95, neck=1.49, to=None, grow=0.07, sub=2, ease=4, stiff=
     n = unit(relax(n, f, 6, 0.5))
     f_ = lambda q: np.broadcast_to(q(b, w) if callable(q) else q, len(b)).astype(float)
     L, H_ = f_(lo), f_(hi); start = b + n * ((L + H_) / 2)[:, None]
-    pin = np.maximum(smooth(low + 0.05, low + 0.01, b[:, 1]) * (w[:, ARM_W].sum(1) < 0.3), smooth(neck - 0.05, neck, b[:, 1]))
+    pin = np.maximum(smooth(low + 0.05, low + 0.01, b[:, 1]) * (w[:, ARM_W].sum(1) < 0.3) * (not free), smooth(neck - 0.05, neck, b[:, 1]))
     if to is not None:
         pin = np.maximum(pin, smooth(to - 0.12, to - 0.03, sleeve_t(b)) * (w[:, ARM_W].sum(1) > 0.6))
     out = drape(start, f, pin=pin * 0.9, grow=grow, frames=frames, gap=0.005, stiff=stiff, bend=bend, mass=mass, extra=extra)
     out = clamp_normal(out, b, n, L, H_)
+    if free:
+        out = hang_straight(out, b)
     out = relax(out, f, 1, 0.25)
     if hold:
         remember(out, f, w, "HOLD", "arms", grow=grow * 0.8, stiff=stiff, bend=bend, mass=mass, cuff=to or 0.9, low=low)
