@@ -53,6 +53,11 @@ export function skin(position: ArrayLike<number>, joints: ArrayLike<number>, wei
   for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) { const f = weights[i * 4 + k] / 255; if (!f) continue; const o = joints[i * 4 + k] * 16, x = position[i * 3], y = position[i * 3 + 1], z = position[i * 3 + 2]; for (let r = 0; r < 3; r++) out[i * 3 + r] += f * (m[o + r] * x + m[o + 4 + r] * y + m[o + 8 + r] * z + m[o + 12 + r]); }
   return out;
 }
+/** What lies below a garment at rest does not depend on the pose. */
+const known = new WeakMap<Piece, WeakMap<Person, number[]>>();
+function below(piece: Piece, body: Person, find: () => number[]): number[] {
+  let of = known.get(piece); if (!of) known.set(piece, of = new WeakMap()); let list = of.get(body); if (!list) of.set(body, list = find()); return list;
+}
 export interface Fit { /** Clothes that come through: share of what lies below the garment, in per cent. */ through: number; where: string; /** Longest edge that grew to more than twice its length, metres. */ torn: number; tear: string; /** Vertices in front of the face. Sleeves do not count: he raises his arms himself. */ face: number; lying: string; /** Lowest point above the ground. */ low: number }
 export function examine(rig: Rig, piece: Piece, body: Person, scene: Scene, times = 2): Fit {
   const sleeves = piece.covers.some((x) => x.name === 'upperL'), worn = new Worn(), group = new THREE.Group(), material = new THREE.MeshBasicMaterial(); worn.take(piece); worn.put(group, new THREE.Skeleton(Array.from({ length: BONES }, () => new THREE.Bone())), material, body);
@@ -62,7 +67,7 @@ export function examine(rig: Rig, piece: Piece, body: Person, scene: Scene, time
   const meets = (t: MeshBVH, p: ArrayLike<number>, n: ArrayLike<number>, i: number, far: number) => { ray.direction.set(n[0], n[1], n[2]).normalize(); ray.origin.set(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).addScaledVector(ray.direction, -0.002); return t.raycastFirst(ray, THREE.DoubleSide, 0, far) !== null; };
   const resting = tree(at.slice()), TILTS = [[0, 0, 0], [0.9, 0, 0], [-0.9, 0, 0], [0, 0.9, 0], [0, -0.9, 0], [0, 0, 0.9], [0, 0, -0.9]],
     // Not what lies near an opening: one may look in there. Nor a standing collar: it looks out at the neck of everything.
-    lies = [...new Set(all)].filter((i) => !(c.skinIndex.array[i * 4] === B.neck && P[i * 3 + 1] > 1.53) && TILTS.every((d) => meets(resting, P, [N[i * 4] / 127 + d[0], N[i * 4 + 1] / 127 + d[1], N[i * 4 + 2] / 127 + d[2]], i, 0.14))), under = lies.filter((i) => used.has(i)), fit: Fit = { through: 0, where: '', torn: 0, tear: '', lying: '', face: 0, low: 9 }, spots = new Map<string, number>(), edge = (v: ArrayLike<number>, a: number, b: number) => Math.hypot(v[a * 3] - v[b * 3], v[a * 3 + 1] - v[b * 3 + 1], v[a * 3 + 2] - v[b * 3 + 2]); let out = 0, seen = 0; // what was left out cannot come through, but it counts as covered
+    lies = below(piece, body, () => [...new Set(all)].filter((i) => !(c.skinIndex.array[i * 4] === B.neck && P[i * 3 + 1] > 1.53) && TILTS.every((d) => meets(resting, P, [N[i * 4] / 127 + d[0], N[i * 4 + 1] / 127 + d[1], N[i * 4 + 2] / 127 + d[2]], i, 0.14)))), under = lies.filter((i) => used.has(i)), fit: Fit = { through: 0, where: '', torn: 0, tear: '', lying: '', face: 0, low: 9 }, spots = new Map<string, number>(), edge = (v: ArrayLike<number>, a: number, b: number) => Math.hypot(v[a * 3] - v[b * 3], v[a * 3 + 1] - v[b * 3 + 1], v[a * 3 + 2] - v[b * 3 + 2]); let out = 0, seen = 0; // what was left out cannot come through, but it counts as covered
   const names = Object.keys(B) as (keyof typeof B)[];
   play(rig, scene, worn, (bones, a) => {
     const v = skin(at, g.skinIndex.array, g.skinWeight.array, bones), w = skin(P, c.skinIndex.array, c.skinWeight.array, bones), t = tree(v.slice()), n = [0, 0, 0]; seen += lies.length;

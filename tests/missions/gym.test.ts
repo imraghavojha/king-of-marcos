@@ -57,6 +57,17 @@ test('three jobs in any order, and then the doors', () => {
   for (const id of ['horn', 'saddles', 'winch']) { assert.equal(act(g), 'ready'); use(g, id); run(g, 0.2, TRACK); }
   assert.equal(act(g), 'stampede');
 });
+test('one shot in the stable is a warning, and a long fight sets the herd off', () => {
+  const g = start();
+  run(g, 0.2, areas.middle.center);
+  const loud = (seconds: number) => { for (let i = 0; i < seconds * 30; i++) { g.s.noise = 90; run(g, 1 / 30, areas.middle.center); } };
+  loud(2);
+  run(g, 3, areas.middle.center);
+  assert.equal(act(g), 'ready');
+  assert.equal(g.s.counters['herd/hush'], undefined);
+  loud(10);
+  assert.notEqual(g.s.counters['herd/hush'], undefined);
+});
 test('the ride: everybody in a saddle, through the pool and the glass, and out onto the field', () => {
   const g = new Game({ seed: 5, mission: mission.id, players: [0, 1, 2, 3].map((id) => ({ id, name: '', character: (['raghav', 'aadin', 'dhruv', 'mohit'] as const)[id] })) }, { mission, capacity: 400 });
   g.runtime.act({ director: false });
@@ -68,13 +79,15 @@ test('the ride: everybody in a saddle, through the pool and the glass, and out o
   for (let n = 0; n < 200 && g.runtime.piece('pen0') < 1; n++) all(0.1);
   assert.ok(g.runtime.piece('pen0') >= 1, 'it did not begin: ' + act(g) + ' ' + g.runtime.big);
   let furthest = 0;
+  // Where each of them sits on the horse, in every tick. It must never change, or the picture jumps.
+  const seats = [0, 1, 2, 3].map(() => new Set<string>());
   for (let n = 0; n < 200 && g.runtime.piece('pen0') < RIDE - 0.2; n++) {
-    all(0.2);
     // A player who lets go of the reins again and again is back in the saddle at once.
     if (n % 5 === 0) exit(g, g.s.players[2]);
-    if (n % 5 < 2) continue;
+    for (let k = 0; k < 6; k++) { all(1 / 30); g.s.players.forEach((p, i) => { const v = g.s.vehicles[p.vehicle ?? -1]; seats[i].add(v ? Math.hypot(p.position[0] - v.position[0], p.position[2] - v.position[2]).toFixed(1) : 'afoot'); }); }
     g.s.players.forEach((p, k) => { const { at } = rider(k, g.runtime.piece('pen0')); assert.notEqual(p.vehicle, null, 'player ' + k); furthest = Math.max(furthest, Math.hypot(p.position[0] - at[0], p.position[2] - at[2])); });
   }
+  assert.deepEqual(seats.map((s) => s.size), [1, 1, 1, 1], seats.map((s) => [...s].join(' ')).join(' | '));
   assert.ok(furthest < 2.2, 'one was ' + furthest.toFixed(1) + ' m away from his place');
   all(6);
   for (const id of ['saddles', 'go', 'corner', 'wall', 'pool', 'sun', 'grass', 'free', 'over']) assert.equal(said(events, 'big/' + id), 1, id);

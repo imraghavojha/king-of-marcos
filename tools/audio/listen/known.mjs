@@ -7,7 +7,7 @@ const root = new URL('../../../', import.meta.url).pathname;
 export const AHEAD = JSON.parse(fs.readFileSync(root + 'tools/audio/listen/ahead.json', 'utf8'));
 /** Everything that sounds when a mission says this. */
 export const listen = (mission, name) => {
-  const o = stage(0), { scene, ctx, clock } = o, heard = [], play = scene.mixer.play.bind(scene.mixer); ctx.level = { world: {}, mission: { id: mission, areas: {}, objectives: [] } }; ctx.snapshot.props = []; scene.mission = mission;
+  const o = stage(0), { scene, ctx, clock } = o, heard = [], play = scene.mixer.play.bind(scene.mixer); ctx.level = { world: {}, mission: { id: mission, areas: {}, objectives: [] } }; ctx.snapshot.props = []; scene.mission = mission; scene.music.reset ??= () => {};
   for (let i = 0; i < 3; i++) { clock.currentTime += 1 / 30; scene.mixer.frame(0, 1.6, 0, 0, 0, -1); }
   let last = null; scene.mixer.heard = (kind, _i, _t, _a, level) => { if (kind === 'play' && last) last.level = level; };
   scene.mixer.play = (id, ...r) => { last = { id, flags: r[4] ?? 0, wait: r[6] ?? 0, level: 0 }; heard.push(last); return play(id, ...r); };

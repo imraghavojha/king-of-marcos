@@ -46,11 +46,11 @@ The old version was one fight on foot from beginning to end. What was good stays
 
 | Straight through | before | now |
 |---|---|---|
-| minutes (seeds 1, 2, 3) | 5:25, 5:10 (14:43 on the Mac, with help) | 9:00 to 10:10, mean 9:25, with seeds 1 to 6, here: half a minute short; not measured on the Mac yet |
+| minutes (seeds 1, 2, 3) | 5:25, 5:10 (14:43 on the Mac, with help) | 8:58 to 10:19, mean 9:36, with seeds 1 to 6, here; not measured on the Mac yet |
 | acts | 5 | 12 |
 | kinds of play | fighting, holding | sneaking and stealing, fighting, leading people, rescue, preparing, the big moment, holding, pretending, climbing, a duel |
-| longest of one kind | the fight on foot, nearly all of it | 1:31, the pens |
-| longest nothing | 11 s, 0 s | 12 s |
+| longest of one kind | the fight on foot, nearly all of it | preparing, up to 1:44 |
+| longest nothing | 11 s, 0 s | 9 s |
 
 ## The big moment
 The bridge under the roof, 11 m over the court. They let the board down, the brake slips, the bridge tips towards it and they are on the board. A cable goes, and the hall fills under them: the loading door has given, eighty men run in below, spread out, stop one after another and look up. It drops to the height of a man, swings on one cable through those who stand there, runs along its truss and goes into the west stand, across the tunnel. They are thrown onto the lower rows, and the lower rows shut. Up. Then it is quiet, and the board lies in the only door that counted. Six steps, about 52 s: brake, snaps, drops, runs, shuts, quiet. It swings for ten seconds, at the pace a rope of that length has. Shorter, and whoever looks away when it drops misses the end as well.

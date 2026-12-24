@@ -11,6 +11,8 @@ import { areas, DOME, held, RETURN, SILL, structures, toSnow } from './places.ts
 import { flat, say } from './trial.ts';
 import { lines } from './lines.ts';
 import { gotAway } from './life.ts';
+import { early } from './market.ts';
+import { key } from './captain.ts';
 
 // The court, and who waits behind its wooden door. All memory is in the saved counters.
 type C = MissionContext;
@@ -20,7 +22,7 @@ export function door(c: C) {
   if (c.counters.opened !== undefined) return;
   const { world } = host(c), base = world.panelBase(structures[0].id);
   const broken = base !== undefined && [0, 1, 3, 4, 5].some((k) => world.hp[base + k] <= 0);
-  if (!c.used('waiting') && !broken && !c.inside('waiting')) return;
+  if (!c.used('waiting') && !broken && !c.players.some((p) => !early(c) && p.health > 0 && p.position[1] > -25.9 && inside(areas.waiting, ...p.position) && p.position[2] > 717.4 && p.position[0] < -165)) return;
   mark(c, 'opened');
   if (base !== undefined && world.hp[base] > 0) c.act({ collapse: structures[0].id, panels: [0] });
   c.act({ signal: 'court/door' });
@@ -117,8 +119,9 @@ export function peace(c: C) {
 
 /** Ten of them walk out through the hall. The others are behind them. */
 export function out(c: C) {
-  if (!opened(c)) return;
-  const t = Math.min(since(c, 'opened'), since(c, 'mo/done'));
+  if (!opened(c) || !key(c)) return;
+  mark(c, 'court/won');
+  const t = Math.min(since(c, 'opened'), since(c, 'mo/done'), since(c, 'court/won'));
   if (t > 1.2) say(c, 'over', lines.over);
   if (t > 2.6) say(c, 'no', lines.no);
   if (t > 1.6) walk(c, 'snow', toSnow, 0.8);

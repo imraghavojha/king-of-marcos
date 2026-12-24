@@ -45,6 +45,6 @@ test('garments that are not built here', { skip: missing.length ? `not built, so
 for (const name of built) test(`${name}: fits all four in ${Object.keys(POSES).length} poses, nothing comes through, nothing tears, the face stays free`, () => {
   const rig = loadRig(FOLDER), piece = loadGarment(FOLDER, name)!, faults: string[] = [];
   assert.ok(piece.levels.every((l, i) => l.length > 0 && (i === 0 || l.length < piece.levels[i - 1].length)), 'every level is there and coarser than the one before');
-  for (const who of FOUR) { const body = loadBody(FOLDER, who); for (const [pose, scene] of Object.entries(POSES)) { const f = examine(rig, piece, body, scene); if (tooMuch(f)) faults.push(`${who} ${pose}: ${f.through.toFixed(1)}% comes through (${f.where}), torn ${(f.torn * 100).toFixed(0)} cm (${f.tear}), ${f.face} points before the face`); } }
+  for (const who of FOUR) { const body = loadBody(FOLDER, who); for (const [pose, scene] of Object.entries(POSES)) { const f = examine(rig, piece, body, scene, 1); if (tooMuch(f)) faults.push(`${who} ${pose}: ${f.through.toFixed(1)}% comes through (${f.where}), torn ${(f.torn * 100).toFixed(0)} cm (${f.tear}), ${f.face} points before the face`); } }
   assert.deepEqual(faults, []);
 });

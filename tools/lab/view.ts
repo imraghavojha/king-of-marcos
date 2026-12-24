@@ -106,7 +106,7 @@ export function sight(world: World, eye: Eye, player: PlayerState, m: Matter): S
 }
 
 /** What one player got out of one step of a big moment. */
-export interface Seen { step: string; player: number; from: number; to: number; good: number; ticks: number; peak: number; around: number; busy: number; /** Only a place to look at: its size says nothing. */ point: boolean; worst: { tick: number; eye: Eye; sight: Sight; at: Vec3 } | null }
+export interface Seen { step: string; player: number; from: number; to: number; good: number; ticks: number; peak: number; around: number; busy: number; /** Ticks with weapons down. */ calm: number; /** Only a place to look at: its size says nothing. */ point: boolean; worst: { tick: number; eye: Eye; sight: Sight; at: Vec3 } | null }
 
 /** Watches the big moments on every player's screen. */
 export class Audience {
@@ -126,13 +126,15 @@ export class Audience {
       const key = `${m.step} ${i}`, view = sight(this.world, this.eyes[i], p, m);
       now.add(key);
       let seen = this.open.get(key);
-      if (!seen) this.open.set(key, (seen = { step: m.step, player: i, from: tick, to: tick, good: 0, ticks: 0, peak: 0, around: 0, busy: 0, point: !!m.point, worst: null, bad: -1 }));
+      if (!seen) this.open.set(key, (seen = { step: m.step, player: i, from: tick, to: tick, good: 0, ticks: 0, peak: 0, around: 0, busy: 0, calm: 0, point: !!m.point, worst: null, bad: -1 }));
       seen.to = tick; seen.ticks++;
       if (view.good) seen.good++;
       if (view.around) seen.around++;
       if (view.reached >= 0.6) seen.peak = Math.max(seen.peak, view.height);
+      // With weapons down people talk, and look, and nod. Whether that asks anything of him no machine can tell.
+      if (s.weaponsLowered) seen.calm++;
       // Where he is and where he was: whoever is carried or slides moves as well, although his legs don't.
-      if (paces[i] > 0.8 || p.stunt || p.play || events.some((e) => (e.type === 'shot' && e.shooter === p.id) || (e.type === 'playerHurt' && e.player === p.id))) seen.busy++;
+      else if (paces[i] > 0.8 || p.stunt || p.play || events.some((e) => (e.type === 'shot' && e.shooter === p.id) || (e.type === 'playerHurt' && e.player === p.id))) seen.busy++;
       // The picture for the report: from the middle of the step on, the one that shows the least.
       const bad = view.good ? 0 : 1 - Math.min(0.9, view.reached * view.height * 2) + Math.min(0.2, seen.ticks / 300);
       if (bad > seen.bad) { seen.bad = bad; seen.worst = { tick, eye: this.eyes[i], sight: view, at: [...p.position] }; }
