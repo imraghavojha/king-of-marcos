@@ -1,5 +1,5 @@
 state: working
-step: mission 5, critique/05.md: read, all five changes built, tested and pushed (last code 558bc5ae), the ending first. Running now: the full lab. After it: merge the newest build, two crew games with two at the lamp, then ready
+step: mission 5, critique/05.md: all five built, tested, pushed, the ending first; full lab through; measuring `ride` again, because crew.ts counted the riders as lost
 ## Take over
 On top of `build` at b6c51938; three newer commits of `build` come in when the lab is through. Everything below is not in `build` yet.
 - **Mission 5**: `content/missions/05-still-water/`, SIGNALS.md 05, `src/client/stage/missions/05.ts`, `tests/missions/still-water.test.ts`. One commit after the other, all of them belong together.
@@ -50,6 +50,8 @@ With friends the skipper is heard before anybody has climbed up. Whoever stays b
 
 | | before | now |
 |---|---|---|
+**These two rows were wrong in my last STATUS and are being measured again:** `crew.ts` took whoever rides in the cabin for a bot that is lost, because the arrow points to the lamp by then, and did not count his waiting. The 25 s for seed 1 hold for the two at the lamp only.
+
 | seed 1 (the bots split up by themselves) | 89 s | **25 s** |
 | seed 2 (all four go up) | 96 s | **78 s** |
 | `call` after it | 76 and 84 s | 5 and 19 s |
@@ -68,7 +70,7 @@ With friends the skipper is heard before anybody has climbed up. Whoever stays b
 On b6c51938 merged, unless it says otherwise.
 - `still-water.test.ts` **77 of 77**, five more than before. `tests/lab` 16 of 16 files. `tests/sim/under.test.ts` 26 of 26. `tests/net/life.ts 05-still-water` 8 of 8 (`late` was the one missing last time).
 - `lab -- moments 05 --draw`, seeds 1 to 3: 7 of 7 each.
-- **Still running:** the full lab, `lab -- 05 --seeds 3 --budget 1500 --draw`. No result yet.
+- The full lab, `lab -- 05 --seeds 3 --budget 1500 --draw`, on 558bc5ae: 43 games, 41 of 41 of the usual players finish, nobody by accident. Exit 1 for four findings, see Open.
 - `tsc`: one error in `tests/lab/film.browser.ts`, not mine.
 ## Pictures, please
 Films of real play, 30 to 60 s:
