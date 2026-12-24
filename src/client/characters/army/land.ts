@@ -1,7 +1,7 @@
 import type { Vector3 } from 'three/webgpu';
 import type { ClientContext } from '../../core/context.ts';
 import { isFlat } from '../../../shared/city.ts';
-import { panelCovers } from '../../../shared/city-load.ts';
+import { faceCovers } from '../../../shared/city-load.ts';
 export type FallSound = 'helmet' | 'shield' | 'weapon' | 'splash' | 'body';
 type Listener = (sound: FallSound, x: number, y: number, z: number, speed: number) => void;
 const listeners = new WeakMap<ClientContext, Set<Listener>>();
@@ -38,7 +38,7 @@ export function panelContact(ctx: ClientContext, p: Vector3, prev: Vector3, r: n
     const a = b.half[0] + r - Math.abs(u),
       d = b.half[1] + r - Math.abs(v),
       f = b.half[2] + r - Math.abs(h);
-    if (a <= 0 || d <= 0 || f <= 0 || ((b.opening || b.outline) && !panelCovers(b, u, v))) continue;
+    if (a <= 0 || d <= 0 || f <= 0 || ((b.opening || b.outline) && !faceCovers(b, u, v))) continue;
     let nx = 0,
       ny = 0,
       nz = 0,
