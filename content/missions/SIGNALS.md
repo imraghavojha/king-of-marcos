@@ -1177,6 +1177,34 @@ What happens on a car is heard from inside it: close, dull, through the roof. Wh
 | rival/out | Their second truck runs out without a driver. |
 | car/home | The engine is switched off. It ticks. Somewhere a screen door. |
 
+**Life.** Small situations beside the way, `life.ts`. Each prop stands where it is heard.
+
+| Signal | What it is |
+|---|---|
+| life/shrine, life/dog, life/jury, life/guard | One prop for each, to be used on foot. |
+| life/shrine/coin | A coin falls into a parking meter, and a small bell answers. |
+| life/shrine/over | The red flag comes up behind the glass. A click. |
+| life/shrine/used | Somebody has turned the handle: it buzzes, and four men are on their knees. Can repeat. |
+| life/shrine/bread | One of them gives you what he has. |
+| life/shrine/spoiled | They run. The candles go over. |
+| life/dog/barks | Two barks, at the trunk. Can repeat. |
+| life/dog/used | Somebody strokes him. A whine. |
+| life/dog/runs | He runs after a truck. |
+| life/dog/spoiled | He runs home. |
+| life/dog/home | He has heard your engine, before anybody else on Holland Street. Two barks. |
+| life/jury/<n> | They give 0 to 3 shields for how you drive. 3: three men cheer like three hundred, behind you. 0: one laughs. |
+| life/jury/prize | A rivet is hammered in, somewhere on your car. |
+| life/jury/ducks | Three shields go over three heads. |
+| life/jury/used | A bucket of shells is taken from a beam. |
+| life/jury/spoiled | You have driven at a jury. |
+| life/guard/shows | A red disc swings over to the half of the street that is free. |
+| life/guard/passes | You are level with the wagon. No sound of its own. |
+| life/guard/whistles | A whistle behind you: well done. |
+| life/guard/despairs | You have gone through it all the same. |
+| life/guard/ducks | A shot. She is down beside her stick. |
+| life/guard/jumps | You have driven at her. |
+| life/guard/used | A first aid box is opened. |
+
 ## 12 · Quiet Floor
 
 Acts: candles, quiet, dark, door, names.
