@@ -331,6 +331,8 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
   v.speed = u; v.slip = w;
   body.x = cx; body.z = cz; body.yaw = yaw; body.turn = r;
   meet(v, s, W, x0 - s0 * ahead, z0 - c0 * ahead, yaw1 - r * STEP, up, cliff, impact, bump, shove);
+  // A hard blow stops the wheels as well. Else they went on at the old speed and pushed the car along the wall without any gas.
+  if (Math.abs(u - v.speed) > 3) for (const t of TREAD) c[t] = clamp(c[t], Math.min(0, v.speed), Math.max(0, v.speed));
   u = v.speed; w = v.slip; yaw = body.yaw;
   const water = W.waterHeight?.(body.x, body.z) ?? -Infinity;
   if (water > up + 0.65) { u *= 0.89; w *= 0.89; }
