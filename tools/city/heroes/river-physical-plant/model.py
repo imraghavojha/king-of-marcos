@@ -14,7 +14,7 @@ h = begin(HERE, Looks("paint#cfcdbf@0.18", None, None, "paint#3a3634@0.2", OAK, 
 P = rooms(h); land = terrain(HERE); gr = lambda x, y, up=0.01: (x, y, land(x, y) + up)
 N, S_, E_, W_ = Frame(), Frame(0, 0, math.pi), Frame(0, 0, -math.pi / 2), Frame(0, 0, math.pi / 2)  # they look to -y, +y, -x, +x
 sgn = lambda F, x, y: (x * F.c + y * F.s, -x * F.s + y * F.c)
-G, FC, FD, GR, AF, AL, CS, FU, AN, GT = 0.1, -2.85, -2.4, -2.1, -3.1, -6.6, 3.5, 3.9, -2.0, -1.6  # floors: garage and stores, carpenters, fitters, grounds, office, office below, storage, fuel, carts, gate
+G, FC, FD, GR, AF, AL, CS, FU, AN, GT = 0.1, -2.85, -2.25, -1.75, -3.1, -6.6, 3.5, 3.9, -1.65, -1.6  # floors: garage and stores, carpenters, fitters, grounds, office, office below, storage, fuel, carts, gate
 CONC, FOOT, OLDC, PLAST = "concrete#b0a899@0.45", "concrete#9c9486@0.5", "concreteWorn#a39b8b@0.55", "paint#cfcdbf@0.18"
 STEELD = dict(frame=CHAR, solid="paint#5a1f22@0.3"); BL = "block#bdb8a8@0.35"
 near_ = lambda W, edge, u, e: W.at(edge, u, e)[1].name
@@ -51,10 +51,10 @@ R_ST = [("north", (AX, GY1)), ("east", (X1, GY1)), ("ssouth", (X1, -45.86)), ("s
 GREYB = "block#b9ae98@0.4"
 ea, so, ar = (lambda y: GY1 - y), (lambda x: 61.65 - x), (lambda x: X0 - x)
 ST = Walls(h, "st", R_ST, {
-    "end": {"none": True}, "north": [win(56 - AX, 2.4, 0.7, 4.1, 3, 1, frame=CHAR), win(30 - AX, 2.4, 0.7, 4.1, 3, 1, frame=CHAR)],
-    "east": [blank(ea(-18.0), 0.7, 1.1, 2.2, solid="paint#5a1f22@0.3"), way(ea(-30.6), G + 0.35, 1.2, 2.3, **STEELD), win(ea(-37.0), 2.6, 1.2, 1.6, 3, 1, frame=CHAR), roller(ea(-42.6), G, 3.0, 3.2, shut=True)],
+    "end": {"none": True}, "north": {"open": [], "tiers": [(-2.4, ROOF + 0.04, 0)], "cope": None},
+    "east": [way(ea(-18.0), 1.62, 1.2, 2.3, **STEELD), way(ea(-30.6), G + 0.35, 1.2, 2.3, **STEELD), win(ea(-37.0), 2.6, 1.2, 1.6, 3, 1, frame=CHAR), roller(ea(-42.6), G, 3.0, 3.2, shut=True)],
     "ssouth": [win(4.9, 3.0, 1.2, 1.6, 3, 1, frame=CHAR)], "swest": [roller(3.6, G, 3.4, 3.2)],
-    "south": [roller(so(x), G, 3.0, 3.1, shut=x == 50.6) for x in (45.2, 50.6, 56.0)] + [way(so(59.8), G, 1.15, 2.3, **STEELD)],
+    "south": [roller(so(x), G, 3.0, 3.1, shut=x == 56.0) for x in (45.2, 50.6, 56.0)] + [win(so(59.6), 2.4, 1.2, 1.6, 3, 1, frame=CHAR)],
     "b2w": [win(3.0, 2.0, 1.2, 1.7, 2, 1, frame=CHAR), louvres(6.6, 2.4, 1.2, 2.9), win(10.0, 2.0, 1.2, 1.7, 2, 1, frame=CHAR)], "wc": [way(3.2, G, 1.5, 2.35, **STEELD)],
     "b1w": [roller(4.6, G, 4.0, 3.3)], "arm": [win(ar(38), 2.6, 1.3, 1.1, 2, 1, frame=CHAR), way(ar(33.6), G, 1.2, 2.3, **STEELD), win(ar(29.4), 3.2, 1.3, 1.1, 3, 1, frame=CHAR), win(ar(24.6), 3.2, 1.3, 1.1, 3, 1, frame=CHAR), way(ar(20.0), G, 1.2, 2.3, **STEELD), win(ar(17.4), 1.8, 1.3, 1.1, 2, 1, frame=CHAR)]},
     [(-2.4, TOP, 0)], [(-2.4, 0.6, CONC, 0.06), (0.6, 4.7, GREYB, 0.0), (4.7, TOP, MRED, 0.05)], [(G, 1.4, "paint#8b8f86@0.3"), (1.4, ROOF, PLAST), (ROOF, TOP, CHAR)], 0.3, "tiltUp", "paint#6d2c2c@0.3", 3.9)
@@ -101,11 +101,11 @@ FI = Walls(h, "fi", [("north", (SXM, -64.4)), ("east", (SX1, -64.4)), ("south", 
     "north": {"open": [roller(x - SXM, FD, 3.6, 3.0, shut=x == 66.0) for x in (42.6, 54.6, 66.0)] + [way(48.8 - SXM, FD, 1.2, 2.3, **STEELD), way(60.6 - SXM, FD, 1.2, 2.3, **STEELD), *[front(x - SXM) for x in (39.6, 46.6, 53.6, 60.6, 66.6)]], "tiers": TE, "skins": SKW(FD), "cope": "paint#6d2c2c@0.3"},
     "east": {"open": [way(se_(-73.0), FD, 1.3, 2.3, **STEELD), win(se_(-80), 3.0, 1.2, FD + 1.4, 3, 1, frame=CHAR)]}, "south": {"open": [way(SX1 - 45.0, FD, 1.3, 2.3, **STEELD), *[win(SX1 - x, 3.4, 1.2, FD + 1.4, 4, 1, frame=CHAR) for x in (40, 51.4, 57.6, 63.8)]]},
     "west": {"none": True}}, [(-5.0, EAVE, 0)], low_(FD), SKI(FD), 0.26, "metalSheet", None, 3.9)
-MIDW = iwall(h, "midw", (SXM, -82.6), (SXM, -64.5), [(FC, EAVE - 0.1, 0)], [way(4.0, FC, 1.5, 2.3, **STEELD), hole(13.4, 3.4, 3.0, FC)], [(FC, EAVE, BL)], [(FD, EAVE, BL)], 0.3, "block", base=None)
+MIDW = iwall(h, "midw", (SXM, -82.9), (SXM, -64.1), [(FC, EAVE - 0.1, 0)], [way(4.3, FC, 1.5, 2.3, **STEELD), hole(13.7, 3.4, 3.0, FC)], [(FC, EAVE, BL)], [(FD, EAVE, BL)], 0.3, "block", base=None)
 for nm, a, c, e in (("caend", (SXM, -61.3), (SXM, -64.4), (1, 0)), ("fiend", (SXM, -85.74), (SXM, -82.8), (-1, 0))):
     f = Facade(kit, f"{nm}", a, c); w = Walls.__new__(Walls); w.h, w.name, w.faces = h, nm, {"w": f}; f.ends = (0.0, 0.0); w.run(f, [], [(-5.0, PEAK if nm == "caend" else EAVE, 0)], [(-5.0, FC + 0.9, CONC, 0.05), (FC + 0.9, PEAK if nm == "caend" else EAVE, PALE, 0.0)], [(FC, PEAK, PLAST)], 0.26, "metalSheet", None, 3.9, None, CHAR, True)
 plate(h, "ca.f", [(SX0, -82.8, SXM, -61.3)], FC, 0.35, "slab", 0, lambda x, y: "woodFloor#8a7250@0.45" if y < -75.6 and x < 20 else OLDC, None, step=6.0); plate(h, "fi.f", [(SXM + 0.15, -85.74, SX1, -64.4)], FD, 0.35, "slab", 0, OLDC, None, step=6.0)
-CXS, _ = teeth("ca", SX0, SXM, -61.3, -82.8, FC, True, False, PLAST); FXS, _ = teeth("fi", SXM, SX1, -64.4, -85.74, FD, False, True, PLAST)
+CXS, _ = teeth("ca", SX0, SXM, -61.3, -82.8, FC, True, True, PLAST); FXS, _ = teeth("fi", SXM, SX1, -64.4, -85.74, FD, True, True, PLAST)
 for t, W_n in (("ca", "ca.north.1"), ("fi", "fi.north.1")):
     rest([p for p in pieces(h, f"{t}.v") if p.kind == "wall"], lambda p: nearest(cols_(f"{t}.c"), p, 2) + nearest(walls_(f"{t}.north.0", f"{t}.south.0", "ca.west.0", "fi.east.0", "midw.0"), p, 1), 0.5)
     rest(pieces(h, f"{t}.r"), lambda p: nearest(cols_(f"{t}.c"), p, 2) + nearest([q for q in kit.panels if q.kind == "wall" and q.name.startswith((f"{t}.v", W_n, f"{t}.south.0"))], p, 2), 0.6)
@@ -122,8 +122,8 @@ gna, gea, gso, gwe = (lambda x: x - HX0), (lambda y: HY1 - y), (lambda x: HX1 - 
 BA = Walls(h, "ba", [("north", (HX0, HY1)), ("east", (HX1, HY1)), ("south", (HX1, HY0)), ("west", (HX0, HY0))], {
     "north": [way(gna(-46.0), GR, 1.3, 2.3, **STEELD), win(gna(-52), 3.0, 1.2, GR + 1.4, 3, 1, frame=CHAR), win(gna(-40.6), 3.0, 1.2, GR + 1.4, 3, 1, frame=CHAR)], "east": [roller(gea(-24.4), GR, 3.8, 3.4), roller(gea(-31.4), GR, 3.8, 3.4), way(gea(-36.6), GR, 1.2, 2.3, **STEELD), roller(gea(-43.4), GR, 3.8, 3.4)],
     "south": [win(gso(-41), 3.0, 1.2, GR + 1.4, 3, 1, frame=CHAR), way(gso(-46.4), GR, 1.3, 2.3, **STEELD), win(gso(-52), 3.0, 1.2, GR + 1.4, 3, 1, frame=CHAR)], "west": [win(gwe(-45), 3.0, 1.2, GR + 1.4, 3, 1, frame=CHAR), way(gwe(-39.4), GR, 1.3, 2.3, **STEELD), win(gwe(-33), 3.0, 1.2, GR + 1.4, 3, 1, frame=CHAR), win(gwe(-25), 3.0, 1.2, GR + 1.4, 3, 1, frame=CHAR)]},
-    [(-5.6, HE, 0)], [(-5.6, GR + 0.8, CONC, 0.05), (GR + 0.8, HE, BARN, 0.0)], [(GR, HE, "planks#a58b62@0.3")], 0.24, "metalSheet", None, 3.9)
-gable(h, "ba.gw", (HX0, HY0), (HX0, HY1), HE, HR, 1, 0.24, BRED, "planks#a58b62@0.3"); gable(h, "ba.ge", (HX1, HY1), (HX1, HY0), HE, HR, 1, 0.24, BRED, "planks#a58b62@0.3")
+    [(-5.6, HE + 0.05, 0)], [(-5.6, GR + 0.8, CONC, 0.05), (GR + 0.8, HE + 0.05, BARN, 0.0)], [(GR, HE + 0.05, "planks#a58b62@0.3")], 0.24, "metalSheet", None, 3.9)
+gable(h, "ba.gw", (HX0, HY0), (HX0, HY1), HE, HR + 0.06, 1, 0.24, BRED, "planks#a58b62@0.3", za=HE + 0.06, zc=HE + 0.06); gable(h, "ba.ge", (HX1, HY1), (HX1, HY0), HE, HR + 0.06, 1, 0.24, BRED, "planks#a58b62@0.3", za=HE + 0.06, zc=HE + 0.06)
 plate(h, "ba.f", [(HX0, HY0, HX1, HY1)], GR, 0.35, "slab", 0, OLDC, None, step=6.0)
 for i, x in enumerate((-53.4, -47.1, -40.8)):
     for t, y in (("a", -40.0), ("b", -30.0)): column(h, f"ba.p{i}{t}", x, y, GR, 3.02, 0, 0.12, "planks#7d6144@0.4", square=True, build="woodPost")
@@ -136,11 +136,11 @@ OE, OR_ = -0.2, 1.75  # eaves and ridges
 OR = [("an", (-6.9, 12.6)), ("ae", (5.9, 12.6)), ("cn", (5.9, -0.7)), ("ce", (18.1, -0.7)), ("cs", (18.1, -25.9)), ("cw", (5.9, -25.9)), ("bs2", (5.9, -18.4)), ("bw2", (-3.3, -18.4)), ("bs", (-3.3, -12.0)), ("bw", (-23.4, -12.0)), ("bn", (-23.4, 4.7)), ("aw", (-6.9, 4.7))]
 ow = lambda at, w=1.9, z=AF + 0.95: win(at, w, 1.45, z, 2, 1, frame=BRONZE, deep=0.12, ledge="ashlar#c4baa2@0.3"); OD = dict(frame=BRONZE)
 OF = Walls(h, "of", [(n, ZF(*p)) for n, p in OR], {
-    "an": [ow(2.4), way(6.6, AF, 2.0, 2.35, **OD), ow(10.6)], "ae": [ow(2.6, 1.6), ow(6.0), ow(10.0)], "cn": [ow(3.0), way(8.6, AF, 1.3, 2.3, **OD)], "ce": [ow(x) for x in (3.4, 8.0, 12.6, 17.2, 21.8)], "cs": [ow(3.2), way(6.1, AF, 1.3, 2.3, **OD), ow(9.4)], "cw": [ow(3.6)], "bs2": [ow(2.4), ow(6.4)], "bw2": [ow(3.2)],
+    "an": [ow(2.4), way(6.6, AF, 2.0, 2.35, **OD), ow(10.6)], "ae": [ow(2.6, 1.6), ow(6.0), ow(10.0)], "cn": [ow(3.0), way(8.6, AF, 1.3, 2.3, **OD)], "ce": [louvres(21.8, 1.6, 0.8, -6.4), louvres(17.2, 1.6, 0.8, -5.6)] + [ow(x) for x in (3.4, 8.0, 12.6, 17.2, 21.8)], "cs": [blank(9.0, -8.35, 2.2, 2.3), louvres(4.6, 1.8, 0.8, -6.6), ow(3.2), way(6.1, AF, 1.3, 2.3, **OD), ow(9.4)], "cw": [ow(3.6), louvres(3.6, 1.6, 0.8, -6.2)], "bs2": [ow(2.4), ow(6.4)], "bw2": [ow(3.2)],
     "bs": [ow(3.0), ow(7.4), ow(12.0), ow(17.0), *[ow(x, 1.6, AL + 1.0) for x in (7.4, 12.0, 17.0)]], "bw": [ow(4.0), ow(12.6), way(8.35, AL, 1.6, 2.35, **OD), ow(3.4, 1.6, AL + 1.0), ow(13.4, 1.6, AL + 1.0)], "bn": [ow(3.4), ow(8.2), ow(13.0), ow(4.6, 1.6, AL + 1.0)], "aw": [ow(4.0)]},
     [(-9.4, AF - 0.3, 0), (AF - 0.3, OE, 1)], [(-9.4, AF - 0.05, "ledgestone#b5a88e@0.45", 0.05), (AF - 0.05, OE, OCHRE, 0.0)], [(AL, AF - 0.3, PLAST), (AF - 0.3, OE, PLAST)], 0.3, "studStucco", None, 3.8)
 zr = lambda u0, v0, u1, v1: [ZF(u0, v0), ZF(u1, v0), ZF(u1, v1), ZF(u0, v1)]
-WELL = (-14.4, -3.9, -9.0, -1.2)  # of the stair between the two office floors
+WELL = (-14.4, -3.9, -9.0, -2.35)  # of the stair between the two office floors
 OPARTS = [zr(-6.9, 4.7, 5.9, 12.6), zr(-3.3, -18.4, 5.9, 4.7), zr(5.9, -25.9, 18.1, -0.7), zr(-23.4, -12.0, WELL[0], 4.7), zr(WELL[2], -12.0, -3.3, 4.7), zr(WELL[0], -12.0, WELL[2], WELL[1]), zr(WELL[0], WELL[3], WELL[2], 4.7)]
 for ring, st in zip(OPARTS, (0, 0, 0, 1, 1, 1, 1)): plate(h, f"of.f{OPARTS.index(ring)}", [ring], AF, 0.28, "slab", st, "carpet#6b6a58@0.25", "ceilingTile#d9d6cb@0.12" if st else None, step=5.6)
 plate(h, "of.b", [zr(-23.4, -12.0, -3.3, 4.7)], AL, 0.35, "slab", 0, "tileFloor#a79f8c@0.35", None, step=5.6)
@@ -148,7 +148,7 @@ iwall(h, "of.cell", ZF(-3.4, -11.8), ZF(-3.4, 4.5), [(AL, AF - 0.28, 0)], [], [(
 def rf(name, *corners): p = kit.slope(name, [(*ZF(u, v), e) for u, v, e in corners], RED, 2, "clayTile#a46d65@0.35", step=(5.4, 4.6), thickness=0.16, back="lumber#8f6b47@0.3"); return p
 o_, K = 0.55, (OR_ - OE) / 6.4; er = OE - o_ * K + 0.16; RZ = OR_ + 0.16  # overhang, pitch, eave and ridge of the skin
 # A: ridge along v at u -0.5; C: ridge along v at u 12.0; B: ridge along u at v -3.65. Where they meet the lower runs on under the higher.
-rf("of.rA0", (-7.45, 13.15, er), (-7.45, 4.7, er), (-0.5, -2.3, RZ), (-0.5, 6.6, RZ)); rf("of.rA1", (6.45, 13.15, er), (6.45, -3.65, er), (-0.5, -3.65, RZ), (-0.5, 6.6, RZ)); rf("of.rA2", (-7.45, 13.15, er), (6.45, 13.15, er), (-0.5, 6.6, RZ))
+rf("of.rA0", (-7.45, 13.15, er), (-7.45, 2.5, er), (-0.5, -5.0, RZ), (-0.5, 6.6, RZ)); rf("of.rA1", (6.45, 13.15, er), (6.45, -3.65, er), (-0.5, -3.65, RZ), (-0.5, 6.6, RZ)); rf("of.rA2", (-7.45, 13.15, er), (6.45, 13.15, er), (-0.5, 6.6, RZ))
 rf("of.rB0", (-23.95, 5.25, er), (-6.9, 5.25, er), (0.6, -3.65, RZ), (-16.2, -3.65, RZ)); rf("of.rB1", (-23.95, -12.55, er), (-3.3, -12.55, er), (0.6, -3.65, RZ), (-16.2, -3.65, RZ)); rf("of.rB2", (-23.95, 5.25, er), (-23.95, -12.55, er), (-16.2, -3.65, RZ))
 rf("of.rC0", (18.65, -0.15, er), (18.65, -26.45, er), (12.0, -19.6, RZ), (12.0, -7.0, RZ)); rf("of.rC1", (5.35, -0.7, er), (5.35, -26.45, er), (12.0, -19.6, RZ), (12.0, -7.0, RZ)); rf("of.rC2", (18.65, -26.45, er), (5.35, -26.45, er), (12.0, -19.6, RZ)); rf("of.rC3", (18.65, -0.15, er), (5.35, -0.15, er), (12.0, -7.0, RZ))
 rf("of.rD", (-3.85, -18.95, er), (6.0, -18.95, er), (6.0, -3.65, RZ), (-3.85, -3.65, RZ)); gable(h, "of.gd", ZF(-0.5, -3.7), ZF(6.4, -3.7), er - 0.1, RZ, 2, 0.12, OCHRE, "lumber#8f6b47@0.3", at=0.5, za=RZ, zc=RZ, supports="of.p1,of.p2"); h.lids += [(zr(-6.9, 0, 5.9, 12.6), 0.7, "clayTile#a46d65@0.35"), (zr(-23.4, -12, 5.9, 4.7), 0.8, "clayTile#a46d65@0.35"), (zr(5.9, -25.9, 18.1, -0.7), 0.75, "clayTile#a46d65@0.35"), (zr(-3.3, -18.4, 5.9, -12), 0.5, "clayTile#a46d65@0.35")]
@@ -157,6 +157,6 @@ for i, (u, v) in enumerate(((-9.0, -3.9), (-16.2, -3.9), (-20.0, 0.4), (-9.0, -8
 rest(pieces(h, "of.r"), lambda p: nearest(cols_("of.p"), p, 2) + nearest(walls_("of.an.1", "of.ae.1", "of.cn.1", "of.ce.1", "of.cs.1", "of.cw.1", "of.bs", "of.bw", "of.bn.1", "of.aw.1"), p, 3), 0.55)
 rest([p for t in (3, 4, 5, 6) for p in pieces(h, f"of.f{t}.")], lambda p: nearest(cols_("of.q"), p, 2) + nearest(walls_("of.bs.0", "of.bw.0", "of.bn.0", "of.cell.0"), p, 1), 0.6)
 
-for name in ("sheds", "garage", "stores", "shops", "office", "yards", "army"):
+for name in ("sheds", "garage", "stores", "shops", "barn", "office", "yards", "army"):
     if (HERE / f"{name}.py").exists(): exec(compile((HERE / f"{name}.py").read_text(), f"{name}.py", "exec"))
 h.finish()

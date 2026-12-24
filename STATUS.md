@@ -1,12 +1,14 @@
 state: ready
-step: Live Oak (`tools/city/heroes/river-live-oak`) and Freeman (`tools/city/heroes/river-freeman`) are finished; now building the physical plant
+step: Live Oak, Freeman and the physical plant (`tools/city/heroes/river-physical-plant`) are finished; now building the east chill plant
 ## Take over
 - `tools/city/heroes/river-live-oak` with `tools/city/heroes/river-kit` (the shared parts and `fall.ts`, the collapse test). Run `python3 tools/city/heroes/river-live-oak/model.py`, then compile.
 - `tools/city/heroes/river-freeman`: `python3 tools/city/heroes/river-freeman/model.py`, then compile.
+- `tools/city/heroes/river-physical-plant` (ten houses and the yard, uses `river-kit/yard.py`): `python3 tools/city/heroes/river-physical-plant/model.py`, then compile.
 ## Tested
 - `tools/cloud/setup.sh`: Ready after 118 s (types, sim tests, lab 01).
 - Live Oak: staged; 11 routes walked with the game's movement; every place reached with and without the army (three rooms have one easy door: booth, editing, costume room); no hole to the sky from indoors (1 ray of 178,000); 560 single walls, posts and floors taken out one at a time, worst case 7 panels fall; rows of posts bring the roof down. 34,650 triangles outside, 68,851 inside, far 202, 899 panels. Seen only in a preview without the game's light.
 - Freeman: staged; 18 routes walked; places reached with and without the army (washroom and divers' room have one door); 676 single losses, worst case 4 panels fall; rows of posts bring their roofs down; 14 rays of 140,000 reach the sky, all under a floor edge. 41,105 triangles outside, 106,133 inside, far 214, 1145 panels. Seen only in a preview without the game's light.
+- Physical plant: staged; 18 routes walked; places reached with and without the army (the garage roof by walk only, garage office and dispatch have one door); 1313 single losses, worst case 6 panels fall; twelve rows of posts bring their roofs down; 23 rays of 98,000 reach the sky. 59,786 triangles outside, 104,137 inside, far 604, 2321 panels. Seen only in a preview without the game's light.
 ## Pictures, please
 - river-live-oak 1, glass corner from the east: camera 201.2, -33.2, -145.2, target 190.0, -31.7, -166.5
 - river-live-oak 2, road front: camera 158.3, -32.2, -150.7, target 173.6, -31.2, -168.4
@@ -20,7 +22,13 @@ step: Live Oak (`tools/city/heroes/river-live-oak`) and Freeman (`tools/city/her
 - river-freeman 4, court between the ruin and the houses: camera 278.5, -35.1, -32.0, target 265.8, -35.5, -38.3
 - river-freeman 5, wet hall from the catwalk (indoors): camera 302.4, -32.7, -48.3, target 284.9, -37.1, -37.9
 - river-freeman 6, collection of jars (indoors): camera 314.6, -35.2, -43.1, target 311.4, -35.8, -55.6
+- river-physical-plant 1, garage and yard from the cart shed: camera 89.1, -15.5, -297.3, target 58.2, -19.0, -306.3
+- river-physical-plant 2, lane between carts and workshops: camera 74.4, -20.5, -260.8, target 122.9, -21.5, -288.3
+- river-physical-plant 3, dock and lorries: camera 137.5, -20.5, -313.5, target 115.7, -19.5, -320.2
+- river-physical-plant 4, office, barn and south gate: camera 78.8, -18.5, -270.6, target 72.8, -22.5, -248.1
+- river-physical-plant 5, carpenters with the loft (indoors): camera 102.1, -21.1, -271.0, target 126.3, -21.7, -276.2
+- river-physical-plant 6, high racks from the walkway (indoors): camera 113.8, -15.3, -335.1, target 96.4, -17.9, -351.7
 ## Needs from others
 - `content/names.ts`: `'LIVE OAK': 'LIVE OAT'` and `'FREEMAN': 'FREEMEN'`. The signs already read LIVE OAT HALL and FREEMEN.
 ## Open
-Physical plant, east chill plant, tennis, pump house, round tank, Jowers annexes.
+East chill plant, tennis, pump house, round tank, Jowers annexes.

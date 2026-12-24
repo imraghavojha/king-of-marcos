@@ -150,3 +150,30 @@ def rooms(h):
             for o in (-1, 1): m.quad((-w / 2 + 0.05, o * 0.006, -g / 2 + 0.05), (w / 2 - 0.05, o * 0.006, -g / 2 + 0.05), (w / 2 - 0.05, o * 0.006, g / 2 - 0.05), (-w / 2 + 0.05, o * 0.006, g / 2 - 0.05), lab.GLASS, (0, o, 0))
         return made
     return P
+
+
+def wheel_(m, c, r=0.45, wide=0.28, n=10):
+    """A tyre with a pale rim on its outer side, axle along x. Few triangles: yards have many wheels."""
+    s = 1 if c[0] > 0 else -1; o = c[0] + s * wide / 2; i = c[0] - s * wide / 2; ring = [(c[1] + r * math.cos(2 * math.pi * k / n), c[2] + r * math.sin(2 * math.pi * k / n)) for k in range(n)]; rim = [(c[1] + (y - c[1]) * 0.58, c[2] + (z - c[2]) * 0.58) for y, z in ring][::2]
+    for k in range(n): a, b = ring[k], ring[(k + 1) % n]; m.quad((i, *a), (i, *b), (o, *b), (o, *a), RUBBER, (0, (a[0] + b[0]) / 2 - c[1], (a[1] + b[1]) / 2 - c[2]))
+    m.face([(o, *p) for p in ring], RUBBER, (s, 0, 0)); m.face([(o + s * 0.006, *p) for p in rim], "steel#a9abab@0.25", (s, 0, 0))
+
+
+def bags(h, x, y, z, turn=0.0, long=2.4, rows=3, set_="occupied"):
+    """A breastwork of sandbags, each a plain cushion."""
+    h.bagged = getattr(h, "bagged", 0) + 1; q = random.Random(h.bagged); W, D, T = 0.56, 0.46, 0.27
+    def draw(m, w, d, t):
+        for j in range(rows):
+            n = round(long / W); off = W / 2 if j % 2 else 0
+            for i in range(n - (j % 2)):
+                x0 = -w / 2 + i * W + off; e = -t / 2 + j * T; k = q.uniform(-0.03, 0.03); c = q.choice(("canvas#a08e66@0.45", "canvas#94835c@0.5", "canvas#ab9a72@0.4")); lo = [(x0 + 0.01, -d / 2 + k), (x0 + W - 0.01, -d / 2 + k), (x0 + W - 0.01, d / 2 + k), (x0 + 0.01, d / 2 + k)]; up = [(a + (0.05 if a < x0 + W / 2 else -0.05), b * 0.78 + k * 0.2) for a, b in lo]
+                for s in range(4): r = (s + 1) % 4; m.quad((*lo[s], e), (*lo[r], e), (*up[r], e + T), (*up[s], e + T), c, (lo[s][0] + lo[r][0] - 2 * x0 - W, lo[s][1] + lo[r][1] - 2 * k, 0.3))
+                m.face([(*p, e + T) for p in up], c, (0, 0, 1))
+    return outdoor(h, f"bags.{h.bagged}", x, y, z, round(long / W) * W, D, rows * T, draw, turn, "concrete", set_)
+
+
+def mast(h, name, x, y, z, high=6.5, turn=0.0, circuit="yard", heads=2, candela=2600, radius=20):
+    """A lamp on a steel pole with one or two flat heads."""
+    p = h.kit.panel(name, "column", "steelColumn", (x, y, z + high / 2 - 0.2), turn, 0, (0.16, high + 0.4, 0.16), 0); m = p.mesh((x, y, z)); m.tube((0, 0, -0.4), (0, 0, high), 0.07, "steel#6d6a64@0.35", 7); m.box((-0.22, -0.22, -0.3), (0.22, 0.22, 0.45), WORN, "z-")
+    for o in ((-1, 1) if heads == 2 else (1,)): m.box((o * 0.1 if o > 0 else -0.95, -0.03, high - 0.12), (0.95 if o > 0 else -0.1, 0.03, high - 0.04), "steel#6d6a64@0.35"); m.box((o * 0.95 - 0.3, -0.17, high - 0.14), (o * 0.95 + 0.3, 0.17, high), CHAR); m.face([(o * 0.95 - 0.25, -0.13, high - 0.145), (o * 0.95 + 0.25, -0.13, high - 0.145), (o * 0.95 + 0.25, 0.13, high - 0.145), (o * 0.95 - 0.25, 0.13, high - 0.145)], "paint#fff1cf@0!1", (0, 0, -1))
+    h.kit.light((x, y, z + high - 0.4), "#ffe3b4", candela, radius, circuit)
