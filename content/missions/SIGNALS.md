@@ -524,8 +524,17 @@ Made of acts, see its NOTES.md. The men in the bed, the dam and the fires are dr
 | captain/falls | He lies under his candles, and nobody comes to the door. |
 | chain | The chain of the ring is tied round the gallery rail with a pin and a lamp. |
 | knot | The same knot, for somebody who stands beside it. |
+| star/on | Over the saloon a star of bulbs as large as a room warms up, one point after another. It has been dark for nineteen years. |
 | dome/whistle | Something large is in the air, and coming closer. |
-| dome/hit | The dome comes in on one side. Blue evening and snow fall through the hole. |
+| mast/struck | A burning stone hits the saloon at the foot of the mast. Dust, embers, and a groan of steel. |
+| mast/falls | Sixty metres of mast go over, away from them, across the whole street, with her star at the end. |
+| mast/lies | It lies from the saloon to the dome, and it holds. There is a way. |
+| roof/falls | The roof behind them goes in. |
+| mast/sinks | The foot of the mast drops a metre into the house. Everything on it slides once. |
+| mast/slips | The mast lets go of the saloon and hangs from the courthouse. |
+| bridge/creaks | They are inside the dome, on six planks, with the star in front of them and forty candles under them. The planks complain. |
+| moment/hauled | Somebody has them by the collar and sets them down with the others. No picture. |
+| dome/hit | The dome comes in on one side: her star, with a mast behind it, or for those who are in the hall already, a stone. Blue evening and snow fall through the hole. |
 | ring/falls | One end of the bridge drops, jerks, swings to the other side, and then all of it goes. |
 | ring/lands | Iron on stone. Three candles in four go out. Then it is quiet. |
 | waiting | A wooden door with a latch and light under it. |
@@ -537,9 +546,9 @@ Made of acts, see its NOTES.md. The men in the bed, the dam and the fires are dr
 | names/read | She reads. People answer. One does not. |
 | names/bulb | She puts the page away and reaches up. |
 | freed/square | The bulb lights, then the string, then every shop round the Square. |
-| now/over, now/hers, now/canvas, now/gap, now/ring, now/dome, now/door, now/saloon, now/taproom, now/harvers, now/barfish, now/root | Nothing new. The mission says every four seconds what has happened and stays so, for whoever joined late. |
+| now/over, now/hers, now/canvas, now/gap, now/ring, now/dome, now/mast, now/door, now/saloon, now/taproom, now/harvers, now/barfish, now/root | Nothing new. The mission says every four seconds what has happened and stays so, for whoever joined late. |
 
-**The crowd** is moved by the mission itself and drawn as it stands: it needs no staging. The ring, its bridge and its candles are drawn by the score from the same keys the simulation uses ([ring.ts](10-epiphany/ring.ts)).
+**The crowd** is moved by the mission itself and drawn as it stands: it needs no staging. The ring, its bridge and its candles are drawn by the score from the same keys the simulation uses ([ring.ts](10-epiphany/ring.ts)). So are the bulbs of the star, wherever it goes ([moment.ts](10-epiphany/moment.ts)); the engine draws the steel.
 
 ## 11 · Last Mile
 

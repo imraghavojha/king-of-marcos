@@ -61,7 +61,7 @@ const RED = 0xff3a22;
 /** The mast on the saloon and the star on top of it, from the first minute on. It is dark until she lights it, and it never quite goes out again. */
 function star(f: Frame) {
   if (f.s.course) hung.state = f.s.course;
-  const pose = hung.poseAt(hung.state.gone.includes(STAR) ? LAST : STAR, f.s.tick), lit = since(f, 'bulb/hers', 'hers'), broken = since(f, 'dome/hit', 'dome'), up = f.age('star/on');
+  const pose = hung.poseAt(hung.state.gone.includes(STAR) ? LAST : STAR, f.s.tick), lit = since(f, 'bulb/hers', 'hers'), over = since(f, 'mast/struck', 'mast'), broken = over >= 0 ? since(f, 'dome/hit', 'dome') : -1, up = f.age('star/on');
   // It warms up one point after another, on a transformer that is older than she is.
   const from = up >= 0 ? up - 1.2 : lit - 2.2, n = lit < 0 ? 0 : Math.min(BULBS.length, Math.floor(from * 5));
   let on = 0;
@@ -73,10 +73,8 @@ function star(f: Frame) {
   });
   const flicker = broken >= 0 ? 0.55 + 0.35 * Math.sin(f.t * 11) * Math.sin(f.t * 3.7) : 1;
   f.light('starLight', toWorld(pose, [0, 0, 0]), on * 260 * flicker, broken >= 0 ? 17 : 34, BULB, 420);
-  // A cable as thick as a wrist is all that keeps it in there.
-  if (broken > 1.2) chain(f, 'cable', [-178.4, -3.9, 727.4], toWorld(pose, POINTS[0]));
   // An aircraft lamp, halfway. Someone is still paying for it.
-  const foot = hung.poseAt(MAST, f.s.tick), over = since(f, 'mast/struck', 'mast');
+  const foot = hung.poseAt(MAST, f.s.tick);
   if (n > 0 && over < 14) f.light('mastRed', toWorld(foot, [0, LONG * 0.5, -0.7]), f.t % 1.6 < 0.8 ? 420 : 30, 9, RED, 300);
   // The stone. It was told to look for light.
   const start = hung.state.starts[STONE];
@@ -91,7 +89,10 @@ function star(f: Frame) {
   if (over >= 0) { f.put('footFire', 'blaze', f.at(FOOT, 1.9, over > 12 ? -3.6 : 0.1, 1.2), { size: 1, far: 200 }); f.light('footLight', f.at(FOOT, 1.9, 1, 1.2), 900 + 200 * Math.sin(f.t * 9), 12, FLAME); }
   // Snow off sixty metres of roof edge and pipe, when it comes to rest.
   const lies = f.age('dome/hit');
-  if (lies >= 0 && lies < 3) for (let i = 0; i < 12; i++) f.put('shaken' + i, 'dust', toWorld(foot, [0.9 * Math.sin(i * 3), 6 + i * 4.6, 0.5 + lies * (1.6 + (i % 3))]), { size: 0.9 + lies * 0.7, far: 200 });
+  if (over >= 0 && lies >= 0 && lies < 3) for (let i = 0; i < 12; i++) f.put('shaken' + i, 'dust', toWorld(foot, [0.9 * Math.sin(i * 3), 6 + i * 4.6, 0.5 + lies * (1.6 + (i % 3))]), { size: 0.9 + lies * 0.7, far: 200 });
+  // The roof goes in behind them.
+  const fell = f.age('roof/falls');
+  if (fell >= 0 && fell < 3) for (let i = 0; i < 8; i++) f.put('roofDust' + i, 'dust', f.at(FOOT, Math.sin(i * 2.4) * (1.4 + fell), 0.3 + fell * 0.8, -2 + Math.cos(i * 1.7) * (1.6 + fell)), { size: 1.6 + fell, far: 200 });
 }
 
 /** The stage before the north door. */

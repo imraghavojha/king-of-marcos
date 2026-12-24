@@ -11,6 +11,8 @@ import { mode, who } from '../../content/missions/10-epiphany/captain.ts';
 import { CROWD } from '../../content/missions/10-epiphany/crowd.ts';
 import { answers, list } from '../../content/missions/10-epiphany/lines.ts';
 import { DOCK, doorways, HERS, JUDGE, middle, NORTH_DOOR, READER, SILL, STAY, VIEW, WINDOW } from '../../content/missions/10-epiphany/places.ts';
+import { passed, WAIT } from '../../content/missions/10-epiphany/moment.ts';
+import { startAt } from '../../src/lab/adapter.ts';
 import { HUNG, KNOT } from '../../content/missions/10-epiphany/ring.ts';
 
 // Mission 10 on the real Square. One test for each way it can be played, the wrong ones included.
@@ -223,8 +225,10 @@ test('from the front nothing stops him. From behind, a knee, and one walks past'
   assert.ok(!said(calm, 'captain/swing') && g.s.players[0].health === 100, 'he struck on his knees');
   const open = run(g, 12, { at: SILL, buttons: Button.use, until: (e) => said(e, 'court/door') });
   assert.ok(said(open, 'court/door'), 'the door did not open');
-  assert.equal(act(g), 'names');
-  const end = run(g, 3, { at: SILL });
+  // The ten wait inside until it is over.
+  const over = run(g, 16, { at: SILL, until: () => act(g) === 'names' });
+  assert.ok(said(over, 'ring/lands') && act(g) === 'names');
+  const end = over.concat(run(g, 3, { at: SILL }));
   assert.ok(said(end, 'captain/yields') && g.s.army.hp[i] > 0);
   assert.ok(!said(run(g, 6, { at: [v.x[i] + 1.5, v.y[i], v.z[i]], mortal: true }), 'captain/swing'));
 });
@@ -233,10 +237,50 @@ test('the ring comes down once: on him, and with whoever stands on its bridge', 
   p.position = [HUNG[0], HUNG[1] + 0.05, HUNG[2]];
   p.velocity = [0, 0, 0];
   const events: SimEvent[] = [];
-  for (let n = 0; n < 12 && !said(events, 'ring/lands'); n++) events.push(...run(g, 1, { mortal: true }));
+  for (let n = 0; n < 30 && !said(events, 'ring/lands'); n++) events.push(...run(g, 1, { mortal: true }));
   for (const s of ['dome/whistle', 'dome/hit', 'ring/falls', 'ring/lands']) assert.ok(said(events, s), s);
   assert.ok(p.position[1] < -22 && p.health > 70, `at ${p.position[1].toFixed(1)} with ${p.health}`);
   assert.ok(g.s.army.hp[i] < hp - 500 && g.s.army.hp[i] > 0);
+});
+test('over the roofs: the mast, the run, the dome and down, and nobody is left out', () => {
+  const g = start(2), c = ctx(g);
+  startAt(g, 'star');
+  // Nobody is there: nothing happens, and the star stays where it is.
+  const wait = run(g, 25, { at: [FAR, FAR] });
+  assert.ok(!said(wait, 'dome/whistle') && said(wait, 'star/on'));
+  // One of them is there, and the other sits on the far side of the courthouse.
+  const begin = run(g, 14, { at: [WAIT, FAR], until: (e) => said(e, 'dome/whistle') });
+  assert.ok(said(begin, 'dome/whistle') && said(begin, 'moment/hauled'));
+  run(g, 0.1);
+  for (const p of g.s.players) assert.ok(flat(p.position, WAIT) < 6 && p.position[1] > -18, `player ${p.id} at ${p.position.map(Math.round)}`);
+  // Neither of them touches anything any more.
+  const events: SimEvent[] = [], where: number[] = [];
+  for (let n = 0; n < 60 && !passed(c); n++) { events.push(...run(g, 1)); where.push(...g.s.players.map((p) => p.position[1])); }
+  const order = ['mast/struck', 'mast/falls', 'dome/hit', 'mast/lies', 'roof/falls', 'mast/sinks', 'bridge/creaks', 'ring/falls', 'ring/lands'].map((s) => events.findIndex((e) => e.type === 'mission' && e.phase === s));
+  assert.ok(order.every((v, i) => v >= 0 && (!i || v > order[i - 1])), order.join());
+  assert.ok(passed(c) && g.s.players.every((p) => p.health > 0 && p.position[1] < -21 && flat(p.position, HUNG) < 8), g.s.players.map((p) => p.position.map(Math.round)).join(' | '));
+  run(g, 1);
+  assert.equal(act(g), 'court');
+  assert.equal(g.world.course!.def.pieces?.length, 8);
+});
+test('in the hall it waits until they stand under it, and fetches whoever does not', () => {
+  const g = toCourt(2), hall: Vec3 = [-179.6, -25.34, 723.6];
+  const before = run(g, 20, { at: [[-186, -25, 700], FAR] });
+  assert.ok(!said(before, 'dome/whistle'));
+  const events = run(g, 40, { at: [hall, undefined], until: (e) => said(e, 'ring/falls') });
+  assert.ok(said(events, 'dome/whistle') && said(events, 'dome/hit') && !said(events, 'mast/struck'));
+  run(g, 0.2);
+  assert.ok(flat(g.s.players[1].position, HUNG) < 7 && g.s.players[1].position[1] < -22);
+  assert.ok(said(run(g, 5), 'ring/lands'));
+});
+test('riders do not queue at the door of a courthouse', () => {
+  const g = toCourt(), a = g.s.army, hall: Vec3 = [-179.6, -25.34, 719.5], count = () => { const k = a.groups.indexOf('hunt'); return [...Array(a.view.count).keys()].filter((i) => k > 0 && a.hp[i] > 0 && a.group[i] === k); };
+  run(g, 0.1, { at: hall });
+  for (const x of [-182, -186, -190]) g.runtime.act({ spawn: { at: [x, -25, 706.5], unit: 'cavalry', group: 'hunt', fixed: true } });
+  const came = count().length;
+  let stood = 0;
+  for (let n = 0; n < 28; n++) { run(g, 1, { at: hall }); stood += count().filter((i) => Math.abs(a.view.z[i] - 709) < 3 && Math.abs(a.view.x[i] + 183) < 12).length; }
+  assert.ok(came > 2 && stood < came && !count().length, `${stood} s at the wall, ${count().length} left of ${came}`);
 });
 test('one shot at the knot, seen from the floor, brings it down', () => {
   const g = toCourt(), events = run(g, 14, { at: [HUNG[0] * 1.8 - KNOT[0] * 0.8, -25.34, HUNG[2] * 1.8 - KNOT[2] * 0.8], look: KNOT, buttons: Button.fire, until: (e) => said(e, 'ring/falls') });
@@ -254,7 +298,7 @@ test('straight to the waiting room: the door ends the trial by itself', () => {
 test('the ten come out into the snow, and those who ran are back with empty hands', () => {
   const g = toCourt();
   run(g, 14, { at: SILL, buttons: Button.use, until: (e) => said(e, 'court/door') });
-  run(g, 1, { at: SILL });
+  run(g, 16, { at: SILL, until: () => act(g) === 'names' });
   assert.equal(act(g), 'names');
   const before = g.runtime.person('held0')!.position[2];
   run(g, 7, { at: SILL });
