@@ -18,6 +18,7 @@ import { appendStructures } from './structures.ts';
 export { appendStructures, missionStructures } from './structures.ts';
 import { waterTick } from './water.ts';
 import { installUnder } from '../shared/under.ts';
+import { sought, torches } from './lost.ts';
 import { breath, underTick, unseen } from './under.ts';
 import { peopleTick, withdrawReserves } from './roles.ts';
 import { reserves } from './reserves.ts';
@@ -415,7 +416,7 @@ export class Game implements Sim {
     unseen(this, 1, hazards);
     mapTick(this);
     if (!s.openingHold) {
-      unseen(this, 0, (g) => {
+      sought(this, (g) => {
         specialistTick(g);
         armyTick(g);
       });
@@ -503,6 +504,7 @@ export class Game implements Sim {
     snap.lightsOut = s.lightsOut;
     remember(this);
     snap.told = s.told;
+    if (this.world.under) torches(this, snap);
     return this.output;
   }
 }

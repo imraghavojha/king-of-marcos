@@ -1,6 +1,6 @@
 # Under water
 
-For missions with water one can go down into. `src/shared/under.ts` moves and breathes (on the server and on every player's own machine), `src/sim/under.ts` is what it means for the army, `tools/lab/under.ts` is how the bots do it. A mission without `under` runs as before, to the last digit.
+For missions with water one can go down into. `src/shared/under.ts` moves and breathes (on the server and on every player's own machine), `src/sim/under.ts` is what it means for everybody else, `src/sim/lost.ts` is the army that has lost him, `tools/lab/under.ts` is how the bots do it. A mission without `under` runs as before, to the last digit.
 
 ## For authors
 
@@ -29,7 +29,13 @@ breath: 14,                      // seconds, if it is not to be 14
 - **Never through anything**: ground, walls, course pieces, structures, parked cars, the hull of a boat above him. Corners do not hold him: he slips along walls that stand at an angle and round the rim of a hole. A piece of the course that comes down takes him along.
 - **Whoever leaves the area under water** is carried up at 1.5 m/s. There is no wall in the water, and no way on either.
 - **Falling in** from more than about 2.5 m takes him under, and he comes up again.
-- **Soldiers** do not see him, do not aim at him and do not go to him. Bolts, stones, fire and gas end a metre down. That is done from outside: for the length of their tick he has no health, and somebody without health is nobody to all of the army. None of its files knows about water.
+- **Soldiers have lost him** (`src/sim/lost.ts`). Whoever goes under is nowhere for the army, and stays nowhere when he comes up, until somebody sees or hears him. They know where he went down and which way he was going, and nothing else. Up to eight of them search: two look and point, one throws stones (6 health, and not deeper than a metre), three go along the bank, with torches in the dark, two wait where he would come out if he had swum on or turned back. After 45 s they go home. The others keep their eyes on the water. Nobody goes in after him.
+  - Seen: within 34 m by day and 20 by night, only by eyes that look his way and that nothing covers. At 6 m that takes a third of a second, far off some three seconds. A shot gives him away. After 20 s in the open things go on as if he had been seen.
+  - In a bell or a dry room under the lake he is lost as well. Whoever stands in there with him has eyes like all the others.
+  - A friend within 35 m whom they can see is more important than any search.
+  - They stay men who fight: `remaining`, `cleared` and `alive` count them, so nobody clears an act by diving.
+  - Signals, with their place in `at`: `under/lost` (they begin), `under/stone` (one hits the water there), `under/found` (who sees him, where he stands), `under/given` (they give up). `snapshot.torches`: ids of those who carry a light.
+- **Bolts, stones, fire and gas** end a metre down. That is done from outside: for the length of a tick he has no health, and somebody without health is nobody to all of the army. None of its files knows about water.
 - **Hands**: no shot, no aim, no throw, no blow. Use works.
 - **The picture**: the lens is on the same side of the surface as his head, with a fifth of a second to change over. `ctx.local.depth` is the one number: metres of water above the lens, less than nothing in the air, `-Infinity` in a mission without `under`. In a bell or a dry room it is less than nothing too.
 - **Whom something else holds** (`p.stunt`) does not swim: `p.swimming` is false. If it is a wave (`swept`), and there is water above him, `p.under` stays, for whoever draws him and so that nobody ashore sees him. His breath waits meanwhile. Hanging, held, lifted or carried he is not under water.
