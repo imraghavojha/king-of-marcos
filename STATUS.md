@@ -1,25 +1,26 @@
 state: working
-step: downs on the new walk (28841ca6), missions 9 to 16, 1 of 8 played. The critiques of 9 and 10 are finished.
+step: downs on the new walk (28841ca6), missions 9 to 16, 2 of 8 played. The critiques of 9 and 10 are finished.
 
 <!-- walk -->
 # Downs on the new walk, 28841ca6, missions 9 to 16
-1 of 8 played. The bar: downs for each player in ten minutes, alone 1 to 2.5, with four 2 to 4.5. ▼ under it, ▲ over it. Bold: both games together, behind it seed 1 / seed 2.
+2 of 8 played. The bar: downs for each player in ten minutes, alone 1 to 2.5, with four 2 to 4.5. ▼ under it, ▲ over it. Bold: both games together, behind it seed 1 / seed 2.
 
 | mission | downs per ten minutes alone | minutes | with four | minutes |
 |---|---|---|---|---|
 | 09-top-down | ▼ **0.4** (0.9 / 0.0) | 11:34, 1 restarts / 10:52 | ▼ **0.4** (0.3 / 0.5) | 9:28 / 9:32 |
-| 10-epiphany | not played yet | | | |
+| 10-epiphany | ▼ **0.8** (0.8 / 0.9) | 12:57 / 10:48 | ▼ **1.1** (1.2 / 1.1) | 10:44 / 16:36, helped 4 |
 | 11-last-mile | not played yet | | | |
 | 12-quiet-floor | not played yet | | | |
 | 13-bus-loop | not played yet | | | |
 | 14-office-hours | not played yet | | | |
 | 15-open-gym | not played yet | | | |
 | 16-first-day | not played yet | | | |
-| **all played** | **0.4** | | **0.4** | |
+| **all played** | **0.6** | | **0.8** | |
 
 **Outside the bar, and in which act they go down** (both games together):
 
 - **09-top-down** alone too few, 0.4: `cloth` 1; with four too few, 0.4: `cloth` 2, `lift` 1.
+- **10-epiphany** alone too few, 0.8: `court` 2; with four too few, 1.1: `houses` 9, `court` 3.
 
 **Inside it:** none so far.
 
