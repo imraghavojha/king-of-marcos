@@ -13,6 +13,8 @@ import type { Mission } from '../../src/sim/mission.ts';
 // Missions 2 and 3 on flat, empty ground: what each promises whatever the players do. The lab plays them in the real city.
 const flat = (p: Vec3): Vec3 => [p[0], 0, p[2]];
 function start(mission: Mission, players = 1) {
+  // No city, so no building that could show or hide a part of itself either.
+  mission = { ...mission, heroSets: undefined };
   const g = new Game({ seed: 5, mission: mission.id, players: Array.from({ length: players }, (_, id) => ({ id, name: '', character: 'raghav' as const })) }, { mission, capacity: 1200 });
   g.runtime.act({ director: false });
   // The town lies thirty metres below this field.

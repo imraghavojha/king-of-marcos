@@ -1,5 +1,5 @@
-state: ready
-step: Mission 2 is built, tested and played by machines from the first act to the last, all of it can go into build. What is left needs eyes, or somebody else's folder
+state: working
+step: the lead's five points (hour, lights, tents and camp, barricade are in; ways in and ten situations come next)
 ## Take over
 - `content/missions/02-toll-road/` (all of it), section 02 of `content/missions/SIGNALS.md`
 - `src/client/stage/missions/02.ts`, `src/client/stage/missions/toll-kit.ts`: they type-check and pass the stage tests, nobody has seen them

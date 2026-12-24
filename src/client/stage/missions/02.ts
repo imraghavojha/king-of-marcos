@@ -1,18 +1,32 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { areas, barrier, convoyWay, deck, HOOK, jam, jamYaw, NORTH, RING, wreckAt, wrecks } from '../../../../content/missions/02-toll-road/places.ts';
+import { placeOf, things, yawOf } from '../../../../content/missions/02-toll-road/camp.ts';
 import { stacks } from '../../../../content/missions/02-toll-road/load.ts';
 import { LIP, onSpan, PIER_AT, rampAt, SPAN, TOP, WRECK, Z } from '../../../../content/missions/02-toll-road/flyover.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 
-// Slate blue rain and headlights. Everything warm in the picture is a fire, a lamp or a car, and every one of them is a decision.
-const FIRE = 0xff8a36, HEAD = 0xffe9c8, TAIL = 0xff2a18;
+// Ten past five in heavy rain: slate blue, and it gets dark while they are at it. Everything warm in the picture is a headlight, a fire or a
+// lantern somebody has carried here, and every one of them is a decision. Nobody has mains, except the motel.
+const FIRE = 0xff8a36, HEAD = 0xffe9c8, TAIL = 0xff2a18, CANDLE = 0xffa24a, AMBER = 0xff9a20;
 const ROLES = ['neighbour', 'student', 'owner', 'roommate', 'neighbour', 'mechanic', 'student', 'roommate'];
 const near = (f: Frame, at: Vec3, far: number) => f.s.players.some((p) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < far);
 const flicker = (f: Frame, k: number) => 1 + 0.16 * Math.sin(f.t * 9.1 + k * 2.4) + 0.09 * Math.sin(f.t * 23 + k);
 function fire(f: Frame, key: string, at: Vec3, cd = 1500, radius = 12) {
   // The flames are the simulation's. This is the drum around them and the light they throw.
-  f.put(key + 'can', 'bucket', at, { size: 1.9, ground: true });
+  f.put(key + 'can', 'tollBrazier', at, { yaw: at[0], ground: true });
   f.light(key, f.at(at, 0, 1.3), cd * flicker(f, at[0]), radius, FIRE);
+}
+/** An iron lantern standing or hanging somewhere. Small on purpose: it lights a hand and a face, not a road. */
+function lantern(f: Frame, key: string, at: Vec3, cd = 210, radius = 5.5) {
+  f.put(key, 'tollLantern', at);
+  f.light(key + 'candle', f.at(at, 0, 0.18), cd * flicker(f, at[2]), radius, CANDLE);
+}
+/** Four lenses that blink together, as long as the battery lasts. `slow`: this one is nearly empty. */
+function hazards(f: Frame, key: string, at: (x: number, y: number, z: number) => Vec3, yaw: number, k: number, slow = false) {
+  const beat = Math.sin(f.t * (slow ? 4.1 : 6.3) + k * 1.7);
+  if (beat < 0 || (slow && Math.sin(f.t * 0.9 + k) < -0.3)) return;
+  for (const [n, [x, z]] of ([[-0.72, -2.18], [0.72, -2.18], [-0.72, 2.2], [0.72, 2.2]] as const).entries()) f.put(key + 'lens' + n, 'tollBlinker', at(x, 0.72, z), { yaw });
+  for (const z of [-2.5, 2.5]) f.light(key + z, at(0, 0.75, z), slow ? 260 : 520, 7.5, AMBER);
 }
 /** Turns a vehicle's place into a function of metres: right, up, forward is minus. It may stand on its nose. */
 const frame = (v: { position: Vec3; rotation: readonly number[] }) => ({
@@ -38,7 +52,7 @@ export const tollRoad: Score = (f) => {
     if (hangs && Math.sin(f.t * 31) + Math.sin(f.t * 7.3) > 1.55) continue;
     if (!used) {
       // Left in a hurry: hazards, and one of them is dying.
-      if (k > 2 && Math.sin(f.t * 6.3 + k) > 0) f.light('hazard' + k, at(0.7, 0.8, 2.3), 380, 6, 0xff9a20);
+      if (k > 2) { const nose = at(0, 0, -1); hazards(f, 'hazard' + k, at, Math.atan2(v.position[0] - nose[0], v.position[2] - nose[2]), k, k % 2 === 1); }
       continue;
     }
     f.light('beam' + k, at(0, 0.95, -7.5), 3600, 24, HEAD);
@@ -51,7 +65,7 @@ export const tollRoad: Score = (f) => {
     const lies = f.s.props?.find((p) => p.id === 'load/' + id)?.position;
     if (!f.has('load/' + id)) {
       if (near(f, stacks[id], 90)) f.put('heap' + id, model, stacks[id], { yaw: 0.5, ground: true });
-      if (f.active('load/' + id)) f.light('heapLight' + id, f.at(stacks[id], 0, 1.7), 420, 3.6, 0xffd9a8);
+      if (f.active('load/' + id)) lantern(f, 'heapLight' + id, f.at(stacks[id], -0.75, 0, 0.35), 420, 4);
       continue;
     }
     // The bottles in the bed are drawn by whoever draws bottles.
@@ -66,14 +80,30 @@ export const tollRoad: Score = (f) => {
     if (hood) for (let i = 0; i < 3; i++) f.put('steam' + i, 'steam', [hood[0] + (i - 1) * 0.35, hood[1] + 0.35 + i * 0.3, hood[2] + 0.1 * Math.sin(f.t + i)], { size: (1.3 + i * 0.5) * k + 0.05 });
   }
 
-  // ---- The queue on the interstate. Hazards, one that burns, a door left open with the light on.
-  if (f.is('line')) for (const [k, at] of wreckAt.entries()) {
-    const yaw = NORTH + wrecks[k][2];
-    f.put('queue' + k, k === 1 || k === 5 ? 'tollWreck' : 'sedan', at, { yaw });
-    if (k === 1 || k === 5) {
-      f.light('burning' + k, f.at(at, 0, 2, 0), 5200 * flicker(f, k), 24, FIRE);
-    } else if (k % 3 === 0) { if (Math.sin(f.t * 6.3 + k * 1.7) > 0) for (const side of [-0.7, 0.7]) f.light('queueHazard' + k + side, f.at(at, side, 0.75, 2.4, yaw), 620, 8, 0xff9a20); }
-    else f.light('cabin' + k, f.at(at, 0, 1.1, 0, yaw), 120, 3.5, 0xffe2b0);
+  // ---- The queue on the interstate. Hazards, two that burn, one on its side, and flares somebody put out in time.
+  if (f.is('line')) {
+    for (const [k, at] of wreckAt.entries()) {
+      const yaw = NORTH + wrecks[k][2], burns = k === 1 || k === 5;
+      f.put('queue' + k, burns ? 'tollWreck' : k === 6 ? 'tollCarSide' : 'sedan', at, { yaw });
+      if (burns) f.light('burning' + k, f.at(at, 0, 2, 0), 5200 * flicker(f, k), 24, FIRE);
+      else if (k % 3 === 0 && k !== 6) hazards(f, 'queueHazard' + k, (x, y, z) => f.at(at, x, y, z, yaw), yaw, k, k === 3);
+    }
+    for (const [k, [side, along]] of ([[5.2, 165], [6.3, 171], [7.2, 177.5]] as const).entries()) {
+      const at = deck(side, along, -25.6 - (along - 40) * 0.0098), spit = 0.75 + 0.25 * Math.sin(f.t * 37 + k * 5) * Math.sin(f.t * 23 + k);
+      f.put('flare' + k, 'tollFlare', at, { yaw: NORTH + 1.2 + k, ground: true });
+      f.light('flareLight' + k, f.at(at, 0, 0.35), 900 * spit, 11, 0xff3524);
+      f.put('flareSmoke' + k, 'steam', f.at(at, 0.1 * Math.sin(f.t + k), 0.7), { size: 0.9 });
+    }
+  }
+  // ---- Their camp, and what they have put across the lanes. The list is the mission's own, and says also what has been run over.
+  if (!late && near(f, areas.tents.center, 260)) for (const t of things) {
+    const at = placeOf(t), yaw = yawOf(t), flat = f.has('down/' + t.id);
+    if (flat) f.put('camp' + t.id, t.look.startsWith('tollTent') ? 'tollFallen' : 'tollScrap', at, { yaw, ground: true, far: 150 });
+    else f.put('camp' + t.id, t.look, at, { yaw, ground: true, far: t.look === 'tollLuggage' || t.look === 'tollSorted' ? 110 : 210 });
+    if (flat) continue;
+    if (t.look === 'tollTentA' || t.look === 'tollTentC') lantern(f, 'in' + t.id, f.at(at, 0.25, 0.1, 0.2, yaw), 330, 4.6);
+    if (t.look === 'tollCrook') lantern(f, 'on' + t.id, f.at(at, 0, 1.62, -0.34, yaw), 300, 7);
+    if (t.look === 'tollDesk') lantern(f, 'on' + t.id, f.at(at, 0.98, 0.82, 0.1, yaw), 300, 5);
   }
 
   // ---- The line on the bridge
@@ -81,23 +111,24 @@ export const tollRoad: Score = (f) => {
     for (const [k, [x, z]] of ([[-8.8, 31.4], [8.8, 31.4], [-27, 31.4], [-14.4, 31.4]] as const).entries()) fire(f, 'wallFire' + k, deck(x, z), 2300, 15);
     f.light('beamFire', deck(0, 2, -21.6), 1900 * flicker(f, 3), 16, FIRE);
     for (const side of [-1, 1]) f.put('tollFlag' + side, 'flag', deck(side * 3.6, 0, -22.2), { yaw: NORTH, size: 1.5 });
-    fire(f, 'tentFire', deck(2.2, 12), 1100, 10);
+    f.light('tentFire', deck(-4, 15.4, -24.9), 900 * flicker(f, 2), 9, FIRE);
+    f.put('potSteam', 'steam', deck(-4, 15.4, -24.5), { size: 1.1 });
   }
   // Rows of cars nobody will ever move again. Only those somebody could see.
   if (near(f, jam[16], 190)) for (const [k, p] of jam.entries()) if (near(f, p, 150)) f.put('jam' + k, k % 3 ? 'tollWreck' : 'sedan', p, { yaw: jamYaw + Math.PI / 2 + ((k * 37) % 7) * 0.03, ground: true });
 
   // ---- The strip: one sign, and people behind glass
   if (near(f, areas.bar.center, 190)) {
-    f.light('sign', [2356.9, -19.6, -367], 5200, 34, 0xffd9a8);
+    f.light('sign', [2356.9, -19.6, -367], 5200, 34, 0xf3efe6);
     f.light('dining', [2377.6, -25.6, -363], 1500, 11, 0xffe2b8);
     f.light('diningDoor', [2388.6, -25.8, -358.6], 1300, 9, 0xffd7a0);
     fire(f, 'lotFire', [2406.5, -28.9, -380.5], 1500, 12);
     f.put('scale', 'table', areas.clerk.center, { yaw: 0.6, ground: true });
     f.put('list', 'ledger', f.at('clerk', 0, 0.82, 0), { yaw: 0.6 });
-    f.lamp('clerkLamp', f.at('clerk', 0.4, 0.82), true, 420);
+    lantern(f, 'clerkLamp', f.at('clerk', 0.4, 0.82), 420, 6);
     if (!outside) f.put('barAcross', 'rail', f.at('bar', 0, 1.05), { yaw: 0.48 });
     // Phones by size, shoes by size. Somebody has a system.
-    for (let i = 0; i < 5; i++) f.put('sorted' + i, 'crate', [2396 + i * 1.25, -28.8, -372.6 + (i % 2) * 0.3], { yaw: i * 0.09, ground: true });
+for (let i = 0; i < 3; i++) f.put('sorted' + i, 'tollSorted', [2396.6 + i * 4.1, -28.8, -372.4 + (i % 2) * 0.5], { yaw: Math.PI + i * 0.09, ground: true });
     if (!outside) for (let i = 0; i < 8; i++) {
       const a = 0.7 + i * 0.52, at: Vec3 = [2376.6 + Math.cos(a) * (2.4 + (i % 3) * 0.7), -28.1, -363 + Math.sin(a) * (2 + (i % 2) * 0.8)];
       f.actor('held' + i, ROLES[i], at, i % 3 === 0 ? 'hide' : i % 3 === 1 ? 'sit' : 'wait', a + 2, { ground: true });
@@ -115,8 +146,11 @@ export const tollRoad: Score = (f) => {
     for (const [k, p] of barrier.panels.entries()) if (k > 2) {
       const [x, , z] = p.center;
       f.put('wreck' + k, k % 3 ? 'tollWreck' : 'sedan', [x, -31.7, z], { yaw: ((k * 13) % 5) * 0.05, ground: true });
-      f.put('wreckTop' + k, 'tollWreck', [x + 0.15, -30.35, z + 0.2], { yaw: Math.PI + ((k * 7) % 5) * 0.06, roll: k % 2 ? 0.05 : 0.02, pitch: 0.02 });
-      if (k % 4 === 0) f.put('patch' + k, 'tollPatch', [x - 1.05, -31.6, z + 1.6], { yaw: 1.57, ground: true });
+      // On top of each other, and no two rows alike: a burned one, one on its side, one the wrong way round.
+      f.put('wreckTop' + k, k % 3 === 1 ? 'tollCarSide' : k % 3 ? 'tollWreck' : 'sedan', [x + 0.15, k % 3 === 1 ? -30.45 : -30.35, z + 0.2], { yaw: Math.PI + ((k * 7) % 5) * 0.06, roll: k % 2 ? 0.05 : 0.02, pitch: 0.02 });
+      // In the gaps between them, and leaning against them: whatever the road had.
+      if (k !== 5) f.put('patch' + k, k % 2 ? 'tollPallets' : 'tollPatch', [x - 1.05, -31.6, z + 2.1], { yaw: 1.57, ground: true });
+      f.put('brush' + k, k % 2 ? 'tollTree' : 'tollRail', [x - 1.75, k % 2 ? -31.7 : -31.65, z + (k % 2 ? 0.3 : -0.4)], { yaw: 1.57 + ((k * 5) % 4) * 0.08, roll: k % 2 ? 0.16 : 0, ground: true });
     }
     if (!late) {
       fire(f, 'gateFireA', [2571, -31.7, -401.5], 2600, 17);
@@ -161,7 +195,7 @@ export const tollRoad: Score = (f) => {
     // The new exit. Two fires on the pier, a lamp on every second post of the trestle, and the wall between them is black.
     if (near(f, [LIP, TOP, Z], 210)) {
       for (const side of [-1, 1]) fire(f, 'pierFire' + side, [PIER_AT - 1.6, TOP, Z + side * 3.6], 2300, 16);
-      if (!broken) for (const [k, x] of [1, 6, 11].entries()) for (const side of [-1, 1]) f.lamp(`post${k}${side}`, [LIP - SPAN - x, TOP + 0.98, Z + side * 3.7], true, 260);
+      if (!broken) for (const [k, x] of [1, 6, 11].entries()) for (const side of [-1, 1]) lantern(f, `post${k}${side}`, [LIP - SPAN - x, TOP + 0.98, Z + side * 3.7], 260);
       // Work lights at the foot, on a stand, pointing up it. This is the way.
       for (const side of [-1, 1]) f.light('foot' + side, rampAt(76, side * 4.2).map((v, i) => v + (i === 1 ? 2.2 : 0)) as Vec3, 1500, 15, HEAD);
       f.light('half', rampAt(34, 4.1).map((v, i) => v + (i === 1 ? 1.2 : 0)) as Vec3, 900, 12, 0xff9a20);
@@ -187,7 +221,7 @@ export const tollRoad: Score = (f) => {
     f.put('stewardTray', 'tray', f.at(at, 0, 1.12, -0.42, yaw), { yaw });
     f.put('stewardCup', 'cup', f.at(at, 0.08, 1.16, -0.42, yaw));
     f.put('stewardCloth', 'sheet', f.at(at, -0.42, 1.2, -0.1, yaw), { yaw, size: 0.32 });
-    f.lamp('stewardLamp', f.at(at, 0.45, 0.9, -0.1, yaw), true, 700);
+    lantern(f, 'stewardLamp', f.at(at, 0.45, 0.72, -0.1, yaw), 700, 6);
   }
   if (f.has('film/tray')) f.light('tapo', [2650, -26, -348], 5200, 30, 0x9a5cff);
 };

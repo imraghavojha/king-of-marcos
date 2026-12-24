@@ -1,8 +1,9 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
-import { areas, barrier, closed, deck, fires, HOOK, motelDoors, NORTH, queue, ranks, SOUTH, starts, tollGate, truckAt } from './places.ts';
+import { areas, barrier, clock, closed, deck, fires, HOOK, motelDoors, NORTH, queue, ranks, SOUTH, starts, tollGate, truckAt } from './places.ts';
 import { aboard, along, caltrops, tough, calm, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, onDeck, open, riding, settled, pullBack, remains, spears, strays, truck, wedged } from './road.ts';
 import { keepFires } from './fires.ts';
+import { camp, trodden } from './camp.ts';
 import { host as game, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 import { volley } from './volley.ts';
@@ -142,6 +143,7 @@ const inPlace = (c: C) => c.inside('dining') || c.used('bar');
 const always: Beat[] = [
   alive('gate', gate),
   alive('caltrops', caltrops),
+  alive('trodden', trodden),
   alive('wedged', wedged),
   alive('spears', spears),
   alive('remains', remains),
@@ -177,10 +179,12 @@ export default {
   yaw: SOUTH,
   areas,
   course,
-  structures: [barrier, closed, queue],
+  structures: [barrier, closed, queue, camp],
+  // Four flat sheets on poles. Ours is in camp.ts.
+  heroSets: { 'strip-tapo': { camp: false } },
   objectives: [],
   setup: [
-    { weather: 'rain', hour: 17.78 },
+    { weather: 'rain', hour: clock(17, 10) },
     { vehicle: 'pickup', at: truckAt, yaw: SOUTH, tag: 'truck' },
     // What was taken as toll. The keys are in the dining room, but these two belong to people who are there.
     { vehicle: 'suburban', at: [2411, -29.1, -386], yaw: -1.9, tag: 'one' },
@@ -283,7 +287,7 @@ export default {
       region: everywhere,
       // From far away the sign, close up the door under it.
       beacon: (c) => down(c) ?? (c.near('bar', 45) ? 'bar' : 'sign'),
-      arrive: [{ director: true }, { weather: 'rain', hour: 17.84 }, cue('sign/horn'), { group: 'wallWest', pose: 'flee' }],
+      arrive: [{ director: true }, { weather: 'rain', hour: clock(17, 18) }, cue('sign/horn'), { group: 'wallWest', pose: 'flee' }],
       population: [
         { id: 'clerk', kind: 'guard', at: 'clerk', count: [4, 5, 6, 8], units: ['manAtArms', 'levy', 'spearman', 'crossbowman'] },
         { id: 'lot', kind: 'camp', at: 'lot', count: [4, 5, 7, 8], units: ['levy', 'looter', 'levy', 'spearman'] },
@@ -313,7 +317,7 @@ export default {
       goal: 'Open the gate',
       region: everywhere,
       beacon: (c) => down(c) ?? gateBeacon(c),
-      arrive: [{ director: true }, { weather: 'rain', hour: 17.88 }, { reward: 'repair', at: [2394, -28.6, -372] }, cue('gate/fires'),
+      arrive: [{ director: true }, { weather: 'rain', hour: clock(17, 28) }, { reward: 'repair', at: [2394, -28.6, -372] }, cue('gate/fires'),
         // What is left of the wall sees no way down to them, and goes to the ramp.
         ...['wallLeft', 'wallMiddle', 'wallRight', 'bows'].map((group): Action => ({ group, pose: 'flee' }))],
       pressure: { limit: 11, rest: [18, 28], mix: push },
@@ -334,7 +338,7 @@ export default {
       region: ['east', 'ramp', 'span'],
       // Round the foot and then up its middle. From beside it, the shortest way to the bridge would lead underneath.
       beacon: (c) => wayOut(c) ?? stretch(c) ?? (c.counters['ramp/foot'] !== undefined && c.near('foot', 45) ? rampAt(76) : 'foot'),
-      arrive: [{ director: true }, { weather: 'rain', hour: 17.94 }, { reward: 'ammo', at: 'corner' }, ...column, { piece: 'leaf', do: 'start' }, cue('leaf/down')],
+      arrive: [{ director: true }, { weather: 'rain', hour: clock(17, 38) }, { reward: 'ammo', at: 'corner' }, ...column, { piece: 'leaf', do: 'start' }, cue('leaf/down')],
       population: [
         { id: 'cornermen', kind: 'guard', at: 'corner', count: [4, 5, 6, 7], units: ['levy', 'levy', 'manAtArms'] },
         { id: 'stores', kind: 'camp', at: 'pumps', count: [6, 7, 8, 10], units: ['levy', 'levy', 'looter', 'priest'] },
@@ -378,6 +382,7 @@ export default {
       // Only over the ramp. Nobody hears the end of it before he has been on it.
       enter: 'done',
       breath: 35,
+      arrive: [{ weather: 'rain', hour: clock(17, 50) }],
       beacon: (c) => (c.id === 'motel' && stretch(c)) || 'court',
       // Quiet as soon as the cars are in. Somebody who hides here before that has them brought to him.
       beats: [
@@ -390,7 +395,7 @@ export default {
         // The column stands at the other side of the gap and looks across. Once nobody can see it any more, it is only weight.
         { id: 'column', once: false, when: (c) => c.elapsed % 5 < 0.05 && (dismiss(c, 95, 'column'), false), actions: [] },
         { id: 'exit', when: (c) => c.elapsed > 1.5, actions: [lines.stand] },
-        { id: 'scene', when: (c) => settled(c) && !!c.near('court', 24) && mark(c, 'scene'), actions: [{ director: false }, { weather: 'rain', hour: 18.12 }, cue('film/tray')] },
+        { id: 'scene', when: (c) => settled(c) && !!c.near('court', 24) && mark(c, 'scene'), actions: [{ director: false }, { weather: 'rain', hour: clock(18, 0) }, cue('film/tray')] },
         { id: 'calm', when: (c) => since(c, 'scene') > 0.1 && (calm(c), true), actions: [] },
         { id: 'count', when: (c) => since(c, 'scene') > 2.5, actions: [lines.count] },
         { id: 'who', when: (c) => since(c, 'scene') > 7, actions: [lines.outside] },

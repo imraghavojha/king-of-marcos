@@ -8,6 +8,11 @@ import { LIP, SPAN, TOP, Z } from './flyover.ts';
 export const NORTH = -0.667;
 export const SOUTH = NORTH + Math.PI;
 export const deck = (side: number, along: number, y = -25.51): Vec3 => [2575.7 + 0.786 * side + 0.619 * along, y, -424 + 0.619 * side - 0.786 * along];
+/**
+ * What a clock on the wall says, as the hour the sky needs. The sky counts from the sun: it is due south at 12, and in San Marcos at the
+ * end of December that is at 12:34. Sunset is at 17:41 on the wall.
+ */
+export const clock = (hour: number, minute: number) => hour + (minute - 34) / 60;
 const spot = (center: Vec3, radius = 4, height = 2.25) => ({ center, radius, height });
 
 export const start = deck(0, 262, -27.7);
@@ -128,7 +133,7 @@ export const queue: CompiledBuilding = {
 
 /** Everything that burns, and how wide. The first ones are cars. */
 export const fires: Record<'line' | 'strip' | 'east', [Vec3, number][]> = {
-  line: [[[wreckAt[1][0], wreckAt[1][1] + 0.9, wreckAt[1][2]], 1.7], [[wreckAt[5][0], wreckAt[5][1] + 0.9, wreckAt[5][2]], 1.5], [deck(-8.8, 31.4), 0.9], [deck(8.8, 31.4), 0.9], [deck(-27, 31.4), 0.9], [deck(-14.4, 31.4), 0.9], [deck(2.2, 12), 0.7]],
+  line: [[[wreckAt[1][0], wreckAt[1][1] + 0.9, wreckAt[1][2]], 1.7], [[wreckAt[5][0], wreckAt[5][1] + 0.9, wreckAt[5][2]], 1.5], [deck(-8.8, 31.4), 0.9], [deck(8.8, 31.4), 0.9], [deck(-27, 31.4), 0.9], [deck(-14.4, 31.4), 0.9], [deck(-4, 15.4), 0.5]],
   strip: [[[2406.5, -28.9, -380.5], 0.8], [[2571, -31.7, -401.5], 1.1], [[2556.8, -31.6, -418.5], 0.9], [[2555.2, -31.9, -428.6], 0.7], [[2444, -30.4, -436], 0.8]],
   east: [[[2700, -31.8, -384], 0.8], [[2662, -32.1, -416.5], 0.8]],
 };
