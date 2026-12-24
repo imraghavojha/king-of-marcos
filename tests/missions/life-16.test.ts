@@ -191,6 +191,7 @@ test('life 5: two chairs are free, and two who sit down are the better for it', 
 });
 test('life 6: three moves, and he lays his king down', built, () => {
   const g = start('quad');
+  run(g, 0.2, { at: HAND.chess });
   for (let k = 0; k < 3; k++) { assert.ok(offered(g, 'chess'), 'move ' + k); press(g, 'chess'); run(g, 14, { at: HAND.chess }); }
   assert.ok(had(g, 'chess', 'mate') && !had(g, 'chess', 'spoiled'));
   assert.ok(g.s.pickups.some((p) => p.reward === 'heal' && flat(p.position, GAME) < 2));
@@ -206,7 +207,9 @@ test('life 10: every phone finds somebody, and then there is nothing left to do'
 });
 test('life: at the wall the siege does not end it, and nothing can be used where it does not go on', built, () => {
   const g = start('wall');
-  for (const id of IDS) assert.equal(offered(g, id), goesOn(id, 'wall'), id);
+  // And only to somebody who stands near.
+  for (const id of IDS) assert.ok(!offered(g, id), id);
+  for (const id of ['shirts', 'laces', 'lesson'] as Id[]) { run(g, 0.2, { at: HAND[id] }); assert.equal(offered(g, id), goesOn(id, 'wall'), id); }
   run(g, 60, { at: CAMP });
   assert.ok(g.s.counters.lamps !== undefined, 'the night has begun');
   assert.ok(!had(g, 'shirts', 'spoiled') && !had(g, 'laces', 'spoiled'));

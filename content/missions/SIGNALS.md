@@ -1392,7 +1392,7 @@ Also `assault/front`, `assault/north`, `assault/south`, `friends/1` to `3` (they
 
 | Cue or prop | What it is |
 |---|---|
-| life/`<id>` | Prop, use. Active only while there is something to do: `shirts`, `laces`, `english`, `relief`, `lesson`, `chess`, `receipts`, `birds`, `dog`, `phones` |
+| life/`<id>` | Prop, use. Active only while there is something to do and somebody stands within 7 m: `shirts`, `laces`, `english`, `relief`, `lesson`, `chess`, `receipts`, `birds`, `dog`, `phones` |
 | life/lesson/2 | The second free chair |
 | life/`<id>`/used | Somebody has lent a hand. For `chess` once for each move |
 | life/`<id>`/spoiled | A shot beside it, or worse. For `shirts` 9 s, `laces`, `receipts` and `dog` 14 s, `phones` 9 s, then it goes on. For the others it is over |

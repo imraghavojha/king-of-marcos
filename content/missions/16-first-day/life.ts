@@ -2,7 +2,7 @@ import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { flat, heal, nearest, on, pressed, up, violence } from '../06-home-court/small.ts';
+import { flat, heal, nearest, on as set, pressed, up, violence } from '../06-home-court/small.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { bang, cast, doing, engage, hurt, leave, one, rise, seen, towards, type Step } from '../10-epiphany/cast.ts';
 import { slots } from './night.ts';
@@ -73,6 +73,11 @@ const had = (c: C, id: Id, what: string) => c.counters[key(id, what)] !== undefi
 /** Once, and true only then. */
 const first = (c: C, id: Id, what: string) => { if (had(c, id, what)) return false; cue(c, id, what); return true; };
 const within = (c: C, id: Id, what: string, seconds: number) => { const t = ago(c, id, what); return t >= 0 && t < seconds; };
+/** Offers itself only to somebody who stands near. Whoever looks for the way elsewhere is not called over by it, and neither is the lab's machine. */
+const on = (c: C, prop: string, active: boolean) => {
+  const p = active ? c.prop(prop) : undefined;
+  set(c, prop, !!p && up(c).some((q) => flat(q.position, p.position) < 7 && Math.abs(q.position[1] + 0.8 - p.position[1]) < 2.4));
+};
 /** Behind the wall everybody shoots, over their heads. Only what goes off in their ears counts once the night has begun. */
 const loud = (c: C, at: Vec3) => violence(c, at, c.counters.lamps === undefined ? 14 : 4.5);
 /** The men of one situation belong to this file until they are up. */
