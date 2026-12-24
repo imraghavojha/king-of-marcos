@@ -47,7 +47,27 @@ class Later extends Array<Corners> {
     }
     return this.length;
   }
+  /** After a restart every broken panel is in the list by itself, and they lie on top of each other. Hands out each square metre once, in rows. */
+  override *[Symbol.iterator](): ArrayIterator<Corners> {
+    const rows = new Map<number, Set<number>>();
+    for (let k = 0; k < this.length; k++) {
+      const [x0, z0, x1, z1] = this[k];
+      for (let z = Math.floor(z0) - 1; z <= Math.floor(z1) + 1; z++) {
+        const row = rows.get(z) ?? new Set<number>();
+        rows.set(z, row);
+        for (let x = Math.floor(x0) - 1; x <= Math.floor(x1) + 1; x++) row.add(x);
+      }
+    }
+    for (const [z, row] of rows) for (const x of row) {
+      if (row.has(x - 1)) continue;
+      let end = x;
+      while (row.has(end + 1)) end++;
+      yield square(x, z, end);
+    }
+  }
 }
+/** Exactly these square metres of one row. The engine goes one further on every side by itself. */
+const square = (x: number, z: number, end = x): Corners => [x + 1, z + 1, end - 0.01, z - 0.01];
 /** The map of where men can walk looks again at whatever broke, but not at everything within one step. Runs after everything else. */
 function queue(c: C) {
   const g = host(c), { stale } = g.world;
@@ -56,7 +76,7 @@ function queue(c: C) {
     g.world.stale = later = new Later();
     later.now = () => g.s.time;
   }
-  const list = [...stale, ...later.kept.splice(0)];
+  const list = [...stale.slice(), ...later.kept.splice(0)];
   later.ready = c.tick;
   const n = c.counters;
   for (const [x0, z0, x1, z1] of list)
@@ -87,8 +107,7 @@ export function remap(c: C) {
     }
     if (!best) break;
     n[best] &= ~bit;
-    // The engine goes one square further on every side by itself.
-    host(c).world.stale.push([at[0] + 1, at[1] + 1, at[0] - 0.01, at[1] - 0.01]);
+    host(c).world.stale.push(square(at[0], at[1]));
   }
   for (const [key] of rows) if (!n[key]) delete n[key];
 }

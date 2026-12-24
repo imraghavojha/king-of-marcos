@@ -71,8 +71,8 @@ function faces(c: C, p: PlayerState): boolean {
   });
 }
 /**
- * All who are still up here face it, and have for half of the time, the last seconds included in which it is already out of sight. Whoever has looked elsewhere gets it
- * for longer. Four never look the same way for long, so after a while half of them will do.
+ * All who are still up here face it, and have for half of the time, the last seconds included in which it is already out of sight.
+ * Whoever has looked elsewhere gets it for longer. Four never look the same way for long, so after a while half of them will do.
  */
 function watched(c: C, t: number) {
   const n = c.counters, up = standing(c).filter((p) => floorOf(p) >= 7), hung = since(c, 'lean/back');

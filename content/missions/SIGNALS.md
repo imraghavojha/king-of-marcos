@@ -466,7 +466,10 @@ Made of acts, see its NOTES.md. The men in the bed, the dam and the fires are dr
 | guard/found | The night guard puts down his pipe and stands up. |
 | guard/thermos | He pours the last of a thermos into its lid and holds it out. |
 | banner/up | One of theirs climbs in at the window with a red banner, and is hit by his own side's stone. |
-| eight/groan | The lamps on eight begin to swing, and stop hanging straight. A stone is in the air. |
+| eight/groan | The lamps on eight begin to swing, and stop hanging straight. Two and a half seconds later a stone comes. |
+| big/splits | The big moment begins: they stand at the boards on eight and look at them. Their men run. |
+| big/slides | Its second part, when everything on the floor begins to slide. |
+| big/hangs and falls | Its last part: all are across, and the half hangs there until they have seen it. |
 | eight/goes | The building splits along the boards on eight. Daylight in the crack; the pond half of four storeys has come loose. |
 | eight/slides | It drops a second step. Desks, chairs and men slide down the floor. |
 | eight/hangs | The third step. Nobody can stand still on it any more, and the way out is up and over the gap. |
