@@ -37,7 +37,7 @@ import { squadMove, weave } from './squad.ts';
 import { wallTick } from './walls.ts';
 import { campOf, frontTick, holdBack, inFront, leanOf, Mood, narrow } from './front.ts';
 import { breakIn, flank as wayRound, waysTick } from './ways.ts';
-import { fit, heed, storm, stretch } from '../shared/stride.ts';
+import { fit, heed, horsey, storm, stretch } from '../shared/stride.ts';
 import { gait } from '../shared/gait.ts';
 import { carryOn, face, gear, keep, legs, nearing, went } from './legs.ts';
 
@@ -685,7 +685,7 @@ export function armyTick(g: Game) {
     if (a.wind[i]) {
       if (u === U.cavalry && a.band[i]) rideOn(g, i);
       else if (!e) {
-        if (ranged || !strikeOnTheRun(g, i, p)) carryOn(g, i, q, u === U.cavalry ? 2 : 1.05, u === U.cavalry ? fit(speed[u]) : 0);
+        if (ranged || !strikeOnTheRun(g, i, p)) carryOn(g, i, q, u === U.cavalry ? 2 : 1.05, u === U.cavalry ? fit(speed[u]) : 0, p.velocity);
       }
       // Behind a player's back he cries out first, and only then draws back his arm.
       const crying = !ranged && a.wind[i] > prep;
@@ -840,6 +840,8 @@ export function armyTick(g: Game) {
       if (u === U.lantern || u === U.siphoneer) b.anim[i] = A.operate;
       if (cry) b.anim[i] = A.cheer;
       b.phase[i] = 0;
+      // His arm goes up in the middle of his run, and the run goes on.
+      if (!ranged && !e) carryOn(g, i, q, u === U.cavalry ? 2 : 1.05, u === U.cavalry ? fit(speed[u]) : 0, p.velocity);
       continue;
     }
     if (a.cling[i]) continue;
@@ -1207,7 +1209,7 @@ export function armyTick(g: Game) {
     const lame = a.maimed[i] & LEGS ? legsLeft(a.maimed[i]) : 1;
     if (!gait.on) pace *= lame;
     // Beside a car a horse gives what it has. Beside somebody on foot everything is measured by him.
-    let gone = p.vehicle !== null && u === U.cavalry ? pace : fit(pace);
+    let gone = u !== U.cavalry ? fit(pace) : horsey(p.vehicle !== null ? pace : fit(pace));
     const away = ((q[0] - x) * p.velocity[0] + (q[2] - z) * p.velocity[2]) / Math.max(0.1, d);
     if (gait.on && !panic && u !== U.cavalry && dx * (q[0] - x) + dz * (q[2] - z) > TOWARDS * length * d) gone = storm(pace, away, gear(a, i), lined || place ? 1 : MORE);
     if (gait.on) gone *= lame;

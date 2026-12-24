@@ -59,6 +59,28 @@ export function gather(g: Game, i: number, dx: number, dz: number, pace: number)
   a.ledAt[i] = g.s.time;
   return now;
 }
+/** A way of straight pieces, x, y, z one after another, and how far the order says he has come. `at` and `v`: how far he really is, and how fast. */
+export interface Walk {
+  way: number[];
+  done: number;
+  at?: number;
+  v?: number;
+}
+/**
+ * One tick on a way that is fixed. The order goes on at an even `pace` (as it stands in the code), his legs come after it: they get going, and they
+ * slow down before the end or when the order waits for somebody. Returns the metres he has gone, or null if the way is over. The caller asks `along` where that is.
+ */
+export function onWay(c: Walk, pace: number, kind: Gear = gearOf[U.levy]): number | null {
+  c.done += fit(pace) / 30;
+  if (!gait.on) return c.done;
+  let far = 0;
+  for (let k = 3; k < c.way.length; k += 3) far += Math.hypot(c.way[k] - c.way[k - 3], c.way[k + 2] - c.way[k - 1]);
+  const to = Math.min(c.done, far),
+    at = c.at ?? 0;
+  if (to >= far && far - at < 0.05) return null;
+  c.v = Math.min(build(c.v ?? 0, fit(pace) * 1.1, kind, dt), arrive(to - at, kind));
+  return (c.at = Math.min(to, at + Math.max(to >= far ? 0.3 : 0, c.v) * dt));
+}
 /** Turns him from the yaw he had towards the one he wants. */
 export function face(g: Game, i: number, from: number, to: number) {
   if (!gait.on) return to;
@@ -68,15 +90,18 @@ export function face(g: Game, i: number, from: number, to: number) {
   return Math.abs(off) <= most ? to : from + (off > 0 ? most : -most);
 }
 /** He has begun to strike, and what he still has of his run carries him on, but not closer than `near` to the one he strikes at. */
-export function carryOn(g: Game, i: number, at: ArrayLike<number>, near: number, gallop = 0) {
+export function carryOn(g: Game, i: number, at: ArrayLike<number>, near: number, gallop = 0, goes?: ArrayLike<number>) {
   const a = g.s.army,
     b = a.view;
   if (!gait.on) return;
   // A lance is used from the gallop. The horse goes on at full speed, a good metre and a half beside him.
   const now0 = Math.sqrt(a.goX[i] * a.goX[i] + a.goZ[i] * a.goZ[i]);
   if (gallop && now0 > 3 && g.s.time - a.goAt[i] <= 2) {
-    const x = at[0] - b.x[i],
-      z = at[2] - b.z[i],
+    // Beside the spot where he will be when the horse is there.
+    const far = Math.sqrt((at[0] - b.x[i]) ** 2 + (at[2] - b.z[i]) ** 2),
+      soon = Math.min(0.5, far / (gallop + 1)),
+      x = at[0] + (goes ? goes[0] * soon : 0) - b.x[i],
+      z = at[2] + (goes ? goes[2] * soon : 0) - b.z[i],
       d = Math.max(0.01, Math.sqrt(x * x + z * z)),
       side = x * a.goZ[i] - z * a.goX[i] > 0 ? 1.6 : -1.6,
       ahead = x * a.goX[i] + z * a.goZ[i] > 0,
@@ -87,12 +112,19 @@ export function carryOn(g: Game, i: number, at: ArrayLike<number>, near: number,
     near = 1.1;
   } else legs(g, i, 0, 0);
   if (went.x * went.x + went.z * went.z < 0.01) return;
-  const X = b.x[i] + went.x * dt,
-    Z = b.z[i] + went.z * dt,
-    [r, tall] = b.flags[i] & 8 || b.unit[i] === U.cavalry ? [0.42, 2.5] : [0.28, 1.66],
-    Y = g.world.groundHeight(X, Z, b.y[i] + 0.42),
-    now = (b.x[i] - at[0]) ** 2 + (b.z[i] - at[2]) ** 2,
-    then = (X - at[0]) ** 2 + (Z - at[2]) ** 2;
+  let X = b.x[i] + went.x * dt,
+    Z = b.z[i] + went.z * dt;
+  const [r, tall] = b.flags[i] & 8 || b.unit[i] === U.cavalry ? [0.42, 2.5] : [0.28, 1.66],
+    now = (b.x[i] - at[0]) ** 2 + (b.z[i] - at[2]) ** 2;
+  let then = (X - at[0]) ** 2 + (Z - at[2]) ** 2;
+  if (near === 1.1 && then < near * near && then < now && then > 1e-4) {
+    // A horse at a gallop does not stop dead in front of somebody. It brushes past him.
+    const k = near / Math.sqrt(then);
+    X = at[0] + (X - at[0]) * k;
+    Z = at[2] + (Z - at[2]) * k;
+    then = near * near;
+  }
+  const Y = g.world.groundHeight(X, Z, b.y[i] + 0.42);
   if ((then < near * near && then < now) || Math.abs(Y - b.y[i]) > 0.42 || g.world.blocked(X, Y, Z, r, tall)) return keep(g, i, 0, 0);
   b.x[i] = X;
   b.y[i] = Y;

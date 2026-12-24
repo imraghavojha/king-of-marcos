@@ -117,6 +117,14 @@ export function shove(velocity: { [k: number]: number }, x: number, z: number) {
   velocity[2] += z * k;
 }
 
+/**
+ * A horse has four ways of going and does not like the speeds between them, metres per second from and to. The first three from the manuals named
+ * above, the last from what is left of PACE for a man in armour on its back.
+ */
+export const HORSE = { walk: [0, 2], trot: [2.8, 4.4], canter: [4.5, 6.6], gallop: [6.6, 99] } as const;
+/** The speed a horse goes when its rider wants `v`: whoever wants something between a walk and a trot gets the one that is nearer. */
+export const horsey = (v: number) => (gait.on && v > HORSE.walk[1] && v < HORSE.trot[0] ? (v < 2.4 ? HORSE.walk[1] : HORSE.trot[0]) : v);
+
 /** From how far off somebody who goes at `v` has to slow down to stand still, and how fast he may still be with so many metres to go. */
 export const runOut = (v: number, gear: Gear) => (v * v) / (2 * PUSH.brake * gear.brake);
 export const arrive = (metres: number, gear: Gear) => (metres <= 0 ? 0 : Math.sqrt(2 * PUSH.brake * gear.brake * 0.8 * metres));
