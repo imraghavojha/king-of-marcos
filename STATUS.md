@@ -1,5 +1,19 @@
 state: ready
-step: the two standstills on 28841ca6: neither is the walk. Mission 6 is the mission's marker, on ec0bb15b as well; mission 11 is the clock of the lab, he drives on 8 seconds later
+step: the final walk, 558fd3ea: mission 11 no longer stands still; mission 6 does in 2 of 4, at the marker of the mission, where the old walk was caught on 28841ca6
+
+## The final walk, cloud/new-walk 558fd3ea, seeds 1 to 4
+- **Mission 11, "pacifist":** it does not stand still any more, in none of the 4 games, and the old walk (LAB_GAIT=1) does not either.
+- **Mission 6, "trespasser":** it still stands still, in 2 of 4 games (seeds 1 and 4), at the same marker by the north gate; the old walk does so in none of these 4, but it was caught by the same line at the dock on 28841ca6 (seed 4).
+
+| stopped after 4 minutes without news | new walk | old walk (LAB_GAIT=1) |
+|---|---|---|
+| mission 6 | seed 1 at 594.6, -36.1, 44.6 and seed 4 at 598.0, -35.5, 47.1, both at tick 13892 in `doors` | none |
+| mission 11 | none; longest time without news 112 to 163 s of 240 | none; 49 to 93 s |
+
+- Mission 6: the marker jumps 2707 and 2882 times between the north gate and the court. With the changed `wayIn` from below, in a copy only, all 4 seeds go on with the new walk.
+- 2 of 4 against 0 of 4 is too few to say whether the new walk gets into that trap more often. The trap itself is in the mission.
+- Mission 11: seed 2 with the new walk ends as "onward" the moment `run` begins. So `run` itself was played in 3 games with the new walk and in 4 with the old one. The clock of the lab is unchanged; it can still stop a slow game.
+- 16 games with the settings of the lab, and 4 with the changed `wayIn`.
 
 ## The two standstills on cloud/new-walk 28841ca6
 
