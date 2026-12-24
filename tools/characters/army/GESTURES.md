@@ -50,6 +50,12 @@ and calls `gestures(ctx)` once per tick, without a list. Tried patches for missi
 | `ledge` | the edge | place him 0.3 m from the edge, facing out. Two of them, chosen by his number |
 | `swim` `float` | water | where the water is deeper than 1.24 m. He does not get anywhere by himself |
 | `hurt` | stays down | also when it bangs, and with an open wound |
+| `letGo` `handsUp` `beg` | — | giving up. [mercy.ts](../../../src/sim/mercy.ts) shows them by itself. What he had in his hands lies at his feet |
+| `warm` | feet | both hands out to a fire 1.3 m before him |
+| `stoke` | one knee, full hands | feeds a fire 0.95 m before him. The fire comes with him, flames and light too, and stays when he gets up |
+| `argue` `answer` | feet | two of them, 1.15 m apart, face to face |
+| `peek` | feet | his face at the window of a car whose side is 0.42 m before him, then twice at the handle |
+| `drag` `push` | feet | a chest between them, 1.86 m from one to the other. He who drags looks at it and walks backwards. Whoever asks for it moves both, 0.45 m/s |
 | `back` | — | one step back in fright, half a metre in 0.6 s. Not through a wall and not over an edge. Over by itself |
 
 He gets up in 0.3 s from his feet, 0.8 s from his knees, 1.1 s from the ground, 1.7 s from lying. With full hands he puts it down first, 0.47 s. Before that lies the time until he believes it: 0.13 to 0.43 s, asleep 1.5 to 2.5 s. `slowness(does)` gives both ends in ticks.

@@ -11,6 +11,8 @@ told=
 while :; do
   case $(cat "$guard/level" 2>/dev/null) in 1) open="1 2";; 2) open="1";; 3|4) open="";; *) open="1 2 3";; esac
   [ "$(cat "$guard/disk" 2>/dev/null)" = full ] && open=""
+  # A weak charger and an empty battery: the system puts four of the ten cores to sleep. Then one job less.
+  [ "$open" = "1 2 3" ] && [ "$(sysctl -n kern.sched_recommended_cores 2>/dev/null | awk '{ for (n = 0; $1 >= 1; $1 = int($1 / 2)) n += $1 % 2; print n }')" = 6 ] && open="1 2"
   if [ -z "$open" ] && [ -z "$told" ]; then echo "Waiting: the battery or the free space of this Mac is too low (tools/guard/README.md). The job starts by itself." >&2; told=1; fi
   for n in $open; do
     slot="$slots/$n"
