@@ -2194,6 +2194,12 @@ Made of acts, see its NOTES.md. Where the herd is follows from `herd/go` and the
 | ride/glass | One bay of the west glass goes, brick and all. |
 | ride/sun | Out, three metres down, into the low sun. |
 | ride/grass | Up the slope onto the field. |
+| pass/forms | Far out on the grass riders come out of the dust, and form a line. |
+| pass/hit | One of them has ridden somebody down. |
+| pass/refuses | A horse stops before timber, and her rider does not. |
+| pass/turns | They are through, and wheel. |
+| pass/two | They come again, half of them from the left, and then the others from the right. |
+| pass/over | They ride home. Nobody is on the field but one. |
 | captain/comes | One rider out of the dust the herd has left, against the light. He rides up, stops, and waits. |
 | rider/end/yields | Somebody holds his horse, or sits on her. He sees it and kneels. |
 | captain/leaves | He has had enough. He turns his horse and rides off the field the way he came. |
@@ -2288,6 +2294,14 @@ Made of acts, see its NOTES.md. Where the herd is follows from `herd/go` and the
 | hall/post/south | They run to the south edge of the roof and look down at what is left of their stair. |
 | hall/cask/west | A cask on the rail of the front stair. 1.3 s of creaking, then it falls down the well, 1.6 s. Sound: wood creaks, then a boom on every floor. |
 | hall/cask/east | The same at the back stair. |
+| hall/cupboard/west | Two men put their shoulders to a cupboard at the top of the front stair, one floor below the watch. 2 s of creaking, then it goes down the flight and breaks on the half landing. The noise belongs to the piece. |
+| hall/cupboard/east | The same at the back stair. |
+| hall/cupboard/hit | It has taken somebody down with it. |
+| hall/door/shut | One man has shut the last door to the roof and leans against it from outside. |
+| hall/door/gives | The door flies open, and he lies on his back. Sound: wood bursts, a sword slides over gravel. |
+| hall/door/runs | Nobody has done anything to him. He gets up and runs to the mast. |
+| hall/door/dead | Somebody has shot him after all. |
+| hall/spared | He has said it. All those on the roof go down on their knees. Sound: swords on gravel, one after another. |
 | hall/odd | Something fell over. The man at the head of the stair goes and looks. |
 | hall/burns | The clerk holds the first sheet into the candle. 14 s. |
 | hall/burnt | All four sheets are gone. |
