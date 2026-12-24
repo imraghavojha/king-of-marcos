@@ -4,9 +4,9 @@ import { areas, avenue, beside, delivery, deliveryYaw, camp, campYaw, company, e
 import { aftermath, cook, free, hush, lesson, melt, net, now, outdoors, rude, scatter, strays, truce, usher, van, inHerWay } from './hall.ts';
 import { soaped } from './soaped.ts';
 import { lampProp, moths, mothSpawns } from './moths.ts';
-import { apart, fooled, loud } from './lane.ts';
+import { apart, fooled, loud, unseen } from './lane.ts';
 import { have, keys, keysDone, keysProp, wanted } from './keys.ts';
-import { stores } from './boss.ts';
+import { atBolt, stores } from './boss.ts';
 import { atWash, base, boarded, dark, from, heading, hide, hopeful, lull, lit, locked, plugProp, ride, rideOver, waiting, washOver } from './ride.ts';
 import { boy, boyDone, ours, push, pushing, pushProp } from './boy.ts';
 import { bowlProps, cleared, grief, kitchen, served, servedAll, where } from './kitchen.ts';
@@ -18,6 +18,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { cold, fires4, first, warden, warmProps } from './fires.ts';
 import { burnt, choreProps, idle } from './chores.ts';
 import { lines } from './lines.ts';
+import { voiced } from './voice.ts';
 
 // Supper with a man who counts. NOTES.md says how it holds together: table.ts is the supper, sign.ts what ends it, boss.ts
 // the Quartermaster afterwards, hall.ts the camp around it, the cook and the net.
@@ -147,7 +148,7 @@ export default {
     { id: 'shootLatch', at: 'latch', via: 'shot', radius: 0.62, actions: [] },
     ...handles, plugProp, pushProp, keysProp, lampProp,
   ],
-  acts: [
+  acts: voiced([
     {
       id: 'among',
       goal: 'Supper',
@@ -160,7 +161,6 @@ export default {
       beats: [
         ...always,
         alive('lesson', lesson), alive('moths', moths),
-        { id: 'low', when: (c) => c.elapsed > 13, actions: [lines.low] },
         { id: 'thanks', gap: 4, when: (c) => !rude(c) && !!c.near('line', 11), actions: [lines.thanks] },
         { id: 'sole', gap: 4, when: (c) => !rude(c) && !!c.near('cobbler', 7), actions: [lines.sole] },
         // They look up. Then they look at each other.
@@ -213,7 +213,7 @@ export default {
           { id: 'knock', after: 0.1, when: (c) => ruined(c) || boyDone(c), atMost: 45, matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy' },
           { id: 'terms', after: 0.1, when: (c) => ruined(c) || (roundDone(c, 2) && !covered(c)), atMost: 60, behind: 'back_rooms', matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy' },
           // Whatever it was, the men on the roof have let go.
-          { id: 'groan', after: 0.1, when: (c) => ruined(c) && since(c, 'tb/ended') > 1.2, atMost: 22, behind: 'doorsteps', late: clear, stand: clear, matters: { on: 'board', at: [-1, 2.1, 5], half: [3, 1.7, 3.4], pull: 0.9, wider: 9, back: 0.2 }, men: 'busy' },
+          { id: 'groan', after: 0.1, when: (c) => ruined(c) && since(c, 'tb/ended') > (how(c) === 'refused' ? 2.6 : 1.2), atMost: 22, behind: 'doorsteps', late: clear, stand: clear, matters: { on: 'board', at: [-1, 2.1, 5], half: [3, 1.7, 3.4], pull: 0.9, wider: 9, back: 0.2 }, men: 'busy' },
           { id: 'roof', after: 1, when: (c) => c.piece('sign') > T.roof, behind: 'doorsteps', late: clear, stand: clear, matters: { ...HOLE, pull: 0.9, wider: 9, back: 0.4 }, men: 'busy' },
           { id: 'through', after: 0.5, behind: 'windows', late: clear, stand: clear, when: (c) => c.piece('sign') > T.through, matters: { ...HOLE, pull: 0.85, wider: 10, back: 0.8 }, men: 'busy' },
           { id: 'down', after: 1, when: (c) => c.piece('sign') > T.tears, matters: { ...HOLE, pull: 0.8, wider: 10, back: 0.2 }, men: 'busy', stand: clear },
@@ -227,7 +227,6 @@ export default {
         alive('manners', manners),
         alive('round', (c) => { const r = ['count', 'boy', 'knock', 'terms'].indexOf(c.big); if (r >= 0) askRound(c, r); if (ruined(c)) mark(c, 'tb/ended'); }),
         { id: 'laid', when: (c) => c.big === 'seat' && since(c, 'tb/since') > 0.4 && (c.act(rude(c) ? lines.seatRude : c.used('pennies') ? lines.pennies : served(c, 'his') ? (burnt(c) ? lines.seatBurnt : c.counters.spilt ? lines.seatSpilt : lines.seatServed) : c.inside('hall') ? lines.seat : lines.seatBack), true), actions: [] },
-        { id: 'eat', when: (c) => c.big !== '' && since(c, 'sat') > 11 && since(c, 'ate') < 0 && !ruined(c) && c.counters['tb/ask'] === undefined, actions: [lines.eat] },
         { id: 'bang', when: (c) => c.big === 'knock' && !ruined(c), actions: [cue('cooler/bang')] },
         { id: 'bang2', once: false, when: (c) => c.big === 'knock' && !ruined(c) && c.elapsed % 11 > 9.6, actions: [cue('cooler/bang')] },
         // Dust in the soup. He brushes it off the page and says nothing.
@@ -245,7 +244,6 @@ export default {
       region: ['indoors', 'top', ...camp],
       enter: 'done',
       beacon: (c) => (free(c) ? (outdoors(c) ? 'van' : 'behind') : inHerWay(c) ?? 'ice'),
-      arrive: [{ setProp: 'book', active: true }],
       population: [
         { id: 'pans', kind: 'looters', at: 'prep', count: [2, 3, 3, 4], units: ['looter', 'levy'], contingent: 'redBoar' },
         { id: 'yard', kind: 'patrol', at: 'behind', count: [3, 3, 4, 5], units: ['levy', 'porter', 'levy'] },
@@ -256,15 +254,16 @@ export default {
       beats: [
         alive('apart', apart),
         ...always,
+        alive('bolt', atBolt),
         // They do not queue at a door. The windows on both sides of it go first, then the long one on the lane.
         { id: 'windows', when: (c) => c.elapsed > 17, actions: [{ collapse: 1965, panels: [229, 230] }] },
         { id: 'sides', when: (c) => c.elapsed > 26, actions: [{ collapse: 1965, panels: [208, 211] }] },
         { id: 'bang', once: false, when: (c) => c.counters['cooler/out'] === undefined && c.elapsed % 9 > 7.6, actions: [cue('cooler/bang')] },
-        { id: 'cold', gap: 3, when: (c) => c.counters['cooler/out'] === undefined && c.elapsed > 22, actions: [lines.cold] },
+        { id: 'cold', gap: 3, when: (c) => c.counters['cooler/out'] === undefined && c.work('breakerPin') < 0.02 && c.elapsed > 22, actions: [lines.cold] },
         // Whoever has listened to the speaker knows how it goes.
         { id: 'knack', when: (c) => c.counters['knows/bolt'] !== undefined && !free(c) && c.work('breakerPin') > 0.02 && (c.counters['work/breakerPin'] += 5 * 30) > 0, actions: [cue('cooler/knack')] },
-        { id: 'hold', when: (c) => !free(c) && c.work('breakerPin') > 0.12, actions: [lines.hold, send(['levy', 'manAtArms', 'levy', 'looter'], 'behind', 'hunt', true)] },
-        { id: 'half', when: (c) => !free(c) && c.work('breakerPin') > 0.55, actions: [lines.half, send(['porter', 'levy', 'levy', 'spearman'], 'strip')] },
+        { id: 'hold', when: (c) => !free(c) && c.counters.risen !== undefined && c.work('breakerPin') > 0.12 && (c.work('breakerPin') < 0.5 && c.act(lines.hold), true), actions: [send(['levy', 'manAtArms', 'levy', 'looter'], 'behind', 'hunt', true)] },
+        { id: 'half', when: (c) => !free(c) && c.counters.risen !== undefined && c.work('breakerPin') > 0.55, actions: [lines.half, send(['porter', 'levy', 'levy', 'spearman'], 'strip')] },
         { id: 'told', when: (c) => since(c, 'cook/out') > 3.5 && since(c, 'cook/out') < 30, actions: [lines.cook2] },
         // From above, now that there is a hole.
         { id: 'up', when: (c) => c.elapsed > 34, actions: [send(['climber', 'climber', 'climber'], 'behind')] },
@@ -295,7 +294,7 @@ export default {
       goal: 'Her van',
       region: ['road', 'indoors', 'top', ...camp],
       enter: 'done',
-      beacon: (c) => (pushing(c) ? host(c).s.props.find((p) => p.id === 'push')!.position : 'van'),
+      beacon: (c) => (pushing(c) ? host(c).s.props.find((p) => p.id === 'push')!.position : unseen(c) ?? 'van'),
       arrive: [{ director: false }, cue('lane/roll')],
       population: [
         { id: 'pickets', kind: 'guard', at: 'station', count: [2, 3, 4, 5], units: ['spearman', 'levy'] },
@@ -394,5 +393,5 @@ export default {
       ],
       done: (c) => c.id === 'home' && since(c, 'caught') > 6,
     },
-  ],
+  ]),
 } satisfies Mission;

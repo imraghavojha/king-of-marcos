@@ -10,10 +10,12 @@ PLAN.md says what it is. This says where things are.
 | `index.ts` | The six acts: site, forge, store, gun, learned, last |
 | `bench.ts` | The workshop rule: the talk with weapons down, see below |
 | `lines.ts` | What is said |
+| `voice.ts` | Who says it, and when: one list, one sentence at a time, see "Who speaks" |
 | `src/client/stage/missions/14.ts` | Forge light, printers, yellow smoke, gun, hoist, porch |
 | `src/client/stage/workshops.ts` | Models: cannon, carriage, hoist, drums, kegs, printer, firing pins |
 | `src/client/stage/film/scenes/office-hours.ts` | Opening, the gun's shot, ending |
 | `tests/missions/office.test.ts` | One test for each way it can be played wrongly |
+| `tests/missions/screen-14.test.ts` | A player who knows nothing but the goal and the marker |
 
 **The crane** (act `site`). Up the open stair of Sima Hall, onto the load, once round the mast, through the porch and the roll-up door into the forge.
 - No drop is faster than 15 m/s. Above 16.5 the game leaves whoever stands on the load behind in the air.
@@ -38,13 +40,23 @@ A talk of 40 to 80 s in the act `forge`, on the crane's heels or for whoever com
 | What somebody does | What follows |
 |---|---|
 | answers, lays the gun on the bench in front of the prisoner, nods | **won**: the shop empties, the printers are dead, no bell, the usual time to get out |
-| looks at the green tank for a second while the master watches | he asks what there is to see. A second look: **caught**, he opens the valve himself, 3.3 s less to get out |
-| works at the chain while he watches | he says it once, then **silent**. While his back is turned the chain is free |
+| stands and looks at the green tank for a second while the master watches | he asks what there is to see. A second look: **caught**, he opens the valve himself, 3 s less to get out |
+| reaches for the chain while he watches | it is out of reach, and he says so once. The talk goes on. While his back is turned the chain is free |
 | three questions without an answer, or walks out | **silent**: the prisoner is to go on the wagon, and the bell rings |
 | "somebody has noticed" (kind, not true), and no nod at the end | **stays**: like silent |
 | draws | **drawn**: the fight as it was before, with the bell |
 
 His back is turned for 9.5 s after "Has somebody sent you", and once more for 5 s if nobody brings the gun. All ways lead to `boiler()`, so the act ends as before. `bell()` keeps quiet as soon as the talk has begun. The talk holds the act only once it runs: on foot one may walk past it, by crane one is in it at once. Test: `tests/missions/office-bench.test.ts`, one for each way.
+
+**What the screen says during the talk.** `order()` in `bench.ts` writes goal and marker, every tick, as long as he talks: "Answer him" (marker on him), "Nod, or shake" if a question hangs for more than a second, "Show them the gun" (marker on the gun, then on the bench), "Stand back" when the prisoner has decided, "Get out" once the valve is open. Everything is in the snapshot, so whoever joins late reads the same. Before this the old order "Break the chain" stood there, and whoever obeyed it had ended the talk after 1 to 6 s.
+
+**The ten minutes' break** lasts 90 s (`rest()`). Whoever the prisoner has sent out stays out and is taken away as soon as nobody sees him. It was 20 s, and then everybody whom nobody had shot stood in the yard: the best end of the talk was punished with the hardest way to the store.
+
+## Who speaks
+
+The screen shows the newest sentence only, and the voices wait for each other. So two sentences in one second are one nobody can read and one that comes too late. `voice.ts` has them all in one list, what saves somebody first. A sentence has a window in which it is true. It is said once, only when nobody else is speaking, and never if its window has closed by then. After the crash through the door nobody speaks for four seconds, after the shot for five. Reading time is 0.9 s and 0.05 s a letter. **A new sentence belongs into that list, not into a beat.** Reminders go through `idle()`, which keeps quiet when what it reminds of is done.
+
+Every second looter on the way home has one of the printed rifles (`guns()` in `life.ts`). Before, no looter there ever had a gun in his hands, and "Was that a gun?" was said by the clock.
 
 **Rules that are easy to break**
 - `road` belongs to every act. Otherwise somebody who strolls to McCoy skips the mission.

@@ -1,0 +1,16 @@
+# 02-toll-road --minutes 7 --ping 150, corrections over 30 cm in the big moment out/3 to out/9, after 1 to 6
+285.8 s friend 3 0.93 m stunt climb
+286.6 s friend 0 0.45 m stunt climb
+289.0 s friend 0 1.13 m stunt hang
+293.4 s friend 0 2.91 m put somewhere
+293.4 s friend 1 1.11 m stunt hang
+294.4 s friend 2 1.15 m stunt hang
+294.8 s friend 2 2.24 m put somewhere
+295.2 s friend 3 3.04 m put somewhere
+296.4 s friend 1 1.28 m put somewhere
+299.6 s friend 1 1.77 m put somewhere
+299.6 s friend 1 0.88 m put somewhere
+300.2 s friend 2 0.93 m stunt pull
+300.5 s friend 3 1.78 m stunt pull
+301.7 s friend 3 1.51 m put somewhere
+told: moved 293.3 s friend 0, moved 294.5 s friend 2, moved 294.9 s friend 3, moved 296.3 s friend 1, moved 299.5 s friend 1, moved 301.5 s friend 3

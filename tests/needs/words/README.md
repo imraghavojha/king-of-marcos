@@ -17,29 +17,29 @@ The simulation is unchanged: it gives the same lines in the same ticks, so the t
 
 ### Before and after
 
-57 games. The rule does not touch the simulation, so both columns are the same games, once as the lines go out today and once through `turns.ts`. “After” is with the marks of part 2 and with the old sentences. I set its numbers by the first games of missions 1 to 8 and did not touch them for 9 to 16, where they hold as well. The marks came later, from all sixteen. In bold the four I looked at line by line.
+96 games. The rule does not touch the simulation, so both columns are the same games, once as the lines go out today and once through `turns.ts`. “After” is with the marks of part 2 and with the old sentences. I set its numbers by the first games of missions 1 to 8 and did not touch them for 9 to 16, where they hold as well. The marks came later, from all sixteen. In bold the four I looked at line by line.
 
 | Mission | Cannot be read | Heard over 1 s late | Longest talk | Sentences a game |
 |---|---|---|---|---|
-| 01 quiet-hours | 10 % → 2 % | 6 % → 0 % | 10 s → 9 s | 36 → 35 |
-| **02 toll-road** | 17 % → 6 % | 8 % → 0 % | 16 s → 12 s | 53 → 50 |
-| **03 dine-in** | 28 % → 8 % | 18 % → 0 % | 49 s → 30 s | 98 → 94 |
-| 04 new-year | 17 % → 3 % | 13 % → 0 % | 11 s → 11 s | 34 → 34 |
-| 05 still-water | 18 % → 2 % | 8 % → 0 % | 14 s → 8 s | 49 → 49 |
-| 06 home-court | 17 % → 0 % | 9 % → 0 % | 13 s → 12 s | 51 → 50 |
-| 07 high-water | 3 % → 0 % | 1 % → 0 % | 5 s → 5 s | 47 → 47 |
-| **08 command-performance** | 23 % → 4 % | 19 % → 0 % | 18 s → 11 s | 64 → 58 |
-| 09 top-down | 26 % → 2 % | 16 % → 0 % | 25 s → 12 s | 59 → 55 |
-| 10 epiphany | 33 % → 3 % | 26 % → 0 % | 57 s → 24 s | 112 → 100 |
-| 11 last-mile | 11 % → 3 % | 5 % → 0 % | 5 s → 5 s | 46 → 43 |
-| 12 quiet-floor | 10 % → 11 % | 1 % → 0 % | 5 s → 5 s | 30 → 24 |
-| 13 bus-loop | 10 % → 2 % | 6 % → 0 % | 12 s → 13 s | 37 → 36 |
-| **14 office-hours** | 20 % → 5 % | 22 % → 0 % | 27 s → 15 s | 41 → 35 |
-| 15 open-gym | 13 % → 0 % | 12 % → 0 % | 16 s → 12 s | 33 → 31 |
-| 16 first-day | 6 % → 0 % | 5 % → 0 % | 8 s → 8 s | 37 → 37 |
-| **All** | 20 % → 3 % | 13 % → 0 % | 57 s → 30 s | 53 → 50 |
+| 01 quiet-hours | 8 % → 1 % | 4 % → 0 % | 10 s → 9 s | 37 → 35 |
+| **02 toll-road** | 17 % → 5 % | 8 % → 0 % | 16 s → 12 s | 51 → 49 |
+| **03 dine-in** | 31 % → 9 % | 23 % → 0 % | 55 s → 30 s | 101 → 95 |
+| 04 new-year | 19 % → 4 % | 16 % → 0 % | 13 s → 11 s | 32 → 31 |
+| 05 still-water | 20 % → 3 % | 8 % → 0 % | 14 s → 8 s | 42 → 41 |
+| 06 home-court | 18 % → 0 % | 10 % → 0 % | 13 s → 12 s | 51 → 50 |
+| 07 high-water | 6 % → 0 % | 2 % → 0 % | 6 s → 7 s | 48 → 47 |
+| **08 command-performance** | 22 % → 4 % | 18 % → 0 % | 18 s → 11 s | 63 → 58 |
+| 09 top-down | 29 % → 3 % | 18 % → 0 % | 25 s → 12 s | 59 → 55 |
+| 10 epiphany | 32 % → 2 % | 27 % → 0 % | 57 s → 24 s | 111 → 100 |
+| 11 last-mile | 12 % → 3 % | 5 % → 0 % | 5 s → 5 s | 40 → 35 |
+| 12 quiet-floor | 13 % → 11 % | 3 % → 0 % | 7 s → 6 s | 30 → 26 |
+| 13 bus-loop | 12 % → 3 % | 8 % → 0 % | 12 s → 13 s | 35 → 33 |
+| **14 office-hours** | 20 % → 4 % | 23 % → 0 % | 27 s → 15 s | 35 → 30 |
+| 15 open-gym | 12 % → 0 % | 12 % → 0 % | 16 s → 12 s | 33 → 31 |
+| 16 first-day | 7 % → 0 % | 4 % → 0 % | 9 s → 10 s | 36 → 35 |
+| **All** | 20 % → 4 % | 14 % → 0 % | 57 s → 30 s | 50 → 47 |
 
-It keeps back 111 of 3034 sentences for good, and 69 repetitions. The first are listed at the end of TABLE.md. Lines that are given in one tick are still the author's: the rule puts them in a row, it does not make them shorter.
+It keeps back 194 of 4808 sentences for good, and 124 repetitions. The first are listed at the end of TABLE.md. Lines that are given in one tick are still the author's: the rule puts them in a row, it does not make them shorter.
 
 **Not cured by it:**
 - What is still cut short is nearly always a sentence that somebody shouts into.
@@ -54,16 +54,16 @@ Order: `rule.patch`, then `lines/*.patch`, then `must/*.patch`. All of them toge
 
 ## 3. Fifty sentences (`lines/NN.patch`, for the authors)
 
-The new ones have no recording yet. `tools/audio/voice/script.py` finds them, except those in `content/missions/15-open-gym/blanco.ts`: it does not know the word `line(` that file uses, so nothing in it has a voice today.
+The new ones have no recording yet. `tools/audio/voice/script.py` finds them. They are held against build 5a86579. Two of mine for the cook in mission 3 have been taken already (one as it was, one in a better form by the author), and the sentence at the cart is gone with its scene, so there are three more from mission 15 here instead.
 
 ### The four
 
 `docs/PLAYBOOK.md` does not say who they are. This is read out of what they already say under their own names, about 90 sentences each:
 
-- **Raghav** has family for everything (“My mom was a mermaid here”, “My dad would kill me for this”) and has the idea. Quiet when it is dangerous: “Walk. Like you work here.” He does not give reasons.
-- **Aadin** asks. One in four of his sentences is a question, twice as many as with the others. He looks at people, not at things: “They’re praying. Leave them.” He is never sure.
-- **Dhruv** complains, and wants it written down: “I want it on record that I hate this.” He says the obvious as an insult.
-- **Mohit** has a body: wet feet, weights on Tuesdays, a crown that is heavy. Short. He says a thing twice when it surprises him.
+- **Raghav** has family for everything (“My mom was a mermaid here”, “My dad would kill me for this”) and has the idea. Quiet when it is dangerous: “Walk. Like you work here.” Never gives reasons.
+- **Aadin** asks. One sentence in four is a question, twice as many as with the others. Looks at people, not at things: “They’re praying. Leave them.” Never sure.
+- **Dhruv** complains, and wants it written down: “I want it on record that I hate this.” Says the obvious as an insult.
+- **Mohit** has a body: wet feet, weights on Tuesdays, a crown that is heavy. Short. Says a thing twice when it is a surprise.
 
 In missions 1 to 3 the friends speak as `player`, which is whoever stands nearest, so those lines have to fit all four. They are only made shorter here, not more like one of them.
 
@@ -85,9 +85,6 @@ In missions 1 to 3 the friends speak as `player`, which is whoever stands neares
 | 03 `idleOut` | a friend | We’ve got to get out of here. Back door, roof, I don’t care. | I’d take the roof, honestly. | A menu, and the same words as in missions 13 and 14. |
 | 03 `idlePlug` | a friend | It’s the plug. In the boot, it’s always the plug. | It’s the plug. It’s always the plug. | Nobody from Texas says boot. |
 | 03 `idleDrive` | a friend | West. Under the interstate, past the shops. | Car wash is under the interstate, right? | A route, read from a map. |
-| 03 `van2` | cook | They’ll come after me. They come after anything with a light on it. | They chase lights. Take the taco car. | Three speeches in the same tick. This one and the next are one thought. |
-| 03 `van3` | cook | Take the delivery car. Keep the sign lit. I’ll pick you up at the car wash. | Meet me at the car wash. | See above. The last thing she says has to be the place. |
-| 03 `idleCart` | a friend | Pull. It only has to get to the brushes. | The brushes do the rest. Pull. | Explains the trick after he has understood it. |
 | 04 `cart` | aadin | Get behind the cart. A horse won’t go through a cart. | A horse won’t run into a cart. Right? | A lesson. Aadin is not sure either. |
 | 04 `wheels` | dhruv | That truck’s got keys in it. | Who leaves the keys in a truck? | Points at it. Dhruv complains, and one looks. |
 | 04 `foot` | aadin | It’s only tied together. Look at the bottom of it. | So it’s just rope? All of it? | A lesson about the tower. |
@@ -109,17 +106,21 @@ In missions 1 to 3 the friends speak as `player`, which is whoever stands neares
 | 11 `riders` | aadin | Horses. Both sides. | *nothing* | There are horses on both sides, and he sees them. |
 | 11 `rival` | raghav | They got another truck. | How many trucks do they have now? | Says what drives beside him. |
 | 12 `blind` | dhruv | He doesn’t see. Look at him. He’s listening. | He’s not looking. He’s listening. | The same, said three times. |
-| 13 `winch` | driver | I need that iron eye, and somebody’s winding it up! Get him off that winch! | Get him off that winch! | She explains the whole plan before she gets to the shout. |
+| 13 `winch` | driver | I need that iron eye, and somebody’s winding it up! Get him off that winch! | Get him off that winch! | The whole plan first, and only then the shout. |
 | 14 `idleSite` | mohit | Top floor. Two staircases, or the scaffold round the back. Pick one. | I’m taking the scaffold. You coming? | A menu, and “Pick one.” is said in missions 8, 9 and 10 already. |
 | 14 `step` | raghav | Half a metre. It’s half a metre. Don’t look at the other thirty. | It’s two feet. It’s just two feet. | Nobody in Texas measures in metres. |
-| 15 `jobs` | aadin | Okay. Saddles, somewhere. A way out that isn’t the front. And that man on the climbing wall has a horn. | Why’s there a horn on the climbing wall? | A list of tasks, read out. |
+| 15 `jobs` | aadin | Okay. Saddles, somewhere. And that man on the climbing wall has a horn. | Saddles first? Or that guy’s horn? | A list of tasks, read out. Aadin asks. |
 | 15 `saddles1` | dhruv | Four saddles. They’ve hung them on the treadmills. | Finally somebody uses the treadmills. | He has them in his hands. |
 | 15 `banner` | raghav | That’s their banner. On the roof. As long as it’s up, they come back. | That flag’s up, they keep coming. | Explains the rule of the banner in three steps. |
 | 15 `home` | mohit | Look at them run. All the same way. That’s where they live, isn’t it? | That’s where they live, isn’t it? | Three sentences, and the last one is Mohit’s. |
 | 15 `plan` | aadin | It’s the whole hall on paper. The bell goes, and all of them run to the one staircase that’s loud. | So it rings, and they all run there? | Reads the trick out from a plan. Aadin works it out. |
 | 15 `idleDoor` | dhruv | Blanco. Front door’s open. The rope’s on the roof, and the stairs are inside. | The rope’s on the roof. Of course. | A route in three stops. |
+| 15 `idleStreet` | aadin | Front doors, the arcade, the yard round the back. It’s a gym. Everybody gets in somehow. | It’s a gym. Everybody gets in somehow. | Three ways in, listed. The end alone says there is one. |
+| 15 `thrown` | raghav | He’s off! Get to his horse before he whistles! | Get his horse before he whistles! | “He’s off!” is what everybody sees. |
+| 15 `idleHall` | raghav | Two staircases. They can’t sit on both of them. | They can’t sit on both staircases. | Counts the stairs first, and then has the idea. |
 | 16 `fire` | raghav | That fire at the top of the steps. That’s the last thing they’ve got. | That fire’s all they’ve got left. | Two sentences for one thought. |
 
-## 4. The game breaks down in mission 12 (`crash-12.patch`)
 
-Found on the way. Whoever is struck down by the blind man while something louder covers his steps, or while he runs barefoot, ends the program (`src/sim/combat.ts:72`). `hushed()` in `life.ts` hands out copies of the players, and a copy is not in the list. With the patch the same game (seed 1, alone) goes on to its end.
+## 4. What has changed since the table was played
+
+Mission 12 no longer ends the program (the one line I had sent is in build).

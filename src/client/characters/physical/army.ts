@@ -60,17 +60,17 @@ export class ArmyBodies {
     // Whoever was hit in the leg walks like it from then on, also for somebody who joins later.
     const hurt = ctx.snapshot?.maimed; if (hurt) for (const o of hurt) if (o.what & 3) { const m = this.man(o.id); if (m && !m.outfit.look.limp) m.clips[1] = c.data.clip.get('walk_limp') ?? m.clips[1]; }
     let any = false; this.busy = 0; for (const s of this.many.pool) { const m = s.man; if (!m) continue; if (m.seen !== frame || m.slot < 0 || c.outfits[m.slot] !== m.outfit || (s.gone && s.late > 0.4 && m.alive) || !m.physics) { s.leave(); continue; } any = true; this.busy++; if (dt > 0) s.before(dt, rig, time); }
-    if (!any) return; if (dt > 0) this.many.step(dt, this.ground);
+    if (!any) return;
     for (const s of this.many.pool) {
-      const m = s.man; if (!m) continue; if (dt > 0) { if (!s.after(rig, dt, this.ground)) { s.leave(); continue; } if (!this.sound(s, m)) return; this.noise(s, ctx); }
+      const m = s.man; if (!m) continue; if (dt > 0) { s.step(dt, this.ground); if (!this.sound(s, m)) continue; if (!s.after(rig, dt, this.ground)) { s.leave(); continue; } this.noise(s, ctx); }
       const lies = s.lies; c.setBones(m.slot, s.matrices, lies || m.drawn < frame - 1); if (!lies) continue;
       // At rest: the picture stays, the body is free for the next one, and others may fall on him.
       m.frozen = true; if (ctx.level?.world.course) m.ride = { bones: s.matrices.slice(), moving: false, gone: false }; this.falls.lie(s.body.out.p); s.leave();
     }
   }
   private noise(s: SoldierBody, ctx: ClientContext) { for (let i = 0; i < s.heard.length; i += 5) contactSound(ctx, (['body', 'weapon', 'shield'] as const)[s.heard[i]], s.heard[i + 1], s.heard[i + 2], s.heard[i + 3], s.heard[i + 4]); s.heard.length = 0; }
-  /** Nobody may vanish because a body has gone wrong: then all of them are made again, and the clips go on. */
-  private sound(s: SoldierBody, m: Man) { const p = s.body.out.p; if (Math.hypot(p[0] - s.x, p[1] - s.y, p[2] - s.z) < 14) return true; console.warn(`The body of soldier ${m.id} was lost and is made again.`); this.lost++; this.reset(); this.many!.physics.world.free(); this.many = null; return false; }
+  /** Nobody may vanish because a body has gone wrong: it is made again, and he goes on with his clips. */
+  private sound(s: SoldierBody, m: Man) { const p = s.body.out.p; if (!s.physics.broken && (s.body.state === 'off' || Math.hypot(p[0] - s.x, p[1] - s.y, p[2] - s.z) < 14)) return true; if (!s.physics.broken) console.warn(`The body of soldier ${m.id} was lost and is made again.`); this.lost++; this.many!.again(s); return false; }
   lost = 0;
   /** For tools. */
   get bodies(): readonly SoldierBody[] { return this.many?.pool ?? []; }
