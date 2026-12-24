@@ -28,12 +28,12 @@ To look at: do the three sleepers lie in their bunks or across them (`BEDS.lies`
 | `lab -- 15 --seeds 3 --budget 300` | 30 games, 24 finished, 17 of 23 without the moments | 27 games, 22 finished |
 | cannot finish | `officers` 5, `ready` 1 | `officers` 5 |
 | nothing happens | 1 | 0 |
-| soldiers stacked | 2 games | 6 games |
+| soldiers stacked | 2 games | 7 games |
 | `lab -- moments 15` | all seven saw it | all seven saw it; all steps within 5 points, except wall 94 % instead of 65 % for "shoots elsewhere" and sun 78 % instead of 85 % for "stays behind" |
 
 - Fewer games because the lab stops on time, not because of an error.
-- "Soldiers stacked" went up. I replayed both reports: a `tackmen` patrol walks into one of the `smiths` at (-1144.5, 20.2, 31.6), and two of `officers/street` meet at (-1280.7, 23.5, 239.3). None of them is mine. Patrols stack without my work too, but mine changes the order of the random numbers. A way to end the first: let the `tack` route pass beside `weights` instead of through it.
-- Tests: `life-15` 39 of 39, `gym` 14 of 14, the three for mission 15 in `every`, types clean. Each situation: alone, passed or watched, used, spoiled; save and restore; late joiner; nobody through a wall; goal, treadmill and mare 3 m and more from ride and herd; groom and pilgrim are gone before the ride begins. That last rule came after the lab run, and changes nothing before `ride`.
+- "Soldiers stacked" went up. I replayed all three reports: a `tackmen` patrol walks into one of the `smiths` at (-1144.5, 20.2, 31.6), two of `officers/street` meet at (-1280.7, 23.5, 239.3), and one of `field/street` stands where the captain appears, (-1290, 22, -28). None of them is mine. Patrols stack without my work too, but mine changes the order of the random numbers. A way to end the first: let the `tack` route pass beside `weights` instead of through it.
+- Tests: `life-15` 39 of 39, `gym` 14 of 14, the three for mission 15 in `every`, types clean. Each situation: alone, passed or watched, used, spoiled; save and restore; late joiner; nobody through a wall; goal, treadmill and mare 3 m and more from ride and herd; groom and pilgrim are gone before the ride begins.
 - No act waits for any of them, so they cost nobody time who ignores them.
 
 Failing on plain `build`, before my first line, and not touched: 11 in `tests/sim`; in `tests/missions/c-signals` missions 1, 2, 4 and 14; in `tests/stage/stage.test.ts` 4 (12-quiet-floor stale props, blackout, wardrobe, civilian wrist). I did not run `tests/sim` again afterwards, because nothing in `src/sim` has changed.
