@@ -25,6 +25,8 @@ One of you hosts, on a Mac with Node 22.18 or newer and [Homebrew](https://brew.
 9. If somebody's line breaks, the game comes back by itself, and their place is kept for two minutes. If the page is closed, open the same link again.
 10. After a mission the host presses the next one, and everybody comes along. If the host is gone, the next friend can. To stop, press Control-C in both windows.
 
+Tried on this Mac: everything except the tunnel. It puts the Mac on the internet, so whoever owns it decides that. Lines 4 and 5 follow the manuals of the makers.
+
 ## Hosting in detail
 
 **Friends need an `https://` address.** On plain `http://`, browsers turn off WebGPU, local storage and offline play. `localhost` is the only exception. Pick one of the three ways below, or send friends the folder download, which runs on their own `localhost`.

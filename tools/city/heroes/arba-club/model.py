@@ -555,26 +555,20 @@ def furniture(b):
         m = M().place(fx + math.cos(a) * 1.55, fy + math.sin(a) * 1.55, 0.04, a + math.pi / 2)
         g.adirondack(m)
         b.attach(f"adirondack{i}", m, deck_at(b, fx, fy), inside=False)
-    # Beds, hedges and crape myrtles just outside the fence line
-    m = M()
+    # Beds, hedges and crape myrtles just outside the fence line. The vegetation draws them from plants.json
     ring, bed = [_grow(Q, i, 0.9) for i in range(n)], g.bed(b)
     for i in list(range(4, 9)) + list(range(12, 21)):
         bed.hedge(ring[i], ring[(i + 1) % n], b.ground)
-        g.hedge(m, ring[i], ring[(i + 1) % n], b.ground(*ring[i]), h=0.85, seed=i * 9)
-    if g.OLD_PLANTS:
-        b.attach("hedges", m, "deck14.0.0", inside=False)
     m = M()
     for i, (x, y) in enumerate(world(b, [(945, 960), (905, 1000), (1120, 860), (1075, 800), (560, 690), (620, 815), (830, 520), (950, 690), (1030, 760)])):
         z = b.ground(x, y)
         m.rod((x, y, z), (x, y, z + 0.05), 1.15, g.MULCH, 12, 1.05)
         if i % 3 != 1:
-            bed.put("myrtle", x, y, z, size=1.05 + (i % 3) * 0.1)
-            if g.OLD_PLANTS:
-                g.myrtle(m, x, y, z, i, 1.05 + (i % 3) * 0.1)
+            bed.put("myrtle", x, y, z + 0.04, size=1.05 + (i % 3) * 0.1)
         else:
-            g.sago(m, x, y, z, 1.2)
+            bed.put("palmetto", x, y, z + 0.04, size=0.9)
         for k in range(4):
-            g.grass_tuft(m, x + math.cos(k * 1.7) * 0.8, y + math.sin(k * 1.7) * 0.8, z, i * 5 + k)
+            bed.put("bunchgrass", x + math.cos(k * 1.7) * 0.8, y + math.sin(k * 1.7) * 0.8, z + 0.04, size=0.8)
     b.attach("beds", m, "deck6.0.0", inside=False)
     bed.save(HERE)
     for i, (x, y) in enumerate(world(b, [(655, 505), (905, 975), (1000, 1010), (600, 750)])):

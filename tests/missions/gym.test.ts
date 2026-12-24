@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import gym from '../../content/missions/15-open-gym/index.ts';
+import { rider, RIDE } from '../../content/missions/15-open-gym/ride.ts';
+import { exit } from '../../src/sim/vehicles.ts';
 import { areas } from '../../content/missions/15-open-gym/places.ts';
 import { COUNT, horse, WAYS, type Way } from '../../content/missions/15-open-gym/herd.ts';
 import { broken, fallen, loose, way } from '../../content/missions/15-open-gym/works.ts';
@@ -31,7 +33,7 @@ const TRACK: Vec3 = [-1106, 24.99, 80];
 test('one noise, two seconds of nothing, and then the ground', () => {
   const g = start();
   run(g, 0.2, areas.middle.center);
-  assert.equal(act(g), 'stampede');
+  assert.equal(act(g), 'ready');
   use(g, 'alarm');
   assert.equal(said(run(g, 1.5, TRACK), 'herd/hush'), 1);
   assert.ok(!loose(g.runtime));
@@ -46,8 +48,46 @@ for (const [prop, to] of [['gateFront', 'front'], ['gateCourt', 'court'], ['gate
     run(g, 4, TRACK);
     assert.equal(way(g.runtime), to);
     run(g, 11, TRACK);
-    assert.equal(act(g), 'field');
+    // The hall is empty but for four. Those are for the players.
+    assert.equal(act(g), 'ride');
   });
+test('three jobs in any order, and then the doors', () => {
+  const g = start();
+  run(g, 0.2, areas.middle.center);
+  for (const id of ['horn', 'saddles', 'winch']) { assert.equal(act(g), 'ready'); use(g, id); run(g, 0.2, TRACK); }
+  assert.equal(act(g), 'stampede');
+});
+test('the ride: everybody in a saddle, through the pool and the glass, and out onto the field', () => {
+  const g = new Game({ seed: 5, mission: mission.id, players: [0, 1, 2, 3].map((id) => ({ id, name: '', character: (['raghav', 'aadin', 'dhruv', 'mohit'] as const)[id] })) }, { mission, capacity: 400 });
+  g.runtime.act({ director: false });
+  g.runtime.act({ goto: 'ride' });
+  const events: SimEvent[] = [];
+  const all = (seconds: number, at?: Vec3) => { for (let i = 0; i < seconds * 30; i++) { g.s.players.forEach((p, k) => { if (at) { p.position = [at[0] + k, at[1], at[2]]; p.velocity = [0, 0, 0]; } g.input(k, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: -2.25, pitch: 0, weaponSlot: 0, buttons: 0 }); }); events.push(...g.tick().events); } };
+  // Nobody touches a horse. They are put into the saddles all the same.
+  all(9, areas.middle.center);
+  for (let n = 0; n < 200 && g.runtime.piece('pen0') < 1; n++) all(0.1);
+  assert.ok(g.runtime.piece('pen0') >= 1, 'it did not begin: ' + act(g) + ' ' + g.runtime.big);
+  let furthest = 0;
+  for (let n = 0; n < 200 && g.runtime.piece('pen0') < RIDE - 0.2; n++) {
+    all(0.2);
+    // A player who lets go of the reins in the middle of it is back in the saddle at once.
+    if (Math.abs(g.runtime.piece('pen0') - 8) < 0.11) exit(g, g.s.players[2]);
+    if (Math.abs(g.runtime.piece('pen0') - 8) < 0.5) continue;
+    g.s.players.forEach((p, k) => { const { at } = rider(k, g.runtime.piece('pen0')); assert.notEqual(p.vehicle, null, 'player ' + k); furthest = Math.max(furthest, Math.hypot(p.position[0] - at[0], p.position[2] - at[2])); });
+  }
+  assert.ok(furthest < 2.2, 'one was ' + furthest.toFixed(1) + ' m away from his place');
+  all(6);
+  for (const id of ['saddles', 'go', 'corner', 'wall', 'pool', 'sun', 'grass', 'free', 'over']) assert.equal(said(events, 'big/' + id), 1, id);
+  assert.equal(act(g), 'field');
+  // And the horses are theirs.
+  assert.ok(g.s.vehicles.filter((v) => v.tag?.startsWith('ride') && v.health > 0).length === 4);
+});
+test('whoever walks out onto the field instead has the next act there', () => {
+  const g = start();
+  g.runtime.act({ goto: 'ride' });
+  run(g, 13, [-1196, 21.4, -4]);
+  assert.equal(act(g), 'field');
+});
 test('somebody who stands in its way is run over, but not ground to dust', () => {
   const g = start();
   run(g, 0.2, areas.middle.center);
@@ -82,6 +122,7 @@ test('through the front, the herd has broken the line before anybody gets there'
 });
 test('the line waits until somebody is on the grass, and then it comes', () => {
   const g = start();
+  g.runtime.act({ goto: 'field' });
   run(g, 1, areas.near.center);
   assert.equal(act(g), 'field');
   assert.equal(said(run(g, 3, [-1170, 21, -10]), 'line/horn'), 0);
@@ -91,9 +132,16 @@ test('the line waits until somebody is on the grass, and then it comes', () => {
 });
 test('whoever gets to where they stood has the line behind him', () => {
   const g = start();
+  g.runtime.act({ goto: 'field' });
   run(g, 1, areas.near.center);
   run(g, 5, areas.centre.center);
-  run(g, 9, areas.far.center);
+  run(g, 20, areas.far.center);
+  // Then their captain comes himself, and the way is free when he is beaten.
+  assert.equal(act(g), 'duel');
+  run(g, 4, areas.far.center);
+  assert.ok(g.runtime.boss('orsolaCaptain')?.health);
+  g.s.counters['boss/rider/end'] = 1;
+  run(g, 1, areas.far.center);
   assert.equal(act(g), 'officers');
 });
 test('the banner falls once, and only then is Holland the way home', () => {

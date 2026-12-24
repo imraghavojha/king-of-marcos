@@ -126,7 +126,8 @@ export class Stunts {
     const e = mixer.ear;
     let first = -1, second = -1, a = 0.25, b = 0.25;
     for (let i = 0; i < def.length; i++) {
-      if (def[i].on !== undefined || course.state.gone.includes(i) || !course.moving(i)) { delete this.was[i]; continue; }
+      // A tower that rolls has its own sound (siege.ts).
+      if (def[i].on !== undefined || def[i].id === 'roller' || course.state.gone.includes(i) || !course.moving(i)) { delete this.was[i]; continue; }
       const { p } = course.pose(i), [lx, lz, hx, hz] = course.bounds(i), last = this.was[i];
       // The far corner moves most when it tips, so the pivot alone would say nothing.
       const { r } = course.pose(i), k = Math.min(20, Math.max(hx - lx, hz - lz)), at: [number, number, number] = [p[0] + r[3] * k, p[1] + r[4] * k, p[2] + r[5] * k];

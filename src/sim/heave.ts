@@ -86,11 +86,25 @@ export function beginPieces(g: Game) {
     g.s.falls = g.s.falls.filter((f) => f.panels.length);
   });
 }
-export function removePiece(g: Game, id: string) {
-  const c = g.world.course!, i = c.piece(id);
-  if (c.state.gone.includes(i)) return;
-  c.state.gone.push(i);
-  shifted(g, i);
+/** A piece goes, with the same notice as a start gives. One without blocks, a truck that was taken, carries nobody and goes at once. */
+export function removePiece(g: Game, id: string, seconds = 0) {
+  const c = g.world.course!, i = c.piece(id), ticks = Math.round(seconds * 30);
+  if (!c.state.gone.includes(i)) goes(g, i, g.s.time + (c.def.pieces![i].blocks.length ? Math.max(LEAD, ticks) : ticks));
+}
+function goes(g: Game, i: number, at: number) {
+  const { state } = g.world.course!;
+  if (state.ends?.some((e) => e[0] === i && e[1] <= at)) return;
+  state.ends = [...(state.ends ?? []).filter((e) => e[0] !== i), [i, at]];
+  if (at <= g.s.time) leaves(g);
+}
+/** Whatever has had its last tick. */
+function leaves(g: Game) {
+  const { state } = g.world.course!;
+  for (const [i, at] of state.ends ?? [])
+    if (at <= g.s.time && !state.gone.includes(i)) {
+      state.gone.push(i);
+      shifted(g, i);
+    }
 }
 export function openCourse(g: Game, id: string, open: boolean) {
   const { state, def } = g.world.course!;
@@ -379,12 +393,14 @@ function cues(g: Game) {
     if (!start || c.state.gone.includes(i)) return;
     // Whatever the first part had still in store is off once the second begins.
     for (const cue of [...(second && s.time >= second ? [] : (def.cues ?? [])), ...(second ? (def.then?.cues ?? []) : [])]) {
-      if (s.time !== (def.then?.cues?.includes(cue) ? second : start) + Math.round(cue.t * 30)) continue;
+      const late = !!def.then?.cues?.includes(cue), at = (late ? second : start) + Math.round(cue.t * 30);
+      // Who stands on it hears of it before it breaks. Unless it goes over to something else first.
+      if (cue.what === 'break' && s.time >= at - LEAD && s.time <= at && (late || !second || second > at)) goes(g, i, at);
+      if (s.time !== at) continue;
       const position = toWorld(c.pose(i), cue.at ?? [0, 0, 0]),
         energy = cue.energy ?? 0.5;
       g.events.push({ type: 'heave', piece: def.id, what: cue.what, position, energy, seed: g.random(), ...(cue.dust !== undefined && { dust: cue.dust }) });
       s.noise = Math.max(s.noise, 120 * energy);
-      if (cue.what === 'break') removePiece(g, def.id);
       if (cue.what === 'creak' || energy < 0.3) continue;
       // It goes through everybody's knees.
       for (let k = 0; k < b.count; k++)
@@ -394,6 +410,7 @@ function cues(g: Game) {
         }
     }
   });
+  leaves(g);
 }
 /** A desk on its way down takes the legs from under people. */
 function loose(g: Game) {

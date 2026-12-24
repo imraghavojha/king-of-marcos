@@ -1,5 +1,4 @@
 import { parentPort, workerData } from 'node:worker_threads';
-import { TICK_RATE } from '../src/shared/constants.ts';
 import type { Hello } from '../src/client/core/net-protocol.ts';
 import { Room, type RoomStats } from './room.ts';
 import type { SimFactory } from './sim-contract.ts';
@@ -33,11 +32,9 @@ port.on('message', (m: ToRoom) => {
 });
 const end = () => { post({ k: 'end' }); port.close(); clearTimeout(timer); };
 
-let next = performance.now(), nextStats = next + 5000, timer: NodeJS.Timeout;
+let nextStats = performance.now() + 5000, timer: NodeJS.Timeout;
 const loop = () => {
-  const now = performance.now();
-  if (now - next > 250) next = now;
-  while (next <= now) { room.step(); next += 1000 / TICK_RATE; }
+  const next = room.run(), now = performance.now();
   if (now >= nextStats) {
     nextStats = now + 5000;
     const { heapUsed, external } = process.memoryUsage();

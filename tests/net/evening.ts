@@ -2,7 +2,7 @@
 //
 //   node --experimental-strip-types --no-warnings tests/net/evening.ts 01-quiet-hours --ping 80 --minutes 5
 //   ... | node ... tests/net/evening.ts sum: a table of any number of runs, by mission and ping
-//   ... --act <id>: starts in that act   --tour 20: all acts, that many seconds in each   --pulls: lists the worst corrections   --jerks: the worst jumps of the picture   --clean: the delay only, nothing is lost   --seed 2   --steps: compares single steps of server and client
+//   ... --act <id>: starts in that act   --tour 20: all acts, that many seconds in each   --pulls: lists the worst corrections   --jerks: the worst jumps of the picture   --hitch: machines that stand still now and then   --clean: the delay only, nothing is lost   --seed 2   --steps: compares single steps of server and client
 import { acts, startAt } from '../../src/lab/adapter.ts';
 import { Evening, LINES, type Pull } from './friends.ts';
 
@@ -14,6 +14,7 @@ const mission = args[0], ping = +option('ping', '80'), minutes = +option('minute
 const jump = (id: string) => { startAt(e.game, id); for (const f of e.friends) f.brought = e.time.now + 500; };
 const from = Date.now(), line = { ...(LINES[ping] ?? { ping, jitter: ping * 0.2, loss: 0.02 }), ...(args.includes('--clean') && { jitter: 0, loss: 0 }) }, e = new Evening(line, seed);
 e.watchSteps = args.includes('--steps');
+if (args.includes('--hitch')) e.hitches();
 await e.arrive(mission);
 for (let i = 1; i < 4; i++) await e.arrive();
 if (act) jump(act);
@@ -36,9 +37,9 @@ const heard = e.friends.map((f) => { let missing = 0, twice = 0, late = 0; const
   return { missing, twice, late }; });
 const n = (a: number, b = 0) => +a.toFixed(b);
 console.log('GAME ' + JSON.stringify({ mission, ping, seed, minutes: n(tick / 1800, 1), acts: e.friends[0].acts.map((a) => a.act).join(' '), complete: e.friends.filter((f) => f.completed).length,
-  pulls5cm: n(pulls.filter((p) => p.metres > 0.05).length / played, 1), pulls30cm: n(pulls.filter((p) => p.metres > 0.3 && !['put somewhere', 'getting in or out', 'dead'].includes(p.why)).length / played, 2), jumps: pulls.filter((p) => p.metres > 2.5 && !['put somewhere', 'getting in or out', 'dead'].includes(p.why)).length,
+  pulls5cm: n(pulls.filter((p) => p.metres > 0.05 && !['put somewhere', 'getting in or out', 'dead'].includes(p.why)).length / played, 1), pulls30cm: n(pulls.filter((p) => p.metres > 0.3 && !['put somewhere', 'getting in or out', 'dead'].includes(p.why)).length / played, 2), jumps: pulls.filter((p) => p.metres > 2.5 && !['put somewhere', 'getting in or out', 'dead'].includes(p.why)).length,
   kbs: n(Math.max(...mean), 1), kbsTop: Math.max(...top), missing: Math.max(...heard.map((h) => h.missing)), late: Math.max(...heard.map((h) => h.late)), twice: Math.max(...heard.map((h) => h.twice)),
-  waited: n(e.room.uneven.waited / e.room.uneven.played * 100, 1), dropped: e.room.uneven.dropped,
+  waited: n(e.room.uneven.waited / e.room.uneven.played * 100, 1), dropped: e.room.uneven.dropped, lost: e.room.uneven.lost,
   statuses: [...new Set(e.friends.flatMap((f) => f.statuses))].join(' '), wall: n((Date.now() - from) / 1000), stopped }));
 for (const [key, list] of [...why].sort((a, b) => b[1].length - a[1].length)) {
   const m = list.map((p) => p.metres).sort((a, b) => a - b);

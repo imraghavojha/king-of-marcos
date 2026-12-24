@@ -26,7 +26,7 @@ def sfx():
         for f, d in e['files']: items.append((id, e, f))
     def one(t):
         id, e, f = t; x = load(f'{SFX}/{f}', mono=not e['stereo']); x = mono(x) if not e['stereo'] else x
-        if not e['loop']: x = tidy(x, not id.startswith(('gun.', 'tail.')))
+        if not e['loop']: x = tidy(x, e['bank'] != 'scene' and not id.startswith(('gun.', 'tail.')))
         long = e['loop'] or len(x) > 3 * SR; kb = (88 if long else 104) if e['stereo'] else (56 if long else 72); return id, e, enc(x, kb), len(x) / SR
     with ThreadPoolExecutor(JOBS) as ex:
         for id, e, data, d in ex.map(one, items): out.setdefault(id, dict(loop=PADL if e['loop'] else 0, v=[]))['v'].append(b.add(data) + [round(d, 3)])

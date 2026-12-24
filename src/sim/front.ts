@@ -3,6 +3,7 @@ import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { counter, unit as U } from './state.ts';
 import { behind } from './pressure.ts';
 import { squadTick } from './squad.ts';
+import { against, called, calledFrom, smokes } from './manner.ts';
 import { hold, HOLD, shelter } from './nerve.ts';
 
 // A host does not queue up to be shot. It stands in a loose mass, 40 to 60 m wide and
@@ -110,11 +111,13 @@ export function frontTick(g: Game) {
       q = p.position;
     if ((s.time + k) % 15 === 0) cast.indoors = g.world.ray(q[0], q[1] + 1.9, q[2], 0, 1, 0, 25) >= 0;
     mindset(g, k, cast);
-    if (squadTick(g, k, attacks)) {
+    // A contingent with a way of its own needs no plan for a few.
+    if (against(k)) delete s.squads[p.id];
+    else if (squadTick(g, k, attacks)) {
       cast.size = size[k];
       continue;
     }
-    const most = p.dragging !== undefined ? 2 : Math.min(8, castSize(g, friends[k]) + Math.round(cast.lean * 4) + (cast.camp > 0.6 ? 1 : 0));
+    const most = p.dragging !== undefined ? 2 : Math.min(8, Math.max(1, castSize(g, friends[k]) + called(k)) + Math.round(cast.lean * (against(k) ? 1 : 4)) + (cast.camp > 0.6 ? 1 : 0));
     // Somebody fell or ran. The others look at him first: 0.8 to 1.5 s, less when they feel strong.
     if (size[k] < cast.size) cast.next = s.time + Math.round((24 + ((s.time * 7 + k * 5) % 22)) * (1 - 0.55 * cast.lean));
     cast.size = size[k];
@@ -180,7 +183,7 @@ function mindset(g: Game, k: number, cast: Cast) {
     }
   }
   // Smoke between him and them, and then they come through it.
-  if (cast.camp > 0.7 && crowd[k] >= 8 && s.time > cast.smoke && s.smoke.length < 28 && !calm) {
+  if (cast.camp > 0.7 && smokes(k) && crowd[k] >= 8 && s.time > cast.smoke && s.smoke.length < 28 && !calm) {
     cast.smoke = s.time + 540;
     let thrown = 0;
     for (let n = 0; n < c.count && thrown < 3; n++) {
@@ -222,7 +225,7 @@ function choose(g: Game, k: number, p: PlayerState, outX: number, outZ: number, 
       u = b.unit[i];
     if (d > FAR || d > cost + 12) break;
     if (c.near[i] !== k || !a.hp[i] || a.cast[i] || a.passive[i] || a.panic[i] || a.hold[i] || a.stun[i] || a.flinch[i] || a.deaf[i] > s.time) continue;
-    if (!inFront(u) || helpers.has(u) || b.engine[i] || a.band[i]) continue;
+    if (!inFront(u) || helpers.has(u) || b.engine[i] || a.band[i] || d > calledFrom(g, i)) continue;
     if (u === U.cavalry && s.casts[p.id].indoors) continue;
     // Not always the nearest, not always from the same side, and the wild ones first.
     const side = (outX * (b.x[i] - p.position[0]) + outZ * (b.z[i] - p.position[2])) / Math.max(1, d);

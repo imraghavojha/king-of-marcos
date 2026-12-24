@@ -1,6 +1,6 @@
 import type { PlayerState, UnitId, Vec3 } from '../../shared/types.ts';
 import { Button } from '../../shared/types.ts';
-import { hurt, wound } from '../combat.ts';
+import { wound } from '../combat.ts';
 import { pose, poses } from '../roles.ts';
 import { escort } from './escort.ts';
 import { body, CHANGE, flat, strikes, type Blow, type Body, type C, type Def } from './basis.ts';
@@ -43,9 +43,12 @@ export const def = (s: Stage): Def => ({
 });
 /** Ticks from the first word of a scene to what it says. On hard he reads faster, never below two seconds. */
 export const SCENE = 75;
-const long = (b: Body) => Math.max(60, Math.round((b.phase ? 66 : SCENE) * (b.g.s.difficulty === 'easy' ? 1.2 : b.g.s.difficulty === 'hard' ? 0.85 : 1)));
+/** The first light that falls on somebody, after the one on the empty mark. */
+const lesson = (b: Body) => b.taught('light') && b.first('light');
+const long = (b: Body) => Math.max(60, Math.round((b.phase ? 66 : SCENE) * (b.g.s.difficulty === 'easy' ? 1.2 : b.g.s.difficulty === 'hard' ? 0.85 : 1) * (lesson(b) ? 1.4 : 1)));
 /** Ticks before the end at which the light stands still. */
 export const STILL = 30;
+const still = (b: Body) => (lesson(b) ? 50 : STILL);
 const LIGHT = 1.7;
 const COMPANY = 'herald/company';
 
@@ -125,12 +128,14 @@ function weight(b: Body, his: boolean) {
   const at = b.place('light'), { g } = b, a = g.s.army, v = a.view;
   b.say('weight');
   for (const p of b.c.players) if (p.health > 0 && !(p.id === b.get('dead', -1) && b.c.tick < b.get('mourns')) && flat(p.position, at) < LIGHT && Math.abs(p.position[1] - at[1]) < 2) {
-    if (b.taught('light')) hurt(g, p, 48, [at[0], at[1] + 6, at[2]], false, true);
+    if (b.taught('light')) b.hurts('light', p, 48, [at[0], at[1] + 6, at[2]]);
     b.set('hit', 1);
   }
   for (let i = 0; i < v.count; i++) if (i !== b.i && a.hp[i] > 0 && Math.hypot(v.x[i] - at[0], v.z[i] - at[2]) < LIGHT && Math.abs(v.y[i] - at[1]) < 2) wound(g, i, 170, [0, 0, 0], 'crush');
   // Not a bullet, and nothing his staff can turn.
   if (his && flat(b.at, at) < LIGHT) strikes(b.c, 'herald');
+  // The one on the empty mark is the rule. The first one on somebody is the lesson.
+  if (b.taught('light')) b.shown('light');
   b.teach('light');
 }
 
@@ -155,7 +160,7 @@ function begins(b: Body, s: Stage) {
   }
   else if (scene === 'army' && b.c.alive(COMPANY) > 1 + on.length) scene = 'light';
   // Not while somebody is in a net: then he has something to look at himself.
-  if (p && b.spared(p)) return void b.set('next', b.c.tick + 15);
+  if (b.respite || (p && b.spared(p))) return void b.set('next', b.c.tick + 15);
   b.del('walks');
   b.mark('scene');
   b.set('what', SCENES.indexOf(scene));
@@ -172,16 +177,17 @@ function begins(b: Body, s: Stage) {
   }
   if (p) b.chose(p);
   b.say('writes/' + scene);
+  if (scene === 'light' && lesson(b)) b.announce('light');
 }
 /** The light follows whoever it is about, and stands still for the last second. */
 function light(b: Body, s: Stage, left: number) {
   const p = b.c.players.find((q) => q.id === b.get('last', -1) && upon(s, q));
   if (!p || !b.taught('light')) return;
   b.aims(p);
-  if (left > STILL) {
+  if (left > still(b)) {
     const at = b.place('light'), k = Math.min(1, 0.16);
     b.put('light', [at[0] + (p.position[0] - at[0]) * k, p.position[1], at[2] + (p.position[2] - at[2]) * k]);
-  } else if (left === STILL) {
+  } else if (left === still(b)) {
     b.put('stood', p.position);
     const habit = b.get('habit/' + p.id);
     // From the second phase on it is already where you usually go. It shows: the light jumps there.
