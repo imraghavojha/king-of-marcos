@@ -32,7 +32,7 @@ try {
   const errors = [];
   const sit = async (who) => {
     const context = await browser.newContext({ viewport: { width: 960, height: 540 }, permissions: ['clipboard-read', 'clipboard-write'] });
-    await context.addInitScript(() => { if (!localStorage.getItem('kom-settings')) localStorage.setItem('kom-settings', JSON.stringify({ tier: 'low' })); });
+    await context.addInitScript(() => { if (location.protocol === 'http:' && !localStorage.getItem('kom-settings')) localStorage.setItem('kom-settings', JSON.stringify({ tier: 'low' })); });
     const page = await context.newPage();
     page.on('pageerror', (e) => errors.push(`${who}: ${e}`));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(`${who}: ${m.text()}`); });

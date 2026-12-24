@@ -38,7 +38,8 @@ export class Steps {
   tripped = false;
   /** Metres more that he puts up with before he steps, once it has gone quiet. */
   patience = 0;
-  private wait = 0; private homing = false;
+  /** Which foot he favours this time when both would do. */
+  private side = 0; private wait = 0; private homing = false;
   size = 1;
 
   /** From the places the animation has the feet in. */
@@ -50,7 +51,7 @@ export class Steps {
     for (const f of this.feet) if (!f.planted) this.go(f, f.hx, f.hz, f.hyaw, 0.2, 0.03, null, f.hy + 1);
   }
   /** The harder the push the sooner the foot: the leg is dragged along before he has thought of it. */
-  startle(speed = 1) { if (this.out < 0.02) this.wait = Math.max(0.06, REACT - Math.max(0, speed - 1.2) * 0.04); }
+  startle(speed = 1, chance = 0.5) { if (this.out < 0.02) this.wait = Math.max(0.05, REACT - Math.max(0, speed - 1.2) * 0.04 + (chance - 0.5) * 0.07); this.side = chance < 0.5 ? 0.09 : -0.09; }
   get moving() { return this.feet[0].at < 1 || this.feet[1].at < 1; }
 
   private go(f: Foot, x: number, z: number, yaw: number, took: number, high: number, ground: Ground | null, max: number) {
@@ -92,10 +93,10 @@ export class Steps {
       let best = this.feet[0], score = -1e9;
       for (let i = 0; i < 2; i++) {
         const f = this.feet[i], o = this.feet[1 - i], side = i ? 1 : -1, across = ((tx - o.x) * rightX + (tz - o.z) * rightZ) * side, behind = (o.x - f.x) * dx + (o.z - f.z) * dz;
-        const s = Math.max(-0.15, Math.min(0.12, across)) * 2.6 + Math.max(-0.6, Math.min(0.6, behind)) - o.bad * 0.35; if (s > score) { score = s; best = f; }
+        const s = Math.max(-0.15, Math.min(0.12, across)) * 2.6 + Math.max(-0.6, Math.min(0.6, behind)) - o.bad * 0.35 + side * this.side; if (s > score) { score = s; best = f; }
       }
       const i = best === L ? 0 : 1; this.beside(i, tx, tz, yaw, keen);
-      this.go(best, this.ax, this.az, best.yaw + turn(yaw - best.yaw) * 0.8, took, 0.06 + 0.07 * Math.min(1, this.along), ground, floor + 0.5); this.count++;
+      this.go(best, this.ax, this.az, best.yaw + turn(yaw - best.yaw) * 0.8, took, (0.06 + 0.07 * Math.min(1, this.along)) * (1 - 0.7 * best.bad), ground, floor + 0.5); this.count++;
     } else if (speed < 0.3 && Math.hypot(cx - wx, cz - wz) < 0.16) {
       // Quiet again: the feet go home, one after the other.
       let f = L, far_ = 0; for (const g of this.feet) { const d = Math.hypot(g.hx - g.x, g.hz - g.z) + Math.abs(turn(g.hyaw - g.yaw)) * 0.18; if (d > far_) { far_ = d; f = g; } }

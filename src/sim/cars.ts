@@ -31,13 +31,12 @@ const BODY = 0.31,
   AHEAD = 0.3;
 const eighth = (n: number) => Math.round(n * 8) / 8;
 
-const bumps = new WeakMap<Game, Map<number, number>>();
 /** Share of its speed this car has lost to somebody on foot in the last tick. 1: he is wedged in front of it. */
-export const bump = (g: Game, v: VehicleState) => bumps.get(g)?.get(v.id) ?? 0;
+export const bump = (g: Game, v: VehicleState) => g.s.bumps.find((b) => b[0] === v.id)?.[1] ?? 0;
 function pays(g: Game, v: VehicleState, share: number) {
-  let map = bumps.get(g);
-  if (!map) bumps.set(g, (map = new Map()));
-  map.set(v.id, Math.max(map.get(v.id) ?? 0, share));
+  const was = g.s.bumps.find((b) => b[0] === v.id);
+  if (was) was[1] = Math.max(was[1], share);
+  else g.s.bumps.push([v.id, share]);
 }
 /** Somebody or something else has him already, or he cannot be touched where he is. */
 function away(g: Game, p: PlayerState) {
@@ -53,7 +52,7 @@ function away(g: Game, p: PlayerState) {
 export function meetCars(g: Game) {
   const s = g.s,
     w = g.world;
-  bumps.get(g)?.clear();
+  s.bumps.length = 0;
   for (const p of s.players) {
     const pushed = `car/push/${p.id}`;
     // Usually herd.ts has done it. Before the fight begins nobody else does.
@@ -88,7 +87,10 @@ export function meetCars(g: Game) {
         // Out to the side he is on.
         sx = -fz * right,
         sz = fx * right,
-        head = front < speed / 30 + 0.2 || front < flank,
+        // The steps of a driver on a bad line come in bunches, and then the car goes several in one tick.
+        [px, pz] = s.carsWere[v.id] ?? v.position,
+        went = (v.position[0] - px) * fx + (v.position[2] - pz) * fz,
+        head = front < Math.max(speed / 30, went < 5 ? went : 0) + 0.2 || front < flank,
         own = Math.max(0, p.velocity[0] * fx + p.velocity[2] * fz),
         blow = head ? speed - (p.floored ? 0 : own) : speed * GRAZE,
         clear = (p.motion?.ticks && (p.motion.action === 'dive' || p.motion.action === 'roll')) || p.stance === 'air',
@@ -148,6 +150,7 @@ export function meetCars(g: Game) {
     s.counters[`${pushed}/x`] = x;
     s.counters[`${pushed}/z`] = z;
   }
+  if (cars.on) for (const v of s.vehicles) s.carsWere[v.id] = [v.position[0], v.position[2]];
 }
 function hit(g: Game, v: VehicleState, p: PlayerState, blow: number, to: Vec3, out: Vec3, at: Vec3) {
   const s = g.s,
