@@ -2,7 +2,7 @@ import { anim as A, counter, unit as U } from '../state.ts';
 import { spawn } from '../army.ts';
 import { ignite } from '../combat.ts';
 import { dissolve, registerPlan, type Band, type Plan } from '../bands.ts';
-import { carry, down, face, flanked, front, gathered, line, off, reached, spot, step, target, type Front } from './ground.ts';
+import { SHUT, behind, abreast, carry, down, face, flanked, front, gathered, line, off, reached, spot, step, target, patient, sees, type Front } from './ground.ts';
 
 // Two men hammer, others hold shields before them. When two wooden walls stand, crossbows shoot from behind them, and
 // the next pair goes up nearer. Nothing flies before that: the hammering is the warning. Whoever gets to the hammers
@@ -58,11 +58,15 @@ const engineers: Plan<State> = {
       p = c.player.position,
       to = target(c, s);
     if (!to || (s.stuck > 48 && !s.built)) {
-      c.enter('loose');
+      c.enter('apart');
       return dissolve(g, c.data, false);
     }
     if (s.works.some(([i, id]) => v.id[i] !== id || !(a.hp[i] > 0))) s.lost = true;
-    s.loose = !s.built && c.phase !== 'build' && !gathered(c, s);
+    // They work out of his sight as well, and what stands is not left.
+    if (s.built || c.phase === 'build') {
+      s.loose = false;
+      s.hid = sees(g, s.x, s.y, s.z, c.player) ? 0 : 5;
+    } else s.loose = !gathered(c, s);
     if (s.loose) return;
     s.beside = s.built && flanked(g, s, 7) ? s.beside + 1 : 0;
     if (c.phase === 'form') {
@@ -73,6 +77,7 @@ const engineers: Plan<State> = {
     if (c.phase === 'go') {
       face(s, p[0], p[2], 0.12);
       const left = off(s, to[0], to[2]) - (post(c) ? (c.goal === 'burn' ? 2.5 : 0.5) : s.built < 2 ? FAR : FAR - NEARER);
+      if (left > 0.3 && s.stuck < 24 && !abreast(c, s, 'cover', s.built ? 0.2 : 0.6)) return;
       if (left > 0.3 && s.stuck < 24) s.stuck = step(g, s, to[0], to[2], Math.min(0.3, left)) ? 0 : s.stuck + 1;
       else if (s.built < MOST) {
         reached(c, s, to);
@@ -133,7 +138,7 @@ const engineers: Plan<State> = {
     if (c.phase === 'volley' && c.age > VOLLEY) c.enter('open');
     else if (c.phase === 'open' && c.age > OPEN) c.enter('wait');
     else if ((c.phase === 'wait' || c.phase === 'burn') && c.age > PAUSE) {
-      if (c.in('bow').length && s.volleys <= s.built / 2 && off(s, p[0], p[2]) < 30) {
+      if (c.in('bow').length && s.volleys <= s.built / 2 && off(s, p[0], p[2]) < 30 && !s.hid) {
         s.volleys++;
         c.enter('volley');
       } else if (s.built < MOST) c.enter('go');
@@ -142,33 +147,45 @@ const engineers: Plan<State> = {
   },
   place(c, i, s, out) {
     if (s.loose) return false;
-    const at = c.phase === 'build',
+    const v = c.g.s.army.view,
+      at = c.phase === 'build',
       out_ = c.phase === 'volley' || c.phase === 'open';
     out.yaw = s.yaw;
     out.pace = 3;
+    const [right, row] = behind([...line(c, s, 'hammer'), ...line(c, s, 'bow')].indexOf(i), c.in('cover').length);
     if (c.is(i, 'hammer')) {
-      const n = line(c, s, 'hammer').indexOf(i);
+      const n = line(c, s, 'hammer').indexOf(i),
+        own = line(c, s, 'cover')[n];
       if (at) {
         // Behind the wood, one at each end.
         const [x, z] = site(c, s);
-        out.x = x + Math.cos(s.yaw) * (n ? 0.5 : -0.5) + Math.sin(s.yaw) * 0.65;
-        out.z = z - Math.sin(s.yaw) * (n ? 0.5 : -0.5) + Math.cos(s.yaw) * 0.65;
-        if (Math.hypot(out.x - c.g.s.army.view.x[i], out.z - c.g.s.army.view.z[i]) < 0.8) out.anim = A.operate;
-      } else [out.x, out.z] = s.built ? spot(s, n ? 1.7 : -1.7, -0.6) : c.in('cover').length > 1 ? spot(s, n ? 0.4 : -0.4, -0.6) : spot(s, 0, n ? -1.3 : -0.5);
+        out.x = x + Math.cos(s.yaw) * (n ? 0.45 : -0.45) + Math.sin(s.yaw) * 0.6;
+        out.z = z - Math.sin(s.yaw) * (n ? 0.45 : -0.45) + Math.cos(s.yaw) * 0.6;
+        const there = Math.hypot(out.x - v.x[i], out.z - v.z[i]) < 0.8;
+        if (there) out.anim = A.operate;
+        // Until then he keeps behind his own shield, wherever that is by now. Not if nobody is looking, and not for
+        // ever: a wall may stand where the shield wants to go.
+        else if (own !== undefined && !s.hid && c.age < 180 && Math.hypot(v.x[own] - v.x[i], v.z[own] - v.z[i]) < 3) {
+          out.x = v.x[own] + Math.sin(s.yaw) * 1.25;
+          out.z = v.z[own] + Math.cos(s.yaw) * 1.25;
+        }
+      } else [out.x, out.z] = s.built ? spot(s, n ? 1.7 : -1.7, -0.6) : spot(s, right, -0.15 - row * 0.8);
     } else if (c.is(i, 'bow')) {
       const men = line(c, s, 'bow'),
         n = men.indexOf(i) - (men.length - 1) / 2;
       // They come up into the gap to shoot, and go back again.
-      [out.x, out.z] = spot(s, n * 0.8, out_ ? 0.8 : -1.8);
+      [out.x, out.z] = spot(s, out_ ? n * 0.8 : s.built ? n * 0.8 : right, out_ ? 0.8 : s.built ? -1.8 : -0.15 - row * 0.8);
       out.anim = c.g.s.army.delay[i] ? A.reload : A.kneel;
     } else {
       const men = line(c, s, 'cover'),
         n = men.indexOf(i) - (men.length - 1) / 2;
       if (at) {
-        const [x, z] = site(c, s);
-        out.x = x + Math.cos(s.yaw) * n * 0.85 - Math.sin(s.yaw) * 0.7;
-        out.z = z - Math.sin(s.yaw) * n * 0.85 - Math.cos(s.yaw) * 0.7;
-      } else [out.x, out.z] = spot(s, out_ && s.built ? (n < 0 ? -1.9 : 1.9) + n * 0.4 : n * 0.8, s.built ? 0.2 : 0.6);
+        const [x, z] = site(c, s),
+          // Two of them right before the two with the hammers.
+          wide = n < 0 || (!n && men.length > 1) ? (n < -0.6 ? -0.45 : n ? n * 0.9 : 0.45) : n > 0.6 ? 1.13 : n * 0.9;
+        out.x = x + Math.cos(s.yaw) * wide - Math.sin(s.yaw) * 0.7;
+        out.z = z - Math.sin(s.yaw) * wide - Math.cos(s.yaw) * 0.7;
+      } else [out.x, out.z] = spot(s, out_ && s.built ? (n < 0 ? -1.9 : 1.9) + n * 0.4 : n * SHUT, s.built ? 0.2 : 0.6);
       if (c.g.s.army.view.shield[i]) out.anim = A.shieldWall;
     }
   },
@@ -178,4 +195,4 @@ const engineers: Plan<State> = {
       : c.is(i, 'cover') && c.g.s.army.view.unit[i] !== U.pavise && c.far(i) < 3.6,
   broken: (c, s) => s.lost || s.beside > 9 || c.men.length < s.of * 0.45 || down(c, c.in('hammer')) > 1,
 };
-registerPlan(engineers);
+registerPlan(patient(engineers));

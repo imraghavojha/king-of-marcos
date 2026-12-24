@@ -8,7 +8,7 @@ import { stairs, toHers } from './houses.ts';
 import { lines } from './lines.ts';
 import { DOME } from './places.ts';
 import { ALONG, aside, drop, fallen, FLOOR, HUNG, LANDS, pieces as ringPieces, planks, RADIUS, WIDE } from './ring.ts';
-import { flat, say, stopped } from './trial.ts';
+import { brought, flat, say, stopped } from './trial.ts';
 
 // The big moment. docs/SETPIECES.md says what it is for, PLAN.md where it sits in the evening.
 //
@@ -199,8 +199,8 @@ function inHall(c: C, p: P) {
   return onBridge(p) || y > -26 && y < -10 && flat(p.position, HUNG) < (y > -23 ? 9 : 6) && !host(c).world.covered(x, y + 1.4, z, HUNG[0], Math.max(-22.8, Math.min(y + 1.6, -13)), HUNG[2]);
 }
 
-/** Sets somebody down somewhere, as if a friend had them by the collar. */
-function haul(c: C, p: P, at: Vec3) {
+/** Sets somebody down somewhere, as if a friend had them by the collar, with their face to what matters there. */
+function haul(c: C, p: P, at: Vec3, to: Vec3 = HUNG) {
   const g = host(c), seat = g.s.vehicles.find((v) => v.occupants.includes(p.id));
   if (seat) seat.occupants.splice(seat.occupants.indexOf(p.id), 1);
   p.position = [...at];
@@ -211,6 +211,7 @@ function haul(c: C, p: P, at: Vec3) {
   p.netTicks = 0;
   delete p.stunt;
   p.motion = newMotion();
+  brought(c, p, to);
   c.act({ signal: 'moment/hauled' });
 }
 /** Behind it, with the mast, the street and the dome in front of them. */
@@ -420,7 +421,7 @@ function roofs(c: C, t: number) {
   if (all.some((p) => p.health > 0 && inDrum(p))) mark(c, 'mo/drum');
   if (!there && !late) return;
   mark(c, 'mo/in');
-  all.forEach((p, i) => { if (!onBridge(p)) haul(c, p, toWorld(BEFORE, spot(i))); });
+  all.forEach((p, i) => { if (!onBridge(p)) haul(c, p, toWorld(BEFORE, spot(i)), toWorld(BEFORE, STANDS)); });
 }
 /** On the planks, her star in front of them, forty candles under them, and thirteen metres of nothing under those. */
 function inside(c: C) {
@@ -442,7 +443,7 @@ function inside(c: C) {
     if (p.health > 0 && !p.stunt && Math.abs(x) > END && Math.abs(x) < END + 0.8 && Math.abs(z) < WIDE + 0.3 && y > -0.6 && y < 1.5) {
       p.position = toWorld(now, [Math.sign(x) * END, Math.max(0.05, y), z]);
       p.velocity = [0, Math.max(0, p.velocity[1]), 0];
-    } else if (p.health <= 0 || (!p.stunt && (Math.abs(x) > 3.5 || Math.abs(z) > WIDE + 0.9 || y < -1.6 || y > 2.6))) haul(c, p, toWorld(now, spot(i)));
+    } else if (p.health <= 0 || (!p.stunt && (Math.abs(x) > 3.5 || Math.abs(z) > WIDE + 0.9 || y < -1.6 || y > 2.6))) haul(c, p, toWorld(now, spot(i)), toWorld(now, STANDS));
   });
   if (down > LANDS + 2) over(c);
 }

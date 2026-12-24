@@ -53,6 +53,44 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
 | office/cables | Jumper cables off their hook in the office. |
 | film/title | The engine dies. One rider. The host. The title. |
 
+### Life
+
+Ten small situations, `content/missions/01-quiet-hours/life.ts`, drawn by `src/client/stage/missions/01-life.ts`. `life/<id>` is sent whenever the thing is used, `life/<id>/spoiled` once, when a noise or somebody too close has ended it.
+
+| Signal | What happens |
+|---|---|
+| life/car | The key: a car 14 m further on blinks and sounds for five seconds. Three men go there. |
+| life/car/answers | The same, sent from where that car stands. |
+| life/car/chirps | One has leaned on a car. It blinks and sounds three times. |
+| life/car/spoiled | The three run. |
+| life/sleeper/stirs | The sleeper on the stairs moves. Somebody in socks stands still. |
+| life/sleeper/spoiled | He wakes and runs. A door shuts. |
+| life/monitor | A voice out of the pram downstairs. He goes to look and rocks it. |
+| life/monitor/speaks | The same, sent from the pram. |
+| life/door/open | Somebody holds the door. |
+| life/door/shut | It has been let go and falls shut. |
+| life/door/wedged | It is jammed and stays open. |
+| life/door/through | They have carried her out. |
+| life/door/spoiled | A shot. The door shuts from inside. |
+| life/chalk | The four strokes beside their own door are wiped off. |
+| life/chalk/again | There are five. |
+| life/star | The switch on the battery. |
+| life/star/off | The tree of lights goes out. |
+| life/star/on | It goes on again. |
+| life/star/spoiled | The three before it run. |
+| life/fire | Somebody eats from the pot. |
+| life/pot | A shot into the pot. |
+| life/fire/spoiled | A hole in the pot, steam, the fire is out. |
+| life/ice/falls | A handful of ice falls into a helmet. |
+| life/ice | All of it falls. |
+| life/ice/spoiled | The two run. |
+| life/nurse | She gives you a bandage. |
+| life/nurse/spoiled | He stands in front of her, then both run. |
+| life/lamp/trips | The lamp in the east lot goes on for six seconds. |
+| life/lamp | Somebody has turned it. |
+| life/bulb | A shot into the lamp. |
+| life/lamp/spoiled | It is dark, and nobody lives there any more. |
+
 ## 02 · Toll Road
 
 Made of acts, see its PLAN.md and NOTES.md. Everything lasting is drawn from the act, the props, or a signal that late joiners are told as well.
@@ -68,7 +106,19 @@ Made of acts, see its PLAN.md and NOTES.md. Everything lasting is drawn from the
 | sign/horn | A car horn under the burger sign. Repeats. |
 | bar | The rail across the dining room door. |
 | bar/off | It falls. |
-| people/out | Eleven people run for their cars. |
+| people/met | Somebody has come in to them. The rail is off, they stay inside. |
+| host/recall | A horn on the bridge. Whoever was after the players goes back there. |
+| horn/stuck | The car at the far end of the other queue. In use its horn sticks for 14 s, with all four lights. `cars/horns` every two seconds meanwhile. |
+| ines/window | The window of the one car with somebody in it. |
+| ines/seen | One of the men in the queue has seen a player. |
+| ines/open, car/alarm | She has opened. Her alarm goes off until she is home, 40 s at most. |
+| ines/afoot, ines/in/N | She walks; she sits in vehicle N. |
+| ines/home | She is back with the others. |
+| sign/dark | The lamp at the sign is off from here on. |
+| cart/moves, cart/there | The hand cart with the batteries: somebody has the shafts; it stands between the two cars. Prop `cart/pull`. |
+| fit/one, fit/two | The open hoods. Nine seconds of work each. |
+| battery/one, battery/two | It is in, the engine turns, the hood is shut. |
+| people/out | Eleven people run for their cars, once both of them start. |
 | load/doors, load/chest, load/gas | Three heaps by the scale, offered while a truck stands there. The signal: this one was taken. The prop then travels with its car. |
 | load/opened | Somebody hurt or out of ammunition stands at the tailgate, and there is something for them. |
 | gate/fires | Fires behind the gate, seen through the gaps. |
@@ -221,7 +271,15 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | camp/silence | Nobody is there any more. |
 | home/search | Two riders come back, a lantern each. |
 | light/taken | They lift the sign off the car and ride away with it, lit. |
+| light/dead | Nobody has carried the sign off. It goes out by itself on the empty car, for good. |
 | home/past | They are gone. |
+| wash/sleeps | The wash has come to the end of its programme. Brushes, pumps and every lamp but a small red one go off. |
+| call/her | Her van drives past on the road, east to west, without lights, after the wrong lamp. |
+| cart/rattle | The army cart rolls, every 1.5 s while it does. Prop `handcart`: its `position` is where the cart is, and stays so after it is used. |
+| soap/up | He with the soap in his eyes stands up and takes the front end. |
+| late/looks | Two who are late have heard it and look round, 4.4 s. |
+| late/seen | They have seen whose hands are on it. |
+| call/lit | The cart stands on the plate. Everything in the wash comes on at once: lamps, pumps, brushes, sign. The brightest thing in the whole mission. `now/awake` after that. |
 | home/seen | They have seen somebody. |
 | home/lights | Two lights side by side. After 6.5 s they are further apart than on any car. |
 | horn | From far away. |
@@ -249,6 +307,7 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | plug | The plug of the sign, behind the car. |
 | keys | Her keys on the hook by the counter, 1.4 s. |
 | push | The back of her van. It moves with it. |
+| handcart | An army cart behind the wash. It is pulled to the brushes, alone or together. Its `position` is where it is. |
 | spill | The same pot, with a bullet. |
 | cooler/knack | Up, and then turn. The bolt gives 5 s sooner, for whoever has listened to the speaker. |
 | life/<id>/off | Shots, or the roof: whoever was busy here runs. `<id>` is speaker, bowls, glow, letter, nets, leave, car, tooth, stew, tins, doors or shirts. |
@@ -512,24 +571,24 @@ Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
 | life/blot | Where the hand was not steady. |
 | life/bet | The barrel with the slate. |
 | odds/bet | Somebody has put something on himself. One of them writes, the other cheers. |
-| odds/won | They cheer, and something is thrown over. |
+| odds/won | They cheer, and put something to heal beside the barrel. |
 | odds/lost | They cheer too. |
 | odds/spilt | The slate is in the grass. |
 | life/girth | The saddle rack. |
 | girth/loose | One strap is on the ground. |
 | girth/caught | He has seen it. He ties it double. |
 | girth/runs | The groom runs. |
-| girth/slips | The first rider falls off at the charge. |
+| girth/slips | The first rider falls off on his way from the door to the gate. |
 | life/tape | The trainer's table. |
 | tape/asks | He asks whoever has stayed to sit down. |
 | tape/done | He has done it. |
-| tape/bottle | He throws a bottle over the lists. |
+| tape/bottle | He puts a bottle down outside the lists, by the gate to the cells. |
 | tape/over | He is under the table. |
 | life/bow | The two in the passage. |
 | waltz/seen | They look at a wall. |
 | waltz/foot | One has stepped on the other's foot. |
 | waltz/bowed | Somebody has bowed to them, and they bow. |
-| waltz/salutes | Two squires come into the ring and salute. |
+| waltz/salutes | Two squires stop outside the gate and salute. |
 | life/lamp | The usher's lamp. |
 | count/again | He looks at his clicker from the beginning. |
 | count/one | A click, for whoever has gone through. |
@@ -896,16 +955,35 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | drum/beat | One beat of the drum in the middle of the bed. The files shift their weight. |
 | bed/crush | Nobody down here can lift his arms. Shoulders, breath, iron. |
 | bed/breaks | A company's cloth goes down. Its thirty men look for it, and run. |
-| wedge0 | An oak wedge with a rag round it, beaten into the west end of the dam. |
-| wedge1 | An oak wedge with a rag round it, beaten into the east end of the dam. |
+| wedge0 | An oak wedge with a rag round it in the west end of the dam. Somebody has sawn half way through it. |
+| wedge1 | A brace as long as a car in the east end, with a chain from its ring to a bus. |
+| wedge2 | The king post in the middle, two collars on it, and three men. |
+| watch/leans | The man with the lamp leans over the parapet. The light is on the pin below him. |
+| watch/calls | He has seen somebody, and shouts. |
+| life/watch/stare | The man with the lamp has heard something, and holds it higher. |
+| life/watch/over | He is no longer on his round. He fights. |
+| life/gang/stare | The three at the king post look at somebody who comes too near without a timber. |
+| life/gang/glance | Something gave way at one of the ends. They look there, and then they work faster. |
+| life/gang/gone | The post is out. They stare at the place where it was. |
+| life/gang/over | They have understood, and fight. |
+| plank | A pile of timber on the east bank. Whoever takes one has it on the shoulder. |
+| plank/up/<player> | That player has a timber on the shoulder. |
+| plank/down/<player> | Not any more. |
+| post/hold | The men at the post make room for somebody with a timber. |
+| tow/taut | The chain between the bus and the brace is tight. The wheels spin. |
+| tow/out | The brace comes out and bounces over the lawn behind the bus. |
 | wedge/out | The wedge jumps out and falls into the mud. |
 | dam | Nothing by itself. It is active while the dam stands. |
 | dam/jet0 | A jet as thick as an arm shoots out where the west wedge was. |
 | dam/jet1 | A jet as thick as an arm shoots out where the east wedge was. |
-| dam/jet2 | The river comes through where the pin was, a little more every second. |
+| dam/jet2 | A jet as thick as an arm shoots out where the king post was. |
+| dam/mended2 | The crew has a new king post in. The jet stops. |
+| dam/burst | The river comes through where the pin was, a little more every second. |
 | dam/mended0 | The crew has driven the west wedge back in. The jet stops. |
 | dam/mended1 | The crew has driven the east wedge back in. The jet stops. |
 | drum/stops | The drum stops. Every man in the bed turns round. |
+| bigDrum | The big drum on the war wagon, and nobody at it. |
+| drum/turns | The last ranks have turned round and walk towards whoever beats it, and past. |
 | horn | They have seen it. |
 | bed/near | The first of them are at the foot of the dam. |
 | band/bank/step-out | Two crossbows step out from behind the tall shield on the bank. 1.2 s until they shoot. |
@@ -938,6 +1016,34 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | hand/ramp | The ranger has somebody by the wrist at the torn end of the ramp. |
 | wave/after | The river runs at its usual height, brown, with everything they had. |
 | moment/lookback | From the bank: the pool, half a bridge, and an army going by. |
+| lake/rises | The river has stopped going away, and comes up over the lawn. 32 s. |
+| lake/bolt | A crossbow from the roof of the shed. The bolt stands in the door. |
+| save/table | A man in all of his iron kneels on a picnic table that floats. Nine seconds, the longest. All eight work the same way: a hand over the side, within reach of the boat. |
+| save/rice | The gardener up on a lamp post with a tub of wild rice. The tub goes first. |
+| save/post | Two men on one lamp post. The lower one holds the upper one's boots. |
+| save/roof | A crossbowman on the ridge of the hire shed, with one bolt. |
+| save/drum | A sergeant in the big drum. It turns. |
+| save/horse | A saddled horse at the end of the footbridge, up to her belly. She does not get in, she swims behind the boat. |
+| save/bus | Four men on the roof of the bus that drifts by. The driver among them. |
+| save/chair | The angler on his door, at the very end, when it goes the wrong way. |
+| lake/aboard/<place> | They are in the boat now. The horse is on a rope behind it. |
+| lake/ashore/<place> | They get out on the grass. |
+| lake/ours | The men on the timber bridge have seen the boat, and want it. |
+| lake/fouls | The propeller stops. A tent is round it. |
+| lake/tent | The end of the tent, at the stern. |
+| lake/free | It is out, and the boat goes again. |
+| lake/horn | A bus horn from upstream, long. |
+| lake/jump | The men on the timber bridge jump on the roof of the bus, one after the other. |
+| lake/vests | A man in a life jacket wades out to three who hold on to planks, and brings in the first. |
+| lake/deep | They look at somebody's legs, and stand up. |
+| lake/queue | Five men stand in line at the window of the hire shed. |
+| lake/tube | Tubes and a flask on the counter. |
+| lake/pushy | Everybody in the line looks at whoever did not wait. |
+| lake/kayak | Two men back to back in one kayak. It turns. |
+| lake/push | The kayak, near enough to be pushed. |
+| lake/pushed | It goes straight, for the first time. |
+| lake/jam | Far down the river the bus hits whatever holds the water. A blow, then wood. |
+| lake/gone | The lake has run out. Mud, and everything that floated lies in it. |
 | storm/eases | The rain thins and the far bank comes back into view. |
 | river/sound | The ordinary sound of the river returns. |
 | rope/bank | The river is free. Missions after this one remember it. |
@@ -947,6 +1053,7 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | life/candles | Four candles in half bottles before four spades. They burn straight. |
 | life/boat | A bark boat as long as a hand, with a candle. It moves to the nearest one. |
 | life/vest | The last life jacket, on a hook. |
+| life/vest/on/<player> | This one has it on. |
 | life/bucket | A bucket beside pulled-up wild rice. Two plants more in the tub. |
 | life/cup | Something hot in the cup of a flask, on a cooler. |
 | life/saw | The bow saw in the west wedge goes on where somebody stopped. |
@@ -1490,6 +1597,7 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | snow/second | There is a smaller one beside it. |
 | snow/third | There are three of them. |
 | snow/knocked | The helmet lies in the snow. |
+| snow/trodden | Somebody has come through the snowman in a hurry. 2.5 s later he is what is left of him. |
 | snowman | The snowman, for whoever wants to put the helmet straight himself. |
 | helmet | The helmet on it, for whoever wants to shoot at something. |
 | chalk/n | On the wall beside the n-th bar somebody writes C + M + B, one line after the other. |
@@ -1578,6 +1686,12 @@ What happens on a car is heard from inside it: close, dull, through the roof. Wh
 | life/dog | The dog by the street, to be used on foot. |
 | life/jury | The bucket of shells beside the jury, to be used on foot. |
 | life/guard | The first aid box of the guard with the red disc, to be used on foot. |
+| life/smith | Prop: the tool chest beside his brazier. |
+| life/mare | Prop: her saddlebag. It moves with her, and can be used only while she stands. |
+| life/drum | Prop: a kettle drum on its side. It moves. |
+| life/joust | Prop: the door of a car with a lance through it. |
+| life/kite | Prop: the rope of a kite. |
+| life/light | Prop: batteries beside an open car. |
 | life/shrine/coin | A coin falls into a parking meter, and a small bell answers. |
 | life/shrine/over | The red flag comes up behind the glass. A click. |
 | life/shrine/used | Somebody has turned the handle: it buzzes, and four men are on their knees. Can repeat. |
@@ -1600,6 +1714,31 @@ What happens on a car is heard from inside it: close, dull, through the roof. Wh
 | life/guard/ducks | A shot. She is down beside her stick. |
 | life/guard/jumps | You have driven at her. |
 | life/guard/used | A first aid box is opened. |
+| life/smith/hiss | A nail goes into a tyre: a hammer, then air for two seconds. Four times in 88 s. |
+| life/smith/misses | You have gone past, and he has hit something else. A clang and a shout, behind you. |
+| life/smith/used | A tool chest is emptied over your engine. |
+| life/smith/spoiled | A hammer is dropped. He runs. |
+| life/mare/runs | A horse falls into a gallop beside you. Hooves on grass until `life/mare/stands`. |
+| life/mare/stands | She has stopped. A snort. |
+| life/mare/used | A buckle. |
+| life/mare/spoiled | She screams, and is gone. |
+| life/drum/rolls | It has got away from them: a barrel of thunder, seven seconds, down the slope. |
+| life/drum/slips/<n> | The same because of you, from n ninths of the slope. No sound of its own: `rolls` follows. |
+| life/drum/helped/<n> | Four hands more. It goes up. |
+| life/drum/beats | Three slow strokes, from the top. Can repeat. |
+| life/drum/ducks | Two students are behind a drum. |
+| life/drum/hit | A car hits a kettle drum. One stroke, and it bounces. |
+| life/joust/chirps | A hoarse car alarm, once. |
+| life/joust/alarm | All of it, nine seconds. |
+| life/joust/used | It is quiet. |
+| life/joust/shot | It holds one tone for six seconds, lower and lower. |
+| life/kite/lifts | Wet cloth fills with wind, and somebody loses the ground. |
+| life/kite/pulls | The same, twice as high, because you went past. |
+| life/kite/used | You hold on with him. |
+| life/kite/free | A rope runs through two hands, and a big cloth flaps away. |
+| life/light/swaps | Two clamps, off and on. A string of bulbs hums. |
+| life/light/used | One battery more, and it stays on. |
+| life/light/ducks | A shot: it goes out. |
 
 ## 12 · Quiet Floor
 
@@ -1823,6 +1962,19 @@ Made of acts, see its NOTES.md. The gun's direction is the place of the inactive
 | life/wedge/rests | The barrel has come to rest on the powder wagons. A long groan of wood, until then. |
 | life/aim/shot | One shot of an old rifle, a flash and smoke. Somebody falls over. Nobody else is woken by it. |
 
+**In front of the gun** (`way.ts`). The men and what they point at are the simulation's; `14-way.ts` draws the chalk line and the match.
+
+| Signal | What it is |
+|---|---|
+| way/hush | The barrel moves, and everybody stops and points to the place before it. Once |
+| way/on | Somebody stands in the barrel's line, and they watch |
+| way/off | Nobody does any more, or a shot has fallen |
+| way/arm | The master's arm goes down with the match, 1.3 s. Everybody covers their ears. Comes twice |
+| way/dud | The first match has gone out |
+| way/lights | The second one has not. `gun/lit` follows in the next tick, `gun/fired` 2.2 s later |
+
+Wanted as sound: a crowd that falls silent at `way/hush`, cheers at `way/on`, holds its breath at `way/arm` and laughs at `way/dud`; a match that hisses out.
+
 ## 15 · Open Gym
 
 Made of acts, see its NOTES.md. Where the herd is follows from `herd/go` and the way it took, see herd.ts.
@@ -1969,7 +2121,7 @@ Also `assault/front`, `assault/north`, `assault/south`, `friends/1` to `3` (they
 
 | Cue or prop | What it is |
 |---|---|
-| life/`<id>` | Prop, use. Active only while there is something to do: `shirts`, `laces`, `english`, `relief`, `lesson`, `chess`, `receipts`, `birds`, `dog`, `phones` |
+| life/`<id>` | Prop, use. Active only while there is something to do and somebody stands within 7 m: `shirts`, `laces`, `english`, `relief`, `lesson`, `chess`, `receipts`, `birds`, `dog`, `phones` |
 | life/lesson/2 | The second free chair |
 | life/`<id>`/used | Somebody has lent a hand. For `chess` once for each move |
 | life/`<id>`/spoiled | A shot beside it, or worse. For `shirts` 9 s, `laces`, `receipts` and `dog` 14 s, `phones` 9 s, then it goes on. For the others it is over |

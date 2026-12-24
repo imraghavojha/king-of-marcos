@@ -2,6 +2,7 @@
 //   node --experimental-strip-types --no-warnings src/client/characters/motion/bench/today.ts            the game as it is here
 //   ... today.ts /tmp/copy        another copy of the game, for example one with the hooks in it, see hooks/try.sh
 //   ... today.ts . --only run,stairs --trace run:2:2.3
+import { deal } from './asked.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -40,7 +41,7 @@ export const floorOf = (scene: Scene) => (x: number, z: number, y: number) => sc
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), root = args[0] && !args[0].startsWith('--') ? args[0] : HERE, opt = (k: string) => { const i = args.indexOf(k); return i < 0 ? '' : args[i + 1]; }, only = opt('--only').split(',').filter(Boolean), [traced, from, to] = opt('--trace').split(':');
   const { make, names } = await animator(root), clock = { ms: 0, frames: 0 }, all: Verdict[] = [], rows = Object.entries(SCENES).filter(([k]) => !only.length || only.includes(k)).map(([name, scene]) => {
-    const film = shoot(make(), scene, clock), floor = floorOf(scene), v = judge(film, floor); all.push(v);
+    deal(); const film = shoot(make(), scene, clock), floor = floorOf(scene), v = judge(film, floor); all.push(v);
     if (name === traced) film.soles.forEach((s, f) => { const t = f * film.dt; if (t >= +from && t <= +to) console.log(t.toFixed(3), 'body', film.body[f][2].toFixed(3), 'hip', film.joints[f][1].toFixed(3), ...[0, 1, 2, 3].map((p) => `${'LLRR'[p]}${'hbhb'[p]} ${s[p * 3].toFixed(3)},${((s[p * 3 + 1] - floor(s[p * 3], s[p * 3 + 2], film.body[f][1])) * 100).toFixed(1)},${s[p * 3 + 2].toFixed(3)}`)); });
     return row(name, v, names);
   });

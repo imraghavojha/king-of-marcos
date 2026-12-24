@@ -14,7 +14,7 @@ const over = (c: C, key: string) => c.counters[key + '/over'] !== undefined;
 const spoiled = (c: C, group: string, at: Vec3) => (hurt(c, group) && mark(c, group + '/fight')) || bang(c, at, 34) || !!caught(c, at, 8) || since(c, 'stopped') > 1;
 
 // ---- 1. Relics. Whoever has come sixty miles for a hanging wants to take something holy home with them.
-export const RUG: Vec3 = [-212, -24.4, 679.4];
+export const RUG: Vec3 = [-206.2, -24.65, 678.8];
 /** How many he has on the rug, and how long he needs to sell one. */
 export const RELICS = 7, SALE = 34;
 export const sold = (c: C) => Math.min(RELICS - 1, c.counters['relic/sold'] ?? 0);
@@ -57,7 +57,7 @@ function boots(c: C) {
 }
 
 // ---- 3. Knots. Somebody has to know how many of them there are.
-export const COUNTER: Vec3 = [-221.6, -25.6, 727.4], COURSE: Vec3[] = [COUNTER, [-232, -25.6, 731], [-262, -25, 727]];
+export const COUNTER: Vec3 = [-221.6, -26.4, 727.4], COURSE: Vec3[] = [COUNTER, [-232, -26.6, 731], [-256, -26.5, 728]];
 export const KNOTS = 24;
 /** Knots in her string: one every two seconds, and none while somebody looks at her hands. */
 export const knots = (c: C) => Math.min(KNOTS, Math.floor((c.counters['knot/n'] ?? 0) / 60));
