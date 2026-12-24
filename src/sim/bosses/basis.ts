@@ -415,13 +415,15 @@ function suffer(b: Body) {
   };
   const front = !struck && def.ward !== undefined && !b.open && !b.end && !b.changing && !blast && b.get('unwarded') === 0;
   if (front) {
+    // Slung over the back, for a ride away from everybody: then it is there, and nothing in front.
+    const way = v.yaw[i] + (b.get('slung') ? Math.PI : 0);
     // A knife leaves no direction behind. Its owner stands somewhere.
     const from = hits.length
-      ? hits.map((h) => facing(v.yaw[i], h.impulse))
-      : [facing(v.yaw[i], [v.x[i] - (b.pick(3)?.position[0] ?? v.x[i]), 0, v.z[i] - (b.pick(3)?.position[2] ?? v.z[i])])];
+      ? hits.map((h) => facing(way, h.impulse))
+      : [facing(way, [v.x[i] - (b.pick(3)?.position[0] ?? v.x[i]), 0, v.z[i] - (b.pick(3)?.position[2] ?? v.z[i])])];
     const turned = from.filter((f) => f > def.ward!).length;
     // Sparks, not blood.
-    for (const h of hits) if (facing(v.yaw[i], h.impulse) > def.ward!) h.armor = 'deflect';
+    for (const h of hits) if (facing(way, h.impulse) > def.ward!) h.armor = 'deflect';
     if (turned) {
       hp = last - (last - hp) * (1 - turned / from.length);
       if (b.since('wardAt') > 12) {

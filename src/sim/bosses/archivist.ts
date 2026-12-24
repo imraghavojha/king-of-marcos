@@ -10,6 +10,9 @@ import { body, CHANGE, flat, type Blow, type Body, type C, type Def } from './ba
 //   asks     he is afraid, and asks who is there. Now a sound is what he needs: walk up to him so that he can hear it, weapon down.
 // Before his chest he carries the catalogue, bound in iron, on that chain. A shot from the front stops in it, and tells him where you are.
 // Whoever makes him turn round, or lets him strike at nothing, has his back.
+// The place: he knows the shelves and nobody else does. Hurt, he goes in between them, to where nobody sees him, and has to be found again: by the
+// chain, by the tap, and by the lamps, which go out where he passes. Shelves stop lead for a while. His staff breaks them as well, so every
+// blow that misses leaves less to hide behind, for him and for you.
 // Taught before: something falls where nobody stands, and everybody hears what he does to it.
 
 export interface Library {
@@ -21,6 +24,10 @@ export interface Library {
   book: Vec3;
   /** Where he waits for an answer. */
   desk: Vec3;
+  /** Places between shelves with a way out on two sides. Hurt, he goes to one that nobody can see. None: he only runs on along his round. */
+  nooks?: readonly Vec3[];
+  /** Lamps, as props of the mission. He has no use for them, and puts out each one he passes. */
+  lamps?: readonly { id: string; at: Vec3 }[];
   /** Is it carpet here? Default yes: it is a library. */
   carpet?(at: Vec3): boolean;
   /** The lesson begins when somebody is on his floor. False: later. */
@@ -75,6 +82,48 @@ export function hears(b: Body, all: Sound[]): Sound[] {
     .sort((p, q) => q.reach - flat(q.at, at) - (p.reach - flat(p.at, at)));
 }
 
+// ---- The place
+/** The nook in which nobody sees him, and the furthest from everybody. He knows the way in the dark. */
+function hides(b: Body, l: Library) {
+  let best = -Infinity, to: Vec3 | undefined;
+  for (const n of l.nooks ?? []) {
+    let worth = -flat(n, b.at) * 0.4;
+    for (const p of b.standing()) worth += Math.min(24, flat(n, p.position)) - (b.g.world.covered(p.position[0], p.position[1] + 1.5, p.position[2], n[0], n[1] + 1.2, n[2]) ? 0 : 40);
+    if (flat(n, b.at) > 6 && worth > best) [best, to] = [worth, n];
+  }
+  if (!to) return;
+  b.put('nook', to);
+  b.mark('hides');
+  // The book goes over his shoulder on its chain. Now it is his back that nothing gets through, and his chest is free.
+  b.set('slung', 1);
+  b.say('slings');
+}
+/** On his way there, without a sound. True while that is all he does. */
+const HIDING = 330;
+function away(b: Body): boolean {
+  if (!b.has('hides')) return false;
+  if (!b.go(b.place('nook'), 4.6, 0.7) && b.since('hides') < HIDING) return true;
+  b.del('hides');
+  b.set('slung', 0);
+  b.say('gone');
+  return false;
+}
+/** The staff comes down on a shelf as well. Two blows, or one and a few bullets, and there is a hole in the row. */
+function smashes(b: Body) {
+  const { g } = b, at = b.place('blow');
+  for (const i of [...g.world.around(at[0], at[2], 1.3)]) {
+    const p = g.world.boxes[i].panel;
+    if (!p.furnishing || g.world.boxes[i].owner !== i || Math.abs(p.center[1] - at[1]) > 2 || g.world.hp[i] <= 0) continue;
+    if (g.world.damage(g, i, 80, [0, -2, 0], [at[0], at[1] + 1, at[2]])) b.say('shelf');
+  }
+}
+function snuffs(b: Body, l: Library) {
+  for (const { id, at } of l.lamps ?? []) if (flat(at, b.at) < 2.4 && b.c.prop(id)?.active) {
+    b.c.act({ setProp: id, active: false });
+    b.say('dark');
+  }
+}
+
 /** He goes there and feels for it with the staff. */
 function seek(b: Body, s: Pick<Sound, 'at' | 'who' | 'kind'>) {
   // Only the first sound makes him stop and lift his head. After that he follows it while he walks.
@@ -96,7 +145,10 @@ function fooled(b: Body) {
 function hunt(b: Body, now: Sound[], pace: number): boolean {
   const at = b.at, was = b.busy, hit: PlayerState[] = [];
   if (b.blow(hit)) {
-    if (was && b.since('blowAt') === b.tell(STAFF) && !hit.length) b.set('missed', 1);
+    if (was && b.since('blowAt') === b.get('long')) {
+      smashes(b);
+      if (!hit.length) b.set('missed', 1);
+    }
     return true;
   }
   if (was) {
@@ -288,13 +340,16 @@ export function archivist(c: C, l: Library) {
     return;
   }
   const all = sounds(b, l);
+  if (b.phase || b.wounds) snuffs(b, l);
   if (b.changing) {
     // He cries out, and then he is between the shelves.
     b.del('goes');
-    b.go(l.way[(b.get('n') + 3) % l.way.length], 4.2);
+    if (l.nooks && b.since('hurtAt') < 2) hides(b, l);
+    if (!away(b)) b.go(l.way[(b.get('n') + 3) % l.way.length], 4.2);
     if (b.since('hurtAt') === CHANGE - 1 && b.phase < 2) b.enter(b.phase + 1);
     return;
   }
+  if (away(b)) return;
   if (b.phase === 0) rounds(b, l, all);
   else if (b.phase === 1) listens(b, l, all);
   else asks(b, l, all);
