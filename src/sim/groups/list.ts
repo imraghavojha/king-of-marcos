@@ -52,5 +52,14 @@ export const list: readonly Card[] = [
     needs: { range: [6, 13], wide: [2.4, 6], land: ['street', 'yard', 'room'], drop: 1.6 },
     answers: ['stay out of the open while the hook turns', 'shoot the man with the rope when he steps out from behind the shields', 'cut the rope or pull a friend back', 'alone: tear at it, five quick pulls'],
   },
+  {
+    id: 'archersFoot', title: 'Archers and infantry',
+    does: 'Arrows forbid the place you stand in while the others come and take it.',
+    units: (p, d) => men(['longbowman', 3 + (p > 2 ? 1 : 0)], ['levy', 3 + p + more(d)], ['manAtArms', p > 1 ? 2 : 1]),
+    goals: ['hold', 'kill'],
+    of: ['household', 'orsola'], danger: 3, lasts: 60, again: 160, sound: 'horn', warning: 105,
+    needs: { range: [22, 45], wide: [3, 8], sky: true, land: ['street', 'yard', 'roof'], drop: 6 },
+    answers: ['move when the first arrow whistles', 'a roof', 'go at the archers while they draw the next arrows from the ground'],
+  },
 ];
 export const card = (id: GroupId) => list.find((c) => c.id === id)!;

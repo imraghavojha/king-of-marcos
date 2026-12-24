@@ -45,3 +45,5 @@ export const ridersFoot = station('riders', 'ridersFoot');
 export const engineers = station('engineers', 'engineers');
 /** The shields part, a man swings a rope. Aside, or something between you and him. Alone on the rope: five quick pulls. */
 export const hookmen = station('hookmen', 'hookmen');
+/** One arrow whistles, their own men step back, two seconds later it rains there. */
+export const archersFoot = station('archers', 'archersFoot');
