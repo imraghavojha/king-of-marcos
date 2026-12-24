@@ -17,6 +17,8 @@ import type { CompiledBuilding, Panel } from '../shared/city.ts';
 import { appendStructures } from './structures.ts';
 export { appendStructures, missionStructures } from './structures.ts';
 import { waterTick } from './water.ts';
+import { installDive } from '../shared/dive.ts';
+import { diveTick, unseen } from './dive.ts';
 import { peopleTick, withdrawReserves } from './roles.ts';
 import { reserves } from './reserves.ts';
 import { direct, hunt, press } from './director.ts';
@@ -139,6 +141,7 @@ export class Game implements Sim {
       this.mission.ladders,
     );
     if (opts.parked) this.world.installParked(opts.parked, this.mission);
+    installDive(this.world, this.mission);
     this.s = initial(config.seed, Math.max(0, Math.min(opts.capacity ?? LIMIT, LIMIT)), this.world.hp);
     this.s.difficulty = config.difficulty ?? 'regular';
     this.world.hiddenHp = this.s.hiddenHp;
@@ -389,6 +392,7 @@ export class Game implements Sim {
     const before = s.players.map((p) => ({ id: p.id, seat: p.vehicle, at: [...(p.vehicle === null ? p : s.vehicles[p.vehicle]).position] as Vec3 }));
     beginPieces(this);
     for (let i = 0; i < s.players.length; i++) playerTick(this, i);
+    if (this.world.dive) diveTick(this);
     heaveTick(this);
     while (s.falls.length && s.falls[0].at <= s.time) {
       const fall = s.falls.shift()!;
@@ -400,11 +404,13 @@ export class Game implements Sim {
     errandTick(this);
     if (s.props.length)
       for (const car of s.vehicles) if (Math.abs(car.speed) > 3) this.runtime.interact(car.position, 'vehicle');
-    hazards(this);
+    unseen(this, 1, hazards);
     mapTick(this);
     if (!s.openingHold) {
-      specialistTick(this);
-      armyTick(this);
+      unseen(this, 0, (g) => {
+        specialistTick(g);
+        armyTick(g);
+      });
       stayAboard(this);
     }
     leaveLanes(this);

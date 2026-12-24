@@ -378,6 +378,12 @@ export interface Mission {
   heroSets?: import('../shared/city.ts').HeroSets;
   /** Ground that moves, lips to hang from, lines to climb, squeeze through or be swept along. */
   course?: import('../shared/course.ts').CourseDef;
+  /** Where one can go under water. See DIVING.md. */
+  dive?: readonly Area[];
+  /** Boxes in which the water stands at a level of its own: air to breathe, a dry room. Only with `dive`. */
+  pockets?: readonly import('../shared/dive.ts').Pocket[];
+  /** Seconds of air. Default 14. */
+  breath?: number;
   structures?: readonly import('../shared/city.ts').CompiledBuilding[];
   id: string;
   start: Vec3;

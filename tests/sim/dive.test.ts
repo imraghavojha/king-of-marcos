@@ -1,0 +1,152 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { breathOf, depthAt, installDive, type Diving, type Pocket } from '../../src/shared/dive.ts';
+import { newMotion, stepMovement } from '../../src/shared/movement.ts';
+import { Button as B, type InputFrame, type PlayerState, type Vec3 } from '../../src/shared/types.ts';
+import { Game } from '../../src/sim/index.ts';
+import type { Mission } from '../../src/sim/mission.ts';
+import { World } from '../../src/sim/world.ts';
+import { arena, building, config, wall } from './arenas.ts';
+import type { Panel } from '../../src/shared/city.ts';
+
+// A lake 10 m deep over the flat ground of the arena: one large box of water. A course of blocks and walls stands in it.
+const LEVEL = 10;
+const lake: Pocket = { id: 'lake', at: [0, 7, 0], half: [60, 9, 60], level: LEVEL };
+const all = { center: [0, 5, 0] as Vec3, radius: 50 };
+const water = (more: Diving = {}): Diving => ({ dive: [all], ...more, pockets: [lake, ...(more.pockets ?? [])] });
+const world = (more: Diving = {}, ...panels: Panel[]) => { const w = new World(panels.length ? [building(...panels)] : []); installDive(w, water(more)); return w; };
+const diver = (position: Vec3, more: Partial<PlayerState> = {}): PlayerState => ({
+  id: 0, character: 'raghav', position, velocity: [0, 0, 0], yaw: 0, pitch: 0, stance: 'stand', health: 100, weapon: 'pistol', ammo: 15, reserve: 30,
+  reloading: false, aiming: false, vehicle: null, ackSeq: 0, motion: newMotion(), ...more,
+});
+const keys = (more: Partial<InputFrame> = {}): InputFrame => ({ seq: 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0, ...more });
+const swim = (p: PlayerState, w: World, ticks: number, more: Partial<InputFrame> = {}, each?: (p: PlayerState) => void) => { for (let t = 0; t < ticks; t++) { p = stepMovement(p, keys(more), w); each?.(p); } return p; };
+const speed = (p: PlayerState) => Math.hypot(...p.velocity);
+
+test('crouch takes a swimmer down, jump brings him up, and letting go lets him rise slowly', () => {
+  const w = world();
+  let p = swim(diver([0, LEVEL - 1.24, 0]), w, 5);
+  assert.ok(p.swimming && !p.under);
+  p = swim(p, w, 60, { buttons: B.crouch });
+  assert.ok(p.under && p.swimming, JSON.stringify(p));
+  assert.ok(p.position[1] < LEVEL - 4.5 && p.position[1] > LEVEL - 7, String(p.position));
+  const [, y] = p.position;
+  p = swim(p, w, 60);
+  assert.ok(p.under && Math.abs(p.velocity[1] - 0.5) < 0.02 && p.position[1] > y, String(p.velocity));
+  p = swim(p, w, 90, { buttons: B.jump });
+  assert.ok(!p.under && p.swimming && Math.abs(p.position[1] - (LEVEL - 1.24)) < 0.05, JSON.stringify(p));
+});
+
+test('forward is where he looks, in all three directions, at 2.4 and 3.4 metres a second', () => {
+  const w = world(), start = () => diver([0, 5, 0], { under: true, swimming: true });
+  for (const [buttons, wanted] of [[0, 2.4], [B.sprint, 3.4]]) for (const pitch of [0, 0.6, -0.6]) for (const yaw of [0, 1, 4]) {
+    const p = swim(start(), w, 30, { moveY: 1, pitch, yaw, buttons });
+    assert.ok(Math.abs(speed(p) - wanted) < 0.02, `${speed(p)} not ${wanted}`);
+    const look = [-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];
+    assert.ok(look.every((v, i) => Math.abs(p.velocity[i] / speed(p) - v) < 0.01), String(p.velocity));
+  }
+  // Two keys at once are no faster than one.
+  assert.ok(speed(swim(start(), w, 20, { moveY: 1, moveX: 1, buttons: B.jump })) < 2.41);
+});
+
+test('nobody goes under outside the area, and whoever leaves it below comes up', () => {
+  const w = world({ dive: [{ center: [0, 5, 0], radius: 10 }] });
+  let p = swim(diver([20, LEVEL - 1.24, 0]), w, 60, { buttons: B.crouch });
+  assert.ok(!p.under && p.position[1] > LEVEL - 1.3);
+  p = swim(diver([0, 4, 0], { under: true }), w, 400, { moveY: 1 });
+  assert.ok(!p.under && p.position[1] > LEVEL - 1.3 && p.position[2] < -10, String(p.position));
+});
+
+test('never through the ground, a wall, a ceiling or a block, from any side', () => {
+  // A room of brick from 3 to 6 m, open to nobody. And he is at sea outside it and inside it.
+  const shell = (x: number, z: number, half: Vec3) => wall([x, 4.5, z], half);
+  const w = world({}, shell(0, -3, [3, 1.5, 0.15]), shell(0, 3, [3, 1.5, 0.15]), shell(-3, 0, [0.15, 1.5, 3]), shell(3, 0, [0.15, 1.5, 3]),
+    wall([0, 6.1, 0], [3.2, 0.15, 3.2], { kind: 'slab' as never }), wall([0, 2.9, 0], [3.2, 0.15, 3.2], { kind: 'slab' as never }));
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 40; k++) {
+    let p = diver([0, 4.2, 0], { under: true });
+    for (let leg = 0; leg < 12; leg++) p = swim(p, w, 20, { moveY: rnd() * 2 - 0.6, moveX: rnd() * 2 - 1, yaw: rnd() * 7, pitch: rnd() * 2.6 - 1.3, buttons: [0, B.jump, B.crouch, B.sprint][Math.floor(rnd() * 4)] },
+      (q) => assert.ok(Math.abs(q.position[0]) < 2.6 && Math.abs(q.position[2]) < 2.6 && q.position[1] > 2.95 && q.position[1] < 5.2, `out of the room: ${q.position}`));
+    p = diver([Math.cos(k) * 7, 5, Math.sin(k) * 7], { under: true });
+    // Straight at it from outside, from above and from below.
+    swim(p, w, 200, { moveY: 1, buttons: B.sprint, yaw: Math.atan2(p.position[0], p.position[2]) + rnd() * 0.4, pitch: rnd() * 0.8 - 0.4 },
+      (q) => { assert.ok(!(Math.abs(q.position[0]) < 2.8 && Math.abs(q.position[2]) < 2.8 && q.position[1] > 2.9 && q.position[1] < 5.9), `in the room: ${q.position}`); assert.ok(q.position[1] >= 0); });
+  }
+  // The bed.
+  assert.equal(swim(diver([20, 3, 0], { under: true }), w, 120, { buttons: B.crouch }).position[1], 0);
+});
+
+test('a jetty is climbed from the water', () => {
+  const w = world({}, wall([0, LEVEL - 0.2, -4], [3, 0.5, 2], { kind: 'slab' as never }));
+  let p = swim(diver([0, LEVEL - 1.24, -1.4]), w, 5), press = 0;
+  for (let t = 0; t < 40 && p.position[2] > -2.4; t++) p = stepMovement(p, keys({ moveY: 1, buttons: press++ % 10 === 0 ? B.jump : 0 }), w);
+  assert.ok(!p.swimming && p.position[1] > LEVEL + 0.25, JSON.stringify(p.position));
+});
+
+const lakeside = (m: Partial<Mission> = {}, n = 1) => {
+  const g = new Game(config(5, n), { mission: arena({ start: [0, LEVEL - 1.24, 0], ...water(m as Diving), ...m, pockets: water(m as Diving).pockets }) });
+  let seq = 0;
+  const go = (ticks: number, more: Partial<InputFrame> = {}, who = 0) => { for (let t = 0; t < ticks; t++) { g.input(who, keys({ ...more, seq: ++seq })); g.tick(); } return g.s.players[who]; };
+  return { g, go };
+};
+
+test('air lasts 14 seconds, comes back in one and a half, and without it he loses ten a second', () => {
+  const { g, go } = lakeside();
+  let p = go(30, { buttons: B.crouch }), ticks = 0;
+  assert.ok(p.under);
+  while (g.s.players[0].health === 100 && ticks < 900) { go(1, { buttons: B.crouch }); ticks++; }
+  assert.ok(Math.abs(ticks - (14 * 30 - 25)) < 30, `${ticks} ticks until it hurts`);
+  const at = g.s.players[0].health;
+  p = go(60, { buttons: B.crouch });
+  assert.ok(Math.abs(at - p.health - 20) <= 5, `${at - p.health} in two seconds`);
+  for (ticks = 0; g.s.players[0].under && ticks < 300; ticks++) go(1, { buttons: B.jump });
+  const low = breathOf(g.s.players[0]);
+  assert.ok(low < 0.05, String(low));
+  p = go(44);
+  assert.ok(breathOf(p) > 0.9, String(breathOf(p)));
+  p = go(5);
+  assert.equal(p.air, undefined);
+  const { health } = p;
+  assert.equal(go(30).health >= health, true);
+});
+
+test('a mission gives him more air or less', () => {
+  const { go } = lakeside({ breath: 5 });
+  let ticks = 0, p = go(1, { buttons: B.crouch });
+  while (p.health === 100 && ticks < 900) { p = go(1, { buttons: B.crouch }); ticks++; }
+  assert.ok(ticks > 4.5 * 30 && ticks < 6.2 * 30, String(ticks));
+});
+
+test('a bell of air: he comes up in it, breathes, and goes down again', () => {
+  // A pocket whose water stands at 4 m, under a roof, in a lake 10 m deep. He can come from below.
+  const bell: Pocket = { id: 'bell', at: [0, 4.75, 0], half: [2, 2.25, 2], level: 4 };
+  const w = world({ pockets: [bell] }, wall([0, 7.15, 0], [2.4, 0.15, 2.4], { kind: 'slab' as never }));
+  let p = swim(diver([0, 1, 0], { under: true, air: 60 }), w, 60, { buttons: B.jump });
+  assert.ok(!p.under && Math.abs(p.position[1] - 2.76) < 0.05, JSON.stringify(p));
+  p = swim(p, w, 60);
+  assert.equal(p.air, undefined);
+  assert.ok(depthAt(w, 0, p.position[1] + 1.6, 0) < 0);
+  p = swim(p, w, 40, { buttons: B.crouch });
+  assert.ok(p.under && p.position[1] < 1.5, String(p.position));
+  // Beside the bell the lake is as deep as ever.
+  assert.ok(Math.abs(depthAt(w, 5, 5, 0) - 5) < 1e-9);
+});
+
+test('a dry room on the bed of the lake: he walks in it, and swims out through the hatch', () => {
+  // Walls round a floor at 2 m, a hatch in its middle. The water stands at the floor.
+  const slab = (x: number, z: number, half: Vec3, y = 1.85) => wall([x, y, z], half, { kind: 'slab' as never });
+  const room: Pocket = { id: 'room', at: [0, 2.65, 0], half: [4, 2.15, 4], level: 1.9 };
+  const w = world({ pockets: [room] }, slab(-2.75, 0, [1.5, 0.15, 4.2]), slab(2.75, 0, [1.5, 0.15, 4.2]), slab(0, -2.75, [1.25, 0.15, 1.5]), slab(0, 2.75, [1.25, 0.15, 1.5]),
+    slab(0, 0, [4.2, 0.15, 4.2], 5), wall([0, 3.5, -4.1], [4.2, 1.5, 0.12]), wall([0, 3.5, 4.1], [4.2, 1.5, 0.12]), wall([-4.1, 3.5, 0], [0.12, 1.5, 4.2]), wall([4.1, 3.5, 0], [0.12, 1.5, 4.2]));
+  let p = swim(diver([2.5, 2, 0]), w, 30);
+  assert.ok(!p.swimming && !p.under && Math.abs(p.position[1] - 2) < 0.02, JSON.stringify(p));
+  p = swim(p, w, 20, { moveX: 1 });
+  assert.ok(!p.swimming && p.position[0] > 3, String(p.position));
+  assert.equal(p.air, undefined);
+});
+
+test('two machines that begin alike stay alike', () => {
+  const w = world({}, wall([0, 4, -4], [3, 4, 0.2])), run = () => { let p = diver([0, 9, 0]); for (let t = 0; t < 400; t++) p = stepMovement(p, keys({ moveY: Math.sin(t / 9), moveX: Math.cos(t / 17), yaw: t / 40, pitch: Math.sin(t / 23), buttons: t % 90 < 40 ? B.crouch : t % 90 < 60 ? B.jump : B.sprint }), w); return JSON.stringify(p); };
+  assert.equal(run(), run());
+});
