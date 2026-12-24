@@ -103,6 +103,8 @@ export class Body {
       const found = this.w.under ? route(this.w, p, to, near, 40_000, 4, false, undefined, ((1 - breathOf(s.players[i], { breath: this.w.under.full / 30 })) * this.w.under.full) / 30) : route(this.w, p, to, near, ...this.learnt(p, lost));
       // Whoever found no way looks further the next time. At a wall he would otherwise plan to stand where he stands, for ever.
       if (!found.reached) this.wider *= 4;
+      // And if a step he failed at is on the only way there is, he has to try it again.
+      if (!found.reached && this.wider > 12) this.no = [];
       // No way through: thinking again at once gives the same answer. Try with the legs for a while.
       this.patience = found.reached ? 75 : Math.min(600, this.patience * 2);
       this.points = found.points; this.at = 1; this.planned = t; this.to = [...to]; this.course = course;
@@ -358,6 +360,7 @@ export function seeker(g: Game, seed: number, { fight = true, rush = false, smoo
   const bodies = [0, 1, 2, 3].map((i) => { const b = new Body(g.world, seed + 101 * i); b.smooth = smooth; return b; }), tried = new Map<string, number>();
   let goal = '', since = 0, idle = 0, closest = Infinity, closer = 0, busy = 0, plan: { key: string; at: Vec3; shoot: boolean; until: number } | null = null, drives = [0, 1, 2, 3].map(() => ({ at: [0, 0, 0] as Vec3, since: 0 }));
   /** Whoever has got out of a car that would not go does not get into the same one again at once. */
+  const knocks = [0, 1, 2, 3].map(() => ({ car: -1, times: 0, at: 0 }));
   const dead = [0, 1, 2, 3].map(() => ({ car: -1, until: 0 })), wont = (i: number, car: { id: number } | undefined, t: number) => car?.id === dead[i].car && t < dead[i].until && t > dead[i].until - 700;
   return {
     /** Ticks spent at the goal with nothing left to do. */
@@ -418,6 +421,13 @@ export function seeker(g: Game, seed: number, { fight = true, rush = false, smoo
       else if (boards && (plan?.key.startsWith('car') || (away > 40 && age > 60))) f.buttons |= body.tap(s, i, 10);
       // Work that wants the key held.
       if (p.use === 'work' && s.tick % 300 > 150) f.buttons |= B.use;
+      // A car that puts him out again as soon as he sits: he walks away after the third time.
+      if (gait.on && p.use === 'drive' && f.buttons & B.use) {
+        const car = [...s.vehicles].sort((a, b) => flat(a.position, p.position) - flat(b.position, p.position))[0], n = knocks[i];
+        if (car && (n.car !== car.id || s.tick - n.at > 150 || s.tick < n.at)) [n.car, n.times] = [car.id, 0];
+        n.at = s.tick;
+        if (car && ++n.times >= 3) { dead[i] = { car: car.id, until: s.tick + 600 }; n.times = 0; }
+      }
       if (foe >= 0) { idle = 0; body.shoot(f, s, i, foe); }
       return f;
     },
