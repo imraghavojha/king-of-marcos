@@ -1,0 +1,11 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts curve 01-quiet-hours --seeds 2 --out /tmp/claude-0/s/774013575848/scratchpad/curves
+
+01-quiet-hours, 1 player, seed 1: 11:46, helped on 3 times
+01-quiet-hours, 1 player, seed 2: 9:03, helped on 2 times
+
+01-quiet-hours
+   4:37 the same fight (in the open, foot), from 4:34 in "armed", 1 of 2 games
+
+Pictures: /tmp/claude-0/s/774013575848/scratchpad/curves

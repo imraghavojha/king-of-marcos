@@ -1,0 +1,11 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts curve 11-last-mile --seeds 2 --out /tmp/claude-0/s/774013575848/scratchpad/curves
+
+11-last-mile, 1 player, seed 1: 14:54, helped on 9 times
+11-last-mile, 1 player, seed 2: 13:32, helped on 5 times
+
+11-last-mile
+   3:40 the same fight (in the open, riders), from 7:44 in "wagons", 1 of 2 games
+
+Pictures: /tmp/claude-0/s/774013575848/scratchpad/curves

@@ -1,0 +1,11 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts curve 14-office-hours --seeds 2 --out /tmp/claude-0/s/774013575848/scratchpad/curves
+
+14-office-hours, 1 player, seed 1: 10:42
+14-office-hours, 1 player, seed 2: 7:51
+
+14-office-hours
+   nothing to complain about
+
+Pictures: /tmp/claude-0/s/774013575848/scratchpad/curves

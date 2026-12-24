@@ -1,0 +1,11 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts curve 16-first-day --seeds 2 --out /tmp/claude-0/s/774013575848/scratchpad/curves
+
+16-first-day, 1 player, seed 1: 16:44, helped on 4 times
+16-first-day, 1 player, seed 2: 9:54, helped on 3 times
+
+16-first-day
+   3:49 the same fight (in the open, foot), from 1:37 in "wall", 1 of 2 games
+
+Pictures: /tmp/claude-0/s/774013575848/scratchpad/curves

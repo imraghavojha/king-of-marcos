@@ -1,0 +1,11 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts curve 07-high-water --seeds 2 --out /tmp/claude-0/s/774013575848/scratchpad/curves
+
+07-high-water, 1 player, seed 1: 4:01, helped on 1 times
+07-high-water, 1 player, seed 2: 5:11, helped on 2 times
+
+07-high-water
+   nothing to complain about
+
+Pictures: /tmp/claude-0/s/774013575848/scratchpad/curves

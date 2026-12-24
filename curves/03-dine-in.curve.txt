@@ -1,0 +1,11 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts curve 03-dine-in --seeds 2 --out /tmp/claude-0/s/774013575848/scratchpad/curves
+
+03-dine-in, 1 player, seed 1: 4:47
+03-dine-in, 1 player, seed 2: 6:11
+
+03-dine-in
+   nothing to complain about
+
+Pictures: /tmp/claude-0/s/774013575848/scratchpad/curves

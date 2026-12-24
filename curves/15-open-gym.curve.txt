@@ -1,0 +1,12 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts curve 15-open-gym --seeds 2 --out /tmp/claude-0/s/774013575848/scratchpad/curves
+
+15-open-gym, 1 player, seed 1: 18:33, helped on 3 times
+15-open-gym, 1 player, seed 2: 9:49, helped on 2 times
+
+15-open-gym
+   5:59 the same fight (in the open, foot), from 1:26 in "field", 1 of 2 games
+   4:44 the same fight (in the open, foot), from 10:28 in "duel", 1 of 2 games
+
+Pictures: /tmp/claude-0/s/774013575848/scratchpad/curves

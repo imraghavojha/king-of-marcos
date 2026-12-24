@@ -1,0 +1,11 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts curve 08-command-performance --seeds 2 --out /tmp/claude-0/s/774013575848/scratchpad/curves
+
+08-command-performance, 1 player, seed 1: 10:04
+08-command-performance, 1 player, seed 2: 8:45
+
+08-command-performance
+   nothing to complain about
+
+Pictures: /tmp/claude-0/s/774013575848/scratchpad/curves

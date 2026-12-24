@@ -1,0 +1,11 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts curve 04-new-year --seeds 2 --out /tmp/claude-0/s/774013575848/scratchpad/curves
+
+04-new-year, 1 player, seed 1: 6:43, helped on 2 times
+04-new-year, 1 player, seed 2: 6:45, helped on 2 times
+
+04-new-year
+   nothing to complain about
+
+Pictures: /tmp/claude-0/s/774013575848/scratchpad/curves

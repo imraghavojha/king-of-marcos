@@ -1,0 +1,11 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts curve 13-bus-loop --seeds 2 --out /tmp/claude-0/s/774013575848/scratchpad/curves
+
+13-bus-loop, 1 player, seed 1: 9:39, helped on 2 times
+13-bus-loop, 1 player, seed 2: 10:25, helped on 3 times
+
+13-bus-loop
+   5:02 the same fight (indoors, foot), from 0:08 in "rain", 1 of 2 games
+
+Pictures: /tmp/claude-0/s/774013575848/scratchpad/curves

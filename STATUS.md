@@ -1,5 +1,5 @@
-state: ready
-step: answers of the army to habits, missions 07 to 10 on 77ac5f7d: 32 of 32 games ran; an answer was seen in 11 of them
+state: working
+step: the shape of all sixteen missions on f295c93c: curves are in curves/, `numbers` is running, the table follows
 
 ## Measured: answers to strong habits on 77ac5f7d
 `balance4/all.txt` (all 32 raw ANSWERS lines, unshortened, with `became`) and `balance4/sum.txt` (the table), from `tools/lab/answers.ts` in a clean checkout after `tools/cloud/setup.sh --no-check`, which fetched the new packs (release cloud-inputs-1224-0802). Seeds 1 and 2, habits still,blast / far,officer / roof,indoors / run,wheels, one player, 12 minutes at most, four at a time.

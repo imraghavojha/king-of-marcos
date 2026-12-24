@@ -1,0 +1,12 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts curve 12-quiet-floor --seeds 2 --out /tmp/claude-0/s/774013575848/scratchpad/curves
+
+12-quiet-floor, 1 player, seed 1: 9:55, helped on 5 times
+12-quiet-floor, 1 player, seed 2: 8:20, helped on 1 times
+
+12-quiet-floor
+   4:38 the same fight (indoors, foot), from 0:56 in "dark", 1 of 2 games
+   3:42 the same fight (indoors, foot), from 0:26 in "quiet", 1 of 2 games
+
+Pictures: /tmp/claude-0/s/774013575848/scratchpad/curves

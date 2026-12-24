@@ -1,0 +1,11 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts curve 10-epiphany --seeds 2 --out /tmp/claude-0/s/774013575848/scratchpad/curves
+
+10-epiphany, 1 player, seed 1: 4:32, helped on 1 times
+10-epiphany, 1 player, seed 2: 3:57, helped on 1 times
+
+10-epiphany
+   nothing to complain about
+
+Pictures: /tmp/claude-0/s/774013575848/scratchpad/curves
