@@ -22,18 +22,34 @@ together have been compiled and have run through `tests/stage/stage.test.ts`. A 
 
 ## The table
 
+### Mission 3, the ride
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `carSign` | The lamp on the roof of the delivery car, dark: a bowl of soup on violet plastic, no word on it | 1.019 × 0.438 × 0.323 | 988 | standing |  | on the roof under its middle, long side x |
+| `carSignLit` | The same, lit; its light on the street comes from the mission | 1.019 × 0.438 × 0.323 | 988 | standing |  | the same |
+| `washBrush` | One upright brush of the car wash in full turn | 1.223 × 2.235 × 1.221 | 1814 | standing | `yaw` | its foot; 0.61 m in reach |
+| `washCurtain` | Strips of cloth that slap the roof | 0.8 × 1.306 × 0.115 | 496 | standing | `pitch` | middle of the bar, 1.28 m hang down |
+| `wetShirt` | A soldier's shirt with a stain that did not come out, on two pegs | 0.575 × 0.802 × 0.099 | 1664 | standing | `pitch` | at the line |
+| `washLine` | The line between two posts, tied at both ends | 2.744 × 0.186 × 0.144 | 1222 | standing |  | in the middle, at the height of the knots, along x; sags 5 cm |
+| `washTub` | Zinc, grey water, foam, a sleeve over the rim | 0.808 × 0.326 × 0.512 | 2396 | standing |  | ground |
+| `cableEnds` | Two halves of a cable that ought to be one; the lamp says which has power | 0.676 × 0.048 × 0.242 | 1272 | the hand |  | where it lies |
+
 ### Mission 7, high water
 
 | thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
 |---|---|---|---|---|---|---|
-| `dropPin` | The pin: a porch post, 1.4 m, with bands, ring and rag | 0.34 × 0.63 × 1.42 | 2152 | standing | comes out towards +z, `roll` while they work | its middle, the end one sees towards +z |
-| `oakWedge` | Oak wedge, 1 m, beaten blunt, with its hammer | 0.679 × 1.303 × 1.023 | 560 | standing | trembles: `roll` | its middle, beaten end towards +z |
+| `dropPin` | The pin: a porch post, 1.4 m, with bands, ring and rag | 0.324 × 0.605 × 1.418 | 2152 | standing | comes out towards +z, `roll` while they work | its middle, the end one sees towards +z |
+| `oakWedge` | Oak wedge, 1 m, beaten blunt, with its hammer | 0.668 × 1.303 × 1.023 | 560 | standing | trembles: `roll` | its middle, beaten end towards +z |
 | `wedgeCrate` | Six smaller ones in a crate | 0.891 × 0.323 × 0.568 | 1920 | standing |  | ground |
-| `lifeJacket` | Orange, three rolls of foam, straps, whistle | 0.5 × 0.62 × 0.4 | 2396 | standing | worn, lies, hangs | middle of the chest, front towards -z |
+| `lifeJacket` | Orange, three rolls of foam, straps, whistle | 0.504 × 0.585 × 0.415 | 2396 | standing | worn, lies, hangs | middle of the chest, front towards -z |
 | `tableRiver` | The river on a board: clay, sand, moss | 1.2 × 0.255 × 0.72 | 3580 | standing | tips over: `roll` | middle of the board; the water comes from -z |
-| `stickDam` | The dam on it, of sticks and mud | 0.56 × 0.15 × 0.07 | 1424 | the hand | falls: `pitch` to 1.45 | its foot: `f.at(river, 0, 0.036)` |
+| `stickDam` | The dam on it, of sticks and mud | 0.541 × 0.132 × 0.077 | 1424 | the hand | falls: `pitch` to 1.45 | its foot: `f.at(river, 0, 0.036)` |
 | `stickPeg` | Whittled peg with red thread; three hold the dam | 0.027 × 0.1 × 0.034 | 348 | the hand | is pulled: `roll` | its foot |
-| `tableWater` | Brown water between the banks | 0.5 × 0.02 × 0.3 | 746 | the hand | rises, runs out | surface |
+| `tableWater` | Brown water between the banks | 0.5 × 0.019 × 0.3 | 746 | the hand | rises, runs out | surface |
+| `damBrace` | A squared beam that leans on the dam, shod with iron, with a ring for a chain | 0.436 × 2.48 × 1.384 | 1780 | standing | trembles: `roll`; is dragged | as `brace` in `river.ts`: same origin, same lean, the ring at 0.23, 0.13, −0.12 |
+| `damPost` | The king post: a trunk with its bark on, collars, struts, a mallet leaning on it | 1.608 × 3.258 × 0.602 | 2758 | standing | gives way: `pitch` | as `kingPost` in `river.ts` |
+| `kayakPaddle` | Two blades that are not from the same paddle | 0.191 × 0.165 × 2.16 | 632 | the hand | `pitch`, `roll` | its middle, along z |
 
 ### Mission 8, theatre
 
@@ -198,4 +214,4 @@ Drawn from scratch; nothing was copied, no picture is stored. Only sizes and how
 - Sky ride: that the lake had one, and that a sculptor in glass fibre had a hand in it ([Texas Highways](https://texashighways.com/culture/the-heyday-of-aquarena-springs/)). No drawing with sizes was found; the measures are those of the piece in `cable.ts`, look and colours are invented.
 - Heron: 0.97 to 1.37 m, wings 1.67 to 2.01 m ([Audubon](https://www.audubon.org/field-guide/bird/great-blue-heron)). Coot: about 0.4 m, white bill with a dark ring, lobed toes ([All About Birds](https://www.allaboutbirds.org/guide/American_Coot/id)).
 - Skiff: flat boats of 14 feet are 1.45 to 1.8 m wide with sides of 0.43 to 0.53 m ([one maker's sheet](https://boats.iboats.com/research/2015-crestliner-boats-cr-1436/1529637.html)); ours is narrower and lower, of wood. Cattails: up to 2.7 m ([Texas A&M](https://aquaplant.tamu.edu/plant-identification/alphabetical-index/cattail/southern-cattail/)).
-- Mission 7: wedge, pin and the dam on the table have the measures that `river.ts` and `NOTES.md` of the mission gave them; no outside source.
+- Mission 7: wedge, pin and the dam on the table have the measures that `river.ts` and `NOTES.md` of the mission gave them; no outside source. The same goes for brace and king post, and for everything of the ride in mission 3: its sizes are those the makeshifts had.
