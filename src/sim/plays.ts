@@ -6,6 +6,7 @@ import { start as onLine } from '../shared/stunts.ts';
 import { inside } from './region.ts';
 import { anim as A, counter } from './state.ts';
 import { hurt, wound } from './combat.ts';
+import { gait } from '../shared/gait.ts';
 import { fit, jolt } from '../shared/stride.ts';
 import { gather } from './legs.ts';
 
@@ -187,8 +188,8 @@ function hold(g: Game, play: PlayState, def: Extract<Play, { kind: 'hold' }>, cr
   const pushing = crew.filter((p) => {
     const f = g.s.kit[g.s.players.indexOf(p)].frame, dx = here[0] - p.position[0], dz = here[2] - p.position[2], d = Math.hypot(dx, dz) || 1;
     if (d > 2 || Math.abs(p.position[1] - pose.p[1]) > 1.5) return false;
-    // Leaning into it, or simply holding use beside it.
-    return !!(f.buttons & B.use) || ((f.moveX * Math.cos(f.yaw) - f.moveY * Math.sin(f.yaw)) * dx + (-f.moveX * Math.sin(f.yaw) - f.moveY * Math.cos(f.yaw)) * dz) / d > 0.4;
+    // Leaning into it, or simply holding use beside it. Every blow moves him a little to the side, and he needs longer to be back.
+    return !!(f.buttons & B.use) || ((f.moveX * Math.cos(f.yaw) - f.moveY * Math.sin(f.yaw)) * dx + (-f.moveX * Math.sin(f.yaw) - f.moveY * Math.cos(f.yaw)) * dz) / d > (gait.on ? 0.15 : 0.4);
   });
   // They reach the door when he does, or six seconds later: he may come from the far end of the room.
   if (!play.own[-1]) {

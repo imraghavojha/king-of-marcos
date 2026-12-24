@@ -75,6 +75,17 @@ export const gearOf: readonly Gear[] = UNITS.map((u) => GEARS[HEAVY[u] ?? 'light
 /** Below this share of his health it can be seen in his legs, and what is left of everything then. */
 export const HURT = 0.4, LIMP = 0.72;
 
+/**
+ * THE THIRD RULE. `fit` is for a chase, where two run side by side. An assault is measured by the gun, and that shoots as fast as ever: men
+ * who need a quarter longer across the open are dead before they arrive. So whoever comes at somebody who does not run from him runs as the
+ * code says, as far as what he wears allows, and `more` of it if he goes by himself: he loses a quarter by starting, stopping and turning,
+ * which used to cost nothing (measured: 60 to 79 % of what he wants). As soon as the other one runs, `fit` holds again. `flees`: how fast he gets away from him.
+ */
+export function storm(v: number, flees: number, gear: Gear, more = 1): number {
+  const by = fit(v);
+  return gait.on && flees <= PACE.walk ? Math.max(by, Math.min(v * more, PACE.sprint * gear.top)) : by;
+}
+
 /** From how far off somebody who goes at `v` has to slow down to stand still, and how fast he may still be with so many metres to go. */
 export const runOut = (v: number, gear: Gear) => (v * v) / (2 * PUSH.brake * gear.brake);
 export const arrive = (metres: number, gear: Gear) => (metres <= 0 ? 0 : Math.sqrt(2 * PUSH.brake * gear.brake * 0.8 * metres));

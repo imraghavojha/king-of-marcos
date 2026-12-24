@@ -34,9 +34,9 @@ import { squadMove, weave } from './squad.ts';
 import { wallTick } from './walls.ts';
 import { campOf, frontTick, holdBack, inFront, leanOf, Mood, narrow } from './front.ts';
 import { breakIn, flank as wayRound, waysTick } from './ways.ts';
-import { fit, heed } from '../shared/stride.ts';
+import { fit, heed, storm } from '../shared/stride.ts';
 import { gait } from '../shared/gait.ts';
-import { carryOn, face, keep, legs, nearing, went } from './legs.ts';
+import { carryOn, face, gear, keep, legs, nearing, went } from './legs.ts';
 
 // HP, pace, reach, telegraph ticks and damage. A new wire id must specify all five.
 const profiles: Record<(typeof UNITS)[number], [number, number, number, number, number]> = {
@@ -80,6 +80,9 @@ const hp = column(0),
 /** Health of each kind of man. */
 export const strength: readonly number[] = hp;
 /** A rider whose band sends him through strikes in passing. His horse does not stop for it. */
+/** Cosine from which on his way is no retreat, and how much faster one runs who goes by himself. See `storm`. */
+const TOWARDS = -0.4,
+  MORE = 1.35;
 function rideOn(g: Game, i: number) {
   const b = g.s.army.view,
     to = bandPlace(g, i);
@@ -689,16 +692,21 @@ export function armyTick(g: Game) {
           a.turnX[i] = x + ((a.aimX[i] - x) / far) * 15;
           a.turnZ[i] = z + ((a.aimZ[i] - z) / far) * 15;
         }
-        a.delay[i] = e
-          ? 130
-          : u === U.netter
-            ? 150
-            : u === U.crossbowman
-              ? 93
-              : ranged
-                ? 67
-                : // A longer warning takes nothing from the fight: he pauses for less.
-                  Math.max(5, (u === U.penitent ? 15 : 29 + (b.look[i] % 14)) - heed());
+        // A longer warning takes nothing from the fight: he pauses for less.
+        a.delay[i] = Math.max(
+          5,
+          (e
+            ? 130
+            : u === U.netter
+              ? 150
+              : u === U.crossbowman
+                ? 93
+                : ranged
+                  ? 67
+                  : u === U.penitent
+                    ? 15
+                    : 29 + (b.look[i] % 14)) - heed(),
+        );
       }
       continue;
     }
@@ -1158,10 +1166,12 @@ export function armyTick(g: Game) {
     const length = Math.max(0.05, Math.sqrt(dx * dx + dz * dz));
     // Beside a car a horse gives what it has. Beside somebody on foot everything is measured by him.
     let gone = p.vehicle !== null && u === U.cavalry ? pace : fit(pace);
+    const away = ((q[0] - x) * p.velocity[0] + (q[2] - z) * p.velocity[2]) / Math.max(0.1, d);
+    if (gait.on && !panic && u !== U.cavalry && dx * (q[0] - x) + dz * (q[2] - z) > TOWARDS * length * d) gone = storm(pace, away, gear(a, i), lined || place ? 1 : MORE);
     if (gait.on && gone && !e && !a.detour[i]) {
       // He slows down before he is there: at a spot of his own, or within arm's reach of somebody who may be running from him.
       if (place || own || lined || sheltering || hiding || waiting || (mood >= 0 && mood !== Mood.come)) gone = nearing(g, i, gone, length);
-      else if (!ranged && !panic && d < 12) gone = Math.min(gone, Math.max(0, ((q[0] - x) * p.velocity[0] + (q[2] - z) * p.velocity[2]) / Math.max(0.1, d)) + nearing(g, i, gone, d - r * 0.79) + 0.4);
+      else if (!ranged && !panic && d < 12) gone = Math.min(gone, Math.max(0, away) + nearing(g, i, gone, d - r * 0.79) + 0.4);
     }
     c.avoid(a, i, x, z, place || (own && b.flags[i] >> 5 === 6) ? 0.72 : mood >= 0 ? 1.35 : 0.86);
     // At a jammed corner an adjacent rank can cancel every step of a
