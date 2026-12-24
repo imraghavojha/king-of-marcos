@@ -12,7 +12,7 @@ import { carried, handling, type DrivingState, type Impact, type Shove, type Veh
  * its name; tests and the lab ask with KOM_CAR=2. Before it goes online this becomes a constant: both sides have to agree.
  */
 const asked = globalThis as { location?: { search?: string }; name?: string; process?: { env?: Record<string, string | undefined> } };
-export const car = { on: !(/[?&]car=1\b/.test(`${asked.location?.search ?? ''}${typeof asked.name === 'string' ? asked.name : ''}`) || asked.process?.env?.KOM_CAR === '1') };
+export const car = { on: /[?&]car=2\b/.test(`${asked.location?.search ?? ''}${typeof asked.name === 'string' ? asked.name : ''}`) || asked.process?.env?.KOM_CAR === '2' };
 export const hasTyres = (kind: VehicleId) => car.on && CARS[kind] !== undefined;
 
 const PARTS = 4, STEP = 1 / 30, dt = STEP / PARTS, G = 9.81, PERSON = 80, CARGO = 25, CARGO_AT = FIELDS.findIndex(([name]) => name === 'cargo');
