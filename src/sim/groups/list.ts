@@ -25,5 +25,14 @@ export const list: readonly Card[] = [
     needs: { range: [8, 40], wide: [2.4, 7], land: ['street', 'yard', 'room'], drop: 3 },
     answers: ['the two big shields in the middle hide the drummer. At every roll they part: kill him and most of them leave', 'the officer steps out to point: hurt him and let him run, and they run with him', 'go round them', 'a blast among them'],
   },
+  {
+    id: 'ridersFoot', title: 'Riders and foot',
+    does: 'Spears close one side, riders come from the other.',
+    units: (p, d) => men(['cavalry', 2 + (p > 2 ? 1 : 0) + (d === 'hard' ? 1 : 0)], ['spearman', 4 + (p > 2 ? 2 : 0)], ['levy', p > 1 ? 2 : 0]),
+    goals: ['kill', 'cut'],
+    of: ['orsola', 'household'], danger: 4, lasts: 45, again: 180, sound: 'horn', warning: 105, takes: 'knock',
+    needs: { range: [14, 40], wide: [5, 14], land: ['street', 'yard'], drop: 1.6 },
+    answers: ['shoot the horse', 'a loud bang close to the horses', 'stairs, water or a fence between you and them', 'step aside at the last moment: they need time to turn'],
+  },
 ];
 export const card = (id: GroupId) => list.find((c) => c.id === id)!;

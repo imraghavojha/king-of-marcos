@@ -1,3 +1,4 @@
 // One line for every plan. Each file registers itself. See ../BANDS.md.
 import './wall.ts';
 import './drum.ts';
+import './riders.ts';

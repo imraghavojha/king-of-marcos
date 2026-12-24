@@ -39,3 +39,5 @@ const station = (id: string, kind: GroupId, more: Partial<Mission> = {}, extra: 
 export const shieldWall = station('wall', 'shieldWall');
 /** A drum behind two shields. At the roll they part: that is when the drummer and the officer can be hit. */
 export const drumOfficer = station('drum', 'drumOfficer');
+/** Spears in front, two riders at your side. A step aside when they start, then they need three seconds to turn. */
+export const ridersFoot = station('riders', 'ridersFoot');
