@@ -40,9 +40,10 @@ test('text stays rare: four words at most for a goal, and never the same goal tw
   assert.equal(M.acts![0].goal, undefined, 'nothing is explained before the horn');
 });
 
-test('nobody starts with a gun, and three of them can be found at home', () => {
+test('nobody starts with a gun, three of them can be found at home, and the first one waits at the end of the run', () => {
   assert.deepEqual(M.weapons, []);
-  const guns = M.setup!.flatMap((a) => ('reward' in a && !['ammo', 'heal', 'repair'].includes(a.reward) ? [a.reward] : []));
+  const given = [...M.setup!, ...M.acts!.flatMap((a) => a.big?.steps.flatMap((s) => s.actions ?? []) ?? [])];
+  const guns = given.flatMap((a) => ('reward' in a && !['ammo', 'heal', 'repair'].includes(a.reward) ? [a.reward] : []));
   assert.deepEqual(guns.sort(), ['doubleBarrel', 'huntingRifle', 'pistol', 'pumpShotgun']);
 });
 

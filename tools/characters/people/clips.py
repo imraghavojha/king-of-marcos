@@ -98,6 +98,12 @@ def busy():
     hold("pull", 1.8, back({**EVEN, "root": (0, -0.13, 0.12), "hips": (-26, -10, 0), "spine": (-6, -4, 0), "lf": (-0.10, -0.32, 4, 0, 0), "rf": (0.16, 0.22, -44, 0, 0), "rp": (0.05, -0.20, -0.42), "rd": (-0.2, 0.9, -0.2), "re": (0.7, -0.7, 0.2), "rg": 1.0, "lp": (-0.02, -0.17, -0.52), "ld": (0.2, 0.9, -0.2), "le": (-0.7, -0.7, 0), "lg": 1.0}, (0.45, dict(root=(0, -0.16, 0.20), spine=(-10, -10, 0), rp=(0.09, -0.24, -0.28), lp=(0.02, -0.20, -0.37)))))
 
 
+def clinging():
+    """A child on an adult's arm: legs round the waist, arms round the neck, the head on the shoulder."""
+    c = dict(root=(0, 0, 0), hips=(0, 6, 0), spine=(0, 8, 0), head=(38, 10, 14), lf=(-0.27, -0.24, 30, 0.42, 20), rf=(0.27, -0.24, -30, 0.42, 20), rp=(0.10, 0.03, -0.38), rd=(-0.9, 0.3, 0.1), re=(0.9, -0.3, 0), lp=(-0.09, -0.01, -0.37), ld=(0.9, 0.3, 0.1), le=(-0.9, -0.3, 0), rg=0.3, lg=0.3)
+    hold("cling", 4.2, back(c, (0.5, dict(spine=(0, 10, 0), head=(34, 13, 12)))), at="low", breathe=1.3)
+
+
 def once():
     f = {**EVEN, **HANG}
     keyed("flinch", 1.1, [(0, f), (0.13, dict(root=(0, -0.10, 0.03), spine=(0, 24, 0), head=(16, 20, 0), rp=(0.14, 0.16, -0.20), rd=(-0.5, 0.8, 0.2), re=(0.8, -0.5, -0.3), lp=(-0.14, 0.13, -0.20), ld=(0.5, 0.8, 0.2), le=(-0.8, -0.5, -0.3)), "out"), (0.45, dict(root=(0, -0.085, 0.03), spine=(0, 20, 0))), (1, f, "s")], at="once")
@@ -135,7 +141,7 @@ def write(out):
 
 
 if __name__ == "__main__":
-    out = Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/people/next"); out.mkdir(parents=True, exist_ok=True); CLIPS.clear(); standing(); low(); busy(); once(); moving(); write(out)
+    out = Path(sys.argv[1] if len(sys.argv) > 1 else "/tmp/people/next"); out.mkdir(parents=True, exist_ok=True); CLIPS.clear(); standing(); low(); busy(); clinging(); once(); moving(); write(out)
     for c in CLIPS:
         if c["stride"]:
             print(c["name"], round(c["stride"] / c["seconds"], 2), "m/s")

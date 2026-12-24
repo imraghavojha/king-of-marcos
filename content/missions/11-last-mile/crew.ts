@@ -2,10 +2,9 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { handling } from '../../../src/shared/vehicle.ts';
 import { enter, exit } from '../../../src/sim/vehicles.ts';
-import { wound } from '../../../src/sim/combat.ts';
 import { anim, unit } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { aboard, board, driven, forget, loose, ours, own, point, room, type Car } from './bed.ts';
+import { aboard, board, driven, forget, loose, ours, own, point, room, thrown, type Car } from './bed.ts';
 import { CREW, roads, TRUCK, type RoadId } from './places.ts';
 import { spotOn } from './riders.ts';
 import { nearest, steer, track } from './wheel.ts';
@@ -128,6 +127,7 @@ export function barrels(c: C) {
     hit.yaw += (c.tick % 2 ? 1 : -1) * 0.12;
   }
   c.act({ signal: hit ? 'crew/hits' : 'crew/misses' });
+  c.act({ signal: `cask/${counters.barrels}/gone` });
   if (counters.barrels === BARRELS) c.act(lines.empty);
 }
 const LIFTS = 6;
@@ -155,6 +155,18 @@ export function lift(c: C) {
 export const patch = (c: C) => {
   for (const car of driven(c)) car.health = Math.max(car.health, handling[car.kind].hp * 0.6);
 };
+/** After a restart as well: nobody has to begin again with a wreck. */
+export function again(c: C) {
+  const tries = host(c).s.director.recovering;
+  if (tries <= (c.counters.patched ?? 0)) return;
+  c.counters.patched = tries;
+  for (const car of host(c).s.vehicles) {
+    if (!(car.health > 0)) continue;
+    car.health = Math.max(car.health, handling[car.kind].hp * 0.6);
+    // And nobody begins again with an axe behind his head.
+    if (ours(c, car)) for (const i of aboard(c, car)) if (i !== undefined) thrown(c, i, car, 1);
+  }
+}
 /** Whoever steps out of a moving car beside another one arrives in the other one. */
 export function leaps(c: C) {
   const { counters } = c, g = host(c);
@@ -217,7 +229,7 @@ export function touch(c: C) {
 }
 
 const TOP = 26;
-/** A spear stops a car once. Then it is broken, and whoever held it lies beside the street. */
+/** A spear stops a car once, and the engine takes down whoever held it. Here it costs a little less, because there are so many of them. */
 export function spears(c: C) {
   const { counters } = c, g = host(c), a = g.s.army, v = a.view;
   for (const car of driven(c)) {
@@ -226,16 +238,17 @@ export function spears(c: C) {
     // A January engine. Flat out into a house would be the end of any car, and this mission is about driving.
     if (car.speed > TOP) car.speed = Math.max(TOP, car.speed - 0.7);
     if (lost < 95) continue;
-    let best = -1, near = 4.5;
+    let best = -1, near = 5;
     for (let i = 0; i < v.count; i++) {
-      if (!(a.hp[i] > 0) || v.unit[i] !== unit.spearman) continue;
+      if (v.unit[i] !== unit.spearman) continue;
       const d = Math.hypot(v.x[i] - car.position[0], v.z[i] - car.position[2]);
       if (d < near) [near, best] = [d, i];
     }
     if (best < 0) continue;
-    wound(g, best, 400, [-Math.sin(car.yaw) * 7, 3, -Math.cos(car.yaw) * 7], 'vehicle');
     // It was going seventeen metres a second. Something of that is left.
     car.speed = 4;
+    car.health += 45;
+    counters[k] = car.health;
     c.act({ signal: 'spear/breaks' });
   }
 }

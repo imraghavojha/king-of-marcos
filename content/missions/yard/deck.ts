@@ -47,6 +47,8 @@ const course: CourseDef = {
       cues: [{ t: 2.2, what: 'hit', at: [0, 0.6, -2.3], energy: 0.6 }, { t: 7.8, what: 'hit', at: [0, 0.3, 2.2], energy: 0.6 }],
       then: { keys: [{ t: 0.7, move: [0.4, 0.2, -5.5], turn: [0.3, -0.15, 0.1], ease: 'fall' }, { t: 1.9, move: [0.8, 1.5, -17], turn: [0.6, -1.3, 0.5], ease: 'linear' }], cues: [{ t: 0.05, what: 'crack', at: [0, 0.3, 2.2], energy: 0.7 }, { t: 1.75, what: 'hit', at: [0, 0, 0], energy: 1 }] },
     },
+    // Where it ends: on its nose against a pillar of the other side. The same truck, so it takes over from the piece above.
+    { id: 'wreck', late: true, vehicle: 'truck', at: at(-1.6, 3.2, FAR - 4.4), yaw: 0.35, blocks: [], keys: [{ t: 0.01, turn: [0, -0.98, 0.16] }, { t: 1.6, turn: [0, -0.93, 0.2], ease: 'slam' }] },
     {
       id: 'far', at: at(0, HIGH, FAR), keys: [],
       blocks: [{ at: [0, -0.5, -13], half: [5, 0.5, 13], look: 'road', surface: 'asphalt', torn: ['z1'] }, ...pillars(-6, -20), { at: [-2.4, 0.5, -3.4], half: [1.7, 0.5, 0.35], look: 'wood', surface: 'wood' }, { at: [2.4, 0.5, -3.7], half: [1.7, 0.5, 0.35], look: 'wood', surface: 'wood' }],
@@ -74,7 +76,7 @@ export const deck: Mission = {
   course,
   setup: [
     { weather: 'overcast', hour: 16.3 }, { vehicle: 'pickup', at: at(0.4, HIGH, 27), yaw: 0, tag: 'truck' },
-    { person: 'aadin', kind: 'neighbour', at: at(2.6, HIGH, 3) },
+    { person: 'aadin', kind: 'student', at: at(2.6, HIGH, 3) },
     bow(-2.4, -4.6), bow(2.6, -5), bow(0.2, -7.5),
   ],
   objectives: [],
@@ -90,8 +92,8 @@ export const deck: Mission = {
         { id: 'slip', after: 3, matters: lip, stand: [1.5, 2.4, 3.3, 4.2].map((u) => ({ line: 'slab', u })) },
         { id: 'truck goes', after: 1, when: hangs, atMost: 14, matters: { on: 'truck', at: [0, 1, 0], half: [1, 1, 2.5], pull: 1, wider: 12, back: 0.5 }, actions: [{ piece: 'truck', do: 'then' }], men: 'busy' },
         { id: 'hand', after: 1.7, matters: { ...lip, wider: 2 } },
-        { id: 'road goes', after: 0.8, when: (c) => c.inside('behind'), atMost: 12, matters: { on: 'span', at: [0, 0, -7], half: [5, 1, 8], pull: 0.9, wider: 7 }, stand: [-1, 1, 2.4, -2.6].map((x) => ({ on: 'near', at: [x, 0, 1.8] as Vec3 })), actions: [{ piece: 'span', do: 'then', in: 0.5 }], men: 'busy' },
-        { id: 'look back', after: 3, matters: { at: at(0, 14.5, -13), half: [5, 3, 5], pull: 0.7, wider: 3 }, lasts: 7 },
+        { id: 'road goes', after: 0.8, when: (c) => c.inside('behind'), atMost: 12, matters: { on: 'span', at: [0, 0, -7], half: [5, 1, 8], pull: 0.9, wider: 7 }, stand: [-1, 1, 2.4, -2.6].map((x) => ({ on: 'near', at: [x, 0, 1.8] as Vec3 })), actions: [{ piece: 'span', do: 'then', in: 0.5 }, { piece: 'wreck', do: 'start', in: 1.6 }], men: 'busy' },
+        { id: 'look back', after: 3, matters: { on: 'wreck', at: [0, 1, 0], half: [1.2, 1.2, 2.5], pull: 0.8, wider: 2, back: 0.4 }, lasts: 4 },
       ],
     },
   }],

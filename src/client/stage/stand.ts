@@ -219,7 +219,13 @@ export class Stand {
       v.unit[n] = i % 11 === 3 ? UNITS.indexOf('penitent') : UNITS.indexOf('levy');
       this.place(n++, i, x, y, z, yaw, pose, (t * (0.8 + (i % 7) * 0.05) + i * 0.137) % 1);
     }
-    if (flood > -1.5) n = this.running(n, flood, t);
+    if (flood > -1.5) {
+      // Quiet once they are lying in the tunnel: the last of them have run through it, over them.
+      this.still = f.has('moment/lookback') || past;
+      this.eye = [eye.x, eye.z];
+      this.free = f.s.players.map((p) => [p.position[0], p.position[2]]);
+      n = this.running(n, flood, t);
+    }
     else if (ringGone < 0) n = this.dragging(n, t, f);
     v.count = n;
     this.extra.snapshot = { ...f.s, soldiers: v, birds: [], vehicles: [], smoke: [] };
@@ -317,6 +323,22 @@ export class Stand {
   }
   /** They come over the wall and out. `flood` is the seconds since the players were taken along: the first two hundred are all
    * round them, before and behind, and a new man starts a way as soon as another has finished it. */
+  private still = false;
+  private eye: [number, number] = [0, 0];
+  private free: number[][] = [];
+  /** Not in the lens, and not between it and whoever it is looking at. */
+  private inTheWay(x: number, z: number) {
+    const [ex, ez] = this.eye;
+    if (Math.hypot(x - ex, z - ez) < 2.1) return true;
+    return this.free.some(([px, pz]) => {
+      const dx = px - ex,
+        dz = pz - ez,
+        l = dx * dx + dz * dz;
+      if (l > 60) return false;
+      const u = Math.max(0, Math.min(1, ((x - ex) * dx + (z - ez) * dz) / (l || 1)));
+      return Math.hypot(ex + dx * u - x, ez + dz * u - z) < 0.75;
+    });
+  }
   private running(n: number, flood: number, t: number) {
     for (let r = 0; r < RUNNERS && n < this.view.x.length; r++) {
       const with_ = r < WITH_YOU,
@@ -336,10 +358,13 @@ export class Stand {
         tight = local([p[k * 3], 0, p[k * 3 + 2]])[0] > 37,
         off = ((r * 13) % 17) / 16,
         side = with_ ? (r % 2 ? 1 : -1) * (0.75 + off * (tight ? 0.5 : 2.4)) : (off - 0.5) * 2.1;
+      const X = p[k * 3] + dx * u - (dz / length) * side,
+        Z = p[k * 3 + 2] + dz * u + (dx / length) * side;
+      if ((this.still && local([X, 0, Z])[0] > 33) || this.inTheWay(X, Z)) continue;
       const id = this.people.length + r;
       this.view.id[n] = id + 1;
       this.view.unit[n] = UNITS.indexOf('levy');
-      this.place(n++, id, p[k * 3] + dx * u - (dz / length) * side, p[k * 3 + 1] + (p[k * 3 + 4] - p[k * 3 + 1]) * u, p[k * 3 + 2] + dz * u + (dx / length) * side, Math.atan2(-dx, -dz), RUN, (t * 1.5 + r * 0.31) % 1);
+      this.place(n++, id, X, p[k * 3 + 1] + (p[k * 3 + 4] - p[k * 3 + 1]) * u, Z, Math.atan2(-dx, -dz), RUN, (t * 1.5 + r * 0.31) % 1);
     }
     return n;
   }
