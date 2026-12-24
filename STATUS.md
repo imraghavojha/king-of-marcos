@@ -1,11 +1,12 @@
-state: done
-step: whole brief finished. Merged with build 3f38f4c. Three patches, one of them for a bug in mission 09
+state: working
+step: measuring for you: 144 balance games of missions 01 to 04 (build 8529f1c2), then 28 network jobs (0d072bad). Groups finished
 ## Take over
 - `src/sim/groups/`, `tests/sim/groups-*.ts`, `content/missions/yard/groups.ts`. `nest.ts` and its line in `index.ts` are yours and unchanged. Nothing outside of these was touched. You have the state of `e9abf43`; everything since then is better at showing its idea, and **two things were wrong on the way** (engineers stood about instead of building, and the drum of mission 6 waited for nobody; your own tests found both): take the tip of the branch, not a commit on the way.
 - Tip against `e9abf43`: men stand straight behind the big shields and the front waits for them; fewer roles end a group when they are gone; phases have names your sound knows. Giving up was called `loose` and sounded like a bow being drawn. It is called `apart` now.
 - Your line in `ground.ts` (errands out of sight) is in, with a test that fails without it.
 - To try: `?mission=yard-shields`, `yard-drum`, `yard-riders`, `yard-engineers`, `yard-hooks`, `yard-archers`, `yard-falcon`, `yard-smoke`.
 - For whoever writes the next plan: the last section of `src/sim/groups/README.md`.
+- Units: no plan needs others than `BANDS` has. A handful of residents: new test `tests/sim/groups-residents.test.ts`, 24 random handfuls for each plan, with every goal. Either the plan begins with those who fit and the others stay as they were, or it does not begin at all and nobody is touched.
 ## Tested
 - Groups: 112 tests, green. For each group one where it works and one for every way to break it, the same after a restore, somebody who joins late, one to four players, fair from the player's side (warning, at most one thing that takes control). With each patch alone and with `ready` and `men` together: green.
 - All test files of the repository on this build (3f38f4c), without and with my branch: the same 21 fail on both sides (some because this machine lacks parts of the built assets), 1264 pass there and 1270 here.
