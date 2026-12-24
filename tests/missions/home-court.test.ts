@@ -398,3 +398,18 @@ test('every camera of the film stands in free air and sees what it looks at', as
   }
   assert.ok(ZERO < zero.shots[1].at && OFF[0] > lights.shots[1].at + 3 && lights.black! > OFF[1] + 1 && zero.control > 10 && zero.control < 13);
 });
+test('no slit in the stands, and nobody gets in under the seats once the rows are shut', () => {
+  const g = from('dark'), w = g.world, floor = (x: number, z: number, y: number) => { const p = court(x, 0, z); return w.groundHeight(p[0], p[2], -36.05 + y) + 36.05; };
+  for (const side of [-1, 1]) for (const x of [side < 0 ? 19 : 13, 21, 24.6]) for (let z = -13; z <= 13; z += 0.01) if (Math.abs(z) > 2) assert.ok(floor(side * x, z, row(x) + 1.2) > row(x) - 0.75, `${side * x}, ${z.toFixed(2)}`);
+  run(g, 8, { at: UP });
+  // Beside the aisles there is wood down to the floor.
+  for (const z of [7.55, -6.55]) for (let x = -14; x > -18; x -= 0.4) { const p = court(x, 0.1, z); assert.ok(w.blocked(p[0], p[1], p[2], 0.2, 0.4), `${x.toFixed(1)}, ${z}`); }
+});
+test('the shutters of the bridge do not come down on anybody', () => {
+  const g = from('board'), door = court(-7.8, WALK, LINE);
+  drop(g, 'brake', door);
+  run(g, 1.4, { at: door });
+  assert.equal(g.s.course!.starts[g.world.course!.piece('shutWest')], 0);
+  run(g, 1.5, { at: BRIDGE });
+  assert.ok(g.s.course!.starts[g.world.course!.piece('shutWest')] > 0);
+});

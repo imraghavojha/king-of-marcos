@@ -12,15 +12,6 @@ const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const YARD: Vec3 = areas.camp.center, WEST: Vec3 = [470, -38, 84];
 const count = (c: C, group: string) => c.alive(group);
 
-/**
- * A whole group moves as one. The runtime takes an order for a herd that names its pace for the order { pace } and does nothing
- * else, so the pace is set on the herd itself. `walk`: at a walk, shoulder to shoulder. Otherwise they run.
- */
-function moves(c: C, group: string, way: Vec3[], pace: number, width: number, walk = false) {
-  c.act({ herd: group, way, press: walk, width });
-  const { s } = host(c), k = s.army.groups.indexOf(group), herd = s.herds.find((h) => h.group === k);
-  if (herd) herd.pace = pace;
-}
 /** The camp behind the hall: ranks round their fires, with a man in twenty five who carries something. */
 export const camp: Action[] = [
   ...[-3, -2, -1, 0, 1, 2, 3].map((k): Action => ({ spawn: { at: [YARD[0] - 6 - (Math.abs(k) % 2) * 5, YARD[1], YARD[2] + k * 9], unit: 'levy', count: 28, yaw: -Math.PI / 2, pose: k % 2 ? 'sit' : 'guard', group: 'host', fixed: true } })),
@@ -43,7 +34,7 @@ export function early(c: C) {
 export function march(c: C) {
   if (!mark(c, 'host/leaves')) return;
   c.act(cue('host/leaves'));
-  moves(c, 'host', [[YARD[0] - 20, YARD[1], YARD[2]], WEST], 1.5, 22, true);
+  c.act({ herd: 'host', way: [[YARD[0] - 20, YARD[1], YARD[2]], WEST], press: true, pace: 1.5, width: 22 });
 }
 /** Whoever is out of sight in the west is on the road. */
 export function gone(c: C) {
@@ -89,7 +80,7 @@ export function flood(c: C) {
     c.act({ spawn: { at: 'concourse', unit: 'bearer', group: 'flood0', fixed: true, pose: 'guard', yaw: -Math.PI / 2 } });
   }
   const f = since(c, 'flood');
-  for (let k = 0; k < 5; k++) if (f > 0.4 + k * 1.1 && f < 14 && mark(c, 'flood/' + k)) moves(c, 'flood' + k, [areas.dock.center, court(-20, 0, 0.4), court(-11, 0, 0.4), court([4, 7, 0, 9, 3][k], 0, [-4, 6, -9, 1, 11][k])], 4.6, 1.6);
+  for (let k = 0; k < 5; k++) if (f > 0.4 + k * 1.1 && f < 14 && mark(c, 'flood/' + k)) c.act({ herd: 'flood' + k, way: [areas.dock.center, court(-20, 0, 0.4), court(-11, 0, 0.4), court([-1, -5, -3, -8, -6][k], 0, [-4, 6, -9, 1, 10][k])], pace: 4.6, width: 1.6 });
   // The door is shut. Those in front of it run, those behind it stand in the yard and look at four tons of steel.
   if (t > T.hits && mark(c, 'flood/shut')) {
     for (let k = 0; k < 5; k++) c.act({ herd: 'flood' + k, way: null });
@@ -180,13 +171,13 @@ export function zero(c: C) {
   c.act({ weaponsLowered: true, allowRaise: true });
   for (const group of THEIRS) c.act({ group, pose: 'guard' });
   // Two columns out in front. Past the star, past the crew, to the west.
-  for (const k of [0, 1]) c.act({ spawn: { at: [652 + k * 9, -36.2, 108], unit: 'levy', count: 34, group: 'home' + k, fixed: true, pose: 'guard', yaw: 0 } });
-  c.act({ spawn: { at: [656, -36.2, 104], unit: 'bearer', group: 'home0', fixed: true, pose: 'guard', yaw: 0 } });
+  for (const k of [0, 1]) c.act({ spawn: { at: [655 + k * 9, -36.2, 108], unit: 'levy', count: 34, group: 'home' + k, fixed: true, pose: 'guard', yaw: 0 } });
+  c.act({ spawn: { at: [658, -36.2, 104], unit: 'bearer', group: 'home0', fixed: true, pose: 'guard', yaw: 0 } });
   c.act({ spawn: { at: [660, -36.2, 104], unit: 'sergeant', group: 'home1', fixed: true, pose: 'guard', yaw: 0 } });
 }
 export function home(c: C) {
   const t = since(c, 'zero');
-  if (t > 3) for (const k of [0, 1]) if (mark(c, 'home/' + k)) moves(c, 'home' + k, [[652 + k * 5, -36.2, 60], [650, -36.2, 20], [640, -36.2, -30]], 1.4, 3.4, true);
+  if (t > 3) for (const k of [0, 1]) if (mark(c, 'home/' + k)) c.act({ herd: 'home' + k, way: [[655 + k * 5, -36.2, 60], [652, -36.2, 20], [642, -36.2, -30]], press: true, pace: 1.4, width: 3.4 });
   // Those in the hall go when nobody looks.
   if (t > 4 && c.tick % 20 === 0) eachSoldier(c, (i, x, y, z) => { const a = host(c).s.army; if (THEIRS.includes(a.groups[a.group[i]]) && (t > 25 || !c.players.some((p) => p.health > 0 && flat(p.position, [x, y, z]) < 9 ))) c.retire(a.view.id[i]); });
 }

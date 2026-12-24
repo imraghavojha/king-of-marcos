@@ -156,13 +156,18 @@ const rows = (id: string, z0: number, z1: number): Piece => {
     then: { keys: [{ t: F.opens, move: [0, 0, 0], ease: 'fall' }], cues: [{ t: 0.1, what: 'creak', at: [-15, 1, 0], energy: 1 }, { t: F.opens, what: 'hit', at: [-15, 1, 0], energy: 1 }] },
   };
 };
+/** The sides of both aisles, down to the floor. Nobody sees them until the rows beside them are shut, and without them one walks in under the seats. */
+const cheeks = ([['cheekSouth', 7.55], ['cheekNorth', -6.55]] as const).map(([id, z]): Piece => ({
+  id, at: court(-18.1, 0, z), yaw: HALL, keys: [],
+  blocks: Array.from({ length: 13 }, (_, i): Block => { const x = -12.4 - i * 0.98, half = Math.max(0.05, (row(x + 0.49) - 0.06) / 2); return { at: [x + 18.1, half, 0], half: [0.49, half, 0.04], surface: 'wood', look: 'wood' }; }),
+}));
 /** Both houses stand on a slope. Without a wall down to the ground one walks in under the floors from the east, and never out again. */
 const foundation: Piece = {
   id: 'foundation', at: court(41, -2.95, 16), yaw: HALL, keys: [],
   blocks: [[-2.6, -14.6, 0.25, 36.2], [0, 21.4, 2.8, 0.25], [2.4, 37.6, 0.25, 16.6], [-9.4, 54, 12.2, 0.25]].map(([x, z, w, d]): Block => ({ at: [x, 0, z], half: [w, 2.65, d], surface: 'concrete', look: 'concrete' })),
 };
 export const course: CourseDef = {
-  pieces: [foundation, joint, ...stairs, ...ways, span, ...shutters, board, rows('rowsSouth', 1.7, 7.5), rows('rowsNorth', -6.4, -0.9)],
+  pieces: [foundation, joint, ...cheeks, ...stairs, ...ways, span, ...shutters, board, rows('rowsSouth', 1.7, 7.5), rows('rowsNorth', -6.4, -0.9)],
   // Its upper rim, all the way round. Whoever slides off it hangs from it.
   edges: ([['west', -1, 0], ['east', 1, 0], ['north', 0, -1], ['south', 0, 1]] as const).map(([id, x, z]) => ({ id, on: 'board', reach: 1.7, out: [x, z] as [number, number], a: [x ? x * 2.52 : -2.4, 1.95, z ? (z > 0 ? 3.05 : -2.52) : -2.4] as Vec3, b: [x ? x * 2.52 : 2.4, 1.95, z ? (z > 0 ? 3.05 : -2.52) : 2.4] as Vec3 })),
   lines: [

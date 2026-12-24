@@ -23,7 +23,7 @@ export const big: Big = {
   place: 'bridge',
   late: bridge,
   steps: [
-    { id: 'brake', matters: { on: 'board', at: [0, 1.5, 0.2], half: [2.5, 1.4, 2.5], pull: 1, wider: 4 }, actions: [{ signal: 'board/brake' }, { piece: 'board', do: 'start' }, { piece: 'shutWest', do: 'start', in: 0.8 }, { piece: 'shutEast', do: 'start', in: 1.1 }, { piece: 'wayWest', do: 'start', in: 1.5 }, { piece: 'wayEast', do: 'start', in: 2.3 }, lines.brake], behind: 'cutWest', stand: bridge, lost: 4.4, men: 'busy' },
+    { id: 'brake', matters: { on: 'board', at: [0, 1.85, 0.2], half: [2.5, 1.15, 2.5], pull: 1, wider: 4 }, actions: [{ signal: 'board/brake' }, { piece: 'board', do: 'start' }, { piece: 'wayWest', do: 'start', in: 1.5 }, { piece: 'wayEast', do: 'start', in: 2.3 }, lines.brake], behind: 'cutWest', stand: bridge, lost: 4.4, men: 'busy' },
     { id: 'snaps', after: T.snaps, matters: { on: 'board', at: [0, 0.9, 0.3], half: [2.7, 2.1, 3.1], pull: 1, wider: 5 }, actions: [{ signal: 'board/cable' }, { piece: 'span', do: 'start' }, lines.jump], behind: 'cutEast', late: top, stand: top, lost: 7, men: 'busy' },
     // Everything they came for is under them now, and it looks up.
     { id: 'drops', after: T.drops - T.snaps - 0.1, matters: { at: court(-13, 3.2, 1), half: [1.8, 2.5, 5], pull: 1, wider: 8 }, actions: [{ signal: 'board/falls' }], late: top, stand: top, lost: 5, men: 'busy' },
@@ -55,7 +55,9 @@ export function fall(c: C) {
   if (t <= 0) return;
   const pose = poseOf(c, 'board'), [x, y, z] = inHall(pose.p), all = upright(c);
   if (mark(c, 'board/table')) c.act({ collapse: building, panels: mess });
-  if (t > 0.1 && t < 3.2 && c.tick % 6 === 0) for (const p of all) { const [X, Y] = inHall(p.position); if (!p.stunt && Math.abs(X) > 3.2 && Math.abs(X) < 21.8 && Y > WALK - 5) c.act({ sweep: X < 0 ? 'inWest' : 'inEast', near: [...p.position], radius: 1 }); }
+  if (t > 0.1 && t < 3.2 && c.tick % 6 === 0) for (const p of all) { const [X, Y] = inHall(p.position); if (!p.stunt && Math.abs(X) > 3.2 && Math.abs(X) < 21.8 && Y > WALK - 5) c.act({ sweep: X < 0 ? 'inWest' : 'inEast', near: ahead(p, 0.4), radius: 1.4 }); }
+  // The shutters behind them. Not onto somebody: it would push him out over the rail.
+  for (const [id, side, at] of [['shutWest', -1, 0.8], ['shutEast', 1, 1.1]] as const) if (t > at && (t > 3.4 || !all.some((p) => { const [X, Y] = inHall(p.position); return Y > WALK - 2 && X * side > 6.6 && X * side < 10.5; })) && mark(c, 'shut/' + side)) c.act({ piece: id, do: 'start' });
   // The rail goes with the bridge, and whoever is still up there goes with both.
   if (t > T.snaps + 2.3 && t < T.drops - 0.6 && c.tick % 6 === 0) for (const p of all) if (!p.stunt && !aboard(pose, p) && p.position[1] > court(0, 7, 0)[1] && Math.abs(inHall(p.position)[0]) < 8.6) c.act({ sweep: 'over', near: [...p.position], radius: 0.8 });
   // It goes over their heads. Not over all of them.
@@ -70,6 +72,8 @@ export function fall(c: C) {
   // Whoever still stands on it slides off after the others.
   if (t > T.hits + 0.6 && t < T.hits + 5 && c.tick % 10 === 0) for (const p of all) if (!p.stunt && aboard(pose, p)) c.act({ sweep: 'thrown', near: [...p.position], radius: 1.2 });
   if (t > T.lies && mark(c, 'board/lies')) c.act({ signal: 'board/lies' });
+  // From here on it is a wall, and nobody hangs from its rim any more.
+  if (t > T.hits - 0.2 && mark(c, 'board/rim')) for (const edge of ['west', 'east', 'north', 'south']) c.act({ course: edge, open: false });
   // They have hardly landed when the rows under them begin to shiver, a second before anybody looks.
   if (t > T.hits + 1.7 && mark(c, 'rows/shut')) { c.act({ signal: 'seats/shut' }); c.act({ piece: 'joint', do: 'remove' }); for (const piece of ['rowsSouth', 'rowsNorth']) c.act({ piece, do: 'start' }); }
   const s = c.piece('rowsSouth');
