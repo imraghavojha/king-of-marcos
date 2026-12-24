@@ -1,6 +1,6 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { areas, DOCK, held, HERS, JUDGE, ladders, middle, READER, RETURN, SILL, start, starts, STAY, structures, VIEW } from './places.ts';
-import { comeBack, flood, gather, hush } from './crowd.ts';
+import { comeBack, flood, gather, hush, south } from './crowd.ts';
 import { AWNING, go, say, stop, stopped, trial } from './trial.ts';
 import { bulbs, fuse, hers, hooks, kitchen, KITCHEN, lawn, lit, opened as lookout, ram, remind } from './houses.ts';
 import { door, hold, knock, opened, out, peace, read, reading, riders } from './court.ts';
@@ -10,6 +10,7 @@ import { course, moment, passed, pointer } from './moment.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 import { life, props, QUARTERS, setup } from './life.ts';
+import * as list from './list.ts';
 import { enough, hands, listened, market, next, placed, ROOF, stalls, waits } from './market.ts';
 
 // A trial in the snow, a crowd that is a wall and then a river, a row of bars, and one large man in a quiet hall. See PLAN.md.
@@ -27,6 +28,7 @@ const square = [
   alive('door', door),
   alive('trial', trial),
   alive('crowd', flood),
+  alive('list', list.houses),
   alive('fuse', fuse),
   alive('ram', ram),
   alive('bulbs', bulbs),
@@ -78,6 +80,7 @@ export default {
     ...KITCHEN.map((person, i): Action => ({ person, kind: 'neighbour', at: [middle.barfish[0] + (i % 2) * 1.6 - 0.8, middle.barfish[1], middle.barfish[2] - 5 - i * 1.1] })),
     ...setup,
     ...stalls,
+    ...list.off0,
     { vehicle: 'horse', at: [-189.6, -24.3, 652], yaw: 0.2 },
     { vehicle: 'horse', at: [-188.6, -24.3, 646], yaw: 2.9 },
     { reward: 'heal', at: 'midRoof' }, { reward: 'ammo', at: 'view' }, { reward: 'ammo', at: 'saloon' }, { reward: 'heal', at: 'taproom' },
@@ -86,6 +89,7 @@ export default {
   props: [
     ...props,
     ...hands,
+    ...list.props,
     { id: 'stay', at: [-209.6, -13.1, 652.2], via: 'shot', radius: 0.55, actions: [] },
     { id: 'awning', at: STAY, via: 'shot', radius: 1.1, actions: [] },
     { id: 'charge', at: [-187.4, -23.2, 654.5], via: 'use', radius: 2.6, actions: [] },
@@ -196,6 +200,36 @@ export default {
       done: (c) => c.id === 'houses' && lit(c) && !!c.near(HERS, 3.4),
     },
     {
+      id: 'list',
+      goal: 'Three from the list',
+      region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
+      enter: 'done',
+      beacon: list.goal,
+      // Nobody new comes. Most of them have run, and the rest look for whoever did it somewhere else.
+      quiet: true,
+      beats: [
+        ...square,
+        alive('before', (c) => before(c, 0)),
+        alive('met', met),
+      ],
+      nudge: () => [lines.idleList],
+      done: (c) => c.id === 'list' && list.count(c) >= list.NEEDED && !!c.near(HERS, 4),
+    },
+    {
+      id: 'wire',
+      goal: 'Keep the stairs clear',
+      quiet: true,
+      region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
+      enter: 'done',
+      beacon: () => HERS,
+      beats: [
+        ...square,
+        alive('before', (c) => before(c, 1)),
+        alive('wire', list.wire),
+      ],
+      done: (c) => c.id === 'wire' && list.wired(c) >= list.wires(c),
+    },
+    {
       id: 'star',
       goal: 'Follow the star',
       // The hall is part of it: whoever walks in from the street sees the other end of the same thing. See moment.ts.
@@ -208,8 +242,8 @@ export default {
       beats: [
         ...square,
         alive('hold', (c) => { if (c.inside('court')) hold(c); }),
-        alive('before', before),
-        alive('met', met),
+        alive('before', (c) => before(c, 1)),
+        alive('told', told),
         { id: 'kyle', when: (c) => c.elapsed > 11 && c.counters['mo/go'] === undefined, actions: [lines.whoLit] },
       ],
       nudge: (c) => (c.counters['mo/go'] === undefined ? [lines.idleStar] : undefined),
@@ -261,20 +295,28 @@ export default {
   ],
 } satisfies Mission;
 /** Whoever is set down right here, by the menu or the lab, finds it as if they had come the whole way. */
-function before(c: C) {
-  if (lit(c)) return;
-  if (!stopped(c)) stop(c, AWNING, DOCK);
-  for (const key of ['canvas', 'hers/runs', 'hers/there', 'hers/lit']) mark(c, key);
-  const h = c.person('okafor');
-  if (h) h.position = [...HERS];
-  c.act({ signal: 'bulb/hers' });
+function before(c: C, five: number) {
+  if (!lit(c)) {
+    if (!stopped(c)) stop(c, AWNING, DOCK);
+    for (const key of ['canvas', 'hers/runs', 'hers/there', 'hers/lit']) mark(c, key);
+    const h = c.person('okafor');
+    if (h) h.position = [...HERS];
+    c.act({ signal: 'bulb/hers' });
+  }
+  if (five && list.count(c) < list.NEEDED) list.already(c);
 }
 /** She only says it to somebody who has come up to her. */
 function met(c: C) {
-  if (!c.near(HERS, 5)) return;
+  if (!c.near(HERS, 5) && c.elapsed < 9) return;
   say(c, 'met', lines.met[c.counters.how ?? AWNING]);
-  if (c.elapsed > 4) say(c, 'forty', lines.forty);
-  if (c.elapsed > 9.5) say(c, 'star', lines.star);
+  if (c.elapsed > 3) { say(c, 'south', lines.told); south(c); }
+  if (c.elapsed > 7) say(c, 'five39', lines.five39);
+  if (c.elapsed > 12.5) say(c, 'need', lines.need);
+}
+function told(c: C) {
+  if (!c.near(HERS, 6)) return;
+  if (c.elapsed > 1) say(c, 'star', lines.star);
+  if (c.elapsed > 6.5) say(c, 'forty', lines.forty);
 }
 /** From her window, or from wherever she had got to. If she never left the dock she is there already. */
 function comes(c: C) {
