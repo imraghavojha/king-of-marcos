@@ -113,7 +113,11 @@ interface Taken { bodies: { wounds: { who: string; what: string; tick: number; a
 async function capture(o: { url: string; query: string; begin: number; to: number; master: string; project: string; alone: boolean }): Promise<Taken | null> {
   const scene = await stage(o.url, o.project, o.alone), { page, errors, wrong, whole } = scene, sink = new WebSocketServer({ port: 0, host: '127.0.0.1' }), file = createWriteStream(o.master);
   try {
-    sink.on('connection', (s: Line) => s.on('message', (d: Buffer) => file.write(d)));
+    // Without key pictures in between Chrome hands over the whole film in one piece, at the very end: 400 MB for 90 s. It comes in slices, and only
+    // when the page has closed the line is it all here. A line that breaks costs this film, not the whole run.
+    let bytes = 0;
+    const arrived = new Promise<number>((resolve, reject) => sink.on('connection', (s: Line) => { s.on('message', (d: Buffer) => { bytes += d.length; file.write(d); }); s.on('error', reject); s.on('close', () => resolve(bytes)); }));
+    arrived.catch(() => {});
     await page.goto(`${scene.url}/?${o.query}`);
     await loaded(page);
     // The first pictures compile what they need. The surroundings load. Nobody films a loading screen.
@@ -122,7 +126,7 @@ async function capture(o: { url: string; query: string; begin: number; to: numbe
     await page.waitForFunction(() => { const { __lab: lab } = window as never as { __lab: { tick: number; until: number } }; return lab.tick >= lab.until; }, null, { timeout: 60_000 });
     whole();
     await page.evaluate(({ port, to }) => {
-      const w = window as never as { __lab: { speed: number; until: number; film: number[][] }; __film: { began: number; error?: string; stop?: () => Promise<void> } };
+      const w = window as never as { __lab: { speed: number; until: number; film: number[][] }; __film: { began: number; sent?: number; error?: string; stop?: () => Promise<void> } };
       w.__film = { began: 0 };
       // At once, or the next look at the clock takes the end of the warm-up for the end of the film.
       w.__lab.until = to;
@@ -134,7 +138,14 @@ async function capture(o: { url: string; query: string; begin: number; to: numbe
             // Left to itself Chrome writes a whole picture every 100 frames. That takes 50 to 65 ms at this rate, and showed up as the game's own stutter.
             videoKeyFrameIntervalDuration: 3_600_000 } as MediaRecorderOptions);
           let sending = Promise.resolve();
-          m.ondataavailable = (d) => { sending = sending.then(async () => socket.send(await d.data.arrayBuffer())); };
+          w.__film.sent = 0;
+          m.ondataavailable = (d) => { sending = sending.then(async () => {
+            for (let at = 0; at < d.data.size; at += 8e6) {
+              while (socket.bufferedAmount > 3e7) await new Promise((r) => setTimeout(r, 5));
+              const part = await d.data.slice(at, at + 8e6).arrayBuffer();
+              socket.send(part); w.__film.sent! += part.byteLength;
+            }
+          }); };
           // One white flash tells which picture of the film belongs to which moment of the game. It is cut away.
           m.onstart = () => setTimeout(() => {
             const flash = document.createElement('div');
@@ -142,7 +153,7 @@ async function capture(o: { url: string; query: string; begin: number; to: numbe
             requestAnimationFrame(() => { document.body.append(flash); w.__film.began = performance.now(); setTimeout(() => { flash.remove(); w.__lab.film.length = 0; w.__lab.until = to; w.__lab.speed = 1; }, 250); });
           }, 400);
           m.start(1000);
-          w.__film.stop = () => new Promise((r) => { m.onstop = () => { void sending.then(() => setTimeout(r, 400)); }; m.stop(); });
+          w.__film.stop = () => new Promise((r) => { m.onstop = () => { void sending.then(() => { socket.close(); r(); }); }; m.stop(); });
         } catch (error) { w.__film.error = String(error); }
       })(); }, { once: true, capture: true });
     }, { port: (sink.address() as { port: number }).port, to: o.to });
