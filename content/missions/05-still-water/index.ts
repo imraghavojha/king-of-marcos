@@ -6,12 +6,12 @@ import { allSilent, asks, bells, byWater, deep, drift, fade, follow, gates, gath
 import { boards, door, keepers, knock, open, watches, wayDoor } from './choir.ts';
 import { breaths, forgotten, goesUnder, knocks, over, wayDown } from './house.ts';
 import { busy } from './hands.ts';
-import { call, isIn, ROAD, told } from './call.ts';
-import { asksUs, home, LEVER, rides, wants, wayUp } from './cable.ts';
+import { BESIDE, call, calls, isIn, ROAD, talks } from './call.ts';
+import { asksUs, home, LEVER, meanwhile, rides, wants, wayUp } from './cable.ts';
 import { across, breaks, reedmen, rotten, strings, swimmer, wayWalk } from './walk.ts';
 import { bandstand, big, building, course, wayOut } from './room.ts';
-import { cloakroom, wears, coat, CRUMBS, cups, CUP, disguise, emptied, flock, GRASS, GUEST, lesson, LINE, POOL, RACK, RING, BOTTLES, SHUTTER, skipper, sounding, TEACHER, ticket, turtles, WAITER, WAY } from './life.ts';
-import { lines } from './lines.ts';
+import { cloakroom, wears, coat, COUNTER, CRUMBS, cups, CUP, disguise, emptied, flock, GRASS, GUEST, lesson, LINE, POOL, RACK, RING, BOTTLES, SHUTTER, skipper, sounding, TEACHER, ticket, turtles, WAITER, WAY } from './life.ts';
+import { hint, say, told, when } from './talk.ts';
 
 // The quiet one. They came out of this lake, and something is still open down there. PLAN.md has the reasons, NOTES.md
 // says what is where.
@@ -24,23 +24,30 @@ const once = (key: string, run: (c: C) => void) => (c: C) => { if (mark(c, key))
 
 // ---- Before the water
 /** One stroke, every twenty seconds. It comes from the hall. */
-const stroke = (c: C) => { if (c.big === '' && c.tick % 600 === 90) c.act(cue('hall/bell')); };
-/** Somebody walks beside them. It stops half a second after they do. */
+const stroke = (c: C) => { if (c.big === '' && c.tick % 600 === 30) c.act(cue('hall/bell')); };
+/** Somebody walks beside them, and stops half a second after they do. The first time all of them stand somebody says so: at the latest at the boat that does not go. */
 const beside = (c: C) => {
-  const walks = c.players.some((p) => p.health > 0 && Math.hypot(p.velocity[0], p.velocity[2]) > 0.8);
-  if (walks) c.counters['walk/at'] = c.tick;
-  if (walks || c.tick - (c.counters['walk/at'] ?? -99) < 16) { if (c.tick % 17 === 0) c.act(cue('steps/beside')); }
+  const k = c.counters, walks = c.players.some((p) => p.health > 0 && Math.hypot(p.velocity[0], p.velocity[2]) > 0.8);
+  if (walks) { k['walk/at'] = c.tick; k['walk/long'] = (k['walk/long'] ?? 0) + 1; }
+  if (walks || c.tick - (k['walk/at'] ?? -99) < 16) { if (c.tick % 17 === 0) c.act(cue('steps/beside')); }
+  if (stands(c) && since(c, 'walk/at') > 1 && say(c, 'steps', { fresh: 6, shout: true })) c.act(cue('steps/stop'));
+  if (told(c, 'steps') && since(c, 'say/steps') < 6) say(c, 'mine', { shout: true });
 };
+/** They have come some way, and are still out there in the fog. */
+const stands = (c: C) => (c.id === 'shore' || c.id === 'coats') && !c.inside('hotel') && c.big === '' && (c.counters['walk/long'] ?? 0) > 60 && since(c, 'walk/at') < 8;
 /** A shot carries over water. Those who were on their way to the lake turn round. */
 const alarm = (c: C) => {
   if (c.big !== '' || c.noise < 60 || !c.players.some((p) => c.posture(p.id) === 'fire') || !mark(c, 'shore/alarm')) return;
   c.act(cue('shore/alarm'));
-  c.act(lines.shot);
   const four: UnitId[][] = [['lantern', 'crossbowman', 'lantern', 'lantern'], ['lantern', 'crossbowman', 'lantern', 'netter', 'crossbowman'], ['lantern', 'crossbowman', 'lantern', 'netter', 'crossbowman', 'lantern', 'crossbowman'], ['lantern', 'crossbowman', 'lantern', 'netter', 'crossbowman', 'lantern', 'crossbowman', 'lantern', 'netter']];
   c.act({ send: four[crew(c) - 1], from: 'slip', contingent: 'lantern', group: 'ashore' });
 };
 /** The boat is there, and it does not go. */
-const noKey = (c: C) => { if (c.players.some((p) => p.vehicle !== null || p.deck !== undefined) && mark(c, 'boat/key')) { c.act(cue('boat/dead')); c.act(lines.boat); } };
+const noKey = (c: C) => {
+  if (c.players.some((p) => p.vehicle !== null || p.deck !== undefined) && mark(c, 'boat/key')) c.act(cue('boat/dead'));
+  // First the one who is not there. Whoever jumps out again at once is told at once.
+  if (c.counters['boat/key'] !== undefined && (told(c, 'mine') || since(c, 'walk/at') < 0.2 && since(c, 'boat/key') > 0.3 || since(c, 'boat/key') > 6)) say(c, 'boat', { fresh: 12 });
+};
 /** The ones in the ballroom: rows on their knees, with their faces to the windows and the lake. */
 const choir = once('choir', (c) => {
   const rows = [[-0.9, 8], [-2.3, 7], [-3.2, 3 + 2 * crew(c)]] as const;
@@ -50,9 +57,16 @@ const choir = once('choir', (c) => {
 });
 /** One wrong thing at a time, and most of them are herons. */
 const herons = (c: C) => { if (c.tick % 10 === 0) for (let i = 0; i < 3; i++) if (c.near('heron' + (i + 1), 11) && mark(c, 'heron/' + i)) c.act(cue('heron/' + i)); };
-const before = [herons, stroke, beside, alarm, noKey, lost, ticket, cups, keepers, knock];
+const before = [herons, stroke, when('shot', (c) => since(c, 'shore/alarm') > 0.8 && since(c, 'shore/alarm') < 6, { fresh: 5 }), beside, alarm, noKey, lost, ticket, cups, keepers, knock];
 /** What goes on in and around the hall until it breaks. */
-const inHall_ = [choir, building, flock, cloakroom, disguise, sounding];
+const bare = (c: C) => !c.players.some((p) => wears(c, p.id));
+const inHall_ = [
+  choir, building, flock, cloakroom, disguise, sounding,
+  // The desk, and the man behind it, before the door that asks.
+  when('sign', (c) => bare(c) && c.alive('clerk') > 0 && !!c.near(COUNTER, 6), { fresh: 9 }),
+  when('pray', (c) => !!c.near('lobby', 9) && !c.near(COUNTER, 6), { fresh: 7 }),
+  when('upstairs', (c) => !bare(c) && c.inside('hotel'), { fresh: 9 }),
+];
 
 // ---- On the water
 /** A lamp on the last bank, and an old man beside it. */
@@ -131,18 +145,15 @@ export default {
         { id: 'waiter', kind: 'guard', at: WAITER, count: 1, units: ['lantern'], contingent: 'lantern', pose: 'sit', yaw: 1.2, calm: true },
       ],
       beats: [
-        alive('before', ...before),
-        { id: 'who', when: (c) => c.elapsed > 13, actions: [lines.bell] },
-        { id: 'steps', gap: 6, when: (c) => c.elapsed > 27, actions: [lines.steps, cue('steps/stop')] },
-        { id: 'mine', gap: 2, when: (c) => c.elapsed > 27, actions: [lines.mine] },
+        alive('before', when('bell', (c) => c.elapsed > 3, { shout: true }), ...before),
       ],
-      nudge: () => [lines.idleShore],
+      nudge: (c) => hint(c, 'idleShore'),
       // In the hall, at the slip, on the water, or on the way round the lake.
       done: (c) => c.inside('hotel') || c.inside('slip') || !c.inside('park') || c.players.some((p) => p.swimming || p.vehicle !== null || p.deck !== undefined),
     },
     {
       id: 'coats',
-      goal: 'Look like them',
+      goal: 'The boat key',
       region: ['park', 'hill', 'hotel', 'slip', 'lake', 'far'],
       // One of their coats first, and then the door upstairs.
       beacon: (c) => (c.players.some((p) => wears(c, p.id)) || (c.elapsed > 2 && !c.alive('clerk')) ? wayDoor(c) : hall(13, 0.23, -0.4)),
@@ -166,16 +177,14 @@ export default {
       ],
       beats: [
         alive('before', ...before, ...inHall_),
-        { id: 'pray', when: (c) => !!c.near('lobby', 9), actions: [lines.pray] },
-        { id: 'upstairs', when: (c) => c.players.some((p) => wears(c, p.id)), gap: 3, actions: [lines.upstairs] },
       ],
-      nudge: () => [lines.idleHall],
+      nudge: (c) => hint(c, 'idleHall'),
       settle: [{ setProp: 'door', active: false }],
       done: open,
     },
     {
       id: 'hall',
-      goal: 'The boat key',
+      goal: 'Past the choir',
       region: ['park', 'hill', 'hotel', 'slip', 'lake', 'far'],
       enter: 'done',
       beacon: (c) => (c.big !== '' ? wayOut(c) : c.inside('ballroom') ? 'key' : wayDoor(c)),
@@ -183,7 +192,7 @@ export default {
       arrive: [cue('hall/lamps'), { pace: 'run' }],
       beats: [alive('before', (c) => { if (!open(c)) c.counters['door/open'] = c.tick; }, knock, ...before, ...inHall_, watches, emptied)],
       big,
-      nudge: (c) => (c.big === '' ? [lines.idleHall] : undefined),
+      nudge: (c) => (c.big === '' ? hint(c, 'idleHall') : undefined),
       settle: [cue('room/gone')],
       done: (c) => c.big === 'over',
     },
@@ -196,12 +205,11 @@ export default {
       quiet: true,
       arrive: [cue('lake/begins'), ...[0, 1, 2].map((i): Action => ({ setProp: 'bell' + i, active: true })), { setProp: 'key', active: false }],
       beats: [
-        alive('lake', building, people, bells, asks, search, follow, drift, disguise, coat, skipper, turtles, goesUnder),
-        { id: 'key', when: (c) => c.elapsed > 2, actions: [lines.key] },
-        { id: 'why', gap: 4, when: (c) => c.elapsed > 9, actions: [lines.bells] },
-        { id: 'last', gap: 4, when: (c) => BELLS.filter((_, i) => silent(c, i)).length === 2 && since(c, 'watch/done') > 1, actions: [lines.lastBell] },
+        alive('lake', when('key', (c) => c.elapsed > 2), building, people, bells, asks, search, follow, drift, disguise, coat, skipper, turtles, goesUnder,
+          // What happens now comes before what one ought to know.
+          when('bells', (c) => c.elapsed > 6, { fresh: 15 })),
       ],
-      nudge: () => [lines.idleLake],
+      nudge: (c) => hint(c, 'idleLake'),
       settle: [cue('lake/dark')],
       done: allSilent,
     },
@@ -215,13 +223,11 @@ export default {
       quiet: true,
       arrive: [cue('lake/dark'), cue('sky/opens')],
       beats: [
-        alive('sky', people, bells, gather, drift, coat, turtles, follow_, (c) => turn(c, LIT), deep, wells, goesUnder),
-        { id: 'glass', when: (c) => !!c.near('spring', 20), actions: [lines.glass] },
-        { id: 'after', gap: 3, when: (c) => since(c, 'turned') > 4, actions: [lines.after, { checkpoint: true }] },
-        { id: 'knock', gap: 4, when: (c) => since(c, 'turned') > 8, actions: [cue('house/knock'), lines.knock] },
-        { id: 'liar', gap: 3, when: (c) => since(c, 'turned') > 1 && [0, 1, 2].some((i) => since(c, 'rang/' + i) > 5), actions: [lines.liar] },
+        alive('sky', when('glass', (c) => !!c.near('spring', 24) && c.counters.turned === undefined, { fresh: 9 }), when('after', (c) => since(c, 'turned') > 4, { fresh: 8 }), when('knock', (c) => told(c, 'after') && since(c, 'say/after') > 4.5, { fresh: 12 }), people, bells, gather, drift, coat, turtles, follow_, (c) => turn(c, LIT), deep, wells, goesUnder),
+        { id: 'after', when: (c) => since(c, 'turned') > 4, actions: [{ checkpoint: true }] },
+        { id: 'knock', when: (c) => told(c, 'after'), actions: [cue('house/knock')] },
       ],
-      nudge: () => [lines.idleSky],
+      nudge: (c) => hint(c, c.counters.turned === undefined ? 'idleSky' : 'knock'),
       settle: [cue('sky/closes')],
       done: (c) => c.counters.turned !== undefined && (c.inside('bend') || since(c, 'dived/down') > 1 || since(c, 'turned') > 14),
     },
@@ -234,10 +240,9 @@ export default {
       quiet: true,
       arrive: [cue('sky/opens'), cue('house/opens')],
       beats: [
-        alive('house', people, bells, turtles, drift, deep, wells, goesUnder, over, breaths, knocks),
-        { id: 'box', when: (c) => c.counters['house/found'] === undefined && [0, 1, 2, 3].some((i) => since(c, `air/${i}/0`) > 1.5), actions: [lines.box] },
+        alive('house', when('box', (c) => c.counters['house/found'] === undefined && [0, 1, 2, 3].some((i) => since(c, `air/${i}/0`) > 1.5), { fresh: 5 }), people, bells, turtles, drift, deep, wells, goesUnder, over, breaths, knocks),
       ],
-      nudge: () => [lines.idleHouse],
+      nudge: (c) => (c.counters['house/found'] === undefined ? hint(c, 'idleHouse') : c.counters.trident === undefined ? hint(c, 'iron') : undefined),
       settle: [cue('sky/closes')],
       // The current has let go of them.
       done: (c) => since(c, 'house/current') > 3 && c.players.some((p) => p.health > 0 && !p.stunt && along(p.position).s < 20 && along(p.position).off < 24),
@@ -251,10 +256,9 @@ export default {
       quiet: true,
       arrive: [cue('sky/closes'), cue('walk/begins'), { reward: 'heal', at: walk(1).at }, { checkpoint: true }],
       beats: [
-        alive('reeds', forgotten, reedmen, strings, rotten, breaks, swimmer, herons),
-        { id: 'walk', when: (c) => c.players.some((p) => p.health > 0 && along(p.position).off < 1.5), actions: [lines.walk] },
+        alive('reeds', when('walk', (c) => c.players.some((p) => p.health > 0 && along(p.position).off < 3 && along(p.position).s < STRINGS[3]), { fresh: 99 }), forgotten, reedmen, strings, rotten, breaks, swimmer, herons),
       ],
-      nudge: () => [lines.idleWalk],
+      nudge: (c) => hint(c, 'idleWalk'),
       settle: [cue('walk/gone')],
       done: across,
     },
@@ -272,9 +276,8 @@ export default {
       ],
       beats: [
         alive('far', herons, forgotten, swimmer, bells, fade, lesson, gates, keeper, drift, follow_, (c) => { if (c.counters.turned === undefined && c.near('steps', 60)) turn(c, ['gate1', 'gate0']); }, deep, wants, goesUnder),
-        { id: 'lamp', when: (c) => !!c.near('steps', 40), actions: [lines.lamp] },
       ],
-      nudge: () => [lines.idleFar],
+      nudge: (c) => hint(c, 'idleFar'),
       done: (c) => asksUs(c),
     },
     {
@@ -285,22 +288,24 @@ export default {
       beacon: wayUp,
       quiet: true,
       arrive: [cue('far/lamp'), cue('cable/lights'), { checkpoint: true }],
-      beats: [alive('ride', keeper, herons, forgotten, swimmer, bells, fade, lesson, drift, deep, wants, rides)],
-      nudge: (c) => (c.counters['cable/goes'] === undefined ? [lines.idleRide] : undefined),
+      beats: [alive('ride', keeper, herons, forgotten, swimmer, bells, fade, lesson, drift, deep, wants, rides, meanwhile)],
+      nudge: (c) => (c.counters['cable/goes'] === undefined && (c.counters['cable/landing'] ?? 0) < 3 ? hint(c, 'idleRide') : undefined),
       done: home,
     },
     {
-      // The lamp they came for is the one he steers by. See call.ts.
+      // The lamp they came for is the one he steers by. It has begun while the cabin was out, see `meanwhile`, and with a friend at the lamp it is
+      // over when they come down. The goal is the same one.
       id: 'call',
-      goal: 'Light him home',
+      goal: 'Bring them home',
       region: ['far', 'ride'],
       enter: 'done',
       beacon: 'lamp',
       quiet: true,
       arrive: [cue('far/lamp'), cue('cable/lights'), { checkpoint: true }],
-      beats: [alive('call', keeper, herons, swimmer, bells, fade, lesson, drift, deep, rides, call, told)],
-      nudge: () => [lines.idleCall],
-      done: isIn,
+      beats: [alive('call', keeper, herons, swimmer, bells, fade, lesson, drift, deep, rides, (c) => calls(c, BESIDE), call, talks)],
+      nudge: (c) => (c.counters['call/home'] === undefined && c.counters['call/round/0'] !== undefined ? hint(c, 'idleCall') : undefined),
+      // Asked in the acts before it as well.
+      done: (c) => c.id === 'call' && isIn(c),
     },
     {
       id: 'lamp',
@@ -312,9 +317,8 @@ export default {
       arrive: [cue('far/lamp'), cue('cable/lights'), { setProp: 'hood', active: true }],
       beats: [
         alive('lamp', keeper, herons, swimmer, bells, fade, lesson, drift, deep, wants, rides),
-        { id: 'out', gap: 3, when: (c) => !!c.near('lamp', 14), actions: [lines.out] },
       ],
-      nudge: () => [lines.idleFar],
+      nudge: (c) => hint(c, 'idleFar'),
       settle: [cue('lamp/snuff')],
       done: (c) => c.used('hood'),
     },

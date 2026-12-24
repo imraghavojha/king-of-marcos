@@ -157,8 +157,8 @@ function bank(f: Frame) {
   f.put('lastStand', 'lampStand', f.at(wick, 0, -1.485), { yaw: 0.6 });
   f.put('lastLamp', 'lamp', wick);
   // While somebody still steers by it there is a hand on the hood: down when they ring, up when he knocks.
-  const down = f.is('call') && latest(f, 'call/dark', 'call/lit') && !f.has('call/home'), moved = clamp(Math.min(...['call/dark', 'call/lit'].map((id) => (f.has(id) ? f.age(id) : 9))) * 4);
-  const over = down ? moved : f.is('call') && f.has('call/lit') ? 1 - moved : 0;
+  const down = f.is('ride', 'call') && latest(f, 'call/dark', 'call/lit') && !f.has('call/home'), moved = clamp(Math.min(...['call/dark', 'call/lit'].map((id) => (f.has(id) ? f.age(id) : 9))) * 4);
+  const over = down ? moved : f.is('ride', 'call') && f.has('call/lit') ? 1 - moved : 0;
   f.put('lastHood', 'lampHood', f.at(wick, 0, out ? 0.57 * (1 - clamp(t < 0 ? 1 : t * 2.2)) : 0.57 * (1 - over)), { yaw: 0.6 });
   if (down) f.light('lastGap', f.at(wick, 0, 0.05), 26, 2, FLAME);
   else if (!out) { f.put('lastFlame', 'flame', f.at(wick, 0, 0.18), { size: 1.2 }); f.light('lastLight', f.at(wick, 0, 0.5), 520, 12, FLAME, 190); }
@@ -280,7 +280,7 @@ function onLake(f: Frame) {
 /** The old man with the pole, and the last of those he takes over. And the others, of whom one sees a lamp. */
 function ferry(f: Frame) {
   const boat = f.at('ferry'), home = f.age('call/home');
-  if (!f.is('call') && !f.has('call/home')) return;
+  if (!f.has('call/knock') && !f.is('call') && !f.has('call/home')) return;
   if (Number.isFinite(boat[0]) || home >= 0) {
     const last = ROAD[ROAD.length - 1], from = ROAD.findLast((p) => p[2] < boat[2] - 0.5) ?? ROAD[0], to = ROAD[Math.min(ROAD.length - 1, ROAD.indexOf(from) + 1)], yaw = home >= 0 ? face(ROAD[ROAD.length - 2], last) : face(from, to);
     const at: Vec3 = home >= 0 ? last : boat, knocks = f.recent('call/knock', 1.6);

@@ -1,5 +1,5 @@
-state: ready
-step: mission 5: all three points of your list are done. Next, once somebody has filmed it: what the pictures show
+state: working
+step: mission 5: the five changes of the critic, one voice at a time, and the lamp while the cabin is out. The text below is still about the version before
 ## Take over
 On top of `build` at 5a86579a. You have everything of mission 5 up to 078c8bb3 already, thank you. **New since then, please take:**
 - `content/missions/05-still-water/{cable,room}.ts`, NOTES.md, one line of SIGNALS.md 05, `tests/missions/still-water.test.ts` (d4bca6bd, f97dfbb3).
