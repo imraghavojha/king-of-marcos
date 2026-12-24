@@ -70,6 +70,7 @@ def dressed(shell):
         """The kit's wall with bricks on end round the hole, a sill, and the marks the rain leaves under it."""
         halls.WHITEWALL = WALLS[min(shell.first + k, 3)]
         if o and o.get("supple"): o = {**o, "blind": BLINDS[(k * 5 + i * 3 + len(f.name) * 2) % len(BLINDS)]}
+        if o and not o.get("sill"): o = {"ledge": FLOORS[min(shell.first + k, 3)], **o}  # a threshold level with the floor, in the floor's colour
         p = old(f, k, i, s0, s1, lo, hi, o, *rest); m = f.mesh(p)
         if o and not o.get("bare"):
             c, w = o.get("at", (s0 + s1) / 2), o["w"] / 2; z0, z1 = lo + o.get("sill", 0), lo + o.get("sill", 0) + o["h"]; r = 0.22; q = 0.014
@@ -80,7 +81,7 @@ def dressed(shell):
             if o.get("sill"):
                 m.box((c - w - 0.08, -0.02, z0 - 0.1), (c + w + 0.08, 0.07, z0), PALE, "y-")
                 for x, d, long_ in ((c - w - 0.06, 0.07, 1.15), (c - w + 0.05, 0.05, 0.6), (c + w - 0.02, 0.08, 0.95), (c + w * 0.55, 0.05, 0.4), (c - w * 0.35, 0.06, 0.5)):
-                    long_ = min(long_ * (0.8 + (i * 7 + k * 3) % 5 * 0.1), z0 - lo + 0.9)
+                    long_ = min(long_ * (0.8 + (i * 7 + k * 3) % 5 * 0.1), z0 - lo + 0.9 if shell.first + k < 3 else z0 - lo - 0.12)  # on level 4 a stain ends at the roof, not in the room below
                     m.face([(x, 0.004, z0 - 0.1), (x + d, 0.004, z0 - 0.1), (x + d * 0.75, 0.004, z0 - 0.1 - long_), (x + d * 0.35, 0.004, z0 - 0.1 - long_)], STAIN, (0, 1, 0))
         return p
     shell.bay = bay
@@ -151,7 +152,7 @@ P_("f2", BAR2, L[2], 0.3, "slab", 2, FLOORS[2], CEILS[1], holes=[H1, H3, VOID])
 P_("f3", BAR2, L[3], 0.35, "slab", 3, RED, CEILS[2], holes=[H1, H3, PRISM], shown=True)
 FIN = [W(30.4, -20.5), W(32.4, -20.5), W(32.35, -26.95), W(29.3, -26.8), W(28.95, -24.55), W(30.4, -24.55)]
 for k in range(4):
-    z = L[k]; over = RED if k == 3 else FLOORS[k]; under = None if k == 0 else CEILS[k - 1]; t = 0.4 if k == 0 else 0.3; more = dict(inside=k < 3)
+    z = L[k]; over = RED if k == 3 else FLOORS[k]; under = None if k == 0 else CEILS[k - 1]; t = (0.4, 0.3, 0.3, 0.35)[k]; more = dict(inside=k < 3)
     quads = [("a", 35.0 - 2.8, -17.95, 36.1, -14.4), ("b", EDGE, -14.4, 36.1, S2V), ("d", EDGE, -7.74, 36.1, -3.9)] + ([("c", EDGE, -3.9, 36.1, 0.2)] if k else []) + ([("m", EDGE, S2V, 36.1, -7.74)] if k == 0 else [("e", 35.62, S2V, 36.1, -7.74), ("g", EDGE, S2V, 32.38, -7.74)])
     for tag, u0, v0, u1, v1 in quads: slab4(kit, b, f"end{k}{tag}", [W(u0, v0), W(u1, v0), W(u1, v1), W(u0, v1)], z, t, "slab", k, over, under, None, **more)
     p = kit.slab(f"fin{k}", min(q[0] for q in FIN), min(q[1] for q in FIN), max(q[0] for q in FIN), max(q[1] for q in FIN), z, t, "slab", k, over, under, outline=(FIN if area2(FIN) > 0 else FIN[::-1]), inside=k < 3); b.floors.append((-8.4, 35.9, -1.8, 41.9, z, p))
@@ -248,7 +249,7 @@ PT = 3.35; PX = 5.6; py = (C1[1] + C2[1]) / 2
 def slabwall(name, a, z, z0, z1, st, mat, inner, thick=0.35, build="studBrick", opening=None, mitre=(0, 0), **more):
     g_ = Facade(kit, name, a, z, *mitre); n_ = g_.length; ar = Arch((opening[0] + opening[2]) / 2, (opening[2] - opening[0]) / 2, opening[3], "flat") if opening else None
     p_ = g_.panel(name, 0, n_, z0, z1, build, thick, st, opening=opening, **more); m_ = g_.mesh(p_); m_.pierced(0, n_, z0, z1, 0, mat, ar, opening and opening[1]); g_.mesh(p_, True).pierced(0, n_, max(z0, L[0]) if st == 0 else z0, z1, -thick, inner, ar, opening and opening[1], -1)
-    if ar: m_.reveal(ar, opening[1], -thick, 0, mat)
+    if ar: m_.reveal(ar, opening[1] - (0.006 if opening[1] in L else 0), -thick, 0, mat)  # its sole lies under the floor, not level with it
     return g_, p_, m_
 g, p, m = slabwall("cp.front", C1, C2, low, PT, 0, BUFF, SOFFIT, 0.4, opening=(0.4, L[0], 2.63, L[0] + 2.65), mitre=(1, 1)); n = g.length
 pts = [(0, PT), (n, PT), (n / 2, PX)]; tri = [(0.62, PT + 0.42), (n - 0.62, PT + 0.42), (n / 2, PX - 0.62)]

@@ -96,15 +96,20 @@ def lights(F, box, k, n=2, along=True, circuit=None, candela=1500, hang=0.0, col
 def islands(F, box, k, top="scopes", along=True, d=1.3, lane=1.45, edge=1.75, long_=3.0, poly=None, cross_=1.3, **more):
     """Rows of benches with a lane between them, leaving out whatever stands in the way of a door."""
     u0, v0, u1, v1 = box; G, w, h_ = (lab.Frame(*F(u0, v0), F.angle), u1 - u0, v1 - v0) if along else (lab.Frame(*F(u1, v0), F.angle + R9), v1 - v0, u1 - u0); n = max(1, int((h_ - 2 * edge + lane) / (d + lane))); c = max(1, int((w - 2 * edge + cross_) / (long_ * 0.72 + cross_))); wide = (w - 2 * edge - (c - 1) * cross_) / c
-    for r in range(n):
-        for i in range(c):
-            v = h_ / 2 + (r - (n - 1) / 2) * ((h_ - 2 * edge - d) / max(1, n - 1) if n > 1 else 0); a, e_ = edge + i * (wide + cross_), edge + i * (wide + cross_) + wide
-            for cut in (0, 0.5, 1.0, 1.4):  # shorter, if a door or a column is in the way
-                done = False
-                for x0, x1 in ((a, e_ - cut), (a + cut, e_)):
-                    ring = rect(G, x0, v - d / 2, x1, v + d / 2)
-                    if x1 - x0 > 1.3 and free(ring, k, 1.15, poly, 0.7): take(ring, k); island(G_(G, (x0 + x1) / 2, v), k, x1 - x0, top, d, **more); done = True; break
-                if done or not cut and wide < 1.3: break
+    slack = h_ - 2 * edge - d; best = []
+    for rows_ in sorted({n, max(1, n - 1)}):
+        for dv in (0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2):  # the column in the middle of a room decides which layout holds most
+            if rows_ > 1 and dv or abs(dv) > slack / 2 + 0.25: continue
+            got = []
+            for r in range(rows_):
+                for i in range(c):
+                    v = h_ / 2 + dv + (r - (rows_ - 1) / 2) * (slack / max(1, rows_ - 1) if rows_ > 1 else 0); a, e_ = edge + i * (wide + cross_), edge + i * (wide + cross_) + wide
+                    for cut in (0, 0.5, 1.0, 1.4, 1.8, 2.2, 2.6):  # shorter, if a door or a column is in the way
+                        ends = [(x0, x1) for x0, x1 in ((a, e_ - cut), (a + cut, e_)) if x1 - x0 > 1.5 and free(rect(G, x0, v - d / 2, x1, v + d / 2), k, 1.15, poly, 0.7)]
+                        if ends: got.append((*ends[0], v)); break
+            if sum(x1 - x0 for x0, x1, v in got) > sum(x1 - x0 for x0, x1, v in best) + 0.6: best = got
+    if not best: print("no bench in", k + 1, [round(q, 1) for q in box])
+    for x0, x1, v in best: take(rect(G, x0, v - d / 2, x1, v + d / 2), k); island(G_(G, (x0 + x1) / 2, v), k, x1 - x0, top, d, **more)
 def seats(F, box, k, face="s", rows=5, poly=None, wide=None):
     """Long tables in rows with grey chairs, all facing one wall."""
     G, w = side(F, box, face); deep = box[3] - box[1] if face in "sn" else box[2] - box[0]; n = max(1, round((w - 2.4) / 1.75))
@@ -232,7 +237,7 @@ k = 1
 teaching(E, CA, k); lecture(E, CD, k, "s", 3, CDP); toilets(1)
 walls(E, WEST_, k, ["cork", "low", "chart", "doors", "case cones", "counter"]); islands(E, WEST_, k, "trays", True, edge=1.7); lights(E, WEST_, k, 2)
 take(rect(E, 2.4, -5.5, 5.4, -1.4), 1)  # the still of set `occupied`
-walls(E, CC, k, ["counter", "doors", "sink", "books", "chart", "red", "fridge"]); islands(E, (6.6, -7.91, 10.61, -0.09), k, "wet", False, edge=1.35, long_=3.0); lights(E, CC, k, 2, False)
+walls(E, CC, k, ["counter", "doors", "sink", "books", "chart", "red", "fridge"]); lights(E, CC, k, 2, False)
 lecture(E, CB, k, "w", 3); teaching(E, SA, k, "scopes", False); teaching(E, SB, k, "trays", True); teaching(E, SC, k, "wet", False); lecture(E, SD, k, "s", 4)
 rounds(W, ((12.0, -12.4), (15.0, -12.6), (17.6, -12.2), (12.2, -8.4), (17.4, -8.6)), k); walls(W, WB, k, ["couch", "books", "cork2", "pot", "low"]); lights(W, WB, k, 2)
 teaching(W, WC, k, "bones", True, extra=("bones",)); office(W, PA, k, ((0.4, -19.2, 0), (3.6, -19.0, 0), (1.0, -22.4, math.pi), (4.2, -22.0, math.pi)), [W(-1.6, -17.09), W(6.57, -17.09), W(6.57, -24), W(-6.2, -24)][::-1])
@@ -268,6 +273,7 @@ walls(E, (-9.5, -22.0, -1.49, -16.49), k, ["tall", "case wings", "tall", "frogs"
 walls(E, (-9.5, -16.31, -1.49, -10.95), k, ["sink", "cages", "chart", "doors", "short"]); lights(E, (-9.5, -16.31, -1.49, -10.95), k, 1)
 walls(E, (3.0, -22.0, 7.93, -15.69), k, ["counter", "chart", "sink", "fridge"]); lights(E, (3.0, -22.0, 7.93, -15.69), k, 1); walls(E, (-1.3, -22.0, 2.8, -10.95), k, ["frames", "cork", "pot"], only="sw"); lights(E, (-1.3, -22.0, 2.8, -15.7), k, 1, False)
 for x0, y0, x1, y1, mat in ((-9.52, -22.05, -1.45, -10.95, "tileFloor#8d5a45@0.25"), (-1.45, -22.05, 2.95, -15.6, "tileFloor#8d5a45@0.25"), (2.95, -22.05, 7.95, -15.65, "tileFloor#8d5a45@0.25"), (0.95, -29.55, 7.45, -22.6, "concrete#8d8a80@0.4")): b.on((x0 + x1) / 2 + 0.3, (y0 + y1) / 2 + 0.3, L[3]).face([(x0, y0, L[3] + 0.008), (x1, y0, L[3] + 0.008), (x1, y1, L[3] + 0.008), (x0, y1, L[3] + 0.008)], mat, (0, 0, 1))  # quarry tiles over the roof's felt
+for k_ in (1, 2, 3): b.on(18.9, -32.9, L[k_]).face([(16.15, -33.57, L[k_] - 0.002), (18.955, -33.57, L[k_] - 0.002), (18.955, -33.33, L[k_] - 0.002), (16.15, -33.33, L[k_] - 0.002)], WALLS[min(k_, 2)], (0, 0, -1))  # the foot of the wall that stands across the west stair's hole
 # The glasshouse: trays on slatted tables, hanging baskets, a hose.
 for i, (x, y0, y1) in enumerate(((1.75, -29.2, -26.9), (1.75, -26.6, -24.2), (6.65, -29.2, -26.9), (6.65, -26.6, -24.2))):
     m = solid(G_(E, x, (y0 + y1) / 2, R9), "potting table", y1 - y0, 0.95, 0.85, k, "woodPost"); H = (y1 - y0) / 2; m.box((-H, -0.47, 0.76), (H, 0.47, 0.82), PINE); [m.box((a - 0.03, e_ - 0.03, 0), (a + 0.03, e_ + 0.03, 0.76), PINE, "z- z+") for a in (-H + 0.1, H - 0.1) for e_ in (-0.4, 0.4)]
