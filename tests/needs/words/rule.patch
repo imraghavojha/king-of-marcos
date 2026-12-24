@@ -92,10 +92,10 @@ index aaaa19f..2a8b100 100644
          const position = mirror ? mirror.show(dt, stepper.alpha, net, ctx.previous, ctx.snapshot, ctx.alpha) : predictor.show(dt, stepper.alpha);
 diff --git a/src/client/core/turns.ts b/src/client/core/turns.ts
 new file mode 100644
-index 0000000..89f308b
+index 0000000..51bf3e7
 --- /dev/null
 +++ b/src/client/core/turns.ts
-@@ -0,0 +1,68 @@
+@@ -0,0 +1,69 @@
 +import type { SimEvent } from '../../shared/types.ts';
 +import { PICTURES } from '../audio/picture.ts';
 +
@@ -104,7 +104,7 @@ index 0000000..89f308b
 +// - One at a time. Nobody begins before the sentence before him has been said and can have been read.
 +// - Whoever shouts does not wait for the end of it, unless somebody else shouts already. The other one gets a second, so that nothing only flashes up.
 +// - A line has a moment. If its turn does not come in three seconds, or the act or the step it belongs to is over by then, it is not said at all.
-+// - Nobody says the same thing twice within twenty seconds.
++// - Nobody says the same thing twice within twenty seconds, and each time after that he waits twice as long. A hint comes every 45 seconds, and after the third it is nagging.
 +// - When the picture of a mission is there (`finish` in audio/picture.ts), nobody speaks for four seconds.
 +// - `must: true` in an action: somebody cannot go on without this sentence, a question he has to answer or where he has to be. It is next, it waits up to ten seconds, and it is said over the picture as well.
 +
@@ -123,7 +123,7 @@ index 0000000..89f308b
 +export class Turns {
 +  private waiting: { line: Line; from: number; until: number }[] = [];
 +  private free = 0; private begun = -BEGUN; private loud = false; private quiet = 0;
-+  private last = new Map<string, number>();
++  private last = new Map<string, { at: number; pause: number }>();
 +  reset() { this.waiting.length = 0; this.free = this.quiet = 0; this.begun = -BEGUN; this.loud = false; this.last.clear(); }
 +
 +  /** Takes the lines out of what has just happened and gives back what is said now. `now` in seconds of the world, so nothing passes while it stands still. */
@@ -138,7 +138,8 @@ index 0000000..89f308b
 +        out.push(e);
 +        continue;
 +      }
-+      if (now - (this.last.get(e.id) ?? -Infinity) < AGAIN || this.waiting.some((w) => w.line.id === e.id)) continue;
++      const last = this.last.get(e.id);
++      if ((last && now - last.at < (e.must ? AGAIN : last.pause)) || this.waiting.some((w) => w.line.id === e.id)) continue;
 +      // Given in one breath with the line before it: the mission means them as talk, and an answer may come later than a remark.
 +      this.waiting.push({ line: e, from: now, until: now + (e.must ? MUST : shouted(e.id) ? SHOUT : before ? ANSWER : MOMENT) });
 +      before = true;
@@ -147,7 +148,7 @@ index 0000000..89f308b
 +    // Each time the first of them: what somebody needs, then whoever shouts, then the others as they came.
 +    const may = now < this.quiet ? this.waiting.filter((w) => w.line.must) : this.waiting, find = (yes: (l: Line) => boolean | undefined) => may.find((w) => yes(w.line));
 +    const cut = now >= this.begun + BEGUN && !this.loud ? find((l) => shouted(l.id)) : undefined, next = now >= this.free ? find((l) => l.must) ?? find((l) => shouted(l.id)) ?? may[0] : cut;
-+    if (next) { this.waiting.splice(this.waiting.indexOf(next), 1); this.last.set(next.line.id, now); this.begun = now; this.free = now + takes(next.line.id); this.loud = shouted(next.line.id); out.push(next.line); }
++    if (next) { this.waiting.splice(this.waiting.indexOf(next), 1); this.last.set(next.line.id, { at: now, pause: 2 * (this.last.get(next.line.id)?.pause ?? AGAIN / 2) }); this.begun = now; this.free = now + takes(next.line.id); this.loud = shouted(next.line.id); out.push(next.line); }
 +    return out;
 +  }
 +}
@@ -207,10 +208,10 @@ index 7444daf..ef03254 100644
        explode(g, g.point(action.blast), action.radius, action.kind ?? 'boulder', action.damage);
 diff --git a/tests/client/turns.test.ts b/tests/client/turns.test.ts
 new file mode 100644
-index 0000000..dd5e17d
+index 0000000..23dc5a5
 --- /dev/null
 +++ b/tests/client/turns.test.ts
-@@ -0,0 +1,46 @@
+@@ -0,0 +1,48 @@
 +import assert from 'node:assert/strict';
 +import { test } from 'node:test';
 +import { takes, Turns } from '../../src/client/core/turns.ts';
@@ -255,5 +256,7 @@ index 0000000..dd5e17d
 +test('the same words are not said again at once, and a restart silences everybody', () => {
 +  assert.equal(hear([[1, says('Leave it. What for?')], [12, says('Leave it. What for?')]]).length, 1);
 +  assert.equal(hear([[1, says('Leave it. What for?')], [25, says('Leave it. What for?')]], 30).length, 2);
++  const hint = Array.from({ length: 16 }, (_, i): [number, SimEvent] => [1 + i * 45, says('West, dear. Toward the sun.')]);
++  assert.deepEqual(hear(hint, 720).map(([at]) => Math.round((at - 1) / 45)), [0, 1, 2, 4, 8], 'less and less often');
 +  assert.deepEqual(texts(hear([[1, says('That chain held six dogs. It’ll hold them.')], [1.1, says('Says who?')], [1.5, tells('restore')]])), ['That chain held six dogs. It’ll hold them.']);
 +});

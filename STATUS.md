@@ -1,12 +1,12 @@
 state: ready
-step: The words of all sixteen missions. 1 (tool), 3 (rule) and 4 (fifty sentences) are ready. 2 (table) has 53 of 96 games, the ones with four are being played
+step: The words of all sixteen missions. 1 (tool), 3 (rule) and 4 (fifty sentences) are ready, the patches are against the newest build. 2 (table) has 58 of 96 games, the ones with four are being played
 
 ## Take over
 - `tools/lab/words.ts`: new. One mission: `node --experimental-strip-types --no-warnings tools/lab/words.ts 04`. All, the table and the rule: see the head of the file.
 - `tests/needs/words/README.md`: what is in the patches, in which order they go, and what they change. `TABLE.md` next to it: the thirty worst places.
 
 ## Tested
-- `npx tsc --noEmit`: only the error that was there before (`tests/needs/speed/ways.ts`). The same with all patches in.
+- `npx tsc --noEmit`: only what the newest build brings itself (`tools/lab/arrow.ts`, no `dive` in `World`). The same with all patches in.
 - With the rule: `tests/client/turns.test.ts` (new, 6), `tests/sim/crew.test.ts`, `tests/net/codec.test.ts` pass. `tools/audio/listen/signals.test.mjs`: 3 fail (written-down signals, voices, signals sent), and the same 3 fail without it. `tests/stage/speakers.test.ts` fails with and without it as well (`tests/needs/speaker.patch`).
 - With the new sentences, mission tests so far: `still-water` 70 of 70. The others are running.
 
@@ -22,5 +22,5 @@ None. One thing to listen to on the Mac, once `rule.patch` is in: mission 3 from
 - **`docs/PLAYBOOK.md` does not say who the four are.** What I read out of their own sentences is in `tests/needs/words/README.md`, part 3. If it is right, it belongs in the playbook.
 
 ## Open
-- 43 more games for the table, then more seeds for what is never said in ten games.
+- The other games for the table, then more seeds for what is never said in ten games.
 - The mission tests with the new sentences.

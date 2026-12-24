@@ -1,5 +1,5 @@
 diff --git a/content/missions/05-still-water/lines.ts b/content/missions/05-still-water/lines.ts
-index 8007b59..4c8fe57 100644
+index afb892c..162377d 100644
 --- a/content/missions/05-still-water/lines.ts
 +++ b/content/missions/05-still-water/lines.ts
 @@ -49,10 +49,10 @@ export const lines = {
@@ -21,11 +21,11 @@ index 8007b59..4c8fe57 100644
    home: say('aadin', 'He’s not guarding it. It’s so they can see where home is.'),
 -  cable: say('student', 'Three of them took the sky ride up. It won’t move till somebody gets in on this side.'),
 +  cable: say('student', 'It won’t move till somebody gets in.'),
+   room: say('dhruv', 'Wait, wait. There’s room for everybody.'),
    goes: say('dhruv', 'I want it on record that I hate this.'),
    meets: say('mohit', 'Don’t wave at them. Okay. He waved.'),
-   whole: say('raghav', 'It’s still going. It’s still… how long is it?'),
 diff --git a/tests/missions/still-water.test.ts b/tests/missions/still-water.test.ts
-index abc2753..d6d4d86 100644
+index afbf99b..e68bdc5 100644
 --- a/tests/missions/still-water.test.ts
 +++ b/tests/missions/still-water.test.ts
 @@ -343,7 +343,7 @@ test('the trident can be picked up on the way to her, and then nobody has to be

@@ -15,53 +15,53 @@
 | 04 new-year | 4 | 34 | 17 % | 13 % | 0 % | 4 % | 0 % | 15 % | 11 s |
 | 05 still-water | 3 | 49 | 18 % | 8 % | 0 % | 2 % | 0 % | 58 % | 14 s |
 | 06 home-court | 4 | 51 | 17 % | 9 % | 0 % | 0 % | 1 % | 47 % | 13 s |
-| 07 high-water | 3 | 47 | 2 % | 0 % | 0 % | 4 % | 0 % | 52 % | 5 s |
-| 08 command-performance | 3 | 61 | 22 % | 19 % | 1 % | 12 % | 1 % | 9 % | 11 s |
-| 09 top-down | 3 | 59 | 24 % | 14 % | 1 % | 3 % | 1 % | 38 % | 14 s |
-| 10 epiphany | 3 | 110 | 31 % | 22 % | 1 % | 8 % | 0 % | 12 % | 29 s |
+| 07 high-water | 4 | 47 | 3 % | 1 % | 0 % | 4 % | 0 % | 52 % | 5 s |
+| 08 command-performance | 4 | 64 | 23 % | 19 % | 2 % | 14 % | 1 % | 9 % | 18 s |
+| 09 top-down | 4 | 59 | 26 % | 16 % | 1 % | 3 % | 1 % | 38 % | 25 s |
+| 10 epiphany | 4 | 112 | 33 % | 26 % | 3 % | 7 % | 0 % | 12 % | 57 s |
 | 11 last-mile | 3 | 46 | 11 % | 5 % | 0 % | 35 % | 0 % | 26 % | 5 s |
 | 12 quiet-floor | 3 | 30 | 10 % | 1 % | 1 % | 31 % | 1 % | 45 % | 5 s |
 | 13 bus-loop | 3 | 37 | 10 % | 6 % | 0 % | 25 % | 4 % | 12 % | 12 s |
 | 14 office-hours | 3 | 41 | 20 % | 22 % | 13 % | 10 % | 2 % | 29 % | 27 s |
 | 15 open-gym | 3 | 33 | 13 % | 12 % | 0 % | 20 % | 1 % | 59 % | 16 s |
 | 16 first-day | 3 | 37 | 6 % | 5 % | 0 % | 7 % | 0 % | 35 % | 8 s |
-| **All** | 53 | 52 | 19 % | 12 % | 1 % | 9 % | 6 % | 24 % | 49 s |
+| **All** | 57 | 53 | 20 % | 13 % | 2 % | 9 % | 6 % | 24 % | 57 s |
 
 Broken down: 12-quiet-floor seed 1, 1 (7:17: TypeError: Cannot read properties of undefined (reading 'self')     at hurt (src/sim/combat.ts:72:48)     at blind (content/missions/12-quiet-floor/blind.ts:98:60))
 
-Not finished in the time: none. Helped at least once: 8 of 53.
+Not finished in the time: none. Helped at least once: 8 of 57.
 
 ## The 30 worst places
 
 |  | Mission, act | When | In | Lost | What is said there (read for, heard late) |
 |---|---|---|---|---|---|
 | 1 | 03 `house` | 4:14 (s1, four) | 4 of 4 | 78.8 s | “…Four.” 0.0 s · “It’s bent! Pull up, then turn! Up, then turn!” 0.4 s · “Not now. It’ll burn.” 1.6 s, 3.2 s late · “Three. …Where’s three?” 1.4 s, 3.3 s late · “Keep going, keep going, it’s moving!” 2.2 s, 3.5 s late · “Not the book. Please. Everybody’s in it.” 1.5 s, 3.6 s late · “Shields! Let them shoot. I’m counting.” 0.3 s, 4.9 s late · “Five left in that one.” 0.8 s, 7.3 s late · “Take the cook. Take the bread. Give it here.” 0.2 s, 8.5 s late · and 15 more |
-| 2 | 14 `forge` | 1:11 (s2, alone) | 3 of 3 | 45.1 s | “Come here. Slowly. Where I can see your hands.” 1.2 s · “You come through my door on a beam. Are you smiths?” 0.2 s, 1.5 s late · “Not the chain.” 0.8 s, 3.7 s late · “Enough. The scholar goes on the wagon. And ring the bell.” 0.7 s, 4.0 s late · “I told them it’s a water heater. It’s not a water heater. Run!” 0.7 s, 6.0 s late · “Okay. So they know.” 2.4 s, 8.8 s late · “Those are triggers. They’re printing triggers.” 4.0 s, 7.7 s late · “I’ve been wanting to do that since Tuesday.” 3.9 s, 4.4 s late · “Yellow smoke, out of Supple. The aquarium hall. They’ve put the whole chemistry store in there.” 6.7 s, 2.5 s late |
-| 3 | 10 `market` | 0:02 (s3, alone) | 3 of 3 | 22.0 s | “Grace Okafor. One lamp, lit after dark.” 1.5 s · “Hoods up. Everything under the coat. We’re just cold.” 2.0 s, 1.2 s late · “Who told you to light it?” 2.5 s, 2.2 s late · “The city. Every winter. I have the invoice.” 2.5 s, 1.2 s late · “Is that church? Who does church outside?” 1.5 s, 1.3 s late · “Candle and a place, two pennies.” 2.4 s, 2.4 s late · “What place?” 2.1 s, 2.3 s late · “Third row. Walk up like you were asked. Nobody stops a candle.” 2.2 s · “Dale Pruitt. A radio.” 2.7 s, 2.2 s late |
+| 2 | 10 `market` | 1:02 (s1, four) | 4 of 4 | 52.1 s | “Which one is it that reads?” 1.1 s · “I mean, yeah. It’s a car.” 1.3 s · “The thin one, with the book. The large one only sits.” 0.7 s · “Next.” 0.2 s, 2.9 s late · “He sits behind the judge and eats. Nobody ever looks behind the judge.” 1.5 s, 3.7 s late · “How many has he got?” 0.9 s, 5.9 s late · “What’s he eat?” 1.5 s, 6.4 s late · “Forty. Then he starts again with her.” 1.5 s, 5.9 s late · “June Abbott. A telephone, hidden in bread.” 3.1 s, 6.5 s late · and 7 more |
+| 3 | 14 `forge` | 1:11 (s2, alone) | 3 of 3 | 45.1 s | “Come here. Slowly. Where I can see your hands.” 1.2 s · “You come through my door on a beam. Are you smiths?” 0.2 s, 1.5 s late · “Not the chain.” 0.8 s, 3.7 s late · “Enough. The scholar goes on the wagon. And ring the bell.” 0.7 s, 4.0 s late · “I told them it’s a water heater. It’s not a water heater. Run!” 0.7 s, 6.0 s late · “Okay. So they know.” 2.4 s, 8.8 s late · “Those are triggers. They’re printing triggers.” 4.0 s, 7.7 s late · “I’ve been wanting to do that since Tuesday.” 3.9 s, 4.4 s late · “Yellow smoke, out of Supple. The aquarium hall. They’ve put the whole chemistry store in there.” 6.7 s, 2.5 s late |
 | 4 | 03 `lane` | 6:53 (s1, four) | 4 of 4 | 19.1 s | “It’s running! Oh, you beautiful wreck, it’s running!” 0.0 s · “They’ll come after me. They come after anything with a light on it.” 0.0 s, 2.9 s late · “Take the delivery car. Keep the sign lit. I’ll pick you up at the car wash.” 5.6 s, 6.4 s late · “They’re at the car with torches!” 3.2 s, 2.1 s late · “Nobody ever tell anyone I drove this.” 0.0 s · “The light! After the light!” 3.0 s, 2.6 s late |
-| 5 | 15 `ready` | 3:32 (s1, alone) | 3 of 3 | 16.1 s | “Okay. Saddles, somewhere. A way out that isn’t the front. And that man on the climbing wall has a horn.” 2.1 s · “Got his horn. Nobody’s calling anybody now.” 0.0 s, 3.5 s late · “That scoreboard’s got a horn. Shoot it.” 0.8 s, 6.3 s late · “That’s two hundred horses. On a maple floor.” 3.5 s, 7.7 s late · “Open a door. Then make a noise. Then don’t stand there.” 4.5 s, 6.7 s late |
-| 6 | 10 `list` | 3:37 (s2, alone) | 3 of 3 | 15.7 s | “You came out of the courthouse? Then you walked right past them.” 0.0 s · “I told them you went south. They’ll be a while.” 0.0 s, 3.2 s late · “The others are in the waiting room. Not all of them. Five they kept for themselves.” 3.5 s, 5.6 s late · “The big star won’t light off my kettle. I need what those five did. Get me three.” 6.0 s, 6.6 s late · “Pull the cord. Hard. It’s cold.” 3.2 s |
-| 7 | 10 `market` | 1:19 (s2, alone) | 3 of 3 | 11.6 s | “The thin one, with the book. The large one only sits.” 0.3 s · “It was in the bread because you people keep taking them.” 2.0 s, 2.7 s late · “Next.” 0.1 s, 3.5 s late · “How many has he got?” 2.4 s, 4.4 s late · “Forty. Then he starts again with her.” 3.0 s, 3.4 s late · “Terrence Bell. A telephone.” 2.5 s, 2.4 s late · “He’s not stopping. He’s got pages.” 0.6 s, 1.7 s late · “The rope, from a roof. Or behind the chair. Or third row.” 4.6 s, 3.3 s late |
-| 8 | 01 `run` | 3:34 (s1, alone) | 3 of 4 | 10.6 s | “They’re all going into three. Through the courtyard. Come on!” 0.4 s · “Shut the door. Shut it!” 0.0 s, 2.6 s late · “They’ve got swords. Why do they have swords?” 1.8 s, 3.9 s late · “That was my kitchen.” 2.6 s, 4.4 s late |
-| 9 | 09 `roof` | 0:05 (s2, alone) | 3 of 3 | 9.5 s | “Kellam roof? Oh, thank God. Is my brother with you? He’s on nights, he’s—” 3.3 s · “That’s the plant room. Somebody left a radio on.” 2.0 s · “They’re not aiming at us. They hit the flag.” 0.2 s, 1.4 s late · “Aerial’s gone over. It’s on top of the stairs, there’s a ladder.” 5.0 s, 3.8 s late |
-| 10 | 08 `bridge` | 9:52 (s1, alone) | 3 of 3 | 9.3 s | “Crossbows. Something to throw would be nice.” 0.6 s · “That’s one.” 0.1 s, 2.0 s late · “Two. Mind the step.” 1.1 s, 2.9 s late · “Three. Who’s missing?” 0.2 s, 3.2 s late · “Four. Get in, get in!” 2.7 s, 4.4 s late |
-| 11 | 10 `market` | 1:35 (s3, alone) | 3 of 3 | 8.7 s | “He sits behind the judge and eats. Nobody ever looks behind the judge.” 2.2 s · “Present.” 0.2 s, 1.5 s late · “What’s he eat?” 1.8 s, 2.1 s late · “Next.” 1.8 s, 1.3 s late |
-| 12 | 02 `ines` | 0:35 (s1, alone) | 4 of 4 | 8.3 s | “You’re not with them. Oh, thank God, you’re not with them.” 0.6 s · “The bridge! Everybody to the bridge! Leave the list!” 3.0 s, 3.0 s late · “Eight. Nine. Ten. Who’s missing?” 3.3 s, 2.6 s late · “Ines. She’s up on the interstate, locked in her car. Since yesterday.” 5.0 s · “They’re just knocking. Don’t give them a reason to stop just knocking.” 5.4 s |
-| 13 | 04 `The road` | 6:32 (s1, four) | 4 of 4 | 7.9 s | “Nobody’s even looking at us.” 1.1 s · “Hey. Where’s the fire?” 0.9 s · “Who’d tell them to?” 0.6 s, 1.4 s late · “Leave it. Leave it! What for?” 0.4 s, 2.1 s late · “Wait! We can’t go that fast!” 3.0 s, 3.7 s late |
-| 14 | 08 `storm` | 0:43 (s2, alone) | 2 of 3 | 7.8 s | “That’s Mrs. Alvarado in your jacket.” 0.5 s · “There’s a lever for that floor.” 0.4 s, 1.9 s late · “You there! New ones. Get in the light!” 0.0 s, 3.4 s late · “The first scene. They flee across the sea.” 3.8 s, 5.3 s late · “Psst. The light. Hold on to the mast.” 3.5 s, 2.5 s late |
-| 15 | 10 `one` | 4:41 (s2, alone) | 1 of 3 | 7.7 s | “Do you have a helmet on? Say no if it’s no.” 2.2 s · “No.” 1.0 s · “Okay. Keep going. Past the crates. Don’t hang up on me.” 2.2 s · “I’m hanging up.” 0.5 s, 1.8 s late · “Left. Other left. I can see your shoes.” 1.6 s, 2.5 s late · “I have two bars. I’ve had two bars all week.” 0.6 s, 3.8 s late · “Phil?” 1.8 s, 6.5 s late · “Hi, it’s me again. Pick up. Okay. I’ll try tomorrow.” 4.4 s, 2.7 s late |
-| 16 | 09 `drive` | 9:52 (s3, alone) | 2 of 3 | 7.4 s | “I think that was thank you.” 0.0 s · “That’s one of theirs. You’re bringing me one of theirs?” 2.8 s, 1.7 s late · “He’s been bleeding on my floor for two days, Lena. Open the back.” 4.0 s, 1.5 s late · “He’s got his hand up. Stop. Stop stop stop.” 0.4 s, 1.0 s late · “Their carts are on the other side of all that. Somebody drive. Slowly.” 5.4 s, 3.5 s late |
-| 17 | 08 `call` | 0:52 (s1, alone) | 3 of 3 | 7.3 s | “Here the four of them ran.” 0.6 s · “Like this. Down. See?” 0.0 s, 1.1 s late · “Go on, then. Break a leg, or I will.” 1.0 s, 2.5 s late · “Don’t say anything. I’m a tree.” 3.2 s, 3.7 s late · “That’s Mrs. Alvarado in your jacket.” 2.3 s, 1.7 s late · “Oh, thank God. Stage left.” 2.9 s, 1.8 s late |
-| 18 | 06 `out` | 0:55 (s1, four) | 4 of 4 | 7.1 s | “I’ll lock the front. I’ve locked it nine thousand times.” 0.8 s · “They’re running. They’re going to go get everybody.” 2.0 s, 2.4 s late · “Eight of us, they’ll hear. Four. Then four.” 3.0 s, 2.5 s late · “You go look. Wave when he’s got his back to us.” 4.1 s, 1.8 s late |
-| 19 | 13 `tower` | 8:37 (s2, alone) | 3 of 3 | 6.7 s | “I need that iron eye, and somebody’s winding it up! Get him off that winch!” 1.6 s · “Ladders! On the left! Push them off!” 0.9 s, 2.5 s late · “There’s the eye. Get my cable on it and I’ll do the rest!” 4.6 s, 3.5 s late |
-| 20 | 08 `herald` | 6:42 (s1, alone) | 3 of 3 | 6.5 s | “They were dead! I saw them dead!” 0.0 s · “Friends! They have come in person.” 1.1 s, 1.7 s late · “My light! At last.” 2.5 s, 2.4 s late |
-| 21 | 10 `star` | 7:54 (s1, alone) | 3 of 3 | 6.4 s | “The rest of them are in the waiting room. Not by the front. There’s a plank off my balcony. I go over the roofs.” 3.0 s · “Can they see that? They can see that from Kyle.” 4.1 s, 3.0 s late |
-| 22 | 03 `supper` | 4:07 (s1, alone) | 4 of 4 | 6.1 s | “Her van, out by the road. She says it doesn’t run. Does it?” 2.1 s · “Kitchen’s closed. Back to the table.” 2.3 s, 1.8 s late · “Then we’ve finished eating.” 1.2 s, 2.0 s late · “Let go! Let go of the rope!” 1.1 s, 2.8 s late · “Off the table! Get off the table!” 3.3 s |
-| 23 | 11 `run` | 1:26 (s1, alone) | 3 of 3 | 3.9 s | “Holland Street. That cooler is mine.” 0.0 s · “Horses. Both sides.” 2.5 s, 1.9 s late |
-| 24 | 13 `queue` | 1:36 (s3, alone) | 2 of 3 | 3.8 s | “Ballroom. Jackson, second floor. And some genius on the garage roof.” 0.5 s · “I’ve got room for eighteen and I count zero.” 3.9 s, 3.6 s late |
-| 25 | 14 `gun` | 12:23 (s3, alone) | 2 of 3 | 3.7 s | “Now it’s on the powder wagons. Light it, or let it turn!” 1.0 s · “Still there? Good. Drink something.” 0.9 s, 2.1 s late · “Stand to the side. The side!” 3.0 s, 3.9 s late |
-| 26 | 10 `market` | 0:58 (s2, alone) | 3 of 3 | 3.7 s | “Deaf. Leave him, he’s deaf.” 1.8 s · “They gave me six ropes for that canvas.” 2.4 s · “I see one.” 0.8 s · “I mean, yeah. It’s a car.” 1.6 s · “Five went round the firewood.” 0.4 s · “Next.” 1.8 s, 1.3 s late · “I’m not standing under that.” 3.0 s |
-| 27 | 08 `wardrobe` | 0:17 (s2, alone) | 3 of 3 | 3.6 s | “I look like I give orders.” 0.0 s · “You’re late. Stairs, left, on!” 1.9 s, 1.9 s late · “These are ours.” 2.3 s, 1.5 s late · “And here they fell.” 2.5 s |
+| 5 | 10 `list` | 3:37 (s2, alone) | 4 of 4 | 17.4 s | “You came out of the courthouse? Then you walked right past them.” 0.0 s · “I told them you went south. They’ll be a while.” 0.0 s, 3.2 s late · “The others are in the waiting room. Not all of them. Five they kept for themselves.” 3.5 s, 5.6 s late · “The big star won’t light off my kettle. I need what those five did. Get me three.” 6.0 s, 6.6 s late · “Pull the cord. Hard. It’s cold.” 3.2 s |
+| 6 | 10 `market` | 0:42 (s1, four) | 4 of 4 | 16.2 s | “Back a bit. Nobody goes up till they’re called.” 0.1 s · “They gave me six ropes for that canvas.” 0.2 s, 2.1 s late · “You. Waiting for a chair?” 2.2 s, 4.2 s late · “I see one.” 1.0 s, 3.5 s late · “It’s a nightlight. She’s four.” 1.4 s, 3.5 s late · “Five went round the firewood.” 0.4 s, 3.6 s late · “Deaf. Leave him, he’s deaf.” 0.2 s, 4.9 s late · “Next.” 1.8 s, 6.2 s late · “I’m not standing under that.” 3.0 s, 5.4 s late · and 2 more |
+| 7 | 15 `ready` | 3:32 (s1, alone) | 3 of 3 | 16.1 s | “Okay. Saddles, somewhere. A way out that isn’t the front. And that man on the climbing wall has a horn.” 2.1 s · “Got his horn. Nobody’s calling anybody now.” 0.0 s, 3.5 s late · “That scoreboard’s got a horn. Shoot it.” 0.8 s, 6.3 s late · “That’s two hundred horses. On a maple floor.” 3.5 s, 7.7 s late · “Open a door. Then make a noise. Then don’t stand there.” 4.5 s, 6.7 s late |
+| 8 | 08 `storm` | 1:21 (s1, four) | 3 of 4 | 15.3 s | “That’s Mrs. Alvarado in your jacket.” 0.2 s · “And here they fell.” 0.4 s, 2.1 s late · “There’s a lever for that floor.” 0.3 s, 3.1 s late · “You there! New ones. Get in the light!” 0.0 s, 4.7 s late · “The first scene. They flee across the sea.” 3.8 s, 6.7 s late · “Psst. The light. Hold on to the mast.” 0.0 s, 3.9 s late · “Two of you! There’s a second light!” 3.4 s, 6.2 s late · “These are ours.” 2.3 s |
+| 9 | 10 `one` | 4:26 (s1, four) | 2 of 4 | 11.7 s | “Do you have a helmet on? Say no if it’s no.” 2.2 s · “No.” 1.0 s · “Okay. Keep going. Past the crates. Don’t hang up on me.” 2.2 s · “I’m hanging up.” 0.5 s, 1.9 s late · “Left. Other left. I can see your shoes.” 1.6 s, 2.5 s late · “I have two bars. I’ve had two bars all week.” 0.6 s, 3.9 s late · “Phil?” 1.8 s, 6.5 s late · “Hi, it’s me again. Pick up. Okay. I’ll try tomorrow.” 4.4 s, 2.9 s late |
+| 10 | 01 `run` | 3:34 (s1, alone) | 3 of 4 | 10.6 s | “They’re all going into three. Through the courtyard. Come on!” 0.4 s · “Shut the door. Shut it!” 0.0 s, 2.6 s late · “They’ve got swords. Why do they have swords?” 1.8 s, 3.9 s late · “That was my kitchen.” 2.6 s, 4.4 s late |
+| 11 | 09 `roof` | 0:09 (s1, four) | 4 of 4 | 9.9 s | “That’s the plant room. Somebody left a radio on.” 0.4 s · “They’re not aiming at us. They hit the flag.” 0.2 s, 2.2 s late · “Aerial’s gone over. It’s on top of the stairs, there’s a ladder.” 5.0 s, 4.5 s late |
+| 12 | 09 `down` | 0:25 (s1, four) | 4 of 4 | 8.6 s | “It won’t stand on its own. Somebody has to hold it!” 2.5 s · “Three and three. That’s a person.” 0.0 s · “Hey! They’re walking off with our stuff!” 1.6 s, 2.5 s late · “Hello? Door’s fine. It’s the wall that’s moved.” 4.0 s, 2.5 s late · “There’s a wrecking bar on ten. It’s mine, they borrowed it. They’ll be asleep, they’ve sawed all night.” 0.4 s, 1.1 s late · “Stairs are blocked. And somebody’s boarded up the rest.” 4.5 s, 5.9 s late · “Nobody’s been on this floor. Why has nobody been on this floor?” 5.0 s, 2.5 s late |
+| 13 | 09 `drive` | 7:16 (s1, four) | 3 of 4 | 8.5 s | “I think that was thank you.” 0.0 s · “That’s one of theirs. You’re bringing me one of theirs?” 2.8 s, 1.7 s late · “He’s been bleeding on my floor for two days, Lena. Open the back.” 3.3 s, 1.5 s late · “He’s got his hand up. Stop. Stop stop stop.” 1.1 s, 1.7 s late · “Their carts are on the other side of all that. Somebody drive. Slowly.” 5.4 s, 3.5 s late |
+| 14 | 02 `ines` | 0:35 (s1, alone) | 4 of 4 | 8.3 s | “You’re not with them. Oh, thank God, you’re not with them.” 0.6 s · “The bridge! Everybody to the bridge! Leave the list!” 3.0 s, 3.0 s late · “Eight. Nine. Ten. Who’s missing?” 3.3 s, 2.6 s late · “Ines. She’s up on the interstate, locked in her car. Since yesterday.” 5.0 s · “They’re just knocking. Don’t give them a reason to stop just knocking.” 5.4 s |
+| 15 | 04 `The road` | 6:32 (s1, four) | 4 of 4 | 7.9 s | “Nobody’s even looking at us.” 1.1 s · “Hey. Where’s the fire?” 0.9 s · “Who’d tell them to?” 0.6 s, 1.4 s late · “Leave it. Leave it! What for?” 0.4 s, 2.1 s late · “Wait! We can’t go that fast!” 3.0 s, 3.7 s late |
+| 16 | 06 `out` | 0:55 (s1, four) | 4 of 4 | 7.1 s | “I’ll lock the front. I’ve locked it nine thousand times.” 0.8 s · “They’re running. They’re going to go get everybody.” 2.0 s, 2.4 s late · “Eight of us, they’ll hear. Four. Then four.” 3.0 s, 2.5 s late · “You go look. Wave when he’s got his back to us.” 4.1 s, 1.8 s late |
+| 17 | 08 `bridge` | 9:52 (s1, alone) | 3 of 4 | 7.0 s | “Crossbows. Something to throw would be nice.” 0.6 s · “That’s one.” 0.1 s, 2.0 s late · “Two. Mind the step.” 1.1 s, 2.9 s late · “Three. Who’s missing?” 0.2 s, 3.2 s late · “Four. Get in, get in!” 2.7 s, 4.4 s late |
+| 18 | 13 `tower` | 8:37 (s2, alone) | 3 of 3 | 6.7 s | “I need that iron eye, and somebody’s winding it up! Get him off that winch!” 1.6 s · “Ladders! On the left! Push them off!” 0.9 s, 2.5 s late · “There’s the eye. Get my cable on it and I’ll do the rest!” 4.6 s, 3.5 s late |
+| 19 | 08 `herald` | 6:42 (s1, alone) | 4 of 4 | 6.5 s | “They were dead! I saw them dead!” 0.0 s · “Friends! They have come in person.” 1.1 s, 1.7 s late · “My light! At last.” 2.5 s, 2.4 s late |
+| 20 | 10 `star` | 7:54 (s1, alone) | 4 of 4 | 6.4 s | “The rest of them are in the waiting room. Not by the front. There’s a plank off my balcony. I go over the roofs.” 3.0 s · “Can they see that? They can see that from Kyle.” 4.1 s, 3.0 s late |
+| 21 | 03 `supper` | 4:07 (s1, alone) | 4 of 4 | 6.1 s | “Her van, out by the road. She says it doesn’t run. Does it?” 2.1 s · “Kitchen’s closed. Back to the table.” 2.3 s, 1.8 s late · “Then we’ve finished eating.” 1.2 s, 2.0 s late · “Let go! Let go of the rope!” 1.1 s, 2.8 s late · “Off the table! Get off the table!” 3.3 s |
+| 22 | 08 `call` | 0:52 (s1, alone) | 3 of 4 | 5.5 s | “Here the four of them ran.” 0.6 s · “Like this. Down. See?” 0.0 s, 1.1 s late · “Go on, then. Break a leg, or I will.” 1.0 s, 2.5 s late · “Don’t say anything. I’m a tree.” 3.2 s, 3.7 s late · “That’s Mrs. Alvarado in your jacket.” 2.3 s, 1.7 s late · “Oh, thank God. Stage left.” 2.9 s, 1.8 s late |
+| 23 | 08 `call` | 0:52 (s1, four) | 1 of 4 | 4.2 s | “Here the four of them ran.” 0.8 s · “Yes, sir. Gladly, sir.” 0.3 s · “Like this. Down. See?” 0.0 s, 2.2 s late · “That’ll do. He was worse.” 0.6 s, 3.6 s late · “Sire. Nobody told us. Sire.” 3.0 s, 4.7 s late · “Finally. Somewhere to hang this.” 3.3 s, 2.6 s late |
+| 24 | 11 `run` | 1:26 (s1, alone) | 3 of 3 | 3.9 s | “Holland Street. That cooler is mine.” 0.0 s · “Horses. Both sides.” 2.5 s, 1.9 s late |
+| 25 | 13 `queue` | 1:36 (s3, alone) | 2 of 3 | 3.8 s | “Ballroom. Jackson, second floor. And some genius on the garage roof.” 0.5 s · “I’ve got room for eighteen and I count zero.” 3.9 s, 3.6 s late |
+| 26 | 14 `gun` | 12:23 (s3, alone) | 2 of 3 | 3.7 s | “Now it’s on the powder wagons. Light it, or let it turn!” 1.0 s · “Still there? Good. Drink something.” 0.9 s, 2.1 s late · “Stand to the side. The side!” 3.0 s, 3.9 s late |
+| 27 | 08 `wardrobe` | 0:17 (s2, alone) | 4 of 4 | 3.5 s | “I look like I give orders.” 0.0 s · “You’re late. Stairs, left, on!” 1.9 s, 1.9 s late · “These are ours.” 2.3 s, 1.5 s late · “And here they fell.” 2.5 s |
 | 28 | 06 `ready` | 5:42 (s1, alone) | 4 of 4 | 3.5 s | “Okay. So now we just… sit here?” 0.0 s · “That chain held six dogs. It’ll hold them.” 3.8 s, 1.8 s late |
 | 29 | 11 `wagons` | 5:19 (s2, alone) | 3 of 3 | 3.3 s | “Okay. Not that way, then.” 0.0 s · “Wagons. Fast, or around.” 2.8 s, 2.5 s late |
 | 30 | 05 `lake` | 3:21 (s1, alone) | 3 of 3 | 3.3 s | “They’re asking if he’s okay. Ring it. Ring it like he did.” 1.4 s · “Last one. Then it’s only us out here.” 3.5 s, 2.3 s late |
@@ -70,7 +70,8 @@ Not finished in the time: none. Helped at least once: 8 of 53.
 
 - 11 “West, dear. Toward the sun.”: in 3 games, up to 19 times
 - 12 “The stairs stop at four. After that it’s the corners.”: in 3 games, up to 18 times
-- 10 “Next.”: in 3 games, up to 7 times
+- 10 “Next.”: in 4 games, up to 7 times
+- 08 “Give them the real swords. I want to hear it!”: in 4 games, up to 6 times
 - 01 “The interstate. Get up on the interstate.”: in 2 games, up to 10 times
 - 13 “I can wait. That thing can’t.”: in 3 games, up to 5 times
 - 13 “Tower Hall. Down Comanche, left on Woods.”: in 3 games, up to 5 times
@@ -79,29 +80,34 @@ Not finished in the time: none. Helped at least once: 8 of 53.
 - 02 “You could pull it. Or go round and crank it from their side.”: in 1 games, up to 10 times
 - 03 “One.”: in 4 games, up to 2 times
 - 03 “Two.”: in 4 games, up to 2 times
+- 08 “I look like I give orders.”: in 4 games, up to 2 times
+- 09 “Stairs are blocked. And somebody’s boarded up the rest.”: in 4 games, up to 2 times
+- 10 “Grace Okafor. One lamp, lit after dark.”: in 4 games, up to 2 times
+- 10 “Here.”: in 4 games, up to 2 times
 - 14 “The window that’s glowing. You can’t miss it.”: in 1 games, up to 8 times
 - 15 “All the way up. Past the water tower.”: in 1 games, up to 7 times
 - 02 “Put a truck across it. Nobody gets down here.”: in 1 games, up to 6 times
 - 05 “He knocks, it’s on. They ring, it’s off. That’s the whole job.”: in 3 games, up to 2 times
-- 08 “I look like I give orders.”: in 3 games, up to 2 times
-- 08 “Give them the real swords. I want to hear it!”: in 3 games, up to 2 times
-- 09 “Stairs are blocked. And somebody’s boarded up the rest.”: in 3 games, up to 2 times
+- 08 “Here they begged for the bridge.”: in 3 games, up to 2 times
+- 08 “He made us do it eleven times.”: in 3 games, up to 2 times
 - 09 “They won’t stop for me. Cut the ropes, and there’s nothing to pull.”: in 3 games, up to 2 times
-- 10 “Grace Okafor. One lamp, lit after dark.”: in 3 games, up to 2 times
-- 10 “Here.”: in 3 games, up to 2 times
 - 02 “Now there’s just the gate under the bridge.”: in 2 games, up to 2 times
 - 02 “My sister runs the motel on the other side. She’s got the lights on.”: in 2 games, up to 2 times
 - 04 “It’s only tied together. Look at the bottom of it.”: in 2 games, up to 2 times
 - 04 “Leave it. Leave it! What for?”: in 1 games, up to 4 times
 - 07 “Somebody has to get that horse.”: in 1 games, up to 4 times
-- 08 “Here they begged for the bridge.”: in 2 games, up to 2 times
 - 08 “Down on your knees. He likes knees.”: in 2 games, up to 2 times
-- 08 “He made us do it eleven times.”: in 2 games, up to 2 times
+- 08 “Arrows! Down! Those are real, I think.”: in 2 games, up to 2 times
+- 08 “And here they fell.”: in 2 games, up to 2 times
+- 08 “Lanterns. Get down! There’s a rope behind you, if you’d rather.”: in 2 games, up to 2 times
+- 08 “Again! From the storm! No, from here!”: in 2 games, up to 2 times
 - 11 “Don’t be a hero. Be behind a wall.”: in 2 games, up to 2 times
 - 11 “How many bullets? …That’s not a number I like.”: in 1 games, up to 4 times
 - 11 “Left at the porch light.”: in 2 games, up to 2 times
 - 16 “That thing throws a piano. Turn it around.”: in 1 games, up to 4 times
 - 01 “Take one of theirs if you have to.”: in 1 games, up to 3 times
+- 07 “Not without a boat.”: in 1 games, up to 3 times
+- 08 “Hold that door! I’ve got these!”: in 1 games, up to 3 times
 - 13 “You’re breathing weird. Get behind something.”: in 1 games, up to 3 times
 - 13 “Don’t be a hero. Be behind a wall.”: in 1 games, up to 3 times
 - 14 “I’m at the doors. I’d like not to be alone here.”: in 1 games, up to 3 times
@@ -118,14 +124,11 @@ Not finished in the time: none. Helped at least once: 8 of 53.
 - 07 “Oh, now they care.”: in 1 games, up to 2 times
 - 07 “Get the one with the hammer!”: in 1 games, up to 2 times
 - 08 “Now you creep. Slower. Stay in the light.”: in 1 games, up to 2 times
-- 08 “Arrows! Down! Those are real, I think.”: in 1 games, up to 2 times
 - 08 “These are ours.”: in 1 games, up to 2 times
 - 08 “There’s a lever for that floor.”: in 1 games, up to 2 times
-- 08 “Lanterns. Get down! There’s a rope behind you, if you’d rather.”: in 1 games, up to 2 times
-- 08 “Again! From the storm! No, from here!”: in 1 games, up to 2 times
 - 08 “Rope on the right. Wait till he’s in the light.”: in 1 games, up to 2 times
-- 08 “And here they fell.”: in 1 games, up to 2 times
 - 08 “Here the four of them ran.”: in 1 games, up to 2 times
+- 10 “You. Waiting for a chair?”: in 1 games, up to 2 times
 - 10 “You are not the clerk.”: in 1 games, up to 2 times
 - 10 “She ran for the bars. Why the bars?”: in 1 games, up to 2 times
 - 10 “Somebody just turned a light on. Upstairs.”: in 1 games, up to 2 times
@@ -161,13 +164,13 @@ Not finished in the time: none. Helped at least once: 8 of 53.
 
 **06-home-court**, 4 games, 14 of 70: aadin “How many is that? No, don’t count.” · raghav “Bread goes in there. So can we.” · mohit “Any door. I don’t care which.” · neighbour “Don’t look at me. Look at your shoe. That’s it. Pull.” · mohit “The guy with the shoes. They’re on his belt.” · aadin “There’s still people in there.” · neighbour “She was right behind me at the pool.” · neighbour “Under, then pull. No. Your other left.” · neighbour “Weights go in front of the south gate. Come on, push.” · raghav “There’s a walkway over the court. Stairs are behind the top row.” · neighbour “They fold out, too. Wait till they’re right in front.” · mohit “Stay up here. Let them come to us.” · neighbour “Press it by hand. On the table. Just press it.” · neighbour “Hatch is over the west steps. I change the bulbs from there.”
 
-**07-high-water**, 3 games, 25 of 75: ranger “It’s doors, mostly. Doors and my kayaks.” · ranger “They shut it at the road bridge. Took them three days.” · mohit “I can’t move my arms.” · aadin “Carry something. Nobody stops a guy who’s carrying something.” · dhruv “Just walk. Don’t run. Walk.” · levy “Where’s the fire?” · mate “You. Hold this.” · dhruv “Back up. Hit it with a run.” · aadin “We’re not getting that deposit back.” · dhruv “They’re putting it back in.” · neighbour “Best evening I’ve had here in years.” · levy “Sorry! Habit!” · raghav “She’s full. Put these down first.” · dhruv “Slower. She can’t keep up.” · neighbour “Mind the rod.” · dhruv “It’s not stopping. Go after it.” · mohit “There’s still people out there.” · aadin “Is he swimming?” · mohit “He left his boot.” · mohit “I want to know what that drum is.” · raghav “Up there. The fires on the bridge.” · raghav “Someone has to go down there.” · dhruv “Three of them. One at a time.” · mohit “They’re waiting for you. Go on.” · raghav “The bus. Just drive it away.”
+**07-high-water**, 4 games, 25 of 75: ranger “It’s doors, mostly. Doors and my kayaks.” · ranger “They shut it at the road bridge. Took them three days.” · mohit “I can’t move my arms.” · aadin “Carry something. Nobody stops a guy who’s carrying something.” · dhruv “Just walk. Don’t run. Walk.” · levy “Where’s the fire?” · mate “You. Hold this.” · dhruv “Back up. Hit it with a run.” · aadin “We’re not getting that deposit back.” · dhruv “They’re putting it back in.” · neighbour “Best evening I’ve had here in years.” · levy “Sorry! Habit!” · raghav “She’s full. Put these down first.” · dhruv “Slower. She can’t keep up.” · neighbour “Mind the rod.” · dhruv “It’s not stopping. Go after it.” · mohit “There’s still people out there.” · aadin “Is he swimming?” · mohit “He left his boot.” · mohit “I want to know what that drum is.” · raghav “Up there. The fires on the bridge.” · raghav “Someone has to go down there.” · dhruv “Three of them. One at a time.” · mohit “They’re waiting for you. Go on.” · raghav “The bus. Just drive it away.”
 
-**08-command-performance**, 3 games, 22 of 82: mohit “It’s a real crown. It’s so heavy.” · prompter “Two of you! There’s a second light!” · mohit “Hold that door! I’ve got these!” · aadin “They shoot at whoever’s loud. So be loud.” · sergeant “Sire. Nobody told us. Sire.” · sergeant “Finally. Somewhere to hang this.” · sergeant “That’ll do. He was worse.” · herald “And the wind … was against them!” · herald “That is not in the text!” · prompter “Psst! You’re on!” · neighbour “Your Majesty. We were just leaving.” · herald “Hear how they thundered!” · dhruv “We’re not getting past them dressed like this.” · neighbour “We’re coming out! Don’t shoot!” · driver “There’s another one round the corner.” · aadin “Shoot the bar over his head!” · aadin “The crank. Put him on the turntable.” · raghav “Those weights fall for us too. Back rope.” · dhruv “Three ties hold that curtain up.” · aadin “We can’t just leave them up there.” · dhruv “He can’t leave a light empty. Watch him.” · mohit “She’s going to sit on that horn all night.”
+**08-command-performance**, 4 games, 16 of 82: mohit “It’s a real crown. It’s so heavy.” · herald “And the wind … was against them!” · herald “That is not in the text!” · prompter “Psst! You’re on!” · neighbour “Your Majesty. We were just leaving.” · herald “Hear how they thundered!” · dhruv “We’re not getting past them dressed like this.” · neighbour “We’re coming out! Don’t shoot!” · driver “There’s another one round the corner.” · aadin “Shoot the bar over his head!” · aadin “The crank. Put him on the turntable.” · raghav “Those weights fall for us too. Back rope.” · dhruv “Three ties hold that curtain up.” · aadin “We can’t just leave them up there.” · dhruv “He can’t leave a light empty. Watch him.” · mohit “She’s going to sit on that horn all night.”
 
-**09-top-down**, 3 games, 27 of 92: driver “I’m on the hill road, with the lights on. My brother’s in there somewhere, on nights.” · driver “If anybody’s got this radio, I’m on the hill road. Bring my brother.” · aadin “Can we answer that thing before we go?” · driver “—lam roof? You’re breaking up, I can’t—” · mohit “Why would they hit their own guy? Oh. Oh, it’s the red.” · neighbour “They were on the cake upstairs. Didn’t seem right to leave them.” · raghav “He’s still knocking. Listen at the stairs.” · caller “Oh, finally. I’ve been on hold since Wednesday. Is this Financial Aid?” · raghav “I’m not going across that first.” · mohit “They’ve pulled it in. Get another roll!” · aadin “I can see the rope on that one, up the hill. I could hit that.” · dhruv “That one won’t throw for a while.” · mohit “Grab some of that red. Hang it where you don’t want them.” · mohit “The lift. They’ve got it on a rope.” · raghav “Nobody talk. Nobody shoot.” · dhruv “Anything heavy. Those bales. On the roof with them.” · dhruv “He’s pulling. He’s still pulling.” · dhruv “Three ropes. Behind the shelves.” · raghav “He’s hurt. Can you open the back?” · driver “Now what does this one want?” · neighbour “Same as you, Lena. He’s come for his brother.” · dhruv “That’s his brother. That’s got to be his brother.” · driver “Well, that’s that. Floor it!” · driver “Keys are in it. I’m not driving through that.” · dhruv “Bridge, front door, or straight through the glass on the pond side. Pick.” · neighbour “Six days I kept that floor tidy.” · neighbour “Took the back stairs. I did knock, you know.”
+**09-top-down**, 4 games, 25 of 92: driver “I’m on the hill road, with the lights on. My brother’s in there somewhere, on nights.” · driver “If anybody’s got this radio, I’m on the hill road. Bring my brother.” · aadin “Can we answer that thing before we go?” · driver “—lam roof? You’re breaking up, I can’t—” · mohit “Why would they hit their own guy? Oh. Oh, it’s the red.” · neighbour “They were on the cake upstairs. Didn’t seem right to leave them.” · raghav “He’s still knocking. Listen at the stairs.” · caller “Oh, finally. I’ve been on hold since Wednesday. Is this Financial Aid?” · raghav “I’m not going across that first.” · mohit “They’ve pulled it in. Get another roll!” · aadin “I can see the rope on that one, up the hill. I could hit that.” · dhruv “That one won’t throw for a while.” · mohit “Grab some of that red. Hang it where you don’t want them.” · mohit “The lift. They’ve got it on a rope.” · raghav “Nobody talk. Nobody shoot.” · dhruv “Anything heavy. Those bales. On the roof with them.” · dhruv “He’s pulling. He’s still pulling.” · dhruv “Three ropes. Behind the shelves.” · raghav “He’s hurt. Can you open the back?” · dhruv “That’s his brother. That’s got to be his brother.” · driver “Well, that’s that. Floor it!” · driver “Keys are in it. I’m not driving through that.” · dhruv “Bridge, front door, or straight through the glass on the pond side. Pick.” · neighbour “Six days I kept that floor tidy.” · neighbour “Took the back stairs. I did knock, you know.”
 
-**10-epiphany**, 3 games, 81 of 210: held “I said sorry about that.” · held “Can you say that again? I can’t hear you.” · held “We were going to take them down.” · sergeant “There. Wasn’t hard.” · sergeant “What have you got under there?” · mohit “Stand next to somebody. Look cold.” · guard “You’re early. It’s an hour yet.” · raghav “Pick one. Roof, back, front. I’m freezing.” · dhruv “One rope. That whole thing’s on one rope.” · mohit “Get higher. Or go round. I want to see who’s talking.” · mohit “Rope. Middle of the canvas. Just saying.” · aadin “So who’s going first? Somebody has to go first.” · pilgrimCaptain “Nobody does the lights.” · okafor “Then no.” · pilgrimCaptain “Take her in.” · aadin “Now. Whatever we’re doing. Now!” · pilgrimCaptain “Read that back to me.” · guard “Get it off me! Get it off!” · pilgrimCaptain “There! Up there!” · pilgrimCaptain “There! That one!” · guard “Inside! Bring her inside!” · guard “She bit me!” · mohit “That’s a fuse. In the wall. Do we want the wall?” · mohit “That’s not us. Get off the wall!” · cook “We just do the food! We just do the food!” · dhruv “They’ve got hooks! Get back from the edge!” · aadin “That whole lawn just turned round.” · okafor “You’re who that was.” · okafor “That awning was four hundred dollars. Good shot.” · okafor “You shot a judge. In Texas.” · okafor “I had a plan, you know. It wasn’t a good plan.” · okafor “I did that part myself, you know.” · levy “Those are my boots. Those are MY boots.” · dhruv “Wrong way. She’s back there.” · levy “Hey. Who’s that? Hey!” · levy “Put it down! You put it down!” · ofelia “The green one. Then wait till they’re right in front of it.” · oven “Hello, Ofelia.” · porter “Who’s Ofelia?” · oven “Preheating is complete. You may now go in.” · porter “I’m not going in! I’m not going in!” · ofelia “It says hello to everybody. I never found out how to turn that off.” · raghav “Three out of five. Any three.” · raghav “The cord. On the generator. Pull it.” · raghav “She said the roof. By the star.” · mohit “Got it. Got it, got it!” · mohit “His knee! Get behind him, get his knee!” · raghav “Somebody’s knocking. Down that hall.” · raghav “He got out. Last night, out of the window. We found his bag.” · reader “Walt Hanley. Fourteen batteries. Priya Raman.” · reader “Cody Marsh. He laughed.” · reader “Ruth Adler. A hearing device.” · reader “Benny Castillo. Christmas lights.” · reader “Nora Whitfield. Christmas lights.” · reader “Paul Whitfield. Christmas lights.” · reader “Imani Brooks. A generator.” · reader “Glenn Foster. He would not say.” · reader “Teresa Quintero. A candle with no flame in it.” · reader “Sam Oyelaran. A watch that glows.” · reader “Dottie Krause. An electric blanket.” · reader “Luis Herrera. A drill.” · reader “Amy Tran. She took a picture.” · reader “Roy Baxter. A fence that bites.” · reader “Carmen Duarte. A sewing machine.” · reader “Phil Nguyen. A telephone. Another telephone.” · reader “Edna Lowe. A bell at her door.” · reader “Marcus Reed. A torch without fire.” · reader “Lupe Zamora. An ice box.” · reader “Stan Kowalski. A chair that moves by itself.” · reader “Beth Ann Moody. Music.” · reader “Isaac Fields. Music.” · reader “Rosa Medrano. A lamp.” · reader “Tom Everett. No answer was given.” · reader “Kim Landry. A toy train.” · reader “Otis Greer. He asked what year it was.” · reader “Helen Cho. A kettle.” · reader “Diego Fuentes. A car, asleep.” · reader “Mary Pell. A screen the size of a door.” · reader “Andre Wilkes. A lamp on his head.” · reader “Sofia Lindqvist. She fed somebody on this list.” · reader “Earl Dobbs. He came to ask about the others.”
+**10-epiphany**, 4 games, 75 of 210: held “I said sorry about that.” · held “Can you say that again? I can’t hear you.” · held “We were going to take them down.” · sergeant “There. Wasn’t hard.” · sergeant “What have you got under there?” · mohit “Stand next to somebody. Look cold.” · guard “You’re early. It’s an hour yet.” · raghav “Pick one. Roof, back, front. I’m freezing.” · dhruv “One rope. That whole thing’s on one rope.” · mohit “Get higher. Or go round. I want to see who’s talking.” · mohit “Rope. Middle of the canvas. Just saying.” · aadin “So who’s going first? Somebody has to go first.” · pilgrimCaptain “Nobody does the lights.” · okafor “Then no.” · pilgrimCaptain “Take her in.” · aadin “Now. Whatever we’re doing. Now!” · guard “Get it off me! Get it off!” · pilgrimCaptain “There! Up there!” · pilgrimCaptain “There! That one!” · guard “Inside! Bring her inside!” · guard “She bit me!” · mohit “That’s a fuse. In the wall. Do we want the wall?” · mohit “That’s not us. Get off the wall!” · cook “We just do the food! We just do the food!” · dhruv “They’ve got hooks! Get back from the edge!” · aadin “That whole lawn just turned round.” · okafor “You’re who that was.” · okafor “That awning was four hundred dollars. Good shot.” · okafor “You shot a judge. In Texas.” · okafor “I had a plan, you know. It wasn’t a good plan.” · okafor “I did that part myself, you know.” · levy “Those are my boots. Those are MY boots.” · dhruv “Wrong way. She’s back there.” · levy “Hey. Who’s that? Hey!” · levy “Put it down! You put it down!” · porter “Who’s Ofelia?” · oven “Preheating is complete. You may now go in.” · porter “I’m not going in! I’m not going in!” · raghav “Three out of five. Any three.” · raghav “The cord. On the generator. Pull it.” · mohit “His knee! Get behind him, get his knee!” · raghav “Somebody’s knocking. Down that hall.” · raghav “He got out. Last night, out of the window. We found his bag.” · reader “Walt Hanley. Fourteen batteries. Priya Raman.” · reader “Cody Marsh. He laughed.” · reader “Ruth Adler. A hearing device.” · reader “Benny Castillo. Christmas lights.” · reader “Nora Whitfield. Christmas lights.” · reader “Paul Whitfield. Christmas lights.” · reader “Imani Brooks. A generator.” · reader “Glenn Foster. He would not say.” · reader “Teresa Quintero. A candle with no flame in it.” · reader “Sam Oyelaran. A watch that glows.” · reader “Dottie Krause. An electric blanket.” · reader “Luis Herrera. A drill.” · reader “Amy Tran. She took a picture.” · reader “Roy Baxter. A fence that bites.” · reader “Carmen Duarte. A sewing machine.” · reader “Phil Nguyen. A telephone. Another telephone.” · reader “Edna Lowe. A bell at her door.” · reader “Marcus Reed. A torch without fire.” · reader “Lupe Zamora. An ice box.” · reader “Stan Kowalski. A chair that moves by itself.” · reader “Beth Ann Moody. Music.” · reader “Isaac Fields. Music.” · reader “Rosa Medrano. A lamp.” · reader “Tom Everett. No answer was given.” · reader “Kim Landry. A toy train.” · reader “Otis Greer. He asked what year it was.” · reader “Helen Cho. A kettle.” · reader “Diego Fuentes. A car, asleep.” · reader “Mary Pell. A screen the size of a door.” · reader “Andre Wilkes. A lamp on his head.” · reader “Sofia Lindqvist. She fed somebody on this list.” · reader “Earl Dobbs. He came to ask about the others.”
 
 **11-last-mile**, 3 games, 2 of 23: dhruv “That was the last barrel!” · mohit “Holland Street needs this by dark.”
 
@@ -181,25 +184,31 @@ Not finished in the time: none. Helped at least once: 8 of 53.
 
 **16-first-day**, 3 games, 9 of 43: mohit “They’re coming over the top!” · mohit “Back! Get back from the wall!” · aadin “I can’t see. Can anybody see?” · mohit “Fire’s straight ahead. Up a bit. There.” · dhruv “Wrong building.” · raghav “Whatever that is, it’s over the roof. So is he.” · raghav “Give me the rope.” · surgeon “Then he goes with them. Somebody take the rope. Please.” · neighbour “Under, then pull. No. Your other left.”
 
-## What the rule keeps back: 89 of 2734 sentences
+## What the rule keeps back: 111 of 3034 sentences
+
+And 69 times something that had been said already.
 
 - 02 walt “Timber!”: in 4 games
 - 03 quartermaster “Five left in that one.”: in 4 games
+- 08 herald “My light! At last.”: in 4 games
+- 08 herald “Keep the light on them!”: in 4 games
+- 09 raghav “They’re not aiming at us. They hit the flag.”: in 4 games
+- 10 okafor “I told them you went south. They’ll be a while.”: in 4 games
+- 10 mohit “Can they see that? They can see that from Kyle.”: in 4 games
+- 10 dhruv “Is that a bridge? I’m calling it a bridge.”: in 4 games
 - 01 mate “Shut the door. Shut it!”: in 3 games
-- 08 herald “My light! At last.”: in 3 games
-- 08 herald “Keep the light on them!”: in 3 games
-- 09 raghav “They’re not aiming at us. They hit the flag.”: in 3 games
-- 10 okafor “I told them you went south. They’ll be a while.”: in 3 games
-- 10 mohit “Can they see that? They can see that from Kyle.”: in 3 games
-- 10 dhruv “Is that a bridge? I’m calling it a bridge.”: in 3 games
+- 10 pageBoy “Candle and a place, two pennies.”: in 3 games
 - 12 raghav “Well. Now they know.”: in 3 games
 - 14 master “Not the chain.”: in 3 games
 - 14 aadin “My ears. Whose idea was that?”: in 3 games
 - 03 quartermaster “Take the cook. Take the bread. Give it here.”: in 2 games
 - 06 aadin “They’re running. They’re going to go get everybody.”: in 2 games
 - 09 mohit “Their carts are on the other side of all that. Somebody drive. Slowly.”: in 2 games
-- 10 pageBoy “Candle and a place, two pennies.”: in 2 games
 - 10 held “It was in the bread because you people keep taking them.”: in 2 games
+- 10 aadin “That’s Mrs. Okafor. She does the lights.”: in 2 games
+- 10 okafor “You came out of the courthouse? Then you walked right past them.”: in 2 games
+- 10 phil “Left. Other left. I can see your shoes.”: in 2 games
+- 10 mohit “Phil?”: in 2 games
 - 11 ybarra “Again!”: in 2 games
 - 14 aadin “Okay. So they know.”: in 2 games
 - 14 mohit “Those are triggers. They’re printing triggers.”: in 2 games
@@ -212,7 +221,6 @@ Not finished in the time: none. Helped at least once: 8 of 53.
 - 03 quartermaster “Three. …Where’s three?”: in 1 games
 - 03 cook “Took you long enough. What have you done to my roof?”: in 1 games
 - 03 player “Hey! They’re walking off with our stuff!”: in 1 games
-- 03 levy “One.”: in 1 games
 - 03 levy “It’s warm in there. It washes them by itself.”: in 1 games
 - 03 quartermaster “Then we’ve finished eating.”: in 1 games
 - 04 aadin “Who’d tell them to?”: in 1 games
@@ -220,18 +228,26 @@ Not finished in the time: none. Helped at least once: 8 of 53.
 - 06 mohit “They’re waiting for it too. Don’t wake them up.”: in 1 games
 - 08 aadin “Don’t say anything. I’m a tree.”: in 1 games
 - 08 driver “Two. Mind the step.”: in 1 games
+- 08 sergeant “That’ll do. He was worse.”: in 1 games
+- 08 sergeant “Sire. Nobody told us. Sire.”: in 1 games
+- 08 herald “The first scene. They flee across the sea.”: in 1 games
 - 08 dhruv “There’s a lever for that floor.”: in 1 games
 - 08 driver “Three. Who’s missing?”: in 1 games
 - 09 player “They’re watching the roofs. Nobody’s watching the street.”: in 1 games
+- 09 dhruv “Three and three. That’s a person.”: in 1 games
+- 09 dhruv “Stairs are blocked. And somebody’s boarded up the rest.”: in 1 games
+- 09 aadin “Just keep walking.”: in 1 games
+- 09 driver “He’s got his hand up. Stop. Stop stop stop.”: in 1 games
 - 09 dhruv “There’s a basket of rocks on the other end. We don’t weigh enough.”: in 1 games
 - 09 aadin “Is it still standing? I can’t look.”: in 1 games
+- 10 guard “I see one.”: in 1 games
+- 10 sergeant “Deaf. Leave him, he’s deaf.”: in 1 games
+- 10 guard “I’m not standing under that.”: in 1 games
+- 10 guard “He sits behind the judge and eats. Nobody ever looks behind the judge.”: in 1 games
+- 10 levy “What’s he eat?”: in 1 games
+- 10 reader “June Abbott. A telephone, hidden in bread.”: in 1 games
 - 10 reader “Dale Pruitt. A radio.”: in 1 games
-- 10 okafor “You came out of the courthouse? Then you walked right past them.”: in 1 games
-- 10 phil “Left. Other left. I can see your shoes.”: in 1 games
-- 10 mohit “Phil?”: in 1 games
-- 10 reader “Next.”: in 1 games
 - 10 held “He stepped out.”: in 1 games
-- 10 aadin “That’s Mrs. Okafor. She does the lights.”: in 1 games
 - 13 driver “I’ve got room for eighteen and I count zero.”: in 1 games
 - 14 master “Careful. That one has been out.”: in 1 games
 - 14 phone “Still there? Good. Drink something.”: in 1 games

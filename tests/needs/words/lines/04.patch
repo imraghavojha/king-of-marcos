@@ -1,5 +1,5 @@
 diff --git a/content/missions/04-new-year/lines.ts b/content/missions/04-new-year/lines.ts
-index 00a36d6..000c81d 100644
+index 2c155e3..23615bc 100644
 --- a/content/missions/04-new-year/lines.ts
 +++ b/content/missions/04-new-year/lines.ts
 @@ -20,14 +20,14 @@ export const lines = {
@@ -13,7 +13,7 @@ index 00a36d6..000c81d 100644
 -  wheels: { speaker: 'dhruv', line: 'That truck’s got keys in it.' },
 +  wheels: { speaker: 'dhruv', line: 'Who leaves the keys in a truck?' },
    tower: { speaker: 'herald', line: 'The Guild has built something. It is over when it is lying down.' },
-   first: { speaker: 'herald', line: 'The levy first. Then Sir Anselm. When he is down there is water.' },
+   first: { speaker: 'herald', line: 'Four things tonight. Then the new year. The levy first, and after them Sir Anselm.' },
    saddles: { speaker: 'herald', line: 'Horse! Until the last saddle is empty.' },
 -  foot: { speaker: 'aadin', line: 'It’s only tied together. Look at the bottom of it.' },
 +  foot: { speaker: 'aadin', line: 'So it’s just rope? All of it?' },

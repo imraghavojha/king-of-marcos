@@ -187,8 +187,8 @@ const sec = (v: number) => v.toFixed(1), noted = (w: Word) => [
   w.again ? `again (${w.again + 1})` : '', (w.far ?? 0) > 40 ? `from ${w.far} m` : ''].filter(Boolean).join(', ');
 /** What the rule has kept back for good. */
 export function unsaid(take: Take, ruled: readonly Given[]) {
-  // The same words a moment ago or in a moment: nothing is lost.
-  return take.given.filter((g) => !ruled.some((r) => r.text === g.text && r.at > g.at - 20.1 && r.at < g.at + 10));
+  // The same words earlier, since the last restart, or in a moment: it is only a repetition, and nothing is lost.
+  return take.given.filter((g) => !ruled.some((r) => r.text === g.text && r.at < g.at + 10 && !take.cuts.some((c) => c > r.at && c <= g.at)));
 }
 function script(take: Take, ruled?: Given[]) {
   const words = arrive(take, ruled, !!ruled), marks: [number, string][] = [...take.acts.map(([t, id]): [number, string] => [t, `== ${id}`]), ...take.cuts.map((t): [number, string] => [t, '<< restart']), ...take.signals.flatMap(([t, id]): [number, string][] => (id.startsWith('big/') ? [[t, `## ${id.slice(4)}`]] : [])), ...take.helped.map((t): [number, string] => [t, '^^ helped by the lab'])];
@@ -202,7 +202,7 @@ function script(take: Take, ruled?: Given[]) {
   for (const [t, what] of marks) console.log(`${clock(t).padStart(6)}  ${what}`);
   const sum = total([[take, words]]), most = talk(words).sort((a, b) => b.to - b.from - (a.to - a.from))[0];
   console.log(`\n${sum.lines} lines. ${sum.unread} cannot be read in the time they stand. ${sum.late} are heard more than a second late, ${sum.gone} never, or after another act or another step of the big moment has begun. ${sum.again} have been said before. ${sum.silent} have no voice, because he is alone, and ${sum.absent} are said by a friend who is not there.`);
-  if (ruled) console.log(`Not said at all: ${take.given.length - ruled.length} of ${take.given.length}. ${unsaid(take, ruled).map((g) => `${clock(g.at)} “${g.text}”`).join(' · ')}`);
+  if (ruled) console.log(`Kept back: ${take.given.length - ruled.length} of ${take.given.length}. Not said at all: ${unsaid(take, ruled).map((g) => `${clock(g.at)} “${g.text}”`).join(' · ')}`);
   if (most) console.log(`Longest without a second of quiet: ${sec(most.to - most.from)} s, ${most.lines} lines, from ${clock(most.from)}.`);
 }
 export function total(games: readonly (readonly [Take, readonly Word[]])[]) {
@@ -267,10 +267,10 @@ async function table(folder: string) {
     out.push(row([i + 1, `${p.mission.slice(0, 2)} \`${p.act}\``, when, `${new Set(p.heaps.map((x) => x.take)).size} of ${p.of}`, `${sec(p.cost)} s`, what]));
   });
   if (hand) {
-    const lost = new Map<string, number>(), given = all.reduce((k, t) => k + t.given.length, 0);
+    const lost = new Map<string, number>(), given = all.reduce((k, t) => k + t.given.length, 0), gone = given - games.reduce((k, [, w]) => k + w.length, 0);
     for (const t of all) for (const g of unsaid(t, hand(t.given, t))) { const key = `${t.mission.slice(0, 2)} ${g.who} “${g.text}”`; lost.set(key, (lost.get(key) ?? 0) + 1); }
     const sum = [...lost.values()].reduce((a, b) => a + b, 0);
-    out.push('', `## What the rule keeps back: ${sum} of ${given} sentences`, '', ...[...lost].sort((a, b) => b[1] - a[1]).map(([key, k]) => `- ${key}: in ${k} games`));
+    out.push('', `## What the rule keeps back: ${sum} of ${given} sentences`, '', `And ${gone - sum} times something that had been said already.`, '', ...[...lost].sort((a, b) => b[1] - a[1]).map(([key, k]) => `- ${key}: in ${k} games`));
   }
   out.push('', '## Said more than once in a game', '');
   const twice = new Map<string, { mission: string; games: number; most: number }>();
