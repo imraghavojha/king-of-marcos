@@ -1,8 +1,8 @@
-state: ready
-step: mission 5, Still Water: all six steps. Mission 6, Home Court, comes next
+state: working
+step: mission 6, Home Court: the acts and the big moment. Mission 5 is finished (see below)
 ## Take over
 Mission 5 is new: `content/missions/05-still-water/`, `src/client/stage/missions/05.ts`, `src/client/stage/film/scenes/still-water.ts`, `tests/missions/still-water.test.ts`, section 05 of SIGNALS.md. NOTES.md says what it is, what was studied and where it differs from the plan.
-Mission 6 is still the old one.
+Mission 6 is being rewritten: its stage, film, tests and notes still speak of the old one, so do not take it over yet.
 ## Tested
 - `npm run lab -- 05 --seeds 3 --budget 300`, build cf527a0f: 41 games, 219 minutes of play. All 41 finished, no broken rule, nobody finished by accident, no unwanted quiet over 25 s. **Nothing is left over.** After that run only the stage, the film, three herons and the seconds of two lines changed.
 - `npm run lab -- moments 05 --draw`: all seven players saw it. Lowest: listen 62 %, gives 65 %, slides 62 %, flood 58 % (the second of a pair), out 63 %, below 67 %.
