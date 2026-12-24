@@ -1,5 +1,5 @@
-state: done
-step: finished. 153 things for missions 2, 3 and 5 to 10. 8, 9 and 10 are in `build`; 2, 3, 5, 6 and 7 are patches in `src/client/stage/things/swaps/`, fitted to `build` b8bc33e.
+state: working
+step: the small situations. Mission 3 first: brush with bristles and sign are in `03.patch`, ready to go onto `build`. Next 4 and 12, then `ready`; then 14, 15, 16; then 1, 11, 13.
 
 # The things missions play with
 

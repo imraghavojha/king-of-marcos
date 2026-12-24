@@ -29,7 +29,7 @@ and `09` fit `build`. `07-high-water` is for the branch of that author, who has 
 |---|---|---|---|---|---|---|
 | `carSign` | The lamp on the roof of the delivery car, dark: a bowl of soup on violet plastic, no word on it | 1.019 × 0.438 × 0.323 | 988 | standing |  | on the roof under its middle, long side x |
 | `carSignLit` | The same, lit; its light on the street comes from the mission | 1.019 × 0.438 × 0.323 | 988 | standing |  | the same |
-| `washBrush` | One upright brush of the car wash in full turn | 1.223 × 2.235 × 1.221 | 1814 | standing | `yaw` | its foot; 0.61 m in reach |
+| `washBrush` | One upright brush of the car wash in full turn: bundles of nylon bristles, split at their tips, a red band winding round the blue | 1.266 × 2.235 × 1.259 | 3532 | standing | `yaw` | its foot; 0.62 m in reach |
 | `washCurtain` | Strips of cloth that slap the roof | 0.8 × 1.306 × 0.115 | 496 | standing | `pitch` | middle of the bar, 1.28 m hang down |
 | `wetShirt` | A soldier's shirt with a stain that did not come out, on two pegs | 0.575 × 0.802 × 0.099 | 1664 | standing | `pitch` | at the line |
 | `washLine` | The line between two posts, tied at both ends | 2.744 × 0.186 × 0.144 | 1222 | standing |  | in the middle, at the height of the knots, along x; sags 5 cm |
