@@ -556,3 +556,69 @@ class Raised:
         turn_ = {"x-": "y-", "x+": "y+", "y-": "x+", "y+": "x-"}; self.m.box((-c[1], a[0], a[2] + self.z), (-a[1], c[0], c[2] + self.z), material, " ".join(turn_.get(k, k) for k in skip.split()))
     def lathe(self, profile, at, *more): self.m.lathe(profile, self.p(at), *more)
     def beam(self, a, c, *more, **k): self.m.beam(self.p(a), self.p(c), *more, **k)
+
+
+def flat(m, F, pts, v, material):
+    """A flat shape on a wall: corners (u, z) in any order, dents allowed, at distance v from the frame's line."""
+    area = sum(a[0] * c[1] - c[0] * a[1] for a, c in zip(pts, pts[1:] + pts[:1])); q = list(pts) if area > 0 else list(pts)[::-1]; out = F.way(0, -1)
+    cross = lambda a, b_, c: (b_[0] - a[0]) * (c[1] - a[1]) - (b_[1] - a[1]) * (c[0] - a[0])
+    while len(q) >= 3:
+        for i in range(len(q)):
+            a, b_, c = q[i - 1], q[i], q[(i + 1) % len(q)]
+            if len(q) == 3 or (cross(a, b_, c) > 0 and not any(cross(a, b_, p) > 0 and cross(b_, c, p) > 0 and cross(c, a, p) > 0 for p in q if p not in (a, b_, c))): break
+        else: i = 0; a, b_, c = q[-1], q[0], q[1]
+        m.face([F(p[0], v, p[1]) for p in (a, b_, c)], material, out); q.pop(i)
+
+
+def patch(m, F, u0, z0, u1, z1, v, material): m.quad(F(u0, v, z0), F(u1, v, z0), F(u1, v, z1), F(u0, v, z1), material, F.way(0, -1))
+
+
+def level_slab(h, name, ring, z, over, land, deep=0.35, border=None, build="slab"):
+    """A level paved polygon with skirts that reach the ground on every side."""
+    xs, ys = [p[0] for p in ring], [p[1] for p in ring]; p = h.kit.slab(name, min(xs), min(ys), max(xs), max(ys), z, deep, build, 0, over, None, outline=ring, inside=False); m = p.mesh((0, 0, 0)); cx, cy = sum(xs) / len(xs), sum(ys) / len(ys)
+    for a, c in zip(ring, ring[1:] + ring[:1]):
+        n = (c[1] - a[1], a[0] - c[0]); n = n if n[0] * ((a[0] + c[0]) / 2 - cx) + n[1] * ((a[1] + c[1]) / 2 - cy) > 0 else (-n[0], -n[1]); g = [min(land(*q), z - 0.1) - 0.35 for q in (a, c)]; m.quad((*a, g[0]), (*c, g[1]), (*c, z), (*a, z), border or CONC, (*n, 0))
+    return p
+
+
+def way(h, name, land, line, wide, over, edge=None, band=None, step=3.6):
+    """A paved way along `line` = [(x, y, z) ...] with mitred joints, a border and cross bands. Returns the corner rings, one per slab."""
+    out = []; pts = []
+    for a, c in zip(line, line[1:]): n = max(1, round(math.dist(a[:2], c[:2]) / step)); pts += [tuple(a[k] + (c[k] - a[k]) * i / n for k in range(3)) for i in range(n)]
+    pts.append(tuple(line[-1])); w = wide / 2
+    def side_(i):
+        d = [((pts[j + 1][0] - pts[j][0]), (pts[j + 1][1] - pts[j][1])) for j in (i - 1, i) if 0 <= j < len(pts) - 1]; u = [(q[0] / math.hypot(*q), q[1] / math.hypot(*q)) for q in d]; s_ = (sum(q[0] for q in u), sum(q[1] for q in u)); l = math.hypot(*s_); t = (s_[0] / l, s_[1] / l); k = 1 / max(0.5, t[0] * u[0][0] + t[1] * u[0][1]); return (t[1] * k, -t[0] * k)
+    for i, (a, c) in enumerate(zip(pts, pts[1:])):
+        low, high = (a, c) if a[2] <= c[2] else (c, a); rise, r = high[2] - low[2], math.dist(a[:2], c[:2]); e = ((high[0] - low[0]) / r, (high[1] - low[1]) / r); long = math.hypot(r, rise); yaw, tilt = math.atan2(-e[1], -e[0]) - math.pi / 2, math.atan2(rise, r); mid = tuple((a[k] + c[k]) / 2 for k in range(3)); nrm = (-e[0] * rise / long, -e[1] * rise / long, r / long)
+        g = min(land(*q[:2]) for q in (a, c)); foot = None
+        if min(a[2], c[2]) - 0.35 > 0.4: top = min(a[2], c[2]) - 0.32; foot = h.kit.panel(f"{name}.foot{i}", "floor", "concrete", (mid[0], mid[1], top / 2), yaw, 0.0, (wide, r, top), 0).name
+        p = h.kit.panel(f"{name}.{i}", "floor", "slab", tuple(mid[k] - nrm[k] * 0.15 for k in range(3)), yaw, tilt, (wide, long + 0.2, 0.3), 0, supports=foot); m = p.mesh(); sa, sc = side_(i), side_(i + 1); at = lambda t, o, lift=0.0: p.local((a[0] + (c[0] - a[0]) * t + (sa[0] + (sc[0] - sa[0]) * t) * o, a[1] + (c[1] - a[1]) * t + (sa[1] + (sc[1] - sa[1]) * t) * o, a[2] + (c[2] - a[2]) * t + lift)); up = (0, 0, 1); b = 0.45 if edge else 0.0; t1 = 1 - 0.4 / r if band else 1.0
+        rect = lambda t0, t1_, o0, o1, mat: m.quad(at(t0, o0), at(t1_, o0), at(t1_, o1), at(t0, o1), mat, up); rect(0, t1, -w + b, w - b, over[i % len(over)])
+        if band: rect(t1, 1, -w + b, w - b, band)
+        for o in (-1, 1):
+            if edge: rect(0, 1, *sorted((o * w, o * (w - b))), edge)
+            qa, qc = [(q[0] + n_[0] * o * w, q[1] + n_[1] * o * w) for q, n_ in ((a, sa), (c, sc))]; ga, gc = min(land(*qa), a[2] - 0.1) - 0.3, min(land(*qc), c[2] - 0.1) - 0.3; m.quad(p.local((*qa, ga)), p.local((*qc, gc)), at(1, o * w), at(0, o * w), CONC, p.local(tuple(p.center[k] + (sa[0] * o, sa[1] * o, 0)[k] for k in range(3))))
+        out.append(([(a[0] + sa[0] * w, a[1] + sa[1] * w), (c[0] + sc[0] * w, c[1] + sc[1] * w), (c[0] - sc[0] * w, c[1] - sc[1] * w), (a[0] - sa[0] * w, a[1] - sa[1] * w)], min(a[2], c[2]) - 0.25))
+    return out
+
+
+def angular_bed(h, name, ring, land, high=0.45, wall=None, cap=None, seed=1, thick=0.3, top=None):
+    """A planter with any corners: walls to sit on, soil, tufts of winter grass, sotol and low shrubs."""
+    wall, cap = wall or STONE, cap or "stucco#d6ccb6@0.35"; area = sum(a[0] * c[1] - c[0] * a[1] for a, c in zip(ring, ring[1:] + ring[:1])); ring = ring if area > 0 else ring[::-1]; g = [land(*q) for q in ring]; T = top if top is not None else max(g) + high; n = len(ring); cx, cy = sum(q[0] for q in ring) / n, sum(q[1] for q in ring) / n; low = min(g) - 0.35; r = random.Random(seed); first = None
+    def inner(i, t):
+        a, b_, c = ring[i - 1], ring[i], ring[(i + 1) % n]; u, v = [((q[0] - p[0]) / math.dist(p, q), (q[1] - p[1]) / math.dist(p, q)) for p, q in ((a, b_), (b_, c))]; nu, nv = (-u[1], u[0]), (-v[1], v[0]); k = t / (1 + nu[0] * nv[0] + nu[1] * nv[1]); return (b_[0] + (nu[0] + nv[0]) * k, b_[1] + (nu[1] + nv[1]) * k)
+    core = [inner(i, thick) for i in range(n)]; lip = [inner(i, -0.04) for i in range(n)]
+    for i in range(n):
+        a, c = ring[i], ring[(i + 1) % n]; l = math.dist(a, c); yaw = math.atan2(c[1] - a[1], c[0] - a[0]); o = (-(c[1] - a[1]) / l * thick / 2, (c[0] - a[0]) / l * thick / 2); z0 = min(land(*a), land(*c)) - 0.35; base = min(z0, 0.2) if z0 > 0.2 else z0
+        p = h.kit.panel(f"{name}.{i}", "parapet", "limestone", ((a[0] + c[0]) / 2 + o[0], (a[1] + c[1]) / 2 + o[1], (base + T) / 2), yaw, 0, (l, T - base, thick), 0); m = p.mesh(); L = lambda q, z: p.local((*q, z)); j = (i + 1) % n; out = (0, -1, 0); m.quad(L(a, z0), L(c, z0), L(c, T - 0.09), L(a, T - 0.09), wall, out); m.quad(L(lip[i], T - 0.09), L(lip[j], T - 0.09), L(lip[j], T), L(lip[i], T), cap, out); m.quad(L(a, T - 0.09), L(c, T - 0.09), L(lip[j], T - 0.09), L(lip[i], T - 0.09), cap, (0, 0, -1)); m.quad(L(lip[i], T), L(lip[j], T), L(core[j], T), L(core[i], T), cap, (0, 0, 1)); m.quad(L(core[i], T - 0.14), L(core[j], T - 0.14), L(core[j], T), L(core[i], T), cap, (0, 1, 0))
+        first = first or (p, m, L)
+    p, m, L = first; soil = T - 0.1; m.face([L(q, soil) for q in core], "gravelRoof#4b3a2b@0.6", (0, 0, 1)); box = [min(q[0] for q in core), min(q[1] for q in core), max(q[0] for q in core), max(q[1] for q in core)]
+    def room(x, y): return min((c[0] - a[0]) / math.dist(a, c) * (y - a[1]) - (c[1] - a[1]) / math.dist(a, c) * (x - a[0]) for a, c in zip(core, core[1:] + core[:1]))
+    want = max(4, min(26, round(abs(area) / 2 * 0.7))); tries = 0
+    while want and tries < 900:
+        tries += 1; x, y = r.uniform(box[0], box[2]), r.uniform(box[1], box[3])
+        if room(x, y) < 0.3: continue
+        want -= 1; kind = r.random(); tone = r.choice(("paint#5d7049@0.2", "paint#6f7a48@0.2", "paint#8a7f55@0.25", "paint#a08d5c@0.25")); tall = r.uniform(0.3, 0.6) if kind < 0.75 else r.uniform(0.6, 0.85); blades = 7 if kind < 0.75 else 10
+        for k in range(blades):
+            t, e = k * 2.4 + r.random(), r.uniform(0.7, 1.35); q = (x + tall * math.cos(t) * math.cos(e), y + tall * math.sin(t) * math.cos(e)); s_ = (-math.sin(t) * 0.035, math.cos(t) * 0.035); tri = [L((x + s_[0], y + s_[1]), soil - 0.02), L((x - s_[0], y - s_[1]), soil - 0.02), L(q, soil + tall * math.sin(e))]; [m.face(tri, tone, (f_ * 0.3, 0, 1)) for f_ in (1,)]; m.face(tri[::-1], tone, (0, 0, -1))
+    return T
