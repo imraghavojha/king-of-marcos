@@ -4,8 +4,8 @@ import { buffer, sees, vertexArray, type GL, type Program } from './gl.ts';
 import { TOWN_VERTEX } from './town.ts';
 
 const S = 64, N = 33, BLOCK = 512, STEP = 16, EDGE = BLOCK / STEP + 1;
-export interface Surface { height(x: number, z: number): number; colour(x: number, z: number): ArrayLike<number> }
-interface Tile { key: string; i: number; j: number; vao: WebGLVertexArrayObject; buffers: WebGLBuffer[]; box: number[]; /** Its places among the fine and the coarse pictures, or -1. */ fine: number; far: number; /** Its place among the maps of how much sky the ground sees, or 0 for open land. */ open: number; wants: string[]; streets: { vao: WebGLVertexArrayObject; buffers: WebGLBuffer[]; count: number } | null }
+export interface Surface { height(x: number, z: number): number; /** Level of the water that covers this place, or less than the ground. */ water(x: number, z: number): number; colour(x: number, z: number): ArrayLike<number> }
+interface Tile { key: string; i: number; j: number; vao: WebGLVertexArrayObject; buffers: WebGLBuffer[]; box: number[]; /** Its places among the fine and the coarse pictures, or -1. */ fine: number; far: number; /** Its place among the maps of how much sky the ground sees, or 0 for open land. */ open: number; wants: string[]; water: { vao: WebGLVertexArrayObject; buffers: WebGLBuffer[]; count: number } | null; streets: { vao: WebGLVertexArrayObject; buffers: WebGLBuffer[]; count: number } | null }
 interface Block { x: number; z: number; vao: WebGLVertexArrayObject; buffers: WebGLBuffer[]; y: [number, number] }
 interface Pictures { size: number; levels: number; tiles: string[] }
 export interface GroundIndex { fine: Pictures; far: Pictures; streets: string[]; /** Tiles in open.bin, in its order. */ open?: string[] }
@@ -58,7 +58,7 @@ export class Ground {
     this.left = want.length; want.sort((a, b) => a[0] - b[0]); for (const [, make] of want.slice(0, most)) make();
     for (const [key, t] of tiles) {
       const d = away(t.i * S, t.j * S, S); if (t.fine >= 0 && d > this.close + 40) { this.albums.fine.free.push(t.fine); t.fine = -1; } if (t.streets && d > 240) { this.drop(t.streets.vao, t.streets.buffers); t.streets = null; } if (d <= reach + 50) continue;
-      this.drop(t.vao, t.buffers); if (t.open) this.skyFree.push(t.open); if (t.far >= 0) this.albums.far.free.push(t.far); tiles.delete(key);
+      this.drop(t.vao, t.buffers); if (t.water) this.drop(t.water.vao, t.water.buffers); if (t.open) this.skyFree.push(t.open); if (t.far >= 0) this.albums.far.free.push(t.far); tiles.delete(key);
     }
     for (const [key, b] of blocks) if (away(b.x, b.z, BLOCK) > far + 300) { this.drop(b.vao, b.buffers); blocks.delete(key); }
     const { fine, far: coarse } = this.albums, ask: [number, Tile, 'fine' | 'far' | 'streets'][] = [];
@@ -75,7 +75,14 @@ export class Ground {
     }
     const vb = buffer(gl, gl.ARRAY_BUFFER, u); return { vao: vertexArray(gl, vb, 20, [[0, 3, gl.FLOAT, 0], [1, 4, gl.BYTE, 12, true], [2, 4, gl.UNSIGNED_BYTE, 16, true]], null), buffers: [vb], y: [lo, hi] };
   }
-  private tile(key: string, i: number, j: number): void { const { vao, buffers, y } = this.mesh(i * S, j * S, N, 2); this.tiles.set(key, { key, i, j, vao, buffers, box: [i * S, y[0] - 1, j * S, i * S + S, y[1] + 1, j * S + S], fine: -1, far: -1, open: this.skyOf(key), wants: [], streets: null }); }
+  private tile(key: string, i: number, j: number): void { const { vao, buffers, y } = this.mesh(i * S, j * S, N, 2); this.tiles.set(key, { key, i, j, vao, buffers, box: [i * S, y[0] - 1, j * S, i * S + S, y[1] + 1, j * S + S], fine: -1, far: -1, open: this.skyOf(key), wants: [], water: this.lake(i * S, j * S), streets: null }); }
+  /** Water lies in cells of 2 m. Its edge is where the ground comes through. */
+  private lake(X: number, Z: number): Tile['water'] {
+    const { gl, surface } = this, at = new Float32Array(N * N), wet = new Uint8Array(N * N); let any = false; for (let j = 0; j < N; j += 4) for (let i = 0; i < N; i += 4) any ||= surface.water(X + i * 2, Z + j * 2) > surface.height(X + i * 2, Z + j * 2) - 0.6; if (!any) return null; any = false;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const y = surface.water(X + i * 2, Z + j * 2); at[j * N + i] = y; if (y > surface.height(X + i * 2, Z + j * 2)) { wet[j * N + i] = 1; any = true; } } if (!any) return null;
+    const v: number[] = [], index: number[] = []; for (let j = 0; j + 1 < N; j++) for (let i = 0; i + 1 < N; i++) { const c = [j * N + i, j * N + i + 1, (j + 1) * N + i, (j + 1) * N + i + 1]; if (!c.some((k) => wet[k])) continue; const level = Math.max(...c.filter((k) => wet[k]).map((k) => at[k])), o = v.length / 4; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const x = X + (i + a) * 2, z = Z + (j + b) * 2; v.push((i + a) * 2, level, (j + b) * 2, Math.max(0, level - surface.height(x, z))); } index.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); }
+    const vb = buffer(gl, gl.ARRAY_BUFFER, Float32Array.from(v)), ib = buffer(gl, gl.ELEMENT_ARRAY_BUFFER, Uint16Array.from(index)); return { vao: vertexArray(gl, vb, 16, [[0, 4, gl.FLOAT, 0]], ib), buffers: [vb, ib], count: index.length };
+  }
   private block(key: string, x: number, z: number): void { const { vao, buffers, y } = this.mesh(x, z, EDGE, STEP); this.blocks.set(key, { x, z, vao, buffers, y }); }
   private async load(t: Tile, what: 'fine' | 'far' | 'streets'): Promise<void> {
     this.busy++; const { gl, assets } = this, end = { fine: 'bc1', far: 'far', streets: 'streets' }[what];
@@ -100,6 +107,8 @@ export class Ground {
       for (let k = 0; k <= row * row; k++) { const own = k < row * row && !this.tiles.has(`${b.x / S + k % row}_${b.z / S + Math.floor(k / row)}`); if (own && first < 0) first = k; if (!own && first >= 0) { gl.drawElements(gl.TRIANGLES, (k - first) * each, gl.UNSIGNED_SHORT, first * each * 2); drawn((k - first) * each / 3); first = -1; } }
     }
   }
+  get hasWater(): boolean { for (const t of this.tiles.values()) if (t.water) return true; return false; }
+  drawWater(p: Program, seen: Float32Array, drawn: (triangles: number) => void): void { const { gl } = this; for (const t of this.tiles.values()) { const b = t.box; if (!t.water || !sees(seen, b[0], b[1], b[2], b[3], b[4] + 6, b[5])) continue; p.vec('uCorner', b[0], 0, b[2]); gl.bindVertexArray(t.water.vao); gl.drawElements(gl.TRIANGLES, t.water.count, gl.UNSIGNED_SHORT, 0); drawn(t.water.count / 3); } }
   drawStreets(p: Program, seen: Float32Array, drawn: (triangles: number) => void): void {
     const { gl } = this; for (const t of this.tiles.values()) { const b = t.box; if (!t.streets || !sees(seen, b[0], b[1], b[2], b[3], b[4], b[5])) continue; p.vec('uCorner', b[0], 0, b[2]); gl.bindVertexArray(t.streets.vao); gl.drawElements(gl.TRIANGLES, t.streets.count, gl.UNSIGNED_INT, 0); drawn(t.streets.count / 3); }
   }

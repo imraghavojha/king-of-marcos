@@ -173,7 +173,9 @@ Who runs drops his shield and looks for a place the shooter cannot see, round th
 
 ## Nobody walks on the spot
 
-`balk()` in [recovery.ts](recovery.ts). Who gets nowhere for a second stops moving his legs. After two and a half he gives up, shouts or stands for a while, and tries another way (`army.balked`). After three times in one place, unseen, he is put back on the map. Right under or over a player with no way there, he steps back until he can see him, points, shouts and throws (`army.aloof`). `tests/sim/stuck.ts` counts such men in all missions, with bots.
+A man who is stopped goes on along the wall that stopped him ([slide.ts](slide.ts)), at whatever angle it stands: `world.blocked()` leaves its box in `world.stopped`. In a doorway he goes on through the wall instead. Only then come x and z, and last the diagonals.
+
+`balk()` in [recovery.ts](recovery.ts). Who gets nowhere for a second stops moving his legs. After two and a half he gives up, shouts or stands for a while, and tries another way (`army.balked`). After three times in one place, unseen, he is put back on the map. Right under or over a player with no way there, he steps back until he can see him, points, shouts and throws (`army.aloof`). `tests/sim/stuck.ts` counts such men in all missions, with bots. `hangs` there are whole seconds in which every step of an awake man was refused.
 
 ## Far ranks
 

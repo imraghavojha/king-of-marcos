@@ -31,6 +31,8 @@ export class Flow {
     this.revision = -1;
   }
   private half = 0;
+  /** Tick of the last new map. */
+  private filled = -9;
   private land?: Land;
   /** Which of eight ticks is his to look at what broke. */
   turn = 0;
@@ -51,6 +53,10 @@ export class Flow {
         return;
       }
     }
+    // In a car he crosses a square in every tick, and three metres make no difference to whoever is on the way to him. On foot nobody is that fast.
+    const age = land.tick - this.filled;
+    if (this.land === land && this.revision >= 0 && age >= 0 && age < 4 && Math.abs(at[0] - u) < 4 && Math.abs(at[2] - v) < 4 && Math.abs(at[1] - h) < 1) return;
+    this.filled = land.tick;
     this.land = land;
     this.at = [u, h, v];
     this.revision = land.revision;

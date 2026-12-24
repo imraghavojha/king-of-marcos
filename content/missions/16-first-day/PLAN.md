@@ -35,7 +35,7 @@ Whoever earlier missions freed and spared (`Campaign`): cook, groundsman, the St
 
 The sky opens over the ridge between the red towers, the way home. In act 3 the whole host looks at that, not at you. Walk up with your weapon down and they kneel file by file as you pass. Shoot, and the household answers, a crowd on a staircase, until you stop or their officer falls.
 Inside, the classrooms are a hospital. Nobody there fights.
-On the ridge the king needs hands on a rope: his wounded, a horse, then he, last. If somebody kills him, he is the one on the litter, and the rope is still needed. Let go, or hold on 5 s longer: the seam closes, or a thread of it stays.
+On the ridge the king needs hands on a rope: his wounded, a horse, then he, last. If somebody kills him, he is the one on the litter, and the rope is still needed. Any gun can do it, at any moment, also in his last steps. Let go, or hold on 5 s longer: the seam closes, or a thread of it stays.
 
 **Film.** Opening, 11 s: a match, a face, soup, then up over the wall to a black hill; ends in the shoulder camera. Closing, in two halves. *First* straight down from above, helmets, one man lays down his sword, a gap grows; the same lawn, empty, swords in wet grass. Black, a school bell. *Then you are in the corridor and walk.* **Last picture:** from the blackboard: four filthy people in the front row among clean ones, a stranger in the seat that was free, sun through the pointed windows, the ridge in chalk behind them. "All right. Who did the reading?" Black.
 

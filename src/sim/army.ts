@@ -27,6 +27,7 @@ import { herdTick } from './herd.ts';
 import { dress } from './armour.ts';
 import { lookoutTick } from './lookout.ts';
 import { spaceTick } from './space.ts';
+import { askew, glide, slid } from './slide.ts';
 import { witsTick } from './wits.ts';
 import { squadMove, weave } from './squad.ts';
 import { wallTick } from './walls.ts';
@@ -1167,6 +1168,7 @@ export function armyTick(g: Game) {
       tall = u === U.cavalry ? 2.5 : 1.66;
     if (!flat && (w.blocked(X, Math.max(y, floor), Z, wide, tall) || floor > y + 0.42)) {
       a.jam[i]++;
+      const wall = w.stopped;
       const car = w.lot?.overlap(X, y, Z, 0.28, 1.66);
       if (
         !e &&
@@ -1220,12 +1222,20 @@ export function armyTick(g: Game) {
       }
       const xFloor = w.groundHeight(X, z, y + 0.42),
         zFloor = w.groundHeight(x, Z, y + 0.42);
-      if (Math.abs(X - x) > 0.001 && xFloor <= y + 0.42 && !w.blocked(X, Math.max(y, xFloor), z, wide, tall)) {
+      if (wall >= 0 && glide(w, wall, x, y, z, X, Z, wide, tall)) {
+        X = slid[0];
+        Z = slid[1];
+        floor = slid[2];
+      } else if (Math.abs(X - x) > 0.001 && xFloor <= y + 0.42 && !w.blocked(X, Math.max(y, xFloor), z, wide, tall)) {
         Z = z;
         floor = xFloor;
       } else if (zFloor <= y + 0.42 && !w.blocked(x, Math.max(y, zFloor), Z, wide, tall)) {
         X = x;
         floor = zFloor;
+      } else if (askew(w, x, y, z, X, Z, wide, tall)) {
+        X = slid[0];
+        Z = slid[1];
+        floor = slid[2];
       } else continue;
     } else a.jam[i] = 0;
     // A successful wall slide is travel, not an obstructed tick.

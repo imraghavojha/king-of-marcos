@@ -45,7 +45,12 @@ export class Car {
   dispose(): void { this.pool.release(this.row); }
 
   part(name: string): number { return this.model.part.get(name) ?? -1; }
-  open(name: string, wide: boolean): void { const p = this.part(name); if (p >= 0) this.wanted[p] = wide ? 1.12 : 0; }
+  open(name: string, wide: boolean): void { this.hang(name, wide ? 1.12 : 0); }
+  /** Leaves a part standing at an angle: a bonnet on its catch, a bumper on its last bracket. */
+  hang(name: string, angle: number): void { const p = this.part(name); if (p >= 0) this.wanted[p] = angle; }
+  has(name: string): boolean { const p = this.part(name); return p >= 0 && this.state[p * 4] < GONE; }
+  /** As it left the yard. */
+  mend(): void { this.state.fill(0); this.wanted.fill(0); this.flat.fill(0); this.nextDent = 0; const o = (this.row * this.pool.width + 8) * 4; this.pool.data.fill(0, o, o + LIVE.dents * 4); }
   carries(player: number): boolean { return this.riders?.includes(player) ?? false; }
   /** Someone in this seat shoots or aims, so their window goes down for a while. */
   lower(player: number): void {
@@ -191,7 +196,7 @@ export class Car {
     const flash = this.blink > 0.35 && this.blink * 1.5 % 1 < 0.55 ? 1 : 0;
     this.burnt = this.wrecked ? Math.min(1, this.burnt + dt * 0.22) : 0;
     old.set([...linear(paint), fade, ...linear(second), rust, this.mud, this.dust, this.blood, this.burnt, lit, lit * 0.45 + (this.braking && this.engine ? 2.2 : 0), this.steer < 0 ? flash : 0, this.steer > 0 ? flash : 0,
-      this.plate, this.occupied && Math.abs(this.speed) < 0.2 && lit ? 0.4 : 0, metallic, this.kind === 'suburban' || this.kind === 'bus' ? 0.6 : 0.25, this.cutaway, this.speed < -0.4 && this.engine ? 1 : 0, clamp(1 - Math.abs(this.speed) * 0.05, 0.25, 1), 0], start);
+      this.plate, this.occupied && Math.abs(this.speed) < 0.2 && lit ? 0.4 : 0, metallic, this.kind === 'suburban' ? 0.6 : this.kind === 'pickup' || this.kind === 'golfCart' ? 0.08 : this.kind === 'bus' ? 0.15 : 0.25, this.cutaway, this.speed < -0.4 && this.engine ? 1 : 0, clamp(1 - Math.abs(this.speed) * 0.05, 0.25, 1), this.model.part.has('glassHeadFR') ? (lit && Math.abs(this.speed) > 9 ? 2 : 1) : 0], start);
     const s = pool.spheres, c = this.row * 4; s[c] = this.position.x; s[c + 1] = this.position.y; s[c + 2] = this.position.z; s[c + 3] = model.radius + 0.6;
   }
 

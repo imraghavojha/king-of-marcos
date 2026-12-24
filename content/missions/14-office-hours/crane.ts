@@ -26,7 +26,7 @@ const load: Block[] = [
   // The gangway. It lies on the floor of the seventh storey until the load goes, and covers the gap that one would fall through.
   plank([-2.25, 0.015, 0], [0.75, 0.03, 1.3]),
   // Four chains from the corners to one hook. They lean inwards, so that nothing stands between a passenger and the view.
-  ...both.flatMap((x) => both.map((z) => steel([x * 0.8, 2.3, z * 1.15], [0.03, 0.03, 2.68], { yaw: Math.atan2(x * 1.55, z * 2.25), pitch: 1.035 }))), steel([0, 4.75, 0], [0.16, 0.34, 0.16]),
+  ...both.flatMap((x) => both.map((z) => steel([x * 0.8, 2.3, z * 1.15], [0.018, 0.018, 2.68], { yaw: Math.atan2(x * 1.55, z * 2.25), pitch: 1.035 }))), steel([0, 4.75, 0], [0.16, 0.34, 0.16]),
 ];
 const key = (t: number, yaw: number, down: number, tilt: number, reach = 0, ease?: Key['ease']): Key => ({
   // Outwards along the arm is where the load is, seen from the mast.
@@ -36,9 +36,9 @@ const key = (t: number, yaw: number, down: number, tilt: number, reach = 0, ease
 const swing: Key[] = [
   key(0.9, 0, -0.12, 0.02, -2.5, 'fall'), key(2.6, 0.03, -1.6, -0.04, -9, 'linear'), key(6, 0.55, -3, 0.05, -6), key(9, 1.16, -4, -0.04, 0, 'linear'),
   // One of the two ropes goes. No drop here is faster than 15 metres a second, or the load leaves whoever stands on it behind in the air.
-  key(9.8, 1.3, -9.8, 0.17, 0, 'fall'), key(10.5, 1.42, -8.8, 0.13, 0, 'stop'), key(14.6, 2.14, -13, 0.09, 0, 'linear'),
-  // And then the drum of the winch slips.
-  key(16.3, 2.45, -25, 0.05, 1, 'fall'), key(17.2, 2.61, -26, -0.05, 1, 'stop'), key(21, 3.3, -28.7, 0.02, 3, 'linear'), key(22.5, 3.56, -29.35, 0.02, 3.9, 'linear'),
+  key(9.7, 1.3, -6.6, 0.17, 0, 'fall'), key(10.4, 1.42, -5.7, 0.13, 0, 'stop'), key(14.6, 2.14, -6.3, 0.09, 0, 'linear'),
+  // Above the trees until there. And then the drum of the winch slips, and there is no bottom to it.
+  key(17, 2.57, -25, 0.05, 1, 'fall'), key(17.7, 2.7, -26, -0.05, 1, 'stop'), key(21, 3.3, -28.7, 0.02, 3, 'linear'), key(22.5, 3.56, -29.35, 0.02, 3.9, 'linear'),
   key(23.6, 3.66, -29.5, 0.09, 3.9, 'stop'),
 ];
 const PORCH_AT = 21.6, DOOR_AT = 22.2, HOME = 23.6;
@@ -63,8 +63,8 @@ export const course: CourseDef = {
       id: 'load', at: at0, blocks: load, keys: swing,
       loose: [{ model: 'crate', at: [OUT + 1.1, 0, SIDE + 1.7], half: [0.35, 0.35, 0.35], grip: 0.11 }, { model: 'barrel', at: [OUT + 1.2, 0, SIDE - 1.8], half: [0.3, 0.45, 0.3], grip: 0.09 }],
       cues: [
-        { t: 0, what: 'creak', at: [OUT, 4, SIDE], energy: 0.7 }, { t: 0.9, what: 'hit', at: [OUT, 4, SIDE], energy: 0.5 }, { t: 5.6, what: 'creak', at: [OUT, 4, SIDE], energy: 0.6 }, { t: 9, what: 'crack', at: [OUT, 4.6, SIDE], energy: 0.8 }, { t: 9.8, what: 'hit', at: [OUT, 0, SIDE], energy: 0.9 },
-        { t: 12.6, what: 'creak', at: [OUT, 4, SIDE], energy: 0.7 }, { t: 14.6, what: 'crack', at: [OUT, 4.6, SIDE], energy: 0.8 }, { t: 16.3, what: 'hit', at: [OUT, 0, SIDE], energy: 0.9 }, { t: DOOR_AT, what: 'hit', at: [OUT, 0, SIDE - 2.4], energy: 1 }, { t: HOME, what: 'hit', at: [OUT, 0, SIDE], energy: 0.8 },
+        { t: 0, what: 'creak', at: [OUT, 4, SIDE], energy: 0.7 }, { t: 0.9, what: 'hit', at: [OUT, 4, SIDE], energy: 0.5 }, { t: 5.6, what: 'creak', at: [OUT, 4, SIDE], energy: 0.6 }, { t: 9, what: 'crack', at: [OUT, 4.6, SIDE], energy: 0.8 }, { t: 9.7, what: 'hit', at: [OUT, 0, SIDE], energy: 0.9 },
+        { t: 12.6, what: 'creak', at: [OUT, 4, SIDE], energy: 0.7 }, { t: 14.6, what: 'crack', at: [OUT, 4.6, SIDE], energy: 0.8 }, { t: 17, what: 'hit', at: [OUT, 0, SIDE], energy: 0.9 }, { t: DOOR_AT, what: 'hit', at: [OUT, 0, SIDE - 2.4], energy: 1 }, { t: HOME, what: 'hit', at: [OUT, 0, SIDE], energy: 0.8 },
       ],
     },
     // The open side. Two bars stand upright beside it and fall shut as the load leaves.
@@ -110,7 +110,7 @@ export function crane(c: C) {
       host(c).events.push({ type: 'brought', player: p.id, yaw: p.yaw });
     });
   }
-  if (t > 15.5 && t < 17 && mark(c, 'crane/low')) c.act({ signal: 'crane/low' });
+  if (t > 14.8 && t < 17 && mark(c, 'crane/low')) c.act({ signal: 'crane/low' });
   // The stone porch in front of the door first: it goes through one corner of it.
   if (t > PORCH_AT && mark(c, 'crane/porch')) {
     breaks(c, [[-652.7, -2.6, 244.5, 1], [-655.2, -2.6, 243.1, 1], [-649.5, -2.6, 241.6, 1]], ['wall']);
