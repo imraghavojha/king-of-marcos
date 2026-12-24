@@ -1,9 +1,9 @@
 state: working
-step: downs on the new walk (28841ca6), missions 9 to 16, 6 of 8 played. The critiques of 9 and 10 are finished.
+step: downs on the new walk (28841ca6), missions 9 to 16, 7 of 8 played. The critiques of 9 and 10 are finished.
 
 <!-- walk -->
 # Downs on the new walk, 28841ca6, missions 9 to 16
-6 of 8 played. The bar: downs for each player in ten minutes, alone 1 to 2.5, with four 2 to 4.5. ▼ under it, ▲ over it. Bold: both games together, behind it seed 1 / seed 2.
+7 of 8 played. The bar: downs for each player in ten minutes, alone 1 to 2.5, with four 2 to 4.5. ▼ under it, ▲ over it. Bold: both games together, behind it seed 1 / seed 2.
 
 | mission | downs per ten minutes alone | minutes | with four | minutes |
 |---|---|---|---|---|
@@ -13,9 +13,9 @@ step: downs on the new walk (28841ca6), missions 9 to 16, 6 of 8 played. The cri
 | 12-quiet-floor | ▼ **0.0** (0.0 / 0.0) | 8:19 / 7:03 | ▼ **0.2** (0.0 / 0.5) | 6:14 / 5:18 |
 | 13-bus-loop | ▲ **2.6** (1.6 / 3.3) | 12:08, helped 1, 1 restarts / 15:04, helped 3, 1 restarts | **3.4** (4.3 / 2.7) | 10:59, helped 1, 1 restarts / 17:20 not to the end, helped 3, 1 restarts |
 | 14-office-hours | **2.0** (2.8 / 0.9) | 14:10, helped 2, 1 restarts / 10:42, helped 2 | ▼ **0.6** (1.1 / 0.0) | 8:44 / 6:54 |
-| 15-open-gym | not played yet | | | |
+| 15-open-gym | ▼ **0.0** (0.0 / 0.0) | 8:04 / 8:51 | ▼ **0.5** (0.3 / 0.6) | 7:52 / 7:48 |
 | 16-first-day | not played yet | | | |
-| **all played** | **1.9** | | **1.7** | |
+| **all played** | **1.7** | | **1.6** | |
 
 **Outside the bar, and in which act they go down** (both games together):
 
@@ -25,6 +25,7 @@ step: downs on the new walk (28841ca6), missions 9 to 16, 6 of 8 played. The cri
 - **12-quiet-floor** alone too few, 0.0: nobody goes down at all; with four too few, 0.2: `dark` 1.
 - **13-bus-loop** alone too many, 2.6: `tower` 3, `out` 2, `rain` 1, `queue` 1.
 - **14-office-hours** with four too few, 0.6: `learned` 4.
+- **15-open-gym** alone too few, 0.0: nobody goes down at all; with four too few, 0.5: `duel` 3.
 
 **Inside it:** 11-last-mile with four, 2.8: `run` 20, `wagons` 11, `gold` 1; 13-bus-loop with four, 3.4: `tower` 27, `queue` 6, `out` 5; 14-office-hours alone, 2.0: `store` 3, `learned` 2.
 
