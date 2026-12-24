@@ -9,6 +9,8 @@ import { FOOT, HATCH, HORNS, ways } from '../../../../content/missions/06-home-c
 import { LOCKER, ONE } from '../../../../content/missions/06-home-court/missing.ts';
 import { BALLS, things } from '../../../../content/missions/06-home-court/ready.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
+import { along, approach, embrace, since } from '../meet.ts';
+import { dropped, roofLights, strikes, torches, whip } from './06-fall.ts';
 
 // Grey daylight in shafts, dust, straw on maple, and maroon seats. Then no light at all but a clock and what they carry.
 const DAY = 0xcfdcec, FLAME = 0xffa24e, CLOCKED = 0xff6a3c, SLOPE = Math.atan(0.523);
@@ -46,11 +48,12 @@ function yard(f: Frame) {
 }
 function prison(f: Frame) {
   // The dust hangs in the light and nowhere else.
-  if (!dark(f) && !f.from('star')) SHAFTS.forEach(([x, z], i) => {
+  const trodden = f.is('board') && steel.state.starts[BOARD] > 0;
+  if (!dark(f) && !f.from('star') && !trodden) SHAFTS.forEach(([x, z], i) => {
     f.light('shaft' + i, court(x + 1.5, 6.5, z), 1500, 9, DAY, 90);
     for (let k = 0; k < 4; k++) { const u = (f.t * 0.03 + k * 0.25 + i * 0.13) % 1; f.put(`mote${i}${k}`, 'dust', court(x + 2.6 * (1 - u) + Math.sin(k * 2 + u * 3) * 0.7, 0.4 + (1 - u) * 6.5, z + Math.cos(k * 1.7 + u * 2)), { size: 0.34 + 0.1 * k, yaw: k }); }
   });
-  for (let i = 0; i < 12; i++) { const k = gate(i % 4); f.put('straw' + i, 'straw', court(k[0] * (1 + 0.12 * (i % 3)), 0.01, k[2] * (1 + 0.1 * ((i * 2) % 3)) + Math.sin(i * 5) * 0.8), { yaw: i * 1.3, size: 1.1 }); }
+  if (!trodden) for (let i = 0; i < 12; i++) { const k = gate(i % 4); f.put('straw' + i, 'straw', court(k[0] * (1 + 0.12 * (i % 3)), 0.01, k[2] * (1 + 0.1 * ((i * 2) % 3)) + Math.sin(i * 5) * 0.8), { yaw: i * 1.3, size: 1.1 }); }
   for (const s of sides) {
     const id = 'cell/' + s, p = f.at(`gate${s}`), west = s.endsWith('W') ? 1 : -1;
     if (shut(f, s)) {
@@ -99,18 +102,20 @@ function door(f: Frame) {
 /** Four tons, and what is left of the ropes. The board itself is a piece of the course. */
 function scoreboard(f: Frame) {
   const start = steel.state.starts[BOARD], age = start ? Math.max(0, (f.s.tick - start) / 30) : 0, pose = steel.poseAt(BOARD, f.s.tick), at = (p: Vec3) => toWorld(pose, p);
+  roofLights(f, age, dark(f));
   if (!start) { if (!dark(f)) f.light('boardGlow', court(0, 7.6, 0), 520, 9, CLOCKED, 90); return; }
+  if (f.is('board', 'dark')) { dropped(f, age); strikes(f, age - T.hits); }
+  if (f.is('board')) torches(f, age);
   // One after another they come loose and hang from the roof.
   ([[2.3, 2.3, 0], [-2.3, 2.3, T.snaps], [2.3, -2.3, 11.6], [-2.3, -2.3, T.runs]] as const).forEach(([x, z, t], i) => {
     if (age < t) { f.put('hoist' + i, 'chain', at([x, 3.9, z]), { size: 0.95, yaw: i }); return; }
     const u = age - t;
-    f.put('loose' + i, 'chain', court(x, 13.4, z), { size: 1.7, yaw: HALL + i, roll: 1.3 * Math.exp(-u * 0.45) * Math.sin(u * 2.6 + 1.2) });
+    whip(f, i, x, z, u);
     if (u < 0.5) f.light('snap' + i, court(x, 12.6, z), 1600 * (1 - u * 2), 9, 0xffe2b0);
   });
   if (age < T.lies && !dark(f)) for (const i of [-1, 1]) f.light('faces' + i, at([i * 3.2, 0, 0]), 520 * (0.75 + 0.25 * Math.sin(f.t * 21) * clamp(age - T.snaps)), 7, CLOCKED, 90);
   if (age > T.snaps && age < T.snaps + 4) for (let i = 0; i < 4; i++) f.put('roofDust' + i, 'dust', court(-3 + i * 2, 12.6 - (age - T.snaps) * 1.6, 1 + Math.sin(i * 3)), { size: 1.2 });
   const hit = age - T.hits;
-  if (hit > 0 && hit < 5) for (let i = 0; i < 6; i++) f.put('crash' + i, 'dust', court(-12.6 + Math.sin(i * 2) * (1 + hit * 0.6), 0.5 + (i % 3) * 1.1 + hit * 0.25, -3.4 + i * 1.6), { size: 1.6 + hit * 0.5, yaw: i });
   // The court has come up under it. Until the hall is empty that is what they climb over.
   if (hit > 0) for (let i = 0; i < 9; i++) f.put('floorboard' + i, 'plank', court(-8.6 + 0.35 * (i % 3), 0.06 + 0.08 * (i % 3), -2.2 + i * 0.62), { yaw: HALL + 1.2 * Math.sin(i * 5), roll: 0.3 * Math.sin(i * 9), size: 0.8 });
   // What it goes over: a table that is in nobody's way any more.
@@ -166,6 +171,16 @@ function eight(f: Frame) {
     else if (id === 'student' && f.is('dark') && Math.hypot(...near(f, id, table)) < 1.3) { note.pose = 'work'; note.yaw = face(p.position, areas.scorer.center); }
   }
 }
+/** In front of the open doors two pairs find each other. They are metres apart when the line says so, and walk the rest. tools/characters/people */
+function embraces(f: Frame) {
+  const who = (id: string) => f.notes.find((n) => n.key === 'person:' + id), father = who('father'), student = who('student'), [asks, says] = PAIR.map(who);
+  if (f.has('father/meets') && father && student) embrace(f, 'father', father, student);
+  if (!f.has('ring/asks') || !asks || !says) return;
+  // One kneels an arm's length away. The other needs four seconds for one word.
+  if (approach(f, 'ring', asks, says, 0.85, 1.9) < 0) return;
+  asks.pose = f.has('ring/yes') ? 'hug' : 'tend';
+  says.pose = f.has('ring/yes') ? 'hug' : 'mouth';
+}
 /** Dust in front of the lower rows, when they go in and when they come out. */
 function stands(f: Frame) {
   const shut = f.age('seats/shut'), out = f.age('seats/out');
@@ -186,9 +201,8 @@ const apart = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 /** What somebody does who has something of his own to do just now. True if that settles it. */
 function small(f: Frame, id: string, note: Note, at: Vec3): boolean {
   const still = note.pose === 'wait', as = (pose: Note['pose'], to?: Vec3) => { note.pose = pose; if (to) note.yaw = face(at, to); return true; };
-  const other = (who: string) => f.s.people?.find((q) => q.id === who)?.position;
   if (id === 'father') {
-    if (f.has('father/meets')) return as('hug', other('student'));
+    if (f.has('father/meets')) return true;
     if (!still) { if (note.pose === 'walk' && f.active('coat')) note.pose = 'bag'; return true; }
     if (f.recent('father/hides', 40)) return as('cower');
     if (f.recent('father/turned', 5)) return as(f.age('father/turned') < 2.5 ? 'talk' : 'despair', areas.passage.center);
@@ -202,9 +216,6 @@ function small(f: Frame, id: string, note: Note, at: Vec3): boolean {
     return apart(at, SAINT) > 2 || as(f.has('saint/eats') && !(f.has('saint/still') && f.age('saint/still') < f.age('saint/eats')) ? 'eat' : 'sit', areas.weights.center);
   }
   if (!still) return false;
-  if (id === 'student' && f.has('father/meets')) return as('hugged', other('father'));
-  if (id === PAIR[0] && f.has('ring/asks')) return as(f.has('ring/yes') ? 'hug' : 'tend', other(PAIR[1]));
-  if (id === PAIR[1] && f.has('ring/asks')) return as(f.has('ring/yes') ? 'hugged' : 'mouth', other(PAIR[0]));
   // He shows it with both hands, and when the other has gone he makes another stroke on the floor.
   if (id === PAIR[0] && f.active('cell/NW') && f.recent('laces/up', 12)) return as('talk', BARS);
   if (id === PAIR[0] && f.active('cell/NW') && f.recent('laces/count', 5)) return as('work', TUTOR);
@@ -222,7 +233,7 @@ function inHouse(f: Frame) {
   if (!f.is(...NIGHT) && close(f, HOOP, 50)) {
     const down = f.age('ball/helmet'), y = down < 0 ? HOOP[1] - 0.32 : Math.max(-35.9, HOOP[1] - 0.32 - 4.9 * down * down);
     f.put('stake', 'helmet', [HOOP[0] + (down < 0 ? 0 : Math.min(0.8, down)), y, HOOP[2] - (down < 0 ? 0 : Math.min(0.5, down * 0.6))], { pitch: down < 0 ? 2.8 : Math.min(3.1, 2.8 + down), yaw: 0.4 });
-    for (let i = 0; i < 20; i++) f.put('score' + i, 'chalkTick', court(2.2 + 0.09 * (i % 11), 0.001, i < 11 ? 9.4 : 9.8), { yaw: HALL + Math.PI / 2, size: 2 });
+    if (!(steel.state.starts[BOARD] > 0)) for (let i = 0; i < 20; i++) f.put('score' + i, 'chalkTick', court(2.2 + 0.09 * (i % 11), 0.001, i < 11 ? 9.4 : 9.8), { yaw: HALL + Math.PI / 2, size: 2 });
   }
   const goes = f.age('ball/goes'), misses = f.age('ball/misses'), hit = goes >= 0 && (misses < 0 || goes < misses), t = hit ? goes : misses;
   if (!f.is('doors')) {
@@ -374,40 +385,30 @@ function roof(f: Frame) {
   const line = ways.find((w) => w.id === 'banner')!.points;
   for (let i = 0; i + 1 < line.length; i++) for (let k = 0; k < 3; k++) { const a = mix(line[i], line[i + 1], k / 3), b = mix(line[i], line[i + 1], (k + 1) / 3), far = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); f.put(`bannerRope${i}${k}`, 'rope', a, { yaw: face(a, b), pitch: Math.atan2(Math.hypot(a[0] - b[0], a[2] - b[2]), a[1] - b[1]), size: far / 1.95, far: 120 }); }
 }
-/** Second at which somebody first came near, for each of the small scenes that only the drawing knows. Forgotten when the clock goes back. */
-const came = new Map<string, number>();
-function since(f: Frame, key: string, now: boolean) {
-  if ((came.get(key) ?? 0) > f.t) came.delete(key);
-  if (now && !came.has(key)) came.set(key, f.t);
-  const at = came.get(key);
-  return at === undefined ? -1 : f.t - at;
-}
 /** The two trophy cases in the corridor between the pool and the hall, and two behind one of them. The door goes, and one takes the other by the
- * hand and pulls them past whoever stands in it. Drawing only: they are never in anybody's way. tools/characters/people */
+ * hand and pulls them past whoever stands in it, and round the corner in the west, where nobody sees them stop. Drawing only: they are never in anybody's way. tools/characters/people */
 const CASES: Vec3[] = [[602.3, -36.11, 104.05], [596.6, -36.11, 104.05]];
-const AWAY: Vec3[] = [[602.9, -36.11, 105.2], [601.2, -36.11, 105.5], [597, -36.11, 105.1], [592.4, -36.11, 104.7], [584, -36.11, 104.7]];
+const AWAY: Vec3[] = [[602.9, -36.11, 105.2], [601.2, -36.11, 105.5], [597, -36.11, 105.3], [591.5, -36.11, 106], [588.3, -36.11, 108.6], [588, -36.11, 113]];
 function hidden(f: Frame) {
   if (!f.s.players.some((p) => Math.hypot(p.position[0] - 599.8, p.position[2] - 107) < 40)) return;
   CASES.forEach((at, i) => f.put('trophies' + i, 'trophyCase', at, { yaw: HALL + Math.PI, ground: true, far: 60 }));
-  if (!f.is('doors', 'keys')) return;
+  if (!f.is('yard', 'doors', 'keys')) return;
   const t = since(f, 'hidden', f.s.players.some((p) => Math.hypot(p.position[0] - 599.8, p.position[2] - 107.2) < 2.6)) - 0.5;
   if (t < 0) {
     f.actor('hidden/first', 'nurse', AWAY[0], 'hide', HALL + Math.PI / 2 + 0.3);
     f.actor('hidden/second', 'student', [603.5, -36.11, 105.0], 'cower', HALL + Math.PI / 2);
     return;
   }
-  let left = 2.9 * Math.max(0, t - 0.5), k = 0;
-  const long = (i: number) => Math.hypot(AWAY[i + 1][0] - AWAY[i][0], AWAY[i + 1][2] - AWAY[i][2]);
-  while (k < AWAY.length - 1 && left > long(k)) left -= long(k++);
-  if (k === AWAY.length - 1) return;
-  const at = mix(AWAY[k], AWAY[k + 1], left / long(k)), yaw = face(AWAY[k], AWAY[k + 1]);
+  const { at, yaw, end } = along(AWAY, 2.9 * Math.max(0, t - 0.5));
+  if (end) return;
   f.actor('hidden/first', 'nurse', at, 'lead', yaw);
-  f.actor('hidden/second', 'student', f.at(at, 0.25, 0, 0.95, yaw), 'led', yaw);
+  f.actor('hidden/second', 'student', f.at(at, 0.25, 0, 0.82, yaw), 'led', yaw);
 }
 
 export const homeCourt: Score = (f) => {
   if (f.s.course) steel.state = f.s.course;
   eight(f);
+  embraces(f);
   railings(f);
   yard(f);
   prison(f);

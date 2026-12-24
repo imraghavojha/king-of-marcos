@@ -509,10 +509,11 @@ export class World implements MovementWorld {
   }
 /** The box that blocked() found last, or -1 when it was a car, a boat, the ground or nothing. */
   stopped = -1;
-  blocked(x: number, y: number, z: number, r: number, h: number, sceneryOnly = false) {
+  /** `eye`: for the lens, which does not mind a rail. */
+  blocked(x: number, y: number, z: number, r: number, h: number, sceneryOnly = false, eye = false) {
     this.stopped = -1;
     if (!sceneryOnly && this.lot?.overlap(x, y, z, r, h)) return true;
-    if (this.course && !sceneryOnly && this.course.overlap(x, y, z, r, h) > 0.03) return true;
+    if (this.course && !sceneryOnly && this.course.overlap(x, y, z, r, h, eye) > 0.03) return true;
     if (!sceneryOnly && this.boats)
       for (const v of this.boats) {
         if (v.held !== undefined || manned(v) || y + h <= v.position[1] || y >= v.position[1] + vehicleHeight[v.kind] - 0.01) continue;

@@ -484,6 +484,7 @@ export class Venues {
           time = String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
         if (time !== this.minute) v.score(0, 0, (this.minute = time));
       }
+      if (f.house) v.house?.(f.house);
       v.update(dt);
     }
     events.length = 0;

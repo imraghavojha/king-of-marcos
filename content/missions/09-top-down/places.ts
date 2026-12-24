@@ -307,11 +307,11 @@ const TIPS: NonNullable<CourseDef['pieces']>[number]['keys'] = [
 export const HELD = 6;
 /**
  * The torn edge of the half that stays. Its bars still hold on to the other half: when that sinks they pull the edge up, and it stands there
- * bent, as high as a chest, with the bars sticking out. Nobody walks over it by mistake. In the middle it is only
+ * bent, as high as a hip, with the bars sticking out: higher, and it would hide the end from whoever stands behind it. Nobody walks over it by mistake. In the middle it is only
  * knee-high, so that one can reach down to the man who hangs there. It goes when the half goes. Tower metres along the crack; WIDE is how much of the
  * floor bends up.
  */
-export const BRINK: { id: string; y: number; Y: number; WIDE: number }[] = [{ id: 'brink', y: 0.75, Y: 3.65, WIDE: 0.95 }, { id: 'brinkGap', y: 3.65, Y: 4.95, WIDE: 0.56 }, { id: 'brinkFront', y: 4.95, Y: 8.7, WIDE: 0.95 }, { id: 'brinkBack', y: -12.3, Y: -8.7, WIDE: 0.95 }];
+export const BRINK: { id: string; y: number; Y: number; WIDE: number }[] = [{ id: 'brink', y: 0.75, Y: 3.65, WIDE: 0.7 }, { id: 'brinkGap', y: 3.65, Y: 4.95, WIDE: 0.52 }, { id: 'brinkFront', y: 4.95, Y: 8.7, WIDE: 0.7 }, { id: 'brinkBack', y: -12.3, Y: -8.7, WIDE: 0.7 }];
 const brink = ({ id, y, Y, WIDE }: (typeof BRINK)[number], k: number): NonNullable<CourseDef['pieces']>[number] => ({
   id, at: spot(8, HALF.crack + WIDE, (y + Y) / 2, -0.015), yaw: TURN, late: true,
   blocks: [
