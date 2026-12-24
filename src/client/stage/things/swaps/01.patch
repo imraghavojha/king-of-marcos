@@ -1,8 +1,8 @@
 diff --git a/src/client/stage/missions/01.ts b/src/client/stage/missions/01.ts
-index 14a8fb29..67168d06 100644
+index b8e46ba0..9e20bf14 100644
 --- a/src/client/stage/missions/01.ts
 +++ b/src/client/stage/missions/01.ts
-@@ -28,8 +28,12 @@ export const quietHours: Score = (f) => {
+@@ -29,8 +29,12 @@ export const quietHours: Score = (f) => {
    if (act === 0) {
      const open = f.active('box') || f.has('home/box');
 -    f.put('buzzer', 'control', BUZZER, { yaw: 0.8 });
@@ -19,10 +19,10 @@ index 14a8fb29..67168d06 100644
 +    f.light('parcelLight', f.at(lockers, -0.05, 1.3, -0.5, wall), open ? 26 : 7, 3, open ? 0x58ff7a : 0xff4a32);
      f.light('buzzerLight', BUZZER, open ? 9 : 4, 1.6, open ? 0x58ff7a : 0xffb060);
    }
-@@ -44,5 +48,5 @@ export const quietHours: Score = (f) => {
+@@ -45,5 +49,5 @@ export const quietHours: Score = (f) => {
        const at = on(0.35, 0, -3.05);
        f.actor('person:mechanic', 'mechanic', at, 'work', face(at, truck.position));
 -      f.put('battery', 'battery', on(1.15, 0, -3.1), { yaw });
 +      f.put('battery', 'jumpLeads', on(1.15, 0, -3.1), { yaw });
-       f.light('worklight', on(0.2, 1.75, -2.6), 95, 4, 0xfff0d0);
+       if (act !== 1) f.light('worklight', on(0.2, 1.75, -2.6), 95, 4, 0xfff0d0);
      }
