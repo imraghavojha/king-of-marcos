@@ -136,9 +136,11 @@ def side(turn, holes):
         return row
     return bays
 lrun("ln", (OUT(LY1), LY1), (X0, LY1), (1, 2, 3, 4), side(1, {(1, 1): ajar(1.8, deep=0.08)}), foot=IN)
-lrun("ls", (X0, LY0), (OUT(LY0), LY0), (1, 2, 3, 4), side(-1, {(1, 1): ajar(1.8, deep=0.08), (1, 4): gap(2.2, 3.0), (1, 5): gap(2.2, 3.0), (1, 6): None, (2, 5): ajar(1.8, deep=0.08)}), foot=IN)
-tw = Shell(h, L, LTOP, BRICK, thick=0.3)
-tw.run("lw", (OUT(LY0), LY0), (OUT(LY1), LY1), (1, 2, 3, 4), lambda k, n: [(0, 4.2, None), (4.2, 7.8, door(2.2, pane="clear", deep=0.1)), (7.8, n, None)], foot=IN)
+lrun("ls", (X0, LY0), (OUT(LY0), LY0), (1, 2, 3, 4), side(-1, {(1, 1): ajar(1.8, deep=0.08), (1, 4): gap(2.2, 3.0), (1, 5): gap(2.2, 3.0), (1, 6): None, (2, 5): ajar(1.8, deep=0.08), (2, 6): ajar(1.8, deep=0.08)}), foot=IN)
+# The twin's floors lie 1.3 m lower and meet the link on two levels, in openings 3 m wide; the link steps down to them.
+JOINT, SUNK = [None, 1.2, 6.0], (-43.0, -10.8, -38.3, -6.2)
+tw = Shell(h, [0, JOINT[1], JOINT[2], L[3], L[4]], LTOP, BRICK, thick=0.3)
+tw.run("lw", (OUT(LY0), LY0), (OUT(LY1), LY1), (1, 2, 3, 4), lambda k, n: [(0, 2.6, None), (2.6, 6.46, gap(3.0, 3.0, at=4.528, reveal=BRONZE) if k < 3 else win(4, w=3.2, h=1.7, sill=1.45, closed=False) if k == 4 else None), (6.46, 9.2, None), (9.2, n, None)], foot=IN)
 base = Shell(h, [YARD], IN, SOFTBRICK, thick=0.3, build="brick")
 base.run("lbn", (OUT(LY1), LY1), (X0, LY1), (0,), blank, foot=DEEP, rooms=False)
 
@@ -181,8 +183,12 @@ P_("f2", MAIN, L[2], 0.3, "slab", 2, FLOORS[2], CEIL, holes=[A1, B1, *V2]); P_("
 P_("roof", MAIN, TOP, 0.3, "steelDeck", 5, RED, CEIL, holes=[A1, B1], shown=True, kind="roof")
 P_("nroof", box(NX0, Y1, NX1, NY1), NROOF, 0.3, "steelDeck", 2, RED, DECKING, shown=True, kind="roof", step=5.9)
 LINKRING = [(OUT(LY0), LY0), (OUT(LY1), LY1), (X0, LY1), (X0, LY0)]; WELL = (-39.4, -4.6, -23.2, LY1 + 0.1)
-P_("l1", LINKRING, L[1], 2.1, "slab", 0, FLOORS[1], None)
-for k in (2, 3, 4): P_(f"l{k}", LINKRING, L[k], 0.3, "slab", k, "tileFloor#b9bdba@0.12", WALL, holes=[WELL], edge=BRONZE)
+P_("l1", LINKRING, L[1], 2.1, "slab", 0, FLOORS[1], None, holes=[SUNK])
+for k in (2, 3, 4): P_(f"l{k}", LINKRING, L[k], 0.3, "slab", k, "tileFloor#b9bdba@0.12", WALL, holes=[WELL, SUNK] if k == 2 else [WELL], edge=BRONZE)
+JX = -40.65  # where the steps end
+for k in (1, 2):
+    c = [(OUT(SUNK[1]), SUNK[1]), (JX, SUNK[1]), (JX, SUNK[3]), (OUT(SUNK[3]), SUNK[3])]; slab4(kit, b, f"lj{k}", c, JOINT[k], 0.3 if k == 2 else 1.0, "slab", 2 if k == 2 else 0, "tileFloor#b9bdba@0.12", WALL if k == 2 else None, BRONZE)
+    b.stairs(f"lj{k}.st", (JX, -8.5, JOINT[k]), (SUNK[2], -8.5, L[k]), 4.56, k, "granite#bdb9ae@0.1", riser="paint#9a9c9c@0.1", build="steelDeck", stringer=BRONZE)
 P_("cf", [(OUT(Y0), Y0), (OUT(LY0), LY0), (LX, LY0), (LX, Y0)], L[1], 2.1, "slab", 0, "carpet#5a4a44@0.2", None); P_("croof", [(OUT(Y0), Y0), (OUT(LY0), LY0), (LX, LY0), (LX, Y0)], NROOF, 0.3, "steelDeck", 2, RED, CEIL, shown=True, kind="roof")
 P_("pf", [(OUT(LY1), LY1), (OUT(11), 11), (LX, 11), (LX, LY1)], YARD, 0.5, "slab", 0, WORN, None); P_("proof", [(OUT(LY1), LY1), (OUT(11), 11), (LX, 11), (LX, LY1)], L[1], 0.35, "slab", 1, RED, DECKING, shown=True, kind="roof")
 
@@ -272,10 +278,13 @@ column(9.2, 24.8, 0, 0.3, z1=L[1] - 0.35, mat="paint#4c6275@0.25", build="steelC
 for x in (-37.0, -31.0, -25.0):
     for k in (1, 2, 3, 4):
         for y in (-4.6, -9.6): column(x, y, k, 0.28, z1=(LV[k + 1] if k < 4 else LTOP) - 0.3, mat="paint#4b4f52@0.15", build="steelColumn")
+for y in (-10.55, -6.45): column(-40.8, y, 1, 0.16, z0=JOINT[1], z1=JOINT[2] - 0.3, mat="paint#4b4f52@0.15", build="steelColumn")
 for y in (4.0, 8.0): column(-36.6, y, 0, 0.4, z0=YARD, name=f"colp{y}")
 
 # ---- Rails.
 def gr(name, a, z, k): glass_rail(h, name, (*a, L[k]), (*z, L[k]), 0, k)
+for k in (1, 2):
+    for i, y in enumerate((SUNK[1] - 0.06, SUNK[3] + 0.06)): gr(f"lj{k}.r{i}", (-41.7, y), (SUNK[2], y), k)
 gr("g2b", (16.0, -16.65), (27.6, -16.65), 2); gr("g3a", (16.05, IY), (16.05, -18.6), 3); gr("g3b", (16.05, -18.5), (16.05, -16.65), 3); gr("g3c", (16.05, -16.65), (24.6, -16.65), 3); gr("g3d", (24.6, -18.65), (27.6, -18.65), 3)
 STEELRAIL = {"top": "paint#c9a53a@0.2", "bars": "paint#4c6275@0.25", "steel": True}
 for i, (a, z) in enumerate((((9.05, 24.65), (9.05, 28.55)), ((9.05, 24.65), (BAY, 24.65)), ((BAY + 0.05, Y1 + 0.2), (BAY + 0.05, 19.0)), ((BAY + 0.05, 19.0), (BAY + 0.05, 24.5)), ((BAY + 0.05, 28.7), (BAY + 0.05, 33.0)), ((BAY + 0.05, 33.0), (BAY + 0.05, 38.0)), ((BAY + 0.05, 38.0), (BAY + 0.05, 43.1)))): b.rail(f"wr{i}", a, z, L[1], 1, rail=STEELRAIL)
@@ -283,6 +292,7 @@ for k in (2, 3, 4):
     for i, (a, z) in enumerate((((-39.4, -4.65), (-34.0, -4.65)), ((-34.0, -4.65), (-28.6, -4.65)), ((-28.6, -4.65), (-23.2, -4.65)), ((-39.45, -4.6), (-39.45, -1.3)), ((-23.15, -4.6), (-23.15, -1.3)))): gr(f"lr{k}.{i}", a, z, k)
 
 exec(compile((HERE / "roof.py").read_text(), "roof.py", "exec"))
+exec(compile((HERE / "plant.py").read_text(), "plant.py", "exec"))
 if (HERE / "dress.py").exists(): exec(compile((HERE / "dress.py").read_text(), "dress.py", "exec"))
 if (HERE / "outside.py").exists(): exec(compile((HERE / "outside.py").read_text(), "outside.py", "exec"))
 exec(compile((HERE / "bearing.py").read_text(), "bearing.py", "exec"))
