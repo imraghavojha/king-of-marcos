@@ -53,7 +53,7 @@ All six cases (`late`, `back`, `host`, `down`, `asleep`, `stall`) are good in al
 - **One run for each number.** 13-bus-loop has 28.0 corrections over 5 cm a minute with 20 ms and 10.8 with 80. 636 of those with 20 ms are "beside a vehicle". One run does not show whether that comes from the ping or from what they happened to do.
 - **`jumps` does not say how far.** On foot, from the AT lines:
   - `16-first-day.12min.ping150`, 265.8 s: friend 0 88.45 m and friend 1 60.74 m in the same moment, "inputs were lost or folded".
-  - `13-bus-loop.12min.ping80`, 330.1 s: friend 0 34.38 m, "inputs were lost or folded".
+  - `13-bus-loop.12min.ping80`, 330.1 s: friend 0 34.38 m, "inputs were lost or folded". The worst on foot in that run is 46.53 m. It stands only in the PULL line, because the AT lines end at 25.
   - `14-office-hours.12min.ping20`: friend 3 36.55 m at 227.2 s, friend 2 21.89 m at 666.7 s, the latter from "downed" to "stand".
   - 16-first-day, all three runs of twelve minutes: 18 to 23 m for three or four friends at once, to the same place near -23.6 5 -7.9, about half a minute before the end (503, 524 and 549 s). That looks as if the mission puts them there and it is counted as "on foot". I have not looked into it.
 - **Soldiers near by that a friend does not see**: 17.0 % of all looks in `13-bus-loop.12min.ping80`, 18.1 % in `14-office-hours.tour.ping150`, 10.7 % and 7.0 % in 13's tours with 80 and 150. Below 2 % everywhere else.
