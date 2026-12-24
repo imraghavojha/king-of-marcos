@@ -95,6 +95,13 @@ Made of acts, see its PLAN.md and NOTES.md. Everything lasting is drawn from the
 | pumps | The pump that is shot. |
 | pumps/burn | The station burns for the rest of the mission. |
 | film/tray | The yard, the lamp across the road, the man with the tray. Ends the mission. |
+| `down/<thing>` | A tent, the cart, the desk or a piece of the barricade has been run over and lies there for the rest of the mission. Names in `camp.ts`. |
+| life/stocking, kettle, receipt, wash, phones, drill, wedding, window, roof, towels | Ten props, one for each small thing that goes on without anybody. `life.ts` has the round of each, counted from the tick. |
+| `life/<id>/used` | Somebody has used it: steam from the pot or the washer, the phone in a hand, the drum, the lights of the car, the flashlight pointing elsewhere. |
+| `life/<id>/spoiled` | A shot, a truck or a fist has ended it. Its people run, or fight. |
+| life/kettle/whistles | The kettle on the camp stove. Every 45 s until somebody takes it off. |
+| life/wedding/rattle | Cans on strings. Can repeat. |
+| life/roof/warns, life/roof/ducks | The flashlight goes fast because men are near; it goes out for 15 s because somebody shot. Both can repeat. |
 
 The engine adds `band/tollwall/<form, walk, open, volley, close>` and `band/tollworks/<form, work, lift, built>` for groups in the free fight, and `big/<step>` for the steps of the deck.
 
