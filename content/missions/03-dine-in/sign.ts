@@ -1,6 +1,7 @@
 import type { CourseDef, Key } from '../../../src/shared/course.ts';
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
+import { belt } from './ride.ts';
 import { mark } from '../06-home-court/host.ts';
 import { BENCH, furniture, room, yaw } from './places.ts';
 
@@ -39,11 +40,12 @@ export const course: CourseDef = {
     },
     // Only a frame to measure in: x across the hall, z towards the street.
     { id: 'board', at: from, yaw, keys: [], blocks: [{ at: [0, -3, 0], half: [0.1, 0.1, 0.1], look: 'none' }] },
+    belt.piece,
   ],
-  lines: ([['left', BENCH.left, -2.75], ['right', BENCH.right, -0.1]] as const).map(([id, x, out]) => ({
+  lines: [...([['left', BENCH.left, -2.75], ['right', BENCH.right, -0.1]] as const).map(([id, x, out]) => ({
     id: 'bench/' + id, kind: 'squeeze' as const, speed: 1.35,
     points: [room(id === 'left' ? x - 0.06 : -0.75, BENCH.from), room(x, -7.75), room(x, BENCH.to - 0.05), room(out, BENCH.to + (id === 'left' ? 0.65 : 0.35))],
-  })),
+  })), belt.line],
 };
 
 /** What it does to the house: the roof over the table, and the thin walls of the washrooms, so that nothing stands between anybody and it. The same whether somebody sits under it or not. */

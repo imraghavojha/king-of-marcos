@@ -1,14 +1,16 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
-import { areas, avenue, beside, camp, campYaw, company, eaters, fires, HEAD, indoors, ladders, looted, mourner, riggers, room, round, start, starts, stock } from './places.ts';
+import { areas, avenue, beside, delivery, deliveryYaw, camp, campYaw, company, eaters, fires, HEAD, indoors, ladders, looted, mourner, riggers, room, round, start, starts, stock } from './places.ts';
 import { aftermath, cook, free, hush, lesson, melt, net, now, outdoors, rude, scatter, strays, truce, usher, van } from './hall.ts';
 import { stores } from './boss.ts';
+import { atWash, base, boarded, dark, from, heading, hide, lit, locked, plugProp, ride, rideOver, waiting, washOver } from './ride.ts';
+import { boy, boyDone, ours, push, pushing, pushProp } from './boy.ts';
 import { bowlProps, cleared, grief, kitchen, served, servedAll, where } from './kitchen.ts';
 import { handles, kindness, life, peopled } from './life.ts';
 import { askRound, covered, how, manners, over, roundDone, ruined, sits, spoons } from './table.ts';
 import { course, signTick, T } from './sign.ts';
 import { keepFires } from '../02-toll-road/fires.ts';
-import { mark, since } from '../06-home-court/host.ts';
+import { host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 
 // Supper with a man who counts. NOTES.md says how it holds together: table.ts is the supper, sign.ts what ends it, boss.ts
@@ -36,7 +38,7 @@ const lane: Encounter[] = [
 
 /** Lives in every act: nobody has to do any of it in this order. */
 const always: Beat[] = [
-  alive('truce', truce), alive('after', aftermath), alive('sign', signTick), alive('stores', stores), alive('cook', cook), alive('van', van), alive('strays', strays), alive('mourner', grief), alive('now', now), alive('life', life),
+  alive('truce', truce), alive('after', aftermath), alive('sign', signTick), alive('stores', stores), alive('cook', cook), alive('van', van), alive('locked', locked), alive('strays', strays), alive('mourner', grief), alive('boy', boy), alive('push', push), alive('now', now), alive('life', life),
   alive('fires', (c) => { if (c.id !== 'home') keepFires(c, fires); }),
 ];
 /** One file of the company for each player, one after the other. The others have eaten with you. */
@@ -44,7 +46,6 @@ function files(c: C) {
   const n = c.counters.files ?? 0, want = Math.min(c.players.length, 4);
   if (n < want && c.elapsed > 3 + n * 8) { c.counters.files = n + 1; c.act({ group: 'company' + n, pose: 'join' }); if (!n) for (let k = want; k < 4; k++) c.act({ group: 'company' + k, pose: 'spectate' }); }
 }
-const NETS = ['cook', 'kettle', 'queue'] as const;
 /** The table with everybody at it. In the metres of the frame in sign.ts: across, up, towards the street. */
 const TABLE = { on: 'board', at: [-1.5, 1, 4.9] as Vec3, half: [2.7, 1.5, 3.8] as Vec3, pull: 0.65, wider: 0, back: 0 };
 /** From the hole in the roof down to where the table was: rain, and violet light. */
@@ -63,6 +64,14 @@ function arriving(c: C) {
   const k = n['round/leg'] ?? 0;
   if (k < round.length - 1 && Math.hypot(p.position[0] - round[k][0], p.position[2] - round[k][2]) < 3) n['round/leg'] = k + 1;
   return round[n['round/leg'] ?? 0];
+}
+/** At the wash it begins when the riders are past, and then a few seconds later, because somebody has promised to come. */
+const hopes = (c: C) => atWash(c) && c.counters['hide/seen'] === undefined && c.counters['her/followed'] === undefined;
+const waits = (c: C) => (!atWash(c) ? 0 : c.counters['hide/over'] === undefined ? 999 : (c.counters['hide/over'] - c.counters['hide/at']) / 30 + 0.4 + (hopes(c) ? 9 : -4));
+function surround(c: C) {
+  const { ring, nets } = from(c), at = base(c);
+  c.act({ spawn: { unit: 'cavalry', at: ring, group: 'ring', count: 2, pose: 'guard', yaw: Math.atan2(ring[0] - at[0], ring[2] - at[2]) } });
+  for (const net of nets) c.act({ spawn: { unit: 'netter', at: net, group: 'nets', count: 2 } });
 }
 /** Through a door, not only round the corner of the house. */
 const entered = (c: C) => c.players.some((p) => p.health > 0 && indoors(p.position, -0.5) && Math.abs(p.position[1] - areas.hall.center[1]) < 2);
@@ -107,6 +116,8 @@ export default {
     ...eaters.map((at, i): Action => ({ spawn: { unit: i % 3 === 1 ? 'spearman' : 'manAtArms', at, yaw: Math.atan2(at[0] - HEAD[0], at[2] - HEAD[2]), group: 'eater' + i, pose: 'eat', fixed: true } })),
     { spawn: { unit: 'spearman', at: mourner, group: 'mourner', yaw: campYaw + Math.PI / 2, pose: 'sit', fixed: true } },
     ...peopled,
+    { vehicle: 'sedan', at: delivery, yaw: deliveryYaw, tag: 'delivery' },
+    { throttle: 'delivery', enabled: false },
     ...cleared,
     { reward: 'doubleBarrel', at: room(1.2, 2.6) },
     { reward: 'heal', at: room(-1, 3) },
@@ -126,7 +137,7 @@ export default {
     { id: 'cutBand', at: 'stack', via: 'shot', radius: 0.65, actions: [] },
     { id: 'pullChain', at: 'chain', via: 'use', radius: 2.4, actions: [] },
     { id: 'shootLatch', at: 'latch', via: 'shot', radius: 0.62, actions: [] },
-    ...handles,
+    ...handles, plugProp, pushProp,
   ],
   acts: [
     {
@@ -190,7 +201,9 @@ export default {
           { id: 'seat', matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy', actions: [cue('ledger/open')] },
           { id: 'count', after: 1.5, when: (c) => ruined(c) || seated(c), atMost: 15, matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy' },
           { id: 'knock', after: 0.1, when: (c) => ruined(c) || roundDone(c, 0), atMost: 60, matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy' },
-          { id: 'terms', after: 0.1, when: (c) => ruined(c) || (roundDone(c, 1) && !covered(c)), atMost: 60, behind: 'back_rooms', matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy' },
+          // Somebody wants something. It has nothing to do with them, and they are asked.
+          { id: 'boy', after: 0.1, when: (c) => ruined(c) || (roundDone(c, 1) && !covered(c)), atMost: 60, matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy' },
+          { id: 'terms', after: 0.1, when: (c) => ruined(c) || boyDone(c), atMost: 45, behind: 'back_rooms', matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy' },
           // Whatever it was, the men on the roof have let go.
           { id: 'groan', after: 0.1, when: (c) => ruined(c) && since(c, 'tb/ended') > 2.2, atMost: 22, behind: 'back_rooms', late: clear, stand: clear, matters: { on: 'board', at: [-1, 2.6, 5], half: [3, 1.2, 3.4], pull: 0.9, wider: 9, back: 0.4 }, men: 'busy' },
           { id: 'roof', after: 1, when: (c) => c.piece('sign') > T.roof, behind: 'doorsteps', late: clear, stand: clear, matters: { ...HOLE, pull: 0.9, wider: 9, back: 0.4 }, men: 'busy' },
@@ -204,14 +217,14 @@ export default {
         alive('hush', (c) => { if (c.big !== '') { if (mark(c, 'tb/since')) c.counters['tb/next'] = c.tick + 90; hush(c); } }),
         alive('usher', usher),
         alive('manners', manners),
-        alive('round', (c) => { const r = ['count', 'knock', 'terms'].indexOf(c.big); if (r >= 0) askRound(c, r); if (ruined(c)) mark(c, 'tb/ended'); }),
+        alive('round', (c) => { const r = ['count', 'knock', 'boy', 'terms'].indexOf(c.big); if (r >= 0) askRound(c, r); if (ruined(c)) mark(c, 'tb/ended'); }),
         { id: 'laid', when: (c) => c.big === 'seat' && since(c, 'tb/since') > 0.4 && (c.act(rude(c) ? lines.seatRude : c.used('pennies') ? lines.pennies : served(c, 'his') ? (c.counters.spilt ? lines.seatSpilt : lines.seatServed) : c.inside('hall') ? lines.seat : lines.seatBack), true), actions: [] },
         { id: 'eat', when: (c) => c.big !== '' && since(c, 'sat') > 11 && since(c, 'ate') < 0 && !ruined(c) && c.counters['tb/ask'] === undefined, actions: [lines.eat] },
         { id: 'bang', when: (c) => c.big === 'knock' && !ruined(c), actions: [cue('cooler/bang')] },
         { id: 'bang2', once: false, when: (c) => c.big === 'knock' && !ruined(c) && c.elapsed % 11 > 9.6, actions: [cue('cooler/bang')] },
         // Dust in the soup. He brushes it off the page and says nothing.
         { id: 'dust1', when: (c) => (c.big === 'count' || c.big === 'knock') && since(c, 'sat') > 12, actions: [cue('roof/dust'), cue('roof/heave')] },
-        { id: 'dust2', when: (c) => (c.big === 'knock' || c.big === 'terms') && since(c, 'sat') > 26, actions: [cue('roof/dust2')] },
+        { id: 'dust2', when: (c) => (c.big === 'knock' || c.big === 'boy' || c.big === 'terms') && since(c, 'sat') > 26, actions: [cue('roof/dust2')] },
         // Bread for whoever is at home. He has been told, or he has guessed.
         { id: 'wrap', when: (c) => c.big === 'terms' && !ruined(c) && mark(c, 'wrapped'), actions: [cue('meal/wrap')] },
         { id: 'refused2', when: (c) => how(c) === 'refused' && since(c, 'tb/ended') > 2.4, actions: [lines.refused2] },
@@ -259,13 +272,13 @@ export default {
       goal: 'Her van',
       region: ['road', 'indoors', 'top', ...camp],
       enter: 'done',
-      beacon: 'van',
+      beacon: (c) => (pushing(c) ? host(c).s.props.find((p) => p.id === 'push')!.position : 'van'),
       arrive: [{ director: true }, { group: 'guard', pose: 'join' }, { group: 'posted', pose: 'join' }, { group: 'pikes', pose: 'join' }, cue('lane/roll')],
       population: [
         { id: 'waking', kind: 'stragglers', at: 'fire', count: [3, 4, 5, 6] },
         { id: 'pickets', kind: 'guard', at: 'station', count: [3, 4, 5, 6], units: ['spearman', 'levy'] },
       ],
-      pressure: { limit: 10, rest: [14, 22], mix: lane },
+      pressure: { limit: 8, rest: [18, 28], mix: lane },
       beats: [
         ...always,
         // The company knows its trade. As many files as there are of you, and the rest have eaten with you.
@@ -276,33 +289,65 @@ export default {
         { id: 'paid', when: (c) => c.used('sole') && c.elapsed > 2, actions: [lines.paid, cue('cobbler/divert'), { group: 'hunt', pose: 'flee' }] },
         // Three men by the fire have been asked which way you went.
         { id: 'chase', when: (c) => c.elapsed > 5 && !kindness(c), actions: [send(['cavalry', 'cavalry'], 'behind', 'hunt', true)] },
-        { id: 'bag', when: (c) => !!c.near('van', 7), actions: [lines.van2] },
+        { id: 'shove', when: (c) => pushing(c) && !ours(c), actions: [lines.shove] },
+        { id: 'shoveBoy', when: (c) => pushing(c) && ours(c), actions: [lines.shoveBoy] },
+        { id: 'plan', gap: 3.4, when: (c) => c.counters['van/go'] !== undefined, actions: [lines.van2, lines.van3, cue('delivery/lit')] },
         { id: 'believed', gap: 2, when: (c) => c.counters['van/believed'] !== undefined && !!c.near('van', 9), actions: [lines.believed] },
-        { id: 'roll', when: (c) => (!!c.near('van', 7) || !c.vehicle('van')?.health || c.elapsed > 70) && mark(c, 'van/go'), actions: [] },
+        { id: 'roll', when: (c) => (!c.vehicle('van')?.health || c.elapsed > 105) && !pushing(c) && mark(c, 'van/go'), actions: [] },
+        { id: 'lean', when: (c) => !!c.near('van', 8) && c.counters['van/go'] === undefined && mark(c, 'push/at'), actions: [] },
       ],
-      nudge: () => [lines.idleLane],
-      done: (c) => c.id === 'lane' && since(c, 'van/go') > 4,
+      nudge: (c) => [pushing(c) ? lines.idlePush : lines.idleLane],
+      done: (c) => c.id === 'lane' && since(c, 'van/go') > 7,
+    },
+    {
+      // She goes one way with the children, and whoever has the light goes the other.
+      id: 'ride',
+      goal: 'Lead them away',
+      region: ['streetEast', 'streetWest', 'washYard', 'road', ...camp],
+      enter: 'done',
+      beacon: heading,
+      quiet: true,
+      arrive: [{ director: false }, cue('delivery/lit')],
+      beats: [
+        alive('van', van), alive('now', now), alive('ride', ride), alive('strays', strays),
+        { id: 'car', when: (c) => c.elapsed > 14 && c.counters['ride/on'] === undefined, actions: [lines.idleRide] },
+        { id: 'plug', when: (c) => dark(c) && since(c, 'light/out') > 11, actions: [lines.idlePlug] },
+        { id: 'lit', when: (c) => c.used('plug') && (lit(c), true), actions: [] },
+      ],
+      nudge: (c) => (atWash(c) ? [] : [dark(c) ? lines.idlePlug : boarded(c) ? lines.idleDrive : lines.idleRide]),
+      done: rideOver,
+    },
+    {
+      // Nobody has switched it off. The light goes through, and whoever wants to can get out where nobody sees it.
+      id: 'wash',
+      region: ['streetWest', 'washYard'],
+      enter: 'done',
+      beacon: heading,
+      quiet: true,
+      beats: [alive('van', van), alive('now', now), alive('ride', ride)],
+      done: washOver,
     },
     {
       // The camp has gone quiet, and then it is behind them as well. Mission 4 begins where this stops.
       id: 'home',
-      region: ['road', ...camp],
+      region: ['road', 'streetEast', 'streetWest', 'washYard', ...camp],
       enter: 'done',
-      beacon: 'homeward',
+      beacon: waiting,
       quiet: true,
       arrive: [{ director: false }, cue('camp/silence')],
       beats: [
         alive('van', van),
         { id: 'melt', when: (c) => (c.elapsed > 0.05 ? (melt(c), true) : false), actions: [] },
-        { id: 'quiet', when: (c) => c.elapsed > 2.5, actions: [lines.quiet] },
-        { id: 'horn', when: (c) => c.elapsed > 5, actions: [cue('horn')] },
-        { id: 'ring', when: (c) => c.elapsed > 6, actions: [
-          { spawn: { unit: 'cavalry', at: 'cook', group: 'ring', count: 2, pose: 'guard', yaw: campYaw } },
-          ...NETS.map((at): Action => ({ spawn: { unit: 'netter', at, group: 'nets', count: 2 } })),
-        ] },
-        { id: 'said', when: (c) => c.elapsed > 9 && (c.act(c.counters.beaten !== undefined ? lines.truceSat : lines.truce), true), actions: [] },
-        { id: 'nearer', when: (c) => c.elapsed > 15 && c.counters.caught === undefined, actions: [send(['netter', 'manAtArms', 'netter'], 'homeward', 'nets2')] },
-        { id: 'close', when: (c) => c.elapsed > 24 && c.counters.caught === undefined, actions: [{ group: 'ring', pose: 'join' }, send(['netter', 'netter', 'netter'], 'flood', 'nets2')] },
+        alive('hide', hide),
+        { id: 'quiet', when: (c) => c.elapsed > 2.5 && !atWash(c), actions: [lines.quiet] },
+        // She has said that she would come. Two lights come round the corner, side by side, and get no louder.
+        { id: 'lights', gap: 2.5, when: (c) => hopes(c) && c.elapsed > waits(c) - 6, actions: [cue('home/lights'), lines.hers] },
+        { id: 'not hers', when: (c) => hopes(c) && c.elapsed > waits(c) + 3, actions: [lines.noHer] },
+        { id: 'horn', when: (c) => c.elapsed > 5 + waits(c), actions: [cue('horn')] },
+        { id: 'ring', when: (c) => c.elapsed > 6 + waits(c) && (surround(c), true), actions: [] },
+        { id: 'said', when: (c) => c.elapsed > 9 + waits(c) && (c.act(c.counters.beaten !== undefined ? lines.truceSat : lines.truce), true), actions: [] },
+        { id: 'nearer', when: (c) => c.elapsed > 15 + waits(c) && c.counters.caught === undefined && (c.act({ send: ['netter', 'manAtArms', 'netter'], from: from(c).more[0], group: 'nets2', contingent: 'redBoar' }), true), actions: [] },
+        { id: 'close', when: (c) => c.elapsed > 24 + waits(c) && c.counters.caught === undefined && (c.act({ send: ['netter', 'netter', 'netter'], from: from(c).more[1], group: 'nets2', contingent: 'redBoar' }), true), actions: [{ group: 'ring', pose: 'join' }] },
         alive('scatter', scatter),
         alive('now', now),
         alive('net', net),

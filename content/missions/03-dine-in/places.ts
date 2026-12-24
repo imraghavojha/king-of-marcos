@@ -26,7 +26,23 @@ export const start: Vec3 = [2737, -32.2, -400];
 export const campYaw = 2.13;
 const corner = (x: number, depth: number): [number, number] => { const [a, , b] = room(x, depth); return [a, b]; };
 export const starts: Vec3[] = [start, [2738.6, -32.2, -398.4], [2738.8, -32.2, -401.8], [2740.2, -32.2, -400]];
+// ---- Away from here. Mission 2 has come the other way along the same road.
+/** The taco place's own car, parked by the road with a violet sign on its roof. */
+export const delivery: Vec3 = [2684, -32.3, -394];
+export const deliveryYaw = 1.04;
+/** Two open bays beside the burger place. Metres along the one on the right, across it, and up. */
+export const washYaw = Math.atan2(0.293, -0.956);
+export const bay = (along: number, across = 0, up = 0): Vec3 => [2351.28 - 0.293 * along + 0.956 * across, -28.34 + up, -369.69 + 0.956 * along + 0.293 * across];
+/** Under the interstate there are pillars on -410: past them on the left. */
+export const way: Vec3[] = [[2660, -32, -408], [2625, -32, -411.5], [2590, -31.9, -414], [2562, -31.4, -415.5], [2520, -31.4, -415.5], [2480, -30.8, -411], [2450, -30.2, -410], [2420, -29.4, -406], [2388, -28.9, -403], [2366, -28.9, -399], bay(-20), bay(-9)];
+const street = (x0: number, z0: number, x1: number, z1: number, wide: number, y: number, height: number): Area => polygon([[x0, z0 - wide], [x1, z1 - wide], [x1, z1 + wide], [x0, z0 + wide]], y, height);
+
 export const areas = {
+  /** The road west, under the interstate and along the shops, and the yard round the wash. */
+  streetEast: street(2560, -411, 2700, -406, 24, -31.8, 3.5),
+  streetWest: street(2400, -404, 2560, -411, 24, -30.4, 3.5),
+  washYard: polygon([[2310, -418], [2400, -428], [2400, -380], [2372, -322], [2318, -322]], -28.4, 3),
+  wash: { center: bay(19), radius: 5 },
   // Ground of the acts. The camp is everything outside the four walls, and belongs to all of them.
   campLane: polygon([corner(-135, -10), corner(-135, 28), corner(-70, 25), corner(-40, 32), corner(-6.8, 32), corner(-6.8, -112), corner(-20, -118), corner(-92, -50)], -31.8, 2.8),
   campFront: polygon([corner(-6.8, -112), corner(-6.8, -9.9), corner(48, -9.9), corner(48, -55)], -31.8, 2.8),

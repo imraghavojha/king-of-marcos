@@ -78,7 +78,7 @@ function thin(c: C, groups: readonly string[], far: number) {
 // ---- Nobody simply walks off
 /** He has written down how many come. Whoever goes the other way is fetched, by riders with a net, and set down where he left. */
 export function strays(c: C) {
-  if (c.id === 'home' || (c.id === 'supper' && c.big !== 'over') || (c.id === 'lane' && c.counters['van/go'] !== undefined)) return;
+  if (c.id === 'home' || c.id === 'ride' || c.id === 'wash' || (c.id === 'supper' && c.big !== 'over') || (c.id === 'lane' && c.counters['van/go'] !== undefined)) return;
   const g = host(c), { counters: n } = c;
   c.players.forEach((p, i) => {
     const far = flat(p.position, areas.booth.center), limit = c.id === 'among' || c.id === 'kitchen' ? 142 : 135;
@@ -171,12 +171,13 @@ export function van(c: C) {
   }
   if (c.counters['van/go'] === undefined) return;
   if (mark(c, 'van/left')) {
-    g.s.people = g.s.people.filter((h) => h.id !== 'cook');
+    g.s.people = g.s.people.filter((h) => h.id !== 'cook' && !(h.id === 'boy' && c.counters['boy/ours'] !== undefined));
     delete g.s.errands.cook;
+    delete g.s.errands.boy;
     c.act({ throttle: 'van', enabled: true });
     c.act(cue('meal/load'));
   }
-  const way: Vec3[] = [[2699, -32, -394], [2724, -32, -394], [2752, -32, -388], [2790, -31.4, -372]];
+  const way: Vec3[] = [[2703, -32, -393], [2724, -32, -394], [2752, -32, -388], [2790, -31.4, -372]];
   let i = c.counters['van/leg'] ?? 0;
   if (i < way.length && flat(v.position, way[i]) < 9) c.counters['van/leg'] = ++i;
   if (!v.health || i >= way.length || since(c, 'van/left') > 30) {
@@ -203,7 +204,7 @@ export function melt(c: C) {
 
 /** And they go on walking until nobody can see them. */
 export function scatter(c: C) {
-  if (c.tick % 15 === 0) thin(c, host(c).s.army.groups.filter((k) => k && !/^(ring|nets2?)$/.test(k)), 34);
+  if (c.tick % 15 === 0) thin(c, host(c).s.army.groups.filter((k) => k && !/^(ring|nets2?|after|search)$/.test(k)), 34);
 }
 
 // ---- The net. The players can fight it, run or stand still with the bag. It ends when it has them.
