@@ -15,7 +15,7 @@ for (let k = 0; k < 30 * Number(seconds) && n < steps.length; k++) {
   g.input(0, { seq: k, moveX: 0, moveY: held || !s.to ? 0 : Number(pace), yaw, pitch, weaponSlot: 0, buttons: held ? 0 : use });
   for (const e of g.tick().events) if (e.type === 'mission') say('signal', e.phase); else if (e.type === 'line') say('line', JSON.stringify((e as { text?: string }).text ?? e));
   if (held) continue; t += 1 / 30;
-  const far = s.to ? Math.hypot(s.to[0] - p.position[0], s.to[1] - p.position[2]) : 0, late = s.to && t > 25;
+  const far = s.to ? Math.hypot(s.to[0] - p.position[0], s.to[1] - p.position[2]) : 0, late = s.to && t > 16;
   if (s.to ? far < 0.35 || late : t > (s.wait ?? (s.times ?? 0) / 2)) { if (late) stuck++; say(`step ${n}${late ? ` STUCK ${far.toFixed(1)} m short` : ''}`, JSON.stringify(s), 'at', p.position.map((v) => +v.toFixed(1)).join(' '), 'use', p.use); n++; t = 0; }
 }
 console.log(n === steps.length ? 'arrives' : `stops at step ${n}`, stuck ? `${stuck} times stuck` : '');

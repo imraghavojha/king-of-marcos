@@ -1,0 +1,652 @@
+import type { Game } from './index.ts';
+import type { PlayerState, UnitId, Vec3 } from '../shared/types.ts';
+import type { Pressure } from './mission.ts';
+import type { Goal, Option, Sentence } from './choice.ts';
+import { levelOf } from './difficulty.ts';
+import { hidden } from './director.ts';
+import { along, spot, wake, type Squad } from './population.ts';
+import { anim, unit as U, type State } from './state.ts';
+import type { HabitId } from '../shared/habits.ts';
+import { habitOf, LESSON } from './habits.ts';
+import { HOLD, hold } from './nerve.ts';
+import { guardOf } from './pressure.ts';
+
+// What the army does about a habit: section 3 of docs/DIRECTOR.md. One can see it before it works, it makes sense for
+// men with swords, and it opens another door. It changes who comes and how they stand, never how strong they are, and
+// no way of playing becomes useless: a grenade still kills whoever stands beside it. They only stop standing beside it.
+// Nothing here brings anybody. The director does, and asks answered() before and placed() afterwards.
+
+export interface Answer {
+  /** An answer has the name of the habit it is for. */
+  id: HabitId;
+  /** For designers, hints and the lab: what a player sees, and what it opens. */
+  shows: string;
+  opens: string;
+  /** Said by a friend, once in a mission, a second after a soldier's shout. */
+  line: string;
+  /** What a group that carries it wants. Left out: whatever the director has in mind. */
+  goal?: Goal;
+}
+/** In the order in which they are preferred when two habits are equally strong. */
+export const ANSWERS: readonly Answer[] = [
+  {
+    id: 'still',
+    shows: 'Arms go up, pots fly, and a grey wall stands between you and them. Then they come.',
+    opens: 'They cannot see you either. Leave, and they storm an empty corner. The throwers stand in front.',
+    line: 'Smoke! They can’t see us either. Move!',
+  },
+  {
+    id: 'far',
+    shows: 'A wall of planks on wheels comes first, the others walk behind it.',
+    opens: 'It is slow, open from the sides, and puts them all in one spot.',
+    line: 'They’re all behind that thing. Go around!',
+  },
+  {
+    id: 'roof',
+    shows: 'Two in the group look up all the time, and somebody carries a rope.',
+    opens: 'Whoever looks up sees badly what is in front of him. Nobody watches the street or the doors.',
+    line: 'They’re watching the roofs. Nobody’s watching the street.',
+  },
+  {
+    id: 'blast',
+    shows: 'They walk four metres apart, wide across the street.',
+    opens: 'No shield wall, and nobody covers his neighbour: guns, boots, a car.',
+    line: 'They’re keeping apart now. So pick them off.',
+  },
+  {
+    id: 'officer',
+    shows: 'An ordinary man wears the officer’s coat and shouts. The real one walks behind without it, and the others look at him.',
+    opens: 'While the coat shouts, nobody strikes. The real one has no mail, and when he falls they break.',
+    line: 'He shouts, but they all look at that other one!',
+  },
+  {
+    id: 'run',
+    goal: 'hold',
+    shows: 'Dogs and spears stand across the way you are going.',
+    opens: 'They all stand still in front of you. The way round is empty, and dogs die from one hit.',
+    line: 'Dogs up ahead. They put them all in front.',
+  },
+  {
+    id: 'wheels',
+    goal: 'hold',
+    shows: 'A block of spears stands across the road and does not step aside.',
+    opens: 'They stand shoulder to shoulder and look down the road. Get out and come from the side.',
+    line: 'Spears across the road. Get out, go around the side!',
+  },
+  {
+    id: 'indoors',
+    goal: 'door',
+    shows: 'They go for one way out and lean on it. Smoke rises in front of the other.',
+    opens: 'Nobody comes in while they lean there: walk up to them, or go through the smoke.',
+    line: 'They’re shutting us in. Hit that door!',
+  },
+];
+export const answer = (id: HabitId) => ANSWERS.find((a) => a.id === id)!;
+
+/** A group that carries something. */
+interface Bearers {
+  id: HabitId;
+  slots: number[];
+  ids: number[];
+  /** Whom it is meant for. */
+  player: number;
+  /** Tick at which somebody could see them for the first time. */
+  shown?: number;
+  /** He came round a corner and stood before them. */
+  met?: boolean;
+  /** The pots have flown. */
+  thrown?: boolean;
+}
+interface Mask {
+  /** Ids and slots of the man in the coat and of the man who gives the orders. */
+  worn: number;
+  real: number;
+  coat: number;
+  slot: number;
+  cry: number;
+}
+/** They run to a way out and lean on it. */
+interface Bar {
+  first: number;
+  ids: number[];
+  way: number[];
+  done: number;
+  to: Vec3;
+  other?: Vec3;
+  until: number;
+  there: boolean;
+}
+export interface Army {
+  /** The one habit they answer now. */
+  on: { id: HabitId; player: number } | null;
+  /** Encounters with an answer since one came without. */
+  row: number;
+  /** Tick since which the director has been asked for such a group and has found no place for it. */
+  asked: number;
+  reviewed: number;
+  mood: string;
+  /** Told already in this mission. */
+  said: HabitId[];
+  /** What a friend is about to say. */
+  lines: { at: number; line: string }[];
+  bearers: Bearers[];
+  masks: Mask[];
+  bars: Bar[];
+  /** Whose arm is up while he waits: slot, id, until. */
+  arms: number[][];
+  /** Pots in the air: tick, x, y, z. */
+  pots: number[][];
+  /** The small sight at the beginning: still to come, this one, or none any more. */
+  omen: { id: HabitId; at: Vec3 } | 'wanted' | 'done';
+}
+export function army(g: Game): Army {
+  const s = g.s as State & { answers?: Army };
+  return (s.answers ??= { on: null, row: 0, asked: 0, reviewed: -9999, mood: '', said: [], lines: [], bearers: [], masks: [], bars: [], arms: [], pots: [], omen: 'wanted' });
+}
+
+const switches = (g: Game): Pressure => g.mission.acts?.[g.s.step]?.pressure ?? {};
+/** How strong a habit has to be on this level: 4, 3 or 2 fights with evidence. */
+export function threshold(g: Game) {
+  return LESSON * levelOf(g).evidence;
+}
+const signal = (g: Game, id: HabitId, what: 'seen' | 'over', at?: Vec3) => g.events.push({ type: 'mission', id: g.mission.id, phase: `answer/${id}/${what}`, ...(at && { at }) });
+
+const REVIEW = 30 * 45;
+/** They talk it over when the director starts again after a rest, and otherwise every 45 s. One answer at a time. */
+function review(g: Game) {
+  const s = g.s,
+    m = army(g),
+    { answers = true, learn = true } = switches(g),
+    least = threshold(g) - 0.001,
+    mood = s.acts.mood,
+    fresh = mood === 'build' && m.mood !== 'build';
+  m.mood = mood;
+  if (!fresh && s.time - m.reviewed < REVIEW) return;
+  m.reviewed = s.time;
+  const may = (id: HabitId) => learn && !!answers && (answers === true || answers.includes(id)),
+    best = ANSWERS.map(({ id }) => ({ id, ...habitOf(g, id) }))
+      .filter((o) => may(o.id) && o.share >= least)
+      .sort((a, b) => b.share - a.share)[0];
+  if (m.on) {
+    const now = habitOf(g, m.on.id);
+    // The habit has faded, or another has become the stronger one.
+    if (may(m.on.id) && now.share >= least && (!best || best.share <= now.share)) return void (m.on.player = now.player);
+    // One can hear them give it up, if one has seen it.
+    if (m.said.includes(m.on.id)) {
+      const i = nearest(g, () => true, 60);
+      if (i >= 0) shout(g, i);
+      signal(g, m.on.id, 'over', i < 0 ? undefined : place(g, i));
+    }
+    m.on = null;
+  }
+  if (best) m.on = { id: best.id, player: best.player };
+}
+const place = (g: Game, i: number): Vec3 => [g.s.army.view.x[i], g.s.army.view.y[i], g.s.army.view.z[i]];
+/** He lifts his arm and shouts. Whoever fights does it by himself, see standing() in nerve.ts. Whoever waits does not. */
+function shout(g: Game, i: number) {
+  const { view: v } = g.s.army;
+  army(g).arms.push([i, v.id[i], g.s.time + 30]);
+  if (!v.pose[i]) hold(g, i, HOLD.shout, 30);
+}
+function lift(g: Game, { arms, bearers }: Army) {
+  const { hp, view: v } = g.s.army;
+  for (let n = arms.length - 1; n >= 0; n--) {
+    const [i, id, until] = arms[n];
+    if (g.s.time > until || v.id[i] !== id) {
+      arms.splice(n, 1);
+      continue;
+    }
+    if (!(hp[i] > 0)) {
+      arms.splice(n, 1);
+      // Cut off in the middle of it. The next one takes it up.
+      const others = bearers.find((b) => b.slots.includes(i))?.slots ?? [],
+        next = until - g.s.time > 8 ? nearest(g, (k) => others.includes(k), 70) : -1;
+      if (next >= 0) shout(g, next);
+      continue;
+    }
+    if (!v.pose[i]) {
+      // Somebody woke him while he shouted. He goes on on his feet.
+      if (!g.s.army.hold[i] && !g.s.army.stun[i] && !g.s.army.wind[i]) hold(g, i, HOLD.shout, until - g.s.time + 1);
+      continue;
+    }
+    v.anim[i] = anim.cheer;
+    v.phase[i] = (v.phase[i] + 0.03) % 1;
+  }
+}
+/** The closest man on his feet who will do, for any of the players. */
+function nearest(g: Game, ok: (i: number) => boolean, reach: number) {
+  const { hp, panic, passive, wind, view: v } = g.s.army;
+  let best = -1,
+    least = reach;
+  for (let i = 0; i < v.count; i++) {
+    if (!(hp[i] > 0) || wind[i] || panic[i] || (passive[i] && !v.pose[i]) || v.engine[i] || v.unit[i] === U.dog || !ok(i)) continue;
+    for (const p of g.s.players) {
+      const d = Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]);
+      if (d < least) [least, best] = [d, i];
+    }
+  }
+  return best;
+}
+
+/** The answer the next group may carry: never in the first fight of a mission, and in two encounters of three. */
+export function carried(g: Game) {
+  const { on, row } = army(g);
+  return g.s.director.waves && row < 2 ? on : null;
+}
+/**
+ * Between options() and compose(): the list, changed if the next encounter carries an answer, otherwise the same list.
+ * Groups with a plan stay as they are, because a plan needs its own men.
+ */
+export function answered(g: Game, from: Option[]): Option[] {
+  const on = carried(g),
+    { goals } = switches(g);
+  if (!on) return from;
+  const { goal } = answer(on.id),
+    was = g.s.acts.said.slice(-2);
+  // What an act does not want does not happen for an answer either, and nothing is repeated for one.
+  if (goal && ((goals && !goals.includes(goal)) || was.some((x) => x.goal === goal))) return from;
+  // Horses and dogs keep no distance, throw nothing, bar no door and follow no officer.
+  const plain = from.filter((o) => !o.plan).map((o) => ({ ...o, units: dress(on.id, o.units), goals: goal ? [goal] : o.goals.filter((x) => FIGHTS.includes(x) && (on.id !== 'still' || x !== 'hold')) })).filter((o) => o.goals.length);
+  if (!plain.length || (goal && !available(g, goal))) return from;
+  const m = army(g);
+  m.asked ||= g.s.time;
+  // There may be no place for a post just now. Better an ordinary group than none.
+  return g.s.time - m.asked > WAIT ? from : plain;
+}
+/** Ticks the director looks for a place for a group with an answer. Then an ordinary one comes. */
+export const WAIT = 240;
+/** Whoever carries off a crate or a torch has no hands for anything else. And nobody lies in wait for a man who does not move. */
+const FIGHTS: readonly Goal[] = ['kill', 'cut', 'hold'];
+/** A door only matters to somebody who is in a house. */
+const available = (g: Game, goal: Goal) => goal !== 'door' || g.s.players.some((p) => p.health > 0 && indoors(g, p));
+const indoors = (g: Game, p: PlayerState) => {
+  const i = g.land.near(p.position, 2);
+  return i >= 0 && g.land.kind(i) === 'room';
+};
+/** The first three carry it already: the director cuts groups to size from the front. */
+function dress(id: HabitId, own: readonly UnitId[]): UnitId[] {
+  const men = own.map((u): UnitId => (u === 'dog' || u === 'cavalry' ? 'levy' : u)),
+    plain = men.filter((u) => u !== 'sergeant' && u !== 'bearer');
+  if (id === 'far') return ['mantlet' as UnitId, ...men];
+  if (id === 'roof') return ['crossbowman', 'climber', 'crossbowman', 'levy'];
+  if (id === 'run') return ['dog', 'spearman', 'dog', 'levy'];
+  if (id === 'wheels') return ['spearman'];
+  if (id === 'officer') return ['sergeant', plain[0] ?? 'spearman', 'levy', ...plain.slice(1)];
+  return men;
+}
+/** Is this a group that answered() has changed? A second front that was announced before is not. */
+function carries(id: HabitId, { units, goal, plan, band }: Sentence) {
+  if (plan || band === 'mob' || (goal !== 'door' && !FIGHTS.includes(goal)) || (id === 'still' && goal === 'hold')) return false;
+  const n = (u: string) => units.filter((x) => x === u).length;
+  // Horses and dogs keep no distance and throw nothing.
+  if ((id === 'blast' || id === 'still') && n('cavalry') + n('dog')) return false;
+  if (id === 'far') return n('mantlet') > 0;
+  if (id === 'roof') return n('crossbowman') > 1 && n('climber') > 0;
+  if (id === 'run') return goal === 'hold' && n('dog') > 1;
+  if (id === 'wheels') return goal === 'hold' && n('spearman') === units.length;
+  if (id === 'officer') return units[0] === 'sergeant' && units[2] === 'levy';
+  return id !== 'indoors' || goal === 'door';
+}
+/** Straight after muster() has put this sentence on the ground. Gives the men their orders. Never adds anybody. */
+export function placed(g: Game, x: Sentence) {
+  const m = army(g),
+    a = g.s.army,
+    v = a.view,
+    on = carried(g),
+    q = g.s.acts.squads.at(-1);
+  m.asked = 0;
+  if (!on || !q || !carries(on.id, x)) {
+    m.row = 0;
+    return;
+  }
+  m.row++;
+  const { id } = on,
+    slots = Array.from({ length: q.count }, (_, k) => q.first + k);
+  m.bearers.push({ id, slots, ids: slots.map((i) => v.id[i]), player: on.player });
+  if (m.bearers.length > 6) m.bearers.shift();
+  // Orders the soldiers understand by themselves, see front.ts and wits.ts.
+  if (id === 'blast') slots.forEach((i, n) => (a.apart[i] = n + 1));
+  if (id === 'roof') for (const i of slots) if (v.unit[i] === U.crossbowman) a.skyward[i] = 1;
+  if (id === 'indoors') bar(g, q, x);
+  if (id !== 'officer' || slots.length < 3) return;
+  const [worn, , real] = slots;
+  // An ordinary man in a better coat. He is not made of anything stronger than the others.
+  a.hp[worn] = a.max[worn] = a.max[real];
+  a.morale[real] = 90;
+  m.masks.push({ worn: v.id[worn], real: v.id[real], coat: worn, slot: real, cry: 0 });
+  if (m.masks.length > 4) m.masks.shift();
+}
+
+/** Is he the one they follow? Asked when he falls. Replaces the question whether he looks like an officer. */
+export function leads(g: Game, soldier: number, unit: UnitId | number) {
+  const masks = (g.s as { answers?: Army }).answers?.masks;
+  if (masks?.length) for (const m of masks) if (m.worn === soldier || m.real === soldier) return m.real === soldier;
+  return unit === 'sergeant' || unit === 'bearer' || unit === U.sergeant || unit === U.bearer;
+}
+
+/** Has one of the players the thing in front of him? */
+function visible(g: Game, i: number, reach: number) {
+  const v = g.s.army.view;
+  return g.s.players.some((p) => {
+    const dx = v.x[i] - p.position[0],
+      dz = v.z[i] - p.position[2],
+      d = Math.hypot(dx, dz);
+    return (
+      p.health > 0 &&
+      d < reach &&
+      -dx * Math.sin(p.yaw) - dz * Math.cos(p.yaw) > d * 0.6 &&
+      !g.world.covered(p.position[0], p.position[1] + 1.6, p.position[2], v.x[i], v.y[i] + 1.4, v.z[i])
+    );
+  });
+}
+
+const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+/** Squares under the open sky at two sides of the house he is in: his ways out. */
+function exits(g: Game, p: PlayerState): Vec3[] {
+  const { land, s } = g,
+    k = s.players.indexOf(p),
+    field = g.crowd.far(land, k, s.acts.wide[k] ?? -1),
+    out: Vec3[] = [];
+  for (let n = 0; n < Math.min(field.count, 1800) && out.length < 2; n += 3) {
+    const i = field.seen[n];
+    if (field.cost[i] < 5 || land.kind(i) === 'room') continue;
+    if (field.cost[i] > 32) break;
+    const at = land.point(i);
+    if (!out.length || flat(at, out[0]) >= 9) out.push(at);
+  }
+  return out;
+}
+const RUN = 3.6 / 30,
+  PATIENCE = 30 * 22;
+function bar(g: Game, q: Squad, x: Sentence) {
+  const s = g.s,
+    v = s.army.view,
+    p = s.players.find((o) => o.id === x.target),
+    [to, other] = p ? exits(g, p) : [],
+    start = g.land.near(place(g, q.first), 3),
+    goal = to ? g.land.near(to, 5) : -1;
+  if (start < 0 || goal < 0) return;
+  g.land.spread(start, 420, goal);
+  const way = g.land.route(goal);
+  // No way there: then they are soldiers like the others.
+  if (!way || way.length < 6) return;
+  q.going = undefined;
+  q.calm = true;
+  s.army.calm.fill(1, q.first, q.first + q.count);
+  army(g).bars.push({ first: q.first, ids: Array.from(v.id.subarray(q.first, q.first + q.count)), way: [...way], done: 0, to: [...to], other, until: s.time + 1500, there: false });
+}
+/** They have eyes for nothing else. Any wound, or a player who walks up to them, and they turn on him. */
+function lean(g: Game) {
+  const s = g.s,
+    { bars, pots } = army(g),
+    { hp, view: v } = s.army;
+  for (let n = bars.length - 1; n >= 0; n--) {
+    const b = bars[n],
+      q = s.acts.squads.find((o) => o.first === b.first && v.id[o.first] === b.ids[0]),
+      men = b.ids.map((_, k) => b.first + k).filter((i, k) => v.id[i] === b.ids[k] && hp[i] > 0),
+      met = s.players.some((p) => p.health > 0 && flat(p.position, b.there ? b.to : place(g, men[0] ?? b.first)) < 3);
+    if (!q || q.awake || !men.length || met || s.time > b.until || men.some((i) => !v.pose[i])) {
+      if (q && !q.awake && men.length) wake(g, q);
+      bars.splice(n, 1);
+      continue;
+    }
+    q.pause = s.time + 30;
+    if (b.there) {
+      for (const i of men) {
+        v.anim[i] = anim.brace;
+        v.phase[i] = (v.phase[i] + 0.03) % 1;
+        v.yaw[i] = Math.atan2(v.x[i] - b.to[0], v.z[i] - b.to[2]) + (i & 1 ? 1 : -1) * Math.PI * 0.5;
+      }
+      continue;
+    }
+    b.done += RUN;
+    if (!along(b.way, b.done)) {
+      b.there = true;
+      b.until = s.time + PATIENCE;
+      if (b.other) for (const x of [-1.6, 1.6]) pots.push([s.time + 15, b.other[0] + x, b.other[1] + 1, b.other[2]]);
+      continue;
+    }
+    men.forEach((i, rank) => {
+      if (!along(b.way, Math.max(0, b.done - rank * 1.25))) return;
+      const dx = spot[0] - v.x[i],
+        dz = spot[2] - v.z[i],
+        d = Math.hypot(dx, dz);
+      if (d < 0.02) return;
+      const step = Math.min(1, (RUN * 1.4) / d);
+      v.x[i] += dx * step;
+      v.z[i] += dz * step;
+      v.y[i] = g.world.groundHeight(v.x[i], v.z[i], spot[1] + 0.6);
+      v.yaw[i] = Math.atan2(-dx, -dz);
+      v.anim[i] = anim.run;
+      v.phase[i] = (v.phase[i] + 0.043) % 1;
+    });
+  }
+}
+
+/** The first time in a mission: a soldier shouts and lifts his arm, and a second later a friend says what it is good for. */
+function told(g: Game, id: HabitId, at: Vec3) {
+  const m = army(g);
+  if (m.said.includes(id)) return;
+  m.said.push(id);
+  const men = m.bearers.filter((b) => b.id === id).flatMap((b) => b.slots.filter((i, k) => g.s.army.view.id[i] === b.ids[k])),
+    v = g.s.army.view,
+    // Not whoever stands before him with a drawn sword: that one has no breath left, and not long to live.
+    clear = (n: number) => men.includes(n) && !(v.flags[n] & 8) && g.s.players.every((p) => flat(p.position, place(g, n)) > 8),
+    far = nearest(g, clear, 70),
+    i = far < 0 ? nearest(g, (n) => men.includes(n), 70) : far;
+  if (i >= 0) shout(g, i);
+  signal(g, id, 'seen', at);
+  m.lines.push({ at: g.s.time + 30, line: answer(id).line });
+}
+const APART = 3;
+/** front.ts gives each his place four metres from the next, once they stand before him. This does it on the way there. */
+function scatter(g: Game, { slots, ids }: Bearers) {
+  const a = g.s.army,
+    b = a.view,
+    w = g.world,
+    free = slots.filter((i, k) => b.id[i] === ids[k] && a.hp[i] > 0 && !b.pose[i] && !a.wind[i] && !a.stun[i] && !a.climb[i] && !a.rail[i] && !a.deck[i] && !a.panic[i] && !a.narrow[i]);
+  for (const i of free) {
+    if (g.crowd.distance[i] < 6 || g.crowd.distance[i] > 45) continue;
+    let x = 0,
+      z = 0;
+    for (const j of free) {
+      const dx = b.x[i] - b.x[j],
+        dz = b.z[i] - b.z[j],
+        r = Math.hypot(dx, dz);
+      if (r >= APART + 0.6 || r < 0.01) continue;
+      x += (dx / r) * (APART + 0.6 - r);
+      z += (dz / r) * (APART + 0.6 - r);
+    }
+    const l = Math.hypot(x, z);
+    if (l < 0.15) continue;
+    // Never faster than he walks.
+    const step = Math.min(0.3, l * 0.5) / l,
+      X = b.x[i] + x * step,
+      Z = b.z[i] + z * step,
+      y = w.groundHeight(X, Z, b.y[i] + 0.4);
+    if (Math.abs(y - b.y[i]) > 0.35 || w.blocked(X, y, Z, 0.28, 1.66)) continue;
+    [b.x[i], b.y[i], b.z[i]] = [X, y, Z];
+  }
+}
+/** Do two of them, with two metres of nothing between them, stand where he can see it? Then one can talk about it. */
+function apart(g: Game) {
+  const c = g.crowd,
+    a = g.s.army,
+    v = a.view,
+    seen: number[] = [];
+  for (let n = 0; n < c.count && seen.length < 4; n++) {
+    const i = c.index[n],
+      d = c.distance[i];
+    if (d > 40) break;
+    if (d < 9 || !a.hp[i] || !a.apart[i] || v.pose[i] || !visible(g, i, 40)) continue;
+    if (seen.some((j) => Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j]) < APART)) continue;
+    seen.push(i);
+  }
+  return seen.length > 1 ? seen[0] : -1;
+}
+
+/** Up to three of these men throw a pot between themselves and him. The smoke stands half a second later. */
+function throwSmoke(g: Game, slots: readonly number[], player: number) {
+  const s = g.s,
+    a = s.army,
+    b = a.view,
+    p = s.players[g.playerIndex(player)];
+  if (!p || p.health <= 0 || s.smoke.length > 25) return false;
+  const q = p.position,
+    hands = slots
+      .filter((i) => {
+        const d = Math.hypot(b.x[i] - q[0], b.z[i] - q[2]);
+        return a.hp[i] > 0 && !b.engine[i] && b.unit[i] !== U.dog && !(b.flags[i] & 8) && !a.wind[i] && !a.stun[i] && d > 9 && d < 30 && !g.world.covered(b.x[i], b.y[i] + 1.6, b.z[i], q[0], q[1] + 1.4, q[2]);
+      })
+      .slice(0, 3);
+  if (!hands.length) return false;
+  const [x, z] = [b.x[hands[0]], b.z[hands[0]]],
+    d = Math.hypot(x - q[0], z - q[2]);
+  for (let n = -1; n < 2; n++) {
+    const X = q[0] + (x - q[0]) * 0.5 - ((z - q[2]) / d) * n * 3.4,
+      Z = q[2] + (z - q[2]) * 0.5 + ((x - q[0]) / d) * n * 3.4;
+    army(g).pots.push([s.time + 15, X, g.world.groundHeight(X, Z, q[1] + 1) + 1, Z]);
+  }
+  for (const i of hands) hold(g, i, HOLD.toss, 16);
+  return true;
+}
+
+const SHOW = 120;
+/** Seen before it is felt. For four seconds after they have come into sight they do not strike, unless he ran into them. */
+function show(g: Game, b: Bearers) {
+  const s = g.s,
+    a = s.army,
+    v = a.view;
+  b.slots.forEach((i, k) => {
+    if (v.id[i] !== b.ids[k] || !(a.hp[i] > 0)) return;
+    for (const p of s.players) {
+      const d = Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]);
+      if (b.shown !== undefined || d > 60) continue;
+      if (!g.world.covered(p.position[0], p.position[1] + 1.6, p.position[2], v.x[i], v.y[i] + 1.4, v.z[i])) [b.shown, b.met] = [s.time, d < 12];
+    }
+    if (b.shown !== undefined && !b.met) a.delay[i] = Math.max(a.delay[i], 8);
+  });
+}
+
+/** The coat shouts, and nobody strikes while he does. Then those beside him look at the one who really decides. */
+function pretend(g: Game, m: Army) {
+  const s = g.s,
+    a = s.army,
+    v = a.view;
+  for (const mask of m.masks) {
+    const { coat, slot } = mask,
+      real = v.id[slot] === mask.real && a.hp[slot] > 0;
+    if (!real || v.pose[slot]) continue;
+    for (const e of g.events) if (e.type === 'soldierDeath' && e.soldier === mask.worn) told(g, 'officer', place(g, slot));
+    const group = m.bearers.find((b) => b.id === 'officer' && b.slots.includes(slot)),
+      men = group?.slots.filter((i, k) => v.id[i] === group.ids[k] && a.hp[i] > 0 && i !== slot && !a.wind[i] && !a.stun[i] && !a.panic[i]) ?? [];
+    if (v.id[coat] === mask.worn && a.hp[coat] > 0 && s.time >= mask.cry && !a.wind[coat] && !a.stun[coat] && !a.panic[coat]) {
+      mask.cry = s.time + 105;
+      hold(g, coat, HOLD.shout, 30);
+      if (visible(g, coat, 45)) told(g, 'officer', place(g, slot));
+      for (const i of men) a.delay[i] = Math.max(a.delay[i], 30);
+    }
+    // With the coat gone they look at him all the more often.
+    const beat = (s.time - mask.cry + 1050) % 105;
+    if (beat < 30 || beat > 60) continue;
+    for (const i of men) if (g.crowd.distance[i] > 6) v.yaw[i] = Math.atan2(v.x[i] - v.x[slot], v.z[i] - v.z[slot]);
+  }
+}
+
+const OMEN = 0.375;
+/**
+ * At the beginning of a mission a strong habit from the last one shows as one small sight, without a word. It is made
+ * of men who are there anyway, far off and unseen, and of smoke. Nobody is added.
+ */
+function omen(g: Game, m: Army) {
+  const s = g.s,
+    a = s.army,
+    v = a.view;
+  if (m.omen === 'done') return;
+  if (m.omen !== 'wanted') {
+    const { at } = m.omen;
+    // A pot that somebody has knocked over smoulders until one has been there.
+    if (s.time > 30 * 150 || s.players.some((p) => flat(p.position, at) < 10)) m.omen = 'done';
+    else if (s.time % 90 === 0) s.smoke.push({ soldier: 60000 + (s.serial++ % 5000), position: [at[0], at[1] + 0.5, at[2]], radius: 1.1, ticks: 100 });
+    return;
+  }
+  if (s.time < 30 || s.time % 30) return;
+  const { answers = true } = switches(g),
+    best = ANSWERS.map(({ id }) => ({ id, ...habitOf(g, id) }))
+      .filter((o) => o.share >= OMEN && !!answers && (answers === true || answers.includes(o.id)))
+      .sort((p, q) => q.share - p.share)[0];
+  // Nothing worth a sight, or everybody has been on his way for a minute.
+  if (!best || s.time > 1800) return void (m.omen = 'done');
+  const far = (q: Squad) => Math.min(...s.players.map((p) => Math.hypot(p.position[0] - v.x[q.first], p.position[2] - v.z[q.first]))),
+    squad = s.acts.squads
+      .filter((q) => !q.awake && !q.going && !q.hired && q.count > 2 && far(q) > 25 && far(q) < 110)
+      .sort((p, q) => far(p) - far(q))
+      .find((q) => Array.from({ length: q.count }, (_, k) => q.first + k).every((i) => hidden(g, v.x[i], v.y[i], v.z[i])));
+  if (!squad) return;
+  const men = Array.from({ length: squad.count }, (_, k) => squad.first + k).filter((i) => a.hp[i] > 0 && !v.engine[i]),
+    at = place(g, men[0]),
+    p = s.players.reduce((n, o) => (flat(o.position, at) < flat(n.position, at) ? o : n)),
+    toward = Math.atan2(at[0] - p.position[0], at[2] - p.position[2]);
+  if (best.id === 'still' || best.id === 'indoors') {
+    m.omen = { id: best.id, at };
+    return;
+  }
+  m.omen = 'done';
+  men.forEach((i, n) => {
+    // Side by side: shoulder to shoulder across the way, or four metres apart. One step after the other, first right, then left.
+    const gap = best.id === 'blast' ? 4 : best.id === 'run' || best.id === 'wheels' ? 0.9 : best.id === 'far' ? 0 : -1;
+    if (gap >= 0 && n) {
+      const side = (n & 1 ? 1 : -1) * ((n + 1) >> 1),
+        // Behind each other, as if behind a wall that is not there yet.
+        [u, w] = gap ? [side * gap, 0] : [0, n * 1.1],
+        x = at[0] + Math.cos(toward) * u + Math.sin(toward) * w,
+        z = at[2] - Math.sin(toward) * u + Math.cos(toward) * w,
+        k = g.land.near([x, at[1], z], 1);
+      if (k >= 0 && !g.world.blocked(x, g.land.y[k], z, 0.3, 1.6)) [v.x[i], v.y[i], v.z[i]] = [x, g.land.y[k], z];
+    }
+    // They look at the player's side, the plain man in their middle, or up and away.
+    v.yaw[i] = best.id === 'officer' && n ? Math.atan2(v.x[i] - at[0], v.z[i] - at[2]) : toward;
+    if (best.id === 'roof') a.skyward[i] = 1;
+  });
+}
+
+/** Once per tick, straight after habitsTick() and before press(). */
+export function answersTick(g: Game) {
+  if (!g.mission.acts?.[g.s.step]) return;
+  const s = g.s,
+    a = s.army,
+    v = a.view,
+    m = army(g);
+  omen(g, m);
+  review(g);
+  for (let n = m.lines.length - 1; n >= 0; n--)
+    if (s.time >= m.lines[n].at) g.runtime.act({ line: m.lines.splice(n, 1)[0].line, speaker: 'player' });
+  for (let n = m.pots.length - 1; n >= 0; n--) {
+    if (s.time < m.pots[n][0]) continue;
+    const [[, x, y, z]] = m.pots.splice(n, 1);
+    s.smoke.push({ soldier: 60000 + (s.serial++ % 5000), position: [x, y, z], radius: 3.6, ticks: 240 });
+    if (m.bearers.some((b) => b.id === 'still' && b.thrown)) told(g, 'still', [x, y, z]);
+  }
+  if (m.bars.length) lean(g);
+  if (m.masks.length) pretend(g, m);
+  for (let n = m.bearers.length - 1; n >= 0; n--) {
+    const b = m.bearers[n];
+    if (b.id === 'blast' && s.time % 3 === 0) scatter(g, b);
+    if (s.time % 5 === 0 && (b.shown === undefined || s.time < b.shown + SHOW)) show(g, b);
+    if (s.time % 10) continue;
+    const left = b.slots.filter((i, k) => v.id[i] === b.ids[k] && a.hp[i] > 0);
+    if (!left.length) {
+      m.bearers.splice(n, 1);
+      continue;
+    }
+    if (b.id === 'still' && !b.thrown) b.thrown = throwSmoke(g, left.filter((i) => !v.pose[i]), b.player);
+    if (b.id === 'blast') {
+      // Nobody can stand shoulder to shoulder and four metres apart.
+      for (const p of s.players) guardOf(g, p).wall = Math.max(guardOf(g, p).wall, s.time + 60);
+    }
+    if (m.said.includes(b.id) || b.id === 'still' || b.id === 'officer') continue;
+    const sign = b.id === 'blast' ? apart(g) : left.find((i) => (b.id === 'far' ? v.engine[i] === 5 : b.id === 'roof' ? v.unit[i] === U.crossbowman : b.id === 'run' ? v.unit[i] === U.dog : true) && visible(g, i, 60));
+    if (sign !== undefined && sign >= 0) told(g, b.id, place(g, sign));
+  }
+  if (m.arms.length) lift(g, m);
+}

@@ -82,7 +82,7 @@ class Pen:
     def bar(self, a, b, w, h, material, up=(0, 0, 1), caps=False): self.m.beam(self.p(*a), self.p(*b), w, h, material, up=self.d(*up), caps=caps)
 
     def write(self, words, u, h, high, material=INK, v=0.01, fit=None, thick=0.13, lean=0.12, centre=True, flat=False, wobble=1.0):
-        """Handwriting on a wall, or lying on a table when `flat` (then h runs away from the reader)."""
+        """Handwriting on a wall, or lying on a table when `flat` (then h is a place on the table, and the reader stands on the +v side)."""
         words = words.upper()
         for real, game in NAMES.items():
             if real != game and re.search(rf"\b{re.escape(real)}\b", words): raise ValueError(f"'{words}' shows the real name {real}")
@@ -90,7 +90,7 @@ class Pen:
         if fit: high = min(high, 0.94 * fit / wide(words))
         if high < 0.014: raise ValueError(f"'{words}' does not fit in {fit} m")
         x = -wide(words) / 2 if centre else 0.0; t = thick / 2; roll = dice(len(words) * 31 + ord(words[0]))
-        put = (lambda a, b: (u - a, h + b, v)) if flat else (lambda a, b: (u - a, v, h + b))
+        put = (lambda a, b: (u - a, h - b, v)) if flat else (lambda a, b: (u - a, v, h + b))
         n = (0, 0, 1) if flat else (0, 1, 0)
         for ch in words:
             dy = (next(roll) - 0.5) * 0.12 * wobble

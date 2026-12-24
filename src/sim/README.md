@@ -117,7 +117,8 @@ Rules in [pressure.ts](pressure.ts), set by `SessionConfig.difficulty`, 'easy', 
 | | easy | regular | hard |
 |---|---|---|---|
 | Men striking one player at once | 1 and 1 marksman | 2 and 1 marksman | 3 and 1 marksman |
-| Damage in any second from blows, arrows and fire | 30 | 45 | 65 |
+| Damage in any second from blows, arrows and fire | 45 | 45 | 45 |
+| Warning before a blow or shot, compared with regular | 1.4 | 1 | 0.7, never under 11 ticks |
 | Men who come within 8 m at first | 2 | 3 | 5 |
 
 Falls, blasts, crushing and vehicles are not limited. `hurt(..., soft)` decides: pass `true` for a soldier's attack. Every hit pushes the player. A point (spear, lance) misses someone who stepped 0.85 m aside, an edge misses someone who left its arc, and everything misses a dive or roll.
@@ -126,12 +127,34 @@ Falls, blasts, crushing and vehicles are not limited. `hurt(..., soft)` decides:
 * **Leaning in.** The longer a player loses no health, the closer they stand, the more come at once (up to four more), in groups of three, and the shorter their breaks. Four seconds until it begins, thirteen more until it is complete. It fades within seconds when he bleeds, and stands still while the director's mood is `fade` or `rest`. `casts[id].lean`.
 * **Against somebody who shoots from one spot** (`casts[id].camp`, complete after about eight seconds): men in his line step behind something, half of the mass drifts round him, those behind him come first, marksmen shoot more often, and smoke pots land between him and them. The next group comes through the smoke.
 * **A dozen dead on the same ground,** and the rest draw back and come from another side for 30 s.
+* **A few** ([squad.ts](squad.ts)). Two to twelve men are a squad, not a crowd (`squads[id]`). A quarter of them, shields first, keep the player busy. The others go round him on both sides. Whoever is aimed at breaks out of the line or behind something. Against somebody who shoots they throw smoke, gather in it 6 m from him and come out of it together, also when he reloads or most of them stand where he does not look. If he gets 8 m away from where they began, they have to start again. They hit no harder and strike no more at once than anybody else. `tests/sim/squads.ts` measures it.
 * **Ring.** A player who goes in among them is closed in. Men without a turn close around him, move to where the ring is thinnest and step into the way of someone who runs. Bodies stop him: `player.crush` holds how tightly each of eight directions is closed, two bits each, and `stepMovement` obeys it on host and client alike. Wedged between five or more, he is carried to and fro. Diving or sliding into them knocks them over.
 * **Shove and grab.** 14 ticks of warning, no real damage. A grab lasts 42 ticks and ends when that man is hurt or the player dives.
 * **Behind.** An attack that starts outside the player's view begins with 11 ticks of shouting and sends `rangedWarning` with the soldier's own unit. The event is therefore no longer only for marksmen.
 * **Shield wall** ([walls.ts](walls.ts)). Four or more shields with a clear line to a player form ranks of up to nine, spears behind. It takes a step every 24 ticks, turns slowly and closes gaps, stands with the front for about 13 s, then pushes to contact for about 13 s and withdraws.
 * **Ways** ([ways.ts](ways.ts)). One man in three, and dogs and riders, takes a route that avoids the others' last six metres. If the way round is long, men break a closed window or door within 9 m of the player and come through it. They climb what they can see over.
 * **Riders** pass through and come round again.
+* **Control** ([control.ts](control.ts)). Whatever takes a player's control away (net, hook, dog, grab, stun) asks `mayControl()` first and reports with `took()`. One at a time for each player, 20 s apart, 8 s after a miss, and never while somebody else strikes. Two nets in a mission.
+* **Groups with an idea** ([bands.ts](bands.ts)). A plan gives a group roles, phases and a way to break. How to write one: [BANDS.md](BANDS.md).
+* **Blasts.** `explode()` calls `blasted()` in [nerve.ts](nerve.ts), also when a mission sets it off. Men between the deadly radius and 2.2 times that (at most 9 m more), with nothing in between, stagger, duck for 1 to 3 s (`army.deaf[i]` is the tick it ends), strike nobody and leave their wall or turn.
+* **A knife in the back** kills anybody but a commander. He loses at least 22% of his health, staggers and throws the player off, and for 5 s takes only a scratch from another. The event `mission` with phase `boss/stabbed` and the counter of that name let a mission answer.
+* **Armour** ([armour.ts](armour.ts)). `army.armour[i]` follows what the man visibly wears, worked out once in `spawn`: plate, coat of plates, mail or nothing for torso, head, arms and legs. A pistol goes through a coat of plates and through limb plate only when it hits squarely, and never through a breastplate. Stopped by armour, a bullet still does 30% as a blow, without a stagger. Below 0.92 m a breastplate leaves only mail. The same holds for commanders: the Archivist's robe stops nothing. Clear the head's bits in `army.armour[i]` together with `flags & 2` when he loses his helmet.
+
+## Herds
+
+[herd.ts](herd.ts). A whole group in poses moves as one. It does not fight and costs next to nothing: 3,000 men in a press take 0.25 ms per tick.
+
+| Action | |
+|---|---|
+| `{ herd: 'group', way: [a, b, c], width: 9 }` | Stampede: they run along the points at 5 m/s (`pace`), each in his own lane, and carry players with them. Whoever reaches the end unseen is gone |
+| `{ herd: 'group', way: [a], press: true, width: 12 }` | Press: they push slowly towards the point, body against body. For a breach. Whoever is hurt or roused leaves the herd and fights. Men within 4 m of a player push in on him, so a gap shot into the mass closes |
+| `{ herd: 'group', way: null }` | It ends |
+
+The points are joined by straight lines, so put one at every corner. `player.swept` is the velocity with which a crowd takes a player along, `player.crush` what its bodies close. Both are obeyed by `stepMovement`, so the client predicts them.
+
+## On ground that moves
+
+[slabs.ts](slabs.ts), on top of heave.ts. A man who holds on to a tipping floor keeps shooting if he is a marksman, throws something otherwise, and grabs a player who comes within 1.5 m. Men who stand on another slab than the player, with air between, do not walk: they throw (26 ticks of warning, 17 damage, in the marksmen's turn), shake their shields and wait.
 
 ## Courage
 
@@ -141,7 +164,7 @@ Who runs drops his shield and looks for a place the shooter cannot see, round th
 
 ## Noticing
 
-[wits.ts](wits.ts). For men in poses: `army.wits[i]`, 0 to 100. At 25 he looks up and turns, at 55 he walks over, at 80 he stops and calls out and those within 12 m look too, at 100 he gets up and his troop with him. It falls again when nothing more happens, and he goes home. Distance, the angle of his view, light, fog, crouching and speed decide how fast it rises. Behind him he only hears steps. Calm men never get further than looking up. In a host of more than 24, one man being sure does not wake the others.
+[wits.ts](wits.ts). For men in poses: `army.wits[i]`, 0 to 100. At 25 he looks up and turns, at 55 he walks over, at 80 he stops and calls out and those within 12 m look too, at 100 he gets up and his troop with him. It falls again when nothing more happens, and he goes home. Distance, the angle of his view, light, fog, crouching and speed decide how fast it rises. Behind him he only hears steps. Calm men never get further than looking up. In a host of more than 24, one man being sure does not wake the others. Two of a troop walk over at once, and eight in all.
 
 ## Far ranks
 
@@ -164,7 +187,11 @@ For renderers. 30 ticks are a second. `yaw` always already points the right way.
 | Behind cover | run, then brace, or kneel behind a car | 0 | runs | 34 to 120 |
 | Running away | flee, shield flag gone | 0 | runs | 80 to 200, after an officer's death 240 to 360 |
 | Hiding until he is himself again | kneel or brace, facing the danger | 0 | runs | until the time above is over |
-| Throwing a smoke pot | throw | 0 | runs | 16 |
+| Throwing a smoke pot | throw | 0 | runs | 12 to 16 |
+| Throwing an axe, a spear, a stone across a gap | throw | 0 | 0 to 1, it flies at 1 | 26 |
+| Holding on to a tipped floor | brace | 0 | runs | while it is tipped |
+| In a stampede | flee, stagger when stuck | 7 | runs | until the end of the way |
+| In a press | walk, brace, shieldWall, cheer | 3 | runs | until ordered otherwise |
 | Suspicious: staring, walking over, calling out | brace, walk, cheer | 3, 8, 3 | runs | 1 to 5 s each |
 | Charging | run, pace up to 6 m/s | 0 | runs | 60 to 120 |
 | Waiting in the front | idle, walk, shieldWall, or cheer for up to 42 ticks, always facing the player | 0 | runs | until he is called |

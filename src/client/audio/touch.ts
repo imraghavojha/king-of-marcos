@@ -28,7 +28,7 @@ export class Touch {
   missed = 0; matched = 0;
   private readonly falling = new Set<number>(); private readonly dragged = new Map<number, number>(); private readonly howling = new Map<number, number>();
   private readonly at = new Map<number, [number, number]>();
-  private heardAt = 0;
+  private heardAt = 0; private heels = 0;
 
   constructor(scene: Scene) { this.scene = scene; }
   reset() { this.mineUntil = 0; this.rang.clear(); this.falling.clear(); this.dragged.clear(); this.howling.clear(); this.at.clear(); this.drawn.length = this.sounded.length = 0; }
@@ -121,7 +121,8 @@ export class Touch {
   }
 
   /** From combat, in the frame it is drawn. */
-  readonly moment = (moment: Moment, p: readonly [number, number, number], strength: number, weapon?: WeaponId) => {
+  readonly moment = (moment: Moment, p: readonly [number, number, number], strength: number, weapon?: WeaponId) => { this.told(moment, p, strength, weapon); this.scene.core.flush(); };
+  private told(moment: Moment, p: readonly [number, number, number], strength: number, weapon?: WeaponId) {
     const { mixer, ground, ctx } = this.scene, [x, y, z] = p;
     if (moment === 'steel' || moment === 'flesh' || moment === 'shield') { this.drawn.push([moment, x, y, z, strength]); return; }
     if (moment === 'case') {
@@ -136,16 +137,17 @@ export class Touch {
     if (moment === 'insert') mixer.play(`mech.${gun}.magIn`, x, y, z, 0, f);
     else if (moment === 'chamber') { if (weapon !== 'revolver') mixer.play(`mech.${gun}.rack`, x, y, z, 0, f); else mixer.play('mech.pistol.magIn', x, y, z, -4, f, 1.2); }
     else mixer.play(`mech.${gun}.magOut`, x, y, z, 0, f) || mixer.play(`mech.${gun}.rack`, x, y, z, -4, f, 1.1);
-  };
+  }
 
   /** From the soldiers: a helmet, a shield, a weapon or a man reaches the ground. */
-  readonly landed = (what: FallSound, x: number, y: number, z: number, speed: number) => {
+  readonly landed = (what: FallSound, x: number, y: number, z: number, speed: number) => { this.fell(what, x, y, z, speed); this.scene.core.flush(); };
+  private fell(what: FallSound, x: number, y: number, z: number, speed: number) {
     const { mixer, ground } = this.scene, db = Math.max(-10, Math.min(3, (speed - 4) * 1.4));
     if (what === 'splash') { mixer.play('splash.big', x, y, z, db - 4); return; }
     const soft = SOFT.has(ground(x, y, z)) ? -7 : 0;
     if (what === 'body') { mixer.play(speed > 7.5 ? 'body.slam' : 'body.fall', x, y, z, db + soft * 0.4); return; }
     mixer.play(`drop.${what}`, x, y, z, db + soft, 0, soft ? 0.86 : 1);
-  };
+  }
 
   private of(player: number): Vec3 { return this.scene.ctx.snapshot?.players.find((p) => p.id === player)?.position ?? [0, 0, 0]; }
   private tribe(soldier: number): string | null {
@@ -174,7 +176,7 @@ export class Touch {
   }
   private drag({ player, on }: E<'drag'>) {
     const { mixer } = this.scene;
-    if (on) { this.dragged.set(player, 0); mixer.play('gear', ...this.of(player), 6); } else { this.dragged.delete(player); mixer.play('faint.on', ...this.of(player), -4); }
+    if (on) { this.dragged.set(player, 0); mixer.play('haul', ...this.of(player), player === this.scene.me ? 0 : -2, player === this.scene.me ? FLAT : 0, 0.92); mixer.play('gear', ...this.of(player), 6); } else { this.dragged.delete(player); mixer.play('faint.on', ...this.of(player), -4); }
   }
   /** The pot in his hand breaks, or the charge lights. What it does then is the explosion's business. */
   private charge({ unit, position: [x, y, z], by }: E<'chargeShot'>) {
@@ -227,6 +229,8 @@ export class Touch {
       const own = p.id === me, slow = (this.dragged.get(p.id) ?? 0) * 0.85 + Math.min(4, pace) * 0.15;
       this.dragged.set(p.id, slow);
       if (slow > 0.15) mixer.hold(own ? 'drag:me' : `drag:${p.id}`, 'drag.loop', x, y + 0.2, z, Math.min(3, slow * 2 - 3), own ? FLAT : 0, 0.85 + slow * 0.08);
+      // His heels catch on something every metre or so.
+      if (pulls && (this.heels += pace * dt) > 1.1) { this.heels = Math.random() * 0.5 - 0.25; mixer.play(this.scene.ground(x, y, z), x, y, z, -4, own ? FLAT : 0, 0.8); mixer.play('gear', x, y + 0.4, z, -2, own ? FLAT : 0, 0.9); }
       if (hooked) mixer.hold(own ? 'rope:me' : `rope:${p.id}`, 'rope.strain', x, y + 0.8, z, 0, own ? FLAT : 0);
     }
     for (const [id, until] of this.howling) {

@@ -51,6 +51,8 @@ export interface PlayerState {
   /** The hookman who has him on the rope, and since which tick. After 180 he is in their line. He turns, but the rope moves him. */
   hooked?: EntityId;
   hookedAt?: number;
+  /** Weapons are down and his hand is moving to his. 0 to 1, and at 1 it is drawn. */
+  reaching?: number;
   /** One thing off the street. The throwing key throws it before any grenade. */
   holding?: import('./toss.ts').Junk;
   /** The throwing key is down and his arm is back. He throws when it is let go. */
@@ -121,8 +123,8 @@ export interface SoldierView {
 export interface VehicleState {
   /** As for players: the tick this state belongs to, only where the ground moves. */
   clock?: number;
-  /** A piece of the course has taken its place. Nobody can see it, use it or hit it. */
-  gone?: true;
+  /** The piece of the course whose body it is now, by position in the course. Nobody can drive it, and `rotation` is its whole attitude. */
+  held?: number;
   driveSpeed?: number;
   slip?: number;
   throttleLocked?: boolean;
@@ -169,6 +171,8 @@ export interface Snapshot {
   hour?: number;
   pickups?: { position: Vec3; reward: WeaponId | "heal" | "repair" | "ammo" | import('./toss.ts').Junk }[];
   fires?: { position: Vec3; radius: number; ticks: number }[];
+  /** Every signal the mission has given, and at which tick last. Whoever joins late can see from it what has happened. */
+  told?: { id: string; at: number }[];
   tick: number;
   players: PlayerState[];
   soldiers: SoldierView;
@@ -222,8 +226,10 @@ export type SimEvent =
   | { type: 'jam'; player: PlayerId; vehicle: EntityId; position: Vec3; ticks: number }
   /** Somebody begins to hang, climb, slide, be swept off, held or lifted. */
   | { type: 'stunt'; player: PlayerId; kind: import('./stunts.ts').StuntKind; position: Vec3 }
+  /** Somebody who would have missed a big moment has been put where it happens. */
+  | { type: 'brought'; player: PlayerId; yaw: number }
   /** A big piece of the course does something. energy 0 to 1. After `break` it is gone. */
-  | { type: 'heave'; piece: string; what: import('./course.ts').Cue['what']; position: Vec3; energy: number; seed: number }
+  | { type: 'heave'; piece: string; what: import('./course.ts').Cue['what']; position: Vec3; energy: number; seed: number; dust?: number }
   /** A gas tank stands in the bed of a pickup. */
   | { type: 'loaded'; vehicle: EntityId; position: Vec3 }
   /** The driverless car has hit something it cannot go through. With tanks in the bed the explosion comes as its own event. */
@@ -249,7 +255,8 @@ export interface SessionConfig {
   /** What earlier missions decided. Missions play without it. */
   campaign?: import('../../content/missions/campaign.ts').Campaign;
   seed: number;
-  players: { id: PlayerId; character: CharacterId; name: string }[];
+  /** habits: what the army remembers of him from the missions before. See habits.ts. */
+  players: { id: PlayerId; character: CharacterId; name: string; habits?: readonly number[] }[];
 }
 
 /** The client's only link to the simulation, whether it runs in a worker or on a server. */

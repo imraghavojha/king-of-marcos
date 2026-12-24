@@ -84,7 +84,8 @@ test('every weapon has a usable close range and damage drops at distance', () =>
 test('armor, visor, shield sectors and bullet pass-through', () => {
   const g = one('knight');
   shoot(g, 'pistol', [0, 1.2, 0], [0, 0, -1]);
-  assert.equal(g.s.army.hp[0], 112);
+  // Stopped by the plate, and still felt as a blow.
+  assert.ok(g.s.army.hp[0] < 112 && g.s.army.hp[0] > 90);
   assert.ok(g.events.some((e) => e.type === 'soldierHit' && e.armor === 'deflect'));
   shoot(g, 'pistol', [0, 1.61, 0], [0, 0, -1]);
   assert.equal(g.s.kills, 1);
@@ -156,7 +157,7 @@ test('melee is telegraphed and only a few soldiers swing together', () => {
   assert.equal(a.wind.filter((n) => n > 0).length, 1);
   assert.equal(g.s.players[0].health, 100);
   assert.ok(a.view.anim.includes(anim.attackHigh));
-  advance(g, 13);
+  advance(g, 10);
   assert.equal(g.s.players[0].health, 100);
   let peak = 0;
   for (let t = 0; t < 120; t++) {

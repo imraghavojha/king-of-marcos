@@ -11,7 +11,7 @@ tools/cloud/setup.sh                # about two minutes: packages, built inputs,
 
 Then write `STATUS.md` (below), commit, and `git push -u origin cloud/<task>`. Push only to that branch, whatever other branch name the session suggests. No pull requests.
 
-Read `docs/PLAYBOOK.md`, `docs/QUALITY.md`, the working rules in `docs/ARCHITECTURE.md`, and what your brief names. Look at the state of your folders before you begin: somebody may have been halfway through.
+Read `docs/PLAYBOOK.md`, `docs/GAMEPLAY.md`, `docs/QUALITY.md`, the working rules in `docs/ARCHITECTURE.md`, and what your brief names. Look at the state of your folders before you begin: somebody may have been halfway through.
 
 ## Rules
 
@@ -21,7 +21,8 @@ Read `docs/PLAYBOOK.md`, `docs/QUALITY.md`, the working rules in `docs/ARCHITECT
 - `*.glb`, `data/` and `assets/built/` never go into a commit. Models are made again on the Mac from your scripts, so a script must give the same result every time and must not need the network.
 - No photos, no names of real people, no keys, no copied code or art without a free licence (CC0, CC-BY, MIT, Apache). Record every outside source.
 - Brands and names in the game differ from the real ones by exactly one letter.
-- There is no graphics chip here. Do not try to run the game in a browser for judging its look; ask for pictures.
+- There is no graphics chip here, and nothing is rendered in software: the Mac takes all pictures and films. Ask for them, a few that decide something, not many.
+- `docs/GAMEPLAY.md` is the measure for everything a player does, `docs/QUALITY.md` for how it looks. Before you build an encounter, a boss or a scene, study how the best games and films do it, and write down what you took from where.
 - Bring `build` into your branch when told to, or when you need something from it: `git fetch origin build && git merge origin/build`.
 
 ## STATUS.md
@@ -55,7 +56,7 @@ Answers come as messages in your session.
 |---|---|
 | Types | `npx tsc --noEmit` |
 | One group of tests | `node --test --experimental-strip-types --no-warnings 'tests/sim/*.test.ts'` |
-| A mission | `npm run lab -- 10`, a longer look with `--seeds 3 --minutes 3 --budget 300` |
+| A mission | `npm run lab -- 10`, a longer look with `--seeds 3 --minutes 3 --budget 300`. Can the big moment be missed: `npm run lab -- moments 10 --draw` |
 | A building, in a private copy of the city | `GAME_ROOT=/tmp/stage node --experimental-strip-types --no-warnings tools/city/heroes/quad-kit/stage.ts <slug>` |
 | Walk through that building | `tools/city/heroes/quad-kit/walk.ts`, `tools/city/heroes/science-kit/walk.sh`, both with `GAME_ROOT=/tmp/stage` |
 

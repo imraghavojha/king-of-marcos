@@ -61,9 +61,9 @@ for i, (u, v, z_) in enumerate(((2.3, -6.9, 0), (3.0, -7.0, 0), (5.0, -1.0, 0)))
     if z_ == 0 and not free(rect(G_(E, u, v), -0.32, -0.32, 0.32, 0.32), k, 0.75): continue
     cask(own("cask rack", E, u, v, 0.62, 0.62, 0.8, k, z=z_), 0, 0, 0)
 m = own("malt sacks", E, 2.35, -2.6, 0.9, 1.1, 0.62, k, 0, "concrete"); [m.box((x - 0.4, y - 0.24, z_), (x + 0.4, y + 0.24, z_ + 0.24), c_, "z-") for x, y, z_, c_ in ((0, -0.28, 0, "canvas#b59a68@0.35"), (0.03, 0.26, 0, "canvas#a98d5c@0.35"), (-0.02, 0.0, 0.24, "canvas#bda474@0.35"))]
-m = own("bottle counter", E, 6.1, -6.0, 1.7, 0.6, 0.85, k, 0.0); m.box((-0.85, -0.3, 0.78), (0.85, 0.3, 0.85), PINE); [m.beam((x, o * 0.25, 0), (x, -o * 0.25, 0.78), 0.06, 0.04, PINE, up=(1, 0, 0)) for x in (-0.7, 0.7) for o in (1, -1)]; [m.lathe([(0.04, 0), (0.04, 0.17), (0.015, 0.23), (0.015, 0.29)], (-0.7 + i * 0.13, (i % 3 - 1) * 0.13, 0.85), ("paint#6b3d1c@0.05", "paint#3f5f3a@0.05")[i % 2], 5) for i in range(11)]
+m = own("bottle counter", E, 6.1, -6.0, 1.7, 0.6, 0.85, k, 0.0); m.box((-0.85, -0.3, 0.78), (0.85, 0.3, 0.85), PINE); [m.beam((x, o * 0.25, 0), (x, -o * 0.25, 0.78), 0.06, 0.04, PINE, up=(1, 0, 0)) for x in (-0.7, 0.7) for o in (1, -1)]; [m.lathe([(0.04, 0), (0.04, 0.17), (0.015, 0.23), (0.015, 0.29)], (-0.7 + i * 0.18, (i % 3 - 1) * 0.13, 0.85), ("paint#6b3d1c@0.05", "paint#3f5f3a@0.05")[i % 2], 5) for i in range(8)]
 lamp_((sx, sy - 0.75, L[k] + 0.75), "#ff8a3a", 2400, 9, flicker=0.35); lamp_((sx + 0.75, sy, L[k] + 0.4), "#5fa8ff", 500, 4, flicker=0.2); lamp_((5.6, -5.0, L[k] + 2.6), "#ff9a4a", 1500, 10)
-kit.place("Occupation: set `occupied`", "The still", (5.3, -4.4, L[k]), "copper still over blue gas flames, forge-orange light through the lobby doors; room behind the lobby's east wall")
+kit.place("Occupation: set `occupied`", "The still", (5.3, -4.4, L[k]), "copper still over blue gas flames, forge-orange light through the door to the lobby; level 2, core room next to it")
 
 # ---- LEVEL 4, the falconer, who keeps birds in the insect room.
 k = 3; PER = {"a": ("paint#5b4632@0.2", "paint#d9cdb2@0.2"), "b": ("paint#4a5560@0.2", "paint#d5d2c6@0.2"), "c": ("paint#7d5a3a@0.2", "paint#e2d6ba@0.2")}

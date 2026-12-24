@@ -66,7 +66,7 @@ E.rooms(2, [(j, j, office(40 + j), f"3{j:02d}", None, "shut" if j == 4 else "ope
         [(1, 2, lambda box, k: f.office(box, k, outer(E, box), 51, people=3, visitors=0), "321", "PLANNING"), (3, 3, office(53), "323", None), (4, 4, use(washroom("M")), "324", "MEN"), (5, 5, use(store, 6), "325", "STORE"), (6, 6, office(56), "326", None), (7, 7, office(57), "327", None, "shut"), (8, 10, meet(8), "328", "TRAINING")])
 E.rails([0, 5, 8, 11]); surrounds(E, "A")
 for k in range(3):  # what hangs in the corridor
-    for v, side_, y, kind in ((CORR0 + 0.08, "back", -3.2, 0), (CORR1 - 0.08, "gallery", 3.4, 1), (CORR0 + 0.08, "back", 9.4, 2), (CORR1 - 0.08, "gallery", -11.4, 0)):
+    for v, side_, y, kind in ((CORR0 + 0.08, "back", -3.2, 0), (CORR1 - 0.08, "gallery", 3.6, 1), (CORR0 + 0.08, "back", 10.45, 2), (CORR1 - 0.08, "gallery", -10.65, 0)):
         F = wall("x-" if side_ == "back" else "x+", E.x(v), y); f.cork(F, 0, k, 1.3, 0.9, k * 7 + kind + 3) if kind == 0 else f.notice(F, 0, k, (("QUIET HOURS",), ("MOVE OUT DAY",), ("FIRE DRILL",))[(k + kind) % 3], (("TEN TO SEVEN",), ("RETURN YOUR KEY", "BY DECEMBER 19"), ("MEET ON THE LAWN", "NOT ON THE STAIRS"))[(k + kind) % 3])
 
 exec(compile((HERE / "outside.py").read_text(), "outside.py", "exec"))

@@ -1,7 +1,7 @@
 # Everything on the ground round the building and what hangs on its walls and roofs. Runs inside model.py.
 import random
 
-LOWWALL = "brickTan#c2b08e@0.3"; CAPS = STONE; BLACK_ = "paint#1a1a1c@0.2"; LEAD = "paint#4b4036@0.15"; GALV = "seamMetal#a9adac@0.3"; YELLOW = "paint#c9a227@0.3"
+LOWWALL = "brickTan#b3987f@0.3"; CAPS = STONE; BLACK_ = "paint#1a1a1c@0.2"; LEAD = "paint#4b4036@0.15"; GALV = "seamMetal#a9adac@0.3"; YELLOW = "paint#c9a227@0.3"
 GRASS = ("canvas#8f8a58@0.2", "canvas#6b7a4c@0.2", "canvas#a4935f@0.2")
 
 
@@ -70,6 +70,18 @@ for x0, x1 in ((RX0 - 0.3, MX0 - 0.2), (MX1 + 0.2, RX1 + 0.3)):  # stepped plant
     for y0, y1, z in ((22.62, 25.2, PZ + 0.35), *(((25.2, 27.7, PZ - 0.75),) if x0 > 26 else ())):
         g_ = min(land(x, y) for x in (x0, x1) for y in (y0, y1)); s.planter(x0, y0, x1, y1, g_ - 0.2, z - g_ + 0.2, LOWWALL, CAPS, seed=int(x0 + y0))
 low_wall([(MX0 - 0.02, 25.2), (MX0 - 0.02, 27.7)], -0.9, PZ - 0.75, 0.36)
+def oak(m, x, y, z, high, r_):
+    """A young live oak: a short leaning trunk, a few crooked limbs, small dark leaves that stay on in winter."""
+    BARK = "canvas#6a6157@0.4"; fork = (x + 0.06, y - 0.04, z + high * 0.38); m.tube((x, y, z), fork, 0.075, BARK, 7, 0.055, caps=False); ends = []
+    for i in range(6):
+        a = i * 1.05 + r_.random() * 0.4; l = high * r_.uniform(0.2, 0.27); e = (fork[0] + l * math.cos(a), fork[1] + l * math.sin(a), fork[2] + high * r_.uniform(0.14, 0.34)); m.tube(fork, e, 0.04, BARK, 5, 0.02, caps=False); ends.append(e)
+        for k in range(2): t = (e[0] + r_.uniform(-0.3, 0.3), e[1] + r_.uniform(-0.3, 0.3), e[2] + r_.uniform(0.12, 0.42)); m.tube(e, t, 0.018, BARK, 4, 0.008, caps=False); ends.append(t)
+    ends.append((fork[0], fork[1], fork[2] + high * 0.5))
+    for i in range(560):
+        e = ends[i % len(ends)]; d = [r_.gauss(0, 1) for _ in range(3)]; n = math.sqrt(sum(v * v for v in d)); d = [v / n for v in d]; q = r_.uniform(0.05, 0.36); c = (e[0] + d[0] * q, e[1] + d[1] * q, e[2] + d[2] * q * 0.75); w, tall = r_.uniform(0.028, 0.042), r_.uniform(0.07, 0.12)
+        u = (-d[1], d[0], 0) if abs(d[2]) < 0.95 else (1, 0, 0); s_ = math.sqrt(sum(v * v for v in u)); u = [v / s_ * w for v in u]; tip = (c[0] + d[0] * tall, c[1] + d[1] * tall, c[2] + d[2] * tall - 0.03); mat = ("canvas#4c5a3a@0.1", "canvas#5b6943@0.1", "canvas#69734b@0.1")[i % 3]
+        for o in (1, -1): m.face([(c[0] - u[0], c[1] - u[1], c[2]), (c[0] + u[0], c[1] + u[1], c[2]), tip], mat, (0.3 * d[0], 0.3 * d[1], o))
+p = s.block(19.95, 23.75, 20.25, 24.05, PZ + 0.3, PZ + 1.7, "canvas#6a6157@0.4", kind="rail", build="woodPost", draw=lambda m, w, d, h_: oak(m, 0, 0, -h_ / 2, 3.3, random.Random(11)))
 p = s.block(32.55, 23.4, 32.85, 23.7, PZ + 0.3, PZ + 1.3, "canvas#7b6a4c@0.4", kind="rail", build="woodPost", draw=lambda m, w, d, h_: yucca(m, 0, 0, -h_ / 2, 1.9, random.Random(4)))
 for x in (24.7, 28.3): s.pipe_rail((x, 27.72, fz + 0.14), (x, 22.6, PZ)); s.pipe_rail((x, 28.1, fz + 0.02), (x, 27.72, fz + 0.14))
 low_wall([(RX0 + 0.2, YF + 0.1), (RX0 + 0.2, 22.6)], -0.6, PZ + 0.5); low_wall([(RX1 - 0.2, YF + 0.1), (RX1 - 0.2, 22.6)], -0.6, PZ + 0.5)

@@ -497,8 +497,8 @@ export class Effects {
     const bold=Math.max(1,Math.min(2.6,off/17));
     if(!petrol)for(let i=0,n=low?10:34;i<n;i++) {
       // Sprays of grains. Half of them are the spike: straight up, ahead of everything.
-      const a=r.next()*6.283,spike=i%2===0,out=size*(spike?.22*r.next():.5+.9*r.next()),spray=fx.emit(TILE.grains+(r.next()*4|0),base,earth,size*(.10+.10*r.next()),1.4+r.next()*1.1,1,0,r.next()*.03);
-      spray.vel.set(Math.cos(a)*out,(spike?22+24*r.next():11+17*r.next())*Math.sqrt(size/8),Math.sin(a)*out);
+      const a=r.next()*6.283,spike=i%2===0,out=size*(spike?.22*r.next():.5+.9*r.next()),spray=fx.emit(TILE.grains+(r.next()*4|0),base,earth,size*(.10+.10*r.next())*Math.sqrt(bold),1.4+r.next()*1.1,1,0,r.next()*.03);
+      spray.vel.set(Math.cos(a)*out,(spike?28+34*r.next():13+20*r.next())*Math.sqrt(size/8),Math.sin(a)*out);
       spray.growth=size*(spike?.32:.6);spray.gravity=9.81;spray.drag=1.05;spray.spin=r.signed()*.8;spray.nearer=size*.24;
     }
     for(let i=0,n=low?16:petrol?22:70;i<n;i++) {

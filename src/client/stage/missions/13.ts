@@ -1,5 +1,6 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { areas, groups, ids, type GroupId } from '../../../../content/missions/13-bus-loop/places.ts';
+import { areas, groups, ids, RAILS, type GroupId } from '../../../../content/missions/13-bus-loop/places.ts';
+import { aboard, rolling, ROLL } from '../../../../content/missions/13-bus-loop/bridge.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 
 const ROLES = ['roommate', 'student', 'owner', 'neighbour', 'student', 'mechanic', 'roommate', 'prisoner', 'student'];
@@ -34,7 +35,7 @@ function crowd(f: Frame, id: GroupId) {
     const role = ROLES[(i + FIRST[id]) % ROLES.length], key = id + i;
     if (there) {
       const slot = mix(KERB[0], KERB[1], (FIRST[id] + i) / 18), t = clamp(f.age('queue/' + id) / (1 + i * 0.22)), from = point(way, d - i * 0.9), at = mix(from, slot, t);
-      f.actor(key, role, at, t < 1 ? 'run' : low ? 'hide' : f.recent('tower/falls', 9) && f.age('tower/falls') > 2.4 + (i % 5) * 0.35 && i % 3 === 0 ? 'wave' : 'wait', t < 1 ? face(from, slot) : f.has('hook/taut') || f.has('tower/falls') ? face(slot, TOWER) : face(slot, KERB[0]) + ((i * 37) % 7) * 0.09 - 0.3, { ground: true });
+      f.actor(key, role, at, t < 1 ? 'run' : low ? 'hide' : f.recent('tower/falls', 9) && f.age('tower/falls') > 2.4 + (i % 5) * 0.35 && i % 3 === 0 ? 'wave' : 'wait', t < 1 ? face(from, slot) : f.has('tower/comes') || f.has('tower/falls') ? face(slot, TOWER) : face(slot, KERB[0]) + ((i * 37) % 7) * 0.09 - 0.3, { ground: true });
     } else if (going && d > 0.4) {
       const back = d - i * 0.95 - ((i * 13) % 5) * 0.14, at = point(way, back), ahead = point(way, back + 0.6), yaw = face(at, ahead);
       f.actor(key, role, f.at(at, (i % 2 ? 0.45 : -0.45), 0, 0, yaw), 'run', yaw);
@@ -64,6 +65,8 @@ export const busLoop: Score = (f) => {
     for (const id of ids) crowd(f, id);
   }
 
+  for (const [i, r] of RAILS.entries()) f.put('stairRail' + i, 'flightRail', f.at(r.at, 0, 1.85), { yaw: -r.yaw });
+
   // ---- The bus
   if (bus) {
     const lit = !f.is('counted', 'complete');
@@ -81,17 +84,20 @@ export const busLoop: Score = (f) => {
     } else for (let i = 0; i < 14; i++) f.actor('rider' + i, ROLES[i % ROLES.length], bay(i % 2 ? 0.93 : -0.93, 0.63, -2.9 + 0.82 * (i >> 1)), 'sit', yaw);
   }
 
-  // ---- The hook, the cable, the pin
-  const a = f.s.soldiers, i = a.engine?.indexOf(4) ?? -1, tower: Vec3 | null = i < 0 ? null : [a.x[i], a.y[i], a.z[i]], stands = tower && !f.has('tower/falls');
-  if (bus && !f.has('tower/falls') && !gone) {
-    const nose = bay(0, 0.55, -5.9), end: Vec3 = f.has('hook/on') && tower ? f.at(tower, 0.6, 0.9, -0.4) : f.at('hook', 0, 0.12), slack = f.has('hook/taut') ? 0 : 0.5;
-    for (let k = 0; k <= 9; k++) { const t = k / 9, p = mix(nose, end, t); f.put('cable' + k, 'chain', f.at(p, 0, -slack * Math.sin(Math.PI * t)), { yaw: face(nose, end), pitch: 1.57, size: 0.8 }); }
-    if (f.active('hook')) { f.put('hookEnd', 'latch', f.at('hook', 0, 0.14), { size: 1.8 }); f.light('hookLight', f.at('hook', 0, 0.9), stands ? 900 : 260, 5, 0xffc16e); }
-  }
+  // ---- The tower: a fire basket under its roof, and the cable once it hangs
+  const came = f.age('tower/creak'), stands = !f.has('tower/falls') && !gone;
   if (stands) {
-    f.light('towerFire', f.at(tower, 0, 10.4), 1900 + Math.sin(f.t * 11) * 380, 16, 0xff822e);
-    f.light('towerFoot', f.at(tower, 0, 1.6), 700, 7, 0xff9b55);
-    if (f.active('pin')) { f.put('pinHead', 'pin', 'pin', { size: 2.4, roll: 0.67 }); f.put('pinBand', 'band', f.at('pin', 0, -0.2), { size: 0.7 }); f.light('pinLight', 'pin', 360, 4, 0xffd27a); }
+    const docked = f.has('tower/bridge') && f.age('tower/bridge') > 2.3, foot = came < ROLL ? rolling(Math.max(0, came)) : rolling(ROLL), top: Vec3 = docked ? aboard(0, 13.6, 0.8) : [foot[0], foot[1] + 13.6, foot[2]];
+    f.light('towerFire', top, 5200 + Math.sin(f.t * 11) * 900, 26, 0xff822e, 220);
+    if (docked) { f.light('bridgeFire', aboard(0, 13.4, -5.5), 1500 + Math.sin(f.t * 9) * 300, 11, 0xff9b55, 120); f.put('towerBlaze', 'blaze', aboard(-1.7, 12, 2), { size: 0.5 }); }
+    if (f.active('eye')) { f.light('eyeLight', f.at('eye', 0, 0.2), 900 + 300 * Math.sin(f.t * 5), 5, 0xffd27a); f.put('eyeRing', 'latch', f.at('eye'), { size: 2, yaw: 2.35 }); }
+  }
+  // The stairs burn behind them: from here on there is one way.
+  if (f.has('tower/comes') && !gone) for (const [i, at] of ([[-609.3, 21.4, -7.6], [-607, 23, -3.4], [-622, 22.6, -33]] as Vec3[]).entries()) f.put('stairFire' + i, 'blaze', at, { size: 2.2 - i * 0.3 });
+  if (bus && !gone) {
+    // Thrown up from the bus: a chain that somebody only has to hang in.
+    const nose = bay(0, 0.55, -5.9), hung = f.has('hook/taut') && !f.has('tower/falls'), waits = f.active('eye');
+    if (hung || waits) { const end = aboard(0, 13.1, 2.4), slack = hung ? 0.1 : 1.6; for (let k = 0; k <= 13; k++) { const t = k / 13, p = mix(nose, end, t); f.put('cable' + k, 'chain', f.at(p, 0, -slack * Math.sin(Math.PI * t)), { yaw: face(nose, end), pitch: 1.57 - Math.atan2(end[1] - nose[1], Math.hypot(end[0] - nose[0], end[2] - nose[2])), size: 0.9, far: 120 }); } }
   }
   // The lobby at the end: whoever was in the bus, and a towel for the next one.
   if (f.is('complete')) {

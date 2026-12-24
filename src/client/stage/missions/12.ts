@@ -1,164 +1,117 @@
-import { stairLights as stairs, floorLevels as floors } from '../../../../content/missions/12-quiet-floor/places.ts';
-import { clamp, mix, type Score } from '../score.ts';
-export const quietFloor: Score = (f) => {
-  if (f.shown('alkek', 'monks') && !f.from('Get the monks out')) {
-    const point = (x: number, y: number, z: number) => f.at([-407.49, 0, 43.915], x, y, z, 0.13859016089834197);
-    for (const x of [-14, 11.5])
-      for (const z of [21, 26, 32, 37]) {
-        f.actor('scribe' + x + '-' + z, 'scribe', point(x - 0.55, 17.4, z + 0.88), 'work', 0.13859);
-        f.put('nib' + x + '-' + z, 'quill', point(x - 0.43, 18.24, z + 0.24), {
-          roll: f.has('alkek/hands-still') ? 0.52 : 0.45 + 0.18 * Math.sin(f.t * 5 + z),
-        });
-      }
-    for (let i = 0; i < 4; i++)
-      f.actor(
-        'sleep' + i,
-        'sleeper',
-        point(-17.25, 17.58 + 0.009 * Math.sin(f.t * 1.53 + i), -21 - 3 * i),
-        'wait',
-        1.71,
-      );
-  }
-  const lit = new Set<string>();
-  const goal = f.s.objective?.target;
-  for (const me of f.s.players) {
-    // The weak spill from a hooded reading lamp follows the bearer, never
-    // the objective. The fixed lamps below give the stairs a warmer edge.
-    const p = me.position;
-    f.light('readingLamp' + me.id, f.at(p, 0.22, 1.28, -0.75, me.yaw), 96, 7.5, 0xffd89d);
-    f.light('bounce' + me.id, f.at(p, 0, 1.7, 1.15, me.yaw), 38, 4.8, 0xb4c9ee);
+import type { Vec3 } from '../../../shared/types.ts';
+import { areas, BROTHERS, COPYISTS, NOVICES, WICKS } from '../../../../content/missions/12-quiet-floor/places.ts';
+import { clamp, mix, type Frame, type Score } from '../score.ts';
 
-    if (goal && Math.abs(goal[1] - p[1]) > 2) {
-      const up = goal[1] > p[1];
-      // A staggered trail runs up each flight, including the return.
-      for (const [i, [x, z, dir]] of stairs.entries()) {
-        if (Math.hypot(x - p[0], z - p[2]) > 29) continue;
-        const lower = floors.findLastIndex((h) => h < p[1] + (up ? 0.42 : -0.42));
-        const k = Math.min(i === 0 ? 2 : 5, Math.max(i === 0 ? 0 : 1, lower));
-        const y = floors[k],
-          top = floors[k + 1];
-        if (Math.min(Math.abs(y - p[1]), Math.abs(top - p[1])) > 3.2) continue;
-        const flight = i + '-' + k;
-        if (lit.has(flight)) continue;
-        lit.add(flight);
-        f.light('landing' + flight, [x + 1, y + 1.55, z], 172, 6, 0xffaf56);
-        f.light('turn' + flight, [x + 1 + dir * 0.69, (y + top) / 2 + 1.42, z + dir * 5.25], 120, 5, 0xffcb82);
-        f.light('top' + flight, [x + 2, top + 1.34, z - 0.3], 134, 6, 0xffaf56);
-      }
+const WARM = 0xffa54a;
+/** After the bell nobody up there has a light any more, until they think that you have gone. */
+export const dark = (f: Frame) => f.has('alkek/dark') && f.age('alkek/dark') >= 0 && !(f.has('alkek/candles') && f.age('alkek/candles') < f.age('alkek/dark'));
+const flicker = (t: number, k: number) => 0.86 + 0.09 * Math.sin(t * 9 + k * 4) + 0.05 * Math.sin(t * 23 + k);
+/** A candle on a table: a pool of light of three metres and nothing beyond it. Every one of them is a man. */
+function candle(f: Frame, key: string, at: Vec3, cd = 34, radius = 5.5) {
+  f.put(key, 'lamp', at);
+  f.put(key + 'wick', 'flame', f.at(at, 0, 0.18));
+  f.light(key + 'fire', f.at(at, 0, 0.42), cd * flicker(f.t, at[0]), radius, WARM);
+}
+
+function bell(f: Frame) {
+  const strike = f.age('alkek/bell'), cut = f.has('rope/cut') || f.has('rope/shot');
+  const roll = strike < 0 ? 0 : 0.5 * Math.exp(-strike * 0.3) * Math.sin(strike * 6);
+  f.put('bronze', 'bronze', [-396.6, 14.75, 16.1], { roll, size: 1.94 });
+  if (cut) {
+    // Fifteen metres of it, on the floor.
+    for (let i = 0; i < 4; i++) f.put('coil' + i, 'rope', [-396.6 + 0.5 * Math.cos(i * 1.6), -2.9 + i * 0.03, 16 + 0.5 * Math.sin(i * 1.6)], { pitch: 1.5, yaw: i * 1.6 });
+    return;
+  }
+  for (let i = 0; i < 9; i++) f.put('rope' + i, 'rope', [-396.6 + Math.sin(roll) * (9 - i) * 0.12, 13.6 - i * 1.9, 16], { roll: roll * 0.4 });
+  if (!dark(f)) f.light('ropeLight', [-396, 13.9, 17.5], 60, 6, WARM);
+}
+
+function house(f: Frame) {
+  const out = dark(f);
+  bell(f);
+  if (!out) {
+    for (const [i, b] of BROTHERS.entries()) {
+      const wick = WICKS.find((w) => w.of === b.id);
+      // Whoever walks carries his light with him. The engine draws that one.
+      if (b.way || (!b.lamp && i % 2) || (wick && !f.active(wick.id))) continue;
+      const [x, y, z] = b.at, h = b.pose === 'guard' ? 0.02 : 0.74;
+      candle(f, 'desk' + b.id, [x - Math.sin(b.yaw) * 0.8, y + h, z - Math.cos(b.yaw) * 0.8], b.lamp ? 46 : 26);
+      if (b.pose !== 'guard') f.put('page' + b.id, 'ledger', [x - Math.sin(b.yaw) * 0.62 + 0.3, y + 0.76, z - Math.cos(b.yaw) * 0.62], { yaw: b.yaw, size: 0.8 });
     }
+    // The stair is the only way that is lit all the way up.
+    for (const [i, at] of ([[-399, 3.24, 19.6], [-399, 8.66, 20.4], [-394.4, 13.06, 21.4], [-406, 3.24, 31.8]] as Vec3[]).entries()) candle(f, 'step' + i, at, 22, 5);
   }
-  if (goal && !f.s.bossPhase && f.s.players.some((p) => Math.abs(goal[1] - p.position[1]) < 2))
-    f.light('tableLight', f.at(goal, 0, 1.3), 116, 5, 0xffa54a);
-  // The 'bell' area is the hand pull on the landing. The fixed crossbeam
-  // over the stairwell and the shot pin on its rope are several metres away.
-  const cut = f.has('alkek/clapper') || f.s.props?.some((p) => p.id === 'silence' && !p.active);
-  if (f.shown('alkek', 'monks') && !f.is('complete')) {
-    const strike = f.age('alkek/bell'),
-      sway = strike < 0 || cut ? 0 : Math.exp(-strike * 0.32) * Math.sin(strike * 6);
-    const roll = sway * 0.49;
-    const pivot = f.at([-407.49, 0, 43.915], 14.6, 15.43, -26, 0.13859016089834197);
-    const casting = f.at(pivot, 0.692 * Math.sin(roll), -0.692 * Math.cos(roll));
-    f.put('bronze', 'bronze', casting, { size: 1.94, roll });
-    if (!cut) {
-      f.put('bellChain', 'chain', f.at(casting, 0, -0.16), { size: 0.73, roll: sway * 0.4 });
-      f.light('clapperLight', f.at(casting, 0.71, -0.16, 0.51), 112 + 52 * Math.abs(sway), 3.6, 0xfcc978);
-      f.light('bronzeRim', f.at(casting, -0.83, 0.46, -0.9), 137, 4.6, 0xb4dbff);
-      f.light('bellGlow', f.at('bell', 0, 1.77), 44 + 77 * Math.abs(sway), 5, 0xffa050);
+  // Seven: a room full of candles, seen from the whole Quad.
+  if (!out || f.is('candles')) {
+    for (const [i, [x, y, z, yaw]] of COPYISTS.entries()) {
+      candle(f, 'seven' + i, [x - Math.sin(yaw) * 0.8, y + 0.74, z - Math.cos(yaw) * 0.8], 60, 7);
+      f.put('stool' + i, 'crate', [x, y, z], { yaw, size: 0.62 });
+      f.put('book' + i, 'ledger', [x - Math.sin(yaw) * 0.62 + 0.3, y + 0.76, z - Math.cos(yaw) * 0.62], { yaw });
+      f.put('quill' + i, 'quill', [x - Math.sin(yaw) * 0.6, y + 0.92, z - Math.cos(yaw) * 0.6], { roll: 0.4 + 0.16 * Math.sin(f.t * 5 + i * 2) });
     }
+    for (const [i, at] of ([[-389, 28.6, 6], [-388, 28.6, 14], [-387, 28.6, 22], [-386, 28.6, 30], [-400, 28.8, 10], [-400, 28.8, 24]] as Vec3[]).entries()) f.light('glow' + i, at, 420 * flicker(f.t, i), 12, WARM, 260);
   }
-  if (f.is('Cut the bell rope', 'Save the last binder')) {
-    f.light('stairRim', f.at('rope', -0.8, -2.54, 0.3), 165, 6, 0xcadfff);
-    f.light('binderLight', f.at('language', 0.7, 1.41), 160, 5);
+  f.put('lectern', 'crate', f.at('list', 0, -0.9), { size: 1.4 });
+  if (f.active('list')) {
+    f.put('list', 'ledger', f.at('list', 0, -0.04), { size: 1.5 });
+    f.light('listLight', f.at('list', 0.4, 0.9), 95, 4.5, 0xffc27a);
   }
-  if (f.is('Find the other copy', 'Return by the backstair')) {
-    const a = f.at('gallery7'),
-      b = f.at('south7');
-    for (let i = 0; i < 5; i++) {
-      const page = mix(a, b, (i + 0.5) / 5);
-      f.light('gallery' + i, f.at(page, 0, 2.1), 105, 9, 0xf5d5ac);
-    }
-    f.lamp('copyLight', f.at('south7', 0.37, 0.22), true, 52);
+}
+
+/** Somebody has put candles on the steps, on both sides, for the brothers who come from prayer. They also show the way. */
+function steps(f: Frame) {
+  for (let i = 0; i < 16; i++) {
+    const t = Math.floor(i / 2) / 7, s = i % 2 ? 1 : -1, at: Vec3 = [-357 - t * 31, -3.7 + 6.95 * clamp((t * 31 - 4) / 20), 41.5 + t * 3.6 + s * 4.4];
+    f.put('stepCandle' + i, 'lamp', at, { ground: true });
+    f.light('stepFire' + i, f.at(at, 0, 0.6), 30 * flicker(f.t, i), 6.5, WARM, 170);
   }
-  if (f.is('Take him across', 'Reach the treatment table', 'Get the monks out')) {
-    for (const [i, at] of ['language', 'commons', 'southDoor', 'data'].entries()) {
-      f.lamp('rescueLamp' + i, f.at(at, 0.66, 0.08), true, 106);
-      if (i < 2) f.put('burnt' + i, 'ledger', f.at(at, 1.04, 0.09));
-    }
+  for (const [i, at] of ([[-392, 6, 40], [-406, 6, 47], [-424, 6, 42]] as Vec3[]).entries()) f.light('under' + i, at, 260 * flicker(f.t, i), 15, WARM, 190);
+}
+function door(f: Frame) {
+  const [x, , z] = areas.exit.center, open = f.has('door/opens'), ringing = f.has('door/alarm') && !open;
+  // Everything else in the building burns yellow. This is the only thing with a battery.
+  f.put('exitSign', 'led', [x, 6.5, z - 1.2], { size: 6 });
+  f.light('exitGreen', [x, 6.2, z - 0.6], ringing ? 0 : 15, 8, 0x4dff8a);
+  if (ringing) {
+    const on = Math.sin(f.t * 9) > 0;
+    f.put('strobe', 'strobe', [x + 1.6, 6.3, z - 1.1]);
+    f.light('alarmRed', [x + 1.4, 5.9, z + 0.4], on ? 300 : 12, 14, 0xff2a18);
   }
-  if (f.active('cart')) {
-    const cart = f.at('cart');
-    const north = f.at('railNorth'),
-      south = f.at('railSouth');
-    const fraction = (cart[2] - north[2]) / (south[2] - north[2]);
-    const pass = mix(north, south, 0.11),
-      catchAt = mix(north, south, 0.64);
-    const handoff = clamp(f.age('cart/pass') / 1.12);
-    f.actor('firstBinder', 'scribe', f.at(pass, -1.28), handoff === 1 ? 'wave' : 'read', -1.56);
-    f.put('redBook', 'ledger', mix(f.at(pass, -1, 0.98), f.at(cart, -0.28, 1.06), handoff), { yaw: 0.55 * handoff });
-    const padded = f.has('cart/blankets');
-    f.actor('padding', 'scribe', f.at(catchAt, 1.29), padded ? 'work' : fraction > 0.52 ? 'wave' : 'hide', 1.56);
-    f.put(
-      'felt',
-      'sheet',
-      mix(f.at(catchAt, 1.11, 0.82), f.at(catchAt, 0, 0.03), clamp(f.age('cart/blankets') * 1.7)),
-      { pitch: 1.56, size: 0.71 },
-    );
-    if (f.recent('cart/tilt', 6) && !f.has('stacks/domino')) {
-      for (let i = 0; i < 5; i++) {
-        const t = clamp(f.age('cart/tilt') * 0.78 - i * 0.31);
-        f.put('warning' + i, 'ledger', f.at('page', -1.1 + i * 0.32, 1.72 - t * 1.65, -2.75), {
-          roll: t * 3.14,
-          yaw: i * 0.18,
-        });
-      }
-    }
-    if (f.recent('stacks/domino', 14)) {
-      for (let i = 0; i < 14; i++) {
-        const t = clamp((f.age('stacks/domino') - i * 0.1) * 0.95);
-        f.put('loose' + i, 'paper', f.at('page', Math.sin(i) * t * 2, 1.58 * (1 - t * t) + 0.03, -4 + i * 0.42), {
-          pitch: 1.57 + t * 6.28,
-          yaw: t * i,
-        });
-      }
-    }
-    if (fraction > 0.83) f.actor('receiver', 'scribe', f.at(south, 0.85), 'wave', 0.25);
-    f.lamp('cartLamp', f.at(cart, 0.32, 1.02), true, 100);
-    for (let i = 0; i < 3; i++) f.put('volume' + i, 'ledger', f.at(cart, -0.25, 0.82 + 0.071 * i), { yaw: 0.17 * i });
+  if (f.active('cable')) {
+    f.put('cable', 'chain', f.at('cable', 0, 0.3), { size: 0.7 });
+    f.light('cableLed', f.at('cable', 0, 0.5), 5, 2, 0x4dff8a);
   }
-  if (f.active('cart'))
-    f.put('trolley', 'trolley', 'cart', { roll: f.recent('cart/squeal', 1) ? 0.041 * Math.sin(36 * f.t) : 0 });
-  if (f.active('wax')) f.put('wax', 'parcel', f.at('lab', 0.39), { size: 0.43 });
-  if (f.shown('alkek', 'monks') && f.active('silence') && !cut) {
-    f.put('pin', 'pin', f.at('silence', 0, 0.16), { size: 0.63, roll: 1.51 });
-    f.put('pullLine', 'bellLead', 'bell');
-    f.light('pullGlow', f.at('silence', 0, 0.6), 66, 2.7);
-    const roll = f.recent('alkek/bell', 6) ? 0.22 * Math.sin(f.t * 5) : 0;
-    f.put('rope', 'rope', f.at('bell', 1.96 * Math.sin(roll), 2.43 - 1.96 * Math.cos(roll)), { roll });
+  if (f.active('switch')) f.light('switchRed', f.at('switch', 0, 0.4), 60 * (0.6 + 0.4 * Math.sin(f.t * 9)), 6, 0xff2a18);
+}
+
+export const quietFloor: Score = (f) => {
+  house(f);
+  steps(f);
+  door(f);
+  const names = f.is('names', 'complete');
+  // One lamp on a bench, and four people round it.
+  for (const k of [-1, 1]) {
+    f.put('benchLeg' + k, 'crate', f.at('bench', 0, -0.8, k * 0.85), { size: 0.62 });
+    f.put('benchSeat' + k, 'plank', f.at('bench', k * 0.12, -0.36, 0));
   }
-  if (f.is('Get the monks out')) f.lamp('embers', f.at('southDoor', 0.63), true, 19);
-  if (f.is('Open the staff passage')) f.put('key', 'latch', f.at('staff', 0, 0.97));
-  if (f.is('Free the caster')) f.put('lever', 'lever', 'east');
-  if (f.is('Find the other copy')) f.put('copy', 'ledger', 'south7');
-  const phase = f.s.bossPhase;
-  if (phase === 'alkek/pen' || f.recent('alkek/false', 1.5)) {
-    const mark = f.recent('alkek/false', 1.5) ? 'east' : 'oak';
-    f.put('pen', 'quill', f.at(mark, Math.sin(f.t * 5) * 0.039, 0.81), { roll: 0.42 + 0.1 * Math.cos(f.t * 6) });
+  f.put('benchLamp', 'lamp', f.at('bench', -0.30, -0.30, 0.1));
+  if (names) {
+    candle(f, 'benchLamp', f.at('bench', -0.30, 0.46, 0.1), 60, 6);
+    const turn = f.age('names/read');
+    f.put('roll', 'ledger', f.at('bench', -0.1, -0.30, 0), { size: 1.2, yaw: 0.3 });
+    f.put('leaf', 'cover', f.at('bench', -0.1, -0.24, 0), { size: 1.2, yaw: 0.3, roll: turn < 0 ? 0 : 3 * clamp(turn / 2.4) });
   }
-  if (phase) {
-    const source = phase === 'alkek/pen' ? 'oak' : phase === 'alkek/chain' ? 'bridge' : 'carrel';
-    const pulse = f.recent(phase, 0.57) ? 1 - f.age(phase) * 1.75 : 0;
-    f.light('telltale', f.at(source, 0, 1.2), 32 + 220 * pulse, 5, 0xffbe6d);
+  // Standing up he holds his lamp up and sees nine metres. Crouching he has a hand round it, and nobody sees him.
+  for (const me of f.s.players) if (me.health > 0) {
+    const low = me.stance === 'crouch' || me.stance === 'slide', at = f.at(me.position, 0.34, low ? 0.72 : 1.62, -0.42, me.yaw);
+    f.put('lamp' + me.id, 'flame', at, { size: low ? 0.5 : 0.8 });
+    f.light('hand' + me.id, at, (low ? 0.7 : 15) * flicker(f.t, me.id), low ? 2.4 : 9.5, 0xffbe7c);
   }
-  if (phase === 'alkek/chain') f.put('chain', 'chain', f.at('bridge', 0, 2.21), { roll: 0.16 * Math.sin(f.t * 4) });
-  if (f.is('Turn the page', 'complete')) {
-    f.put('desk', 'crate', 'page', { size: 1.55 });
-    const spot = f.at('page', 0, 0.79);
-    f.put('folio', 'ledger', spot, { size: 1.4 });
-    const turn = f.age('alkek/roll-of-missing');
-    f.put('reverse', 'cover', f.at(spot, 0, 0.077), {
-      size: 1.4,
-      roll: f.is('complete') ? (turn < 0 ? 1 : clamp(turn * 1.4)) * 3.13 : 0,
-    });
-    f.lamp('light', f.at(spot, -0.35, 0, -0.19), true, 5);
+  // The novices' lamps are covered as well. Only a slit.
+  if (f.is('quiet', 'dark', 'door')) for (const [i, { at }] of NOVICES.entries()) f.light('novice' + i, [at[0], at[1] + 1.1, at[2]], 1.6, 3, WARM);
+  // Pages that somebody has let go of.
+  if (f.recent('list/taken', 12)) for (let i = 0; i < 12; i++) {
+    const t = clamp((f.age('list/taken') - i * 0.2) / 5), from = f.at('list', Math.sin(i) * 0.4, 0.4), to = f.at('list', Math.sin(i * 3) * 3, -1.05, Math.cos(i * 2) * 3);
+    if (t > 0) f.put('sheet' + i, 'paper', mix(from, to, t), { pitch: 1.2 + Math.sin(t * 9 + i) * (1 - t), yaw: i + t * 3 });
   }
 };

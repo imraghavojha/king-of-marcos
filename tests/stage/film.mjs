@@ -1,4 +1,4 @@
-// node tests/stage/film.mjs --scene wake --seconds 16 --out refs/shots/stage/film/wake [--tier high] [--size 1280x720] [--fps 30] [--live] [--walk wake] [--stills 1,2.5,4] [--from 30] [--file gladiator --mission 04-new-year] [--each "js with ctx, before every frame"]
+// node tests/stage/film.mjs --scene wake --seconds 16 --out refs/shots/stage/film/wake [--tier high] [--size 1280x720] [--fps 30] [--live] [--walk wake] [--stills 1,2.5,4] [--from 30] [--stage title: another scene's stand-in] [--lead 20: steps before the scene starts] [--file gladiator --mission 04-new-year] [--each "js with ctx, before every frame"]
 // Records a scene without sound, one drawn frame at a time on a clock of our own, so it plays at its real speed however busy the machine is.
 // Without --live the mission is a quiet stand-in that only puts the player where the scene ends.
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -9,10 +9,10 @@ const args = arguments_(), scene = args.scene ?? 'wake', fps = Number(args.fps ?
 // The project's own warm cache, like every other tool. A private one is rebuilt while the game loads, and then it never starts.
 const { open } = await import('../../tools/bench/page.mjs');
 const STAND_IN = {
-  wake: { file: '01-quiet-hours', mission: `{ id: '01-quiet-hours', day: 0, contingent: 'pilgrims', start: [3517.84, -25.36, -294.47], yaw: 0.7984, areas: { home: { center: [3517.84, -25.36, -294.47], radius: 3 } }, weapons: [], setup: [{ weather: 'fog', hour: 6.68 }], props: [], objectives: [{ id: 'home', kind: 'script', area: 'home' }] }` },
-  // Under seven hundred metres of host: the overpass act of mission 1 without the drive that leads to it.
-  title: { file: '01-quiet-hours', mission: `(() => { const block = (at, count, group) => ({ spawn: { unit: 'levy', at, count, group, yaw: -Math.PI / 2, pose: 'guard', fixed: true } }); return { id: '01-quiet-hours', day: 0, contingent: 'pilgrims', start: [2577, -25.5, -426], yaw: 1.55, weapons: [], areas: { deck: { center: [2577, -25.5, -426], radius: 26, height: 3 } }, props: [], setup: [{ weather: 'sunrise', hour: 7.48 }, { vehicle: 'pickup', at: [2581, -25.5, -431], yaw: 0.7, tag: 'truck' }, { spawn: { unit: 'cavalry', at: [2566, -25.5, -412], count: 1, fixed: true, group: 'lantern', pose: 'guard', yaw: -2.5 } }, block([2508, -31, -418], 240, 'van'), block([2480, -30.6, -418], 240, 'van'), block([2452, -30.3, -418], 260, 'van'), block([2425, -30, -418], 260, 'van'), block([2410, -29.8, -418], 200, 'main'), block([2396, -29.6, -418], 300, 'main'), block([2379, -29.2, -416], 220, 'main'), block([2362, -28.9, -414], 300, 'main'), block([2326, -28.4, -411], 260, 'main')], objectives: [{ id: 'x', kind: 'script', area: 'deck' }] }; })()` },
-}[scene];
+  wake: { file: '01-quiet-hours', mission: `{ id: '01-quiet-hours', day: 0, contingent: 'pilgrims', start: [3517.84, -25.36, -294.47], yaw: 0.7984, areas: { home: { center: [3517.84, -25.36, -294.47], radius: 3 } }, weapons: [], setup: [{ weather: 'mist', hour: 6.68 }], props: [], objectives: [{ id: 'home', kind: 'script', area: 'home' }] }` },
+  // Under seven hundred metres of host: the overpass act of mission 1 without the drive that leads to it. The truck stands as it arrives there, and the player beside its door.
+  title: { file: '01-quiet-hours', mission: `(() => { const block = (at, count, group) => ({ spawn: { unit: 'levy', at, count, group, yaw: -Math.PI / 2, pose: 'guard', fixed: true } }); return { id: '01-quiet-hours', day: 0, contingent: 'pilgrims', start: [2580.6, -25.5, -425.8], yaw: 1.55, weapons: [], areas: { deck: { center: [2577, -25.5, -426], radius: 26, height: 3 } }, props: [], setup: [{ weather: 'sunrise', hour: 7.48 }, { vehicle: 'pickup', at: [2579.2, -25.5, -427], yaw: 2.47, tag: 'truck' }, { spawn: { unit: 'cavalry', at: [2566, -25.5, -412], count: 1, fixed: true, group: 'lantern', pose: 'guard', yaw: -2.5 } }, block([2508, -31, -418], 210, 'van'), block([2480, -30.6, -418], 210, 'van'), block([2452, -30.3, -418], 210, 'van'), block([2425, -30, -418], 210, 'van'), block([2410, -29.8, -418], 200, 'main'), block([2396, -29.6, -418], 200, 'main'), block([2379, -29.2, -416], 200, 'main'), block([2362, -28.9, -414], 180, 'main'), block([2326, -28.4, -411], 120, 'main')], objectives: [{ id: 'x', kind: 'script', area: 'deck' }] }; })()` },
+}[args.stage ?? scene];
 const clock = () => {
   const real = performance.now.bind(performance), native = window.requestAnimationFrame.bind(window); let on = false, at = 0, queue = new Map(), next = 1e6;
   performance.now = () => (on ? at : real());
@@ -23,13 +23,20 @@ const clock = () => {
     step(ms) { at += ms; const now = [...queue.values()]; queue.clear(); for (const f of now) f(at); return now.length; },
   };
 };
-const session = await open({ query: `play&mission=${STAND_IN?.file ?? args.mission}&tier=${args.tier ?? 'high'}&drs=0${args.query ? `&${args.query}` : ''}`, size: args.size ?? '1280x720', ready: 150_000, before: async (page) => {
+const start = () => open({ query: `play&mission=${STAND_IN?.file ?? args.mission}&tier=${args.tier ?? 'high'}&drs=0${args.query ? `&${args.query}` : ''}`, size: args.size ?? '1280x720', ready: 150_000, before: async (page) => {
   await page.addInitScript(clock);
+  // --patch '[["src/client/render/index.ts","old","new"]]': tries a change to somebody else's file in this browser only, as evidence for a request.
+  const patches = args.patch ? JSON.parse(args.patch) : [];
+  for (const file of new Set(patches.map((c) => c[0]))) await page.route((url) => url.pathname.endsWith(file), async (r) => {
+    const answer = await r.fetch(); let body = await answer.text(); for (const [, from, to] of patches.filter((c) => c[0] === file)) { if (!body.includes(from)) console.log('PATCH does not fit:', from); body = body.replace(from, to); } await r.fulfill({ response: answer, body });
+  });
   if (STAND_IN && !args.live) await page.route(new RegExp(`content/missions/${STAND_IN.file}/index\\.ts`), (r) => r.fulfill({ contentType: 'text/javascript', body: `export default ${STAND_IN.mission};` }));
 } });
+let session = await start();
+// Somebody else's run can renew the shared module cache while this server starts. Reloading the page does not help then, a new server does.
+if (!(await session.page.evaluate(() => !!window.__game))) { console.log('The game did not start, once more with a new server:', session.errors().slice(0, 2).join(' | ').slice(0, 200)); await session.close(); session = await start(); }
 try {
   const { page } = session; rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
-  if (!(await page.evaluate(() => !!window.__game))) { console.log('The game did not start, once more', session.errors().slice(0, 3)); await page.reload(); await page.waitForFunction(() => window.__game?.ready, null, { timeout: 90_000 }); }
   if (args.live) await page.evaluate(() => window.__game?.pause(true));
   await page.waitForFunction(() => window.__game?.ctx.snapshot && window.__game.modules.find((m) => m.name === 'buildings')?.settled !== false, null, { timeout: 120_000 }).catch(() => console.log('buildings still loading'));
   await page.waitForTimeout(Number(args.settle ?? 4000));
@@ -41,7 +48,7 @@ try {
     return { t: g.ctx.film?.time ?? 0, on: g.ctx.film?.active, walk: at, act: g.ctx.snapshot.objective?.id, at: g.ctx.local?.position.map((v) => +v.toFixed(2)) };
   }, { ms, extra, each: args.each });
   const walk = args.walk && { walker: walker.toString(), steps: JSON.stringify(walks[args.walk]) };
-  if (!args.live) { for (let i = 0; i < 20; i++) await step(1000 / fps); // --file gladiator: a scene that is not in SCENES yet, straight from its file, so that nobody else gets it before it has been seen.
+  if (!args.live) { for (let i = 0; i < Number(args.lead ?? 20); i++) await step(1000 / fps); // --file gladiator: a scene that is not in SCENES yet, straight from its file, so that nobody else gets it before it has been seen.
     await page.evaluate(async ({ id, file }) => { const g = window.__game; if (file) g.ctx.film.play((await import(`/src/client/stage/film/scenes/${file}.ts`))[id], g.ctx); else g.modules.find((m) => m.name === 'stage').film(id); }, { id: scene, file: args.file }); }
   const stills = args.stills?.split(',').map(Number), total = Math.round(Number(args.seconds ?? 16) * fps); let n = 0, last = 0, info;
   // Stills of a scene: large steps through what nobody looks at, and the last 0.6 s before each one at the full rate, so that light, cloth and the lens have settled.

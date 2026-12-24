@@ -200,7 +200,7 @@ def stack(name, x, y, turn, kind, h=1.0, z=None, k=None, set_=None):
         for u in (-0.3, 0.3): m.box((u - 0.012, -d / 2 + 0.012, lift), (u + 0.012, d / 2 - 0.012, h - 0.19), DARK, "z- x- x+")
     elif kind == "board":
         n = max(2, round((h - lift) / 0.12))
-        for i in range(n): e = 0.03 * roll(name, i); m.box((-w / 2 + e, -d / 2 + e, lift + (h - lift) * i / n), (w / 2 - 0.03 + e, d / 2 - 0.03 + e, lift + (h - lift) * (i + 1) / n - 0.012), (BOARD, "drywall#c9b9d6@0.1", OSB)[int(roll(name) * 3)])
+        for i in range(n): e = 0.03 * roll(name, i); m.box((-w / 2 + e, -d / 2 + e, lift + (h - lift) * i / n), (w / 2 - 0.03 + e, d / 2 - 0.03 + e, lift + (h - lift) * (i + 1) / n - 0.012), (BOARD, "drywall#c9b9d6@0.1", OSB)[int(roll(name) * 3)], "z-")
     elif kind in ("steel", "pipe", "rebar"):
         r = {"steel": 0.075, "pipe": 0.13, "rebar": 0.04}[kind]; mat = {"steel": GALV, "pipe": "paint#d8d6cc@0.15", "rebar": RUST}[kind]; row = int(d / (2.1 * r)); k = 0
         for j in range(max(1, int((h - lift) / (1.8 * r)))):

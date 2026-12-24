@@ -138,6 +138,7 @@ export function dressUp(data: MotionData, look: Look): Outfit {
   if (look.over !== 'none') put(`over_${look.over}`, PartFlag.drape);
   if (look.pads) put('pads');
   if (look.cloak) put('cloak');
+  if (look.scarf) put('scarf');
   if (look.shield !== 'none') shieldAt = put(`shield_${look.shield}`, PartFlag.shield);
   if (look.held !== 'none') heldAt = put(HELD_PART[look.held] ?? `held_${look.held}`, PartFlag.held);
   if (look.pack !== 'none') put(`pack_${look.pack}`);
@@ -175,6 +176,8 @@ export function dressUp(data: MotionData, look: Look): Outfit {
   });
   dress[41] = (tint[0] | (tint[1] << 8) | (tint[2] << 16) | (skinLayer << 24)) >>> 0;
   dress[42] = (byte(look.dirt) | (byte(look.wear) << 8) | (byte(look.rust) << 16) | (byte(look.tear) << 24)) >>> 0;
+  // A strap across the back, drawn by the material. Packs bring their own, and nobody wears one over a bare breastplate.
+  const slung = look.pack === 'none' && !look.cloak && look.over !== 'hoodie' && look.over !== 'mattress' && (look.body !== 'plate' || look.over !== 'none') && (look.wear * 57.3) % 1 < 0.6;
   const stubble = look.beard === 'none' ? 0 : look.beard === 'stubble' ? 0.55 : 0.85;
   dress[43] =
     (CHARGES.indexOf(h.device) |
@@ -183,12 +186,18 @@ export function dressUp(data: MotionData, look: Look): Outfit {
       (look.head << 17) |
       ((look.hairstyle === 'bald' ? 1 : look.hairstyle === 'receding' ? 2 : look.hairstyle === 'tonsure' ? 3 : 0) << 23) |
       ((helmetAt >= 0 && !bare ? 1 : 0) << 25) |
-      (look.scar << 26)) >>>
+      (look.scar << 26) |
+      ((slung ? 1 : 0) << 29) |
+      ((((look.wear * 173.1) % 1) < 0.5 ? 1 : 0) << 30)) >>>
     0;
   dress[44] = Math.floor((Math.sin(look.head * 91.7 + look.dirt * 1371 + look.wear * 733) * 0.5 + 0.5) * 0xffff) | (byte(look.age) << 16);
   // The low byte also picks the iris: above 0.55 it turns green or blue. Dark skin keeps brown eyes, and most others do too.
   const brown = ((look.skin >> 16) & 255) <= 0xb6 || (dress[44] & 0x300) !== 0;
   if (brown) dress[44] = (dress[44] & ~0xff) | Math.floor((dress[44] & 255) * 0.54);
+
+  // The top byte is polish. Whoever owns a harness, or his page, rubs it with sand and oil. A borrowed helmet stays black.
+  const polish = look.body === 'plate' || look.arms === 'plate' ? 0.62 + ((look.wear * 91.7) % 1) * 0.38 - look.dirt * 0.25 : 0.05 + ((look.wear * 91.7) % 1) * 0.3;
+  dress[44] = (dress[44] | (byte(look.boss ? 0.9 : polish) << 24)) >>> 0;
 
   const count = (cards: boolean) =>
     [0, 1, 2, 3].map((l) => parts.reduce((n, p, i) => n + (((flags[i] & PartFlag.cards) !== 0) === cards ? p.lods[l][1] : 0), 0));

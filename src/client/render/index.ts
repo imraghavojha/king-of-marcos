@@ -12,15 +12,16 @@ import { SceneLighting } from './lighting.ts';
 import { createNoises } from './noise.ts';
 import { Post } from './post.ts';
 import { Precipitation } from './precipitation.ts';
-import { QUALITY } from './quality.ts';
+import { PLAIN, QUALITY } from './quality.ts';
 import { Screen } from './screen.ts';
 import { Cover, Layer, Shadows } from './shadows.ts';
 import { Sky } from './sky.ts';
 import { Columns } from './smoke.ts';
+import { Bodies } from './bodies.ts';
 import { useCover } from './surface.ts';
 import { tsl, type Node } from './tsl.ts';
 import { environment, frame, skyLight } from './uniforms.ts';
-import { Parade } from './warm.ts';
+import { Forge, Parade } from './warm.ts';
 import { WEATHER, approach, weatherAt, type Weather } from './weather.ts';
 
 const { context, vec4, positionWorld, float } = tsl;
@@ -37,15 +38,17 @@ const tone = (depth: number): number => { const x = THREE.MathUtils.clamp(depth 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 export function create(): ClientModule {
-  let gpu: Gpu, sky: Sky, shadows: Shadows, cover: Cover, lamps: LampShadows, columns: Columns, marks: DecalPass, falling: Precipitation;
+  let gpu: Gpu, sky: Sky, shadows: Shadows, cover: Cover, lamps: LampShadows, columns: Columns, marks: DecalPass, falling: Precipitation, bodies: Bodies;
   let screen: Screen | null = null, post: Post | null = null;
   let ctx: ClientContext;
-  let parade: Parade, lantern: LocalLight | null = null, quiet = 0;
+  let parade: Parade, lantern: LocalLight | null = null, quiet = 0, forging = false; const forge = new Forge();
   let scale = 1, slow = 0, quick = 0, sinceUp = 100, patience = 1, time = 0, index = 0, step = 1 / 60;
   const now: Weather = { ...WEATHER.clear }, air: Weather = { ...WEATHER.clear };
-  let weather: WeatherId = 'clear', hour = 8, met = false, refill = false, flash = 0, nextFlash = 4, dazzled = 0;
+  let weather: WeatherId = 'clear', room = 0, known = 0, hour = 8, met = false, refill = false, flash = 0, nextFlash = 4, dazzled = 0;
   /** The hour that is shown. In mist it glides to where a mission sets it. */
   let clock = 8, bound = 8, pace = 0;
+  /** Seconds for which the clouds are still painted fast, because the hour moves or has just stopped. */
+  let gliding = 0;
   /** Height of the ground where the mission starts. Mist lies a little above it. */
   let home: number | null = null;
   /** What the eye is used to, as a power of two in nits. */
@@ -64,10 +67,13 @@ export function create(): ClientModule {
     // The mission's first weather arrives with the first snapshot. That is a start, not a change.
     if (!met && ctx.snapshot) { met = true; if (e.weather !== weather || Math.abs(e.hour - hour) > 0.02) render.snap = refill = true; }
     weather = e.weather; hour = e.hour;
-    // Acts of a mission set the hour in jumps. A sunrise must not jump, so in mist it takes fifteen seconds. Only the picture does this.
-    if (hour !== bound) { bound = hour; pace = Math.abs(hour - clock) / 15; }
-    if (render.snap || (weather as string) !== 'mist' || Math.abs(hour - clock) > 1) clock = hour;
-    else clock += THREE.MathUtils.clamp(hour - clock, -pace * dt, pace * dt);
+    // Acts of a mission set the hour in jumps. The sky must not jump, so evening falls within half a minute, and a sunrise in mist takes
+    // fifteen seconds. Only the picture does this. More than three hours is a cut: then the whole sky is painted at once.
+    if (hour !== bound) { bound = hour; pace = Math.abs(hour - clock) / ((weather as string) === 'mist' ? 15 : 28); }
+    if (!render.snap && Math.abs(hour - clock) > 3) render.snap = refill = true;
+    if (render.snap) clock = hour;
+    else if (clock !== hour) { clock += THREE.MathUtils.clamp(hour - clock, -pace * dt, pace * dt); gliding = 3; }
+    gliding -= dt;
     const share = render.snap ? 1 : 1 - Math.exp(-dt * 3 / render.weatherSeconds);
     approach(now, weatherAt(weather, clock), share);
     // The ground gets wet or white by itself, faster than it dries. Anyone who sets these values takes over.
@@ -91,6 +97,7 @@ export function create(): ClientModule {
     environment.flash.value.set(0.8, 0.88, 1, beat * Math.min(2600, 12 * 2 ** sight) * now.lightning);
     // Moisture and dust gather when the sun is low, and low sun is what makes them glow. This is most of what a war film looks like.
     const golden = 1 - THREE.MathUtils.smoothstep(Math.abs(sunDirection(e.day, clock)[1] - 0.06), 0.05, 0.3), drama = golden * now.sun;
+    environment.drama.value = drama;
     Object.assign(air, now).haze = now.haze * (1 + 1.7 * drama);
     sky.update(e.day, clock, air, e.wind, dt);
     if (render.snap) { sky.forget(); sky.update(e.day, clock, air, e.wind, 0); }
@@ -107,11 +114,12 @@ export function create(): ClientModule {
         const around = Array.from({ length: 24 }, (_, i) => ctx.world.groundHeight(start[0] + Math.cos(i * 2.4) * (12 + i * 2), start[2] + Math.sin(i * 2.4) * (12 + i * 2))).filter(Number.isFinite).sort((a, b) => a - b);
         home = around[6] ?? start[1];
       }
-      environment.mist.value.set(now.mist, (home ?? environment.fogBase.value) + now.mistTop, 0.4, 2.6);
+      environment.mist.value.set(now.mist, (home ?? environment.fogBase.value) + now.mistTop, 0.4 + 0.2 * Math.max(now.mistTop, 0), 2.6);
     } else environment.mist.value.x = 0;
     environment.hazeDensity.value = 1.1e-5 + 1.4e-5 * now.haze;
     const mean = skyLight[0].value as THREE.Vector3;
-    environment.fogColor.value.copy(mean).multiplyScalar(0.282095);
+    // Before sunrise the mist itself is the light: it hangs under the open sky, brighter than walls and men, who stand in front of it as shapes.
+    environment.fogColor.value.copy(mean).multiplyScalar(0.282095 * (1 + 1.5 * now.blue));
 
     const whole = 1 / (Math.PI * sky.softShare);
     for (const [i, axis] of (['x', 'y', 'z'] as const).entries()) render.skyNits[i] = sky.skyColor[axis] * whole;
@@ -122,23 +130,40 @@ export function create(): ClientModule {
     let goal = Math.log2(guess);
     // Outdoors the weather is a steadier guide than whatever happens to be in the middle of the picture.
     if (seen) goal = THREE.MathUtils.lerp(Math.log2(Math.max(seen.nits, 1e-3)), goal, 0.3 * seen.open);
+    // Lamps nearby are only a hint. Where they shine elsewhere, or have just gone out, the picture decides.
+    if (seen && lux < 60) goal = Math.min(goal, Math.log2(Math.max(seen.nits, 1e-3)) + 0.7);
+    // A black night stays black: outdoors the last few stops are only half made up for.
+    if (seen && goal < -4.2) goal += (-4.2 - goal) * 0.5 * seen.open;
     goal = THREE.MathUtils.clamp(goal, -6.6, 13);
     if (render.snap || (seen && seen.id < 4)) sight = goal;
     // An eye does not get used to lightning. If it did, every flash would leave a few seconds of darkness behind.
-    else if (dazzled === 0) sight += (goal - sight) * (1 - Math.exp(-dt / (goal > sight ? 0.35 : 1)));
+    else if (dazzled === 0) sight += (goal - sight) * (1 - Math.exp(-dt / (goal > sight ? 0.35 / (1 + Math.max(goal - sight - 1, 0)) : 1)));
     // Bright scenes are shown bright, dim rooms a little dim, and night stays night.
     const depth = sight * Math.LOG10E * Math.LN2, dark = THREE.MathUtils.clamp((depth + 0.8) / 2.6, 0, 1);
     // A low sun is worth seeing against dark ground. Evening everything out would lose it.
     // The dark of the hour belongs to the street. In a room with a lamp on, the lamp decides.
-    const stops = now.blue > 0 ? now.stops * (1 - 0.5 * now.blue * THREE.MathUtils.smoothstep(environment.indoor.value, 0.75, 1)) : now.stops;
-    frame.exposure.value = tone(depth) * 2 ** (stops * 0.6 - 0.3 * drama) / 2 ** sight;
+    // A room, not merely a roof overhead: there the lamps decide how things look, however early it is outside.
+    const under = seen ? THREE.MathUtils.smoothstep(environment.indoor.value, 0.55, 0.95) * THREE.MathUtils.smoothstep(seen.inside, 0.5, 0.8) : room;
+    room += (under - room) * (render.snap || (seen && seen.id < 4) ? 1 : 1 - Math.exp(-dt * 2));
+    const stops = now.blue > 0 ? now.stops * (1 - 0.36 * now.blue * room) : now.stops;
+    // Seen from there the world outside keeps nearly the darkness it has in the street, or every window would be a sheet of light.
+    known += (Number(render.probes.holds(eye)) - known) * (render.snap || (seen && seen.id < 4) ? 1 : 1 - Math.exp(-dt * 2));
+    environment.outdoors.value = 2 ** ((now.stops - stops) * 0.6 * 0.9 * known);
+    // Under a closed deck nothing shines, and shown as bright as a sunny day it would only be pale.
+    frame.exposure.value = tone(depth) * 2 ** (stops * 0.6 - 0.3 * drama - 0.45 * (1 - now.sun) * dark * (1 - environment.indoor.value)) / 2 ** sight;
     // The eye calls the main light white. It does so fully under cloud and only in part at sunset, or sunsets would vanish.
     const main = balance.copy(environment.sunColor.value).multiplyScalar(up).add(sky.skyColor), bright = Math.max(main.x * 0.2126 + main.y * 0.7152 + main.z * 0.0722, 1e-9);
-    const trust = THREE.MathUtils.lerp(0.42 - 0.22 * golden, 0.88, 1 - now.sun);
+    // A low sun lights only what faces it. Judged by the shade, which is most of the picture, the air would not look yellow.
+    const trust = THREE.MathUtils.lerp(0.42 + 0.33 * golden, 0.88, 1 - now.sun);
     balance.set(...(['x', 'y', 'z'] as const).map((k) => THREE.MathUtils.clamp(bright / Math.max(main[k], 1e-9), 0.45, 2.2) ** trust) as [number, number, number]);
+    // Half corrected yellow turns olive. A little less green makes it the peach of a real sunrise.
+    balance.y *= 1 - 0.045 * drama;
     if (dark < 0.35) balance.lerp(NIGHT, 1 - dark / 0.35);
-    if (now.blue > 0) balance.lerp(BLUE, now.blue);
-    post?.setGrade(render.grade, now.saturation, 1 + 0.24 * drama - 0.05 * (1 - now.sun) - 0.1 * (1 - dark), balance);
+    if (now.blue > 0) balance.lerp(BLUE, now.blue * (1 - room));
+    post?.setGrade(render.grade, now.saturation, 1 + 0.24 * drama - 0.05 * (1 - now.sun) - 0.1 * (1 - dark), balance, drama);
+    // By day the light beside the lens would only flatten faces. In the dark it keeps people readable.
+    // In a room with baked lamplight it steps back further, or it washes grey over every wall that the lamp leaves dark.
+    environment.fill.value = render.fill ?? THREE.MathUtils.lerp(0.65, 0.34, dark * (1 - 0.6 * environment.indoor.value)) * (1 - 0.65 * known * environment.indoor.value);
   };
 
   const build = (width: number, height: number): void => {
@@ -152,8 +177,8 @@ export function create(): ClientModule {
     const w = fixed ? even(fixed[0]) : even(size.x * share), h = fixed ? even(fixed[1]) : even(size.y * share);
     if (screen && screen.width === w && screen.height === h && post && frame.outputSize.value.equals(size)) return;
     screen?.dispose(); post?.dispose();
-    screen = new Screen(gpu, q, w, h, sky, shadows, cover);
-    post = new Post(gpu, q, screen, cover, size.x, size.y);
+    screen = new Screen(gpu, q, w, h, sky, shadows, cover, render.probes, bodies);
+    post = new Post(gpu, q, screen, cover, render.probes, size.x, size.y);
     frame.outputSize.value.copy(size);
     screenTextures.behind.value = screen.behind.texture; screenTextures.far.value = screen.far.texture;
   };
@@ -257,7 +282,9 @@ export function create(): ClientModule {
     if (render.expected.length) for (const thing of render.expected.splice(0)) parade.scan(thing);
     const parading = parade.enter();
     // The title card says when it opens. Tests have none, so there it ends after four quiet seconds.
-    if (parade.active && (render.playing || (parading ? (quiet = 0) : ++quiet) > 240)) parade.active = false;
+    if (parade.active && (render.playing || (parading || forge.pending ? (quiet = 0) : ++quiet) > 240)) { parade.active = false; forge.end(); }
+    // The last program is there: what was drawn without it, and may be kept, is drawn again.
+    if (forge.pending) forging = true; else if (forging) { forging = false; shadows.changed(); cover.changed(); render.snap = true; p.reset(); }
     // Nothing kept may show them, and every pass has to run, also those this moment has no use for.
     // The lantern is there for its shadow map only. It is strong, to be picked, and black, so that no picture taken meanwhile shows it.
     if (parading) { shadows.changed(); cover.changed(); shadows.always = true; if (parade.active) lantern ??= render.lights.add({ position: [0, 0, 0], color: 0x000000, candela: 1e7, radius: 6, shadow: true }); }
@@ -272,10 +299,12 @@ export function create(): ClientModule {
     render.probes.update(eye);
     falling.update();
     if (smoked !== render.smokeVersion) { smoked = render.smokeVersion; columns.set(render.smoke); }
-    void sky.draw(refill); refill = false;
+    void sky.draw(refill, gliding > 0); refill = false;
     const mask = camera.layers.mask;
     renderer.setMRT(null); renderer.setClearColor(0x000000, 0);
     cover.update(eye);
+    const told = ctx.snapshot;
+    bodies.update(eye, render.crowd ?? told?.soldiers ?? null, told?.players ?? [], told?.vehicles ?? [], ctx.local?.position ?? null, ctx.local?.state.id ?? -1);
     shadows.update(eye, forward);
     lamps.update(render.lights.picked, eye, forward, 2 ** sight * Math.PI / 0.2);
     render.lights.upload();
@@ -358,11 +387,12 @@ export function create(): ClientModule {
       renderer.shadowMap.enabled = false;
       gpu = new Gpu(renderer);
       const quality = QUALITY[ctx.tier];
+      for (const name of params.get('plain')?.split(',') ?? []) PLAIN.add(name);
       render.lights.most = quality.maxLights; render.decals.capacity = quality.decals;
       mark('start');
       const shapes = await createNoises(gpu);
       mark('noise');
-      shadows = new Shadows(gpu, scene, quality); cover = new Cover(gpu, scene, quality); lamps = new LampShadows(gpu, scene, quality);
+      shadows = new Shadows(gpu, scene, quality); cover = new Cover(gpu, scene, quality); bodies = new Bodies(quality.aoSlices > 1); lamps = new LampShadows(gpu, scene, quality);
       render.sun = shadows; useCover(cover);
       render.staticListener = (box, casts) => { cover.changed(box); if (casts) { shadows.changed(box); lamps.changed(box); } };
       sky = new Sky(gpu, shapes, quality);
@@ -399,16 +429,18 @@ export function create(): ClientModule {
       await sky.draw(true);
       mark('sky twice');
       parade = new Parade(scene);
+      // Only where a title card hides the picture until everything is there. Tests look at once.
+      if (!params.has('play') && !params.has('only')) forge.start(renderer);
       ctx.draw = draw;
       /** For tests: change the time or weather and wait until the sky has caught up. */
       const jump = async (change: Partial<ClientContext['environment']>): Promise<void> => {
         forced = { ...forced, ...change };
         render.snap = true; follow(0); await sky.draw(true); follow(0); await sky.draw(true); post?.reset();
       };
-      Object.assign(window, { __render: { jump, gpu, render, frame, environment, quality, parade, get scale() { return scale; }, set scale(v: number) { scale = v; }, get screen() { return screen; }, get post() { return post; }, get sight() { return sight; }, sky, now } });
+      Object.assign(window, { __render: { jump, gpu, render, frame, environment, quality, parade, forge, get scale() { return scale; }, set scale(v: number) { scale = v; }, get screen() { return screen; }, get post() { return post; }, get sight() { return sight; }, sky, now } });
       if (params.has('stage')) await (await import('./stage.ts')).build(ctx, params.get('stage')!);
     },
-    get settled() { return !!parade && !parade.waiting && quiet > 8 && gpu.backlog < 3; },
+    get settled() { return !!parade && !parade.waiting && !forge.pending && quiet > 8 && gpu.lag < 300; },
     update(dt) { step = dt || 1 / 60; time += dt; frame.timePrevious.value = frame.time.value; frame.time.value = time; },
     resize(width, height) { build(width, height); },
     reset() {

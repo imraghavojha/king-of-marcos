@@ -1,10 +1,10 @@
 import * as THREE from 'three/webgpu';
 import { pixelNoise, type Gpu } from './gpu.ts';
-import type { Quality } from './quality.ts';
+import { PLAIN, type Quality } from './quality.ts';
 import { tsl, type Node } from './tsl.ts';
 import { environment } from './uniforms.ts';
 
-const { Fn, If, uniform, renderGroup, texture, textureLoad, vec2, vec3, float, int, ivec2, mix, smoothstep } = tsl;
+const { Fn, If, uniform, renderGroup, texture, textureLoad, vec2, vec3, vec4, float, int, ivec2, mix, smoothstep } = tsl;
 
 export const Layer = { dynamic: 0, fixed: 1, shadowOnly: 2 } as const;
 
@@ -211,8 +211,9 @@ export class Shadows {
           const wide = environment.blur.add(0.022).toVar();
           if (this.quality.softShadows && taps >= 8) {
             const gap = float(0).toVar(), hits = float(0).toVar();
-            for (let i = 0; i < 4; i++) {
-              const r = Math.sqrt((i + 0.5) / 4) * 0.35, a = i * 2.39996;
+            const looks = PLAIN.has('edges') ? 4 : 8;
+            for (let i = 0; i < looks; i++) {
+              const r = Math.sqrt((i + 0.5) / looks) * 0.38, a = i * 2.39996;
               const o = vec2(spinA.mul(Math.cos(a) * r).sub(spinB.mul(Math.sin(a) * r)), spinB.mul(Math.cos(a) * r).add(spinA.mul(Math.sin(a) * r))).div(region.z.mul(2));
               const pixel = ivec2(at.add(o).clamp(0, 0.9999).mul(size));
               const stored = textureLoad(this.depth, pixel).depth(int(index)).r;
@@ -224,12 +225,15 @@ export class Shadows {
           }
           const radius = wide.max(region.w.mul(1.1)).div(region.z.mul(2)).toConst();
           const sum = float(0).toVar();
-          for (let i = 0; i < taps; i++) {
-            const r = Math.sqrt((i + 0.5) / taps), a = i * 2.39996;
+          const look = (i: number, count: number, more: number): void => {
+            const r = Math.sqrt((i + 0.5) / count), a = i * 2.39996 + more;
             const o = vec2(spinA.mul(Math.cos(a) * r).sub(spinB.mul(Math.sin(a) * r)), spinB.mul(Math.cos(a) * r).add(spinA.mul(Math.sin(a) * r))).mul(radius);
             sum.addAssign(this.gpu.webgpu ? texture(this.depth, at.add(o)).depth(int(index)).compare(depth).r : this.plainCompare(at.add(o), index, depth));
-          }
+          };
+          for (let i = 0; i < taps; i++) look(i, taps, 0);
           lit.assign(sum.div(taps));
+          // A wide soft edge needs more looks, or it falls apart into dots. Only the edge itself pays for them, and only close by.
+          if (this.quality.softShadows && taps >= 8 && index < 2 && !PLAIN.has('edges')) If(lit.greaterThan(0.01).and(lit.lessThan(0.99)), () => { for (let i = 0; i < 14; i++) look(i, 14, 1.1); lit.assign(sum.div(taps + 14)); });
           if (index === this.slices.length - 1) lit.assign(mix(lit, 1, smoothstep(0.75, 0.9, edge)));
         });
       });
@@ -334,17 +338,22 @@ export class Cover {
   }, { position: 'vec3', direction: 'vec3', noise: 'float', return: 'float' });
 
   /** Share of the sky that light can come from, looking past the buildings around a point. */
-  readonly skyShare = Fn(([position, noise]: Node[]) => {
-    const total = float(0).toVar(), turn = noise.mul(1.0472).toConst();
+  readonly skyShare = (position: Node, noise: Node): Node => this.skyView(position, noise).w;
+  /** The same in w. x and z: which way the open part of the sky lies, 0 where all sides are alike. y: 1 right under something low, such as a car. Only of use for floors. */
+  readonly skyView = Fn(([position, noise]: Node[]) => {
+    const total = float(0).toVar(), way = vec2(0).toVar(), turn = noise.mul(1.0472).toConst();
     const count = this.taps[1];
     for (let i = 0; i < count; i++) {
       const a = turn.mul(6 / count).add(i * 2 * Math.PI / count), reach = float([0.9, 6.5, 2.6, 11][i]).mul(noise.mul(0.4).add(0.8)).toConst();
-      const rise = this.heightAt(position.xz.add(vec2(a.cos(), a.sin()).mul(reach))).sub(position.y).max(0).div(reach);
-      total.addAssign(rise.mul(rise).add(1).sqrt().reciprocal());
+      const side = vec2(a.cos(), a.sin()).toConst(), rise = this.heightAt(position.xz.add(side.mul(reach))).sub(position.y).max(0).div(reach);
+      const free = rise.mul(rise).add(1).sqrt().reciprocal().toConst();
+      total.addAssign(free); way.addAssign(side.mul(free));
     }
-    const covered = this.open(position, noise);
-    return total.div(count).mul(covered.mul(0.72).add(0.28));
-  }, { position: 'vec3', noise: 'float', return: 'float' });
+    const covered = this.open(position, noise).toConst();
+    // Light finds its way under a porch. Under a car it hardly does.
+    const roof = this.heightAt(position.xz).sub(position.y).toConst(), low = roof.greaterThan(0.3).and(roof.lessThan(2)).select(covered.oneMinus(), 0).toConst();
+    return vec4(way.x.div(count), low, way.y.div(count), total.div(count).mul(covered.mul(0.72).add(0.28)));
+  }, { position: 'vec3', noise: 'float', return: 'vec4' });
 
   /** How far a place sits below its surroundings, in metres. Rain gathers there. */
   readonly hollow = Fn(([position]: Node[]) => {

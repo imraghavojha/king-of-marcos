@@ -1,6 +1,6 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { areas, start, starts } from './places.ts';
-import { banner, broken, calm, charge, drawUp, fallen, gates, herd, loose, opened, out, over, regroup } from './works.ts';
+import { banner, broken, calm, charge, drawUp, fallen, gates, herd, loose, opened, out, over, peace, regroup } from './works.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 
@@ -152,6 +152,7 @@ export default {
       goal: 'The war banner',
       region: ['blanco', 'heights'],
       beacon: (c) => (fallen(c) ? null : 'banner'),
+      arrive: [{ weather: 'clear', hour: 17.2 }],
       population: [
         { id: 'colours', kind: 'guard', at: 'lawn', count: [4, 5, 6, 8], units: ['knight', 'manAtArms', 'bearer', 'spearman'], contingent: 'household' },
         { id: 'council', kind: 'camp', at: [-1291, 21.6, 199], count: [5, 6, 7, 9], units: ['knight', 'sergeant', 'priest', 'levy'], contingent: 'household' },
@@ -180,7 +181,7 @@ export default {
       region: ['heights', 'blanco'],
       beacon: 'ridge',
       breath: 12,
-      arrive: [{ weather: 'clear', hour: 17.35 }, { vehicle: 'horse', at: [-1274, 19.8, 183], yaw: 0.2, tag: 'bay' }, { reward: 'ammo', at: 'road' }, { reward: 'heal', at: 'freedom' }],
+      arrive: [{ weather: 'clear', hour: 18.2 }, { vehicle: 'horse', at: [-1274, 19.8, 183], yaw: 0.2, tag: 'bay' }, { reward: 'ammo', at: 'road' }, { reward: 'heal', at: 'freedom' }],
       population: [
         { id: 'roadmen', kind: 'stragglers', at: 'road', groups: 2, count: 3 },
         { id: 'camp', kind: 'camp', at: 'freedom', count: [5, 6, 7, 8], units: ['levy', 'priest', 'levy', 'spearman'], contingent: 'pilgrims' },
@@ -198,6 +199,17 @@ export default {
       ],
       nudge: () => [lines.idleRidge],
       done: (c) => c.id === 'ridge' && c.inside('ridge'),
+    },
+    {
+      id: 'last',
+      // One second between the last step and the ending, so that nobody dies while it plays.
+      enter: 'done',
+      region: ['ridge'],
+      beacon: () => null,
+      quiet: true,
+      arrive: [{ director: false }],
+      beats: [alive('peace', (c) => peace(c, areas.ridge.center, 40))],
+      done: (c) => c.id === 'last' && c.elapsed > 0.8,
     },
   ],
 } satisfies Mission;

@@ -5,7 +5,7 @@ import { UNITS } from '../../../shared/constants.ts';
 import { bowl, yaw } from '../../../../content/missions/04-new-year/places.ts';
 import { CAMP_ID, pieces, RING, things, type Kind } from '../../../../content/missions/04-new-year/camp.ts';
 import { Part } from '../kit.ts';
-import { clamp, type Frame } from '../score.ts';
+import type { Frame } from '../score.ts';
 import { Air, Beam } from './air.ts';
 import { Fires, type Blaze } from './fires.ts';
 import { Ground } from './ground.ts';
@@ -122,7 +122,7 @@ export class Bowl {
     this.air.update(Math.min(dt, 0.1), middle, 36);
     const dark = f.has('stadium/dark'), flick = (n: number) => 0.92 + 0.08 * Math.sin(f.t * (7 + n) + n * 3) * Math.sin(f.t * 2.3 + n);
     const fall = f.has('mast/falls') ? f.age('mast/falls') : f.has('mast/down') ? 9 : -1;
-    this.beams[0].set(dark ? 0 : 26 * flick(1)); this.beams[1].set(dark || fall > 0 ? 0 : 44 * clamp(1));
+    this.beams[0].set(dark ? 0 : 26 * flick(1)); this.beams[1].set(dark || fall > 0 ? 0 : 44);
   }
   dispose() { this.ground?.dispose(); this.fires?.dispose(); this.air?.dispose(); this.under?.dispose(); this.tower?.dispose(); for (const b of this.beams) b.dispose(); for (const { mesh } of this.sets) mesh.geometry.dispose(); this.group.removeFromParent(); this.paint?.dispose(); }
 }

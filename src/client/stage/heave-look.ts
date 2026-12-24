@@ -37,7 +37,7 @@ function tear(sink: MeshSink, f: Frame, [w, h, d]: Vec3, side: 'x0' | 'x1' | 'z0
     tube(sink, f, at(u, y + bend * 0.15, one), at(u + slip, y + bend, two), 0.011, RUST, 5);
   }
 }
-const DRAW: Record<NonNullable<Block['look']>, (sink: MeshSink, f: Frame, half: Vec3, r: Random, torn: readonly string[]) => void> = {
+const DRAW: Record<NonNullable<Block['look']>, (sink: MeshSink, f: Frame, half: Vec3, r: Random, litter: boolean) => void> = {
   none() {},
   concrete: (s, f, [w, h, d]) => box(s, f, [-w, -h, -d], [w, h, d], CONCRETE),
   brick: (s, f, [w, h, d]) => box(s, f, [-w, -h, -d], [w, h, d], BRICK),
@@ -48,7 +48,7 @@ const DRAW: Record<NonNullable<Block['look']>, (sink: MeshSink, f: Frame, half: 
     for (const z of [-1, 1]) box(s, f, [-w, -h, z * d - 0.012], [w, -h + 0.1, z * d + 0.012], FRAME);
   },
   /** An office floor: carpet on concrete, and the ceiling of the storey below hanging under it, some tiles missing. */
-  floor(s, f, [w, h, d], r) {
+  floor(s, f, [w, h, d], r, litter) {
     box(s, f, [-w, -h, -d], [w, h - 0.012, d], CONCRETE, { skip: ['y1'] });
     box(s, f, [-w + 0.05, h - 0.012, -d + 0.05], [w - 0.05, h, d - 0.05], CARPET, { skip: ['y0'] });
     for (const [a, b] of spans(-w + 0.1, w - 0.1, 1.22)) for (const [c, e] of spans(-d + 0.1, d - 0.1, 1.22)) {
@@ -57,7 +57,7 @@ const DRAW: Record<NonNullable<Block['look']>, (sink: MeshSink, f: Frame, half: 
       box(s, f, [a + 0.012, y, c + 0.012], [b - 0.012, y + 0.02, e - 0.012], pick > 0.9 ? LAMP : CEILING, { skip: ['y1'] });
     }
     // What came down before: tiles, plaster, paper. A bare floor looks like a model of one.
-    for (let i = 0; i < w * d * 1.6; i++) {
+    if (!litter) for (let i = 0; i < w * d * 1.6; i++) {
       const pick = r(), size = pick < 0.25 ? 0.18 + r() * 0.4 : pick < 0.6 ? 0.03 + r() * 0.1 : 0.1, at = new Frame(f.point((r() * 2 - 1) * (w - 0.6), h, (r() * 2 - 1) * (d - 0.6)), r() * 6.28, (r() - 0.5) * 0.14);
       if (pick < 0.25) box(s, at, [-size, 0, -size * 0.8], [size * (0.4 + r() * 0.6), 0.022, size * 0.8], CEILING);
       else if (pick < 0.6) box(s, at, [-size, -0.01, -size * 0.7], [size, size * (0.6 + r()), size * 0.7], RAW);
@@ -118,14 +118,15 @@ export function drawPiece(def: Piece): MeshData {
   const sink = new MeshSink(), r = dice(def.id);
   for (const b of def.blocks) {
     const f = new Frame(b.at, b.yaw ?? 0, b.pitch ?? 0);
-    DRAW[b.look ?? 'concrete'](sink, f, b.half, r, b.torn ?? []);
+    DRAW[b.look ?? 'concrete'](sink, f, b.half, r, !!b.litter);
     for (const side of b.torn ?? []) tear(sink, f, b.half, side, r);
   }
+  for (const d of def.dress ?? []) thing(sink, new Frame(d.at, d.yaw ?? 0, d.pitch ?? 0), d.model, dice(def.id + d.at));
   return sink.finish();
 }
 
 /** Things that slide. Their foot is at y 0. */
-const THINGS: Record<string, (put: (a: Vec3, b: Vec3, l: Look) => void, r: Random) => void> = {
+const THINGS: Record<string, (put: (a: Vec3, b: Vec3, l: Look) => void, r: Random, sink: MeshSink, f: Frame) => void> = {
   desk(put, r) {
     put([-0.8, 0.71, -0.38], [0.8, 0.75, 0.38], r() < 0.5 ? OAK : WHITE);
     put([-0.8, 0, -0.36], [-0.76, 0.71, 0.36], STEEL); put([0.38, 0, -0.36], [0.8, 0.71, 0.36], STEEL); put([-0.76, 0.3, 0.3], [0.38, 0.71, 0.33], STEEL);
@@ -139,13 +140,39 @@ const THINGS: Record<string, (put: (a: Vec3, b: Vec3, l: Look) => void, r: Rando
   cabinet(put) { put([-0.24, 0, -0.31], [0.24, 1.32, 0.31], STEEL); for (let i = 0; i < 4; i++) { put([-0.22, 0.05 + i * 0.32, -0.325], [0.22, 0.34 + i * 0.32, -0.31], WHITE); put([-0.06, 0.2 + i * 0.32, -0.345], [0.06, 0.22 + i * 0.32, -0.325], BLACK); } },
   copier(put) { put([-0.42, 0, -0.35], [0.42, 0.85, 0.35], WHITE); put([-0.45, 0.85, -0.38], [0.45, 1.02, 0.38], FRAME); put([-0.7, 0.62, -0.2], [-0.42, 0.65, 0.2], FRAME); put([0.1, 1.02, -0.36], [0.4, 1.06, -0.2], DARK); },
   sofa(put) { put([-0.95, 0.08, -0.42], [0.95, 0.42, 0.42], CLOTH); put([-0.95, 0.42, 0.2], [0.95, 0.84, 0.42], CLOTH); for (const x of [-0.95, 0.8]) put([x, 0.08, -0.42], [x + 0.15, 0.6, 0.42], CLOTH); },
-  barrel(put) { put([-0.28, 0, -0.28], [0.28, 0.88, 0.28], RUST); },
+  ball(put) { put([-0.07, 0, -0.07], [0.07, 0.14, 0.07], look('paint', '#a8382c', 0.1)); },
+  paper(put) { put([-0.105, 0.002, -0.148], [0.105, 0.006, 0.148], PAPER); },
+  folder(put) { put([-0.12, 0, -0.16], [0.12, 0.035, 0.16], look('paint', '#2f5a72', 0.3)); put([-0.115, 0.006, -0.155], [0.122, 0.03, 0.155], PAPER); },
+  tile(put) { put([-0.3, 0, -0.26], [0.22, 0.022, 0.3], CEILING); },
+  chunk(put) { put([-0.07, 0, -0.05], [0.07, 0.09, 0.05], RAW); put([-0.03, 0.02, -0.08], [0.09, 0.07, 0.03], RAW); },
+  /** Hangs from its origin on two cables, 0.9 m long. */
+  lamp(put) { for (const x of [-0.45, 0.45]) put([x - 0.006, -0.9, -0.006], [x + 0.006, 0, 0.006], BLACK); put([-0.62, -0.9, -0.09], [0.62, -0.84, 0.09], WHITE); put([-0.58, -0.915, -0.03], [0.58, -0.9, 0.03], look('paint', '#f2fff6', 0, 1)); },
+  /** The surface of the water in an open tank, which stays level. The tank itself is `tank`, and stands on the floor. */
+  water(put) { put([-0.44, -0.012, -0.19], [0.44, 0.012, 0.19], look('paint', '#5fa3ad', 0)); },
+  tank(put) {
+    put([-0.5, 0, -0.24], [0.5, 0.8, 0.24], OAK);
+    for (const x of [-0.46, 0.46]) for (const z of [-0.21, 0.21]) put([x - 0.012, 0.8, z - 0.012], [x + 0.012, 1.24, z + 0.012], BLACK);
+    for (const y of [0.8, 1.22]) { for (const z of [-0.21, 0.21]) put([-0.47, y, z - 0.014], [0.47, y + 0.025, z + 0.014], BLACK); for (const x of [-0.46, 0.46]) put([x - 0.014, y, -0.21], [x + 0.014, y + 0.025, 0.21], BLACK); }
+    put([-0.45, 0.82, -0.2], [0.45, 0.88, 0.2], look('paint', '#b89a62', 0.3)); put([0.1, 0.88, -0.08], [0.26, 1.05, 0.06], RAW); put([-0.28, 0.88, 0], [-0.25, 1.06, 0.03], look('paint', '#3c7a3e', 0));
+  },
+  plant(put, r) { put([-0.09, 0, -0.09], [0.09, 0.17, 0.09], look('paint', '#a5583a', 0.3)); for (let i = 0; i < 9; i++) { const x = (r() - 0.5) * 0.3, z = (r() - 0.5) * 0.3, y = 0.2 + r() * 0.26; put([x - 0.05, y, z - 0.015], [x + 0.05, y + 0.12, z + 0.015], look('paint', i % 2 ? '#3f7a35' : '#2f5f2c', 0.1)); } },
+  mug(put) { put([-0.045, 0, -0.045], [0.045, 0.1, 0.045], WHITE); put([0.045, 0.03, -0.01], [0.075, 0.08, 0.01], WHITE); },
+  phone(put) { put([-0.036, 0, -0.075], [0.036, 0.008, 0.075], look('paint', '#eaf4ff', 0, 1)); },
+  /** Its hinge is the origin, and closed it lies along x. */
+  door(put) { put([0, 0.01, -0.022], [0.9, 2.05, 0.022], look('lumber', '#7a5a3c', 0.5)); for (const z of [-1, 1]) put([0.8, 1, z * 0.05 - 0.02], [0.86, 1.04, z * 0.05 + 0.02], STEEL); },
+  pipe(put) { put([-2.2, -0.06, -0.06], [2.2, 0.06, 0.06], RUST); },
+  barrel(put, r, sink, f) { tube(sink, f, [0, 0, 0], [0, 0.88, 0], 0.28, look('steel', r() < 0.5 ? '#3f5a4a' : '#5a3a2c', 0.8), 14); for (const y of [0.02, 0.29, 0.58, 0.84]) tube(sink, f, [0, y, 0], [0, y + 0.025, 0], 0.295, STEEL, 14); void put; },
   crate(put) { put([-0.4, 0, -0.4], [0.4, 0.8, 0.4], OAK); },
 };
-export function drawLoose(def: Loose): MeshData {
-  const sink = new MeshSink(), f = new Frame([0, 0, 0]);
-  const make = THINGS[def.model];
-  if (!make) throw new Error('Nothing loose is called ' + def.model + '. There are ' + Object.keys(THINGS).join(', '));
-  make((a, b, l) => box(sink, f, a, b, l), dice(def.model + def.at));
+function thing(sink: MeshSink, f: Frame, model: string, r: Random) {
+  const make = THINGS[model];
+  if (!make) throw new Error('Nothing is called ' + model + '. There are ' + Object.keys(THINGS).join(', '));
+  make((a, b, l) => box(sink, f, a, b, l), r, sink, f);
+}
+export function drawLoose(def: Pick<Loose, 'model' | 'at'>): MeshData {
+  const sink = new MeshSink();
+  thing(sink, new Frame([0, 0, 0]), def.model, dice(def.model + def.at));
   return sink.finish();
 }
+/** What lies about on a floor, one of each. */
+export const LITTER = ['paper', 'tile', 'chunk', 'folder'] as const;

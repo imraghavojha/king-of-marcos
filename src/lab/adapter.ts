@@ -123,8 +123,10 @@ export const isQuiet = (g: Game): boolean => g.s.openingHold || !g.s.objective |
 /** Rule 4. The later act whose ground this player stands on although an earlier one is still running, or null. */
 export function trespass(g: Game, at: Vec3): string | null {
   const { acts: list } = g.mission, { step } = g.s;
-  if (!list?.length || !list[step] || within(regionOf(g, step), at)) return null;
-  for (let j = list.length - 1; j > step; j--) if (within(regionOf(g, j), at)) return list[j].id;
+  // A big moment carries people wherever it likes, and nobody leaves its act before it is over.
+  if (!list?.length || !list[step] || (list[step].big && (g.s.acts.big?.step ?? -1) >= 0 && !g.s.acts.big!.over) || within(regionOf(g, step), at)) return null;
+  // Ground that several acts share begins the later one only when the earlier one is done.
+  for (let j = list.length - 1; j > step; j--) if (list[j].enter !== 'done' && within(regionOf(g, j), at)) return list[j].id;
   return null;
 }
 /** Places that belong to later acts, for someone who does not wait to be sent there. */
@@ -145,14 +147,16 @@ export function placesAhead(g: Game): { act: string; at: Vec3; radius: number; i
 export const hasActs = (mission: Mission) => !!mission.acts?.length;
 
 /** The thing that matters in a big moment, as a box: its middle, half its size, and how it is turned (column-major, like a Pose). */
-export interface Matter { step: string; middle: Vec3; half: Vec3; r: number[]; /** Only a place to look at, without a size of its own. */ point?: boolean }
+export interface Matter { step: string; middle: Vec3; half: Vec3; r: number[]; /** Only a place to look at, without a size of its own. */ point?: boolean; /** The box is a part of a piece. These are all the blocks of that piece, as lowest and highest corner, measured from the middle of the box. */ rest?: [Vec3, Vec3][] }
 type Course = NonNullable<Game['world']['course']>;
+/** Every block of a piece as lowest and highest corner, in the metres of the piece. */
+const blocksOf = (course: Course, i: number, from: Vec3 = [0, 0, 0]): [Vec3, Vec3][] => course.def.pieces![i].blocks.map((b) => {
+  const c = Math.abs(Math.cos(b.yaw ?? 0)), s = Math.abs(Math.sin(b.yaw ?? 0)), size: Vec3 = [b.half[0] * c + b.half[2] * s, b.half[1] + Math.abs(Math.sin(b.pitch ?? 0)) * b.half[2], b.half[0] * s + b.half[2] * c];
+  return [b.at.map((v, k) => v - size[k] - from[k]) as Vec3, b.at.map((v, k) => v + size[k] - from[k]) as Vec3];
+});
 function boxOf(course: Course, i: number, tick: number, step: string): Matter {
   const low: Vec3 = [Infinity, Infinity, Infinity], high: Vec3 = [-Infinity, -Infinity, -Infinity];
-  for (const b of course.def.pieces![i].blocks) {
-    const c = Math.abs(Math.cos(b.yaw ?? 0)), s = Math.abs(Math.sin(b.yaw ?? 0)), size: Vec3 = [b.half[0] * c + b.half[2] * s, b.half[1] + Math.abs(Math.sin(b.pitch ?? 0)) * b.half[2], b.half[0] * s + b.half[2] * c];
-    for (let k = 0; k < 3; k++) { low[k] = Math.min(low[k], b.at[k] - size[k]); high[k] = Math.max(high[k], b.at[k] + size[k]); }
-  }
+  for (const [a, b] of blocksOf(course, i)) for (let k = 0; k < 3; k++) { low[k] = Math.min(low[k], a[k]); high[k] = Math.max(high[k], b[k]); }
   return { step, middle: toWorld(course.poseAt(i, tick), low.map((v, k) => (v + high[k]) / 2) as Vec3), half: low.map((v, k) => (high[k] - v) / 2) as Vec3, r: course.poseAt(i, tick).r };
 }
 /** Where the camera is gently drawn, exactly as core/game.ts works it out. */
@@ -160,21 +164,66 @@ export function guideOf(g: Game): { at: Vec3; pull: number; wider: number; back:
   const course = g.world.course, gaze = course?.state.gaze;
   return gaze ? { at: gaze.on ? toWorld(course!.poseAt(course!.piece(gaze.on), g.s.time), gaze.at) : gaze.at, pull: gaze.pull ?? 0.5, wider: gaze.wider ?? 0, back: gaze.back ?? 0 } : null;
 }
+/** The acts that have a big moment of their own (Act.big, see sim/big.ts). */
+export const bigActs = (mission: Mission): string[] => (mission.acts ?? []).flatMap((a) => (a.big ? [a.id] : []));
+/** '' before the big moment of this act, then the step, then 'over'. */
+export const bigStep = (g: Game): string => g.runtime.big;
+/** Where a big moment waits for somebody: before it begins, or before its next step. */
+export interface Wait { name: string; at: Vec3; radius: number; /** Seconds it has been waiting. */ since: number; begun: boolean; inside(p: Vec3): boolean }
+export function waitsFor(g: Game): Wait | null {
+  const big = g.mission.acts?.[g.s.step]?.big, b = g.s.acts.big;
+  if (!big || b?.over) return null;
+  const begun = !!b && b.step >= 0, place = begun ? big.steps.slice(b.step + 1).find((s) => !s.onlyDrawn)?.place : big.place;
+  if (!place) return null;
+  const at = g.point(place), area = typeof place === 'string' ? g.mission.areas[place] : null;
+  return { name: typeof place === 'string' ? place : at.map(Math.round).join(), at, radius: area?.radius ?? 6, begun, since: begun ? (g.s.time - b.since) / 30 : g.runtime.elapsed, inside: (p) => (area ? within([area], p) : Math.hypot(p[0] - at[0], p[1] - at[1], p[2] - at[2]) < 6) };
+}
+/** What a player goes for. After some seconds at a loss, or without any goal, it is the place where the big moment waits. */
+export function led(g: Game, s: Snapshot, after = 60): Snapshot {
+  const wait = s.objective && waitsFor(g);
+  return wait && (!s.objective!.target || wait.since > after) ? { ...s, objective: { ...s.objective!, target: wait.at } } : s;
+}
 /**
- * docs/SETPIECES.md, "The test". What the author points at with { gaze } is what matters: the whole piece, or a place.
- * As long as nobody points at anything it is every piece that moves, from its first movement to a second after its last.
+ * docs/SETPIECES.md, "The test". What matters is what the author says: the step of a big moment, or what { gaze } points at.
+ * In a mission without big moments of that kind, and as long as nobody points at anything, it is every piece that moves, from its first movement to a second after its last.
  */
 export function mattersNow(g: Game): Matter[] {
   const course = g.world.course, tick = g.s.time, gaze = course?.state.gaze;
   if (!course) return [];
+  // While it waits for the crew the view is led to it, but nothing has begun yet. And what still moves afterwards is scenery.
+  if (g.mission.acts?.[g.s.step]?.big && !gaze?.step) return [];
   if (gaze) {
-    const i = gaze.on === undefined ? -1 : course.piece(gaze.on), name = `${gaze.on ?? 'place'} ${gaze.at.map(Math.round).join()}`;
+    const i = gaze.on === undefined ? -1 : course.piece(gaze.on), name = gaze.step ?? `${gaze.on ?? 'place'} ${gaze.at.map(Math.round).join()}`;
+    if (gaze.half) return [{ step: name, middle: guideOf(g)!.at, half: gaze.half, r: i >= 0 ? course.poseAt(i, tick).r : [1, 0, 0, 0, 1, 0, 0, 0, 1], ...(i >= 0 && { rest: blocksOf(course, i, gaze.at) }) }];
     return i >= 0 && !course.state.gone.includes(i) ? [boxOf(course, i, tick, name)] : [{ step: name, middle: guideOf(g)!.at, half: [2, 2, 2], r: [1, 0, 0, 0, 1, 0, 0, 0, 1], point: true }];
   }
+  if (bigActs(g.mission).length) return [];
   return (course.def.pieces ?? []).flatMap((piece, i) => {
     const start = course.state.starts[i], age = (tick - start) / 30;
     return !start || age < 0 || age > (piece.keys.at(-1)?.t ?? 0) + 1 || course.state.gone.includes(i) ? [] : [boxOf(course, i, tick, piece.id)];
   });
 }
+/** Ids of all who are drawing back an arm, taking aim, or reaching for somebody. Not `cast`: that only says who may stand near a player. */
+export function raising(g: Game): number[] {
+  const a = g.s.army, v = a.view, out: number[] = [];
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && (a.wind[i] || a.press[i] || a.special[i])) out.push(v.id[i]);
+  return out;
+}
+/** What has taken this player's control, in words, or null. After # the id of the man who has him. */
+export function helplessBy(g: Game, i: number): string | null {
+  const p = g.s.players[i], held = g.s.guards[p.id]?.held, c = g.s.controls[p.id];
+  if (p.hooked !== undefined) return `a hook#${p.hooked}`;
+  if (p.netTicks) return 'a net';
+  if (held) return `a grip#${g.s.army.view.id[held - 1]}`;
+  if (p.blindTicks) return 'a blinding light';
+  if (p.floored) return 'knocked down';
+  // A bite or a short pull leaves no mark on the player, only the time from which it may happen again.
+  return c && c.next - g.s.time >= 598 ? 'a bite or a pull' : null;
+}
+/** Somebody near has heard something and stops: a player hears that too. */
+export const stirs = (events: readonly SimEvent[]): boolean => events.some((e) => e.type === 'heard' || (e.type === 'mission' && /^(monk\/stops|monk\/goes|blind\/hears)$/.test(e.phase)));
+/** What made it loud in this step, or null: the alarm of a mission that has one. In all others it is loud when a man is up and near, see Hush in quiet.ts. */
+export const alarm = (events: readonly SimEvent[]): string | null => { for (const e of events) if (e.type === 'mission' && /^alkek\/(bell|horn|door)$/.test(e.phase)) return e.phase; return null; };
+export const hasAlarm = (mission: Mission): boolean => mission.id === '12-quiet-floor';
 /** Has this mission a big moment that can be watched? */
-export const hasMoment = (mission: Mission): boolean => !!mission.course?.pieces?.some((p) => p.keys.length > 0);
+export const hasMoment = (mission: Mission): boolean => !!bigActs(mission).length || !!mission.course?.pieces?.some((p) => p.keys.length > 0);

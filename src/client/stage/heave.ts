@@ -1,23 +1,25 @@
 import * as T from 'three/webgpu';
 import type { Course, Pose } from '../../shared/course.ts';
-import { toWorld } from '../../shared/course.ts';
+import { toLocal, toWorld } from '../../shared/course.ts';
 import type { SimEvent, Vec3 } from '../../shared/types.ts';
 import { TICK_RATE } from '../../shared/constants.ts';
 import type { ClientContext } from '../core/context.ts';
 import { combatFor } from '../combat/index.ts';
+import { render } from '../render/api.ts';
+import { heave as shed } from '../combat/heave.ts';
 import { TILE } from '../combat/particles.ts';
 import { city } from '../world/buildings/api.ts';
 import type { PanelSpec } from '../world/buildings/chunks.ts';
-import { hex, layerOf, type MeshData } from '../world/buildings/mesh.ts';
+import type { MeshData } from '../world/buildings/mesh.ts';
 import { dice, drawLoose, drawPiece } from './heave-look.ts';
+import { broken, DustWave, Litter, Sign, Swing } from './heave-things.ts';
 
 // Draws the big moving pieces. Everything follows from the definition and the simulation's clock.
 
 type Heave = Extract<SimEvent, { type: 'heave' }>;
-function mesh(data: MeshData, material: T.Material) {
-  const g = new T.BufferGeometry(), n = data.position.length / 3, slot = new Uint16Array(n * 2);
-  // Level 3 is always shown.
-  for (let i = 0; i < n; i++) slot[i * 2 + 1] = 3;
+function mesh(data: MeshData, material: T.Material, slot: Uint16Array = new Uint16Array((data.position.length / 3) * 2).map((_, i) => (i % 2 ? 3 : 0))) {
+  // A slot says which building, and level 3: always shown.
+  const g = new T.BufferGeometry();
   g.setAttribute('position', new T.BufferAttribute(data.position, 3));
   g.setAttribute('normal', new T.BufferAttribute(data.normal, 4, true));
   g.setAttribute('uv', new T.BufferAttribute(data.uv, 2, true));
@@ -33,27 +35,39 @@ function mesh(data: MeshData, material: T.Material) {
 }
 const place = (m: T.Matrix4, { r, p }: Pose) => m.set(r[0], r[3], r[6], p[0], r[1], r[4], r[7], p[1], r[2], r[5], r[8], p[2], 0, 0, 0, 1);
 
-/** Dust, chips and a jolt, until the combat module does this better. */
-export function impact(e: Heave, ctx: ClientContext) {
-  const fx = combatFor(ctx)?.fx, r = dice(String(e.seed)), force = e.energy * (e.what === 'creak' ? 0.35 : 1);
-  if (!fx) return;
-  const count = Math.round((e.what === 'hit' || e.what === 'break' ? 90 : 34) * (0.3 + force));
-  for (let i = 0; i < count; i++) {
-    const a = r() * 6.283, reach = r() * (1 + force * 7), at: Vec3 = [e.position[0] + Math.cos(a) * reach, e.position[1] + (r() - 0.3) * (0.4 + force * 2), e.position[2] + Math.sin(a) * reach];
-    const p = fx.particles.emit(TILE.smoke, at, [0xb3a996, 0x9c9384, 0xc4bba8][i % 3], 0.5 + force * 2.6 * r(), 2.5 + r() * (2 + force * 6), 0.85, 0, r() * 0.35);
-    p.vel.set(Math.cos(a) * (1 + force * 6) * r(), e.what === 'creak' ? -0.6 : 0.4 + r() * 2.4 * force, Math.sin(a) * (1 + force * 6) * r());
-    p.growth = 1 + force * 4.5;
-    p.drag = 1.7;
-    p.gravity = e.what === 'creak' ? 1.2 : 0.35;
-  }
-  if (e.what !== 'creak') for (let i = 0; i < 2 + force * 5; i++) fx.debris.burst([e.position[0] + (r() - 0.5) * 3, e.position[1] + 0.3, e.position[2] + (r() - 0.5) * 3], [(r() - 0.5) * 5, 2 + r() * 4, (r() - 0.5) * 5], 'concrete', (e.seed + i * 977) >>> 0, 14, 0.05 + 0.1 * force);
+/** A panel of a building where the piece has carried it. Rubble knows no roll, and nobody misses it. */
+function moved(s: PanelSpec, now: Pose, rest: Pose): PanelSpec {
+  const turn = (r: number[], [x, y, z]: Vec3): Vec3 => [r[0] * x + r[3] * y + r[6] * z, r[1] * x + r[4] * y + r[7] * z, r[2] * x + r[5] * y + r[8] * z];
+  const front = turn(now.r, toLocal({ r: rest.r, p: [0, 0, 0] }, [Math.sin(s.yaw) * Math.cos(s.pitch), -Math.sin(s.pitch), Math.cos(s.yaw) * Math.cos(s.pitch)]));
+  return { ...s, center: toWorld(now, toLocal(rest, s.center)), yaw: Math.atan2(front[0], front[2]), pitch: Math.asin(Math.max(-1, Math.min(1, -front[1]))) };
 }
-
+/** Water under pressure. */
+function spray(at: Vec3, dir: Vec3, pose: Pose, ctx: ClientContext, dt: number) {
+  const fx = combatFor(ctx)?.fx;
+  if (!fx) return;
+  const from = toWorld(pose, at), to = toWorld(pose, [at[0] + dir[0], at[1] + dir[1], at[2] + dir[2]]), r = () => fx.particles.random.signed();
+  for (let i = 0; i < Math.min(6, 190 * dt); i++) {
+    const drop = fx.particles.emit(i % 3 ? TILE.drops : TILE.spray, from, 0xc3d2d8, 0.12 + 0.1 * Math.abs(r()), 0.9, 0.75);
+    drop.vel.set(to[0] - from[0] + r() * 1.1, to[1] - from[1] + r() * 1.1, to[2] - from[2] + r() * 1.1);
+    drop.growth = i % 3 ? 0.15 : 0.9;
+    drop.gravity = 9;
+    drop.drag = 0.4;
+  }
+}
 interface Thing { mesh: T.Mesh; spin: Vec3 }
+interface Taken { meshes: { mesh: T.Mesh; ranges: Uint32Array; index: Uint32Array }[]; specs: PanelSpec[]; away: boolean }
 export class Heaving {
   private readonly group = new T.Group();
   private course: Course | null = null;
-  private pieces: T.Mesh[] = [];
+  /** One group per piece, moved by its pose. Its own blocks are inside, and what it took from a building. */
+  private pieces: T.Group[] = [];
+  private parts: (Taken | null)[] = [];
+  /** Parts of buildings still being cut out. */
+  private waiting = 0;
+  private litter: Litter[][] = [];
+  private swings: Swing[][] = [];
+  private signs: Sign[][] = [];
+  private readonly wave = new DustWave();
   private things: Thing[][] = [];
   private readonly m = new T.Matrix4();
   private readonly q = new T.Quaternion();
@@ -65,10 +79,33 @@ export class Heaving {
     if (!course?.def.pieces?.length) return;
     this.group.name = 'Heaving';
     ctx.scene.add(this.group);
+    course.def.pieces.forEach((def, i) => {
+      this.parts.push(null);
+      if (!def.from || !course.taken[i]?.length) return;
+      this.waiting++;
+      city.part(def.from.building, course.taken[i], (part, solid, glass) => {
+        const back = place(new T.Matrix4(), course.poseAt(i, 0.5)).invert(), meshes: Taken['meshes'] = [];
+        const add = (data: MeshData, material: T.Material, slot?: Uint16Array) => {
+          const m = mesh(data, material, slot);
+          m.matrix.copy(back);
+          m.name = `heave/${def.id}/part`;
+          meshes.push({ mesh: m, ranges: data.ranges, index: data.index.slice() });
+          this.pieces[i].add(m);
+        };
+        part.solid.forEach((d) => add(d, solid));
+        part.glass.forEach((d, k) => { add(d, glass, part.slots[k]); meshes[meshes.length - 1].mesh.castShadow = false; });
+        this.parts[i] = { meshes, specs: part.specs, away: false };
+        // Compiled and sent to the graphics chip now, not in the moment it falls.
+        for (const { mesh: m } of meshes) render.prepare(m.clone());
+        this.waiting--;
+      });
+    });
     city.moving((material) => {
       for (const def of course.def.pieces!) {
-        const m = mesh(drawPiece(def), material);
+        const m = new T.Group(), data = drawPiece(def);
+        m.matrixAutoUpdate = false;
         m.name = 'heave/' + def.id;
+        if (data.index.length) m.add(mesh(data, material));
         this.pieces.push(m);
         this.group.add(m);
         this.things.push((def.loose ?? []).map((l) => {
@@ -76,13 +113,23 @@ export class Heaving {
           this.group.add(thing);
           return { mesh: thing, spin: [r() * 5 - 2.5, r() * 3 - 1.5, r() * 5 - 2.5] };
         }));
+        const own = (model: string) => mesh(drawLoose({ model, at: [0, 0, 0] }), material);
+        this.litter.push(def.blocks.flatMap((b, n) => (b.litter ? [new Litter(b, dice(def.id + n), own, this.group)] : [])));
+        this.signs.push((def.signs ?? []).map((w) => new Sign(w, own, material, m, dice(def.id + w.t))));
+        this.swings.push((def.swings ?? []).map((w) => new Swing(w, own(w.model), this.group)));
       }
     });
   }
   events(events: readonly SimEvent[], ctx: ClientContext) {
     for (const e of events) {
+      if (e.type === 'mission' && e.phase === 'dust/wave') {
+        this.wave.begin(ctx);
+        for (const w of this.swings.flat()) w.push();
+      }
+      if (e.type === 'mission' && e.phase === 'restore') this.wave.end();
       if (e.type !== 'heave') continue;
-      impact(e, ctx);
+      // A little dust means a short burst. The standing clouds of a full hit would fill a room.
+      if (e.dust !== 0) shed(e.dust === undefined ? e : { ...e, energy: e.dust, what: e.dust < 0.25 && e.what !== 'creak' ? 'crack' : e.what }, ctx);
       const me = ctx.local;
       if (me && e.what !== 'creak') {
         const i = this.course?.piece(e.piece) ?? -1, under = i >= 0 && this.course!.under(me.state.position, this.course!.now) === i;
@@ -94,17 +141,33 @@ export class Heaving {
   }
   private shatter(e: Heave) {
     const course = this.course!, i = course.piece(e.piece), pose = course.pose(i), yaw = Math.atan2(pose.r[6], pose.r[8]), specs: PanelSpec[] = [];
-    const side = { layer: layerOf('concreteBroken'), tint: hex('#9b958a') };
+    const part = this.parts[i];
+    if (part) specs.push(...part.specs.map((s) => moved(s, course.pose(i), course.poseAt(i, 0.5))));
     for (const b of course.def.pieces![i].blocks) {
       if (b.look === 'none') continue;
-      // In parts the size of a wall panel, which is what the rubble is made for.
-      const n = b.half.map((h) => Math.min(4, Math.max(1, Math.round(h / 1.6)))), half = b.half.map((h, k) => h / n[k]) as Vec3;
-      for (let x = 0; x < n[0]; x++) for (let y = 0; y < n[1]; y++) for (let z = 0; z < n[2]; z++) {
-        const center = toWorld(pose, [b.at[0] + (2 * x + 1 - n[0]) * half[0], b.at[1] + (2 * y + 1 - n[1]) * half[1], b.at[2] + (2 * z + 1 - n[2]) * half[2]]);
-        specs.push({ build: 'concrete', kind: half[1] < half[2] ? 'floor' : 'wall', center, half, yaw, pitch: 0, mass: 900, outline: null, opening: null, outer: side, inner: side, slabs: [] });
-      }
+      specs.push(...broken(b, pose, yaw));
     }
-    city.rubble(specs, e.seed, [0, -1, 0]);
+    city.rubble(specs, e.seed, [0, -1, 0], e.dust !== 0);
+  }
+  /** False while parts of buildings are still being cut out. */
+  get settled() {
+    return this.waiting === 0;
+  }
+  /** At the start of a piece its panels leave the building, in the same picture in which the piece appears. */
+  private hand(i: number, ctx: ClientContext, begun: boolean) {
+    const course = this.course!, part = this.parts[i], { building } = course.def.pieces![i].from!, panels = course.taken[i];
+    if (!part || part.away === begun) return;
+    part.away = begun;
+    city.lend(building, panels, begun);
+    const world = ctx.level!.world, base = world.panelBase(building) ?? 0;
+    // What had been shot away before does not come back with the piece.
+    const lost = begun ? panels.filter((p) => world.hp[base + p] === 0) : [];
+    for (const { mesh: m, ranges, index } of part.meshes) {
+      const now = m.geometry.index!;
+      (now.array as Uint32Array).set(index);
+      for (const p of lost) (now.array as Uint32Array).fill(0, ranges[p * 2], ranges[p * 2] + ranges[p * 2 + 1]);
+      now.needsUpdate = true;
+    }
   }
   update(dt: number, ctx: ClientContext) {
     const { course } = this;
@@ -115,13 +178,21 @@ export class Heaving {
     course.state = state;
     let shaken = 0;
     this.pieces.forEach((piece, i) => {
-      piece.visible = !state.gone.includes(i);
+      const { from, late } = course.def.pieces![i], begun = (!from && !late) || (state.starts[i] > 0 && clock >= state.starts[i]);
+      if (from) this.hand(i, ctx, begun);
+      // Until its meshes are here the building keeps standing for the eye.
+      piece.visible = begun && !state.gone.includes(i);
       const things = this.things[i], age = course.age(i, clock);
       place(piece.matrix, course.poseAt(i, clock));
       if (course.moving(i, Math.floor(clock)) && piece.visible) {
         const was = course.poseAt(i, clock - 1), now = course.poseAt(i, clock), far = Math.hypot(...now.p.map((v, n) => v - ctx.camera.position.getComponent(n)));
         shaken = Math.max(shaken, (Math.hypot(...now.r.map((v, n) => v - was.r[n])) * 14 + Math.hypot(...now.p.map((v, n) => v - was.p[n]))) / (1 + far / 30));
       }
+      const def = course.def.pieces![i], pose = course.poseAt(i, clock);
+      for (const l of this.litter[i]) l.update(dt, piece.matrix, pose, age > 0, piece.visible, this.wave.wind(ctx));
+      for (const w of this.signs[i]) w.update(dt, age, pose, piece.visible, ctx);
+      for (const w of this.swings[i]) w.update(dt, pose, piece.visible);
+      if (piece.visible && age > 0) for (const jet of def.jets ?? []) if (age > jet.t && age < jet.t + (jet.lasts ?? 60)) spray(jet.at, jet.dir, pose, ctx, dt);
       if (!things.length) return;
       const spots = course.loose(i, Math.floor(clock)), next = course.loose(i, Math.floor(clock) + 1), k = clock - Math.floor(clock);
       things.forEach((thing, n) => {
@@ -142,6 +213,7 @@ export class Heaving {
       });
     });
     course.state = kept;
+    this.wave.update(dt, ctx);
     // Ground that moves is felt all the time, not only when it breaks.
     this.rumble += (Math.min(0.42, shaken * 2.2) - this.rumble) * Math.min(1, dt * 6);
     if (this.rumble > 0.02) ctx.local?.shake(this.rumble * dt * 5);

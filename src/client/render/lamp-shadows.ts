@@ -1,11 +1,11 @@
 import * as THREE from 'three/webgpu';
 import { pixelNoise, type Gpu } from './gpu.ts';
 import type { LocalLight } from './lights.ts';
-import type { Quality } from './quality.ts';
+import { PLAIN, type Quality } from './quality.ts';
 import { Layer, casterPass } from './shadows.ts';
 import { tsl, type Node } from './tsl.ts';
 
-const { Fn, If, texture, textureLoad, ivec2, uniformArray, vec2, float, int } = tsl;
+const { Fn, If, texture, textureLoad, ivec2, uniformArray, vec2, float, int, mix, smoothstep } = tsl;
 /** Half the width of a household lamp with its shade, in metres. It makes a shadow sharp where it starts and soft further away. */
 const BULB = 0.045;
 
@@ -118,23 +118,25 @@ export class LampShadows {
   /** Share of a lamp's light that gets past everything in front of a point. `clip` is the point in the lamp's own view. */
   readonly at4 = (layer: Node, clip: Node, facing: Node): Node => {
     if (!this.depth) return float(1);
-    const { depth, size } = this, fine = size >= 1024, SEARCH = fine ? 6 : 4, TAPS = fine ? 9 : 5, reversed = this.gpu.renderer.reversedDepthBuffer;
+    const { depth, size } = this, fine = size >= 1024, plain = PLAIN.has('lamps'), SEARCH = plain ? 0 : fine ? 6 : 4, TAPS = plain ? 4 : fine ? 9 : 5, reversed = this.gpu.renderer.reversedDepthBuffer;
     return Fn(() => {
       const lit = float(1).toVar(), w = clip.w.max(1e-3).toConst(), ndc = clip.xyz.div(w).toConst(), at = vec2(ndc.x.mul(0.5).add(0.5), float(0.5).sub(ndc.y.mul(0.5))).toConst();
       If(clip.w.greaterThan(0.02).and(at.x.min(at.y).greaterThan(0.002)).and(at.x.max(at.y).lessThan(0.998)), () => {
-        const lens = this.lenses.element(int(layer)).toConst(), turn = pixelNoise().mul(6.2831853).toConst(), slope = facing.max(0.12).toConst(), lean = slope.mul(slope).oneMinus().sqrt().div(slope).min(3).toConst();
+        const lens = this.lenses.element(int(layer)).toConst(), turn = pixelNoise().mul(6.2831853).toConst(), slope = facing.max(0.12).toConst(), close = smoothstep(0.6, 1.6, w).oneMinus().toConst(), lean = slope.mul(slope).oneMinus().sqrt().div(slope).min(mix(3, 8, close)).toConst();
+        // A screen or a bedside lamp a hand's breadth from the wall blurs over so much of it that the wall would shade itself in rings.
+        const most = mix(0.05, w.mul(0.5), close).toConst();
         const metres = (stored: Node): Node => lens.x.div((reversed ? stored : stored.oneMinus()).add(lens.y)), texel = w.div(lens.z).div(size).toConst();
         // With a single lamp, as on Low, the map has no layers and may not be asked for one.
         const read = (pixel: Node): Node => (this.slots.length > 1 ? textureLoad(depth, pixel).depth(int(layer)) : textureLoad(depth, pixel)).r;
         const base = float(0.004).add(texel.mul(1.5)).add(texel.mul(lean)).toConst();
         // What stands between here and the lamp, and how far away is it?
-        const reach = lens.w.div(w).mul(lens.z).mul(1.6).clamp(1.5 / size, 0.06).toConst(), wide = reach.div(lens.z).mul(w).toConst(), limit = w.sub(base).sub(wide.mul(lean).min(0.05)).toConst(), near = float(0).toVar(), hits = float(0).toVar();
+        const reach = lens.w.div(w).mul(lens.z).mul(1.6).clamp(1.5 / size, 0.06).toConst(), wide = reach.div(lens.z).mul(w).toConst(), limit = w.sub(base).sub(wide.mul(lean).min(most)).toConst(), near = float(plain ? w.mul(0.9) : 0).toVar(), hits = float(plain ? 1 : 0).toVar();
         for (let i = 0; i < SEARCH; i++) {
           const a = turn.add(i * 2.39996), r = Math.sqrt((i + 0.5) / SEARCH), d = metres(read(ivec2(at.add(vec2(a.cos(), a.sin()).mul(reach.mul(r))).clamp(0, 0.9999).mul(size)))).toConst(), hit = d.lessThan(limit).select(1, 0);
           near.addAssign(d.mul(hit)); hits.addAssign(hit);
         }
         If(hits.greaterThan(0), () => {
-          const blocker = near.div(hits).max(0.05).toConst(), blur = w.sub(blocker).max(0).div(blocker).mul(lens.w).div(w).mul(lens.z).clamp(1.3 / size, 0.06).toConst(), slack = base.add(blur.div(lens.z).mul(w).mul(lean).min(0.05)).div(w).toConst();
+          const blocker = near.div(hits).max(0.05).toConst(), blur = w.sub(blocker).max(0).div(blocker).mul(lens.w).div(w).mul(lens.z).clamp(1.3 / size, 0.06).toConst(), slack = base.add(blur.div(lens.z).mul(w).mul(lean).min(most)).div(w).toConst();
           const here = (reversed ? lens.x.div(w.mul(slack.oneMinus())).sub(lens.y) : lens.x.div(w.mul(slack.oneMinus())).sub(lens.y).oneMinus()).toConst(), sum = float(0).toVar();
           for (let i = 0; i < TAPS; i++) {
             const a = turn.add(1.3 + i * 2.39996), r = Math.sqrt((i + 0.5) / TAPS);

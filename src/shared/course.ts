@@ -19,6 +19,8 @@ export interface Block {
   look?: 'concrete' | 'floor' | 'road' | 'wall' | 'window' | 'facade' | 'brick' | 'steel' | 'wood' | 'none';
   /** Sides that have been torn off: rubble edge and reinforcing bars. */
   torn?: ('x0' | 'x1' | 'z0' | 'z1')[];
+  /** look 'floor': the paper, tiles and rubble on it slide once it tips, and fall over its torn sides. Only for the eye. */
+  litter?: true;
 }
 /** What a piece does to the eye and the ear, so many seconds after its start. */
 export interface Cue {
@@ -29,6 +31,8 @@ export interface Cue {
   at?: Vec3;
   /** 0 to 1: 0.2 a window, 0.5 a truck, 1 a storey of a building. Default 0.5. */
   energy?: number;
+  /** The same for dust and chips alone. Indoors 0 to 0.3, or nobody sees what happens. Default `energy`. */
+  dust?: number;
 }
 /** Where a piece is `t` seconds after its start, measured from where it was built. */
 export interface Key {
@@ -36,8 +40,8 @@ export interface Key {
   move?: Vec3;
   /** Radians: yaw, then pitch (positive lifts the -z end), then roll (positive lifts the +x end). */
   turn?: Vec3;
-  /** How it gets here from the key before. fall: ever faster. stop: ever slower. Default smooth. */
-  ease?: 'smooth' | 'linear' | 'fall' | 'stop';
+  /** How it gets here from the key before. fall: ever faster. stop: ever slower. slam: ever faster, stops dead and shudders back a little. Default smooth. */
+  ease?: 'smooth' | 'linear' | 'fall' | 'stop' | 'slam';
 }
 /** Something that lies about on a piece and slides once it tips. */
 export interface Loose {
@@ -54,10 +58,38 @@ export interface Piece {
   /** The pivot. Everything turns around it. */
   at: Vec3;
   yaw?: number;
+  /** Rides on this piece, which must be listed before it. at, yaw and all moves are then in that piece's metres. */
+  on?: string;
+  /**
+   * Takes the place of the vehicle with this tag once it starts, from wherever that stands: its body is the vehicle, which
+   * nobody can drive any more. Whoever sits in it is on the line `aboard` from then on, the driver first.
+   */
+  vehicle?: string;
+  aboard?: string;
+  /**
+   * Takes these panels of a real building along: every one whose centre lies in a box, worked out once at load. The boxes
+   * are in the world, where the building stands. At its start the panels leave the building without a sound and the piece
+   * carries their real meshes. Until then the piece is not there. `blocks` are what it is made of for feet and bullets.
+   */
+  from?: { building: number; boxes: { at: Vec3; half: Vec3; yaw?: number }[] };
   blocks: Block[];
+  /** Not there before it starts: for a ruin that is suddenly lying there once the dust has gone. */
+  late?: true;
   keys: Key[];
   cues?: Cue[];
+  /** What it does when you say so, { piece, do: 'then' }, from wherever it is at that moment. Times count from then. */
+  then?: { keys: Key[]; cues?: Cue[] };
   loose?: Loose[];
+  /** Things of the same models that belong to it and never slide. Only for the eye. */
+  dress?: { model: string; at: Vec3; yaw?: number; pitch?: number }[];
+  /** Lamps on cables and open doors. They swing with every jerk and always show where down is. Only for the eye. */
+  swings?: { model: 'lamp' | 'door' | 'water'; at: Vec3; yaw?: number }[];
+  /** Water from a burst pipe, from second t on. Only for the eye. */
+  jets?: { t: number; at: Vec3; dir: Vec3; lasts?: number }[];
+  /** The small signs before anything big. From second t: dust falls in a line from the ceiling, a crack runs along the floor, a thing slides from its place and drops. Only for the eye. */
+  signs?: ({ t: number } & ({ dust: [from: Vec3, to: Vec3]; lasts?: number } | { crack: Vec3[]; takes?: number } | { model: string; at: Vec3; to: Vec3; floor: number }))[];
+  /** Soldiers near one of these places hold on to it, however steep it gets, until second `until`. Then their grip goes. */
+  cling?: { at: Vec3; until: number }[];
 }
 /** A lip somebody can hang from. */
 export interface Edge {
@@ -87,6 +119,8 @@ export interface Line {
   out?: [x: number, z: number];
   /** Metres per second. Default 1.6 climb, 0.9 squeeze, 7 sweep. */
   speed?: number;
+  /** climb and squeeze: the line or edge that he goes over to at its end, without touching the ground. */
+  next?: string;
   /** sweep: how far to either side one can steer. Default 1.5. */
   width?: number;
   /** Not usable until { course: id, open: true }. */
@@ -104,6 +138,9 @@ export interface Gaze {
   /** In the world, or in the metres of the piece `on`. */
   at: Vec3;
   on?: string;
+  /** The step of a big moment this belongs to, and half the size of what matters. For the test lab. */
+  step?: string;
+  half?: Vec3;
   /** 0 to 1. Default 0.5. */
   pull?: number;
   /** Degrees the lens is wider, and metres the camera is further back. */
@@ -114,11 +151,17 @@ export interface Gaze {
 export interface CourseState {
   /** Tick each piece starts, 0 while it rests. May lie ahead, so that every machine knows in time. */
   starts: number[];
+  /** Tick at which each piece goes over to its `then`, 0 before. */
+  thens: number[];
+  /** Where the vehicle of a piece stood when it was taken: piece, x, y, z, yaw. */
+  held: [piece: number, x: number, y: number, z: number, yaw: number][];
   /** Pieces that are not there. */
   gone: number[];
   /** Edges and lines that cannot be used, by id. */
   shut: string[];
   /** What carries people off along which line, at which tick, and whom. Without `near` everybody. */
+  /** How often somebody has just failed at this step. Every time the lips catch him from further away. */
+  mercy?: number;
   /** Where the big moment is, for the camera. */
   gaze?: Gaze;
   sweeps: { on: number; at: number; near?: Vec3; radius: number }[];
@@ -136,10 +179,23 @@ interface Solid {
   surface: SurfaceId;
 }
 interface Placed {
-  /** Ticks since the start. */
-  tick: number;
+  /** Ticks into its keys and into its `then`, where its vehicle was taken, and the piece it rides on. The same four, the same place. */
+  one: number;
+  two: number;
+  held: CourseState['held'][number] | undefined;
+  on: Placed | null;
   pose: Pose;
   solids: Solid[];
+  min: Vec3;
+  max: Vec3;
+}
+/** One box around everything that is there at a tick. */
+interface Whole {
+  tick: number;
+  now: number;
+  state: CourseState | null;
+  held: CourseState['held'] | null;
+  gone: number;
   min: Vec3;
   max: Vec3;
 }
@@ -168,7 +224,27 @@ const EASE = {
   linear: (k: number) => k,
   fall: (k: number) => k * k,
   stop: (k: number) => k * (2 - k),
+  slam: (k: number) => (k < 0.7 ? (k / 0.7) ** 2 : 1 - 0.09 * Math.sin(((k - 0.7) / 0.3) * Math.PI)),
 };
+/** A track of keys at second t, beginning at `first`. */
+function track(keys: Key[], t: number, first: Key): Key {
+  let from = first, to = first;
+  for (const key of keys) {
+    from = to;
+    to = key;
+    if (key.t >= t) break;
+  }
+  const k = to.t > from.t ? EASE[to.ease ?? 'smooth'](Math.max(0, Math.min(1, (t - from.t) / (to.t - from.t)))) : 1;
+  const mix = (a?: Vec3, b?: Vec3) => [0, 1, 2].map((n) => (a?.[n] ?? 0) + ((b?.[n] ?? 0) - (a?.[n] ?? 0)) * k) as Vec3;
+  return { t: 0, move: mix(from.move, to.move), turn: mix(from.turn, to.turn) };
+}
+/** Makes three axes out of numbers that are nearly that. */
+function upright([a, b, c, d, e, f]: number[]) {
+  const l = Math.hypot(a, b, c) || 1, x = [a / l, b / l, c / l], along = d * x[0] + e * x[1] + f * x[2];
+  const y = [d - along * x[0], e - along * x[1], f - along * x[2]], m = Math.hypot(...y) || 1, [u, v, w] = y.map((n) => n / m);
+  return [...x, u, v, w, x[1] * w - x[2] * v, x[2] * u - x[0] * w, x[0] * v - x[1] * u];
+}
+const length = (keys?: Key[]) => (keys?.length ? keys[keys.length - 1].t : 0);
 const REST: Key = { t: 0 };
 /** Steepest surface anybody can have under his feet: 60 degrees. */
 const STEEP = 0.5;
@@ -180,6 +256,10 @@ export class Course {
   now = 0;
   private index = new Map<string, number>();
   private memo: Placed[][];
+  private latest: (Placed | undefined)[] = [];
+  /** By piece, how many ticks its keys and its `then` take. */
+  private lasts: [number, number][];
+  private wholes: Whole[] = [0, 1].map(() => ({ tick: -1, now: -1, state: null, held: null, gone: 0, min: [0, 0, 0], max: [0, 0, 0] }));
   private slides = new Map<number, { start: number; steps: Slide[][] }>();
   /** Of the last hit. */
   distance = 0;
@@ -188,11 +268,14 @@ export class Course {
 
   constructor(def: CourseDef) {
     this.def = def;
-    this.state = { starts: (def.pieces ?? []).map(() => 0), gone: [], shut: [...(def.edges ?? []), ...(def.lines ?? [])].filter((e) => e.shut).map((e) => e.id), sweeps: [] };
+    this.state = { starts: (def.pieces ?? []).map(() => 0), thens: (def.pieces ?? []).map(() => 0), held: [], gone: [], shut: [...(def.edges ?? []), ...(def.lines ?? [])].filter((e) => e.shut).map((e) => e.id), sweeps: [] };
     this.memo = (def.pieces ?? []).map(() => []);
+    this.lasts = (def.pieces ?? []).map((p) => [Math.max(Math.ceil(length(p.keys) / dt), p.vehicle ? 21 : 0), Math.ceil(length(p.then?.keys) / dt)]);
     def.pieces?.forEach((p, i) => this.index.set(p.id, i));
     for (const e of [...(def.edges ?? []), ...(def.lines ?? [])])
       if (e.on !== undefined && !this.index.has(e.on)) throw new Error(`${e.id} is on no such piece: ${e.on}`);
+    def.pieces?.forEach((p, i) => { if (p.on !== undefined && !(this.index.get(p.on)! < i)) throw new Error(`${p.id} rides on ${p.on}, which must be listed before it`); });
+    for (const l of def.lines ?? []) if (l.next && ![...(def.edges ?? []), ...def.lines!].some((e) => e.id === l.next)) throw new Error(`${l.id} leads to nothing called ${l.next}`);
   }
   piece(id: string) {
     const i = this.index.get(id);
@@ -204,42 +287,63 @@ export class Course {
     const start = this.state.starts[i];
     return start && tick > start ? (tick - start) * dt : 0;
   }
+  /** The ground it covers at this tick: least x and z, greatest x and z. */
+  bounds(i: number, tick = this.now): [number, number, number, number] {
+    const { min, max } = this.placed(i, tick);
+    return [min[0], min[2], max[0], max[2]];
+  }
   moving(i: number, tick = this.now) {
-    const keys = this.def.pieces![i].keys, t = this.age(i, tick);
-    return t > 0 && keys.length > 0 && t <= keys[keys.length - 1].t;
+    const { keys, then } = this.def.pieces![i], t = this.age(i, tick), second = this.state.thens[i];
+    const { on } = this.def.pieces![i];
+    if (on !== undefined && this.moving(this.piece(on), tick)) return true;
+    if (second && tick > second) return (tick - second) * dt <= length(then?.keys);
+    return t > 0 && keys.length > 0 && t <= length(keys);
   }
   pose(i: number, tick = this.now): Pose {
     return this.placed(i, tick).pose;
   }
   /** For drawing between two ticks. */
   poseAt(i: number, tick: number): Pose {
-    return Number.isInteger(tick) ? this.pose(i, tick) : this.work(i, this.age(i, tick));
+    return Number.isInteger(tick) ? this.pose(i, tick) : this.work(i, tick);
   }
-  private work(i: number, t: number): Pose {
-    const { keys, at, yaw = 0 } = this.def.pieces![i];
-    let from = REST, to = REST;
-    for (const key of keys) {
-      from = to;
-      to = key;
-      if (key.t >= t) break;
+  private work(i: number, tick: number): Pose {
+    const { keys, then, at, yaw = 0 } = this.def.pieces![i], second = this.state.thens[i];
+    let key = track(keys, this.age(i, second ? Math.min(tick, second) : tick), REST);
+    if (second && tick > second && then) key = track(then.keys, (tick - second) * dt, key);
+    const [mx, my, mz] = key.move!, turn = rotation(...key.turn!);
+    let pose: Pose = { r: yaw ? multiply(rotation(yaw, 0, 0), turn) : turn, p: [at[0] + mx, at[1] + my, at[2] + mz] };
+    const { on, vehicle } = this.def.pieces![i];
+    if (on !== undefined) {
+      const under = this.poseAt(this.piece(on), tick);
+      pose = { r: multiply(under.r, pose.r), p: toWorld(under, pose.p) };
     }
-    const k = to.t > from.t ? EASE[to.ease ?? 'smooth'](Math.max(0, Math.min(1, (t - from.t) / (to.t - from.t)))) : 1;
-    const mix = (a: Vec3 | undefined, b: Vec3 | undefined, n: number) => (a?.[n] ?? 0) + ((b?.[n] ?? 0) - (a?.[n] ?? 0)) * k;
-    const turn = rotation(mix(from.turn, to.turn, 0), mix(from.turn, to.turn, 1), mix(from.turn, to.turn, 2));
-    return {
-      r: yaw ? multiply(rotation(yaw, 0, 0), turn) : turn,
-      p: [at[0] + mix(from.move, to.move, 0), at[1] + mix(from.move, to.move, 1), at[2] + mix(from.move, to.move, 2)],
-    };
+    const held = vehicle === undefined ? undefined : this.state.held.find((h) => h[0] === i), k = held ? Math.min(1, this.age(i, tick) / 0.7) : 1;
+    if (held && k < 1) {
+      // From where it was driving into where the story wants it.
+      const s = k * k * (3 - 2 * k), from = rotation(held[4], 0, 0), r = pose.r.map((v, n) => from[n] + (v - from[n]) * s);
+      pose = { r: upright(r), p: [0, 1, 2].map((n) => held[n + 1] + (pose.p[n] - held[n + 1]) * s) as Vec3 };
+    }
+    return pose;
   }
-  /** A replay of a few steps goes back and forth over the same ticks, so the last ones are kept. */
+  /**
+   * Where a piece is at a tick. Everybody who walks, looks or shoots asks this, every tick, for ever. So the last answer
+   * comes first: a piece at rest gives the same one until the end of the mission. Then the last few ticks, for replays.
+   */
   private placed(i: number, tick: number): Placed {
-    const { keys, blocks } = this.def.pieces![i], start = this.state.starts[i], memo = this.memo[i],
-      last = keys.length ? Math.ceil(keys[keys.length - 1].t / dt) : 0,
-      at = start ? Math.max(0, Math.min(last, tick - start)) : 0;
-    let slot = memo.find((m) => m.tick === at);
-    if (slot) return slot;
-    const pose = this.work(i, at * dt), min: Vec3 = [Infinity, Infinity, Infinity], max: Vec3 = [-Infinity, -Infinity, -Infinity];
-    const solids = blocks.map((b): Solid => {
+    const def = this.def.pieces![i], { state } = this, start = state.starts[i], second = state.thens[i], [first, then] = this.lasts[i];
+    let one = start ? (second && second < tick ? second : tick) - start : 0, two = second ? tick - second : 0;
+    one = one < 0 ? 0 : one > first ? first : one;
+    two = two < 0 ? 0 : two > then ? then : two;
+    const held = def.vehicle === undefined ? undefined : state.held.find((h) => h[0] === i), on = def.on === undefined ? null : this.placed(this.index.get(def.on)!, tick);
+    const last = this.latest[i];
+    if (last && last.one === one && last.two === two && last.held === held && last.on === on) return last;
+    const memo = this.memo[i];
+    for (let k = memo.length - 1; k >= 0; k--) {
+      const m = memo[k];
+      if (m.one === one && m.two === two && m.held === held && m.on === on) return (this.latest[i] = m);
+    }
+    const pose = this.work(i, tick), min: Vec3 = [Infinity, Infinity, Infinity], max: Vec3 = [-Infinity, -Infinity, -Infinity];
+    const solids = def.blocks.map((b): Solid => {
       const r = b.yaw || b.pitch ? multiply(pose.r, rotation(b.yaw ?? 0, b.pitch ?? 0, 0)) : pose.r, c = toWorld(pose, b.at), h = b.half;
       for (let n = 0; n < 3; n++) {
         const reach = Math.abs(r[n]) * h[0] + Math.abs(r[n + 3]) * h[1] + Math.abs(r[n + 6]) * h[2];
@@ -248,23 +352,54 @@ export class Course {
       }
       return { r, c, h, surface: b.surface ?? 'concrete' };
     });
-    slot = { tick: at, pose, solids, min, max };
     if (memo.length > 40) memo.splice(0, 20);
+    const slot: Placed = { one, two, held, on, pose, solids, min, max };
     memo.push(slot);
-    return slot;
+    return (this.latest[i] = slot);
+  }
+  /** Nearly every question in a mission is far away from all of it. This says so at once. Two are kept: this tick and the one before. */
+  private whole(tick: number): Whole {
+    const { state, now, wholes } = this;
+    for (const w of wholes) if (w.tick === tick && w.now === now && w.state === state && w.held === state.held && w.gone === state.gone.length) return w;
+    const w = wholes[0].tick === now && wholes[0].now === now ? wholes[1] : wholes[0];
+    w.tick = tick;
+    w.now = now;
+    w.state = state;
+    w.held = state.held;
+    w.gone = state.gone.length;
+    w.min[0] = w.min[1] = w.min[2] = Infinity;
+    w.max[0] = w.max[1] = w.max[2] = -Infinity;
+    for (let i = 0; i < this.count; i++) {
+      if (!this.here(i)) continue;
+      const { min, max } = this.placed(i, tick);
+      for (let n = 0; n < 3; n++) {
+        if (min[n] < w.min[n]) w.min[n] = min[n];
+        if (max[n] > w.max[n]) w.max[n] = max[n];
+      }
+    }
+    return w;
   }
   private get count() {
     return this.def.pieces?.length ?? 0;
   }
-  private here(i: number) {
-    return !this.state.gone.includes(i);
+  /** It has started, or starts at this very tick. */
+  begun(i: number, tick = this.now) {
+    const start = this.state.starts[i];
+    return start > 0 && tick >= start;
   }
+  private here(i: number) {
+    return !this.state.gone.includes(i) && ((!this.def.pieces![i].from && !this.def.pieces![i].late) || this.begun(i));
+  }
+  /** By piece, the panels of its building that it takes along. Filled in by World.install. */
+  taken: number[][] = [];
 
   /** Top of the pieces under a point, below `limit`. Sets `normal` and returns the piece in `found`. */
   found = -1;
   top(x: number, z: number, limit: number, tick = this.now) {
     let best = -Infinity;
     this.found = -1;
+    const all = this.whole(tick);
+    if (x < all.min[0] || x > all.max[0] || z < all.min[2] || z > all.max[2] || all.min[1] > limit) return best;
     for (let i = 0; i < this.count; i++) {
       if (!this.here(i)) continue;
       const { min, max, solids } = this.placed(i, tick);
@@ -303,6 +438,8 @@ export class Course {
   /** Deepest overlap of a body with any piece. `normal` then points the way out. */
   overlap(x: number, y: number, z: number, r: number, h: number) {
     let deep = 0;
+    const all = this.whole(this.now);
+    if (x + r < all.min[0] || x - r > all.max[0] || z + r < all.min[2] || z - r > all.max[2] || y + h < all.min[1] || y > all.max[1]) return deep;
     // From just above a step to the crown of the head.
     const low = Math.min(y + 0.39 + r, y + h - r), high = Math.max(low, y + h - r), n = high - low > r ? 3 : 1;
     for (let i = 0; i < this.count; i++) {
@@ -337,6 +474,8 @@ export class Course {
   ray(x: number, y: number, z: number, dx: number, dy: number, dz: number, limit: number) {
     let hit = -1;
     this.distance = limit;
+    const all = this.whole(this.now), endX = x + dx * limit, endY = y + dy * limit, endZ = z + dz * limit;
+    if ((x < all.min[0] && endX < all.min[0]) || (x > all.max[0] && endX > all.max[0]) || (z < all.min[2] && endZ < all.min[2]) || (z > all.max[2] && endZ > all.max[2]) || (y < all.min[1] && endY < all.min[1]) || (y > all.max[1] && endY > all.max[1])) return hit;
     for (let i = 0; i < this.count; i++) {
       if (!this.here(i)) continue;
       const { min, max, solids } = this.placed(i, this.now), X = x + dx * this.distance, Y = y + dy * this.distance, Z = z + dz * this.distance;
@@ -398,13 +537,20 @@ export class Course {
     const l = Math.hypot(ox, oz) || 1, length = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
     return { a, b, ox: ox / l, oz: oz / l, length, tx: (b[0] - a[0]) / length, ty: (b[1] - a[1]) / length, tz: (b[2] - a[2]) / length };
   }
+  /** Does this line begin in the air: in a vehicle, or at the end of another one? */
+  hangs(id: string) {
+    return !!this.def.pieces?.some((p) => p.aboard === id) || !!this.def.lines?.some((l) => l.next === id);
+  }
   /** Points of a line at this tick, with the distance along it at each. */
   line(i: number, tick = this.now) {
     const l = this.def.lines![i], pose = l.on === undefined ? null : this.pose(this.piece(l.on), tick);
     const points = pose ? l.points.map((p) => toWorld(pose, p)) : l.points, along = [0];
     for (let k = 1; k < points.length; k++) along.push(along[k - 1] + Math.hypot(...points[k].map((v, n) => v - points[k - 1][n])));
     let out = l.out ?? [0, 0];
-    if (pose) out = [pose.r[0] * out[0] + pose.r[6] * out[1], pose.r[2] * out[0] + pose.r[8] * out[1]];
+    if (pose && l.out) {
+      const x = pose.r[0] * out[0] + pose.r[6] * out[1], z = pose.r[2] * out[0] + pose.r[8] * out[1], d = Math.hypot(x, z) || 1;
+      out = [x / d, z / d];
+    }
     return { points, along, length: along[along.length - 1], out };
   }
 

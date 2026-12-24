@@ -191,6 +191,7 @@ export function create(): ClientModule & { film(id: string): void } {
   let score: Awaited<ReturnType<typeof loadScore>> = null;
   return {
     name: 'stage',
+    settled: () => heaving.settled,
     film(id) {
       asked = id;
     },
@@ -238,6 +239,7 @@ export function create(): ClientModule & { film(id: string): void } {
     reset,
     events(events, ctx) {
       film.events(events, ctx);
+      company.events(events);
       heaving.events(events, ctx);
       for (const e of events) {
         if (e.type === 'mission' && e.id === ctx.level?.mission.id) {

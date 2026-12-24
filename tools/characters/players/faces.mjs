@@ -7,7 +7,7 @@ import { arguments_, open } from '../../bench/page.mjs';
 
 const args = arguments_(), who = (args.who ?? 'raghav,aadin,dhruv,mohit').split(','), views = (args.views ?? 'lamp,window,profile').split(','), name = args.out ?? 'faces', folder = args.folder ?? '/tmp/players/faces', size = args.size ?? '900x1000';
 execFileSync('mkdir', ['-p', folder]);
-const session = await open({ query: `only=render,terrain,characters&play&mission=yard&hour=5.2&gear=0&character=${who[0]}&${args.query ?? 'tier=high'}`, size });
+const session = await open({ query: `only=render,terrain,characters&play&mission=yard&hour=5.2&gear=0&drs=0&character=${who[0]}&${args.query ?? 'tier=high'}`, size });
 try {
   const { page } = session;
   await page.waitForFunction(() => window.__game?.ctx.scene.getObjectByName('player:0'), null, { timeout: 60000 }).catch(() => { throw new Error(`No player appeared. The page said: ${JSON.stringify(session.errors().slice(0, 5))}`); });

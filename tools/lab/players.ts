@@ -6,7 +6,7 @@ import { actOf, goalOf, placesAhead } from '../../src/lab/adapter.ts';
 import { newMotion, stepMovement } from '../../src/shared/movement.ts';
 import type { PlayerState } from '../../src/shared/types.ts';
 import { WEAPON_STATS } from '../../src/shared/weapons.ts';
-import { route } from './route.ts';
+import { courseState, route } from './route.ts';
 
 const DEATH = ANIMS.indexOf('death'), DOG = UNITS.indexOf('dog');
 export const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
@@ -52,6 +52,7 @@ export class Body {
   private detourUntil = 0;
   private planned = -999;
   private patience = 75;
+  private course = '';
   private to: Vec3 | null = null;
   private busy = 0;
   private slot = 0;
@@ -85,11 +86,14 @@ export class Body {
     const p = s.players[i].position, t = s.tick, left = Math.hypot(flat(p, to), Math.max(0, Math.abs(p[1] - to[1]) - 1.5));
     if (left < near) return left;
     const moved = !this.to || Math.hypot(this.to[0] - to[0], this.to[1] - to[1], this.to[2] - to[2]) > 3, lost = t - this.since > 75 && t - this.planned > this.patience;
-    if (moved || lost || t < this.planned || (this.at >= this.points.length && t - this.planned > this.patience)) {
+    // Something fell into the way, or opened one. Everybody can see that.
+    const course = courseState(this.w), changed = course !== this.course;
+    if (changed) this.patience = 75;
+    if (moved || lost || changed || t < this.planned || (this.at >= this.points.length && t - this.planned > this.patience)) {
       const found = route(this.w, p, to, near, 25_000);
       // No way through: thinking again at once gives the same answer. Try with the legs for a while.
       this.patience = found.reached ? 75 : Math.min(600, this.patience * 2);
-      this.points = found.points; this.at = 1; this.planned = t; this.to = [...to];
+      this.points = found.points; this.at = 1; this.planned = t; this.to = [...to]; this.course = course;
     }
     while (this.at < this.points.length && flat(p, this.points[this.at]) < 0.42 && Math.abs(p[1] - this.points[this.at][1]) < 1.6) this.at++;
     let next = this.points[Math.min(this.at, this.points.length - 1)] ?? to;

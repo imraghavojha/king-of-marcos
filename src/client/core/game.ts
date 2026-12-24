@@ -4,6 +4,7 @@ import { ANIMS, TICK_DT } from '../../shared/constants.ts';
 import { toWorld } from '../../shared/course.ts';
 import { eyeHeight, flatWorld } from '../../shared/movement.ts';
 import { Button, type SimEvent, type Transport, type Vec3 } from '../../shared/types.ts';
+import { cleanHabits, habitsTold } from '../../shared/habits.ts';
 import { record } from '../../../content/missions/campaign.ts';
 import { filterLocalEchoes, predictLocalShot } from '../combat/prediction.ts';
 import { endScreen, pauseScreen, titleCard } from '../ui/menu.ts';
@@ -20,6 +21,8 @@ import { DrivePredictor, Predictor, Stepper } from './predict.ts';
 import { after, finish, keep, save } from './save.ts';
 import { pickTier, settings } from './settings.ts';
 import { render } from '../render/api.ts';
+import { standIn } from '../lean/stand-in.ts';
+import { wantsLean } from '../lean/wanted.ts';
 import { soloTransport, type SoloTransport } from './solo.ts';
 import { connect, lastRoom, NetError, type NetTransport } from './transport.ts';
 
@@ -42,15 +45,15 @@ export async function run(params: URLSearchParams) {
   try { await start(); } catch (error) { console.error(error); if (!card) throw error; card.fail(explain(error)); }
 
   async function start() {
-    const requested = pickTier(params.get('tier'));
-    const renderer = new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL: params.has('webgl') });
+    const requested = pickTier(params.get('tier') ?? (wantsLean(params) ? 'low' : null));
+    const renderer = wantsLean(params) ? standIn(canvas) : new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL: params.has('webgl') });
     const [assets] = await Promise.all([openAssets(requested, params), renderer.init()]);
     const tier = 'tier' in assets ? assets.tier : requested;
 
     let net: NetTransport | null = null, solo: SoloTransport | null = null;
     if (online) {
       const room = lastRoom(), code = params.get('join') ?? undefined, server = params.get('server') ?? undefined;
-      net = await connect({ url: server, code, mission: params.get('host') ?? undefined, difficulty: save.difficulty, character: save.character, name: save.name, token: room && room.code === code ? room.token : undefined });
+      net = await connect({ url: server, code, mission: params.get('host') ?? undefined, difficulty: save.difficulty, character: save.character, name: save.name, habits: cleanHabits(save.habits), token: room && room.code === code ? room.token : undefined });
       missionId = net.mission;
       // From here a reload comes back to the same place in the same room.
       history.replaceState(null, '', `?${new URLSearchParams({ join: net.code, ...(server && { server }) })}`);
@@ -76,7 +79,7 @@ export async function run(params: URLSearchParams) {
     void loading.catch(() => {});
     const level = playing ? await loadLevel(missionId, assets, lab ? lab.campaign : net ? undefined : save.campaign) : null;
     if (!net) {
-      const config = { mission: playing ? missionId : 'none', difficulty: save.difficulty, campaign: save.campaign, seed: Number(params.get('seed') ?? 1), players: [{ id: 0, character: save.character, name: '' }] };
+      const config = { mission: playing ? missionId : 'none', difficulty: save.difficulty, campaign: save.campaign, seed: Number(params.get('seed') ?? 1), players: [{ id: 0, character: save.character, name: '', habits: cleanHabits(save.habits) }] };
       solo = lab ? await lab.transport(config, level) : await soloTransport(config, level);
     }
     const transport: Transport = net ?? solo!;
@@ -156,7 +159,7 @@ export async function run(params: URLSearchParams) {
       let yaw = view.yaw, pitch = view.pitch, moveX = still ? 0 : input.moveX * pace, moveY = still ? 0 : input.moveY * pace;
       if (me && ctx.local) {
         const eye: Vec3 = [me.position[0], me.position[1] + eyeHeight(me) - 0.09, me.position[2]];
-        const aim = aimPoint(level?.world ?? null, ctx.snapshot?.soldiers, DEATH, view.position, direction(view.yaw, view.pitch), eye);
+        const aim = aimPoint(level?.world ?? null, ctx.snapshot?.soldiers, DEATH, view.position, direction(view.yaw, view.pitch - view.tip), eye);
         ctx.local.aim = aim;
         if (me.vehicle === null) {
           [yaw, pitch] = anglesTo(eye, aim);
@@ -185,15 +188,27 @@ export async function run(params: URLSearchParams) {
       setTimeout(show, 2500);
     }
 
+    /** Somebody is put where it happens. One closing of the eyes hides the jump. */
+    function blink() {
+      const lid = document.createElement('div');
+      lid.style.cssText = 'position:absolute;inset:0;background:#000;pointer-events:none';
+      ui.prepend(lid);
+      lid.animate([{ opacity: 1 }, { opacity: 1, offset: 0.3 }, { opacity: 0 }], 500).finished.finally(() => lid.remove());
+    }
+
     function react(events: SimEvent[]) {
       if (level) applyDamage(level.world, events);
       const me = predictor.current;
       for (const e of events) {
         if (e.type === 'shot' && e.shooter === transport.playerId) view.shot(e.weapon, me?.aiming ?? false);
+        else if (e.type === 'brought' && e.player === transport.playerId) { view.yaw = e.yaw; view.pitch = 0; blink(); }
         else if (e.type === 'playerHurt' && e.player === transport.playerId) view.shake(Math.min(0.6, 0.15 + e.amount / 60));
         else if (e.type === 'explosion' && me) view.shake(Math.max(0, 0.9 - Math.hypot(...e.position.map((v, i) => v - me.position[i])) / (e.radius * 5)));
         else if (e.type === 'pickup' && e.player === transport.playerId && !guns.includes(e.weapon)) { guns.push(e.weapon); input.slots = guns.length; }
         else if (e.type === 'mission') {
+          // Told once, when the mission is over, for each player his own.
+          const habits = testing || lab ? undefined : habitsTold(e.phase, net?.playerId ?? 0);
+          if (habits) keep({ habits });
           choices.push({ signal: e.phase, tick: ctx.snapshot?.tick ?? 0 });
           if (e.phase === 'complete' && !over && !testing) complete();
         }
@@ -205,7 +220,7 @@ export async function run(params: URLSearchParams) {
       const e = ctx.environment, left = hour - e.hour;
       if (!lit || Math.abs(left) > 1.5) { e.hour = hour; lit = true; } else e.hour += Math.sign(left) * Math.min(Math.abs(left), dt * 0.012);
     };
-    let last = performance.now(), wasSwapping = false, warmFrames = 0, warm = false;
+    let last = performance.now(), wasSwapping = false, warmFrames = 0, warmFrom = 0, warm = false;
     let warmed!: () => void;
     const firstView = new Promise<void>((resolve) => { warmed = resolve; });
     document.addEventListener('visibilitychange', () => { last = performance.now(); });
@@ -249,6 +264,7 @@ export async function run(params: URLSearchParams) {
         }
         const course = level?.world.course, gaze = course?.state.gaze;
         view.guide = gaze ? { at: gaze.on ? toWorld(course!.pose(course!.piece(gaze.on)), gaze.at) : gaze.at, pull: gaze.pull ?? 0.5, wider: gaze.wider ?? 0, back: gaze.back ?? 0 } : null;
+        view.army = ctx.snapshot?.soldiers ?? null;
         view.update(dt, me, position, level?.world ?? null, ctx.camera, me.vehicle === null ? null : ctx.snapshot?.vehicles.find((v) => v.id === me.vehicle)?.kind);
         const local = (ctx.local ??= { state: me, position, yaw: 0, pitch: 0, aim: [0, 0, 0], zoom: 0, shoulder: 1, shake: (n) => view.shake(n) });
         local.state = me; local.position = position; local.yaw = view.yaw; local.pitch = view.pitch; local.zoom = view.zoom; local.shoulder = view.shoulder;
@@ -265,7 +281,7 @@ export async function run(params: URLSearchParams) {
       lab?.drawn(real * 1000, performance.now() - now);
       if (waiting && !warm && warmFrames < 36) card?.progress(0.9 + 0.09 * warmFrames / 36);
       // Long enough to compile what is in view, and then as long as the surroundings take. A stuck loader must not lock the door.
-      if (waiting && !warm && ctx.local && ++warmFrames >= 36 && (warmFrames > 1500 || modules.every((module) => {
+      if (waiting && !warm && ctx.local && ++warmFrames >= 36 && (now - (warmFrom ||= now) > 180_000 || modules.every((module) => {
         const settled = module.settled;
         return typeof settled === 'function' ? settled.call(module, ctx) : settled ?? true;
       }))) { warm = true; warmed(); }
