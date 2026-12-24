@@ -47,7 +47,7 @@ function lastOne(): SetPiece {
 export const zero = opening('Home Court', [
   take(3.9, { from: court(-9.4, 3, -3), to: court(-8.7, 3.2, -2.7), look: hung([-2.6, 0.2, 0]), lens: 27, hand: 0.2 }),
   // From the floor between the pens, and slowly away from it.
-  take(4.5, { from: court(0.15, 0.6, 11.4), to: court(0.15, 0.62, 13.2), look: court(0, 4.1, 2), lens: 50, hand: 0.3 }),
+  take(4.5, { from: court(0.15, 0.6, 12.9), to: court(0.15, 0.62, 14.7), look: court(0, 4, 2), lens: 52, hand: 0.3 }),
   take(3.8, { from: [start[0] + 5.4, start[1] + 1.9, start[2] + 0.9], to: [start[0] + 3.5, start[1] + 1.8, start[2] + 0.5], look: [start[0] - 12, start[1] + 1.4, start[2]], lens: 42, hand: 0.7 }),
 ], {
   facing: YAW, grade: { stops: -0.2, saturation: 0.72, contrast: 1.12, vignette: 0.4 },

@@ -18,7 +18,7 @@ Five acts, one building. The acts are in `index.ts`, what the eight people do in
 
 **The reversal.** They came in to get people out. The crowd comes home, there is no other house, and the prison is the fortress. The second one is small: the horn that ends every game here is the one that sends them home.
 
-**Ways that work.** In by the front, the loading dock, the north gate, or the pool and the weight room, with or without a shot. A shot empties half the table and brings the yard round the house. To the bridge by either stand. In the dark: wait, or keep the court clear so that the student can go down, or lean on it, or let the stands out when they are close. In the middle of any act one can walk out and come back, nobody ends anything by it.
+**Ways that work.** In by the front, the loading dock, the north gate, or the pool and the weight room, with or without a shot. A shot empties half the table and brings the yard round the house. To the bridge by either stand. In the dark: wait, or keep the court clear so that the student can go down, or lean on it, or let the stands out when they are close. In the middle of any act one can walk out and come back, nobody ends anything by it. Whoever lies on one spot for forty seconds more than sixty metres from the hall is put back at the star: there are ditches out there.
 
 **With two, three, four.** Other doors at the same time and other men (climbers and penitents from two on, crossbows behind a shield from three, a hook from four), three more men round the house for each of them after a shot, two more at each pen. Never more health, nothing needs two hands at once. What falls to them by itself: one at the breaker, one at the motor of the stands, one who listens, one near the table.
 
