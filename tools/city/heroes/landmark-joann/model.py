@@ -212,9 +212,11 @@ O = lambda at, w=2.6, high=2.7: {"at": at, "wide": w, "high": high, "leaf": None
 BLK = Looks(BLOCKW, None, None, "paint#57534c@0.1", OAK, "paint#4b4a48@0.1")
 BANDS = {0: "paint#c08f38@0.2", 1: "paint#8c3b30@0.2", 2: "paint#3b6d70@0.2", 3: "paint#66753c@0.2"}  # the corridors of each storey are painted to the hip in its own colour
 BANDED = {"cn": 1, "cs": 0, "sp": 1, "hb": 0, "wva": 1, "wvb": 0, "wvc": 1, "wvd": 0, "wha": 0, "whb": 1, "whc": 0, "whd": 1, "sn": 1, "so": 0, "yw": 1}; NUMBERED = []
+BANDLOOK = {k: Looks(WALL, c, "paint#3a3835@0.1", "paint#57534c@0.1", OAK, None, 1.15) for k, c in BANDS.items()}
+for q in BANDLOOK.values(): q.base = None
 def P(name, a, z, k, doors=(), F=E, thick=0.18, top=None, **more):
     key = "".join(c for c in name if not c.isdigit()); side = {"n0b": 1, "n0c": 1}.get(name, BANDED.get(key)); side = None if name[:3] in ("sp2", "sp3") and F is S else side
-    if side is not None: more = {"looks": Looks(WALL, BANDS[k], "paint#3a3835@0.1", "paint#57534c@0.1", OAK, "paint#4b4a48@0.1", 1.15), "dado": (side == 0, side == 1), **more}; NUMBERED.append((F(*a), F(*z), k, doors, 1 if side == 0 else -1))
+    if side is not None: more = {"looks": BANDLOOK[k], "dado": (side == 0, side == 1), **more}; NUMBERED.append((F(*a), F(*z), k, doors, 1 if side == 0 else -1))
     return b.partition(name, F(*a), F(*z), L[k], top or LV[k + 1] - (0.35 if k == 3 else 0.3), k, doors, thick=thick, **{"step": 4.6, **more})
 def Bk(name, a, z, k, doors=(), F=E, **more): return P(name, a, z, k, doors, F, thick=0.3, build="block", looks=BLK, **more)
 def glasswall(name, a, z, k, F=E, top=2.7, skip=(), sill=0.0, pitch=2.6):
@@ -234,8 +236,8 @@ for k in range(4):
     P(f"sp{k}", (SX, line(SX) + 0.2), (SX, CS), k, [D_(4.6), D_(14.0)]); P(f"hb{k}", (HE, -23.6), (HE, CS), k, {0: [O(4.0, 2.6, 2.8), D_(13.6)], 1: [O(3.6, 3.0, 3.0), O(14.4, 2.2, 2.6)], 2: [D_(3.4, "open", wide=1.4), D_(13.0)], 3: [D_(2.8), D_(9.0), D_(14.6)]}[k])
     P(f"ce{k}", (HE, CS), (44.8, CS), k, {0: [D_(3.0), D_(11.2)], 1: [O(6.0, 2.4, 2.7)], 2: [D_(8.0)], 3: [D_(3.0), D_(11.0)]}[k])
     # Block walls that carry what stands above.
-    if k < 3: Bk(f"bs{k}", (S5[0] + 0.3, S5[1] + 0.02), (SX, line(SX)), k, {0: [D_(9.0), D_(17.0)], 1: [D_(8.0)], 2: [D_(4.6), D_(16.0)]}[k]); Bk(f"bsp{k}", (SX, line(SX)), (20.4, line(20.4)), k, [O(1.35, 1.9, 2.4)])
-    else: P("bs3", T2, (SX, line(SX)), 3); P("bsp3", (SX, line(SX)), (20.4, line(20.4)), 3, [O(1.35, 1.9, 2.4)])
+    if k < 3: Bk(f"bs{k}", (S5[0] - 0.02, S5[1] + 0.12), (SX, line(SX)), k, {0: [D_(9.0), D_(17.0)], 1: [D_(8.0)], 2: [D_(4.6), D_(16.0)]}[k]); Bk(f"bsp{k}", (SX, line(SX)), (20.4, line(20.4)), k, [O(1.35, 1.9, 2.4)])
+    else: P("bs3", (S5[0] + 0.02, S5[1] + 0.12), (SX, line(SX)), 3); P("bsp3", (SX, line(SX)), (20.4, line(20.4)), 3, [O(1.35, 1.9, 2.4)])
     if k < 2:
         Bk(f"bw{k}", (-6.5, -25.4), (-6.5, 17.2), k, [D_(6.0), O(21.9, 2.6, 2.7), D_(33.0)] if k == 0 else [D_(6.0), O(21.9, 2.6, 2.7), D_(30.0)]); Bk(f"bn{k}", (-6.35, 17.425), (12.0, 17.425), k, [O(5.0, 2.6, 2.8), D_(14.6)] if k == 0 else [D_(5.0), D_(14.6)]); Bk(f"bm{k}", (-6.6, 17.6), (-6.6, 32.0), k, [O(4.0, 3.0, 3.0), D_(11.0)] if k == 0 else [D_(4.0), D_(11.0)])
 # South block: a corridor across it, two big rooms beyond, small ones toward the main block, the lifts.

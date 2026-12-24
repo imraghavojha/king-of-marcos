@@ -1272,8 +1272,8 @@
     1.92
    ],
    "color": "#fff1dc",
-   "candela": 900,
-   "radius": 11,
+   "candela": 1700,
+   "radius": 13,
    "circuit": "level4"
   },
   {
@@ -1283,8 +1283,8 @@
     -3.62
    ],
    "color": "#fff1dc",
-   "candela": 900,
-   "radius": 11,
+   "candela": 1700,
+   "radius": 13,
    "circuit": "level4"
   },
   {
@@ -1294,8 +1294,8 @@
     14.97
    ],
    "color": "#fff1dc",
-   "candela": 900,
-   "radius": 11,
+   "candela": 1700,
+   "radius": 13,
    "circuit": "level4"
   },
   {
@@ -1305,8 +1305,8 @@
     9.43
    ],
    "color": "#fff1dc",
-   "candela": 900,
-   "radius": 11,
+   "candela": 1700,
+   "radius": 13,
    "circuit": "level4"
   },
   {
@@ -1770,6 +1770,61 @@
    "candela": 420,
    "radius": 8,
    "circuit": "stairs"
+  },
+  {
+   "position": [
+    -819.11,
+    19.1,
+    9.1
+   ],
+   "color": "#ffd9a0",
+   "candela": 900,
+   "radius": 11,
+   "circuit": "occupied"
+  },
+  {
+   "position": [
+    -848.27,
+    20.04,
+    6.09
+   ],
+   "color": "#fff1dc",
+   "candela": 260,
+   "radius": 8,
+   "circuit": "scriptorium"
+  },
+  {
+   "position": [
+    -844.77,
+    20.04,
+    3.26
+   ],
+   "color": "#fff1dc",
+   "candela": 260,
+   "radius": 8,
+   "circuit": "scriptorium"
+  },
+  {
+   "position": [
+    -847.32,
+    18.5,
+    4.16
+   ],
+   "color": "#ffbe72",
+   "candela": 520,
+   "radius": 7,
+   "circuit": "occupied"
+  },
+  {
+   "position": [
+    -845.6,
+    18.4,
+    4.7
+   ],
+   "color": "#ffa850",
+   "candela": 160,
+   "radius": 4,
+   "circuit": "occupied"
   }
  ]
 }

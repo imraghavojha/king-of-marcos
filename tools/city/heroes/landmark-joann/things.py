@@ -45,10 +45,12 @@ def loft(m, at, rings, mat, n=8, turn=0.0):
         ox, oy = o if o else (0, 0); ring = []
         for i in range(n): t = 2 * math.pi * i / n; x, y = ox + a * math.cos(t), oy + e * math.sin(t); nx, ny = math.cos(t) / max(a, 0.01), math.sin(t) / max(e, 0.01); l = math.hypot(nx, ny); ring.append(((at[0] + x * c - y * s_, at[1] + x * s_ + y * c, at[2] + z), ((nx * c - ny * s_) / l, (nx * s_ + ny * c) / l, 0)))
         R_.append(ring)
+    tilt = [max(-2, min(2, (a[1] - e[1]) / max(abs(e[0] - a[0]), 0.02))) for a, e in zip(rings, rings[1:])]; lean = [tilt[0], *[(a + e) / 2 if abs(a - e) < 2.2 else None for a, e in zip(tilt, tilt[1:])], tilt[-1]]  # soft over a gentle bend, crisp over an edge
     for i, (r0, r1) in enumerate(zip(R_, R_[1:])):
+        lo, hi = lean[i] if lean[i] is not None else tilt[i], lean[i + 1] if lean[i + 1] is not None else tilt[i]
         for j in range(n):
-            e = (j + 1) % n; q = (r0[j], r0[e], r1[e], r1[j]); slope = (rings[i][1] - rings[i + 1][1]) / max(abs(rings[i + 1][0] - rings[i][0]), 0.02); slope = max(-2, min(2, slope)); nn = (r0[j][1][0] + r0[e][1][0], r0[j][1][1] + r0[e][1][1], 2 * slope)
-            m.face([p for p, _ in q], mat, nn, [(v[0], v[1], slope) for _, v in q])
+            e = (j + 1) % n; nn = (r0[j][1][0] + r0[e][1][0], r0[j][1][1] + r0[e][1][1], 2 * tilt[i])
+            m.face([r0[j][0], r0[e][0], r1[e][0], r1[j][0]], mat, nn, [(v[0] / math.hypot(1, q), v[1] / math.hypot(1, q), q / math.hypot(1, q)) for (_, v), q in ((r0[j], lo), (r0[e], lo), (r1[e], hi), (r1[j], hi))])
 def slab(m, F, u, v, z, w, d, t, mat, skip="z-"): F.box(m, (u - w / 2, v - d / 2, z), (u + w / 2, v + d / 2, z + t), mat, skip)
 
 
@@ -127,7 +129,7 @@ def table_still(m, z, w=1.6):
     for x, y, mat in ((0.02, -0.14, HUES[1]), (0.14, -0.2, HUES[0]), (-0.14, -0.2, HUES[7])): loft(m, (x, y, z), [(0, 0.02, 0.02), (0.035, 0.05, 0.05), (0.08, 0.03, 0.03)], mat, 6)
 def clutter(m, w, d, z, kind, r=rn, n=None):
     """What lies on a bench, by trade."""
-    for i in range(n or max(2, int(w * d * 1.5))):
+    for i in range(n or max(2, int(w * d * 1.2))):
         x, y = r.uniform(-w / 2 + 0.15, w / 2 - 0.15), r.uniform(-d / 2 + 0.12, d / 2 - 0.12)
         if kind == "paper": a, e = 0.21, 0.3; m.box((x - a / 2, y - e / 2, z), (x + a / 2, y + e / 2, z + r.choice((0.004, 0.02, 0.06))), r.choice((PAPER, PAPER, KRAFT, HUES[4])), "z-")
         elif kind == "pots": q = r.uniform(0.05, 0.1); loft(m, (x, y, z), [(0, q * 0.6, q * 0.6), (q * 1.3, q, q), (q * 2.2, q * 0.7, q * 0.7)], r.choice((CLAYR, CLAYW, BISQUE)), 6); m.face([(x + q * 0.7 * math.cos(t * 1.047), y + q * 0.7 * math.sin(t * 1.047), z + q * 2.1) for t in range(6)], "paint#4a3428@0.3", (0, 0, 1))
@@ -157,9 +159,9 @@ def rack(F, u, v, k, face, long=2.4, deep=0.5, high=2.1, rows=4, kind="pots", se
                 if rn.random() < 0.18: x += 0.3; continue
                 if kind == "pots": hh_ = rn.uniform(0.14, min(0.34, gap - 0.08)); mat = rn.choice((CLAYR, BISQUE, CLAYW, HUES[2], HUES[4], HUES[8])); loft(m, (x, y, z), [(0, q * 0.7, q * 0.7), (hh_ * 0.5, q, q), (hh_, q * rn.uniform(0.4, 1.0), q * 0.6)], mat, 5); x += 2 * q + 0.17
                 elif kind == "jars": hh_ = rn.uniform(0.13, 0.24); w_ = rn.choice((0.12, 0.12, 0.26)); m.box((x - 0.06, y - 0.06, z), (x - 0.06 + w_, y + 0.06, z + hh_), rn.choice(HUES), near + (" x-" if x > 0 else " x+")); x += w_ + 0.07
-                elif kind == "paper": hh_ = rn.uniform(0.05, gap - 0.12); m.box((x - 0.12, -d / 2 + 0.05, z), (x + 0.4, d / 2 - 0.05, z + hh_), rn.choice((PAPER, PAPER, KRAFT, "paint#c9cfd0@0.1", HUES[4])), near); x += 0.6
+                elif kind == "paper": hh_ = rn.uniform(0.05, gap - 0.12); m.box((x - 0.12, -d / 2 + 0.05, z), (x + 0.5, d / 2 - 0.05, z + hh_), rn.choice((PAPER, PAPER, KRAFT, "paint#c9cfd0@0.1", HUES[4])), near); x += 0.72
                 elif kind == "casts": bust(m, (x + 0.04, 0, z), 0.62, 0, PLASTER); x += 0.44
-                elif kind == "canvases": hh_ = rn.uniform(0.5, 0.9) * (gap - 0.05); m.box((x - 0.016, -d / 2 + 0.03, z), (x + 0.016, d / 2 - 0.05, z + hh_), rn.choice(HUES), near + (" x-" if x > 0 else " x+")); x += 0.14
+                elif kind == "canvases": hh_ = rn.uniform(0.5, 0.9) * (gap - 0.05); m.box((x - 0.022, -d / 2 + 0.03, z), (x + 0.022, d / 2 - 0.05, z + hh_), rn.choice(HUES), near + (" x-" if x > 0 else " x+")); x += 0.21
                 else: hh_ = rn.uniform(0.14, 0.32); m.box((x - 0.13, -d / 2 + 0.05, z), (x + 0.15, d / 2 - 0.04, z + min(hh_, gap - 0.08)), rn.choice((KRAFT, KRAFT, "paint#8a8d8e@0.2", HUES[2], HUES[3])), near); x += 0.36
     return ob("rack", F, u, v, k, long, deep, high, draw, turn, set_, build)
 def bust(m, at, size, turn, mat):
@@ -167,7 +169,7 @@ def bust(m, at, size, turn, mat):
     f = lambda q: [(z * size, a * size, e * size, x * size, y * size) for z, a, e, x, y in q]; loft(m, at, f([(0, 0.13, 0.11, 0, 0), (0.14, 0.25, 0.14, 0, 0), (0.28, 0.24, 0.12, 0, 0), (0.33, 0.08, 0.075, 0, 0.01), (0.4, 0.07, 0.07, 0, 0.015), (0.44, 0.09, 0.11, 0, 0.03), (0.54, 0.1, 0.125, 0, 0.02), (0.64, 0.07, 0.09, 0, 0), (0.67, 0.01, 0.01, 0, 0)]), mat, 6, turn)
 def figure(m, at, turn, pose=0, mat=PLASTER, size=1.0, helmet=False):
     """A cast after the antique, a little over life size on its own small base. In the dark it is a person."""
-    f = lab.Frame(at[0], at[1], turn); z = at[2]; P_ = lambda x, y, h_: (*f(x * size, y * size), z + h_ * size); limb = lambda a, e, r0, r1: m.tube(P_(*a), P_(*e), r0 * size, mat, 6, r1 * size, caps=False)
+    f = lab.Frame(at[0], at[1], turn); z = at[2]; P_ = lambda x, y, h_: (*f(x * size, y * size), z + h_ * size); limb = lambda a, e, r0, r1: m.tube(P_(*a), P_(*e), r0 * size, mat, 5, r1 * size, caps=False)
     if pose == 3: loft(m, (*f(0, 0), z), [(q * size, a * size, e * size, x * size, y * size) for q, a, e, x, y in ((0, 0.27, 0.22, 0, 0), (0.35, 0.22, 0.18, 0.01, 0), (0.75, 0.2, 0.17, 0.02, 0.02), (1.0, 0.19, 0.14, 0.03, 0))], mat, 8, turn)
     else:
         for o, k_ in ((-1, 0.0), (1, 0.12)): limb((o * 0.09, 0, 0.95), (o * 0.12, k_, 0.5), 0.1, 0.062); limb((o * 0.12, k_, 0.52), (o * 0.13, k_ * 0.4, 0.06), 0.065, 0.045); f.box(m, ((o * 0.13 - 0.05) * size, (k_ * 0.4 - 0.06) * size, z), ((o * 0.13 + 0.05) * size, (k_ * 0.4 + 0.18) * size, z + 0.08 * size), mat, "z-")

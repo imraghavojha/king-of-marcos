@@ -51,11 +51,11 @@ def etching(m, w, d, hh):
 ob("etching", E, 2.2, -9.2, 0, 1.4, 2.4, 1.45, etching, build="metalSheet"); ob("etching", E, 2.2, -12.9, 0, 1.4, 2.2, 1.45, etching, build="metalSheet")
 for x in along(6, 6.0, 15.4): cabinet(E, x, -14.3, 0, "v+", 1.3, 0.6, 1.1, "planks#6f4f33@0.4", 9)
 for y in (-13.2, -7.6): cabinet(E, 17.35, y, 0, "u-", 1.4, 0.6, 1.1, "planks#6f4f33@0.4", 9)
-bench(E, 13.4, -10.2, 0, 2.6, 1.2, "paper", over="granite#4a4a4a@0.2"); bench(E, 13.4, -7.6, 0, 2.2, 0.9, "cans"); rack(E, 0.0, -5.7, 0, "v-", 2.2, 0.5, 2.0, 7, "paper"); sink(E, -1.5, -11.2, 0, "u+", 2.4)
+bench(E, 13.4, -10.2, 0, 2.6, 1.2, "paper", over="granite#4a4a4a@0.2"); bench(E, 13.4, -7.6, 0, 2.2, 0.9, "cans"); rack(E, 0.0, -5.7, 0, "v-", 2.2, 0.5, 2.0, 5, "paper"); sink(E, -1.5, -11.2, 0, "u+", 2.4)
 lines(E, 0, -14.6, 16, -5.4, 0, None, 2, 950, 9)
 # Paper store: racks of sheets, screens, the cutter.
-for x in (-0.6, 2.4, 12.6, 15.6): rack(E, x, -15.55, 0, "v-", 2.6, 0.6, 2.3, 6, "paper")
-for x in (3.6, 7.6, 11.6): rack(E, x, -19.8, 0, "v-", 3.0, 0.7, 2.0, 6, "paper" if x != 7.6 else "canvases")
+for x in (-0.6, 2.4, 12.6, 15.6): rack(E, x, -15.55, 0, "v-", 2.6, 0.6, 2.3, 5, "paper")
+for x in (3.6, 7.6, 11.6): rack(E, x, -19.8, 0, "v-", 3.0, 0.7, 2.0, 5, "paper" if x != 7.6 else "canvases")
 ob("cutter", E, 14.8, -19.6, 0, 1.5, 1.4, 1.35, lambda m, w, d, hh: (m.box((-w / 2, -d / 2, -hh / 2), (w / 2, d / 2, 0.15), ENAMEL, "z-"), m.box((-w / 2, 0.0, 0.15), (w / 2, 0.3, hh / 2), ENAMEL), m.box((-w / 2 + 0.05, -0.03, 0.25), (w / 2 - 0.05, 0, 0.42), ZINC), m.box((-0.35, -d / 2 + 0.1, 0.15), (0.35, -0.05, 0.35), PAPER, "z-")), build="metalSheet")
 for x in (0.4, 5.6, 14.0): bench(E, x, -23.0, 0, 2.4, 1.0, "paper")
 lines(E, 0, -24, 16.4, -15.4, 0, None, 2, 800, 9)
@@ -88,11 +88,11 @@ kit.light((3.2, 26.6, 1.5), "#ff8a40", 420, 7, "kiln")
 for i, (x, y) in enumerate(((-5.4, 23.8), (-5.4, 25.4), (-5.4, 30.4), (10.8, 28.6), (10.8, 30.2))): ob("ekiln", E, x, y, 0, 1.0, 1.0, 1.0, lambda m, w, d, hh: (loft(m, (0, 0, -hh / 2), [(0.12, 0.46, 0.46), (hh - 0.1, 0.46, 0.46), (hh, 0.4, 0.4), (hh + 0.01, 0.05, 0.05)], ZINC, 10), m.box((0.4, -0.14, -0.2), (0.56, 0.14, 0.15), "paint#1b1c1e@0.1")), build="metalSheet")
 def cart(F, u, v, k, turn=0.0, kind=BISQUE):
     def draw(m, w, d, hh):
-        for z in (-hh / 2 + 0.2, 0, hh / 2 - 0.4): m.box((-w / 2, -d / 2, z), (w / 2, d / 2, z + 0.03), IRON); [loft(m, (x, rn.uniform(-0.08, 0.08), z + 0.03), [(0, 0.06, 0.06), (0.12, q, q), (0.26, q * 0.6, q * 0.6)], rn.choice((kind, kind, CLAYR, HUES[8])), 6) for x in along(4, -w / 2 + 0.05, w / 2 - 0.05) for q in (rn.uniform(0.08, 0.13),)]
+        for z in (-hh / 2 + 0.2, 0, hh / 2 - 0.4): m.box((-w / 2, -d / 2, z), (w / 2, d / 2, z + 0.03), IRON); [loft(m, (x, rn.uniform(-0.08, 0.08), z + 0.03), [(0, 0.06, 0.06), (0.12, q, q), (0.26, q * 0.6, q * 0.6)], rn.choice((kind, kind, CLAYR, HUES[8])), 5) for x in along(4, -w / 2 + 0.05, w / 2 - 0.05) for q in (rn.uniform(0.08, 0.13),)]
         for x in (-w / 2, w / 2): [m.box((x - 0.015, y - 0.015, -hh / 2), (x + 0.015, y + 0.015, hh / 2), IRON, "z-") for y in (-d / 2, d / 2)]
     ob("cart", F, u, v, k, 1.3, 0.6, 1.5, draw, turn, build="metalSheet")
 for x, y, t in ((1.4, 24.6, 0), (4.8, 24.4, 0.1), (8.4, 24.8, 0), (-2.8, 20.4, 0)): cart(E, x, y, 0, t)
-rack(E, 0.6, 18.0, 0, "v+", 2.4, 0.5, 2.0, 5, "pots"); rack(E, 5.4, 18.0, 0, "v+", 2.4, 0.5, 2.0, 4, "pots"); bench(E, 6.6, 21.0, 0, 3.0, 1.2, "pots"); lines(E, -5, 18.4, 10.6, 27, 0, None, 1, 900, 10); lines(E, -5, 26.6, 10.6, 33, 0, None, 1, 700, 9, light=False)
+rack(E, 0.6, 18.0, 0, "v+", 2.4, 0.5, 2.0, 4, "pots"); rack(E, 5.4, 18.0, 0, "v+", 2.4, 0.5, 2.0, 4, "pots"); bench(E, 6.6, 21.0, 0, 3.0, 1.2, "pots"); lines(E, -5, 18.4, 10.6, 27, 0, None, 1, 900, 10); lines(E, -5, 26.6, 10.6, 33, 0, None, 1, 700, 9, light=False)
 
 # Clay studio: twelve wheels, wedging tables, shelves of pots; slip room and glaze behind.
 def wheel(m, w, d, hh): m.box((-w / 2, -d / 2, -hh / 2 + 0.12), (w / 2, d / 2, hh / 2 - 0.14), "paint#6b7f86@0.4", "z-"); m.box((-w / 2 - 0.03, -d / 2 - 0.03, hh / 2 - 0.14), (w / 2 + 0.03, d / 2 + 0.03, hh / 2 - 0.08), "paint#c7c0b0@0.4", "z-"); m.lathe([(0.0, hh / 2 - 0.02), (0.17, hh / 2 - 0.02), (0.17, hh / 2 - 0.06)], (0, 0, 0), ZINC, 10); q = rn.uniform(0.06, 0.12); loft(m, (0, 0, hh / 2 - 0.02), [(0, q * 0.8, q * 0.8), (q, q, q), (q * rn.uniform(1.4, 2.6), q * 0.7, q * 0.7)], CLAYW, 8)
@@ -100,15 +100,15 @@ for x in along(4, -36.4, -27.6):
     for y in (1.6, 5.4, 9.2):
         if ob("wheel", E, x, y, 0, 0.75, 0.65, 0.58, wheel, build="metalSheet"): fits(E, x, y - 0.75, 0.35, 0.35, 0) and stool(E, x, y - 0.75, 0, 0.45)
 bench(E, -25.0, 3.2, 0, 1.1, 3.0, "pots", over="concrete#b7b2a6@0.4"); bench(E, -25.0, 8.6, 0, 1.1, 3.0, "pots", over="concrete#b7b2a6@0.4")
-for y in (12.6,): [rack(E, x, 14.6, 0, "v-", 2.5, 0.55, 2.2, 5, "pots") for x in (-35.6, -27.0)]
+for y in (12.6,): [rack(E, x, 14.6, 0, "v-", 2.5, 0.55, 2.2, 4, "pots") for x in (-35.6, -27.0)]
 rack(E, -36.7, 7.4, 0, "u+", 2.0, 0.5, 1.0, 2, "pots"); sink(E, -34.4, -1.45, 0, "v+", 2.6); splats(E, -36, 0, -24, 13, 0, 24, (CLAYW, CLAYR, "paint#b7aea0@0.3")); lines(E, -36, -1, -23.4, 14, 0, None, 2, 900, 9)
 for x, y in ((-35.6, 19.4), (-33.8, 19.4), (-32.0, 19.4), (-35.6, 24.2), (-33.8, 24.2)): ob("vat", E, x, y, 0, 1.0, 1.0, 1.05, lambda m, w, d, hh: (loft(m, (0, 0, -hh / 2), [(0, 0.42, 0.42), (hh, 0.47, 0.47)], rn.choice(("paint#7f8b8f@0.4", "paint#5b6f7c@0.4")), 11), m.face([(0.45 * math.cos(i * 0.571), 0.45 * math.sin(i * 0.571), hh / 2 - 0.08) for i in range(11)], rn.choice((CLAYW, CLAYR, "paint#d8cfbd@0.2")), (0, 0, 1))), build="metalSheet")
 for x, y, hh in ((-29.0, 19.6, 1.0), (-27.4, 19.6, 0.7), (-29.0, 24.4, 0.85), (-26.8, 28.8, 1.0), (-30.6, 29.2, 0.7)): ob("sacks", E, x, y, 0, 1.2, 1.0, hh, lambda m, w, d, hh: [m.box((-w / 2 + i * w / 2 + 0.02 + rn.uniform(-0.03, 0.03), -d / 2 + j * d / 2 + 0.02, -hh / 2 + r_ * 0.15), (-w / 2 + (i + 1) * w / 2 - 0.02, -d / 2 + (j + 1) * d / 2 - 0.02, -hh / 2 + r_ * 0.15 + 0.14), rn.choice(("canvas#b9ab93@0.35", "canvas#a99a80@0.35", PAPER)), "z-") for r_ in range(int(hh / 0.15)) for i in range(2) for j in range(2)], build="concrete")
 rack(E, -34.8, 31.4, 0, "v-", 2.6, 0.5, 2.0, 4, "boxes"); rack(E, -28.0, 15.5, 0, "v+", 2.4, 0.5, 2.0, 4, "jars"); lines(E, -36, 16, -23.4, 31, 0, None, 2, 800, 9)
-for y in (20.4, 24.4, 28.2): rack(E, -12.6, y, 0, "v+", 3.4, 0.6, 2.2, 6, "jars")
-rack(E, -7.2, 29.6, 0, "u-", 2.6, 0.5, 2.2, 6, "jars"); bench(E, -17.6, 24.0, 0, 1.0, 2.6, "cans"); lines(E, -18.6, 18, -7.4, 31, 0, None, 2, 700, 8)
+for y in (20.4, 24.4, 28.2): rack(E, -12.6, y, 0, "v+", 3.4, 0.6, 2.2, 4, "jars")
+rack(E, -7.2, 29.6, 0, "u-", 2.6, 0.5, 2.2, 4, "jars"); bench(E, -17.6, 24.0, 0, 1.0, 2.6, "cans"); lines(E, -18.6, 18, -7.4, 31, 0, None, 2, 700, 8)
 for y in (2.6, 7.4, 12.2): bench(E, -13.2, y, 0, 3.4, 1.3, "pots", over="paint#cfc8b8@0.3")
-for y in (0.6, 13.6): rack(E, -18.9, y, 0, "u+", 2.4, 0.5, 2.2, 5, "pots")
+for y in (0.6, 13.6): rack(E, -18.9, y, 0, "u+", 2.4, 0.5, 2.2, 4, "pots")
 ob("spraybooth", E, -8.0, 12.6, 0, 1.6, 1.2, 2.2, lambda m, w, d, hh: (m.box((-w / 2, d / 2 - 0.05, -hh / 2), (w / 2, d / 2, hh / 2), ZINC, "z-"), [m.box((o * w / 2 - 0.02, -d / 2, -hh / 2), (o * w / 2 + 0.02, d / 2, hh / 2), ZINC, "z-") for o in (-1, 1)], m.box((-w / 2, -d / 2, hh / 2 - 0.04), (w / 2, d / 2, hh / 2), ZINC), m.box((-w / 2, -d / 2, -hh / 2), (w / 2, d / 2, -hh / 2 + 0.8), "steel#7c8080@0.4", "z-"), loft(m, (0, 0, -hh / 2 + 0.8), [(0, 0.1, 0.1), (0.2, 0.16, 0.16), (0.42, 0.08, 0.08)], HUES[2], 8)), -math.pi / 2, build="metalSheet")
 sink(E, -8.6, -1.45, 0, "v+", 2.4); lines(E, -18.6, -1, -7.4, 16.6, 0, None, 2, 850, 9)
 
@@ -180,8 +180,8 @@ pins(E, 32.0, -1.65, "v+", 1, 7.4, seed=21); lines(E, 20, -1, 40, 16.6, 1, None,
 # Metal bench room: jewellers, each with a half-moon cut out of the bench and a lamp.
 def jeweller(m, w, d, hh): t = hh / 2; m.box((-w / 2, 0.0, t - 0.06), (w / 2, d / 2, t), MAPLE); [m.box((o * w / 2, -d / 2, t - 0.06), (o * 0.28, 0.0, t), MAPLE) for o in (-1, 1)]; [m.box((x - 0.04, y - 0.04, -t), (x + 0.04, y + 0.04, t - 0.06), "planks#8a6d48@0.35", "z- z+") for x in (-w / 2 + 0.08, w / 2 - 0.08) for y in (-d / 2 + 0.08, d / 2 - 0.08)]; m.tube((0.4, 0.22, t), (0.4, 0.18, t + 0.42), 0.012, ZINC, 4); m.beam((0.4, 0.18, t + 0.42), (0.12, -0.02, t + 0.36), 0.03, 0.03, ZINC); m.face([(0.02, -0.08, t + 0.33), (0.18, -0.08, t + 0.33), (0.18, 0.06, t + 0.33), (0.02, 0.06, t + 0.33)], "paint#fff1d0@0!0.6", (0, 0, -1)); clutter(m, w, 0.4, t, "tools", n=3)
 for y in (21.4, 24.2, 27.8, 30.4):
-    for x in along(4, -4.8, 10.8): ob("jeweller", E, x, y, 1, 1.4, 0.8, 0.98, jeweller, math.pi if y in (21.4, 27.8) else 0)
-cabinet(E, -5.6, 31.4, 1, "v-", 1.2); rack(E, 1.0, 18.0, 1, "v+", 2.4, 0.5, 2.0, 5, "jars"); lines(E, -5, 19, 11, 32, 1, None, 2, 850, 10)
+    for x in along(3, -3.6, 10.2): ob("jeweller", E, x, y, 1, 1.4, 0.8, 0.98, jeweller, math.pi if y in (21.4, 27.8) else 0)
+cabinet(E, -5.6, 31.4, 1, "v-", 1.2); rack(E, 1.0, 18.0, 1, "v+", 2.4, 0.5, 2.0, 4, "jars"); lines(E, -5, 19, 11, 32, 1, None, 2, 850, 10)
 # Life drawing and the drawing studios: easels round a platform, under the skylights.
 ring(E, -29.7, 8.3, 1, (2.6, 4.0), 3, 0.3, "chair", 7, 5); pins(E, -36.95, 8.6, "u+", 1, 0.1 + 3.0, seed=31, high=1.1, low=0.4) if False else None; rack(E, -24.6, 14.5, 1, "v-", 2.4, 0.5, 2.0, 2, "canvases"); cabinet(E, -35.4, 14.5, 1, "v-", 2.4, 0.5, 1.2, "planks#8a6d48@0.35", 6); lines(E, -36, -1, -23.4, 14, 1, None, 2, 600, 9)
 ring(E, -29.6, 23.4, 1, (2.7,), 5, 0.3, "still", 7); rack(E, -36.6, 30.4, 1, "u+", 2.2, 0.5, 1.0, 1, "canvases"); lines(E, -36, 16, -23.4, 31, 1, None, 2, 600, 9)
@@ -196,7 +196,7 @@ lines(E, -18.6, 18, -7.4, 31, 1, None, 2, 650, 8)
 RR = "paint#ff2a18@0!0.9"
 for v in (-15.4, -19.4): ob("wetbench", S, -4.9, v, 1, 3.4, 1.2, 0.95, lambda m, w, d, hh: (m.box((-w / 2, -d / 2, -hh / 2 + 0.3), (w / 2, d / 2, hh / 2), "steel#6b6f70@0.3"), [m.box((x - 0.05, -d / 2 + 0.05, -hh / 2), (x + 0.05, d / 2 - 0.05, -hh / 2 + 0.3), IRON, "z- z+") for x in (-w / 2 + 0.2, w / 2 - 0.2)], [m.box((x - 0.33, -0.42, hh / 2), (x + 0.33, 0.42, hh / 2 + 0.09), t, "z-") or m.face([(x - 0.3, -0.39, hh / 2 + 0.092), (x + 0.3, -0.39, hh / 2 + 0.092), (x + 0.3, 0.39, hh / 2 + 0.092), (x - 0.3, 0.39, hh / 2 + 0.092)], "paint#241412@0.02", (0, 0, 1)) for x, t in zip(along(4, -w / 2, w / 2), (HUES[0], PAPER, HUES[8], PAPER))]), build="metalSheet")
 def enlarger(m, w, d, hh): t = hh / 2; m.box((-w / 2, -d / 2, -t), (w / 2, d / 2, 0.0), "paint#3a3c3e@0.3", "z-"); m.box((-0.03, 0.22, 0), (0.03, 0.28, t), ZINC, "z-"); m.box((-0.1, -0.08, t - 0.32), (0.1, 0.24, t - 0.05), "paint#1b1c1e@0.2"); m.box((-0.2, -0.2, 0.0), (0.2, 0.14, 0.02), PAPER, "z-")
-for v in (-12.4, -13.7, -15.0, -20.4, -21.7): ob("enlarger", S, -0.85, v, 1, 0.9, 0.7, 1.75, enlarger, math.pi / 2, build="metalSheet"); ob("enlarger", S, -9.95, v - 0.2, 1, 0.9, 0.7, 1.75, enlarger, -math.pi / 2, build="metalSheet")
+for v in (-12.4, -13.7, -15.0, -20.4, -21.7): ob("enlarger", S, -0.85, v, 1, 0.9, 0.7, 1.75, enlarger, math.pi / 2, build="metalSheet"); ob("enlarger", S, -9.75, v - 0.2, 1, 0.9, 0.7, 1.75, enlarger, -math.pi / 2, build="metalSheet")
 for u, v in ((-7.6, -14.0), (-3.4, -20.6), (-7.6, -21.0)): c = S(u, v); m = b.above(*c, L[1]); z = top(1) - 0.7; m.tube((*c, z + 0.16), (*c, top(1)), 0.012, IRON, 4, caps=False); m.lathe([(0.0, z), (0.13, z + 0.02), (0.15, z + 0.12), (0.05, z + 0.18)], (*c, 0), RR, 9); kit.light((*c, z - 0.3), "#ff2412", 520, 8, "darkroom")
 cy = S(-8.1, -11.55); [(lambda a, p: (p.mesh((*cy, L[1]), True).grid([[(0.78 * math.cos(a + i * 0.26 * o), 0.78 * math.sin(a + i * 0.26 * o), z) for i in range(5)] for z in (0, 2.25)], "paint#17181a@0.3", (math.cos(a + 0.5), math.sin(a + 0.5), 0)), p.mesh((*cy, L[1]), True).grid([[(0.74 * math.cos(a + i * 0.26 * o), 0.74 * math.sin(a + i * 0.26 * o), z) for i in range(5)] for z in (0, 2.25)], "paint#17181a@0.3", (-math.cos(a + 0.5), -math.sin(a + 0.5), 0))))(a, kit.panel(s.name("i.drum"), "parapet", "metalSheet", (cy[0] + 0.76 * math.cos(a + 0.52 * o), cy[1] + 0.76 * math.sin(a + 0.52 * o), L[1] + 1.12), a + 0.52 * o + math.pi / 2, 0, (0.72, 2.24, 0.06), 1)) for a, o in ((S.angle - 0.52, 1), (S.angle + math.pi - 0.52, 1))]
 kit.light((*S(-15, -14.4), top(1) - 0.7), "#fff4e2", 1300, 10, "level2"); kit.light((*S(-15, -20.6), top(1) - 0.7), "#fff4e2", 700, 9, "level2")
@@ -213,7 +213,7 @@ for i in range(3):  # strips of film drying
 lines(S, -14.6, -7.4, -7.8, -0.6, 1, None, 1, 600, 8); table(S, -18.2, -3.6, 1, 2.0, 1.1, "paper", chairs=0); cabinet(S, -18.4, -0.2, 1, "v-", 1.4, 0.7, 1.0, "paint#8a8d8e@0.2", 8); lines(S, -21, -7, -16, -1, 1, None, 1, 600, 8)
 
 # ==== Level 3, blue-green: cloth, letters, lessons. The cast room stands at its end.
-for x, y in ((33.0, -6.2),): rack(E, x + 6, -22.35, 2, "v+", 3.0, 0.6, 2.2, 3, "casts")
+for x, y in ((33.8, -6.2),): rack(E, x + 6, -22.25, 2, "v+", 3.0, 0.6, 2.2, 3, "casts")
 rack(E, 34.0, -22.35, 2, "v+", 3.0, 0.6, 2.2, 3, "casts"); kit.light((38, -9.0, top(2) - 0.8), "#c9d6e6", 260, 9, "casts"); kit.light((38, -18.0, top(2) - 0.8), "#c9d6e6", 260, 9, "casts")
 RANK = [(x, y) for y in (-9.4, -12.2, -16.4, -19.2) for x in (32.6, 34.6, 36.6, 39.4, 41.4, 43.4)]  # they stand in ranks with a street down the middle
 RANKED = [ob("cast", E, x, y, 2, 0.8, 0.8, 2.2, lambda m, w, d, hh, i=i: (m.box((-w / 2, -d / 2, -hh / 2), (w / 2, d / 2, -hh / 2 + 0.3), "paint#8b8578@0.3", "z-"), figure(m, (0, 0, -hh / 2 + 0.3), 0, (0, 3, 1, 2, 0, 1, 3)[i * 5 % 7])), build="concrete") for i, (x, y) in enumerate(RANK)]
@@ -255,7 +255,7 @@ splats(E, 0, -23, 17, -16, 3, 40); lines(E, 0, -23, 16.6, -15.4, 3, None, 2, 850
 for x in (11.0, 17.6, 31.4, 37.2): [easel(E, x + o, y, 3, t, int(850 + x * 3 + o * 7 + y), rn.choice(((0.8, 1.0), (1.1, 1.3), (1.0, 0.8))), rn.random() < 0.3) for y, t in ((2.6, 0.2), (6.4, -0.15), (11.6, 0.1)) for o in (-1.4, 1.2)]
 ring(E, 24.4, 6.0, 3, (2.5,), 15, 0.1, "still", 8, 6); sink(E, 14.4, -1.45, 3, "v+", 2.6); sink(E, 34.4, -1.45, 3, "v+", 2.6); splats(E, 8, 0, 40, 15, 3, 90)
 for u, sd in ((18.4, 901), (28.8, 912)): wall_art(E, u, -1.68, "v+", 3, 2.4, 1.7, sd)
-lines(E, 7.4, -1, 24, 16.6, 3, None, 2, 900, 11, light=True); lines(E, 25, -1, 40, 16.6, 3, None, 2, 900, 11)
+lines(E, 7.4, -1, 24, 16.6, 3, None, 2, 1700, 13); lines(E, 25, -1, 40, 16.6, 3, None, 2, 1700, 13)
 for x, y, t in ((-4.0, 3.0, 0.2), (-1.0, 3.4, 0), (2.4, 3.0, -0.2), (-4.0, 8.4, 0.1), (2.6, 9.0, 0), (-1.0, 12.8, 0.1)): easel(E, x, y, 3, t, int(930 + x * 5 + y), (1.0, 1.2))
 rack(E, -5.9, 14.2, 3, "u+", 2.0, 0.6, 2.2, 2, "canvases", frame_=MAPLE); splats(E, -5, 0, 5, 15, 3, 40); lines(E, -5.6, -1, 5.6, 16.6, 3, None, 2, 900, 10)
 
@@ -278,8 +278,8 @@ for k in range(4):
     if k < 2:
         for y in (-13.8, 9.6, 21.0): ob("lockers", E, -21.8, y, k, 2.24, 0.42, 1.85, lockers, -math.pi / 2, build="metalSheet")
         for x, sd in ((-33.6, 5), (-12.2, 6)): b.cork(x, CN - 0.09 - 0.03, L[k], (0, -1), 2.2, 1.2, seed=sd + k)
-    [b.cork(x, CN - 0.12, L[k], (0, -1), 1.8, 1.1, seed=int(x) + k * 9) for x in ((12.0, 34.6) if k != 2 else (11.0, 35.0))]
+    [b.cork(x, CN - 0.12, L[k], (0, -1), 1.8, 1.1, seed=int(x) + k * 9) for x in ((12.0,) if k != 2 else (35.0,))]
     wall_art(E, 0.6 + k * 0.4, CN - 0.12, "v-", k, 1.5, 1.0, 1000 + k); b.clock(20.6, -2.0 + 0.09, L[k], (0, -1), 2.9) if False else None
-    def case(m, w, d, hh): m.box((-w / 2, -d / 2, -hh / 2), (w / 2, d / 2, -hh / 2 + 0.45), MAPLE, "z-"); m.box((-w / 2, -d / 2, hh / 2 - 0.06), (w / 2, d / 2, hh / 2), MAPLE); m.box((-w / 2, -d / 2, -hh / 2 + 0.45), (w / 2, -d / 2 + 0.03, hh / 2 - 0.06), MAPLE); [m.box((x - 0.02, d / 2 - 0.04, -hh / 2 + 0.45), (x + 0.02, d / 2, hh / 2 - 0.06), BLACK, "z- z+") for x in (-w / 2 + 0.02, 0, w / 2 - 0.02)]; m.box((-w / 2, -d / 2 + 0.03, 0.15), (w / 2, d / 2 - 0.05, 0.17), "paint#cfd6d6@0.05"); [loft(m, (x, 0, z), [(0, 0.07, 0.07), (0.12, 0.12, 0.12), (0.3, 0.05, 0.05), (0.34, 0.07, 0.07)], rn.choice((HUES[2], HUES[0], BISQUE, HUES[8])), 8) for z in (-hh / 2 + 0.45, 0.17) for x in along(3, -w / 2, w / 2)]
+    def case(m, w, d, hh): m.box((-w / 2, -d / 2, -hh / 2), (w / 2, d / 2, -hh / 2 + 0.45), MAPLE, "z-"); m.box((-w / 2, -d / 2, hh / 2 - 0.06), (w / 2, d / 2, hh / 2), MAPLE); m.box((-w / 2, -d / 2, -hh / 2 + 0.45), (w / 2, -d / 2 + 0.03, hh / 2 - 0.06), MAPLE); [m.box((x - 0.02, d / 2 - 0.04, -hh / 2 + 0.45), (x + 0.02, d / 2, hh / 2 - 0.06), BLACK, "z- z+") for x in (-w / 2 + 0.02, 0, w / 2 - 0.02)]; m.box((-w / 2, -d / 2 + 0.03, 0.15), (w / 2, d / 2 - 0.05, 0.17), "paint#cfd6d6@0.05"); [loft(m, (x, 0, z), [(0, 0.07, 0.07), (0.12, 0.12, 0.12), (0.3, 0.05, 0.05), (0.34, 0.07, 0.07)], rn.choice((HUES[2], HUES[0], BISQUE, HUES[8])), 6) for z in (-hh / 2 + 0.45, 0.17) for x in along(3, -w / 2, w / 2)]
     ob("case", E, 18.1, -8.0 if k != 0 else -8.4, k, 1.8, 0.4, 1.95, case, -math.pi / 2)
 if "--count" in sys.argv: print("left out for want of room:", len(dropped), dropped)
