@@ -200,7 +200,7 @@ On hard, old / new with the rule:
 | study rush | 0 / 0 / 0 | 0 / 24 / 1 | 47 / 33 / 24 | 0 / 0 / 0 |
 
 What is left: whoever walks past the Archivist and needs 0.4 s has it a little harder than before, because he is still rolling out his last step. Whoever needs 0.6 s is hit by short blows, as before. For them 0.6 s on foot was not enough before either.
-The sabre hits more often than it did, because the bots used to be out of its reach nearly always when it came. From the same place it hits less often than before.
+The sabre hits more often than it did, because the bots used to be out of its reach nearly always when it came. Of those who walk at him it hits 32 of 72 at 0.4 s, before it was 7 of 8.
 
 ### Whole fights
 
@@ -208,10 +208,10 @@ The sabre hits more often than it did, because the bots used to be out of its re
 
 | | plain, one | plain, four | poor, one | poor, four |
 |---|---|---|---|---|
-| Archivist | 90 / 118 / 85 | 49 / 36 / 36 | 103 / 119 / 117 | 99 / 85 / 85 |
-| Captain | 72 / 69 / 60 | 57 / 50 / 70 | 84 / 83 / 87 | 68 / 89 / 87 |
+| Archivist | 90 / 118 / 85 | 51 / 79 / 79 | 103 / 119 / 117 | 112 / 92 / 64 |
+| Captain | 76 / 60 / 58 | 59 / 72 / 72 | 79 / 82 / 73 | 67 / 90 / 89 |
 
-Won: 61 of 64 with the old gait (three lost), 61 without the rule (one lost, two did not find him in 240 s), 62 with it (one lost, one did not find him).
+Won: 59 of 64 with the old gait (four lost, one not over in 240 s), 61 without the rule (three not over), 59 with it (three lost, two not over).
 
 ## The bosses of the missions, with the patches
 
