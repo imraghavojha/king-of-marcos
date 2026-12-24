@@ -20,10 +20,10 @@ type C = MissionContext;
 /** Seconds of the piece. The jolts have to match the keys of `half` in places.ts. */
 const AT = { split: 4, second: 4.4, slides: 7.3, desks: 7.9, last: 11.1, haul: 19.2, still: 20, goes: HANGS, down: HANGS + 3.7 };
 /**
- * What the picture is about: the torn edge, from the way out to the corner. It rises while the half goes over. Whoever has crossed has
+ * What the picture is about: the torn edge, as much of it as is seen past the wall of the stairs. It rises while the half goes over. Whoever has crossed has
  * the open storey of seven in front of him in the end, and no longer eight.
  */
-const torn = (up: number, half: number) => ({ on: 'half', at: [7.2, up, -7.9] as Vec3, half: [0.4, half, 5] as Vec3 });
+const torn = (up: number, half: number) => ({ on: 'half', at: [7.2, up, -8.9] as Vec3, half: [0.4, half, 4] as Vec3 });
 /**
  * The moment as the engine knows it: what the picture is about, where a restart puts them, and when the next part begins. All that
  * moves is further down. The last part ends when the half is down: lean() goes on to the next act then.
