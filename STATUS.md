@@ -1,6 +1,12 @@
 state: done
 step: the count of the big moments was stopped on request, at 13 of 105 games; it is played again with the next version of the lab's player. This machine now runs tools/cloud/runner.sh.
 
+## tools/cloud/runner.sh: a finished job can be answered with 75
+
+- Job `1224-170944-89101` (`blocked 03`, 23:16) was answered with code 75, "The cloud machine was restarted while this ran". It was not: the machine has been up since 20:30. **Its result is lost; send it once more.**
+- Most likely reason, read from the script and not reproduced: the loop asks first whether `code` is there, then whether the process is alive. A job that ends between the two has written its code and is gone, and the script writes 75 over it. Asking for `code` once more before writing 75 closes the gap. I have changed nothing in it.
+- Three jobs never ran because of the quoting on the sender's side: `1224-165955-15090` (`node\ --experimental-strip-types\ ...` as one word), `1224-171318-11947` (only `16 --draw --habit stops`) and `1224-171318-11952` (only `npm run -s lab`).
+
 ## Big moments on 843a01ac, as far as they were played (seed 1)
 
 Missions 1 (all 7 kinds of player, 8 players) and 2 (6 of 7 kinds, "stays behind" is missing). **Nothing is known about the other missions.** Whole output: `moments-843a01ac.txt`; the same commit with the older player of de81cabf: `moments-843a01ac-older-player.txt`.
