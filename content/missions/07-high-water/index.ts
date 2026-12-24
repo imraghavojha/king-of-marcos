@@ -27,6 +27,8 @@ const alarm: Encounter[] = [
   { id: 'fire', contingent: 'guild', units: ['firePot', 'manAtArms', 'levy', 'levy'] },
   { id: 'braces', contingent: 'guild', units: ['engineer', 'engineer', 'manAtArms', 'sapper'] },
 ];
+/** Whoever has run out to the east is led back along University Drive. A straight line would go through the arena. */
+const back = (c: C) => { const up = c.players.filter((p) => p.health > 0); return up.length && up.every((p) => p.position[0] > 572) ? areas.eastRoad.center : null; };
 const atDam = (c: C) => !!c.near('crown', 14) || !!c.near('foot', 7) || wedges.some((_, k) => c.work('wedge' + k) > 0 || out(c, k));
 
 export default {
@@ -72,7 +74,7 @@ export default {
       id: 'rain',
       goal: 'The drum',
       region: ['lawn'],
-      beacon: 'edge',
+      beacon: (c) => back(c) ?? areas.edge.center,
       quiet: true,
       arrive: [cue('film/turtle'), cue('storm/gutters')],
       population: [
@@ -96,8 +98,8 @@ export default {
     {
       id: 'bed',
       goal: 'The road bridge',
-      region: ['park'],
-      beacon: 'crown',
+      region: ['park', 'lawn'],
+      beacon: (c) => back(c) ?? areas.crown.center,
       population: [
         { id: 'east', kind: 'camp', at: areas.campEast.center, count: [5, 6, 8, 9], contingent: 'guild', units: ['engineer', 'levy', 'manAtArms', 'levy'] },
         { id: 'under', kind: 'stragglers', at: areas.tablesEast.center, count: 3, contingent: 'pilgrims' },
@@ -133,8 +135,10 @@ export default {
     {
       id: 'dam',
       goal: 'Let it go',
-      region: ['damhead', 'lawn'],
-      beacon: next,
+      // Begins at the dam, or with a wedge. Then all of it is theirs, so nobody is sent on for walking about.
+      enter: 'done',
+      region: ['damhead', 'lawn', 'park'],
+      beacon: (c) => back(c) ?? next(c),
       population: [{ id: 'road', kind: 'patrol', at: areas.roadWest.center, count: [3, 4, 5, 6], units: ['sergeant', 'spearman', 'manAtArms'] }],
       pressure: { limit: 9, rest: [16, 26], mix: alarm },
       beats: [
@@ -158,7 +162,7 @@ export default {
       // It begins when both ends are loose, and never by walking somewhere. Its big moment waits in the mud.
       enter: 'done',
       region: ['damhead', 'lawn', 'park'],
-      beacon: pointer,
+      beacon: (c) => (c.big === '' || c.big === 'pin' ? back(c) : null) ?? pointer(c),
       quiet: true,
       arrive: [{ person: 'ranger', to: across(BANK + 2.4, -42, 3), pace: 'run' }],
       big,

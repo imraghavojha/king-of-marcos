@@ -56,7 +56,7 @@ PLANS = {
         piece=[(464, 44, "you let the river go")],
         foes=[[(424, 153), (440, 138), (458, 129), (472, 117), (475, 104), (470, 88), (467, 66)], [(395, 60), (420, 40), (446, 31)], [(530, 28), (505, 31), (480, 31)]],
         out=[(464, 36), (467, 66), (472, 92), (476, 106), (465, 124), (446, 134), (427, 146), (426, 165), (433, 186), (429, 203), (437, 214)],
-        labels=[(463, 12, "the river, held back"), (500, 150, "Sewell Park"), (420, 100, "west lawn"), (415, 25, "University Drive"), (381, 164, "courts"), (542, 215, "Jowers")], legend="lower right", last="the way the water takes",
+        labels=[(463, 12, "the river, held back"), (500, 150, "Sewell Park"), (420, 100, "west lawn"), (415, 25, "University Drive"), (381, 164, "courts"), (505, 243, "Jowers")], legend="lower right", last="the way the water takes",
     ),
 }
 

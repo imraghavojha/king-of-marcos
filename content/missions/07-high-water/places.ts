@@ -48,6 +48,8 @@ export const areas = {
   lowerBridge: spot([434, -39.45, 187], 5),
   univ: spot([412, -40, 46], 10, 4),
   farEast: spot([508, -40, 30], 8, 4),
+  /** University Drive, where it comes in from the east. */
+  eastRoad: spot([552, -38, 30], 8, 6),
   south: spot([398, -40.6, 186], 9, 4),
   /** The big stairs, where most of them would have come out. */
   stairs: spot([484, -41.7, 108], 4),

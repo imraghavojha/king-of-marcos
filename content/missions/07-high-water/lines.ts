@@ -9,7 +9,7 @@ export const lines = {
   crush: say('mohit', 'I can’t move my arms.'),
   wedge: say('dhruv', 'It’s wedges. It’s just wedges holding all that.'),
   first: say('dhruv', 'Okay. Okay, that did something.'),
-  turned: say('aadin', 'They’re turning round. All of them.'),
+  turned: say('aadin', 'Oh, now they care.'),
   second: say('dhruv', 'It should’ve gone. Why hasn’t it gone?'),
   pin: say('mohit', 'There’s one at the bottom. Of course there is.'),
   hand: say('ranger', 'I’ve got you. I’ve got you.'),

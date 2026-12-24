@@ -368,7 +368,7 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | band/bank/wind | Behind the shield again, winding. |
 | band/bank/broken | The shield is down. They have nothing to stand behind. |
 | band/wedge/walk | A repair crew comes along the road, the hammer in the middle, shields on the side of the player. |
-| band/wedge/drive | The hammer falls on a new wedge, once a second, for nine seconds. |
+| band/wedge/drive | The hammers are at work on a new wedge. Nine seconds of it, and it is in. |
 | band/wedge/broken | Nobody has a hammer any more. The others look at each other. |
 | band/cloth/walk | A company comes up the stairs behind its cloth, close together. |
 | band/cloth/go | Three of them go in. The others stay with the cloth. |
