@@ -27,7 +27,7 @@ export function gather(c: C, all = false) {
   for (let i = 0; i < v.count; i++) {
     const name = a.groups[a.group[i]] ?? '';
     // Under a roof that is coming down there is nobody who has something better to do.
-    const flees = all && (/^(eater|riggers)/.test(name) ? !v.pose[i] : name.includes('street') && indoors([v.x[i], v.y[i], v.z[i]], 1));
+    const flees = all && !/^(party|counted)/.test(name) && (!v.pose[i] || (name.includes('street') && indoors([v.x[i], v.y[i], v.z[i]], 1)));
     if (!(a.hp[i] > 0) || a.boss[i] || (!flees && ((OTHERS.test(name) && !name.includes('street')) || v.pose[i] || a.passive[i])) || flat([v.x[i], 0, v.z[i]], areas.guests.center) > 95) continue;
     a.group[i] = k;
     a.band[i] = 0;

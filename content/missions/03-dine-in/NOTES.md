@@ -189,6 +189,9 @@ From the camp or the fight: 135 to 142 m from the table two riders are in front 
 - Three of the eight sat by the washroom walls. One could hardly be seen from the bench, and the walls killed two.
 - Everybody whose pose was broken by noise got up and fought, the ones who had decided to eat as well. `settle` in boss.ts keeps them seated.
 - Having forty men run out of a house, each to his own place. They share four ways through the walls and stand in each other's door. Now they go straight to the nearer door, and whoever is not out after a few seconds is taken away in the dark.
+- Collecting latecomers every tenth tick. For a third of a second each of them was an enemy, somebody shot, and the count was over. Now it is every tick.
+- Sending a man away and moving him in the same tick. He stood in the road as a statue from then on, with no health left. The lab only saw that somebody walked into him.
+- Leaving it to the engine to keep apart those who stand and those who come past. `apart` in `lane.ts` does it for this mission: whoever moves makes room.
 - A marker that goes on ahead at 11 m and comes back at 11 m. Somebody walked to and fro beside the car for 85 s. It comes back at 22 m now.
 - A second car nearby with a flat battery. People sat down in it and waited. Nobody can stay in it now.
 - The creaking of the sign and of the belt counted as noise and gave people away who had done nothing. In the wash and in the lane only shots, blasts and blows count.

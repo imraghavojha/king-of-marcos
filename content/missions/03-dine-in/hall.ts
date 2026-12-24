@@ -173,7 +173,7 @@ export function cook(c: C) {
   if (!h) return;
   if (!free(c)) {
     if (!over(c)) finish(c, 'slipped');
-    const alone = since(c, 'truce/end') > (alive(c).every((p) => flat(p.position, h.position) > 45) ? 75 : 125);
+    const alone = since(c, 'truce/end') > (alive(c).every((p) => flat(p.position, h.position) > 45) ? 60 : 95);
     if (!c.used('breakerPin') && !alone) return;
     if (mark(c, 'cooler/out')) {
       c.act(coldLine);

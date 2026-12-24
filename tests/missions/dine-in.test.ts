@@ -804,11 +804,13 @@ test('keys: whoever was still on his way runs as well, and nobody has a reason t
   act(g, 'keys');
   stay(g, 1, [areas.pass.center], 0);
   ctx(g).act({ spawn: { unit: 'levy', at: room(0.4, -11), group: 'house/street', count: 3, contingent: 'redBoar' } });
+  // And whoever still had something to settle in there.
+  ctx(g).act({ spawn: { unit: 'levy', at: room(2, 3), group: 'mourner', fixed: true, contingent: 'redBoar' } });
   const v = g.s.army.view;
   let hostile = 0, came = 0;
   for (let t = 0; t < 90; t++) {
     g.tick();
-    for (let i = 0; i < v.count; i++) if (g.s.army.hp[i] > 0 && /^house/.test(g.s.army.groups[g.s.army.group[i]])) { came++; if (!v.pose[i] && t > 1) hostile++; }
+    for (let i = 0; i < v.count; i++) if (g.s.army.hp[i] > 0 && /^(house|mourner)/.test(g.s.army.groups[g.s.army.group[i]])) { came++; if (!v.pose[i] && t > 1) hostile++; }
   }
   assert.ok(came > 20, 'they did arrive');
   assert.equal(hostile, 0);
