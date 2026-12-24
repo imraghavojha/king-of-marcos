@@ -1,10 +1,10 @@
-state: working
-step: net11: trial ea9eb35b, 01 at 150 ms done, 80 ms is running
+state: ready
+step: net11: trial ea9eb35b, mission 01 finished; seed 2 of 02 and 03 pushed. Open: why 01 with four, seed 3, did not end with the repair of the guards
 
 **NOTHING OF MINE IS MISSING IN BUILD** (checked against 552917bc: groups, their tests and `tools/lab/crew.ts` are the same there, and `ready.patch` is in). **Open is only `src/sim/groups/patches/stones.patch`:** it lies in build, is not applied, and still fits.
 
 ## Measured: mission 01 of the commit for the first players (trial, ea9eb35b, `net11/`)
-**Does anything speak against putting it in front of players tonight? In mission 01 at 150 ms: no.** The game at 80 ms is running.
+**Does anything speak against putting it in front of players tonight? No: in mission 01 nothing on the line does, at 80 or at 150 ms.** Both games ran to the end, no error, no jump, nothing the players are told got lost or came late.
 
 Four players, seed 1, `tests/net/evening.ts 01-quiet-hours --tour 30 --pulls --steps --jerks`, clean checkout. Per player and minute; at the wheel counted in full. *old* is the old walk on 552917bc, 558fd3ea the walk alone (all three from `net9/`).
 
@@ -13,6 +13,12 @@ Four players, seed 1, `tests/net/evening.ts 01-quiet-hours --tour 30 --pulls --s
 | | old | ec0bb15b | 558fd3ea | **ea9eb35b** | old | ec0bb15b | 558fd3ea | **ea9eb35b** | old | ec0bb15b | 558fd3ea | **ea9eb35b** | old | ec0bb15b | 558fd3ea | **ea9eb35b** | old | ec0bb15b | 558fd3ea | **ea9eb35b** | old | ec0bb15b | 558fd3ea | **ea9eb35b** |
 | 80 | 2.5 | 6.3 | 2.7 | **4.5** | 0.64 | 1 | 0.36 | **0.82** | 1.3 | 1.1 | 0.8 | **2** | 0 | 0 | 0 | **0** | 1, 1 | 31, 4 | 8, 1 | **29, 5** | 11.6, 21.2 | 13.3, 22.7 | 12.8, 21.5 | **13.5, 23.1** |
 | 150 | 3.6 | 2.9 | 3.7 | **4.1** | 1.43 | 0.57 | 0.96 | **0.96** | 2.5 | 1.4 | 0.9 | **1.8** | 0 | 0 | 0 | **0** | 5, 1 | 17, 4 | 16, 4 | **17, 3** | 12.1, 22 | 12.8, 22.2 | 13.8, 21.1 | **13.6, 21.6** |
+
+- **80 ms:** between the walk alone and ec0bb15b in corrections. **150 ms:** the most over 5 cm of the four (4.1), over 30 cm the same as the walk alone.
+- **More jerks on foot than both newer versions:** 2.0 a minute at 80 ms (ec0bb15b 1.1, the walk alone 0.8), 1.8 at 150 ms (1.4, 0.9). The old walk had 1.3 and 2.5.
+- Off the wheel no correction is over 1 m: the worst is 0.53 m at 80 ms (`over`, second 22) and 0.69 m at 150 ms (`overpass`, second 4, beside a vehicle). ec0bb15b and the walk alone had some of 1.3 m and more.
+- Next to 8f79dc73 (02 and 03, below) this commit changes nothing in `src/shared`, `src/sim`, `src/net` or `server`, so those games count for it too.
+- One game per cell, bots, not people: small differences may be chance, and it says nothing about how it feels.
 
 ## Measured: the build for the first players (trial, 8f79dc73, `net10/`)
 **Does anything speak against putting it in front of players tonight? No, nothing on the line that stops a game; the weakest place is 03 `ride` at 150 ms, where all four stand beside the car.** All eight games of this build (seeds 1 and 2) ran to the end, no error, nothing the players are told got lost.
