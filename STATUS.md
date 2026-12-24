@@ -1,15 +1,15 @@
 state: ready
 step: length and shape, all three steps: the new parts, the great moment, the lake's own situations
 
-Mission 7, High Water. Branch `cloud/high-water`, with `build` 5e06bbe in it.
+Mission 7, High Water. Branch `cloud/high-water`, with `build` b8bc33e in it.
 
 ## Length and shape
 
-`npm run lab -- curve 07`, one bot, straight through. The other rows are single games of my own with the same tool.
+`npm run lab -- curve 07`, one bot, straight through. The other rows are single games of my own with the same tool, on `build` 5e06bbe.
 
 | | Before (68df753 merged) | Now |
 |---|---|---|
-| Straight through, seeds 1 and 2 | 8:06 (helped twice), 5:01. On the Mac 4:26 | 11:43 and 15:36 (helped once, down three times) |
+| Straight through, seeds 1 and 2 | 8:06 (helped twice), 5:01. On the Mac 4:26 | **12:55 and 13:41**, no help. Three commits of `build` earlier 11:43 and 15:36 (helped once, down three times) |
 | More seeds, alone | 6:25 (helped twice), 4:35 | 10:48, 9:47 |
 | Two and four players | not measured | two players 12:54 and 17:28 (helped three times, down eight times), four players 13:03 (helped once) |
 | Acts | 5 | 10: rain, bed, dam, drum, water, tide, lake, horse, drift, after |
@@ -18,7 +18,7 @@ Mission 7, High Water. Branch `cloud/high-water`, with `build` 5e06bbe in it.
 | Longest nothing | not written down | 0 to 3 s alone, 13 s with two players, 9 s with four |
 | The great moment | the Mac did not see it as `Act.big` | seen as `Act.big` in all seven games, 43 to 57 s long |
 
-**The spread is wide.** Of four games alone one is 13 s too short and one 1:36 too long. The long ones are those in which somebody falls in `bed` or `dam`; from the wave on all games are alike. These bots mostly fight and hardly sneak, so how long the first half is for a careful person I do not know.
+**The spread is wide.** Of the four games alone on 5e06bbe one is 13 s too short and one 1:36 too long. The long ones are those in which somebody falls in `bed` or `dam`; from the wave on all games are alike. These bots mostly fight and hardly sneak, so how long the first half is for a careful person I do not know.
 
 **What came in between.** The drum had become the longest act for somebody alone, up to four minutes, because single men came out of the files again and again and because one had to stay at the drum until the last of them was out of the way. Now nobody comes out who has not been hit, fourteen seconds are enough, and then they go on by themselves. There are also fewer men in the camps for somebody alone, and for every crew the engine sends hunters a little less often and four at most (it was five).
 
@@ -49,7 +49,7 @@ Mission 7, High Water. Branch `cloud/high-water`, with `build` 5e06bbe in it.
 - `phone: false`: first one creeps past three hundred men, and then the phone has been in the river.
 
 ## Tested
-24 December, on this machine, with `build` 5e06bbe merged.
+24 December, on this machine. My own tests, the type check, the curve and `moments` with seed 1 on `build` b8bc33e; the lab, the shared tests and the other seeds three commits earlier, on 5e06bbe.
 
 - **Lab, all players, three seeds, seven moments:** 39 of 41 games in the lab itself, all to the end, no broken rule. The two it stopped for computing time (`pair` 1 and 2) I played with a longer limit: both to the end, no broken rule. In a run earlier in this assignment 13 games did not run and eight broke a rule.
 - **Moments:** seeds 1 and 2 seen by all seven, seed 3 by six, see Open. Seeds 4 to 7, on an earlier state of today, by all seven.
@@ -67,9 +67,8 @@ Nothing drawn since the last report has been seen by anybody. In this order, one
 6. One still of the shore for the three small ones: from the slip (461, 210) towards the window of the hire shed (479, 214), in act `lake`, after about 40 s. Does a line of five men look like a line?
 
 ## Needs from others
-- **Voices** for two new lines in lines.ts: aadin "Is he swimming?", mohit "He left his boot."
 - **Legs, `shared/movement.ts`.** East of Strahan Arena something hangs 1.6 m above the slope, around (603, 108) and (598, 88). `tools/lab/route.ts` expects that one ducks there by oneself; one does not, crouching by hand works. In three games with one player and one with a pair, the bots were stuck there for minutes. I lead people round it, the place is still there for others.
-- **Voices** for the lines from `tide` to `after` and for the three pins, all in lines.ts.
+- **Voices.** ae4e10e says every line of the game is spoken. I cannot see from here whether that includes the newest in lines.ts: those from `tide` to `after`, those for the three pins, "Is he swimming?" (aadin) and "He left his boot." (mohit).
 - **Ground, `flood` in `src/shared/height.ts`.** A flood lifts water only where there is water already. For a lake over a lawn I give every low square of the park its own water, under the grass, at the start (`spread()` in basin.ts, on the host and on every screen). It works. A mission should be able to say `flood: { over: [polygon] }` instead.
 - **Lab, `tools/lab/curve.ts`.** (1) Danger counts men who are awake within 40 m, and health. A wave that is behind you is none, so whether High Water is called flat depends on how many men happen to be near: 0.12 and 0.16 in two of today's measurements, no complaint in the last. (2) `least` is the nearest the bot has come to its goal. It is kept when the goal moves, so whoever carries people back and forth is helped forward although nothing is wrong. I split the lake into three acts for it, which did it good. (3) Bots board a boat only when the goal is further than 40 m.
 - **Lab, `src/lab/adapter.ts`, `trespass`.** It counts acts with `enter: 'done'` as acts one can walk into. I got round it with shared ground.
