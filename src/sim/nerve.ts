@@ -205,7 +205,7 @@ export function shelter(g: Game, i: number, ticks: number) {
     searches++;
     let tries = 0;
     for (const j of w.nearby(x, z)) {
-      if (!w.hp[j] || tries > 10) continue;
+      if (!(w.hp[j] > 0) || tries > 10) continue;
       const c = w.boxes[j].panel.center,
         u = c[0] + nx * 0.95,
         v = c[2] + nz * 0.95,
@@ -363,6 +363,17 @@ function crack(g: Game, i: number) {
   }
 }
 
+/** Their plan has come to nothing. As if an officer had fallen, or worse. */
+export function waver(g: Game, i: number, from: readonly number[], worse: boolean) {
+  const a = g.s.army;
+  a.sourceX[i] = from[0];
+  a.sourceZ[i] = from[2];
+  a.wind[i] = a.press[i] = 0;
+  if (worse && a.view.look[i] % 5) {
+    a.morale[i] = 4;
+    run(g, i, 200 + (temper(g, i, 61) % 120));
+  } else crack(g, i);
+}
 const inSquad = (g: Game, i: number) => g.s.squads[g.s.players[g.crowd.near[i]]?.id];
 function decide(g: Game, i: number) {
   const s = g.s,
@@ -452,8 +463,9 @@ export function nerveTick(g: Game) {
     }
     if (a.startle[i]) {
       if (--a.startle[i]) continue;
-      // Someone being thrown about reacts once he has his feet again.
-      if (a.stun[i] || a.climb[i] || a.vy[i]) {
+      // Someone being thrown about reacts once he has his feet again. A posed man who was hit gets up first
+      // and staggers then, because in a pose nothing counts his stun down.
+      if (b.pose[i] ? a.thrown[i] || a.dazed[i] : a.stun[i] || a.climb[i] || a.vy[i]) {
         a.startle[i] = 2;
         continue;
       }

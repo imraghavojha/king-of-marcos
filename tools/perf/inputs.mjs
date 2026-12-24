@@ -4,12 +4,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { pilot as opening } from '../../tests/missions/opening-pilot.ts';
-import { pilot as middle } from '../../tests/missions/b-pilot.ts';
-import { plans } from '../../tests/missions/b-plans.ts';
-import { pilot as end } from '../../tests/missions/c-pilot.ts';
-import { navigator } from '../../tests/missions/c-path.ts';
-import { gladiator } from '../../tests/missions/gladiator-pilot.ts';
 import { arguments_ } from '../bench/page.mjs';
 
 const args = arguments_(), root = resolve(args.root ?? '.'), out = args.out ?? 'refs/perf/inputs', load = (path) => import(pathToFileURL(`${root}/${path}`).href);
@@ -22,6 +16,9 @@ const index = JSON.parse(file(INDEX_PATH)), parked = JSON.parse(file(PARKED_PATH
 const ground = loadHeight(bytes(GROUND_PATH));
 cutGround(ground, index.cuts ?? []);
 const game = await createSim({ mission: id, campaign: {}, seed, players: [{ id: 0, character: 'raghav', name: '' }] }, { mission, ground, cityIndex: index, tiles: missionTiles(index, mission).map((t) => bytes(tilePath(t))), parked });
+// Only the pilot this mission needs. Another mission that is being rewritten must not stop the recording.
+const pilots = (name) => import(`../../tests/missions/${name}.ts`), one = n === 4 ? await pilots('gladiator-pilot') : n <= 5 ? await pilots('opening-pilot') : n <= 10 ? await pilots('b-pilot') : await pilots('c-pilot');
+const { gladiator, pilot } = one, opening = pilot, middle = pilot, end = pilot, plans = n > 5 && n <= 10 ? (await pilots('b-plans')).plans : {}, navigator = n > 10 ? (await pilots('c-path')).navigator : null;
 const bot = n === 4 ? { input: gladiator(args.habit ?? 'fighter', seed, game.world) } : n <= 5 ? { input: opening(mission, skill, seed, game.world) } : n <= 10 ? { input: middle(mission, plans[n] ?? {}, skill, seed, game.world) } : end(mission, skill, seed, true, game.world, navigator(game.world));
 
 const inputs = [], soldiers = [], busy = [], ms = [], steps = [], health = [];

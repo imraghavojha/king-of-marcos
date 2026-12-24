@@ -387,7 +387,6 @@ def furnish(b, light):
     put("leaves", -17.32, -23.0, 0.0, depth="small")
     for x in (-16.9, -14.95):
         o.raw("bulb_string", x, -23.02, z + 1.06, 0.0, "w29.2.11r")
-    o.raw("towel_hung", -15.7, -23.085, z - 0.14, 0.0, "w29.2.11r", tint="#b5633a")
 
 
 def half_bath(b, d, y0, y1, west=False):

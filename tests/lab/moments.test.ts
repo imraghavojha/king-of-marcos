@@ -3,7 +3,7 @@ import test from 'node:test';
 import type { CompiledBuilding, Panel } from '../../src/shared/city.ts';
 import type { Piece } from '../../src/shared/course.ts';
 import type { PlayerState, Vec3 } from '../../src/shared/types.ts';
-import { hasMoment, mattersNow, type Matter } from '../../src/lab/adapter.ts';
+import { bigActs, hasMoment, mattersNow, trespass, waitsFor, type Matter } from '../../src/lab/adapter.ts';
 import { Player, Session } from '../../src/lab/session.ts';
 import type { Mission } from '../../src/sim/index.ts';
 import { World } from '../../src/sim/world.ts';
@@ -84,4 +84,63 @@ test('a soft pull brings back whoever only looked away, but not whoever aims els
   assert.ok(away.seen[0].good / away.seen[0].ticks > 0.5, `${away.seen[0].good} of ${away.seen[0].ticks}`);
   const without = play(mission({ keys: [{ t: 2, turn: [0, 0.1, 0] }, { t: 9, turn: [0, 0.6, 0], ease: 'fall' }] }), 'looks away');
   assert.ok(without.seen[0].good < away.seen[0].good);
+});
+
+/** The same tower as a moment with steps of its own, as src/sim/SETPIECES.md describes it. */
+const stepped = (place = 'here2', more: Partial<Mission> = {}): Mission => {
+  const m = mission({});
+  return { ...m, id: 'lab-steps', areas: { ...m.areas, here2: { center: [0, 0, -6], radius: 3 } }, ...more, acts: [{ id: 'fall', region: ['here'], beacon: null, quiet: true, done: (c) => c.big === 'over', big: {
+    place, late: [[2, 0, -6]], steps: [
+      { id: 'warning', matters: { on: 'tower', at: [0, 9, 0], pull: 1 }, stand: [[0, 0, -6], [2, 0, -6]] },
+      { id: 'fall', after: 7, matters: { on: 'tower', at: [0, 14, 0], half: [5, 4, 2], pull: 1 }, stand: [[0, 0, -6], [2, 0, -6]], actions: [{ piece: 'tower', do: 'start' }] },
+      { id: 'look back', after: 5, matters: { on: 'tower', at: [0, 9, 0], pull: 1 }, lasts: 8 },
+    ],
+  } }] };
+};
+test('a big moment with steps is judged by the steps and boxes of its author, and not before it begins', () => {
+  const m = stepped(), s = new Session({ mission: m.id, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, { mission: m }), still = { seq: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 };
+  assert.deepEqual(bigActs(m), ['fall']); assert.ok(hasMoment(m));
+  s.step([still]);
+  assert.equal(waitsFor(s.game)?.name, 'here2');
+  s.do({ do: 'teleport', player: 0, to: [0, 0, -6] });
+  const names: string[] = [], halves = new Map<string, Vec3>();
+  let led = false;
+  for (let i = 0; i < 900; i++) {
+    s.step([still]);
+    const now = mattersNow(s.game), { gaze } = s.game.world.course!.state;
+    if (gaze && !gaze.step) { led = true; assert.equal(now.length, 0, 'only led there'); }
+    for (const x of now) { if (names.at(-1) !== x.step) names.push(x.step); halves.set(x.step, x.half); }
+  }
+  assert.ok(led); assert.deepEqual(names, ['warning', 'fall', 'look back']);
+  assert.deepEqual(halves.get('warning'), [5, 9, 2], 'without a box of its own it is the whole piece'); assert.deepEqual(halves.get('fall'), [5, 4, 2]);
+  assert.equal(trespass(s.game, [0, 0, 0]), null);
+});
+test('part of a thing is not hidden by the rest of it, but by a wall it is', () => {
+  const top: Matter = { ...box([0, 14, -20], [4, 4, 2]), rest: [[[-4, -14, -2], [4, 4, 2]]] }, tower = house({ ...wall(0, -20, 4, 9), half: [4, 9, 2] } as Panel);
+  const up: Eye = { ...eye, pitch: 0.5 };
+  assert.ok(sight(new World(tower), up, me, top).good); assert.equal(sight(new World(tower), up, me, { ...top, rest: undefined }).good, false);
+  assert.equal(sight(new World([...tower, ...house(wall(0, -8, 20, 12)).map((b) => ({ ...b, id: 2 }))]), up, me, top).good, false);
+});
+test('players find the place where it waits, even without a goal, and see every step', () => {
+  for (const habit of ['plays along', 'looks away', 'stops', 'goes down', 'stays behind'] as const) {
+    const w = play(stepped(), habit), missed = w.misses.filter((m) => !/nothing asked/.test(m.what));
+    assert.deepEqual(missed.map((m) => m.what), [], habit); assert.deepEqual([...new Set(w.seen.map((x) => x.step))], ['warning', 'fall', 'look back'], habit);
+  }
+});
+test('a place that nobody can get to is named', () => {
+  const box = [wall(0, -3, 5, 4), wall(0, -9, 5, 4), { ...wall(-4, -6, 0.2, 4), half: [0.2, 4, 4] }, { ...wall(4, -6, 0.2, 4), half: [0.2, 4, 4] }] as Panel[], round = [[-40, 0], [40, 0], [0, -40], [0, 40]].map(([x, z]) => ({ ...wall(x, z, 1, 4), half: x ? [0.2, 4, 41] : [41, 4, 0.2] })) as unknown as Panel[];
+  const [miss] = play(stepped(), 'plays along', house(...box, ...round)).misses;
+  assert.equal(miss?.rule, 'moment out of reach', miss?.what); assert.match(miss.what, /here2/);
+});
+
+test('a hand on the mouse may cost one step, and the next one has to wait', () => {
+  // The third step of the example comes five seconds after the second, while he still refuses.
+  const hasty = play(stepped(), 'shoots elsewhere');
+  assert.equal(hasty.allowed.length, 1); assert.ok(hasty.misses.some((m) => m.rule === 'moment missed'), 'a second step is not allowed');
+  const patient = stepped(), last = patient.acts![0].big!.steps[2];
+  last.faces = true; last.atMost = 20;
+  for (const habit of ['shoots elsewhere', 'runs back'] as const) {
+    const w = play(patient, habit);
+    assert.deepEqual(w.misses.map((m) => m.what), [], habit); assert.ok(w.allowed.length <= 1, habit);
+  }
 });

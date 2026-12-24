@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "quad-kit"))
+[sys.path.insert(0, str(HERE.parent / d)) for d in ("landmark-commons", "quad-kit")]; sys.path.append(str(HERE))
 from halls import Hall, switchback, well  # noqa: E402
 from street import BLACK, CREAMY, MAROON  # noqa: E402
 
@@ -185,4 +185,7 @@ info = json.loads((HERE / "hero.json").read_text()); info.update(groundMin=-21.2
     cuts=[cut(-38.7, -2.0, 39.9, 13.6, -3.75), cut(-36.0, -32.6, 32.0, -2.0, P - 0.45), cut(11.6, -50.4, 31.1, -22.0, P - 0.45)]); (HERE / "hero.json").write_text(json.dumps(info, indent=1) + "\n")
 for n, q, note in (("West entrance", (29, -13, P), "from Bobcat Trail, under the outer bridge"), ("Plaza, under the glass", (-4, -11.5, P), "open air, 46 x 12"), ("Plaza, east end", (-30, -11, P), "toward Edward Gary Street"), ("Food hall", (-4, 1.5, P), "doors under both bridges"), ("Food hall, behind the counter", (0, 6.6, P), ""), ("Writing center", (-8, -23.6, P), "doors under both bridges")): kit.place("Academic Services, ground floor", n, q, note)
 for n, q in (("Outer bridge", (18.5, -14, B)), ("Bridge 1", (-14.6, -11.5, B)), ("Bridge 2", (3.9, -11.5, B)), ("South corridor", (14, 0.1, B)), ("North corridor", (-5, -19.2, B)), ("Classroom 210", (0, 9, B)), ("Classroom 220", (15, 9, B))): kit.place("Academic Services, second floor", n, q)
+import rooms  # noqa: E402  last: everything above keeps its name and place (places.test.ts)
+
+rooms.build(h, -3.3, P, B, 9.75 - 0.3, 9.4 - 0.3)
 h.finish()

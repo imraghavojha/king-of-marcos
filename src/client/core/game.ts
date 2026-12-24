@@ -185,11 +185,20 @@ export async function run(params: URLSearchParams) {
       setTimeout(show, 2500);
     }
 
+    /** Somebody is put where it happens. One closing of the eyes hides the jump. */
+    function blink() {
+      const lid = document.createElement('div');
+      lid.style.cssText = 'position:absolute;inset:0;background:#000;pointer-events:none';
+      ui.prepend(lid);
+      lid.animate([{ opacity: 1 }, { opacity: 1, offset: 0.3 }, { opacity: 0 }], 500).finished.finally(() => lid.remove());
+    }
+
     function react(events: SimEvent[]) {
       if (level) applyDamage(level.world, events);
       const me = predictor.current;
       for (const e of events) {
         if (e.type === 'shot' && e.shooter === transport.playerId) view.shot(e.weapon, me?.aiming ?? false);
+        else if (e.type === 'brought' && e.player === transport.playerId) { view.yaw = e.yaw; view.pitch = 0; blink(); }
         else if (e.type === 'playerHurt' && e.player === transport.playerId) view.shake(Math.min(0.6, 0.15 + e.amount / 60));
         else if (e.type === 'explosion' && me) view.shake(Math.max(0, 0.9 - Math.hypot(...e.position.map((v, i) => v - me.position[i])) / (e.radius * 5)));
         else if (e.type === 'pickup' && e.player === transport.playerId && !guns.includes(e.weapon)) { guns.push(e.weapon); input.slots = guns.length; }
@@ -205,7 +214,7 @@ export async function run(params: URLSearchParams) {
       const e = ctx.environment, left = hour - e.hour;
       if (!lit || Math.abs(left) > 1.5) { e.hour = hour; lit = true; } else e.hour += Math.sign(left) * Math.min(Math.abs(left), dt * 0.012);
     };
-    let last = performance.now(), wasSwapping = false, warmFrames = 0, warm = false;
+    let last = performance.now(), wasSwapping = false, warmFrames = 0, warmFrom = 0, warm = false;
     let warmed!: () => void;
     const firstView = new Promise<void>((resolve) => { warmed = resolve; });
     document.addEventListener('visibilitychange', () => { last = performance.now(); });
@@ -249,6 +258,7 @@ export async function run(params: URLSearchParams) {
         }
         const course = level?.world.course, gaze = course?.state.gaze;
         view.guide = gaze ? { at: gaze.on ? toWorld(course!.pose(course!.piece(gaze.on)), gaze.at) : gaze.at, pull: gaze.pull ?? 0.5, wider: gaze.wider ?? 0, back: gaze.back ?? 0 } : null;
+        view.army = ctx.snapshot?.soldiers ?? null;
         view.update(dt, me, position, level?.world ?? null, ctx.camera, me.vehicle === null ? null : ctx.snapshot?.vehicles.find((v) => v.id === me.vehicle)?.kind);
         const local = (ctx.local ??= { state: me, position, yaw: 0, pitch: 0, aim: [0, 0, 0], zoom: 0, shoulder: 1, shake: (n) => view.shake(n) });
         local.state = me; local.position = position; local.yaw = view.yaw; local.pitch = view.pitch; local.zoom = view.zoom; local.shoulder = view.shoulder;
@@ -265,7 +275,7 @@ export async function run(params: URLSearchParams) {
       lab?.drawn(real * 1000, performance.now() - now);
       if (waiting && !warm && warmFrames < 36) card?.progress(0.9 + 0.09 * warmFrames / 36);
       // Long enough to compile what is in view, and then as long as the surroundings take. A stuck loader must not lock the door.
-      if (waiting && !warm && ctx.local && ++warmFrames >= 36 && (warmFrames > 1500 || modules.every((module) => {
+      if (waiting && !warm && ctx.local && ++warmFrames >= 36 && (now - (warmFrom ||= now) > 180_000 || modules.every((module) => {
         const settled = module.settled;
         return typeof settled === 'function' ? settled.call(module, ctx) : settled ?? true;
       }))) { warm = true; warmed(); }

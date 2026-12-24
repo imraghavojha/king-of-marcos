@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs';
 import type { InputFrame, SimEvent, Snapshot, Vec3, WeaponId } from '../../src/shared/types.ts';
 import type { Mission, SimOptions } from '../../src/sim/index.ts';
 import type { World } from '../../src/sim/world.ts';
-import { actOf, hasActs, isComplete, isQuiet, mattersNow } from '../../src/lab/adapter.ts';
+import { actOf, hasActs, isComplete, isQuiet, led, mattersNow } from '../../src/lab/adapter.ts';
 import { Player, Session, type Recipe, type Recording } from '../../src/lab/session.ts';
 import { AMBITIOUS, disobey, seeker, type Name } from './players.ts';
 import { watch, type Habit } from './moments.ts';
@@ -10,7 +10,7 @@ import { Rules, type Failure } from './rules.ts';
 
 export type Who = Name | 'control' | `moment, ${Habit}`;
 class TooLong extends Error {}
-export interface Job { mission: string; who: Who; seed: number; minutes: number; finish: number;
+export interface Job { mission: string; who: Who; /** The act of the big moment to watch, if the mission names its own. */ act?: string; seed: number; minutes: number; finish: number;
   /** Enough when the finisher gets two acts further. The control plays the rest of the mission anyway. */
   brief?: boolean }
 export interface Result {
@@ -29,7 +29,7 @@ export interface Result {
 type Level = () => SimOptions & { mission: Mission };
 type Drive = (s: Snapshot, heard: SimEvent[]) => InputFrame;
 /** Seconds of computing after which a game is given up. Not minutes on the clock, because other work may slow this down. */
-const ENOUGH = 60;
+const ENOUGH = 60, /** When a mission is played to its end, and not only two acts further. */ WHOLE = 180;
 
 /** The old missions have players that know their script. They leave with the missions. */
 async function scripted(mission: Mission, seed: number, world: World): Promise<Drive | null> {
@@ -46,7 +46,7 @@ async function scripted(mission: Mission, seed: number, world: World): Promise<D
 export async function run(job: Job, level: Level, build: string, file: string): Promise<Result> {
   const began = performance.now(), cpu = process.cpuUsage(), { who, seed } = job;
   if (who.startsWith('moment, ')) {
-    const { misses, recording, acts } = watch(job.mission, level, build, who.slice(8) as Habit, seed);
+    const { misses, recording, acts } = watch(job.mission, level, build, who.slice(8) as Habit, seed, job.act);
     writeFileSync(`${file}.json`, JSON.stringify(recording));
     const { user, system } = process.cpuUsage(cpu), seconds = recording.ticks / 30;
     return { job, failures: misses.map((m) => ({ rule: m.rule, what: m.what, at: m.at, tick: m.tick, act: m.act, picture: m.picture, as: m.player, part: m.rule === 'moment missed' ? `${m.step}${m.player ? ', second player' : ''}` : '' })), recording: `${file}.json`, cost: (user + system) / 1e6, finished: misses.length ? null : 'onward', left: acts[0], reached: acts.at(-1) ?? '', seconds, wall: performance.now() - began, acts: [], track: [], tick: { middle: 0, p99: 0 }, kbps: 0, quiet: 0 };
@@ -57,6 +57,7 @@ export async function run(job: Job, level: Level, build: string, file: string): 
     mission: job.mission, seed, ...(who === 'vandal' && seed % 2 === 0 && { weapons: heavy }),
     players: [{ id: 0, character: 'raghav', name: '' }, ...(who === 'pair' ? [{ id: 1, character: 'aadin' as const, name: '' }] : [])],
   };
+  const enough = job.brief ? ENOUGH : WHOLE;
   const session = new Session(recipe, level()), rules = new Rules(session), modern = hasActs(session.mission), track: Result['track'] = [], acts: Result['acts'] = [];
   session.every = 150;
   let snapshot = first(session), events: SimEvent[] = [], done = false, act = { id: actOf(snapshot), from: 0, quiet: isQuiet(session.game), big: false };
@@ -64,7 +65,7 @@ export async function run(job: Job, level: Level, build: string, file: string): 
   /** Milliseconds a step really took. Another program on the same core makes the clock run on, but not our own computing. */
   const timed = <T>(work: () => T): [T, number] => { const c = process.cpuUsage(), t = performance.now(), out = work(), wall = performance.now() - t, { user, system } = process.cpuUsage(c); return [out, Math.min(wall, (user + system) / 1000)]; };
   const step = (s: Session, frames: InputFrame[]) => {
-    if (s.tick % 300 === 0 && used() > ENOUGH) throw new TooLong(`more than ${ENOUGH} s of computing, stopped at ${Math.round(s.tick / 30)} s of play in "${actOf(snapshot)}"`);
+    if (s.tick % 300 === 0 && used() > enough) throw new TooLong(`more than ${enough} s of computing, stopped at ${Math.round(s.tick / 30)} s of play in "${actOf(snapshot)}"`);
     const [now, ms] = timed(() => s.step(frames));
     ({ snapshot, events } = now);
     if (isComplete(events)) done = true;
@@ -117,7 +118,7 @@ export async function run(job: Job, level: Level, build: string, file: string): 
     };
     if (modern) {
       const seek = seeker(session.game, seed);
-      attempt('seeker', session, (now) => now.players.map((_, i) => seek.play(now, i)), () => { if (seek.idle !== 900) return false; seek.rest(); return true; });
+      attempt('seeker', session, (now) => { const to = led(session.game, now); return now.players.map((_, i) => seek.play(to, i)); }, () => { if (seek.idle !== 900) return false; seek.rest(); return true; });
     } else {
       // Without misbehaviour there is nothing to rewind, and the rules can watch.
       const again = steps ? new Player(here, level()) : { session, done: true, next: () => ({ snapshot }) };

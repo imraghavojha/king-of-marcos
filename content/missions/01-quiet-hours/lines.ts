@@ -22,13 +22,17 @@ export const lines = {
   horn: say('neighbour', 'Oh my God. Get inside. Get inside!'),
   mateHorn1: say('mate', 'Shut the door. Shut it!'),
   mateHorn2: say('mate', 'They’ve got swords. Why do they have swords?'),
-  mateHorn3: say('mate', 'Somebody’s cranking a truck. Behind building four. Hear it?'),
-  mateRun: say('mate', 'Come on. This way, come on!'),
+  mateHorn3: say('mate', 'They’re all going into three. Through the courtyard. Come on!'),
+  mateRun: say('mate', 'Through there! There, there, there!'),
+  duck: say('mate', 'Under it! Go!'),
+  door: say('mechanic', 'It’s locked! Hold on! Hold on, hold on.'),
+  safe: say('mechanic', 'That was my kitchen.'),
   runner: say('student', 'My keys. I don’t have my keys!'),
   // Guns
   rifle: say('player', 'Sorry, Dad.'),
   // Truck
-  mechanic1: say('mechanic', 'Come on. Come on, you piece of junk.'),
+  mechanic0: say('mechanic', 'I’ve got a truck and a dead battery. Cables are in the office. Shotgun too.'),
+  mechanic1: say('mechanic', 'Clip them on. Red to red.'),
   mechanic2: say('mechanic', 'Battery’s dead. I need a minute. Keep them off me!'),
   mechanic3: say('mechanic', 'Almost. Hold those cables on!'),
   mechanic4: say('mechanic', 'Take it. Go! I’m getting my wife.'),
@@ -38,9 +42,10 @@ export const lines = {
   dead: say('player', 'No. No no no. Come on.'),
   // Said by a person who has been standing around for 45 seconds
   idleHome: say('player', 'I should see what that was.'),
-  idleRun: say('player', 'Somebody’s got a truck running out back.'),
+  idleRun: say('player', 'Everybody’s running into three.'),
   idleRunUpstairs: say('player', 'We can’t stay up here.'),
-  idleArmed: say('player', 'That truck’s still trying. Come on.'),
+  idleArmed: say('player', 'The office. Behind the pool.'),
+  idleBack: say('player', 'Back to the truck. Come on.'),
   idleTruck: say('mechanic', 'Hey! I can’t do this alone!'),
   idleRoad: say('player', 'The interstate. Get up on the interstate.'),
 } satisfies Record<string, Action>;

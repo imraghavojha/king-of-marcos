@@ -926,46 +926,167 @@
   },
   {
    "position": [
-    -651.52,
-    18.69,
-    24.55
+    -649.01,
+    18.89,
+    25.38
    ],
    "color": "#ffdca8",
-   "candela": 1000,
-   "radius": 9,
+   "candela": 1300,
+   "radius": 10,
    "circuit": "gallery"
   },
   {
    "position": [
-    -656.09,
-    18.69,
-    29.86
+    -654.33,
+    18.89,
+    28.96
    ],
    "color": "#ffdca8",
-   "candela": 1000,
-   "radius": 9,
+   "candela": 1300,
+   "radius": 10,
    "circuit": "gallery"
   },
   {
    "position": [
-    -659.86,
-    18.69,
-    34.78
+    -658.55,
+    18.89,
+    33.39
    ],
    "color": "#ffdca8",
-   "candela": 1000,
-   "radius": 9,
+   "candela": 1300,
+   "radius": 10,
    "circuit": "gallery"
   },
   {
    "position": [
-    -664.05,
-    18.69,
-    40.9
+    -662.04,
+    18.89,
+    38.31
    ],
    "color": "#ffdca8",
-   "candela": 1000,
-   "radius": 9,
+   "candela": 1300,
+   "radius": 10,
+   "circuit": "gallery"
+  },
+  {
+   "position": [
+    -664.63,
+    18.89,
+    43.96
+   ],
+   "color": "#ffdca8",
+   "candela": 1300,
+   "radius": 10,
+   "circuit": "gallery"
+  },
+  {
+   "position": [
+    -649.01,
+    23.19,
+    25.38
+   ],
+   "color": "#ffdca8",
+   "candela": 1300,
+   "radius": 10,
+   "circuit": "gallery"
+  },
+  {
+   "position": [
+    -654.33,
+    23.19,
+    28.96
+   ],
+   "color": "#ffdca8",
+   "candela": 1300,
+   "radius": 10,
+   "circuit": "gallery"
+  },
+  {
+   "position": [
+    -658.55,
+    23.19,
+    33.39
+   ],
+   "color": "#ffdca8",
+   "candela": 1300,
+   "radius": 10,
+   "circuit": "gallery"
+  },
+  {
+   "position": [
+    -662.04,
+    23.19,
+    38.31
+   ],
+   "color": "#ffdca8",
+   "candela": 1300,
+   "radius": 10,
+   "circuit": "gallery"
+  },
+  {
+   "position": [
+    -664.63,
+    23.19,
+    43.96
+   ],
+   "color": "#ffdca8",
+   "candela": 1300,
+   "radius": 10,
+   "circuit": "gallery"
+  },
+  {
+   "position": [
+    -649.01,
+    27.49,
+    25.38
+   ],
+   "color": "#ffdca8",
+   "candela": 1300,
+   "radius": 10,
+   "circuit": "gallery"
+  },
+  {
+   "position": [
+    -654.33,
+    27.49,
+    28.96
+   ],
+   "color": "#ffdca8",
+   "candela": 1300,
+   "radius": 10,
+   "circuit": "gallery"
+  },
+  {
+   "position": [
+    -658.55,
+    27.49,
+    33.39
+   ],
+   "color": "#ffdca8",
+   "candela": 1300,
+   "radius": 10,
+   "circuit": "gallery"
+  },
+  {
+   "position": [
+    -662.04,
+    27.49,
+    38.31
+   ],
+   "color": "#ffdca8",
+   "candela": 1300,
+   "radius": 10,
+   "circuit": "gallery"
+  },
+  {
+   "position": [
+    -664.63,
+    27.49,
+    43.96
+   ],
+   "color": "#ffdca8",
+   "candela": 1300,
+   "radius": 10,
    "circuit": "gallery"
   },
   {
@@ -992,50 +1113,6 @@
   },
   {
    "position": [
-    -651.52,
-    22.99,
-    24.55
-   ],
-   "color": "#ffdca8",
-   "candela": 1000,
-   "radius": 9,
-   "circuit": "gallery"
-  },
-  {
-   "position": [
-    -656.09,
-    22.99,
-    29.86
-   ],
-   "color": "#ffdca8",
-   "candela": 1000,
-   "radius": 9,
-   "circuit": "gallery"
-  },
-  {
-   "position": [
-    -659.86,
-    22.99,
-    34.78
-   ],
-   "color": "#ffdca8",
-   "candela": 1000,
-   "radius": 9,
-   "circuit": "gallery"
-  },
-  {
-   "position": [
-    -664.05,
-    22.99,
-    40.9
-   ],
-   "color": "#ffdca8",
-   "candela": 1000,
-   "radius": 9,
-   "circuit": "gallery"
-  },
-  {
-   "position": [
     -645.54,
     22.99,
     26.61
@@ -1050,50 +1127,6 @@
     -660.4,
     22.99,
     48.48
-   ],
-   "color": "#ffdca8",
-   "candela": 1000,
-   "radius": 9,
-   "circuit": "gallery"
-  },
-  {
-   "position": [
-    -651.52,
-    27.29,
-    24.55
-   ],
-   "color": "#ffdca8",
-   "candela": 1000,
-   "radius": 9,
-   "circuit": "gallery"
-  },
-  {
-   "position": [
-    -656.09,
-    27.29,
-    29.86
-   ],
-   "color": "#ffdca8",
-   "candela": 1000,
-   "radius": 9,
-   "circuit": "gallery"
-  },
-  {
-   "position": [
-    -659.86,
-    27.29,
-    34.78
-   ],
-   "color": "#ffdca8",
-   "candela": 1000,
-   "radius": 9,
-   "circuit": "gallery"
-  },
-  {
-   "position": [
-    -664.05,
-    27.29,
-    40.9
    ],
    "color": "#ffdca8",
    "candela": 1000,

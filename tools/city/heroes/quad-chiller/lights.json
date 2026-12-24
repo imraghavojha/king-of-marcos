@@ -1,0 +1,147 @@
+{
+ "lights": [
+  {
+   "position": [
+    -128.17,
+    -11.54,
+    -85.63
+   ],
+   "color": "#ffdcae",
+   "candela": 1100,
+   "radius": 8,
+   "circuit": "main"
+  },
+  {
+   "position": [
+    -125.88,
+    -11.54,
+    -87.54
+   ],
+   "color": "#ffdcae",
+   "candela": 1100,
+   "radius": 8,
+   "circuit": "main"
+  },
+  {
+   "position": [
+    -130.14,
+    -11.54,
+    -87.69
+   ],
+   "color": "#ffdcae",
+   "candela": 1100,
+   "radius": 8,
+   "circuit": "main"
+  },
+  {
+   "position": [
+    -126.66,
+    -11.54,
+    -91.17
+   ],
+   "color": "#ffdcae",
+   "candela": 1100,
+   "radius": 8,
+   "circuit": "main"
+  },
+  {
+   "position": [
+    -123.0,
+    -10.79,
+    -83.98
+   ],
+   "color": "#ffdcae",
+   "candela": 900,
+   "radius": 8,
+   "circuit": "main"
+  },
+  {
+   "position": [
+    -123.99,
+    -9.39,
+    -89.3
+   ],
+   "color": "#ffdcae",
+   "candela": 900,
+   "radius": 8,
+   "circuit": "main"
+  },
+  {
+   "position": [
+    -128.03,
+    -7.57,
+    -87.36
+   ],
+   "color": "#ffe2bd",
+   "candela": 900,
+   "radius": 8,
+   "circuit": "main"
+  },
+  {
+   "position": [
+    -126.66,
+    -8.07,
+    -91.17
+   ],
+   "color": "#ffe2bd",
+   "candela": 900,
+   "radius": 8,
+   "circuit": "main"
+  },
+  {
+   "position": [
+    -124.31,
+    -13.47,
+    -92.48
+   ],
+   "color": "#ffdcae",
+   "candela": 700,
+   "radius": 7,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    -122.51,
+    -11.77,
+    -82.53
+   ],
+   "color": "#ffdcae",
+   "candela": 700,
+   "radius": 7,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    -129.07,
+    -12.57,
+    -92.67
+   ],
+   "color": "#ffdcae",
+   "candela": 1200,
+   "radius": 9,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    -126.16,
+    -14.17,
+    -95.07
+   ],
+   "color": "#ff8a3c",
+   "candela": 2600,
+   "radius": 13,
+   "circuit": "occupied"
+  },
+  {
+   "position": [
+    -125.08,
+    -14.27,
+    -89.15
+   ],
+   "color": "#ffb45e",
+   "candela": 700,
+   "radius": 7,
+   "circuit": "occupied"
+  }
+ ]
+}

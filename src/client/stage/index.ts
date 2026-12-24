@@ -191,6 +191,7 @@ export function create(): ClientModule & { film(id: string): void } {
   let score: Awaited<ReturnType<typeof loadScore>> = null;
   return {
     name: 'stage',
+    settled: () => heaving.settled,
     film(id) {
       asked = id;
     },

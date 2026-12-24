@@ -67,7 +67,7 @@ export const lookout: Vec3[] = [[-195.8, -16.6, 669.8], [-198, -16.6, 670.2], [-
 export const areas = {
   // ---- Regions
   row: polygon([[-247, 606], [-131, 606], [-131, 671.5], [-187, 677], [-247, 684]], -20, 12),
-  street: polygon([[-247, 684], [-187, 677], [-131, 671.5], [-131, 700], [-160, 706.6], [-200, 710.6], [-247, 713]], -25, 6),
+  street: polygon([[-247, 684], [-187, 677], [-131, 671.5], [-131, 700], [-160, 709.2], [-200, 714], [-247, 713]], -25, 6),
   lawnWest: polygon([[-247, 713], [-199, 709], [-196, 744], [-218, 770], [-247, 772]], -27, 5),
   lawnEast: polygon([[-161.5, 705], [-131, 700], [-117, 772], [-150, 768], [-157, 742]], -27.5, 5),
   south: polygon([[-233, 771], [-218, 770], [-196, 743], [-157, 741], [-150, 768], [-117, 772], [-130, 786], [-210, 798], [-233, 796]], -28, 5),
@@ -76,6 +76,8 @@ export const areas = {
   north: polygon([[-131, 666], [-99, 662], [-99, 684], [-131, 690]], -27.5, 4),
   down: polygon([[-233, 793], [-211, 795], [-214, 811], [-232, 811]], -29.6, 4),
   east: polygon([[-122, 762], [-94, 764], [-94, 786], [-126, 785]], -29.2, 4),
+  /** The air between the saloon's roof and the dome. There is a way through it for as long as it lasts. */
+  over: polygon([[-190, 654], [-172, 654], [-164, 728], [-194, 732]], -12, 8),
   // ---- Places
   dock: mark(DOCK, 3), judge: mark(JUDGE, 3), steps: mark([-183.3, -25.17, 696], 6, 3), door: mark(NORTH_DOOR, 2.4),
   view: mark(VIEW, 2.5), hers: mark(HERS, 5, 2.4), dome: mark(DOME, 4), hall: mark([-179.9, -25.34, 718.1], 3),
@@ -89,6 +91,8 @@ export const areas = {
 export const ladders = [
   { id: 'rear', foot: [-219.25, -23.59, 640] as Vec3, height: 8.39 },
   { id: 'alley', foot: [-190.25, -24.25, 659.5] as Vec3, height: 9.71 },
+  // The saloon's own, for whoever has to see to the mast.
+  { id: 'mast', foot: [-186.15, -24.27, 661.2] as Vec3, height: 8.2 },
 ];
 
 // ---- Those who stay: forty in ranks on the west lawn, and ten groups of six between the stalls and along the street

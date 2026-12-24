@@ -106,6 +106,11 @@ test('the banner falls once, and only then is Holland the way home', () => {
   assert.equal(said(run(g, 6, areas.lawn.center), 'banner/down'), 1);
   assert.ok(fallen(g.runtime));
   assert.equal(act(g), 'ridge');
-  run(g, 0.5, areas.ridge.center);
+  // Riders all round him. The ending must not cost him his life.
+  g.runtime.act({ spawn: { unit: 'knight', at: [-1470, 26.4, -186], count: 6, fixed: true, group: 'late' } });
+  run(g, 2, areas.ridge.center);
   assert.equal(g.s.objective, null);
+  g.s.players[0].health = 100;
+  for (let i = 0; i < 600; i++) { g.s.players[0].position = [...areas.ridge.center]; run(g, 1 / 30); }
+  assert.equal(g.s.players[0].health, 100);
 });

@@ -7,7 +7,7 @@ import { HANG } from '../../src/shared/stunts.ts';
 import { Button as B, type InputFrame, type PlayerState, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 import { Game, type Mission } from '../../src/sim/index.ts';
 import { World } from '../../src/sim/world.ts';
-import { arena, config } from './arenas.ts';
+import { arena, building, config, wall } from './arenas.ts';
 import { wired } from './wire.ts';
 
 const still: InputFrame = { seq: 0, buttons: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0 };
@@ -194,6 +194,23 @@ test('somebody of the story hangs there, and a player saves him', () => {
   assert.ok(phases.includes('hand/near'));
 });
 
+test('he ducks before a beam, a slab that has come down and a low door, but not before a table', () => {
+  const box = (at: Vec3, half: Vec3): CourseDef => ({ pieces: [{ id: 'box', at, blocks: [{ at: [0, 0, 0], half }], keys: [{ t: 1, move: [0, -1.5, 0] }] }] });
+  const setup: Mission['setup'] = [{ piece: 'box', do: 'start' }];
+  const beam = online(box([0, 3.17, -4], [2, 0.3, 0.6]), [0, 0, 1], 150, (t) => (t < 50 ? {} : { moveY: 1, moveX: 0.6, buttons: B.sprint }), { setup });
+  assert.ok(beam.me.position[2] < -6, 'under 1.37 m: ' + beam.me.position);
+  assert.equal(beam.me.stance, 'stand', 'and upright again behind it');
+  assert.ok(beam.worst < 0.05, `corrected by ${beam.worst} m`);
+  const table = online(box([0, 2.1, -4], [2, 0.3, 0.6]), [0, 0, 1], 150, (t) => (t < 50 ? {} : { moveY: 1 }), { setup });
+  assert.ok(table.me.position[2] > -3.2 && table.me.stance === 'stand', table.me.position.join() + table.me.stance);
+  const low = new Game(config(), { mission: arena({ start: [0, 0, 2] }), buildings: [building(wall([0, 1.5, 0], [3, 1.5, 0.09], { opening: [-0.5, -1.5, 0.5, 0] }))] });
+  for (let t = 0; t < 60; t++) { low.input(0, { ...still, moveY: 1 }); low.tick(); }
+  assert.ok(low.s.players[0].position[2] < -2, 'a door 1.5 m high: ' + low.s.players[0].position);
+  const slab = new Game(config(), { mission: arena({ course: box([0, 5, -4], [1, 1, 1]), start: [0, 0, 9] }) }), before = slab.world.revision;
+  slab.runtime.act({ piece: 'box', do: 'remove' });
+  assert.ok(slab.world.revision > before, 'and plans are made anew');
+});
+
 test('shot while he hangs he falls, and below the pit he is dead', () => {
   const g = new Game(config(5, 2), { mission: arena({ start: [0, 20, 0.4], course: { ...wide, pit: 5 } }) }), p = g.s.players[0];
   for (let t = 1; t < 50; t++) { g.input(0, { ...still, ...hanging(t) }); g.tick(); }
@@ -287,4 +304,92 @@ test('somebody drives on a moving deck, and his own machine agrees', async () =>
   }
   assert.ok(worst < 0.12, `jumped ${worst} m`);
   assert.ok(g.world.course!.under(g.s.vehicles[0].position, g.s.time) === 0, 'still on it');
+});
+
+/** A house of four walls with a floor on top. The piece takes the corner at +x, +z: one wall and half the floor. */
+const corner = () => building(
+  wall([0, 1.5, 3]), wall([3, 1.5, 0], [3, 1.5, 0.09], { yaw: Math.PI / 2 }), wall([-3, 1.5, 0], [3, 1.5, 0.09], { yaw: Math.PI / 2 }), wall([0, 1.5, -3]),
+  wall([1.5, 3.1, 0], [1.5, 0.1, 3], { kind: 'floor', supports: [1], need: 1 }), wall([-1.5, 3.1, 0], [1.5, 0.1, 3], { kind: 'floor', supports: [2], need: 1 }),
+  wall([1.5, 4.2, 2.9], [1.5, 1, 0.09], { supports: [4], need: 1 }),
+);
+const falling: CourseDef = { pieces: [{ id: 'corner', at: [3, 0, 0], from: { building: 6, boxes: [{ at: [2, 2, 0], half: [1.5, 1.7, 1] }] }, blocks: [{ at: [-1.5, 3.1, 0], half: [1.5, 0.1, 3], look: 'none' }], keys: [{ t: 1, move: [0, -1.5, 0], ease: 'linear' }] }] };
+
+test('a piece takes panels out of a building at its start, silently, and a checkpoint puts them back', () => {
+  const g = new Game(config(), { buildings: [corner()], mission: arena({ start: [1.5, 3.2, 0], course: falling }) }), c = g.world.course!, p = g.s.players[0];
+  assert.deepEqual(c.taken, [[1, 4]]);
+  g.tick();
+  assert.ok(Math.abs(p.position[1] - 3.2) < 1e-6 && c.under(p.position, g.s.time) < 0, 'before, he stands on the building');
+  const saved = g.save(), log: SimEvent[] = [];
+  g.runtime.act({ piece: 'corner', do: 'start' });
+  while (g.s.time < c.state.starts[0] - 1) g.tick();
+  assert.ok(g.world.covered(0, 1, 1, 6, 1, 1), 'the wall still stops a bullet');
+  for (let t = 0; t < 40; t++) log.push(...structuredClone(g.tick().events));
+  assert.ok(!g.world.covered(0, 1, 1, 6, 1, 1), 'and then it is gone');
+  assert.ok(Math.abs(p.position[1] - 1.7) < 0.01, 'he went down with the floor: ' + p.position);
+  assert.ok(!log.some((e) => e.type === 'panelBreak' || e.type === 'collapse' || e.type === 'collapseWarning'), 'silently');
+  assert.ok(g.world.hp[6] > 0, 'what stood on it is the author\'s business');
+  assert.ok(!g.world.broken(1) && g.world.hp[1] < 0);
+  g.restore(saved);
+  g.tick();
+  assert.ok(g.world.hp[1] > 0 && g.world.covered(0, 1, 1, 6, 1, 1));
+  assert.throws(() => new Game(config(), { buildings: [corner()], mission: arena({ course: { pieces: [{ ...falling.pieces![0], from: { building: 6, boxes: [{ at: [90, 0, 0], half: [1, 1, 1] }] } }] } }) }), /takes no panel/);
+});
+
+test('his own machine loses the panels at the same tick', () => {
+  const g = new Game(config(), { buildings: [corner()], mission: arena({ start: [1.5, 3.2, 1], course: falling, setup: [{ piece: 'corner', do: 'start' }] }) }), step = wired(g), mirror = new World([corner()]), predictor = new Predictor(mirror);
+  mirror.install(new Course(falling));
+  const up: InputFrame[] = [], down: { me: PlayerState; course: CourseState }[] = [];
+  let worst = 0;
+  for (let t = 1; t <= 70; t++) {
+    const f = quantizeInput({ ...still, seq: t, moveY: t > 8 ? 0.2 : 0, yaw: Math.sin(t / 9) });
+    predictor.step(f);
+    up.push(f);
+    if (up.length > 2) g.input(0, up.shift()!);
+    const packet = step();
+    down.push(structuredClone({ me: packet.players[0], course: packet.world.course! }));
+    if (down.length > 2) { const d = down.shift()!; mirror.course!.state = d.course; predictor.answer(d.me); if (t > 8) worst = Math.max(worst, predictor.lastError); }
+  }
+  assert.ok(g.s.players[0].position[1] < 1.8);
+  assert.ok(worst < 0.03, `corrected by ${worst} m`);
+});
+
+/** A road whose end tips down with a truck on it. The cab line leads to the slab line, and that to the lip. */
+const road: CourseDef = {
+  pit: 2,
+  pieces: [
+    { id: 'near', at: [0, 20, 0], blocks: [{ at: [0, -0.5, 15], half: [5, 0.5, 15] }], keys: [] },
+    { id: 'span', at: [0, 20, 0], blocks: [{ at: [0, -0.5, -8], half: [5, 0.5, 8] }], keys: [{ t: 1, turn: [0, -1, 0], ease: 'slam' }], then: { keys: [{ t: 1, turn: [0, -1, 0], move: [0, -15, 0], ease: 'fall' }], cues: [{ t: 1, what: 'break' }] } },
+    { id: 'truck', on: 'span', vehicle: 'truck', aboard: 'cab', at: [0, 0, -9], blocks: [], keys: [{ t: 1.5, move: [0, 0, -1] }] },
+  ],
+  edges: [{ id: 'lip', on: 'near', a: [-4, 0, 0], b: [4, 0, 0], out: [0, -1] }],
+  lines: [
+    { id: 'cab', kind: 'climb', on: 'truck', out: [0, -1], points: [[0, 0.5, 0], [0, 0.5, 2.8]], next: 'slab' },
+    { id: 'slab', kind: 'climb', on: 'span', out: [0, -1], points: [[0, 0.3, -7], [0, 0.3, -2.4]], next: 'lip' },
+  ],
+};
+test('a truck is taken by a piece, tips over with the road, and he climbs out over it, line after line', () => {
+  let taken = 0;
+  const run = online(road, [1.6, 20, 0.5], 420, (t, g) => {
+    const p = g.s.players[0], v = g.s.vehicles[0];
+    if (v.held !== undefined) taken ||= t;
+    if (t < 6) return { buttons: t < 3 ? B.use : 0 };
+    if (p.vehicle !== null) return v.position[2] > -6 ? { moveY: 0.5 } : { buttons: B.crouch };
+    // He is still on the gas when the road goes.
+    if (taken && t < taken + 25) return { moveY: 1 };
+    return p.stunt || p.position[2] < 0 ? { yaw: Math.PI, moveY: 1 } : {};
+  }, { setup: [{ vehicle: 'pickup', at: [0, 20, 0], tag: 'truck' }], objectives: [{ id: 'o', kind: 'survive', seconds: 999, triggers: [{ after: 2, actions: [{ piece: 'span', do: 'start' }, { piece: 'truck', do: 'start' }] }] }] });
+  assert.ok(taken > 0 && run.kinds.has('climb') && run.kinds.has('hang') && run.kinds.has('pull'), [...run.kinds].join());
+  assert.ok(run.me.position[1] === 20 && run.me.position[2] > 0, run.me.position.join());
+  const v = run.g.s.vehicles[0], pose = run.g.world.course!.pose(2, run.g.s.time);
+  assert.ok(Math.hypot(...v.position.map((n, i) => n - pose.p[i])) < 1e-6 && v.position[1] < 13, 'the truck hangs where the piece says');
+  // Its own axes: the nose points down.
+  const [x, y, z, w] = v.rotation;
+  assert.ok(Math.abs(2 * (y * z - w * x) * -1 - -Math.sin(1)) < 0.02 || Math.abs(2 * (y * z - w * x) - Math.sin(1)) < 0.02, v.rotation.join());
+  assert.equal(v.occupants.length, 0);
+  // The moment the truck is taken is known to the host alone, and nobody on foot is near it.
+  assert.ok(run.worst < 2.5, `corrected by ${run.worst} m at ${run.worstAt}`);
+  run.g.runtime.act({ piece: 'span', do: 'then' });
+  let broke = false;
+  for (let t = 0; t < 60; t++) broke ||= run.g.tick().events.some((e) => e.type === 'heave' && e.what === 'break' && e.piece === 'span');
+  assert.ok(broke && run.g.world.course!.state.gone.includes(1));
 });

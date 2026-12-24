@@ -80,7 +80,7 @@ function reach(p: PlayerState, course: Course, wish: Wish) {
     if (!course.open(def)) return;
     const e = course.edge(i), flat = Math.hypot(e.tx, e.tz) || 1, tx = e.tx / flat, tz = e.tz / flat;
     const u = ((x - e.a[0]) * tx + (z - e.a[2]) * tz) / flat, out = (x - e.a[0]) * e.ox + (z - e.a[2]) * e.oz;
-    if (u < -0.3 || u > e.length + 0.3 || out < -0.35 || out > (def.reach ?? (def.hand ? 2.2 : 0.85))) return;
+    if (u < -0.3 || u > e.length + 0.3 || out < -0.35 || out > (def.reach ?? (def.hand ? 2.2 : 0.85)) * (1 + 0.45 * Math.min(3, course.state.mercy ?? 0))) return;
     const s = Math.max(Math.min(0.25, e.length / 2), Math.min(e.length - Math.min(0.25, e.length / 2), u)), hand = e.a[1] + e.ty * s - y;
     // Falling fast he passes more than a hand's breadth in a tick.
     if (hand < 1.1 || hand > HANG + 0.12 + Math.max(0, -v[1] * dt)) return;
@@ -118,7 +118,7 @@ function leap(p: PlayerState, course: Course, goal: { on: number; u: number }) {
   const at = place(course, goal.on, goal.u, OFF, HANG), e = course.edge(goal.on);
   p.stunt = { kind: 'leap', on: goal.on, u: goal.u, t: 0, n: Math.max(12, Math.min(26, Math.round(9 + 3.6 * Math.hypot(at[0] - p.position[0], at[1] - p.position[1], at[2] - p.position[2])))), face: Math.atan2(e.ox, e.oz) };
 }
-function start(p: PlayerState, course: Course, kind: 'climb' | 'squeeze', on: number, u: number, out: number[]) {
+export function start(p: PlayerState, course: Course, kind: 'climb' | 'squeeze', on: number, u: number, out: number[]) {
   p.stunt = { kind, on, u, t: 0, n: 0, face: Math.atan2(out[0], out[1]) };
 }
 
@@ -210,9 +210,21 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
       }
     }
     s.u += Math.max(-1, Math.min(1, drive)) * (def.speed ?? (kind === 'climb' ? 1.6 : 0.9)) * (p.aiming ? 0 : 1) * dt;
-    const end = s.u <= 0 || s.u >= l.length;
+    // In a seat, or where another line led here, there is no ground to step back on to. Whoever still pushes forward stays.
+    if (s.u < 0 && course.hangs(def.id)) s.u = 0;
+    const end = (s.u <= 0 && !course.hangs(def.id)) || s.u >= l.length;
     to(p, along(l.points, l.along, s.u).at, s.t < SETTLE && !end ? 0.4 : 1);
     p.stance = kind === 'climb' ? 'mantle' : 'crouch';
+    if (s.u >= l.length && s.t > 1 && def.next) {
+      const on = course.def.lines!.findIndex((o) => o.id === def.next), edge = course.def.edges?.findIndex((o) => o.id === def.next) ?? -1;
+      if (on >= 0) {
+        start(p, course, course.def.lines![on].kind as 'climb' | 'squeeze', on, 0.02, course.line(on).out);
+        return true;
+      }
+      const e = course.edge(edge), [x, y, z] = p.position, u = (x - e.a[0]) * e.tx + (y - e.a[1]) * e.ty + (z - e.a[2]) * e.tz;
+      p.stunt = { kind: 'hang', on: edge, u: Math.max(0.2, Math.min(e.length - 0.2, u)), t: 0, n: 0, face: Math.atan2(e.ox, e.oz) };
+      return true;
+    }
     if (end && s.t > 1) {
       delete p.stunt;
       p.velocity[1] = 0;

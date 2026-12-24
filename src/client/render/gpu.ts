@@ -88,8 +88,9 @@ export class Gpu {
   endFrame(): void {
     this.timing = false;
     this.pending++;
+    const sent = performance.now(); this.sent.push(sent);
     void this.timer.end().then((result) => {
-      this.pending--;
+      this.pending--; this.sent.splice(this.sent.indexOf(sent), 1); this.took = performance.now() - sent;
       if (!result || !result.delta) return;
       this.total = result.delta;
     });
@@ -112,6 +113,9 @@ export class Gpu {
       this.record('frame', busy);
     });
   }
+  private readonly sent: number[] = []; private took = Infinity;
+  /** Milliseconds from handing a frame over to hearing that it is done: the last one, or the oldest still out if that is longer. A chip that builds programs takes seconds, a busy one a tenth. */
+  get lag(): number { return Math.max(this.took, this.sent.length ? performance.now() - this.sent[0] : 0); }
   /** Frames the GPU has not finished yet. */
   get backlog(): number { return this.pending; }
 }

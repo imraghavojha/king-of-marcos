@@ -8,6 +8,8 @@ import type { ClientContext, ClientModule } from '../core/context.ts';
 import type { Input } from '../core/input.ts';
 import type { Level } from '../core/level.ts';
 import type { Broken, SoloTransport } from '../core/solo.ts';
+import { bodies } from '../characters/players/api.ts';
+import { Anatomy } from './anatomy.ts';
 import type { FromLab, ToLab } from './worker.ts';
 import { Panel } from './panel.ts';
 import { picture, reports } from './report.ts';
@@ -52,6 +54,9 @@ export class Lab {
   /** One row for each picture shown while filming: when, step, ms since the last, main thread ms, camera (3), yaw, pitch, player hidden, lens in a wall, scene. */
   readonly film: number[][] = [];
   get build() { return BUILD; }
+  /** Looks at the bodies a few times a second while filming. */
+  readonly anatomy = new Anatomy();
+  private pictures = 0;
   /** Whose eyes. A recording of several players can be watched from each of them. */
   readonly as: number;
   readonly toggles = { god: false, ammo: false, freeze: false };
@@ -182,6 +187,7 @@ export class Lab {
     if (this.wantPicture) { this.wantPicture(picture(this.game!.ctx.renderer.domElement as HTMLCanvasElement)); this.wantPicture = null; }
     this.frames.push({ every, cpu });
     if (this.frames.length > 900) this.frames.splice(0, 300);
+    if (this.filming && ++this.pictures % 9 === 0) this.anatomy.look(this.game!.ctx, this.game!.modules, this.tick);
     if (this.filming) this.film.push([performance.now(), this.tick, every, cpu, ...this.witness()]);
     this.panel?.draw();
   }
@@ -215,7 +221,7 @@ export class Lab {
   start(game: Running) {
     this.game = game;
     this.panel = new Panel(this, this.ui);
-    Object.assign(window, { __lab: this });
+    Object.assign(window, { __lab: this, __bodies: bodies });
     if (this.filming) { this.speed = 0; this.say(''); return; }
     window.addEventListener('keydown', (e) => {
       if ((e.target as HTMLElement).tagName === 'INPUT') return;

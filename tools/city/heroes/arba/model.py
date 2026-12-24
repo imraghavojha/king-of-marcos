@@ -7,6 +7,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import rooms  # noqa: E402
 import ways  # noqa: E402
+import lot  # noqa: E402
 from block import COR, PITCH, Block, snap  # noqa: E402
 from lib import M  # noqa: E402
 
@@ -94,4 +95,4 @@ def carports():
 
 
 b.run(b.shell, b.skirts, b.floors, b.well, b.corridors, b.stairs, b.ramps, b.roof, b.corridor_lamps,
-      lambda: b.furnish(skip={(2, -1, 1), (2, -1, 2), (0, -1, 2)}), lambda: rooms.home(b), lambda: rooms.neighbour(b), corridor_things, lambda: ways.corridors(b), lambda: ways.stair_halls(b), lambda: ways.service_door(b), lambda: ways.laundry(b, rooms.light), carports, b.finish)
+      lambda: b.furnish(skip={(2, -1, 1), (2, -1, 2), (0, -1, 2)}), lambda: rooms.home(b), lambda: rooms.neighbour(b), corridor_things, lambda: ways.corridors(b), lambda: ways.stair_halls(b), lambda: ways.service_door(b), lambda: ways.laundry(b, rooms.light), carports, lambda: lot.build(b), b.finish)

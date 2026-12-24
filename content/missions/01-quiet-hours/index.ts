@@ -1,14 +1,13 @@
 import type { Action, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
-import { ahead, areas, away, look, progress, road, starts, truckAt, truckYaw } from './places.ts';
+import { ahead, areas, away, court, look, PORCH, progress, road, starts, truckAt, truckYaw } from './places.ts';
 import { lines } from './lines.ts';
+import { big, course, run, runAreas, way } from './run.ts';
 
 // You find out by looking, in any order, from anywhere. See NOTES.md and plan.png.
 type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
 const during = (c: C, id: string) => c.id === id;
-/** Somebody carries something that fires. */
-const armed = (c: C) => c.players.some((p) => p.health > 0 && p.ammo + p.reserve > 0);
 const atTruck = (c: C, r: number) => {
   const t = c.vehicle('truck');
   return !!t && !!c.near(t.position, r);
@@ -91,7 +90,7 @@ const runners: Action[] = (
   ] as Vec3[]
 ).flatMap((at, i): Action[] => [
   { person: 'runner' + i, kind: i % 2 ? 'student' : 'neighbour', at },
-  { person: 'runner' + i, to: 'shelter', pace: 'run' },
+  { person: 'runner' + i, to: court(3 + (i % 4) * 2, 4 + (i % 3) * 3), pace: 'run' },
 ]);
 const matePlace = (c: C): Vec3 => c.person('mate')?.position ?? areas.mate.center;
 const chasers = ['hunters', 'siege', 'firstRiders', 'armed/riders', ...lastPush.map((e) => e.id)];
@@ -123,7 +122,8 @@ export default {
   starts,
   yaw: look,
   weapons: [],
-  areas,
+  areas: { ...areas, ...runAreas },
+  course,
   objectives: [],
   setup: [
     { weather: 'mist', hour: 6.68 },
@@ -142,16 +142,19 @@ export default {
     { throttle: 'left0', enabled: false },
     { person: 'neighbour', kind: 'neighbour', at: 'nextDoor' },
     { person: 'mechanic', kind: 'neighbour', at: 'hood', hideAt: 'shelter' },
-    { reward: 'huntingRifle', at: 'closet' },
     { reward: 'pistol', at: 'glovebox' },
     { reward: 'pumpShotgun', at: 'office' },
     { reward: 'ammo', at: [3514.1, -31.9, -371.6] },
     { reward: 'heal', at: 'gym' },
+    { setProp: 'leads', active: false },
     // Behind the seat of a maintenance truck in Texas.
     { reward: 'doubleBarrel', at: [3619.4, -32.8, -374.2] },
     { reward: 'heal', at: [3617.6, -32.8, -377] },
   ],
-  props: [{ id: 'cables', at: 'hood', via: 'use', radius: 3, work: 55, actions: [cue('truck/charged')] }],
+  props: [
+    { id: 'leads', at: 'office', via: 'use', radius: 2.4, actions: [cue('office/cables')] },
+    { id: 'cables', at: 'hood', via: 'use', radius: 3, work: 55, actions: [cue('truck/charged')] },
+  ],
   acts: [
     {
       id: 'home',
@@ -243,11 +246,11 @@ export default {
       id: 'run',
       goal: 'Get out',
       region: ['complex'],
-      beacon: (c) => c.vehicle('truck')?.position ?? truckAt,
+      beacon: way,
       arrive: [
         ...morning,
         cue('moment/run'),
-        cue('truck/cranks'),
+        { person: 'mechanic', to: 'hall', pace: 'run' },
         { send: ['cavalry', 'cavalry'], from: 'front', contingent: 'orsola', group: 'firstRiders' },
         ...runners,
       ],
@@ -257,25 +260,47 @@ export default {
       ],
       pressure: { limit: 4, rest: [18, 28], mix: foot },
       beats: [
+        {
+          // Every step of it is in run.ts. Nobody can miss it, whichever way he came.
+          id: 'moment',
+          when: (c) => {
+            run(c);
+            return false;
+          },
+          actions: [],
+        },
         { id: 'inside', when: (c) => c.elapsed > 1, actions: [lines.horn] },
         { id: 'stone', when: (c) => c.elapsed > 1.6, actions: [cue('moment/stone')] },
         { id: 'hit', when: (c) => c.elapsed > 3.4, actions: [{ blast: 'corner', radius: 5 }] },
         { id: 'door', when: (c) => c.elapsed > 2.5 && alone(c) && !!c.near(matePlace(c), 9), actions: [lines.mateHorn1] },
         { id: 'swords', when: (c) => c.elapsed > 7 && alone(c) && !!c.near(matePlace(c), 9), actions: [lines.mateHorn2] },
         { id: 'where', when: (c) => c.elapsed > 13 && alone(c) && !!c.near(matePlace(c), 12), actions: [lines.mateHorn3] },
-        { id: 'follow', when: (c) => c.elapsed > 15 && alone(c), actions: [lines.mateRun, { person: 'mate', to: 'corner1', pace: 'run' }] },
-        { id: 'keys', gap: 2, when: (c) => c.elapsed > 6, actions: [lines.runner] },
-        { id: 'foot', when: (c) => c.elapsed > 12, actions: [{ send: ['levy', 'spearman', 'levy'], from: 'river', group: 'siege' }] },
+        { id: 'follow', when: (c) => c.elapsed > 15 && alone(c), actions: [{ person: 'mate', to: 'court', pace: 'run' }] },
+        {
+          // The wall is open. Whoever is in the court runs for it, and shouts.
+          id: 'through',
+          when: (c) => c.counters['run/front'] > 0 && c.tick - c.counters['run/front'] > 55,
+          actions: [lines.mateRun, ...['mate', ...Array.from({ length: 8 }, (_, i) => 'runner' + i)].map((person): Action => ({ person, to: [PORCH[0] - 1.5, PORCH[1], PORCH[2] - 1.5], pace: 'run' }))],
+        },
+        { id: 'duck', when: (c) => c.big === 'slab', actions: [lines.duck] },
+        { id: 'here', when: (c) => c.big === 'lot', actions: [lines.door] },
+        { id: 'kitchen', when: (c) => c.big === 'quiet', actions: [lines.safe] },
+        { id: 'keys', gap: 2, when: (c) => c.elapsed > 6 && !c.big, actions: [lines.runner] },
+        { id: 'foot', when: (c) => c.elapsed > 12 && !c.big, actions: [{ send: ['levy', 'spearman', 'levy'], from: 'river', group: 'siege' }] },
       ],
       nudge: (c) => [c.inside('flat') ? lines.idleRunUpstairs : lines.idleRun],
-      // The war does not wait until everybody has found a gun.
-      done: (c) => during(c, 'run') && ((armed(c) && c.elapsed > 14) || atTruck(c, 9) || c.elapsed > 95),
+      big,
+      done: (c) => c.big === 'over',
     },
     {
       id: 'armed',
-      goal: 'Reach the truck',
+      goal: 'Cables from the office',
       region: ['complex'],
-      beacon: (c) => c.vehicle('truck')?.position ?? truckAt,
+      // There and back, across everything they have just run through.
+      beacon: (c) => (c.used('leads') ? (c.vehicle('truck')?.position ?? truckAt) : 'office'),
+      breath: 20,
+      arrive: [{ director: true }, { setProp: 'leads', active: true }, { person: 'mechanic', to: 'hood', pace: 'run' }],
+      settle: [{ setProp: 'leads', active: false }],
       population: [
         { id: 'deck', kind: 'camp', at: 'pool', count: [5, 7, 8, 9] },
         { id: 'pickets', kind: 'guard', at: 'carports', count: [3, 4, 5, 6], units: ['manAtArms', 'spearman', 'levy'] },
@@ -285,15 +310,7 @@ export default {
       ],
       pressure: { limit: 9, rest: [25, 40], mix: war },
       beats: [
-        {
-          // He waits at the corner until somebody has caught up, then goes on.
-          id: 'lead',
-          when: (c) => {
-            const m = c.person('mate');
-            return !!m && Math.hypot(m.position[0] - 3528.7, m.position[2] + 323.2) < 6 && !!c.near(m.position, 12);
-          },
-          actions: [{ person: 'mate', to: [3616.5, -32.8, -379], pace: 'run' }],
-        },
+        { id: 'errand', when: (c) => c.elapsed > 2.5, actions: [lines.mechanic0] },
         { id: 'rifle', when: (c) => c.players.some((p) => p.weapon === 'huntingRifle'), actions: [lines.rifle] },
         {
           id: 'riders',
@@ -302,8 +319,8 @@ export default {
           actions: [{ send: ['cavalry', 'cavalry', 'cavalry'], from: 'front', contingent: 'orsola', group: 'siege', horn: true }],
         },
       ],
-      nudge: () => [lines.idleArmed, cue('truck/cranks')],
-      done: (c) => atTruck(c, 9) || c.work('cables') > 0,
+      nudge: (c) => [c.used('leads') ? lines.idleBack : lines.idleArmed, cue('truck/cranks')],
+      done: (c) => c.used('leads') && atTruck(c, 9),
     },
     {
       id: 'truck',

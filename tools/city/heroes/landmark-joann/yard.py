@@ -36,7 +36,7 @@ def bags(x, y, turn=0.0, rows=5, mat="canvas#b9ab93@0.4"):
         pallet(m, 0, 0, -h_ / 2, w, d); t = (h_ - 0.13) / rows
         for r in range(rows):
             for i in range(2):
-                for j in range(3): k = rr.uniform(-0.03, 0.03); a, e = -w / 2 + 0.03 + i * w / 2, -d / 2 + 0.03 + j * d / 3; m.box((a + k, e, -h_ / 2 + 0.13 + r * t), (a + w / 2 - 0.05 + k, e + d / 3 - 0.03, -h_ / 2 + 0.13 + r * t + t - 0.015), mat, "z-")
+                for j in range(3): k = rr.uniform(-0.03, 0.03); a, e = -w / 2 + 0.03 + i * w / 2, -d / 2 + 0.03 + j * d / 3; m.box((a + k, e, -h_ / 2 + 0.13 + r * t), (a + w / 2 - 0.05 + k, e + d / 3 - 0.03, -h_ / 2 + 0.13 + r * t + t - 0.015), mat, "z-" + (" z+" if r < rows - 1 else "") + (" x+" if i == 0 else " x-") + (" y+" if j < 2 else "") + (" y-" if j else ""))
     solid("bags", x, y, land(x, y), 1.1, 1.0, 0.13 + rows * 0.15, mat, draw, turn, "concrete")
 def boards(x, y, z, turn=0.0, long=3.4, rows=4, w=1.0, st=0, set_=None):
     def draw(m, w_, d, h_):
@@ -95,7 +95,7 @@ def firewood(x, y, turn=0.0, long=3.0, high=1.3, z=None, st=0, set_=None):
         for o in (-1, 1):
             for i in range(int(w / 0.2)):
                 for j in range(int(h_ / 0.2)):
-                    r = 0.085 + rr.uniform(-0.015, 0.012); x_, z_ = -w / 2 + 0.1 + i * 0.2 + (0.05 if j % 2 else -0.02), -h_ / 2 + 0.1 + j * 0.19; m.face([(x_ + r * math.cos(t * math.pi / 3 + i), o * d / 2, z_ + r * math.sin(t * math.pi / 3 + i)) for t in range(6)], rr.choice(("lumber#c19a68@0.3", "lumber#a9804f@0.35", "lumber#8d6a44@0.4")), (0, o, 0))
+                    r = 0.085 + rr.uniform(-0.015, 0.012); x_, z_ = -w / 2 + 0.1 + i * 0.2 + (0.05 if j % 2 else -0.02), -h_ / 2 + 0.1 + j * 0.19; m.face([(x_ + r * math.cos(t * math.pi / 2.5 + i), o * d / 2, z_ + r * math.sin(t * math.pi / 2.5 + i)) for t in range(5)], rr.choice(("lumber#c19a68@0.3", "lumber#a9804f@0.35", "lumber#8d6a44@0.4")), (0, o, 0))
     solid("wood", x, y, land(x, y) if z is None else z, long, 0.5, high, TIMBERY, draw, turn, set_=set_, st=st)
 firewood(-50.8, 35.6, 0.1); firewood(-46.6, 36.6, 0.0, 3.6, 1.1); firewood(-52.6, 30.4, math.pi / 2 + 0.05, 2.6)
 for x, y, t, n in ((-41.6, 36.4, 0.1, 0.8), (-40.1, 36.5, 0.0, 1.1), (-39.6, 28.6, 0.3, 0.7), (-34.6, 37.6, 0, 0.95), (-33.2, 37.5, 0.1, 0.6)): bricks(x, y, t, n, (FIRED, "brickOld#cbb490@0.4")[int(x) % 2])

@@ -2,7 +2,7 @@
 export const walks = {
   // Mission 4, from the cell to the grass. He rattles the bars and shoves the boards, which is how a player shortens the wait.
   tunnel: [
-    { wait: 0.4 }, { to: [1349.06, -216.68] },
+    { wait: 0.4 }, { to: [1348.65, -216.72] },
     { press: 128, times: 8, look: [1348.1, -35.01, -217.05] },
     { wait: 0.6 },
     { to: [1347.14, -216.0] },
@@ -20,14 +20,14 @@ export const walks = {
   ],
   balcony: [
     { wait: 0.3 }, { to: [3518.35, -294.2] }, { to: [3519.55, -293.25] }, { to: [3521.02, -294.67] }, { to: [3519.98, -295.9] }, { to: [3518.47, -297.36] }, { to: [3518.21, -298.53] }, { to: [3517.1, -299.75] },
-    { wait: 6, look: [3502.3, -31.4, -317] }, { wait: 5, look: [3509.5, -24.0, -291.8] }, { wait: 6, look: [3460, -30, -411] },
+    { wait: 6, look: [3501.2, -31.4, -316.2] }, { wait: 5, look: [3509.6, -24.0, -291.1] }, { wait: 6, look: [3460, -30, -411] },
   ],
   wake: [
     { wait: 1.6 },
     { to: [3516.35, -295.55], look: [3515.2, -24.0, -297.6] }, { wait: 1.8, look: [3515.2, -23.9, -297.6] },
     { to: [3518.35, -294.2] }, { to: [3519.55, -293.25] }, { to: [3521.02, -294.67] }, { wait: 0.8, look: [3524, -24.3, -292] },
     { to: [3519.98, -295.9] }, { to: [3518.47, -297.36] }, { to: [3518.21, -298.53] }, { to: [3517.1, -299.75] },
-    { wait: 5.5, look: [3502.3, -32, -317] }, { wait: 3.4, look: [3509.5, -24.2, -291.8] }, { wait: 5, look: [3462, -30, -412] }, { wait: 3, look: [3490, -30, -330] },
+    { wait: 5.5, look: [3501.2, -31.4, -316.2] }, { wait: 3.4, look: [3509.6, -24.0, -291.1] }, { wait: 5, look: [3462, -30, -412] }, { wait: 3, look: [3490, -30, -330] },
   ],
 };
 /** Runs in the page before each frame. */
@@ -42,7 +42,7 @@ export function walker(steps) {
   w.t += 1 / 30; let turn = { yaw: 0, pitch: 0, off: 0 }, moveY = 0;
   if (s.to) {
     const far = Math.hypot(s.to[0] - l.position[0], s.to[1] - l.position[2]); turn = turnTo(s.to[0], s.look?.[1] ?? null, s.to[1], 0.06); moveY = turn.off > 1.1 ? 0 : Math.max(0.25, 1 - turn.off);
-    if (far < 0.35 || w.t > 7) { if (w.t > 7) w.stuck++; w.n++; w.t = 0; }
+    if (far < 0.35 || w.t > 16) { if (w.t > 16) w.stuck++; w.n++; w.t = 0; }
   } else { if (s.look) turn = turnTo(...s.look, 0.045); if (w.t > (s.wait ?? s.times / 2)) { w.n++; w.t = 0; } }
   g.input.scripted = { moveX: 0, moveY, yaw: turn.yaw, pitch: turn.pitch }; return `${w.n}${w.stuck ? ` stuck ${w.stuck}` : ''}`;
 }

@@ -37,6 +37,9 @@ export interface Quality {
   lampShadows: { count: number; size: number };
 }
 
+/** Effects switched back to their simple form with ?plain=edges,lamps,rim, so that their cost can be timed on one build. Read once, at the start. */
+export const PLAIN = new Set<string>();
+
 export const QUALITY: Record<TierName, Quality> = {
   low: {
     internalPixels: 1280 * 800, outputPixels: 1920 * 1200, minScale: 0.6, gpuBudgetMs: 13,

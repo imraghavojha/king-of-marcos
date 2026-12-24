@@ -13,7 +13,8 @@
 - `model.py`: head house, partitions, `glasshouse()` for one bay (posts, rafters, purlins, a low block wall, panes that break one by one). `dress.py`: plants, furniture, set, ground, lamps, places, far model. Common pieces come from `../landmark-joann/common.py` and `things.py`.
 - The bays and everything in them are in the outside mesh, because one sees through the glass from the hill.
 - Leaves are drawn from both sides and bend at the glass and the walls.
-- `hero.json` lowers the hill under the floors.
+- The panes of the bays are open: only frames, a line of algae along the lower edge, and a few sheets still white with last summer's lime. A drawn pane would show the game's painted room instead of the plants. The windows of the head house get off-white blinds or nothing (`../landmark-joann/panes.py`).
+- `hero.json` lowers the hill under the floors, and keeps trees off the glass and the doors (`clear`).
 
 ## For mission 14
 

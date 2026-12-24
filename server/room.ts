@@ -6,6 +6,7 @@ import { CLOSE_REFUSED, type Hello, type Refusal, type RosterEntry, type ServerT
 import { isMissionId, parseText, RateLimit } from './guard.ts';
 import { eventSize, eventWorth, Interest } from './interest.ts';
 import { LagHistory } from './lag.ts';
+import { onRoomClock } from './room-clock.ts';
 import type { HostedSim, SimFactory } from './sim-contract.ts';
 
 /** Payload plus 44 bytes of TCP, IP and WebSocket framing per packet stays under 40 KB/s. */
@@ -182,7 +183,7 @@ export class Room {
     const result = sim.tick();
     // The sim's own clock goes back when a checkpoint is restored. Players need one that never does. It also reuses its
     // event objects, and ours may wait in a queue.
-    const snapshot = { ...result.snapshot, tick: ++this.tick }, events = structuredClone(result.events);
+    const snapshot = onRoomClock(result.snapshot, ++this.tick), events = structuredClone(result.events);
     this.latest = snapshot;
     this.lag.record(snapshot.tick, snapshot.soldiers);
     this.remember(events);

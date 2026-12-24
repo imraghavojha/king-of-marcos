@@ -379,13 +379,13 @@ def crest_plume(p):
     for i in range(9):
         a = i / 8 - 0.5; pts = [(a * 0.02, 1.85, 0.0), (a * 0.06, 1.95, 0.02 + abs(a) * 0.02), (a * 0.12, 2.02, 0.08), (a * 0.15, 2.0, 0.17), (a * 0.16, 1.92, 0.235 - abs(a) * 0.05)]
         chunks.append(tube(np.array(pts) + rng.normal(0, 0.006, (5, 3)), [0.006, 0.02, 0.026, 0.02, 0.004], 7, squash=0.4, mat="fur", slot="field" if i % 2 else "white", sharp=80))
-    chunks.append(revolve([(0.012, 1.83), (0.01, 1.85), (0.013, 1.868), (0.006, 1.872)], 10, **BRASS).move((0, 0, 0.0)))
+    chunks.append(revolve([(0.012, 1.775), (0.012, 1.83), (0.01, 1.85), (0.013, 1.868), (0.006, 1.872)], 10, **BRASS).move((0, 0, 0.0)))
     p.add([c.bind("loose") if False else c.bind("head") for c in chunks])
 
 
 @part
 def crest_horsehair(p):
-    chunks = [revolve([(0.014, 1.84), (0.011, 1.87), (0.015, 1.9), (0.007, 1.905)], 10, **BRASS)]
+    chunks = [revolve([(0.012, 1.775), (0.014, 1.84), (0.011, 1.87), (0.015, 1.9), (0.007, 1.905)], 10, **BRASS)]
     for i in range(14):
         a = i / 13 * 2 * np.pi; o = np.array([np.sin(a), 0, np.cos(a)]) * 0.008; d = np.array([np.sin(a) * 0.03, 0, 0.02 + np.cos(a) * 0.02])
         chunks.append(tube([o + (0, 1.895, 0), o + d + (0, 1.935, 0.02), o + d * 1.6 + (0, 1.88, 0.09), o + d * 1.8 + (0, 1.72, 0.15), o + d * 1.7 + (0, 1.56 + rng.uniform(-0.05, 0.04), 0.165)], [0.005, 0.012, 0.014, 0.012, 0.003], 5, squash=0.5, mat="hair", slot="field" if i % 3 else "white", sharp=80))
@@ -600,7 +600,9 @@ def lames(count, top, height, axis, bones, angles, offset, flare, bone_weights, 
 
 @part
 def body_plate(p):
-    p.add(skirt(HIP_Y, 0.66, (0.022, 0.024), (0.028, 0.045), grow=0.03, stiff=9, mass=0.9, mat="mail", slot="metal"))
+    m = skirt(HIP_Y, 0.66, (0.022, 0.024), (0.028, 0.045), grow=0.03, stiff=9, mass=0.9, mat="mail", slot="metal")
+    # Behind the lames of the fauld the mail stays with the hips and lies close, or every step pushes it through the steel.
+    k = smooth(0.86, 0.93, m.v[:, 1])[:, None]; m.w = m.w * (1 - k) + rigid(len(m.v), "pelvis") * k; m.v[:, [0, 2]] = m.v[:, [0, 2]] * (1 - 0.09 * k) + np.array([0, -0.02]) * 0.09 * k; p.add(m)
     v, f, w, *_ = torso_piece(0.018, 0.5, 1.5, 1.01, 1); p.add(with_seams(v, f, w, mat="mail", slot="metal", sharp=80))
     # Breastplate with a keel and a globular belly, backplate, both with rolled edges.
     def bulge(t, a):
@@ -1067,6 +1069,26 @@ def pads(p):
     p.add(both(out))
     for y in (1.4, 1.35, 1.3):
         p.add(tube([(-0.03, y, -0.198), (0.03, y - 0.03, -0.198)], 0.003, 5, mat="rope", slot="white").bind("chest"), tube([(0.03, y, -0.198), (-0.03, y - 0.03, -0.198)], 0.003, 5, mat="rope", slot="white").bind("chest"))
+
+
+@part
+def scarf(p):
+    # Two loose turns of wool round the neck, one end thrown forward over the chest. The one bright thing a poor man owns.
+    g = np.random.default_rng(12); chunks = []
+    for lift, wide, thick_, turn in ((1.492, 0.112, 0.027, 0.3), (1.522, 0.1, 0.024, 2.1)):
+        a = np.linspace(0, 2 * np.pi, 56, endpoint=False); path = np.stack([np.sin(a) * wide * 1.06, lift - 0.026 * np.cos(a) + 0.007 * np.sin(a * 3 + turn), -0.035 - np.cos(a) * wide * 1.02], 1)
+        c = tube(path, thick_ * (1 + 0.16 * np.sin(a * 5 + turn)), 14, squash=0.8, up=(0, 1, 0), closed=True, mat="wool", slot="field", sharp=80)
+        r = np.arctan2(c.v[:, 1] - lift, np.linalg.norm(c.v[:, [0, 2]] - [0, -0.035], axis=1) - wide); z = np.arctan2(c.v[:, 0], c.v[:, 2]); c.v = c.v + weld_normals(c) * (0.0045 * np.sin(r * 5 + z * 4 + turn))[:, None]; chunks.append(c)
+    rows = []
+    for t in np.linspace(0, 1, 22):
+        y = lerp(1.49, 1.12, t); w = lerp(0.03, 0.062, smooth(0, 0.35, t)); front = over_body(trunk, [max(y, 1.05)], [8], TORSO, 0.058, 0)[0][0]; z = min(front[2], -0.165 if t < 0.2 else 9)
+        rows.append([(0.05 + x * w + 0.008 * np.sin(t * 5), y - 0.012 * abs(x), z - 0.008 * np.sin(x * 5 + t * 2) - 0.004) for x in np.linspace(-1, 1, 11)])
+    e = thick(outward(grid(rows, mat="wool", slot="field", sharp=80), (0.05, 1.3, 0.1)), 0.006); chunks.append(e)
+    for x in np.linspace(-0.055, 0.055, 9):  # fringe
+        q = np.array(rows[-1][int(round((x / 0.062 + 1) * 5))]); chunks.append(tube([q, q + [g.normal(0, 0.003), -0.02, -0.001], q + [g.normal(0, 0.007), -0.045, 0]], [0.004, 0.0035, 0.0015], 4, mat="wool", slot="field"))
+    for c in chunks:
+        c.w = nearest_weights(c.v, only=["neck", "chest", "clavL", "clavR", "spine2"])
+    p.add(chunks)
 
 
 @part

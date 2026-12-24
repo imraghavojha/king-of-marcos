@@ -1,179 +1,144 @@
-import { watchExits } from '../16-first-day/ranks.ts';
-import type { Action, Mission, MissionContext, Objective } from '../../../src/sim/mission.ts';
-import { host, mark } from '../06-home-court/host.ts';
-import { salvage } from './rescue.ts';
-import { areas, start } from './places.ts';
+import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
+import { host, mark, since } from '../06-home-court/host.ts';
+import { areas, start, starts, structures, WEST } from './places.ts';
+import { alarmed, copyistsLeft, ears } from './ears.ts';
+import { blind, gallery } from './blind.ts';
+import { door, indoors, out, readers, wayDown, wayUp } from './door.ts';
 import { lines } from './lines.ts';
-import { footsteps, listen } from './acoustics.ts';
 
-const monk = (at: keyof typeof areas, passive = true): Action => ({
-  spawn: { unit: 'lantern', at, passive, fixed: true },
-});
-function listenForSteps(c: MissionContext) {
-  if (footsteps(c) > 10) c.act({ goto: 'Cut the bell rope' });
-}
-function quiet(id: string, area: keyof typeof areas, start: Action[] = []): Objective {
-  return { id, kind: 'stealth', area, noiseLimit: 65, failTo: 'Cut the bell rope', start, update: listenForSteps };
-}
+// Seven floors, one of them lit. Nobody attacks until somebody rings, and nobody rings without a reason. See PLAN.md.
+type C = MissionContext;
+const cue = (signal: string): Action => ({ signal });
+/** Not an event: something that lives while its act runs. */
+const alive = (...parts: ((c: C) => void)[]): Beat => ({ id: 'house', when: (c) => { for (const part of parts) part(c); return false; }, actions: [] });
+const house = alive(ears, door, readers, blind);
+
+const night: Encounter[] = [
+  { id: 'brothers', contingent: 'lantern', units: ['lantern', 'levy', 'lantern', 'manAtArms'] },
+  { id: 'watch', contingent: 'lantern', units: ['manAtArms', 'spearman', 'lantern'] },
+  { id: 'shelves', contingent: 'lantern', units: ['crossbowman', 'levy', 'lantern', 'penitent'] },
+];
+const calmDown = (c: C) => {
+  // They let the people with the books live, and somebody up there noticed.
+  if (copyistsLeft(c) >= 4) c.act(cue('stacks/safe'));
+  const g = host(c), a = g.s.army, v = a.view;
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0) c.retire(v.id[i]);
+  g.s.missiles.length = 0;
+};
 
 export default {
   id: '12-quiet-floor',
   day: 11,
-  start,
-  yaw: 1.55,
-  areas,
   contingent: 'lantern',
-  weapons: ['crossbow', 'knife', 'autoShotgun', 'pistol'],
+  start,
+  starts,
+  yaw: WEST,
+  areas,
+  structures,
+  weapons: ['crossbow', 'knife', 'pumpShotgun', 'pistol'],
+  objectives: [],
   setup: [
-    { setProp: 'cart', active: false },
-    { weather: 'clear', hour: 22.4 },
-    monk('gate'),
-    monk('coffee'),
-    { spawn: { unit: 'lantern', at: 'lab', group: 'copyists', pose: 'work', passive: true, fixed: true } },
-    { reward: 'ammo', at: 'railNorth' },
+    { weather: 'fog', hour: 22.25 },
+    { setProp: 'switch', active: false },
+    { reward: 'bottle', at: [-347, -3.7, 43.4] },
+    { reward: 'brick', at: [-371, -1.2, 47.4] },
+    { reward: 'bottle', at: [-414, 3.18, 31] },
+    { reward: 'bottle', at: [-421, 3.18, 27] },
+    { reward: 'brick', at: [-404, 8.6, 21] },
+    { reward: 'bottle', at: [-407, 13, 25] },
+    { reward: 'bottle', at: [-398, 13, 60] },
+    { reward: 'brick', at: [-392, 17.4, 79] },
+    { reward: 'bottle', at: [-397, 17.4, 56] },
+    { reward: 'ammo', at: [-400, 8.6, 30] },
+    { reward: 'heal', at: [-412, 13, 60] },
+    { reward: 'ammo', at: [-407, 26.2, 20] },
   ],
   props: [
-    { id: 'cart', at: 'railNorth', via: 'use', repeat: true, actions: [] },
-    { id: 'wax', at: 'lab', via: 'use', actions: [{ signal: 'cart/waxed' }] },
-    { id: 'wick/desk', at: 'candles', via: 'use', radius: 3, actions: [{ signal: 'alkek/dark-north' }] },
-    { id: 'wick/lab', at: 'lab', via: 'use', radius: 3, actions: [{ signal: 'alkek/dark-south' }] },
-    { id: 'silence', at: 'rope', via: 'shot', radius: 0.85, actions: [{ signal: 'alkek/clapper' }] },
+    // On every floor it passes the rope can be cut. It is one rope.
+    { id: 'rope', at: 'bell', via: 'use', radius: 3.2, work: 3, actions: [cue('rope/cut')] },
+    { id: 'silence', at: [-396.6, 6.4, 16.1], via: 'shot', radius: 0.5, actions: [{ setProp: 'rope', active: false }, cue('rope/shot')] },
+    { id: 'cable', at: 'cable', via: 'use', radius: 2.4, work: 4, actions: [cue('cable/cut')] },
+    { id: 'exit', at: 'exit', via: 'use', radius: 2.4, actions: [] },
+    { id: 'breakIn', at: 'breakIn', via: 'use', radius: 2.2, actions: [] },
+    { id: 'switch', at: 'switch', via: 'use', radius: 2.6, work: 1.5, actions: [cue('door/off')] },
+    { id: 'list', at: 'list', via: 'use', radius: 2.6, work: 1.5, actions: [] },
+    { id: 'names', at: 'bench', via: 'use', radius: 3.4, actions: [cue('names/read')] },
   ],
-  objectives: (
-    [
-      {
-        ...quiet('Enter the library', 'seal'),
-        triggers: [{ enter: 'gallery', actions: [{ goto: 'Climb past the lifts' }] }],
-        update(c) {
-          // Give the warning on the steps while there is still time to slow.
-          if (c.players.some((p) => p.health && p.position[0] < areas.gallery.center[0] + 18) && mark(c, 'alkek/steps'))
-            c.act(lines.carpet);
-          const [x, y, z] = areas.desk.center;
-          // Some terrain packs still seal the excavated north wing. Use the
-          // other real L2 entrance while that happens, never skip a floor.
-          if (c.inside('seal') && host(c).world.groundHeight(x, z, y + 0.4) > y + 1)
-            c.act({ goto: 'Enter the theatre stair' });
-          listenForSteps(c);
-        },
-        next: 'Pass the desk',
-      },
-      { ...quiet('Enter the theatre stair', 'theatreStair', [monk('west')]), next: 'Cross the third floor' },
-      quiet('Pass the desk', 'desk'),
-      quiet('Climb past the lifts', 'stair'),
-      quiet('Cross the third floor', 'commons', [
-        monk('models'),
-        monk('language'),
-        { signal: 'alkek/pages' },
-        { spawn: { unit: 'crossbowman', at: 'screens', passive: true } },
-      ]),
-      { ...quiet('Take the southeast stair', 'southStair'), checkpoint: true },
-      quiet('Cross the study', 'tutoring', [monk('data'), monk('southDoor')]),
-      {
-        ...quiet('Slip past the bell', 'northStair'),
-        next: 'Get the monks out',
-        finish: [{ signal: 'alkek/hands-still' }],
-      },
-      // A noisy party can shoot the clapper from the stair, pull the rope out
-      // by hand, or let the call finish and fight through the returning column.
-      {
-        id: 'Cut the bell rope',
-        kind: 'interact',
-        area: 'bell',
-        timeout: 46,
-        failTo: 'Get past the column',
-        next: 'Save the last binder',
-        update(c) {
-          host(c).s.counters.alarm = 1;
-        },
-        start: [
-          { alert: true },
-          { group: 'copyists', pose: 'join' },
-          { signal: 'alkek/bell' },
-          monk('data', false),
-          { spawn: { unit: 'levy', at: 'west', count: 4, contingent: 'pilgrims' } },
-          { reward: 'autoShotgun', at: 'stair' },
-          { spawn: { unit: 'crossbowman', at: 'gallery', fixed: true } },
-          { spawn: { unit: 'climber', at: 'wing', count: 2 } },
-          { spawn: { unit: 'spearman', at: 'mats', count: 2 } },
-        ],
-        triggers: [
-          { used: 'silence', actions: [{ goto: 'Save the last binder' }] },
-          {
-            after: 14,
-            actions: [{ signal: 'alkek/bell' }, { spawn: { unit: 'hookman', at: 'southDoor', fixed: true } }],
-          },
-          { after: 31, actions: [{ signal: 'alkek/bell' }, { spawn: { unit: 'penitent', at: 'stair', count: 2 } }] },
-        ],
-        finish: [{ signal: 'alkek/clapper' }],
-      },
-      {
-        id: 'Get past the column',
-        kind: 'reach',
-        area: 'northStair',
-        start: [
-          { spawn: { unit: 'censer', at: 'data', fixed: true } },
-          { spawn: { unit: 'manAtArms', at: 'tutoring', count: 3 } },
-          { reward: 'ammo', at: 'bell' },
-        ],
-      },
-      {
-        id: 'Save the last binder',
-        kind: 'interact',
-        area: 'language',
-        checkpoint: true,
-        start: [
-          { person: 'rescued', kind: 'wounded', at: 'language', hideAt: 'lab' },
-          { signal: 'stacks/pinned' },
-          { reward: 'heal', at: 'language' },
-        ],
-        finish: [{ person: 'rescued', mode: 'carry' }, { signal: 'stacks/under-arm' }],
-      },
-      {
-        id: 'Take him across',
-        kind: 'reach',
-        area: 'screens',
-        start: [
-          { spawn: { unit: 'hookman', at: 'southStair', fixed: true } },
-          { spawn: { unit: 'crossbowman', at: 'screens', fixed: true } },
-          { signal: 'stacks/shutters' },
-        ],
-      },
-      {
-        id: 'Reach the treatment table',
-        kind: 'reach',
-        area: 'data',
-        finish: [{ person: 'rescued', mode: 'hide' }, { reward: 'ammo', at: 'data' }, { signal: 'stacks/safe' }],
-      },
-      ...salvage,
-      {
-        id: 'Follow the scratching',
-        kind: 'boss',
-        checkpoint: true,
-        update: listen,
-        start: [lines.pen, monk('end'), monk('north'), { reward: 'heal', at: 'archive' }],
-        phases: [
-          { id: 'alkek/pen', finish: [{ signal: 'alkek/chair' }] },
-          { id: 'alkek/chain', enter: [monk('east')] },
-          {
-            id: 'alkek/cough',
-            enter: [{ spawn: { at: 'carrel', unit: 'boss', boss: 'archivist', pose: 'work', passive: true } }],
-            blocked: [{ signal: 'alkek/cough' }],
-          },
-        ],
-        triggers: [
-          {
-            noise: 30,
-            actions: [
-              { alert: true },
-              { signal: 'alkek/bell' },
-              { spawn: { unit: 'penitent', at: 'hinge', count: 2 } },
-            ],
-          },
-          { phase: 'alkek/cough', actions: [lines.copy] },
-        ],
-        finish: [{ alert: false }, { signal: 'alkek/pen-drops' }],
-      },
-      { id: 'Turn the page', kind: 'interact', area: 'page', finish: [{ signal: 'alkek/roll-of-missing' }] },
-    ] satisfies Objective[]
-  ).map(watchExits),
+  acts: [
+    {
+      id: 'candles',
+      goal: 'The lit floor',
+      region: ['quad', 'terrace'],
+      beacon: (c) => (c.elapsed < 22 ? 'gallery' : 'north'),
+      quiet: true,
+      arrive: [{ setProp: 'names', active: false }, cue('film/pen')],
+      population: [
+        { id: 'walkers', kind: 'patrol', at: 'steps', count: [2, 2, 3, 3], units: ['lantern', 'levy'], contingent: 'lantern' },
+        { id: 'gatemen', kind: 'guard', at: 'seal', count: [2, 2, 3, 3], units: ['crossbowman', 'lantern'], contingent: 'lantern' },
+        { id: 'circle', kind: 'patrol', at: 'circle', count: [2, 2, 3, 4], units: ['lantern', 'levy'], contingent: 'lantern' },
+      ],
+      beats: [
+        house,
+        { id: 'light', when: (c) => c.elapsed > 13, actions: [lines.light] },
+        { id: 'names', gap: 5, when: (c) => c.elapsed > 13, actions: [lines.names] },
+      ],
+      nudge: () => [lines.idleOut],
+      done: (c) => c.players.some((p) => p.health > 0 && indoors(p.position) && (p.position[2] < 30 || p.position[2] > 61)),
+    },
+    {
+      id: 'quiet',
+      region: ['low', 'quad', 'terrace'],
+      beacon: wayUp,
+      quiet: true,
+      pressure: { limit: 9, rest: [20, 32], mix: night, mobs: false },
+      beats: [
+        house,
+        { id: 'hush', when: (c) => c.elapsed > 5 && !alarmed(c), actions: [lines.hush] },
+        { id: 'bell', when: (c) => !!c.looks('bell', 22) || !!c.near('rope2', 7), actions: [lines.bell] },
+      ],
+      nudge: () => [lines.idleIn],
+      done: (c) => c.players.some((p) => p.health > 0 && indoors(p.position) && p.position[1] > 16.6),
+    },
+    {
+      id: 'dark',
+      goal: 'The list',
+      region: ['high', 'low'],
+      // The lower floors belong to the act before as well, so only standing up there begins it.
+      enter: 'done',
+      beacon: wayUp,
+      quiet: true,
+      pressure: { limit: 8, rest: [20, 32], mix: night, mobs: false },
+      beats: [house, { ...alive(gallery), id: 'gallery' }],
+      nudge: () => [lines.idleDark],
+      settle: [cue('list/taken')],
+      done: (c) => since(c, 'list') > 2,
+    },
+    {
+      id: 'door',
+      goal: 'The side door',
+      region: ['low', 'high', 'quad', 'terrace'],
+      beacon: wayDown,
+      enter: 'done',
+      quiet: true,
+      pressure: { limit: 10, rest: [16, 26], mix: night },
+      arrive: [{ setProp: 'list', active: false }, { reward: 'ammo', at: [-420, 13, 86] }, { reward: 'heal', at: 'lobby' }, { reward: 'ammo', at: [-407, 3.18, 63] }],
+      beats: [house, { ...alive(gallery), id: 'gallery' }],
+      nudge: () => [lines.idleDoor],
+      done: (c) => c.id === 'door' && out(c),
+    },
+    {
+      id: 'names',
+      region: ['quad'],
+      beacon: 'bench',
+      enter: 'done',
+      quiet: true,
+      pace: 'walk',
+      arrive: [{ director: false }, { setProp: 'names', active: true }, cue('alkek/still')],
+      beats: [
+        { id: 'gone', when: (c) => (c.elapsed > 0.1 ? (calmDown(c), true) : false), actions: [] },
+        { id: 'read', when: (c) => c.elapsed > 1.5 && !!c.near('bench', 6), actions: [lines.read] },
+      ],
+      done: (c) => c.id === 'names' && ((c.used('names') && mark(c, 'done')) || c.counters.done !== undefined || c.elapsed > 38),
+    },
+  ],
 } satisfies Mission;
