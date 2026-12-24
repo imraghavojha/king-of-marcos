@@ -10,7 +10,7 @@ step: the critique of 05, 06, 07 and 08 is complete
 Nothing in the missions was touched. Exactly what to do, with file and number, is in each half page.
 
 ## All changes, by what a player gains
-The order is a judgement, not a measurement. 14 of the 20 take something out or make it shorter or earlier, none makes a mission longer on purpose.
+The order is a judgement, not a measurement. Most of them take something out or bring it earlier, and none is there to make a mission longer.
 
 | | Mission, act, second | Change | What the player gets |
 |---|---|---|---|
