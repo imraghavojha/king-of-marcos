@@ -1,5 +1,5 @@
 state: ready
-step: the Champion and the king are ready; now the Herald, then the Archivist
+step: all four pieces of cloth and all four commanders are built; closing checks running
 ## Take over
 - `helmet_hood` 6399/1499/260/55 triangles, `helmet_leatherHood` 6393/1514/260/56 (from `pack.mjs`). Build with `run.py -- wear helmet_hood helmet_leatherHood` (25 s each: the cape really falls on a standing man).
   - From behind: no neck any more. The cloth leaves the skull at the ears and slopes to the shoulders like a tent; the edge of the cape is thick and turned in. The hood's point is drawn out into a tail that lies on the back.
@@ -31,6 +31,16 @@ step: the Champion and the king are ready; now the Herald, then the Archivist
   - From behind: a broad black fur collar with a soft edge, a heavy brown cloak with three or four large folds and a torn, uneven hem, straw in the wool, grey hair under a thin hoop. With the cloak off: a patch on each elbow, in long white stitches.
   - From the side: the cloak closes over the arm, the hand comes out from under it. From the front: a long madder gown with moulted fur down the opening, a belt that has become too long, his ring on a chain, bread in a cloth at his belt, one gold clasp and one knot.
   - `helmet_crown` is now a hoop to travel with, crooked, one leaf gone, and it lies on `hair_receding`. Without it (`helmet: 'none'`) nothing is missing below. It moved from `kit_wear.py` to `king.py`, so it is built with `boss`, no longer with `wear`.
+- **The Herald**, in `herald.py`. Build: `run.py -- boss helmet_herald over_tabardHerald pack_herald cloak_herald`. Triangles: `helmet_herald` 3400/774/190/48, `over_tabardHerald` 2999/1006/190/48, `pack_herald` 9000/2598/412/86, `cloak_herald` 3600/979/240/56. Worn over `body_gambeson`, `arms_padded`, `legs_hose`, `feet_boots`, `hands_leather`.
+  - From behind: a red stage curtain in regular folds with a broad gold fringe, brass rings and a gold cord at the neck, the label of the costume store hanging on a string, a blue chaperon with a broken ostrich feather. The two white sleeves show left and right.
+  - From the side: the bell sleeve reaches to the thigh, its edge cut into leaves, lined green. With an arm over his head it stands up like a wing; that is his picture.
+  - From the front: a green tabard with a plain white chair on it (invented, somebody else's arms), a ruff that somebody sat on, the curtain's tasselled cord, a half open zip at the throat.
+- **The Archivist**, in `archivist.py`. Build: `run.py -- boss helmet_archivist body_archivist arms_archivist over_scapularArchivist feet_felt pack_archivist`. Triangles: `helmet_archivist` 3400/800/190/48, `body_archivist` 7000/1699/340/80, `arms_archivist` 2800/699/169/48, `over_scapularArchivist` 3000/799/190/48, `feet_felt` 2400/462/90/22, `pack_archivist` 8987/2293/420/90.
+  - From behind: a linen knot with two hanging ends on a bald head, the hood lying on his back in a long point, a great locked book on bound chains, a black scapular down to the ankle.
+  - From the side: the book stands off his back, a ring of keys in felt sleeves, two girdle books, felt shoes. From the front: the band over the eyes, the long beard, chains wrapped in rag, and on the end of his knotted cord a brass bell, the only thing on him that may ring.
+  - The hood is down on purpose: he hears everything, so his ears are free.
+  - `body_robe`, `over_scapular` and `helmet_hood` are no longer his.
+- As black shapes the four are told apart from in front and from behind: uneven antlers; feather and tent; hoop and long cloak; bare head and long narrow gown.
 ## Tested
 - `tools/cloud/setup.sh --army` on an untouched `origin/build` (8e9ab0e): NOT READY. `tsc`: three errors in `tests/missions/c-pilot.ts:5` and `c-places.ts:6,36`. `tests/sim`: 587 of 592 pass, 5 fail. None of it is in my folders.
 - Blender 5.3.1 with numpy builds `helmet_hood` in 4 s.
@@ -41,6 +51,8 @@ step: the Champion and the king are ready; now the Herald, then the Archivist
 - `fit.py` Champion's arms over his breastplate, 25 poses: 15 % of the covered points come through on average, 30 % in the worst (axe raised), up to 4 cm. The ordinary harness has 6 % and 16 %. The two are not quite comparable, his breastplate is a single sheet and has fewer points below; but it is more, because his shoulders are larger. In the pictures it is steel going under steel at the edge of the armhole, no hole.
 - `fit.py`, 25 poses, mean and worst: king's gown over the hose 3.2 % and 16 % (the ordinary robe: 9 % and 28 %), sleeves over the gown 12 % and 30 % (ordinary sleeves over the robe: 18 % and 47 %), cloak over both 1.7 % and 5 %. In a long stride the heel behind still comes through the hem.
 - `fit.py` counts many stretched edges at the gown's opening (17159, the robe has 5771). In the pictures the opening parts and the fur stays on its own side; I saw no spike, but I looked at three poses, not at all 25.
+- `fit.py`, 25 poses, mean and worst. Herald: curtain over tabard and sleeves 2.7 % and 6.8 %, tabard over gambeson 0.1 % and 0.5 %, sleeves over the padded arms 1.1 % and 1.8 %. Archivist: habit over hose 3.3 % and 14 %, scapular over the habit 0.2 % and 0.7 %, sleeves over the habit 11 % and 25 %.
+- In a long stride the Archivist's rear foot comes through the hem of habit and scapular, as with the king.
 ## Pictures, please
 Both hoods in the game, from behind and from the side at 1 to 4 m, standing and in a blow with the arms over the head. In that blow the cape still pinches a little behind the left armpit.
 ## Needs from others
@@ -48,5 +60,8 @@ Both hoods in the game, from behind and from the side at 1 to 4 m, standing and 
 - `look.ts`: please no cloak together with `helmet_hood` or `leatherHood` (lantern unit, 25 %). The cape of a hood and the cloak want the same place on the shoulders and cut each other.
 - `look.ts`, the Champion: `helmet:'champion'`, `body:'plateChampion'`, `arms:'plateChampion'`, `over:'none'`, pack `champion`, and `cloth` verdigris, about 0x2c8f7f, which nobody else should get. On foot and beaten: `helmet:'championCap'`, `arms:'plateChampionBare'`, pack `championFoot`. Until then the game shows him in the army's great helm and without antlers.
 - `look.ts`, the king: `body:'king'`, `arms:'king'`, `over:'none'`, `hands:'bare'`, `legs:'hose'`, `feet:'shoes'`, `helmet:'crown'`, `cloth` a madder red gone brown (about 0x6b2a24), pack `king`, and `cloak_king` in place of `cloak`. `outfit.ts` only knows one `cloak`: a boss needs a way to name his own.
+- `look.ts`, the Herald: `helmet:'herald'`, `over:'tabardHerald'`, pack `herald`, `cloak_herald` for his cloak, `cloth` a blue (about 0x24386b).
+- `look.ts`, the Archivist: `helmet:'archivist'`, `body:'archivist'`, `arms:'archivist'`, `over:'scapularArchivist'`, `feet:'felt'`, pack `archivist`; please no `beltLamp` and no `mirrorLamp`: he is blind, and a staff or an empty hand is stronger. A small bell at every step of his, and no other sound of kit, would finish him.
+- A runtime bone for hanging sleeves would help the Herald: his bells are stiff on the forearm now and do not swing.
 ## Open
 - The cache has no `motion.bin`, so I test the clothes in poses made with `rig.py` and `poses.py`, not in the packed clips.
