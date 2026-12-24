@@ -3,6 +3,28 @@ step: a part for the third and fourth friend is in (his last round, the ceiling 
 
 ## Take over
 
+### New: the lift in a game that begins with it, `3bd49dbb`
+
+A commit of its own: one line in `shaft.ts`, and its test. Pushed off the mesh, the clock of the lift jumps; in a game that begins in that act this can be before the first tick. Tried: a start of exactly 0 stands still for good, as was read. Below 0 the lift does go on in the simulation, but the drawing (`09-ways.ts`) takes it for not begun and puts it back at the top. `Math.max(1, …)` cures both. What remains: whoever gets there that early waits until the 61st second of the game, because the clock cannot jump further. In the whole mission nobody is there that early.
+
+Two tests, one for each case; both fail without the line. The only other start set into the past is in `lean.ts`, line 202.
+
+### `lean` belongs to "Set pieces"
+
+I no longer touch `lean.ts`, the leaning half in `places.ts` and `lean()` in `09.ts`. In `places.ts` and `09.ts` nothing of mine is open. **In `lean.ts` these are on this branch and not in build** (`git diff origin/build cloud/top-down -- content/missions/09-top-down/lean.ts`):
+
+1. `SAFE`: whoever dies from `slides` on begins again on the half that stays. Without it "goes down" misses the moment on seeds 2 and 3.
+2. `haul` copies the place (`[...at]`). Needed with 1: otherwise the player walks on in the list itself, and the restart place falls with him.
+3. `caught`: whoever falls out of a window during `lean` is back on eight. Without it one player began again every three seconds without end.
+4. Whoever hangs from the edge is taken by the collar, alone after 1.8 s, with friends after 3.5.
+5. The picture of the last part lies above the raised edge, `torn(4.1, 1.5)` instead of `torn(3, 2.2)`. Without it "runs back" and "plays along" missed it although they looked at it.
+6. `anyway` is 30 here and 36 in build.
+
+`tests/missions/tower.ts` checks 2, and `nobody dies of a window while the house splits` in `top-down-way.test.ts` checks 3.
+
+**A fault there that I found and left alone:** in every game that begins in an act after `lean`, everybody is called back to `cloth` after 25 s (tick 751; tried with `lift`, `ward`, `saws` and `last`). `gather()` finds nobody on eight, takes it for "somebody is further down already" and sends `goto: 'cloth'` (line 254) whatever act it is. Asking first whether the act is `down` or `lean` should do; I have not tried it.
+
+
 `origin/build` is merged up to `88cbdb9`. Lab, moments, curve, tests, network and step time were measured on `0bd152f`; only two pages in `reports/gameplay` came after it. The table of the four friends is from `a4cc5ac` and the sentences from just before `0b6aca5`: after them only the timing of some lines, one reminder and drawing changed, with the city of `cloud-inputs-1224-1145`. Nothing outside my own files is changed.
 
 ### 1. First of all: the mission that could stand still
