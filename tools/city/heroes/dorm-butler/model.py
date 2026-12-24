@@ -15,7 +15,7 @@ from inside import Inside, Looks  # noqa: E402
 
 L = [0.6, 3.6, 6.6]; TOP = 9.5; LV = L + [TOP]; RIDGE = 11.37; PAR = 0.45; low = -2.6
 h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street
-TAN, CREAM, COPE = "brickTan#b79a74@0.3", "concrete#d9cfb9@0.35", "concrete#cfc4ad@0.35"
+TAN, CREAM, COPE = "brickTan#c2ab92@0.3", "concrete#d9cfb9@0.35", "concrete#cfc4ad@0.35"
 ORANGE, TURQ, TEAL, MAROON = "paint#c4502f@0.3", "paint#5c1d29@0.15", "paint#1f7f80@0.15", "paint#5a1a26@0.15"
 ROOMDOOR = "planks#a9794a@0.1"; LIME, ROUGH, BRICK = "ledgestone#c9bb9b@0.45", "brickRed#8f5341@0.45", "brickRed#99594a@0.4"
 BRONZE = ALU = "paint#a9aaa4@0.15"; BLACK = "paint#17181a@0.1"

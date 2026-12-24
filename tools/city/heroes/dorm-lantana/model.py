@@ -16,7 +16,7 @@ from inside import Inside, Looks  # noqa: E402
 L = [0.1, 2.75, 5.65, 8.55]; TOP = 11.45; LV = L + [TOP]; RIDGE = 13.94; PAR = 0.45; low = -1.4
 h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street
 # Colours. TAN is the name common.py uses for the wall.
-TAN, CREAM, COPE = "brickTan#bfa57f@0.3", "concrete#dcd3bd@0.35", "concrete#d2c8b2@0.35"
+TAN, CREAM, COPE = "brickTan#c8b299@0.3", "concrete#dcd3bd@0.35", "concrete#d2c8b2@0.35"
 ORANGE, TURQ, TEAL, MAROON = "paint#c9502c@0.3", "paint#2fa39f@0.15", "paint#1f7f80@0.15", "paint#4c1520@0.15"
 LIME, ROUGH = "ledgestone#c9bb9b@0.45", "ashlar#cabd9f@0.45"
 BRONZE = ALU = "paint#b9bab5@0.15"; BLACK = "paint#17181a@0.1"
