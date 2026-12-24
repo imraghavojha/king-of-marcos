@@ -7,6 +7,7 @@ export const lines = {
   bell: say('raghav', 'He’s going for the bell. That one, on the left!'),
   rung: say('aadin', 'Okay. So they know.'),
   idleSite: say('mohit', 'Top floor. Two staircases, or the scaffold round the back. Pick one.'),
+  stair: say('aadin', 'See the crane? It hangs right over their roof. And that house has a stair on the outside.'),
   step: say('raghav', 'Half a metre. It’s half a metre. Don’t look at the other thirty.'),
   brake: say('dhruv', 'Did somebody touch something? Who touched something?'),
   shoot: say('aadin', 'They’re shooting at us! We’re a piñata!'),

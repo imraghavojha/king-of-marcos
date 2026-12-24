@@ -348,21 +348,25 @@ const bush = (name, s, layer, H, R, count, size, ragged) => {
  * A bush nobody planted: yaupon, cenizo, agarita. Fifteen to twenty thin stems rise from the ground side by side, lean apart, fork near the top and carry
  * their leaves at the ends. The crown is several lopsided heads with sky between them, and below it stand last year's dead twigs.
  */
-const wild = (s, H, R, { layer = CARD.yaupon, stems = 17, spray = 0.30, per = 7, open = 0.5, name = 'shrub' } = {}) => custom(name, H, R, 0.05, (bark, leaf, level) => {
-  seed = s * 911 + 7; const heads = []; for (let k = 0; k < 4; k++) { const a = k * 1.9 + s, q = R * range(0.25, 0.55); heads.push([Math.cos(a) * q, H * range(0.52, 0.78), Math.sin(a) * q, R * range(0.38, 0.56), H * range(0.20, 0.30)]); }
-  const keep = [1, 0.55, 0.24][level], grow = [1, 1.3, 1.95][level];
+const wild = (s, H, R, { layer = CARD.yaupon, stems = 17, spray = 0.30, per = 9, open = 0.74, name = 'shrub' } = {}) => custom(name, H, R, 0.05, (bark, leaf, level) => {
+  seed = s * 911 + 7; const heads = []; for (let k = 0; k < 4; k++) { const a = k * 1.9 + s, q = R * range(0.25, 0.55); heads.push([Math.cos(a) * q, H * range(0.42, 0.72), Math.sin(a) * q, R * range(0.38, 0.56), H * range(0.22, 0.34)]); }
+  // A stem goes to the head on its own side, so they lean apart and do not cross.
+  const nearest = (a) => heads.reduce((b, h) => (Math.cos(a - Math.atan2(h[2], h[0])) + gauss() * 0.35 > Math.cos(a - Math.atan2(b[2], b[0])) ? h : b)), dead = [];
+  const keep = [1, 0.55, 0.15][level], grow = [1, 1.3, 2.3][level];
   for (let k = 0; k < stems; k++) {
     // Every stem has its own place in the ground and its own head to reach.
-    const a = k * 2.39996 + s, q = R * 0.24 * Math.sqrt((k + 0.5) / stems), h = heads[k % 4], b = rnd() * 6.283, e = Math.sqrt(rnd()), foot = [Math.cos(a) * q, -0.06, Math.sin(a) * q], tip = [h[0] + Math.cos(b) * h[3] * e, h[1] + h[4] * range(-0.5, 1) * Math.sqrt(1 - e * e * 0.8), h[2] + Math.sin(b) * h[3] * e];
-    const bow = [gauss() * 0.04, 0, gauss() * 0.04], at = (t) => { const p = mix(foot, tip, t); const lean = t * t; return [foot[0] + (tip[0] - foot[0]) * (0.35 * t + 0.65 * lean) + bow[0] * 4 * t * (1 - t), p[1], foot[2] + (tip[2] - foot[2]) * (0.35 * t + 0.65 * lean) + bow[2] * 4 * t * (1 - t)]; }, thick = range(0.007, 0.013), flex = (p) => 0.35 * clamp(p[1] / H);
+    const a = k * 2.39996 + s, q = R * 0.27 * Math.sqrt((k + 0.5) / stems), h = nearest(a), b = rnd() * 6.283, e = Math.sqrt(rnd()), foot = [Math.cos(a) * q, -0.06, Math.sin(a) * q], tip = [h[0] + Math.cos(b) * h[3] * e, h[1] + h[4] * range(-0.5, 1) * Math.sqrt(1 - e * e * 0.8), h[2] + Math.sin(b) * h[3] * e];
+    const bow = [gauss() * 0.04, 0, gauss() * 0.04], at = (t) => { const p = mix(foot, tip, t); const lean = t * t; return [foot[0] + (tip[0] - foot[0]) * (0.35 * t + 0.65 * lean) + bow[0] * 4 * t * (1 - t), p[1], foot[2] + (tip[2] - foot[2]) * (0.35 * t + 0.65 * lean) + bow[2] * 4 * t * (1 - t)]; }, thick = range(0.0038, 0.0078) * (0.6 + 0.4 * H), flex = (p) => 0.35 * clamp(p[1] / H);
     const line = [0, 0.3, 0.6, 0.85, 1].map(at); if (level < 2) tube(bark, { pts: line, r: [thick, thick * 0.9, thick * 0.7, thick * 0.45, 0.002], limb: 0 }, { layer: BARK.elm, sides: level ? 3 : 4, picks: level ? [0, 2, 4] : [0, 1, 2, 3, 4], tile: 0.35, flex, ao: (p) => 0.45 + 0.5 * clamp(p[1] / H) });
+    dead.push([at(range(0.12, 0.42)), Math.atan2(tip[2] - foot[2], tip[0] - foot[0])]);
     for (let f = 0; f < per; f++) {
       const t = 1 - open * (f / per) ** 1.3 * range(0.8, 1.1), p = at(t), w = f * 2.4 + k, up = range(0.15, 0.8), out = norm([p[0], 0.001, p[2]]), d = norm([Math.cos(w) * 0.8 + out[0] * 0.5, up, Math.sin(w) * 0.8 + out[2] * 0.5]), size = spray * range(0.72, 1.2), roll = rnd() * 6.283, reach = f ? range(0.03, 0.13) : 0, use = rnd() < keep || f === 0 && level < 2; if (!use) continue;
       const root = add(p, d, reach); if (reach > 0.05 && !level) tube(bark, { pts: [p, root], r: [thick * 0.4, 0.002], limb: 0 }, { layer: BARK.elm, sides: 3, picks: [0, 1], tile: 0.3, flex, ao: () => 0.6 });
       card(leaf, { p: add(root, d, -size * 0.12), d, roll, size: size * grow, layer, limb: 1 + (k % 31), ao: 0.42 + 0.58 * clamp((p[1] / H - 0.35) * 1.2 + Math.hypot(p[0], p[2]) / R * 0.35), centre: [h[0], h[1] - h[4] * 1.2, h[2]], flex: 0.5, bend: 0.06, puff: 0.55 });
     }
   }
-  for (let k = 0; k < Math.round(9 * [1, 0.5, 0][level]); k++) { const a = rnd() * 6.283, q = R * range(0.1, 0.5), p = [Math.cos(a) * q, H * range(0.05, 0.3), Math.sin(a) * q]; card(leaf, { p, d: norm([Math.cos(a) * 0.9, range(0.1, 0.9), Math.sin(a) * 0.9]), roll: rnd() * 6.283, size: range(0.22, 0.36), layer: CARD.elm, limb: 0, ao: 0.45, centre: [0, 0, 0], flex: 0.2, puff: 0.4 }); }
+  // Dead twigs, each on a stem. From afar two of them stand for all the stems.
+  for (let k = 0; k < [9, 5, 2][level]; k++) { const [p, a] = dead[(k * 5) % dead.length], w = a + gauss() * 1.1; card(leaf, { p: level === 2 ? [0, -0.02, 0] : p, d: level === 2 ? norm([k ? 0.12 : -0.1, 1, k ? -0.1 : 0.12]) : norm([Math.cos(w) * 0.7, range(0.35, 1), Math.sin(w) * 0.7]), roll: rnd() * 6.283, size: level === 2 ? H * 0.6 : range(0.2, 0.34), layer: CARD.elm, limb: 0, ao: 0.45, centre: [0, 0, 0], flex: 0.2, puff: 0.4 }); }
 });
 const boxHedge = hedge(31, { name: 'box' }), boxBall = bush('box', 32, CARD.box, 0.95, 0.60, 112, 0.25, 0.25);
 /** Fans on long stalks that come straight out of the ground. */
@@ -411,7 +415,7 @@ const VARIANTS = [
   hedge(71, { shoots: 9 }), hedge(72, { bite: [0.12, 0.52, 1, 0.24], shoots: 4 }), hedge(73, { sag: 0.10, shoots: 6 }), hedge(74, { bite: [-0.2, 0.74, -1, 0.20], shoots: 8 }),
   bush('ball', 75, CARD.box, 1.0, 0.58, 112, 0.26, 0.45), bush('yaupon', 76, CARD.yaupon, 1.15, 0.68, 118, 0.33, 0.8), bush('yaupon', 77, CARD.yaupon, 1.0, 0.75, 118, 0.33, 1), bush('yaupon', 78, CARD.yaupon, 1.4, 0.62, 118, 0.34, 0.9),
   nandina(79, 1.0), palmetto(80, 1.15), palmetto(81, 0.85), border(82, 0.36), border(83, 0.28),
-  wild(3, 0.85, 0.8, { layer: CARD.nandina, stems: 13, spray: 0.27, per: 6 }), wild(4, 1.55, 0.85, { stems: 15, per: 8, open: 0.62 }), wild(5, 1.1, 1.2, { layer: CARD.shrub, stems: 19, spray: 0.32 }), wild(6, 2.4, 1.2, { stems: 16, spray: 0.36, open: 0.42 }),
+  wild(3, 0.85, 0.8, { layer: CARD.nandina, stems: 14, spray: 0.27, per: 7 }), wild(4, 1.55, 0.85, { stems: 16, per: 10, open: 0.8 }), wild(5, 1.1, 1.2, { layer: CARD.shrub, stems: 19, spray: 0.32 }), wild(6, 2.4, 1.2, { stems: 17, spray: 0.36, open: 0.62 }),
 ];
 
 function pack(kind) {

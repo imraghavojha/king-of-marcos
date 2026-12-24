@@ -13,7 +13,8 @@ export const areas = {
   // Ground of the acts
   street: polygon([[-546, 176], [-598, 166], [-606, 152], [-650, 150], [-668, 172], [-700, 208], [-706, 252], [-690, 272], [-600, 274], [-546, 266]], -1, 12.5),
   // Sima Hall, eight storeys of open floors, its yard and the street below it.
-  site: polygon([[-838, 226], [-776, 226], [-745, 262], [-706, 256], [-700, 330], [-742, 342], [-838, 314]], 10, 22),
+  // With a corner down North Street, where the gatemen stand: far enough away not to shoot into the opening.
+  site: polygon([[-838, 226], [-776, 226], [-745, 262], [-706, 256], [-662, 288], [-662, 314], [-700, 330], [-742, 342], [-838, 314]], 10, 22),
   // The house itself, every floor and the roof. The arcade on Woods Street belongs to it.
   ingram: polygon([[-653, 241], [-674, 239], [-695, 215], [-694, 201], [-683, 191], [-657, 213], [-635, 196], [-644, 157], [-622, 159], [-604, 170], [-601, 188], [-611, 201], [-641, 231]], 8.6, 15.2),
   court: polygon([[-683, 191], [-657, 213], [-635, 196], [-644, 158], [-660, 171]], 5.5, 3),
@@ -141,7 +142,21 @@ const topFloor: Panel[] = [
   ...[...TOP_RAILS, ...LANDING_RAILS].map(({ at: [x, y, z], yaw }): Panel => ({ ...box('rail', 'railing', 'metal', [x, y + 0.52, z], [0.82, 0.56, 0.035], yaw, 300), mass: 30 })),
   box('floor', 'woodFloor', 'wood', [SHAFT[0], SHAFT[1] - 0.04, SHAFT[2]], [2.15, 0.06, 1.95], 0, 900),
 ];
+/**
+ * The tables of the workshop talk (bench.ts, drawn in src/client/stage/missions/14.ts): middle of the foot, turn, half length, half depth.
+ * The long one across which they talk is a hand shallower than it looks, because whoever stands at it leans over its edge.
+ */
+export const TABLES: [at: Vec3, yaw: number, long: number, deep: number][] = [[[-651.4, -5.07, 223.75], 0, 1.3, 0.21], [[-648.3, -5.07, 223.9], 2.29, 0.65, 0.34], [[-650.9, -5.07, 219.2], 0.72, 0.65, 0.34]];
+const tables = TABLES.map(([[x, y, z], yaw, long, deep]) => box('wall', 'woodPost', 'wood', [x, y + 0.4, z], [long, 0.4, deep], yaw, 9000));
+/** Lit ways for somebody who knows nothing: from the street to the open stair, from the forge up to the yellow smoke, and on to the gun. */
+export const TRAILS: Record<'stair' | 'store' | 'gun' | 'home', Vec3[]> = {
+  stair: [[-753.5, -3.2, 293], [-762, -2.8, 286.6], [-770.5, -1.8, 278.6], [-778.5, -1.4, 273.6], [-788.6, -1.4, 271.4]],
+  store: [[-618.4, -5.1, 194], [-613.6, -3, 181], [-608.8, 1, 168.6], [-626.5, 3.4, 153.8], [-642, 5.2, 153.8], [-657, 6.6, 153.8], [-672, 7.4, 153.8], [-687, 8.2, 153.8], [-699.5, 8.9, 155.6], [-709.4, 9.1, 153.4], [-716, 10.2, 145.6]],
+  gun: [[-716.4, 10.2, 143], [-713.2, 10.2, 131.6], [-708.8, 9.9, 121], [-717.2, 12.7, 110.8], [-722.2, 14.2, 100], [-724.8, 15.1, 88.4]],
+  home: [[-718, 15, 85], [-706.4, 13.9, 93.4], [-694, 12.1, 98], [-682.4, 10.4, 106], [-671, 9.3, 117.4], [-658.6, 8.4, 125.4], [-644, 7.9, 129.4], [-630, 4.3, 134.8], [-615, 3.3, 137.2], [-600.6, 2.3, 140.6], [-589.4, 2.2, 144]],
+};
 export const structures: CompiledBuilding[] = [
+  { id: 140006, name: 'Tables in the workshop', hero: false, enterable: false, min: [-654, -5.1, 217], max: [-646, -4, 226], panels: tables },
   { id: 140005, name: 'Stair and top floor, made safe', hero: false, enterable: false, min: [-799, 0, 266], max: [-787, 27, 272], panels: topFloor },
   { id: 140004, name: 'Railing on the open stair', hero: false, enterable: false, min: [-797, -2, 266], max: [-792, 27, 270], panels: railing },
   {

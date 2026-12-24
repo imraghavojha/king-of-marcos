@@ -341,7 +341,7 @@ export const skyMirror = Fn(([dir, rough]: Node[]) => {
     return texture(mirror.texture, oct.mul(l.z).add(l.xy).div(vec2(SHEET_W, SHEET_H))).level(0).rgb;
   };
   const c = mix(pick(lower), pick(lower.add(1).min(LEVELS.length - 1)), at.fract()).div(STORE).toConst();
-  return mix(c, vec3(luma(c)), rough.mul(0.55)).add(environment.flash.rgb.mul(environment.flash.w).mul(0.2));
+  return mix(c, vec3(luma(c)), rough.mul(0.55)).add(environment.flash.rgb.mul(environment.flash.w).mul(0.07));
 }, { dir: 'vec3', rough: 'float', return: 'vec3' });
 
 /** Light arriving at a surface from the whole sky, in lux. */
@@ -354,7 +354,7 @@ export const skyIrradiance = Fn(([n]: Node[]) => {
     .add(c[8].mul(n.x.mul(n.x).sub(n.y.mul(n.y))).mul(0.429043));
   // In shade the sky is the only light there is. A little more difference between its bright and dark side keeps shapes readable.
   const even = c[0].mul(0.886227);
-  return mix(even, sum, 1.55).max(even.mul(0.1)).add(environment.flash.rgb.mul(environment.flash.w).mul(n.y.mul(0.4).add(0.6)));
+  return mix(even, sum, 1.55).max(even.mul(0.1)).add(environment.flash.rgb.mul(environment.flash.w).mul(n.y.mul(0.1).add(0.12)));
 }, { n: 'vec3', return: 'vec3' });
 
 /** The channel of a lightning stroke below the clouds: a line that jumps from side to side at three sizes, with one branch. */
@@ -412,7 +412,7 @@ export class Sky {
     };
     const withClouds = (dir: Node, behind: Node, soft?: Node): Node => {
       const c = cloudAt(dir, soft).toConst();
-      const flash = environment.flash.rgb.mul(environment.flash.w).mul(c.a.oneMinus()).mul(dir.dot(environment.bolt.xyz).sub(1).mul(7).exp().mul(2.4).add(0.3)).mul(0.4);
+      const flash = environment.flash.rgb.mul(environment.flash.w).mul(c.a.oneMinus()).mul(dir.dot(environment.bolt.xyz).sub(1).mul(7).exp().mul(2.4).add(0.12)).mul(0.4);
       return behind.mul(c.a).add(c.rgb.mul(cloudLevel())).add(flash);
     };
     // Around a low sun the air itself is dazzling: a core as wide as a hand at arm's length, and a wide warm glow.
@@ -528,6 +528,7 @@ export class Sky {
     const wet = 1 - 0.45 * environment.wetness.value, snow = environment.snow.value;
     const lux = this.sunLux * up + this.skyLux;
     environment.groundRadiance.value.set(0.17 * wet, 0.155 * wet, 0.13 * wet).lerp(new THREE.Vector3(0.7, 0.72, 0.76), snow * 0.8).multiplyScalar(lux / Math.PI);
+    environment.groundShade.value.copy(environment.groundRadiance.value).multiplyScalar(this.skyLux / Math.max(lux, 1e-9));
   }
 
   /** After a jump in time the old sky must not light the new clouds from below. */

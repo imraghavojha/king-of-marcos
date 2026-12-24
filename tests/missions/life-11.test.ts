@@ -385,7 +385,7 @@ test('kite: it lifts him, a car lifts him higher, two can hold it, and once it i
   assert.equal(said(e, 'life/kite/lifts'), 1);
   same(g, (g) => stand(g, near_, 20), 'the kite');
   // The hunt of the mission has found the field by now and hits whoever stands there, so look at that one tick only.
-  let healed = 0, was = g.s.players[0].health;
+  let healed = 0, was = (g.s.players[0].health = 60);
   e = stand(g, [KITE[0] + 1, KITE[1], KITE[2]], 3, { buttons: Button.use, each: (g) => { const p = g.s.players[0]; healed = Math.max(healed, p.health - was); p.health = was = 60; } });
   assert.equal(said(e, 'life/kite/used'), 1);
   assert.ok(healed >= 20, `${healed}`);
@@ -417,9 +417,10 @@ test('light: a battery there and a battery back, held for you, and out while som
   stand(g, by, 13);
   assert.doesNotMatch(drawn(g).get('life/bearer')!, /cower/);
   same(g, (g) => stand(g, by, 9), 'the light');
-  // As at the kite: the hunt may hit whoever stands there, so look at that one tick only.
+  // The hunt may hit whoever stands there, in the very same tick as well. So all he has gained and lost in that time, and what the blows took from him given back.
   let healed = 0, was = g.s.players[0].health;
-  stand(g, [DRIVE[0] + 1.6, DRIVE[1], DRIVE[2]], 4, { buttons: Button.use, each: (g) => { const p = g.s.players[0]; healed = Math.max(healed, p.health - was); p.health = was = 60; } });
+  const blows = stand(g, [DRIVE[0] + 1.6, DRIVE[1], DRIVE[2]], 4, { buttons: Button.use, each: (g) => { const p = g.s.players[0]; healed += p.health - was; p.health = was = 60; } });
+  for (const b of blows) if (b.type === 'playerHurt' && b.player === 0) healed += b.amount;
   assert.ok(told(g, 'life/light/used'), 'nobody has carried anything');
   assert.ok(healed >= 20, `${healed}`);
   stand(g, by, 60, { each: (g) => assert.ok(drawn(g).has('life/string'), 'it goes out again') });

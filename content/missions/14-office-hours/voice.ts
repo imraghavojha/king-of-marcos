@@ -58,6 +58,8 @@ const SENTENCES: [id: string, line: Line, now: (c: C) => boolean][] = [
   ['hammer', lines.hammer, (c) => c.id === 'site' && !c.big && c.elapsed > 13.5 && c.elapsed < 40],
   ['barred', lines.barred, (c) => c.id === 'site' && !c.big && c.elapsed > 17],
   ['crane', lines.crane, (c) => c.id === 'site' && !c.big && !never(c, 'voice/barred')],
+  // For somebody who still stands in the street and sees a house, and no way up.
+  ['stair', lines.stair, (c) => c.id === 'site' && !c.big && c.elapsed > 22 && c.players.every((p) => p.position[1] < 2)],
   // The makerspace
   ['heard', lines.heard, (c) => c.id === 'forge' && !c.big && forging(c) && !c.used('chain') && !!c.near('bench', 26) && !c.inside('shop')],
   ['bell', lines.bell, (c) => within(c, 'bell/seen', 0.6, 5) && never(c, 'bell/rung') && !c.big && c.alive('bellmen') > 0],

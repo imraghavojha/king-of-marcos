@@ -6,6 +6,7 @@ import { enlist } from '../../../src/sim/population.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim, unit } from '../../../src/sim/state.ts';
+import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { seats } from './seats.ts';
 import { barAt, DOCK, outs, posts } from './places.ts';
@@ -210,7 +211,7 @@ export function flood(c: C) {
         // Every man knows his own place in the rank.
         const [X, Y, Z] = posts[q.to - outs.length].spots[i - q.first], dx = X - x, dz = Z - z, d = Math.hypot(dx, dz);
         if (d < 0.35 || age > 45) { arrive(g, i, q, false, true); continue; }
-        const step = Math.min(1, (d > 3 ? 3.6 : 1.8) / 30 / d);
+        const step = Math.min(1, fit(d > 3 ? 3.6 : 1.8) / 30 / d);
         v.x[i] = x + dx * step;
         v.z[i] = z + dz * step;
         v.y[i] += (Y - v.y[i]) * step;
@@ -234,7 +235,7 @@ export function flood(c: C) {
       const fresh = Math.min(1, (c.tick - a.fleeZ[i]) / 12), pace = (4.3 + (v.look[i] % 5) * 0.3) * fresh * [1, 0.8, 0.42, 0.14][Math.min(3, full)];
       // Pressed from behind and nowhere to go: shuffle.
       if (full > 3 && own !== ahead) { v.anim[i] = anim.brace; v.phase[i] = (v.phase[i] + 0.03) % 1; turn(v.yaw, i, dx, dz); continue; }
-      const step = Math.min(1, pace / 30 / d), X = x + dx * step, Z = z + dz * step;
+      const step = Math.min(1, fit(pace) / 30 / d), X = x + dx * step, Z = z + dz * step;
       room[own]--;
       room[cell(X, Z)]++;
       v.x[i] = X;

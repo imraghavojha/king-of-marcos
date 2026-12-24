@@ -46,6 +46,12 @@ Seven points from the lead, December 24. The comparison is `node refs/shots/army
 
 Hoods, apron, cloak, trunks and sleeves and the commanders Champion, king, Herald and Archivist come from a cloud session (branch `cloud/army-looks`, its STATUS.md says what is worn over what). Live since December 24. A commander's own pieces are in `OWN` in `outfit.ts`: `look.ts` keeps the ordinary kind (plate, cap, robe), because armour, sound and the small renderer ask for that. See them with `crush/lords.mjs` through `demo/stage.mjs`.
 
+## In front of the lens
+
+`between()` in `index.ts` thins out whoever stands between the lens and the player, or fills the lens, to 86 % at most. That limit is the lead's. His shield goes altogether from 40 % on (`Man.bared`) and is back below 20 %: a flat board at a seventh of its pixels leaves a patch of blur with a straight edge.
+
+`motion/hooks/army.patch` is in since December 24: feet that stand, weight, hooves. All switches are off, and then the shaders are the same to the letter. `ranks` has not been seen on a graphics chip yet.
+
 ## Passive poses
 
 The simulation's pose values 1 through 7 select sitting, eating, guarding, working, talking, spectating and fleeing. Spectators sit with staggered cheers. For staging-only changes, including sleeping and kneeling, use the same id and context.

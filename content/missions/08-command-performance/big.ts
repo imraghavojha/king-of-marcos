@@ -3,6 +3,7 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { across, stagePoint, STAGE } from './machines.ts';
 import { bossIndex, pose } from '../../../src/sim/roles.ts';
+import { strike } from '../../../src/shared/movement.ts';
 import { company } from './fight.ts';
 import { bars, building } from './places.ts';
 import { BLADE, GATE } from './sets.ts';
@@ -56,7 +57,7 @@ export function dying(c: C) {
     const [u, v] = across(p.position[0], p.position[2]), key = 'cut/' + step + '/' + p.id;
     if (Math.abs(u) > 2.5 || Math.abs(v - BLADE.lane) > 0.75 || p.stance === 'crouch' || p.stance === 'dive' || !mark(c, key)) continue;
     const to = stagePoint(step === 'first' ? -1 : 1, 0.4), from = stagePoint(0, 0);
-    p.velocity[0] += (to[0] - from[0]) * 5; p.velocity[2] += (to[2] - from[2]) * 5; p.velocity[1] = Math.max(p.velocity[1], 2.4);
+    strike(p, p.velocity[0] + (to[0] - from[0]) * 5, p.velocity[2] + (to[2] - from[2]) * 5); p.velocity[1] = Math.max(p.velocity[1], 2.4);
     if (p.health > 30) { p.health -= 6; g.events.push({ type: 'playerHurt', player: p.id, from, amount: 6 }); }
     p.floored = 20;
     c.act(cue('house/laugh')); c.act(cue('death/early'));

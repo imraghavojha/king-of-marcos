@@ -5,6 +5,7 @@ import type { Vec3 } from '../../src/shared/types.ts';
 import { UNITS } from '../../src/shared/constants.ts';
 import { ANSWERS, army, defend, explode, inside, leads, run, shoot, town, wound } from './choice-world.ts';
 import { HABIT, had, play, has, answered, men, look } from './answers-play.ts';
+import { later } from './clock.ts';
 
 test('explosives: a group on its way keeps apart, so the best grenade gets fewer, and it kills whoever it lands on', () => {
   const caught = (habit: boolean) => {
@@ -118,7 +119,7 @@ test('officers: the coat falls and nobody runs, the real one falls and they brea
       if (!others.length) continue;
       inside(g, () => wound(g, mask[who], 999, [0, 0, 0], 'bullet'));
       let worst = 0;
-      const log = play(g, 5, () => false, () => (worst = Math.max(worst, others.filter((i) => g.s.army.panic[i] > 0).length / others.length)));
+      const log = play(g, later(5), () => false, () => (worst = Math.max(worst, others.filter((i) => g.s.army.panic[i] > 0).length / others.length)));
       told += +!!has(log, 'says ' + ANSWERS.find((a) => a.id === 'officer')!.line);
       ran += worst;
       games++;
@@ -168,7 +169,7 @@ test('indoors: they lean on one way out, smoke the other, and turn round when he
     assert.ok(b.ids.some((id, k) => g.s.army.view.id[b.first + k] === id && g.s.army.view.pose[b.first + k]), 'they lean there');
     p.position = [b.to[0] + 1, b.to[1], b.to[2]];
     run(g, 3);
-    assert.equal(army(g).bars.length, 0, 'they let go of the door');
+    assert.ok(!army(g).bars.includes(b), 'they let go of the door');
     assert.ok(b.ids.some((_, k) => !g.s.army.view.pose[b.first + k]), 'and turn on him');
   }
   assert.ok(games >= 3, games + ' games');

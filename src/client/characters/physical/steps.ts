@@ -24,6 +24,8 @@ const EDGE = 0.075;
 /** Seconds from a push to the foot leaving the ground, for somebody who did not expect it. */
 export const REACT = 0.16;
 const LONGEST = 0.82;
+/** How little he likes to lift the foot that he needs to stand on: the one nearer to where his weight will be. */
+const LOAD = 1;
 const turn = (a: number) => { a = (a + Math.PI) % (2 * Math.PI); return (a < 0 ? a + 2 * Math.PI : a) - Math.PI; };
 
 export class Steps {
@@ -93,7 +95,7 @@ export class Steps {
       let best = this.feet[0], score = -1e9;
       for (let i = 0; i < 2; i++) {
         const f = this.feet[i], o = this.feet[1 - i], side = i ? 1 : -1, across = ((tx - o.x) * rightX + (tz - o.z) * rightZ) * side, behind = (o.x - f.x) * dx + (o.z - f.z) * dz;
-        const s = Math.max(-0.15, Math.min(0.12, across)) * 2.6 + Math.max(-0.6, Math.min(0.6, behind)) - o.bad * 0.35 + side * this.side; if (s > score) { score = s; best = f; }
+        const s = Math.max(-0.15, Math.min(0.12, across)) * 2.6 + Math.max(-0.6, Math.min(0.6, behind)) - o.bad * 0.35 + side * this.side + LOAD * (Math.hypot(cx - f.x, cz - f.z) - Math.hypot(cx - o.x, cz - o.z)); if (s > score) { score = s; best = f; }
       }
       const i = best === L ? 0 : 1; this.beside(i, tx, tz, yaw, keen);
       this.go(best, this.ax, this.az, best.yaw + turn(yaw - best.yaw) * 0.8, took, (0.06 + 0.07 * Math.min(1, this.along)) * (1 - 0.7 * best.bad), ground, floor + 0.5); this.count++;

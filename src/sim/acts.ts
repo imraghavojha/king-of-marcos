@@ -67,6 +67,8 @@ export function enterAct(g: Game, index: number, finished = false) {
   g.events.push({ type: 'mission', id: g.mission.id, phase: act?.id ?? 'complete' });
   if (!act) return;
   s.director.enabled = !act.quiet;
+  s.director.noWaves = act.quiet === 'no waves';
+  s.acts.stillAt = s.time;
   s.stroll = act.pace === 'walk';
   if (act.breath) s.acts.calmUntil = Math.max(s.acts.calmUntil, s.time + act.breath * 30);
   s.acts.nextMob = s.time + 1500;

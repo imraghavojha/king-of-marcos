@@ -14,7 +14,7 @@ const LIMIT: Record<TierName, { pieces: number; puffs: number; detail: number; p
   low: { pieces: 3400, puffs: 90, detail: 0.62, perFrame: 350 }, medium: { pieces: 10000, puffs: 160, detail: 0.8, perFrame: 600 }, high: { pieces: 21000, puffs: 260, detail: 1, perFrame: 900 },
 };
 /** How the pieces are shared out between the shapes. */
-const SHARE: Record<Shape, number> = { block: 0.05, rough: 0.09, board: 0.15, flake: 0.25, shard: 0.11, brick: 0.09, courses: 0.045, crumb: 0.2, frame: 0.0075, room: 0.0075 };
+const SHARE: Record<Shape, number> = { block: 0.05, rough: 0.09, board: 0.15, flake: 0.28, shard: 0.08, brick: 0.09, courses: 0.045, crumb: 0.2, frame: 0.0075, room: 0.0075 };
 /** One mesh for every variant of every shape. */
 const MESHES = SHAPES.flatMap((name) => Array.from({ length: VARIANTS[name] }, (_, variant) => ({ name, variant })));
 const FIRST = Object.fromEntries(SHAPES.map((name) => [name, MESHES.findIndex((m) => m.name === name)])) as Record<Shape, number>;

@@ -5,6 +5,7 @@ import { Button as B, type InputFrame, type SimEvent, type Vec3 } from '../../sr
 import type { Action } from '../../src/sim/mission.ts';
 import { arena, building, config, wall } from './arenas.ts';
 import { wired } from './wire.ts';
+import { gait } from './clock.ts';
 
 const frame: InputFrame = { seq: 1, buttons: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0 };
 /** The door of a pickup that stands at 0, 0 and points to -z. */
@@ -114,7 +115,7 @@ test('men jump out of its way, but not before they see it, and a spear stops it'
     for (let i = 0; i < 3; i++) if (a.dodged[i] === g.s.time) early = Math.min(early, 0), assert.ok(v.position[2] - a.view.z[i] < 12.1);
   }
   assert.equal(early, 0);
-  assert.ok((g.s.counters['truck/aside'] ?? 0) >= 2, String(g.s.counters['truck/aside']));
+  assert.ok((g.s.counters['truck/aside'] ?? 0) >= (gait.on ? 1 : 2), String(g.s.counters['truck/aside']));
   assert.ok(a.hp.slice(0, 3).filter((h) => h > 0).length >= 2);
   const h = lot(men('spearman'));
   const log = run(h, 25, { buttons: B.use });

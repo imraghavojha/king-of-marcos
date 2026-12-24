@@ -25,11 +25,11 @@ export const GRADES: Record<string, Grade> = {
   // Quiet Hours. Before sunrise: steel blue shade, the first light warm on the eaves.
   '01': grade({ warmth: 0.05, contrast: 1.16, saturation: 0.92, shadows: [-0.008, 0, 0.014], highlights: [0.024, 0.008, -0.014], clarity: 0.1, haze: 1.5 }),
   // Toll Road. Late afternoon in the rain: slate blue, headlights, one pale strip of sky ahead.
-  '02': grade({ navy: 0.9, warmth: -0.04, contrast: 1.24, saturation: 0.92, stops: -0.05, shadows: [-0.01, 0, 0.016], highlights: [0.01, 0.004, -0.006], clarity: 0.15, haze: 1.1, vignette: 0.32 }),
+  '02': grade({ navy: 1, warmth: -0.2, contrast: 1.3, saturation: 1.06, stops: 0.2, shadows: [-0.018, 0, 0.03], highlights: [0.01, 0.004, -0.006], clarity: 0.15, haze: 1.1, vignette: 0.32 }),
   // Dine In. Neon in the wet: black and violet, red lamps.
   '03': grade({ navy: 0.8, warmth: -0.12, contrast: 1.24, saturation: 1.22, shadows: [0.003, -0.008, 0.028], highlights: [0.014, -0.006, 0.01], bloom: 1.8, haze: 1.3, vignette: 0.36 }),
   // New Year. The arena at night: black, torch orange, white masts through dust.
-  '04': grade({ warmth: 0.02, contrast: 1.28, saturation: 1.08, shadows: [-0.004, 0, 0.008], highlights: [0.014, 0.004, -0.008], bloom: 1.6, haze: 3, vignette: 0.36 }),
+  '04': grade({ navy: 0.4, warmth: -0.05, contrast: 1.32, saturation: 1.08, shadows: [-0.006, 0, 0.014], highlights: [0.014, 0.004, -0.008], bloom: 1.6, haze: 2.4, vignette: 0.36 }),
   // Still Water. Lake fog: green grey, with the sun somewhere behind it.
   '05': grade({ warmth: -0.02, tint: 0.07, contrast: 1.14, saturation: 0.76, shadows: [-0.006, 0.003, 0.006], highlights: [0.022, 0.012, -0.012], bloom: 1.5, clarity: 0.12 }),
   // Home Court. Flat day outside, lamps and old gold inside.

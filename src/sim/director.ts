@@ -13,6 +13,7 @@ import { guardOf } from './pressure.ts';
 import { isAlone, strayDone } from './crew.ts';
 import { crewFactor, levelOf, menFactor } from './difficulty.ts';
 import { WEAPON_STATS, startingReserve } from '../shared/weapons.ts';
+import { fit } from '../shared/stride.ts';
 
 export const combinations: Encounter[] = [
   { id: 'procession', contingent: 'pilgrims', units: ['priest', 'levy', 'penitent', 'levy', 'bearer'] },
@@ -272,6 +273,11 @@ export function limitOf(g: Game) {
   // Those who still stand. Two left of four do not face what was meant for four.
   return (pressure?.limit ?? 14) * menFactor(g) * crewFactor(g.s.players.filter((p) => p.health > 0).length);
 }
+/** Fights have their ups and downs here: with a director, or without waves but with the men who are here. Never in a big moment. */
+export function inTurns(g: Game) {
+  const { director: d, acts: { big } } = g.s;
+  return d.enabled || (d.noWaves && !(big && big.step >= 0 && !big.over));
+}
 /** The part of it that people who live here may fill. The rest is for what the director has in mind. */
 const RESIDENTS = 0.6;
 export const residentsOf = (g: Game) => limitOf(g) * (g.s.director.enabled ? RESIDENTS : 1);
@@ -336,6 +342,41 @@ function enlistResidents(g: Game, from: Option[]) {
   }
   return false;
 }
+/** Where no waves come: seconds without a fight until the nearest group comes to look. */
+const STILL = 25;
+/** It has been calm for too long. Those who live closest leave their fire and come to see, and only one group at a time. */
+function comeToLook(g: Game) {
+  const s = g.s,
+    a = s.army,
+    v = a.view,
+    m = s.acts;
+  if (s.noise > 12 || g.events.some((e) => e.type === 'playerHurt')) m.stillAt = s.time;
+  if (s.time % 15) return;
+  let best: (typeof m.squads)[number] | undefined,
+    near = 120;
+  for (const q of m.squads) {
+    let i = q.first;
+    while (i < q.first + q.count && !(a.hp[i] > 0)) i++;
+    if (i === q.first + q.count) continue;
+    const d = away(g, v.x[i], v.z[i]),
+      // Whoever belongs to a scene stays in it, and does not count as a fight either.
+      // A jerk makes them steady for a few seconds, an author for good.
+      scene = q.calm || a.calm[i] || a.steady[i] > s.time + 900 || (a.passive[i] && !v.pose[i]) || a.boss[i];
+    if (scene) continue;
+    if (q.going === 'march' || (q.awake && d < 45)) {
+      m.stillAt = s.time;
+      return;
+    }
+    if (!q.awake && q.act === s.step && d < near) {
+      near = d;
+      best = q;
+    }
+  }
+  if (!best || m.mood !== 'build' || s.time < m.calmUntil || s.time - m.stillAt < STILL * 30) return;
+  // From here it is as if they had heard something. summon() sends them when there is room.
+  best.alert = s.time + 1200;
+  m.stillAt = s.time;
+}
 /** A horn goes away, and nobody comes for a while. */
 function leave(g: Game, ticks: number) {
   note(g, { band: 'none', goal: 'leave', side: -1 });
@@ -370,7 +411,9 @@ export function press(g: Game) {
     m = s.acts,
     act = g.mission.acts![s.step];
   feel(g);
-  if (!act || !d.enabled || !s.players.length || s.duel?.accepted || s.weaponsLowered) {
+  const turns = inTurns(g),
+    waves = d.enabled;
+  if (!act || !turns || !s.players.length || s.duel?.accepted || s.weaponsLowered) {
     m.moodAt = s.time;
     return;
   }
@@ -409,7 +452,7 @@ export function press(g: Game) {
     turn('build');
   }
   if ((m.mood === 'fade' || m.mood === 'rest') && level.mercy && s.time % 10 === 0) spareTheWeak(g, level.mercy);
-  if (s.time >= m.nextGift && s.time % 30 === 0 && weak(g)) {
+  if (waves && s.time >= m.nextGift && s.time % 30 === 0 && weak(g)) {
     // Generous after a fight, stingy during one.
     const [calm, fight] = level.gifts,
       wait = m.mood === 'rest' || m.mood === 'fade' ? calm : fight;
@@ -432,12 +475,13 @@ export function press(g: Game) {
     m.announced.splice(i, 1);
   }
   if (s.time < m.calmUntil) return;
-  demanded(g, all);
-  // It adds nobody, so it may happen at the peak too.
-  if ((m.mood === 'peak' || m.mood === 'build') && s.time >= m.nextIdea && hunters(g) > residentsOf(g)) {
+  if (waves) demanded(g, all);
+  else comeToLook(g);
+  // It adds nobody, so it may happen at the peak too. Without waves it is all the men here have, so it does not wait for a full street.
+  if ((m.mood === 'peak' || m.mood === 'build') && s.time >= m.nextIdea && (!waves || hunters(g) > residentsOf(g))) {
     m.nextIdea = s.time + (enlistResidents(g, options(g, all)) ? Math.round(30 * (every[0] + (every[1] - every[0]) * chance(g))) : 60);
   }
-  if (m.mood !== 'build' && !d.call) return;
+  if (!waves || (m.mood !== 'build' && !d.call)) return;
   // Somebody bends over a friend. They have that moment.
   if (!d.call && s.kit.some((k) => k.rescue > 0)) return;
   let room = limitOf(g) - hunters(g);
@@ -571,8 +615,8 @@ export function hunt(g: Game) {
   const speed = Math.hypot(p.velocity[0], p.velocity[2]);
   for (let t = 0; t < 14; t++) {
     // A driver meets them ahead of him. On foot they may come from anywhere.
-    const angle = speed > 7 ? Math.atan2(p.velocity[0], p.velocity[2]) + (chance(g) - 0.5) * 1.6 : chance(g) * Math.PI * 2,
-      r = speed > 7 ? 75 + 55 * chance(g) : 38 + 35 * chance(g);
+    const angle = speed > fit(7) ? Math.atan2(p.velocity[0], p.velocity[2]) + (chance(g) - 0.5) * 1.6 : chance(g) * Math.PI * 2,
+      r = speed > fit(7) ? 75 + 55 * chance(g) : 38 + 35 * chance(g);
     const spots: Vec3[] = [];
     for (let k = 0; k < n; k++) {
       const side = (k - (n - 1) / 2) * 2.6,

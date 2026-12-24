@@ -10,7 +10,7 @@ const GYPSUM: Own = [0.5, 0.475, 0.43, 0.85], FRESH: Own = [0.36, 0.235, 0.13, 0
 const TIMBER: Own = [0.27, 0.185, 0.11, 1], WHITE: Own = [0.56, 0.55, 0.52, 1], PAPER: Own = [0.17, 0.23, 0.21, 0.85], DARK: Own = [0.03, 0.03, 0.03, 1];
 
 /** Each shape has some variants, so that no heap shows the same outline twice in a row. */
-export const VARIANTS: Record<Shape, number> = { block: 1, rough: 1, board: 2, flake: 3, shard: 1, brick: 1, courses: 1, crumb: 1, frame: 1, room: 1 };
+export const VARIANTS: Record<Shape, number> = { block: 1, rough: 1, board: 2, flake: 5, shard: 1, brick: 1, courses: 1, crumb: 1, frame: 1, room: 1 };
 
 const paint = (g: THREE.BufferGeometry, pick: (nx: number, ny: number, nz: number) => Own): THREE.BufferGeometry => {
   const flat = g.index ? g.toNonIndexed() : g, n = flat.attributes.normal, own = new Float32Array(n.count * 4);
@@ -50,6 +50,25 @@ function ragged(r: () => number, w = 1, h = 1): [number, number][] {
   return out;
 }
 
+/** How a sheet of board breaks: some edges are still the ones from the factory, dead straight, the others run in steps and points. Corners, and which of the sides after them are clean. */
+const SHEETS: readonly (readonly [line: readonly (readonly [number, number])[], clean: readonly number[]])[] = [
+  [[[-0.5, -0.5], [0.5, -0.5], [0.46, 0.16], [0.1, 0.5], [-0.5, 0.34]], [0, 4]],
+  [[[-0.5, -0.5], [0.4, -0.46], [0.5, -0.2], [-0.16, 0.5], [-0.5, 0.5]], [3, 4]],
+  [[[-0.5, -0.4], [0.5, -0.5], [0.46, -0.04], [0.02, 0.06], [-0.04, 0.5], [-0.5, 0.5]], [4, 5]],
+  [[[-0.5, -0.22], [0.36, -0.5], [0.5, 0.2], [-0.5, 0.5]], [3]],
+  [[[-0.46, -0.44], [-0.06, -0.5], [0.06, -0.14], [0.24, -0.48], [0.5, -0.3], [0.5, 0.5], [-0.5, 0.5]], [4, 5]],
+];
+/** What lies between two corners along a break: halved twice or three times, each time off to one side, less and less. */
+function crack(r: () => number, a: readonly [number, number], b: readonly [number, number], off = 0.13): [number, number][] {
+  const go = (p: readonly [number, number], q: readonly [number, number], by: number, depth: number): [number, number][] => {
+    const dx = q[0] - p[0], dy = q[1] - p[1];
+    if (!depth || Math.hypot(dx, dy) < 0.2) return [];
+    const t = 0.3 + r() * 0.4, o = (r() - 0.62) * 2 * by, m: [number, number] = [Math.max(-0.5, Math.min(0.5, p[0] + dx * t + dy * o)), Math.max(-0.5, Math.min(0.5, p[1] + dy * t - dx * o))];
+    return [...go(p, m, by * 1.15, depth - 1), m, ...go(m, q, by * 1.15, depth - 1)];
+  };
+  return go(a, b, off, 3);
+}
+
 export function shape(name: Shape, variant = 0): THREE.BufferGeometry {
   const r = seeded(name.length * 977 + variant * 4051);
   switch (name) {
@@ -73,11 +92,11 @@ export function shape(name: Shape, variant = 0): THREE.BufferGeometry {
       return paint(new THREE.ExtrudeGeometry(new THREE.Shape(line.map(([x, y]) => new THREE.Vector2(x, y))), { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5), (_, ny) => (Math.abs(ny) > 0.35 ? FRESH : NONE));
     }
     case 'flake': {
-      const line = ragged(r), core = sheet(line, -0.5, 0.46, NONE, GYPSUM);
-      if (variant === 1) return core;
+      const [line, clean] = SHEETS[variant], edge = line.flatMap((a, i) => [a, ...(clean.includes(i) ? [] : crack(r, a, line[(i + 1) % line.length]))]), core = sheet(edge, -0.5, 0.46, NONE, GYPSUM);
+      if (variant % 2) return core;
       // The paper on its face tore somewhere else than the board behind it.
-      const paper = line.map(([x, y]): [number, number] => { const k = 1 + (r() < 0.4 ? r() * 0.12 : -r() * 0.04); return [x * k, y * k]; });
-      return join([core, sheet(paper, 0.46, 0.5, NONE, NONE)]);
+      const paper = line.map(([x, y], i): [number, number] => { const k = clean.includes(i) || clean.includes((i + line.length - 1) % line.length) ? 1 : 0.9 + r() * 0.17; return [x * k, y * k]; });
+      return join([core, sheet(paper.flatMap((a, i) => [a, ...(clean.includes(i) ? [] : crack(r, a, paper[(i + 1) % paper.length], 0.17).filter((_, k) => k % 2))]), 0.46, 0.5, NONE, NONE)]);
     }
     case 'courses':
       // Three courses, each set off by half a brick.

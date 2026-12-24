@@ -24,7 +24,11 @@ const wayIn = (c: C): Vec3 => {
   if (!all.length) return areas.passage.center;
   const ways = [{ at: areas.passage.center, from: 0 }, { at: areas.dock.center, from: 25 }, { at: areas.northGate.center, from: 25 }].map((w) => ({ ...w, d: d(w.at) + w.from })).sort((a, b) => a.d - b.d);
   if (all.some((p) => inPool(p.position))) return all.some((p) => p.position[2] < 101.5) ? areas.court.center : GATE;
-  if (d(ways[0].at) < 6) return ways[0].at === areas.passage.center ? GATE : areas.court.center;
+  // Once through a door it does not turn round again behind him: the hall is forty metres further.
+  const k = c.counters, by = [areas.passage, areas.dock, areas.northGate].findIndex((w) => w.center === ways[0].at) + 1;
+  if (d(ways[0].at) < 6) k['way/in'] = by;
+  else if (k['way/in'] !== by || d(ways[0].at) > 45) delete k['way/in'];
+  if (k['way/in'] === by) return ways[0].at === areas.passage.center ? GATE : areas.court.center;
   return ways[0].at;
 };
 /** Between the tunnel and the hall. */

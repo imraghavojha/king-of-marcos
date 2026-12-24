@@ -26,8 +26,13 @@ test('walking backwards with use held takes a friend along at 1.6 m/s, and he do
   const { g, p, q } = pair(),
     seen: SimEvent[] = [];
   g.input(0, pull);
-  for (let t = 0; t < 120; t++) seen.push(...structuredClone(g.tick().events));
-  assert.ok(p.position[2] > 6 && p.position[2] < 6.6, String(p.position[2]));
+  const pulls = (ticks: number) => { for (let t = 0; t < ticks; t++) seen.push(...structuredClone(g.tick().events)); };
+  // The first second is for getting going, with the weight on his arm. The pace counts from then on: 6.4 m in four seconds.
+  pulls(30);
+  const from = p.position[2];
+  assert.ok(from > 0.8, `he does get going: ${from} m in the first second`);
+  pulls(120);
+  assert.ok(p.position[2] - from > 6 && p.position[2] - from < 6.6, String(p.position[2] - from));
   assert.ok(gap(p, q) < 1.15, String(gap(p, q)));
   assert.equal(g.s.kit[1].bleed, 300);
   assert.equal(q.stance, 'downed');

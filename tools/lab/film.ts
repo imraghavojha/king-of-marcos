@@ -1,7 +1,7 @@
 // npm run lab -- film 01            Records 90 s of real play on High, in real time, by a player who plays like a person.
 //   --moment   the big moment, from 10 s before its warning to 5 s after its look back, by somebody who plays along
 //   --act truck   --seconds 90   --at 210 (second of the game)   --seed 2   --tier high   --game 8080 (a released build)
-//   --recording <report>   films that recording instead, for comparing two builds
+//   --recording <report>   films that recording instead. If it comes from another build it is refused: it would play out differently. With --game the released build decides, and --anyway films it all the same
 //   --again <time>   finishes a recording whose film failed afterwards, without the GPU. The failed film says its <time>
 //   --alone    asks for the GPU alone, for frame times. Everybody else has to stop for it, so only when the numbers are the point
 // Writes reports/films/<mission>/<time>/: film.mp4, stills, sheet.jpg and FILM.md with the worst moments it can find by itself.
@@ -14,7 +14,8 @@ import type { Recording } from '../../src/lab/session.ts';
 import { REPORTS, saveReport } from '../../server/lab.ts';
 import { levelFor, simBuild } from './level.ts';
 import { sheet } from './beside.ts';
-import { claim, loaded, SIZE, stage, surplus, type Stage } from './stage.ts';
+import { otherGame } from '../../src/lab/build.ts';
+import { claim, loaded, stage, surplus, type Stage } from './stage.ts';
 import { faults, flash, row, type Fault } from './picture.ts';
 import { plan, planMoment, type Moment, type Plan } from './plan.ts';
 
@@ -37,7 +38,8 @@ export async function film(args: string[], project: string, { ready, made }: { r
   // ---- Play it, without a picture ----
   let p: Plan, id = option('recording');
   if (id) {
-    const recording = JSON.parse(readFileSync(join(REPORTS, id, 'recording.json'), 'utf8')) as Recording, to = recording.ticks, from = Math.max(0, to - seconds * 30);
+    const recording = JSON.parse(readFileSync(join(REPORTS, id, 'recording.json'), 'utf8')) as Recording, to = recording.ticks, from = Math.max(0, to - seconds * 30), other = port || args.includes('--anyway') ? null : otherGame(recording.build, build);
+    if (other) { rmSync(out, { recursive: true, force: true }); console.error(`Not filmed. ${other} --anyway films it all the same.`); return 2; }
     const old = JSON.parse(readFileSync(join(REPORTS, id, 'meta.json'), 'utf8')) as { film?: { from: number; to: number; moments: Moment[]; marks: number[] } };
     p = { recording, from, to, moments: Array.from({ length: 8 }, (_, i) => ({ tick: Math.round(from + ((to - from) * (i + 0.5)) / 8), what: 'moment', act: '' })), share: { wall: 0, people: 0, fight: 0 }, acts: [], ended: '', marks: [], ...old.film };
   } else {
@@ -84,7 +86,8 @@ export async function again(out: string, made?: (folder: string) => void): Promi
 /** The Mac has a chip of its own for video: 3 s where the processor took 53, and the processor is what everybody waits for. */
 const MAC = process.platform === 'darwin', FAST = MAC ? ['-hwaccel', 'videotoolbox'] : [];
 async function finish(out: string, { mission, id, tier, alone, taken, p }: Kept) {
-  const master = join(out, 'master.mkv'), all = taken.rows.map(row), start = all.findIndex((r) => r.tick >= p.from), rows = all.slice(start).filter((r) => r.tick <= p.to);
+  const master = join(out, 'master.mkv'), all = taken.rows.map(row), start = all.findIndex((r) => r.tick >= p.from), last = all.findIndex((r) => r.tick >= p.to), rows = start < 0 ? [] : all.slice(start, last < 0 ? undefined : last + 1);
+  // The page goes on drawing its last step until somebody looks at the clock: up to 48 s of a still picture, once. The film ends with the first picture of the last step.
   if (start < 0 || rows.length < 30) throw new Error(`The film stopped before it began: ${rows.length} pictures from ${clock(p.from)} on`);
   const skip = (rows[0].at - taken.began) / 1000 + await flash(master), long = (rows.at(-1)!.at - rows[0].at) / 1000, clip = join(out, 'clip.mp4'), ff = (...list: string[]) => execFileSync('nice', ['-n', '10', 'ffmpeg', '-loglevel', 'error', '-y', ...list]);
   // Cut exactly, and keep the quality for the stills. A fixed rate: if the machine stood still for some seconds one picture lasts that long, and ffmpeg then refuses the file.
@@ -101,7 +104,10 @@ async function finish(out: string, { mission, id, tier, alone, taken, p }: Kept)
   const still = (at: number, file: string) => ff('-ss', Math.max(0, Math.min(end - 0.15, long - 0.1, at)).toFixed(3), '-i', clip, '-frames:v', '1', '-q:v', '2', join(out, file));
   const stills = p.moments.map((m, i) => { const file = `${String(i + 1).padStart(2, '0')}-${m.what.replace(/\W+/g, '-')}.jpg`; still(when(m.tick), file); return { file, text: `${i + 1}  ${mark(when(m.tick))}  ${m.what}` }; });
   const worst = distinct(list).slice(0, 10).map((f, i) => { const file = `bad-${String(i + 1).padStart(2, '0')}-${f.what.replace(/\W+/g, '-')}.jpg`; still((f.from + Math.min(f.to, f.from + 1)) / 2, file); return { ...f, file }; });
-  ff(...FAST, '-i', clip, '-vf', 'scale=1280:720', ...(MAC ? ['-c:v', 'h264_videotoolbox', '-b:v', '4M'] : ['-c:v', 'libx264', '-threads', '3', '-preset', 'veryfast', '-crf', '27', '-maxrate', '2400k', '-bufsize', '4800k']), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', join(out, 'film.mp4'));
+  // For a critic: as large as it was played. Half the size took away the grain and the thin edges that films are judged by.
+  ff(...FAST, '-i', clip, ...(MAC ? ['-c:v', 'h264_videotoolbox', '-b:v', '12M', '-maxrate', '20M', '-bufsize', '24M'] : ['-c:v', 'libx264', '-threads', '3', '-preset', 'veryfast', '-crf', '23', '-maxrate', '14M', '-bufsize', '28M']), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', join(out, 'film.mp4'));
+  // Said by the file, not by what was asked for.
+  const size = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0:s=x', join(out, 'film.mp4')], { encoding: 'utf8' }).trim();
   rmSync(clip);
   await sheet(stills.map((s) => ({ image: join(out, s.file), text: s.text })), join(out, 'sheet.jpg'));
   if (worst.length) await sheet(worst.map((w, i) => ({ image: join(out, w.file), text: `${i + 1}  ${mark(w.from)}  ${w.what}: ${w.note}` })), join(out, 'worst.jpg'));
@@ -109,8 +115,8 @@ async function finish(out: string, { mission, id, tier, alone, taken, p }: Kept)
   const gaps = rows.slice(1).filter((r) => r.every > 3000).map((r) => `for ${(r.every / 1000).toFixed(0)} s until ${mark((r.at - rows[0].at) / 1000)}`);
   const every = rows.slice(1).map((r) => r.every).sort((a, b) => a - b), at = (q: number) => every[Math.floor(every.length * q)] ?? 0, pace = (rows.at(-1)!.tick - rows[0].tick) / 30 / long, count = new Map<string, number>();
   for (const f of list) count.set(f.what, (count.get(f.what) ?? 0) + 1);
-  const text = [
-    `# ${mission}, ${clock(p.from)} to ${clock(p.to)}`, '', `${tier}, ${SIZE.width}x${SIZE.height}, ${alone ? 'GPU alone' : 'GPU shared with others'}, build ${taken.build}. Watch the game itself: report \`${id}\` in the lab.`,
+  let text = [
+    `# ${mission}, ${clock(p.from)} to ${clock(p.to)}`, '', `${tier}, ${size}, ${alone ? 'GPU alone' : 'GPU shared with others'}, build ${taken.build}. Watch the game itself: report \`${id}\` in the lab.`,
     taken.apart === null ? 'The film shows exactly the game that was played.' : `**This build plays the recording differently since ${clock(taken.apart)}.** It was made on build ${p.recording.build}. What the player does may make no sense after that.`, '',
     `Frames: ${(every.length / long).toFixed(0)} per second, half within ${at(0.5).toFixed(1)} ms, 95% within ${at(0.95).toFixed(1)} ms, ${every.filter((e) => e > 50).length} over 50 ms. The game ran at ${Math.round(pace * 100)}% of its speed.`,
     taken.memory,
@@ -126,7 +132,11 @@ async function finish(out: string, { mission, id, tier, alone, taken, p }: Kept)
   // The five seconds in which it was slowest, which an average hides.
   const slowest = Array.from({ length: Math.max(1, Math.ceil(long / 5)) }, (_, i) => { const mine = rows.slice(1).filter((r) => Math.floor((r.at - rows[0].at) / 5000) === i).map((r) => r.every).sort((a, b) => a - b); return { at: i * 5, most: mine.length > 20 ? mine[Math.floor(mine.length * 0.95)] : 0 }; }).reduce((a, b) => (b.most > a.most ? b : a));
   writeFileSync(join(out, 'FILM.md'), text);
-  writeFileSync(join(out, 'film.json'), JSON.stringify({ mission, report: id, build: taken.build, tier, apart: taken.apart, from: p.from, to: p.to, seconds: long, alone, frames: { perSecond: every.length / long, half: at(0.5), most: at(0.95), long: every.filter((e) => e > 50).length, pace, slowest }, bodies, worst, ...(p.steps && { steps: p.steps.map((x) => ({ id: x.id, at: when(x.from), seconds: (x.to - x.from) / 30, seen: x.seen })) }), faults: list, errors: taken.errors, crashed: taken.crashed, stills, moments: p.moments, rows: rows.map((r) => [+((r.at - rows[0].at) / 1000).toFixed(3), r.tick, ...r.eye.map((v) => +v.toFixed(3)), +r.yaw.toFixed(4), +r.pitch.toFixed(4), +r.scene]) }));
+  writeFileSync(join(out, 'film.json'), JSON.stringify({ mission, report: id, build: taken.build, tier, size, apart: taken.apart, from: p.from, to: p.to, seconds: long, alone, frames: { perSecond: every.length / long, half: at(0.5), most: at(0.95), long: every.filter((e) => e > 50).length, pace, slowest }, bodies, worst, ...(p.steps && { steps: p.steps.map((x) => ({ id: x.id, at: when(x.from), seconds: (x.to - x.from) / 30, seen: x.seen })) }), faults: list, errors: taken.errors, crashed: taken.crashed, stills, moments: p.moments, rows: rows.map((r) => [+((r.at - rows[0].at) / 1000).toFixed(3), r.tick, ...r.eye.map((v) => +v.toFixed(3)), +r.yaw.toFixed(4), +r.pitch.toFixed(4), +r.scene]) }));
+  // Who stood in the picture, and where he stood about. Played again without a screen, with the camera of the film. Nothing here may cost the film.
+  const crowd = await import('./blocked.ts').then(async (b) => { const g = await b.replay(id); return [...b.spots(g), ...(g.lost !== null ? [`Not looked at after ${clock(g.lost)} of the game: it goes on differently there.`] : [])]; }).catch((error) => [`Could not be found out: ${String(error).split('\n')[0]}`]);
+  text += `\n## In the way, and standing about\n\n${crowd.length ? crowd.map((c) => `- ${c}`).join('\n') : 'Nobody, and never.'}\n`;
+  writeFileSync(join(out, 'FILM.md'), text);
   for (const file of ['master.mkv', KEPT]) rmSync(join(out, file), { force: true });
   // Several people film the same mission, and four were gone within an hour.
   const home = dirname(out);

@@ -2,6 +2,8 @@ import type { PlayerState, Vec3, VehicleState } from '../../shared/types.ts';
 import { knock } from '../pressure.ts';
 import { changeRole } from '../roles.ts';
 import { flat, TELL, type Body } from './basis.ts';
+import { stretch } from '../../shared/stride.ts';
+import { gallop, later, more } from './way.ts';
 
 // A man on a horse, for whoever has one. He chooses a line, shows it, and rides it to its end: a horse at full speed does
 // not turn. Afterwards he has to bring it round, and that is slow. What frightens a horse frightens his.
@@ -10,7 +12,7 @@ export interface Pass {
   speed: number;
   /** Ticks from raising the lance to the first stride. */
   tell: number;
-  /** Ticks before the first stride at which the line no longer follows anybody. */
+  /** Ticks before the first stride at which the line no longer follows anybody, for a horse that springs. See `stands`. */
   fixed: number;
   /** Metres to either side of the line. */
   reach: number;
@@ -96,11 +98,15 @@ export function charge(b: Body, p: PlayerState) {
   b.say('tell/pass');
   b.announce('pass');
 }
+/** What is left of her speed in the very first one. */
+const CALM = 0.75;
 export const riding = (b: Body) => b.has('ride');
+/** So long the line stands still before the first stride. Time to get out of its way, less what she needs to gather speed. */
+const stands = (s: Pass, fixed: number, speed = s.speed) => Math.max(TELL, fixed + more(s.reach) - later(speed));
 /** How long he shows it, on this difficulty. */
 export function shows(b: Body, s: Pass) {
   // Whatever the difficulty, one sees her gather herself before the line stands still.
-  return Math.max(b.slow('pass', s.tell), s.fixed + 6);
+  return Math.max(b.slow('pass', s.tell, 0), stands(s, s.fixed) + 6);
 }
 export function pass(b: Body, s: Pass): 'shows' | 'rides' | 'wheels' | 'stopped' | 'done' {
   // The first one is shown for longer, the line stands still sooner, and she does not gallop yet.
@@ -108,10 +114,10 @@ export function pass(b: Body, s: Pass): 'shows' | 'rides' | 'wheels' | 'stopped'
   const lesson = b.first('pass');
   if (!b.has('rideTell')) {
     b.set('rideTell', shows(b, s));
-    b.set('rideFixed', Math.max(TELL, s.fixed, lesson ? 34 : 0));
+    b.set('rideFixed', lesson ? stands(s, Math.max(s.fixed, 34), s.speed * CALM) : stands(s, s.fixed));
   }
   const t = b.since('ride'), tell = b.get('rideTell'), at = b.at, { g } = b;
-  s = { ...s, speed: s.speed * (lesson ? 0.75 : 1), fixed: b.get('rideFixed') };
+  s = { ...s, speed: s.speed * (lesson ? CALM : 1), fixed: b.get('rideFixed') };
   const whom = b.c.players.find((p) => p.id === b.get('last', -1) && p.health > 0);
   if (whom && b.get('leg') < 2) b.aims(whom);
   if (t <= tell) {
@@ -141,9 +147,9 @@ export function pass(b: Body, s: Pass): 'shows' | 'rides' | 'wheels' | 'stopped'
   if (b.get('leg') === 1) {
     const to = b.place('line'), before = at;
     // The first strides are the slowest ones.
-    const pace = s.speed * Math.min(1, 0.45 + b.since('ranAt') / 18);
+    const pace = gallop(s.speed, b.since('ranAt'));
     b.turn(to, 20);
-    const free = b.step(to, pace), now = b.at;
+    const free = b.step(to, pace, true), now = b.at;
     for (const p of b.c.players) {
       if (p.health <= 0 || b.has('struck/' + p.id) || Math.abs(p.position[1] - now[1]) > 1.6) continue;
       const lx = now[0] - before[0], lz = now[2] - before[2], l = lx * lx + lz * lz,
@@ -156,7 +162,7 @@ export function pass(b: Body, s: Pass): 'shows' | 'rides' | 'wheels' | 'stopped'
       b.say('struck');
     }
     if (!free) return 'stopped';
-    if (flat(b.at, to) > 0.4 && b.since('ranAt') < 240) return 'rides';
+    if (flat(b.at, to) > 0.4 && b.since('ranAt') < stretch(240)) return 'rides';
     b.set('leg', 2);
     b.shown('pass');
     b.mark('endedAt');

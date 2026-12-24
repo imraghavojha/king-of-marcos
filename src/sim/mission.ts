@@ -105,7 +105,7 @@ export type Action =
   | { flood: Partial<import('../shared/height.ts').Flood> }
   | { advanceBoss: true }
   | { setProp: string; active: boolean }
-  | { director: boolean }
+  | { director: boolean | 'no waves' }
   /** Acts: how people move when they do not sprint. */
   | { pace: 'walk' | 'run' }
   | { spawn: Spawn }
@@ -360,8 +360,12 @@ export interface Act {
   /** The state this act would have left behind. Runs instead when players skip the rest of it. */
   settle?: Action[];
   population?: Group[];
-  /** No director and no filling up of empty streets until { director: true }. */
-  quiet?: boolean;
+  /**
+   * true: no director and no filling up of empty streets until { director: true }.
+   * 'no waves': nobody new comes, but those who are here do more than wait: groups join a fight in turns, get ideas, come to look
+   * when it has been calm for too long, and spare somebody who is nearly down. Men in a scene (calm, or steady for good) stay in it.
+   */
+  quiet?: boolean | 'no waves';
   /** Everybody walks, unless he holds sprint. { pace: 'run' } ends it. */
   pace?: 'walk';
   /** Seconds of silence when the act begins, after the big moment of the one before: nobody comes at all. */

@@ -2,7 +2,7 @@ import type { AssetStore } from '../core/context.ts';
 import type { CityIndex } from '../../shared/city.ts';
 import type { Sent } from '../world/buildings/worker.ts';
 import type { Unpacked } from './unpack.ts';
-import { nearest, sees, vertexArray, type Attribute, type GL, type Program } from './gl.ts';
+import { nearest, note, sees, vertexArray, type Attribute, type GL, type Program } from './gl.ts';
 
 type Range = [first: number, count: number];
 interface Head { vertices: number; indices: number; runs: number; clusters: number; buildings: number[]; squares: { i: number; j: number; y: [number, number]; /** Walls, the plain shape for far out, rooms, panes: which clusters. */ sections: [Range, Range, Range, Range] }[] }
@@ -63,7 +63,7 @@ export class Town {
         for (let left = BITE; left > 0 && part < 2;) { const [target, b, bytes] = parts[part]; gl.bindVertexArray(null); gl.bindBuffer(target, b); if (at < 0) { gl.bufferData(target, bytes.length, gl.STATIC_DRAW); at = 0; } const n = Math.min(left, bytes.length - at); if (n) gl.bufferSubData(target, at, bytes, at, n); at += n; left -= Math.max(n, 1); if (at >= bytes.length) { part++; at = -1; } }
         if (part < 2) return false; done(); return true;
       }));
-      loaded.vao = vertexArray(gl, vb, 20, TOWN_VERTEX(gl), ib); if (!t.asked[kind]) { this.drop(loaded); return; } t[kind] = loaded;
+      loaded.vao = vertexArray(gl, vb, 20, TOWN_VERTEX(gl), ib); if (!t.asked[kind]) { this.drop(loaded); return; } t[kind] = loaded; note(`houses ${kind} ${t.name} ${(loaded.bytes / 1e6).toFixed(1)} MB`);
       // Whatever broke while it was on its way.
       if (kind === 'full') for (const id of t.ids) for (const p of new Set([...this.gone.get(id) ?? [], ...this.roomy.get(id) ?? []])) this.redo(loaded, id, p);
       this.changed((t.x0 + t.x1) / 2, (t.z0 + t.z1) / 2);

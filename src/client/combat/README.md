@@ -48,7 +48,11 @@ Subscribe with `combat.fx.moments.add((moment, position, strength, weapon) => ..
 
 **Mist or sparks.** One rule for every gun and every armour. Mist: the round went in. A star, white sparks that skip over the ground and pale dust: it did not. Several pellets on one man in one frame make one clang. Blood marks the ground when the drops would land, 0.25 s or more later.
 
-`fx.png` is 8 x 8 tiles, named in `TILE` in `particles.ts` and drawn by `bake/atlas.py`. Tiles 0 to 3 are the old round clouds. Asking for one gives torn smoke.
+`fx.png` is 8 x 8 tiles, named in `TILE` in `particles.ts` and drawn by `bake/atlas.py`, the muzzle fire (16 to 31) by `bake/flash.py` alone, which needs only NumPy and Pillow. These tiles are multiplied by about seven and read as linear light: paint their edges nearly black, or thin rays turn into fingers.
+
+Muzzle fire (`blaze()`): half `flash` metres across, a white core with torn spikes and a needle down range, two pictures at 60 Hz, the second smaller and dimmer. `flash` itself stays the strength of the blast: light, smoke, dust. Guns under 450 rounds a minute leave one thin thread of smoke for about two seconds. Cost: one particle more per shot, no texture, no pipeline.
+
+In the same sheet, tiles 0 to 3 are the old round clouds. Asking for one gives torn smoke.
 
 Weapons are announced to the renderer with `render.prepare()`, which draws one of every kind behind the title card. All sheets are decoded and uploaded in `init`. The films and the check for late GPU work go through the real game loop at exactly 60 pictures a second:
 
@@ -83,6 +87,8 @@ The host continues an interrupted reload by the same rule (`half` in src/sim/pla
 Films in the real game take several stances in one run: `feel.py OUT 'carbine,carbine.hip,pistol.low.empty,carbine.cut,pistol.swap' 'tier=high&reload&seconds=4.6'`. With `GAME_ROOT` and `GAME_CACHE` it films a private copy. For night the whole run needs `hour=0`.
 
 Still open here: the free hand grips a magazine with open fingers (hands belong to the players' modules). The camera stands further back than in the references, from the hip most of all. The big pack hides the left elbow, so an arm reaching behind the back cannot be read. Reloading while running, in vehicles and with `?gait=2` has not been looked at.
+
+Not seen in the game yet (24 December, afternoon): the smaller muzzle fire, the dust that fills the street and the new outlines of broken board have only been checked without a graphics chip. The films wait in the queue: six guns at midnight, then the falling corner, rain, horses, Low and indoors. Also open: with the first shot of a film a row of brown clouds four metres wide rises in front of the player, with every gun. Nobody knows yet who makes them. `feel.js` now writes a line `PLAY cloud …` with the caller for every cloud larger than half a metre.
 
 Cost: no new pipeline, texture or upload, one extra gun drawn for .15 s after a change of weapon, a few springs per player on the processor. Not measured in milliseconds.
 
@@ -120,11 +126,19 @@ Everything a fight throws into the air goes through `fx.haze.puff(position, velo
 - On Low there is no such shader. The torn sprites of the atlas stand in.
 - `fx.ignite(position, size, seconds, seed, column?)`: `true` sends up a tall black column, `false` never does. Left out, fires of 2.5 m and more do.
 
+### The dust of a house
+
+`fx.haze.collapse(at, reach, tint, pale)`: 16 clouds run out as a front, 20 fill the street behind it, 8 stand high. They pass parked cars and stop at walls. The front reaches a player 14 m away in the first second and goes past. Within about 10 m of him it opens after three seconds, further out it hangs until the ninth or tenth. Cost: 44 clouds instead of 28 in the same draw, up to ten seconds; close to the camera that is a lot of filled picture, not measured yet on a graphics chip.
+
+`node --experimental-strip-types src/client/combat/bake/dust.ts 14` prints how much of the view is blocked, without a picture.
+
 ### A wall before it goes
 
-`strain.ts` keeps the same sum as the simulation: every `impact` on a panel carries the energy it lost. At 28% it cracks, at 55% its skin comes off, at 80% crumbs and dust run out of it until it breaks. The moment `wall` (strength 0.33, 0.67, 1) is there for sound; nothing plays it yet.
+`strain.ts` keeps the same sum as the simulation: every `impact` on a panel carries the energy it lost. At 28% it cracks, at 55% its skin comes off, at 80% crumbs and dust run out of it until it breaks. The moment `wall` (strength 0.33, 0.67, 1) is there for sound, and `audio/touch.ts` plays it.
 
 ### Rubble
+
+No sheet of board is wider than about 1.2 m, also when a whole house falls: then half of them are left out and crumbs take their place. Their five outlines (`SHEETS` in `pieces.ts`) have one or two straight factory edges, the others are broken in steps.
 
 `world/buildings/chunks.ts` cuts a panel into what it is made of: single bricks and toothed lumps of courses, boards snapped across the grain, plaster and board with an uneven edge, small glass. `debris.ts` lets it fall. A piece touches down with its lowest corner, topples, and lies on the two highest points on either side of its middle. The height of the rubble is kept in cells of 40 cm on top of whatever is there: ground, floor, roof of a car. If a floor goes, what lay on it falls on. `knocks.add((what, position, kilograms, speed) => ...)` from `debris.ts` reports the heaviest landings, five in a picture at most, for sound.
 

@@ -6,6 +6,7 @@ import type { MotionData } from '../characters/army/data.ts';
 import { render } from '../render/api.ts';
 import { GRADES } from '../render/grade.ts';
 import { environment as shared, frame } from '../render/uniforms.ts';
+import { notes } from './gl.ts';
 import { Bridge } from './bridge.ts';
 import { LeanBuildings } from './buildings.ts';
 import { LeanCrowd } from './crowd.ts';
@@ -23,9 +24,15 @@ const MIDDLE = 1.2, BRIGHT = 2.6;
 const OUTSIDE = 1.35;
 /** Milliseconds a picture may take the chip: below the first it grows, above the second it shrinks, to this share of each side at least. */
 const CALM = [15, 19.5], LEAST = 0.7;
+/** A chip that needs less than so many milliseconds gets a picture of more pixels, up to the last number. An old laptop never gets there, a newer one within seconds. */
+const IDLE = 6.5, STEP = 1.7, MOST = 1920 * 1200;
 const FAR_BACK = [-1e6, -1e6, -1e6], FAR_ON = [1e6, 1e6, 1e6];
 /** How bright a room is shown at least, as a share of white. */
 const ROOM = 0.08;
+/** The mean of a picture the eye has opened for. Beyond it the lit half of a dark place turns white. */
+const LIT = 0.26;
+/** Outdoors the eye only shuts for a picture this many times brighter than the open air: beside a fire at night, not for a white wall at noon. */
+const GLARE = 4;
 let renderer: LeanRenderer | null = null;
 
 /** The army asks for this instead of its own crowd. */
@@ -34,16 +41,17 @@ export async function crowd(_ctx: ClientContext, data: MotionData): Promise<Lean
 /** Takes the place of `render`, `terrain`, `buildings` and `vegetation`. Everything else runs as always and puts its things into the scene. */
 class Lean implements ClientModule {
   readonly name = 'render'; lean!: LeanRenderer; buildings!: LeanBuildings; hours!: Hours; private time = 0; private frames = 0; private slow = 0; private readonly lamps: Lamp[] = []; private readonly spots = new Float32Array(1100 * 4); private frame!: LeanFrame; private readonly centre = [0, 0, 0]; private weather = ''; private cuts = 0;
-  readonly rows: number[][] = []; private last = 0; private paced = 0; private gaps = 0;
+  readonly rows: number[][] = []; /** For the tools. */ readonly notes = notes; private last = 0; private paced = 0; private gaps = 0;
   /**
    * Draws a smaller picture when a fight is more than the chip can do, and goes back when it is over. The chip's own clock decides; a machine
    * without one is judged by how far apart its pictures are. `CALM` leaves room, because the processor heats the same few watts.
    */
   private pace(gap: number): void {
-    const { lean } = this; this.gaps += gap; if (++this.paced < 24) return; const ms = lean.clock.spent > 0 ? lean.clock.spent / this.paced : this.gaps / this.paced * 0.8; this.paced = this.gaps = lean.clock.spent = 0; if (this.fixed) { lean.share = this.fixed; return; }
+    const { lean } = this; this.gaps += gap; if (++this.paced < 24) return; const told = lean.clock.spent > 0, ms = lean.clock.spent > 0 ? lean.clock.spent / this.paced : this.gaps / this.paced * 0.8; this.paced = this.gaps = lean.clock.spent = 0; if (this.fixed) { lean.share = this.fixed; return; }
+    this.idle = told && lean.share === 1 && ms < IDLE ? this.idle + 1 : 0; if (this.idle > 5 && lean.knobs.pixels < Math.min(MOST, this.window[0] * this.window[1])) { this.idle = 0; lean.knobs.pixels = Math.min(MOST, lean.knobs.pixels * STEP); lean.resize(this.window[0], this.window[1]); }
     const k = Math.sqrt((ms > CALM[1] ? CALM[1] : ms < CALM[0] ? CALM[0] : ms) / Math.max(ms, 0.5)); lean.share = Math.min(1, Math.max(LEAST, lean.share * (1 + (Math.min(k, 1.25) - 1) * (k < 1 ? 0.6 : 0.3))));
   }
-  private fixed = 0;
+  private fixed = 0; private idle = 0; private window = [1280, 720];
 
   async init(ctx: ClientContext): Promise<void> {
     const files = leanFiles(ctx.assets), knobs: Partial<Knobs> = {}; for (const k of ['pixels', 'detail', 'rooms', 'trees', 'cards', 'shadows', 'first', 'near', 'split', 'film', 'ahead'] as const) if (ctx.params.has(k)) knobs[k] = Number(ctx.params.get(k)) as never;
@@ -56,7 +64,7 @@ class Lean implements ClientModule {
     render.lights.cells = false; const stand = ctx.renderer as unknown as StandIn; ctx.draw = () => { if (lean.knobs.ahead) stand.owed = () => this.draw(ctx); else this.draw(ctx); }; Object.assign(window, { __lean: this }); this.light(ctx, 0, true);
   }
   /** The first pictures upload and compile a lot, so the title card stays until they flow. */
-  settled(): boolean { return this.frames > 40 && this.lean.settled && this.slow === 0; }
+  settled(): boolean { return this.frames > 40 && !this.lean.bridge.pending && this.lean.settled && this.slow === 0; }
   /** The eye gets used to the dark of a room, and a little less to glare. Out in the open this stays near 1. */
   private eye = 1.35; private shut = 0;
   private light(ctx: ClientContext, dt: number, snap: boolean): void {
@@ -65,7 +73,7 @@ class Lean implements ClientModule {
     const l = { ...this.hours.update(e.weather, e.hour, dt, snap, render.weatherSeconds) }, s = l.sunDirection; this.falling.update(ctx, e.hour, dt, snap, render.weatherSeconds); if (this.falling.flash) { const k = Math.min(30, 2.2 / Math.max(1e-4, l.exposure * (l.skySide[0] + l.skySide[1] + l.skySide[2]) / 3)) * this.falling.flash; l.skyUp = l.skyUp.map((v, i) => v * (1 + k * [0.8, 0.88, 1][i])); l.skySide = l.skySide.map((v, i) => v * (1 + k * [0.8, 0.88, 1][i])); }
     const open = openAir(l), seen = this.seen = this.lean.measured / open;
     if (this.cuts !== render.cuts) { this.cuts = render.cuts; this.shut = 40; this.lean.hasty = 8; } if (snap) { this.shut = 40; this.lean.hasty = 8; }
-    if (seen > 0) { const goal = Math.min(this.roofed ? 90 : 7, Math.max(0.3, this.roofed && this.lean.measured * l.exposure < ROOM ? (ROOM / (this.lean.measured * l.exposure)) ** 0.92 : OUTSIDE * (seen < MIDDLE ? (MIDDLE / seen) ** 0.6 : (BRIGHT / Math.max(seen, BRIGHT)) ** 0.6))); this.eye *= (goal / this.eye) ** (this.shut > 0 ? 0.4 : 1 - Math.exp(-dt * (goal > this.eye ? 1.1 : 2.2))); if (this.shut > 0) this.shut--; }
+    if (seen > 0) { const wish = Math.min(this.roofed ? 90 : 7, Math.max(0.3, this.roofed && this.lean.measured * l.exposure < ROOM ? (ROOM / (this.lean.measured * l.exposure)) ** 0.92 : OUTSIDE * (seen < MIDDLE ? (MIDDLE / seen) ** 0.6 : (BRIGHT / Math.max(seen, BRIGHT)) ** 0.6))), most = LIT / (this.lean.glare * l.exposure), goal = Math.min(wish, Math.max(most, this.roofed ? 0.3 : Math.max(0.12, OUTSIDE * Math.min(1, GLARE * open / this.lean.glare)))); this.eye *= (goal / this.eye) ** (this.shut > 0 ? 0.4 : 1 - Math.exp(-dt * (goal > this.eye ? 1.1 : 2.2))); if (this.shut > 0) this.shut--; }
     l.exposure *= this.eye; l.gains = [l.gains[0] * this.eye, l.gains[1] * this.eye]; if (this.frame) { this.frame.light = l; this.frame.skies = this.hours.skies; this.frame.skyMix = this.hours.mix; }
     // The mission's grade, or a scene's, on top of what the hour asks for.
     const g = render.grade, [contrast, foot, colour, ...pull] = l.look, bright = 2 ** g.stops / EXPOSED; if (this.frame) this.frame.grade = { film: [contrast * g.contrast, contrast * g.contrast * foot, colour * g.saturation, g.vignette], pull, gain: [(1 + g.warmth * 0.16) * bright, (1 + g.tint * 0.08) * bright, (1 - g.warmth * 0.18) * bright], shadows: g.shadows, highlights: g.highlights, grain: g.grain }; l.air = [l.air[0] * g.haze / l.hazed, l.air[1], l.air[2], l.air[3]];
@@ -83,7 +91,7 @@ class Lean implements ClientModule {
   private seen = 0; private roofed = false;
   events(events: Parameters<NonNullable<ClientModule['events']>>[0]): void { this.buildings.events(events); }
   reset(broken: Record<number, number[]>): void { this.buildings.reset(broken); render.decals.clear(); render.snap = true; this.lean.crowd?.rows; }
-  resize(w: number, h: number): void { const k = Math.min(devicePixelRatio, 2); this.lean.resize(w * k, h * k); }
+  resize(w: number, h: number): void { const k = Math.min(devicePixelRatio, 2); this.window = [w * k, h * k]; this.lean.resize(w * k, h * k); }
 
   /** The light that was baked for furnished rooms, from where the full renderer keeps it. */
   private rooms(eye: THREE.Vector3, f: LeanFrame): void {
@@ -101,6 +109,8 @@ class Lean implements ClientModule {
     for (const l of render.lights.picked) { if (lamps.length === 8) break; const k = l.power * scale; if (k * f.light.exposure < 0.0004) continue; lamps.push({ at: l.position.toArray(), reach: l.radius, color: [l.color.r * k * f.light.balance[0], l.color.g * k * f.light.balance[1], l.color.b * k * f.light.balance[2]], to: l.direction.toArray(), cone: l.spot ? Math.cos(l.angle) : -2, low: l.room?.min.toArray() ?? FAR_BACK, high: l.room?.max.toArray() ?? FAR_ON }); }
     this.rooms(cam.position, f); f.wind = ctx.environment.wind; if (this.falling.active) this.falling.shelter(ctx, f.eye);
     let n = 0; if (men) for (let i = 0; i < men.spotCount && n < 1000; i++) spots.set(men.spots.subarray(i * 4, i * 4 + 4), n++ * 4); for (const s of ctx.snapshot?.players ?? []) { const q = s.id === ctx.transport.playerId && p ? p : s.position; if (s.vehicle === null && s.stance !== 'air') { spots.set([q[0], q[1], q[2], 0.55], n * 4); n++; } } f.spotCount = n;
+    // While the title card is up: whatever hangs in the scene, shown or not, and what others have said will come.
+    lean.bridge.playing = render.playing; if (!render.playing && this.frames % 15 === 1 && (this.frames < 300 || !ctx.params.has('play'))) lean.bridge.announce([ctx.scene]); if (render.expected.length) lean.bridge.announce(render.expected.splice(0));
     lean.look(f); lean.bridge.gather(ctx.scene, lean.vp, f.eye, lean.seen); lean.draw(f); lean.gl.flush();
     // How long the last pictures took, for the title card and for the knob that keeps a slow machine moving.
     const now = performance.now(), gap = now - this.last; this.last = now; this.frames++; this.pace(Math.min(gap, 200)); if (this.frames > 10) this.slow = gap > 120 ? 6 : Math.max(0, this.slow - 1); this.rows.push([Math.round(now), Math.round(gap * 10) / 10, Math.round((now - began) * 100) / 100, lean.draws, Math.round(lean.triangles), men?.rows ?? 0, lean.bridge.objects]); if (this.rows.length > 40000) this.rows.splice(0, 20000);

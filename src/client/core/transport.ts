@@ -42,6 +42,8 @@ export interface ConnectOptions {
   mission?: string;
   difficulty?: 'easy' | 'regular' | 'hard';
   habits?: number[];
+  /** Of the installed game. The server refuses another build than its own, because the two would not agree on where a wall is. */
+  build?: string;
   /** From lastRoom(), to come back as the same player after a reload. */
   token?: string;
 }
@@ -210,7 +212,7 @@ class NetClient implements NetTransport {
 
   private open() {
     const hello: Hello = {
-      t: 'hello', protocol: PROTOCOL, action: this.token ? 'resume' : this.code ? 'join' : 'create', code: this.code || undefined,
+      t: 'hello', protocol: PROTOCOL, build: this.options.build, action: this.token ? 'resume' : this.code ? 'join' : 'create', code: this.code || undefined,
       token: this.token || undefined, name: this.options.name, character: this.options.character, mission: this.options.mission, difficulty: this.options.difficulty, habits: this.options.habits,
     };
     let socket: WebSocket;

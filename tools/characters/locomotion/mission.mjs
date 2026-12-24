@@ -10,6 +10,7 @@ mkdirSync(out, { recursive: true }); let alarm;
 const session = await open({ query: `play&mission=${mission}&gait=${args.gait ?? 2}&${args.query ?? 'tier=high'}`, size });
 try {
   const { page } = session; let pieces = Promise.resolve(); alarm = setTimeout(() => { console.error('Took longer than four minutes, stopped.'); process.kill(process.pid, 'SIGTERM'); }, Number(args.limit ?? 235) * 1000);
+  const told = []; page.on('console', (m) => { if (/recorded walk|moves\./.test(m.text())) told.push(m.text().slice(0, 220)); });
   page.on('pageerror', (e) => console.error('page:', String(e).slice(0, 300))); page.on('console', (m) => { if (m.type() === 'error' || m.text().startsWith('FILM')) console.error(m.text().slice(0, 300)); });
   await page.exposeFunction('__piece', (b) => { pieces = pieces.then(() => appendFileSync(raw, Buffer.from(b, 'base64'))); return pieces; });
   await page.waitForFunction(() => window.__game?.ctx.local && window.__game.ctx.scene.getObjectByName('player:0'), null, { timeout: 100000 }).catch(async () => { throw new Error('Did not start. ' + JSON.stringify(await page.evaluate(() => ({ game: !!window.__game, ready: window.__game?.ready, local: !!window.__game?.ctx?.local, snapshot: !!window.__game?.ctx?.snapshot, modules: window.__game?.modules?.map((m) => m.name), text: document.body.innerText.slice(0, 300) })).catch(String)) + ' ' + JSON.stringify(session.errors().slice(0, 8))); });
@@ -36,5 +37,5 @@ try {
     await film.flush(); await Promise.all(parts); if (failed) throw failed; return rows;
   }, { width, height, seconds: Number(args.seconds ?? 40) });
   await pieces; writeFileSync(`${out}/${name}.json`, JSON.stringify(rows)); await promisify(execFile)('ffmpeg', ['-y', '-loglevel', 'error', '-r', '30', '-i', raw, '-vf', 'setpts=N/30/TB', '-r', '30', '-c:v', 'h264_videotoolbox', '-b:v', '10M', '-movflags', '+faststart', `${out}/${name}.mp4`]);
-  let still = 0; for (let i = 1; i < rows.length; i++) if (rows[i][4] < 0.1 && rows[i - 1][4] < 0.1) still++; console.log(mission, rows.length, 'pictures; fastest', Math.max(...rows.map((r) => r[4])), 'm/s; standing', (still / 30).toFixed(1), 's; stances', [...new Set(rows.map((r) => r[5]))].join(' '), '; errors:', JSON.stringify(session.errors().slice(0, 6)));
+  let still = 0; for (let i = 1; i < rows.length; i++) if (rows[i][4] < 0.1 && rows[i - 1][4] < 0.1) still++; console.log(mission, rows.length, 'pictures; fastest', Math.max(...rows.map((r) => r[4])), 'm/s; standing', (still / 30).toFixed(1), 's; stances', [...new Set(rows.map((r) => r[5]))].join(' '), '; walks by', await page.evaluate(async () => { const { bodies } = await import('/src/client/characters/players/api.ts'); return bodies.get(0)?.animator.walk ? 'the recordings' : 'the older clips'; }), JSON.stringify(told), '; errors:', JSON.stringify(session.errors().slice(0, 6)));
 } finally { clearTimeout(alarm); await session.close(); rmSync(raw, { force: true }); }

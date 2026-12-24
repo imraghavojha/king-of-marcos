@@ -3,6 +3,7 @@ import type { CompiledBuilding } from '../../../src/shared/city.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { lure } from '../../../src/sim/lure.ts';
 import { anim as A } from '../../../src/sim/state.ts';
+import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, deck, NORTH, panel } from './places.ts';
 import { lines } from './lines.ts';
@@ -66,7 +67,7 @@ export function threat(c: C, at: Vec3, metres: number) {
   return false;
 }
 /** Somebody with a receipt who walks like somebody with a receipt. */
-export const paid = (c: C) => c.counters['life/receipt/used'] !== undefined && c.counters['life/receipt/void'] === undefined && !c.players.some((p) => p.health > 0 && Math.hypot(p.velocity[0], p.velocity[2]) > 6.2);
+export const paid = (c: C) => c.counters['life/receipt/used'] !== undefined && c.counters['life/receipt/void'] === undefined && !c.players.some((p) => p.health > 0 && Math.hypot(p.velocity[0], p.velocity[2]) > fit(6.2));
 
 /** What they see, and what they do as long as they see nothing. */
 function posts(c: C) {
@@ -147,7 +148,7 @@ function onTheWay(c: C) {
   if (!e) { if (c.tick % 30 === 0 || h.mode !== 'wait') c.act({ person: 'ines', to: DOOR, pace: 'run' }); return; }
   // She waits for whoever came for her, and ducks when one of them is at arm's length. Not for ever.
   const waits = !c.near(h.position, BESIDE) && (n['ines/waits'] = (n['ines/waits'] ?? 0) + 1) < 900, ducks = threat(c, h.position, 1.8) && (n['ines/ducks'] = (n['ines/ducks'] ?? 0) + 1) < 240;
-  e.done -= waits || ducks ? 4.3 / 30 : (4.3 - RUNS) / 30;
+  e.pace = waits || ducks ? 0 : RUNS;
 }
 
 /** Lives in every act from the start of hers. Later than that she has come by herself. */

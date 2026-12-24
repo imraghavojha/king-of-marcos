@@ -3,6 +3,7 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import { gestures } from '../../../src/sim/gesture.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
+import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { bang, cast, caught, dismiss, doing, engage, hurt, leave, one, play, rise, round, seen, tell, towards, type Step } from './cast.ts';
 import { BOARDS } from './places.ts';
@@ -262,7 +263,7 @@ function vigil(c: C) {
   const begin = () => { counters['vigil/from'] = c.tick; c.act({ signal: 'vigil/round' }); };
   if (counters['vigil/said'] === undefined) { mark(c, 'vigil/said'); c.act({ signal: 'vigil/round' }); }
   if (c.used('light')) tell(c, 'vigil/all');
-  const done = counters['vigil/all'] !== undefined, rush = c.players.some((p) => flat(p.position, VIGIL) < 3.4 && Math.abs(p.position[1] - VIGIL[1]) < 1.5 && Math.hypot(p.velocity[0], p.velocity[2]) > 5);
+  const done = counters['vigil/all'] !== undefined, rush = c.players.some((p) => flat(p.position, VIGIL) < 3.4 && Math.abs(p.position[1] - VIGIL[1]) < 1.5 && Math.hypot(p.velocity[0], p.velocity[2]) > fit(5));
   if (!done && since(c, 'vigil/from') > 2 && (rush || bang(c, VIGIL, 16))) begin();
   if (i === undefined) return;
   if (hurt(c, 'vigil')) { rise(c, 'vigil'); return; }

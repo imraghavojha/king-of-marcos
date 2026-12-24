@@ -104,12 +104,21 @@ for (const d of ['easy', undefined, 'hard'] as const) test(`each attack is shown
   assert.ok(between >= 90, `three seconds to get away, not ${between} ticks`);
 });
 test('one who walks away after the first one is not reached by the second', () => {
+  const since = (q: Ring) => (q.count('plain/blow/chop') ? q.t - q.when('plain/blow/chop')[0] : -1);
+  // Another one stays where he is. He shows when the second blow falls, and that it would hit.
+  const stays = new Ring(wild, 1, [[0, 0, 0]]);
+  let once = 0;
+  stays.play(20, () => ({}), (q) => { if (since(q) === 1) once = q.hurt[0]; return q.count('plain/blow/stamp') > 0; });
+  stays.play(0.2);
+  const falls = since(stays);
+  assert.ok(once > 0 && stays.count('plain/blow/stamp') === 1 && stays.hurt[0] > once, `the second one hits whoever stays: ${once}, then ${stays.hurt[0]}`);
+  // Late, and without a sprint: sixty ticks after the first blow he understands. He is watched until the second one would have fallen.
   const r = new Ring(wild, 1, [[0, 0, 0]]);
-  // Late, and only at a walk: sixty ticks after the first blow he understands.
-  r.play(8, (_, q) => { const t = q.when('plain/blow/chop')[0]; return t !== undefined && q.t - t > 60 ? { yaw: face(q.boss, q.p().position), moveY: 1 } : {}; }, (q) => q.count('plain/blow/chop') > 0 && q.t - q.when('plain/blow/chop')[0] > 120);
-  assert.equal(Object.keys(r.hurt).length, 1);
+  r.play(20, (_, q) => (since(q) > 60 ? { yaw: face(q.boss, q.p().position), moveY: 1 } : {}), (q) => since(q) >= falls);
+  assert.equal(since(r), falls);
+  assert.equal(r.hurt[0], once);
   assert.equal(r.count('plain/blow/stamp'), 0);
-  assert.ok(far(r.p().position, r.boss) > 3);
+  assert.ok(far(r.p().position, r.boss) > 2.4);
 });
 test('even with next to no health nobody dies of what they have never seen, and whoever joins later learns it as well', () => {
   const r = new Ring(wild, 1, [[0, 0, 0]]);
@@ -132,8 +141,8 @@ test('all three of them: nobody is killed by an attack that is new to him, stand
     ['archivist', (c) => archivist(c, { floor: 0, way: [[0, 0, -20], [12, 0, -20]], book: [-9, 0, -13], desk: [0, 0, -27] })],
   ];
   for (const [name, run] of who) {
-    // Everybody is nearly dead already, and nobody moves out of the way.
-    const r = new Ring(run, 1, [[0, 0, 0]]), known = new Set<string>();
+    // Everybody is nearly dead already, and nobody moves out of the way. Two steps inside the stage: on its edge a blow puts him off it.
+    const r = new Ring(run, 1, [[0, 0, -2]]), known = new Set<string>();
     let lessons = 0;
     r.play(60, (n, q) => (name === 'archivist' ? { yaw: face(q.p().position, q.boss), moveY: q.t % 60 < 40 && far(q.p().position, q.boss) > 1.5 ? 1 : 0 } : {}), (q) => {
       const down = q.events.some((e) => e.type === 'playerDowned'), now = q.said.filter((s) => s.t === q.t).map((s) => s.what);

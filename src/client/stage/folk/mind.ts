@@ -29,6 +29,7 @@ export const POSES = [
   'swim', 'afloat', 'vest',
   'lead', 'led', 'clutch', 'case', 'start', 'push', 'lines', 'shake', 'bread', 'asleep', 'hark',
   'sitShake', 'sitHold',
+  'startle', 'frozen', 'trip', 'haul', 'hauled', 'urge', 'against',
 ] as const;
 export type Pose = (typeof POSES)[number];
 
@@ -37,11 +38,18 @@ const PLAIN: Partial<Record<Pose, string>> = {
   hide: 'hide', sit: 'chair', write: 'desk', wrap: 'desk', eat: 'desk', work: 'work', read: 'phoneFilm', wave: 'waveOn', pull: 'pull', vault: 'hide', cold: 'cold', mouth: 'mouth', head: 'handsHead', film: 'phoneFilm', call: 'phoneCall', talk: 'talk', point: 'point', beckon: 'waveOn',
   help: 'waveHelp', cough: 'cough', breathless: 'knees', bang: 'bang', listen: 'listen', shawl: 'wrap', child: 'child', bag: 'bag', hug: 'hugA', hugged: 'hugB', comfort: 'armRound', kerb: 'kerb', despair: 'kerbHead', huddle: 'kerbWrap', floor: 'floor', floorHug: 'floorHug', tend: 'tend', lie: 'lie', cower: 'cower', yield: 'yield',
   swim: 'swim', afloat: 'afloat', vest: 'vest', lead: 'restR', led: 'restL', clutch: 'restR', case: 'case', start: 'start', push: 'push', lines: 'lines', shake: 'cold', bread: 'bread', asleep: 'asleep', hark: 'restR', sitShake: 'chair', sitHold: 'chair',
+  startle: 'duck', frozen: 'frozen', trip: 'trip', haul: 'haul', hauled: 'hauled', urge: 'waveOn', against: 'against',
 };
 /** Arms that go on doing what they did when the legs begin to walk. */
 const KEEP: Partial<Record<Pose, string>> = { child: 'child', bag: 'bag', film: 'phoneFilm', call: 'phoneCall', shawl: 'wrap', cold: 'cold', support: 'armRound', limp: 'holdSelf', carry: 'haul', mouth: 'mouth', head: 'handsHead', yield: 'handsHead', comfort: 'armRound', case: 'case', lines: 'lines', shake: 'cold' };
 /** Several clips that say the same thing. People change from one to another after a while, so nothing is seen to repeat. */
 const VARIED: Partial<Record<Pose, string[]>> = { kerb: ['kerb', 'kerb', 'kerbHead'], floor: ['floor', 'floorHug'], huddle: ['kerbWrap', 'kerbWrap', 'kerb'], head: ['handsHead', 'mouth', 'handsHead'], mouth: ['mouth', 'mouth', 'holdSelf'], film: ['phoneFilm', 'phoneFilm', 'phoneFilm', 'mouth'], cough: ['cough', 'knees'], breathless: ['knees', 'cough', 'knees'], listen: ['listen', 'bang'], bang: ['bang', 'bang', 'listen'], shawl: ['wrap', 'wrap', 'holdSelf'] };
+/** Seconds the parts of a fright take, for whoever plans one: how long at most until somebody starts, the duck, from the stumble to the hands and knees, the whole fall, being pulled up. */
+export const FRIGHT = { late: 0.35, duck: 1.1, down: 0.7, trip: 1.5, haul: 1.6 } as const;
+/** These happen where they happen, also while the body still slides along. */
+const FALLS = new Set<Pose>(['trip', 'haul', 'hauled']);
+/** Nobody's shoes on the feet. */
+const BARE = new Set(['barefoot', 'oneshoe']);
 const WRAPPED = new Set(['shawl', 'robe', 'parka', 'nightcoat']);
 
 /** Decides, for one person, what the body does and where the eyes go. It has a will of its own only while the mission says 'wait'. */
@@ -52,6 +60,11 @@ export class Mind {
   private until = 0;
   private pose: Pose | '' = '';
   private choice = 'restR';
+  /** When this pose began. */
+  began = 0;
+  /** Past the first steps of a run. */
+  private running = false;
+  private fast = false;
   private glance = 0;
   private target: Vec3 | null = null;
   private readonly aim: Vec3 = [0, 0, 0];
@@ -90,17 +103,30 @@ export class Mind {
     }
     const fresh = pose !== this.pose;
     this.pose = pose;
+    if (fresh || now < this.began) {
+      this.began = now;
+      this.running = false;
+    }
+    if (speed > 0.6) this.running = true;
     // Which legs.
-    const moving = pose !== 'swim' && pose !== 'afloat' && (speed > 0.22 || pose === 'run' || pose === 'flee' || pose === 'walk');
+    const moving = !FALLS.has(pose) && pose !== 'swim' && pose !== 'afloat' && (speed > 0.22 || pose === 'run' || pose === 'flee' || pose === 'walk');
     if (moving && speed > 0.12) {
       wish.clip = this.gait(pose, speed);
       wish.arms = KEEP[pose] ?? null;
       wish.fade = 0.35;
       this.until = 0;
+    } else if (FALLS.has(pose) || (pose === 'startle' && !this.running)) {
+      // Each a little later than the other. Then down, then up again, staring at it.
+      const t = now - this.began,
+        late = pose === 'startle' ? FRIGHT.late * chance(key) : 0;
+      wish.clip = pose === 'startle' ? (t < late ? wish.clip : t < late + FRIGHT.duck ? 'duck' : chance(key + '!') < 0.66 ? 'frozen' : 'mouth') : pose === 'trip' && t > FRIGHT.trip ? 'fallen' : PLAIN[pose]!;
+      if (t >= late) wish.arms = null;
+      wish.fade = wish.clip === 'duck' ? 0.1 : wish.clip === 'mouth' ? 0.5 : 0.16;
+      doing.set(key, wish.clip);
     } else {
       if (fresh || now > this.until || now < this.until - 60) {
         const list = VARIED[pose];
-        this.choice = pose === 'wait' || pose === 'stand' || pose === 'pace' || moving ? this.idle(pose === 'wait', fire, fear, key, here) : list ? list[fresh ? 0 : (this.dice() * list.length) | 0] : (PLAIN[pose] ?? 'restR');
+        this.choice = pose === 'startle' ? 'knees' : pose === 'wait' || pose === 'stand' || pose === 'pace' || moving ? this.idle(pose === 'wait', fire, fear, key, here) : list ? list[fresh ? 0 : (this.dice() * list.length) | 0] : (PLAIN[pose] ?? 'restR');
         this.until = now + 9 + this.dice() * 17;
         wish.fade = fresh ? 0.55 : 1.1;
       }
@@ -122,22 +148,38 @@ export class Mind {
     }
     if (pose === 'lie' || wish.clip === 'cough' || pose === 'limp') m[FACE.pain] = 0.6;
     if (pose === 'help' || pose === 'flee' || wish.clip === 'waveHelp') m[FACE.shout] = 0.35;
+    if (pose === 'urge') m[FACE.shout] = 0.7;
+    if (pose === 'startle' || pose === 'frozen' || pose === 'against') m[FACE.wide] = 0.8;
+    if (pose === 'trip' || pose === 'hauled') m[FACE.pain] = 0.5;
     void who;
     return wish;
   }
 
   private gait(pose: Pose, speed: number): string {
-    const old = this.who.age > 60,
-      own = hashOf(this.who.id);
-    if (pose === 'limp') return speed > 1.2 ? 'limp' : 'drag';
+    const { who } = this,
+      old = who.age > 60,
+      own = hashOf(who.id),
+      flees = pose === 'flee' || pose === 'startle' || pose === 'frozen' || pose === 'trip' || pose === 'against';
+    // Not to and fro where one run becomes another.
+    this.fast = speed > (this.fast ? 4.1 : 4.6);
+    if (pose === 'limp') return speed > 1.9 ? 'hobble' : speed > 1.2 ? 'limp' : 'drag';
     // Who pulls looks back again and again. Who is pulled stumbles after.
-    if (pose === 'lead') return speed < 0.55 ? 'stroll' : speed < 1.9 ? 'lookBack' : 'panic';
-    if (pose === 'led') return speed < 1.5 ? 'limp' : 'trot';
+    if (pose === 'lead') return speed < 0.55 ? 'stroll' : speed < 1.9 ? 'lookBack' : this.fast ? 'panic' : 'hasten';
+    if (pose === 'led') return speed < 1.5 ? 'limp' : this.fast ? 'flail' : 'trot';
     if (pose === 'case') return 'walk';
+    if (pose === 'urge' && speed > 1.9) return 'urge';
     if (speed < 0.55) return 'scared';
-    if (speed < 1.9) return pose === 'glance' ? 'lookBack' : pose === 'flee' ? 'lookBack' : old ? 'stroll' : (['walk', 'stroll', 'walk', 'holdSide'] as const)[pose === 'pace' ? 0 : own % 3];
-    if (pose === 'support' || pose === 'child' || pose === 'carry' || old) return 'trot';
-    return pose === 'flee' || own % 3 === 0 ? 'panic' : own % 3 === 1 ? 'dash' : 'run';
+    if (old && speed > 1.2 && speed < 3.4) return 'hurry';
+    if (speed < 1.9) return pose === 'glance' || flees ? 'lookBack' : old ? 'stroll' : (['walk', 'stroll', 'walk', 'holdSide'] as const)[pose === 'pace' ? 0 : own % 3];
+    if (pose === 'support' || pose === 'child' || pose === 'carry' || pose === 'bag' || pose === 'shawl' || old) return this.fast ? 'dash' : 'trot';
+    if (flees) {
+      // Every few seconds, each in their own time, a look back at what is behind.
+      const turn = (around.time * 0.23 + (own % 89) / 89) % 1;
+      if (turn < 0.28) return this.fast ? 'panic' : 'hasten';
+      if (BARE.has(who.id)) return speed < 5.2 ? 'bare' : 'flail';
+      return this.fast ? (own % 2 ? 'flail' : 'sprint') : (['run', 'dash', 'trot', 'bare'] as const)[own % 4];
+    }
+    return this.fast ? 'sprint' : own % 3 === 0 ? 'hasten' : own % 3 === 1 ? 'dash' : 'run';
   }
 
   private idle(free: boolean, fire: number, fear: number, key: string, here: Vec3): string {
@@ -200,9 +242,9 @@ export class Mind {
       void fear;
     }
     // Some poses say themselves where the head is.
-    const own = pose === 'bread' || pose === 'asleep' || pose === 'push' || pose === 'lines' || pose === 'shake' || pose === 'sitShake' || pose === 'start' || pose === 'case' || pose === 'afloat' || pose === 'vest' || pose === 'despair' || pose === 'floorHug' || pose === 'cower' || pose === 'tend' || pose === 'hug' || pose === 'hugged' || pose === 'write' || pose === 'eat' || pose === 'work' || pose === 'wrap' || pose === 'cough' || pose === 'breathless' || wish.clip === 'panic' || wish.clip === 'lookBack' || wish.clip === 'kerbHead' || wish.clip === 'listen';
+    const own = pose === 'bread' || pose === 'asleep' || pose === 'push' || pose === 'lines' || pose === 'shake' || pose === 'sitShake' || pose === 'start' || pose === 'case' || pose === 'afloat' || pose === 'vest' || pose === 'despair' || pose === 'floorHug' || pose === 'cower' || pose === 'tend' || pose === 'hug' || pose === 'hugged' || pose === 'write' || pose === 'eat' || pose === 'work' || pose === 'wrap' || pose === 'cough' || pose === 'breathless' || FALLS.has(pose) || pose === 'startle' || pose === 'frozen' || pose === 'urge' || pose === 'against' || wish.clip === 'panic' || wish.clip === 'hasten' || wish.clip === 'lookBack' || wish.clip === 'kerbHead' || wish.clip === 'listen';
     // Whoever has given up does not look up, whatever happens.
-    if (own && (now - this.noticed > 1.8 || pose === 'despair' || pose === 'floorHug' || pose === 'shake' || pose === 'sitShake' || pose === 'asleep')) wish.look = null;
+    if (own && (now - this.noticed > 1.8 || FALLS.has(pose) || pose === 'startle' || pose === 'despair' || pose === 'floorHug' || pose === 'shake' || pose === 'sitShake' || pose === 'asleep')) wish.look = null;
     // Up to where the noise comes from, a little ahead, and nowhere else.
     else if (pose === 'hark') wish.look = [here[0] - Math.sin(yaw) * 3 + 0.4 * Math.sin(now * 0.7), here[1] + 4.2, here[2] - Math.cos(yaw) * 3];
     else if (this.target) {
@@ -214,6 +256,13 @@ export class Mind {
     } else wish.look = null;
   }
 }
+/** 0 to 1. Names that differ in the last digit only, as those of a crowd do, are far apart. */
+const chance = (key: string) => {
+  let h = hashOf(key);
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+  h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
+  return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+};
 const hashOf = (id: string) => {
   let h = 7;
   for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;

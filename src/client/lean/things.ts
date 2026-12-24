@@ -5,7 +5,7 @@ import { LIGHT, SHADE } from './shaders.ts';
  * Kinds of things that need more than a colour. The full renderer has a shader for each; here they are variants of one, and each reads the
  * same attributes as the original. The number is the KIND the shader is built for.
  */
-export const KIND = { plain: 0, smoke: 1, spark: 2, plume: 3, burst: 4, fireball: 5, dust: 6, flame: 7, steam: 8, cloth: 9, car: 10, carGlass: 11, carShade: 12, glow: 13, skin: 14, hair: 15, wall: 16, breath: 17, puff: 18, banner: 19, hole: 20, arrow: 21, sigh: 22, prop: 23, rank: 24 } as const;
+export const KIND = { plain: 0, smoke: 1, spark: 2, plume: 3, burst: 4, fireball: 5, dust: 6, flame: 7, steam: 8, cloth: 9, car: 10, carGlass: 11, carShade: 12, glow: 13, skin: 14, hair: 15, wall: 16, breath: 17, puff: 18, banner: 19, hole: 20, arrow: 21, sigh: 22, prop: 23, rank: 24, beam: 25 } as const;
 export type Kind = (typeof KIND)[keyof typeof KIND];
 
 /** Materials that need nothing but their name. Everything else says it in `userData.lean`. */
@@ -92,6 +92,9 @@ void main() {
   { vec3 to = uEye - at; vec3 side = normalize(vec3(to.z, 0., -to.x));
     p = at + side * p.x * h * (KIND == 7 ? .62 : 1.) + vec3(0., p.y * h, 0.);
     vExtra = vec4(at.x * 3.7 + at.z * 2.3, h, 0., 0.); n = vec3(0., 1., 0.); }
+#elif KIND == 25
+  // The path of a lamp through dirty air: the cone as a sheet through its middle that turns to the lens. Along it 0 at the lamp, 1 at the end.
+  { vec3 axis = normalize(uModel[1].xyz), side = normalize(cross(axis, uModel[3].xyz - uEye)); float wide = length(p.xz), across = aUv.x * 2. - 1.; vExtra = vec4(wide, abs(dot(axis, normalize((uModel * vec4(0., p.y, 0., 1.)).xyz - uEye))), 0., 0.); vUv2 = vec2(across, p.y < -.001 ? 1. : 0.); p = (uModel * vec4(0., p.y, 0., 1.)).xyz + side * across * wide; n = vec3(0., 1., 0.); }
 #elif KIND == 24
   // A man of the far ranks: an outline that turns to the lens, with what he carries over it. The colours of his cloth in whole steps, those of his house in what is left.
   { float l = (p.y + 1.45) * aB.z, load = floor(aB.y / 16.), body = aB.y - load * 16., row = floor(load / 8.); n = vec3(-uRight.z, .18, uRight.x); p = aA.xyz + uRight * p.x * aColor.w + vec3(0., l * (1. - aA.w) + aA.w * .18, 0.) + vec3(uRight.z, 0., -uRight.x) * (l - .9) * aA.w;
@@ -220,6 +223,9 @@ void main() {
   a = smoothstep(1., .1, length(vUv - .5) * 2.) * (noise(vUv * 5. + vExtra.x * 40.) * .6 + .4) * vExtra.x; if (a < .004) discard; color = screen(cloud(vec3(.8, .82, .85), .3), a);
 #elif KIND == 18
   { vec2 at = (vUv - .5) * 2.; float k = noise(vUv * 3.5 + vExtra.x * 19. + uTime * .15) * .65 + noise(vUv * 8. + vExtra.x * 7.) * .35; a = smoothstep(1., .15, length(at) + (k - .5) * .9) * smoothstep(.1, .6, k + .2) * vTint.a; if (a < .01) discard; color = screen(mix(cloud(vTint.rgb, .3), mix(vec3(1., .2, .02), vec3(1., .62, .22), k) * 26000. * uExposure * .3, vExtra.z), a); }
+#elif KIND == 25
+  // How much of the shaft the eye looks through, thick in the middle and nothing at the rim. The same numbers as in stage/bowl/air.ts.
+  { float u = clamp(vUv2.y, 0., 1.), rim = max(1. - vUv2.x * vUv2.x, 0.), k = uColor.a / max(vExtra.x, .1); float seen = pow(rim, 2.5) * 1.07 * vExtra.x / max(sqrt(1. - vExtra.y * vExtra.y), .25) * k * k * smoothstep(0., .09, u) * pow(1. - u, 1.6) * (.45 + .8 * noise(vec2(u * 7. - uTime * .02, vUv2.x * 1.5))) * uGlow * .2 * min(uExposure, .02); if (seen < .002) discard; vec3 c = vec3(.8, .9, 1.) * seen / (seen * 2. + 1.); color = screen(c, 1.); }
 #elif KIND == 12
   { float d = max(0., 1. - dot(vUv2, vUv2)); color = vec4(0., 0., 0., min(1., d * 1.6) * vTint.a * .6); }
 #elif KIND == 13
