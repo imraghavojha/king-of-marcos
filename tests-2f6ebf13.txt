@@ -1,0 +1,29 @@
+Tests on 2f6ebf13 (cloud/new-walk): tests/sim, tests/core, tests/lab and tests/sim.test.ts. Only what is different from 558fd3ea.
+24 December 2026. Clean checkout, packs of its own inputs.json in place, node v22.24.0.
+
+110 files, 935 tests: 927 passed, 8 failed, 0 skipped. On 558fd3ea 933 tests and 16 failures.
+THIS IS THE BARE LIST. GAME or TEST and why follow in this file.
+
+GONE (10; the line is the one in the file today)
+  boss-rules:55         nobody raises a hand against somebody in a net, and nobody throws a net while he raises his
+  course:79             he jumps short, catches the far lip, hangs, moves along and pulls himself up
+  course:91             stepping off he catches the lip behind him, stays 2 m below it, shoots with one hand and drops
+  course:104            he jumps from one lip to the next, and up again
+  course:112            a floor tips: he slides and shoots, scrambles up again, and men and desks go down
+  course:130            he jumps from a sinking slab to one that rises, and takes its speed with him
+  course:163            alone, a neighbour takes his wrist and pulls him up, though he needs a hand
+  course:173            a friend does the same, and may let go
+  course:216            shot while he hangs he falls, and below the pit he is dead
+  course:301            whoever has pulled a friend up steps back, and the two do not stand in one another
+
+NEW (2)
+  stairs:12             on a winding staircase a soldier gets to a player on another floor, up and down
+  under:190             soldiers come for a swimmer, and not for one who is under
+
+STILL FAILS (6)
+  quiet:33              no way round: something flies to his other side, and then he goes
+  boss-gait:47          bots that react after 0.6 s are hit about as often as they were
+  boss-yards:35         the rider follows into the gym, right through it and out at the other end
+  mission-tools:98      wounded are carried, dropped, and followers find a hideout
+  plays:163             burden: with somebody on his shoulders they come close and dare, and a friend with a gun keeps them off
+  stride:41             the heavier, the later he is at his speed, the longer he runs out, the wider he turns

@@ -1,5 +1,5 @@
 state: ready
-step: tests on 558fd3ea (the new walk, final) are done, see tests-558fd3ea.txt; all five car parks stay ready
+step: tests on 2f6ebf13: the bare list is in tests-2f6ebf13.txt, the reasons are being worked on; all five car parks stay ready
 
 **Tests on 558fd3ea** (`tests/sim`, `tests/core`, `tests/lab`, `tests/sim.test.ts`): 109 files, 933 tests, 917 passed, 16 failed, 0 skipped; 10 gone since 28841ca6, 3 new. None is old, each has a reason: 4 the game, 12 the test. **The walk is clean. The long horse is not: the boss of mission 15 can get stuck in the gym for good** (boss-yards:35, `src/sim/horse.ts`); 0aec911a has the same walk without it. Also the game: a bottle is too short for a sneaking player (quiet:33), men who fall hang in the air until the player comes down (course:112, `src/sim/army.ts:870`), a net during a boss's warning (boss-rules:55); the last two are older than the walk. Nothing repaired.
 
