@@ -33,7 +33,7 @@ The other six acts stay under 20 s before and after.
 - **`among` is better and still far from 20 s.** These players all follow the one marker and never share out. What is left is the walk round the house to the kitchen door: rain and shadow, quiet on purpose.
 - **`kitchen` is hardly better by this measure.** 4 s in four games is chance. What did change: whoever has least to do is busy 10 to 33 % of the time instead of 2 to 20 %.
 - **`ride`: no difference.** The 47 s of the first measurement came from the marker fault, and did not come back in these four games before the fix either. The bottles do not show, because these players never throw.
-- **`call` and `home`:** I changed nothing there on purpose, so I claim neither.
+- **`call` and `home`:** I changed nothing there that is meant to shorten a wait, so I claim neither.
 - **Friends who share out** (my own copy of `crew.ts`, everybody takes the nearest job that is free; older engine, same four seeds): `among` 62, 31, 32, 48; `kitchen` 95, 18, 22, 25, against 33, 53, 58, 38 before. The 95 is one player who stood about in one game.
 
 **Alone** (`shape.ts`): 11:43 and 11:25, 11 acts, 6 kinds of play. `curve --seeds 6`, one engine earlier: 11:23, 11:25, 11:10, 10:50, 12:25, 11:29, nothing to complain about.
@@ -41,7 +41,7 @@ The other six acts stay under 20 s before and after.
 
 **The coming speeds** (`gait` on, one engine earlier for the lone player): alone 11:23, 11:44 and 12:05. Four players finish too: `among` 30 and 35, `kitchen` 22 and 54, `ride` 16 and 18. Nothing in the mission needs 7.65.
 ## Tested
-With `build` 552917bc merged in.
+With `build` 552917bc merged in. Then merged b6152d50 as well and ran `dine-in.test.ts` again: 85 of 85. Nothing else was repeated on it.
 - `npm run lab -- 03 --seeds 3 --budget 300`: 41 games, 41 finished, no findings. The run before, on the older engine, had one: a man who comes past stops inside one who has orders to stand (see below, not new).
 - `tests/missions/dine-in.test.ts`: 85 of 85, eleven of them new.
 - `caught.test.ts`, `strip.test.ts`: 17 of 17. `c-signals.test.ts`: 03 passes; 01, 02, 04, 12, 14 and 16 lack lines.
@@ -80,6 +80,6 @@ c. `ride`, 30 s from the back seat: the bottle in the hand, the throw, the horse
 ## Open
 - **Not judged, because nothing here can see, hear or play:** whether four friends share out the fires by themselves; whether anybody notices that the sergeant can be kept talking; whether stirring a pot is a pleasure or a chore; whether they connect the question at the table with the one they heard outside.
 - Everybody hears what is said at every fire. So the third and fourth friend are useful for having been there, not for a secret of their own. A line only one player hears would be the stronger idea; the game has none.
-- With three and four players the kitchen now takes 85 to 119 s instead of 71 to 95.
+- With four players (three not measured) the kitchen now takes 85 to 119 s instead of 71 to 95.
 - As before: whether one understands that they follow the light, and that a cart can start a car wash; whether the silence after the roof is long or only slow; whether anybody hopes when the two lights come.
 - Your two decisions from last time are still open: the curve is flat after the supper, and there are about two minutes without a fight before the net.
