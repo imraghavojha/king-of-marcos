@@ -40,20 +40,20 @@ Looters with a cart system in the food court and the shop. A cooking fire under 
 ## Four players
 Three groups, three directions: split up. The hook needs one on the ground and one at the wheel; alone, the driver does it.
 
-## The big moment: the bridge (docs/SETPIECES.md)
+## The big moment: the bridge
 
-Not built yet. It replaces the plain fall in act 3. Helm's Deep for the bridge, Children of Men for the bus. About three minutes, one way in, one way out.
+Built, in `bridge.ts`. Helm's Deep for the bridge, Children of Men for the bus. It is the whole of act 3.
 
-| Step | What happens | How it gets tight, and what must be seen |
-|---|---|---|
-| 1 Called up | The queue is full. The driver: the cable has to go on from above. The ramp behind you burns | Stairs to the top deck are the only way. They end facing the tower, 9 m away, its bridge still up |
-| 2 It drops | Chains run, four seconds, and 9 m of oak come down on the parapet in front of your feet. The parapet breaks | Waits until everybody is on the deck and somebody looks. Fills half the picture |
-| 3 Across | Eight men at a time, two wide. You go against them, because the only cable eye is on the tower | Sides are air, 11.7 m down. Kicks and falls count |
-| 4 Hooked | Cable on. The bus pulls. The bridge tips: 12 degrees, then 25, men and barrels slide past you | You run back uphill. Left half breaks first, so there is a second to choose |
-| 5 The lip | The end tears off the deck. You jump and hang from the broken slab, pistol in hand. A friend's wrist, or the student from the car | `edges`, reach 2.2, `hand` |
-| 6 Down it goes | The tower falls away along the drive, seen from the lip, over your shoulder | The picture already there (`film/topple`) becomes a moment without a cut |
-| 7 Through | The last bus goes through what is left. You are on it: jump from the second deck to its roof, or run | Then ten seconds of rain and dust |
+| Step | What happens |
+|---|---|
+| comes | On the top deck. The tower, nineteen metres high, stands five metres out with its bridge in the air. The stairs burn behind you |
+| rams | It rolls the last five metres and drives the bridge through the parapet |
+| across | Eight men, two by two, no rail, twelve metres down. The only iron eye for the cable is on their side |
+| taut | The cable is in, the wheels of the bus spin. It waits until somebody is on the bridge and looks along it |
+| tips | 11 degrees, 15, 25. Barrels, crates and men slide. You run back |
+| falls | The tower goes over along the drive. Whoever goes with it can catch the broken edge, and Lee is there with a hand |
+| look back | Dust and rain |
 
-Measured: parapet of the top deck runs (-600, -36.1) to (-611.1, -47.3), top 25.8, floor 24.91. The road below is 13.2. The tower stops at (-603.4, -53), 9 to 10 m out, and is only 11.5 m high, so its own bridge reaches the deck below (21.29). The moment needs a taller tower: 15 m, or an upper gallery added as a `piece`.
+If nobody crosses, it gives way by itself after 80 s. Whoever falls is brought back to the deck.
 
-Needs from others: moving pieces that are drawn (src/sim/SETPIECES.md says this follows), vehicles on moving pieces for step 7, men who find a way across a piece for step 3.
+**Not built:** the bus does not drive through the wreck while you watch. It leaves in the next act.

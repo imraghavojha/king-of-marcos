@@ -3,7 +3,7 @@ import type { PlayerState, Vec3 } from '../../../shared/types.ts';
 import { TICK_RATE } from '../../../shared/constants.ts';
 import { WEAPON_STATS } from '../../../shared/weapons.ts';
 import { SOCKETS } from '../../combat/sockets.ts';
-import { B, BONES, FINGERS, STORED, type Clip } from './data.ts';
+import { B, BONES, FACE, FACES, FINGERS, STORED, type Clip } from './data.ts';
 import { HOLDS, type Carry, type Hold } from './holds.ts';
 import { clamp, ease, mix, qaxis, qblend, qeuler, qinvmul, qmul, qmulinv, qturn, rotate, smooth, wrap, type Flat } from './maths.ts';
 import { Pose, type Rig } from './skeleton.ts';
@@ -59,8 +59,10 @@ class Sway {
 }
 
 export class Animator {
-  /** Face, 0 to 1 each: blink, effort, pain, shout, relief. */
-  readonly face = new Float32Array(5);
+  /** Face, 0 to 1 each, in the order of FACE in data.ts. */
+  readonly face = new Float32Array(FACES);
+  /** 0 rested, 1 just out of bed: heavy lids, slow blinks. */
+  tired = 0; private still = 0; private quirk = 0; private quirkTo = 0; private nextQuirk = 2;
   /** How far the folds of the bent pose have come in: arms, left leg, right leg, aiming. */
   readonly folds = new Float32Array(4);
   gesture: { kind: Gesture; t: number } | null = null;
@@ -297,7 +299,14 @@ export class Animator {
     this.cry = Math.max(0, this.cry - dt); const busy = mode === 'mantle' || mode === 'vault' || mode === 'ladder' || mode === 'slide' || mode === 'dive' || this.act !== null, hurt = mode === 'downed' ? 0.55 + 0.25 * Math.sin(this.time * 1.7) : this.hurt;
     const pain = clamp(hurt * 1.2), shout = Math.max(this.burst > 1.1 && this.sinceShot < 0.3 ? 0.55 : 0, smooth(0, 0.25, this.cry) * 0.9) * (1 - pain), effort = (1 - Math.max(pain, shout)) * Math.max(busy ? 0.85 : 0, smooth(5.5, 7.5, speed) * 0.5, p.aiming ? 0.22 : 0, this.net * 0.7, this.load * 0.35);
     const relief = this.gesture?.kind === 'nod' ? 0.55 : clamp(this.relief / 2) * 0.6, rate = 11; f[1] = ease(f[1], dead ? 0 : effort, rate, dt); f[2] = ease(f[2], dead ? 0.15 : pain, 14, dt); f[3] = ease(f[3], dead ? 0.12 : shout, 14, dt); f[4] = ease(f[4], dead || effort > 0.3 ? 0 : relief, 4, dt);
-    f[0] = dead ? 0.55 : Math.max(Math.sin(Math.PI * this.blink), smooth(0, 0.6, this.dazzle) * 0.92) * (1 - 0.5 * f[2]);
+    // Lids hang lower when he is tired and follow the eyes down; looking up they open wider.
+    const down = clamp(-this.eyeY * 1.9 - 0.04, 0, 0.45), heavy = this.tired * (0.08 + 0.05 * Math.sin(this.time * 0.37));
+    f[0] = dead ? 0.55 : clamp(Math.max(Math.sin(Math.PI * this.blink), smooth(0, 0.6, this.dazzle) * 0.92, down + heavy) * (1 - 0.5 * f[2]));
+    // Single muscles. A face at rest is never quite still and never quite even: one thought after another crosses the brows.
+    if ((this.nextQuirk -= dt) <= 0) { this.nextQuirk = 1.2 + Math.random() * 3.5; this.quirkTo = Math.random() < 0.45 ? 0 : (Math.random() - 0.4) * 0.5; } this.quirk = ease(this.quirk, dead ? 0 : this.quirkTo, 4, dt); this.still = ease(this.still, dead ? 0 : 1, 3, dt);
+    const lookAt = this.glance * 0.22, aim = p.aiming ? 0.35 : 0, set = (k: number, v: number, rate_ = 9) => { f[k] = ease(f[k], dead ? 0 : clamp(v), rate_, dt); };
+    set(FACE.browsUp, Math.max(this.quirk, 0) + lookAt + clamp(this.eyeY * 1.4, 0, 0.3)); set(FACE.browsDown, Math.max(-this.quirk, 0) + aim * 0.6); set(FACE.worry, pain * 0.4 + (s.safe ? 0 : 0.18) + this.tired * 0.12); set(FACE.squint, aim + this.tired * 0.10); set(FACE.wide, s.safe || p.aiming ? 0 : 0.2);
+    set(FACE.jaw, smooth(4.5, 7, speed) * 0.28); set(FACE.stretch, 0); set(FACE.round, 0); set(FACE.press, Math.max(0, -this.quirk) * 0.5 + aim * 0.4); set(FACE.part, (0.05 + 0.05 * Math.sin(this.time * 1.6)) * this.still);
   }
   /** Has the gun in his hands rather than on his back. */
   get armed() { return this.stow < 0.6; }

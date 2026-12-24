@@ -79,7 +79,7 @@ Anything here starts it, in any order, at any minute. Rounds not yet fought are 
 An early break is the most dangerous version of the evening: every fight that has not been fought comes at once, and the fire takes 105 s to reach the tower instead of 5.
 
 ### The tower and the mast, about 50 seconds
-The one thing nobody can miss. `moment.ts` runs it, `BEAT` has its clock.
+The one thing nobody can miss. The engine runs its steps (`Act.big`, src/sim/big.ts): it waits for the crew and for somebody who looks, and brings in whoever is missing. `moment.ts` has the steps and everything that is special here; `BEAT` has the clock of what moves.
 
 1. The ring burns, a prisoner shouts from the ladder, everybody goes up. Friends who are late are pulled up after 7 s.
 2. Midnight. The salvo goes up behind the stand, and one of them goes into the foot of the mast.
@@ -87,7 +87,7 @@ The one thing nobody can miss. `moment.ts` runs it, `BEAT` has its clock.
 4. It bounces, rolls down the seats and takes the legs of the tower.
 5. The tower goes over towards the stand with everybody on it.
 6. Thousands run down the rows, over the grass and through the tunnel, and take the players with them.
-7. In the line of the tunnel, a look back at the fire.
+7. They are run over. When they open their eyes they are lying a few steps inside the tunnel, it is quiet, and the ring burns in front of them. For five seconds nobody gets up.
 
 The view aims beside the mast and not at it, because the player's back covers whatever the player looks at. On the stand side the deck has a rail, not boards. Nobody dies in here.
 
@@ -96,11 +96,11 @@ It is won by getting people out, not by crossing a line: seven of the ten who we
 Smoke, one bank of lights left, thousands going the same way as you. Riders who no longer have orders. Out through the south tunnel, the north gate, or the hole.
 
 ## A bad player
-- **Will not fight.** The levies come anyway. After 15 s the blocks boo, after 30 s bottles, and favour drains. Nothing waits for him.
+- **Will not fight.** The levies come anyway, but nobody mobs somebody who has been down twice. The Champion rides at them twice and then refuses. After 15 s the blocks boo, after 30 s bottles, and favour drains. Nothing waits for him.
 - **Climbs the west stand at once.** That block gets out of his way, its marshals do not. The top of the stairs is the king's box.
-- **Attacks the king.** The king stands up, looks at him, and leaves by the aisle. Household men stay. Break-out in 12 s.
+- **Goes to the king.** Twenty seconds, once: held by both arms, one question, and back in the ring (`king.ts`). An arrow at him ends it as before: he leaves, and from round three on that breaks the evening.
 - **Hides in the tunnel.** Dogs, every 25 s, from the end he came from.
-- **Leaves.** Riders with nets, more every time. Caught, he is dropped at the tunnel mouth and the evening goes on. Getting away alone never wins it.
+- **Leaves.** Riders and dogs, more every time. Once down among them, he is dropped at the tunnel mouth and the evening goes on. Getting away alone never wins it.
 - **Dies.** Alone, they stand back and let him get up. In a party somebody from the front row pulls one of them up before the two seconds are over. A restart begins with at least 80 health and a moment to look.
 - **Dies again and again after midnight.** After the third time the men who did it have seen enough and go home. Others still come.
 

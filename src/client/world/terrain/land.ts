@@ -5,6 +5,7 @@ import { tsl } from '../../render/tsl.ts';
 import { Mask } from './mask.ts';
 import { api,asClass,finish,perturb,moved,sampleGround,shared,type Scans } from './finish.ts';
 import { dig } from './relief.ts';
+import { damp,greenAt,greenAtPlain,shadedAt,troddenAt } from './turf.ts';
 import { drained,inLot,nearestLot,slabTone } from './lots.ts';
 import { Arena,type Lane,type Piece } from '../arena.ts';
 const {attribute,cameraPosition,float,mix,positionLocal,positionWorld,texture,materialColor,vec2,vec3}=tsl;
@@ -15,7 +16,7 @@ import type { ClientContext } from '../../core/context.ts';
 // asphalt, poured walk, campus aggregate, ballast, wood, steel, water, tile.
 const colours = [0xab995e,0x65723f,0x75603e,0xb79c75,0x67533d,0x959051,0xa76443,0xbcae92,
   0x52514e,0xb7afa2,0xb7896d,0x796e68,0x736454,0x666563,0x467972,0xb8a691];
-const farPalette=colours.map(c=>new T.Color(c));
+const farPalette=colours.map(c=>new T.Color(c)),blend=new T.Color();
 const palette = Uint32Array.from(colours,c=>0xff000000|((c&255)<<16)|(c&0xff00)|(c>>16));
 export const span=(ctx:ClientContext)=>ctx.tier==='low'?32:ctx.tier==='medium'?48:64;
 
@@ -54,6 +55,7 @@ export class Land {
     releasePixels(this.global);
     this.global.needsUpdate=true;
     this.tone=new Uint8Array(tone);
+    damp.at=(x,z)=>{const i=Math.min(g.width-1,Math.max(0,Math.round((x-g.x)*.5)))+Math.min(g.height-1,Math.max(0,Math.round((z-g.z)*.5)))*g.width,t=Math.min(1,Math.max(0,(lows[i]/255-.12)/.48));return t*t*(3-2*t);};
     this.far=this.material(false);
     this.near=this.material(true);
     this.group.name='Survey and pavement';
@@ -128,7 +130,8 @@ export class Land {
     const tuft=wear.a.mul(.76).add(stain.a.mul(.49)).sub(.58);
     const rows=rotated.y.mul(1.86).add(stain.a.mul(.62)).sin();
     const clipped=rows.mul(.091).mul(stain.r.smoothstep(.17,.62));
-    const footfall=mask.b.mul(6).clamp().mul(meadow);
+    const frayed=stain.a.sub(.5).mul(.5).add(wear.a.sub(.5)).toConst(),trodden=troddenAt(p,frayed).mul(meadow).toConst();
+    const footfall=mask.b.mul(6).clamp().mul(meadow).max(trodden);
     const patches=meadow.mul(tuft.mul(.75).add(clipped).sub(footfall.mul(.28)));
     const duff=soft.mul(terrainId.equal(1).select(1,0));
     const litter=wear.b.add(stain.a.mul(.52)).smoothstep(1.01,1.13).mul(meadow.add(duff).clamp());
@@ -142,8 +145,8 @@ export class Land {
     // At the scan midpoint (0.337, 0.242, 0.091) this produces the
     // olive midpoint of the grass blades, about (0.13, 0.17, 0.05).
     // The coverage ramp spans 1.6 m of a two-metre survey cell.
-    const rye=soft.mul(mask.g.add(overhang).smoothstep(.10,.90));
-    const olive=mix(vec3(.42,.65,.53),vec3(.35,.75,.57),stain.a);
+    const rye=soft.mul(mask.g.add(overhang).smoothstep(.10,.90)).mul(greenAt(p,frayed,climate.x.smoothstep(.12,.6).max(shared?shadedAt(p,positionWorld.y):float(0)))).mul(trodden.oneMinus());
+    const olive=mix(vec3(.50,.65,.62),vec3(.44,.72,.64),stain.a);
     const palette=mix(vec3(1),olive,rye)
       .mul(mix(vec3(1),vec3(1.12,.81,.665),brick.mul(float(1).sub(band))));
     const tar=float(1).sub(mask.r.smoothstep(.67,.96)).mul(hard.select(1,0)).mul(asphalt);
@@ -203,7 +206,7 @@ export class Land {
       const az=Math.min(g0.height-1,Math.max(0,Math.round((v-g0.z)*.5)));
       const idx=ax+az*g0.width,tone=Math.min((g0.width>>2)-1,ax>>2)+Math.min((g0.height>>2)-1,az>>2)*(g0.width>>2);
       const id=h.cover[idx];
-      const rgb=farPalette[id];
+      const rgb=id===1?blend.copy(farPalette[0]).lerp(farPalette[1],greenAtPlain(u,v,damp.at(u,v))):farPalette[id];
       if(size===tile)weights.push(id===2?255:0,id===3||id===6?255:0,id===4?255:0,id===7?255:0);
       distant.push(rgb.r,rgb.g,rgb.b);
       basin.push(this.lows[idx]/255,this.tone[tone]/255);

@@ -10,11 +10,11 @@ export class Phone {
     const body = new T.Mesh(new RoundedBoxGeometry(0.074, 0.0085, 0.152, 4, 0.004), surface(new T.MeshStandardNodeMaterial({ color: 0x15171a, roughness: 0.32, metalness: 0.3 }), { sheltered: true, porosity: 0 }));
     const case_ = new T.Mesh(new RoundedBoxGeometry(0.077, 0.007, 0.155, 4, 0.0035), surface(new T.MeshStandardNodeMaterial({ color: 0x5a2f33, roughness: 0.8 }), { sheltered: true, porosity: 0.2 })); case_.position.y = -0.0018;
     this.screens = [draw(time, true), draw(time, false)]; this.map = tsl.texture(this.screens[0], tsl.uv());
-    this.shown = new T.MeshStandardNodeMaterial({ color: 0x050506, roughness: 0.12 }); this.shown.emissiveNode = this.map.rgb.mul(210).mul(this.glow);
+    this.shown = new T.MeshStandardNodeMaterial({ color: 0x050506, roughness: 0.12 }); this.shown.emissiveNode = this.map.rgb.mul(210).mul(this.glow); this.shown.userData.lean = { color: 0xffffff, map: this.screens[0], glow: 210 };
     const glass = new T.Mesh(new T.PlaneGeometry(0.068, 0.146), this.shown); glass.rotation.x = -Math.PI / 2; glass.position.y = 0.0046;
     this.object.add(body, case_, glass); body.castShadow = true; for (const m of [body, case_, glass]) m.frustumCulled = false; void nits;
   }
-  set(page: 0 | 1, glow: number) { if (page !== this.page) { this.page = page; this.map.value = this.screens[page]; } this.glow.value = glow; }
+  set(page: 0 | 1, glow: number) { if (page !== this.page) { this.page = page; this.map.value = this.screens[page]; } this.glow.value = glow; Object.assign(this.shown.userData.lean, { map: this.screens[page], glow: 210 * glow }); }
   dispose() { for (const s of this.screens) s.dispose(); }
 }
 function draw(time: string, ringing: boolean): T.CanvasTexture {

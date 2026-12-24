@@ -1,4 +1,8 @@
 import * as T from 'three/webgpu';
+import { combatFor } from '../combat/index.ts';
+import { TILE } from '../combat/particles.ts';
+import type { PanelSpec } from '../world/buildings/chunks.ts';
+import { hex, layerOf } from '../world/buildings/mesh.ts';
 import type { Block, Piece, Pose } from '../../shared/course.ts';
 import { toLocal, toWorld } from '../../shared/course.ts';
 import type { Vec3 } from '../../shared/types.ts';
@@ -22,6 +26,7 @@ export class Litter {
   private readonly e = new T.Euler();
   private readonly v = new T.Vector3();
   private moved = true;
+  private time = 0;
   constructor(block: Block, r: () => number, own: Own, group: T.Group) {
     this.block = block;
     const [w, , d] = block.half, n = Math.min(260, Math.round(w * d * 2.2));
@@ -35,9 +40,12 @@ export class Litter {
       return mesh;
     });
   }
-  update(dt: number, piece: T.Matrix4, pose: Pose, started: boolean, visible: boolean) {
+  /** `wind`: in the world, metres per second squared, for what is light enough. */
+  update(dt: number, piece: T.Matrix4, pose: Pose, started: boolean, visible: boolean, wind: Vec3 | null) {
     for (const mesh of this.meshes) mesh.visible = visible;
-    if (!visible || (!started && !this.moved)) return;
+    if (!visible || (!started && !this.moved && !wind)) return;
+    const blow = wind && toLocal({ r: pose.r, p: [0, 0, 0] }, wind);
+    this.time += dt;
     this.moved = false;
     const { at, half: [w, h, d], torn = [] } = this.block, gx = -pose.r[1] * 9.8, gz = -pose.r[7] * 9.8;
     this.scraps.forEach((list, k) => {
@@ -50,8 +58,14 @@ export class Litter {
           this.m.compose(this.v.set(s.from[0] + s.push[0] * t + sway, s.from[1] - fall, s.from[2] + s.push[2] * t), this.q, UP);
           if (t > 7) this.m.makeScale(0, 0, 0);
         } else {
+          if (blow && k !== 2) {
+            // It comes in gusts that run across the floor, and a tile hardly notices.
+            const gust = Math.max(0, Math.sin(this.time * 2.1 + s.x * 0.5 + s.yaw) * 0.6 + 0.4) * (k ? 0.12 : 1);
+            s.vx += blow[0] * gust * dt;
+            s.vz += blow[2] * gust * dt;
+          }
           const speed = Math.hypot(s.vx, s.vz), pull = Math.hypot(gx, gz);
-          if (started && (speed > 0.05 || pull > 9.8 * s.grip)) {
+          if ((started || blow) && (speed > 0.05 || pull > 9.8 * s.grip)) {
             const rub = speed > 0.05 ? Math.max(0, 1 - (9.8 * s.grip * 0.75 * dt) / speed) : 1;
             s.vx = s.vx * rub + gx * dt;
             s.vz = s.vz * rub + gz * dt;
@@ -71,7 +85,11 @@ export class Litter {
               }
             }
           }
-          this.m.makeRotationY(s.yaw).setPosition(at[0] + s.x, at[1] + h, at[2] + s.z).premultiply(piece);
+          // A sheet that is really moving is off the ground.
+          const lift = blow && !k ? Math.min(0.5, Math.hypot(s.vx, s.vz) * 0.09) * (0.5 + 0.5 * Math.sin(this.time * 7 + s.yaw * 3)) : 0;
+          if (lift > 0.02) this.m.makeRotationFromEuler(this.e.set(lift * 2 * Math.sin(this.time * 6 + s.spin), s.yaw, lift * 2));
+          else this.m.makeRotationY(s.yaw);
+          this.m.setPosition(at[0] + s.x, at[1] + h + lift, at[2] + s.z).premultiply(piece);
         }
         this.meshes[k].setMatrixAt(i, this.m);
       });
@@ -92,6 +110,11 @@ export class Swing {
   private readonly x = new T.Vector3();
   private readonly y = new T.Vector3();
   private readonly z = new T.Vector3();
+  /** A blow from outside, at the next chance. */
+  private struck = false;
+  push() {
+    this.struck = true;
+  }
   constructor(def: NonNullable<Piece['swings']>[number], mesh: T.Mesh, group: T.Group) {
     this.def = def;
     this.mesh = mesh;
@@ -117,7 +140,12 @@ export class Swing {
       this.mesh.matrix.makeRotationY(yaw + this.angle).setPosition(...at).premultiply(new T.Matrix4().set(r[0], r[3], r[6], pose.p[0], r[1], r[4], r[7], pose.p[1], r[2], r[5], r[8], pose.p[2], 0, 0, 0, 1));
       return;
     }
-    const long = 0.9;
+    // Water is a pendulum with a short string: it stays level, and slops.
+    const long = model === 'water' ? 0.22 : 0.9;
+    if (this.struck && this.bob) {
+      this.struck = false;
+      this.was = [this.was[0] - 0.012, this.was[1], this.was[2] + 0.028];
+    }
     if (!this.bob || Math.hypot(...this.bob.map((v, i) => v - top[i])) > 3) {
       this.bob = [top[0] + 0.02, top[1] - long, top[2]];
       this.was = [...this.bob];
@@ -139,10 +167,116 @@ export class Swing {
 }
 const turnBack = (r: number[], v: Vec3) => toLocal({ r, p: [0, 0, 0] }, v);
 
-/** Inside the cloud: brown, and nothing else, for two seconds. Then it thins from above. */
+/** One of the small signs that come first. */
+export class Sign {
+  private readonly def: NonNullable<Piece['signs']>[number];
+  private readonly mesh: T.Mesh | null = null;
+  private readonly r: () => number;
+  private readonly m = new T.Matrix4();
+  private readonly e = new T.Euler();
+  constructor(def: NonNullable<Piece['signs']>[number], own: Own, material: T.Material, piece: T.Group, r: () => number) {
+    this.def = def;
+    this.r = r;
+    if ('crack' in def) piece.add((this.mesh = crack(def.crack, own('chunk'), material, r)));
+    if ('model' in def) piece.add((this.mesh = own(def.model)));
+  }
+  update(dt: number, age: number, pose: Pose, visible: boolean, ctx: ClientContext) {
+    const { def, mesh } = this, t = age - def.t;
+    if ('crack' in def) {
+      const k = Math.max(0, Math.min(1, t / (def.takes ?? 3))), total = mesh!.geometry.index!.count;
+      // It runs in jerks.
+      const run = Math.min(1, Math.floor(k * 9) / 9 + Math.min(1, ((k * 9) % 1) * 3) / 9);
+      mesh!.visible = k > 0;
+      mesh!.geometry.setDrawRange(0, Math.floor((total * run) / 6) * 6);
+    } else if ('model' in def) {
+      const slide = Math.max(0, Math.min(1, t / 2.2)), fall = Math.max(0, t - 2.2), y = Math.max(def.floor, def.to[1] - 4.9 * fall * fall), down = y <= def.floor && fall > 0, k = slide * slide;
+      this.e.set(fall > 0 ? Math.min(1.5, fall * 5) : Math.sin(t * 30) * 0.02 * (t > 0 && slide < 1 ? 1 : 0), 0, down ? 0.4 : 0);
+      mesh!.matrix.makeRotationFromEuler(this.e).setPosition(def.at[0] + (def.to[0] - def.at[0]) * k, slide < 1 ? def.at[1] : y, def.at[2] + (def.to[2] - def.at[2]) * k + Math.min(fall, 0.4) * 0.4 * Math.sign(def.to[2] - def.at[2] || 1));
+    } else if (visible && t > 0 && t < (def.lasts ?? 4)) {
+      const fx = combatFor(ctx)?.fx, [a, b] = def.dust;
+      if (!fx) return;
+      for (let i = 0; i < Math.max(1, Math.round(90 * dt)); i++) {
+        const k = this.r(), at = toWorld(pose, [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]);
+        const grain = fx.particles.emit(TILE.smoke, at, 0xd8ccb4, 0.05 + this.r() * 0.07, 1.1 + this.r() * 0.5, 0.75);
+        grain.vel.y = -0.7;
+        grain.gravity = 2.4;
+        grain.drag = 0.7;
+        grain.growth = 0.28;
+        grain.wind = 0;
+      }
+    }
+  }
+}
+/** A dark gap with a pale, broken rim, along a jagged line. Drawn from its first point to its last. */
+function crack(points: Vec3[], like: T.Mesh, material: T.Material, r: () => number) {
+  const line: Vec3[] = [];
+  for (let k = 0; k + 1 < points.length; k++) {
+    const a = points[k], b = points[k + 1], n = Math.max(2, Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) / 0.28));
+    for (let i = 0; i < n; i++) line.push([a[0] + ((b[0] - a[0]) * i) / n + (r() - 0.5) * 0.3, a[1], a[2] + ((b[2] - a[2]) * i) / n + (r() - 0.5) * 0.16]);
+  }
+  const n = line.length, source = like.geometry, g = new T.BufferGeometry(), V = n * 4;
+  const position = new Float32Array(V * 3), normal = new Int8Array(V * 4), uv = new Uint16Array(V * 2), tint = new Uint8Array(V * 4), info = new Uint8Array(V * 4), slot = new Uint16Array(V * 2), index: number[] = [];
+  const pale = [214, 205, 186], dark = [8, 7, 6], layer = layerOf('concreteBroken'), plain = layerOf('paint');
+  line.forEach(([x, y, z], i) => {
+    const w = 0.05 + r() * 0.09, wide = w + 0.07 + r() * 0.13;
+    [[-wide, 0.012, pale], [wide, 0.012, pale], [-w, 0.02, dark], [w, 0.02, dark]].forEach(([o, up, c], k) => {
+      const v = i * 4 + k;
+      position.set([x + (o as number), y + (up as number), z], v * 3);
+      normal[v * 4 + 1] = 127;
+      uv.set([(64 + x) * 256, (64 + z) * 256], v * 2);
+      tint.set([...(c as number[]), k < 2 ? layer : plain], v * 4);
+      info.set([255, 60, 0, 0], v * 4);
+      slot[v * 2 + 1] = 3;
+    });
+    if (i + 1 < n) for (const k of [0, 2]) { const a = i * 4 + k; index.push(a, a + 1, a + 4, a + 1, a + 5, a + 4); }
+  });
+  for (const [name, data, size, whole] of [['position', position, 3, false], ['normal', normal, 4, true], ['uv', uv, 2, true], ['tint', tint, 4, true], ['info', info, 4, true], ['slot', slot, 2, true]] as const) if (source.getAttribute(name)) g.setAttribute(name, new T.BufferAttribute(data, size, whole));
+  g.setIndex(index);
+  g.computeBoundingSphere();
+  const both = material.clone();
+  both.side = T.DoubleSide;
+  const mesh = new T.Mesh(g, both);
+  mesh.receiveShadow = true;
+  mesh.matrixAutoUpdate = false;
+  return mesh;
+}
+
+/** What a block breaks into: storeys, walls and boards of a size that a person could name. Never one great lump. */
+export function broken(b: Block, pose: Pose, yaw: number): PanelSpec[] {
+  const out: PanelSpec[] = [], [w, h, d] = b.half, slab = { layer: layerOf('concreteBroken'), tint: hex('#a39c8e') }, board = { layer: layerOf('drywall'), tint: hex('#b9b3a4') }, carpet = { layer: layerOf('carpet'), tint: hex('#5b4a3c') };
+  const add = (x: number, y: number, z: number, half: Vec3, flat: boolean, build: PanelSpec['build'], outer = slab, turn = 0) => {
+    const c = Math.cos(b.yaw ?? 0), s = Math.sin(b.yaw ?? 0);
+    out.push({ build, kind: flat ? 'floor' : 'wall', center: toWorld(pose, [b.at[0] + x * c + z * s, b.at[1] + y, b.at[2] + z * c - x * s]), half, yaw: yaw + (b.yaw ?? 0) + turn, pitch: 0, mass: flat ? 700 : 300, outline: null, opening: null, outer, inner: slab, slabs: [] });
+  };
+  const steps = (r: number, size: number, most: number) => { const n = Math.min(most, Math.max(1, Math.round((2 * r) / size))); return Array.from({ length: n }, (_, i) => [-r + ((2 * i + 1) * r) / n, r / n] as const); };
+  if (b.look === 'facade') {
+    for (const [y] of steps(h, 3.6, 12)) {
+      for (const [x, a] of steps(w, 4, 4)) for (const [z, e] of steps(d, 4, 5)) add(x, y - 1.6, z, [Math.min(a, 1.4), 0.14, Math.min(e, 1.4)], true, 'slab', carpet);
+      for (const [x] of steps(w, 5, 3)) for (const z of [-d, d]) add(x, y, z, [1.3, 0.8, 0.12], false, 'tiltUp');
+    }
+  } else if (h < 0.6 && w > 0.6 && d > 0.6) for (const [x, a] of steps(w, 2.4, 7)) for (const [z, e] of steps(d, 2.4, 9)) add(x, 0, z, [a, Math.min(h, 0.16), e], true, 'slab', b.look === 'floor' ? carpet : slab);
+  else {
+    const thin = Math.min(w, d), along = Math.max(w, d), dry = b.look === 'wall' || b.look === 'window';
+    for (const [u, a] of steps(along, 1.7, 14)) for (const [y, e] of steps(h, 1.8, 4)) if (w >= d) add(u, y, 0, [a, e, Math.min(thin, 0.2)], false, dry ? 'drywall' : 'concrete', dry ? board : slab); else add(0, y, u, [a, e, Math.min(thin, 0.2)], false, dry ? 'drywall' : 'concrete', dry ? board : slab, Math.PI / 2);
+  }
+  return out;
+}
+
+/** Inside the cloud: brown for two seconds, but never blind. Whoever is close stays a shape, somebody holds up a lit phone, and there is daylight where the wall is gone. Then it thins from above. */
 export class DustWave {
   private veil: HTMLDivElement | null = null;
+  private lamp!: HTMLDivElement;
+  private day!: HTMLDivElement;
   private age = -1;
+  private readonly at = new T.Vector3();
+  /** It blows from where the players look, hard at first, and then the air stays restless. */
+  wind(ctx: ClientContext): Vec3 | null {
+    const t = this.age;
+    if (t < 0 || t > 24) return null;
+    this.at.set(0, 0, 1).applyQuaternion(ctx.camera.quaternion).setY(0).normalize();
+    const force = t < 2.2 ? 15 : 4.6 * Math.max(0.35, 1 - (t - 2.2) / 20);
+    return [this.at.x * force + force * 0.35, 0, this.at.z * force];
+  }
   begin(ctx: ClientContext) {
     this.end();
     const veil = (this.veil = document.createElement('div'));
@@ -154,27 +288,53 @@ export class DustWave {
       canvas.width = canvas.height = n;
       const wave = (x: number, y: number, f: number, p: number) => Math.sin(((x * f) / n) * 6.283 + p + 1.7 * Math.sin(((y * f) / n) * 6.283 + p * 2)) * 0.5 + 0.5;
       for (let i = 0; i < n * n; i++) {
-        const x = i % n, y = Math.floor(i / n), v = wave(x, y, 1, k * 3) * 0.45 + wave(y, x, 2, 1 + k) * 0.3 + wave(x + y, y, 3, 4 + k * 2) * 0.25, shade = 0.62 + v * 0.5;
-        image.data.set([tint[0] * shade, tint[1] * shade, tint[2] * shade, k ? 60 + v * 195 : 255], i * 4);
+        const x = i % n, y = Math.floor(i / n), v = wave(x, y, 1, k * 3) * 0.45 + wave(y, x, 2, 1 + k) * 0.3 + wave(x + y, y, 3, 4 + k * 2) * 0.25, shade = 0.55 + v * 0.6;
+        image.data.set([tint[0] * shade, tint[1] * shade, tint[2] * shade, k ? 30 + v * 170 : 205 + v * 40], i * 4);
       }
       pen.putImageData(image, 0, 0);
       const sheet = document.createElement('div');
       sheet.style.cssText = `position:absolute;inset:-60%;background:url(${canvas.toDataURL()});background-size:${k ? 90 : 130}vmax;filter:blur(6px)`;
       veil.append(sheet);
     }
+    const glow = (colour: string, size: string) => {
+      const div = document.createElement('div');
+      div.style.cssText = `position:absolute;width:${size};height:${size};margin:calc(${size} / -2);border-radius:50%;background:radial-gradient(${colour});mix-blend-mode:screen;opacity:0`;
+      veil.append(div);
+      return div;
+    };
+    this.day = glow('rgba(255,205,140,.55),rgba(255,190,120,.22) 40%,transparent 70%', '95vh');
+    this.lamp = glow('#fff 0 2.5%,rgba(226,240,255,.85) 5%,rgba(200,225,255,.3) 16%,transparent 60%', '34vh');
     ctx.ui.prepend(veil);
     this.age = 0;
   }
-  update(dt: number) {
-    if (!this.veil) return;
-    this.age += dt;
-    const t = this.age, thick = t < 0.45 ? t / 0.45 : t < 2.5 ? 1 : Math.max(0, 1 - (t - 2.5) / 4.5);
-    this.veil.style.opacity = String(0.97 * thick * (t < 2.5 ? 1 : thick));
-    [...this.veil.children].forEach((sheet, k) => { (sheet as HTMLElement).style.transform = `translate(${(k ? -1 : 1) * t * 26}px,${-t * (18 + 14 * k)}px) scale(${1 + t * 0.05})`; });
-    if (t > 7) this.end();
+  private put(div: HTMLDivElement, [x, y, z]: Vec3, ctx: ClientContext, light: number) {
+    this.at.set(x, y, z).project(ctx.camera);
+    const seen = this.at.z < 1;
+    div.style.opacity = String(seen ? light : 0);
+    div.style.left = `${Math.max(-0.1, Math.min(1.1, this.at.x * 0.5 + 0.5)) * 100}%`;
+    div.style.top = `${Math.max(-0.1, Math.min(1.1, 0.5 - this.at.y * 0.5)) * 100}%`;
   }
-  end() {
+  update(dt: number, ctx: ClientContext) {
+    if (this.age < 0) return;
+    this.age += dt;
+    if (this.age > 24) this.age = -1;
+    if (!this.veil) return;
+    const t = this.age, thick = t < 0.45 ? t / 0.45 : t < 2.3 ? 1 : Math.max(0, 1 - (t - 2.3) / 3.6);
+    this.veil.style.opacity = String(0.93 * thick * (t < 2.3 ? 1 : thick));
+    [...this.veil.children].slice(0, 2).forEach((sheet, k) => { (sheet as HTMLElement).style.transform = `translate(${(k ? -1 : 1) * t * 26}px,${-t * (18 + 14 * k)}px) scale(${1 + t * 0.05})`; });
+    // A friend, or somebody of the story, holds up his phone after a moment, and moves it.
+    const me = ctx.local?.position, near = [...(ctx.snapshot?.people ?? []).map((h) => h.position), ...(ctx.snapshot?.players ?? []).filter((p) => p.id !== ctx.transport.playerId).map((p) => p.position)].filter((p) => me && Math.hypot(p[0] - me[0], p[1] - me[1], p[2] - me[2]) < 9)[0];
+    if (near) this.put(this.lamp, [near[0] + 0.32 + Math.sin(t * 2.3) * 0.12, near[1] + 1.42 + Math.sin(t * 3.1) * 0.07, near[2]], ctx, Math.max(0, Math.min(1, (t - 0.8) * 2.5)) * (0.9 + Math.sin(t * 17) * 0.06));
+    const gaze = ctx.snapshot?.course?.gaze;
+    if (gaze && !gaze.on) this.put(this.day, gaze.at, ctx, 0.75);
+    if (t > 6) this.drop();
+  }
+  private drop() {
     this.veil?.remove();
     this.veil = null;
+  }
+  end() {
+    this.drop();
+    this.age = -1;
   }
 }

@@ -5,7 +5,7 @@ import { LIGHT, SHADE } from './shaders.ts';
  * Kinds of things that need more than a colour. The full renderer has a shader for each; here they are variants of one, and each reads the
  * same attributes as the original. The number is the KIND the shader is built for.
  */
-export const KIND = { plain: 0, smoke: 1, spark: 2, plume: 3, burst: 4, fireball: 5, dust: 6, flame: 7, steam: 8, cloth: 9, car: 10, carGlass: 11, carShade: 12, glow: 13, skin: 14, hair: 15, wall: 16 } as const;
+export const KIND = { plain: 0, smoke: 1, spark: 2, plume: 3, burst: 4, fireball: 5, dust: 6, flame: 7, steam: 8, cloth: 9, car: 10, carGlass: 11, carShade: 12, glow: 13, skin: 14, hair: 15, wall: 16, breath: 17, puff: 18, banner: 19, hole: 20, arrow: 21 } as const;
 export type Kind = (typeof KIND)[keyof typeof KIND];
 
 /** Materials that need nothing but their name. Everything else says it in `userData.lean`. */
@@ -26,10 +26,14 @@ ${LIGHT}
 #endif
 uniform sampler2D uBones, uMorphs; uniform mat4 uBind, uUnbind; uniform int uMorphRows, uMorphCount; uniform vec4 uMorphA; uniform vec2 uMorphB;
 uniform vec4 uColor; uniform vec3 uShine, uEmit, uRight, uUp; uniform float uSide;
-#if KIND >= 10 && KIND <= 12
+#if KIND >= 10 && KIND <= 12 || KIND >= 20
 uniform sampler2D uRows, uRig, uLooks; uniform int uLive;
 #endif
-out vec4 vTint; out vec2 vUv, vUv2; out vec3 vGlow; flat out float vLayer; out vec4 vExtra;
+out vec4 vTint; out vec2 vUv, vUv2; out vec3 vGlow;
+#if KIND == 19
+uniform float uTime;
+#endif
+flat out float vLayer; out vec4 vExtra;
 mat4 joint(float i) { int r = int(i + .5); return mat4(texelFetch(uBones, ivec2(0, r), 0), texelFetch(uBones, ivec2(1, r), 0), texelFetch(uBones, ivec2(2, r), 0), texelFetch(uBones, ivec2(3, r), 0)); }
 void main() {
   vec3 p = aPos.xyz, n = aNormal.xyz; vec4 tint = vec4(1.); float shine = uShine.x * uShine.x * (.35 + .65 * uShine.y); vGlow = uEmit; vUv = aUv; vUv2 = aUv; vLayer = 255.; vExtra = vec4(0.);
@@ -59,7 +63,24 @@ void main() {
 #if KIND == 4 || KIND == 5
   vExtra = aA; tint = vec4(aB.xyz, aC.z); vUv2 = aC.xy;
 #endif
-#if KIND == 7 || KIND == 8
+#if KIND == 17
+  p = aA.xyz + (uRight * p.x * .38 + uUp * p.y * .28) * (aA.w + .36); tint = vec4(.73, .76, .8, (1. - aA.w) * smoothstep(0., .15, aA.w) * .16); n = uSunDir;
+#elif KIND == 18
+  { float a = aB.x * 6.283; vec2 k = p.xy * aA.w; k = vec2(k.x * cos(a) - k.y * sin(a), k.x * sin(a) + k.y * cos(a)); p = aA.xyz + (aB.y > .5 ? vec3(k.x, 0., k.y) : uRight * k.x + uUp * k.y); tint = aColor; vExtra = aB; n = uSunDir; }
+#elif KIND == 19
+  // Cloth on a pole: waves run out to its free end, which hangs when the wind lets go of it.
+  { float x = p.x, a = uTime * 5.1 + aA.x, slow = sin(uTime * .7 + aA.x) * .5 + .5, way = x * 7.5 - a; float wave = (sin(way) * .085 + sin(x * 13. - a * 1.45 + p.y * 2.4) * .034) * pow(x, .8);
+    float X = (x * mix(.86, .97, slow) + p.y * .05 * x) * 1.5 * aA.z, Y = (p.y - x * x * mix(.42, .08, slow)) * aA.z, Z = wave * aA.z, c = cos(aB.w), s = sin(aB.w); p = aB.xyz + vec3(X * c + Z * s, Y, Z * c - X * s); float lean = -cos(way) * .5; n = normalize(vec3(lean * c + s, .1, c - lean * s)); vUv.y = (vUv.y + 3. - aA.y) / 4.; }
+#elif KIND >= 20
+  // Holes and arrows ride along on whatever part of a car they hit.
+  { vec3 k = normalize(aB.xyz), side = normalize(cross(k, abs(k.y) > .9 ? vec3(1., 0., 0.) : vec3(0., 1., 0.))), up = cross(side, k); int row = int(aA.w + .5), o = uLive == 1 ? 16 + int(aB.w) * 7 : 5;
+#if KIND == 20
+    vec3 l = aA.xyz + (side * p.x + up * p.y) * fract(aB.w) + k * .004; vUv2 = p.xy; n = k;
+#else
+    vec3 l = aA.xyz + side * p.x + k * p.y + up * p.z; n = up;
+#endif
+    vec4 a = texelFetch(uRows, ivec2(o, row), 0), b = texelFetch(uRows, ivec2(o + 1, row), 0), c = texelFetch(uRows, ivec2(o + 2, row), 0), q = vec4(l, 1.); p = vec3(dot(a, q), dot(b, q), dot(c, q)); n = vec3(dot(a.xyz, n), dot(b.xyz, n), dot(c.xyz, n)); if (uLive == 1 && texelFetch(uRows, ivec2(o + 6, row), 0).x >= 100.) p = vec3(0., -9999., 0.); }
+#elif KIND == 7 || KIND == 8
   // Upright pictures that turn to the lens. The height is the scale of the thing.
   { vec3 at = uModel[3].xyz; float h = length(uModel[1].xyz); vec3 to = uEye - at; vec3 side = normalize(vec3(to.z, 0., -to.x));
     p = at + side * p.x * h * (KIND == 7 ? .62 : 1.) + vec3(0., p.y * h, 0.);
@@ -105,7 +126,7 @@ void main() {
 #ifdef INSTANCED
   p = (aPlace * vec4(p, 1.)).xyz; n = mat3(aPlace) * n; tint.rgb *= aTint;
 #endif
-#if KIND != 6
+#if KIND != 6 && KIND < 17
   p = (uModel * vec4(p, 1.)).xyz; n = mat3(uModel) * n;
 #endif
 #endif
@@ -121,7 +142,12 @@ void main() {
   gl_Position = uLight * vec4(p, 1.);
 #else
   n = normalize(n + vec3(0., 1e-5, 0.)); if (uSide > .5 && dot(n, uEye - p) < 0.) n = -n;
-  light(p, n, 1., shine); vTint = tint * vec4(uColor.rgb, 1.); gl_Position = uViewProj * vec4(p, 1.);
+#if KIND == 19
+  light(p, n, 1., 0.); vSun = uSun * (abs(dot(n, uSunDir)) * .7 + .1);
+#else
+  light(p, n, 1., shine);
+#endif
+  vTint = tint * vec4(uColor.rgb, 1.); gl_Position = uViewProj * vec4(p, 1.);
 #endif
 }`;
 
@@ -171,6 +197,10 @@ void main() {
     float body = smoothstep(0., .34, pow(max(1. - y, 0.), .72) * clamp(y * 7., 0., 1.) * .62 - abs(bent)), hot = body * (1. - y * .82); vec3 c = mix(vec3(1., .17, .025), vec3(1., .62, .2), smoothstep(.1, .85, hot)) * body * 2300. * (hot * .9 + .35); color = vec4((c * uExposure) / (c * uExposure + .155) * 1.019, body); }
 #elif KIND == 8
   { float x = (vUv.x - .5) * 2., y = vUv.y; float r = max(0., 1. - length(vec2(x, (y - .5) * 2.))); a = smoothstep(.12, 1.1, r * 1.5 + (noise(vec2(x * 1.7 + vExtra.x, y * 2.8 - uTime * .5)) - .5) * 1.1) * .5; if (a < .01) discard; color = screen(cloud(vec3(.6, .58, .55), .3), a); }
+#elif KIND == 17
+  a = smoothstep(.5, .07, length(vUv - .5)) * vTint.a; if (a < .004) discard; color = screen(cloud(vTint.rgb, .3), a);
+#elif KIND == 18
+  { vec2 at = (vUv - .5) * 2.; float k = noise(vUv * 3.5 + vExtra.x * 19. + uTime * .15) * .65 + noise(vUv * 8. + vExtra.x * 7.) * .35; a = smoothstep(1., .15, length(at) + (k - .5) * .9) * smoothstep(.1, .6, k + .2) * vTint.a; if (a < .01) discard; color = screen(mix(cloud(vTint.rgb, .3), mix(vec3(1., .2, .02), vec3(1., .62, .22), k) * 26000. * uExposure * .3, vExtra.z), a); }
 #elif KIND == 12
   { float d = max(0., 1. - dot(vUv2, vUv2)); color = vec4(0., 0., 0., min(1., d * 1.6) * vTint.a * .6); }
 #elif KIND == 13
@@ -181,6 +211,8 @@ void main() {
 #if KIND == 9
   // Creases of the cloth: one lookup.
   t.rgb *= .62 + texture(uMap2, vUv2 * 1.9).b * .72;
+#elif KIND == 20
+  { float r = length(vUv2) * 2. + sin(atan(vUv2.y, vUv2.x) * 8. + vLayer) * .06; if (r > .95) discard; t.rgb = r < .34 ? vec3(.004) : r < .5 ? vec3(.36) : vec3(.07); }
 #elif KIND == 15
   if (m.a < .3) discard; a = 1.; t.rgb = vTint.rgb * (m.r * 1.7 + .2);
 #elif KIND == 14

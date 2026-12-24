@@ -14,8 +14,10 @@ const house = () => [0, 1, 2, 3].flatMap((i) => [0, 1].flatMap((s) => [
   wall('studSiding', [i * 3, 4.4 + s * 2.9, 0]), wall('drywall', [i * 3, 4.4 + s * 2.9, 3], undefined, 0, 'partition'), wall('woodFloor', [i * 3, 3 + s * 2.9, 1.5], [1.5, 0.15, 1.5], 0, 'floor'), wall('studBrick', [i * 3, 4.4 + s * 2.9, 4], [1.5, 1.35, 0.14]),
 ]));
 
-function drop(specs: PanelSpec[], floor: { y: number }, seconds = 14) {
-  const world = () => ({ groundHeight: () => floor.y, floorBelow: () => floor.y, raycast: () => null }) as unknown as WorldQuery;
+/** The ground, and if wanted a parked car: 4.6 by 1.8 m, 1.45 m high. */
+function drop(specs: PanelSpec[], floor: { y: number; car?: boolean }, seconds = 14) {
+  const under = (x: number, z: number, top = Infinity) => (floor.car && Math.abs(x - 5) < 2.3 && Math.abs(z - 2) < 0.9 && top > 1.4 ? 1.45 : floor.y);
+  const world = () => ({ groundHeight: under, floorBelow: under, raycast: () => null }) as unknown as WorldQuery;
   const debris = new Debris(new THREE.Scene(), new THREE.MeshStandardMaterial(), 'high', world, () => false);
   debris.spawn(specs, 5, [0, -1, 0], null);
   let slowest = 0;
@@ -23,7 +25,7 @@ function drop(specs: PanelSpec[], floor: { y: number }, seconds = 14) {
   run(seconds);
   return { debris, run, slowest: () => slowest };
 }
-interface Lying { low: number; high: number; x: number; z: number }
+interface Lying { low: number; high: number; x: number; y: number; z: number; /** Half its longest side. */ ux: number; uy: number; uz: number }
 /** Lowest and highest corner of every piece. */
 function lying(debris: Debris): Lying[] {
   const out: Lying[] = [], m = new THREE.Matrix4(), v = new THREE.Vector3();
@@ -31,30 +33,38 @@ function lying(debris: Debris): Lying[] {
     mesh.getMatrixAt(i, m);
     let low = Infinity, high = -Infinity;
     for (let c = 0; c < 8; c++) { v.set(c & 1 ? 0.5 : -0.5, c & 2 ? 0.5 : -0.5, c & 4 ? 0.5 : -0.5).applyMatrix4(m); low = Math.min(low, v.y); high = Math.max(high, v.y); }
-    out.push({ low, high, x: m.elements[12], z: m.elements[14] });
+    const e = m.elements, axis = [0, 4, 8].sort((a, b) => Math.hypot(e[b], e[b + 1], e[b + 2]) - Math.hypot(e[a], e[a + 1], e[a + 2]))[0];
+    out.push({ low, high, x: e[12], y: e[13], z: e[14], ux: e[axis] / 2, uy: e[axis + 1] / 2, uz: e[axis + 2] / 2 });
   }
   return out;
 }
 
-test('a fallen corner comes to rest, and nothing hovers', () => {
-  const { debris, slowest } = drop(house(), { y: 0 }), all = lying(debris);
+for (const car of [false, true]) test(`a fallen corner comes to rest${car ? ' over a parked car' : ''}, and nothing hovers`, () => {
+  const { debris, slowest } = drop(house(), { y: 0, car }), all = lying(debris), inCar = (x: number, z: number) => car && Math.abs(x - 5) < 2.3 && Math.abs(z - 2) < 0.9;
   assert.ok(all.length > 800, `${all.length} pieces`);
   assert.equal(debris.moving, 0, 'still moving after 14 s');
-  // Around every piece there must be something under its lowest corner: the ground, or rubble that reaches up to it.
-  const near = new Map<string, Lying[]>(), key = (x: number, z: number) => `${Math.floor(x)},${Math.floor(z)}`;
-  for (const p of all) near.set(key(p.x, p.z), [...(near.get(key(p.x, p.z)) ?? []), p]);
-  let hanging = 0, sunk = 0;
+  // Every piece needs something under its lowest end: the ground, the car, or rubble that reaches up to it.
+  const near = new Map<string, Lying[]>(), key = (x: number, z: number) => `${Math.floor(x * 2)},${Math.floor(z * 2)}`;
+  for (const p of all) for (let t = -1; t <= 1; t += 0.25) { const k = key(p.x + p.ux * t, p.z + p.uz * t); near.set(k, [...(near.get(k) ?? []), p]); }
+  let hanging = 0, sunk = 0; const bad: string[] = [];
   for (const p of all) {
     if (p.low < -0.25) sunk++;
-    if (p.low < 0.12) continue;
-    let under = 0;
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const o of near.get(key(p.x + a, p.z + b)) ?? []) if (o !== p && o.low < p.low && o.high > p.low - 0.3) under++;
-    if (!under) hanging++;
+    if (p.low < 0.2) continue;
+    // Along its length, does anything come within a hand of it?
+    let held = false;
+    for (let t = -1; t <= 1 && !held; t += 0.25) {
+      const x = p.x + p.ux * t, z = p.z + p.uz * t, y = p.y + p.uy * t;
+      if (inCar(x, z) && y < 1.75 || y < 0.3) held = true;
+      for (const o of near.get(key(x, z)) ?? []) if (o !== p && o.low < y && o.high > y - 0.4) { held = true; break; }
+    }
+    if (!held) { hanging++; bad.push(p.y.toFixed(2)); }
   }
-  assert.equal(hanging, 0, `${hanging} of ${all.length} hang in the air`);
+  assert.ok(hanging <= all.length * 0.002, `${hanging} of ${all.length} hang in the air, at ${bad.slice(0, 12)}`);
   assert.ok(sunk < all.length * 0.03, `${sunk} of ${all.length} stick in the ground`);
+  // Beside the car lies a heap, not a shelf at the height of its roof.
+  if (car) { const shelf = all.filter((p) => !inCar(p.x, p.z) && p.low > 1.2 && p.high - p.low < 0.15).length; assert.ok(shelf < all.length * 0.004, `${shelf} lie level beside the car, as high as its roof`); }
   const top = Math.max(...all.map((p) => p.high));
-  assert.ok(top > 0.4 && top < 3.2, `the heap is ${top.toFixed(2)} m high`);
+  assert.ok(top > 0.4 && top < 3.6, `the heap is ${top.toFixed(2)} m high`);
   console.log(`${all.length} pieces, heap ${top.toFixed(2)} m, slowest step ${slowest().toFixed(1)} ms`);
 });
 

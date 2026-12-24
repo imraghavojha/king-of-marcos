@@ -62,7 +62,8 @@ function shape(name: Shape): THREE.BufferGeometry {
   } else if (name === 'flake') {
     // Almost a rectangle, so that neighbours still fit, with an edge that wanders.
     for (let side = 0; side < 4; side++) for (let k = 0; k < 3; k++) {
-      const t = -0.5 + (k + (k ? (r() - 0.5) * 0.4 : 0)) / 3, dent = k ? r() * 0.13 : 0.01 + r() * 0.05, o = 0.5 - dent;
+      // Corners go first, so each one is cut off by a different amount.
+      const t = k ? -0.5 + (k + (r() - 0.5) * 0.5) / 3 : -0.5 + 0.05 + r() * 0.13, o = 0.5 - (k ? r() * 0.055 : r() * 0.03);
       line.push(side === 0 ? [t, -o] : side === 1 ? [o, t] : side === 2 ? [-t, o] : [-o, -t]);
     }
   } else if (name === 'courses') {
@@ -74,6 +75,8 @@ function shape(name: Shape): THREE.BufferGeometry {
   return g;
 }
 
+interface Spot { ground: number; pile: number; /** From this height down it is known that nothing lies in between. */ seen: number }
+
 export class Debris {
   private readonly meshes: THREE.InstancedMesh[];
   private readonly capacity: number[];
@@ -83,10 +86,9 @@ export class Debris {
   private readonly live: Set<number>[];
   private readonly appearance = SHAPES.map(() => false);
   private readonly slabsOf: (readonly Slab[])[][];
-  /** 1 once a piece knows the floor it lies on. */
-  private readonly landed: Uint8Array[];
-  /** Height of the rubble above its floor. */
-  private readonly piles = new Map<number, number>();
+  /** What lies under each cell: the ground, a floor or the roof of a car, and how high the rubble reaches on it. One entry for every storey. */
+  private readonly cells = new Map<number, Spot[]>();
+  private probes = 0;
   private readonly queue: { spec: PanelSpec; seed: number; delay: number; push: Vec3; from: Vec3 | null; detail: number }[] = [];
   private readonly limit: (typeof LIMIT)[TierName];
   private readonly puffs: THREE.InstancedMesh;
@@ -112,7 +114,7 @@ export class Debris {
     this.capacity = SHAPES.map((name) => Math.floor(this.limit.pieces * SHARE[name]));
     this.state = this.capacity.map((n) => new Float32Array(n * STRIDE));
     this.live = SHAPES.map(() => new Set());
-    this.slabsOf = SHAPES.map(() => []); this.landed = this.capacity.map((n) => new Uint8Array(n));
+    this.slabsOf = SHAPES.map(() => []);
     this.meshes = SHAPES.map((name, k) => {
       const g = shape(name), n = this.capacity[k], mesh = new THREE.InstancedMesh(g, material, n);
       g.setAttribute('look', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4));
@@ -223,7 +225,7 @@ export class Debris {
       look[i * 4] = c.tint[0]; look[i * 4 + 1] = c.tint[1]; look[i * 4 + 2] = c.tint[2]; look[i * 4 + 3] = c.layer;
       size[i * 3] = sx; size[i * 3 + 1] = sy; size[i * 3 + 2] = sz;
       this.appearance[k] = true;
-      this.live[k].add(i); this.slabsOf[k][i] = spec.slabs; this.landed[k][i] = 0;
+      this.live[k].add(i); this.slabsOf[k][i] = spec.slabs;
       this.write(k, i);
     }
     return chunks.length;
@@ -241,7 +243,7 @@ export class Debris {
 
   /** Takes every piece away, for a checkpoint. */
   clear() {
-    this.queue.length = 0; this.piles.clear(); this.puffLive = 0; this.sweep = 0;
+    this.queue.length = 0; this.cells.clear(); this.puffLive = 0; this.sweep = 0;
     this.meshes.forEach((m, k) => { m.count = 0; this.next[k] = this.used[k] = 0; this.live[k].clear(); });
   }
 
@@ -250,7 +252,7 @@ export class Debris {
     for (const job of this.queue) job.delay -= dt;
     while (this.queue.length && this.queue[0].delay <= 0 && budget > 0) budget -= this.release(this.queue.shift()!);
     const step = Math.min(dt, 1 / 30);
-    let looks = this.limit.perFrame;
+    this.probes = this.limit.perFrame;
     this.loud.length = 0;
     this.undermined();
     for (let k = 0; k < SHAPES.length; k++) {
@@ -276,24 +278,21 @@ export class Debris {
         const l = 1 / Math.hypot(a[at + 6], a[at + 7], a[at + 8], a[at + 9]);
         for (let n = 6; n < 10; n++) a[at + n] *= l;
         // It touches down with its lowest corner, not with its middle.
-        const tall = this.tall(a, at), pile = this.piles.get(this.cell(a[at], a[at + 2], a[at + 16])) ?? 0, floor = a[at + 16] + pile;
-        if (a[at + 1] - tall < floor && a[at + 4] < 0) {
-          // First touch: the height under the panel may not be the height under this piece. Look again where it is now.
-          if (!this.landed[k][i]) {
-            if (looks-- <= 0) { a[at + 1] = Math.max(a[at + 1], floor + tall); a[at + 4] = -0.5; this.write(k, i); continue; }
-            this.landed[k][i] = 1;
-            const real = this.floorAt([a[at], Math.max(a[at + 1], a[at + 16]) + 0.35, a[at + 2]], this.slabsOf[k][i]);
-            if (Math.abs(real - a[at + 16]) > 0.12) { const lower = real < a[at + 16]; a[at + 16] = real; if (lower) { this.landed[k][i] = 0; this.write(k, i); continue; } }
-          }
+        const tall = this.tall(a, at), low = a[at + 1] - tall;
+        // High above everything known there is nothing to ask.
+        if (a[at + 4] < 0 && low < a[at + 16] + 3) {
+          const spot = this.spot(a[at], a[at + 2], a[at + 1], this.slabsOf[k][i]), floor = spot.ground + spot.pile;
+          a[at + 16] = spot.ground;
+          if (low >= floor) { this.write(k, i); continue; }
           const speed = -a[at + 4], kg = a[at + 13] * a[at + 14] * a[at + 15] * DENSITY[SHAPES[k]];
           a[at + 1] = Math.max(a[at + 1], floor + tall);
           if (speed > 2.5 && kg > 6 && this.loud.length < 64) this.loud.push({ k: SHAPES[k], at: [a[at], floor, a[at + 2]], kg, speed });
           if (speed > 2.6 && a[at + 18] < 2) {
-            this.landed[k][i] = 0; a[at + 18]++; a[at + 4] = speed * (0.08 + 0.1 / a[at + 17]); a[at + 3] *= 0.6; a[at + 5] *= 0.6;
+            a[at + 18]++; a[at + 4] = speed * (0.08 + 0.1 / a[at + 17]); a[at + 3] *= 0.6; a[at + 5] *= 0.6;
             // The end that hit is held, the rest goes on: it begins to turn over.
             for (let n = 10; n < 13; n++) a[at + n] *= 0.7;
             a[at + 10] += a[at + 5] * 0.5; a[at + 12] -= a[at + 3] * 0.5;
-          } else this.settle(a, at);
+          } else this.settle(a, at, this.slabsOf[k][i]);
         }
         this.write(k, i);
       }
@@ -317,7 +316,21 @@ export class Debris {
     }
   }
 
-  private cell(x: number, z: number, floor: number) { return (Math.floor(x / CELL) * 73856093) ^ (Math.floor(z / CELL) * 19349663) ^ (Math.round(floor / 1.5) * 83492791); }
+  /** The surface under a point. Asks the world only once for each cell and storey. */
+  private spot(x: number, z: number, y: number, slabs: readonly Slab[]): Spot {
+    const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), id = (cx * 73856093) ^ (cz * 19349663);
+    let list = this.cells.get(id), best: Spot | null = null;
+    if (list) for (const s of list) if (s.ground <= y + 0.35 && (!best || s.ground > best.ground)) best = s;
+    if (best && (y <= best.seen || this.probes <= 0)) return best;
+    this.probes--;
+    // In the middle of the cell, so that whoever asks first does not matter.
+    const mx = (cx + 0.5) * CELL, mz = (cz + 0.5) * CELL, found = this.floorAt([mx, y + 0.35, mz], slabs), ground = Number.isFinite(found) ? found : this.world().groundHeight(mx, mz);
+    if (best && Math.abs(best.ground - ground) < 0.1) { best.seen = y; return best; }
+    const made = { ground, pile: 0, seen: y };
+    if (!list) this.cells.set(id, (list = []));
+    list.push(made);
+    return made;
+  }
 
   /** Half the height a piece takes up as it is turned now. */
   private tall(a: Float32Array, at: number, o = 6) {
@@ -325,47 +338,50 @@ export class Debris {
     return 0.5 * (Math.abs(2 * (x * y + z * w)) * a[at + 13] + Math.abs(1 - 2 * (x * x + z * z)) * a[at + 14] + Math.abs(2 * (y * z - x * w)) * a[at + 15]);
   }
 
-  /** How the rubble carries something along one line through its middle: height there and slope. It lies on the two points that hold it on either side. */
-  private bear(x: number, z: number, ux: number, uz: number, reach: number, floor: number, out: [height: number, slope: number]) {
-    const h0 = this.piles.get(this.cell(x, z, floor)) ?? 0;
+  private top(x: number, z: number, y: number, slabs: readonly Slab[]) { const s = this.spot(x, z, y, slabs); return s.ground + s.pile; }
+
+  /** How something is carried along one line through its middle: height there and slope. It lies on the two points that hold it on either side. */
+  private bear(x: number, z: number, y: number, ux: number, uz: number, reach: number, slabs: readonly Slab[], out: [height: number, slope: number]) {
+    const h0 = this.top(x, z, y, slabs), lift = h0 + 0.25 + reach * 0.8;
     out[0] = h0; out[1] = 0;
     if (reach < CELL * 0.6) return;
-    const n = Math.min(4, Math.ceil(reach / CELL)), part = reach / n;
-    for (let i = -n; i <= 0; i++) {
-      const hi = i ? this.piles.get(this.cell(x + ux * part * i, z + uz * part * i, floor)) ?? 0 : h0;
-      for (let j = 0; j <= n; j++) {
-        if (i === j) continue;
-        const hj = j ? this.piles.get(this.cell(x + ux * part * j, z + uz * part * j, floor)) ?? 0 : h0, slope = (hj - hi) / ((j - i) * part), middle = hi - slope * i * part;
-        if (middle > out[0] + 1e-4 || (middle > out[0] - 1e-4 && Math.abs(slope) > Math.abs(out[1]))) { out[0] = middle; out[1] = slope; }
-      }
+    const n = Math.min(5, Math.ceil(reach / CELL)), part = reach / n, h = this.line;
+    for (let i = -n; i <= n; i++) h[i + n] = i ? this.top(x + ux * part * i, z + uz * part * i, lift, slabs) : h0;
+    let held = false;
+    for (let i = -n; i < 0; i++) for (let j = 1; j <= n; j++) {
+      const slope = (h[j + n] - h[i + n]) / ((j - i) * part), middle = h[i + n] - slope * i * part;
+      if (middle > out[0] - 1e-4) { out[0] = middle; out[1] = slope; held = true; }
     }
-    // Balanced on one point it tips to the lower side until its end touches.
-    if (out[1] === 0 && h0 > 0.12) {
-      const left = this.piles.get(this.cell(x - ux * reach, z - uz * reach, floor)) ?? 0, right = this.piles.get(this.cell(x + ux * reach, z + uz * reach, floor)) ?? 0;
-      out[1] = left < right ? (h0 - left) / reach : (right - h0) / reach;
+    // Balanced on one point it tips to the lower side until something there stops it.
+    if (!held) {
+      let left = -Infinity, right = -Infinity;
+      for (let i = 1; i <= n; i++) { left = Math.max(left, (h[n - i] - h0) / (i * part)); right = Math.max(right, (h[n + i] - h0) / (i * part)); }
+      out[1] = left < right ? -left : right;
+      if (left < right) out[1] = -left;
     }
-    out[1] = Math.max(-0.9, Math.min(0.9, out[1]));
+    out[1] = Math.max(-1.3, Math.min(1.3, out[1]));
   }
+  private readonly line = new Float64Array(11);
   private readonly along: [number, number] = [0, 0];
   private readonly across: [number, number] = [0, 0];
 
   /** Finds how a piece will lie, and lets it topple there. What it adds to the pile counts from now on. */
-  private settle(a: Float32Array, at: number) {
+  private settle(a: Float32Array, at: number, slabs: readonly Slab[]) {
     const { q, u, v, w, n } = this, size = [a[at + 13], a[at + 14], a[at + 15]], thin = size.indexOf(Math.min(...size)), long = size.indexOf(Math.max(...size)) === thin ? (thin + 1) % 3 : size.indexOf(Math.max(...size)), mid = 3 - thin - long;
     q.set(a[at + 6], a[at + 7], a[at + 8], a[at + 9]);
     u.set(long === 0 ? 1 : 0, long === 1 ? 1 : 0, long === 2 ? 1 : 0).applyQuaternion(q);
     const seed = Math.sin(at * 12.9898 + a[at]) * 43758.5453, dice = seed - Math.floor(seed);
     if (Math.hypot(u.x, u.z) < 0.15) u.set(Math.cos(dice * 6.28), 0, Math.sin(dice * 6.28));
     u.y = 0; u.normalize();
-    const vx = -u.z, vz = u.x, L = size[long] / 2, M = size[mid] / 2, floor = a[at + 16];
+    const vx = -u.z, vz = u.x, L = size[long] / 2, M = size[mid] / 2, y = a[at + 1];
     // Rubble does not stand in towers: something small slides down the side of a steep heap first.
     if (L < 0.5) {
-      const here = this.piles.get(this.cell(a[at], a[at + 2], floor)) ?? 0; let low = here, sx = 0, sz = 0;
-      for (const [dx, dz] of NEAR) { const h = this.piles.get(this.cell(a[at] + dx * CELL, a[at + 2] + dz * CELL, floor)) ?? 0; if (h < low - 0.1) { low = h; sx = dx; sz = dz; } }
+      const here = this.top(a[at], a[at + 2], y, slabs); let low = here, sx = 0, sz = 0;
+      for (const [dx, dz] of NEAR) { const h = this.top(a[at] + dx * CELL, a[at + 2] + dz * CELL, here + 0.3, slabs); if (h < low - 0.1) { low = h; sx = dx; sz = dz; } }
       if ((sx || sz) && a[at + 18] < 6) { a[at + 3] = sx * 1.6; a[at + 5] = sz * 1.6; a[at + 4] = -0.4; a[at + 18]++; a[at + 1] += 0.02; a[at + 10] = sz * 5; a[at + 12] = -sx * 5; return; }
     }
-    this.bear(a[at], a[at + 2], u.x, u.z, L * 0.96, floor, this.along);
-    this.bear(a[at], a[at + 2], vx, vz, M * 0.96, floor, this.across);
+    this.bear(a[at], a[at + 2], y, u.x, u.z, L * 0.96, slabs, this.along);
+    this.bear(a[at], a[at + 2], y, vx, vz, M * 0.96, slabs, this.across);
     const height = Math.max(this.along[0], this.across[0]), rough = L < 0.6 ? 0.22 : 0.05, su = this.along[1] + (dice - 0.5) * rough, sv = this.across[1] + (((dice * 7.3) % 1) - 0.5) * rough;
     // Its own axes when it lies: along, up and across.
     u.set(u.x, su, u.z).normalize(); w.set(vx, sv, vz); n.crossVectors(w, u).normalize(); if (n.y < 0) n.negate(); w.crossVectors(u, n);
@@ -378,24 +394,24 @@ export class Debris {
     this.q2.setFromRotationMatrix(this.m.makeBasis(axes[0], axes[1], axes[2]));
     if (this.q2.dot(q) < 0) this.q2.set(-this.q2.x, -this.q2.y, -this.q2.z, -this.q2.w);
     a[at + 20] = this.q2.x; a[at + 21] = this.q2.y; a[at + 22] = this.q2.z; a[at + 23] = this.q2.w;
-    a[at + 24] = floor + height + size[thin] / 2; a[at + 19] = 0.001;
+    a[at + 24] = height + size[thin] / 2; a[at + 19] = 0.001;
     a[at + 3] *= 0.4; a[at + 5] *= 0.4;
-    this.heap(a[at], a[at + 2], u.x, u.z, L, M, floor, size[0] * size[1] * size[2]);
+    this.heap(a[at], a[at + 2], u.x, u.z, L, M, height, size[0] * size[1] * size[2], slabs);
   }
 
-  /** Spreads a volume over the ground a piece covers. Whatever gets steeper than rubble can stand runs down. */
-  private heap(x: number, z: number, ux: number, uz: number, L: number, M: number, floor: number, volume: number) {
-    const nu = Math.max(1, Math.round((2 * L) / CELL)), nv = Math.max(1, Math.round((2 * M) / CELL)), each = (volume / (nu * nv * CELL * CELL)) * 1.7;
+  /** Spreads a volume over what a piece covers. Whatever gets steeper than rubble can stand runs down, off the roof of a car as well. */
+  private heap(x: number, z: number, ux: number, uz: number, L: number, M: number, height: number, volume: number, slabs: readonly Slab[]) {
+    const nu = Math.max(1, Math.round((2 * L) / CELL)), nv = Math.max(1, Math.round((2 * M) / CELL)), each = (volume / (nu * nv * CELL * CELL)) * 1.7, l = Math.hypot(ux, uz) || 1, ax = ux / l, az = uz / l;
     for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
       const s = ((i + 0.5) / nu - 0.5) * 2 * L, t = ((j + 0.5) / nv - 0.5) * 2 * M;
-      let cx = x + ux * s - uz * t, cz = z + uz * s + ux * t, more = each;
-      for (let n = 0; n < 5; n++) {
-        const id = this.cell(cx, cz, floor), h = (this.piles.get(id) ?? 0) + more; let low = h, dx = 0, dz = 0;
-        for (const [ex, ez] of NEAR) { const o = this.piles.get(this.cell(cx + ex * CELL, cz + ez * CELL, floor)) ?? 0; if (o < low) { low = o; dx = ex; dz = ez; } }
-        const spill = h - low > 0.28 ? (h - low - 0.28) / 2 : 0;
-        this.piles.set(id, h - spill);
+      let cx = x + ax * s - az * t, cz = z + az * s + ax * t, more = each, y = height + 0.3 + L;
+      for (let n = 0; n < 6; n++) {
+        const here = this.spot(cx, cz, y, slabs), h = here.ground + here.pile + more; let low = h, dx = 0, dz = 0;
+        for (const [ex, ez] of NEAR) { const o = this.top(cx + ex * CELL, cz + ez * CELL, h, slabs); if (o < low) { low = o; dx = ex; dz = ez; } }
+        const spill = Math.min(here.pile + more, h - low > 0.28 ? (h - low - 0.28) / 2 : 0);
+        here.pile += more - spill;
         if (spill < 0.01) break;
-        cx += dx * CELL; cz += dz * CELL; more = spill;
+        cx += dx * CELL; cz += dz * CELL; more = spill; y = h;
       }
     }
   }
@@ -427,8 +443,8 @@ export class Debris {
       if (this.live[k].has(i)) continue;
       const a = this.state[k], at = i * STRIDE, floor = this.floorAt([a[at], a[at + 1] + 0.3, a[at + 2]], this.slabsOf[k][i]);
       if (floor > a[at + 16] - 0.2 || !Number.isFinite(floor)) continue;
-      this.piles.delete(this.cell(a[at], a[at + 2], a[at + 16]));
-      a[at + 16] = floor; a[at + 18] = a[at + 19] = 0; a[at + 4] = -0.1; this.landed[k][i] = 0;
+      this.cells.delete((Math.floor(a[at] / CELL) * 73856093) ^ (Math.floor(a[at + 2] / CELL) * 19349663));
+      a[at + 16] = floor; a[at + 18] = a[at + 19] = 0; a[at + 4] = -0.1;
       this.live[k].add(i);
     }
   }

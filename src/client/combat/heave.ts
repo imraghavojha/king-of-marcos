@@ -66,9 +66,9 @@ export function heave(e:Heave,ctx:ClientContext) {
   }
   if(crack)return;
   if(down) { const ring=p.emit(TILE.wave,[low[0],floor+.05,low[2]],pale,reach,.42,.4);ring.flat=true;ring.growth=reach*2+16*force; }
-  // What hangs in the air afterwards: low, thin, and gone with the wind.
-  for(let i=0,n=ctx.tier==='low'?1:Math.ceil(1+1.6*force);i<n;i++) {
-    const cloud=fx.plumes.spawn(across(at,.6),2+3.4*force,3.4+r.next()*2.6,i%2?tint:pale,0,(e.seed+i)>>>0,1.1,8+i*3);
-    cloud.rise=.5+r.next()*.4;cloud.body=.46;cloud.pos.y-=.3*(2+3.4*force);cloud.age=-.12*i;
+  // What hangs in the air afterwards: low, torn, and gone with the wind.
+  for(let i=0,n=(6+7*force)*few;i<n;i++) {
+    const d=p.emit(TILE.smoke,across(at,.8),i%2?tint:pale,1.6+force*1.4,3+r.next()*2.6,.26,0,.1+r.next()*.5);
+    d.pos.y+=.4+r.next()*1.4;d.vel.set(r.signed()*1.4,.25+r.next()*.5,r.signed()*1.4);d.drag=.5;d.growth=2.2+force*2;d.wind=.9;
   }
 }
