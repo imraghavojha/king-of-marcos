@@ -1,5 +1,5 @@
-state: ready
-step: mission 10 of the gameplay pass is done: power, wire, drag, and every other act measured again. Waiting for what is left over
+state: handoff
+step: mission 10 of the gameplay pass: power, wire, drag finished, tested and merged with cloud/next cd0ff4ec. Read docs/handoff/epiphany.md. One case of wire is open: her stairs gone
 ## Take over
 Branch `cloud/play-10` from de81cabf. It merges into `build` 3fc80d56 without a conflict, and all 81 tests of the mission pass there too. Easiest is the whole branch. For one act alone: its commits in this order. Later ones repair what the whole games showed about the earlier ones, so please no act without its last commit.
 
@@ -15,6 +15,12 @@ Branch `cloud/play-10` from de81cabf. It merges into `build` 3fc80d56 without a 
 
 **What happens now.** `power`: three pulls, each lights the street for a second: one man at its end, twelve half way, all within reach and the light stays on. They walk only in the dark. Holding on to the cord is the way out without a shot. `wire`: one stops on the landing with the only candle, one without a light comes by the other gap meanwhile and wants her. At the end four with a beam push everybody on the landing back into the room; one can duck under it, and two can carry it off. `drag`: it screams on the boards, one looks in and shouts, two shut the front door in five shoves and wedge it. The way out is the other opening then. The others wait for each other and come from both sides, and one shoots in through the opening. Whoever stops the two, or stands in the door, or knocks the wedge away outside, keeps the front door.
 ## Tested
+**With cloud/next cd0ff4ec merged in:** all 81 tests of the mission, stage 46 of 46, c-signals green, types clean. Twelve whole games: all finished, one helped on (alone, seed 4). Alone, `power` is attacked 10.0 % and loses 29 a minute, `wire` 2.7 % and 3, `drag` 6.2 % and 31; downs in ten minutes 2.31 alone, 1.96 with four. With four all three stay under 1 % attacked.
+
+**Open in `wire`:** when her stairs have been broken in `houses`, nobody can come up them, and he stands below her with nothing to do (148 s in that game). Place and next step in docs/handoff/epiphany.md, part 3.
+
+The table and the notes below are from the old base, de81cabf.
+
 Whole games of the lab's player, eight alone / four with four. "In the scene" also counts men who are on their way to him but not fighting yet; the counter calls them "staged".
 
 | | before | after | aim |
