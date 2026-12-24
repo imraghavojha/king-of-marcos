@@ -8,6 +8,7 @@ import * as THREE from 'three/webgpu';
 import { wellMaterial } from './material.ts';
 import { loadLibrary, type Library } from './library.ts';
 import { Demo } from './demo.ts';
+import { hurt } from './hurt.ts';
 import { Impacts } from './impacts.ts';
 import { Marks } from './marks.ts';
 import type { ParkedFile } from '../../shared/parked.ts';
@@ -54,7 +55,7 @@ export function create(): VehiclesModule {
       if (car && car.kind !== state.kind) { drop(car); cars.delete(state.id); car = undefined; }
       if (!car) { const model = library!.models.get(state.kind); if (!model) continue; car = new Car(pool, model, state.kind, state.id, nth); if (car.row < 0) continue; cars.set(state.id, car); }
       const last: VehicleState = before.find((b) => b.id === state.id && b.kind === state.kind) ?? state;
-      car.update(dt, last, state, alpha, around);
+      car.update(dt, last, state, alpha, around); hurt(car);
       if (demo && ctx.params.get('cars') === 'hurt' && car.kind === 'bus') { car.puncture(0); car.puncture(2); }
       if (car.kind === 'glassBoat') { well(car); const aboard = (ctx.local?.state.vehicle === state.id || ctx.local?.state.deck === state.id) && ctx.camera.position.y > car.position.y + 2.2; car.cutaway += ((aboard ? 1 : 0) - car.cutaway) * (1 - Math.exp(-dt * 7)); if (car.cutaway > 0.985 && aboard) car.cutaway = 1; }
       for (const p of ctx.snapshot!.players) if (p.vehicle === state.id && p.aiming) car.lower(p.id);

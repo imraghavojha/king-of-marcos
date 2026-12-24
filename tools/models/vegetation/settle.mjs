@@ -1,6 +1,8 @@
 // Puts every plant on the terrain's final ground: right height, right slope, off roads and paths. Run after place.py.
 // node --experimental-strip-types settle.mjs BUILT_ASSETS_DIR SURVEY_DIR
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { GROUND_PATH, loadHeight } from '../../../src/shared/height.ts';
 
@@ -62,3 +64,5 @@ writeFileSync(`${out}/instances.bin`, gzipSync(Buffer.concat([head(0x50474556, r
 writeFileSync(`${out}/trunks.bin`, Buffer.concat([head(0x54474556, said.trees, 6, 0), flat(poles, 6)]));
 writeFileSync(`${out}/roofs.bin`, Buffer.from(new Int32Array(roofs).buffer));
 const file = `${out}/placement.json`; writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), settled: said }, null, 1)); console.log(said);
+// Nothing grows in a room, and the beds of the buildings come back.
+const last = spawnSync(process.execPath, ['--no-warnings', '--experimental-strip-types', fileURLToPath(new URL('planted.mjs', import.meta.url)), out], { stdio: 'inherit' }); process.exitCode = last.status ?? 1;

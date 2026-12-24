@@ -317,9 +317,9 @@ def main():
                     elif key.startswith("mark_"):
                         flags |= 16
                         # Stains only take light away. They come second in the index, the paint first.
-                        if key.startswith(("mark_oil", "mark_arc", "mark_tread", "mark_dirt", "mark_edge", "mark_wet", "mark_foot")):
+                        if key.startswith(("mark_oil", "mark_arc", "mark_tread", "mark_dirt", "mark_edge", "mark_wet", "mark_foot", "mark_scuff", "mark_shoe", "mark_hands", "mark_dent")):
                             cut |= tri
-                    elif key == "fir" or key == "boxleaf" or key.startswith("hoof"):
+                    elif key == "fir" or key == "boxleaf" or key.startswith(("hoof", "cut_")):
                         flags |= 4
                         cut |= tri
                     U[c] = np.clip(t.reshape(-1, 2), 0, 1) * [w, h] + [x, y]

@@ -6,7 +6,7 @@ export interface Variant { name: string; height: number; radius: number; trunk: 
 export interface PlantData { variants: Variant[]; bark: THREE.BufferGeometry; leaf: THREE.BufferGeometry; bytes: number }
 /** 8 floats per plant: x, y, z, rotation, width scale, height scale, seed, variant. The first `trees` rows are trees. */
 export interface Instances { count: number; trees: number; data: Float32Array }
-/** Ground cover at 1 m: low 3 bits are the kind, high 5 bits the density. */
+/** Ground cover at 1 m: low 3 bits are the kind, high 5 bits the density. Kind 6 without density is the floor of a building: nothing grows there. */
 export interface Cover { width: number; height: number; x: number; z: number; cells: Uint8Array; /** How each square metre is kept: 2 bits of height (0 worn bare, 1 mown, 2 long, 3 never mown), 3 of green, 3 of tone. */ yard: Uint8Array }
 
 const PATH = 'vegetation/';

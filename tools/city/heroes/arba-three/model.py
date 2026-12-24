@@ -14,6 +14,10 @@ b.bands = {
     -1: [((-31.4, -18.3), -21.3), ((-18.3, -5.6), -13.0), ((-5.6, NORTH[0]), -2.0), (NORTH, 0), ((NORTH[1], 18.3), 14.0), ((18.3, 31.4), 21.3)],
     1: [((-31.4, -18.3), -21.3), ((-18.3, SOUTH[0]), -13.0), (SOUTH, 0), ((SOUTH[1], 5.0), 0.8), ((5.0, 18.3), 11.0), ((18.3, 31.4), 21.3)],
 }
+# Mission 1 runs through the court from the west garden door to the wall in the middle of the far side, which is knocked open: nothing may stand on that line.
+b.garden_lamp = "west"
+b.garden_trees = ((-4.4, -4.6), (4.4, -4.6))
+b.garden_beds = ((6.6, -5.4, ("yaupon", "box", "box", "nandina", "yaupon")), (6.8, 4.6, ("nandina", "nandina", "box")), (-6.6, -5.4, ("box", "yaupon", "nandina")))
 b.open = {(0, -1, 1), (0, -1, 4), (0, 1, 1), (0, 1, 4), (1, -1, 2), (1, 1, 3)}
 
 def carports():

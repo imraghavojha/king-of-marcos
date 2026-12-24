@@ -11,8 +11,8 @@ const PRINT: Vec3 = [-645.6, -3.92, 218.7];
 export const printer = opening('Office Hours', [
   take(3.8, { from: [-644.98, -3.72, 219.42], to: [-645.08, -3.76, 219.3], look: PRINT, lens: 25, lensTo: 20, sharp: PRINT, range: 0.25, hand: 0.5 }),
   take(3.4, { from: [-648.6, -3.35, 219.2], to: [-648.75, -3.38, 219.35], look: [-651.6, -3.45, 222.4], lens: 24, lensTo: 21, sharp: [-651.6, -3.45, 222.4], range: 0.7, hand: 0.9 }),
-  // North Street, and what hangs over it: seven open floors, and at the edge of the topmost one something that waits.
-  take(5.8, { from: [-719.5, -3.2, 309.5], to: [-720.6, -2.6, 308.6], look: [-757, 14, 276], lookTo: [-770, 21, 270], lens: 46, lensTo: 41, hand: 0.8 }),
+  // The yard under the building site, and what hangs over it: seven open floors, and at the edge of the topmost one something that waits.
+  take(5.8, { from: [-759.6, -2, 301.8], to: [-760.6, -1.3, 300.6], look: [-783, 13, 272], lookTo: [-786, 24, 267], lens: 42, lensTo: 37, hand: 0.8 }),
 ], { facing: 1.09, grade: { stops: -0.35, saturation: 0.8, contrast: 1.28, vignette: 0.42 } });
 
 /** The gun's own frame: x to its right, y up, z behind it. It is read once, at the shot. */
