@@ -780,6 +780,19 @@ test('keys: one, two, and somebody has to be three. What he says about it was de
   assert.ok(line(lied.events, lines.notThree) && said(lied.events, 'party/seen') && lied.n['lane/loud'] !== undefined, 'whoever has lied to him twice is not three');
   assert.ok(fed.n['lane/at'] !== undefined && (fed.n['lane/loud'] ?? Infinity) > fed.n['lane/at'] + 60, 'they are still looking in front');
 });
+test('keys: whoever has only walked round him finds him sitting there all the same', () => {
+  const g = start();
+  g.tick();
+  act(g, 'house');
+  stay(g, 62, [areas.ice.center], Button.use, () => (g.s.players[0].health = 100));
+  const n = g.s.counters;
+  for (let t = 0; t < 40 && ctx(g).id === 'house'; t++) stay(g, 1, [areas.ice.center], 0, () => (g.s.players[0].health = 100));
+  assert.equal(ctx(g).id, 'keys');
+  stay(g, 3, [areas.pass.center], 0, () => (g.s.players[0].health = 100));
+  assert.ok(n.beaten !== undefined && !ctx(g).boss('quartermaster'));
+  const events = stay(g, 2.4, [[HOOK[0], GAP[1], HOOK[2]]], Button.use, () => (g.s.players[0].health = 100)).concat(stay(g, 40, [GAP], Button.crouch, () => (g.s.players[0].health = 100)));
+  assert.ok(said(events, 'keys/have') && line(events, lines.isThree) && said(events, 'party/gone'));
+});
 test('keys: the lanterns get in, somebody who stands about is told once, and a shot, a dash or no keys at all go on as well', () => {
   const run = (spot: (t: number) => Vec3 | null, buttons: (t: number) => number, seconds = 60) => {
     const g = start();

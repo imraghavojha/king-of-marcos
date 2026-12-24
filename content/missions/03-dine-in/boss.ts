@@ -180,3 +180,8 @@ function down(c: C, i: number, at: Vec3, book: boolean) {
   for (let k = 0; k < eaters.length; k++) c.act({ group: 'eater' + k, pose: 'flee' });
   c.act({ group: 'shields', pose: 'flee' });
 }
+/** His men run out from under the roof. He does not leave thirty-one sacks alone. */
+export function staysBehind(c: C) {
+  const him = c.boss('quartermaster'), v = host(c).s.army.view, i = him ? v.id.indexOf(him.id) : -1;
+  if (i >= 0 && !beaten(c)) down(c, i, [v.x[i], v.y[i], v.z[i]], false);
+}

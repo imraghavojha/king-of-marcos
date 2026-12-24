@@ -51,7 +51,7 @@ A negotiation. The man you talk to asks, and what you do with your head, your ey
 | took his book | "Somebody's taken my book. I couldn't say." | the party goes |
 | anything else | "Don't talk to me, I'm counting." | the party goes |
 
-Whoever stands about is told once to sit down, then he has two and a half seconds. Out through the kitchen before they are in: nobody has counted anybody, and after 14 s somebody finds the open door. Hidden in the kitchen: they look, and find pots. A shot: they fight, and the lane is loud from the start. After 100 s she starts the van with a fork. If he is still on his feet, there is nobody to pretend to: then it is only the keys.
+Whoever stands about is told once to sit down, then he has two and a half seconds. Out through the kitchen before they are in: nobody has counted anybody, and after 14 s somebody finds the open door. Hidden in the kitchen: they look, and find pots. A shot: they fight, and the lane is loud from the start. After 100 s she starts the van with a fork. Whoever has not beaten him finds him sitting there all the same: his men run out from under the roof, and his flour cannot.
 
 **The wrong house.** Everybody outside runs to the front of a dark hall while they walk out of the back. That ends with a shot, with being looked at for a second, with the men he posted at the van (if he was told about it), or when the van coughs. After 80 s in any case.
 

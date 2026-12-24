@@ -6,7 +6,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, counted, depthOf, GAP, HOOK, indoors, room } from './places.ts';
 import { lines } from './lines.ts';
 import { alive, flat, how, sits } from './table.ts';
-import { beaten } from './boss.ts';
+import { staysBehind } from './boss.ts';
 import { slotsOf, walk } from './ride.ts';
 import { gather, loose } from './lane.ts';
 
@@ -53,12 +53,11 @@ export function keys(c: C) {
     counted.forEach((at, k) => c.act({ spawn: { unit: k === 1 ? 'spearman' : 'levy', at, group: 'counted', pose: 'sit', fixed: true, yaw: Math.atan2(at[0] - FRONT[0], at[2] - FRONT[2]), contingent: 'redBoar' } }));
   }
   if (t > 2.4 && mark(c, 'said/keys')) c.act(lines.keys);
-  // He is still on his feet. The others run all the same, but there is nobody to pretend to.
-  const known = !beaten(c) && !!c.boss('quartermaster');
+  // Whoever has not beaten him: he sits down now, because everybody else runs and his flour cannot.
+  if (t > 1.4) staysBehind(c);
   front(c);
   if (c.used('keys') && mark(c, 'keys/have')) { c.act(cue('keys/have')); c.act({ setProp: 'keys', active: false }); }
   if (t > WITHOUT && !have(c) && mark(c, 'keys/have')) { c.act({ setProp: 'keys', active: false }); c.act(lines.without); }
-  if (known) { if (have(c)) mark(c, 'keys/seen'); return; }
 
   // They have had enough for today, and stay where they are whatever creaks.
   if (n['keys/seen'] === undefined) for (const i of slotsOf(c, 'counted')) { a.calm[i] = 1; if (!v.pose[i] && a.hp[i] >= a.max[i]) pose(g, i, 'sit'); }
