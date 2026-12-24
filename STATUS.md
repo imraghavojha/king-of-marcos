@@ -1,86 +1,89 @@
-state: working
-step: length and shape, 1: the new parts (three pins, the drum, the lake)
+state: ready
+step: length and shape, all three steps: the new parts, the great moment, the lake's own situations
 
-Mission 7, High Water. Branch `cloud/high-water`, with `build` 8e9ab0e in it.
+Mission 7, High Water. Branch `cloud/high-water`, with `build` 5e06bbe in it.
 
-**Not here yet:** section 7 of docs/GAMEPLAY.md. `origin/build` is still 8e9ab0e, which this branch already has. I work from the measure as you wrote it in the message. Please push `build`.
+## Length and shape
+
+`npm run lab -- curve 07`, one bot, straight through. The other rows are single games of my own with the same tool.
+
+| | Before (68df753 merged) | Now |
+|---|---|---|
+| Straight through, seeds 1 and 2 | 8:06 (helped twice), 5:01. On the Mac 4:26 | 11:43 and 15:36 (helped once, down three times) |
+| More seeds, alone | 6:25 (helped twice), 4:35 | 10:48, 9:47 |
+| Two and four players | not measured | two players 12:54 and 17:28 (helped three times, down eight times), four players 13:03 (helped once) |
+| Acts | 5 | 10: rain, bed, dam, drum, water, tide, lake, horse, drift, after |
+| Kinds of play | sneaking or fighting, sabotage, escaping | sneaking, sabotage, driving, holding on, escaping, riding and talking, rescue, a chase |
+| Longest stretch of one kind | 3:26, the same fight in `bed` | 2:08, on foot in the open, seed 2. The others 0:38 to 1:44 |
+| Longest nothing | not written down | 0 to 3 s alone, 13 s with two players, 9 s with four |
+| The great moment | the Mac did not see it as `Act.big` | seen as `Act.big` in all seven games, 43 to 57 s long |
+
+**The spread is wide.** Of four games alone one is 13 s too short and one 1:36 too long. The long ones are those in which somebody falls in `bed` or `dam`; from the wave on all games are alike. These bots mostly fight and hardly sneak, so how long the first half is for a careful person I do not know.
+
+**What came in between.** The drum had become the longest act for somebody alone, up to four minutes, because single men came out of the files again and again and because one had to stay at the drum until the last of them was out of the way. Now nobody comes out who has not been hit, fourteen seconds are enough, and then they go on by themselves. There are also fewer men in the camps for somebody alone, and for every crew the engine sends hunters a little less often and four at most (it was five).
 
 ## Take over
 - `content/missions/07-high-water/`
 - `src/client/stage/missions/07.ts`, `src/client/stage/river.ts`, `src/client/stage/film/scenes/high-water.ts`
-- `tests/missions/water.test.ts`, `tests/missions/water-life.test.ts`
+- `tests/missions/water.test.ts`, `water-life.test.ts`, `water-lake.test.ts`, `water-shallows.test.ts`
 - Section 07 of `content/missions/SIGNALS.md`
 
-**New since the last report: life.** Ten small situations, `life.ts`, one line each in NOTES.md under Life. All of them go on without a player.
-1. The ford (your seed): shield, shield, pack, pot, one after the other, each time deeper in the water.
-2. Three who take turns with one life jacket. The light one.
-3. One stuck in the mud, two on the rope.
-4. A toy dam that explains the pin to anybody who watches.
-5. Two who leave before tomorrow.
-6. A priest and nine candle boats. The rain puts them out, and in the end it lifts them.
-7. Somebody who saves the wild rice from the dry bed.
-8. An angler for whom this is the best evening in forty years.
-9. A saw half way through the west wedge, and nobody there.
-10. Four graves of last night.
+**1. The new parts.**
+- **Three pins, any order.** West: a wedge half sawn through, and a man with a lamp above it. Middle: the king post and three men who wait for timber, so whoever carries one is one of them. East: a brace on a chain, and the bus that brought it. Each can also be done loudly, with more time or dynamite.
+- **The drum.** All three are out and the dam stands, because three hundred men lean against it. They came by the drum, so they go by it. Whoever lets go too soon loses them again.
+- **The park as a lake.** The jam at the next bridge sends the water back over the lawns. First up the lawn on the doors of the river centre, with the angler. Then the boat with the glass floor, two rounds, eleven people and a horse, a tent round the propeller, twelve men on the timber bridge who want the boat. Then a bus drifts by with four on its roof. The bus breaks the jam, and one last man goes past on his door against the falling water.
+- **Changed from your words, and why.** The boat is the way round, not the tube: people have to get in somewhere, and four places make a choice out of it. The tubes went to the five men who stand in line for them. Nobody has to help anybody, it ends either way, with fewer people on the grass.
 
-What a player has done stays: a sheltered light floats in the pool at the end, so does the man in the jacket, alive.
+**2. The great moment as `Act.big`.** It is declared as such, `big` in act `water` of `index.ts`, steps in `moment.ts`, and `done: over`. Here `npm run lab -- curve` sees it in every game. My best explanation for the Mac is that its bots got stuck in `dam`, the act before it, and never came that far. I have not proved it. Before it: the drum, where nobody shoots much. After it: more than a minute on a door.
 
-**Repaired on the way, all of it in this mission:**
-- Whoever hung from the end of the ramp when it went was pulled four metres into the river bed and never let go. The ranger who came to help stood in the river afterwards.
-- A patrol that had got out of the wave's way went on with its round beside it.
-- The pool rises with the rain now, up to the height it has in the big moment, no further.
+**3. Situations of the lake's own.** One man who saves three from water they could stand in. Five who stand in line for a tube. Two back to back in one kayak. `shallows.ts`, `edge.ts`, NOTES.md under Life.
 
-What was there before:
-1. **Acts.** Five, all open for walking about. Whoever runs far out to the east gets an arrow along University Drive.
-2. **The army.** A death runs through the files, they press away, slip, and lose heart with their cloth. Three groups with an idea (`bands.ts`): crossbows behind a tall shield that keep to their bank, a repair crew that hammers the wedge back in, a company that comes up the stairs behind its cloth.
-3. **The great moment.** Two wedges, and then a pin in the mud. Pull it, run through three hundred men who run as well, taken, thrown on a bridge that breaks, a hand, and a look back.
-4. **Opening, ending, lines.** The ending is at the pool now, where one gets out. Goals: The drum, The road bridge, Let it go, The last pin.
-5. **One to four players.** Second crew and second pair of crossbows with two, riders between the banks with three, a second cloth with four. Never more health, nothing that needs two at once.
-6. **NOTES.md, PLAN.md, plan.png** rewritten.
+**Found and repaired on the way.**
+- **The arrow at the dam**, very likely why the bots got stuck in `dam` on the Mac. It changed between two pins every few seconds, and beside the bus it pointed at the middle of the bus, where nobody can stand. It stays with one now. In a game I traced, a bot's thinking there fell from more than 40 s to between 4 and 12 s.
+- **The fight in `bed` fed itself.** Each man who had come out of the files and fell brought two more. Only whoever is hit in his file counts now, and nobody comes while there are enough up there.
+- Whoever drops down behind the arena gets an arrow to the way out.
+- Men in one place at the narrows of the bed and on the shore.
+- A film or a game that begins in `lake` or later knew nothing of the lake in the picture.
+- The drum could be beaten before anybody needed it, and then its act was over before it began.
+- Whoever crosses the lake by himself now swims with his arms, and the life jacket is seen on the player who took it (both new in `build`).
+- `phone: false`: first one creeps past three hundred men, and then the phone has been in the river.
 
 ## Tested
-24 December, on this machine.
-- `npm run lab -- 07 --seeds 3 --budget 300`. Before is `build` 8e9ab0e merged, without life.
+24 December, on this machine, with `build` 5e06bbe merged.
 
-| | Before, a43c95eb | Now, 8500554d |
-|---|---|---|
-| Games finished | 41 of 41 | 41 of 41 |
-| snapshot, `water` | 4 games, up to 42 KB/s | 3 games, up to 42 KB/s, 40 are allowed |
-| soldiers stacked, `water` | 3 games | 1 game |
-| soldiers stacked, `dam` | none | 1 game. Two men who chase the player climb the same rock. None of the ten, see "Needs from others" |
-
-- `npm run lab -- moments 07 --draw --seed 1` to `4`: 28 of 28, all seven players see it.
-- `tests/missions/water.test.ts`: 30 of 30. New: nobody goes under with the ramp, no patrol goes on with its round beside the wave.
-- `tests/missions/water-life.test.ts`: 22 of 22. All of it for 230 s without anybody; the six with soldiers do not look up when somebody passes at 17 m; for each of the ten what one can use, and where there is something to spoil, that too, until it has ended; saved and restored; what is left after the wave. Not every way of every scene has a test: watching to the end only the ford and the table.
-- Every `life/…` signal in the source has a line in SIGNALS.md, and the other way round: 78.
-- `tests/sim/bands`, `big`, `course`: 38 of 38.
-- `tests/stage`: 57 tests, 45 pass, 5 fail, 7 are skipped here. `b-game`, `c-game`, `c-signals`, `command`, `epiphany`: 73 tests, 65 pass, 8 fail. The same thirteen fail on plain `build` 8e9ab0e.
-
-Not tested: three and four players in the lab. It plays with one and two, the crew of four is only in my own tests.
+- **Lab, all players, three seeds, seven moments:** 39 of 41 games in the lab itself, all to the end, no broken rule. The two it stopped for computing time (`pair` 1 and 2) I played with a longer limit: both to the end, no broken rule. In a run earlier in this assignment 13 games did not run and eight broke a rule.
+- **Moments:** seeds 1 and 2 seen by all seven, seed 3 by six, see Open. Seeds 4 to 7, on an earlier state of today, by all seven.
+- **My tests:** 59 in `water` and `water-life`, 14 in `water-lake`, 7 in `water-shallows`. All pass. Type check clean.
+- **Shared tests:** all of `tests/sim` (664, 3 fail) and `tests/stage` with seven files of `tests/missions` (252, 16 fail, 11 skipped). The same ones fail on the unmodified `build`, and none is about this mission.
 
 ## Pictures, please
-First the new one, then the three from before. No stills needed.
+Nothing drawn since the last report has been seen by anybody. In this order, one film is worth more than ten stills:
 
-0. **60 s in which nobody shoots, act `bed`, on foot, HUD off.** Start on the west bank at (404, 224), stay on the bank and watch the ford for 30 s, then walk to the timber bridge and look down at the boats. What I want to know: does one see that the water is higher on him the second time? Do the men look busy, or like men on a timer? Are the candles lights in the dark, or dots? If there is time for a second one: the three with the life jacket on the grass at (486, 194), 60 s from 20 m away. Is it funny?
-1. **From act `bed`, 90 s, along the east bank to the bridge.** Do the three hundred look like frightened men in mud, or like a pattern? Shoot one of them, then the one with the cloth. Can one tell that the crossbows on the far bank belong together, and does one see the shield as the thing to get rid of?
-2. **From act `water`, until it is quiet (about 70 s), sprinting where the arrow points.** The most important one. Is the pin found without help? Is the second and a half after it too long or too short? Is the front seen behind one, or only heard? Does the standard fall where one looks? Does one understand the length of bridge that swings round, and the hand?
-3. **The opening, and the ending after act `after`.** The ending has new places that nobody has seen: the pool from the east bank, the man with the boot at (`across(-10.5, -41.6, -2.2)` in places.ts), the wide one from above.
+1. **Act `tide`, 75 s, on foot, then on the door, HUD off.** Start at the pool, (441, 214), wait for the door, step on it, look round. Is it water that has come up over a lawn, or a brown sheet through which grass shows (mesh `Lake`)? Does the door lie on it? Does one see the lamp posts, the table and the shed as the same park?
+2. **Act `lake`, from the boat, until the first three are aboard, about 90 s.** Do people on lamp posts look like people on lamp posts? Is the hand over the side understood? Is the boat at the right height in the water?
+3. **Act `drift`, 90 s, alongside the bus and until the water is gone.** The most important of the three. Are the four on the roof seen? When the men jump from the timber bridge, is it seen? What does it look like when 2.8 m of water leaves a lawn in 46 s?
+4. **Act `water`**, as asked before: 70 s, sprinting where the arrow points.
+5. **60 s at the ford in act `bed`**, as asked before, from (404, 224).
+6. One still of the shore for the three small ones: from the slip (461, 210) towards the window of the hire shed (479, 214), in act `lake`, after about 40 s. Does a line of five men look like a line?
 
 ## Needs from others
-- **Sound, `src/client/audio/cues.ts`.** These signals of mine have none: `pin/bare`, `pin/out`, `wedge/out`, `bed/breaks`, `bed/turns`, `crew/runs`, `wave/hits`, `wave/takes`, `mast/falls`, `bridge/struck`, `bridge/breaks`, `hand/ramp`, and `band/<bank, wedge, cloth>/<phase>`. SIGNALS.md says what each looks like. Most wanted: `pin/out` (wood coming out of mud, then nothing), `band/wedge/drive` (a hammer, once a second), `band/bank/step-out` (a crossbow drawn).
 - **Voices** for two new lines in lines.ts: aadin "Is he swimming?", mohit "He left his boot."
-- **Sound for life**, if there is time: `life/table/middle` (a small splash and somebody who laughs), `life/stuck/free` (mud that lets go), `life/keep/…` (nothing, but the rain further away). SIGNALS.md has all 78 `life/…` signals. None has a sound yet.
-- **An animation for lying and swimming with the arms.** The one in the life jacket borrows the last frame of `knockdown`. The two from town borrow the looks of `nurse` and `elder`.
-- **A life jacket on a player.** Whoever takes it has its effect, and one cannot see it on them.
 - **Legs, `shared/movement.ts`.** East of Strahan Arena something hangs 1.6 m above the slope, around (603, 108) and (598, 88). `tools/lab/route.ts` expects that one ducks there by oneself; one does not, crouching by hand works. In three games with one player and one with a pair, the bots were stuck there for minutes. I lead people round it, the place is still there for others.
+- **Voices** for the lines from `tide` to `after` and for the three pins, all in lines.ts.
+- **Ground, `flood` in `src/shared/height.ts`.** A flood lifts water only where there is water already. For a lake over a lawn I give every low square of the park its own water, under the grass, at the start (`spread()` in basin.ts, on the host and on every screen). It works. A mission should be able to say `flood: { over: [polygon] }` instead.
+- **Lab, `tools/lab/curve.ts`.** (1) Danger counts men who are awake within 40 m, and health. A wave that is behind you is none, so whether High Water is called flat depends on how many men happen to be near: 0.12 and 0.16 in two of today's measurements, no complaint in the last. (2) `least` is the nearest the bot has come to its goal. It is kept when the goal moves, so whoever carries people back and forth is helped forward although nothing is wrong. I split the lake into three acts for it, which did it good. (3) Bots board a boat only when the goal is further than 40 m.
 - **Lab, `src/lab/adapter.ts`, `trespass`.** It counts acts with `enter: 'done'` as acts one can walk into. I got round it with shared ground.
 - **Two men on one rock, `src/sim`.** Whoever climbs is put on the edge, whether somebody stands there or not, and if both then wait, they stay in each other. Here at (471.7, -42.6, 102.4), lab, speedrunner, seed 3, after 25 s.
 - **Soldiers at the parapet, around (473, 38).** They walk on the spot when the player is behind the dam. I let them stand and look. A way over the wall would be better.
-- Missions 12 and others: `tests/missions/c-pilot.ts` and `c-places.ts` do not pass the type check. The first imports `soundSources`, which `places.ts` no longer exports. The type check of the whole project is red because of it. Also in `tests/stage`: "12-quiet-floor starts from any act without stale props".
-- `tests/stage`: "blackout, toppling, active shot points, repeated signals and moving props", and since the last merge "wardrobe is metre scale …", "patients drape …", "the civilian wrist …". Mission 11 in `c-game`: five, from "the load survives loss of the blue sedan" on.
-- SIGNALS.md: 01, 04 and 11 send cues without a description.
+- **Sound, `src/client/audio`.** Most of what I had asked for is there, thank you. Still without one: `tow/taut`, `tow/out`, `drum/stops`, `dam/groan`, `dam/burst`, `band/wedge/drive` (a hammer, once a second), `band/bank/step-out` (a crossbow drawn), and the small ones of `life/`. Only looked up in the source, not listened to.
+- **Lab, computing limit.** `pair` in this mission needs more than the 180 s that `WHOLE` in `tools/lab/play.ts` allows (161 to 491 s here), so two or three of its games never run. I played them with a copy that has 900.
+- **Two soldiers on the same way home, `src/sim/population.ts`.** Whoever has lost the player becomes a squad of his own. Two of them start in the same tick on the same way, and "the later one lets the first go ahead" holds only within 60 m of a player. I give the second one a pause from the mission.
+- **`tools/cloud/setup.sh` ends with NOT READY** on 77ac5f7 because of 11 tests in `tests/sim`, none of them about this mission. On 5e06bbe three are left, in the shared mission and stage tests 16. The unmodified `build` shows exactly the same ones here.
 
 ## Open
+- **What I could not judge: whether the second half is as good as the first.** It is slower on purpose. The measures say that nothing is too long and nothing is empty. They do not say whether one is glad to fetch the fourth man.
+- **`moments`, seed 3:** one of seven, the one who runs back, looks away while the pin comes out and then sees only 38% of the first 2.5 s of the run. More than half is wanted. In the lab's own seed 1 all seven see everything. I left it: he turns his back on it on purpose, and it is one of 49 games over seven seeds.
+- **Two players can have a hard time in `bed`.** One of two games has eight downs.
 - **Life, what I could not judge.** Whether one notices any of it in play, whether the toy dam can be read from ten metres, whether the swimmer is funny or only odd. I measured that every object stands on the ground it belongs to; nobody has seen one of them. The new models are in no picture yet.
 - **What I could not judge.** Nothing of this has been looked at: no picture, no film, no sound. That goes for the light, the mud, the colours, all three takes of the ending, and whether three hundred men look alive. The bots show that it works, that it is fair and that nobody misses it. They do not show that it is fun, or that the run is frightening.
 - Guessed: 4.1 s from the pin to the break, 13 m between the player and the front, nine seconds of hammering for the repair crew.
