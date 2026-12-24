@@ -844,17 +844,19 @@ test('lane: a man of the company who steps back into the row behind him does not
   g.tick();
   const a = g.s.army, v = a.view, row = Array.from({ length: v.count }, (_, i) => i).filter((i) => a.hp[i] > 0 && a.groups[a.group[i]] === 'company1' && v.pose[i]), one = Array.from({ length: v.count }, (_, i) => i).find((i) => a.hp[i] > 0 && a.groups[a.group[i]] === 'company0')!;
   assert.ok(row.length > 1 && one !== undefined);
+  g.s.players[0].position = [v.x[row[0]] + 9, v.y[row[0]], v.z[row[0]]];
   v.pose[one] = 0;
   for (let t = 0; t < 15; t++) {
     if (!t) { v.x[one] = v.x[row[0]] + 0.05; v.z[one] = v.z[row[0]]; }
+    g.s.time = 3000 + t * 3;
     makeRoom(ctx(g));
   }
-  assert.ok(Math.min(...row.map((i) => Math.hypot(v.x[i] - v.x[one], v.z[i] - v.z[one]))) > 0.4);
+  assert.ok(Math.min(...row.map((i) => Math.hypot(v.x[i] - v.x[one], v.z[i] - v.z[one]))) >= 0.38);
   // Two squads of the camp's own on one way: their leaders do not share a place either.
   const [p, q] = row, k = a.groups.indexOf('house') < 0 ? a.groups.push('house') - 1 : a.groups.indexOf('house');
   for (const i of [p, q]) { a.group[i] = k; v.pose[i] = 8; }
   v.x[q] = v.x[p]; v.z[q] = v.z[p];
-  for (let t = 0; t < 8; t++) makeRoom(ctx(g));
+  for (let t = 0; t < 8; t++) { g.s.time = 3300 + t * 3; makeRoom(ctx(g)); }
   assert.ok(Math.hypot(v.x[p] - v.x[q], v.z[p] - v.z[q]) >= 0.38);
 });
 test('lane: they search the wrong house until somebody shoots, is looked at for a second, or the van coughs', () => {

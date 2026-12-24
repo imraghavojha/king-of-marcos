@@ -36,19 +36,27 @@ export function gather(c: C, all = false) {
 /** As many of the company as are not standing where they were told to. */
 export const loose = (c: C) => { const { view } = host(c).s.army; return FILES.flatMap((f) => slotsOf(c, f)).filter((i) => !view.pose[i] || view.pose[i] === 8); };
 /**
- * Whoever has been shot out of a company steps back into the row behind him, which has its orders and stands. He makes room, a hand's breadth at a time.
- * The same for squads that the camp leads itself: two of them on one way have one place for both their leaders.
+ * The engine keeps men apart who fight. Whoever has orders to stand, stands, and somebody who comes past may stop right inside him.
+ * So whoever moves makes room for whoever stands, a hand's breadth at a time. The same for two squads that the camp leads
+ * along one way: there is one place for both their leaders.
  */
 export function apart(c: C) {
-  const g = host(c), a = g.s.army, v = a.view, men = FILES.flatMap((f) => slotsOf(c, f)), squads = slotsOf(c, 'house').filter((i) => v.pose[i] === 8);
-  const room = (i: number, j: number, least: number, step: number) => {
-    const dx = v.x[i] - v.x[j], dz = v.z[i] - v.z[j], d = Math.hypot(dx, dz);
-    if (i === j || d >= least) return;
-    const x = v.x[i] + (d > 0.01 ? dx / d : 1) * step, z = v.z[i] + (d > 0.01 ? dz / d : 0) * step;
-    if (!g.world.covered(v.x[i], v.y[i] + 0.8, v.z[i], x, v.y[i] + 0.8, z)) { v.x[i] = x; v.z[i] = z; }
-  };
-  for (const i of men) if (!v.pose[i]) for (const j of men) if (v.pose[j]) room(i, j, 0.45, 0.03);
-  for (const [k, i] of squads.entries()) for (const j of squads.slice(0, k)) room(i, j, 0.4, 0.1);
+  if (c.tick % 3) return;
+  const g = host(c), a = g.s.army, v = a.view, cells = new Map<string, number[]>(), cell = (x: number, z: number) => Math.floor(x) + ' ' + Math.floor(z);
+  for (let i = 0; i < v.count; i++) {
+    if (!(a.hp[i] > 0) || a.boss[i] || v.engine[i] || alive(c).every((p) => flat(p.position, [v.x[i], 0, v.z[i]]) > 60)) continue;
+    const at = cell(v.x[i], v.z[i]), list = cells.get(at);
+    if (list) list.push(i); else cells.set(at, [i]);
+  }
+  for (const i of [...cells.values()].flat()) {
+    if (v.pose[i] && v.pose[i] !== 8) continue;
+    for (let k = 0; k < 9; k++) for (const j of cells.get(cell(v.x[i] + (k % 3) - 1, v.z[i] + Math.floor(k / 3) - 1)) ?? []) {
+      const dx = v.x[i] - v.x[j], dz = v.z[i] - v.z[j], d = Math.hypot(dx, dz);
+      if (i === j || d >= 0.4 || !v.pose[j] || (v.pose[j] === 8 && (!v.pose[i] || j > i))) continue;
+      const x = v.x[i] + (d > 0.01 ? dx / d : 1) * 0.12, z = v.z[i] + (d > 0.01 ? dz / d : 0) * 0.12;
+      if (!g.world.covered(v.x[i], v.y[i] + 0.8, v.z[i], x, v.y[i] + 0.8, z)) { v.x[i] = x; v.z[i] = z; }
+    }
+  }
 }
 /** They share the ways through the walls. Whoever is on somebody's heels lets him get half a metre ahead. `ahead`: who has already moved in this tick. */
 export function behind(c: C, i: number, ahead: number[]) {
