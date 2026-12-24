@@ -29,6 +29,8 @@ const column = (x: number, z: number, top: number): Block => ({ at: [x, (top - (
  */
 const STAIR = [3.6, 10.4] as const, LANDING = 1.4, RISERS = 12, FLIGHTS = 4, LANES = [-5.4, -6.9] as const, HALF = 0.7;
 export const stairFoot: Vec3 = [LIP + STAIR[1] + 0.9, GROUND + 0.1, Z - LANES[0]];
+/** Its last landing but one, under the head. The workmen have left their things there. */
+export const landing: Vec3 = [LIP + STAIR[0] - LANDING / 2, GROUND + (TOP - GROUND) * 0.75 + 0.05, Z - (LANES[0] + LANES[1]) / 2];
 /** On one of its flights, higher than the first two steps. */
 export const onStair = (x: number, y: number, z: number) => y > GROUND + 0.45 && y < TOP + 1 && x > LIP + STAIR[0] - LANDING - 0.3 && x < LIP + STAIR[1] + LANDING + 0.3 && z > Z - LANES[0] - 0.9 && z < Z - LANES[1] + 0.9;
 const board = (at: Vec3, half: Vec3): Block => ({ at, half, look: 'wood', surface: 'wood' });

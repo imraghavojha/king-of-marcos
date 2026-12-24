@@ -121,7 +121,17 @@ Made of acts, see its PLAN.md and NOTES.md. Everything lasting is drawn from the
 | cart/moves, cart/there | The hand cart with the batteries: somebody has the shafts; it stands between the two cars. Prop `cart/pull`. |
 | fit/one, fit/two | The open hoods. Nine seconds of work each. |
 | battery/one, battery/two | It is in, the engine turns, the hood is shut. |
+| door/asks | Voices behind the rail: who is there, and what does a burger cost? The rail stays until they are sure. |
 | people/out | Eleven people run for their cars, once both of them start. |
+| harold/asked | One is missing: Harold sits in the walk-in at the back of the kitchen. Prop `harold/knock` is its door. |
+| harold/knocked | Somebody knocks, after 15 s Rosa. |
+| harold/out | He comes out with a tray of buns, and keeps it until the motel. |
+| fare/lanterns | A clerk with a list, a man with a lantern and three to six others come along the road. Guns are down from here on. |
+| fare/count | He has reached the next head. Once for each. |
+| fare/brick | He has taken a brick out of somebody's hand. |
+| fare/pay, fare/given | He holds out his hand; something is in it. |
+| fare/paper, fare/paid | He holds out the receipt; somebody has it. |
+| fare/over, fare/broken | It ended with a receipt; or with a raised gun, and he runs. |
 | load/doors, load/chest, load/gas | Three heaps by the scale, offered while a truck stands there. The signal: this one was taken. The prop then travels with its car. |
 | load/opened | Somebody hurt or out of ammunition stands at the tailgate, and there is something for them. |
 | gate/fires | Fires behind the gate, seen through the gaps. |
@@ -134,10 +144,19 @@ Made of acts, see its PLAN.md and NOTES.md. Everything lasting is drawn from the
 | chain/off | The truck is gone, the chain lies there again. |
 | windlass | Their own winch, on the far side. |
 | windlass/turned | It has run out. |
+| gate/jams | The wicket falls out of it, and the two leaves lean and have caught in one another. Only after a pull on the chain. |
+| gate/brings | Whoever is at the gate has nothing that can pull, so Walt brings the big car. |
 | gate/falls | Two leaves of roof beams and the wicket, into the road. |
+| stall/dies | The first car stops in the opening: headlights out, four weak hazards, steam. Prop `stall/push` is its back bumper and moves with it. |
+| stall/walt | Nobody has pushed for 14 s, so Walt does. |
+| stall/all | It takes too long: the people under the blankets get out and push as well. |
+| stall/starts | It catches. |
+| ramp/called | One or two stand at the foot of the ramp, or on foot at the stair: the men from the houses are called up onto the deck and run. |
+| rounds/out | Somebody has nothing left to shoot with: a crate is put out beside the nearer of the two cars. |
 | convoy/go | The two cars start. |
 | convoy/afoot | One is lost, its people run. |
 | convoy/in | One is in the yard. |
+| convoy/stops/one, convoy/stops/two | It has stopped beside somebody on foot, and the driver calls out of the window. It waits half a minute, and a whole one while somebody is fighting there. |
 | leaf/down | A gangway comes down from the new bridge onto the interstate. The column behind it wants to cross. |
 | deck/groans | The new deck groans and cracks, dust comes off it, and nothing has given yet. The sound is the engine's own `heave` event. |
 | deck/wheel | A front wheel breaks through the deck. No car leaves it any more. |
