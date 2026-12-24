@@ -1,5 +1,5 @@
-state: ready
-step: 6 of 6, everything in the brief is built; the last lab run is being compared
+state: done
+step: 6 of 6, everything in the brief is built and walked; light and colour wait for the pictures
 ## Take over
 `tools/city/heroes/old-main/`, all of it. New: `props.py` (cheap things, sets), `ground.py`, `second.py`, `upstairs.py` (attic, towers, climb), `after.py`, `walks.json`, `hole.ts`, `places.test.ts` with its records, `cut.json` (seven floor pieces cut on purpose, reasons in `NOTES.md`). 119,745 triangles inside (budget 120,000), 148,746 outside as before.
 ## Tested
@@ -9,7 +9,7 @@ step: 6 of 6, everything in the brief is built; the last lab run is being compar
 - Flood `--ways`, all three parts: every named place can be reached with any one door on the way shut, except the drummers' gallery, which takes a jump (`hole.ts` jumps it).
 - Tests that touch Old Main or mission 16: 168 tests, 159 pass, 9 fail, the same nine as before the change. `tests/missions/c-loft.ts` and `tests/sim/old-main.ts` crash on their first lines before and after (they ask for areas that mission 16 no longer has), so they show nothing.
 - `quad-kit/leaks.ts`: 81 of 1.2 million rays reach the sky through joints of the roof, 187 before.
-- Lab: @@LAB@@
+- Lab: `npm run lab -- 16 --seeds 3 --minutes 3 --budget 300`, before and after. Every player that finished 16-first-day still finishes (`pacifist` fails before and after, on the Quad). Same traffic, no new kind of broken rule. One difference: `runner`, `vandal` and `driver` now also show "soldiers stacked" in the act `king`, and `pair` no longer does. Those three played the same game, on the stairs of Old Main, where two files of soldiers follow the player and happen to halt on one landing. To see whether the rooms are to blame, 20 more games each way (four players, five seeds, own count of pairs near the house): 6 games with such a pair before (16 pairs), 5 after (6 pairs). So no worse, but the fault is still in the mission: files that halt on the stairs need more distance. `trespasser` got no turn within the 300 s after the change and was played by itself: finishes, same row as before. 16-quad: its control fails before and after with the same six rules, and nobody else gets through within 60 s of computing, so 16-quad shows nothing about these rooms.
 - Not seen: the real picture. Shapes were checked with a plain-colour renderer, so light, glow, dust and dark corners are guesses.
 ## Pictures, please
 World metres. Hour 7.9, clear, 31 December, power on, sets `court` and `occupation` shown, `after` hidden, unless a row says otherwise. Rows 17 and 18: hour 9.5, `court` and `occupation` hidden, `after` shown.
@@ -40,5 +40,6 @@ World metres. Hour 7.9, clear, 31 December, power on, sets `court` and `occupati
 2. `src/sim/hero-sets.ts`, `last`: `'old-main': { after: 0 }`, so that the morning after does not show before mission 16 says so. Not tried here.
 3. Mission 16, where the class begins: hide `court` and `occupation` and show `after` in Old Main. Until then both sets show at once; that was looked after, but the king's bed and throne stay for the class.
 ## Open
+- Lab: soldiers of mission 16 halt inside each other on the stairs, before and after this work (see Tested).
 - The height check says 29.7 m against 28.1 m, and "4 panels still stand with the ground storey gone". The first and three of the four are old. The fourth, `ne.a`, is the new contractor's stair and stands for the same reason.
 - About 250 triangles are left inside. If a picture asks for more somewhere, something else has to go.
