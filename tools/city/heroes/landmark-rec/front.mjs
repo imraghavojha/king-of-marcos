@@ -62,7 +62,7 @@ export function front({ s, ring, run, clear, doorway, walls, F, W, U, B, post })
   }
   // The wall behind the arcade. Doors in the first bay, the big court gate in the fifth.
   s.gates.court = []; s.gates.front = []; s.gates.east = [];
-  const inner = run(s, 'court wall', [2.7, 34.75], [71.9, 34.75], F - 0.6, U - 0.25, 'brickTan#8a7050', 0, { build: 'brick', t: 0.3, back: 'block#d8caa9', most: 3.9, holes: [
+  const inner = run(s, 'court wall', [2.7, 34.75], [71.9, 34.75], F - 0.6, U - 0.25, 'brickTan#5c4a35', 0, { build: 'brick', t: 0.5, back: 'block#d8caa9', most: 3.9, holes: [
     { at: 3.4, w: 3.6, z: 0.6, h: 2.5, label: 'arcade doors', fill: (q, h) => doorway(q, h) },
     { at: 31.15, w: 4.8, z: 0.6, h: 3.1, edge: 0.4, label: 'court gate frame' }, { at: 63.8, w: 1.1, z: 0.6, h: 2.3, label: 'arcade exit', fill: (q, h) => doorway(q, h, { leaves: 1, glassy: false }) },
     ...[14, 21, 49].map((at) => ({ at, w: 3.2, z: 1.5, h: 1.5, fill: (q) => clear(s, q, { nx: 2 }) }))] });

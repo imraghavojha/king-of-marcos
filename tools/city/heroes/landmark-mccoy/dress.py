@@ -34,7 +34,7 @@ def tables(F, m, u, v, z, w=1.5, d=0.62, h=0.74, top="paint#756a63@0.05"):
     for s in (-1, 1): c = u + s * (w / 2 - 0.16); F.box(m, (c - 0.012, v - 0.2, z + 0.03), (c + 0.012, v + 0.2, z + h - 0.035), GREY_, "z- z+ y- y+"); F.box(m, (c - 0.03, v - d / 2 + 0.03, z), (c + 0.03, v + d / 2 - 0.03, z + 0.03), GREY_, "z- y- y+")
 def sofa(x, y, k, turn=0.0, w=1.9, cloth=None):
     C_ = cloth or PAD[k]
-    def draw(m): m.box((-w / 2, -0.42, 0.12), (w / 2, 0.42, 0.45), C_, ""); m.box((-w / 2, 0.2, 0.45), (w / 2, 0.42, 0.8), C_, "z-"); [m.box((min(o * w / 2, o * (w / 2 - 0.1)), -0.42, 0.45), (max(o * w / 2, o * (w / 2 - 0.1)), 0.2, 0.6), C_, "z-") for o in (-1, 1)]; [m.box((u - 0.03, v - 0.03, 0), (u + 0.03, v + 0.03, 0.12), DARK_, "z- z+") for u in (-w / 2 + 0.08, w / 2 - 0.08) for v in (-0.34, 0.34)]
+    def draw(m): m.box((-w / 2, -0.42, 0.12), (w / 2, 0.42, 0.45), C_, ""); m.box((-w / 2, 0.2, 0.45), (w / 2, 0.42, 0.8), C_, "z-"); [m.box((min(o * w / 2, o * (w / 2 - 0.1)), -0.42, 0.45), (max(o * w / 2, o * (w / 2 - 0.1)), 0.2, 0.6), C_, "z-") for o in (-1, 1)]; m.box((-w / 2 + 0.1, -0.32, 0), (w / 2 - 0.1, 0.32, 0.12), DARK_, "z- z+")
     solid(f"sofa.{k}.{x:.1f}.{y:.1f}", x, y, k, w, 0.8, 0.8, draw, turn)
 def plant(x, y, k, high=1.5):
     def draw(m):
@@ -112,7 +112,7 @@ SPINES = ["paint#5a1f26@0.15", "paint#2f4a3a@0.15", "paint#2c3e56@0.15", "paint#
 def shelf(name, x0, y0, x1, y1, k, high=2.1, face=(0, 1), seed=1, mat="planks#7d5b3b@0.15"):
     """A bookcase; long sets stand together, so a row is a few broad runs of one colour."""
     w = x1 - x0 if face[1] else y1 - y0; d = y1 - y0 if face[1] else x1 - x0; r = random.Random(seed); F = lab.Frame((x0 + x1) / 2, (y0 + y1) / 2, math.atan2(-face[0], face[1])); z = L[k]; rows = max(2, int(high / 0.36)); p = kit.panel(name, "parapet", "woodDoor", ((x0 + x1) / 2, (y0 + y1) / 2, z + high / 2), F.angle, 0, (w, high, d), k); m = p.mesh(None, True); b0 = -high / 2; f = d / 2
-    m.box((-w / 2, -f, b0), (w / 2, f - 0.03, high / 2), mat, "z- y-" if False else "z-"); m.box((-w / 2, f - 0.03, b0), (w / 2, f, b0 + 0.08), mat, "z- y-"); gap = (high - 0.1) / rows
+    m.box((-w / 2, -f, b0), (w / 2, f - 0.03, high / 2), mat, "z-"); m.box((-w / 2, f - 0.03, b0), (w / 2, f, b0 + 0.08), mat, "z- y-"); gap = (high - 0.1) / rows
     for i in range(rows):
         zb = b0 + 0.08 + i * gap; m.upright([(-w / 2 + 0.03, zb), (w / 2 - 0.03, zb), (w / 2 - 0.03, zb + gap - 0.03), (-w / 2 + 0.03, zb + gap - 0.03)], f - 0.028, "paint#241d18@0.2", 1); m.quad((-w / 2, f - 0.03, zb + gap - 0.03), (w / 2, f - 0.03, zb + gap - 0.03), (w / 2, f, zb + gap - 0.03), (-w / 2, f, zb + gap - 0.03), mat, (0, 0, 1)); m.upright([(-w / 2, zb + gap - 0.03), (w / 2, zb + gap - 0.03), (w / 2, zb + gap), (-w / 2, zb + gap)], f, mat, 1); u = -w / 2 + 0.05
         while u < w / 2 - 0.12:
@@ -140,7 +140,7 @@ def rack(name, x, y, k, turn=0.0, w=2.2, d=0.55, high=2.1, seed=1):
         r = random.Random(seed)
         for u in (-w / 2, w / 2 - 0.04): [m.box((u, v, 0), (u + 0.04, v + 0.04, high), GREY_, "z- z+") for v in (-d / 2, d / 2 - 0.04)]
         for j in range(4):
-            z = 0.12 + j * (high - 0.25) / 3; m.box((-w / 2, -d / 2, z), (w / 2, d / 2, z + 0.03), GREY_); u = -w / 2 + 0.1
+            z = 0.12 + j * (high - 0.25) / 3; m.box((-w / 2, -d / 2, z), (w / 2, d / 2, z + 0.03), GREY_, "x- x+"); u = -w / 2 + 0.1
             while u < w / 2 - 0.35:
                 a = r.uniform(0.25, 0.5)
                 if r.random() < 0.62: m.box((u, -d / 2 + 0.05, z + 0.03), (min(u + a, w / 2 - 0.06), d / 2 - 0.05, z + 0.03 + r.uniform(0.15, 0.4)), r.choice(("canvas#a5855a@0.2", "canvas#8b6b43@0.2", "paint#d9d4c4@0.15", "paint#4a5a66@0.2")), "z-")
@@ -160,9 +160,9 @@ for k in (1, 2, 3, 4):
         lights_(k, E, x0, x1, 7.3, None, 1000, 8.5, light=x0 in (-9.4, 4.6)); lights_(k, E, x0, x1, -5.3, None, 1000, 8.5, light=x0 in (-3.0, 12.0))
     F_ = lab.Frame(25.8, 0, HP); lights_(k, F_, -20.5, -16.5, 0, None, 900, 8.5); lights_(k, F_, -12.5, -8.5, 0, None, 900, 8.5)
     lights_(k, E, -6.5, -2.5, -7.3, None, 900, 8.5, light=k == 1); lights_(k, E, 8.0, 12.0, -7.3, None, 900, 8.5); lights_(k, E, -28.0, -23.0, -7.4, None, 800, 8.5) if k < 3 else None; lights_(k, E, -17.0, -13.5, 1.2, None, 900, 8.5); lights_(k, E, -28.5, -24.0, 1.2, None, 900, 8.5) if k < 3 else None
-    fire(k, -10.9, GN - 0.09, (0, -1)) if k > 9 else None; fire(k, 9.6 if k > 2 else 12.0 - 0.9, GN - 0.09, (0, -1)); fire(k, 8.0, GS + 0.09, (0, 1)); bins(k, 2.8, GS + 0.09, (0, 1)); b.clock(ZW + 0.09, -0.9, L[k], (1, 0), 3.0, 0.22)
-    b.cork(-2.8, GS + 0.09, L[k], (0, 1), 2.4, 1.1, seed=k); b.poster(0.2, GS + 0.09, L[k], (0, 1), (("CASE CUP", "FEBRUARY 6") if k == 1 else ("INTERNSHIPS", "SPRING 2027") if k == 2 else ("TAX CLINIC", "FREE") if k == 3 else ("RESEARCH", "SEMINAR")), ("MCCOY HALL", "ATRIUM", "BRING A TEAM OF FOUR") if k == 1 else ("BY JAN 22",)); b.poster(10.4, GS + 0.09, L[k], (0, 1), ("CLOSED",), ("UNTIL JAN 4",) if k != 1 else ("UNTIL JAN 4", "DOCK IS OPEN"), field="paint#efe9da@0.05")
-    for x, t in ((-13.0, "01"), (15.0, "20")): pass
+    fire(k, 9.6 if k > 2 else 12.0 - 0.9, GN - 0.09, (0, -1)); fire(k, 8.0, GS + 0.09, (0, 1)); bins(k, 2.8, GS + 0.09, (0, 1)); b.clock(ZW + 0.09, -0.9, L[k], (1, 0), 3.0, 0.22)
+    b.cork(-2.8, GS + 0.09, L[k], (0, 1), 2.4, 1.1, seed=k); b.poster(0.2, GS + 0.09, L[k], (0, 1), (("CASE CUP", "FEBRUARY 6") if k == 1 else ("INTERNSHIPS", "SPRING 2027") if k == 2 else ("TAX CLINIC", "FREE") if k == 3 else ("RESEARCH", "SEMINAR")), ("MCCOY HALL", "ATRIUM", "BRING A TEAM OF FOUR") if k == 1 else ("BY JAN 22",))
+    if k < 3: b.poster(10.4, GS + 0.09, L[k], (0, 1), ("CLOSED",), ("UNTIL JAN 4",) if k != 1 else ("UNTIL JAN 4", "DOCK IS OPEN"), field="paint#efe9da@0.05")
     # Lift doors: two cars, steel, a lamp over each.
     f_ = (1, 0); lx = 21.4 + 0.09
     for i, y in enumerate((-5.0, -2.6)):
@@ -208,9 +208,9 @@ for x in (21.4, 24.2):  # cups behind glass
 counter("lobby.desk", 23.6, 7.0, 27.6, 7.9, 1, lambda m, w, d, t: (monitor(E, m, -0.9, 0.0, t, math.pi, on=True), m.box((0.6, -0.2, t), (0.95, 0.1, t + 0.05), "paint#e6e2d6@0.1", "z-"), m.lathe([(0.05, 0), (0.06, 0.12), (0.03, 0.16)], (1.5, 0, t), "paint#6a1a22@0.1", 7)), top="granite#4a4a4a@0.1", body="planks#7b583c@0.1", hh=1.08); swivel(E, on(25.4, 6.3, 1), 25.4, 6.3, Z, math.pi + 0.3); swivel(E, on(26.8, 6.2, 1), 26.8, 6.2, Z, math.pi - 0.5)
 def board_(m):
     m.box((-0.75, -0.07, 0), (0.75, 0.07, 2.1), "paint#5a1f26@0.1", "z-")
-    for o in (1,): r = (-o, 0, 0); m.text("MCCOY HALL", (0, 0.072 * o, 1.85), 0.14, "paint#eee8da@0.05", 0.003 * o, right=r, fit=1.3, font="serif"); [m.text(t, (0, 0.072 * o, 1.52 - i * 0.24), 0.075, "paint#eee8da@0.05", 0.003 * o, right=r, fit=1.35) for i, t in enumerate(("1 COMMON ROOM  PRINT SHOP", "2 TRADING ROOM  HALL 1  COFFEE", "3 TEAM ROOMS  TERRACE", "4 HALL 2  READING ROOM", "5 FACULTY  BOARD ROOM"))]
+    for o in (1,): r = (-o, 0, 0); m.text("MCCOY HALL", (0, 0.072 * o, 1.85), 0.14, "paint#eee8da@0.05", 0.003 * o, right=r, fit=1.3, font="serif"); [m.text(t, (0, 0.072 * o, 1.52 - i * 0.24), 0.075, "paint#eee8da@0.05", 0.003 * o, right=r, fit=1.35) for i, t in enumerate(("1 COMMON ROOM", "2 TRADING ROOM", "3 TEAM ROOMS", "4 HALL 2", "5 FACULTY"))]
 solid("directory", 22.0, 6.4, 1, 1.5, 0.14, 2.1, board_, -0.35, "metalSheet")
-sofa(31.4, 11.6, 1, math.pi, 2.2); sofa(31.4, 8.8, 1, 0, 2.2); low_table(31.4, 10.2, 1, 1.2, 0.7); plant(33.0, 12.8, 1, 2.0); plant(20.0, 12.9, 1, 2.0); bins(1, 29.6, RY - 0.15, (0, -1)) if False else None
+sofa(31.4, 11.6, 1, math.pi, 2.2); sofa(31.4, 8.8, 1, 0, 2.2); low_table(31.4, 10.2, 1, 1.2, 0.7); plant(33.0, 12.8, 1, 2.0); plant(20.0, 12.9, 1, 2.0);
 for x, y in ((23.0, 9.8), (30.4, 9.8), (26.6, 11.8), (26.6, 6.6)):  # four big plain drums of light, hung in the high lobby
     m = b.above(x, y, L[2] + 0.5); zz = L[3] - 0.3; m.tube((x, y, zz - 1.4), (x, y, zz), 0.012, STEEL, 4, caps=False); m.lathe([(0.75, zz - 1.8), (0.75, zz - 1.35)], (x, y, 0), "paint#f3e3c2@0.05!0.35", 18); m.face([(x + 0.74 * math.cos(-j * math.pi / 9), y + 0.74 * math.sin(-j * math.pi / 9), zz - 1.78) for j in range(18)], "paint#fff1d4@0!0.8", (0, 0, -1)); m.face([(x + 0.74 * math.cos(j * math.pi / 9), y + 0.74 * math.sin(j * math.pi / 9), zz - 1.36) for j in range(18)], "paint#e9dcc0@0.05", (0, 0, 1)); kit.light((x, y, zz - 2.2), "#ffe9c4", 2100, 13, "lobby")
 def bar(m, w, d, t):  # till, glass box of cakes, cups
@@ -227,7 +227,7 @@ kit.light((31.2, -1.2, Z + 2.2), "#ffd9a0", 900, 8, "lobby"); kit.light((35.6, 2
 
 # ---- The trading room, two storeys high: rows of desks before a wall of screens, a band of running prices round it.
 T = lab.Frame(0, 0, -HP); TICK = ("SPRG 12.40 UP 0.18   RIVR 88.02 OFF 1.15   WELL 7.75 UP 0.05   LIME 31.10 OFF 0.40", "KING 100.00 UP 100.00   KING 100.00 UP 100.00   KING 100.00")
-for i, x in enumerate((-4.4, -1.6, 1.2, 4.0, 6.8)):
+for i, x in enumerate((-1.6, 1.2, 4.0, 6.8)):
     for j, y in enumerate((12.0, 15.2)):
         def stuff(m, w, d, t, i=i, j=j):
             for q in range(3):
@@ -262,7 +262,7 @@ HF = lab.Frame(0, 0, -HP)  # u = -y, v = x
 for r, (x0, x1, z) in enumerate(HROW):
     for y0, y1 in ((HY0 + 1.25, 14.7), (16.5, HY1 - 1.25)):
         m = b.on((x0 + x1) / 2, (y0 + y1) / 2, z); m.box((x0 + 0.02, y0, z + 0.68), (x0 + 0.34, y1, z + 0.72), OAKTOP); m.box((x0 + 0.04, y0, z + 0.05), (x0 + 0.07, y1, z + 0.68), "planks#7b583c@0.1", "z- z+"); n = round((y1 - y0) / 0.62)
-        if r % 2 == 0 or True: [hallseat(HF, m, -(y0 + (y1 - y0) * (i + 0.5) / n), x1 - 0.2, z, rnd.random() < 0.8) for i in range(n) if rnd.random() > 0.03]
+        [hallseat(HF, m, -(y0 + (y1 - y0) * (i + 0.5) / n), x1 - 0.2, z, rnd.random() < 0.8) for i in range(n) if rnd.random() > 0.06]
 Z0 = L[0]; m = on(-29.5, 15, 0); wx_ = X0 + 0.42
 wallq(0, wx_, 15.6, (1, 0), -7.0, 7.0, 0.1, 2.9, "planks#8a6444@0.08", 0.01); [wallq(0, wx_, 15.6 + d, (1, 0), -1.9, 1.9, 0.95, 2.35, "paint#24382f@0.1", 0.03) for d in (-4.4, 0.0, 4.4)]
 wallq(0, wx_, 15.6, (1, 0), -2.5, 2.5, 3.0, 5.6, "paint#f1f1ec@0.03", 0.05); wallq(0, wx_, 15.6, (1, 0), -2.55, 2.55, 5.6, 5.72, DARK_, 0.08)
@@ -302,7 +302,7 @@ for x0, x1 in ((-30.6, -22.1), (-21.9, -12.7)):
     for y0, y1, w in ((2.7, 8.1, 1), (-6.1, -0.3, -1)):
         py(f"team.{c:.0f}.{w}", 2, c, y0 + (0.02 if w > 0 else 0), y1, thick=0.12)
         for i, (a, e) in enumerate(((x0, c), (c, x1))): mx = (a + e) / 2; sx = mx + (-1.25 if w < 0 and i == 0 and c < -25 else 1.2 if w > 0 and i and c < -25 else 0); meeting(mx, (y0 + y1) / 2 + 0.4 * w, 2, 2.2, 1.1, 3); yy = y1 - 0.0 if w > 0 else y0; yy = GN - 0.09 if w > 0 else GS + 0.09; screen(2, sx, yy, (0, -w), 1.55, 0.9, 1.1, (i + int(c)) % 3 == 0) if i or w < 0 else whiteboard(E, on(mx, yy - 0.5 * w, 2), mx - 1.4, mx + 1.4, yy, Z, -w); lights_(2, E, a + 0.7, e - 0.7, (y0 + y1) / 2, None, 850, 7)
-for i, x in enumerate((-28.5, -24.2, -19.6, -15.0)): words(2, x, 2.6 - 0.09, (0, -1), 0, 2.7, f"TEAM {i + 1}", 0.13, "paint#ece6d8@0.05", 0.09, 1.2); words(2, x, -0.2 + 0.09, (0, 1), 0, 2.7, f"TEAM {i + 5}", 0.13, "paint#ece6d8@0.05", 0.09, 1.2)
+for i, x in enumerate((-28.5, -24.2, -19.6, -15.0)): words(2, x, 2.6 - 0.09, (0, -1), 0, 3.35, f"TEAM {i + 1}", 0.13, "paint#ece6d8@0.05", 0.09, 1.2); words(2, x, -0.2 + 0.09, (0, 1), 0, 3.35, f"TEAM {i + 5}", 0.13, "paint#ece6d8@0.05", 0.09, 1.2)
 classroom((-30.6, 8.4, -22.2, 22.6), 2, "y+", rows=6, banks=2, seats=1); classroom((-21.8, 8.4, -13.2, 22.6), 2, "y+", rows=6, banks=2, seats=1)
 for x, y in ((-10.6, 12.4), (-10.6, 15.6), (-10.6, 21.0)): round_table(E, on(x, y, 2), x, y, Z, 0.55, OAKTOP, 4)
 lights_(2, E, -12, -9.4, 12.4); lights_(2, E, -12, -9.4, 19.0); plant(-9.4, 22.0, 2)
@@ -388,9 +388,8 @@ def suits(m, n=16): m.tube((-1.1, 0, 1.6), (1.1, 0, 1.6), 0.018, STEEL, 6); [m.b
 meeting(-17.6, -3.2, 0, 3.0, 1.1, 3); shelf("tutor.books", -22.4, -3.6, -22.06, -0.8, 0, 2.0, (1, 0), 5); lights_(0, E, -20, -15, -3.2, None, 1100, 9); lights_(0, E, -20, -15, 5.0, None, 1100, 9); lights_(0, E, -20, -15, 1.0, None, 700, 8)
 b.cork(X0 + 5.0, GN - 0.15, Z, (0, -1), 2.4, 1.1, seed=5); lights_(0, E, -29.5, -24.5, 1.0, None, 1100, 10); lights_(0, E, -29.5, -24.5, 5.4, None, 700, 8); lockers("lock.c", -27.2, -23.4, GS + 0.35, 0, 1); s_b = [(-24.4, 4.0), (-24.4, -2.4)]
 for x, y in s_b: on(x, y, 0).box((x - 0.2, y - 0.9, Z + 0.42), (x + 0.2, y + 0.9, Z + 0.47), OAKTOP); [on(x, y, 0).box((x - 0.16, y + o * 0.7 - 0.03, Z), (x + 0.16, y + o * 0.7 + 0.03, Z + 0.42), DARK_, "z- z+") for o in (-1, 1)]
-wallq(0, X0 + 0.11, -0.4, (1, 0), 0.0, 0.0, 0, 0.01, WHITE_) if False else None
 # Plant room: boilers, pumps, switchgear.
-def boiler(m): m.tube((-1.0, 0, 0.95), (1.0, 0, 0.95), 0.75, "paint#6f8791@0.3", 14); m.box((-0.9, -0.5, 0), (0.9, 0.5, 0.35), DARK_, "z-"); m.lathe([(0.55, 0)], (0, 0, 0), DARK_, 4) if False else None; m.box((1.0, -0.3, 0.7), (1.2, 0.3, 1.2), "paint#a8322b@0.2"); m.tube((-0.4, 0, 1.6), (-0.4, 0, CT - Z), 0.16, "steel#a9acae@0.2", 10, caps=False); m.tube((0.5, 0.3, 1.5), (0.5, 0.3, CT - Z), 0.07, "paint#a8322b@0.2", 8, caps=False)
+def boiler(m): m.tube((-1.0, 0, 0.95), (1.0, 0, 0.95), 0.75, "paint#6f8791@0.3", 14); m.box((-0.9, -0.5, 0), (0.9, 0.5, 0.35), DARK_, "z-"); m.box((1.0, -0.3, 0.7), (1.2, 0.3, 1.2), "paint#a8322b@0.2"); m.tube((-0.4, 0, 1.6), (-0.4, 0, CT - Z), 0.16, "steel#a9acae@0.2", 10, caps=False); m.tube((0.5, 0.3, 1.5), (0.5, 0.3, CT - Z), 0.07, "paint#a8322b@0.2", 8, caps=False)
 [solid(f"boiler.{i}", 5.0, y, 0, 2.3, 1.5, 1.7, boiler, 0, "metalSheet") for i, y in enumerate((-4.6, -2.2, 0.2))]
 def gear(m): m.box((-1.6, -0.3, 0), (1.6, 0.3, 2.1), "paint#8f9698@0.2", "z-"); [m.upright([(-1.56 + i * 0.64, 0.1), (-0.96 + i * 0.64, 0.1), (-0.96 + i * 0.64, 2.0), (-1.56 + i * 0.64, 2.0)], 0.304, "paint#a4abad@0.2", 1) for i in range(5)]; [m.box((-1.35 + i * 0.64, 0.304, 1.5), (-1.15 + i * 0.64, 0.32, 1.65), ("paint#5fe07a@0!0.8", "paint#e0a030@0!0.8")[i == 3], "y-") for i in range(5)]
 solid("gear.a", 11.0, GS + 0.55, 0, 3.2, 0.6, 2.1, gear, 0, "metalSheet"); solid("gear.b", 14.6 - 0.1, GS + 0.55, 0, 2.4, 0.6, 2.1, lambda m: m.box((-1.2, -0.3, 0), (1.2, 0.3, 2.1), "paint#8f9698@0.2", "z-"), 0, "metalSheet")
@@ -406,6 +405,12 @@ def crate(m, hh=1.2, w=1.1): m.box((-w / 2, -w / 2, 0), (w / 2, w / 2, 0.12), "l
 m = on(-26.4, -13.0, 0); m.box((-26.9, -13.2, Z + 0.05), (-25.7, -13.0, Z + 0.12), "paint#c0502a@0.3"); m.box((-26.9, -12.6, Z + 0.05), (-25.7, -12.4, Z + 0.12), "paint#c0502a@0.3"); m.box((-25.7, -13.1, Z + 0.08), (-25.4, -12.5, Z + 0.4), "paint#c0502a@0.3"); m.beam((-25.5, -12.8, Z + 0.4), (-25.1, -12.8, Z + 1.2), 0.04, 0.04, DARK_, up=(0, 1, 0)); [m.box((X0 + 0.8, y - 0.06, Z + 0.003), (-22.0, y + 0.06, Z + 0.006), "paint#d8b52f@0.4", "z- x- x+ y- y+") for y in (-14.2, -19.2)]; [lights_(0, E, -29, -22, v, None, 1300, 11) for v in (-11.4, -17.4)]
 [on(-10.4, y, 0).box((-10.75, y - 0.25, Z + 0.02 + j * 0.13), (-10.3, y + 0.25, Z + 0.1 + j * 0.13), ("paint#50565c@0.1", PAD[1])[j % 2], "z-") for y in (18.4, 19.2, 20.0, 20.8) for j in range(8)]; rack("av", -9.4, 11.4, 0, HP, 2.2, 0.5, 2.0, 50); lights_(0, lab.Frame(-10.4, 0, HP), 11, 16, 0, None, 700, 9); lights_(0, lab.Frame(12.4, 0, HP), 9, 11.6, 0, None, 600, 7)
 
+# The edge of the roof round the skylight, between the ceiling of level 5 and the foot of the clerestory.
+for (x0, y0), (x1, y1), out in (((SKY[0], SKY[1]), (SKY[2], SKY[1]), (0, 1)), ((SKY[0], SKY[3]), (SKY[2], SKY[3]), (0, -1)), ((SKY[0], SKY[1]), (SKY[0], SKY[3]), (1, 0)), ((SKY[2], SKY[1]), (SKY[2], SKY[3]), (-1, 0))):
+    n = max(1, round(math.dist((x0, y0), (x1, y1)) / 6))
+    for i in range(n):
+        p_, q_ = [(x0 + (x1 - x0) * v + out[0] * 0.01, y0 + (y1 - y0) * v + out[1] * 0.01) for v in (i / n, (i + 1) / n)]; m = under((p_[0] + q_[0]) / 2 - out[0] * 0.5, (p_[1] + q_[1]) / 2 - out[1] * 0.5, TOP).mesh((0, 0, 0), True); a, c = [(v[0] + out[0] * 0.36, v[1] + out[1] * 0.36) for v in (p_, q_)]
+        m.quad((*p_, TOP - 0.33), (*q_, TOP - 0.33), (*q_, TOP), (*p_, TOP), WALL, (*out, 0)); m.quad((*p_, TOP - 0.005), (*q_, TOP - 0.005), (*c, TOP - 0.005), (*a, TOP - 0.005), WALL, (0, 0, -1))
 # ---- Roof rooms.
 k = 5; Z = TOP; L5 = L + [TOP]
 def ontop(x, y): return b.on(x, y, TOP)

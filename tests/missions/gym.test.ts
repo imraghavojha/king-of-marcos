@@ -54,11 +54,9 @@ test('somebody who stands in its way is run over, but not ground to dust', () =>
   use(g, 'gateFront');
   use(g, 'alarm');
   run(g, 2.2, TRACK);
-  const p = g.s.players[0];
-  p.position = [-1111.3, 21.09, 45.1];
-  run(g, 0.1);
+  // In the middle of the front doors until the first one has got him.
   let low = 100;
-  for (let i = 0; i < 300; i++) { p.position = [-1111.3, 21.09, 45.1]; p.velocity = [0, 0, 0]; run(g, 1 / 30); low = Math.min(low, p.health); if (i > 150 && low < 100) break; }
+  for (let i = 0; i < 480 && low === 100; i++) { run(g, 1 / 30, [-1111.3, 21.09, 45.1]); low = g.s.players[0].health; }
   assert.ok(low < 100 && low > 20, String(low));
 });
 test('horses never jump and always leave', () => {
@@ -90,6 +88,13 @@ test('the line waits until somebody is on the grass, and then it comes', () => {
   const events = run(g, 4, areas.centre.center);
   assert.equal(said(events, 'line/horn'), 1);
   assert.equal(said(events, 'line/charge'), 1);
+});
+test('whoever gets to where they stood has the line behind him', () => {
+  const g = start();
+  run(g, 1, areas.near.center);
+  run(g, 5, areas.centre.center);
+  run(g, 9, areas.far.center);
+  assert.equal(act(g), 'officers');
 });
 test('the banner falls once, and only then is Holland the way home', () => {
   const g = start();

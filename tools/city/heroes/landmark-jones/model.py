@@ -51,7 +51,7 @@ def inside_of(p, ring):
 
 
 # The hill is cut in three places: the lower storey, the room at the far end and the terrace before it.
-CUTS = [([(XW + 0.5, YC + 0.4), (XS - 0.4, YC + 0.4), (XS - 0.4, YS - 0.5), (XW + 0.5, YS - 0.5)], L - 0.2), ([A(24, 0.3), A(UE - 0.4, 0.3), A(UE - 0.4, VD - 1), A(24, VD - 1)], 0.9), ([A(20, -7.9), A(55.6, -7.9), A(55.6, 0.4), A(20, 0.4)], 1.1), ([A(13.5, -15.2), A(23, -15.2), A(23, -7.5), A(13.5, -7.5)], 1.65)]
+CUTS = [([(XW + 0.5, YC + 0.4), (XS - 0.4, YC + 0.4), (XS - 0.4, YS - 0.5), (XW + 0.5, YS - 0.5)], L - 0.2), ([A(24, 0.3), A(UE - 0.4, 0.3), A(UE - 0.4, VD - 1), A(24, VD - 1)], 0.9), ([A(22.8, -9.0), A(56.2, -9.0), A(56.2, 0.4), A(22.8, 0.4)], 1.1), ([A(13.5, -15.2), A(23, -15.2), A(23, -7.5), A(13.5, -7.5)], 1.65)]
 
 
 def land(x, y):
@@ -115,7 +115,7 @@ def quad4(name, u0, v0, u1, v1, z, t, build, st, over, under, step=(4.6, 4.6), e
 
 CEIL = "ceilingTile#e6e4dc@0.08"; roofs_ = dict(kind="roof", inside=False)
 P_("rk", [(XW + 0.05, YN + 0.05), (XE - 0.05, YS - 0.05)], R, 0.3, "steelDeck", 2, WHITE, CEIL, kind="roof", shown=True)
-P_("rw", [(-1.05, YN + 0.05), A(0.05, 0.05), A(5.44, VD - 0.05), (XE - 0.05, YN + 0.05)], R, 0.3, "steelDeck", 2, WHITE, CEIL, kind="roof", shown=True)
+P_("rw", [(-1.05, YN + 0.05), A(0.05, 0.05), A(5.44, 0.05), A(5.44, VD - 0.05), (XE - 0.05, YN + 0.05)], R, 0.3, "steelDeck", 2, WHITE, CEIL, kind="roof", shown=True)
 rf = lambda n, *q, **m: quad4(n, *q, R, 0.3, "steelDeck", 2, WHITE, "planks#a5764a@0.12", **roofs_, **m)
 rf("ra", 5.44, 0.05, UM - 0.05, RV0); rf("rb", 5.44, RV0, RU0, VD - 0.05, step=(4.6, 5.5)); rf("rc", RU0, RV1, RU1, VD - 0.05); rf("rd", RU1, RV0, UM - 0.05, VD - 0.05, step=(4.3, 5.5))
 
@@ -188,4 +188,10 @@ outside.build(globals())
 if "--bare" not in sys.argv:
     import dress
     dress.build(globals())
+# The flat roof and the floor over the yard rest on the columns of their row: one gone is carried by the next, a whole row is not.
+for fam, col, js in (("rk.", "ck", (0, 1, 2)), ("k.", "cl", (1, 2))):
+    for p in [p for p in kit.panels if p.name.startswith(fam)]:
+        x, y = p.center[:2]; j = min(js, key=lambda q: abs(COLY[q] - y)); n = sum(c < XS for c in COLX) if col == "cl" else len(COLX); p.props["supports"] = ",".join(f"{col}{i}{j}" for i in sorted(range(n), key=lambda i: abs(COLX[i] - x))[:2])
+P.sills(h, main, low)
+P.far_away(h, main, low, CV)
 h.finish()

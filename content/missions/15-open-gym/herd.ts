@@ -52,6 +52,9 @@ export function horse(k: number, way: Way, t: number): { at: Vec3; yaw: number; 
   if (run <= 0) return { ...home, speed: 0 };
   const join = 1.5 + far * 0.05, d = run < join ? 0 : (run - join) * PACE * (0.94 + noise(k, 6) * 0.12), p = along(WAY[way], d);
   if (p.end) return null;
+  // Round a corner, not over it.
+  const a = along(WAY[way], Math.max(0, d - 2.4)).at, b = along(WAY[way], d + 2.4).at;
+  p.yaw = Math.atan2(a[0] - b[0], a[2] - b[2]);
   // Four metres wide through a door, twelve over a field.
   const wide = d < 46 ? 1.35 : Math.min(6, 1.35 + (d - 46) * 0.07), side = (noise(k, 7) - 0.5) * 2 * wide, at: Vec3 = [p.at[0] + Math.cos(p.yaw) * side, p.at[1], p.at[2] - Math.sin(p.yaw) * side];
   if (run >= join) return { at, yaw: p.yaw, speed: PACE };

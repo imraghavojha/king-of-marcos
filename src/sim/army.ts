@@ -19,6 +19,8 @@ import { called, phoneTick } from './phone.ts';
 import { aside } from './truck.ts';
 import { hauling, hookTick } from './hook.ts';
 import { behind, CRY, crowdIn, crowdTick, guardOf, knock, pressing, rules, station, unstack, unstackPosed } from './pressure.ts';
+import { apart, clinging, hurl, mayHurl, slabTick } from './slabs.ts';
+import { herdTick } from './herd.ts';
 import { witsTick } from './wits.ts';
 import { squadMove, weave } from './squad.ts';
 import { wallTick } from './walls.ts';
@@ -231,7 +233,7 @@ function select(g: Game) {
     if (v.pose[i] || a.diver[i] === 2) {
       if ((s.time + i) % 4 === 0) {
         v.phase[i] = (v.phase[i] + 0.08) % 1;
-        if (v.pose[i] === 7 && s.players.length) runFrom(g, i);
+        if (v.pose[i] === 7 && !a.herd[i] && s.players.length) runFrom(g, i);
       }
       continue;
     }
@@ -281,7 +283,7 @@ function select(g: Game) {
     c.bins[bin]++;
     if (a.wind[i]) {
       const k = g.playerIndex(a.target[i]);
-      if (k >= 0) (range(g, i) >= 8 ? c.arrows : c.attacks)[k]++;
+      if (k >= 0) (range(g, i) >= 8 || a.hurl[i] ? c.arrows : c.attacks)[k]++;
     }
   }
   let sum = 0;
@@ -313,6 +315,7 @@ function strike(g: Game, i: number, p: PlayerState) {
     dx = a.aimX[i] - x,
     dz = a.aimZ[i] - z;
   const d = Math.sqrt(dx * dx + dz * dz);
+  if (a.hurl[i]) return hurl(g, i, o);
   if (u >= U.pavise && specialStrike(g, i, p, o)) return;
   if (e === 1 || e === 2 || range(g, i) >= 8) {
     const arc = u === U.longbowman || e === 1 || u === U.firePot;
@@ -382,6 +385,7 @@ export function armyTick(g: Game) {
     c = g.crowd,
     w = g.world;
   witsTick(g);
+  herdTick(g);
   nerveTick(g);
   if (g.s.lures.length) lureTick(g);
   if (g.s.phones.length) phoneTick(g);
@@ -391,6 +395,7 @@ export function armyTick(g: Game) {
   frontTick(g);
   wallTick(g);
   waysTick(g);
+  slabTick(g);
   c.probes = 0;
   c.replanned = false;
   const flat = !w.ground && !w.boxes.length && !s.vehicles.length && !w.lot;
@@ -569,6 +574,7 @@ export function armyTick(g: Game) {
     if (a.call[i] && called(g, i)) continue;
     if (a.hold[i] && standing(g, i, d)) continue;
     if (a.pressKind[i] && pressing(g, i)) continue;
+    if (a.cling[i] && clinging(g, i, k, p, d)) continue;
     if ((u === U.drummer || u === U.bearer || u === U.priest || u === U.sergeant) && (s.time + i) % 30 === 0)
       rally(g, i);
     const watching = s.duel?.accepted && s.duel.soldier !== i + 1;
@@ -591,7 +597,7 @@ export function armyTick(g: Game) {
     }
     const r = range(g, i),
       ranged = r >= 8;
-    const prep = e ? (e <= 2 ? 54 : 32) : wind[u];
+    const prep = a.hurl[i] && a.wind[i] ? 26 : e ? (e <= 2 ? 54 : 32) : wind[u];
     if (watching) a.wind[i] = 0;
     if (a.wind[i]) {
       // Behind a player's back he cries out first, and only then draws back his arm.
@@ -691,6 +697,7 @@ export function armyTick(g: Game) {
       if (regroup && ranged && s.director.recovering >= 2)
         s.director.nextVolley = s.time + Math.min(450, s.director.recovering * 150);
       const cry = !ranged && !e && u !== U.cavalry && behind(p, x, z);
+      a.hurl[i] = 0;
       a.wind[i] = a.windup[i] = cry ? prep + CRY : prep;
       if (!ranged) guard.strike = s.time + Math.round(rule.gap * (s.squads[p.id]?.rush ? 0.5 : 1 - 0.35 * leanOf(k)));
       else if (!e) guard.shot = s.time + Math.round(rule.shots * (1 - 0.3 * leanOf(k) - 0.25 * campOf(k)));
@@ -725,6 +732,15 @@ export function armyTick(g: Game) {
       if (u === U.lantern || u === U.siphoneer) b.anim[i] = A.operate;
       if (cry) b.anim[i] = A.cheer;
       b.phase[i] = 0;
+      continue;
+    }
+    if (a.cling[i]) continue;
+    if (!ranged && !e && !panic && !watching && apart(g, i, k)) {
+      // Air between them. He throws what he has, shakes his shield, and waits for the ground to do something.
+      if (mayHurl(g, i, k, p, d)) continue;
+      b.yaw[i] = Math.atan2(x - q[0], z - q[2]);
+      b.anim[i] = (s.time + b.look[i] * 13) % 170 < 40 ? A.cheer : b.shield[i] ? A.shieldWall : A.brace;
+      b.phase[i] = (b.phase[i] + 0.025) % 1;
       continue;
     }
     const shield = b.shield[i] !== 0,

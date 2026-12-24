@@ -68,7 +68,8 @@ export class Plumes {
     this.mesh=new T.InstancedMesh(geo,mat,capacity);
     this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     this.mesh.frustumCulled=this.mesh.visible=false;
-    this.mesh.renderOrder=20;
+    // Behind the explosion it comes from.
+    this.mesh.renderOrder=17;
     ctx.scene.add(this.mesh);
   }
   spawn(pos:Vec3,size:number,life:number,tint:number,heat:number,seed:number,wind=.36,start=0) {
