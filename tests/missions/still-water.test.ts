@@ -986,3 +986,23 @@ test('a lamp that stays dark: nobody comes, and he finds the shore in the end', 
   assert.ok(!said(e, 'call/lands') && said(e, 'call/home') && act(g) === 'lamp');
   assert.ok(g.s.counters['call/home'] - g.s.counters.call > 5 * ROUND * 30, 'it did not matter');
 });
+test('whoever goes in beside the walk: the arrow leads to steps, and one gets up them', () => {
+  for (const s of [18, 28, 44, 50, 66]) for (const side of [-2.4, 2.4]) {
+    const g = from('reeds'), p = g.s.players[0];
+    p.position = walk(s, side, LAKE - 1.24).at;
+    let climbed = false;
+    run(g, 0.4, {});
+    const first = shown(g).objective!.target!;
+    assert.ok(p.swimming && along(first).s > s - 4 && along(first).s < s + 32, `${s}/${side}: ${along(first).s.toFixed(0)}`);
+    // Along the walk to where they begin, and then up.
+    for (let k = 0; k < 150 && !climbed; k++) {
+      const t = shown(g).objective!.target!, w = along(p.position), q = along(t), of = flat(t, walk(q.s, 1.4).at) < flat(t, walk(q.s, -1.4).at) ? 2.6 : -2.6;
+      const to = Math.abs(w.s - q.s) > 6 ? walk(w.s + Math.sign(q.s - w.s) * 4, of, LAKE).at : t;
+      run(g, 0.2, { look: to, forward: 1 });
+      climbed = !p.swimming && p.position[1] > LAKE - 0.2;
+    }
+    assert.ok(climbed, `${s}/${side}: at ${along(p.position).s.toFixed(1)}`);
+    run(g, 0.3, {});
+    assert.ok(flat(shown(g).objective!.target!, areas.landing.center) < 0.5, 'on the planks it points to the bank again');
+  }
+});

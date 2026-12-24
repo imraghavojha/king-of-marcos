@@ -145,6 +145,17 @@ export function breaks(c: C) {
 /** The last bank: somebody stands on it, and nothing moves any more. */
 export const across = (c: C) => c.inside('landing') && (c.counters['walk/last'] === undefined || over(c));
 
+/** Where the arrow points. Whoever has gone in sees the next steps out of the water, and not a bank behind eighty metres of reeds. */
+export function wayWalk(c: C, end: Vec3): Vec3 {
+  const all = up(c), wet = all.map((p) => along(p.position)).filter((w, i) => all[i].swimming && !all[i].stunt && w.off < 9 && w.s < LAST);
+  if (!all.length || wet.length < all.length || front(c) >= 0) return end;
+  const last = all.reduce((a, b) => (along(a.position).s < along(b.position).s ? a : b)), s = along(last.position).s, next = STEPS.find(([at]) => at > s - 3);
+  if (!next) return end;
+  // First to the lowest step, then up them: from the side nobody gets onto the middle ones.
+  const spot = (m: number, y: number) => walk(next[0] + m, next[1] * (WIDE + 0.45), LAKE + y).at, foot = spot(-0.5, -0.6);
+  return flat(last.position, foot) < 1.3 || (s > next[0] && flat(last.position, spot(s - next[0], 0)) < 0.7) ? spot(3.4, 0.5) : foot;
+}
+
 // ---- The one who comes with them
 const BENCH: Vec3 = [596, 0, -158];
 /** She walks two steps behind whoever is in front, and stays on the bank when they go for the lamp. */
@@ -156,7 +167,7 @@ export function swimmer(c: C) {
   const { world } = host(c);
   if (k['she/s'] === undefined) { k['she/s'] = 0; k['she/x'] = walk(0).at[0]; k['she/z'] = walk(0).at[2]; }
   let to: Vec3, pace = 4.6;
-  if (c.id === 'far' || c.id === 'ride' || c.id === 'lamp' || c.inside('landing')) { k['she/s'] = Math.min(LONG, k['she/s'] + pace / 30); to = k['she/s'] < LONG - 0.1 ? walk(k['she/s']).at : BENCH; }
+  if (c.id === 'far' || c.id === 'ride' || c.id === 'call' || c.id === 'lamp' || c.inside('landing')) { k['she/s'] = Math.min(LONG, k['she/s'] + pace / 30); to = k['she/s'] < LONG - 0.1 ? walk(k['she/s']).at : BENCH; }
   else { const s = along(lead.position), goal = s.off < 6 ? Math.max(0, s.s - 1.9) : 0, d = goal - k['she/s']; pace = Math.abs(d) > 4 ? 6 : 4; k['she/s'] += Math.sign(d) * Math.min(Math.abs(d), pace / 30); to = walk(k['she/s'], 0.35).at; }
   const d = Math.hypot(to[0] - k['she/x'], to[2] - k['she/z']), u = Math.min(1, (pace * 1.15) / 30 / Math.max(d, 1e-6));
   k['she/x'] += (to[0] - k['she/x']) * u; k['she/z'] += (to[2] - k['she/z']) * u;

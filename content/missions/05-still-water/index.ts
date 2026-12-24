@@ -8,7 +8,7 @@ import { boards, door, keepers, knock, open, watches, wayDoor } from './choir.ts
 import { breaths, forgotten, knocks, over, wayDown } from './house.ts';
 import { call, isIn, ROAD, told } from './call.ts';
 import { asksUs, home, LEVER, rides, wants, wayUp } from './cable.ts';
-import { across, breaks, reedmen, rotten, strings, swimmer } from './walk.ts';
+import { across, breaks, reedmen, rotten, strings, swimmer, wayWalk } from './walk.ts';
 import { bandstand, big, building, course, wayOut } from './room.ts';
 import { cloakroom, wears, coat, CRUMBS, cups, CUP, disguise, emptied, flock, GRASS, GUEST, lesson, LINE, POOL, RACK, RING, BOTTLES, SHUTTER, skipper, sounding, TEACHER, ticket, turtles, WAITER, WAY } from './life.ts';
 import { lines } from './lines.ts';
@@ -252,7 +252,7 @@ export default {
       goal: 'Over the water',
       region: ['walk'],
       enter: 'done',
-      beacon: 'landing',
+      beacon: (c) => wayWalk(c, areas.landing.center),
       quiet: true,
       arrive: [cue('sky/closes'), cue('walk/begins'), { reward: 'heal', at: walk(1).at }, { checkpoint: true }],
       beats: [
