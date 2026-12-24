@@ -6,7 +6,7 @@ import { wound } from '../../../src/sim/combat.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { settle } from '../06-home-court/solid.ts';
 import { pose } from '../../../src/sim/roles.ts';
-import { MEN } from './bed.ts';
+import { LANE, MEN, PACE } from './bed.ts';
 import { along, areas, bays, CROSSING, DAM, down, FULL, PIN, wedges } from './places.ts';
 import { RIDE } from './course.ts';
 import { lines } from './lines.ts';
@@ -145,14 +145,21 @@ function release(c: C) {
     if (at > s || at < s - 60) continue;
     const way = down(at);
     if (off > way.half + 1.5) continue;
-    if (at > was - 0.6 && i % 5 < 3) { wound(g, i, 9999, [way.dx * 7, 3.4, way.dz * 7], 'fall'); continue; }
+    // Of those nobody sees from near, fewer come up again. The rest would only be bytes on the wire.
+    const seen = g.s.players.some((p) => Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < 38);
+    if (at > was - 0.6 && i % 5 < (seen ? 3 : 4)) { wound(g, i, 9999, [way.dx * 7, 3.4, way.dz * 7], 'fall'); continue; }
     // The others go with it: arms, a shield, gone, there again.
     if (v.pose[i] !== 8) pose(g, i, 'patrol');
     a.passive[i] = 1;
-    const on = Math.min(at + (RIDE - 0.8 + (i % 4) * 0.4) / 30, CROSSING + 60), to = down(on), side = 0.03 * Math.sin(i * 5 + c.tick * 0.06);
-    v.x[i] += to.x - way.x + side * way.dz;
-    v.z[i] += to.z - way.z - side * way.dx;
-    if (i < MEN) { a.fleeX[i] = on; a.fleeZ[i] = off; }
+    // Each has his own pace and his own part of the width, as in bed.ts.
+    const on = at + (RIDE - 1.3 + 2.6 * PACE(i)) / 30, to = down(on), now = -(v.x[i] - way.x) * way.dz + (v.z[i] - way.z) * way.dx;
+    if (on > CROSSING + 60) { wound(g, i, 9999, [way.dx, 0, way.dz], 'fall'); continue; }
+    const lane = (2 * LANE(i) - 1) * (way.half - 0.4), side = -Math.max(-0.045, Math.min(0.045, (lane - now) * 0.03));
+    // Round the bends as well: across the bed as it runs where he is now.
+    const x = to.x - to.dz * (now - side), z = to.z + to.dx * (now - side), d = Math.hypot(x - v.x[i], z - v.z[i]), k = Math.min(1, 0.6 / Math.max(0.001, d));
+    v.x[i] += (x - v.x[i]) * k;
+    v.z[i] += (z - v.z[i]) * k;
+    if (i < MEN) { a.fleeX[i] = on; a.fleeZ[i] = now - side; }
     const level = ground.waterLevel(v.x[i], v.z[i]);
     // Washed up against the wall, where there is no water to carry him.
     if (!Number.isFinite(level)) { wound(g, i, 9999, [way.dx * 3, 1, way.dz * 3], 'fall'); continue; }
@@ -163,6 +170,22 @@ function release(c: C) {
     v.anim[i] = t < 45 ? stagger : knocked;
     v.phase[i] = t < 45 ? (t % 30) / 30 : (t - 45) / 30;
     if ((c.tick + i * 7) % 311 === 0) wound(g, i, 9999, [way.dx * 5, 2, way.dz * 5], 'fall');
+  }
+}
+/** Whoever runs from it on the banks ends up at the same few corners. Nobody stands inside somebody else there. */
+export function unstack(c: C) {
+  const g = host(c), a = g.s.army, v = a.view, men: number[] = [];
+  for (let i = MEN; i < v.count; i++) if (a.hp[i] > 0 && v.pose[i] && !v.engine[i] && v.x[i] > 335 && v.x[i] < 520 && v.z[i] < 260) men.push(i);
+  for (const i of men) for (const j of men) {
+    if (j <= i || Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j]) > 0.4 || Math.abs(v.y[i] - v.y[j]) > 0.8) continue;
+    for (let k = 0; k < 8; k++) {
+      const turn = i * 2.4 + k * 0.785, x = v.x[j] + 0.55 * Math.sin(turn), z = v.z[j] + 0.55 * Math.cos(turn), y = g.world.groundHeight(x, z, v.y[j] + 0.5);
+      if (Math.abs(y - v.y[j]) > 0.5 || g.world.blocked(x, y, z, 0.3, 1.6)) continue;
+      [v.x[j], v.y[j], v.z[j]] = [x, y, z];
+      // He would only run back to the same corner. So he stays and looks at the river.
+      pose(g, j, 'spectate');
+      break;
+    }
   }
 }
 /** Nobody gives an order any more. Those further off sit down where they are, the others go. Asked again and again, because habit is strong. */

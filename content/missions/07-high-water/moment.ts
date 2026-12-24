@@ -4,7 +4,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { across, along, areas, BANK, CROSSING, DECK, down, inBed, onPool, PIN, WAGON, wedges } from './places.ts';
 import { toWorld } from '../../../src/shared/course.ts';
 import { CLOSES, LANDS, MAST, WIDTH } from './course.ts';
-import { calm, front, out, pull } from './dam.ts';
+import { calm, front, out, pull, unstack } from './dam.ts';
 import { hurry, MEN } from './bed.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
 
@@ -16,7 +16,7 @@ import { pose, poses } from '../../../src/sim/roles.ts';
 // which breaks under them length by length. A ranger they may have met has somebody by the collar. Then it is quiet.
 type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
-const RUNS = poses.indexOf('flee');
+const RUNS = poses.indexOf('flee'), LOOKS = poses.indexOf('spectate');
 const alive = (p: PlayerState) => p.health > 0;
 const rides = (p: PlayerState) => p.stunt?.kind === 'swept';
 
@@ -85,7 +85,16 @@ export function moment(c: C) {
     wedges.forEach((_, k) => { if (!out(c, k)) pull(c, 'wedge' + k); });
     if (m['bed/turned'] === undefined) hurry(c, 24);
   }
+  // The wall groans, and whoever has eyes looks for the way out. A few stay with him, one more for each player: the last pin
+  // is a walk past men with something else on their minds, not another battle.
+  if (c.id === 'water' && !step && c.tick % 45 === 0) {
+    const a = s.army, v = a.view, near = (i: number) => Math.min(...s.players.map((p) => Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]))), up: number[] = [];
+    for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !v.engine[i] && near(i) < 70) up.push(i);
+    up.sort((i, j) => near(i) - near(j));
+    for (const i of up.slice(2 + s.players.length)) pose(g, i, 'flee');
+  }
   if (!step || step === 'over') return;
+  if (c.tick % 30 === 7) unstack(c);
   // It hurts, and it does not kill. Nobody lies on the ground during the one thing everybody has to see.
   for (const p of s.players) if (alive(p) && p.health < 35) p.health = 35;
   // Two jets as thick as a man on both sides of him. Whoever was at his throat goes back to the others.
@@ -105,7 +114,7 @@ export function moment(c: C) {
   // Everybody hears it. Those on the banks and on the footbridges want to be higher up, and nobody has an eye for a swimmer.
   if (c.tick % 15 === 0 && step !== 'lookback') {
     const a = s.army, v = a.view;
-    for (let i = MEN; i < v.count; i++) if (a.hp[i] > 0 && !v.engine[i] && !a.boss[i] && v.pose[i] !== RUNS && v.z[i] > 30 && v.z[i] < 250 && along(v.x[i], v.z[i]).off < 45) pose(g, i, 'flee');
+    for (let i = MEN; i < v.count; i++) if (a.hp[i] > 0 && !v.engine[i] && !a.boss[i] && v.pose[i] !== RUNS && v.pose[i] !== LOOKS && v.z[i] > 30 && v.z[i] < 250 && along(v.x[i], v.z[i]).off < 45) pose(g, i, 'flee');
   }
   // ---- It takes whoever it reaches, on the bank as well as in the bed
   const at = front(c), lead = 5.5;

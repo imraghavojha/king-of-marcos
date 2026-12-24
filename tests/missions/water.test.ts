@@ -230,14 +230,15 @@ test('pulled, run, taken, thrown on the bridge, over it, and quiet', () => {
 });
 test('the reversal: the wave they made is the one that takes them, and the player with them', () => {
   const g = toMoment();
-  let runners = 0, ahead = 0, riders = 0;
+  const ever = new Set<number>();
+  let ahead = 0, riders = 0;
   race(g, 60, { until: () => {
     const v = g.s.army.view, p = g.s.players[0], me = along(p.position[0], p.position[2]).s;
-    if (g.runtime.big === 'run') { let n = 0, a = 0; for (let i = 0; i < MEN; i++) if (g.s.army.hp[i] > 0 && g.s.army.fleeX[i]) { n++; if (g.s.army.fleeX[i] > me && g.s.army.fleeX[i] < me + 25) a++; } runners = Math.max(runners, n); ahead = Math.max(ahead, a); }
+    if (g.runtime.big === 'run') { let a = 0; for (let i = 0; i < MEN; i++) if (g.s.army.hp[i] > 0 && g.s.army.fleeX[i]) { ever.add(i); if (g.s.army.fleeX[i] > me && g.s.army.fleeX[i] < me + 25) a++; } ahead = Math.max(ahead, a); }
     if (p.stunt?.kind === 'swept' && me < 150) { let n = 0; for (let i = 0; i < MEN; i++) if (g.s.army.hp[i] > 0 && Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]) < 20) n++; riders = Math.max(riders, n); }
     return g.runtime.big === 'bridge';
   } });
-  assert.ok(runners > 250, `only ${runners} ran`);
+  assert.ok(ever.size > 250, `only ${ever.size} ran`);
   assert.ok(ahead > 30, `only ${ahead} ran in front of him`);
   assert.ok(riders > 15, `only ${riders} swam with him`);
 });

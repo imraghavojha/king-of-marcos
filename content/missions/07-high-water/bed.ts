@@ -56,6 +56,8 @@ function chance(i: number, salt: number) {
   h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
   return ((h ^ (h >>> 12)) >>> 0) / 4294967296;
 }
+/** Two fractions, 0 to 1, spread so evenly that no two of three hundred men are close to each other in both. */
+export const PACE = (i: number) => (i * 0.7548777) % 1, LANE = (i: number) => (i * 0.5698403) % 1;
 /** Takes a man out of the engine's hands, or keeps him there. */
 function own(g: Game, i: number) {
   const a = g.s.army;
@@ -161,6 +163,8 @@ export function bed(c: C) {
   for (let i = 0; i < MEN; i++) if (a.hp[i] > 0 && a.fleeX[i]) room[cell(a.fleeX[i], a.fleeZ[i])]++;
   for (let i = 0; i < MEN; i++) {
     if (a.hp[i] <= 0 || !v.pose[i] || v.pose[i] === 7) continue;
+    // The water has him. From here on dam.ts moves him, and nobody else.
+    if (a.fleeX[i] && a.fleeX[i] <= (m['wave/s'] ?? -9)) continue;
     own(g, i);
     // Hit, and on his way through the air.
     if (a.stun[i] || a.vy[i]) continue;
@@ -173,7 +177,7 @@ export function bed(c: C) {
     }
     if (a.fleeX[i]) { flee(c, g, i, near, why === rout); continue; }
     // ---- He stands in his file
-    const s = at(c) - rank * STEP, p = down(s), wide = Math.min(GAP, (p.half - 0.7) / 2.6), first = (file - 2.5) * wide + 0.13 * Math.sin(i * 12.9);
+    const s = at(c) - rank * STEP, p = down(s), wide = Math.min(GAP, (p.half - 0.7) / 2.6), first = (file - 2.5) * wide + 0.07 * Math.sin(i * 12.9);
     const f = fright(shocks, c.tick, i, s, first), lost = f.slip > 0;
     const off = Math.max(0.5 - p.half, Math.min(p.half - 0.5, round(s, first + f.side, i))), slip = 0.16 * Math.sin(i * 7.7) + f.ds;
     let x = p.x - p.dz * off + p.dx * slip, z = p.z + p.dx * off + p.dz * slip, close = Infinity, aside = 0;
@@ -181,11 +185,11 @@ export function bed(c: C) {
       const dx = x - q.x, dz = z - q.z, d = Math.hypot(dx, dz);
       close = Math.min(close, d);
       // They make room for a body, not for a person. To the side only, or two of one file would end up in one place.
-      if (d < 0.72) aside = Math.max(aside, Math.min(0.55, 0.72 - d)) * (-dx * p.dz + dz * p.dx < 0 ? -1 : 1);
+      if (d < 0.72) aside = Math.max(aside, Math.min(0.42, 0.72 - d)) * (-dx * p.dz + dz * p.dx < 0 ? -1 : 1);
     }
     for (const j of loose) {
       const dx = x - v.x[j], dz = z - v.z[j], d = Math.hypot(dx, dz);
-      if (d < 0.5) aside = (0.5 - d) * (-dx * p.dz + dz * p.dx < 0 ? -1 : 1);
+      if (d < 0.5) aside = 0.7 * (0.5 - d) * (-dx * p.dz + dz * p.dx < 0 ? -1 : 1);
     }
     x -= p.dz * aside;
     z += p.dx * aside;
@@ -244,23 +248,30 @@ function flee(c: C, g: Game, i: number, near: { x: number; z: number; s: number;
     }
     return;
   }
-  let pace = (rout ? 4.1 : 2.9) + 1.5 * chance(i, 2);
+  const usual = (rout ? 4.1 : 2.9) + 1.5 * PACE(i);
+  let pace = usual;
   // Backs in front of him: the more of them, the slower. Counted over three metres, so that he does not stutter, and past the nearest one.
+  // Further off he keeps his way and his pace: nobody sees more of it, and a man who goes straight costs nothing on the wire.
   let full = 0;
-  for (let n = 1; n < 4; n++) { const at = cell(s + n, off); full += room[at] + room[at - 1] + room[at + 1]; }
+  const seen = !rout || g.s.players.some((q) => Math.hypot(q.position[0] - v.x[i], q.position[2] - v.z[i]) < 30);
+  if (!seen) pace /= 1.4;
+  else for (let n = 1; n < 4; n++) { const at = cell(s + n, off); full += room[at] + room[at - 1] + room[at + 1]; }
   pace /= 1 + 0.28 * Math.round(full / 4);
-  if (full > 2) off += (chance(i, turnOf + 40) < 0.5 ? -1 : 1) * 0.02;
-  off += ((chance(i, turnOf + 9) * 2 - 1) * wall * 0.8 - off) * 0.012;
+  if (full > 2 && !rout) off += (chance(i, turnOf + 40) < 0.5 ? -1 : 1) * 0.02;
+  // In the rout each has his part of the width and keeps it, into the water as well.
+  off += rout ? Math.max(-0.03, Math.min(0.03, ((LANE(i) * 2 - 1) * wall - off) * 0.02)) : ((chance(i, turnOf + 9) * 2 - 1) * wall * 0.8 - off) * 0.012;
   let hit = 0;
   for (const q of near) {
     const ds = s - q.s, d = Math.hypot(ds, off - q.off);
     if (d < 0.85) { off += (off < q.off ? -1 : 1) * 0.07; pace *= 0.6; hit = 1; }
   }
   s += pace / 30;
-  off = round(s, Math.max(-wall, Math.min(wall, off)), i);
+  off = Math.max(-wall, Math.min(wall, off));
   a.fleeX[i] = s;
   a.fleeZ[i] = off;
-  place(c, g, i, s, off, 0, hit ? stagger : pace > 3.4 ? (i % 3 ? flees : runs) : walk, pace * 0.32);
+  // Past the wagon, without remembering it: added up from tick to tick, all of them ended in one line. His legs keep their
+  // rhythm in a jam. A new one for every step of three hundred men has to go to every screen.
+  place(c, g, i, s, Math.max(0.35 - p.half, Math.min(p.half - 0.35, round(s, off, i))), 0, hit ? stagger : (rout ? usual : pace) > 3.4 ? (i % 3 ? flees : runs) : walk, (rout ? usual : pace) * 0.32);
 }
 function place(c: C, g: Game, i: number, s: number, off: number, high: number, anim: number, pace: number, wall = 0) {
   const v = g.s.army.view, p = down(s), x = p.x - p.dz * off, z = p.z + p.dx * off, d = Math.hypot(x - v.x[i], z - v.z[i]), k = Math.min(1, 0.24 / Math.max(0.001, d));
@@ -275,8 +286,8 @@ function place(c: C, g: Game, i: number, s: number, off: number, high: number, a
 const over = (c: C) => since(c, 'wave/over') >= 0;
 
 /** Being in it. Up to 1.3 m/s with them and out of the thickest part, never through a wall. */
-function push(c: C, going: number, down_: number) {
-  if (!down_ || c.big !== '') return;
+function push(c: C, going: number, dusual: number) {
+  if (!dusual || c.big !== '') return;
   const g = host(c), v = g.s.army.view, { hp } = g.s.army;
   for (const p of g.s.players) {
     if (p.health <= 0 || p.position[1] > -42.2 || p.vehicle !== null || p.stunt) continue;
@@ -295,7 +306,7 @@ function answer(c: C, alive: number, awake: number) {
   m['bed/alive'] = alive;
   if (c.big !== '') return;
   if (before > alive) m['bed/angry'] = Math.min(9, (m['bed/angry'] ?? 0) + (before - alive));
-  const wanted = since(c, 'dam/second') >= 0 ? 3 : since(c, 'bed/here') >= 0 ? 6 : (m['bed/angry'] ?? 0) > 0 ? 4 : 0;
+  const wanted = since(c, 'dam/second') >= 0 ? 2 : since(c, 'bed/here') >= 0 ? 6 : (m['bed/angry'] ?? 0) > 0 ? 4 : 0;
   if (c.tick % 75 || !wanted || awake >= wanted + 2 * (g.s.players.length - 1)) return;
   const p = g.s.players.find((q) => q.health > 0);
   if (!p) return;
