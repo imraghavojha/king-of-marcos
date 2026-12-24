@@ -81,22 +81,34 @@ const ways = ([['wayWest', -1], ['wayEast', 1]] as const).map(([id, side]): Piec
 // ---- What was built into the stands and never moves
 type Fixed = { at: Vec3; half: Vec3; yaw: number };
 const fixed = (x: number, y: number, z: number, half: Vec3): Fixed => ({ at: court(x, y, z), half, yaw: HALL });
+/** Along the ends of the stands and beside the tunnels, on both sides: from this far out up to the wall. */
+export const FENCES = [{ from: 12, z: -15.35 }, { from: 12, z: 15.45 }, { from: 18.6, z: -0.95 }, { from: 18.6, z: 1.75 }];
 /** A low wall that climbs with the rows. */
 const fence = (side: number, from: number, z: number): Fixed[] => {
   const n = Math.round((26.3 - from) / 1.6), d = (26.3 - from) / n;
   return Array.from({ length: n }, (_, i) => fixed(side * (from + d * (i + 0.5)), row(from + d * (i + 0.5)) - 0.1, z, [d / 2, 0.75, 0.04]));
 };
-/** Ten steps along the top row, from the head of the aisle to the bridge, and rails where the model has none: behind the top row it goes down eight metres. */
-export const galleries = solid(30016, 'galleries', 'metal', [-1, 1].flatMap((side) => [
-  // Solid below, so that nobody walks in under them.
-  ...Array.from({ length: 10 }, (_, i) => fixed(side * 25.68, 7, 9.15 - i * 0.42, [0.58, (0.55 + (i + 1) * 0.35) / 2, 0.22])),
-  fixed(side * 24.1, WALK - 0.1, LINE, [2.2, 0.05, WIDE]), fixed(side * 25.68, WALK - 0.1, 4.9, [0.58, 0.05, 0.3]),
-  // The rail of the stairs and of the landing.
-  ...[0, 1, 2, 3].map((i) => fixed(side * 25.06, 8.6 + i * 0.85, 8.6 - i * 1.05, [0.03, 0.55, 0.5])),
-  ...[1.1, 2].flatMap((h) => [fixed(side * 24.1, WALK + h, LINE - WIDE, [2.2, 0.03, 0.03]), fixed(side * 23.5, WALK + h, LINE + WIDE, [1.55, 0.03, 0.03])]),
+/** Rails where the model has none: behind the top row it goes down eight metres. The stage puts a railing in the same places. */
+const guards: Fixed[] = [-1, 1].flatMap((side) => [
   ...[[-13, 6.4], [4.4, 7], [13.4, 2]].map(([z, half]) => fixed(side * 26.32, 7.6, z, [0.05, z === 4.4 ? 2.6 : 1.1, half])),
-  ...[-15.35, 15.45].flatMap((z) => fence(side, 12, z)), ...[-0.95, 1.75].flatMap((z) => fence(side, 18.6, z)),
-]));
+  ...FENCES.flatMap(({ from, z }) => fence(side, from, z)),
+]);
+export const galleries = solid(30016, 'galleries', 'metal', guards);
+/** Ten steps along the top row, from the head of the aisle to the bridge. Small pieces of their own: whoever is not on them costs nothing. */
+const stairs = ([['stairsWest', -1], ['stairsEast', 1]] as const).map(([id, side]): Piece => {
+  const y = 7, z = 6.4, steel = { surface: 'metal' as const, look: 'steel' as const }, at = (h: number) => h - y;
+  return {
+    id, at: court(side * 25.68, y, z), yaw: HALL, keys: [],
+    blocks: [
+      // Solid below, so that nobody walks in under them.
+      ...Array.from({ length: 10 }, (_, i): Block => { const half = (0.55 + (i + 1) * 0.35) / 2; return { at: [0, half, 9.15 - i * 0.42 - z], half: [0.58, half, 0.22], ...steel }; }),
+      { at: [-side * 1.58, at(WALK - 0.05), LINE - z], half: [2.2, 0.05, WIDE], ...steel }, { at: [0, at(WALK - 0.05), 4.9 - z], half: [0.58, 0.05, 0.3], ...steel },
+      // The rail of the stairs and of the landing.
+      ...[0, 1, 2, 3].map((i): Block => ({ at: [-side * 0.62, at(9.15 + i * 0.85), 8.6 - i * 1.05 - z], half: [0.03, 0.55, 0.5], ...steel })),
+      ...[1.1, 2].flatMap((h): Block[] => [{ at: [-side * 1.58, at(WALK + h), LINE - WIDE - z], half: [2.2, 0.03, 0.03], ...steel }, { at: [-side * 2.18, at(WALK + h), LINE + WIDE - z], half: [1.55, 0.03, 0.03], ...steel }]),
+    ],
+  };
+});
 /** The middle. It hangs from the same truss as the board. The hangers beside the board go first, and it tips whoever is on it over to the board. */
 const span: Piece = {
   id: 'span', at: court(0, WALK, LINE + WIDE), yaw: HALL,
@@ -135,8 +147,13 @@ const rows = (id: string, z0: number, z1: number): Piece => {
     then: { keys: [{ t: F.opens, move: [0, 0, 0], ease: 'fall' }], cues: [{ t: 0.1, what: 'creak', at: [-15, 1, 0], energy: 1 }, { t: F.opens, what: 'hit', at: [-15, 1, 0], energy: 1 }] },
   };
 };
+/** Both houses stand on a slope. Without a wall down to the ground one walks in under the floors from the east, and never out again. */
+const foundation: Piece = {
+  id: 'foundation', at: court(41, -2.95, 16), yaw: HALL, keys: [],
+  blocks: [[-2.6, -14.6, 0.25, 36.2], [0, 21.4, 2.8, 0.25], [2.4, 37.6, 0.25, 16.6], [-9.4, 54, 12.2, 0.25]].map(([x, z, w, d]): Block => ({ at: [x, 0, z], half: [w, 2.65, d], surface: 'concrete', look: 'concrete' })),
+};
 export const course: CourseDef = {
-  pieces: [...ways, span, ...shutters, board, rows('rowsSouth', 1.7, 7.5), rows('rowsNorth', -6.4, -0.9)],
+  pieces: [foundation, ...stairs, ...ways, span, ...shutters, board, rows('rowsSouth', 1.7, 7.5), rows('rowsNorth', -6.4, -0.9)],
   // Its upper rim, all the way round. Whoever slides off it hangs from it.
   edges: ([['west', -1, 0], ['east', 1, 0], ['north', 0, -1], ['south', 0, 1]] as const).map(([id, x, z]) => ({ id, on: 'board', reach: 1.7, out: [x, z] as [number, number], a: [x ? x * 2.52 : -2.4, 1.95, z ? (z > 0 ? 3.05 : -2.52) : -2.4] as Vec3, b: [x ? x * 2.52 : 2.4, 1.95, z ? (z > 0 ? 3.05 : -2.52) : 2.4] as Vec3 })),
   lines: [
@@ -152,11 +169,3 @@ export const course: CourseDef = {
 /** For looking at it: middle of the board in hall metres after so many seconds. */
 export const boardPath = (t: number) => hangs(t);
 export { toWorld };
-
-/** Both houses stand on a slope. Without a wall down to the ground one walks in under the floors from the east, and never out again. */
-export const foundation = solid(30017, 'foundation', 'concrete', [
-  ...[-32, -20, -8, 4, 16, 28].map((z) => fixed(38.4, -5.6, z, [0.25, 2.65, 6.05])),
-  fixed(41, -5.6, 34.2, [2.8, 2.65, 0.25]),
-  ...[40, 52, 64].map((z) => fixed(43.4, -5.6, z, [0.25, 2.65, 6.05])),
-  ...[37.5, 25.5].map((x) => fixed(x, -5.6, 70, [6.1, 2.65, 0.25])),
-]);

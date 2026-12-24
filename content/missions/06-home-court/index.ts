@@ -1,6 +1,6 @@
 import type { Action, Beat, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import { breaker, buzzer, camp, early, empty, flood, gone, home, left, march, night, ram, rowsOut, student, LEANS, zero } from './army.ts';
-import { course, foundation, galleries } from './board.ts';
+import { course, galleries } from './board.ts';
 import { big, fall, wayOut, wayUp } from './fall.ts';
 import { mark, since } from './host.ts';
 import { lines } from './lines.ts';
@@ -31,7 +31,7 @@ export default {
   yaw: Math.PI / 2,
   areas,
   course,
-  structures: [galleries, foundation],
+  structures: [galleries],
   objectives: [],
   setup: [
     { weather: 'overcast', hour: 15.2 },
