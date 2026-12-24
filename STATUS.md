@@ -1,97 +1,103 @@
 state: working
-step: length and shape: build merged, measuring the curve before anything is built
+step: length and shape: built, measured, tested. The full lab is running once more
 ## Take over
-- `content/missions/10-epiphany/` (new: `life.ts`, `cast.ts`)
+- `content/missions/10-epiphany/` (new: `market.ts`, `list.ts`, `stalls.ts`)
 - `content/missions/SIGNALS.md`, section 10 only
 - `src/client/stage/missions/10.ts`
 - `tests/missions/epiphany.test.ts`
 
-`build` is merged (8e9ab0e). One test of yours needs one line, see "Needs from others", first point.
+**The curve** (`npm run lab -- curve 10 --seeds 4`, one player, straight for the goal, the old state measured again with the same four seeds)
 
-**The ten**, one line each with cause, course, what one can do and what stays: `content/missions/10-epiphany/NOTES.md`.
-Snowman with a helmet (your seed) · chalk on the five doors · king of the bean · two watches, one asleep · the grocer and the pavement · the candle in the rear window · eleven knotted coats · the tree she was taken from · bread at the window · forty candles.
-Two of them say something about the mission: the strokes on a door are the true number of men behind it, and whoever finds the bag under the coats hears why one of the forty does not answer.
+| | Before | Now |
+|---|---|---|
+| Minutes straight through | 5:21 · 4:24 · 4:03 · 7:09 (yours: 5:04) | **12:03 · 10:16 · 12:52 · 12:08** |
+| Helped on by the lab | 2 of 4 games | none |
+| Acts | 6 | 13, three of them are one list |
+| Longest nothing | 0 s | 0 s |
+| Longest stretch of one kind | 320 s, the way to the star in the fourth game | 171 s, the market. The machine: "nothing to complain about" |
+
+A person who listens, looks into all five houses and stops at the small things will need more, 15 to 18 minutes by your rule of half as long again. That is an estimate, no person has played it.
+
+**Kinds of play**, in order, with seconds from the four games:
+
+| | Kind | Acts | Seconds |
+|---|---|---|---|
+| 1 | pretending, listening | `market`, `reader`, `place` | 96 to 171 |
+| 2 | one shot, or none | `shot` | 17 to 72 |
+| 3 | escaping, over a street full of people | `houses` | 60 to 123 |
+| 4 | sneaking, sabotage, rescue, one idea a house | `list`, `two`, `one` | 76 to 115 |
+| 5 | holding a place, in the dark | `wire` | 65 to 90 |
+| 6 | sabotage, with a door to watch | `power` | 94 to 150 |
+| 7 | climbing, and the big moment | `star` | 84 to 104 |
+| 8 | a duel | `court` | 27 to 64 |
+| 9 | quiet | `names` | 28 to 45 |
+
+The kinds are my reading of the acts. The machine only knows fights.
+
+**The new parts**
+- **Market.** Hood up, weapon under the coat. Stand where people stand, kneel when they kneel. Two pairs tell you how it is guarded, a third who reads. A sergeant looks for the ones who are still standing. Then three places for the first shot, each with its own way in. If nobody shoots, she ends it herself: she bites him.
+- **The clerk.** Whoever sits down behind the judge is taken for his clerk. He dictates, and wants it read back to him.
+- **House to house.** Five houses, three needed, any order. Move while the music plays · start the generator · talk to three boys with empty hands · an oven that speaks · follow the telephones. In each one can also just shoot. Every freed person lights one point of the star over the saloon.
+- **Her stairs in the dark.** She needs her fuse. Whoever comes up carries a candle.
+- **The generator once more.** Its cord has to be pulled three times. Every pull lights the whole star for a second, and somebody comes to see what that was. So it is a player's hand that lights the star.
+- **The duel.** The key to the waiting room is on his belt: take it while he is on his knees. The first hand on it is too early: his fist closes over it and he gets up. Or bring him down three times. Whoever let the forty out at the very beginning still has to get them past him.
+- **Four small situations at the market**, one line each in NOTES.md: relics from a rug · dry boots · knots in a string · the chair that is kept free.
+
+**Different from your brief, and why**
+- The crimes on the list are what she needs: music, a generator, a drill, an oven, a telephone. That way the houses are not errands, they light the star.
+- Her light sends the sixty men in the street to the wrong side of the courthouse. Before that the way over was four minutes of the same fight.
+- `Act.big` has a new first step, `light`: eleven seconds in which the star comes on and nothing is wrong. Before it about 35 s of climbing without a fight, after it the duel and the names.
 
 **Found on the way, and mended**
-- A quick crew reached the dome while the mast was still slipping outside, so the moment ended before it was over. The ring waits for the mast now, two seconds at most.
-- The falling ring could push a player into the floor of the hall, and there he stayed. He is set beside it.
-- The boards of the east door would have been a way round the whole evening. They come off only once the dome is open, then they are a way round the judge.
+- The ladder behind the saloon stood in front of the wall. Whoever was pressed against the wall and pushed on did not climb. It stands on the wall now.
+- Her plank began as a step in the middle of the balcony and was so narrow that people walked off it. It is a gangway for two now, with a rail to the street.
+- The roof waited for a look at the star, up to twelve seconds, and started again with every step off its edge. Of 16 crews of one to three who tried only to reach the goal, 4 were through within four minutes. Now it begins two seconds after all of them are up there, and the arrow points straight up: 26 of 26.
+- Times he went down out in the street counted in the hall, so the last fight could be over in nine seconds.
+- The arrow pointed to and fro on the second step of her stairs and on the roof next door. That had cost up to half a minute each time.
+- Whoever blew away her stairs could never be "with her" and was stuck for ever. Twelve seconds right below her count now.
+- Whoever fell off the north end of the map stayed there, and a friend who walked out of town held up the whole crew for ten minutes. After 20 s they are set back, unless they drive. The same goes for a back yard at (-148, 599) that one can jump into and not climb out of.
+- The music in the saloon forgot every second stop.
 ## Tested
-**`npm run lab -- 10 --seeds 3 --minutes 3 --budget 800`** (I gave it 800 because a run before had reached only 20 games in 300. It needed 236 s.)
+The full lab is running; its table goes here.
 
-```
-10-epiphany
-player                    finished  by accident  quiet s   KB/s  step ms   broken rules
-control                   1 of 1                       0     25      7.7   
-moment, plays along       1 of 1                       0      0      0.0   
-moment, looks away        1 of 1                       0      0      0.0   
-moment, runs back         1 of 1                       0      0      0.0   
-moment, stops             1 of 1                       0      0      0.0   
-moment, shoots elsewhere  1 of 1                       0      0      0.0   
-moment, goes down         1 of 1                       0      0      0.0   
-wanderer                  3 of 3                       0     35      2.5   
-jumper                    3 of 3                       0     25      3.0   
-moment, stays behind      1 of 1                       0      0      0.0   
-sitter                    3 of 3                       0     27      2.8   
-runner                    3 of 3                       0     28      2.6   
-vandal                    3 of 3                       0     29      3.0   
-backtracker               3 of 3                       0     29      3.1   
-driver                    3 of 3                       0     28      2.6   
-speedrunner               3 of 3                       0     24      4.8   
-pacifist                  3 of 3                       0     29      2.7   
-trespasser                3 of 3                       0     32      2.2   
-pair                      3 of 3                       0     36      3.4   1
-  1  soldiers stacked    houses                      1 games   two men in one place for 3 s   (-191, -24, 652) 0:19 pair 2
-
-41 games, 176 minutes of play in 236 s (734 s of computing). Lists: content/missions/<mission>/LAB.md
-```
-
-41 of 41 finish, nobody by accident, nothing quiet, no moment missed. The run before this one, on the first version of the ten, found four lines: a crash, a missed moment, a player stuck in the floor. All were real and are mended.
-
-The one line left is not one of the ten. Replayed from its recording: #548 and #549, group `houses/street`, guards of the population who set out on their round and walk into each other. On the merged `build` without my work the lab had two other lines, 42 KB/s for `pair` and two men stacked at (-180,-25,713) in `names`. Neither came back in these 41 games. I have not looked for the cause of either.
-
-**`npm run lab -- moments 10 --draw`**
-
-```
-10-epiphany
-plays along       saw it  deck 2,22,4 100%, mast 0,58,0 88%, mast 0,60,-2 100%, bridge 2,2,0 100%
-looks away        saw it  deck 2,22,4 100%, mast 0,58,0 79%, mast 0,60,-2 100%, bridge 2,2,0 100%
-stops             saw it  deck 2,22,4 100%, mast 0,58,0 98%, mast 0,60,-2 100%, bridge 2,2,0 100%
-runs back         saw it  deck 2,22,4 99%, mast 0,58,0 78%, mast 0,60,-2 100%, bridge 2,2,0 100%
-shoots elsewhere  saw it  deck 2,22,4 100%, mast 0,58,0 100%, mast 0,60,-2 100%, bridge 2,2,0 100%
-goes down         saw it  deck 2,22,4 100%, mast 0,58,0 65%, mast 0,60,-2 100%, bridge 2,2,0 100%
-stays behind      saw it  place -178,-23,728 82%, 2nd: place -178,-23,728 100%
-```
-
-**What the ten cost:** about 0.1 ms a step (one player, standing, 45 s, each measured twice against the untouched mission: 0.31 to 0.41 without, 0.40 to 0.51 with).
+**The big moment, all seven habits, three seeds each: 21 of 21 saw it**, on the final state. Run one habit at a time through the lab's own `run` of `tools/lab/play.ts`. The seven with seed 1 are also part of the lab above.
 
 **Tests**
-- `tests/missions/epiphany.test.ts`: 45 of 45. New: all ten run for 150 s without a player, nobody in a wall, nobody still for more than 35 s but those who sit or sleep; one for each of the ten with its ways to use and to spoil it; one that stands beside each of them and looks at what is drawn; one for the ring. The one for the ring was tried without the two repairs and fails without either.
-- `every-1` to `every-8`, `film`: all pass.
-- These fail, and the same ones fail on an untouched `build`: `all` (1, 11-last-mile), `stage` (5: 12-quiet-floor, one about the blackout, three that need `assets/built/characters/people`), `c-signals` (3: missions 01, 04, 11), `c-game` (5).
-- `tests/sim.test.ts`: 2 of 2. The rest of `tests/sim` I did not run again; nothing in `src/sim` is changed.
-- `b-game` "10 both ladders": this one is me, see below.
+- `tests/missions/epiphany.test.ts`: 66 of 66.
+- `tsc`: clean but for errors in `c-pilot` and `c-places`, not mine.
+- `b-game` "10 both ladders" still fails because of the rope of coats, see "Needs from others", first point.
+- `build` is merged up to 0d072bad. Your three commits after that (51b2c9eb, with "Bosses teach every attack") are not in, so the captain has not been tried against them.
+- **Not run again since that merge:** the other missions' tests. Nothing outside my folders is changed. The failures I listed then in `all`, `stage`, `c-signals` and `c-game` were there on an untouched `build`.
 
-**Not tested:** nobody has seen any of it. The snowman is made of three light bulbs, the chalk of thin light bars, the coats of shawls. Whether they read as what they are is reasoned, not seen.
+**Not tested:** nobody has seen or heard any of it. No crew larger than two has played it whole, by bot or otherwise. How large the hood looks, whether one understands the kneeling, and whether a candle on a dark staircase is enough to aim at are reasoned, not seen.
 ## Pictures, please
-Hour 17.7, light snow. **First the film of 60 s in which nobody shoots.** Four cuts of 15 s from the start of the mission, seconds are those of the mission's clock:
+Hour 17.7, light snow. **First a film of the whole mission by somebody who has never seen it**, if there is anybody. If not, these:
 
-| Cut | Second | Camera → target | What I want to know |
-|---|---|---|---|
-| A | 33 to 48 | (-219.5,-21.9,637) → (-226,-22.6,631) | The officer looks round and straightens the helmet. Is it funny without a word? |
-| B | 36 to 51 | (-165.2,-23.9,662) → (-168,-24.6,658.4) | Is a pint measure on his head a crown? Do all drink when he drinks? |
-| C | 4 to 19 | (-211,-22.6,681) → (-216.5,-23.2,675.6) | A man sweeps, another one lifts his feet. Does one see that this is every evening? |
-| D | 55 to 70 | (-173,-24.6,746) → (-177,-25.1,740.9) | Candle after candle, then the wind at 66. Does it hurt a little? |
-
-Then five pictures:
-
-| Second | Camera → target | What I want to know |
+| | Film, own eyes | What I want to know |
 |---|---|---|
-| 42 | (-176.6,-22.9,670.6) → (-178.7,-23,667.3) | Can one read C + M + B and count two strokes? |
-| 34 | (-209.3,-22.3,639.5) → (-209.2,-18,648.3) | Candle in the window, a hand round it (32 to 39)? |
-| 20 | (-222,-13.6,667) → (-231,-14.6,669.5) | One asleep, one awake, one made of a staff |
-| any | (-184,-25,746) → (-188.5,-22.5,737.6) | Does somebody climb this without being told? |
-| any | (-152.5,-24.6,703.5) → (-158,-25,698) | A tree that stops half way up |
+| A | acts `market` and `reader`, 90 s | Does one understand without a word that one has to kneel? Is standing among them tense or dull? |
+| B | act `list`, one house of your choice | Is the idea of the house clear before the first shot? |
+| C | act `wire`, all of it | Can one see enough? Are the candles beautiful or silly? |
+| D | act `power`, all of it | Does one connect the cord with the flash outside? Does one want to pull again? |
+| E | act `shot`, sitting down behind the judge | Is "Read that back to me" funny? Is the silence after it long enough? |
+| F | acts `star` and `court`, all of it | Is the way over the plank found? Are eleven quiet seconds long enough, or too long? Is the key on his belt understood? |
+
+Then pictures:
+
+| When | Camera → target | What I want to know |
+|---|---|---|
+| second 10 | (-212,-22.8,685.4) → (-212,-24,679.4) | A rug with three things for sale, and one man kneeling with his? |
+| second 30 | (-220.8,-23.4,702) → (-225,-24.8,706.4) | Two pairs of boots at a fire. Does one see whose is the dry one? |
+| second 20 | (-217.8,-23.9,723) → (-221.6,-24.8,727.4) | Her hands, and a string? |
+| second 20 | (-206.8,-23.3,692.2) → (-210.6,-24.5,696.4) | An empty chair in a full crowd. Does it hurt? |
+| act `list` | (-179.4,-22.8,651.5) → (-184.6,-23.8,648.5) | They look at the machine, not at you? |
+| act `list` | (-171.2,-23.6,653.5) → (-169.2,-24.1,644.6) | Men afraid of a generator on a stage? |
+| act `list` | (-157,-24.1,651.2) → (-157,-25,645.2) | Three boys behind a table, and a drill? |
+| act `list`, after the panel | (-148.4,-24.4,641.5) → (-151.4,-25.4,634.4) | An oven that has said something? |
+| act `list` | (-143,-24.4,646) → (-143.4,-25.3,633.4) | A telephone that rings, and one further back? |
+| act `power`, 0.4 s after a pull | (-172,-23,682) → (-181,4,656) | One second of a star as large as a house? |
+| act `star` | (-164,-18.9,657) → (-159,-20.8,665.4) | A plank with a rail. Does one want to go over it? |
+| act `court` | (-181.6,-23.6,732.5) → (-181.6,-24.4,726.5) | Him on his knees, the key on his belt? |
 
 Still open from last time, the big moment:
 
@@ -121,18 +127,24 @@ Still open from last time, the big moment:
 
 **Engine**
 - `director.ts`, `hunt`: riders who lose their man to a building stay at its wall. Mission 10 has its own answer (`riders` in `court.ts`); every other mission with a hall will meet it.
-- Two men of a director's wave stop in one place for 3 s, awake (the line under the lab table: #412 and #413, group `director`).
+- Two men of a director's wave stop in one place for 3 s, awake (seen before the last merge: #412 and #413, group `director`).
 - `heave.ts`: the cue `break` takes the piece out of the world under whoever stands on it. Worth a line in SETPIECES.md.
 - `army.ts`, `runFrom`: a man who flees runs in a straight line and stands at the first wall he cannot get round.
 - `g.land` does not know pieces of a course. A soldier walked against the foot of the mast for 10 s; I show them round it.
 - `nerve.ts`: a posed man with a wound is woken again in every tick. I set his `max` to what he has left.
 
+**Lab, `players.ts`, `steer`:** the memory "am I stuck" (`drive`) is one for all players. Two of them on two horses more than 3 m apart reset it for each other in every tick and sit there until the end. Shown with the recording of `pair 1`: the same second, with one memory each both are off after 43 s, with the shared one never. I have only moved one of my two horses away from the ladder.
+
+**Engine, `big.ts`:** a way to say how long it waits for a look. `together` in `moment.ts` sets `acts.big.since` back for it, which is a trick.
+
+**Client, new:** a hood over the head of a player in the acts `market`, `reader` and `place`, for as long as nobody has drawn a weapon. The rule and the sound are there, the cloth is not.
+
 **Client:** `lines.ts`: `cast['10-epiphany']` is `'witness'`, a person who no longer exists. Take it out.
 
 **Staging author:** a hand that turns a bulb, a hand on a wrist, and a captain who can let go of his sword.
 ## Open
+- The hood is a rule and a sound, not a thing on their heads. If the client can draw one, `weaponsLowered` in the first three acts is when.
+- She ends the trial herself after 47 s. If people feel they were too slow, that number is in `lines.ts`, "Take her in".
+- The bot's duel takes 27 to 64 s. If it is for people too, it is `ENOUGH` in `captain.ts`.
 - The engine that shoots the stone is not there. One sees the stone, not the crew.
-- Nobody is put there to stop them on the mast. Easy to add if the film says the run is too quiet.
-- "The king drinks!" is the only new line in the street. If it is not understood from across the room, it can go.
 - Brightness of the evening, the reader's voice, and the silence after the shot are guesses until somebody sees and hears them.
-- The captain's strength (1300, and 550 for each further player) is tried only by bots and tests.
