@@ -9,7 +9,7 @@ import type { Snapshot, Vec3 } from '../../src/shared/types.ts';
 // The person of the lab and a car. In 01 "drive" and 02 "gate" the marker stands on the car he is meant to take.
 const mission = '01-quiet-hours', level = await levelFor(mission);
 function beside(put: (car: Vec3, yaw: number, top: number) => Vec3, seconds: number, goal: (car: Vec3) => Vec3 = (car) => car) {
-  const session = new Session({ mission, seed: 1, players: [{ id: 0, character: 'dana', name: '' }] } as Recipe, level()), { game } = session, who = person(game, 1), me = game.s.players[0];
+  const session = new Session({ mission, seed: 1, players: [{ id: 0, character: 'aadin', name: '' }] } as Recipe, level()), { game } = session, who = person(game, 1), me = game.s.players[0];
   const car = game.s.vehicles.find((v) => /sedan|suburban|pickup/.test(v.kind) && v.health > 0 && v.held === undefined && !v.occupants.length && Math.abs(v.rotation[0]) + Math.abs(v.rotation[2]) < 0.05)!;
   const yaw = Math.atan2(2 * (car.rotation[3] * car.rotation[1] + car.rotation[0] * car.rotation[2]), 1 - 2 * (car.rotation[1] ** 2 + car.rotation[0] ** 2)), top = car.position[1] + vehicleHeight[car.kind], at = [...car.position] as Vec3;
   me.position = put(at, yaw, top); me.velocity = [0, 0, 0];
