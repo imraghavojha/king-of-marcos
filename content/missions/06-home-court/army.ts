@@ -6,7 +6,7 @@ import { eachSoldier, host, mark, since } from './host.ts';
 import { another, came, COMPANY, crew, cue, halt, halted, open, type Plan } from './people.ts';
 import { lines } from './lines.ts';
 import { growls, mute } from './life.ts';
-import { holds } from './ready.ts';
+import { barred, holds } from './ready.ts';
 
 // Three hundred men in a yard. They march away, come home for dinner, find the door shut, and then come in by all the others.
 type C = MissionContext;
@@ -61,7 +61,11 @@ export function ram(c: C) {
   // First a few who climb in at the back. Then the door. The next ones only when these are nearly beaten and one has had time to breathe:
   // whoever needs longer must not have it harder and harder. Who marches in counts, who still sits at dinner does not.
   const k = c.counters, n = k['ram/n'] ?? 0;
-  if (t < (n === 0 ? 24 : n === 1 ? 58 : HOLDS) || t - (k['ram/last'] ?? -99) < (n > 3 ? 30 : 18)) return;
+  if (c.id !== 'board') return;
+  // Up to here it was only noise. And nobody comes through a door that has weights or a chain across it: that is for the dark.
+  mark(c, 'ram/in');
+  const free = (['weights', 'northGate'] as const).filter((d) => !barred(c, d)), from = n < 2 && free.length ? free[n % free.length] : 'dock';
+  if ((from === 'dock' ? t < HOLDS : since(c, 'ram/in') < 4) || t - (k['ram/last'] ?? -99) < (n > 3 ? 30 : 18)) return;
   let many = 0;
   eachSoldier(c, (i, x, y, z) => { const p = inHall([x, y, z]), a = host(c).s.army, pose = a.view.pose[i]; if ((!pose || pose === MARCH) && Math.abs(p[0]) < 29 && Math.abs(p[2]) < 36 && p[1] > -7 && p[1] < 13 && !/^host/.test(a.groups[a.group[i]] ?? '')) many++; });
   // And for a while not when somebody is near the steps.
@@ -70,8 +74,6 @@ export function ram(c: C) {
   if (many > 2 + 2 * crew(c) || (up && k['ram/up'] < 60 * 30)) return;
   k['ram/n'] = n + 1;
   k['ram/last'] = t;
-  const from = n < 2 ? (n % 2 ? 'northGate' : 'weights') : 'dock';
-  if (holds(c, from)) return;
   const more: UnitId[] = ['levy', 'manAtArms', 'levy'], plan = n ? another(c, 'hooks', 'shields', 'smoke') : null, units: UnitId[] = plan ? COMPANY[plan] : ['levy', 'sergeant', 'levy', 'manAtArms'];
   if (plan) came(c, plan);
   c.act({ send: [...units, ...more.slice(0, crew(c) - 1)], from, group: 'ram' + (n % 4), ...(plan && { plan }) });
@@ -124,9 +126,9 @@ const nights: { at: number; from: 'lobby' | 'northGate' | 'weights'; units: Unit
   { at: 28, from: 'weights', units: ['shields', 'hooks'], crew: 3 },
   { at: 31, from: 'northGate', units: ['drum', 'hooks', 'shields'] },
   { at: 40, from: 'weights', units: ['climber', 'climber'], crew: 2 },
-  { at: 47, from: 'weights', units: ['spearman', 'levy', 'levy'] },
+  { at: 47, from: 'weights', units: ['spearman', 'levy', 'levy', 'manAtArms', 'levy', 'crossbowman', 'levy'] },
   { at: 54, from: 'northGate', units: ['hooks', 'shields', 'drum'], crew: 4 },
-  { at: 60, from: 'lobby', units: ['bearer', 'levy', 'levy', 'manAtArms', 'levy'] },
+  { at: 60, from: 'lobby', units: ['bearer', 'levy', 'levy', 'manAtArms', 'levy', 'levy', 'sergeant', 'levy', 'levy'] },
   { at: 68, from: 'northGate', units: ['knight', 'levy'], crew: 2 },
 ];
 export function night(c: C) {

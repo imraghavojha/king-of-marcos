@@ -901,16 +901,9 @@ Made of acts, see its NOTES.md. The board, the bridge and the rows are pieces of
 | zero/nothing | 0:00, and no horn. They have all stopped and look up at the clock. |
 | button | The buzzer under a hand. |
 | zero/click | A click. Again, a click. |
-| box | An iron box under the scorer's table, and a cable goes into it. |
-| key22 | His ring of keys, on the same belt as before. |
-| box/locked | A hand rattles at a small iron door. |
-| cobbler/kneels | Somebody goes down on one knee by the last pen. A lace. |
-| cobbler/stands | He gets up and looks at the clock like the rest of them. |
-| cobbler/runs | A ring of keys on wood, and running feet. |
-| box/key | Keys, held tight, so that they make no noise. |
-| box/open | A small iron door, and nothing behind it hums. |
 | torch/looks | One of those with a torch turns his head, because somebody ran. |
 | wait/over | One of them shouts an order, and it begins again. |
+| wait/some | One of us has shot at them, and those he has hit get up. The rest turn their heads, look at him, and go on waiting. |
 | horns/dead | The cut end of a cable knocks against tin, high over the roof, in the wind. |
 | hatch | The ladder over the west steps. |
 | ladder/open | A square of evening falls down on the steps. |
