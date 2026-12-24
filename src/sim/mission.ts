@@ -129,6 +129,7 @@ export type Action =
   /** The director sends this one now. It comes unseen, and he counts it like his own. */
   | { encounter: { band: string; goal?: import('./choice.ts').Goal; from?: Vec3 | string } }
   /** For any group. `apart`: four metres between them. `lookUp`: so many watch roofs and windows. */
+  | { cars: 'soft' | 'solid' }
   | { orders: string; apart?: boolean; lookUp?: number }
   | { checkpoint: true }
   | { goto: string };

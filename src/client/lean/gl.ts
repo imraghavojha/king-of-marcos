@@ -2,7 +2,7 @@
 export type GL = WebGL2RenderingContext;
 
 export class Program {
-  readonly program: WebGLProgram; private readonly at = new Map<string, WebGLUniformLocation | null>(); private readonly gl: GL; private readonly name: string; private linked = false;
+  readonly program: WebGLProgram; private readonly at = new Map<string, WebGLUniformLocation | null>(); /** What the driver has already. A frame sets the same few numbers for hundreds of things, and every call costs its watts. */ private readonly had = new Map<string, Float64Array>(); private readonly gl: GL; private readonly name: string; private linked = false;
   constructor(gl: GL, name: string, vertex: string, fragment: string, defines: Record<string, number | string> = {}) {
     this.gl = gl; this.name = name; this.program = gl.createProgram()!;
     const head = `#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DShadow;precision mediump sampler2DArray;precision highp sampler3D;\n${Object.entries(defines).map(([k, v]) => `#define ${k} ${v}`).join('\n')}\n`;
@@ -14,13 +14,17 @@ export class Program {
   finish(): this {
     const { gl } = this; if (this.linked) return this;
     if (!gl.getProgramParameter(this.program, gl.LINK_STATUS)) throw new Error(`${this.name}: ${gl.getProgramInfoLog(this.program)}\n${(gl.getAttachedShaders(this.program) ?? []).map((s) => gl.getShaderInfoLog(s)).join('\n')}`);
-    this.linked = true; return this;
+    this.linked = true; return this.block('Frame', 0).block('Near', 1);
   }
   use(): this { this.gl.useProgram(this.program); return this; }
   loc(name: string): WebGLUniformLocation | null { let l = this.at.get(name); if (l === undefined) this.at.set(name, l = this.gl.getUniformLocation(this.program, name)); return l; }
-  int(name: string, v: number): this { this.gl.uniform1i(this.loc(name), v); return this; }
-  float(name: string, v: number): this { this.gl.uniform1f(this.loc(name), v); return this; }
-  vec(name: string, ...v: number[]): this { const { gl } = this, l = this.loc(name); if (v.length === 2) gl.uniform2f(l, v[0], v[1]); else if (v.length === 3) gl.uniform3f(l, v[0], v[1], v[2]); else gl.uniform4f(l, v[0], v[1], v[2], v[3]); return this; }
+  private same(name: string, a: number, b: number, c: number, d: number): boolean {
+    const h = this.had.get(name); if (!h) { this.had.set(name, Float64Array.of(a, b, c, d)); return false; } if (h[0] === a && h[1] === b && h[2] === c && h[3] === d) return true; h[0] = a; h[1] = b; h[2] = c; h[3] = d; return false;
+  }
+  /** Numbers set with these three must not also be set past them. */
+  int(name: string, v: number): this { if (!this.same(name, v, 0, 0, 0)) this.gl.uniform1i(this.loc(name), v); return this; }
+  float(name: string, v: number): this { if (!this.same(name, v, 0, 0, 0)) this.gl.uniform1f(this.loc(name), v); return this; }
+  vec(name: string, a: number, b: number, c = NaN, d = NaN): this { if (this.same(name, a, b, c === c ? c : 0, d === d ? d : 0)) return this; const { gl } = this, l = this.loc(name); if (c !== c) gl.uniform2f(l, a, b); else if (d !== d) gl.uniform3f(l, a, b, c); else gl.uniform4f(l, a, b, c, d); return this; }
   mat(name: string, m: Float32Array): this { this.gl.uniformMatrix4fv(this.loc(name), false, m); return this; }
   block(name: string, point: number): this { const i = this.gl.getUniformBlockIndex(this.program, name); if (i !== this.gl.INVALID_INDEX) this.gl.uniformBlockBinding(this.program, i, point); return this; }
 }

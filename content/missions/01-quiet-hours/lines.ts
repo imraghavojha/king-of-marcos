@@ -20,16 +20,17 @@ export const lines = {
   lights: say('player', 'They stopped. Why’d they all stop?'),
   // Horn
   horn: say('neighbour', 'Oh my God. Get inside. Get inside!'),
-  mateHorn1: say('mate', 'Shut the door. Shut it!'),
+  mateRun1: say('mate', 'Through three! Come on!'),
   mateHorn2: say('mate', 'They’ve got swords. Why do they have swords?'),
-  mateHorn3: say('mate', 'They’re all going into three. Through the courtyard. Come on!'),
   mateRun: say('mate', 'Through there! There, there, there!'),
   duck: say('mate', 'Under it! Go!'),
+  duckCrew: say('player', 'Under it! Go!'),
   door: say('mechanic', 'It’s locked! Hold on! Hold on, hold on.'),
   safe: say('mechanic', 'That was my kitchen.'),
   runner: say('student', 'My keys. I don’t have my keys!'),
   // Guns
   rifle: say('player', 'Sorry, Dad.'),
+  callback: say('phone', 'You’re alive. It just cut out. Were those really horses?'),
   // Three ways to the office
   home1: say('homesick', 'I walked here from Lyon. I do not want this. I want to go home.'),
   home2: say('homesick', 'They are on the roof of the next house. Do not go under them.'),
@@ -44,6 +45,7 @@ export const lines = {
   mechanic0: say('mechanic', 'I’ve got a truck and a dead battery. Cables are in the clubhouse. Shotgun too.'),
   mechanic1: say('mechanic', 'Clip them on. Red to red.'),
   mechanic2: say('mechanic', 'Battery’s dead. I need a minute. Keep them off me!'),
+  lit: say('mechanic', 'They’ve lit it! Get them off my truck!'),
   mechanic3: say('mechanic', 'Almost. Hold those cables on!'),
   mechanic4: say('mechanic', 'Take it. Go! I’m getting my wife.'),
   // Way out

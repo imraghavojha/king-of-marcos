@@ -42,3 +42,4 @@ Overpass, Bebas Neue, Abril Fatface, Alfa Slab One, Lobster, Old Standard and Ry
 | [meshoptimizer](https://github.com/zeux/meshoptimizer) | MIT |
 | [Basis Universal](https://github.com/BinomialLLC/basis_universal) decoder, from three.js, changed by `tools/pack/basis.mjs` | Apache 2.0 |
 | [ws](https://github.com/websockets/ws) | MIT |
+| [active-ragdoll-rs](https://github.com/bhubbard/active-ragdoll-rs) by Brandon Hubbard, a port of [ActiveRagdoll](https://github.com/ashleve/ActiveRagdoll): the method of pulling limbs to an animation, written again in `src/client/characters/physical/follow.ts` for comparison; not used in play | MIT or Apache 2.0 |

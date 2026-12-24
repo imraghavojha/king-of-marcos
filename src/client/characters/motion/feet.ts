@@ -75,6 +75,9 @@ export class Feet {
     this.level = this.wanted = g.y; this.levelV = this.wantV = 0; this.sway.fill(0); this.swayV.fill(0); this.set = true; this.walked = false; this.air = false; this.last = -1;
   }
 
+  /** The feet have been put somewhere from outside. The hips rest on this height. */
+  stands(y: number) { this.level = this.wanted = y; this.levelV = this.wantV = 0; this.sway.fill(0); this.swayV.fill(0); this.set = true; this.walked = false; this.air = false; this.last = -1; }
+
   /** The next frame starts from nothing, as after reset(). */
   forget() { this.set = false; }
 

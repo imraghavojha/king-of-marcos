@@ -12,9 +12,11 @@ export function sent(from = root) {
       const lines = fs.readFileSync(`${from}content/missions/${dir}/${file}`, 'utf8').split('\n');
       // Two authors have a `once` that only counts, and one a `cue` that puts `life/<id>/` in front.
       const own = lines.find((l) => /const once = /.test(l)), counts = own && !/signal/.test(own), front = lines.some((l) => /const cue = \(c: C, id: Id/.test(l)) ? 'life/<n>/' : '';
+      // In mission 1 `tell` does it.
+      const told = lines.some((l) => /const tell = .*phase: 'life\/' \+ signal/.test(l)) ? 'life/' : '';
       // `signal: 'a'`, `signal: x ? 'a' : 'b'`, and the small helpers that every author has: tell(c, 'a'), cue(c, 'a', 3), once(c, id, n, t, 4, 'a').
       lines.forEach((line, k) => { const text = front ? line.replace(/\bcue\(c, '(\w+)', '/g, "signal: 'life/$1/").replace(/\bkey\(id, '/g, "'life/<n>/") : line; for (const m of text.matchAll(/(?:\bsignal: |\b(tell|cue|once)\(c, )((?:'[^']*'|`[^`]*`|[^,;{}'`)]|, )*)/g)) if (m[1] !== 'once' || !counts) for (const [, plain, filled, more] of m[2].matchAll(/(?<!\[)(?:'([^']*)'|`([^`]*)`)( \+)?/g)) {
-        const name = (m[1] === 'cue' ? front : '') + (plain ?? filled).replace(/\$\{[^}]*\}/g, '<n>') + (more ? '<n>' : ''); if (/^[a-z][\w-]*(\/[\w<>-]+)+$/i.test(name) && !/^<|\/\/|^\/|^life\/<n>\/life/.test(name)) names.set(name, `${dir}/${file}:${k + 1}`);
+        const name = (m[1] === 'cue' ? front : m[1] === 'tell' ? told : '') + (plain ?? filled).replace(/\$\{[^}]*\}/g, '<n>') + (more ? '<n>' : ''); if (/^[a-z][\w-]*(\/[\w<>-]+)+$/i.test(name) && !/^<|\/\/|^\/|^life\/<n>\/life/.test(name)) names.set(name, `${dir}/${file}:${k + 1}`);
       } });
     }
   }

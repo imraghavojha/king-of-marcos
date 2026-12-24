@@ -1,8 +1,9 @@
 """Recorded walking and running for the players: whole takes with their travel, for src/client/characters/motion/moves.ts to choose from.
 
-ARMY_CACHE=... python moves.py <folder with the takes> <output folder> [--look]
+ARMY_CACHE=... python moves.py <folder with the ACCAD takes> <output folder> [folder with the CMU takes]
 
 Takes come from the Open Motion Project (ACCAD, The Ohio State University, CC BY 3.0). One man walks, runs, starts, stops and turns there.
+The fast ones come from subject 127 of the Carnegie Mellon University motion capture database (free to use, mocap.cs.cmu.edu).
 Every take is put on the players' bones at 30 pictures a second, its feet are held still while they carry, and it is written with what the
 search in the game needs: where the body goes, where the feet are and how fast both move.
 """
@@ -16,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "army"))
 from rig import *  # noqa: E402,F401,F403
 from rig import C, read_bvh  # noqa: E402
 
-SRC, OUT = Path(sys.argv[1]), Path(sys.argv[2])
+SRC, OUT = Path(sys.argv[1]), Path(sys.argv[2]); CMU_SRC = Path(sys.argv[3]) if len(sys.argv) > 3 else None
 STORE = 28
 BONES = dict(pelvis="Hips", spine1="ToSpine", spine2="Spine", chest="Spine1", neck="Neck", head="Head", clavL="LeftShoulder", upperarmL="LeftArm", forearmL="LeftForeArm", handL="LeftHand", clavR="RightShoulder", upperarmR="RightArm", forearmR="RightForeArm", handR="RightHand", thighL="LeftUpLeg", calfL="LeftLeg", footL="LeftFoot", toeL="LeftToeBase", thighR="RightUpLeg", calfR="RightLeg", footR="RightFoot", toeR="RightToeBase")
 # Take, first and last second (None: to the end), and what is in it.
@@ -24,6 +25,7 @@ TAKES = [(f"Male2_{n}", None, None) for n in (
     "A1_Stand B1_StandToWalk B2_WalkToStand B3_Walk B9_WalkTurnLeft90 B10_WalkTurnLeft45 B11_WalkTurnLeft135 B12_WalkTurnRight90 B13_WalkTurnRight135 B14_WalkTurnRight45 "
     "B15_WalkTurnAround B16_WalkTurnChange C1_StandToRun C2_RunToStand C3_Run C4_RunToWalk C5_WalkToRun C11_RunTurnLeft90 C12_RunTurnLeft45 C13_RunTurnLeft135 C14_RunTurnRight90 "
     "C15_RunTurnRight45 C16_RunTurnRight135 C16_RunTurnAround C17_RunChangeDirection").split()]
+FAST = [(f"127_{n:02d}", None, None) for n in (3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 17, 18, 19, 20)]
 AXIS = dict(X=(1, 0, 0), Y=(0, 1, 0), Z=(0, 0, 1))
 
 
@@ -143,13 +145,13 @@ def hold(P, down):
 
 def build():
     cal = calibrate(); takes = []
-    for name, a, b in TAKES:
-        t = Take(name); P = poses(t, cal)[2:]; P = P[int((a or 0) * FPS): int(b * FPS) if b else None]; low = np.percentile([min(s[1] for s in x) for x in np.concatenate([soles(P)["L"], soles(P)["R"]], 1)], 3)
+    for name, a, b in TAKES + (FAST if CMU_SRC else []):
+        P = mocap(CMU_SRC / f"{name}.bvh")[3:] if name[0] == "1" else poses(Take(name), cal)[2:]; name = name if name[0] == "1" else name[6:]; P = P[int((a or 0) * FPS): int(b * FPS) if b else None]; low = np.percentile([min(s[1] for s in x) for x in np.concatenate([soles(P)["L"], soles(P)["R"]], 1)], 3)
         for p in P:
             p.root[1] -= low
-        down = contacts(soles(P)); hold(P, down); takes.append((name[6:], P, down))
+        down = contacts(soles(P)); hold(P, down); takes.append((name, P, down))
         root = np.array([p.root for p in P]); v = np.linalg.norm(np.diff(smoothed(root, 6) * [1, 0, 1], axis=0), axis=1) * FPS
-        print(f"{name[6:]:26s} {len(P) / FPS:5.1f} s  speed start {v[:5].mean():.2f} most {v.max():.2f} end {v[-5:].mean():.2f}  hips {root[:, 1].min():.2f} to {root[:, 1].max():.2f}  steps {sum((np.diff(down[S].astype(int)) == 1).sum() for S in 'LR')}  down {np.mean(down['L']):.2f} {np.mean(down['R']):.2f}")
+        print(f"{name:26s} {len(P) / FPS:5.1f} s  speed start {v[:5].mean():.2f} most {v.max():.2f} end {v[-5:].mean():.2f}  hips {root[:, 1].min():.2f} to {root[:, 1].max():.2f}  steps {sum((np.diff(down[S].astype(int)) == 1).sum() for S in 'LR')}  down {np.mean(down['L']):.2f} {np.mean(down['R']):.2f}")
     return takes
 
 

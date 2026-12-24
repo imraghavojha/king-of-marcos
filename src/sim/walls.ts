@@ -76,6 +76,8 @@ export function wallTick(g: Game) {
       d = Math.hypot(dx, dz);
     // It needs open ground. Otherwise everyone goes back to finding his own way.
     if (w.covered(wall.x, q[1] + 1.2, wall.z, q[0], q[1] + 1.2, q[2])) continue;
+    // He turns his back on them and goes. A wall catches nobody, so they break it up and run (chase.ts).
+    if ((dx * p.velocity[0] + dz * p.velocity[2]) / Math.max(1, d) > 3) continue;
     // Left standing with nobody near it, it moves to its men.
     if ((mx - wall.x) ** 2 + (mz - wall.z) ** 2 > 30) {
       wall.x = mx;

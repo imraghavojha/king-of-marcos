@@ -27,6 +27,7 @@ export async function mountBusLoop(ctx,index){
     update(dt){for(const unit of active)unit.update(dt);for(const rain of weather)rain.update();},
     events(events){for(const unit of active)unit.events(events);},
     change(on){for(const unit of active)unit.change(on,false);},
+    mend(){for(const unit of active)unit.mend();},
     dispose(){for(const unit of active)unit.dispose();for(const rain of weather)rain.dispose();},
   };
 }

@@ -41,3 +41,47 @@ Ten small things that go on whether anybody comes or not (`docs/LIFE.md`). `life
 - A brother of `ears.ts` does not look at one of my dead, because `body()` there knows only `BROTHERS`. Mine look at both.
 - Everybody here belongs to `own()`. Nobody of them ever fights. When the bell rings they sit under their tables.
 - Two for two players: one pulls the plug on 6 while the other crosses 5; one moves the piece while the other watches the man fetch his wax.
+
+## The fire
+
+The big moment (`docs/SETPIECES.md`, row 12), an act of its own between `dark` and `door`. It begins when the list has been taken, whether the bell has rung or not.
+
+| File | What |
+|---|---|
+| `well.ts` | Everything in metres: what falls and when, the banner and the jump as lines, the places where the players are awaited, the blind man's way |
+| `fire.ts` | The thirteen steps, who does what, how whoever stays behind is taken along, what is left of it in the acts after |
+| `src/client/stage/missions/12-fire.ts` | Flames, pages, banner, sheet, bell, smoke, and the people in the grass once the soldiers are gone |
+| `tests/missions/fire-12.test.ts` | Unheard, after the bell, without the Archivist, four players, started behind it, and the pictures |
+
+**Why it burns.** The scribe at the last desk has not slept for nine nights. His head sinks, his elbow moves the candle, and over it the pages of a week hang on a line to dry. Nobody has done anything, and somebody who came through unheard gets it as well.
+
+| Step | What happens | What one does |
+|---|---|---|
+| nods, line | A pen stops, and it has not heard anybody. The flame walks along the pages, over their heads, to the only door | look, run |
+| beam, spark | A beam comes down across the way, then the passage behind them is shut | duck under, run on |
+| far, banner | The middle of the house goes, 7, 6 and 5, with everything they have finished. The banner for the last day unrolls into it | stop at the edge |
+| slide | Two floors down on the banner, and at each edge the shelves come over the edge | `slide` |
+| smoke, rows, cane | Dark and smoke on 5. The blind man goes ahead, hands on shoulders behind him. Five rows of shelves fall after them | follow the sound that meant "stand still" all week |
+| sheet | The two men with the chest hold the cloth they carried it in | jump, 4.4 m |
+| bell | It tears loose and goes ringing through the open stair to the cellar | look up |
+| pages | It snows. Nobody says shh | nothing |
+
+**Everybody does what belongs to him.** The Archivist knows the way in the dark. The sleeper walks behind him. The two carriers carry. The novice at the slot, who took every book for a gift, gives twelve back through it to the woman outside. The student who counted the rounds fetches the four readers down to the lobby. If the Archivist is dead a novice leads, with his handbell. If a carrier is dead the next brother holds the sheet.
+
+**And then.** Away from the well, along floor 4 to the corner stair in the south, and to the alarmed door. The four readers and the boy wait in the lobby and come along. The open stair is no way out: it is hard to climb, with or without a fire.
+
+**What is from where**
+- *The Name of the Rose:* the cause is small and lies with those who love the books, and the blind man is the only one who is at home in his library. There he starts the fire. Here he leads them out.
+- *Uncharted 3, the burning chateau:* taken from it: the way closes behind the player, each floor is another task, and the fire is always one room behind.
+- *Real library fires:* open stack wells carry heat from floor to floor like a chimney. So it is the middle of the house that burns first, the upper edges before the lower ones, and the way to safety is off to the side.
+
+**Rules that are easy to break**
+- Every step waits until somebody has had it in view for 20 ticks (`minds`), at most 7 to 14 s. That is what makes it impossible to miss. Change `atMost` and run `moments 12` with seeds 1, 2 and 3.
+- `late` and `stand` must lie outside the area that `behind` closes, or everybody is brought there twice a second for ever.
+- The flames may singe only those who stay (`burns`). When they once did it 2.5 s after `fire/cane`, whoever followed the blind man was hit from behind, turned round and lost him.
+- The blind man waits at (-4.4, 2) in the frame of the well. Further on, a partition hides him from whoever comes late.
+- What falls is `building: 26`, the index of the box, not the number of the house.
+- The piece `cane` and the people behind it move by the same numbers (`led`). Whoever changes `LEADS` changes both.
+- `peopled(house)` runs the house once, so that a game that starts here has the people it needs.
+- The bell is gone for good after `fire/bell`. `ears.ts` could still send somebody with a horn. The mark `boy` keeps him back.
+- Not more than 11 real flames at once (`blaze`). There are 22 of them in the whole game, 8 on a small machine. The rest are pictures of flames.

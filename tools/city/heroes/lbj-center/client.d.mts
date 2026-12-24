@@ -5,6 +5,8 @@ export interface BusLoop {
   update(dt: number): void;
   events(events: SimEvent[]): void;
   change(on: boolean): void;
+  /** Everything broken is whole again. */
+  mend(): void;
   dispose(): void;
 }
 export function mountBusLoop(ctx: ClientContext, index: CityIndex): Promise<BusLoop>;

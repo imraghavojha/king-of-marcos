@@ -1,11 +1,11 @@
 import type { Action, Beat, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { mark, since } from '../06-home-court/host.ts';
-import { pressed } from '../06-home-court/small.ts';
-import { along, areas, pocket, STRINGS, walk, bearing, BELLS, COAT, FLOOR, hall, HALL, MID, start, yaw } from './places.ts';
-import { allSilent, asks, bells, boatNear, byWater, deep, drift, fade, follow, gates, gather, LIT, lost, nextBell, people, search, silent, turn, wells } from './quiet.ts';
+import { along, areas, pocket, STRINGS, WET, walk, bearing, BELLS, COAT, FLOOR, hall, HALL, MID, start, yaw } from './places.ts';
+import { allSilent, asks, bells, byWater, deep, drift, fade, follow, gates, gather, LIT, lost, nextBell, people, search, silent, turn, wells } from './quiet.ts';
 import { boards, door, keepers, knock, open, watches, wayDoor } from './choir.ts';
-import { breaths, forgotten, knocks, over, wayDown } from './house.ts';
+import { breaths, forgotten, goesUnder, knocks, over, wayDown } from './house.ts';
+import { busy } from './hands.ts';
 import { call, isIn, ROAD, told } from './call.ts';
 import { asksUs, home, LEVER, rides, wants, wayUp } from './cable.ts';
 import { across, breaks, reedmen, rotten, strings, swimmer, wayWalk } from './walk.ts';
@@ -18,7 +18,7 @@ import { lines } from './lines.ts';
 type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
 /** Not an event: something that lives while its act runs. */
-const alive = (id: string, ...parts: ((c: C) => void)[]): Beat => ({ id, when: (c) => { for (const part of parts) part(c); return false; }, actions: [] });
+const alive = (id: string, ...parts: ((c: C) => void)[]): Beat => ({ id, when: (c) => { for (const part of parts) part(c); busy(c); return false; }, actions: [] });
 const crew = (c: C) => Math.min(4, Math.max(1, c.players.length));
 const once = (key: string, run: (c: C) => void) => (c: C) => { if (mark(c, key)) run(c); };
 
@@ -67,6 +67,7 @@ export default {
   start,
   yaw,
   areas,
+  under: WET,
   course,
   structures: [bandstand, door, boards],
   objectives: [],
@@ -74,7 +75,7 @@ export default {
     { weather: 'fog', hour: 7.1 },
     { vehicle: 'glassBoat', tag: 'glass', at: 'boat', yaw: bearing },
     { throttle: 'glass', enabled: false },
-    ...['bell0', 'bell1', 'bell2', 'pull0', 'pull1', 'pull2', 'follower', 'taken', 'under', 'gap', 'hood', 'flap', 'ferry', 'others', 'shutter', 'crumbs', 'flock', 'cowl', 'line', 'cup', 'coat', 'skiff', 'ring', 'knock', 'swimmer', 'rows', 'pit', 'stage', 'fetch', 'grate', 'lever', ...STRINGS.map((_, i) => 'string' + i)].map((id): Action => ({ setProp: id, active: false })),
+    ...['bell0', 'bell1', 'bell2', 'pull0', 'pull1', 'pull2', 'follower', 'taken', 'hood', 'flap', 'ferry', 'others', 'shutter', 'crumbs', 'flock', 'cowl', 'line', 'cup', 'coat', 'skiff', 'ring', 'knock', 'swimmer', 'grate', 'lever', ...STRINGS.map((_, i) => 'string' + i)].map((id): Action => ({ setProp: id, active: false })),
     { reward: 'crossbow', at: 'booth' },
     // What is left of a New Year's party that went swimming.
     ...BOTTLES.map((at): Action => ({ reward: 'bottle', at })),
@@ -93,8 +94,6 @@ export default {
     // Not to be touched. The stage reads from them where it is.
     { id: 'follower', at: 'boat', via: 'shot', actions: [] },
     { id: 'taken', at: 'boat', via: 'shot', actions: [] },
-    { id: 'under', at: [652, -39.4, -379], via: 'use', radius: 4.5, repeat: true, actions: [] },
-    { id: 'gap', at: [543.5, -39.4, -197], via: 'use', radius: 4.5, repeat: true, actions: [] },
     { id: 'hood', at: [586.7, -35.7, -154.6], via: 'use', radius: 2.6, actions: [cue('lamp/snuff')] },
     // The shutter of the last lamp, for as long as somebody still steers by it. The two others show where he is, and where they are.
     { id: 'flap', at: [586.7, -35.7, -154.6], via: 'use', radius: 2.6, repeat: true, actions: [] },
@@ -102,12 +101,8 @@ export default {
     { id: 'others', at: ROAD[0], via: 'shot', actions: [] },
     // In the empty cabin of the sky ride: the brake.
     { id: 'lever', at: LEVER, via: 'use', radius: 1.5, repeat: true, actions: [] },
-    // The theatre: two ways out of the lamp box, one out of the prompter's, and what holds her foot in the last.
-    { id: 'rows', at: pocket(0, 1, -0.4), via: 'use', radius: 2.4, repeat: true, actions: [] },
-    { id: 'pit', at: pocket(0, -0.6, 1), via: 'use', radius: 2.4, repeat: true, actions: [] },
-    { id: 'stage', at: pocket(1, -0.8, 0.7), via: 'use', radius: 2.6, repeat: true, actions: [] },
+    // The theatre: what holds her foot in the last box.
     { id: 'grate', at: pocket(2, 0.6, 0.6), via: 'use', radius: 2.6, work: 14, actions: [] },
-    { id: 'fetch', at: pocket(2, 0.8, -0.6), via: 'use', radius: 2.4, repeat: true, actions: [] },
     /** She who has been knocking. Not to be touched: where she is. */
     { id: 'swimmer', at: pocket(2), via: 'shot', actions: [] },
     ...STRINGS.map((s, i) => ({ id: 'string' + i, at: walk(s - 0.5, i % 2 ? -0.8 : 0.8, -38).at, via: 'use' as const, radius: 1.9, work: 3, actions: [] })),
@@ -201,7 +196,7 @@ export default {
       quiet: true,
       arrive: [cue('lake/begins'), ...[0, 1, 2].map((i): Action => ({ setProp: 'bell' + i, active: true })), { setProp: 'key', active: false }],
       beats: [
-        alive('lake', building, people, bells, asks, search, follow, drift, disguise, coat, skipper, turtles),
+        alive('lake', building, people, bells, asks, search, follow, drift, disguise, coat, skipper, turtles, goesUnder),
         { id: 'key', when: (c) => c.elapsed > 2, actions: [lines.key] },
         { id: 'why', gap: 4, when: (c) => c.elapsed > 9, actions: [lines.bells] },
         { id: 'last', gap: 4, when: (c) => BELLS.filter((_, i) => silent(c, i)).length === 2 && since(c, 'watch/done') > 1, actions: [lines.lastBell] },
@@ -220,7 +215,7 @@ export default {
       quiet: true,
       arrive: [cue('lake/dark'), cue('sky/opens')],
       beats: [
-        alive('sky', people, bells, gather, drift, coat, turtles, follow_, (c) => turn(c, LIT), deep, wells, dive('under', 'down')),
+        alive('sky', people, bells, gather, drift, coat, turtles, follow_, (c) => turn(c, LIT), deep, wells, goesUnder),
         { id: 'glass', when: (c) => !!c.near('spring', 20), actions: [lines.glass] },
         { id: 'after', gap: 3, when: (c) => since(c, 'turned') > 4, actions: [lines.after, { checkpoint: true }] },
         { id: 'knock', gap: 4, when: (c) => since(c, 'turned') > 8, actions: [cue('house/knock'), lines.knock] },
@@ -239,7 +234,7 @@ export default {
       quiet: true,
       arrive: [cue('sky/opens'), cue('house/opens')],
       beats: [
-        alive('house', people, bells, turtles, drift, deep, wells, over, breaths, knocks, dive('under', 'down')),
+        alive('house', people, bells, turtles, drift, deep, wells, goesUnder, over, breaths, knocks),
         { id: 'box', when: (c) => c.counters['house/found'] === undefined && [0, 1, 2, 3].some((i) => since(c, `air/${i}/0`) > 1.5), actions: [lines.box] },
       ],
       nudge: () => [lines.idleHouse],
@@ -276,7 +271,7 @@ export default {
         { id: 'teacher', kind: 'guard', at: TEACHER, count: 1, units: ['lantern'], contingent: 'lantern', pose: 'talk', yaw: -1.2, calm: true },
       ],
       beats: [
-        alive('far', herons, forgotten, swimmer, bells, fade, lesson, gates, keeper, drift, follow_, (c) => { if (c.counters.turned === undefined && c.near('steps', 60)) turn(c, ['gate1', 'gate0']); }, deep, wants, dive('gap', 'through')),
+        alive('far', herons, forgotten, swimmer, bells, fade, lesson, gates, keeper, drift, follow_, (c) => { if (c.counters.turned === undefined && c.near('steps', 60)) turn(c, ['gate1', 'gate0']); }, deep, wants, goesUnder),
         { id: 'lamp', when: (c) => !!c.near('steps', 40), actions: [lines.lamp] },
       ],
       nudge: () => [lines.idleFar],
@@ -328,17 +323,3 @@ export default {
 
 /** Until the turn it follows them here as well. */
 function follow_(c: C) { if (c.counters.turned === undefined && c.counters['turn/at'] === undefined) follow(c); }
-/** Down, and up again somewhere else. Only for whoever swims, and away from a hull: beside a boat the same key means the boat. */
-function dive(prop: string, line: string) {
-  return (c: C) => {
-    const q = c.prop(prop)!, at = q.position, far = (p: { position: Vec3 }) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]);
-    const who = c.players.filter((p) => p.health > 0 && p.swimming && !p.stunt).sort((a, b) => far(a) - far(b))[0];
-    if (pressed(c, prop) && who && far(who) < 6) {
-      c.act(cue('dive/' + line));
-      c.act({ sweep: line, near: [...who.position], radius: 1.6 });
-      c.counters['dived/' + line] ??= c.tick;
-    }
-    const can = !!who && far(who) < 5 && !boatNear(c, who.position) && (since(c, 'dived/' + line) < 0 || since(c, 'dived/' + line) > 12);
-    if (q.active !== can) c.act({ setProp: prop, active: can });
-  };
-}
