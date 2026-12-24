@@ -1381,6 +1381,7 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | snow/second | There is a smaller one beside it. |
 | snow/third | There are three of them. |
 | snow/knocked | The helmet lies in the snow. |
+| snow/trodden | Somebody has come through the snowman in a hurry. 2.5 s later he is what is left of him. |
 | snowman | The snowman, for whoever wants to put the helmet straight himself. |
 | helmet | The helmet on it, for whoever wants to shoot at something. |
 | chalk/n | On the wall beside the n-th bar somebody writes C + M + B, one line after the other. |

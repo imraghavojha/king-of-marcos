@@ -1,5 +1,5 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
-import type { Vec3 } from '../../../src/shared/types.ts';
+import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
@@ -16,6 +16,12 @@ export const AWNING = 1, SHOT_JUDGE = 2, SHOT = 3, WALKED = 4, BEHIND = 5, OPENE
 export const stopped = (c: C) => c.counters.how !== undefined;
 /** People are still only standing about, whoever comes. See market.ts. */
 const early = (c: C) => c.id === 'market' || c.id === 'reader';
+/** Somebody has been set down somewhere else: their own machine closes its eyes over the jump, and they look at what matters there. */
+export function brought(c: C, p: PlayerState, to?: Vec3) {
+  const g = host(c);
+  if (to) p.yaw = g.s.kit[g.s.players.indexOf(p)].frame.yaw = Math.atan2(p.position[0] - to[0], p.position[2] - to[2]);
+  g.events.push({ type: 'brought', player: p.id, yaw: p.yaw });
+}
 export const flat = (a: ArrayLike<number>, b: ArrayLike<number>) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 export const slots = (c: C, name: string) => {
   const a = host(c).s.army, k = a.groups.indexOf(name), out: number[] = [];
