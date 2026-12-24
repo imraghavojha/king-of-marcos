@@ -1,7 +1,7 @@
 # The ground round the building: the paved court at the bend, beds along the walls, a landing at every door. Runs inside model.py.
 CZ = 4.22  # the court
 MULCH = "gravelRoof#5a4636@0.6"
-WELL = (-26.2, -3.7, -23.4, -0.9)  # the evergreen that was there before the paving
+WELL = (-26.2, -3.7, -23.4, -0.9)  # a square of soil; the tree the survey has here would hide the gable (`clear` in hero.json)
 COURT = [(-9.632, -10.54), (-12.14, -10.54), (-12.14, -13.52), (-9.89, -13.52), (-9.89, -15.8), (-23.0, -15.8), (-29.5, -8.0), (-30.0, 6.2), W(20.4, 10.9), W(31.0, 10.9), W(31.0, 6.9), W(14.0, 6.9), W(14.0, 4.12), B0]
 
 
@@ -101,7 +101,7 @@ def brick_planter(x0, y0, x1, y1, z, high, plants, turn=0.0, thick=0.32, cap=0.1
         t = h_ / 2; m.box((-w / 2, -d / 2, -t - 0.35), (w / 2, d / 2, t - cap), BUFF, "z- z+"); i, j, g_ = w / 2 - thick, d / 2 - thick, 0.05
         for lo, hi in (((-w / 2 - g_, -d / 2 - g_), (w / 2 + g_, -j)), ((-w / 2 - g_, j), (w / 2 + g_, d / 2 + g_)), ((-w / 2 - g_, -j), (-i, j)), ((i, -j), (w / 2 + g_, j))): m.box((*lo, t - cap), (*hi, t), PALE)
         for k_ in range(1, max(2, round(w / 1.3))): x = -w / 2 + w * k_ / max(2, round(w / 1.3)); m.box((x - 0.008, -d / 2 - g_ - 0.003, t - cap), (x + 0.008, -j, t + 0.002), "paint#6e675a@0.6", "x- x+ z-")
-        soil = t - 0.2; m.face([(-i, -j, soil), (i, -j, soil), (i, j, soil), (-i, j, soil)], MULCH, (0, 0, 1)); m.box((-i, -j, soil), (i, j, t - cap), "brickTan#86755a@0.7", "z- z+") if False else None
+        soil = t - 0.2; m.face([(-i, -j, soil), (i, -j, soil), (i, j, soil), (-i, j, soil)], MULCH, (0, 0, 1))
         for a, b_, n in (((-i, -j), (i, -j), (0, 1, 0)), ((i, -j), (i, j), (-1, 0, 0)), ((i, j), (-i, j), (0, -1, 0)), ((-i, j), (-i, -j), (1, 0, 0))): m.quad((*a, soil), (*b_, soil), (*b_, t), (*a, t), PALE, n)
         plants(m, w, d, soil)
     s.block(x0, y0, x1, y1, z, z + high, BUFF, build="brick", turn=turn, name=s.name("planter"), draw=draw)
@@ -114,7 +114,9 @@ brick_planter(-22.4, -14.6, -17.0, -12.0, CZ, 0.62, lambda m, w, d, z: (agave(m,
 brick_planter(-11.6, -1.35, -9.72, 3.0, CZ, 0.85, lambda m, w, d, z: (agave(m, 0, -1.2, z, 0.75, 0, 5), agave(m, 0.05, 1.1, z, 0.85, 0, 6), tufts(m, w, d, z, 5, 7)))
 brick_planter(-29.6, 3.2, -27.5, 5.9, CZ, 0.62, lambda m, w, d, z: (agave(m, 0, -0.9, z, 1.0, 0, 8), agave(m, 0.1, 1.0, z, 1.15, 0, 9), tufts(m, w, d, z, 5, 10)))
 c = W(17.4, 8.9); brick_planter(c[0] - 1.6, c[1] - 0.8, c[0] + 1.6, c[1] + 0.8, CZ, 0.62, lambda m, w, d, z: (agave(m, -0.7, 0, z, 0.8, 0, 11), agave(m, 0.7, 0, z, 0.95, 0, 12)), turn=W.angle)
-x0, y0, x1, y1 = WELL  # a kerb round the tree
+x0, y0, x1, y1 = WELL  # a kerb round the bed, low plants in it: the pointed window has to be seen from everywhere in the court
+def low_bed(m, w, d, h_): m.face([(-w / 2, -d / 2, h_ / 2), (w / 2, -d / 2, h_ / 2), (w / 2, d / 2, h_ / 2), (-w / 2, d / 2, h_ / 2)], MULCH, (0, 0, 1)); agave(m, -0.5, 0.35, h_ / 2, 0.8, 0, 21); agave(m, 0.6, -0.4, h_ / 2, 0.65, 0, 22); tufts(m, w, d, h_ / 2, 5, 23)
+s.block(x0, y0, x1, y1, CZ - 0.5, CZ + 0.05, MULCH, build="concrete", name="well", draw=low_bed)
 for a, z in (((x0, y0), (x1, y0)), ((x1, y0), (x1, y1)), ((x1, y1), (x0, y1)), ((x0, y1), (x0, y0))): s.sloped_wall(a, z, CZ - 0.6, CZ + 0.16, CZ + 0.16, 0.2, CAST)
 def hoop(x, y, turn, z, bike=False):
     def draw(m, w, d, h_):

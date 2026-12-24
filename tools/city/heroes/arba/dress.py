@@ -40,13 +40,15 @@ class Dress:
         if not hasattr(b, "props"):
             b.props, b.prop_rooms = [], {}
 
-    def room(self, windows=True, near=1.0, flat=None, bounds=None, open=True):
+    def room(self, windows=True, near=1.0, flat=None, bounds=None, open=True, yard=False):
         """Who can see this room. `flat` names the home it belongs to and `bounds` (x0, y0, x1, y1) is that home's outline.
 
         Inside a home only that home is drawn, and the corridor. From the corridor a home shows close by, if its door is `open`.
         From outdoors nothing indoors shows, because window glass has a painted room behind it, unless `windows` says one can look in.
         A broken panel opens everything around it. `near` scales how far away it shows."""
         r = dict(floor=round(self.b.info["origin"][1] + self.z, 2), near=near)
+        if yard:
+            r["yard"] = 1  # outdoors: seen from anywhere, also through an open door upstairs
         if windows:
             r["windows"] = 1
         if flat:

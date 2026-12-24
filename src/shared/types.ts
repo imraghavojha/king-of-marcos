@@ -51,6 +51,8 @@ export interface PlayerState {
   /** The hookman who has him on the rope, and since which tick. After 180 he is in their line. He turns, but the rope moves him. */
   hooked?: EntityId;
   hookedAt?: number;
+  /** Weapons are down and his hand is moving to his. 0 to 1, and at 1 it is drawn. */
+  reaching?: number;
   /** One thing off the street. The throwing key throws it before any grenade. */
   holding?: import('./toss.ts').Junk;
   /** The throwing key is down and his arm is back. He throws when it is let go. */
@@ -222,6 +224,8 @@ export type SimEvent =
   | { type: 'jam'; player: PlayerId; vehicle: EntityId; position: Vec3; ticks: number }
   /** Somebody begins to hang, climb, slide, be swept off, held or lifted. */
   | { type: 'stunt'; player: PlayerId; kind: import('./stunts.ts').StuntKind; position: Vec3 }
+  /** Somebody who would have missed a big moment has been put where it happens. */
+  | { type: 'brought'; player: PlayerId; yaw: number }
   /** A big piece of the course does something. energy 0 to 1. After `break` it is gone. */
   | { type: 'heave'; piece: string; what: import('./course.ts').Cue['what']; position: Vec3; energy: number; seed: number }
   /** A gas tank stands in the bed of a pickup. */

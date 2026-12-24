@@ -1,15 +1,16 @@
 """Trauth-Huffman Hall, with the great arch over the way to town.
 python3 tools/city/heroes/quad-trauth-huffman/model.py
-y points south, toward town. Limestone and tan brick over a dark red brick storey, tiled roofs, an open lantern tower. Exterior and passage only."""
+y points south, toward town. Limestone and tan brick over a dark red brick storey, tiled roofs, an open lantern tower. The shell; rooms.py fills it."""
 import math
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "quad-kit"))
+sys.path[:0] = [str(HERE), str(HERE.parent / "quad-kit"), str(HERE.parent / "old-main")]
 from halls import Hall, gable_wall, tiled  # noqa: E402
 from kit import Facade  # noqa: E402
 from roofs import giant_arch, ridge_roof  # noqa: E402
+from rooms import rooms  # noqa: E402
 
 TAN, STONE, RED, TRIM, WOOD = "brickTan#cbb792@0.25", "concrete#cfc6b2@0.3", "brickRed#8a4c3c@0.3", "stucco#ddd0b2@0.3", "planks#4a2f24@0.3"
 h = Hall(HERE); kit, s = h.kit, h.street; Z, G = 0.6, [5.4, 10.0, 14.8]; EAVE = 19.6
@@ -69,4 +70,5 @@ f = W.facades[0]; q = min((p for p in kit.panels if p.name.startswith("W.e0.1.")
 m.text("TRAUTH-HUFFMAN HALL", (4.4, 0.0, 9.35), 0.34, "steel#4a4238@0.2", 0.05, right=(1, 0, 0), fit=8.0, font="serif", solid=0.05)
 s.totem(6.0, -17.5, 1.3, 0.0, "TRAUTH-HUFFMAN", ("TESTING CENTER", "ADVISING"))
 kit.place("Trauth-Huffman", "Under the arch", (18.4, 5.5, 0.2), "9 wide, 11 high; the road to town starts here"); kit.place("Trauth-Huffman", "Forecourt", (18.4, -9, 1.6), "between the timber canopies")
+rooms(h)
 h.finish()

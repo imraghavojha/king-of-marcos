@@ -52,7 +52,7 @@ SB = [(X0, 5.4), (X0, Y1), (-15.2, Y1), (-15.2, 5.4)]
 head("sb.h", SB, TOP, TOP + 2.9, 6, {3: (2.3, 1.2, 2.2)}); P_("sb.top", SB, TOP + 2.75, 0.25, "steelDeck", 7, RED, WALL, shown=True, kind="roof")
 
 # The roof of the link: blue panes over the half toward the twin, a grey deck with vents over the rest.
-BLUE, LMID = "glass#3f78b4", -31.6
+BLUE, LMID = "paint#3f78b4@0.1", -31.6
 LW, LE_ = [(OUT(LY0), LY0), (OUT(LY1), LY1), (LMID, LY1), (LMID, LY0)], [(LMID, LY0), (LMID, LY1), (X0, LY1), (X0, LY0)]
 for q in pieces(kit, b, "lroof.g", LW, LTOP, 0.14, "glass", 5, BLUE, None, shown=True, kind="roof", step=2.5):
     x, y, _ = q.center; w, d = q.props["size"][0] / 2, q.props["size"][1] / 2; m = q.mesh((0, 0, 0)); [m.box((x - w, yy - 0.05, LTOP - 0.16), (x + w, yy + 0.05, LTOP + 0.05), "paint#8d9296@0.15", "x- x+") for yy in (y - d + 0.05, y)]; m.box((x - w, y - d, LTOP - 0.16), (x - w + 0.1, y + d, LTOP + 0.05), "paint#8d9296@0.15", "y- y+")

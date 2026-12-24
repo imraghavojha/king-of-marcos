@@ -357,6 +357,9 @@ const HABITS: Record<Contingent, Habit> = {
 const CREST_FOR: Record<Contingent, Weighted<Crest>> = {
   pilgrims: [['none', 1]], redBoar: [['horns', 1], ['feather', 3]], orsola: [['plume', 4], ['horsehair', 6]], guild: [['none', 1]], lantern: [['none', 1]], household: [['plume', 1], ['fan', 5]],
 };
+/** Who can afford a breastplate over his mail: the share among men-at-arms. Combat goes by unit, so this is looks only. */
+const HARNESS: Record<Contingent, number> = { pilgrims: 0.05, redBoar: 0.42, orsola: 0.45, guild: 0.14, lantern: 0.14, household: 0.6 };
+const HARNESS_UNIT: Partial<Record<UnitId, number>> = { manAtArms: 1, bearer: 1, sergeant: 1.35, spearman: 0.3, pavise: 0.5 };
 const METAL_HATS = new Set<Helmet>(['kettle', 'sallet', 'nasal', 'openBascinet', 'bascinet', 'great', 'skullcap']);
 
 type BossKit = Partial<Look> & { house: House; contingent: Contingent };
@@ -430,16 +433,29 @@ export function lookOf(unit: UnitId | number, seed: number): Look {
     if (r(42) < habit.chance) helmet = pick(habit.helmet, r(43));
     if (habit.over && r(44) < habit.chance) over = pick(habit.over, r(45));
   } else if (armored && r(42) < habit.chance * 0.5 && house.contingent !== 'pilgrims' && house.contingent !== 'guild') helmet = pick(habit.helmet, r(43));
+  // Steel is what the eye should find first. These rolls are their own, so nothing else about the man changes.
+  let harness: ArmArmor | null = null;
+  if (name === 'knight') {
+    if (body === 'coatOfPlates' && r(63) < 0.65) body = 'plate';
+    if (r(66) < 0.4) over = 'none';
+  } else if (name === 'cavalry') {
+    if (r(63) < 0.4) { body = 'plate'; harness = 'plate'; }
+  } else if (r(63) < HARNESS[house.contingent] * (HARNESS_UNIT[name] ?? 0)) {
+    body = 'plate';
+    harness = r(64) < 0.6 ? 'plate' : 'mail';
+    if (r(66) < 0.62 || (over !== 'surcoat' && over !== 'tabard' && over !== 'scapular')) over = 'none';
+    if (!METAL_HATS.has(helmet) && house.contingent !== 'lantern') helmet = pick([['sallet', 4], ['kettle', 3], ['openBascinet', 4], ['bascinet', 1]] as const, r(67));
+  }
   let shield = kit.shield ? pick(kit.shield, r(5)) : 'none';
   let held = pick(kit.held, r(6));
-  const legs = pick(kit.legs, r(7));
+  const legs = harness === 'plate' && r(65) < 0.6 ? 'plate' : pick(kit.legs, r(7));
 
   // Texas kit creeps in as the days pass.
   if (footman) {
     if (shield !== 'none' && r(20) < [0, 0.12, 0.28, 0.42][stage]) shield = from(['signOctagon', 'signDiamond', 'signRect'] as const, r(21));
     if ((held === 'axe' || held === 'halberd') && r(22) < [0, 0.06, 0.16, 0.26][stage]) held = 'signAxe';
     if (over === 'mattress' && stage === 0) over = 'none';
-    if ((over === 'none' || over === 'tabard') && body !== 'coatOfPlates' && r(23) < [0, 0.1, 0.25, 0.38][stage]) over = 'hoodie';
+    if ((over === 'none' || over === 'tabard') && body !== 'coatOfPlates' && body !== 'plate' && r(23) < [0, 0.1, 0.25, 0.38][stage]) over = 'hoodie';
   } else if (over === 'hoodie' && stage === 0) over = 'none';
   if (name === 'looter' && stage >= 2 && r(46) < 0.4) held = 'gun';
   if (over === 'hoodie' && helmet === 'hood') helmet = 'cap';
@@ -459,11 +475,11 @@ export function lookOf(unit: UnitId | number, seed: number): Look {
   const look: Look = {
     unit: name, boss: null, contingent: house.contingent, stage, houseIndex, house,
     helmet, crest: crested ? pick(CREST_FOR[house.contingent], r(51)) : 'none', body, over, pads,
-    arms: kit.arms ? pick(kit.arms, r(4)) : ARMS_FOR[body], legs, shield, held,
+    arms: harness ?? (kit.arms ? pick(kit.arms, r(4)) : ARMS_FOR[body]), legs, shield, held,
     aventail: (METAL_HATS.has(helmet) && helmet !== 'skullcap') && (body === 'mail' || body === 'coatOfPlates' || body === 'plate'),
     faceVisible: true,
     cloak: r(8) < Math.max(kit.cloak ?? 0, rank && over !== 'hoodie' && (pack === 'none') ? habit.cloak * (armored || name === 'sergeant' ? 1 : 0.4) : 0),
-    hands: pick(kit.hands, r(9)),
+    hands: harness === 'plate' ? 'gauntlet' : pick(kit.hands, r(9)),
     feet: legs === 'plate' ? 'sabatons' : (rank || name === 'penitent') && r(52) < habit.barefoot ? 'barefoot' : name === 'penitent' && r(10) < 0.7 ? 'barefoot' : r(10) < (name === 'levy' ? 0.35 : 0.8) ? 'boots' : 'shoes',
     sidearm: r(11) < (kit.sidearm ?? 0) ? (held !== 'sword' && held !== 'longsword' && r(12) < 0.45 ? 'sword' : 'knife') : 'none',
     pack, pouches: name === 'surgeon' ? 1 : Math.floor(r(13) * 3), beltLamp: r(53) < habit.lamp,

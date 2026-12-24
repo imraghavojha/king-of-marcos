@@ -54,6 +54,12 @@ export interface Piece {
   /** The pivot. Everything turns around it. */
   at: Vec3;
   yaw?: number;
+  /**
+   * Takes these panels of a real building along: every one whose centre lies in a box, worked out once at load. The boxes
+   * are in the world, where the building stands. At its start the panels leave the building without a sound and the piece
+   * carries their real meshes. Until then the piece is not there. `blocks` are what it is made of for feet and bullets.
+   */
+  from?: { building: number; boxes: { at: Vec3; half: Vec3; yaw?: number }[] };
   blocks: Block[];
   keys: Key[];
   cues?: Cue[];
@@ -104,6 +110,9 @@ export interface Gaze {
   /** In the world, or in the metres of the piece `on`. */
   at: Vec3;
   on?: string;
+  /** The step of a big moment this belongs to, and half the size of what matters. For the test lab. */
+  step?: string;
+  half?: Vec3;
   /** 0 to 1. Default 0.5. */
   pull?: number;
   /** Degrees the lens is wider, and metres the camera is further back. */
@@ -204,6 +213,11 @@ export class Course {
     const start = this.state.starts[i];
     return start && tick > start ? (tick - start) * dt : 0;
   }
+  /** The ground it covers at this tick: least x and z, greatest x and z. */
+  bounds(i: number, tick = this.now): [number, number, number, number] {
+    const { min, max } = this.placed(i, tick);
+    return [min[0], min[2], max[0], max[2]];
+  }
   moving(i: number, tick = this.now) {
     const keys = this.def.pieces![i].keys, t = this.age(i, tick);
     return t > 0 && keys.length > 0 && t <= keys[keys.length - 1].t;
@@ -256,9 +270,16 @@ export class Course {
   private get count() {
     return this.def.pieces?.length ?? 0;
   }
-  private here(i: number) {
-    return !this.state.gone.includes(i);
+  /** It has started, or starts at this very tick. */
+  begun(i: number, tick = this.now) {
+    const start = this.state.starts[i];
+    return start > 0 && tick >= start;
   }
+  private here(i: number) {
+    return !this.state.gone.includes(i) && (!this.def.pieces![i].from || this.begun(i));
+  }
+  /** By piece, the panels of its building that it takes along. Filled in by World.install. */
+  taken: number[][] = [];
 
   /** Top of the pieces under a point, below `limit`. Sets `normal` and returns the piece in `found`. */
   found = -1;

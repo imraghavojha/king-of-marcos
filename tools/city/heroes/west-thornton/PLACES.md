@@ -24,6 +24,16 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Plan of the campus | -725.22 | 3.66 | 245.97 | on the dining table in the meeting room |
 | Fire on the drive | -751.31 | 3.03 | 244.97 | between the house and the garage; it flickers |
 | Porch breastwork | -731.55 | 3.51 | 256.13 | sacks on both sides of the steps |
+| Watch at the crossing | -747.38 | -3.32 | 280.78 | sacks behind the street wall; sees Sima Hall's street gate and the greenhouses' forecourt |
+| Kettle on the lawn | -742.06 | -1.92 | 277.57 | a small fire; coats dry on a line behind it |
+
+## Between
+
+| Place | x | y | z | Note |
+|---|---|---|---|---|
+| Gap in the street wall | -754.15 | -2.58 | 273.81 | stones lead from here across the lawn to the porch |
+| Shuttle stop | -753.04 | -3.0 | 279.21 | a roof, a bench, no bus before January |
+| Lawn below the house | -743.49 | -1.46 | 271.78 | three tables, a big tree, a wall to kneel behind; otherwise open |
 
 ## Ways in
 
@@ -62,7 +72,7 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 `lights.json` lists every lamp. Switch power by circuit.
 
-`garage` 6, `house` 27, `occupied` 6, `porch` 3, `walk` 1
+`garage` 6, `house` 27, `occupied` 7, `porch` 3, `walk` 3
 
 # Thornton House and its garage (c23881, c32966)
 
@@ -95,3 +105,6 @@ The house was somebody's home first. The dining table is the conference table no
 
 ## Sources
 Only the project's own survey data. No photographs, drawings or texts from outside were used.
+
+## The lawn and the street (step 8, `between.py`)
+Known: the slope, the sidewalks, the big trees. Guessed: the low street wall with its gap, the stones across the lawn, three tables, the washer boxes, the shuttle stop ("Stop 4", an invented line), the cast plate. The set `occupied` adds a watch behind the wall at the crossing, two spiked beams beside the street, a kettle and a line of drying coats. The road itself stays free, for the cars. South of the street it goes on in `west-greenhouses/between.py`.

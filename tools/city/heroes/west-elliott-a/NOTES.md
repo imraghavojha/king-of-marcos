@@ -23,7 +23,8 @@ The shell, the corridor, the stairs and the kinds of rooms are shared with B in 
 - Two end doors and the corridor between them on every floor; the gallery on every floor, open to both stair halls; a door from the
   gallery to every front room (some stand open).
 - From the gallery walk: ten steps up to Elliott C, or level out at both ends (gentle ramps, no steps).
-- `walks.json` holds six routes, all walked with the game's movement.
+- `walks.json` holds seven routes, all walked with the game's movement. McCoy Hall's waste container stands 1 m from the foot of the north steps;
+  the route from the north door goes round it to the east.
 
 ## Sets and lamps
 - `occupied`: two banners on the upper gallery, sandbags on the walk and on both upper galleries, a command post with map and radio in the
@@ -33,3 +34,5 @@ The shell, the corridor, the stairs and the kinds of rooms are shared with B in 
 ## For whoever changes it
 - The upper floors hang on the outer walls alone, so the light walls between the rooms can all go without anything falling.
 - Panes are single faces seen from outside, so the leak test lists every window. No other spots were found.
+- Every west building runs `../west-kit/panes.py` over its finished model: windows show off-white blinds or nothing, never curtains. Glass that lies
+  flat cannot go through it; use paint there. `../west-kit/panes.ts` counts what the shader draws. `../west-kit/hung.py` finds boards and posters that cover a door or a window.

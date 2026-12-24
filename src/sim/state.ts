@@ -252,6 +252,8 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
       nextVolley: 0,
     },
     acts: {
+      /** The big moment of the current act. See big.ts. */
+      big: null as import('./big.ts').BigState | null,
       /** Acts whose done() has been seen false, so that a change means something. */
       open: [] as boolean[],
       beats: {} as Record<string, boolean>,

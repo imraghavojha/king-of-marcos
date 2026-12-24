@@ -8,9 +8,10 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "quad-kit"))
+sys.path[:0] = [str(HERE), str(HERE.parent / "quad-kit"), str(HERE.parent / "old-main")]
 from halls import Hall  # noqa: E402
 from kit import Arch, Facade  # noqa: E402
+from rooms import lamps, rooms  # noqa: E402
 from statues import bobcat  # noqa: E402
 from roofs import tiled  # noqa: E402
 
@@ -89,7 +90,7 @@ for dx, dy in ((-1, -1), (-1, 1), (1, -1), (1, 1)):  # nandina and ivy, green th
 for x, y, t in ((CX, CY - 5.9, math.pi), (CX, CY + 5.9, 0), (CX + 5.9, CY - 2.0, -math.pi / 2)): s.bench(x, y, L[0], t)
 b.stairs("court.stair", (CX - 3.0, CY + 6.2, L[0]), (CX + 2.0, CY + 6.2, L[1]), 1.3, 0, "tileFloor#8f3a2c@0.2", BLUE, steps=22, open_sides=(-1,), under=WHITE, build="slab", rail={"top": IRON, "bars": IRON, "steel": True})
 # Rooms round the arcade, on both floors, with red doors.
-P = b.partition; D = lambda at, leaf="open", **k: {"at": at, "wide": 1.05, "high": 2.2, "leaf": leaf, "door": REDDOOR, **k}
+lamps(b); P = b.partition; D = lambda at, leaf="open", **k: {"at": at, "wide": 1.05, "high": 2.2, "leaf": leaf, "door": REDDOOR, **k}
 for k in (0, 1):
     z, t = L[k], (L[1] - 0.3 if k == 0 else 7.35); st = k
     P(f"r{k}s", (a0, a1), (a0, a3), z, t, k, [D(2), ({"at": 7.2, "wide": 2.2, "high": 2.6, "leaf": None, "round": False} if k == 0 else D(6)), D(12)]); P(f"r{k}n", (a2, a3), (a2, a1), z, t, k, [D(3), D(8) if k else {"at": 8, "wide": 1.8, "high": 2.5, "leaf": None}, D(12.4)])
@@ -99,11 +100,12 @@ for k in (0, 1):
     for y in (-9.0, 9.8): P(f"s{k}{y}", (-16.8, y), (a0, y), z, t, k, [D(5.5, None)]); P(f"n{k}{y}", (a2, y), (16.7, y), z, t, k, [D(4.0, None)])
     for x, y in ((-11, -5), (-11, 5.5), (-11, 13), (13, 13), (13, 0), (13, -13), (2, 13), (2, -12), (-11, -13)): b.lamp(x, y, t, circuit=f"taylor{k}", candela=1100)
     for x, y in ((CX, CY - 5.7), (CX, CY + 5.7), (CX - 5.7, CY), (CX + 5.7, CY)): b.lamp(x, y, L[1] - 0.3 if k == 0 else 6.9, 0.3, 0.3, "taylorcourt", 320, 7)
-for i, (x0, y0, x1, y1) in enumerate(((-16.6, -8.8, -5.8, -1.6), (-16.6, 1.6, -5.8, 9.6), (9.0, -8.8, 16.5, 9.6))): b.classroom(f"t10{i}", x0, y0, x1, y1, L[0], 0, "x-" if i < 2 else "x+", rows=5, wide=5, circuit="taylor0", ceiling=L[1] - 0.3)
+for i, (x0, y0, x1, y1) in enumerate(((-16.6, -8.8, -5.8, -1.6), (-16.6, 1.6, -5.8, 9.6), (9.0, -8.8, 16.5, 9.6))): b.classroom(f"t10{i}", x0, y0, x1, y1, L[0], 0, "x-" if i < 2 else "x+", rows=0, circuit="taylor0", ceiling=L[1] - 0.3)
 s.totem(-22.0, 6.4, 0.2, math.pi / 2, "TAYLOR-MURPHY", ("HISTORY",)); s.steps((-20.0, 0, 0.18), (-18.4, 0, L[0]), 3.2, 2)
 kit.slab("sill", -18.45, -1.2, -17.0, 1.2, L[0], 0.4, "slab", 0, "tileFloor#8f3a2c@0.2", None, inside=False)
 for k, q in enumerate((((0.3, CY + 5.47), (CX + 2.0, CY + 5.47)), ((0.28, CY + 5.5), (0.28, CY + 6.85)))): b.rail(f"well{k}", *q, L[1], 1, 1.0, {"top": IRON, "bars": IRON, "steel": True})
 p = kit.place
 for n, q, note in (("Quad door", (-17.6, 0, L[0]), "leads straight to the court"), ("Court, south side", (CX - 5.6, CY, L[0]), "confirmed by photo; open to the sky"), ("Court, by the fountain", (CX - 1.8, CY, L[0] - 0.12), ""), ("Gallery above the court", (CX, CY + 5.6, L[1]), "stair in the west arcade"), ("East door", (2, -15.6, L[0]), "to the History and Comal passage"), ("West rooms", (2, 12, L[0]), ""), ("North room", (13, 0, L[0]), ""), ("South rooms, upper", (-11, 5, L[1]), "windows on the Quad")): p("Taylor-Murphy", n, q, note)
 bobcat(kit)
+rooms(h)  # everything that stands in the rooms, after every panel of the house
 h.finish()

@@ -17,9 +17,37 @@ export function startPiece(g: Game, id: string, seconds = 0) {
   const c = g.world.course!, i = c.piece(id);
   if (!c.state.starts[i]) c.state.starts[i] = g.s.time + Math.max(LEAD, Math.round(seconds * 30));
 }
+/** The way is open where it stood, or closed where it lies. Whoever has planned a way through there thinks again. */
+function shifted(g: Game, i: number) {
+  const c = g.world.course!;
+  g.world.revision++;
+  if (!g.world.land) return;
+  for (const at of [c.state.starts[i], g.s.time]) {
+    const [x, z, X, Z] = c.bounds(i, at);
+    g.world.stale.push([x - 0.5, z - 0.5, X + 0.5, Z + 0.5]);
+  }
+}
+/** First thing in a tick. What a piece takes from its building leaves it now, for everybody at once. */
+export function beginPieces(g: Game) {
+  const c = g.world.course;
+  if (!c) return;
+  c.now = g.s.time;
+  c.def.pieces?.forEach((def, i) => {
+    const start = c.state.starts[i], last = def.keys.length ? def.keys[def.keys.length - 1].t : 0;
+    if (start && !c.state.gone.includes(i) && (g.s.time === start + 1 || g.s.time === start + Math.ceil(last * 30))) shifted(g, i);
+    if (!def.from || start !== g.s.time) return;
+    g.world.take(i);
+    const ids = new Set(c.taken[i]);
+    // Something that was about to fall anyway falls with the piece.
+    for (const fall of g.s.falls) if (fall.building === def.from.building) fall.panels = fall.panels.filter((p) => !ids.has(p));
+    g.s.falls = g.s.falls.filter((f) => f.panels.length);
+  });
+}
 export function removePiece(g: Game, id: string) {
   const c = g.world.course!, i = c.piece(id);
-  if (!c.state.gone.includes(i)) c.state.gone.push(i);
+  if (c.state.gone.includes(i)) return;
+  c.state.gone.push(i);
+  shifted(g, i);
 }
 export function openCourse(g: Game, id: string, open: boolean) {
   const { state, def } = g.world.course!;
@@ -272,7 +300,7 @@ function cues(g: Game) {
         energy = cue.energy ?? 0.5;
       g.events.push({ type: 'heave', piece: def.id, what: cue.what, position, energy, seed: g.random() });
       s.noise = Math.max(s.noise, 120 * energy);
-      if (cue.what === 'break') c.state.gone.push(i);
+      if (cue.what === 'break') removePiece(g, def.id);
       if (cue.what === 'creak' || energy < 0.3) continue;
       // It goes through everybody's knees.
       for (let k = 0; k < b.count; k++)

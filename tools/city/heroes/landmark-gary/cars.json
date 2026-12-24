@@ -1,0 +1,249 @@
+[
+ {
+  "model": "suv00",
+  "position": [
+   -72.27,
+   -30.89,
+   382.87
+  ],
+  "yaw": 3.289,
+  "seed": 52711,
+  "flags": 0,
+  "level": 0,
+  "note": ""
+ },
+ {
+  "model": "midsize20",
+  "position": [
+   -77.3,
+   -30.89,
+   397.36
+  ],
+  "yaw": 0.164,
+  "seed": 5000,
+  "flags": 0,
+  "level": 0,
+  "note": ""
+ },
+ {
+  "model": "compact10",
+  "position": [
+   -41.93,
+   -30.89,
+   376.86
+  ],
+  "yaw": 1.718,
+  "seed": 53450,
+  "flags": 1,
+  "level": 0,
+  "note": "looted"
+ },
+ {
+  "model": "crossover",
+  "position": [
+   -66.0,
+   -30.89,
+   376.07
+  ],
+  "yaw": 0.112,
+  "seed": 61959,
+  "flags": 0,
+  "level": 0,
+  "note": ""
+ },
+ {
+  "model": "truck10",
+  "position": [
+   -67.99,
+   -27.66,
+   362.62
+  ],
+  "yaw": 3.306,
+  "seed": 17789,
+  "flags": 0,
+  "level": 1,
+  "note": ""
+ },
+ {
+  "model": "midsize00",
+  "position": [
+   -43.54,
+   -27.66,
+   365.98
+  ],
+  "yaw": 1.735,
+  "seed": 10929,
+  "flags": 0,
+  "level": 1,
+  "note": ""
+ },
+ {
+  "model": "estate",
+  "position": [
+   -70.28,
+   -27.66,
+   396.32
+  ],
+  "yaw": 0.147,
+  "seed": 13668,
+  "flags": 1,
+  "level": 1,
+  "note": "looted"
+ },
+ {
+  "model": "economy",
+  "position": [
+   -65.15,
+   -27.66,
+   381.81
+  ],
+  "yaw": 3.254,
+  "seed": 27283,
+  "flags": 0,
+  "level": 1,
+  "note": ""
+ },
+ {
+  "model": "minivan",
+  "position": [
+   -82.14,
+   -24.43,
+   364.72
+  ],
+  "yaw": 3.289,
+  "seed": 22251,
+  "flags": 0,
+  "level": 2,
+  "note": ""
+ },
+ {
+  "model": "hatch90",
+  "position": [
+   -40.72,
+   -24.43,
+   384.97
+  ],
+  "yaw": 1.7,
+  "seed": 60836,
+  "flags": 0,
+  "level": 2,
+  "note": ""
+ },
+ {
+  "model": "van",
+  "position": [
+   -73.12,
+   -24.43,
+   377.13
+  ],
+  "yaw": 0.182,
+  "seed": 15623,
+  "flags": 0,
+  "level": 2,
+  "note": "of a baker"
+ },
+ {
+  "model": "fullsize90",
+  "position": [
+   -60.87,
+   -21.2,
+   361.57
+  ],
+  "yaw": 3.289,
+  "seed": 49834,
+  "flags": 0,
+  "level": 3,
+  "note": ""
+ },
+ {
+  "model": "coupe",
+  "position": [
+   -63.16,
+   -21.2,
+   395.27
+  ],
+  "yaw": 0.13,
+  "seed": 38570,
+  "flags": 0,
+  "level": 3,
+  "note": ""
+ },
+ {
+  "model": "suv00",
+  "position": [
+   -51.65,
+   -21.2,
+   367.18
+  ],
+  "yaw": 1.718,
+  "seed": 39769,
+  "flags": 1,
+  "level": 3,
+  "note": "looted"
+ },
+ {
+  "model": "crossover",
+  "position": [
+   -72.27,
+   -17.97,
+   382.87
+  ],
+  "yaw": 3.289,
+  "seed": 11426,
+  "flags": 0,
+  "level": 4,
+  "note": ""
+ },
+ {
+  "model": "compact10",
+  "position": [
+   -77.3,
+   -17.97,
+   397.36
+  ],
+  "yaw": 0.147,
+  "seed": 6669,
+  "flags": 0,
+  "level": 4,
+  "note": ""
+ },
+ {
+  "model": "truck90",
+  "position": [
+   -67.99,
+   -14.74,
+   362.62
+  ],
+  "yaw": 3.323,
+  "seed": 36678,
+  "flags": 0,
+  "level": 5,
+  "note": ""
+ },
+ {
+  "model": "midsize20",
+  "position": [
+   -51.65,
+   -14.74,
+   367.18
+  ],
+  "yaw": 1.753,
+  "seed": 41668,
+  "flags": 0,
+  "level": 5,
+  "note": ""
+ },
+ {
+  "model": "boxcar",
+  "position": [
+   -65.15,
+   -14.74,
+   381.81
+  ],
+  "yaw": 3.236,
+  "seed": 27328,
+  "flags": 8,
+  "level": 5,
+  "note": "burnt"
+ }
+]

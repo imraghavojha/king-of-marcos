@@ -1,4 +1,4 @@
-import type { CourseDef, Loose } from '../../../src/shared/course.ts';
+import type { CourseDef, Key, Loose } from '../../../src/shared/course.ts';
 import type { Action, Mission } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 
@@ -19,6 +19,14 @@ const desks: Loose[] = [
   { model: 'cabinet', at: [7.3, FLOOR, 14.5], half: [0.24, 0.66, 0.31], yaw: QUARTER, grip: 0.31 }, { model: 'copier', at: [6.9, FLOOR, 16.4], half: [0.42, 0.5, 0.35], yaw: QUARTER, grip: 0.2 },
   { model: 'sofa', at: [-3.8, FLOOR, 18.6], half: [0.95, 0.42, 0.42], grip: 0.27 },
 ];
+// Each step is bigger than the last, with a breath between them in which something still creeps.
+const lean: Key[] = [
+  { t: 0.6, turn: [0, -0.012, 0], ease: 'fall' }, { t: 3.6, turn: [0, -0.02, 0], ease: 'linear' },
+  { t: 4.3, turn: [0, -0.15, 0.03], ease: 'fall' }, { t: 7.4, turn: [0, -0.18, 0.02], ease: 'linear' },
+  { t: 8.6, turn: [0, -0.39, -0.03], ease: 'fall' }, { t: 11.2, turn: [0, -0.43, -0.02], ease: 'linear' },
+  { t: 11.9, turn: [0, -0.47, 0], ease: 'fall' }, { t: 17, turn: [0, -0.5, 0], ease: 'linear' },
+  { t: 20.6, turn: [0.05, -0.66, 0.1], move: [0, -36, 4], ease: 'fall' },
+];
 const course: CourseDef = {
   pit: FOOT[1] + 5,
   pieces: [
@@ -33,17 +41,9 @@ const course: CourseDef = {
         ...[-7.85, 7.85].map((x) => ({ at: [x, 25.8, 11] as Vec3, half: [11, 1.8, 0.15] as Vec3, yaw: QUARTER, look: 'window' as const })),
         ...[-6.4, 6.4].map((x) => ({ at: [x, 25.8, 0.2] as Vec3, half: [1.6, 1.8, 0.15] as Vec3, look: 'window' as const })),
         { at: [0, 25.8, 21.85], half: [8, 1.8, 0.15], look: 'wall' },
-        { at: [3.4, 25.8, 18.4], half: [0.1, 1.8, 3.4], look: 'wall' },
       ],
       loose: desks,
-      // Each step is bigger than the last, with a breath between them in which something still creeps.
-      keys: [
-        { t: 0.6, turn: [0, -0.012, 0], ease: 'fall' }, { t: 3.6, turn: [0, -0.02, 0], ease: 'linear' },
-        { t: 4.3, turn: [0, -0.15, 0.03], ease: 'fall' }, { t: 7.4, turn: [0, -0.18, 0.02], ease: 'linear' },
-        { t: 8.6, turn: [0, -0.39, -0.03], ease: 'fall' }, { t: 11.2, turn: [0, -0.43, -0.02], ease: 'linear' },
-        { t: 11.9, turn: [0, -0.47, 0], ease: 'fall' }, { t: 17, turn: [0, -0.5, 0], ease: 'linear' },
-        { t: 20.6, turn: [0.05, -0.66, 0.1], move: [0, -36, 4], ease: 'fall' },
-      ],
+      keys: lean,
       cues: [
         { t: 0, what: 'creak', at: [0, 27.5, 9], energy: 0.4 }, { t: 0.6, what: 'crack', at: [-5, 27.4, 4], energy: 0.35 }, { t: 2.4, what: 'creak', at: [3, 27.5, 6], energy: 0.5 },
         { t: 3.6, what: 'crack', at: [4, 24.2, 5.5], energy: 0.45 }, { t: 4.3, what: 'hit', at: [0, 24.2, 1], energy: 0.7 }, { t: 6, what: 'creak', at: [-2, 27.5, 8], energy: 0.6 },
@@ -52,6 +52,8 @@ const course: CourseDef = {
         { t: 17, what: 'hit', at: [0, 3, 0], energy: 1 }, { t: 18.4, what: 'hit', at: [0, 20, 0], energy: 1 }, { t: 19.6, what: 'hit', at: [0, 28, 4], energy: 1 }, { t: 20.6, what: 'break', at: [0, 34, 6], energy: 1 },
       ],
     },
+    // A wall beside the player that does not survive the first hit: nothing here is safe.
+    { id: 'partition', at: FOOT, keys: lean, cues: [{ t: 4.3, what: 'break', at: [3.4, 25.8, 17], energy: 0.4 }], blocks: [{ at: [3.4, 25.8, 18.4], half: [0.1, 1.8, 3.4], look: 'wall', surface: 'drywall' }] },
     {
       id: 'next', at: at(0, 0, -GAP - 8), keys: [],
       blocks: [
@@ -89,7 +91,7 @@ export const tower: Mission = {
       man('crossbowman', -16, 19.4, -GAP - 3.4), man('crossbowman', -18, 19.4, -GAP - 4), man('crossbowman', -16.6, 19.4, -GAP - 6),
       { alert: true },
     ],
-    triggers: [{ after: 5, actions: [{ piece: 'tower', do: 'start' }, { gaze: { on: 'tower', at: [0, FLOOR + 1.4, 0], pull: 0.35 } }] }],
+    triggers: [{ after: 5, actions: [{ piece: 'tower', do: 'start' }, { piece: 'partition', do: 'start' }, { gaze: { on: 'tower', at: [0, FLOOR + 1.4, 0], pull: 0.35 } }] }],
     update(c) {
       const t = c.piece('tower'), once = (key: string, when: boolean, ...actions: Action[]) => {
         if (!when || c.counters[key]) return;

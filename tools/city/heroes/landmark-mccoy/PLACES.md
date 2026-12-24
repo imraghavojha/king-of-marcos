@@ -79,7 +79,8 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 | Place | x | y | z | Note |
 |---|---|---|---|---|
-| Strong room | -569.82 | 0.52 | 143.93 | under the trading room |
+| Strong room | -569.71 | 0.52 | 142.77 | under the trading room |
+| Vault door | -565.87 | 0.52 | 142.63 | round, stands open; the way in from the common room |
 | Print shop | -562.58 | 0.52 | 149.29 |  |
 | Store under the seats | -556.94 | 0.52 | 155.95 |  |
 | Common room | -555.45 | 0.52 | 139.64 |  |
@@ -93,6 +94,7 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Place | x | y | z | Note |
 |---|---|---|---|---|
 | Trading balcony | -565.38 | 9.32 | 142.99 | over the trading room |
+| First bell | -560.28 | 9.32 | 146.51 | opens the trading day; hangs over the trading room |
 | Lobby gallery, curve side | -592.24 | 9.32 | 121.12 | over the lobby |
 | Gallery, downhill end | -550.38 | 9.32 | 143.39 | over the atrium |
 | Room by the canopy | -579.95 | 9.32 | 136.44 | door to the catwalk |
@@ -114,6 +116,7 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Passage behind the seats | -591.35 | 13.72 | 117.21 | along the ribbon of glass |
 | Reading room | -552.07 | 13.72 | 160.3 |  |
 | Behind the tall windows | -589.87 | 13.72 | 133.2 | over the main entrance |
+| Abacus | -591.3 | 13.72 | 132.02 | 2.3 high, set to 2026 |
 | Seminar room 1 | -563.39 | 13.72 | 148.69 |  |
 | Seminar room 2 | -571.1 | 13.72 | 142.98 |  |
 | Faculty room, terrace side | -551.73 | 13.72 | 126.22 |  |
@@ -168,7 +171,7 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 ## What is documented
 
 - **Outline:** city survey c37961, used corner by corner: 77 by 57 m with a curved end uphill and a small round bay downhill.
-- **Outside:** light buff brick with calm surfaces, thin dark lines at the floors, a base with a line every 0.6 m, a dark patterned band above the first floor, flat red roofs with dark copings, windows in pairs with a pale post, bronze frames, the round canopy with the name in bronze capitals, the curved wall, the terrace, the barrel skylight. Five storeys on the street of about 4.3 m (ours are 4.4), parapets from 17.4 to 24 m, plant rooms up to 32 m.
+- **Outside:** warm tan brick with a little pink (`#bfa389` on the wall) and calm surfaces, thin dark lines at the floors, a base with a line every 0.6 m, a band of slightly darker brick in a diamond pattern above the first floor, flat red roofs with dark copings, windows in pairs with a pale post, bronze frames, the round canopy with the name in bronze capitals, the curved wall, the terrace, the barrel skylight. Five storeys on the street of about 4.3 m (ours are 4.4), parapets from 17.4 to 24 m, plant rooms up to 32 m.
 - **A trading room, an atrium, lecture halls:** the building has them. Where and how they lie is not public.
 
 ## What is inferred
@@ -180,15 +183,23 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 ## How to tell the floors apart
 
-| Level | Floor | Colour | What you see |
-|---|---|---|---|
-| 1 | bare concrete, pipes under the ceiling | ochre | dock, strong room, plant room |
-| 2 | pale stone | dark red | lobby, atrium, trading room, hall 1, coffee |
-| 3 | oak | green | glass team rooms, balcony over the trading room, terrace, footbridge |
-| 4 | blue carpet | blue | classrooms, reading room, hall 2 |
-| 5 | dark red carpet | walnut | boardroom, dean, professors, two roof terraces |
+Every wall has a band up to a chair rail in the colour of its floor, in every room, so the answer is in sight from any door. The last column is the thing to tell a friend about.
+
+| Level | Floor | Walls, band | What you see | The one thing |
+|---|---|---|---|---|
+| 1 | bare concrete, pipes under the ceiling | block, ochre | dock, mail, print shop, plant room, common room | a round vault door, two metres across, standing open, and a wall of deposit boxes behind it |
+| 2 | pale stone | cream, stone; red cloth | lobby, atrium, trading room, hall 1, coffee | the trading room two floors high: a wall of screens, a lit ticker, and the machine that sorts coins |
+| 3 | oak | sage, green | glass team rooms, balcony, terrace, footbridge | the bell that opens the trading day, hung over the trading room |
+| 4 | blue carpet | pale blue, blue | classrooms, reading room, hall 2 | an abacus 2.3 m high behind the tall windows, set to 2026 |
+| 5 | dark red carpet | sand, walnut | boardroom, dean, professors, two roof terraces | thirty gold coins hanging under the skylight, at eye level |
+
+Bell, abacus and vault door are our own pieces; the firm on the vault door does not exist. They belong to the house and stay without the set `occupied`.
 
 The number of the floor stands two metres tall at the downhill end of the atrium, visible from every gallery.
+
+## Plants
+
+`clear` in `hero.json` keeps the forecourt, the steps and all doors free. The survey oak that hid the name steps aside or goes; the one further down Comanche Street stays. A small oak and a yucca stand in the plant boxes right and left of the steps: they are part of the model.
 
 ## For mission 14
 
@@ -199,6 +210,7 @@ The number of the floor stands two metres tall at the downhill end of the atrium
 - **Light:** `trading` and `occupied` are separate circuits. Turn off every circuit but `occupied` and what is left is the white-blue of the laboratory's lamps and the flickering orange under the coin machine.
 - **The ticker does not move.** It is drawn as lit letters on the balcony's edge and on the wall of screens. It would need a moving texture from the game.
 - **Glass:** the walls to the trading room and the team rooms, and the entrance front, are clear panes: seen and shot through, and they break.
+- **Office panes:** all other glass is written `glass#566468@0.6`. The number 0.6 is meant as "office" for the window shader (off-white blinds or nothing, never a curtain). Until the shader knows it, the panes behave like any other. The model has its own off-white blinds inside, on some windows.
 - **What falls:** one missing wall takes at most about 21 pieces with it; a whole row of atrium columns two storeys high brings down 40 to 63 more. Only when all of the two lowest storeys is gone does everything come down.
 
 ## Circuits in `lights.json`
@@ -207,4 +219,4 @@ The number of the floor stands two metres tall at the downhill end of the atrium
 
 ## Files
 
-`model.py` structure and outer walls, then in this order `seats.py` (both halls), `dress.py` (rooms and lamps), `outside.py`, `occupied.py`, `walls.py` (hangs pictures and boards only where a wall is really blank), `places.py`. `supports.ts` takes walls and columns away and counts what falls. No outside source was used for art or code.
+`model.py` structure and outer walls, then in this order `seats.py` (both halls), `dress.py` (rooms and lamps), `marvels.py` (vault door, deposit boxes, bell, abacus), `outside.py`, `occupied.py`, `walls.py` (hangs pictures and boards only where a wall is really blank), `colours.py` (wall colours and bands per floor), `places.py`. `supports.ts` takes walls and columns away and counts what falls. No outside source was used for art or code.

@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "quad-kit"))
+[sys.path.insert(0, str(HERE.parent / d)) for d in ("landmark-commons", "quad-kit")]; sys.path.append(str(HERE))
 from halls import Hall, gable_wall, switchback, tiled, well  # noqa: E402
 from street import BLACK  # noqa: E402
 
@@ -139,4 +139,7 @@ def cut(x0, y0, x1, y1, z): return {"outline": [[x0, y0], [x1, y0], [x1, y1], [x
 info = json.loads((HERE / "hero.json").read_text()); info.update(storeys=2, clear=[[[-16.4,-2.3], [-11.5,-2.3], [-11.5,2.3], [-16.4,2.3]], [[-11.7,-3.7], [-4.5,-3.7], [-4.5,3.1], [-11.7,3.1]], [[-13.1,3.1], [-11.2,3.1], [-11.2,15.6], [-13.1,15.6]], [[-13.2,-15], [-11.4,-15], [-11.4,-6.2], [-13.2,-6.2]], [[11.2,-2.8], [13.8,-2.8], [13.8,0.4], [11.2,0.4]]],
     cuts=[cut(-11.6, -16.4, 11.4, 3.2, U - 0.5), cut(-11.6, 3.0, 11.4, 15.4, L - 0.45), cut(-17.2, -3.6, -4.6, 3.0, COURT - 0.4), cut(-15.4, -2.2, -13.0, 2.2, -0.5)]); (HERE / "hero.json").write_text(json.dumps(info, indent=1) + "\n")
 for n, q, note in (("Court", (-9.0, 0.2, COURT), "2 m above the walk"), ("Old front door", (-5.2, -0.3, U), "up the last steps of the court"), ("Hall", (-1.5, 0, U), ""), ("Library, north wing", (-4.4, -9.0, U), ""), ("Music room, south wing", (-9.8, 9, U), ""), ("Balcony, south-east gable", (-12.0, 10, U), "stairs at its north end"), ("Corridor", (2.9, 6, U), ""), ("West door", (10.6, -1.2, U), "from the service yard"), ("Archive, lower floor", (-8.8, 9.4, L), "double doors under the balcony"), ("Stair, foot", (8.4, 13.8, L), "")): kit.place("Brazos", n, q, note)
+import rooms  # noqa: E402  last: everything above keeps its name and place (places.test.ts)
+
+rooms.build(h, L, U, TOP)
 h.finish()

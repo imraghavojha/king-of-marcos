@@ -398,7 +398,7 @@ export function armyTick(g: Game) {
   slabTick(g);
   c.probes = 0;
   c.replanned = false;
-  const flat = !w.ground && !w.boxes.length && !s.vehicles.length && !w.lot;
+  const flat = !w.ground && !w.boxes.length && !s.vehicles.length && !w.lot && !w.course;
   if (!s.players.length) return;
   for (let slot = 0; slot < total; slot++) {
     const i = c.index[slot],

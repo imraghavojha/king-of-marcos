@@ -12,6 +12,11 @@ const last: Record<string, Record<string, number>> = {
   strahan: { prison: 6 },
   courthouse: { trial: 10, awning: 10, banners: 10, market: 10, braziers: 10, barricades: 10 },
   'square-east': { forge: 10 },
+  // Only in the mission that asks for it.
+  'landmark-rec': { cavalry: 0 },
+  'quad-nueces': { occupied: 12 },
+  'quad-academic': { occupied: 12 },
+  'quad-brazos': { occupied: 12 },
 };
 
 export function initialSets(index: CityIndex, mission: string) {

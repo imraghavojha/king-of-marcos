@@ -1,0 +1,38 @@
+# The garage: five bays, a pit, two lifts, a gallery of parts. Run by model.py.
+z = G; on = lambda x, y: b.on(x, y, z)
+ZB = "paint#c9a02c@0.4"
+for i, x in enumerate((-9.6, -4.4, 0.8, 6.0, 11.2)):  # painted lines between the bays
+    for y0, y1 in ((-10.4, -5.5), (-5.5, -0.8)): m = on(x, (y0 + y1) / 2); m.face([(x - 0.06, y0, z + 0.008), (x + 0.06, y0, z + 0.008), (x + 0.06, y1, z + 0.008), (x - 0.06, y1, z + 0.008)], ZB, (0, 0, 1))
+for i, x in enumerate(BAYS): g_, F_ = outer(GA, "south", gs(x), 5.2); g_.text(str(i + 1), F_(2.2, -0.02, 4.72), 0.7, "paint#6d2c2c@0.2", 0.02, right=F_.way(1, 0), fit=0.8)
+lift(h, "ga.l0", -12.2, -5.8, z, 1.75); van(h, "ga.van", -12.2, -5.8, z + 1.72 - 0.36, 0.0, words="PLANK", indoor=True); kit.panels[-1].props["supports"] = "ga.l0.p-1,ga.l0.p1"
+lift(h, "ga.l1", 3.4, -5.4, z, 0.35); pickup(h, "ga.t1", 3.4, -5.4, z, math.pi, "paint#5a1f22@0.3", indoor=True)
+pickup(h, "ga.t0", -1.8, -6.0, z, math.pi, hood=True, indoor=True, words="PLANK"); lump(h, "ga.lorry", 8.6, -5.7, z, 2.1, 5.6, 2.4, math.pi, lambda m, w, d, t: (m.box((-w / 2, -d / 2 + 0.7, -t / 2 + 0.5), (w / 2, -d / 2 + 2.2, t / 2), "paint#c9a02c@0.35", "z-"), m.box((-w / 2 + 0.05, -d / 2, -t / 2 + 0.5), (w / 2 - 0.05, -d / 2 + 0.7, -t / 2 + 1.25), "paint#c9a02c@0.35", "y+ z-"), m.box((-w / 2, -d / 2 + 2.35, -t / 2 + 0.75), (w / 2, d / 2, -t / 2 + 0.95), CHAR), m.quad((-w / 2 + 0.05, -d / 2 + 2.4, -t / 2 + 1.0), (w / 2 - 0.05, -d / 2 + 2.4, -t / 2 + 1.0), (w / 2 - 0.05, d / 2 - 0.1, -t / 2 + 1.6), (-w / 2 + 0.05, d / 2 - 0.1, -t / 2 + 1.6), "steel#7d7a72@0.5", (0, 0.1, 1)), m.quad((-w / 2 + 0.05, -d / 2 + 2.4, -t / 2 + 0.98), (w / 2 - 0.05, -d / 2 + 2.4, -t / 2 + 0.98), (w / 2 - 0.05, d / 2 - 0.1, -t / 2 + 1.58), (-w / 2 + 0.05, d / 2 - 0.1, -t / 2 + 1.58), "steel#7d7a72@0.5", (0, -0.1, -1)), m.box((-w / 2 + 0.15, -d / 2 + 0.68, -t / 2 + 1.35), (w / 2 - 0.15, -d / 2 + 0.7, t / 2 - 0.15), GLASSY, "y+"), side_glass(m, w, -d / 2 + 0.9, -d / 2 + 1.9, -t / 2 + 1.35, t / 2 - 0.2, 0.0), wheels(m, w, (-d / 2 + 1.0, d / 2 - 1.2), -t / 2, 0.45)), True)
+# Bay two has no lift: a pit with plates drawn aside, its light burning. One looks in, nobody falls in.
+m = on(-7.0, -6); m.box((-7.55, -8.8, z), (-6.45, -3.0, z + 0.02), CHAR, "z-"); m.box((-7.45, -8.7, z + 0.02), (-6.55, -3.1, z + 0.024), BLACK, "z-"); [m.box((-7.6, y, z + 0.025), (-6.4, y + 0.36, z + 0.07), "steel#77797a@0.5", "z-") for y in (-8.7, -8.3, -4.0, -3.5)]; [m.box((x, -8.85, z), (x + 0.08, -2.95, z + 0.09), YELLOW, "z-") for x in (-7.66, -6.42)]; cone(m, -8.0, -2.7, z); cone(m, -5.9, -9.2, z)
+# Benches between the bays, tyres, oil, a compressor, the board with the jobs.
+def vice(m, w, d, t): q = random.Random(int(w * 9)); m.box((-w / 2 + 0.2, -0.15, t), (-w / 2 + 0.38, 0.12, t + 0.2), "paint#2f5577@0.3"); [m.box((x, -0.1, t), (x + q.uniform(0.12, 0.3), 0.15, t + q.uniform(0.08, 0.24)), q.choice(("paint#a8281e@0.25", CHAR, STEEL, "canvas#8b6b43@0.3")), "z-") for x in (-w / 2 + 0.7, -0.1, 0.35, w / 2 - 0.45)]
+lab.workbench(h, "ga.b0", N, -5.6, 4.35, -2.6, 5.05, z, 0, stuff=vice); lab.workbench(h, "ga.b1", N, 1.2, 4.35, 4.2, 5.05, z, 0, stuff=vice)
+for i, (x, y, c) in enumerate(((-9.6, -9.2, "paint#a8281e@0.3"), (0.8, -8.8, "paint#2f5577@0.3"), (11.6, -2.4, "paint#a8281e@0.3"))): solid(h, f"ga.chest{i}", N, x, y, z, 0.75, 0.5, 1.15, 0, "metalSheet", draw=lambda m, w, d, t, c=c: (m.box((-w / 2, -d / 2, -t / 2 + 0.12), (w / 2, d / 2, t / 2), c), [m.box((-w / 2 + 0.05, -d / 2 - 0.012, -t / 2 + 0.2 + k * 0.17), (w / 2 - 0.05, -d / 2, -t / 2 + 0.33 + k * 0.17), CHAR, "y+") for k in range(5)]))
+def tyres(m, w, d, t): [m.lathe([(0.2, 0), (0.36, 0.02), (0.36, 0.2), (0.2, 0.22), (0.2, 0.0)], (-w / 2 + 0.38 + i * 0.78, 0.02 * (j % 2), -t / 2 + j * 0.23), RUBBER, 10) for i in range(round(w / 0.78)) for j in range(4 - (i % 2))]
+solid(h, "ga.ty0", W_, *sgn(W_, -14.8, -9.2), z, 1.56, 0.78, 0.92, 0, draw=tyres)
+m = on(14.6, -4.8); [drum(m, 14.95, y, z, c) for y, c in ((-9.6, "paint#2f5577@0.3"), (-8.9, "paint#2f5577@0.3"), (-6.2, "paint#a33a2c@0.3"))]; compressor(h, "ga.comp", E_, *sgn(E_, 14.8, -4.4), z); extinguisher(m, E_, *sgn(E_, 15.12, -2.6), z)
+board(on(-15, -2), W_, *sgn(W_, -15.2, -1.6), z, 2.2, 1.2, ["BAY 1  BRAKES", "BAY 2  PIT  MIND IT", "BAY 3  WILL NOT START", "BAY 4  READY", "BAY 5  PLOUGH FOR SNOW"], "paint#26332e@0.1", CREAM, 0.13, 1.4)
+m = on(-14, 2); cable(m, [(-15.1, -6.9, 2.0), (-14.6, -6.9, 0.9), (-14.2, -7.2, z + 0.02)], 0.02, "paint#a8281e@0.3")
+# Under the gallery: office, drive-through, tool cage, tyres, the parts counter by the way to the stores.
+OFK = Looks("paint#cfcdbf@0.18", None, None, "paint#3a3634@0.2", OAK, "paint#38413d@0.2")
+P("ga.o1", (-15.2, 5.85), (-11.6, 5.85), G, M - 0.22, 0, [glass(1.1, 1.7, 0.85, 1.25), door(2.8, wide=1.1, panels="half")], looks=OFK); P("ga.o2", (-11.5, 5.8), (-11.5, 10.7), G, M - 0.22, 0, [glass(2.4, 2.4, 0.85, 1.25)], looks=OFK)
+desk(h, "ga.desk", E_, *sgn(E_, -12.35, 8.2), z, 0, on=True, seed=9); cabinet(h, "ga.cab", N, -13.6, 10.4, z, 0, 3, 1.35, "paint#7d8a80@0.2"); sofa(h, "ga.sofa", W_, *sgn(W_, -14.75, 8.2), z, 0, 1.7, "canvas#5a4a3a@0.4"); poster(on(-15, 6.6), W_, *sgn(W_, -15.2, 6.5), z, ("NO KEYS", "NO CAR"), ("ASK AT THE GATE",), 0.55, 0.7)
+chain(h, "ga.c0", (-6.4, 5.75, z), (-3.7, 5.75, z), 3.05); chain(h, "ga.c1", (-2.2, 5.75, z), (-0.6, 5.75, z), 3.05); chain(h, "ga.c2", (-6.5, 5.8, z), (-6.5, 10.7, z), 3.05); chain(h, "ga.c3", (-0.6, 8.4, z), (-0.6, 10.7, z), 3.05)
+rack(h, "ga.r0", N, -4.4, 10.35, z, 0, 2.6, 0.55, 2.1, "parts", 3, shelves=3); rack(h, "ga.r1", W_, *sgn(W_, -6.1, 8.2), z, 0, 2.2, 0.5, 2.1, "stores", 4, shelves=3); tools(on(-2, 10), N, -1.7, 10.74, z, 1.6, 1.0, 5)
+solid(h, "ga.ty1", N, 3.0, 9.7, z, 4.7, 0.78, 0.92, 0, draw=tyres); solid(h, "ga.ty2", N, 2.6, 7.0, z, 3.1, 0.78, 0.92, 0, draw=tyres)
+P("ga.pc", (5.9, 5.85), (12.6, 5.85), G, M - 0.22, 0, [gap(1.0, 1.2), gap(4.4, 3.6)], looks=OFK)
+solid(h, "ga.counter", N, 10.3, 6.35, z, 3.5, 0.6, 1.05, 0, draw=lambda m, w, d, t: (m.box((-w / 2, -d / 2, -t / 2), (w / 2, d / 2, t / 2 - 0.05), "paint#5f6d72@0.3", "z-"), m.box((-w / 2 - 0.03, -d / 2 - 0.05, t / 2 - 0.05), (w / 2 + 0.03, d / 2, t / 2), PLY), lab.monitor(Frame(0, 0, math.pi), m, 0.9, 0, t / 2, 0.0, 0.5, False), m.box((-1.2, -0.15, t / 2), (-0.8, 0.12, t / 2 + 0.12), CHAR, "z-")))
+rack(h, "ga.r2", N, 7.4, 8.3, z, 0, 2.2, 0.55, 2.1, "parts", 6, shelves=4); rack(h, "ga.r3", N, 12.4, 8.6, z, 0, 2.0, 0.55, 2.1, "parts", 7, shelves=4)
+# Gallery: two stairs, spare parts, exhausts on hooks, the drivers' mattresses.
+stair_to(h, "ga.s0", (14.35, 1.25, z), (14.35, 5.6, M), 1.2, 0, rails=(1,)); stair_to(h, "ga.s1", (-14.4, 1.25, z), (-14.4, 5.6, M), 1.2, 0, rails=(-1,))
+[fence(h, f"ga.f{i}", (a, 5.65, M), (c, 5.65, M), 1) for i, (a, c) in enumerate(((-13.7, -9.6), (-9.6, -4.5), (-4.5, 0.6), (0.6, 5.7), (5.7, 9.6), (9.6, 13.7)))]
+for i, (x, k) in enumerate(((-10.4, "parts"), (-6.6, "stores"), (-2.6, "parts"), (6.6, "stores"), (10.4, "parts"))): rack(h, f"ga.g{i}", N, x, 8.6, M, 1, 2.6, 0.6, 1.9, k, 20 + i, shelves=3)
+um = lambda x: b.on(x, 9, M)
+for x in (-12.6, 2.6): m = um(x); [m.tube((x + i * 0.3, 10.6, M + 1.9 - 0.1 * (i % 2)), (x + i * 0.3 + 0.1, 10.55, M + 0.5), 0.045, "rust#7a5a44@0.5", 6) for i in range(5)]; m.box((x - 0.2, 10.62, M + 1.9), (x + 1.5, 10.72, M + 1.98), TIMBER)
+for i, x in enumerate((-12.4, -1.0, 9.6)): tube_lamp(h, x, 8.2, M - 0.2, "garage", candela=520, radius=8)
+for i, (x, y) in enumerate(((-12.2, -3.6), (-4.4, -3.6), (3.4, -3.6), (11.0, -3.6), (-7.0, 7.6), (6.0, 7.6))): highbay(h, x, y, GROOF - 0.5, "garage", 1400 if y < 0 else 700, 12, drop=0.5)

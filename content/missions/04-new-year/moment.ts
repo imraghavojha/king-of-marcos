@@ -21,15 +21,15 @@ export const BEAT = { mast: 2.6, slam: 6.4, struck: 9.1, over: 12.4, flood: 15.2
 /** The tower's own clock starts when the mast slams. */
 const HIT = BEAT.struck - BEAT.slam,
   DOWN = BEAT.over - BEAT.slam;
-const dx = TOWER.x - MAST.x,
-  dz = TOWER.z - MAST.z,
-  far = Math.hypot(dx, dz);
-/** Turn of the mast's piece: its own +x points at the tower. */
-const aim = Math.atan2(-dz, dx);
-/** Where its foot is: metres along the way to the tower, and height. It kicks up as it goes over the edge of the deck. */
-const foot = (metres: number, height: number): Vec3 => {
+/**
+ * It does not come at them. It comes down across the picture, over the rows from the left to the right, and then it rolls
+ * down the seats broadside. Seen from the tower a mast that falls straight towards it would only seem to grow.
+ */
+const aim = Math.atan2(28, 23);
+/** Where its foot is, in the model's metres. */
+const foot = (x: number, y: number, z: number): Vec3 => {
   const a = bowl(MAST.x, MAST.z, MAST.y),
-    b = bowl(MAST.x + (dx / far) * metres, MAST.z + (dz / far) * metres, height);
+    b = bowl(x, z, y);
   return [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
 };
 /** Lying with its head this much lower than its foot, in radians below level. */
@@ -39,7 +39,7 @@ const seat = (x: number, z: number, up = 0): Vec3 => bowl(x, z, 0.56 + ((-40.8 -
 export const LANDING = seat(-44.6, 40, 0.1);
 /** The way the crowd takes: down the rows, over the field, through the tunnel, to the cells. */
 export const FLOOD: Vec3[] = [
-  LANDING, seat(-41.6, 40, 0.1), bowl(-38.6, 40, 0.25), bowl(-30, 42, 0.25), bowl(-18, 45.4, 0.25), bowl(-4, 46.6, 0.25), bowl(12, 45.2, 0.25), bowl(24, 44, 0.25), bowl(33, 45, 0.25), bowl(41, 45.9, 0.2), bowl(56, 45.9, 0.2), bowl(59, 42, 0.2), bowl(59.2, 36, 0.2),
+  LANDING, seat(-41.6, 40, 0.1), bowl(-38.6, 40, 0.25), bowl(-30, 42, 0.25), bowl(-18, 45.4, 0.25), bowl(-4, 46.6, 0.25), bowl(12, 45.2, 0.25), bowl(24, 44, 0.25), bowl(33, 45, 0.25), bowl(41, 45.9, 0.2), bowl(52, 45.9, 0.2), bowl(57.2, 45.9, 0.2),
 ];
 /** Foot of the ladder, on the ring's side. */
 export const LADDER: Vec3 = bowl(TOWER.x + 3, TOWER.z, 0.2);
@@ -87,13 +87,13 @@ export const course: CourseDef = {
       keys: [
         { t: 1.3, turn: [0, 0, -0.05] },
         { t: 1.8, turn: [0, 0, -0.06], ease: 'linear' },
-        // Over the back row, onto the seats, up again, and then the whole length of it goes down the rows like a sledge.
-        { t: BEAT.slam - BEAT.mast, turn: down(0.36), move: foot(0.4, 15.3), ease: 'fall' },
-        { t: BEAT.slam - BEAT.mast + 0.22, turn: down(0.27), move: foot(1.2, 15.6), ease: 'stop' },
-        { t: BEAT.slam - BEAT.mast + 0.5, turn: down(0.38), move: foot(2.6, 15), ease: 'fall' },
-        { t: BEAT.slam - BEAT.mast + 1.7, turn: down(0.385), move: foot(12, 11.5), ease: 'fall' },
-        { t: BEAT.struck - BEAT.mast, turn: down(0.22), move: foot(24.8, 6.5), ease: 'linear' },
-        { t: BEAT.struck - BEAT.mast + 0.7, turn: down(0.21), move: foot(26.4, 5.9), ease: 'stop' },
+        // Over the back row, onto the seats, up again, and then the whole length of it rolls down the rows.
+        { t: BEAT.slam - BEAT.mast, turn: down(0.24), move: foot(-72, 14.3, 66.8), ease: 'fall' },
+        { t: BEAT.slam - BEAT.mast + 0.24, turn: down(0.17), move: foot(-71, 14.9, 66.4), ease: 'stop' },
+        { t: BEAT.slam - BEAT.mast + 0.52, turn: down(0.25), move: foot(-69.6, 13.9, 65.8), ease: 'fall' },
+        { t: BEAT.slam - BEAT.mast + 1.75, turn: down(0.27), move: foot(-60, 10.1, 61.5), ease: 'fall' },
+        { t: BEAT.struck - BEAT.mast, turn: down(0.13), move: foot(-45.4, 3.3, 55.5), ease: 'linear' },
+        { t: BEAT.struck - BEAT.mast + 0.6, turn: down(0.11), move: foot(-44.2, 2.8, 54.9), ease: 'stop' },
       ],
       cues: [{ t: 0, what: 'crack', energy: 1 }, { t: 1.2, what: 'creak', at: [0, 12, 0], energy: 1 }, { t: BEAT.slam - BEAT.mast, what: 'hit', at: [0, 14, 0], energy: 1 }],
     },
@@ -102,6 +102,13 @@ export const course: CourseDef = {
     { id: 'ladder', kind: 'climb', out: out(1, 0), speed: 2.5, points: [LADDER, bowl(TOWER.x + 2.5, TOWER.z, 0.2), bowl(TOWER.x + 2.5, TOWER.z, TOWER.top + 0.16), bowl(TOWER.x + 1.3, TOWER.z, TOWER.top + 0.16)], shut: true },
     { id: 'flood', kind: 'sweep', points: FLOOD, speed: 7.6, width: 2.2 },
   ],
+};
+/** The lamps of the mast while it stands. */
+const BANK = bowl(MAST.x + 3, MAST.z - 5, 33);
+const faces = (p: { position: Vec3; yaw: number }, at: Vec3) => {
+  const x = at[0] - p.position[0],
+    z = at[2] - p.position[2];
+  return (-x * Math.sin(p.yaw) - z * Math.cos(p.yaw)) / (Math.hypot(x, z) || 1) > 0.8;
 };
 /** A horizontal direction of the model as [x, z] of the world. */
 function out(x: number, z: number): [number, number] {
@@ -134,7 +141,7 @@ export function moment(ctx: MissionContext, midnight: () => void, done: () => vo
   if (mark(ctx, 'tm')) {
     ctx.act({ course: 'ladder', open: true });
     cue('moment/tower');
-    ctx.act({ gaze: { at: bowl(TOWER.x, TOWER.z, 9), pull: 0.35 } });
+    ctx.act({ gaze: { at: bowl(TOWER.x, TOWER.z, 8), step: 'the tower', half: [2.6, 7, 2.6], pull: 0.35 } });
     ctx.act({ checkpoint: true });
   }
   const up = s.players.filter(onDeck);
@@ -151,15 +158,36 @@ export function moment(ctx: MissionContext, midnight: () => void, done: () => vo
       haul(p, i);
       cue('moment/hauled');
     });
+    // Both hands on the rail from here on, and nothing begins behind anybody's back.
+    if (mark(ctx, 'tm/look')) {
+      ctx.act({ course: 'ladder', open: false });
+      ctx.act({ weaponsLowered: true, allowRaise: false });
+      ctx.act({ gaze: { at: BANK, step: 'midnight', half: [5, 4, 5], pull: 0.95, wider: 8 } });
+    }
+    const away = s.players.filter((p) => p.health > 0 && !faces(p, BANK));
+    if (since(ctx, 'tm/look') < (away.length ? 4 : 0.8)) return;
+    for (const p of away) {
+      p.yaw = Math.atan2(p.position[0] - BANK[0], p.position[2] - BANK[2]);
+      s.kit[s.players.indexOf(p)].frame.yaw = p.yaw;
+      host(ctx).events.push({ type: 'brought', player: p.id, yaw: p.yaw });
+    }
     mark(ctx, 'tm/up');
-    ctx.act({ course: 'ladder', open: false });
-    ctx.act({ gaze: { at: bowl(-66, 52, 24), pull: 0.8, wider: 6 } });
     midnight();
     ctx.act({ checkpoint: true });
     return;
   }
   const t = since(ctx, 'tm/up');
   const at = (key: string, seconds: number) => t >= seconds && mark(ctx, 'tm/' + key);
+  // It hurts, and it does not kill: nobody may lie on the ground during the one thing everybody has to see.
+  if (c['tm/ashore'] === undefined)
+    s.players.forEach((p) => {
+      if (p.health >= 35 && p.stance !== 'downed' && p.stance !== 'dead') return;
+      if (p.stance === 'downed' || p.stance === 'dead') {
+        p.stance = 'crouch';
+        p.motion = newMotion();
+      }
+      p.health = Math.max(35, p.health);
+    });
   // Nobody falls out of it before it falls.
   if (t < BEAT.struck)
     s.players.forEach((p, i) => {
@@ -168,16 +196,18 @@ export function moment(ctx: MissionContext, midnight: () => void, done: () => vo
   if (at('mast', BEAT.mast)) {
     ctx.act({ piece: 'mast', do: 'start' });
     cue('mast/falls');
-    ctx.act({ gaze: { at: [0, MAST.long * 0.8, 0], on: 'mast', pull: 0.85, wider: 4 } });
+    // To the left of where it comes down: whoever looks straight at a thing covers it with their own back.
+    ctx.act({ gaze: { at: bowl(-66, 67, 17), step: 'the mast falls', half: [7, 4, 13], pull: 0.95, wider: 12, back: 0.8 } });
   }
   if (at('slam', BEAT.slam + 0.4)) {
     ctx.act({ piece: 'tower', do: 'start' });
     cue('mast/lands');
-    ctx.act({ blast: bowl(-55, 56.3, 8.4), radius: 5, kind: 'boulder', damage: 120 });
+    ctx.act({ gaze: { at: bowl(-55, 58, 9.6), step: 'it rolls down the rows', half: [4, 2.6, 9], pull: 0.95, wider: 12, back: 0.8 } });
+    ctx.act({ blast: bowl(-58, 51, 9.6), radius: 5, kind: 'boulder', damage: 120 });
   }
   if (at('struck', BEAT.struck + 0.4 + 0.4)) {
     cue('tower/struck');
-    ctx.act({ gaze: { at: bowl(-47, 40, 3.5), pull: 0.6, wider: 8, back: 0.6 } });
+    ctx.act({ gaze: { at: bowl(-47, 40, 6), step: 'the tower goes over', half: [3.5, 2.4, 6], pull: 0.6, wider: 8, back: 0.6 } });
   }
   if (at('over', BEAT.over + 0.8)) {
     cue('tower/over');
@@ -195,22 +225,26 @@ export function moment(ctx: MissionContext, midnight: () => void, done: () => vo
     });
     cue('crowd/flood');
     ctx.act({ sweep: 'flood' });
-    ctx.act({ gaze: { at: bowl(34, 45, 3), pull: 0.5, wider: 8 } });
+    ctx.act({ gaze: { at: bowl(-2, 46, 2.5), step: 'thousands', half: [9, 3, 9], pull: 0.6, wider: 8 } });
   }
+  // Always what is ahead: the hole they are all running for, and then the dark end of it.
+  if (at('mouth', BEAT.flood + 5)) ctx.act({ gaze: { at: bowl(38, 45.6, 2.2), step: 'the tunnel', half: [4, 3, 5], pull: 0.7, wider: 8 } });
+  if (at('inside', BEAT.flood + 10.2)) ctx.act({ gaze: { at: bowl(58, 45.6, 1.6), step: 'through it', half: [5, 2, 3], pull: 0.7, wider: 8 } });
   const ashore = s.players.every((p) => (local(p.position)[0] > 50 && !p.stunt) || p.health <= 0);
   if (t > BEAT.flood + 4 && (ashore || t > BEAT.ashore + 5) && mark(ctx, 'tm/ashore')) {
     s.players.forEach((p, i) => {
       if (local(p.position)[0] > 50 && p.health > 0) return;
       haul(p, i);
-      p.position = bowl(58.6, 37 + i, 0.3);
+      p.position = bowl(56.6 + (i % 2) * 1.1, 45.3 + i * 0.5, 0.3);
     });
-    // The look back: the whole of it, small, at the end of the tunnel.
-    ctx.act({ gaze: { at: bowl(20, 45.6, 4), pull: 0.7, back: 0.4 } });
+    // The look back: the whole of it, small, at the end of the tunnel, which is why the run ends in the line of it.
+    ctx.act({ gaze: { at: bowl(10, 46.2, 3.2), step: 'the look back', half: [8, 2.4, 2.4], pull: 0.95, back: -0.3 } });
     cue('moment/lookback');
     ctx.act({ checkpoint: true });
   }
   if (since(ctx, 'tm/ashore') > 6 && mark(ctx, 'tm/done')) {
     ctx.act({ gaze: null });
+    ctx.act({ weaponsLowered: false });
     done();
   }
 }

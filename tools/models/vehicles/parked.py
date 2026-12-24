@@ -173,8 +173,13 @@ def clear_posts(x, z, yaw):
         return x + math.sin(yaw) * 1.32, z + math.cos(yaw) * 1.32
     return x, z
 
+# Cars that stood where the run of mission 1 comes out of Arba's building 3. They keep their row, seed and number and wait in free
+# stalls by the east fence, because recordings, missions and co-op know cars by their number.
+MOVED = {(3588.55, -325.06): (3616.12, -394.88, 2.364), (3593.25, -317.8): (3628.21, -382.79, -.778), (3594.06, -320.4): (3630.23, -380.77, 2.364)}
+
 taken, cells, old = [], {}, cars; cars = []
 for c in old: # what is there already keeps its place
+    if (round(c[1], 2), round(c[2], 2)) in MOVED: c[1], c[2], c[3] = MOVED[round(c[1], 2), round(c[2], 2)]
     x, z = clear_posts(c[1], c[2], c[3])
     c[1], c[2] = round(x, 2), round(z, 2)
     L = SIZE[names[c[0]]] / 2; f = (-math.sin(c[3]), -math.cos(c[3])); s = (f[1], -f[0]); taken.append(sh.Polygon([(c[1] + f[0] * a * L + s[0] * b * .98, c[2] + f[1] * a * L + s[1] * b * .98) for a, b in ((1, 1), (1, -1), (-1, -1), (-1, 1))])); cells.setdefault((int(c[1] // 12), int(c[2] // 12)), []).append(len(taken) - 1)

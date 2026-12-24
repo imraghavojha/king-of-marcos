@@ -140,7 +140,7 @@ EXPR = {
     "blink": {"eye-left-closure": 1, "eye-right-closure": 1},
     "effort": {"eyebrows-left-down": 0.7, "eyebrows-right-down": 0.7, "nose-compression": 0.4, "eye-left-slit": 0.45, "eye-right-slit": 0.45, "mouth-compression": 0.6, "mouth-retraction": 0.35},
     "pain": {"eyebrows-left-inner-up": 0.7, "eyebrows-right-inner-up": 0.7, "eyebrows-left-down": 0.4, "eyebrows-right-down": 0.4, "eye-left-slit": 0.85, "eye-right-slit": 0.85, "mouth-open": 0.3, "mouth-upward-retraction": 0.8, "mouth-retraction": 0.4},
-    "shout": {"eyebrows-left-down": 0.45, "eyebrows-right-down": 0.45, "mouth-open": 1.0, "nose-left-elevation": 0.35, "nose-right-elevation": 0.35, "neck-platysma": 0.6},
+    "shout": {"eyebrows-left-down": 0.45, "eyebrows-right-down": 0.45, "mouth-open": 1.0, "mouth-upward-retraction": 0.3, "nose-left-elevation": 0.35, "nose-right-elevation": 0.35, "neck-platysma": 0.6},
     "relief": {"eyebrows-left-inner-up": 0.35, "eyebrows-right-inner-up": 0.35, "eye-left-slit": 0.25, "eye-right-slit": 0.25, "mouth-corner-puller": 0.75, "mouth-parling": 0.35, "mouth-open": 0.12},
     # From here on single muscles, for acting and speech. Appended, because the game and the films know the first five by number.
     "browsUp": {"eyebrows-left-up": 1, "eyebrows-right-up": 1},
@@ -148,7 +148,7 @@ EXPR = {
     "worry": {"eyebrows-left-inner-up": 1, "eyebrows-right-inner-up": 1},
     "squint": {"eye-left-slit": 1, "eye-right-slit": 1},
     "wide": {"eye-left-opened-up": 1, "eye-right-opened-up": 1},
-    "jaw": {"mouth-open": 0.8},
+    "jaw": {"mouth-open": 0.8, "mouth-upward-retraction": 0.28},
     "stretch": {"mouth-retraction": 0.75, "mouth-corner-puller": 0.3, "mouth-parling": 0.35},
     "round": {"mouth-protusion": 0.8, "mouth-pursing": 0.6, "mouth-open": 0.22},
     "press": {"mouth-compression": 1},

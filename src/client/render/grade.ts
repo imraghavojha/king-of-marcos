@@ -42,7 +42,7 @@ export const GRADES: Record<string, Grade> = {
   // Last Mile. Cold sun: long blue shadows, everything sharp.
   '11': grade({ warmth: 0.02, contrast: 1.2, saturation: 0.92, shadows: [-0.008, 0, 0.012], highlights: [0.016, 0.008, -0.008], clarity: 0.12 }),
   // Quiet Floor. Candles.
-  '12': grade({ warmth: 0.16, contrast: 1.2, saturation: 0.96, shadows: [-0.004, 0, 0.008], highlights: [0.016, 0.006, -0.01], bloom: 1.6, haze: 2, vignette: 0.38 }),
+  '12': grade({ stops: 0.35, warmth: 0.1, contrast: 1.2, saturation: 0.96, shadows: [-0.004, 0, 0.008], highlights: [0.016, 0.006, -0.01], bloom: 1.6, haze: 2, vignette: 0.38 }),
   // Bus Loop. Hard rain: slate.
   '13': grade({ warmth: -0.08, tint: 0.02, contrast: 1.26, saturation: 0.8, stops: -0.18, shadows: [-0.006, 0, 0.01], clarity: 0.16, haze: 1.2, vignette: 0.34 }),
   // Office Hours. Overcast, clearing.

@@ -12,7 +12,7 @@ def everything():
     f = lambda a, b: Facade(KIT, "b", H2(*a), H2(*b))
     wall(f((L2, 0), (0, 0)), "b.s", z, E2, doors=[(L2 - 20.4, 1.4, 2.3, 1)]); wall(f((0, W2), (L2, W2)), "b.n", z, E2, doors=[(5.57, 1.5, 2.3, 1), (24.1, 1.5, 2.3, -1)])
     wall(f((0, 0), (0, W2)), "b.w", z, E2, R2, doors=[(LANE, 2.0, 2.5, 1)])
-    wall(f((L2 / 2, 0.2), (L2 / 2, W2 - 0.2)), "b.x", z, E2, R2 - 0.12, doors=[(LANE - 0.2, 1.8, 2.4, 1)], thick=0.12, low=z - 0.3)
+    wall(f((L2 / 2, 0.2), (L2 / 2, W2 - 0.2)), "b.x", z, E2, R2 - 0.12, doors=[(LANE - 0.2, 1.8, 2.4, 1)], thick=0.12, low=z - 0.3, bars=0)
     global POSTS
     POSTS = posts = frames(H2, "b", L2, W2, z, E2, R2, 8); roof(H2, "b.r", L2, W2, E2, R2, 8, posts, rows=3, wash=0.6)
     lab()
@@ -32,7 +32,7 @@ def lab():
     z = F2; w = LABWALL; n = 3
     for i in range(n): a, b = V0 + 0.09 + (V1 - V0 - 0.18) * i / n, V0 + 0.09 + (V1 - V0 - 0.18) * (i + 1) / n; sheet(f"c.floor{i}", [H2(U0, a), H2(U1 - 0.09, a), H2(U1 - 0.09, b), H2(U0, b)], z, "tileFloor#b9b4a4@0.35", 0)
     P = lambda u, v: H2(u, v); slope = (R2 - E2) / (W2 / 2); mid = W2 / 2; ea, eb = R2 - slope * (mid - V0), R2 - slope * (V1 - mid); room = lambda s: "drywall#d8d6cb@0.25"
-    base = dict(foot=z - 0.02, build="metalSheet"); LL = U1 - U0
+    base = dict(foot=z - 0.25, build="metalSheet"); LL = U1 - U0
     foundation(P, z)
     w.run(Facade(KIT, "c.s", P(U1, V0), P(U0, V0)), "c.s", z, ea, 1, [sash(3.6, 1.4, 1.1, 1.3, pairs=2)], **base)
     w.run(Facade(KIT, "c.n", P(U0, V1), P(U1, V1)), "c.n", z, eb, 1, [leaf(1.6, 1.3, 2.2, glazed=0.5, inset="paint#3f5a4c@0.3"), sash(4.9, 2.2, 1.3, 1.05, pairs=2)], **base)
@@ -45,7 +45,7 @@ def lab():
         peak = abs(a - mid); pts = [(0, top), (LV, top), (LV, eb if ff is g else ea), (peak, R2 - 0.1), (0, ea if ff is g else eb)]; pts = [(s, max(t - 0.1, top) if 0 < i else t) for i, (s, t) in enumerate(pts)]
         for k, ring in enumerate(([(0, top), (peak, top), (peak, R2 - 0.1), (0, max(top, pts[4][1]))], [(peak, top), (LV, top), (LV, max(top, pts[2][1])), (peak, R2 - 0.1)])):
             s0, s1, t0, t1 = min(p[0] for p in ring), max(p[0] for p in ring), top, R2 - 0.1; ring = [p for i, p in enumerate(ring) if p != ring[i - 1]]
-            p = ff.panel(f"{tag}{k}", s0, s1, t0, t1, "metalSheet", 0.14, 2, outline=[round(v, 4) for q in ring for v in (q[0] - (s0 + s1) / 2, q[1] - (t0 + t1) / 2)]); ff.mesh(p).upright(ring, 0, METALWALL); ff.mesh(p, True).upright(ring, -0.14, "drywall#d8d6cb@0.3", -1)
+            p = ff.panel(f"{tag}{k}", s0, s1, t0, t1, "metalSheet", 0.14, 2, outline=[round(v, 4) for q in ring for v in (q[0] - (s0 + s1) / 2, q[1] - (t0 + t1) / 2)]); ff.mesh(p).upright(ring, 0, METALWALL); ff.mesh(p, True).upright(ring, -0.14, "drywall#d8d6cb@0.3", -1); ff.mesh(p, True).box((s0, -0.2, top - 0.05), (s1, -0.12, top + 0.04), TRIM)
     o = 0.45; A = lambda u, v, zz: (*P(u, v), zz); lo = lambda v: R2 + 0.1 - slope * abs(v - mid)
     for tag, v in (("c.ra", V0 - o), ("c.rb", V1 + o)): KIT.slope(tag, [A(U0 - 0.05, mid, lo(mid)), A(U1 + o, mid, lo(mid)), A(U1 + o, v, lo(v)), A(U0 - 0.05, v, lo(v))], "trussMetal", 3, REDROOF, step=(3.9, 3.8), thickness=0.14, back="paint#d9d6ca@0.3")
     f = Facade(KIT, "c.p", P(U0, VP), P(U1 - 0.09, VP)); w.run(f, "c.p", z, 3.3, 1, [leaf(3.6, 1.1, 2.15, colour="paint#6c7a72@0.25", inset="paint#5f6c65@0.25")], build="drywall", thick=0.12, skin="drywall#d8d6cb@0.3")
