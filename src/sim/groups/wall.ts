@@ -1,7 +1,7 @@
 import type { Game } from '../index.ts';
 import { anim as A, unit as U } from '../state.ts';
 import { guardOf } from '../pressure.ts';
-import type { Band } from './types.ts';
+import type { Group } from './types.ts';
 import { age, bear, become, clear, draw, fence, idle, line, march, measure, say, send, shake, shatter, shift, spot, stairs, track, turn, type Kind } from './core.ts';
 
 // A front of shields with two or three crossbows behind it. It comes a step at a time, on a beat you can hear.
@@ -24,7 +24,7 @@ const SHIELD = 0,
   PAUSE = { easy: 165, regular: 130, hard: 105 };
 
 /** Everybody to his place. `out`: 0 shut, 1 open. */
-function places(g: Game, b: Band, out: number, moving: boolean) {
+function places(g: Game, b: Group, out: number, moving: boolean) {
   const v = g.s.army.view,
     all = line(g, b, SHIELD),
     small = all.filter((i) => v.unit[i] !== U.pavise),
@@ -117,7 +117,7 @@ export const wall: Kind = {
         else {
           b.stuck = Math.max(0, b.stuck - 12);
           // Every step is one sound of many feet.
-          say(g, b, 'group/shieldWall/step');
+          say(g, b, 'band/shieldWall/step');
         }
       } else if (s.time % BEAT === 0 && q.d < stop - 2.5 && b.strikes) {
         const [x, z] = spot(b, 0, -0.8);

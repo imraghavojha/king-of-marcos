@@ -1,6 +1,6 @@
 import type { Game } from '../index.ts';
 import { anim as A, unit as U } from '../state.ts';
-import type { Band } from './types.ts';
+import type { Group } from './types.ts';
 import { age, become, draw, hideout, march, part, rush, say, sees, send, shatter, spot, track, turn, type Kind, type Quarry } from './core.ts';
 
 // The bird finds him, the dogs drive him, the archers shoot at whatever the bird hangs over. Each of the three is easy to

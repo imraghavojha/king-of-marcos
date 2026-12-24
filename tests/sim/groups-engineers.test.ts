@@ -12,7 +12,7 @@ test('engineers: hammering first, then planks, then bolts. In that order, second
     look(g, k, band.x, band.z);
   });
   const hammer = phases(all, 'garage/picks')[0].t,
-    built = phases(all, 'group/engineers/built').map((e) => e.t),
+    built = phases(all, 'band/engineers/built').map((e) => e.t),
     bolt = all.find((e) => e.type === 'projectile')!.t;
   assert.ok(built[0] - hammer > 120, 'time to interrupt: ' + (built[0] - hammer));
   assert.ok(built[1] > built[0] && bolt > built[1]);
@@ -28,7 +28,7 @@ test('engineers: at the first blow of the hammer run to their side, shoot the me
     const all = run(g, 30, (t, g, k) => {
       if (!heard || t < heard + 105) {
         look(g, k, band.x, band.z);
-        if (heard) go(g, k, 16, band.z + 4);
+        if (heard) go(g, k, 9, band.z - 3);
         g.s.kit[k].frame.buttons = heard ? B.sprint : 0;
       } else shoot(t, g, k);
       if (heard && t === heard + 105) g.s.kit[k].frame.moveX = g.s.kit[k].frame.moveY = 0;
@@ -36,7 +36,7 @@ test('engineers: at the first blow of the hammer run to their side, shoot the me
       if (!heard && e.some((x) => x.type === 'mission' && x.phase === 'garage/picks/group')) heard = t;
       return band.state === 'broken';
     });
-    if (band.state === 'broken' && phases(all, 'group/engineers/built').length < 2) {
+    if (band.state === 'broken' && phases(all, 'band/engineers/built').length < 2) {
       good++;
       assert.equal(pain(all), 0, 'and nobody has shot at him');
     }

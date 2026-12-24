@@ -3,9 +3,9 @@ import type { Vec3 } from '../../shared/types.ts';
 import { anim as A, unit as U, counter } from '../state.ts';
 import { hurt } from '../combat.ts';
 import { knock } from '../pressure.ts';
-import type { Band } from './types.ts';
-import { free, took } from './control.ts';
-import { age, become, clear, fence, line, march, measure, news, part, runway, say, send, shake, shatter, spot, stairs, turn, type Kind, type Quarry } from './core.ts';
+import type { Group } from './types.ts';
+import { took } from '../control.ts';
+import { age, become, clear, fence, line, march, measure, news, part, rested, runway, say, send, shake, shatter, spot, stairs, turn, type Kind, type Quarry } from './core.ts';
 
 // Spears before him, riders at his side. The spears do not run at him, they only are in the way. The riders line up
 // where they have a free run, wait until he has heard the horses, and go straight through the place where he stood.
@@ -41,7 +41,7 @@ function run(g: Game, x: number, z: number, p: Vec3, y: number) {
   return runway(g, x, from, z, dx / d, dz / d, d + BEYOND) - d;
 }
 /** Where they start. At his side, seen from the spears. */
-function wing(g: Game, b: Band, q: Quarry, riders: readonly number[]) {
+function wing(g: Game, b: Group, q: Quarry, riders: readonly number[]) {
   const v = g.s.army.view,
     p = q.p.position,
     from = Math.atan2(-q.dx, -q.dz);
@@ -65,7 +65,7 @@ function wing(g: Game, b: Band, q: Quarry, riders: readonly number[]) {
   return found;
 }
 /** Side by side, across the way they are going to ride. */
-function abreast(b: Band, n: number, of: number, dx: number, dz: number): [number, number] {
+function abreast(b: Group, n: number, of: number, dx: number, dz: number): [number, number] {
   const off = (n - (of - 1) / 2) * 2.1;
   return [-dz * off, dx * off];
 }
@@ -196,11 +196,11 @@ export const riders: Kind = {
           b.mark |= 1 << k;
           hurt(g, o, DAMAGE, [v.x[i], v.y[i] + 1.6, v.z[i]], false, true);
           // Off his feet only if nothing else has had hold of him for a while.
-          if (free(g, o)) {
+          if (rested(g, o)) {
             knock(o, ex, ez, 9, 2.6);
-            took(g, o, 'horse');
+            took(g, o);
           }
-          counter(s, 'group/ridersFoot/hit');
+          counter(s, 'band/ridersFoot/hit');
         });
       });
       if (gone || t > tell + (far / SPEED) * 30 + 25) {

@@ -65,7 +65,7 @@ test('riders and foot: behind a fence on all sides nobody rides him down, and th
     fence = [wall([0, 0.6, -side], [side, 0.6, 0.08]), wall([0, 0.6, side], [side, 0.6, 0.08]), wall([-side, 0.6, 0], [0.08, 0.6, side]), wall([side, 0.6, 0], [0.08, 0.6, side])].map((w) => ({ ...w, health: 1e6 }));
   const { g, band } = field({ kind: 'ridersFoot', walls: fence, weapons: ['knife'] });
   const all = run(g, 30, (_t, g, k) => void look(g, k, band.x, band.z), () => band.state === 'broken');
-  assert.equal(phases(all, 'group/ridersFoot/striking').length, 0);
+  assert.equal(phases(all, 'band/ridersFoot/striking').length, 0);
   assert.equal(why(all, 'ridersFoot'), 'ground');
 });
 

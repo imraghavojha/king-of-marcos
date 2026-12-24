@@ -53,11 +53,11 @@ test('shield wall: at the foot of a flight of steps it stops and shuts him in, a
     if (up < 0 && alive(g).some((i) => v.y[i] > 2.7)) up = t;
     return false;
   });
-  assert.ok(phases(all, 'group/shieldWall/coming').length);
+  assert.ok(phases(all, 'band/shieldWall/coming').length);
   assert.equal(why(all, 'shieldWall'), 'ground');
   assert.equal(wedged, 0, 'a wall does not climb');
   assert.ok(near < 14, `it goes all the way to the steps first, ${near} m`);
-  const end = phases(all, 'group/shieldWall/broken')[0].t;
+  const end = phases(all, 'band/shieldWall/broken')[0].t;
   assert.ok(up >= end - 30, `nobody up there (${up}) while it stands (${end})`);
   assert.ok(up > 0 && end < 45 * 30, 'and it does not stand there for ever: ' + end / 30);
 });
@@ -66,7 +66,7 @@ test('riders and foot: up a flight of steps no rider reaches him', () => {
   const { g, band } = field({ kind: 'ridersFoot', walls: flight(), weapons: ['knife'], far: 26, mission: { start: [0, 3, 0] } });
   const all = run(g, 50, watch(band), () => band.state === 'broken');
   assert.equal(why(all, 'ridersFoot'), 'ground');
-  assert.equal(phases(all, 'group/ridersFoot/striking').length, 0);
+  assert.equal(phases(all, 'band/ridersFoot/striking').length, 0);
 });
 
 test('hookmen: right in front of them there is no rope, but there are blades, and a shout before them', () => {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ANIMS, HOME, alive, field, groups, look, pain, phases, run, why, UNITS } from './groups-field.ts';
+import { ANIMS, HOME, alive, enrol, field, groups, look, pain, phases, run, why, UNITS } from './groups-field.ts';
 import type { GroupId, GroupState } from '../../src/sim/groups/types.ts';
 
 const kinds = groups.list.map((c) => c.id);
@@ -46,7 +46,7 @@ for (const kind of kinds) {
           }
           return band.state === 'open';
         });
-        assert.ok(phases(all, `group/${kind}/striking`).length, `${players} ${level}: ${band.state} ${band.why}`);
+        assert.ok(phases(all, `band/${kind}/striking`).length, `${players} ${level}: ${band.state} ${band.why}`);
         assert.ok(joined || players === 4 || band.state === 'open');
       }
   });
@@ -56,13 +56,13 @@ for (const kind of kinds) {
       for (const players of [1, 2]) {
         const { g, band } = field({ kind, seed, players, weapons: ['knife'] });
         const all = run(g, 60, watch(band), () => g.s.players.some((p) => p.health <= 0));
-        const strikes = phases(all, `group/${kind}/striking`).map((e) => e.t),
+        const strikes = phases(all, `band/${kind}/striking`).map((e) => e.t),
           hurt = all.filter((e) => e.type === 'playerHurt').map((e) => e.t);
         assert.ok(hurt.length, 'it is dangerous');
         assert.ok(g.s.time > 15 * 30, `seed ${seed}: ${(g.s.time / 30).toFixed(1)} s`);
         // 0.9 s at the very least between the first sign and the first wound.
         assert.ok(strikes.length && hurt[0] - strikes[0] >= 27, `${hurt[0]} after ${strikes[0]}`);
-        const sound = all.find((e) => e.type === 'mission' && !e.phase.startsWith('group/'))!;
+        const sound = all.find((e) => e.type === 'mission' && !e.phase.startsWith('band/'))!;
         assert.ok(sound.t < hurt[0] - 60, 'heard two seconds before the first wound');
       }
   });
@@ -97,7 +97,7 @@ test('groups: something takes hold of a player at most once in twenty seconds, w
     own = (g.s.army as unknown as { band: Uint16Array }).band;
   for (const i of band.men.splice(cut)) own[i] = 0;
   band.ids.length = band.parts.length = band.of = cut;
-  const second = groups.enrol(g, 'hookmen', cut, units.length - cut)!;
+  const second = enrol(g, 'hookmen', cut, units.length - cut);
   assert.ok(second);
   const took: { t: number; by: string }[] = [];
   let was = 0;

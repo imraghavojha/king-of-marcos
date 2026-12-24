@@ -1,7 +1,6 @@
 // npm run lab -- moments 09 [--game 8080] [--draw]   Can anybody miss the big moment? docs/SETPIECES.md, "The test".
 // Every failure comes with a picture of what that player saw: from the real game, or with --draw only as a drawing, which needs no GPU.
 // `npm run lab -- 09` and `all` play the same games and list the failures in LAB.md.
-import { spawn } from 'node:child_process';
 import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,6 +14,7 @@ import { toWorld } from '../../src/shared/course.ts';
 import { levelFor, simBuild } from './level.ts';
 import { person } from './person.ts';
 import { flat } from './players.ts';
+import { pool, worker } from './pool.ts';
 import { route } from './route.ts';
 import { loaded, stage, until } from './stage.ts';
 import { Audience, drawing, missed, type Seen } from './view.ts';
@@ -165,41 +165,6 @@ function best(seen: Seen[]): string {
 
 interface Turn { mission: string; act?: string; habit: Habit; seed: number }
 type Told = Pick<Watched, 'habit' | 'misses' | 'allowed' | 'recording'> & { best: string };
-/** Three games at once, each in a process of its own. Tells them in the order they were asked for. */
-export async function watchAll(turns: Turn[], build: string, tell: (turn: Turn, w: Told) => void): Promise<void> {
-  const left = turns.map((turn, i) => ({ turn, i })), done = new Map<number, Told>(), children = new Set<ReturnType<typeof spawn>>();
-  let told = 0;
-  const quit = () => { for (const c of children) c.kill('SIGKILL'); process.exit(130); };
-  process.once('SIGINT', quit); process.once('SIGTERM', quit);
-  try {
-    await Promise.all(Array.from({ length: Math.min(3, turns.length) }, () => new Promise<void>((resolve, reject) => {
-      const child = spawn('nice', ['-n', '5', process.execPath, '--experimental-strip-types', '--no-warnings', fileURLToPath(import.meta.url), '--watch', build], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
-      let now = left[0];
-      const next = () => { const job = left.shift(); if (!job) { child.disconnect(); return; } now = job; child.send(job.turn); };
-      children.add(child);
-      child.on('message', (m: 'ready' | Told | { error: string }) => {
-        if (m === 'ready') { next(); return; }
-        if ('error' in m) { reject(new Error(`${now.turn.mission}, ${now.turn.habit}: ${m.error}`)); return; }
-        done.set(now.i, m);
-        for (let w = done.get(told); w; w = done.get(told)) { tell(turns[told], w); done.delete(told++); }
-        next();
-      });
-      child.on('error', reject);
-      child.on('close', (code) => { children.delete(child); if (code) reject(new Error(`a game of ${now?.turn.mission} ended with code ${code}`)); else resolve(); });
-    })));
-  } finally { for (const c of children) c.kill('SIGKILL'); process.off('SIGINT', quit); process.off('SIGTERM', quit); }
-}
-if (process.argv[2] === '--watch' && process.send) {
-  const levels = new Map<string, Awaited<ReturnType<typeof levelFor>>>();
-  process.on('message', (t: Turn) => void (async () => {
-    let level = levels.get(t.mission);
-    if (!level) levels.set(t.mission, (level = await levelFor(t.mission)));
-    const w = watch(t.mission, level, process.argv[3], t.habit, t.seed, t.act);
-    process.send!({ habit: w.habit, misses: w.misses, allowed: w.allowed, recording: w.recording, best: best(w.seen) } satisfies Told);
-  })().catch((error) => process.send!({ error: String(error?.stack ?? error) })));
-  process.on('disconnect', () => process.exit());
-  process.send('ready');
-}
 
 export async function moments(args: string[], project: string): Promise<number> {
   const option = (name: string, or = '') => { const i = args.indexOf(`--${name}`); return i < 0 ? or : args[i + 1]; }, all = !args[0] || args[0] === 'all' || args[0].startsWith('--');
@@ -213,7 +178,7 @@ export async function moments(args: string[], project: string): Promise<number> 
     for (const act of own.length ? own : [undefined]) for (const habit of habits) turns.push({ mission, habit, seed: Number(option('seed', '1')), ...(act && { act }) });
   }
   const saving: Promise<unknown>[] = [];
-  await watchAll(turns, build, ({ mission, act, habit }, w) => {
+  await pool<Turn, Told>(fileURLToPath(import.meta.url), turns, build, ({ mission, act, habit }, w) => {
     if (habit === habits[0]) console.log(`\n${mission}${several.has(mission) ? `, "${act}"` : ''}`);
     console.log(`${habit.padEnd(18)}${w.misses.length ? 'MISSED' : 'saw it'}  ${w.best}${w.allowed.length ? `   (refused to look at ${w.allowed.join(' and ')}, one each time is allowed)` : ''}`);
     const name = `moment-${mission}${several.has(mission) ? `-${act}` : ''}-${habit.replace(/\W+/g, '-')}-`;
@@ -245,3 +210,10 @@ export async function moments(args: string[], project: string): Promise<number> 
   }
   return list.length ? 1 : 0;
 }
+
+const levels = new Map<string, ReturnType<typeof levelFor>>();
+worker<Turn, Told>(import.meta.url, async (t, build) => {
+  if (!levels.has(t.mission)) levels.set(t.mission, levelFor(t.mission));
+  const { habit, misses, allowed, recording, seen } = watch(t.mission, await levels.get(t.mission)!, build, t.habit, t.seed, t.act);
+  return { habit, misses, allowed, recording, best: best(seen) };
+});

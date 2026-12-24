@@ -1,5 +1,5 @@
 import type { Contingent } from '../mission.ts';
-import type { UnitId } from '../../shared/types.ts';
+import type { UnitId, Vec3 } from '../../shared/types.ts';
 import type { Difficulty } from '../pressure.ts';
 
 // Names and data only. The director, the missions and the lab can import this without the simulation.
@@ -32,7 +32,7 @@ export interface Card {
   /** The existing signal special/<sound>. Give it `warning` ticks before they appear. */
   sound: 'horn' | 'dogs' | 'falcon' | 'drum' | 'bell' | 'fuse';
   warning: number;
-  /** Takes control away for a moment. Never two such groups at once. See control.ts. */
+  /** Takes control away for a moment. Never two such groups at once. See ../control.ts. */
   takes?: 'pull' | 'knock';
   needs: Needs;
   /** The answers, most obvious first. For hints and for the lab. */
@@ -47,16 +47,16 @@ export interface Needs {
   wide: [least: number, best: number];
   /** Open sky over the player. */
   sky?: true;
-  /** Not in a storm. */
+  /** Not in rain, and not in a storm. */
   calm?: true;
   /** Kinds of ground of land.kind() on which it makes sense. */
   land: ('street' | 'yard' | 'room' | 'roof')[];
   /** Greatest difference in height between it and the player, in metres. */
   drop: number;
 }
-/** A running group, plain data. It lives in g.s.bands, so it is saved and restored with everything else. */
-export interface Band {
-  /** 1, 2, 3 … Never given twice in a game. */
+/** A running group, plain data: the state of its band in g.s.bands, so it is saved and restored with everything else. */
+export interface Group {
+  /** That of its band. */
   id: number;
   kind: GroupId;
   /** Name in army.groups, for ctx.alive(name). */
@@ -100,4 +100,10 @@ export interface Band {
   atZ: number;
   /** A tick, or a set of bits, that the group remembers. See its file. */
   mark: number;
+  /** Where it was put together. */
+  home: Vec3;
+  /** It has something else to do than going for the player: the place it goes to and holds. */
+  post: Vec3 | null;
+  /** 0 to 1: how often one of them spoils it. */
+  clumsy: number;
 }

@@ -1,6 +1,6 @@
 import type { Game } from '../index.ts';
 import { anim as A, unit as U } from '../state.ts';
-import type { Band } from './types.ts';
+import type { Group } from './types.ts';
 import { age, become, hideout, loose, march, part, rush, say, sees, send, shatter, spot, turn, wrap, type Kind, type Quarry } from './core.ts';
 
 // The archers stay far away, behind something if there is anything, for they need not see him: they never aim at him. They aim

@@ -1,12 +1,12 @@
 diff --git a/content/missions/index.ts b/content/missions/index.ts
-index 59bc355..c05ef73 100644
+index 17aaff3..c1510ba 100644
 --- a/content/missions/index.ts
 +++ b/content/missions/index.ts
-@@ -12,6 +12,15 @@ const missions: Record<string, () => Promise<{ default: Mission }>> = {
-   'yard-tower': () => import('./yard/tower.ts').then((m) => ({ default: m.tower })),
-   'yard-hook': () => import('./yard/stations.ts').then((m) => ({ default: m.hook })),
-   'yard-pot': () => import('./yard/stations.ts').then((m) => ({ default: m.pot })),
-+  // Groups with one mind, one at a time.
+@@ -3,6 +3,15 @@ import type { Mission } from '../../src/sim/mission.ts';
+ const missions: Record<string, () => Promise<{ default: Mission }>> = {
+   'yard': () => import('./yard/index.ts'),
+   // One thing to try each, right where you stand. ?mission=yard-kick
++  // Groups with an idea, one at a time.
 +  'yard-wall': () => import('./yard/groups.ts').then((m) => ({ default: m.shieldWall })),
 +  'yard-drum': () => import('./yard/groups.ts').then((m) => ({ default: m.drumOfficer })),
 +  'yard-riders': () => import('./yard/groups.ts').then((m) => ({ default: m.ridersFoot })),
@@ -15,6 +15,6 @@ index 59bc355..c05ef73 100644
 +  'yard-archers': () => import('./yard/groups.ts').then((m) => ({ default: m.archersFoot })),
 +  'yard-falcon': () => import('./yard/groups.ts').then((m) => ({ default: m.falconDogs })),
 +  'yard-smoke': () => import('./yard/groups.ts').then((m) => ({ default: m.smokeRush })),
-   '01-quiet-hours': () => import('./01-quiet-hours/index.ts'),
-   '02-toll-road': () => import('./02-toll-road/index.ts'),
-   '03-dine-in': () => import('./03-dine-in/index.ts'),
+   'yard-kick': () => import('./yard/stations.ts').then((m) => ({ default: m.kick })),
+   'yard-drag': () => import('./yard/stations.ts').then((m) => ({ default: m.drag })),
+   'yard-bottle': () => import('./yard/stations.ts').then((m) => ({ default: m.bottle })),

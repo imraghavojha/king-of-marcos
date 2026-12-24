@@ -1,28 +1,21 @@
 diff --git a/src/sim/index.ts b/src/sim/index.ts
-index f0f05a8..78e8cd8 100644
+index a8e8cf1..f6d2895 100644
 --- a/src/sim/index.ts
 +++ b/src/sim/index.ts
-@@ -19,6 +19,7 @@ import type { Land } from './land.ts';
+@@ -20,7 +20,7 @@ import type { Land } from './land.ts';
  import { errandTick } from './errands.ts';
  import { specialistTick } from './specialists.ts';
  import { armyTick } from './army.ts';
-+import { groupsHear, groupsTick } from './groups/index.ts';
+-import './groups/index.ts';
++import { groupsTick } from './groups/index.ts';
  import { beginPieces, heaveTick, stayAboard } from './heave.ts';
  import { Course } from '../shared/course.ts';
  import { hazards, hurt, wound } from './combat.ts';
-@@ -366,6 +367,7 @@ export class Game implements Sim {
-     mapTick(this);
-     if (!s.openingHold) {
-       specialistTick(this);
-+      groupsTick(this);
-       armyTick(this);
-       stayAboard(this);
-     }
-@@ -383,6 +385,7 @@ export class Game implements Sim {
+@@ -388,6 +388,7 @@ export class Game implements Sim {
      if (this.mission.acts) actTick(this);
      else if (s.objective && !s.openingHold) this.runtime.advance();
      else if (s.openingHold) s.since = s.time;
-+    if (!s.openingHold) groupsHear(this);
++    if (!s.openingHold) groupsTick(this);
      // Mission hooks can govern the motor after the physics step.
      for (const v of s.vehicles) v.driveSpeed = v.speed;
      parkedFootprints(this);

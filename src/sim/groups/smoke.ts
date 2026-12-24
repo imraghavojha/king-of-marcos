@@ -1,6 +1,6 @@
 import type { Game } from '../index.ts';
 import { anim as A, unit as U } from '../state.ts';
-import type { Band } from './types.ts';
+import type { Group } from './types.ts';
 import { age, become, line, march, measure, part, rush, say, send, shatter, spot, turn, type Kind, type Quarry } from './core.ts';
 
 // Smoke, and behind it more and more feet. Then for a second nothing. Then all of them at once, at a run, to the place

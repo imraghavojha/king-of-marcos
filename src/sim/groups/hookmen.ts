@@ -3,9 +3,9 @@ import { anim as A, unit as U, counter } from '../state.ts';
 import { hurt } from '../combat.ts';
 import { hookOn, holds } from '../hook.ts';
 import { guardOf } from '../pressure.ts';
-import type { Band } from './types.ts';
-import { free, took } from './control.ts';
-import { age, bear, become, clear, fence, line, march, measure, news, part, rush, say, sees, send, shake, shatter, spot, stab, stairs, turn, wrap, type Kind } from './core.ts';
+import type { Group } from './types.ts';
+import { controlOf, helpless, mayControl, reach, took } from '../control.ts';
+import { age, bear, become, clear, fence, line, march, measure, news, part, rested, rush, say, sees, send, shake, shatter, spot, stab, stairs, turn, wrap, type Kind } from './core.ts';
 
 // A wall that does not come. It stands and waits. Then it opens in the middle, a man steps out and swings a rope over his
 // head: he throws it at whoever stands in the open and hauls him in. hook.ts does the hauling, and everything that gets a man off the rope works.
@@ -91,7 +91,7 @@ export const hookmen: Kind = {
     if (b.state === 'coming') {
       turn(b, q, 0.025);
       const seen = clear(g, b, q),
-        may = free(g, q.p) && holds(g, q.p);
+        may = rested(g, q.p) && holds(g, q.p);
       // One who has a friend beside him is no catch. While the rope may not fly they come on, slowly, with their blades. A man who hides behind something they wait for.
       const stop = may ? STOP : NEAR;
       if (s.time % 24 === 0) {
@@ -120,7 +120,9 @@ export const hookmen: Kind = {
         g.events.push({ type: 'rangedWarning', soldier: b.ids[0], player: q.p.id, unit: 'manAtArms', position: [b.x, b.y + 1.4, b.z], ticks: SHOUT[level] });
         return;
       }
-      if (may && i !== undefined && s.time >= b.next && q.p.vehicle === null && q.p.health > 0) {
+      if (may && i !== undefined && s.time >= b.next && q.p.vehicle === null && mayControl(g, q.p, i)) {
+        // From now on nobody else tries, and nobody strikes, until it is decided.
+        reach(g, q.p, i, TELL[level]);
         become(g, b, 'striking');
         b.mark = 0;
         b.n = i;
@@ -160,16 +162,16 @@ export const hookmen: Kind = {
       const o: [number, number, number] = [v.x[i], v.y[i] + 1.42, v.z[i]],
         away = Math.hypot(p.position[0] - b.atX, p.position[2] - b.atZ),
         dodged = p.stance === 'dive' || (p.motion?.ticks && (p.motion.action === 'dive' || p.motion.action === 'roll'));
-      if (away < MISS && Math.hypot(v.x[i] - b.atX, v.z[i] - b.atZ) < REACH[1] && !dodged && sees(g, v.x[i], v.y[i], v.z[i], p) && free(g, p)) {
+      if (away < MISS && Math.hypot(v.x[i] - b.atX, v.z[i] - b.atZ) < REACH[1] && !dodged && sees(g, v.x[i], v.y[i], v.z[i], p) && !helpless(g, p) && controlOf(g, p).by === v.id[i]) {
         if (holds(g, p)) {
           hurt(g, p, 11, o, false, true);
           if (p.health > 0) {
             hookOn(g, i, p);
-            took(g, p, 'hook');
+            took(g, p);
             return;
           }
-        } else counter(s, 'group/hookmen/friend');
-      } else counter(s, 'group/hookmen/missed');
+        } else counter(s, 'band/hookmen/friend');
+      } else counter(s, 'band/hookmen/missed');
       become(g, b, 'open');
       return;
     }

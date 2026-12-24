@@ -137,3 +137,7 @@ test('a line of the player moves their own lips, a voice on the phone does not',
   const { bodies } = await import('../../../src/client/characters/players/api.ts'), { ctx, film, run } = stage(), said: string[] = []; bodies.set(0, { say: (text: string) => said.push(text) } as never);
   film.play({ ...scene, lines: [{ at: 0.5, seconds: 1, text: 'Hey.', speaker: 'phone' }, { at: 1.5, seconds: 1, text: 'No.', speaker: 'player' }] }, ctx); run(3); bodies.delete(0); assert.deepEqual(said, ['No.']);
 });
+test('a scene through the player\'s own eyes leaves their body out, and gives it back', () => {
+  const { ctx, film } = stage(), group = new T.Group(), animator = { pose: { p: new Float32Array(300) } } as never, body = () => film.body(0, animator, {} as never, group);
+  body(); assert.ok(group.visible); film.play({ ...scene, unseen: true }, ctx); assert.equal(body(), true); assert.equal(group.visible, false); film.stop(ctx); body(); assert.ok(group.visible);
+});

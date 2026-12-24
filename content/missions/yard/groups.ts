@@ -10,8 +10,6 @@ import type { GroupId } from '../../../src/sim/groups/types.ts';
 
 const START: Vec3 = [1458.5, -37, -240],
   FAR = -278;
-/** Until hooks/mission.patch is in, the type of actions does not know this one. */
-const band = (kind: GroupId, group: string) => ({ band: kind, group }) as unknown as Action;
 
 /** Everybody of a card, three rows deep, facing the start. */
 export function bring(kind: GroupId, name: string, x = START[0], z = FAR, contingent?: Contingent): Action[] {
@@ -20,7 +18,7 @@ export function bring(kind: GroupId, name: string, x = START[0], z = FAR, contin
     ...units.map((unit, i): Action => ({
       spawn: { unit, at: [x + ((i % 4) - 1.5) * 1.5, -37, z - Math.floor(i / 4) * 1.8], yaw: Math.PI, count: 1, fixed: true, group: name, contingent: contingent ?? card(kind).of[0] },
     })),
-    band(kind, name),
+    { band: name, plan: kind },
     { alert: true },
   ];
 }

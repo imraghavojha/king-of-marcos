@@ -1,7 +1,7 @@
 import type { Game } from '../index.ts';
 import { anim as A, unit as U } from '../state.ts';
 import { run } from '../nerve.ts';
-import type { Band } from './types.ts';
+import type { Group } from './types.ts';
 import { age, bear, become, clear, fence, line, march, measure, part, rush, say, send, shake, shatter, spot, stairs, turn, type Kind } from './core.ts';
 
 // A crowd of ordinary men who walk in step, because a drum in their middle tells them when. Every few seconds it rolls,
@@ -29,7 +29,7 @@ const DRUM = 0,
   HURT = 0.5;
 
 /** `apart`: metres by which the two big shields have moved to the sides. */
-function places(g: Game, b: Band, moving: boolean, apart = 0) {
+function places(g: Game, b: Group, moving: boolean, apart = 0) {
   const v = g.s.army.view,
     all = line(g, b, MASS),
     // Shields and spears in front, if there are any.
@@ -77,7 +77,7 @@ export const drum: Kind = {
       if (!b.mark) {
         b.mark = s.time;
         b.parts = b.parts.map((k) => (k === SENT ? MASS : k));
-        say(g, b, 'group/drumOfficer/silence');
+        say(g, b, 'band/drumOfficer/silence');
       }
       places(g, b, false);
       if (officer !== undefined) send(officer, v.x[officer], v.z[officer], b.yaw, 0, A.idle);

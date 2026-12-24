@@ -1,4 +1,5 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
+import { inside } from '../../../src/sim/region.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, DOOR, DOWN, READERS, UP } from './places.ts';
@@ -10,10 +11,15 @@ type C = MissionContext;
 export const LOCK = 75;
 const lock = (c: C) => (host(c).s.acts.retries ? 45 : LOCK);
 
-/** Next point of a way that nobody has reached yet. */
+/** Next point of a way that nobody has reached yet. Whoever leaves it for another storey is taken from where he is. */
 export function follow(c: C, key: string, way: Vec3[]): Vec3 {
   let k = c.counters[key] ?? 0;
-  const p = c.players.find((q) => q.health > 0);
+  const p = c.players.find((q) => q.health > 0), up = way[way.length - 1][1] > way[0][1], last = way[k - 1];
+  if (p && last && (up ? p.position[1] < last[1] - 3.2 : p.position[1] > last[1] + 3.2)) {
+    k = way.findIndex((at) => (up ? at[1] > p.position[1] - 1.6 : at[1] < p.position[1] + 1.6));
+    // Outside, everything begins at the doors.
+    if (k < 0 || !indoors(p.position)) k = 0;
+  }
   if (p) way.forEach((at, i) => { if (i >= k && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < 4.5 && Math.abs(p.position[1] - at[1]) < 2.4) k = i + 1; });
   c.counters[key] = k;
   return way[Math.min(k, way.length - 1)];
@@ -71,12 +77,14 @@ export function readers(c: C) {
   c.act({ signal: 'readers/free' });
   c.act(lines.readers);
 }
+/** In the building, on any floor. West of it the hill is as high as its fifth. */
+export const indoors = (at: Vec3) => inside(areas.low, ...at) || inside(areas.high, ...at) || (inside({ ...areas.low, height: undefined }, ...at) && at[1] > 0 && at[1] < 32);
 /** Outside, and nobody behind them any more. Under the grand steps is not outside: floor 1 leads there, and it is a dead end. */
 export function out(c: C) {
   const { counters } = c;
   const [bx, , bz] = areas.bench.center, me = c.players.find((p) => p.health > 0 && p.position[1] < 2 && Math.hypot(p.position[0] - bx, p.position[2] - bz) < 17);
-  const inside = c.players.some((p) => p.health > 0 && p.position[0] < -384 && p.position[1] > -4);
-  if (inside) counters.within = 1;
+  const within = c.players.some((p) => p.health > 0 && indoors(p.position));
+  if (within) counters.within = 1;
   if (!counters.within || !me) return false;
   counters.outside ??= c.tick;
   const g = host(c), a = g.s.army, v = a.view;

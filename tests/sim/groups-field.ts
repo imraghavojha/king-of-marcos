@@ -7,14 +7,14 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Button as B, type SimEvent, type UnitId, type Vec3 } from '../../src/shared/types.ts';
 import type { Mission } from '../../src/sim/mission.ts';
-import type { Band, GroupId } from '../../src/sim/groups/types.ts';
+import type { Group, GroupId } from '../../src/sim/groups/types.ts';
 import type { Difficulty } from '../../src/sim/pressure.ts';
 import { arena, building, config, wall } from './arenas.ts';
 
 const ROOT = resolve(import.meta.dirname, '../..'),
   HOOKS = join(ROOT, 'src/sim/groups/hooks');
 /** Are the patches of src/sim/groups/hooks/ part of the code? */
-export const hooked = readFileSync(join(ROOT, 'src/sim/army.ts'), 'utf8').includes('banded(g, i)');
+export const hooked = readFileSync(join(ROOT, 'src/sim/army.ts'), 'utf8').includes('bandMoves(g, i)');
 /**
  * Where the simulation with its hooks is. As long as they are only patches: a copy in the temporary folder with
  * all of them applied. So these tests also show that the patches still fit.
@@ -44,13 +44,15 @@ function home() {
 export const HOME = home();
 const load = (file: string) => import(pathToFileURL(join(HOME, file)).href);
 export const { Game }: typeof import('../../src/sim/index.ts') = await load('src/sim/index.ts');
-export const { groups, groupsTick }: typeof import('../../src/sim/groups/index.ts') = await load('src/sim/groups/index.ts');
+export const { formBand }: typeof import('../../src/sim/bands.ts') = await load('src/sim/bands.ts');
+export const { groups }: typeof import('../../src/sim/groups/index.ts') = await load('src/sim/groups/index.ts');
 export const { explode, wound }: typeof import('../../src/sim/combat.ts') = await load('src/sim/combat.ts');
 export type Game = import('../../src/sim/index.ts').Game;
 
 export const UNIT = (g: Game, u: UnitId) => g.s.army.view.unit.subarray(0, g.s.army.view.count).reduce((n, x, i) => n + (x === UNITS.indexOf(u) && g.s.army.hp[i] > 0 ? 1 : 0), 0);
 import { UNITS, ANIMS } from '../../src/shared/constants.ts';
-export { B, building, wall, UNITS, ANIMS };
+export { arena, B, building, config, wall, UNITS, ANIMS };
+export type { Vec3 };
 
 export interface Setup {
   kind: GroupId;
@@ -64,6 +66,13 @@ export interface Setup {
   units?: UnitId[];
   mission?: Partial<Mission>;
 }
+/** These men are one group from now on. A few ticks later it has formed. */
+export function enrol(g: Game, kind: GroupId, first: number, count: number, more: Parameters<typeof formBand>[3] = {}) {
+  formBand(g, kind, Array.from({ length: count }, (_, n) => first + n), more);
+  const data = g.s.bands.at(-1)!;
+  for (let t = 0; t < 10 && !data.state; t++) g.tick();
+  return data.state as Group;
+}
 export function field({ kind, far = 24, players = 1, seed = 3, level = 'regular', weapons = ['carbine'], walls = [], units, mission }: Setup) {
   const men = units ?? groups.card(kind).units(players, level);
   const g = new Game({ ...config(seed, players), difficulty: level }, {
@@ -76,7 +85,7 @@ export function field({ kind, far = 24, players = 1, seed = 3, level = 'regular'
     buildings: walls.length ? [building(...walls)] : [],
   });
   g.s.army.passive.fill(0);
-  const band = groups.enrol(g, kind, 0, men.length) as Band;
+  const band = enrol(g, kind, 0, men.length);
   return { g, band, men };
 }
 export const turnTo = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -173,7 +182,7 @@ export function gunner(seed: number, pick: (g: Game, i: number, d: number) => nu
   };
 }
 /** Why it broke, or undefined. */
-export const why = (events: (SimEvent & { t: number })[], id: GroupId) => phases(events, `group/${id}/broken/`)[0]?.phase.split('/')[3];
+export const why = (events: (SimEvent & { t: number })[], id: GroupId) => phases(events, `band/${id}/broken/`)[0]?.phase.split('/')[3];
 /** What hurt somebody, in all. */
 export const pain = (events: SimEvent[]) => events.reduce((n, e) => n + (e.type === 'playerHurt' ? e.amount : 0), 0);
 

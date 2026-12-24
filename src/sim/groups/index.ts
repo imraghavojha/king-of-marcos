@@ -1,10 +1,10 @@
 import type { Game } from '../index.ts';
 import type { Vec3 } from '../../shared/types.ts';
-import type { Band, GroupId } from './types.ts';
-import { list, card } from './list.ts';
-import { bandOf, banded, bands, begin, dismiss, groupsHear, clearOrders, muster, quarry, say, shake, shatter, state, type Kind } from './core.ts';
+import { registerPlan, type Band, type Plan, type Role } from '../bands.ts';
 import { pose } from '../roles.ts';
-import { book } from './control.ts';
+import { GROUPS, type Group, type GroupId } from './types.ts';
+import { list, card } from './list.ts';
+import { banded, begin, commanded, dismiss, hear, muster, quarry, shake, shatter, type Kind } from './core.ts';
 import { wall } from './wall.ts';
 import { drum } from './drum.ts';
 import { riders } from './riders.ts';
@@ -14,7 +14,7 @@ import { archers } from './archers.ts';
 import { falcon } from './falcon.ts';
 import { smoke } from './smoke.ts';
 
-// See README.md.
+// One plan of ../bands.ts for every kind of group. See ../BANDS.md for the frame and README.md for these.
 
 // A function, because these files import each other in a circle and a table would be read too early.
 const kindOf = (id: GroupId): Kind => {
@@ -30,37 +30,25 @@ const kindOf = (id: GroupId): Kind => {
   }
 };
 
-/** These men of the army, one after the other from `first`, are one group from now on. */
-export function enrol(g: Game, id: GroupId, first: number, count: number) {
-  const men: number[] = [];
-  for (let i = first; i < first + count; i++) men.push(i);
-  return join(g, id, men);
-}
-function join(g: Game, id: GroupId, men: number[]) {
-  const a = g.s.army,
+// Everybody who fits is taken, whoever he is. What he is there for each file says itself.
+const ROLES: Role[] = [{ id: 'man', units: [...new Set(list.flatMap((c) => [1, 2, 3, 4].flatMap((p) => [...c.units(p, 'easy'), ...c.units(p, 'hard')])))] }];
+
+function start(c: Band, id: GroupId): Group {
+  const { g } = c,
+    a = g.s.army,
     v = a.view,
-    own = bandOf(g),
-    kind = kindOf(id);
-  men = men.filter((i) => a.hp[i] > 0 && !own[i] && !v.engine[i] && !a.boss[i]);
-  if (men.length < 2) return null;
-  const s = state(g);
-  let x = 0,
-    y = 0,
-    z = 0;
-  for (const i of men) {
-    x += v.x[i] / men.length;
-    y += v.y[i] / men.length;
-    z += v.z[i] / men.length;
-  }
-  const b: Band = {
-    id: (s.bandSerial = (s.bandSerial ?? 0) + 1),
+    men = c.men.filter((i) => !v.engine[i] && !a.boss[i]),
+    [x, y, z] = c.centre(men);
+  for (const i of c.men) if (!men.includes(i)) a.band[i] = 0;
+  const b: Group = {
+    id: c.data.id,
     kind: id,
     name: a.groups[a.group[men[0]]] ?? '',
     state: 'forming',
     since: g.s.time,
     born: g.s.time,
     target: -1,
-    x, y, z, yaw: v.yaw[men[0]],
+    x, y, z, yaw: v.yaw[men[0]] ?? 0,
     men,
     ids: men.map((i) => v.id[i]),
     parts: [],
@@ -68,62 +56,75 @@ function join(g: Game, id: GroupId, men: number[]) {
     nerve: 100,
     strikes: 0,
     next: 0, n: 0, room: men.length, stuck: 0, wasX: x, wasZ: z, moved: g.s.time, atX: x, atZ: z, mark: 0,
+    home: [x, y, z],
+    post: null,
+    clumsy: c.data.clumsy,
   };
-  for (const i of men) own[i] = b.id;
-  kind.start(g, b);
-  bands(g).push(b);
+  kindOf(id).start(g, b);
   return b;
 }
-/** Men who are there already, by the name of their group. */
-export function form(g: Game, id: GroupId, name: string) {
-  const a = g.s.army,
-    group = a.groups.indexOf(name),
-    men: number[] = [];
-  if (group < 0) return null;
-  for (let i = 0; i < a.view.count; i++) if (a.group[i] === group) men.push(i);
-  return join(g, id, men);
+function tick(c: Band, b: Group) {
+  const { g } = c,
+    s = g.s,
+    a = s.army,
+    v = a.view,
+    kind = kindOf(b.kind);
+  begin(g);
+  for (const i of b.men) dismiss(i);
+  if (b.state === 'broken') return;
+  // On their way they walk as any troop does. The idea begins when they see somebody.
+  const posed = b.state === 'forming' ? b.men.filter((i, m) => v.id[i] === b.ids[m] && a.hp[i] > 0 && v.pose[i]) : [];
+  if (posed.length) {
+    b.since = b.moved = s.time;
+    // Most of them have seen him. A moment later all of them are up.
+    if ((s.time + b.id) % 12 === 0) for (const i of posed) pose(g, i, 'join');
+    const lead = b.men.find((i, m) => v.id[i] === b.ids[m] && a.hp[i] > 0);
+    if (lead !== undefined) [b.x, b.y, b.z, b.yaw] = [v.x[lead], v.y[lead], v.z[lead], v.yaw[lead]];
+    return;
+  }
+  // Anything but going for the player: they go where the thing is, and hold that place against whoever comes near.
+  b.post = c.goal === 'kill' || c.goal === 'leave' ? null : c.data.about ? (c.about()?.slice() as Vec3 | undefined) ?? null : b.home;
+  if (b.post && Math.hypot(b.post[0] - b.x, b.post[2] - b.z) < 1) {
+    b.stuck = 0;
+    b.moved = s.time;
+  }
+  muster(g, b, (m) => kind.worth?.(g, b, m) ?? 1, !!kind.front);
+  // They take heart again, but never more than there are men left to share it.
+  const most = (100 * b.men.length) / b.of;
+  if (b.nerve > 0 && b.nerve < most && b.state !== 'open') b.nerve = Math.min(most, b.nerve + 0.03);
+  if (b.men.length < 2 || b.men.length < 0.45 * b.of) shake(g, b, 200, 'losses');
+  const q = b.nerve > 0 ? quarry(g, b) : null;
+  if (q) kind.tick(g, b, q);
+  if (b.nerve <= 0) shatter(g, b, b.why ?? 'losses', ...(kind.after ?? []));
+  if ((b.state as string) === 'broken') for (const i of b.men) dismiss(i);
+}
+/** What hooks/bands.patch adds to a plan. Without it these men are ordinary soldiers, and nothing else changes. */
+interface March extends Plan<Group> {
+  tick(c: Band, b: Group): void;
+  moves(c: Band, i: number): boolean;
+}
+for (const id of GROUPS) {
+  const plan: March = {
+    id,
+    roles: ROLES,
+    begin: (c) => start(c, id),
+    think() {},
+    tick,
+    moves: (c, i) => banded(c.g, i),
+    // Whoever is not in the formation finds his way to it, or to the player, as he always does.
+    place: () => false,
+    strikes: (_c, i) => !commanded(i),
+    broken: (_c, b) => b.state === 'broken',
+    // shatter() has already done it, each of them in his own way.
+    after: 'hold',
+  };
+  registerPlan(plan);
 }
 
-/** Once a tick, before the army. */
+/** The last thing in every tick, whether there is a group or not. */
 export function groupsTick(g: Game) {
-  const all = state(g).bands;
-  begin(g);
-  clearOrders();
-  book(g);
   worksTick(g);
-  if (!all?.length) return;
-  const s = g.s,
-    a = s.army,
-    v = a.view;
-  for (let n = all.length - 1; n >= 0; n--) {
-    const b = all[n],
-      kind = kindOf(b.kind);
-    if (b.state === 'broken') {
-      // Kept for a while, for whoever asks what became of it.
-      if (s.time - b.since > 300) all.splice(n, 1);
-      continue;
-    }
-    // On their way they walk as any troop does. The idea begins when they see somebody.
-    const posed = b.state === 'forming' ? b.men.filter((i, m) => v.id[i] === b.ids[m] && a.hp[i] > 0 && v.pose[i]) : [];
-    if (posed.length) {
-      b.since = b.moved = s.time;
-      // One of them has seen him. A moment later all of them are up.
-      if (posed.length < b.men.length && (s.time + b.id) % 12 === 0) for (const i of posed) pose(g, i, 'join');
-      const lead = b.men.find((i, m) => v.id[i] === b.ids[m] && a.hp[i] > 0);
-      if (lead !== undefined) [b.x, b.y, b.z, b.yaw] = [v.x[lead], v.y[lead], v.z[lead], v.yaw[lead]];
-      if (b.men.every((i, m) => v.id[i] !== b.ids[m] || a.hp[i] <= 0)) all.splice(n, 1);
-      continue;
-    }
-    muster(g, b, (m) => kind.worth?.(g, b, m) ?? 1, !!kind.front);
-    // They take heart again, but never more than there are men left to share it.
-    const most = (100 * b.men.length) / b.of;
-    if (b.nerve > 0 && b.nerve < most && b.state !== 'open') b.nerve = Math.min(most, b.nerve + 0.03);
-    if (b.men.length < 2 || b.men.length < 0.45 * b.of) shake(g, b, 200, 'losses');
-    const q = b.nerve > 0 ? quarry(g, b) : null;
-    if (q) kind.tick(g, b, q);
-    if (b.nerve <= 0) shatter(g, b, b.why ?? 'losses', ...(kind.after ?? []));
-    if ((b.state as string) === 'broken') for (const i of b.men) dismiss(i);
-  }
+  if (g.s.bands.length) hear(g);
 }
 
 /** How well a place suits a group, for somebody who stands there: 0 not at all, 1 made for it. */
@@ -143,7 +144,7 @@ export function fits(g: Game, id: GroupId, at: Vec3, player = 0) {
     if (k < 0 || !needs.land.includes(g.land.kind(k))) return 0;
   }
   if (needs.sky && w.sheltered(q[0], q[1] + 1.9, q[2], q[1] + 40)) return 0;
-  if (needs.calm && g.s.weather === 'storm') return 0;
+  if (needs.calm && (g.s.weather === 'storm' || g.s.weather === 'rain')) return 0;
   let score = 1;
   if (d < needs.range[0]) score *= d / needs.range[0];
   if (d > needs.range[1] * 2) score *= 0.6;
@@ -172,6 +173,6 @@ export function fits(g: Game, id: GroupId, at: Vec3, player = 0) {
   if (w.covered(x, y + 1.5, z, q[0], q[1] + 1.2, q[2])) score *= 0.75;
   return score;
 }
-export const running = (g: Game): readonly Band[] => state(g).bands ?? [];
-export const groups = { list, card, fits, running, enrol, form };
-export { banded, groupsHear, say };
+/** All that have formed and are not broken. */
+export const running = (g: Game): readonly Group[] => g.s.bands.filter((o) => o.state && (GROUPS as readonly string[]).includes(o.plan)).map((o) => o.state as Group).filter((b) => b.state !== 'broken');
+export const groups = { list, card, fits, running };

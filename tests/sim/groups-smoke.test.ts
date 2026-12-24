@@ -13,7 +13,7 @@ test('smoke and rush: smoke for seconds, then silence, then the cry, then all of
     return band.state === 'open' && t > 0;
   });
   const smoke = phases(all, 'hood/steam')[0].t,
-    quiet = phases(all, 'group/smokeRush/striking')[0].t,
+    quiet = phases(all, 'band/smokeRush/striking')[0].t,
     cry = phases(all, 'host/charge')[0].t,
     hurt = all.find((e) => e.type === 'playerHurt');
   assert.ok(quiet - smoke > 170, 'long enough to leave: ' + (quiet - smoke));
@@ -63,5 +63,5 @@ test('smoke and rush: a storm takes the smoke away, and there they stand', () =>
   g.s.weather = 'storm';
   const all = run(g, 20, watch(band), () => band.state === 'broken' || band.state === 'striking');
   assert.equal(band.state, 'broken');
-  assert.equal(phases(all, 'group/smokeRush/striking').length, 0);
+  assert.equal(phases(all, 'band/smokeRush/striking').length, 0);
 });

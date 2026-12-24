@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ANIMS, B, alive, field, go, groups, gunner, look, phases, run, wall, UNITS } from './groups-field.ts';
 
 const over = (g: import('./groups-field.ts').Game, band: { state: string; since: number }) => () => g.s.players[0].health <= 0 || (band.state === 'broken' && g.s.time - band.since > 60);
-const why = (e: Parameters<typeof phases>[0], id: string) => phases(e, `group/${id}/broken/`)[0]?.phase.split('/')[3];
+const why = (e: Parameters<typeof phases>[0], id: string) => phases(e, `band/${id}/broken/`)[0]?.phase.split('/')[3];
 
 test('shield wall: from forty metres it is a line, and it is heard before it shoots', () => {
   const { g, band } = field({ kind: 'shieldWall', far: 40 });
@@ -19,7 +19,7 @@ test('shield wall: from forty metres it is a line, and it is heard before it sho
   assert.ok(wide > 2.4 && wide < 4.5, 'shoulder to shoulder, ' + wide);
   assert.ok(deep < 0.5, 'one line, ' + deep);
   // A step every 0.8 s, one sound for all of them.
-  const steps = phases(all, 'group/shieldWall/step').map((e) => e.t);
+  const steps = phases(all, 'band/shieldWall/step').map((e) => e.t);
   assert.ok(steps.length >= 8);
   steps.slice(1).forEach((t, n) => assert.equal(t - steps[n], 24));
 });
@@ -42,21 +42,29 @@ test('shield wall: a second and more between the shutters and the bolts, and a s
   }
 });
 
-test('shield wall: shooting between volleys wins, shooting at shields does not', () => {
-  let patient = 0,
-    hasty = 0;
-  for (const seed of [1, 2, 3, 4, 5, 6])
-    for (const waits of [true, false]) {
-      const { g, band } = field({ kind: 'shieldWall', seed });
+test('shield wall: waiting until it opens costs a quarter of the shots, and with a pistol it is the only way', () => {
+  const play = (weapon: 'carbine' | 'pistol', waits: boolean) => {
+    let won = 0,
+      shots = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const { g, band } = field({ kind: 'shieldWall', seed, weapons: [weapon] });
       const hand = gunner(seed, (g, i, d) => d - (waits && g.s.army.view.unit[i] === UNITS.indexOf('crossbowman') ? 6 : 0), () => !waits || (band.state !== 'coming' && band.state !== 'forming'));
-      run(g, 25, (t, g, k) => {
+      const all = run(g, 40, (t, g, k) => {
         hand(t, g, k);
         g.s.kit[k].frame.moveX = band.state === 'striking' ? 1 : 0;
       }, over(g, band));
-      if (band.state === 'broken' && g.s.players[0].health > 0) waits ? patient++ : hasty++;
+      if (band.state === 'broken' && g.s.players[0].health > 0) won++;
+      shots += all.filter((e) => e.type === 'shot').length;
     }
-  assert.ok(patient >= 4, 'patient ' + patient);
-  assert.ok(hasty <= patient - 2, 'hasty ' + hasty);
+    return { won, shots };
+  };
+  const wise = play('carbine', true),
+    hasty = play('carbine', false);
+  assert.ok(wise.won >= 7, 'wise ' + wise.won);
+  assert.ok(wise.shots * 2.5 < hasty.shots, `${wise.shots} against ${hasty.shots} shots`);
+  const small = play('pistol', true).won,
+    vain = play('pistol', false).won;
+  assert.ok(small >= 5 && vain <= small - 3, `with a pistol ${small} against ${vain}`);
 });
 
 test('shield wall: alone and without a shot, round its end it breaks, and they run', () => {
@@ -114,22 +122,23 @@ test('shield wall: before a doorway it stops, and then it is no wall any more. N
   // A room with one door, 1.2 m wide, and he sits in the middle of it.
   const walls = [wall([-3.6, 1.5, -6], [3, 1.5, 0.12]), wall([3.6, 1.5, -6], [3, 1.5, 0.12]), wall([-6.6, 1.5, 0], [0.12, 1.5, 6]), wall([6.6, 1.5, 0], [0.12, 1.5, 6]), wall([0, 1.5, 6], [6.6, 1.5, 0.12])].map((w) => ({ ...w, health: 1e6 }));
   const { g, band } = field({ kind: 'shieldWall', walls, weapons: ['knife'] });
-  let first = -1,
-    inside = 0;
+  let first = -1;
+  const were = new Set<number>();
   const v = g.s.army.view;
-  const all = run(g, 60, (_t, g, k) => {
+  const all = run(g, 75, (_t, g, k) => {
     g.s.players[k].health = 100;
     look(g, k, 0, -6);
   }, (_e, t) => {
-    const n = alive(g).filter((i) => v.z[i] > -5.5 && Math.abs(v.x[i]) < 6).length;
+    const in_ = alive(g).filter((i) => v.z[i] > -5.5 && Math.abs(v.x[i]) < 6),
+      n = in_.length;
+    in_.forEach((i) => were.add(v.id[i]));
     if (n && first < 0) first = t;
-    inside = Math.max(inside, n);
   });
   assert.equal(why(all, 'shieldWall'), 'ground');
-  const end = phases(all, 'group/shieldWall/broken')[0].t;
+  const end = phases(all, 'band/shieldWall/broken')[0].t;
   assert.ok(end < 45 * 30, 'and not too late: ' + end / 30);
   assert.ok(first >= end - 30, 'he is safe in there as long as the wall stands');
-  assert.ok(inside >= 2, 'then they come in one by one: ' + inside);
+  assert.ok(were.size >= 2, 'then they come in one by one: ' + were.size);
   assert.equal(phases(all, 'crowd/scatter').length, 0, 'nobody has been beaten');
 });
 

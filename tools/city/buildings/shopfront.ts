@@ -47,7 +47,7 @@ export function dressShop(k: Hand, what: Display, r: () => number): void {
     if (what === 'vacant') {
       // Brown paper from a roll, taped up in sheets, and one has come down.
       const count = Math.max(2, Math.round((w * 2) / 0.9)), gone = Math.floor(r() * count * 1.6);
-      for (let i = 0; i < count; i++) if (i !== gone) box(-w + 0.05 + ((w * 2 - 0.1) * (i + 0.5)) / count, between(-0.04, 0.04), (w * 2 - 0.1) / count + 0.02, h * 2 - between(0.12, 0.3), 0.004 + (i % 2) * 0.003, kraft);
+      for (let i = 0; i < count; i++) if (i !== gone || count < 3) box(-w + 0.05 + ((w * 2 - 0.1) * (i + 0.5)) / count, between(-0.04, 0.04), (w * 2 - 0.1) / count + 0.02, h * 2 - between(0.12, 0.3), 0.004 + (i % 2) * 0.003, kraft);
       if (n % 2 === 0) words(0, h * 0.15, Math.min(1.5, w * 1.5), 0.42, 'FOR LEASE', red);
       return;
     }

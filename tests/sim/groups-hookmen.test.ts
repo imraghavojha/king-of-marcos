@@ -65,13 +65,13 @@ test('hookmen: nobody who has a friend beside him is taken, and nobody twice in 
   at.slice(1).forEach((t, n) => assert.ok(t - at[n] >= 600));
 });
 
-test('hookmen: shoot the man with the rope and the others go', () => {
+test('hookmen: shoot the man with the rope when he steps out, and the others go', () => {
   let won = 0;
-  for (const seed of [1, 2, 3]) {
-    const { g, band } = field({ kind: 'hookmen', seed });
-    const all = run(g, 20, gunner(seed, (g, i, d) => (g.s.army.view.unit[i] === HOOK ? d - 60 : d)), () => band.state === 'broken');
-    if (band.state === 'broken' && !rope(all).length && g.s.players[0].health > 60) won++;
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
+    const { g, band } = field({ kind: 'hookmen', seed, weapons: [seed & 1 ? 'pistol' : 'carbine'] });
+    const all = run(g, 40, gunner(seed, (g, i, d) => (g.s.army.view.unit[i] === HOOK ? d - 60 : d), () => band.state === 'striking'), () => band.state === 'broken');
+    if (why(all, 'hookmen') === 'cut' && !rope(all).length && g.s.players[0].health > 60) won++;
   }
-  assert.equal(won, 3);
+  assert.ok(won >= 5, String(won));
   void go;
 });

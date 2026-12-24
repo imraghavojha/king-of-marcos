@@ -1,8 +1,8 @@
 import type { Game } from '../index.ts';
 import { anim as A, unit as U, counter } from '../state.ts';
 import { spawn } from '../army.ts';
-import type { Band } from './types.ts';
-import { age, bandOf, bear, become, clear, draw, fence, line, march, measure, part, say, send, shake, shatter, spot, stairs, state, track, turn, type Kind } from './core.ts';
+import type { Group } from './types.ts';
+import { age, bear, become, clear, draw, fence, line, march, measure, part, say, send, shake, shatter, spot, stairs, state, track, turn, type Kind } from './core.ts';
 
 // Two men with hammers, and others who hold something before them. In six seconds there stands a wall of planks, then a
 // second one beside it, with a gap between them from which the crossbows shoot. Left alone they build the next ones
@@ -23,7 +23,7 @@ const HAMMER = 0,
   HALF = 1,
   LASTS = 2400;
 
-/** Every tick: they stand where they stand, and stop what flies into them. */
+/** At the end of every tick: they stand where they stand, and stop what flies into them. */
 export function worksTick(g: Game) {
   const list = state(g).works;
   if (!list?.length) return;
@@ -45,7 +45,11 @@ export function worksTick(g: Game) {
       list.splice(n, 1);
       continue;
     }
-    send(i, v.x[i], v.z[i], w.yaw, 0, A.idle);
+    // It is nobody's any more, so nobody pushes it.
+    v.x[i] = w.x;
+    v.z[i] = w.z;
+    v.yaw[i] = w.yaw;
+    v.anim[i] = A.idle;
     a.wind[i] = a.stun[i] = a.startle[i] = 0;
     a.vx[i] = a.vz[i] = 0;
     const fx = -Math.sin(w.yaw),
@@ -65,7 +69,7 @@ export function worksTick(g: Game) {
     }
   }
 }
-const mine = (g: Game, b: Band) => (state(g).works ?? []).filter((w) => w.band === b.id);
+const mine = (g: Game, b: Group) => (state(g).works ?? []).filter((w) => w.band === b.id);
 
 export const engineers: Kind = {
   id: 'engineers',
@@ -150,11 +154,11 @@ export const engineers: Kind = {
       if (v.count < v.id.length) spawn(g, { at: [wx, b.y, wz], unit: 'mantlet', yaw: b.yaw, count: 1, fixed: true, group: 'works' });
       if (v.count > first) {
         (state(g).works ??= []).push({ slot: first, id: v.id[first], band: b.id, x: wx, z: wz, yaw: b.yaw, until: s.time + LASTS });
-        bandOf(g)[first] = 65535;
-        send(first, wx, wz, b.yaw, 0, A.idle);
+        // No band has this number, and nobody else counts it among his own.
+        a.band[first] = 65535;
         b.room++;
-        g.events.push({ type: 'mission', id: g.mission.id, phase: 'group/engineers/built', at: [wx, b.y + 1, wz] });
-        counter(s, 'group/engineers/built');
+        g.events.push({ type: 'mission', id: g.mission.id, phase: 'band/engineers/built', at: [wx, b.y + 1, wz] });
+        counter(s, 'band/engineers/built');
       }
       if (b.mark === 2) b.next = Math.max(b.next, s.time + 45);
     }
