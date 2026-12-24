@@ -72,7 +72,7 @@ On b6c51938 merged, unless it says otherwise. The mission's tests and the moment
 - `still-water.test.ts` **77 of 77**, five more than before. `tests/lab` 16 of 16 files. `tests/sim/under.test.ts` 26 of 26. `tests/net/life.ts 05-still-water` 8 of 8 (`late` was the one missing last time).
 - `lab -- moments 05 --draw`, seeds 1 to 3: 7 of 7 each.
 - The full lab, `lab -- 05 --seeds 3 --budget 1500 --draw`, on 558bc5ae: 43 games, 41 of 41 of the usual players finish, nobody by accident. Exit 1 for four findings, see Open.
-- `tsc`: one error in `tests/lab/film.browser.ts`, not mine.
+- `tsc`: no error.
 ## Pictures, please
 Films of real play, 30 to 60 s:
 1. **`house`** from the first box to the second, once over the seats and once through the pit: does one find the box without the arrow, does one see the lamp of a boat before it reaches him, and is the pit dark or only black?
