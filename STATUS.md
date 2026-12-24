@@ -1,5 +1,5 @@
-state: ready
-step: past ten minutes. New behind the supper: she follows the wrong light as well, and they have to make another one. Your patch with the gestures is in.
+state: working
+step: a part for the third and fourth friend in `among`, `kitchen` and `ride`; measured before, now building
 ## Take over
 - `content/missions/03-dine-in/` (new: `call.ts`; your patch in `life.ts`)
 - `src/client/stage/missions/03.ts`
