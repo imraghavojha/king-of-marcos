@@ -195,7 +195,7 @@ export function ball(c: C) {
     if (k['ball/in'] && k['ball/turns'] > 1 && mark(c, 'ball/game')) { cue(c, 'ball/game'); heal(c, LINE, 9, 40); }
   }
   // The line lies between two gates. Nobody throws a ball who wanted to open one.
-  on(c, 'ball', c.id !== 'doors' && c.big === '' && c.used('cell/SW') && c.used('cell/SE') && (t < 0 || t > ROLLS));
+  on(c, 'ball', c.id !== 'doors' && c.id !== 'keys' && c.big === '' && c.used('cell/SW') && c.used('cell/SE') && (t < 0 || t > ROLLS));
 }
 
 // ---- 8 The coach's dog. They took his dogs. This one has come back every time, so they have tied him up.
@@ -230,7 +230,7 @@ export function hound(c: C) {
     return faces(c, 'hound', since(c, 'hound/hears') >= 0 && since(c, 'hound/hears') < 9 ? areas.northGate.center : [603, -36, 30]);
   }
   // Beside his pen, and when he is out, beside him.
-  if (c.used('cell/NW') && since(c, 'hound/free') > 9 && mark(c, 'hound/up')) { cue(c, 'hound/up'); }
+  if (c.used('cell/NW') && k.back !== undefined && since(c, 'back') > 6 && since(c, 'hound/free') > 9 && mark(c, 'hound/up')) { cue(c, 'hound/up'); }
   if (runs(c, dog, 'hound/m0', INTO, 'hound/free') && k['hound/up'] !== undefined) runs(c, dog, 'hound/m1', ABOVE, 'hound/up');
 }
 /** In the dark he knows three seconds before anybody else which door it will be. */

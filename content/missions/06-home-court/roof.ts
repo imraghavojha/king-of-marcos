@@ -1,0 +1,134 @@
+import type { Vec3 } from '../../../src/shared/types.ts';
+import { eachSoldier, host, mark, since } from './host.ts';
+import { cue, flat, on, pressed, up, violence, type C } from './small.ts';
+import { EDGE, FOOT, HATCH, HORNS, roofAt } from './ladder.ts';
+import { areas, court, inHall, HALL, WALK } from './places.ts';
+import { wayUp } from './fall.ts';
+import { lines } from './lines.ts';
+
+// Zero, and no horn. One of them has understood what sends the others home, has gone up to it and cut it. Below everybody stands where he
+// is and waits for the order. So up through the hatch: the whole town, the whole army round its fires, and one man with a sword.
+export { EDGE, FOOT, HATCH, HORNS };
+export const above = (p: ArrayLike<number>) => { const h = inHall([p[0], p[1], p[2]]); return h[1] > 13.6 && Math.abs(h[0]) < 36 && Math.abs(h[2]) < 42; };
+const someone = (c: C) => up(c).filter((p) => above(p.position));
+
+/** They have heard no horn. Nobody has told them to go on, and nobody has told them to stop. */
+const STAND = 190;
+const theirs = (group: string | undefined) => !!group && !/^(host|home|hound|cutter|torch)/.test(group);
+/** And more of them come in, in single file, with torches, look at the clock, and stop. Between them stands the table with the button. */
+const FILES: { from: Vec3; way: Vec3[] }[] = [
+  { from: [628, -36.1, 79.2], way: [court(14, 0, -0.4), court(9.6, 0, -3.4)] }, { from: [625.6, -36.1, 79.2], way: [court(14, 0, -0.4), court(10, 0, 6.4)] },
+  { from: [599.6, -36.2, 44.6], way: [court(0.4, 0, -20), court(2.6, 0, -5.4)] }, { from: [599.6, -36.2, 47.4], way: [court(0.4, 0, -20), court(-5.4, 0, -7.6)] }, { from: [599.6, -36.2, 50.2], way: [court(0.4, 0, -20), court(1.8, 0, 6.6)] },
+];
+/** He walks among them. Whoever runs, or strikes, is not one who waits. */
+export function among(c: C) {
+  const { s } = host(c), a = s.army, v = a.view, k = c.counters;
+  FILES.forEach((f, i) => {
+    const id = 'torch' + i;
+    if (mark(c, id)) { c.act({ spawn: { at: f.from, unit: 'levy', count: 3, group: id, pose: 'guard', fixed: true, yaw: HALL } }); c.act({ spawn: { at: f.from, unit: 'bearer', group: id, pose: 'guard', fixed: true, yaw: HALL } }); }
+    if (since(c, id) > 0.5 + i * 0.6 && mark(c, id + '/goes')) c.act({ herd: id, way: f.way, pace: 1.9, width: 1 });
+    if (since(c, id + '/goes') > 26 && mark(c, id + '/stops')) { c.act({ herd: id, way: null }); c.act({ group: id, pose: 'guard' }); }
+  });
+  const g = (i: number) => a.groups.indexOf('torch' + i), nearest = (p: ArrayLike<number>, reach: number, all = false) => FILES.map((_, i) => ({ i, d: Math.min(99, ...Array.from({ length: v.count }, (_x, j) => (a.group[j] === g(i) && a.hp[j] > 0 ? Math.hypot(v.x[j] - p[0], v.z[j] - p[2]) : 99))) })).filter((x) => x.d < reach && k['torch/up/' + x.i] === undefined).sort((x, y) => x.d - y.d).slice(0, all ? 9 : 1);
+  const wakes = (i: number) => { if (!mark(c, 'torch/up/' + i)) return; for (const q of s.acts.squads) if (a.group[q.first] === g(i)) { q.calm = false; a.calm.fill(0, q.first, q.first + q.count); } c.act({ herd: 'torch' + i, way: null }); c.act({ group: 'torch' + i, pose: 'join' }); };
+  for (let i = 0; i < FILES.length; i++) if (k['torch/up/' + i] === undefined) for (const q of s.acts.squads) if (a.group[q.first] === g(i)) { q.awake = false; q.calm = true; a.calm.fill(1, q.first, q.first + q.count); }
+  if (since(c, 'wait') < 2) return;
+  for (const p of up(c)) {
+    if (inHall(p.position)[1] > 3) continue;
+    const act = c.posture(p.id);
+    if (act === 'fire' || act === 'melee') for (const x of nearest(p.position, 15, true)) wakes(x.i);
+    else if (Math.hypot(p.velocity[0], p.velocity[2]) > 5.2 && !(since(c, 'torch/looks') < 5 && since(c, 'torch/looks') >= 0)) {
+      const [x] = nearest(p.position, 6);
+      if (!x) continue;
+      // Once somebody turns his head. The next time he turns round.
+      k['torch/looks'] = c.tick;
+      k['torch/n'] = (k['torch/n'] ?? 0) + 1;
+      cue(c, 'torch/looks');
+      if (k['torch/n'] === 1) c.act(lines.slowly); else wakes(x.i);
+    }
+  }
+}
+/** The button under his hand. It has worked for forty years. */
+export function button(c: C) {
+  on(c, 'button', c.id === 'zero' && !c.used('button'));
+  if (c.used('button') && mark(c, 'zero/click')) { cue(c, 'zero/click'); c.act(lines.dead); }
+}
+export function wait(c: C) {
+  const { s } = host(c), a = s.army;
+  if (mark(c, 'wait')) {
+    const names = new Set<string>();
+    eachSoldier(c, (i, x, y, z) => { const p = inHall([x, y, z]), name = a.groups[a.group[i]]; if (theirs(name) && p[1] < 13) names.add(name); });
+    for (const name of names) {
+      c.act({ group: name, pose: 'guard' });
+      c.counters['wait/' + name] = 1;
+      const n = a.groups.indexOf(name);
+      for (const q of s.acts.squads) if (a.group[q.first] === n) { q.awake = false; q.calm = true; a.calm.fill(1, q.first, q.first + q.count); }
+    }
+  }
+  if (c.counters['wait/over'] !== undefined) return;
+  const t = since(c, 'wait');
+  // Whoever begins again down there has begun it again. And when it takes too long a sergeant remembers what he is for.
+  if ((t > 1.5 && violence(c, areas.court.center, 34) && !someone(c).length) || t > STAND) {
+    mark(c, 'wait/over');
+    cue(c, 'wait/over');
+    for (const key of Object.keys(c.counters)) if (key.startsWith('wait/') && key !== 'wait/over') {
+      const n = a.groups.indexOf(key.slice(5));
+      for (const q of s.acts.squads) if (a.group[q.first] === n) { q.calm = false; a.calm.fill(0, q.first, q.first + q.count); }
+      c.act({ group: key.slice(5), pose: 'join' });
+    }
+  }
+}
+/** The whole of them, back round their fires behind the hall. One sees it as soon as one's head is through the hatch. */
+export function fires(c: C) {
+  if (!mark(c, 'fires')) return;
+  const [x, y, z] = areas.camp.center;
+  for (let k = -3; k <= 3; k++) c.act({ spawn: { at: [x - 6 - (Math.abs(k) % 2) * 5, y, z + k * 9], unit: 'levy', count: 22, yaw: -Math.PI / 2, pose: k % 2 ? 'sit' : 'guard', group: 'host3', fixed: true } });
+  for (const k of [-2, 0, 2]) c.act({ spawn: { at: [x + 1.5, y, z + k * 9 + 4], unit: 'bearer', yaw: -Math.PI / 2, pose: 'guard', group: 'host3', fixed: true } });
+}
+/** He has cut it, and stays beside it. */
+export function cutter(c: C) {
+  const { s } = host(c), a = s.army, k = c.counters;
+  if (mark(c, 'cutter')) c.act({ spawn: { at: court(5.6, roofAt(5.6), 4.6), unit: 'duelist', yaw: HALL + 1.2, pose: 'guard', group: 'cutter', fixed: true } });
+  const n = a.groups.indexOf('cutter'), i = n > 0 ? a.view.id.findIndex((_, j) => j < a.view.count && a.group[j] === n && a.hp[j] > 0) : -1;
+  if (i < 0) { if (since(c, 'cutter') > 1 && mark(c, 'cutter/down')) { cue(c, 'cutter/down'); } return; }
+  const near = someone(c).filter((p) => flat(p.position, [a.view.x[i], 0, a.view.z[i]]) < 15);
+  if (near.length && mark(c, 'cutter/turns')) { cue(c, 'cutter/turns'); c.act(lines.cutter); }
+  if (k['cutter/turns'] === undefined) { a.calm[i] = 1; return; }
+  if (since(c, 'cutter/turns') > 1.2 && mark(c, 'cutter/comes')) { a.calm[i] = 0; c.act({ group: 'cutter', pose: 'join' }); }
+}
+export function climb(c: C) {
+  const open = c.id === 'roof' || c.id === 'star', { s } = host(c);
+  if (mark(c, 'ladder/open')) { c.act({ course: 'ladder', open: true }); cue(c, 'ladder/open'); }
+  on(c, 'hatch', open);
+  on(c, 'rope', c.id === 'star');
+  if (pressed(c, 'hatch')) for (const p of up(c)) if (!p.stunt && flat(p.position, FOOT) < 2.4 && Math.abs(p.position[1] - FOOT[1]) < 2) c.act({ sweep: 'rungs', near: [...p.position], radius: 0.4 });
+  if (pressed(c, 'rope')) for (const p of up(c)) if (!p.stunt && flat(p.position, EDGE) < 3.2 && above(p.position)) { c.act({ sweep: 'banner', near: [...p.position], radius: 0.4 }); cue(c, 'rope/down'); break; }
+  if (someone(c).length && mark(c, 'roof/up')) cue(c, 'roof/up');
+  void s;
+}
+/** To the ladder, through the hatch, over the ridge. */
+export function wayHorn(c: C): Vec3 {
+  if (someone(c).length) return HORNS;
+  const all = up(c).map((p) => ({ p, h: inHall(p.position) })).sort((a, b) => b.h[1] - a.h[1])[0];
+  if (all && all.h[1] > WALK - 0.6 && all.h[0] < -20) return FOOT;
+  const to = wayUp(c);
+  return flat(to, court(-1, WALK, 3.9)) < 1 ? FOOT : to;
+}
+export const splice = (c: C) => {
+  on(c, 'splice', c.id === 'roof' && !c.used('splice'));
+  const now = c.work('splice');
+  if (now > 0 && mark(c, 'splice/begins')) { cue(c, 'splice/begins'); c.act(lines.splice); }
+};
+/** The way down for whoever is still up there. */
+export const wayDown = (c: C): Vec3 | null => (someone(c).length ? EDGE : null);
+export function goHome(c: C) {
+  if (!mark(c, 'host3/goes')) return;
+  const [x, y, z] = areas.camp.center;
+  c.act({ herd: 'host3', way: [[x - 20, y, z], [470, -38, 84]], press: true, pace: 1.5, width: 22 });
+}
+export function onRoad(c: C) {
+  if (c.tick % 15 || !c.alive('host3')) return;
+  const ids: number[] = [], a = host(c).s.army;
+  eachSoldier(c, (i, x) => { if (a.groups[a.group[i]] === 'host3' && x < 505) ids.push(a.view.id[i]); });
+  for (const id of ids) c.retire(id);
+}

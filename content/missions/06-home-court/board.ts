@@ -2,6 +2,7 @@ import { toWorld, type Block, type CourseDef, type Key, type Piece } from '../..
 import type { CompiledBuilding } from '../../../src/shared/city.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { solid } from './solid.ts';
+import { ways as climbs } from './ladder.ts';
 import { building, court, HALL, LINE, row, WALK, WIDE } from './places.ts';
 
 // Four tons of scoreboard on a hoist, the bridge beside it, and the stand it goes into. Hall metres, see places.ts.
@@ -171,6 +172,7 @@ export const course: CourseDef = {
   // Its upper rim, all the way round. Whoever slides off it hangs from it.
   edges: ([['west', -1, 0], ['east', 1, 0], ['north', 0, -1], ['south', 0, 1]] as const).map(([id, x, z]) => ({ id, on: 'board', reach: 1.7, out: [x, z] as [number, number], a: [x ? x * 2.52 : -2.4, 1.95, z ? (z > 0 ? 3.05 : -2.52) : -2.4] as Vec3, b: [x ? x * 2.52 : 2.4, 1.95, z ? (z > 0 ? 3.05 : -2.52) : 2.4] as Vec3 })),
   lines: [
+    ...climbs,
     // Whoever is on the outer parts when they go slides down them to the middle. Whoever is still on the bridge when it tips, whoever is still on the board when it strikes, and whoever is still on the rows when they shut.
     ...([['inWest', -1], ['inEast', 1]] as const).map(([id, side]) => ({ id, kind: 'sweep' as const, speed: 11, width: 0.4, points: [21, 14, 7, 1.8].map((x) => court(side * x, WALK, LINE)) })),
     { id: 'over', kind: 'sweep', on: 'board', speed: 3.4, width: 1.2, points: [[-1.5, 2.6, 3.6], [-0.8, 2.3, 2.2], [-0.4, 2.05, 0.6]] },

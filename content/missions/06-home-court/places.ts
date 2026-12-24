@@ -43,6 +43,10 @@ export const areas = {
   footNW: at([587.703, -36.11, 73.177]), footSW: at([588.327, -36.11, 90.166]), footSE: at([609.712, -36.11, 89.381]), footNE: at([609.088, -36.11, 72.392]),
   aisleNW: at([572.113, -27.96, 73.75]), aisleSW: at([572.737, -27.96, 90.738]), aisleSE: at([625.302, -27.96, 88.808]), aisleNE: at([624.678, -27.96, 71.819]),
   lockers: at([610.793, -36.06, 137.874]), weights: at([607.244, -36.11, 122.994]), concourse: at([570.021, -36.11, 90.338]),
+  /** Where the ones he calls come from: the end of the lane between the two houses, and the pool. */
+  laneEnd: at([628, -36.1, 110], 3), pool: at([616.5, -36.1, 138.5], 3),
+  /** On top of the hall, with everything that belongs to it. */
+  roof: polygon([court(-31, 0, -42), court(37, 0, -42), court(37, 0, 42), court(-31, 0, 42)].map((p): [number, number] => [p[0], p[2]]), -19.5, 3.2),
   /** The scorer's table, with the buzzer on it. */
   scorer: at([605.9, -36.05, 83.2], 2),
   /** On the bridge, near enough to the board to read it. */

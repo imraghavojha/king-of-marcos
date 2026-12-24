@@ -58,7 +58,24 @@ function breathe(c: C, prop: string, id: string) {
   if (pressed(c, prop) && who && flat(who.position, q.position) < 3) { c.act({ sweep: id, near: [...who.position], radius: 1.2 }); cue(c, 'dive/' + id); mark(c, 'dived/' + id); }
 }
 const IN: readonly (readonly [prop: string, line: string, pocket: number])[] = [['rows', 'rows', 0], ['pit', 'pit', 0], ['stage', 'stage', 1], ['fetch', 'fetch', 2]];
+/** A boat right above the box, and somebody reaches for it from inside: they push him back down with the pole. */
+function kept(c: C) {
+  const { s } = host(c), k = c.counters;
+  for (const p of up(c)) {
+    const was = k['box/' + p.id];
+    if (p.vehicle !== null && was >= 0) {
+      const v = s.vehicles[p.vehicle], at = pocket(was);
+      v.occupants = v.occupants.filter((id) => id !== p.id);
+      p.vehicle = null;
+      p.stance = 'stand';
+      p.position = [...at];
+      p.velocity = [0, 0, 0];
+      cue(c, 'house/pole');
+    } else k['box/' + p.id] = boxOf(p);
+  }
+}
 export function breaths(c: C) {
+  kept(c);
   for (const [prop, id, box] of IN) {
     breathe(c, prop, id);
     // While a hook feels about in the prompter's box nobody lets go of the air. And nobody goes for the trident before he knows of it.

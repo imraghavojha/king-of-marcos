@@ -4,7 +4,7 @@ import { mark, since } from '../06-home-court/host.ts';
 import { pressed } from '../06-home-court/small.ts';
 import { along, areas, pocket, STRINGS, walk, bearing, BELLS, COAT, FLOOR, hall, HALL, MID, start, yaw } from './places.ts';
 import { allSilent, asks, bells, boatNear, deep, drift, fade, follow, gates, gather, LIT, lost, nextBell, people, search, silent, turn, wells } from './quiet.ts';
-import { door, keepers, knock, open, watches } from './choir.ts';
+import { door, keepers, knock, open, watches, wayDoor } from './choir.ts';
 import { breaths, forgotten, knocks, over, wayDown } from './house.ts';
 import { asksUs, home, LEVER, rides, wants, wayUp } from './cable.ts';
 import { across, breaks, reedmen, rotten, strings, swimmer } from './walk.ts';
@@ -81,7 +81,7 @@ export default {
   props: [
     { id: 'bandstand', at: 'stand', via: 'shot', actions: [] },
     // Shut until somebody knocks in a wet coat.
-    { id: 'door', at: 'hillDoor', via: 'shot', actions: [] },
+    { id: 'door', at: 'hillDoor', via: 'vehicle', actions: [] },
     { id: 'knock', at: hall(-0.8, FLOOR + 1, 7), via: 'use', radius: 2.2, repeat: true, actions: [] },
     { id: 'key', at: 'key', via: 'use', radius: 2.4, actions: [cue('key/taken')] },
     ...BELLS.flatMap((at, i) => [
@@ -144,7 +144,7 @@ export default {
       goal: 'Look like them',
       region: ['park', 'hill', 'hotel', 'slip', 'lake', 'far'],
       // One of their coats first, and then the door upstairs.
-      beacon: (c) => (c.players.some((p) => wears(c, p.id)) || (c.elapsed > 2 && !c.alive('clerk')) ? 'hillDoor' : hall(13, 0.23, -0.4)),
+      beacon: (c) => (c.players.some((p) => wears(c, p.id)) || (c.elapsed > 2 && !c.alive('clerk')) ? wayDoor(c) : hall(13, 0.23, -0.4)),
       quiet: true,
       arrive: [
         cue('hall/lamps'), { pace: 'run' },
@@ -177,10 +177,10 @@ export default {
       goal: 'The boat key',
       region: ['park', 'hill', 'hotel', 'slip', 'lake', 'far'],
       enter: 'done',
-      beacon: (c) => (c.big !== '' ? wayOut(c) : c.inside('ballroom') ? 'key' : 'hillDoor'),
+      beacon: (c) => (c.big !== '' ? wayOut(c) : c.inside('ballroom') ? 'key' : wayDoor(c)),
       quiet: true,
       arrive: [cue('hall/lamps'), { pace: 'run' }],
-      beats: [alive('before', ...before, ...inHall_, watches, emptied)],
+      beats: [alive('before', (c) => { if (!open(c)) c.counters['door/open'] = c.tick; }, knock, ...before, ...inHall_, watches, emptied)],
       big,
       nudge: (c) => (c.big === '' ? [lines.idleHall] : undefined),
       settle: [cue('room/gone')],

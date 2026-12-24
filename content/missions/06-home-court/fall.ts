@@ -54,7 +54,7 @@ const ahead = (p: P, s: number): Vec3 => [p.position[0] + p.velocity[0] * s, p.p
 export function fall(c: C) {
   const t = c.piece('board');
   if (t <= 0) return;
-  const pose = poseOf(c, 'board'), [x, y, z] = inHall(pose.p), all = upright(c);
+  const pose = poseOf(c, 'board'), [x, y, z] = inHall(pose.p), all = upright(c).filter((p) => inHall(p.position)[1] < 13.4);
   if (mark(c, 'board/table')) c.act({ collapse: building, panels: mess });
   if (t > 0.1 && t < 3.2 && c.tick % 6 === 0) for (const p of all) { const [X, Y] = inHall(p.position); if (!p.stunt && Math.abs(X) > 3.2 && Math.abs(X) < 21.8 && Y > WALK - 5) c.act({ sweep: X < 0 ? 'inWest' : 'inEast', near: ahead(p, 0.4), radius: 1.4 }); }
   // The shutters behind them. Not onto somebody: it would push him out over the rail.

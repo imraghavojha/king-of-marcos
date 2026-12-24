@@ -141,4 +141,11 @@ export function rides(c: C) {
 /** Everybody who can be home is home. */
 export const home = (c: C) => (c.counters['keeper/gone'] !== undefined && c.counters['cable/goes'] === undefined) || since(c, 'cable/home') > 0.5 || (since(c, 'cable/there') > 1 && !up(c).some((p) => aboard(c, p)));
 /** Up to the empty cabin, and then in it for as long as somebody is. */
-export const wayUp = (c: C): Vec3 | null => (c.counters['cable/goes'] !== undefined ? (up(c).some((p) => aboard(c, p)) ? [poseOf(c, 'ours').p[0], poseOf(c, 'ours').p[1] + 0.1, poseOf(c, 'ours').p[2]] : null) : up(c).some((p) => flat(p.position, TOWER) < 16) ? LEVER : FOOT);
+export const wayUp = (c: C): Vec3 | null => (c.counters['cable/goes'] !== undefined ? (up(c).some((p) => aboard(c, p)) ? [poseOf(c, 'ours').p[0], poseOf(c, 'ours').p[1] + 0.1, poseOf(c, 'ours').p[2]] : null) : step(c));
+/** One landing after the other. Whoever stands right under the cabin sees no way up from there. */
+function step(c: C): Vec3 {
+  const p = up(c).filter((q) => flat(q.position, TOWER) < 16).sort((a, b) => b.position[1] - a.position[1])[0];
+  if (!p) return FOOT;
+  const y = p.position[1] - TOWER[1], n = y < 1.2 ? 0 : y < 2.6 ? 1 : y < 4 ? 2 : 3;
+  return n > 2 ? LEVER : toWorld({ r: turn(ROPE), p: TOWER }, [3 - n * 3, 1.42 * (n + 1) - 0.02 * n, 6.3]);
+}

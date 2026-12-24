@@ -58,3 +58,10 @@ export function keepers(c: C) {
   c.act({ spawn: { unit: 'lantern', at: hall(-8.4, FLOOR, -1.6), group: 'precentor', pose: 'guard', wakes: 'hurt', fixed: true, yaw: HALL, contingent: 'lantern' } });
   for (const [i, x] of [-3.1, 1.5].entries()) if (i < 1 + Math.min(1, c.players.length)) c.act({ spawn: { unit: 'lantern', at: hall(x, FLOOR, 5.3), group: 'ushers', pose: 'guard', wakes: 'hurt', fixed: true, yaw: HALL, contingent: 'lantern' } });
 }
+
+/** From the lobby round the outside of the corner, where a stub of wall ends, and not at the wall. */
+export function wayDoor(c: C): Vec3 {
+  const all = up(c).map((p) => inHall(p.position)).filter((p) => Math.abs(p[0]) < 60 && Math.abs(p[2]) < 40);
+  return all.length && all.every(([x, y, z]) => x > 2 && x < 44 && z > -9 && z < 5.4 && y < 2.4) ? CORNER : areas.hillDoor.center;
+}
+const CORNER = hall(37.5, 1.2, 6);

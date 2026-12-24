@@ -547,6 +547,59 @@ test('every signal and every prop of the mission has a staging direction', () =>
   assert.deepEqual([...new Set(names)].filter((n) => !rows.has(n) && !rows.has(n.replace(/\d$/, 'n'))), []);
 });
 
+test('the stage in the new places: the theatre with their boat in it, strings with bells, two cabins side by side and what passes under them', async () => {
+  const { Timeline } = await import('../../src/client/stage/score.ts'), { common } = await import('../../src/client/stage/common.ts'), { stillWater } = await import('../../src/client/stage/missions/05.ts'), { roles } = await import('../../src/client/stage/people.ts');
+  const film = (g: Game) => {
+    const time = new Timeline(), seen = new Set<string>(), most = { things: 0, lights: 0 };
+    let events: SimEvent[] = [];
+    return {
+      play(seconds: number, how: How = {}) {
+        for (let i = 0; i < seconds * 5; i++) {
+          events.push(...run(g, 0.2, how));
+          const f = time.read(g.mission, shown(g), events), keys = (events = [], common(f, null, 1), stillWater(f), f.notes.map((n) => n.key));
+          assert.equal(new Set(keys).size, keys.length, 'twice: ' + keys.filter((k, j) => keys.indexOf(k) !== j));
+          for (const n of f.notes) { assert.ok([...n.position, n.yaw, n.pitch ?? 0, n.roll ?? 0, n.size ?? 1, n.cd ?? 1].every(Number.isFinite), n.key); if (n.model === 'actor') assert.ok(roles.includes(n.role!), n.role); seen.add(n.key); }
+          most.things = Math.max(most.things, f.notes.length); most.lights = Math.max(most.lights, f.notes.filter((n) => n.model === 'light').length);
+        }
+      },
+      saw(...names: string[]) { for (const k of names) assert.ok(seen.has(k), k); },
+      most,
+    };
+  };
+  const down = from('house'), a = film(down);
+  a.play(0.4, { at: [652, -40, -379] });
+  use(down, 'under');
+  a.play(14);
+  use(down, 'pit');
+  a.play(14);
+  a.play(7, { at: pocket(1) });
+  use(down, 'stage');
+  a.play(12);
+  a.play(11, { at: pocket(2) });
+  a.saw('stageLight0', 'seatLight', 'tinRing1', 'gasp00', 'trident', 'coil1', 'fold3', 'hookPole', 'swimmer');
+  use(down, 'fetch');
+  a.play(17);
+  use(down, 'stage');
+  a.play(12);
+  a.play(20, { ...HOLD, at: pocket(2) });
+  a.play(6);
+  a.saw('ourBoat', 'ourLamp', 'ourAir2');
+  const over = from('reeds'), b = film(over);
+  b.play(1);
+  over.s.players[0].position = [...walk(STRINGS[0] + 2).at];
+  b.play(1);
+  b.saw('string0', 'stringBell01', 'reedLamp0', 'wetReed30');
+  b.play(1, { at: walk(LAST + 1).at });
+  b.play(16);
+  b.saw('ram0', 'ramBack1');
+  const ride = from('ride'), c = film(ride);
+  c.play(1, { at: LAMP });
+  ride.s.players[0].position = [LEVER[0] + 0.5, LEVER[1] - 0.7, LEVER[2]];
+  use(ride, 'lever');
+  c.play(40);
+  c.saw('wireLamp0', 'wireMan1', 'stationLamp', 'whole0', 'whole8', 'swallowed3', 'swimmer');
+  for (const [name, f] of [['theatre', a], ['boardwalk', b], ['ride', c]] as const) assert.ok(f.most.things < 330 && f.most.lights < 60, `${name}: ${f.most.things} things, ${f.most.lights} lights`);
+});
 test('the stage follows a whole game: every thing somewhere, once, and the lamps of the ballroom go where the ballroom goes', async () => {
   const { Timeline } = await import('../../src/client/stage/score.ts'), { common } = await import('../../src/client/stage/common.ts'), { stillWater } = await import('../../src/client/stage/missions/05.ts'), { roles } = await import('../../src/client/stage/people.ts');
   const g = begin(2), time = new Timeline(), seen = new Set<string>();
