@@ -1,0 +1,15 @@
+# For "Locomotion", src/shared/movement.ts: only somebody who wants to go goes along a wall.
+diff --git a/src/shared/movement.ts b/src/shared/movement.ts
+index da2f9ad1..08e1c86e 100644
+--- a/src/shared/movement.ts
++++ b/src/shared/movement.ts
+@@ -627,7 +627,8 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
+   }
+   // A wall that is turned against both axes stops both steps. Then he goes along it: the smallest turn to either side that is free, and as
+   // much of his speed as points that way.
+-  if (gait.on && grounded && !swimming && !m.ticks && !down && world.blocked && goX * goX + goZ * goZ > 1e-6 && (v[0] === 0 && goX || v[2] === 0 && goZ)) {
++  // Only if he wants to go: a slope that presses him against a wall would send him along it for ever.
++  if (gait.on && len > 0.2 && grounded && !swimming && !m.ticks && !down && world.blocked && goX * goX + goZ * goZ > 1e-6 && (v[0] === 0 && goX || v[2] === 0 && goZ)) {
+     const way = (pos[0] - x) * goX + (pos[2] - z) * goZ,
+       whole = goX * goX + goZ * goZ;
+     const free = (c: number, s: number) => {
