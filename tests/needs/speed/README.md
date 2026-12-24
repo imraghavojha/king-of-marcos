@@ -1,7 +1,12 @@
 # Steps that take too long
 
-A step has 33 ms, on a small laptop too. Here is what was changed for that, one patch per point, to be taken one by one: 2 needs 1 first and 7 needs 4, the others stand alone.
-`long-steps.md` says where the time went on `build` 77ac5f7d: every step above 12 ms and the ten dearest functions. `long-steps-after.md` says the same for this branch.
+A step has 33 ms, on a small laptop too. Here is what was changed for that, one patch per point.
+
+**Where it stands.** `build` fbde4cf7 has points 1, 2, 4 and 5 already, in the engine's own version. Left to take are 3, 6, 7, 8, 9 and 10. Each applies and
+compiles by itself on fbde4cf7, and all six together are the code of this branch. All six together also apply to 03733b2b, with no new message from `tsc`. **10 mends a fault of point 2 that is in `build`: take it first.**
+Points 1 to 8 below were measured on `build` 77ac5f7d, 9, 10 and "The newest build" on fbde4cf7.
+
+`long-steps.md` says where the time went on 77ac5f7d: every step above 12 ms and the ten dearest functions. `long-steps-after.md` says the same for this branch.
 
 **How it is measured.** `evening.ts` has recorded all sixteen missions with four players, ten minutes each. Two want to finish, two break whatever they see, and
 the game goes back to its checkpoint behind every big moment and in the middle of things. 50 recordings, 288,000 steps. Each state of the code plays all of them again. Every
@@ -305,5 +310,96 @@ the director's first idea). Before there were 34 restarts, 13 at the start and 9
 
 What is left and why: `long-steps-after.md`.
 
-**One by one.** 1, 3, 4, 5, 6 and 8 each stand alone on build 77ac5f7d. 2 needs 1 first, and 7 needs 4 (tried with `git apply` and `tsc`). In the order 1, 3, 4, 2, 5, 6, 7, 8
-they are together exactly this branch.
+## 9. The whole map only for somebody it can help — `9-restart-nobody.patch` (`src/sim/acts.ts`, `land.ts`)
+
+Behind a restart the whole map is still made in one step if a player stands where the undamaged town has no ground, because he may be behind a wall that fell. In 8 of the 34
+restarts recorded on the new build that was so, and in all 8 for nothing: he was in the air, in the water or outside the mission's areas, and had no ground with the whole map either.
+`Land.could()` asks whether there is a floor at all, inside an area. It looks at nothing but the checkpoint, so the same one always goes on in the same way.
+
+- `behind.ts` saves somebody 568 times on ground that is only there because a wall fell, 302 times where it matters. Both versions give him ground in the same step, all but the same 2 times.
+- 34 restarts played both ways (`restart.ts`): 21 the same for nine seconds to the last digit. In the other 13 the players stand where they stood, some men come another way, and
+  nobody was put where he could be seen, nearer than 30 m or without a way.
+- Everything between restarts stays the same to the last digit.
+
+A nearer look that did not work: finishing only what is broken within 30 m of him left 15 of the 304 without ground for up to two seconds.
+
+## 10. Nobody stays in full view — `10-nobody-left-in-view.patch` (`src/sim/population.ts`)
+
+**A fault of point 2.** After a restart men who are close are put out of sight. With the map not finished yet there can be fewer such places than men, and the last ones stayed
+where they were: in mission 10 (recording 10-epiphany.0, step 4862) three men stood 5, 7 and 9 m from the players in full view. The 36 restarts recorded for point 2 had no such case.
+Now the men are counted first, and if there are not enough places the map is finished at once and they are looked for again. That restart is now the same to the last digit as with
+the whole map. In all other recordings nothing changes.
+
+## The newest build
+
+32 new recordings on fbde4cf7, all sixteen missions, four players, 288,000 steps, 34 restarts. With points 3, 6, 7 and 8 all 32 are the same to the last digit, twice. With 9 and 10 as well
+28 are, and four come apart exactly at a restart, as they should: 01-quiet-hours.0, 11-last-mile.1 and 13-bus-loop.0 by point 9, 10-epiphany.0 by point 10.
+
+`build` against this branch. Each recording six times by itself, old new new old old new, every play in a process of its own, a step counts with its least time:
+
+| mission | mean step, ms | longest, ms | over 12 ms | over 33 ms |
+|---|---|---|---|---|
+| 01-quiet-hours | 2.11 → 1.83 | 200 → 52 | 19 → 8 | 3 → 2 |
+| 02-toll-road | 1.99 → 1.75 | 79 → 64 | 24 → 6 | 5 → 4 |
+| 03-dine-in | 1.75 → 1.74 | 53 → 42 | 21 → 29 | 4 → 3 |
+| 04-new-year | 1.16 → 1.12 | 37 → 36 | 4 → 4 | 2 → 2 |
+| 05-still-water | 1.44 → 1.16 | 54 → 65 | 16 → 7 | 4 → 3 |
+| 06-home-court | 1.20 → 1.11 | 46 → 38 | 6 → 4 | 2 → 2 |
+| 07-high-water | 1.77 → 1.63 | 59 → 62 | 8 → 6 | 2 → 2 |
+| 08-command-performance | 1.42 → 1.27 | 81 → 39 | 4 → 4 | 1 → 2 |
+| 09-top-down | 1.90 → 1.68 | 77 → 83 | 31 → 26 | 6 → 5 |
+| 10-epiphany | 1.55 → 1.62 | 66 → 82 | 13 → 8 | 2 → 2 |
+| 11-last-mile | 1.62 → 1.56 | 134 → 66 | 6 → 6 | 2 → 2 |
+| 12-quiet-floor | 1.33 → 1.35 | 68 → 77 | 11 → 9 | 6 → 6 |
+| 13-bus-loop | 2.26 → 2.26 | 259 → 95 | 14 → 7 | 3 → 3 |
+| 14-office-hours | 2.31 → 2.23 | 99 → 116 | 24 → 20 | 5 → 6 |
+| 15-open-gym | 2.11 → 2.01 | 62 → 60 | 15 → 14 | 5 → 5 |
+| 16-first-day | 1.94 → 1.87 | 75 → 84 | 13 → 9 | 4 → 3 |
+| **all** | 501 s → 472 s | | 229 → 167 | 56 → 52 |
+
+| steps above | at a start, first second | the restart itself | two seconds after it | in play |
+|---|---|---|---|---|
+| 12 ms | 43 → 44 | 34 → 34 | 22 → 11 | 130 → 78 |
+| 33 ms | 27 → 25 | 28 → 27 | 0 → 0 | 1 → 0 |
+
+The three pairs one by one: 647 → 602, 632 → 597, 635 → 607 s. 24 of the 32 recordings are faster. A restart takes 70 → 54 ms on average, the longest 259 → 116:
+
+| restart | ms |
+|---|---|
+| 13-bus-loop.0, step 4861 | 259 → 95 |
+| 01-quiet-hours.0, step 10126 | 200 → 52 |
+| 11-last-mile.1, step 4861 | 134 → 65 |
+| 01-quiet-hours.0, step 4125 | 113 → 49 |
+| 11-last-mile.0, step 4861 | 103 → 66 |
+| 14-office-hours.0, step 2218 | 99 → 116 |
+| 08-command-performance.0, step 4861 | 81 → 39 |
+| 02-toll-road.0, step 15886 | 79 → 53 |
+| 09-top-down.0, step 4861 | 77 → 83 |
+| 02-toll-road.0, step 4861 | 75 → 64 |
+| 16-first-day.1, step 4861 | 75 → 84 |
+| 16-first-day.0, step 4861 | 73 → 67 |
+| 12-quiet-floor.0, step 4861 | 68 → 77 |
+| 10-epiphany.0, step 4861 | 66 → 79 |
+| 09-top-down.1, step 4861 | 66 → 56 |
+| 15-open-gym.0, step 4861 | 62 → 60 |
+| 12-quiet-floor.1, step 4861 | 61 → 50 |
+| 07-high-water.0, step 4861 | 59 → 62 |
+| 14-office-hours.1, step 3522 | 56 → 49 |
+| 13-bus-loop.0, step 8826 | 54 → 71 |
+| 05-still-water.0, step 3544 | 54 → 65 |
+| 03-dine-in.0, step 4754 | 53 → 39 |
+| 14-office-hours.1, step 2056 | 52 → 67 |
+| 15-open-gym.1, step 4568 | 51 → 55 |
+| 06-home-court.0, step 4861 | 46 → 38 |
+| 02-toll-road.0, step 10862 | 43 → 28 |
+| 03-dine-in.0, step 10755 | 36 → 35 |
+| 06-home-court.0, step 17494 | 36 → 35 |
+| 15-open-gym.0, step 6683 | 30 → 22 |
+| 05-still-water.0, step 9545 | 26 → 28 |
+| 06-home-court.0, step 10862 | 22 → 19 |
+| 07-high-water.0, step 10862 | 21 → 21 |
+| 08-command-performance.0, step 10862 | 20 → 26 |
+| 10-epiphany.0, step 10862 | 19 → 32 |
+
+**For whoever measures next:** a whole round of the same unchanged code took between 602 and 771 s here, depending on the hour. Two rounds of each state one after the other said 486 → 446 s
+one time and 522 → 545 s the next, with hardly a line changed between them. Only old and new right behind each other, recording by recording, say anything about a tenth.

@@ -1,42 +1,43 @@
 state: done
-step: all four points and four more are ready to be taken, one by one
+step: all four points and six more; six patches are left to take, number 10 first
 
 ## Take over
 
-One commit and one patch per point, tables in `tests/needs/speed/README.md`. All of them touch files of the level engine. 2 needs 1 first and 7 needs 4, the others stand alone.
-Steps above 12 ms 163 → 84, above 33 ms 31 → 14, none of those in play: ten restarts and four first steps of a mission. In a fresh process, where no code is compiled yet: 426 → 276 and 56 → 39, one of them in play.
+`build` has points 1, 2, 4 and 5 already. Left are six patches in `tests/needs/speed/`, one commit each, tables in its `README.md`. Each stands alone on fbde4cf7; all six together fit 03733b2b.
 
-1. `tests/needs/speed/1-first-wall.patch` (`src/sim/land.ts`): the first thing that breaks in a mission took 13 to 38 ms, now 2 to 4 in most. The same game to the last digit.
-2. `tests/needs/speed/2-restart.patch` (`src/sim/acts.ts`, `land.ts`): a restart no longer makes the whole map in one step. 72 ms before, 31 with point 5, the longest 223 → 84. The one place where work is spread on purpose. 36 restarts played both ways: 23 the same to the last digit, in the others the players stand where they stood and some men come another way.
-3. `tests/needs/speed/3-course.patch` (`src/shared/course.ts`): whether a body is in a moving piece is answered up to three times faster. `loose()` itself is mended on `build` already. The same game to the last digit.
-4. `tests/needs/speed/4-ways.patch` (`src/sim/navigation.ts`, `lure.ts`, one line each in `land.ts` and mission 9): twelve men led to twelve places cost 0.1 to 0.2 ms a step, was 1 to 2. Nobody has to lead four at a time any more. The same game to the last digit.
-5. `tests/needs/speed/5-restart-rest.patch` (`src/sim/floors.ts`, `world.ts`, `population.ts`, `director.ts`): the rest of a restart. The same game to the last digit.
-6. `tests/needs/speed/6-ground.patch` (`src/shared/height.ts`, `src/sim/world.ts`): the height of the ground beside ramps, stairs and dams, three times faster. The same game to the last digit.
-7. `tests/needs/speed/7-same-way.patch` (`src/sim/land.ts`, `choice.ts`, `population.ts`): looking for a post along the players' way searches the city once and not six times. 15 to 22 ms → 4 to 9. The same game to the last digit.
-8. `tests/needs/speed/8-slots.patch` (`src/sim/slots.ts`): room for a new group among the fallen, with a tenth of the lines of sight. 15 → 5 ms. The same game to the last digit.
+1. **First: `10-nobody-left-in-view.patch`** (`src/sim/population.ts`). It mends a fault of my point 2, which is in `build`: after a restart men can stay in full view 5 to 9 m from the players, because the map is not finished and has too few hidden places. Seen in mission 10.
+2. `9-restart-nobody.patch` (`src/sim/acts.ts`, `land.ts`): the whole map in one step only for somebody it can give ground to. The longest restart 259 → 116 ms. Work is spread on purpose here; 34 restarts played both ways, nobody can tell.
+3. `3-course.patch` (`src/shared/course.ts`): whether a body is in a moving piece, up to three times faster. The same game to the last digit.
+4. `6-ground.patch` (`src/shared/height.ts`, `src/sim/world.ts`): the height of the ground beside ramps, stairs and dams, three times faster. The same game to the last digit.
+5. `7-same-way.patch` (`src/sim/land.ts`, `choice.ts`, `population.ts`): looking for a post searches the city once and not six times, 15 to 22 ms → 4 to 9. The same game to the last digit.
+6. `8-slots.patch` (`src/sim/slots.ts`): room for a new group among the fallen with a tenth of the lines of sight, 15 → 5 ms. The same game to the last digit.
+
+What the six bring on fbde4cf7: steps above 12 ms 229 → 167, in play 130 → 78. Above 33 ms 56 → 52: 27 restarts and 25 in the first second of a mission, none in play. 501 → 472 s for 160 minutes of four players.
+On 77ac5f7d, where the job began, eight points brought 163 → 84 and 31 → 14 (measured with code that had run once before).
 
 ## Tested
 
-- 50 recordings of all sixteen missions, four players, 288,000 steps, played again on unchanged code and after 1, 3, 4, 2 with 5, 6 with 7, and 8: 50 of 50 the same each time (for 2 with the whole map at once, `--at-once`). State compared every 15 steps, with everything the players hear.
-- `tests/sim`: 633 of 644 pass, before and after. The 11 that fail do so on the unchanged build 77ac5f7d in this container: numbers 5, 164, 185, 214, 250, 450, 451, 464, 470, 578, 608 of the run (leaving player, runner on the floor, beaten man hides, piece takes panels out, pedestrian and sedan, half are down, Guild gives up, boat under passengers, column turns, contingents, a shot brings the nearest).
+- 77ac5f7d: 50 recordings of all sixteen missions, four players, 288,000 steps, the same to the last digit after points 1, 3, 4, 2 with 5, 6 with 7, and 8 (2 with the whole map at once).
+- fbde4cf7: 32 new recordings, again 288,000 steps. With 3, 6, 7 and 8: 32 of 32 the same, twice. With 9 and 10 too: 28 the same, four come apart exactly at a restart, on purpose.
+- Restarts: 34 played both ways, 21 the same for nine seconds, in the others nobody put where players could notice. 568 times somebody saved behind a fallen wall: the same ground as on `build`.
+- `tests/sim`: 770 of 774 pass, the same four fail on the unchanged fbde4cf7 in this container: a friend rings, somebody kneels beside the one who fell, from any speed to any other, one of them is hurt.
 
 ## Pictures, please
 
-None. Nothing looks different.
+None.
 
 ## Needs from others
 
-Mission scripts, not touched here. All of it is in `tests/needs/speed/long-steps-after.md`.
-
-1. Mission 10, `crowd.ts`: `scatter()` floods the whole map once for each of the four gaps in one step (13 to 18 ms), and `flood()` again for each place later (13 to 14). One gap per step while the trial still goes on would do. Its first step takes 31 to 59 ms, nearly all of it in the script.
-2. Mission 9, `tower.ts`: the fall of a half takes 18 to 26 ms. `under()` goes through all soldiers once for each slab; the men who stand anywhere below, picked out once before `drop()`, would do. `class Later` and its `queue()` were there because `mapTick()` was slow. That reason is gone; I have not tried the mission without them.
+1. Mission 10, `crowd.ts`: `flood()` works out the way to a new place for the whole map in one step (12 to 14 ms on fbde4cf7, `scatter()` 13 to 18 on 77ac5f7d with four at once). One per step ahead of time would do. The first step of the mission is the longest of all, 82 ms, more than half of it in the script.
+2. Mission 9, `tower.ts`: the fall of a half still takes 12 to 25 ms. `under()` goes through all soldiers for each slab. `class Later` was there because `mapTick()` was slow; that reason is gone, but I have not tried the mission without it.
 3. Nobody has to lead only four men at a time any more (point 4).
+4. `tests/needs/speed.patch` answers the same question as my point 6 in `height.ts`. Take one of the two. Its half in `course.ts` does not apply on `build` any more.
+5. `tools/cloud/setup.sh` on fbde4cf7 says these are missing: `assets/built/audio/`, `assets/built/vegetation/`, `assets/built/menu/title.jpg`, `assets/built/menu/title.mp4`. The first is in a pack I did not ask for.
 
 ## Open
 
-- Ten restarts still take 33 to 108 ms on this machine, with no single cause left: the copy of the saved state, the squares that may have lost their floor, places out of sight in missions 3, 12 and 14. Making it shorter would mean spreading more of it over steps, or warming the code up while the mission loads.
-- Everything was measured on this container and not on a small laptop, and with nobody drawing.
-- Online was not measured: only the simulation itself.
+- **Restarts still take 54 ms on average and up to 116 in a fresh process, 27 of 34 more than 33.** There is no single cause left: the copy of the saved state, the squares that may have lost their floor, places out of sight (missions 3, 12, 14), and code that runs for the first time. Shorter only by spreading more, or by running that code once while the mission loads.
+- Measured in this container, not on a small laptop, with nobody drawing and nobody online. A whole round of unchanged code varies by 12 % here, so only old and new right behind each other count (`README.md`, at the end).
 
 ## Missing from build of my earlier work
 
