@@ -1,0 +1,16 @@
+✔ who joins in the middle of an act or of its big moment stands with the others and sees the same (13087.629661ms)
+✔ a wall that breaks while somebody is still loading is gone for them too (8946.049795ms)
+✔ who loses the line is back within three seconds as the same player, and his place is kept for two minutes (21417.17183ms)
+✔ when the host leaves, the next one takes over, and all go to the next mission together (9378.087393ms)
+✔ when the line of the host breaks for good, the next one can choose the mission (8285.597546ms)
+✔ when everybody is down, all start again at the same checkpoint and with the same walls (12822.632748ms)
+✔ who does nothing or has the game in a background tab stays in the room, and is in the present again at once (9033.948114ms)
+✔ a line that is dead for three seconds costs nothing but these three seconds (4439.328632ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 88049.563576

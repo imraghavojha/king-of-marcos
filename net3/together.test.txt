@@ -1,0 +1,20 @@
+✔ two who stand in the same place make room, the second one gives way, and nobody who walks is pushed (4.013715ms)
+✔ a place that was rounded into a wall on the wire costs nobody his speed (0.314017ms)
+✔ whoever is put elsewhere in the middle of a climb does not fly to the old edge (0.206669ms)
+✔ the game says by itself that somebody was put elsewhere, once, and not when he only changes seats (18.814813ms)
+✔ while his line is stuck a player waits, and then takes every step he has taken at home (21.818985ms)
+✔ a shot in a late input is fired, and nobody runs faster by sending more (25.976531ms)
+✔ a server that stands still for half a second throws nobody back, and a page that hangs loses no input (593.342262ms)
+✔ friends of somebody whose line is stuck see him go on, and the picture moves evenly (4.101198ms)
+✔ everything that names a tick is on the clock of the room (0.614882ms)
+✔ who drives through a wall sees himself drive through it, and a wall that held stands again (3.370074ms)
+✔ 150 ms and lost packets: nobody is pulled about, and every machine knows the same walls (12811.098101ms)
+✔ who rides along sits still in the car, and who drives is hardly corrected (12962.785382ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 27101.001378

@@ -1,0 +1,44 @@
+GAME {"mission":"13-bus-loop","ping":80,"seed":1,"minutes":8,"acts":"rain queue tower out counted over","complete":4,"pulls5cm":42.4,"pulls30cm":2.01,"jumps":0,"kbs":10.7,"kbsTop":17.9,"missing":0,"late":0,"twice":0,"waited":4.1,"dropped":0,"lost":0,"statuses":"","wall":134,"stopped":""}
+  PULL beside a vehicle           1086  >5cm  1042  >30cm   27  middle 0.11  worst 0.66
+  PULL on foot                     234  >5cm   112  >30cm   18  middle 0.05  worst 1.81
+  PULL stunt hang                   48  >5cm    40  >30cm    6  middle 0.13  worst 0.48
+  PULL at the wheel                 44  >5cm    14  >30cm    1  middle 0.03  worst 2.13
+  PULL in a crowd                   11  >5cm    10  >30cm    5  middle 0.28  worst 1.20
+  PULL getting in or out            10  >5cm    10  >30cm   10  middle 2.79  worst 6.14
+  PULL put somewhere                 5  >5cm     5  >30cm    5  middle 15.99  worst 19.53
+  PULL downed                        1  >5cm     1  >30cm    1  middle 0.36  worst 0.36
+  PULL on a moving piece             1  >5cm     1  >30cm    0  middle 0.18  worst 0.18
+  JERKS a minute: on foot 2.8, riding 8.5 in 3 minutes, worst 6.96 m
+  PICTURE a soldier near by is in the wrong place: 136 in 3831 looks
+  PICTURE a friend is more than 0.5 m away from his place: 103 in 3831 looks
+  PICTURE walls that stand here and not there, or the other way round: 12 in 3831 looks
+  PICTURE a soldier near by is missing: 10 in 3831 looks
+  PICTURE told differ: 6 in 3831 looks
+  PICTURE props differ: 1 in 3831 looks
+  PICTURE course differ: 1 in 3831 looks
+  PICTURE panels apart: 1 1 1 1
+  AT 203.8s friend 0 0.72 m on foot -605.7 19.5 -3.9 | position [-606.16,19.48,-3.2] -> [-606.14,19.5,-3.34]; velocity [-0.37,0,0] -> [0,0,-4.19]
+  AT 349.1s friend 0 0.35 m on foot -606.1 23.1 -3.2 | the same
+  AT 349.1s friend 0 0.60 m on foot -606.2 23.3 -3.8 | the same
+  AT 395.5s friend 0 0.45 m stunt hang -610.2 23.2 -47.4 | the same
+  AT 402s friend 0 0.44 m stunt hang -608.9 23.2 -46.2 | the same
+  AT 409.5s friend 0 0.47 m stunt hang -609.5 23.2 -46.8 | the same
+  AT 410.5s friend 0 0.48 m stunt hang -609.5 23.2 -46.8 | the same
+  AT 411.9s friend 0 0.30 m stunt hang -609.1 23.3 -46.5 | the same
+  AT 414.7s friend 0 0.40 m stunt hang -609.7 23.2 -46.8 | the same
+  AT 433.3s friend 0 0.57 m beside a vehicle -652.2 10.3 -90.5 | the same
+  AT 433.8s friend 0 0.66 m beside a vehicle -653.6 10.2 -89.5 | velocity [-2.91,0,0] -> [-2.91,0,2.23]
+  AT 434.3s friend 0 5.47 m getting in or out -659.5 10.4 -86.8 | position [-654.42,10.24,-89.34] -> [-659.49,10.36,-86.8]; velocity [0,0,0] -> [-3.11,0,1.51]; motion {"buttons":8,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-596.14,"y":18.56,"z":-32.78,"pressing":2} -> {"buttons":8,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":-596.14,"y":18.56,"z":-32.78}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 476.3s friend 0 2.53 m getting in or out -438.3 -2.9 220 | position [-439.25,-2.7,221.41] -> [-438.29,-2.89,220.01]; velocity [3.8,0,-0.54] -> [0,0,0]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 476.6s friend 0 2.54 m getting in or out -438.4 -2.7 222.5 | position [-438.29,-2.89,220.01] -> [-438.4,-2.74,222.54]; velocity [0,0,0] -> [0.24,0,-0.04]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-596.14,"y":18.56,"z":-32.78} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":-596.14,"y":18.56,"z":-32.78}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 216.8s friend 1 0.67 m in a crowd -617.2 14.5 -31.6 | crush undefined -> 43690
+  AT 218.1s friend 1 1.07 m in a crowd -615.4 14.3 -30.3 | crush 43690 -> 1024
+  AT 333.1s friend 1 0.33 m on foot -608 14 -13.3 | the same
+  AT 333.1s friend 1 0.56 m on foot -608 14 -13.6 | the same
+  AT 333.2s friend 1 0.68 m on foot -608.2 14 -13 | the same
+  AT 336.9s friend 1 0.35 m on foot -606.2 15.9 -3.2 | the same
+  AT 337s friend 1 0.60 m on foot -606.2 16 -3.8 | the same
+  AT 337s friend 1 0.60 m on foot -606.1 15.9 -3.2 | the same
+  AT 337s friend 1 0.73 m on foot -606.3 16.1 -3.9 | the same
+  AT 337.1s friend 1 0.98 m on foot -606.1 15.9 -3.2 | position [-606.12,15.86,-3.31] -> [-606.12,15.86,-3.2]; velocity [0.01,0,-3.39] -> [0.01,0,0]
+  AT 377.6s friend 1 0.35 m in a crowd -605 25.2 -52 | crush undefined -> 336

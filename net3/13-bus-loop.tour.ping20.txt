@@ -1,0 +1,16 @@
+GAME {"mission":"13-bus-loop","ping":20,"seed":1,"minutes":2.6,"acts":"rain queue tower out counted over","complete":4,"pulls5cm":13.8,"pulls30cm":0.52,"jumps":0,"kbs":11.3,"kbsTop":24,"missing":3,"late":1,"twice":0,"waited":3.8,"dropped":16,"lost":0,"statuses":"","wall":63,"stopped":""}
+  PULL beside a vehicle             98  >5cm    84  >30cm    2  middle 0.10  worst 0.51
+  PULL on foot                      96  >5cm    38  >30cm    3  middle 0.04  worst 0.38
+  PULL put somewhere                25  >5cm    24  >30cm   24  middle 13.13  worst 73.27
+  PULL on a moving piece            21  >5cm    11  >30cm    0  middle 0.05  worst 0.06
+  JERKS a minute: on foot 2.1, riding 0 in 1.7 minutes, worst 0.27 m
+  NOT HEARD mission 13-bus-loop rain (tick 1) x1, mission 13-bus-loop film/rain (tick 1) x1, mission 13-bus-loop bus/horn (tick 1,571) x1
+  PICTURE a soldier near by is in the wrong place: 31 in 1232 looks
+  PICTURE a friend is more than 0.5 m away from his place: 6 in 1232 looks
+  PICTURE a soldier near by is missing: 5 in 1232 looks
+  PICTURE told differ: 1 in 1232 looks
+  AT 11.6s friend 0 0.33 m on foot -503.8 5.1 8.1 | the same
+  AT 11.7s friend 0 0.38 m on foot -504 5.1 7.6 | the same
+  AT 102.1s friend 1 0.38 m beside a vehicle -597.8 13.5 -49.9 | position [-597.63,13.57,-49.64] -> [-597.75,13.57,-49.82]
+  AT 102.6s friend 2 0.51 m beside a vehicle -596.6 13.4 -52.6 | position [-596.32,13.36,-52.2] -> [-596.57,13.36,-52.52]
+  AT 53.8s friend 3 0.31 m on foot -619.2 21.3 -24.9 | the same

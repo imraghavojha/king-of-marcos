@@ -1,0 +1,22 @@
+GAME {"mission":"14-office-hours","ping":150,"seed":1,"minutes":3.1,"acts":"site forge store gun learned last over","complete":4,"pulls5cm":6.1,"pulls30cm":0.96,"jumps":0,"kbs":16.2,"kbsTop":33,"missing":0,"late":0,"twice":0,"waited":12.7,"dropped":0,"lost":0,"statuses":"","wall":53,"stopped":""}
+  PULL on foot                     107  >5cm    60  >30cm    8  middle 0.06  worst 1.08
+  PULL put somewhere                29  >5cm    28  >30cm   20  middle 28.88  worst 174.04
+  PULL on a moving piece             3  >5cm     2  >30cm    0  middle 0.10  worst 0.14
+  PULL in a crowd                    1  >5cm     1  >30cm    1  middle 0.31  worst 0.31
+  PULL downed                        1  >5cm     1  >30cm    1  middle 0.41  worst 0.41
+  JERKS a minute: on foot 2.8, riding 0 in 0 minutes, worst 0.25 m
+  PICTURE a soldier near by is in the wrong place: 199 in 1477 looks
+  PICTURE a friend is more than 0.5 m away from his place: 71 in 1477 looks
+  PICTURE told differ: 6 in 1477 looks
+  PICTURE walls that stand here and not there, or the other way round: 3 in 1477 looks
+  PICTURE panels apart: 4 0 4 4
+  AT 11s friend 0 1.08 m on foot -784.2 -1.4 291.9 | velocity [0,0,0] -> [-3.52,0,-2.74]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":8} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}
+  AT 12.7s friend 0 0.50 m on foot -784.6 -1.4 290.3 | velocity [0,0,0] -> [0.34,0,-1.71]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":6} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":12}
+  AT 43.4s friend 0 0.34 m on foot -784 8.5 242 | the same
+  AT 43.4s friend 0 0.69 m on foot -784.3 8.5 242.2 | the same
+  AT 60s friend 0 0.31 m in a crowd -707.5 -3.3 234.8 | velocity [-4.65,0,-1.17] -> [-10.13,0,5.97]; health 100 -> 79; crush 1024 -> 64
+  AT 42.5s friend 1 0.34 m on foot -784 8.5 242 | the same
+  AT 42.5s friend 1 0.52 m on foot -784.3 8.5 242.1 | the same
+  AT 118.3s friend 1 0.41 m downed -698.1 10.2 122.3 | stance "stand" -> "downed"; health 6 -> 0
+  AT 43.8s friend 2 0.34 m on foot -784 8.5 242 | the same
+  AT 43.9s friend 2 0.52 m on foot -784.3 8.5 242.1 | the same

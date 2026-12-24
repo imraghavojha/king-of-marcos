@@ -1,0 +1,7 @@
+GAME {"mission":"16-first-day","ping":20,"seed":1,"minutes":2.6,"acts":"wall quad hill king class over","complete":4,"pulls5cm":2.1,"pulls30cm":0,"jumps":0,"kbs":22.8,"kbsTop":39.4,"missing":4,"late":0,"twice":0,"waited":3.8,"dropped":16,"lost":0,"statuses":"","wall":56,"stopped":""}
+  PULL on foot                      59  >5cm    20  >30cm    0  middle 0.04  worst 0.27
+  PULL put somewhere                16  >5cm    16  >30cm   16  middle 125.47  worst 150.54
+  JERKS a minute: on foot 1.9, riding 0 in 0 minutes, worst 0.25 m
+  NOT HEARD mission 16-first-day ladder/hatch/disable (tick 1) x1, mission 16-first-day ladder/household/disable (tick 1) x1, mission 16-first-day wall (tick 1) x1, mission 16-first-day film/siege (tick 1) x1
+  PICTURE a soldier near by is in the wrong place: 9 in 1232 looks
+  PICTURE a friend is more than 0.5 m away from his place: 5 in 1232 looks

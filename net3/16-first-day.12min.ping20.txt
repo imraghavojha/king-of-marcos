@@ -1,0 +1,16 @@
+GAME {"mission":"16-first-day","ping":20,"seed":1,"minutes":7.9,"acts":"wall quad hill king class over","complete":4,"pulls5cm":3.9,"pulls30cm":0.1,"jumps":0,"kbs":27.3,"kbsTop":39.9,"missing":4,"late":1,"twice":0,"waited":3.7,"dropped":16,"lost":0,"statuses":"","wall":157,"stopped":""}
+  PULL on foot                     222  >5cm   109  >30cm    3  middle 0.05  worst 0.40
+  PULL put somewhere                 5  >5cm     5  >30cm    5  middle 22.03  worst 110.68
+  PULL in a crowd                    3  >5cm     3  >30cm    0  middle 0.09  worst 0.09
+  PULL on a ladder                   2  >5cm     2  >30cm    0  middle 0.12  worst 0.12
+  JERKS a minute: on foot 2.9, riding 0 in 0 minutes, worst 0.37 m
+  NOT HEARD mission 16-first-day ladder/hatch/disable (tick 1) x1, mission 16-first-day ladder/household/disable (tick 1,13142) x1, mission 16-first-day wall (tick 1) x1, mission 16-first-day film/siege (tick 1) x1
+  PICTURE a soldier who is not there: 1648 in 3784 looks
+  PICTURE a soldier near by is in the wrong place: 65 in 3784 looks
+  PICTURE walls that stand here and not there, or the other way round: 16 in 3784 looks
+  PICTURE a friend is more than 0.5 m away from his place: 13 in 3784 looks
+  PICTURE told differ: 6 in 3784 looks
+  PICTURE panels apart: 6 6 6 6
+  AT 164.7s friend 0 0.35 m on foot -323.9 -7.5 38.5 | velocity [-1.69,0,0] -> [1.06,0,-0.47]
+  AT 75.2s friend 1 0.40 m on foot -314.1 -7.4 35.6 | the same
+  AT 284.4s friend 2 0.32 m on foot -185.5 -10.1 21.5 | the same

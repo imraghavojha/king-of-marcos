@@ -1,0 +1,37 @@
+GAME {"mission":"15-open-gym","ping":80,"seed":1,"minutes":4.6,"acts":"stable ready stampede ride field duel officers ride field duel officers ridge last over","complete":4,"pulls5cm":8.4,"pulls30cm":1.04,"jumps":0,"kbs":19.3,"kbsTop":39.3,"missing":0,"late":0,"twice":0,"waited":4.1,"dropped":0,"lost":0,"statuses":"","wall":113,"stopped":""}
+  PULL on foot                     140  >5cm    75  >30cm    9  middle 0.06  worst 1.03
+  PULL beside a vehicle             61  >5cm    43  >30cm    0  middle 0.06  worst 0.26
+  PULL put somewhere                35  >5cm    35  >30cm   32  middle 190.00  worst 350.89
+  PULL at the wheel                 11  >5cm    10  >30cm    0  middle 0.11  worst 0.21
+  PULL in a crowd                   10  >5cm    10  >30cm    8  middle 0.41  worst 1.14
+  PULL getting in or out             6  >5cm     6  >30cm    6  middle 2.19  worst 3.62
+  JERKS a minute: on foot 1.3, riding 7.2 in 1.1 minutes, worst 3.62 m
+  PICTURE a soldier near by is in the wrong place: 252 in 2194 looks
+  PICTURE a friend is more than 0.5 m away from his place: 26 in 2194 looks
+  PICTURE walls that stand here and not there, or the other way round: 7 in 2194 looks
+  PICTURE told differ: 3 in 2194 looks
+  PICTURE course differ: 2 in 2194 looks
+  PICTURE panels apart: 3 3 3 3
+  AT 215s friend 0 0.35 m on foot -1330 32.3 208.9 | the same
+  AT 215s friend 0 0.40 m on foot -1330.5 32.3 208.8 | the same
+  AT 215s friend 0 0.44 m on foot -1330.3 32.3 208.7 | the same
+  AT 215.1s friend 0 0.45 m on foot -1331 32.3 208.6 | the same
+  AT 176.7s friend 1 0.56 m in a crowd -1280.9 22.1 -26.5 | crush undefined -> 256
+  AT 176.9s friend 1 0.57 m in a crowd -1280.5 22.1 -27.6 | position [-1280.94,22.12,-26.57] -> [-1280.93,22.12,-26.23]; velocity [0.67,0,-7.49] -> [0.34,0,-4.35]; crush undefined -> 1024
+  AT 124.6s friend 2 1.90 m getting in or out -1084.3 21.2 96.4 | position [-1083.69,21.09,98.86] -> [-1084.26,21.24,96.4]; velocity [-2.08,0,-1.62] -> [-0.05,0,-0.05]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-1115.14,"y":22.21,"z":43.2} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":-1115.14,"y":22.21,"z":43.2}; stance "stand" -> "driving"; vehicle null -> 5
+  AT 140.4s friend 2 1.11 m getting in or out -1127.9 21.1 70.6 | position [-1128.64,21.24,69.42] -> [-1128.37,21.09,70.54]; velocity [0.32,0,0.2] -> [4.88,0,-3.48]; stance "driving" -> "stand"; health 100 -> 83; use "drive" -> null; vehicle 5 -> null
+  AT 203.6s friend 2 0.69 m in a crowd -1105.4 20.3 31.9 | crush undefined -> 16384
+  AT 203.8s friend 2 1.14 m in a crowd -1106.9 20.5 33 | crush undefined -> 16
+  AT 226.2s friend 2 3.62 m getting in or out -1346.2 23.8 166.9 | position [-1347.1,23.65,171.14] -> [-1346.19,23.85,166.93]; velocity [0.58,0,0.3] -> [-0.02,0,-0.05]; motion {"buttons":128,"ticks":1,"cooldown":0,"grace":3,"buffered":0,"action":"roll","x":-1349.08,"y":33.2,"z":172.64} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":-1349.08,"y":33.2,"z":172.64}; stance "dive" -> "driving"; vehicle null -> 16
+  AT 251.6s friend 2 1.07 m getting in or out -1394.6 24.4 35.4 | position [-1393.86,24.57,34.68] -> [-1394.79,24.42,35.43]; velocity [0,0,0] -> [8.98,0,-0.64]; stance "driving" -> "stand"; health 58 -> 33; use "drive" -> null; vehicle 16 -> null
+  AT 48.6s friend 3 0.87 m on foot -1114.4 21.1 51 | velocity [-1.53,0,-4.3] -> [4.22,2,-2.57]; health 100 -> 84
+  AT 49.6s friend 3 0.82 m on foot -1116 21.1 47.2 | velocity [-1.13,0,-2.4] -> [-2.3,2,-8.29]; health 84 -> 68
+  AT 88.3s friend 3 0.36 m in a crowd -1319 22 -50.4 | crush undefined -> 64
+  AT 88.4s friend 3 0.36 m in a crowd -1318.5 22 -50.8 | velocity [4.07,0,-2.54] -> [2.49,0,-1.54]; crush undefined -> 256
+  AT 142s friend 3 1.03 m on foot -1102.5 21.1 62.6 | the same
+  AT 164.3s friend 3 0.31 m in a crowd -1288.4 21.8 -38.7 | velocity [-0.02,0,0.04] -> [0.54,0,9.02]; health 68 -> 65; crush 16384 -> undefined
+  AT 165.2s friend 3 0.31 m on foot -1287.9 21.8 -38.1 | velocity [1.06,0,0.73] -> [9.83,0,2.78]; health 65 -> 40
+  AT 167.1s friend 3 0.41 m in a crowd -1283.5 21.7 -38.8 | velocity [4.54,0,-1.55] -> [13.64,0,6.27]; health 40 -> 37; crush 256 -> undefined
+  AT 179s friend 3 0.57 m on foot -1271.8 21.8 -43.4 | velocity [0.7,0,-0.62] -> [-11.93,0,1.32]; health 30 -> 27
+  AT 226.2s friend 3 2.67 m getting in or out -1347.1 23.8 167.3 | position [-1346.97,23.69,170.02] -> [-1347.12,23.85,167.32]; velocity [-0.81,0,-1.59] -> [-0.02,0,-0.05]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-1348.67,"y":33.2,"z":172.53} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":-1348.67,"y":33.2,"z":172.53}; stance "stand" -> "driving"; vehicle null -> 16
+  AT 251.6s friend 3 2.19 m getting in or out -1394.8 24.4 35.4 | position [-1392.9,24.57,34.34] -> [-1394.79,24.42,35.43]; stance "driving" -> "stand"; use "drive" -> null; vehicle 16 -> null

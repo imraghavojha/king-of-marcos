@@ -1,7 +1,101 @@
 state: ready
-step: network matrix for missions 13 to 16 again, on 8529f1c2. All 28 results are there, two jobs needed a second go. The first matrix and everything before it stand below
+step: network matrix for missions 13 to 16 on 86eaa4c4, with the three test files. Mission 15 does not start with the input pack of the cloud and was measured with a newly built Blanco Hall. The matrices before and everything else stand below
+
+## Network matrix: 0d072bad → 86eaa4c4
+
+Fresh checkout of 86eaa4c4, same commands, same seed. Outputs in `net3/`, same names as in `net/`.
+
+**Jobs that stopped on an error: seven, all of 15-open-gym**, the six evenings and `life`, within six seconds. Word for word:
+
+```
+room ABCDE: could not start 15-open-gym: Error: landmark-blanco has no set "occupied". It has: none
+NetError: Could not join: server-error
+```
+
+The mission asks for the set `occupied` of `landmark-blanco` and `landmark-blanco-deck`. Its source came with 3f38f4ca (06:13). The pack `core` that `setup.sh` fetches is from 03:42 of the same day, so the hall in it is older. **On any cloud machine mission 15 does not start until there is a new pack.**
+
+To have numbers all the same I built these two buildings from the sources of the commit, with `tools/city/heroes/science-kit/try.sh`, into a private copy of the city, and ran the seven jobs there. All seven ended well. No code was changed. `net3/15-open-gym.*` are these second runs, `net3/15-first/` holds the seven that stopped (the path of the checkout is cut out of them). 13, 14 and 16 ran with the pack as it is, like the first matrix.
+
+The other 21 ended without an error at the first go. No connection was lost, the longest job took 3 min 34 s.
+
+### The three test files
+
+| File | Tests | Passed | Failed | Skipped |
+|---|---|---|---|---|
+| `life.test.ts` | 8 | 8 | 0 | 0 |
+| `moments.test.ts` | 19 | 19 | 0 | 0 |
+| `together.test.ts` | 12 | 12 | 0 | 0 |
+
+Nothing fails, so there is nothing to write down word for word. Full outputs: `net3/*.test.txt`. `life.test.ts` plays 13-bus-loop only. `life.ts` with all four missions: 32 of 32 good, eight cases each.
+
+### Old → new
+
+One number where nothing changed. **The old numbers under ">5 cm" and ">30 cm" are not those of the first table.** `evening.ts` and `friends.ts` count differently now: ">5 cm" leaves out "put somewhere", "getting in or out" and "dead", and whoever is dragged, hangs on a hook or on a friend's hand is not counted at all. I counted the old outputs again by these rules, from their PULL lines. The same calculation gives back the ">30 cm" printed in all 24 old files to within 0.02.
+
+"Not seen" and "wrong place" are the share of all looks in which a soldier near by is missing or stands wrong.
+
+| Mission | Ping | Minutes | >5 cm/min | >30 cm/min | Jumps | Longest on foot, m | Not seen % | Wrong place % | KB/s | Top 5 s | Not heard | Late |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **1. All acts, 30 s each** | | | | | | | | | | | | |
+| 13-bus-loop | 20 | 2.6 | 2.3 → 13.8 | 0.11 → 0.52 | 0 | 0.44 → 0.38 | 0.6 → 0.4 | 2.4 → 2.5 | 12.9 → 11.3 | 28.4 → 24.0 | 3 | 1 |
+| 13-bus-loop | 80 | 2.6 | 5.4 → 8.8 | 1.07 → 0.54 | 4 → 0 | 0.74 → 0.87 | 10.7 → 1.2 | 6.8 → 4.5 | 13.1 → 12.9 | 22.1 → 31.3 | 0 | 0 |
+| 13-bus-loop | 150 | 2.6 | 6.5 → 8.8 | 0.78 → 0.91 | 2 → 0 | 0.34 → 0.87 | 7.0 → 1.5 | 17.9 → 9.1 | 13.4 → 13.2 | 28.9 → 25.6 | 0 | 0 |
+| 14-office-hours | 20 | 3.1 | 3.7 → 3.6 | 0.46 → 0.26 | 0 | 1.31 → 0.96 | 0.3 → 0.0 | 20.8 → 6.3 | 17.6 → 15.0 | 40.1 → 28.6 | 2 | 0 |
+| 14-office-hours | 80 | 3.1 | 5.6 → 5.9 | 0.79 → 1.18 | 0 | 0.54 → 0.93 | 0.3 → 0.7 | 10.9 → 12.2 | 14.3 → 15.8 | 35.3 → 33.3 | 0 | 0 |
+| 14-office-hours | 150 | 3.1 | 5.1 → 6.1 | 1.63 → 0.96 | 2 → 0 | 4.70 → 1.08 | 18.1 → 0.0 | 20.7 → 13.5 | 18.5 → 16.2 | 37.3 → 33.0 | 0 | 0 |
+| 15-open-gym | 20 | 3.1 → 4.6 | 2.1 → 5.2 | 0.09 → 0.47 | 0 | 0.35 → 0.95 | 0.3 → 0.2 | 7.1 → 4.6 | 21.6 → 19.5 | 39.3 → 35.4 | 2 | 0 |
+| 15-open-gym | 80 | 3.1 → 4.6 | 1.9 → 8.4 | 0.60 → 1.04 | 0 | 0.88 → 1.03 | 0.3 → 0.0 | 13.8 → 11.5 | 20.7 → 19.3 | 40.2 → 39.3 | 0 | 0 |
+| 15-open-gym | 150 | 3.1 → 4.6 | 1.8 → 13.7 | 0.44 → 8.21 | 0 → 14 | 2.04 → 1.57 | 0.5 → 1.6 | 12.3 → 21.4 | 21.2 → 20.0 | 38.4 → 39.7 | 0 | 0 |
+| 16-first-day | 20 | 2.6 | 2.5 → 2.1 | 0.22 → 0.00 | 0 | 0.34 → 0.27 | 0.0 | 0.3 → 0.7 | 21.4 → 22.8 | 39.2 → 39.4 | 4 | 0 |
+| 16-first-day | 80 | 2.6 | 3.1 → 6.3 | 0.00 → 0.98 | 0 | 0.23 → 1.09 | 0.8 | 0.8 → 0.3 | 23.4 → 22.8 | 39.4 → 35.9 | 0 | 0 |
+| 16-first-day | 150 | 2.6 | 4.6 → 6.0 | 0.52 → 0.91 | 0 | 0.63 → 0.83 | 1.5 → 0.6 | 1.4 → 0.2 | 22.7 → 22.4 | 40.4 → 39.2 | 0 | 0 |
+| **2. Twelve minutes** | | | | | | | | | | | | |
+| 13-bus-loop | 20 | 7.7 → 9.3 | 27.2 → 21.0 | 1.75 → 0.77 | 0 | 1.29 → 0.53 | 0.4 → 0.1 | 1.5 | 10.8 → 10.2 | 24.8 → 25.4 | 3 | 3 → 9 |
+| 13-bus-loop | 80 | 10.1 → 8.0 | 9.3 → 42.4 | 1.63 → 2.01 | 5 → 0 | 46.53 → 1.81 | 17.0 → 0.3 | 3.7 → 3.5 | 11.2 → 10.7 | 29.7 → 17.9 | 0 | 0 |
+| 13-bus-loop | 150 | 10.1 → 11.4 | 13.5 → 18.7 | 3.28 → 2.83 | 4 → 0 | 1.74 | 0.2 → 0.6 | 7.0 → 10.4 | 11.9 → 10.9 | 30.7 → 29.5 | 0 | 0 |
+| 14-office-hours | 20 | 12.1 | 3.4 → 7.1 | 0.23 → 0.82 | 2 → 0 | 36.55 → 1.80 | 0.2 → 0.1 | 9.4 → 1.6 | 13.5 → 12.2 | 26.2 → 32.9 | 2 | 0 |
+| 14-office-hours | 80 | 10.8 → 12.1 | 8.8 → 6.5 | 0.71 | 10 → 3 | 6.11 → 53.93 | 0.3 → 0.8 | 8.7 → 9.7 | 15.3 → 13.3 | 35.3 → 30.0 | 0 | 0 |
+| 14-office-hours | 150 | 12.1 | 15.9 → 5.0 | 3.24 → 1.18 | 9 | 12.33 → 8.39 | 0.1 | 12.2 → 51.1 | 12.4 → 13.2 | 41.4 → 35.9 | 0 | 0 |
+| 15-open-gym | 20 | 3.4 → 12.1 | 3.2 → 5.9 | 0.33 → 1.06 | 0 | 0.54 → 1.42 | 0.2 → 0.1 | 3.9 → 5.5 | 22.3 → 15.5 | 39.2 → 33.9 | 2 | 0 |
+| 15-open-gym | 80 | 3.6 → 12.1 | 5.1 → 12.0 | 0.52 → 2.62 | 0 → 14 | 0.86 → 245.20 | 1.3 → 2.4 | 10.3 → 3.5 | 23.1 → 15.6 | 40.3 → 36.6 | 0 | 0 |
+| 15-open-gym | 150 | 3.2 → 12.1 | 11.8 → 13.1 | 2.33 → 6.08 | 0 → 10 | 1.31 → 307.97 | 0.5 → 0.6 | 10.2 → 14.0 | 21.8 → 16.1 | 40.3 → 39.6 | 0 | 0 |
+| 16-first-day | 20 | 9.2 → 7.9 | 2.3 → 3.9 | 0.33 → 0.10 | 4 → 0 | 22.47 → 0.40 | 0.1 → 0.0 | 1.4 → 1.7 | 27.9 → 27.3 | 39.5 → 39.9 | 4 | 1 |
+| 16-first-day | 80 | 9.7 → 10.7 | 4.8 → 4.9 | 0.63 → 1.20 | 4 → 0 | 22.79 → 1.46 | 0.1 | 7.1 → 5.7 | 27.0 → 26.3 | 40.2 → 39.9 | 0 | 0 |
+| 16-first-day | 150 | 8.9 → 9.2 | 6.0 → 4.7 | 0.87 → 0.57 | 7 → 0 | 88.45 → 1.73 | 1.9 → 0.2 | 11.5 → 7.0 | 27.4 → 28.2 | 40.6 | 0 | 0 |
+
+### Better
+
+- **Jumps outside mission 15: 53 → 12.** None left in 13 and 16. Part of it in 16 is the counting: at the end the mission puts the crew elsewhere, the game says so now (`moved`), and it is no longer taken for "on foot".
+- **The longest corrections on foot** in 13 and 16: 46.53 → 1.81 m and 88.45 → 1.73 m, in 14 with 20 ms 36.55 → 1.80 m.
+- **Soldiers not seen**: 17.0 → 0.3 % and 10.7 → 1.2 % in 13, 18.1 → 0.0 % in 14.
+- **14-office-hours, 150 ms, twelve minutes**: over 5 cm 15.9 → 5.0, over 30 cm 3.24 → 1.18.
+
+### Worse
+
+- **15-open-gym in all six runs**, over 5 cm and over 30 cm. With 150 ms over 30 cm 0.44 → 8.21 and 2.33 → 6.08. Jumps 0 → 38 in three of the six runs.
+  - With 150 ms most of it is "at the wheel": 119 of those over 30 cm in the tour, 130 in the twelve minutes. The AT lines that name something name the horse, for example "horse 0.6 m/s, expected 6.9", 6.04 m.
+  - On foot up to 245.20 m (80 ms) and 307.97 m (150 ms). Their AT lines are beyond the 25 that are printed, so I cannot say where.
+  - The mission has new acts (`ready`, `ride`, `duel`), so old and new do not play the same thing. None of the three runs of twelve minutes gets through any more, all three end in `officers`. Before, it was over after 3.2 to 3.6 minutes.
+- **Small corrections elsewhere**: over 5 cm is worse in 12 of 18 runs of 13, 14 and 16, better in 6. The largest is 13-bus-loop, 80 ms, twelve minutes, 9.3 → 42.4: 1042 of them are "beside a vehicle", 0.11 m in the middle. Over 30 cm is better in 9, worse in 8.
+- **14-office-hours, 150 ms, twelve minutes: a soldier near by is in the wrong place in 51.1 % of all looks**, 12.2 before. With 20 and 80 ms it is 1.6 and 9.7.
+- **14-office-hours, 80 ms, twelve minutes**: three friends jump within 0.2 s at 215.9 s, 26.90, 53.93 and 107.75 m (the last one is dead), "inputs were lost or folded".
+
+### To look at
+
+- **`lost`**, inputs that never reached the room, is new in the GAME line. It is 0 in 20 of 24 runs. It is 22 in 14 (80 ms), 41 in 15 (80) and 25 in 15 (150), all of twelve minutes, and these are exactly the three runs with corrections over 50 m on foot. The fourth is 14's tour with 20 ms, with 1.
+- **`dropped` is 16 in all eight runs with 20 ms** and 0 in all others. It was 0 everywhere before.
+- "Not heard" is as before, only with 20 ms, 2 to 4 signals.
+- 14 with 150 ms still has 9 jumps. Those among the AT lines are between 50 and 67 s, downhill, like before.
+
+### To read them by
+
+One run for each number, and the simulation has changed, so every run takes another course. A single small difference is no verdict. What goes the same way in many runs is: the jumps, the soldiers not seen, and mission 15.
+
+Nothing was repaired.
 
 ## Network matrix again: 0d072bad → 8529f1c2
+
+**The wrong commit, says the coordinator. Not needed any more; the section above counts.**
 
 Fresh checkout of 8529f1c2, same commands, same seed, outputs in `net2/` under the same names as in `net/`. `tests/net/evening.ts` and `friends.ts` have not changed in between, so the numbers can be compared.
 

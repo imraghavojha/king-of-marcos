@@ -1,0 +1,28 @@
+GAME {"mission":"14-office-hours","ping":80,"seed":1,"minutes":3.1,"acts":"site forge store gun learned last over","complete":4,"pulls5cm":5.9,"pulls30cm":1.18,"jumps":0,"kbs":15.8,"kbsTop":33.3,"missing":0,"late":0,"twice":0,"waited":3.9,"dropped":0,"lost":0,"statuses":"","wall":54,"stopped":""}
+  PULL on foot                      89  >5cm    58  >30cm   12  middle 0.07  worst 0.93
+  PULL put somewhere                25  >5cm    24  >30cm   20  middle 61.26  worst 167.40
+  PULL on a moving piece             7  >5cm     3  >30cm    0  middle 0.03  worst 0.30
+  PULL in a crowd                    3  >5cm     3  >30cm    0  middle 0.23  worst 0.26
+  PULL downed                        1  >5cm     1  >30cm    1  middle 1.29  worst 1.29
+  JERKS a minute: on foot 2, riding 0 in 0 minutes, worst 0.25 m
+  PICTURE a soldier near by is in the wrong place: 180 in 1475 looks
+  PICTURE a friend is more than 0.5 m away from his place: 24 in 1475 looks
+  PICTURE a soldier near by is missing: 11 in 1475 looks
+  PICTURE walls that stand here and not there, or the other way round: 8 in 1475 looks
+  PICTURE props differ: 4 in 1475 looks
+  PICTURE told differ: 1 in 1475 looks
+  PICTURE a friend is down, or not: 1 in 1475 looks
+  PICTURE panels apart: 3 3 4 3
+  AT 73.6s friend 0 0.93 m on foot -653.3 -5.1 227.2 | the same
+  AT 75.4s friend 0 1.29 m downed -656.9 -5.1 227.3 | velocity [-6.39,0,3.37] -> [-2.55,0,1.12]; stance "stand" -> "downed"; health 1 -> 0
+  AT 42.2s friend 1 0.34 m on foot -784 8.5 242 | the same
+  AT 42.2s friend 1 0.52 m on foot -784.3 8.5 242.1 | the same
+  AT 42.2s friend 2 0.51 m on foot -783.8 8.5 241.9 | the same
+  AT 42.3s friend 2 0.69 m on foot -784.3 8.5 242.1 | the same
+  AT 94.8s friend 2 0.39 m on foot -720.8 10.2 147.2 | the same
+  AT 94.8s friend 2 0.40 m on foot -720.8 10.2 146.6 | the same
+  AT 94.9s friend 2 0.65 m on foot -720.9 10.2 146.8 | the same
+  AT 94.9s friend 2 0.89 m on foot -720.9 10.2 145.9 | the same
+  AT 42.2s friend 3 0.34 m on foot -783.9 8.5 242.1 | the same
+  AT 42.3s friend 3 0.52 m on foot -784.2 8.5 242.2 | the same
+  AT 48s friend 3 0.38 m on foot -768.1 2.3 240.9 | the same

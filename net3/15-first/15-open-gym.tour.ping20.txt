@@ -1,0 +1,28 @@
+room ABCDE: could not start 15-open-gym: Error: landmark-blanco has no set "occupied". It has: none
+    at setPanels (src/shared/city-load.ts:199:20)
+    at applyHeroSets (src/sim/hero-sets.ts:50:22)
+    at new Game (src/sim/index.ts:153:32)
+    at createSim (src/sim/index.ts:493:10)
+    at loadGame (server/host-sim.ts:39:16)
+    at async Room.createSim (tests/net/friends.ts:91:94)
+    at async Room.start (server/room.ts:277:21)
+    at async Room.restart (server/room.ts:290:11)
+    at async Room.join (server/room.ts:139:12)
+src/client/core/transport.ts:313
+    this.settle?.reject(new NetError(reason));
+                        ^
+
+NetError: Could not join: server-error
+    at NetClient.finish (src/client/core/transport.ts:313:25)
+    at NetClient.control (src/client/core/transport.ts:231:33)
+    at socket.onmessage (src/client/core/transport.ts:226:42)
+    at Object.run (tests/net/friends.ts:227:70)
+    at Time.to (tests/net/time.ts:30:44)
+    at Evening.until (tests/net/friends.ts:184:54)
+    at async Friend.sit (tests/net/friends.ts:303:16)
+    at async Evening.arrive (tests/net/friends.ts:176:5)
+    at async tests/net/evening.ts:18:1 {
+  reason: 'server-error'
+}
+
+Node.js v22.24.0

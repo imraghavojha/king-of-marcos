@@ -1,0 +1,42 @@
+GAME {"mission":"15-open-gym","ping":150,"seed":1,"minutes":4.6,"acts":"stable ready stampede ride field duel officers ridge last over","complete":4,"pulls5cm":13.7,"pulls30cm":8.21,"jumps":14,"kbs":20,"kbsTop":39.7,"missing":0,"late":0,"twice":0,"waited":13,"dropped":0,"lost":0,"statuses":"","wall":112,"stopped":""}
+  PULL at the wheel                247  >5cm   178  >30cm  119  middle 0.26  worst 6.04
+  PULL put somewhere                46  >5cm    46  >30cm   41  middle 82.92  worst 330.38
+  PULL on foot                      39  >5cm    24  >30cm    7  middle 0.07  worst 1.57
+  PULL beside a vehicle             21  >5cm    10  >30cm    1  middle 0.04  worst 1.16
+  PULL getting in or out            18  >5cm    18  >30cm   18  middle 0.92  worst 1.83
+  PULL in a crowd                    1  >5cm     1  >30cm    1  middle 0.31  worst 0.31
+  JERKS a minute: on foot 2.9, riding 40.9 in 3.3 minutes, worst 6.53 m
+  PICTURE a soldier near by is in the wrong place: 470 in 2195 looks
+  PICTURE a friend is more than 0.5 m away from his place: 261 in 2195 looks
+  PICTURE a vehicle is more than 1 m away from its place: 192 in 2195 looks
+  PICTURE a soldier near by is missing: 35 in 2195 looks
+  PICTURE a soldier who is not there: 29 in 2195 looks
+  PICTURE walls that stand here and not there, or the other way round: 9 in 2195 looks
+  PICTURE told differ: 7 in 2195 looks
+  PICTURE course differ: 3 in 2195 looks
+  PICTURE panels apart: 1 1 1 3
+  AT 38.3s friend 0 0.82 m on foot -1105.1 21.1 75 | velocity [0.23,0,-3.07] -> [-2.18,2,2.43]; health 100 -> 84
+  AT 63.1s friend 0 2.23 m at the wheel -1092.9 21.1 87.1 | horse 0.1 m/s, expected 1.1
+  AT 63.3s friend 0 1.42 m at the wheel -1094.9 21.1 85.1 | horse 0.6 m/s, expected 2.5
+  AT 63.5s friend 0 1.17 m at the wheel -1096.8 21.1 83.4 | horse 0.6 m/s, expected 4.2
+  AT 64.3s friend 0 2.40 m at the wheel -1102.8 21.1 79.5 | horse 5.7 m/s, expected 7.4
+  AT 64.3s friend 0 0.44 m at the wheel -1103.4 21.1 79.2 | horse 0.7 m/s, expected 2.1
+  AT 64.8s friend 0 2.09 m at the wheel -1107.9 21.1 77.1 | horse 0.7 m/s, expected 5.3
+  AT 65.9s friend 0 6.04 m at the wheel -1116.9 21.1 71.9 | horse 0.6 m/s, expected 6.9
+  AT 66.5s friend 0 1.94 m at the wheel -1121 21.1 68.2 | horse 4.9 m/s, expected 6.4
+  AT 67s friend 0 0.93 m at the wheel -1125.3 21.1 64.2 | horse 2.9 m/s, expected 5.1
+  AT 67.1s friend 0 2.91 m at the wheel -1125.6 21.1 64 | horse 2.1 m/s, expected 2.8
+  AT 67.5s friend 0 1.32 m at the wheel -1128.7 21.1 62.2 | horse 0.8 m/s, expected 0.9
+  AT 67.5s friend 0 1.96 m at the wheel -1129.3 21.1 62 | horse 1.0 m/s, expected 0.6
+  AT 69.9s friend 0 1.56 m at the wheel -1150.5 21.1 57.1 | horse 0.0 m/s, expected 0.0
+  AT 70s friend 0 1.93 m at the wheel -1150.8 21.1 56.9 | horse 0.5 m/s, expected 0.0
+  AT 71.6s friend 0 1.59 m at the wheel -1160.8 21.1 51 | horse 0.0 m/s, expected 0.0
+  AT 73.9s friend 0 2.29 m at the wheel -1174.2 21.1 64.4 | horse 0.0 m/s, expected 0.0
+  AT 75.7s friend 0 1.58 m at the wheel -1188.7 20.6 75.6 | horse 0.0 m/s, expected 0.0
+  AT 77.1s friend 0 0.34 m at the wheel -1199.3 20.1 76 | horse 0.0 m/s, expected 0.0
+  AT 77.2s friend 0 2.01 m at the wheel -1201 20.6 76 | horse 0.0 m/s, expected 0.0
+  AT 77.2s friend 0 1.15 m at the wheel -1202.1 20.9 75.9 | horse 0.0 m/s, expected 0.0
+  AT 79.1s friend 0 1.69 m at the wheel -1219.2 17.9 76.5 | horse 0.0 m/s, expected 0.0
+  AT 79.4s friend 0 2.72 m at the wheel -1221.5 17.6 75.7 | horse 0.0 m/s, expected 0.0
+  AT 81.5s friend 0 1.16 m at the wheel -1220.3 20.2 52.2 | horse 0.0 m/s, expected 0.0
+  AT 81.5s friend 0 0.41 m at the wheel -1220.3 20.2 52.2 | horse 0.0 m/s, expected 0.0

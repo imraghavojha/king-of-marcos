@@ -1,0 +1,27 @@
+✔ he jumps short, hangs, moves along and pulls himself up, and his friend sees it, at 80 ms (520.576047ms)
+✔ he jumps short, hangs, moves along and pulls himself up, and his friend sees it, at 150 ms (327.582043ms)
+✔ a friend takes his wrist and pulls him up, at 80 ms (339.586355ms)
+✔ a friend takes his wrist and pulls him up, at 150 ms (385.555115ms)
+✔ the friend lets go in the middle of it, and he hangs again, at 80 ms (244.706667ms)
+✔ the friend lets go in the middle of it, and he hangs again, at 150 ms (248.533151ms)
+✔ who is dragged glides, and who drags hears only the gun he holds, at 80 ms (236.783659ms)
+✔ who is dragged glides, and who drags hears only the gun he holds, at 150 ms (181.366265ms)
+✔ on the rope he is where his friends see him, and a friend frees him, at 80 ms (395.937526ms)
+✔ on the rope he is where his friends see him, and a friend frees him, at 150 ms (606.715356ms)
+✔ one bottle flies, even over a line that is stuck, and no grenade is shown, at 80 ms (218.280258ms)
+✔ one bottle flies, even over a line that is stuck, and no grenade is shown, at 150 ms (214.891351ms)
+✔ while weapons are down nobody sees a shot of his own, and afterwards he shoots again, at 80 ms (177.057941ms)
+✔ while weapons are down nobody sees a shot of his own, and afterwards he shoots again, at 150 ms (237.663401ms)
+✔ a big moment brings in all four, and each closes his eyes over the jump, at 80 ms (1093.099695ms)
+✔ a big moment brings in all four, and each closes his eyes over the jump, at 150 ms (968.297429ms)
+✔ the ground goes from under both, and an edge opens while he jumps for it, at 80 ms (202.008133ms)
+✔ the ground goes from under both, and an edge opens while he jumps for it, at 150 ms (269.327496ms)
+✔ every scene has a sentence (0.345875ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7394.738672
