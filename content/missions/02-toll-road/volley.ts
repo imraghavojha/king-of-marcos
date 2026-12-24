@@ -76,13 +76,13 @@ export function volley(c: C, w: Volley) {
   }
   if (t < w.every * 30) return;
   // It opens for somebody who can be hit, and only while there is anybody to shoot and anybody to hide behind.
-  let men = 0, x = 0, z = 0, held = 0;
+  let men = 0, x = 0, y = 0, z = 0, held = 0;
   for (let i = 0; i < v.count; i++) if (a.hp[i] > 0) {
-    if (a.group[i] === bows && !a.panic[i]) { men++; x += v.x[i]; z += v.z[i]; }
+    if (a.group[i] === bows && !a.panic[i]) { men++; x += v.x[i]; y += v.y[i]; z += v.z[i]; }
     else if (v.pose[i] === GUARD && shields.includes(a.group[i])) held++;
   }
   if (men < 2 || (w.shields.length && held < 6)) return;
-  const seen = c.players.some((p) => { const d = Math.hypot(p.position[0] - x / men, p.position[2] - z / men); return p.health > 0 && d > w.near && d < w.far; });
+  const seen = c.players.some((p) => { const d = Math.hypot(p.position[0] - x / men, p.position[2] - z / men); return p.health > 0 && d > w.near && d < w.far && Math.abs(p.position[1] - y / men) < 8; });
   if (!seen) return;
   counters[key] = c.tick;
   c.act({ signal: `volley/${w.id}` });

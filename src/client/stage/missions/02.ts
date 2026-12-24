@@ -1,6 +1,6 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { areas, barrier, convoyWay, deck, HOOK, jam, jamYaw, NORTH, RING, wreckAt, wrecks } from '../../../../content/missions/02-toll-road/places.ts';
-import { LIP, onSpan, PIER_AT, rampAt, SPAN, TOP, Z } from '../../../../content/missions/02-toll-road/flyover.ts';
+import { LIP, onSpan, PIER_AT, rampAt, SPAN, TOP, WRECK, Z } from '../../../../content/missions/02-toll-road/flyover.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 
 // Slate blue rain and headlights. Everything warm in the picture is a fire, a lamp or a car, and every one of them is a decision.
@@ -148,11 +148,9 @@ export const tollRoad: Score = (f) => {
     // What is left of it burns under the bridge that is not there any more.
     const boom = f.age('deck/boom');
     if (boom >= 0 || late) {
-      const wreck = f.s.vehicles.filter((v) => !(v.health > 0) && Math.abs(v.position[0] - LIP + 14) < 16 && Math.abs(v.position[2] - Z) < 9)[0];
-      if (wreck) {
-        f.put('deckBlaze', 'blaze', [wreck.position[0], wreck.position[1] + 0.6, wreck.position[2]], { size: 2.6, far: 220 });
-        f.light('deckFire', [wreck.position[0], wreck.position[1] + 3, wreck.position[2]], (boom >= 0 && boom < 0.5 ? 26000 : 8200) * flicker(f, 7), 38, FIRE, 220);
-      }
+      f.put('deckWreck', 'tollWreck', WRECK, { yaw: 1.2, roll: 0.16, ground: true });
+      f.put('deckBlaze', 'blaze', [WRECK[0], WRECK[1] + 0.6, WRECK[2]], { size: 2.6, far: 220 });
+      f.light('deckFire', [WRECK[0], WRECK[1] + 3, WRECK[2]], (boom >= 0 && boom < 0.5 ? 26000 : 8200) * flicker(f, 7), 38, FIRE, 220);
     }
     f.actor('lamp', 'owner', [2744.5, -32, -437.5], late ? 'wait' : 'wave', face([2744.5, -32, -437.5], convoyWay[10]), { ground: true });
   }

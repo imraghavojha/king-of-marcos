@@ -6,7 +6,7 @@ import { keepFires } from './fires.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 import { volley } from './volley.ts';
-import { course, LIP, PIER_AT, SPAN, TOP, Z } from './flyover.ts';
+import { course, LIP, PIER_AT, rampAt, SPAN, TOP, Z } from './flyover.ts';
 import { afterwards, big, moment, wayOut } from './moment.ts';
 
 // One pickup, one wall, one gate, eleven people. See PLAN.md, and road.ts for everything that moves by itself.
@@ -148,7 +148,8 @@ export default {
     { spawn: { unit: 'bearer', at: [LIP - SPAN - 5.6, TOP, Z], group: 'trestle', yaw: EAST, pose: 'guard', fixed: true } },
     ...[-3, -1.5, 0, 1.5, 3].map((z): Action => ({ spawn: { unit: 'crossbowman', at: [PIER_AT + 1.6, TOP, Z + z], group: 'pier', yaw: EAST, pose: 'guard', fixed: true } })),
     { spawn: { unit: 'sergeant', at: [PIER_AT, TOP, Z], group: 'pier', yaw: EAST, pose: 'guard', fixed: true } },
-    { vehicle: 'pickup', at: [2735, -32, -421], yaw: 0.9, tag: 'spare' },
+    // Parked on the ramp, nose up, with room to pass it.
+    { vehicle: 'pickup', at: rampAt(73, 2.9), yaw: Math.PI / 2, tag: 'spare' },
     { setProp: 'hook', active: false },
     { reward: 'brick', at: deck(6.4, 82, -26) },
     { reward: 'propane', at: deck(5.6, 80, -26) },
@@ -291,7 +292,7 @@ export default {
         catchUp,
         alive('deck', moment),
         alive('truck', tough),
-        alive('volley', (c) => (!c.big || c.big === 'gives' ? exit(c) : c.big !== 'over' && since(c, 'deck/last') < 0 && across(c))),
+        alive('volley', (c) => (!c.big || c.big === 'gives' ? exit(c) : ['climb', 'slips', 'hand'].includes(c.big) && across(c))),
         alive('foot', (c) => { if (c.near('foot', 9)) mark(c, 'ramp/foot'); }),
         { id: 'ramp', gap: 1, when: (c) => c.elapsed > 2.5 && freed(c), actions: [lines.ramp] },
         { id: 'keys', gap: 4, when: (c) => !riding(c) && !c.big && c.elapsed > 8 && freed(c), actions: [lines.keys] },

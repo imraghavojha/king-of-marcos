@@ -38,25 +38,27 @@ const road: Piece = {
     ...[-3, 3].flatMap((x) => [column(x, 1.6, -0.8), column(x, 13, -0.8), column(x, 30, -0.8 - (16 * rise) / run), column(x, 48, -0.8 - (34 * rise) / run)]),
   ],
 };
-/** Where the span has come to rest so far, and from where its last fall begins. */
-const HANGS = { move: [0, -2, 0] as Vec3, pitch: -0.58 };
+/**
+ * Seconds after the first crack at which the trestle goes. Then the span holds for a breath, drops, hangs by its bars, and
+ * slips once more while they climb. Hits are `slam`, and in between it never quite stands still.
+ */
 export const TIPS = 3.6;
-const T = TIPS;
+const T = TIPS, STEEP = -0.86, STEEPER = -1;
 const spanKeys: Key[] = [
   { t: 0.25, turn: [0, -0.012, 0.006], ease: 'fall' }, { t: T, turn: [0, -0.028, 0], ease: 'linear' },
   // The trestle goes. It keeps lying on the last of the scaffolding.
-  { t: T + 0.5, turn: [0, -0.16, 0.03], ease: 'fall' }, { t: T + 0.7, turn: [0, -0.145, 0.02], ease: 'stop' }, { t: T + 4, turn: [0, -0.19, 0], ease: 'linear' },
+  { t: T + 0.5, turn: [0, -0.16, 0.03], ease: 'slam' }, { t: T + 4.3, turn: [0, -0.19, 0], ease: 'linear' },
   // Then that goes too, and it hangs by its bars.
-  { t: T + 5, move: HANGS.move, turn: [0, -0.52, -0.03], ease: 'fall' }, { t: T + 5.25, move: [0, -1.85, 0], turn: [0, -0.49, -0.02], ease: 'stop' }, { t: T + 5.5, move: HANGS.move, turn: [0, -0.52, 0], ease: 'fall' },
-  { t: T + 11, move: HANGS.move, turn: [0, -0.54, 0.01], ease: 'linear' }, { t: T + 11.4, move: HANGS.move, turn: [0, HANGS.pitch, -0.01], ease: 'fall' }, { t: T + 11.7, move: HANGS.move, turn: [0, HANGS.pitch, 0], ease: 'stop' },
+  { t: T + 5, move: [0, -0.2, 0], turn: [0, STEEP, -0.03], ease: 'slam' }, { t: T + 11.2, move: [0, -0.2, 0], turn: [0, STEEP - 0.03, -0.03], ease: 'linear' },
+  { t: T + 11.6, move: [0, -0.3, 0], turn: [0.02, STEEPER, 0.03], ease: 'slam' }, { t: T + 40, move: [0, -0.3, 0], turn: [0.02, STEEPER - 0.03, 0.03], ease: 'linear' },
 ];
 const spanBlocks: Block[] = [
   { at: [0, -0.35, -SPAN / 2], half: [WIDE, 0.35, SPAN / 2], look: 'road', torn: ['z0', 'z1'] },
   { at: [-(WIDE - 0.15), 0.45, -SPAN / 2], half: [0.15, 0.45, SPAN / 2 - 0.3], look: 'concrete' },
   { at: [WIDE - 0.15, 0.45, -SPAN / 2], half: [0.15, 0.45, SPAN / 2 - 0.3], look: 'concrete' },
 ];
-/** Bars that stick out of its west end, for the concrete nobody will pour, bent up by the trestle. They hold a truck, for a while. */
-export const BARS = -SPAN - 0.8;
+/** When the span is down, seconds after it has let go. */
+export const LANDS = 1.5;
 const span: Piece = {
   id: 'span', at: at(LIP), yaw: WEST, blocks: spanBlocks, keys: spanKeys,
   loose: [
@@ -66,24 +68,31 @@ const span: Piece = {
   cues: [
     { t: 0, what: 'crack', at: [0, 0, -13], energy: 0.45 }, { t: 1.2, what: 'creak', at: [0, -1, -9], energy: 0.6 }, { t: 2.6, what: 'crack', at: [2, 0, -12], energy: 0.6 },
     { t: T + 0.5, what: 'hit', at: [0, 0, -14], energy: 0.9 }, { t: T + 2.2, what: 'creak', at: [0, 0, -8], energy: 0.8 }, { t: T + 3.6, what: 'crack', at: [-2, 0, -4], energy: 0.7 },
-    { t: T + 5, what: 'hit', at: [0, 0, 0], energy: 1 }, { t: T + 7.5, what: 'creak', at: [0, 0, 0], energy: 0.7 }, { t: T + 11.4, what: 'crack', at: [0, 0, 0], energy: 0.8 },
+    { t: T + 5, what: 'hit', at: [0, 0, 0], energy: 1 }, { t: T + 7.5, what: 'creak', at: [0, 0, 0], energy: 0.7 }, { t: T + 9.4, what: 'crack', at: [-3, 0, -0.5], energy: 0.4 },
+    { t: T + 11.5, what: 'hit', at: [0, 0, -0.5], energy: 0.9 }, { t: T + 14, what: 'creak', at: [0, 0, -1], energy: 0.7 },
   ],
+  // It lets go, swings in under itself and lies in the road.
+  then: {
+    keys: [{ t: 0.5, move: [0, -2.4, -0.4], turn: [0.02, -0.95, 0.03], ease: 'fall' }, { t: LANDS, move: [0, -9.4, -2.5], turn: [0, -0.16, 0.05], ease: 'fall' }, { t: LANDS + 0.4, move: [0, -9.7, -2.6], turn: [0, -0.1, 0.02], ease: 'fall' }],
+    cues: [{ t: 0.05, what: 'crack', energy: 1 }, { t: LANDS, what: 'hit', at: [0, 0, -12], energy: 1 }],
+  },
 };
-const bars: Piece = {
-  id: 'bars', at: at(LIP), yaw: WEST, keys: spanKeys,
-  blocks: Array.from({ length: 7 }, (_, i) => (i - 3) * 1.2).flatMap((x): Block[] => [
-    { at: [x, 0.7, BARS], half: [0.04, 1, 0.04], look: 'steel', surface: 'metal' }, { at: [x, -0.3, BARS + 0.5], half: [0.04, 0.04, 0.5], look: 'steel', surface: 'metal' },
-  ]),
-};
-/** The same span for its last fall. It waits below the ground until the first one is taken away. */
-export const FALLS = 1.5, LANDS = 3;
-const last: Piece = {
-  id: 'last', at: at(LIP), yaw: WEST, blocks: spanBlocks,
+/**
+ * The truck, once the span drops: caught by its rear axle in the torn steel, then slipping, then gone. Its body is whatever
+ * they came in, see moment.ts. Metres of the span, so that it leans with it.
+ */
+export const DROPS = 1.7;
+const taken: Piece = {
+  id: 'truck', on: 'span', vehicle: 'deck', aboard: 'cab', at: [0.4, 0.05, -8.8], blocks: [],
   keys: [
-    { t: 0, move: [0, -45, 0], turn: [0, HANGS.pitch, 0] }, { t: 0.02, move: HANGS.move, turn: [0, HANGS.pitch, 0], ease: 'linear' },
-    { t: FALLS, move: [0, -2.3, 0], turn: [0, -0.64, 0.03], ease: 'linear' }, { t: LANDS, move: [0, -9.4, -2.5], turn: [0, -0.16, 0.05], ease: 'fall' }, { t: LANDS + 0.4, move: [0, -9.7, -2.6], turn: [0, -0.1, 0.02], ease: 'fall' },
+    { t: 0.8 }, { t: 1.2, move: [0, 0, -0.9], turn: [0.05, 0, 0.03], ease: 'slam' }, { t: 6.6, move: [0, 0, -0.95], turn: [0.05, 0, 0.03], ease: 'linear' },
+    { t: 7.05, move: [0.25, 0, -1.9], turn: [0.16, -0.05, 0.02], ease: 'slam' },
   ],
-  cues: [{ t: 0.1, what: 'creak', energy: 1 }, { t: FALLS, what: 'crack', energy: 1 }, { t: LANDS, what: 'hit', at: [0, 0, -12], energy: 1 }],
+  cues: [{ t: 1.1, what: 'hit', at: [0, 0.6, -2.3], energy: 0.6 }, { t: 6.9, what: 'hit', at: [0, 0.3, 2.2], energy: 0.6 }],
+  then: {
+    keys: [{ t: 0.7, move: [0.4, 0.2, -4.2], turn: [0.3, -0.15, 0.1], ease: 'fall' }, { t: DROPS, move: [0.9, 5.4, -10.5], turn: [0.7, -0.5, 0.5], ease: 'linear' }],
+    cues: [{ t: 0.05, what: 'crack', at: [0, 0.3, 2.2], energy: 0.7 }, { t: DROPS - 0.1, what: 'hit', at: [0, 0, 0], energy: 1 }],
+  },
 };
 const legs = (xs: number[], zs: number[], down: number): Block[] => xs.flatMap((x) => zs.map((z): Block => ({ at: [x, -down / 2 - 0.3, z], half: [0.16, down / 2, 0.16], look: 'wood', surface: 'wood' })));
 const DROP = TOP - GROUND - 0.4;
@@ -116,9 +125,9 @@ const leaf: Piece = {
   cues: [{ t: 0.2, what: 'crack', energy: 0.7 }, { t: 2.6, what: 'hit', at: [0, 0, -LEAF], energy: 1 }],
 };
 
-/** The torn edge stands up as the span leaves it. Nobody walks over it backwards. */
+/** The torn edge stands up as the span leaves it. */
 const rim: Piece = {
-  id: 'rim', at: at(LIP), yaw: WEST, keys: [{ t: 0, move: [0, -1.2, 0] }, { t: FALLS, move: [0, -1.2, 0] }, { t: FALLS + 0.3, ease: 'fall' }], cues: [{ t: FALLS, what: 'crack', energy: 0.5 }],
+  id: 'rim', at: at(LIP), yaw: WEST, keys: [{ t: 0, move: [0, -1.2, 0] }, { t: 0.4, move: [0, -1.2, 0] }, { t: 0.7, ease: 'fall' }], cues: [{ t: 0.4, what: 'crack', energy: 0.5 }],
   blocks: Array.from({ length: 5 }, (_, i): Block => ({ at: [(i - 2) * 1.76, -0.12 + (i % 2) * 0.1, 0.04], half: [0.89, 0.5, 0.09], look: 'concrete', torn: ['x0', 'x1'] })),
 };
 /** When the last cable goes, what is left of the bars in the concrete springs up along the lip. One looks through them and does not step through them. */
@@ -126,15 +135,18 @@ const rods: Piece = {
   id: 'rods', at: at(LIP), yaw: WEST, keys: [{ t: 0, move: [0, -2.4, 0] }, { t: 0.25, move: [0, 0.06, 0], ease: 'fall' }, { t: 0.4, ease: 'stop' }], cues: [{ t: 0.05, what: 'crack', energy: 0.6 }],
   blocks: Array.from({ length: 15 }, (_, i): Block => ({ at: [(i - 7) * 0.61, 0.8 + ((i * 7) % 5) * 0.05, 0.02 + ((i * 3) % 4) * 0.02], half: [0.016, 1.05 + ((i * 7) % 5) * 0.05, 0.016], look: 'steel', surface: 'metal' })),
 };
+/** Where the truck burns out. */
+export const WRECK = at(LIP - 15, GROUND + 0.1, Z - 1);
 /** Metres of lip for one man. */
 export const REACH = 2.1;
-/** Middle of the truck once it lies against the bars, in the metres of the span. */
-export const CAUGHT = BARS + 2.55;
 export const course: CourseDef = {
-  pieces: [road, span, bars, last, scaffold, trestle, pier, leaf, rim, rods],
+  pieces: [road, span, taken, scaffold, trestle, pier, leaf, rim, rods],
   // Two hands at the lip, and on either side of them room for whoever needs none. One hand pulls one man at a time.
   edges: ([['lipNorth', 0, 'walt'], ['lipSouth', -REACH, 'teo'], ['farNorth', REACH, undefined], ['farSouth', -REACH * 2, undefined]] as const).map(([id, x, hand]) => ({ id, on: 'ramp', a: [x, 0, 0], b: [x + REACH, 0, 0], out: [0, -1], reach: 2.4, ...(hand && { hand }) })),
-  // Out of the cab, over the bed, down behind the tailgate.
-  lines: [{ id: 'window', kind: 'squeeze', on: 'span', speed: 1.25, points: [[0, 0.75, CAUGHT + 0.2], [0, 1.05, CAUGHT + 0.8], [0, 1.1, CAUGHT + 2], [0, 0.02, CAUGHT + 3.8]] }],
+  lines: [
+    // From the seat through the back window, over the bed to the tailgate, and on up the road that is now a wall.
+    { id: 'cab', kind: 'climb', on: 'truck', out: [0, -1], points: [[-0.4, 0.75, 0.1], [-0.3, 1, 0.95], [-0.1, 0.95, 1.5], [0, 0.95, 2.4], [0, 0.35, 2.95]], speed: 1.15, next: 'slab', shut: true },
+    { id: 'slab', kind: 'climb', on: 'span', out: [0, -1], points: [[0.4, 0.3, -6.8], [0, 0.3, -5.2], [0.6, 0.3, -3.8], [0.3, 0.3, -2.4]], speed: 1.25, next: 'lipNorth', shut: true },
+  ],
 };
 export const onSpan = (p: Vec3) => p[0] > LIP - SPAN - 1 && p[0] < LIP + 0.2 && Math.abs(p[2] - Z) < WIDE + 0.4 && p[1] > TOP - 13;
