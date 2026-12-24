@@ -100,11 +100,14 @@ const deck: Piece = {
   ],
   cues: [{ t: 0, what: 'crack', at: [0, 0, -1], energy: 0.8 }, { t: GOES, what: 'creak', at: [0, 0, -3], energy: 1 }, { t: SLAM + 0.1, what: 'crack', energy: 1 }, { t: SLAM + 2.7, what: 'hit', at: [0, 0, -4], energy: 1 }],
 };
-/** From her balcony to the roof next door, over its little wall. She put it there, some winter. */
-const PLANK: [Vec3, Vec3] = [[-156.6, -21.42, 665.95], [-162.1, -19.6, 664.8]];
+/** From her balcony to the roof next door, over its little wall. She put it there, some winter. It begins where the
+ *  floor ends: anywhere else it is a step in one's way. */
+const PLANK: [Vec3, Vec3] = [[-158.5, -21.5, 665.6], [-162.2, -19.58, 665]];
 const gangway: Piece = (() => {
   const [a, b] = PLANK, d = sub(b, a), flat = Math.hypot(d[0], d[2]);
-  return { id: 'gangway', at: a.map((v, n) => (v + b[n]) / 2) as Vec3, yaw: Math.atan2(d[0], d[2]), keys: [], blocks: [{ at: [0, 0, 0], half: [0.46, 0.04, Math.hypot(flat, d[1]) / 2 + 0.15], pitch: -Math.atan2(d[1], flat), surface: 'wood', look: 'wood' }] };
+  const half = Math.hypot(flat, d[1]) / 2 + 0.15, pitch = -Math.atan2(d[1], flat), board = (x: number, y: number, w: number, h: number) => ({ at: [x, y, 0] as Vec3, half: [w, h, half] as Vec3, pitch, surface: 'wood' as const, look: 'wood' as const });
+  // And a rail to the street. She goes over there with a bag of bulbs in one hand.
+  return { id: 'gangway', at: a.map((v, n) => (v + b[n]) / 2) as Vec3, yaw: Math.atan2(d[0], d[2]), keys: [], blocks: [board(0, 0, 0.72, 0.04), board(0.78, 0.5, 0.05, 0.42)] };
 })();
 /** Five bars make a star. It goes where the mast's tip goes until that hits the drum, and then on without it, into the far side. */
 export const POINTS = Array.from({ length: 5 }, (_, i): Vec3 => [Math.sin(i * 1.2566) * 2.2, Math.cos(i * 1.2566) * 2.2, 0]);
@@ -248,8 +251,8 @@ function upTo(c: C): Vec3 {
   if (flat([x, y, z], LADDER) < 1.6 && x < -185.1) return [-183.6, -16.9, 661.2];
   // One step down from the ledge onto the roof between the two houses, and up the snow that lies against the saloon.
   if (y > -21.2 && (x < -161 || (x < -159 && z < 664.4))) return y < -18 && (x > -168 || Math.abs(z - 657.5) > 1.3) ? [-168.8, -20.5, 657.5] : WAIT;
-  // Along her plank.
-  if (y > -22.6 && x > -161.6) return x > -157.4 && z < 665.2 ? [-156.7, -21.4, 665.9] : [-162.2, -19.7, 665];
+  // Out of her room, and along the plank.
+  if (y > -22.6 && x > -161.6) return x > -157.4 && z < 664.7 ? [-156.4, -21.5, 665.5] : [-162.1, -19.6, 665.3];
   // She has said it: a plank, off her balcony. The ladder is for whoever stands in front of it.
   return flat([x, y, z], LADDER) < 13 ? LADDER : toHers(c);
 }
@@ -371,7 +374,7 @@ export const big: Big = {
     { id: 'whistle', after: 11, matters: { on: 'deck', at: [1.5, 22, 4], pull: 0.9, wider: 8 }, stand: PLACES.map((at): Spot => ({ on: 'deck', at })), lost: Infinity, men: 'look' },
     // On from where they are looking already, and the part of it that goes over close to them. Its foot is behind the platform, and nobody
     // turns fast enough to go with its tip.
-    { id: 'falls', after: 0, when: after(at(GOES)), matters: { on: 'mast', at: [0, 12, 0], half: [1, 8, 1], pull: 1, wider: 12 }, men: 'busy' },
+    { id: 'falls', after: 0, when: after(at(GOES)), matters: { on: 'mast', at: [0, 10, 0], half: [1, 8, 1], pull: 1, wider: 12 }, men: 'busy' },
     { id: 'bridge', after: 0, when: after(TIMES.slam + 0.4), matters: { on: 'mast', at: [0, LONG - 2, 0], pull: 0.8, wider: 4 }, stand: onto([6, 7.3, 8.6, 9.9]), lost: Infinity, men: 'busy' },
     { id: 'sinks', after: 0, when: (c) => after(TIMES.sinks - 0.1)(c) || c.counters['mo/in'] !== undefined, matters: { on: 'mast', at: [0, LONG, -2], pull: 0.7, wider: 6 }, stand: onto([26, 24, 22, 20]), lost: Infinity, men: 'busy' },
     { id: 'planks', after: 0, when: (c) => c.counters['mo/in'] !== undefined, matters: { on: 'bridge', at: STANDS, pull: 0.75, wider: 6 }, stand: [0, 1, 2, 3].map((i): Spot => ({ on: 'bridge', at: spot(i) })), lost: Infinity, men: 'busy' },
