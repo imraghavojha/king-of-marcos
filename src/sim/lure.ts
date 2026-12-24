@@ -1,4 +1,5 @@
 import { gait } from '../shared/gait.ts';
+import { stretch } from '../shared/stride.ts';
 import type { Game } from './index.ts';
 import type { Vec3 } from '../shared/types.ts';
 import { anim as A, unit as U, counter } from './state.ts';
@@ -14,7 +15,8 @@ const SPECTATOR = 6,
   WALKING = 8,
   GUARD = 3,
   PACE = 1.5 / 30,
-  LOOK = 150,
+  /** As long as it takes somebody to sneak past behind his back: 150 ticks when he sneaked at 2.65 m/s, 281 at 1.5. */
+  LOOK = () => Math.round(stretch(150, true)),
   /** A man who has not arrived after this many ticks looks from where he stands. */
   PATIENCE = 420;
 
@@ -253,14 +255,14 @@ export function lureTick(g: Game) {
       if (Math.hypot(b.x[i] - l.trail[t], b.z[i] - l.trail[t + 2]) > 0.5) l.trail.push(b.x[i], b.y[i], b.z[i]);
       if (far > l.near && !over && Math.hypot(b.x[i] - x, b.z[i] - z) > 0.004) continue;
       l.stage = 'look';
-      l.until = s.time + LOOK;
+      l.until = s.time + LOOK();
       b.pose[i] = GUARD;
       b.anim[i] = A.brace;
       if (far <= l.near + 0.1) counter(s, 'lure/there');
     } else if (l.stage === 'look') {
       // Down at the pieces first, then left and right into the dark.
       const left = l.until - s.time;
-      turnTo(g, i, facing + (left < LOOK - 40 ? Math.sin((LOOK - 40 - left) * 0.055) * 1.2 : 0), 0.12);
+      turnTo(g, i, facing + (left < LOOK() - 40 ? Math.sin((LOOK() - 40 - left) * 0.055) * 1.2 : 0), 0.12);
       if (over) {
         l.stage = 'back';
         b.pose[i] = WALKING;

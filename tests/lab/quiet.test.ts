@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { gait } from '../../src/shared/gait.ts';
 import type { CompiledBuilding, Panel } from '../../src/shared/city.ts';
 import { Button as B, type Vec3 } from '../../src/shared/types.ts';
 import { Session } from '../../src/lab/session.ts';
@@ -12,8 +13,8 @@ const mission = (guards: { at: Vec3; yaw: number }[], more: Partial<Mission> = {
   id: 'lab-quiet', start: [0, 0, 0], objectives: [], setup: [{ weather: 'fog', hour: 23 }], areas: { here: { center: [20, 0, 0], radius: 60 }, goal: { center: [40, 0, 0], radius: 2 } },
   acts: [{ id: 'one', region: ['here'], beacon: 'goal', quiet: true, population: guards.map((g, i) => ({ id: `g${i}`, kind: 'guard' as const, at: g.at, yaw: g.yaw, count: 1, units: ['levy' as const] })), done: () => false }], ...more,
 });
-function play(m: Mission, seconds: number, panels: Panel[] = []) {
-  const s = new Session({ mission: m.id, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, { mission: m, ...(panels.length && { buildings: [{ id: 1, panels } as unknown as CompiledBuilding] }) }), who = quiet(s.game, 1), ears = new Ears();
+function play(m: Mission, seconds: number, panels: Panel[] = [], player = 1) {
+  const s = new Session({ mission: m.id, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, { mission: m, ...(panels.length && { buildings: [{ id: 1, panels } as unknown as CompiledBuilding] }) }), who = quiet(s.game, player), ears = new Ears();
   const g = s.game.s;
   let q = { tick: 0, players: g.players, soldiers: g.army.view, vehicles: g.vehicles, objective: g.objective, props: g.props, people: g.people, pickups: g.pickups } as ReturnType<Session['step']>['snapshot'], fast = 0, shots = 0, ran = 0, ducked = 0;
   while (s.tick < seconds * 30 && Math.hypot(q.players[0].position[0] - 40, q.players[0].position[2]) > 1.5) {
@@ -23,7 +24,7 @@ function play(m: Mission, seconds: number, panels: Panel[] = []) {
   return { at: q.players[0].position, seconds: s.tick / 30, fast, ran, shots, ducked, loud: ears.out, did: who.did };
 }
 // Yaw 0 looks towards -z. The player comes from -x, so he is looked at with +90 degrees.
-const TO_HIM = Math.PI / 2;
+const TO_HIM = Math.PI / 2, CORRIDOR = [wall(20, -3.2, 27, 0.2), wall(20, 3.2, 27, 0.2), wall(-6.8, 0, 0.2, 3.4)];
 
 test('nobody there: he walks, never runs, and gets there', () => { const r = play(mission([]), 40); assert.ok(r.at[0] > 38, r.at.join()); assert.ok(r.fast < 5.2); assert.equal(r.ran, 0); assert.equal(r.shots, 0); });
 test('round a man who looks at the way, unheard and ducked', () => {
@@ -31,8 +32,23 @@ test('round a man who looks at the way, unheard and ducked', () => {
   assert.ok(r.at[0] > 38, `${r.at.join()} ${JSON.stringify(r.did)}`); assert.deepEqual(r.loud, []); assert.equal(r.ran, 0); assert.equal(r.shots, 0); assert.ok(r.ducked > 100);
 });
 test('no way round: something flies to his other side, and then he goes', () => {
-  const r = play(mission([{ at: [22, 0, 0], yaw: TO_HIM }], { pickups: undefined, setup: [{ weather: 'fog', hour: 23 }, { reward: 'bottle', at: [3, 0, 0] }] } as Partial<Mission>), 120, [wall(20, -3.2, 27, 0.2), wall(20, 3.2, 27, 0.2), wall(-6.8, 0, 0.2, 3.4)]);
+  const r = play(mission([{ at: [22, 0, 0], yaw: TO_HIM }], { pickups: undefined, setup: [{ weather: 'fog', hour: 23 }, { reward: 'bottle', at: [3, 0, 0] }] } as Partial<Mission>), 120, CORRIDOR);
   assert.ok(r.did.throws + r.did.knives > 0, JSON.stringify(r.did)); assert.ok(r.at[0] > 38, `${r.at.join()} ${JSON.stringify(r.did)}`); assert.equal(r.ran, 0);
+});
+test('a bottle gives whoever sneaks as much time as it did when he sneaked faster', () => {
+  const was = gait.on, past = [false, true].map((on) => {
+    gait.on = on;
+    let n = 0;
+    for (const [x, z] of [[18, 0], [20, 0], [22, 0], [24, 0], [22, 1.2], [22, -1.2]]) for (const who of [1, 2, 3]) {
+      const r = play(mission([{ at: [x, 0, z], yaw: TO_HIM }], { setup: [{ weather: 'fog', hour: 23 }, { reward: 'bottle', at: [3, 0, 0] }] } as Partial<Mission>), 120, CORRIDOR, who);
+      // Past him, unheard, and without a knife. Whoever lost patience and dared it did not get by because of the bottle.
+      if (r.at[0] > 38 && !r.loud.length && !r.did.knives && !r.did.dares) n++;
+    }
+    return n;
+  });
+  gait.on = was;
+  // 11 and 13 of 18. With the 150 ticks of before it was 3.
+  assert.ok(past[0] >= 9 && past[1] >= past[0] - 2, past.join(' then '));
 });
 test('the ears tell where it became loud', () => {
   const m = mission([]), s = new Session({ mission: m.id, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, { mission: m }), ears = new Ears(), still = { seq: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 };

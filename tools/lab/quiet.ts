@@ -90,12 +90,21 @@ export function quiet(g: Game, seed: number): Bot & { readonly did: Quiet; hear(
     };
     return route(world, p, to, 1, 25_000, 1.6, false, seen);
   };
-  /** Something to throw, so that it lands beyond him, away from the way one wants to go. */
+  /** Does something flying along these points come as near to a man as that he would feel it? Between two points it goes a metre. */
+  const meets = (arc: Float32Array, n: number, at: Vec3) => {
+    for (let k = 1; k < n; k++) for (let u = 0; u < 1; u += 0.25) {
+      const [x, y, z] = [0, 1, 2].map((c) => arc[k * 3 - 3 + c] + (arc[k * 3 + c] - arc[k * 3 - 3 + c]) * u);
+      if (Math.hypot(x - at[0], z - at[2]) < 0.9 && y > at[1] - 0.2 && y < at[1] + 2.3) return true;
+    }
+    return false;
+  };
+  /** Something to throw, so that it lands beyond him, away from the way one wants to go. Over his head or past his shoulder: whom it hits, it wakes. */
   const aim = (p: PlayerState, m: Man, to: Vec3): { yaw: number; pitch: number } | null => {
     let best = 4, pick: { yaw: number; pitch: number } | null = null;
     const out = new Float32Array(90), base = bearing(p.position, m.at);
     for (let a = -8; a <= 8; a++) for (const pitch of [-0.35, -0.12, 0.1, 0.35]) {
       const yaw = base + a * 0.14, n = tossArc({ ...p, yaw, pitch }, out, (x, y, z) => world.blocked(x, y, z, 0.06, 0.12) || y <= world.groundHeight(x, z, y + 0.2));
+      if (meets(out, n, m.at)) continue;
       const land: Vec3 = [out[n * 3 - 3], out[n * 3 - 2], out[n * 3 - 1]], far = flat(land, m.at), me = flat(land, p.position);
       if (Math.abs(land[1] - m.at[1]) > 3 || far > 12.5 || far < 3 || me < 6) continue;
       // Best when he has to turn right round, and when he does not walk across the way.
