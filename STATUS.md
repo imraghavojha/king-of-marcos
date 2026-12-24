@@ -1,27 +1,31 @@
 state: working
-step: quiet openings with and without the repair of 67607024: 12 of 14 missions played, no opening lost. But look at mission 14, `store`, before you decide
+step: quiet openings with and without the repair of 67607024: all 14 played, no opening is lost. But look at mission 14, `store`, and mission 15, `duel` and `officers`, before you decide; counter-check with new seeds is running
 
 ## Quiet openings, 67607024 (with) against the same with src/sim of de81cabf (without)
 <!-- quiet -->
-**So far: no opening that could be done quietly before is lost with the repair.** Missions 12, 01, 03 to 08, 10, 11, 13, 14; 15 and 16 are being played.
+**No opening that could be done quietly before is lost with the repair.** All 14 missions in which one can begin unheard are played, 168 games. In every one of the 84 pairs it becomes loud for the first time at the same moment, in the same place and through the same man, or in neither; 26 pairs are the same to the end of the game.
 
-| mission | through unheard, of 6, without > with | where it became loud and what he was doing |
+| mission | through the opening unheard, of 6, without > with | where it became loud and what he was doing |
 |---|---|---|
 | 12 | 0 > 0 | The bell at 88 s in all twelve games. At 52 s and 68 s a brother comes down the stairs towards him at (-371, -1, 47) and (-374, -1, 44); he crouches still 4 m in front of him, and the brother goes and rings. 5 of 6 pairs of games are the same to the end, seed 5 parts at 354 s in `fire` |
-| 01 | 0 > 0 | At 194 to 214 s in `run`: the mission itself wakes the levies when `run` begins, 70 to 107 m from him, wherever he is. The opening in the house, `home`, is unheard 6 > 6 |
+| 01 | 6 > 6 | `home` unheard in every game. Loud at 194 to 214 s in `run`: the mission itself wakes the levies when `run` begins, 70 to 107 m from him, wherever he is |
 | 03 | 6 > 6 | `among` and `kitchen` unheard in every game. Loud at 533 to 609 s in `supper`, ducked at (2660, -32, -334): the mission wakes the man who finds him |
 | 04 | 6 > 6 | `Below` unheard in every game. Loud at 107 to 115 s in `The bowl`: round 1 begins. All six pairs are the same to the end |
 | 05 | 0 > 0 | `shore` unheard 6 > 6. In `coats` seeds 3, 4 and 6 are loud at 116 to 154 s at the pier (837, -34, -541), ducked: he puts the knife into the clerk's back, the clerk lives, gets up and he shoots. Seeds 1, 2 and 5 are never loud, but still stand in `coats` after 8 minutes. 8 minutes a game here, not 25 |
-| 06 | 0 > 0 | Loud at 131 to 284 s in `doors`, outside the pool, about (624, -36, 135), ducked in 4 of 6: the patrol with the falconer comes upon him from 7 to 28 m, before any shot |
-| 07 | 0 > 0 | Loud at 19 to 32 s in `rain` and `bed` at (472, -40, 150), walking: the mission sends the crossbowmen by itself. 8 minutes a game here, not 25 |
-| 08 | 0 > 0 | Loud at 5 to 6 s in `queue` at (102, -35, 267), walking: the ushers at the west door see him from 19 m |
+| 06 | 2 > 2 | Loud at 131 to 284 s in `doors`, outside the pool, about (624, -36, 135), ducked in 5 of 6. Seeds 1, 3, 4 and 6: the patrol with the falconer recognises him from 7 to 20 m, before any shot. Seeds 2 and 5: the patrol gets up without anybody having recognised him |
+| 07 | 6 > 6 | Loud at 19 to 32 s in `rain` and `bed` at (472, -40, 150), walking: the mission sends the crossbowmen by itself. 8 minutes a game here, not 25 |
+| 08 | 0 > 0 | Loud at 5 to 6 s in `queue` at (102, -35, 267), walking: the ushers at the west door recognise him from 19 m |
 | 10 | 2 > 2 | Seeds 2 and 3 get through `market` unheard, seeds 1 and 4 are unheard too but have not left it after 25 minutes. Seeds 5 and 6 are loud at 488 and 1337 s at its end (-212, -24, 696): the knife into the levy on the seat, who lives and gets up |
 | 11 | 6 > 6 | `load` unheard in every game. Loud at 111 to 477 s in `chase` at (-165, -26, 685): the mission sends the street after him |
-| 13 | 0 > 0 | Loud at 75 to 110 s in `rain` at (-515, 5, -2), ducked: the mission sends the men by itself, before any shot |
-| 14 | 0 > 0 | Loud at 33 to 39 s in `site` at (-788, -1, 270), ducked in 4 of 6: the men with the boards get up at 10 to 16 s, 53 to 60 m from him, by the mission and before any shot |
+| 13 | 6 > 6 | Loud at 75 to 110 s in `rain` at (-515, 5, -2), ducked: the mission sends the men by itself, before any shot |
+| 14 | 6 > 6 | Loud at 33 to 39 s in `site` at (-788, -1, 270), ducked in 4 of 6: the men with the boards get up at 10 to 16 s, 53 to 60 m from him, by the mission and before any shot |
+| 15 | 0 > 0 | `stable` unheard 6 > 6. Loud at 29 to 86 s in `ready`, between (-1114, 21, 52) and (-1133, 20, 45), walking in 5 of 6: the men at the desk, the smokers or those with the tack recognise him from 7 to 21 m, before any shot |
+| 16 | 6 > 6 | Loud at 64 to 66 s in `wall` at (-316, -7, 42), standing: the mission sends the assault |
 
-- Through unheard: to the first men whom the mission itself sends or wakes, without any man of the opening getting up because of him. In mission 12: without the bell.
-- In all twelve the first difference between a pair of games comes after it has become loud, never in the opening.
+- Left out: 02 and 09. They begin in a fight (02 at the wheel after 4 s, 09 with the climbers after 26 s).
+
+- Through unheard: nobody recognised or heard him until the mission itself sent or woke men, however early that is (07 after 19 s). In mission 12: without the bell.
+- In all 14 the first difference between a pair of games comes after it has become loud, never in the opening.
 - **What this player cannot show:** he never shoots before he is found out. So the openings hardly touch the repair. It works after shots, that is in the later acts.
 
 ### Found on the way: mission 14, the act `store`, takes much longer with the repair
@@ -34,7 +38,9 @@ Not an opening, but the same games. Seconds in `store`:
 
 - Without it 6 of 6 get through, with it 3 of 6. Where he hangs with it: about (-712, 11, 122), 34 m past the window he is to shoot (-713, 12, 156), fighting (seeds 2 and 4).
 - It is not a harder fight by the minute: men up within 30 m, arrows and health lost per minute are about the same or lower. It lasts longer, so he goes down more often: 0 to 1 times without, 3 to 5 with, in seeds 1, 2 and 4.
-- Not known yet whether that is the repair or chance, nor how much of it is this player, who is made for sneaking and not for fighting. Seeds 7 to 12 are next.
+- The same direction in mission 15, `duel` and `officers`. Seconds, without > with, seeds 1 to 6: `duel` 70 > 145, 54 > 178, 30 > 98, 81 > 179, 28 > 77, 89 > 73; `officers` 177 > 1041+, 147 > 878, 829 > 1191+, 977+ > 458, 156 > 837, 205 > 367 (+: not through when the time was up). In `duel` more men are up round him, 1.8 on average without and 3.9 with (seeds 1 to 3), and he goes down 1, 1, 0 times without and 3, 5, 2 with.
+- All other acts together show nothing: about as many get longer as shorter.
+- Not known yet whether that is the repair or chance, nor how much of it is this player, who is made for sneaking and not for fighting. Seeds 7 to 12 of both missions are being played to find out.
 <!-- /quiet -->
 
 ## The final walk, cloud/new-walk 558fd3ea, seeds 1 to 4
