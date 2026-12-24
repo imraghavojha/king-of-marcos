@@ -2,6 +2,22 @@
 
 World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
+## Occupation: set `occupied`
+
+| Place | x | y | z | Note |
+|---|---|---|---|---|
+| Great gun, breech | -759.96 | 11.9 | 31.87 | hangs in the hoist, aimed through the north window at Old Main |
+| Great gun, muzzle | -751.75 | 11.9 | 31.18 | the muzzle is 4 m over this point |
+| Shells | -761.57 | 11.9 | 34.53 |  |
+| Forge fire | -765.95 | 11.9 | 44.98 | sparks: furnace mouth and the glowing bar on the anvil at building 0.3, 18.2 |
+| Siege bolts at the lathes | -744.47 | 17.8 | 49.43 | sparks: the three lathes along the garden wall |
+| Powder in the clean room | -783.55 | 22.6 | 58.42 | kegs; no fire within 12 m |
+| Powder at the lift room | -771.61 | 11.9 | 55.83 | second store of kegs |
+| Plan of the attack | -803.61 | 17.8 | 64.39 | in front of the blackboards |
+| War table | -785.84 | 32.2 | 85.04 | over the forecourt |
+| Bolt thrower | -769.86 | 40.4 | 74.39 | highest deck |
+| Sleeping room | -771.42 | 32.2 | 56.89 |  |
+
 ## Doors to the outside
 
 | Place | x | y | z | Note |
@@ -78,6 +94,8 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Lift lobby | -774.4 | 17.8 | 71.83 |  |
 | Preparation room | -808.79 | 17.8 | 58.42 |  |
 | Link, entrance floor | -807.34 | 17.8 | 38.29 |  |
+| Joint with the twin, foot of the steps | -817.7 | 16.5 | 29.67 |  |
+| Joint with the twin, head of the ramp | -809.09 | 17.8 | 34.15 |  |
 | Common room | -823.29 | 17.8 | 40.45 |  |
 | Machine hall, street end | -742.78 | 17.8 | 46.28 |  |
 | Machine hall, welding end | -754.89 | 17.8 | 57.93 |  |
@@ -101,6 +119,8 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Gowning room | -776.59 | 22.6 | 64.5 |  |
 | Hall gallery | -783.3 | 22.6 | 74.55 |  |
 | Link, second floor | -807.34 | 22.6 | 38.29 |  |
+| Joint with the twin, foot of the steps | -817.7 | 21.3 | 29.67 |  |
+| Joint with the twin, head of the ramp | -809.09 | 22.6 | 34.15 |  |
 | North corridor, middle | -778.82 | 22.6 | 55.26 |  |
 | Yard side room 1 | -787.6 | 22.6 | 41.51 |  |
 | Yard side room 2 | -778.24 | 22.6 | 51.24 |  |
@@ -163,7 +183,7 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 `lights.json` lists every lamp. Switch power by circuit.
 
-`cleanroom` 6, `forge` 1, `front` 6, `hall` 5, `lasers` 4, `lecture` 6, `level1` 26, `level2` 21, `level3` 25, `level4` 23, `link` 12, `machine` 5, `stairs` 9, `works` 18, `yard` 6
+`cleanroom` 6, `forge` 2, `front` 6, `hall` 5, `lasers` 4, `lecture` 6, `level1` 26, `level2` 21, `level3` 25, `level4` 23, `link` 12, `machine` 5, `occupied` 5, `stairs` 9, `works` 18, `yard` 6
 
 ## What is sure and what is guessed
 
@@ -175,8 +195,35 @@ Sure, from the survey and the aerial photograph of August 2024 (`data/geo/ortho`
 Guessed: every room. The entrance floor lies one storey over the yard, so the works (forge, gun bay, testing laboratory, bolt store) are at yard level and open to it. The sunken court, the porch and the terrace beside the link are read from shadows. The outside stairs at Comanche Street and in the garden are there because the doors need them.
 
 ## How it is made
-- `python3 tools/city/heroes/landmark-roy/model.py` writes everything. `model.py` is structure, floors, stairs and walls; `roof.py`, `dress.py`, `outside.py`, `places.py` say what they are; `bearing.py` decides what each slab rests on.
+- `python3 tools/city/heroes/landmark-roy/model.py` writes everything. `model.py` is structure, floors, stairs and walls; `roof.py`, `plant.py` (what stands on the roofs, letters, lamps outside), `outside.py`, `places.py` say what they are; `dress.py` holds the pieces the rooms share, `works.py` the yard floor and the machine hall, `rooms.py` the hall, the lecture hall and the upper floors, `occupied.py` the set; `bearing.py` decides what each slab rests on.
 - `collapse.ts` shows what falls: one wall or column takes at most a few slabs with it, a row of columns on the entrance floor takes its strip down through every floor to the roof.
 - `walks.json` has the routes for `quad-kit/walk.ts`. Nine doors stand open, so all floors can be reached without breaking anything except the clean room.
-- The link ends exactly on the shared line with the western twin. Its end wall has a pair of glass doors on each floor, 2.2 m wide and 2.4 high, middle at building (-41.96, -7.0), floors at world y 17.8, 22.6, 27.4 and 32.2.
-- The name on the building differs from the real one by one letter, as the brief asks: MITTE becomes MITTA.
+- The link ends exactly on the shared line with the western twin, on the two openings the twin has there: 3.0 by 3.0 m, building y -10 to -7, without doors, floors at world y 16.50 and 21.30. Our floors are 1.3 m higher. Seven steps take that up, 4.4 m wide, and beside them a ramp of 1.55 m by 7.85 m (about 1 in 6) along the well. Between the two stands a concrete wall 1 m over our floor: cover against the twin, as the edge of the steps is cover the other way. On the second floor the low landing goes on past the ramp to the north glass, over the well. The two upper storeys have windows and no doors: the third looks into a window of the twin that sits exactly opposite (2.6 m wide, y 27.25 to 28.80, so it lies low over our floor), the fourth looks out over the twin's roof.
+- Near about 37,800 triangles, inside about 119,500 (limit 120,000), far 90, glass 426. Both are well under Ingram. Whoever adds something inside has to take something else away.
+- `clear` panes: the four entrance fields and the link have frames and no drawn pane, as in Ingram.
+- The name on the building differs from the real one by one letter: MITTE becomes MITTA, on both buildings.
+
+## The floors at a glance
+| Floor | What it is | How one knows it |
+|---|---|---|
+| Yard | forge, gun bay, testing laboratory, curing room, stores | grey concrete, yellow band and yellow lines |
+| Entrance | hall with the pendulum, lecture hall, teaching laboratories, machine hall | pale stone, brown plates |
+| Second | printers, clean room, measuring, electron microscope | white with a yellow band; the clean room glows yellow through its windows |
+| Third | lasers, dark laboratory, optics, room for sound, low temperature | dark blue walls, black ceilings, cold white lamps |
+| Fourth | seminars, reading room, offices, room over the forecourt | green carpet and brown wood |
+
+## The pendulum
+`pendulum.wire` hangs from the slab of the fourth floor, `pendulum.bob` from the wire. Shoot the wire and the bob falls into the ring. It does not swing by itself: a panel cannot move. The wire turns about building (21.8, -21.8, 16.3); its length gives a period of about 7.2 s, and the ring leaves 1.8 m of swing to each side. One turn of its plane would take 48 hours at this latitude, which is what the board says.
+
+## The set `occupied`
+Everything the army brought, 53 panels; without it the building is a university again. Nothing permanent rests on it.
+- **The great gun** (`gun.carriage`, `gun.barrel`): only here. Cast in the forge next door, 5.4 m long, it hangs in the chain hoist of the crane over its carriage and looks at 24 degrees through the big north window at Old Main (world direction from the gun bay to the hill). Shells, rammers, a table of ranges and a drawing of the shot are round it. The window still has its glass: the first shot takes it out.
+- Forge: a glowing bar on the anvil, iron in the crucible, castings. Lathes: siege bolts between the centres, finished ones stacked. Clean room: powder in kegs with copper hoops, sieve and board, and no fire anywhere near. More powder beside the lift room on the yard floor.
+- Hall: two banners, pikes and shields. Lecture hall: the plan of attack in front of the blackboards. Fourth floor: flags on the model of the hill, beds. Common room: a fire and a table.
+- Outside: a banner on the tall blank block, fires, plates and flags on the forecourt, a bolt thrower on the highest deck.
+
+## Light circuits
+`level1` to `level4` are the floors, `works` the yard floor, `machine` the machine hall, `hall` and `lecture` those two rooms, `cleanroom` the yellow light, `lasers` the glow of beams and plasma, `link`, `stairs`, `front` and `yard` the lamps outside. `forge` is the fire of furnace and crucible, `occupied` the fire baskets: switch it off together with the set. For the fight, `works` and `machine` off with `forge` and `occupied` on leaves orange below, and `level3` and `lasers` cold white above.
+
+## Sources
+Outline and heights from the project's own survey and aerial photograph. Everything else is made for this project; the formulas are common physics. No outside models, pictures or fonts.

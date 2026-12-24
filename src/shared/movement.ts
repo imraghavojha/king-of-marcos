@@ -178,6 +178,7 @@ export function stepMovement(
     if (state.draggedBy === undefined) delete p.draggedBy;
     if (state.floored === undefined) delete p.floored;
     if (state.crush === undefined) delete p.crush;
+    if (state.swept === undefined) delete p.swept;
     if (state.hooked === undefined) delete p.hooked;
     if (state.holding === undefined) delete p.holding;
     if (state.arming === undefined) delete p.arming;
@@ -502,7 +503,7 @@ export function stepMovement(
   }
   // Split axes let the capsule slide along a wall without catching door jambs.
   for (let axis = 0; axis <= 2; axis += 2) {
-    const delta = (v[axis] + (axis === 2 ? drift : 0)) * dt;
+    const delta = (v[axis] + (axis === 2 ? drift : 0) + (p.swept ? p.swept[axis >> 1] : 0)) * dt;
     const nx = pos[0] + (axis === 0 ? delta : 0),
       nz = pos[2] + (axis === 2 ? delta : 0);
     const floor = support(world, nx, nz, y + 0.39);

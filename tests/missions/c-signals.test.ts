@@ -5,19 +5,22 @@ import { CAMPAIGN, loadMission } from '../../content/missions/index.ts';
 
 const root = new URL('../../content/missions/', import.meta.url);
 const sheet = readFileSync(new URL('SIGNALS.md', root), 'utf8');
-for (const id of CAMPAIGN.slice(10, 15))
+for (const id of CAMPAIGN)
   test(id + ' staging cues have a description', async () => {
-    const section = sheet.split('## ' + (id.startsWith('16') ? id : id.slice(0, 2)) + ' · ')[1]?.split('\n## ')[0];
-    assert.ok(section);
+    const section = sheet.split('## ' + (id.startsWith('16') ? id : id.slice(0, 2)) + ' ·')[1]?.split('\n## ')[0];
+    assert.ok(section, 'SIGNALS.md has no section for ' + id);
     const keys = new Set([...section.matchAll(/^\| ([^|]+) \| .+ \|$/gm)].map((m) => m[1]));
     const m = await loadMission(id);
-    for (const p of m.props ?? []) assert.ok(keys.has(p.id), p.id);
-    for (const o of m.objectives) for (const phase of o.phases ?? []) assert.ok(keys.has(phase.id), phase.id);
+    // `gate/n` stands for gate/1, gate/2 and so on.
+    const missing = new Set<string>(),
+      need = (key: string) => keys.has(key) || keys.has(key.replace(/\d+$/, 'n')) || missing.add(key);
+    for (const p of m.props ?? []) need(p.id);
+    for (const o of m.objectives) for (const phase of o.phases ?? []) need(phase.id);
     const dir = new URL(id + '/', root);
     for (const file of readdirSync(dir).filter((f) => f.endsWith('.ts'))) {
       const source = readFileSync(new URL(file, dir), 'utf8');
-      for (const [, key] of source.matchAll(/signal:\s*['"]([^'"]+)['"]/g)) {
-        if (!key.endsWith('/') && !key.endsWith('-')) assert.ok(keys.has(key), key);
-      }
+      // A name that is put together while the game runs ('play/beat' + n) cannot be read here.
+      for (const [, , key] of source.matchAll(/(signal:\s*|\bcue\()['"]([^'"]+)['"](?!\s*\+)/g)) need(key);
     }
+    assert.deepEqual([...missing], [], 'no line in SIGNALS.md');
   });

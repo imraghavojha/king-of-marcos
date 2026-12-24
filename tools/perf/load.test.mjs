@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { Stepper } from '../../src/client/core/predict.ts';
 import { nextUpload, releaseBytes } from '../../src/client/core/bytes.ts';
@@ -93,7 +93,7 @@ test('shared ground and tiles decode identically, with independent flood state',
   assert.deepEqual(loadCityTile(buffer(tile,true)).buildings,loadCityTile(buffer(tile)).buildings);
 });
 
-test('first-view texture chains and every sound resolve to the exact original bytes', () => {
+test('first-view texture chains and every sound resolve to the exact original bytes', { skip: existsSync(dist+'/packs/manifest.json') ? false : dist+' is not here, it stays on the Mac' }, () => {
   const m=JSON.parse(readFileSync(dist+'/packs/manifest.json'));
   function packed(path){
     const f=m.files[path], block=readFileSync(dist+'/packs/'+m.shards[f.s].id+'.pack').subarray(f.o,f.o+f.n);

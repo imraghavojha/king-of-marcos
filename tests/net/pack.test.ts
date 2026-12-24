@@ -9,9 +9,11 @@ import { PLACES } from '../../content/missions/explore.ts';
 import { assign, loadRules, pack } from '../../tools/pack/pack.ts';
 import { makeZip } from '../../tools/pack/zip.ts';
 
-const work = await mkdtemp(join(tmpdir(), 'kom-pack-')), built = join(work, 'built'), dist = join(work, 'dist');
+const work = await mkdtemp(join(tmpdir(), 'kom-pack-'));
 after(() => rm(work, { recursive: true, force: true }));
-const file = async (path: string, size: number, seed: number) => {
+/** Every test has folders of its own, so that none of them needs what another one left behind. */
+const folders = (name: string) => ({ built: join(work, name, 'built'), dist: join(work, name, 'dist') });
+const file = async (built: string, path: string, size: number, seed: number) => {
   const data = Buffer.alloc(size);
   for (let i = 0, x = seed; i < size; i += 4) { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; data.writeInt32LE(x, i); }
   await mkdir(join(built, path, '..'), { recursive: true });
@@ -29,14 +31,14 @@ test('files go to the right pack and tier', async () => {
 });
 
 test('one changed or added file leaves nearly every pack alone, and the zip opens', async () => {
+  const { built, dist } = folders('many');
   await mkdir(dist, { recursive: true });
   await writeFile(join(dist, 'index.html'), '<title>x</title>');
-  for (let i = 0; i < 80; i++) await file(`city/${i}.bin`, 1 << 20, i + 1);
+  for (let i = 0; i < 80; i++) await file(built, `city/${i}.bin`, 1 << 20, i + 1);
   const run = () => pack({ built, dist, rules: none, log: () => {} });
-  const first = await run(), same = await run();
-  assert.equal(first.build, same.build, 'the same input gives the same build');
-  await file('city/40.bin', 1 << 20, 999);
-  await file('city/40a.bin', 1 << 20, 998);
+  const first = await run();
+  await file(built, 'city/40.bin', 1 << 20, 999);
+  await file(built, 'city/40a.bin', 1 << 20, 998);
   const next = await run(), old = new Set(first.shards.map((s) => s.id)), fresh = next.shards.filter((s) => !old.has(s.id));
   assert.ok(fresh.length <= 3, `${fresh.length} of ${next.shards.length} packs changed`);
   const entry = next.files['city/40.bin'], shard = await readFile(join(dist, 'packs', `${next.shards[entry.s].id}.pack`));
@@ -50,10 +52,12 @@ test('one changed or added file leaves nearly every pack alone, and the zip open
 });
 
 test('a place names what it needs, stores nothing twice and refuses to be incomplete', async () => {
-  for (const id of [1, 2, 3, 4]) await file(`city/tile-${id}.bin`, 3 << 20, id + 50);
+  const { built, dist } = folders('place');
+  for (const id of [1, 2, 3, 4]) await file(built, `city/tile-${id}.bin`, 3 << 20, id + 50);
   const run = (paths: string[]) => pack({ built, dist, rules: none, log: () => {}, places: [{ place: 'explore-hill', paths }] });
   const plain = await pack({ built, dist, rules: none, log: () => {} }), m = await run(['city/tile-1.bin', 'city/tile-3.bin']);
   assert.deepEqual(m.shards, plain.shards, 'the same files on the server');
+  assert.equal((await pack({ built, dist, rules: none, log: () => {} })).build, plain.build, 'the same input gives the same build');
   const wanted = shardsFor(m, 'low', 'place-explore-hill');
   assert.deepEqual(new Set(wanted), new Set([m.files['city/tile-1.bin'].s, m.files['city/tile-3.bin'].s]));
   assert.deepEqual(new Set(shardsFor(m, 'low')), new Set(shardsFor(plain, 'low')));

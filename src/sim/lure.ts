@@ -43,7 +43,7 @@ function unaware(g: Game, i: number) {
     b = a.view,
     pose = b.pose[i];
   if (!a.hp[i] || b.engine[i] || a.boss[i] || a.deck[i] || a.diver[i] === 2 || b.flags[i] & 8 || b.unit[i] === U.dog) return false;
-  if (a.startle[i] || a.flinch[i] || pose === SPECTATOR || pose === FLEEING) return false;
+  if (a.herd[i] || a.startle[i] || a.flinch[i] || pose === SPECTATOR || pose === FLEEING) return false;
   return pose > 0 || a.passive[i] > 0;
 }
 
