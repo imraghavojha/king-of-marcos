@@ -155,11 +155,32 @@ def _area(a, b, c):
     return (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])
 
 
+def _doors(b):
+    """Tells the client where the ways are and through which door a flat is seen, see arba-props/see.mjs."""
+    if not getattr(b, "hall_frames", None):
+        return None
+    from ways import spaces
+    area, oy = {w: [round(v, 2) for v in box] for w, box in spaces(b).items()}, b.info["origin"][1]
+    for cell, r in b.prop_rooms.items():
+        name = cell.split()
+        if name[0] == "corridor":
+            r["way"] = name[2]
+        elif name[0] == "stairs":
+            r["way"] = "stairs" + name[1].split(".")[0]
+        elif "flat" in r and "bounds" in r:
+            x0, y0, x1, y1 = r["bounds"]
+            for (s, side, _), (x, y) in b.doors.items():
+                if abs(oy + s * 3.25 - r["floor"]) < 0.5 and x0 - 0.3 < x < x1 + 0.3 and y0 - 0.3 < y < y1 + 0.3 and min(abs(x - x0), abs(x - x1), abs(y - y0), abs(y - y1)) < 0.3:
+                    r["door"], r["way"] = [round(x, 2), round(y, 2)], {-1: "n", 1: "s"}.get(side, side)
+    return area
+
+
 def write(b, ids):
     import json
     if not getattr(b, "props", None):
         return
     paint(b)
+    ways = _doors(b)
     rows = [p[:9] + [ids[p[9]]] + p[10:] for p in b.props]
-    (b.folder / "props.json").write_text(json.dumps(dict(slug=b.info["slug"], panels=len(ids), origin=b.info["origin"], yaw=b.info["yaw"], outline=[round(v, 2) for v in (min(p[0] for p in b.ring), min(p[1] for p in b.ring), max(p[0] for p in b.ring), max(p[1] for p in b.ring))], top=round(b.levels * 3.25, 2), **({} if getattr(b, "halls", None) else {"court": False}), rooms=b.prop_rooms, props=rows), separators=(",", ":")) + "\n")
+    (b.folder / "props.json").write_text(json.dumps(dict(slug=b.info["slug"], panels=len(ids), origin=b.info["origin"], yaw=b.info["yaw"], outline=[round(v, 2) for v in (min(p[0] for p in b.ring), min(p[1] for p in b.ring), max(p[0] for p in b.ring), max(p[1] for p in b.ring))], top=round(b.levels * 3.25, 2), **({} if getattr(b, "halls", None) else {"court": False}), **({"ways": ways} if ways else {}), rooms=b.prop_rooms, props=rows), separators=(",", ":")) + "\n")
     print(f"{len(rows)} props of {len({p[0] for p in rows})} kinds")

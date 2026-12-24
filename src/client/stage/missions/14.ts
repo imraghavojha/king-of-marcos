@@ -31,6 +31,13 @@ export const officeHours: Score = (f) => {
       if (s > 0 && snapped) { const q = f.age('crane/rope') - 0.4, swing = 0.9 * Math.exp(-Math.max(0, q) * 0.16) * Math.sin(w * 2.1); for (let i = 0; i < 2; i++) f.put('rope+' + i, 'wireRope', f.at(under, 0.3 + Math.sin(swing) * i * 6, -0.7 - Math.cos(swing) * i * 6, 0, a), { yaw: a, roll: swing * (1 + i * 0.3), far: 260 }); continue; }
       for (let i = 0; i < n; i++) f.put('rope' + s + i, 'wireRope', f.at(under, s * (snapped ? 0.12 : 0.28) * (1 - i / n * 0.6), -0.7 - i * step, 0, a), { size: step / 6, far: 260 });
     }
+    // The torn rope comes down over the load: twice across the deck at the height of their heads, and then it hangs over the rail.
+    const lash = f.age('crane/rope') - 0.3;
+    if (lash > 0 && f.is('site')) {
+      const turn = a + (lash < 2.6 ? 5.2 * Math.sin(lash * 2.7) * Math.exp(-lash * 0.55) : 0.35), drop = lash < 2.6 ? 1.15 + 0.7 * Math.abs(Math.sin(lash * 4.1)) * Math.exp(-lash * 0.7) : 0.4;
+      for (let i = 0; i < 5; i++) { const out = 0.35 + i * 0.62, y = 4.6 - (4.6 - drop) * Math.min(1, i / 2.4) - (lash > 2.6 ? i * 0.35 : 0); f.put('lash' + i, 'wireRope', f.at(loadAt(t, seat(0, 0)), Math.cos(turn - a) * out, y, Math.sin(turn - a) * out, a), { size: 0.13, yaw: turn, roll: i < 2 ? 0.25 : 1.35, far: 90 }); }
+      if (lash < 0.5) f.light('lashSpark', [hook[0], hook[1], hook[2]], 26000 * (1 - lash * 2), 15, 0xfff0c8, 200);
+    }
     const blink = f.t % 1.6 < 0.8;
     f.light('craneTop', [MAST[0], JIB + 7.4, MAST[2]], blink ? 5200 : 0, 14, 0xff3a26, far); f.light('craneTip', f.at(top, -74, 0.6, 0, a), blink ? 0 : 4200, 12, 0xff3a26, far);
     if (f.is('site')) {
@@ -77,7 +84,7 @@ export const officeHours: Score = (f) => {
   } else f.put('shopGun', 'shopGun', [PROOF[0], top, PROOF[2]], { yaw: 2.5 });
   if (talk) {
     // One lamp over the table where they stand, and a small one that makes the gun shine.
-    f.light('talkLamp', [-651.45, -2.85, 223.45], 2600, 5, 0xffd2a0); if (!f.has('bench/laid')) f.light('proofLamp', [PROOF[0], top + 0.75, PROOF[2]], 170, 2.6, 0xfff0d8);
+    f.light('talkLamp', [-651.45, -2.85, 223.45], 3200, 5, 0xffd2a0); if (!f.has('bench/laid')) f.light('proofLamp', [PROOF[0], top + 0.75, PROOF[2]], 170, 2.6, 0xfff0d8);
   }
   if (f.active('chain')) { f.light('benchLamp', f.at(bench, 0.2, 1.5, 0.2), 900, 5, 0xfff0d8); f.put('chainEnd', 'chain', [-650.4, -4.95, 219.9], { pitch: 1.4, yaw: 0.6 }); }
   if (f.active('printers')) for (let i = 0; i < 3; i++) { const at: Vec3 = [-645.6 + i * 0.62, -4.1, 218.7 + i * 0.58]; f.put('printer' + i, 'printer', at, { yaw: 0.72 }); f.light('print' + i, f.at(at, 0, 0.3, -0.35), 130 + 60 * Math.sin(w * 3 + i * 2), 3, 0xbfe0ff); }

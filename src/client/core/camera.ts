@@ -60,6 +60,16 @@ export class ChaseCamera {
 
   /** What the moment is about, in the world. The view leans towards it while the player neither aims nor looks around. */
   guide: { at: Vec3; pull: number; wider: number; back: number } | null = null;
+  /** The way up from a floor that tips under him, or null. The picture leans with it, slowly, by a quarter of it and never more than 4 degrees. */
+  slope: Vec3 | null = null;
+  private slant = 0;
+  private slantTo = 1;
+  private tips(dt: number) {
+    const n = this.slope, tilt = n && !calm.matches ? Math.asin(Math.min(1, Math.hypot(n[0], n[2]))) : 0, side = n && tilt > 0.01 ? (n[0] * Math.cos(this.yaw) - n[2] * Math.sin(this.yaw)) / Math.sin(tilt) : 0;
+    // Looking straight up or down the slope it leans on to the side it leant to before, a little less.
+    if (Math.abs(side) > 0.3) this.slantTo = side > 0 ? -1 : 1;
+    this.slant = ease(this.slant, this.slantTo * Math.min(0.07, tilt * 0.26) * Math.max(0.6, Math.abs(side)), 1.1, dt);
+  }
   private idle = 0;
   private dip = 0;
   private lean = 0;
@@ -183,7 +193,8 @@ export class ChaseCamera {
     if (world?.under) this.position[1] += this.dip = ease(this.dip, driving ? 0 : lensDip(world, base, this.position), 12, dt);
 
     camera.position.fromArray(this.position);
-    camera.rotation.set(pitch, yaw, cant * punch, 'YXZ');
+    this.tips(dt);
+    camera.rotation.set(pitch, yaw, cant * punch + this.slant * (driving ? 0 : 1), 'YXZ');
     const scope = SCOPED[player.weapon] ?? 0.72;
     const fov = settings.fov * (1 + (scope - 1) * z) + 3 * this.pace + this.wider * (1 - z) + (driving ? Math.min(8, speed * 0.3) : 0);
     if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }

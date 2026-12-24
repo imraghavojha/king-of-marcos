@@ -33,24 +33,24 @@ export const lastMile: Score = (f) => {
     const yaw = heading(truck.rotation), back = (x: number, y: number, z: number) => on(f, truck, x, y, z);
     if (truck.health > 0) {
       const knock = f.age('trunk/knock'), beat = knock >= 0 && !out && knock % 1.4 < 0.5 ? Math.abs(Math.sin(knock * 21)) : 0, open = f.age('trunk/opens'), lid = open >= 0 ? clamp(open / 0.4) * (1 - clamp((open - 2.6) / 0.5)) : beat * 0.05;
-      f.put('hamper', 'hamper', back(0, 0.74 + beat * 0.012, 1.1), { yaw });
-      f.put('lid', 'hamperLid', back(0, 1.35 + beat * 0.02, 0.79), { yaw, pitch: -lid * 1.9 });
-      for (let n = 1; n <= 4; n++) if (!f.has(`cask/${n}/gone`) && !(n === casks(f) + 1 && f.recent('crew/lifts', 0.8))) f.put('cask' + n, 'cask', back(n % 2 ? -0.62 : 0.62, 0.74, n > 2 ? 2.05 : 1.45), { yaw: yaw + n, size: 0.8 });
+      f.put('hamper', 'wickerHamper', back(0, 0.74 + beat * 0.012, 1.1), { yaw });
+      f.put('lid', 'wickerLid', back(0, 1.35 + beat * 0.02, 0.79), { yaw, pitch: -lid * 1.9 });
+      for (let n = 1; n <= 4; n++) if (!f.has(`cask/${n}/gone`) && !(n === casks(f) + 1 && f.recent('crew/lifts', 0.8))) f.put('cask' + n, 'oakCask', back(n % 2 ? -0.62 : 0.62, 0.74, n > 2 ? 2.05 : 1.45), { yaw: yaw + n, size: 0.8 });
     }
     // Over his head, and then where you are, or were.
     const lift = f.age('crew/lifts'), n = casks(f);
-    if (lift >= 0 && lift < 0.8 && n < 4) f.put('thrown', 'cask', back(0.1, 1.9 + 1.1 * Math.sin(clamp(lift / 0.45) * 1.57), 1.6), { yaw: yaw + lift * 3, size: 0.8 });
+    if (lift >= 0 && lift < 0.8 && n < 4) f.put('thrown', 'oakCask', back(0.1, 1.9 + 1.1 * Math.sin(clamp(lift / 0.45) * 1.57), 1.6), { yaw: yaw + lift * 3, size: 0.8 });
     const gone = Math.min(...[f.age('crew/hits'), f.age('crew/misses')].filter((a) => a >= 0).concat(99));
     if (gone < 1.2) {
       const from = back(0.1, 2.6, 2.4), to = back(0, 0.2, 9 + gone * 9), u = clamp(gone / 0.45), p = mix(from, to, u);
-      f.put('thrown', 'cask', [p[0], p[1] + Math.sin(u * 3.14) * 1.1, p[2]], { yaw, pitch: gone * 9, roll: 1.57, size: 0.8 });
+      f.put('thrown', 'oakCask', [p[0], p[1] + Math.sin(u * 3.14) * 1.1, p[2]], { yaw, pitch: gone * 9, roll: 1.57, size: 0.8 });
       if (u === 1) f.put('burst', 'dust', to, { size: 1.6 * clamp((1.2 - gone) * 2) });
     }
   }
 
   // Mrs. Ybarra and the cooler. She does not let go of it.
-  if (!f.has('cooler/up')) f.put('cold', 'cooler', 'cooler', { ground: true });
-  else if (!out && truck) f.put('cold', 'cooler', on(f, truck, 0.56, 0.74, 0.75), { yaw: heading(truck.rotation) + 1.57 });
+  if (!f.has('cooler/up')) f.put('cold', 'iceChest', 'cooler', { ground: true });
+  else if (!out && truck) f.put('cold', 'iceChest', on(f, truck, 0.56, 0.74, 0.75), { yaw: heading(truck.rotation) + 1.57 });
   if (out && guest && !f.s.people?.some((p) => p.id === 'ybarra')) {
     let rider = -1, near = 2.2;
     for (let i = 0; i < soldiers.count; i++) {
@@ -64,13 +64,13 @@ export const lastMile: Score = (f) => {
       // Across his saddle, and not quietly.
       const yaw = soldiers.yaw[rider], at: Vec3 = [soldiers.x[rider], soldiers.y[rider], soldiers.z[rider]];
       f.actor('ybarra/taken', 'shawl', f.at(at, 0.05, 0.95, -0.55, yaw), 'sit', yaw + 1.3, { roll: 0.14 * Math.sin(f.t * 9) });
-      f.put('cold', 'cooler', f.at(at, -0.32, 1.35, -0.62, yaw), { yaw, size: 0.8 });
+      f.put('cold', 'iceChest', f.at(at, -0.32, 1.35, -0.62, yaw), { yaw, size: 0.8 });
     } else if (car) {
       const yaw = heading(car.rotation), open = car.kind === 'pickup', up = 0.55 * (1 - clamp((f.age('trunk/opens') - 0.3) / 1.6)), seat = open ? on(f, car, 0, 0.95 - (f.recent('trunk/opens', 2) ? up : 0), 1.1) : on(f, car, 0.42, 0.32, 0.62);
       f.actor('ybarra', 'shawl', seat, 'sit', open ? yaw + Math.PI : yaw);
-      if (open) f.put('cold', 'cooler', on(f, car, 0, 1.5, 1.48), { yaw, size: 0.8 });
+      if (open) f.put('cold', 'iceChest', on(f, car, 0, 1.5, 1.48), { yaw, size: 0.8 });
     }
-  } else if (out && guest) f.put('cold', 'cooler', f.at(guest.position, 0.35, 0, 0.1), { ground: true, size: 0.8 });
+  } else if (out && guest) f.put('cold', 'iceChest', f.at(guest.position, 0.35, 0, 0.1), { ground: true, size: 0.8 });
 
   // Wagons. The planks you break are the engine's, what makes a wagon of them is ours.
   const out11 = Math.atan2(OUT[0], OUT[1]);

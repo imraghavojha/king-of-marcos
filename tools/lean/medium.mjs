@@ -1,9 +1,9 @@
 // Which renderer should Medium get: the lean one with a larger picture, or the full one on Medium? The same frozen moments of the same fight at the size of a
 // 13-inch MacBook Air (1280 by 800, two pixels a point), on this Mac. An Air's chip has about a quarter of the cores of an M1 Max: multiply by three to four.
 // node tools/lean/medium.mjs --url http://127.0.0.1:8143/ --lean http://127.0.0.1:8145/ --pilot refs/perf/pass10/pilot.js --out refs/perf/pass10/medium [--acts truck,drive] [--at 10,20]
-import { mkdirSync, readFileSync } from 'node:fs'; import { chromium } from 'playwright'; import { arguments_, takeTurn } from '../bench/page.mjs';
+import { execFileSync } from 'node:child_process'; import { mkdirSync, readFileSync } from 'node:fs'; import { chromium } from 'playwright'; import { arguments_, takeTurn } from '../bench/page.mjs';
 const args = arguments_(), out = args.out, at = String(args.at ?? '10,20').split(',').map(Number), sizes = { '1600x1000': 1.6e6, '2048x1280': 2048 * 1280, '2560x1600': 2560 * 1600 }; mkdirSync(out, { recursive: true });
-const leave = await takeTurn('timing'); let browser; const mid = (l) => [...l].sort((a, b) => a - b)[l.length >> 1] ?? 0;
+const leave = await takeTurn('timing'); const cores = () => execFileSync('/usr/sbin/sysctl', ['-n', 'kern.sched_recommended_cores'], { encoding: 'utf8' }).trim(); console.log('cores at the start', cores(), '(1023 is all of them)'); let browser; const mid = (l) => [...l].sort((a, b) => a - b)[l.length >> 1] ?? 0;
 try {
   browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--mute-audio'] });
   for (const act of String(args.acts ?? 'truck,drive').split(',')) for (const kind of ['lean', 'medium']) {
@@ -23,4 +23,4 @@ try {
       }
     } catch (e) { console.log('FAILED', act, kind, String(e).slice(0, 300)); } finally { await page.context().close(); }
   }
-} finally { await browser?.close(); await leave(); }
+} finally { await browser?.close(); console.log('cores at the end', cores()); await leave(); }

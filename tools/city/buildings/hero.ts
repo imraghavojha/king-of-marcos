@@ -3,7 +3,7 @@
 //   node --experimental-strip-types tools/city/buildings/hero.ts build [slug ...]
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { NodeIO, type Material, type Node } from '@gltf-transform/core';
 import { MeshoptSimplifier } from 'meshoptimizer';
@@ -20,6 +20,8 @@ import { furnitureFor } from './furniture.ts';
 import { inferSupports } from './support.ts';
 import { dressSides, type Row } from './sides.ts';
 import { hash, random } from './style.ts';
+// @ts-expect-error the plant tools are plain JavaScript
+import { goes, replacement } from '../../models/vegetation/lumps.mjs';
 import { addPart } from '../../../src/client/world/buildings/parts.ts';
 import { PARTS, SKINS, skinOf, type Part } from '../../../src/client/world/buildings/look.ts';
 import type { Context } from '../../../src/client/world/buildings/facade.ts';
@@ -138,22 +140,39 @@ function readPanel(node: Node, props: Props, info: HeroInfo): Panel {
   });
 }
 
+type PlantBoxes = [node: string, ...number[]][];
+/**
+ * Bushes that a model makes out of big flat faces, and the real plants that stand there instead. The plants go to facets.json beside the model;
+ * planted.mjs puts them into the town at the end of the build. `panelOf` tells with which panel a plant goes when that breaks.
+ */
+async function plantsOf(slug: string, panelOf: Map<string, number>): Promise<PlantBoxes> {
+  const { boxes, rows } = replacement(slug) as { boxes: PlantBoxes; rows: (string | number)[][] }, file = `${HEROES}${slug}/facets.json`;
+  const text = rows.length ? `[\n${rows.map((r) => JSON.stringify([...r.slice(0, 9), panelOf.get(r[9] as string) ?? -1])).join(',\n')}\n]\n` : '', old = existsSync(file) ? await readFile(file, 'utf8') : '';
+  if (text !== old) { if (text) await writeFile(file, text); else await rm(file, { force: true }); }
+  return boxes;
+}
+
 /** Adds a node's triangles in world axes relative to the hero's origin, with textures at true size. */
-function addMesh(node: Node, info: HeroInfo, sinks: { solid: MeshSink; glass: MeshSink }, seed: number) {
+function addMesh(node: Node, info: HeroInfo, sinks: { solid: MeshSink; glass: MeshSink }, seed: number, plants: PlantBoxes = []) {
   const m = node.getWorldMatrix(), turn = new Frame([0, 0, 0], info.yaw);
   for (const prim of node.getMesh()?.listPrimitives() ?? []) {
     const { look, glass } = parseMaterial(prim.getMaterial(), seed), sink = glass ? sinks.glass : sinks.solid;
     const position = prim.getAttribute('POSITION')!, normal = prim.getAttribute('NORMAL')!, index = prim.getIndices();
-    const made: number[] = [], p = [0, 0, 0], n = [0, 0, 0];
+    const made: number[] = [], raw: number[] = [], p = [0, 0, 0], n = [0, 0, 0], colour = prim.getMaterial()?.getName() ?? '', here = plants.filter((b) => b[0] === node.getName());
     for (let i = 0; i < position.getCount(); i++) {
       position.getElement(i, p); normal.getElement(i, n);
       const [ax, ay, az] = n.map(Math.abs);
       const [u, v] = ay > ax && ay > az ? [p[0], -p[2]] : az >= ax ? [p[0] * -Math.sign(n[2] || 1), p[1]] : [p[2] * -Math.sign(n[0]), p[1]];
       const apply = (a: number[], w: number): Vec3 => turn.point(m[0] * a[0] + m[4] * a[1] + m[8] * a[2] + m[12] * w, m[1] * a[0] + m[5] * a[1] + m[9] * a[2] + m[13] * w, m[2] * a[0] + m[6] * a[1] + m[10] * a[2] + m[14] * w);
+      if (here.length) for (let k = 0; k < 3; k++) raw.push(m[k] * p[0] + m[4 + k] * p[1] + m[8 + k] * p[2] + m[12 + k]);
       made.push(sink.vertex(apply(p, 1), apply(n, 0), 128 + u, 128 + v, look));
     }
-    const count = index ? index.getCount() : position.getCount(), get = (i: number) => made[index ? index.getScalar(i) : i];
-    for (let i = 0; i < count; i += 3) sink.triangle(get(i), get(i + 1), get(i + 2));
+    const count = index ? index.getCount() : position.getCount(), corner = (i: number) => (index ? index.getScalar(i) : i), middle = (i: number, k: number) => (raw[corner(i) * 3 + k] + raw[corner(i + 1) * 3 + k] + raw[corner(i + 2) * 3 + k]) / 3;
+    for (let i = 0; i < count; i += 3) {
+      // A bush out of big facets goes; a real one of its size stands there instead (tools/models/vegetation/lumps.mjs).
+      if (here.length && goes(here, node.getName(), colour, middle(i, 0), middle(i, 1), middle(i, 2))) continue;
+      sink.triangle(made[corner(i)], made[corner(i + 1)], made[corner(i + 2)]);
+    }
   }
 }
 
@@ -275,12 +294,13 @@ export async function buildHero(slug: string, id: number): Promise<BuiltHero> {
         f.node.setExtras({...f.props,set:'monks'});
     }
   }
+  const grown = await plantsOf(slug, new Map(found.flatMap((f, i) => f.parts.map((q) => [q.node.getName(), i] as const))));
   const solid = { solid: new MeshSink(), glass: new MeshSink() }, inner = { solid: new MeshSink(), glass: solid.glass };
   const bare = overrides.heroSides.some((s) => slug.startsWith(s)) ? bareWalls(slug, info, panels, found) : null;
   found.forEach((f, i) => {
     solid.solid.panel(i); solid.glass.panel(i); inner.solid.panel(i);
     for (const part of bare?.parts.get(i) ?? []) addPart(solid.solid, solid.glass, new Frame([panels[i].center[0] - info.origin[0], panels[i].center[1] - info.origin[1], panels[i].center[2] - info.origin[2]], panels[i].yaw), panels[i], part, bare!.context, 0);
-    for (const part of f.parts) addMesh(part.node, info, part.inside ? inner : solid, i);
+    for (const part of f.parts) addMesh(part.node, info, part.inside ? inner : solid, i, grown);
   });
   const near = sortBySize(solid.solid.finish(panels.length), 0.28), distant = { solid: new MeshSink(), glass: new MeshSink() };
   for (const node of far) addMesh(node, info, distant, 0);

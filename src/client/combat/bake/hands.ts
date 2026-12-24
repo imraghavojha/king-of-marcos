@@ -28,15 +28,18 @@ if (patch) {
     return { format: 'module', source: stripTypeScriptTypes(text), shortCircuit: true };
   } });
 }
+// `--gait`: the recorded takes of ?gait=2, and the gun hanging beside the leg after three quiet seconds.
+if (has('gait')) (globalThis as any).location = { search: '?gait=2', href: 'http://localhost/?gait=2' };
 Object.assign(globalThis, { self: globalThis }); (globalThis as any).localStorage ??= { getItem: () => null, setItem() {} };
 const T = await import('three/webgpu'), { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js'), { MeshoptDecoder } = await import('three/examples/jsm/libs/meshopt_decoder.module.js');
-const { Animator } = await import('../../characters/players/animator.ts'), skeleton = await import('../../characters/players/skeleton.ts'), { grips, BONES } = await import('../../characters/players/data.ts');
+const { Animator } = await import('../../characters/players/animator.ts'), skeleton = await import('../../characters/players/skeleton.ts'), { grips, B: BONE, BONES } = await import('../../characters/players/data.ts');
 const { Rig } = await import('../rig.ts'), { Drops } = await import('../drops.ts'), { SOCKETS } = await import('../sockets.ts'), { WEAPONS } = await import('../../../shared/constants.ts'), { WEAPON_STATS } = await import('../../../shared/weapons.ts');
 const { ChaseCamera } = await import('../../core/camera.ts'), { frame } = await import('../../render/uniforms.ts'), { newMotion } = await import('../../../shared/movement.ts') as any;
 
 // ---- who and what
 const P = `${assets}characters/players/`, read = (n: string) => readFileSync(P + n), info = JSON.parse(read('motion.json').toString()), bin = read('motion.bin');
-const bones = new skeleton.Rig({ frames: new Int16Array(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength)), clips: Object.fromEntries(info.clips.map((c: { name: string }) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips }, grips(JSON.parse(read('grips.json').toString())));
+const taken = has('gait') ? { info: JSON.parse(read('moves.json').toString()), bin: ((b) => new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)))(read('moves.bin')) } : undefined;
+const bones = new skeleton.Rig({ moves: taken, frames: new Int16Array(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength)), clips: Object.fromEntries(info.clips.map((c: { name: string }) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips }, grips(JSON.parse(read('grips.json').toString())));
 const animator = new Animator(bones), who = opt('who', 'raghav'), person = JSON.parse(read(`${who}.json`).toString()), blob = gunzipSync(read(`${who}.bin.gz`)), store = blob.buffer.slice(blob.byteOffset, blob.byteOffset + blob.byteLength) as ArrayBuffer;
 const PAINT: Record<string, number[]> = { body: [86, 116, 150], hat: [38, 44, 74], face: [196, 150, 122], hair: [44, 34, 28], shoes: [70, 60, 52], pack: [104, 106, 72], holster: [60, 48, 38], rig: [92, 88, 60], extras: [120, 110, 90] };
 type Skin = { n: number; pos: Float32Array; nor: Int8Array; idx: Uint8Array; wgt: Uint8Array; parts: { tri: Uint32Array; paint: number[] }[] };
@@ -63,7 +66,7 @@ const fx: any = { report() {}, blaze() { flash = 3; }, wisp() {}, debris: { casi
 frame.exposure.value = has('dark') ? 1.5 : 1e-4;
 const view = new ChaseCamera(), dt = 1 / 60, walk = Number(opt('walk', '0'));
 const p = { id: 0, character: 'raghav', position: [0, 0, 0], velocity: [0, 0, -walk], yaw: 0, pitch: Number(opt('pitch', '0')), stance: has('low') ? 'crouch' : 'stand', health: 100, weapon: first, ammo: Number(opt('ammo', String(WEAPON_STATS[first].magazine))), reserve: 90, reloading: false, aiming: has('aim'), vehicle: null, ackSeq: 0, motion: { ...(newMotion?.() ?? {}), buttons: 0 } } as unknown as PlayerState;
-const shown: any = { state: p, position: p.position, yaw: 0, pitch: p.pitch, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: false, cold: false, friend: null, watched: false };
+const shown: any = { state: p, position: p.position, yaw: 0, pitch: p.pitch, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: has('gait'), cold: false, friend: null, watched: false };
 ctx.local = { state: p, position: p.position, yaw: 0, pitch: p.pitch, aim: [0, 1.5, -40], zoom: 0, shoulder: 1 };
 
 /** The simulation's own way through a reload, in ticks. See `weapons` in src/sim/players.ts. */
@@ -134,15 +137,21 @@ function things() {
 const seconds = Number(opt('seconds', '4')), frames = Math.round(seconds * 60), from = Math.round(Number(opt('from', '0')) * 60), until = Math.round(Number(opt('until', String(seconds))) * 60), cells = Number(opt('cells', '16')), every = Math.max(1, Math.floor((until - from) / cells)), cols = Number(opt('cols', '4'));
 const film = spawn('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${W}x${H}`, '-r', String(60 / Number(opt('skip', '2'))), '-i', '-', '-pix_fmt', 'yuv420p', '-crf', '20', `${out}.mp4`], { stdio: ['pipe', 'inherit', 'inherit'] });
 const strip = spawn('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${W}x${H}`, '-i', '-', '-vf', `${opt('crop') ? `crop=${opt('crop').split(',').map((v, i) => `${i % 2 ? 'ih' : 'iw'}*${v}`).join(':')},` : ''}tile=${cols}x${Math.ceil(cells / cols)}`, '-frames:v', '1', '-q:v', '3', `${out}.jpg`], { stdio: ['pipe', 'inherit', 'inherit'] });
-const motion: any = { position: new Float32Array(3), quaternion: Float32Array.of(0, 0, 0, 1) }, rows: unknown[] = []; let put = 0;
+const motion: any = { position: new Float32Array(3), quaternion: Float32Array.of(0, 0, 0, 1) }, rows: unknown[] = [], far: Record<string, number[]> = {}, leaps: string[] = []; let put = 0, last: Record<string, number[]> | null = null;
 for (let i = -60; i < frames; i++) {
-  now = i / 60; if ((tickAt += 0.5) >= 1) { tickAt = 0; if (i >= 0) tick(); }
+  now = i / 60; if (script.some((s) => s.name === 'aim')) p.aiming = on('aim'); if ((tickAt += 0.5) >= 1) { tickAt = 0; if (i >= 0) tick(); }
   (p.position as Vec3)[2] -= walk * dt;
   view.update(dt, p, p.position as Vec3, null, ctx.camera); shown.zoom = ctx.local.zoom = view.zoom; ctx.local.aim = [p.position[0], 1.5, p.position[2] - 40];
   gun.root.position.toArray(motion.position); gun.root.quaternion.toArray(motion.quaternion); motion.body = gun.root.userData.body; motion.load = has('old') ? undefined : gun.root.userData.load;
   animator.update(dt, shown, null, motion); mount.position.fromArray(animator.mountPosition as never); mount.quaternion.fromArray(animator.mountQuaternion as never); group.position.fromArray(p.position); group.quaternion.setFromAxisAngle(new T.Vector3(0, 1, 0), animator.yaw); scene.updateMatrixWorld(true);
   gun.hide(); gun.pose(p, dt, ctx, fx); drops.update(dt); scene.updateMatrixWorld(true);
   if (i < 0) continue;
+  if (has('jumps')) {
+    // How far hands, elbows and gun go from one picture to the next, seen from his own feet. 0.1 m is 6 m/s: a fast hand. More is a jump.
+    const o = animator.pose.p, spot = (b: number) => [o[b * 3], o[b * 3 + 1], o[b * 3 + 2]], names = BONE as Record<string, number>, g = new T.Vector3().setFromMatrixPosition(gun.root.matrixWorld).sub(new T.Vector3().fromArray(p.position)), here: Record<string, number[]> = { handL: spot(names.handL), handR: spot(names.handR), elbowL: spot(names.forearmL), elbowR: spot(names.forearmR), head: spot(names.head), gun: g.toArray() };
+    if (last) for (const k in here) { const d = Math.hypot(...here[k].map((v, n) => v - last![k][n])); if (d > (far[k]?.[0] ?? 0)) far[k] = [d, now]; if (d > 0.13) leaps.push(`${now.toFixed(2)} ${k} ${d.toFixed(2)}`); }
+    last = here;
+  }
   if (has('data')) { const o = animator.pose.p, r = (n: number) => +n.toFixed(4); rows.push({ t: r(now), pelvis: [...o.slice(0, 3)].map(r), chest: [...o.slice(9, 12)].map(r), head: [...o.slice(15, 18)].map(r), handL: [...o.slice(27, 30)].map(r), handR: [...o.slice(48, 51)].map(r), gun: gun.root.position.toArray().map(r) }); }
   const wants = i % Number(opt('skip', '2')) === 0, cell = i >= from && i < until && (i - from) % every === 0 && put < cells; if (!wants && !cell) continue;
   let c = ctx.camera; if (cam !== 'game') { const [x, , z] = p.position, y = has('low') ? 0.85 : 1.35; c = lens; if (cam === 'side') c.position.set(x + 2.4, y, z - 0.3); else if (cam === 'left') c.position.set(x - 2.4, y, z - 0.3); else if (cam === 'front') c.position.set(x - 0.7, y + 0.1, z - 2.2); else c.position.set(x + 0.75, y + 0.55, z + 0.95); c.lookAt(x + (cam === 'close' ? 0.1 : 0), cam === 'close' ? y - 0.05 : y - 0.35, z - (cam === 'close' ? 0.35 : 0.15)); }
@@ -155,4 +164,4 @@ for (; put < cells; put++) strip.stdin.write(Buffer.alloc(W * H * 3));
 film.stdin.end(); strip.stdin.end(); await Promise.all([film, strip].map((c) => new Promise((r) => c.on('close', r))));
 if (has('data')) (await import('node:fs')).writeFileSync(`${out}.json`, JSON.stringify(rows));
 console.log(out.split('/').at(-1), `a cell every ${(every / 60).toFixed(2)} s from ${(from / 60).toFixed(2)};`, told.join(', '));
-
+if (has('jumps')) console.log('most in one picture: ' + Object.entries(far).map(([k, [d, t]]) => `${k} ${d.toFixed(3)} m at ${t.toFixed(2)}`).join(', ') + `\nover 0.13 m: ${leaps.join('; ') || 'none'}`);
