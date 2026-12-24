@@ -77,8 +77,12 @@ export function hears(b: Body, all: Sound[]): Sound[] {
 
 /** He goes there and feels for it with the staff. */
 function seek(b: Body, s: Pick<Sound, 'at' | 'who' | 'kind'>) {
-  if (!b.has('goes')) b.say('hears/' + (s.who === undefined ? 'thing' : 'somebody'));
-  b.mark('goes');
+  // Only the first sound makes him stop and lift his head. After that he follows it while he walks.
+  if (!b.has('goes')) {
+    b.say('hears/' + (s.who === undefined ? 'thing' : 'somebody'));
+    b.mark('goes');
+  }
+  b.mark('heardAt');
   b.put('to', s.at);
   b.set('who', s.who ?? -1);
   b.del('waits');
@@ -147,7 +151,7 @@ function rounds(b: Body, l: Library, all: Sound[]) {
     return;
   }
   const s = now[0];
-  if (s && !b.busy && b.since('waits') > 20 && (!b.has('goes') || b.since('goes') > 14)) seek(b, s);
+  if (s && !b.busy && b.since('waits') > 20 && (!b.has('goes') || b.since('heardAt') > 10)) seek(b, s);
   if (!hunt(b, now, 3.8)) walk(b, l);
 }
 function walk(b: Body, l: Library) {

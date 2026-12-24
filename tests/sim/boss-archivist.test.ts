@@ -36,7 +36,7 @@ test('whoever stands still is not there, whoever walks is', () => {
 test('out of breath one is heard even standing, and crouching holds it', () => {
   for (const hush of [false, true]) {
     const r = lesson(start());
-    r.p().position = [0, 0, 30];
+    r.p().position = [0, 0, 60];
     r.play(4, () => ({ yaw: 0, moveY: 1, buttons: B.sprint }));
     r.play(0.4, () => (hush ? { buttons: B.crouch } : {}));
     r.said.length = 0;
@@ -53,6 +53,14 @@ test('between the raised staff and the blow there is time to walk out of it, on 
     assert.ok(told >= TELL && told / 30 >= 0.45, `${told} ticks`);
     assert.deepEqual(r.hurt, {}, `${d}`);
   }
+});
+test('he keeps coming for as long as it goes on', () => {
+  const r = lesson(start());
+  // Somebody runs in circles, twelve metres away.
+  const from = [...r.boss], mid = [r.boss[0], 0, r.boss[2] + 12];
+  r.p().position = [mid[0] + 2, 0, mid[2]];
+  r.play(3, (_, q) => { const p = q.p().position, a = Math.atan2(p[0] - mid[0], p[2] - mid[2]) + 0.8; return walk(q, 0, [mid[0] + Math.sin(a) * 2, 0, mid[2] + Math.cos(a) * 2], B.sprint); }, (q) => q.count('archivist/tell/staff') > 1);
+  assert.ok(far(r.boss, from) > 6, `${far(r.boss, from).toFixed(1)} m in three seconds`);
 });
 test('running past him is the worst idea of all, and dodging him is no way to win', () => {
   const r = lesson(start());
