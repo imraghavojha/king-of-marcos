@@ -2,12 +2,13 @@ import { Course, toWorld } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { ANSWER, bars, DOCK, DOME, doorways, FLIGHT, gaps, HERS, JUDGE, middle, RETURN, SILL, STAY, toSnow, WINDOW } from '../../../../content/missions/10-epiphany/places.ts';
 import { course, FOOT, LONG, POINTS } from '../../../../content/missions/10-epiphany/moment.ts';
-import { BAG, BASKET, CAKE, DOORS, flame, LANDED, LIGHTS, LODGER, PANE, PLUG, POSTS, QUARTERS, ROPE, SHOP, SILL_OUT, SLEEPER, SLICE, SNOWMEN, TREE, VIGIL } from '../../../../content/missions/10-epiphany/life.ts';
-import { ENGINE, OVEN, PANEL, PHONES, TABLE } from '../../../../content/missions/10-epiphany/list.ts';
+import { BAG, BASKET, CAKE, DOORS, flame, LANDED, LIGHTS, LODGER, PANE, PLUG, POSTS, QUARTERS, ROPE, SHOP, SILL_OUT, SLEEPER, SLICE, SNOWMEN, TALLY, TREE, VIGIL } from '../../../../content/missions/10-epiphany/life.ts';
+import { ENGINE, OUTSIDE, OVEN, PANEL, PHONES, TABLE } from '../../../../content/missions/10-epiphany/list.ts';
 import { middleOf, TALKS } from '../../../../content/missions/10-epiphany/market.ts';
 import { COUNTER, FIRE, KNOTS, PAIRS, RELICS, RUG, SALE, SEAT, swapped } from '../../../../content/missions/10-epiphany/stalls.ts';
 import { DROP, HUNG, KNOT, RADIUS } from '../../../../content/missions/10-epiphany/ring.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
+import { blessing } from '../things/snow.ts';
 
 // Blue snow and candle flame. Nothing electric burns in the Square until she turns one bulb, so every light here has a flame
 // under it, or is one of hers.
@@ -263,14 +264,23 @@ function stands(f: Frame) {
 function kept(f: Frame) {
   if (f.is('market', 'reader', 'place', 'shot')) return;
   const near = (at: Vec3, r = 26) => f.s.players.some((p) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < r);
-  const [x, y, z] = ENGINE, ran = f.age('engine/runs'), stops = f.age('engine/stops'), runs = f.is('star', 'court', 'names') ? Math.max(ran, 99) : stops >= 0 && (ran < 0 || stops < ran) ? -1 : ran, coughs = f.recent('engine/coughs', 1.3), waits = f.active('engine') || [0, 1, 2].some((k) => f.active('pull' + k));
-  if (near(ENGINE)) {
-    const shake = runs >= 0 || coughs ? 0.015 * Math.sin(f.t * 90) : 0, from: Vec3 = [x, y + shake, z];
+  const engine = f.s.props?.find((p) => p.id === 'generator')?.position ?? ENGINE, [x, y, z] = engine, moves = f.recent('engine/drags', 1.4), out = z > OUTSIDE[2] - 1.3, ran = f.age('engine/runs'), stops = f.age('engine/stops'), runs = f.is('star', 'court', 'names') ? Math.max(ran, 99) : stops >= 0 && (ran < 0 || stops < ran) ? -1 : ran, coughs = f.recent('engine/coughs', 1.3), waits = f.active('engine') || f.active('generator') || [0, 1, 2].some((k) => f.active('pull' + k));
+  if (near(engine)) {
+    const shake = runs >= 0 || coughs ? 0.015 * Math.sin(f.t * 90) : moves ? 0.02 * Math.abs(Math.sin(f.t * 23)) : 0, from: Vec3 = [x, y + shake, z];
     f.put('engineBody', 'chemDrum', from, { roll: Math.PI / 2, yaw: 0.3 });
     f.put('engineWheel', 'wheelRim', f.at(from, 0.62, 0.32, 0), { yaw: Math.PI / 2, roll: runs >= 0 || coughs ? f.t * 14 : 0 });
     f.put('engineCord', 'wire', f.at(from, 0.7, 0.3, 0.3), { size: 0.5 });
     f.light('engineLight', f.at(from, 0, 1.1, 0.6), runs >= 0 ? 760 : coughs ? 500 + 260 * Math.sin(f.t * 37) : waits ? 90 : 0, runs >= 0 || coughs ? 9 : 3, BULB);
     if (runs >= 0 || coughs) f.put('engineSmoke', 'fume', f.at(from, -0.5, 0.7), { size: 0.8 });
+  }
+  // Her cable: out of her window, along the fronts, and down in front of the taproom. Its end hangs there until something stands under it.
+  if (f.is('drag', 'power', 'star', 'court', 'names') && near(OUTSIDE, 60)) {
+    const from: Vec3 = [-155, -20.2, 664.1], corner: Vec3 = [-168.8, -22.4, 666.3], half: Vec3 = [-162, -21.7, 665.1], end: Vec3 = out ? f.at(engine, 0.3, 0.5) : [corner[0] - 0.15, corner[1] - 2 + 0.05 * Math.sin(f.t * 1.3), corner[2] + 0.5];
+    ([[from, half], [half, corner], [corner, end]] as const).forEach(([a, b], k) => {
+      const d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+      f.put('cable' + k, 'wireRope', a, { yaw: face(a, b), pitch: Math.acos((a[1] - b[1]) / d), size: d / 6, far: 60 });
+    });
+    if (!out) f.light('cableEnd', end, 120 + 60 * Math.sin(f.t * 5), 3, BULB);
   }
   if (near(TABLE)) {
     f.put('drillTable', 'table', TABLE, { yaw: 0.05, ground: true });
@@ -353,17 +363,11 @@ function hers(f: Frame) {
   }
 }
 
-/** One letter of the blessing each, as lines from here to there, in metres. */
-const LETTERS: [number, number, number, number][][] = [
-  [[0.16, 0.3, 0, 0.3], [0, 0.3, 0, 0], [0, 0, 0.16, 0]], [[0.33, 0.15, 0.23, 0.15], [0.28, 0.2, 0.28, 0.1]],
-  [[0.4, 0, 0.4, 0.3], [0.4, 0.3, 0.49, 0.14], [0.49, 0.14, 0.58, 0.3], [0.58, 0.3, 0.58, 0]], [[0.75, 0.15, 0.65, 0.15], [0.7, 0.2, 0.7, 0.1]],
-  [[0.82, 0, 0.82, 0.3], [0.82, 0.3, 0.95, 0.23], [0.95, 0.23, 0.82, 0.16], [0.82, 0.16, 0.97, 0.08], [0.97, 0.08, 0.82, 0]],
-];
-const BLESSING = LETTERS.flat(), WALL = 0.1417;
+const WALL = 0.1417;
 /** Chalk on a wall that looks at the street. */
 function stroke(f: Frame, key: string, at: Vec3, [x, y, X, Y]: readonly number[]) {
   const long = Math.hypot(X - x, Y - y);
-  f.put(key, 'stripe', f.at(at, (x + X) / 2 - 0.45, (y + Y) / 2, 0.03, WALL), { yaw: WALL + Math.PI / 2, roll: Math.PI / 2, pitch: Math.atan2(X - x, Y - y), size: long / 1.91 });
+  f.put(key, 'chalkTick', f.at(at, (x + X) / 2 - 0.45, (y + Y) / 2, 0.03, WALL), { yaw: WALL + Math.PI / 2, roll: Math.PI / 2, pitch: Math.atan2(X - x, Y - y), size: long / 0.115 });
 }
 /** Ten small things that go on whether anybody comes or not. Each is drawn only for somebody who is near enough to see it. */
 function life(f: Frame) {
@@ -379,31 +383,39 @@ function life(f: Frame) {
       // The next one grows for as long as he rolls it.
       const grown = f.has(cues[k]) ? 1 : k === n ? clamp(t / 13) : 0, tall = k ? 0.72 : 1;
       if (!grown) return;
-      [[0.42, 6.6, 0], [1.04, 4.9, 0.35], [1.5, 3.3, 0.72]].forEach(([up, size, from], i) => { const g = clamp((grown - from) / 0.28); if (g > 0) f.put(`snowball${k}${i}`, 'coldBulb', f.at(at, 0, (up + 0.062 * size) * tall), { size: size * tall * (0.4 + 0.6 * g), yaw: i }); });
+      // Where somebody has gone through him he stays the way he lies.
+      if (!k && f.has('snow/trodden') && f.age('snow/trodden') > 2.5) return f.put('snowman0', 'snowmanTrodden', at, { yaw: Math.PI });
+      if (grown === 1) return f.put('snowman' + k, 'snowman', at, { yaw: Math.PI + 0.5 * (k === 1 ? 1 : k ? -1 : 0), size: tall });
+      // Three balls, one after the other. A face he gets when he stands.
+      [[0, 1, 0], [0.7, 0.71, 0.35], [1.21, 0.5, 0.72]].forEach(([up, size, from], i) => { const g = clamp((grown - from) / 0.28); if (g > 0) f.put(`snowball${k}${i}`, 'snowRolled', f.at(at, 0, up * tall), { size: size * tall * (0.4 + 0.6 * g), yaw: i + 4 * g }); });
     });
     const [x, y, z] = SNOWMEN[0], set = when('snow/straight'), crooked = set < 0 ? 1 : 1 - clamp(set / 0.5);
-    if (off >= 0) f.put('snowHelmet', 'helmet', f.at([x, y, z], 0.5 + 0.7 * clamp(off * 2), 1.62 - 1.58 * clamp(off * 2) ** 2, 0.4), { roll: 1.9 * clamp(off * 2), size: 1.15 });
-    else if (f.has('snow/helmet')) f.put('snowHelmet', 'helmet', f.at([x, y, z], 0.06 * crooked, 1.62), { yaw: Math.PI, roll: 0.42 * crooked, pitch: -0.2 * crooked, size: 1.15 });
+    if (off >= 0) f.put('snowHelmet', 'snowHelmet', f.at([x, y, z], 0.5 + 0.7 * clamp(off * 2), 1.5 - 1.36 * clamp(off * 2) ** 2, 0.4), { roll: 1.75 * clamp(off * 2) });
+    else if (f.has('snow/helmet')) f.put('snowHelmet', 'snowHelmet', f.at([x, y, z], 0.05 * crooked, 1.5), { yaw: Math.PI, roll: 0.42 * crooked, pitch: -0.2 * crooked });
   }
   DOORS.forEach((at, k) => {
     const t = when('chalk/' + k), n = when('count/' + k), stop = when('chalk/stop');
     if (t < 0 || !near(at, 15)) return;
     // Whoever is chased off in the middle of a word leaves it there.
-    BLESSING.slice(0, Math.ceil((t - (stop >= 0 && stop < t ? stop : 0)) * 6)).forEach((s, i) => stroke(f, `chalk${k}/${i}`, at, s));
-    if (n >= 0) for (let i = 0, all = QUARTERS[k][Math.min(3, f.s.players.length - 1)]; i < all; i++) stroke(f, `count${k}/${i}`, f.at(at, 0, -0.36), i === 4 ? [0.2, 0, 0.68, 0.24] : [0.26 + i * 0.11, 0, 0.27 + i * 0.11, 0.24]);
+    const written = Math.ceil((t - (stop >= 0 && stop < t ? stop : 0)) * blessing.length / 2.4);
+    if (written >= blessing.length) f.put('chalk' + k, 'chalkBlessing', f.at(at, 0.035, 0, 0.03, WALL), { yaw: WALL + Math.PI });
+    else blessing.slice(0, written).forEach((s, i) => stroke(f, `chalk${k}/${i}`, at, s));
+    if (n >= 0) for (let i = 0, all = QUARTERS[k][Math.min(3, f.s.players.length - 1)]; i < all; i++) stroke(f, `count${k}/${i}`, f.at(at, TALLY, -0.3, 0, WALL), i === 4 ? [0.2, 0, 0.68, 0.24] : [0.26 + i * 0.11, 0, 0.27 + i * 0.11, 0.24]);
   });
   if (near(CAKE, 22)) {
     const a = f.s.soldiers;
     f.put('cakeTray', 'tray', CAKE, { size: 1.5 });
-    for (let i = 0; i < 5; i++) if (i < 2 || f.t < 8 - i) f.put('cake' + i, 'bread', f.at(CAKE, 0.2 * Math.cos(i * 1.26), 0.11, 0.2 * Math.sin(i * 1.26)), { yaw: -i * 1.26, size: 0.8 });
-    for (let i = 0; i < 3; i++) f.put('kingCup' + i, 'cup', f.at(CAKE, 0.62 * Math.cos(i * 2.1), 0, 0.62 * Math.sin(i * 2.1)), { size: 1.2 });
+    f.put('cakeMiddle', 'kingCakeMiddle', f.at(CAKE, 0, 0.055));
+    // Six round the middle, their torn sides inwards.
+    for (let i = 0; i < 6; i++) if (i < 2 || f.t < 9 - i) f.put('cake' + i, 'kingCakeRoll', f.at(CAKE, 0.142 * Math.cos(i * 1.047), 0.055, 0.142 * Math.sin(i * 1.047)), { yaw: -i * 1.047 - Math.PI / 2 });
+    for (let i = 0; i < 3; i++) f.put('kingCup' + i, 'tinMug', f.at(CAKE, 0.62 * Math.cos(i * 2.1), 0, 0.62 * Math.sin(i * 2.1)), { size: 1.2 });
     f.lamp('kingLamp', f.at(CAKE, 0.05, 0.05, -0.55), true, 190);
-    if (f.active('slice')) { f.put('sliceTray', 'tray', SLICE, { size: 0.55 }); f.put('slice', 'bread', f.at(SLICE, 0, 0.05), {}); f.light('sliceLight', f.at(SLICE, 0, 0.35), f.has('king/share') ? 190 : 40, 2.6, FLAME); }
-    // A pint measure from the bar. It is a little too large for him.
+    if (f.active('slice')) { f.put('sliceTray', 'tray', SLICE, { size: 0.55 }); f.put('slice', 'kingCakeRoll', f.at(SLICE, 0, 0.02), { yaw: 0.6 }); f.light('sliceLight', f.at(SLICE, 0, 0.35), f.has('king/share') ? 190 : 40, 2.6, FLAME); }
+    // Out of the box the cake came in. It is a little too large for him.
     let head = -1, best = 0.75;
     if (f.has('king/bean') && f.age('king/bean') > 1.6) for (let i = 0; i < a.count; i++) { const d = Math.hypot(a.x[i] - CAKE[0], a.z[i] - CAKE[2] + 1.25); if (d < best && Math.abs(a.y[i] - CAKE[1]) < 1) [head, best] = [i, d]; }
     const low = head >= 0 && (a.pose?.[head] === 1 || a.pose?.[head] === 2);
-    if (head >= 0) f.put('crown', 'cup', [a.x[head], a.y[head] + (low ? 1.08 : 1.74), a.z[head]], { size: 2.5, roll: 0.16 });
+    if (head >= 0) f.put('crown', 'paperCrown', [a.x[head], a.y[head] + (low ? 1.08 : 1.74), a.z[head]], { yaw: a.yaw[head], roll: 0.16 });
   }
   if (near(SLEEPER, 60)) {
     // From below it looks as if there were two of them.
@@ -418,7 +430,7 @@ function life(f: Frame) {
     if (out && !kind) { if (t < 13 || (t > 20 && t < 36)) grocer.pose = 'pull'; const w = t < 20 ? Math.PI / 2 : -Math.PI / 2; f.put('shopBroom', 'broom', f.at(p, 0, 0, -0.75, w), { yaw: w, ground: true, size: 1.1 }); }
     else { f.put('shopBroom', 'broom', f.at(SHOP[1], 0.9, 0, 0.6), { yaw: 2.6, pitch: -0.4 }); if (kind && p[2] > 672.6) grocer.pose = 'beckon'; }
     // What he has pushed together so far this evening.
-    for (let i = 0; i < 3; i++) f.put('heap' + i, 'coldBulb', f.at(SHOP[3], -0.7 - 0.25 * i, 0.04 + 0.1 * (i % 2), 0.5 * (i - 1)), { size: 3 + i % 2 });
+    for (let i = 0; i < 3; i++) f.put('heap' + i, 'snowHeap', f.at(SHOP[3], -0.7 - 0.25 * i, 0, 0.5 * (i - 1)), { yaw: i * 2, size: 0.62 + 0.2 * (i % 2), ground: true });
   }
   const lodger = note('lodger'), dark = f.has('candle/out');
   if (lodger) {
@@ -433,12 +445,12 @@ function life(f: Frame) {
     }
     if (basket >= 0 && basket < 14) {
       const down = clamp(basket / 3.2) - clamp((basket - 9) / 3.4), y = PANE[1] - 0.5 + (BASKET[1] + 0.05 - PANE[1] + 0.5) * down;
-      f.put('basket', 'bucket', [BASKET[0], y, BASKET[2]], { yaw: 0.4 * Math.sin(f.t * 1.7) * (1 - down) });
-      chain(f, 'cord', [BASKET[0], PANE[1] - 0.45, BASKET[2] + 1.1], [BASKET[0], y + 0.5, BASKET[2]]);
+      f.put('basket', 'breadBasket', [BASKET[0], y, BASKET[2]], { yaw: 0.4 * Math.sin(f.t * 1.7) * (1 - down) });
+      chain(f, 'cord', [BASKET[0], PANE[1] - 0.45, BASKET[2] + 1.1], [BASKET[0], y + 0.34, BASKET[2]]);
     }
   }
   if (near(ROPE, 45)) {
-    for (let i = 0; i < 11; i++) f.put('coat' + i, 'shawl', [ROPE[0] + 0.05 * Math.sin(i * 2 + f.t * 0.7), ROPE[1] - 0.05 - i * 0.58, ROPE[2] + 0.32], { yaw: i * 1.57 + 0.1 * Math.sin(f.t * 0.7), size: 0.95 });
+    f.put('coats', 'coatRope', [ROPE[0], ROPE[1], ROPE[2] + 0.32], { yaw: Math.PI, roll: 0.012 * Math.sin(f.t * 0.7), pitch: -0.008 + 0.006 * Math.sin(f.t * 0.9) });
     f.put('fell', 'lakeShadow', LANDED, { yaw: 0.6, size: 0.9, ground: true });
     f.put('shoe', 'boot', f.at(LANDED, -0.9, 0.02, 0.5), { yaw: 2.2, ground: true });
     // One foot after the other, long steps, and none of them comes back.
@@ -453,12 +465,12 @@ function life(f: Frame) {
     // As far as she had got. The rest of it is still on the reel.
     f.put('reel', 'spool', f.at(TREE, 1.5, 0.22, 1.2), { yaw: 0.5, ground: false });
     f.put('treeTools', 'tools', f.at(TREE, 1.9, 0.02, 0.5), { yaw: 2, ground: true });
-    f.put('treeCup', 'cup', f.at(TREE, 1.1, 0.02, 1.7), { roll: 1.5, ground: true });
+    f.put('treeCup', 'tinMug', f.at(TREE, 1.1, 0.04, 1.7), { roll: 1.5, ground: true });
     f.put('treePlug', 'wire', f.at(PLUG, 0, 0.03), { yaw: 0.9, size: 0.4, ground: true });
     f.light('treeLight', f.at(TREE, 0.3, 2, 0.9), on >= 0 ? 620 * clamp(on / 2.2) : 0, 11, BULB, 140);
     if (f.active('plug')) f.light('plugLight', f.at(PLUG, 0, 0.3), 70 + 30 * Math.sin(f.t * 5), 2.4, BULB);
   }
-  if (f.recent('bread/given', 2.5)) f.put('supper', 'bread', f.at(SILL_OUT, -0.85, 2.2 + 0.25 * clamp(f.age('bread/given')), -0.1), { yaw: 1.3 });
+  if (f.recent('bread/given', 2.5)) f.put('supper', 'breadSlice', f.at(SILL_OUT, -0.85, 2.2 + 0.25 * clamp(f.age('bread/given')), -0.1), { yaw: 1.3 });
   if (near(VIGIL, 45)) {
     const t = when('vigil/round'), blown = f.has('vigil/wind') && f.age('vigil/wind') < t ? f.age('vigil/wind') : -1, all = f.has('vigil/all');
     let burn = 0;

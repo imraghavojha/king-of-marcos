@@ -4,7 +4,7 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { DOME } from './places.ts';
-import { flat } from './trial.ts';
+import { brought, flat } from './trial.ts';
 import { mode, who } from './captain.ts';
 
 // Forty candles on an iron ring under the dome. The army laid a bridge of planks across the well and hung the ring under it,
@@ -79,6 +79,7 @@ export function aside(c: C) {
     const a = d > 0.2 ? Math.atan2(p.position[0] - HUNG[0], p.position[2] - HUNG[2]) : 0;
     p.position = [HUNG[0] + Math.sin(a) * (RADIUS + 1.1), FLOOR + 0.05, HUNG[2] + Math.cos(a) * (RADIUS + 1.1)];
     p.netTicks = 0;
+    brought(c, p, HUNG);
   }
 }
 export function drop(c: C) {

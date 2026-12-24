@@ -20,6 +20,9 @@ def one(t):
         if b not in said: return None
         id, group, text, L = b, 'line', said[b][1], -19
         if p[1] == 'phone': x, L = phoned(x), -21
+        # Out of a grille in the ceiling, into a hall of books: no chest, no air, and the hall answers.
+        elif p[1] == 'ceiling': x = bp(np.tanh(1.9 * x / np.abs(x).max()), 340, 4300, 1); y = np.concatenate([x, np.zeros(int(.9 * SR))]); x = y + .3 * np.abs(y).max() * mono(conv(y, space_ir('library')))[:len(y)] / (np.abs(conv(y, space_ir('library'))).max() + 1e-9); L = -17
+        elif p[1] in ('flagman', 'usher'): x = np.tanh(hp(x / np.abs(x).max(), 170, 1) * 1.9) + .5 * bp(x / np.abs(x).max(), 1100, 4200, 1); L = -17  # over a square
         elif b in called: x = np.tanh(x / np.abs(x).max() * 1.5) + .2 * bp(x / np.abs(x).max(), 2200, 5200, 1); L = -17  # across a street, over a fight
         else: x = x + .25 * bp(x, 2200, 5200, 1)
     elif p[0] == 'player': id, group, text, L = f'player:{p[1]}.{p[2]}.{p[3]}', f'player.{p[1]}.{p[2]}', PLAYER[p[2]][int(p[3])], -17; x = np.tanh(x / np.abs(x).max() * 1.6)

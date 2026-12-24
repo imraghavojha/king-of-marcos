@@ -5,7 +5,7 @@ import { hidden } from '../../../src/sim/director.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { breach } from './breach.ts';
 import { alleyWall, barAt, bars, doorways, HERS, lookout, middle, start, through } from './places.ts';
-import { flat, say, slots, stopped } from './trial.ts';
+import { brought, flat, say, slots, stopped } from './trial.ts';
 import { lines } from './lines.ts';
 
 // House to house. What lives in the row while they fight through it: the charge, the ram, the bulbs, the men on the lawn.
@@ -126,11 +126,27 @@ export function stray(c: C) {
     p.position = [x + (p.id % 2), host(c).world.groundHeight(x + (p.id % 2), z, y + 0.6), z];
     p.velocity = [0, 0, 0];
     p.netTicks = 0;
+    brought(c, p, MIDDLE);
     c.act({ signal: 'moment/hauled' });
   });
 }
 /** Are her stairs still there, and the floor they lead to? A charge takes them away like everything else in this street. */
 export const stairs = (c: C) => ([[641.5, -24.4], [643.5, -23], [645.2, -21.9], [646.6, -21.5], [647.4, -21.5]] as const).every(([z, y]) => host(c).world.groundHeight(-161.4, z, y + 0.6) > y - 0.7);
+const TOP: Vec3 = [-161.5, -21.6, 646.6], BELOW: Vec3 = [-158.5, -25.8, 642.5];
+/** Down again, for whoever is in her room or on the roof over it while something waits on the ground: by the stairs they came up.
+ *  An arrow straight through two floors only keeps them where they are. */
+export function down(c: C, to: Vec3): Vec3 {
+  const p = standing(c).sort((a, b) => flat(a.position, to) - flat(b.position, to))[0], [x, y, z] = p?.position ?? to;
+  if (to[1] > -24 || x < -166 || z > 667 || !stairs(c)) return to;
+  const inside = barAt([x, y, z]) === 2;
+  if (y > -20.6) return [-154.5, -21.5, 641.4];
+  // The room below lies right under this one. So first to where they begin, and as soon as somebody stands there, on down.
+  if (inside && y > -21.7 && flat([x, 0, z], TOP) > 2.2) return TOP;
+  // Past the foot of them, into the room: whoever is told halfway or on the last step that they are there turns round, and again, and again.
+  if (y > (inside ? -25.6 : -22.8)) return BELOW;
+  // And then out by the front door. Next door is behind a wall, and the way over the roof is no longer.
+  return inside && to[2] > 645 && barAt(to) !== 2 ? [-155, -25.9, 666] : to;
+}
 /** How to get to her: in under her window, through the wall, and up the stairs at the back. Or over the roofs, for whoever is up there. */
 export function toHers(c: C): Vec3 {
   const p = standing(c).sort((a, b) => flat(a.position, HERS) - flat(b.position, HERS))[0];

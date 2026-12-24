@@ -211,3 +211,50 @@ test('who rides along sits still in the car, and who drives is hardly corrected'
   assert.deepEqual(pulls(e, 1).filter((p) => p.why === 'at the wheel').map((p) => p.metres), []);
   for (const f of e.friends) assert.equal(f.wrong.get('sits more than 3.5 m from the middle of his car') ?? 0, 0);
 });
+
+test('on ground that moves at a gallop nobody is pulled about, on foot or in the saddle, however badly the line stutters', async () => {
+  // A deck that goes off at 12 m/s, with a horse on it. A step that belongs to the wrong tick is 40 cm here.
+  const course = { pieces: [{ id: 'deck', at: [0, 1, 0] as Vec3, blocks: [{ at: [0, -0.5, 0] as Vec3, half: [8, 0.5, 8] as Vec3 }], keys: [{ t: 20, move: [0, 0, -240] as Vec3, ease: 'linear' as const }] }] };
+  const mission = arena({ start: [0, 1, 0], course, setup: [{ vehicle: 'horse', at: [1.4, 1, 0], yaw: 0 }] as never });
+  const e = new Evening(LINES[150], 3, { mission });
+  await e.arrive('arena');
+  await e.arrive();
+  for (const f of e.friends) f.hand = () => ({});
+  await e.run(1);
+  // The first one mounts, and on the way he keeps pressing use now and then. That puts him down, and he gets on again.
+  e.friends[0].steps = 0;
+  e.friends[0].hand = (t) => ({ buttons: t % 90 < 3 ? 128 : 0 });
+  await e.run(1.5);
+  assert.equal(e.game.s.players[0].vehicle, 0, 'he sits on the horse');
+  e.game.runtime.act({ piece: 'deck', do: 'start' });
+  await e.run(1);
+  for (const f of e.friends) f.pulls.length = 0;
+  for (let i = 0; i < 6; i++) { e.stall(e.friends[i % 2], 350); await e.run(2); }
+  const { players, vehicles } = e.game.s, under = e.game.world.course!;
+  e.time.restore();
+  assert.ok(vehicles[0].position[2] < -120 && players[1].position[2] < -120, 'both have come along');
+  assert.ok(under.under(players[1].position, players[1].clock!) === 0, 'and stand on it');
+  assert.deepEqual(e.friends.flatMap((f) => f.pulls).filter((p) => p.metres > 0.15 && p.why !== 'getting in or out').map((p) => `${p.metres.toFixed(2)} m ${p.why} ${p.first?.slice(0, 160)}`), []);
+});
+
+test('late steps are counted one after the other, and a horse takes those of a rider who gets off among them', () => {
+  const course = { pieces: [{ id: 'deck', at: [0, 1, 0] as Vec3, blocks: [{ at: [0, -0.5, 0] as Vec3, half: [8, 0.5, 8] as Vec3 }], keys: [{ t: 20, move: [0, 0, -240] as Vec3, ease: 'linear' as const }] }] };
+  const g = new Game(config(), { mission: arena({ start: [0, 1, 0], course, setup: [{ vehicle: 'horse', at: [1.4, 1, 0], yaw: 0 }] as never }) }), p = g.s.players[0], v = g.s.vehicles[0];
+  let seq = 0;
+  const steps = (n: number, buttons = 0) => { const moves = Array.from({ length: n }, () => frame(++seq, { buttons })); g.input(0, moves.at(-1) ?? frame(seq), moves); g.tick(); };
+  steps(1);
+  // One is always kept back in the room, so there are never as many as ticks have gone by.
+  for (const n of [1, 0, 0, 2, 1, 0, 0, 0, 3, 1, 1]) { const was = p.clock!; steps(n); assert.equal(p.clock, was + n, `${n} steps`); }
+  steps(1, 128);
+  steps(1);
+  assert.equal(p.vehicle, 0, 'he sits on it');
+  g.runtime.act({ piece: 'deck', do: 'start' });
+  for (let i = 0; i < 60; i++) steps(1);
+  const { clock } = v, z = v.position[2];
+  for (let i = 0; i < 7; i++) steps(0);
+  assert.deepEqual([v.clock, v.position[2]], [clock, z], 'it waits with him');
+  steps(7, 128);
+  assert.equal(p.vehicle, null, 'he got off');
+  assert.equal(v.clock, clock! + 7);
+  assert.ok(Math.abs(v.position[2] - z + 7 * 0.4) < 0.05, `the horse has come ${(z - v.position[2]).toFixed(2)} m of 2.80`);
+});

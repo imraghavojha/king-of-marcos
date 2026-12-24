@@ -33,7 +33,8 @@ export async function build(game: any, o: Options) {
   const s = new THREE.Shape([new THREE.Vector2(R0, 0), new THREE.Vector2(R1, 1.5), new THREE.Vector2(R2, 1.5), new THREE.Vector2(R3, 0)]), slope = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 3.2, bevelEnabled: false }), stone); slope.rotation.y = Math.PI / 2; slope.position.set(24 - 1.6, 0, 0); slope.castShadow = slope.receiveShadow = true; stage.add(slope);
   const legs = o.legs?.length ? COURSE.filter((l) => o.legs!.some((n) => l.name.includes(n))) : COURSE, walker = new Walker(at, o.who, o.weapon, legs), { seen } = walker;
   // The lens must see walls the way it does in the game.
-  const lens = { raycast: () => null, blocked: walker.world.blocked, groundHeight: walker.world.groundHeight } as unknown as World;
+  const lens = { distance: Infinity, blocked: walker.world.blocked, groundHeight: walker.world.groundHeight, terrainRay: () => Infinity,
+    ray(x: number, y: number, z: number, dx: number, dy: number, dz: number, limit: number) { this.distance = Infinity; for (let t = 0.1; t < limit; t += 0.1) if (walker.world.blocked!(x + dx * t, y + dy * t - 0.05, z + dz * t, 0.03, 0.1) || walker.world.groundHeight(x + dx * t, z + dz * t, y + 1.2) > y + dy * t) { this.distance = t; break; } } } as unknown as World;
   const rows: Row[] = []; let rolling = false, passed: object | null = null;
   m.events = () => {};
   m.update = (dt: number, c: unknown) => {
@@ -56,10 +57,12 @@ export async function build(game: any, o: Options) {
     async play(send: (piece: string) => Promise<void>, seconds = 200) {
       const canvas = ctx.renderer.domElement as HTMLCanvasElement, parts: Promise<void>[] = []; let n = 0, failed: unknown = null;
       const film = new VideoEncoder({ error: (e) => { failed = e; }, output: (c) => { const u = new Uint8Array(c.byteLength); c.copyTo(u); let s = ''; for (let k = 0; k < u.length; k += 32768) s += String.fromCharCode(...u.subarray(k, k + 32768)); parts.push(send(btoa(s))); } });
-      film.configure({ codec: 'avc1.64002a', width: o.width, height: o.height, bitrate: 14e6, framerate: 60, avc: { format: 'annexb' }, latencyMode: 'quality' });
+      const wishes = ['avc1.64002a', 'avc1.4d002a', 'avc1.42002a'].flatMap((codec) => (['no-preference', 'prefer-software'] as const).map((hardwareAcceleration) => ({ codec, width: o.width, height: o.height, bitrate: 14e6, framerate: 60, avc: { format: 'annexb' as const }, hardwareAcceleration })));
+      let found: VideoEncoderConfig | null = null; for (const w of wishes) if (!found && (await VideoEncoder.isConfigSupported(w)).supported) found = w;
+      console.log('FILM is packed with', found?.codec, found?.hardwareAcceleration); if (!found) throw new Error('This browser packs no film.'); film.configure(found);
       const until = seen.time + seconds; rolling = true;
-      await new Promise<void>((done) => { grab = () => { const frame = new VideoFrame(canvas, { timestamp: Math.round(n * 1e6 / 60) }); film.encode(frame, { keyFrame: n % 60 === 0 }); frame.close(); n++; rows.push({ t: seen.time, leg: seen.leg.name, p: [seen.position[0] - at[0], seen.position[1] - at[1], at[2] - seen.position[2]], v: Math.hypot(seen.state.velocity[0], seen.state.velocity[2]), yaw: seen.yaw }); if (walker.done || seen.time >= until || failed) { grab = null; rolling = false; done(); } }; });
-      await film.flush(); await Promise.all(parts); if (failed) throw failed; return n;
+      await new Promise<void>((done) => { grab = () => { if (failed) { grab = null; done(); return; } try { const frame = new VideoFrame(canvas, { timestamp: Math.round(n * 1e6 / 60) }); film.encode(frame, { keyFrame: n % 60 === 0 }); frame.close(); if (n++ % 120 === 0) console.log('FILM', n, seen.leg.name, 'waiting for the encoder:', film.encodeQueueSize, film.state); rows.push({ t: seen.time, leg: seen.leg.name, p: [seen.position[0] - at[0], seen.position[1] - at[1], at[2] - seen.position[2]], v: Math.hypot(seen.state.velocity[0], seen.state.velocity[2]), yaw: seen.yaw }); if (walker.done || seen.time >= until || failed) { grab = null; rolling = false; done(); } } catch (e) { failed = e; } }; });
+      console.log('FILM is over', n); await film.flush(); console.log('FILM is packed', parts.length); await Promise.all(parts); if (failed) throw failed; return n;
     },
   };
 }

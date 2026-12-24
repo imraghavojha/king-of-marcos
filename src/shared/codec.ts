@@ -14,7 +14,7 @@ import type { InputFrame, PlayerState, SimEvent, Snapshot, SoldierView, VehicleS
  * Fields this file does not know about still travel: they go through a slower self-describing path. Give a field an entry
  * in the tables below when it is sent often. Bump CODEC_VERSION when the layout changes.
  */
-export const CODEC_VERSION = 8;
+export const CODEC_VERSION = 11;
 
 const TABLES = { UNITS, ANIMS, WEAPONS, VEHICLES, SURFACES, CHARACTERS, WEATHERS };
 
@@ -279,12 +279,12 @@ const ACTIONS = ['', 'roll', 'vault', 'climb', 'ladder', 'slide', 'dive', 'gap']
 const motion: Kind = {
   q: (v) => {
     const action = ACTIONS.indexOf(v?.action);
-    if (action < 0 || Object.keys(v).length !== 9 + (v.pressing === undefined ? 0 : 1) + (v.leavingLadder === undefined ? 0 : 1)) return null;
-    return [v.buttons, v.ticks, v.cooldown, v.grace, v.buffered, action, ...[v.x, v.y, v.z].map((n) => quant(n, GRID)), v.pressing ?? 0, v.leavingLadder ? 1 : 0].map((n) => quant(n, 1));
+    if (action < 0 || Object.keys(v).length !== 9 + (v.pressing === undefined ? 0 : 1) + (v.leavingLadder === undefined ? 0 : 1) + (v.wish === undefined ? 0 : 1)) return null;
+    return [v.buttons, v.ticks, v.cooldown, v.grace, v.buffered, action, ...[v.x, v.y, v.z].map((n) => quant(n, GRID)), v.pressing ?? 0, v.leavingLadder ? 1 : 0, v.wish === undefined ? 0 : v.wish + 1].map((n) => quant(n, 1));
   },
-  dq: (c) => ({ buttons: c[0], ticks: c[1], cooldown: c[2], grace: c[3], buffered: c[4], action: ACTIONS[c[5]], x: c[6] / GRID, y: c[7] / GRID, z: c[8] / GRID, ...(c[9] && { pressing: c[9] }), ...(c[10] && { leavingLadder: true }) }),
-  w: (w, c, b) => { for (let i = 0; i < 11; i++) if (w.bool(c[i] !== (b ? b[i] : 0))) w.int(c[i] - (b ? b[i] : 0), 5); },
-  r: (r, b) => Array.from({ length: 11 }, (_, i) => (b ? b[i] : 0) + (r.bool() ? r.int(5) : 0)),
+  dq: (c) => ({ buttons: c[0], ticks: c[1], cooldown: c[2], grace: c[3], buffered: c[4], action: ACTIONS[c[5]], x: c[6] / GRID, y: c[7] / GRID, z: c[8] / GRID, ...(c[9] && { pressing: c[9] }), ...(c[10] && { leavingLadder: true }), ...(c[11] && { wish: c[11] - 1 }) }),
+  w: (w, c, b) => { for (let i = 0; i < 12; i++) if (w.bool(c[i] !== (b ? b[i] : 0))) w.int(c[i] - (b ? b[i] : 0), 5); },
+  r: (r, b) => Array.from({ length: 12 }, (_, i) => (b ? b[i] : 0) + (r.bool() ? r.int(5) : 0)),
 };
 /** What holds a player. All numbers are whole ones on the wire. */
 const stunt: Kind = {
@@ -330,6 +330,7 @@ const PLAYER: Keys<PlayerState> = [
   ['ammo', uint(5)], ['reserve', uint(6)], ['reloading', bool], ['aiming', bool], ['vehicle', orNull(uint(6))], ['ackSeq', scaled(1, 3)],
   ['motion', optional(motion)], ['use', orNull(oneOf(['take', 'help', 'carry', 'drive', 'work', 'drag', 'free', 'jam', 'drop', 'pull']))],
   ['crush', optional(uint(8))], ['swept', optional(pair)], ['stunt', optional(stunt)], ['clock', optional(scaled(1, 3))], ['behind', optional(uint(3))],
+  ['under', optional(bool)], ['air', optional(scaled(1, 3))],
 ];
 const VEHICLE: Keys<VehicleState> = [
   ['id', uint(6)], ['kind', oneOf(VEHICLES)], ['position', position(256, 7)], ['rotation', rotation], ['velocity', vector(64, 6)],
@@ -341,6 +342,7 @@ const OBJECTIVE: Schema = [['id', text], ['target', orNull(position(8, 5))], ['p
 const WORLD: Schema = [
   ['weather', optional(oneOf(WEATHERS))], ['hour', optional(scaled(1024, 8))],
   ['pickups', optional(records([['position', position(16, 7)], ['reward', oneOf([...WEAPONS, 'heal', 'repair', 'ammo', ...JUNK])]]))],
+  ['maimed', optional(records([['id', uint(10)], ['what', uint(7)]]))],
   ['fires', optional(records([['position', position(16, 7)], ['radius', scaled(16, 6)], ['until', uint(10)]]))],
 ];
 
@@ -366,6 +368,8 @@ const EVENT_KINDS: [type: string, schema: Schema][] = [
   ['kick', [['player', player], ['soldier', uint(10)], ['position', at], ['direction', direction(8)], ['push', scaled(16, 7)], ['edge', bool]]],
   ['tumble', [['soldier', uint(10)], ['what', oneOf(['struck', 'through', 'over', 'landed'])], ['position', at], ['velocity', vectorF], ['by', uint(10)]]],
   ['chargeShot', [['soldier', uint(10)], ['unit', oneOf(UNITS)], ['position', at], ['by', player]]],
+  ['body', [['who', uint(10)], ['player', optional(bool)], ['what', oneOf(['stagger', 'shove', 'fall', 'limp', 'kneel', 'drop', 'yield', 'dead', 'up'])], ['part', optional(oneOf(['head', 'torso', 'armL', 'armR', 'legL', 'legR']))],
+    ['push', vector(16, 6)], ['ticks', uint(5)], ['metres', scaled(32, 5)], ['at', optional(at)], ['cause', optional(oneOf(['bullet', 'blast', 'vehicle', 'hands', 'body', 'kerb']))], ['by', optional(uint(10))]]],
 ];
 const EVENT_BITS = 6, EVENT_OTHER = 63;
 const EVENT_INDEX = new Map(EVENT_KINDS.map(([type], i) => [type, i]));

@@ -1,0 +1,83 @@
+diff --git a/content/missions/SIGNALS.md b/content/missions/SIGNALS.md
+index cae8d5d..1df921a 100644
+--- a/content/missions/SIGNALS.md
++++ b/content/missions/SIGNALS.md
+@@ -50,8 +50,14 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
+ | big/lot | 4: the car park, riders across it, one warm lamp over a shutter that is locked. |
+ | big/wing | 5: the whole wing behind them goes. |
+ | big/quiet | 6: dust, and the shutter goes up. |
++| leads | The jumper cables on the shelf of the office, until somebody takes them. |
+ | office/cables | Jumper cables off their hook in the office. |
+ | film/title | The engine dies. One rider. The host. The title. |
++| life/car, life/monitor, life/door | Props of three small things nobody has to touch: the keys that make a parked car answer, the monitor of a pram, a door that falls shut by itself and can be held or wedged. |
++| life/car/chirps | A car they lean on answers: horn and lights, and three men duck. Every round. |
++| life/car/spoiled, life/sleeper/spoiled, life/door/spoiled | Somebody has been seen, or it was loud. It ends here and does not begin again. |
++| life/sleeper/stirs | The guard asleep on the stairs moves. Any louder and he wakes. |
++| life/door/through | All of them are out, with the wheelchair. |
+ 
+ ## 02 · Toll Road
+ 
+@@ -474,6 +480,10 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
+ | break/left | It was somebody walking out. |
+ | break/mast | It was the mast. |
+ | break/clock | It was midnight, with nobody having won. |
++| mouth | Boards and a bedsheet across the mouth of the tunnel. They shake while somebody shoves, and fall when it opens. |
++| grilleA | The rolling grille of the west gate, half up while somebody works it. |
++| grilleB | The rolling grille beside the tunnel mouth. |
++| grilleS | The rolling grille of the south gate. |
+ 
+ Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
+ 
+@@ -541,6 +551,9 @@ Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
+ | cart/blanket | Somebody has taken one. |
+ | cart/lamps | A loose wire: its lamps come on. |
+ | cart/horn | It has been hit, and the horn does not stop. |
++| lashing0, lashing1 | The two lashings at the feet of the siege tower, once it stands. Cut both and it falls. |
++| laneA0, laneB0, laneA1, laneB1 | Where a rider will ride, from A to B, for each of two riders. Drawn as torches while they are on. |
++| love | Never seen. What the whole stand thinks of the players, -40 to 100, in x. |
+ 
+ ## 05 · Still Water
+ 
+@@ -1688,6 +1701,8 @@ What the small situations say (`12-quiet-floor/life.ts`). Nothing here has a sou
+ | life/tally/holds, /waves, /takes, /gives, /hides, /out | He holds up his hand, he waves on, he gives, he is gone, he is outside |
+ | plug | The plug of the headphones on 6 |
+ | life/phones/hums, /loud, /off | A few bars, wrong. Nine seconds of music out of something very small. Nothing |
++| life/chess/moved | Somebody has made a move on the board of the two who play. |
++| life/tally/takes | Somebody has spoken to the student who counts the Archivist's steps on the stair. He puts a bottle down beside him. |
+ 
+ ## 13 · Bus Loop
+ 
+@@ -1764,6 +1779,13 @@ Made of acts, see its NOTES.md. The gun's direction is the place of the inactive
+ | gun/fired | The gun goes off and rolls back over its bed. |
+ | film/recoil | From the side as it fires, then along the barrel. |
+ | gun/hits | Wagons, camp or watchtower, whichever it pointed at. |
++| crane/hangs | A crate of stone hangs half a metre off the edge of the roof, thirty metres above the street. |
++| crane/out | It swings out with whoever stands on it. |
++| crane/shot | From the roofs ahead crossbows shoot at them. |
++| crane/rope | The rope gives a strand. Whoever stands below runs. |
++| crane/low | They pass low over the street. |
++| crane/in | The crate goes through McCoy's front door. |
++| crane/home | It stands in what is left of the door, and its rope still swings. |
+ | door/lamp | The lamp at McCoy is on. |
+ | aim | Never seen. Where the barrel points. |
+ 
+@@ -1795,6 +1817,12 @@ Made of acts, see its NOTES.md. The gun's direction is the place of the inactive
+ | life/stamp/shut | No more copies today: the crew goes back to the gun. |
+ | life/wedge/rests | The barrel has come to rest on the powder wagons. A long groan of wood, until then. |
+ | life/aim/shot | One shot of an old rifle, a flash and smoke. Somebody falls over. Nobody else is woken by it. |
++| proof, bench/taken | The shop gun on the small table to the right, with notches in its handle, under a lamp of its own. Taken, it is in both hands. |
++| lay, bench/laid | The table between them and the prisoner, where the gun is put down again. |
++| bench/rule, bench/talk | The rule: nobody draws here. Then he goes on with his work and talks. |
++| bench/ask | He asks something, and waits for what they do. |
++| bench/look | They have stared at him for too long. He looks up. It is the only warning. |
++| bench/back | He turns his back for a moment. |
+ 
+ ## 15 · Open Gym
+ 
+@@ -1954,5 +1982,6 @@ Also `assault/front`, `assault/north`, `assault/south`, `friends/1` to `3` (they
+ | life/birds/with/`<player>` | Five birds follow this player from now on |
+ | life/dog/waits | He sits at the foot of the attic stair |
+ | life/phones/opens, given, given/0 to 7 | The table stands, a phone has gone back, and which one |
++| life/shirts, laces, english, relief, lesson, chess, receipts, birds, dog, phones | Ten props, one for each small thing that goes on without anybody (`life.ts`). |
+ 
+ Wanted as sound: an iron on cloth and its steam; chalk on wood; one chess piece on a shield; a quill; five gulls close by; an old ringtone, eight different ones; a dog's tail on boards.

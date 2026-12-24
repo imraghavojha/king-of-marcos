@@ -244,6 +244,25 @@ export const tollKit = {
     for (const [x, y, z] of [[0.05, 1.5, 0.75], [0.62, 1.42, 0.42]]) p.ring(0x1b1b1c, [x, y, z], 0.62, 0.62, [0.3, 0.7, 0.2]); p.rod(0x74382c, [0.05, 1.5, 0.75], [0.62, 1.42, 0.42], 0.04);
     p.line(ROPE, [[-0.8, 1.2, -0.2], [-0.1, 1.62, 0], [0.82, 1.2, 0.3]], 0.03); p.line(ROPE, [[-0.8, 1.2, 0.9], [0, 1.45, 0.8], [0.82, 1.2, 0.9]], 0.03);
   },
+  /** A hand cart with nothing on it but car batteries, forty of them, handles up, and the leads hanging out. Shafts toward -z. */
+  tollBatteries(p: Part) {
+    for (const s of sides) cartWheel(p, [s * 0.66, 0.42, 0.15], 0.84);
+    p.rod(DARK, [-0.7, 0.42, 0.15], [0.7, 0.42, 0.15], 0.07);
+    for (let i = 0; i < 5; i++) p.box(i % 2 ? WET : DARK, [(i - 2) * 0.22, 0.52, 0.15], [0.205, 0.045, 1.5], [0.03, 0, 0]);
+    for (const s of sides) { p.rod(WET, [s * 0.5, 0.5, -0.55], [s * 0.36, 0.62, -1.5], 0.06); p.box(DARK, [s * 0.55, 0.66, 0.15], [0.04, 0.2, 1.46]); }
+    p.rod(WET, [-0.4, 0.62, -1.48], [0.4, 0.62, -1.48], 0.05);
+    for (let i = 0; i < 20; i++) {
+      const top = i > 13, k = top ? i - 14 : i, x = top ? (k % 3 - 1) * 0.3 + 0.05 : (k % 4 - 1.5) * 0.26, z = top ? 0.02 + Math.floor(k / 3) * 0.24 : -0.42 + Math.floor(k / 4) * 0.34, y = top ? 0.86 : 0.65, t = 0.12 * w(i);
+      p.box([0x17191b, 0x20262b, 0x1b1b1c][i % 3], [x, y, z], [0.235, 0.19, 0.17], [0, t, 0], 0.012); p.box([0x5a2320, 0x2b3f52, 0x5b5540][i % 3], [x, y + 0.1, z], [0.225, 0.02, 0.16], [0, t, 0]);
+      for (const s of sides) p.rod(s > 0 ? 0x9a7f45 : 0x6d7073, [x + s * 0.08, y + 0.1, z - 0.05], [x + s * 0.08, y + 0.135, z - 0.05], 0.022);
+    }
+    for (let i = 0; i < 5; i++) p.line(i % 2 ? 0x6b1f1b : 0x141516, [[0.5 * w(i), 0.98, 0.1 * i - 0.2], [0.6, 0.86 + 0.05 * w(i, 3), 0.1 * i - 0.12], [0.68, 0.5, 0.12 * i - 0.2]], 0.016);
+  },
+  /** A car's hood, open. Its hinge is the origin, the car's nose is toward -z. */
+  tollHood(p: Part) {
+    p.box(0x3b3f43, [0, 0.52, -0.42], [1.34, 1.16, 0.035], [-0.68, 0, 0], 0.02); p.box(0x25282b, [0, 0.5, -0.45], [1.1, 0.9, 0.02], [-0.68, 0, 0]);
+    p.rod(0x6b6c69, [0.52, -0.05, -0.95], [0.5, 0.88, -0.74], 0.014); p.box(0x141516, [0, -0.08, -0.62], [1.2, 0.05, 1]);
+  },
   /** A pot on three legs over what is left of a pallet, bowls, a ladle, a sack. The fire under it is the simulation's or nobody's. */
   tollPot(p: Part) {
     for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.3; p.rod(IRON, [0.78 * Math.cos(a), 0, 0.78 * Math.sin(a)], [0.04 * Math.cos(a), 1.62, 0.04 * Math.sin(a)], 0.035); }
