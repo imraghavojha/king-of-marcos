@@ -1,6 +1,7 @@
 // What 300 awake men cost the processor per picture in march.ts, 220 of them near, today and with the patch. Each version runs in
 // a process of its own, as in the game, and they take turns so that a busy machine hits both alike: the median of the rounds counts, and the spread is said.
 //   node --experimental-strip-types --no-warnings src/client/characters/motion/bench/cost.ts <root with the patch>
+import './asked.ts';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { packed } from './army.ts';
