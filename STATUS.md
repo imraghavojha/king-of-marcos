@@ -1,6 +1,10 @@
 state: ready
-step: `dorm-chautauqua` (Chautauqua and Gaillardia) is ready for build. `dorm-college-inn` is next, then `west-central-plant`, `west-housing-office`. The first seven buildings are unchanged.
+step: `dorm-college-inn` (College Inn) is ready for build, and `dorm-chautauqua` too. The first seven need only their `hero.json` taken over again: the hill no longer rises through their floors. Next: `west-central-plant`, then `west-housing-office`.
 ## Take over
+- `tools/city/heroes/dorm-college-inn`: the College Inn (c20975). It needs the newest `west-kit`. **Before you build**: `dorm-kit/exteriors.mjs` writes a `model.glb` into this
+  folder too and would overwrite it, see "Needs from others".
+- **All nine again, for the ground only**: `west-kit/hill.py` now cuts the hill where it came up through a floor, and writes the cuts to every `hero.json`. The models of the first
+  seven and of Chautauqua are the same to the byte. The ground index must be built again from the new `hero.json` files.
 - `tools/city/heroes/dorm-chautauqua`: Chautauqua and Gaillardia Halls (c29639). It needs `tools/city/heroes/west-kit`, which has a new file, `dorm.py`, and three new checks.
   **Before you build**: `dorm-kit/exteriors.mjs` still writes a `model.glb` into this folder and would overwrite it, see "Needs from others".
 - `tools/city/heroes/west-encino`: Encino Hall (c21082). It needs `tools/city/heroes/west-kit` (shared pieces).
@@ -11,6 +15,15 @@ step: `dorm-chautauqua` (Chautauqua and Gaillardia) is ready for build. `dorm-co
 - `tools/city/heroes/west-pumps`: Jackson's fire pump house, wells and plant with the yard between them (c61292, c21935, c30679). It needs `west-kit` too.
 - `tools/city/heroes/west-parking-office`: Parking Services (c64500). It needs `west-kit` too.
 ## Tested
+- `dorm-college-inn`: 3,612 panels; 54,042 triangles outside and 100,534 inside with the set `occupied`, 40,654 and 99,128 without it; far 218. The same file comes out twice.
+  15 of 15 routes walked, with Chautauqua and the seven others staged beside it: the balcony stair from the street to the roof, the one at the back, both inner stairs
+  from the basement to the roof, the basement from end to end, round the house. All 60 places reached; one way in only for an office, room 401 and the lounges.
+  Posters over doors or windows: 0 of 141. Cloth in windows: 0 %. Types clean. Simulation tests not run again: nothing in `src` or `tests` changed.
+  The stage notes "14 panels still stand with the ground storey gone": the bay over the sunken entrance, which rests in part on the roof of the sign.
+- **The hill inside the houses.** The game's ground is a grid of 2 m and a cut lowers its corners only, so earth sloped up to 2.8 m into rooms whose cut ended at the wall. New check
+  `west-kit/earth.ts <slugs>`: before, earth stood above floors in all of my buildings: 0.88 m in a room of Parking Services, 0.46 m on Elliott C's terrace, 0.32 m on a
+  stair of Elliott A, a few centimetres in Encino. Now 0 floors in all nine, and all 89 routes walk as before. **Other builders' cellars may have the same fault**; the check
+  runs on any staged hero with a `hero.json`.
 - `dorm-chautauqua`: 5,345 panels; 70,411 triangles outside and 120,853 inside with the set `occupied`, 58,467 and 119,627 without it; far 562. The same
   files come out twice. It stages, alone: its neighbours are still shells. 16 of 16 routes walked, among them both roofs, all four stairs and one pair of
   rooms with its shared bath in every wing. All 70 places reached; one way in only for the laundries, the tower rooms and the roofs. Posters over doors or
@@ -64,6 +77,16 @@ step: `dorm-chautauqua` (Chautauqua and Gaillardia) is ready for build. `dorm-co
 - At the end, all seven staged side by side: the routes of the other six walked again, 52 of 52. `npx tsc --noEmit` clean, simulation tests 291 of 291.
   Not run at the end: the stage, mission and load tests. Nobody has seen any of the seven in the game yet; I judged shapes in a plain viewer only.
 ## Pictures, please
+`dorm-college-inn`, 3 pm, clear; 1 and 2 once more at 9 pm; 4, 5 and 8 as they are indoors with the power on:
+1. The front with the balcony stair: camera (-732.4, 21.9, 44.1) target (-732.6, 24.9, 3.1). Do brick strips and pale green glass read as in the photos?
+2. The sunken entrance and its sign: camera (-745.7, 17.4, 15.5) target (-737.0, 14.3, 7.2). Is there earth in the stair well or on the forecourt?
+3. From balcony to balcony: camera (-731.8, 21.9, 24.4) target (-725.2, 23.9, 13.9)
+4. Inside, the lobby from the gallery stair: camera (-728.8, 16.8, 6.4) target (-733.2, 13.6, -3.3)
+5. Inside, a corridor on the second floor: camera (-714.6, 19.8, 13.6) target (-728.3, 19.1, -1.0)
+6. The back, terrace and lane: camera (-724.2, 22.9, -46.2) target (-726.7, 22.9, -8.0)
+7. On the roof: camera (-747.1, 44.0, -10.7) target (-711.6, 42.0, 10.8)
+8. Inside, the room of someone who stayed: camera (-721.1, 22.6, 11.5) target (-721.2, 21.9, 15.2)
+
 `dorm-chautauqua`, 3 pm, clear; 2 with `occupied` shown and once more at 9 pm; 3 to 5 as they are indoors with the power on:
 1. The front, the pavilion and both towers: camera (-653.1, 24.9, -88.6) target (-695.5, 15.9, -97.1)
 2. The amphitheatre and the court: camera (-759.9, 13.1, -111.7) target (-736.1, 11.4, -106.4)
@@ -128,7 +151,7 @@ step: `dorm-chautauqua` (Chautauqua and Gaillardia) is ready for build. `dorm-co
 6. Inside, the yard with the cars: camera (-485.8, 6.8, -114.9) target (-481.1, 5.9, -124.7)
 ## Needs from others
 - `tools/city/heroes/dorm-kit/exteriors.mjs`, lines 46 and 47: please delete the entries `'college-inn'` and `chautauqua`. They write the old shells over my models.
-- docs/CAMPUS.md, row 114: Chautauqua and Gaillardia are a hero building now (`dorm-chautauqua`).
+- docs/CAMPUS.md, row 114: Chautauqua and Gaillardia (`dorm-chautauqua`) and the College Inn (`dorm-college-inn`) are hero buildings now.
 - `landmark-mccoy`: the waste container `block.212` stands at about world (-515.8, 135.8), 1 m before the foot of the north steps of Elliott A. Please move
   it about 3 m away from that door. One can pass it, but it is the first thing in the way of whoever comes out.
 - `src/client/world/buildings/material.ts`, `makeGlass`: there is no kind for offices. The kind is drawn by lot from the panel's number (`kind` below 0.42 full blind,

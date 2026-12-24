@@ -516,6 +516,60 @@ def heap(m, R, u, v, z, seed=0, r=0.34):
     for j in range(3): a = k.uniform(0, 6.28); x, y = u + k.uniform(-0.15, 0.15), v + k.uniform(-0.15, 0.15); ring = [(x + r * k.uniform(0.6, 1.1) * math.cos(a + i * 1.05), y + r * k.uniform(0.6, 1.1) * math.sin(a + i * 1.05)) for i in range(6)]; [m.face([R(x, y, z + 0.1 + j * 0.035), R(*p, z + 0.006 + j * 0.012), R(*q, z + 0.006 + j * 0.012)], CLOTHS[(seed + j) % 7], (0, 0, 1)) for p, q in zip(ring, ring[1:] + ring[:1])]
 
 
+def clutter(m, R, u, v, z, turn, kind, seed=0):
+    """What stands on a dresser whose back is at v, 0.8 wide, its top at z: by who lives here (live, pack, army) or what was forgotten (strip)."""
+    G = Frame(*R(u, v), R.angle + turn); B = G.box; r = random.Random(seed * 7 + 3); can = lambda x, y, rad, high, tone, n=6: m.lathe([(rad, 0), (rad, high), (0, high)], G(x, y, z), tone, n)
+    if kind == "strip":
+        if seed % 4 == 0: can(-0.2, 0.3, 0.04, 0.095, "paint#a8503a@0.1", 8); tile_(m, G, 0.0, 0.18, 0.21, 0.42, z + 0.004, "paint#efece2@0.1")
+        elif seed % 4 == 1: B(m, (-0.3, 0.12, z), (0.02, 0.36, z + 0.09), "canvas#a9875c@0.25", "z-"); m.beam(G(0.12, 0.3, z + 0.012), G(0.33, 0.22, z + 0.012), 0.02, 0.02, "steel#8b8e90@0.2")
+        elif seed % 4 == 2: tile_(m, G, -0.3, 0.1, 0.05, 0.4, z + 0.004, "planks#cfa873@0.02"); can(0.26, 0.2, 0.03, 0.2, "paint#4f7f9a@0.1")
+        else: tile_(m, G, 0.02, 0.2, 0.23, 0.42, z + 0.004, "paint#e3d58a@0.1"); can(-0.25, 0.25, 0.075, 0.03, "paint#d8d4c8@0.2", 8)
+    elif kind == "live":
+        x = -0.36
+        for i in range(4 + seed % 3): w = r.uniform(0.025, 0.05); B(m, (x, 0.06, z), (x + w, 0.24, z + r.uniform(0.19, 0.27)), CLOTHS[(seed + i * 2) % 7].replace("canvas", "paint"), "z- y-"); x += w + 0.002
+        B(m, (0.02, 0.1, z), (0.22, 0.17, z + 0.11), "paint#1f2124@0.1", "z- y-"); sheet(m, G, 0.045, z + 0.025, 0.195, z + 0.085, 0.172, "paint#7fd6a0@0!0.8", 1)
+        m.quad(G(0.25, 0.14, z + 0.002), G(0.37, 0.14, z + 0.002), G(0.37, 0.08, z + 0.17), G(0.25, 0.08, z + 0.17), "paint#c9a878@0.1", G.way(0, 1)); m.quad(G(0.268, 0.143, z + 0.02), G(0.352, 0.143, z + 0.02), G(0.352, 0.092, z + 0.15), G(0.268, 0.092, z + 0.15), ("paint#7d9bb0@0.1", "paint#c98f6a@0.1")[seed % 2], G.way(0, 1))
+        can(-0.12, 0.38, 0.038, 0.09, "paint#d9d6cc@0.1", 8); can(0.31, 0.32, 0.028, 0.15, "paint#c46a4a@0.1")
+    elif kind == "pack":
+        for i in range(4): B(m, (-0.33, 0.08 + 0.01 * (i % 2), z + i * 0.045), (0.02, 0.38, z + (i + 1) * 0.045 - 0.004), CLOTHS[(seed + i * 3) % 7], "z-")
+        m.lathe([(0.055, 0), (0.055, 0.05), (0.036, 0.05), (0.036, 0)], G(0.18, 0.2, z), "paint#b88a4a@0.1", 8); can(0.3, 0.36, 0.035, 0.09, "paint#5b7f8f@0.1", 8)
+    else:
+        for x in (-0.32, -0.12): B(m, (x, 0.08, z), (x + 0.15, 0.34, z + 0.18), ARMYGREEN, "z-"); m.beam(G(x + 0.075, 0.14, z + 0.2), G(x + 0.075, 0.28, z + 0.2), 0.02, 0.012, IRON)
+        can(0.14, 0.22, 0.07, 0.06, "steel#8b8e90@0.3", 8); can(0.31, 0.16, 0.025, 0.16, "paint#efe6c9@0.1!0.25"); tile_(m, G, 0.08, 0.32, 0.36, 0.47, z + 0.004, "paint#d8cfae@0.2")
+
+
+def hooks(m, W, u, z, kind, seed=0, n=4):
+    """A rail of hooks on a wall (W runs along it, +v into the room) with what hangs there."""
+    sheet(m, W, u - 0.36, z - 0.05, u + 0.36, z + 0.05, 0.018, "planks#b98d5c@0.1", 1); r = random.Random(seed)
+    for i in range(n):
+        x = u - 0.27 + i * 0.18; m.beam(W(x, 0.02, z), W(x, 0.07, z + 0.015), 0.018, 0.018, STEEL2)
+        if (seed + i) % 3 == 0 or kind == "strip": continue
+        cloth = ARMYGREEN if kind == "army" else CLOTHS[(seed + i * 2) % 7]; low, w = r.uniform(0.55, 0.85), r.uniform(0.1, 0.15)
+        a, b, c, d = W(x - 0.03, 0.05, z), W(x + 0.03, 0.05, z), W(x + w, 0.13, z - low), W(x - w, 0.13, z - low); m.face([d, c, b, a], cloth, W.way(0, 1)); m.face([d, a, W(x - w, 0.01, z - low)], cloth, W.way(-1, 0)); m.face([c, b, W(x + w, 0.01, z - low)][::-1], cloth, W.way(1, 0))
+
+
+def ghosts(m, W, u, z, seed=0):
+    """Where posters hung for a year the paint is paler; a corner of paper and bits of tape stayed."""
+    r = random.Random(seed)
+    for i in range(2 + seed % 2):
+        w, high = r.choice(((0.42, 0.58), (0.3, 0.42), (0.55, 0.4))); x, y = u - 0.55 + i * 0.6, z + r.uniform(-0.08, 0.1); sheet(m, W, x - w / 2, y, x + w / 2, y + high, 0.003, "paint#f6f2e8@0.02", 1)
+        for a, b in ((-1, 0), (1, 0), (-1, 1), (1, 1)):
+            if r.random() < 0.6: e, f = x + a * (w / 2 - 0.02), y + b * high; sheet(m, W, e - 0.022, f - 0.012, e + 0.022, f + 0.012, 0.005, "paint#cdbf93@0.1", 1)
+
+
+def leaving_list(m, R, u, v, z, words=("LEAVING", "BED BARE", "KEY TO DESK")):
+    """The notice at the door of every room, read from the room (R's -v side)."""
+    sheet(m, R, u - 0.15, z + 1.32, u + 0.15, z + 1.74, v - 0.004, "paint#efece2@0.05"); [small(m, w, R(u, v - 0.007, z + 1.65 - i * 0.075), 0.036 if i else 0.045, "paint#33312c@0.05" if i else "paint#8a2f28@0.05", R.way(1, 0), fit=0.25) for i, w in enumerate(words)]
+
+
+def chart(m, W, u, z, w=1.5, high=1.0):
+    """A soldiers' map pinned to a wall: the river, two roads, marks in red."""
+    f = lambda a, b, q=0.006: W(u - w / 2 + a * w, q, z + b * high); sheet(m, W, u - w / 2, z, u + w / 2, z + high, 0.004, "paint#e3dcc0@0.15", 1)
+    for pts, wide, tone in ((((0.04, 0.86), (0.3, 0.7), (0.48, 0.42), (0.74, 0.3), (0.96, 0.08)), 0.03, "paint#7fa3b8@0.05"), (((0.05, 0.2), (0.4, 0.3), (0.95, 0.62)), 0.012, "paint#b5764a@0.05"), (((0.55, 0.97), (0.5, 0.5), (0.62, 0.03)), 0.012, "paint#b5764a@0.05")):
+        for i, (a, b) in enumerate(zip(pts, pts[1:])): m.beam(f(*a), f(*b), wide, 0.002, tone, caps=False, up=W.way(0, 1))
+    for a, b in ((0.3, 0.5), (0.52, 0.66), (0.7, 0.45), (0.82, 0.78)): m.quad(f(a - 0.012, b - 0.018, 0.009), f(a + 0.012, b - 0.018, 0.009), f(a + 0.012, b + 0.018, 0.009), f(a - 0.012, b + 0.018, 0.009), "paint#b3261e@0.05", W.way(0, 1))
+
+
 def washer(m, w, d, t, dryer=False, end=False):
     """A white front loader, looking to -y. In a row only the last one shows a side."""
     m.box((-w / 2, -d / 2, -t / 2), (w / 2, d / 2, t / 2), "paint#e6e5e0@0.1", "z- y+" + ("" if end else " x- x+")); n = 9; ring = lambda r, y: [(r * math.cos(i * math.tau / n), y, -0.06 + r * math.sin(i * math.tau / n)) for i in range(n)]; f = -d / 2
