@@ -979,6 +979,14 @@ Small things that go on by themselves (`life.ts`, NOTES.md has the reasons). Eac
 | bread/have, bread/thrown | A crust breaks. It lands on stone and rolls. |
 | scent/eats | A dog that eats, and a man who pulls at the rope for nothing. |
 | scent/over | The chain goes away, or there is nobody left to hold it. |
+| glow | The prisoners' phones, high in the west stand. |
+| dark/chain | Under the stand, unseen: the chain of a dog, every 1.4 s, coming nearer. |
+| dark/scrape | A shield dragged along the seats, every 1.1 s. |
+| dark/prayer | Somebody whispers a prayer under one's own seat, every 2.2 s. |
+| dark/still | All of that stops. They stand beside him. |
+| dark/up | They jump up. |
+| glow/up | They hold their phones up: one corner of the hall is bright for 7 s. |
+| glow/down | Dark again. |
 | horn2 | Its twin, on the wall of the north side. Only there for a crew. |
 | blow, blow2 | The horn in a hand of ours, up at the mouth for as long as somebody holds on. |
 | horn/call | The same horn, and this time a man who can: long, and over all the roofs. |

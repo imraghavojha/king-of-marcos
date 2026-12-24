@@ -38,8 +38,9 @@ export function rest(c: C, id: string) {
     let life = 0;
     for (let i = q.first; i < q.first + q.count; i++) life += Math.max(0, a.hp[i]);
     Object.assign(q, { awake: false, calm: true, hired: false, going: undefined, way: [], life });
-    a.calm.fill(1, q.first, q.first + q.count);
   }
+  // Whoever was only put somewhere belongs to no squad, and would get up for the last bang he still has in his ears.
+  if (n > 0) for (let i = 0; i < a.view.count; i++) if (a.group[i] === n) { a.calm[i] = 1; a.startle[i] = 0; }
 }
 /** Only for somebody who is not fighting, and only when it is new. */
 export function does(c: C, id: string, pose: Pose) {

@@ -1,6 +1,6 @@
 import type { Action, Beat, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
-import { breaker, buzzer, camp, early, empty, flood, gone, home, left, night, ram, rowsOut, student, LEANS, zero } from './army.ts';
+import { breaker, buzzer, camp, early, empty, flood, gone, home, left, ram, rowsOut, student, LEANS, zero } from './army.ts';
 import { course, galleries } from './board.ts';
 import { big, fall, wayOut, wayUp } from './fall.ts';
 import { mark, since } from './host.ts';
@@ -8,6 +8,7 @@ import { ball, BARS, BEADLE, BEAT, BELT, BOX, dropped, father, FIRE, horn, HORN,
 import { found, LOCKER, LOOK, missing, returned, wayBack } from './missing.ts';
 import { have, keys, loud, wake } from './keys.ts';
 import { ahead, back, eight, LANES, lead, waved } from './lead.ts';
+import { blind, GLOW } from './blind.ts';
 import { BREAD, LEAF, LEAVES, lost, pack, scent } from './scent.ts';
 import { lines } from './lines.ts';
 import { when, balls, BALLS, count, enough, next, ready, things, wax } from './ready.ts';
@@ -57,7 +58,7 @@ export default {
     ...diners.map(({ at, yaw }, i): Action => ({ spawn: { at, yaw, unit: i === 3 ? 'sergeant' : 'levy', pose: 'eat', group: 'mess', fixed: true, wakes: 'seen' } })),
     { spawn: { at: 'scorer', unit: 'priest', pose: 'work', group: 'mess', fixed: true, wakes: 'seen' } },
     ...sides.flatMap((s) => held[s].map((id, i): Action => ({ person: id, kind: 'prisoner', at: id === 'NW0' ? TUTOR : i ? [areas[`cell${s}`].center[0] - 0.8, areas[`cell${s}`].center[1], areas[`cell${s}`].center[2] + 0.9] : `cell${s}` }))),
-    ...['breaker', 'motor', 'buzzer', 'register', 'ball', 'keys', 'blow', 'blow2', 'horn2', 'bread', 'throw', 'leaf', 'wave', 'bar', 'balls', 'hatch', 'splice', 'rope', 'button', 'locker', ...things.map((t) => t.id), ...sides.map((s) => 'cell/' + s)].map((id): Action => ({ setProp: id, active: false })),
+    ...['breaker', 'motor', 'buzzer', 'register', 'ball', 'keys', 'blow', 'blow2', 'horn2', 'bread', 'throw', 'leaf', 'glow', 'wave', 'bar', 'balls', 'hatch', 'splice', 'rope', 'button', 'locker', ...things.map((t) => t.id), ...sides.map((s) => 'cell/' + s)].map((id): Action => ({ setProp: id, active: false })),
     { person: 'father', kind: 'neighbour', at: WALL },
     { person: 'mascot', kind: 'neighbour', at: SAINT },
   ],
@@ -93,6 +94,7 @@ export default {
     { id: 'bread', at: BREAD, via: 'use', radius: 1.7, repeat: true, actions: [] },
     { id: 'throw', at: BREAD, via: 'use', radius: 3, repeat: true, actions: [] },
     { id: 'leaf', at: LEAF, via: 'use', radius: 1.1, repeat: true, actions: [] },
+    { id: 'glow', at: GLOW, via: 'use', radius: 1.8, repeat: true, actions: [] },
     { id: 'phones', at: PHONES, via: 'use', radius: 2.2, repeat: true, actions: [] },
   ],
   acts: [
@@ -269,7 +271,7 @@ export default {
       quiet: true,
       arrive: [cue('strahan/dark'), cue('clock/run'), ...['breaker', 'motor', 'buzzer'].map((id): Action => ({ setProp: id, active: true }))],
       beats: [
-        alive('dark', once('all/free', freeAll), back, ready, wax, balls, register, father, ring, ball, hound, once('sat/down', sitDown), once('bags/dark', (c) => { bag(c, 'ammo', -22.6, 5); bag(c, 'heal', -22.6, 7); }), (c) => { if (c.elapsed > 38 && mark(c, 'bags/more')) bag(c, 'ammo', -22.6, 5); }, pens, strays, fall, flood, night, breaker, buzzer, student, rowsOut, dusk(17.4)),
+        alive('dark', once('all/free', freeAll), back, ready, wax, balls, register, father, ring, ball, hound, once('sat/down', sitDown), once('bags/dark', (c) => { bag(c, 'ammo', -22.6, 5); bag(c, 'heal', -22.6, 7); }), (c) => { if (c.elapsed > 38 && mark(c, 'bags/more')) bag(c, 'ammo', -22.6, 5); }, pens, strays, fall, flood, blind, breaker, buzzer, student, rowsOut, dusk(17.4)),
         { id: 'lights', when: (c) => c.elapsed > 1.5, actions: [lines.dark] },
         { id: 'clock', gap: 3, when: (c) => c.elapsed > 4, actions: [lines.clock] },
         { id: 'listen', gap: 4, when: (c) => c.elapsed > 15, actions: [lines.listen] },
@@ -288,7 +290,7 @@ export default {
       enter: 'done',
       beacon: (c) => (quietNow(c) ? 'scorer' : null),
       quiet: true,
-      arrive: [cue('zero/nothing'), ...['breaker', 'motor', 'buzzer', 'balls'].map((id): Action => ({ setProp: id, active: false }))],
+      arrive: [cue('zero/nothing'), ...['breaker', 'motor', 'buzzer', 'balls', 'glow'].map((id): Action => ({ setProp: id, active: false }))],
       beats: [
         alive('zero', once('all/free', freeAll), once('sat/down', sitDown), back, register, father, ring, ball, hound, pens, strays, fall, wait, among, button, dusk(17.45)),
         { id: 'nothing', when: (c) => c.elapsed > 1, actions: [lines.nothing] },
@@ -341,7 +343,7 @@ export default {
 function sitDown(c: C) {
   if (c.piece('board') > 0) return;
   // Nobody is thrown off it a second time.
-  for (const key of ['board/hits', 'board/rim', 'rows/shut']) mark(c, key);
+  for (const key of ['board/hits', 'board/rim', 'rows/shut', 'scatter']) mark(c, key);
   empty(c);
   for (const piece of ['board', 'span', 'rowsSouth', 'rowsNorth']) c.act({ piece, do: 'start' });
   c.act({ piece: 'joint', do: 'remove' });

@@ -358,6 +358,73 @@ test('whoever leans on it is seen: she turns back when they come near, and what 
   run(g, 4, { at: UP });
   assert.ok(flat(ctx(g).person('student')!.position, table) > 6 && g.s.counters.leans >= done && act(g) === 'dark');
 });
+const creeps = ['night/dog', 'night/shield', 'night/prayer'] as const;
+test('they have no light either: three groups, each heard long before it is there, from another side, quiet for a breath, and the last one ten seconds before zero', () => {
+  // In the middle of the block, where one can get round him.
+  const g = from('dark'), SPOT: Vec3 = [576, -29.9, 91.5], from0 = g.s.time, sounds = ['dark/chain', 'dark/scrape', 'dark/prayer'], heard: Record<string, number> = {}, beside: Record<string, number> = {}, side: Record<string, Vec3> = {}, seen = new Set<string>(), done = new Set<string>();
+  const middle = (id: string) => { const v = g.s.army.view, all = soldiers(g, (n) => n === id); return [0, 1, 2].map((j) => all.reduce((sum, i) => sum + [v.x, v.y, v.z][j][i], 0) / all.length) as Vec3; };
+  run(g, CLOCK - 1.2, { at: SPOT, each: (h) => {
+    const c = h.s.counters, v = h.s.army.view;
+    // Whoever comes in at a door is somebody else's test. In an empty hall the student would end it early.
+    c.leans = 0;
+    for (const i of soldiers(h, (n) => /^night\d/.test(n)).reverse()) ctx(h).retire(v.id[i]);
+    for (const id of creeps) {
+      if (!seen.has(id) && alive(h, id)) { seen.add(id); assert.ok(flat(place(h, id), SPOT) > 18 && place(h, id)[1] < -35, id + ' appears in front of him'); }
+      if (c[id + '/still'] !== undefined && beside[id] === undefined) {
+        beside[id] = h.s.time;
+        side[id] = middle(id);
+        for (const i of soldiers(h, (n) => n === id)) { const d = Math.hypot(v.x[i] - SPOT[0], v.z[i] - SPOT[2]), up = v.y[i] - h.s.players[0].position[1]; assert.ok(d > 1.2 && d < 7 && Math.abs(up) < 2.4, `${id}: ${d.toFixed(1)} m away, ${up.toFixed(1)} m up`); }
+      }
+      if (c[id + '/runs'] !== undefined && !done.has(id)) { done.add(id); assert.ok((c[id + '/runs'] - c[id + '/still']) / 30 > 1.3, id + ': no breath'); }
+      if (done.has(id) && h.s.time - c[id + '/runs'] > 5) for (const i of soldiers(h, (n) => n === id).reverse()) ctx(h).retire(v.id[i]);
+    }
+  } }).length;
+  const again = from('dark');
+  run(again, CLOCK - 1.2, { at: SPOT, each: (h) => { h.s.counters.leans = 0; for (const i of soldiers(h, (n) => /^night\d/.test(n)).reverse()) ctx(h).retire(h.s.army.view.id[i]); }, until: (e, h) => { for (const q of sounds) if (said(e, q)) heard[q] ??= h.s.time - from0; return false; } });
+  creeps.forEach((id, n) => assert.ok(beside[id] - from0 - heard[sounds[n]] > 8 * 30, `${id}: heard at ${heard[sounds[n]] / 30}, there at ${(beside[id] - from0) / 30}`));
+  assert.ok(creeps.every((id, i) => creeps.every((o, j) => i === j || flat(side[id], side[o]) > 2.5)), JSON.stringify(side));
+  const last = (g.s.counters['night/prayer/runs'] - from0) / 30;
+  assert.ok(Math.abs(CLOCK - 10 - last) < 3, `the last one jumps at ${last}`);
+});
+test('a shot under the stand does not stop them, and whoever is down on the court is looked for', () => {
+  const g = from('dark');
+  run(g, 14, { at: UP });
+  const [i] = soldiers(g, (n) => n === 'night/dog');
+  assert.ok(g.s.army.view.y[i] < -35 && !awake(g, 'night/dog'));
+  g.s.army.hp[i] -= 1;
+  run(g, 1, { at: UP });
+  assert.ok(!awake(g, 'night/dog') && g.s.counters['night/dog/runs'] === undefined, 'he looks for a way through the ceiling');
+  const down = from('dark');
+  run(down, 45, { at: court(6, 0, 4), until: (_, h) => awake(h, 'night/dog') });
+  assert.ok(awake(down, 'night/dog'), 'nobody comes down to him');
+});
+test('with four of us two groups come each time, from two sides, and nobody has more health', () => {
+  const groups = (crew: number) => { const g = from('dark', crew), out = new Set<string>(), hp: Record<string, number> = {}; run(g, 60, { at: UP, each: (h) => { const a = h.s.army; for (const i of soldiers(h, (n) => n.startsWith('night/'))) { out.add(a.groups[a.group[i]]); hp[a.view.unit[i]] = Math.max(hp[a.view.unit[i]] ?? 0, a.hp[i]); } } }); return { out, hp }; };
+  const one = groups(1), four = groups(4);
+  assert.deepEqual([one.out.size, four.out.size], [3, 6]);
+  for (const unit of Object.keys(one.hp)) assert.ok((four.hp[unit] ?? 0) <= one.hp[unit], unit);
+});
+test('the telephones light one corner, if they were taken back: then they come without waiting, and it can be done again', () => {
+  const without = from('dark');
+  run(without, 2, { at: UP });
+  assert.ok(!prop(without, 'glow').active);
+  const until = (lights: boolean) => {
+    const g = from('dark');
+    g.s.counters['phones/have'] = 1;
+    run(g, 60, { at: UP, until: (_, h) => h.s.counters['night/shield/goes'] !== undefined });
+    run(g, 6, { at: UP });
+    assert.ok(prop(g, 'glow').active);
+    if (lights) use(g, 'glow');
+    const t = g.s.time;
+    if (lights) assert.ok(said(run(g, 0.2, { at: UP }), 'glow/up') && !prop(g, 'glow').active);
+    run(g, 25, { at: UP, until: (_, h) => h.s.counters['night/shield/runs'] !== undefined });
+    const took = g.s.counters['night/shield/runs'] - t;
+    if (lights) { run(g, 24, { at: UP, holds: true }); assert.ok(prop(g, 'glow').active, 'only once'); }
+    return took;
+  };
+  const dark = until(false), bright = until(true);
+  assert.ok(bright < dark - 45, `${bright} with light, ${dark} without`);
+});
 test('the breaker holds for five seconds and blinds everybody, again and again', () => {
   const g = from('dark');
   run(g, 1, { at: UP });
@@ -426,7 +493,7 @@ test('begun in the dark by a save: the stands are shut, the board lies in the tu
 test('every signal and every prop of the mission has a staging direction', () => {
   const file = readFileSync('content/missions/SIGNALS.md', 'utf8'), part = file.slice(file.indexOf('## 06 ·')).split(/\n## /)[0];
   const rows = new Set([...part.matchAll(/^\| ([^|]+?) \|/gm)].flatMap((r) => r[1].split(', '))), dir = 'content/missions/06-home-court/';
-  const source = ['army', 'fall', 'index', 'life', 'people'].map((f) => readFileSync(`${dir}${f}.ts`, 'utf8')).join('\n');
+  const source = ['army', 'blind', 'fall', 'index', 'life', 'people'].map((f) => readFileSync(`${dir}${f}.ts`, 'utf8')).join('\n');
   const names = [...source.matchAll(/(?:signal: |cue\((?:c, )?)'([a-z]+\/[a-z0-9/]+)'(?! \+)/g)].map((m) => m[1]).concat(level().mission.props!.map((q) => q.id));
   assert.ok(names.length > 30 && readdirSync(dir).includes('fall.ts'));
   assert.deepEqual([...new Set(names)].filter((n) => !rows.has(n) && !rows.has(n.replace(/\d$/, 'n'))), []);
@@ -565,7 +632,8 @@ test('each pen has its own idea to beat: smoke, shields, and a drum, and in the 
     assert.ok(phases.has(`band/${plan}/${{ smoke: 'near', shields: 'volley', drum: 'roll' }[plan]}`), side + ': ' + [...phases].join(' '));
   }
   // In the dark everybody is free, so the front is locked in every game. No wave may hang on that door.
-  const dark = run(from('dark'), 60, { at: court(-2, 0, 0) });
+  // A band waits outside while there are too many already, so whoever creeps is beaten here.
+  const dark = run(from('dark'), 60, { at: court(-2, 0, 0), each: (h) => { for (const i of soldiers(h, (n) => /^night(\/|[0-3]$)/.test(n)).reverse()) if (!h.s.army.view.pose[i]) ctx(h).retire(h.s.army.view.id[i]); } });
   assert.ok(dark.some((e) => e.type === 'mission' && e.phase === 'front/locked'));
   assert.ok(dark.some((e) => e.type === 'mission' && e.phase === 'band/drum/walk'));
 });
