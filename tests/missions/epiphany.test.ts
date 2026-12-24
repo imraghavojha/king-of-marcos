@@ -10,7 +10,7 @@ import { breach } from '../../content/missions/10-epiphany/breach.ts';
 import { ENOUGH, mode, who } from '../../content/missions/10-epiphany/captain.ts';
 import { CROWD } from '../../content/missions/10-epiphany/crowd.ts';
 import { answers, list } from '../../content/missions/10-epiphany/lines.ts';
-import { barAt, DOCK, doorways, HERS, JUDGE, middle, NORTH_DOOR, READER, SILL, STAY, VIEW, WINDOW } from '../../content/missions/10-epiphany/places.ts';
+import { barAt, DOCK, doorways, HERS, JUDGE, ladders, middle, NORTH_DOOR, READER, SILL, STAY, VIEW, WINDOW } from '../../content/missions/10-epiphany/places.ts';
 import { passed, WAIT } from '../../content/missions/10-epiphany/moment.ts';
 import { BAG, BASKET, CAKE, DOORS, LANDED, PANE, PLUG, SILL_OUT, SLEEPER, SLICE, SNOWMEN, TREE, VIGIL } from '../../content/missions/10-epiphany/life.ts';
 import { ENGINE, HOUSES, PANEL, PHONES, PULLS, REST, SONG, TABLE } from '../../content/missions/10-epiphany/list.ts';
@@ -1043,4 +1043,29 @@ test('all of them on the roof, and nobody looks up: it begins all the same, wher
   run(h, 2, { at: [WAIT, FAR] });
   const to = h.s.objective!.target!;
   assert.ok(to[1] > WAIT[1] + 15 && flat(to, WAIT) < 1, `the arrow points at ${to}`);
+});
+test('her stairs are gone: nobody is sent up steps that are not there, not to her and not to the star', () => {
+  const gone = (act: string, landing = false) => {
+    const g = start();
+    startAt(g, act);
+    const hit = new Map<number, number[]>();
+    for (const q of g.world.boxes) { const [x, y, z] = q.panel.center; if (landing ? q.panel.kind === 'floor' && x > -164 && x < -159 && z > 645 && z < 650 && y > -22.5 && y < -20.5 : q.panel.kind === 'stair' && x > -162.8 && x < -160 && z > 637 && z < 649 && y > -26.5 && y < -20) hit.set(q.b, [...(hit.get(q.b) ?? []), q.id]); }
+    assert.ok(hit.size, 'which stairs?');
+    for (const [building, panels] of hit) ctx(g).act({ collapse: building, panels });
+    return g;
+  };
+  const inside: Vec3 = [-158, -25.9, 641], ladder = ladders.find((l) => l.id === 'mast')!.foot;
+  // The steps, or only the floor they lead to.
+  for (const landing of [false, true]) {
+    const g = gone('star', landing);
+    run(g, 2, { at: inside });
+    assert.ok(flat(g.s.objective!.target!, ladder) < 1, `the star: the arrow points at ${g.s.objective!.target}`);
+  }
+  const h = gone('wire');
+  run(h, 1, { at: inside });
+  const to = h.s.objective!.target!;
+  assert.ok(flat(to, HERS) < 9 && to[1] < -25, `her: the arrow points at ${to}`);
+  // The same from the other end of the room, or one would go to and fro.
+  run(h, 1, { at: [-157, -25.9, 654] });
+  assert.ok(flat(h.s.objective!.target!, to) < 0.1);
 });

@@ -129,12 +129,16 @@ export function stray(c: C) {
     c.act({ signal: 'moment/hauled' });
   });
 }
+/** Are her stairs still there, and the floor they lead to? A charge takes them away like everything else in this street. */
+export const stairs = (c: C) => ([[641.5, -24.4], [643.5, -23], [645.2, -21.9], [646.6, -21.5], [647.4, -21.5]] as const).every(([z, y]) => host(c).world.groundHeight(-161.4, z, y + 0.6) > y - 0.7);
 /** How to get to her: in under her window, through the wall, and up the stairs at the back. Or over the roofs, for whoever is up there. */
 export function toHers(c: C): Vec3 {
   const p = standing(c).sort((a, b) => flat(a.position, HERS) - flat(b.position, HERS))[0];
   if (!p || p.position[1] > -24.4) return HERS;
   const [x, y, z] = p.position;
   if (barAt(p.position) !== 2) return [-155.3, -25.9, 661.6];
+  // Nothing left to walk up: right below her, where she hears them. See withHer.
+  if (!stairs(c)) return [-157.4, -25.9, 657];
   if (z > 650.7) return [-156.9, -25.9, 649];
   // Right to the foot of it, past the corner of the banister. From the first step on it says up, and keeps saying it.
   return x < -161.1 && (z < 640.4 || (y > -25.6 && z < 648)) ? [-161.5, -21.6, 647.4] : [-162.6, -25.8, 639.4];

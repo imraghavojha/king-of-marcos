@@ -4,7 +4,7 @@ import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import type { Big, MissionContext, Spot } from '../../../src/sim/mission.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { atHisPlace, mode, who } from './captain.ts';
-import { toHers } from './houses.ts';
+import { stairs, toHers } from './houses.ts';
 import { lines } from './lines.ts';
 import { DOME } from './places.ts';
 import { ALONG, aside, drop, fallen, FLOOR, HUNG, LANDS, pieces as ringPieces, planks, RADIUS, WIDE } from './ring.ts';
@@ -255,8 +255,8 @@ function upTo(c: C): Vec3 {
   if (y > -21.2 && (x < -161 || (x < -159 && z < 664.4))) return y < -18 && (x > -168 || Math.abs(z - 657.5) > 1.3) ? [-168.8, -20.5, 657.5] : WAIT;
   // Out of her room, and along the plank.
   if (y > -22.6 && x > -161.6) return x > -157.4 && z < 664.7 ? [-156.4, -21.5, 665.5] : [-162.1, -19.6, 665.3];
-  // She has said it: a plank, off her balcony. The ladder is for whoever stands in front of it.
-  return flat([x, y, z], LADDER) < 13 ? LADDER : toHers(c);
+  // She has said it: a plank, off her balcony. The ladder is for whoever stands in front of it, and for everybody once her stairs are gone.
+  return flat([x, y, z], LADDER) < 13 || !stairs(c) ? LADDER : toHers(c);
 }
 const LADDER: Vec3 = [-186.1, -24.3, 661.2];
 /** Where the arrow points while it lasts. Null: it has nothing to say. */
