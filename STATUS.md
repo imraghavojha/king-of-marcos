@@ -1,5 +1,7 @@
 state: ready
-step: tests on 5a86579a for the merged state, see tests-5a86579a.txt; all five car parks stay ready
+step: tests on ec0bb15b (the new walk) for the merged state, see tests-ec0bb15b.txt; all five car parks stay ready
+
+**Tests on ec0bb15b** (`tests/sim`, `tests/core`, `tests/lab`, `tests/sim.test.ts`): 107 files, 922 tests, 912 passed, 10 failed, 0 skipped. **Six are the game, four of them one fault:** whoever pushes straight at a flat wall slips off sideways, a metre in five seconds (`src/shared/movement.ts:630`, from b6c51938, also on build): plays:94, water-and-traps:66, parking:189, course:198. Then boss-gait:47, the Archivist's staff hits more than twice as often after 0.4 s, and quiet:33, a thrown bottle does not last for the slower sneaking. Four are the test: course:79, course:130, boss-rules:106, moments:125. Word for word in `tests-ec0bb15b.txt`. Nothing repaired.
 
 **Tests on 5a86579a** (`tests/sim`, `tests/core`, `tests/lab`, `tests/sim.test.ts`): 103 files, 888 tests, 887 passed, 1 failed, 0 skipped. **New: gait:34.** The test still reckons with `PUSH.brake` alone, the new brake is `PUSH.brake + PUSH.harder * speed`; with that in line 35 it passes. The switch `gait.on` is off in play. Gone: cars:48, because its limit went from 3 m to 2 m. None of the tests that wait for the army or the Arba furniture is in these files. Word for word in `tests-5a86579a.txt`. Nothing repaired.
 
