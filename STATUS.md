@@ -1,7 +1,26 @@
-state: blocked
-step: net8: stopped on request; waiting for the final commit of the new walk, then the same job on that one
+state: working
+step: net9: 558fd3ea, mission 01 done and pushed; 04 is running
 
 **NOTHING OF MINE IS MISSING IN BUILD** (checked against 552917bc: groups, their tests and `tools/lab/crew.ts` are the same there, and `ready.patch` is in). **Open is only `src/sim/groups/patches/stones.patch`:** it lies in build, is not applied, and still fits.
+
+## Measured: the final version of the new walk (558fd3ea, `net9/`)
+**Is there anything in it that speaks against going live today? In mission 01: no.** Mission 04 is running and follows.
+
+Commit 558fd3ea, clean checkout, `src/shared/movement.ts` begins with f656a794. Four players, 80 and 150 ms, seeds 1 and 2, `--tour 30 --pulls --steps --jerks`. Corrections and jerks are per player and minute; *old* is the old walk on 552917bc.
+
+| what was played | ping | seed | >5 cm/min | |  | >30 cm/min | |  | jerks/min on foot | |  | jumps | | | KB/s, top 5 s | | |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| | | | old | ec0bb15b | **558fd3ea** | old | ec0bb15b | **558fd3ea** | old | ec0bb15b | **558fd3ea** | old | ec0bb15b | **558fd3ea** | old | ec0bb15b | **558fd3ea** |
+| 01, tour | 80 | 1 | 2.5 | 6.3 | **2.7** | 0.64 | 1 | **0.36** | 1.3 | 1.1 | **0.8** | 0 | 0 | **0** | 11.6, 21.2 | 13.3, 22.7 | **12.8, 21.5** |
+| 01, tour | 80 | 2 | 5.9 | 10.5 | **5.6** | 2.25 | 1.26 | **0.72** | 1.3 | 2.3 | **1** | 0 | 0 | **0** | 12.3, 21.6 | 13, 20 | **13.1, 26.4** |
+| 01, tour | 150 | 1 | 3.6 | 2.9 | **3.7** | 1.43 | 0.57 | **0.96** | 2.5 | 1.4 | **0.9** | 0 | 0 | **0** | 12.1, 22 | 12.8, 22.2 | **13.8, 21.1** |
+| 01, tour | 150 | 2 | 10.1 | 2.2 | **0.8** | 1.72 | 0.57 | **0.19** | 3.2 | 2.4 | **1** | 0 | 0 | **0** | 13.7, 29.6 | 12.6, 23.4 | **14.3, 25** |
+| **mean, 80 ms (jumps: sum)** | | | **4.20** | **8.40** | **4.15** | **1.45** | **1.13** | **0.54** | **1.30** | **1.70** | **0.90** | **0** | **0** | **0** | **11.9, 21.4** | **13.2, 21.4** | **12.9, 23.9** |
+| **mean, 150 ms (jumps: sum)** | | | **6.85** | **2.55** | **2.25** | **1.57** | **0.57** | **0.57** | **2.85** | **1.90** | **0.95** | **0** | **0** | **0** | **12.9, 25.8** | **12.7, 22.8** | **14.1, 23.1** |
+
+- **01:** no error, no jump, nothing the players are told got lost. In the mean of the seeds it is better than ec0bb15b or equal in corrections and jerks, at both pings. One row is worse than ec0bb15b: 150 ms, seed 1 (over 30 cm 0.57 → 0.96). What stands there are 12 small corrections in a crowd in `drive`, the worst 36 cm at second 24, and one of 1.31 m in `over`, second 20, in a crowd beside a vehicle. **Seed 2 does not have it** (0.57 → 0.19).
+- In one of the four games (80 ms, seed 2) 12 key steps of a player did not reach the server, under half a second. That happens with every version, the old walk included.
+- Bots played, not people: this says nothing about how the walk feels.
 
 ## Measured: the second version of the new walk (28841ca6, `net8/`)
 **Stopped on request, and not the version that goes live:** how he leans on a wall changes once more. No answer yet to whether anything speaks against going live; the same job begins again on the next commit.
