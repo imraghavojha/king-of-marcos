@@ -67,16 +67,20 @@ Ten small situations, `content/missions/01-quiet-hours/life.ts`, drawn by `src/c
 | life/sleeper/spoiled | He wakes and runs. A door shuts. |
 | life/monitor | A voice out of the pram downstairs. He goes to look and rocks it. |
 | life/monitor/speaks | The same, sent from the pram. |
-| life/door/open, /shut, /wedged | Somebody holds the door, has let go, has jammed it. |
+| life/door/open | Somebody holds the door. |
+| life/door/shut | It has been let go and falls shut. |
+| life/door/wedged | It is jammed and stays open. |
 | life/door/through | They have carried her out. |
 | life/door/spoiled | A shot. The door shuts from inside. |
 | life/chalk | The four strokes beside their own door are wiped off. |
 | life/chalk/again | There are five. |
 | life/star | The switch on the battery. |
-| life/star/off, /on | The tree of lights goes out, or on. |
+| life/star/off | The tree of lights goes out. |
+| life/star/on | It goes on again. |
 | life/star/spoiled | The three before it run. |
 | life/fire | Somebody eats from the pot. |
-| life/fire/spoiled | A hole in the pot, steam, the fire is out. `life/pot` is the shot itself. |
+| life/pot | A shot into the pot. |
+| life/fire/spoiled | A hole in the pot, steam, the fire is out. |
 | life/ice/falls | A handful of ice falls into a helmet. |
 | life/ice | All of it falls. |
 | life/ice/spoiled | The two run. |
@@ -84,7 +88,8 @@ Ten small situations, `content/missions/01-quiet-hours/life.ts`, drawn by `src/c
 | life/nurse/spoiled | He stands in front of her, then both run. |
 | life/lamp/trips | The lamp in the east lot goes on for six seconds. |
 | life/lamp | Somebody has turned it. |
-| life/lamp/spoiled | It is shot out. `life/bulb` is the shot itself. |
+| life/bulb | A shot into the lamp. |
+| life/lamp/spoiled | It is dark, and nobody lives there any more. |
 
 ## 02 · Toll Road
 

@@ -55,11 +55,11 @@ function stairs(f: Frame, k: life01.Clock, put: Put, folk: Show) {
   put('pramBed', 'cooler', f.at(pram, 0, 0.5, 0), { yaw: yaw + Math.PI / 2, size: 0.95 });
   put('pramBlanket', 'sheet', f.at(pram, 0, 0.92, 0), { yaw: yaw + Math.PI / 2, pitch: Math.PI / 2, size: 0.3 });
   put('pramUnit', 'led', f.at(pram, 0.2, 0.93, 0.1), { size: k.age('life/monitor') >= 0 && k.age('life/monitor') < 1.4 ? 2 : 0.7, yaw });
-  f.light('life/pram', f.at(pram, 0, 1.15, 0), 12, 2.6, WARM, 24);
+  f.light('life/pramGlow', f.at(pram, 0, 1.15, 0), 12, 2.6, WARM, 24);
   if (awake !== 'gone' || life01.over(k, 'sleeper') < 6) put('bag', 'bag', f.at(life01.BAG, 0.35, 0, 0.1), { yaw: 1.1 });
   // His lantern. It is why one sees his feet in time.
   put('lantern', 'lamp', two(-7.35, 11.6), {});
-  if (!f.s.lightsOut) { put('lanternWick', 'flame', two(-7.35, 11.6, 0, 0.18), { size: 0.9 + 0.08 * Math.sin(f.t * 9) }); f.light('life/lantern', two(-7.35, 11.6, 0, 0.35), 60 + 6 * Math.sin(f.t * 9), 6, WARM, 30); }
+  if (!f.s.lightsOut) { put('lanternWick', 'flame', two(-7.35, 11.6, 0, 0.18), { size: 0.9 + 0.08 * Math.sin(f.t * 9) }); f.light('life/lanternGlow', two(-7.35, 11.6, 0, 0.35), 60 + 6 * Math.sin(f.t * 9), 6, WARM, 30); }
   const who = life01.socks(k), taken = who ? Math.floor(f.t / life01.SOCKS_ROUND) + (who.has >= 0 ? 1 : 0) : Math.floor(f.t / life01.SOCKS_ROUND);
   const goods: [Model, number][] = [['parcel', 1.1], ['cooler', 0.8], ['tools', 0.9], ['parcel', 0.8]];
   life01.THINGS.forEach((at, n) => { if (n >= taken) put('thing' + n, goods[n][0], at, { yaw: n * 0.7, size: goods[n][1] }); });
@@ -139,7 +139,7 @@ function fire(f: Frame, k: life01.Clock, put: Put) {
   const { FIRE: at, FIRE_YAW: yaw } = life01, on = (dx: number, dz: number, up = 0) => f.at(at, dx, up, dz, yaw), out = k.age('life/fire/spoiled'), boils = (f.t % 11) / 11, eaten = k.age('life/fire') >= 0;
   if (out < 0) {
     put('embers', 'blaze', on(0, 0, 0.02), { size: 0.42, far: 70 });
-    f.light('life/embers', on(0, 0, 0.5), 210 + 30 * Math.sin(f.t * 7) + 16 * Math.sin(f.t * 17), 7, 0xff8a3a, 90);
+    f.light('life/embersGlow', on(0, 0, 0.5), 210 + 30 * Math.sin(f.t * 7) + 16 * Math.sin(f.t * 17), 7, 0xff8a3a, 90);
     for (const q of [-0.32, 0.32]) put('fork' + q, 'post', on(q, 0), { size: 0.42 });
     put('pot', 'bucket', on(0, 0, 0.3), { size: 0.75 });
     if (boils > 0.5) put('potSteam', 'steam', on(0, 0, 0.75 + boils * 0.3), { size: 0.35 });

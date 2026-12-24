@@ -212,6 +212,14 @@ test('armed: the same after a restore, and the same for somebody who joins late'
 test('the drive: nothing of it is left', () => {
   const r = later('truck'); r.g.runtime.act({ goto: 'drive' }); stay(r, 9.4, LOT); assert.equal(drawn(r).length, 0); for (const id of ['ice', 'nurse', 'star']) assert.equal(men(r, id).length + men(r, id + '/later').length, 0);
 });
+test('every thing drawn has a name of its own, in every act and whatever has happened', () => {
+  const { acts } = mission as unknown as { acts: { id: string }[] }, signals = ['car', 'monitor', 'door/open', 'door/through', 'chalk', 'chalk/again', 'star/off', 'star/on', 'fire', 'fire/spoiled', 'ice', 'ice/falls', 'nurse', 'nurse/spoiled', 'lamp', 'lamp/trips', 'lamp/spoiled', 'sleeper/spoiled'];
+  const once = (r: Run, what: string) => { const seen = new Set<string>(), twice = drawn(r).map((n) => n.key).filter((k) => seen.size === seen.add(k).size); assert.deepEqual(twice, [], what); };
+  for (const { id } of acts) for (const at of [two(-15.9, -9.7, 2), STAIR, by(7.3, -19.1), LOT]) {
+    const r = start(1, id); tick(r, 0.4, [at]); once(r, id);
+    for (const x of signals) { r.g.runtime.act({ signal: 'life/' + x }); tick(r, 0.1, [at]); once(r, id + ' after ' + x); }
+  }
+});
 test('none of it stands where the mission needs the ground', () => {
   const areas = M.areas as Record<string, { center: Vec3; radius: number }>, closed: [string, number][] = [['lane1', 12], ['lane2', 12], ['lane3', 12], ['lane4', 12], ['lane5', 12], ['court', 6], ['passage', 6], ['hall', 40], ['lounge', 20], ['pool', 8]], SHUTTER: Vec3 = [3584.8, -32.2, -367.3];
   for (const [id, s] of Object.entries(life.scenes)) for (const at of [s.at, s.tool ?? s.at]) {
