@@ -56,7 +56,7 @@ export class ArmyBodies {
 
   /** After the army has placed everybody and before its lists go off. */
   update(dt: number, ctx: ClientContext, time: number, frame: number) {
-    const api = engine(); if (!api) return; const c = this.crowd, rig = this.falls.rig; this.ground.ctx = ctx; this.many ??= new SoldierBodies(api, rig, this.most);
+    const api = engine(); if (!api) return; const c = this.crowd, rig = this.falls.rig; this.ground.ctx = ctx; this.many ??= new SoldierBodies(api, rig, this.most); this.many.grow();
     // Whoever was hit in the leg walks like it from then on, also for somebody who joins later.
     const hurt = ctx.snapshot?.maimed; if (hurt) for (const o of hurt) if (o.what & 3) { const m = this.man(o.id); if (m && !m.outfit.look.limp) m.clips[1] = c.data.clip.get('walk_limp') ?? m.clips[1]; }
     let any = false; this.busy = 0; for (const s of this.many.pool) { const m = s.man; if (!m) continue; if (m.seen !== frame || m.slot < 0 || c.outfits[m.slot] !== m.outfit || (s.gone && s.late > 0.4 && m.alive) || !m.physics) { s.leave(); continue; } any = true; this.busy++; if (dt > 0) s.before(dt, rig, time); }

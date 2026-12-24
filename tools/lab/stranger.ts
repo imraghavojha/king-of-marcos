@@ -58,7 +58,10 @@ export class Senses {
     this.heard = this.heard.filter((h) => h.until > t && h.until < t + 600);
     out.push(...this.heard.map((h) => h.draw));
     for (const f of s.fires ?? []) add('light', 'fire', [f.position[0], f.position[1] + 0.5, f.position[2]], 2.5);
+    // The candle in his own hand leads nobody anywhere. Half a second later it is where he was, and he would run after it.
+    const held = (at: Vec3) => s.players.some((p) => flat(p.position, at) < 1.3 && Math.abs(at[1] - p.position[1]) < 2.2);
     for (const n of this.frame?.notes ?? []) {
+      if (n.model === 'light' && held(n.position)) continue;
       // Candela over many orders of size: an eye sees them as steps.
       if (n.model === 'light') add('light', n.key, n.position, Math.log10(1 + (n.cd ?? 0)));
       else if (n.model === 'blaze') add('light', n.key, n.position, 2.5 + Math.min(1.5, n.size ?? 1));

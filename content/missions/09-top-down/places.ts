@@ -303,6 +303,39 @@ const TIPS: NonNullable<CourseDef['pieces']>[number]['keys'] = [
   { t: HANGS + 1.5, turn: [0, 0.03, 0.95], move: [out.hill[0] * -8, -3, out.hill[1] * -8], ease: 'fall' },
   { t: HANGS + 3.6, turn: [0.05, 0.05, 1.45], move: [out.hill[0] * -22, -27, out.hill[1] * -22], ease: 'linear' },
 ];
+/** The desk somebody holds on to until it goes: its number among the loose things. The first of them slides from about 14 degrees on. */
+export const HELD = 6;
+/**
+ * The torn edge of the half that stays. Its bars still hold on to the other half: when that sinks they pull the edge up, and it stands there
+ * bent, as high as a chest, with the bars sticking out. Nobody walks over it by mistake. Three parts, and the middle one waits until the man
+ * who hangs there has been pulled up. It goes when the half goes. Tower metres along the crack.
+ */
+export const BRINK: { id: string; y: number; Y: number }[] = [{ id: 'brink', y: 0.75, Y: 3.45 }, { id: 'brinkGap', y: 3.45, Y: 5.15 }, { id: 'brinkFront', y: 5.15, Y: 8.7 }, { id: 'brinkBack', y: -12.3, Y: -8.7 }];
+const WIDE = 0.95;
+const brink = ({ id, y, Y }: (typeof BRINK)[number], k: number): NonNullable<CourseDef['pieces']>[number] => ({
+  id, at: spot(8, HALF.crack + WIDE, (y + Y) / 2, -0.015), yaw: TURN, late: true,
+  blocks: [
+    { at: [-WIDE / 2, -0.08, 0], half: [WIDE / 2, 0.08, (Y - y) / 2], look: 'floor', surface: 'concrete', torn: ['x0'] },
+    ...Array.from({ length: Math.round((Y - y) / 0.42) }, (_, i): Block => ({ at: [-WIDE - 0.2 + 0.07 * (i % 3), -0.09, (Y - y) / 2 - 0.25 - 0.42 * i], half: [0.24, 0.013, 0.013], pitch: 0, yaw: 0.22 * Math.sin(i * 2.4 + k), look: 'steel', surface: 'metal' })),
+  ],
+  keys: [{ t: 0.3, turn: [0, 0, -0.3], ease: 'slam' }, { t: 1.4, turn: [0, 0.02, -0.52], ease: 'linear' }, { t: 1.8, turn: [0, 0.02 * (k % 2 ? -1 : 1), -1.02 - 0.05 * (k % 3)], ease: 'slam' }],
+  cues: [{ t: 0.05, what: 'crack', at: [-0.8, 0, 0], energy: 0.5, dust: 0.3 }, { t: 0.9, what: 'creak', at: [-0.5, 0, 0], energy: 0.4 }, { t: 1.75, what: 'crack', at: [-0.6, 0.4, 0], energy: 0.6, dust: 0.25 }],
+  then: { keys: [{ t: 0.25, turn: [0, 0, 0.3], ease: 'slam' }], cues: [{ t: 0.3, what: 'break', at: [-0.4, 0.4, 0], energy: 0.4 }] },
+});
+/** Dust from the joints of the ceiling a second before each jolt, along the metres of the crack. `up` is the storey it falls in. */
+const sifts = [[3.2, -3.4], [3.5, -7.2], [6.7, -2.6], [7.0, -5.6], [9.9, -4.2], [10.2, -9], [14.6, -3], [14.9, -6.4]].map(([t, x], i) => {
+  const at = (y: number): Vec3 => [x - HALF.x, levels[8] - levels[6] - 0.3, HALF.y - y], y = [2.4, 5.2, 4, 7][i % 4];
+  return { t, dust: [at(y - 1.6), at(y + 1.6)] as [Vec3, Vec3], lasts: 1.6 };
+});
+/** Lamps on their cables over the slope. They show where down is, all the time. In tower metres. */
+export const LAMPS: [x: number, y: number][] = [[-3.4, 3.4], [-6.6, 5], [-4.6, 8.2], [-10.4, 3.2]];
+/** Where somebody ends who is pulled up the slope and over the gap, on a line that belongs to the half and in the slant at which it hangs. */
+const over = (x: number, up: number): [number, number] => { const a = 0.485, u = x - HALF.x, v = levels[7] - levels[6] + up; return [u * Math.cos(a) + v * Math.sin(a), v * Math.cos(a) - u * Math.sin(a)]; };
+/** Whoever is still on it is drawn up to the edge and across, on his back, by the others. One line for each storey one can lie on. */
+const rescue = (id: string, storey: number, y: number) => {
+  const h = levels[storey - 1] - levels[6] + 0.05, z = HALF.y - y, end = over(1.7, 0.05), top = over(-1.6, storey === 8 ? 2.4 : 0.6);
+  return { id, kind: 'sweep' as const, on: 'half', speed: 5.4, width: 3, points: [[-6.6, h, z], [7.5, h, z], [top[0], top[1], z], [end[0], end[1], z]] as Vec3[] };
+};
 /** How far the lift goes, and when, in seconds of the piece: a storey is 3.66. `STOP` is where its floor is level with four. */
 export const FAR = levels[4] - levels[2], STOP = levels[4] - SHAFT.tall - levels[3];
 /** Halfway down the basket comes up past it and catches on the mesh. It would tear loose by itself after CLINGS seconds. */
@@ -362,6 +395,8 @@ export const course: CourseDef = {
         ...storeyOf(levels[7] - levels[6]).filter((b) => b.look === 'window').map((b): Block => ({ ...b, at: [b.at[0], levels[7] - levels[6] + 0.1, b.at[2]], half: [b.half[0], 0.1, b.half[2]] })),
         ...bolted,
       ]),
+      signs: sifts,
+      swings: LAMPS.map(([x, y]) => ({ model: 'lamp' as const, at: [x - HALF.x, levels[8] - levels[6] - 0.3, HALF.y - y] as Vec3, yaw: x * 0.7 })),
       loose: [
         desk(-12.4, 3.4, 0.2), chair(-12.6, 4.6, 1), desk(-10.4, 2.6, -0.1), chair(-10.2, 3.8, 2.2), desk(-6.2, 3.1, 0.3), chair(-6.6, 4.3, 0.6), desk(-3.6, 2.2, 1.5), chair(-3.5, 3.6, 2),
         desk(-11.4, 7.4, 1.4), chair(-10.2, 7.6, 3), desk(-6.2, 7.1), chair(-7.3, 8.2, 0.3), desk(-2.3, 9.7, 1.57), chair(-6.6, 10.4, 1.6), copier(-3.7, 6.8, 0.2), cabinet(-4.4, 1.2), cabinet(-3.9, 1.2), sofa(-8.4, 4.5, 0.1),
@@ -369,6 +404,7 @@ export const course: CourseDef = {
       ],
       cues: [{ t: HANGS + 3.6, what: 'break', at: [0, 4, 0], energy: 0.2 }],
     },
+    ...BRINK.map(brink),
     // The lift. Down it goes by a hand's breadth at a time, stops level with four because somebody there has pulled the brake, and goes on
     // to three when he lets go. `then` is what happens if they notice who is on the roof. shaft.ts has the times.
     { id: 'car', at: spot(5, SHAFT.x, (SHAFT.front + SHAFT.middle) / 2 - 0.05), yaw: TURN, blocks: car, keys: RIDE.map(([t, down, ease]) => ({ t, move: [0, -down, 0] as Vec3, ease })),
@@ -394,12 +430,16 @@ export const course: CourseDef = {
     },
   ],
   edges: [
+    // Between the parts of the torn edge that stand up: the man who had shut himself in behind the boards hangs here.
+    { id: 'reach', a: spot(8, HALF.crack, 3.75), b: spot(8, HALF.crack, 4.85), out: [-out.hill[0], -out.hill[1]] as [number, number], shut: true as const },
+    // Whoever jumps over it all the same still has the rim to catch.
+    ...BRINK.map(({ id, y, Y }) => ({ id: id + 'Rim', on: id, a: [-WIDE, 0, (y - Y) / 2 + 0.2] as Vec3, b: [-WIDE, 0, (Y - y) / 2 - 0.2] as Vec3, out: [-1, 0] as [number, number], reach: 1.6, shut: true as const })),
     // The torn side of the half that stays, from the wall of the stairs to the windows. Where a desk stands above him, the hand leads him along to where there is room. With the guard behind it he has a hand for whoever jumps short, without him they need their own.
     ...([['lip', -2.3, 11.8], ['lipBack', -12.8, -8]] as const).flatMap(([id, y, Y]) => [true, false].map((guard) => ({
       id: id + (guard ? 'Guard' : ''), a: spot(8, HALF.crack, y), b: spot(8, HALF.crack, Y), out: [-out.hill[0], -out.hill[1]] as [number, number], reach: 2.6, shut: true as const, ...(guard && { hand: 'guard' }),
     }))),
   ],
-  lines: nets.map(({ id, level, y }) => ({ id, kind: 'climb' as const, out: out.hill, speed: 3.2, points: [spot(3, NET, y), spot(level, NET, y, 0.05), spot(level, 10.44, y)], ...(level === 8 && { shut: true as const }) })),
+  lines: [rescue('across', 8, 4.3), rescue('acrossBelow', 7, 4.3), { id: 'landing', kind: 'sweep' as const, speed: 4, points: [spot(8, -7.1, -5, 0.05), spot(8, -7.1, -1, 0.05), spot(8, -6.4, 2.4, 0.05)] }, ...nets.map(({ id, level, y }) => ({ id, kind: 'climb' as const, out: out.hill, speed: 3.2, points: [spot(3, NET, y), spot(level, NET, y, 0.05), spot(level, 10.44, y)], ...(level === 8 && { shut: true as const }) }))],
 };
 
 /** Windows somebody can hang a cloth from: on six, five and four, on the two sides their engines can see. */
