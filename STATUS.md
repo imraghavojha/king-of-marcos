@@ -1,5 +1,5 @@
-state: ready
-step: network matrix, 28 of 28 jobs ran on 0d072bad; outputs in net/, tables below
+state: working
+step: network matrix again on a clean 8529f1c2: 28 jobs, four at a time; outputs follow in net2/, tables beside the old ones here
 ## Network matrix: missions 01-04, four clients against the real server
 Clean checkout of `0d072bad` in its own folder, `tools/cloud/setup.sh --no-check` there, four jobs at a time. One file per job in `net/`: `<mission>.tour30.ping<P>.txt`, `<mission>.12min.ping<P>.txt`, `<mission>.life.txt`.
 - **28 of 28 jobs ran.** None ended with an error (all exit code 0, nothing on the error output, no `stopped`), and none took more than twenty minutes; the longest took 5 min 18 s (02-toll-road.12min.ping20). Nothing repaired.
