@@ -290,9 +290,12 @@ export function moment(c: C) {
 function gather(c: C) {
   const { counters } = c, all = host(c).s.players, up = all.filter((p) => p.health > 0);
   if (!up.length || !stopped(c)) return;
-  const above = lit(c) && c.id !== 'houses' ? all.filter((p) => onDeck(c, p)) : [], under = all.filter((p) => p.health > 0 && inHall(c, p));
+  const there = lit(c) && c.id !== 'houses', above = there ? all.filter((p) => onDeck(c, p)) : [], roof = there ? all.filter((p) => onDeck(c, p) || beside(p)) : [], under = all.filter((p) => p.health > 0 && inHall(c, p));
   const wait = (key: string, list: P[], long: number) => {
-    if (!list.length) { delete counters[key]; return false; }
+    // Whoever falls off and is back within three seconds has not left.
+    if (list.length) counters[key + '/seen'] = c.tick;
+    if (since(c, key + '/seen') > 3) delete counters[key];
+    if (!list.length) return false;
     if (counters[key] === undefined) counters[key] = c.tick;
     const t = since(c, key);
     return (list.length === all.length && t > long) || t > Math.max(8, long + 5);
@@ -301,7 +304,7 @@ function gather(c: C) {
   const armed = under.length === all.length;
   if ((counters['mo/armed'] ?? 0) !== +armed) { counters['mo/armed'] = +armed; for (const id of ['chain', 'knot']) c.act({ setProp: id, active: armed }); }
   const pulled = armed && (c.used('chain') || c.used('knot'));
-  if (wait('mo/above', above, 1.2)) return begin(c, ROOF);
+  if (wait('mo/above', above, 1.2) || wait('mo/roof', roof, 4)) return begin(c, ROOF);
   // Somebody may go straight past it all and open the door. Then it comes for all of them.
   if (pulled) mark(c, 'mo/pulled');
   // He walks in on his own feet, and it is meant for him.
