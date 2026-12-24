@@ -1,5 +1,5 @@
-state: ready
-step: network matrix on e5d77a39 for all sixteen missions, the ride alone and the two single games done: the five worst things first, outputs in net5/
+state: working
+step: six repairs of the network faults, as patches in tests/needs/net/, on build 4866962e
 ## Network matrix on e5d77a39: all sixteen missions
 Clean checkout of `e5d77a39` (the newest commit of build when I fetched), `tools/cloud/setup.sh --no-check`. Raw outputs in `net5/`, replays that show a cause in `net5/watch/`. Compared with `86eaa4c4` (`net3/` of this branch and of the three branches that measured the other missions). Nothing repaired.
 
