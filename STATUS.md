@@ -1,5 +1,5 @@
 state: working
-step: the downs with the old walk, 21 of 32 games. Then the table of the sixteen missions, then the balance in bulk
+step: the downs with the old walk, 25 of 32 games. Then the table of the sixteen missions, then the balance in bulk
 **MISSING IN BUILD b62c332c, please take:** `tests/run.mjs` with `tests/order.mjs` (without it a test that hangs goes on for ever and holds a core), `tests/net/server.test.ts`, `tests/sim/gait.test.ts`, seven more tests and three new patches: the exact list is under "Take over". Everything else that was on the list of 21 and 17 is in `build` by now.
 ## The downs with the old walk
 Commit e0ef4115, `LAB_GAIT=1`, one call of `zz-acts.ts play` for each game, seeds 1 and 2, clean checkout with `setup.sh --no-check`. The switch was checked first, through the same `level.ts` the games load: a sprint of 7.65 m/s with it, 6.00 without. The lines as they came are in `acts-old-walk.jsonl`. Downs are per player in ten minutes: the mean of both seeds in bold, then seed 1 / seed 2. Two seeds are few: where they differ by one down or more, so does the truth.
@@ -10,6 +10,8 @@ Commit e0ef4115, `LAB_GAIT=1`, one call of `zz-acts.ts play` for each game, seed
 | 10-epiphany | **0.93** (0.93 / 0.93) | **1.36** (1.82 / 0.90) | 10.7 / 10.7 · 9.6 / 11.1 | none | 0, 0, 0, 1 | 0, 0, 0, 0 |
 | 11-last-mile | **4.60** (4.53 / 4.66) | **2.50** (3.49 / 1.52) | 8.8 / 12.9 · 10.7 / 11.5 | none | 0, 3, 0, 0 | 2, 2, 0, 1 |
 | 12-quiet-floor | **1.74** (2.24 / 1.24) | **1.22** (2.44 / 0.00) | 4.5 / 8.1 · 6.2 / 4.8 | none | 0, 0, 0, 0 | 0, 0, 0, 0 |
+| 13-bus-loop | **3.71** (6.49 / 0.93) | **0.55** (0.82 / 0.29) | 9.3 / 10.7 · 9.1 / 8.6 | none | 1, 2, 0, 0 | 1, 0, 0, 0 |
+| 14-office-hours | **2.48** (0.00 / 4.96) | **1.15** (1.08 / 1.22) | 6.9 / 10.1 · 6.9 / 6.2 | none | 0, 2, 0, 0 | 0, 2, 0, 0 |
 
 The last two columns are seed 1 and 2 alone, then seed 1 and 2 with four. "Helped on": after two minutes without getting nearer the lab puts the players at the goal.
 ## Take over
