@@ -287,7 +287,7 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | cobbler/divert | The cobbler sends them the wrong way. |
 | meal/load | Her van drives off. |
 | delivery/locked | A door handle. She has not given them the key yet. |
-| delivery/lit | The box on the roof of the delivery car goes on, violet. |
+| delivery/lit | The box on the roof of the delivery car goes on, violet. In the same second her own lamps go off, and she points at it. |
 | ride/on | Somebody drives. They leave her and run after the light. |
 | ride/horn | Two riders behind the car. |
 | ride/gate | Under the interstate pikes close one half of the road. |
@@ -308,6 +308,7 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | wash/kept | Somebody is still in his seat, and the doors do not close any more. |
 | camp/silence | Nobody is there any more. |
 | home/search | Two riders come back, a lantern each. |
+| lantern | Where the lantern is that ten men follow at 0:20, for the stage. Nobody can use it. |
 | moths/up | Twenty seconds in. One of them walks off with a lantern, and ten get up and go after it. Prop `lantern`: its `position` is where the light is. |
 | moths/turn | He stops and turns round. They stop. |
 | moths/down | He has put it down, and they sit round it. |
