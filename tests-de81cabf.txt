@@ -49,7 +49,7 @@ So no red test on de81cabf is caused by the new walk in the game itself. The rea
 What the 13 that are gone were, by the numbers in tests-558fd3ea.txt: four are repaired in the game, that is the captain (1), the riders (2: 4 rider-seconds at the wall, 32 before, all gone within 8 s),
 the men at the bottom of the pit (4) and the torches (6). The nine others were tests.
 
-SECOND RUN of the whole files with failures: still going, it follows.
+SECOND RUN of the whole files with failures: 9 files, 290 tests, four at once: the same 18 tests red, no other one, none cancelled or skipped.
 
 MY SHARE: tests/missions, names from a to l
 
@@ -248,7 +248,7 @@ not ok  3 lookout: every flight of arrows is announced before it is heard
   | - 'look/warns'
 
 
-BESIDES MY SHARE: the same ten files of tests/sim as before
+BESIDES MY SHARE: the same ten files of tests/sim as before, and the new falls.test.ts
 
 file                                       tests  passed  failed  skipped  seconds
 tests/sim/acts.test.ts                        22      22       0        0      3.3
