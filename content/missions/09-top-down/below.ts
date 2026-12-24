@@ -10,6 +10,7 @@ import { lines } from './lines.ts';
 import { calm } from './voice.ts';
 import { freeze, run } from './people.ts';
 import { living, standing, warned } from './tower.ts';
+import { bridge } from './bridge.ts';
 import { taken } from './cloth.ts';
 
 // Three, two and three again. The saws on two are under their own hospital, and nobody has told them. Whoever stops them, quietly or
@@ -296,18 +297,7 @@ export function bearers(c: C) {
   }
   if (pact(c)) truce(c);
   if (!pact(c)) return;
-  const code = a.groups.indexOf('bridge'), walks = living(c).filter((p) => { const [x] = at(p); return x > 8 && x < 40 && floorOf(p) === 3; });
-  if (walks.length && mark(c, 'bridge/lowers')) c.act({ signal: 'bridge/lowers' });
-  if (code >= 0) for (let i = 0; i < v.count; i++) {
-    if (a.group[i] !== code || !(a.hp[i] > 0)) continue;
-    if (v.pose[i] !== 6) pose(g, i, 'spectate');
-    a.passive[i] = a.calm[i] = 1;
-    const p = walks.sort((p, q) => near(at(p), inTower(v.x[i], v.z[i])) - near(at(q), inTower(v.x[i], v.z[i])))[0];
-    const close = p && near(at(p), inTower(v.x[i], v.z[i])) < 5;
-    // One after the other, as they come past, takes a knee for him.
-    v.anim[i] = close && h?.mode === 'carry' ? anim.pray : anim.idle;
-    if (p) turn(c, i, at(p));
-  }
+  bridge(c);
   const doc = surgeon(c);
   if (doc >= 0) {
     stay(c, doc, h?.mode === 'wait' && !carried(c) ? 'operate' : 'idle');
@@ -339,5 +329,5 @@ export function belowTalk(c: C) {
   if (since(c, 'two/stands') > 0.6 && mark(c, 'said/stands')) c.act(lines.stands);
   if (since(c, 'two/haul') > 0.8 && c.counters['ward/cracked'] && mark(c, 'said/haul')) c.act(lines.hauled);
   if (pact(c) && c.near(spot(3, ...COT), 5) && mark(c, 'said/last')) c.act(lines.last);
-  if (since(c, 'bridge/lowers') > 1.5 && calm(c) && c.person('last')?.mode === 'carry' && mark(c, 'said/bridge')) c.act(lines.lowered);
+  if (since(c, 'bridge/pushed') > 0.8 && calm(c) && c.person('last')?.mode === 'carry' && mark(c, 'said/bridge')) c.act(lines.lowered);
 }

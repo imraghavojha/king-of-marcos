@@ -1517,7 +1517,12 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | two/presses | It comes up, slowly. |
 | two/stands | It stands, with a wedge under it. |
 | last/up | The last man is on somebody's back. |
-| bridge/lowers | On the bridge one crossbow after the other goes down. |
+| bridge/raised | Somebody steps out towards the bridge, and two rows of crossbows go up along it. |
+| bridge/lowers | The first of them lowers his. The others follow one after the other, as the man on somebody's back comes past them, and take a knee. |
+| bridge/shakes | One of them is a boy. His hand shakes, and the bow with it. |
+| bridge/bolt | A bolt goes into the planks beside whoever carries the man. It never hits anybody. |
+| bridge/up | All of them have theirs up again. Nobody moves. |
+| bridge/pushed | A hand comes from beside the boy and pushes his bow down. The others lower theirs. |
 | last/home | He lies on a litter up the bank, beside the van. |
 | pact/broken | Somebody has fired. The crossbows come up again. |
 | drive/off | The van starts, with its lights on. |
