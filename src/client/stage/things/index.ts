@@ -23,8 +23,9 @@ import { tower } from './tower.ts';
 import { grips } from './grips.ts';
 import { locks } from './locks.ts';
 import { bolts } from './bolts.ts';
+import { beams } from './beams.ts';
 
-export const things = { ...theatre, ...tower, ...table, ...snow, ...sport, ...cloth, ...lake, ...dam, ...depths, ...soap, ...evening, ...newyear, ...library, ...offices, ...gym, ...lastday, ...quiet, ...lastMile, ...busLoop, ...grips, ...locks, ...bolts };
+export const things = { ...theatre, ...tower, ...table, ...snow, ...sport, ...cloth, ...lake, ...dam, ...depths, ...soap, ...evening, ...newyear, ...library, ...offices, ...gym, ...lastday, ...quiet, ...lastMile, ...busLoop, ...grips, ...locks, ...bolts, ...beams };
 export type ThingName = keyof typeof things;
 export { kingHangs, MOUTH } from './theatre.ts';
 

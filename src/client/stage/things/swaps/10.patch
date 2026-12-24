@@ -1,5 +1,5 @@
 diff --git a/src/client/stage/missions/10.ts b/src/client/stage/missions/10.ts
-index e4648680..42410280 100644
+index e4648680..649884fe 100644
 --- a/src/client/stage/missions/10.ts
 +++ b/src/client/stage/missions/10.ts
 @@ -27,6 +27,8 @@ const since = (f: Frame, cue: string, now: string) => (f.has(cue) ? f.age(cue) :
@@ -12,7 +12,12 @@ index e4648680..42410280 100644
 +const ALONG_KNOT = face(KNOT, HUNG);
  /** The bridge of planks, the ring under it and its forty candles, wherever they are at this moment. */
  function ring(f: Frame) {
-@@ -40,6 +42,6 @@ function ring(f: Frame) {
+@@ -36,10 +38,10 @@ function ring(f: Frame) {
+   const roll = Math.asin(Math.max(-1, Math.min(1, planks.r[1]))), tilt = Math.atan2(planks.r[7], planks.r[4]);
+   for (let n = -1; n <= 1; n++) for (let k = -4; k <= 4; k++) f.put(`bridge${n}${k}`, 'plank', on([n * 2.2, 0, k * 0.245]), { yaw: Math.atan2(planks.r[6], planks.r[8]) + Math.PI / 2, pitch: -roll, roll: tilt });
+-  for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; f.put('iron' + i, 'propTimber', at([Math.cos(a) * RADIUS, -DROP, Math.sin(a) * RADIUS]), { yaw: yaw - a, size: 0.86 }); }
++  for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; f.put('iron' + i, 'ringIron', at([Math.cos(a) * RADIUS, -DROP, Math.sin(a) * RADIUS]), { yaw: yaw - a, size: 0.86 }); }
+   // They hold it for as long as it hangs.
    if (!down) for (const [i, a] of [0.4, 2.5, 4.6].entries()) chain(f, 'hang' + i, on([Math.cos(a) * 0.4, 0, Math.sin(a) * 0.4]), at([Math.cos(a) * RADIUS, -DROP, Math.sin(a) * RADIUS]));
    if (!f.has('ring/falls') && !hung.state.starts[RING]) {
 -    chain(f, 'tied', KNOT, on([0, 0, -0.5]));

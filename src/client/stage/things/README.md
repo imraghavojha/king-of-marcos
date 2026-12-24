@@ -487,6 +487,28 @@ patch that is in is deleted here.
 | `drumTap` | Pipe, valve, spout with a hose and a gauge, on the lid of a drum | 0.611 × 1.332 × 0.359 | 1754 | standing |  | the lid; front at -z |
 | `drumTapWheel` | The red wheel on it | 0.16 × 0.158 × 0.03 | 810 | the hand | `roll` turns | `f.at(tap, 0, 0.3, -0.13, yaw)` |
 
+### The last round: missions 4, 12, 7 and the ring of 10
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `towerLashing` | Two poles crossed, twelve turns of rope and the hitch, a storm lamp on a nail | 1.219 × 1.322 × 0.437 | 3042 | standing |  | ground; the knot 0.7 up, lamp at (-0.05, 0.9, 0.15) |
+| `cutLashing` | The same rope when it is through | 1.046 × 0.043 × 0.443 | 864 | standing | takes the place of the shut one | ground |
+| `mastWinch` | Drum with nine turns of cable, wheel and pinion, pawl, red pin, crank; its cable goes up 7.6 m | 1.261 × 7.601 × 0.982 | 3288 | standing |  | ground; replaces `guyWinch`, same cable |
+| `switchGear` | The switch of the floodlights: cabinet on three pipes, slot, lamp, warning | 0.58 × 2.3 × 0.361 | 1515 | standing |  | foot; back at z = 0.16, front at -z |
+| `switchLever` | Its lever with a red grip | 0.15 × 0.038 × 0.272 | 492 | the hand | `pitch` 0.9 on, -0.9 off | `f.at(gear, 0, 1.18, -0.186, yaw)` |
+| `alarmPost` | Post in a foot of concrete, a box with its lid hanging, the cable as thick as a thumb, a green lamp | 0.623 × 1.253 × 0.434 | 1925 | standing |  | foot; front at -z; lamp at (0.06, 1.03, -0.06) |
+| `alarmPostCut` | The cable sawn through, the lamp dark | 0.623 × 1.253 × 0.455 | 2165 | standing | takes the place of the whole one | the same |
+| `readingDesk` | Sloping desk with a ledge, wax, a pen, nine links of a chain that held a book | 0.881 × 1.062 × 0.547 | 1102 | standing |  | foot; reader at -z; the slope 0.3, its middle 0.93 up |
+| `nameBook` | The list: a ledger, open, two columns a page, some struck out in red | 0.689 × 0.042 × 0.494 | 1038 | standing | is taken | under its middle; reader at -z |
+| `lawnBench` | Iron ends, five boards, 2.4 m along z, snow at one end | 0.597 × 0.519 × 2.404 | 2174 | standing |  | ground; the seat 0.49 up |
+| `nameRoll` | 1.3 m of till paper with names, both ends rolled up, two stones on it | 0.31 × 0.071 × 1.305 | 1062 | standing |  | what it lies on; along z |
+| `nameLeaf` | A single page on it | 0.28 × 0.007 × 0.4 | 58 | the hand | `roll` turns it over | its edge; reaches to +x |
+| `bigDrum` | 1.6 m across: staves with painted teeth, cow's hide worn dark in the middle, rope with leather ears, cradle | 1.87 × 1.904 × 1.06 | 3512 | standing | jumps: `size` | ground; the skin at z = -0.45, looks to -z |
+| `drumBeater` | Its beater, head of felt | 0.167 × 0.229 × 0.865 | 752 | the hand | `pitch` | the grip; head 0.68 m to -z |
+| `laidArmour` | Breastplate with a dent, helmet, greaves, shoulders, a glove of mail, laid down on a table | 0.913 × 0.292 × 1.526 | 2584 | standing | is put on | top of the table |
+| `propBeam` | A porch post with an iron foot, a sack tied round where the shoulder is | 0.249 × 0.262 × 2.47 | 920 | the hand | `carrier` | its middle, along z |
+| `ringIron` | One of eight pieces of an iron ring for candles, leaves and wax | 0.168 × 0.302 × 2.48 | 1120 | standing |  | its middle, along z; outside at +x |
+
 ## Where the sizes come from
 
 Drawn from scratch; nothing was copied, no picture is stored. Only sizes and how things are built were looked up:
