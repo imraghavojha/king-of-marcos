@@ -141,7 +141,7 @@ export function building(c: C) {
   if (t > 1) eachSoldier(c, (i, X, y, z) => {
     const v = g.s.army.view, a = g.s.army;
     if (t > T.drops && !v.pose?.[i] && Math.hypot(X - 860, z + 530) < 40) a.panic[i] = Math.max(a.panic[i], 60);
-    if (y < LAKE - 1.7 && t > T.floats && Math.hypot(X - 864, z + 524) < 22 && c.tick % 10 === i % 10) c.retire(v.id[i]);
+    if (y < LAKE - 1.15 && t > T.floats + 1 && Math.hypot(X - 864, z + 524) < 22 && c.tick % 10 === i % 10) c.retire(v.id[i]);
   });
 }
 

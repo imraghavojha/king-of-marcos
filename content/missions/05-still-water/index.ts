@@ -2,7 +2,7 @@ import type { Action, Beat, Mission, MissionContext } from '../../../src/sim/mis
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { areas, bearing, BELLS, FLOOR, hall, HALL, MID, start, yaw } from './places.ts';
-import { allSilent, bells, boatNear, deep, fade, follow, gates, gather, LIT, nextBell, people, pressed, search, silent, turn } from './quiet.ts';
+import { allSilent, bells, boatNear, deep, drift, fade, follow, gates, gather, LIT, nextBell, people, pressed, search, silent, turn } from './quiet.ts';
 import { bandstand, big, building, course, wayOut } from './room.ts';
 import { lines } from './lines.ts';
 
@@ -26,7 +26,7 @@ const beside = (c: C) => {
 };
 /** A shot carries over water. Those who were on their way to the lake turn round. */
 const alarm = (c: C) => {
-  if (c.noise < 60 || !mark(c, 'shore/alarm')) return;
+  if (c.big !== '' || c.noise < 60 || !c.players.some((p) => c.posture(p.id) === 'fire') || !mark(c, 'shore/alarm')) return;
   c.act(cue('shore/alarm'));
   c.act(lines.shot);
   const four: UnitId[][] = [['lantern', 'crossbowman', 'lantern', 'lantern'], ['lantern', 'crossbowman', 'lantern', 'netter', 'crossbowman'], ['lantern', 'crossbowman', 'lantern', 'netter', 'crossbowman', 'lantern', 'crossbowman'], ['lantern', 'crossbowman', 'lantern', 'netter', 'crossbowman', 'lantern', 'crossbowman', 'lantern', 'netter']];
@@ -76,7 +76,7 @@ export default {
     { id: 'taken', at: 'boat', via: 'shot', actions: [] },
     { id: 'under', at: [652, -39.4, -379], via: 'use', radius: 4.5, repeat: true, actions: [] },
     { id: 'gap', at: [543.5, -39.4, -197], via: 'use', radius: 4.5, repeat: true, actions: [] },
-    { id: 'hood', at: [587, -35.6, -154], via: 'use', radius: 3, actions: [cue('lamp/snuff')] },
+    { id: 'hood', at: [586.7, -35.7, -154.6], via: 'use', radius: 2.6, actions: [cue('lamp/snuff')] },
   ],
   acts: [
     {
@@ -95,13 +95,13 @@ export default {
         { id: 'mine', gap: 2, when: (c) => c.elapsed > 27, actions: [lines.mine] },
       ],
       nudge: () => [lines.idleShore],
-      // In the hall, at the slip, or in the water.
-      done: (c) => c.inside('hotel') || c.inside('slip') || c.players.some((p) => p.swimming),
+      // In the hall, at the slip, on the water, or on the way round the lake.
+      done: (c) => c.inside('hotel') || c.inside('slip') || !c.inside('park'),
     },
     {
       id: 'hall',
       goal: 'The boat key',
-      region: ['hotel', 'park', 'slip', 'lake', 'far'],
+      region: ['park', 'hotel', 'slip', 'lake', 'far'],
       beacon: (c) => (c.big !== '' ? wayOut(c) : c.inside('ballroom') ? 'key' : 'hillDoor'),
       quiet: true,
       arrive: [
@@ -118,7 +118,7 @@ export default {
       ],
       beats: [
         alive('before', ...before, choir, building),
-        { id: 'pray', when: (c) => !!c.near('lobby', 9), actions: [lines.pray] },
+        { id: 'pray', when: (c) => c.big === '' && !!c.near('lobby', 9), actions: [lines.pray] },
         { id: 'upstairs', when: (c) => c.big === '' && (c.used('key') || !!c.near('lobby', 6) || !!c.near('terrace', 6)) && !c.inside('ballroom'), gap: 5, actions: [lines.upstairs] },
       ],
       big,
@@ -135,7 +135,7 @@ export default {
       quiet: true,
       arrive: [cue('lake/begins'), ...[0, 1, 2].map((i): Action => ({ setProp: 'bell' + i, active: true })), { setProp: 'key', active: false }],
       beats: [
-        alive('lake', building, people, bells, search, follow),
+        alive('lake', building, people, bells, search, follow, drift),
         { id: 'key', when: (c) => c.elapsed > 2, actions: [lines.key] },
         { id: 'why', gap: 4, when: (c) => c.elapsed > 9, actions: [lines.bells] },
         { id: 'last', gap: 4, when: (c) => BELLS.filter((_, i) => silent(c, i)).length === 2, actions: [lines.lastBell] },
@@ -154,7 +154,7 @@ export default {
       quiet: true,
       arrive: [cue('lake/dark'), cue('sky/opens')],
       beats: [
-        alive('sky', bells, gather, follow_, (c) => turn(c, LIT), deep, dive('under', 'down')),
+        alive('sky', bells, gather, drift, follow_, (c) => turn(c, LIT), deep, dive('under', 'down')),
         { id: 'glass', when: (c) => !!c.near('spring', 20), actions: [lines.glass] },
         { id: 'after', gap: 3, when: (c) => since(c, 'turned') > 4, actions: [lines.after, { checkpoint: true }] },
         { id: 'liar', gap: 3, when: (c) => since(c, 'turned') > 1 && [0, 1, 2].some((i) => since(c, 'rang/' + i) > 5), actions: [lines.liar] },
@@ -166,7 +166,7 @@ export default {
     {
       id: 'far',
       goal: 'The last lamp',
-      region: ['far', 'lake'],
+      region: ['far'],
       beacon: 'lamp',
       quiet: true,
       arrive: [cue('far/lamp'), { setProp: 'hood', active: true }, { throttle: 'glass', enabled: true }, { reward: 'heal', at: 'steps' }],
@@ -174,7 +174,7 @@ export default {
         { id: 'pierMen', kind: 'guard', at: [573, -36.9, -141], count: [1, 2, 3, 4], units: ['lantern', 'crossbowman', 'netter'], contingent: 'lantern', pose: 'guard', yaw: Math.PI / 2 },
       ],
       beats: [
-        alive('far', bells, fade, gates, keeper, follow_, (c) => { if (c.counters.turned === undefined && c.near('steps', 60)) turn(c, ['gate1', 'gate0']); }, deep, dive('gap', 'through')),
+        alive('far', bells, fade, gates, keeper, drift, follow_, (c) => { if (c.counters.turned === undefined && c.near('steps', 60)) turn(c, ['gate1', 'gate0']); }, deep, dive('gap', 'through')),
         { id: 'lamp', when: (c) => !!c.near('steps', 40), actions: [lines.lamp] },
         { id: 'out', gap: 3, when: (c) => !!c.near('lamp', 9), actions: [lines.out] },
       ],

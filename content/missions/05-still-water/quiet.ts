@@ -162,8 +162,11 @@ export function follow(c: C) {
   if (!lead) return;
   if (k['deep/x'] === undefined) { k['deep/x'] = 868; k['deep/z'] = -528; }
   const d = flat(place(c), lead.position);
-  if (since(c, 'lake/people') > 14 && !c.prop('follower')?.active && k.turned === undefined) { c.act({ setProp: 'follower', active: true }); cue(c, 'follower/lamp'); }
-  if (d > KEEPS) swim(c, lead.position, Math.min(9, 1 + (d - KEEPS) * 0.8));
+  // One can shoot it out. Six seconds later it is lit again, and nearer.
+  if (pressed(c, 'follower')) { k['follower/shot'] = c.tick; k['follower/shots'] = (k['follower/shots'] ?? 0) + 1; cue(c, 'follower/out'); }
+  if (since(c, 'lake/people') > 14 && !c.prop('follower')?.active && k.turned === undefined && (since(c, 'follower/shot') < 0 || since(c, 'follower/shot') > 6)) { c.act({ setProp: 'follower', active: true }); cue(c, 'follower/lamp'); }
+  const keeps = Math.max(9, KEEPS - 5 * (k['follower/shots'] ?? 0));
+  if (d > keeps) swim(c, lead.position, Math.min(9, 1 + (d - keeps) * 0.8));
   show(c);
   const t = since(c, 'lake/people');
   if (t > 30 && d < 27) say(c, 'behind', lines.behind);
@@ -180,11 +183,14 @@ export function turn(c: C, boats: readonly string[]) {
   mark(c, 'turn');
   const t = since(c, 'turn'), who = up(c)[0];
   if (!who) return;
-  const list = boats.flatMap((tag) => { const v = floats(c, tag); return v && !taken(c, v) && c.alive(tag) ? [{ tag, v, d: flat(v.position, who.position) }] : []; }).sort((a, b) => a.d - b.d);
-  let chosen = boats[k['turn/boat'] ?? -1];
+  // Somebody has to be there to ring. If the crew has emptied all their boats, one more comes to see why it is so quiet.
+  if (t > 6 && !boats.some((tag) => floats(c, tag) && c.alive(tag)) && mark(c, 'turn/late')) late(c, who.position);
+  // And if they shoot that one empty as well, its lamp is enough.
+  const list = [...boats, 'late'].flatMap((tag) => { const v = floats(c, tag); return v && !taken(c, v) && (c.alive(tag) || t > 45) ? [{ tag, v, d: flat(v.position, who.position) }] : []; }).sort((a, b) => a.d - b.d);
+  let chosen = [...boats, 'late'][k['turn/boat'] ?? -1];
   if (!chosen && list[0] && (list[0].d < 30 || t > 16)) {
     if (list[0].d > 45) return;
-    k['turn/boat'] = boats.indexOf((chosen = list[0].tag));
+    k['turn/boat'] = [...boats, 'late'].indexOf((chosen = list[0].tag));
     k['turn/at'] = c.tick;
     cue(c, 'hand/bell');
   }
@@ -246,23 +252,49 @@ export function deep(c: C) {
   show(c);
 }
 
+/** Nobody has to swim the lake. When all of them have been in the water for a while, an empty boat comes drifting out of the fog. */
+export function drift(c: C) {
+  const k = c.counters, crew = up(c);
+  if (!crew.length || crew.some((p) => !p.swimming || boatNear(c, p.position))) { k['adrift'] = c.tick; return; }
+  if (since(c, 'adrift') < 8 || c.tick % 60) return;
+  const at = crew[0].position, all = ['glass', ...THEIRS, 'spare'].flatMap((tag) => { const v = floats(c, tag); return v ? [{ tag, v, far: flat(v.position, at) + (c.alive(tag) ? 200 : 0) }] : []; }).sort((a, b) => a.far - b.far);
+  let boat = all[0];
+  if (!boat || boat.far > 120) {
+    for (let i = 0; i < 16 && !(boat?.tag === 'spare'); i++) {
+      const a = (i * Math.PI) / 8, x = at[0] + Math.sin(a) * 34, z = at[2] + Math.cos(a) * 34;
+      if (!wet(c, x, z) || !wet(c, x + 3, z) || !wet(c, x, z + 3)) continue;
+      c.act({ vehicle: 'glassBoat', tag: 'spare', at: [x, LAKE, z], yaw: a });
+      boat = { tag: 'spare', v: c.vehicle('spare')!, far: 34 };
+    }
+    if (!boat) return;
+  }
+  if (mark(c, 'boat/drifts')) cue(c, 'boat/drifts');
+  c.act({ patrol: boat.tag, route: [[at[0], LAKE, at[2]]], speed: 3 });
+}
+
 // ---- The light from below
 export const SKY = areas.spring.center;
 /** Every boat that is left comes to the light. */
 export function gather(c: C) {
   if (!mark(c, 'gather')) return;
   const left = ['bell2', 'bell1', 'bell0', 'watch'].filter((tag) => { const v = floats(c, tag); return v && !taken(c, v) && c.alive(tag); });
-  if (!left.length) {
-    launch(c, 'late', [SKY[0] - 38, LAKE, SKY[2] + 34], bearing + Math.PI, WATCH[0]);
-    left.push('late');
-  }
   left.forEach((tag, i) => {
     const a = 0.6 + (i * Math.PI * 2) / 3.4;
     c.act({ group: tag, pose: 'guard' });
     c.act({ patrol: tag, route: [[SKY[0] + Math.cos(a) * 12, LAKE, SKY[2] + Math.sin(a) * 12]], speed: 3.2 });
   });
 }
-export const LIT = ['bell2', 'bell1', 'bell0', 'watch', 'late'] as const;
+export const LIT = ['bell2', 'bell1', 'bell0', 'watch'] as const;
+/** From wherever there is water, thirty metres off. */
+function late(c: C, at: Vec3) {
+  for (let i = 0; i < 16; i++) {
+    const a = (i * Math.PI) / 8, x = at[0] + Math.sin(a) * 32, z = at[2] + Math.cos(a) * 32;
+    if (![0, 3, -3].every((d) => wet(c, x + d, z) && wet(c, x, z + d))) continue;
+    launch(c, 'late', [x, LAKE, z], Math.atan2(x - at[0], z - at[2]), WATCH[0]);
+    c.act({ patrol: 'late', route: [[at[0] + Math.sin(a) * 14, LAKE, at[2] + Math.cos(a) * 14]], speed: 3 });
+    return;
+  }
+}
 
 // ---- The way out of the lake
 /** Two boats across the narrows. They watch the lake, and have their backs to nobody. */
