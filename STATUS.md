@@ -1,5 +1,51 @@
 state: ready
-step: network matrix old (0d072bad) against new (86eaa4c4) is finished: net/, net3/. Balance of missions 01 to 04 is finished: balance/
+step: answers to strong habits on 77ac5f7d are measured (balance4/). Before that: network matrix (net/, net3/), balance of missions 01 to 04 (balance/)
+## Measured: answers to strong habits, missions 11 to 16
+Clean checkout of 77ac5f7d, `tools/lab/answers.ts`, one player, seeds 1 and 2, the four pairs of habits, 12 minutes at most. **All 48 games ran**, none ended with an error (the longest took 59 s). Raw lines: `balance4/all.txt`, summary: `balance4/sum.txt`.
+```
+mission                   games  seen in  groups sent  two at once
+11-last-mile                  8       0%          0.0          0 s
+12-quiet-floor                8     100%          2.4         34 s
+13-bus-loop                   8      88%          4.5         68 s
+14-office-hours               8     100%          4.0          0 s
+15-open-gym                   8      63%          1.1          0 s
+16-first-day                  8      25%          0.9          0 s
+all                          48      63%          2.1        102 s
+```
+**An answer was seen in 30 of 48 games.** Bots play, two games for each cell.
+
+| mission | games with an answer seen | games in which one was wanted at all | seconds wanted, mean |
+|---|---|---|---|
+| 11 | 0 of 8 | 2 | 52 |
+| 12 | 8 of 8 | 8 | 302 |
+| 13 | 7 of 8 | 8 | 405 |
+| 14 | 8 of 8 | 8 | 274 |
+| 15 | 5 of 8 | 7 | 165 |
+| 16 | 2 of 8 | 2 | 32 |
+
+**What became of the groups** (`became`, all 48 games). Taken on: 74 times by men who live there (`at home`, in 31 games), and by 20 of the 93 groups that came while an answer was wanted (`answer`, in 15 games). Why the other 73 did not:
+
+| reason | groups | games |
+|---|---|---|
+| not asked: fuse | 13 | 11 |
+| no place | 12 | 10 |
+| two in a row | 12 | 10 |
+| somebody else was sent | 11 | 7 |
+| not in this act | 10 | 6 |
+| another one is still there | 7 | 5 |
+| the same goal again | 5 | 5 |
+| not asked: bell | 2 | 2 |
+| not asked: drum | 1 | 1 |
+
+No reason stands out. `fuse` is the first by a hair, 8 of its 13 in mission 14.
+
+What I see in it:
+- **Where nothing was seen, mostly nothing was wanted.** In 13 of the 18 games without an answer `wanted` is 0 s: the army never had a habit to answer, so no reason appears in `became` either. That is 6 of 8 games in mission 11 and 6 of 8 in mission 16, and one in mission 15. As I read `review()`, the habit was then below the threshold every time they looked. No act of these missions switches the answers off.
+- Mission 11: in the two games in which an answer was wanted (`run,wheels`, 186 and 234 s) nobody took it on: once `no place`, once no group came while it was wanted.
+- Men who live there carry most of it: 74 of 94.
+- **The answer is often to another habit than the one the game began with.** One of the two given habits was answered in 19 games, only another one in 11. Of 12 games each: indoors 7, still 6, officer 4, roof 2, blast 1, **far, run and wheels 0**. In all 48 games no answer to `far`, `run` or `wheels` was ever seen.
+- Two at once, which the head of the tool says should never be: 34 s in mission 12 (`still,blast`, seed 1) and 68 s in mission 13 (`roof,indoors`, seed 2).
+- In three games men took an answer on and nobody saw it: 13 `run,wheels` seed 1, 15 `still,blast` seed 1, 15 `far,officer` seed 2. In the last one `sent` is 1 but `became` is empty, so one way of taking it on is not counted.
 ## Measured: balance, missions 01 to 04
 Clean checkout of build 8529f1c2. **All 144 games ran and all 144 are in the table**; none ended with an error, none was stopped (the slowest took 146 s). Four at a time. `balance/all-01-04.txt`, `balance/sum-01-04.txt`.
 ```

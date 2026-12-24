@@ -1,0 +1,8 @@
+mission                   games  seen in  groups sent  two at once
+11-last-mile                  8       0%          0.0          0 s
+12-quiet-floor                8     100%          2.4         34 s
+13-bus-loop                   8      88%          4.5         68 s
+14-office-hours               8     100%          4.0          0 s
+15-open-gym                   8      63%          1.1          0 s
+16-first-day                  8      25%          0.9          0 s
+all                          48      63%          2.1        102 s

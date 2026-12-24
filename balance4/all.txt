@@ -1,0 +1,48 @@
+ANSWERS {"mission":"11-last-mile","crew":1,"seed":1,"habits":"still,blast","minutes":12,"groups":14,"wanted":0,"sent":0,"became":{},"both":0,"seen":[]}
+ANSWERS {"mission":"11-last-mile","crew":1,"seed":2,"habits":"still,blast","minutes":12,"groups":3,"wanted":0,"sent":0,"became":{},"both":0,"seen":[]}
+ANSWERS {"mission":"11-last-mile","crew":1,"seed":1,"habits":"far,officer","minutes":12,"groups":14,"wanted":0,"sent":0,"became":{},"both":0,"seen":[]}
+ANSWERS {"mission":"11-last-mile","crew":1,"seed":2,"habits":"far,officer","minutes":12,"groups":3,"wanted":0,"sent":0,"became":{},"both":0,"seen":[]}
+ANSWERS {"mission":"11-last-mile","crew":1,"seed":1,"habits":"roof,indoors","minutes":12,"groups":14,"wanted":0,"sent":0,"became":{},"both":0,"seen":[]}
+ANSWERS {"mission":"11-last-mile","crew":1,"seed":2,"habits":"roof,indoors","minutes":12,"groups":3,"wanted":0,"sent":0,"became":{},"both":0,"seen":[]}
+ANSWERS {"mission":"11-last-mile","crew":1,"seed":1,"habits":"run,wheels","minutes":12,"groups":23,"wanted":186,"sent":0,"became":{"no place":1},"both":0,"seen":[]}
+ANSWERS {"mission":"11-last-mile","crew":1,"seed":2,"habits":"run,wheels","minutes":12,"groups":4,"wanted":234,"sent":0,"became":{},"both":0,"seen":[]}
+ANSWERS {"mission":"12-quiet-floor","crew":1,"seed":1,"habits":"still,blast","minutes":12,"groups":6,"wanted":585,"sent":3,"became":{"at home":1,"answer":2,"another one is still there":1},"both":34,"seen":["still 3:08","indoors 5:26"]}
+ANSWERS {"mission":"12-quiet-floor","crew":1,"seed":2,"habits":"still,blast","minutes":12,"groups":13,"wanted":120,"sent":1,"became":{"at home":1,"the same goal again":1},"both":0,"seen":["indoors 10:49","indoors 11:59"]}
+ANSWERS {"mission":"12-quiet-floor","crew":1,"seed":1,"habits":"far,officer","minutes":12,"groups":5,"wanted":630,"sent":3,"became":{"at home":2,"no place":1,"not asked: bell":1,"answer":1},"both":0,"seen":["indoors 9:55"]}
+ANSWERS {"mission":"12-quiet-floor","crew":1,"seed":2,"habits":"far,officer","minutes":12,"groups":13,"wanted":120,"sent":1,"became":{"at home":1,"the same goal again":1},"both":0,"seen":["indoors 10:49","indoors 11:59"]}
+ANSWERS {"mission":"12-quiet-floor","crew":1,"seed":1,"habits":"roof,indoors","minutes":7.1,"groups":7,"wanted":289,"sent":3,"became":{"at home":1,"not asked: bell":1,"the same goal again":1},"both":0,"seen":["indoors 5:37","indoors 6:25"]}
+ANSWERS {"mission":"12-quiet-floor","crew":1,"seed":2,"habits":"roof,indoors","minutes":7.8,"groups":8,"wanted":234,"sent":3,"became":{"at home":2,"the same goal again":1,"answer":1},"both":0,"seen":["indoors 4:19"]}
+ANSWERS {"mission":"12-quiet-floor","crew":1,"seed":1,"habits":"run,wheels","minutes":12,"groups":11,"wanted":317,"sent":4,"became":{"answer":2,"no place":1,"at home":1,"two in a row":1},"both":0,"seen":["officer 4:03"]}
+ANSWERS {"mission":"12-quiet-floor","crew":1,"seed":2,"habits":"run,wheels","minutes":12,"groups":13,"wanted":120,"sent":1,"became":{"at home":1,"the same goal again":1},"both":0,"seen":["indoors 10:49","indoors 11:59"]}
+ANSWERS {"mission":"13-bus-loop","crew":1,"seed":1,"habits":"still,blast","minutes":9.2,"groups":8,"wanted":334,"sent":5,"became":{"at home":4,"somebody else was sent":3,"not asked: fuse":1,"answer":1},"both":0,"seen":["still 3:59"]}
+ANSWERS {"mission":"13-bus-loop","crew":1,"seed":2,"habits":"still,blast","minutes":12,"groups":13,"wanted":675,"sent":11,"became":{"at home":8,"answer":3,"two in a row":3,"not asked: fuse":2,"somebody else was sent":2},"both":0,"seen":["still 1:54"]}
+ANSWERS {"mission":"13-bus-loop","crew":1,"seed":1,"habits":"far,officer","minutes":11.1,"groups":11,"wanted":497,"sent":4,"became":{"at home":3,"two in a row":1,"answer":1,"somebody else was sent":1,"no place":1},"both":0,"seen":["officer 2:02"]}
+ANSWERS {"mission":"13-bus-loop","crew":1,"seed":2,"habits":"far,officer","minutes":11.1,"groups":9,"wanted":401,"sent":6,"became":{"at home":5,"not in this act":1,"no place":1,"answer":1,"somebody else was sent":1},"both":0,"seen":["indoors 3:38","still 9:35"]}
+ANSWERS {"mission":"13-bus-loop","crew":1,"seed":1,"habits":"roof,indoors","minutes":9.2,"groups":9,"wanted":180,"sent":2,"became":{"at home":2},"both":0,"seen":["indoors 4:41"]}
+ANSWERS {"mission":"13-bus-loop","crew":1,"seed":2,"habits":"roof,indoors","minutes":10.9,"groups":9,"wanted":459,"sent":2,"became":{"at home":1,"not asked: fuse":1,"not in this act":2,"answer":1,"another one is still there":1},"both":68,"seen":["indoors 2:29"]}
+ANSWERS {"mission":"13-bus-loop","crew":1,"seed":1,"habits":"run,wheels","minutes":12,"groups":3,"wanted":327,"sent":1,"became":{"at home":1},"both":0,"seen":[]}
+ANSWERS {"mission":"13-bus-loop","crew":1,"seed":2,"habits":"run,wheels","minutes":12,"groups":9,"wanted":368,"sent":5,"became":{"at home":5,"not asked: fuse":1,"two in a row":1,"not in this act":1},"both":0,"seen":["indoors 3:43","roof 11:07"]}
+ANSWERS {"mission":"14-office-hours","crew":1,"seed":1,"habits":"still,blast","minutes":8.6,"groups":5,"wanted":360,"sent":6,"became":{"at home":5,"answer":1,"two in a row":1,"no place":1,"not asked: fuse":1,"somebody else was sent":1},"both":0,"seen":["still 3:02","officer 6:04"]}
+ANSWERS {"mission":"14-office-hours","crew":1,"seed":2,"habits":"still,blast","minutes":12,"groups":12,"wanted":225,"sent":3,"became":{"at home":2,"answer":1,"two in a row":1,"not asked: fuse":1,"another one is still there":2},"both":0,"seen":["still 2:41"]}
+ANSWERS {"mission":"14-office-hours","crew":1,"seed":1,"habits":"far,officer","minutes":9.6,"groups":7,"wanted":396,"sent":6,"became":{"at home":4,"not asked: fuse":1,"two in a row":1,"no place":1},"both":0,"seen":["officer 2:45","still 8:01"]}
+ANSWERS {"mission":"14-office-hours","crew":1,"seed":2,"habits":"far,officer","minutes":7.6,"groups":8,"wanted":187,"sent":3,"became":{"at home":3,"no place":2,"not asked: fuse":1,"somebody else was sent":1},"both":0,"seen":["officer 3:44"]}
+ANSWERS {"mission":"14-office-hours","crew":1,"seed":1,"habits":"roof,indoors","minutes":8.7,"groups":4,"wanted":292,"sent":4,"became":{"at home":4,"not in this act":3},"both":0,"seen":["indoors 3:46","roof 5:05","officer 7:02"]}
+ANSWERS {"mission":"14-office-hours","crew":1,"seed":2,"habits":"roof,indoors","minutes":8.2,"groups":9,"wanted":279,"sent":5,"became":{"at home":3,"two in a row":1,"answer":2,"another one is still there":2,"not asked: fuse":1},"both":0,"seen":["roof 3:44","officer 7:33"]}
+ANSWERS {"mission":"14-office-hours","crew":1,"seed":1,"habits":"run,wheels","minutes":7,"groups":7,"wanted":204,"sent":4,"became":{"at home":3,"not asked: fuse":2,"no place":2,"answer":1},"both":0,"seen":["officer 3:44","roof 5:54"]}
+ANSWERS {"mission":"14-office-hours","crew":1,"seed":2,"habits":"run,wheels","minutes":9.7,"groups":10,"wanted":248,"sent":1,"became":{"no place":1,"not asked: fuse":1,"at home":1},"both":0,"seen":["officer 6:49"]}
+ANSWERS {"mission":"15-open-gym","crew":1,"seed":1,"habits":"still,blast","minutes":12,"groups":0,"wanted":225,"sent":1,"became":{"at home":1},"both":0,"seen":[]}
+ANSWERS {"mission":"15-open-gym","crew":1,"seed":2,"habits":"still,blast","minutes":10.5,"groups":6,"wanted":135,"sent":1,"became":{"at home":1},"both":0,"seen":["still 2:08"]}
+ANSWERS {"mission":"15-open-gym","crew":1,"seed":1,"habits":"far,officer","minutes":12,"groups":0,"wanted":0,"sent":0,"became":{},"both":0,"seen":[]}
+ANSWERS {"mission":"15-open-gym","crew":1,"seed":2,"habits":"far,officer","minutes":12,"groups":5,"wanted":28,"sent":1,"became":{},"both":0,"seen":[]}
+ANSWERS {"mission":"15-open-gym","crew":1,"seed":1,"habits":"roof,indoors","minutes":12,"groups":5,"wanted":335,"sent":1,"became":{"at home":1,"not in this act":2},"both":0,"seen":["indoors 4:33"]}
+ANSWERS {"mission":"15-open-gym","crew":1,"seed":2,"habits":"roof,indoors","minutes":11.8,"groups":7,"wanted":139,"sent":2,"became":{"not in this act":1,"at home":1},"both":0,"seen":["indoors 1:58","indoors 5:53"]}
+ANSWERS {"mission":"15-open-gym","crew":1,"seed":1,"habits":"run,wheels","minutes":12,"groups":4,"wanted":375,"sent":1,"became":{"at home":1,"somebody else was sent":2,"another one is still there":1},"both":0,"seen":["indoors 4:37"]}
+ANSWERS {"mission":"15-open-gym","crew":1,"seed":2,"habits":"run,wheels","minutes":12,"groups":14,"wanted":80,"sent":2,"became":{},"both":0,"seen":["officer 7:40"]}
+ANSWERS {"mission":"16-first-day","crew":1,"seed":1,"habits":"still,blast","minutes":11.5,"groups":5,"wanted":96,"sent":2,"became":{"at home":1,"answer":1,"two in a row":1},"both":0,"seen":["blast 5:04"]}
+ANSWERS {"mission":"16-first-day","crew":1,"seed":2,"habits":"still,blast","minutes":7.8,"groups":6,"wanted":0,"sent":0,"became":{},"both":0,"seen":[]}
+ANSWERS {"mission":"16-first-day","crew":1,"seed":1,"habits":"far,officer","minutes":12,"groups":2,"wanted":0,"sent":0,"became":{},"both":0,"seen":[]}
+ANSWERS {"mission":"16-first-day","crew":1,"seed":2,"habits":"far,officer","minutes":10.4,"groups":4,"wanted":157,"sent":5,"became":{"at home":4,"answer":1,"two in a row":1,"not asked: drum":1},"both":0,"seen":["officer 3:28"]}
+ANSWERS {"mission":"16-first-day","crew":1,"seed":1,"habits":"roof,indoors","minutes":12,"groups":14,"wanted":0,"sent":0,"became":{},"both":0,"seen":[]}
+ANSWERS {"mission":"16-first-day","crew":1,"seed":2,"habits":"roof,indoors","minutes":10,"groups":7,"wanted":0,"sent":0,"became":{},"both":0,"seen":[]}
+ANSWERS {"mission":"16-first-day","crew":1,"seed":1,"habits":"run,wheels","minutes":12,"groups":12,"wanted":0,"sent":0,"became":{},"both":0,"seen":[]}
+ANSWERS {"mission":"16-first-day","crew":1,"seed":2,"habits":"run,wheels","minutes":10.3,"groups":4,"wanted":0,"sent":0,"became":{},"both":0,"seen":[]}
