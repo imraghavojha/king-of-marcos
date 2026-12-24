@@ -1,3 +1,4 @@
+import { gait } from '../shared/gait.ts';
 import type { Game } from './index.ts';
 import type { Vec3 } from '../shared/types.ts';
 import { anim as A, unit as U, counter } from './state.ts';
@@ -163,7 +164,7 @@ export function stepTo(g: Game, i: number, to: Vec3, pace: number, lane: number)
       dz = f.tz(j) - z;
     }
   }
-  const step = Math.min(1, gather(g, i, dx, dz, pace * 30) / 30 / Math.max(0.001, Math.hypot(dx, dz)));
+  const step = Math.min(1, gather(g, i, dx, dz, pace * 30, far) / 30 / Math.max(0.001, Math.hypot(dx, dz)));
   for (let k = -1; k < tangent.length; k++) {
     const c = k < 0 ? 1 : tangent[k][0],
       s = k < 0 ? 0 : tangent[k][1],
@@ -263,6 +264,9 @@ export function lureTick(g: Game) {
         l.stage = 'back';
         b.pose[i] = WALKING;
       }
+    } else if (gait.on && !l.goes && Math.hypot(b.x[i] - l.trail[0], b.z[i] - l.trail[2]) > 2) {
+      // He has only pricked up his ears, and is two metres away: the mission is leading him somewhere. It would pull him one way and this the other.
+      s.lures.splice(n--, 1);
     } else {
       const t = l.trail.length - 3;
       // Pushed half a step aside in a crowd, he stays there. Only a man who has been away walks home.

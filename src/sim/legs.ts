@@ -47,15 +47,16 @@ export function keep(g: Game, i: number, x: number, z: number, ticks = 0) {
 /**
  * For everybody who is moved by somebody else, bosses and actors: the speed he has this tick on the way to `pace`, going dx, dz.
  * In the numbers of today's player, so nobody has to `fit` it again. Once a tick.
+ * `left`: metres to where he stops, if dx, dz is only the next bend of his way. Else every bend would stop him.
  */
-export function gather(g: Game, i: number, dx: number, dz: number, pace: number): number {
+export function gather(g: Game, i: number, dx: number, dz: number, pace: number, left = Math.sqrt(dx * dx + dz * dz)): number {
   if (!gait.on) return pace;
   const a = g.s.army,
     want = fit(pace),
     since = g.s.time - a.ledAt[i],
     // What the story asks for he does, however heavy he is. He only needs his time to get there. Whoever is taken over keeps his run.
     now = build(since >= 0 && since <= 2 ? a.ledV[i] : since > 2 && g.s.time - a.goAt[i] <= 2 ? Math.sqrt(a.goX[i] * a.goX[i] + a.goZ[i] * a.goZ[i]) : 0, want, gear(a, i), dt);
-  a.ledV[i] = Math.min(now, Math.sqrt(dx * dx + dz * dz) / dt);
+  a.ledV[i] = Math.min(now, left / dt);
   a.ledAt[i] = g.s.time;
   return now;
 }
