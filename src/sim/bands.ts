@@ -38,6 +38,8 @@ export interface Plan<S = any> {
   think(c: Band, state: S): void;
   /** One man's place, whenever he thinks. Return false: he does what a man without a band does. */
   place(c: Band, i: number, state: S, out: Order): boolean | void;
+  /** Out of the player's sight: true keeps them in formation. Left out: each comes on by himself. */
+  stays?(c: Band, state: S): boolean;
   /** May he begin a blow or a shot now? The limits for everybody still apply. Left out: always. */
   strikes?(c: Band, i: number, state: S): boolean;
   /** The id of the player they all mean, however close another one is. Left out or -1: everybody whoever is closest to him. */
@@ -288,10 +290,11 @@ const found = (g: Game, i: number) => {
   return id ? g.s.bands.find((o) => o.id === id) : undefined;
 };
 const order: Order = { x: 0, z: 0, pace: 0 };
-/** They have something to do that is not the player: hold a place, burn a car. Then they do it out of his sight as well. */
+/** They have something to do that is not the player: hold a place, burn a car. Or they wait for him round the corner. Then they do it out of his sight as well. */
 export function bandErrand(g: Game, i: number) {
   const data = found(g, i);
-  return !!data && (data.goal === 'hold' || (data.goal !== 'kill' && !!data.about));
+  if (!data?.formed) return false;
+  return data.goal === 'hold' || (data.goal !== 'kill' && !!data.about) || !!plans.get(data.plan)!.stays?.(inner.load(g, data), data.state);
 }
 /** Where the plan wants this man. Null: he is on his own for now. */
 export function bandPlace(g: Game, i: number): Order | null {

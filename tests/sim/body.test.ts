@@ -121,6 +121,21 @@ test('at an edge and on stairs a push is a fall, for soldiers', () => {
   run(h, 60, () => { for (const e of bodies(h)) flat.push(e.what); });
   assert.ok(!flat.includes('fall'), flat.join());
 });
+test('a car that brushes a player tells it, from the right side, and takes nothing from him', () => {
+  const g = stage([{ at: [0, 0, -60] }]), p = g.s.players[0], told: BodyEvent[] = [];
+  g.runtime.act({ vehicle: 'sedan', at: [-1.35, 0, 12], tag: 'car' });
+  const car = g.s.vehicles[0];
+  for (let t = 0; t < 60; t++) {
+    p.health = 100;
+    // Past his left, along -z, at 9 m/s.
+    Object.assign(car, { position: [-1.35, 0, 12 - t * 0.3], velocity: [0, 0, -9], rotation: [0, 0, 0, 1], speed: 9, yaw: 0 });
+    g.tick();
+    told.push(...bodies(g).filter((e) => e.player));
+  }
+  assert.ok(told.length >= 1 && told.length <= 3, JSON.stringify(told));
+  assert.ok(told.every((e) => e.cause === 'vehicle' && e.ticks === 0 && e.push[0] > 0.5 && e.push[2] < -1), JSON.stringify(told));
+  assert.equal(p.health, 100);
+});
 test('guns are as deadly as before: nobody survives a shot that used to kill', () => {
   for (const unit of ['levy', 'manAtArms', 'spearman'] as const) {
     const g = stage([{ unit }]), a = g.s.army;

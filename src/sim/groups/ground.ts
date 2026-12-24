@@ -28,8 +28,7 @@ export interface Front {
 /** Closer than this they do not wait round a corner, and not further away either. */
 const NEAR = 10,
   WAITS = 38,
-  /** Ticks. None, because the base sends every man on by himself when he is out of sight, and the middle would stand there alone. patches/ready.patch changes both. */
-  PATIENCE = 0;
+  PATIENCE = 300;
 /** A plan whose men keep their order out of his sight while they wait. Nobody asks for this yet: patches/ready.patch. */
 export interface Patient<S> extends Plan<S> {
   stays(c: Band, state: S): boolean;

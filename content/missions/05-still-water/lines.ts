@@ -65,6 +65,7 @@ export const lines = {
   out: say('raghav', 'Put it out. Then nothing comes this way.'),
   home: say('aadin', 'He’s not guarding it. It’s so they can see where home is.'),
   cable: say('student', 'Three of them took the sky ride up. It won’t move till somebody gets in on this side.'),
+  room: say('dhruv', 'Wait, wait. There’s room for everybody.'),
   goes: say('dhruv', 'I want it on record that I hate this.'),
   meets: say('mohit', 'Don’t wave at them. Okay. He waved.'),
   whole: say('raghav', 'It’s still going. It’s still… how long is it?'),

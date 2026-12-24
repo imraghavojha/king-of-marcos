@@ -156,7 +156,8 @@ function stacks(scene,info,shelves){
     }
     books.update(eye,broken,refresh);refresh=false;
   }
-  return {update,topple,clear(){books.dispose();for(const f of falling){scene.remove(f.group);dispose(f.group);}}};
+  const sweep=()=>{for(const f of falling.splice(0)){scene.remove(f.group);dispose(f.group);}};
+  return {update,topple,mend(){sweep();broken.clear();refresh=true;},clear(){books.dispose();sweep();}};
 }
 function dispose(root){
   root.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();if(o.isInstancedMesh)o.dispose();}});
@@ -222,6 +223,11 @@ markStatic(set);
         if(e.type==='panelBreak')bookcase.topple(e.panel);
         if(e.type==='collapse')for(const panel of e.panels)bookcase.topple(panel);
       }
+    },
+    // Back to a checkpoint: what was broken is whole again. Building all of it anew would mean new materials, and those stop the game while their programs are written.
+    mend(){
+      fit.mend();bookcase?.mend();
+      if(occupation){occupation.rope.visible=true;for(const {flame} of occupation.sideLights)flame.visible=true;}
     },
     dispose(){
       fit.dispose();for(const l of candles)l.remove();

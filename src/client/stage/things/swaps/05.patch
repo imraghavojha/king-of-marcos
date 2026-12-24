@@ -1,5 +1,5 @@
 diff --git a/src/client/stage/missions/05.ts b/src/client/stage/missions/05.ts
-index 547bc803..d8ed089f 100644
+index c4c92777..b9c09614 100644
 --- a/src/client/stage/missions/05.ts
 +++ b/src/client/stage/missions/05.ts
 @@ -2,5 +2,5 @@ import { Course, toWorld } from '../../../shared/course.ts';
@@ -75,19 +75,19 @@ index 547bc803..d8ed089f 100644
 +    if (hands) f.put('coatNow', 'looseCoat', f.at(COUNTER, 0.1, 0.72, 0, HALL), { yaw: HALL, pitch: 1.3 });
 +    f.put('coatNext', 'looseCoat', f.at(RACK, 0, 1.35, 0, HALL), { yaw: HALL });
    }
-@@ -225,3 +228,3 @@ function onShore(f: Frame) {
+@@ -224,3 +227,3 @@ function onShore(f: Frame) {
      const taut = f.recent('line/taut', 2) ? 1 : 0, runs = f.age('line/runs'), out = f.has('line/up') || (runs >= 0 && runs < 14), over = f.at(LINE, 0.15, 0, -1.1, HALL);
 -    f.put('lineCoil', 'mesh', f.at(LINE, 0.6, 0.1, 0.4, HALL), { size: 0.4, yaw: 1 });
 +    f.put('lineCoil', 'soundingLine', f.at(LINE, 0.6, 0, 0.4, HALL), { yaw: 1 });
      if (!out) f.put('lineDown', 'rope', [over[0] + 0.03 * Math.sin(f.t * 40) * taut, LAKE - 0.6, over[2]], { yaw: HALL, roll: 0.05 * Math.sin(f.t * 1.4) * (1 - taut) });
-@@ -238,4 +241,4 @@ function birds(f: Frame) {
+@@ -237,4 +240,4 @@ function birds(f: Frame) {
      const a = i * 1.26 + 0.4, x = Math.sin(a) * (0.5 + 0.22 * i), z = Math.cos(a) * (0.5 + 0.2 * i);
 -    if (gone >= 0) f.put('bird' + i, i % 2 === Math.floor(f.t * 6) % 2 ? 'glide' : 'gull', f.at(at, x + Math.sin(a) * gone * 4, 0.3 + gone * (1.6 + 0.2 * i), z + Math.cos(a) * gone * 4), { yaw: a + Math.PI, size: 0.8 });
 -    else f.put('bird' + i, hop >= 0 && hop < 2 && Math.floor(f.t * 7 + i) % 2 ? 'glide' : 'gull', f.at(at, x, hop >= 0 && hop < 2 ? 0.7 * Math.sin((hop / 2) * Math.PI) : 0.02 * Math.abs(Math.sin(f.t * 5 + i)), z), { yaw: f.recent('flock/hush', 3) ? face(at, GRASS[1]) : f.t * 0.3 + a, size: 0.62 });
 +    if (gone >= 0) f.put('bird' + i, i % 2 === Math.floor(f.t * 11) % 2 ? 'cootFlies' : 'cootFliesDown', f.at(at, x + Math.sin(a) * gone * 4, 0.3 + gone * (1.6 + 0.2 * i), z + Math.cos(a) * gone * 4), { yaw: a + Math.PI });
 +    else f.put('bird' + i, hop >= 0 && hop < 2 && Math.floor(f.t * 7 + i) % 2 ? 'cootFlies' : 'coot', f.at(at, x, hop >= 0 && hop < 2 ? 0.7 * Math.sin((hop / 2) * Math.PI) : 0.02 * Math.abs(Math.sin(f.t * 5 + i)), z), { yaw: f.recent('flock/hush', 3) ? face(at, GRASS[1]) : f.t * 0.3 + a, size: 0.94 + 0.04 * i });
    }
-@@ -248,12 +251,11 @@ function onLake(f: Frame) {
+@@ -247,12 +250,11 @@ function onLake(f: Frame) {
      const buoy: Vec3 = [COAT[0], LAKE + 0.05 * Math.sin(f.t * 0.9), COAT[2]], off = f.has('coat/have') || f.has('coat/falls'), t = Math.min(...['coat/knock', 'coat/rings'].map((q) => (f.has(q) ? f.age(q) : 99))), swing = t < 5 ? Math.sin(t * 4.4) * 0.4 * Math.exp(-t * 0.6) : 0;
 -    f.put('raft3', 'crate', f.at(buoy, 0, -0.25), { yaw: 2, size: 1.7 });
 -    for (const s of [-1, 1]) f.put('leg3' + s, 'propTimber', f.at(buoy, 0, 1.5, s * 0.55, bearing), { yaw: bearing, pitch: 1.5708 - s * 0.32 });
@@ -105,7 +105,7 @@ index 547bc803..d8ed089f 100644
 -  if (f.has('coat/have')) { const v = f.s.vehicles.find((q) => q.occupants.length && q.held === undefined); if (v) f.put('coatOverMotor', 'shawl', f.at(v.position, 0, 0.9, 3.7, yawOf(v.rotation)), { yaw: yawOf(v.rotation), size: 1.5 }); }
 +  if (f.has('coat/have')) { const v = f.s.vehicles.find((q) => q.occupants.length && q.held === undefined); if (v) f.put('coatOverMotor', 'buoyCoat', f.at(v.position, 0, 1, 3.7, yawOf(v.rotation)), { yaw: yawOf(v.rotation), size: 1.15 }); }
    const boat = f.at('skiff'), away = f.age('skipper/gone');
-@@ -261,5 +263,5 @@ function onLake(f: Frame) {
+@@ -260,5 +262,5 @@ function onLake(f: Frame) {
      const yaw = lies(boat), at: Vec3 = [boat[0] + Math.max(0, away) * 1.1, LAKE + 0.02 * Math.sin(f.t), boat[2] - Math.max(0, away) * 2.6], flat = latest(f, 'skipper/flat', 'skipper/up') || away >= 0;
 -    f.put('skiffHull', 'kayak', at, { yaw, size: 1.5 });
 +    f.put('skiffHull', 'skiff', at, { yaw });
@@ -113,41 +113,42 @@ index 547bc803..d8ed089f 100644
 -    if (!flat) f.put('skipperPole', 'pole', f.at(at, 0.5, 0.2, 0.8, yaw), { roll: 0.35 + 0.12 * Math.sin(f.t * 1.6), yaw, size: 0.8 });
 +    if (!flat) f.put('skipperPole', 'boatHook', f.at(at, 0.5, 0.2, 0.8, yaw), { roll: 0.35 + 0.12 * Math.sin(f.t * 1.6), yaw });
      // Somebody under a blanket, on the way over. On the way back the boat is empty.
-@@ -270,3 +272,3 @@ function onLake(f: Frame) {
+@@ -269,3 +271,3 @@ function onLake(f: Frame) {
      const it = f.at('follower'), down = f.age('turtles/down'), dry = down < 0 || latest(f, 'turtles/up', 'turtles/down');
 -    f.put('turtleLog', 'propTimber', [LOG[0], LAKE + 0.08, LOG[2]], { yaw: bearing + 1.1, size: 1.6 });
 +    f.put('turtleLog', 'driftLog', [LOG[0], LAKE + 0.08, LOG[2]], { yaw: bearing + 1.1 });
      for (let i = 0; i < 6; i++) {
-@@ -285,4 +287,4 @@ function ferry(f: Frame) {
+@@ -284,4 +286,4 @@ function ferry(f: Frame) {
      const at: Vec3 = home >= 0 ? last : boat, knocks = f.recent('call/knock', 1.6);
 -    f.put('skiffHull', 'kayak', [at[0], LAKE + 0.02 * Math.sin(f.t), at[2]], { yaw, size: 1.5 });
 -    f.put('skipperPole', 'pole', f.at(at, 0.5, knocks ? 0.35 + 0.12 * Math.abs(Math.sin(f.t * 9)) : 0.2, 0.8, yaw), { roll: 0.35 + 0.12 * Math.sin(f.t * 1.6), yaw, size: 0.8 });
 +    f.put('skiffHull', 'skiff', [at[0], LAKE + 0.02 * Math.sin(f.t), at[2]], { yaw });
 +    f.put('skipperPole', 'boatHook', f.at(at, 0.5, knocks ? 0.35 + 0.12 * Math.abs(Math.sin(f.t * 9)) : 0.2, 0.8, yaw), { roll: 0.35 + 0.12 * Math.sin(f.t * 1.6), yaw });
      if (home < 0 || home < 4) f.actor('skipper', 'elder', f.at(at, 0, 0.12, 0.9, yaw), knocks ? 'work' : 'kerb', yaw);
-@@ -297,3 +299,4 @@ function ferry(f: Frame) {
+@@ -296,3 +298,4 @@ function ferry(f: Frame) {
      const swing = 0.25 * Math.sin(f.t * 5);
 -    f.put('othersHull', 'kayak', [bell[0], LAKE, bell[2]], { yaw: face(bell, areas.lamp.center), size: 2 });
 +    f.put('othersHull', 'skiff', [bell[0], LAKE, bell[2]], { yaw: face(bell, areas.lamp.center), size: 1.3 });
 +    f.put('othersMast', 'boatHook', [bell[0], LAKE - 0.6, bell[2]], { roll: -0.08 });
      f.put('othersLamp', 'lamp', [bell[0] + swing, LAKE + 2, bell[2]], { roll: swing });
-@@ -309,3 +312,3 @@ function onFarBank(f: Frame) {
+@@ -308,3 +311,3 @@ function onFarBank(f: Frame) {
    // Whoever has drunk with the one at the boat finds the second cup here.
 -  if (f.has('cup/shared')) f.put('secondCup', 'cup', f.at(areas.lamp.center, -1, 0, 0.5), { ground: true });
 +  if (f.has('cup/shared')) f.put('secondCup', 'tinMug', f.at(areas.lamp.center, -1, 0, 0.5), { ground: true });
  }
-@@ -321,3 +324,3 @@ function theatre(f: Frame) {
+@@ -320,3 +323,3 @@ function theatre(f: Frame) {
    for (let i = 0; i < 9; i++) f.put('oldSeat' + i, 'chair', house(-5.4 + ((i * 3.7) % 11), -3.98, 4 + ((i * 2.3) % 3)), { yaw: i * 1.9, pitch: i % 3 === 1 ? 1.5 : 0, roll: i % 4 === 2 ? 1.3 : 0.05 });
 -  for (let i = 0; i < 12; i++) f.put('houseWeed' + i, 'pole', house(-7.4 + ((i * 4.1) % 15), -4, -7.4 + ((i * 3.3) % 11)), { size: 0.5 + 0.1 * (i % 3), roll: 0.16 * Math.sin(f.t * 0.6 + i), pitch: 0.12 * Math.sin(f.t * 0.5 + i * 2), color: 0x3f6b4a });
 +  for (let i = 0; i < 12; i++) f.put('houseWeed' + i, 'waterWeed', house(-7.4 + ((i * 4.1) % 15), -4, -7.4 + ((i * 3.3) % 11)), { size: 1 + 0.2 * (i % 3), yaw: i * 1.7, roll: 0.16 * Math.sin(f.t * 0.6 + i), pitch: 0.12 * Math.sin(f.t * 0.5 + i * 2) });
    // Air on its way up, wherever somebody has it.
-@@ -328,11 +331,11 @@ function theatre(f: Frame) {
+@@ -327,12 +330,12 @@ function theatre(f: Frame) {
    const prod = f.age('house/prods'), poke = f.age('house/pole');
--  if (prod >= 0 && prod < 1.2) { const v = f.s.players.find((p) => p.stunt?.kind === 'swept'); if (v) f.put('prodPole', 'pole', [v.position[0], v.position[1] + 0.5 + prod * 0.8, v.position[2]], { size: 0.9, roll: 0.25 }); }
--  if (poke >= 0 && poke < 3) f.put('hookPole', 'pole', [pocket(1)[0] + 0.3 * Math.sin(poke * 3), LAKE - 0.5 + 1.4 * Math.abs(poke - 1.5) / 1.5, pocket(1)[2] + 0.3 * Math.cos(poke * 2.3)], { size: 0.8, roll: 0.12 * Math.sin(poke * 4) });
+-  if (prod >= 0 && prod < 1.2) { const v = f.s.players.find((p) => p.under); if (v) f.put('prodPole', 'pole', [v.position[0], v.position[1] + 0.5 + prod * 0.8, v.position[2]], { size: 0.9, roll: 0.25 }); }
++  if (prod >= 0 && prod < 1.2) { const v = f.s.players.find((p) => p.under); if (v) f.put('prodPole', 'boatHook', [v.position[0], v.position[1] + 0.5 + prod * 0.8, v.position[2]], { roll: 0.25 }); }
+   const lid = pocket(f.has('house/found') ? 2 : 1);
+-  if (poke >= 0 && poke < 3) f.put('hookPole', 'pole', [lid[0] + 0.3 * Math.sin(poke * 3), LAKE - 0.5 + 1.4 * Math.abs(poke - 1.5) / 1.5, lid[2] + 0.3 * Math.cos(poke * 2.3)], { size: 0.8, roll: 0.12 * Math.sin(poke * 4) });
 -  if (!f.has('house/trident')) { f.put('trident', 'pole', f.at(TRIDENT, -0.7, 0.24, 0), { roll: -1.4, yaw: STAGE + 0.6, size: 0.42 }); for (const s of [-1, 0, 1]) f.put('tine' + s, 'pole', f.at(TRIDENT, 0.75, 0.42, s * 0.14, STAGE + 0.6), { roll: -1.4, yaw: STAGE + 0.6, size: 0.12 }); f.light('tridentLight', f.at(TRIDENT, 0, 0.8), 160, 2.5, GREY); }
-+  if (prod >= 0 && prod < 1.2) { const v = f.s.players.find((p) => p.stunt?.kind === 'swept'); if (v) f.put('prodPole', 'boatHook', [v.position[0], v.position[1] + 0.5 + prod * 0.8, v.position[2]], { roll: 0.25 }); }
-+  if (poke >= 0 && poke < 3) f.put('hookPole', 'boatHook', [pocket(1)[0] + 0.3 * Math.sin(poke * 3), LAKE - 0.5 + 1.4 * Math.abs(poke - 1.5) / 1.5, pocket(1)[2] + 0.3 * Math.cos(poke * 2.3)], { roll: 0.12 * Math.sin(poke * 4) });
++  if (poke >= 0 && poke < 3) f.put('hookPole', 'boatHook', [lid[0] + 0.3 * Math.sin(poke * 3), LAKE - 0.5 + 1.4 * Math.abs(poke - 1.5) / 1.5, lid[2] + 0.3 * Math.cos(poke * 2.3)], { roll: 0.12 * Math.sin(poke * 4) });
 +  if (!f.has('house/trident')) { f.put('trident', 'trident', f.at(TRIDENT, -0.85, 0.14, 0, STAGE + 0.6), { pitch: Math.PI / 2, yaw: STAGE + 0.6 + Math.PI / 2 }); f.light('tridentLight', f.at(TRIDENT, 0, 0.8), 160, 2.5, GREY); }
    // It lies in the pit with its face to the wall. Once she is free it lies there no longer.
    const wakes = f.age('house/wakes');
