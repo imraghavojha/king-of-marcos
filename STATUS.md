@@ -55,7 +55,7 @@ The bar: 1 to 2.5 downs for each player in ten minutes alone, 2 to 4.5 with four
 - **15-open-gym** alone too few, 0.6: `duel` 1; with four too few, 0.2: `officers` 1.
 - **16-first-day** alone too few, 0.0: nobody goes down at all; with four too few, 0.6: `wall` 3, `quad` 1.
 
-Inside it alone and with four: none so far.
+Inside it alone and with four: none.
 
 How: `play()` of `tools/lab/curve.ts`, unchanged, on ec0bb15b after a new `setup.sh`; the lab checked in every game that the new walk is on. Two things differ from `npm run lab -- curve all --crews 1,4 --seeds 2`: that plays four players only once whatever `--seeds` says, here it is both seeds; and its limit of 420 s of processor time for a game is higher here, so that no game is cut off (over 420 s: 05-still-water with 4, seed 1). With two games a cell, a single number can easily be off by one; the sum over all missions is firmer.
 
