@@ -17,9 +17,9 @@ Metres. What stands has its foot at the origin; what is worn or held says where 
 `yaw` is where it looks. What moves is a thing of its own, put with its own pose.
 
 `build` already knows the names (`ThingName` in `score.ts`, `isThing` and `build` in `make()` of `index.ts`), and missions 8 to 10
-use them. For the others: `git apply src/client/stage/things/swaps/05.patch` and so on, in any order. `02`, `03`, `05`, `06`, `07`
-and `09` fit `build`. `07-high-water` is for the branch of that author, who has written new acts since: it takes the place of
-`07`, not both. A patch that is in can be deleted.
+use them. For the others: `git apply src/client/stage/things/swaps/05.patch` and so on, in any order. All of them
+fit `build`, except `03-dine-in`: that one is for the branch of that author and takes the place of `03`, not both. A patch
+that is in can be deleted.
 
 ## The table
 
@@ -320,6 +320,52 @@ and `09` fit `build`. `07-high-water` is for the branch of that author, who has 
 | `sewingKit` | Three reels, scissors, needles, a thread | 0.452 × 0.064 × 0.26 | 1665 | standing |  | table |
 | `shutterLamp` | A signal lantern, shut | 0.219 × 0.411 × 0.19 | 906 | standing |  | its foot; window towards -z |
 | `shutterLampOpen` | The same, its slats turned: light | 0.219 × 0.411 × 0.19 | 906 | standing | put one for the other | as above |
+
+### Mission 16, the last day
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `soleIron` | A flat iron as old as she is, a rag round its handle | 0.1 × 0.123 × 0.161 | 428 | the hand | to and fro; carried | its sole; point towards -z |
+| `ironBoard` | An ironing board on crossed legs, one brown mark on it | 1.398 × 0.817 × 0.45 | 1428 | standing |  | ground; top at 0.815, nose at -x |
+| `whiteShirt` | A white shirt in two hands | 0.564 × 0.781 × 0.083 | 1258 | standing | carried | its shoulders; front towards -z |
+| `whiteShirtHung` | The same with two pegs | 0.564 × 0.814 × 0.083 | 1482 | standing | swings: `yaw`, `pitch` | the line |
+| `whiteShirtBurnt` | The one with a burnt place, as large as the iron | 0.564 × 0.814 × 0.083 | 1950 | standing |  | the line |
+| `whiteShirtLaid` | On the board, one half smooth | 0.755 × 0.297 × 0.497 | 2163 | standing |  | the top of the board; collar towards -x |
+| `looseLace` | A lace that has come undone | 0.113 × 0.052 × 0.211 | 420 | the hand |  | the eyelet, 0.05 over the ground; trails towards +z |
+| `slatBench` | A bench out of a changing room | 1.35 × 0.46 × 0.362 | 736 | standing |  | ground; seat at 0.46 |
+| `doorSlate` | A door that has become a blackboard, chalk on a ledge, a rag | 0.982 × 2.07 × 0.174 | 1442 | standing |  | as the kit's `door`: foot of its hinge side, along +x; black side towards +z |
+| `chessBoard` | The board without its men | 0.484 × 0.019 × 0.483 | 208 | standing |  | its middle; men at 0.0187, squares 0.055 |
+| `paleKing` | Seven men for one's own game: king | 0.037 × 0.086 × 0.035 | 242 | the hand | moved; `roll` to lay him down | foot |
+| `palePawn` | pawn | 0.027 × 0.043 × 0.027 | 144 | the hand |  | foot |
+| `paleRook` | rook | 0.033 × 0.05 × 0.033 | 206 | the hand |  | foot |
+| `paleBishop` | bishop | 0.031 × 0.064 × 0.031 | 220 | the hand |  | foot |
+| `darkKing` | king of the others | 0.037 × 0.086 × 0.035 | 242 | the hand |  | foot |
+| `darkQueen` | queen | 0.035 × 0.077 × 0.035 | 254 | the hand |  | foot |
+| `darkRook` | rook | 0.033 × 0.05 × 0.033 | 206 | the hand |  | foot |
+| `swordSlip` | A paper for a sword: number, stamp, string | 0.085 × 0.029 × 0.238 | 542 | the hand |  | lies flat; the string goes to the hilt, towards -z |
+| `waterBowl` | A steel bowl with water | 0.268 × 0.073 × 0.268 | 532 | the hand |  | floor |
+| `leashDown` | A leash somebody has dropped | 0.618 × 0.019 × 0.322 | 802 | the hand |  | floor |
+| `foundPhone` | A telephone that lay in the snow, taped and cracked | 0.085 × 0.016 × 0.16 | 230 | the hand | shakes: `yaw` | lies flat |
+| `foundPhoneRings` | The same while it rings, its screen lit | 0.085 × 0.016 × 0.16 | 246 | the hand | put one for the other | lies flat |
+
+### Mission 1, quiet hours
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `pram` | A pram without its child: hood, blanket thrown back, a cloth rabbit, the unit that listens | 0.556 × 1.09 × 1.032 | 3858 | standing | rocks along z | ground; hood at -z, handle at +z |
+| `babyMonitor` | The receiver, five dark slots | 0.242 × 0.349 × 0.085 | 756 | standing |  | its foot; front towards -z; slots 0.17 up, 0.04 apart, first at x -0.08 |
+| `monitorBar` | A bar that is lit, green | 0.018 × 0.034 × 0.005 | 56 | the hand | comes and goes | its middle; put it at z -0.021 of the monitor |
+| `monitorBarHigh` | The same, amber, for the last two | 0.018 × 0.034 × 0.005 | 56 | the hand |  | as above |
+| `iceMachine` | The ice machine of a house like this | 0.724 × 1.825 × 0.68 | 1548 | standing |  | ground; front towards **+z**; chute at 0.98, grate at 0.3 |
+| `iceCube` | One piece of ice | 0.028 × 0.026 × 0.028 | 51 | the hand | falls, lies about | its middle |
+| `starPole` | A star of tent poles and tin on a pipe | 0.704 × 4.79 × 0.53 | 858 | standing |  | ground; the star's middle at 4.42 |
+| `starLit` | Its bulbs, when the battery holds | 0.725 × 0.696 × 0.189 | 1300 | standing | put or not | the same place |
+| `cookFire` | Stones, two forked sticks, a bar with a hook, ash | 0.98 × 0.648 × 0.68 | 1966 | standing |  | ground; bar along x; hook at 0.47 |
+| `campPot` | A pot for four on a wire handle | 0.27 × 0.363 × 0.252 | 682 | the hand | hangs, falls: `roll` | the top of its handle; 0.36 deep |
+| `tinPlate` | An enamel plate, washed | 0.23 × 0.024 × 0.23 | 326 | the hand |  | lies; 0.009 apart in a stack |
+| `workLampPole` | The pole of a garage lamp, bricks on its feet, an eye that sees who comes | 0.983 × 3.413 × 0.914 | 1386 | standing |  | ground; 3.41 high |
+| `workLampHead` | Its head, dark; the light comes from the mission | 0.36 × 0.267 × 0.165 | 1044 | the hand | `yaw` | the bolt of its yoke; light towards -z |
+| `gauzeRoll` | A roll of gauze that has rolled off | 0.398 × 0.052 × 0.088 | 148 | the hand |  | lies; unrolls towards +x |
 
 ## Where the sizes come from
 

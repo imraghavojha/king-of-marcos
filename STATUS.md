@@ -1,5 +1,5 @@
-state: working
-step: the first three of the small situations: 3 (brush with bristles, sign), 4 and 12, each with its patch. Going on with 14, 15, 16, then 1, 11, 13.
+state: ready
+step: the small situations: 3, 4, 12, 14, 15, 16 and 1 are done, each with its patch. 11 and 13 are left.
 
 # The things missions play with
 
@@ -13,10 +13,13 @@ step: the first three of the small situations: 3 (brush with bristles, sign), 4 
 | `03.patch` | `build` | **first**: the brush of the car wash has bristles now (names as before): the driver's eye is half a metre from their tips. Also in it: the sign on the car, curtain, washing line, shirts, tub, cable |
 | `04.patch` | `build` | saddles on pegs with girths, the line machine with its cord and reel, a slate for the odds, a trainer's table with rolls of tape, folded and dropped blankets, a shirt on a nail, the counter in the usher's hand |
 | `12.patch` | `build` | chess (a real position, mate in one), a chest of books with rope loops and a strap that is cut, loudspeakers on pipes, microphone, headphones with their cord, the slot with its flap, shoes, a blanket |
+| `14.patch` | `build` | a 3D printer laid out in a hundred and five parts on a sheet, the lost screw, a paper plane, yellow hats and one white, the board of days with its posts, somebody under a sheet, a wall clock with hands, no-crossbow sign, pails with water and carp, a stamp and its pad, a target |
+| `15.patch` | `build` | the groom's broom, a halter rope from the ring under the mare's chin to the hand that leads her (also under the window), a goal with a net, a ball, boots, a splint, the war banner after the dryer and its half, sewing things, a signal lantern that opens |
+| `16.patch` | `build` | flat iron, ironing board, white shirts (held, on the board, on the line, burnt), a lace, a bench, a door as a blackboard, a board and eight chessmen, a paper on every sword, bowl, leash, telephones |
+| `01.patch` | `build` | pram, monitor with bars, ice machine and its ice, star on a pole, cooking fire with pot and plates, garage lamp, gauze |
 | `05.patch` | `build` and `cloud/lake-court` | the creature, trident, herons, coots, reeds, weed, skiff, the wreck of their boat in the theatre, stakes with string and bells, log, boat hooks, lamp stand and hood, cabins and wheels of the sky ride |
 | `06.patch` | `build` | the gaoler's ring, the box of the horn, locker 22, plates before the gate, cage of balls, telephones, both cabinets, the scorer's box and button, ox horn, banner, ring; on the roof two horns, their box, the cable cut and taped |
-| `07-high-water.patch` | `cloud/high-water` only | brace, king post, wedge, two paddles, the jacket in the lake, and all of `07.patch` |
-| `07.patch` | `build` only | nothing |
+| `07.patch` | `build` | brace, king post, wedge, pin, dam, paddles, the jacket in the lake. This is the one that was called `07-high-water` until your acts came into `build`; the old `07.patch` is gone |
 | `02.patch` | `build` | nothing. The author has drawn all of the new acts in `toll-kit.ts` |
 | `09.patch` | `build` | nothing: one line, a real coat for the watcher on storey 12 |
 

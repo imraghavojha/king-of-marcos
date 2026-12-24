@@ -7,6 +7,7 @@ import { cloth } from './cloth.ts';
 import { depths } from './depths.ts';
 import { dam } from './dam.ts';
 import { lake } from './lake.ts';
+import { lastday } from './lastday.ts';
 import { library } from './library.ts';
 import { newyear } from './newyear.ts';
 import { offices } from './offices.ts';
@@ -14,10 +15,11 @@ import { evening } from './evening.ts';
 import { gym } from './gym.ts';
 import { soap } from './soap.ts';
 import { snow } from './snow.ts';
+import { quiet } from './quiet.ts';
 import { sport } from './sport.ts';
 import { tower } from './tower.ts';
 
-export const things = { ...theatre, ...tower, ...table, ...snow, ...sport, ...cloth, ...lake, ...dam, ...depths, ...soap, ...evening, ...newyear, ...library, ...offices, ...gym };
+export const things = { ...theatre, ...tower, ...table, ...snow, ...sport, ...cloth, ...lake, ...dam, ...depths, ...soap, ...evening, ...newyear, ...library, ...offices, ...gym, ...lastday, ...quiet };
 export type ThingName = keyof typeof things;
 export { kingHangs, MOUTH } from './theatre.ts';
 
