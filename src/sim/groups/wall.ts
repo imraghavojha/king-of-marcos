@@ -1,158 +1,125 @@
-import type { Game } from '../index.ts';
 import { anim as A, unit as U } from '../state.ts';
-import { guardOf } from '../pressure.ts';
-import type { Group } from './types.ts';
-import { age, bear, become, clear, draw, fence, idle, line, march, measure, say, send, shake, shatter, shift, spot, stairs, track, turn, type Kind } from './core.ts';
+import { warned } from '../pressure.ts';
+import { dissolve, registerPlan, type Plan } from '../bands.ts';
+import { carry, down, face, flanked, front, gathered, kicked, line, off, rammed, room, spot, step, target, type Front } from './ground.ts';
 
-// A front of shields with two or three crossbows behind it. It comes a step at a time, on a beat you can hear.
-// Then the shields swing aside like shutters, all together, the crossbows shoot once between them, and for a second
-// and a half the wall stands open. That is the moment. Round its end, among its feet and with a boot it breaks at any time.
+// A front of shields with two or three crossbows behind it. It walks at you a step at a time. Then the shields swing
+// aside like shutters, the crossbows shoot between them, one after the other, and stand there reloading. That is the
+// moment. Round its end, with a boot, a car or something that explodes it breaks at any time.
 
-const SHIELD = 0,
-  BOW = 1,
-  BEAT = 24,
-  STEP = 0.95,
-  /** Metres between two men, closed and open. */
-  SHUT = 0.74,
-  WIDE = 1.2,
-  /** How close it comes before each volley. Every time a little closer, and in the end to arm's length. */
-  STOPS = [14, 11.5, 9, 7, 4.5, 1.6],
-  /** Ticks from the shutters to the shot, and after it until they are shut again. */
-  TELL = { easy: 46, regular: 36, hard: 28 },
-  GAP = { easy: 66, regular: 50, hard: 40 },
-  /** Between two volleys. */
-  PAUSE = { easy: 165, regular: 130, hard: 105 };
-
-/** Everybody to his place. `out`: 0 shut, 1 open. */
-function places(g: Game, b: Group, out: number, moving: boolean) {
-  const v = g.s.army.view,
-    all = line(g, b, SHIELD),
-    small = all.filter((i) => v.unit[i] !== U.pavise),
-    half = small.length >> 1,
-    // The shields that nothing goes through stand in the middle. The ends are the weak side.
-    shields = [...small.slice(0, half), ...all.filter((i) => v.unit[i] === U.pavise), ...small.slice(half)],
-    bows = line(g, b, BOW),
-    gap = SHUT + (WIDE - SHUT) * out,
-    files = Math.max(1, Math.min(shields.length, Math.floor(b.room / gap + 1.01))),
-    rows = Math.ceil(shields.length / files);
-  shields.forEach((i, n) => {
-    // Neighbours by side, dealt into rows, so nobody crosses the line.
-    const row = n % rows,
-      wide = Math.ceil((shields.length - row) / rows),
-      file = Math.floor(n / rows) - (wide - 1) / 2,
-      [x, z] = spot(b, file * gap, -row * 0.95),
-      // Edge on, a shield covers nobody. Half of them turn left and half right.
-      swing = out > 0.5 ? (file < 0 || (file === 0 && i & 1) ? 1.5 : -1.5) : 0;
-    send(i, x, z, b.yaw + swing, moving ? 3.4 : 2.6, out > 0.5 ? A.brace : A.shieldWall);
-  });
-  bows.forEach((i, n) => {
-    // Between two shields, never behind one.
-    const file = n - (bows.length - 1) / 2,
-      side = files % 2 ? (file % 1 ? file : file + (n % 2 ? 0.5 : -0.5)) : file % 1 ? file + 0.5 : file,
-      [x, z] = spot(b, side * gap, -rows * 0.95 + (out > 0.5 ? 0.35 : -0.15));
-    send(i, x, z, b.yaw, 3.4, g.s.army.delay[i] ? A.reload : A.kneel);
-  });
-  return shields;
+interface State extends Front {
+  volleys: number;
+  /** Thinks for which somebody has been at its side. */
+  beside: number;
+  width: number;
+  loose: boolean;
 }
-export const wall: Kind = {
+const SHUT = 0.78,
+  WIDE = 1.25,
+  /** Closer before every volley, to arm's length in the end. */
+  STOPS = [14, 11.5, 9, 7, 4.5, 2],
+  STEP = 0.95,
+  /** A step every so many ticks, all together. */
+  BEAT = 25,
+  WALK = 125,
+  /** From the shutters to the end of the shooting, and until they shut again. */
+  VOLLEY = 90,
+  OPEN = 50,
+  /** A whole second between the shutters and the first bolt, however short the warning is on this level. */
+  FIRST = 30;
+
+const wall: Plan<State> = {
   id: 'shieldWall',
-  front: true,
-  start(g, b) {
-    b.parts = b.men.map((i) => (g.s.army.view.unit[i] === U.crossbowman ? BOW : SHIELD));
-    b.next = g.s.time + BEAT;
-    bear(g, b);
+  roles: [
+    { id: 'bow', units: ['crossbowman'], least: 1, most: 4 },
+    { id: 'shield', units: ['pavise', 'manAtArms', 'knight'], least: 2 },
+  ],
+  after: 'run',
+  begin(c) {
+    carry(c);
+    return { ...front(c, c.in('shield')), volleys: 0, beside: 0, width: 9, loose: false };
   },
-  tick(g, b, q) {
-    const s = g.s,
-      a = s.army,
-      v = a.view,
-      level = s.difficulty,
-      t = age(g, b),
-      bows = b.men.filter((_, n) => b.parts[n] === BOW),
-      stop = bows.length ? STOPS[Math.min(STOPS.length - 1, b.strikes)] : 1.6;
-    // The loose walls of walls.ts keep away from a player who has a real one before him.
-    guardOf(g, q.p).wall = s.time + 60;
-    delete s.walls[q.p.id];
-    if (s.time % 10 === 0) measure(g, b, Math.max(2, b.men.length) * SHUT);
-    if (b.men.length - bows.length < 2) return shatter(g, b, 'losses');
-
-    // Somebody at its side. It turns, but slower than he can walk round it, and nobody holds a shield both ways.
-    let beside = 0;
-    for (const p of s.players) {
-      if (p.health <= 0) continue;
-      const dx = p.position[0] - b.x,
-        dz = p.position[2] - b.z,
-        d = Math.hypot(dx, dz);
-      if (d < 13 && d > 0.5 && Math.abs(p.position[1] - b.y) < 2 && -dx * Math.sin(b.yaw) - dz * Math.cos(b.yaw) < 0.2 * d) beside++;
+  think(c, s) {
+    const { g } = c,
+      p = c.player.position,
+      to = target(c, s);
+    // Before steps or in a doorway too narrow for two. They lower the shields and come like everybody else.
+    if (!to || s.stuck > 48) {
+      c.enter('loose');
+      return dissolve(g, c.data, false);
     }
-    if (beside) {
-      if (b.n++ === 0) say(g, b, 'spears/set/turn');
-      shake(g, b, 1.35, 'flank');
-    } else b.n = Math.max(0, b.n - 1);
-    if (b.nerve <= 0) return;
-
-    if (b.state === 'forming') {
-      turn(b, q, 0.05);
-      places(g, b, 0, true);
-      let there = 0;
-      for (const i of b.men) if (Math.hypot(v.x[i] - b.x, v.z[i] - b.z) < b.men.length * 0.5 + 1.2) there++;
-      if (t > 40 && (there >= b.men.length * 0.8 || t > 160)) {
-        become(g, b, 'coming');
-        say(g, b, 'spears/set/group');
-        b.next = s.time + PAUSE[level];
+    s.loose = !gathered(c, s);
+    if (s.loose) return;
+    s.beside = flanked(g, s, 8) ? s.beside + 1 : Math.max(0, s.beside - 1);
+    s.width = room(g, s, c.in('shield').length * WIDE);
+    const d = off(s, p[0], p[2]);
+    if (c.phase === 'form') {
+      face(s, p[0], p[2], 0.3);
+      if (c.age > 60) c.enter('walk');
+      return;
+    }
+    if (c.phase === 'walk') {
+      // It turns, but slower than he can walk round it.
+      face(s, p[0], p[2], 0.04);
+      const post = to !== p,
+        stop = post ? 0.5 : STOPS[Math.min(STOPS.length - 1, s.volleys)],
+        left = off(s, to[0], to[2]) - stop;
+      if (c.age % BEAT < 5 && left > 0.2) {
+        const went = step(g, s, to[0], to[2], Math.min(STEP, left));
+        s.stuck = went ? 0 : s.stuck + 5;
+        if (went) g.events.push({ type: 'mission', id: g.mission.id, phase: 'band/shieldWall/step', at: [s.x, s.y + 1, s.z] });
+      }
+      if (c.age > WALK && d > 3 && d < 27 && Math.abs(p[1] - s.y) < 5) {
+        s.volleys++;
+        c.enter('volley');
       }
       return;
     }
-    if (b.state === 'coming') {
-      turn(b, q, 0.012);
-      const lost = idle(g, b),
-        seen = clear(g, b, q),
-        above = Math.abs(q.p.position[1] - b.y) > 1.7,
-        steep = stairs(g, b);
-      if (s.time % BEAT === 0 && (q.d > stop || !seen)) {
-        // Before steps, a doorway or a ditch it stops, shields up, and shuts whoever is on the other side in.
-        const narrow = b.room < 1.4,
-          held = (steep && q.d < 16) || (above && q.d < 11) || (narrow && q.d < 9);
-        if (held || !march(g, b, q, Math.min(STEP, Math.max(0.3, q.d - stop)))) b.stuck += BEAT;
-        else {
-          b.stuck = Math.max(0, b.stuck - 12);
-          // Every step is one sound of many feet.
-          say(g, b, 'band/shieldWall/step');
-        }
-      } else if (s.time % BEAT === 0 && q.d < stop - 2.5 && b.strikes) {
-        const [x, z] = spot(b, 0, -0.8);
-        shift(g, b, x, z);
-      }
-      // Ten seconds before a staircase are enough. Then they lower the shields and climb like everybody else.
-      if (b.stuck > 180 || (lost > 240 && !seen)) return shatter(g, b, 'ground');
-      const shields = places(g, b, 0, true);
-      fence(g, b, shields);
-      if (s.time >= b.next && seen && q.off < 0.6 && q.d < 27 && (bows.length ? q.d > 3 : q.d < 2.6)) {
-        if (bows.length) {
-          become(g, b, 'striking');
-          say(g, b, 'bolts/brace/group');
-          draw(g, b, bows, q.p, TELL[level]);
-        } else b.next = s.time + 60;
-      }
-      return;
-    }
-    if (b.state === 'striking') {
-      places(g, b, 1, false);
-      track(g, b, bows);
-      if (t > TELL[level] + 2 || !bows.some((i) => a.wind[i])) {
-        // Shot, or shot down before he could.
-        if (t > 14) become(g, b, 'open');
-      }
-      return;
-    }
-    if (b.state === 'open') {
-      places(g, b, t < GAP[level] ? 1 : 0, false);
-      if (t > GAP[level] + 10) {
-        become(g, b, 'coming');
-        say(g, b, 'spears/set/group');
-        b.next = s.time + PAUSE[level];
-      }
-    }
+    if (c.phase === 'volley' && c.age > VOLLEY) c.enter('open');
+    else if (c.phase === 'open' && c.age > OPEN) c.enter('walk');
   },
-  worth: (g, b, n) => (b.parts[n] === BOW ? 0.8 : 1),
+  place(c, i, s, out) {
+    if (s.loose) return false;
+    const open = c.phase === 'volley' || c.phase === 'open',
+      gap = open ? WIDE : SHUT,
+      shields = line(c, s, 'shield'),
+      files = Math.max(1, Math.min(shields.length, Math.floor(s.width / gap + 1.01))),
+      rows = Math.ceil(shields.length / files);
+    out.yaw = s.yaw;
+    out.pace = 3.4;
+    if (c.is(i, 'shield')) {
+      const n = shields.indexOf(i),
+        row = n % rows,
+        wide = Math.ceil((shields.length - row) / rows),
+        file = Math.floor(n / rows) - (wide - 1) / 2;
+      [out.x, out.z] = spot(s, file * gap, -row * 0.95);
+      // Edge on, a shield covers nobody. Half of them turn left and half right.
+      if (open) out.yaw += file < 0 || (!file && i & 1) ? 1.5 : -1.5;
+      out.anim = open ? A.brace : A.shieldWall;
+      return;
+    }
+    // Shut, each stands behind a shield. Open, between two.
+    const bows = line(c, s, 'bow'),
+      file = bows.indexOf(i) - (bows.length - 1) / 2,
+      between = files % 2 === bows.length % 2 ? file + 0.5 : file;
+    [out.x, out.z] = spot(s, (open ? between : between - 0.5) * gap, open ? -rows * 0.95 + 0.4 : -rows * 0.95 - 0.1);
+    out.anim = c.g.s.army.delay[i] ? A.reload : A.kneel;
+  },
+  // Whoever walks into the shields meets the blades behind them. A bolt only comes when it is open.
+  strikes: (c, i) =>
+    c.is(i, 'shield')
+      ? c.g.s.army.view.unit[i] !== U.pavise
+      : c.phase === 'volley' && c.age >= Math.max(0, FIRST - warned(c.g, 29)) && !c.spoils(i, (c.data.state as State).volleys),
+  broken(c, s) {
+    const shields = c.in('shield');
+    return (
+      s.beside > 9 ||
+      c.men.length < s.of / 2 ||
+      // A man kicked out of it leaves a hole. So does a blast, or fire at their feet.
+      kicked(c, shields) ||
+      down(c, shields) > 1 ||
+      rammed(c.g, s, 3)
+    );
+  },
 };
+registerPlan(wall);

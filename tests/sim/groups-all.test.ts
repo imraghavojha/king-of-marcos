@@ -1,134 +1,90 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ANIMS, HOME, alive, enrol, field, groups, look, pain, phases, run, why, UNITS } from './groups-field.ts';
-import type { GroupId, GroupState } from '../../src/sim/groups/types.ts';
+import { field, band, alive, gunner, look, middle, phases, run, UNITS, type Game } from './groups-field.ts';
+import '../../src/sim/groups/index.ts';
+import { planNames } from '../../src/sim/bands.ts';
+import { controlOf, helpless } from '../../src/sim/control.ts';
+import { list } from '../../src/sim/groups/list.ts';
+import { RULES } from '../../src/sim/pressure.ts';
+import type { GroupId } from '../../src/sim/groups/types.ts';
 
-const kinds = groups.list.map((c) => c.id);
-const watch = (band: { x: number; z: number }) => (_t: number, g: import('./groups-field.ts').Game, k: number) => void look(g, k, band.x, band.z);
-/** Pictures of the whole game, to compare. */
-const print = (g: import('./groups-field.ts').Game) => {
-  const { army: a } = g.s;
-  return JSON.stringify([groups.running(g), (g.s as { works?: unknown }).works, g.s.seed, g.s.players.map((p) => [p.position, p.health, p.velocity]), [...a.view.x.slice(0, 20)], [...a.view.z.slice(0, 20)], [...a.hp.slice(0, 20)], g.s.missiles.length, g.s.smoke.length]);
+// What every plan has to keep, whatever its idea is.
+const kinds = list.map((c) => c.id).filter((id) => planNames().includes(id));
+const watch = (_t: number, g: Game, k: number) => {
+  const m = middle(g);
+  if (m) look(g, k, m.x, m.z);
 };
+const hurts = (all: ReturnType<typeof run>) => all.filter((e) => e.type === 'playerHurt') as Extract<ReturnType<typeof run>[number], { type: 'playerHurt' }>[];
+const forms = (id: GroupId) => (all: ReturnType<typeof run>) => phases(all, `band/${id}/form`)[0]?.t;
 
-for (const kind of kinds) {
-  test(`${kind}: the same after a save at any moment`, () => {
-    const { g, band } = field({ kind, seed: 11, players: 2, weapons: ['knife'] });
-    for (const wait of [3, 5, 6]) {
-      run(g, wait, watch(band));
-      const save = g.save();
-      const on = () => {
-        run(g, 5, watch(band));
-        return print(g);
-      };
-      const straight = on();
-      g.restore(save);
-      assert.equal(on(), straight, `${wait} s later, ${band.state}`);
-      g.restore(save);
+for (const id of kinds) {
+  test(`${id}: it forms with one to four players on every level, and hurts nobody for two seconds`, () => {
+    for (const level of ['easy', 'regular', 'hard'] as const)
+      for (const players of [1, 2, 4]) {
+        const { g } = field({ kind: id, level, players, seed: players }),
+          all = run(g, 9, watch),
+          start = forms(id)(all);
+        assert.ok(start !== undefined && start < 60, `${level}, ${players}: formed at ${start}`);
+        assert.ok(!hurts(all).some((e) => e.t < start + 60), `${level}, ${players}`);
+      }
+  });
+  test(`${id}: whoever does nothing at all lives for 15 seconds, and no second costs more than the base allows`, () => {
+    for (const level of ['easy', 'regular', 'hard'] as const)
+      for (const seed of [1, 2]) {
+        const { g } = field({ kind: id, level, seed }),
+          all = run(g, 30, watch, () => g.s.players[0].health <= 0);
+        assert.ok(all.at(-1) === undefined || g.s.time > 450, `${level}: dead after ${(g.s.time / 30).toFixed(1)} s`);
+        const log = hurts(all);
+        for (const e of log) {
+          const sum = log.filter((o) => o.t >= e.t && o.t < e.t + 30).reduce((n, o) => n + o.amount, 0);
+          assert.ok(sum <= RULES[level].perSecond + 0.01, `${level}: ${sum} in a second`);
+        }
+      }
+  });
+  test(`${id}: no more marksmen draw at once than the base allows, and nothing takes his control twice in 20 seconds`, () => {
+    const { g } = field({ kind: id, level: 'hard', seed: 4 });
+    let last = -1e9,
+      was = false;
+    run(g, 60, (t, g, k) => {
+      watch(t, g, k);
+      const p = g.s.players[k];
+      p.health = 100;
+      const a = g.s.army,
+        drawing = alive(g).filter((i) => a.wind[i] && ['crossbowman', 'longbowman', 'pavise'].includes(UNITS[a.view.unit[i]])).length;
+      assert.ok(drawing <= RULES.hard.ranged, `${drawing} draw`);
+      const now = helpless(g, p) || controlOf(g, p).next === g.s.time + 599;
+      if (now && !was) {
+        assert.ok(g.s.time - last >= 599, `${g.s.time - last} ticks apart`);
+      }
+      if (now) last = g.s.time;
+      was = now;
+    });
+  });
+  test(`${id}: the same after a checkpoint, with two players`, () => {
+    const play = (save: boolean) => {
+      const { g } = field({ kind: id, players: 2 });
+      run(g, 7, watch);
+      if (save) g.restore(g.save());
+      run(g, 9, watch);
+      const v = g.s.army.view;
+      return [band(g)?.phase, JSON.stringify(band(g)?.state), ...v.x.slice(0, 8), ...v.z.slice(0, 8)];
+    };
+    assert.deepEqual(play(true), play(false));
+  });
+  test(`${id}: one player alone who can shoot beats it, on easy and regular`, () => {
+    for (const level of ['easy', 'regular'] as const) {
+      let won = 0;
+      for (let seed = 1; seed <= 6; seed++) {
+        const { g } = field({ kind: id, level, seed, weapons: ['carbine', 'pistol'] });
+        const p = g.s.players[0],
+          hands = gunner(seed);
+        run(g, 75, hands, () => p.health <= 0 || alive(g).every((i) => g.s.army.panic[i] > 0 || g.crowd.distance[i] > 60));
+        if (p.health > 0) won++;
+      }
+      assert.ok(won >= 5, `${level}: ${won} of 6`);
     }
   });
-
-  test(`${kind}: works against one, two, three and four, on every level, and for somebody who comes later`, () => {
-    for (const players of [1, 2, 3, 4])
-      for (const level of ['easy', 'regular', 'hard'] as const) {
-        const { g, band, men } = field({ kind, players, level, weapons: ['knife'] });
-        const card = groups.card(kind);
-        assert.deepEqual(men, card.units(players, level));
-        assert.ok(men.length >= 3 && men.length <= 17, `${players} ${level}: ${men.length} men`);
-        let joined = false;
-        const all = run(g, 30, (t, g, k) => {
-          g.s.players[k].health = 100;
-          look(g, k, band.x, band.z);
-        }, (_e, t) => {
-          if (t === 200 && players < 4) {
-            g.join({ id: 9, character: g.s.players[0].character, name: '' });
-            joined = true;
-          }
-          return band.state === 'open';
-        });
-        assert.ok(phases(all, `band/${kind}/striking`).length, `${players} ${level}: ${band.state} ${band.why}`);
-        assert.ok(joined || players === 4 || band.state === 'open');
-      }
-  });
-
-  test(`${kind}: never strikes without a word, and gives whoever does nothing at least fifteen seconds`, () => {
-    for (const seed of [1, 2, 3])
-      for (const players of [1, 2]) {
-        const { g, band } = field({ kind, seed, players, weapons: ['knife'] });
-        const all = run(g, 60, watch(band), () => g.s.players.some((p) => p.health <= 0));
-        const strikes = phases(all, `band/${kind}/striking`).map((e) => e.t),
-          hurt = all.filter((e) => e.type === 'playerHurt').map((e) => e.t);
-        assert.ok(hurt.length, 'it is dangerous');
-        assert.ok(g.s.time > 15 * 30, `seed ${seed}: ${(g.s.time / 30).toFixed(1)} s`);
-        // 0.9 s at the very least between the first sign and the first wound.
-        assert.ok(strikes.length && hurt[0] - strikes[0] >= 27, `${hurt[0]} after ${strikes[0]}`);
-        const sound = all.find((e) => e.type === 'mission' && !e.phase.startsWith('band/'))!;
-        assert.ok(sound.t < hurt[0] - 60, 'heard two seconds before the first wound');
-      }
-  });
-
-  test(`${kind}: when it breaks, it looks like it, and every man is his own master again`, () => {
-    const { g, band } = field({ kind, seed: 7, weapons: ['knife'] });
-    run(g, 6, watch(band));
-    const men = [...band.men];
-    // Every kind breaks when half of them are gone.
-    band.nerve = 0;
-    band.why = 'losses';
-    const v = g.s.army.view,
-      shields = men.filter((i) => v.shield[i]).length;
-    const all = run(g, 1.2, watch(band));
-    assert.equal(why(all, kind), 'losses');
-    assert.ok(phases(all, 'crowd/scatter').length === 1, 'and sounds like it');
-    assert.ok(men.every((i) => !(g.s.army as unknown as { band: Uint16Array }).band[i]), 'nobody belongs to it any more');
-    const gone = alive(g).filter((i) => g.s.army.panic[i] > 0 || ['flee', 'kneel'].includes(ANIMS[v.anim[i]])).length;
-    assert.ok(gone >= men.length * 0.3, `${gone} of ${men.length}`);
-    if (shields > 2) assert.ok(men.filter((i) => v.shield[i]).length < shields);
-    run(g, 11);
-    assert.equal(groups.running(g).length, 0, 'forgotten after a while');
-  });
 }
-
-test('groups: something takes hold of a player at most once in twenty seconds, whoever sent it', () => {
-  // Riders and hookmen at the same time, which no director should do.
-  const units = [...groups.card('ridersFoot').units(1, 'hard'), ...groups.card('hookmen').units(1, 'hard')],
-    { g, band } = field({ kind: 'ridersFoot', units, level: 'hard', weapons: ['knife'] });
-  // The field has put all of them into one group. Take the last ones out again.
-  const cut = groups.card('ridersFoot').units(1, 'hard').length,
-    own = (g.s.army as unknown as { band: Uint16Array }).band;
-  for (const i of band.men.splice(cut)) own[i] = 0;
-  band.ids.length = band.parts.length = band.of = cut;
-  const second = enrol(g, 'hookmen', cut, units.length - cut);
-  assert.ok(second);
-  const took: { t: number; by: string }[] = [];
-  let was = 0;
-  run(g, 90, (_t, g, k) => {
-    g.s.players[k].health = 100;
-    look(g, k, 0, -20);
-  }, (_e, t) => {
-    const v = g.s.players[0].velocity;
-    if (g.s.players[0].hooked !== undefined && was !== 1) took.push({ t, by: 'hook' });
-    was = g.s.players[0].hooked !== undefined ? 1 : 0;
-    // Off his feet: up and away at more than anybody can jump sideways.
-    if (Math.hypot(v[0], v[2]) > 7.5 && v[1] > 1.5) took.push({ t, by: 'horse' });
-  });
-  const starts = took.filter((x, n) => !n || x.t - took[n - 1].t > 30);
-  assert.ok(starts.length >= 2, 'both kinds happen: ' + JSON.stringify(starts));
-  starts.slice(1).forEach((x, n) => assert.ok(x.t - starts[n].t >= 600, JSON.stringify(starts)));
-});
-
-test('groups: cards. Everything a chooser needs, and nothing that is not there', () => {
-  for (const c of groups.list) {
-    assert.ok(c.breaks.length >= 2 && c.answers.length >= 3, c.id);
-    assert.ok(c.needs.range[0] < c.needs.range[1]);
-    for (const p of [1, 2, 3, 4]) for (const u of c.units(p, 'regular')) assert.ok(UNITS.includes(u));
-    assert.ok(c.units(4, 'hard').length >= c.units(1, 'easy').length);
-    const { g } = field({ kind: c.id });
-    assert.ok(groups.fits(g, c.id, [0, 0, -(c.needs.range[0] + c.needs.range[1]) / 2], 0) > 0.4, c.id + ' fits an open field');
-    g.s.weather = 'storm';
-    assert.equal(groups.fits(g, c.id, [0, 0, -(c.needs.range[0] + c.needs.range[1]) / 2], 0) > 0, c.id !== 'smokeRush', 'a storm takes the smoke away');
-    assert.ok(groups.fits(g, c.id, [0, 12, -20], 0) === 0 || c.needs.drop > 11, 'not twelve metres above him');
-  }
-  assert.ok(HOME);
-  void pain;
-  void (0 as unknown as GroupId | GroupState);
+test('groups: every card names a plan, or says nothing', () => {
+  assert.deepEqual(kinds, list.map((c) => c.id));
 });

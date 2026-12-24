@@ -1,57 +1,14 @@
-// A field for trying groups on: the simulation with its hooks, and players who behave like people.
-import { createHash } from 'node:crypto';
-import { cpSync, existsSync, globSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+// A field for trying groups on, and players who behave like people.
+import { ANIMS, UNITS } from '../../src/shared/constants.ts';
 import { Button as B, type SimEvent, type UnitId, type Vec3 } from '../../src/shared/types.ts';
-import type { Mission } from '../../src/sim/mission.ts';
-import type { Group, GroupId } from '../../src/sim/groups/types.ts';
+import { Game, type Mission } from '../../src/sim/index.ts';
+import { formBand, type BandState } from '../../src/sim/bands.ts';
+import { explode, wound } from '../../src/sim/combat.ts';
+import { card } from '../../src/sim/groups/list.ts';
+import type { GroupId } from '../../src/sim/groups/types.ts';
 import type { Difficulty } from '../../src/sim/pressure.ts';
 import { arena, building, config, wall } from './arenas.ts';
-
-const ROOT = resolve(import.meta.dirname, '../..'),
-  HOOKS = join(ROOT, 'src/sim/groups/hooks');
-/** Are the patches of src/sim/groups/hooks/ part of the code? */
-export const hooked = readFileSync(join(ROOT, 'src/sim/army.ts'), 'utf8').includes('bandMoves(g, i)');
-/**
- * Where the simulation with its hooks is. As long as they are only patches: a copy in the temporary folder with
- * all of them applied. So these tests also show that the patches still fit.
- */
-function home() {
-  if (hooked) return ROOT;
-  const files = [...globSync('src/{sim,shared}/**/*.{ts,patch}', { cwd: ROOT }), ...globSync('content/**/*.{ts,json}', { cwd: ROOT }), ...globSync('tools/city/heroes/*/fixtures.json', { cwd: ROOT })].sort(),
-    sum = createHash('sha1');
-  for (const f of files) sum.update(f).update(readFileSync(join(ROOT, f)));
-  const at = join(tmpdir(), 'kom-groups-' + sum.digest('hex').slice(0, 16));
-  if (existsSync(at)) return at;
-  const work = `${at}-${process.pid}`;
-  for (const f of files) {
-    mkdirSync(join(work, f, '..'), { recursive: true });
-    cpSync(join(ROOT, f), join(work, f));
-  }
-  cpSync(join(ROOT, 'package.json'), join(work, 'package.json'));
-  for (const patch of globSync('*.patch', { cwd: HOOKS }).sort()) execFileSync('git', ['apply', '--whitespace=nowarn', join(HOOKS, patch)], { cwd: work });
-  // Another test file may have been quicker.
-  try {
-    renameSync(work, at);
-  } catch {
-    rmSync(work, { recursive: true, force: true });
-  }
-  return at;
-}
-export const HOME = home();
-const load = (file: string) => import(pathToFileURL(join(HOME, file)).href);
-export const { Game }: typeof import('../../src/sim/index.ts') = await load('src/sim/index.ts');
-export const { formBand }: typeof import('../../src/sim/bands.ts') = await load('src/sim/bands.ts');
-export const { groups }: typeof import('../../src/sim/groups/index.ts') = await load('src/sim/groups/index.ts');
-export const { explode, wound }: typeof import('../../src/sim/combat.ts') = await load('src/sim/combat.ts');
-export type Game = import('../../src/sim/index.ts').Game;
-
-export const UNIT = (g: Game, u: UnitId) => g.s.army.view.unit.subarray(0, g.s.army.view.count).reduce((n, x, i) => n + (x === UNITS.indexOf(u) && g.s.army.hp[i] > 0 ? 1 : 0), 0);
-import { UNITS, ANIMS } from '../../src/shared/constants.ts';
-export { arena, B, building, config, wall, UNITS, ANIMS };
+export { ANIMS, B, Game, UNITS, arena, building, card, config, explode, formBand, wall, wound };
 export type { Vec3 };
 
 export interface Setup {
@@ -65,29 +22,26 @@ export interface Setup {
   walls?: ReturnType<typeof wall>[];
   units?: UnitId[];
   mission?: Partial<Mission>;
+  band?: Parameters<typeof formBand>[3];
 }
-/** These men are one group from now on. A few ticks later it has formed. */
-export function enrol(g: Game, kind: GroupId, first: number, count: number, more: Parameters<typeof formBand>[3] = {}) {
-  formBand(g, kind, Array.from({ length: count }, (_, n) => first + n), more);
-  const data = g.s.bands.at(-1)!;
-  for (let t = 0; t < 10 && !data.state; t++) g.tick();
-  return data.state as Group;
-}
-export function field({ kind, far = 24, players = 1, seed = 3, level = 'regular', weapons = ['carbine'], walls = [], units, mission }: Setup) {
-  const men = units ?? groups.card(kind).units(players, level);
+export function field({ kind, far = 24, players = 1, seed = 3, level = 'regular', weapons = ['carbine'], walls = [], units, mission, band }: Setup) {
+  const men = units ?? card(kind).units(players, level);
   const g = new Game({ ...config(seed, players), difficulty: level }, {
     capacity: 96,
     mission: arena({
       weapons,
-      setup: men.map((unit, i) => ({ spawn: { unit, at: [((i % 5) - 2) * 1.3, 0, -far - Math.floor(i / 5) * 1.5] as Vec3, yaw: Math.PI, fixed: true, group: 'group' } })),
+      setup: [...men.map((unit, i) => ({ spawn: { unit, at: [((i % 5) - 2) * 1.3, 0, -far - Math.floor(i / 5) * 1.5] as Vec3, yaw: Math.PI, fixed: true, group: 'group' } })), { band: 'group', plan: kind, ...band }, { alert: true }],
       ...mission,
     }),
     buildings: walls.length ? [building(...walls)] : [],
   });
-  g.s.army.passive.fill(0);
-  const band = enrol(g, kind, 0, men.length);
-  return { g, band, men };
+  return { g, men };
 }
+/** The band as it is now, or undefined once it is broken. After a restore it is another object. */
+export const band = (g: Game): BandState | undefined => g.s.bands[0];
+/** Its middle and where it looks. */
+export const middle = (g: Game) => band(g)?.state as { x: number; z: number; yaw: number } | undefined;
+export const has = (g: Game, unit: UnitId) => [...Array(g.s.army.view.count).keys()].filter((i) => g.s.army.view.unit[i] === UNITS.indexOf(unit) && g.s.army.hp[i] > 0);
 export const turnTo = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** Turns a player's eyes to a place, like a hand that needs a moment. */
 export function look(g: Game, k: number, x: number, z: number, y = 1.2, speed = 0.17) {
@@ -181,8 +135,6 @@ export function gunner(seed: number, pick: (g: Game, i: number, d: number) => nu
     else if (fires(g) && t > ready && off < 0.05 + 0.2 / d && t % 12 < 5) f.buttons |= B.fire;
   };
 }
-/** Why it broke, or undefined. */
-export const why = (events: (SimEvent & { t: number })[], id: GroupId) => phases(events, `band/${id}/broken/`)[0]?.phase.split('/')[3];
 /** What hurt somebody, in all. */
 export const pain = (events: SimEvent[]) => events.reduce((n, e) => n + (e.type === 'playerHurt' ? e.amount : 0), 0);
 

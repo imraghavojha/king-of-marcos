@@ -1,4 +1,13 @@
-state: working
-step: the eight groups become real plans of `src/sim/bands.ts`, one file each, without `core.ts` and without patches in `army.ts`. The shield wall comes first
+state: ready
+step: shield wall, now a real plan of `src/sim/bands.ts`. The other seven follow, one after the other
 ## Take over
-- Nothing yet. **Please do not take `0f73f9f` or anything before it:** there the groups are registered as plans but move, aim and strike by a frame of my own underneath, past the protection in the base.
+- `src/sim/groups/` as a whole, `tests/sim/groups-field.ts`, `groups-wall.test.ts`, `groups-all.test.ts`, `content/missions/yard/groups.ts`.
+- Then `git apply src/sim/groups/missions.patch` for `?mission=yard-wall`.
+- Gone: `core.ts`, my `control.ts`, my `index.ts` (now one import line) and every patch to `army.ts`, `bands.ts` and `index.ts`. **Nothing before this commit should be taken.** Who may strike, how many, how long a warning lasts and what takes control is decided by the base alone.
+## Tested
+- `node --test tests/sim/groups-*.test.ts`: 14 of 14.
+- Yard on the real map, 40 s: forms, walks, three volleys.
+## Needs from others
+- `content/missions/index.ts`: `src/sim/groups/missions.patch`.
+## Open
+- Seven plans, the goals beyond `kill` and `hold`, cost and lab.
