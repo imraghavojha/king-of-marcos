@@ -3,6 +3,7 @@ import type { Vec3 } from '../../../shared/types.ts';
 import { ANSWER, bars, DOCK, DOME, doorways, FLIGHT, gaps, HERS, JUDGE, middle, RETURN, SILL, STAY, toSnow, WINDOW } from '../../../../content/missions/10-epiphany/places.ts';
 import { course, FOOT, LONG, POINTS } from '../../../../content/missions/10-epiphany/moment.ts';
 import { BAG, BASKET, CAKE, DOORS, flame, LANDED, LIGHTS, LODGER, PANE, PLUG, POSTS, QUARTERS, ROPE, SHOP, SILL_OUT, SLEEPER, SLICE, SNOWMEN, TALLY, TREE, VIGIL } from '../../../../content/missions/10-epiphany/life.ts';
+import { WEDGE } from '../../../../content/missions/10-epiphany/door.ts';
 import { ENGINE, OUTSIDE, OVEN, PANEL, PHONES, TABLE } from '../../../../content/missions/10-epiphany/list.ts';
 import { middleOf, TALKS } from '../../../../content/missions/10-epiphany/market.ts';
 import { COUNTER, FIRE, KNOTS, PAIRS, RELICS, RUG, SALE, SEAT, swapped } from '../../../../content/missions/10-epiphany/stalls.ts';
@@ -281,6 +282,8 @@ function kept(f: Frame) {
     if (runs >= 0 || coughs) f.put('engineSmoke', 'fume', f.at(from, -0.5, 0.7), { size: 0.8 });
   }
   // Her cable: out of her window, along the fronts, and down in front of the taproom. Its end hangs there until something stands under it.
+  // Under the front door of the taproom, from outside.
+  if (f.active('wedge')) f.put('doorWedge', 'plank', f.at(WEDGE, 0, 0.1), { yaw: 0.146 + Math.PI / 2, pitch: 0.35, size: 0.3 });
   if (f.is('drag', 'power', 'star', 'court', 'names') && near(OUTSIDE, 60)) {
     const from: Vec3 = [-155, -20.2, 664.1], corner: Vec3 = [-168.8, -22.4, 666.3], half: Vec3 = [-162, -21.7, 665.1], end: Vec3 = out ? f.at(engine, 0.16, 0.5, -0.59, turned) : [corner[0] - 0.15, corner[1] - 2 + 0.05 * Math.sin(f.t * 1.3), corner[2] + 0.5];
     ([[from, half], [half, corner], [corner, end]] as const).forEach(([a, b], k) => {
