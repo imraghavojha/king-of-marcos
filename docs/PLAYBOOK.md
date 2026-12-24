@@ -114,6 +114,14 @@ Besides the campaign there is **Explore**: the whole town and campus, any time o
 
 When everything stands, every part is worked on until it holds up next to The Last of Us and Kingmakers: see [QUALITY.md](QUALITY.md). Its table of looks applies from now on.
 
+## One Mac for everybody
+
+Twenty people share this machine, and whoever takes all of it stops the others.
+
+- Tests: only the files your change touches, through `tools/heavy.sh`. The whole suite and the full lab run in the cloud with every commit (`reports/ALL.md`).
+- Films and pictures: one job in the line per person, many views in one job. A film that failed because of the load is not a fault of the game: look at the recording before you repeat it.
+- Give up what you no longer need: `node tools/guard/guard.mjs done <folder>`.
+
 ## Done means
 
 - A person who has never seen it can play it without being told anything, and would show it to a friend.

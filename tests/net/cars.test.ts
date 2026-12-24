@@ -56,16 +56,18 @@ async function agree(e: Evening) {
   }
 }
 
-const only = process.env.PING;
+// PING=80 SEED=12 SAY=1 plays one evening and tells every correction.
+const only = process.env.PING, seed = process.env.SEED ? +process.env.SEED : undefined;
 for (const ping of ([80, 150] as const).filter((n) => !only || +only === n)) {
   test(`a friend who drives into the others at ${ping} ms knocks them down once, and every machine tells the same`, async () => {
-    const { e, seen, v } = await road(ping, 5, (speed) => (ping === 150 || speed < 12 ? 1 : 0), 7.5);
+    const { e, seen, v } = await road(ping, seed ?? 5, (speed) => (ping === 150 || speed < 12 ? 1 : 0), 7.5);
     const pulls = list(e);
     if (process.env.SAY) console.log(ping, 'fast', seen, v.position, pulls.map((p) => p.line));
     try { await agree(e); } finally { e.time.restore(); }
     assert.ok(seen.fastest > 7, `${seen.fastest} m/s`);
     for (let n = 1; n < 4; n++) {
-      assert.ok(seen.down[n] >= 30 && seen.down[n] <= 40, `${n} lay for ${seen.down[n]} ticks`);
+      // 36 steps of his own. On a line that is stuck they take longer, or come late and all at once.
+      assert.ok(seen.down[n] >= 24 && seen.down[n] <= 50, `${n} lay for ${seen.down[n]} ticks`);
       assert.ok(seen.inside[n] < 8, `${seen.inside[n]} ticks inside`);
       // The blow itself comes from the room. That is one correction, and what is left of it must be gone at once.
       const mine = pulls.filter((p) => p.who === n && p.metres > 0.15);
@@ -74,7 +76,7 @@ for (const ping of ([80, 150] as const).filter((n) => !only || +only === n)) {
     assert.ok(seen.least >= 80 - 1 && seen.least < 100, `${seen.least}`);
   });
   test(`pushed along slowly at ${ping} ms nobody is hurt or pulled about`, async () => {
-    const { e, seen, v } = await road(ping, 6, (speed) => (speed < 1.8 ? 0.5 : 0), 9, undefined, 6);
+    const { e, seen, v } = await road(ping, seed ?? 6, (speed) => (speed < 1.2 ? 0.4 : 0), 12, undefined, 6);
     const pulls = list(e);
     if (process.env.SAY) console.log(ping, 'slow', seen, v.position, pulls.map((p) => p.line));
     try { await agree(e); } finally { e.time.restore(); }

@@ -13,7 +13,7 @@ export interface Footing {
   a: Vec3;
   /** Away from the floor, length 1. [0, 1, 0] is level. */
   up: Vec3;
-  /** How much of his footing is gone, 0 to 1. The same number that makes players slide: up to 0 he stands, from 0.6 on he goes down. */
+  /** How much of his footing is gone, 0 to 1. The same number that makes people slide: soldiers go down between 0.3 and 0.5, players from 0.6 on. */
   slip: number;
   /** By how much the speed of the floor has changed within the last 0.13 s, m/s. A floor that stops dead under a man throws him on by this much. Above 0.5 people notice, above 1.5 they need a step or a hand. */
   jolt: Vec3;

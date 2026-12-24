@@ -10,6 +10,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { cast, doing, engage, one, rise, towards } from '../10-epiphany/cast.ts';
 import { areas } from './places.ts';
 import { fallen, scatter } from './works.ts';
+import { remind, shout as now, tell, told, word } from './words.ts';
 
 // The act "officers": up through Blanco Hall to the one rope that holds the banner. Outside it is a fight, inside it is a house full of
 // people who do not know yet. They have a plan for the day somebody comes, and every way up is a hole in it. NOTES.md, "Officers".
@@ -18,25 +19,6 @@ type C = MissionContext;
 type Side = 'west' | 'east';
 const FOREVER = 4e9;
 const flat = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0], a[2] - b[2]);
-const line = (speaker: string, line: string): Action => ({ speaker, line });
-export const lines = {
-  home: line('mohit', 'Look at them run. All the same way. That’s where they live, isn’t it?'),
-  door: line('raghav', 'They rode a horse in through the door. The door’s just open. Go!'),
-  back: line('dhruv', 'Somebody’s propped the back door open with a keg.'),
-  quiet: line('aadin', 'Listen. Forks. They’re having dinner. They don’t know we’re in here.'),
-  bell: line('mohit', 'That’s not for dinner.'),
-  silent: line('dhruv', 'He’s looking for the hammer. I’ve got his hammer.'),
-  casks: line('dhruv', 'They’re rolling barrels down the stairwell! Stay on the wall side!'),
-  plan: line('aadin', 'It’s the whole hall on paper. The bell goes, and all of them run to the one staircase that’s loud.'),
-  pans: line('mohit', 'Pots and pans. On a string. Slowly.'),
-  dark: line('raghav', 'Lights are out. Now somebody has to come down here and find the switch.'),
-  crash: line('mohit', 'There goes their staircase. And there they all go to look at it.'),
-  bag: line('aadin', 'They’re not coming in after us. They’re just… guarding the doors.'),
-  idleDoor: line('dhruv', 'Blanco. Front door’s open. The rope’s on the roof, and the stairs are inside.'),
-  idleHall: line('raghav', 'Two staircases. They can’t sit on both of them.'),
-  idleRoof: line('dhruv', 'It’s one rope at the bottom of the mast.'),
-};
-
 // ---- The house. Floors: cellar 17.95, garden 20.81, lawn 23.67, third 26.53, top 29.39, roof 32.25.
 export const HOUSE = polygon([
   [-1269.5, 273.7], [-1257.5, 263.2], [-1220.2, 227.1], [-1226.9, 219.9], [-1234.9, 211], [-1240.7, 216.4], [-1236.6, 220.8], [-1239.8, 223.7], [-1243.8, 219.4], [-1272.9, 246.7], [-1278.5, 245.7], [-1279, 247.3], [-1298.6, 233.7],
@@ -96,6 +78,18 @@ function respite(c: C) {
   // They do not come back. scatter() would call them after its time is up.
   if (out.length) delete c.counters.regroup;
 }
+/** Beside the open door, in its light. Whoever comes over the lawn is hurt, and the next kit lay behind a wall one floor up. */
+export const DOORKIT: Vec3 = [-1323.6, 23.67, 208.6];
+/** The field is over for everybody who is still on it, also for those who were never there: groups from the streets behind the gym came
+ *  after the players, who turned round and fought them all the way back into the stable. */
+function homewards(c: C) {
+  const g = host(c), a = g.s.army, v = a.view;
+  if (c.tick % 10) return;
+  for (let i = 0; i < v.count; i++) {
+    if (!(a.hp[i] > 0) || v.pose[i] || v.engine[i] || /^(hall|life)/.test(a.groups[a.group[i]] ?? '')) continue;
+    if (flat([v.x[i], 0, v.z[i]], doorstep.portal) > FIELD + 40) pose(g, i, 'flee');
+  }
+}
 function movein(c: C) {
   const m = host(c), n = Math.min(4, Math.max(1, c.players.length));
   respite(c);
@@ -135,6 +129,16 @@ function open(c: C, at: Vec3) {
 const up = (p: PlayerState) => p.health > 0;
 /** Half a metre past the wall at least: whoever stands at a window or on a balcony is still out. */
 export const indoors = (p: PlayerState) => { const [x, y, z] = p.position; return y < ROOF + 4 && [[0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]].every(([a, b]) => inside(HOUSE, x + a, y + 0.5, z + b)); };
+/** In the outline, and with the house above him. The outline reaches a metre beyond the south-east wall, and somebody who only leaned on it
+ *  made the whole lawn believe that everybody was in. */
+export const housed = (c: C) => (p: PlayerState) => indoors(p) && host(c).world.groundHeight(p.position[0], p.position[2], ROOF + 1.5) > TOP + 1;
+/** For the arrow only: whoever stands in a window or a doorway keeps the one he had, or it would jump from the stair to the front door and back. */
+function within(c: C, p: PlayerState) {
+  const k = 'hall/within' + p.id, [x, y, z] = p.position, n = c.counters;
+  if (housed(c)(p)) n[k] = 1;
+  else if (n[k] && !(y < ROOF + 4 && [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].some(([a, b]) => inside(HOUSE, x + a, y + 0.5, z + b)))) delete n[k];
+  return !!n[k];
+}
 const low = (p: PlayerState) => p.stance === 'crouch' || p.stance === 'slide';
 const dark = (c: C) => c.counters['hall/dark'] !== undefined;
 interface Sound { at: Vec3; reach: number; /** Somebody dropped something. One goes and looks, and nobody rings a bell for that. */ odd?: true }
@@ -184,7 +188,6 @@ function notices(c: C, i: number, far: number, heard: Sound[], down: false | num
 }
 /** Something the picture has to know each time it happens. */
 const cue = (c: C, signal: string) => c.act({ signal });
-const say = (c: C, l: Action) => { if ('line' in l && mark(c, 'hall/said/' + l.line)) c.act(l); };
 
 /** On foot to any place in the house or on its roof. The way is looked for again now and then, from wherever he is. True when he is there. */
 function march(c: C, i: number, to: Vec3, pace: number): boolean {
@@ -232,7 +235,7 @@ function boy(c: C, heard: Sound[]) {
   if (m['hall/silent'] === undefined) {
     if (!march(c, i, PLACES.bell, 3.3)) return;
     if (!c.used('hall/hammer')) { ring(c); return; }
-    mark(c, 'hall/silent'); cue(c, 'hall/silent'); say(c, lines.silent);
+    mark(c, 'hall/silent'); cue(c, 'hall/silent'); tell(c, 'silent');
   }
   // No hammer. He looks for it, and then he has to go up and say it himself.
   if (since(c, 'hall/silent') < 5) { doing(c, i, 'work', PLACES.bell); return; }
@@ -242,7 +245,7 @@ function boy(c: C, heard: Sound[]) {
 function ring(c: C) {
   if (!mark(c, 'hall/bell')) return;
   mark(c, 'hall/up'); mark(c, 'hall/shout');
-  cue(c, 'hall/bell'); say(c, lines.bell);
+  cue(c, 'hall/bell'); tell(c, 'bell');
   for (const id of ['hall/bell', 'hall/hammer']) c.act({ setProp: id, active: false });
 }
 
@@ -258,7 +261,7 @@ function mess(c: C, heard: Sound[]) {
 }
 function clerk(c: C, heard: Sound[]) {
   const [i] = ours(c, G.clerk), m = c.counters;
-  if (c.used('hall/plan') && mark(c, 'hall/plan')) { cue(c, 'hall/plan'); say(c, lines.plan); }
+  if (c.used('hall/plan') && mark(c, 'hall/plan')) { cue(c, 'hall/plan'); tell(c, 'plan'); }
   if (i === undefined) return;
   // The pins first, and the paper after them. He has no sword and wants none.
   if (m['hall/burns'] === undefined) { if (m['hall/up'] === undefined && !notices(c, i, 8, heard)) { if (!(m['hall/n/' + host(c).s.army.view.id[i]] > 0.35)) doing(c, i, 'work', PLACES.plan); return; } mark(c, 'hall/burns'); cue(c, 'hall/burns'); if (m['hall/up'] === undefined) shout(c, nearest(c, PLACES.clerk)); }
@@ -369,14 +372,14 @@ function casks(c: C, at: Post) {
     // Somebody has to stand there to push.
     if (!ours(c, G.watch).some((i) => flat(place(c, i), well) < 4.6 && Math.abs(place(c, i)[1] - TOP) < 0.6)) continue;
     m[key] = (m[key] ?? 0) + 1; m[key + '/at'] = c.tick;
-    cue(c, key); say(c, lines.casks);
+    cue(c, key); now(c, 'casks');
   }
 }
 
 // ---- 5. The light
 function light(c: C) {
   const m = c.counters, { s } = host(c), v = s.army.view;
-  if (c.used('hall/switch') && !c.prop('hall/switch')?.active && mark(c, 'hall/dark')) { cue(c, 'hall/dark'); say(c, lines.dark); heardAt(c, m['hall/x'] === undefined ? STAIRS.west.foot : [m['hall/x'], m['hall/y'], m['hall/z']]); }
+  if (c.used('hall/switch') && !c.prop('hall/switch')?.active && mark(c, 'hall/dark')) { cue(c, 'hall/dark'); tell(c, 'dark'); heardAt(c, m['hall/x'] === undefined ? STAIRS.west.foot : [m['hall/x'], m['hall/y'], m['hall/z']]); }
   if (!dark(c)) return;
   s.lightsOut = 20;
   // Two of the watch have to go and look for the switch, five floors down. Then there are two fewer at the stair.
@@ -408,7 +411,7 @@ function strings(c: C, heard: Sound[]) {
   if (m['hall/strings'] !== undefined) return;
   for (const p of c.players) {
     if (!up(p) || flat(p.position, shaft) > 3) continue;
-    if (p.position[1] > 23.4) say(c, lines.pans);
+    if (p.position[1] > 23.4) tell(c, 'pans');
     // Slowly, one foot after the other, and nothing rings. Whoever runs up has all of them round his ankles.
     // A step, and not the one moment in which he stands up from a ledge.
     const step = 'hall/step/' + p.id;
@@ -425,7 +428,7 @@ function siege(c: C, heard: Sound[]) {
   // Six legs, three pairs. One of them is enough.
   const legs = w.around(PLACES.siege[0], PLACES.siege[2], 9).filter((j) => { const b = w.boxes[j]; return b.owner === j && b.panel.kind === 'column' && b.panel.half[1] > 4.5 && b.panel.half[0] < 0.25; });
   if (!legs.length || legs.every((j) => w.hp[j] > 0)) return;
-  mark(c, 'hall/crash'); cue(c, 'hall/crash'); say(c, lines.crash);
+  mark(c, 'hall/crash'); cue(c, 'hall/crash'); tell(c, 'crash');
   heard.push({ at: PLACES.siege, reach: 40 });
   // From the yard to the captain's bed everybody hears that. No bell is needed.
   mark(c, 'hall/up');
@@ -434,10 +437,12 @@ function siege(c: C, heard: Sound[]) {
 // ---- 8. Those outside do not come in
 /** "The house holds its stairs, the lawn holds the doors." Once everybody is inside they stop where they are, and wait for whoever comes out again. */
 function threshold(c: C) {
-  const { s } = host(c), a = s.army, v = a.view, m = c.counters, alive = c.players.filter(up), all = alive.length > 0 && alive.every(indoors), some = alive.some(indoors);
+  const { s } = host(c), a = s.army, v = a.view, m = c.counters, alive = c.players.filter(up), all = alive.length > 0 && alive.every(housed(c)), some = alive.some(housed(c));
   if (some && mark(c, 'hall/in')) { cue(c, 'hall/in'); }
   if (all) m['hall/all'] ??= c.tick; else delete m['hall/all'];
   const shut = since(c, 'hall/all') > 1;
+  // Whoever loses the fight at the door begins again before the lawn, and not with 190 m of field.
+  if (!some && c.elapsed > 3 && m['hall/bell'] === undefined && alive.some((p) => flat(p.position, doorstep.portal) < 75) && mark(c, 'hall/near')) c.act({ checkpoint: true });
   // Whoever falls on the stair begins again in the house, and not with the ride across the field.
   if (shut && mark(c, 'hall/saved')) c.act({ checkpoint: true });
   for (let i = 0; i < v.count; i++) {
@@ -452,6 +457,7 @@ function threshold(c: C) {
 export function hall(c: C) {
   if (c.id !== 'officers' || fallen(c)) return;
   if (mark(c, 'hall/moved in')) movein(c);
+  homewards(c);
   // The glass of the three doors is not a noise. It has been lying there since this morning.
   const heard = since(c, 'hall/moved in') < 1 ? [] : sounds(c).filter((s) => flat(s.at, areas.portal.center) < 130), m = c.counters;
   if (c.used('hall/bell') && m['hall/bell'] === undefined) { heardAt(c, PLACES.bell); ring(c); }
@@ -461,9 +467,9 @@ export function hall(c: C) {
 /** The door that stands open and is nearer, then the stair, floor by floor (with the plan in hand the one that nobody holds), then the rope. */
 export function beacon(c: C): Vec3 | string | null {
   if (fallen(c)) return null;
-  const alive = c.players.filter(up), high = alive.find((p) => p.position[1] > ROOF - 0.8 && inside(HOUSE, p.position[0], ROOF, p.position[2])), p = high ?? alive.find(indoors) ?? alive[0];
+  const alive = c.players.filter(up), high = alive.find((p) => p.position[1] > ROOF - 0.8 && inside(HOUSE, p.position[0], ROOF, p.position[2])), p = high ?? alive.find((q) => within(c, q)) ?? alive[0] ?? c.players[0];
   if (high || !p) return 'banner';
-  if (!indoors(p)) return flat(p.position, doorstep.back) + 12 < flat(p.position, doorstep.portal) ? doorstep.back : doorstep.portal;
+  if (!within(c, p)) return flat(p.position, doorstep.back) + 12 < flat(p.position, doorstep.portal) ? doorstep.back : doorstep.portal;
   const side = sideOf(p.position[0], p.position[2]), held = post(c);
   const other = side === 'west' ? 'east' : 'west', y = p.position[1], broken = !whole(c, side, y) && whole(c, other, y);
   const stair = STAIRS[broken || (c.counters['hall/plan'] !== undefined && held === side && whole(c, other, y)) ? other : side];
@@ -481,8 +487,9 @@ export const hallProps: NonNullable<Mission['props']> = [
   { id: 'hall/switch', at: high(PLACES.switch, 1.2), via: 'use', radius: 2.2, work: 1.2, actions: [] },
   { id: 'hall/strings', at: high(PLACES.shaft, 0), via: 'use', radius: 2.4, work: 1.4, actions: [] },
 ];
-/** `works`: what goes on in every act of this mission. */
-export const officers = (works: Beat[], seen: Action): Act => ({
+const on = (c: C, y: number) => c.players.find((p) => up(p) && housed(c)(p) && Math.abs(p.position[1] - y) < 1.2);
+/** `first` and `last`: what goes on in every act of this mission, before and after its own. */
+export const officers = (first: Beat[], last: Beat[]): Act => ({
   id: 'officers',
   goal: 'The war banner',
   region: ['blanco', 'heights'],
@@ -490,7 +497,7 @@ export const officers = (works: Beat[], seen: Action): Act => ({
   quiet: true,
   beacon,
   arrive: [
-    { weather: 'clear', hour: 17.2 }, { reward: 'ammo', at: 'touch' }, { reward: 'ammo', at: 'lawn' }, { reward: 'heal', at: 'lawn' }, { reward: 'ammo', at: 'siege' }, { reward: 'heal', at: 'siege' }, { reward: 'ammo', at: 'mess' },
+    { weather: 'clear', hour: 17.2 }, { reward: 'ammo', at: 'touch' }, { reward: 'ammo', at: 'lawn' }, { reward: 'heal', at: 'lawn' }, { reward: 'heal', at: DOORKIT }, { reward: 'ammo', at: 'siege' }, { reward: 'heal', at: 'siege' }, { reward: 'ammo', at: 'mess' },
     { reward: 'ammo', at: [-1337.6, 26.53, 218] }, { reward: 'heal', at: [-1336.6, 23.67, 221.6] }, { reward: 'bottle', at: [-1334.2, 23.67, 208.8] }, { reward: 'bottle', at: [-1335.8, 26.53, 212.4] }, { reward: 'bottle', at: [-1276.4, 23.67, 262.4] }, { reward: 'heal', at: [-1282.4, 26.53, 252.6] }, { reward: 'ammo', at: [-1318.8, 29.39, 232] },
   ],
   population: [
@@ -500,15 +507,22 @@ export const officers = (works: Beat[], seen: Action): Act => ({
     { id: 'mounts', kind: 'horses', at: 'circle', count: [2, 2, 3, 4] },
   ],
   beats: [
-    ...works,
+    ...first,
     { id: 'hall', when: (c) => (hall(c), false), actions: [] },
-    { id: 'see', when: (c) => !!c.looks([-1326.6, 37, 212.6], 130), actions: [seen] },
-    { id: 'home', when: (c) => c.elapsed > 2 && c.players.some((p) => up(p) && afield(p)), actions: [lines.home] },
-    { id: 'door', gap: 5, when: (c) => !!c.near(doorstep.portal, 34) && !c.players.some(indoors), actions: [lines.door] },
-    { id: 'back', gap: 5, when: (c) => !!c.near(doorstep.back, 22) && !c.players.some(indoors), actions: [lines.back] },
-    { id: 'quiet', gap: 2, when: (c) => since(c, 'hall/in') > 1.5 && c.counters['hall/shout'] === undefined && c.counters['hall/up'] === undefined, actions: [lines.quiet] },
-    { id: 'bag', gap: 6, when: (c) => since(c, 'hall/bag') > 6, actions: [lines.bag] },
+    // The marker lies on the foot of the stair from the first step into the house. Somebody has to say so, or it is a light behind a wall.
+    word('stairs', (c) => since(c, 'hall/in') > 0.4 && !!on(c, 23.67) && flat(on(c, 23.67)!.position, STAIRS.west.foot) > 5 && sideOf(on(c, 23.67)!.position[0], on(c, 23.67)!.position[2]) === 'west', 8),
+    word('stairsBack', (c) => since(c, 'hall/in') > 0.4 && !told(c, 'stairs') && !!on(c, 17.95) && flat(on(c, 17.95)!.position, doorstep.back) < 6, 8),
+    word('mast', (c) => !fallen(c) && !!on(c, ROOF), 12),
+    // What it is for comes before how to get in.
+    word('home', (c) => c.elapsed > 2 && c.players.some((p) => up(p) && afield(p)), 5),
+    word('banner', (c) => !fallen(c) && c.elapsed > 2 && c.players.some((p) => up(p) && !housed(c)(p) && flat(p.position, doorstep.portal) < 130), 20),
+    word('door', (c) => told(c, 'banner') && !!c.near(doorstep.portal, 40) && !c.players.some(housed(c)), 12),
+    word('back', (c) => !!c.near(doorstep.back, 22) && !c.players.some(housed(c)), 6),
+    word('quiet', (c) => since(c, 'hall/in') > 1.5 && c.counters['hall/shout'] === undefined && c.counters['hall/up'] === undefined && !!on(c, 23.67), 8),
+    word('bag', (c) => since(c, 'hall/bag') > 6 && !!on(c, 23.67) && (c.counters['hall/bell'] === undefined || told(c, 'casks')), 10),
+    ...last,
   ],
-  nudge: (c) => [c.players.some((p) => p.position[1] > ROOF - 0.8 && indoors(p)) ? lines.idleRoof : c.players.some(indoors) ? lines.idleHall : lines.idleDoor],
-  done: (c) => since(c, 'banner/down') > 4.5,
+  nudge: (c) => (c.players.some((p) => p.position[1] > ROOF - 0.8 && indoors(p)) ? remind(c, 'mast') : c.players.some(housed(c)) ? remind(c, told(c, 'stairs') ? 'idleHall' : 'stairs') : remind(c, 'idleDoor')),
+  // Until they have looked, and somebody has said what everybody sees.
+  done: (c) => since(c, 'banner/down') > 5.5,
 });

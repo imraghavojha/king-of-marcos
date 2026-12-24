@@ -31,7 +31,7 @@ export function filesFor(index: CityIndex, mission: Pick<Mission, 'start' | 'are
 export function leanFilesFor(index: CityIndex, [x, , z]: readonly number[]): string[] {
   const paths = new Set<string>(), away = (x0: number, z0: number, x1: number, z1: number): number => Math.hypot(Math.max(0, x0 - x, x - x1), Math.max(0, z0 - z, z - z1));
   for (const b of index.buildings) { const d = away(b.min[0], b.min[2], b.max[0], b.max[2]); if (d < 150) paths.add(`lean/town/${b.tile}.bin`); if (d < 450) paths.add(`lean/town/${b.tile}-far.bin`); }
-  for (let i = Math.floor((x - 450) / 64); i <= (x + 450) / 64; i++) for (let j = Math.floor((z - 450) / 64); j <= (z + 450) / 64; j++) { const d = away(i * 64, j * 64, i * 64 + 64, j * 64 + 64); if (d < 160) { paths.add(`lean/ground/${i}_${j}.webp`); paths.add(`lean/ground/${i}_${j}.streets`); } if (d < 450) paths.add(`lean/ground/${i}_${j}.far.webp`); }
+  for (let i = Math.floor((x - 450) / 64); i <= (x + 450) / 64; i++) for (let j = Math.floor((z - 450) / 64); j <= (z + 450) / 64; j++) { const d = away(i * 64, j * 64, i * 64 + 64, j * 64 + 64); if (d < 160) { paths.add(`lean/ground/${i}_${j}.webp`); paths.add(`lean/ground/${i}_${j}.streets`); } if (d < 450) { paths.add(`lean/ground/${i}_${j}.far.webp`); paths.add(`lean/ground/${i}_${j}.open`); } }
   return [...paths].sort();
 }
 export const placeFiles = async (index: CityIndex): Promise<PlaceFiles[]> => (await places()).map(({ place, mission }) => ({ place, paths: filesFor(index, mission), lean: leanFilesFor(index, mission.start) }));

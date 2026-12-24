@@ -1,0 +1,32 @@
+diff --git a/content/missions/09-top-down/lines.ts b/content/missions/09-top-down/lines.ts
+index 6ce4a60..cc53aa1 100644
+--- a/content/missions/09-top-down/lines.ts
++++ b/content/missions/09-top-down/lines.ts
+@@ -11,11 +11,11 @@ export const lines = {
+   idleRadio: say('aadin', 'Can we answer that thing before we go?'),
+   hello: say('driver', 'Kellam roof? Oh, thank God. Is my brother with you? He’s on nights, he’s—'),
+   crackle: say('driver', '—lam roof? You’re breaking up, I can’t—'),
+-  mast: say('dhruv', 'Aerial’s gone over. It’s on top of the stairs, there’s a ladder.'),
++  mast: { ...say('dhruv', 'Aerial’s gone over. It’s on top of the stairs, there’s a ladder.'), must: true },
+   slips: say('raghav', 'It won’t stand on its own. Somebody has to hold it!'),
+   // Knocking
+   door: say('neighbour', 'Hello? Door’s fine. It’s the wall that’s moved.'),
+-  bar: say('neighbour', 'There’s a wrecking bar on ten. It’s mine, they borrowed it. They’ll be asleep, they’ve sawed all night.'),
++  bar: { ...say('neighbour', 'There’s a wrecking bar on ten. It’s mine, they borrowed it. They’ll be asleep, they’ve sawed all night.'), must: true },
+   sky: say('aadin', 'There was a ceiling here. Five minutes ago there was a ceiling.'),
+   knock: say('dhruv', 'Three and three. That’s a person.'),
+   quiet: say('aadin', 'Nobody’s been on this floor. Why has nobody been on this floor?'),
+@@ -63,11 +63,11 @@ export const lines = {
+   idleLift: say('dhruv', 'Anything heavy. Those bales. On the roof with them.'),
+   // Three and two
+   higher: say('surgeon', 'Don’t look at the ceiling. Look at my hands.'),
+-  lamp: say('surgeon', 'You. Hold this. Higher, I have to see what I’m sewing.'),
++  lamp: { ...say('surgeon', 'You. Hold this. Higher, I have to see what I’m sewing.'), must: true },
+   crack: say('surgeon', 'Those three, at the window. That ceiling won’t last. Bring them here, to me.'),
+   leg: say('surgeon', 'Mind his leg.'),
+   under: say('surgeon', 'You hear that? Those are our saws. Nobody’s told them we’re still up here.'),
+-  ropes: say('surgeon', 'They won’t stop for me. Cut the ropes, and there’s nothing to pull.'),
++  ropes: { ...say('surgeon', 'They won’t stop for me. Cut the ropes, and there’s nothing to pull.'), must: true },
+   slack: say('dhruv', 'He’s pulling. He’s still pulling.'),
+   shore: say('mohit', 'That one’s nearly through. Get the beam back under it!'),
+   stands: say('dhruv', 'It’s holding. Don’t look at it, just walk away.'),

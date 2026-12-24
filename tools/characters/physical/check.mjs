@@ -14,3 +14,4 @@ try {
   console.table(rows); console.table(cases);
 } catch (e) { bad.push(e.stack ?? String(e)); }
 if (bad.length) { console.error(bad.join('\n')); process.exitCode = 1; }
+process.stdout.write('', () => process.exit(process.exitCode ?? 0)); // the engine keeps node awake

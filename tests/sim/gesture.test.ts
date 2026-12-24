@@ -380,3 +380,16 @@ test('a scene that leads its people itself can use it: he writes, gets up, and o
   assert.equal(gestureOf(g, 0), 'chat');
   assert.ok(up > 20 && up < 32, `up from his knee first: ${up} ticks`);
 });
+
+test('whoever is told by hand to stop gets up, even if the mission never calls gestures()', () => {
+  const g = yard();
+  assert.equal(gesture(g, 0, 'pray'), true);
+  for (let t = 0; t < 10; t++) g.tick();
+  let free = false;
+  for (let t = 0; t < 40 && !free; t++) {
+    free = gesture(g, 0, null);
+    g.tick();
+  }
+  assert.ok(free, 'he is on his knees for ever');
+  assert.equal(seen(g), 0);
+});
