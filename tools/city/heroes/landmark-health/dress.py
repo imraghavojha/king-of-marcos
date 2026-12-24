@@ -143,7 +143,7 @@ for x, t in ((-13.5, "REST ROOMS"), (-18.6, "VACCINES"), (2.6, "PHARMACY"), (14.
 for i, (x, tx) in enumerate(((-22.6, "1"), (-19.0, "2"), (-15.4, "3"), (-11.8, "4"), (6.6, "5"), (10.2, "6"), (13.8, "7"))): plate(O, x + 0.95, CN1 - 0.08, 0, -1, tx, "TREATMENT")
 fire_(O, -13.5, CN1 - 0.08, 0, -1); fire_(O, 19.4, CN1 - 0.08, 0, -1); fire_(O, 0.5, CS0 + 0.08, 0, 1); fire_(O, -22.5, CS1 - 0.08, 0, -1)
 G = G_(0, CN0 + 0.08); m = b.on(-14, 6.7, FL); seatrow(G, m, -23.8, -21.6, 0.25, FL, 0.55, color="paint#c98a3e@0.1"); seatrow(G, m, 12.2, 15.5, 0.25, FL, 0.55, color="paint#c98a3e@0.1"); seatrow(G_(0, CS0 + 0.08), b.on(8, -1, FL), 12.0, 13.1, 0.25, FL, 0.55, color="paint#c98a3e@0.1"); seatrow(G_(0, CS1 - 0.08, math.pi), b.on(-13, 0, FL), 13.4, 15.0, 0.25, FL, 0.55, color="paint#c98a3e@0.1")
-wheelchair("c1", 21.4, 7.75, 0, 0.4); wheelchair("c2", 26.9, 6.75, 0, 2.6); drip(3.5, 7.8, 0); bed("c1", 17.2, 6.78, 0, q90, 2); trolley("c1", -6.2, 7.8, 0, math.pi, "paint#5f8fb8@0.1"); papers(-17, 7.3, 0, 8, 1.4, 9); papers(9, -0.4, 0, 9, 1.4, 11)
+wheelchair("c1", 19.0, 7.8, 0, 0.4); wheelchair("c2", 26.9, 6.75, 0, 2.6); drip(3.5, 7.8, 0); bed("c1", 22.4, 6.78, 0, q90, 2); trolley("c1", -6.2, 7.8, 0, math.pi, "paint#5f8fb8@0.1"); papers(-17, 7.3, 0, 8, 1.4, 9); papers(9, -0.4, 0, 9, 1.4, 11)
 placard(O, -20.8, CN1 - 0.08, 0, -1, "WASH HANDS", (1,), art=1); placard(O, 12.0, CN1 - 0.08, 0, -1, "SLEEP WELL", (1, 1)); placard(O, -5.0 + 2, CN0 + 0.08, 0, 1, "ASK FOR HELP", (1, 1, 1), art=1); placard(O, 6.3, CS0 + 0.08, 0, 1, "EAT GREENS", (1,)); notice(O, -17.2, CN0 + 0.08, 0, 1, 2.4, 1); notice(O, 6.3, CN0 + 0.08, 0, 1, 2.4, 4); notice(O, -12.8, CS1 - 0.08, 0, -1, 1.4, 6)
 
 # ---- Treatment rooms: the same four things, each room in another state.

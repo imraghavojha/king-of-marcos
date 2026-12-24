@@ -98,3 +98,6 @@ for y, o in ((-6.62, 1), (8.67, -1)):
     for x0, x1 in (((-20.1, VX0 - 0.1), (VX1 + 0.1, 8.7)) if y < 0 else ((-20.1, -12.6), (-12.4, -2.1), (-1.9, 8.7))):
         n = max(1, round((x1 - x0) / 3.5))
         for i in range(n): a, c = x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n; b.above((a + c) / 2, y + 0.3 * o, FLAT - 2).box((a, y - 0.09, FLAT - 0.2), (c, y + 0.09, FLAT - 0.11), WOODY, "z+")
+
+# The two stairs.
+light(-17.9, -16.5, 3.4, 1, "stairs", 750); light(5.6, 7.0, 3.4, 1, "stairs", 750)

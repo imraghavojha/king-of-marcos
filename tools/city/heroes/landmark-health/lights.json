@@ -971,6 +971,28 @@
   },
   {
    "position": [
+    -716.7,
+    16.74,
+    -152.72
+   ],
+   "color": "#fff1dc",
+   "candela": 750,
+   "radius": 8,
+   "circuit": "stairs"
+  },
+  {
+   "position": [
+    -704.33,
+    16.74,
+    -172.7
+   ],
+   "color": "#fff1dc",
+   "candela": 750,
+   "radius": 8,
+   "circuit": "stairs"
+  },
+  {
+   "position": [
     -699.69,
     13.61,
     -147.13

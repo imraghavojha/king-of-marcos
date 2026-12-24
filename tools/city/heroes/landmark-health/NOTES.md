@@ -30,6 +30,6 @@ Built by `model.py` (shell, roof, dormer), which runs `rooms.py` (stairs, walls)
 
 - One wall or column costs at most 13 floors, roofs and walls (a corridor column). The 34 columns of the ground floor together 128, the 17 along the south corridor 83, the six round columns the outer strip of the covered drive.
 - With the ground storey gone, 13 panels of the glass front still stand: they rest on the ground slab.
-- Rooms with one door: the two rest rooms, cleaner, plaster room, treatment 7, reception, and by the walk test the ward (its two doors lead to the same corridor).
+- Rooms with one door: the two rest rooms, cleaner, treatment 7, reception.
 - `ground.ts`: no grass in rooms; behind the north-east corner a hollow of 0.36 m under the bed, 6 spots.
 - A door needs the ground outside at least as high as its sill less 2 cm, or the game's movement takes the sill for a wall.
