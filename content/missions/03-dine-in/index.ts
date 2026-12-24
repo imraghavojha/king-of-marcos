@@ -3,7 +3,7 @@ import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { areas, avenue, beside, camp, campYaw, company, eaters, fires, HEAD, indoors, ladders, looted, mourner, riggers, room, round, start, starts, stock } from './places.ts';
 import { aftermath, cook, free, hush, lesson, melt, net, now, outdoors, rude, scatter, strays, truce, usher, van } from './hall.ts';
 import { stores } from './boss.ts';
-import { bowlProps, cleared, kitchen, served, servedAll, where } from './kitchen.ts';
+import { bowlProps, cleared, grief, kitchen, served, servedAll, where } from './kitchen.ts';
 import { handles, kindness, life, peopled } from './life.ts';
 import { askRound, covered, how, manners, over, roundDone, ruined, sits, spoons } from './table.ts';
 import { course, signTick, T } from './sign.ts';
@@ -66,12 +66,6 @@ function arriving(c: C) {
 }
 /** Through a door, not only round the corner of the house. */
 const entered = (c: C) => c.players.some((p) => p.health > 0 && indoors(p.position, -0.5) && Math.abs(p.position[1] - areas.hall.center[1]) < 2);
-/** The man by the wall. Whoever told on him has him on his feet first, whoever did not is rid of him. */
-function grief(c: C) {
-  if (since(c, 'risen') < 0 || !mark(c, 'wall/up')) return;
-  c.act({ group: 'mourner', pose: c.counters['wall/covered'] === undefined ? 'join' : 'flee' });
-}
-
 export default {
   id: '03-dine-in',
   day: 1,

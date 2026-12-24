@@ -2,8 +2,9 @@ import type { Action, MissionContext, Prop } from '../../../src/sim/mission.ts';
 import { Button as B, type PlayerState, type Vec3 } from '../../../src/shared/types.ts';
 import { stepTo } from '../../../src/sim/lure.ts';
 import { pose } from '../../../src/sim/roles.ts';
+import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, depthOf, eaters, HEAD, indoors, mourner, off, room, stew, trays } from './places.ts';
+import { areas, depthOf, eaters, HEAD, indoors, mourner, off, outside, room, stew, trays } from './places.ts';
 import { alive, flat, gestures, ruined, sits } from './table.ts';
 import { lines } from './lines.ts';
 
@@ -158,12 +159,32 @@ export function kitchen(c: C) {
   }
   aside(c);
   stories(c);
-  // He has his own way of not eating: he turns to the wall.
-  if (c.tick % 30 === 0) { const a = g.s.army, k = a.groups.indexOf('mourner'); for (let i = 0; i < a.view.count; i++) if (k >= 0 && a.group[i] === k && a.hp[i] > 0 && a.view.pose[i] !== 1) pose(g, i, 'sit'); }
   const all = alive(c);
   // One of several can sit down while the others go on. When nobody carries anything any more, that is the end of it.
   n['kitchen/sat'] = all.some(sits) && !BOWLS.some((id) => bowl(c, id) === CARRIED) ? (n['kitchen/sat'] ?? 0) + (all.every(sits) ? 4 : 1) : 0;
   if ((c.tick - n['kitchen/moved']) / 30 > 80 && mark(c, 'kitchen/enough')) c.act(lines.enough);
+}
+/**
+ * The man by the wall, in every act. He sends the bowl back and goes out into the rain, so nobody at the table can see
+ * whether he has eaten. Whoever tells on him has him back afterwards. Whoever covers him is rid of him.
+ */
+export function grief(c: C) {
+  const { counters: n } = c, g = host(c), a = g.s.army, v = a.view, k = a.groups.indexOf('mourner');
+  if (k < 0) return;
+  if (since(c, 'risen') >= 0) { if (mark(c, 'wall/up')) c.act({ group: 'mourner', pose: n['wall/covered'] === undefined ? 'join' : 'flee' }); return; }
+  if (c.id === 'among') return;
+  for (let i = 0; i < v.count; i++) {
+    if (a.group[i] !== k || !(a.hp[i] > 0)) continue;
+    a.calm[i] = 1;
+    const leg = n['wall/leg'] ?? 0, goes = c.id !== 'kitchen' || since(c, 'wall/told') > 2.4, to = outside[leg];
+    if (!goes || !to) { if (v.pose[i] !== 1) pose(g, i, 'sit'); continue; }
+    if (v.pose[i] !== 8) pose(g, i, 'patrol');
+    a.passive[i] = 1;
+    a.stun[i] = a.vx[i] = a.vz[i] = 0;
+    if (v.anim[i] !== anim.walk) v.anim[i] = anim.walk;
+    stepTo(g, i, to, 1.3 / 30, i);
+    if (flat([v.x[i], 0, v.z[i]], to) < 0.4) n['wall/leg'] = leg + 1;
+  }
 }
 /** He has been served, or has seen enough. Or somebody sits down first, has a gun up, or has her out already. */
 export const servedAll = (c: C) => c.counters.rude !== undefined || ruined(c) || c.melee() || c.noise > 45 || (c.elapsed > 1 && alive(c).some((p) => p.aiming)) || (c.counters['kitchen/sat'] ?? 0) > 240 || since(c, 'kitchen/enough') > 2.5 || since(c, 'his/told') > 2.6;

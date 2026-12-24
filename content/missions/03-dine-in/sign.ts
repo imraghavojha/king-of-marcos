@@ -52,12 +52,12 @@ export function signTick(c: C) {
   if (!t) return;
   const at = (key: string, when: number, ...actions: Action[]) => { if (t >= when && mark(c, key)) for (const a of actions) c.act(a); };
   at('sign/lean', 0.05, { signal: 'sign/lean' });
-  at('sign/roof', T.roof, { signal: 'sign/roof' }, { collapse: 1965, panels: [88, 76, 79, 80] });
+  at('sign/roof', T.roof, { signal: 'sign/roof' }, { collapse: 1965, panels: [88, 76, 77, 78, 79, 80, 81] });
   at('sign/through', T.through - 0.12, { signal: 'sign/through' }, { collapse: 1965, panels: [89, 40, 41] });
   // Those who came down with it sit where they landed. They have had enough of signs.
   at('sign/riggers', T.hangs + 0.8, { group: 'riggers', pose: 'sit' }, { group: 'roofmen', pose: 'flee' });
   // The front doors go too: a man who runs at the edge of an open one does not get round it.
-  at('sign/down', T.down, { signal: 'sign/down' }, { collapse: 1965, panels: [77, 78, 81, 72, 73] });
+  at('sign/down', T.down, { signal: 'sign/down' }, { collapse: 1965, panels: [72, 73] });
 }
 /** Everybody jumps up: nobody sits on a bench any more, and there is none. */
 export function upend(c: C) {
