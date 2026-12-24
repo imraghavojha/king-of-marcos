@@ -761,6 +761,8 @@ test('house: she does not walk past him. He is beaten, or drawn away, or she has
   const events = stay(g, 22, [areas.ice.center], Button.use, () => (g.s.players[0].health = 100)), n = g.s.counters;
   assert.ok(n['cooler/out'] !== undefined && !free(ctx(g)) && line(events, lines.pastHim), 'the door is open, and she is in it');
   const saved = g.save(), him = ctx(g).boss('quartermaster')!, a = g.s.army, i = a.view.id.indexOf(him.id);
+  // He has shown all he can do, the flour too. Before that nobody is through with him.
+  n.dust = n['host/came'] = g.s.time - 600;
   a.hp[i] = 40;
   stay(g, 1);
   assert.ok(n.beaten !== undefined && free(ctx(g)));
@@ -1140,6 +1142,19 @@ test('lane: it runs, take that one, and where to: one after the other, and only 
   assert.ok(two > 1 && three - two > 3.5 && left > three, [two, three, left].join(' '));
 });
 
+test('house: four rifles do not get through with him before he has come out and opened the flour, and then they do', () => {
+  const g = fight(4), a = g.s.army, i = a.view.id.indexOf(ctx(g).boss('quartermaster')!.id), n = g.s.counters, spots = [2.5, 3.2, 3.9, 4.6].map((x, k) => ({ stays: room(x, -4 - k) }));
+  const events: SimEvent[] = [];
+  // Whatever hits him, all the time, as hard as four of them do it in earnest.
+  for (let k = 0; k < 60 && n.beaten === undefined; k++) {
+    if (a.hp[i] > 0) a.hp[i] = Math.max(1, a.hp[i] - 150);
+    events.push(...dine(g, 0.5, spots));
+    if (n.dust === undefined) assert.ok(n.beaten === undefined && a.hp[i] >= a.max[i] * 0.39, `${k}: ${a.hp[i]}`);
+    if (k === 6 && n['host/came'] === undefined) g.s.players[0].ammo = 0;
+  }
+  assert.ok(said(events, 'host/out') && said(events, 'dust/up') && said(events, 'host/beaten'));
+  assert.equal(a.max[i], 340);
+});
 test('house: whoever shoots the wooden counter does not bring the rest of the roof down on anybody', () => {
   const g = fight(), w = g.world, base = w.panelBase(1965)!, roof = () => [48, 49, 50, 51, 53, 54, 59].filter((i) => w.hp[base + i] > 0).length, was = roof();
   assert.ok(was > 4);
