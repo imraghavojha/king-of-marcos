@@ -26,6 +26,8 @@ export const ROLES: Record<string, readonly string[]> = {
   /** Out of bed a minute ago. */
   woken: ['robe', 'nightcoat', 'barefoot', 'shawl', 'oneshoe', 'bun', 'nightdress', 'heavy'],
   resident: ['robe', 'nightcoat', 'barefoot', 'shawl', 'oneshoe', 'nightdress', 'parka', 'heavy', 'cardigan', 'hoodie', 'runner', 'vest'],
+  /** Whoever runs for their life faster than 4.6 m/s. Nobody over fifty, also when all of them are out already: then one is seen twice. */
+  sprinter: ['barefoot', 'oneshoe', 'parka', 'nightcoat', 'runner', 'hoodie', 'bun', 'heavy', 'denim', 'scarf', 'courier', 'shirtless'],
   elder: ['shawl', 'vest', 'cardigan', 'robe', 'rancher'],
   child: ['child'],
   someone: [],
@@ -70,12 +72,12 @@ export class Casting {
     }
     const h = hash(key),
       free = (list: string[]) => list.filter((id) => !used.has(id)),
-      from = free(named).length ? free(named) : named.length && role !== 'someone' && named.length < 2 ? named : free(all).length ? free(all) : all;
+      from = free(named).length ? free(named) : role === 'sprinter' && named.length ? named : named.length && role !== 'someone' && named.length < 2 ? named : free(all).length ? free(all) : all;
     if (!from.length) return null;
     // Somebody named for the role comes in the order of the list, the rest by lot. If everybody is out already, whoever is seen least.
     const least = Math.min(...from.map((id) => used.get(id) ?? 0)),
       list = from.filter((id) => (used.get(id) ?? 0) === least),
-      id = named.includes(list[0]) && role !== 'someone' && role !== 'resident' && role !== 'woken' ? list[0] : list[h % list.length];
+      id = named.includes(list[0]) && role !== 'someone' && role !== 'resident' && role !== 'woken' && role !== 'sprinter' ? list[0] : list[h % list.length];
     this.given.set(key, id);
     this.roleOf.set(key, role);
     return id;

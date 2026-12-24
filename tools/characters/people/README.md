@@ -19,8 +19,11 @@ One person takes about a minute to build and ten seconds to pack, when `tools/he
 | `shape.py` | Puts a body of any sex, age and weight on the players' joints, so every garment and clip fits. Height, shoulders, head, hands and feet are bone scales (`size`) |
 | `build.py`, `one.sh` | One person in one Blender |
 | `textures.py` | Ten skins (young, middle-aged, old; light and dark), three reliefs, one hair sheet |
-| `clips.py` | 59 clips: captured walks, runs and limps, keyed standing, sitting, helping, and close scenes (suitcase, car, script) |
-| `water_check.py` | Measures `swim`, `afloat`, `vest` and `parcel`: mouth over the water, body on the ground, parcel between arm and ribs |
+| `brows.mjs` | Paints everybody's eyebrows into the skin sheets, from the hairs themselves. Single hairs vanish at four metres, and what is left is a white mask. Shading corners instead ran up the forehead |
+| `faces.mjs` | Faces from the front, near and with the pixels of 4.5 m, two folders side by side. No graphics chip, three seconds |
+| `eyes.mjs` | How much iris, white and lid each level shows, in numbers |
+| `clips.py` | 75 clips: captured walks, runs and limps, keyed standing, sitting, helping, and close scenes (suitcase, car, script) |
+| `panic.py` | The fright: duck, freeze, stumble, being pulled up, back to a shutter, and seven ways to run for one's life. Faster than anybody was captured: less time on the ground and longer flight, not quicker legs. `STYLE_BVH` is where the takes of 100STYLE lie |
 | `clips.py grips`, `grips.json` | How fingers close on four things: phone, handle, cloth, another hand. Solved once, minutes long; run it only when a thing changes size |
 | `pack.mjs` | Drops what clothes hide, four levels (about 30,000 / 10,000 / 2,300 / 550 triangles), baked occlusion, 0.8 MB each. Refuses to stay silent when a body part is lost |
 | `holes.mjs` | Rays from 20 sides against the built body: how much of the packed one lies too deep, per level. The outline does not count. Exit code 1 for holes, and `publish.sh` asks it first |
@@ -35,7 +38,7 @@ One person takes about a minute to build and ten seconds to pack, when `tools/he
 | `cost.mjs` | Time per frame with 0, 30 and 60 people |
 | `probe.ts` | Shows one quantity of the material, or the buffers, when something is black |
 
-Needs what the players' build needs (MPFB data, MakeHuman assets, CMU captures, the army's cache; see its README) and `refs/work/players/built/pores.webp`. Sources and licences are the players' too: MakeHuman CC0, Poly Haven CC0, CMU motion capture.
+Needs what the players' build needs (MPFB data, MakeHuman assets, CMU captures, the army's cache; see its README) and `refs/work/players/built/pores.webp`. Sources and licences are the players' too: MakeHuman CC0, Poly Haven CC0, CMU motion capture. Limping, barefoot, hurried and flailing runs also use 100STYLE (CC BY 4.0, CREDITS.md).
 
 In the game: [src/client/stage/people.ts](../../../src/client/stage/people.ts) and `folk/`. `body.ts` poses, `mind.ts` decides, `roles.ts` says who may play which role, `troupe.ts` draws, `material.ts` is the one material. Poses and roles for mission authors: src/client/stage/README.md, "People".
 
@@ -53,4 +56,4 @@ In the game: [src/client/stage/people.ts](../../../src/client/stage/people.ts) a
 
 ## Still weak
 
-White beards are strands with gaps. Hands do not close round a phone or a bag. Cloth does not fold further when an arm bends, as the players' does.
+White beards are strands with gaps. Cloth does not fold further when an arm bends, as the players' does.
