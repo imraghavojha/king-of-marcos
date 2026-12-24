@@ -279,7 +279,7 @@ export default {
       quiet: true,
       region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
       enter: 'done',
-      beacon: (c) => down(c, list.OUTSIDE),
+      beacon: (c) => down(c, list.cordAt(c)),
       beats: [
         ...square,
         alive('before', (c) => before(c, 3)),

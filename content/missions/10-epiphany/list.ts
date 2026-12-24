@@ -353,6 +353,13 @@ function arrive(c: C) {
 /** Whoever is set down later in the evening finds it there. */
 export const brought = (c: C) => { if (!isOut(c)) arrive(c); };
 
+/** Where to go for the cord. In the corner beside the front door the straight way is a wall. From there the way leads out through the doorway. */
+const LEE: Vec3 = [-167.2, -25.6, 667.2];
+export function cordAt(c: C): Vec3 {
+  const p = nearest(c, 'way/cord', OUTSIDE)?.position;
+  return p && Math.abs(p[1] - OUTSIDE[1]) < 1.5 && p[0] > -175 && p[0] < -170.5 && p[2] > 663.5 && p[2] < 666 ? [...LEE] : [...OUTSIDE];
+}
+
 // ---- The cord. Every pull lights the star over the roofs for a second, and shows them who is out there. The third pull catches. See dark.ts.
 /** Seconds until the cord is back: long enough for them to come half way, and half of it for the rest. */
 export const PULLS = 3, REST = 8;

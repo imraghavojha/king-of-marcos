@@ -14,7 +14,7 @@ import { answers, list } from '../../content/missions/10-epiphany/lines.ts';
 import { barAt, DOCK, doorways, HERS, JUDGE, ladders, middle, NORTH_DOOR, READER, SILL, STAY, VIEW, WINDOW } from '../../content/missions/10-epiphany/places.ts';
 import { passed, WAIT } from '../../content/missions/10-epiphany/moment.ts';
 import { BAG, BASKET, CAKE, DOORS, LANDED, PANE, PLUG, SILL_OUT, SLEEPER, SLICE, SNOWMEN, TREE, VIGIL } from '../../content/missions/10-epiphany/life.ts';
-import { ENGINE, haulTo, HOUSES, PANEL, OUTSIDE, PHONES, PULLS, SONG, TABLE, TRACK } from '../../content/missions/10-epiphany/list.ts';
+import { cordAt, ENGINE, haulTo, HOUSES, PANEL, OUTSIDE, PHONES, PULLS, SONG, TABLE, TRACK } from '../../content/missions/10-epiphany/list.ts';
 import { next as nextTo, SILL_A, SILL_B, WEDGE } from '../../content/missions/10-epiphany/door.ts';
 import { TALKS } from '../../content/missions/10-epiphany/market.ts';
 import { COUNTER, FIRE, RUG, SEAT, SALE } from '../../content/missions/10-epiphany/stalls.ts';
@@ -1179,6 +1179,17 @@ test('three pulls at the cord: one man far off, twelve half way, all of them wit
   run(g, 16, { at: CORD });
   assert.equal(inTheDark(g).length, 0, 'they are still there');
 });
+test('whoever stands in the corner beside the front door is led out by the doorway, and everybody else to the cord', () => {
+  const g = start();
+  startAt(g, 'power');
+  run(g, 1, { at: CORD });
+  const from = (at: Vec3) => { g.s.players[0].position = [...at]; return cordAt(ctx(g)); };
+  for (const at of [CORD, [-168.5, -25.4, 660], [-170.1, -25.4, 665.9], [-164, -25.4, 663], [-172, -25.4, 668]] as Vec3[]) assert.ok(flat(from(at), OUTSIDE) < 0.1, `from ${at}`);
+  for (const at of [[-171.5, -25.4, 665.4], [-172.4, -25.4, 664.6]] as Vec3[]) {
+    const to = from(at), x = at[0] + (to[0] - at[0]) * (665.95 - at[2]) / (to[2] - at[2]);
+    assert.ok(x > -170.5 && x < -169.4, `from ${at} the way goes into the wall at ${x.toFixed(1)}`);
+  }
+});
 test('the first of them can be seen from the cord, and none of them appears in view', () => {
   const g = start(), known = new Set<number>(), { world } = g;
   startAt(g, 'power');
@@ -1210,6 +1221,17 @@ test('whoever pulls once and then waits has them round him in the dark, and shoo
   assert.ok(fell >= 10 && fell <= 34, `${fell} fell`);
   run(g, 20, { at: CORD });
   assert.ok(inTheDark(g).length <= 4, 'it never ends');
+});
+test('whoever runs from them out of the dark street is let go, and they stand at the cord when he comes back', () => {
+  const g = start(), v = g.s.army.view;
+  startAt(g, 'power');
+  run(g, 12, { at: CORD, buttons: Button.use, until: (e) => said(e, 'engine/coughs') });
+  run(g, 45, { at: CORD, until: () => inTheDark(g).filter((m) => !v.pose[m.i]).length >= 2 });
+  assert.ok(inTheDark(g).some((m) => !v.pose[m.i]), 'nobody gets up');
+  run(g, 25, { at: [-105, -28, 715] });
+  const all = inTheDark(g);
+  assert.ok(all.length > 3 && all.every((m) => m.d < 45), `they are ${all.map((m) => m.d.toFixed(0))} m from the cord`);
+  assert.ok(all.filter((m) => m.d < 20).length >= all.length / 2, `they do not go back: ${all.map((m) => m.d.toFixed(0))}`);
 });
 test('whoever has no floor left under her window is with her too, and whoever walks off to the north is brought back', () => {
   const g = start();

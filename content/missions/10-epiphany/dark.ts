@@ -20,13 +20,15 @@ const WHO: UnitId[] = ['penitent', 'penitent', 'spearman', 'levy', 'penitent', '
 export const FAR_END: Vec3 = [-142.4, -26.4, 676.4];
 /** Out of the side streets, from behind the courthouse and the stalls, round the west end of the row. */
 const FROM: Vec3[] = [[-138, -26.6, 676], [-203, -24.6, 670], [-161, -25.9, 706], [-135, -26.7, 684], [-189, -24.6, 673], [-150, -26.6, 698], [-184, -24.9, 677], [-176, -25.3, 700], [-146, -26.3, 690], [-206, -24.6, 684], [-157, -26, 680], [-183, -24.9, 684], [-166, -25.5, 686]];
-const AMMO: Vec3[] = [[-172.6, -25.3, 667.4], [-167.9, -25.6, 668.9], [-172.8, -25.3, 668.6]];
+const AMMO: Vec3[] = [[-172.6, -25.3, 667.4], [-167.9, -25.6, 668.9], [-168.6, -25.3, 663.2], [-172.8, -25.3, 668.6]];
 /** Seconds of light after a pull that does not catch. */
 export const FLASH = 1.3;
 /** Where it stands when somebody pulls. */
 const FRONT: Vec3 = [-170.4, -25.4, 668.6];
 /** Metres from the engine: half way, and within reach. */
 const HALF = 16, REACH = 2.7;
+/** So far from the engine nobody of them runs after anybody. */
+const AFAR = 32;
 /** Each of them has a place in a half circle round the front door. The row leans, and so does the circle. */
 const place = (at: Vec3, k: number, r: number): Vec3 => { const a = 0.1 + k * 0.235; return [at[0] + Math.cos(a) * r, at[1], at[2] + Math.sin(a) * r]; };
 const up = (c: C) => c.players.filter((p) => p.health > 0);
@@ -42,8 +44,8 @@ function comes(c: C, n: number, from: Vec3) {
 /** He is there before anybody looks out of that door. */
 export function first(c: C) {
   const g = host(c);
-  // Whoever has kept the stairs has little left. It lies beside the front door, so that nobody has to look for it at the other end of the town.
-  if (mark(c, 'dark/ammo')) AMMO.slice(0, 1 + Math.ceil(c.players.length / 2)).forEach((spot) => c.act({ reward: 'ammo', at: spot }));
+  // Whoever has kept the stairs has little left. It lies beside the front door, on both sides of it, so that nobody has to look for it at the other end of the town.
+  if (mark(c, 'dark/ammo')) AMMO.slice(0, 2 + Math.ceil(c.players.length / 2)).forEach((spot) => c.act({ reward: 'ammo', at: spot }));
   if (c.counters['dark/first'] !== undefined || c.tick % 10) return;
   const from = [FAR_END, ...FROM].find(([x, y, z]) => hidden(g, x, y, z) && up(c).every((p) => flat(p.position, [x, 0, z]) > 24));
   if (from && mark(c, 'dark/first')) comes(c, 0, from);
@@ -90,6 +92,11 @@ export function dark(c: C, engine: Vec3, n: number, t: number) {
   counters['dark/work'] = work;
   const pulls = c.tick - (counters['dark/pulls'] ?? -99) < 8;
   const front = !close ? (loud ? 1 + crew : 0) : sent > ALL ? 1 + crew : 4 + 2 * crew;
+  // It is the light they have come for. Whoever has run after somebody out of the street turns round, and stands at the cord when he comes back.
+  if (c.tick % 10 === 0) for (const i of men(c)) if (!a.view.pose[i] && !a.stun[i] && !a.wind[i] && flat(at(c, i), engine) > AFAR && up(c).every((p) => flat(p.position, at(c, i)) > 3 || flat(p.position, engine) > AFAR + 12)) {
+    pose(g, i, 'patrol');
+    [a.steady[i], a.calm[i], a.rage[i]] = [4e9, 1, 0];
+  }
   // The nearest of them want whoever has his hands on the cord, or runs away from it, and the others stop round the engine and wait for their turn.
   const beside = (i: number) => up(c).filter((p) => flat(p.position, engine) < 34 && Math.abs(p.position[1] - a.view.y[i]) < 2).sort((p, q) => flat(p.position, at(c, i)) - flat(q.position, at(c, i)))[0];
   const calm = cast(c, DARK).filter((i) => !a.stun[i] && !a.vy[i]), far = new Map(calm.map((i) => { const p = beside(i); return [i, p ? flat(p.position, at(c, i)) : 99]; }));
