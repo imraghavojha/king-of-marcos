@@ -1,0 +1,186 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts moments all --draw
+
+
+01-quiet-hours
+plays along       saw it  corner 93%, front 72%, slab 75%, lot 89%, wing 80%, quiet 100%
+looks away        saw it  corner 65%, front 67%, slab 83%, lot 89%, wing 66%, quiet 72%
+stops             saw it  corner 93%, front 98%, slab 100%, lot 89%, wing 80%, quiet 100%
+runs back         saw it  corner 94%, front 69%, slab 74%, lot 52%, wing 80%, quiet 100%
+shoots elsewhere  saw it  corner 80%, front 57%, slab 100%, lot 53%, wing 75%, quiet 100%
+goes down         saw it  corner 91%, front 70%, slab 71%, lot 91%, wing 72%, quiet 100%
+stays behind      saw it  corner 100%, 2nd: corner 99%, front 71%, 2nd: front 98%, slab 90%, 2nd: slab 68%, lot 95%, 2nd: lot 81%, wing 80%, 2nd: wing 87%, quiet 100%, 2nd: quiet 100%
+
+02-toll-road
+plays along       saw it  groans 100%, gives 100%, trestle 100%, hangs 100%, abyss 100%, climb 100%, slips 100%, truck 100%, hand 100%, falls 53%, look 95%
+looks away        saw it  groans 100%, gives 100%, trestle 100%, hangs 100%, abyss 100%, climb 100%, slips 100%, truck 100%, hand 100%, falls 45%, look 73%
+stops             saw it  groans 100%, gives 100%, trestle 100%, hangs 100%, abyss 100%, climb 100%, slips 100%, truck 100%, hand 100%, falls 100%, look 100%
+runs back         saw it  groans 100%, gives 100%, trestle 100%, hangs 100%, abyss 100%, climb 100%, slips 100%, truck 100%, hand 100%, falls 56%, look 85%
+shoots elsewhere  saw it  groans 100%, gives 100%, trestle 100%, hangs 100%, abyss 100%, climb 100%, slips 100%, truck 100%, hand 100%, falls 71%, look 86%
+goes down         saw it  groans 100%, gives 100%, trestle 100%, hangs 100%, abyss 100%, climb 95%, slips 100%, truck 100%, hand 100%, falls 100%, look 100%
+stays behind      MISSED  
+  stays behind: 240 s of play from "out", and nobody got to "span", where it waits
+
+03-dine-in
+plays along       MISSED  seat 100%, count 99%, boy 100%, knock 72%, terms 31%, groan 100%, roof 100%, through 100%, down 100%, look back 96%
+  plays along: "terms" in sight for 31% of the 1.2 s, more than half is needed
+looks away        saw it  seat 100%, count 100%, boy 100%, knock 100%, terms 100%, groan 100%, roof 100%, through 100%, down 100%, look back 100%
+stops             saw it  seat 100%, count 100%, boy 100%, knock 100%, terms 100%, groan 100%, roof 100%, through 100%, down 100%, look back 100%
+runs back         MISSED  seat 100%, count 100%, boy 100%, knock 98%, terms 0%, groan 100%, roof 100%, through 100%, down 100%, look back 100%
+  runs back: "terms" in sight for 0% of the 1.2 s, more than half is needed
+shoots elsewhere  saw it  seat 100%, groan 100%, roof 100%, through 100%, down 100%, look back 100%
+goes down         saw it  seat 95%, count 100%, boy 100%, terms 100%, groan 100%, roof 100%, through 100%, down 63%, look back 100%
+stays behind      saw it  seat 100%, 2nd: seat 100%, count 100%, 2nd: count 100%, boy 100%, 2nd: boy 100%, knock 100%, 2nd: knock 100%, terms 100%, 2nd: terms 100%, groan 100%, 2nd: groan 100%, roof 100%, 2nd: roof 100%, through 100%, 2nd: through 100%, down 100%, 2nd: down 100%, look back 100%, 2nd: look back 100%
+
+04-new-year
+plays along       MISSED  midnight 88%, mast 100%, rows 94%, tips 23%, thousands 64%, tunnel 52%, look back 94%
+  plays along: "tips" in sight for 23% of the 5.3 s, more than half is needed
+looks away        MISSED  midnight 17%, mast 42%, rows 24%, tips 58%, thousands 47%, tunnel 48%, look back 63%
+  looks away: "midnight" in sight for 17% of the 3.2 s, more than half is needed
+  looks away: "mast" in sight for 42% of the 4.2 s, more than half is needed
+  looks away: "rows" in sight for 24% of the 3.1 s, more than half is needed
+  looks away: "thousands" in sight for 47% of the 5.0 s, more than half is needed
+  looks away: "tunnel" in sight for 48% of the 9.1 s, more than half is needed
+stops             MISSED  midnight 88%, mast 100%, rows 100%, tips 45%, thousands 69%, tunnel 49%, look back 100%
+  stops: "tips" in sight for 45% of the 5.3 s, more than half is needed
+  stops: "tunnel" in sight for 49% of the 9.1 s, more than half is needed
+runs back         MISSED  midnight 100%, mast 100%, rows 86%, tips 28%, thousands 27%, tunnel 27%, look back 77%   (refused to look at thousands, one each time is allowed)
+  runs back: "tips" in sight for 28% of the 5.3 s, more than half is needed
+  runs back: "tunnel" in sight for 27% of the 9.0 s, more than half is needed
+shoots elsewhere  MISSED  midnight 100%, mast 100%, rows 77%, tips 55%, thousands 19%, tunnel 21%, look back 97%   (refused to look at thousands, one each time is allowed)
+  shoots elsewhere: "tunnel" in sight for 21% of the 8.5 s, more than half is needed
+goes down         MISSED  midnight 1%, mast 0%, rows 66%, tips 36%, thousands 51%, tunnel 66%, look back 67%
+  goes down: after the fall in "midnight", "midnight" in sight for 1% of the 6.6 s, more than half is needed
+  goes down: after the fall in "midnight", "mast" in sight for 0% of the 4.2 s, more than half is needed
+  goes down: after the fall in "midnight", "tips" in sight for 36% of the 5.3 s, more than half is needed
+stays behind      MISSED  midnight 88%, 2nd: midnight 100%, mast 100%, 2nd: mast 24%, rows 100%, 2nd: rows 100%, tips 65%, 2nd: tips 59%, thousands 74%, 2nd: thousands 69%, tunnel 76%, 2nd: tunnel 49%, look back 77%, 2nd: look back 100%
+  stays behind, second player: "mast" in sight for 24% of the 4.2 s, more than half is needed
+  stays behind, second player: "tunnel" in sight for 49% of the 9.1 s, more than half is needed
+
+05-still-water
+plays along       saw it  listen 100%, gives 100%, slides 100%, flood 100%, out 100%, below 94%
+looks away        saw it  listen 65%, gives 68%, slides 67%, flood 100%, out 100%, below 70%
+stops             saw it  listen 100%, gives 100%, slides 100%, flood 100%, out 100%, below 91%
+runs back         saw it  listen 100%, gives 100%, slides 100%, flood 100%, out 100%, below 98%
+shoots elsewhere  saw it  listen 78%, gives 100%, slides 100%, flood 100%, out 100%, below 97%
+goes down         saw it  listen 100%, gives 100%, slides 100%, flood 100%, out 100%, below 95%
+stays behind      saw it  listen 100%, 2nd: listen 100%, gives 100%, 2nd: gives 100%, slides 100%, 2nd: slides 100%, flood 100%, 2nd: flood 100%, out 100%, 2nd: out 100%, below 93%, 2nd: below 97%
+
+06-home-court
+plays along       saw it  brake 100%, snaps 93%, drops 75%, runs 97%, shuts 100%, quiet 71%
+looks away        saw it  brake 72%, snaps 88%, drops 76%, runs 55%, shuts 100%, quiet 82%
+stops             saw it  brake 100%, snaps 97%, drops 91%, runs 61%, shuts 100%, quiet 100%
+runs back         saw it  brake 100%, snaps 91%, drops 66%, runs 48%, shuts 100%, quiet 97%   (refused to look at runs, one each time is allowed)
+shoots elsewhere  saw it  brake 83%, snaps 99%, drops 75%, runs 45%, shuts 97%, quiet 100%   (refused to look at runs, one each time is allowed)
+goes down         saw it  brake 95%, snaps 100%, drops 77%, runs 99%, shuts 100%, quiet 83%
+stays behind      saw it  brake 100%, 2nd: brake 100%, snaps 100%, 2nd: snaps 100%, drops 71%, 2nd: drops 91%, runs 95%, 2nd: runs 59%, shuts 100%, 2nd: shuts 100%, quiet 95%, 2nd: quiet 100%
+
+07-high-water
+plays along       saw it  pin 100%, gives 100%, run 100%, swept 98%, bridge 100%, lookback 100%
+looks away        saw it  pin 99%, gives 100%, run 100%, swept 86%, bridge 70%, lookback 70%
+stops             saw it  pin 100%, gives 100%, run 100%, swept 94%, bridge 97%, lookback 95%
+runs back         saw it  pin 100%, gives 100%, run 100%, swept 30%, bridge 96%, lookback 97%   (refused to look at swept, one each time is allowed)
+shoots elsewhere  saw it  pin 77%, gives 100%, run 58%, swept 97%, bridge 100%, lookback 100%
+goes down         saw it  pin 100%, gives 100%, run 100%, swept 95%, bridge 74%, lookback 100%
+stays behind      saw it  pin 100%, 2nd: pin 100%, gives 100%, 2nd: gives 100%, run 100%, 2nd: run 77%, swept 94%, 2nd: swept 92%, bridge 100%, 2nd: bridge 90%, lookback 100%, 2nd: lookback 100%
+
+08-command-performance, "death"
+plays along       MISSED  king 42%, first 100%, second 60%, fall 100%, cut 100%, rise 100%, theirs 100%
+  plays along: "king" in sight for 42% of the 6.0 s, more than half is needed
+looks away        saw it  king 54%, first 67%, second 76%, fall 86%, cut 87%, rise 71%, theirs 71%
+stops             saw it  king 83%, first 100%, second 100%, fall 100%, cut 100%, rise 100%, theirs 100%
+runs back         saw it  king 94%, first 100%, second 67%, fall 100%, cut 7%, rise 100%, theirs 100%   (refused to look at cut, one each time is allowed)
+shoots elsewhere  saw it  king 87%, first 100%, second 51%, fall 100%, cut 63%, rise 3%, theirs 100%
+goes down         saw it  king 59%, first 100%, second 73%, fall 100%, cut 100%, rise 100%, theirs 100%
+stays behind      saw it  king 100%, 2nd: king 100%, first 100%, 2nd: first 100%, second 52%, 2nd: second 100%, fall 100%, 2nd: fall 100%, cut 100%, 2nd: cut 100%, rise 100%, 2nd: rise 100%, theirs 100%, 2nd: theirs 100%
+
+08-command-performance, "fall"
+plays along       saw it  sparks 100%, mast 100%, trees 100%, castle 94%, grid 100%, look back 100%
+looks away        saw it  sparks 82%, mast 64%, trees 71%, castle 79%, grid 75%, look back 67%
+stops             saw it  sparks 100%, mast 100%, trees 100%, castle 92%, grid 100%, look back 100%
+runs back         saw it  sparks 83%, mast 100%, trees 11%, castle 92%, grid 100%, look back 100%   (refused to look at trees, one each time is allowed)
+shoots elsewhere  saw it  sparks 85%, mast 100%, trees 6%, castle 91%, grid 96%, look back 99%   (refused to look at trees, one each time is allowed)
+goes down         saw it  sparks 100%, mast 100%, trees 100%, castle 87%, grid 100%, look back 100%
+stays behind      saw it  sparks 100%, 2nd: sparks 100%, mast 100%, 2nd: mast 100%, trees 100%, 2nd: trees 100%, castle 89%, 2nd: castle 95%, grid 100%, 2nd: grid 100%, look back 100%, 2nd: look back 100%
+
+09-top-down
+plays along       saw it  splits 83%, slides 93%, hangs and falls 83%
+looks away        saw it  splits 79%, slides 82%, hangs and falls 71%
+stops             saw it  splits 100%, slides 93%, hangs and falls 81%
+runs back         saw it  splits 76%, slides 54%, hangs and falls 92%
+shoots elsewhere  MISSED  splits 84%, slides 100%, hangs and falls 18%
+  shoots elsewhere: "hangs and falls" in sight for 18% of the 16.4 s, more than half is needed
+goes down         MISSED  splits 87%, slides 64%, hangs and falls 63%
+  goes down: after the fall in "slides", "splits" in sight for 47% of the 11.3 s, more than half is needed, at best in 2 tries
+stays behind      saw it  splits 87%, 2nd: splits 100%, slides 95%, 2nd: slides 90%, hangs and falls 72%, 2nd: hangs and falls 86%
+
+10-epiphany
+plays along       saw it  light 100%, whistle 100%, falls 100%, bridge 100%, sinks 100%, planks 100%, down 99%
+looks away        MISSED  light 100%, whistle 100%, falls 44%, bridge 76%, sinks 100%, planks 100%, down 99%
+  looks away: "falls" in sight for 44% of the 3.8 s, more than half is needed
+stops             saw it  light 100%, whistle 100%, falls 100%, bridge 99%, sinks 100%, planks 100%, down 100%
+runs back         saw it  light 100%, whistle 100%, falls 90%, bridge 85%, sinks 100%, planks 100%, down 100%
+shoots elsewhere  saw it  light 54%, whistle 100%, falls 61%, bridge 93%, sinks 100%, planks 100%, down 98%
+goes down         saw it  light 100%, whistle 100%, falls 100%, bridge 100%, sinks 100%, planks 100%, down 98%
+stays behind      saw it  light 100%, 2nd: light 100%, whistle 100%, 2nd: whistle 100%, falls 100%, 2nd: falls 100%, bridge 100%, 2nd: bridge 100%, sinks 100%, 2nd: sinks 100%, planks 100%, 2nd: planks 100%, down 98%, 2nd: down 97%
+
+12-quiet-floor
+plays along       MISSED  nods 100%, line 100%, beam 100%, spark 100%, far 97%, banner 100%, slide 90%, smoke 100%, rows 100%, cane 16%, sheet 36%, bell 62%, pages 5%
+  plays along: "cane" in sight for 16% of the 14.0 s, more than half is needed
+  plays along: "sheet" in sight for 36% of the 6.6 s, more than half is needed
+  plays along: "pages" in sight for 5% of the 9.0 s, more than half is needed
+looks away        MISSED  nods 46%, line 77%, beam 90%, spark 94%, far 49%, banner 80%, slide 58%, smoke 60%, rows 55%, cane 79%, sheet 71%, bell 53%, pages 77%
+  looks away: "nods" in sight for 46% of the 4.2 s, more than half is needed
+  looks away: "far" in sight for 49% of the 5.0 s, more than half is needed
+stops             saw it  nods 100%, line 100%, beam 100%, spark 94%, far 92%, banner 100%, slide 61%, smoke 100%, rows 100%, cane 87%, sheet 86%, bell 82%, pages 100%
+runs back         saw it  nods 100%, line 100%, beam 100%, spark 99%, far 92%, banner 100%, slide 90%, smoke 25%, rows 100%, cane 96%, sheet 98%, bell 84%, pages 100%   (refused to look at smoke, one each time is allowed)
+shoots elsewhere  saw it  nods 70%, line 88%, beam 100%, spark 100%, far 97%, banner 100%, slide 90%, smoke 64%, rows 100%, cane 93%, sheet 93%, bell 84%, pages 100%
+goes down         MISSED  nods 100%, line 100%, beam 100%, spark 100%, far 97%, banner 100%, slide 43%, smoke 100%, rows 100%, cane 94%, sheet 78%, bell 79%, pages 100%
+  goes down: after the fall in "nods", "slide" in sight for 43% of the 7.0 s, more than half is needed
+stays behind      saw it  nods 100%, 2nd: nods 100%, line 100%, 2nd: line 100%, beam 100%, 2nd: beam 100%, spark 100%, 2nd: spark 92%, far 75%, 2nd: far 100%, banner 100%, 2nd: banner 100%, slide 95%, 2nd: slide 63%, smoke 100%, 2nd: smoke 100%, rows 100%, 2nd: rows 100%, cane 100%, 2nd: cane 91%, sheet 78%, 2nd: sheet 86%, bell 82%, 2nd: bell 81%, pages 100%, 2nd: pages 100%
+
+13-bus-loop
+plays along       MISSED  street 0%, comes 100%, rams 100%, across 91%, taut 100%, tips 100%, falls 100%, look back 100%
+  plays along: "street" in sight for 0% of the 4.2 s, more than half is needed
+looks away        MISSED  street 0%, comes 72%, rams 47%, across 75%, taut 100%, tips 85%, falls 69%, look back 62%
+  looks away: "street" in sight for 0% of the 4.2 s, more than half is needed
+  looks away: "rams" in sight for 47% of the 4.6 s, more than half is needed
+stops             MISSED  street 0%, comes 100%, rams 100%, across 69%, taut 100%, tips 100%, falls 70%, look back 100%
+  stops: "street" in sight for 0% of the 4.2 s, more than half is needed
+runs back         MISSED  street 0%, comes 100%, rams 100%, across 71%, taut 19%, tips 0%, falls 19%, look back 100%   (refused to look at taut, one each time is allowed)
+  runs back: "street" in sight for 0% of the 4.2 s, more than half is needed
+  runs back: "tips" in sight for 0% of the 3.4 s, more than half is needed
+  runs back: "falls" in sight for 19% of the 5.2 s, more than half is needed
+shoots elsewhere  MISSED  street 0%, comes 100%, rams 100%, across 59%, taut 100%, tips 37%, falls 24%, look back 100%   (refused to look at tips, one each time is allowed)
+  shoots elsewhere: "street" in sight for 0% of the 4.2 s, more than half is needed
+  shoots elsewhere: "falls" in sight for 24% of the 5.2 s, more than half is needed
+goes down         MISSED  street 0%, comes 100%, rams 100%, across 83%, taut 100%, tips 100%, falls 0%, look back 98%
+  goes down: after the fall in "street", "street" in sight for 0% of the 4.2 s, more than half is needed
+  goes down: after the fall in "street", "falls" in sight for 0% of the 5.2 s, more than half is needed
+stays behind      MISSED  street 0%, 2nd: street 0%, comes 100%, 2nd: comes 100%, rams 100%, 2nd: rams 100%, across 64%, 2nd: across 100%, taut 100%, 2nd: taut 100%, tips 100%, 2nd: tips 100%, falls 100%, 2nd: falls 100%, look back 100%, 2nd: look back 100%
+  stays behind: "street" in sight for 0% of the 4.2 s, more than half is needed
+  stays behind, second player: "street" in sight for 0% of the 4.2 s, more than half is needed
+
+14-office-hours
+plays along       saw it  hook 92%, out 100%, round 100%, rope 100%, street 76%, in 98%, quiet 100%
+looks away        MISSED  hook 81%, out 49%, round 46%, rope 100%, street 58%, in 60%, quiet 79%
+  looks away: "out" in sight for 49% of the 4.6 s, more than half is needed
+  looks away: "round" in sight for 46% of the 4.4 s, more than half is needed
+stops             MISSED  hook 3%, out 100%, round 100%, rope 100%, street 73%, in 97%, quiet 95%
+  stops: "hook" in sight for 3% of the 13.0 s, more than half is needed
+runs back         MISSED  hook 64%, out 100%, round 98%, rope 31%, street 1%, in 51%, quiet 100%   (refused to look at rope, one each time is allowed)
+  runs back: "street" in sight for 1% of the 6.4 s, more than half is needed
+shoots elsewhere  saw it  hook 95%, out 100%, round 98%, rope 100%, street 27%, in 73%, quiet 100%   (refused to look at street, one each time is allowed)
+goes down         MISSED  hook 59%, out 100%, round 100%, rope 100%, street 77%, in 97%, quiet 36%
+  goes down: after the fall in "hook", "quiet" in sight for 36% of the 6.0 s, more than half is needed
+stays behind      saw it  hook 100%, 2nd: hook 100%, out 100%, 2nd: out 100%, round 99%, 2nd: round 100%, rope 100%, 2nd: rope 100%, street 77%, 2nd: street 88%, in 95%, 2nd: in 100%, quiet 100%, 2nd: quiet 100%
+
+15-open-gym
+plays along       saw it  saddles 100%, go 77%, corner 86%, wall 94%, pool 65%, sun 85%, grass 89%, free 100%
+looks away        saw it  saddles 82%, go 80%, corner 86%, wall 94%, pool 65%, sun 85%, grass 89%, free 100%
+stops             saw it  saddles 100%, go 80%, corner 86%, wall 94%, pool 65%, sun 85%, grass 89%, free 100%
+runs back         saw it  saddles 100%, go 80%, corner 84%, wall 94%, pool 76%, sun 82%, grass 86%, free 100%
+shoots elsewhere  saw it  saddles 59%, go 80%, corner 86%, wall 94%, pool 65%, sun 90%, grass 89%, free 100%
+goes down         saw it  saddles 100%, go 85%, corner 86%, wall 94%, pool 65%, sun 94%, grass 88%, free 100%
+stays behind      saw it  saddles 100%, 2nd: saddles 100%, go 93%, 2nd: go 92%, corner 86%, 2nd: corner 79%, wall 94%, 2nd: wall 74%, pool 65%, 2nd: pool 53%, sun 85%, 2nd: sun 69%, grass 88%, 2nd: grass 76%, free 100%, 2nd: free 99%
