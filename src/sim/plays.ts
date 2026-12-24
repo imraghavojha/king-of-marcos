@@ -6,7 +6,8 @@ import { start as onLine } from '../shared/stunts.ts';
 import { inside } from './region.ts';
 import { anim as A, counter } from './state.ts';
 import { hurt, wound } from './combat.ts';
-import { fit } from '../shared/stride.ts';
+import { fit, jolt } from '../shared/stride.ts';
+import { gather } from './legs.ts';
 
 // What happens in a step of a big moment when nothing collapses: somebody is right behind you, they search a metre away,
 // you hold a door, they carry you off, a ring of men closes, you have a friend across your shoulders.
@@ -52,7 +53,7 @@ function lead(g: Game, play: PlayState, i: number, to: Vec3, pace: number, anim?
     play.men[i] = [b.x[i], b.y[i], b.z[i]];
     return 0;
   }
-  const dx = to[0] - from[0], dz = to[2] - from[2], d = Math.hypot(dx, dz), step = Math.min(d, fit(pace) / 30);
+  const dx = to[0] - from[0], dz = to[2] - from[2], d = Math.hypot(dx, dz), step = Math.min(d, gather(g, i, dx, dz, pace) / 30);
   if (d > 0.01) {
     const x = from[0] + (dx / d) * step, z = from[2] + (dz / d) * step, floor = w.groundHeight(x, z, Math.max(from[1], to[1]) + 0.7);
     from[0] = x;
@@ -118,8 +119,8 @@ function chase(g: Game, play: PlayState, def: Extract<Play, { kind: 'chase' }>, 
     const d = flat(first, prey.position) || 1;
     hurt(g, prey, 26, first);
     // The blow throws him forwards, not down.
-    prey.velocity[0] += ((prey.position[0] - first[0]) / d) * 5;
-    prey.velocity[2] += ((prey.position[2] - first[2]) / d) * 5;
+    prey.velocity[0] += ((prey.position[0] - first[0]) / d) * jolt(5);
+    prey.velocity[2] += ((prey.position[2] - first[2]) / d) * jolt(5);
     say(g, 'blow', first);
     counter(g.s, 'play/blow');
   }
@@ -270,8 +271,8 @@ function ring(g: Game, play: PlayState, def: Extract<Play, { kind: 'ring' }>, cr
     }
     if (d < r - 0.85 || d > r + 4 || play.t < (play.last[p.id] ?? 0)) continue;
     play.last[p.id] = play.t + 24;
-    p.velocity[0] = (-dx / d) * 5.2;
-    p.velocity[2] = (-dz / d) * 5.2;
+    p.velocity[0] = (-dx / d) * jolt(5.2);
+    p.velocity[2] = (-dz / d) * jolt(5.2);
     hurt(g, p, 4, [p.position[0] + dx / d, p.position[1] + 1, p.position[2] + dz / d]);
     say(g, 'shoved', p.position);
   }

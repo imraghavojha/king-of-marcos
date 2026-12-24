@@ -35,6 +35,8 @@ import { wallTick } from './walls.ts';
 import { campOf, frontTick, holdBack, inFront, leanOf, Mood, narrow } from './front.ts';
 import { breakIn, flank as wayRound, waysTick } from './ways.ts';
 import { fit } from '../shared/stride.ts';
+import { gait } from '../shared/gait.ts';
+import { carryOn, face, keep, legs, nearing, went } from './legs.ts';
 
 // HP, pace, reach, telegraph ticks and damage. A new wire id must specify all five.
 const profiles: Record<(typeof UNITS)[number], [number, number, number, number, number]> = {
@@ -84,12 +86,15 @@ function rideOn(g: Game, i: number) {
   if (!to || !to.pace) return;
   const dx = to.x - b.x[i],
     dz = to.z - b.z[i],
-    d = Math.hypot(dx, dz),
-    k = Math.min(1, (fit(Math.min(9.5, to.pace)) * dt) / Math.max(0.01, d)),
+    d = Math.max(0.01, Math.hypot(dx, dz)),
+    fast = fit(Math.min(9.5, to.pace));
+  legs(g, i, (dx / d) * fast, (dz / d) * fast);
+  const k = Math.min(1, (Math.hypot(went.x, went.z) * dt) / d),
     X = b.x[i] + dx * k,
     Z = b.z[i] + dz * k,
     Y = g.world.groundHeight(X, Z, b.y[i] + 0.4);
   if (Math.abs(Y - b.y[i]) > 0.42 || g.world.blocked(X, Y, Z, 0.42, 2.3)) return;
+  keep(g, i, (X - b.x[i]) / dt, (Z - b.z[i]) / dt);
   b.x[i] = X;
   b.y[i] = Y;
   b.z[i] = Z;
@@ -663,6 +668,7 @@ export function armyTick(g: Game) {
     if (watching) a.wind[i] = 0;
     if (a.wind[i]) {
       if (u === U.cavalry && a.band[i]) rideOn(g, i);
+      else if (!e) carryOn(g, i, q, u === U.cavalry ? 2 : 1.05);
       // Behind a player's back he cries out first, and only then draws back his arm.
       const crying = !ranged && a.wind[i] > prep;
       if (a.wind[i] === prep && a.windup[i] > prep) b.anim[i] = u === U.spearman ? A.thrust : A.attackHigh;
@@ -1150,14 +1156,33 @@ export function armyTick(g: Game) {
       b.anim[i] = A.brace;
       continue;
     }
-    const length = Math.max(0.05, Math.sqrt(dx * dx + dz * dz)),
-      gone = p.vehicle !== null && u === U.cavalry ? pace : fit(pace);
+    const length = Math.max(0.05, Math.sqrt(dx * dx + dz * dz));
+    // Beside a car a horse gives what it has. Beside somebody on foot everything is measured by him.
+    let gone = p.vehicle !== null && u === U.cavalry ? pace : fit(pace);
+    if (gait.on && gone && !e && !a.detour[i]) {
+      // He slows down before he is there: at a spot of his own, or within arm's reach of somebody who may be running from him.
+      if (place || own || lined || sheltering || hiding || waiting || (mood >= 0 && mood !== Mood.come)) gone = nearing(g, i, gone, length);
+      else if (!ranged && !panic && d < 12) gone = Math.min(gone, Math.max(0, ((q[0] - x) * p.velocity[0] + (q[2] - z) * p.velocity[2]) / Math.max(0.1, d)) + nearing(g, i, gone, d - r * 0.79) + 0.4);
+    }
     c.avoid(a, i, x, z, place || (own && b.flags[i] >> 5 === 6) ? 0.72 : mood >= 0 ? 1.35 : 0.86);
     // At a jammed corner an adjacent rank can cancel every step of a
     // detour. Give the turning actor priority until it clears the corner.
     const avoid = a.detour[i] && a.jam[i] > 15 ? 0.15 : 1;
-    const vx = anchored && !a.detour[i] ? 0 : (dx * gone) / length + avoid * Math.max(-3, Math.min(3, c.dx * 5));
-    const vz = anchored && !a.detour[i] ? 0 : (dz * gone) / length + avoid * Math.max(-3, Math.min(3, c.dz * 5));
+    if (e) {
+      went.x = (dx * gone) / length;
+      went.z = (dz * gone) / length;
+    } else if (anchored && !a.detour[i]) went.x = went.z = 0;
+    else legs(g, i, (dx * gone) / length, (dz * gone) / length);
+    // Only his legs have weight. Making room for others happens at once, or a ring of men would swing itself apart.
+    const push = anchored && !a.detour[i] ? 0 : avoid,
+      legX = went.x,
+      legZ = went.z,
+      vx = legX + push * Math.max(-3, Math.min(3, c.dx * 5)),
+      vz = legZ + push * Math.max(-3, Math.min(3, c.dz * 5));
+    const was = b.yaw[i],
+      // Whoever runs looks where his legs take him, round the bend as well.
+      runs = gait.on && !e && legX * legX + legZ * legZ > 5,
+      onward = runs ? Math.atan2(-legX - (dx * gone) / length, -legZ - (dz * gone) / length) : Math.atan2(-dx, -dz);
     let X = x + vx * dt,
       Z = z + vz * dt;
     if (a.wary[i]) {
@@ -1171,10 +1196,11 @@ export function armyTick(g: Game) {
         ? facing
         : a.slotYaw[i]
       : pace && !waiting && (mood < 0 || (mood === Mood.come && pace > 2)) && !(sheltering && dx * dx + dz * dz < 12)
-        ? Math.atan2(-dx, -dz)
+        ? onward
         : facing;
     if (place) b.yaw[i] = place.yaw ?? facing;
-    else if (own) b.yaw[i] = own.yaw ?? Math.atan2(-dx, -dz);
+    else if (own) b.yaw[i] = own.yaw ?? onward;
+    b.yaw[i] = face(g, i, was, b.yaw[i]);
     b.anim[i] = panic
       ? A.flee
       : e
@@ -1279,7 +1305,10 @@ export function armyTick(g: Game) {
         X = slid[0];
         Z = slid[1];
         floor = slid[2];
-      } else continue;
+      } else {
+        keep(g, i, 0, 0);
+        continue;
+      }
     } else a.jam[i] = 0;
     // A successful wall slide is travel, not an obstructed tick.
     if (a.jam[i] && (X - x) ** 2 + (Z - z) ** 2 > 0.0009) a.jam[i] = 0;
@@ -1316,6 +1345,14 @@ export function armyTick(g: Game) {
           }
         }
       }
+    }
+    if (!e) {
+      // What a wall has taken of his way is gone from his run as well.
+      const gx = (X - x) / dt,
+        gz = (Z - z) / dt,
+        had = vx * vx + vz * vz,
+        kept = had > 0.01 ? Math.max(0, Math.min(1, (gx * vx + gz * vz) / had)) : 1;
+      keep(g, i, legX * kept, legZ * kept, a.coast[i]);
     }
   }
   unstack(g);

@@ -5,6 +5,7 @@ import { standoff } from './space.ts';
 import { hurt } from './combat.ts';
 import { herdBodies } from './herd.ts';
 import { mayControl, reach, spared } from './control.ts';
+import { jolt } from '../shared/stride.ts';
 
 // Being surrounded is frightening because of what the others do, not because
 // of how fast health disappears. A few men strike. The rest close the ring, take
@@ -67,6 +68,8 @@ export function spare(g: Game, p: PlayerState, amount: number) {
 export function knock(p: PlayerState, dx: number, dz: number, speed: number, lift = 0) {
   if (p.vehicle !== null || p.health <= 0) return;
   const d = Math.max(0.01, Math.hypot(dx, dz));
+  // In the air he flies as he always did.
+  if (!lift) speed = jolt(speed);
   p.velocity[0] += (dx / d) * speed;
   p.velocity[2] += (dz / d) * speed;
   if (lift && !p.swimming) p.velocity[1] = Math.max(p.velocity[1], lift);
