@@ -5,10 +5,11 @@ import { Game } from '../../src/sim/index.ts';
 import { startAt } from '../../src/lab/adapter.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { common } from '../../src/client/stage/common.ts';
+import { heroId } from '../../src/shared/city-load.ts';
 import { roles } from '../../src/client/stage/people.ts';
 import { firstDay as score } from '../../src/client/stage/missions/16-first-day.ts';
 import { Timeline } from '../../src/client/stage/score.ts';
-import { BENCH, BESIDE, BOARD, BREAD, CHAIR, COUNTER, DESK, FOUND, FREE, GAME, goesOn, HINT, IDS, LEADS, LOOKOUT, PHONES, PUPILS, ROUND, TABLE, TEACHER, type Id } from '../../content/missions/16-first-day/life.ts';
+import { BENCH, BESIDE, BOARD, BREAD, CHAIR, COUNTER, DESK, DOORS, FOUND, FREE, GAME, goesOn, HINT, IDS, LEADS, LOOKOUT, PHONES, PUPILS, ROUND, TABLE, TEACHER, type Id } from '../../content/missions/16-first-day/life.ts';
 import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 
 // Life in the last mission, on its real ground. For each of the ten: it goes on alone, and each way of meeting it comes to an end.
@@ -213,6 +214,20 @@ test('life: at the wall the siege does not end it, and nothing can be used where
   startAt(g, 'hill');
   run(g, 1);
   for (const id of IDS) assert.ok(!offered(g, id), id);
+});
+test('life: whoever took up arms on the Quad does not follow up the hill', built, () => {
+  const g = start('quad');
+  run(g, 1, { at: HAND.lesson });
+  shoot(g, HAND.lesson);
+  assert.equal(awake(g, 'lesson'), 4);
+  startAt(g, 'hill');
+  run(g, 14, { at: [-106, -4, 6] });
+  for (const id of ['english', 'relief', 'lesson', 'chess'] as Id[]) assert.equal(men(g, id).length, 0, id);
+});
+test('life: the two doors that stand open are doors, and of Derrick', built, () => {
+  const g = start('quad'), base = g.world.panelBase(DOORS.collapse)!;
+  assert.equal(heroId(g.cityIndex!, 'quad-derrick'), DOORS.collapse, 'the house has another number now: DOORS in life.ts');
+  for (const k of DOORS.panels) { assert.equal(g.world.boxes[base + k].panel.kind, 'door'); assert.ok(!(g.world.hp[base + k] > 0)); }
 });
 test('life: never more than two in sight of each other', built, () => {
   const g = start('quad'), w = g.world, eye: Record<Id, Vec3> = { shirts: BOARD, laces: BENCH, english: CHAIR, relief: TABLE, lesson: TEACHER, chess: GAME, receipts: COUNTER, birds: LOOKOUT, dog: BESIDE[0], phones: FOUND };

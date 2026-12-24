@@ -48,10 +48,12 @@ const men: [Id, Parameters<typeof one>[1], Vec3, Vec3][] = [
   ['lesson', 'levy', TEACHER, PUPILS[1]], ['lesson', 'levy', PUPILS[0], SLATE], ['lesson', 'spearman', PUPILS[1], SLATE], ['lesson', 'penitent', PUPILS[2], SLATE], ['lesson', 'levy', PUPILS[3], SLATE],
   ['chess', 'crossbowman', POST, GAME], ['receipts', 'levy', CLERK, COUNTER], ['birds', 'penitent', LOOKOUT, BREAD], ['dog', 'dog', BESIDE[0], BESIDE[1]],
 ];
+/** The number of the house is that of this build. The test says so when it changes. Those of its panels are kept, see quad-derrick/places.test.ts. */
+export const DOORS = { collapse: 82, panels: [126, 903] };
 export const lifeSetup: Action[] = [
   ...men.map(([id, unit, at, to]) => one(group(id), unit, at, Math.atan2(at[0] - to[0], at[2] - to[2]))),
   // Derrick is a school this evening: its south door and its east door stand open.
-  { collapse: 82, panels: [126, 903] },
+  DOORS,
   ...IDS.filter((id) => !goesOn(id, 'wall')).map((id): Action => ({ setProp: group(id), active: false })),
 ];
 const tools: Record<Id, [at: Vec3, radius: number, work?: number]> = {
@@ -290,10 +292,24 @@ function phones(c: C) {
 }
 
 const parts: Record<Id, (c: C) => void> = { shirts, laces, english, relief, lesson, chess, receipts, birds, dog, phones };
+/** Their stockade is down. Whoever is still about on the Quad goes home, and whoever took up arms runs. Nobody follows anybody up the hill. */
+function home(c: C, id: Id) {
+  if (c.tick % 10 || !goesOn(id, 'quad')) return;
+  const g = host(c), { hp, view: v } = g.s.army;
+  for (const i of slots(c, group(id))) {
+    if (hp[i] <= 0) continue;
+    if (up(c).every((p) => flat(p.position, [v.x[i], 0, v.z[i]]) > 45)) c.retire(v.id[i]);
+    else if (!v.pose[i]) pose(g, i, 'flee');
+  }
+}
 /** One call in every act. What does not go on in this one can not be used either. */
 export function life(c: C) {
   for (const id of IDS) {
     if (goesOn(id, c.id) && !c.big) parts[id](c);
-    else { on(c, group(id), false); if (id === 'lesson') on(c, 'life/lesson/2', false); }
+    else {
+      on(c, group(id), false);
+      if (id === 'lesson') on(c, 'life/lesson/2', false);
+      if (c.id !== 'wall') home(c, id);
+    }
   }
 }
