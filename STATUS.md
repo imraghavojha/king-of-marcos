@@ -1,4 +1,24 @@
 state: ready
+DRUM, MISSION 7, OLD AGAINST NEW GROUND: THE GROUND STAYS, by the lead's rule. All 20 games ended, and the median is 103.0 s on both sides (limit: a quarter slower).
+Only the act `drum`, begun in the act itself at 458,-41,45, ordinary player (the control's `seeker`), at most 600 s. New: 352bcf3e. Old: 8f79dc73 with the pack of its own inputs.json. Between the two only the pack differs.
+
+| seed | s in `drum`, old | new | ended |
+|---|---|---|---|
+| 1 | 165.2 | 168.1 | both |
+| 2 | 110.0 | 110.0 | both |
+| 3 | 107.3 | 107.3 | both |
+| 4 | 86.8 | 86.8 | both |
+| 5 | 98.7 | 98.7 | both |
+| 6 | 87.4 | 87.4 | both |
+| 7 | 89.0 | 88.2 | both |
+| 8 | 256.4 | 166.5 | both |
+| 9 | 206.5 | 206.6 | both |
+| 10 | 66.5 | 66.5 | both |
+
+Median 103.0 old, 103.0 new; mean 127 old, 119 new. The new ground is slower in 2 of 10 pairs (by 2.9 s and 0.1 s), quicker in 2, the same in 6. So step 2 falls away and there is no drum-places.txt.
+The 284 s of the control in `drum` in the whole mission were one game with one seed; the old ground has such a slow one too (seed 8, 256 s).
+This is about `drum` only. Not known yet: whether the control finishes the whole of mission 7 on the new ground (not after 900 s with seed 1, 676 s on the old). The full run with 25 minutes goes on.
+
 step: THE GROUND, 352bcf3e, interim, CORRECTED. MISSION 1: the ground under it is the same as before to the centimetre (575,148 places compared, 0 differ); all 43 games: all finished except 5 of 7 `moment` games, which miss parts of the car chase in `run` (`quiet`, `wing`, `front`, `corner`, about 3580,-32,-340). The same 5 miss the same parts on the OLD ground (68b1e00a), so that is the newer player or the code since de81cabf, not the ground. MISSION 7: my line `says nothing about it` was wrong. Only 28 of 132,951 places differ, by up to 0.65 m, none newly blocked, but the games go other ways: the control is through after 676 s on de81cabf and on 68b1e00a with the old ground, and not after 900 s here (284 s instead of 53 s in `drum`, about 475,-43,99). Chance or ground: being played with more seeds; the full run is playing. NOT YET PLAYED AND MOST CHANGED: along the ways of the de81cabf games the new ground lies under MISSIONS 12 (71 places, 25 newly blocked, about -480,60), 13 (162, 62 newly blocked, about -480,40 and -500,40) and 16 (47, 7 newly blocked, about -140,0 and -380,40). | the tests on 68b1e00a (branch trial): the bare list is in `tests-68b1e00a.txt`, 16 red, 8 old, 8 new; the reasons follow. The buildings below are unchanged since 6c2f55b
 ## Take over
 `tools/city/heroes/quad-comal/`: rooms on all three floors, the mirrors, the cave, new ground cuts under the house, blinds, `clear`. White brick as before.
