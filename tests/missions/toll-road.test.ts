@@ -6,7 +6,9 @@ import { problems } from '../../src/sim/population.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { seeker } from '../../tools/lab/players.ts';
 import { led } from '../../src/lab/adapter.ts';
-import { deck, GATE, HOOK, wreckAt } from '../../content/missions/02-toll-road/places.ts';
+import { poses } from '../../src/sim/roles.ts';
+import { scenes, towelsAt, type Id } from '../../content/missions/02-toll-road/life.ts';
+import { deck, GATE, HOOK, ladders, wreckAt } from '../../content/missions/02-toll-road/places.ts';
 import { course, LIP, rampAt, SITES, SPAN, TOP, Z } from '../../content/missions/02-toll-road/flyover.ts';
 import { open } from '../../content/missions/02-toll-road/road.ts';
 import { loadOf, stacks, type Load } from '../../content/missions/02-toll-road/load.ts';
@@ -472,4 +474,135 @@ test('from the broken edge to the motel, and the mission ends', () => {
   assert.equal(heard(events, 'complete'), 1, `still in ${act(g)}`);
   assert.equal(heard(events, 'film/tray'), 1);
   assert.ok(c.used('bar') || c.counters.freed !== undefined, 'the people were let out');
+});
+
+// ---- Life in the places we have: ten small things, see life.ts. They run without a player, and each way of meeting one ends.
+/** One player at a place in the right act. What is loud at the start of an act is over by then. */
+function visit(s: (typeof scenes)[Id], at: Vec3, seconds = 0.1) {
+  // `start(1, 'strip')` stands in the dining room, and there that act is over.
+  const g = start(1);
+  if (s.acts[0] !== 'line') g.runtime.act({ goto: s.acts[0] });
+  // Nobody appears in plain view, so he comes from far away. The gate falls at the start of `out`, and that is loud.
+  if (s.acts[0] === 'out') { stand(g, [2690, -32.1, -404]); hold(g, 8); }
+  if (s.acts[0] === 'strip') { stand(g, [2500, -31, -409]); hold(g, 3); }
+  stand(g, at); hold(g, seconds);
+  return g;
+}
+const place = (s: (typeof scenes)[Id], far: number): Vec3 => [s.tool[0], s.tool[1], s.tool[2] - far];
+const told = (g: Game, id: Id, what: string) => g.s.counters[`life/${id}/${what}`] !== undefined;
+/** His people: the index of each, and whether he is alive. */
+const people = (g: Game, id: Id) => { const a = g.s.army; return [...Array(a.view.count).keys()].filter((i) => a.hp[i] > 0 && (a.groups[a.group[i]] ?? '').startsWith('life/' + id)); };
+const list = Object.values(scenes);
+const FLEES = poses.indexOf('flee');
+const shoot = (g: Game) => { for (let i = 0; i < 12; i++) hold(g, 0.1, i % 2 ? 0 : Button.fire); };
+
+test('life: it goes on without anybody, and starts again', () => {
+  const g = start(1), v = g.s.army.view, did = new Map<Id, Set<number>>(), first = new Map(list.map((s) => [s.id, people(g, s.id).length]));
+  stand(g, [2737, -27.7, -630]);
+  const events: SimEvent[] = [];
+  for (const id of ['line', 'strip', 'out'] as const) {
+    if (id !== 'line') g.runtime.act({ goto: id });
+    for (let i = 0; i < 62 * 5; i++) {
+      stand(g, id === 'line' ? deck(0, 75, -25.9) : id === 'strip' ? [2420, -29.6, -400] : [2672, -32, -404]);
+      events.push(...hold(g, 0.2));
+      if (act(g) !== id) g.runtime.act({ goto: id });
+      for (const s of list) if (s.acts.includes(id)) for (const k of people(g, s.id)) did.set(s.id, (did.get(s.id) ?? new Set()).add(v.anim[k]));
+    }
+  }
+  for (const s of list) {
+    if (!s.men.length) continue;
+    assert.equal(first.get(s.id), s.men.length, s.id + ': everybody is there');
+    assert.ok((did.get(s.id)?.size ?? 0) >= 3, `${s.id}: they did only ${did.get(s.id)?.size} different things`);
+    assert.ok(!told(g, s.id, 'spoiled') && !told(g, s.id, 'used'), s.id + ' ended by itself');
+  }
+  assert.ok(heard(events, 'life/kettle/whistles') >= 1, 'the kettle boils');
+  // Hers and the one on the roof are drawn from the tick alone.
+  const doors = new Set(Array.from({ length: 60 }, (_, i) => towelsAt(i).door));
+  assert.equal(doors.size, 4);
+});
+for (const s of list) test(`life: ${s.id}, passed by, used and spoiled`, () => {
+  // Somebody stands there and watches for more than one look up. Nothing is lost by it.
+  const near = place(s, s.id === 'receipt' ? 1.8 : 3), g = visit(s, near, 0.1), before = people(g, s.id).length;
+  for (let i = 0; i < 100; i++) { stand(g, near); hold(g, 0.2); }
+  assert.ok(!told(g, s.id, 'spoiled'), 'watching ended it');
+  assert.equal(people(g, s.id).length, before);
+
+  // The hand on it.
+  const u = visit(s, place(s, 0.9)), events: SimEvent[] = [];
+  for (let i = 0; i < 20 && !told(u, s.id, 'used'); i++) events.push(...hold(u, 0.2, Button.use));
+  assert.ok(told(u, s.id, 'used'), 'cannot be used');
+  assert.equal(heard(events, `life/${s.id}/used`), 1);
+  if (s.after !== undefined) { hold(u, s.after + 1); const men = people(u, s.id).filter((i) => s.id !== 'window' || u.s.army.groups[u.s.army.group[i]] === 'life/window'); assert.ok(men.every((i) => u.s.army.view.pose[i] === FLEES), 'they are still there'); }
+
+  // A shot beside it.
+  const q = visit(s, place(s, s.id === 'kettle' || s.id === 'wedding' ? 2.5 : 5)); shoot(q);
+  if (s.id === 'roof') assert.ok(q.s.counters['life/roof/ducks'] !== undefined, 'he does not duck');
+  else {
+    assert.ok(told(q, s.id, 'spoiled'), 'a shot changes nothing');
+    hold(q, 8);
+    assert.ok(people(q, s.id).every((i) => (s.then === 'join' ? !q.s.army.view.pose[i] : q.s.army.view.pose[i] === FLEES)), `somebody neither ${s.then}s nor left`);
+    assert.equal(q.s.props.find((p) => p.id === 'life/' + s.id)!.active, false);
+  }
+});
+test('life: a receipt keeps the men at the scale quiet, until a shot falls', () => {
+  const g = visit(scenes.receipt, place(scenes.receipt, 0.9));
+  hold(g, 3, Button.use);
+  const a = g.s.army, there = () => [...Array(a.view.count).keys()].filter((i) => a.groups[a.group[i]] === 'clerk');
+  // They may come after it is used, and have to know about it all the same.
+  for (let i = 0; i < 60 && !there().length; i++) { stand(g, [2500, -31, -409]); hold(g, 0.2); }
+  const clerk = there();
+  assert.ok(clerk.length >= 4);
+  stand(g, [2394.5, -28.6, -374]); hold(g, 6);
+  assert.ok(clerk.every((i) => a.view.pose[i]), 'somebody has stood up although it is paid');
+  shoot(g); hold(g, 6);
+  assert.ok(clerk.some((i) => !a.view.pose[i]), 'a shot does not wake them');
+});
+test('life: the light on the roof sends the riders away, and the keys call the others to the car', () => {
+  const g = visit(scenes.roof, place(scenes.roof, 0.9)), a = g.s.army, drive = () => [...Array(a.view.count).keys()].filter((i) => a.hp[i] > 0 && a.groups[a.group[i]] === 'drive');
+  hold(g, 3, Button.use);
+  // They ride up from somewhere he does not see them come from, after that.
+  for (let i = 0; i < 60 && !drive().length; i++) { stand(g, [2590, -31.7, -411]); hold(g, 0.2); }
+  const were = drive().length; hold(g, 0.5);
+  assert.ok(were > 0 && drive().every((i) => a.view.pose[i] === FLEES), 'they still ride about');
+  const k = visit(scenes.window, place(scenes.window, 0.9)), events = hold(k, 2, Button.use);
+  assert.ok(events.some((e) => e.type === 'heard' && e.goes), 'nobody goes to look at the car');
+});
+test('life: what goes on is the same after a restore', () => {
+  const g = visit(scenes.drill, place(scenes.drill, 20), 4), save: Checkpoint = g.save();
+  const men = () => people(g, 'drill').map((i) => [g.s.army.view.anim[i], g.s.army.view.x[i].toFixed(3), g.s.army.view.z[i].toFixed(3)]);
+  hold(g, 9);
+  const once = men();
+  g.restore(save); hold(g, 9);
+  assert.equal(once.length, 5);
+  assert.deepEqual(men(), once);
+});
+test('both ladders at the motel carry somebody up and down again', () => {
+  const g = start(1, 'motel'), p = g.s.players[0];
+  for (const l of ladders) for (const down of [false, true]) {
+    const from: Vec3 = down ? [l.foot[0] - 1.6, -28.1, l.foot[2] + 1.6] : [l.foot[0] + 0.9, l.foot[1], l.foot[2] - 0.9];
+    stand(g, [from[0], from[1] - 0.8, from[2]]);
+    const yaw = Math.atan2(0.7, -0.7) + (down ? Math.PI : 0);
+    let there = false;
+    for (let i = 0; i < 200 && !there; i++) {
+      p.health = 100; g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 1, yaw, pitch: 0, weaponSlot: 0, buttons: down && i % 12 === 0 ? Button.jump : 0 }); g.tick();
+      there = down ? p.position[1] < -31.5 : p.position[1] > -28.3 && Math.hypot(p.position[0] - l.foot[0], p.position[2] - l.foot[2]) > 0.8;
+    }
+    assert.ok(there, `${l.id}, ${down ? 'down' : 'up'}: he stands at ${p.position.map((n) => n.toFixed(1))}`);
+  }
+});
+test('a car of the convoy does not push somebody who runs in front of it', () => {
+  const g = start(1, 'motel'), v = g.runtime.vehicle('one')!, p = g.s.players[0];
+  stand(g, [2690, -32.1, -411]); hold(g, 5);
+  // On the straight east of the bridge, where the lab's runner was.
+  v.position = [2600, -31.9, -411]; v.yaw = -Math.PI / 2; v.speed = 8; g.s.counters['leg/one'] = 7;
+  stand(g, [2606, -32, -411]);
+  const moved = v.position[0];
+  let inside = 0;
+  for (let i = 0; i < 30 * 14; i++) {
+    // Straight ahead of it, along the road. After eight seconds he is out of breath and stands there.
+    p.health = 100; g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: i > 240 ? 0 : 1, yaw: -Math.PI / 2, pitch: 0, weaponSlot: 0, buttons: 0 }); g.tick();
+    if (p.vehicle === null && p.stance !== 'mantle' && g.world.blocked(p.position[0], p.position[1] + 0.05, p.position[2], 0.12, 0.8)) inside++;
+  }
+  assert.ok(v.position[0] - moved > 15, `it drives: ${(v.position[0] - moved).toFixed(1)} m`);
+  assert.ok(inside < 6, `${inside} ticks inside it`);
 });

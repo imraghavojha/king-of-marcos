@@ -263,12 +263,18 @@ export function convoy(c: C) {
     // Never on top of the one in front, and not far ahead of the people who came for them.
     const front = k ? c.vehicle(CARS[k - 1]) : undefined,
       close = front?.health && counters['home/' + CARS[k - 1]] === undefined && flat(front.position, v.position) < 11;
+    // And not into the back of somebody who runs the same way on foot: it used to push him along in front of it.
+    const ahead = Math.min(99, ...c.players.map((p) => {
+      const dx = p.position[0] - v.position[0], dz = p.position[2] - v.position[2], on = -dx * Math.sin(v.yaw) - dz * Math.cos(v.yaw);
+      return p.health > 0 && p.vehicle === null && on > 0 && Math.abs(dx * Math.cos(v.yaw) - dz * Math.sin(v.yaw)) < 1.7 && Math.abs(p.position[1] - v.position[1]) < 2 ? on : 99;
+    }));
     const lost = !c.near(v.position, 55);
     v.route = [[...convoyWay[i]]];
     v.waypoint = 0;
-    v.cruise = close ? 0 : lost ? 4 : 8.5;
+    v.cruise = close || ahead < 6 ? 0 : ahead < 11 ? 3.5 : lost ? 4 : 8.5;
+    if (ahead < 5 && v.speed > 0) v.speed *= 0.86;
     const x = 'x/' + id, z = 'z/' + id, t = 'stuck/' + id;
-    if (close || Math.hypot(v.position[0] - (counters[x] ?? 0), v.position[2] - (counters[z] ?? 0)) > 1.5) {
+    if (close || ahead < 6 || Math.hypot(v.position[0] - (counters[x] ?? 0), v.position[2] - (counters[z] ?? 0)) > 1.5) {
       counters[x] = v.position[0];
       counters[z] = v.position[2];
       counters[t] = c.tick;

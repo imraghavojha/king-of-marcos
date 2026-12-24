@@ -5,7 +5,7 @@ import { anim as A } from '../../../src/sim/state.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
 import { host, mark, reach, since } from '../06-home-court/host.ts';
 import type { CompiledBuilding } from '../../../src/shared/city.ts';
-import { deck, panel } from './places.ts';
+import { areas, deck, panel } from './places.ts';
 import { lines } from './lines.ts';
 
 // Life on the toll road: ten small things that go on whether anybody looks or not. Each has a round of its own that starts again, a
@@ -167,19 +167,29 @@ function use(c: C, s: Scene) {
   switch (s.id) {
     case 'stocking': steam(c, POT); break;
     case 'kettle': c.act({ reward: 'heal', at: deck(-9.9, 160.6, -26.4) }); break;
-    // Somebody with a receipt has paid. The men at the scale know what that means, until a shot falls.
-    case 'receipt': {
-      const { army, acts } = host(c).s, code = army.groups.indexOf('clerk');
-      for (const q of acts.squads) if (!q.awake && army.group[q.first] === code) { q.calm = true; army.calm.fill(1, q.first, q.first + q.count); }
-      break;
-    }
     case 'wash': steam(c, SHIELD); steam(c, HOSE); break;
     case 'phones': c.act({ reward: 'phone', at: [PHONES[0], PHONES[1] + 0.5, PHONES[2]] }); break;
     // A horn and four lights: whoever is awake over there wants to see it, and the other one's sleeve is still in it.
     case 'window': hear(c, CAR, 28); break;
-    // The light says "this way", and the riders on the drive ride off to where it points.
-    case 'roof': c.act({ group: 'drive', pose: 'flee' }); break;
     case 'towels': c.act({ reward: 'heal', at: [TROLLEY[0] + 0.9, TROLLEY[1] + 0.1, TROLLEY[2] + 0.6] }); break;
+  }
+}
+/** What goes on having an effect. The men it is meant for may only turn up later: the engine lets nobody appear in plain view. */
+function lasting(c: C) {
+  // A shot is loud for one tick only, so this looks at every one of them, and costs nothing until somebody has used something.
+  if (c.counters['life/receipt/used'] === undefined && c.counters['life/roof/used'] === undefined) return;
+  const { army, acts } = host(c).s, of = (name: string) => acts.squads.filter((q) => army.groups[army.group[q.first]] === name && !q.awake);
+  // Somebody with a receipt has paid. The men at the scale know what that means, until a shot falls.
+  if (c.counters['life/receipt/used'] !== undefined && c.counters['life/receipt/void'] === undefined) {
+    const loud = c.noise > 24 && reach(c, areas.clerk.center as Vec3) < 40;
+    if (loud) mark(c, 'life/receipt/void');
+    for (const q of of('clerk')) if (q.calm === loud) { q.calm = !loud; army.calm.fill(loud ? 0 : 1, q.first, q.first + q.count); }
+  }
+  // The light says "this way", and the patrol on the drive goes to where it points.
+  if (c.counters['life/roof/used'] !== undefined && c.counters['life/roof/sent'] === undefined) for (const q of of('drive')) {
+    // Off their round first, or the next step of it puts them back on it.
+    q.going = undefined; q.way = [];
+    if (mark(c, 'life/roof/sent')) c.act({ group: 'drive', pose: 'flee' });
   }
 }
 /** What a shot, a truck or a fist changes. */
@@ -190,6 +200,7 @@ function spoil(c: C, s: Scene) {
 const leave = (c: C, s: Scene, how: 'flee' | 'join') => { if (s.men.length) c.act({ group: 'life/' + s.id, pose: how }); };
 
 export function life(c: C) {
+  lasting(c);
   const g = host(c), v = g.s.army.view, now = c.tick / 30;
   for (const s of all) {
     const prop = 'life/' + s.id, on = s.acts.includes(c.id ?? '') && !c.big, done = over(c, s.id), far = reach(c, s.at);
