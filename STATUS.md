@@ -17,7 +17,7 @@ step: life in mission 14, "Office Hours": all ten are in.
 3. *wedge*: pull it, and the barrel rolls to the powder wagons by itself in 13 s. No horn, so the author's waves are not called before the shot.
 
 ## Tested
-Before is my first commit (4f56e54), after is d254a33, both on the same new packs.
+Before is my first commit (4f56e54), after is d254a33, both on the same new packs. After that I only made the reach of the props larger, and played lab and moments once more: the same three findings and the same 11 of 14. That lab run played 46 of 48 games, because my tests were running beside it and its time was over. **Not measured in the lab:** the branch after joining today's `build` (5e06bbe, with the new gait). Tests there: life-14, office, office-bench and every-6 all pass, `tsc` clean.
 
 | | Before | After |
 |---|---|---|
@@ -84,4 +84,4 @@ The halls are all there. These raw files of the two measurements are not; if you
 - `balance2/all-01-04.txt`, `balance2/sum-01-04.txt` (missions 01-04, 144 games)
 - `balance3/answers-01 02 03 06.txt`, `balance3/sum-01 02 03 06.txt` (answers to habits, 32 games)
 
-This branch starts at `build` 77ac5f7. The old branch is joined with `merge -s ours`, so that no force-push is needed; every file is the one of `build`.
+This branch starts at `build` 77ac5f7 and has `build` 5e06bbe joined. You had already taken in d254a33 with all ten. What is new since then: the reach in `life.ts` (seven numbers), two tests, this file. It merges without a conflict.
