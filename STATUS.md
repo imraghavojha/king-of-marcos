@@ -1,5 +1,20 @@
-state: ready
-step: mission 4, "The road": the marker stays with the next place for the ten; somebody alone comes home, but not within the 15 minutes of shape.ts, because of The bowl
+state: working
+step: the two standstills on 28841ca6: mission 6 is the mission's marker and not the walk; mission 11 is being looked at
+
+## The two standstills on cloud/new-walk 28841ca6
+
+### 1. Mission 6, "trespasser": the mission, not the walk
+| seeds 1 to 4 | stuck in `doors` |
+|---|---|
+| 28841ca6 | 1 of 4: seed 1, the game of the lab to the tick (17643) |
+| ec0bb15b | 1 of 4: seed 4, at 599.4, -35.5, 47.3. The lab played seed 1 only and did not see it |
+| 28841ca6 with the old walk (LAB_GAIT=1) | 1 of 4: seed 4, at 572.9, -35.9, 82.0 |
+
+- **Where.** (601.0, -35.6, 47.2), inside the hall, 6 m behind the north gate. He does not stand: in 7:48 he goes 454 m to and fro and hops, always between z 42 and 50.
+- **What he tries.** To go where the marker is. It jumps 3178 times (2494 on ec0bb15b), always between the north gate (599.6, 41.3) and the middle of the court (598.7, 82.8).
+- **What stops him.** `wayIn` in `content/missions/06-home-court/index.ts:27`: `if (d(ways[0].at) < 6)`. Within 6 m of the gate the marker says "into the hall", one step further "back to the gate". The dock has the same line, and that is where the old walk is caught: 572.9 is 6 m from it.
+- **Not the wall, not a climb, not the slower start, not the bot.** The floor is free: from the same spot the legs go south for 12 m, with the new walk as with the old one, and the lab's plan finds the way to the court.
+- **Counter-check, in a copy only.** In at 6 m and out at 12 is not enough: seed 1 and seed 4 are caught again, only in a wider band. Once somebody has been within 6 m of a door the marker stays inside: 8 of 8 games go on, seed 1 in 2:34 instead of never. That is what I would change in `wayIn`.
 
 ## Take over
 - `content/missions/04-new-year/road.ts`, `NOTES.md`, `tests/missions/road-04.test.ts`: the marker, and "Leave it" once.
