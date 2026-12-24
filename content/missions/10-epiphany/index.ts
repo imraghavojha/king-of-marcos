@@ -1,12 +1,13 @@
-import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
+import type { Act, Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
+import type { Vec3 } from '../../../src/shared/types.ts';
 import { areas, DOCK, held, HERS, JUDGE, ladders, middle, READER, RETURN, SILL, start, starts, STAY, structures, VIEW } from './places.ts';
 import { comeBack, flood, gather, hush, south } from './crowd.ts';
 import { AWNING, go, say, stop, stopped, trial } from './trial.ts';
-import { bulbs, fuse, hers, hooks, kitchen, KITCHEN, lawn, lit, opened as lookout, ram, remind } from './houses.ts';
+import { bulbs, fuse, hers, hooks, kitchen, KITCHEN, lawn, lit, opened as lookout, ram, remind, toHers } from './houses.ts';
 import { door, hold, knock, opened, out, peace, read, reading, riders } from './court.ts';
-import { captain } from './captain.ts';
+import { captain, key, who } from './captain.ts';
 import { KNOT, ring } from './ring.ts';
-import { course, moment, passed, pointer } from './moment.ts';
+import { big, course, moment, passed, pointer } from './moment.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 import { life, props, QUARTERS, setup } from './life.ts';
@@ -54,6 +55,24 @@ const files: Encounter[] = [
   { id: 'chapter', contingent: 'pilgrims', units: ['sergeant', 'spearman', 'spearman', 'censer'] },
 ];
 
+/** One after the other, in any order. Each one is a small end of its own, and a place to come back to. */
+const three = (['Three from the list', 'Two more', 'One more']).map((goal, n): Act => ({
+  id: ['list', 'two', 'one'][n],
+  goal,
+  region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
+  enter: 'done',
+  beacon: list.goal,
+  // Nobody new comes. Most of them have run, and the rest look for whoever did it somewhere else.
+  quiet: true,
+  beats: [
+    ...square,
+    alive('before', (c) => before(c, n)),
+    alive('met', (c) => { if (!n) met(c); else south(c); }),
+  ],
+  nudge: () => [lines.idleList],
+  done: (c) => list.listing(c) && list.count(c) > n,
+}));
+
 export default {
   id: '10-epiphany',
   day: 8,
@@ -96,6 +115,8 @@ export default {
     { id: 'jukebox', at: [-184.6, -23.6, 648.5], via: 'shot', radius: 0.8, repeat: true, actions: [cue('saloon/plays')] },
     { id: 'phone', at: [-139.6, -25.2, 648.5], via: 'use', radius: 2.4, actions: [cue('root/up')] },
     { id: 'waiting', at: [-169.95, -24.2, 718.02], via: 'use', radius: 2.4, work: 6, actions: [] },
+    // Goes wherever he goes. See captain.ts.
+    { id: 'belt', at: DOCK, via: 'use', radius: 2.6, work: 1.5, actions: [] },
     { id: 'chain', at: KNOT, via: 'shot', radius: 0.5, actions: [] },
     { id: 'knot', at: KNOT, via: 'use', radius: 2, actions: [] },
     { id: 'page', at: [-184.6, -24.1, 702.2], via: 'use', radius: 3, actions: [cue('names/page')] },
@@ -108,7 +129,7 @@ export default {
       region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
       // From one pair of people who are talking to the next.
       beacon: next,
-      arrive: [cue('film/epiphany'), { setProp: 'page', active: false }, { setProp: 'waiting', active: false }, { weaponsLowered: true, allowRaise: true }],
+      arrive: [cue('film/epiphany'), { setProp: 'page', active: false }, { setProp: 'waiting', active: false }, { setProp: 'belt', active: false }, { weaponsLowered: true, allowRaise: true }],
       population: [
         // More interested in the trial than in the roof they are on.
         { id: 'first', kind: 'guard', at: 'firstRoof', count: [2, 2, 2, 3], units: ['levy'], pose: 'sit' },
@@ -182,7 +203,7 @@ export default {
       region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
       enter: 'done',
       // Before anything has happened it is where this ends: whoever is set down in the next act begins there.
-      beacon: (c) => (lit(c) || !stopped(c) ? HERS : c.person('okafor')?.position ?? HERS),
+      beacon: (c) => (lit(c) ? toHers(c) : !stopped(c) ? HERS : c.person('okafor')?.position ?? HERS),
       arrive: [cue('square/dark'), { setProp: 'waiting', active: false }],
       settle: [cue('square/dark')],
       population: [
@@ -199,33 +220,19 @@ export default {
       nudge: (c) => (c.near(HERS, 14) ? undefined : [lines.idleHouses]),
       done: (c) => c.id === 'houses' && lit(c) && !!c.near(HERS, 3.4),
     },
-    {
-      id: 'list',
-      goal: 'Three from the list',
-      region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
-      enter: 'done',
-      beacon: list.goal,
-      // Nobody new comes. Most of them have run, and the rest look for whoever did it somewhere else.
-      quiet: true,
-      beats: [
-        ...square,
-        alive('before', (c) => before(c, 0)),
-        alive('met', met),
-      ],
-      nudge: () => [lines.idleList],
-      done: (c) => c.id === 'list' && list.count(c) >= list.NEEDED && !!c.near(HERS, 4),
-    },
+    ...three,
     {
       id: 'wire',
       goal: 'Keep the stairs clear',
       quiet: true,
       region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
       enter: 'done',
-      beacon: () => HERS,
+      beacon: list.goal,
       beats: [
         ...square,
-        alive('before', (c) => before(c, 1)),
-        alive('wire', list.wire),
+        alive('before', (c) => before(c, 3)),
+        // It begins when somebody is with her.
+        alive('wire', (c) => { if (c.near(HERS, 5) || c.counters.wire !== undefined) list.wire(c); }),
       ],
       done: (c) => c.id === 'wire' && list.wired(c) >= list.wires(c),
     },
@@ -236,13 +243,15 @@ export default {
       region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east', 'court', 'over'],
       enter: 'done',
       beacon: pointer,
-      arrive: [cue('star/on'), { setProp: 'waiting', active: true }],
+      arrive: [cue('star/on')],
       settle: [cue('star/on')],
-      pressure: { limit: 7, rest: [18, 28], every: [14, 24], mix: files, mobs: false },
+      // They have had their fight on the stairs. From here on there is only the star.
+      quiet: true,
+      big,
       beats: [
         ...square,
         alive('hold', (c) => { if (c.inside('court')) hold(c); }),
-        alive('before', (c) => before(c, 1)),
+        alive('before', (c) => before(c, 3)),
         alive('told', told),
         { id: 'kyle', when: (c) => c.elapsed > 11 && c.counters['mo/go'] === undefined, actions: [lines.whoLit] },
       ],
@@ -257,7 +266,7 @@ export default {
       enter: 'done',
       region: ['court'],
       // The door is open, but nobody comes out of it past a man with a sword.
-      beacon: (c) => (opened(c) || (c.counters['mo/go'] !== undefined && !passed(c)) ? pointer(c) : SILL),
+      beacon: (c) => (opened(c) || !passed(c) ? pointer(c) : key(c) ? SILL : (his(c) ?? SILL)),
       arrive: [cue('court/still')],
       beats: [
         ...square,
@@ -265,7 +274,10 @@ export default {
         // The string is mended, and nobody is shooting any more.
         alive('comes', (c) => { if (c.elapsed > 14 && !c.near(HERS, 9)) comes(c); }),
         { id: 'legs', when: (c) => passed(c) && since(c, 'ring/down') < 9, actions: [lines.legs] },
-        { id: 'wood', gap: 4, when: (c) => !opened(c) && !!c.near(SILL, 6) && c.elapsed > 2, actions: [lines.wood] },
+        { id: 'key', when: (c) => passed(c) && key(c) && !opened(c), actions: [{ setProp: 'waiting', active: true }] },
+        { id: 'got', when: (c) => c.used('belt'), actions: [lines.got] },
+        { id: 'locked', gap: 3, when: (c) => passed(c) && !key(c) && !opened(c) && (c.elapsed > 7 || !!c.near(SILL, 4)), actions: [lines.locked] },
+        { id: 'wood', gap: 4, when: (c) => !opened(c) && key(c) && !!c.near(SILL, 6) && c.elapsed > 2, actions: [lines.wood] },
       ],
       nudge: () => [lines.idleCourt, cue('court/knock')],
       done: (c) => opened(c) && passed(c),
@@ -303,7 +315,8 @@ function before(c: C, five: number) {
     if (h) h.position = [...HERS];
     c.act({ signal: 'bulb/hers' });
   }
-  if (five && list.count(c) < list.NEEDED) list.already(c);
+  if (list.count(c) < five) list.already(c, five);
+  if (five) south(c);
 }
 /** She only says it to somebody who has come up to her. */
 function met(c: C) {
@@ -318,6 +331,8 @@ function told(c: C) {
   if (c.elapsed > 1) say(c, 'star', lines.star);
   if (c.elapsed > 6.5) say(c, 'forty', lines.forty);
 }
+/** Where he is. */
+function his(c: C): Vec3 | null { const i = who(c), v = host(c).s.army.view; return i < 0 ? null : [v.x[i], v.y[i], v.z[i]]; }
 /** From her window, or from wherever she had got to. If she never left the dock she is there already. */
 function comes(c: C) {
   if (c.counters['hers/there'] !== undefined) go(c, 'okafor', 'hers/back', RETURN, 4.6);

@@ -116,7 +116,7 @@ export function ring(c: C) {
   // A thousand pounds of iron. He gets up again. Not at once.
   a.hp[boss] = Math.max(60, a.hp[boss] - 700);
   counters['captain/knee'] = c.tick;
-  counters['captain/long'] = 11;
+  counters['captain/long'] = 8;
   const d = Math.max(0.1, flat([v.x[boss], 0, v.z[boss]], DOME)), x = DOME[0] + ((v.x[boss] - DOME[0]) / d) * 3.4, z = DOME[2] + ((v.z[boss] - DOME[2]) / d) * 3.4;
   if (!g.world.blocked(x, FLOOR, z, 0.3, 1.8)) [v.x[boss], v.z[boss]] = [x, z];
   c.act({ signal: 'captain/buried' });

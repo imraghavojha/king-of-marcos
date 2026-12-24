@@ -24,7 +24,7 @@ export const TALKS: Talk[] = [
 /** So close that it is no longer a conversation of two. */
 const NOSE = 1.15;
 /** Ticks from one line to the next, and seconds for all of it. */
-const BEAT = 84, LONG = 11;
+const BEAT = 72, LONG = 9.6;
 export const middleOf = ({ at: [a, b] }: Talk): Vec3 => [(a[0] + b[0]) / 2, a[1], (a[2] + b[2]) / 2];
 export const heard = (c: C, id: string) => c.counters['heard/' + id] !== undefined;
 const known = (c: C) => TALKS.filter((t) => heard(c, t.id)).length;
@@ -157,8 +157,8 @@ export function market(c: C) {
   for (const talk of TALKS) one2one(c, talk);
 }
 /**
- * Two people who are not talking to you. They go on for as long as you have something to do with your hands: a fire to
- * hold them over, a candle to choose. Somebody who only stands there and listens is somebody who listens.
+ * Two people who are not talking to you. They go on for as long as you stand there and mind your own business: a fire to
+ * hold your hands over, a candle to choose. Whoever walks on hears the rest when they come back.
  */
 function one2one(c: C, talk: Talk) {
   const { counters } = c, key = 'talk/' + talk.id, held = 'work/' + talk.id, at = middleOf(talk), men = slots(c, talk.id), done = heard(c, talk.id);
@@ -167,8 +167,9 @@ function one2one(c: C, talk: Talk) {
   const free = !done && !reading && !(age(c) >= 0 && age(c) < 1.6) && !close && !watched(c, at);
   if (done && c.prop(talk.id)?.active) c.act({ setProp: talk.id, active: false });
   // As fast as people talk, however many of you hold their hands over the fire.
-  const was = counters[key] ?? 0, busy = free && (counters[held] ?? 0) > was, n = busy ? was + 1 : was;
-  if (counters[held] !== undefined) counters[held] = n;
+  const stands = c.players.some((p) => p.health > 0 && flat(p.position, talk.near) < 2.2 && Math.abs(p.position[1] - at[1]) < 2.5 && Math.hypot(p.velocity[0], p.velocity[2]) < 1);
+  const was = counters[key] ?? 0, busy = free && (stands || (counters[held] ?? 0) > was), n = busy ? was + 1 : was;
+  if (counters[held] !== undefined || busy) counters[held] = n;
   if (busy) {
     counters[key] = n;
     const line = n % BEAT === 12 ? talk.says[Math.floor(n / BEAT)] : undefined;

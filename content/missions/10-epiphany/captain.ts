@@ -13,6 +13,8 @@ import { lines } from './lines.ts';
 type C = MissionContext;
 const SEATED = 0, STEPS = 1, WALKS_IN = 2, WAITS = 3, FIGHTS = 4, YIELDS = 5;
 const REACH = 5, WIND = 27, REST = 34, KNEELS = 5.5;
+/** After so many swings an old man has to lean on something, and after so many times on his knees he stays there. */
+const BREATH = 4, ENOUGH = 3;
 /** In front of the north door. Whoever wants to run in behind her has to pass him. */
 const GUARD: Vec3 = [-182.3, -25.3, 705.4];
 const IN: Vec3[] = [GUARD, NORTH_DOOR, [-181.1, -25.34, 713.4], [-179.6, -25.34, 719], DOME];
@@ -83,6 +85,7 @@ function fight(c: C, i: number) {
     v.phase[i] = 1 - wind / WIND;
     if (wind > 1) return;
     counters['captain/rest'] = REST;
+    counters['captain/swings'] = (counters['captain/swings'] ?? 0) + 1;
     c.act({ signal: 'captain/swing' });
     for (const p of c.players) {
       const [x, y, z] = p.position, dx = x - v.x[i], dz = z - v.z[i], d = Math.hypot(dx, dz);
@@ -98,6 +101,13 @@ function fight(c: C, i: number) {
     return;
   }
   if (counters['captain/rest'] > 0) counters['captain/rest']--;
+  if ((counters['captain/swings'] ?? 0) >= BREATH && !(counters['captain/rest'] > REST - 12)) {
+    counters['captain/swings'] = 0;
+    counters['captain/knee'] = c.tick;
+    counters['captain/long'] = 5;
+    c.act({ signal: 'captain/leans' });
+    return;
+  }
   const p = prey(c, i, 46);
   if (!p) { v.anim[i] = anim.idle; return; }
   const [x, y, z] = p.position, d = Math.hypot(x - v.x[i], z - v.z[i]), clear = !g.world.covered(v.x[i], v.y[i] + 1.3, v.z[i], x, y + 1, z);
@@ -119,6 +129,17 @@ export function atHisPlace(c: C) {
   enter(c, WAITS);
 }
 
+/** The waiting room is locked, and the key is on his belt. Whoever is beside him while he is down can have it. */
+export const key = (c: C) => c.used('belt') || who(c) < 0 || mode(c) === YIELDS;
+function belt(c: C, i: number) {
+  const { s } = host(c), v = s.army.view, prop = s.props.find((p) => p.id === 'belt'), { counters } = c;
+  // Every time he goes down, whatever it was.
+  if (counters['captain/knee'] !== counters['captain/last']) { counters['captain/last'] = counters['captain/knee']; counters['captain/knees'] = (counters['captain/knees'] ?? 0) + 1; }
+  if (!prop) return;
+  prop.position = [v.x[i], v.y[i] + 0.9, v.z[i]];
+  const can = c.id === 'court' && down(c) && !c.used('belt');
+  if (prop.active !== can) prop.active = can;
+}
 /** Men who only stand there step aside for him. */
 function way(c: C, i: number) {
   const { s: { army: a }, world } = host(c), v = a.view;
@@ -150,6 +171,14 @@ export function captain(c: C) {
   if (counters.opened !== undefined && counters['mo/done'] !== undefined && now !== YIELDS && since(c, 'opened') > 1) { enter(c, YIELDS); c.act({ signal: 'captain/yields' }); }
   if (mode(c) === YIELDS) { v.anim[i] = since(c, 'captain/at') < 1.2 ? anim.idle : anim.kneel; return; }
 
+  belt(c, i);
+  if (c.id === 'court' && counters['mo/done'] !== undefined && (counters['captain/knees'] ?? 0) >= ENOUGH && down(c) && since(c, 'captain/knee') > 1) {
+    enter(c, YIELDS);
+    c.act({ signal: 'captain/yields' });
+    c.act(lines.yields);
+    host(c).s.props.find((p) => p.id === 'belt')!.active = false;
+    return;
+  }
   if (now === SEATED) return enter(c, STEPS);
   const near = prey(c, i, 7.5);
   if (now === STEPS || now === WALKS_IN) {

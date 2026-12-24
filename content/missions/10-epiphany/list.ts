@@ -5,6 +5,7 @@ import { Button } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { bang, cast, doing, engage, hurt, one, play, rise, seek, tell, towards, type Step } from './cast.ts';
 import { barAt, bars, FLIGHT, HERS } from './places.ts';
+import { toHers } from './houses.ts';
 import { flat, go, say, slots } from './trial.ts';
 import { lines } from './lines.ts';
 
@@ -13,6 +14,7 @@ import { lines } from './lines.ts';
 // idea, and in every house one can also simply shoot, and then it is a fight.
 type C = MissionContext;
 export const NEEDED = 3;
+export const listing = (c: C) => c.id === 'list' || c.id === 'two' || c.id === 'one';
 interface House {
   who: string;
   /** Where they are kept, and where they stand in her room. */
@@ -201,7 +203,7 @@ function root(c: C) {
 /** Where to go next: what is closest, and then that one until it is done. */
 export function goal(c: C): Vec3 {
   const { counters } = c;
-  if (count(c) >= NEEDED) return HERS;
+  if (count(c) >= NEEDED) return toHers(c);
   const p = up(c)[0], inside = p ? barAt(p.position) : -1;
   const spot = (k: number): Vec3 => inside !== k ? DOORS[k] : [HOUSES[0].at, counters['woke/1'] === undefined ? ENGINE : HOUSES[1].at, counters['woke/2'] === undefined ? by(TABLE, -0.5, 4.4) : HOUSES[2].at, counters['woke/3'] === undefined ? by(PANEL, -0.4, 0) : HOUSES[3].at, PHONES[counters.calls ?? 0] ?? HOUSES[4].at][k];
   const now = counters['list/next'];
@@ -211,12 +213,12 @@ export function goal(c: C): Vec3 {
   if (now !== undefined && open(now)) return spot(now);
   let best = -1;
   if (p) for (let k = 0; k < HOUSES.length; k++) if (open(k) && (best < 0 || flat(p.position, HOUSES[k].at) < flat(p.position, HOUSES[best].at))) best = k;
-  if (best < 0) return HERS;
+  if (best < 0) return toHers(c);
   counters['list/next'] = best;
   return spot(best);
 }
 export function houses(c: C) {
-  if (c.id === 'list') {
+  if (listing(c)) {
     setUp(c);
     const on = ready(c, 1) && !c.used('engine') && !freed(c, 1);
     if (c.prop('engine') && c.prop('engine')!.active !== on) c.act({ setProp: 'engine', active: on });
@@ -225,8 +227,8 @@ export function houses(c: C) {
   [saloon, taproom, harvers, barfish, root].forEach((does, k) => { if (ready(c, k)) does(c); if (freed(c, k)) homewards(c, k); });
 }
 /** Whoever is set down later in the evening finds three of them in her room. */
-export function already(c: C) {
-  for (const k of [0, 2, 3]) if (!freed(c, k)) {
+export function already(c: C, n: number) {
+  for (const k of [2, 1, 0].slice(0, n)) if (!freed(c, k)) {
     for (const s of ['set/', 'free/', 'stairs/', 'room/']) mark(c, s + k);
     c.act({ person: HOUSES[k].who, kind: 'neighbour', at: HOUSES[k].room });
     c.act({ signal: 'free/' + bars[k] });

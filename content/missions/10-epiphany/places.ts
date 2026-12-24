@@ -64,6 +64,9 @@ export const alleyWall: Vec3[] = [[-186.5, -23.1, 654.5]];
 /** Front wall of one roof, pulled down by the army's own hooks. It is the best place that looks onto the steps. */
 export const lookout: Vec3[] = [[-195.8, -16.6, 669.8], [-198, -16.6, 670.2], [-200.3, -16.6, 670.5]];
 
+/** Harvers has a wall between the bar and the back, where the stairs are. They have carried tables through it. */
+export const through: Vec3[] = [[-156.9, -23.8, 650.5]];
+
 export const areas = {
   // ---- Regions
   row: polygon([[-247, 606], [-131, 606], [-131, 671.5], [-187, 677], [-247, 684]], -20, 12),
@@ -78,6 +81,8 @@ export const areas = {
   east: polygon([[-122, 762], [-94, 764], [-94, 786], [-126, 785]], -29.2, 4),
   /** The air between the saloon's roof and the dome. There is a way through it for as long as it lasts. */
   over: polygon([[-190, 654], [-172, 654], [-164, 728], [-194, 732]], -12, 8),
+  /** What is left of the saloon's sign. The big moment begins with them on it. */
+  platform: polygon([[-185.4, 652.4], [-179.6, 652.4], [-179.6, 661.4], [-185.4, 661.4]], -15.6, 2),
   // ---- Places
   dock: mark(DOCK, 3), judge: mark(JUDGE, 3), steps: mark([-183.3, -25.17, 696], 6, 3), door: mark(NORTH_DOOR, 2.4),
   view: mark(VIEW, 2.5), hers: mark(HERS, 5, 2.4), dome: mark(DOME, 4), hall: mark([-179.9, -25.34, 718.1], 3),

@@ -1,10 +1,10 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
-import type { UnitId } from '../../../src/shared/types.ts';
+import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { breach } from './breach.ts';
-import { alleyWall, barAt, bars, doorways, lookout, middle } from './places.ts';
+import { alleyWall, barAt, bars, doorways, HERS, lookout, middle, through } from './places.ts';
 import { flat, say, slots, stopped } from './trial.ts';
 import { lines } from './lines.ts';
 
@@ -14,7 +14,7 @@ const standing = (c: C) => c.players.filter((p) => p.health > 0);
 
 /** The army has pulled the front wall of one roof down with its own hooks, long before anybody came. */
 export function opened(c: C) {
-  if (mark(c, 'lookout')) breach(c, lookout);
+  if (mark(c, 'lookout')) breach(c, [...lookout, ...through]);
 }
 /** The Guild left one charge in the alley wall. Light it, get clear, and the wall goes four seconds later. */
 export function fuse(c: C) {
@@ -99,6 +99,15 @@ export function bulbs(c: C) {
     const last = Math.max(-999, ...bars.map((_, j) => counters['bulb/' + j] ?? -999));
     if (c.tick - last > 40 && mark(c, 'bulb/' + k)) c.act({ signal: 'bulb/' + id });
   });
+}
+/** How to get to her: in under her window, through the wall, and up the stairs at the back. Or over the roofs, for whoever is up there. */
+export function toHers(c: C): Vec3 {
+  const p = standing(c).sort((a, b) => flat(a.position, HERS) - flat(b.position, HERS))[0];
+  if (!p || p.position[1] > -24.4) return HERS;
+  const [x, , z] = p.position;
+  if (barAt(p.position) !== 2) return [-155.3, -25.9, 661.6];
+  if (z > 650.7) return [-156.9, -25.9, 649];
+  return x < -160.4 && z < 641 ? [-161.5, -23.7, 643] : [-161.5, -25.8, 639.6];
 }
 /** She is at her window, and she has done this every winter for nineteen years. */
 export function hers(c: C) {

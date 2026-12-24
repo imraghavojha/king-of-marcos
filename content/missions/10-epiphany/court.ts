@@ -20,7 +20,7 @@ export function door(c: C) {
   if (c.counters.opened !== undefined) return;
   const { world } = host(c), base = world.panelBase(structures[0].id);
   const broken = base !== undefined && [0, 1, 3, 4, 5].some((k) => world.hp[base + k] <= 0);
-  if (!c.used('waiting') && !broken && !c.inside('waiting')) return;
+  if (!c.used('waiting') && !broken && !c.players.some((p) => p.health > 0 && inside(areas.waiting, ...p.position) && p.position[2] > 717.4 && p.position[0] < -163.4)) return;
   mark(c, 'opened');
   if (base !== undefined && world.hp[base] > 0) c.act({ collapse: structures[0].id, panels: [0] });
   c.act({ signal: 'court/door' });

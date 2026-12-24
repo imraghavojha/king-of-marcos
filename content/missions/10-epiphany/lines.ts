@@ -193,6 +193,9 @@ export const lines = {
   hat: say('pilgrimCaptain', 'You did not knock.'),
   walk: say('pilgrimCaptain', 'This is a court. You will walk.'),
   stand: say('pilgrimCaptain', 'Thirty-nine names. I have read every one.'),
+  locked: say('aadin', 'Locked. He’s got the key. On his belt.'),
+  got: say('mohit', 'Got it. Got it, got it!'),
+  yields: say('pilgrimCaptain', 'It is on my belt. I can’t get up.'),
   knee: say('mohit', 'His knee! Get behind him, get his knee!'),
   idleCourt: say('raghav', 'Somebody’s knocking. Down that hall.'),
   // Names
