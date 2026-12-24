@@ -28,9 +28,16 @@ def round_table(F, m, u, v, z, r=0.9, top="planks#8a817a@0.1", seats=6):
     for p, q in zip(ring, ring[1:] + ring[:1]): m.quad((*p, z + 0.70), (*q, z + 0.70), (*q, z + 0.74), (*p, z + 0.74), GREY_, (p[0] + q[0] - 2 * c[0], p[1] + q[1] - 2 * c[1], 0))
     m.tube((c[0], c[1], z), (c[0], c[1], z + 0.7), 0.05, DARK_, 6, caps=False); m.lathe([(0.32, 0.0), (0.0, 0.05)], c, DARK_, 8)
     for i in range(seats): t = 2 * math.pi * i / seats + 0.3; chair(lab.Frame(c[0], c[1], 0), m, (r + 0.25) * math.cos(t), (r + 0.25) * math.sin(t), z, t - math.pi / 2 + (i * 7 % 3 - 1) * 0.2, "paint#50565c@0.1", PAD[min(4, max(0, next(i for i in range(5) if z < L[i] + 0.6))) if z < L[4] + 0.6 else 4])
+left = random.Random(2026)
+def papers(F, m, u, v, z, w, d, n=2, chance=1.0):
+    """What people left on a table when term ended: loose sheets, a folder, a phone's worth of notes. Lies flat on z."""
+    for i in range(n):
+        if left.random() > chance: continue
+        big = left.random() < 0.7; a, c = (0.105, 0.148) if big else (0.16, 0.12); t = left.uniform(-0.5, 0.5); x, y = u + (left.random() - 0.5) * (w - 0.4), v + (left.random() - 0.5) * max(d - 0.4, 0.05); mat = "paint#ebe7db@0.05" if big else left.choice(("canvas#b08a52@0.1", "paint#7a2a30@0.1", "paint#3d5a78@0.1"))
+        for j in range(1 + (left.random() < 0.3)): o = j * 0.05; m.face([F(x + o + e * a * math.cos(t) - g * c * math.sin(t), y + o + e * a * math.sin(t) + g * c * math.cos(t), z + 0.003 + 0.002 * (i + j)) for e, g in ((-1, -1), (1, -1), (1, 1), (-1, 1))], mat, (0, 0, 1))
 def tables(F, m, u, v, z, w=1.5, d=0.62, h=0.74, top="paint#756a63@0.05"):
     """A plain long table on two flat feet."""
-    F.box(m, (u - w / 2, v - d / 2, z + h - 0.035), (u + w / 2, v + d / 2, z + h), top)
+    F.box(m, (u - w / 2, v - d / 2, z + h - 0.035), (u + w / 2, v + d / 2, z + h), top, "z-"); papers(F, m, u, v, z + h, w, d, 1, 0.45)
     for s in (-1, 1): c = u + s * (w / 2 - 0.16); F.box(m, (c - 0.012, v - 0.2, z + 0.03), (c + 0.012, v + 0.2, z + h - 0.035), GREY_, "z- z+ y- y+"); F.box(m, (c - 0.03, v - d / 2 + 0.03, z), (c + 0.03, v + d / 2 - 0.03, z + 0.03), GREY_, "z- y- y+")
 def sofa(x, y, k, turn=0.0, w=1.9, cloth=None):
     C_ = cloth or PAD[k]
@@ -122,11 +129,11 @@ def shelf(name, x0, y0, x1, y1, k, high=2.1, face=(0, 1), seed=1, mat="planks#7d
     return p
 def meeting(x, y, k, w, d, n, turn=0.0, top=OAKTOP):
     """A table for a team, a chair to each place."""
-    F = lab.Frame(x, y, turn); z = L[k]; m = b.on(x, y, z); F.box(m, (-w / 2, -d / 2, z + 0.7), (w / 2, d / 2, z + 0.745), top); [F.box(m, (o * w * 0.28 - 0.05, -d * 0.3, z + 0.02), (o * w * 0.28 + 0.05, d * 0.3, z + 0.7), DARK_, "z- z+") for o in (-1, 1)]
+    F = lab.Frame(x, y, turn); z = L[k]; m = b.on(x, y, z); F.box(m, (-w / 2, -d / 2, z + 0.7), (w / 2, d / 2, z + 0.745), top); [F.box(m, (o * w * 0.28 - 0.05, -d * 0.3, z + 0.02), (o * w * 0.28 + 0.05, d * 0.3, z + 0.7), DARK_, "z- z+") for o in (-1, 1)]; papers(F, m, 0, 0, z + 0.745, w, d, n)
     for i in range(n): u = -w / 2 + w * (i + 0.5) / n; [chair(F, m, u + rnd.uniform(-0.06, 0.06), o * (d / 2 + 0.32), z, (0 if o > 0 else math.pi) + rnd.uniform(-0.25, 0.25), "paint#50565c@0.1", PAD[k]) for o in (-1, 1)]
 def counter(name, x0, y0, x1, y1, k, stuff=None, top="granite#4a4a4a@0.1", body=WHITE_, hh=0.92): return workbench(h, name, E, x0, y0, x1, y1, L[k], k, top=top, h=hh, body=body, stuff=stuff)
 def vending(x, y, k, face_turn, col, i=0):
-    def draw(m): m.box((-0.47, -0.4, 0), (0.47, 0.4, 1.9), col, "z-"); m.upright([(-0.4, 0.45), (0.2, 0.45), (0.2, 1.78), (-0.4, 1.78)], 0.405, "paint#dfe9ee@0!0.35", 1); [m.box((-0.35 + (j % 4) * 0.135, 0.405, 0.55 + (j // 4) * 0.3), (-0.26 + (j % 4) * 0.135, 0.41, 0.74 + (j // 4) * 0.3), ("paint#c43a31@0.05", "paint#3b7f4c@0.05", "paint#d8b52f@0.05", "paint#2f5f86@0.05")[(j * 3 + i) % 4], "y-") for j in range(16)]; m.box((0.26, 0.4, 0.9), (0.42, 0.42, 1.4), "paint#1a1b1d@0.1", "y-")
+    def draw(m): m.box((-0.47, -0.4, 0), (0.47, 0.4, 1.9), col, "z-"); m.upright([(-0.4, 0.45), (0.2, 0.45), (0.2, 1.78), (-0.4, 1.78)], 0.405, "paint#dfe9ee@0!0.35", 1); [m.upright([(-0.35 + (j % 4) * 0.135 + a, 0.55 + (j // 4) * 0.3 + c) for a, c in ((0, 0), (0.09, 0), (0.09, 0.19), (0, 0.19))], 0.409, ("paint#c43a31@0.05", "paint#3b7f4c@0.05", "paint#d8b52f@0.05", "paint#2f5f86@0.05")[(j * 3 + i) % 4], 1) for j in range(16)]; m.box((0.26, 0.4, 0.9), (0.42, 0.42, 1.4), "paint#1a1b1d@0.1", "y-")
     solid(f"vend.{k}.{x:.1f}.{y:.1f}", x, y, k, 0.95, 0.8, 1.9, draw, face_turn, "metalSheet")
 def lockers(name, x0, x1, y, k, out, high=1.8, mat="paint#8a6a2e@0.15"):
     def draw(m):
@@ -203,7 +210,7 @@ for c, (t, n) in enumerate((("FOUNDERS", 2), ("BUILDERS", 3), ("PARTNERS", 4), (
 for x in (21.4, 24.2):  # cups behind glass
     def case(m, x=x):
         m.box((-1.1, -0.28, 0), (1.1, 0.28, 0.5), "planks#5d4030@0.1", "z-"); m.box((-1.1, -0.28, 2.05), (1.1, 0.28, 2.2), "planks#5d4030@0.1"); [m.box((u - 0.02, v - 0.02, 0.5), (u + 0.02, v + 0.02, 2.05), "paint#b08a3e@0.1", "z- z+") for u in (-1.08, 1.08) for v in (-0.26, 0.26)]; m.box((-1.06, -0.24, 1.2), (1.06, 0.24, 1.225), "paint#dfe6e4@0.05"); m.box((-1.0, -0.2, 2.03), (1.0, 0.2, 2.045), "paint#fff0cf@0!0.8", "z+")
-        for j in range(8): u = -0.84 + (j % 4) * 0.56; zz = 0.5 if j < 4 else 1.225; s_ = 0.8 + (j * 5 % 4) * 0.14; m.box((u - 0.09, -0.09, zz), (u + 0.09, 0.09, zz + 0.07), DARK_, "z-"); m.lathe([(0.05 * s_, 0.07), (0.018 * s_, 0.12 * s_ + 0.07), (0.085 * s_, 0.22 * s_ + 0.07), (0.1 * s_, 0.42 * s_ + 0.05), (0.08 * s_, 0.4 * s_ + 0.05)], (u, 0, zz), ("paint#d2a945@0.05", "paint#c4c8ca@0.05", "paint#b0733c@0.05")[(j + int(x)) % 3], 9)
+        for j in range(8): u = -0.84 + (j % 4) * 0.56; zz = 0.5 if j < 4 else 1.225; s_ = 0.8 + (j * 5 % 4) * 0.14; m.box((u - 0.09, -0.09, zz), (u + 0.09, 0.09, zz + 0.07), DARK_, "z-"); m.lathe([(0.05 * s_, 0.07), (0.018 * s_, 0.12 * s_ + 0.07), (0.085 * s_, 0.22 * s_ + 0.07), (0.1 * s_, 0.42 * s_ + 0.05), (0.08 * s_, 0.4 * s_ + 0.05)], (u, 0, zz), ("paint#d2a945@0.05", "paint#c4c8ca@0.05", "paint#b0733c@0.05")[(j + int(x)) % 3], 7)
     solid(f"cups.{x:.0f}", x, 3.0, 1, 2.2, 0.56, 2.2, case, 0, "glass"); kit.light((x, 3.6, Z + 2.4), "#ffe6b8", 260, 4, "lobby")
 counter("lobby.desk", 23.6, 7.0, 27.6, 7.9, 1, lambda m, w, d, t: (monitor(E, m, -0.9, 0.0, t, math.pi, on=True), m.box((0.6, -0.2, t), (0.95, 0.1, t + 0.05), "paint#e6e2d6@0.1", "z-"), m.lathe([(0.05, 0), (0.06, 0.12), (0.03, 0.16)], (1.5, 0, t), "paint#6a1a22@0.1", 7)), top="granite#4a4a4a@0.1", body="planks#7b583c@0.1", hh=1.08); swivel(E, on(25.4, 6.3, 1), 25.4, 6.3, Z, math.pi + 0.3); swivel(E, on(26.8, 6.2, 1), 26.8, 6.2, Z, math.pi - 0.5)
 def board_(m):
@@ -219,7 +226,7 @@ def bar(m, w, d, t):  # till, glass box of cakes, cups
 def brew(m, w, d, t):  # the machine, grinders, sink
     m.box((-1.2, -0.3, t + 0.08), (-0.2, 0.25, t + 0.52), "steel#b9bcbe@0.1"); m.box((-1.1, -0.2, t), (-0.3, 0.2, t + 0.08), DARK_, "z- z+"); [m.box((-1.05 + i * 0.38, 0.25, t + 0.24), (-0.95 + i * 0.38, 0.4, t + 0.28), DARK_) for i in range(3)]; [m.lathe([(0.08, 0), (0.08, 0.3), (0.05, 0.32), (0.12, 0.52), (0.0, 0.52)], (0.2 + i * 0.35, 0, t), DARK_, 8) for i in range(2)]; m.box((1.2, -0.2, t + 0.001), (1.7, 0.2, t + 0.006), "steel#7e8284@0.1", "z-"); m.tube((1.45, -0.22, t), (1.45, -0.22, t + 0.3), 0.015, STEEL, 6)
 counter("coffee.bar", 28.6, -1.6, 33.6, -0.8, 1, bar, "planks#7b583c@0.08", "paint#4a2a22@0.1", 1.05); counter("coffee.back", 28.8, -4.6, 32.4, -3.9, 1, brew, "granite#4a4a4a@0.1", "paint#4a2a22@0.1")
-cy_ = -4.75 + 0.09; wallq(1, 30.6, cy_, (0, 1), -1.9, 1.9, 1.75, 3.25, "paint#23211f@0.1"); words(1, 30.6, cy_, (0, 1), 0, 3.0, "BREAK EVEN COFFEE", 0.24, "paint#e9dcc0@0.05", 0.02, 3.4, "serif")
+cy_ = -4.75 + 0.09; wallq(1, 30.6, cy_, (0, 1), -1.9, 1.9, 1.75, 3.25, "paint#23211f@0.1"); words(1, 30.6, cy_, (0, 1), 0, 3.0, "BREAK EVEN COFFEE", 0.24, "paint#e9dcc0@0.05", 0.02, 3.4)
 for i, (t, p_) in enumerate((("DRIP", "2.00"), ("LATTE", "3.75"), ("MOCHA", "4.25"), ("KOLACHE", "2.50"))): words(1, 30.6, cy_, (0, 1), -1.0 + (i % 2) * 1.8, 2.55 - (i // 2) * 0.35, f"{t} {p_}", 0.13, "paint#d9b26a@0.05", 0.02, 1.6)
 for i, a in enumerate((0.42, 0.24, 0.06, -0.12)): x, y = ray(a, CR - 1.75); round_table(E, on(x, y, 1), x, y, Z, 0.5, OAKTOP, 3)
 for x in (29.4, 31.2, 33.0): m = b.above(x, -1.2, Z + 1); m.tube((x, -1.2, top_(1) - 1.3), (x, -1.2, top_(1)), 0.008, DARK_, 4, caps=False); m.lathe([(0.16, -1.55), (0.05, -1.3)], (x, -1.2, top_(1)), "paint#c08a2e@0.1", 10); m.lathe([(0.05, -1.56), (0.0, -1.6)], (x, -1.2, top_(1)), "paint#ffe2ae@0!1.2", 6)
@@ -255,7 +262,6 @@ def hallseat(G, m, u, v, z, up):
     """A folding seat; it faces -v. Only the faces somebody can see."""
     q = lambda a, c, d: G(u + a, v + c, z + d); s = 0.24
     m.face([q(-s, 0.1, 0.3), q(s, 0.1, 0.3), q(s, 0.14, 0.92), q(-s, 0.14, 0.92)], SEATF, G.way(0, -1)); m.face([q(-s, 0.18, 0.02), q(s, 0.18, 0.02), q(s, 0.18, 0.92), q(-s, 0.18, 0.92)], SEATB, G.way(0, 1)); m.face([q(-s, 0.14, 0.92), q(s, 0.14, 0.92), q(s, 0.18, 0.92), q(-s, 0.18, 0.92)], SEATF, (0, 0, 1))
-    for o in (-1, 1): m.face([q(o * s, 0.1, 0.3), q(o * s, 0.18, 0.02), q(o * s, 0.18, 0.92), q(o * s, 0.14, 0.92)], SEATB, G.way(o, 0))
     if up: m.face([q(-s, 0.02, 0.4), q(s, 0.02, 0.4), q(s, 0.05, 0.84), q(-s, 0.05, 0.84)], SEATF, G.way(0, -1)); m.face([q(-s, 0.05, 0.84), q(s, 0.05, 0.84), q(s, 0.13, 0.84), q(-s, 0.13, 0.84)], SEATF, (0, 0, 1))
     else: m.face([q(-s, -0.3, 0.46), q(s, -0.3, 0.46), q(s, 0.12, 0.45), q(-s, 0.12, 0.45)], SEATF, (0, 0, 1)); m.face([q(-s, -0.3, 0.4), q(s, -0.3, 0.4), q(s, -0.3, 0.46), q(-s, -0.3, 0.46)], SEATF, G.way(0, -1))
 HF = lab.Frame(0, 0, -HP)  # u = -y, v = x
@@ -307,7 +313,7 @@ classroom((-30.6, 8.4, -22.2, 22.6), 2, "y+", rows=6, banks=2, seats=1); classro
 for x, y in ((-10.6, 12.4), (-10.6, 15.6), (-10.6, 21.0)): round_table(E, on(x, y, 2), x, y, Z, 0.55, OAKTOP, 4)
 lights_(2, E, -12, -9.4, 12.4); lights_(2, E, -12, -9.4, 19.0); plant(-9.4, 22.0, 2)
 for i in range(5): x = -7.0 + i * 3.6; m = on(x, 10.2, 2); m.box((x - 0.9, 10.1, Z + 1.0), (x + 0.9, 10.55, Z + 1.04), OAKTOP); [m.box((x + o * 0.7 - 0.03, 10.3, Z), (x + o * 0.7 + 0.03, 10.36, Z + 1.0), DARK_, "z- z+") for o in (-1, 1)]; [(m.lathe([(0.17, 0.7), (0.17, 0.74), (0, 0.74)], (x + o * 0.45, 9.75, Z), PAD[2], 8), m.tube((x + o * 0.45, 9.75, Z), (x + o * 0.45, 9.75, Z + 0.7), 0.025, DARK_, 4, caps=False), m.lathe([(0.2, 0.0), (0.0, 0.05)], (x + o * 0.45, 9.75, Z), DARK_, 8)) for o in (-1, 1)]
-classroom((14.6, 8.4, 19.2, 14.4), 2, "x+", rows=1, banks=1); wallq(2, 16.6, YF - 0.41, (0, -1), -1.8, 1.8, 0.1, 2.4, ACC[2])
+classroom((14.6, 8.4, 19.2, 14.4), 2, "x+", rows=1, banks=1)
 for x, y, t in ((-8.8, -12.0, HP), (-6.4, -13.6, math.pi), (-3.6, -10.0, 0.0), (6.6, -13.4, math.pi), (8.8, -11.2, -HP)): sofa(x, y, 2, t, 2.1)
 low_table(-6.4, -12.0, 2, 1.3, 0.8); low_table(6.8, -11.6, 2, 1.3, 0.8); [round_table(E, on(x, y, 2), x, y, Z, 0.6, OAKTOP, 4) for x, y in ((-1.0, -12.6), (2.4, -10.6), (2.2, -13.4))]; [plant(x, y, 2, 1.8) for x, y in ((-11.4, -14.0), (11.8, -14.0), (0.4, -9.2))]; counter("lounge.bar", 7.4, -9.2, 10.2, -8.6, 2, lambda m, w, d, t: (m.box((-1.1, -0.2, t), (-0.6, 0.2, t + 0.3), DARK_, "z-"), [m.lathe([(0.04, 0), (0.045, 0.1)], (0.1 + i * 0.13, 0.05, t), WHITE_, 7) for i in range(5)])); [vending(x, -9.0, 2, math.pi, c_, i) for i, (x, c_) in enumerate(((-8.4, "paint#7a1f22@0.1"), (-7.4, "paint#274f86@0.1")))]; [lights_(2, E, x, x + 5, -11.8, None, 1300, 10) for x in (-10.5, -3, 5.5)]; shelf("lounge.books", -3.6, -8.95, -2.4 - 0.4, -8.6, 2, 1.4, (0, -1), 7)
 for r in range(3):  # the behaviour lab over the dock: small booths where people play market games
@@ -334,8 +340,7 @@ shelf("read.n0", -20.6, GN + 0.1, -17.4, GN + 0.44, 3, 2.2, (0, 1), 21)
 classroom((-20.4, 2.8, -12.8, 8.0), 3, "x-", rows=2, banks=1); classroom((-20.4, -6.0, -12.8, -0.4), 3, "x-", rows=2, banks=1)
 desks((-11.8, -14.4, 1.0, -8.7), 3, "acc", step=(2.6, 3.0)); desks((1.6, -14.4, 12.2, -8.7), 3, "fin", step=(2.6, 3.0)); desks((15.8, -21.2, 24.3, -9.6), 3, "mkt"); [rack(f"files4.{i}", -14.5, -20.4 + i * 2.7, 3, -HP, 2.2, 0.55, 2.0, i + 9) for i in range(4)]; lights_(3, lab.Frame(-13.6, 0, HP), -17, -13, 0, None, 700, 8)
 office(27.4, -21.3, 32.4, -16.3, 3, "o4a", "x+"); nook(3); meeting(29.6, -11.2, 3, 2.2, 1.0, 3); lights_(3, E, 28, 31.5, -11.2, None, 800, 7)
-for x in (25.6, 30.6): sofa(x, 15.45, 3, math.pi, 2.0)
-plant(28.1, 15.3, 3)
+for x in (25.3, 31.4): sofa(x, 15.45, 3, math.pi, 1.8)
 lights_(3, E, 21, 25, 16.3, None, 1000, 9); lights_(3, E, 28, 32, 16.3, None, 1000, 9); lights_(3, E, 27, 32, -3.9, None, 900, 9); lights_(4, E, 21, 25, 16.3, None, 1000, 9); lights_(4, E, 28, 32, 16.3, None, 1000, 9)
 # Hall 2. Rings of seats round a lectern; everybody faces the middle.
 for r in range(1, ROWS):
@@ -397,7 +402,7 @@ def pump(m): m.box((-0.5, -0.25, 0), (0.5, 0.25, 0.15), RAW, "z-"); m.tube((-0.4
 [solid(f"pump.{i}", 9.4 + i * 1.7, -0.6, 0, 1.0, 0.5, 0.8, pump, HP, "metalSheet") for i in range(3)]; [lights_(0, E, x, x + 4, -2.6, None, 1100, 10) for x in (3.4, 10.0)]; [b.above(x + 2, 3.4, Z).tube((x, 3.4, CT - 0.35), (x + 4, 3.4, CT - 0.35), 0.2, "steel#a9acae@0.2", 10, caps=False) for x in (2.2, 6.4, 10.6)]
 # Print shop, strong room, mail, dock, store.
 [solid(f"copier.{i}", -7.6 + i * 2.2, YF - 0.95, 0, 1.2, 0.7, 1.05, copier, math.pi, "metalSheet") for i in range(2)]; counter("print.table", -6.6, 11.6, -4.2, 12.8, 0, lambda m, w, d, t: [m.box((-0.9 + i * 0.5, -0.3, t), (-0.6 + i * 0.5, 0.15, t + 0.05 + (i * 3 % 4) * 0.06), "paint#e6e2d6@0.1", "z-") for i in range(4)], OAKTOP, GREY_); rack("paper", -8.2, 10.6, 0, HP, 2.2, 0.5, 2.0, 21); rack("paper2", -2.6, 10.8, 0, HP, 2.2, 0.5, 2.0, 22); [lights_(0, E, -7.6, -3.4, v, None, 1000, 9) for v in (11.0, 15.0)]
-[rack(f"arch.{i}", 0.4 + i * 1.5, 14.8, 0, HP, 3.6, 0.6, 2.3, 30 + i) for i in range(3)]; [lights_(0, E, x, x + 4, v, None, 1000, 9) for x, v in ((-0.6, 10.4), (5.6, 12.6), (0, 16.4))]; words(0, 1.6, GN - 0.15, (0, -1), 2.6, 2.3, "RECORDS", 0.2, ACC[0], 0.014, 2.0)
+[rack(f"arch.{i}", 0.4 + i * 1.5, 14.8, 0, HP, 3.6, 0.6, 2.3, 30 + i) for i in range(3)]; [lights_(0, E, x, x + 4, v, None, 1000, 9) for x, v in ((-0.6, 10.4), (5.6, 12.6), (0, 16.4))]; words(0, 1.6, GN - 0.15, (0, -1), 0, 3.05, "STRONG ROOM", 0.2, ACC[0], 0.014, 2.0)
 for i in range(3): p = kit.panel(f"pigeon.{i}", "parapet", "woodDoor", (-14.72, -20.0 + i * 2.1, Z + 0.95), HP, 0, (2.0, 1.9, 0.4), 0); m = p.mesh(None, True); m.box((-1.0, -0.2, -0.95), (1.0, 0.2, 0.95), "planks#a5835c@0.15", "z-"); [m.upright([(-0.95 + a * 0.32, -0.3 + c * 0.24), (-0.67 + a * 0.32, -0.3 + c * 0.24), (-0.67 + a * 0.32, -0.1 + c * 0.24), (-0.95 + a * 0.32, -0.1 + c * 0.24)], -0.204, "paint#2a211a@0.2" if (a * 5 + c * 3) % 4 else "paint#e6e2d6@0.1", -1) for a in range(6) for c in range(5)]
 lights_(0, lab.Frame(-13.6, 0, HP), -19, -12, 0, None, 900, 9)
 def crate(m, hh=1.2, w=1.1): m.box((-w / 2, -w / 2, 0), (w / 2, w / 2, 0.12), "lumber#a88658@0.3", "z-"); m.box((-w / 2 + 0.05, -w / 2 + 0.05, 0.12), (w / 2 - 0.05, w / 2 - 0.05, hh), "canvas#9c7b50@0.2", "z-"); m.box((-w / 2 + 0.04, -0.06, 0.12), (w / 2 - 0.04, 0.06, hh + 0.008), "paint#c9b78c@0.1", "z-")
@@ -411,6 +416,7 @@ for (x0, y0), (x1, y1), out in (((SKY[0], SKY[1]), (SKY[2], SKY[1]), (0, 1)), ((
     for i in range(n):
         p_, q_ = [(x0 + (x1 - x0) * v + out[0] * 0.01, y0 + (y1 - y0) * v + out[1] * 0.01) for v in (i / n, (i + 1) / n)]; m = under((p_[0] + q_[0]) / 2 - out[0] * 0.5, (p_[1] + q_[1]) / 2 - out[1] * 0.5, TOP).mesh((0, 0, 0), True); a, c = [(v[0] + out[0] * 0.36, v[1] + out[1] * 0.36) for v in (p_, q_)]
         m.quad((*p_, TOP - 0.33), (*q_, TOP - 0.33), (*q_, TOP), (*p_, TOP), WALL, (*out, 0)); m.quad((*p_, TOP - 0.005), (*q_, TOP - 0.005), (*c, TOP - 0.005), (*a, TOP - 0.005), WALL, (0, 0, -1))
+papers(E, on(-2.0, 11.5, 4), -2.0, 11.5, L[4] + 0.76, 7.0, 1.3, 9)
 # ---- Roof rooms.
 k = 5; Z = TOP; L5 = L + [TOP]
 def ontop(x, y): return b.on(x, y, TOP)

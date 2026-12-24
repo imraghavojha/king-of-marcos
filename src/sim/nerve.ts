@@ -1,7 +1,10 @@
 import type { Game } from './index.ts';
 import type { Vec3 } from '../shared/types.ts';
 import { WEAPON_STATS } from '../shared/weapons.ts';
+import { leads } from './answers.ts';
 import { anim as A, unit as U, counter } from './state.ts';
+import { mannered } from './manner.ts';
+import { contact, reel } from './body.ts';
 
 // What a man does in the first second after something terrible happens near him.
 //
@@ -11,7 +14,7 @@ import { anim as A, unit as U, counter } from './state.ts';
 // 3. He decides, by trade, company, courage and temper: shields up, cover,
 //    pray, run, or charge. After that the ordinary army code has him again.
 
-export const HOLD = { none: 0, shield: 1, pray: 2, shout: 3, toss: 4 } as const;
+export const HOLD = { none: 0, shield: 1, pray: 2, shout: 3, toss: 4, yield: 5 } as const;
 
 const NEAR = 10,
   // The start travels down a column at about this many ticks per metre.
@@ -87,6 +90,57 @@ function shotPasses(g: Game, o: Vec3, d: Vec3) {
   }
 }
 
+/** Called by the explosion itself, because a mission may set one off after the soldiers have had their turn. */
+export function blasted(g: Game, o: Vec3, radius: number, kind: string) {
+  if (g.s.weaponsLowered || g.s.duel?.accepted) return;
+  startle(g, o[0], o[1], o[2], o[0], o[2], 45);
+  if (kind !== 'firework') pressureWave(g, o, radius);
+}
+/**
+ * Who is just outside the deadly radius, or lived through it: he staggers, ducks, hears nothing for one to three
+ * seconds and has forgotten what he was doing. Behind a wall nobody feels it.
+ */
+function pressureWave(g: Game, o: Vec3, radius: number) {
+  const s = g.s,
+    a = s.army,
+    b = a.view,
+    reach = Math.min(radius * 2.2, radius + 9);
+  for (let i = 0; i < b.count; i++) {
+    const dx = b.x[i] - o[0],
+      dz = b.z[i] - o[2],
+      d = Math.hypot(dx, dz);
+    if (d > reach || !(a.hp[i] > 0) || Math.abs(b.y[i] - o[1]) > radius + 2) continue;
+    if (b.engine[i] || a.boss[i] || b.unit[i] === U.boss || a.diver[i] === 2 || a.thrown[i] || b.pose[i] === POSED_SPECTATOR || b.pose[i] === POSED_FLEEING) continue;
+    if (g.world.covered(o[0], o[1] + 0.8, o[2], b.x[i], b.y[i] + 1.3, b.z[i])) continue;
+    const near = Math.min(1, Math.max(0, (reach - d) / Math.max(1, reach - radius)));
+    a.deaf[i] = s.time + 28 + Math.round(34 * near) + (temper(g, i, 9) % 24);
+    a.wind[i] = a.special[i] = a.press[i] = a.pressKind[i] = a.cast[i] = a.coast[i] = 0;
+    a.slotUntil[i] = a.call[i] = 0;
+    // A rider keeps his seat, and the horse its way.
+    // In a pose nothing counts a stun down. There the start does it.
+    if (b.flags[i] & 8 || a.climb[i] || b.pose[i]) continue;
+    const push = (1 + 3 * near) / Math.max(0.3, d);
+    a.vx[i] += dx * push;
+    a.vz[i] += dz * push;
+    a.stun[i] = Math.max(a.stun[i], 5 + Math.round(3 * near));
+    contact(g, i, { what: 'stagger', cause: 'blast', at: o, push: [a.vx[i], 1.5 * near, a.vz[i]], ticks: a.stun[i], metres: reel(Math.hypot(a.vx[i], a.vz[i]), a.stun[i]) });
+  }
+  counter(s, 'blast/wave');
+}
+/** True while his ears ring. */
+export function ringing(g: Game, i: number) {
+  const a = g.s.army,
+    b = a.view,
+    left = a.deaf[i] - g.s.time;
+  if (left <= 0) return false;
+  a.wind[i] = a.special[i] = a.cast[i] = a.coast[i] = 0;
+  b.anim[i] = left > 26 && b.look[i] % 3 ? A.cower : left < 14 ? A.idle : A.brace;
+  b.phase[i] = (b.phase[i] + 0.03) % 1;
+  // Towards the end he looks round for the others.
+  if (left < 26) b.yaw[i] += Math.sin(left * 0.35 + i) * 0.05;
+  return true;
+}
+
 function listen(g: Game) {
   const events = g.events;
   let gun: Vec3 | null = null,
@@ -101,8 +155,8 @@ function listen(g: Game) {
       startle(g, x, y, z, x, z, noise);
       if (WEAPON_STATS[e.weapon].pellets) shotPasses(g, e.origin, e.direction);
     } else if (e.type === 'explosion') {
+      // Heard already, see blasted().
       blast = e.position;
-      startle(g, blast[0], blast[1], blast[2], blast[0], blast[2], 45);
     } else if (e.type === 'soldierDeath') {
       const [x, y, z] = e.position,
         f = e.impulse,
@@ -111,7 +165,7 @@ function listen(g: Game) {
       const from = e.cause === 'bullet' ? gun : e.cause === 'blast' ? blast : null;
       const sx = from ? from[0] : x - (f[0] / l) * 8,
         sz = from ? from[2] : z - (f[2] / l) * 8;
-      if (e.unit === 'sergeant' || e.unit === 'bearer') officerDown(g, x, y, z, sx, sz);
+      if (leads(g, e.soldier, e.unit)) officerDown(g, x, y, z, sx, sz);
       else startle(g, x, y, z, sx, sz, e.cause === 'melee' ? 6 : NEAR);
     }
   }
@@ -205,7 +259,7 @@ export function shelter(g: Game, i: number, ticks: number) {
     searches++;
     let tries = 0;
     for (const j of w.nearby(x, z)) {
-      if (!w.hp[j] || tries > 10) continue;
+      if (!(w.hp[j] > 0) || tries > 10) continue;
       const c = w.boxes[j].panel.center,
         u = c[0] + nx * 0.95,
         v = c[2] + nz * 0.95,
@@ -328,12 +382,13 @@ function officerDown(g: Game, x: number, y: number, z: number, sx: number, sz: n
 /** Percent who run and who stand when an officer falls, by company. The rest want his killer. */
 const crumble: [number, number][] = [
   [60, 25],
-  [74, 16],
-  [58, 34],
-  [52, 22],
-  [62, 28],
-  [30, 50],
-  [34, 44],
+  // Pilgrims pray, the Red Boar withdraws, the hunters scatter, the Guild gives up, and the last two stay.
+  [22, 66],
+  [26, 62],
+  [48, 14],
+  [90, 8],
+  [4, 88],
+  [12, 78],
 ];
 function crack(g: Game, i: number) {
   const s = g.s,
@@ -345,16 +400,30 @@ function crack(g: Game, i: number) {
     // In the middle of a rush it is too late to turn round.
     flee = inSquad(g, i)?.rush && g.crowd.distance[i] < 12 ? most * 0.25 : most;
   let roll = h % 100;
+  // They have seen worse.
+  if (b.flags[i] >> 5 === 5 && roll >= flee && mannered(g, i)) return;
   if (u === U.penitent) roll = 99;
   else if (u === U.knight || u === U.porter) roll = Math.max(roll, flee);
   if (roll < flee) {
     a.morale[i] = 4;
+    // The Guild works for its foreman. Without him every other man puts his tools down.
+    if (b.flags[i] >> 5 === 4 && h & 1024) {
+      counter(s, 'courage/yield');
+      a.wind[i] = a.special[i] = a.cast[i] = 0;
+      if (b.shield[i] && !b.engine[i]) {
+        b.shield[i] = 0;
+        b.flags[i] &= ~1;
+      }
+      hold(g, i, HOLD.yield, 210 + (h >>> 11) % 120);
+      contact(g, i, { what: 'yield', push: [0, 0, 0], ticks: a.holdTicks[i] });
+      return;
+    }
     counter(s, 'courage/run');
     run(g, i, 240 + (h >>> 8) % 120);
   } else if (roll < flee + stay) {
     a.morale[i] = Math.min(a.morale[i], 30);
     counter(s, 'courage/stand');
-    hold(g, i, HOLD.shield, 60 + (h >>> 8) % 60);
+    hold(g, i, b.flags[i] >> 5 === 1 ? HOLD.pray : HOLD.shield, 60 + (h >>> 8) % 60);
   } else {
     a.morale[i] = 95;
     a.panic[i] = 0;
@@ -363,6 +432,17 @@ function crack(g: Game, i: number) {
   }
 }
 
+/** Their plan has come to nothing. As if an officer had fallen, or worse. */
+export function waver(g: Game, i: number, from: readonly number[], worse: boolean) {
+  const a = g.s.army;
+  a.sourceX[i] = from[0];
+  a.sourceZ[i] = from[2];
+  a.wind[i] = a.press[i] = 0;
+  if (worse && a.view.look[i] % 5) {
+    a.morale[i] = 4;
+    run(g, i, 200 + (temper(g, i, 61) % 120));
+  } else crack(g, i);
+}
 const inSquad = (g: Game, i: number) => g.s.squads[g.s.players[g.crowd.near[i]]?.id];
 function decide(g: Game, i: number) {
   const s = g.s,
@@ -381,6 +461,13 @@ function decide(g: Game, i: number) {
   }
   if (u === U.sergeant || u === U.hornblower) return hold(g, i, HOLD.shout, 20);
   if (u === U.priest) return hold(g, i, HOLD.pray, 40 + late);
+  if (mannered(g, i)) {
+    // Under fire each contingent does something else. See MANNERS.md.
+    if (team === 1) return void (roll < 25 || a.morale[i] < 14 ? hold(g, i, HOLD.pray, 50 + 2 * late) : 0);
+    if (team === 3 || team === 5) return;
+    if (team === 4) return hold(g, i, HOLD.shield, 26 + late);
+    if (team === 6) return b.shield[i] ? hold(g, i, HOLD.shield, 12 + (late >> 1)) : undefined;
+  }
   // Fear is what he lost already plus his nature. Nothing here is certain.
   const nerve = a.morale[i] - (pilgrim ? 6 : 0) + (team === 6 || team === 5 ? 12 : 0) + (roll % 23) - 11;
   if (nerve < 22) return run(g, i, 110 + 3 * late);
@@ -452,8 +539,9 @@ export function nerveTick(g: Game) {
     }
     if (a.startle[i]) {
       if (--a.startle[i]) continue;
-      // Someone being thrown about reacts once he has his feet again.
-      if (a.stun[i] || a.climb[i] || a.vy[i]) {
+      // Someone being thrown about reacts once he has his feet again. A posed man who was hit gets up first
+      // and staggers then, because in a pose nothing counts his stun down.
+      if (b.pose[i] ? a.thrown[i] || a.dazed[i] : a.stun[i] || a.climb[i] || a.vy[i]) {
         a.startle[i] = 2;
         continue;
       }
@@ -482,7 +570,8 @@ export function nerveTick(g: Game) {
         a.alarm[i] = 1;
         continue;
       }
-      a.flinch[i] = a.shaken[i] ? 12 : a.alarm[i] ? 6 : 9 + (temper(g, i, 2) % 4);
+      // A Lantern Brother does not jerk.
+      a.flinch[i] = b.flags[i] >> 5 === 5 && !a.shaken[i] ? 1 : a.shaken[i] ? 12 : a.alarm[i] ? 6 : 9 + (temper(g, i, 2) % 4);
       b.phase[i] = 0;
     }
     if (a.stun[i]) {
@@ -521,12 +610,12 @@ export function standing(g: Game, i: number, d: number) {
     b = a.view,
     what = a.hold[i];
   // Nobody finishes a prayer with an enemy at arm's length.
-  if (!a.holdTicks[i] || !--a.holdTicks[i] || d < (what === HOLD.pray ? 2.2 : 4.5) || a.panic[i] || a.rage[i]) {
+  if (!a.holdTicks[i] || !--a.holdTicks[i] || (what !== HOLD.yield && d < (what === HOLD.pray ? 2.2 : 4.5)) || a.panic[i] || a.rage[i]) {
     a.hold[i] = a.holdTicks[i] = 0;
     return false;
   }
   b.yaw[i] = Math.atan2(b.x[i] - a.sourceX[i], b.z[i] - a.sourceZ[i]);
-  b.anim[i] = what === HOLD.pray ? A.kneel : what === HOLD.shout ? A.cheer : what === HOLD.toss ? A.throw : b.shield[i] ? A.shieldWall : A.brace;
+  b.anim[i] = what === HOLD.yield ? A.cower : what === HOLD.pray ? A.pray : what === HOLD.shout ? A.cheer : what === HOLD.toss ? A.throw : b.shield[i] ? A.shieldWall : A.brace;
   b.phase[i] = (b.phase[i] + 0.03) % 1;
   return true;
 }

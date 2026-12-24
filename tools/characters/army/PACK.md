@@ -241,6 +241,7 @@ python human.py <MPFB data> <MakeHuman assets> $ARMY_CACHE      # body, joints, 
 python heads.py <MPFB data> <MakeHuman assets> $ARMY_CACHE      # 26 heads with expressions
 tools/heavy.sh blender -b --factory-startup --python run.py -- wear|gear|heads|beasts|boss|siege [part names]
 python motion.py <CMU .bvh folder> <output>                     # clips
+python extend.py watching <pack> <output>                       # adds or replaces the clips of one module, needs neither captures nor cache
 python clash.py <clips.pkl>                                     # weapons through bodies, in centimetres
 python textures.py <ambientCG folder> <MakeHuman assets> <output>   # ONLY=detail for the tiling surfaces alone, 8 s
 ./publish.sh                                                    # packs what changed and swaps it in

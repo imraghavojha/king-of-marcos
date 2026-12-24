@@ -1,0 +1,71 @@
+diff --git a/src/client/characters/players/animator.ts b/src/client/characters/players/animator.ts
+index 9c9a7c4e..e3b4fcb0 100644
+--- a/src/client/characters/players/animator.ts
++++ b/src/client/characters/players/animator.ts
+@@ -9,6 +9,7 @@ import { clamp, ease, mix, qaxis, qblend, qeuler, qinvmul, qmul, qmulinv, qturn,
+ import { Pose, type Rig } from './skeleton.ts';
+ import { Stunts, type StuntFrame } from './stunts.ts';
+ import { HANG, OFF, type StuntKind } from '../../../shared/stunts.ts';
++import { bodyOf, type Body } from '../motion/player.ts';
+ 
+ /** What one player is doing this frame, already smoothed. */
+ export interface Shown {
+@@ -105,7 +106,9 @@ export class Animator {
+   private fling = 1;
+   tug() { this.stunts.tug(); } private handWas = { L: new Float32Array(7), R: new Float32Array(7) }; private handOff = { L: new Float32Array(7), R: new Float32Array(7) }; private handFade = 1; private handOver = false;
+ 
+-  constructor(rig: Rig) { this.rig = rig; }
++  constructor(rig: Rig) { this.rig = rig; this.own = bodyOf(this); }
++  /** Feet, getting up and hands of motion/, none while their switches are off: see motion/switch.ts. */
++  private own: Body | null;
+ 
+   private find(...names: string[]): Clip { for (const n of names) { const c = this.rig.motion.clips[n]; if (c) return c; } return this.rig.motion.clips.stand; }
+   shot(kick: number) { this.burst = this.sinceShot < 0.35 ? this.burst + this.sinceShot : 0; this.sinceShot = 0; this.gesture = null; this.shots++; this.pushV += 2.6 + kick * 34; }
+@@ -139,7 +142,7 @@ export class Animator {
+       if ((was === 'downed' || was === 'floored') && mode === 'ground') this.act = { clip: this.find('getUp'), t: 0.35 };
+       if (mode !== 'dead') this.fall = null;
+       if (mode === 'ground' && was === 'air') this.dipV -= clamp(this.fell * 1.15, 0.8, 6.8); for (const f of this.feet) { f.planted = false; f.step = 1; }
+-      this.clock = 0;
++      this.clock = 0; this.own?.changed(was, mode);
+     }
+     // The simulation goes up stairs in jumps. The feet stay where they are in the world and the hips follow smoothly.
+     if (mode === 'ground' && Math.abs(climbed) < 0.45) { const jump = Math.sign(climbed) * Math.max(0, Math.abs(climbed) - (0.55 * speed * dt + 0.004)); if (jump) { for (const f of this.feet) f.ground -= jump; this.sink = clamp(this.sink - jump, -0.5, 0.4); } }
+@@ -183,9 +186,9 @@ export class Animator {
+         if (gait > 0.001) {
+           if (this.back) { const quick = smooth(1.8, 3.4, v); add(this.find('back'), gait * up * (1 - quick)); add(this.find('backRun', 'back'), gait * up * quick); add(this.find('sneakBack'), gait * this.low); }
+           else { add(this.find('walk'), gait * up * walk); add(this.find('jog'), gait * up * jog); add(this.find('run'), gait * up * run); add(this.find('sprint'), gait * up * sprint); add(this.find('sneak'), gait * this.low); }
+-          stride /= gait; const cycle = cadence(v) * mix(1, 1.06, this.low); stretch = clamp((v * cycle) / Math.max(stride, 0.1), 0.35, 1.85);
++          stride /= gait; let cycle = cadence(v) * mix(1, 1.06, this.low); if (this.own) cycle = this.own.paced(cycle); stretch = clamp((v * cycle) / Math.max(stride, 0.1), 0.35, 1.85);
+           this.phase += (v * dt) / Math.max(stride * stretch, 0.2); this.phase -= Math.floor(this.phase);
+-        } else this.phase = 0.05;
++        } else this.phase = this.own?.begins ?? 0.05;
+       }
+     } else if (this.towed) {
+       // On a rope, or by the collar.
+@@ -240,7 +243,7 @@ export class Animator {
+     rig.solve(pose, 0, 1);
+ 
+     // ---- feet
+-    if ((ground || mode === 'air') && !whole) this.stand(dt, s, world, toBody, cy, sy, stretch, moving); else { this.sink = ease(this.sink, 0, 10, dt); rig.solve(pose, B.thighL, B.toeR + 1); for (const f of this.feet) { const o = (f.S === 'L' ? B.toeL : B.toeR) * 3; f.planted = false; f.fx = s.position[0] + pose.p[o] * cy + pose.p[o + 2] * sy; f.fz = s.position[2] - pose.p[o] * sy + pose.p[o + 2] * cy; f.fyaw = this.yaw; } this.absorb = true; }
++    if (this.own?.step(dt, s, world, stretch, ground, (ground || mode === 'air') && !whole)) this.absorb = true; else if ((ground || mode === 'air') && !whole) this.stand(dt, s, world, toBody, cy, sy, stretch, moving); else { this.sink = ease(this.sink, 0, 10, dt); rig.solve(pose, B.thighL, B.toeR + 1); for (const f of this.feet) { const o = (f.S === 'L' ? B.toeL : B.toeR) * 3; f.planted = false; f.fx = s.position[0] + pose.p[o] * cy + pose.p[o + 2] * sy; f.fz = s.position[2] - pose.p[o] * sy + pose.p[o + 2] * cy; f.fyaw = this.yaw; } this.absorb = true; }
+     if (driving && s.seat!.pose !== 'stand') this.sit(s);
+ 
+     // ---- spine towards the aim
+@@ -284,7 +287,7 @@ export class Animator {
+     }
+     qeuler(pose.local, B.eyeL * 4, this.eyeX, this.eyeY, 0); pose.local.copyWithin(B.eyeR * 4, B.eyeL * 4, B.eyeL * 4 + 4);
+ 
+-    this.arms(dt, s, hold, relYaw, gunMotion, speed, mode);
++    this.arms(dt, s, hold, relYaw, gunMotion, speed, mode); this.own?.hands(dt, s);
+     // Thumbs and old finger bones have low numbers, but hang from hands that have only now been placed.
+     rig.solve(pose, B.fingAL, B.clavR); rig.solve(pose, B.fingAR, B.thighL); this.dangle(dt, s, cy, sy); rig.solve(pose, 28, BONES); this.express(dt, s, mode, speed);
+     this.finish(s, cy, sy);
+@@ -360,7 +363,7 @@ export class Animator {
+   }
+ 
+   private begin(s: Shown) {
+-    this.started = true; this.shown = false; this.last = [...s.position]; this.vx = this.vz = this.ax = this.az = 0; this.yaw = this.lastYaw = s.yaw; this.settle = 9; this.fresh = false; this.legs = 0; this.phase = 0.05; this.mode = ''; for (const f of this.feet) { f.planted = false; f.step = 1; f.ox = f.oz = f.oyaw = f.ground = f.tilt = f.slope = 0; f.set = f.loose = false; f.fx = s.position[0]; f.fz = s.position[2]; f.fyaw = s.yaw; } this.sink = 0;
++    this.own?.forget(); this.started = true; this.shown = false; this.last = [...s.position]; this.vx = this.vz = this.ax = this.az = 0; this.yaw = this.lastYaw = s.yaw; this.settle = 9; this.fresh = false; this.legs = 0; this.phase = 0.05; this.mode = ''; for (const f of this.feet) { f.planted = false; f.step = 1; f.ox = f.oz = f.oyaw = f.ground = f.tilt = f.slope = 0; f.set = f.loose = false; f.fx = s.position[0]; f.fz = s.position[2]; f.fyaw = s.yaw; } this.sink = 0;
+     this.fresh = false; this.inertia.fill(0); this.inertiaV.fill(0); this.inertiaRoot.fill(0); this.inertiaRootV.fill(0);
+   }
+ 

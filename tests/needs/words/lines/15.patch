@@ -1,0 +1,55 @@
+diff --git a/content/missions/15-open-gym/lines.ts b/content/missions/15-open-gym/lines.ts
+index 29a67b9..ac7f2e6 100644
+--- a/content/missions/15-open-gym/lines.ts
++++ b/content/missions/15-open-gym/lines.ts
+@@ -3,13 +3,13 @@ const say = (speaker: string, line: string) => ({ speaker, line });
+ export const lines = {
+   // The stable
+   smell: say('dhruv', 'Is that… does the gym smell like a farm?'),
+-  idleStreet: say('aadin', 'Front doors, the arcade, the yard round the back. It’s a gym. Everybody gets in somehow.'),
++  idleStreet: say('aadin', 'It’s a gym. Everybody gets in somehow.'),
+   many: say('mohit', 'That’s every horse they have. On a maple floor.'),
+   // Before anybody rides
+-  jobs: say('aadin', 'Okay. Saddles, somewhere. And that man on the climbing wall has a horn.'),
++  jobs: say('aadin', 'Saddles first? Or that guy’s horn?'),
+   groom: say('groom', 'Not so loud. Please. They’ve been awake for two nights.'),
+   groom2: say('groom', 'You want them gone? So do I. Take the four in the middle. The rest follow the grey.'),
+-  saddles1: say('dhruv', 'Four saddles. They’ve hung them on the treadmills.'),
++  saddles1: say('dhruv', 'Finally somebody uses the treadmills.'),
+   hornGone: say('raghav', 'Got his horn. Nobody’s calling anybody now.'),
+   stillSaddles: say('aadin', 'Still the saddles. In the weight room.'),
+   stillHorn: say('aadin', 'Still that horn. On the climbing wall.'),
+@@ -38,12 +38,12 @@ export const lines = {
+   captain: say('raghav', 'That’s not one of the others. He’s waiting till we look.'),
+   shy: say('mohit', 'It’s not him, it’s the horse. She’s scared of noise.'),
+   throwIt: say('mohit', 'Throw something. A bottle, right at her feet.'),
+-  thrown: say('raghav', 'He’s off! Get to his horse before he whistles!'),
++  thrown: say('raghav', 'Get his horse before he whistles!'),
+   beaten: say('dhruv', 'He’s kneeling. Is that… are we good?'),
+   leaves: say('raghav', 'He’s leaving. He’s had enough of us.'),
+   // The officers
+-  home: say('mohit', 'Look at them run. All the same way. That’s where they live, isn’t it?'),
+-  banner: say('raghav', 'That’s their banner. On the roof. As long as it’s up, they come back.'),
++  home: say('mohit', 'That’s where they live, isn’t it?'),
++  banner: say('raghav', 'That flag’s up, they keep coming.'),
+   door: say('raghav', 'They rode a horse in through the door. The door’s just open. Go!'),
+   back: say('dhruv', 'Somebody’s propped the back door open with a keg.'),
+   stairs: say('raghav', 'Stairs. Straight ahead, at the back.'),
+@@ -52,14 +52,14 @@ export const lines = {
+   bell: say('mohit', 'That’s not for dinner.'),
+   silent: say('dhruv', 'He’s looking for the hammer. I’ve got his hammer.'),
+   casks: say('dhruv', 'They’re rolling barrels down the stairwell! Stay on the wall side!'),
+-  plan: say('aadin', 'It’s the whole hall on paper. The bell goes, and all of them run to the one staircase that’s loud.'),
++  plan: say('aadin', 'So it rings, and they all run there?'),
+   pans: say('mohit', 'Pots and pans. On a string. Slowly.'),
+   dark: say('raghav', 'Lights are out. Now somebody has to come down here and find the switch.'),
+   crash: say('mohit', 'There goes their staircase. And there they all go to look at it.'),
+   bag: say('aadin', 'They’re not coming in after us. They’re just… guarding the doors.'),
+   mast: say('dhruv', 'It’s one rope. At the bottom of the mast.'),
+-  idleDoor: say('dhruv', 'Blanco. Front door’s open. The rope’s on the roof, and the stairs are inside.'),
+-  idleHall: say('raghav', 'Two staircases. They can’t sit on both of them.'),
++  idleDoor: say('dhruv', 'The rope’s on the roof. Of course.'),
++  idleHall: say('raghav', 'They can’t sit on both staircases.'),
+   down: say('mohit', 'They’ve stopped. They’ve all just stopped.'),
+   // The ridge
+   up: say('aadin', 'Up to Holland. I want to see it from there.'),

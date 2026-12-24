@@ -1,14 +1,18 @@
 """Comal. python3 tools/city/heroes/quad-comal/model.py
-x points north, y west; the Quad front is at -x. White painted brick piers, broad steel windows, tile diamonds, a small porch. Exterior only."""
+x points north, y west; the Quad front is at -x. White painted brick piers, broad steel windows, tile diamonds, a small porch. The shell is here, the rooms are in rooms.py and upper.py."""
 import math
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "quad-kit"))
-from halls import Hall  # noqa: E402
+sys.path.insert(1, str(HERE.parent / "quad-math"))
+from halls import Hall, WHITEWALL  # noqa: E402
+from inside import Looks  # noqa: E402
+from panes import office_panes  # noqa: E402
 
 WHITE, PIER, STONE, DIAMOND = "stucco#eeebe2@0.2", "brickPainted#ece7da@0.25", "stucco#e3dccb@0.25", "tileFloor#b98563@0.2"
+STAIRS = False  # True cuts a well through two floors and puts stairs in: see NOTES.md
 h = Hall(HERE); kit, s = h.kit, h.street; L = [0.7, 4.95, 9.2]; ROOF = 13.4
 def style(e, k, i, n, s0, s1):
     if n < 4: return dict(w=1.6, h=1.9, sill=1.0, cols=2, rows=2, deep=0.2) if e not in (2,) or k else None
@@ -36,4 +40,5 @@ def porch(name, c, face, z, wide=3.8, deep=1.7):
     f0, f1 = at(0, deep + 0.95), at(0, deep); s.steps((*f0, z - 0.62), (*f1, z), wide, 4)
 porch("south", (-14.5, -7.8), (-1, 0), L[0]); porch("west", (-5.7, 26.4), (0, 1), L[0])
 s.totem(-19.5, 21.0, 0.0, math.pi / 2, "COMAL", ("PHILOSOPHY",)); kit.place("Comal", "Quad porch", (-17.6, -7.8, 0.1), "exterior only")
-h.finish()
+exec(compile((HERE / "rooms.py").read_text(), str(HERE / "rooms.py"), "exec"))
+h.finish(); print(f"  {office_panes(HERE / 'model.glb')} panes with blinds or nothing")

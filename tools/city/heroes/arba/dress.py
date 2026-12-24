@@ -40,15 +40,19 @@ class Dress:
         if not hasattr(b, "props"):
             b.props, b.prop_rooms = [], {}
 
-    def room(self, windows=True, near=1.0, flat=None, bounds=None, open=True):
+    def room(self, windows=True, near=1.0, flat=None, bounds=None, open=True, yard=False, court=False):
         """Who can see this room. `flat` names the home it belongs to and `bounds` (x0, y0, x1, y1) is that home's outline.
 
         Inside a home only that home is drawn, and the corridor. From the corridor a home shows close by, if its door is `open`.
         From outdoors nothing indoors shows, because window glass has a painted room behind it, unless `windows` says one can look in.
         A broken panel opens everything around it. `near` scales how far away it shows."""
         r = dict(floor=round(self.b.info["origin"][1] + self.z, 2), near=near)
+        if yard:
+            r["yard"] = 1  # outdoors: seen from anywhere, also through an open door upstairs
         if windows:
             r["windows"] = 1
+        if court:
+            r["court"] = 1  # can be seen through the windows towards the court
         if flat:
             r["flat"] = flat
             r["open"] = int(open)
@@ -127,7 +131,7 @@ def paint(b, only=("drywall#", "paint#dcd8ce", "paint#4f6f78", "paint#3f6d74")):
                 continue
             i = max(range(1, len(pts) - 1), key=lambda i: abs(_area(pts[0], pts[i], pts[i + 1])))
             up = _area(pts[0], pts[i], pts[i + 1])
-            if abs(up) < 1e-6 or (p["kind"] == "wall" and up < 0):
+            if abs(up) < 1e-6 or (p["kind"] == "wall" and up < 0) or (name, -1 if up > 0 else 1) in getattr(b, "lined", ()):
                 continue  # the outside of an outer wall keeps its siding
             groups.setdefault((up > 0, "wallpaint#" + spec.split("#")[1][:6]), []).append(pts)
         for (front, spec), polys in groups.items():
@@ -151,11 +155,32 @@ def _area(a, b, c):
     return (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])
 
 
+def _doors(b):
+    """Tells the client where the ways are and through which door a flat is seen, see arba-props/see.mjs."""
+    if not getattr(b, "hall_frames", None):
+        return None
+    from ways import spaces
+    area, oy = {w: [round(v, 2) for v in box] for w, box in spaces(b).items()}, b.info["origin"][1]
+    for cell, r in b.prop_rooms.items():
+        name = cell.split()
+        if name[0] == "corridor":
+            r["way"] = name[2]
+        elif name[0] == "stairs":
+            r["way"] = "stairs" + name[1].split(".")[0]
+        elif "flat" in r and "bounds" in r:
+            x0, y0, x1, y1 = r["bounds"]
+            for (s, side, _), (x, y) in b.doors.items():
+                if abs(oy + s * 3.25 - r["floor"]) < 0.5 and x0 - 0.3 < x < x1 + 0.3 and y0 - 0.3 < y < y1 + 0.3 and min(abs(x - x0), abs(x - x1), abs(y - y0), abs(y - y1)) < 0.3:
+                    r["door"], r["way"] = [round(x, 2), round(y, 2)], {-1: "n", 1: "s"}.get(side, side)
+    return area
+
+
 def write(b, ids):
     import json
     if not getattr(b, "props", None):
         return
     paint(b)
+    ways = _doors(b)
     rows = [p[:9] + [ids[p[9]]] + p[10:] for p in b.props]
-    (b.folder / "props.json").write_text(json.dumps(dict(slug=b.info["slug"], panels=len(ids), origin=b.info["origin"], yaw=b.info["yaw"], outline=[round(v, 2) for v in (min(p[0] for p in b.ring), min(p[1] for p in b.ring), max(p[0] for p in b.ring), max(p[1] for p in b.ring))], top=round(b.levels * 3.25, 2), rooms=b.prop_rooms, props=rows), separators=(",", ":")) + "\n")
+    (b.folder / "props.json").write_text(json.dumps(dict(slug=b.info["slug"], panels=len(ids), origin=b.info["origin"], yaw=b.info["yaw"], outline=[round(v, 2) for v in (min(p[0] for p in b.ring), min(p[1] for p in b.ring), max(p[0] for p in b.ring), max(p[1] for p in b.ring))], top=round(b.levels * 3.25, 2), **({} if getattr(b, "halls", None) else {"court": False}), **({"ways": ways} if ways else {}), rooms=b.prop_rooms, props=rows), separators=(",", ":")) + "\n")
     print(f"{len(rows)} props of {len({p[0] for p in rows})} kinds")

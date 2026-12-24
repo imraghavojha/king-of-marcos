@@ -1,4 +1,5 @@
 import type { SimEvent, VehicleState } from '../../shared/types.ts';
+import { isLean } from '../lean/wanted.ts';
 import type { ClientContext, ClientModule } from '../core/context.ts';
 import { environment, render } from '../render/api.ts';
 import { vehicles } from './api.ts';
@@ -7,6 +8,7 @@ import * as THREE from 'three/webgpu';
 import { wellMaterial } from './material.ts';
 import { loadLibrary, type Library } from './library.ts';
 import { Demo } from './demo.ts';
+import { hurt } from './hurt.ts';
 import { Impacts } from './impacts.ts';
 import { Marks } from './marks.ts';
 import type { ParkedFile } from '../../shared/parked.ts';
@@ -53,7 +55,7 @@ export function create(): VehiclesModule {
       if (car && car.kind !== state.kind) { drop(car); cars.delete(state.id); car = undefined; }
       if (!car) { const model = library!.models.get(state.kind); if (!model) continue; car = new Car(pool, model, state.kind, state.id, nth); if (car.row < 0) continue; cars.set(state.id, car); }
       const last: VehicleState = before.find((b) => b.id === state.id && b.kind === state.kind) ?? state;
-      car.update(dt, last, state, alpha, around);
+      car.update(dt, last, state, alpha, around); hurt(car);
       if (demo && ctx.params.get('cars') === 'hurt' && car.kind === 'bus') { car.puncture(0); car.puncture(2); }
       if (car.kind === 'glassBoat') { well(car); const aboard = (ctx.local?.state.vehicle === state.id || ctx.local?.state.deck === state.id) && ctx.camera.position.y > car.position.y + 2.2; car.cutaway += ((aboard ? 1 : 0) - car.cutaway) * (1 - Math.exp(-dt * 7)); if (car.cutaway > 0.985 && aboard) car.cutaway = 1; }
       for (const p of ctx.snapshot!.players) if (p.vehicle === state.id && p.aiming) car.lower(p.id);
@@ -68,8 +70,8 @@ export function create(): VehiclesModule {
     report: () => ({ live: pool?.shown ?? 0, liveTriangles: pool?.triangles ?? 0, parked: still?.shown ?? 0, parkedTriangles: still?.triangles ?? 0, town: parked?.spots.length ?? 0, megabytes: Math.round((library?.bytes ?? 0) / 1e5) / 10 }),
     async init(ctx) {
       try { await ctx.assets.ensure('vehicles'); library = await loadLibrary(ctx); } catch (error) { console.error('Vehicles are missing. Run tools/models/vehicles/build.sh.', error); return; }
-      const low = ctx.tier === 'low'; pool = new Pool(library, 64, true, ctx.tier); file = ctx.params.get('parked') === '0' ? null : await loadParked(ctx);
-      still = new Pool(library, Math.max(1, file?.cars.length ?? 0), false, ctx.tier);
+      const low = ctx.tier === 'low'; const reach = isLean(ctx) ? 'lean' : ctx.tier; pool = new Pool(library, 64, true, reach); file = ctx.params.get('parked') === '0' ? null : await loadParked(ctx);
+      still = new Pool(library, Math.max(1, file?.cars.length ?? 0), false, reach);
       belongings = new Belongings(still.group, low);
       marks = new Marks(pool, true, low); stillMarks = new Marks(still, false, low); puffs = new Puffs(low); trail = new Trail(puffs, blaze);
       const only = ctx.params.get('only')?.split(','); if (!only || only.includes('combat')) void import('../combat/index.ts').then(({ combatFor }) => { fires = (at, size, seed) => { const fx = combatFor(ctx)?.fx; fx?.ignite([at.x, at.y, at.z], size, 0.25, seed); return !!fx; }; });

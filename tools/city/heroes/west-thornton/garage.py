@@ -88,7 +88,7 @@ def stairs():
     for i, (a, b) in enumerate(((u0 + 0.08, -w + 0.05), (u1 - 0.08, -w + 0.05))): x, y = GA(a, b); q = KIT.panel(f"g.lp{i}", "column", "woodPost", (x, y, (-0.1 + top - 0.16) / 2), GA.angle, 0, (0.13, top - 0.16 + 0.1, 0.13), 0); q.mesh((x, y, 0)).box((-0.065, -0.065, -0.1), (0.065, 0.065, top - 0.16), "lumber#847d6e@0.5", "z- z+")
     n = math.ceil((top - foot) / 0.182); flight("g.steps", GA(u0 - 0.262 * (n - 1), -w / 2 - 0.03, foot), GA(u0, -w / 2 - 0.03, top), w - 0.05, n, 1, "g.land,g.lp0", "planks#8d8a80@0.5", "lumber#847d6e@0.5")
     r = u0 - 0.262 * (n - 1); balusters("g.rail0", GA(r + 0.1, -w + 0.02), GA(u0, -w + 0.02), foot + 0.1, top, 2, "g.steps,g.land", 0.2); balusters("g.rail1", GA(u0, -w + 0.02), GA(u1, -w + 0.02), top, top, 2, "g.land", 0.2); balusters("g.rail2", GA(u1 - 0.04, -w + 0.06), GA(u1 - 0.04, -0.06), top, top, 2, "g.land", 0.2)
-    host = KIT.panel("g.apron", "floor", "slab", (*GA(-0.85, 5.05), 0.6), GA.angle, 0, (1.66, 6.1, 1.2), 0); m = host.mesh((*GA(-0.85, 5.05), 0)); lo = lambda v: min(GF - 0.02, max(land(*GA(-1.7, v)), 0.9) + 0.02)
+    host = KIT.panel("g.apron", "parapet", "slab", (*GA(-0.85, 5.05), 0.6), GA.angle, 0, (1.66, 1.2, 6.1), 0); m = host.mesh((*GA(-0.85, 5.05), 0)); lo = lambda v: min(GF - 0.02, max(land(*GA(-1.7, v)), 0.9) + 0.02)
     for i in range(6): v0, v1 = 2.0 + 6.1 * i / 6, 2.0 + 6.1 * (i + 1) / 6; m.face([(0.82, v0 - 5.05, GF - 0.01), (0.82, v1 - 5.05, GF - 0.01), (-0.85, v1 - 5.05, lo(v1)), (-0.85, v0 - 5.05, lo(v0))], DRIVE, (0, 0, 1))
 
 
@@ -161,7 +161,7 @@ def loft():
     m = ROOM.on(*GA(3.4, 11), z); photo(m, back(0.165, 8.0, math.pi / 2), 0, z + 1.5, 0.3, 0.38, "one", "loft"); photo(m, back(0.165, 11.4, math.pi / 2), 0.0, z + 1.6, 0.24, 0.3, "gone", "loft2", 0.06)
     ROOM.chair(*GA(4.6, 10.2), z, 2.0, "planks#7b5734@0.3", "planks#5c4025@0.3"); trunk("g.trunk", back(1.0, 12.2, math.pi / 2), 0, 0, z, 2, 5)
     for v in (2.8, 5.6, 9.2, 11.6):  # tie beams carry the bulbs
-        host = min((p for p in KIT.panels if p.name.startswith("g.W.")), key=lambda p: math.dist(p.center[:2], GA(0, v))); m = host.mesh((0, 0, 0), True); GA.box(m, (0.05, v - 0.06, GP - 0.12), (GW - 0.05, v + 0.06, GP), RAW, "x- x+")
+        host = min((p for p in KIT.panels if p.name.startswith("g.W.")), key=lambda p: math.dist(p.center[:2], GA(0, v))); m = host.mesh((0, 0, 0), True); c, s = math.cos(host.yaw), math.sin(host.yaw); m.beam(*[(x * c + y * s, y * c - x * s, GP - 0.06) for x, y in (GA(0.05, v), GA(GW - 0.05, v))], 0.12, 0.12, RAW, caps=False)
     for i, (u, v) in enumerate(((3.7, 2.8), (3.7, 9.2))): x, y = GA(u, v); m = ROOM.on(x, y, GU); m.tube((x, y, GP - 0.55), (x, y, GP - 0.1), 0.006, IRON, 4, caps=False); m.lathe([(0.0, -0.09), (0.032, -0.05), (0.02, 0.0)], (x, y, GP - 0.55), "paint#fff0cf@0!0.7", 6); m.lathe([(0.03, 0.03), (0.17, -0.05), (0.16, -0.06)], (x, y, GP - 0.55), "paint#2f4a3f@0.3", 10); KIT.light((x, y, GP - 0.75), "#ffd29a", 340, 8, "garage")
 
 

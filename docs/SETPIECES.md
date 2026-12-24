@@ -48,3 +48,5 @@ Each author may improve on theirs, never make it smaller. Model first, then ours
 ## The test
 
 In the lab, for every step of a big moment and every player: project the thing that matters (its box, over time) into that player's camera. It must be seen (at least 60% of rays from the eye reach it), large (at its peak at least a quarter of the picture's height, or around the player on two sides) and not at the edge (its middle inside the central 70%) for most of the step. The player must be moving or fighting *because* of it. The disobedient players try to miss it: they look away, stop, run back, shoot at something else. **If any of them can miss it, the build fails**, with a picture of what they saw instead.
+
+**The first hit and the finish may never be missed by anybody, and every player must have seen at least two thirds of the whole.** Only somebody who runs back or aims elsewhere on purpose, with a hand on the mouse, may pay with one step in the middle each time.

@@ -1,7 +1,7 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { clamp, type Frame, type Model } from '../score.ts';
 import { floors as light } from '../../../../content/missions/09-top-down/floors.ts';
-import { RACKS, TO, inTower, levels, spot } from '../../../../content/missions/09-top-down/places.ts';
+import { HALF, RACKS, TO, inTower, levels, spot } from '../../../../content/missions/09-top-down/places.ts';
 import data from './09-floors.json' with { type: 'json' };
 
 /** Spots beside walls, open places to hang things over, and every window, from tests/missions/b-floors.ts. */
@@ -55,7 +55,7 @@ const looks: Record<number, Look> = {
   10: {
     walls: [[['litter', 0, 0.12, 0.1, 1.57], ['boot', 0.75, 0, 0.3, 0.6]], [['coats', 0, 0, 0, 0, 0.8]], [['boot', -0.7, 0, 0.2, 0], ['boot', -0.5, 0, 0.2, 0.1]]],
     room: [
-      ...along((x, i): Piece[] => (i > 1 ? [] : [['litter', x, WALL, 0.12, 1.571], ['boot', x - 1.35, WALL, 0, 0.1], ['boot', x - 1.35, WALL - 0.2, 0, 0.02]])),
+      ...along((x, i): Piece[] => (i > 1 ? [] : [['litter', x, WALL, 0.12, 1.571], ...(i ? [] : [['boot', x - 1.35, WALL, 0, 0.1], ['boot', x - 1.35, WALL - 0.2, 0, 0.02]] as Piece[])])),
       ...offices((x): Piece[] => [-1.75, 1.75].flatMap((s): Piece[] => [['litter', x + s, 10.1, 0.12, s > 0 ? 0 : 0.06], ['boot', x + s - 0.1, 8.7, 0, 0.1], ['boot', x + s + 0.12, 8.7, 0, 0.02]])),
     ],
     board: [['coats', 0, 0, 0.45], ['sheet', -0.75, 1.75, 0.14, 0, 0.8]],
@@ -170,9 +170,10 @@ const gone = (level: number) => (level === 11 ? 2 : level >= 9 ? 3 : level >= 7 
 
 /** The whiteboard at each crossing: 1.85 m from the middle of it, facing back at the stairs. */
 const BOARD = { x: 141.7, z: 64.99, yaw: 5.651 };
-/** Wherever the eighth floor went, and what it swept off the two floors under it. */
-export function swept(f: Frame, level: number, x: number, y: number) {
-  return f.has('eight/goes') && level >= 6 && level <= 8 && x > -13 && x < 7 && y > (level === 8 ? 0.4 : 4.2);
+/** Wherever the pond half went: with four storeys of its own, and with the walls and lamps of the floor it leant on. */
+export function swept(f: Frame, level: number, x: number, _y: number) {
+  // And on eight whatever stood behind the boards: the room there has to be free for whoever comes over the gap, and for the eye behind him.
+  return f.has('eight/goes') && ((level === 8 && x < 8 && _y > 0.3 && _y < 9.2) || (level >= 7 && level <= 10 && x < HALF.crack + 0.4) || (level === 6 && x < -8.5));
 }
 const flicker = (t: number, k: number) => 0.84 + 0.1 * Math.sin(t * 11 + k * 3) + 0.06 * Math.sin(t * 27 + k * 5);
 
@@ -191,6 +192,7 @@ export function floors(f: Frame) {
   // A floor is 27 m across and nobody sees through its ceiling, so nothing here has to be drawn from far away.
   for (const q of f.notes.slice(from)) if (q.model !== 'light') q.far ??= SMALL.has(q.model) ? 13 : 24;
 }
+// The second pair in the corridor of ten belongs to 09-life.ts, because somebody has his eye on it.
 const SMALL = new Set<Model>(['boot', 'led', 'flame', 'spool', 'ammo', 'aid', 'parcel', 'meal', 'bread', 'brick', 'battery', 'bucket', 'tools', 'flask', 'post', 'phone']);
 function dress(f: Frame, n: number) {
   const look = looks[n], at = places[n], y = levels[n - 1], from = light[n];

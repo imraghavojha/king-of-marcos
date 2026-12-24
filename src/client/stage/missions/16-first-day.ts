@@ -6,6 +6,7 @@ import { crossingHorse } from '../crossing.ts';
 import { opening } from '../host-lamps.ts';
 import { boss } from '../lines.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
+import { life } from './16-life.ts';
 
 const flicker = (t: number, k = 0) => 0.84 + 0.1 * Math.sin(t * 11 + k * 3) + 0.06 * Math.sin(t * 27 + k * 5);
 /** The fire itself comes from the simulation. This is the light of it. `far/`: seen from the other end of the Quad. */
@@ -41,7 +42,7 @@ function wall(f: Frame) {
   f.light('soupLight', f.at('soup', 0.7, 1.1, 0.2), 150 * flicker(f.t, 2), 9, 0xff9a48);
   f.lamp('stepLamp', [-339.4, -3.7, 41], true, 60);
   f.lamp('gateLamp', [-321, -6.8, 46.4], true, 45);
-  f.put('basket', 'crate', f.at('basket', 0, 0), { size: 0.7, ground: true });
+  f.put('basket', 'watchBasket', f.at('basket', 0, 0), { ground: true });
   if (lit) blaze(f, 'basket', f.at('basket', 0, 0.9), 130, 11);
   else f.light('match', f.at('basket', 0, 1.3), 70, 3, 0xffc27a);
   f.put('rack', 'rockets', f.at('rack', 0, -0.9), { yaw: -1.57, size: 1.15, ground: true });
@@ -50,7 +51,7 @@ function wall(f: Frame) {
     f.put('rackFlash', 'flash', f.at('rack', 0.7, 1.1), { size: 0.9 + 0.5 * Math.sin(f.t * 40), yaw: -1.57 });
     f.light('rackBurn', f.at('rack', 0.8, 1.2), 1700 * (0.6 + 0.4 * Math.sin(f.t * 47)), 22, 0xffd6a0);
   }
-  for (let i = 0; i < 5; i++) if (!f.has('powder/blows')) f.put('keg' + i, 'crate', f.at('powder', (i % 3) * 0.85 - 0.8, i > 2 ? 0.62 : 0, i > 2 ? 0.3 : 0), { yaw: i * 0.4 });
+  for (let i = 0; i < 5; i++) if (!f.has('powder/blows')) f.put('keg' + i, 'powderKeg', f.at('powder', (i % 3) * 0.44 - (i > 2 ? 0.58 : 0.8), i > 2 ? 0.6 : 0, 0), { yaw: i * 1.4 });
 }
 
 function towers(f: Frame) {
@@ -83,10 +84,18 @@ function stockade(f: Frame) {
     const order = Math.abs(z - bays[4].at[2]) / 3.08, t = !open ? 0 : age < 0 ? 1 : clamp((age - 0.4 - order * 0.55) / 1.5), fall = t * t;
     for (const s of long > 2 ? [-0.62, 0.62] : [0]) f.put(`far/bay${i}${s}`, 'stockade', f.at([x, y, z], s * long, -fall * 0.9, 0, yaw), { yaw: yaw + 0.12 * Math.sin(i * 3) * fall, roll: 0, pitch: (i % 3 ? 1 : -1) * 1.46 * fall });
   }
+  // The gate in the middle of it, seen from behind, and the bar that somebody lifts out of its hooks. It goes down with its bay.
+  if (!f.is('king')) {
+    const west = Math.PI / 2, foot = f.at('bar', 1.72, -0.88), fall = !open ? 0 : age < 0 ? 1 : clamp((age - 0.4) / 1.5) ** 2;
+    f.put('gate', 'stockadeGate', f.at(foot, 0, -fall * 0.9), { yaw: west, pitch: 1.46 * fall });
+    f.put('gateBar', 'doorBar', open ? f.at(foot, 0.3, 0.06, -0.9, west) : f.at(foot, 0, 0.98, -0.06, west), { yaw: open ? west + 0.35 : west, pitch: open ? 1.57 : 0 });
+  }
   const at: Vec3 = [-138.4, -4.2, 8];
   // The last fire they have. It is the only thing at that end of the Quad.
   if (!f.is('king')) {
-    f.put('far/basket', 'crate', f.at(at, 0, -0.9), { size: 1.6 });
+    // On a beam rammed into the ground behind the logs.
+    f.put('far/mast', 'longBar', f.at(at, 0, -3.05), { roll: Math.PI / 2 });
+    f.put('far/basket', 'watchBasket', f.at(at, 0, -1.5), { size: 1.6 });
     blaze(f, 'signal', at, open ? 200 : 1500, open ? 12 : 34);
   }
   if (f.is('quad') && !open) {
@@ -118,14 +127,14 @@ function king(f: Frame) {
   house(f);
   const progress = f.s.objective?.progress ?? 0, i = boss(f.s, 'king'), a = f.s.soldiers, alive = i >= 0 && !f.has('king/dead');
   for (const s of [-1, 1]) for (let j = 0; j < 6; j++) f.put(`deck${s}${j}`, 'ridgeDeck', f.at('walk', s * (2.3 + j * 2), 6.125, 0, 0.133), { yaw: 0.133 });
-  for (const m of ['rope', 'king'] as const) f.put('post/' + m, 'post', f.at(m, 0, 0, 0.7));
+  for (const m of ['rope', 'king'] as const) f.put('post/' + m, 'linePost', f.at(m, 0, -0.15, 0.6));
   if (alive) {
     const at: Vec3 = [a.x[i], a.y[i], a.z[i]];
     f.light('kingRim', f.at(at, 0.9, 1.8, 0.8), 900, 4, 0xbfe2ff);
   }
   if (!f.has('rope/out')) return;
   f.light('ropeGlow', f.at('rope', 0, 1.3, 0.6), 160, 3.4, 0xffca79);
-  f.put('hold', 'rope', f.at('rope', 0, 0.9, 0.6), { pitch: -1.1, roll: 0.06 * Math.sin(f.t * 9) });
+  f.put('hold', 'heldLine', f.at('rope', 0, 0.006 * Math.sin(f.t * 9) - 0.1, 0.6));
   f.put('skyLine', 'line', f.at('king', 0, 1.15, 0.6), { yaw: 0.132 });
   // Four who can still walk hold the end of it.
   for (let k = 0; k < 3; k++) f.actor('hand' + k, k === 1 ? 'neighbour' : 'prisoner', f.at('rope', -1.7 - k * 1.3, 0.02, 0.24 + k * 0.17), progress > 0 && progress < 1 ? 'pull' : 'wait', face(f.at('rope'), f.at('crack')));
@@ -173,6 +182,7 @@ function swords(f: Frame) {
 
 export const firstDay: Score = (f) => {
   const saved = (f.m as FirstDay).homecoming ?? {};
+  life(f);
   if (f.is('wall', 'quad')) {
     friends(f, saved);
     towers(f);

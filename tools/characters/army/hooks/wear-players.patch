@@ -1,0 +1,76 @@
+diff --git a/src/client/characters/players/index.ts b/src/client/characters/players/index.ts
+index 5e477064..fb6ce2f9 100644
+--- a/src/client/characters/players/index.ts
++++ b/src/client/characters/players/index.ts
+@@ -17,6 +17,7 @@ import { DirectSkeleton, Rig } from './skeleton.ts';
+ import { Held } from './held.ts';
+ import { Speech } from './speech.ts';
+ import { Hook } from '../physical/hook.ts';
++import { Outfits, Worn, type Piece } from './wear.ts';
+ 
+ const direction = new THREE.Vector3(), eye = new THREE.Vector3(), from = new THREE.Vector3(), turn = new THREE.Quaternion(), other = new THREE.Quaternion(), shift = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);
+ /** Metres at which each level of detail takes over, for a 60 degree lens. */
+@@ -63,19 +64,23 @@ export class Body {
+   /** What pushes and hits do to him as a body, with ?body=2. See ../physical/README.md. */
+   readonly flesh: Hook;
+   look: Look = 'street';
++  /** What he has put on over his own clothes: a Brother's coat, a life jacket, a costume. */
++  readonly worn = new Worn();
++  wear(piece: Piece | null, person: Person, ctx: ClientContext) { this.worn.take(piece); this.dress(person, this.look, ctx); }
+   /** Puts clothes on: takes the old body off the stage and builds the new one on the same bones. */
+   dress(person: Person, look: Look, ctx: ClientContext) {
+     this.look = look; for (const mesh of this.meshes) this.group.remove(mesh); for (const levels of this.shapes) for (const g of levels) g.dispose(); this.meshes = []; this.shapes = []; this.level = -1;
+-    const level = look === 'home' ? 0 : gearLevel(ctx); this.strapped = level >= GEAR.pack ? 1 : 0; const groups = person.groups.map((name, i) => [name, i] as const).filter(([name]) => (GEAR[name] ?? 0) <= level).map(([, i]) => i);
++    const level = look === 'home' ? 0 : gearLevel(ctx); this.strapped = level >= GEAR.pack && !this.worn.hides('pack') ? 1 : 0; const groups = person.groups.map((name, i) => [name, i] as const).filter(([name]) => (GEAR[name] ?? 0) <= level && !this.worn.hides(name)).map(([, i]) => i);
+     for (const kind of person.kinds) {
+       const levels = [0, 1, 2, 3].map((l) => {
+-        const parts = groups.map((g) => kind.levels[g][l]), index = new Uint32Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0; for (const p of parts) { index.set(p, at); at += p.length; }
++        const parts = groups.map((g) => (person.groups[g] === 'body' ? this.worn.trim(kind, kind.levels[g][l]) : kind.levels[g][l])), index = new Uint32Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0; for (const p of parts) { index.set(p, at); at += p.length; }
+         const g = new THREE.BufferGeometry(); g.morphAttributes = kind.geometry.morphAttributes; g.morphTargetsRelative = true; for (const [name, a] of Object.entries(kind.geometry.attributes)) g.setAttribute(name, a); g.setIndex(new THREE.BufferAttribute(index, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.7); return g;
+       });
+       const mesh = new THREE.SkinnedMesh(levels[0], this.materials[kind.name]); mesh.bindMode = THREE.DetachedBindMode; mesh.bind(this.skeleton, new THREE.Matrix4()); mesh.boundingSphere = levels[0].boundingSphere!.clone();
+       mesh.updateMorphTargets(); const count = kind.geometry.morphAttributes.position?.length ?? 0; if (count) mesh.morphTargetInfluences = kind.name === 'cloth' ? this.folds : this.face;
+       mesh.castShadow = kind.name !== 'glass' && kind.name !== 'brow'; mesh.receiveShadow = true; mesh.name = `player ${kind.name}`; if (kind.name === 'glass') mesh.renderOrder = 10; this.meshes.push(mesh); this.shapes.push(levels); this.group.add(mesh);
+     }
++    this.worn.put(this.group, this.skeleton, this.materials.cloth, person);
+     const m = this.materials.state, night = look === 'home' ? 1 : 0; m.tired.value = night ? 0.95 : 0.25; m.stubble.value = night ? 1 : 0.8; if (night) this.mud = 0; this.animator.tired = night;
+   }
+   /** Says a line with his lips. The sound comes from elsewhere. */
+@@ -115,6 +120,7 @@ export class Body {
+     const away = ctx.camera.getWorldPosition(eye).distanceTo(direction.set(s.position[0], s.position[1] + 1.3, s.position[2])), own = ctx.local?.state === p; m.fade.value = own && !filmed ? clamp((away - 0.34) / 0.5, 0.12, 1) : 1;
+     const seen = away * Math.tan((ctx.camera.fov * Math.PI) / 360) / 0.577, r = REACH[ctx.tier], level = seen < r[0] ? 0 : seen < r[1] ? 1 : seen < r[2] ? 2 : 3;
+     const spare = isLean(ctx) && !filmed ? 1 : 0;
++    this.worn.update(dt, a, this.rig.rest, this.skeleton.boneMatrices!, this.group, Math.min(3, level + spare), s.seat === null && !p.swimming && (!p.stunt || p.stunt.kind === 'skid'), filmed);
+     if (level !== this.level || spare !== this.spare) { this.level = level; this.spare = spare; this.meshes.forEach((mesh, i) => { mesh.geometry = this.shapes[i][/cloth|limb/.test(mesh.name) ? Math.min(3, level + spare) : level]; mesh.visible = (mesh.geometry.index?.count ?? 0) > 0; }); }
+   }
+   /** Dirt comes from the ground he slides, dives, crawls and is dragged over, faster where it is wet, and goes in water and rain. */
+@@ -145,18 +151,18 @@ export class Body {
+ }
+ 
+ export function create(): ClientModule & { bodies: Map<number, Body> } {
+-  const people = new Map<string, Promise<Person>>(), closet = new Map<string, Person>(), waiting = new Set<number>(), seen = new Set<number>(); const breath = new Breath(), heads: Vec3[] = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]; let look = 0, danger = 99; let shared: Shared, rig: Rig, ready = false;
++  const people = new Map<string, Promise<Person>>(), closet = new Map<string, Person>(), waiting = new Set<number>(), seen = new Set<number>(); const breath = new Breath(), outfits = new Outfits(), heads: Vec3[] = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]; let look = 0, danger = 99; let shared: Shared, rig: Rig, ready = false;
+   const person = (ctx: ClientContext, id: CharacterId, look: Look = wardrobe.look) => { const key = `${id} ${look}`; let p = people.get(key); if (!p) people.set(key, p = loadPerson(ctx.assets, id, look).catch((error) => { console.error(error); return loadPerson(ctx.assets, look === 'home' ? id : 'raghav'); }).then((who) => { closet.set(key, who); return who; })); return p; };
+   const want = async (ctx: ClientContext, p: PlayerState) => { waiting.add(p.id); try { const look = wardrobe.look, who = await person(ctx, p.character, look); const body = new Body(p.id, p, who, shared, rig, ctx); body.look = look; bodies.set(p.id, body); waiting.delete(p.id); } catch (error) { console.error(error); } };
+   return {
+     name: 'players', bodies,
+     async init(ctx) {
+       if (ctx.level?.mission.id !== '01-quiet-hours') wardrobe.wear('street', true);
+-      try { shared = await loadShared(ctx.assets, ctx.tier === 'low'); rig = new Rig(shared.motion, shared.grips); const me = ctx.snapshot?.players[0]?.character ?? save.character; await person(ctx, me); if (ctx.level?.mission.id === '01-quiet-hours') void person(ctx, me, wardrobe.look === 'home' ? 'street' : 'home'); breath.init(ctx); ready = true; } catch (error) { console.error('Player characters are missing. Run tools/characters/players/build.sh.', error); }
++      try { shared = await loadShared(ctx.assets, ctx.tier === 'low'); rig = new Rig(shared.motion, shared.grips); const me = ctx.snapshot?.players[0]?.character ?? save.character; await person(ctx, me); if (ctx.level?.mission.id === '01-quiet-hours') void person(ctx, me, wardrobe.look === 'home' ? 'street' : 'home'); breath.init(ctx); outfits.init(ctx); ready = true; } catch (error) { console.error('Player characters are missing. Run tools/characters/players/build.sh.', error); }
+     },
+     events(events) { for (const e of events) for (const body of bodies.values()) body.event(e); },
+     update(dt, ctx) {
+-      const now = ctx.snapshot; if (!ready || !now) return; seen.clear();
++      const now = ctx.snapshot; if (!ready || !now) return; seen.clear(); outfits.follow(ctx);
+       // Every few frames is often enough to know whether anyone dangerous is about.
+       if (--look <= 0) { look = 12; danger = 99; const e = now.soldiers, m = now.players[0]; for (let i = 0; i < e.count; i++) { if (e.anim[i] === DEATH || !m) continue; const d = Math.hypot(e.x[i] - m.position[0], e.z[i] - m.position[2]); if (d < danger) danger = d; } }
+       for (const p of now.players) {
+@@ -180,6 +186,7 @@ export function create(): ClientModule & { bodies: Map<number, Body> } {
+         s.other = null; if (p.hooked !== undefined) { const e = now.soldiers; for (let i = 0; i < e.count; i++) if (e.id[i] === p.hooked) { s.other = [e.x[i], e.y[i], e.z[i]]; break; } } else { const id = p.draggedBy ?? p.dragging; if (id !== undefined) s.other = typeof id === 'number' ? bodies.get(id)?.shown.position ?? null : now.people?.find((q) => q.id === id)?.position ?? null; }
+         s.helping = p.stance === 'stand' && !!((p.motion?.buttons ?? 0) & Button.use) && now.players.some((q) => q.id !== p.id && q.stance === 'downed' && Math.hypot(q.position[0] - p.position[0], q.position[2] - p.position[2]) < 2.2);
+         if (body.look !== wardrobe.look) { const key = `${body.character} ${wardrobe.look}`, clothes = closet.get(key); if (!clothes) void person(ctx, body.character); else if (wardrobe.hurry || !inView(ctx, body)) body.dress(clothes, wardrobe.look, ctx); }
++        const over = outfits.of(p.id); if (over?.name !== (body.worn.what ?? undefined)) { const own = closet.get(`${body.character} ${body.look}`); if (own) body.wear(over, own, ctx); }
+         body.update(dt, ctx); if (p.stance !== 'dead' && !p.swimming && !(mine && ctx.film?.holds)) breath.add(dt, body, ctx); // in a close-up his own breath would hide his face
+       }
+       breath.update(dt);

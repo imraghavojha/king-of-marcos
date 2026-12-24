@@ -1,0 +1,14 @@
+diff --git a/src/client/stage/lines.ts b/src/client/stage/lines.ts
+index c269d52..7d6ee83 100644
+--- a/src/client/stage/lines.ts
++++ b/src/client/stage/lines.ts
+@@ -57,7 +57,8 @@ export function locate(e: Extract<SimEvent, { type: 'line' }>, f: Frame): Speech
+     tick: s.tick,
+     duration: Math.min(7, 0.52 + id.split(/\s+/).length * 0.35),
+   };
+-  const player = s.players.find((p) => p.character === speaker);
++  // `player` is whoever is there: the first one who is still up. Without this the line would come from where the goal is.
++  const player = s.players.find((p) => p.character === speaker) ?? (speaker === 'player' ? s.players.find((p) => p.health > 0) : undefined);
+   if (player) return { ...line, position: shift(player.position, 0, 1.6), source: 'player', entity: player.id };
+   const speakingPerson: Record<string, string> = {
+     neighbour: m.id === '06-home-court' ? 'nurse' : m.id === '08-command-performance' ? 'cast0' : 'resident',

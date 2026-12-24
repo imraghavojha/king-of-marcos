@@ -2,14 +2,13 @@
 // Plays in real Chrome, reports with F8, opens the report and checks that it is the same game. Silent.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
-import { chromium } from 'playwright';
-import { open, takeTurn } from '../bench/page.mjs';
+import { open, takeTurn, chrome } from '../bench/page.mjs';
 
 const out = process.argv[2] ?? '/tmp/lab-proof';
 mkdirSync(out, { recursive: true });
 const port = process.argv[3], session = port ? await released(port) : await open({ query: 'lab', size: '1440x810', ready: 500 }), { page } = session;
 async function released(at) {
-  const end = await takeTurn('picture'), errors = [], browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--mute-audio'] });
+  const end = await takeTurn('picture'), errors = [], browser = await chrome();
   const page = await browser.newPage({ viewport: { width: 1440, height: 810 } });
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
   page.on('pageerror', (e) => errors.push(String(e)));

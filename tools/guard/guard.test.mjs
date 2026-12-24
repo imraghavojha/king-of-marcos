@@ -32,3 +32,48 @@ test('fewer jobs below ten percent, none at five, and all of them back step by s
     later(); tick(18); later(); tick(19); assert.equal(level(), '0'); assert.equal(running(), 5);
   } finally { for (const j of jobs) { j.kill('SIGCONT'); j.kill('SIGKILL'); } rmSync(at, { recursive: true, force: true }); }
 });
+
+test('whoever only stands in line for the graphics chip is never frozen, and is woken if somebody froze him', async () => {
+  const at = mkdtempSync(join(tmpdir(), 'guard-')), jobs = [];
+  for (const d of ['heavy', 'inside', 'line']) mkdirSync(join(at, d), { recursive: true });
+  try {
+    for (let i = 0; i < 6; i++) {
+      const job = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+      jobs.push(job); mkdirSync(join(at, 'heavy', String(i))); writeFileSync(join(at, 'heavy', String(i), 'pid'), String(job.pid));
+    }
+    const tick = (percent) => execFileSync(process.execPath, [guard, 'battery', String(percent)], { env: { ...process.env, GUARD_TEST: at } });
+    const line = (job) => join(at, 'line', `1_${job.pid}_picture`), awake = (job) => state(job.pid) !== 'T';
+    await new Promise((r) => setTimeout(r, 400));
+    for (const j of jobs.slice(3)) writeFileSync(line(j), '');
+    tick(8); assert.equal(jobs.slice(0, 3).filter(awake).length, 2, 'two of the three that work'); assert.ok(jobs.slice(3).every(awake), 'and all that wait');
+    const held = jobs.slice(0, 3).find((j) => !awake(j)); writeFileSync(line(held), '');
+    tick(8); assert.ok(awake(held), 'he waits too, so he is woken');
+    writeFileSync(join(at, 'inside', `1_${jobs[5].pid}_picture`), ''); rmSync(line(jobs[5]));
+    tick(8); assert.equal(jobs.filter((j) => !awake(j)).length, 1, 'whose turn has come counts again');
+  } finally { for (const j of jobs) { j.kill('SIGCONT'); j.kill('SIGKILL'); } rmSync(at, { recursive: true, force: true }); }
+});
+
+test('whoever has a turn on the graphics chip stays awake before older jobs, and changes places with one of them if he sleeps', async () => {
+  const at = mkdtempSync(join(tmpdir(), 'guard-')), jobs = [];
+  for (const d of ['heavy', 'inside', 'line', 'home']) mkdirSync(join(at, d), { recursive: true });
+  try {
+    for (let i = 0; i < 6; i++) {
+      const job = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+      jobs.push(job);
+      if (i < 4) { mkdirSync(join(at, 'heavy', String(i))); writeFileSync(join(at, 'heavy', String(i), 'pid'), String(job.pid)); }
+    }
+    const tick = (percent) => execFileSync(process.execPath, [guard, 'battery', String(percent)], { env: { ...process.env, GUARD_TEST: at } });
+    const awake = () => jobs.map((j, i) => (state(j.pid) !== 'T' ? i : '')).join('');
+    await new Promise((r) => setTimeout(r, 400));
+    tick(8); assert.equal(awake().length, 4, 'two of four, and the two pictures that nobody counts yet');
+    for (const [i, name] of [[4, '9_'], [5, '0_']]) writeFileSync(join(at, 'inside', `${name}${jobs[i].pid}_picture`), '');
+    tick(8); assert.equal(awake(), '45');
+    // Asleep from before, as they were under the old rules, while two others run.
+    for (const i of [4, 5]) jobs[i].kill('SIGSTOP');
+    for (const i of [0, 1]) jobs[i].kill('SIGCONT');
+    writeFileSync(join(at, 'home', 'frozen.json'), JSON.stringify([2, 3, 4, 5].map((i) => ({ pid: jobs[i].pid, job: jobs[i].pid, command: execFileSync('/bin/ps', ['-o', 'command=', '-p', String(jobs[i].pid)], { encoding: 'utf8' }).trim() }))));
+    tick(8); assert.equal(awake(), '45');
+    tick(6); assert.equal(awake(), '5', 'the one who may go first');
+    tick(5); tick(4); assert.equal(awake(), '');
+  } finally { for (const j of jobs) { j.kill('SIGCONT'); j.kill('SIGKILL'); } rmSync(at, { recursive: true, force: true }); }
+});

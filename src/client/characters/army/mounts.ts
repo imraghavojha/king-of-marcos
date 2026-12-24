@@ -14,6 +14,7 @@ import { bits, type Crowd } from './crowd.ts';
 import type { TextureCrowd } from './webgl.ts';
 import type { Support } from './support.ts';
 import type { Man } from './march.ts';
+import { hoofed, standOn } from '../motion/mount.ts';
 
 const X = new Vector3(1, 0, 0),
   Y = new Vector3(0, 1, 0),
@@ -100,6 +101,8 @@ export class MountHorse {
   private blend = 1;
   private clock = 0;
   private lastGait = '';
+  /** Hooves of motion/, none while the switch is off: see motion/switch.ts. */
+  private hoofed = hoofed();
   private damage = 0;
   private dirt = 0;
   private slot = -1;
@@ -135,14 +138,17 @@ export class MountHorse {
   vehicle(v: VehicleState, old: VehicleState, alpha: number, dt: number, frame: number, ctx: ClientContext) {
     const fresh = this.frame !== frame - 1,
       p = this.position;
+    const from = [p[0], p[2]];
     for (let k = 0; k < 3; k++) p[k] = old.position[k] + (v.position[k] - old.position[k]) * alpha;
+    // Carried along by the course (mission 15's ride) it has no speed of its own, and gallops all the same.
+    const carried = fresh || !ctx.level?.world.course || Math.abs(v.driveSpeed ?? 0) > 4 ? 0 : Math.min(14, Math.hypot(p[0] - from[0], p[2] - from[1]) / Math.max(dt, 0.001));
     this.rotation.fromArray(old.rotation).slerp(q.fromArray(v.rotation), alpha).normalize();
     const yaw = 2 * Math.atan2(this.rotation.y, this.rotation.w),
       delta = yaw - this.yaw;
     this.yaw = yaw;
     const steer = fresh ? 0 : clamp((Math.atan2(Math.sin(delta), Math.cos(delta)) / Math.max(0.001, dt)) * 0.52);
     this.turn += (steer - this.turn) * Math.min(1, dt * 9);
-    const forward = v.driveSpeed ?? -Math.sin(yaw) * v.velocity[0] - Math.cos(yaw) * v.velocity[2];
+    const forward = carried > 2 ? carried : (v.driveSpeed ?? -Math.sin(yaw) * v.velocity[0] - Math.cos(yaw) * v.velocity[2]);
     const floor = ctx.level?.world.groundHeight(p[0], p[2], p[1] + 0.38, true) ?? ctx.world.groundHeight(p[0], p[2]);
     const flight = v.health > 0 && (p[1] - floor > 0.06 || v.velocity[1] > 0.45) ? 1 : 0;
     this.air += (flight - this.air) * Math.min(1, dt * 15);
@@ -312,6 +318,7 @@ export class MountHorse {
       }
       bone(this.rows, b * 12, g[b], p[b], rest[b], 1);
     }
+    if (this.hoofed?.show(this, this.clock, p, g, rest)) for (let b = 0; b < BONES; b++) bone(this.rows, b * 12, g[b], p[b], rest[b], 1);
     // The hands separate as the rider leans over the rising neck.
     for (let i = 0; i < 2; i++) {
       reinTravel(point, i ? 1 : -1, this.rider.open)
@@ -405,6 +412,7 @@ export class Mounts {
     this.support = support;
   }
   update(ctx: ClientContext, dt: number, frame: number, vehicles: VehicleState[]) {
+    standOn(ctx);
     const before = ctx.previous?.vehicles;
     for (const v of vehicles) {
       if (v.kind !== 'horse') continue;

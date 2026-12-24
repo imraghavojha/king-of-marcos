@@ -1,4 +1,5 @@
 import { blastParked, strikeParked } from './parked-combat.ts';
+import { bandsHear } from './bands.ts';
 import { withdrawReserves } from './roles.ts';
 import { UNITS, WEAPONS } from '../shared/constants.ts';
 import { eyeHeight } from '../shared/movement.ts';
@@ -8,7 +9,11 @@ import type { Game } from './index.ts';
 import { anim, counter, dist, unit as U, type Blast, type Cause, type Missile, type Part } from './state.ts';
 import { rage, isGun } from './specialists.ts';
 import { exit } from './vehicles.ts';
-import { spare } from './pressure.ts';
+import { knock, spare } from './pressure.ts';
+import { blasted } from './nerve.ts';
+import { contactPlayer, limb, maim, struck, type Limb } from './body.ts';
+import { MAIL, strength, wears } from './armour.ts';
+import { leads } from './answers.ts';
 import { kickAway } from './kick.ts';
 import { jolt } from './burden.ts';
 import { landed } from './toss.ts';
@@ -24,14 +29,18 @@ export function rangedHit(g: Game, p: PlayerState) {
   return true;
 }
 /** `soft`: blows, arrows and fire, which together can take only so much per second. Falls, blasts and vehicles are not. */
-export function hurt(g: Game, p: PlayerState, amount: number, from: Vec3, pierce = false, soft = false) {
-  if (p.health <= 0) return;
+export function hurt(g: Game, whom: PlayerState, amount: number, from: Vec3, pierce = false, soft = false) {
+  // A mission may hold a copy of him, from a list of its own. The blow is for the man himself.
+  const p = g.s.players[g.playerIndex(whom.id)];
+  if (!p || p.health <= 0) return;
   if (p.vehicle !== null) {
     const car = g.s.vehicles[p.vehicle];
     car.health = Math.max(0, car.health - amount * 2);
     if (car.health === 0) exit(g, p);
     else if (!pierce && car.kind !== 'horse' && car.kind !== 'dirtBike') return;
   }
+  // Whoever hangs from a wall cannot step aside. Bolts frighten him there more than they hurt.
+  if (soft && p.stunt && p.stunt.kind !== 'skid') amount *= 0.35;
   if (soft) amount = spare(g, p, Math.ceil(amount));
   if (amount <= 0) return;
   amount = Math.min(p.health, Math.ceil(amount));
@@ -67,7 +76,7 @@ export function hurt(g: Game, p: PlayerState, amount: number, from: Vec3, pierce
     g.events.push({ type: 'playerDowned', player: p.id });
   }
 }
-export function wound(g: Game, i: number, amount: number, impulse: Vec3, cause: Cause) {
+export function wound(g: Game, i: number, amount: number, impulse: Vec3, cause: Cause, hit?: { part?: Limb; at?: Vec3 }) {
   const a = g.s.army,
     v = a.view;
   if (a.hp[i] <= 0) return;
@@ -109,6 +118,7 @@ export function wound(g: Game, i: number, amount: number, impulse: Vec3, cause: 
       a.stun[i] = Math.max(a.stun[i], amount > 50 || cause === 'vehicle' ? 14 : 6);
       a.morale[i] -= amount * 0.22;
       a.wind[i] = 0;
+      if (amount) struck(g, i, cause, hit);
     }
     return;
   }
@@ -133,13 +143,15 @@ export function wound(g: Game, i: number, amount: number, impulse: Vec3, cause: 
     cause,
   });
   const u = v.unit[i],
-    shock = u === U.bearer || u === U.sergeant || u === U.boss ? 59 : u === U.cavalry ? 32 : cause === 'blast' ? 18 : 8;
+    shock = leads(g, v.id[i], u) || u === U.boss ? 59 : u === U.cavalry ? 32 : cause === 'blast' ? 18 : 8;
   for (let j = 0; j < v.count; j++) {
     if (a.hp[j] > 0 && (v.x[i] - v.x[j]) ** 2 + (v.z[i] - v.z[j]) ** 2 < 169)
       a.morale[j] = Math.max(-20, a.morale[j] - shock);
   }
 }
 
+/** The share of a bullet that still hurts through armour that stopped it. */
+const BLUNT = 0.3;
 function armor(g: Game, i: number, part: Part, point: Vec3, d: Vec3, side: number, pen: number, damage: number) {
   const v = g.s.army.view,
     u = v.unit[i],
@@ -180,21 +192,27 @@ function armor(g: Game, i: number, part: Part, point: Vec3, d: Vec3, side: numbe
     if (pen <= 0) return -1;
   }
   const visor = part === 'head' && h < 1.68 && facing > 0.55;
-  const plate = (u === U.knight || u === U.boss || u === U.cavalry) && part === 'torso' && h > 0.86;
-  const helmet = v.flags[i] & 2 && part === 'head' && !visor;
-  const mail = part === 'torso' && (u === U.manAtArms || u === U.sergeant);
-  if (!plate && !helmet && !mail) return pen;
+  const worn = visor ? 0 : wears(g.s.army.armour[i], part, h);
+  if (!worn) return pen;
   const angle = Math.abs(facing);
-  const resistance = (mail ? 0.48 : 1.25) / Math.max(0.19, angle);
+  const resistance = strength(worn, part) / Math.max(0.19, angle);
   g.events.push({
     type: 'impact',
-    surface: mail ? 'mail' : 'plate',
+    surface: worn === MAIL ? 'mail' : 'plate',
     position: point,
     normal: [-Math.sin(yaw), 0, -Math.cos(yaw)],
     energy: damage,
     seed: g.random(),
   });
-  return pen <= resistance ? -1 : pen - resistance;
+  if (pen > resistance) return pen - resistance;
+  // Stopped, but he felt it. It does not make him stagger, or a fast pistol would hold a knight in place.
+  if (u !== U.boss || !g.runtime.guardBoss()) {
+    const a = g.s.army,
+      felt = damage * BLUNT;
+    if (a.hp[i] > felt) a.hp[i] -= felt;
+    else wound(g, i, felt, [d[0], 0, d[2]], 'bullet');
+  }
+  return -1;
 }
 
 /** Walk intersections in increasing depth, spending energy once per body or panel. */
@@ -360,13 +378,16 @@ export function shoot(g: Game, weapon: WeaponId, o: Vec3, d: Vec3, shooter = -1)
         armor: remaining < 0 ? 'deflect' : remaining < pen ? 'pierce' : 'none',
       });
       if (remaining < 0) return;
+      const where = limb(g, id, part, point);
       wound(
         g,
         id,
         base * (part === 'head' ? 2.55 : part === 'torso' ? 1 : part === 'leg' ? 0.72 : 0.6),
         impulse,
         'bullet',
+        { part: where, at: point },
       );
+      maim(g, id, where, base, impulse, point);
       pen = remaining - 1;
       scale *= 0.75;
     } else if (car) {
@@ -408,6 +429,9 @@ export function shoot(g: Game, weapon: WeaponId, o: Vec3, d: Vec3, shooter = -1)
   }
 }
 
+/** What a knife in the back costs a commander at least, as a share of his full health, and for how many ticks he is on his guard after it. */
+const STAB = 0.22,
+  WARY = 150;
 export function melee(g: Game, p: PlayerState, kick: boolean, weapon?: WeaponId) {
   const v = g.s.army.view,
     w = weapon && WEAPON_STATS[weapon],
@@ -461,8 +485,32 @@ export function melee(g: Game, p: PlayerState, kick: boolean, weapon?: WeaponId)
   const back = (x - v.x[best]) * Math.sin(v.yaw[best]) + (z - v.z[best]) * Math.cos(v.yaw[best]) > 0.3;
   const stars = g.s.army.dazed[best] > 0;
   if (stars) counter(g.s, 'toss/finish');
-  const finish = !v.engine[best] && (stars || (weapon === 'knife' && (back || g.s.army.stun[best])));
-  wound(g, best, finish ? g.s.army.hp[best] : w ? w.damage : kick ? 55 : 24, [dx * f, kick ? 3 : 1, dz * f], 'melee');
+  const deadly = !v.engine[best] && (stars || (weapon === 'knife' && (back || g.s.army.stun[best])));
+  const army = g.s.army;
+  if (deadly && (army.boss[best] || v.unit[best] === U.boss)) {
+    // A commander takes it as a bad wound and answers it. He does not let it happen again at once.
+    if (g.s.time >= army.onGuard[best]) {
+      army.onGuard[best] = g.s.time + WARY;
+      const hp = army.hp[best];
+      wound(g, best, Math.max(army.max[best] * STAB, (w ? w.damage : 55) * 1.2), [dx * 4, 1, dz * 4], 'melee');
+      // The mission may forbid that he is hurt now. Then nothing has happened.
+      if (army.hp[best] < hp) {
+        counter(g.s, 'boss/stabbed');
+        g.events.push({ type: 'mission', id: g.mission.id, phase: 'boss/stabbed', at: [v.x[best], v.y[best], v.z[best]] });
+        if (army.hp[best] > 0) {
+          army.dazed[best] = 0;
+          army.stun[best] = 9;
+          army.delay[best] = 0;
+          knock(p, x - v.x[best], z - v.z[best], 9, 2);
+        }
+      }
+      return;
+    }
+    wound(g, best, (w ? w.damage : 24) * 0.3, [dx * 2, 0, dz * 2], 'melee');
+    return;
+  }
+  const finish = deadly && !army.boss[best] && v.unit[best] !== U.boss;
+  wound(g, best, finish ? army.hp[best] : w ? w.damage : kick ? 55 : 24, [dx * f, kick ? 3 : 1, dz * f], 'melee');
 }
 export function ignite(g: Game, p: Vec3, r = 2) {
   if (g.s.fires.length >= 64 || g.s.fires.some((f) => dist(f.position, p) < 1)) return;
@@ -476,6 +524,7 @@ export function explode(g: Game, o: Vec3, r: number, kind: Blast, damage = 210, 
     W = g.world;
   g.events.push({ type: 'explosion', position: o, radius: r, kind, seed: g.random() });
   s.noise = Math.max(s.noise, 145);
+  if (s.bands.length) bandsHear(g, o);
   for (let j = s.smoke.length - 1; j >= 0; j--)
     if (dist(o, s.smoke[j].position) < r * r) {
       s.smoke.splice(j, 1);
@@ -494,6 +543,7 @@ export function explode(g: Game, o: Vec3, r: number, kind: Blast, damage = 210, 
       t = (k * 18) / Math.max(0.3, d);
     wound(g, i, damage * k, [dx * t, 8 * k, dz * t], 'blast');
   }
+  blasted(g, o, r, kind);
   for (const p of s.players) {
     const d = Math.sqrt(dist(o, p.position));
     if (
@@ -502,6 +552,11 @@ export function explode(g: Game, o: Vec3, r: number, kind: Blast, damage = 210, 
       (!enemy || rangedHit(g, p))
     )
       hurt(g, p, damage * 0.52 * (1 - d / r), o);
+    // Nothing is taken from him by the wave alone. It is only seen.
+    if (d < r * 2.2 && p.health > 0) {
+      const k = (1 - d / (r * 2.2)) * 9;
+      contactPlayer(g, p, { what: 'shove', cause: 'blast', at: o, push: [((p.position[0] - x) / Math.max(0.3, d)) * k, k * 0.4, ((p.position[2] - z) / Math.max(0.3, d)) * k] });
+    }
   }
   for (const car of s.vehicles) {
     const d = Math.sqrt(dist(o, car.position));

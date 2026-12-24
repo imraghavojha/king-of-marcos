@@ -1,0 +1,108 @@
+diff --git a/content/missions/08-command-performance/scenes.ts b/content/missions/08-command-performance/scenes.ts
+index 238b18ec..90c5365b 100644
+--- a/content/missions/08-command-performance/scenes.ts
++++ b/content/missions/08-command-performance/scenes.ts
+@@ -232,7 +232,7 @@ function wrong(c: C, s: Scene, spoiled = false) {
+ }
+ 
+ /** Those who play the sailors, the trees and the other army. Where the light never goes. */
+-const EXTRAS: Place[] = [[-5.6, -3.2], [5.8, -3.4], [6.2, 2.6], [-6.2, 0.4], [6.3, -0.6]];
++export const EXTRAS: Place[] = [[-5.6, -3.2], [5.8, -3.4], [6.2, 2.6], [-6.2, 0.4], [6.3, -0.6]];
+ function extras(c: C, s: Scene) {
+   const n = Math.min(4, c.players.length);
+   EXTRAS.slice(0, 2 + n).forEach(([u, v], i) => c.act({ spawn: { unit: s.units[i % s.units.length], at: stagePoint(u, v), group: 'extras', pose: 'patrol', yaw: Math.atan2(u, v + 6) + 0.145, fixed: true, passive: true } }));
+diff --git a/src/client/characters/army/extras.ts b/src/client/characters/army/extras.ts
+new file mode 100644
+index 00000000..f7ae73bb
+--- /dev/null
++++ b/src/client/characters/army/extras.ts
+@@ -0,0 +1,6 @@
++import type { Pack } from '../../../shared/look.ts';
++import type { Snapshot } from '../../../shared/types.ts';
++
++/** Soldiers who play a part wear something over their kit. The stage of a mission says who: it alone knows the play. Asked once for
++ * every man, in the moment he is first seen. */
++export const extras: { wear: ((mission: string, told: Snapshot['told'], x: number, z: number) => Pack | null) | null } = { wear: null };
+diff --git a/src/client/characters/army/index.ts b/src/client/characters/army/index.ts
+index f3fdd265..e5b1990f 100644
+--- a/src/client/characters/army/index.ts
++++ b/src/client/characters/army/index.ts
+@@ -1,3 +1,4 @@
++import { extras } from './extras.ts';
+ import { prepareWater } from './land.ts';
+ import { DeathMotion, shock, type Strike } from './impact.ts';
+ export { onFallContact, type FallSound } from './land.ts';
+@@ -338,7 +339,8 @@ export class Army implements ClientModule {
+       if (!m || m.seed !== seed || m.unit !== v.unit[i]) {
+         if (m?.beast && m.beast.slot >= 0) c?.release(m.beast.slot);
+         if (m && m.slot >= 0) c?.release(m.slot);
+-        this.men[id] = m = new Man(data, dressUp(data, lookOf(v.unit[i], seed)), id, v.unit[i], seed);
++        const own = lookOf(v.unit[i], seed), part = extras.wear?.(ctx.level?.mission.id ?? '', ctx.snapshot?.told, v.x[i], v.z[i]);
++        this.men[id] = m = new Man(data, dressUp(data, part ? { ...own, pack: part, cloak: false } : own), id, v.unit[i], seed);
+       }
+       const fresh = m.seen !== this.frame - 1;
+       if (j >= 0 && j < prev.count && prev.id[j] === id) m.sample(v, i, prev, j, t, dt, fresh);
+diff --git a/src/client/stage/missions/08.ts b/src/client/stage/missions/08.ts
+index 306211d5..47490d0e 100644
+--- a/src/client/stage/missions/08.ts
++++ b/src/client/stage/missions/08.ts
+@@ -1,10 +1,11 @@
+ import type { Vec3 } from '../../../shared/types.ts';
+ import { SWING, across, stagePoint, swingAt, swingHeight } from '../../../../content/missions/08-command-performance/machines.ts';
+-import { LASTS, beamAt, chargeAt, waveAt } from '../../../../content/missions/08-command-performance/scenes.ts';
++import { EXTRAS, LASTS, beamAt, chargeAt, waveAt } from '../../../../content/missions/08-command-performance/scenes.ts';
+ import { HANDS, TABLE, scenes } from '../../../../content/missions/08-command-performance/life.ts';
+ import { RACKS } from '../../../../content/missions/08-command-performance/wardrobe.ts';
+ import { GATE } from '../../../../content/missions/08-command-performance/sets.ts';
+ import { boss } from '../lines.ts';
++import { extras } from '../../characters/army/extras.ts';
+ import { kingHangs, MOUTH } from '../things/index.ts';
+ import { clamp, face, mix, type Frame, type Score } from '../score.ts';
+ 
+@@ -178,6 +179,14 @@ function thePrompter(f: Frame, yaw: number) {
+   if (f.is('wardrobe', 'call', 'play')) f.actor('stagehand', 'janitor', f.at('dockWest', 1.4, 0, 0.6), f.recent('stage/calls', 6) ? 'wave' : 'wait', 2.4, { ground: true });
+ }
+ 
++/** His soldiers in cheap costumes: waves in the storm, trees in the wood, and in the battle one man is three. */
++const PLAYS: Record<string, 'stageWave' | 'stageWood' | 'stageCrowd'> = { storm: 'stageWave', wood: 'stageWood', battle: 'stageCrowd', swords: 'stageCrowd' };
++extras.wear = (mission, told, x, z) => {
++  if (mission !== '08-command-performance') return null;
++  const last = (told ?? []).filter((t) => t.id.startsWith('scene/')).sort((a, b) => b.at - a.at)[0]; if (!last) return null;
++  const [u, v] = across(x, z); return EXTRAS.some(([a, b]) => Math.hypot(a - u, b - v) < 0.8) ? PLAYS[last.id.slice(6)] ?? null : null;
++};
++
+ /** Three sets, three colours, and what goes over the boards in each. The ropes and the carpentry are the simulation's: sets.ts. */
+ const COLOUR: Record<string, [back: number, side: number]> = { storm: [0x3f78ff, 0x9ec4ff], wood: [0x4aa85a, 0xc8e07a], battle: [0xff4a26, 0xffa04a], swords: [0xff3418, 0xfff0d8] };
+ function theScenes(f: Frame, yaw: number) {
+diff --git a/src/shared/look.ts b/src/shared/look.ts
+index 69d2ffeb..9ddd3a06 100644
+--- a/src/shared/look.ts
++++ b/src/shared/look.ts
+@@ -30,6 +30,8 @@ export const PACKS = [
+   'none', 'quiver', 'pavise', 'tank', 'rope', 'ladder', 'bedroll', 'drum', 'potSack', 'lootSack', 'surgeonBag', 'netBag', 'backBanner', 'lanternPole',
+   // What only one commander carries or wears.
+   'quartermaster', 'champion', 'championFoot', 'herald', 'archivist', 'king', 'pilgrimCaptain', 'boarCaptain', 'orsolaCaptain', 'guildCaptain', 'lanternCaptain',
++  // What extras wear in his theatre, mission 8.
++  'stageWave', 'stageWood', 'stageCrowd',
+ ] as const;
+ export const HAIRSTYLES = ['bald', 'tonsure', 'cropped', 'short', 'long', 'receding'] as const;
+ export const BEARDS = ['none', 'stubble', 'moustache', 'short', 'full', 'long'] as const;
+diff --git a/tests/client/extras.test.ts b/tests/client/extras.test.ts
+new file mode 100644
+index 00000000..cb999577
+--- /dev/null
++++ b/tests/client/extras.test.ts
+@@ -0,0 +1,13 @@
++import assert from 'node:assert/strict';
++import { test } from 'node:test';
++import { stagePoint } from '../../content/missions/08-command-performance/machines.ts';
++import { EXTRAS } from '../../content/missions/08-command-performance/scenes.ts';
++import { extras } from '../../src/client/characters/army/extras.ts';
++import '../../src/client/stage/missions/08.ts';
++
++test('mission 8: his extras are the sea, then the wood, then the people, and nobody else is dressed up', () => {
++  const [x, , z] = stagePoint(...(EXTRAS[1] as [number, number])), ask = (told: { id: string; at: number }[], mission = '08-command-performance', px = x, pz = z) => extras.wear!(mission, told, px, pz);
++  const storm = { id: 'scene/storm', at: 100 }, wood = { id: 'scene/wood', at: 900 }, battle = { id: 'scene/battle', at: 1700 };
++  assert.equal(ask([]), null, 'before the first scene'); assert.equal(ask([storm]), 'stageWave'); assert.equal(ask([wood, storm]), 'stageWood'); assert.equal(ask([storm, battle, wood]), 'stageCrowd');
++  assert.equal(ask([storm], '09-top-down'), null, 'in another mission'); const middle = stagePoint(0, 0); assert.equal(ask([storm], undefined, middle[0], middle[2]), null, 'a man who comes to fight');
++});

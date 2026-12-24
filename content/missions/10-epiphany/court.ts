@@ -1,4 +1,6 @@
 import type { Game } from '../../../src/sim/index.ts';
+import type { Vec3 } from '../../../src/shared/types.ts';
+import { hidden } from '../../../src/sim/director.ts';
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { walk } from '../06-home-court/walkers.ts';
@@ -8,6 +10,9 @@ import { anim } from '../../../src/sim/state.ts';
 import { areas, DOME, held, RETURN, SILL, structures, toSnow } from './places.ts';
 import { flat, say } from './trial.ts';
 import { lines } from './lines.ts';
+import { gotAway } from './life.ts';
+import { early } from './market.ts';
+import { key } from './captain.ts';
 
 // The court, and who waits behind its wooden door. All memory is in the saved counters.
 type C = MissionContext;
@@ -17,7 +22,7 @@ export function door(c: C) {
   if (c.counters.opened !== undefined) return;
   const { world } = host(c), base = world.panelBase(structures[0].id);
   const broken = base !== undefined && [0, 1, 3, 4, 5].some((k) => world.hp[base + k] <= 0);
-  if (!c.used('waiting') && !broken && !c.inside('waiting')) return;
+  if (!c.used('waiting') && !broken && !c.players.some((p) => !early(c) && p.health > 0 && p.position[1] > -25.9 && inside(areas.waiting, ...p.position) && p.position[2] > 717.4 && p.position[0] < -165)) return;
   mark(c, 'opened');
   if (base !== undefined && world.hp[base] > 0) c.act({ collapse: structures[0].id, panels: [0] });
   c.act({ signal: 'court/door' });
@@ -59,12 +64,36 @@ function calm(g: Game, i: number) {
   return true;
 }
 
+/** Riders come for whoever leaves the ground. A horse does not go into a courthouse: when nobody is out there any more, they ride home,
+ *  down the street they came from, and once nobody can see them they are gone. */
+const HOME: Vec3[] = [[-268, -24.5, 694], [-103, -27.5, 674]];
+export function riders(c: C) {
+  const g = host(c), { s } = g, a = s.army, v = a.view, group = a.groups.indexOf('hunt');
+  if (group < 1 || Object.keys(s.acts.outside).length) return;
+  for (let i = 0; i < v.count; i++) {
+    if (a.hp[i] <= 0 || a.group[i] !== group) continue;
+    const far = Math.min(...c.players.map((p) => flat(p.position, [v.x[i], 0, v.z[i]])));
+    if (v.pose[i] !== 8 || a.calm[i] !== 1) { pose(g, i, 'patrol'); a.calm[i] = 1; a.steady[i] = 4e9; a.fleeX[i] = 0; }
+    if (c.tick % 15 === i % 15) {
+      if (far > 32 && hidden(g, v.x[i], v.y[i], v.z[i])) { g.runtime.retire(v.id[i]); continue; }
+      const to = HOME.reduce((p, q) => (flat(q, [v.x[i], 0, v.z[i]]) < flat(p, [v.x[i], 0, v.z[i]]) ? q : p)), from = g.land.near([v.x[i], v.y[i], v.z[i]], 5), goal = from < 0 ? -1 : g.land.near(to, 8, g.land.part[from]);
+      if (goal >= 0) { g.land.spread(from, 400, goal); const way = g.land.route(goal); if (way) [a.fleeX[i], a.fleeZ[i]] = [way[way.length > 3 ? 3 : 0], way[way.length > 3 ? 5 : 2]]; }
+      // At the end of the street, and somebody still looks: on into the dark.
+      if (flat(to, [v.x[i], 0, v.z[i]]) < 6) a.fleeX[i] = 0;
+    }
+    if (!a.fleeX[i]) { if (far > 32) g.runtime.retire(v.id[i]); continue; }
+    const dx = a.fleeX[i] - v.x[i], dz = a.fleeZ[i] - v.z[i], d = Math.hypot(dx, dz), k = Math.min(1, 0.2 / Math.max(d, 0.01)), X = v.x[i] + dx * k, Z = v.z[i] + dz * k;
+    [v.x[i], v.y[i], v.z[i]] = [X, g.world.groundHeight(X, Z, v.y[i] + 0.6), Z];
+    v.yaw[i] += Math.max(-0.12, Math.min(0.12, Math.atan2(Math.sin(Math.atan2(-dx, -dz) - v.yaw[i]), Math.cos(Math.atan2(-dx, -dz) - v.yaw[i]))));
+    v.anim[i] = anim.mounted;
+  }
+}
 /**
  * Whoever ran after them stops here. It is a court: those who are in already go down on their knees and wait for him to
  * finish, the others stay outside the door. Hurt one, and he gets up.
  */
 export function hold(c: C) {
-  if (c.id !== 'court') return;
+  if (c.id !== 'court' && c.id !== 'star') return;
   const g = host(c), a = g.s.army;
   for (const e of g.events) if (e.type === 'soldierHit' && inside(areas.court, ...e.position) && !a.boss[a.view.id.indexOf(e.soldier)]) c.counters['court/hit'] = c.tick;
   if (since(c, 'court/hit') > 12) delete c.counters['court/hit'];
@@ -72,7 +101,7 @@ export function hold(c: C) {
   const v = a.view, up = c.players.filter((p) => p.health > 0);
   if (!up.length || !up.every((p) => inside(areas.court, ...p.position))) return;
   for (let i = 0; i < v.count; i++) {
-    if (a.hp[i] <= 0 || a.boss[i] || v.engine[i] || a.stun[i] || a.climb[i]) continue;
+    if (a.hp[i] <= 0 || a.boss[i] || v.engine[i] || a.stun[i] || a.climb[i] || a.groups[a.group[i]] === 'hunt') continue;
     const within = inside(areas.court, v.x[i], v.y[i], v.z[i]);
     if (!v.pose[i] && !a.wind[i] && (within || flat([v.x[i], 0, v.z[i]], DOME) < 45) && since(c, 'court/hit') === -1 && calm(g, i)) a.steady[i] = c.tick + 90;
     if (v.pose[i] === 8) v.anim[i] = within ? anim.kneel : anim.brace;
@@ -90,8 +119,9 @@ export function peace(c: C) {
 
 /** Ten of them walk out through the hall. The others are behind them. */
 export function out(c: C) {
-  if (!opened(c)) return;
-  const t = since(c, 'opened');
+  if (!opened(c) || !key(c)) return;
+  mark(c, 'court/won');
+  const t = Math.min(since(c, 'opened'), since(c, 'mo/done'), since(c, 'court/won'));
   if (t > 1.2) say(c, 'over', lines.over);
   if (t > 2.6) say(c, 'no', lines.no);
   if (t > 1.6) walk(c, 'snow', toSnow, 0.8);
@@ -114,6 +144,8 @@ export function reading(c: C) {
   }
   const t = since(c, 'reading');
   lines.reading.forEach(([at, line], i) => { if (t >= at) say(c, 'name' + i, line); });
+  // One of them would not be here to answer, and somebody in the crew knows it.
+  if (t >= 11.6 && gotAway(c)) say(c, 'away', lines.away);
   if (t >= BULB && mark(c, 'names/bulb')) c.act({ signal: 'names/bulb' });
   if (t >= STRING && mark(c, 'string')) c.act({ signal: 'freed/square' });
 }

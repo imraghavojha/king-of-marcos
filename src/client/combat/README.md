@@ -32,7 +32,7 @@ The wire carries no shot input sequence, so local reports are paired FIFO by sho
 
 ## A shot, frame by frame
 
-Frame 0 is the frame in which the `shot` event is handed out. The kick of gun, hands and camera, the flash and its light all belong to that frame. Nothing eases in. `signatures.ts` holds the numbers for each gun, with `view` for the camera.
+Frame 0 is the frame in which the `shot` event is handed out. The kick of gun, hands and camera, the flash and its light all belong to that frame. The blow back is complete there, the climb of the muzzle a third done. `signatures.ts` holds the numbers for each gun, with `view` for the camera.
 
 | When | What | For sound |
 | --- | --- | --- |
@@ -58,16 +58,44 @@ python3 src/client/combat/bake/feel.py refs/shots/combat/feel/hitch all 'tier=hi
 node --experimental-strip-types --test src/client/combat/bake/feel.test.mjs
 ```
 
+## The second he lives in: shot, reload, change of weapon
+
+One clock and one body for gun, hands and stance, so nothing can drift apart:
+
+| Piece | Where | Read by |
+| --- | --- | --- |
+| `Loader`: how far a reload is (`open`, `insert`, `chamber`), what happened in this picture, what an interrupted one had reached | `handling.ts` | rig, animator (`gun.userData.load`) |
+| `offHand()`: where the free hand is at that moment. `brought()`: where the magazine or shell is. Same path | `handling.ts` | animator, rig |
+| `Brace`: shoulder, chest, head and hips after a shot and during a reload. Springs, fixed steps, hips at most 6 cm | `handling.ts` | animator (`gun.userData.body`) |
+| `kickCurve`: muzzle and view, a third in the first picture and climbing for a fifth of the time. `shoveCurve`: straight back, all of it at once | `signatures.ts` | rig, camera |
+| the old gun on its way to back or hip, .15 s, cut short by a shot | `rig.ts` `putAway` | |
+
+The numbers follow The Last of Us Part II in the same framing: a 12 bore climbs about 30 degrees in 100 to 150 ms, takes the shoulder along and needs nearly half a second to come back; a pistol jumps and is back after 200 ms; a rifle mostly pushes. Before the next shot can fall the view is back (test).
+
+`bake/hands.ts` shows all this in about three seconds without browser or graphics chip: real animator, rig, camera and models, drawn in software. `--gait` adds the takes of `?gait=2`, `--jumps` prints how far hands and gun leap from one picture to the next.
+
+```sh
+node --experimental-strip-types --no-warnings src/client/combat/bake/hands.ts /tmp/x --gun carbine --do "fire@.3-.6 reload@1 swap:pistol@1.8 swap:carbine@2.6" --ammo 0 --aim --dark
+```
+
+The host continues an interrupted reload by the same rule (`half` in src/sim/players.ts, tests/sim/reload-half.test.ts).
+
+Films in the real game take several stances in one run: `feel.py OUT 'carbine,carbine.hip,pistol.low.empty,carbine.cut,pistol.swap' 'tier=high&reload&seconds=4.6'`. With `GAME_ROOT` and `GAME_CACHE` it films a private copy. For night the whole run needs `hour=0`.
+
+Still open here: the free hand grips a magazine with open fingers (hands belong to the players' modules). The camera stands further back than in the references, from the hip most of all. The big pack hides the left elbow, so an arm reaching behind the back cannot be read. Reloading while running, in vehicles and with `?gait=2` has not been looked at.
+
+Cost: no new pipeline, texture or upload, one extra gun drawn for .15 s after a change of weapon, a few springs per player on the processor. Not measured in milliseconds.
+
 ## An explosion, step by step
 
-`effects.ts` `explosion()` directs, `bursts.ts` plays the two baked sheets, `plumes.ts` holds what stays in the air.
+`effects.ts` `explosion()` directs, `bursts.ts` plays the two baked sheets, `haze.ts` holds what stays in the air for a moment.
 
 | When | What |
 | --- | --- |
 | frame 0 | White flash for three pictures (the `wide` glare gives way to the ground behind it, men stand dark in front of it), light from above head height, the camera jumps once, the dead leave the ground, the pressure ring starts |
 | 0 to 0.6 s | A shell, stick or stone throws a column of earth with no fire. Petrol and propane burn: white, orange folds, black. Clods fly ahead of the dust |
-| 0.6 to 2.5 s | Grains rain down, the column thins and leans with the wind |
-| up to 20 s | Three to five clouds hang and drift. Petrol leaves a fire at the foot |
+| 0.5 to 1.5 s | Holes open in the column, grains rain down. After a second and a half one sees through what is left. Petrol burns a little longer |
+| up to 3 s | A few torn wisps drift off with the wind. Petrol leaves a fire at the foot, with a little dark smoke |
 
 The colour comes from the ground: black earth from soil, grey dust from paving, red from brick, spray from water. Sizes hang on the event's `radius`: a stick of dynamite throws earth about 3.4 times its radius high on soil, less on paving.
 
@@ -81,6 +109,32 @@ python3 src/client/combat/bake/feel.py OUT pistol 'tier=high&seconds=3.6&near=18
 ```
 
 `lob` throws once and starts the strip at the blast. The log then says after how many pictures each of the dead had moved. `fake` shows a kind nobody can set off alone: looks only, nobody is hurt.
+
+### Dust must not hide the fight
+
+Everything a fight throws into the air goes through `fx.haze.puff(position, velocity, size, seconds, colour, alpha, growth, long)`. It is drawn from noise in the shader, not from a picture: torn, drawn out along the way it flies (`long`), dark in the middle, lit through its thin parts. The old round clouds of `plumes.ts` are only for tall columns of burning vehicles and buildings.
+
+- **The eye first.** `openView()` in `haze.ts` clears clouds right in front of the lens, and those nearer than about 17 m around the middle of the picture, more so while aiming. Any material for smoke should multiply its opacity by it.
+- **A limit.** If dust covers more than 30% of the picture for half a second, all of it wears off faster, up to six times. `fx.haze.cover` is the share right now.
+- **Rain.** Dust shrinks to a seventh, water and mud jump up instead, and what smoke there is gets pressed down.
+- On Low there is no such shader. The torn sprites of the atlas stand in.
+- `fx.ignite(position, size, seconds, seed, column?)`: `true` sends up a tall black column, `false` never does. Left out, fires of 2.5 m and more do.
+
+### A wall before it goes
+
+`strain.ts` keeps the same sum as the simulation: every `impact` on a panel carries the energy it lost. At 28% it cracks, at 55% its skin comes off, at 80% crumbs and dust run out of it until it breaks. The moment `wall` (strength 0.33, 0.67, 1) is there for sound; nothing plays it yet.
+
+### Rubble
+
+`world/buildings/chunks.ts` cuts a panel into what it is made of: single bricks and toothed lumps of courses, boards snapped across the grain, plaster and board with an uneven edge, small glass. `debris.ts` lets it fall. A piece touches down with its lowest corner, topples, and lies on the two highest points on either side of its middle. The height of the rubble is kept in cells of 40 cm on top of whatever is there: ground, floor, roof of a car. If a floor goes, what lay on it falls on. `knocks.add((what, position, kilograms, speed) => ...)` from `debris.ts` reports the heaviest landings, five in a picture at most, for sound.
+
+```sh
+node --experimental-strip-types --test src/client/world/buildings/debris.test.ts
+python3 src/client/combat/bake/feel.py OUT beltFed 'tier=high&seconds=4.4&soldiers=0&wall=studBrick&away=6'   # finds the nearest such wall and shoots it down
+node tests/stage/heave.mjs --mission yard-corner --play watch --seconds 10 --out OUT                          # the falling corner
+```
+
+`heave(event, ctx)` in `heave.ts` is the dust and splinters of a big moving piece.
 
 `shock(men, event)` in `characters/army/impact.ts` pushes and ducks those the blast does not wound. The army module has to call it when it handles an explosion.
 

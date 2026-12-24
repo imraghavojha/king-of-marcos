@@ -18,7 +18,9 @@ import { supplies } from './supplies.ts';
 import { arena } from './arena.ts';
 import { river } from './river.ts';
 import { workshops } from './workshops.ts';
+import { build, isThing } from './things/index.ts';
 import { bore, sprite } from './sprites.ts';
+import { Siege } from './siege/index.ts';
 import { Stand } from './stand.ts';
 import { HostLamps } from './host-lamps.ts';
 import { Herd } from './herd.ts';
@@ -50,6 +52,7 @@ function make(n: Note, signature: string): Item {
   if (n.model === 'spring') return { signature, seen: 0, object: spring(n.key === 'otherSide') };
   if (n.model === 'bore') return { signature, seen: 0, object: bore() };
   if (n.model === 'torchFire' || n.model === 'steam' || n.model === 'fume' || n.model === 'spume' || n.model === 'silt') return { signature, seen: 0, object: sprite(n.model) };
+  if (isThing(n.model)) return { signature, seen: 0, object: build(n.model) };
   if (n.model === 'sedan') return { signature, seen: 0, object: transport(n.model) };
   if (n.model === 'light')
     return {
@@ -76,6 +79,7 @@ export function create(): ClientModule & { film(id: string): void } {
     company = new Company(),
     heaving = new Heaving(),
     stand = new Stand(),
+    siege = new Siege(),
     canopy = new Canopy(),
     venues = new Venues(),
     film = new Film(),
@@ -108,6 +112,7 @@ export function create(): ClientModule & { film(id: string): void } {
   function reset(broken: Record<number, number[]> = {}, ctx?: ClientContext) {
     company.reset(ctx);
     stand.reset();
+    siege.reset();
     timeline.reset();
     venues.reset(broken);
     canopy.reset();
@@ -123,8 +128,12 @@ export function create(): ClientModule & { film(id: string): void } {
     pending = [];
     speech.clear();
     publish(null);
-    for (const i of items.values()) drop(i);
-    items.clear();
+    // What stands there before and after stays: making it all again in one frame is a standstill. Whatever is not wanted any more goes with the next update.
+    for (const [key, i] of items)
+      if (i.actor) {
+        drop(i);
+        items.delete(key);
+      }
   }
   function present(n: Note, ctx: ClientContext, time: number) {
     const eye = ctx.camera.position,
@@ -161,7 +170,7 @@ export function create(): ClientModule & { film(id: string): void } {
       }
     }
     item.seen = serial;
-    if (item.light) item.light.set({ position: n.position, candela: n.cd, color: n.color, radius: n.radius });
+    if (item.light) item.light.set({ position: n.position, candela: n.cd, color: n.color, radius: n.radius, ...(n.dir && { direction: n.dir, angle: n.angle ?? 0.5, softness: 0.85 }) });
     const obj = item.object;
     if (!obj) return;
     if (n.model === 'flag') obj.visible = (x - eye.x) ** 2 + (z - eye.z) ** 2 > 2.4 ** 2 || Math.abs(eye.y - y) > 3.62;
@@ -191,6 +200,7 @@ export function create(): ClientModule & { film(id: string): void } {
   let score: Awaited<ReturnType<typeof loadScore>> = null;
   return {
     name: 'stage',
+    settled: () => heaving.settled,
     film(id) {
       asked = id;
     },
@@ -221,8 +231,23 @@ export function create(): ClientModule & { film(id: string): void } {
       ctx.scene.add(group);
       const day = Number(ctx.level.mission.id.slice(0, 2));
       const car = day === 1 || day === 2 ? 'sedan' : null;
+      // What a mission puts down stands in no scene until its moment comes. One of each kind is shown behind the title card, or its shader is written in that moment.
+      const early = [piece('latch', models.latch), build('backpack')].flatMap((m) =>
+        [true, false].map((casts) => {
+          const one = m.clone();
+          one.castShadow = casts;
+          return one as T.Object3D;
+        }),
+      );
+      for (const kind of ['torchFire', 'steam', 'fume', 'spume', 'silt'] as const) early.push(sprite(kind));
+      if (day === 5) early.push(spring(true), spring(false));
+      if (day === 7) early.push(bore());
+      render.prepare(...early);
       await Promise.all([
-        car && loadTransport(ctx.assets, car).catch((e) => console.warn('Stage transport', e)),
+        car &&
+          loadTransport(ctx.assets, car)
+            .then(() => render.prepare(transport(car)!))
+            .catch((e) => console.warn('Stage transport', e)),
         wardrobe()
           .then(() => {
             ready = true;
@@ -232,13 +257,16 @@ export function create(): ClientModule & { film(id: string): void } {
           .catch((e) => console.warn('Stage wardrobe', e)),
         company.init(ctx).catch((e) => console.warn('Stage actors', e)),
         stand.init(ctx).catch((e) => console.warn('Stage stand', e)),
+        Promise.resolve().then(() => siege.init(ctx)).catch((e) => console.warn('Stage siege', e)),
         venues.init(ctx).catch((e) => console.warn('Stage venue', e)),
       ]);
     },
     reset,
     events(events, ctx) {
       film.events(events, ctx);
+      company.events(events);
       heaving.events(events, ctx);
+      siege.events(events, ctx);
       for (const e of events) {
         if (e.type === 'mission' && e.id === ctx.level?.mission.id) {
           if (e.phase === 'restore') timeline.reset();
@@ -294,6 +322,7 @@ export function create(): ClientModule & { film(id: string): void } {
       walks.update(f, dt, WALKS[f.m.id] ?? [], !film.active && ctx.local?.state.vehicle === null && ctx.local.state.stance === 'stand' && !ctx.local.state.aiming);
       company.update(f, ctx, dt);
       stand.update(f, ctx, dt);
+      siege.update(f, ctx, dt);
       venues.receive(pending);
       venues.update(f, dt);
       pending.length = 0;

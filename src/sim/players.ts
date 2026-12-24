@@ -1,11 +1,13 @@
 import { Button as B, type PlayerState, type Vec3, type WeaponId, type UseAction } from '../shared/types.ts';
 import { noHand, oneHand, sway } from '../shared/stunts.ts';
 import { hanging, stuntChanged } from './heave.ts';
-import { eyeHeight, flatWorld, newMotion, stepMovement } from '../shared/movement.ts';
+import { inOtherHands, eyeHeight, flatWorld, newMotion, stepMovement } from '../shared/movement.ts';
 import { WEAPON_STATS, startingReserve } from '../shared/weapons.ts';
 import { blade, rage, isGun } from './specialists.ts';
 import { launch, melee, shoot } from './combat.ts';
 import { canReach, haul } from './drag.ts';
+import { heavyNear } from './blocks.ts';
+import { guardOf } from './pressure.ts';
 import { fainted, tend } from './burden.ts';
 import { pocket, tossing } from './toss.ts';
 import { alone, canFree } from './hook.ts';
@@ -14,6 +16,7 @@ import { isJunk } from '../shared/toss.ts';
 import { enter, exit, handling } from './vehicles.ts';
 import { counter, dist, type Inventory } from './state.ts';
 import type { Game } from './index.ts';
+import { ownTick } from './own-tick.ts';
 
 export function inventory(guns: WeaponId[], yaw: number): Inventory {
   const clips = guns.map((id) => WEAPON_STATS[id].magazine);
@@ -208,6 +211,7 @@ export function interact(g: Game, p: PlayerState, k: Inventory, apply = false): 
       }
       return back ? 'drag' : 'carry';
     }
+  if (heavyNear(g, p) >= 0) return 'drag';
   if (g.runtime.interact(p.position, 'use', apply)) return 'work';
   for (let i = 0; i < g.s.pickups.length; i++) {
     const pick = g.s.pickups[i],
@@ -294,7 +298,17 @@ function revive(g: Game, i: number) {
   if (by !== null || (players.length === 1 && k.self && k.frame.buttons & B.use)) {
     if (++k.rescue >= (by === null ? 60 : 42)) {
       if (by === null) k.self = false;
-      p.health = 57;
+      p.health = by === null ? 57 : 78;
+      const friend = by === null ? undefined : players.find((q) => q.id === by);
+      if (friend) {
+        // Whoever helps up a friend gets his breath back as well, and nobody falls upon the two while they stand up.
+        friend.health = Math.min(100, friend.health + 12);
+        for (const q of [p, friend]) {
+          const guard = guardOf(g, q);
+          guard.strike = Math.max(guard.strike, g.s.time + 60);
+          guard.shot = Math.max(guard.shot, g.s.time + 75);
+        }
+      }
       p.stance = 'crouch';
       p.motion = newMotion();
       k.rescue = 0;
@@ -405,15 +419,14 @@ export function playerTick(g: Game, i: number) {
   else if (p.stroll) delete p.stroll;
   const world = g.world,
     before = p.stunt?.kind;
-  if (world.course) p.clock = g.s.time - 1;
-  stepMovement(
-    p,
-    f,
-    !world.course && !world.boxes.length && !world.ground && !world.lot && !world.ladders?.length && !world.boats?.length
-      ? flatWorld
-      : world,
-    p,
-  );
+  world.crew = g.s.players;
+  const bare = !world.course && !world.boxes.length && !world.ground && !world.lot && !world.ladders?.length && !world.boats?.length && !world.under;
+  // Online there can be none, or some that come late. Each belongs to a tick, and so does the ground under it.
+  const moves = inOtherHands(p) ? [f] : (k.moves ?? [f]);
+  moves.forEach((move) => {
+    if (world.course) p.clock = ownTick(p.clock, g.s.time, world.course, p.position);
+    stepMovement(p, move, bare ? { ...flatWorld, crew: world.crew } : world, p);
+  });
   if (world.course) stuntChanged(g, p, before);
   haul(g, p, k);
   if (g.s.people.length) tend(g, p, k);
@@ -424,7 +437,7 @@ export function playerTick(g: Game, i: number) {
   if (!down && p.vehicle === null && g.s.pickups.length) collect(g, p, k);
   if (!down && pressed & B.use) interact(g, p, k, true);
   // On his back, or with somebody across his shoulders, he has no hand free.
-  if (p.floored || p.carrying || noHand(p)) {
+  if (p.floored || p.carrying || p.under || noHand(p)) {
     p.aiming = p.reloading = false;
     k.reload = k.stage = 0;
     if (k.cooldown > 0) k.cooldown--;
@@ -487,6 +500,10 @@ export function playerTick(g: Game, i: number) {
     k.reload = 0;
   }
   if (p.reloading) {
+    // Remembered in every tick, so it does not matter who breaks it off, or how.
+    const far = k.stage === 2 && !w.perShell ? 2 : k.stage === 1 && !p.ammo ? 1 : 0;
+    if (far) (k.half ??= {})[p.weapon] = far;
+    else if (k.half) delete k.half[p.weapon];
     if (--k.reload > 0) return;
     const step = w.reload[k.stage];
     if (step.action === 'insert') {
@@ -503,11 +520,13 @@ export function playerTick(g: Game, i: number) {
       return;
     }
     p.reloading = false;
+    if (k.half) delete k.half[p.weapon];
   }
-  if (armed && p.reserve > 0 && p.ammo < w.magazine && (pressed & B.reload || !p.ammo)) {
+  const half = k.half?.[p.weapon] ?? 0;
+  if (armed && ((half === 2 && p.ammo > 0) || (p.reserve > 0 && p.ammo < w.magazine && (pressed & B.reload || !p.ammo)))) {
     p.reloading = true;
-    k.stage = 0;
-    k.reload = w.reload[0].ticks;
+    k.stage = half === 2 && !p.ammo ? 0 : half;
+    k.reload = w.reload[k.stage].ticks;
     return;
   }
   if (b & B.fire && k.cooldown <= 0 && (!armed || p.ammo > 0)) {

@@ -1,0 +1,64 @@
+diff --git a/src/client/characters/players/animator.ts b/src/client/characters/players/animator.ts
+index e3b4fcb0..151f60bb 100644
+--- a/src/client/characters/players/animator.ts
++++ b/src/client/characters/players/animator.ts
+@@ -134,7 +134,7 @@ export class Animator {
+     const speed = this.pace = Math.hypot(this.vx, this.vz), driving = s.seat !== null;
+     // A rope or a friend's hand moves him, not his feet.
+     this.towed = !driving && stance !== 'dead' && !p.swimming && ((p.hooked !== undefined && stance !== 'downed') || (p.draggedBy !== undefined && stance === 'downed'));
+-    const st = !driving && stance !== 'dead' && stance !== 'downed' && p.stunt && p.stunt.kind !== 'rise' ? p.stunt : null, kind = this.stunt = st && st.kind !== 'skid' ? st.kind : null, mode = kind ? kind : st ? 'slide' : this.towed ? (p.hooked !== undefined ? 'hooked' : 'hauled') : p.floored && !driving ? 'floored' : driving ? (s.seat!.pose === 'ride' ? 'ride' : s.seat!.pose === 'stand' ? 'ground' : 'drive') : stance === 'dead' ? 'dead' : stance === 'downed' ? 'downed' : p.swimming ? 'swim' : stance === 'mantle' ? (p.motion?.action === 'ladder' ? 'ladder' : p.motion?.action === 'climb' ? 'mantle' : 'vault') : stance === 'slide' ? 'slide' : stance === 'dive' ? (p.motion?.action === 'roll' ? 'roll' : 'dive') : stance === 'air' ? 'air' : s.helping && speed < 0.6 ? 'revive' : 'ground';
++    const st = !driving && stance !== 'dead' && stance !== 'downed' && p.stunt && p.stunt.kind !== 'rise' && !(p.under && p.stunt.kind === 'swept') ? p.stunt : null, kind = this.stunt = st && st.kind !== 'skid' ? st.kind : null, mode = kind ? kind : st ? 'slide' : this.towed ? (p.hooked !== undefined ? 'hooked' : 'hauled') : p.floored && !driving ? 'floored' : driving ? (s.seat!.pose === 'ride' ? 'ride' : s.seat!.pose === 'stand' ? 'ground' : 'drive') : stance === 'dead' ? 'dead' : stance === 'downed' ? 'downed' : p.swimming || p.under ? 'swim' : stance === 'mantle' ? (p.motion?.action === 'ladder' ? 'ladder' : p.motion?.action === 'climb' ? 'mantle' : 'vault') : stance === 'slide' ? 'slide' : stance === 'dive' ? (p.motion?.action === 'roll' ? 'roll' : 'dive') : stance === 'air' ? 'air' : s.helping && speed < 0.6 ? 'revive' : 'ground';
+     if (mode !== this.mode) {
+       const was = this.mode; this.mode = mode; this.jolt(mode === 'slide' || mode === 'dive' || mode === 'vault' || mode === 'mantle' ? 0.17 : mode === 'roll' ? 0.08 : mode === 'swept' ? 0.24 : mode === 'hang' && was !== 'pull' ? 0.13 : kind || STUNT.has(was) ? 0.2 : was === 'air' ? 0.1 : 0.22);
+       if (was === 'swept' && mode === 'ground') { this.act = { clip: this.find('getUp'), t: 0.35 }; this.span = 0.55; } if (was === 'grip' || was === 'lift') this.span = 0.42; if (st?.kind === 'skid') this.span = 0.34; if (kind || STUNT.has(was) || this.towed || was === 'hooked' || was === 'hauled') this.handOver = true; if (!kind) this.stunts.end();
+@@ -198,7 +198,7 @@ export class Animator {
+       full = 1; mixed = rig.sample(base, this.find('stand'), this.time / 4.4, 1, 0); arms = this.stuntPose(dt, s, st!, kind, world, toBody);
+     } else {
+       full = 1; const c = this.pick(mode, p); this.clip = c; const t = mode === 'ladder' ? (-s.position[1] / -Math.abs(c.stride || 0.6)) : mode === 'downed' || mode === 'swim' ? 0 : st ? Math.min(this.clock / c.seconds, 0.45) : this.clock / c.seconds; // on a floor that tips he stays down
+-      if (mode === 'downed' || mode === 'swim') { this.phase += (moved * 0.9 + dt * (mode === 'swim' ? 0.35 : 0)) / 1.1; mixed = rig.sample(base, c, this.phase, 1, 0); } else mixed = rig.sample(base, c, t, 1, 0);
++      if (mode === 'downed' || mode === 'swim') { this.phase += ((p.under ? Math.hypot(moved, climbed) * 0.55 + dt * 0.75 * this.short : moved * 0.9) + dt * (mode === 'swim' ? 0.35 : 0)) / 1.1; mixed = rig.sample(base, c, this.phase, 1, 0); } else mixed = rig.sample(base, c, t, 1, 0);
+       arms = c.layer === 'full' ? 1 : 0; if (mode === 'downed') arms = p.aiming || this.sinceShot < 1.2 ? 0 : 0.8; if (mode === 'ride' || mode === 'drive') arms = p.aiming || this.sinceShot < 1.5 ? 0 : 1;
+     }
+     if (!kind && !this.towed) this.gunOut = 0; arms = Math.max(arms, this.calm);
+@@ -208,6 +208,7 @@ export class Animator {
+     // On a floor that tips he lies back into the slope, and the seat of his trousers stays on it.
+     let steep = 0; if (st?.kind === 'skid' && world) { const fx = -Math.sin(this.yaw) * 0.3, fz = -Math.cos(this.yaw) * 0.3, y = s.position[1], a = world.groundHeight(s.position[0] + fx, s.position[2] + fz, y + 0.6), b = world.groundHeight(s.position[0] - fx, s.position[2] - fz, y + 0.6); if (Math.abs(a - b) < 1.2) steep = Math.atan2(a - b, 0.6); }
+     this.steep = ease(this.steep, steep, 9, dt); this.reachOut = kind ? 0 : ease(this.reachOut, mode === 'air' && world?.course && this.seesLip(s, world) ? 1 : 0, 12, dt);
++    this.lieAlong(dt, mode === 'swim' && !!p.under, climbed * inv, speed, p.air);
+     if (Math.abs(this.steep) > 0.01) { qeuler(q0, 0, 0, this.steep, 0); rotate(v0, 0, q0, 0, rig.rest[0] + base.root[0], rig.rest[1] + base.root[1], rig.rest[2] + base.root[2]); for (let c = 0; c < 3; c++) base.root[c] = v0[c] - rig.rest[c]; qmul(base.local, 0, q0, 0, base.local, 0); qeuler(q0, 0, 0, clamp(-this.steep * 0.42, -0.3, 0.3), 0); for (const b of [B.spine1, B.spine2, B.chest]) qmul(base.local, b * 4, base.local, b * 4, q0, 0); const shake = 0.05 * Math.min(1, Math.abs(this.steep) * 2); qeuler(q0, 0, 0, Math.sin(this.time * 17) * shake, Math.sin(this.time * 13) * shake); qmul(base.local, B.thighL * 4, base.local, B.thighL * 4, q0, 0); qeuler(q0, 0, 0, Math.sin(this.time * 15 + 1) * shake, Math.sin(this.time * 19) * shake); qmul(base.local, B.thighR * 4, base.local, B.thighR * 4, q0, 0); }
+     let whole = false;
+     if (this.act) {
+@@ -356,8 +357,21 @@ export class Animator {
+ 
+   private follow = 1; private even = false; private rough = false; private wind = 0; private shown = false; private fall: Clip | null = null;
+ 
++  private wet = 0; private tilt = 0; private kick = 0; /** Want of air, 0 to 1. */ private short = 0;
++  /** Under water: the hips in the middle of the space he takes up, the body along the way he goes, and the legs beat. */
++  private lieAlong(dt: number, under: boolean, climb: number, speed: number, air = 999) {
++    this.wet = ease(this.wet, under ? 1 : 0, 7, dt); this.short = under ? clamp(1 - air / 230) : 0; if (this.wet < 0.01) { this.tilt = 0; return; }
++    const { base, rig } = this, going = Math.hypot(climb, speed), w = this.wet;
++    this.tilt = ease(this.tilt, going > 0.35 ? clamp(Math.atan2(climb, speed), -1.35, 1.35) - LIES : 0.25 - LIES, 5, dt); this.kick += dt * mix(4, 11, clamp(going / 3)) * (1 + 0.35 * this.short);
++    base.root[1] = mix(base.root[1], UNDER - rig.rest[1], w); base.root[2] *= 1 - w; qeuler(q0, 0, 0, this.tilt * w, 0); qmul(base.local, 0, q0, 0, base.local, 0);
++    // He looks where he is going, not at the bed.
++    qeuler(q0, 0, 0, clamp(-this.tilt * 0.45, 0, 0.4) * w, 0); for (const b of [B.neck, B.head]) qmul(base.local, b * 4, base.local, b * 4, q0, 0);
++    const beat = Math.sin(this.kick) * mix(0.12, 0.27, clamp(going / 3)) * w, knee = (phase: number) => -0.16 * w * (1 + Math.sin(this.kick + phase));
++    for (const [thigh, calf, turn] of [[B.thighL, B.calfL, 1], [B.thighR, B.calfR, -1]] as const) { qeuler(q0, 0, 0, beat * turn, 0); qmul(base.local, thigh * 4, q0, 0, base.local, thigh * 4); qeuler(q0, 0, 0, knee(turn > 0 ? 1.2 : 1.2 + Math.PI), 0); qmul(base.local, calf * 4, base.local, calf * 4, q0, 0); }
++  }
++
+   private pick(mode: string, p: PlayerState): Clip {
+-    if (mode === 'dead') return this.fall ?? this.find('dive'); if (mode === 'downed') return this.find('crawl', 'crouch'); if (mode === 'swim') return this.pace > 0.6 ? this.find('swim', 'fall') : this.find('tread', 'fall'); if (mode === 'ladder') return this.find('ladder', 'mantle');
++    if (mode === 'dead') return this.fall ?? this.find('dive'); if (mode === 'downed') return this.find('crawl', 'crouch'); if (mode === 'swim') return p.under || this.pace > 0.6 ? this.find('swim', 'fall') : this.find('tread', 'fall'); if (mode === 'ladder') return this.find('ladder', 'mantle');
+     if (mode === 'floored') return this.find('knockdown', 'dive');
+     if (mode === 'roll') return this.find('roll', 'crouch'); if (mode === 'dive') return this.clock < 0.5 ? this.find('dive') : this.find('dive'); void p; return this.find(mode);
+   }
+@@ -616,6 +630,10 @@ export class Animator {
+     const x = m[0], z = m[2]; m[0] = s.position[0] + x * cy + z * sy; m[1] += s.position[1]; m[2] = s.position[2] - x * sy + z * cy; qaxis(q0, 0, 0, 1, 0, this.yaw); qmul(this.mountQuaternion, 0, q0, 0, this.mountQuaternion, 0);
+   }
+ }
++/** Height of the hips of somebody under water over his `position`: half of what he measures there (shared/under.ts, TALL). */
++const UNDER = 0.45;
++/** In the clip `swim` the body hangs in the water at this angle. Under water it lies along the way. */
++const LIES = 0.75;
+ /** From the hips to the top of the head and a finger's breadth of air, sitting upright. */
+ const SITS = 0.885;
+ const STUNT = new Set(['hang', 'pull', 'leap', 'climb', 'squeeze', 'swept', 'held', 'lift', 'grip']);

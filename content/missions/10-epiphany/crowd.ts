@@ -6,9 +6,10 @@ import { enlist } from '../../../src/sim/population.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim, unit } from '../../../src/sim/state.ts';
+import { fit } from '../../../src/shared/stride.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { seats } from './seats.ts';
-import { DOCK, outs, posts } from './places.ts';
+import { barAt, DOCK, outs, posts } from './places.ts';
 
 // Three hundred and eighty people who came because they were told to. Until the shot they stand, kneel and cough.
 // After it 280 of them are a river and 100 are soldiers again. They are posed men that only this file moves: the
@@ -16,7 +17,7 @@ import { DOCK, outs, posts } from './places.ts';
 type C = MissionContext;
 
 /** Number of the act in which those who stay belong to the row. */
-const HOUSES = 2;
+const HOUSES = 4;
 /** Nobody moves before this. Then the fright runs outwards at 12 m/s. */
 const STUNNED = 0.7, FRIGHT = 12, FOREVER = 4e9;
 const flat = (a: ArrayLike<number>, b: ArrayLike<number>) => Math.hypot(a[0] - b[0], a[2] - b[2]);
@@ -139,6 +140,37 @@ export function scatter(c: C, from: ArrayLike<number>) {
     }
 }
 
+/** She has called out of her window that it was somebody at the south door. Sixty men believe her. The forty on the lawn have orders. */
+export function south(c: C) {
+  if (!running(c) || !mark(c, 'files/off')) return;
+  const g = host(c), a = g.s.army, v = a.view;
+  delete c.counters['crowd/gone'];
+  for (const q of cast(g)) {
+    if (q.to <= outs.length) continue;
+    for (let i = q.first; i < q.first + q.count; i++) {
+      // Whoever has somebody in front of him believes his own eyes.
+      if (a.hp[i] <= 0 || (!v.pose[i] && c.players.some((p) => p.health > 0 && flat(p.position, [v.x[i], 0, v.z[i]]) < 10))) continue;
+      if (!v.pose[i]) pose(g, i, 'patrol');
+      const at = g.land.near([v.x[i], v.y[i], v.z[i]], 3);
+      a.fleeX[i] = (at >= 0 && way(g, 3)[at] < way(g, 2)[at] ? 3 : 2) + 1;
+      a.fleeZ[i] = c.tick + 25 + (v.look[i] % 50);
+      [a.steady[i], a.calm[i]] = [FOREVER, 1];
+    }
+  }
+}
+
+/** And whoever was still on his way here is not missed. The houses keep theirs. */
+export function thin(c: C) {
+  if (c.counters['files/off'] === undefined || c.tick % 15) return;
+  const g = host(c), a = g.s.army, v = a.view, late = c.id === 'court' || c.id === 'names' || c.id === 'wire' || c.id === 'drag' || c.id === 'power', rounds = a.groups.indexOf('houses/street');
+  for (let i = 0; i < v.count; i++) {
+    // Those who walk their rounds have nothing left to go round, in any act.
+    const round = a.group[i] === rounds && rounds > 0;
+    if (a.hp[i] <= 0 || (!round && (late || v.pose[i])) || a.boss[i] || barAt([v.x[i], v.y[i], v.z[i]]) >= 0 || !hidden(g, v.x[i], v.y[i], v.z[i])) continue;
+    if (c.players.every((p) => flat(p.position, [v.x[i], 0, v.z[i]]) > (round ? 30 : 22))) g.runtime.retire(v.id[i]);
+  }
+}
+
 const X0 = -290, Z0 = 590, WIDE = 210, room = new Uint8Array(WIDE * 250);
 const cell = (x: number, z: number) => {
   const u = Math.floor(x) - X0, w = Math.floor(z) - Z0;
@@ -151,12 +183,14 @@ export function flood(c: C) {
   if (c.counters['crowd/gone'] !== undefined) return;
   room.fill(0);
   let left = 0;
+  const gone = c.counters['files/off'] !== undefined;
   for (const q of all) for (let i = q.first; i < q.first + q.count; i++) if (a.hp[i] > 0 && a.fleeX[i]) room[cell(v.x[i], v.z[i])]++;
   for (const q of all)
     for (let i = q.first; i < q.first + q.count; i++) {
       const to = a.fleeX[i] - 1;
       if (to < 0 || a.hp[i] <= 0) continue;
       left++;
+      const leaves = q.to < 0 || (gone && to < outs.length);
       if (c.tick < a.fleeZ[i]) continue;
       // Hit, and still on his feet. That makes nobody of these a hero.
       if (v.pose[i] !== 8) {
@@ -170,14 +204,14 @@ export function flood(c: C) {
       const cost = way(g, to), x = v.x[i], z = v.z[i];
       let at = land.at(x, v.y[i], z);
       if (at < 0 || cost[at] === FAR) at = land.near([x, v.y[i], z], 3);
-      if (at < 0 || cost[at] === FAR) { arrive(g, i, q, true); continue; }
+      if (at < 0 || cost[at] === FAR) { arrive(g, i, q, leaves, true); continue; }
       const here = cost[at];
-      if (q.to < 0 && here <= 1) { arrive(g, i, q); continue; }
-      if (q.to >= 0 && here < 11) {
+      if (leaves && here <= 1) { arrive(g, i, q, true); continue; }
+      if (!leaves && here < 11) {
         // Every man knows his own place in the rank.
         const [X, Y, Z] = posts[q.to - outs.length].spots[i - q.first], dx = X - x, dz = Z - z, d = Math.hypot(dx, dz);
-        if (d < 0.35 || age > 45) { arrive(g, i, q, true); continue; }
-        const step = Math.min(1, (d > 3 ? 3.6 : 1.8) / 30 / d);
+        if (d < 0.35 || age > 45) { arrive(g, i, q, false, true); continue; }
+        const step = Math.min(1, fit(d > 3 ? 3.6 : 1.8) / 30 / d);
         v.x[i] = x + dx * step;
         v.z[i] = z + dz * step;
         v.y[i] += (Y - v.y[i]) * step;
@@ -201,7 +235,7 @@ export function flood(c: C) {
       const fresh = Math.min(1, (c.tick - a.fleeZ[i]) / 12), pace = (4.3 + (v.look[i] % 5) * 0.3) * fresh * [1, 0.8, 0.42, 0.14][Math.min(3, full)];
       // Pressed from behind and nowhere to go: shuffle.
       if (full > 3 && own !== ahead) { v.anim[i] = anim.brace; v.phase[i] = (v.phase[i] + 0.03) % 1; turn(v.yaw, i, dx, dz); continue; }
-      const step = Math.min(1, pace / 30 / d), X = x + dx * step, Z = z + dz * step;
+      const step = Math.min(1, fit(pace) / 30 / d), X = x + dx * step, Z = z + dz * step;
       room[own]--;
       room[cell(X, Z)]++;
       v.x[i] = X;
@@ -228,10 +262,10 @@ function turn(yaw: Float32Array, i: number, dx: number, dz: number) {
   yaw[i] += Math.atan2(Math.sin(t), Math.cos(t)) * 0.25;
 }
 /** He is out of the light, or back in his rank. */
-function arrive(g: Game, i: number, q: Cast, lost = false) {
+function arrive(g: Game, i: number, q: Cast, leaves: boolean, lost = false) {
   const a = g.s.army, v = a.view;
   a.fleeX[i] = a.fleeZ[i] = 0;
-  if (q.to < 0) { g.runtime.retire(v.id[i]); return; }
+  if (leaves) { g.runtime.retire(v.id[i]); return; }
   const post = posts[q.to - outs.length], [x, y, z] = post.spots[i - q.first];
   [v.x[i], v.y[i], v.z[i]] = lost ? [x, y, z] : [v.x[i], v.y[i], v.z[i]];
   a.max[i] = Math.max(a.max[i], a.hp[i]);

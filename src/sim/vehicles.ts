@@ -1,3 +1,4 @@
+import { manned } from '../shared/solid.ts';
 import { bumpParked } from './parked-combat.ts';
 import type { PlayerState, Vec3, VehicleId } from '../shared/types.ts';
 import { freePosition } from '../shared/movement.ts';
@@ -7,7 +8,9 @@ import { unit, dist } from './state.ts';
 import type { Game } from './index.ts';
 import { carryDeck } from './water.ts';
 import { wound } from './combat.ts';
+import { ram } from './ram.ts';
 import { rolled, runaway } from './truck.ts';
+import { ownTick } from './own-tick.ts';
 
 export function addVehicle(g: Game, kind: VehicleId, at: Vec3, yaw = 0, tag?: string) {
   g.s.vehicles.push({
@@ -60,7 +63,7 @@ export function enter(g: Game, p: PlayerState, apply = true) {
     const h = handling[v.kind],
       d = dist(p.position, v.position);
     if (
-      !v.gone &&
+      v.held === undefined &&
       v.health > 0 &&
       v.occupants.length < h.seats &&
       (d < (h.width + 2.1) ** 2 ||
@@ -98,7 +101,9 @@ export function exit(g: Game, p: PlayerState) {
   if (p.vehicle === null) return;
   const v = g.s.vehicles[p.vehicle],
     h = handling[v.kind];
-  const index = v.occupants.indexOf(p.id);
+  const index = v.occupants.indexOf(p.id),
+    { moves } = g.s.kit[g.s.players.indexOf(p)] ?? {};
+  if (index === 0 && moves) v.owes = moves.length;
   if (index >= 0) v.occupants.splice(index, 1);
   clearFootprint(g, v);
   if (v.kind === 'glassBoat' && v.health) {
@@ -140,9 +145,8 @@ export function drive(g: Game) {
     b = a.view,
     W = g.world;
   for (const v of s.vehicles) {
-    if (v.gone) continue;
+    if (v.held !== undefined) continue;
     if (W.course) {
-      v.clock = s.time - 1;
       // Into the depths with it.
       if (W.course.def.pit !== undefined && v.position[1] < W.course.def.pit) v.health = 0;
     }
@@ -153,27 +157,20 @@ export function drive(g: Game) {
       oldZ = p[2],
       oldYaw = v.yaw;
     const driver = g.playerIndex(v.occupants[0]),
-      f = runaway(g, v) ?? (driver < 0 ? patrol(g, v) : s.kit[driver].frame),
+      self = runaway(g, v),
+      // As on foot: none while the driver's line is stuck, and all of them when it comes free.
+      alone = self ?? (driver < 0 ? patrol(g, v) : s.kit[driver].frame),
+      steps = (!self && driver >= 0 && s.kit[driver].moves) || Array.from({ length: driver < 0 ? (v.owes ?? 1) : 1 }, () => alone),
       before = v.speed;
+    delete v.owes;
+    steps.forEach((step) => {
+    // Counted like the steps of whoever drives.
+    if (W.course) v.clock = ownTick(v.clock, s.time, W.course, p);
     integrateVehicle(
       v,
-      f,
+      step,
       W,
-      (body, dx, dz, vx, vz) => {
-        const sign = Math.sign(v.speed);
-        for (let edge = 0; edge < 3; edge++) {
-          const offset = (edge === 0 ? 0 : edge === 1 ? -0.8 : 0.8) * h.width;
-          const j = W.ray(p[0] - dz * offset, p[1] + 0.7, p[2] + dx * offset, dx * sign, 0, dz * sign, h.length + 1.5);
-          if (j < 0) continue;
-          const panel = W.boxes[j].panel;
-          const loss =
-            panel.surface === 'glass' ? 0.96 : panel.kind === 'rail' || panel.surface === 'wood' ? 0.86 : 0.66;
-          if (W.damage(g, j, v.speed * v.speed, [vx, 2, vz], panel.center)) {
-            v.health = Math.max(0, v.health - Math.abs(v.speed) * (1 - loss) * 3);
-            v.speed *= loss;
-          }
-        }
-      },
+      (body, dx, dz, vx, vz) => ram(W, body, dx, dz, (j, force) => W.damage(g, j, force, [vx, 2, vz], W.boxes[j].panel.center)),
       (id, vx, vz, speed) => {
         // A glancing hit pushes the wreck off the road instead of dragging it
         // indefinitely straight ahead of the bumper.
@@ -183,6 +180,7 @@ export function drive(g: Game) {
         bumpParked(g, id, vx - vz * push, vz + vx * push, speed);
       },
     );
+    });
     const dx = -Math.sin(v.yaw),
       dz = -Math.cos(v.yaw);
     if (boat) carryDeck(g, v, oldX, oldZ, oldYaw);
@@ -213,8 +211,15 @@ export function drive(g: Game) {
           t = b.z[i] - p[2];
         if (Math.abs(u * dz - t * dx) > h.width + 0.32 || Math.abs(u * dx + t * dz) > h.length + 0.35) continue;
         if (b.unit[i] === unit.spearman && Math.cos(b.yaw[i] - v.yaw) * Math.sign(v.speed) < -0.3) {
-          v.speed = 0;
-          v.health = Math.max(0, v.health - 100);
+          // It nearly stops the car, and that is the end of the spear and of whoever leaned on it. Otherwise the same man
+          // would stop it again with every start, until it is a wreck.
+          const speed = v.speed;
+          v.speed = Math.sign(speed) * 4;
+          v.health = Math.max(0, v.health - 55);
+          if (a.hp[i]) {
+            g.events.push({ type: 'mission', id: g.mission.id, phase: 'spear/breaks', at: [b.x[i], b.y[i] + 1, b.z[i]] });
+            wound(g, i, 999, [dx * speed * 0.6, 3, dz * speed * 0.6], 'vehicle');
+          } else a.pile[i] = 0;
           break;
         }
         if (!a.hp[i]) {
@@ -268,7 +273,7 @@ export function parkedFootprints(g: Game) {
     let n = 0;
     if (p.vehicle === null)
       for (const v of g.s.vehicles) {
-        if (v.kind === 'glassBoat' || v.occupants.length || dist(p.position, v.position) > 144) continue;
+        if (v.kind === 'glassBoat' || manned(v) || dist(p.position, v.position) > 144) continue;
         const bodies = (p.parked ??= []);
         const box = (bodies[n] ??= { kind: v.kind, position: v.position, rotation: v.rotation });
         box.kind = v.kind;

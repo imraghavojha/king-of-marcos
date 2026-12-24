@@ -234,7 +234,7 @@ class Place(Hero):
         turn = math.atan2(b[1] - a[1], b[0] - a[0])
         return self.panel(name, m, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, mid), turn, kind, build, storey, [L, z1 - z0, th], **props)
 
-    def fill_panel(self, name, wall, style="sash", frame="paint#2f2e2d", blind=0.0, leaf="paint#e4e1d8", glass=True, **props):
+    def fill_panel(self, name, wall, style="sash", frame="paint#2f2e2d", blind=0.0, leaf="paint#e4e1d8", glass=True, slim=False, **props):
         """Glass or a door in a wall's opening."""
         p = self.panels[wall]
         x0, y0, x1, y1 = p["obj"]["opening"]
@@ -242,11 +242,12 @@ class Place(Hero):
         kind, build = "window", "glass"
         if style == "door":
             kind, build = "door", "woodDoor"
-            m.box((-w, -0.025, -h), (w, 0.025, h), leaf)
-            for z in (-h * 0.45, h * 0.42):
+            # `slim`: the leaf one sees comes from the prop library and hides this one, which only shows from afar and when it breaks
+            m.box((-w, -0.012 if slim else -0.025, -h), (w, 0.012 if slim else 0.025, h), leaf)
+            for z in () if slim else (-h * 0.45, h * 0.42):
                 for y in (-0.03, 0.03):
                     m.box((-w + 0.16, y - 0.004, z - h * 0.33), (w - 0.16, y + 0.004, z + h * 0.33), "paint#d6d2c8" if leaf == "paint#e4e1d8" else leaf)
-            for y in (-0.07, 0.07):
+            for y in () if slim else (-0.07, 0.07):
                 m.box((w - 0.16, y - 0.015, -0.06), (w - 0.06, y + 0.015, -0.03), "steel#8d8a84")
         else:
             for a, b, c, d in ((-w, -h, w, -h + f), (-w, h - f, w, h), (-w, -h + f, -w + f, h - f), (w - f, -h + f, w, h - f)):
@@ -399,19 +400,52 @@ class Place(Hero):
                 m.poly([(p[0], p[1], -h + 0.1), (q[0], q[1], -h + 0.1), (q[0], q[1], h - 0.05), (p[0], p[1], h - 0.05)], metal)
         return self.panel(name, m, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z + h), math.atan2(b[1] - a[1], b[0] - a[0]), "rail", "railing", storey, [L, height, 0.05], **props)
 
-    def door_spot(self, a, b, want, width, th=0.12, reach=0.9):
-        """Moves a doorway along its wall until the soldiers' one-metre path grid runs through it. Returns the distance from a."""
+    def door_spot(self, a, b, want, width, th=0.12, reach=0.9, clean=False):
+        """Moves a doorway along its wall until the soldiers' one-metre path grid runs through it. Returns the distance from a.
+
+        `clean` looks on for a place where no step grazes a jamb. Doors under 1.25 m have none at this angle to the grid."""
         L = math.hypot(b[0] - a[0], b[1] - a[1])
         u = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
+        best = None
         for k in range(int(reach / 0.05) + 1):
             for s in (1, -1) if k else (1,):
                 at = want + s * k * 0.05
                 if at - width / 2 < 0.12 or at + width / 2 > L - 0.12:
                     continue
-                if self._crosses((a[0] + u[0] * at, a[1] + u[1] * at), u, width, th):
-                    return at
-        print(f"no path-grid door near {self.world(a[0] + u[0] * want, a[1] + u[1] * want)}")
-        return want
+                c = (a[0] + u[0] * at, a[1] + u[1] * at)
+                if self._crosses(c, u, width, th):
+                    if not clean:
+                        return at
+                    score = self.traps(c, u, width, th) * 10 + self.traps(c, u, width, th, 0.36) + k * 0.05
+                    if best is None or score < best[0]:
+                        best = (score, at)
+        if best is None:
+            print(f"no path-grid door near {self.world(a[0] + u[0] * want, a[1] + u[1] * want)}")
+            return want
+        if best[0] >= 10:
+            print(f"a body may hang in the door near {self.world(a[0] + u[0] * best[1], a[1] + u[1] * best[1])}")
+        return best[1]
+
+    def traps(self, c, u, width, th, body=0.30):
+        """Steps of the path grid through a doorway on which a body of that radius touches a jamb. The game walks a step whose ends have 0.33 m
+        and whose middle has 0.26 m, and grows walls by a square, see World.navBlocked and World.blocked."""
+        X, _, Z = self.world(*c)
+        bx, bz = math.floor(X), math.floor(Z)
+
+        def gap(gx, gz):
+            x, y = self.local(gx, gz)
+            dx, dy = x - c[0], y - c[1]
+            along, across = abs(dx * u[0] + dy * u[1]), abs(-dx * u[1] + dy * u[0])
+            return max(across - th / 2, width / 2 - along)
+        n = 0
+        for i in range(-3, 4):
+            for j in range(-3, 4):
+                for di, dj in ((1, 0), (0, 1)):
+                    P, Q = (bx + i + 0.5, bz + j + 0.5), (bx + i + di + 0.5, bz + j + dj + 0.5)
+                    if gap(*P) < 0.32 or gap(*Q) < 0.32 or gap((P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2) < 0.25:
+                        continue
+                    n += min(gap(P[0] + di * t / 20, P[1] + dj * t / 20) for t in range(21)) < body
+        return n
 
     def line(self, level, axis):
         """The nearest level for a wall running along x (axis 1) or y (axis 0) where the one-metre path grid has cells in its doorways."""

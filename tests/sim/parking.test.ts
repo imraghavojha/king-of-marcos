@@ -10,6 +10,7 @@ import { Button as B, type Vec3 } from '../../src/shared/types.ts';
 import { stepMovement } from '../../src/shared/movement.ts';
 import { stepVehicle } from '../../src/shared/vehicle.ts';
 import { arena, config, building, wall } from './arenas.ts';
+import { later } from './clock.ts';
 
 const frame = { moveY: 1, moveX: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0, seq: 1 };
 const file = (yaw = Math.PI / 2, flags = 0): ParkedFile => ({
@@ -139,7 +140,7 @@ test('an ordinary rank routes around the bumper and a penitent charges across th
     g.runtime.act({ spawn: { unit, at: [0, 0, -4] } });
     let side = 0,
       top = 0;
-    for (let i = 0; i < 170; i++) {
+    for (let i = 0; i < later(170); i++) {
       g.tick();
       const b = g.s.army.view;
       side = Math.max(side, Math.abs(b.x[0]));

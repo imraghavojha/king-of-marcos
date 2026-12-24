@@ -1,15 +1,9 @@
 // Plays a mission alone with its pilot, in Node, and writes down every input. The simulation is deterministic, so live.mjs can play
 // the same fight again in a browser on any machine, with the real worker, without the pilot's own cost.
-// node tools/perf/inputs.mjs --mission 4 --root <release copy or .> --out refs/perf/inputs [--seed 1] [--skill 1] [--limit 18000]
+// node tools/perf/inputs.mjs --mission 4 --root <release copy or .> --out refs/perf/inputs [--seed 1] [--skill 1] [--limit 18000] [--players 2: the others do what the first does]
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { pilot as opening } from '../../tests/missions/opening-pilot.ts';
-import { pilot as middle } from '../../tests/missions/b-pilot.ts';
-import { plans } from '../../tests/missions/b-plans.ts';
-import { pilot as end } from '../../tests/missions/c-pilot.ts';
-import { navigator } from '../../tests/missions/c-path.ts';
-import { gladiator } from '../../tests/missions/gladiator-pilot.ts';
 import { arguments_ } from '../bench/page.mjs';
 
 const args = arguments_(), root = resolve(args.root ?? '.'), out = args.out ?? 'refs/perf/inputs', load = (path) => import(pathToFileURL(`${root}/${path}`).href);
@@ -21,13 +15,16 @@ const file = (path) => readFileSync(`${root}/assets/built/${path}`), bytes = (pa
 const index = JSON.parse(file(INDEX_PATH)), parked = JSON.parse(file(PARKED_PATH)), mission = await missionFor(id, {});
 const ground = loadHeight(bytes(GROUND_PATH));
 cutGround(ground, index.cuts ?? []);
-const game = await createSim({ mission: id, campaign: {}, seed, players: [{ id: 0, character: 'raghav', name: '' }] }, { mission, ground, cityIndex: index, tiles: missionTiles(index, mission).map((t) => bytes(tilePath(t))), parked });
+const game = await createSim({ mission: id, campaign: {}, seed, players: ['raghav', 'mohit', 'dhruv', 'aadin'].slice(0, Number(args.players ?? 1)).map((character, id) => ({ id, character, name: '' })) }, { mission, ground, cityIndex: index, tiles: missionTiles(index, mission).map((t) => bytes(tilePath(t))), parked });
+// Only the pilot this mission needs. Another mission that is being rewritten must not stop the recording.
+const pilots = (name) => import(`../../tests/missions/${name}.ts`), one = n === 4 ? await pilots('gladiator-pilot') : n <= 5 ? await pilots('opening-pilot') : n <= 10 ? await pilots('b-pilot') : await pilots('c-pilot');
+const { gladiator, pilot } = one, opening = pilot, middle = pilot, end = pilot, plans = n > 5 && n <= 10 ? (await pilots('b-plans')).plans : {}, navigator = n > 10 ? (await pilots('c-path')).navigator : null;
 const bot = n === 4 ? { input: gladiator(args.habit ?? 'fighter', seed, game.world) } : n <= 5 ? { input: opening(mission, skill, seed, game.world) } : n <= 10 ? { input: middle(mission, plans[n] ?? {}, skill, seed, game.world) } : end(mission, skill, seed, true, game.world, navigator(game.world));
 
 const inputs = [], soldiers = [], busy = [], ms = [], steps = [], health = [];
 let frame = { moveX: 0, moveY: 0, yaw: mission.yaw ?? 0, pitch: 0, buttons: 0, weaponSlot: 0 }, last, since = 0, restores = 0, done = false;
 for (let tick = 0; tick < Number(args.limit ?? 18000) && restores < 3; tick++) {
-  game.input(0, { ...frame, seq: tick + 1 });
+  for (let p = 0; p < Number(args.players ?? 1); p++) game.input(p, { ...frame, seq: tick + 1 });
   inputs.push([frame.moveX, frame.moveY, frame.yaw, frame.pitch, frame.buttons, frame.weaponSlot]);
   const t = performance.now(), { snapshot: s, events } = game.tick();
   ms.push(+(performance.now() - t).toFixed(2));

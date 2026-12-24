@@ -18,6 +18,9 @@ import type { Wall } from './walls.ts';
 import type { Cast } from './front.ts';
 import type { Squad as Few } from './squad.ts';
 import type { Herd } from './herd.ts';
+import type { Control } from './control.ts';
+import { crewState } from './crew.ts';
+import type { BandState } from './bands.ts';
 
 export const LIMIT = 3000,
   ACTIVE = 800;
@@ -60,6 +63,14 @@ export function army(capacity: number) {
     vx: f(),
     vz: f(),
     vy: f(),
+    /** How fast he goes, since which tick, and for how many ticks without looking up. See legs.ts. */
+    goX: f(),
+    goZ: f(),
+    goAt: new Uint32Array(capacity),
+    goFor: new Uint8Array(capacity),
+    /** The same for somebody whom a scene or a boss's plan leads. */
+    ledV: f(),
+    ledAt: new Uint32Array(capacity),
     morale: f(),
     wind: u(),
     delay: u(),
@@ -143,6 +154,10 @@ export interface Projectile {
 }
 export interface Inventory {
   frame: InputFrame;
+  /** The steps of this tick, when it is not just the one in `frame`. */
+  moves?: InputFrame[];
+  /** Until this tick whoever he drags may lag behind. */
+  late?: number;
   previous: number;
   slot: number;
   guns: WeaponId[];
@@ -151,6 +166,8 @@ export interface Inventory {
   cooldown: number;
   reload: number;
   stage: number;
+  /** Guns left half loaded: 1 the empty magazine is out, 2 the full one is in and not yet chambered. The same rule as `Loader` in src/client/combat/handling.ts. */
+  half?: Partial<Record<WeaponId, 1 | 2>>;
   streak: number;
   since: number;
   bleed: number;
@@ -172,6 +189,8 @@ export interface Inventory {
   hits: [number, number];
 }
 export interface Car extends VehicleState {
+  /** Its driver got off in this tick, having come with so many steps. It still takes them, or it would fall behind the ground it stands on. */
+  owes?: number;
   route?: Vec3[];
   waypoint?: number;
   cruise?: number;
@@ -202,10 +221,22 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
     difficulty: 'regular' as 'easy' | 'regular' | 'hard',
     // By player id.
     guards: {} as Record<number, Guard>,
+    /** The mission has said that cars do nothing to players on foot. See cars.ts. */
+    softCars: false,
+    /** [vehicle, share of its speed it owes for somebody on foot], from the last tick. See bump() in cars.ts. */
+    bumps: [] as [id: number, share: number][],
+    /** Where every car was at the end of the last tick, x and z by its id. */
+    carsWere: {} as Record<number, [x: number, z: number]>,
+    /** The one man, if any, who has had enough. See mercy.ts. */
+    mercy: { next: 1200, slot: -1, id: 0, friend: -1, friendId: 0, kind: '', since: 0, leaves: 0, to: [0, 0, 0] } as import('./mercy.ts').Mercy,
+    /** For each player and contingent, by player id times 8 plus contingent. See manner.ts. */
+    hosts: {} as Record<number, import('./manner.ts').Host>,
     walls: {} as Record<number, Wall>,
     casts: {} as Record<number, Cast>,
     squads: {} as Record<number, Few>,
     herds: [] as Herd[],
+    controls: {} as Record<number, Control>,
+    bands: [] as BandState[],
     ways: {} as Record<number, Ways>,
     hp,
     players: [] as Snapshot['players'],
@@ -252,6 +283,8 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
       nextVolley: 0,
     },
     acts: {
+      /** The big moment of the current act. See big.ts. */
+      big: null as import('./big.ts').BigState | null,
       /** Acts whose done() has been seen false, so that a change means something. */
       open: [] as boolean[],
       beats: {} as Record<string, boolean>,
@@ -267,8 +300,22 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
       moodAt: 0,
       restUntil: 0,
       nextSpecial: 0,
-      /** Directions the last groups came from, in eighths of a turn. */
-      sides: [] as number[],
+      /** The last few encounters, newest at the end. See choice.ts. */
+      said: [] as import('./choice.ts').Said[],
+      /** When men who live here may next be given a plan. */
+      nextIdea: 0,
+      /** Since when there has been nothing new to send. 0: there is. */
+      dry: 0,
+      /** Encounters since the last rest. */
+      wave: 0,
+      /** By player: when somebody was last sent for him. */
+      turns: {} as Record<number, number>,
+      /** What authors have ordered and nobody has sent yet. */
+      asked: [] as { band: string; goal?: import('./choice.ts').Goal; from?: Vec3 | string; at: number }[],
+      /** One player and four. See crew.ts. */
+      crew: crewState(),
+      /** Last time a man was near a player, or a player was hurt. */
+      contactAt: 0,
       announced: [] as import('./director.ts').Announced[],
       gifts: [] as Vec3[],
       nextGift: 0,
@@ -313,6 +360,8 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
     baseline: 0,
     fired: [] as boolean[],
     objective: null as Snapshot['objective'],
+    /** Every signal so far. See told.ts. */
+    told: [] as NonNullable<Snapshot['told']>,
     next: '',
     checkpoint: false,
     retry: false,

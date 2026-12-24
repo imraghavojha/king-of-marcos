@@ -28,10 +28,10 @@ const noise = (k: number, salt: number) => { const x = Math.sin(k * 127.1 + salt
 /** Where it stands until then: most in the stalls along both sides, the others loose in the middle. */
 export function stall(k: number): { at: Vec3; yaw: number } {
   const turn = 0.777 + (noise(k, 1) - 0.5) * 0.5;
-  if (k < 9) return { at: hall(-26 + k * 2.1, -15), yaw: turn + Math.PI };
-  if (k < 18) return { at: hall(9 + (k - 9) * 2.1, -15), yaw: turn + Math.PI };
-  if (k < 24) return { at: hall(-26 + (k - 18) * 2.3, 15), yaw: turn };
-  if (k < 33) return { at: hall(-5 + (k - 24) * 2.3, 15), yaw: turn };
+  if (k < 9) return { at: hall(-26 + k * 2.1, -15), yaw: turn };
+  if (k < 18) return { at: hall(9 + (k - 9) * 2.1, -15), yaw: turn };
+  if (k < 24) return { at: hall(-26 + (k - 18) * 2.3, 15), yaw: turn + Math.PI };
+  if (k < 33) return { at: hall(-5 + (k - 24) * 2.3, 15), yaw: turn + Math.PI };
   const u = -21 + ((k - 33) % 6) * 8.4 + noise(k, 2) * 2, v = k < 39 ? -6 : 6.5;
   return { at: hall(u, v + noise(k, 3) * 2), yaw: noise(k, 4) * 6.28 };
 }
@@ -48,9 +48,9 @@ function along(way: Vec3[], d: number): { at: Vec3; yaw: number; end: boolean } 
 export function horse(k: number, way: Way, t: number): { at: Vec3; yaw: number; speed: number } | null {
   const home = stall(k), first = WAY[way][0];
   // Those nearest to the way out go first, and the rest press after them.
-  const far = Math.hypot(home.at[0] - first[0], home.at[2] - first[2]), wait = 0.15 + far * 0.055 + noise(k, 5) * 0.9, run = t - wait;
+  const far = Math.hypot(home.at[0] - first[0], home.at[2] - first[2]), wait = 0.05 + noise(k, 5) * 0.45, run = t - wait;
   if (run <= 0) return { ...home, speed: 0 };
-  const join = 1.5 + far * 0.05, d = run < join ? 0 : (run - join) * PACE * (0.94 + noise(k, 6) * 0.12), p = along(WAY[way], d);
+  const join = 1.6 + far * 0.11, d = run < join ? 0 : (run - join) * PACE * (0.94 + noise(k, 6) * 0.12), p = along(WAY[way], d);
   if (p.end) return null;
   // Round a corner, not over it.
   const a = along(WAY[way], Math.max(0, d - 2.4)).at, b = along(WAY[way], d + 2.4).at;

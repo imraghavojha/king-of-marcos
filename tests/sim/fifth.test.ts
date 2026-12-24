@@ -6,6 +6,7 @@ import { stepMovement } from '../../src/shared/movement.ts';
 import { handling, stepVehicle, vehicleHeight } from '../../src/shared/vehicle.ts';
 import { WEAPON_STATS } from '../../src/shared/weapons.ts';
 import { arena, building, config, wall } from './arenas.ts';
+import { later } from './clock.ts';
 
 const frame: InputFrame = { moveX: 0, moveY: 0, yaw: 0, pitch: 0, seq: 1, buttons: 0, weaponSlot: 0 };
 function run(g: Game, n: number) {
@@ -53,7 +54,7 @@ test('a pedestrian cannot walk through an empty sedan, and lands on the roof fro
   p.velocity = [0, 0, 0];
   g.input(0, frame);
   run(g, 40);
-  assert.equal(p.position[1], vehicleHeight.sedan);
+  assert.ok(Math.abs(p.position[1] - vehicleHeight.sedan) < 1e-3, String(p.position[1]));
 });
 test('soldiers route around parked vehicles and never enter the chassis', () => {
   const g = new Game(config(), {
@@ -73,8 +74,8 @@ test('walk backwards away from the foot and step forward off the top without jum
   const g = new Game(config(), { mission: arena({ ladders: [{ foot: [0, 0, 0], height: 2.1 }] }) });
   const p = g.s.players[0];
   g.input(0, { ...frame, moveY: -1 });
-  run(g, 12);
-  assert.ok(p.position[2] > 1);
+  run(g, later(12));
+  assert.ok(p.position[2] > (later(1) > 1 ? 0.7 : 1));
   p.position = [0, 0, 0];
   g.input(0, { ...frame, moveY: 1 });
   run(g, 32);

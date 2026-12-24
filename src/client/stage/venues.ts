@@ -14,12 +14,15 @@ import type { Venue } from '../../../tools/city/heroes/stadium/client.mjs';
 import { render, type LocalLight } from '../render/api.ts';
 import { clamp, type Frame } from './score.ts';
 import { banks } from './missions/04.ts';
+import { dark as silenced } from './missions/12.ts';
 import { settle } from '../../../content/missions/06-home-court/solid.ts';
 
 interface Library {
   change(power: boolean, occupied: boolean): void;
   events(events: SimEvent[]): void;
   update(dt: number): void;
+  /** Everything broken is whole again. */
+  mend(): void;
   dispose(): void;
 }
 async function library(ctx: ClientContext, building: number) {
@@ -120,9 +123,8 @@ export class Venues {
   private async resetBus() {
     if (!this.mountBus) return;
     const version = ++this.generation;
-    this.bus?.dispose();
-    this.bus = undefined;
-    const controller = await this.mountBus();
+    this.bus?.mend();
+    const controller = this.bus ?? (await this.mountBus());
     if (version !== this.generation) {
       controller.dispose();
       return;
@@ -138,11 +140,15 @@ export class Venues {
   }
   private createLibrary?: () => Library;
   private library?: Library;
+  /** What the checkpoint says is broken has not been told to the library yet. */
+  private rewound = true;
   private campus?: CampusSet;
   private district?: District;
   private occupied?: boolean;
   private zone?: Zone;
   private last = '';
+  private powered?: boolean;
+  private depth = 0.35;
   private minute = '';
   private events: SimEvent[] = [];
   private index?: CityIndex;
@@ -276,13 +282,16 @@ export class Venues {
     this.windowsOn = undefined;
     this.district?.reset(broken);
     this.occupied = undefined;
+    // A checkpoint does not leave the level, so it has to be said again.
+    if (this.powered !== undefined) render.mains(true);
+    this.powered = undefined;
     if (this.mountBus)
       void this.resetBus().catch((e) => {
         this.mountBus = undefined;
         console.warn('Bus loop reset', e);
       });
-    this.library?.dispose();
-    this.library = undefined;
+    this.library?.mend();
+    this.rewound = true;
     // A reset must not fire the pyrotechnics. Age out the old countdown in darkness.
     if (this.day === 4) {
       this.venue?.events([{ type: 'mission', id: '04-new-year', phase: 'stadium/dark' }]);
@@ -311,17 +320,26 @@ export class Venues {
     const playing = !f.is('complete');
     const local = occupationSwitch[this.day];
     const occupied = local ? f.shown(...local, playing) : playing;
-    const blackout = !!f.s.lightsOut;
+    // In the library the bell puts out every candle.
+    const blackout = !!f.s.lightsOut || (this.day === 12 && silenced(f));
+    if (this.day === 12 && this.ctx && !this.ctx.film?.active) {
+      // The eye gets used to a dark room, and then it is not dark any more. On floor 5 it must not.
+      const y = f.s.players.find((p) => p.id === this.ctx!.transport?.playerId)?.position[1] ?? 0, want = f.is('names', 'complete') ? 0.35 : y > 16.4 && y < 21 ? -2.1 : blackout ? -1.1 : y > 2 ? -0.35 : 0.35;
+      this.depth += (want - this.depth) * Math.min(1, dt * 1.4);
+      render.setGrade({ stops: this.depth });
+    }
     // Nobody has had any power round the Quad for a week. On the first day of class it is back.
-    if (this.day === 16 && this.index) {
-      const on = f.is('class', 'complete');
-      if (this.last !== String(on)) {
-        this.last = String(on);
+    if ((this.day === 12 || this.day === 16) && this.index) {
+      const on = f.is('class', 'complete') && this.day === 16;
+      if (this.powered !== on) {
+        this.powered = on;
+        render.mains(true);
+        if (!on) render.mains(false, [-170, 10], 500);
         this.index.buildings.forEach((b, id) => {
           const x = (b.min[0] + b.max[0]) / 2, z = (b.min[2] + b.max[2]) / 2;
           if (b.hero && Math.hypot(x + 170, z - 10) < 480) city.light(id, on ? 0.45 : 0);
         });
-        city.occupy(f.m.id, { center: [-170, -8, 10], radius: 480, contingent: 'household', level: on ? 0 : 3 });
+        city.occupy(f.m.id, { center: [-170, -8, 10], radius: 480, contingent: this.day === 12 ? 'lantern' : 'household', level: on ? 0 : this.day === 12 ? 2 : 3 });
       }
     }
     if (this.square.length) {
@@ -397,8 +415,9 @@ export class Venues {
       this.campus.tick(dt, f.s);
     }
     if (this.createLibrary) {
-      if (!this.library) {
-        this.library = this.createLibrary();
+      this.library ??= this.createLibrary();
+      if (this.rewound) {
+        this.rewound = false;
         const building = heroId(this.index!, 'alkek');
         for (const panel of this.broken[building] ?? [])
           events.push({ type: 'panelBreak', building, panel, point: [0, 0, 0], impulse: [0, 0, 0], seed: 0 });

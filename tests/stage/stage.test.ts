@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { CAMPAIGN, loadMission } from '../../content/missions/index.ts';
 import type { Snapshot, SimEvent, Vec3 } from '../../src/shared/types.ts';
@@ -9,7 +9,8 @@ import { Timeline, type Frame } from '../../src/client/stage/score.ts';
 import { SCORES } from '../../src/client/stage/missions.ts';
 
 import { common } from '../../src/client/stage/common.ts';
-import { wardrobe, performer } from '../../src/client/stage/people.ts';
+import { onStage, wardrobe, performer } from '../../src/client/stage/people.ts';
+import { FACE } from '../../src/client/stage/folk/data.ts';
 import { onStageLine, publish, locate, type Speech } from '../../src/client/stage/lines.ts';
 
 // Vite turns an imported picture or program into its address. Node needs to be told.
@@ -63,6 +64,7 @@ function read(t: Timeline, m: Mission, s: Snapshot, events: SimEvent[] = []) {
 function keys(f: Frame) {
   return f.notes.map((n) => n.key);
 }
+const twice = (f: Frame) => keys(f).filter((k, i, all) => all.indexOf(k) !== i);
 /** The same promises for a mission of acts: every act can be the first thing anyone sees of it. */
 function acted(m: Mission, cues: string[]) {
   const steps = [...m.acts!.map((a) => a.id), 'complete'];
@@ -73,9 +75,9 @@ function acted(m: Mission, cues: string[]) {
       if (s.objective) s.objective.startTick = 5400;
       const before = structuredClone(s),
         join = read(new Timeline(), m, s);
-      assert.equal(new Set(keys(join)).size, join.notes.length, id + ' draws two things under one name');
+      assert.deepEqual(twice(join), [], id + ' draws two things under one name');
       const live = read(t, m, s, cues.map((c) => cue(m, c)));
-      assert.equal(new Set(keys(live)).size, live.notes.length, id + ' with every signal draws two things under one name');
+      assert.deepEqual(twice(live), [], id + ' with every signal draws two things under one name');
       for (const n of [...join.notes, ...live.notes])
         assert.ok([...n.position, n.yaw, n.pitch ?? 0, n.roll ?? 0].every(Number.isFinite), id + ' ' + n.key);
       t.reset();
@@ -185,11 +187,11 @@ test('blackout, toppling, active shot points, repeated signals and moving props'
   const f = read(t, m, s);
   assert.equal(f.notes.find((n) => n.key === 'ladder0')?.pitch, -1.56);
   assert.ok(!f.notes.some((n) => n.model === 'light'));
-  const lib = by('12-quiet-floor'),
-    cart = snapshot(lib, 'Wheel the books south'),
-    mark: Vec3 = [1, 2, 3];
-  cart.props!.find((p) => p.id === 'cart')!.position = mark;
-  assert.deepEqual(read(new Timeline(), lib, cart).notes.find((n) => n.key === 'trolley')?.position, mark);
+  // The chain of the cold room hangs where the prop is, wherever that has got to.
+  const hall = by('03-dine-in'), pushed = snapshot(hall, 'supper'), pull = pushed.props!.find((p) => p.id === 'pullChain')!;
+  const chain = () => read(new Timeline(), hall, pushed).notes.find((n) => n.key === 'chain')!.position, hung = chain();
+  pull.position = [pull.position[0] + 3, pull.position[1] + 1, pull.position[2] - 2];
+  assert.deepEqual(chain().map((v, i) => +(v - hung[i]).toFixed(6)), [3, 1, -2]);
   const road = by('02-toll-road'),
     snap = snapshot(road, 'line');
   const once = read(t, road, snap, [cue(road, 'toll/broken')]),
@@ -215,20 +217,37 @@ test('speech uses a copied mouth position, simulation time and a cancellation', 
   assert.ok(log[0]!.position[1] > host[1] + 1);
   assert.equal(log[1], null);
 });
-test('wardrobe is metre scale after skinning away from the world origin', async () => {
-  const packed = readFileSync(new URL('../../src/client/stage/company.bin.gz', import.meta.url));
-  await wardrobe(Uint8Array.from(packed).buffer);
+const packed = { skip: !existsSync(new URL('../../assets/built/characters/people/people.json', import.meta.url)) && 'the finished people are not in the cloud pack (assets/built/characters/people)' };
+/** The real packs, read from disk, without a graphics chip. */
+const bench = () => {
+  const read = async (path: string) => Uint8Array.from(readFileSync(new URL('../../assets/built/' + path, import.meta.url))).buffer;
+  return { tier: 'low', assets: { ensure: async () => {}, buffer: read, json: async (path: string) => JSON.parse(new TextDecoder().decode(await read(path))) } } as unknown as Parameters<typeof wardrobe>[0];
+};
+test('wardrobe is metre scale after skinning away from the world origin', packed, async () => {
+  await wardrobe(bench());
   for (const role of ['student', 'roommate', 'mechanic', 'owner', 'neighbour', 'cook', 'prisoner']) {
     const actor = performer(role),
       m = actor.mesh;
     m.position.set(2663, -32, -329);
     actor.animate('wait', 3.54, true);
     m.updateMatrixWorld(true);
-    m.skeleton.update();
-    m.computeBoundingBox();
-    assert.ok(Math.abs(m.boundingBox!.min.y) < 0.12, role);
-    assert.ok(m.boundingBox!.max.y > 1.6 && m.boundingBox!.max.y < 2.6, role);
-    assert.ok(m.morphTargetInfluences![0] > 0);
+    assert.equal(m.skeleton.bones.length, 76);
+    const { body, folk } = onStage().at(-1)!,
+      { position, skinIndex, skinWeight } = folk.body[2].attributes;
+    let low = 9,
+      high = -9;
+    for (const i of new Set(folk.body[2].index!.array)) {
+      let y = 0;
+      for (let c = 0; c < 4; c++) {
+        const o = skinIndex.getComponent(i, c) * 12 + 4;
+        y += skinWeight.getComponent(i, c) * (body.matrix[o] * position.getX(i) + body.matrix[o + 1] * position.getY(i) + body.matrix[o + 2] * position.getZ(i) + body.matrix[o + 3]);
+      }
+      low = Math.min(low, y);
+      high = Math.max(high, y);
+    }
+    assert.ok(Math.abs(low) < 0.06, `${role}: soles at ${low.toFixed(3)}`);
+    assert.ok(high > 1.45 && high < 2.05, `${role}: ${high.toFixed(2)} m tall`);
+    assert.ok(body.face[FACE.jaw] > 0);
     m.skeleton.dispose();
   }
 });
@@ -311,6 +330,12 @@ test('line cancellation, disposal and rewinds exercise the registered module', a
   stage.update!(1 / 60, ctx);
   assert.ok(ctx.scene.getObjectByName('stage/ladder0'));
   stage.reset!({}, ctx);
+  // What still stands there after a restart is not made twice. It goes with the first picture that does not want it any more.
+  const kept = ctx.scene.getObjectByName('stage/ladder0');
+  stage.update!(1 / 60, ctx);
+  assert.equal(ctx.scene.getObjectByName('stage/ladder0'), kept);
+  ctx.camera.position.x += 1000;
+  stage.update!(1 / 60, ctx);
   assert.equal(ctx.scene.getObjectByName('Stage')!.children.length, 0);
   assert.ok(render.lights.all.slice(start).every((l) => !l.alive));
   assert.equal(speaks.length, 2);
@@ -415,9 +440,7 @@ test('patients drape over the actual carrier and stop following on drop', chain(
     pose = read(t, m, s).notes.find((n) => n.key === 'person:hurt')!;
   assert.equal(pose.carrier, 3);
   assert.equal(pose.roll, undefined);
-  await wardrobe(
-    Uint8Array.from(readFileSync(new URL('../../src/client/stage/company.bin.gz', import.meta.url))).buffer,
-  );
+  await wardrobe(bench());
   const { mesh, animate } = performer('prisoner');
   animate('wait', 1, false, true);
   mesh.updateMatrixWorld(true);
@@ -594,12 +617,10 @@ for (const [mission, id, phase, slug, set, key] of [
     }
   });
 
-test('the civilian wrist solves for a world grip on a rotated character without stretching', async () => {
+test('the civilian wrist solves for a world grip on a rotated character without stretching', packed, async () => {
   const { reach } = await import('../../src/client/stage/reach.ts');
   const T = await import('three/webgpu');
-  await wardrobe(
-    Uint8Array.from(readFileSync(new URL('../../src/client/stage/company.bin.gz', import.meta.url))).buffer,
-  );
+  await wardrobe(bench());
   const a = performer('owner'),
     mesh = a.mesh;
   mesh.position.set(136, -3.73, 67);

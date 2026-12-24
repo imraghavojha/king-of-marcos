@@ -2,7 +2,7 @@
 
 - **Plot and outline:** the city survey, building c289924. Corners were moved by less than a metre so that walls meet at right angles.
 - **From the brief, which sums up photographs of 2026:** eight storeys counting those in the slope, a two-storey base with a five-storey tower, tan brick panels in two tones, pale bands, punched windows on the two lower tower floors, tall slots on the two upper ones, the recessed slot between two blocks, the lower block to the north, the curved terrace on round columns, the hall under it, the free arch in front.
-- **The state this December:** grey sheathing with pale blue tape, lime green sheathing round the corner and in the slot, open window holes, yellow rails, the retaining wall being cast, the green steel form, blue skips, orange loader, green generator, camera trailer. Also from the brief. I saw no photographs myself.
+- **The state this December:** grey sheathing with dull grey-blue tape, lime green sheathing round the corner and in the slot, open window holes, yellow rails, the retaining wall being cast, the green steel form, blue skips, orange loader, green generator, camera trailer. Also from the brief. I saw no photographs myself.
 - **Ground:** the project's own height map. The hill falls about seven metres from north-west to south-east.
 
 ## What is inferred
@@ -38,3 +38,11 @@ People on the open floors should be seen from the street. So nothing hangs in th
 ## Checks in this folder
 
 `clash.py` finds things that stand in walls, doorways or over holes. `look.ts` draws a plain picture without a graphics chip. `walks.py` writes the routes for `walk.ts`.
+
+## After the first pictures in the game
+- Large pale surfaces outside do not use the layer `paint` (rough 0.5): it mirrors the sky and turns blue. Sheathing is `drywall`, tape `canvas`, the bands `stucco`.
+- No `glass` material: the game hangs curtains and rooms behind it. New panes are frame, tape cross and label; the panel is still glass.
+- `roof.py`: the roof as a job stopped halfway. How far it is, and every machine on it, is a guess. The heads of the two stairs and of the lift stand where the shafts come up.
+- `work.py`: three places of work on the sixth floor. The floor between them stays bare on purpose.
+- Old Main lies at x -290, y 787 in these axes: over North Street, not over James Street.
+- Both budgets are nearly used up: whoever adds something has to take something away.

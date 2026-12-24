@@ -23,9 +23,28 @@ Each man has an `unease` between 0 and 1. It jumps to 1 when he fights, runs or 
 All of it is worked out in `material.ts` from the bind pose, so it stays where it is when he moves, and from his own seed, so no two match.
 
 - **Mud** climbs to a line of his own around the knee, with lumps, a dark lip under its edge and a wet band above it. Drops thin out towards the chest. It is laid on from the front or the side, whichever the surface faces, and the two are scattered into each other.
-- **Cloth** takes long folds from the drape layer. Wool and linen get all of it, leather and quilting under a third. Hems are torn in the vertex stage by `look.tear`.
+- **Grain.** `fine` and `grit` come from the clods layer (`eye`), which uses the whole range. Never take a mask from the alpha of `leather`: it is flat (standard deviation 0.002), and until December 24 that turned every edge into fog. `blot` is the stain map of `paint`, spread out, because it is faint as well (0.057).
+- **Cloth.** The weave is read twice, the second time three times as coarse, which is what shows at 2 m. Folds from the drape layer hang from the belt down and are weak over the shoulders. Stains have a darker rim and are brown, not grey. Hems are torn in the vertex stage by `look.tear`.
+- **How a coat is made** is drawn from the bind pose within 11 m, on parts with `PartFlag.drape`: back seam, side seams, armholes, yoke, stitched hem, and up to three patches with whip stitches. Each is also a height in metres in `dented`, so it catches light. Lines are never thinner than a pixel, they fade. Bits 29 and 30 of dress word 43 are the strap across the back and which shoulder it hangs from. If the bind pose of a trunk piece moves, these move off the garment.
+- **Heads.** Shorn scalps use the fur layer for short hairs and are matt. The nape is red and dirty. Every fourth man has dried blood on his face.
+- **Colour** is in `CLOTHS`, `DYED` and `BRIGHT` in `src/shared/look.ts`: three cloths per contingent, one dark, one in its colour, one pale. Count a crowd with `refs/shots/army/crush/count.mjs`. The share of metal hats was kept, because armour follows the look.
 - **Under-layers** (`PartFlag.under`) are drawn up to 2.6 cm slimmer between hip and knee when a skirt covers them, so a stride does not push plate through cloth.
-- **Rim.** Against a low sun, wool and steel get a bright line on the sun's side. It reads the sun's shadow, so there is none indoors. Not on Low.
+- **Steel.** The top byte of dress word 44 is polish, high for whoever wears a breastplate or plate arms. It lowers roughness, tarnish, rust and soot. Dents are a height in metres, one at most per 17 cm cell, turned into a slope with screen derivatives, so they bend whatever the plate reflects. Below the horizon the renderer's reflection is one even colour, so the material adds a bright far edge, dark ground at his feet and legs of others. Dents, the mirrored ground and the bright edge against the sun are not on Low.
+- **Who wears it:** `HARNESS` in `src/shared/look.ts`. Combat goes by unit, not by the drawn kit.
+
+## Work in progress
+
+Seven points from the lead, December 24. The comparison is `node refs/shots/army/crush/crush.mjs <folder>`: he runs into 900 men, same seed and input every time, stills at fixed ticks. `PACK=<assets tree>` looks at a pack before it goes live. Backs at rest: `crush/backs.mjs` through `demo/stage.mjs`.
+
+1. Cloth from behind, 2. hair and heads, 3. colours by contingent: see above.
+   Sheet: `refs/shots/army/crush/sheet.jpg`. High, `army=press` (120 men close): 8.93 ms before, 9.54 ms after. Always shoot with `drs=0`: with a floating resolution the picture gets soft as soon as something else uses the GPU, and it looks like bad cloth.
+   Weak: Low has the seams but no relief, knees come through a skirt when a man kneels, cloak collars stand off in front, blood has not been judged at half a metre.
+4. Life before contact, and a real start: heads first, then weapons. Open. Clips exist (`life.py`), never judged in the game.
+5. `shock()` is called on explosions since December 24.
+6. Close-ups at half a metre: the man at the dryer (mission 1), the netter (mission 3). Open.
+7. Atlas for the lean renderer. Open.
+
+Hoods, apron, cloak, trunks and sleeves and the commanders Champion, king, Herald and Archivist come from a cloud session (branch `cloud/army-looks`, its STATUS.md says what is worn over what). Live since December 24. A commander's own pieces are in `OWN` in `outfit.ts`: `look.ts` keeps the ordinary kind (plate, cap, robe), because armour, sound and the small renderer ask for that. See them with `crush/lords.mjs` through `demo/stage.mjs`.
 
 ## Passive poses
 
@@ -53,7 +72,7 @@ The death renderer consumes the ordered shot, soldierHit, explosion and soldierD
 
 The render pose tracks incoming velocity. Close bodies inherit it, including velocity over a ledge or from a saddle. The hit adds translation, a push at the struck joint and a turn about the centre of mass. The three shotguns retain their close throw through 8 m. Shove, lift and rotation then taper together through 21 m. A distant hit can buckle the knees without launching the body. Armour reduces displacement. The combat material response already supplies plate sparks. Word 59 in the dress buffer stores the location and side of the most recent chest dent.
 
-The nearest eligible deaths in each batch take free physics slots up to 24 m. Active bodies keep their slots through landing, even if the camera moves. Overflow deaths and distant ranks use a prepared pose on a moving root. Belt-fed hits can end prone, on one shoulder or on the back, including after an immediate head collapse. Nearby prepared bodies use the same pile heights as the joint solver. One in eight eligible isolated torso hits beyond 8 m gets a slower seated reach. An active articulated body samples the local floor, nearby solid panels and water. It can catch a rail, push another body or make someone running through the pile stumble. Collisions are visual only. Resting bodies do not wake when scenery is later destroyed.
+The nearest eligible deaths in each batch take free physics slots up to 24 m. Active bodies keep their slots through landing, even if the camera moves. Overflow deaths and distant ranks use a prepared pose on a moving root. Belt-fed hits can end prone, on one shoulder or on the back, including after an immediate head collapse. Nearby prepared bodies use the same pile heights as the joint solver. One in eight eligible isolated torso hits beyond 8 m gets a slower seated reach. An active articulated body samples the local floor, nearby solid panels and water. It can catch a rail, push another body or make someone running through the pile stumble. Collisions are visual only. Resting bodies do not wake when scenery is later destroyed. On missions with moving ground (`level.world.course`) a body at rest follows its place in the simulation, without turning, and is hidden once that place has left the world (`Falls.ride`). Loose helmets there fall again when their floor goes.
 
 Contact sounds are emitted locally at the first landing of a weapon, shield or body, when a loose helmet bounces and when a body splashes. The callback receives the kind, world coordinates in metres and speed in metres per second. It returns no data. Save the unsubscribe function. The army never opens an audio device.
 
@@ -73,7 +92,7 @@ Both the gameplay army and the staging company share a dialogue queue per scene.
 The file layout is in [PACK.md](../../../../tools/characters/army/PACK.md) and the joint frame in [SKELETON.md](../../../../tools/characters/army/SKELETON.md). The game loads the characters pack through the asset store. Missing or unreadable assets select a small procedural backup. Use `&armyStandin` to exercise that path.
 
 - The CPU joins snapshots by id, unwraps yaw and looping phase, bins visible soldiers by distance and fills reusable command arrays. Movement clips use metres travelled per stride. Look, wind, fear, injuries, speech, blink and posture modify the base pose.
-- WebGPU evaluates local rotations, two-bone leg IK, cloth and inverse binds in compute. A second dispatch rebuilds only the index lists whose kits, visibility or detail changed. One opaque draw, one cutout draw for hair, damaged shields and detail changes and one shadow draw per active cascade cover the meshes. Each packed vertex id contains 14 local vertex bits, 5 kit bits, 12 slot bits and one crossfade bit. The previous and current palettes use the same slot across reordered and culled frames.
+- WebGPU evaluates local rotations, two-bone leg IK, cloth and inverse binds in compute. A second dispatch rebuilds only the index lists whose kits, visibility or detail changed. Two opaque draws (men close by with both sides of their cloth, the ranks behind with front sides only), one cutout draw for hair, damaged shields and detail changes and one shadow draw per active cascade cover the meshes. Each packed vertex id contains 14 local vertex bits, 5 kit bits, 12 slot bits and one crossfade bit. The previous and current palettes use the same slot across reordered and culled frames.
 - Distance changes use complementary pixel masks. Living commanders and specialists have priority over passive ranks when the tier fills up. Their final mesh fades out between 120 and 123 m. Beyond the mesh budget an instanced atlas draws unlit material masks through the same daylight, weather and fog pipeline. `outline()` in `ranks.ts` picks one of 8 bodies (headgear and skirt, eight step positions each) and one of 16 loads (shield, pole, ladder, lamp, banner and so on) from the kit the man really wears, so he keeps his outline when the mesh takes over. Cloth and house colour share one instance attribute: whole steps and fraction. The atlas is 576 x 960, 2.9 MB with mipmaps, against 2.1 MB before, and costs two texture reads instead of one.
 - WebGL2 samples a two-frame bone texture filled from the same clips. It uses four ordinary outfits plus dedicated specialist and commander meshes, with 48 reserved extra palette rows. It supports the talk morph and omits the WebGPU cloth, other facial morphs, wounds and physical falls.
 - Nearby deaths use a bounded joint-distance solver with terrain contacts and a coarse height cache for body piles. Limits are 6, 10 and 16 active bodies on Low, Medium and High. More distant deaths use a baked fall. Sleeping bodies stop generating pose commands and stay in the shared draw lists. Their indices and vertices are still processed when visible. Loose helmets have 96 extra slots.
@@ -102,6 +121,23 @@ npm run bench -- --query 'only=render,characters&army=press&armyProfile&hour=11'
 ```
 
 The other free-camera sources are `army=column`, `charge`, `wall`, `rout` and `ranks`. They only run with `only` and without `play`. The distance parameter places the first row in metres. Ranks start at 42 m and use the full tier count of 600, 1,500 or 3,000. The near animation budgets are 60, 120 and 220. The triangle budget can move a soldier to a cheaper mesh before the animation budget is exhausted.
+
+## Speed
+
+Measured December 24 with `refs/shots/army/crush/parts.mjs`: High, 1920x1200, a frozen moment among 900 men, variants interleaved in one GPU turn. Main pass in the crush, in milliseconds.
+
+| Idea | Effect | |
+|---|---|---|
+| No discard in the opaque pass (`nearFade = false`) | 24.6 to 16.9 | in |
+| Detail by height on screen, with a number of men per level | 14.5 to 12.5 for the last step, 2.1 before | in |
+| Front sides only | 0.7 for everybody | in, for the ranks behind |
+| Last frame's place from the strongest bone | 0.3 | in |
+| One texture read instead of four past 19 m | 0 | out |
+| No seams, patches or steel extras at all | 0.1 at most | they stay |
+
+All together, old against new in one page (`parts-3`): the army's share of the frame falls from 18.5 to 4.5 ms in the crush and from 7.1 to 2.2 from afar. That run was on a tired Mac, where the town alone took 15.9 instead of 12.9 ms, so compare shares, not totals. On Low nothing changed: a dense crowd already has its own ladder there.
+
+**Never let a discard, an alpha test or a mask into the opaque army material.** One is enough to make this chip shade every man behind another. Fades belong in the cards list. Triangles are the next cost: about 2 ms per million. The town without any soldier is 12.9 to 13.5 ms of the same frame.
 
 ## Limits
 

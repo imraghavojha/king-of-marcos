@@ -8,6 +8,7 @@ import { hill } from './hill.ts';
 import { king, morning, release, wayUp } from './king.ts';
 import { since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
+import { life, lifeProps, lifeSetup } from './life.ts';
 
 // The last night of the siege, and the morning after it. PLAN.md has the reasons, NOTES.md says what is where.
 type C = MissionContext;
@@ -36,7 +37,7 @@ const CAPTAINS = {
 export type FirstDay = Mission & { homecoming: Campaign };
 export function firstDay(state: Campaign = {}): FirstDay {
   const freed = state.freed, fighting = (Object.keys(CAPTAINS) as Captain[]).filter((house) => (state.captains?.[house] ?? 'fighting') === 'fighting');
-  const siege = alive('siege', wall, quad, (c) => friends(c, freed));
+  const siege = alive('siege', wall, quad, (c) => friends(c, freed), life);
   return {
     id: '16-first-day',
     // The stage reads what earlier missions decided from here, on entry and after a restart.
@@ -65,6 +66,7 @@ export function firstDay(state: Campaign = {}): FirstDay {
       { reward: 'ammo', at: 'soup' },
       { reward: 'heal', at: [-350, -3.7, 46] },
       { reward: 'grenadeLauncher', at: [-341.6, -3.7, 41.4] },
+      ...lifeSetup,
     ],
     props: [
       { id: 'basket', at: 'basket', via: 'use', radius: 2.4, actions: [] },
@@ -72,6 +74,7 @@ export function firstDay(state: Campaign = {}): FirstDay {
       { id: 'bar', at: 'bar', via: 'use', radius: 2.6, work: 6, actions: [] },
       { id: 'rope', at: 'rope', via: 'use', radius: 3.2, repeat: true, actions: [] },
       { id: 'seat', at: 'seat', via: 'use', radius: 1.9, actions: [] },
+      ...lifeProps,
     ],
     acts: [
       {
@@ -107,13 +110,13 @@ export function firstDay(state: Campaign = {}): FirstDay {
           })),
         ],
         population: [
-          { id: 'cooks', kind: 'camp', at: 'fire1', count: [5, 6, 8, 9], contingent: 'pilgrims' },
-          { id: 'smiths', kind: 'camp', at: 'fire2', count: [5, 6, 8, 9], contingent: 'redBoar', units: ['crossbowman', 'levy', 'manAtArms'] },
+          { id: 'cooks', kind: 'camp', pastime: true, at: 'fire1', count: [5, 6, 8, 9], contingent: 'pilgrims' },
+          { id: 'smiths', kind: 'camp', pastime: true, at: 'fire2', count: [5, 6, 8, 9], contingent: 'redBoar', units: ['crossbowman', 'levy', 'manAtArms'] },
           { id: 'gunners', kind: 'guard', at: 'engine', count: [3, 4, 5, 6], contingent: 'guild', units: ['engineer', 'engineer', 'manAtArms'], pose: 'work' },
           { id: 'bows', kind: 'guard', at: [-150.5, -9.6, 3], count: [3, 4, 5, 6], contingent: 'household', units: ['longbowman', 'crossbowman'] },
-          { id: 'lanemen', kind: 'patrol', at: 'lane', count: [3, 4, 5, 6], contingent: 'redBoar' },
+          { id: 'lanemen', kind: 'patrol', pastime: true, at: 'lane', count: [3, 4, 5, 6], contingent: 'redBoar' },
           { id: 'riders', kind: 'horses', at: 'trail', count: [2, 3, 4, 5], contingent: 'orsola' },
-          { id: 'letters', kind: 'camp', at: 'letters', count: [4, 5, 6, 7], contingent: 'pilgrims' },
+          { id: 'letters', kind: 'camp', pastime: true, at: 'letters', count: [4, 5, 6, 7], contingent: 'pilgrims' },
           { kind: 'patrol', groups: 2 },
         ],
         pressure: { limit: 11, rest: [18, 30], mix: camp },
@@ -136,7 +139,7 @@ export function firstDay(state: Campaign = {}): FirstDay {
         quiet: true,
         breath: 30,
         arrive: [{ setProp: 'bar', active: false }, { reward: 'heal', at: 'behind' }, { reward: 'ammo', at: 'behind' }],
-        beats: [alive('host', hill, quad)],
+        beats: [alive('host', hill, quad, life)],
         nudge: () => [lines.idleHill],
         settle: [cue('sky/opens')],
         done: (c) => c.inside('westDoor') || c.inside('southDoors') || c.inside('eastPorch') || c.inside('main'),
@@ -148,7 +151,7 @@ export function firstDay(state: Campaign = {}): FirstDay {
         beacon: wayUp,
         quiet: true,
         arrive: [{ weather: 'clear', hour: 7.95 }, { reward: 'heal', at: 'upper' }],
-        beats: [alive('king', king, release)],
+        beats: [alive('king', king, release, life)],
         nudge: (c) => [c.counters.asked === undefined ? lines.idleKing : lines.idleRope],
         done: (c) => c.id === 'king' && c.counters.sky2 !== undefined && (c.tick - c.counters.sky2) / 30 > 5,
       },
@@ -167,7 +170,7 @@ export function firstDay(state: Campaign = {}): FirstDay {
           { ladder: 'household', state: 'disable' },
           cue('film/swords'),
         ],
-        beats: [alive('class', morning)],
+        beats: [alive('class', morning, life)],
         nudge: () => [lines.coming],
         done: (c) => c.id === 'class' && since(c, 'seated') > 15.5,
       },

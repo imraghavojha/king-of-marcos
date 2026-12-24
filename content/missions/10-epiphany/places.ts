@@ -14,6 +14,8 @@ export const starts: Vec3[] = [[-208, -24, 636], [-210, -24, 634.5], [-206, -24,
 // ---- The trial, on its stage before the north door
 export const DOCK: Vec3 = [-186.97, -25, 700.04];
 export const JUDGE: Vec3 = [-184.01, -25, 703.05];
+/** Beside him, where he has made room. */
+export const CLERK: Vec3 = [-182.8, -25, 704.65];
 export const READER: Vec3 = [-181.57, -25, 701.79];
 /** Where the next one on the list stands while he answers. */
 export const ANSWER: Vec3 = [-184.6, -25.15, 698.3];
@@ -64,10 +66,13 @@ export const alleyWall: Vec3[] = [[-186.5, -23.1, 654.5]];
 /** Front wall of one roof, pulled down by the army's own hooks. It is the best place that looks onto the steps. */
 export const lookout: Vec3[] = [[-195.8, -16.6, 669.8], [-198, -16.6, 670.2], [-200.3, -16.6, 670.5]];
 
+/** Harvers has a wall between the bar and the back, where the stairs are. They have carried tables through it. */
+export const through: Vec3[] = [[-156.9, -23.8, 650.5]];
+
 export const areas = {
   // ---- Regions
   row: polygon([[-247, 606], [-131, 606], [-131, 671.5], [-187, 677], [-247, 684]], -20, 12),
-  street: polygon([[-247, 684], [-187, 677], [-131, 671.5], [-131, 700], [-160, 706.6], [-200, 710.6], [-247, 713]], -25, 6),
+  street: polygon([[-247, 684], [-187, 677], [-131, 671.5], [-131, 700], [-160, 709.2], [-200, 714], [-247, 713]], -25, 6),
   lawnWest: polygon([[-247, 713], [-199, 709], [-196, 744], [-218, 770], [-247, 772]], -27, 5),
   lawnEast: polygon([[-161.5, 705], [-131, 700], [-117, 772], [-150, 768], [-157, 742]], -27.5, 5),
   south: polygon([[-233, 771], [-218, 770], [-196, 743], [-157, 741], [-150, 768], [-117, 772], [-130, 786], [-210, 798], [-233, 796]], -28, 5),
@@ -76,6 +81,10 @@ export const areas = {
   north: polygon([[-131, 666], [-99, 662], [-99, 684], [-131, 690]], -27.5, 4),
   down: polygon([[-233, 793], [-211, 795], [-214, 811], [-232, 811]], -29.6, 4),
   east: polygon([[-122, 762], [-94, 764], [-94, 786], [-126, 785]], -29.2, 4),
+  /** The air between the saloon's roof and the dome. There is a way through it for as long as it lasts. */
+  over: polygon([[-190, 654], [-172, 654], [-164, 728], [-194, 732]], -12, 8),
+  /** The saloon's roof around what is left of its sign. The big moment begins with them on it. */
+  platform: polygon([[-186.4, 651.5], [-177, 651.5], [-177, 662], [-186.4, 662]], -15.6, 2),
   // ---- Places
   dock: mark(DOCK, 3), judge: mark(JUDGE, 3), steps: mark([-183.3, -25.17, 696], 6, 3), door: mark(NORTH_DOOR, 2.4),
   view: mark(VIEW, 2.5), hers: mark(HERS, 5, 2.4), dome: mark(DOME, 4), hall: mark([-179.9, -25.34, 718.1], 3),
@@ -89,6 +98,10 @@ export const areas = {
 export const ladders = [
   { id: 'rear', foot: [-219.25, -23.59, 640] as Vec3, height: 8.39 },
   { id: 'alley', foot: [-190.25, -24.25, 659.5] as Vec3, height: 9.71 },
+  // The saloon's own, for whoever has to see to the mast. Right against the wall: whoever pushes on into the wall goes up.
+  { id: 'mast', foot: [-185.66, -24.27, 661.2] as Vec3, height: 8.6 },
+  // Eleven coats, knotted, out of a window on the south side. Somebody left by it last night. See life.ts.
+  { id: 'coats', foot: [-188.5, -26.5, 737.9] as Vec3, height: 6.5 },
 ];
 
 // ---- Those who stay: forty in ranks on the west lawn, and ten groups of six between the stalls and along the street
@@ -135,6 +148,13 @@ export const structures: CompiledBuilding[] = [{
     wood('partition', 'studSiding', west(0.72, -22.2), [0.6, 0.86, 0.06], WEST, 900),
     ...[2.3, 4.2, 5.75].map((d, i) => wood('partition', 'studSiding', west(d, -23.32), [i === 2 ? 0.6 : 0.95, 2, 0.06], WEST, 900)),
   ],
+}, {
+  // A low wall runs all along the lawn, just too high to walk over with something in one's hands. The army has carried 380 men's
+  // supper across it for a week, so there are boards over it, with a step on either side. One place only: where the crowd runs,
+  // boards are what they get stuck on.
+  id: 130011, name: 'Boards over the lawn wall', hero: false, enterable: false, min: [-173, -25.8, 694.5], max: [-170, -24.8, 698],
+  panels: [-1, 0, 1].map((side) =>
+    ({ ...wood('floor', 'woodFloor', [-171.5 + side * 0.09, -25.16 + (side ? -0.27 : -0.02), 696.15 + side * 0.62], [1.3, 0.06, side ? 0.33 : 0.34], 0.1417, 900), mass: 90 })),
 }];
 /** Every wall of the row that can be opened, one list for each. */
 export const walls: Vec3[][] = [alleyWall, ...doorways];

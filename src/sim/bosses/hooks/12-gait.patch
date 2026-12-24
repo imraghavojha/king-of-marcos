@@ -1,0 +1,54 @@
+diff --git a/content/missions/12-quiet-floor/blind.ts b/content/missions/12-quiet-floor/blind.ts
+index b6a0a1b5..68560db5 100644
+--- a/content/missions/12-quiet-floor/blind.ts
++++ b/content/missions/12-quiet-floor/blind.ts
+@@ -2,6 +2,7 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
+ import type { Vec3 } from '../../../src/shared/types.ts';
+ import { hurt as harm } from '../../../src/sim/combat.ts';
+ import { anim } from '../../../src/sim/state.ts';
++import { more } from '../../../src/sim/bosses/way.ts';
+ import { host, mark, since } from '../06-home-court/host.ts';
+ import { areas, BLIND_WAY, NOVICES } from './places.ts';
+ import { alarmed, lampUp, own, ring, sees, slot, sounds, step, wayTo } from './ears.ts';
+@@ -12,6 +13,10 @@ type C = MissionContext;
+ const FLOOR = 17.4;
+ const near = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+ const WAIT = 0, WALK = 1, HUNT = 2, STRIKE = 3;
++/** Metres round the place he strikes at. Ticks from the first sign to the blow: as many more as somebody needs more to be out of it. */
++const ROUND = 1.9, lifts = () => 14 + more(ROUND);
++/** Whoever it meets for the first time keeps so much. */
++const KEPT = 25;
+ 
+ /** They turn their heads slowly from one side to the other. A lamp that is held up they see from one end of the floor to the other, and ring for him. */
+ function novices(c: C): Vec3 | undefined {
+@@ -82,22 +87,23 @@ export function blind(c: C) {
+     if (mark(c, 'said/still') && state === WALK) c.act(lines.still);
+     if (Math.hypot(close.velocity[0], close.velocity[2]) > 0.5) {
+       // He strikes where you are going.
+-      set(STRIKE, [close.position[0] + close.velocity[0] * 0.38, close.position[1], close.position[2] + close.velocity[2] * 0.38]);
++      const ahead = (0.38 * lifts()) / 14;
++      set(STRIKE, [close.position[0] + close.velocity[0] * ahead, close.position[1], close.position[2] + close.velocity[2] * ahead]);
+       c.act({ signal: 'blind/lifts' });
+     }
+   }
+   if (state === STRIKE) {
+-    const t = c.tick - counters['blind/t'];
++    const t = c.tick - counters['blind/t'], tell = lifts(), later = t - tell + 14;
+     v.yaw[i] = Math.atan2(at[0] - counters['blind/u'], at[2] - counters['blind/w']);
+-    v.anim[i] = t < 13 ? anim.brace : anim.attackLow;
+-    v.phase[i] = Math.min(0.99, t / 38);
+-    if (t === 14) {
++    v.anim[i] = t < tell - 1 ? anim.brace : anim.attackLow;
++    v.phase[i] = Math.min(0.99, t < tell ? (t / tell) * (14 / 38) : later / 38);
++    if (t === tell) {
+       // Where he heard you, not where you are.
+       const hit: Vec3 = [counters['blind/u'], at[1], counters['blind/w']];
+       c.act({ signal: 'blind/strikes' });
+-      for (const p of up) if (near(p.position, hit) < 1.9) harm(g, p, 62, at);
++      for (const p of up) if (near(p.position, hit) < ROUND) harm(g, p, mark(c, 'blind/met/' + p.id) ? Math.max(1, Math.min(62, p.health - KEPT)) : 62, at);
+     }
+-    if (t > 40) set(WAIT);
++    if (later > 40 + more(ROUND)) set(WAIT);
+     return;
+   }
+   if (state === WAIT) {

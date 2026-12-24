@@ -8,7 +8,7 @@ About 290 pieces for homes, corridors and yards: CC0 scans from [Poly Haven](htt
 | `scans.json`, `scan.py` | Which part of a scan to keep, and the cut to near and far detail |
 | `kit.py`, `soft.py`, `hard.py`, `yard.py`, `made.py` | Our own pieces. A piece has its back at y = 0, faces +y and stands on z = 0 |
 | `cards.py` | Labels, posters, notices, screens |
-| `pack.py` | Everything that is placed somewhere → `library.bin`, `library.json`, `colour.bc7`, `surface.bc7` |
+| `pack.py` | Everything that is placed somewhere → `library.bin`, `library.json`, `colour.bin`, `surface.bin` |
 | `client.mjs` | Draws them: one merged mesh per room and depth |
 | `look.py` | A contact sheet without the game |
 
@@ -33,3 +33,13 @@ d.wall("poster_space", x, y, turn, 1.3)
 `Dress(..., set="after")` puts pieces into a set, which `props.show("after", true)` switches.
 
 Indoor walls get a smooth coat of paint (`dress.paint`), because the shared plaster texture is made for old houses.
+
+## Things in the open, for one mission
+
+A folder `arba-<name>` with nothing but a `props.live.json` is enough. Without `panels`, `origin` and `rooms` it belongs to no building and is judged by distance alone:
+
+```json
+{ "slug": "arba-run", "shows": { "run": "run/dressed" }, "props": [["shopping_cart", 3580.1, -32.6, -350.2, 1.2, 0, 0, 1, 0, null, "lane 1", 0, "run"]] }
+```
+
+A row is name, x, y, z, turn, rx, ry (radians), scale, tone (0 or three factors), panel, cell, depth, set. One cell and depth is one draw, so give a stretch of about 15 m one cell. A set named in `shows` appears once the mission has given that signal. After adding a kind of piece run `build.sh pack`.

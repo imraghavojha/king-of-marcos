@@ -10,3 +10,10 @@ assets/built/
 .DS_Store
 reports/
 content/missions/*/LAB.md
+tests/missions/*-footage/
+*.mp4
+*.webm
+# Built by tools/city/heroes/arba-props/pack.py, 100 MB. Cloud machines get them from the pack `arba` (tools/cloud).
+tools/city/heroes/arba-props/library.bin
+tools/city/heroes/arba-props/colour.bin
+tools/city/heroes/arba-props/surface.bin

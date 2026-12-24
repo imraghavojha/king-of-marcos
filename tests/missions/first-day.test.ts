@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
+import { wound } from '../../src/sim/combat.ts';
 import { firstDay } from '../../content/missions/16-first-day/index.ts';
 import { areas, corridorStarts, structures, THEIRS } from '../../content/missions/16-first-day/places.ts';
 import { FRIENDS, here } from '../../content/missions/16-first-day/friends.ts';
@@ -153,4 +154,21 @@ test('the morning: in the corridor, nobody left, no weapon to raise, and it ends
 test('only people who were set free are at the wall', () => {
   assert.equal(FRIENDS.filter((f) => here(f, undefined)).length, FRIENDS.length);
   assert.ok(!FRIENDS.filter((f) => here(f, { kitchen: false })).some((f) => f.id === 'cook'));
+});
+
+test('any gun can kill the king, and the mission answers whenever it happens', () => {
+  for (const [when, line] of [['before', 'Then he goes with them'], ['leaving', 'He was the last one']] as const) {
+    const g = asked(), i = men(g, 'king')[0];
+    if (when === 'leaving') run(g, 14.2, areas.rope.center, Button.use);
+    assert.equal(g.s.counters.leaves !== undefined, when === 'leaving');
+    assert.ok(g.s.army.hp[i] > 0);
+    // As a bullet does it, not as a test does.
+    for (let n = 0; n < 40 && g.s.army.hp[i] > 0; n++) wound(g, i, 34, [2, 0, 0], 'bullet');
+    assert.ok(g.s.army.hp[i] <= 0, 'he can be shot');
+    const events = run(g, 1, areas.rope.center, Button.use);
+    assert.equal(heard(events, 'king/dead'), 1);
+    assert.ok(events.some((e) => e.type === 'line' && e.id.startsWith(line)), when);
+    assert.ok(!heard(run(g, 40, areas.rope.center, Button.use), 'king/crossed'));
+    assert.equal(act(g), 'class');
+  }
 });

@@ -2,6 +2,8 @@ import type { Game } from './index.ts';
 import type { Vec3 } from '../shared/types.ts';
 import { anim as A, counter } from './state.ts';
 import { hidden } from './director.ts';
+import { standoff } from './space.ts';
+import { fit } from '../shared/stride.ts';
 
 // Many men with one will. A stampede runs along a way and takes everybody with it who stands in it.
 // A press pushes slowly in one direction, body against body, until nothing moves any more: the breach.
@@ -22,6 +24,8 @@ const FLEEING = 7,
 const grid = new Uint8Array(65536);
 const cell = (x: number, z: number) => ((Math.floor(x / CELL) & 255) << 8) | (Math.floor(z / CELL) & 255);
 
+/** How far from a player a pressing crowd closes in on him, in metres. */
+const CLOSING = 4.6;
 export function startHerd(g: Game, name: string, way: readonly Vec3[], opts: { press?: boolean; pace?: number; width?: number } = {}) {
   const { press = false, width = 5 } = opts,
     pace = opts.pace ?? (press ? 0.55 : 5);
@@ -42,10 +46,15 @@ export function startHerd(g: Game, name: string, way: readonly Vec3[], opts: { p
       n++;
     }
   if (!n) return;
+  // Whoever had turned to look at something goes with the others now.
+  s.lures = s.lures.filter((l) => a.group[l.slot] !== group);
   s.herds.push({ group, press, pace, width, way: [x / n, z / n, ...way.flatMap((p) => [p[0], p[2]])] });
   for (let i = 0; i < b.count; i++)
     if (a.group[i] === group && a.hp[i] > 0 && !a.boss[i] && !b.engine[i]) {
       b.pose[i] = press ? GUARD : FLEEING;
+      // Placed a little too high by hand. He has to walk now.
+      const floor = g.world.groundHeight(b.x[i], b.z[i], b.y[i] + 0.4);
+      if (floor > b.y[i] - 3) b.y[i] = floor;
       a.herd[i] = 1;
       a.coast[i] = a.passive[i] = 0;
       a.wind[i] = a.hold[i] = a.cast[i] = 0;
@@ -67,7 +76,7 @@ export function herdTick(g: Game) {
   const a = s.army,
     b = a.view,
     w = g.world,
-    solid = !!(w.boxes.length || w.ground || w.lot);
+    solid = !!(w.boxes.length || w.ground || w.lot || w.course);
   // Who stands where. Every few ticks is enough for people who shuffle.
   grid.fill(0);
   for (let i = 0; i < b.count; i++) if (a.herd[i] && a.hp[i] > 0) grid[cell(b.x[i], b.z[i])]++;
@@ -119,8 +128,25 @@ export function herdTick(g: Game) {
         continue;
       }
       a.herd[i] = at;
+      // A gap that somebody shoots into a pressing crowd closes again: whoever is near him pushes in on him.
+      // He stops where the others stop: at the edge of the room round that player (space.ts).
+      let push = 1,
+        close = false;
+      if (h.press)
+        for (let k = 0; k < s.players.length; k++) {
+          const p = s.players[k],
+            px = p.position[0] - x,
+            pz = p.position[2] - z,
+            d = Math.hypot(px, pz);
+          if (p.health <= 0 || p.vehicle !== null || d > CLOSING || Math.abs(p.position[1] - b.y[i]) > 1.5) continue;
+          dx = px;
+          dz = pz;
+          push = Math.max(1, 2 / h.pace);
+          if (d < standoff(g, k, i, -px, -pz) + 0.2) close = true;
+        }
+      if (close) continue;
       const far = Math.max(0.05, Math.hypot(dx, dz)),
-        pace = (h.pace * (0.88 + ((b.look[i] * 13) % 25) / 100) * every) / 30,
+        pace = (fit(h.pace) * push * (0.88 + ((b.look[i] * 13) % 25) / 100) * every) / 30,
         ux = dx / far,
         uz = dz / far,
         here = cell(x, z);

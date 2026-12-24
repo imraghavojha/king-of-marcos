@@ -26,8 +26,13 @@ test('walking backwards with use held takes a friend along at 1.6 m/s, and he do
   const { g, p, q } = pair(),
     seen: SimEvent[] = [];
   g.input(0, pull);
-  for (let t = 0; t < 120; t++) seen.push(...structuredClone(g.tick().events));
-  assert.ok(p.position[2] > 6 && p.position[2] < 6.6, String(p.position[2]));
+  const pulls = (ticks: number) => { for (let t = 0; t < ticks; t++) seen.push(...structuredClone(g.tick().events)); };
+  // The first second is for getting going, with the weight on his arm. The pace counts from then on: 6.4 m in four seconds.
+  pulls(30);
+  const from = p.position[2];
+  assert.ok(from > 0.8, `he does get going: ${from} m in the first second`);
+  pulls(120);
+  assert.ok(p.position[2] - from > 6 && p.position[2] - from < 6.6, String(p.position[2] - from));
   assert.ok(gap(p, q) < 1.15, String(gap(p, q)));
   assert.equal(g.s.kit[1].bleed, 300);
   assert.equal(q.stance, 'downed');
@@ -63,13 +68,15 @@ test('letting go stops, standing still for 0.3 s begins the revive', () => {
   assert.equal(p.use, 'help');
   for (let t = 0; t < 43; t++) g.tick();
   assert.equal(q.stance === 'downed', false);
-  assert.equal(q.health, 57);
+  // A hand is worth more than getting up by oneself (57). See crew.ts.
+  assert.equal(q.health, 78);
 });
 test('a plain press on a friend still revives in 1.4 s', () => {
   const { g, q } = pair();
   g.input(0, { ...frame, buttons: B.use });
   for (let t = 0; t < 44; t++) g.tick();
-  assert.equal(q.health, 57);
+  // A hand is worth more than getting up by oneself (57). See crew.ts.
+  assert.equal(q.health, 78);
 });
 test('caught behind a corner nobody is pulled through the wall', () => {
   const { g, p, q } = pair({}, [wall([0.9, 1, 0.6], [1, 1, 0.1])]);

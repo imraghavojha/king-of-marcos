@@ -1,6 +1,6 @@
 import type { SimEvent, SurfaceId, UnitId, Vec3, WeaponId } from '../../shared/types.ts';
 import type { Scene } from './engine.ts';
-import { FLAT, NOW, OPEN, URGENT } from './mixer.ts';
+import { FLAT, NOW, OPEN, URGENT, travel } from './mixer.ts';
 import { ROOMS } from './space.ts';
 
 type Tail = 'small' | 'rifle' | 'shotgun' | 'big';
@@ -81,6 +81,7 @@ export class Fight {
       if (own) mixer.play('gun.suppressed.close', x, y, z, 0, FLAT); else mixer.play(d < 30 ? 'gun.suppressed.close' : 'gun.suppressed.far', x, y, z);
       return;
     }
+    if (d < 90) this.scene.mass.startle(0.3);
     if (own) mixer.play(`gun.${id}.close`, x, y, z, db, FLAT);
     else {
       // Three recordings at three distances, crossed over so that power stays even.
@@ -95,7 +96,7 @@ export class Fight {
       const place = own || d < 25 ? space.place : space.indoors > 0.5 ? 'street' : space.place;
       const quiet = own ? 0 : -Math.min(14, d / 9);
       const room = ROOMS[place];
-      mixer.play(`tail.${weapon === 'fiftyCal' ? 'big' : tail}.${room.tail}`, x, y, z, db + quiet + room.trim, FLAT, 1, own ? 0.008 : d / 343 + 0.02);
+      mixer.play(`tail.${weapon === 'fiftyCal' ? 'big' : tail}.${room.tail}`, x, y, z, db + quiet + room.trim, FLAT, 1, own ? 0.008 : travel(d) + 0.03);
     }
     if (own || d < 7) {
       const flags = own ? FLAT : 0;
@@ -121,6 +122,9 @@ export class Fight {
     if (e.unit === 'cavalry') mixer.play(Math.random() < 0.6 ? 'horse.scream' : 'horse.fall', x, y, z);
     if (e.cause === 'crush') mixer.play('crush', x, y, z);
     this.scene.mass.fell(x, y, z);
+    if (e.unit === 'drummer') this.scene.tide.down(x, y, z);
+    // Whom they looked up to. Then even the back rows know it.
+    if (e.unit === 'boss') { this.scene.mass.still(2.6, 0.5); this.scene.music.hush(5, 0.12); } else if (e.unit === 'sergeant' || e.unit === 'bearer') this.scene.mass.still(1.3, 0.35, 0.7);
     if (!this.scene.touch.grounded) mixer.play(heavy ? 'plate.fall' : 'body.fall', x, y - 0.8, z, 0, 0, 1, 0.38 + Math.random() * 0.25);
     voices.pain(x, y + 1.4, z, true, e.look, e.unit);
   }
@@ -167,7 +171,7 @@ export class Fight {
     if (d < 40 && kind !== 'firePot') this.roarUntil = mixer.now + 3.6;
     if (d < 130) mixer.play(`blast.${kind}`, x, y, z, size);
     if (d > 70) mixer.play('blast.far', x, y, z, size + (d < 130 ? -4 : 2));
-    if (d < 220) mixer.play(`tail.big.${ROOMS[space.place].tail}`, x, y, z, size - Math.min(16, d / 11), FLAT, 0.92, d / 343 + 0.03);
+    if (d < 220) mixer.play(`tail.big.${ROOMS[space.place].tail}`, x, y, z, size - Math.min(16, d / 11), FLAT, 0.92, travel(d) + 0.04);
     if (kind === 'firePot') mixer.play('fire.catch', x, y, z, 0, 0, 1, 0.08);
     if (d < 14 && kind !== 'firePot') mixer.play('rubble.trickle', x, y, z, -2, 0, 1, 0.5);
     if (d < 6 && mixer.now - this.lastRing > 14) { this.lastRing = mixer.now; mixer.play('tinnitus', 0, 0, 0, d < 3.5 ? 0 : -6); this.deafUntil = mixer.now + 2.4; }
@@ -180,7 +184,14 @@ export class Fight {
     const base = this.bases.get(building), box = base === undefined ? undefined : this.scene.ctx.level!.world.boxes[base + panel];
     this.scene.film.startle();
     this.broken++; this.bx += x; this.by += y; this.bz += z;
-    if (this.broken <= 4) this.scene.mixer.play(BREAK[box?.panel.surface ?? 'brick'] ?? 'break.masonry', x, y, z);
+    const { mixer } = this.scene, surface = box?.panel.surface ?? 'brick', door = box?.panel.kind === 'door' && surface !== 'glass';
+    if (this.broken > 4) return;
+    mixer.play(door ? 'door.break' : BREAK[surface] ?? 'break.masonry', x, y, z, 0, OPEN);
+    // The panes come down after they break, and not before they reach the floor.
+    if (surface === 'glass' && this.broken < 3) {
+      const w = this.scene.ctx.world, floor = w?.floorBelow?.(x, z, y) ?? w?.groundHeight(x, z) ?? y - 1.2, drop = Math.max(0.3, Math.min(40, y - floor));
+      mixer.play('glass.fall', x, floor + 0.1, z, Math.min(3, drop * 0.5 - 2), 0, 1, Math.sqrt((2 * drop) / 9.81));
+    }
   }
 
   private collapse(building: number, panels: number[]) {

@@ -45,28 +45,43 @@ export function assign(path: string, rules: Rules, areaOf: (path: string) => str
   return !tiers || tiers.length === TIERS.length ? [{ pack, tier: 'all' }] : tiers.map((tier) => ({ pack, tier }));
 }
 
-async function cityAreas(built: string, areas: Rules['areas']): Promise<(path: string) => string | null> {
-  const file = join(built, 'city/buildings/index.json'), byTile = new Map<string, string>(), byModel = new Map<string, string>();
+/** Which pack a file's place on the map gives it, and for the lean renderer the corner of town it lies in: a start then brings its own streets and not half the town. */
+async function cityAreas(built: string, areas: Rules['areas']): Promise<{ areaOf: (path: string) => string | null; zoneOf: (path: string) => string }> {
+  const file = join(built, 'city/buildings/index.json'), byTile = new Map<string, string>(), byModel = new Map<string, string>(), spans = new Map<string, number[]>();
   if (existsSync(file)) {
     const index = JSON.parse(await readFile(file, 'utf8')) as { heroes?: Record<string, string>; buildings: { tile: string; source: string; hero: boolean; min: number[]; max: number[] }[] };
+    for (const b of index.buildings) { const s = spans.get(b.tile); spans.set(b.tile, s ? [Math.min(s[0], b.min[0]), Math.min(s[1], b.min[2]), Math.max(s[2], b.max[0]), Math.max(s[3], b.max[2])] : [b.min[0], b.min[2], b.max[0], b.max[2]]); }
     for (const [name, [x0, z0, x1, z1]] of Object.entries(areas)) {
       for (const b of index.buildings) if (!byTile.has(b.tile) && b.max[0] >= x0 && b.min[0] <= x1 && b.max[2] >= z0 && b.min[2] <= z1) byTile.set(b.tile, `area-${name}`);
     }
     // A landmark lies with its own tile. In one large pack, a model of 100 KB would cost whoever needs it a whole shard.
     for (const b of index.buildings) { const slug = b.hero && index.heroes?.[b.source], area = byTile.get(b.tile); if (slug && area && !byModel.has(slug)) byModel.set(slug, area); }
   }
-  return (path) => {
+  // Tiles of the lean renderer: houses carry the name of their city tile, ground the place of its corner in steps of 64 m.
+  const leanArea = (path: string): string | null => {
+    const house = /^lean\/town\/(.+?)(-far)?\.bin$/.exec(path)?.[1], ground = /^lean\/ground\/(-?\d+)_(-?\d+)\./.exec(path); if (house) return byTile.get(house) ?? null; if (!ground) return null;
+    const x = Number(ground[1]) * 64 + 32, z = Number(ground[2]) * 64 + 32, name = Object.entries(areas).find(([, [x0, z0, x1, z1]]) => x >= x0 && x <= x1 && z >= z0 && z <= z1)?.[0]; return name ? `area-${name}` : null;
+  };
+  // What shows from far away lies in larger zones than what is only loaded close by.
+  const zoneOf = (path: string): string => {
+    const house = /^lean\/town\/(.+?)(-far)?\.bin$/.exec(path), ground = /^lean\/ground\/(-?\d+)_(-?\d+)\.(\w+)/.exec(path), span = house && spans.get(house[1]); if (!span && !ground) return '';
+    const wide = house ? !!house[2] : ground![3] === 'far' || ground![3] === 'open', size = wide ? 256 : 128, [x, z] = span ? [(span[0] + span[2]) / 2, (span[1] + span[3]) / 2] : [Number(ground![1]) * 64 + 32, Number(ground![2]) * 64 + 32];
+    return `${wide ? 'far' : 'near'} ${Math.floor(x / size)}_${Math.floor(z / size)}`;
+  };
+  const areaOf = (path: string): string | null => {
+    if (path.startsWith('lean/')) return leanArea(path);
     const model = /^city\/buildings\/heroes\/(.+)\.mesh$/.exec(path)?.[1];
     if (model) return byModel.get(model) ?? 'landmarks';
     return byTile.get(/^city\/buildings\/tiles\/(.+)\.bin$/.exec(path)?.[1] ?? '') ?? null;
   };
+  return { areaOf, zoneOf };
 }
 
 export async function pack({ built, dist, rules, places, log = console.log }: PackOptions): Promise<Manifest> {
   const out = join(dist, 'packs'), next = `${out}.new`;
   await rm(next, { recursive: true, force: true });
   await mkdir(next, { recursive: true });
-  const skip = rules.exclude.map((r) => new RegExp(r)), areaOf = await cityAreas(built, rules.areas);
+  const skip = rules.exclude.map((r) => new RegExp(r)), { areaOf, zoneOf } = await cityAreas(built, rules.areas);
   const paths = (await list(built)).filter((p) => !skip.some((r) => r.test(`/${p}`)));
 
   const generated = new Map<string, Buffer>();
@@ -105,7 +120,9 @@ export async function pack({ built, dist, rules, places, log = console.log }: Pa
       indexes.push(at);
       parts = []; names = []; size = 0;
     };
-    for (const path of group.paths) {
+    const zoned = group.paths.map((path) => [zoneOf(path), path]).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)); let zone = '';
+    for (const [where, path] of zoned) {
+      if (where !== zone) { await flush(); zone = where; }
       let raw = generated.get(path) ?? await readFile(join(built, path));
       // Vegetation already accepts ungzipped data. Transform the payload,
       // never the gzip wrapper. Keep the original geometry byte for byte.
@@ -140,10 +157,12 @@ export async function pack({ built, dist, rules, places, log = console.log }: Pa
     const { placeFiles } = await import('./places.ts');
     places = await placeFiles(JSON.parse(await readFile(join(built, 'city/buildings/index.json'), 'utf8')));
   }
-  for (const { place, paths: needs } of places ?? []) {
+  for (const { place, paths: needs, lean } of places ?? []) {
     const lost = needs.filter((p) => !files[p]);
     if (lost.length) throw new Error(`${place} needs files that are not in any pack: ${lost.slice(0, 5).join(', ')}`);
     packs.push({ name: `place-${place}`, tier: 'all', shards: [...new Set(needs.map((p) => files[p].s))].sort((a, b) => a - b) });
+    // What the lean renderer has ready-made around the start. Some of a town's edge has no files, and that is no mistake.
+    const ready = (lean ?? []).filter((p) => files[p]); if (ready.length) packs.push({ name: `lean-${place}`, tier: 'low', shards: [...new Set(ready.map((p) => files[p].s))].sort((a, b) => a - b) });
   }
 
   // Everything the page itself needs, so it opens with no connection.

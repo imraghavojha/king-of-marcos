@@ -1,16 +1,19 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { areas, hall, TORCHES } from '../../../../content/missions/15-open-gym/places.ts';
 import { COUNT, horse } from '../../../../content/missions/15-open-gym/herd.ts';
+import { AT, rider, RIDE } from '../../../../content/missions/15-open-gym/ride.ts';
 import { wayOf } from '../herd.ts';
-import { clamp, type Score } from '../score.ts';
+import { clamp, face, mix, type Score } from '../score.ts';
+import { life } from './15-life.ts';
 
 const WARM = 0xffb469;
 export const openGym: Score = (f) => {
   const go = f.age('herd/go'), hush = f.age('herd/hush'), w = f.t;
+  life(f);
 
   // ---- The hall: lanterns on the rails of the track, and the light that falls out of the tall windows
   const quake = go >= 0 && go < 9 ? 0.75 + 0.25 * Math.sin(w * 31) : 1;
-  if (!f.is('officers', 'ridge', 'complete')) {
+  if (!f.is('officers', 'ridge', 'last', 'complete')) {
     for (const [i, [u, v]] of ([[-22, -16], [0, -17], [22, -16], [-22, 14], [2, 14], [24, 13]] as const).entries()) f.light('lantern' + i, hall(u, v, 25.9), (2100 + 160 * Math.sin(w * 5 + i * 2)) * quake, 13, WARM, 120);
     for (const [i, u] of [-12, 0, 12].entries()) f.light('fall' + i, hall(u, -24, 25), 2600, 15, WARM, 150);
   }
@@ -32,6 +35,46 @@ export const openGym: Score = (f) => {
     for (let i = 0; i < 9 && go < 14; i++) f.put('hallDust' + i, 'silt', hall(-20 + (i % 5) * 10, -7 + (i % 3) * 7, 22), { size: 3 + clamp(go / 6) * 2 });
   }
 
+  if (f.is('ready', 'stable')) {
+    f.put('trestle', 'saddleTrestle', [-1140, 19.89, 36], { ground: true });
+    if (f.active('saddles')) for (let i = 0; i < 4; i++) f.put('saddle' + i, i % 3 ? 'workSaddleDark' : 'workSaddle', [-1140, 20.84, 35.07 + i * 0.62], { yaw: 0.05 * Math.sin(i * 3) });
+  }
+  // ---- The two jobs: a lamp at each, and what has been done stays to be seen. The winch has none: nobody is sent to the pool before the ride
+  if (f.is('ready', 'stable')) for (const [id, warm] of [['saddles', 0xffd9a0], ['horn', 0xffd9a0]] as const) if (f.active(id)) f.light(id + 'Lamp', f.at(id, 0, 0.7), 760, 6, warm, 90);
+  if (!f.is('officers', 'ridge', 'last', 'complete')) {
+    // The ramp hangs on its chain over the water until somebody lets it down, or the first horses of the ride are on it.
+    const lets = f.has('job/ramp') ? 'job/ramp' : 'ride/corner', down = clamp(f.age(lets) / 1.6), dip = f.has(lets) ? down * down * 0.42 : -0.35;
+    for (let i = 0; i < 4; i++) f.put('ramp' + i, 'plank', f.at([-1188.4, 21.05 - dip * 1.6, 75.6], 0, 0, (i - 1.5) * 0.42), { yaw: 0, roll: dip, size: 1.9 });
+    // From its far edge the chain goes back to a hand winch.
+    const winch: Vec3 = [-1183.6, 20.79, 77.1], edge: Vec3 = [-1188.4 - 1.8 * Math.cos(dip), 21.05 - dip * 1.6 - 1.8 * Math.sin(dip), 76.35], turned = face(winch, edge), drum = f.at(winch, 0, 1.06, -0.05, turned), far = Math.hypot(edge[0] - drum[0], edge[1] - drum[1], edge[2] - drum[2]);
+    f.put('rampWinch', 'rampWinch', winch, { yaw: turned });
+    f.put('rampCrank', 'winchCrank', f.at(winch, 0.17, 1.055, 0.112, turned), { yaw: turned, pitch: -11 * (f.has(lets) ? down * down : 0) });
+    for (let i = 0; i < 4; i++) f.put('rampChain' + i, 'chainLength', mix(drum, edge, i / 4), { yaw: turned, pitch: Math.atan2(Math.hypot(edge[0] - drum[0], edge[2] - drum[2]), drum[1] - edge[1]), size: far / 4 / 1.95 });
+    f.put('hornStand', 'hornStand', [-1119.2, 24.99, 37], { yaw: 0.6 });
+    if (f.active('horn')) f.put('hornHung', 'oxHorn', f.at([-1119.2, 24.99, 37], 0, 1.33, -0.05, 0.6), { yaw: 0.6 });
+    // The last of the day in the west glass. It is there before they know that they will go through it.
+    f.light('dusk', [-1205, 23.4, 76], 5200, 15, 0xffa850, 150);
+  }
+
+  // ---- The ride
+  const rode = f.has('ride/go') ? f.age('ride/go') - 0.4 : -1, crew = Math.max(1, f.s.players.length);
+  if (f.is('ride') && rode <= 0) f.light('saddleLamp', hall(4, -1.5, 23.8), 2600, 9, 0xffd9a0, 120);
+  if (rode > 0 && rode < RIDE + 3) {
+    const WATER = 20.97;
+    for (let k = 0; k < crew; k++) {
+      const r = rider(k, Math.min(rode, RIDE)), back = rider(k, Math.max(0, Math.min(rode, RIDE) - 0.22)), wet = r.at[1] < WATER - 0.25 && r.at[0] > -1203 && r.at[0] < -1186;
+      // Spray to both sides of its chest, and a wall of it where the first one goes in.
+      if (wet) for (const side of [-1, 1]) for (let i = 0; i < 3; i++) f.put('spray' + k + side + i, 'spume', f.at([r.at[0], WATER, r.at[2]], side * (0.7 + i * 0.55), 0.25 + 0.5 * i + 0.25 * Math.sin(w * 23 + i * 2 + k), 0.3 + i * 0.5, r.yaw), { size: 0.75 + i * 0.35, far: 90 });
+      else if (rode < RIDE && k % 2 === 0) f.put('hoofDust' + k, 'silt', [back.at[0], back.at[1] + 0.35, back.at[2]], { size: r.at[0] < -1212 ? 1.9 : 1.1, far: 120 });
+    }
+    const dive = rode - AT.pool - 0.25;
+    if (dive > 0 && dive < 1.1) for (let i = 0; i < 8; i++) f.put('dive' + i, 'spume', f.at([-1191, WATER, 75.9], Math.sin(i * 2.4) * (0.6 + dive * 2), 0.4 + Math.sin(Math.min(1, dive) * 3) * (1.2 + (i % 3) * 0.5), Math.cos(i * 2.4) * (0.5 + dive * 1.6)), { size: 1.1 + dive * 1.2, far: 90 });
+    // The low sun through the glass. It falls on the water before anybody can see where it comes from.
+    if (rode > AT.pool - 4 && rode < AT.grass + 1) { f.light('sunIn', [-1205, 23.6, 75.8], 9000, 16, 0xffb060, 160); f.light('sunWater', [-1196, 21.8, 76], 4200, 11, 0xffa850, 120); }
+    const burst = f.age('ride/glass');
+    if (burst > 0 && burst < 5) for (let i = 0; i < 7; i++) f.put('burst' + i, 'silt', f.at([-1210, 21.6, 75.8], (i - 3) * 0.75, 0.4 + (i % 3) * 0.8 - burst * 0.25, 0, Math.PI / 2), { size: 1.6 + burst * 0.9, far: 160 });
+  }
+
   // ---- The opening: a man in an old coat keeps the free-throw line clean
   if (f.is('stable') && w < 16) {
     // He stops when he hears something outside.
@@ -44,9 +87,13 @@ export const openGym: Score = (f) => {
 
   // ---- The banner on Blanco's lawn
   const fell = f.age('banner/down'), base = areas.banner.center, tip = fell < 0 ? 0.02 * Math.sin(w * 1.1) : Math.min(1.5, 0.05 * Math.exp(fell * 1.9));
-  f.put('warBanner', 'warBanner', base, { yaw: 0.35, roll: tip, far: 260 });
-  if (fell < 0) { f.light('bannerFire', f.at(base, 1.6, 1, 0.8), 1700 + 340 * Math.sin(w * 9), 12, 0xff8a34, 200); f.put('bannerBlaze', 'blaze', f.at(base, 1.6, 0.05, 0.8), { size: 0.7 }); }
+// Cloth and mast are the building's own.
+  if (fell < 0) { f.light('bannerFire', f.at(base, 2.2, 1, 1.2), 1700 + 340 * Math.sin(w * 9), 12, 0xff8a34, 200); f.put('bannerBlaze', 'blaze', f.at(base, 2.2, 0.05, 1.2), { size: 0.7 }); }
   if (f.active('rope')) f.light('ropeLight', f.at('rope', 0, 0.3), 460, 4, 0xffd27a);
+  // What holds it goes to a bollard beside the mast. That is what has to be cut.
+  const bollard = f.at(base, 0.8, 0, 0.35), up = face(bollard, base);
+  f.put('halyard', 'halyardPost', bollard, { yaw: up });
+  if (fell < 0 && !f.has('rope/cut')) f.put('halyardLine', 'halyardLine', bollard, { yaw: up });
   if (fell > 1.6 && fell < 6) for (let i = 0; i < 5; i++) f.put('fallDust' + i, 'silt', f.at(base, -2 - i * 1.7, 0.7, 0, 0.35), { size: 2 + (fell - 1.6) * 0.6 });
   // Tents and fires of the staff.
   for (const [i, at] of ([[-1293, 21.7, 199], [-1279, 20.6, 190], [-1270, 19.4, 180]] as Vec3[]).entries()) if (f.is('field', 'officers', 'ridge')) { f.put('watch' + i, 'blaze', f.at(at, 0, 0.05), { size: 0.55 }); f.light('watchLight' + i, f.at(at, 0, 0.9), 1000 + 200 * Math.sin(w * 8 + i), 9, 0xff8a34, 160); }
@@ -54,6 +101,6 @@ export const openGym: Score = (f) => {
   // ---- The slope below Holland Street. One after another, from the middle outwards, as they notice that somebody is up there
   if (f.is('complete')) for (const [i, at] of TORCHES.entries()) {
     const lit = f.elapsed - 4.2 - (Math.abs((i % 17) - 8) / 8) * 5.5 - ((i * 37) % 11) * 0.12;
-    if (lit > 0) f.put('far/torch' + i, 'torchFire', at, { size: 1.5 * clamp(lit * 3) });
+    if (lit > 0) f.put('far/torch' + i, 'torchFire', at, { size: 2.4 * clamp(lit * 3) });
   }
 };

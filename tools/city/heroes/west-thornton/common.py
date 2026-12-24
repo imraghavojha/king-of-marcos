@@ -12,7 +12,7 @@ from halls import Hall, cells  # noqa: E402,F401
 from kit import Arch, Facade, add, area2, clip, mul  # noqa: E402,F401
 from lab import Frame  # noqa: E402,F401
 
-PANE = "glass#93a4ad"
+PANE = "glass#93a4ad@0.6"  # 0.6 marks an office pane: STATUS.md asks the shader to hang no curtains there. Until then it changes nothing
 
 
 def roll(*key):
@@ -124,12 +124,12 @@ class House:
             p = f.panel(f"{tag}.{i}", s0, s1, foot, z1, build, thick, storey, opening=hole, supports=supports, set=set_); m, n = f.mesh(p), f.mesh(p, True); made.append(p)
             m.pierced(s0, s1, low, z1, 0, skin, arch, foot if step_ else sill); n.pierced(s0, s1, z0, z1, -thick, room((s0 + s1) / 2) if callable(room) else room, arch, sill, -1)
             if base and not (o and o["kind"] != "sash" and o["sill"] == 0): n.box((s0, -thick - 0.025, z0), (s1, -thick, z0 + 0.2), base if isinstance(base, str) else self.trim, "x- x+ y+ z-")
-            if step_: m.box((o["at"] - o["w"] / 2, -thick, foot), (o["at"] + o["w"] / 2, 0.03, z0), "planks#6f5a41@0.45", "x- x+ y-")
+            if step_: m.box((o["at"] - o["w"] / 2, -thick, foot), (o["at"] + o["w"] / 2, 0.03, z0 - 0.009), "planks#6f5a41@0.45", "x- x+ y-")
             if o: self.fill(f, p, m, n, o, arch, sill, thick, storey, set_)
         return made
 
     def fill(self, f, p, m, n, o, arch, sill, t, storey, set_=None):
-        T = self.trim; c, w, top = arch.c, arch.half, arch.spring; a, b = c - w, c + w; m.reveal(arch, sill, -t, 0, T); e = o.get("casing", 0.11)
+        T = self.trim; c, w, top = arch.c, arch.half, arch.spring; a, b = c - w, c + w; m.reveal(arch, sill - (0.004 if o["kind"] != "sash" and o["sill"] == 0 else 0), -t, 0, T); e = o.get("casing", 0.11)
         if e:
             for x0, x1 in ((a - e, a), (b, b + e)): m.box((x0, 0, sill - (0.02 if o["kind"] == "sash" else 0)), (x1, 0.03, top), T, "y- z- z+"); n.box((x0, -t - 0.025, sill), (x1, -t, top), T, "y+ z- z+")
             m.box((a - e, 0, top), (b + e, 0.03, top + e + 0.02), T, "y-"); n.box((a - e, -t - 0.025, top), (b + e, -t, top + e), T, "y+")
@@ -202,3 +202,12 @@ def lay(ground, ring, material, mesh, lift=0.03, holes=()):
         def z(x, y): u = ((x - ax) * (cy - ay) - (cx - ax) * (y - ay)) / e; v = ((bx - ax) * (y - ay) - (x - ax) * (by - ay)) / e; return az + u * (bz - az) + v * (cz - az) + lift
         mesh.face([(x, y, z(x, y)) for x, y in poly], material, (0, 0, 1)); count += 1
     return count
+
+
+def barrier(kit, ground, name, x, y, turn, low, set_=None):
+    """A concrete road barrier, the kind the street crew left when school closed."""
+    cast = "concrete#b4afa3@0.45"; z = min(ground(x + a * math.cos(turn), y + a * math.sin(turn)) for a in (-1.1, 1.1)) - 0.03; foot = min(z, low)
+    p = kit.panel(name, "parapet", "concrete", (x, y, (z + 0.84 + foot) / 2), turn, 0.0, (2.4, z + 0.84 - foot, 0.5), 0, set=set_, health=2500); m = p.mesh((x, y, z))
+    q = [(-0.29, 0), (-0.29, 0.1), (-0.13, 0.36), (-0.09, 0.84), (0.09, 0.84), (0.13, 0.36), (0.29, 0.1), (0.29, 0)]
+    for a, b in zip(q, q[1:]): m.quad((-1.2, *a), (1.2, *a), (1.2, *b), (-1.2, *b), cast, (0, a[0] + b[0], 0.3))
+    for s in (-1.2, 1.2): m.face([(s, *v) for v in q], cast, (s, 0, 0))

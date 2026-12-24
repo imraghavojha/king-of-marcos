@@ -2,8 +2,7 @@ import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, OLD_MAIN, STORE, targets, TURN, WINDOW } from './places.ts';
-import { lines } from './lines.ts';
+import { areas, hall, OLD_MAIN, PANES, targets, TURN } from './places.ts';
 
 // The machines: the bell, the boiler, the store and the gun. All memory is in the saved counters.
 type C = MissionContext;
@@ -29,7 +28,8 @@ const DOORS: Vec3[] = [
   [-623.6, -3.7, 217], [-626.4, -3.7, 219.4], [-641.2, -3.3, 226.3], [-654.5, -3.3, 238.1], [-679.9, -3.1, 225.5], [-676.3, -3.9, 236.2], [-618.2, -3.9, 203.2], [-649.3, -3.6, 214], [-669.2, -3.6, 231.7],
 ];
 export function doors(c: C) {
-  if (!mark(c, 'doors')) return;
+  // Until the crane has been through one of them, or somebody has got further some other way, every door is barred.
+  if ((c.id === 'site' && c.counters['crane/in'] === undefined) || !mark(c, 'doors')) return;
   const w = host(c).world;
   for (const [x, y, z] of DOORS)
     for (const j of w.around(x, z, 1.5)) {
@@ -44,10 +44,16 @@ export const forging = (c: C) => c.counters['boiler/burst'] === undefined;
 export const printing = (c: C) => !c.used('printers');
 export const stored = (c: C) => c.counters['store/gone'] === undefined;
 
+/** Two blows and a pause, as long as the fire burns. It rests while they talk at the bench. A sound and not a beat: as a beat it kept everybody quiet who waited for a pause. */
+export function hammer(c: C) {
+  if ((c.id === 'site' || (c.id === 'forge' && (c.big === '' || c.big === 'over'))) && forging(c) && c.tick % 72 === 66) c.act({ signal: 'forge/hammer' });
+}
+
 // ---- The bell
 /** A smith runs for it when they notice somebody. Eight seconds, and he can be stopped by killing whoever stands there. */
 export function bell(c: C) {
-  if (c.used('bell') || c.counters['bell/rung'] !== undefined || !c.seen) return;
+  // While they talk at the bench nobody runs for it, and afterwards bench.ts says what happens.
+  if (c.id !== 'forge' || c.counters['bn/begins'] !== undefined || c.used('bell') || c.counters['bell/rung'] !== undefined || !c.seen || c.elapsed < 4) return;
   if (mark(c, 'bell/seen')) c.act({ signal: 'bell/runs' });
   if (since(c, 'bell/seen') < 8 || !c.alive('bellmen')) return;
   mark(c, 'bell/rung');
@@ -60,7 +66,6 @@ export function boiler(c: C) {
   if (!c.used('chain')) return;
   if (mark(c, 'boiler/opened')) {
     c.act({ signal: 'boiler/valve' });
-    c.act(lines.free);
     c.act({ person: 'classmate', to: 'courtDoor', pace: 'run' });
     scatter(c, areas.forge.center, 14, FUSE + 6);
   }
@@ -72,24 +77,25 @@ export function boiler(c: C) {
 
 // ---- The store
 function windowBroken(c: C) {
-  const w = host(c).world, base = w.panelBase(STORE);
-  if (base === undefined) return false;
-  // The window, or any board of the shed.
-  for (let k = 0; k <= WINDOW; k++) if (!(w.hp[base + k] > 0)) return true;
-  return false;
+  if (c.tick % 5) return false;
+  const w = host(c).world;
+  // By place, because panel numbers change with every build of the house. The first time all of them must be whole.
+  return PANES.some(([x, y, z]) => w.around(x, z, 0.6).some((j) => { const { panel, owner } = w.boxes[j], [a, b, d] = panel.center; return owner === j && panel.surface === 'glass' && !(w.hp[j] > 0) && Math.hypot(a - x, b - y, d - z) < 0.4; }));
 }
 /** Glass is thin. Whatever breaks it, a shot or a brick or a grenade, reaches what stands behind it. */
 export function store(c: C) {
   if (c.counters['store/gone'] !== undefined) {
     // One drum after another.
     for (const [k, t] of [0.35, 0.8, 1.5].entries())
-      if (since(c, 'store/gone') > t && mark(c, 'store/' + k)) c.act({ blast: [areas.store.center[0] + (k - 1) * 1.6, areas.store.center[1] + 0.8, areas.store.center[2] + 0.4], radius: 5 + k, damage: 110, kind: 'propane' });
+      if (since(c, 'store/gone') > t && mark(c, 'store/' + k)) c.act({ blast: hall((k - 1) * 4.5, 0.5, 0.8), radius: 5 + k, damage: 110, kind: 'propane' });
     return;
   }
-  if (!c.used('drums') && !windowBroken(c)) return;
+  // From inside: the tap on the big drum, and seven seconds.
+  if (c.used('tap') && mark(c, 'tap/open')) c.act({ signal: 'store/tap' });
+  if (!c.used('drums') && since(c, 'tap/open') < FUSE && !windowBroken(c)) return;
   mark(c, 'store/gone');
   c.act({ signal: 'store/gone' });
-  c.act({ setProp: 'drums', active: false });
+  for (const id of ['drums', 'tap']) c.act({ setProp: id, active: false });
   c.act({ blast: 'store', radius: 7, damage: 260, kind: 'firePot' });
   scatter(c, areas.store.center, 26, 12);
 }
@@ -128,26 +134,46 @@ export function gun(c: C) {
       n['gun/held'] = n['gun/runs'] = 0;
       c.act({ setProp: 'hoist', active: true });
       c.act({ signal: 'gun/jam' });
-      if (mark(c, 'said/jam')) c.act(lines.jam);
+      mark(c, 'gun/jammed');
     }
     if (turned(c) >= TURN) n['gun/runs'] = 0;
-  } else if (c.id === 'gun' && turned(c) < TURN && !c.prop('hoist')?.active) {
+  } else if (c.id === 'gun' && turned(c) < TURN && !c.prop('hoist')?.active && n['gun/lit'] === undefined) {
     n['gun/runs'] = 1;
     mark(c, 'gun/first');
     c.act({ signal: 'gun/turns' });
   }
+  // Nobody stands in front of it. As it swings, a whole side of the lawn runs, and comes back when it has passed.
+  if (running(c) && c.tick % 10 === 0) {
+    const way = barrel(turned(c) + 1), [gx, , gz] = areas.gun.center;
+    let ran = false;
+    for (let i = 0; i < v.count; i++) {
+      if (!(g.s.army.hp[i] > 0) || v.engine[i] || v.pose[i] === poses.indexOf('flee')) continue;
+      const dx = v.x[i] - gx, dz = v.z[i] - gz, d = Math.hypot(dx, dz);
+      if (d < 5 || d > 75 || (-dx * Math.sin(way) - dz * Math.cos(way)) / d < 0.94) continue;
+      pose(g, i, 'flee');
+      ran = true;
+    }
+    if (ran) {
+      n.regroup = Math.max(n.regroup ?? 0, g.s.time + 150);
+      mark(c, 'gun/ran');
+    }
+  }
   const yaw = barrel(turned(c)), [x, y, z] = areas.gun.center;
   c.act({ moveProp: 'aim', at: [x - Math.sin(yaw) * 20, y + 1.6, z - Math.cos(yaw) * 20] });
   const k = aimed(c);
-  if (k >= 0 && !c.used('fuse') && !c.prop('fuse')?.active) c.act({ setProp: 'fuse', active: true });
-  if (k >= 0 && mark(c, 'on/' + targets[k].id)) c.act(lines[targets[k].id]);
-  if (!c.used('fuse')) return;
+  if (k >= 0 && !c.used('fuse') && c.counters['gun/lit'] === undefined && !c.prop('fuse')?.active) c.act({ setProp: 'fuse', active: true });
+  // Nobody names a target once it is lit.
+  if (k >= 0 && n['gun/lit'] === undefined) mark(c, 'on/' + targets[k].id);
+  // All the way round, and everybody has his hands full. Then somebody else does it.
+  if (turned(c) >= TURN) mark(c, 'gun/round');
+  if (since(c, 'gun/round') > 13 && !c.used('fuse')) mark(c, 'fuse/hers');
+  if (!c.used('fuse') && since(c, 'fuse/hers') < 1.6) return;
   if (mark(c, 'gun/lit')) {
     n['gun/runs'] = 0;
     n['gun/at'] = Math.max(0, k);
     c.act({ signal: 'gun/lit' });
-    c.act(lines.fire);
     c.act({ setProp: 'hoist', active: false });
+    c.act({ setProp: 'fuse', active: false });
     scatter(c, areas.gun.center, 16, 9);
   }
   if (since(c, 'gun/lit') < 2.2) return;
@@ -179,4 +205,12 @@ export function calm(c: C) {
   const g = host(c), v = g.s.army.view;
   for (let i = 0; i < v.count; i++) if (g.s.army.hp[i] > 0 && !v.engine[i] && flat([v.x[i], 0, v.z[i]], areas.door.center) < 90) pose(g, i, 'flee');
   g.s.missiles.length = 0;
+}
+/** The last second. Nobody can hurt anybody any more: the near ones run, the others stand where they are and look. */
+export function peace(c: C, at: Vec3, near: number) {
+  const g = host(c), { s } = g, v = s.army.view;
+  delete c.counters.regroup;
+  for (let i = 0; i < v.count; i++) if (s.army.hp[i] > 0 && !v.engine[i]) pose(g, i, Math.hypot(v.x[i] - at[0], v.z[i] - at[2]) < near ? 'flee' : 'guard');
+  s.missiles.length = 0;
+  s.acts.calmUntil = s.time + 3000;
 }

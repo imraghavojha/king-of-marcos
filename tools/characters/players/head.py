@@ -59,7 +59,7 @@ class Head:
         m = (B.REF[:, 1] > neck) & (np.abs(B.REF[:, 0]) < wide) & (B.WEIGHTS[:, NECK_HEAD].sum(1) + (B.REF[:, 1] > neck + 0.03) > 0.02)
         c = skin_mesh(self.v, m[BF].all(1), fine=True); base = c.carry(B.to_world(B._ref.copy())); c.wear = beard_mask(base)
         c.colors = np.repeat(np.array([self.cfg.get("tone", (255.0, 255, 255))], float), len(c.v), 0); hair = scalp_mask(base)[:, None] * self.cfg.get("scalp", 0.94)
-        c.colors = c.colors * (1 - hair) + np.array([34.0, 29, 28]) * hair
+        c.colors = c.colors * (1 - hair) + np.array([19.0, 16, 15]) * hair
         # The scalp sits a little under its hair, and well under a hat.
         c.v = c.v - unit(c.v - SKULL) * hair * (0.011 if self.cfg.get("hat") else 0.002)
         # Below the hairline at the neck the clippers leave a shadow that thins out downwards. It is drawn like stubble.
@@ -88,11 +88,29 @@ class Head:
         return c
 
     def teeth(self):
-        """Teeth and tongue. Their wear says which they are: 1 and 0.5."""
+        """Teeth, gums and tongue, in their own colours, darker the deeper they lie. The upper row shows a little under the lip as soon as the
+        mouth opens, and the tongue lies in the lower jaw and goes down with it. Their wear says which they are: 1 and 0.5."""
+        T, G = B.Clo("teeth", "teeth_base"), B.Clo("tongue", "tongue01"); jaw = list(B.EXPR).index("jaw"); at = lambda a, m: B.to_world(a.fit(m, self.raw)); t, g = at(T, self.raw), at(G, self.raw); tm, gm = [np.array([at(a, m) - v for m in self.moods]) for a, v in ((T, t), (G, g))]
+        # Which jaw each point belongs to, by how far it goes down with it.
+        low = np.clip(-tm[jaw][:, 1] / 0.012, 0, 1); part = np.arange(len(t))
+        for _ in range(60):
+            for q in ([int(i) for i in q if i >= 0] for q in T.f):
+                part[q] = part[q].min()
+        gum = part == np.bincount(part).argmax(); front = ~gum & (t[:, 2] < t[:, 2].min() + 0.012)
+        # The edge of the upper lip with the mouth open: the upper end of the largest gap in the middle of the face.
+        lips = self.v[:13380] + self.shift[jaw][:13380]; m = lips[(np.abs(lips[:, 0]) < 0.0025) & (lips[:, 2] < t[:, 2].min() + 0.012) & (lips[:, 1] > t[:, 1].min() - 0.03) & (lips[:, 1] < t[:, 1].max() + 0.004)][:, 1]; m = np.sort(m); lip_, below = m[np.argmax(np.diff(m)) + 1], m[np.argmax(np.diff(m))]
+        edge = t[front & (low < 0.3)][:, 1].min(); drop = np.clip(edge - (lip_ - 0.0026), -0.001, 0.005); row = front & (low > 0.7); sink = np.clip((t[row] + tm[jaw][row])[:, 1].max() - below - 0.0008, 0.002, 0.012); t = t - np.outer(lerp(drop, sink, low), [0, 1, 0]); bite = t[front & (low > 0.7)]; carried = tm[:, front & (low > 0.7)].mean(1)
+        # The tongue: its tip behind the lower teeth, its back where it always was.
+        k = smooth(g[:, 2].max() - 0.012, g[:, 2].min() + 0.012, g[:, 2])[:, None]; g = g + k * [0, bite[:, 1].max() - 0.0035 - np.quantile(g[g[:, 2] < g[:, 2].min() + 0.012][:, 1], 0.95), max(0, bite[:, 2].max() + 0.0015 - g[:, 2].min())]; gm = k[None] * carried[:, None, :]
+        deep = lambda v: lerp(1.0, 0.04, smooth(t[:, 2].min() + 0.003, t[:, 2].min() + 0.036, v[:, 2]))[:, None]; enamel = lerp(A3(186, 174, 152), A3(160, 138, 108), smooth(0.6, 1.0, np.abs(t[:, 1] - np.where(low > 0.5, bite[:, 1].max(), t[front & (low < 0.3)][:, 1].min())) / 0.0085)[:, None]); furrow = smooth(0.0016, 0.0002, np.abs(g[:, 0]))[:, None]
+        dusk = lambda v: deep(v) ** (0.6 * A3(0.72, 1.15, 1.2))  # deep in the mouth what light is left has gone through flesh
         out = []
-        for folder, name, keep, wear, uv in (("teeth", "teeth_base", 0.45, 1.0, (0.0, 0.78)), ("tongue", "tongue01", 0.5, 0.5, (0.0, 0.78))):
-            a = B.Clo(folder, name); v = B.to_world(a.fit(self.raw)); me = bpy.data.meshes.new("t"); me.from_pydata([tuple(x) for x in v], [], [[int(i) for i in q if i >= 0] for q in a.f]); ob = bpy.data.objects.new("t", me); bpy.context.scene.collection.objects.link(ob); m = ob.modifiers.new("d", "DECIMATE"); m.ratio = keep; ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()); em = ev.to_mesh(); vv = np.array([x.co for x in em.vertices]); ff = [list(x.vertices) for x in em.polygons]; bpy.data.objects.remove(ob)
-            c = Chunk(vv, ff, np.tile(uv, (len(vv), 1)), mat="eye", slot=(92, 82, 66), sharp=60); head_rigid(c); c.wear = np.full(len(vv), wear); near = np.array([np.argmin(((v - x) ** 2).sum(1)) for x in vv]); c.morph = np.array([(B.to_world(a.fit(m)) - v)[near] for m in self.moods]); c.morph_normals = np.zeros_like(c.morph); out.append(c)
+        # Every tooth is thinned out by itself: at rest the rows overlap, and a point must not learn its way from the other row.
+        for f, v, mm, keep, wear, tint, own in ((T.f, t, tm, 0.45, 1.0, np.where(gum[:, None], A3(150, 82, 78), enamel) * dusk(t), part), (G.f, g, gm, 0.5, 0.5, A3(168, 92, 88) * (1 - 0.25 * furrow) * dusk(g), np.zeros(len(g), int))):
+            V, F, N = [], [], []; quads = [[int(i) for i in q if i >= 0] for q in f]
+            for one in np.unique(own):
+                ids_ = np.where(own == one)[0]; back = {int(i): k for k, i in enumerate(ids_)}; me = bpy.data.meshes.new("t"); me.from_pydata([tuple(x) for x in v[ids_]], [], [[back[i] for i in q] for q in quads if own[q[0]] == one]); ob = bpy.data.objects.new("t", me); bpy.context.scene.collection.objects.link(ob); m = ob.modifiers.new("d", "DECIMATE"); m.ratio = keep; ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()); em = ev.to_mesh(); vv = np.array([x.co for x in em.vertices]); F += [[i + len(V) for i in x.vertices] for x in em.polygons]; bpy.data.objects.remove(ob); V += list(vv); N += [ids_[np.argmin(((v[ids_] - x) ** 2).sum(1))] for x in vv]
+            near = np.array(N); c = Chunk(np.array(V), F, np.tile((0.0, 0.78), (len(V), 1)), mat="eye", slot=(92, 82, 66), sharp=60); head_rigid(c); c.colors = tint[near]; c.wear = np.full(len(V), wear); c.morph = mm[:, near]; c.morph_normals = np.zeros_like(c.morph); out.append(c)
         return out
 
     def eyes(self):
@@ -192,7 +210,7 @@ def cropped_hair(h, style, color, count=1500, seed=3, hat=False, bed=False):
         if bed:
             d = d + np.array([0.0, -0.5, 0.75]) * flat(p) + np.array([0, 0.35, 0.25]) * back(p) * (0.6 + 0.6 * wander(p, 0.02, seed + 5))
         return d
-    length = lambda p, k: lerp(top, 0.021, side(p)) * lerp(1, 0.45, smooth(1.645, 1.585, p[1])) * (1 + 0.22 * wander(p, 0.02, seed + 9)); length = (lambda p, k: 0.012 * lerp(1, 0.6, smooth(1.63, 1.585, p[1]))) if hat else length; width = lambda p: lerp(0.0080, 0.0056, side(p))
+    length = lambda p, k: lerp(top, 0.021, side(p)) * lerp(1, 0.45, smooth(1.645, 1.585, p[1])) * (1 + 0.22 * wander(p, 0.02, seed + 9)); length = (lambda p, k: 0.017 * lerp(1, 0.6, smooth(1.63, 1.585, p[1]))) if hat else length; width = lambda p: lerp(0.0080, 0.0056, side(p)) * (0.62 if hat else 1)
     field = lambda v: scalp_mask(v) * 0.92 + 0.10 * smooth(1.565, 1.60, v[:, 1]) * smooth(100, 125, np.degrees(np.arctan2(np.abs(v[:, 0]), -(v[:, 2] - SKULL[2])))); keep = None
     if hat and getattr(h, "rim", None) is not None:
         rim = h.rim; ra = np.arctan2(rim[:, 0], -(rim[:, 2] - o[2])); k = np.argsort(ra); keep = lambda p: p[1] < np.interp(np.arctan2(p[0], -(p[2] - o[2])), ra[k], rim[k, 1], period=2 * np.pi) + 0.012
@@ -202,11 +220,17 @@ def cropped_hair(h, style, color, count=1500, seed=3, hat=False, bed=False):
         if bed:
             a = a * (1 - 0.55 * flat(p)) * (1 + 1.1 * max(0, wander(p, 0.024, seed + 2))) + 0.55 * back(p) * max(0, wander(p, 0.02, seed + 5) + 0.35)
         return a * (0.25 if hat else 1)
-    dark = tuple(int(c * 0.72) for c in color); steps = 3 if hat else 4; n = int(count * (2.6 if hat else 2.4)); curl = 0.9 if style == "wave" else 0.35
+    dark = tuple(int(c * 0.72) for c in color); steps = 3 if hat else 4; n = int(count * (4.6 if hat else 2.4)); curl = 0.9 if style == "wave" else 0.35
     parts = [locks(h, field, int(n * 0.55), seed + 1, flow, lambda p, k: length(p, k) * 0.62, lambda p: width(p) * 1.25, lift=0.06, gravity=0.3, steps=2, color=dark, keep=keep, columns=(0, 6)),
              locks(h, field, n, seed, flow, length, width, lift=lift, press=0.95 if not hat else 1.3, gravity=0.42, steps=steps, color=color, keep=keep, curl=curl, columns=(0, 6), stray=0.20, wild=0.15)]
     if not hat:
         parts.append(locks(h, field, int(n * 0.42), seed + 3, flow, lambda p, k: length(p, k) * 1.12, lambda p: 0.0075, lift=lambda p: lift(p) * 1.5 + 0.12, press=0.75, gravity=0.38, steps=steps, color=color, keep=keep, curl=1.3, columns=(6, 8), stray=0.45))
+    # Over the forehead one looks along the hair onto the skin, so it stands closer there.
+    if not hat:
+        parts.append(locks(h, lambda v: scalp_mask(v) * np.exp(-(np.linalg.norm((v - [0, 1.765, -0.085]) * [0.7, 1, 1], axis=1) / 0.042) ** 2), int(count * 1.1), seed + 13, flow, lambda p, k: top * 0.8, lambda p: 0.0080, lift=lambda p: lift(p) * 1.25 + 0.10, press=0.8, gravity=0.38, steps=3, color=color, curl=curl, columns=(0, 6), least=0.10))
+    # Hair combed to one side leaves the corner it is combed away from bare.
+    if style == "swept" and not hat:
+        parts.append(locks(h, lambda v: scalp_mask(v) * np.exp(-(np.linalg.norm(v - [-0.052, 1.738, -0.105], axis=1) / 0.034) ** 2), int(count * 0.45), seed + 11, flow, lambda p, k: 0.026, lambda p: 0.0085, lift=0.12, gravity=0.3, steps=2, color=dark, columns=(0, 6), least=0.10))
     # The hair turns round the crown. Without more of it there the skin shows.
     if not hat:
         parts.append(locks(h, lambda v: np.exp(-(np.linalg.norm(v - CROWN, axis=1) / 0.03) ** 2), int(count * 0.28), seed + 7, flow, lambda p, k: top * 0.6, lambda p: 0.009, lift=0.10, gravity=0.3, steps=2, color=dark, columns=(0, 6)))

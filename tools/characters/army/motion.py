@@ -284,6 +284,11 @@ def signatures():
 LIE_BACK = dict(root=(0, -0.83, 0.75), hips=(0, -88, 0), spine=(0, -4, 0), head=(14, -72, 0))
 
 
+def get_up():
+    """From his back to his feet. The elbows need hints of their own (le, re): with those of a standing man they turn over within a frame."""
+    keyed("get_up", 1.9, [(0, {**LIE_BACK, "root": (0, -0.83, 0.3), "lf": (-0.17, -0.55, 12, 0, -40), "rf": (0.17, -0.55, -12, 0, -40), "rp": (0.36, -0.1, 0.12), "lp": (-0.36, -0.1, 0.12), "rg": 0.6, "le": (-0.42, 0.77, -0.47), "re": (-0.41, 0.06, 0.91)}), (0.28, dict(root=(0, -0.74, 0.22), hips=(-26, -30, -10), spine=(-10, 20, 0), head=(-6, 10, 0), rf=(0.16, -0.12, -20, 0, 0), rp=(0.3, -0.5, 0.18), lp=(-0.2, -0.2, -0.3), le=(-0.67, -0.7, 0.23), re=(0.93, 0.08, 0.36)), "s"), (0.55, dict(root=(0, -0.46, 0.08), hips=(-24, 20, 0), spine=(0, 34, 0), lf=(-0.14, -0.18, 6, 0, 0), rf=(0.15, 0.24, -30, 0.03, 55), rp=(0.22, -0.5, -0.24), lp=(-0.12, -0.44, -0.3), le=(-0.79, 0.6, 0.07), re=(0.48, 0.53, 0.7)), "s"), (1, {**GUARD, "le": STAND["le"], "re": STAND["re"]}, "s")], anim="getUp", layer="full")
+
+
 def deaths():
     G = {**GUARD, **SWORD_UP, "lp": (-0.24, -0.2, -0.3), "lg": 0.4}; D = dict(anim="death", layer="full", hold=True)
     flat = mocap(BVH / "90_18.bvh", 0.45, 2.1); add("death_back", face(flat), seconds=1.65, **D, way="back"); add("knockdown", face(flat), seconds=1.5, anim="knockdown", layer="full", hold=True)
@@ -292,7 +297,7 @@ def deaths():
     keyed("death_spin", 1.5, [(0, G), (0.2, dict(root=(0.02, -0.08, 0.08), hips=(40, 0, 4), spine=(40, -4, 8), head=(60, 0, 0), rp=(0.3, 0.02, -0.3), lp=(-0.44, 0.0, 0.1), rg=0.2), "snap"), (0.5, dict(root=(0.0, -0.42, 0.1), hips=(120, 16, 0), spine=(24, 24, 0), head=(140, 20, 0), lf=(0.1, -0.12, 90, 0, 20), rf=(-0.05, 0.22, 100, 0.03, 50)), "in"), (0.78, dict(root=(-0.1, -0.83, 0.42), hips=(172, 86, 0), spine=(6, 2, 0), head=(140, 84, 0), lf=(0.16, -0.34, 170, 0.02, 82), rf=(-0.12, -0.3, 188, 0.02, 82), rp=(-0.4, 0.06, 0.2), lp=(0.32, 0.05, 0.3), re=(-1, 0, 0), le=(1, 0, 0)), "in"), (1, {}, "lin")], way="back", **D)
     keyed("death_sit", 2.4, [(0, G), (0.1, dict(root=(0, -0.08, 0.12), spine=(0, 20, 0), head=(0, 10, 0), rp=(0.08, -0.26, -0.24), lp=(-0.06, -0.3, -0.24), rg=0.3), "snap"), (0.38, dict(root=(0, -0.78, 0.34), hips=(0, -10, 0), spine=(0, 24, 0), head=(0, 26, 0), lf=(-0.2, -0.3, 14, 0, -16), rf=(0.18, -0.36, -14, 0, -20)), "in"), (0.62, dict(spine=(4, 30, 4), head=(6, 40, 6)), "s"), (0.86, dict(root=(0.02, -0.84, 0.36), hips=(4, -84, 0), spine=(0, -4, 2), head=(26, -70, 0), rp=(0.34, 0.02, 0.1), lp=(-0.2, -0.24, 0.1), re=(1, 0, 0)), "in"), (1, {}, "lin")], way="back", **D)
     keyed("death_thrown", 1.05, [(0, G), (0.25, dict(root=(0, 0.12, 0.5), hips=(6, -48, 6), spine=(0, 20, 0), head=(0, 10, 0), lf=(-0.2, -0.25, 8, 0.45, -30), rf=(0.22, -0.1, -10, 0.3, -20), rp=(0.42, 0.1, -0.3), lp=(-0.42, 0.1, -0.3), rg=0.1), "out"), (0.6, {**LIE_BACK, "root": (0.03, -0.82, 1.35), "hips": (10, -86, 6), "lf": (-0.22, 0.5, 14, 0.05, -60), "rf": (0.2, 0.62, -24, 0.22, -20), "rp": (0.46, 0.1, 0.3), "lp": (-0.42, 0.18, 0.12), "re": (1, 0, 0), "le": (-1, 0, 0)}, "in"), (0.75, dict(root=(0.03, -0.8, 1.6), rf=(0.24, 0.78, -30, 0.02, -60)), "out"), (1, dict(root=(0.03, -0.83, 1.68), lf=(-0.22, 0.85, 14, 0.02, -70)), "out")], way="thrown", **D)
-    keyed("get_up", 1.9, [(0, {**LIE_BACK, "root": (0, -0.83, 0.3), "lf": (-0.17, -0.55, 12, 0, -40), "rf": (0.17, -0.55, -12, 0, -40), "rp": (0.36, -0.1, 0.12), "lp": (-0.36, -0.1, 0.12), "rg": 0.6}), (0.28, dict(root=(0, -0.74, 0.22), hips=(-26, -30, -10), spine=(-10, 20, 0), head=(-6, 10, 0), rf=(0.16, -0.12, -20, 0, 0), rp=(0.3, -0.5, 0.18), lp=(-0.2, -0.2, -0.3)), "s"), (0.55, dict(root=(0, -0.46, 0.08), hips=(-24, 20, 0), spine=(0, 34, 0), lf=(-0.14, -0.18, 6, 0, 0), rf=(0.15, 0.24, -30, 0.03, 55), rp=(0.22, -0.5, -0.24), lp=(-0.12, -0.44, -0.3)), "s"), (1, G, "s")], anim="getUp", layer="full")
+    get_up()
 
 
 def face(poses):
@@ -353,7 +358,7 @@ def gaits():
 
 if __name__ == "__main__":
     BVH, OUT = Path(sys.argv[1]), Path(sys.argv[2])
-    for f in ((lambda: None) if os.environ.get("ONLY") else gaits, idles, overlays, lambda: __import__("poses").clips(keyed), attacks, ranged, bodies, signatures, deaths, lambda: __import__("reactions").clips(keyed, GUARD), lambda: __import__("life").clips(keyed), (lambda: None) if os.environ.get("ONLY") else climbing):
+    for f in ((lambda: None) if os.environ.get("ONLY") else gaits, idles, overlays, lambda: __import__("poses").clips(keyed), attacks, ranged, bodies, signatures, deaths, lambda: __import__("reactions").clips(keyed, GUARD), lambda: __import__("watching").clips(keyed, GUARD), lambda: __import__("life").clips(keyed), lambda: __import__("gestures").clips(keyed), (lambda: None) if os.environ.get("ONLY") else climbing):
         f()
     from multiprocessing import Pool
     if os.environ.get("ONLY"):  # for tuning: just these, no output files

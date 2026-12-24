@@ -13,6 +13,8 @@ The Mac this is built on has a weak charger and a full disk. macOS runs `guard.s
 | 5% and less | the shared folder is saved into git's store (`refs/guard/…`), nothing new starts, and after one more minute everything heavy is frozen where it is |
 | above 15% again | one step back every few minutes, frozen jobs go on where they stopped |
 
+Whoever only stands in line for the graphics chip is left alone.
+Whoever has a turn on it stays awake first, those who may go first before the others, then the oldest job: a frozen one inside would block all who stand in line. File servers (`serve.mjs`, `http.server`) count as nothing.
 Heavy means: whatever runs through `tools/heavy.sh` or the picture queue, and long tests, simulations, renders and encodes started in the project. Frozen jobs keep their memory and lose nothing. Agents, cloud sessions and the game server go on.
 If your command says it is waiting, do nothing: it starts by itself. Don't work around it.
 
@@ -21,6 +23,8 @@ If your command says it is waiting, do nothing: it starts by itself. Don't work 
     node tools/guard/guard.mjs done /tmp/my-old-copy
 
 Please do that with every private copy, undo copy, cache and trial recording as soon as you don't need it. Private copies in /tmp are never removed otherwise, because they may hold unfinished work. Originals, references, source and comparison films are never touched. Below 45 GB it cleans sooner, below 30 GB new recordings and builds wait.
+
+**Processor.** Tests and lab runs that were started without `tools/heavy.sh` are put at low priority every minute, so films get their time. `tools/heavy.sh` and `npm test` run two test files at once here. Run only the files your change touches; the whole suite runs in the cloud with every commit.
 
 By hand: `node tools/guard/guard.mjs status`, `… storage --dry`. Log: `~/.cache/kingofmarcos/guard/guard.log`, `removed.log`, `battery.csv`.
 Switch off for good: `launchctl bootout gui/$(id -u)/com.kingofmarcos.guard && rm ~/Library/LaunchAgents/com.kingofmarcos.guard.plist`.

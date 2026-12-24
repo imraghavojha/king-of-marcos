@@ -64,6 +64,8 @@ export class Land {
       for (let i = 0; i < this.count; i++) if (this.acts[i] & (1 << k) && this.part[i] === main) list.push(i);
       return Int32Array.from(list);
     });
+    // Copied while it is loading, not in the tick in which the first wall falls.
+    this.original = { count: this.count, y: this.y.slice(0, this.count), links: this.links.slice(0, this.count * LINKS), part: this.part.slice(0, this.count) };
   }
   /** Each area once, with a bit for every act that uses it. */
   private areas: { area: Area; acts: number }[];
@@ -95,6 +97,8 @@ export class Land {
       this.part = grow(this.part);
       this.below = grow(this.below);
     }
+    // The number may have belonged to another square before a restart. Until it is this one's turn it leads nowhere.
+    this.links.fill(-1, i * LINKS, i * LINKS + LINKS);
     this.x[i] = x;
     this.y[i] = y;
     this.z[i] = z;
@@ -123,30 +127,43 @@ export class Land {
       if (!w.blocked(x, y, z, 0.29, 1.7) && this.open(x, z)) this.add(x, y, z, key(x, z), part);
     }
     if (this.count === first) return false;
-    this.grow(Int32Array.of(first));
+    this.pending.push(first);
+    this.grow();
     return true;
   }
-  /** Connects these squares with what is around them, and goes on into whatever ground is new. */
-  private grow(todo: Int32Array) {
+  /** Squares whose surroundings have to be looked at again, and how many of them are done. */
+  private pending: number[] = [];
+  private done = 0;
+  /** Is there still work left from something that broke? */
+  get busy() {
+    return this.done < this.pending.length;
+  }
+  /**
+   * Connects these squares with what is around them, and goes on into whatever ground is new. `steps`: at most about so
+   * many looks at a neighbour. The rest waits for the next call.
+   */
+  private grow(steps = Infinity) {
     const w = this.world,
-      cols = this.columns;
-    let fresh = this.count;
-    for (let n = 0; n < todo.length + this.count - fresh; n++) {
-      const i = n < todo.length ? todo[n] : fresh + n - todo.length,
+      cols = this.columns,
+      { pending } = this;
+    while (this.done < pending.length && steps > 0) {
+      const i = pending[this.done++],
         x = this.x[i],
         y = this.y[i],
-        z = this.z[i],
-        ramp = cols.hasRamp(w, x, z);
+        z = this.z[i];
+      if (y === GONE) continue;
+      const ramp = cols.hasRamp(w, x, z);
+      this.links.fill(-1, i * LINKS, i * LINKS + LINKS);
       let walled = false;
       for (let d = 0; d < 8; d++) {
         // Doors in houses that stand at an angle can only be walked through diagonally.
         if (d === 4 && !walled && !ramp) break;
-        const u = x + dirs[d * 2],
-          v = z + dirs[d * 2 + 1];
-        const j = this.reach(i, u, v);
+        const before = this.count,
+          j = this.reach(i, x + dirs[d * 2], z + dirs[d * 2 + 1]);
         if (j < 0) walled = true;
         else {
           this.links[i * LINKS + d] = j;
+          if (this.count > before) pending.push(j);
         }
       }
       for (let d = 0; d < 8; d++) {
@@ -154,10 +171,15 @@ export class Land {
           j = this.links[o];
         if (j < 0) continue;
         // Half a metre between samples is enough for a chair leg. Next to walls a real step is tried.
+        if (walled) steps--;
         if (walled && !this.passes(i, j)) this.links[o] = -1;
         else if (this.part[j] !== this.part[i]) this.merge(this.part[j], this.part[i]);
       }
+      steps -= 0.25;
     }
+    if (this.busy) return;
+    this.pending = [];
+    this.done = 0;
   }
   /** The square a man gets to with one step, made if it is new. */
   private reach(i: number, u: number, v: number) {
@@ -203,6 +225,8 @@ export class Land {
 
   /** Goes up with every change, so that ways can be worked out again. */
   revision = 0;
+  /** The same for whoever changes `links` by hand, without anybody having to look for new ways at once. */
+  cuts = 0;
   /** The time of the game, for work that is spread over several ticks. */
   tick = 0;
   private log: [revision: number, x: number, z: number][] = [];
@@ -212,45 +236,91 @@ export class Land {
     if (!log.length || log[0][0] > since + 1) return true;
     return log.some((c) => c[0] > since && Math.abs(c[1] - x) < reach && Math.abs(c[2] - z) < reach);
   }
-  private original?: Pick<Land, 'count' | 'y' | 'links' | 'part'> & { cells: Map<number, number> };
-  /** Something fell or was moved between these corners. Looks at that piece of ground again. */
-  refresh(x0: number, z0: number, x1: number, z1: number) {
-    this.original ??= {
-      count: this.count,
-      y: this.y.slice(0, this.count),
-      links: this.links.slice(0, this.count * LINKS),
-      part: this.part.slice(0, this.count),
-      cells: new Map(this.cells),
-    };
-    this.log.push([++this.revision, (x0 + x1) / 2, (z0 + z1) / 2]);
-    if (this.log.length > 64) this.log.shift();
+  private original: Pick<Land, 'count' | 'y' | 'links' | 'part'>;
+  /** Has anything ever been looked at again? */
+  private hurt = false;
+  /** The highest square of a cell says for all of them in which refresh() they were last looked at. */
+  private looked = new Uint32Array(0);
+  private look = 0;
+  /**
+   * Something fell or was moved in these rectangles: x0, z0, x1, z1. Their squares are looked at again, each once however
+   * many of them overlap. What is gone is gone at once. The ways around it follow with settle().
+   */
+  refresh(where: readonly (readonly [number, number, number, number])[]) {
+    if (!where.length) return;
+    this.hurt = true;
     const w = this.world,
-      cols = this.columns,
-      todo: number[] = [];
-    for (let u = Math.floor(x0) - 1; u <= Math.floor(x1) + 1; u++)
-      for (let v = Math.floor(z0) - 1; v <= Math.floor(z1) + 1; v++)
-        for (let j = this.cells.get(key(u, v)) ?? -1; j >= 0; j = this.below[j]) {
-          if (this.y[j] === GONE) continue;
-          const k = cols.get(w, this.x[j], this.z[j]),
-            l = cols.match(k, this.y[j], 0.3);
-          this.links.fill(-1, j * LINKS, j * LINKS + LINKS);
-          // His floor is gone, or something lies on it now.
-          if (l < 0) this.y[j] = GONE;
-          else todo.push(j);
+      cols = this.columns;
+    if (this.looked.length < this.count) {
+      this.looked = new Uint32Array(this.x.length);
+      this.look = 0;
+    }
+    const look = ++this.look;
+    for (const [x0, z0, x1, z1] of where)
+      for (let u = Math.floor(x0) - 1; u <= Math.floor(x1) + 1; u++)
+        for (let v = Math.floor(z0) - 1; v <= Math.floor(z1) + 1; v++) {
+          const top = this.cells.get(key(u, v)) ?? -1;
+          if (top < 0 || this.looked[top] === look) continue;
+          this.looked[top] = look;
+          for (let j = top; j >= 0; j = this.below[j]) {
+            if (this.y[j] === GONE) continue;
+            // His floor is gone, or something lies on it now.
+            if (cols.match(cols.get(w, this.x[j], this.z[j]), this.y[j], 0.3) < 0) {
+              this.y[j] = GONE;
+              this.links.fill(-1, j * LINKS, j * LINKS + LINKS);
+            } else this.pending.push(j);
+          }
         }
-    this.grow(Int32Array.from(todo));
+    // Until somebody has looked again they keep their old ways, only not to where there is nothing any more.
+    for (let n = this.done; n < this.pending.length; n++)
+      for (let o = this.pending[n] * LINKS, e = o + LINKS; o < e; o++) if (this.links[o] >= 0 && this.y[this.links[o]] === GONE) this.links[o] = -1;
+    this.changed(where);
   }
-  /** Back to the undamaged town, for a restart. */
+  /** Goes on with what refresh() has left. Without `steps` until it is done. */
+  settle(steps = Infinity) {
+    if (!this.busy) return;
+    const { pending } = this,
+      spots = new Map<number, [number, number, number, number]>();
+    let n = this.done;
+    this.grow(steps);
+    // Where the ways have changed now, in pieces of eight metres.
+    for (const end = this.busy ? this.done : pending.length; n < end; n++) {
+      const x = this.x[pending[n]],
+        z = this.z[pending[n]];
+      spots.set(key(x / 8, z / 8), [x, z, x, z]);
+    }
+    this.changed([...spots.values()]);
+  }
+  private changed(where: readonly (readonly [number, number, number, number])[]) {
+    this.revision++;
+    // Too many places to keep them apart: then everybody looks.
+    if (where.length > 48) this.log.length = 0;
+    else for (const [x0, z0, x1, z1] of where) this.log.push([this.revision, (x0 + x1) / 2, (z0 + z1) / 2]);
+    // All of one change or nothing of it: touched() goes by the oldest one that is left.
+    while (this.log.length > 64) {
+      const [oldest] = this.log[0];
+      while (this.log.length && this.log[0][0] === oldest) this.log.shift();
+    }
+  }
+  /** Back to the undamaged town, for a restart. False: nothing had happened to it yet. */
   reset() {
+    if (!this.hurt) return false;
     const o = this.original;
-    if (!o) return;
+    // New squares lie on top of the old ones in their cell. Taken off again, last one first, the old ones are what is left.
+    for (let i = this.count - 1; i >= o.count; i--) {
+      const cell = key(this.x[i], this.z[i]);
+      if (this.below[i] < 0) this.cells.delete(cell);
+      else this.cells.set(cell, this.below[i]);
+    }
     this.count = o.count;
     this.y.set(o.y);
     this.links.set(o.links);
     this.part.set(o.part);
-    this.cells = new Map(o.cells);
+    this.pending = [];
+    this.done = 0;
     this.revision++;
     this.log.length = 0;
+    return true;
   }
   /** The square under a point, or -1. */
   at(x: number, y: number, z: number, reach = 1.1) {

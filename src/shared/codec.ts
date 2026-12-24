@@ -1,4 +1,6 @@
 import { ANIMS, CHARACTERS, SURFACES, UNITS, VEHICLES, WEAPONS, WEATHERS } from './constants.ts';
+import { FEEL } from './gait.ts';
+import { GRID } from './movement.ts';
 import { STUNTS } from './stunts.ts';
 import { JUNK } from './toss.ts';
 import type { InputFrame, PlayerState, SimEvent, Snapshot, SoldierView, VehicleState } from './types.ts';
@@ -13,14 +15,14 @@ import type { InputFrame, PlayerState, SimEvent, Snapshot, SoldierView, VehicleS
  * Fields this file does not know about still travel: they go through a slower self-describing path. Give a field an entry
  * in the tables below when it is sent often. Bump CODEC_VERSION when the layout changes.
  */
-export const CODEC_VERSION = 6;
+export const CODEC_VERSION = 14;
 
 const TABLES = { UNITS, ANIMS, WEAPONS, VEHICLES, SURFACES, CHARACTERS, WEATHERS };
 
-/** Changes when the version or any list in constants.ts changes. Client and server must agree. */
+/** Changes when the version, any list in constants.ts or a speed in gait.ts changes. Client and server must agree. */
 export const PROTOCOL: string = (() => {
   let h = 0x811c9dc5;
-  for (const c of CODEC_VERSION + JSON.stringify(TABLES)) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193);
+  for (const c of CODEC_VERSION + JSON.stringify(TABLES) + FEEL) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193);
   return `${CODEC_VERSION}-${(h >>> 0).toString(36)}`;
 })();
 
@@ -273,26 +275,26 @@ const rotation: Kind = {
   r: (r, b) => [0, 1, 2, 3].map((i) => r.int(5) + (b ? b[i] : 0)),
 };
 
-const ACTIONS = ['', 'roll', 'vault', 'climb', 'ladder', 'slide', 'dive'];
+const ACTIONS = ['', 'roll', 'vault', 'climb', 'ladder', 'slide', 'dive', 'gap'];
 /** Movement state the client needs to replay its own inputs. */
 const motion: Kind = {
   q: (v) => {
     const action = ACTIONS.indexOf(v?.action);
-    if (action < 0 || Object.keys(v).length !== 9) return null;
-    return [v.buttons, v.ticks, v.cooldown, v.grace, v.buffered, action, ...[v.x, v.y, v.z].map((n) => quant(n, 512))].map((n) => quant(n, 1));
+    if (action < 0 || Object.keys(v).length !== 9 + (v.pressing === undefined ? 0 : 1) + (v.leavingLadder === undefined ? 0 : 1) + (v.wish === undefined ? 0 : 1) + (v.thrown === undefined ? 0 : 1) + (v.tired === undefined ? 0 : 1)) return null;
+    return [v.buttons, v.ticks, v.cooldown, v.grace, v.buffered, action, ...[v.x, v.y, v.z].map((n) => quant(n, GRID)), v.pressing ?? 0, v.leavingLadder ? 1 : 0, v.wish === undefined ? 0 : v.wish + 1, v.thrown ?? 0, v.tired ?? 0].map((n) => quant(n, 1));
   },
-  dq: (c) => ({ buttons: c[0], ticks: c[1], cooldown: c[2], grace: c[3], buffered: c[4], action: ACTIONS[c[5]], x: c[6] / 512, y: c[7] / 512, z: c[8] / 512 }),
-  w: (w, c, b) => { for (let i = 0; i < 9; i++) if (w.bool(c[i] !== (b ? b[i] : 0))) w.int(c[i] - (b ? b[i] : 0), 5); },
-  r: (r, b) => Array.from({ length: 9 }, (_, i) => (b ? b[i] : 0) + (r.bool() ? r.int(5) : 0)),
+  dq: (c) => ({ buttons: c[0], ticks: c[1], cooldown: c[2], grace: c[3], buffered: c[4], action: ACTIONS[c[5]], x: c[6] / GRID, y: c[7] / GRID, z: c[8] / GRID, ...(c[9] && { pressing: c[9] }), ...(c[10] && { leavingLadder: true }), ...(c[11] && { wish: c[11] - 1 }), ...(c[12] && { thrown: c[12] }), ...(c[13] && { tired: c[13] }) }),
+  w: (w, c, b) => { for (let i = 0; i < 14; i++) if (w.bool(c[i] !== (b ? b[i] : 0))) w.int(c[i] - (b ? b[i] : 0), 5); },
+  r: (r, b) => Array.from({ length: 14 }, (_, i) => (b ? b[i] : 0) + (r.bool() ? r.int(5) : 0)),
 };
 /** What holds a player. All numbers are whole ones on the wire. */
 const stunt: Kind = {
   q: (v) => {
     const kind = STUNTS.indexOf(v?.kind);
     if (kind < 0) return null;
-    return [kind, v.on, v.t, v.n, quant(v.u, 512), quant(v.face, 256), v.with === undefined ? 0 : v.with + 1].map((n) => quant(n, 1));
+    return [kind, v.on, v.t, v.n, quant(v.u, GRID), quant(v.face, GRID), v.with === undefined ? 0 : v.with + 1].map((n) => quant(n, 1));
   },
-  dq: (c) => ({ kind: STUNTS[c[0]], on: c[1], t: c[2], n: c[3], u: c[4] / 512, face: c[5] / 256, ...(c[6] && { with: c[6] - 1 }) }),
+  dq: (c) => ({ kind: STUNTS[c[0]], on: c[1], t: c[2], n: c[3], u: c[4] / GRID, face: c[5] / GRID, ...(c[6] && { with: c[6] - 1 }) }),
   w: (w, c, b) => { for (let i = 0; i < 7; i++) if (w.bool(c[i] !== (b ? b[i] : 0))) w.int(c[i] - (b ? b[i] : 0), 4); },
   r: (r, b) => Array.from({ length: 7 }, (_, i) => (b ? b[i] : 0) + (r.bool() ? r.int(4) : 0)),
 };
@@ -323,16 +325,26 @@ const optional = (kind: Kind): Kind => ({ ...orNull(kind), q: (v) => (v == null 
 const STANCES = ['stand', 'crouch', 'slide', 'air', 'mantle', 'dive', 'downed', 'driving', 'dead'] as const;
 type Keys<T> = [T extends unknown ? Exclude<keyof T, 'type'> : never, Kind][];
 
+/** A list of whole numbers of which most change a little in every tick: the difference of each, one bit where there is none. */
+const counts: Kind = {
+  q: (v) => (Array.isArray(v) && v.every((n) => Number.isInteger(n) && Math.abs(n) < LIMIT) ? [...v] : null),
+  dq: (c) => [...c],
+  w: (w, c: number[], b) => { w.uint(c.length, 6); for (let i = 0; i < c.length; i++) { const d = c[i] - (b?.[i] ?? 0); if (w.bool(d !== 0)) w.int(d, 5); } },
+  r: (r, b) => { const n = r.uint(6); if (n > 256) throw new RangeError('Too many numbers'); return Array.from({ length: n }, (_, i) => (b?.[i] ?? 0) + (r.bool() ? r.int(5) : 0)); },
+};
 const PLAYER: Keys<PlayerState> = [
-  ['id', uint(3)], ['character', oneOf(CHARACTERS)], ['position', position(512, 7)], ['velocity', vector(256, 6)],
+  ['id', uint(3)], ['character', oneOf(CHARACTERS)], ['position', position(GRID, 8)], ['velocity', vector(GRID, 8)],
   ['yaw', angle(16)], ['pitch', angle(16)], ['stance', oneOf(STANCES)], ['health', scaled(4, 5)], ['weapon', oneOf(WEAPONS)],
   ['ammo', uint(5)], ['reserve', uint(6)], ['reloading', bool], ['aiming', bool], ['vehicle', orNull(uint(6))], ['ackSeq', scaled(1, 3)],
   ['motion', optional(motion)], ['use', orNull(oneOf(['take', 'help', 'carry', 'drive', 'work', 'drag', 'free', 'jam', 'drop', 'pull']))],
-  ['crush', optional(uint(8))], ['swept', optional(pair)], ['stunt', optional(stunt)], ['clock', optional(scaled(1, 3))],
+  ['crush', optional(uint(8))], ['swept', optional(pair)], ['stunt', optional(stunt)], ['clock', optional(scaled(1, 3))], ['behind', optional(uint(3))],
+  ['under', optional(bool)], ['air', optional(scaled(1, 3))],
 ];
 const VEHICLE: Keys<VehicleState> = [
-  ['id', uint(6)], ['kind', oneOf(VEHICLES)], ['position', position(256, 7)], ['rotation', rotation], ['velocity', vector(64, 6)],
-  ['steer', scaled(64, 4)], ['wheelSpin', scaled(16, 6)], ['health', scaled(1, 6)], ['occupants', uints(3)], ['clock', optional(scaled(1, 3))],
+  ['id', uint(6)], ['kind', oneOf(VEHICLES)], ['position', position(GRID, 9)], ['rotation', rotation], ['velocity', vector(64, 6)],
+  ['steer', scaled(64, 4)], ['wheelSpin', scaled(16, 6)], ['health', scaled(1, 6)], ['occupants', uints(3)], ['clock', optional(scaled(1, 3))], ['behind', optional(uint(3))],
+  // What its driver's own machine goes on from has to be exact.
+  ['driveSpeed', optional(scaled(GRID, 7))], ['slip', optional(scaled(GRID, 6))], ['chassis' as keyof VehicleState, optional(counts)],
 ];
 const OBJECTIVE: Schema = [['id', text], ['target', orNull(position(8, 5))], ['progress', scaled(255, 5)], ['startTick', optional(uint(8))]];
 
@@ -340,6 +352,7 @@ const OBJECTIVE: Schema = [['id', text], ['target', orNull(position(8, 5))], ['p
 const WORLD: Schema = [
   ['weather', optional(oneOf(WEATHERS))], ['hour', optional(scaled(1024, 8))],
   ['pickups', optional(records([['position', position(16, 7)], ['reward', oneOf([...WEAPONS, 'heal', 'repair', 'ammo', ...JUNK])]]))],
+  ['maimed', optional(records([['id', uint(10)], ['what', uint(7)]]))],
   ['fires', optional(records([['position', position(16, 7)], ['radius', scaled(16, 6)], ['until', uint(10)]]))],
 ];
 
@@ -365,6 +378,8 @@ const EVENT_KINDS: [type: string, schema: Schema][] = [
   ['kick', [['player', player], ['soldier', uint(10)], ['position', at], ['direction', direction(8)], ['push', scaled(16, 7)], ['edge', bool]]],
   ['tumble', [['soldier', uint(10)], ['what', oneOf(['struck', 'through', 'over', 'landed'])], ['position', at], ['velocity', vectorF], ['by', uint(10)]]],
   ['chargeShot', [['soldier', uint(10)], ['unit', oneOf(UNITS)], ['position', at], ['by', player]]],
+  ['body', [['who', uint(10)], ['player', optional(bool)], ['what', oneOf(['stagger', 'shove', 'fall', 'limp', 'kneel', 'drop', 'yield', 'dead', 'up'])], ['part', optional(oneOf(['head', 'torso', 'armL', 'armR', 'legL', 'legR']))],
+    ['push', vector(16, 6)], ['ticks', uint(5)], ['metres', scaled(32, 5)], ['at', optional(at)], ['cause', optional(oneOf(['bullet', 'blast', 'vehicle', 'hands', 'body', 'kerb', 'floor']))], ['by', optional(uint(10))]]],
 ];
 const EVENT_BITS = 6, EVENT_OTHER = 63;
 const EVENT_INDEX = new Map(EVENT_KINDS.map(([type], i) => [type, i]));
@@ -564,7 +579,7 @@ export function encodeInput(p: InputPacket): Uint8Array {
     else { w.bits(now[0], 32); w.bits(Math.max(0, now[1]), 32); }
     if (w.bool(!last || now[2] !== last[2] || now[3] !== last[3])) { w.bits(now[2] + 127, 8); w.bits(now[3] + 127, 8); }
     if (w.bool(!last || now[4] !== last[4] || now[5] !== last[5])) { yaw16.w(w, [now[4]], last && [last[4]], ZERO); yaw16.w(w, [now[5]], last && [last[5]], ZERO); }
-    if (w.bool(!last || now[6] !== last[6])) w.uint(now[6], 11);
+    if (w.bool(!last || now[6] !== last[6])) w.uint(now[6], 12);
     if (w.bool(!last || now[7] !== last[7])) w.uint(now[7], 3);
     const extra = Object.entries(f).filter(([key, v]) => !INPUT_KEYS.has(key) && typeof v === 'number');
     if (w.bool(extra.length > 0)) { w.bits(extra.length, 4); for (const [key, v] of extra) { w.string(key); f32[0] = v as number; w.bits(u32[0], 32); } }
@@ -588,7 +603,7 @@ export function decodeInput(data: Uint8Array): InputPacket {
     if (base) { seqNo += r.uint(1) + 1; view += r.int(4); } else { seqNo = r.bits(32); view = r.bits(32); }
     if (r.bool()) { mx = r.bits(8); my = r.bits(8); }
     if (r.bool()) { yaw = yaw16.r(r, base ? yaw : null, ZERO) as number[]; pitch = yaw16.r(r, base ? pitch : null, ZERO) as number[]; }
-    if (r.bool()) buttons = r.uint(11);
+    if (r.bool()) buttons = r.uint(12);
     if (r.bool()) slot = r.uint(3);
     if (mx > 254 || my > 254 || slot > 255 || seqNo > 0x1fffffff || view < 0 || buttons > 0x7fffffff) throw new RangeError('Input out of range');
     const frame: TimedInput = {
@@ -618,7 +633,7 @@ export const POS_SCALE = 64;
 const VEL_SCALE = 32;
 export const GONE = -1;
 const ANIM_BITS = bitsFor(ANIMS.length), UNIT_BITS = bitsFor(UNITS.length);
-const ONCE = new Set(['attackHigh', 'attackLow', 'thrust', 'shoot', 'reload', 'throw', 'stagger', 'knockdown', 'getUp', 'death']);
+const ONCE = new Set(['attackHigh', 'attackLow', 'thrust', 'shoot', 'reload', 'throw', 'stagger', 'knockdown', 'getUp', 'death', 'flinch', 'shove', 'grab']);
 const LOOPS = ANIMS.map((name) => !ONCE.has(name));
 const loops = (anim: number) => LOOPS[anim] ?? true;
 const phaseSteps = (anim: number) => (loops(anim) ? 64 : 63);

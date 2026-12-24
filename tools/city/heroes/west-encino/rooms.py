@@ -30,17 +30,17 @@ def classroom(box, k, front, number, rows=4, cols=3, words=None, circuit=None, d
     basket(mid, *F(-w / 2 + 0.4, 0.5), z); basket(mid, *F(-w / 2 + 0.75, 0.45), z, "paint#33507a@0.2")
     return F, w, d
 
-def office(box, k, wallside, seed, shelf=True, guests=2, on_=False, occupied=False):
+def office(box, k, wallside, seed, shelf=True, guests=2, on_=False, occupied=False, hang=None):
     """One person's room: desk under the window wall, books, cabinets, two chairs for visitors, something of their own."""
     x0, y0, x1, y1 = box; F, w, d = room(*box, wallside); z = LEVELS[k]; r = random.Random(seed); q = lambda u, v: F(u, v); m = at_(k)
     D = Frame(*F(w * 0.12 * (1 if seed % 2 else -1), 2.2), F.angle + (0 if seed % 3 else math.pi / 2)); desk(h, tag("desk"), D, 0, 0, z, k, seed=seed, on=on_, papers=2 + seed % 4)
     for i in range(guests): chair(m(*F(0, 3.6)), F, (i - 0.5) * 0.8 + r.uniform(-0.1, 0.1), 3.7 + r.uniform(-0.1, 0.2), z, r.uniform(-0.4, 0.4), pad="canvas#6b3b35@0.2")
     side = 1 if seed % 2 else -1; S = Frame(*F(side * w / 2, 0), F.angle - side * math.pi / 2)
     if shelf:
-        books(h, tag("shelf"), S, side * -(d - 2.2), 0, z, 1.9, 2.05, k, seed=seed + 3)
+        books(h, tag("shelf"), S, side * -(d - 2.2), 0, z, 1.9, 2.05, k, seed=seed + 3, full=0.6)
     cabinet(h, tag("cab"), Frame(*F(-side * w / 2, 0), F.angle + side * math.pi / 2), side * (d - 1.5), 0, z, k, 2, 1.0 + 0.35 * (seed % 2), ("paint#8b8a80@0.2", "paint#6d6455@0.2", "paint#4f5a5c@0.2")[seed % 3])
     plant(m(*F(side * -1.0, 0.7)), *F(-side * (w / 2 - 0.45), 0.6), z, 1.0 + 0.3 * (seed % 3), 0.17, seed) if seed % 3 != 1 else None
-    way = F.way(-side, 0); poster(m(*F(side * w / 4, 1.6)), Frame(*F(side * w / 2, 1.6), math.atan2(way[0], -way[1])), 0, 0, z, [("RIVERS", "OF TEXAS"), ("READ",), ("FIELD DAY",), ("HILL COUNTRY",), ("NIGHT SKY",)][seed % 5], [("COLORADO", "GUADALUPE", "BLANCO"), ("EVERY DAY",), ("OCTOBER 9",), ("WILDFLOWERS",), ("OBSERVATORY", "FRIDAYS")][seed % 5]) if not shelf or seed % 2 else cork(*F(side * w / 2, 1.3), z, (round(way[0]), round(way[1])), 1.0, 0.8, seed)
+    way = F.way(-side, 0); poster(m(*F(side * w / 4, hang or 1.6)), Frame(*F(side * w / 2, hang or 1.6), math.atan2(way[0], -way[1])), 0, 0, z, [("RIVERS", "OF TEXAS"), ("READ",), ("FIELD DAY",), ("HILL COUNTRY",), ("NIGHT SKY",)][seed % 5], [("COLORADO", "GUADALUPE", "BLANCO"), ("EVERY DAY",), ("OCTOBER 9",), ("WILDFLOWERS",), ("OBSERVATORY", "FRIDAYS")][seed % 5]) if not shelf or seed % 2 else cork(*F(side * w / 2, hang or 1.3), z, (round(way[0]), round(way[1])), 1.0, 0.8, seed)
     strip(kit, b, F, -0.6, 0.6, d * 0.32, CEILING(k), f"encino{k}", 800, 7, 0.0, seed % 2 == 0, 0.16); strip(kit, b, F, -0.6, 0.6, d * 0.72, CEILING(k), f"encino{k}", 800, 7, 0.0, False, 0.16)
 
 def notice(x, y, z, face, title, lines=()): poster(b.on(x + face[0] * 0.4, y + face[1] * 0.4, z), Frame(x, y, math.atan2(face[0], -face[1])), 0, 0, z, title, lines, low=1.26)
@@ -69,7 +69,7 @@ for x, y in (SA, SB): kit.light((x, y, U + 3.5), "#e8f0ff", 500, 8, "stairs"); k
 # ---- The lecture halls: thirteen rows that climb a storey, with a way out at the top on the second floor.
 def lecture(tag_, y0, y1, number, seed):
     F = Frame(0.08, (y0 + y1) / 2, -math.pi / 2); w = y1 - y0 - 0.16; a = w / 2  # u runs along the rows, v up the hall
-    mirror = 1 if tag_ == "A" else -1; CARPETS = "carpet#5b3135@0.25" if tag_ == "A" else "carpet#34454f@0.25"
+    mirror = 1 if tag_ == "A" else -1; CARPETS = "carpet#5b3135@0.25" if tag_ == "A" else "carpet#34454f@0.25"; RUNNER = "carpet#7d4f44@0.25" if tag_ == "A" else "carpet#6f8288@0.25"
     third = w / 3; rakers = []
     for i in range(3):  # walls under the upper rows, each under one row
         for r in range(8, ROWS):
@@ -83,8 +83,12 @@ def lecture(tag_, y0, y1, number, seed):
             p = kit.slab(f"tier{tag_}.{r}.{i}", *bx, z, deep, "concrete" if r < 8 else "slab", 0 if r < 8 else 1, CARPETS, None if r < 8 else "block#aaa392@0.3", kind="floor"); b.floors.append((*bx, z, p)); m = p.mesh((0, 0, 0), True)
             m.face([F(u0, v0, z - RISE), F(u1, v0, z - RISE), F(u1, v0, z), F(u0, v0, z)], "paint#6d6455@0.2", F.way(0, -1)); m.face([F(u0, v0 - 0.001, z - 0.035), F(u1, v0 - 0.001, z - 0.035), F(u1, v0 - 0.001, z), F(u0, v0 - 0.001, z)], "steel#a39c8c@0.2", F.way(0, -1))
         for u0, u1 in ((-a, -a + 1.15), (a - 1.15, a), (-0.6, 0.6)):  # half steps in the three aisles, with a small light in every other one
-            m = b.on(*F((u0 + u1) / 2, v0 - 0.2), z - RISE); F.box(m, (u0 + 0.06, v0 - 0.42, z - RISE), (u1 - 0.06, v0, z - RISE / 2), CARPETS, "z-")
-            if r % 2: F.box(m, ((u0 + u1) / 2 - 0.12, v0 - 0.426, z - RISE + 0.05), ((u0 + u1) / 2 + 0.12, v0 - 0.42, z - RISE + 0.09), "paint#ffdca0@0!0.6")
+            m = b.on(*F((u0 + u1) / 2, v0 - 0.2), z - RISE); F.box(m, (u0, v0 - 0.42, z - RISE), (u1, v0, z - RISE / 2), CARPETS, "z-")
+            # One runner up the whole aisle: over every tread and down every riser without a gap, a bronze edge on each step.
+            e, w0, w1 = 0.006, u0 + 0.13, u1 - 0.13; q = b.on(*F((u0 + u1) / 2, v0 + 0.3), z); half = z - RISE / 2; end = v1 - 0.42 if r < ROWS - 1 else v1
+            for g, v, z0, z1 in ((m, v0 - 0.42 - e, z - RISE + (e if r else 0), half + e), (q, v0 - e, half + e, z + e)): g.face([F(w0, v, z0), F(w1, v, z0), F(w1, v, z1), F(w0, v, z1)], RUNNER, F.way(0, -1)); F.box(g, (w0, v - 0.006, z1 - 0.022), (w1, v + 0.03, z1 + 0.003), "steel#8d7448@0.2", "x- x+ y+ z-")
+            for g, z_, va, vb in ((m, half + e, v0 - 0.42 - e, v0 - e), (q, z + e, v0 - e, end - e)): g.face([F(w0, va, z_), F(w1, va, z_), F(w1, vb, z_), F(w0, vb, z_)], RUNNER, (0, 0, 1))
+            if r % 2: F.box(m, ((u0 + u1) / 2 - 0.12, v0 - 0.436, z - RISE + 0.05), ((u0 + u1) / 2 + 0.12, v0 - 0.42, z - RISE + 0.09), "paint#ffdca0@0!0.6")
         for side in (-1, 1):
             lo, hi = (0.62, a - 1.17); c = side * (lo + hi) / 2; m = b.on(*F(c, v0 + 0.5), z)
             def counter(q, W, d, t):
@@ -146,7 +150,7 @@ bank("y-", -15.12, -8.9, -4.9, 0); bank("y-", -15.12, 1.0, 3.8, 0); bank("y+", 2
 bank("x+", 20.05, -9.8, -5.0, 0, colour="paint#3f4a45@0.2")
 bank("y-", -15.12, -21.6, -18.6, 1, colour="paint#3f4a45@0.2"); bank("y+", -12.08, 1.0, 7.0, 1, colour="paint#3f4a45@0.2", open_=((6, 0),)); bank("y+", -12.08, 9.0, 15.0, 1, colour="paint#3f4a45@0.2"); bank("y-", Y55 + 0.08, 1.0, 7.0, 1); bank("y-", Y55 + 0.08, 9.0, 15.0, 1)
 for k, side, at, a in ((0, "y+", 1.92, 7.2), (1, "y+", 1.92, 7.2), (2, "y+", 1.92, 7.2), (0, "y-", -15.12, 13.4), (1, "y+", 21.72, 6.7)): fountain(side, at, a, k)
-for i, (k, x, y, face, w) in enumerate(((0, 17.28, -10.4, (1, 0), 1.8), (0, 17.28, 9.0, (1, 0), 1.8), (0, 1.0, 21.72, (0, -1), 1.2), (1, -6.0, -15.12, (0, 1), 1.8), (1, 17.28, -5.0, (1, 0), 2.0), (1, 12.0, 21.72, (0, -1), 1.8), (2, -3.6, -15.12, (0, 1), 1.8), (2, 17.28, -9.4, (1, 0), 1.6), (2, 9.6, Y55 + 0.08, (0, 1), 2.2), (2, 6.0, -12.08, (0, -1), 2.2), (0, -14.0, 21.72, (0, -1), 1.0))): cork(x, y, LEVELS[k], face, w, 1.1, i + 3)
+for i, (k, x, y, face, w) in enumerate(((0, 17.28, -10.4, (1, 0), 1.8), (0, 17.28, 8.05, (1, 0), 1.8), (0, 1.9, 21.72, (0, -1), 1.2), (1, -7.0, -15.12, (0, 1), 1.8), (1, 17.28, -5.0, (1, 0), 2.0), (1, 12.0, 21.72, (0, -1), 1.8), (2, -3.6, -15.12, (0, 1), 1.8), (2, 17.28, -9.4, (1, 0), 1.6), (2, 9.6, Y55 + 0.08, (0, 1), 2.2), (2, 6.0, -12.08, (0, -1), 2.2), (0, -12.9, 21.72, (0, -1), 1.0))): cork(x, y, LEVELS[k], face, w, 1.1, i + 3)
 for k, side, at, a in ((0, "y+", -12.36, -9.0), (1, "x-", 17.5, 9.5), (1, "x-", 17.5, -1.9), (2, "y+", -12.36, 11.0), (2, "y-", 17.8, 5.2), (2, "x-", 17.5, 9.0)): bench(Frame(*((at + 0.1, a) if side[0] == "x" else (a, at)), 0.0 if side[0] == "y" else math.pi / 2), k)
 for t in (-115, -105, -75, -65):  # window seats in the round wall
     for k in (0, 1, 2):
@@ -171,7 +175,7 @@ for i, y in enumerate((-22.8, -20.4)): sofa(h, f"lob{i}", wall("x-", -25.13, y),
 vending(h, "vend0", wall("x-", -25.13, -18.1), 0, 0, z, 0, "snack"); vending(h, "vend1", wall("x-", -25.13, -17.0), 0, 0, z, 0, "drink"); round_table(Fr, m, -22.4, -21.4, z, 0.5, OAK, 0); plant(m, -24.4, -24.0, z, 1.7, 0.24, 3); plant(at_(0)(-12, -24), -12.3, -23.9, z, 1.5, 0.22, 4); clock(at_(0)(-12, -18.4), wall("x+", -11.69, -18.4), 0, 0, z)
 for x in (-22, -18.4, -14.8):
     for y in (-22.4, -18.4): strip(kit, b, Fr, x - 0.9, x + 0.9, y, CEILING(0), "encino0", 1200, 9, 0.0, x == -18.4 or y > -20, 0.16)
-office((-33.88, -24.32, -29.83, -15.28), 0, "y-", 4); sign("y-", -15.12, -31.3, 0, 100, "OFFICE")
+office((-33.88, -24.32, -29.83, -15.28), 0, "y-", 4, hang=3.05); sign("y-", -15.12, -31.3, 0, 100, "OFFICE")
 classroom((bay(9) + 0.08, N_, bay(7) - 0.08, -15.28), 0, "x-", 104, 4, 3, seed=1, down=True); classroom((bay(7) + 0.08, N_, bay(5) - 0.08, -15.28), 0, "x+", 105, 3, 3, seed=2); classroom((bay(5) + 0.08, N_, bay(3) - 0.08, -15.28), 0, "x-", 106, 4, 3, seed=3, down=True)
 for x, n in ((-9.4, 104), (-0.3, 105), (8.6, 106), (18.2, 108)): sign("y-", -15.12, x, 0, n, "TUTORING" if n == 108 else None)
 x0, x1 = bay(3) + 0.08, bay(1) - 0.08  # tutoring: round tables, computers along the wall, a wall of handouts
@@ -199,11 +203,39 @@ def oak(y0, y1, zz, tall):
     for a, l in ((math.pi * 0.5, 1.0), (math.pi * 0.84, 2.5), (math.pi * 0.15, 2.6), (math.pi * 0.66, 1.6), (math.pi * 0.33, 1.7)): limb(0.0, 0.62 if l > 1.2 else 0.2, a, l, 0.17 if l > 1.2 else 0.24, 3 if l > 1.2 else 1)
     m.text("ENCINO, THE LIVE OAK THAT WAS HERE BEFORE THE CAMPUS", put(0, -0.22), 0.075, "paint#4a3826@0.1", 0.004, right=F.way(1, 0), fit=5.6)
 oak(-9.3, -1.6, z + 1.0, 2.75)
+# The oak's growth rings run on from the court, under the glass and through the hall: bands of darker stone round the middle of the court.
+RINGS = ((15.95, 0.1, 0), (16.9, 0.34, 0), (18.2, 0.1, 1), (19.1, 0.12, 0), (20.5, 0.5, 0), (22.0, 0.1, 0), (22.8, 0.26, 0), (24.1, 0.1, 1), (25.0, 0.42, 0), (26.5, 0.12, 0), (27.6, 0.3, 0), (28.7, 0.1, 0))
+for rad, wide, bright in RINGS:
+    for t in range(-55, 55, 5):
+        piece = clip([polar(t, rad), polar(t, rad + wide), polar(t + 5, rad + wide), polar(t + 5, rad)], -13.5, -11.94, -0.1, 17.4)
+        if len(piece) > 2: x, y = (sum(c) / len(piece) for c in zip(*piece)); at_(0)(x, y).face([(*c, z + 0.004) for c in piece], "steel#a98a4c@0.2" if bright else "granite#8d7c66@0.15", (0, 0, 1))
+for x0_, y_ in ((-13.6, 17.4), (-11.6, -12.08)): m = at_(0)(-6.0, y_); Fr.box(m, (x0_, y_, z - 0.01), (-0.09, y_ + 0.14, z + 0.0045), "granite#8d7c66@0.15", "z- x- x+ y- y+")  # the rings end at a strip of the same stone
+for rad, year in ((18.72, "1950"), (24.62, "2000")): x, y = polar(5, rad); c_ = math.radians(5); at_(0)(x, y).text(year, (x, y, z + 0.005), 0.26, "steel#a98a4c@0.2", 0.002, right=(-math.sin(c_), math.cos(c_), 0), up=(-math.cos(c_), -math.sin(c_), 0), fit=0.8)
+# Mats inside the two glass doors.
+for t in (-10, 40):
+    ring_ = lambda r0, r1, w: [(polar(t, r_)[0] - math.sin(math.radians(t)) * o, polar(t, r_)[1] + math.cos(math.radians(t)) * o, 0) for r_, o in ((r0, -w), (r1, -w), (r1, w), (r0, w))]; m = at_(0)(*polar(t, R + 1.5))
+    for (r0, r1, w), dz, mat in (((R + 0.5, R + 2.6, 1.0), 0.008, MAROON), ((R + 0.58, R + 2.52, 0.92), 0.011, "carpet#3c3835@0.4")): m.face([(x, y, z + dz) for x, y, _ in ring_(r0, r1, w)], mat, (0, 0, 1))
+# Overhead, on all three storeys, ribs of oak run out from the same middle, and between every second pair hangs a bar of light.
+def ray(t, k, off=0.0):
+    """Where a line from the middle of the court enters and leaves the ceiling of the hall."""
+    c_, s_ = math.cos(math.radians(t)), math.sin(math.radians(t)); r0 = VOID * c_ + math.sqrt(R * R - (VOID * s_) ** 2) + 0.25; r1 = min((-0.14 - CX) / c_, (17.3 - CY) / s_ if s_ > 0.01 else 99, (-11.85 - CY) / s_ if s_ < -0.01 else 99); return r0 + off, r1 - off
+for k in range(3):
+    zz = (LEVELS[k + 1] if k < 2 else ROOF) - 0.3
+    for i, t in enumerate(range(-38, 43, 4)):
+        r0, r1 = ray(t, k); Q = Frame(*polar(t, (r0 + r1) / 2), math.radians(t)); l = (r1 - r0) / 2; Q.box(b.above(*Q(0, 0), LEVELS[k]), (-l, -0.05, zz - 0.17), (l, 0.05, zz), OAK, "z+")
+        if i % 2 or t > 38: continue
+        r0, r1 = ray(t + 2, k, 0.4); Q = Frame(*polar(t + 2, (r0 + r1) / 2), math.radians(t + 2)); l = (r1 - r0) / 2; m = b.above(*Q(0, 0), LEVELS[k]); Q.box(m, (-l, -0.07, zz - 0.13), (l, 0.07, zz - 0.06), BRONZE); Q.box(m, (-l + 0.03, -0.055, zz - 0.136), (l - 0.03, 0.055, zz - 0.13), "paint#ffe6bd@0!0.75", "z+")
+        for o in (-l * 0.7, l * 0.7): m.tube((*Q(o, 0), zz - 0.06), (*Q(o, 0), zz), 0.012, BRONZE, 3, caps=False)
+        if i % 4 == 0: kit.light((*Q(0, 0), zz - 0.4), "#ffdca8", 1300, 10, "gallery")
+# The long wall between the lifts and hall 102 is where the house pins up its news.
+at_(0)(-0.5, 11).text("WHAT IS ON", (-0.085, 11.0, z + 2.62), 0.26, MAROON, 0.02, right=(0, -1, 0), fit=2.4)
+cork(-0.08, 9.4, z, (-1, 0), 2.2, 1.15, 51); cork(-0.08, 12.6, z, (-1, 0), 2.2, 1.15, 52)
+for y, title, words in ((7.55, ("CLUB NIGHT",), ("EVERY TUESDAY", "ROOM 104")), (11.0, ("FINAL", "EXAMS"), ("DEC 8 TO 14", "GOOD LUCK")), (14.45, ("THE OAK", "WALK"), ("MEET IN THE COURT", "FRIDAY AT NOON"))): notice(-0.08, y, z, (-1, 0), title, words)
 for t in (-37, -27, 38): x, y = polar(t, R + 3.6); plant(at_(0)(x, y), x, y, z, 2.0, 0.34, t + 50)
 for i, (x, y, a) in enumerate(((-3.6, -4.4, 0.35), (-4.0, -7.6, -0.2), (-3.2, 9.4, 0.1), (-4.6, 12.2, 0.6))): round_table(Frame(0, 0, 0), at_(0)(x, y), x, y, z, 0.55, OAK, 4)
 for i, (x, y, a) in enumerate(((-9.4, -8.2, 2.5), (-7.4, -10.2, 2.3))): sofa(h, f"gal{i}", Frame(x, y, a), 0, 0, z, 0)
 for k in range(3):
-    for i, (x, y) in enumerate(((-3.0, -8.0), (-2.6, -1.0), (-2.6, 5.2), (-3.0, 12.6), (-9.0, -10.0), (-10.5, 16.4))):
+    for i, (x, y) in enumerate(((-9.0, -10.0), (-10.5, 16.4))):
         zz = LEVELS[k] + (4.0 if k < 2 else 4.0); m = b.above(x, y, LEVELS[k]); m.lathe([(0.2, 0.0), (0.2, 0.1)], (x, y, zz - 0.35), BRONZE, 12); m.tube((x, y, zz - 0.25), (x, y, zz), 0.012, BRONZE, 4, caps=False); m.face([(x + 0.18 * math.cos(-j * math.pi / 6), y + 0.18 * math.sin(-j * math.pi / 6), zz - 0.352) for j in range(12)], "paint#ffe6bd@0!0.7", (0, 0, -1)); kit.light((x, y, zz - 0.6), "#ffdca8", 1000, 9, "gallery")
 
 # The east rooms: the language lab, copies and mail, a classroom.
@@ -235,7 +267,7 @@ Fr.box(at_(0)(-0.1, 29), (-1.6, 27.6, z), (1.4, 30.6, z + 0.012), "carpet#3c3835
 classroom((2.23, 21.88, 11.09, S_), 0, "x-", 122, 4, 3, seed=7, down=True); classroom((11.25, 21.88, 20.1, S_), 0, "x+", 124, 3, 3, seed=8); sign("y+", 21.72, 4.6, 0, 122); sign("y+", 21.72, 14.7, 0, 124)
 
 # ---- Second floor.
-z = U; office((-33.88, -24.32, -29.83, -15.28), 1, "y-", 12); sign("y-", -15.12, -31.3, 1, 200)
+z = U; office((-33.88, -24.32, -29.83, -15.28), 1, "y-", 12, hang=3.05); sign("y-", -15.12, -31.3, 1, 200)
 def machines(box, k, front, n=3, per=4, seed=1, on_=()):
     """A room of computers in rows, back to back."""
     F, w, d = room(*box, front); z = LEVELS[k]; j = 0
@@ -255,7 +287,7 @@ machines((bay(4) + 0.08, N_, bay(2) - 0.08, -15.28), 1, "x-", 3, 4, 80, (5,)); s
 for x, n, w in ((-22.6, 202, None), (-13.4, 204, None), (-4.4, 206, None), (4.7, 208, None), (13.8, 210, "COMPUTERS"), (22.8, 212, "SEMINAR")): SAY(-15.12, x, 1, n, w)
 classroom((20.21, -11.92, E_, -2.28), 1, "y-", 230, 4, 2, seed=13); seminar((20.21, -2.12, E_, 7.52), 1, "y+", 5); classroom((20.21, 7.68, E_, Y55 - 0.08), 1, "y+", 232, 4, 2, seed=14)
 for y, n in ((-9.4, 230), (0.4, 231), (10.2, 232)): SAY(20.05, y, 1, n, side="x+")
-classroom((-11.3, 21.88, -2.44, S_), 1, "x+", 222, 4, 3, seed=16); classroom((-2.28, 21.88, 6.58, S_), 1, "x-", 224, 3, 3, seed=17); classroom((6.74, 21.88, 15.6, S_), 1, "x+", 226, 4, 3, seed=18, down=True); office((15.76, 21.88, 20.1, S_), 1, "y+", 21)
+classroom((-11.3, 21.88, -2.44, S_), 1, "x+", 222, 4, 3, seed=16); classroom((-2.28, 21.88, 6.58, S_), 1, "x-", 224, 3, 3, seed=17); classroom((6.74, 21.88, 15.6, S_), 1, "x+", 226, 4, 3, seed=18, down=True); office((15.76, 21.88, 20.1, S_), 1, "y+", 21, hang=2.6)
 for x, n in ((-8.7, 222), (0.4, 224), (9.5, 226), (18.7, 227)): SAY(21.72, x, 1, n, side="y+")
 for i in range(5): solid(h, f"study.t{i}", Frame(-19.0 + (i % 2) * 4.2 + (i // 4) * 2, 24.2 + (i // 2) * 2.6, 0.2 * (i % 3)), 0, 0, z, 1.6, 0.8, 0.74, 1, draw=lambda m, a, e, t: (m.box((-a / 2, -e / 2, t / 2 - 0.04), (a / 2, e / 2, t / 2), OAK), [m.box((x - 0.03, y - 0.03, -t / 2), (x + 0.03, y + 0.03, t / 2 - 0.04), DARKOAK, "z- z+") for x in (-a / 2 + 0.1, a / 2 - 0.1) for y in (-e / 2 + 0.1, e / 2 - 0.1)], m.box((-0.03, -0.03, t / 2), (0.03, 0.03, t / 2 + 0.32), BRONZE), m.box((-0.25, -0.08, t / 2 + 0.32), (0.25, 0.08, t / 2 + 0.4), "paint#3a5b3e@0.05"))); [chair(at_(1)(-19 + (i % 2) * 4.2, 24.2 + (i // 2) * 2.6), Frame(-19.0 + (i % 2) * 4.2 + (i // 4) * 2, 24.2 + (i // 2) * 2.6, 0.2 * (i % 3)), u, o * 0.75, z, 0 if o > 0 else math.pi) for u in (-0.4, 0.4) for o in (1, -1)]
 for i, y in enumerate((24.4, 28.2)): books(h, f"study.s{i}", wall("x+", -11.46, y), 0, 0, z, 2.8, 2.1, 1, seed=50 + i)
@@ -264,7 +296,7 @@ for i, (x, y, a) in enumerate(((-27.6, 14.2, 0.0), (-23.4, 14.0, 0.0), (-27.4, 2
 round_table(Fr, at_(1)(-25.4, 16.4), -25.4, 16.4, z, 0.6, OAK, 0); plant(at_(1)(-28.4, 12.9), -28.5, 13.0, z, 1.5, 0.22, 18)
 
 # ---- Third floor.
-z = T; office((-33.88, -24.32, -29.83, -15.28), 2, "y-", 22); SAY(-15.12, -31.3, 2, 300)
+z = T; office((-33.88, -24.32, -29.83, -15.28), 2, "y-", 22, hang=3.05); SAY(-15.12, -31.3, 2, 300)
 for j, i in enumerate((12, 11, 10, 9)): office((bay(i) + 0.08, N_, bay(i - 1) - 0.08, -15.28), 2, "y-", 25 + j, on_=j == 2)
 for x, n in ((-23.2, 310), (-19.0, 311), (-14.1, 312), (-9.9, 313), (-5.0, 314)): SAY(-15.12, x, 2, n)
 office((bay(8) + 0.08, N_, bay(7) - 0.08, -15.28), 2, "y-", 31)
@@ -286,7 +318,7 @@ for i in range(4):
 LIGHTS = [(4.4, -6.5), (8.6, -6.5), (12.8, -6.5), (4.4, 12.0), (8.6, 12.0), (12.8, 12.0)]
 for i, (x, y) in enumerate(LIGHTS): kit.light((x, y, T + 3.6), "#ffe6c4", 900, 9, "encino2")
 for tag_, at, n, w in (("A", -0.08, 301, "READING ROOM"), ("B", -0.08, 302, "GRADUATE DESKS")): y = {"A": -8.0, "B": 10.6}[tag_]; SAY(at, y, 2, n, w, "x+")
-office((20.21, -11.92, E_, -2.28), 2, "x+", 41); office((20.21, -2.12, E_, 7.52), 2, "x+", 42); [desk(h, f"share{i}", Frame(x, y, a), 0, 0, T, 2, seed=300 + i, papers=5) for i, (x, y, a) in enumerate(((22.6, 5.0, 0.0), (22.6, 1.4, math.pi), (25.6, 5.4, 0.0)))]; books(h, "share.b", wall("y-", -2.04, 23.6), 0, 0, T, 2.8, 2.1, 2, seed=310); books(h, "share.c", wall("y+", -2.28, 22.4), 0, 0, T, 2.4, 2.1, 2, seed=311); seminar((20.21, 7.68, E_, Y55 - 0.08), 2, "y+", 9)
+office((20.21, -11.92, E_, -2.28), 2, "x+", 41, hang=2.4); office((20.21, -2.12, E_, 7.52), 2, "x+", 42, hang=2.6); [desk(h, f"share{i}", Frame(x, y, a), 0, 0, T, 2, seed=300 + i, papers=5) for i, (x, y, a) in enumerate(((22.6, 5.0, 0.0), (22.6, 1.4, math.pi), (25.6, 5.4, 0.0)))]; books(h, "share.b", wall("y-", -2.04, 23.6), 0, 0, T, 2.8, 2.1, 2, seed=310); books(h, "share.c", wall("y+", -2.28, 22.4), 0, 0, T, 2.4, 2.1, 2, seed=311); seminar((20.21, 7.68, E_, Y55 - 0.08), 2, "y+", 9)
 for y, n in ((-9.4, 330), (0.4, 331), (10.2, 332)): SAY(20.05, y, 2, n, side="x+")
 for x0, x1, n in ((-11.38, -6.87, 340), (-6.87, -2.36, 341), (-2.36, 2.15, 342), (2.15, 6.66, 343)): office((x0 + 0.08, 21.88, x1 - 0.08, S_), 2, "y+", n - 300 + 3); SAY(21.72, x0 + (3.6 if n != 342 else 0.6), 2, n, side="y+")
 classroom((6.74, 21.88, 15.6, S_), 2, "x+", 344, 3, 3, seed=19); office((15.76, 21.88, 20.1, S_), 2, "y+", 60); SAY(21.72, 9.5, 2, 344, side="y+")

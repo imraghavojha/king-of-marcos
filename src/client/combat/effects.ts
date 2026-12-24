@@ -9,6 +9,8 @@ import { soldierPose } from '../characters/index.ts';
 import { Wounds } from './wounds.ts';
 import { Plumes } from './plumes.ts';
 import { Bursts } from './bursts.ts';
+import { Haze } from './haze.ts';
+import { Drops } from './drops.ts';
 import { HEAT, Particles, TILE } from './particles.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 
@@ -18,7 +20,7 @@ const festival=[0xff3159,0x59ffbf,0x549eff,0xffbb44,0xf75bff,0xfcf3cf];
 
 class Fire {
   pos: Vec3=[0,0,0];
-  lamp?:Lamp; seed=0; life=0; size=1; timer=0; step=0;
+  lamp?:Lamp; seed=0; life=0; size=1; timer=0; step=0; column=false; trail=false;
 }
 
 class Pulse {
@@ -38,6 +40,8 @@ export function eventSeed(x: number) { return (x%1 ? x*4294967296 : x)>>>0; }
 export class Effects {
   readonly plumes: Plumes;
   readonly bursts: Bursts;
+  readonly haze: Haze;
+  readonly drops: Drops;
   readonly particles: Particles;
   private readonly api;
   /** Every sheet is decoded and on the GPU. */
@@ -63,6 +67,9 @@ export class Effects {
     this.plumes=new Plumes(ctx);
     this.particles=new Particles(ctx);
     this.bursts=new Bursts(ctx);
+    this.haze=new Haze(ctx,this.particles);
+    this.drops=new Drops(ctx);
+    this.drops.landed=(at,speed)=>this.tell('magazine',at,Math.min(1,speed/5));
     this.ready=Promise.all([this.plumes.ready,this.particles.ready,this.bursts.ready]);
     this.debris=new Debris(ctx);
     this.debris.landed=(at,speed,weapon)=>this.tell('case',at,Math.min(1,speed/4),weapon);
@@ -85,7 +92,7 @@ export class Effects {
       s.life=s.age=s.intensity=s.power=0;
       if(s.shared)s.shared.candela=0;
     }
-    this.particles.reset();this.wounds.reset();this.debris.reset();this.plumes.reset();this.bursts.reset();
+    this.particles.reset();this.wounds.reset();this.debris.reset();this.plumes.reset();this.bursts.reset();this.haze.reset();this.drops.reset();
   }
 
   light(pos: Vec3, color: number, power: number, radius: number, life: number, muzzle=false) {
@@ -193,7 +200,7 @@ export class Effects {
       puff.vel.copy(dir).multiplyScalar(1.6+i*1.5+feel.flash*2).addScaledVector(side,r.signed()*(big?1.9:.7));
       puff.vel.y+=.3+r.next()*.4;
       puff.drag=4.6;puff.gravity=-.4;
-      if(confined){puff.life*=2.5;puff.wind=.027;puff.drag=5;puff.gravity=-.12;puff.growth*=1.4;}
+      if(confined){puff.life*=1.5;puff.wind=.027;puff.drag=5;puff.gravity=-.12;puff.growth*=1.2;}
     }
     if (w==='firework') this.spray(pos,up,0xff9a35,12,2,4);
     if (!this.low) fx.emit(HEAT,pos,0xffffff,.2+size*.3,.2+size*.24).vel.y=.27;
@@ -220,7 +227,7 @@ export class Effects {
     const skirt=fx.emit(TILE.skirt+(r.next()*2|0),ground.point,tint,.5,.34,(loose?.5:.34)*(.5+near));
     skirt.flat=true;skirt.pos.y+=.03;skirt.pos.addScaledVector(this.ahead,.5);skirt.growth=2.4*power;
     for(let i=0,n=this.low?2:loose?6:4;i<n;i++) {
-      const a=r.next()*6.283,puff=fx.emit(TILE.smoke,ground.point,tint,.2,.6+r.next()*.7,(inWet?.2:loose?.42:.26)*(.5+near));
+      const a=r.next()*6.283,puff=fx.emit(TILE.smoke,ground.point,tint,.2,.35+r.next()*.4,(inWet?.12:loose?.42:.26)*(.5+near));
       puff.pos.y+=.08;puff.vel.set(Math.cos(a)*3.4,.5+r.next()*.5,Math.sin(a)*3.4).addScaledVector(this.ahead,1.6).multiplyScalar(power*.8);
       puff.drag=4;puff.growth=.7+r.next()*.6;
     }
@@ -333,18 +340,21 @@ export class Effects {
       const chips=fx.emit(2,pos,0xb68c58,.21,.86,.64);
       chips.vel.fromArray(n).multiplyScalar(.86); chips.growth=.85;
     }
-    const p=fx.emit(seed%4,pos,color,.105,hard?.26:.79,hard?.26:.61);
+    // Rain has washed the dust out of everything. What a bullet throws up then is water.
+    const damp=this.damp();
+    if(damp>.4&&!wet&&!hard)this.spray(pos,n,0xb4c0c6,this.low?3:7,1.9);
+    const p=fx.emit(seed%4,pos,color,.105,hard?.2:.42,(hard?.26:.61)*(1-damp*.8));
     p.vel.fromArray(n).multiplyScalar(1.6);
     if(s==='plate'||s==='mail'){p.life=0;return;}
     p.vel.y+=wet?1.7:.52;
     p.drag=2.3;
     p.growth=scale*(s==='wood'?.56:.72);
     if(s==='drywall'||s==='stucco'||s==='wood'){
-      p.life=1.9;p.wind=.08;p.growth*=1.53;
-      const fan=fx.emit((seed+1)%4,pos,color,.15,1.36,.45);
+      p.life=.7;p.wind=.3;p.growth*=1.3;
+      const fan=fx.emit((seed+1)%4,pos,color,.15,.55,.45*(1-damp*.8));
       fan.vel.fromArray(n).multiplyScalar(2.7);
       fan.vel.x+=r.signed()*1.5;fan.vel.z+=r.signed()*1.5;
-      fan.drag=2.3;fan.growth=1.12;fan.wind=.11;
+      fan.drag=2.3;fan.growth=1;fan.wind=.3;
     }
   }
 
@@ -383,17 +393,12 @@ export class Effects {
     this.debris.burst(pos,impulse,surface,seed,wood?(this.low?23:46):glass?17:21,wood?.156:glass?.068:.123);
     const fx=this.particles,r=fx.random;
     r.seed=seed;
-    const count=glass?2:this.low?5:8;
-    const strength=Math.min(1,4/Math.max(4,this.vector.fromArray(pos).distanceTo(this.ctx.camera.position)));
-    for(let i=0;i<count;i++) {
-      const tint=i%3===0?TINT[surface]:glass?0xb1c2ca:wood?(i%2?0xb78958:0xd5bf98):
-        plaster?(i%2?0xbcb7ac:0xe1d8c8):surface==='brick'?(i%2?0xc28a65:0xc2ad98):(i%2?0x89887f:0xc3bbac);
-      const dust=fx.emit(i%4,pos,tint,.097+r.next()*.165,glass?.41:1.1+r.next()*1.16,
-        glass?.16:(.19+r.next()*.24)*(1-.27*strength),0,i===0?0:r.next()*.099);
-      dust.vel.fromArray(impulse).clampLength(0,7).multiplyScalar(.31);
-      dust.vel.x+=r.signed()*2.68;dust.vel.y+=r.signed()*1.25;dust.vel.z+=r.signed()*1.98;
-      dust.drag=1.95;dust.gravity=.46+r.next();dust.wind=.21;
-      dust.growth=glass?.44:1.28+r.next()*1.55;
+    if(glass)return;
+    const strength=1-this.damp()*.8,force=Math.min(7,Math.hypot(...impulse))||1;
+    for(let i=0,count=this.low?4:7;i<count;i++) {
+      const tint=i%3===0?TINT[surface]:wood?(i%2?0xb09a78:0xc4b698):plaster?(i%2?0xbcb7ac:0xd8d1c4):surface==='brick'?(i%2?0xb0836a:0xb8a593):(i%2?0x89887f:0xb8b1a3);
+      const k=.31*force/(Math.hypot(...impulse)||1);
+      this.haze.puff(pos,[impulse[0]*k+r.signed()*2.6,impulse[1]*k+.3+r.next()*1.1,impulse[2]*k+r.signed()*2.6],.3+r.next()*.4,.7+r.next()*.7,tint,.5*strength,1.2+r.next()*1.1,2.1);
     }
   }
 
@@ -436,7 +441,8 @@ export class Effects {
     const surface=floor?.surface??'concrete', wet=surface==='water';
     const soil=surface==='dirt'||surface==='mud'||surface==='grass'||surface==='foliage';
     // Fresh earth is far darker than what lies on top of it. Paving goes up as grey dust.
-    const earth=soil?0x37322c:wet?0xa9b6ba:surface==='asphalt'?0x625d56:surface==='brick'?0x7d5342:0x8d8578;
+    const damp=this.damp(),dry=1-damp*.85;
+    const earth=soil?(damp>.4?0x2a251f:0x37322c):wet?0xa9b6ba:surface==='asphalt'?0x625d56:surface==='brick'?0x7d5342:0x8d8578;
     const pale=soil?0x6a6055:wet?0xc3ced1:surface==='asphalt'?0x77726a:surface==='brick'?0x9a705a:0xaaa294;
     const low=this.low, off=this.vector.fromArray(pos).distanceTo(this.ctx.camera.position);
     const seed=eventSeed(e.seed);
@@ -464,22 +470,25 @@ export class Effects {
         drop.gravity=9.81;drop.drag=.5;drop.stretch=.05;drop.floor=base[1]+.03;
       }
       if(soil)this.bursts.spawn('earth',base,size*.55,earth,seed>>>3);
-      this.ignite(base,Math.max(.3,radius*(gas?.2:.24)),gas?26:15,seed);
+      this.ignite(base,Math.max(.3,radius*(gas?.2:.24)),gas?26:15,seed,false);
     } else {
       // Twice: a wide faint one, slower, is the soft dark cloud around the jets.
-      if(!low)this.bursts.spawn('earth',base,size*1.45,earth,seed^3,1,.5);
+      if(!low&&damp<.4)this.bursts.spawn('earth',base,size*1.4,earth,seed^3,1,.42,.07);
       this.bursts.spawn('earth',base,size,earth,seed);
     }
 
     // 3. The pressure runs over the ground ahead of everything: a thin ring, then dust torn off in its wake.
     const ring=fx.emit(TILE.wave,base,pale,.4,.3,stone?.25:.5);
     ring.pos.y+=.05;ring.growth=radius*6.4;ring.flat=true;
-    for(let i=0,n=low?10:26;i<n;i++) {
+    for(let i=0,n=Math.round((low?8:16)*(.35+.65*dry));i<n;i++) {
       const a=(i+r.next())*6.283/n,reach=radius*(5+r.next()*4)*(stone?.6:1);
-      const puff=fx.emit(TILE.smoke,base,pale,.35,.8+r.next()*1.3,.3+r.next()*.22);
-      puff.pos.x+=Math.cos(a)*radius*.3;puff.pos.z+=Math.sin(a)*radius*.3;puff.pos.y+=.15;
-      puff.vel.set(Math.cos(a)*reach,.5+r.next()*.9,Math.sin(a)*reach);
-      puff.drag=4.2;puff.growth=radius*(.35+r.next()*.4);puff.gravity=-.1;puff.wind=.5;
+      const puff=this.haze.puff([base[0]+Math.cos(a)*radius*.35,base[1]+.2,base[2]+Math.sin(a)*radius*.35],[Math.cos(a)*reach,.3+r.next()*.8,Math.sin(a)*reach],.5,.45+r.next()*.55,pale,.42*dry,radius*(.4+r.next()*.35),2.8);
+      puff.drag=4;
+    }
+    // On wet ground the water jumps instead: a crown, drops, and mud.
+    if(damp>.3||wet)for(let i=0,n=Math.round((low?8:22)*Math.max(damp,wet?1:0));i<n;i++) {
+      const a=r.next()*6.283,jet=fx.emit(i%3?TILE.drops+(i&1):TILE.spray+(i&3),base,i%4?0xaab6bc:earth,.25+r.next()*.35,.35+r.next()*.4,.7);
+      jet.vel.set(Math.cos(a)*(2+r.next()*5),3+r.next()*6,Math.sin(a)*(2+r.next()*5));jet.gravity=11;jet.drag=.8;jet.growth=.5+r.next()*.6;
     }
     if(surface==='grass'||surface==='foliage')for(let i=0,n=low?10:34;i<n;i++) {
       const a=r.next()*6.283,out=radius*(.6+r.next()*1.2),blade=fx.emit(TILE.flake,base,i%3?0x4d5528:0x786a3e,.07+r.next()*.09,1.3+r.next()*1.4,1);
@@ -497,8 +506,8 @@ export class Effects {
     const bold=Math.max(1,Math.min(2.6,off/17));
     if(!petrol)for(let i=0,n=low?10:34;i<n;i++) {
       // Sprays of grains. Half of them are the spike: straight up, ahead of everything.
-      const a=r.next()*6.283,spike=i%2===0,out=size*(spike?.22*r.next():.5+.9*r.next()),spray=fx.emit(TILE.grains+(r.next()*4|0),base,earth,size*(.10+.10*r.next()),1.4+r.next()*1.1,1,0,r.next()*.03);
-      spray.vel.set(Math.cos(a)*out,(spike?22+24*r.next():11+17*r.next())*Math.sqrt(size/8),Math.sin(a)*out);
+      const a=r.next()*6.283,spike=i%2===0,out=size*(spike?.22*r.next():.5+.9*r.next()),spray=fx.emit(TILE.grains+(r.next()*4|0),base,earth,size*(.10+.10*r.next())*Math.sqrt(bold),1.4+r.next()*1.1,1,0,r.next()*.03);
+      spray.vel.set(Math.cos(a)*out,(spike?28+34*r.next():13+20*r.next())*Math.sqrt(size/8),Math.sin(a)*out);
       spray.growth=size*(spike?.32:.6);spray.gravity=9.81;spray.drag=1.05;spray.spin=r.signed()*.8;spray.nearer=size*.24;
     }
     for(let i=0,n=low?16:petrol?22:70;i<n;i++) {
@@ -515,16 +524,11 @@ export class Effects {
       grain.gravity=9.81;grain.stretch=.014;grain.floor=base[1]+.02;
     }
 
-    // 5. What stays: it hangs, leans with the wind and thins for a long time.
-    const stays=low?2:petrol?5:4;
-    for(let i=0;i<stays;i++) {
-      const spread=radius*.45,cloud=this.plumes.spawn(base,size*(petrol?.95:.8)*(.75+r.next()*.5),(petrol?15:9)+r.next()*5,
-        petrol?0x40372f:i%2?pale:earth,petrol&&i===0?.12:0,seed+i,.75,9+i*2);
-      cloud.pos.x+=r.signed()*spread;cloud.pos.z+=r.signed()*spread;
-      cloud.body=petrol?.95:.42;
-      cloud.rise=petrol?1.7+r.next()*.7:.8+r.next()*.6;
-      cloud.pos.y+=petrol?size*(.1+.18*i):-size*.12;
-      cloud.age=-(petrol?.85:.55)-i*.16;
+    // 5. What stays, for a moment: torn, driven off by the wind, and open enough to see through when the next man comes out of it.
+    for(let i=0,n=Math.round((low?3:petrol?7:9)*(petrol?1:.3+.7*dry));i<n;i++) {
+      const a=r.next()*6.283,out=radius*(.2+r.next()*.5),high=size*(petrol?.35+.8*r.next():.12+.75*r.next());
+      const cloud=this.haze.puff([base[0]+Math.cos(a)*out,base[1]+high,base[2]+Math.sin(a)*out],[Math.cos(a)*1.6,petrol?2.2+r.next()*1.4:.7+r.next(),Math.sin(a)*1.6],size*(.3+r.next()*.2),(petrol?1.5:1)+r.next()*(petrol?1.1:.9),petrol?0x2b2520:i%2?pale:earth,(petrol?.6:.46)*(petrol?1:dry),size*(.45+r.next()*.4),1.7);
+      cloud.drag=.7;cloud.wind=1;cloud.age=-(petrol?.7:.35)-r.next()*.35;
     }
     if(!stone&&floor&&pos[1]-base[1]<radius)fx.mark(floor.point,floor.normal,13,0x160f09,radius*.62,.9,floor);
     // The blow in the chest: the picture jumps up once, before the shaking the camera adds by itself.
@@ -534,7 +538,11 @@ export class Effects {
   /** Set by the module: moves the picture up by so many radians, in this frame. */
   jolt?:(radians:number)=>void;
 
-  ignite(pos: Vec3, size: number, seconds: number, seed: number) {
+  /** 0 dry, 1 in heavy rain. */
+  private damp() { return Math.max(Number(this.api?.environment.rain.value??0),this.ctx.environment.wetness>.6?.6:0); }
+
+  /** `column`: sends up a tall black column, as a burning vehicle does. Left out, everything as large as a burning room does. */
+  ignite(pos: Vec3, size: number, seconds: number, seed: number, column?: boolean) {
     let f: Fire | undefined;
     for (const b of this.fires) {
       if (b.life>0 && (b.pos[0]-pos[0])**2+(b.pos[1]-pos[1])**2+(b.pos[2]-pos[2])**2<.36) { f=b; break; }
@@ -547,7 +555,7 @@ export class Effects {
       f.life=0;
     }
     f.pos[0]=pos[0]; f.pos[1]=pos[1]; f.pos[2]=pos[2];
-    f.size=size;
+    f.size=size;f.column=column??size>=2.5;f.trail=column===undefined;
     f.life=Math.max(f.life,seconds);
   }
 
@@ -557,7 +565,8 @@ export class Effects {
     if (snap && snap.tick!==this.tick) {
       this.tick=snap.tick;
       if (snap.fires) for (const f of snap.fires)
-        this.ignite(f.position,f.radius,f.ticks/30,this.tick);
+        // Puddles of burning petrol, however wide.
+        this.ignite(f.position,f.radius,f.ticks/30,this.tick,false);
       // Sample a bounded set of burning soldiers at 10 Hz. The sim owns ignition and spread.
       if (this.tick%3===0) {
         const army=snap.soldiers;
@@ -569,12 +578,12 @@ export class Effects {
           left--;
           r.seed=this.tick+army.id[i]*719;
           fx.emit(4+this.tick%2,this.position,0xffc470,1.3,.34,.88,2.5).vel.y=1.3;
-          const soot=fx.emit(army.id[i]%4,this.position,0x514a43,.6,1.5,.61);
+          const soot=fx.emit(army.id[i]%4,this.position,0x3a342e,.4,.8,.4);
           soot.vel.y=1.61; soot.growth=1.28;
         }
       }
       for (const v of snap.vehicles) if (v.health<=0 && v.kind!=='horse')
-        this.ignite(v.position,v.kind==='bus'?3:1.6,.6,v.id);
+        this.ignite(v.position,v.kind==='bus'?3:1.6,.6,v.id,true);
     }
     for (const s of this.lamps) {
       const t=s.age/Math.max(.001,s.life);
@@ -594,7 +603,7 @@ export class Effects {
       f.timer+=near?(this.low?.094:.057):.22;
       r.seed=f.seed+Math.imul(++f.step,133771);
       if (near) {
-        const fire=fx.emit(4+f.step%2,f.pos,0xffa557,1.44*size,.54,.79,1.17);
+        const fire=fx.emit(4+f.step%2,f.pos,0xffa557,1.44*size,.54,.79,size>=1.2?2.1:1.17);
         fire.pos.x+=r.signed()*size*.46;
         fire.pos.z+=r.signed()*size*.46;
         fire.pos.y+=size*.38;
@@ -606,18 +615,26 @@ export class Effects {
       }
       if(f.lamp){
         f.lamp.position.fromArray(f.pos);f.lamp.position.y+=.72*size;
-        f.lamp.radius=4+size*3.3;
-        f.lamp.candela=near?520*size*size:0;
+        // From 1.2 m on the renderer makes one large breathing light with a shadow of it. See render/fires.ts.
+        f.lamp.radius=4+size*3.3;f.lamp.fire=size;
+        f.lamp.candela=near||size>=1.2?520*size*size:0;
       }
       if (!near || f.step%3===0) {
-        const tall=size>=1.25;
+        // Only a burning vehicle sends up a column. A puddle of petrol makes a little dark smoke that the wind takes.
+        const tall=f.column;
         if (tall && f.step%(near?12:3)===0) {
           const lob=this.plumes.spawn(f.pos,size*(3.2+r.next()),13,0x4c4742,.08,f.step+Math.floor(r.next()*4),.97,7);
           lob.rise=2.5+size*.82;
           lob.pos.y+=size*.47;
           lob.pos.x+=size*r.signed()*.42;
         }
-        const p=fx.emit(f.step%4,f.pos,tall?0x514d48:0x827970,size*2,tall?14:5,.49);
+        if(!tall) {
+          if(near&&f.step%6===0)this.haze.puff([f.pos[0]+r.signed()*size*.3,f.pos[1]+size*.9,f.pos[2]+r.signed()*size*.3],[r.signed()*.4,2.1+r.next(),r.signed()*.4],.45+size*.25,1.1+r.next()*.7,0x2f2a26,.34,.7+size*.5,2).drag=.5;
+          // The trail of a camp fire, seen from far.
+          else if(!near&&f.trail) { const p=fx.emit(f.step%4,f.pos,0x4a443e,size,6,.36);p.pos.y+=size;p.vel.set(r.signed()*.3,2+size*.5,r.signed()*.3);p.growth=size*3;p.wind=.8;p.drag=.06; }
+          continue;
+        }
+        const p=fx.emit(f.step%4,f.pos,0x514d48,size*2,14,.49);
         p.pos.y+=size*1.7;
         p.vel.set(r.signed()*.41,2.5+size*.82,r.signed()*.42);
         p.growth=size*(tall?7:4); p.wind=tall?.76:.85; p.drag=.055;
@@ -627,6 +644,8 @@ export class Effects {
     this.wounds.update(dt);
     this.plumes.update(dt);
     this.bursts.update(dt);
+    this.haze.update(dt);
+    this.drops.update(dt);
     fx.update(dt,ctx);
     this.debris.update(dt);
   }

@@ -43,10 +43,67 @@ export function crowdings(n: number) {
     narrow: new Uint8Array(n),
     /** His part in a squad: 1 keeps the player busy, 2 and 3 go round him. */
     part: new Uint8Array(n),
+    /** Ordered to keep four metres from the next man: his number among them, from 1. */
+    apart: new Uint8Array(n),
+    /** His place in a line of the household. See manner.ts. */
+    postX: new Float32Array(n),
+    postZ: new Float32Array(n),
+    /** On a fixed way: how far beside his line he goes, and by how much he stands off it right now. See lanes.ts. */
+    lane: new Float32Array(n),
+    /** And how far behind his place, where there is no room beside it. */
+    lag: new Float32Array(n),
+    /** How a horse stood after the last tick, horse.ts. 0: not yet. */
+    rein: new Float32Array(n),
+    reinX: new Float32Array(n),
+    reinZ: new Float32Array(n),
+    /** Radians a tick it is bending, and for how many ticks it still backs up. */
+    bend: new Float32Array(n),
+    backs: new Uint8Array(n),
+    /** Ticks in which there was no room for the whole of it. */
+    pinned: new Uint8Array(n),
+    /** The last place where it stood free, and ticks in which it does not squeeze through again. */
+    freeX: new Float32Array(n),
+    freeZ: new Float32Array(n),
+    tight: new Uint16Array(n),
+    laneX: new Float32Array(n),
+    laneZ: new Float32Array(n),
+    /** Where he last got anywhere on foot, and when. See balk() in recovery.ts. */
+    treadX: new Float32Array(n),
+    treadZ: new Float32Array(n),
+    treadAt: new Uint32Array(n),
+    /** How often he has given up trying within two metres of this place. */
+    balked: new Uint8Array(n),
+    balkX: new Float32Array(n),
+    balkZ: new Float32Array(n),
+    /** Until this tick he keeps back from a player who is above or below him and out of reach. */
+    aloof: new Uint32Array(n),
+    under: new Uint8Array(n),
+    /** Wounds that last, and whether he has given up. Bits in body.ts. */
+    maimed: new Uint8Array(n),
+    kneeUntil: new Uint32Array(n),
+    /** Ticks he has run after somebody, and until when he is out of breath. See chase.ts. */
+    breath: new Uint8Array(n),
+    blown: new Uint32Array(n),
+    /** Until this tick his ears ring: he ducks where he is, hears no order and strikes nobody. */
+    deaf: new Uint32Array(n),
+    /** Until this tick a commander does not let himself be stabbed again. */
+    onGuard: new Uint32Array(n),
+    /** What he wears, two bits for each part. See armour.ts. */
+    armour: new Uint8Array(n),
+    /** Ticks for which he points at a roof (`signals`) or looks where somebody points, and until when he does not begin again. */
+    pointing: new Uint8Array(n),
+    signals: new Uint8Array(n),
+    quiet: new Uint32Array(n),
+    /** Ordered to watch roofs and windows. */
+    skyward: new Uint8Array(n),
+    /** Id of the band whose plan he follows. 0 when in none. See bands.ts. */
+    band: new Uint16Array(n),
     /** In a herd: the next point of its way, from 1. 0 when in none. */
     herd: new Uint8Array(n),
     /** Ticks for which he holds on to something, because the floor has tipped. */
     cling: new Uint8Array(n),
+    /** 1: he has lost his footing on a floor that tips, and is not on his feet again yet. */
+    slid: new Uint8Array(n),
     /** What he is about to throw at somebody he cannot reach. */
     hurl: new Uint8Array(n),
     /** What stands between him and the player. 1 at eye level, 2 at the knee, 8 once he has looked. */

@@ -1,11 +1,11 @@
-// What falls when something is shot away? GAME_ROOT=/tmp/stage node --experimental-strip-types tools/city/heroes/landmark-supple/falls.ts [name pattern ...]
+// What falls when something is shot away? GAME_ROOT=/tmp/stage node --experimental-strip-types tools/city/heroes/landmark-supple/falls.ts [name pattern ...] (SLUG=quad-evans for another building)
 // Without a pattern it takes every wall, partition and column of the staged building away by itself and lists the worst, then whole rows of columns.
 import { readFileSync } from 'node:fs';
 import type { CityIndex } from '../../../../src/shared/city.ts';
 import { Structure, heroId, loadCityTile } from '../../../../src/shared/city-load.ts';
 
-const root = `${process.env.GAME_ROOT ?? '/tmp/stage'}/assets/built/city/buildings/`, names = JSON.parse(readFileSync('/tmp/landmark-supple-panels.json', 'utf8')) as string[];
-const index = JSON.parse(readFileSync(`${root}index.json`, 'utf8')) as CityIndex, id = heroId(index, 'landmark-supple'), raw = readFileSync(`${root}tiles/${index.buildings[id].tile}.bin`);
+const slug = process.env.SLUG ?? 'landmark-supple', root = `${process.env.GAME_ROOT ?? '/tmp/stage'}/assets/built/city/buildings/`, names = JSON.parse(readFileSync(`/tmp/${slug}-panels.json`, 'utf8')) as string[];
+const index = JSON.parse(readFileSync(`${root}index.json`, 'utf8')) as CityIndex, id = heroId(index, slug), raw = readFileSync(`${root}tiles/${index.buildings[id].tile}.bin`);
 const building = loadCityTile(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength)).buildings.find((b) => b.id === id)!;
 if (building.panels.length !== names.length) throw new Error(`${building.panels.length} panels staged, ${names.length} names: stage again`);
 const drop = (ids: number[]) => new Structure(building).remove(ids).filter((i) => !['window', 'door'].includes(building.panels[i].kind)), show = (l: number[]) => l.slice(0, 7).map((i) => names[i]).join(' '), match = (r: RegExp) => names.flatMap((n, i) => (r.test(n) ? [i] : []));

@@ -3,7 +3,7 @@ import { seq, sides, between, PI, sin, cos, hypot, atan2, min, max, abs, ceil, t
 import { tan, band, stoneBase, cream, trim, khaki, wallPaint, white } from './build-kit.mjs';
 import { rear } from './rear.mjs';
 import { NAMES } from '../../../../content/names.ts';
-const dark = 'paint#24292d', pale = 'ashlar#e3d3b4', brown = 'brickRed#59382f', shade = 'brickTan#ad8c63';
+const dark = 'paint#24292d', pale = 'ashlar#e3d3b4', brown = 'brickRed#59382f', shade = 'brickTan#ab9474';
 
 /** Round arch with ring and reveal, on the outdoor face of a panel. z is the springing line, in foot space. */
 function arch(f, x, z, r, y, width, depth, m) {

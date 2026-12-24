@@ -10,6 +10,7 @@ import type { supplies } from './supplies.ts';
 import type { arena } from './arena.ts';
 import type { river } from './river.ts';
 import type { workshops } from './workshops.ts';
+import type { ThingName } from './things/index.ts';
 
 export type Model =
   | keyof typeof models
@@ -21,6 +22,7 @@ export type Model =
   | keyof typeof arena
   | keyof typeof river
   | keyof typeof workshops
+  | ThingName
   | 'ladder'
   | 'actor'
   | 'light'
@@ -54,6 +56,9 @@ export interface Note {
   cd?: number;
   color?: number;
   radius?: number;
+  /** A light that shines one way only: where to, and half its opening in radians. */
+  dir?: Vec3;
+  angle?: number;
   /** Seen from this many metres away instead of the usual 76. */
   far?: number;
 }
@@ -162,6 +167,8 @@ export class Timeline {
       } else add(t.actions, at);
     }
     add(o?.phases?.find((p) => p.id === s.bossPhase)?.enter, tick);
+    // What the simulation remembers counts for more than what this screen happened to see.
+    for (const { id, at } of s.told ?? []) this.cues.set(id, at);
     return new Frame(m, s, this.cues, id, elapsed);
   }
 }

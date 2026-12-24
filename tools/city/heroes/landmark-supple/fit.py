@@ -45,7 +45,7 @@ def covered(m, x, y, z, turn=0.0):
     q.face([(*p, 0.38) for p in hi], C_, (0, 0, 1))
 def clutter(m, x0, x1, y, z, n, kinds=(bottle, flask, tubes, papers, carton)):
     for i in range(n):
-        if rnd.random() < 0.8: pick(*kinds)(m, x0 + (x1 - x0) * (i + 0.5 + rnd.uniform(-0.25, 0.25)) / n, y + rnd.uniform(-0.08, 0.08), z)
+        if rnd.random() < 0.68: pick(*kinds)(m, x0 + (x1 - x0) * (i + 0.5 + rnd.uniform(-0.25, 0.25)) / n, y + rnd.uniform(-0.08, 0.08), z)
 def gastap(m, x, y, z): m.tube((x, y, z), (x, y, z + 0.13), 0.014, BRASS, 3, caps=False); m.beam((x - 0.08, y, z + 0.12), (x + 0.08, y, z + 0.12), 0.022, 0.022, BRASS, caps=False) 
 def tapsink(m, x, y, z, w=0.4, d=0.36): m.box((x - w / 2, y - d / 2, z + 0.001), (x + w / 2, y + d / 2, z + 0.004), "steel#6a6e70@0.15", "z- x- x+ y- y+"); m.tube((x, y + d / 2 + 0.04, z), (x, y + d / 2 + 0.04, z + 0.3), 0.013, CHROME, 3, caps=False); m.beam((x, y + d / 2 + 0.05, z + 0.3), (x, y - 0.03, z + 0.26), 0.022, 0.022, CHROME, caps=False)
 
@@ -87,14 +87,14 @@ def shield(m, x, z, size=0.5, horns=3):
         q.face([(o * r * 0.5, hd[1], hd[2] + r * 0.3), (o * r * 1.4, hd[1] - r * 0.2, hd[2] + r * 0.8), (o * r * 0.6, hd[1], hd[2] + r * 0.7)], C_, (0, 1, 0)); a_ = (o * r * 0.3, hd[1], hd[2] + r * 0.6)
         for i in range(horns): e_ = (a_[0] + o * r * (1.0 if i < 2 else 0.1), a_[1] + r * 0.2, a_[2] + r * 0.9); q.beam(a_, e_, 0.035, 0.035, BONE, caps=False); q.beam(e_, (e_[0], e_[1] + r * 0.3, e_[2] + r * 0.7), 0.025, 0.025, BONE, caps=False); a_ = e_
 def skull(m, x, y, z, l=0.3, turn=0.0, horns=0.0):
-    q = In(m, lab.Frame(x, y, turn), z); q.tube((0, -0.4 * l, 0.22 * l), (0, 0.05 * l, 0.24 * l), 0.16 * l, BONE, 5, 0.21 * l, caps=False); q.tube((0, 0.05 * l, 0.24 * l), (0, 0.6 * l, 0.12 * l), 0.2 * l, BONE, 5, 0.09 * l)
+    q = In(m, lab.Frame(x, y, turn), z); q.tube((0, -0.4 * l, 0.22 * l), (0, 0.05 * l, 0.24 * l), 0.16 * l, BONE, 4, 0.21 * l, caps=False); q.tube((0, 0.05 * l, 0.24 * l), (0, 0.6 * l, 0.12 * l), 0.2 * l, BONE, 4, 0.09 * l, caps=False)
     for o in (-1, 1):
         q.beam((o * 0.15 * l, -0.05 * l, 0.06 * l), (o * 0.05 * l, 0.56 * l, 0.03 * l), 0.03 * l, 0.07 * l, BONE, caps=False); q.box((o * 0.19 * l - 0.01, 0.06 * l, 0.22 * l), (o * 0.19 * l + 0.01, 0.16 * l, 0.32 * l), "paint#2a2118@0.2", "z- z+ y- y+")
         if horns: q.tube((o * 0.14 * l, -0.2 * l, 0.36 * l), (o * (0.3 + horns) * l, -0.25 * l, 0.5 * l), 0.07 * l, "paint#5b4a36@0.3", 4, 0.05 * l, caps=False); q.tube((o * (0.3 + horns) * l, -0.25 * l, 0.5 * l), (o * (0.45 + horns) * l, -0.15 * l, 0.95 * l), 0.05 * l, "paint#5b4a36@0.3", 4, 0.005, caps=False)
 def fish(m, x, y, z, l=0.4, mat="paint#8a9490@0.2", fin="paint#5d6b66@0.2", way=1):
     """A mounted fish seen from the side, a little round."""
     for o in (1, -1): m.face([(x - way * l * 0.38, y, z), (x - way * l * 0.1, y + 0.05 * l * o, z + l * 0.13), (x + way * l * 0.3, y + 0.05 * l * o, z + l * 0.1), (x + way * l * 0.5, y, z), (x + way * l * 0.3, y + 0.05 * l * o, z - l * 0.1), (x - way * l * 0.1, y + 0.05 * l * o, z - l * 0.12)], mat, (0, o, 0)); m.face([(x - way * l * 0.36, y, z), (x - way * l * 0.56, y, z + l * 0.15), (x - way * l * 0.56, y, z - l * 0.15)], fin, (0, o, 0)); m.face([(x - way * l * 0.12, y, z + l * 0.12), (x + way * l * 0.1, y, z + l * 0.24), (x + way * l * 0.22, y, z + l * 0.1)], fin, (0, o, 0))
-def shell_(m, x, y, z, r=0.08): m.lathe([(r, 0), (r * 0.7, r * 0.6), (0, r * 1.5)], (x, y, z), pick("paint#d8c6a6@0.2", "paint#b99a7c@0.2", "paint#e2d8c8@0.2"), 6)
+def shell_(m, x, y, z, r=0.08): m.lathe([(r, 0), (r * 0.7, r * 0.6), (0, r * 1.5)], (x, y, z), pick("paint#d8c6a6@0.2", "paint#b99a7c@0.2", "paint#e2d8c8@0.2"), 5)
 def rock(m, x, y, z, r=0.1): C_ = pick("concrete#a99f8c@0.3", "concrete#7c7a78@0.3", "concrete#8f6f5a@0.3", "concrete#bdb8a4@0.3"); m.lathe([(r * 1.05, 0), (r * 0.8, r * 0.7), (0, r)], (x, y, z), C_, 5)
 
 
@@ -134,7 +134,7 @@ def fridge(G, k, w=0.8, cold=False):
 def cupboard(G, k, w=1.0, high=2.0, kind="doors", mat=None):
     """Tall steel or oak storage: `doors`, `drawers` with label cards (one pulled out), or `books`."""
     mat = mat or ("paint#5f7a78@0.3", OAK, "paint#a9b29c@0.2", "paint#8f9692@0.2")[k]; m = solid(G_(G, 0, 0.26), "cabinet", w, 0.48, high, k); m = In(m, lab.Frame(0, -0.24, 0), 0); H = w / 2; m.box((-H, 0, 0), (H, 0.46, high), mat, "z- y-")
-    if kind == "doors": m.upright([(-0.005, 0.06), (0.005, 0.06), (0.005, high - 0.06), (-0.005, high - 0.06)], 0.462, IRON); [m.box((o * 0.06 - 0.012, 0.46, 0.95), (o * 0.06 + 0.012, 0.49, 1.12), CHROME, "y-") for o in (-1, 1)]; [m.upright([(o * H * 0.5 - 0.1, high - 0.25 + i * 0.05), (o * H * 0.5 + 0.1, high - 0.25 + i * 0.05), (o * H * 0.5 + 0.1, high - 0.235 + i * 0.05), (o * H * 0.5 - 0.1, high - 0.235 + i * 0.05)], 0.462, IRON) for o in (-1, 1) for i in range(3)]
+    if kind == "doors": m.upright([(-0.005, 0.06), (0.005, 0.06), (0.005, high - 0.06), (-0.005, high - 0.06)], 0.462, IRON); [m.box((o * 0.06 - 0.012, 0.46, 0.95), (o * 0.06 + 0.012, 0.49, 1.12), CHROME, "y-") for o in (-1, 1)]; [m.upright([(o * H * 0.5 - 0.1, high - 0.25 + i * 0.05), (o * H * 0.5 + 0.1, high - 0.25 + i * 0.05), (o * H * 0.5 + 0.1, high - 0.235 + i * 0.05), (o * H * 0.5 - 0.1, high - 0.235 + i * 0.05)], 0.462, IRON) for o in (-1, 1) for i in range(2)]
     elif kind == "drawers":
         n = int(high / 0.24)
         for i in range(n): z = 0.06 + i * (high - 0.08) / n; m.upright([(-H + 0.02, z), (H - 0.02, z), (H - 0.02, z + 0.008), (-H + 0.02, z + 0.008)], 0.462, "paint#2a2622@0.2"); m.upright([(-0.06, z + 0.05), (0.06, z + 0.05), (0.06, z + 0.11), (-0.06, z + 0.11)], 0.464, "paint#ece6d2@0.1")
@@ -146,13 +146,13 @@ def cupboard(G, k, w=1.0, high=2.0, kind="doors", mat=None):
     if rnd.random() < 0.6: (carton if kind != "books" else papers)(m, rnd.uniform(-H + 0.3, H - 0.3), 0.24, high)
 def rack(G, k, w=1.9, load="cartons", d=0.55, high=2.1, set_=None, light=None):
     """Open steel shelves. `load`: cartons, jars, cages, tanks, plants, bones, glass, boots."""
-    m = solid(G_(G, 0, d / 2 + 0.03), "rack", w, d, high, k, "metalSheet", set_=set_); m = In(m, lab.Frame(0, -d / 2, 0), 0); H = w / 2; rows = {"cages": 5}.get(load, 4); step = (high - 0.12) / rows
+    m = solid(G_(G, 0, d / 2 + 0.03), "rack", w, d, high, k, "metalSheet", set_=set_); m = In(m, lab.Frame(0, -d / 2, 0), 0); H = w / 2; rows = 4; step = (high - 0.12) / rows
     for x in (-H + 0.02, H - 0.02): [m.box((x - 0.02, y - 0.02, 0), (x + 0.02, y + 0.02, high), CHROME, "z- z+ y-" if y > 0.1 else "z- z+ y+") for y in (0.02, d - 0.02)]
     for r in range(rows):
         z = 0.12 + r * step; m.box((-H, 0, z), (H, d, z + 0.03), CHROME if load != "bones" else PINE, "y- x- x+" if load != "plants" else "y- x- x+"); z += 0.03
         if load == "cartons":
             x = -H + 0.24
-            while x < H - 0.15: carton(m, x, d / 2, z, "z- y-") if rnd.random() < 0.8 else None; x += 0.52
+            while x < H - 0.15: carton(m, x, d / 2, z, "z- y-") if rnd.random() < 0.75 else None; x += 0.56
         elif load == "jars": [jar(m, -H + 0.16 + i * 0.26, d - 0.14 - (i % 2) * 0.05, z, rnd.choice((0.08, 0.09, 0.105)), rnd.uniform(0.22, 0.38), i * 3 + r * 5, (i + r) % 3 > 0) for i in range(int((w - 0.15) / 0.26)) if rnd.random() < 0.9]
         elif load == "cages":
             for i in range(int(w / 0.36)): x = -H + 0.2 + i * 0.36; m.box((x - 0.15, 0.06, z), (x + 0.15, d - 0.02, z + 0.2), "paint#c9cfc4@0.1", "z- y- z+ x- x+"); m.box((x - 0.16, 0.05, z + 0.2), (x + 0.16, d - 0.01, z + 0.25), "paint#3b6f94@0.15" if (i + r) % 5 else "paint#a3292b@0.15", "z- y- x- x+"); m.upright([(x - 0.14, z), (x + 0.14, z), (x + 0.14, z + 0.06), (x - 0.14, z + 0.06)], d - 0.017, "canvas#c2a568@0.2"); m.upright([(x - 0.05, z + 0.1), (x + 0.05, z + 0.1), (x + 0.05, z + 0.17), (x - 0.05, z + 0.17)], d - 0.016, "paint#ece6d2@0.1")
@@ -187,7 +187,7 @@ def case(G, k, w=1.8, show="jars", high=2.15):
     if show == "tall": bird(m, 0, 0.2, z0, 0.62, math.pi / 2, ("paint#7d8c98@0.2", "paint#d9d6cc@0.2"), 0.55, 0.3)
 def lockers(G, k, w=1.6):
     m = solid(G_(G, 0, 0.25), "locker", w, 0.44, 1.85, k, "metalSheet"); H = w / 2; m = In(m, lab.Frame(0, -0.22, 0), 0); m.box((-H, 0, 0), (H, 0.42, 1.85), "paint#3f6a70@0.3", "z- y-"); n = round(w / 0.4)
-    for i in range(n): x = -H + w * i / n; m.upright([(x - 0.006, 0.05), (x + 0.006, 0.05), (x + 0.006, 1.8), (x - 0.006, 1.8)], 0.422, IRON) if i else None; [m.upright([(x + 0.08, 1.6 + j * 0.05), (x + 0.32, 1.6 + j * 0.05), (x + 0.32, 1.615 + j * 0.05), (x + 0.08, 1.615 + j * 0.05)], 0.422, IRON) for j in range(3)]; m.box((x + 0.31, 0.42, 0.95), (x + 0.34, 0.44, 1.05), CHROME, "y-")
+    for i in range(n): x = -H + w * i / n; m.upright([(x - 0.006, 0.05), (x + 0.006, 0.05), (x + 0.006, 1.8), (x - 0.006, 1.8)], 0.422, IRON) if i else None; [m.upright([(x + 0.08, 1.6 + j * 0.05), (x + 0.32, 1.6 + j * 0.05), (x + 0.32, 1.615 + j * 0.05), (x + 0.08, 1.615 + j * 0.05)], 0.422, IRON) for j in range(2)]; m.box((x + 0.31, 0.42, 0.95), (x + 0.34, 0.44, 1.05), CHROME, "y-")
 def settle(G, k, w=1.8):
     """A bench along a corridor."""
     m = solid(G_(G, 0, 0.27), "bench", w, 0.42, 0.46, k); H = w / 2; [m.box((-H, y - 0.06, 0.41), (H, y + 0.06, 0.46), OAK) for y in (-0.14, 0, 0.14)]; [m.box((x - 0.04, -0.2, 0), (x + 0.04, 0.2, 0.41), IRON, "z- z+") for x in (-H + 0.25, H - 0.25)]
@@ -249,7 +249,7 @@ def island(G, k, w, top="scopes", d=1.3, stools=True, sink=True, set_=None, gas=
         q = loose(G, k, 0.0)
         for o in (1, -1):
             for i in range(max(1, int((w - 0.4) / 0.9))):
-                if rnd.random() < 0.5: stool(q, -H + 0.5 + i * 0.95 + rnd.uniform(-0.12, 0.12), o * (D + 0.3 + rnd.uniform(-0.05, 0.12)))
+                if rnd.random() < 0.4: stool(q, -H + 0.5 + i * 0.95 + rnd.uniform(-0.12, 0.12), o * (D + 0.3 + rnd.uniform(-0.05, 0.12)))
 def rolling(G, k, n, w=0.95, deep=2.6, high=2.35, gap_at=2, gap=1.15):
     """Herbarium cabinets on rails, pushed together but for one aisle. x is the way they roll. Each is a panel of its own."""
     q = loose(G, k, 0.0); total = n * w + gap; x0 = -total / 2

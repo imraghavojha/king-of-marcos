@@ -2,6 +2,8 @@ import * as THREE from 'three/webgpu';
 import type { AssetStore } from '../../core/context.ts';
 import { releasePixels } from '../../world/texture-array.ts';
 import type { CharacterId } from '../../../shared/types.ts';
+import { gait } from '../../../shared/gait.ts';
+import type { MovesFile } from '../motion/moves.ts';
 
 // Bone order: the army's 40 shared bones, then ours. See tools/characters/army/SKELETON.md and tools/characters/players/base.py.
 export const B = {
@@ -11,15 +13,20 @@ export const B = {
   indexAL: 40, indexBL: 41, thumb2L: 42, indexAR: 43, indexBR: 44, thumb2R: 45, twistL: 46, twistR: 47, pack: 48, hood: 49, holster: 50, tail: 51, rootarmL: 63, rootarmR: 75, skirtF: 32, skirtB: 33, skirtL: 34, skirtR: 35,
 } as const;
 export const BONES = 76, STORED = 28, FRAME = 116;
+/** What a face can do, in the order of EXPR in tools/characters/players/base.py. The first five are whole moods, the rest single muscles. */
+export const FACE = { blink: 0, effort: 1, pain: 2, shout: 3, relief: 4, browsUp: 5, browsDown: 6, worry: 7, squint: 8, wide: 9, jaw: 10, stretch: 11, round: 12, press: 13, part: 14 } as const;
+export const FACES = 15;
 
 export interface Clip { name: string; start: number; count: number; loop: boolean; hold?: boolean; seconds: number; stride: number; layer: 'legs' | 'full'; hit?: number }
 export interface Motion {
   frames: Int16Array; clips: Record<string, Clip>; parent: number[]; rest: Float32Array;
+  /** Recorded takes with their travel, see ../motion/moves.ts. */
+  moves?: { info: MovesFile; bin: Int16Array };
   /** Points that are not joints: fingertips and the ends of the knuckle row. */
   tips: Record<string, [number, number, number]>;
 }
 /** One drawable material's worth of a character: shared attributes and, per level and group, a range of indices. */
-export interface Kind { name: 'cloth' | 'skin' | 'hair' | 'glass'; geometry: THREE.BufferGeometry; levels: Uint32Array[][] }
+export interface Kind { name: 'cloth' | 'skin' | 'hair' | 'glass' | 'limb' | 'brow'; geometry: THREE.BufferGeometry; levels: Uint32Array[][] }
 export interface Person { groups: string[]; kinds: Kind[]; hair: THREE.Texture }
 /** Finger bones of the left hand in the order a grip stores them. The right hand's are twelve further on, except the first ones. */
 export const FINGERS = {
@@ -45,7 +52,7 @@ export function grips(stored: StoredGrips): Record<string, Grip> {
   }));
 }
 
-export interface Shared { grips: Record<string, Grip>; motion: Motion; skin: THREE.Texture; detail: THREE.DataArrayTexture; folds: THREE.Texture; print: THREE.Texture }
+export interface Shared { grips: Record<string, Grip>; motion: Motion; skin: THREE.Texture; /** Relief of the skin, its gloss, and where hairs of a beard stand. */ pores: THREE.Texture; detail: THREE.DataArrayTexture; folds: THREE.Texture; print: THREE.Texture }
 
 const PATH = 'characters/players';
 
@@ -55,11 +62,11 @@ async function unzip(buffer: ArrayBuffer): Promise<ArrayBuffer> {
   return head[0] === 0x1f && head[1] === 0x8b ? new Response(new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : buffer;
 }
 
-async function picture(assets: AssetStore, name: string): Promise<ImageBitmap> {
-  return createImageBitmap(new Blob([await assets.buffer(`${PATH}/${name}`)]), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+async function picture(assets: AssetStore, name: string, width?: number): Promise<ImageBitmap> {
+  return createImageBitmap(new Blob([await assets.buffer(`${PATH}/${name}`)]), { colorSpaceConversion: 'none', premultiplyAlpha: 'none', ...(width ? { resizeWidth: width, resizeQuality: 'high' as const } : {}) });
 }
-async function flat(assets: AssetStore, name: string, repeat = false): Promise<THREE.Texture> {
-  const texture = new THREE.Texture(await picture(assets, name));
+async function flat(assets: AssetStore, name: string, repeat = false, width?: number): Promise<THREE.Texture> {
+  const texture = new THREE.Texture(await picture(assets, name, width));
   releasePixels(texture);
   texture.flipY = false; texture.anisotropy = 4; texture.generateMipmaps = true; texture.minFilter = THREE.LinearMipmapLinearFilter;
   if (repeat) texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
@@ -80,20 +87,26 @@ async function stack(assets: AssetStore, name: string): Promise<THREE.DataArrayT
   return texture;
 }
 
-export async function loadShared(assets: AssetStore): Promise<Shared> {
+export async function loadShared(assets: AssetStore, small = false): Promise<Shared> {
   await assets.ensure('characters');
-  const [info, frames, skin, detail, folds, print, held] = await Promise.all([
+  const [info, frames, skin, pores, detail, folds, print, held] = await Promise.all([
     assets.json<{ parents: number[]; rest: number[][]; tips: Motion['tips']; clips: Clip[] }>(`${PATH}/motion.json`), assets.buffer(`${PATH}/motion.bin`),
-    flat(assets, 'skin.webp'), stack(assets, 'detail.webp'), flat(assets, 'folds.webp', true), flat(assets, 'print.webp'), assets.json<StoredGrips>(`${PATH}/grips.json`),
+    flat(assets, 'skin.webp', false, small ? 1024 : undefined), flat(assets, 'pores.webp', false, small ? 1024 : undefined), stack(assets, 'detail.webp'), flat(assets, 'folds.webp', true), flat(assets, 'print.webp'), assets.json<StoredGrips>(`${PATH}/grips.json`),
   ]);
-  return { grips: grips(held), motion: { frames: new Int16Array(frames), clips: Object.fromEntries(info.clips.map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips }, skin, detail, folds, print };
+  // Without the recordings he still walks, with the older clips.
+  const moves = gait.on ? await Promise.all([assets.json<MovesFile>(`${PATH}/moves.json`), assets.buffer(`${PATH}/moves.bin`)]).then(([info, bin]) => ({ info, bin: new Int16Array(bin) }))
+    .catch((error: unknown) => { console.warn('The recorded walk is missing, the players use the older clips:', error); return undefined; }) : undefined;
+  return { grips: grips(held), motion: { moves, frames: new Int16Array(frames), clips: Object.fromEntries(info.clips.map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()), tips: info.tips }, skin, pores, detail, folds, print };
 }
 
 type Stored = { name: Kind['name']; vertices: number; position: number; normal: number; uv: number; skinIndex: number; skinWeight: number; color: number; extra: number; morphs: number; morph: number; slope: number; levels: [number, number][][] };
-export async function loadPerson(assets: AssetStore, id: CharacterId): Promise<Person> {
-  const [info, blob, hair] = await Promise.all([assets.json<{ bones?: number; bytes?: number; groups: string[]; morphRange: number; slopeRange: number; kinds: Stored[] }>(`${PATH}/${id}.json`), assets.buffer(`${PATH}/${id}.bin.gz`).then(unzip), flat(assets, `hair_${id}.webp`)]);
+/** `look` is what they wear: nothing added for the clothes of the game, `home` for the ones they slept in. */
+export async function loadPerson(assets: AssetStore, who: CharacterId, look: 'street' | 'home' = 'street'): Promise<Person> {
+  const id = look === 'street' ? who : `${who}_${look}`;
+  const [info, blob, hair] = await Promise.all([assets.json<{ bones?: number; faces?: number; bytes?: number; groups: string[]; morphRange: number; slopeRange: number; kinds: Stored[] }>(`${PATH}/${id}.json`), assets.buffer(`${PATH}/${id}.bin.gz`).then(unzip), flat(assets, `hair_${who}.webp`)]);
   // A body made for another skeleton is drawn in loose pieces. Better none than that, and a message that says why.
   if (info.bones !== BONES) throw new Error(`${id} was packed for ${info.bones ?? 'an older set of'} bones and the code has ${BONES}. Run tools/characters/players/build.sh ${id}, or reload.`);
+  if (info.faces !== FACES) throw new Error(`${id} was packed for ${info.faces ?? 5} expressions and the code has ${FACES}. Run tools/characters/players/build.sh ${id}, or reload.`);
   if (info.bytes !== undefined && info.bytes !== blob.byteLength) throw new Error(`${id}.json and ${id}.bin.gz are from different builds. Reload the page.`);
   const kinds = info.kinds.map((k): Kind => {
     const g = new THREE.BufferGeometry(), n = k.vertices;

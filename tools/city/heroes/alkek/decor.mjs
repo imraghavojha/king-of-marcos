@@ -130,8 +130,7 @@ function finishes(root,info,fixtures){
 export function dress(root,ctx,info,fixtures){
   const batches=finishes(root,info,fixtures);
   const mural=info.slug==='alkek'?frieze(root):null;
-  posters(root,info.slug);planting(root,info.slug);
-  const signPower=signs(root,info,fixtures);
+  posters(root,info.slug);  const signPower=signs(root,info,fixtures);
   const types=new Map(),dummy=new T.Object3D();
   function add(name,id,x,y,z,turn,create,w=1,d=1){
     if(!types.has(name))types.set(name,{geo:create(),parts:[]});
@@ -201,7 +200,10 @@ export function dress(root,ctx,info,fixtures){
   }
   return {update,change(on){signPower(on);if(mural)mural.emissiveIntensity=on?55:0;},break(id){
     missing.add(id);prev.x=1e5;signPower.remove?.(id);
-    for(const {span,index} of batches)if(span.has(id)){const [a,b]=span.get(id);index.array.fill(0,a,b);index.needsUpdate=true;}
+    for(const batch of batches)if(batch.span.has(id)){const {span,index}=batch,[a,b]=span.get(id);batch.whole??=index.array.slice();index.array.fill(0,a,b);index.needsUpdate=true;}
+  },mend(){
+    missing.clear();prev.x=1e5;signPower.mend?.();
+    for(const batch of batches)if(batch.whole){batch.index.array.set(batch.whole);batch.index.needsUpdate=true;}
   }};
 }
 
@@ -331,37 +333,9 @@ function smallThings(info,add){
   }
 }
 
-function planting(root,slug){
-  const trees=slug==='alkek'?[[39,-18,-1.17,1.35],[48,-19,-2.01,1.24],[34,16,-.85,.8],[54,16,-2.56,.66]]:
-    slug==='lbj-center'?[[54,-39,9.08,.84],[67,-15,8.68,1],[48,-48,9.5,.79],[26,-73,11.52,1.17],[40,-63,10.42,.72]]:[];
-  if(!trees.length)return;
-  let seed=71;
-  const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-  const geo=model(({add,pipe})=>{
-    const trunk=0x57483e;
-    pipe(trunk,.32,[0,0,0],[.16,3.5,-.19]);
-    for(let i=0;i<9;i++){
-      const t=i*2.4,r=2.8+rnd()*1.65;
-      const x=r*Math.cos(t),z=r*Math.sin(t),y=5.3+2.2*rnd();
-      pipe(trunk,.145,[.12,2.6+.85*rnd(),-.15],[x*.55,y-.83,z*.63]);
-      pipe(trunk,.085,[x*.55,y-.83,z*.63],[x,y,z]);
-      for(let j=0;j<29;j++){
-        const a=j*2.4,b=2.28*rnd(),w=.61+rnd()*.85;
-        const g=new T.IcosahedronGeometry(w,0).scale(1,.73,1.19);
-        add(g,[0x3f542f,0x637238,0x6a7944,0x52663b,0x837d44][j%5],x+b*Math.cos(a),y+(rnd()-.5)*1.58,z+b*Math.sin(a),rnd()*.4,rnd()*5);
-      }
-    }
-  });
-  const m=new T.InstancedMesh(geo,surface(new T.MeshStandardNodeMaterial({vertexColors:true,roughness:.97}),{snow:.4}),trees.length);
-  const dummy=new T.Object3D();
-  trees.forEach(([x,y,z,k],i)=>{
-    dummy.position.set(x,z,-y);dummy.scale.setScalar(k);dummy.rotation.y=i*1.31;dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);
-  });
-  m.castShadow=true;m.receiveShadow=true;root.add(m);
-}
 function signs(root,info,fixtures){
   const lib=info.slug==='alkek',center=info.slug==='lbj-center',bright=[],slots=new Map();
-  let bookLabels;
+  let bookLabels,whole;
   function add(map,x,y,z,w,h,a,power=0){
     const m=surface(new T.MeshStandardNodeMaterial({map,alphaTest:.1,roughness:.63,emissiveMap:map,emissive:0xffecd6,emissiveIntensity:power}),{sheltered:true});
     const panel=new T.Mesh(new T.PlaneGeometry(w,h),m);panel.position.set(x,z,-y);panel.rotation.y=a;root.add(panel);
@@ -420,8 +394,10 @@ function signs(root,info,fixtures){
   change.remove=id=>{
     if(!slots.has(id))return;
     const i=slots.get(id),hide=new T.Matrix4().makeScale(0,0,0);
+    whole??=bookLabels.instanceMatrix.array.slice();
     bookLabels.setMatrixAt(i,hide);bookLabels.setMatrixAt(i+1,hide);
     bookLabels.instanceMatrix.needsUpdate=true;
   };
+  change.mend=()=>{if(whole){bookLabels.instanceMatrix.array.set(whole);bookLabels.instanceMatrix.needsUpdate=true;}};
   return change;
 }

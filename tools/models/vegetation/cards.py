@@ -70,6 +70,16 @@ class Spray:
             f = R.uniform(0.92, 1.08) * (0.8 + 0.3 * i / n); self.cols.append([c * f for c in col]); self.mats.append(0)
 
 
+def berry(s, c, r, col):
+    # A small ball with a paler top, so that it reads as round.
+    n, rings = 7, ((-0.75, 0.66), (0.0, 1.0), (0.75, 0.66)); start = len(s.verts)
+    for h, w in rings: s.verts += [c + Vector((math.cos(k / n * math.tau) * r * w, math.sin(k / n * math.tau) * r * w, h * r)) for k in range(n)]
+    s.verts.append(c + Vector((0, 0, r)))
+    for i in range(2):
+        for k in range(n): s.faces.append((start + i * n + k, start + i * n + (k + 1) % n, start + (i + 1) * n + (k + 1) % n, start + (i + 1) * n + k)); s.uvs.append([(0, 0)] * 4); s.cols.append([x * (0.55 + 0.35 * i) for x in col]); s.mats.append(0)
+    for k in range(n): s.faces.append((start + 2 * n + k, start + 2 * n + (k + 1) % n, start + 3 * n)); s.uvs.append([(0, 0)] * 3); s.cols.append([min(1, x * 1.25 + 0.03) for x in col]); s.mats.append(0)
+
+
 def curve(p, d, length, n, wobble, droop=0.0, planar=0.35):
     pts, d = [p.copy()], d.normalized()
     for _ in range(n):
@@ -217,20 +227,6 @@ def litter():
     return s
 
 
-def nandina():
-    # Heavenly bamboo: airy compound leaves that turn red in cold sun, with hanging red berries.
-    R.seed(81); s = Spray(); main = curve(ORIGIN, UP, 0.80, 8, 0.05); s.tube(main, 0.008, 0.004, (0.24, 0.18, 0.12))
-    for k in range(17):
-        p, d = lerp_at(main, 0.12 + 0.88 * k / 16); frond = curve(p, side_dir(d, R.uniform(0.5, 1.1), 1 if k % 2 else -1, R.uniform(-0.5, 0.5)), R.uniform(0.26, 0.44), 7, 0.05, 0.05); s.tube(frond, 0.0028, 0.0012, (0.28, 0.10, 0.06), 3); red = R.random() < 0.45
-        for q in range(13):
-            at, way = lerp_at(frond, 0.22 + 0.78 * q / 12); v = R.uniform(0.7, 1.25); hot = red or R.random() < 0.2
-            s.leaf('013', at, side_dir(way, R.uniform(0.5, 1.0), 1 if q % 2 else -1, R.uniform(-0.6, 0.6)), Vector((R.uniform(-.4, .4), R.uniform(-.2, .6), 1)), R.uniform(0.062, 0.098), (1.0 * v, 0.24 * v, 0.20 * v) if hot else (0.36 * v, 0.62 * v, 0.34 * v), R.uniform(0.1, 0.5))
-    for c in (0.93, 0.72):
-        p, d = lerp_at(main, c)
-        for _ in range(26): e = p + Vector((R.gauss(0.02, 0.035), R.gauss(-0.02, 0.05), R.uniform(0.02, 0.08))); s.tube([e, e + Vector((0, 0.013, 0))], 0.0072, 0.0060, (0.62, 0.045, 0.03), 6)
-    return s
-
-
 def rosemary():
     R.seed(82); s = Spray()
     for k in range(17):
@@ -329,8 +325,73 @@ def pile(kind):
     return s
 
 
+def sprig(seed, sheet, length, tint, twigs, per, berries=0, dry=0.05, spread=1.0, reach=0.46):
+    """One clipped shoot of a hedge: a few twigs from one stem, leaves close together all along them and thickest at the tips. The leaves are as
+    large as they are in life when the card is 25 to 35 cm high, which is what tells box from juniper."""
+    R.seed(seed); s = Spray(); bark = (0.22, 0.18, 0.13); main = curve(ORIGIN, UP, 0.74, 9, 0.07); s.tube(main, 0.0095, 0.004, bark)
+    paths = [main]
+    for k in range(twigs):
+        t = 0.10 + 0.86 * k / (twigs - 1); p, d = lerp_at(main, t); size = reach * (1.12 - 0.55 * t) * R.uniform(0.75, 1.15)
+        path = curve(p, side_dir(d, R.uniform(0.45, 0.95) * spread, 1 if k % 2 else -1, R.uniform(-0.8, 0.8)), size, 6, 0.10); s.tube(path, 0.0050, 0.0022, bark, 4); paths.append(path)
+    for path in paths:
+        g = R.uniform(0.78, 1.18); young = R.uniform(-0.03, 0.10); n = per if path is not main else per + 8
+        for k in range(n):
+            t = 0.14 + 0.86 * (k / (n - 1)) ** 0.85; at, d = lerp_at(path, min(t, 0.999)); v = g * R.uniform(0.70, 1.25) * (0.80 + 0.28 * t); old = R.random() < dry
+            col = (0.95 * v, 0.62 * v, 0.34 * v) if old else ((tint[0] + young * t) * v, tint[1] * v, tint[2] * v)
+            s.leaf(sheet, at, side_dir(d, R.uniform(0.35, 1.25) * (1.1 - 0.5 * t), 1 if k % 2 else -1, R.uniform(-0.8, 1.0)), Vector((R.uniform(-0.6, 0.6), R.uniform(-0.3, 0.7), 1)), R.uniform(*length) * (1.05 - 0.25 * t), col, R.uniform(0.0, 0.35))
+            if berries and R.random() < berries: berry(s, at + Vector((R.gauss(0, 0.012), R.gauss(0, 0.012), R.uniform(0.01, 0.05))), R.uniform(0.0085, 0.0115), (0.66, 0.035, 0.022))
+    return s
+
+
+def inside():
+    # What one sees between the outer leaves of a dense bush: more leaves in deep shade and a few stems. No holes, and it repeats without a seam.
+    R.seed(63); s = Spray()
+    s.verts += [Vector((-0.7, -0.2, -0.45)), Vector((0.7, -0.2, -0.45)), Vector((0.7, 1.2, -0.45)), Vector((-0.7, 1.2, -0.45))]; s.faces.append((0, 1, 2, 3)); s.uvs.append([(0, 0)] * 4); s.cols.append((0.012, 0.012, 0.008)); s.mats.append(0)
+    wrap = lambda c, m: [Vector((c.x + i, c.y + j, c.z)) for i in (-1, 0, 1) for j in (-1, 0, 1) if abs(c.x + i) < 0.5 + m and -m < c.y + j < 1 + m]
+    for k in range(26):
+        c = Vector((R.uniform(-.5, .5), R.random(), R.uniform(-.40, -.15))); path = curve(Vector((0, 0, 0)), Vector((R.gauss(0, .6), 1, 0)), R.uniform(0.3, 0.6), 6, 0.12)
+        for q in wrap(c, 0.62): s.tube([q + p for p in path], 0.006, 0.003, (0.10, 0.08, 0.055), 4)
+    for k in range(1500):
+        z = R.uniform(-0.40, 0.0); c = Vector((R.uniform(-.5, .5), R.random(), z)); a = R.uniform(0, math.tau); way = Vector((math.cos(a), math.sin(a), R.gauss(0, .35))); up = Vector((R.gauss(0, .5), R.gauss(0.2, .5), 1)); size = R.uniform(0.045, 0.070); v = (0.35 + 0.75 * (1 + z / 0.4)) * R.uniform(0.7, 1.25); old = R.random() < 0.08
+        for q in wrap(c, 0.08): s.leaf('022', q, way, up, size, (0.62 * v, 0.42 * v, 0.24 * v) if old else (0.36 * v, 0.50 * v, 0.24 * v), 0.2, pick=BOXES['022']['boxes'][k % len(BOXES['022']['boxes'])])
+    return s
+
+
+def heavenly():
+    # One frond of heavenly bamboo, 45 cm in life: three times divided, leaflets in threes, red where the cold sun gets at it, and one cluster of berries.
+    R.seed(81); s = Spray(); main = curve(ORIGIN, UP, 0.72, 8, 0.04); s.tube(main, 0.0065, 0.003, (0.30, 0.15, 0.09)); red = lambda t: R.random() < 0.18 + 0.50 * t
+    for k in range(9):
+        t = 0.18 + 0.82 * k / 8; p, d = lerp_at(main, min(t, 0.999)); side = curve(p, side_dir(d, 0.0 if k == 8 else R.uniform(0.65, 1.0), 1 if k % 2 else -1, R.uniform(-0.6, 0.6)), 0.44 * (1.15 - 0.6 * t), 6, 0.05, 0.04); s.tube(side, 0.0036, 0.0018, (0.32, 0.12, 0.07), 4)
+        for q in range(6):
+            u = 0.28 + 0.72 * q / 5; at, way = lerp_at(side, min(u, 0.999)); small = curve(at, side_dir(way, 0.0 if q == 5 else R.uniform(0.6, 1.0), 1 if q % 2 else -1, R.uniform(-0.6, 0.6)), 0.12 * (1.2 - 0.5 * u), 3, 0.05); s.tube(small, 0.0020, 0.0012, (0.34, 0.12, 0.07), 3)
+            for a in (-0.85, 0.0, 0.85):
+                v = R.uniform(0.7, 1.25); s.leaf('013', small[-1], side_dir((small[-1] - small[-2]).normalized(), abs(a) * R.uniform(0.8, 1.2), 1 if a > 0 else -1, R.uniform(-0.5, 0.5)), Vector((R.uniform(-.5, .5), R.uniform(-.2, .6), 1)), R.uniform(0.075, 0.105), (0.82 * v, 0.20 * v, 0.15 * v) if red(t) else (0.36 * v, 0.56 * v, 0.30 * v), R.uniform(0.1, 0.45), 0.85)
+    stalk, _ = lerp_at(main, 0.55)
+    for _ in range(46): c = stalk + Vector((R.gauss(0.07, 0.035), R.gauss(-0.03, 0.06), R.uniform(0.04, 0.10))); s.tube([stalk, c], 0.0011, 0.0009, (0.34, 0.15, 0.08), 3); berry(s, c, R.uniform(0.0085, 0.0110), (0.68, 0.04, 0.025))
+    return s
+
+
+def strap():
+    # Monkey grass: a dark green fountain of narrow leaves, some tips browned by frost.
+    R.seed(92); s = Spray()
+    for k in range(64):
+        a = R.uniform(-1.05, 1.05); g = R.uniform(0.6, 1.25); path = curve(Vector((R.gauss(0, .05), 0, R.gauss(0, .05))), Vector((math.sin(a) * 0.9, math.cos(a) + 0.25, R.gauss(0, .45))), R.uniform(0.65, 1.02), 10, 0.035, 0.055 + 0.05 * abs(a)); s.blade(path, 0.0125, 0.0045, (0.115 * g, 0.175 * g, 0.065 * g), Vector((R.gauss(0, .5), 0.2, 1)))
+        if R.random() < 0.22: s.blade(path[8:], 0.0095, 0.003, (0.42 * g, 0.31 * g, 0.17 * g), Vector((0.1, 0.2, 1)))
+    return s
+
+
+def myrtle():
+    # Crape myrtle at New Year: smooth pale twigs that end in split seed capsules, and here and there a rust-coloured leaf that has not dropped.
+    s = bare(53, (0.36, 0.29, 0.235), 0.06, (0.35, 0.6), n1=9, n2=4, n3=2, thick=0.85, leaf=('022', 0.055, 2, (0.055, 0.085), (0.86, 0.36, 0.16))); tips = [v for v in s.verts if v.y > 0.45]; R.seed(54)
+    for _ in range(36):
+        c = R.choice(tips)
+        for _ in range(R.randint(4, 9)): berry(s, c + Vector((R.gauss(0, .016), R.gauss(0.012, .018), R.gauss(0, .014))), R.uniform(0.0042, 0.0062), (0.20, 0.125, 0.085))
+    return s
+
+
 CARDS = {
-    'box': lambda: live_oak(62, '022', (0.024, 0.040), (0.40, 0.58, 0.27), 95, 15, 0.050), 'nandina': nandina, 'rosemary': rosemary, 'plume': plume, 'muhly': muhly, 'ivy': ivy, 'weed': weed,
+    'box': lambda: sprig(62, '022', (0.066, 0.094), (0.40, 0.56, 0.27), 17, 25, 0, 0.05, 1.1, 0.50), 'yaupon': lambda: sprig(64, '001', (0.062, 0.092), (0.50, 0.62, 0.42), 14, 20, 0.055, 0.03, 1.15, 0.50),
+    'inside': inside, 'strap': strap, 'nandina': heavenly, 'rosemary': rosemary, 'plume': plume, 'muhly': muhly, 'ivy': ivy, 'weed': weed,
     'pansy_y': lambda: pansy(((0.86, 0.62, 0.05), (0.92, 0.72, 0.12), (0.85, 0.83, 0.74)), (0.10, 0.03, 0.05)), 'pansy_p': lambda: pansy(((0.16, 0.055, 0.30), (0.23, 0.07, 0.36), (0.13, 0.10, 0.42)), (0.04, 0.012, 0.07)),
     'cattail_a': lambda: cattail(91, 0.10), 'cattail_b': lambda: cattail(97, -0.05), 'rice': rice, 'drift': lambda: pile('drift'), 'mulch': lambda: pile('mulch'),
     'liveoak_a': lambda: live_oak(11), 'liveoak_b': lambda: live_oak(23),
@@ -340,7 +401,7 @@ CARDS = {
     'elm': lambda: bare(43, (0.23, 0.205, 0.185), 0.09, (0.45, 0.95), n1=11, n2=6, n3=2, droop=0.02, thick=0.58, tipcol=(0.21, 0.165, 0.14)),
     'cypress': lambda: bare(47, (0.27, 0.235, 0.205), 0.05, (0.7, 1.1), n1=13, n2=6, n3=2, thick=0.62, tipcol=(0.30, 0.19, 0.13), berries=((0.27, 0.19, 0.12), 0.10, 1)),
     'mossball': ball_moss,
-    'crepe': lambda: bare(53, (0.36, 0.29, 0.235), 0.06, (0.35, 0.6), n1=9, n2=4, n3=2, thick=1.0, berries=((0.17, 0.11, 0.08), 0.75, 5)),
+    'crepe': myrtle,
     'sabal': sabal,
     'shrub': lambda: live_oak(61, '001', (0.040, 0.066), (0.52, 0.62, 0.42), 40, 11, 0.082),
     'cane': cane, 'grass_dry': lambda: grass(1), 'grass_green': lambda: grass(0), 'litter': litter,
@@ -378,7 +439,7 @@ def fit(spray):
 
 
 def render(name, spray):
-    if name not in ('litter', 'drift', 'mulch', 'ivy'): fit(spray)
+    if name not in ('litter', 'drift', 'mulch', 'ivy', 'inside'): fit(spray)
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
     sheets = sorted({m for m in spray.mats if m}); keys = [0] + sheets
     me = bpy.data.meshes.new(name); me.from_pydata(spray.verts, [], spray.faces)

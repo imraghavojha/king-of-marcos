@@ -4,7 +4,7 @@ import { particleLight, softEdge } from '../../render/api.ts';
 import { tsl, type Node } from '../../render/tsl.ts';
 import type { Body } from './index.ts';
 
-const { uv, attribute, smoothstep, vec3, mx_noise_float, positionWorld } = tsl;
+const { uv, attribute, smoothstep, vec3, mx_noise_float, positionWorld, cameraPosition } = tsl;
 const COUNT = 36, LIFE = 1.7;
 const at = new THREE.Vector3(), ahead = new THREE.Vector3(), matrix = new THREE.Matrix4(), size = new THREE.Vector3();
 
@@ -16,7 +16,7 @@ export class Breath {
   init(ctx: ClientContext) {
     const g = new THREE.PlaneGeometry(1, 1); g.setAttribute('strength', this.strength);
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }), r: Node = uv().sub(0.5).length().mul(2), torn: Node = mx_noise_float(positionWorld.mul(26)).mul(0.5).add(0.6);
-    m.colorNode = particleLight(vec3(0.8, 0.82, 0.85), { thickness: 0.3 }); m.opacityNode = smoothstep(1, 0.1, r).mul(torn).mul(attribute('strength', 'float')).mul(softEdge(0.12));
+    m.colorNode = particleLight(vec3(0.8, 0.82, 0.85), { thickness: 0.3 }); m.opacityNode = smoothstep(1, 0.1, r).mul(torn).mul(attribute('strength', 'float')).mul(softEdge(0.12)).mul(smoothstep(0.5, 1.6, positionWorld.sub(cameraPosition).length()).mul(0.85).add(0.15)); // close to the lens it would hide the face it belongs to
     this.mesh = new THREE.InstancedMesh(g, m, COUNT); this.mesh.frustumCulled = false; this.mesh.renderOrder = 20; this.mesh.visible = false; this.mesh.name = 'breath'; ctx.scene.add(this.mesh); this.camera = ctx.camera;
   }
   add(dt: number, body: Body, ctx: ClientContext) {

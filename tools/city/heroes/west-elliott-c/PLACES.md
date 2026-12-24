@@ -83,3 +83,5 @@ terrace, the patio, the doors and the occupation. Shared pieces come from `../we
 - The roof rests on the outer walls, on the glass and brick above them, and on six timber frames that rest on the walls. The rooms
   upstairs carry nothing but their own ceiling.
 - The ground lies up to 0.6 m above the terrace, so `hero.json` cuts it there and under the whole house.
+- Every west building runs `../west-kit/panes.py` over its finished model: windows show off-white blinds or nothing, never curtains. Glass that lies
+  flat cannot go through it; use paint there. `../west-kit/panes.ts` counts what the shader draws. `../west-kit/hung.py` finds boards and posters that cover a door or a window.

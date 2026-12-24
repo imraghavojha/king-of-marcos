@@ -3,15 +3,176 @@ import math
 import random
 
 from dress import Dress
+from skins import Look, WallMarks, lay, line_walls
 
 R = {"up": 0.0, "down": math.pi, "right": -math.pi / 2, "left": math.pi / 2}
 CLEAR = 2.85
 
 
+# Every floor has its colour: lower wall, carpet, its border, the doors. The roommates live on the third, in teal.
+FLOORS = [("#8c6a3c", "#5b5348", "#3f3a33", "#5a4a38"), ("#7a4436", "#57494a", "#3c3233", "#5c3a34"), ("#3d5f66", "#4a5257", "#31383c", "#3c4e55"), ("#66704a", "#51544a", "#393c34", "#4c5440")]
+DOORS = ("flat_six", "flat_two", "flat_plain", "flat_slats", "flat_forced")
+DECOR = ("wreath", "dec_wrapped", "dec_garland", "dec_flakes", "dec_board", "dec_menus", "dec_tape", "dec_stickers", "dec_socks", "dec_notice", "dec_photos", "dec_pennant", "dec_hanger", "dec_chain", "dec_poster", "dec_wreath_dead", "dec_ribbon", None, None)
+
+
+# What hangs in the ways, with the height its lower edge needs. Dealt like the doors: nothing twice on a floor until all have hung once.
+PICTURES = [("framed_river", 0.12), ("framed_space", 0.12), ("framed_plants", 0.12), ("hanging_picture_frame_01", 1.25), ("hanging_picture_frame_02", 1.45), ("hanging_picture_frame_03", 1.4), ("framed_plan_a", 0.05), ("framed_plan_c", 0.05), ("framed_map", 0.1),
+            ("poster_river", 1.25), ("poster_plants", 1.2), ("poster_concert", 1.2), ("poster_film", 1.2), ("photos_wall", 1.75), ("poster_circuit", 1.2), ("poster_games", 1.2)]
+
+
+class Deal:
+    """Hands out pictures without repeats, in an order of its own for every floor of every block."""
+
+    def __init__(self, b, s, what=""):
+        self.r, self.left = random.Random(f"{b.info['slug']}{s}{what}pictures"), []
+
+    def hang(self, d, x, y, face, **kw):
+        if not self.left:
+            self.left = [p for p in PICTURES if p[0] != "poster_games"]
+            self.r.shuffle(self.left)
+        name, z = self.left.pop()
+        return d.wall(name, x, y, face, z, **kw)
+
+
+def colours(b, s):
+    """Each block begins with another colour, so that no two ground floors look alike. Building 2 keeps teal for the third floor."""
+    return FLOORS[(s + {"arba": 0, "arba-one": 1, "arba-three": 2, "arba-four": 3}[b.info["slug"]]) % 4]
+
+
+def spaces(b):
+    """The corridors and stair halls of one floor as rectangles."""
+    out = {}
+    for w, q in (("n", -1), ("s", 1)):
+        ends = [-abs(b.face(0, q * 9.6, 0, -1)) + 0.13, abs(b.face(0, q * 9.6, 0, 1)) - 0.13]
+        y = sorted((q * (b.cor[q] - 0.075), q * 8.46))
+        out[w] = (ends[0], y[0], ends[1], y[1])
+    for w, q in (("w", -1), ("e", 1)):
+        x = sorted((q * (b.cross[q] - 0.075), q * 9.45))
+        out[w] = (x[0], -8.46, x[1], 8.46)
+    for k, (at, f) in b.hall_frames.items():
+        p, q = at(0.09, 0.075), at(f["W"] - 0.09, f["depth"])
+        out[f"stairs{k}"] = (min(p[0], q[0]), min(p[1], q[1]), max(p[0], q[0]), max(p[1], q[1]))
+    return out
+
+
+def battery(b, d, x, y, face, candela=420, reach=9):
+    """An emergency light: the only one that stays once the power is gone."""
+    d.wall("emergency_light", x, y, face, -0.05, depth="big")
+    fx, fy = -math.sin(face), math.cos(face)
+    b.lamp(x + fx * 0.16, y + fy * 0.16, d.z + 2.66, candela, 0xffe2b8, reach, d.b.props[-1][9], False, direction=(fx * 0.7, fy * 0.7, -0.72), angle=1.1, softness=0.75, battery=True, shadow=True)
+
+
+def dress_ways(b):
+    """Linings, floors, ceilings and wear of all corridors and stair halls."""
+    from marks import Marks
+    area = spaces(b)
+    looks = {}
+
+    def find(s, x, y):
+        w = next((n for n, (x0, y0, x1, y1) in area.items() if x0 - 0.1 <= x <= x1 + 0.1 and y0 - 0.1 <= y <= y1 + 0.1), None)
+        if not w or s >= b.levels:
+            return None
+        if (s, w) not in looks:
+            tone = colours(b, s)
+            if w.startswith("stairs"):
+                looks[s, w] = Look((s, w), Dress(b, f"stairs {w[6:]}.{s}", s).room(near=0.6), "wallpaint#b9b3a5", f"enamel{tone[0]}", 1.15, "flat#d9d2c0", "flat#3a3a38", None)
+            else:
+                looks[s, w] = Look((s, w), Dress(b, f"corridor {s} {w}", s).room(False, near=0.75, court=True), "wallpaint#cdc5b4", f"boards{tone[0]}", 0.98, "enamel#dcd7ca", "enamel#dcd7ca", "enamel#dcd7ca")
+        return looks[s, w]
+    line_walls(b, find, CLEAR, ("h", "e", "r", "y", "p", "s", "w"))
+    slabs = lambda s: [tuple(r[1:6]) for r in b.rects if r[0] == s]
+    for s in range(b.levels):
+        r = random.Random(f"{b.info['slug']}{s}wear")
+        tone = colours(b, s)
+        for w in "nsew":
+            d = Dress(b, f"corridor {s} {w}", s).room(False, near=0.75, court=True)
+            box = area[w]
+            lay(d, [box], slabs(s), s * 3.25 + 0.006, f"carpet{tone[1]}", (f"carpet{tone[2]}", 0.24))
+            lay(d, [box], slabs(s + 1), s * 3.25 + CLEAR - 0.006, "acoustic#c9c5b8", down=True)
+            # Where everybody walks, and what they brought in
+            on = b.floor_at((box[0] + box[2]) / 2 + 0.3, (box[1] + box[3]) / 2, s)
+            k = Marks(d, on)
+            k.b = type("Flat", (), {"ground": staticmethod(lambda x, y, z=s * 3.25: z)})()
+            along = box[2] - box[0] > box[3] - box[1]
+            mx, my, L = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2, max(box[2] - box[0], box[3] - box[1])
+            for i in range(int(L / 4.2)):
+                t = -L / 2 + 2.4 + i * 4.2 + r.uniform(-.6, .6)
+                x, y = (mx + t, my + r.uniform(-.15, .15)) if along else (mx + r.uniform(-.1, .1), my + t)
+                k.add("mark_dirt", x, y, 5.4 if along else 1.3, 1.3 if along else 5.4, 0.0, r.random() < 0.5, lift=0.0095)
+                if r.random() < 0.3:
+                    k.add(f"mark_oil_{r.randrange(3)}", x + r.uniform(-.5, .5), y + r.uniform(-.4, .4), 0.3, 0.34, r.uniform(0, 6), lift=0.0099)
+            k.done("home")
+        # Walls: scuffs where furniture goes along, prints where people lean, grease at the corners
+        for w in ("n", "s", "e", "w", "stairs0", "stairs1"):
+            d = looks[s, w].d if (s, w) in looks else None
+            if not d:
+                continue
+            m = WallMarks(d)
+            for name, side in sorted(b.lined):
+                p = b.panels[name]
+                if p["storey"] != s or p["kind"] == "wall" and name[0] != "y":
+                    continue
+                t, c, T, W = p["obj"].turn, p["centre"], p["size"][2] / 2 + 0.12, p["size"][0] / 2
+                look = find(s, c.x - math.sin(t) * side * T, c.y + math.cos(t) * side * T)
+                if not look or look.key != (s, w) or W < 0.6:
+                    continue
+                hole = p["obj"].get("opening")
+                free = lambda u, half: abs(u) + half < W - 0.03 and not (hole and hole[0] - 0.12 - half < u < hole[2] + 0.12 + half)
+                for card, chance, z, ww, hh in (("mark_scuff", 0.75, (0.35, 0.85), 1.05, 0.36), ("mark_scuff", 0.4, (1.05, 1.35), 0.8, 0.28), ("mark_shoe", 0.22, (0.28, 0.5), 0.12, 0.27), ("mark_hands", 0.25, (1.05, 1.4), 0.5, 0.42)):
+                    u = r.uniform(-W, W)
+                    if r.random() < chance and free(u, ww / 2):
+                        m.add(name, side, card, u, r.uniform(*z), ww * r.uniform(0.8, 1.1), hh, r.random() < 0.5)
+                if hole and hole[1] + c.z < s * 3.25 + 0.3 and hole[2] - hole[0] < 1.3:
+                    # Hands on the frame side of the lock, a dent where furniture turned the corner
+                    q = hole[2] + 0.26 if r.random() < 0.5 else hole[0] - 0.26
+                    if abs(q) < W - 0.15:
+                        m.add(name, side, "mark_hands", q, 1.08, 0.34, 0.5)
+                        if r.random() < 0.4:
+                            m.add(name, side, "mark_dent", q + 0.02, 0.92, 0.1, 0.1)
+            m.done()
+        leaking(b, s, r)
+        # Seats under two windows of the court
+        for side, i in ((-1, (s * 2) % 5), (1, (s * 2 + 3) % 5)):
+            d = Dress(b, f"corridor {s} {'n' if side < 0 else 's'}", s).room(False, near=0.75, court=True)
+            x, y, face = -7.64 + 3.82 * i, side * 8.45, R["down"] if side < 0 else R["up"]
+            q = d.put("window_seat", x, y, face, depth="big")
+            q.add("scatter_cushion", -0.45, 0.02, 0.43, turn=8, rx=-14, tint=("#b8862f", "#7c3530", "#2f6a70", "#8a8a5a")[(s + i) % 4])
+            q.add(("books_pile", "pot_dead", "mug", "folded_stack")[(s + i) % 4], 0.38, 0.1, 0.42, turn=20)
+        # Two battery lights a floor in the corridors, one in each stair hall
+        for side in (-1, 1):
+            d = Dress(b, f"corridor {s} {'n' if side < 0 else 's'}", s).room(False, near=0.75, court=True)
+            battery(b, d, side * -14.8, side * 8.575, R["down"] if side < 0 else R["up"])
+
+
+def leaking(b, s, r):
+    """Once a floor water came through: a stain on the ceiling and the wall, tiles down, a bucket somebody empties."""
+    side = -1 if s % 2 == 0 else 1
+    d = Dress(b, f"corridor {s} {'n' if side < 0 else 's'}", s).room(False, near=0.75, court=True)
+    x = {0: 14.2, 1: -20.0, 2: 15.4, 3: -8.6}[s]
+    y = side * (b.cor[side] - 0.62)
+    d.ceiling("ceiling_hole", x, y, CLEAR - 0.007, 0.0, depth="big")
+    d.put("tile_broken", x + 0.15, y + side * -0.25, r.uniform(0, 6))
+    d.put("bucket", x - 0.45, y + side * 0.2, r.uniform(0, 6))
+    d.put("WetFloorSign_01", x + 1.05, y + side * 0.15, r.uniform(-.4, .4))
+    d.put("towel_dropped", x - 0.1, y + side * 0.1, r.uniform(0, 6), tint="#8a8f8c")
+    m = WallMarks(d)
+    wall = min((n for n, q in b.lined if n.startswith(f"h{s}.{side}.") and q == -side), key=lambda n: abs(b.panels[n]["centre"].x - x), default=None)
+    if wall:
+        p = b.panels[wall]
+        u = (x - p["centre"].x) * math.cos(p["obj"].turn)
+        hole = p["obj"].get("opening")
+        if not hole and abs(u) < p["size"][0] / 2 - 0.5:
+            m.add(wall, -side, "mark_leak_1", u, 2.12, 0.85, 1.36)
+            m.done()
+
+
 def corridors(b):
     """Every flat's door with what its people leave outside it, and what hangs between the windows."""
     for s in range(b.levels):
-        d = {w: Dress(b, f"corridor {s} {w}", s).room(False, near=0.75) for w in "nsew"}
+        d = {w: Dress(b, f"corridor {s} {w}", s).room(False, near=0.75, court=True) for w in "nsew"}
+        deal = random.Random(f"{b.info['slug']}{s}doors")
+        decor, tone = list(DECOR), colours(b, s)
+        deal.shuffle(decor)
         for n, ((_, side, _k), (x, y)) in enumerate(sorted(((k, v) for k, v in b.doors.items() if k[0] == s), key=str)):
             r = random.Random(f"{b.info['slug']}{s}{side}{x:.1f}")
             if side in (-1, 1):
@@ -25,14 +186,17 @@ def corridors(b):
             leaf = next((m for m, p in b.panels.items() if p["kind"] == "door" and p["storey"] == s and abs(p["centre"].x - x) < 0.75 and abs(p["centre"].y - y) < 0.75), None)
             if leaf:
                 hx, hy = x - 0.565 * c, y - 0.565 * z
-                q.raw("door_flat", hx, hy, s * 3.25 + 0.003, face, leaf, depth="big")
-                if r.random() < 0.34:
-                    q.raw("wreath", x - z * 0.0225, y + c * 0.0225, s * 3.25, face, leaf)
-                elif r.random() < 0.25:
-                    q.raw("notice_single", x - z * 0.026, y + c * 0.026, s * 3.25, face, leaf)
+                # No two alike on a floor: the kind of leaf goes round, its shade shifts, and every decoration is dealt once
+                shade = 1 + 0.16 * math.sin(n * 2.4 + s)
+                tint = "#" + "".join(f"{min(255, round(int(tone[3][i:i + 2], 16) * shade)):02x}" for i in (1, 3, 5))
+                kind = DOORS[(n * 2 + s) % 4] if (n + s) % 11 != 7 else "flat_forced"
+                q.raw(kind, hx, hy, s * 3.25 + 0.003, face, leaf, tint=tint, depth="big")
+                hung = decor[n] if n < len(decor) else None
+                if hung:
+                    q.raw(hung, x - z * 0.0295, y + c * 0.0295, s * 3.25, face, leaf, depth="big" if hung in ("dec_wrapped", "dec_garland", "wreath") else "home")
             q.wall(f"plate_{n % 8}", *at(0.78, 0), face)
-            if r.random() < 0.72:
-                q.put("doormat", *at(r.uniform(-.05, .05), 0.03), face + r.uniform(-0.08, 0.08))
+            if r.random() < 0.8:
+                q.put(("doormat", "doormat_4", "doormat_2", "doormat_1", "doormat_4", "doormat_3", "doormat_2")[(n * 3 + s) % 7], *at(r.uniform(-.05, .05), 0.03), face + r.uniform(-0.1, 0.1))
             spot = r.choice((-1, 1)) * r.uniform(0.85, 1.05)
             pick = r.random()
             if pick < 0.30:
@@ -53,11 +217,15 @@ def corridors(b):
                 q.put("basket_full", *at(spot, 0.05), face)
         # Along the inner walls, between the windows
         r = random.Random(f"{b.info['slug']}{s}walls")
-        hang = ["framed_river", "extinguisher_box", "framed_plants", "framed_space", "framed_river", "extinguisher_box"]
+        deal = Deal(b, s)
         for side in (-1, 1):
             q = d["n" if side < 0 else "s"]
             for i, x in enumerate((-5.73, -1.91, 1.91, 5.73)):
-                q.wall(hang[(i + s * 2 + (side > 0)) % 6], x, side * 8.45, R["down"] if side < 0 else R["up"])
+                face = R["down"] if side < 0 else R["up"]
+                if (i + s) % 4 == 1:
+                    q.wall("extinguisher_box", x, side * 8.45, face)
+                else:
+                    deal.hang(q, x, side * 8.45, face)
             for x in (-15.0, -4.0, 8.0, 16.0):
                 q.ceiling("sprinkler", x, side * 9.65, depth="small")
             q.ceiling("smoke_alarm", -8.5, side * 9.65)
@@ -75,7 +243,7 @@ def corridors(b):
                     k = i % 9
                     i += 1
                     if k in (0, 4, 7):
-                        q.wall(("framed_river", "framed_space", "framed_plants")[(i + s) % 3], x, y, face, 0.12)
+                        deal.hang(q, x, y, face)
                     elif k == 1:
                         m = q.put("shoe_bench", x, y, face)
                         m.add(r.choice(("sneakers_a", "sneakers_c")), -0.2, 0.0, 0.182, depth="small")
@@ -85,7 +253,7 @@ def corridors(b):
                         q.wall("notice_board", x, y, face)
                     elif k == 3:
                         q.put("potted_plant_01" if r.random() < 0.5 else "potted_plant_02", x, y - side * 0.36, r.uniform(0, 6), scale=0.85, depth="big")
-                        q.wall("framed_space", x + 0.75, y, face, 0.12)
+                        deal.hang(q, x + 0.85, y, face)
                     elif k == 5:
                         q.put("mattress_leaning" if s != 1 else "bike_rust", x, y - side * (0.0 if s != 1 else 0.3), face if s != 1 else R["right"], depth="big")
                     elif k == 6:
@@ -99,6 +267,23 @@ def corridors(b):
                     if i % 3 == 0:
                         q.wall("vent", x + 1.0, y, face, 2.5, depth="small")
                 x += 1.9 if free else 0.6
+        # The long walls without doors, on both sides of the court
+        for side in (-1, 1):
+            q, face = d["n" if side < 0 else "s"], R["down"] if side < 0 else R["up"]
+            for e in (-1, 1):
+                end = abs(b.face(0, side * 9.6, 0, e)) - 0.6
+                spots = [u for u in (13.6, 16.0, 18.4, 20.9) if u < end - 0.4]
+                bench = r.randrange(len(spots))
+                for j, u in enumerate(spots):
+                    x, y = e * u, side * 8.575
+                    if j == bench:
+                        m = q.put("shoe_bench", x, y, face)
+                        m.add(r.choice(("books_pile", "folded_stack", "parcel_small", "pot_dead")), r.uniform(-.25, .25), 0.06, 0.437, turn=r.uniform(-30, 30))
+                        deal.hang(q, x, y, face)
+                    elif not (abs(u - 16.0) < 0.1 and e == side):
+                        deal.hang(q, x, y, face)
+                        if r.random() < 0.35:
+                            q.wall("outlet", x + 0.6, y, face)
         q = d["n"]
         q.ceiling("sign_stairs", 1.9, -9.65, turn=math.pi / 2)
         q.ceiling("sign_stairs", 11.6, -9.65, turn=math.pi / 2)
@@ -119,12 +304,16 @@ def stair_halls(b):
             wall = lambda name, u, v, face, z=0.0, **kw: d.wall(name, *at(u, v), face, z, **kw)
             put = lambda name, u, v, face, **kw: d.put(name, *at(u, v), face, **kw)
             left = 0.09
-            wall("notice_board" if s in (0, 2) else "framed_river", left, 3.3, FROM_LEFT)
+            deal = Deal(b, s, f"stairs{k}")
+            wall("notice_board", left, 3.3, FROM_LEFT) if s in (0, 2) else deal.hang(d, *at(left, 3.3), FROM_LEFT)
             if s == 0:
                 wall("mailboxes", left, 7.0, FROM_LEFT, depth="big")
             wall("extinguisher_box", left, 5.2, FROM_LEFT)
             wall("switch", left, 0.6, FROM_LEFT)
-            wall("framed_plants" if s % 2 else "framed_space", left, 1.75, FROM_LEFT, 0.1)
+            wall("riser", left, 1.18, FROM_LEFT, depth="big")
+            wall(f"level_{s + 1}", left, 4.52, FROM_LEFT, 0.29, depth="big", tint=colours(b, s)[0])
+            battery(b, d, *at(left, 2.45), FROM_LEFT, 520, 10)
+            deal.hang(d, *at(left, 1.8), FROM_LEFT)
             for v in (2.4, 4.4, 6.4):
                 wall("conduit", left, v, FROM_LEFT, CLEAR)
             wall("vent", left, 8.4, FROM_LEFT, 2.5)
@@ -142,7 +331,7 @@ def stair_halls(b):
                 put("airer" if s == 1 else "plastic_monobloc_chair_01", mid - 0.6, back + 0.95, FROM_BACK + r.uniform(-0.4, 0.4), depth="big")
                 put("plastic_monobloc_chair_01" if s == 2 else "folding_wooden_stool", mid + 0.7, back + 0.8, FROM_BACK + r.uniform(-0.6, 0.6), depth="big")
                 put("grill" if s != 2 else "small_lpg_tank", W - 0.75, back + 0.62, r.uniform(0, 6), depth="big")
-                wall("framed_river", mid + 0.4, back - 0.01, FROM_BACK, 0.05)
+                deal.hang(d, *at(mid + 0.4, back - 0.01), FROM_BACK)
                 wall("conduit", mid, back - 0.01, FROM_BACK, CLEAR)
                 wall("power_box_01", P + 0.55, back - 0.01, FROM_BACK, 1.25)
                 put("shoe_bench", P + 1.55, back, FROM_BACK).add("pot_dead", 0.25, 0.17, 0.437, scale=0.8)

@@ -37,7 +37,7 @@ export const end = ending([
 - `...arrive(start, yaw, goal)` gives Left 4 Dead's nine seconds: out of the air, down behind the party, into one head.
 - `dress` puts things on the set, `star` lets the player's own body act. `place: around()` makes x, y, z mean right, up and behind the player, wherever they are. A place whose `origin` and `yaw` are getters is read every frame, for the camera and for the things on the set. `aboard(ctx, bus, otherwise)` makes one for a vehicle.
 - **`dress` runs once, while the mission loads.** Its things stay in the scene, hidden, so that no shader and no texture is made during play. List the scene in `SETS` in film/index.ts; a test checks this against the missions' signals. It returns `{ begin?, update?, end? }`. Lights, smoke and everything else that counts while it exists go on in `begin` and off in `end`.
-- `roll` tilts the camera to its side, in degrees. `grade.fill` is the soft light beside the lens: 0.65 in play, 0.15 in scenes, close to 0 for a face with a dark side. `spread` 5 to 6 is a real close-up, 2 to 3 a medium shot.
+- `roll` tilts the camera to its side, in degrees. `grade.fill` is the soft light beside the lens: the renderer decides it in play (`render.fill` is null), 0.15 in scenes, close to 0 for a face with a dark side. `spread` 5 to 6 is a real close-up, 2 to 3 a medium shot.
 - Look at it: `node tests/stage/film.mjs --mission 02-toll-road --live --scene <id> --seconds 14`, or stills with `--stills 1,4,8`.
 
 ### A scene
@@ -78,6 +78,43 @@ node --experimental-strip-types --no-warnings tests/stage/film/way.ts 04-new-yea
 ```
 
 The recorder steps the page's clock one frame at a time, so the result has its real speed however busy the machine is. `--live` uses the real mission. `route.mjs` walks the recorder's route through the real collision first.
+
+## People
+
+`f.actor(key, role, place, pose, yaw)`. The key decides who somebody is and stays that person until the mission starts again. **Nobody appears twice** while there is anybody else for the part, so four `student`s are four different students.
+
+| Roles | |
+|---|---|
+| `someone` | Anybody, a different one for every key |
+| `woken` | Out of bed a minute ago: dressing gown, coat over pyjamas, blanket, bare legs, one shoe |
+| `resident` | The woken and people who are already dressed |
+| `elder`, `nurse`, `coach`, `janitor`, `courier`, `rancher`, `office` | What they say |
+| `neighbour`, `student`, `roommate`, `prisoner`, `mechanic`, `owner`, `cook`, `held0` to `held7` | As before, with new people |
+| Any id from [cast.py](../../../tools/characters/people/cast.py), such as `robe` or `shawl` | Exactly this one |
+
+| Poses | |
+|---|---|
+| `wait` | They live: weight from one leg to the other, a look at the fire and away, a hand over the mouth, arms round themselves, some film. What they choose depends on fire and soldiers near them. **The best choice for most** |
+| `stand` | Only stands |
+| `cold`, `mouth`, `head` (both hands on it), `shawl`, `film` (phone up), `call`, `talk`, `point`, `beckon`, `help` (both arms), `cough`, `breathless`, `bang` (on a door), `listen` (at a door), `child`, `bag`, `comfort` (an arm round somebody on the left) | Standing |
+| `hug` | Two within 2.6 m who both ask for it hold on to each other. They find each other. Never ask for `hugged`: it is what the second one becomes, and nobody answers it |
+| `kerb`, `despair` (kerb, head in the hands), `huddle` (kerb, wrapped up), `floor`, `floorHug`, `sit` (chair height, as before), `tend` (kneels, hands at work), `lie` (on the back, hurt), `hide`, `cower`, `yield` (on the knees, hands on the head) | Low |
+| `lead` with `led` | One pulls the other along by the hand. Put them within 2.6 m of each other: `led` is placed behind `lead` and goes the same way. **`lead` alone has a child at the hand** |
+| `clutch` | Holds on to the arm of whoever is nearest, with both hands |
+| `case` | Drags a suitcase that is too heavy, and brings it along. `yaw` is the way they go; moving, they walk backwards with the face to it |
+| `push` | Leans into the back of a car and heaves three times, without moving. The hands are 0.6 m ahead at the height of the chest |
+| `lines` | Learns lines: eyes on a script, then up with the words on the lips. The script is in the hands |
+| `shake` | Arms round themselves and cannot stop trembling. With `comfort` 0.42 m to the right of them somebody holds them |
+| `bread` | Kneels, tears a piece of bread and holds the larger half out, once in eleven seconds. Give it for one or two rounds at a time |
+| `sitShake`, `sitHold` | On a seat, in a car or a bus: trembles, and holds somebody who sits 0.46 m to the left |
+| `asleep` | Asleep on the floor, sunk to the left on to somebody who sits there (`floorHug`) with them 0.4 m to the right |
+| `hark` | Stands and looks up to where a noise comes from. For some seconds |
+| `start` | Sits in a car, turns the key, hits the wheel. The place is 0.5 m below the hips on the driver's seat, `yaw` the car's |
+| `walk`, `run`, `flee` (looks back), `glance` (walks quickly and looks back), `limp`, `pace`, `support` (an arm round somebody beside them), `carry` | Moving. The steps follow the distance covered, so any speed works, and most standing poses keep their arms while walking |
+
+Turning, looking, starting at shots and stepping out of the way of a running player are done for you. Nobody turns to the player with the whole body: `yaw` is where they stand, the head does the rest. `f.actor(..., { pitch: 1.5 })` or `roll` still lays somebody down stiffly.
+
+The simulation often stops two people metres apart. [meet.ts](meet.ts) walks them the rest of the way, on the stage only: `embrace(f, 'father', noteA, noteB, seconds)` brings both to their middle, lets them hold each other and says how long ago they let go; `approach` stops at any distance you name; `along(way, metres)` leads somebody round a counter; `since(f, key, now)` remembers when something was first true. All of it is forgotten when the clock goes back.
 
 ## Cue flow
 

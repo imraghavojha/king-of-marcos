@@ -183,8 +183,10 @@ export function outline(l: Look, shielded: boolean): { body: number; load: numbe
 function bulk(l: Look): number {
   if (l.over === 'surcoat' || l.over === 'tabard') return l.house.field;
   if (l.over === 'scapular') return l.contingent === 'lantern' ? l.house.field : l.under;
-  if (l.body === 'plate' || l.body === 'mail') return 0x55585c;
-  if (l.body === 'robe' || l.body === 'coatOfPlates') return l.under;
+  if (l.body === 'plate') return 0x7d8288;
+  if (l.body === 'mail') return 0x55585c;
+  if (l.body === 'coatOfPlates') return l.house.field;
+  if (l.body === 'robe') return l.under;
   return l.cloth;
 }
 
@@ -268,6 +270,7 @@ export class Ranks {
     );
     m.roughnessNode = mix(0.88, 0.5, steel);
     m.metalnessNode = steel.mul(0.7);
+    m.userData.lean = { kind: 'rank', map };
     this.mesh = new T.Mesh(geometry, surface(m, { puddles: 0, snow: 0.55 }));
     this.mesh.frustumCulled = false;
     this.mesh.name = 'Distant ranks';

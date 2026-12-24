@@ -10,7 +10,7 @@ import { basename, join, resolve } from 'node:path';
 // The test uses its own folders, so it never touches real work.
 const TEST = process.env.GUARD_TEST;
 const HOME = TEST ? join(TEST, 'home') : join(homedir(), '.cache/kingofmarcos/guard'), PROJECT = resolve(import.meta.dirname, '../..'), RELEASES = join(homedir(), '.cache/kingofmarcos/releases');
-const HEAVY = TEST ? join(TEST, 'heavy') : '/tmp/king-of-marcos-heavy', INSIDE = TEST ? join(TEST, 'inside') : '/tmp/king-of-marcos-gpu.inside';
+const HEAVY = TEST ? join(TEST, 'heavy') : '/tmp/king-of-marcos-heavy', INSIDE = TEST ? join(TEST, 'inside') : '/tmp/king-of-marcos-gpu.inside', LINE = TEST ? join(TEST, 'line') : '/tmp/king-of-marcos-gpu.line';
 mkdirSync(HOME, { recursive: true });
 const say = (text) => console.log(`${new Date().toLocaleString('sv')} ${text}`);
 const run = (file, args) => { try { return execFileSync(file, args, { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] }); } catch (e) { return e.stdout ?? ''; } };
@@ -34,26 +34,36 @@ function processes() {
 const seconds = (t) => { const [d, rest] = t.includes('-') ? t.split('-') : [0, t]; return rest.split(':').reduce((a, b) => a * 60 + +b, 0) + d * 86400; };
 const tree = (list, root) => { const all = [root]; for (let i = 0; i < all.length; i++) for (const p of list.values()) if (p.parent === all[i]) all.push(p.pid); return all; };
 
+/** Whoever only stands in line for the graphics chip. They use nothing, and if the first of them is frozen nobody behind it can ever move up. */
+function waiting() {
+  const names = (at) => (existsSync(at) ? readdirSync(at) : []).map((name) => +name.split('_')[1]), inside = new Set(names(INSIDE));
+  return new Set(names(LINE).filter((pid) => !inside.has(pid)));
+}
+
 /** Our own heavy work: what holds a heavy slot, what holds a turn on the graphics chip, and long simulations, renders and encodes started in the project or in a copy of it. */
 function heavyJobs(list) {
   const roots = new Set();
   for (const slot of existsSync(HEAVY) ? readdirSync(HEAVY) : []) try { roots.add(+readFileSync(join(HEAVY, slot, 'pid'), 'utf8')); } catch { /* just ended */ }
   for (const name of existsSync(INSIDE) ? readdirSync(INSIDE) : []) roots.add(+name.split('_')[1]);
-  const maybe = TEST ? [] : [...list.values()].filter((p) => p.age > 20 && /(^|\/)(node|python3?|Python|ffmpeg|Blender|blender)( |$)/.test(p.command) && /tests\/|tools\/|probe\/|runs?\.(ts|mjs)|film|lab|bench|[Bb]lender|ffmpeg|\.py/.test(p.command) && !/server\/main\.ts|mcp|claude|codex|T3 Code|language-server/i.test(p.command));
+  const maybe = TEST ? [] : [...list.values()].filter((p) => p.age > 20 && /(^|\/)(node|python3?|Python|ffmpeg|Blender|blender)( |$)/.test(p.command) && /tests\/|tools\/|probe\/|runs?\.(ts|mjs)|film|lab|bench|[Bb]lender|ffmpeg|\.py/.test(p.command) && !/server\/main\.ts|serve\.mjs|http\.server|mcp|claude|codex|T3 Code|language-server/i.test(p.command)); // A file server does nothing until it is asked.
   if (maybe.length) {
     const where = run('/usr/sbin/lsof', ['-a', '-d', 'cwd', '-Fpn', '-p', maybe.map((p) => p.pid).join(',')]);
     let pid = 0;
     for (const line of where.split('\n')) if (line[0] === 'p') pid = +line.slice(1); else if (line[0] === 'n' && (line.includes('/kingofmarcos') || /^n(\/private)?\/tmp\//.test(line))) roots.add(pid);
   }
   // Only the top of each family counts as a job.
-  const jobs = [];
+  const jobs = [], idle = waiting();
   for (const pid of roots) {
     if (!list.has(pid)) continue;
     let up = list.get(pid).parent, inner = false;
     while (list.has(up) && up > 1) { if (roots.has(up)) { inner = true; break; } up = list.get(up).parent; }
-    if (!inner) jobs.push({ pid, age: list.get(pid).age, command: list.get(pid).command, family: tree(list, pid) });
+    const family = tree(list, pid);
+    if (!inner && !family.some((p) => idle.has(p))) jobs.push({ pid, age: list.get(pid).age, command: list.get(pid).command, family });
   }
-  return jobs.sort((a, b) => b.age - a.age);
+  // First whoever has a turn on the graphics chip, and of those whoever may go first: asleep they block all who stand in line behind them. Then the oldest.
+  const turn = new Map((existsSync(INSIDE) ? readdirSync(INSIDE) : []).map((name) => [+name.split('_')[1], name.startsWith('0_') ? 0 : 1]));
+  for (const job of jobs) job.rank = Math.min(2, ...job.family.map((pid) => turn.get(pid) ?? 2));
+  return jobs.sort((a, b) => a.rank - b.rank || b.age - a.age);
 }
 
 const frozen = () => { try { return JSON.parse(read('frozen.json', '[]')); } catch { return []; } };
@@ -83,21 +93,34 @@ function battery(percent) {
   if (level !== before) { write('level', level); write('changed', now); say(`battery ${percent}%: level ${before} -> ${level} (${JOBS[level] === 99 ? 'everything may run' : `${JOBS[level]} heavy jobs may run`})`); }
   // A full stop saves first, holds back everything new, and gives running jobs until the next tick to finish by themselves.
   if (level === 4 && before !== 4) { if (!TEST) snapshot(); return; }
-  const list = processes(), held = frozen().filter((f) => list.get(f.pid)?.command === f.command);
-  const jobs = heavyJobs(list), asleep = new Set(held.map((f) => f.job)), awake = jobs.filter((j) => !asleep.has(j.pid));
-  let keep = held;
-  if (awake.length > JOBS[level]) {
-    for (const job of awake.slice(JOBS[level])) { // the youngest have the least to lose
-      const family = job.family.filter((pid) => signal(pid, 'SIGSTOP')).map((pid) => ({ pid, job: job.pid, command: list.get(pid)?.command ?? '' }));
-      if (family.length) { keep = [...keep, ...family]; say(`froze ${job.command.slice(0, 110)} (${family.length} processes)`); }
-    }
-  } else {
-    for (const job of [...asleep].slice(0, Math.max(0, JOBS[level] - awake.length))) {
-      for (const f of keep.filter((x) => x.job === job)) signal(f.pid, 'SIGCONT');
-      say(`woke ${keep.find((x) => x.pid === job)?.command.slice(0, 110) ?? job}`);
-      keep = keep.filter((x) => x.job !== job);
-    }
+  const list = processes(), idle = waiting();
+  let held = frozen().filter((f) => list.get(f.pid)?.command === f.command);
+  for (const job of new Set(held.filter((f) => idle.has(f.pid)).map((f) => f.job))) {
+    for (const f of held.filter((x) => x.job === job)) signal(f.pid, 'SIGCONT');
+    say(`woke ${list.get(job)?.command.slice(0, 110) ?? job}, it only stands in line`);
+    held = held.filter((x) => x.job !== job);
   }
+  const jobs = heavyJobs(list), asleep = new Set(held.map((f) => f.job));
+  let awake = jobs.filter((j) => !asleep.has(j.pid)), keep = held;
+  function sleep(job) {
+    const family = job.family.filter((pid) => signal(pid, 'SIGSTOP')).map((pid) => ({ pid, job: job.pid, command: list.get(pid)?.command ?? '' }));
+    if (family.length) { keep = [...keep, ...family]; asleep.add(job.pid); say(`froze ${job.command.slice(0, 110)} (${family.length} processes)`); }
+  }
+  function wake(pid) {
+    for (const f of keep.filter((x) => x.job === pid)) signal(f.pid, 'SIGCONT');
+    say(`woke ${keep.find((x) => x.pid === pid)?.command.slice(0, 110) ?? pid}`);
+    keep = keep.filter((x) => x.job !== pid); asleep.delete(pid);
+  }
+  // Asleep, but no heavy job any more by the rules of today.
+  for (const job of [...asleep].filter((pid) => !jobs.some((j) => j.pid === pid))) wake(job);
+  // Somebody asleep has a turn on the graphics chip and somebody awake has none: they change places.
+  if (JOBS[level]) for (const job of jobs.filter((j) => asleep.has(j.pid) && j.rank < 2)) {
+    const worst = awake.at(-1);
+    if (awake.length < JOBS[level]) wake(job.pid); else if (worst && worst.rank === 2) { sleep(worst); wake(job.pid); } else break;
+    awake = jobs.filter((j) => !asleep.has(j.pid));
+  }
+  if (awake.length > JOBS[level]) awake.slice(JOBS[level]).forEach(sleep); // the youngest have the least to lose
+  else for (const job of jobs.filter((j) => asleep.has(j.pid)).slice(0, Math.max(0, JOBS[level] - awake.length))) wake(job.pid);
   write('frozen.json', JSON.stringify(keep));
 }
 

@@ -7,6 +7,7 @@ import { VEHICLES } from '../../src/shared/constants.ts';
 import { config, arena, wall, building } from './arenas.ts';
 import { stepMovement } from '../../src/shared/movement.ts';
 import { shoot } from '../../src/sim/combat.ts';
+import { later } from './clock.ts';
 const f: InputFrame = { buttons: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, seq: 0 };
 test('driving replay follows the host without mutating a received vehicle', () => {
   for (const kind of VEHICLES) {
@@ -165,7 +166,7 @@ test('running across a broken roof gap requires a clear arc and a solid landing'
     g.world.collapse(g, 6, [1]);
     g.input(0, { ...f, moveY: 1, buttons: kind === 'drop' ? B.crouch : 0 });
     let high = 0;
-    for (let t = 0; t < 48; t++) {
+    for (let t = 0; t < later(48); t++) {
       g.tick();
       high = Math.max(high, g.s.players[0].position[1]);
     }
@@ -180,7 +181,7 @@ test('the named rider turns at the end of a pass without respawning at the new m
   });
   g.runtime.act({ spawn: { unit: 'boss', role: 'mounted', boss: 'champion', at: [12, 0, -10] } });
   assert.equal(g.s.army.view.x[0], 0);
-  for (let j = 0; j < 25; j++) g.tick();
+  for (let j = 0; j < later(25); j++) g.tick();
   assert.ok(g.s.army.view.x[0] > 1);
   assert.equal(g.s.army.view.count, 1);
 });

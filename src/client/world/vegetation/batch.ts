@@ -154,7 +154,7 @@ export class PlantBatch {
             const w0 = band(e, l0), w1 = band(e, l1), w2 = band(d, l2);
             if (w0 > 0) put(i, b, w0); if (w0 < 1 && w1 > 0) put(i, b + 1, w0 > 0 ? -w0 : w1); if (w1 < 1 && w2 > 0) put(i, b + 2, w1 > 0 ? -w1 : w2);
           } else {
-            if (shadow) { if (variant.boundHeight > 0.3 && d < range * 0.55) put(i, b + (d < range * 0.2 ? 1 : 2), 1); continue; }
+            if (shadow) { if (variant.boundHeight > 0.3 && d < range * 0.55) put(i, b + (d < range * 0.11 ? 1 : 2), 1); continue; }
             const reach_ = range * this.sight[vi], near = band(d, reach_ * 0.2), mid = band(d, reach_ * 0.5), last = Math.min(Math.max((reach_ - d) / (reach_ * 0.22), 0), 1);
             if (near > 0) put(i, b, near); if (near < 1 && mid > 0) put(i, b + 1, near > 0 ? -near : mid); if (mid < 1 && last > 0) put(i, b + 2, mid > 0 ? -mid : last);
           }

@@ -7,6 +7,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import rooms  # noqa: E402
 import ways  # noqa: E402
+import lot  # noqa: E402
 from block import COR, PITCH, Block, snap  # noqa: E402
 from lib import M  # noqa: E402
 
@@ -15,10 +16,10 @@ NORTH, SOUTH = (3.4, 10.05), (-9.74, -3.27)
 
 
 class Home(Block):
-    def fill_panel(self, name, wall, style="sash", blind=0.0, **kw):
+    def fill_panel(self, name, wall, style="sash", blind=0.0, glass=True, **kw):
         # The roommates' windows get blinds and curtains of their own. Glass is drawn with an invented room behind it, which is wrong from inside.
         mine = ".2." in name and self.panels[wall]["centre"].x < -2.7 and self.panels[wall]["centre"].y < -20
-        return super().fill_panel(name, wall, style, blind=0.0 if mine else blind, glass=not mine, **kw)
+        return super().fill_panel(name, wall, style, blind=0.0 if mine else blind, glass=glass and not mine, **kw)
 
     def balcony_things(self, name):
         return name not in ("w29.2.11", "w27.2.126")
@@ -94,4 +95,4 @@ def carports():
 
 
 b.run(b.shell, b.skirts, b.floors, b.well, b.corridors, b.stairs, b.ramps, b.roof, b.corridor_lamps,
-      lambda: b.furnish(skip={(2, -1, 1), (2, -1, 2), (0, -1, 2)}), lambda: rooms.home(b), lambda: rooms.neighbour(b), corridor_things, lambda: ways.corridors(b), lambda: ways.stair_halls(b), lambda: ways.service_door(b), lambda: ways.laundry(b, rooms.light), carports, b.finish)
+      lambda: b.furnish(skip={(2, -1, 1), (2, -1, 2), (0, -1, 2)}), lambda: rooms.home(b), lambda: rooms.neighbour(b), corridor_things, lambda: ways.corridors(b), lambda: ways.stair_halls(b), lambda: ways.dress_ways(b), lambda: ways.service_door(b), lambda: ways.laundry(b, rooms.light), carports, lambda: lot.build(b), b.finish)

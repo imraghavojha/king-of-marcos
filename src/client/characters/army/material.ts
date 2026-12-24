@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import type { TierName } from '../../../shared/types.ts';
-import { environment, moving, render, surface } from '../../render/api.ts';
+import { environment, moving, render, skyOpen, surface } from '../../render/api.ts';
 import { tsl, type Node } from '../../render/tsl.ts';
 import { BONES, type ArmyData } from './data.ts';
 import { DRESS_WORDS, PartFlag } from './outfit.ts';
@@ -120,7 +120,7 @@ export function armyMaterial(
   data: ArmyData,
   b: CrowdBuffers,
   tier: TierName
-): { solid: THREE.Material; hair: THREE.Material; shadow: THREE.Material; now: { value: number }; then: { value: number } } {
+): { solid: THREE.Material; rear: THREE.Material; hair: THREE.Material; shadow: THREE.Material; now: { value: number }; then: { value: number } } {
   const read = (a: THREE.StorageBufferAttribute, type: string): Node => storage(a, type, a.count).toReadOnly();
   const vertices = read(b.vertices, 'uint'),
     morphs = read(b.morphs, 'uint'),
@@ -270,13 +270,13 @@ export function armyMaterial(
           p.y.addAssign(rim.mul(rim).mul(bite.mul(0.09).add(teeth.mul(0.022))).mul(torn.mul(1.1).add(0.3)));
         }
       );
-      If(worn.bitAnd(uint(PartFlag.under)).notEqual(uint(0)).and(p.y.greaterThan(0.46)).and(p.y.lessThan(1.0)), () => {
+      If(worn.bitAnd(uint(PartFlag.under)).notEqual(uint(0)).and(p.y.greaterThan(0.46)).and(p.y.lessThan(1.2)), () => {
         // Trunk pieces draw in towards the spine, legs towards their own bone.
         const bone0 = word(vertices.element(v.add(uint(3))), 0, 8),
           leg = bone0.greaterThanEqual(uint(20)).and(worn.bitAnd(uint(PartFlag.drape)).equal(uint(0))),
           to = vec2(select(leg, select(p.x.lessThan(0), -0.095, 0.095), 0).sub(p.x), float(-0.02).sub(p.z)).toVar(),
           room = to.length().max(0.001).toVar();
-        p.xz.addAssign(to.div(room).mul(room.mul(0.32).min(0.026)).mul(smoothstep(1.0, 0.93, p.y)).mul(smoothstep(0.46, 0.56, p.y)));
+        p.xz.addAssign(to.div(room).mul(room.mul(0.32).min(0.026)).mul(select(worn.bitAnd(uint(PartFlag.cloaked)).notEqual(uint(0)), smoothstep(1.2, 1.08, p.y).mul(smoothstep(-0.02, 0.03, p.z)), smoothstep(1.0, 0.93, p.y))).mul(smoothstep(0.46, 0.56, p.y)));
       });
       // One persistent low point with a rolled lip in the struck armour.
       // Bind-space coordinates keep it pinned through a stagger and a fall.
@@ -306,9 +306,12 @@ export function armyMaterial(
         weights.assign(vec4(1, 0, 0, 0));
       });
       const from = now.toVar(),
-        x = row(from, slot, b0, 0).mul(weights.x).toVar(),
-        y = row(from, slot, b0, 1).mul(weights.x).toVar(),
-        z = row(from, slot, b0, 2).mul(weights.x).toVar();
+        r0 = row(from, slot, b0, 0).toVar(),
+        r1 = row(from, slot, b0, 1).toVar(),
+        r2 = row(from, slot, b0, 2).toVar(),
+        x = r0.mul(weights.x).toVar(),
+        y = r1.mul(weights.x).toVar(),
+        z = r2.mul(weights.x).toVar();
       for (let i = 1; i < 4; i++) {
         const w = weights.element(uint(i));
         If(w.greaterThan(0), () => {
@@ -338,18 +341,13 @@ export function armyMaterial(
       vUv.assign(tsl.unpackHalf2x16(uvWord));
       vShade.assign(vec4(float(word(w5, 0, 8)).div(255), float(word(w5, 8, 8)).div(255), float(word(w5, 16, 5)), float(word(w5, 21, 5))));
       vKind.assign(
-        vec4(float(word(w5, 26, 3)), float(slot), float(id.shiftRight(uint(31))), float(worn.shiftRight(uint(16)).bitAnd(uint(127))))
+        vec4(float(word(w5, 26, 3)), float(slot), float(id.shiftRight(uint(31))), float(worn.shiftRight(uint(16)).bitAnd(uint(4095))))
       );
       if (full) {
         const prev = (bone: Node) =>
           vec3(dot(row(then, slot, bone, 0), q), dot(row(then, slot, bone, 1), q), dot(row(then, slot, bone, 2), q));
-        last.assign(prev(b0).mul(weights.x));
-        for (let i = 1; i < 4; i++) {
-          const w = weights.element(uint(i));
-          If(w.greaterThan(0), () => {
-            last.addAssign(prev(word(w3, i * 8, 8)).mul(w));
-          });
-        }
+        // Where he was a frame ago only steers the antialiasing. His strongest bone says it well enough, for a quarter of the reads.
+        last.assign(world.add(prev(b0)).sub(vec3(dot(r0, q), dot(r1, q), dot(r2, q))));
       }
       // Only projected harness vertices carry a table of per-joint offsets.
       // Apply it to both palettes so the straps have the skin's velocity.
@@ -430,7 +428,8 @@ export function armyMaterial(
     Fn(() => {
       const kind = vKind.add(0.5).floor().toVar(),
         mat = uint(vShade.z.add(0.5)).toVar(),
-        tintId = uint(vShade.w.add(0.5)).toVar(),
+        // A cap is not cut from the coat: it takes the second wool.
+        tintId = select(uint(kind.w).bitAnd(uint(2048)).notEqual(uint(0)).and(vShade.w.lessThan(2.5)), uint(3), uint(vShade.w.add(0.5))).toVar(),
         at = uint(kind.y).mul(uint(DRESS_WORDS)).toVar(),
         look = looks.element(mat).toVar(),
         own = (n: number | Node): Node => dress.element(at.add(typeof n === 'number' ? uint(n) : n));
@@ -464,9 +463,12 @@ export function armyMaterial(
         stained = (layer: number, scale: number, shift: Node): Node =>
           texture(detail, flat.mul(scale).add(shift)).depth(uint(layer)).grad(flatX.mul(scale), flatY.mul(scale)),
         grime = stained(M.paint, 0.9, seed).toVar(),
-        fine = stained(M.leather, 3.1, seed.yx).a.toVar(),
-        // Clods, splashes and dust need an edge a hand can feel. Low makes do with the coarser grain.
-        grit = tier === 'low' ? vec4(grime.rg, 0, fine).toVar() : stained(CLODS, 4.3, seed.yx.mul(3)).toVar();
+        // Clods, splashes and dust need an edge a hand can feel.
+        grit = stained(CLODS, 4.3, seed.yx.mul(3)).toVar(),
+        // Lumps that use the whole range. Do not take this from the leather layer: its alpha is flat, and every edge turns into fog.
+        fine = grit.a.sub(0.5).mul(0.8).add(0.5).toVar(),
+        // The stain map is faint and all in the middle. Spread out, it tells dirty places from clean ones.
+        blot = grime.a.sub(0.467).mul(3.4).add(0.5).clamp().toVar();
       const t = tints.element(tintId).toVar(),
         base = t.xyz.toVar();
       If(t.x.lessThan(-1), () => {
@@ -518,7 +520,7 @@ export function armyMaterial(
               .dot(vec3(0.3, 0.5, 0.2))
               .add(0.03)
               .mul(vec3(1.1, 1, 0.85)),
-            wear.mul(0.3).add(fine.sub(0.5).mul(0.5)).clamp(0, 0.6)
+            wear.mul(0.3).add(fine.sub(0.5).mul(select(kind.x.greaterThan(1.5).and(kind.x.lessThan(2.5)), 0.6, 0.12))).clamp(0, 0.6)
           )
         );
       });
@@ -575,6 +577,7 @@ export function armyMaterial(
             .grad(dx, dy)
             .a.sub(s.a);
         n2.assign(n2.mul(0.5).add(vec2(hx, hy).mul(-3.2)));
+        const matt = float(0).toVar();
         const isFace = bind.y.greaterThan(1.44).and(bind.x.abs().lessThan(0.13)),
           hairTone = colour(own(38)).toVar();
         If(isFace, () => {
@@ -607,7 +610,16 @@ export function armyMaterial(
             .ElseIf(style.equal(uint(3)), () => {
               scalp.mulAssign(smoothstep(1.735, 1.72, bind.y).mul(0.9).add(0.1));
             });
-          c.assign(mix(c, hairTone.mul(0.55).add(c.mul(0.12)), scalp.mul(0.82)));
+          // Shorn heads are not eggs: short hairs with a direction, thin where the bone shows.
+          const fuzz = stained(M.fur, 6.5, seed).toVar(),
+            shorn = fuzz.a.sub(0.51).mul(4.5).toVar();
+          c.assign(mix(c, hairTone.mul(0.5).mul(shorn.mul(0.8).add(1).clamp(0.3, 1.8)).add(c.mul(0.1)), scalp.mul(shorn.mul(0.25).add(0.84)).clamp(0, 0.95)));
+          matt.assign(scalp);
+          n2.addAssign(fuzz.rg.mul(2).sub(1).mul(scalp).mul(1.6));
+          // Weather and collar: the nape is red and black.
+          const nape = smoothstep(1.6, 1.53, bind.y).mul(smoothstep(0.0, 0.05, bind.z)).toVar();
+          c.assign(mix(c, c.mul(vec3(0.82, 0.55, 0.47)), nape.mul(0.75)));
+          c.mulAssign(smoothstep(0.52, 0.62, blot.mul(0.4).add(fine.mul(0.6))).mul(nape).mul(dirt.mul(0.6).add(0.25)).oneMinus());
           const stubble = edge.mul(float(word(about, 9, 8)).div(255));
           c.assign(mix(c, hairTone.mul(0.5).add(c.mul(0.35)), stubble.mul(fine.mul(0.5).add(0.45)).clamp(0, 0.85)));
           const scar = word(about, 26, 3).toVar();
@@ -649,8 +661,17 @@ export function armyMaterial(
           c.mulAssign(mix(1, vec3(0.56, 0.46, 0.5), hollow.mul(front).mul(weary)));
           // Dirt sits where a sleeve does not reach: hairline, jaw, the creases beside nose and mouth.
           const rubbed = spot(0.02, 1.61, 0.05, 0.055).mul(0.42),
-            smear = smoothstep(0.42, 0.78, grime.a.add(fine.sub(0.5).mul(0.55)).add(dirt.mul(0.34)).sub(rubbed)).toVar();
-          c.assign(mix(c, c.mul(vec3(0.5, 0.43, 0.37)).add(vec3(0.006, 0.004, 0.002)), smear.mul(dirt.mul(0.55).add(0.18))));
+            smear = smoothstep(0.62, 0.86, blot.mul(0.6).add(fine.mul(0.35)).add(dirt.mul(0.28)).sub(rubbed)).toVar();
+          c.assign(mix(c, c.mul(vec3(0.42, 0.35, 0.29)).add(vec3(0.006, 0.004, 0.002)), smear.mul(dirt.mul(0.6).add(0.22))));
+          // Every fourth has blood on him that has dried: spatter on one side, and a line where it ran.
+          If(word(age, 3, 2).equal(uint(0)), () => {
+            const at = vec3(select(seed.x.greaterThan(0.5), 0.045, -0.045), 1.66, -0.1),
+              away = bind.sub(at).toVar(),
+              ran = smoothstep(0.0065, 0.004, away.x.add(fine.sub(0.5).mul(0.012)).abs()).mul(smoothstep(-0.12, -0.05, away.y)).mul(smoothstep(0.012, 0, away.y)).mul(front),
+              spat = smoothstep(0.45, 0.6, grit.b.add(smoothstep(0.08, 0.0, away.length()).mul(0.2))).mul(smoothstep(0.11, 0.05, away.length()));
+            const dried = ran.max(spat).toVar();
+            c.assign(mix(c, vec3(0.05, 0.0085, 0.0055).mul(fine.add(0.6)), dried.mul(0.88)));
+          });
         }).Else(() => {
           // The scan gives hands and feet a coarse patch that turns into blotches. Keep its tone, take creases from the shape.
           const plain = vec3(float(word(tone, 0, 8)), float(word(tone, 8, 8)), float(word(tone, 16, 8))).div(96).mul(vec3(0.6, 0.31, 0.2)).toVar();
@@ -661,7 +682,7 @@ export function armyMaterial(
         });
         // The scans are of people who live indoors.
         base.assign(c.mul(vec3(0.84, 0.77, 0.72)));
-        r.assign(mix(0.58, 0.4, smoothstep(0.42, 0.56, s.a)).add(d.b.sub(0.5).mul(0.4)).add(select(isFace, 0.02, 0.2)));
+        r.assign(mix(mix(0.58, 0.4, smoothstep(0.42, 0.56, s.a)).add(d.b.sub(0.5).mul(0.4)).add(select(isFace, 0.02, 0.2)), 0.88, matt));
         // Light bleeding through skin: red creeps past the edge of the shadow.
         const facing = vNormal.normalize().dot(environment.sunDirection),
           wrap = facing.add(0.35).div(1.35).max(0).sub(facing.max(0)).max(0);
@@ -715,14 +736,15 @@ export function armyMaterial(
           covered.assign(h.g.mul(mix(strand.mul(0.5).add(0.62), strand.mul(0.75).add(0.45), smoothstep(1.6, 1.5, bind.y))));
           const years = float(word(age, 16, 8)).div(255);
           base.assign(
-            mix(colour(own(38)), vec3(0.3, 0.28, 0.25), smoothstep(0.93, 1, lock.add(years.mul(0.3))).mul(0.75))
-              .mul(h.r.mul(1.7).add(0.2))
-              .mul(lock.mul(0.7).add(0.62))
-              .add(vec3(0.011, 0.008, 0.0055).mul(strand.add(lock)))
+            mix(colour(own(38)), vec3(0.3, 0.28, 0.25), smoothstep(1.0, 1.2, lock.mul(0.6).add(years.mul(0.75))).mul(0.6))
+              // Unwashed for weeks: strands differ by a shade, not by a colour.
+              .mul(h.r.mul(1.25).add(0.32))
+              .mul(lock.mul(0.3).add(0.72))
+              .add(vec3(0.007, 0.0055, 0.004).mul(strand.add(lock)))
               .mul(mix(0.32, 1, ao))
           );
-          base.assign(mix(base, vec3(0.05, 0.036, 0.024), dirt.mul(smoothstep(1.6, 1.46, bind.y)).mul(0.6)));
-          r.assign(lock.mul(0.2).add(0.42));
+          base.assign(mix(base, vec3(0.05, 0.036, 0.024), dirt.mul(smoothstep(1.68, 1.46, bind.y)).mul(0.6)));
+          r.assign(lock.mul(0.12).add(0.78));
           n2.assign(vec2(h.r.sub(0.5), 0).mul(0.8));
           metalness.assign(0);
         });
@@ -741,39 +763,56 @@ export function armyMaterial(
         });
 
       // Steel: bright worn edges, brown rust in the hollows. Everything: mud from the ground up, then blood.
-      const isMetal = metalness.greaterThan(0.5);
+      const isMetal = metalness.greaterThan(0.5),
+        shine = float(word(age, 24, 8)).div(255).mul(select(mat.equal(uint(M.steel)), 1, 0.35)).toVar(),
+        dented = float(0).toVar();
       If(isMetal, () => {
         const pitted = smoothstep(0.62, 0.3, ao.add(grime.a.sub(0.5).mul(1.3)).sub(rust.mul(0.75)).add(0.1))
           .mul(smoothstep(0.02, 0.4, rust))
           .mul(tintId.equal(uint(9)).select(0.25, 1))
+          // Rubbed steel rusts in its seams only, as a bloom and not as a crust.
+          .mul(shine.mul(1.15).oneMinus().max(0.08))
           .toVar();
         base.assign(mix(base, vec3(0.13, 0.055, 0.022).mul(fine.add(0.5)), pitted.mul(0.8)));
         metalness.mulAssign(pitted.mul(0.85).oneMinus());
         // Oiled and carried through rain, not polished: smoke-dark patches between the bright scratches.
-        const tarnish = smoothstep(0.25, 0.8, grime.a.add(dirt.mul(0.5)).sub(edge.mul(0.45))).toVar();
-        base.mulAssign(tarnish.mul(0.55).oneMinus().mul(1.6));
+        const tarnish = smoothstep(0.25, 0.8, grime.a.add(dirt.mul(0.5)).sub(edge.mul(0.45)).sub(shine.mul(0.42))).toVar();
+        base.mulAssign(tarnish.mul(0.55).oneMinus().mul(mix(1.45, 1.85, shine)));
         // Clean patches are nearly a mirror, tarnished ones are not: that contrast is what reads as steel.
-        r.assign(mix(r.mul(0.5).add(wear.mul(0.1)).add(tarnish.mul(0.3)), 0.85, pitted));
+        r.assign(mix(mix(r.mul(0.6).add(wear.mul(0.1)), r.mul(0.3).add(0.05), shine).add(tarnish.mul(0.3)), 0.85, pitted));
+        n2.mulAssign(shine.mul(0.65).oneMinus());
         // Beaten into shape: the sky breaks up in it instead of lying on it as one smooth band.
-        n2.addAssign(grit.rg.mul(2).sub(1).mul(0.05).add(grime.rg.mul(2).sub(1).mul(0.4)));
+        n2.addAssign(grit.rg.mul(2).sub(1).mul(0.05).add(grime.rg.mul(2).sub(1).mul(mix(0.4, 0.2, shine))));
         r.subAssign(edge.mul(0.1));
         base.mulAssign(edge.mul(0.5).add(0.8));
-        // Blows it has taken: a crooked hollow with dirt along its lower rim. No two alike, and never a circle.
+        // Blows it has taken: crooked hollows with a raised lip, longer than wide, along the way the blade came. A real height, so
+        // they bend the sky and the sun that lie on the steel and can be read from across a street. One to a hand's breadth at most.
         if (tier !== 'low')
-          for (let i = 0; i < 3; i++) {
-            const h1 = tsl.hash(seed.x.mul(911).add(i * 17.3)),
-              h2 = tsl.hash(seed.y.mul(733).add(i * 7.7)),
-              a = h1.mul(6.28),
-              centre = i === 0 ? vec2(h1.sub(0.5).mul(0.2), h2.mul(0.06).add(1.735)) : vec2(h1.sub(0.5).mul(0.3), h2.mul(0.36).add(1.06)),
-              off = bind.xy.sub(centre).toVar(),
-              // Longer than wide, along the way the blade came.
-              to = vec2(off.dot(vec2(a.cos(), a.sin())), off.dot(vec2(a.sin().negate(), a.cos())).mul(h2.mul(1.4).add(1.3))).toVar(),
-              dist = to.length().div(h2.mul(0.02).add(0.02)).add(grime.a.sub(0.5).mul(1.6)).add(grit.a.sub(0.5).mul(0.3)).toVar(),
-              front = smoothstep(0.02, -0.04, bind.z);
-            // Shape only. Any darkening of its own turns it into a sticker.
-            n2.addAssign(off.div(0.03).mul(smoothstep(1.15, 0.45, dist)).mul(front).mul(0.3));
-            r.addAssign(smoothstep(1, 0.4, dist).mul(front).mul(0.06));
-          }
+          If(mat.equal(uint(M.steel)).or(mat.equal(uint(M.iron))), () => {
+            const flank = vBindNormal.x.abs().sub(vBindNormal.z.abs()).toVar(),
+              CELL = 0.17,
+              q = select(flank.greaterThan(0), bind.zy, bind.xy)
+                .div(CELL)
+                .add(seed.mul(17))
+                .toVar(),
+              home = q.floor().toVar(),
+              key = home.dot(vec2(12.71, 31.17)).add(select(flank.greaterThan(0), 5.3, 0)).toVar(),
+              h1 = tsl.hash(key.add(0.5)).toVar(),
+              h2 = tsl.hash(key.mul(1.7).add(9.2)).toVar(),
+              h3 = tsl.hash(key.mul(2.3).add(4.1)).toVar(),
+              long = h2.mul(0.04).add(0.034).toVar(),
+              room = float(CELL / 2).sub(long),
+              off = q.sub(home).sub(0.5).mul(CELL).sub(vec2(h2, h3).mul(2).sub(1).mul(room)).toVar(),
+              turn = h3.mul(6.28).toVar(),
+              u = vec2(off.dot(vec2(turn.cos(), turn.sin())), off.dot(vec2(turn.sin().negate(), turn.cos())).mul(h1.mul(1.6).add(1)))
+                .div(long)
+                .toVar(),
+              u2 = u.dot(u).min(1).toVar(),
+              bowl = u2.oneMinus().mul(u2.oneMinus()).mul(select(h1.lessThan(wear.mul(0.35).add(0.55)), 1, 0)).mul(smoothstep(0.04, 0.3, flank.abs())).toVar();
+            dented.assign(bowl.mul(u2.mul(1.6).sub(1)).mul(long).mul(0.32));
+            r.addAssign(bowl.mul(0.08));
+            base.mulAssign(bowl.mul(shine.mul(-0.2).add(0.3)).oneMinus());
+          });
         base.mulAssign(mix(0.5, 1, ao));
       }).Else(() => {
         base.assign(
@@ -787,46 +826,150 @@ export function armyMaterial(
           )
         );
       });
-      // Cloth is never one colour after a week outdoors: old stains, a dark collar, wet hems.
-      const woven = mat.greaterThanEqual(uint(M.linen)).and(mat.lessThanEqual(uint(M.leather)));
+      const woven = mat.greaterThanEqual(uint(M.linen)).and(mat.lessThanEqual(uint(M.leather))),
+        flags = uint(kind.w).toVar(),
+        trunk = flags.bitAnd(uint(256)).notEqual(uint(0)).toVar(),
+        behind = vBindNormal.z.greaterThan(0).toVar(),
+        // One pixel in metres at this distance. Lines never get thinner than that, they get fainter.
+        px = positionView.z.abs().mul(0.0011).max(0.0004).toVar(),
+        near = smoothstep(11, 7, positionView.z.abs()).toVar(),
+        strapped = float(0).toVar();
+      const line = (d: Node, half: number): Node => smoothstep(px.add(half), px.mul(0.3), d.abs()).mul(float(half * 2).div(px.add(half)).min(1));
       If(woven, () => {
-        // Weight: long folds that split and die out, small creases across them. Hide and quilting are too stiff for most of it.
+        const hide = mat.equal(uint(M.leather)).toVar(),
+          quilted = mat.equal(uint(M.quilt)).toVar(),
+          plain = hide.or(quilted).not().toVar();
+        // Homespun: the same weave once more, three times as coarse, is what can be seen from two metres.
+        const yarn = texture(detail, vUv.mul(look.x).mul(0.31)).depth(mat).grad(vUv.dFdx().mul(look.x).mul(0.31), vUv.dFdy().mul(look.x).mul(0.31)).toVar();
+        If(plain, () => {
+          base.mulAssign(yarn.a.sub(0.5).mul(3.4).add(1).clamp(0.55, 1.4));
+          n2.addAssign(yarn.rg.mul(2).sub(1).mul(1.1));
+        });
+        If(quilted, () => {
+          base.mulAssign(d.a.sub(0.47).mul(2.6).add(1).clamp(0.5, 1.2));
+          n2.mulAssign(1.25);
+        });
+        // Weight: folds hang from the belt down. Over the shoulders the cloth is pulled flat. Hide and quilting are too stiff for most of it.
         const hangAt = vUv.mul(1.9).add(seed),
           hang = texture(detail, hangAt).depth(uint(DRAPE)).grad(vUv.dFdx().mul(1.9), vUv.dFdy().mul(1.9)).toVar(),
-          soft = select(mat.equal(uint(M.leather)), 0.3, select(mat.equal(uint(M.quilt)), 0.28, 1)).toVar();
-        n2.addAssign(hang.rg.mul(2).sub(1).mul(soft).mul(1.15));
-        base.mulAssign(mix(1, mix(0.4, 1.22, smoothstep(0, 0.8, hang.b)), soft));
-        const stain = smoothstep(0.3, 0.66, grime.a.add(fine.sub(0.5).mul(0.45)).add(edge.mul(0.12)));
-        const collar = smoothstep(1.36, 1.5, bind.y).mul(0.3),
+          weight = select(plain, mix(1, 0.3, smoothstep(1.0, 1.34, bind.y)), 0.22).toVar();
+        n2.addAssign(hang.rg.mul(2).sub(1).mul(weight).mul(0.9));
+        base.mulAssign(mix(1, mix(0.62, 1.08, smoothstep(0.02, 0.42, hang.b)), weight));
+
+        // How it was made. Everything here is a height in metres as well, so the light finds it.
+        If(near.greaterThan(0.01), () => {
+          const x = bind.x.abs().toVar(),
+            wob = fine.sub(0.5).mul(0.004).toVar(),
+            seam = float(100).toVar(),
+            run = bind.y.toVar();
+          If(trunk, () => {
+            const middle = select(behind.and(seed.x.greaterThan(0.35)), bind.x.add(wob).abs(), 100),
+              flank = vBindNormal.z.abs().mul(0.15).add(select(x.greaterThan(0.09), 0, 100)),
+              armhole = x.sub(0.181).add(bind.y.sub(1.3).abs().mul(0.12)).abs().add(select(bind.y.greaterThan(1.14), 0, 100)),
+              yoke = select(behind.and(seed.y.greaterThan(0.45)), bind.y.sub(1.385).add(x.mul(0.1)).abs(), 100);
+            seam.assign(middle.min(flank).min(armhole));
+            If(yoke.lessThan(seam), () => {
+              seam.assign(yoke);
+              run.assign(bind.x);
+            });
+          });
+          // The turned-up hem: the packer marks the last five centimetres of an open edge.
+          const turned = select(plain.and(bind.y.lessThan(0.95)).and(edge.greaterThan(0.02)), edge.sub(0.5).abs().mul(0.05), 100).toVar();
+          If(turned.lessThan(seam), () => {
+            seam.assign(turned);
+            run.assign(bind.x.add(bind.z));
+          });
+          const stitch = smoothstep(0.3, 0.45, run.mul(95).fract().sub(0.5).abs()).oneMinus().mul(line(seam.sub(0.0085), 0.0016)).mul(smoothstep(0.0034, 0.0016, px)),
+            groove = line(seam, 0.0028).toVar();
+          base.mulAssign(groove.mul(0.72).mul(near).oneMinus());
+          base.mulAssign(smoothstep(0.02, 0.004, seam).mul(0.16).mul(near).oneMinus());
+          base.assign(mix(base, base.mul(0.5).add(vec3(0.16, 0.135, 0.095)), stitch.mul(0.75).mul(near)));
+          dented.addAssign(smoothstep(0.012, 0.004, seam).mul(0.0022).sub(groove.mul(0.0026)).mul(near));
+
+          // Mended: up to three patches of other cloth, sewn on by a man and not by a tailor.
+          If(trunk.and(hide.not()), () => {
+            for (let i = 0; i < 3; i++) {
+              const h1 = tsl.hash(seed.x.mul(611).add(seed.y.mul(47)).add(i * 7.3)).toVar(),
+                h2 = tsl.hash(seed.y.mul(709).add(seed.x.mul(31)).add(i * 3.1)).toVar();
+              // Two on the back, one on the skirt in front.
+              const c = i < 2 ? vec2(h1.sub(0.5).mul(0.22), h2.mul(0.3).add(1.04)) : vec2(h1.sub(0.5).mul(0.2), h2.mul(0.2).add(0.7));
+              const q = bind.xy.sub(c).toVar(),
+                lean = h1.sub(0.5).mul(1.1).toVar(),
+                r2 = vec2(q.x.mul(lean.cos()).add(q.y.mul(lean.sin())), q.y.mul(lean.cos()).sub(q.x.mul(lean.sin()))).toVar(),
+                size = vec2(h2.mul(0.028).add(0.03), h1.mul(0.034).add(0.034)),
+                o = r2.abs().sub(size).toVar(),
+                sd = o.x.max(o.y).add(wob).toVar(),
+                on = select((i < 2 ? behind : behind.not()).and(h1.add(h2).mul(0.5).lessThan(wear.mul(0.55).add(0.3))), 1, 0).toVar(),
+                inside = smoothstep(px, px.negate(), sd).mul(on).toVar(),
+                other = mix(colour(own(36)), colour(own(35)).mul(1.35).add(0.02), smoothstep(0.35, 0.65, h2)).mul(d.a.mul(2)).mul(yarn.a.sub(0.5).mul(3).add(1)).mul(0.9),
+                whip = smoothstep(0.22, 0.34, r2.x.add(r2.y).mul(62).fract().sub(0.5).abs()).oneMinus().mul(smoothstep(0.0065, 0.004, sd.abs())).mul(smoothstep(0.0042, 0.002, px));
+              base.assign(mix(base, other, inside.mul(near)));
+              base.mulAssign(line(sd, 0.003).mul(on).mul(0.7).mul(near).oneMinus());
+              base.assign(mix(base, vec3(0.24, 0.2, 0.14), whip.mul(on).mul(0.7).mul(near)));
+              dented.addAssign(inside.mul(0.0028).mul(near));
+            }
+          });
+        });
+      });
+      // A broad strap across chest and back, for whoever has something hanging from it.
+      If(trunk.and(word(about, 29, 1).equal(uint(1))).and(isMetal.not().or(mat.equal(uint(M.mail)))), () => {
+        const way = select(word(about, 30, 1).equal(uint(1)), 1, -1),
+          sd = bind.x.sub(bind.y.sub(1.235).mul(0.74).mul(way)).mul(0.8).toVar(),
+          half = 0.021,
+          on = smoothstep(half + 0.001, half - 0.001, sd.abs().sub(px.mul(0.5))).mul(smoothstep(0.96, 1.0, bind.y)).toVar();
+        // It presses into the cloth and throws a small shadow.
+        base.mulAssign(smoothstep(half + 0.016, half, sd.abs()).mul(on.oneMinus()).mul(0.55).mul(smoothstep(0.96, 1.0, bind.y)).oneMinus());
+        const hide = colour(own(37)).mul(1.4).add(vec3(0.018, 0.009, 0.003)).toVar(),
+          stitched = line(sd.abs().sub(half - 0.0045), 0.0012).mul(select(bind.y.mul(120).fract().lessThan(0.6), 1, 0)).mul(smoothstep(0.003, 0.0014, px)),
+          worn = hide.mul(fine.mul(0.7).add(0.65)).mul(smoothstep(half, half - 0.006, sd.abs()).mul(0.45).add(0.55)).toVar();
+        base.assign(mix(base, mix(worn, vec3(0.2, 0.15, 0.09), stitched.mul(0.7)), on));
+        r.assign(mix(r, 0.5, on));
+        metalness.mulAssign(on.oneMinus());
+        n2.mulAssign(on.mul(0.8).oneMinus());
+        dented.addAssign(on.mul(0.0045));
+        strapped.assign(on);
+      });
+      If(woven, () => {
+        const hide = mat.equal(uint(M.leather)).toVar();
+        // Stains have a shore: the water dries from the outside in and leaves its dirt at the rim.
+        const level = mix(0.98, 0.52, dirt.mul(0.8).add(seed.y.mul(0.25)).clamp()).toVar(),
+          calm = smoothstep(4, 14, positionView.z.abs()).toVar(),
+          soaked = blot.add(fine.sub(0.5).mul(calm.oneMinus()).mul(0.14)).toVar(),
+          stain = smoothstep(level.sub(calm.mul(0.1)), level.add(0.12).add(calm.mul(0.15)), soaked).toVar(),
+          shore = stain.mul(smoothstep(level.add(0.2), level.add(0.08), soaked));
+        // Earth and sweat are brown: they take the blue first, or pale linen looks like flaking paint.
+        base.mulAssign(mix(vec3(1), vec3(0.8, 0.69, 0.53), stain).mul(shore.mul(0.24).oneMinus()));
+        const collar = smoothstep(1.4, 1.5, bind.y).mul(0.3),
           hem = smoothstep(0.75, 0.25, bind.y).mul(dirt.mul(0.35).add(0.12));
-        base.mulAssign(mix(1, 0.44, stain.mul(dirt.mul(0.7).add(0.32))).mul(collar.add(hem).oneMinus()));
+        base.mulAssign(collar.add(hem).oneMinus());
         // Folds hold the dark. The baked occlusion alone is too kind to thick wool.
-        base.mulAssign(mix(0.36, 1, smoothstep(0.2, 0.95, ao)));
-        // Homespun drinks light. Wet through at the shoulders and hems, greasy where hands wipe.
-        base.mulAssign(select(mat.equal(uint(M.leather)), 0.6, 0.62));
-        const grease = smoothstep(0.55, 0.8, grime.a.add(smoothstep(0.16, 0.0, bind.y.sub(1.0).abs()).mul(0.28)));
-        base.mulAssign(grease.mul(0.4).oneMinus());
-        r.assign(mix(r.max(select(mat.equal(uint(M.leather)), 0.5, 0.82)), 0.55, grease.mul(select(mat.equal(uint(M.leather)), 0.8, 0.15))));
+        base.mulAssign(mix(0.3, 1, smoothstep(0.2, 0.92, ao)));
+        base.mulAssign(select(hide, 0.72, 0.9));
+        // Sun and rain take the colour from what faces the sky.
+        base.assign(mix(base, base.mul(1.22).add(0.008), smoothstep(0.25, 0.8, vBindNormal.y).mul(wear)));
+        const grease = smoothstep(0.62, 0.8, blot.add(smoothstep(0.16, 0.0, bind.y.sub(1.0).abs()).mul(0.28)));
+        base.mulAssign(grease.mul(0.3).oneMinus());
+        r.assign(mix(mix(r.max(select(hide, 0.5, 0.82)), 0.5, strapped), 0.55, grease.mul(select(hide, 0.8, 0.15))));
         // A frayed edge shows its pale threads, broken by dirt.
-        const fray = smoothstep(0.55, 0.95, edge).mul(smoothstep(0.42, 0.6, fine.add(d.a.sub(0.5).mul(0.8)))).mul(wear.mul(0.6).add(0.3));
+        const fray = smoothstep(0.7, 0.95, edge).mul(smoothstep(0.42, 0.6, fine.add(d.a.sub(0.5).mul(0.8)))).mul(wear.mul(0.6).add(0.3));
         base.assign(mix(base, vec3(0.2, 0.17, 0.125), fray.mul(0.5)));
-        // Road dust: black cloth goes grey, pale cloth goes brown, and it never lies evenly.
-        const dust = smoothstep(0.3, 0.85, grit.a.mul(0.5).add(0.25).add(grime.a.sub(0.5).mul(1.3)).add(ao.sub(0.7).mul(0.25))).mul(dirt.mul(0.26).add(0.12));
-        base.assign(mix(base, vec3(0.115, 0.09, 0.064), dust));
-        // Wool hangs in soft lumps. Hose bunches behind the knee and over the shoe.
-        n2.addAssign(grime.rg.mul(2).sub(1).mul(0.25));
+        // Road dust: black cloth goes grey, pale cloth goes brown, in patches with an end to them, and thicker towards the ground.
+        const dust = smoothstep(0.42, 0.95, fine.sub(0.5).mul(calm.oneMinus()).mul(0.2).add(blot.mul(0.75)).add(smoothstep(1.0, 0.4, bind.y).mul(0.3))).mul(dirt.mul(0.3).add(0.05));
+        base.assign(mix(base, vec3(0.13, 0.094, 0.058), dust));
+        // Hose bunches behind the knee and over the shoe.
         const bunch = smoothstep(0.13, 0.02, bind.y.sub(0.5).abs()).mul(0.7).max(smoothstep(0.2, 0.05, bind.y.sub(0.16).abs())).mul(smoothstep(0.5, 0.35, vBindNormal.y.abs()));
         const crease = bind.y.mul(150).add(bind.x.mul(38)).add(grime.a.mul(26)).add(bind.z.mul(22)).toVar();
         n2.y.addAssign(crease.cos().mul(bunch).mul(0.55));
         base.mulAssign(crease.sin().mul(0.5).add(0.5).mul(bunch).mul(0.4).oneMinus());
       });
       const dirtable = select(isEye.or(mat.equal(uint(M.teeth))).or(mat.equal(uint(M.hair))), 0, 1).toVar(),
-        clod = grime.a.sub(0.5).mul(1.7).add(grit.a.sub(0.5).mul(tier === 'low' ? 1 : 0.34)).add(fine.sub(0.5).mul(0.25)).toVar();
+        clod = grime.a.sub(0.5).mul(1.7).add(grit.a.sub(0.5).mul(0.5)).toVar();
       // Soot settles on what faces up, thrown mud dries in spots as far as the chest.
       const soot = smoothstep(0.35, 0.95, vBindNormal.y.mul(0.5).add(grime.a.mul(0.8)).add(dirt.mul(0.35)).sub(0.25))
         .mul(smoothstep(1.2, 1.5, bind.y))
         .mul(dirt)
         .mul(select(isSkin, 0.35, 0.7))
+        .mul(shine.mul(select(isMetal, 0.75, 0)).oneMinus())
         .mul(dirtable)
         .toVar();
       base.assign(mix(base, base.mul(0.22).add(0.004), soot));
@@ -834,13 +977,20 @@ export function armyMaterial(
       r.assign(mix(r, 0.9, soot.mul(0.6)));
       // Thrown up by his own heels and the man in front: thick at the shin, a few drops at the chest, in patches.
       const thrown = grime.a.sub(0.5).mul(2.2).add(dirt.mul(0.75)).add(0.62).sub(bind.y.mul(0.72)).toVar(),
-        splash = smoothstep(mix(0.95, 0.15, thrown.clamp()), 1, grit.b.add(0.06).sub(fine.sub(0.5).mul(0.5)))
+        splash = smoothstep(mix(1.02, 0.15, thrown.clamp()), 1.03, grit.b.add(0.06).sub(fine.sub(0.5).mul(0.3)))
           .mul(smoothstep(0, 0.12, thrown))
           .mul(dirtable)
           .mul(0.92)
           .toVar();
       // How high he waded is his own. Below the line it is mud, above it a wet dark band climbs the wool.
-      const waded = seed.y.mul(0.2).add(dirt.mul(0.26)).add(0.31).toVar(),
+      // Plate sheds it: there it stays in the joints, and only one leg in two went in up to the shin.
+      const plated = isMetal.and(shine.greaterThan(0.3)).and(mat.equal(uint(M.mail)).not()),
+        dipped = tsl.hash(seed.x.mul(853).add(select(bind.x.greaterThan(0), 7, 3))).greaterThan(0.5),
+        waded = select(
+          plated,
+          select(dipped, 0.36, 0.1).add(smoothstep(0.75, 0.25, ao).mul(0.3)),
+          seed.y.mul(0.24).add(dirt.mul(0.24)).add(0.17)
+        ).toVar(),
         depth = waded.sub(bind.y).add(clod.mul(0.42)).toVar(),
         wetness = smoothstep(-0.2, 0, depth).mul(dirtable).toVar(),
         crust = smoothstep(-0.006, 0.012, depth).mul(dirtable).toVar(),
@@ -849,7 +999,7 @@ export function armyMaterial(
       base.mulAssign(wetness.mul(0.55).oneMinus());
       r.assign(mix(r, r.min(0.58), wetness));
       // Dry it is pale and rough on the lumps, dark in the cracks. Wet it is nearly black and mirrors the sky.
-      const lump = tier === 'low' ? fine : grit.a,
+      const lump = grit.a,
         mudTone = mix(vec3(0.079, 0.057, 0.038), vec3(0.03, 0.02, 0.0125), fresh).mul(lump.mul(0.75).add(0.5));
       base.assign(mix(base, mudTone, mud));
       r.assign(mix(r, mix(0.94, 0.44, fresh.mul(smoothstep(0.55, 0.2, lump))), mud));
@@ -863,8 +1013,9 @@ export function armyMaterial(
       If(word(age, 0, 3).lessThan(uint(2)), () => {
         const c0 = vec3(seed.y.sub(0.5).mul(0.3), seed.x.mul(0.35).add(1.05), -0.16),
           far = bind.sub(c0).mul(vec3(1, 0.62, 0.8)).length();
-        const drops = smoothstep(0.7, 0.77, fine.add(grime.a.sub(0.5).mul(0.5)).add(smoothstep(0.55, 0.1, far).mul(0.2)));
-        const old = smoothstep(0.13, 0.1, far.add(clod.mul(0.3))).mul(0.85).max(drops.mul(smoothstep(0.6, 0.25, far))).mul(dirtable).mul(smoothstep(0.03, -0.05, bind.z)).toVar();
+        // A few drops round the stain. `grit.b` is drops already; lumps would make a camouflage coat of it.
+        const drops = smoothstep(0.55, 0.75, grit.b.add(smoothstep(0.4, 0.1, far).mul(0.15)));
+        const old = smoothstep(0.13, 0.1, far.add(clod.mul(0.12))).mul(0.85).max(drops.mul(smoothstep(0.42, 0.2, far))).mul(dirtable).mul(smoothstep(0.03, -0.05, bind.z)).toVar();
         base.assign(mix(base, vec3(0.033, 0.0092, 0.0058).mul(fine.mul(0.9).add(0.5)), old.mul(0.9)));
         r.assign(mix(r, 0.62, old));
         metalness.mulAssign(old.mul(0.9).oneMinus());
@@ -881,9 +1032,9 @@ export function armyMaterial(
         const run = smoothstep(0.42, 0.78, grime.a.add(rust.mul(0.55)).add(ao.oneMinus().mul(0.4)).add(smoothstep(1.02, 0.7, bind.y).mul(0.12)).sub(0.03)).toVar();
         const rusty = run.mul(mix(rings.mul(0.55).oneMinus(), 0.62, distant)).mul(0.85).toVar();
         grey.assign(mix(grey, vec3(0.155, 0.064, 0.026).mul(fine.mul(0.8).add(0.55)), rusty));
-        base.assign(mix(base, grey.mul(ao.mul(0.85).add(0.15)), mud.max(soot).mul(0.9).oneMinus().mul(0.94)));
-        metalness.assign(mix(0.93, 0.6, distant).mul(mud.oneMinus()).mul(rusty.mul(0.8).oneMinus()));
-        r.assign(mix(mix(mix(0.6, 0.27, rings), weave.mul(0.8).add(0.56), distant), 0.86, rusty.max(mud)));
+        base.assign(mix(base, grey.mul(ao.mul(0.85).add(0.15)), mud.max(soot).mul(0.9).oneMinus().mul(0.94).mul(strapped.oneMinus())));
+        metalness.assign(mix(0.93, 0.6, distant).mul(mud.oneMinus()).mul(rusty.mul(0.8).oneMinus()).mul(strapped.oneMinus()));
+        r.assign(mix(mix(mix(mix(0.6, 0.27, rings), weave.mul(0.8).add(0.56), distant), 0.86, rusty.max(mud)), 0.5, strapped));
         n2.mulAssign(mix(1.13, 0.6, distant));
       });
       const hurt = own(62).toVar();
@@ -984,22 +1135,47 @@ export function armyMaterial(
         n.assign(n.add(adjust.mul(sign).mul(0.8)).normalize());
       });
       bump.assign(tx.mul(k).mul(n2.x).add(ty.mul(k).mul(n2.y)).add(n).normalize());
-      // Against a low sun every man carries a bright line: wool by its fuzz, steel by its curve. Only where the sun reaches him.
       if (tier !== 'low') {
-        const toward = positionWorld.sub(tsl.cameraPosition).normalize().toVar(),
-          line = float(1)
+        const area = p1.dot(q1).toVar(),
+          slope = q1
+            .mul(dented.dFdx())
+            .add(q2.mul(dented.dFdy()))
+            .div(area.sign().mul(area.abs().max(1e-12)))
+            .toVar();
+        bump.assign(bump.sub(slope.mul(float(0.75).div(slope.length().max(0.75)))).normalize());
+      }
+      if (tier !== 'low')
+        If(isMetal.and(r.lessThan(0.6)).and(strapped.lessThan(0.5)), () => {
+          const toward = positionWorld.sub(tsl.cameraPosition).normalize().toVar(),
+            clean = smoothstep(0.6, 0.25, r).mul(metalness).toVar();
+          // Against a low sun the edge of a plate burns. Cloth gets its own line from the renderer.
+          const line = float(1)
             .add(bump.dot(toward))
             .clamp()
             .pow(3)
             .mul(smoothstep(0.1, 0.9, toward.dot(environment.sunDirection)))
             .mul(smoothstep(-0.3, 0.35, n.dot(environment.sunDirection)))
             .mul(ao)
+            .mul(clean)
             .toVar();
-        If(line.greaterThan(0.02).and(isEye.not()), () => {
-          const sun = render.sun ? render.sun.sunAtPoint(positionWorld) : float(1);
-          light.addAssign(environment.sunColor.mul(line).mul(sun).mul(mix(base.mul(0.55).add(0.03), base.mul(0.8).add(0.26), metalness.clamp())));
+          If(line.greaterThan(0.02), () => {
+            const sun = render.sun ? render.sun.sunAtPoint(positionWorld) : float(1);
+            light.addAssign(environment.sunColor.mul(line).mul(sun).mul(base.mul(0.8).add(0.26)));
+          });
+          // A breastplate shows the ground, and the renderer's ground is one even colour. Here it has a bright far edge, gets dark
+          // towards his own feet, and the legs of the others stand in it. The pattern hangs on the mirrored direction, so it moves.
+          const seen = toward.sub(bump.mul(bump.dot(toward).mul(2))).toVar(),
+            down = seen.y.negate().toVar(),
+            about = seen.z.atan(seen.x).toVar(),
+            legs = smoothstep(0.1, 0.75, about.mul(17).sin().mul(about.mul(29).add(seed.x.mul(9)).sin()).add(about.mul(7).sin().mul(0.35))),
+            far = smoothstep(0.62, 0.02, down),
+            shown = mix(0.6, 2.6, far.mul(far))
+              .mul(mix(1, 0.4, legs.mul(smoothstep(0.42, 0.1, down)).mul(smoothstep(-0.16, -0.02, down))))
+              .toVar(),
+            below = smoothstep(-0.05, 0.03, down).mul(clean).toVar();
+          base.mulAssign(mix(1, shown.min(1), below));
+          light.addAssign(environment.groundRadiance.mul(vec3(1.1, 1, 0.86)).mul(shown.sub(1).max(0)).mul(below).mul(base).mul(ao).mul(skyOpen(positionWorld)));
         });
-      }
       rough.assign(r.clamp(0.06, 1));
       metal.assign(metalness.clamp());
       occlusion.assign(ao);
@@ -1008,8 +1184,9 @@ export function armyMaterial(
       return vec4(base.clamp(0.002, 0.95), covered);
     }, 'vec4')();
 
-  const build = (cards: boolean): THREE.MeshStandardNodeMaterial => {
-    const m = new THREE.MeshStandardNodeMaterial({ side: cards || tier !== 'low' ? THREE.DoubleSide : THREE.FrontSide });
+  /** `lined`: cloth is one sheet, so whoever is close shows its inside as well. In the ranks behind nobody sees a lining. */
+  const build = (cards: boolean, lined = tier !== 'low'): THREE.MeshStandardNodeMaterial => {
+    const m = new THREE.MeshStandardNodeMaterial({ side: cards || lined ? THREE.DoubleSide : THREE.FrontSide });
     m.name = cards ? 'Army hair' : 'Army';
     const color = fragmentStage(cards);
     // Materialise the skinning node before moving() reads the previous point.
@@ -1022,6 +1199,10 @@ export function armyMaterial(
     m.emissiveNode = glow as never;
     m.normalNode = Fn(() => cameraViewMatrix.transformDirection(bump))() as never;
     m.alphaTest = cards ? 0.4 : 0;
+    // Otherwise the renderer adds a discard for whatever is close to the lens, and one discard anywhere in a shader makes the chip shade
+    // every man who stands behind another: 8 ms with 900 men. Whoever fills the lens is thinned out by `between()` in index.ts and drawn
+    // with the cards.
+    m.userData.nearFade = false;
     return surface(m, { porosity: 0.7, puddles: 0, snow: 0.55 });
   };
   const shadow = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
@@ -1030,5 +1211,5 @@ export function armyMaterial(
   void render;
   void positionView;
   void mat3;
-  return { solid: build(false), hair: build(true), shadow, now, then };
+  return { solid: build(false), rear: build(false, false), hair: build(true), shadow, now, then };
 }

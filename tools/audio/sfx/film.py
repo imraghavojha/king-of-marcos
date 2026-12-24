@@ -35,11 +35,7 @@ def dogs():
     save_('film.dogs.near', [near], -13, bank='film', win=.4, bal=(-34, -11, -4, -4.5, -11)); save_('film.dogs.far', [many], -18, bank='film', win=.4, stereo=True, bal=(-36, -9, -3, -8, -22))
 def call():
     """Down a real narrow phone line: Opus at 8 kHz and 7 kbit/s, then a speaker the size of a fingernail against someone's ear."""
-    road = G(184609, 90); other = G(251960, 90); T = os.path.join(WORK, 'call'); os.makedirs(T, exist_ok=True)
-    def line(x, n):
-        a, b, c = (f'{T}/{n}{e}' for e in ('.wav', '.ogg', '.out.wav')); save(a, x / np.abs(x).max() * .8)
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', a, '-ar', '8000', '-ac', '1', '-c:a', 'libopus', '-application', 'voip', '-b:a', '7k', b], check=True); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', b, '-ar', str(SR), c], check=True)
-        y = load(c, mono=True)[:len(x)]; y = np.pad(y, (0, len(x) - len(y))); y = sat(hp(lp(y, 3300, 2), 480, 3), 1.7); return y + .55 * bp(y, 1500, 2600, 2)
+    road = G(184609, 90); other = G(251960, 90); from lib.phone import narrow as line
     for i in (1, 2, 3):
         v = load(f'{CACHE}/voice/call/{i}.wav', mono=True).astype(float); v = level_to(comp(hp(v, 160), -20, 3), -12, .3); s = int(i * 3.7 * SR); bg = level_to(road[s:s + len(v)] + .6 * other[s:s + len(v)], -27, .4); y = line(v + bg, i)
         save_(f'film.call.{i}', [y if i == 1 else np.concatenate([y[:-48], y[-48:] * np.linspace(1, 0, 48)])], -22, bank='film', win=.3)

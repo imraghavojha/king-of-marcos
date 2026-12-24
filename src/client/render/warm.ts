@@ -14,7 +14,9 @@ export class Parade {
   /** Kinds drawn so far, and shaders written since the title card opened. */
   shown = 0;
   private readonly seen = new Set<string>();
-  private readonly queue: THREE.Object3D[] = [];
+  private readonly queue: { twin: THREE.Object3D; kind: string }[] = [];
+  /** Shapes their owners have thrown away while a stand-in was waiting. Ground lets go of its numbers once the chip has them, so drawing it again would find nothing. */
+  private readonly gone = new WeakSet<THREE.BufferGeometry>();
   private readonly group = new THREE.Group();
   private readonly scene: THREE.Scene;
   private rest = 0; private pace = 16; private started = 0;
@@ -30,24 +32,32 @@ export class Parade {
       if (this.seen.has(kind)) return;
       this.seen.add(kind);
       const twin = standIn(o as THREE.Mesh);
-      if (twin) { this.queue.push(twin); found++; }
+      if (twin) { this.add(twin, kind); found++; }
       // three.js adds the colours of instances when the first one is painted, and a mesh with colours has another shader. Nobody has
       // used this one yet, so it may still get them.
       const batch = o as THREE.InstancedMesh;
       if (batch.isInstancedMesh && !batch.instanceColor && (!batch.count || !batch.visible)) {
         const painted = standIn(batch) as THREE.InstancedMesh; painted.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3);
-        const also = kindOf(painted); if (!this.seen.has(also)) { this.seen.add(also); this.queue.push(painted); found++; }
+        const also = kindOf(painted); if (!this.seen.has(also)) { this.seen.add(also); this.add(painted, also); found++; }
       }
     });
     return found;
   }
 
+  private add(twin: THREE.Object3D, kind: string): void {
+    this.queue.push({ twin, kind }); const shape = (twin as THREE.Mesh).geometry; if (!shape) return;
+    const drop = (): void => { this.gone.add(shape); shape.removeEventListener('dispose', drop); }; shape.addEventListener('dispose', drop);
+  }
   /** Before the passes of a frame: puts the next few stand-ins in the scene. False if there is nothing to show. */
   enter(): boolean {
     if (this.active && this.rest-- <= 0) { this.rest = 6; this.scan(this.scene); }
     if (!this.queue.length) return false;
     // Behind the title a frame may take a while. Later on it may not, so then they come one by one.
-    for (const twin of this.queue.splice(0, this.active ? this.pace : 1)) { this.group.add(twin); this.shown++; }
+    for (const { twin, kind } of this.queue.splice(0, this.active ? this.pace : 1)) {
+      // The next of its kind gets another chance.
+      if (this.gone.has((twin as THREE.Mesh).geometry)) { this.seen.delete(kind); continue; }
+      this.group.add(twin); this.shown++;
+    }
     this.scene.add(this.group); this.started = performance.now();
     return true;
   }
@@ -58,6 +68,31 @@ export class Parade {
     this.scene.remove(this.group); this.group.clear();
   }
   get waiting(): boolean { return this.queue.length > 0; }
+}
+
+/**
+ * Behind the title card the graphics chip's programs are built side by side. three.js asks for them one at a time and the browser then builds
+ * them one after the other when they are first drawn with, which on a first visit took a minute and a half. Things whose program is not
+ * there yet are left out of the picture, which nobody sees.
+ */
+export class Forge {
+  /** Programs still being built. */
+  pending = 0;
+  private stop: (() => void) | null = null;
+  start(renderer: THREE.WebGPURenderer): void {
+    const backend = renderer.backend as unknown as { isWebGPUBackend?: boolean; createRenderPipeline(o: Node, promises: Promise<void>[] | null): void; draw(o: Node, info: unknown): void; get(o: object): { pipeline?: unknown } };
+    if (!backend.isWebGPUBackend || this.stop) return;
+    const { createRenderPipeline, draw } = backend;
+    backend.createRenderPipeline = (o, promises) => {
+      if (promises) { createRenderPipeline.call(backend, o, promises); return; }
+      const made: Promise<void>[] = []; createRenderPipeline.call(backend, o, made);
+      for (const p of made) { this.pending++; void p.finally(() => { this.pending--; }); }
+    };
+    backend.draw = (o, info) => { if (backend.get(o.pipeline).pipeline) draw.call(backend, o, info); };
+    this.stop = () => { backend.createRenderPipeline = createRenderPipeline; backend.draw = draw; };
+  }
+  /** From here on every program is waited for where it is needed. Call it only when nothing is pending. */
+  end(): void { this.stop?.(); this.stop = null; }
 }
 
 /** Two meshes of one kind need the same shaders. */

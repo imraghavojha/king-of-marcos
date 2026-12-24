@@ -1,433 +1,331 @@
-import type { Mission, MissionContext, Objective, Action, Trigger } from '../../../src/sim/mission.ts';
-import { after, cue, enable, men, passage } from '../01-quiet-hours/passage.ts';
-import { areas, bearing, start, yaw, below } from './places.ts';
-import { lines } from './lines.ts';
+import type { Action, Beat, Mission, MissionContext } from '../../../src/sim/mission.ts';
+import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
+import { mark, since } from '../06-home-court/host.ts';
+import { along, areas, pocket, STRINGS, WET, walk, bearing, BELLS, COAT, FLOOR, hall, HALL, MID, start, yaw } from './places.ts';
+import { allSilent, asks, bells, byWater, deep, drift, fade, follow, gates, gather, LIT, lost, nextBell, people, search, silent, turn, wells } from './quiet.ts';
+import { boards, door, keepers, knock, open, watches, wayDoor } from './choir.ts';
+import { breaths, forgotten, goesUnder, knocks, over, wayDown } from './house.ts';
+import { busy } from './hands.ts';
+import { BESIDE, call, calls, isIn, ROAD, talks } from './call.ts';
+import { asksUs, home, LEVER, meanwhile, rides, wants, wayUp } from './cable.ts';
+import { across, breaks, reedmen, rotten, strings, swimmer, wayWalk } from './walk.ts';
+import { bandstand, big, building, course, wayOut } from './room.ts';
+import { cloakroom, wears, coat, COUNTER, CRUMBS, cups, CUP, disguise, emptied, flock, GRASS, GUEST, lesson, LINE, POOL, RACK, RING, BOTTLES, SHUTTER, skipper, sounding, TEACHER, ticket, turtles, WAITER, WAY } from './life.ts';
+import { busy as speaking, hint, say, told, when } from './talk.ts';
 
-// A crew who gets to the boat first can cast off without the keys.
-// The padlock gives them away. Taking the hall route keeps the watch quiet.
-function earlyLaunch(ctx: MissionContext) {
-  if (!ctx.players.some((p) => p.vehicle === 0)) return;
-  if (!ctx.counters.keys) {
-    ctx.counters.horn = 1;
-    ctx.act(cue('patrol/horn'));
-    ctx.act({ group: 'curators', pose: 'join' });
-  }
-  ctx.act({ goto: 'Pass the reeds' });
-}
-const hull = { vehicle: 'glass', failTo: 'Make for the bank' };
-const diver = (group: string, at: keyof typeof areas): Action => ({
-  spawn: { unit: 'lantern', at: below(at), group, diver: true, submerged: true, pose: 'guard', fixed: true },
+// The quiet one. They came out of this lake, and something is still open down there. PLAN.md has the reasons, NOTES.md
+// says what is where.
+type C = MissionContext;
+const cue = (signal: string): Action => ({ signal });
+/** Not an event: something that lives while its act runs. */
+const alive = (id: string, ...parts: ((c: C) => void)[]): Beat => ({ id, when: (c) => { for (const part of parts) part(c); busy(c); return false; }, actions: [] });
+const crew = (c: C) => Math.min(4, Math.max(1, c.players.length));
+const once = (key: string, run: (c: C) => void) => (c: C) => { if (mark(c, key)) run(c); };
+
+// ---- Before the water
+/** One stroke, every twenty seconds. It comes from the hall. */
+const stroke = (c: C) => { if (c.big === '' && c.tick % 600 === 30) c.act(cue('hall/bell')); };
+/** Somebody walks beside them, and stops half a second after they do. The first time all of them stand somebody says so: at the latest at the boat that does not go. */
+const beside = (c: C) => {
+  const k = c.counters, walks = c.players.some((p) => p.health > 0 && Math.hypot(p.velocity[0], p.velocity[2]) > 0.8);
+  if (walks) { k['walk/at'] = c.tick; k['walk/long'] = (k['walk/long'] ?? 0) + 1; }
+  if (walks || c.tick - (k['walk/at'] ?? -99) < 16) { if (c.tick % 17 === 0) c.act(cue('steps/beside')); }
+  if (stands(c) && since(c, 'walk/at') > 1 && !speaking(c) && say(c, 'steps', { fresh: 6, shout: true })) c.act(cue('steps/stop'));
+  if (told(c, 'steps') && since(c, 'say/steps') < 6) say(c, 'mine', { shout: true });
+};
+/** They have come some way, and are still out there in the fog. */
+const stands = (c: C) => (c.id === 'shore' || c.id === 'coats') && !c.inside('hotel') && c.big === '' && (c.counters['walk/long'] ?? 0) > 60 && since(c, 'walk/at') < 8;
+/** A shot carries over water. Those who were on their way to the lake turn round. */
+const alarm = (c: C) => {
+  if (c.big !== '' || c.noise < 60 || !c.players.some((p) => c.posture(p.id) === 'fire') || !mark(c, 'shore/alarm')) return;
+  c.act(cue('shore/alarm'));
+  const four: UnitId[][] = [['lantern', 'crossbowman', 'lantern', 'lantern'], ['lantern', 'crossbowman', 'lantern', 'netter', 'crossbowman'], ['lantern', 'crossbowman', 'lantern', 'netter', 'crossbowman', 'lantern', 'crossbowman'], ['lantern', 'crossbowman', 'lantern', 'netter', 'crossbowman', 'lantern', 'crossbowman', 'lantern', 'netter']];
+  c.act({ send: four[crew(c) - 1], from: 'slip', contingent: 'lantern', group: 'ashore' });
+};
+/** The boat is there, and it does not go. */
+const noKey = (c: C) => {
+  if (c.players.some((p) => p.vehicle !== null || p.deck !== undefined) && mark(c, 'boat/key')) c.act(cue('boat/dead'));
+  // First the one who is not there. Whoever jumps out again at once is told at once.
+  // The two of them finish first.
+  const talking = since(c, 'say/steps') >= 0 && since(c, 'say/steps') < 6 && !told(c, 'mine');
+  if (c.counters['boat/key'] !== undefined && !talking && (told(c, 'mine') || since(c, 'walk/at') < 0.2 && since(c, 'boat/key') > 0.3 || since(c, 'boat/key') > 6)) say(c, 'boat', { fresh: 12 });
+};
+/** The ones in the ballroom: rows on their knees, with their faces to the windows and the lake. */
+const choir = once('choir', (c) => {
+  const rows = [[-0.9, 8], [-2.3, 7], [-3.2, 3 + 2 * crew(c)]] as const;
+  rows.forEach(([z, count], r) => {
+    for (let i = 0; i < count; i++) c.act({ spawn: { unit: 'lantern', at: hall(MID + 1.4 + (r === 2 ? 0.37 : 0) + (i - (count - 1) / 2) * 1.5, FLOOR, z), group: 'choir', pose: 'spectate', wakes: 'hurt', fixed: true, yaw: HALL + (((r * 7 + i * 3) % 5) - 2) * 0.05, contingent: 'lantern' } });
+  });
 });
-function surface(divers: string): Action {
-  return { divers, submerged: false };
-}
-function hear(...actions: Action[]): Trigger {
-  return { noise: 8, actions: [cue('watch/answer'), ...actions] };
-}
-function sail(id: string, area: string, start: Action[], triggers: Trigger[] = []): Objective {
-  return { id, kind: 'chase', area, start, triggers, ...hull };
-}
-// Undisturbed water is a route. Cutting the engine before the watch rounds
-// the bend lets the crew keep their guns down. At speed a second boat joins.
-function drift(
-  id: string,
-  area: keyof typeof areas,
-  seconds: number,
-  next: string,
-  start: Action[],
-  triggers: Trigger[],
-): Objective {
-  // A quiet crew never spends the noise branch. Only in those beats
-  // can the last physical cue replace the normal deadline.
-  const until = triggers.some((t) => t.noise !== undefined)
-    ? Math.max(0, ...triggers.map((t) => t.after ?? 0))
-    : seconds;
-  return {
-    id,
-    kind: 'script',
-    area,
-    seconds,
-    next,
-    start,
-    triggers,
-    readyEarly: {
-      when: (ctx) =>
-        ctx.players.some((p) => p.health > 0 && p.vehicle === 0 && Math.hypot(p.velocity[0], p.velocity[2]) < 1.3),
-    },
-    ...hull,
-    update(ctx) {
-      if (
-        ctx.elapsed >= until &&
-        ctx.players.some(
-          (p) =>
-            p.health &&
-            p.vehicle === 0 &&
-            Math.hypot(p.position[0] - areas[area].center[0], p.position[2] - areas[area].center[2]) <=
-              areas[area].radius &&
-            Math.hypot(p.velocity[0], p.velocity[2]) < 1.3,
-        )
-      )
-        ctx.act({ goto: next });
-    },
-  };
-}
+/** One wrong thing at a time, and most of them are herons. */
+const herons = (c: C) => { if (c.tick % 10 === 0) for (let i = 0; i < 3; i++) if (c.near('heron' + (i + 1), 11) && mark(c, 'heron/' + i)) c.act(cue('heron/' + i)); };
+const before = [herons, stroke, when('shot', (c) => since(c, 'shore/alarm') > 0.8 && since(c, 'shore/alarm') < 6, { fresh: 5 }), beside, alarm, noKey, lost, ticket, cups, keepers, knock];
+/** What goes on in and around the hall until it breaks. */
+const bare = (c: C) => !c.players.some((p) => wears(c, p.id));
+const inHall_ = [
+  choir, building, flock, cloakroom, disguise, sounding,
+  // The desk, and the man behind it, before the door that asks.
+  when('sign', (c) => bare(c) && c.alive('clerk') > 0 && !!c.near(COUNTER, 6), { fresh: 9 }),
+  when('pray', (c) => !!c.near('lobby', 9) && !c.near(COUNTER, 6), { fresh: 7 }),
+  when('upstairs', (c) => !bare(c) && c.inside('hotel'), { fresh: 9 }),
+];
+
+// ---- On the water
+/** A lamp on the last bank, and an old man beside it. */
+const keeper = once('keeper', (c) => c.act({ spawn: { unit: 'lantern', at: [585.4, -36.7, -152.6], group: 'keeper', pose: 'spectate', wakes: 'hurt', fixed: true, yaw: 0.6, contingent: 'lantern' } }));
+
 export default {
   id: '05-still-water',
   day: 3,
   contingent: 'lantern',
+  // Everything here is about noise, and what noise calls. Nobody rings.
+  phone: false,
   start,
   yaw,
   areas,
-  props: [
-    { id: 'rope', at: 'steps', via: 'use', radius: 3, actions: [cue('boat/moored')] },
-    { id: 'hood', at: 'lamp', via: 'use', radius: 3, actions: [cue('lamp/snuff')] },
-  ],
+  under: WET,
+  course,
+  structures: [bandstand, door, boards],
+  objectives: [],
   setup: [
-    enable('rope', false),
-    enable('hood', false),
-    { weather: 'fog', hour: 7.48 },
+    { weather: 'fog', hour: 7.1 },
     { vehicle: 'glassBoat', tag: 'glass', at: 'boat', yaw: bearing },
-    { reward: 'crossbow', at: 'landing' },
-    { spawn: { unit: 'lantern', at: 'booth', fixed: true, passive: true } },
+    { throttle: 'glass', enabled: false },
+    ...['bell0', 'bell1', 'bell2', 'pull0', 'pull1', 'pull2', 'follower', 'taken', 'hood', 'flap', 'ferry', 'others', 'shutter', 'crumbs', 'flock', 'cowl', 'line', 'cup', 'coat', 'skiff', 'ring', 'knock', 'swimmer', 'grate', 'lever', ...STRINGS.map((_, i) => 'string' + i)].map((id): Action => ({ setProp: id, active: false })),
+    { reward: 'crossbow', at: 'booth' },
+    // What is left of a New Year's party that went swimming.
+    ...BOTTLES.map((at): Action => ({ reward: 'bottle', at })),
   ],
-  objectives: [
-    passage(
-      'Get past the ticket booth',
-      'passage',
-      34,
-      'Follow the wet footprints',
-      [cue('lamp/shutters')],
-      [
-        after(8, cue('lamp/turn')),
-        after(14, cue('lamp/shed')),
-        hear(men('booth', 'lantern')),
-        { after: 14, enter: 'passage', actions: [{ goto: 'Follow the wet footprints' }] },
-      ],
-      { update: earlyLaunch },
-    ),
-    // The hall teaches the difference between a reflection and a
-    // handprint. Its two lanterns move separately from the patrol.
-    passage(
-      'Follow the wet footprints',
-      'terrace',
-      42,
-      'Slip behind the display',
-      [lines.key, { spawn: { unit: 'lantern', at: 'glassDoor', group: 'curators', pose: 'guard', fixed: true } }],
-      [after(8, cue('lamp/turn')), after(22, cue('lamp/pair')), after(32, cue('lamp/shutters'))],
-      { update: earlyLaunch },
-    ),
-    passage(
-      'Slip behind the display',
-      'lobby',
-      34,
-      'Take the dock keys',
-      [{ group: 'curators', pose: 'work' }],
-      [
-        after(7, cue('lamp/sweep')),
-        after(16, cue('glass/print'), lines.print),
-        after(25, { group: 'curators', pose: 'flee' }),
-      ],
-      {
-        update(ctx) {
-          earlyLaunch(ctx);
-          // The beam runs across the display at shoulder height.
-          if (
-            !ctx.counters.spotted &&
-            ctx.elapsed >= 15 &&
-            ctx.elapsed <= 17 &&
-            ctx.players.some(
-              (p) =>
-                p.health &&
-                p.stance === 'stand' &&
-                Math.hypot(p.position[0] - areas.lobby.center[0], p.position[2] - areas.lobby.center[2]) < 2.6,
-            )
-          ) {
-            ctx.counters.spotted = 1;
-            ctx.act(cue('watch/answer'));
-            ctx.act({ group: 'curators', pose: 'join' });
-          }
-        },
-      },
-    ),
-    { id: 'Take the dock keys', kind: 'interact', area: 'exhibit', update: earlyLaunch, finish: [cue('lamp/out')] },
-    passage(
-      'Follow the lamp downstairs',
-      'oldSlip',
-      32,
-      'Stay below the lights',
-      [{ group: 'curators', pose: 'guard' }, cue('lamp/turn')],
-      [after(6, cue('glass/drag')), after(18, cue('patrol/port')), after(25, cue('lamp/shed'))],
-      {
-        update(ctx) {
-          ctx.counters.keys = 1;
-          earlyLaunch(ctx);
-        },
-      },
-    ),
-    passage(
-      'Stay below the lights',
-      'landing',
-      38,
-      'Slip the mooring',
-      [cue('watch/answer')],
-      [
-        after(6, cue('lamp/false')),
-        after(12, cue('lamp/turn')),
-        after(21, cue('glass/print')),
-        after(32, cue('lamp/steps')),
-      ],
-      { update: earlyLaunch },
-    ),
-    passage(
-      'Slip the mooring',
-      'landing',
-      30,
-      'Cast off',
-      [cue('boat/knot'), lines.hush],
-      [after(4, cue('boat/loose')), after(9, cue('glass/print')), after(14, cue('lamp/out'))],
-      { update: earlyLaunch },
-    ),
-    {
-      id: 'Cast off',
-      kind: 'script',
-      area: 'boat',
-      ...hull,
-      update(ctx) {
-        if (ctx.players.some((p) => p.vehicle === 0)) ctx.act({ goto: 'Pass the reeds' });
-      },
-    },
-    sail(
-      'Pass the reeds',
-      'reeds',
-      [cue('lamp/sweep'), diver('first', 'reeds')],
-      [hear(cue('diver/submerge'), { spawn: { at: 'landing', unit: 'crossbowman', group: 'pierBow', fixed: true } })],
-    ),
-    drift(
-      'Let the shadow pass',
-      'reeds',
-      32,
-      'Follow the bubbles',
-      [cue('diver/cross'), { group: 'pierBow', pose: 'guard' }],
-      [
-        after(9, surface('first'), cue('diver/knock')),
-        after(18, { divers: 'first', submerged: true }, cue('glass/drag')),
-        after(19, cue('bubbles/bow')),
-      ],
-    ),
-    sail('Follow the bubbles', 'ropeLine', [
-      lines.boat,
-      { vehicle: 'glassBoat', tag: 'watch', at: 'patrol', yaw: bearing },
-      { spawn: { unit: 'lantern', at: 'patrol', deck: 'watch', group: 'watch', pose: 'guard', fixed: true } },
-      { spawn: { unit: 'crossbowman', at: 'lookout', deck: 'watch', group: 'watch', pose: 'sit', fixed: true } },
-      cue('patrol/oars'),
+  props: [
+    { id: 'bandstand', at: 'stand', via: 'shot', actions: [] },
+    // Shut until somebody knocks in a wet coat.
+    { id: 'door', at: 'hillDoor', via: 'vehicle', actions: [] },
+    { id: 'boards', at: hall(32.2, 1.2, 3.5), via: 'vehicle', actions: [] },
+    { id: 'knock', at: hall(-0.8, FLOOR + 1, 7), via: 'use', radius: 2.2, repeat: true, actions: [] },
+    { id: 'key', at: 'key', via: 'use', radius: 2.4, actions: [cue('key/taken')] },
+    ...BELLS.flatMap((at, i) => [
+      { id: 'bell' + i, at: [at[0], at[1] + 0.9, at[2]] as Vec3, via: 'use' as const, radius: 5, actions: [] },
+      { id: 'pull' + i, at: [at[0], at[1] + 0.9, at[2]] as Vec3, via: 'use' as const, radius: 4, repeat: true, actions: [] },
     ]),
-    drift(
-      'Drift past the patrol',
-      'shallows',
-      42,
-      'Cross the sounding line',
-      [cue('patrol/beam'), diver('sounder', 'skiff')],
-      [
-        hear({ goto: 'Lose the patrol' }),
-        after(12, cue('patrol/port')),
-        after(24, surface('sounder'), cue('diver/line')),
-        after(28, cue('patrol/astern')),
+    // Not to be touched. The stage reads from them where it is.
+    { id: 'follower', at: 'boat', via: 'shot', actions: [] },
+    { id: 'taken', at: 'boat', via: 'shot', actions: [] },
+    { id: 'hood', at: [586.7, -35.7, -154.6], via: 'use', radius: 2.6, actions: [cue('lamp/snuff')] },
+    // The shutter of the last lamp, for as long as somebody still steers by it. The two others show where he is, and where they are.
+    { id: 'flap', at: [586.7, -35.7, -154.6], via: 'use', radius: 2.6, repeat: true, actions: [] },
+    { id: 'ferry', at: ROAD[0], via: 'shot', actions: [] },
+    { id: 'others', at: ROAD[0], via: 'shot', actions: [] },
+    // In the empty cabin of the sky ride: the brake.
+    { id: 'lever', at: LEVER, via: 'use', radius: 1.5, repeat: true, actions: [] },
+    // The theatre: what holds her foot in the last box.
+    { id: 'grate', at: pocket(2, 0.6, 0.6), via: 'use', radius: 2.6, work: 14, actions: [] },
+    /** She who has been knocking. Not to be touched: where she is. */
+    { id: 'swimmer', at: pocket(2), via: 'shot', actions: [] },
+    ...STRINGS.map((s, i) => ({ id: 'string' + i, at: walk(s - 0.5, i % 2 ? -0.8 : 0.8, -38).at, via: 'use' as const, radius: 1.9, work: 3, actions: [] })),
+    // Life, see life.ts. Whatever is here can be left alone.
+    { id: 'shutter', at: SHUTTER, via: 'use', radius: 2.3, repeat: true, actions: [] },
+    { id: 'crumbs', at: CRUMBS, via: 'use', radius: 2.2, repeat: true, actions: [] },
+    { id: 'flock', at: GRASS[0], via: 'shot', actions: [] },
+    { id: 'cowl', at: [RACK[0], RACK[1] + 0.9, RACK[2]], via: 'use', radius: 2.2, repeat: true, actions: [] },
+    { id: 'line', at: [LINE[0], LINE[1] + 0.9, LINE[2]], via: 'use', radius: 2.4, work: 5, actions: [] },
+    { id: 'cup', at: CUP, via: 'use', radius: 2, repeat: true, actions: [] },
+    { id: 'coat', at: [COAT[0], COAT[1] + 0.9, COAT[2]], via: 'use', radius: 5, repeat: true, actions: [] },
+    { id: 'skiff', at: WAY[0], via: 'use', radius: 5, repeat: true, actions: [] },
+    { id: 'ring', at: RING, via: 'use', radius: 2.2, repeat: true, actions: [] },
+  ],
+  acts: [
+    {
+      id: 'shore',
+      goal: 'Follow the bell',
+      region: ['park', 'slip', 'booth'],
+      beacon: hall(9, 0.23, 1),
+      quiet: true,
+      pace: 'walk',
+      arrive: [cue('film/still'), cue('shore/fog')],
+      population: [
+        // Beside the boat, with a lantern and two cups.
+        { id: 'waiter', kind: 'guard', at: WAITER, count: 1, units: ['lantern'], contingent: 'lantern', pose: 'sit', yaw: 1.2, calm: true },
       ],
-    ),
-    passage(
-      'Lose the patrol',
-      'shallows',
-      48,
-      'Cross the sounding line',
-      [lines.go, cue('patrol/horn'), { group: 'watch', pose: 'join' }, surface('sounder')],
-      [
-        after(2, cue('patrol/volley')),
-        after(5, { group: 'watch', pose: 'guard' }),
-        after(27, cue('patrol/wash')),
-        after(30, cue('patrol/astern')),
+      beats: [
+        alive('before', when('bell', (c) => c.elapsed > 3, { shout: true }), ...before),
       ],
-      {
-        ...hull,
-        update(ctx) {
-          ctx.counters.horn = 1;
-        },
-      },
-    ),
-    sail('Cross the sounding line', 'shadow', [{ divers: 'sounder', submerged: true }, cue('line/slip')]),
-    drift(
-      'Wait for the last bubbles',
-      'vent',
-      35,
-      'Drift over the spring',
-      [cue('vent/rush'), diver('below', 'reflection')],
-      [after(12, cue('glass/faces')), after(16, cue('vent/silence'))],
-    ),
-    { ...sail('Drift over the spring', 'reflection', [cue('lamp/out')]), checkpoint: true },
-    {
-      id: 'Look through the glass',
-      kind: 'script',
-      area: 'reflection',
-      ...hull,
-      start: [cue('glass/sky')],
-      triggers: [after(8, lines.reply), after(14, cue('glass/reach'))],
-      update(ctx) {
-        if (ctx.elapsed > 9 && ctx.players.some((p) => p.vehicle === 0 && p.pitch < -0.5))
-          ctx.act({ goto: 'Follow the split' });
-        else if (ctx.elapsed >= 17 || !ctx.inside('reflection')) ctx.act({ goto: 'Follow the split' });
-      },
+      nudge: (c) => hint(c, 'idleShore'),
+      // In the hall, at the slip, on the water, or on the way round the lake.
+      done: (c) => c.inside('hotel') || c.inside('slip') || !c.inside('park') || c.players.some((p) => p.swimming || p.vehicle !== null || p.deck !== undefined),
     },
-    sail(
-      'Follow the split',
-      'thread',
-      [cue('glass/fade'), surface('below')],
-      [hear({ spawn: { at: 'steps', unit: 'netter', fixed: true, passive: true } })],
-    ),
-    drift(
-      'Coast into the fog',
-      'drift',
-      34,
-      'Clear the propeller',
-      [cue('motor/miss')],
-      [after(12, cue('rope/tight')), after(16, lines.jam)],
-    ),
     {
-      ...drift(
-        'Clear the propeller',
-        'drift',
-        38,
-        'Prime the motor',
-        [cue('motor/dead'), lines.cut, cue('rope/cut'), diver('shaft', 'drift')],
-        [
-          after(12, cue('motor/choke')),
-          after(20, surface('shaft'), cue('diver/hand')),
-          after(28, { divers: 'shaft', submerged: true }, cue('rope/free')),
-        ],
-      ),
-      update(ctx) {
-        // A passenger can cut the foul while a friend keeps the helm.
-        if (
-          !ctx.players.some(
-            (p) => p.health && (p.deck === 0 || p.vehicle === 0) && Math.hypot(p.velocity[0], p.velocity[2]) < 1.3,
-          )
-        )
-          return;
-        if (ctx.players.some((p) => p.health && p.deck === 0 && ctx.melee(p.id))) {
-          ctx.act(cue('rope/free'));
-          ctx.act({ divers: 'shaft', submerged: true });
-          ctx.act({ goto: 'Prime the motor' });
-        } else if (ctx.elapsed >= 38) ctx.act({ goto: 'Prime the motor' });
-      },
-    },
-    drift(
-      'Prime the motor',
-      'drift',
-      26,
-      'Take the south channel',
-      [cue('motor/choke')],
-      [after(12, cue('glass/drag')), after(14, cue('motor/start'))],
-    ),
-    sail(
-      'Take the south channel',
-      'branch',
-      [cue('vent/boil')],
-      [hear(cue('diver/surface'), { spawn: { unit: 'netter', at: 'steps', passive: true, fixed: true } })],
-    ),
-    sail(
-      'Round the island',
-      'bend',
-      [cue('lamp/false')],
-      [hear({ spawn: { unit: 'lantern', at: 'bank', passive: true } })],
-    ),
-    drift(
-      'Pass between the floats',
-      'floats',
-      42,
-      'Slip past the lanterns',
-      [cue('net/float'), diver('net', 'chain')],
-      [
-        after(9, cue('net/rise')),
-        after(21, surface('net'), cue('net/knife')),
-        after(24, cue('net/fall')),
-        hear({ group: 'net', pose: 'join' }),
+      id: 'coats',
+      goal: 'The boat key',
+      region: ['park', 'hill', 'hotel', 'slip', 'lake', 'far'],
+      // One of their coats first, and then the door upstairs.
+      beacon: (c) => (c.players.some((p) => wears(c, p.id)) || (c.elapsed > 2 && !c.alive('clerk')) ? wayDoor(c) : hall(13, 0.23, -0.4)),
+      quiet: true,
+      arrive: [
+        cue('hall/lamps'), { pace: 'run' },
+        { reward: 'heal', at: hall(9, 0.23, 4) }, { reward: 'ammo', at: hall(-9, 0.23, 4) },
       ],
-    ),
-    {
-      ...sail(
-        'Slip past the lanterns',
-        'narrows',
-        [cue('lamp/pair')],
-        [hear({ alert: true }, { spawn: { unit: 'crossbowman', at: 'bank', group: 'bankBow', fixed: true } })],
-      ),
-      checkpoint: true,
-    },
-    drift(
-      'Duck under the chain',
-      'net',
-      36,
-      'Beach the boat',
-      [cue('chain/taut')],
-      [
-        after(5, { group: 'bankBow', pose: 'guard' }),
-        after(14, cue('chain/dip')),
-        after(17, cue('chain/slack')),
-        hear(men('steps', 'lantern')),
+      population: [
+        // On their knees in front of the glass tanks. One can walk between them.
+        { id: 'lobbymen', kind: 'guard', at: hall(-5, 0.23, -0.6), count: [5, 6, 8, 9], units: ['lantern'], contingent: 'lantern', pose: 'work', yaw: HALL + Math.PI, calm: true },
+        // The slow one, with his back to whoever comes.
+        { id: 'slow', kind: 'guard', at: hall(-1.5, 0.23, -5.6), count: 1, units: ['lantern'], contingent: 'lantern', pose: 'guard', yaw: HALL },
+        { id: 'stairs', kind: 'guard', at: hall(23, 0.23, -5.4), count: [1, 2, 2, 3], units: ['lantern', 'crossbowman'], contingent: 'lantern', pose: 'guard', yaw: HALL },
+        { id: 'pier', kind: 'guard', at: hall(4, -3.62, -16), count: [1, 2, 3, 3], units: ['lantern', 'crossbowman', 'netter'], contingent: 'lantern', pose: 'guard', yaw: HALL },
+        // The one with the birds, the cloakroom and whoever comes to it, and the one with the line.
+        { id: 'feeder', kind: 'patrol', at: GRASS[0], count: 1, units: ['lantern'], contingent: 'lantern', route: GRASS, calm: true },
+        { id: 'clerk', kind: 'guard', at: hall(13, 0.23, 2.5), count: 1, units: ['lantern'], contingent: 'lantern', pose: 'work', yaw: HALL, calm: true },
+        { id: 'guest', kind: 'patrol', at: GUEST[1], count: 1, units: ['lantern'], contingent: 'lantern', route: GUEST, calm: true },
+        { id: 'sounder', kind: 'guard', at: hall(20.3, -3.62, -16.4), count: 1, units: ['lantern'], contingent: 'lantern', pose: 'work', yaw: HALL, calm: true },
       ],
-    ),
-    {
-      ...sail('Beach the boat', 'mooring', [cue('lamp/steps')], [hear({ alert: true }, men('steps', 'lantern'))]),
-      next: 'Tie off',
+      beats: [
+        alive('before', ...before, ...inHall_),
+      ],
+      nudge: (c) => hint(c, 'idleHall'),
+      settle: [{ setProp: 'door', active: false }],
+      done: open,
     },
     {
-      id: 'Make for the bank',
-      kind: 'reach',
-      area: 'steps',
-      start: [cue('glass/leak'), { alert: true }, { reward: 'heal', at: 'steps' }],
-      next: 'Put out the lamp',
+      id: 'hall',
+      goal: 'Past the choir',
+      region: ['park', 'hill', 'hotel', 'slip', 'lake', 'far'],
+      enter: 'done',
+      beacon: (c) => (c.big !== '' ? wayOut(c) : c.inside('ballroom') ? 'key' : wayDoor(c)),
+      quiet: true,
+      arrive: [cue('hall/lamps'), { pace: 'run' }],
+      beats: [alive('before', (c) => { if (!open(c)) c.counters['door/open'] = c.tick; }, knock, ...before, ...inHall_, watches, emptied)],
+      big,
+      nudge: (c) => (c.big === '' ? hint(c, 'idleHall') : undefined),
+      settle: [cue('room/gone')],
+      done: (c) => c.big === 'over',
     },
     {
-      id: 'Tie off',
-      kind: 'interact',
-      area: 'steps',
-      start: [enable('rope'), lines.shore],
-      update(ctx) {
-        // A horn carries to the landing. The shore party was waiting for
-        // the watch boat. A crew who slipped by gets the empty pier.
-        if (ctx.elapsed <= 1 / 30 && ctx.counters.horn) {
-          ctx.act(men('trail', 'spearman', 2));
-          ctx.act(men('bank', 'crossbowman'));
-        }
-      },
+      id: 'lake',
+      goal: 'Stop three bells',
+      region: ['lake', 'hotel', 'park', 'slip'],
+      enter: 'done',
+      beacon: (c) => byWater(c, nextBell(c) ?? areas.spring.center),
+      quiet: true,
+      arrive: [cue('lake/begins'), ...[0, 1, 2].map((i): Action => ({ setProp: 'bell' + i, active: true })), { setProp: 'key', active: false }],
+      beats: [
+        alive('lake', when('key', (c) => c.elapsed > 2), building, people, bells, asks, search, follow, drift, disguise, coat, skipper, turtles, goesUnder,
+          // What happens now comes before what one ought to know.
+          when('bells', (c) => c.elapsed > 6, { fresh: 15 })),
+      ],
+      nudge: (c) => hint(c, 'idleLake'),
+      settle: [cue('lake/dark')],
+      done: allSilent,
     },
     {
-      id: 'Put out the lamp',
-      kind: 'interact',
-      area: 'lamp',
-      start: [enable('rope', false), enable('hood'), { spawn: { unit: 'lantern', at: 'bank', passive: true } }],
-
-      update(ctx) {
-        if (ctx.counters.horn && ctx.elapsed <= 1 / 30) {
-          ctx.act(men('bank', 'netter'));
-          ctx.act(men('trail', 'crossbowman'));
-          ctx.act(men('bank', 'porter'));
-        }
-      },
-      finish: [enable('hood', false), cue('watch/dark')],
-      triggers: [hear({ alert: true }, men('trail', 'netter'))],
-      next: 'Reach the tree line',
+      id: 'sky',
+      goal: 'Not a sound',
+      region: ['lake'],
+      enter: 'done',
+      // To the light, and once it has happened, down to it. The narrows are still open to whoever would rather not.
+      beacon: (c) => byWater(c, areas.spring.center),
+      quiet: true,
+      arrive: [cue('lake/dark'), cue('sky/opens')],
+      beats: [
+        alive('sky', when('glass', (c) => !!c.near('spring', 24) && c.counters.turned === undefined, { fresh: 9 }), when('after', (c) => since(c, 'turned') > 4, { fresh: 8 }), when('knock', (c) => told(c, 'after') && since(c, 'say/after') > 4.5, { fresh: 12 }), people, bells, gather, drift, coat, turtles, follow_, (c) => turn(c, LIT), deep, wells, goesUnder),
+        { id: 'after', when: (c) => since(c, 'turned') > 4, actions: [{ checkpoint: true }] },
+        { id: 'knock', when: (c) => told(c, 'after'), actions: [cue('house/knock')] },
+      ],
+      nudge: (c) => hint(c, c.counters.turned === undefined ? 'idleSky' : 'knock'),
+      settle: [cue('sky/closes')],
+      done: (c) => c.counters.turned !== undefined && (c.inside('bend') || since(c, 'dived/down') > 1 || since(c, 'turned') > 14),
     },
     {
-      id: 'Reach the tree line',
-      kind: 'reach',
-      area: 'trail',
-      triggers: [after(7, { group: 'pursuit', pose: 'flee' })],
-      update(ctx) {
-        if (ctx.elapsed <= 1 / 30 && ctx.counters.horn) {
-          ctx.act({ spawn: { at: 'trail', unit: 'pavise', group: 'pursuit', fixed: true } });
-          ctx.act({ spawn: { at: 'trail', unit: 'netter', group: 'pursuit', fixed: true } });
-          ctx.act({ spawn: { at: 'trail', unit: 'crossbowman', group: 'pursuit', fixed: true } });
-        }
-        if (!ctx.players.some((p) => p.health)) ctx.act({ group: 'pursuit', pose: 'flee' });
-      },
+      id: 'house',
+      goal: 'Follow the knocking',
+      region: ['lake'],
+      enter: 'done',
+      beacon: wayDown,
+      quiet: true,
+      arrive: [cue('sky/opens'), cue('house/opens')],
+      beats: [
+        alive('house', when('box', (c) => c.counters['house/found'] === undefined && [0, 1, 2, 3].some((i) => since(c, `air/${i}/0`) > 1.5), { fresh: 5 }), people, bells, turtles, drift, deep, wells, goesUnder, over, breaths, knocks),
+      ],
+      nudge: (c) => (c.counters['house/found'] === undefined ? hint(c, 'idleHouse') : c.counters.trident === undefined ? hint(c, 'iron') : undefined),
+      settle: [cue('sky/closes')],
+      // The current has let go of them.
+      done: (c) => since(c, 'house/current') > 3 && c.players.some((p) => p.health > 0 && !p.stunt && along(p.position).s < 20 && along(p.position).off < 24),
+    },
+    {
+      id: 'reeds',
+      goal: 'Over the water',
+      region: ['walk'],
+      enter: 'done',
+      beacon: (c) => wayWalk(c, areas.landing.center),
+      quiet: true,
+      arrive: [cue('sky/closes'), cue('walk/begins'), { reward: 'heal', at: walk(1).at }, { checkpoint: true }],
+      beats: [
+        alive('reeds', when('walk', (c) => c.players.some((p) => p.health > 0 && along(p.position).off < 3 && along(p.position).s < STRINGS[3]), { fresh: 99 }), forgotten, reedmen, strings, rotten, breaks, swimmer, herons),
+      ],
+      nudge: (c) => hint(c, 'idleWalk'),
+      settle: [cue('walk/gone')],
+      done: across,
+    },
+    {
+      id: 'far',
+      goal: 'The last lamp',
+      region: ['far'],
+      beacon: 'lamp',
+      quiet: true,
+      arrive: [cue('far/lamp'), { throttle: 'glass', enabled: true }, { reward: 'heal', at: 'steps' }],
+      population: [
+        { id: 'pierMen', kind: 'guard', at: [573, -36.9, -141], count: [1, 2, 3, 4], units: ['lantern', 'crossbowman', 'netter'], contingent: 'lantern', pose: 'guard', yaw: Math.PI / 2 },
+        { id: 'pupil', kind: 'patrol', at: POOL[0], count: 1, units: ['lantern'], contingent: 'lantern', route: POOL, calm: true },
+        { id: 'teacher', kind: 'guard', at: TEACHER, count: 1, units: ['lantern'], contingent: 'lantern', pose: 'talk', yaw: -1.2, calm: true },
+      ],
+      beats: [
+        alive('far', herons, forgotten, swimmer, bells, fade, lesson, gates, keeper, drift, follow_, (c) => { if (c.counters.turned === undefined && c.near('steps', 60)) turn(c, ['gate1', 'gate0']); }, deep, wants, goesUnder),
+      ],
+      nudge: (c) => hint(c, 'idleFar'),
+      done: (c) => asksUs(c),
+    },
+    {
+      id: 'ride',
+      goal: 'Bring them home',
+      region: ['far', 'ride'],
+      enter: 'done',
+      beacon: wayUp,
+      quiet: true,
+      arrive: [cue('far/lamp'), cue('cable/lights'), { checkpoint: true }],
+      beats: [alive('ride', keeper, herons, forgotten, swimmer, bells, fade, lesson, drift, deep, wants, rides, meanwhile)],
+      nudge: (c) => (c.counters['cable/goes'] === undefined && (c.counters['cable/landing'] ?? 0) < 3 ? hint(c, 'idleRide') : undefined),
+      done: home,
+    },
+    {
+      // The lamp they came for is the one he steers by. It has begun while the cabin was out, see `meanwhile`, and with a friend at the lamp it is
+      // over when they come down. The goal is the same one.
+      id: 'call',
+      goal: 'Bring them home',
+      region: ['far', 'ride'],
+      enter: 'done',
+      beacon: 'lamp',
+      quiet: true,
+      arrive: [cue('far/lamp'), cue('cable/lights'), { checkpoint: true }],
+      beats: [alive('call', keeper, herons, swimmer, bells, fade, lesson, drift, deep, rides, (c) => calls(c, BESIDE), call, talks)],
+      nudge: (c) => (c.counters['call/home'] === undefined && c.counters['call/round/0'] !== undefined ? hint(c, 'idleCall') : undefined),
+      // Asked in the acts before it as well.
+      done: (c) => c.id === 'call' && isIn(c),
+    },
+    {
+      id: 'lamp',
+      goal: 'Put it out',
+      region: ['far', 'ride'],
+      enter: 'done',
+      beacon: 'lamp',
+      quiet: true,
+      arrive: [cue('far/lamp'), cue('cable/lights'), { setProp: 'hood', active: true }],
+      beats: [
+        alive('lamp', keeper, herons, swimmer, bells, fade, lesson, drift, deep, wants, rides),
+      ],
+      nudge: (c) => hint(c, 'idleFar'),
+      settle: [cue('lamp/snuff')],
+      done: (c) => c.used('hood'),
     },
   ],
 } satisfies Mission;
+
+/** Until the turn it follows them here as well. */
+function follow_(c: C) { if (c.counters.turned === undefined && c.counters['turn/at'] === undefined) follow(c); }

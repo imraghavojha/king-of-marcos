@@ -227,7 +227,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   try {
     const server = await startServer(fromEnvironment());
     const scheme = server.options.tls ? 'https' : 'http';
-    const lan = Object.values(networkInterfaces()).flat().filter((n) => n && n.family === 'IPv4' && !n.internal).map((n) => `${scheme}://${n!.address}:${server.port}`);
+    // Bound to this machine alone, it cannot be reached from the network.
+    const open = !['127.0.0.1', 'localhost', '::1'].includes(server.options.host), lan = !open ? [] : Object.values(networkInterfaces()).flat().filter((n) => n && n.family === 'IPv4' && !n.internal).map((n) => `${scheme}://${n!.address}:${server.port}`);
     console.log([`On this computer: ${scheme}://localhost:${server.port}`, ...lan.map((url) => `On this network:  ${url}`)].join('\n'));
     if (!server.site.size) console.log('The game is not built yet. Run: node tools/pack/build.mjs');
     if (!server.options.tls && !server.options.trustProxy) console.log('Friends need an https address to install the game. See server/README.md');
