@@ -1,5 +1,5 @@
-state: working
-step: a turn in the middle of act `queue` of mission 13 is built and pushed; the last comparisons are running
+state: ready
+step: a turn in the middle of act `queue` of mission 13: built, measured, origin/build (5a86579) merged, everything tested again
 
 # The turn in `queue`: the other line
 
@@ -66,14 +66,18 @@ The game of four that does not end is the same one both times (seed 3): the crew
 I changed nothing in `out`. Keeping the marker on the bus until it is home sounds right, but I tried it on one game and `out` still took 209 s, so I do not claim that it helps.
 
 ## Tested for the turn
+**On the merged code (d6fca6c, with origin/build 5a86579).** What fails, fails on a clean 5a86579 as well; I ran each of these there.
 - `tests/missions/turn-13.test.ts`, new, 25 of 25: the sign, the talk, the fight and doing nothing, each alone and with four; every pair of groups; whoever runs loses them; whoever is slow has them before three minutes are over; pressed twice; knocked out or shooting with the sign; somebody leaves with it; walking on to the tower; a late joiner; save and restore.
-- `west` 11 of 11, `life-13` 29 of 29, `tests/sim` 715 of 715.
-- `c-signals`, `references`, `speakers`, `net/together`: 6, 1, 1 and 1 fail, the same nine as on 768ebfa. `speakers` fails for every mission, 13 among them; the others are not about 13. `all`, `explore`, `caught`, `stage`, `save`, `net/life`: all pass.
-- `npm run lab -- 13 --seeds 3`: running
-- `moments 13`: six of seven saw it. "stays behind" misses "comes" with 49 %, more than half is needed. On 768ebfa it is the same, to the percent.
-- `npx tsc --noEmit`, and with it `tools/cloud/setup.sh`: one error, `tests/needs/speed/ways.ts(5,16) TS2305 … 'Ways'`. It came with origin/build.
-- **`numbers`, `moments` and the six games of four ran on c7f191f,** one step before the last. That step (33dbdfd) only adds that the line also comes after 150 s if just one group was fetched. `curve`, the lab and all tests ran on the last one.
-- **A slip:** `moments` opens a browser for a picture as soon as somebody misses something, even with `--no-film`. That happened twice here before I saw it, and I stopped both. `--draw` prevents it.
+- `west` 11 of 11, `life-13` 29 of 29. `all`, `references`, `explore`, `caught`, `speakers`, `save`, `net/life`, `net/together`: all pass.
+- `tests/sim`: 766 tests, 1 fails ("from any speed to any other he gets there", gait). `tests/stage/stage`: 1 fails ("line cancellation, disposal and rewinds"). `c-signals`: 1, 2, 3, 4, 12 and 16 fail, 13 passes.
+- `npm run lab -- 13 --seeds 3`: 43 games. Findings: "stays behind" misses the moment "across", with 50 % where more than half is needed; and the two strangers get lost in `rain`, `tower` and `out`. On a clean 5a86579 the same moment is missed with the same 50 %, and three strangers get lost in the same three acts. In `queue` they find their way alone, with the turn and without it.
+- `moments 13`: six of seven saw it, on the clean build too.
+- `curve 13`, 24 games: whole mission 10:35 (7:30 to 17:30), `queue` 3:34 (2:25 to 5:41), helped in `queue` in 6 games, 10 games under ten minutes, all 24 to the end. I have no curve of the clean 5a86579 to compare with; the tables above are from before the merge.
+- `npx tsc --noEmit`: four errors, `tests/lab/film.browser.ts(36)` and `tools/lab/arrow.ts(94, 104, 224)`, all from origin/build.
+
+**Before the merge.** The lab on 33dbdfd: 41 games, one finding ("stays behind" missed "comes" with 49 %, on 768ebfa too). One game on c7f191f also had a soldier who walked on the spot at (-571, 14, -65) in `tower`: he belongs to `queue/street`, and none of my men was within 7 m. `numbers` and the six games of four ran on c7f191f, one step before the 150 s rule, and were not repeated.
+
+**A slip:** `moments` opens a browser for a picture as soon as somebody misses something, even with `--no-film`. That happened twice here before I saw it, and I stopped both. `--draw` prevents it.
 
 ## Pictures, please, for the turn
 **One film of 45 s, act `queue`, High:** fetch the ballroom and Jackson, then stand at (-576, 13.8, -50) and look at the stop sign (-585, 13.8, -46). To be seen: the men come one after the other and stand behind the sign with their arms lowered; take the sign (use), walk to (-576, 13.8, -66), put it down (use); they follow in a line and stay. Questions: does one see at once that they have joined the queue? Does the sign look carried, or does it float? One still of the sign on the ground from 4 m.
@@ -82,6 +86,7 @@ I changed nothing in `out`. Keeping the marker on the bus until it is home sound
 - **Voices** for the new lines in `turn.ts` (comes, sign, hush, up, waits, led, asks, fees, taxes, fight, bored). Until then they are subtitles only.
 - **Sound:** `other/stands` (the war goes quiet), `other/up`, `other/down` (a metal foot on asphalt), `other/taxes` (many boots, quickly).
 - **A model:** a bus stop's sign on a foot. A pole, a shield and a playbill stand in for it.
+- **The merge:** five files of mission 13 were in conflict. `13-life.ts` is the one of origin/build with the real models, and only the stop sign added. In the others only lines of the turn were added.
 - **`tools/lab/shape.ts`** (not mine): the row of 13 says `queue rescue`. It is now two kinds, a rescue and a pretence.
 - **The wedge** in the bowl at (-538.6, 8.1, 25.6): whoever has the Student Center or the movement.
 
