@@ -1,5 +1,5 @@
 diff --git a/tools/lab/arrow.ts b/tools/lab/arrow.ts
-index 7028899e..9b12c688 100644
+index ff8db46f..9b12c688 100644
 --- a/tools/lab/arrow.ts
 +++ b/tools/lab/arrow.ts
 @@ -91,7 +91,7 @@ function thingsAt(g: Game, at: Vec3): { id: string; there: () => boolean }[] {
@@ -20,15 +20,12 @@ index 7028899e..9b12c688 100644
    const there = route(w, from, to, 3, size, 1.3, true);
    if (wet && !there.reached) return ''; // Under water the search is not good enough for a verdict.
    if (there.reached) return hangs > 2.4 ? `hangs ${hangs.toFixed(1)} m above the floor` : '';
-@@ -221,9 +221,9 @@ export function record(turn: Turn, level: () => SimOptions & { mission: Mission
+@@ -221,7 +221,7 @@ export function record(turn: Turn, level: () => SimOptions & { mission: Mission
      players.forEach((p, i) => {
        if (!spot) { rem[i] = Infinity; return; }
        // The way is dear to work out. Every two seconds for the first, every four for the others, and always just after a jump.
 -      if (t - counted[i] < (i ? 120 : 60) * (w.dive ? 2 : 1)) return;
 +      if (t - counted[i] < (i ? 120 : 60) * (w.under ? 2 : 1)) return;
        counted[i] = t;
--      const line = Math.hypot(flat(p.position, spot), p.position[1] - spot[1]), to = footOf(w, spot), way = line < 3 ? null : route(w, p.position, to, 2.5, w.dive ? 5_000 : 20_000, w.dive ? 2 : 1.4);
-+      const line = Math.hypot(flat(p.position, spot), p.position[1] - spot[1]), to = footOf(w, spot), way = line < 3 ? null : route(w, p.position, to, 2.5, w.under ? 5_000 : 20_000, w.under ? 2 : 1.4);
+       const line = Math.hypot(flat(p.position, spot), p.position[1] - spot[1]), to = footOf(w, spot), way = line < 3 ? null : route(w, p.position, to, 2.5, w.under ? 5_000 : 20_000, w.under ? 2 : 1.4);
        let metres = line;
-       if (way?.reached) { metres = 0; for (let k = 1; k < way.points.length; k++) metres += far(way.points[k], way.points[k - 1]); metres += 2; }
-       rem[i] = Math.max(line, metres);

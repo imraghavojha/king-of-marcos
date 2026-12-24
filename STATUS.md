@@ -1,5 +1,5 @@
 state: ready
-step: 2 of 3, balance in bulk, a round on build 38c5015f is playing. Step 1 is in `build`. Step 3, the suite on the new state, runs beside it
+step: 2 of 3, balance in bulk, a round on build 30f4a17d is playing. Step 1 is in `build`. Step 3, the suite on the new state, runs beside it
 ## Take over
 - `tools/lab/balance.ts`, `tools/lab/balance-road.ts`, `tools/lab/balance-tell.ts`: `play`, `tell`, `ask`; `--people 1` plays only people
 - `tests/run.mjs` (leaves out the copies of tests that lie with patches in `*/hooks/`), `tests/missions/top-down*.test.ts` and `tower.ts` (mission 9 in six files, so that they share the cores), `tests/missions/{b-game,c-signals,command,every,home-court,references}*`, `tests/sim/{nerve,specialists,fights}*`, `tests/stage/people-in-mission.test.ts`
@@ -15,8 +15,8 @@ step: 2 of 3, balance in bulk, a round on build 38c5015f is playing. Step 1 is i
 ## Pictures, please
 - Any night mission with `__render.render.mains(false, [x, z], 60)` in the console: the lamps go dark together with their light, and nothing else on the street changes.
 ## Needs from others
-Each patch goes in with `git apply tests/needs/<name>.patch` and fits `build` 38c5015f. Each brings its test, or names the one that fails without it.
-- **Missions 1, 4, 11, 13, 14, 15, 16** `gestures.patch`, please first: men who pray, drink, tie their laces or tend something never get up again. `cast.ts` in mission 10, which these seven use, gives them those movements since 894f210a, and only `gestures(c)` in every tick lets anybody out of one. One line in each `life.ts`. Seven tests in `life-01`, `life-04`, `life-13` and `life-15` fail without it.
+Each patch goes in with `git apply tests/needs/<name>.patch` and fits `build` 30f4a17d. Each brings its test, or names the one that fails without it.
+- **Missions 4, 11, 13, 14, 16** `gestures.patch`, please first: men who pray, drink, tie their laces or tend something never get up again. `cast.ts` in mission 10, which these use, gives them those movements since 894f210a, and only `gestures(c)` in every tick lets anybody out of one. One line in each `life.ts`. Missions 1 and 15 have it by now. Tests in `life-04` and `life-13` fail without it.
 - **content/missions/campaign.ts** `campaign.patch`: the stadium is never freed any more. Mission 4 does not send `stadium/encore` since the road home, and nobody told the campaign. `road/end` takes its place.
 - **src/sim/groups** `row.patch`: a man who was in panic when his group formed stands nowhere (NaN) once the others of his row have fallen.
 - **Mission 9** `cloth.patch`: the second hanging cloth does not get its stones, because its counters are those of the players.
