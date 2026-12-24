@@ -45,7 +45,14 @@ class Crew:
     """The kits of one building in one hand, with a seeded die."""
 
     def __init__(self, hall, seed=1):
-        self.hall, self.kit, self.b, self.s, self.rnd = hall, hall.kit, hall.inside, hall.street, random.Random(seed); self.set = None; self.count = {}
+        self.hall, self.kit, self.b, self.s, self.rnd = hall, hall.kit, hall.inside, hall.street, random.Random(seed); self.set = None; self.count = {}; b = self.b
+
+        def above(x, y, z):
+            """The ceiling really over the point, not the nearest stair landing somewhere else in the house."""
+            high = [f for f in b.floors if f[4] > z + 1.3]
+            if not high: return b.on(x, y, z)
+            out = lambda f: max(f[0] - x, 0, x - f[2]) + max(f[1] - y, 0, y - f[3]); return min(high, key=lambda f: (round(out(f), 1), f[4]))[5].mesh((0, 0, 0), True)
+        b.above = above
 
     def name(self, what): self.count[what] = n = self.count.get(what, 0) + 1; return f"{what}.{n}"
 
@@ -239,7 +246,7 @@ def sink(crew, x, y, z, storey, turn=0.0, bowls=3, set_=None):
     return m
 
 
-def rack(crew, x, y, z, storey, turn=0.0, w=1.5, d=0.5, h=1.95, load="stores", set_=None, tiers=5, name="wirerack"):
+def rack(crew, x, y, z, storey, turn=0.0, w=1.5, d=0.5, h=1.95, load="stores", set_=None, tiers=4, name="wirerack"):
     """Wire shelves with stores, pans, crockery, linen or archive boxes."""
     m = crew.thing(name, x, y, z, w, d, h, storey, turn, build="metalSheet", set_=set_); r = crew.rnd; a, b = w / 2, d / 2; [m.box((s * (a - 0.02) - 0.016, t * (b - 0.02) - 0.016, 0), (s * (a - 0.02) + 0.016, t * (b - 0.02) + 0.016, h), INOX2, "z- z+") for s in (-1, 1) for t in (-1, 1)]
     for i in range(tiers):
@@ -247,13 +254,13 @@ def rack(crew, x, y, z, storey, turn=0.0, w=1.5, d=0.5, h=1.95, load="stores", s
         if i == tiers - 1: room = 0.3
         u = -a + 0.06
         while u < a - 0.16:
-            q = r.uniform(0.16, 0.42); q = min(q, a - 0.05 - u); k = r.random(); c = u + q / 2; tall = min(room, r.uniform(0.12, 0.34))
+            q = r.uniform(0.2, 0.52); q = min(q, a - 0.05 - u); k = r.random(); c = u + q / 2; tall = min(room, r.uniform(0.14, 0.34))
             if k < 0.13: pass
-            elif load == "pans": [m.box((u, -b + 0.04, zz + j * 0.05), (u + q, b - 0.04, zz + 0.012 + j * 0.05), INOX, "z-") for j in range(r.randint(1, max(1, int(room / 0.055))))] if k < 0.6 else m.lathe([(0.0, 0), (q / 2.1, 0), (q / 2.1, tall), (q / 2.3, tall)], (c, 0, zz), INOX, 9)
-            elif load == "plates": [m.lathe([(0.05, 0), (0.12, tall * 0.98), (0.0, tall)], (u + 0.13, v, zz), WHITE, 9) for v in ((-0.12, 0.12) if d > 0.45 else (0,))]; q = 0.27
+            elif load == "pans": [m.box((u, -b + 0.04, zz + j * 0.05), (u + q, b - 0.04, zz + 0.012 + j * 0.05), INOX, "z-") for j in range(r.randint(1, max(1, int(room / 0.055))))] if k < 0.6 else m.lathe([(0.0, 0), (q / 2.3, 0), (q / 2.1, tall)], (c, 0, zz), INOX, 8)
+            elif load == "plates": [m.lathe([(0.12, 0), (0.12, tall * 0.98), (0.0, tall)], (u + 0.13, v, zz), WHITE, 6) for v in ((-0.12, 0.12) if d > 0.45 else (0,))]; q = 0.27
             elif load == "stores":
-                if k < 0.62: m.box((u, -b + 0.03, zz), (u + q - 0.02, b - r.uniform(0.02, 0.1), zz + tall), r.choice((CARD, CARD, "paint#d9d2c0@0.2", "paint#7b2a22@0.2", "paint#3d5a45@0.2", "paint#35506a@0.2")), "z- y-"); m.box((u + 0.03, b - 0.02 if False else b - 0.1, zz + 0.04), (u + min(q - 0.05, 0.16), b - 0.015, zz + min(tall - 0.03, 0.11)), PAPER, "z- y- x- x+ z+") if q > 0.2 else None
-                else: [m.tube((u + 0.06 + j * 0.115, v, zz), (u + 0.06 + j * 0.115, v, zz + min(room, 0.15)), 0.05, r.choice(("paint#b9b4a6@0.15", "paint#8a2f24@0.15", "paint#c7a14a@0.15", "paint#56704a@0.15")), 7) for j in range(int(q / 0.115)) for v in (b - 0.08,)]
+                if k < 0.74: m.box((u, -b + 0.03, zz), (u + q - 0.02, b - r.uniform(0.02, 0.1), zz + tall), r.choice((CARD, CARD, "paint#d9d2c0@0.2", "paint#7b2a22@0.2", "paint#3d5a45@0.2", "paint#35506a@0.2")), "z- y-"); m.box((u + 0.03, b - 0.1, zz + 0.04), (u + min(q - 0.05, 0.16), b - 0.015, zz + min(tall - 0.03, 0.11)), PAPER, "z- y- x- x+ z+") if q > 0.34 else None
+                else: [m.lathe([(0.064, 0), (0.064, min(room, 0.16)), (0.0, min(room, 0.16))], (u + 0.08 + j * 0.17, b - 0.08, zz), r.choice(("paint#b9b4a6@0.15", "paint#8a2f24@0.15", "paint#c7a14a@0.15", "paint#56704a@0.15")), 5) for j in range(int(q / 0.17))]
             elif load == "boxes": m.box((u, -b + 0.02, zz), (u + 0.32, b - 0.03, zz + min(room, 0.27)), CARD if k < 0.8 else "paint#d6d3ca@0.2", "z- y-"); m.upright([(u + 0.08, zz + 0.08), (u + 0.24, zz + 0.08), (u + 0.24, zz + 0.17), (u + 0.08, zz + 0.17)], b - 0.027, PAPER); q = 0.34
             u += q + r.uniform(0.0, 0.08)
     return m
@@ -266,7 +273,7 @@ def crate(m, x, y, z, w=0.6, d=0.4, h=0.28, fill=None, wood="lumber#9a7a52@0.4",
         for s in (-1, 1): t.box((-w / 2, s * d / 2 - 0.009, lo), (w / 2, s * d / 2 + 0.009, hi), wood, "z-"); t.box((s * w / 2 - 0.009, -d / 2, lo), (s * w / 2 + 0.009, d / 2, hi), wood, "z-")
     t.face([(-w / 2, -d / 2, 0.03 if not fill else h * 0.72), (w / 2, -d / 2, 0.03 if not fill else h * 0.72), (w / 2, d / 2, 0.03 if not fill else h * 0.72), (-w / 2, d / 2, 0.03 if not fill else h * 0.72)], fill or wood, (0, 0, 1))
     if fill:
-        for i in range(int(w * d * 60)): u, v = ((i * 0.618) % 1 - 0.5) * (w - 0.1), ((i * 0.414) % 1 - 0.5) * (d - 0.1); t.lathe([(0.0, 0.0), (0.05, 0.03), (0.035, 0.07), (0.0, 0.085)], (u, v, h * 0.7), fill, 5)
+        for i in range(int(w * d * 45)): u, v = ((i * 0.618) % 1 - 0.5) * (w - 0.1), ((i * 0.414) % 1 - 0.5) * (d - 0.1); t.lathe([(0.055, 0.0), (0.04, 0.06), (0.0, 0.08)], (u, v, h * 0.7), fill, 4)
 
 
 def sacks(m, x, y, z, n=5, turn=0.0, tone=SACK, seed=0):
@@ -280,7 +287,7 @@ def sacks(m, x, y, z, n=5, turn=0.0, tone=SACK, seed=0):
         t.face(rows[0], tone if i % 2 else SACK2, (0, -1, 0)); t.face(rows[-1], tone if i % 2 else SACK2, (0, 1, 0))
 
 
-def barrel(m, x, y, z, h=0.9, r=0.3, wood="planks#7a573a@0.35", lid=True): m.lathe([(r * 0.82, 0), (r, h * 0.35), (r, h * 0.65), (r * 0.82, h), (r * 0.74, h), (r * 0.74, h - 0.05), (0.0, h - 0.05)], (x, y, z), wood, 12); [m.lathe([(r * k, zz), (r * k + 0.008, zz + 0.05)], (x, y, z), FORGED, 12) for k, zz in ((0.88, 0.1), (1.01, h * 0.33), (1.01, h * 0.6), (0.9, h - 0.16))]
+def barrel(m, x, y, z, h=0.9, r=0.3, wood="planks#7a573a@0.35", lid=True): m.lathe([(r * 0.82, 0), (r, h * 0.35), (r, h * 0.65), (r * 0.82, h), (r * 0.74, h), (r * 0.74, h - 0.05), (0.0, h - 0.05)], (x, y, z), wood, 9); [m.lathe([(r * k, zz), (r * k + 0.008, zz + 0.05)], (x, y, z), FORGED, 9) for k, zz in ((1.02, h * 0.33), (1.02, h * 0.6), (0.93, h - 0.16))]
 
 
 def pallet(m, x, y, z, turn=0.0, wood="lumber#a88658@0.4"):
@@ -292,8 +299,8 @@ def pallet(m, x, y, z, turn=0.0, wood="lumber#a88658@0.4"):
 def chair(m, x, y, z, turn=0.0, wood=WOOD, seat=None):
     """A square wooden dining chair with a slatted back; it looks along +y of its own frame. 70 triangles."""
     t = Turned(m, (x, y, z), turn); t.box((-0.21, -0.2, 0.42), (0.21, 0.21, 0.455), seat or wood)
-    for s in (-0.19, 0.19): t.box((s - 0.018, 0.165, 0), (s + 0.018, 0.2, 0.42), wood, "z- z+"); t.beam((s, -0.19, 0), (s, -0.25, 0.92), 0.036, 0.034, wood, up=(0, 1, 0))
-    for zz in (0.6, 0.8): t.box((-0.18, -0.245, zz), (0.18, -0.22, zz + 0.09), wood)
+    for s in (-0.19, 0.19): t.box((s - 0.018, 0.165, 0), (s + 0.018, 0.2, 0.42), wood, "z- z+"); t.beam((s, -0.19, 0), (s, -0.25, 0.92), 0.036, 0.034, wood, up=(0, 1, 0), caps=False)
+    for zz in (0.6, 0.8): t.box((-0.18, -0.245, zz), (0.18, -0.22, zz + 0.09), wood, "x- x+ z-")
 
 
 def stool(m, x, y, z, h=0.45, r=0.17, top=WOOD, leg=IRON): m.lathe([(r, h - 0.04), (r, h), (0, h)], (x, y, z), top, 9); [m.beam((x + 0.05 * c, y + 0.05 * s, z + h - 0.04), (x + r * c, y + r * s, z), 0.02, 0.02, leg, up=(-s, c, 0), caps=False) for c, s in ((1, 0), (-0.5, 0.87), (-0.5, -0.87))]
@@ -326,7 +333,7 @@ def table_things(m, r, a, b, h, seats=4, tidy=0.5):
 def plate(crew, x, y, z, face, words, w=0.42, h=0.2, field="paint#501214@0.05", ink="paint#eee8da@0.05", size=0.09, font="sans"):
     """A room sign with words, on the wall."""
     m, at, r = crew.b.hung(x, y, z, face, w, h, "paint#2a2624@0.1", field, 0.015); n = len(words)
-    for i, t in enumerate(words): m.text(t, at(0, h - (h - 0.04) * (i + 0.72) / n - 0.02 + 0.0, 0.018), min(size, (h - 0.05) / n * 0.62), ink, 0.002, right=r, fit=w - 0.06, font=font)
+    for i, t in enumerate(words): m.text(t, at(0, h - (h - 0.04) * (i + 0.72) / n - 0.02, 0.018), min(size, (h - 0.05) / n * 0.62), ink, 0.002, right=r, fit=w - 0.06, font=font)
 
 
 def exit_sign(crew, x, y, z, face): m, at, r = crew.b.hung(x, y, z, face, 0.36, 0.2, "paint#d9dad6@0.1", "paint#f0efe9@0.05", 0.05); m.text("EXIT", at(0, 0.05, 0.053), 0.11, "paint#d8281e@0!0.7", 0.002, right=r, fit=0.34)
@@ -353,10 +360,10 @@ def bucket(m, x, y, z, mop=True, yellow="paint#c9a22c@0.3"):
 
 def cart(crew, x, y, z, storey, turn=0.0, load=True, set_=None):
     """A steel tray trolley."""
-    m = crew.thing("trolley", x, y, z, 0.62, 0.72, 1.65, storey, turn, build="metalSheet", set_=set_); [m.box((s * 0.29 - 0.015, t * 0.34 - 0.015, 0.1), (s * 0.29 + 0.015, t * 0.34 + 0.015, 1.65), INOX, "z-") for s in (-1, 1) for t in (-1, 1)]; [m.tube((s * 0.27, t * 0.32, 0.05), (s * 0.27 + 0.03, t * 0.32, 0.05), 0.05, DARK, 7) for s in (-1, 1) for t in (-1, 1)]; m.box((-0.3, -0.35, 1.62), (0.3, 0.35, 1.65), INOX)
-    for i in range(10):
-        zz = 0.2 + i * 0.14; [m.box((s * 0.29 - 0.02, -0.34, zz), (s * 0.29 + 0.02, 0.34, zz + 0.012), INOX2, "z-") for s in (-1, 1)]
-        if load and crew.rnd.random() < 0.7: m.box((-0.27, -0.33, zz + 0.012), (0.27, 0.33, zz + 0.03), INOX); [m.lathe([(0.03, 0), (0.055, 0.035), (0.0, 0.05)], (u, v, zz + 0.03), crew.rnd.choice(("paint#b8863f@0.1", "paint#c9a56a@0.1")), 6) for u in (-0.14, 0.12) for v in (0.05, 0.24)]
+    m = crew.thing("trolley", x, y, z, 0.62, 0.72, 1.65, storey, turn, build="metalSheet", set_=set_); [m.box((s * 0.29 - 0.015, t * 0.34 - 0.015, 0.1), (s * 0.29 + 0.015, t * 0.34 + 0.015, 1.65), INOX, "z-") for s in (-1, 1) for t in (-1, 1)]; [m.tube((s * 0.27, t * 0.32, 0.05), (s * 0.27 + 0.03, t * 0.32, 0.05), 0.05, DARK, 5) for s in (-1, 1) for t in (-1, 1)]; m.box((-0.3, -0.35, 1.62), (0.3, 0.35, 1.65), INOX)
+    for i in range(7):
+        zz = 0.2 + i * 0.2; [m.box((s * 0.29 - 0.02, -0.34, zz), (s * 0.29 + 0.02, 0.34, zz + 0.012), INOX2, "z-") for s in (-1, 1)]
+        if load and crew.rnd.random() < 0.7: m.box((-0.27, -0.33, zz + 0.012), (0.27, 0.33, zz + 0.03), INOX); [m.lathe([(0.08, 0), (0.0, 0.07)], (u, v, zz + 0.03), ("paint#b8863f@0.1", "paint#c9a56a@0.1")[i % 2], 6) for u in (-0.14, 0.12) for v in (0.18,)]
     return m
 
 
@@ -417,3 +424,15 @@ def shield(m, at, right, up, r=0.36, field="paint#6f1a24@0.4", mark="paint#c99a3
 def chalk(m, at, right, up, words, h=0.16, tone="paint#e8e2d2@0.2", fit=3.0):
     """Words painted by hand on a wall."""
     m.text(words, at, h, tone, 0.004, right=right, up=up, fit=fit, font="serif")
+
+
+def cloth(kit, name, at, wide, tall, yaw, supports, storey=1, inside=False, seed=0, set_="occupied"):
+    """The king's banner from its top middle, lighter than the one in the kit: seven of them hang here. `yaw` 0 looks along +y."""
+    import heraldry
+    x, y, z = at; p = kit.panel(name, "rail", "railing", (x, y, z - tall / 2), yaw, 0, (wide, tall, 0.05), storey, set=set_, supports=supports, surface="cloth", health=50); m = p.mesh((x, y, z), inside) if inside else p.mesh((x, y, z)); m.beam((-wide / 2 - 0.1, 0.02, 0.03), (wide / 2 + 0.1, 0.02, 0.03), 0.04, 0.04, heraldry.POLE)
+    e = wide * 0.07; us = [-wide / 2, -wide / 2 + e, -wide / 4, 0.0, wide / 4, wide / 2 - e, wide / 2]; foot = lambda u: tall - tall * 0.12 * (1 - abs(u) / (wide / 2))
+    def pos(u, v, d=0.0): t = v / tall; return (u * (1 - 0.03 * t), 0.05 + 0.07 * math.sin(math.pi * min(t, 1)) + (0.012 + 0.035 * t) * math.sin(u / wide * 9 + seed) + d, -v)
+    for s in (1, -1):
+        for lo, hi, tone in ((0, 1, heraldry.EDGE), (1, 5, heraldry.FIELD), (5, 6, heraldry.EDGE)): m.grid([[pos(us[i], foot(us[i]) * j / 5, 0.003 * s) for i in range(lo, hi + 1)] for j in range(6)], tone, (0, s, 0))
+        heraldry.device(m, lambda u, v, d, s=s: pos(u * s, tall * 0.44 - v, (0.012 + d) * s), min(wide * 0.8, tall * 0.5))
+    return p

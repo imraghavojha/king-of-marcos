@@ -125,7 +125,7 @@ def first():
     k = 1; P = "paint"
     hx(1, "s1", 0.95, 3.9, 19.0, P, (6.2, 14.6)); vy(1, "s2", 18.3, 1.05, 8.6, P, (4.6,)); hx(1, "s3", -7.05, 3.9, 26.8, P, (7.6, 21.2)); vy(1, "s4", 11.9, -14.6, -7.15, P, (-9.4,)); hx(1, "s5", -15.0, 3.9, 10.4, "board", (6.6,)); vy(1, "s6", 27.2, -13.0, 1.7, "studs", (-9.6, -1.2))
     hx(1, "p1", 9.2, -7.2, -1.4, P, (-4.2,)); hx(1, "p2", 9.2, 2.2, 8.3, P, ()); hx(1, "p3", 18.0, -7.2, 7.8, "board", (-3.0, 4.6))
-    hx(1, "n1", 0.95, -19.0, -3.9, P, (-6.4,)); hx(1, "n2", -8.3, -19.0, -3.9, "board", (-15.6, -6.2)); vy(1, "n3", -19.75, -15.8, 4.3, P, (-12.8, -3.6)); vy(1, "n4", -11.9, -15.8, -8.4, "board", ()); vy(1, "n5", -11.9, 1.05, 8.6, "board", (4.2,))
+    hx(1, "n1", 0.95, -19.0, -3.9, P, (-6.4,)); hx(1, "n2", -8.3, -19.0, -3.9, "board", (-15.6, -6.2)); vy(1, "n3", -19.75, -15.8, 4.3, P, (-12.8, -3.6, 2.6)); vy(1, "n4", -11.9, -15.8, -8.4, "board", ()); vy(1, "n5", -11.9, 1.05, 8.6, "board", (4.2,))
     # Lobby behind the lime green wall.
     paving(1, 3.7, 1.05, 18.2, 8.7, "granite#8d877c@0.12", 0.62); paving(1, 12.8, 1.05, 18.2, 8.7, PAPER, 1, 0.014); machine("desk", 1, 7.2, 4.9, 0.0, (3.6, 0.9, 1.1), "planks#8a6743@0.1", "woodDoor", False, False); wrapped("seats0", 1, 13.6, 6.6, 0.2, (2.2, 1.0, 1.2)); wrapped("seats1", 1, 16.4, 3.0, 1.4, (2.0, 0.9, 1.0)); ceiling(1, 3.8, 1.1, 11.2, 8.7, 3.1, 0.22); lift_table("lifta", 1, 10.6, 2.4, 0.15, 0.9)
     # The lecture room and the room behind it.
@@ -225,7 +225,9 @@ def seventh():
     """L7: open floor from end to end, with just enough to hide behind. The deck in the slot is where the crane took its loads."""
     k = 7
     stack("tb7", 9.0, -10.6, 0.1, "steel", 0.8, k=7); stack("bl7", 22.4, 4.6, 0.3, "block", 1.2, k=7); stack("sk7", 14.8, 3.4, 0.0, "sacks", 1.0, k=7); crate("cr7", 7, 17.0, -11.6, 0.0); stack("rm7", -8.0, 5.6, 0.1, "board", 1.0, k=7); gangbox("g7", 7, -15.6, -6.0, 0.0); barrel("r7", 7, 6.0, 6.6, BLUE, 2); tower("t7", 7, 24.6, -7.6, 1.57, 1.5); stack("st7", -14.6, 3.6, 0.0, "pipe", 0.9, k=7); spool("sp7", 7, -24.0, 2.0, 0.7); stack("bn7", 7.0, -22.4, 0.0, "sacks", 1.1, k=7); lengths(7, 20.0, -3.6, 0.6, LUMBER, 8, 3.6, 0.05); scraps(7, 12, -4, 2.0, 10); bucket(7, -5.4, -11.6, 2)
-    p = KIT.slab("bay", -3.4, 4.62, -0.25, 7.7, Z[7], 0.16, "steelDeck", 7, "steel#8e9396@0.25", DARK, edge="paint#d9a514@0.2", inside=False, supports=carriers(7, [(-1.8, 4.3)], 0.6), need=0.4); m = p.mesh((0, 0, 0))
+    p = KIT.panel("bay", "floor", "steelDeck", (-1.825, 6.16, Z[7] - 0.08), 0, 0, (3.15, 3.08, 0.16), 7, supports=carriers(7, [(-1.8, 4.3)], 0.6), need=0.4); m = p.mesh((0, 0, 0))
+    for i in range(12): x = -3.28 + 0.265 * i; m.beam((x, 4.62, Z[7] - 0.05), (x, 7.7, Z[7] - 0.05), 0.1, 0.1, "steel#8e9396@0.25", caps=False)  # a grating, so that it hides nobody behind it from the street
+    for y in (4.68, 7.65): m.box((-3.4, y - 0.05, Z[7] - 0.16), (-0.25, y + 0.05, Z[7]), "paint#d9a514@0.2")
     for x in (-3.2, -0.45): m.beam((x, 7.5, Z[7] - 0.14), (x, 4.66, Z[7] - 1.7), 0.08, 0.08, "paint#d9a514@0.2")
     for i, (a, c) in enumerate((((-3.36, 7.65), (-3.36, 4.7)), ((-0.29, 4.7), (-0.29, 7.65)))): shell.rail(f"bay.r{i}", a, c, Z[7], 7, p.name)
     bulbs(7, [(6, -3.4), (26, -3.4)], "level7", 0.6, 4); bulbs(7, [(-18, -3.4), (-4.2, -3.4)], "level7", 0.6, 3)
@@ -242,5 +244,12 @@ def roof():
     bucket(8, 10.4, 6.4, 3)
 
 
+def slot():
+    """A lamp near both corners of every open floor in the slot: after dark, whoever moves there shows from the street."""
+    for k in range(3, 8):
+        for x in (-2.7, 2.7) if k > 4 else (2.7,):
+            y, top = 3.3, Z[k + 1] - SLAB; m = floor(k + 1, x, y); m.beam((x, y, top - 0.45), (x, y, top), 0.018, 0.018, DARK, caps=False); m.lathe([(0.0, top - 0.62), (0.05, top - 0.57), (0.03, top - 0.48)], (x, y, 0), "paint#ffe2ae@0!0.95", 6); KIT.light((x, y, top - 0.75), WARM, 520, 10, f"level{k}")
+
+
 def everything():
-    plant(); first(); second(); third(); fourth(); fifth(); sixth(); seventh(); roof()
+    slot(); plant(); first(); second(); third(); fourth(); fifth(); sixth(); seventh(); roof()

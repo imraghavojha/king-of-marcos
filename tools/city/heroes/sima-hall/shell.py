@@ -235,7 +235,7 @@ def edges():
     """Yellow rails along every raw edge people could fall from."""
     for k in range(4, 9):
         for i, (a, b) in enumerate((((3.5, 4.52), (0.05, 4.52)), ((-0.05, 4.52), (-3.5, 4.52)), ((-3.5, -14.77), (-0.05, -14.77)), ((0.05, -14.77), (3.5, -14.77)))):
-            if k == 5 and i == 1: continue  # taken out for a delivery and not put back
+            if i == 1 and k in (5, 7): continue  # on 5 taken out for a delivery and not put back, on 7 the loading deck begins
             c = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); rail(f"slot{k}.{i}", a, b, Z[k], k, carriers(k, [c]))
     x0, y0, x1, y1 = wellhole(OPEN, 1, 2)
     for k in range(2, 8):
