@@ -11,6 +11,8 @@ export interface LeanLook {
   color?: THREE.ColorRepresentation; /** Unlit and bright, in nits. */ glow?: number; opacity?: number; skip?: boolean; /** Soft round spot instead of the whole square. */ spot?: boolean;
   /** One of the kinds in things.ts, and the pictures and tables it reads. */
   kind?: keyof typeof KIND; map?: THREE.Texture; map2?: THREE.Texture; rows?: THREE.Texture; rig?: THREE.Texture; looks?: THREE.Texture; live?: boolean;
+  /** Pictures stacked in one texture, what is thrown away of them, and the mains for small things and for lamps. */
+  layers?: THREE.Texture; cut?: number; power?: { value: number }[];
 }
 export interface Lit { apply(p: Program): void }
 
@@ -32,7 +34,7 @@ export class Bridge {
     this.gl = gl; this.white = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, this.white); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
     // What the game is known to need is built behind the title card. Anything else is built when it is first seen.
     for (const k of [0, 4, 8, 12, 128 | 8, 2, 2 | 8, 2 | 64, 1 | 8, 1, 1 | 8 | 256, 1 | 256, 16, 16 | 8, 16 | 4, 16 | 4 | 8, 16 | 2, 32 | 4, 4 | 8 | 32]) this.program(k, false); for (const k of [0, 1, 2, 32 | 4]) this.program(k, true);
-    const of = (kind: keyof typeof KIND, flags: number): Program => this.program(KIND[kind] * 4096 | flags, false); for (const k of ['smoke', 'spark'] as const) of(k, 4 | 8 | 16); for (const k of ['plume', 'burst', 'fireball'] as const) of(k, 2 | 4 | 16); of('dust', 2 | 16); of('breath', 16); of('sigh', 2 | 16); of('puff', 16); of('banner', 4); of('hole', 0); of('arrow', 8); of('flame', 16); of('steam', 16); of('glow', 2 | 16); of('cloth', 1 | 256); of('skin', 1 | 4 | 256); of('hair', 1 | 4 | 256); of('wall', 0); of('car', 0); of('carGlass', 0); of('carShade', 16); this.program(KIND.car * 4096, true);
+    const of = (kind: keyof typeof KIND, flags: number): Program => this.program(KIND[kind] * 4096 | flags, false); for (const k of ['smoke', 'spark'] as const) of(k, 4 | 8 | 16); for (const k of ['plume', 'burst', 'fireball'] as const) of(k, 2 | 4 | 16); of('dust', 2 | 16); of('breath', 16); of('sigh', 2 | 16); of('puff', 16); of('banner', 4); of('hole', 0); of('arrow', 8); of('flame', 16); of('steam', 16); of('glow', 2 | 16); of('cloth', 1 | 256); of('skin', 1 | 4 | 256); of('hair', 1 | 4 | 256); of('wall', 0); of('prop', 0); of('car', 0); of('carGlass', 0); of('carShade', 16); this.program(KIND.car * 4096, true);
   }
   finish(): void { for (const p of this.programs.values()) p.finish(); }
   private program(key: number, depth: boolean): Program {
@@ -116,6 +118,12 @@ export class Bridge {
     // Tables of whole numbers may not be smoothed: the chip would answer with zeros.
     const table = image?.data instanceof Float32Array; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, table ? gl.NEAREST : mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, table || t.magFilter === THREE.NearestFilter ? gl.NEAREST : gl.LINEAR); return id;
   }
+  /** Compressed pictures that share one texture, a layer each. */
+  private stack(t: THREE.Texture): WebGLTexture {
+    const { gl } = this, had = this.pictures.get(t); if (had && had.version === t.version) return had.gl; const c = t as THREE.CompressedArrayTexture, id = had?.gl ?? gl.createTexture()!, ext = gl.getExtension('EXT_texture_compression_bptc')!, format = t.colorSpace === THREE.SRGBColorSpace ? ext.COMPRESSED_SRGB_ALPHA_BPTC_UNORM_EXT : ext.COMPRESSED_RGBA_BPTC_UNORM_EXT; this.pictures.set(t, { gl: id, version: t.version });
+    gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D_ARRAY, id); const depth = (c.image as unknown as { depth: number }).depth; if (!c.isCompressedTexture) return id;
+    c.mipmaps.forEach((m, i) => { gl.compressedTexImage3D(gl.TEXTURE_2D_ARRAY, i, format, m.width, m.height, depth, 0, m.data as unknown as Uint8Array); }); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAX_LEVEL, c.mipmaps.length - 1); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.REPEAT); return id;
+  }
   private skeleton(o: THREE.SkinnedMesh): { gl: WebGLTexture; rows: number } {
     const { gl } = this, k = o.skeleton, n = k.boneInverses.length || k.bones.length; let s = this.bones.get(k);
     if (!s) { s = { gl: gl.createTexture()!, rows: n, stamp: -1 }; this.bones.set(k, s); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, s.gl); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, 4, n); for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST); }
@@ -134,7 +142,7 @@ export class Bridge {
     const { gl } = this; let last: Program | null = null, side = -1, blend = '';
     for (const { object: o, material: mat, group, key: full } of list) {
       const key = clip ? full & 3 | ((full & 36) === 36 ? 36 : 0) | (full >> 12 === KIND.car ? KIND.car * 4096 : 0) : full, p = this.program(key, !!clip).finish(), m = mat as THREE.MeshStandardMaterial, look = mat.userData.lean as LeanLook | undefined;
-      if (p !== last) { p.use(); last = p; if (clip) p.mat('uLight', clip); else light!.apply(p); p.int('uMap', 1).int('uBones', 2).int('uMorphs', 3).int('uMap2', 4).int('uWalls', 5).int('uRows', 6).int('uRig', 7).int('uLooks', 8); }
+      if (p !== last) { p.use(); last = p; if (clip) p.mat('uLight', clip); else light!.apply(p); p.int('uMap', 1).int('uBones', 2).int('uMorphs', 3).int('uMap2', 4).int('uWalls', 5).int('uRows', 6).int('uRig', 7).int('uLooks', 8).int('uLayers', 10); }
       const wanted = mat.side === THREE.DoubleSide || o.matrixWorld.determinant() < 0 || clip ? 0 : mat.side === THREE.BackSide ? 2 : 1; if (wanted !== side) { side = wanted; if (side) { gl.enable(gl.CULL_FACE); gl.cullFace(side === 2 ? gl.FRONT : gl.BACK); } else gl.disable(gl.CULL_FACE); }
       if (!clip) {
         const adds = mat.blending === THREE.AdditiveBlending || (mat.blending === THREE.CustomBlending && mat.blendDst === THREE.OneFactor), b = mat.transparent || adds ? `${adds ? 'add' : 'mix'}${mat.depthWrite}` : 'none'; if (b !== blend) { blend = b; if (b === 'none') gl.disable(gl.BLEND); else { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, adds ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA); } gl.depthMask(b === 'none' || mat.depthWrite); }
@@ -143,6 +151,7 @@ export class Bridge {
       }
       if (key & 4) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.picture(look?.map ?? m.map!)); }
       if (look?.map2) this.on(4, look.map2); if (look?.rows) { this.on(6, look.rows); if (look.rig) this.on(7, look.rig); if (look.looks) this.on(8, look.looks); p.int('uLive', look.live ? 1 : 0); }
+      if (look?.layers && !clip) { const id = this.stack(look.layers); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D_ARRAY, id); p.float('uCut', look.cut ?? 0).vec('uPower', look.power?.[0].value ?? 1, look.power?.[1].value ?? 1); }
       if (!clip) p.float('uSide', mat.side === THREE.DoubleSide ? 1 : 0);
       const g = o.geometry, s = this.shape(g); if (key & 1) { const b = this.skeleton(o as THREE.SkinnedMesh); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, b.gl); const k = (o as THREE.SkinnedMesh); this.m.copy(k.bindMatrixInverse).multiply(this.m.identity()); this.f32.set(k.bindMatrix.elements); p.mat('uBind', this.f32); this.f32.set(k.bindMatrixInverse.elements); p.mat('uUnbind', this.f32); }
       if (key & 256) { const f = this.morph(g), w = o.morphTargetInfluences!; if (f) { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, f.gl); p.int('uMorphRows', f.width).int('uMorphCount', f.count).vec('uMorphA', w[0] ?? 0, w[1] ?? 0, w[2] ?? 0, w[3] ?? 0).vec('uMorphB', w[4] ?? 0, w[5] ?? 0); } else p.int('uMorphCount', 0); }

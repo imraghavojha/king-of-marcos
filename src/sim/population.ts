@@ -555,7 +555,8 @@ function walk(g: Game, q: Squad, lead: number, ticks: number) {
     // Written by wits.ts, once that exists: how sure each man is that something is wrong.
     { wits } = a as { wits?: Uint8Array };
   let up = false;
-  if ((s.time + q.first) % 3 === 0 && away(g, v.x[lead], v.z[lead]) < 60) apart(g, q);
+  // As far as anybody can tell that two of them walk inside each other.
+  if ((s.time + q.first) % 3 === 0 && away(g, v.x[lead], v.z[lead]) < 95) apart(g, q);
   for (let i = q.first; i < q.first + q.count; i++) {
     if (a.hp[i] <= 0) continue;
     // Something made him jerk. The others stop too, look, and go on. Men who are on their way to a fight expect to hear one:

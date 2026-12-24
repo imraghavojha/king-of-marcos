@@ -31,6 +31,26 @@ The bridge under the roof, 11 m over the court. They let the board down, the bra
 - Rails over the head on the bridge and on the board. A player who backs away from what is under him would climb out otherwise.
 - It is a piece on a timetable, not physics. So everybody sees the same, and a save in the middle of the swing is the same swing.
 
+## Life
+Ten small situations, in `life.ts`. It is a quarter past three on the fourth afternoon of a prison in a basketball hall. Each runs without anybody, none is needed, none of these six men begins a fight, and nothing of it runs once the horn sounds in the west.
+
+| | Where, and why | What goes on | Use it, or spoil it | What stays |
+|---|---|---|---|---|
+| 1 | North-west pen. He has never had laces, and the prisoner has nothing else to do | Fourteen steps, back, one foot up: "Under, then pull. No. Your other left." Five steps on it is open again. Meanwhile strokes on the floor, fourteen and a gap | Come in while he kneels at the bars: both shoes are one bow, and he is out of it for 14 s. Come in while he walks: he is there at once | The strokes. Somebody knows how long his round is |
+| 2 | Scorer's table. He cannot read, and she cannot bear to hear it | From the fifth name on the student calls the right one out of her pen, and he repeats it, better | Take the book when he has gone: under the star eight names are read out as they should be. Leave it: nobody reads | An empty table |
+| 3 | Weight room. The machine counts miles, so it is a road | A penitent walks barefoot on a treadmill, another counts and rings each mile. When his feet drag he is read a verse | Stop the belt: he has arrived. He prays, leaves his bread (health), and the two of them talk. Hurt him: the other gets up | A belt that says 26.2, or one that runs on empty |
+| 4 | Lockers. He was the mascot, and he was in here when they came | He sits between two candles with a basketball for a head. A penitent brings bread and kneels. When nobody is there he pushes the ball up and eats | Speak to him: "I've been sitting like this since half-time." Bread, cartridges, he walks out, and the looters next door have seen a saint walk and do not lift a hand. Shoot: he runs, and his head rolls after him | Two candles and half a loaf |
+| 5 | The wall by the star, where one begins. His daughter was at the game. **Quiet** | He gets up, goes to the doors with her coat, is sent back by a spear, writes one more line on the parcel | Take it: "She'll say she isn't cold. She's cold." In the dark she then leans nine seconds and not twelve. Shoot: he is behind the wall and leaves it lying, and it can still be taken | He is under the star at the end, whatever happened |
+| 6 | Row fourteen, west, where the eight will sit. Somebody had planned something for half-time. **Quiet** | Nothing any more. Two coats, a rolled banner, a cup, a small open box | Take the box: at the end one of the eight goes down on one knee | Two coats |
+| 7 | Free-throw line. Last night the jailers played the prisoners, eleven to nine | A ball, strokes on the floor, a helmet in the net | Look at the ring and throw: it goes in. The helmet comes down with what it stood for (cartridges). Two who take turns have a game (40 health). In the dark it is a noise, and they go to it | A helmet on the court |
+| 8 | North gate. They took the coach's dogs. This one came back every time, so they tied him up | He scratches at the sill, and stands up whenever the loudspeaker says one of the names | Untie him: he runs to the pen, then up to his master, and in the dark he growls at a door three seconds before it opens | An empty bowl |
+| 9 | Fire at the south-east corner. It rains into the horn, and nothing comes out but spit | He hangs it up, warms his hands with his back to it, tries it, and two hundred men laugh at him | Take it while he warms his hands: after a shot nobody calls the yard. He looks for it everywhere and tells no one | A post |
+| 10 | Lobby. They took the telephones from the eight, and since then somebody calls every one of them | One lights up, he holds his helmet over it. The eighth time he has one in his hand, and it speaks, and he nods | Take the box: two to throw, and in the dark eight small lights up in the stand. A shot: he gets up | He is glad to be rid of it |
+
+Three from soldiers' days (1, 9, 10) and one that is half theirs (2), two from the town (4, 5), two from last night (6, 7), one that warns (8), one that is only strange (3). The light one is 4. The loud mission has two quiet ones, 5 at its very beginning and 6 in the middle of the siege.
+
+`small.ts` holds what missions 5 and 6 share for this: a man who minds his own business, a thing one can press again, a round that goes on.
+
 ## What I studied, and what was taken
 - **Uncharted 4, the clock tower.** The machinery is walked on while it works, it breaks one part at a time, and the fall goes through the place one has just climbed ([GamingBolt](https://gamingbolt.com/15-most-memorable-moments-and-sequences-from-uncharted-4/4), [WhatCulture](https://whatculture.com/gaming/uncharted-4-20-amazing-moments?page=3), [Reverse Shot](https://reverseshot.org/features/2228/uncharted)). Taken: one part at a time, and one sees from above where it will end. I found no source with seconds. Ours come from what the seven players in the lab could follow.
 - **Metal Gear Solid V, Ground Zeroes.** A small camp, seen whole before one goes in, with the way in and the order left to the player ([Game Developer, prospect and refuge](https://gamedeveloper.com/design/prospect-and-refuge), [Slant](https://www.slantmagazine.com/games/metal-gear-solid-v-ground-zeroes), [Digital Trends](https://digitaltrends.com/game-reviews/metal-gear-solid-v-ground-zeroes-review)). Taken: four ways in, and people who help as soon as they are out.
@@ -57,4 +77,6 @@ The bridge under the roof, 11 m over the court. They let the board down, the bra
 - `solid.ts`, `walkers.ts`, `nerve.ts` and `host.ts` are used by nearly every other mission.
 
 ## Not known
+Whether anybody notices the small things, or finds them funny, only somebody who plays can say. Bots walk past all of them. The gestures, the ball on the mascot's head and the place of every small thing in the hand are calculated and have not been seen.
+
 Bots show that it works, that nobody can miss the moment and that every way comes to an end. They do not show whether the drop feels like one, whether 80 s of dark are tense or long, whether anybody understands without being told that the order of the pens matters, or whether the shut stands are read as a danger or as a push from nowhere.

@@ -3,6 +3,7 @@ import { NET, RAILS, RAMP, cornerOf, TO, WINDOWS, areas, course, inTower, levels
 import { tell } from '../film/scenes/top-down.ts';
 import { clamp, face, type Frame, type Score } from '../score.ts';
 import { floors, openings } from './09-floors.ts';
+import { free, life } from './09-life.ts';
 
 export const topDown: Score = (f) => {
   tell(f.has('guard/found'));
@@ -17,6 +18,7 @@ export const topDown: Score = (f) => {
   road(f);
   sling(f);
   dust(f);
+  life(f);
 };
 
 // ---- Roof
@@ -63,7 +65,7 @@ function cloths(f: Frame) {
     f.put('far/' + cue, 'curtain', spot(w.level, front ? w.x : 11.15, front ? 12.35 : w.y, 0.7 - 1.15 * open), { yaw, size: size * (0.35 + 0.65 * open), pitch: 0.1 + 0.06 * Math.sin(f.t * 3.1 + i) + 0.5 * (1 - open), roll: 0.03 * Math.sin(f.t * 2.3 + i), far: 230 });
     if (t < 9) f.light('red/' + i, spot(w.level, front ? w.x : 9.2, front ? 10.4 : w.y, 1.6), 260, 6, 0xff3a22);
   });
-  openings(hung);
+  openings([...hung, ...free]);
 }
 
 // ---- The big pieces. src/client/stage/heave.ts draws them wherever they are. This is only what lies about on them and beside them.

@@ -14,8 +14,8 @@ for _n in ("pyjama", "terry", "tartan", "floral", "wool", "hivis", "knit"):
 # Where things lie on the hair sheet, x y w h, 0 to 1, y down. textures.py draws it.
 ATLAS = 3584
 CELL = lambda x, y, w, h: (x / 2048, y / ATLAS, w / 2048, h / ATLAS)
-SHEET = {"strands": CELL(0, 0, 1024, 1024), "bob01": CELL(1024, 0, 1024, 1024), "long01": CELL(0, 1024, 1024, 1024), "braid01": CELL(1024, 1024, 1024, 1024), "ponytail01": CELL(0, 2048, 1024, 1024), "afro01": CELL(1024, 2048, 1024, 1024),
-         "short02": CELL(0, 3072, 512, 512), "short04": CELL(512, 3072, 512, 512), "bob02": CELL(1024, 3072, 512, 512), "eyebrow001": CELL(1536, 3072, 256, 128), "eyebrow008": CELL(1792, 3072, 256, 128), "eyebrow006": CELL(1536, 3200, 256, 128), "eyebrow012": CELL(1792, 3200, 256, 128), "eyelashes01": CELL(1536, 3328, 256, 128), "eyelashes04": CELL(1792, 3328, 256, 128)}
+SHEET = {"strands": CELL(0, 0, 1024, 1024), "bob02": CELL(1024, 0, 1024, 1024), "long01": CELL(0, 1024, 1024, 1024), "braid01": CELL(1024, 1024, 1024, 1024), "ponytail01": CELL(0, 2048, 1024, 1024), "afro01": CELL(1024, 2048, 1024, 1024),
+         "short02": CELL(0, 3072, 512, 512), "short04": CELL(512, 3072, 512, 512), "bob01": CELL(1024, 3072, 512, 512), "eyebrow001": CELL(1536, 3072, 256, 128), "eyebrow008": CELL(1792, 3072, 256, 128), "eyebrow006": CELL(1536, 3200, 256, 128), "eyebrow012": CELL(1792, 3200, 256, 128), "eyelashes01": CELL(1536, 3328, 256, 128), "eyelashes04": CELL(1792, 3328, 256, 128)}
 dim = lambda c, f: tuple(int(min(255, x * f)) for x in c)
 
 
@@ -42,9 +42,16 @@ def wreath(h, color, count=900, seed=5):
     return stranded([locks(h, bald_field, int(count * 1.6), seed, flow, lambda p, k: 0.022, lambda p: 0.0065, lift=0.10, gravity=0.35, steps=3, color=color, columns=(0, 6), stray=0.2), locks(h, lambda v: bald_field(v) * 0.7, int(count * 0.7), seed + 1, flow, lambda p, k: 0.016, lambda p: 0.006, lift=0.2, gravity=0.3, steps=2, color=color, columns=(6, 8), stray=0.4)])
 
 
+def clear_face(c):
+    """Sweeps a fringe aside: what hangs before the eyes is moved out to the temple."""
+    v = c.v; x, y, z = v[:, 0], v[:, 1], v[:, 2]; t = smooth(1.722, 1.690, y) * smooth(1.52, 1.56, y) * smooth(-0.075, -0.105, z); side = np.where(x >= 0, 1.0, -1.0); want = np.maximum(np.abs(x), 0.060 + 0.25 * np.abs(x)); c.v = np.stack([lerp(x, side * want, t), y, z + t * smooth(0.055, 0.0, np.abs(x)) * 0.030], 1)
+    # A card that spanned the middle would now be torn across the whole face.
+    c.f = [q for q in c.f if not (np.ptp(c.v[q][:, 0]) > 0.075 and c.v[q][:, 1].max() < 1.725 and c.v[q][:, 2].mean() < -0.08)]; return c
+
+
 def long_hair(h, name, color, seed=4, wisps=420, tuck=None):
     """One of the CC0 heads of hair, with our own fine strands over the crown and along the hairline, where a shell gives itself away."""
-    shell_ = h.cards("hair", name, SHEET[name], color, tuck=tuck); out = [shell_]; n = weld_normals(shell_); tree = KDTree(len(shell_.v)); [tree.insert(p, i) for i, p in enumerate(shell_.v)]; tree.balance()
+    shell_ = clear_face(h.cards("hair", name, SHEET[name], color, tuck=tuck)); out = [shell_]; n = weld_normals(shell_); tree = KDTree(len(shell_.v)); [tree.insert(p, i) for i, p in enumerate(shell_.v)]; tree.balance()
     if wisps and tuck is None:
         back = name in ("ponytail01", "braid01"); flow = (lambda p, n: np.array([p[0] * 2, 0.25, 1.0])) if back else (lambda p, n: np.array([np.sign(p[0]) * 0.6, -1.0, 0.25]))
         edge = lambda v: np.exp(-((scalp_mask(v) - 0.40) / 0.25) ** 2); out.append(stranded(locks(h, edge, wisps, seed, flow, lambda p, k: 0.030 if back else 0.045, lambda p: 0.0050, lift=0.25, gravity=0.3, steps=3, color=color, columns=(6, 8), least=0.2, stray=0.35)))
@@ -58,7 +65,7 @@ def long_hair(h, name, color, seed=4, wisps=420, tuck=None):
                     V.append(q + s * e); N.append(m); U.append(((col + 0.5 + e * 0.47) / 8, (0.03 + 0.94 * t) * 0.5))
             F += [[j, j + 1, j + 3, j + 2], [j + 2, j + 3, j + 5, j + 4]]
         c = Chunk(V, F, U, mat="hair", slot=color, sharp=180); c.normals = np.array(N); head_rigid(c); out.append(stranded(c))
-    if name in ("long01", "braid01", "bob01"):
+    if name in ("long01", "braid01", "bob01", "bob02"):
         # What hangs below the jaw lies on the shoulders and turns only half with the head.
         w = shell_.w; t = smooth(1.56, 1.44, shell_.v[:, 1])[:, None]; low = np.zeros_like(w); low[:, B.INDEX["neck"]] = 0.45; low[:, B.INDEX["chest"]] = 0.55; shell_.w = w * (1 - t) + low * t
     return out
@@ -80,7 +87,7 @@ def person(k, p, arms="hands", feet=False, legs=None, cover=None, chest=1.44, wi
     else:
         k.add("body", bare_arms(tone, 0.35 if arms == "short" else 0.05))
     if legs is not None:
-        v = B.REF; m = (v[:, 1] < legs) & (np.abs(v[:, 0]) < 0.34) & (B.WEIGHTS[:, [B.INDEX[b + S] for b in ("thigh", "calf", "foot", "toe") for S in "LR"]].sum(1) > 0.3); k.add("body", skin_mesh(v, m[BF].all(1), tone, fine=False))
+        v = B.REF; m = (v[:, 1] < legs) & (np.abs(v[:, 0]) < 0.34) & (B.WEIGHTS[:, [B.INDEX[b + S] for b in ("thigh", "calf", "foot", "toe") for S in "LR"]].sum(1) > 0.3); k.add("body", plain_seams(skin_mesh(v, m[BF].all(1), tone, fine=False)))
     elif feet:
         k.add("body", bare_feet(tone))
     if cover:
@@ -94,8 +101,18 @@ def person(k, p, arms="hands", feet=False, legs=None, cover=None, chest=1.44, wi
     elif hair == "wreath":
         k.add("hair", wreath(h, color)); k.add("hairfar", locks_far(h, color))
     elif hair != "bald" and hair != "none":
-        k.add("hair", long_hair(h, hair, color, tuck=h.crown)); k.add("hairfar", h.cards("hair", hair, SHEET[hair], color, tuck=h.crown))
+        k.add("hair", long_hair(h, hair, color, tuck=h.crown)); k.add("hairfar", clear_face(h.cards("hair", hair, SHEET[hair], color, tuck=h.crown)))
     return h
+
+
+def plain_seams(c):
+    """Where the skin sheet jumps from one island to another, a face would show everything in between. Those get one plain spot of skin."""
+    spot = np.array([1720, 1720]) / 2048; v, uv, w, wear, fold = [list(x) for x in (c.v, c.uv, c.w, c.wear, np.full(len(c.v), 0.0))]
+    for q in c.f:
+        if np.ptp(np.array([uv[i] for i in q]), 0).max() > 0.12:
+            for n, i in enumerate(q):
+                q[n] = len(v); v.append(v[i]); uv.append(spot); w.append(w[i]); wear.append(wear[i])
+    d = Chunk(np.array(v), c.f, np.array(uv), mat="skin", slot=c.slot, w=np.array(w), sharp=180); d.wear = np.array(wear); del fold; return d
 
 
 B_SHORT = ("crop", "wave", "swept")
@@ -150,6 +167,27 @@ def belt_of_cloth(k, s, y, color, layer, width=0.045, tied=True):
         p, n = s.near(s.drop(0.03, y)); g = np.random.default_rng(3); knot = tube([p + n * 0.012 + [-0.022, 0.004, 0], p + n * 0.024, p + n * 0.012 + [0.022, -0.006, 0]], [0.013, 0.019, 0.013], 10, mat=layer, slot=color, sharp=180); knot.w = np.repeat(s.weights([p]), len(knot.v), 0); k.add("body", knot)
         for e, L in ((-1, 0.27), (1, 0.33)):
             q = [p + n * 0.020 + [e * 0.010, -0.01, 0]] + [p + n * (0.022 + 0.004 * np.sin(i)) + [e * (0.012 + 0.006 * i), -0.05 * i * L / 0.3, -0.004 * i] for i in range(1, 7)]; r = np.array([[x + [-0.017, 0, 0], x + [0.017, 0, 0.003]] for x in q]); c = thick(outward(grid(r, mat=layer, slot=color, sharp=80), p - n), 0.005); c.w = np.zeros((len(c.v), len(B.NAMES))); t = smooth(y - 0.05, y - 0.3, c.v[:, 1]); c.w[:, B.INDEX["pelvis"]] = 1 - t * 0.7; c.w[:, B.INDEX["skirtF"]] = t * 0.7; k.add("body", c)
+
+
+def tuck(k, start, stop, outer, gap=0.007, reach=0.075):
+    """Puts everything added between `start` and `stop` under the pieces of `outer`. Garments are cut one by one and do not know of each other."""
+    tree = tree_of(*outer)
+    for g, c in k.items[start:stop]:
+        if g != "body" or c.mat in ("skin", "eye", "hair", "glass"):
+            continue
+        n = weld_normals(c)
+        for i, p in enumerate(c.v):
+            # Seen from inside the body: the outermost layer in front of this point, or the one it has gone through.
+            m = Vector(n[i]); h = tree.ray_cast(Vector(p - n[i] * reach), m, reach * 2)
+            if h[0] is not None and np.array(h[1]) @ n[i] > 0.2:
+                out = (p - np.array(h[0])) @ n[i]
+                if out > -gap:
+                    c.v[i] = p - n[i] * min(out + gap, reach)
+
+
+def added(k, start):
+    """The large pieces of cloth added since `start`."""
+    return [c for g, c in k.items[start:] if g == "body" and len(c.v) > 1200]
 
 
 TRUNKY = lambda w: w[:, ARM_W].sum(1) < 0.3
@@ -250,8 +288,9 @@ def blanket(k, inner, color=(96, 60, 52), layer="tartan", hem=0.60, open_=24):
     ch.w = cloth.widen(base * (1 - hang) + free * hang); ch.fold = 0.6; ch = lip(ch, 0.007); ch.sharp = 180; k.add("body", ch); return ch
 
 
-def fur_collar(k, s, color=(120, 96, 70)):
-    t, q = neck_ring(s, (0.088, 0.048, 0.0)) if False else (None, hoop(s, 1.47, 40)); c = tube(q, 0.030, 12, closed=True, sharp=180, mat="fleece", slot=color); c.v = c.v + weld_normals(c) * (0.007 * np.random.default_rng(2).random(len(c.v)))[:, None]; c.w = nearest_weights(c.v, only=["neck", "chest", "clavL", "clavR"]); k.add("body", c)
+def fur_collar(k, s, color=(120, 96, 70), hole=(0.088, 0.048, 0.0)):
+    """A thick turned-down collar of fleece or fur, laid on the coat's own neckline."""
+    c = turn_down_collar(s, hole, 0.036, 0.082, color, "fleece", 0.030, clear=0.012); g = np.random.default_rng(2); c.v = c.v + weld_normals(c) * (0.004 + 0.0035 * np.sin(c.v[:, 0] * 210 + 2 * np.sin(c.v[:, 2] * 170)) * np.sin(c.v[:, 1] * 190))[:, None]; del g; k.add("body", c)
 
 
 def headscarf(h, color, layer="nylon"):
@@ -261,9 +300,9 @@ def headscarf(h, color, layer="nylon"):
 
 def brimmed(h, color=(94, 74, 52), band=(44, 34, 28)):
     """A felt ranch hat."""
-    o = np.array([0, 1.676, -0.045]); seg = 64; rows = np.radians([0.5, 14, 28, 42, 55, 66, 76, 84]); pinch = lambda t, q: 0.030 * smooth(1.25, 0.5, t) + 0.034 * np.sin(t) * smooth(1.35, 0.8, t) - 0.026 * np.exp(-(np.sin(q) / 0.35) ** 2) * smooth(0.9, 0.1, t); P, a = h.hood_of(rows, seg, lambda t, q: 0.012 + pinch(t, q), o); P[:, :, 1] += 0.018; top = outward(grid(P, close=True, mat="wool", slot=color, sharp=180), o); rim = P[-1]; L = []
+    o = np.array([0, 1.676, -0.045]); seg = 64; rows = np.radians([0.5, 14, 28, 42, 55, 66, 76, 84]); pinch = lambda t, q: 0.020 * smooth(1.25, 0.5, t) + 0.018 * np.sin(t) * smooth(1.35, 0.8, t) - 0.026 * np.exp(-(np.sin(q) / 0.35) ** 2) * smooth(0.9, 0.1, t); P, a = h.hood_of(rows, seg, lambda t, q: 0.012 + pinch(t, q), o); P[:, :, 1] += 0.006; top = outward(grid(P, close=True, mat="wool", slot=color, sharp=180), o); rim = P[-1]; L = []
     for u in (0, 0.06, 0.2, 0.4, 0.6, 0.8, 0.95, 1.0):
-        d = unit((rim - o) * [1, 0, 1]); q = np.arctan2(d[:, 0], -d[:, 2]); up = 0.030 * np.abs(np.sin(q)) ** 2.2 * u ** 1.6 - 0.010 * np.cos(q) ** 2 * u; L.append(rim + d * (0.078 * u)[..., None] + np.stack([0 * q, up, 0 * q], 1) if np.ndim(u) else rim + d * 0.078 * u + np.stack([0 * q, up, 0 * q], 1))
+        d = unit((rim - o) * [1, 0, 1]); q = np.arctan2(d[:, 0], -d[:, 2]); up = 0.030 * np.abs(np.sin(q)) ** 2.2 * u ** 1.6 - 0.010 * np.cos(q) ** 2 * u; L.append(rim + d * (0.098 * u)[..., None] + np.stack([0 * q, up, 0 * q], 1) if np.ndim(u) else rim + d * 0.098 * u + np.stack([0 * q, up, 0 * q], 1))
     br = thick(outward(grid(np.array(L), close=True, mat="wool", slot=color, sharp=180), o - [0, 0.3, 0]), 0.004); bd = [P[-1] + unit((P[-1] - o) * [1, 0, 1]) * 0.002 + [0, y, 0] - unit((P[-1] - o) * [1, 0, 1]) * y * 0.10 for y in (0.002, 0.028)]; band_ = outward(grid(np.array(bd), close=True, mat="leather", slot=band, sharp=180), o); h.rim = rim; h.crown = lambda v: tuck_under(v, rim, o); return [head_rigid(c) for c in (top, br, band_)]
 
 

@@ -11,7 +11,13 @@ const HERE: Vec3 = [1452, -37.1, -286];
 const at = (x: number, y: number, z: number): Vec3 => [HERE[0] + x, HERE[1] + y, HERE[2] + z];
 const QUARTER = Math.PI / 2;
 const wall = (x: number, z: number, half: number, turned = false): Block => ({ at: [x, 1.5, z], half: [half, 1.5, 0.12], yaw: turned ? QUARTER : 0, look: 'brick', surface: 'brick' });
-const shelf = (x: number, z: number): Block => ({ at: [x, 1, z], half: [0.35, 1, 1.9], look: 'wood', surface: 'wood' });
+/** Boards on both sides of a thin back: nobody sees or walks through it, and it does not look like a wall. */
+const shelf = (x: number, z: number): Block[] => [
+  { at: [x, 1, z], half: [0.03, 1, 1.9], look: 'wood', surface: 'wood' },
+  ...[0.12, 0.75, 1.38, 1.97].map((y): Block => ({ at: [x, y, z], half: [0.35, 0.03, 1.9], look: 'wood', surface: 'wood' })),
+  ...[-1.87, 0, 1.87].map((d): Block => ({ at: [x, 1, z + d], half: [0.35, 1, 0.03], look: 'steel', surface: 'metal' })),
+  ...[[-1.3, 0.36, 0.2], [-0.5, 0.99, 0.2], [0.6, 0.33, 0.17], [1.2, 1.58, 0.16], [1.3, 0.96, 0.17]].map(([d, y, h]): Block => ({ at: [x, y, z + d], half: [0.28, h, 0.3], look: 'wood', surface: 'wood' })),
+];
 
 const course: CourseDef = {
   pieces: [
@@ -19,9 +25,12 @@ const course: CourseDef = {
       id: 'store', at: HERE, keys: [],
       blocks: [
         wall(-3.3, 0, 2.7), wall(3.3, 0, 2.7), wall(0, -11, 6), wall(-6, -5.5, 5.5, true), wall(6, -5.5, 5.5, true), { at: [0, 2.7, 0], half: [0.62, 0.3, 0.12], look: 'brick' },
-        { at: [0, 3.15, -5.5], half: [6.3, 0.15, 5.8], look: 'floor' }, shelf(-2.3, -4.2), shelf(2.3, -4.2), shelf(-2.3, -8), shelf(2.6, -8.2),
+        { at: [0, 3.15, -5.5], half: [6.3, 0.15, 5.8], look: 'floor' }, { at: [0, 0, -5.5], half: [5.9, 0.03, 5.4] },
+        ...shelf(-2.3, -3.4), ...shelf(2.3, -3.4), ...shelf(-2.3, -8.6), ...shelf(2, -8.6),
+        // What he hides behind. Their eyes go over it, and he is lower.
+        { at: [4.9, 0.6, -8], half: [1.05, 0.6, 0.4], look: 'wood', surface: 'wood' },
       ],
-      dress: [{ model: 'crate', at: [-5.2, 0, -9.9] }, { model: 'crate', at: [-4.3, 0, -10.2], yaw: 0.4 }, { model: 'barrel', at: [5, 0, -9.8] }, { model: 'barrel', at: [4.3, 0, -10.2] }, { model: 'crate', at: [5.1, 0, -1.2], yaw: 0.2 }, { model: 'desk', at: [-4.4, 0, -1.3], yaw: 0.1 }],
+      dress: [{ model: 'crate', at: [-5.2, 0, -9.9] }, { model: 'crate', at: [-4.3, 0, -10.2], yaw: 0.4 }, { model: 'barrel', at: [-5.3, 0, -8.7] }, { model: 'barrel', at: [-5.2, 0, -7.9] }, { model: 'crate', at: [5.1, 0, -1.2], yaw: 0.2 }, { model: 'desk', at: [-4.4, 0, -1.3], yaw: 0.1 }],
       swings: [{ model: 'lamp', at: [0, 2.9, -3] }, { model: 'lamp', at: [0, 2.9, -7.5] }],
     },
     // It opens inwards, towards whoever leans on it.
@@ -32,7 +41,7 @@ const course: CourseDef = {
 };
 
 export const hunted: Mission = {
-  id: 'yard-hunted', start: at(0, 0, 50), yaw: 0,
+  id: 'yard-hunted', start: at(0, 0, 50), yaw: Math.PI,
   weapons: [], sidearm: false,
   areas: {
     lot: polygon([[HERE[0] - 40, HERE[2] - 20], [HERE[0] + 40, HERE[2] - 20], [HERE[0] + 40, HERE[2] + 60], [HERE[0] - 40, HERE[2] + 60]], HERE[1], 4),
@@ -43,7 +52,7 @@ export const hunted: Mission = {
   setup: [
     { piece: 'door', do: 'open' },
     { weather: 'overcast', hour: 17.2 },
-    { spawn: { unit: 'manAtArms', at: at(0, 0, 61), count: 5, group: 'hunters', fixed: true } }, { spawn: { unit: 'levy', at: at(-14, 0, 14), count: 2, group: 'seekers', fixed: true, pose: 'talk' } },
+    { spawn: { unit: 'manAtArms', at: at(0, 0, 58), count: 5, group: 'hunters', fixed: true } }, { spawn: { unit: 'levy', at: at(-14, 0, 14), count: 2, group: 'seekers', fixed: true, pose: 'talk' } },
   ],
   objectives: [],
   acts: [{
@@ -51,10 +60,12 @@ export const hunted: Mission = {
     big: {
       place: at(0, 0, 50),
       steps: [
-        { id: 'run', play: { kind: 'chase', group: 'hunters', to: 'inside', gap: [2.4, 6] }, matters: { at: at(0, 1.4, 0), half: [1.4, 1.4, 0.4], pull: 0.35, wider: 9 }, stand: [0, 1.4, -1.4, 2.8].map((x) => at(x, 0, 50)) },
-        { id: 'quiet', play: { kind: 'hide', group: 'seekers', place: 'inside', path: [at(0, 0, 1.6), at(0, 0, -3.5), at(3.7, 0, -6.4), at(0, 0, -9.8), at(-4, 0, -6), at(0, 0, 3)] }, after: 0, matters: { at: at(0, 1.2, -3), half: [1, 1.2, 2], pull: 0.45, wider: 0, back: -0.6 }, stand: [[4.6, -9], [4.8, -7.8], [3.6, -9.4], [5, -6.8]].map(([x, z]) => at(x, 0, z)), actions: [{ group: 'hunters', pose: 'flee' }] },
-        { id: 'door', play: { kind: 'hold', door: 'door', seconds: 16, group: 'hunters' }, after: 0, matters: { at: at(0, 1.3, 0), half: [0.8, 1.3, 0.3], pull: 0.8, wider: 4 }, stand: [[0, -1.2], [0.8, -1.6], [-0.8, -1.6], [0, -2.4]].map(([x, z]) => at(x, 0, z)) },
-        { id: 'silence', after: 0, matters: { at: at(0, 1.4, 0), half: [1, 1.4, 0.4], pull: 0.4 }, men: 'flee', lasts: 5 },
+        // He sees who is coming before he has them behind him.
+        { id: 'they come', men: 'busy', matters: { at: at(0, 1.1, 56.5), half: [2.4, 1, 1], pull: 0.9 }, stand: [0, 1.4, -1.4, 2.8].map((x) => at(x, 0, 50)) },
+        { id: 'run', after: 2.4, play: { kind: 'chase', group: 'hunters', to: 'inside', gap: [1.7, 4.5] }, matters: { at: at(0, 1.7, 0), half: [6, 1.7, 0.4], pull: 0.7, wider: 6 }, stand: [0, 1.4, -1.4, 2.8].map((x) => at(x, 0, 50)) },
+        { id: 'quiet', play: { kind: 'hide', group: 'seekers', place: 'inside', path: [at(0, 0, 1.6), at(0, 0, -6), at(3.2, 0, -6.6), at(0, 0, -6), at(0, 0, 3)] }, after: 0, matters: { at: at(3.2, 1.3, -6.6), half: [0.8, 0.7, 0.5], pull: 0.6, wider: 4 }, stand: [[4.75, -8.9], [5.4, -9], [4.8, -9.8], [5.5, -9.9]].map(([x, z]) => at(x, 0, z)), actions: [{ group: 'hunters', pose: 'flee' }] },
+        { id: 'door', play: { kind: 'hold', door: 'door', seconds: 16, group: 'mob' }, after: 0, actions: [{ group: 'seekers', pose: 'flee' }, { spawn: { unit: 'levy', at: at(-13, 0, 7), count: 6, group: 'mob', fixed: true } }], matters: { at: at(0, 1.3, 0), half: [1.8, 1.3, 0.3], pull: 0.9, wider: 6 }, lost: 7, stand: [[0, -1.2], [0.8, -1.6], [-0.8, -1.6], [0, -2.4]].map(([x, z]) => at(x, 0, z)) },
+        { id: 'silence', after: 0, matters: { at: at(0, 1.4, 0), half: [2.4, 1.3, 0.3], pull: 0.9, wider: 6 }, men: 'flee', actions: [{ group: 'mob', pose: 'flee' }], lasts: 6 },
       ],
     },
   }],

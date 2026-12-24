@@ -5,6 +5,7 @@ import { areas, benches, court, inHall, table } from './places.ts';
 import { eachSoldier, host, mark, since } from './host.ts';
 import { another, came, COMPANY, crew, cue, halt, halted, open, type Plan } from './people.ts';
 import { lines } from './lines.ts';
+import { growls, mute } from './life.ts';
 
 // Three hundred men in a yard. They march away, come home for dinner, find the door shut, and then come in by all the others.
 type C = MissionContext;
@@ -19,7 +20,8 @@ export const camp: Action[] = [
 ];
 /** A shot outside. The yard gets up and goes round the house, and whoever is quick finds the hall nearly empty. */
 export function early(c: C) {
-  if (c.noise < 60 || !c.players.some((p) => c.posture(p.id) === 'fire') || !mark(c, 'host/early')) return;
+  // Without a horn nobody calls them.
+  if (mute(c) || c.noise < 60 || !c.players.some((p) => c.posture(p.id) === 'fire') || !mark(c, 'host/early')) return;
   c.act(cue('host/early'));
   c.act(lines.shot);
   const more: UnitId[] = ['spearman', 'levy', 'crossbowman', 'levy', 'manAtArms', 'levy', 'sergeant', 'levy', 'spearman'];
@@ -74,7 +76,7 @@ export function ram(c: C) {
 /** Four tons are coming down over their heads. Everybody who is on the court runs for the nearest door, and is not seen again. Twice: when it starts, and when it hits. */
 function scatter(c: C) {
   const a = host(c).s.army, groups = new Set<string>();
-  eachSoldier(c, (i, x, y, z) => { const name = a.groups[a.group[i]], p = inHall([x, y, z]); if (name && !/^(host|flood)/.test(name) && Math.abs(p[0]) < 28 && Math.abs(p[2]) < 44) groups.add(name); });
+  eachSoldier(c, (i, x, y, z) => { const name = a.groups[a.group[i]], p = inHall([x, y, z]); if (name && !/^(host|flood|hound)/.test(name) && Math.abs(p[0]) < 28 && Math.abs(p[2]) < 44) groups.add(name); });
   for (const group of groups) { c.act({ group, pose: 'flee' }); c.counters['scatter/' + group] = c.tick; }
 }
 function scattered(c: C) {
@@ -128,6 +130,7 @@ export function night(c: C) {
   mark(c, 'night');
   const t = since(c, 'night');
   nights.forEach((w, i) => {
+    if (t > w.at - 3 && (w.crew ?? 1) <= crew(c) && !(w.from === 'lobby' && w.at < 45) && mark(c, 'growls/' + i)) growls(c, w.from);
     if (t < w.at || (w.crew ?? 1) > crew(c) || !mark(c, 'night/' + i)) return;
     // Nine thousand times. It holds for as long as he said.
     if (w.from === 'lobby' && w.at < 45 && open(c, 'NE')) { c.act(cue('front/locked')); return; }
@@ -149,7 +152,7 @@ export function buzzer(c: C) {
   k['buzzer/at'] = c.tick;
 }
 /** Everybody of theirs who is in the hall, whoever sent him. */
-const inside = (group: string | undefined, at: Vec3) => { const [x, y, z] = inHall(at); return !!group && !/^(host|home)/.test(group) && Math.abs(x) < 34 && Math.abs(z) < 44 && y > -7 && y < 13; };
+const inside = (group: string | undefined, at: Vec3) => { const [x, y, z] = inHall(at); return !!group && !/^(host|home|hound)/.test(group) && Math.abs(x) < 34 && Math.abs(z) < 44 && y > -7 && y < 13; };
 /** How long the student has to lean on it. She is lighter than the four of you, and angrier. */
 export const LEANS = 12;
 /**
@@ -161,7 +164,7 @@ export function student(c: C) {
   if (!her || !open(c, 'SE') || since(c, 'night') < 32) return;
   if (c.tick % 10 === 0) {
     let near = 99, inside = 0;
-    eachSoldier(c, (_, x, y, z) => { const p = inHall([x, y, z]); if (Math.abs(p[0]) < 29 && Math.abs(p[2]) < 36 && Math.abs(p[1]) < 9) { inside++; near = Math.min(near, flat([x, y, z], table), flat([x, y, z], her.position)); } });
+    eachSoldier(c, (i, x, y, z) => { const p = inHall([x, y, z]), a = host(c).s.army; if (a.groups[a.group[i]] !== 'hound' && Math.abs(p[0]) < 29 && Math.abs(p[2]) < 36 && Math.abs(p[1]) < 9) { inside++; near = Math.min(near, flat([x, y, z], table), flat([x, y, z], her.position)); } });
     const down = !!k['student/down'], clear = down ? near > 6 : near > 13 && inside < 4;
     if (!clear) { delete k['clear/at']; if (down) { delete k['student/down']; c.act({ person: 'student', to: benches.student, pace: 'run' }); } }
     else if (since(c, 'clear/at') < 0) k['clear/at'] = c.tick;
@@ -169,10 +172,11 @@ export function student(c: C) {
   }
   if (!k['student/down'] || flat(her.position, table) > 1.2) return;
   if (mark(c, 'student/leans')) { c.act(cue('student/leans')); halt(c, 2); }
-  k.leans = (k.leans ?? 0) + 1;
+  // In her own coat she does not shiver, and is done in nine seconds.
+  k.leans = (k.leans ?? 0) + (k['father/gives'] === undefined ? 1 : LEANS / 9);
 }
-/** Begun here by a save: whoever was in the first acts is not in the hall any more. */
-export function empty(c: C) { eachSoldier(c, (i) => c.retire(host(c).s.army.view.id[i])); }
+/** Begun here by a save: whoever was in the first acts is not in the hall any more. Only the dog, once he is with his master. */
+export function empty(c: C) { const a = host(c).s.army; eachSoldier(c, (i) => { if (a.groups[a.group[i]] !== 'hound' || c.counters['hound/up'] === undefined) c.retire(a.view.id[i]); }); }
 /** Light in their eyes, for as long as the old breaker holds it. */
 export function breaker(c: C) {
   const t = since(c, 'breaker/at');

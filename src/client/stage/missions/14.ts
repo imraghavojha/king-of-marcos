@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { areas, hall, porch, porchYaw, targets } from '../../../../content/missions/14-office-hours/places.ts';
+import { areas, hall, porch, porchYaw, RAILS, targets } from '../../../../content/missions/14-office-hours/places.ts';
 import { clamp, face, type Score } from '../score.ts';
 
 const GUN: Vec3 = [areas.gun.center[0], areas.gun.center[1] + 1.75, areas.gun.center[2]];
@@ -9,6 +9,8 @@ const blow = (t: number) => { const p = t % 2.4; return Math.max(Math.exp(-p * 7
 
 export const officeHours: Score = (f) => {
   const hot = !f.has('boiler/burst'), smoke = !f.has('store/gone'), hit = f.has('forge/hammer') || f.t < 60 ? blow(f.t) : 0, w = f.t;
+
+  if (f.is('site')) for (const [i, r] of RAILS.entries()) f.put('siteRail' + i, 'siteRail', [-794.7, Math.min(r.west, r.east), r.z], { yaw: r.east > r.west ? 0 : Math.PI });
 
   // ---- The forge: seen from the bank across the street, through the big window, before anything else is
   if (hot) {

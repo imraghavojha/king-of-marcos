@@ -308,3 +308,75 @@ test('the same belt-fed charge yields repeatable prone, side and back poses, wit
   for (let i = 0; i < 18; i++) falls.support(b, dt);
   assert.ok(b.dying!.support < 0.01);
 });
+
+test('a body on moving ground follows its place in the simulation, stays above the floor and goes with it', () => {
+  let floor = 6;
+  const c = { ...ctx(), world: { groundHeight: () => floor }, level: { world: { course: {}, waterHeight: () => -Infinity, panelsNear: () => [] } } } as unknown as ClientContext;
+  const still = { ...c, level: { world: { waterHeight: () => -Infinity, panelsNear: () => [] } } } as unknown as ClientContext;
+  for (const [place, moves] of [
+    [c, true],
+    [still, false],
+  ] as const) {
+    floor = 6;
+    const sent: { y: number; both: boolean }[] = [],
+      renderer = { ...crowd(), setBones: (_: number, rows: Float32Array, both: boolean) => sent.push({ y: rows[7], both }) } as unknown as Crowd,
+      falls = new Falls(renderer),
+      m = soldier();
+    m.position = [0, 6, -5];
+    falls.start(m, renderer, 0, fire(m, place));
+    m.alive = false;
+    for (let i = 0; i < 450 && !m.frozen; i++) falls.update(dt, place, renderer);
+    assert.ok(m.frozen && m.chest[1] > 6);
+    const lay = [...m.chest];
+    const frame = (x: number, y: number) => {
+      m.position = [x, y, -5];
+      falls.ride(m, place);
+      falls.update(dt, place, renderer);
+    };
+    frame(0, 6);
+    sent.length = 0;
+    frame(0, 6);
+    assert.equal(sent.length, 0, 'nothing is sent while the ground stands still');
+    floor = 2;
+    frame(0.5, 4);
+    frame(1, 2);
+    frame(1, 2);
+    if (!moves) {
+      assert.deepEqual([...m.chest], lay);
+      assert.equal(sent.length, 0);
+      continue;
+    }
+    assert.ok(Math.abs(m.chest[0] - lay[0] - 1) < 1e-4 && Math.abs(m.chest[1] - lay[1] + 4) < 1e-4);
+    // Old and new place differ while he moves, for the motion blur. Afterwards both halves hold the last one.
+    assert.deepEqual(sent.map((s) => s.both), [false, false, true]);
+    assert.ok(Math.abs(sent[0].y - sent[1].y - 2) < 1e-4 && sent[1].y === sent[2].y);
+    assert.ok(!m.ride!.gone);
+    // The simulation caught up with a body that had already dropped. It must not sink into the ground.
+    m.position = [1, 1.2, -5];
+    floor = 1.2;
+    m.chest[1] = 1.4;
+    falls.ride(m, place);
+    assert.ok(m.chest[1] >= 1.29);
+    frame(1, -900);
+    assert.ok(m.ride!.gone);
+  }
+});
+test('a prepared pose at rest is worked out again where the ground has taken it', () => {
+  const c = { ...ctx(), level: { world: { course: {} } } } as unknown as ClientContext,
+    renderer = crowd(),
+    falls = new Falls(renderer),
+    m = soldier();
+  const motion = fire(m, c);
+  motion.sleeping = true;
+  [motion.x, motion.y, motion.z] = [0.4, 5, -5.6];
+  m.alive = false;
+  m.frozen = true;
+  m.position = [0, 5, -5];
+  falls.ride(m, c);
+  m.position = [0, 5, -5];
+  falls.ride(m, c);
+  assert.ok(m.frozen);
+  m.position = [0.2, 3, -5];
+  falls.ride(m, c);
+  assert.ok(!m.frozen && Math.abs(motion.x - 0.6) < 1e-6 && Math.abs(motion.y - 3) < 1e-6);
+});

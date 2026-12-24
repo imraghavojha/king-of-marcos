@@ -43,14 +43,14 @@ class Sheet {
     const geo=new T.PlaneGeometry(2,2).translate(0,1,0);
     this.state=new T.InstancedBufferAttribute(new Float32Array(most*4),4).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
     this.tint=new T.InstancedBufferAttribute(new Float32Array(most*3),3).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
-    this.morph=new T.InstancedBufferAttribute(new Float32Array(most*3),3).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
+    this.morph=new T.InstancedBufferAttribute(new Float32Array(most*4),4).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
     geo.setAttribute('burstMorph',this.morph);
     geo.setAttribute('burstState',this.state);
     geo.setAttribute('burstTint',this.tint);
     const sheet=loadSheet(ctx,url);
     this.ready=sheet.ready;
     const state=attribute('burstState','vec4');
-    const frame=state.x.floor(), morph=attribute('burstMorph','vec3');
+    const frame=state.x.floor(), morph=attribute('burstMorph','vec4');
     // Two pictures only blend if both are brought to the same size first. Otherwise the later one shows as a ghost around the earlier.
     const at=(f:T.Node<'float'>,grown:T.Node<'float'>)=>texture(sheet.map,vec2(uv().x.sub(.5).mul(state.w).mul(grown).add(.5),uv().y.mul(grown)).clamp(.006,.994).add(vec2(f.mod(8),float(7).sub(f.div(8).floor()))).div(8));
     const gas=mix(at(frame,morph.x),at(frame.add(1),morph.y),state.x.fract());
@@ -74,7 +74,7 @@ class Sheet {
     const thick=gas.a.sub(fine.oneMinus().mul(gas.a.oneMinus()).mul(1.1)).clamp().toConst();
     const worn=smoothstep(gone.mul(.7),gone.mul(.7).add(.3),thick).mul(thick);
     // It rises out of the ground instead of standing on a line.
-    mat.opacityNode=worn.mul(morph.z).mul(openView()).mul(smoothstep(0,.05,uv().y)).mul(api?api.softEdge(.6):float(1));
+    mat.opacityNode=worn.mul(morph.z).mul(mix(openView(),smoothstep(.6,3,positionView.z.negate()),morph.w)).mul(smoothstep(0,.05,uv().y)).mul(api?api.softEdge(.6):float(1));
     this.mesh=new T.InstancedMesh(geo,mat,most);
     this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     this.mesh.frustumCulled=this.mesh.visible=false;
@@ -83,11 +83,11 @@ class Sheet {
     this.mesh.name=mat.name;
     ctx.scene.add(this.mesh);
   }
-  spawn(pos:Vec3,size:number,tint:number,seed:number,heat:number,body:number) {
+  spawn(pos:Vec3,size:number,tint:number,seed:number,heat:number,body:number,delay:number) {
     const b=this.slots[this.cursor];
     this.cursor=(this.cursor+1)%this.slots.length;
     b.pos.fromArray(pos); b.tint.setHex(tint);
-    b.size=size; b.age=0; b.heat=heat; b.body=body;
+    b.size=size; b.age=-delay; b.heat=heat; b.body=body;
     b.variant=seed>>>1&1; b.flip=seed&1?1:-1;
     // What is larger takes longer, as the square root of its size.
     b.rate=Math.max(.66,Math.min(1.35,Math.sqrt(7/size)));
@@ -99,6 +99,7 @@ class Sheet {
     let n=0;
     for(const b of this.slots) {
       if(b.age>=b.life)continue;
+      if(b.age<0) {b.age+=dt;continue;}
       const t=b.age*b.rate, s=b.size;
       const dx=eye.x-b.pos.x,dz=eye.z-b.pos.z,l=Math.hypot(dx,dz)||1,nx=dx/l,nz=dz/l;
       // Upright and turned to the lens. The wind takes the top first.
@@ -114,7 +115,8 @@ class Sheet {
       const from=this.kind==='fire'?1.05:.5,open=Math.min(1,Math.max(0,(b.age-from)/(this.kind==='fire'?1.1:.95))),left=1-b.age/b.life;
       const picture=pictureAt(this.kind,t+.02),whole=Math.floor(picture),part=picture-whole;
       const grows=reach(this.kind,secondsAt(this.kind,whole+1))/reach(this.kind,secondsAt(this.kind,whole));
-      this.morph.setXYZ(n,grows**-part,grows**(1-part),b.body*(1-.5*open));
+      // While it goes up it is what one looks at. Only what is left of it gives way to the eye.
+      this.morph.setXYZW(n,grows**-part,grows**(1-part),b.body*(1-.5*open),1-open);
       this.state.setXYZW(n,b.variant*FRAMES+picture,b.heat,Math.min(1,left*2.6)*(1-.72*open),b.flip);
       this.tint.setXYZ(n,b.tint.r,b.tint.g,b.tint.b);
       n++;
@@ -141,7 +143,7 @@ export class Bursts {
     this.ready=Promise.all([this.earth.ready,this.fire.ready]);
   }
   /** `size` is half the width and height of the picture in metres. Earth climbs to about 1.7 of it. */
-  spawn(kind:BurstKind,ground:Vec3,size:number,tint:number,seed:number,heat=1,body=1) { this[kind].spawn(ground,size,tint,seed,heat,body); }
+  spawn(kind:BurstKind,ground:Vec3,size:number,tint:number,seed:number,heat=1,body=1,delay=0) { this[kind].spawn(ground,size,tint,seed,heat,body,delay); }
   reset() { this.earth.reset(); this.fire.reset(); }
   update(dt:number) {
     const api=lighting(this.ctx);

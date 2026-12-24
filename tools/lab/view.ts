@@ -132,7 +132,7 @@ export class Audience {
       if (view.around) seen.around++;
       if (view.reached >= 0.6) seen.peak = Math.max(seen.peak, view.height);
       // Where he is and where he was: whoever is carried or slides moves as well, although his legs don't.
-      if (paces[i] > 0.8 || p.stunt || events.some((e) => (e.type === 'shot' && e.shooter === p.id) || (e.type === 'playerHurt' && e.player === p.id))) seen.busy++;
+      if (paces[i] > 0.8 || p.stunt || p.play || events.some((e) => (e.type === 'shot' && e.shooter === p.id) || (e.type === 'playerHurt' && e.player === p.id))) seen.busy++;
       // The picture for the report: from the middle of the step on, the one that shows the least.
       const bad = view.good ? 0 : 1 - Math.min(0.9, view.reached * view.height * 2) + Math.min(0.2, seen.ticks / 300);
       if (bad > seen.bad) { seen.bad = bad; seen.worst = { tick, eye: this.eyes[i], sight: view, at: [...p.position] }; }

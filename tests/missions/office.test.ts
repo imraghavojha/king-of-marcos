@@ -4,6 +4,7 @@ import { Game } from '../../src/sim/index.ts';
 import office from '../../content/missions/14-office-hours/index.ts';
 import { areas, targets, TURN } from '../../content/missions/14-office-hours/places.ts';
 import { aimed, barrel, fired, forging, printing, stored } from '../../content/missions/14-office-hours/works.ts';
+import { loadAt, seat } from '../../content/missions/14-office-hours/crane.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 
 // Mission 14 on flat, empty ground. The lab plays it in the real city.
@@ -28,12 +29,14 @@ const use = (g: Game, id: string) => g.runtime.activate(g.mission.props!.findInd
 const clear = (g: Game) => { g.s.army.hp.fill(0, 0, g.s.army.view.count); };
 const LAWN: Vec3 = [-728, 15.4, 66];
 
-test('walking into Ingram ends the first act, and freeing her ends the second', () => {
+test('whoever gets into Ingram on foot and frees the prisoner has the mission there', () => {
   const g = start();
-  assert.equal(act(g), 'hammering');
+  assert.equal(act(g), 'site');
+  run(g, 0.2, areas.atrium.center);
+  assert.equal(act(g), 'site');
+  use(g, 'chain');
   run(g, 0.2, areas.atrium.center);
   assert.equal(act(g), 'forge');
-  use(g, 'chain');
   const events = run(g, 12, areas.gallery3.center);
   assert.equal(said(events, 'boiler/burst'), 1);
   assert.equal(act(g), 'store');
@@ -94,7 +97,7 @@ test('the barrel starts at Old Main and never jumps', () => {
 test('McCoy is only the way home once the gun is gone', () => {
   const g = start();
   run(g, 2, areas.inside.center);
-  assert.equal(act(g), 'hammering');
+  assert.equal(act(g), 'site');
 });
 test('the store takes its window with it, once', () => {
   const g = start();
@@ -104,4 +107,25 @@ test('the store takes its window with it, once', () => {
   const events = run(g, 6, areas.slope.center, Button.use);
   assert.equal(said(events, 'store/gone'), 1);
   assert.ok(!stored(g.runtime));
+});
+
+test('the crane waits until somebody is on the load, goes once round, and ends in the forge', () => {
+  const g = start(), floor: Vec3 = [-791.6, 25, 274.5], events: SimEvent[] = [];
+  // The empty world has no Sima Hall: he is held on its floor, and then left to the load.
+  for (let i = 0; i < 30 * 5; i++) {
+    g.s.players[0].position = [...floor]; g.s.players[0].velocity = [0, 0, 0];
+    const to = loadAt(0);
+    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: Math.atan2(floor[0] - to[0], floor[2] - to[2]), pitch: 0, weaponSlot: 0, buttons: 0 });
+    events.push(...g.tick().events);
+  }
+  assert.equal(g.runtime.big, 'hook');
+  assert.equal(g.runtime.piece('load'), 0);
+  events.push(...run(g, 0.3, loadAt(0, seat(-0.4, 0.3))));
+  events.push(...run(g, 24));
+  for (const id of ['out', 'round', 'rope', 'low', 'in']) assert.equal(said(events, 'big/' + id), 1, id);
+  const p = g.s.players[0].position, home = loadAt(24);
+  assert.ok(Math.hypot(p[0] - home[0], p[2] - home[2]) < 4, p.map((v) => v.toFixed(1)).join() + ' and the load at ' + home.map((v) => v.toFixed(1)).join());
+  events.push(...run(g, 14, [-655.5, -5, 230.6]));
+  assert.equal(said(events, 'big/over'), 1);
+  assert.equal(act(g), 'forge');
 });

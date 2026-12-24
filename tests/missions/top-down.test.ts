@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import mission from '../../content/missions/09-top-down/index.ts';
 import { LIPS } from '../../content/missions/09-top-down/lean.ts';
 import { stages } from '../../content/missions/09-top-down/stages.ts';
-import { AWAY, building, clearance, course, floorOf, inTower, ladders, levels, OPEN, spot, storey, WINDOWS, type Side } from '../../content/missions/09-top-down/places.ts';
+import { AWAY, building, clearance, course, floorOf, holes, inTower, levels, lookouts, OPEN, spot, storey, WINDOWS, type Side } from '../../content/missions/09-top-down/places.ts';
 import { Button } from '../../src/shared/types.ts';
 import type { SimEvent, Vec3 } from '../../src/shared/types.ts';
 import { built, fellUnder, flat, M, member, riding, tower, toward, walk, type Tower } from './tower.ts';
@@ -18,7 +18,7 @@ test('text is rare: four words at most for a goal, no clocks, no old steps', () 
 test('what is open from the start is where the mission thinks it is', built, async () => {
   const { g } = await tower(), base = g.world.panelBase(building)!;
   const kinds = OPEN.map((id) => { const { panel } = g.world.boxes[base + id]; return panel.kind + storey(panel.center[1] - panel.half[1]); });
-  assert.deepEqual(kinds, ['window1', 'wall4', 'window4', 'wall6', 'window6', 'floor6', 'floor7', 'floor10', 'floor11', 'roof12', 'partition1', 'partition1', 'partition1']);
+  assert.deepEqual(kinds, ['window1', 'wall4', 'window4', 'wall6', 'window6', 'floor6', 'floor7', 'floor10', 'floor11', 'roof12', 'floor10', 'floor11', 'roof12', 'partition1', 'partition1', 'partition1']);
   assert.ok(OPEN.every((id) => g.world.hp[base + id] <= 0));
 });
 
@@ -251,8 +251,8 @@ test('wherever somebody hangs from the torn edge, there is room to be pulled up'
 test('from the roof to nine and back without either of the stairs', built, async () => {
   const t = await tower(), { g } = t, p = g.s.players[0];
   g.s.army.hp.fill(0);
-  for (const { level, foot, height } of ladders) {
-    const [x, y] = inTower(foot[0], foot[2]), dx = level === 9 ? 1 : 0, dy = 1 - dx, on = spot(level, x + 6 * dx, y + 6 * dy);
+  for (const { level, foot, height, to: [dx, dy] } of holes) {
+    const [x, y] = inTower(foot[0], foot[2]), on = spot(level, x + 6 * dx, y + 6 * dy);
     t.put(p, spot(level, x - 1.8 * dx, y - 1.8 * dy));
     // He climbs the way he came, and steps off ahead.
     for (let k = 0; k < 30 * 9 && p.position[1] < foot[1] + height - 0.3; k++) t.step(() => ({ yaw: toward(p, p.motion?.action === 'ladder' ? on : foot), walk: 1 }));
@@ -263,6 +263,30 @@ test('from the roof to nine and back without either of the stairs', built, async
     t.wait(2);
     assert.equal(floorOf(p), level);
     assert.equal(p.health, 100);
+  }
+});
+
+test('the beam along the edge of the roof stops feet and bullets', built, async (t) => {
+  const { g } = await tower(), w = g.world;
+  // A city that was compiled before the beam had a body has 1842 panels in the tower.
+  if (w.boxes.filter((b, i) => b.b === building && b.owner === i).length < 1906) return t.skip('the tower has to be compiled again: hero.ts build jc-kellam');
+  for (const [x, y, dx, dy] of [[-6.3, 14.9, 0, 1], [-10, -18.5, 0, -1], [13.7, 3, 1, 0], [-19.7, -5, -1, 0]]) {
+    const from = spot(12, x, y, 0.6), to = spot(12, x + dx, y + dy, 0.6);
+    assert.ok(w.ray(...from, to[0] - from[0], 0, to[2] - from[2], 2) >= 0, `a shot through the edge at ${x}, ${y}`);
+    const on = spot(12, x + 0.83 * dx, y + 0.83 * dy);
+    assert.ok(Math.abs(w.groundHeight(on[0], on[2], on[1] + 1.1) - on[1] - 0.92) < 0.03, `a cup stands on it at ${x}, ${y}`);
+  }
+});
+
+test('there is a way up onto everything that stands on the roof', built, async () => {
+  const t = await tower(), { g } = t, p = g.s.players[0];
+  g.s.army.hp.fill(0);
+  for (const { id, foot, height, to: [dx, dy] } of lookouts) {
+    const [x, y] = inTower(foot[0], foot[2]), on = spot(12, x + 6 * dx, y + 6 * dy);
+    t.put(p, spot(12, x - 1.2 * dx, y - 1.2 * dy));
+    for (let k = 0; k < 30 * 6 && p.position[1] < foot[1] + height - 0.3; k++) t.step(() => ({ yaw: toward(p, on), walk: 1 }));
+    t.wait(0.7, () => ({ yaw: toward(p, on), walk: 0.6 }));
+    assert.ok(p.position[1] > foot[1] + height - 0.35, `${id}: ${(p.position[1] - foot[1]).toFixed(2)} of ${height}`);
   }
 });
 

@@ -23,7 +23,7 @@ export const WIDE = 1.1;
 export const YOKE = 2.6;
 /** The knot, on the railing halfway between its ends. One can see it from the floor on the other side. */
 export const KNOT: Vec3 = [HUNG[0] - Math.sin(ALONG) * -3.1, -10.85, HUNG[2] - Math.cos(ALONG) * -3.1];
-const FLOOR = -25.34;
+export const FLOOR = -25.34;
 const DOWN = HUNG[1] - DROP - 0.14 - FLOOR;
 /** One end goes first. It hangs there for a moment, jerks, and then nothing holds it any more. */
 export const keys: Key[] = [

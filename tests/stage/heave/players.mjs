@@ -59,8 +59,8 @@ export const players = {
     const p = l.state, me = l.position, x = me[0] - 1452, z = me[2] + 286, step = c.state.gaze?.step ?? '', v = s.soldiers, B = { sprint: 8, crouch: 16, use: 128 };
     let to = null, want = 0, face = null;
     if (step === 'run') { to = [[-1.7, 43.5], [-1.7, 40], [0.8, 30], [0.8, 26], [-0.2, 21.5], [-0.2, 16], [0, 1.2], [0, -2.5]].find((q) => z > q[1] + 0.3) ?? [0, -3]; want = B.sprint; }
-    if (step === 'quiet') { to = z > -6 ? [0, -6.2] : x < 4 && z > -7 ? [4.6, -6.2] : [4.7, -9.2]; want = B.crouch; face = [0, -5]; for (let i = 0; i < v.count; i++) if (Math.hypot(v.x[i] - me[0], v.z[i] - me[2]) < 3.3) want |= B.use; }
-    if (step === 'door') { to = z < -7 && x > 1 ? [4.6, -6.2] : z < -2 ? (x > 1 ? [0, -6.2] : [0, -1.6]) : [0, 0]; }
+    if (step === 'quiet') { to = z > -5.5 && x < 1 ? [0, -6] : x < 2.8 ? [3.2, -6] : z > -8.8 && x < 3.6 ? [3.2, -9.2] : [5, -8.9]; want = B.crouch; face = [0, -5]; for (let i = 0; i < v.count; i++) if (Math.hypot(v.x[i] - me[0], v.z[i] - me[2]) < 3.3) want |= B.use; }
+    if (step === 'door') { to = z < -8.6 && x > 3.5 ? [3.2, -9.2] : z < -6.5 && x > 1 ? [3.2, -6] : z < -2 ? (x > 1 ? [0, -6] : [0, -1.6]) : [0, 0.8]; }
     const there = !to || Math.hypot(to[0] - x, to[1] - z) < 0.4, look = there ? face : to, at = g.view.yaw;
     const d = look ? Math.atan2(-(look[0] - x), -(look[1] - z)) - at : 0, turn = Math.atan2(Math.sin(d), Math.cos(d));
     let moveX = 0, moveY = 0;

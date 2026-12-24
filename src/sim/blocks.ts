@@ -27,7 +27,8 @@ export function carry(g: Game, p: PlayerState, k: Inventory) {
   const s = g.s,
     def = g.mission.props![i],
     prop = s.props[i],
-    at = prop.position,
+    // A place of its own. The mission's definition belongs to the next game as well.
+    at: Vec3 = (prop.position = [...prop.position]),
     able = !!(k.frame.buttons & B.use) && prop.active && p.health > 0 && p.vehicle === null && !p.carrying && !p.netTicks && !p.floored && !p.swimming && p.hooked === undefined && !s.weaponsLowered;
   if (!able) {
     if (p.dragging === undefined) return false;

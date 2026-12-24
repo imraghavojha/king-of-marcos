@@ -163,6 +163,8 @@ export const FURNITURE: { id: number; level: number; stage?: number; surface: Pa
   { id: 90011, level: 11, surface: 'wood', list: [0, 1, 2, 3].map((i) => [-6.9 + 3.8 * i, 7.2, 0, [1.87, 0.39, 0.55]]) },
   // A second row of racks behind the one the building has, and one on its side.
   { id: 90012, level: 7, surface: 'metal', list: [...RACKS.map((x): [number, number, number, Vec3] => [x, -12, 0, [0.45, 1.09, 0.4]]), [-2.2, -9.3, 0.5, [1.09, 0.42, 0.4]]] },
+  // The copier two of them play with.
+  { id: 90015, level: 4, surface: 'metal', list: [[6.4, 3.2, 0, [0.42, 0.51, 0.35]]] },
   { id: 90014, level: 4, surface: 'wood', list: [[-14.6, 4.7, 0, [1.15, 0.66, 2.4]]] },
 ];
 const furniture: CompiledBuilding[] = FURNITURE.map(({ id, level, surface, list }) => ({
@@ -182,15 +184,26 @@ export const structures: CompiledBuilding[] = [...heaps, ...furniture, hoarding]
 export const nets = [{ id: 'net4', level: 4, y: 1.93 }, { id: 'net6', level: 6, y: 4.36 }, { id: 'net8', level: 8, y: 6.8 }] as const;
 export const NET = 11.02;
 /** Open before anybody came: the window over the timber ramp, the bays the nets hang in front of, and a slab each on six, seven and ten that a stone went through. The last three belong to the lobby's curved wall and stand outside it, where they shut somebody in. */
-export const OPEN = [104, 819, 820, 1043, 1044, 956, 1065, 1425, 1529, 1658, 1712, 1713, 1714];
+export const OPEN = [104, 819, 820, 1043, 1044, 956, 1065, 1425, 1529, 1658, 1403, 1526, 1628, 1712, 1713, 1714];
 /** The bay on eight that the third net hangs in front of. The first jolt breaks it out. */
 export const BAY8 = [1267, 1268];
 /**
- * Stones have been through the roof, eleven and ten on the hill side, and the Guild has put a ladder into each hole. A way up and
- * down that uses neither of the stairs. No hole lies under another, so every floor has to be
- * crossed and nobody falls further than one. Each ladder leans on the far edge, so that whoever walks up to it climbs off ahead.
+ * Holes through the roof, eleven and ten, with a ladder in each, in two corners that have nothing to do with each other or with the
+ * stairs. On the hill side stones have made them. In the back over the ponds the Guild has cut them, to let its stores down. No hole
+ * lies under another, so every floor has to be crossed and nobody falls further than one. Each ladder leans on the far edge: `to` is
+ * the way one walks up to it and climbs off ahead, in tower metres.
  */
-export const ladders = [{ id: 'up11', level: 11, x: 8.6, y: 4.2 }, { id: 'up10', level: 10, x: 8.6, y: -2.3 }, { id: 'up9', level: 9, x: 6.2, y: 2.7 }].map(({ id, level, x, y }) => ({ id, level, foot: spot(level, x, y), height: levels[level] - levels[level - 1] }));
+type Rungs = [id: string, level: number, x: number, y: number, to: [number, number], height?: number];
+const rungs = (list: Rungs[]) => list.map(([id, level, x, y, to, height]) => ({ id, level, to, foot: spot(level, x, y), height: height ?? levels[level] - levels[level - 1] }));
+export const holes = rungs([
+  ['up11', 11, 8.6, 4.2, [0, 1]], ['up10', 10, 8.6, -2.3, [0, 1]], ['up9', 9, 6.2, 2.7, [1, 0]],
+  ['shaft11', 11, -14.7, -12.2, [0, 1]], ['shaft10', 10, -10.9, -7.6, [0, -1]], ['shaft9', 9, -13.4, -9.9, [1, 0]],
+]);
+/** Up onto the two plant boxes and the two stair heads: the highest places there are, and who stands there sees all three engines. */
+export const lookouts = rungs([
+  ['plantA', 12, -10.8, 4.85, [0, 1], 2.26], ['plantB', 12, 7.55, 6.7, [-1, 0], 2.26], ['headA', 12, -7.1, -8.65, [0, 1], 2.85], ['headB', 12, 1.1, -8.65, [0, 1], 2.85],
+]);
+export const ladders = [...holes, ...lookouts];
 /**
  * The half of the tower that leans: everything on the pond side of the hill stairs, from the seventh floor up. The crack runs
  * along the wall of those stairs. In tower metres; `at` is what it turns around, on the floor of seven.

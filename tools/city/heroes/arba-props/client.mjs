@@ -57,6 +57,7 @@ function materials(maps, small, lamps) {
       return cameraViewMatrix.transformDirection(t.mul(tilt.x.mul(scale)).add(s.mul(tilt.y.mul(scale))).add(n.mul(tilt.dot(tilt).oneMinus().max(0.05).sqrt())).normalize());
     })();
     m.emissiveNode = nits(base, tint.a.mul(tint.a).mul(1200).mul(select(has(1), small, float(0)).add(select(has(2), lamps, float(0))).add(select(has(32), float(1), float(0)))));
+    m.userData.lean = { kind: 'prop', layers: maps[0], cut: cut ? 0.42 : 0, power: [small, lamps] };
     return surface(m, { porosity: 0.6 });
   };
   // Soft marks on the ground: stains, paint, tyre tracks. Blended over the paving, and wet like it.

@@ -1,10 +1,17 @@
 const say = (speaker: string, line: string) => ({ speaker, line });
 export const lines = {
-  // The hammering
-  hammer: say('dhruv', 'They’ve got the machine shop running. During break.'),
+  // The site
+  hammer: say('dhruv', 'Hear that? They’ve got the machine shop running. During break.'),
+  barred: say('raghav', 'Every door on that place is barred. But look what’s hanging up there.'),
+  crane: say('aadin', 'You want to go in by crane.'),
   bell: say('raghav', 'He’s going for the bell. That one, on the left!'),
   rung: say('aadin', 'Okay. So they know.'),
-  idleStreet: say('mohit', 'Dock on the left, doors in front, the court up the hill. Pick one.'),
+  idleSite: say('mohit', 'Top floor. Two staircases, or the scaffold round the back. Pick one.'),
+  step: say('raghav', 'Half a metre. It’s half a metre. Don’t look at the other thirty.'),
+  brake: say('dhruv', 'Did somebody touch something? Who touched something?'),
+  shoot: say('aadin', 'They’re shooting at us! We’re a piñata!'),
+  rope: say('mohit', 'That was a rope. That was one of the ropes!'),
+  into: say('raghav', 'Door. Door. DOOR!'),
   // The makerspace
   heard: say('student', 'No. Again. You had it too hot, look at it!'),
   seen: say('student', 'Don’t shoot the green tank. Seriously. Do not shoot the green tank.'),
