@@ -12,6 +12,13 @@ Nothing changes for players: without `?car=2` every car drives as before.
 - `src/client/vehicles/car.ts`, `trail.ts`, `impacts.ts`: with tyres, body and wheels stand as the model says, tyres smoke when they are dragged, and the body bends on the side a blow came from. Test: `stance.test.ts`.
 - `src/sim/bed.ts` (new): whoever stands on the bed and shoots does not hold on. In a hard bend he is told, about a second later he is thrown. Letting go of the aim, ducking, or a softer bend keeps him on. Shot tyres go flat.
 - `src/sim/vehicles.ts`: asks `bump()` of `src/sim/cars.ts` what a car pays for hitting a player.
+- **New since the answers came (24 December, evening):**
+  - `src/shared/types.ts`: the one line `chassis?: number[]` in `VehicleState`, as you asked.
+  - `restX/Y/Z` are out, position, `driveSpeed` and `slip` are counted in 1/4096. **`chassis` is 32 numbers long: three taken from the front, four put at the end (`owedU`, `owedW`, `owedTurn`, `owedLoss`). So every number moved by three places, once.** From here on only at the end. Table in `src/shared/CAR.md`.
+  - Another car's blow, people, bodies, shields and spears under the wheels come in over a few steps, a quarter of the rest in each. Only somebody wedged in front of a car stops it at once.
+  - `bump()` is read at the start of `drive()` and costs exactly the shares you named, on all four tyres.
+  - A car that a mission sends along a route brakes for players on foot and stops in front of them (not with `{ cars: 'soft' }`). It brakes for one who jumps in nearer than 1.2 s too, only then it does not get to a stand.
+  - One switch: `car` in car.ts is the object `cars` from solid.ts.
 - `src/shared/car.ts`: help for beginners (the engine eases and an inner wheel brakes when the nose pushes wide), and a stick that is fine near the middle.
 - `src/shared/car-mirror.patch`: for the owner of the engine, see below. Not applied here.
 - `src/client/vehicles/view.ts` (new, nobody calls it yet): what the camera of a driver needs.
@@ -25,7 +32,17 @@ Nothing changes for players: without `?car=2` every car drives as before.
   - `specialists.test.ts`: gave a car 0.67 s for three metres from standing. Now two seconds.
   - Found on the way: after a crash the wheels went on turning and pushed the car along the wall. Mended here.
 - What else fails in the suite fails in the untouched build too, each checked one by one. **Seventeen of them are mission 13's, new in build 05868b40: "Hero sets require SimOptions.cityIndex"**, also with freshly fetched inputs. On build b6c5193 mission 13's tests all passed with the new cars; on this build they say nothing.
-- **Lab here, one game of every player in 01, 02, 11, 13, 15, build 05868b40, new cars and old ones:** the same kinds of fault both ways, none caused by a car. Differences: 01, no stranger out of two finishes in time, with the old cars one. 13, both strangers finish, with the old cars one. 01 with the new cars ran out of time after 14 of 21 games. Played before the crash fix and the more patient bots.
+- **The big lab on fa32be4e, new cars on (331 games, all missions): about as clean as with the old cars, and no fault names a car.** Games finished, + still getting on when time was up, against the two last runs with old cars (de81cabf, and ec0bb15b with the new walk):
+
+  | mission | new cars | old, de81cabf | old, ec0bb15b |
+  |---|---|---|---|
+  | 01 | 18+2 of 21 | 19+2 | 19+2 |
+  | 02 | 19+2 of 21 | 18+2 | 19+2 |
+  | 11 | 12+2 of 14 | 12+2 | 12+2 |
+  | 13 | 19+1 of 21 | 13+1 | 20+1 |
+  | 15 | 21 of 21 | 19+1 | 20+1 |
+
+  Mission 11 shows four lost strangers, the old runs none and one. That is not worse: with the old cars three of four strangers never got out of the first act in 15 minutes, now they get through three and four acts and have more places to get lost. One thing I cannot explain: in 01, whoever plays along sees the moment "front" for 46 % of its time, half is needed; neither old run had that, and I have not followed it. The builds differ too, so small differences say little. That commit had neither the three patches nor anything of this evening.
 - **On the line:** `tests/net/evening.ts`, 20 evenings, 80 and 150 ms, 2 % loss, with the patches. Per minute in a car, build b6152d5 with the old cars → now: pulls over 5 cm 26 → 22, over 30 cm 3.0 → 1.5, jerks 15.1 → 9.7. The largest single pull 3.2 → 3.9 m. **Not better everywhere:** 02 strip at 150 ms has more pulls (over 30 cm 1.2 → 1.9), 11 wagons a few where there were none. Table under "On the line" in `src/shared/CAR.md`.
 - **Cost:** 15 steps on the map of mission 1 take 0.105 ms. The old cars: 0.02 ms.
 - Nine scripted children with full keys only reach the end of 975 m of winding road, none spins. They take 52 to 70 s, with the old cars 31 to 44: leaving the road costs speed now. Table in `src/shared/CAR.md`.
@@ -57,10 +74,12 @@ The same for GTA IV, if there is footage: 1, 2 and 4 are where the two games are
 ## Needs from others
 - **Owner of the camera:** `src/client/core/camera.ts` follows only the mouse in a car. With keys alone or a stick the road leaves the picture in every bend. `src/client/vehicles/view.ts` has the numbers ready, "Keys, stick, camera" in `src/shared/CAR.md` says which goes where. **Without it the new cars will feel worse than they are.**
 - **Owner of `src/client/core/input.ts`:** triggers as gas and brake while he drives, same place in CAR.md.
-- **Before the switch goes on, three patches have to be in** (`git apply src/shared/<name>`; none changes how the old cars drive):
+- **Before the switch goes on, these patches have to be in** (`git apply src/shared/<name>`; none changes how the old cars drive):
   - `car-mission-11.patch`, owner of mission 11: three lines in `bed.ts`, and its two tests.
   - `car-bots.patch`, owner of `tools/lab/players.ts`: one line, how long a bot stays in a car that does not move.
   - `car-mirror.patch`, owner of the engine, see below.
+- **Owner of the sound:** `git apply src/shared/car-warns.patch` (`src/client/audio/cues.ts`, six lines): the signal `car/warns` blows `car.horn` if somebody drives, else `tire.skid`, at the place of the car. Type-checked, nobody has heard it.
+- **Owner of the soldiers, one number does not fit: 0.04 for pushing.** It is taken in every tick, so more than the whole speed in a second. One man who lies in front of a pickup holds it at 3.1 m/s under gas; without him it does 8 to 10 at the same place. At 12 m/s he costs it 18 %, 12 of them for the knock-down. About 0.01 a tick is what a man weighs who is pushed over the road. Your two test files pass with four wheels as they are (12 and 4).
 - **Owner of the engine:** `git apply src/shared/car-mirror.patch` (`src/client/core/mirror.ts`, about ten lines). Without it a driver who breaks two walls in a row jumps back up to 4 m. Why: "A wall on the driver's own machine" in `src/shared/CAR.md`. Thank you for the `chassis` codec. In `src/sim/vehicles.ts` there is a new small function `breaks()`: a car does not wait for a window that is already coming down.
 - Frames counted in GTA V footage: see "To be measured".
 ## Open
