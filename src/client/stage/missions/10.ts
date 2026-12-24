@@ -14,6 +14,9 @@ const TORCHES: Vec3[] = gaps.flatMap((gap, k) => [0.16, 0.3, 0.47, 0.66].map((t,
 const candles = Array.from({ length: 40 }, (_, i): Vec3 => [Math.cos((i / 40) * Math.PI * 2) * RADIUS, -DROP + 0.2, Math.sin((i / 40) * Math.PI * 2) * RADIUS]);
 const hung = new Course(course);
 
+/** Seconds since something happened that stays so. Whoever was not there to see it is told by the mission a moment later. */
+const since = (f: Frame, cue: string, now: string) => (f.has(cue) ? f.age(cue) : f.has('now/' + now) ? 99 : -1);
+
 /** A hanging thing between two points, link by link. */
 function chain(f: Frame, key: string, from: Vec3, to: Vec3) {
   const far = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]), n = Math.max(1, Math.ceil(far / 1.9)), flat = Math.hypot(to[0] - from[0], to[2] - from[2]);
@@ -22,13 +25,13 @@ function chain(f: Frame, key: string, from: Vec3, to: Vec3) {
 /** The bridge of planks, the ring under it and its forty candles, wherever they are at this moment. */
 function ring(f: Frame) {
   if (f.s.course) hung.state = f.s.course;
-  const { r, p } = hung.poseAt(0, f.s.tick), down = f.has('ring/lands'), yaw = Math.atan2(r[6], r[8]);
+  const { r, p } = hung.poseAt(0, f.s.tick), down = since(f, 'ring/lands', 'ring') >= 0, yaw = Math.atan2(r[6], r[8]);
   const at = ([x, y, z]: Vec3): Vec3 => [r[0] * x + r[3] * y + r[6] * z + p[0], r[1] * x + r[4] * y + r[7] * z + p[1], r[2] * x + r[5] * y + r[8] * z + p[2]];
   const roll = Math.asin(Math.max(-1, Math.min(1, r[1])));
   for (let n = -1; n <= 1; n++) for (let k = -2; k <= 2; k++) f.put(`bridge${n}${k}`, 'plank', at([n * 2.5, 0, k * 0.245]), { yaw: yaw + Math.PI / 2, pitch: -roll });
   for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; f.put('iron' + i, 'propTimber', at([Math.cos(a) * RADIUS, -DROP, Math.sin(a) * RADIUS]), { yaw: yaw - a, size: 0.86 }); }
   for (const [i, a] of [0.4, 2.5, 4.6].entries()) chain(f, 'hang' + i, at([Math.cos(a) * 0.4, 0, Math.sin(a) * 0.4]), at([Math.cos(a) * RADIUS, -DROP, Math.sin(a) * RADIUS]));
-  if (!f.has('ring/falls')) { chain(f, 'tied', KNOT, at([0, 0, 0.5])); f.put('knot', 'pin', KNOT, { size: 1.3 }); f.light('knotLight', f.at(KNOT, 0, 0.3), 90, 3, FLAME); }
+  if (!f.has('ring/falls') && !f.s.course?.starts[0]) { chain(f, 'tied', KNOT, at([0, 0, 0.5])); f.put('knot', 'pin', KNOT, { size: 1.3 }); f.light('knotLight', f.at(KNOT, 0, 0.3), 90, 3, FLAME); }
   // Most of them go out on the way down. Those that do not are enough to see him get up.
   candles.forEach((c, i) => { if (!down || i % 4 === 0) f.put('candle' + i, 'flame', at(c), { size: 0.42 + 0.05 * Math.sin(f.t * 9 + i * 1.7) }); });
   f.light('ringLight', at([0, -DROP + 0.5, 0]), (down ? 520 : 2300) + 130 * Math.sin(f.t * 7.3), 15, FLAME);
@@ -37,8 +40,8 @@ function ring(f: Frame) {
     for (let i = 0; i < 6; i++) { const a = i * 1.05; f.put('crash' + i, 'dust', f.at(DOME, Math.cos(a) * (2.2 + t * 1.6), 0.5, Math.sin(a) * (2.2 + t * 1.6)), { size: 1.6 + t }); }
   }
   // A hole in the dome, evening in it, and snow that has never been in here before.
-  if (f.has('dome/hit')) {
-    const t = f.age('dome/hit');
+  const t = since(f, 'dome/hit', 'dome');
+  if (t >= 0) {
     f.light('hole', [-177.8, -6.2, 731.6], 2600, 22, SKY);
     if (t < 4) for (let i = 0; i < 5; i++) f.put('plasterDust' + i, 'dust', f.at(HUNG, 1.4 * Math.cos(i * 2), 5.4 - t * (2.4 + i * 0.5), 3.4 + 1.4 * Math.sin(i * 2)), { size: 1.8 + t * 0.6 });
     for (let i = 0; i < 22; i++) { const u = (f.t * (0.09 + (i % 5) * 0.012) + i * 0.137) % 1; f.put('flake' + i, 'paper', f.at(HUNG, 1.9 * Math.sin(i * 2.4 + u * 3), 6 - u * 18.5, 2.6 + 1.9 * Math.cos(i * 1.9 + u * 2)), { size: 0.09, yaw: i + u * 5, roll: u * 9 }); }
@@ -47,7 +50,7 @@ function ring(f: Frame) {
 
 /** The stage before the north door. */
 function trial(f: Frame) {
-  const over = f.has('trial/ends'), table = f.at(JUDGE, 0, 0, -0.95, BENCH), set = f.shown('courthouse', 'trial');
+  const over = since(f, 'trial/ends', 'over') >= 0, table = f.at(JUDGE, 0, 0, -0.95, BENCH), set = f.shown('courthouse', 'trial');
   if (!set) return;
   f.put('table', 'table', table, { yaw: BENCH });
   f.put('record', 'register', f.at(table, 0, 0.805), { yaw: BENCH });
@@ -69,7 +72,7 @@ function trial(f: Frame) {
     const t = clamp(f.age('awning/fall') / 0.95), q: Vec3 = [-185.8, -21.6, 700.1];
     f.put('canvas', 'tent', f.at(q, 0, -2.7 * t * t), { yaw: BENCH, roll: t * 0.42 });
     for (let i = 0; i < 5; i++) f.put('powder' + i, 'dust', f.at(q, i * 1.3 - 2.6, -2.9 * t * t, 0.6 * Math.sin(i * 3)), { size: 1.2 + f.age('awning/fall') });
-  } else if (f.has('awning/fall')) f.put('canvas', 'tent', [-185.8, -24.3, 700.1], { yaw: BENCH, roll: 0.42 });
+  } else if (since(f, 'awning/fall', 'canvas') >= 0) f.put('canvas', 'tent', [-185.8, -24.3, 700.1], { yaw: BENCH, roll: 0.42 });
 }
 
 /** The first roof: the same rope, and two men under it who are not looking. */
@@ -88,7 +91,7 @@ function lesson(f: Frame) {
 
 /** Walls that go, on both sides' account. */
 function walls(f: Frame) {
-  if (!f.has('wall/through')) {
+  if (since(f, 'wall/through', 'gap') < 0) {
     f.put('charge', 'charge', 'charge', { yaw: 1.54 });
     const lit = f.age('wall/fuse');
     if (lit >= 0) f.put('spark', 'flame', f.at('charge', 0.12, 0.41 - lit * 0.092), { size: 0.5 });
@@ -116,7 +119,7 @@ function walls(f: Frame) {
 /** Every house its own light, and hers over all of them. */
 function row(f: Frame) {
   for (const [k, id] of bars.entries()) {
-    const age = f.age('bulb/' + id), at = middle[id];
+    const age = since(f, 'bulb/' + id, id), at = middle[id];
     if (age < 0) { f.light('candleIn' + k, f.at(at, 0.6, 1.1, 2), 90 + 14 * Math.sin(f.t * 6 + k * 2), 5, FLAME); continue; }
     // It takes two tries. It is an old bulb in a cold house.
     const on = age > 0.5 || (age > 0.12 && age < 0.22);
@@ -124,7 +127,7 @@ function row(f: Frame) {
     f.light('bulbIn' + k, f.at(at, 0, 1.9), on ? 900 : 0, 8, BULB);
     f.light('bulbOut' + k, f.at(at, -1.6, 1.6, 12.4), on ? 1100 : 0, 9, BULB, 130);
   }
-  const lit = f.age('bulb/hers'), on = lit > 0;
+  const lit = since(f, 'bulb/hers', 'hers'), on = lit > 0;
   f.put('hers', on ? 'headlamp' : 'coldBulb', f.at(WINDOW, -0.3, 0.55, -1), { far: 160 });
   f.light('hersIn', f.at(WINDOW, -0.3, 0.3, -1.1), on ? 1900 : 0, 9, BULB, 170);
   f.light('hersOut', f.at(WINDOW, 0.1, 0.1, 1.3), on ? 2100 : 0, 12, BULB, 170);
@@ -142,13 +145,13 @@ function row(f: Frame) {
 
 /** Those behind the door, and what they look like once they stand in the snow. */
 function forty(f: Frame) {
-  if (!f.has('court/door')) {
+  const t = since(f, 'court/door', 'door');
+  if (t < 0) {
     f.light('waitingGlow', f.at(SILL, 2.6, 1.4, 1.2), 420 + 40 * Math.sin(f.t * 5), 6, FLAME);
     if (f.active('waiting')) f.put('latch', 'latch', 'waiting', { yaw: 1.57 });
     if (f.recent('court/knock', 1.2)) f.put('knockDust', 'dust', f.at(SILL, 0.8, 1.5), { size: 0.3 + 0.3 * f.age('court/knock') });
     return;
   }
-  const t = f.age('court/door');
   // The mission moves the first ten. These are the other thirty, and they come out behind them.
   for (let i = 0; i < 30; i++) {
     const way = toSnow['held' + (i % 10)], late = 8.4 + i * 0.42, end: Vec3 = [-196 + (i % 10) * 2 + 0.5 * Math.sin(i * 5), -25.1, 689.6 - Math.floor(i / 10) * 1.5 - 0.4 * Math.cos(i * 3)];
@@ -165,7 +168,7 @@ function forty(f: Frame) {
 function hers(f: Frame) {
   const note = f.notes.find((n) => n.key === 'person:okafor');
   if (!note) return;
-  const p = note.position, back = f.has('names/begin');
+  const p = note.position, back = f.is('names', 'complete');
   // Lines find their speaker by this name.
   note.key = 'okafor';
   const reads = f.has('names/read') || f.has('names/page'), reach = clamp((f.age('names/bulb')) / 1.1), on = f.has('freed/square');
@@ -198,7 +201,7 @@ export const epiphany: Score = (f) => {
   if (called) called.key = 'held';
   if (f.active('page')) f.put('page', 'paper', f.at(JUDGE, 0, 0.83, -0.95, BENCH), { yaw: BENCH + 0.1 });
   // Torches lie where they were dropped, and go on burning.
-  const ran = f.age('trial/ends');
+  const ran = since(f, 'trial/ends', 'over');
   if (ran >= 0) TORCHES.forEach((at, i) => {
     if (ran < 1 + Math.hypot(at[0] - DOCK[0], at[2] - DOCK[2]) / 9) return;
     f.put('dropped' + i, 'torchPole', f.at(at, 0, 0.09), { ground: true, yaw: i * 2.1, pitch: 1.5 });

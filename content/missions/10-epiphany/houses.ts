@@ -106,6 +106,12 @@ export function hers(c: C) {
   c.act({ signal: 'bulb/hers' });
   if (c.id === 'houses') c.act(lines.light);
 }
+/** What has happened and stays so, said again every few seconds. Whoever joins late, or comes back after a fall, was not there to hear it. */
+export function remind(c: C) {
+  if (c.tick % 120 !== 60) return;
+  const { counters } = c, now = { over: 'stopped', hers: 'hers/lit', canvas: 'canvas', ring: 'ring/down', dome: 'dome/hit', door: 'opened', gap: 'fuse/out', ...Object.fromEntries(bars.map((id, k) => [id, 'bulb/' + k])) };
+  for (const [name, key] of Object.entries(now)) if (counters[key] !== undefined) c.act({ signal: 'now/' + name });
+}
 export const lit = (c: C) => c.counters['hers/lit'] !== undefined;
 
 /** Forty men in ranks. They look at the street, and eight at a time they do something about it. */

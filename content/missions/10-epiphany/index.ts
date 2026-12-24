@@ -2,7 +2,7 @@ import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../
 import { areas, DOCK, held, HERS, JUDGE, ladders, middle, READER, RETURN, SILL, start, starts, STAY, structures, VIEW } from './places.ts';
 import { comeBack, flood, gather, hush } from './crowd.ts';
 import { AWNING, go, say, stopped, trial } from './trial.ts';
-import { bulbs, fuse, hers, hooks, kitchen, KITCHEN, lawn, lit, opened as lookout, ram } from './houses.ts';
+import { bulbs, fuse, hers, hooks, kitchen, KITCHEN, lawn, lit, opened as lookout, ram, remind } from './houses.ts';
 import { door, hold, knock, opened, out, peace, read, reading } from './court.ts';
 import { captain } from './captain.ts';
 import { course, KNOT, ring } from './ring.ts';
@@ -29,6 +29,7 @@ const square = [
   alive('lawn', lawn),
   alive('hooks', hooks),
   alive('kitchen', kitchen),
+  alive('remind', remind),
   alive('knock', knock),
   alive('captain', captain),
   alive('dome', ring),

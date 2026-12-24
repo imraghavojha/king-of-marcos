@@ -515,6 +515,7 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 | names/read | She reads. People answer. One does not. |
 | names/bulb | She puts the page away and reaches up. |
 | freed/square | The bulb lights, then the string, then every shop round the Square. |
+| now/over, now/hers, now/canvas, now/gap, now/ring, now/dome, now/door, now/saloon, now/taproom, now/harvers, now/barfish, now/root | Nothing new. The mission says every four seconds what has happened and stays so, for whoever joined late. |
 
 **The crowd** is moved by the mission itself and drawn as it stands: it needs no staging. The ring, its bridge and its candles are drawn by the score from the same keys the simulation uses ([ring.ts](10-epiphany/ring.ts)).
 

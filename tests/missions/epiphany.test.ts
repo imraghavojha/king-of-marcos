@@ -264,7 +264,7 @@ test('the ten come out into the snow, and those who ran are back with empty hand
   assert.ok(line(end, 'Walt Hanley.') && said(end, 'freed/square') && said(end, 'complete'));
 });
 
-test('somebody who joins late finds the same Square', () => {
+test('somebody who joins late finds the same Square', async () => {
   const g = start(), size = JSON.stringify(g.save()).length;
   run(g, 1, { at: YARD });
   g.runtime.activate(g.mission.props!.findIndex((q) => q.id === 'awning'));
@@ -276,6 +276,11 @@ test('somebody who joins late finds the same Square', () => {
   assert.ok(said(events, 'bulb/hers') || g.s.counters['hers/lit'] !== undefined);
   assert.equal(act(g), 'houses');
   assert.ok(size > 0);
+  // What he sees: he was not there for any of the signals.
+  const { Timeline } = await import('../../src/client/stage/score.ts'), { epiphany } = await import('../../src/client/stage/missions/10.ts');
+  const f = new Timeline().read(g.mission, shown(g), run(g, 5, { at: [FAR, undefined] }));
+  epiphany(f);
+  assert.ok(f.notes.some((n) => n.key === 'dropped0') && f.notes.some((n) => n.key === 'canvas') && f.notes.find((n) => n.key === 'hersOut')!.cd! > 0);
 });
 test('a saved game goes on where it was, in the middle of the flight', () => {
   const g = start();
