@@ -2,6 +2,7 @@ import { ANIMS, UNITS } from '../../../shared/constants.ts';
 import { Course, toWorld } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { CLOCK, course, F, FENCES, T } from '../../../../content/missions/06-home-court/board.ts';
+import { GLOWS } from '../../../../content/missions/06-home-court/blind.ts';
 import { areas, court, HALL, held, LINE, row, seat, sides, table, WALK, type Side } from '../../../../content/missions/06-home-court/places.ts';
 import { BARS, BELT, FIRE, FLIES, HOOP, LEASH, LINE as THROW, PAIR, PHONES, PLACE, ROLLS, SAINT, TUTOR, WALL } from '../../../../content/missions/06-home-court/life.ts';
 import { POST2 } from '../../../../content/missions/06-home-court/horn.ts';
@@ -251,6 +252,10 @@ function inHouse(f: Frame) {
     f.put('heldPhone' + i, 'takenPhoneLit', f.at(p, 0.2, 1.05, 0.2), { pitch: 1.2, yaw: HALL + Math.PI / 2 });
     if (i % 2 === 0) f.light('heldLight' + i, f.at(p, 0.5, 1.2, 0.5), 60, 3.4, 0xcfe6ff);
   });
+  // Held up all at once, for as long as they dare. Before that a small lamp says where.
+  if (f.active('glow')) f.light('glowLamp', f.at('glow', 0, 0.2), 70, 2.4, 0xcfe6ff);
+  const up = f.age('glow/up');
+  if (up >= 0 && up < GLOWS && f.is('dark')) for (const s of [0, 1]) f.light('glow' + s, f.at(seat(-22 + s * 5, 9.5 - s * 3), 0, 3.4), 2600 * clamp(up * 4) * clamp((GLOWS - up) * 2), 15, 0xdcebff);
   if (f.recent('ring/asks', 60)) { const p = f.s.people?.find((q) => q.id === PAIR[1])?.position; if (p) f.light('ringLight', f.at(p, 0, 1.3), 30, 1.6, 0xfff0cf); }
 }
 /** South of the hall: a road that stands still, and a saint. */
