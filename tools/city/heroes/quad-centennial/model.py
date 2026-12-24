@@ -5,14 +5,15 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "quad-kit"))
+sys.path[:0] = [str(HERE.parent / "quad-kit"), str(HERE.parent / "quad-evans")]
 from halls import Hall  # noqa: E402
 from roofs import downpipes  # noqa: E402
+import stock  # noqa: E402  (furniture for the three old buildings, in quad-evans)
 
-CREAM, TRIM, BASE = "brickTan#cbb592@0.3", "stucco#d8caae@0.25", "brickTan#bda57f@0.45"; BLUE = "glass#5f7fb5"
+CREAM, TRIM, BASE = "brickTan#cdb39f@0.3", "stucco#dbcab5@0.25", "brickTan#bba491@0.45"; BLUE = "glass#5f7fb5"
 h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street; L = [4.1, 8.2, 12.2, 16.2]; ROOF = 20.1; LOW = [-4.6, -0.4, 3.8, 7.8]
 win = dict(w=2.3, h=2.25, sill=0.95, cols=2, rows=2, deep=0.24, shelf=TRIM, pane=BLUE, frame="paint#2f4163@0.1"); rib = dict(win)
-def style(e, k, i, n, s0, s1): return None if n < 2 else {**rib} if k == 0 else {**win, "blind": 0.4 if (i * 3 + k) % 4 == 0 else 0}
+def style(e, k, i, n, s0, s1): return None if n < 2 else {**rib} if k == 0 else {**win}
 B = h.block("B", [(-17.7, -36.2), (-17.7, -14.5), (33.4, -14.5), (33.4, -35.3), (-9.0, -35.3), (-9.0, -36.2)], L, ROOF, CREAM, 0.0, pitch=4.35, parapet=1.0, plinth=BASE, coping=TRIM, style=lambda e, k, i, n, s0, s1: dict(w=3.0, h=2.9, door=True, cols=3, rows=2, open=True, trim=TRIM, ring=0.3, proud=0.12) if e == 5 and k == 0 and i == 0 else dict(win, w=3.0, cols=3) if e == 5 and i == 0 else None if e == 1 and s0 < 34 else style(e, k, i, n, s0, s1))
 for f in B.facades:  # deep cornice under the parapet
     for p in [p for p in kit.panels if p.name.startswith(f.name + ".3.") and p.kind == "wall"]:
@@ -33,4 +34,6 @@ b.partition("lobby.n", (-17.3, -24.5), (-3.0, -24.5), L[0], 7.9, 0, [{"at": 4.0,
 b.solid("lobby.desk", -9.0, -28.0, -6.0, -27.2, L[0], L[0] + 1.1, 0, "planks#6d4a2e@0.1", top="granite#6d665c@0.1"); [b.lamp(x, y, 7.9, circuit="centennial", candela=1500, radius=9) for x, y in ((-14.5, -31), (-8, -28))]
 s.totem(-3.2, -41.0, 4.2, 0.0, "CENTENNIAL HALL", ("SOCIAL WORK", "TEACHING THEATRE")); kit.light((-13.35, -37.2, 7.6), "#ffd7a1", 1700, 14, "walk")
 kit.place("Centennial", "Foot of the steps", (-13.3, -41.5, 2.6)); kit.place("Centennial", "Lobby behind the arch", (-13, -30, L[0]), "one way in and out; inner doors are breakable but lead nowhere yet")
-h.finish()
+# Everything above keeps its number and its place (../quad-evans/places.test.ts). What the rooms are is in rooms.py, and it only adds.
+exec(compile((HERE / "rooms.py").read_text(), "rooms.py", "exec"))
+stock.finish(h, blinds=BLUE)
