@@ -16,11 +16,18 @@ def rest(p, f, k, s0, s1):
     if under: p.props["supports"] = ",".join(q.name for q in under)
 
 
+def stones(f, s0, s1, lo, hi, o, m, upright=True, wide=0.0):
+    """Joints on the stone of one bay, from the ground up."""
+    c = (s0 + s1) / 2 if not o or "at" not in o else o["at"]; hole = o and (c - o["w"] / 2 - wide, lo + o.get("sill", 0), c + o["w"] / 2 + wide, lo + o.get("sill", 0) + o["h"] + wide); x, y, _ = f.point((s0 + s1) / 2, 0.3, 0); P.courses(m, f, s0, s1, max(lo, LAND(x, y) - 0.2), hi, hole, upright=upright)
+    return hole
+
+
 def bay(plain, f, k, i, s0, s1, lo, hi, o, *r):
-    p = plain(f, k, i, s0, s1, lo, hi, o, *r); rest(p, f, k, s0, s1); m = f.mesh(p); stone, trim = "ashlar#cbbfa5@0.5", "stucco#cdbf9f@0.45"
+    p = plain(f, k, i, s0, s1, lo, hi, o, *r); rest(p, f, k, s0, s1); m = f.mesh(p); stone, trim = "concrete#cfc4ab@0.4", "stucco#cdbf9f@0.45"
     if lo > 3 and f.name not in ("ce2", "bk2", "ge"): m.box((s0, 0, lo - 0.08), (s1, 0.07, lo + 0.1), trim, "y- x- x+")
     if lo > 3 and f.name in ("lw2", "hw", "he"): m.box((s0, 0, 7.02), (s1, 0.12, 7.2), trim, "y- x- x+")
-    if lo > 3 and f.name in FRONTS: P.corbels(m, s0 + 0.02, s1 - 0.02, FRONTS[f.name], 0.62, trim, "stucco#e2d5ba@0.5")
+    if lo > 3 and f.name in FRONTS: P.corbels(m, s0 + 0.02, s1 - 0.02, FRONTS[f.name], 0.62, trim, "stucco#eee5d0@0.4")
+    if lo < 3 and f.name != "ge": stones(f, s0, s1, lo, min(hi, 3.22), o, m, f.name in FRONTS or f.name in ("hw", "he"))
     if o and o.get("grille"): c = (s0 + s1) / 2; P.grille(m, c, lo + o["sill"], o["w"], o["h"], bars=6)
     if o and f.name == "ge":  # the glass gallery: steel posts and a solid foot
         m.box((s0, 0, lo - 0.3), (s1, 0.08, lo + 0.14), "stucco#cdbf9f@0.45", "y- x- x+"); m.box((s0 - 0.05, 0, lo + 0.14), (s0 + 0.05, 0.07, hi), "paint#2f3432@0.15", "y- z-")
@@ -29,6 +36,9 @@ def bay(plain, f, k, i, s0, s1, lo, hi, o, *r):
 
 def pavilion(plain, f, k, i, s0, s1, lo, hi, o, *r):
     p = plain(f, k, i, s0, s1, lo, hi, o, *r); rest(p, f, k, s0, s1); m = f.mesh(p); trim = "stucco#cdbf9f@0.45"
+    hole = stones(f, s0, s1, lo, min(hi, 6.72), o, m, wide=0.46 if o and o.get("round") else 0.0)
+    if k == 1: P.drips(m, s0, s1, 6.72, f"{f.name}{s0:.1f}", 1.9 if f.name == "pn" else 1.0, hole=None if not o or o.get("round") is None else hole)
+    if o and not o.get("round"): P.drips(m, hole[0], hole[2], hole[1] - 0.05, f"{f.name}{s0:.1f}s", 0.7)
     if o and o.get("grille"): P.grille(m, (s0 + s1) / 2, lo + o["sill"], o["w"], o["h"])
     if k == 1:
         m.box((s0, 0, 7.24), (s1, 0.12, 7.32), trim, "y- x- x+ z+"); m.box((s0, 0, 6.72), (s1, 0.1, 6.8), trim, "y- x- x+")
@@ -47,17 +57,17 @@ def outdoors(p):
 def front_arch(g):
     kit, MID, F, YF, HALF, SPRING = (g[k] for k in ("kit", "MID", "F", "YF", "HALF", "SPRING")); trim = "limestone" and "ledgestone#cfc3a6@0.35"; trim = "stucco#d3c6a8@0.4"
     p = next(q for q in kit.panels if q.name == "pn.1.1"); f = next(x for x in g["pv"].facades if x.name == "pn"); m = f.mesh(p); c = MID - g["PX0"]; A = lambda w, n=34: Arch(c, HALF + w, F + SPRING, "round", n=n).at(); ar = Arch(c, HALF, F + SPRING, "round", n=20); deep = 1.45
-    m.band(A(0.1), A(0.0), 0, 0.1, trim); m.band(A(0.38), A(0.1), 0, 0.06, "ashlar#c4b594@0.35", joints=17); m.band(A(0.45), A(0.38), 0, 0.12, trim)
+    m.band(A(0.1), A(0.0), 0, 0.1, trim); m.band(A(0.38), A(0.1), 0, 0.06, "concrete#c9bb9b@0.45", joints=17); m.band(A(0.45), A(0.38), 0, 0.12, trim)
     for i in range(17):  # carved leaves, one on each stone
         a = math.pi * (i + 0.5) / 17; q = HALF + 0.24; x, z = c - q * math.cos(a), F + SPRING + q * math.sin(a); ring = [(x + 0.1 * math.cos(t * math.pi / 3 + a), z + 0.1 * math.sin(t * math.pi / 3 + a)) for t in range(6)]
         for u, v in zip(ring, ring[1:] + ring[:1]): m.face([(u[0], 0.062, u[1]), (v[0], 0.062, v[1]), (x, 0.125, z)], trim, ((u[0] + v[0]) / 2 - x, 0.3, (u[1] + v[1]) / 2 - z))
     for s in (-1, 1):  # half columns with a cap under the arch
-        x = c + s * (HALF + 0.24); m.box((x - 0.22, 0, F), (x + 0.22, 0.13, F + 0.3), trim, "y- z-"); m.tube((x, 0.03, F + 0.3), (x, 0.03, F + SPRING - 0.24), 0.13, "ashlar#c4b594@0.35", 10, caps=False); m.box((x - 0.17, 0, F + SPRING - 0.24), (x + 0.17, 0.16, F + SPRING - 0.12), trim, "y-"); m.box((x - 0.23, 0, F + SPRING - 0.12), (x + 0.23, 0.2, F + SPRING), trim, "y-")
-    m.reveal(ar, F, -deep, -0.44, "stucco#e2d5ba@0.35", bottom="tileFloor#6e2a22@0.25")
+        x = c + s * (HALF + 0.24); m.box((x - 0.22, 0, F), (x + 0.22, 0.13, F + 0.3), trim, "y- z-"); m.tube((x, 0.03, F + 0.3), (x, 0.03, F + SPRING - 0.24), 0.13, "concrete#c9bb9b@0.45", 10, caps=False); m.box((x - 0.17, 0, F + SPRING - 0.24), (x + 0.17, 0.16, F + SPRING - 0.12), trim, "y-"); m.box((x - 0.23, 0, F + SPRING - 0.12), (x + 0.23, 0.2, F + SPRING), trim, "y-")
+    m.reveal(ar, F, -deep, -0.44, "stucco#eee5d0@0.3", bottom="tileFloor#6e2a22@0.25")
     # The door wall deep in the arch, with a fan of glass over two red leaves.
     w, hh = 1.15, 2.52; q = f.panel("porch.door", c - 2.0, c + 2.0, F, 7.28, "block", 0.2, 2, out=-deep, opening=(c - w, F, c + w, F + hh)); n = f.mesh(q); full = ar.outline(F); wood = "planks#4a2f22@0.15"
-    for part in (clip(clip(full, 0, 1, F + hh), 1, 0, c - w), clip(clip(full, 0, 1, F + hh), -1, 0, -(c + w))): n.upright(part, -deep, "stucco#e2d5ba@0.35")
-    fan = clip(full, 0, -1, -(F + hh)); n.upright(fan, -deep - 0.02, "glass#93a4ad"); [n.beam((c, -deep + 0.01, F + hh), (c - 1.12 * math.cos(t), -deep + 0.01, F + hh + min(1.12 * math.sin(t), 0.52)), 0.05, 0.05, wood, up=(0, 1, 0)) for t in (0.45, 0.85, 1.2, 1.57, 1.94, 2.29, 2.69)]; n.box((c - 1.2, -deep, F + hh - 0.06), (c + 1.2, -deep + 0.07, F + hh + 0.07), wood)
+    for part in (clip(clip(full, 0, 1, F + hh), 1, 0, c - w), clip(clip(full, 0, 1, F + hh), -1, 0, -(c + w))): n.upright(part, -deep, "stucco#eee5d0@0.3")
+    fan = clip(full, 0, -1, -(F + hh)); n.upright(fan, -deep - 0.02, P.PANE); [n.beam((c, -deep + 0.01, F + hh), (c - 1.12 * math.cos(t), -deep + 0.01, F + hh + min(1.12 * math.sin(t), 0.52)), 0.05, 0.05, wood, up=(0, 1, 0)) for t in (0.45, 0.85, 1.2, 1.57, 1.94, 2.29, 2.69)]; n.box((c - 1.2, -deep, F + hh - 0.06), (c + 1.2, -deep + 0.07, F + hh + 0.07), wood)
     r = f.mesh(q, True); H = 7.28
     for u, v, a, z in ((c - 2.0, c - w, F, H), (c + w, c + 2.0, F, H), (c - w, c + w, F + hh, H)): r.upright([(u, a), (v, a), (v, z), (u, z)], -deep - 0.2, g["WALL"], -1)
     for s in (-1, 1): r.box((c + s * w - 0.06, -deep - 0.24, F), (c + s * w + 0.06, -deep - 0.19, F + hh + 0.1), wood, "z-")
@@ -69,7 +79,7 @@ def front_arch(g):
                 for yy, o in ((y, 1), (y - 0.07, -1)):
                     if i < 2: n0, n1 = (yy + 0.004 * o, yy + 0.02 * o); k.upright([(u0, F + z0), (u1, F + z0), (u1, F + z1), (u0, F + z1)], n0, "paint#7d1513@0.2", o); k.upright([(u0 + 0.05, F + z0 + 0.06), (u1 - 0.05, F + z0 + 0.06), (u1 - 0.05, F + z1 - 0.06), (u0 + 0.05, F + z1 - 0.06)], n1, RED, o)
                     else:
-                        for j in range(2): zz = F + z0 + (z1 - z0) * j / 2; k.upright([(u0 + 0.03, zz + 0.04), (u1 - 0.03, zz + 0.04), (u1 - 0.03, zz + 0.38), (u0 + 0.03, zz + 0.38)], yy + 0.004 * o, "glass#c9a56a", o)
+                        for j in range(2): zz = F + z0 + (z1 - z0) * j / 2; k.upright([(u0 + 0.03, zz + 0.04), (u1 - 0.03, zz + 0.04), (u1 - 0.03, zz + 0.38), (u0 + 0.03, zz + 0.38)], yy + 0.004 * o, "glass#c9a56a!1", o)
         k.box((c + s * 0.07 - 0.02, y, F + 0.95), (c + s * 0.07 + 0.02, y + 0.07, F + 1.3), "paint#b08a3c@0.2"); [k.box((min(c + s * 0.5, e if s > 0 else a), y, F + z), (max(c + s * 0.5, e if s > 0 else a), y + 0.015, F + z + 0.05), P.IRON) for z in (0.75, 1.42)]
     for s in (-1, 1): x0 = MID + s * (HALF + 0.12); z = 7.28; kit.panel(f"porch.side{s}", "wall", "block", (x0, YF - 0.95, (F + z) / 2), math.pi / 2, 0, (0.98, z - F, 0.2), 2)
 
@@ -161,7 +171,7 @@ def build(g):
     for x, y in ((-1.8, -5.5), (4.2, -9.5), (4.2, -14.5), (-1.6, -16.5)): m = top("fan", x, y, Z, 1.0, 1.0, 1.15); m.box((-0.5, -0.5, 0), (0.5, 0.5, 0.45), dull, "z-"); m.lathe([(0.3, 0.45), (0.3, 0.7), (0.56, 0.78), (0.52, 1.0), (0.25, 1.15), (0.0, 1.16)], (0, 0, 0), silver, 14)
     for x, y in ((-0.6, -21), (3.6, -20.4)):
         m = top("cooler", x, y, Z, 2.4, 1.7, 1.5); m.box((-1.2, -0.85, 0.12), (1.2, 0.85, 1.5), "paint#b7b5aa@0.4", "z-"); [m.box((-1.1, o * 0.85 - 0.012, 0.3 + i * 0.15), (1.1, o * 0.85 + 0.012, 0.38 + i * 0.15), "paint#5c5f5c@0.3", "x- x+") for o in (-1, 1) for i in range(7)]; [m.lathe([(0.46, 1.5), (0.46, 1.6), (0.4, 1.6), (0.4, 1.52), (0.0, 1.52)], (u, 0, 0), "paint#3a3d3c@0.3", 14) for u in (-0.58, 0.58)]
-    for i in range(6): m = crew.thing("skylight", 17.1, 2.2 - i * 4.6, 6.6, 1.5, 1.9, 0.42, 3, kind="parapet", build="glass", inside=False); m.box((-0.75, -0.95, 0), (0.75, 0.95, 0.2), "paint#cfcdc4@0.3", "z-"); [m.face(q, "glass#a9bcc0", n) for q, n in (([(-0.68, -0.88, 0.2), (0.0, -0.88, 0.42), (0.0, 0.88, 0.42), (-0.68, 0.88, 0.2)], (-1, 0, 2)), ([(0.68, -0.88, 0.2), (0.0, -0.88, 0.42), (0.0, 0.88, 0.42), (0.68, 0.88, 0.2)], (1, 0, 2)))]; [m.face([(-0.68, v, 0.2), (0.68, v, 0.2), (0, v, 0.42)], "paint#cfcdc4@0.3", (0, v, 0)) for v in (-0.88, 0.88)]
+    for i in range(6): m = crew.thing("skylight", 17.1, 2.2 - i * 4.6, 6.6, 1.5, 1.9, 0.42, 3, kind="parapet", build="glass", inside=False); m.box((-0.75, -0.95, 0), (0.75, 0.95, 0.2), "paint#cfcdc4@0.3", "z-"); [m.face(q, P.SHEEN, n) for q, n in (([(-0.68, -0.88, 0.2), (0.0, -0.88, 0.42), (0.0, 0.88, 0.42), (-0.68, 0.88, 0.2)], (-1, 0, 2)), ([(0.68, -0.88, 0.2), (0.0, -0.88, 0.42), (0.0, 0.88, 0.42), (0.68, 0.88, 0.2)], (1, 0, 2)))]; [m.face([(-0.68, v, 0.2), (0.68, v, 0.2), (0, v, 0.42)], "paint#cfcdc4@0.3", (0, v, 0)) for v in (-0.88, 0.88)]
     # The chimney of the hall's fireplace stands outside its east wall.
     for name, z0, z1, wd, st in (("chim.0", -2.4, F, 2.2, 0), ("chim.1", F, 7.0, 2.0, 2), ("chim.2", 7.0, 11.0, 1.4, 3)):
         x1 = XE + (0.95 if st < 3 else 0.85); x0 = XE if st < 3 else XE - 0.05; p = kit.panel(name, "wall", "limestone", ((x0 + x1) / 2, 13.5, (z0 + z1) / 2), math.pi / 2, 0, (wd, z1 - z0, x1 - x0), st, supports={0: None, 2: "chim.0", 3: "chim.1"}[st]); m = P.Held(p); m.box((x0, 13.5 - wd / 2, z0), (x1, 13.5 + wd / 2, z1), STONE, "z-" + (" x-" if st < 3 else ""))
@@ -173,7 +183,7 @@ def grounds(g):
     s, kit, land, crew = g["s"], g["kit"], g["land"], g["CREW"]
     # The lawn in front: benches, black lanterns with red banners, the sign on two posts, beds along the wall.
     for x, y, t in ((-1.6, 28.6, 0.12), (9.6, 28.4, -0.12), (-9.5, 24.0, 0.0), (13.6, 26.2, 0.0)): concrete_bench(g, x, y, t)
-    for x, y, t in ((-0.6, 31.2, 0), (8.6, 31.0, 0), (-12.4, 27.4, 0.1), (17.0, 27.0, -0.1)): s.lamp(x, y, land(x, y), 1, 2 if abs(x - 4) < 6 else 0, turn=t, circuit="walk")
+    for x, y, t in ((-0.6, 31.2, 0), (8.6, 31.0, 0), (-12.4, 27.4, 0.1), (17.0, 27.0, -0.1)): s.lamp(x, y, land(x, y), 1, 2 if x == 8.6 else 0, turn=t, circuit="walk")
     x, y = -7.2, 29.4; z = land(x, y)
     def sign(m, w, d, h):
         b = -h / 2
@@ -181,7 +191,7 @@ def grounds(g):
         m.box((-w / 2 + 0.16, -0.04, b + 0.72), (w / 2 - 0.16, 0.04, h / 2 - 0.08), "paint#501214@0.15")
         for o in (1, -1): r = (-o, 0, 0); m.text("COMMONS HALL", (0, 0.041 * o, h / 2 - 0.42), 0.21, "paint#e9e2d0@0.1", 0.004, right=r, fit=w - 0.4, font="serif"); m.box((-w / 2 + 0.3, 0.041 * o, h / 2 - 0.53), (w / 2 - 0.3, 0.046 * o, h / 2 - 0.515), "paint#c9a45a@0.1"); m.text("DINING   KITCHEN   MEETING ROOMS", (0, 0.041 * o, h / 2 - 0.68), 0.075, "paint#e9e2d0@0.1", 0.003, right=r, fit=w - 0.4); m.text(NAMES_(g), (0, 0.041 * o, h / 2 - 0.84), 0.06, "paint#c9a45a@0.1", 0.003, right=r, fit=w - 0.4)
     s.block(x - 1.15, y - 0.08, x + 1.15, y + 0.08, z, z + 1.75, CONC, turn=0.06, build="woodDoor", draw=sign)
-    for i, (x0, x1, y0) in enumerate(((-12.9, -9.9, 21.1), (-9.4, -6.0, 21.1), (10.4, 13.6, 21.1), (14.2, 18.2, 21.1), (-1.6, 0.2, 25.65), (7.6, 9.4, 25.65))): z = land((x0 + x1) / 2, y0 + 0.5); s.planter(x0, y0, x1, y0 + 0.95, z, 0.42, "ashlar#c4b594@0.5", "stucco#cdbf9f@0.45", seed=i + 2)
+    for i, (x0, x1, y0) in enumerate(((-12.9, -9.9, 21.1), (-9.4, -6.0, 21.1), (10.4, 13.6, 21.1), (14.2, 18.2, 21.1), (-1.6, 0.2, 25.65), (7.6, 9.4, 25.65))): z = land((x0 + x1) / 2, y0 + 0.5); s.planter(x0, y0, x1, y0 + 0.95, z, 0.42, "concrete#c4b594@0.5", "stucco#cdbf9f@0.45", seed=i + 2)
     # The yard behind: bins, pallets, gas bottles, a grease tank, all pushed out of the trucks' way.
     for i, (x, y, t, col) in enumerate(((11.6, -27.4, 0.05, "paint#37503f@0.5"), (13.9, -27.2, -0.04, "paint#37503f@0.5"), (16.3, -27.9, 0.1, "paint#4a5a6a@0.5"))):
         z = land(x, y)

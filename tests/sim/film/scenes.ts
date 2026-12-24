@@ -26,16 +26,23 @@ export const host: typeof groups = [
   { units: [...many('cavalry', 3), ...many('dog', 3), ...many('levy', 12), 'bearer', ...many('spearman', 6)] },
   { units: [...many('levy', 14), 'sergeant', ...many('penitent', 3)] },
 ];
+/** Two hundred and sixty who only want to get away, straight through the player, and a hundred who press after them. */
+export const flood: typeof groups = [];
+const running = (at: Vec3): Action[] => [
+  { spawn: { unit: 'levy', count: 200, at: [at[0] + 34, at[1] + 1, at[2] - 6], fixed: true, pose: 'talk', group: 'runners', yaw: Math.PI / 2 } },
+  { spawn: { unit: 'spearman', count: 60, at: [at[0] + 44, at[1] + 1, at[2] - 6], fixed: true, pose: 'talk', group: 'runners', yaw: Math.PI / 2 } },
+];
 export function scene(place: keyof typeof places, spots: Vec3[][], men = groups): Mission {
   const { mission, start, yaw, hour, contingent, day } = places[place];
   return {
-    id: mission, day, start, yaw, contingent,
+    id: mission, day, start, yaw: men === flood ? -1.35 : yaw, contingent,
     weapons: ['carbine', 'pumpShotgun', 'knife'],
     areas: { lot: { center: start, radius: 60 } },
     setup: [{ weather: 'clear', hour }],
     objectives: [{
       id: 'fight', kind: 'survive', seconds: 100000,
-      start: men.flatMap((g, i) => g.units.map((unit, j): Action => ({ spawn: { unit, at: spots[i][j], fixed: true, pose: g.pose, group: 'g' + i, yaw: i } }))),
+      triggers: men === flood ? [{ after: 2, actions: [{ herd: 'runners', way: [[start[0] + 6, start[1], start[2] - 5], [start[0] - 30, start[1], start[2] - 6], [start[0] - 62, start[1], start[2] - 8]], width: 9 }] }] : [],
+      start: men === flood ? running(start) : men.flatMap((g, i) => g.units.map((unit, j): Action => ({ spawn: { unit, at: spots[i][j], fixed: true, pose: g.pose, group: 'g' + i, yaw: i } }))),
       // He can be hurt, and shows it, but he lives to the end of the film.
       update(ctx) { for (const p of ctx.players) { if (p.health > 0) p.health = Math.max(p.health, 50); p.reserve = 120; } },
     }],

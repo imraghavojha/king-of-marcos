@@ -6,7 +6,7 @@ Known: outline, height (5.3 m, middle 9.3 m), ground on all sides (survey); the 
 
 Guessed: the names and colours of the six counters, all rooms, the loft in the raised middle, the floor at yard level (the hill falls about 5 m from the end block to the yard, so the dock lies one floor lower), the fire stair, where the screen has gaps.
 
-`hero.json` has four cuts: yard floor, far end of the hall, terrace, upper deck. The main floor lies 1.2 m above the origin, so the terrace hangs over the stream bed at one end and is cut into the hill at the other.
+`hero.json` has four cuts: yard floor, far end of the hall, terrace, upper deck. `P.dig` in `landmark-commons/pieces.py` adds the grid corners beside them and writes all of them; `P.beds` covers the hollow outside the walls with planting (see the notes of Education). The main floor lies 1.2 m above the origin, so the terrace hangs over the stream bed at one end and is cut into the hill at the other.
 
 ## Inside
 
@@ -22,4 +22,4 @@ Circuits: terrace, outside, walk, yard, court, hall, loft, end, kitchen, office,
 
 ## Rules worth keeping
 
-Ceiling and yard ceiling name the two nearest columns of their row as supports, so one column may go and a row may not. The back doors of the six counters stay free of machines. Check: `walk.sh landmark-jones -20,3,0.3 --ways`.
+Ceiling and yard ceiling name the two nearest columns of their row as supports, so one column may go and a row may not. The back doors of the six counters stay free of machines. Check: `walk.sh landmark-jones -20,3,0.3 --ways`. The old oak in the gap between two decks is meant to stay, so `P.clear` takes no margin round a raised deck.

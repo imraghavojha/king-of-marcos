@@ -190,6 +190,10 @@ export function dressUp(data: MotionData, look: Look): Outfit {
   const brown = ((look.skin >> 16) & 255) <= 0xb6 || (dress[44] & 0x300) !== 0;
   if (brown) dress[44] = (dress[44] & ~0xff) | Math.floor((dress[44] & 255) * 0.54);
 
+  // The top byte is polish. Whoever owns a harness, or his page, rubs it with sand and oil. A borrowed helmet stays black.
+  const polish = look.body === 'plate' || look.arms === 'plate' ? 0.62 + ((look.wear * 91.7) % 1) * 0.38 - look.dirt * 0.25 : 0.05 + ((look.wear * 91.7) % 1) * 0.3;
+  dress[44] = (dress[44] | (byte(look.boss ? 0.9 : polish) << 24)) >>> 0;
+
   const count = (cards: boolean) =>
     [0, 1, 2, 3].map((l) => parts.reduce((n, p, i) => n + (((flags[i] & PartFlag.cards) !== 0) === cards ? p.lods[l][1] : 0), 0));
   const stance =

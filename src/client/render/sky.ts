@@ -327,7 +327,7 @@ export const skyIrradiance = Fn(([n]: Node[]) => {
     .add(c[8].mul(n.x.mul(n.x).sub(n.y.mul(n.y))).mul(0.429043));
   // In shade the sky is the only light there is. A little more difference between its bright and dark side keeps shapes readable.
   const even = c[0].mul(0.886227);
-  return mix(even, sum, 1.3).max(even.mul(0.12)).add(environment.flash.rgb.mul(environment.flash.w).mul(n.y.mul(0.4).add(0.6)));
+  return mix(even, sum, 1.55).max(even.mul(0.1)).add(environment.flash.rgb.mul(environment.flash.w).mul(n.y.mul(0.4).add(0.6)));
 }, { n: 'vec3', return: 'vec3' });
 
 /** The channel of a lightning stroke below the clouds: a line that jumps from side to side at three sizes, with one branch. */
@@ -388,6 +388,11 @@ export class Sky {
       const flash = environment.flash.rgb.mul(environment.flash.w).mul(c.a.oneMinus()).mul(dir.dot(environment.bolt.xyz).sub(1).mul(7).exp().mul(2.4).add(0.3)).mul(0.4);
       return behind.mul(c.a).add(c.rgb.div(STORE)).add(flash);
     };
+    // Around a low sun the air itself is dazzling: a core as wide as a hand at arm's length, and a wide warm glow.
+    const aureole = (cosine: Node): Node => {
+      const off = cosine.oneMinus().max(0).toConst();
+      return environment.sunColor.mul(off.mul(-900).exp().mul(3.4).add(off.mul(-90).exp().mul(1.7).add(off.mul(-16).exp().mul(0.42)))).mul(environment.drama);
+    };
     this.background = (dir) => {
       const sun = environment.solarDirection.dot(dir).toConst();
       const disc = environment.solarColor.mul(smoothstep(0.999986, 0.9999905, sun)).mul(14_000);
@@ -395,7 +400,7 @@ export class Sky {
       const a = pixelNoise().mul(6.2831853), r = pixelNoise().mul(7.13).fract().sqrt().mul(1.5 / size);
       // The disc is so bright that even a hundredth of it would show through a solid deck.
       const veil = smoothstep(0.15, 0.6, cloudAt(dir).a);
-      const seen = withClouds(dir, clearSky(dir).add(disc.mul(veil)).add(space.mul(veil)), vec2(a.cos(), a.sin()).mul(r)).toVar();
+      const seen = withClouds(dir, clearSky(dir).add(disc.mul(veil)).add(aureole(sun).mul(veil.mul(0.7).add(0.3))).add(space.mul(veil)), vec2(a.cos(), a.sin()).mul(r)).toVar();
       If(environment.flash.w.greaterThan(1e-3), () => { seen.addAssign(boltAt(dir)); });
       return seen;
     };
@@ -463,7 +468,7 @@ export class Sky {
     haze.value = weather.haze;
     // Sunset colours belong on the clouds. At noon the same maths only makes them dirty.
     cloud.color.value = THREE.MathUtils.lerp(0.68, 0.42, THREE.MathUtils.smoothstep(Math.abs(solar[1] - 0.05), 0.08, 0.32));
-    cloud.dawn.value = THREE.MathUtils.smoothstep(solar[1], -0.12, -0.05) * (1 - THREE.MathUtils.smoothstep(solar[1], 0.05, 0.12));
+    cloud.dawn.value = THREE.MathUtils.smoothstep(solar[1], -0.12, -0.05) * (1 - THREE.MathUtils.smoothstep(solar[1], 0.05, 0.12)) * (1 - 0.8 * Math.min(1, weather.rain * 2));
     twilight.value = THREE.MathUtils.smoothstep(solar[1], -0.3, -0.12) * (1 - THREE.MathUtils.smoothstep(solar[1], -0.02, 0.09));
     greyAir.value = Math.max(THREE.MathUtils.smoothstep(weather.cover, 0.55, 0.92) * 0.88, 0.24 * THREE.MathUtils.smoothstep(solar[1], 0.05, 0.35));
     // Clouds high up still see the sun after it has set for us.
@@ -472,7 +477,7 @@ export class Sky {
     cloud.light.value.set(...high).multiplyScalar(SUN_LUX * lift);
     // Light that has rattled around inside a thick grey layer has lost its colour.
     const plain = cloud.light.value.dot(GREY);
-    cloud.light.value.lerp(new THREE.Vector3(plain * 0.985, plain, plain * 1.03), Math.max(0, weather.cover - 0.5) * 1.8 * Math.min(1, lift * 4));
+    cloud.light.value.lerp(new THREE.Vector3(plain * 0.985, plain, plain * 1.03), Math.min(1, Math.max(0, weather.cover - 0.5) * 1.8 + weather.rain * 0.25) * Math.min(1, lift * 4));
     cloud.direction.value.copy(environment.solarDirection.value);
     if (lift <= 0) { cloud.light.value.copy(environment.moonColor.value); cloud.direction.value.copy(environment.moonDirection.value); }
     cloud.cover.value = weather.cover; cloud.density.value = weather.density; cloud.cirrus.value = weather.cirrus;
@@ -581,7 +586,7 @@ export class Sky {
 
   private settle(share: number): void {
     // Skylight is less blue than three colour channels make it, and eyes discount part of the rest. Without this, shade turns navy.
-    skyLight.forEach((node, i) => { const g = this.goal[i], even = g.dot(GREY); node.value.lerp(this.tint.set(even, even, even).lerp(g, 0.42).multiplyScalar(1 - KEY_SHARE * this.cloudy), share); });
+    skyLight.forEach((node, i) => { const g = this.goal[i], even = g.dot(GREY); node.value.lerp(this.tint.set(even, even, even).lerp(g, 0.7).multiplyScalar(1 - KEY_SHARE * this.cloudy), share); });
     const c = skyLight.map((node) => node.value as THREE.Vector3);
     const up = (axis: 'x' | 'y' | 'z'): number => Math.max(0, c[0][axis] * 0.886227 + c[1][axis] * 1.023328 - c[6][axis] * 0.247708 - c[8][axis] * 0.429043);
     this.skyColor.set(up('x'), up('y'), up('z'));

@@ -12,7 +12,7 @@ import { SceneLighting } from './lighting.ts';
 import { createNoises } from './noise.ts';
 import { Post } from './post.ts';
 import { Precipitation } from './precipitation.ts';
-import { QUALITY } from './quality.ts';
+import { PLAIN, QUALITY } from './quality.ts';
 import { Screen } from './screen.ts';
 import { Cover, Layer, Shadows } from './shadows.ts';
 import { Sky } from './sky.ts';
@@ -20,7 +20,7 @@ import { Columns } from './smoke.ts';
 import { useCover } from './surface.ts';
 import { tsl, type Node } from './tsl.ts';
 import { environment, frame, skyLight } from './uniforms.ts';
-import { Parade } from './warm.ts';
+import { Forge, Parade } from './warm.ts';
 import { WEATHER, approach, weatherAt, type Weather } from './weather.ts';
 
 const { context, vec4, positionWorld, float } = tsl;
@@ -40,10 +40,10 @@ export function create(): ClientModule {
   let gpu: Gpu, sky: Sky, shadows: Shadows, cover: Cover, lamps: LampShadows, columns: Columns, marks: DecalPass, falling: Precipitation;
   let screen: Screen | null = null, post: Post | null = null;
   let ctx: ClientContext;
-  let parade: Parade, lantern: LocalLight | null = null, quiet = 0;
+  let parade: Parade, lantern: LocalLight | null = null, quiet = 0, forging = false; const forge = new Forge();
   let scale = 1, slow = 0, quick = 0, sinceUp = 100, patience = 1, time = 0, index = 0, step = 1 / 60;
   const now: Weather = { ...WEATHER.clear }, air: Weather = { ...WEATHER.clear };
-  let weather: WeatherId = 'clear', hour = 8, met = false, refill = false, flash = 0, nextFlash = 4, dazzled = 0;
+  let weather: WeatherId = 'clear', room = 0, hour = 8, met = false, refill = false, flash = 0, nextFlash = 4, dazzled = 0;
   /** The hour that is shown. In mist it glides to where a mission sets it. */
   let clock = 8, bound = 8, pace = 0;
   /** Height of the ground where the mission starts. Mist lies a little above it. */
@@ -91,6 +91,7 @@ export function create(): ClientModule {
     environment.flash.value.set(0.8, 0.88, 1, beat * Math.min(2600, 12 * 2 ** sight) * now.lightning);
     // Moisture and dust gather when the sun is low, and low sun is what makes them glow. This is most of what a war film looks like.
     const golden = 1 - THREE.MathUtils.smoothstep(Math.abs(sunDirection(e.day, clock)[1] - 0.06), 0.05, 0.3), drama = golden * now.sun;
+    environment.drama.value = drama;
     Object.assign(air, now).haze = now.haze * (1 + 1.7 * drama);
     sky.update(e.day, clock, air, e.wind, dt);
     if (render.snap) { sky.forget(); sky.update(e.day, clock, air, e.wind, 0); }
@@ -130,15 +131,23 @@ export function create(): ClientModule {
     const depth = sight * Math.LOG10E * Math.LN2, dark = THREE.MathUtils.clamp((depth + 0.8) / 2.6, 0, 1);
     // A low sun is worth seeing against dark ground. Evening everything out would lose it.
     // The dark of the hour belongs to the street. In a room with a lamp on, the lamp decides.
-    const stops = now.blue > 0 ? now.stops * (1 - 0.5 * now.blue * THREE.MathUtils.smoothstep(environment.indoor.value, 0.75, 1)) : now.stops;
+    // A room, not merely a roof overhead: there the lamps decide how things look, however early it is outside.
+    const under = seen ? THREE.MathUtils.smoothstep(environment.indoor.value, 0.55, 0.95) * THREE.MathUtils.smoothstep(seen.inside, 0.5, 0.8) : room;
+    room += (under - room) * (render.snap || (seen && seen.id < 4) ? 1 : 1 - Math.exp(-dt * 2));
+    const stops = now.blue > 0 ? now.stops * (1 - 0.85 * now.blue * room) : now.stops;
     frame.exposure.value = tone(depth) * 2 ** (stops * 0.6 - 0.3 * drama) / 2 ** sight;
     // The eye calls the main light white. It does so fully under cloud and only in part at sunset, or sunsets would vanish.
     const main = balance.copy(environment.sunColor.value).multiplyScalar(up).add(sky.skyColor), bright = Math.max(main.x * 0.2126 + main.y * 0.7152 + main.z * 0.0722, 1e-9);
-    const trust = THREE.MathUtils.lerp(0.42 - 0.22 * golden, 0.88, 1 - now.sun);
+    // A low sun lights only what faces it. Judged by the shade, which is most of the picture, the air would not look yellow.
+    const trust = THREE.MathUtils.lerp(0.42 + 0.33 * golden, 0.88, 1 - now.sun);
     balance.set(...(['x', 'y', 'z'] as const).map((k) => THREE.MathUtils.clamp(bright / Math.max(main[k], 1e-9), 0.45, 2.2) ** trust) as [number, number, number]);
+    // Half corrected yellow turns olive. A little less green makes it the peach of a real sunrise.
+    balance.y *= 1 - 0.045 * drama;
     if (dark < 0.35) balance.lerp(NIGHT, 1 - dark / 0.35);
-    if (now.blue > 0) balance.lerp(BLUE, now.blue);
-    post?.setGrade(render.grade, now.saturation, 1 + 0.24 * drama - 0.05 * (1 - now.sun) - 0.1 * (1 - dark), balance);
+    if (now.blue > 0) balance.lerp(BLUE, now.blue * (1 - room));
+    post?.setGrade(render.grade, now.saturation, 1 + 0.24 * drama - 0.05 * (1 - now.sun) - 0.1 * (1 - dark), balance, drama);
+    // By day the light beside the lens would only flatten faces. In the dark it keeps people readable.
+    environment.fill.value = render.fill ?? THREE.MathUtils.lerp(0.65, 0.34, dark * (1 - 0.6 * environment.indoor.value));
   };
 
   const build = (width: number, height: number): void => {
@@ -257,7 +266,9 @@ export function create(): ClientModule {
     if (render.expected.length) for (const thing of render.expected.splice(0)) parade.scan(thing);
     const parading = parade.enter();
     // The title card says when it opens. Tests have none, so there it ends after four quiet seconds.
-    if (parade.active && (render.playing || (parading ? (quiet = 0) : ++quiet) > 240)) parade.active = false;
+    if (parade.active && (render.playing || (parading || forge.pending ? (quiet = 0) : ++quiet) > 240)) { parade.active = false; forge.end(); }
+    // The last program is there: what was drawn without it, and may be kept, is drawn again.
+    if (forge.pending) forging = true; else if (forging) { forging = false; shadows.changed(); cover.changed(); render.snap = true; p.reset(); }
     // Nothing kept may show them, and every pass has to run, also those this moment has no use for.
     // The lantern is there for its shadow map only. It is strong, to be picked, and black, so that no picture taken meanwhile shows it.
     if (parading) { shadows.changed(); cover.changed(); shadows.always = true; if (parade.active) lantern ??= render.lights.add({ position: [0, 0, 0], color: 0x000000, candela: 1e7, radius: 6, shadow: true }); }
@@ -358,6 +369,7 @@ export function create(): ClientModule {
       renderer.shadowMap.enabled = false;
       gpu = new Gpu(renderer);
       const quality = QUALITY[ctx.tier];
+      for (const name of params.get('plain')?.split(',') ?? []) PLAIN.add(name);
       render.lights.most = quality.maxLights; render.decals.capacity = quality.decals;
       mark('start');
       const shapes = await createNoises(gpu);
@@ -399,16 +411,18 @@ export function create(): ClientModule {
       await sky.draw(true);
       mark('sky twice');
       parade = new Parade(scene);
+      // Only where a title card hides the picture until everything is there. Tests look at once.
+      if (!params.has('play') && !params.has('only')) forge.start(renderer);
       ctx.draw = draw;
       /** For tests: change the time or weather and wait until the sky has caught up. */
       const jump = async (change: Partial<ClientContext['environment']>): Promise<void> => {
         forced = { ...forced, ...change };
         render.snap = true; follow(0); await sky.draw(true); follow(0); await sky.draw(true); post?.reset();
       };
-      Object.assign(window, { __render: { jump, gpu, render, frame, environment, quality, parade, get scale() { return scale; }, set scale(v: number) { scale = v; }, get screen() { return screen; }, get post() { return post; }, get sight() { return sight; }, sky, now } });
+      Object.assign(window, { __render: { jump, gpu, render, frame, environment, quality, parade, forge, get scale() { return scale; }, set scale(v: number) { scale = v; }, get screen() { return screen; }, get post() { return post; }, get sight() { return sight; }, sky, now } });
       if (params.has('stage')) await (await import('./stage.ts')).build(ctx, params.get('stage')!);
     },
-    get settled() { return !!parade && !parade.waiting && quiet > 8 && gpu.backlog < 3; },
+    get settled() { return !!parade && !parade.waiting && !forge.pending && quiet > 8 && gpu.lag < 300; },
     update(dt) { step = dt || 1 / 60; time += dt; frame.timePrevious.value = frame.time.value; frame.time.value = time; },
     resize(width, height) { build(width, height); },
     reset() {

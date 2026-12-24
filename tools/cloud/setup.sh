@@ -29,7 +29,7 @@ python() { python3 -c 'import numpy, PIL, scipy, shapely' 2> /dev/null || python
 
 # owner/name from the remote, whatever stands in front of it: cloud machines reach GitHub through a proxy.
 repo=${KOM_REPOSITORY:-$(git remote get-url origin | sed -E 's#\.git/?$##; s#/$##; s#^.*[:/]([^/:]+/[^/]+)$#\1#')}
-field() { node -p 'const f = require("./tools/cloud/inputs.json"); const x = f.files[process.argv[1]]; process.argv[2] === "release" ? f.release : x[process.argv[2]]' "$1" "$2"; }
+field() { node -p 'const f = require("./tools/cloud/inputs.json"); const x = f.files[process.argv[1]]; process.argv[2] === "release" ? x.release ?? f.release : x[process.argv[2]]' "$1" "$2"; }
 have() { [ "$(cat ".cloud-$1" 2> /dev/null)" = "$(field "$1" sha256)" ]; }
 fetch() {
   local key=$1 name sum id file n

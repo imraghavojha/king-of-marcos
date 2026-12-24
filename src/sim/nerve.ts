@@ -205,7 +205,7 @@ export function shelter(g: Game, i: number, ticks: number) {
     searches++;
     let tries = 0;
     for (const j of w.nearby(x, z)) {
-      if (!w.hp[j] || tries > 10) continue;
+      if (!(w.hp[j] > 0) || tries > 10) continue;
       const c = w.boxes[j].panel.center,
         u = c[0] + nx * 0.95,
         v = c[2] + nz * 0.95,

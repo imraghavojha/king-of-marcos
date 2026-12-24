@@ -32,6 +32,314 @@
    "candela": 1700,
    "radius": 14,
    "circuit": "walk"
+  },
+  {
+   "position": [
+    -122.79,
+    -0.07,
+    -20.62
+   ],
+   "color": "#ffe2bd",
+   "candela": 1100,
+   "radius": 9,
+   "circuit": "centennial"
+  },
+  {
+   "position": [
+    -113.31,
+    -0.07,
+    -16.45
+   ],
+   "color": "#ffe2bd",
+   "candela": 1100,
+   "radius": 9,
+   "circuit": "centennial"
+  },
+  {
+   "position": [
+    -118.1,
+    -0.07,
+    -14.45
+   ],
+   "color": "#ffe2bd",
+   "candela": 1100,
+   "radius": 9,
+   "circuit": "centennial"
+  },
+  {
+   "position": [
+    -120.49,
+    -2.27,
+    -31.38
+   ],
+   "color": "#ff9a4a",
+   "candela": 500,
+   "radius": 5,
+   "circuit": "centennial"
+  },
+  {
+   "position": [
+    -124.28,
+    -0.37,
+    -24.87
+   ],
+   "color": "#ffe2bd",
+   "candela": 900,
+   "radius": 8,
+   "circuit": "centennial"
+  },
+  {
+   "position": [
+    -121.19,
+    -0.37,
+    -30.09
+   ],
+   "color": "#ffe2bd",
+   "candela": 900,
+   "radius": 8,
+   "circuit": "centennial"
+  },
+  {
+   "position": [
+    -115.24,
+    -0.27,
+    -25.18
+   ],
+   "color": "#ffe2bd",
+   "candela": 900,
+   "radius": 7,
+   "circuit": "centennial"
+  },
+  {
+   "position": [
+    -116.03,
+    -0.27,
+    -31.53
+   ],
+   "color": "#ffe2bd",
+   "candela": 900,
+   "radius": 7,
+   "circuit": "centennial"
+  },
+  {
+   "position": [
+    -103.23,
+    -0.37,
+    -19.3
+   ],
+   "color": "#ffe2bd",
+   "candela": 1700,
+   "radius": 7,
+   "circuit": "centennial"
+  },
+  {
+   "position": [
+    -108.42,
+    -0.17,
+    -19.17
+   ],
+   "color": "#ffe2bd",
+   "candela": 1300,
+   "radius": 9,
+   "circuit": "centennial"
+  },
+  {
+   "position": [
+    -98.17,
+    -0.17,
+    -20.43
+   ],
+   "color": "#ffe2bd",
+   "candela": 1300,
+   "radius": 9,
+   "circuit": "centennial"
+  },
+  {
+   "position": [
+    -109.89,
+    -0.77,
+    -31.18
+   ],
+   "color": "#ffe2bd",
+   "candela": 600,
+   "radius": 6,
+   "circuit": "centennial"
+  },
+  {
+   "position": [
+    -104.78,
+    -0.77,
+    -31.81
+   ],
+   "color": "#ffe2bd",
+   "candela": 700,
+   "radius": 6,
+   "circuit": "centennial"
+  },
+  {
+   "position": [
+    -99.23,
+    -0.87,
+    -34.63
+   ],
+   "color": "#ff8ac0",
+   "candela": 250,
+   "radius": 4,
+   "circuit": "centennial"
+  },
+  {
+   "position": [
+    -99.67,
+    -0.77,
+    -32.44
+   ],
+   "color": "#ffe2bd",
+   "candela": 500,
+   "radius": 6,
+   "circuit": "centennial"
+  },
+  {
+   "position": [
+    -103.86,
+    -0.17,
+    -26.38
+   ],
+   "color": "#ffe2bd",
+   "candela": 700,
+   "radius": 7,
+   "circuit": "centennial"
+  },
+  {
+   "position": [
+    -92.35,
+    0.33,
+    -18.84
+   ],
+   "color": "#ffe2bd",
+   "candela": 1300,
+   "radius": 8,
+   "circuit": "centennial"
+  },
+  {
+   "position": [
+    -92.91,
+    0.33,
+    -23.4
+   ],
+   "color": "#ffe2bd",
+   "candela": 1300,
+   "radius": 8,
+   "circuit": "centennial"
+  },
+  {
+   "position": [
+    -86.49,
+    0.33,
+    -19.56
+   ],
+   "color": "#ffe2bd",
+   "candela": 1300,
+   "radius": 8,
+   "circuit": "centennial"
+  },
+  {
+   "position": [
+    -87.05,
+    0.33,
+    -24.12
+   ],
+   "color": "#ffe2bd",
+   "candela": 1300,
+   "radius": 8,
+   "circuit": "centennial"
+  },
+  {
+   "position": [
+    -82.6,
+    0.33,
+    -22.36
+   ],
+   "color": "#ffe2bd",
+   "candela": 1300,
+   "radius": 8,
+   "circuit": "centennial"
+  },
+  {
+   "position": [
+    -77.86,
+    -0.82,
+    -22.34
+   ],
+   "color": "#ffe2bd",
+   "candela": 900,
+   "radius": 6,
+   "circuit": "centennial"
+  },
+  {
+   "position": [
+    -94.33,
+    0.33,
+    -27.56
+   ],
+   "color": "#ffe2bd",
+   "candela": 900,
+   "radius": 7,
+   "circuit": "centennial"
+  },
+  {
+   "position": [
+    -85.6,
+    0.33,
+    -28.64
+   ],
+   "color": "#ffe2bd",
+   "candela": 900,
+   "radius": 7,
+   "circuit": "centennial"
+  },
+  {
+   "position": [
+    -77.46,
+    0.33,
+    -29.64
+   ],
+   "color": "#ffe2bd",
+   "candela": 900,
+   "radius": 7,
+   "circuit": "centennial"
+  },
+  {
+   "position": [
+    -95.31,
+    -0.37,
+    -32.22
+   ],
+   "color": "#ffe2bd",
+   "candela": 1200,
+   "radius": 8,
+   "circuit": "centennial"
+  },
+  {
+   "position": [
+    -88.34,
+    0.33,
+    -33.08
+   ],
+   "color": "#ffe2bd",
+   "candela": 1500,
+   "radius": 9,
+   "circuit": "centennial"
+  },
+  {
+   "position": [
+    -81.12,
+    0.33,
+    -33.98
+   ],
+   "color": "#ffe2bd",
+   "candela": 1300,
+   "radius": 8,
+   "circuit": "centennial"
   }
  ]
 }

@@ -5,7 +5,7 @@ import type { SimEvent, TierName, Vec3 } from '../../../shared/types.ts';
 import type { ClientContext, ClientModule } from '../../core/context.ts';
 import { Layer, render } from '../../render/api.ts';
 import { heroId, placePanels, setPanels } from '../../../shared/city-load.ts';
-import { city, type CityHost, type Zone } from './api.ts';
+import { city, type CityHost, type Part, type Zone } from './api.ts';
 import { isBurnt, type Dress } from './occupation.ts';
 import type { PanelSpec } from './chunks.ts';
 import { Debris } from './debris.ts';
@@ -47,6 +47,8 @@ class Buildings implements ClientModule, CityHost {
   private readonly waiting = new Map<number, { done: (r: Reply | null) => void; worker: number }>();
   /** Panels of hidden sets, by building. */
   private readonly hidden = new Map<number, Set<number>>();
+  /** Panels that moving pieces have taken along, by building. */
+  private readonly lent = new Map<number, Set<number>>();
   private readonly army = new Map<number, Dress>();
   private asks = 0;
   private ctx!: ClientContext;
@@ -294,7 +296,7 @@ class Buildings implements ClientModule, CityHost {
   }
 
   /** Panels that must not be drawn: broken ones and those of hidden sets. */
-  private gone(id: number): number[] { return [...new Set([...(this.spots.get(id)?.broken ?? []), ...(this.hidden.get(id) ?? [])])]; }
+  private gone(id: number): number[] { return [...new Set([...(this.spots.get(id)?.broken ?? []), ...(this.hidden.get(id) ?? []), ...(this.lent.get(id) ?? [])])]; }
   /** Rebuilds a building's meshes soon: near at once, the middle level once things calm down. */
   private touch(id: number) { const spot = this.spots.get(id), t = this.tiles.get(this.index.buildings[id].tile); if (spot) spot.stale = true; if (t) t.stale ||= 0.001; const b = this.index.buildings[id]; this.changed.union(new THREE.Box3(new THREE.Vector3(...b.min), new THREE.Vector3(...b.max))); }
 
@@ -310,6 +312,40 @@ class Buildings implements ClientModule, CityHost {
     this.touch(id);
   }
   get moving() { return this.materials.moving; }
+  get glass() { return this.materials.glass; }
+  async part(id: number, panels: readonly number[]): Promise<Part | null> {
+    const b = this.index.buildings[id];
+    if (!b?.panels || !panels.length) return null;
+    const { tile } = b, lane = this.lane(tile), wanted = new Set(panels), others: number[] = [];
+    for (let p = 0; p < b.panels; p++) if (!wanted.has(p)) others.push(p);
+    const middle = [0, 1, 2].map((n) => (b.min[n] + b.max[n]) / 2) as Vec3, radius = Math.hypot(...b.max.map((v, n) => v - b.min[n]));
+    const data = () => this.ctx.assets.buffer(tilePath(tile));
+    const near = { kind: 'near', tile, id, around: [{ at: middle, radius }], broken: others, army: this.army.get(id) } satisfies Partial<Ask>;
+    const made = await this.build({ ...near, data: await data(), heroes: await this.heroFiles([id], lane, true) }, lane);
+    const list = await this.ask({ kind: 'panels', tile, id, panels: [...panels], data: await data() }, lane);
+    if (!made) return null;
+    const out: Part = { solid: [], glass: [], slots: [], specs: list && 'specs' in list ? list.specs : [] };
+    for (const [sent, into] of [[made.solid, out.solid], [made.inside, out.solid], [made.glass, out.glass]] as const) {
+      if (!sent?.index.length) continue;
+      for (const [v, text] of sent.signs) { const row = this.materials.signs.take(text); for (let i = 0; i < 4; i++) sent.info[(v + i) * 4 + 3] = row; }
+      for (let v = 0; v < sent.position.length; v++) sent.position[v] += made.origin[v % 3];
+      if (into === out.glass) { for (let v = 1; v < sent.slots.length; v += 2) sent.slots[v] = 3; out.slots.push(sent.slots); }
+      into.push(sent);
+    }
+    return out;
+  }
+  lend(id: number, panels: readonly number[], away: boolean) {
+    const lent = this.lent.get(id) ?? new Set<number>();
+    for (const p of panels) if (away) lent.add(p); else lent.delete(p);
+    this.lent.set(id, lent);
+    const spot = this.spots.get(id);
+    // Whoever stands outside now looks into the rooms behind.
+    const world = this.ctx.level?.world, base = world?.panelBase(id);
+    if (spot && !away && !spot.broken.size) spot.holes.length = 0;
+    if (spot && away && world && base !== undefined) for (const p of panels) { const c = world.boxes[base + p].panel.center; if (spot.holes.length < 8 && !spot.holes.some((h) => Math.hypot(h[0] - c[0], h[1] - c[1], h[2] - c[2]) < 6)) spot.holes.push([...c]); }
+    if (away) { if (spot) this.blank(spot, panels); this.blankFar(this.tiles.get(this.index.buildings[id].tile), id, panels); }
+    this.touch(id);
+  }
   rubble(specs: PanelSpec[], seed: number, push: Vec3) { this.debris.spawn(specs, seed, push, null); }
   light(building: string | number, share: number) { this.materials.states.set(typeof building === 'string' ? heroId(this.index, building) : building, 2, share); }
   zones(zones: readonly Zone[]) {

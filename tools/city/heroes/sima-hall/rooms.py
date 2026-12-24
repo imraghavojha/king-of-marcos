@@ -233,17 +233,6 @@ def seventh():
     bulbs(7, [(6, -3.4), (26, -3.4)], "level7", 0.6, 4); bulbs(7, [(-18, -3.4), (-4.2, -3.4)], "level7", 0.6, 3)
 
 
-def roof():
-    """Curbs, two units still wrapped, rolls and insulation: things to run between under fire."""
-    k = 8
-    machine("rtu0", 8, 14.6, -8.0, 0.0, (4.6, 2.2, 1.9), "paint#c3c6c3@0.15"); wrapped("rtu1", 8, 14.4, 1.0, 0.0, (4.4, 2.1, 1.8)); wrapped("rtu2", 8, -11.4, -5.6, 1.57, (3.0, 1.8, 1.6)); stack("in8a", 22.6, 4.6, 0.2, "board", 1.4, k=8); stack("in8b", 6.8, 5.6, 0.0, "board", 1.1, k=8); stack("in8c", -8.0, 4.8, 0.1, "board", 1.3, k=8); stack("in8d", 23.8, -5.4, 1.5, "board", 1.0, k=8); stack("sk8", 6.0, -12.6, 0.0, "stone", 1.0, k=8); gangbox("g8", 8, -15.8, 3.8, 0.4); stack("pv8", 8.2, -21.6, 0.1, "stone", 1.1, k=8); stack("bl8", -14.8, -12.4, 0.0, "sacks", 1.0, k=8)
-    for i, (x, y, w, d) in enumerate(((21.2, -9.0, 1.4, 1.4), (0.0, -6.0, 2.6, 1.6), (-7.0, -10.8, 1.2, 1.2), (9.4, -4.4, 1.2, 1.2))): p, m = solid(f"curb{i}", (x, y), (w, d, 0.5), "metalSheet", k=8); m.box((-w / 2, -d / 2, 0), (w / 2, d / 2, 0.42), GALV, "z-"); m.box((-w / 2 - 0.04, -d / 2 - 0.04, 0.42), (w / 2 + 0.04, d / 2 + 0.04, 0.5), PLY)
-    m = floor(8, 11, 5)
-    for i in range(6): m.tube((9.6 + (i % 3) * 0.36 + 0.18 * (i // 3), 4.0, Z[8] + 0.17 + 0.3 * (i // 3)), (9.6 + (i % 3) * 0.36 + 0.18 * (i // 3), 5.1, Z[8] + 0.17 + 0.3 * (i // 3)), 0.165, "membrane#8f8b80@0.2", 9)
-    for x, y in ((3.0, -10.0), (12.0, -13.0), (25.0, 0.0), (-6.0, 1.0), (-17.0, -9.0)): m = floor(8, x, y); m.tube((x, y, Z[8]), (x, y, Z[8] + 0.55), 0.07, "paint#d8d6cc@0.15", 8); m.tube((x, y, Z[8]), (x, y, Z[8] + 0.08), 0.18, "membrane#8f8b80@0.2", 9, 0.1)
-    bucket(8, 10.4, 6.4, 3)
-
-
 def slot():
     """A lamp near both corners of every open floor in the slot: after dark, whoever moves there shows from the street."""
     for k in range(3, 8):
@@ -252,4 +241,4 @@ def slot():
 
 
 def everything():
-    slot(); plant(); first(); second(); third(); fourth(); fifth(); sixth(); seventh(); roof()
+    slot(); plant(); first(); second(); third(); fourth(); fifth(); sixth(); seventh()

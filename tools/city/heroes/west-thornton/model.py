@@ -4,7 +4,7 @@ import json
 
 import plan
 
-for name in ("shell", "porch", "garage", "rooms", "grounds", "camp", "far", "walks"):
+for name in ("shell", "porch", "garage", "rooms", "grounds", "camp", "between", "far", "walks"):
     if (plan.HERE / f"{name}.py").exists(): importlib.import_module(name).everything()
 (plan.HERE / "hero.json").write_text(json.dumps(plan.KIT.info, indent=1) + "\n")
 plan.KIT.write()

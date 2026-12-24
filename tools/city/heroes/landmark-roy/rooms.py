@@ -36,7 +36,7 @@ def prism(m): m.face([(-0.2, -0.12, 0.95), (0.2, -0.12, 0.95), (0, -0.12, 1.3)],
 
 for x, y, f in ((22.1, -26.6, engine), (20.6, -26.6, prism)): case(x, y, 1.0, 0.6, 1, f, math.pi)
 
-m, at, r = b.hung(17.2, -13.6, L[1] + 1.25, (0, -1), 2.2, 1.5, BRONZE, "paint#22262a@0.05")
+m, at, r = b.hung(17.2, -13.77, L[1] + 1.25, (0, -1), 2.2, 1.5, BRONZE, "paint#22262a@0.05")
 for i, w_ in enumerate(("1  HALL  LECTURE  MACHINES", "2  PRINTERS  CLEAN ROOM", "3  LASERS  LOW TEMPERATURE", "4  SEMINARS  READING ROOM", "-  FORGE  TESTING")): m.text(w_, at(-1.0, 1.22 - 0.26 * i, 0.032), 0.12, "paint#e8dfc6@0.1", 0.003, right=r, fit=2.1, centre=False)
 for (x, y) in ((18.0, -25.4), (25.6, -25.4), (18.0, -19.6), (25.6, -19.6)): kit.light((x, y, C1(3) - 0.5), "#ffeccb", 2600, 17, "hall"); mm = b.above(x, y, L[3]); mm.tube((x, y, C1(3) - 0.25), (x, y, C1(3)), 0.16, BRONZE, 12, caps=False); mm.face([(x + 0.15 * math.cos(i * Q / 2), y + 0.15 * math.sin(i * Q / 2), C1(3) - 0.24) for i in range(8)], "paint#fff1d6@0!0.7", (0, 0, -1))
 kit.light((*PEN, L[1] + 2.4), "#ffe2b0", 500, 7, "hall")

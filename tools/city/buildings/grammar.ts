@@ -5,6 +5,8 @@ import { layerOf } from '../../../src/client/world/buildings/mesh.ts';
 import { makePanel } from './builds.ts';
 import { area, clip, makePlan, pieces, rectArea, type Plan, type Point, type Rect } from './footprint.ts';
 import { signText } from './names.ts';
+import { dressBase } from './skirts.ts';
+import { displayOf, dressShop } from './shopfront.ts';
 import { addLot } from './lots.ts';
 import { apron, courtWalls, gallery } from './flats.ts';
 import { addPorch, flight, gable, type Ink, type Kit, type Wall } from './porch.ts';
@@ -467,8 +469,12 @@ export function generate(b: Source, id: number, site: Site): Generated {
   const residential = homes || ['garden', 'motel', 'midrise'].includes(family);
   let metered = false;
   for (const { wall: w, storey, ids, widths, holes } of wallIds) {
+    let along = 0;
     ids.forEach((panel, i) => {
-      const hole = holes[i], free = widths[i] / 2 - hole.w / 2, edge = -T / 2, out = w.side !== 'front';
+      const hole = holes[i], free = widths[i] / 2 - hole.w / 2, edge = -T / 2, out = w.side !== 'front', mid = along + widths[i] / 2;
+      along += widths[i];
+      /** The ground beside this wall, seen from the middle of the panel. On a slope that is not where the survey says the house stands. */
+      const soil = (x: number, off: number) => kit.earth(place(w, mid + x, 0, -off)) - floorY - tall / 2;
       if (w.party) return;
       if (style.shutters && ['sash', 'pair', 'slider'].includes(hole.style)) k.part('shutters', panel, [0, -tall / 2 + hole.sill + hole.h / 2, edge], [hole.w, hole.h, 0.36], 'door');
       if (style.accentOn === 'base' && storey === 0 && hole.sill === 0 && hole.w === 0) k.part('band', panel, [0, -tall / 2 + 0.9, edge], [widths[i], 0.08, 0.1], 'trim');
@@ -479,8 +485,8 @@ export function generate(b: Source, id: number, site: Site): Generated {
       if (storey === 0 && out && !metered && free > 0.5) { metered = true; k.part('meter', panel, [widths[i] / 2 - 0.3, -tall / 2 + 1.5, edge], [0.3, 0.5, 0.2], 'frame'); }
       if (storey === 0 && flats) {
         // One condenser for every flat, set down in rows on the side nobody rents for the view.
-        if (!court.has(w) && !blind(w) && i % 5 < 3 && hole.sill > 0.3) for (const s of [-0.55, 0.55]) k.part('condenser', panel, [s, b.groundY - floorY - tall / 2, edge - 0.6], [0.78, 0.85, 0.78], 'frame');
-      } else if (storey === 0 && residential && out && family !== 'trailer' && r() < (homes ? 0.16 : 0.3)) k.part('condenser', panel, [-widths[i] / 2 + 0.6, b.groundY - floorY - tall / 2, edge - 0.55], [0.78, 0.85, 0.78], 'frame');
+        if (!court.has(w) && !blind(w) && i % 5 < 3 && hole.sill > 0.3) for (const s of [-0.55, 0.55]) k.part('condenser', panel, [s, soil(s, 0.6), edge - 0.6], [0.78, 0.85, 0.78], 'frame');
+      } else if (storey === 0 && residential && out && family !== 'trailer' && r() < (homes ? 0.16 : 0.3)) k.part('condenser', panel, [-widths[i] / 2 + 0.6, soil(-widths[i] / 2 + 0.6, 0.55), edge - 0.55], [0.78, 0.85, 0.78], 'frame');
       if (['bungalow', 'trailer', 'motel', 'duplex'].includes(family) && ['sash', 'pair', 'slider', 'picture'].includes(hole.style) && out && r() < (family === 'motel' ? 0.5 : 0.14)) k.part('windowUnit', panel, [0, -tall / 2 + hole.sill + 0.22, edge], [0.62, 0.42, 0.4], 'frame');
       if (!homes && storey === 0 && out && r() < 0.18) k.part('lamp', panel, [0, tall / 2 - 0.5, edge], [0.28, 0.22, 2], 'frame');
       if (['downtown', 'strip'].includes(family) && storey === 0 && w.side === 'front' && ['storefront', 'glassDoor'].includes(hole.style) && hash(`${b.id}${i >> 1}`) % 5 < 3) k.part('awning', panel, [0, -tall / 2 + hole.sill + hole.h + 0.28, edge], [widths[i], 0.7, 1.3], 'accent');
@@ -530,6 +536,10 @@ export function generate(b: Source, id: number, site: Site): Generated {
     else if (family.startsWith('campus') || family === 'church') k.part('sign', mainRow.ids[Math.max(mid, 0)], [0, tall / 2 - 0.4, -T / 2], [clamp(text.length * 0.24, 1.5, main.length * 0.8), 0.36, 0.04], 'trim', text);
     if (['fastFood', 'fuel', 'motel'].includes(family) && toRoad > 14) k.part('poleSign', mainRow.ids[Math.max(mid, 0)], [0, b.groundY - floorY - tall / 2, -Math.min(toRoad * 0.45, 12)], [2.6, family === 'motel' ? 7 : 8.5, 1.5], 'accent', text);
   }
+  // A shop fills its window, and a house on a slope closes the space below it. Both draw from their own luck.
+  const display = displayOf(b, family, trade, random(seed ^ 0x1f83d9ab)());
+  if (display) dressShop(k, display, random(seed ^ 0x5be0cd19));
+  const bare = homes && family !== 'trailer' || family === 'garden' ? dressBase(k, ['brick', 'limestone', 'block', 'studBrick', 'studStone'].includes(style.build), (x, z) => site.ground(x, z), random(seed ^ 0x2b3e6c1f)) : 0;
   const garageAt = garage && !garage.party ? (() => { const at = place(garage, 2.6, 0, 0); return { u: at[0], v: at[2], du: (garage.b[0] - garage.a[0]) / garage.length, dv: (garage.b[1] - garage.a[1]) / garage.length }; })() : null;
 
   const edge = Math.min(...roofIds.map((i) => { const p = k.panels[i]; return p.center[1] - p.half[2] * Math.abs(Math.sin(p.pitch)) + p.half[1]; }), 9e3);
@@ -547,7 +557,7 @@ export function generate(b: Source, id: number, site: Site): Generated {
     add: (panel, skin) => { made.building.panels.push(panel); extra.push(row(skin), row(skin), 0, 0); return made.building.panels.length - 1; },
     part: (kind, panel, at, size, skin, words) => { let t = -1; if (words) { t = made.look.texts.indexOf(words); if (t < 0) t = made.look.texts.push(words) - 1; } made.look.parts.push([PARTS.indexOf(kind), panel, ...at, ...size, row(skin), t] as unknown as Part); },
     ink: (layer, color, dirt = 0.4) => { const at = layerOf(layer), found = made.look.skins.findIndex((s, i) => i >= SKINS.length && s[0] === at && s[1] === color); return found >= 0 ? found : made.look.skins.push([at, color, dirt]) - 1; },
-  }, { plan, family, profile: site.profile, site, id, storeys, floorY, street, plot, doors: { front: doorAt(mainRow, doorBay), back: null }, porchDeep, trade, garage: garageAt, use: b.use, first: site.estate?.id === b.id, stands: over(made.building.panels), eave: storeys === 1 ? edge : 9e3, over: pitched ? style.overhang : 0.1, text }, lot);
+  }, { plan, family, profile: site.profile, site, id, storeys, floorY, street, plot, doors: { front: doorAt(mainRow, doorBay), back: null }, porchDeep, trade, garage: garageAt, use: b.use, first: site.estate?.id === b.id, stands: over(made.building.panels), eave: storeys === 1 ? edge : 9e3, over: pitched ? style.overhang : 0.1, text, bare }, lot);
   const [mx, , mz] = k.at(0, 0, 0), marks = aftermath(made, made.meta, made.house, yard, { family, street: toRoad < 30, tall, at: [mx, mz], porchDeep }, random(seed ^ 0x3b9ac9ff));
   if (marks.length) made.look.marks = marks;
   made.meta = Uint8Array.from([...made.meta, ...extra]);

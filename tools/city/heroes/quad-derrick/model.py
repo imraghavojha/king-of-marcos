@@ -8,11 +8,11 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "quad-kit"))
+sys.path[:0] = [str(HERE.parent / "quad-kit"), str(HERE.parent / "quad-math")]
 from halls import Hall, switchback, well  # noqa: E402
 from statues import stallions  # noqa: E402
 
-BRICK, PIER, BASE = "brickTan#c4ab85@0.4", "brickTan#bba27c@0.45", "concrete#a89c88@0.5"
+BRICK, PIER, BASE = "brickTan#d0b9a2@0.22", "brickTan#c6ae98@0.26", "concrete#a89c88@0.5"
 L = [-1.9, 1.75, 5.4, 9.1]; ROOF = 12.8
 h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street
 square = dict(w=1.10, h=1.15, sill=1.30, cols=1, rows=2, frame="paint#3a3633@0.1", deep=0.32, splay=(0.24, 0.22))  # deep splayed brick, as behind the statue in the university's pictures
@@ -49,6 +49,13 @@ s.totem(14.6, -6.0, -2.0, 0.0, "DERRICK HALL", ("MATHEMATICS LAB", "FOREIGN LANG
 s.steps((10.0, -4.7, -2.25), (10.0, -3.1, L[0]), 4.6, 3); s.pad(26.0 + 1.9, 15.3, 30.4, 19.1, L[1] - 0.02, 0.9); s.pad(-0.4, 35.4, 3.2, 38.0, L[1] - 0.02, 0.9)
 for x in (-1.2, 4.0): s.bench(x, 39.4, 1.3, math.pi)
 # Inside.
+
+def lectern(name, x0, y0, x1, y1, z, storey, front="x-", **_):
+    """The teacher's heavy desk of the first model, on its old spot. Seats, boards and lamps come from rooms.py."""
+    s = -1 if front[1] == "-" else 1; w = (y1 - y0) if front[0] == "x" else (x1 - x0); u, v = min(w / 2 - 0.9, 2.6) * 0.55, 1.7
+    x, y = ((x0 if s < 0 else x1) - s * v, (y0 + y1) / 2 + u) if front[0] == "x" else ((x0 + x1) / 2 + u, (y0 if s < 0 else y1) - s * v); a, c = (0.45, 0.85) if front[0] == "x" else (0.85, 0.45)
+    b.solid(f"{name}.desk", x - a, y - c, x + a, y + c, z, z + 0.78, storey, "planks#7b5a3c@0.15", top="planks#94704a@0.1")
+
 P = b.partition; D = lambda at, leaf="open", **k: {"at": at, "wide": 1.05, "high": 2.2, "leaf": leaf, "panels": "slim", **k}; wide = lambda at, w=2.4: {"at": at, "wide": w, "high": 2.6, "leaf": None}
 PIPE = {"top": "steel#4a4c50@0.2", "bars": "steel#4a4c50@0.2", "steel": True}
 for k in range(4):
@@ -69,10 +76,10 @@ for k in range(4):
     for x in (-10, -2, 6, 14, 22): b.lamp(x, 4.5, t, 1.2, 0.6, tag, 1000, 8)
     for y in (-31, -23, -15, -7): b.lamp(-14.6, y, t, circuit=tag, candela=1000)
     if k == 0:
-        b.classroom("d101", -12.9, -25.8, -6.9, -17.4, z, 0, "y-", rows=3, wide=4, circuit=tag, ceiling=t); b.classroom("d102", -22.8, -25.8, -16.2, -17.4, z, 0, "y-", rows=3, wide=4, circuit=tag, ceiling=t); b.classroom("d103", -22.8, -35.4, -16.2, -26.2, z, 0, "y-", rows=4, wide=4, circuit=tag, ceiling=t)
-        b.classroom("d104", -12.9, -2.5, -1.0, 2.9, z, 0, "x-", rows=5, wide=4, circuit=tag, ceiling=t); b.classroom("d105", 11.9, -2.5, 27.3, 2.9, z, 0, "x+", rows=7, wide=4, circuit=tag, ceiling=t)
+        lectern("d101", -12.9, -25.8, -6.9, -17.4, z, 0, "y-", rows=3, wide=4, circuit=tag, ceiling=t); lectern("d102", -22.8, -25.8, -16.2, -17.4, z, 0, "y-", rows=3, wide=4, circuit=tag, ceiling=t); lectern("d103", -22.8, -35.4, -16.2, -26.2, z, 0, "y-", rows=4, wide=4, circuit=tag, ceiling=t)
+        lectern("d104", -12.9, -2.5, -1.0, 2.9, z, 0, "x-", rows=5, wide=4, circuit=tag, ceiling=t); lectern("d105", 11.9, -2.5, 27.3, 2.9, z, 0, "x+", rows=7, wide=4, circuit=tag, ceiling=t)
     if k == 1:
-        b.classroom("d201", -23.0, 15.2, -1.6, 25.0, z, 1, "x-", rows=7, wide=7, circuit=tag, ceiling=t); b.classroom("d202", 1.6, 25.4, 22.8, 34.8, z, 1, "x+", rows=7, wide=7, circuit=tag, ceiling=t); b.classroom("d203", -23.0, 25.4, -1.6, 34.8, z, 1, "x-", rows=6, wide=7, circuit=tag, ceiling=t)
+        lectern("d201", -23.0, 15.2, -1.6, 25.0, z, 1, "x-", rows=7, wide=7, circuit=tag, ceiling=t); lectern("d202", 1.6, 25.4, 22.8, 34.8, z, 1, "x+", rows=7, wide=7, circuit=tag, ceiling=t); lectern("d203", -23.0, 25.4, -1.6, 34.8, z, 1, "x-", rows=6, wide=7, circuit=tag, ceiling=t)
     if k < 3: switchback(h, f"stairN.{k}", 4.6, 6.45, z, L[k + 1], k, (0, 1), slope=33.5); switchback(h, f"stairS.{k}", -9.9, -11.6, z, L[k + 1], k, (0, -1), slope=33.5)
 for r, tag in ((W0[0], "N"), (W1[0], "S")):
     for x in (r[0] - 0.05, r[2] + 0.05): b.rail(f"top{tag}{x:.1f}", (x, r[1]), (x, r[3]), L[3], 3, 1.05, PIPE)
@@ -80,4 +87,7 @@ p = kit.place
 for n, q, note in (("South door", (10.0, -1.6, L[0]), "from the Quad"), ("Lower corridor", (6, 4.5, L[0]), "2.8 wide"), ("South wing corridor", (-14.6, -25, L[0]), "doors at the far end and on the east side"), ("Classroom 101", (-9, -18.5, L[0]), ""), ("Classroom 104", (-3, 1, L[0]), "")): p("Derrick, lower floor", n, q, note)
 for n, q, note in (("North door", (1.4, 34.0, L[1]), "level with the lane behind"), ("Entrance corridor", (0, 20, L[1]), "2.8 wide"), ("East door", (26.5, 17.6, L[1]), ""), ("Classroom 201", (-6, 17, L[1]), ""), ("Classroom 202", (4, 30, L[1]), ""), ("North stair, foot", (3.8, 5.4, L[0]), "climbs to the fourth floor"), ("South stair, foot", (-10.6, -11.2, L[0]), "climbs to the fourth floor"), ("Fourth floor corridor", (6, 4.5, L[3]), "looks over the stallions")): p("Derrick, upper floors and stairs", n, q, note)
 stallions(kit)
+for part_ in ("rooms.py", "site.py"): exec(compile((HERE / part_).read_text(), str(HERE / part_), "exec"))
 h.finish()
+from panes import office_panes  # noqa: E402
+print(f"  {office_panes(HERE / 'model.glb')} panes with blinds or nothing")

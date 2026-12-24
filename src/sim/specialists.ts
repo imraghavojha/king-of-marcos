@@ -439,7 +439,7 @@ export function tactics(g: Game, i: number, p: PlayerState, d: number, out: Stee
       out.pace = out.x ** 2 + out.z ** 2 < 0.12 ? 0 : 3.6;
     } else if (a.delay[i] > 20 && g.world.boxes.length && (s.time + i) % 12 === 0) {
       for (const j of g.world.nearby(x, z)) {
-        if (!g.world.hp[j]) continue;
+        if (!(g.world.hp[j] > 0)) continue;
         const c = g.world.boxes[j].panel.center,
           X = c[0] - nx * 1.1,
           Z = c[2] - nz * 1.1;

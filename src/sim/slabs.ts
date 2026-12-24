@@ -77,9 +77,9 @@ export function clinging(g: Game, i: number, k: number, p: PlayerState, d: numbe
   a.cling[i]--;
   if (a.wind[i]) return false;
   b.yaw[i] = Math.atan2(b.x[i] - q[0], b.z[i] - q[2]);
-  // Somebody comes sliding past. He gets hold of him.
+  // Somebody comes past, sliding or running. He gets hold of him.
   const m = guardOf(g, p);
-  if (d < 1.5 && Math.abs(b.y[i] - q[1]) < 1.3 && p.stunt?.kind === 'skid' && !m.held && s.time >= m.grab) {
+  if (d < 1.5 && Math.abs(b.y[i] - q[1]) < 1.3 && !m.held && s.time >= m.grab) {
     m.held = i + 1;
     m.until = s.time + 36;
     m.grab = s.time + 150;

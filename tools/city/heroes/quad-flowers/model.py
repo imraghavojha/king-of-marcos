@@ -8,15 +8,16 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "quad-kit"))
+sys.path[:0] = [str(HERE.parent / "quad-kit"), str(HERE.parent / "quad-evans")]
 from kit import Facade  # noqa: E402
 from halls import Hall, switchback, well  # noqa: E402
 from statues import student  # noqa: E402
 from roofs import downpipes, giant_arch, ridge_roof, tiled  # noqa: E402
+import stock  # noqa: E402  (furniture for the three old buildings, in quad-evans)
 
 CREAM, TRIM, BASE = "stucco#e6decb@0.3", "stucco#ece3cf@0.25", "stucco#d3c7ad@0.45"
 W, L0, L1, L2, EAVE, RIDGE = -3.4, 0.4, 4.4, 9.2, 14.0, 16.9
-h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street
+h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street; stock.only_desks(b)
 big = dict(w=2.0, h=1.75, sill=1.25, cols=2, rows=2, trim=TRIM, ring=0.16, proud=0.05, deep=0.16); ribbon = dict(w=2.5, h=0.85, sill=2.45, cols=3, rows=1, trim=TRIM, ring=0.10, proud=0.04, deep=0.18)
 glass = dict(w=1.9, h=2.4, door=True, cols=2, rows=1)
 
@@ -25,7 +26,7 @@ def style(south, doors=()):
         for de, at in doors:
             if e == de and k == 0 and s0 <= at < s1: return {**glass, "at": at}
         if n < 3 and k == 0: return None
-        return ({**ribbon} if k == 0 else {**big, "blind": 0.45 if (i * 5 + k) % 4 == 0 else 0}) if i % 3 != 2 or n < 6 else dict(big, w=0.95, cols=1) if k else None
+        return ({**ribbon} if k == 0 else big) if i % 3 != 2 or n < 6 else dict(big, w=0.95, cols=1) if k else None
     return pick
 wells = [well(-0.7, -5.65, L0, L1, (0, 1)), well(-0.7, -5.65, L1, L2, (0, 1))]; w2 = [well(36.0, -5.65, L0, L1, (0, 1)), well(36.0, -5.65, L1, L2, (0, 1))]
 # The hill buries the east half's lowest storey, so rooms down there exist only in the middle and west.
@@ -59,7 +60,7 @@ for q in (K.facades[1], K.facades[5]):  # the wedge above the wing's side walls
 for q, at in ((V.facades[2], (12.0, 24.0)), (V.facades[0], (12.0, 24.0)), (E.facades[0], (12.0, 24.0))):
     downpipes(q, at, 0.5, 13.4, kit)
 # Front steps, cheek walls, sign.
-s.pad(-5.6, -22.6, 4.2, -20.6, L1 - 0.02, 1.8); s.steps((-0.7, -25.9, 2.90), (-0.7, -22.6, L1 - 0.02), 8.6, 10, "brickOld#6f5648@0.5", cheeks="brickTan#b99d72@0.4")
+s.pad(-5.6, -22.6, 4.2, -20.6, L1 - 0.02, 1.8); s.steps((-0.7, -25.9, 2.90), (-0.7, -22.6, L1 - 0.02), 8.6, 10, "brickOld#6f5648@0.5", cheeks="brickTan#b39d8b@0.4")
 for x in (-2.6, 1.2): s.pipe_rail((x, -22.7, L1), (x, -25.8, 3.05), 1.5, 0.95, square=True)
 s.totem(14.5, -22.0, 1.75, 0.15, "FLOWERS HALL", ("DEPARTMENT OF ENGLISH", "WRITING CENTER"))
 s.steps((44.2, -7.0, -0.2), (42.3, -7.0, L0), 3.0, 5)
@@ -103,4 +104,6 @@ for x in (-16, -6, 1, 10, 17): kit.light((x, 13.5, 0.4), "#ffe2bd", 1200, 10, "f
 p = kit.place
 for n, q, note in (("Entrance lobby, under the arch", (-0.7, -14.5, L1), "from the Quad steps"), ("Main corridor, east", (-30, -7.5, L1), "2.7 wide"), ("Main corridor, west", (30, -7.5, L1), ""), ("Classroom 110", (-29, -7.9 - 3, L1), ""), ("Lower corridor, west door", (40, -7.5, L0), "level with the walk outside"), ("Lower corridor, middle", (3, -7.5, L0), ""), ("Reading room, east half", (-10, 17, W), "guess; three open arches to the Bobcat Trail"), ("Reading room, west half", (12, 17, W), ""), ("Main stair, foot", (-1.6, -6.6, L0), ""), ("West stair, foot", (35.1, -6.6, L0), ""), ("Upper corridor", (0, -7.5, L2), ""), ("Flight to the reading room", (-3.7, 2.4, L0), "")): p("Flowers", n, q, note)
 student(kit)
-h.finish()
+# Everything above keeps its number and its place (../quad-evans/places.test.ts). What the rooms are is in rooms.py, and it only adds.
+exec(compile((HERE / "rooms.py").read_text(), "rooms.py", "exec"))
+stock.finish(h, bare=lambda p: p.name.startswith("arch"))

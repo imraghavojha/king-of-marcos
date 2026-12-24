@@ -38,6 +38,8 @@ export const environment = {
   /** Soft light beside the lens, as a share of what the exposure expects. */
   fill: make(0.65),
   groundRadiance: v3(),
+  /** 1 when a low sun makes the picture: light from all around steps back, so that everything has a bright and a dark side. */
+  drama: make(0),
   /** Lightning: colour and strength in lux, and where the last stroke stands with a number that shapes it. */
   flash: v4(), bolt: v4(),
   fogDensity: make(0), fogHeight: make(100), fogBase: make(0), fogColor: v3(), fogSky: make(1), hazeDensity: make(0),

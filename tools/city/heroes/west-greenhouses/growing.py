@@ -40,7 +40,11 @@ def trays(m, n, a, b, h, seed="t", bare=0.1):
             if roll(seed, i, j, "tag") < 0.3: n.box((x + 0.02, y + 0.02, h + 0.05), (x + 0.045, y + 0.023, h + 0.15), "paint#eeeade@0.1", "z-")
 
 
-def pot(m, x, y, z, r, h, material=POT, sides=7): m.lathe([(r * 0.72, 0), (r, h), (r * 0.9, h), (0, h * 0.86)], (x, y, z), material, sides)
+def pot(m, x, y, z, r, h, material=POT, sides=6):
+    """A pot without what nobody sees: its side and the soil."""
+    lo, hi = [[(x + q * math.cos(2 * math.pi * i / sides), y + q * math.sin(2 * math.pi * i / sides), zz) for i in range(sides)] for q, zz in ((r * 0.72, z), (r, z + h))]
+    for i in range(sides): j = (i + 1) % sides; m.quad(lo[i], lo[j], hi[j], hi[i], material, (lo[i][0] + lo[j][0] - 2 * x, lo[i][1] + lo[j][1] - 2 * y, 0))
+    m.face([(px, py, z + h - 0.01) for px, py, _ in hi], SOIL, (0, 0, 1))
 
 
 def bush(m, x, y, z, high, wide, n, seed, tones, droop=0.3, leafw=0.09):
@@ -53,13 +57,13 @@ def grid_pots(m, n, a, b, h, seed, step, r, ph, draw, tags=True, material=BLACKP
     nx, ny = max(1, int((2 * a - 0.06) / step)), max(1, int((2 * b - 0.04) / step))
     for i in range(nx):
         for j in range(ny):
-            x, y = (i - (nx - 1) / 2) * step, (j - (ny - 1) / 2) * step; pot(m, x, y, h, r, ph, material, 6); draw(x, y, h + ph * 0.86, i, j, nx, ny)
+            x, y = (i - (nx - 1) / 2) * step, (j - (ny - 1) / 2) * step; pot(m, x, y, h, r, ph, material, 5); draw(x, y, h + ph * 0.86, i, j, nx, ny)
             if tags: n.box((x + r * 0.5, y - r * 0.5, h + ph * 0.7), (x + r * 0.5 + 0.02, y - r * 0.5 + 0.003, h + ph + 0.09), ("paint#eeeade@0.1", "paint#d9b64a@0.1", "paint#c8604a@0.1")[j % 3], "z-")
 
 
 def spots(i):
     """The benches of one of House 1's four rooms: name, u, v, length, depth, turned."""
-    o = ROOM1 * i; return (("n1", o + 3.66, 6.4, 5.9, 1.5), ("n2", o + 3.66, 8.68, 6.4, 1.3), ("s1", o + 2.32, 3.2, 3.6, 1.35), ("s2", o + 2.32, 0.98, 3.6, 1.15))
+    o = ROOM1 * i; return (("n1", o + 3.85, 6.4, 5.0, 1.5), ("n2", o + 3.95, 8.68, 5.2, 1.3), ("s1", o + 2.32, 3.2, 3.6, 1.35), ("s2", o + 2.32, 0.98, 3.6, 1.15))
 
 
 def house_one():
@@ -67,11 +71,11 @@ def house_one():
     for tag, u, v, w, d in spots(0): bench(f"g.a{tag}", H1, u, v, z, w, d, lambda m, n, a, b, h, tag=tag: trays(m, n, a, b, h, tag))
     bench("g.ax", H1, 6.62, 2.1, z, 3.2, 0.95, lambda m, n, a, b, h: trays(m, n, a, b, h, "x", 0.35), math.pi / 2)
     for tag, u, v, w, d in spots(1):  # leafy crops under violet bars
-        bench(f"g.b{tag}", H1, u, v, z, w, d, lambda m, n, a, b, h, tag=tag: grid_pots(m, n, a, b, h, tag, 0.47, 0.13, 0.2, lambda x, y, zz, i, j, nx, ny: bush(m, x, y, zz, 0.42, 0.34, 7, f"{tag}{i}{j}", GREENS, leafw=0.13), material=WHITEPOT))
+        bench(f"g.b{tag}", H1, u, v, z, w, d, lambda m, n, a, b, h, tag=tag: grid_pots(m, n, a, b, h, tag, 0.55, 0.14, 0.2, lambda x, y, zz, i, j, nx, ny: bush(m, x, y, zz, 0.42, 0.36, 6, f"{tag}{i}{j}", GREENS, leafw=0.13), material=WHITEPOT))
     def thirst(m, n, a, b, h, tag):
         def one(x, y, zz, i, j, nx, ny):
             t = min(4, int(5 * (i + 0.6 * roll(tag, i, j)) / nx)); high = 0.5 - 0.06 * t; bush(m, x, y, zz, high, 0.26 - 0.03 * t, 5, f"{tag}{i}{j}", (DRY[t], DRY[min(4, t + 1)]), 0.25 + 0.2 * t, 0.05)
-        grid_pots(m, n, a, b, h, tag, 0.4, 0.11, 0.2, one)
+        grid_pots(m, n, a, b, h, tag, 0.45, 0.12, 0.2, one)
         for j in range(3): y = -b + 0.2 + (2 * b - 0.4) * j / 2; n.tube((-a, y, h + 0.24), (a * 0.2, y, h + 0.23), 0.008, "paint#17181a@0.2", 4, caps=False)
     for tag, u, v, w, d in spots(2): bench(f"g.c{tag}", H1, u, v, z, w, d, lambda m, n, a, b, h, tag=tag: thirst(m, n, a, b, h, tag))
     warm(z)
@@ -108,7 +112,7 @@ def raceway(name, F, u0, u1, v, z, wide=1.95):
     for x0, y0, x1, y1 in ((-a, -b, a, -b + 0.09), (-a, b - 0.09, a, b), (-a, -b + 0.09, -a + 0.09, b - 0.09), (a - 0.09, -b + 0.09, a, b - 0.09)): m.box((x0, y0, 0), (x1, y1, h), skin, "z-")
     m.quad((-a + 0.09, -b + 0.09, h - 0.14), (a - 0.09, -b + 0.09, h - 0.14), (a - 0.09, b - 0.09, h - 0.14), (-a + 0.09, b - 0.09, h - 0.14), "paint#20403c@0", (0, 0, 1))
     for i in range(round(w / 2)): x = -a + 0.5 + i * 2; m.box((x, -b - 0.03, 0), (x + 0.07, -b, h - 0.05), skin, "z- y+"); m.box((x, b, 0), (x + 0.07, b + 0.03, h - 0.05), skin, "z- y-")
-    k = round(w * wide * 4.2)
+    k = round(w * wide * 3.6)
     for i in range(k):
         q = lambda *s: roll(name, i, *s); x, y, l = -a + 0.25 + (w - 1.5) * q("x"), (wide - 0.4) * (q("y") - 0.5), 0.7 + 0.7 * q("l"); s = 0.03 + 0.02 * q("w"); wob = 0.12 * (q("b") - 0.5); zz = h - 0.137 + 0.00007 * i; x2, x3 = x + l * 0.5, min(x + l, a - 0.12); lo, hi = -b + 0.12, b - 0.12; c = lambda t: max(lo, min(hi, t))
         leafy = pick(("canvas#5f8f3a@0.15", "canvas#7aa648@0.15", "canvas#4a7a36@0.2"), name, i); m.face([(x, c(y), zz), (x2, c(y + wob - s), zz), (x3, c(y + wob * 0.4), zz), (x2, c(y + wob + s), zz)], leafy, (0, 0, 1))
@@ -118,13 +122,13 @@ def raceway(name, F, u0, u1, v, z, wide=1.95):
 
 def vines(name, F, u0, u1, v, z):
     """Tomatoes on strings above a trough: a green wall that hides people and stops nothing."""
-    w = u1 - u0; high = 2.3; p, m = thing(name, F, (u0 + u1) / 2, v, z, (w, 0.36, high), "woodDoor", surface="wood", health=40); a = w / 2; m.box((-a, -0.17, 0), (a, 0.17, 0.3), WHITEPOT, "z-"); m.beam((-a, 0, high + 0.05), (a, 0, high + 0.05), 0.012, 0.012, GALV, caps=False); n = round(w / 0.62)
+    w = u1 - u0; high = 2.3; p, m = thing(name, F, (u0 + u1) / 2, v, z, (w, 0.36, high), "woodDoor", surface="wood", health=40); inner = p.mesh(F((u0 + u1) / 2, v, z), True); a = w / 2; m.box((-a, -0.17, 0), (a, 0.17, 0.3), WHITEPOT, "z-"); m.beam((-a, 0, high + 0.05), (a, 0, high + 0.05), 0.012, 0.012, GALV, caps=False); n = round(w / 0.62)
     for i in range(n):
         x = -a + (i + 0.5) * w / n; m.beam((x, 0, 0.28), (x + 0.06, 0, high), 0.02, 0.02, "canvas#6f7f46@0.3", caps=False)
-        for j in range(11):
-            q = roll(name, i, j); t = j * 2.4 + 6.28 * roll(i, name); zz = 0.55 + 1.7 * j / 10; blade(m, (x, 0, zz), (math.cos(t), 0.8 * math.sin(t), 0.25), 0.3 + 0.16 * q, 0.2, GREENS[(i + j) % 4] if j > 1 else DRY[2], 0.55)
+        for j in range(10):
+            q = roll(name, i, j); t = j * 2.4 + 6.28 * roll(i, name); zz = 0.55 + 1.7 * j / 9; blade(m, (x, 0, zz), (math.cos(t), 0.8 * math.sin(t), 0.25), 0.3 + 0.16 * q, 0.2, GREENS[(i + j) % 4] if j > 1 else DRY[2], 0.55)
         for j in range(3):
-            q = roll(name, i, j, "f"); t = 6.28 * q; m.lathe([(0, -0.045), (0.045, 0.0), (0, 0.04)], (x + 0.1 * math.cos(t), 0.17 * (1 if q > 0.5 else -1), 0.75 + 0.42 * j + 0.2 * q), ("paint#c23a26@0.05", "paint#c8702c@0.05", "paint#8d9a46@0.1")[(j + int(q * 2)) % 3], 5)
+            q = roll(name, i, j, "f"); t = 6.28 * q; inner.lathe([(0, -0.045), (0.045, 0.0), (0, 0.04)], (x + 0.1 * math.cos(t), 0.17 * (1 if q > 0.5 else -1), 0.75 + 0.42 * j + 0.2 * q), ("paint#c23a26@0.05", "paint#c8702c@0.05", "paint#8d9a46@0.1")[(j + int(q * 2)) % 3], 5)
     return p
 
 
@@ -140,7 +144,7 @@ def nursery():
     for i in range(6):
         for j, v in enumerate((1.0, 2.1, 4.7)):
             u = 1.0 + 2.0 * i + (0.5 if j == 1 else 0); k += 1
-            if (i, j) in ((1, 1), (3, 2), (4, 1), (2, 0)): continue
+            if (i, j) in ((1, 1), (3, 2), (4, 1), (2, 0), (5, 2)): continue
             x, y = F(u, v); g = land(x, y); h = 1.5 + 1.3 * roll("tree", k); p, m = planted(f"n.tree{k}", (x, y), g - 0.04, (0.5, 0.5, 0.5), "woodPost"); pot(m, 0, 0, 0, 0.25, 0.42, BLACKPOT, 8); m.tube((0, 0, 0.35), (0.05, 0, h), 0.028, "planks#6d5a45@0.5", 5, 0.012, caps=False)
             if k % 5 == 0: m.lathe([(0.12, 0.45), (0.36, 0.9), (0.3, h * 0.9), (0.0, h + 0.15)], (0, 0, 0), "canvas#dcdcd2@0.35", 7)  # frost cloth
             elif k % 3 == 0: [m.beam((0.03, 0, h * (0.45 + 0.09 * b)), (0.03 + 0.5 * math.cos(b * 2.4), 0.5 * math.sin(b * 2.4), h * (0.62 + 0.09 * b)), 0.014, 0.014, "planks#6d5a45@0.5", caps=False) for b in range(6)]  # bare for the winter

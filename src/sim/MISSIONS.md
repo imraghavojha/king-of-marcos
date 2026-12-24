@@ -90,6 +90,7 @@ export default {
 | `settle` | What this act would have left behind. Runs only when players skip the rest of it, so repeat lasting changes in the next `arrive` |
 | `population`, `pressure` | Who lives there, and settings for the director |
 | `beats` | Things that can happen, in any order |
+| `big` | The big moment, step by step. See [SETPIECES.md](SETPIECES.md) |
 | `nudge` | Called after 45 s without progress. Returns actions, usually one spoken line |
 | `quiet` | Nobody is added and nobody is sent until `{ director: true }` |
 | `pace: 'walk'` | Everybody walks unless he sprints. Ends with the act or with `{ pace: 'run' }` |

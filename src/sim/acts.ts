@@ -6,6 +6,7 @@ import { dist } from './state.ts';
 import { away, chance, muster, populate, queuePopulation, regionOf, regroup, watch, within } from './population.ts';
 import { Land } from './land.ts';
 import { hunters, limitOf } from './director.ts';
+import { bigHolds, bigLeave, bigRetry, bigStand, bigTick, checkBig } from './big.ts';
 
 /** Names the mistake at load time instead of in the middle of a game. */
 function check(g: Game) {
@@ -25,6 +26,7 @@ function check(g: Game) {
 }
 export function startActs(g: Game) {
   check(g);
+  checkBig(g);
   if (g.mission.startOnGround) {
     const [x, , z] = g.mission.start,
       earth = g.world.ground?.heightAt(x, z, 'ground') ?? 0;
@@ -58,6 +60,7 @@ export function enterAct(g: Game, index: number, finished = false) {
   s.baseline = s.kills;
   s.acts.seen = false;
   s.acts.retries = 0;
+  bigLeave(g);
   s.acts.closest = Infinity;
   s.next = '';
   s.objective = act ? { id: act.id, act: index, goal: act.goal, target: null, progress: 0, startTick: s.time } : null;
@@ -90,6 +93,7 @@ export function retryAct(g: Game, retries: number) {
   s.acts.nextMob = s.time + 1500;
   s.acts.calmUntil = s.time + 270;
   regroup(g);
+  bigRetry(g);
 }
 /** Puts cars in the street, facing along it, where there is room to drive off. The first one near the players. */
 function parkCars(g: Game, cars: readonly VehicleId[]) {
@@ -150,6 +154,8 @@ function comeBack(g: Game) {
     }
     fallen[p.id] ??= s.time;
     if (s.time - fallen[p.id] < 60) return;
+    const own = bigStand(g, i);
+    if (own) return stand(g, i, own);
     const from = land.near(friend.position, 8);
     if (from < 0) {
       stand(g, i, friend.position);
@@ -280,6 +286,7 @@ export function actTick(g: Game) {
   arrivals(g);
   // A fixed beacon is set once, so that a { target } action can still move it.
   if (typeof act.beacon === 'function') s.objective.target = beacon(g);
+  bigTick(g);
   for (const beat of act.beats ?? []) {
     const key = act.id + '/' + beat.id,
       was = s.acts.beats[key];
@@ -310,6 +317,7 @@ export function actTick(g: Game) {
     if (to < 0) throw new Error('Unknown act ' + s.next);
     return enterAct(g, to);
   }
+  if (bigHolds(g)) return;
   // Furthest first. Ground shared with the current act belongs to the current act.
   const here = regionOf(g, s.step);
   for (let j = acts.length - 1; j > s.step; j--) {

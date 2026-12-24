@@ -18,6 +18,10 @@ EMBER, FORGED, ASH, SOOT = "paint#ff7a2a@0!1.0", "steel#3a3b3d@0.6", "charred#2a
 WHITE, CREAM, PAPER, INK = "paint#e4e3dc@0.1", "paint#e8dfca@0.1", "paint#ece6d6@0.1", "paint#33302c@0.1"
 SACK, SACK2, CARD = "canvas#a5956f@0.4", "canvas#8b7c5d@0.45", "canvas#9c7b50@0.25"
 HP = math.pi / 2
+# Glow 1 on a pane means "office" to the window shader (see Needs from others in STATUS.md). `glass` is for windows and doors only:
+# the shader draws a furnished room behind every such face, also behind a lantern or a bottle.
+PANE, SHEEN = "glass#93a4ad!1", "steel#9fb2ba@0.1"
+halls.GLASS = PANE
 GLOW, GLOWCOLD = "paint#ffe2b0@0!0.9", "paint#eef4ff@0!0.8"
 
 
@@ -42,6 +46,7 @@ class Turned(Mesh):
     def way(self, v): return (v[0] * self.c - v[1] * self.s, v[0] * self.s + v[1] * self.c, v[2])
     def point(self, p): return add(self.at, mul(self.way(p), self.k))
     def face(self, points, material, toward=None, normals=None): self.to.face([self.point(p) for p in points], material, None if toward is None else self.way(toward), [self.way(n) for n in normals] if normals else None)
+    def text(self, words, at, height, material, depth=0.01, right=(1, 0, 0), up=(0, 0, 1), **more): return self.to.text(words, self.point(at), height * self.k, material, depth, self.way(right), self.way(up), **more)
 
 
 class Crew:
@@ -55,7 +60,14 @@ class Crew:
             high = [f for f in b.floors if f[4] > z + 1.3]
             if not high: return b.on(x, y, z)
             out = lambda f: max(f[0] - x, 0, x - f[2]) + max(f[1] - y, 0, y - f[3]); return min(high, key=lambda f: (round(out(f), 1), f[4]))[5].mesh((0, 0, 0), True)
-        b.above = above; hung = b.hung
+        plain = b.on
+
+        def on(x, y, z):
+            """The floor really under the point. The kit takes the nearest in height, and a picture at 1.5 m then belongs to some stair landing elsewhere."""
+            low = [f for f in b.floors if z - 3.2 < f[4] < z + 0.25]
+            if not low: return plain(x, y, z)
+            out = lambda f: max(f[0] - x, 0, x - f[2]) + max(f[1] - y, 0, y - f[3]); return min(low, key=lambda f: (round(out(f), 1), z - f[4]))[5].mesh((0, 0, 0), True)
+        b.above = above; b.on = on; hung = b.hung
 
         def slanted(x, y, z, face, w, h, frame, field, deep=0.03):
             """The kit's frame is a box along the axes; on a wall that runs askew its edges are drawn one by one."""
@@ -266,7 +278,7 @@ def rack(crew, x, y, z, storey, turn=0.0, w=1.5, d=0.5, h=1.95, load="stores", s
         u = -a + 0.06
         while u < a - 0.16:
             q = r.uniform(0.2, 0.52); q = min(q, a - 0.05 - u); k = r.random(); c = u + q / 2; tall = min(room, r.uniform(0.14, 0.34))
-            if k < 0.13: pass
+            if k < 0.18: pass
             elif load == "pans": [m.box((u, -b + 0.04, zz + j * 0.05), (u + q, b - 0.04, zz + 0.012 + j * 0.05), INOX, "z-") for j in range(r.randint(1, max(1, int(room / 0.055))))] if k < 0.6 else m.lathe([(0.0, 0), (q / 2.3, 0), (q / 2.1, tall)], (c, 0, zz), INOX, 8)
             elif load == "plates": [m.lathe([(0.12, 0), (0.12, tall * 0.98), (0.0, tall)], (u + 0.13, v, zz), WHITE, 6) for v in ((-0.12, 0.12) if d > 0.45 else (0,))]; q = 0.27
             elif load == "stores":
@@ -477,7 +489,7 @@ def counter(g, x0, y0, x1, y1, z, front, st=2, body="planks#7a2c26@0.2", top="gr
         if i % 2 == 0: m.beam((c + 0.05, 0.0, h + 0.03), (c + 0.15, -0.3, h + 0.2), 0.02, 0.012, INOX)
     if guard:
         for u in ([-a + 0.06, a - 0.06] if long < 2.6 else [-a + 0.06, 0, a - 0.06]): m.box((u - 0.015, b - 0.12, h), (u + 0.015, b - 0.09, h + 0.42), INOX, "z-")
-        for o in (1, -1): m.face([(-a, b - 0.02, h + 0.2), (a, b - 0.02, h + 0.2), (a, -b + 0.35, h + 0.46), (-a, -b + 0.35, h + 0.46)], "glass#c4d2d2", (0, 0.6 * o, 0.8 * o))
+        m.box((-a, b - 0.03, h + 0.19), (a, b - 0.01, h + 0.21), INOX)
         m.box((-a, -b + 0.33, h + 0.44), (a, -b + 0.4, h + 0.48), INOX)
     return m
 
@@ -504,6 +516,135 @@ def tray(m, at, right, up, w, h, tone="steel#b4b8b9@0.22", bend=0.05):
     for (u0, v0), (u1, v1) in (((-a, -b), (a, -b)), ((a, -b), (a, b)), ((a, b), (-a, b)), ((-a, b), (-a, -b))): m.beam(at_(u0, v0, 0.008), at_(u1, v1, 0.008), 0.018, 0.02, "steel#cfd2d3@0.12", up=n, caps=False)
     for (u0, v0), (u1, v1) in (((-a, b * 0.1), (a, b * 0.1)), ((0, b * 0.1), (0, b))): m.beam(at_(u0, v0, 0.003), at_(u1, v1, 0.003), 0.014, 0.008, "steel#8f9395@0.25", up=n, caps=False)
     for u, v in ((-a + 0.03, -b + 0.03), (a - 0.03, -b + 0.03), (a - 0.03, b - 0.03), (-a + 0.03, b - 0.03)): m.quad(at_(u - 0.011, v - 0.011, 0.02), at_(u + 0.011, v - 0.011, 0.02), at_(u + 0.011, v + 0.011, 0.02), at_(u - 0.011, v + 0.011, 0.02), "steel#b08a3c@0.2", n)
+
+
+def beds(kit, s, ground, walls, wide=4.6, step=2.9, seed=5, over="gravelRoof#6e5a44@0.5", edge="concrete#b5a99a@0.3"):
+    """Stepped planting beds along outer walls [(a, c, height of the floor behind), ...], outdoors on the left of a > c. They stand only where
+    the ground is above that floor, and leave out whatever is there already: doors, steps, paving, other beds."""
+    r = random.Random(seed); taken = []
+    for p in kit.panels:
+        if p.kind in ("floor", "stair", "door", "column") and not p.props.get("set") and p.props["storey"] <= 1:
+            w, d = p.props["size"][0], p.props["size"][1] if p.kind == "floor" else p.props["size"][2]; q = p.center; reach = p.kind == "door" and 1.3 or 0.02
+            if p.kind == "stair": w, d = max(p.props["size"][:2]), max(p.props["size"][:2])
+            if q[2] - 3.0 < ground(q[0], q[1]) + 1.0: taken.append((q, math.cos(p.yaw), math.sin(p.yaw), w / 2 + 0.02, d / 2 + reach))
+    busy = lambda x, y: any(abs((x - q[0]) * c + (y - q[1]) * k) < a and abs(-(x - q[0]) * k + (y - q[1]) * c) < d for q, c, k, a, d in taken); n = 0
+    for a, c, floor in walls:
+        long = math.dist(a, c); u = ((c[0] - a[0]) / long, (c[1] - a[1]) / long); v = (-u[1], u[0]); turn = math.atan2(u[1], u[0]); spot = lambda s_, o: (a[0] + u[0] * s_ + v[0] * o, a[1] + u[1] * s_ + v[1] * o)
+
+        def lay(s0, s1, deep):
+            nonlocal n
+            pts = [spot(s0 + (s1 - s0) * (i + 0.02) / 6.04, 0.04 + (deep - 0.08) * j / 8) for i in range(7) for j in range(9)]
+            if any(busy(*q) for q in pts):
+                if s1 - s0 > 0.9: lay(s0, (s0 + s1) / 2, deep); lay((s0 + s1) / 2, s1, deep)
+                elif deep > 1.6: lay(s0, s1, deep - 1.0)
+                return
+            hs = sorted(ground(*q) for q in pts)
+            if hs[-1] < floor + 0.12: return
+            top = hs[-6] + 0.06; m0 = spot((s0 + s1) / 2, deep / 2); s.pad(m0[0] - (s1 - s0) / 2, m0[1] - deep / 2, m0[0] + (s1 - s0) / 2, m0[1] + deep / 2, top, top - hs[0] + 0.9, over, edge, turn=turn, cut=6.0); m = Held(kit.panels[-1]); n += 1; kit.__dict__.setdefault("bed_names", set()).add(kit.panels[-1].name)
+            for k in range(round((s1 - s0) * deep / 4.4)): tuft(m, *spot(r.uniform(s0 + 0.4, s1 - 0.4), r.uniform(0.5, deep - 0.5)), top, r.uniform(0.3, 0.5), n * 7 + k)
+        many = max(1, round(long / step)); [lay(long * i / many, long * (i + 1) / many, wide) for i in range(many)]
+    print(f"  {n} planting beds along the walls")
+
+
+def dig(h, here, cuts, raw, grid=2.0, dip=0.3):
+    """Writes the cuts of hero.json. The game lowers whole corners of a 2 m grid, so earth slopes into a room from the first corner outside
+    its outline. Where floors or paving of this building lie over the hollow, the next corners go down too and the slope stays out of sight."""
+    import json
+    info = json.loads((here / "hero.json").read_text()); ox, oy, oz = info["origin"]; c, s = math.cos(info["yaw"]), math.sin(info["yaw"]); local = lambda X, Z: ((X - ox) * c - (Z - oz) * s, -(X - ox) * s - (Z - oz) * c); world = lambda x, y: (ox + x * c - y * s, oz - x * s - y * c)
+    def within(p, ring):
+        odd = False
+        for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]):
+            if (y0 > p[1]) != (y1 > p[1]) and p[0] < (x1 - x0) * (p[1] - y0) / (y1 - y0) + x0: odd = not odd
+        return odd
+    slabs = []
+    for p in h.kit.panels:
+        if p.kind == "floor" and not p.props.get("set"): w, d, deep = p.props["size"]; slabs.append((p.center, math.cos(p.yaw), math.sin(p.yaw), w / 2 + 0.45, d / 2 + 0.45, p.center[2] + deep / 2, deep))
+    def hidden(x, y):
+        g = raw(x, y)
+        for (cx, cy, _), co, si, a, d, top, deep in slabs:
+            u, v = (x - cx) * co + (y - cy) * si, -(x - cx) * si + (y - cy) * co
+            if abs(u) < a and abs(v) < d and top - deep < g + 3.2: return True
+        return any(top < g and within((x, y), ring) for ring, top in cuts)
+    more, near = {}, [i * 0.5 - grid for i in range(int(grid * 4) + 1)]
+    for ring, top in cuts:
+        corners = [world(*q) for q in ring]; X0, X1, Z0, Z1 = min(q[0] for q in corners), max(q[0] for q in corners), min(q[1] for q in corners), max(q[1] for q in corners)
+        for j in range(math.floor(Z0 / grid) - 1, math.ceil(Z1 / grid) + 2):
+            for i in range(math.floor(X0 / grid) - 1, math.ceil(X1 / grid) + 2):
+                X, Z = i * grid, j * grid; q = local(X, Z)
+                if within(q, ring) or raw(*q) <= top + 0.05 or more.get((i, j), 1e9) <= top: continue
+                around = [(local(X + a, Z + d), (1 - abs(a) / grid) * (1 - abs(d) / grid)) for a in near for d in near]
+                if not any(share > 0 and within(p, ring) for p, share in around): continue
+                # Where the lawn beside it shows, the corner goes down only so far that nobody sees the dip.
+                deep = min((dip / share for p, share in around if share > 0.02 and not hidden(*p)), default=99.0); low = max(top, math.ceil((raw(*q) - deep) * 10) / 10)
+                if low < min(raw(*q) - 0.1, more.get((i, j), 1e9)): more[i, j] = low
+    out = [(ring, top) for ring, top in cuts]
+    for (i, j), top in sorted(more.items(), key=lambda q: (q[1], q[0][1], q[0][0])):
+        if out and len(out[-1]) == 3 and out[-1][1] == top and out[-1][2][1] == j and out[-1][2][2] == i - 1: out[-1] = (None, top, (out[-1][2][0], j, i))
+        else: out.append((None, top, (i, j, i)))
+    ring = lambda q: q[0] or [local(X, Z) for X, Z in ((q[2][0] * grid - 0.2, q[2][1] * grid - 0.2), (q[2][2] * grid + 0.2, q[2][1] * grid - 0.2), (q[2][2] * grid + 0.2, q[2][1] * grid + 0.2), (q[2][0] * grid - 0.2, q[2][1] * grid + 0.2))]
+    info["cuts"] = [{"outline": [[round(x, 3), round(y, 3)] for x, y in ring(q)], "top": round(oy + q[1], 3)} for q in out]; (here / "hero.json").write_text(json.dumps(info, indent=1) + "\n"); print(f"  dug {len(more)} more corners under own floors")
+
+
+def clear(h, here, ground, margin=0.35, skip=()):
+    """Writes `clear` of hero.json: paving, steps, decks and the ground before the doors, where no plant of the survey may stand.
+    Planting beds are left out, trees may grow there."""
+    import json
+    info = json.loads((here / "hero.json").read_text()); rings = []; halls_ = [f if isinstance(f[0][0], (int, float)) else f[0] for f in info["footprints"]]
+
+    def within(p, ring):
+        odd = False
+        for (x0, y0), (x1, y1) in zip(ring, ring[1:] + ring[:1]):
+            if (y0 > p[1]) != (y1 > p[1]) and p[0] < (x1 - x0) * (p[1] - y0) / (y1 - y0) + x0: odd = not odd
+        return odd
+    for p in h.kit.panels:
+        if p.props.get("set") or p.props["storey"] > 2 or p.name in h.kit.__dict__.get("bed_names", ()) or p.name.startswith(("footing", *skip)): continue
+        w, d, t = p.props["size"]; x, y, z = p.center; c, s = math.cos(p.yaw), math.sin(p.yaw); g = ground(x, y)
+        if p.kind in ("floor", "stair"):
+            t = t if p.kind == "floor" else d * abs(math.sin(p.tilt)); d = d if p.kind == "floor" else d * math.cos(p.tilt)
+            if z + t / 2 < g - 1.5 or z - t / 2 > g + 4.0: continue
+            edge = margin if z - t / 2 < g + 0.6 else 0.0  # beside a raised deck a tree may stand, under it not
+            o = p.props.get("outline"); pts = [(u + math.copysign(edge, u), v + math.copysign(edge, v)) for u, v in (zip(o[::2], o[1::2]) if o else ((-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2)))]
+        elif p.kind == "door":
+            ahead = (x - s * 1.5, y + c * 1.5)
+            if abs(z - d / 2 - ground(*ahead)) > 0.8 or any(within(ahead, f) for f in halls_): continue
+            pts = [(-w / 2 - 0.3, 0.0), (w / 2 + 0.3, 0.0), (w / 2 + 0.3, 2.5), (-w / 2 - 0.3, 2.5)]
+        else: continue
+        ring = [(round(x + u * c - v * s, 2), round(y + u * s + v * c, 2)) for u, v in pts]
+        if not any(all(within(q, f) for q in ring) for f in halls_): rings.append(ring)
+    size = lambda r: abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(r, r[1:] + r[:1]))); rings.sort(key=size, reverse=True); kept = []
+    for r in rings:
+        if not any(all(within(q, k) for q in r) for k in kept): kept.append(r)
+    info["clear"] = [[list(q) for q in r] for r in kept]; (here / "hero.json").write_text(json.dumps(info, indent=1) + "\n"); print(f"  {len(kept)} outlines kept clear of plants")
+
+
+COURSES = (0.46, 0.37, 0.52, 0.34, 0.43, 0.49)
+
+
+def courses(m, f, s0, s1, lo, hi, hole=None, line="concrete#aa9e84@0.5", upright=True):
+    """Soft stone: thin joints between courses of uneven height, stones of uneven length, some joints left out. `hole` is (x0, z0, x1, z1)."""
+    z, i = -6.0, 0; r = random.Random(f"{f.name}{s0:.2f}{lo:.2f}"); w = 0.009
+    while z < hi - 0.12:
+        up = COURSES[i % 6]
+        if z > lo + 0.1:
+            spans = [(s0, s1)] if not hole or not hole[1] - 0.05 < z < hole[3] + 0.05 else [(s0, hole[0]), (hole[2], s1)]
+            for a, c in spans:
+                if c - a > 0.1: m.upright([(a, z - w), (c, z - w), (c, z + w), (a, z + w)], 0.006, line)
+        if upright and z > lo - 0.1:
+            u = s0 + r.uniform(0.3, 1.0)
+            while u < s1 - 0.25:
+                top = min(z + up, hi)
+                if r.random() < 0.5 and not (hole and hole[0] - 0.1 < u < hole[2] + 0.1 and z < hole[3] and top > hole[1]): m.upright([(u - w, z), (u + w, z), (u + w, top), (u - w, top)], 0.006, line)
+                u += r.uniform(0.7, 1.5)
+        z += up; i += 1
+
+
+def drips(m, a, c, z, seed, long=1.3, tones=("concrete#beb297@0.95", "concrete#b8ab8f@0.95"), hole=None):
+    """What rain leaves under a ledge: faint streaks of uneven length, close in colour to the stone, narrower toward the end."""
+    r = random.Random(seed); u = a + 0.05
+    while u < c - 0.12:
+        w = r.uniform(0.03, 0.1); e = z - long * r.uniform(0.25, 1.0) ** 1.6
+        if not (hole and hole[0] < u + w and u < hole[2]): m.upright([(u, z), (u + w * 0.3, e), (u + w * 0.7, e), (u + w, z)], 0.008, r.choice(tones))
+        u += w + r.uniform(0.05, 0.55)
 
 
 def sills(h, *shells):
@@ -539,6 +680,15 @@ def far_away(h, *shells, also=()):
 ROCK = ("granite#b9ae98@0.5", "granite#a39a88@0.5", "granite#c9bfa9@0.45")
 
 
+def down(s, land, x, y, dx, dy, z, wide, tone="concrete#a9a294@0.45", rails=0.0, deep=0.4):
+    """Steps from the edge (x, y) of a level z to the ground that way, up or down, as many as it takes."""
+    run = 0.6
+    for _ in range(6): g = land(x + dx * run, y + dy * run); n = max(1, round(abs(z - g) / 0.16)); run = max(0.35, 0.33 * n)
+    if abs(z - g) < 0.1: return
+    foot, head = ((x + dx * run, y + dy * run, g), (x, y, z)) if g < z else ((x, y, z), (x + dx * run, y + dy * run, g)); s.steps(foot, head, wide, n + 1, tone, deep=deep)
+    if rails: [s.pipe_rail((foot[0] - dy * o * rails, foot[1] + dx * o * rails, foot[2]), (head[0] - dy * o * rails, head[1] + dx * o * rails, head[2])) for o in (-1, 1)]
+
+
 def rock(m, x, y, z, r, seed, flat=0.55):
     """A rounded field stone, five sides by three rings."""
     import random
@@ -550,7 +700,7 @@ def rock(m, x, y, z, r, seed, flat=0.55):
 
 def tuft(m, x, y, z, r, seed, tone=("paint#b9a468@0.2", "paint#a48f55@0.2", "paint#8f8a58@0.2")):
     """Ornamental grass: a fountain of blades."""
-    n = 11
+    n = 7
     for i in range(n):
         a = i * 2.4 + seed; k = 0.55 + 0.45 * ((i * 7 + seed) % 5) / 4; c, s_ = math.cos(a), math.sin(a); w = 0.03; p0, p1, p2 = (x, y, z), (x + c * r * 0.4 * k, y + s_ * r * 0.4 * k, z + r * 1.25 * k), (x + c * r * k, y + s_ * r * k, z + r * (1.5 if i % 3 == 0 else 0.95) * k)
         for o in (1, -1): m.face([(p0[0] - s_ * w, p0[1] + c * w, p0[2]), (p0[0] + s_ * w, p0[1] - c * w, p0[2]), (p1[0] + s_ * w, p1[1] - c * w, p1[2]), p2, (p1[0] - s_ * w, p1[1] + c * w, p1[2])], tone[(i + seed) % 3], (o * c, o * s_, o * 0.3))

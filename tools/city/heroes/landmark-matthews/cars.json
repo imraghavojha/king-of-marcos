@@ -1,0 +1,184 @@
+[
+ {
+  "model": "midsize00",
+  "position": [
+   -445.4,
+   0.51,
+   -167.85
+  ],
+  "yaw": 3.918,
+  "seed": 42788,
+  "flags": 0,
+  "level": 0,
+  "note": "dust on the glass"
+ },
+ {
+  "model": "compact10",
+  "position": [
+   -451.38,
+   0.51,
+   -180.28
+  ],
+  "yaw": 0.828,
+  "seed": 5202,
+  "flags": 1,
+  "level": 0,
+  "note": "windows broken, seats out"
+ },
+ {
+  "model": "crossover",
+  "position": [
+   -480.48,
+   0.51,
+   -184.07
+  ],
+  "yaw": 3.97,
+  "seed": 42423,
+  "flags": 0,
+  "level": 0,
+  "note": ""
+ },
+ {
+  "model": "truck90",
+  "position": [
+   -468.62,
+   4.46,
+   -143.42
+  ],
+  "yaw": 4.005,
+  "seed": 13630,
+  "flags": 0,
+  "level": 1,
+  "note": ""
+ },
+ {
+  "model": "economy",
+  "position": [
+   -498.63,
+   4.46,
+   -183.11
+  ],
+  "yaw": 0.811,
+  "seed": 13134,
+  "flags": 1,
+  "level": 1,
+  "note": "beside the sleeping place"
+ },
+ {
+  "model": "midsize20",
+  "position": [
+   -468.97,
+   4.46,
+   -196.03
+  ],
+  "yaw": 3.935,
+  "seed": 23388,
+  "flags": 0,
+  "level": 1,
+  "note": ""
+ },
+ {
+  "model": "suv00",
+  "position": [
+   -504.87,
+   8.51,
+   -180.75
+  ],
+  "yaw": 0.846,
+  "seed": 29569,
+  "flags": 0,
+  "level": 2,
+  "note": "near the lifts"
+ },
+ {
+  "model": "hatch90",
+  "position": [
+   -501.42,
+   8.51,
+   -184.38
+  ],
+  "yaw": 0.811,
+  "seed": 56859,
+  "flags": 0,
+  "level": 2,
+  "note": ""
+ },
+ {
+  "model": "estate",
+  "position": [
+   -455.72,
+   8.51,
+   -175.72
+  ],
+  "yaw": 0.811,
+  "seed": 59551,
+  "flags": 1,
+  "level": 2,
+  "note": ""
+ },
+ {
+  "model": "fullsize90",
+  "position": [
+   -439.89,
+   11.63,
+   -173.65
+  ],
+  "yaw": 3.97,
+  "seed": 44000,
+  "flags": 0,
+  "level": 3,
+  "note": ""
+ },
+ {
+  "model": "coupe",
+  "position": [
+   -484.26,
+   11.63,
+   -179.94
+  ],
+  "yaw": 3.883,
+  "seed": 45778,
+  "flags": 8,
+  "level": 3,
+  "note": "burnt; the deck over it is black"
+ },
+ {
+  "model": "minivan",
+  "position": [
+   -482.55,
+   14.75,
+   -204.24
+  ],
+  "yaw": 0.811,
+  "seed": 42680,
+  "flags": 0,
+  "level": 4,
+  "note": ""
+ },
+ {
+  "model": "midsize00",
+  "position": [
+   -461.66,
+   14.75,
+   -150.74
+  ],
+  "yaw": 3.953,
+  "seed": 35950,
+  "flags": 0,
+  "level": 4,
+  "note": "alone on its side"
+ },
+ {
+  "model": "truck10",
+  "position": [
+   -463.33,
+   17.86,
+   -202.26
+  ],
+  "yaw": 4.022,
+  "seed": 53289,
+  "flags": 0,
+  "level": 5,
+  "note": "the only one on the roof, under a lamp"
+ }
+]

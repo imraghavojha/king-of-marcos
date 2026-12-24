@@ -329,6 +329,6 @@ def everything():
     plans = [PLANT, CELLAR, UPPER, BASE, TOWER, TOWER, TOWER, TOWER]
     columns()
     for k, ring in enumerate(plans): slab(k, "", ring, holes(k))
-    slab(8, "", clip(TOWER, -1, 0, 19.2), holes(8)[1:], over="membrane#cfcabd@0.3", kind="floor"); slab(8, "l", clip(TOWER, 1, 0, -19.2), holes(8)[:1], z=LOW, over="membrane#cfcabd@0.3")
+    slab(8, "", clip(TOWER, -1, 0, 19.2), holes(8)[1:], over="membrane#b9b4a6@0.4", kind="floor"); slab(8, "l", clip(TOWER, 1, 0, -19.2), holes(8)[:1], z=LOW, over="membrane#b9b4a6@0.4")
     core("ns", NORTH_CORE, 0, 8, LOW); core("ss", SOUTH_CORE, 0, 8); core("os", OPEN, 1, 7)
     shafts(); cores(); stairheads(); scaffold(); riser(); edges(); ways(); backfill()

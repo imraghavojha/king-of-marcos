@@ -101,14 +101,14 @@ def draped(m, w, d, h, cloth, humps):
 
 def bulb(x, y, z, drop=0.45, candela=260, circuit="room", colour="#ffc98a", shade=None, radius=6.5):
     """A bulb on a wire, or under a glass or tin shade."""
-    m = ROOM.above(x, y, z - 1.8); m.tube((x, y, z - drop), (x, y, z), 0.006, "paint#1d1a18@0.2", 4, caps=False); m.lathe([(0.0, -0.09), (0.032, -0.05), (0.02, 0.0)], (x, y, z - drop), "paint#fff0cf@0!0.7", 6)
+    m = ROOM.above(x, y, z - 1.45); m.tube((x, y, z - drop), (x, y, z), 0.006, "paint#1d1a18@0.2", 4, caps=False); m.lathe([(0.0, -0.09), (0.032, -0.05), (0.02, 0.0)], (x, y, z - drop), "paint#fff0cf@0!0.7", 6)
     if shade: m.lathe([(0.03, 0.03), (0.17, -0.05), (0.16, -0.06)], (x, y, z - drop), shade, 10)
     KIT.light((x, y, z - drop - 0.18), colour, candela, radius, circuit)
 
 
 def glass_lamp(x, y, z, drop=0.55, candela=520, arms=0, circuit="room"):
     """A house lamp: a brass rose with one milk glass bowl or several tulips on arms."""
-    m = ROOM.above(x, y, z - 1.8); brass = "steel#8a7242@0.25"; m.lathe([(0.0, -0.06), (0.09, 0.0)], (x, y, z - 0.002), brass, 8); m.tube((x, y, z - drop), (x, y, z), 0.011, brass, 5, caps=False); milk = "paint#fff1d6@0!0.55"
+    m = ROOM.above(x, y, z - 1.45); brass = "steel#8a7242@0.25"; m.lathe([(0.0, -0.06), (0.09, 0.0)], (x, y, z - 0.002), brass, 8); m.tube((x, y, z - drop), (x, y, z), 0.011, brass, 5, caps=False); milk = "paint#fff1d6@0!0.55"
     if not arms: m.lathe([(0.0, -0.16), (0.14, -0.13), (0.2, -0.04), (0.17, 0.0), (0.05, 0.02)], (x, y, z - drop), milk, 12)
     for i in range(arms):
         t = 2 * math.pi * i / arms + 0.4; a, b, c = (x, y, z - drop), (x + 0.2 * math.cos(t), y + 0.2 * math.sin(t), z - drop - 0.07), (x + 0.33 * math.cos(t), y + 0.33 * math.sin(t), z - drop + 0.02); m.tube(a, b, 0.009, brass, 4, caps=False); m.tube(b, c, 0.009, brass, 4, caps=False); m.lathe([(0.02, 0.0), (0.055, 0.04), (0.05, 0.09), (0.075, 0.13)], c, milk, 8); m.lathe([(0.07, 0.13), (0.0, 0.03)], c, milk, 8)

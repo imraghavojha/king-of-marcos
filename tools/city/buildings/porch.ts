@@ -28,11 +28,22 @@ export interface Kit {
 
 /** Treads somebody can walk up, from the ground to a floor. Boots manage 0.39 m, so each rises less than that. */
 export function flight(k: Kit, w: Wall, x: number, out: number, wide: number, top: number, skin: Ink = 'base'): void {
-  const drop = top - k.earth(k.place(w, x, 0, -out - 0.3)), n = Math.min(Math.ceil(drop / 0.34) - 1, 5);
+  // The ground falls away under a long flight, so its foot is looked for twice.
+  let drop = top - k.earth(k.place(w, x, 0, -out - 0.3)), n = 0;
+  for (let i = 0; i < 3; i++) { n = Math.min(Math.ceil(drop / 0.34) - 1, 9); drop = Math.max(drop, top - k.earth(k.place(w, x, 0, -out - 0.2 - n * 0.34))); }
+  const high = n > 3, tread: Ink = high ? k.ink('concreteWorn', '#c2bbad', 0.35) : skin, first: number[] = [];
   for (let i = 0; i < n; i++) {
     const y = top - ((i + 1) * drop) / (n + 1), at = k.place(w, x, 0, -out - 0.17 - i * 0.34);
-    if (!k.clear(at)) return;
-    k.add({ kind: 'floor', build: 'slab', center: [at[0], (y + k.slabY) / 2, at[2]], half: [wide / 2, Math.max((y - k.slabY) / 2, 0.1), 0.17], yaw: w.yaw, storey: 0 }, { out: skin, in: skin });
+    if (!k.clear(at)) break;
+    const id = k.add({ kind: 'floor', build: 'slab', center: [at[0], (y + k.slabY) / 2, at[2]], half: [wide / 2, Math.max((y - k.slabY) / 2, 0.1), 0.17], yaw: w.yaw, storey: 0 }, { out: tread, in: tread });
+    first.push(id);
+    // The edge of each tread is worn pale, and every second one carries a post.
+    if (high) { const up = Math.max((y - k.slabY) / 2, 0.1); k.part('pilaster', id, [0, up - 0.03, -0.17], [wide, 0.06, 0.03], k.ink('concreteWorn', '#d8d2c4', 0.2)); if (i % 2 === 0 || i === n - 1) for (const e of [-1, 1]) k.part('pilaster', id, [e * (wide / 2 - 0.05), up + 0.44, 0.02], [0.04, 0.9, 0.04], 'frame'); }
+  }
+  if (high && first.length === n) {
+    // A handrail on each side, down to the last post.
+    const run = (n - 1) * 0.34, fall = ((n - 1) * drop) / (n + 1), y = top - drop / (n + 1) + 0.9 - fall / 2;
+    for (const e of [-1, 1]) k.add({ kind: 'column', build: 'steelColumn', center: [...k.place(w, x + e * (wide / 2 - 0.05), y, -out - 0.17 - run / 2)] as Vec3, half: [0.025, 0.025, Math.hypot(run, fall) / 2 + 0.1], yaw: w.yaw, pitch: -Math.atan2(fall, run), storey: 0, supports: [first[n - 1]] }, { out: 'frame', in: 'frame' });
   }
 }
 

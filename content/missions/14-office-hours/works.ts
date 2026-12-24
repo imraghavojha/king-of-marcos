@@ -180,3 +180,11 @@ export function calm(c: C) {
   for (let i = 0; i < v.count; i++) if (g.s.army.hp[i] > 0 && !v.engine[i] && flat([v.x[i], 0, v.z[i]], areas.door.center) < 90) pose(g, i, 'flee');
   g.s.missiles.length = 0;
 }
+/** The last second. Nobody can hurt anybody any more: the near ones run, the others stand where they are and look. */
+export function peace(c: C, at: Vec3, near: number) {
+  const g = host(c), { s } = g, v = s.army.view;
+  delete c.counters.regroup;
+  for (let i = 0; i < v.count; i++) if (s.army.hp[i] > 0 && !v.engine[i]) pose(g, i, Math.hypot(v.x[i] - at[0], v.z[i] - at[2]) < near ? 'flee' : 'guard');
+  s.missiles.length = 0;
+  s.acts.calmUntil = s.time + 3000;
+}

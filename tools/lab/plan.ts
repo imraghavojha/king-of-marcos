@@ -1,7 +1,7 @@
 import { ANIMS } from '../../src/shared/constants.ts';
 import type { SimEvent, Snapshot, Vec3 } from '../../src/shared/types.ts';
 import type { Mission, SimOptions } from '../../src/sim/index.ts';
-import { actOf, acts, isComplete } from '../../src/lab/adapter.ts';
+import { actOf, acts, isComplete, led } from '../../src/lab/adapter.ts';
 import { Session, type Recipe, type Recording } from '../../src/lab/session.ts';
 import { flat } from './players.ts';
 import { person } from './person.ts';
@@ -28,9 +28,10 @@ export function plan(mission: string, level: () => SimOptions & { mission: Missi
   const most = act || at >= 0 ? Math.max(length, Math.round(at * 30) + length) + 30 : minutes * 1800, first = acts(session.mission)[0]?.id ?? '';
   const spot = { at: [...g.players[0].position] as Vec3, since: 0 };
   while (session.tick < most) {
-    const t = session.tick, frame = who.play(s);
+    const t = session.tick, frame = who.play(led(session.game, s));
     if (t < still) { frame.moveX = frame.moveY = 0; frame.buttons = 0; }
     ({ snapshot: s, events } = session.step([frame], who.look));
+    for (const e of events) if (e.type === 'brought' && e.player === s.players[0].id) who.brought(e.yaw);
     const p = s.players[0], { seen } = who;
     let worth = Math.min(seen.near, 3) * 0.9 + Math.min(seen.crowd, 14) * 0.13 + (seen.driving ? 0.8 : 0) + (seen.fighting ? 0.5 : 0) - (seen.wall < 2.5 ? 2.2 : 0) - (p.health <= 0 ? 12 : 0) - (p.unarmed && seen.fighting ? 1.5 : 0);
     if (flat(p.position, spot.at) > 2.5) { spot.at = [...p.position]; spot.since = t; }

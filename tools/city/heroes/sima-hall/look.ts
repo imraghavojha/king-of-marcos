@@ -2,6 +2,7 @@
 // It shows shapes, colours and holes. It says nothing about how the game looks: ask for real pictures for that.
 //   node --experimental-strip-types tools/city/heroes/sima-hall/look.ts <out folder> [ids ...]     cameras in looks.json, in the model's axes
 //   HERO=west-thornton takes another hero, with the looks.json and lights.json in its folder
+//   FAR=1 draws the model for more than 300 metres instead
 //   --plan z cuts everything above that height and looks straight down
 //   --people people.json puts figures at the places in the file and says how much of each one every camera sees
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -27,7 +28,13 @@ const tri = (a: V, b: V, d: V, r: number, g: number, bl: number, glow = 0) => {
 };
 const off = new Uint8Array(building.panels.length);
 for (const name of hide) for (const [from, count] of sets[name] ?? []) off.fill(1, from, from + count);
-for (const key of ['near', 'glass', 'inside'] as const) {
+if (process.env.FAR) {
+  const m = meshes.far;
+  for (let i = 0; i < m.index.length; i += 3) {
+    const at = (k: number): V => { const v = m.index[i + k] * 3, a = m.position[v], b = m.position[v + 2]; return [a * c - b * s, -(a * s + b * c), m.position[v + 1]]; }, v = m.index[i] * 4, t = [m.tint[v], m.tint[v + 1], m.tint[v + 2]].map((q) => (q / 255) ** 2);
+    tri(at(0), at(1), at(2), t[0], t[1], t[2], m.info[v + 2] / 255);
+  }
+} else for (const key of ['near', 'glass', 'inside'] as const) {
   if (hide.has(key)) continue;
   const m = meshes[key], at = (i: number): V => { const v = m.index[i] * 3, a = m.position[v], b = m.position[v + 2]; return [a * c - b * s, -(a * s + b * c), m.position[v + 1]]; };
   for (let p = 0; p < building.panels.length; p++) if (!off[p]) for (let i = m.ranges[p * 2], e = i + m.ranges[p * 2 + 1]; i < e; i += 3) {

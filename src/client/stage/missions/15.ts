@@ -10,7 +10,7 @@ export const openGym: Score = (f) => {
 
   // ---- The hall: lanterns on the rails of the track, and the light that falls out of the tall windows
   const quake = go >= 0 && go < 9 ? 0.75 + 0.25 * Math.sin(w * 31) : 1;
-  if (!f.is('officers', 'ridge', 'complete')) {
+  if (!f.is('officers', 'ridge', 'last', 'complete')) {
     for (const [i, [u, v]] of ([[-22, -16], [0, -17], [22, -16], [-22, 14], [2, 14], [24, 13]] as const).entries()) f.light('lantern' + i, hall(u, v, 25.9), (2100 + 160 * Math.sin(w * 5 + i * 2)) * quake, 13, WARM, 120);
     for (const [i, u] of [-12, 0, 12].entries()) f.light('fall' + i, hall(u, -24, 25), 2600, 15, WARM, 150);
   }
@@ -54,6 +54,6 @@ export const openGym: Score = (f) => {
   // ---- The slope below Holland Street. One after another, from the middle outwards, as they notice that somebody is up there
   if (f.is('complete')) for (const [i, at] of TORCHES.entries()) {
     const lit = f.elapsed - 4.2 - (Math.abs((i % 17) - 8) / 8) * 5.5 - ((i * 37) % 11) * 0.12;
-    if (lit > 0) f.put('far/torch' + i, 'torchFire', at, { size: 1.5 * clamp(lit * 3) });
+    if (lit > 0) f.put('far/torch' + i, 'torchFire', at, { size: 2.4 * clamp(lit * 3) });
   }
 };
