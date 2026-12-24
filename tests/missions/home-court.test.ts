@@ -213,7 +213,7 @@ test('nobody gets in under the floors, neither from the lawn nor through the sli
 /** Eighty seconds in the dark, with somebody who sees to it that nobody of theirs stays long. */
 const tidy = (seconds: number) => (g: Game) => { if (g.s.time % (seconds * 30) === 0) clearHall(g); };
 test('the reversal: the clock runs to zero, the same horn as every day, and they go home', () => {
-  const g = from('dark'), v = g.s.army.view, busy: How = { at: UP, each: (h) => { if (h.s.time % 90 === 0 && soldiers(h, (n, at) => n === 'night' && indoors(at)).length > 6) for (const i of soldiers(h, (n) => n === 'night').reverse().slice(6)) ctx(h).retire(v.id[i]); }, until: (e) => said(e, 'buzzer/zero') };
+  const g = from('dark'), v = g.s.army.view, busy: How = { at: UP, each: (h) => { if (h.s.time % 90 === 0 && soldiers(h, (n, at) => n.startsWith('night') && indoors(at)).length > 6) for (const i of soldiers(h, (n) => n.startsWith('night')).reverse().slice(6)) ctx(h).retire(v.id[i]); }, until: (e) => said(e, 'buzzer/zero') };
   const events = run(g, CLOCK + 3, busy), seconds = g.s.counters['zero'];
   assert.ok(said(events, 'buzzer/zero') && seconds !== undefined);
   assert.ok(new Set(events.flatMap((e) => (e.type === 'mission' && e.phase.startsWith('door/') ? [e.phase] : []))).size >= 2, 'all by the same door');
@@ -258,7 +258,7 @@ test('a crew of four: other doors and other men, and never more health', () => {
   const count = (players: number) => {
     const g = from('dark', players), kinds = new Set<number>(), hp = new Map<number, number>(), doors = new Set<string>();
     let men = 0; const known = new Set<number>();
-    run(g, CLOCK - 4, { at: UP, each: (h) => { const a = h.s.army, v = a.view; for (const i of soldiers(h, (n) => n === 'night')) if (!known.has(v.id[i])) { known.add(v.id[i]); men++; kinds.add(v.unit[i]); hp.set(v.unit[i], a.max[i]); } if (h.s.time % 60 === 0) clearHall(h); } }).forEach((e) => { if (e.type === 'mission' && e.phase.startsWith('door/')) doors.add(e.phase); });
+    run(g, CLOCK - 4, { at: UP, each: (h) => { const a = h.s.army, v = a.view; for (const i of soldiers(h, (n) => n.startsWith('night'))) if (!known.has(v.id[i])) { known.add(v.id[i]); men++; kinds.add(v.unit[i]); hp.set(v.unit[i], a.max[i]); } if (h.s.time % 60 === 0) clearHall(h); } }).forEach((e) => { if (e.type === 'mission' && e.phase.startsWith('door/')) doors.add(e.phase); });
     return { men, kinds, hp, doors };
   };
   const one = count(1), four = count(4);
@@ -420,4 +420,18 @@ test('whoever lies in a ditch a long way off is back in front of the hall after 
   const back = run(g, 6, { until: (e) => e.some((x) => x.type === 'brought') });
   assert.ok(back.some((e) => e.type === 'brought' && e.player === 0) && !back.some((e) => e.type === 'brought' && e.player === 1));
   assert.ok(flat(g.s.players[0].position, STAR) < 20);
+});
+test('each pen has its own idea to beat: smoke, shields, and a drum, and in the dark a drum again', () => {
+  for (const [side, plan, look] of [['NW', 'smoke', court(-6, 0, -1)], ['SW', 'shields', court(2, 0, 14)], ['SE', 'drum', court(0, 0, -6)]] as const) {
+    const g = from('pens');
+    clear(g);
+    use(g, 'cell/' + side);
+    // Formed is not enough: they have to come nearer as a band.
+    const phases = new Set(run(g, 30, { at: look }).flatMap((e) => (e.type === 'mission' && e.phase.startsWith('band/') ? [e.phase] : [])));
+    assert.ok(phases.has(`band/${plan}/${{ smoke: 'near', shields: 'volley', drum: 'roll' }[plan]}`), side + ': ' + [...phases].join(' '));
+  }
+  // In the dark everybody is free, so the front is locked in every game. No wave may hang on that door.
+  const dark = run(from('dark'), 60, { at: court(-2, 0, 0) });
+  assert.ok(dark.some((e) => e.type === 'mission' && e.phase === 'front/locked'));
+  assert.ok(dark.some((e) => e.type === 'mission' && e.phase === 'band/drum/walk'));
 });

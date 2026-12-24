@@ -52,10 +52,10 @@ export function ram(c: C) {
   const t = since(c, 'ram');
   if (t > 5 && t < HOLDS && c.tick % 135 === 0) c.act(cue('dock/ram'));
   if (t > HOLDS && mark(c, 'dock/breaks')) c.act(cue('dock/breaks'));
-  const waves: UnitId[][] = [['levy', 'sergeant', 'levy', 'manAtArms'], ['pavise', 'crossbowman', 'levy', 'levy'], ['penitent', 'penitent', 'penitent'], ['hookman', 'levy', 'levy', 'spearman']];
+  const waves: UnitId[][] = [['levy', 'sergeant', 'levy', 'manAtArms'], ['pavise', 'crossbowman', 'manAtArms', 'levy'], ['penitent', 'penitent', 'penitent'], ['hookman', 'levy', 'levy', 'spearman']];
   // First a few who climb in at the back. Then the door.
   const n = t < 14 ? -1 : t < HOLDS ? Math.floor((t - 14) / 40) : 3 + Math.floor((t - HOLDS) / 16);
-  if (n >= 0 && mark(c, 'ram/' + n)) c.act({ send: [...waves[n % 4], ...waves[(n + 1) % 4].slice(0, crew(c) - 1)], from: t < HOLDS ? (n % 2 ? 'northGate' : 'weights') : 'dock', group: 'ram' });
+  if (n >= 0 && mark(c, 'ram/' + n)) c.act({ send: [...waves[n % 4], ...waves[(n + 1) % 4].slice(0, crew(c) - 1)], from: t < HOLDS ? (n % 2 ? 'northGate' : 'weights') : 'dock', group: 'ram' + (n % 4), ...(n % 4 === 1 && { plan: 'shields' }) });
 }
 /** Four tons are coming down over their heads. Everybody who is on the court runs for the nearest door, and is not seen again. */
 function scatter(c: C) {
@@ -92,15 +92,17 @@ export function flood(c: C) {
 
 // ---- In the dark
 /** From where, and who. The doors take turns, and with more of them there are more doors at once. */
-const nights: { at: number; from: 'lobby' | 'northGate' | 'weights'; units: UnitId[]; crew?: number }[] = [
+const nights: { at: number; from: 'lobby' | 'northGate' | 'weights'; units: UnitId[]; plan?: string; crew?: number }[] = [
   { at: 7, from: 'weights', units: ['levy', 'levy', 'sergeant'] },
   { at: 12, from: 'northGate', units: ['penitent', 'penitent'], crew: 2 },
   { at: 19, from: 'northGate', units: ['levy', 'levy', 'manAtArms'] },
-  { at: 27, from: 'lobby', units: ['crossbowman', 'pavise', 'levy'], crew: 3 },
-  { at: 33, from: 'lobby', units: ['sergeant', 'levy', 'levy', 'levy', 'levy'] },
+  // They try the front once, and find it locked: by now the student from the north-east pen is always free. The rest take the other doors.
+  { at: 25, from: 'lobby', units: ['levy', 'levy'] },
+  { at: 28, from: 'weights', units: ['crossbowman', 'pavise', 'manAtArms'], plan: 'shields', crew: 3 },
+  { at: 31, from: 'northGate', units: ['drummer', 'sergeant', 'levy', 'levy', 'levy'], plan: 'drum' },
   { at: 40, from: 'weights', units: ['climber', 'climber'], crew: 2 },
   { at: 47, from: 'weights', units: ['spearman', 'levy', 'levy'] },
-  { at: 54, from: 'northGate', units: ['hookman', 'levy', 'levy', 'levy'], crew: 4 },
+  { at: 54, from: 'northGate', units: ['hookman', 'manAtArms', 'manAtArms', 'levy'], plan: 'hooks', crew: 4 },
   { at: 60, from: 'lobby', units: ['bearer', 'levy', 'levy', 'manAtArms', 'levy'] },
   { at: 68, from: 'northGate', units: ['knight', 'levy'], crew: 2 },
 ];
@@ -112,7 +114,7 @@ export function night(c: C) {
     // Nine thousand times. It holds for as long as he said.
     if (w.from === 'lobby' && w.at < 45 && open(c, 'NE')) { c.act(cue('front/locked')); return; }
     c.act(cue('door/' + ['lobby', 'northGate', 'weights'].indexOf(w.from)));
-    c.act({ send: w.units, from: w.from, group: 'night' });
+    c.act({ send: w.units, from: w.from, group: 'night' + i, ...(w.plan && { plan: w.plan }) });
   });
 }
 /** Seconds left on the clock. */
@@ -126,7 +128,7 @@ export function buzzer(c: C) {
   if (k['buzzer/at'] === undefined) { k['buzzer/times'] = (k['buzzer/times'] ?? 0) + 1; const long = [0, 4, 2, 0][Math.min(3, k['buzzer/times'])]; if (long) halt(c, long); c.act(cue('buzzer/on')); }
   k['buzzer/at'] = c.tick;
 }
-const THEIRS = ['night', 'ram', 'west', 'south', 'dogs', 'front', 'early'];
+const THEIRS = [...nights.map((_, i) => 'night' + i), 'ram0', 'ram1', 'ram2', 'ram3', 'west', 'south', 'dogs', 'front', 'early'];
 /** How long the student has to lean on it. She is lighter than the four of you, and angrier. */
 export const LEANS = 12;
 /**

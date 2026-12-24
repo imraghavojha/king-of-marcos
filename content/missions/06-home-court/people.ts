@@ -11,7 +11,7 @@ export const open = (c: C, side: Side) => c.used('cell/' + side);
 export const opened = (c: C) => sides.filter((s) => open(c, s)).length;
 export const cue = (signal: string): Action => ({ signal });
 export const crew = (c: C) => Math.min(4, Math.max(1, c.players.length));
-const send = (c: C, from: string, units: UnitId[], more: UnitId[], group: string) => c.act({ send: [...units, ...more.slice(0, (crew(c) - 1) * 2)], from, group });
+const send = (c: C, from: string, units: UnitId[], more: UnitId[], group: string, plan?: string) => c.act({ send: [...units, ...more.slice(0, (crew(c) - 1) * 2)], from, group, ...(plan && { plan }) });
 
 /** Everybody of theirs stops, looks up, and waits for the rest of the order. */
 export function halt(c: C, seconds: number) { c.counters['halt/until'] = c.tick + Math.round(seconds * 30); }
@@ -23,15 +23,16 @@ export function halts(c: C) {
   for (let i = 0; i < a.view.count; i++) if (a.hp[i] > 0 && !a.boss[i]) { a.hold[i] = Math.max(a.hold[i], 6); a.wind[i] = 0; }
 }
 
+/** Each pen has its own idea to beat, not just more men. The plans are those of src/sim/groups. */
 const answers: Record<Side, (c: C) => void> = {
-  // From the tunnel, straight at the pen. They do not mind being shot.
-  NW: (c) => send(c, 'concourse', ['penitent', 'penitent', 'sergeant'], ['penitent', 'manAtArms', 'penitent', 'penitent', 'manAtArms', 'penitent'], 'west'),
-  // From the weight room, slowly, behind shields.
-  SW: (c) => send(c, 'weights', ['pavise', 'crossbowman', 'manAtArms'], ['manAtArms', 'crossbowman', 'sergeant', 'pavise', 'spearman', 'crossbowman'], 'south'),
+  // From the tunnel, in a cloud of their own making, and out of it at a run.
+  NW: (c) => send(c, 'concourse', ['censer', 'penitent', 'penitent', 'sergeant'], ['penitent', 'manAtArms', 'penitent', 'penitent', 'manAtArms', 'penitent'], 'west', 'smoke'),
+  // From the weight room, slowly, behind shields that open for one volley.
+  SW: (c) => send(c, 'weights', ['pavise', 'crossbowman', 'manAtArms'], ['manAtArms', 'crossbowman', 'sergeant', 'pavise', 'spearman', 'crossbowman'], 'south', 'shields'),
   // The kennel.
   NE: (c) => (open(c, 'NW') ? c.act(cue('dogs/home')) : (c.act(cue('dogs/loose')), send(c, 'northGate', ['falconer', 'dog', 'dog'], ['dog', 'spearman', 'dog', 'manAtArms', 'dog', 'spearman'], 'dogs'))),
-  // Everybody who was in the forecourt.
-  SE: (c) => (open(c, 'NE') ? c.act(cue('front/locked')) : send(c, 'lobby', ['sergeant', 'levy', 'levy', 'levy', 'levy'], ['levy', 'hookman', 'levy', 'levy', 'bearer', 'levy'], 'front')),
+  // Everybody who was in the forecourt, in step. No big shields: their bearers stop at shooting range and the drum never gathers its men.
+  SE: (c) => (open(c, 'NE') ? c.act(cue('front/locked')) : send(c, 'lobby', ['drummer', 'sergeant', 'manAtArms', 'levy', 'levy', 'levy'], ['levy', 'manAtArms', 'levy', 'levy', 'levy', 'levy'], 'front', 'drum')),
 };
 const helps: Record<Side, (c: C) => void> = {
   NW: (c) => { c.act(lines.coach); c.act(cue('help/coach')); },
