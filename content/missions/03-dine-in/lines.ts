@@ -108,7 +108,7 @@ export const lines = {
   // He counts what is in your gun
   behind: he('Shields! Let them shoot. I’m counting.'),
   five: he('Five left in that one.'),
-  two: he('Two.'),
+  two: he('Two left.'),
   none: he('That’s all of them. Now!'),
   saving: he('You’re saving them. Sensible. Forward!'),
   shelf: he('Mind the flour!'),

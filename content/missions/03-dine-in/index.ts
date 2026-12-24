@@ -6,7 +6,7 @@ import { soaped } from './soaped.ts';
 import { lampProp, moths, mothSpawns } from './moths.ts';
 import { apart, fooled, loud } from './lane.ts';
 import { have, keys, keysDone, keysProp, wanted } from './keys.ts';
-import { stores } from './boss.ts';
+import { atBolt, stores } from './boss.ts';
 import { atWash, base, boarded, dark, from, heading, hide, hopeful, lull, lit, locked, plugProp, ride, rideOver, waiting, washOver } from './ride.ts';
 import { boy, boyDone, ours, push, pushing, pushProp } from './boy.ts';
 import { bowlProps, cleared, grief, kitchen, served, servedAll, where } from './kitchen.ts';
@@ -245,7 +245,6 @@ export default {
       region: ['indoors', 'top', ...camp],
       enter: 'done',
       beacon: (c) => (free(c) ? (outdoors(c) ? 'van' : 'behind') : inHerWay(c) ?? 'ice'),
-      arrive: [{ setProp: 'book', active: true }],
       population: [
         { id: 'pans', kind: 'looters', at: 'prep', count: [2, 3, 3, 4], units: ['looter', 'levy'], contingent: 'redBoar' },
         { id: 'yard', kind: 'patrol', at: 'behind', count: [3, 3, 4, 5], units: ['levy', 'porter', 'levy'] },
@@ -256,6 +255,7 @@ export default {
       beats: [
         alive('apart', apart),
         ...always,
+        alive('bolt', atBolt),
         // They do not queue at a door. The windows on both sides of it go first, then the long one on the lane.
         { id: 'windows', when: (c) => c.elapsed > 17, actions: [{ collapse: 1965, panels: [229, 230] }] },
         { id: 'sides', when: (c) => c.elapsed > 26, actions: [{ collapse: 1965, panels: [208, 211] }] },
@@ -263,8 +263,8 @@ export default {
         { id: 'cold', gap: 3, when: (c) => c.counters['cooler/out'] === undefined && c.elapsed > 22, actions: [lines.cold] },
         // Whoever has listened to the speaker knows how it goes.
         { id: 'knack', when: (c) => c.counters['knows/bolt'] !== undefined && !free(c) && c.work('breakerPin') > 0.02 && (c.counters['work/breakerPin'] += 5 * 30) > 0, actions: [cue('cooler/knack')] },
-        { id: 'hold', when: (c) => !free(c) && c.work('breakerPin') > 0.12, actions: [lines.hold, send(['levy', 'manAtArms', 'levy', 'looter'], 'behind', 'hunt', true)] },
-        { id: 'half', when: (c) => !free(c) && c.work('breakerPin') > 0.55, actions: [lines.half, send(['porter', 'levy', 'levy', 'spearman'], 'strip')] },
+        { id: 'hold', when: (c) => !free(c) && c.counters.risen !== undefined && c.work('breakerPin') > 0.12, actions: [lines.hold, send(['levy', 'manAtArms', 'levy', 'looter'], 'behind', 'hunt', true)] },
+        { id: 'half', when: (c) => !free(c) && c.counters.risen !== undefined && c.work('breakerPin') > 0.55, actions: [lines.half, send(['porter', 'levy', 'levy', 'spearman'], 'strip')] },
         { id: 'told', when: (c) => since(c, 'cook/out') > 3.5 && since(c, 'cook/out') < 30, actions: [lines.cook2] },
         // From above, now that there is a hole.
         { id: 'up', when: (c) => c.elapsed > 34, actions: [send(['climber', 'climber', 'climber'], 'behind')] },

@@ -2,6 +2,7 @@ import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { wound } from '../../../src/sim/combat.ts';
 import { stepTo } from '../../../src/sim/lure.ts';
+import { guardOf } from '../../../src/sim/pressure.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
@@ -90,12 +91,16 @@ export function stores(c: C) {
     if (!used || !mark(c, key)) return;
     for (const x of what) c.act(x);
     c.act(lines.shelf);
-    if (flat(at, under) < reach) wound(g, i, 150, [0, -4, 0], 'crush');
+    // The second time he has heard it coming.
+    if (flat(at, under) < reach && !(since(c, 'fell/hit') >= 0 && since(c, 'fell/hit') < 6)) { n['fell/hit'] = c.tick; wound(g, i, 150, [0, -4, 0], 'crush'); }
   };
   // The strap holds what he stands behind.
   drop('fell/cases', c.used('cutBand'), [cases, { collapse: stock.id, panels: [0] }, cue('cases/spill')], areas.spill.center, 4.6);
   drop('fell/rack', c.used('pullChain') || c.used('shootLatch'), [rack, cue('rack/fall')], areas.beneath.center, 3.4);
   // His book, in somebody else's hands.
+  // Nobody can take it before he has once come out from behind the flour: first there has to be a man who counts.
+  const book = g.s.props.find((p) => p.id === 'book')!;
+  if (!c.used('book')) book.active = n['host/came'] !== undefined;
   if (c.used('book') && mark(c, 'book/taken')) { c.act(lines.ledger); c.act(cue('book/taken')); n['book/at'] = c.tick; }
   if (since(c, 'book/taken') > 2.6 && !beaten(c)) return down(c, i, at, true);
   if (a.hp[i] > 0 && a.hp[i] < 90) return down(c, i, at, false);
@@ -114,6 +119,7 @@ export function stores(c: C) {
     if (t > 2.5 && (dry || inside || (guns.length && quiet > BORED))) {
       if (dry) c.act(lines.none); else if (!inside) c.act(lines.saving); else if (mark(c, 'said/behind')) c.act(lines.behind);
       c.act(cue('host/out'));
+      mark(c, 'host/came');
       enter(c, OUT);
       n['host/walks'] = c.tick;
     }
@@ -167,6 +173,12 @@ function count(c: C, guns: PlayerState[]) {
   n['heard/by'] = p.id;
   if (by !== p.id || p.ammo >= was || p.reloading) return;
   for (const [left, line] of [[5, lines.five], [2, lines.two]] as const) if (was > left && p.ammo <= left && p.ammo > 0 && !(since(c, 'said/left') >= 0 && since(c, 'said/left') < ((n['said/often'] ?? 0) < 3 ? 2 : 20))) { n['said/often'] = (n['said/often'] ?? 0) + 1; n['said/left'] = c.tick; c.act(line); }
+}
+/** Both hands on her bolt and the face to a steel door. Whoever wants something from you then has to come up to you: nobody
+ * shoots you from where you cannot see him. */
+export function atBolt(c: C) {
+  const g = host(c);
+  for (const p of alive(c)) if (p.use === 'work' && flat(p.position, areas.ice.center) < 3.4) guardOf(g, p).shot = Math.max(guardOf(g, p).shot, c.tick + 20);
 }
 /** He sits down on what is left of his bench and counts. Nobody who still fights fights for him. */
 function down(c: C, i: number, at: Vec3, book: boolean) {

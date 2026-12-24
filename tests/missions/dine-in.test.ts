@@ -101,7 +101,7 @@ test('nearly away: everybody says yes, he puts the pen down, and then he hears t
   const g = inside(), events = dine(g, 90, [{ say: (a) => (a === 'terms' ? 'nod' : honest(a)), eats: true }], ended);
   assert.equal(how(ctx(g)), 'deal');
   assert.ok(line(events, lines.deal) && said(events, 'truce/broken'));
-  assert.ok(said(dine(g, 8, [{}]), 'sign/through'), 'it comes all the same');
+  assert.ok(said(dine(g, 11, [{}]), 'sign/through'), 'it comes all the same');
 });
 test('a lie he can check costs two spoons, a lie nobody contradicts costs none', () => {
   const lied = inside(), told = inside();
@@ -188,10 +188,10 @@ test('the sign: it leans, lies down on the roof, comes through and tears loose, 
   const g = inside(), clear = room(3, -1.4);
   dine(g, 20, [{ buttons: (t) => (t > 200 ? Button.aim : 0) }], ended);
   const at: Record<string, number> = {}, from = g.s.time, hurt: SimEvent[] = [];
-  const events = dine(g, 22, [{ stays: clear }], (e) => { for (const x of e) if (x.type === 'mission' && at[x.phase] === undefined) at[x.phase] = (g.s.time - from) / 30; return said(e, 'big/over'); });
+  const events = dine(g, 26, [{ stays: clear }], (e) => { for (const x of e) if (x.type === 'mission' && at[x.phase] === undefined) at[x.phase] = (g.s.time - from) / 30; return said(e, 'big/over'); });
   for (const e of events) if (e.type === 'playerHurt') hurt.push(e);
   assert.ok(at['sign/lean'] < at['sign/roof'] && at['sign/roof'] < at['sign/through'] && at['sign/through'] < at['sign/down'], JSON.stringify(at));
-  assert.ok(at['sign/roof'] > 3, 'there is a warning of three seconds');
+  assert.ok(at['sign/roof'] > 6, 'there is a warning of three seconds, after everybody has finished his sentence');
   assert.ok(said(events, 'big/over') && ctx(g).id !== 'among');
   assert.equal(hurt.length, 0);
   // It lies where the table was, and the sky is over it.
@@ -202,7 +202,7 @@ test('the sign: it leans, lies down on the roof, comes through and tears loose, 
 test('somebody who stays under it is hurt, and plays on from beside it', () => {
   const g = inside(), under = room(-1.4, -4.6);
   dine(g, 20, [{ buttons: (t) => (t > 200 ? Button.aim : 0) }], ended);
-  const events = dine(g, 16, [{ stays: under }]);
+  const events = dine(g, 19, [{ stays: under }]);
   assert.ok(events.some((e) => e.type === 'playerHurt'));
 });
 
@@ -304,7 +304,11 @@ test('stepping back behind his flour he does not end up inside his own shield', 
   assert.ok(most < 45, `${most / 30} s in one place`);
 });
 test('his book in your hands: he gives up without a shot', () => {
-  const g = fight(), book = areas.book.center;
+  const g = fight(), book = areas.book.center, prop = () => g.s.props.find((p) => p.id === 'book')!;
+  assert.ok(!prop().active, 'first he has to have come out once');
+  dine(g, 40, [{ stays: room(3, -4) }], (e) => said(e, 'host/out'));
+  dine(g, 0.1, [{ stays: room(3, -4) }]);
+  assert.ok(prop().active);
   const events = dine(g, 9, [{ stays: [book[0], book[1] - 0.6, book[2]], buttons: () => Button.use }], (e) => said(e, 'host/beaten'));
   assert.ok(said(events, 'book/taken') && line(events, lines.ledger) && line(events, lines.bookBeaten) && beaten(g, events));
 });
@@ -730,7 +734,7 @@ test('ride: her van has to be pushed, half as far with the boy at the wheel, fas
   assert.ok(four < one * 0.55, String(four));
   assert.ok(Math.abs(late - PUSH.late) < 2, 'nobody pushed: ' + late);
 });
-test('quiet: after the sign he has them count off, and only then comes for them. A shot, and it is over', () => {
+test('quiet: after the sign he has them count off, and only then comes for them. No gun goes off into it', () => {
   const run = (shoots: boolean) => {
     const g = inside(1);
     let events = dine(g, 100, [{ say: honest, eats: true }], ended), t = 0;
@@ -745,8 +749,8 @@ test('quiet: after the sign he has them count off, and only then comes for them.
   };
   const calm = run(false), hasty = run(true);
   assert.ok(calm.said.every((t, i, all) => t > 0 && (!i || t > all[i - 1])), calm.said.join());
-  assert.ok(calm.up > 28 && calm.up < 31, String(calm.up));
-  assert.ok(hasty.up > 19 && hasty.up < 23.5 && hasty.said[4] < 0, hasty.up + ' ' + hasty.said.join());
+  assert.ok(calm.up > 30 && calm.up < 33, String(calm.up));
+  assert.ok(Math.abs(hasty.up - calm.up) < 2.2 && hasty.said[4] > 0, hasty.up + ' ' + hasty.said.join());
 });
 test('house: she does not walk past him. He is beaten, or drawn away, or she has had enough', () => {
   const g = start();

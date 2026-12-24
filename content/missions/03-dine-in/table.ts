@@ -3,7 +3,6 @@ import { Button as B, type PlayerState, type Vec3 } from '../../../src/shared/ty
 import { host, mark, since } from '../06-home-court/host.ts';
 import { beside, depthOf, eaters, HEAD, indoors, room } from './places.ts';
 import { lines, questions, type Ask } from './lines.ts';
-import { letGo } from './sign.ts';
 
 // Supper. He asks, and the answer is what somebody does: a nod, a shake of the head, where the eyes go, where the hands
 // are, whether the bowl gets empty, whether anybody is still on the bench. Eight men eat around it. Every spoon that is
@@ -260,5 +259,4 @@ export function endSupper(c: C, otherwise: How) {
   if (way === 'drawn') c.act(lines.drawn);
   if (way === 'spoons') c.act(lines.silence);
   if (way === 'slipped') c.act(lines.slipped);
-  letGo(c);
 }
