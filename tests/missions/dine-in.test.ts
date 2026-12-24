@@ -998,12 +998,12 @@ test('lane: they search the wrong house until somebody shoots, is looked at for 
   for (const [who, t] of Object.entries({ shoots, stands, pushes })) assert.ok(t > 13.5 && t < 30, who + ' ' + t);
 });
 /** Drives the way there. What happens on it is up to `each`. */
-function drive(g: Game, seconds: number, until: (e: SimEvent[]) => boolean, each?: (events: SimEvent[]) => number) {
+function drive(g: Game, seconds: number, until: (e: SimEvent[]) => boolean, each?: (events: SimEvent[]) => number, heal = true) {
   const events: SimEvent[] = [];
   for (let k = 0; k < seconds * 30 && !until(events); k++) {
     const v = car(g), to = heading(ctx(g)), extra = each?.(events) ?? 0;
     g.s.players.forEach((p, i) => {
-      p.health = 100;
+      if (heal) p.health = 100;
       const inside = p.vehicle !== null, off = Math.atan2(Math.sin(Math.atan2(v.position[0] - to[0], v.position[2] - to[2]) - v.yaw), Math.cos(Math.atan2(v.position[0] - to[0], v.position[2] - to[2]) - v.yaw));
       if (!inside && !p.stunt && ctx(g).id === 'ride' && Math.abs(v.speed) < 0.5 && !g.s.props.find((q) => q.id === 'plug')!.active) p.position = at(g, [v.position[0] + 2 * Math.cos(v.yaw) * (i % 2 ? -1 : 1), v.position[1], v.position[2] - 2 * Math.sin(v.yaw) * (i % 2 ? -1 : 1)]);
       const enters = !inside && ctx(g).id === 'ride' && k % 8 === 0 ? Button.use : 0;
@@ -1045,6 +1045,66 @@ test('ride: they run after her until the light moves, the sign goes out at the s
   for (const [a, b] of [['ride/on', 'ride/horn'], ['ride/horn', 'light/out'], ['light/out', 'light/on'], ['light/on', 'wash/in']]) assert.ok(list.includes(a) && list.indexOf(a) < list.indexOf(b), `${a} before ${b}: ${list.join(' ')}`);
   assert.ok(plugged && line(events, lines.again) && ctx(g).id === 'wash');
   assert.equal(car(g).health > 0, true);
+});
+test('ride: two ride beside the light, one hooks the mirror, the ford throws them off, and at the narrow place one of them falls', () => {
+  // Straight on, as somebody drives who does not look round. And somebody who has next to nothing left.
+  const run = (health: number, players = 1) => {
+    const g = start(players);
+    g.tick();
+    act(g, 'ride');
+    let near = 0, driven = 0, far = 0, dark = 0, lit: number | undefined;
+    const n = g.s.counters, list = g.s.players, a = g.s.army, v = a.view;
+    list.forEach((p) => (p.health = health));
+    const events = drive(g, 90, (e) => said(e, 'wash/in'), (e) => {
+      const p = g.s.props.find((q) => q.id === 'plug')!, [x, , z] = car(g).position, close = Math.min(99, ...[...Array(v.count).keys()].filter((i) => a.hp[i] > 0 && a.groups[a.group[i]] === 'hounds').map((i) => Math.hypot(v.x[i] - x, v.z[i] - z)));
+      if (n['ride/on'] !== undefined && n['light/out'] === undefined) { driven++; if (close < 25) near++; }
+      if (n['ride/ford'] !== undefined && n['light/out'] === undefined) far = Math.max(far, close);
+      if (n['light/out'] !== undefined && n['light/on'] === undefined) dark = Math.max(dark, phases(e).filter((q) => q === 'ride/lance').length - (lit ??= phases(e).filter((q) => q === 'ride/lance').length));
+      if (!p.active) return 0;
+      list[0].position = at(g, p.position);
+      return Button.use;
+    }, false);
+    return { events, near: near / driven, far, dark, left: list.map((p) => p.health), blows: events.filter((e) => phases([e])[0] === 'ride/lance').length };
+  };
+  const one = run(100), low = run(28), four = run(100, 4), when = (id: string) => phases(one.events).indexOf(id);
+  const order = ['ride/horn', 'mirror/left', 'ride/ford', 'light/out', 'light/on', 'ride/horn2', 'ride/falls'].map(when);
+  assert.ok(order.every((k, i) => k >= 0 && (!i || k > order[i - 1])), order.join());
+  assert.ok(one.near > 0.6, `beside him ${one.near}`);
+  assert.ok(one.far > 22, `the ford ${one.far}`);
+  assert.equal(one.dark + four.dark, 0, 'in the dark nobody wants anything from them');
+  assert.ok(one.blows >= 2 && one.left[0] >= 40 && one.left[0] <= 85, `${one.blows} blows, ${one.left}`);
+  assert.ok(low.left[0] === 28 && said(low.events, 'ride/door'), 'whoever is nearly down has the door hit instead');
+  assert.ok(four.blows > one.blows && four.left.every((h) => h > 30), String(four.left));
+});
+test('ride: whoever has got rid of all of them beside the car meets one more before the narrow place, and only one', () => {
+  const g = start();
+  g.tick();
+  act(g, 'ride');
+  const n = g.s.counters, a = g.s.army, riders = () => [...Array(a.view.count).keys()].filter((k) => a.hp[k] > 0 && a.groups[a.group[k]] === 'hounds');
+  let most = 0;
+  const events = drive(g, 90, (e) => said(e, 'wash/in'), () => {
+    if (n['light/on'] !== undefined && n['posts/2'] === undefined) for (const i of riders()) a.hp[i] = 0;
+    if (n['posts/2'] !== undefined) most = Math.max(most, riders().length);
+    const p = g.s.props.find((q) => q.id === 'plug')!;
+    if (!p.active) return 0;
+    g.s.players[0].position = at(g, p.position);
+    return Button.use;
+  });
+  assert.equal(most, 1);
+  assert.ok(phases(events).lastIndexOf('ride/horn2') < phases(events).indexOf('ride/falls'), phases(events).join(' '));
+});
+test('ride: whoever steers away in time is not hit', () => {
+  const g = start();
+  g.tick();
+  act(g, 'ride');
+  const v = car(g), a = g.s.army, p = g.s.players[0];
+  const events = drive(g, 60, (e) => said(e, 'light/out'), () => {
+    // He sees a lance drawn back, and is somewhere else when it comes.
+    const i = [...Array(a.view.count).keys()].find((k) => a.hp[k] > 0 && a.wind[k] > 0 && a.wind[k] < 24 && a.groups[a.group[k]] === 'hounds');
+    if (i !== undefined && p.vehicle !== null) { const side = (a.view.x[i] - v.position[0]) * Math.cos(v.yaw) - (a.view.z[i] - v.position[2]) * Math.sin(v.yaw) > 0 ? -1 : 1; v.position[0] += side * Math.cos(v.yaw) * 0.12; v.position[2] -= side * Math.sin(v.yaw) * 0.12; }
+    return 0;
+  });
+  assert.ok(said(events, 'ride/misses') && !said(events, 'ride/lance') && !said(events, 'mirror/left'));
 });
 test('ride: nobody sits in the family\u2019s car and waits, and the marker does not run to and fro', () => {
   const g = start();
@@ -1430,6 +1490,7 @@ test('ride: whoever does not drive has a bottle in his hand, and a horse does no
   const [x, , z] = v.position, i = [...g.s.army.group].findIndex((k, j) => g.s.army.groups[k] === 'hounds' && g.s.army.hp[j] > 0), r = g.s.army.view;
   if (i < 0) { g.runtime.act({ spawn: { unit: 'cavalry', at: [x + 14, -32, z], group: 'hounds', count: 1, pose: 'join' } } as never); }
   const j = [...g.s.army.group].findIndex((k, q) => g.s.army.groups[k] === 'hounds' && g.s.army.hp[q] > 0), p = g.s.players[1], events: SimEvent[] = [];
+  [r.x[j], r.y[j], r.z[j]] = [x + 14, -32, z];
   for (let k = 0; k < 75; k++) {
     v.speed = 0;
     const yaw = Math.atan2(p.position[0] - r.x[j], p.position[2] - r.z[j]);

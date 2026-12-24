@@ -275,9 +275,16 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | delivery/locked | A door handle. She has not given them the key yet. |
 | delivery/lit | The box on the roof of the delivery car goes on, violet. In the same second her own lamps go off, and she points at it. |
 | ride/on | Somebody drives. They leave her and run after the light. |
-| ride/horn | Two riders behind the car. |
+| ride/horn | Two riders ahead set off, one on each side of the road, and let the car come up to them. |
+| mirror/left | A hook takes the mirror on the left. The car is torn round for a moment. |
+| mirror/right | The same on the right. |
+| ride/lance | A lance through the window. It has hit somebody. |
+| ride/door | A lance into the door. Nobody is hurt. |
+| ride/misses | The lance was drawn back, and the car has steered away from it. |
+| ride/ford | The water under the interstate. The horses slow down to a walk, the car does not. |
 | ride/gate | Under the interstate pikes close one half of the road. |
-| ride/horn2 | Two more, from the side. |
+| ride/horn2 | Two more, from the front, because it is lit again. |
+| ride/falls | The narrow place. One of them does not get his horse round. The others give up. |
 | crate/<i> | Player i, who does not drive, has taken a bottle from under the seat. |
 | crate/out/<i> | He has thrown it. |
 | horse/shies | It has come down in front of a rider. He stands for three seconds. |

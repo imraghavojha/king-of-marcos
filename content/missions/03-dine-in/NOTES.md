@@ -33,7 +33,7 @@ A negotiation. The man you talk to asks, and what you do with your head, your ey
 | `house` | quiet, the Quartermaster, the cook | 0:20 to 1:20 |
 | `keys` | back into the dark hall. One of them goes through it with a lantern, twice | 0:12 to 0:50 |
 | `lane` | past them while they search the wrong house, then the van that will not start | 1:00 to 2:05 |
-| `ride` | driving: the light draws them off her | 0:50 to 1:10 |
+| `ride` | driving: the light draws them off her, and two of them ride beside the window | 0:45 to 1:25 |
 | `wash` | nobody sees anybody, and then out of the car | 0:17, in the seat 0:36 |
 | `hide` | two riders come back for the lamp. Low and still under the roof | 0:30 to 0:45 |
 | `home` | hoping, "Is it morning?", the net | 0:30 to 1:20 |
@@ -74,6 +74,8 @@ His light reaches 3.6 m. In it one does what the others do: sits, or is low and 
 **The van.** It has to be pushed 14 m. One needs 18 s, four half as long, and everybody can let go at any time. If nobody pushes, it catches after 60 s all the same.
 
 **The light.** As long as it is lit they run after it. Along the shops the plug falls out, the sign and the engine die, and they turn back to her. The plug lies behind the car. If it stays out, they reach the end of the row, she is followed, and nobody hopes for headlights at the end.
+
+**Those who want it.** Two seconds after the car drives off a horn, and two riders ahead set off at a gallop, one on each side of the road. A car is faster than a horse, so they do not come from behind: they let it come up to them. Seven to nine seconds after driving off they are level with the windows. The first blow on each side is a hook in the mirror: the car loses a quarter of its speed and nobody is hurt. After that it is the lance, 9 hp to one of those in the car. A lance is drawn back for a second, and while it is drawn he rides straight on: whoever steers away from him is out of its reach. Nobody below 30 hp is hit any more, the door is hit instead. The ford under the interstate slows them down to a walk, and one is rid of them. In the dark they want nothing from anybody. When it is lit again two more come, from the front, and if the car still stands after four seconds they come to it. Whoever has shot them all beside the car meets one more in front of the narrow place. Where the road goes in between the wall and the pumps, one of them does not get his horse round and falls, and the others give up. Two at a time are beside the car, three with three or four friends.
 
 **The car wash** is still running. The belt has the car, the brushes close, foam, no sight. Men feel their way along the car. Speaking softly means: no shots, no blows. The doors open after ten seconds, and the light goes on without anybody in it. Whoever stays in his seat is pulled out.
 
