@@ -21,7 +21,7 @@ Read `docs/PLAYBOOK.md`, `docs/QUALITY.md`, the working rules in `docs/ARCHITECT
 - `*.glb`, `data/` and `assets/built/` never go into a commit. Models are made again on the Mac from your scripts, so a script must give the same result every time and must not need the network.
 - No photos, no names of real people, no keys, no copied code or art without a free licence (CC0, CC-BY, MIT, Apache). Record every outside source.
 - Brands and names in the game differ from the real ones by exactly one letter.
-- There is no graphics chip here. Do not try to run the game in a browser for judging its look; ask for pictures.
+- There is no graphics chip here. Look at your own work with `tools/cloud/look.mjs` (below) before you report `ready`. Ask for pictures only for what it cannot show.
 - Bring `build` into your branch when told to, or when you need something from it: `git fetch origin build && git merge origin/build`.
 
 ## STATUS.md
@@ -48,6 +48,40 @@ What is unfinished, guessed or looks wrong.
 - `done`: the whole brief is finished.
 
 Answers come as messages in your session.
+
+## Pictures of the real game
+
+```sh
+node tools/cloud/look.mjs --stage north-colorado,north-pecos --views views.json --out /tmp/pictures
+```
+
+The game itself, in Chromium, drawn by the processor: the real shaders, light, sky, weather and collision-tested models, 960x600. The first picture of a run is there after about 30 seconds, each further one takes 12 to 20, so put all your cameras into one file. It runs `model.py` of the buildings named, stages them in a private copy of the city (`/tmp/king-of-marcos-look-…`, never your `/tmp/stage`), and leaves nothing running. Without `--stage` you see the city as it is in `assets/built`. It exits with 1 when the page reported any error, and prints it.
+
+`views.json` is a list. Only `id`, `from` and `to` are needed; the values shown are the defaults:
+
+```json
+[{ "id": "porch", "from": [-6.5, -24.5, -213], "to": [-16.3, -25.9, -205.1], "fov": 60, "hour": 14, "day": 5, "weather": "clear", "set": null, "lamps": true, "eval": "" }]
+```
+
+- World metres, x east, y **up**, z south. From a hero's own axes (x, y, z up) with `origin` o and `yaw` a in its `hero.json`: `[o0 + x cos a - y sin a, o1 + z, o2 - x sin a - y cos a]`. Eyes are 1.65 m above the floor.
+- `set`: `{ "north-colorado": "occupied" }` shows that set, a list shows several, `true` shows all. Everything not named is hidden.
+- `lamps`: `true` hangs the lamps from `lights.json` of the buildings in `--stage`, also those the game itself does not load yet; `false` for a power cut; or your own list of `{ position, color, candela, radius }`.
+- `eval`: JavaScript to run before the picture, with `game` in scope.
+- Options: `--samples 1` for a quick, grainy look, 8 for a clean one (4 is normal), `--detail 1` for small lettering (twice the time), `--size`, `--no-plants`, `--time` for what each pass costs.
+
+Good for: shape, proportions, colours, materials, curtains, lettering, things that float or stick through a wall, trees in the way, sun and shade, day against night, rain.
+
+It cannot show:
+
+- **How fast anything is.** Times here say nothing about a graphics chip.
+- **Movement:** flicker, shimmer, z-fighting that comes and goes, fading between levels of detail, cloth, leaves, smoke. It is a still of a stopped game.
+- **People, vehicles, weapons, the mission's own props and films.** Only ground, buildings and plants are loaded.
+- **The baked light of rooms** (`probes`), which is made on the Mac. Rooms look flatter and at night a little darker in the corners than they will.
+- **Finer tiers.** It is `low`: smaller shadows and textures, no contact shadows, no reflections on dry ground. `--tier high` works but takes several times as long.
+- **Wall textures and plants while the pack `looks` is missing** (`tools/cloud/setup.sh --looks`). The tool then says so: walls are plain, in their true colours, and there are no trees. Brick, block and boards all look like paint; do not judge materials without the pack.
+- Edges are a little softer and shade a little grainier than on the Mac.
+
+What costs the time, measured on 4 cores: shading the pixels, 80 % of a frame. So nothing is drawn while the world loads, the eye adapts on frames a fifth the size, and a picture is the mean of four frames at two thirds of the size, each shifted by part of a pixel. Texture filtering, lamps and drawing the depth first made almost no difference.
 
 ## Checking
 
