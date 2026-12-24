@@ -2,7 +2,7 @@ state: ready
 step: life in mission 14, "Office Hours": all ten are in. Two comparisons over more seeds are still running, see Tested
 
 ## Take over
-- `content/missions/14-office-hours/life.ts` (new), `src/client/stage/missions/14-life.ts` (new), `tests/missions/life-14.test.ts` (new, 36 tests)
+- `content/missions/14-office-hours/life.ts` (new), `src/client/stage/missions/14-life.ts` (new), `tests/missions/life-14.test.ts` (new, 37 tests)
 - the part "Life" at the end of `NOTES.md` (a line for each: where, why, what goes on, what one can do, what is left) and of section 14 in `SIGNALS.md`
 
 **Hook lines in the author's files**, nothing else is touched there:
@@ -25,13 +25,14 @@ Before is my first commit (4f56e54), after is d254a33, both on the same new pack
 | `npm run lab -- moments 14` | 10 of 14 see it | 11 of 14 see it, but not the same ones |
 | `npm run lab -- curve 14` | 7:04 and 12:39, nothing to complain about | 9:04 and 6:15, nothing to complain about |
 
-- `tests/missions/life-14.test.ts`: 36 of 36. For every situation: it runs without a player, on the ground and through no wall; passed by; watched; used; spoiled. All ten together: the same after save and restore, the same picture for a late joiner before, in the middle and after, nothing floats.
+- `tests/missions/life-14.test.ts`: 37 of 37. One of them goes through "gun" with the whole crew there: flag, wedge, match, no shot, no wave, no damage taken. For every situation: it runs without a player, on the ground and through no wall; passed by; watched; used; spoiled. All ten together: the same after save and restore, the same picture for a late joiner before, in the middle and after, nothing floats.
 - `office.test.ts` and `office-bench.test.ts`: 22 of 22. `tsc` clean.
 - `c-signals`, `all`, `occupied` and `tests/stage`: 88 pass, 10 fail, and the same 10 fail without my work. One of them is mission 14: seven signals of the bench and the props `proof` and `lay` have no line in SIGNALS.md yet. They belong to the bench, so I have left them.
+- `every-6`, the game's own checks of mission 14 (late joiners see the same, four players under 40 KB/s, the same after every checkpoint): pass. `b-game`, `c-game`, `opening`, `explore`, `caught`, `session`, `save`: 6 fail, all in other missions, and the same 6 without my work.
 
 **Two things that are not simply "as before":**
 - With only the first four in, two of 48 games did not finish (wanderer 1 at (-513, 7, 37), trespasser 1 at (-711, 12, 10)). None of my men or props is within 75 m of either. The second is a pit about three metres deep, and the bot hops in it until its time is over. With all ten in, the same players finish. @@PAIRS@@
-- In the ride with the crane, "runs back" now has the drop into the forge in sight for 49 % of it, before 60 %; half is needed. @@BACK@@
+- In the ride with the crane, "runs back" now has the drop into the forge in sight for 49 % of it, before 60 %; half is needed. So I played this one player with eight seeds: the whole ride is seen in 3 of 8 games before and 2 of 8 after, and where the player looks away at the drop the share is 60, 51, 65, 49 before and 49, 48, 60, 61 after. It lies on the edge either way, and a different roll of the dice tips it. Not caused by the situations, but worth a look by the author: this player misses the ride more often than not (`npm run lab -- moments 14 --habit "runs back" --seed 2`).
 
 ## Pictures, please
 **One film, 60 s, in which nobody shoots.** Mission 14, act `gun`, night as the mission has it, start at (-716, 14, 98), weapon down:

@@ -199,6 +199,22 @@ test('the flag: whoever ducks when he is told to belongs to them, and whoever do
   hold(bad, 14, here);
   assert.ok(told(bad, 'life/flag/over') && fight(bad, 'life/flag') === 4);
 });
+test('the flag and the wedge together: through "gun" with everybody there, no shot, nobody hurt, no wave', () => {
+  const g = start('gun'), all: SimEvent[] = [];
+  let hurt = 0;
+  // `hold` heals before every tick, so what is missing after it was done in that tick.
+  const step = (seconds: number, at: Vec3, how: How = {}) => all.push(...hold(g, seconds, at, { ...how, each: (g) => { hurt += 100 - g.s.players[0].health; } }));
+  step(1, [SPARE[0], 15, SPARE[2] + 1], { buttons: Button.use });
+  step(3, [WEDGE[0] + 1, 15.6, WEDGE[2] + 0.8], { buttons: Button.use });
+  step(15, [WEDGE[0] + 3, 15.5, WEDGE[2] + 2], { until: () => told(g, 'life/wedge/rests') });
+  assert.ok(told(g, 'life/wedge/rests') && !told(g, 'life/flag/down'));
+  assert.equal(g.s.counters['gun/first'], undefined);
+  step(1.2, LIGHT, { buttons: Button.use });
+  assert.ok(g.s.counters['gun/lit'] !== undefined);
+  assert.equal(hurt, 0);
+  step(4, AWAY.gun);
+  assert.ok(told(g, 'gun/hits') && !all.some((e) => e.type === 'shot'));
+});
 test('the stamps: they queue, the first is sent to the back, and so are you', () => {
   const g = start('gun');
   alone(g);
