@@ -1,5 +1,23 @@
 state: working
 step: `out` is mended for walkers (below); of the critic's five changes NONE is begun. Missing: all five, the sentences on top of each other, then tests, moments and lab, which have not run since build was merged. Before that, now: measuring mission 4 for you (d1fbb8b1)
+## Mission 4, measured for the coordinator
+Commit d1fbb8b1 of `cloud/gladiator-try`, clean checkout, `tools/cloud/setup.sh --no-check`. Nothing repaired. Raw output at the top of this branch.
+
+**1. `npm run lab -- moments 04 --draw`** (16 s, exit 1, `m4-moments.txt`): **one of seven sees it, six miss it.** The lab wants more than half of a step in view, and lets a player refuse to look once each time.
+
+| Player | | midnight | mast | tips | thousands | tunnel | look back |
+|---|---|---|---|---|---|---|---|
+| plays along | MISSED | 100 % | **28 %** | 100 % | 59 % | 100 % | 100 % |
+| looks away | MISSED | 100 % | **37 %** | 100 % | **34 %** | 100 % | 67 % |
+| stops | MISSED | 100 % | **6 %** | 100 % | **37 %** | 100 % | 100 % |
+| runs back | MISSED | 100 % | **27 %** | 100 % | 30 %, refused, allowed | 99 % | 81 % |
+| shoots elsewhere | saw it | 100 % | 51 % | 100 % | 6 %, refused, allowed | 100 % | 81 % |
+| goes down | MISSED | 100 % | **38 %** | 100 % | **28 %** | 100 % | 87 % |
+| stays behind, first | MISSED | 100 % | **28 %** | 100 % | 77 % | 100 % | 100 % |
+| stays behind, second | | 100 % | 68 % | 100 % | **35 %** | 100 % | 100 % |
+
+`mast` lasts 7.9 s and fails for six of eight pairs of eyes, `thousands` lasts 6.0 s and fails for four (two more refused to look, which the rule allows). The rest is seen by everybody.
+
 ## Take over
 Everything is on `cloud/toll-road`, with `build` as of 05868b40 merged in f993b071. It has moved since. **Do not take f993b071 yet:** after the merge only the curve and single tests have run on it. The last state on which everything ran is 5b5672a6. Files:
 

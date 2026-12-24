@@ -1,0 +1,28 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts moments 04 --draw
+
+
+04-new-year
+plays along       MISSED  midnight 100%, mast 28%, tips 100%, thousands 59%, tunnel 100%, look back 100%
+  plays along: "mast" in sight for 28% of the 7.9 s, more than half is needed
+looks away        MISSED  midnight 100%, mast 37%, tips 100%, thousands 34%, tunnel 100%, look back 67%
+  looks away: "mast" in sight for 37% of the 7.9 s, more than half is needed
+  looks away: "thousands" in sight for 34% of the 6.0 s, more than half is needed
+stops             MISSED  midnight 100%, mast 6%, tips 100%, thousands 37%, tunnel 100%, look back 100%
+  stops: "mast" in sight for 6% of the 7.9 s, more than half is needed
+  stops: "thousands" in sight for 37% of the 6.0 s, more than half is needed
+runs back         MISSED  midnight 100%, mast 27%, tips 100%, thousands 30%, tunnel 99%, look back 81%   (refused to look at thousands, one each time is allowed)
+  runs back: "mast" in sight for 27% of the 7.9 s, more than half is needed
+shoots elsewhere  saw it  midnight 100%, mast 51%, tips 100%, thousands 6%, tunnel 100%, look back 81%   (refused to look at thousands, one each time is allowed)
+goes down         MISSED  midnight 100%, mast 38%, tips 100%, thousands 28%, tunnel 100%, look back 87%
+  goes down: after the fall in "midnight", "mast" in sight for 38% of the 7.9 s, more than half is needed
+  goes down: after the fall in "midnight", "thousands" in sight for 28% of the 6.0 s, more than half is needed
+stays behind      MISSED  midnight 100%, 2nd: midnight 100%, mast 28%, 2nd: mast 68%, tips 100%, 2nd: tips 100%, thousands 77%, 2nd: thousands 35%, tunnel 100%, 2nd: tunnel 100%, look back 100%, 2nd: look back 100%
+  stays behind: "mast" in sight for 28% of the 7.9 s, more than half is needed
+  stays behind, second player: "thousands" in sight for 35% of the 6.0 s, more than half is needed
+
+real	0m15.803s
+user	0m42.695s
+sys	0m1.429s
+exit 1
