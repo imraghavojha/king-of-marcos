@@ -72,7 +72,6 @@ def front_arch(g):
                         for j in range(2): zz = F + z0 + (z1 - z0) * j / 2; k.upright([(u0 + 0.03, zz + 0.04), (u1 - 0.03, zz + 0.04), (u1 - 0.03, zz + 0.38), (u0 + 0.03, zz + 0.38)], yy + 0.004 * o, "glass#c9a56a", o)
         k.box((c + s * 0.07 - 0.02, y, F + 0.95), (c + s * 0.07 + 0.02, y + 0.07, F + 1.3), "paint#b08a3c@0.2"); [k.box((min(c + s * 0.5, e if s > 0 else a), y, F + z), (max(c + s * 0.5, e if s > 0 else a), y + 0.015, F + z + 0.05), P.IRON) for z in (0.75, 1.42)]
     for s in (-1, 1): x0 = MID + s * (HALF + 0.12); z = 7.28; kit.panel(f"porch.side{s}", "wall", "block", (x0, YF - 0.95, (F + z) / 2), math.pi / 2, 0, (0.98, z - F, 0.2), 2)
-    P.lantern(n, (c, -deep, F + 3.0), (0, 1), size=0.01) if False else None
 
 
 def fan_steps(g, x, y0, y1, z0, z1, n, wide0, wide1, name="frontsteps"):
@@ -120,7 +119,7 @@ def build(g):
     # The cloakroom's own little front, one grilled window.
     p = next(q for q in kit.panels if q.name == "cloak.n"); m = P.Held(p); c = p.center; z0, z1 = F, 5.6; x0, x1 = -5.26, PX0
     q = Facade(kit, "cloakn", (x0, 23.84), (x1, 23.84)); mm = q.mesh(p); a = Arch(1.65, 0.55, 5.35, "flat"); mm.pierced(0, x1 - x0, F, 5.75, 0, RENDER, a, 4.25); mm.reveal(a, 4.25, -0.4, 0, TRIM); P.grille(mm, 1.65, 4.25, 1.1, 1.1); mm.box((0, 0, F - 0.08), (x1 - x0, 0.07, F + 0.1), TRIM, "y-"); mm.upright([(0, F), (x1 - x0, F), (x1 - x0, 5.75), (0, 5.75)], -0.41, g["WALL"], -1)
-    p.props["opening"] = [-0.55 if False else 1.65 - (x1 - x0) / 2 - 0.55, 4.25 - (F + 5.6) / 2, 1.65 - (x1 - x0) / 2 + 0.55, 5.35 - (F + 5.6) / 2]; p.center = ((x0 + x1) / 2, 23.64, (F + 5.6) / 2); p.yaw = 0.0
+    p.props["opening"] = [1.65 - (x1 - x0) / 2 - 0.55, 4.25 - (F + 5.6) / 2, 1.65 - (x1 - x0) / 2 + 0.55, 5.35 - (F + 5.6) / 2]; p.center = ((x0 + x1) / 2, 23.64, (F + 5.6) / 2); p.yaw = 0.0
     pw = next(q for q in kit.panels if q.name == "cloak.w"); q = Facade(kit, "cloakw", (x0, 20.9), (x0, 23.84)); pw.center, pw.yaw = (x0 + 0.2, 22.37, (F + 6.1) / 2), math.pi / 2; mm = q.mesh(pw); mm.face([(0, 0, F), (2.94, 0, F), (2.94, 0, 5.75), (0, 0, 7.6)], RENDER, (0, 1, 0)); mm.box((0, 0, F - 0.08), (2.94, 0.07, F + 0.1), TRIM, "y-"); q.mesh(pw, True).face([(0.4, -0.4, F), (2.54, -0.4, F), (2.54, -0.4, 5.9), (0.4, -0.4, 7.3)], g["WALL"], (0, -1, 0))
     # Copper pipes, lanterns.
     find = lambda name: next(f_ for sh_ in (g["sh"], g["pv"], g["lw"]) for f_ in sh_.facades if f_.name == name)

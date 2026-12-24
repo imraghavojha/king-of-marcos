@@ -163,7 +163,7 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 `lights.json` lists every lamp. Switch power by circuit.
 
-`front` 6, `yard` 6
+`cleanroom` 6, `forge` 1, `front` 6, `hall` 5, `lasers` 4, `lecture` 6, `level1` 26, `level2` 21, `level3` 25, `level4` 23, `link` 12, `machine` 5, `stairs` 9, `works` 18, `yard` 6
 
 ## What is sure and what is guessed
 

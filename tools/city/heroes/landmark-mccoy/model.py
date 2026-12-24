@@ -197,7 +197,7 @@ sheet("f4n", [(RX0, YF), ARC0, *[p for p in ARC[1:] if p[1] > HB1 + 0.1], ray(ma
 sheet("lowroof", [(X0, YN), (NX, YN), (NX, YF), (RX0, YF), (RX0, SET), (WX, SET), (WX, WY1), (X0, WY1)], L[4], 0.3, "slab", 4, RED, CEIL, shown=True, kind="roof")
 SKY = (-10.8, -4.4, 16.8, 6.4); PX0, PY0 = RX0, 8.6
 ring5 = [(WX, SET), (RX0, SET), (RX0, YF), ARC0, *EASTSIDE[1:], (TX1, YB), (TX1, TY), (TX0, TY), (TX0, YB), (X0, YB), (X0, WY0), (WX, WY0)]
-sheet("roof", ring5, TOP, 0.3, "steelDeck", 5, RED, CEIL, shown=True, kind="roof", holes=[SKY, H1])
+sheet("roof", ring5, TOP, 0.3, "steelDeck", 5, RED, CEIL, shown=True, kind="roof", holes=[SKY, H1], edge=WALL)
 
 # ---- The entrance: glass wall two storeys high, the round canopy on brick piers.
 g = Facade(kit, "glass", (RX0, RY), (RX1, RY)); cuts = [0, 2.2, 4.2, 6.0, 8.0, 9.8, 11.8, 14.0]
@@ -318,6 +318,39 @@ for k in range(5):
 for x in (21.6, 26.5, 31.4): column(x, 5.2, 1) if x > 22 else None; column(x, 5.2, 2) if x > 22 else None
 
 # ---- Walls between rooms. Doors are given by where they stand.
+def slimdoor(p, m, q, z0, t, looks, storey, name, i, centre):
+    """The kit's door frame, drawn without the faces that lie against the wall or the floor."""
+    s0, s1, top = q["at"] - q["wide"] / 2, q["at"] + q["wide"] / 2, z0 + q["high"]; trim, w = looks.trim, q.get("casing", 0.07); e = t + 0.035
+    for s, n in ((s0, 1), (s1, -1)): m.quad((s, -e, z0), (s, e, z0), (s, e, top), (s, -e, top), trim, (n, 0, 0))
+    m.quad((s0, -e, top), (s1, -e, top), (s1, e, top), (s0, e, top), trim, (0, 0, -1))
+    for o in (1, -1):
+        y0, y1 = t * o, e * o; m.upright([(s0 - w, z0), (s0, z0), (s0, top + w), (s0 - w, top + w)], y1, trim, o); m.upright([(s1, z0), (s1 + w, z0), (s1 + w, top + w), (s1, top + w)], y1, trim, o); m.upright([(s0, top), (s1, top), (s1, top + w), (s0, top + w)], y1, trim, o)
+        for s, n in ((s0 - w, -1), (s1 + w, 1)): m.quad((s, y0, z0), (s, y1, z0), (s, y1, top + w), (s, y0, top + w), trim, (n, 0, 0))
+    kitdoor(p, _Leaf(m), q, z0, t, looks, storey, name, i, centre)
+class _Leaf:
+    """Lets the kit draw the leaf only: skips the frame, which comes first."""
+    def __init__(self, m): self.m, self.n = m, 0
+    def quad(self, *a, **k): pass
+    def box(self, *a, **k):
+        self.n += 1
+        if self.n > 6: self.m.box(*a, **k)
+    def face(self, *a, **k): self.m.face(*a, **k)
+kitdoor = b._door; b._door = slimdoor
+SKIRT = b.looks.base; b.looks.base = None
+kitpartition = b.partition; SIDES = []  # every blank stretch of inner wall, for the things that hang there
+def partition(name, a, e, z0, z1, storey, doors=(), **more):
+    """The kit's inner wall with a lean skirting: only where a floor meets it, and only the faces that show."""
+    made = kitpartition(name, a, e, z0, z1, storey, doors, **more); t = more.get("thick", 0.16) / 2
+    for p in made:
+        w, hole = p.props["size"][0], p.props.get("opening"); m = p.mesh(None, True); hh = (z1 - z0) / 2; c, s = math.cos(p.yaw), math.sin(p.yaw)
+        for o in (1, -1):
+            f = (p.center[0] - s * o * (t + 0.35), p.center[1] + c * o * (t + 0.35)); 
+            if z1 - z0 < 2.5 or not any(q[0] <= f[0] <= q[2] and q[1] <= f[1] <= q[3] and abs(q[4] - z0) < 0.05 for q in b.floors): continue
+            for u, v in ([(-w / 2, hole[0]), (hole[2], w / 2)] if hole else [(-w / 2, w / 2)]):
+                if v - u > 0.05: y = (t + 0.02) * o; m.upright([(u, -hh), (v, -hh), (v, -hh + 0.16), (u, -hh + 0.16)], y, SKIRT, o); m.quad((u, t * o, -hh + 0.16), (v, t * o, -hh + 0.16), (v, y, -hh + 0.16), (u, y, -hh + 0.16), SKIRT, (0, 0, 1))
+            if not hole and w > 1.7: SIDES.append((p, storey, (-s * o, c * o), (p.center[0] - s * o * t, p.center[1] + c * o * t), w, z0))
+    return made
+b.partition = partition
 def D(at_, wide=1.1, leaf="open", high=2.2, **k): return {"at": at_, "wide": wide, "high": high, "leaf": leaf, "panels": "half", "casing": 0.07, "knob": False, **k}
 def O(at_, wide=2.4, high=2.7): return {"at": at_, "wide": wide, "high": high, "leaf": None, "casing": 0.08}
 def top_(k): return LV[k + 1] - 0.3
@@ -341,7 +374,7 @@ def core1(k):  # round the bus stair
 for k in range(5): core1(k)
 # Level 1, half in the hill: dock, strong room, plant, common room, the foot of the big lecture hall.
 k = 0; CON = dict(thick=0.3, build="concrete")
-px("a.n", 0, GN, X0 + 0.4, 16.0, [D(-28.6, 1.5), D(-16.4), D(-5.4), O(1.6, 1.5, 2.4), O(12.5, 2.4, 2.6)], **CON); py("a.rake", 0, -18.6, GN, YN - 0.4, hi=0.15, **CON); py("a.w1", 0, NX + 0.1, GN, YF - 0.4, [D(14.6)]); py("a.w1n", 0, NX + 0.25, YF - 0.4, YN - 0.4, build="concrete") if False else None
+px("a.n", 0, GN, X0 + 0.4, 16.0, [D(-28.6, 1.5), D(-5.4), O(1.6, 1.5, 2.4), O(12.5, 2.4, 2.6)], **CON); py("a.rake", 0, -18.6, GN, YN - 0.4, hi=0.15, **CON); py("a.w1", 0, NX + 0.1, GN, YF - 0.4, [D(14.6)]); py("a.w1n", 0, NX + 0.25, YF - 0.4, YN - 0.4, build="concrete") if False else None
 py("a.w2", 0, -2.0, GN, YF - 0.4, [D(15.2, 1.1)], **CON); py("a.w3", 0, 10.7, GN, YF - 0.4, [D(10.0, 1.1)], **CON); py("a.w4", 0, 14.4, GN, YF - 0.4)
 py("a.e", 0, 15.85, GS, YF - 0.4, **CON); px("a.s", 0, GS + 0.05, ZW, 16.0, **CON); px("a.s2", 0, GS, X0 + 0.4, ZW, [D(-28.4, 1.5), O(-17.0, 2.6), D(-13.8)])
 py("a.m1", 0, ZW, GS, GN, [D(-4.6), O(1.0, 2.6), D(6.7)]); py("a.m2", 0, -22.6, GS, GN, [D(-4.6), O(1.0, 2.6), D(6.4)]); py("a.m3", 0, 2.0, GS, 5.0, [D(-1.4, 1.5)]); px("a.m4", 0, 5.0, 2.0, 15.7, [D(5.6), D(13.4)])
@@ -349,7 +382,7 @@ px("a.d", 0, -8.2, X0 + 0.4, H1[0] - 0.12, [O(-26.4, 2.6, 2.8), D(-21.4)]); py("
 def bayopen(k): return py(f"bayo{k}", k, X0 + 0.02, WY0 + 0.3, WY1 - 0.2, [O(-4.6, 1.3, 2.4), O(4.7, 2.6, 2.6)])
 for k in (0, 1): bayopen(k)
 # Level 2, the entrance: lobby, atrium floor, trading room, coffee, the top of the lecture hall, a lab, offices.
-pane("b.n", (-8.6, GN), (10.5, GN), 1, doors=(2.4, 16.6)); px("b.n1", 1, GN, ZW, -8.6, [O(-10.7, 2.8)]); px("b.n2", 1, GN, 10.5, ZE, [O(12.5, 2.4), D(16.6)]); py("b.t1", 1, -8.7, GN, YF - 0.4, [D(15.0, 1.5)]); py("b.t2", 1, 10.6, GN, YF - 0.4, [D(10.4, 1.5)]); py("b.t3", 1, 14.4, GN, YF - 0.4, [D(10.2)]); py("b.t4", 1, ZE, GN, RY)
+pane("b.n", (-8.6, GN), (10.5, GN), 1, doors=(2.4, 16.6)); px("b.n1", 1, GN, ZW, -8.6, [O(-10.7, 2.8)]); px("b.n2", 1, GN, 10.5, ZE, [O(12.5, 2.4), D(16.6)]); py("b.t1", 1, -8.7, GN, YF - 0.4, [D(15.0, 1.5)], hi=L[2]); py("b.t2", 1, 10.6, GN, YF - 0.4, [D(10.4, 1.5)], hi=L[2]); py("b.t3", 1, 14.4, GN, YF - 0.4, [D(10.2)]); py("b.t4", 1, ZE, GN, RY)
 px("b.h", 1, GN, X0 + 0.4, ZW); py("b.h2", 1, -12.5, GN, YN - 0.4, [O(10.1, 1.6), O(21.2, 1.6)])
 def west(k):
     """The downhill wing on both sides of its passage: rooms with glass to it."""
@@ -360,7 +393,7 @@ for k in (1, 2, 3): west(k)
 def back(k):
     """Rooms on the uphill side and their corridor."""
     px(f"s{k}g", k, GS, X0 + 0.4 if k < 3 else WX + 0.35, 24.0, [*([D(-28.0, 1.5)] if k < 3 else []), O(-17.0, 2.4), D(-13.8), O(-7.5, 2.6), O(5.4, 2.6), O(14.0, 2.4)]); px(f"s{k}c", k, CS, X0 + 0.4, H1[0] - 0.12, [D(-29.0), D(-20.4)]); px(f"s{k}c2", k, CS, H1[2] + 0.12, 24.5, [D(-13.6), D(-10.0), D(-1.8, 1.5), D(5.2), D(11.0), O(14.0, 2.0), D(17.2), D(22.4)])
-    py(f"s{k}a", k, H1[0] - 0.12, YB + 0.4, H1[1] - 0.12, [D(-17.0)]); py(f"s{k}b", k, TX0 + (0 if k == 1 else 0.0), YB + 0.4 if k == 1 else TY + 0.4, CS, [D(-10.2)]); py(f"s{k}d", k, TX1 + (0 if k == 1 else 0.0), YB + 0.4 if k == 1 else TY + 0.4, CS, [D(-10.0)]); py(f"s{k}e", k, 15.6, YB + 0.4, CS, [D(-18.4)]); py(f"s{k}f", k, 24.5, YB + 0.4, GS, [D(-19.6), D(-11.0), O(-7.3, 2.0)]); py(f"s{k}h", k, 27.1, YB + 0.4, -9.4, [D(-18.2), O(-14.4, 2.0)])
+    py(f"s{k}a", k, H1[0] - 0.12, YB + 0.4, H1[1] - 0.12, [D(-17.0)]); py(f"s{k}b", k, TX0 + (0 if k == 1 else 0.0), YB + 0.4 if k == 1 else TY + 0.4, CS, [D(-10.2)]); py(f"s{k}d", k, TX1 + (0 if k == 1 else 0.0), YB + 0.4 if k == 1 else TY + 0.4, CS, [D(-10.0)]); py(f"s{k}e", k, 15.6, YB + 0.4, CS, [D(-18.4)]); py(f"s{k}f", k, 24.5, YB + 0.4, GS, [D(-19.6), D(-11.0), O(-7.3, 2.0)]); py(f"s{k}h", k, 27.1, YB + 0.4, -9.4, [D(-18.2), O(-14.4 if k < 4 else -11.6, 2.0)])
     if k < 4: px(f"s{k}i", k, -12.9, 27.1, X1 - 0.4, [D(30.0)]); px(f"s{k}j", k, -16.1, 27.1, X1 - 0.4, [D(30.0)])
     else: px(f"s{k}i", k, -14.0, 27.1, X1 - 0.4, [D(30.0)])
     px(f"s{k}k", k, -9.4, 27.1, X1, [D(29.4)] if k > 1 else [])
@@ -383,7 +416,7 @@ px("e.n", 4, GN, ZW, ZE + 0.6, [D(-10.7, 1.5), D(-6.6), D(1.6, 1.5), D(8.0), D(1
 def under(x, y, z):
     """The floor panel you stand on at this point."""
     near = min(abs(f[4] - z) for f in b.floors); return min((f for f in b.floors if abs(f[4] - z) < near + 0.05), key=lambda f: max(f[0] - x, 0, x - f[2]) + max(f[1] - y, 0, y - f[3]))[5]
-for part in ("seats.py", "dress.py", "outside.py", "occupied.py", "places.py"):
+for part in ("seats.py", "dress.py", "outside.py", "occupied.py", "walls.py", "places.py"):
     if (HERE / part).exists(): exec(compile((HERE / part).read_text(), part, "exec"))
 
 

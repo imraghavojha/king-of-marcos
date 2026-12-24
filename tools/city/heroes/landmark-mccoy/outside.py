@@ -236,5 +236,5 @@ for x, y, t in ((9.4, 16.3, 0.2), (3.0, 16.3, 0.6)): onroof(s.patio, x, y, L[4],
 for x, y in ((17.6, 16.6), (-6.0, 16.8), (0.4, 16.9)): onroof(s.pot, x, y, L[4], 0.5)
 onroof(s.bench, -14.0, 18.6, L[4], 0.0); onroof(s.bench, -17.4, 21.6, L[4], math.pi)
 for x, y, w, d, h_ in ((-26.0, 18.8, 3.6, 1.9, 1.5), (-26.0, 13.2, 3.6, 1.9, 1.5)): p = roofbox(x, y, L[4], w, d, h_, chiller, st=5)
-for x, y in ((-22.0, 10.4), (-14.4, 21.4)): roofbox(x, y, L[4], 0.8, 0.8, 0.84, fan, st=5)
+for x, y in ((-23.0, 9.2), (-14.4, 21.4)): roofbox(x, y, L[4], 0.8, 0.8, 0.84, fan, st=5)
 for x, y in ((-27.8, 5.6), (-28.4, -4.8)): roofbox(x, y, L[3], 0.8, 0.8, 0.84, fan, st=4)
