@@ -95,7 +95,8 @@ export class Body {
       this.patience = found.reached ? 75 : Math.min(600, this.patience * 2);
       this.points = found.points; this.at = 1; this.planned = t; this.to = [...to]; this.course = course;
     }
-    while (this.at < this.points.length && flat(p, this.points[this.at]) < 0.42 && Math.abs(p[1] - this.points[this.at][1]) < 1.6) this.at++;
+    // A way through water lies on its bed, and a swimmer is above it.
+    while (this.at < this.points.length && flat(p, this.points[this.at]) < 0.42 && (s.players[i].swimming ? p[1] - this.points[this.at][1] > -1.6 : Math.abs(p[1] - this.points[this.at][1]) < 1.6)) this.at++;
     let next = this.points[Math.min(this.at, this.points.length - 1)] ?? to;
     if (this.smooth) for (let k = Math.min(this.at + 11, this.points.length - 1); k > this.at; k--) {
       const q = this.points[k];
