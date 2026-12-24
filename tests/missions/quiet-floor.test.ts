@@ -158,11 +158,13 @@ test('the scribe keeps quiet for whoever comes quietly, even if a bell rang long
 
 test('whoever turns round on the stairs is not sent back to the front door', () => {
   const at = (p: Vec3, counters: Record<string, number>) => wayUp({ counters, players: [{ health: 100, position: p }] } as never);
-  const [, rope2, rope3] = UP, counters: Record<string, number> = {};
+  const [, rope2, turn, rope3] = UP, counters: Record<string, number> = {};
   at(UP[0], counters);
   at(rope2, counters);
   const half: Vec3 = [rope3[0], (rope2[1] + rope3[1]) / 2, rope3[2]];
-  // Half a stair up, down again, and up: always the same mark.
+  // First the landing, where the stair turns. Then the floor above, also for somebody who goes back down a few steps.
+  assert.deepEqual(at(rope2, counters), turn);
+  assert.deepEqual(at(turn, counters), rope3);
   for (const p of [half, rope2, half, rope2]) assert.deepEqual(at(p, counters), rope3);
   // On the next floor, and then all the way down: the stair beside him, not the entrance.
   at(rope3, counters);

@@ -166,6 +166,8 @@ export interface Snapshot {
   ladders?: number[];
   /** `on`: the vehicle in whose bed it stands. */
   tanks?: {position:Vec3;velocity:Vec3;on?:EntityId}[];
+  /** Soldiers with a wound that lasts, or who have given up. Bits of `what` in src/sim/BODY.md. */
+  maimed?: { id: number; what: number }[];
   /** Telephones that are ringing. Each bursts at tick `until`. */
   phones?: { id: number; position: Vec3; until: number; owner?: PlayerId }[];
   flood?: {startZ:number;endZ:number;frontZ:number;drawdown:number;crest:number};
@@ -190,7 +192,23 @@ export interface Snapshot {
     act?: number; goal?: string } | null;
 }
 
+/** What happened to a body: the contract is src/sim/BODY.md. `who` is a soldier, or a player when `player` is set. */
+export type BodyEvent = {
+  type: 'body'; who: number; player?: true;
+  what: 'stagger' | 'shove' | 'fall' | 'limp' | 'kneel' | 'drop' | 'yield' | 'dead' | 'up';
+  part?: 'head' | 'torso' | 'armL' | 'armR' | 'legL' | 'legR';
+  /** Metres per second, world axes, at the moment of contact. */
+  push: Vec3;
+  /** For how long he is not his own master, and how far the simulation moves him meanwhile. */
+  ticks: number; metres: number;
+  /** Where he was touched. */
+  at?: Vec3;
+  cause?: 'bullet' | 'blast' | 'vehicle' | 'hands' | 'body' | 'kerb';
+  /** The soldier who ran, fell or was thrown into him. */
+  by?: number;
+};
 export type SimEvent =
+  | BodyEvent
   | { type:'collapseWarning'; building:number; panels:number[]; position:Vec3; ticks:number; seed:number }
   | { type:'rangedWarning'; soldier:number; player:number; unit:UnitId; position:Vec3; ticks:number }
   | { type: 'shot'; shooter: PlayerId; weapon: WeaponId; origin: Vec3; direction: Vec3; seed: number }

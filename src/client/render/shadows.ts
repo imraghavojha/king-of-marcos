@@ -356,10 +356,15 @@ export class Cover {
   }, { position: 'vec3', noise: 'float', return: 'vec4' });
 
   /** How far a place sits below its surroundings, in metres. Rain gathers there. */
-  readonly hollow = Fn(([position]: Node[]) => {
-    const sum = float(0).toVar();
-    for (const [x, y] of [[-1.4, -0.6], [0.6, -1.4], [1.4, 0.6], [-0.6, 1.4]]) sum.addAssign(this.heightAt(position.xz.add(vec2(x, y))).sub(position.y).clamp(-0.12, 0.12));
+  readonly hollow = Fn(([position, noise]: Node[]) => {
+    // The map has cells, and read straight they would show as square puddles. The noise shifts each look by up to a cell.
+    const sum = float(0).toVar(), shift = vec2(noise, noise.mul(7.13).fract()).sub(0.5).mul(this.region.z.mul(2 / this.size)).toConst();
+    for (const [x, y] of [[-1.4, -0.6], [0.6, -1.4], [1.4, 0.6], [-0.6, 1.4]]) {
+      const rise = this.heightAt(position.xz.add(vec2(x, y)).add(shift)).sub(position.y).toConst();
+      // A bush or a bench is not a bank that water runs down.
+      sum.addAssign(rise.clamp(-0.12, 0.12).mul(smoothstep(0.55, 0.3, rise.abs())));
+    }
     return sum.mul(0.25);
-  }, { position: 'vec3', return: 'float' });
+  }, { position: 'vec3', noise: 'float', return: 'float' });
 }
 

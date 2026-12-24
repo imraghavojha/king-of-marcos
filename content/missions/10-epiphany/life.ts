@@ -116,7 +116,7 @@ function king(c: C) {
   const seat = [by(CAKE, 0, -1.25), by(CAKE, -1.25, 0), by(CAKE, 1.25, 0), by(CAKE, 0, 1.35)], bar: Vec3 = [-172.4, -25.4, 662.4], round1: Vec3 = [-166.6, -25.4, 661.7];
   const first: Step[][] = [[[0, 'eat', seat[0], CAKE], [6, 'stand'], [8, 'cheer'], [12, 'sit', undefined, CAKE], [20, 'cheer'], [23, 'sit', undefined, CAKE]], [[0, 'eat', seat[1], CAKE], [8.6, 'cheer'], [13, 'talk', undefined, seat[0]], [20.7, 'cheer'], [24, 'sit', undefined, CAKE]], [[0, 'eat', seat[2], CAKE], [9, 'cheer'], [14, 'sit', undefined, seat[0]], [21, 'cheer'], [24, 'eat', undefined, CAKE]]];
   // When the king drinks, everybody drinks. What he orders is done.
-  const later: Step[][] = [[[0, 'sit', seat[0], CAKE], [10, 'cheer'], [13, 'sit', undefined, CAKE], [18, 'point', undefined, bar], [21, 'sit', undefined, CAKE]], [[0, 'talk', seat[1], seat[0]], [10.8, 'cheer'], [14, 'eat', undefined, CAKE]], [[0, 'eat', seat[2], CAKE], [11, 'cheer'], [14, 'sit', undefined, seat[0]], [18.6, 'stand', round1], [20.4, 'work', bar, by(bar, -1, 0)], [27, 'stand', round1], [31, 'sit', seat[2], seat[0]]]];
+  const later: Step[][] = [[[0, 'sit', seat[0], CAKE], [9.4, 'drink'], [13.6, 'sit', undefined, CAKE], [18, 'point', undefined, bar], [21, 'sit', undefined, CAKE]], [[0, 'talk', seat[1], seat[0]], [10.8, 'cheer'], [14, 'eat', undefined, CAKE]], [[0, 'eat', seat[2], CAKE], [11, 'cheer'], [14, 'sit', undefined, seat[0]], [18.6, 'stand', round1], [20.4, 'work', bar, by(bar, -1, 0)], [27, 'stand', round1], [31, 'sit', seat[2], seat[0]]]];
   cast(c, 'king').forEach((i, k) => { if (v.pose[i]) play(c, 'king', k, (n ? later : first)[k] ?? [[0, 'sit', seat[3], CAKE], [11, 'cheer'], [14, 'sit', undefined, seat[0]]], t); });
 }
 

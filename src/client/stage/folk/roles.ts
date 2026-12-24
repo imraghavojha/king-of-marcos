@@ -60,7 +60,8 @@ export class Casting {
       this.roleOf.set(key, role);
       return role;
     }
-    const all = [...there.keys()].filter((id) => id !== 'child'),
+    // By name, not in the order in which they were loaded: two players must see the same person in the same place.
+    const all = [...there.keys()].filter((id) => id !== 'child').sort(),
       named = (ROLES[role] ?? []).filter((id) => there.has(id)),
       used = new Map<string, number>();
     for (const k of onStage) {

@@ -29,6 +29,7 @@ import { errandTick } from './errands.ts';
 import { specialistTick } from './specialists.ts';
 import { armyTick } from './army.ts';
 import { leaveLanes, takeLanes } from './lanes.ts';
+import { maimedList, tellBodies } from './body.ts';
 import './groups/index.ts';
 import { beginPieces, heaveTick, stayAboard } from './heave.ts';
 import { Course } from '../shared/course.ts';
@@ -445,6 +446,7 @@ export class Game implements Sim {
     else if (s.objective && !s.openingHold) this.runtime.advance();
     else if (s.openingHold) s.since = s.time;
     takeLanes(this);
+    tellBodies(this);
     tell(this);
     // Mission hooks can govern the motor after the physics step.
     for (const v of s.vehicles) v.driveSpeed = v.speed;
@@ -492,6 +494,7 @@ export class Game implements Sim {
     snap.hour = s.hour;
     snap.people = s.people;
     snap.tanks = s.tanks;
+    snap.maimed = maimedList(this);
     snap.phones = s.phones;
     snap.ladders = s.ladders;
     snap.flood = s.flood;

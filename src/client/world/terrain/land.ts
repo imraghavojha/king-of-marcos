@@ -107,7 +107,7 @@ export class Land {
     const steps=Fn(()=>{const w=vec4(0).toVar();If(soft.greaterThan(.5).and(dist.lessThan(troddenRange*1.42)),()=>{w.assign(feetAt(p));});return w;})().toConst();
     // Torn in lumps, in the same span in which the blades come out.
     const torn=steps.x.add(wear.a.sub(.5).mul(.34)).add(stain.a.sub(.5).mul(.12)).smoothstep(.42,.8).mul(steps.x.smoothstep(.05,.3)).toConst();
-    const rained=soft.mul(soaked).mul(stain.a.mul(.72).add(wear.a.mul(.28)).add(soaked.mul(.07)).smoothstep(.5,.6)).mul(mask.g.smoothstep(.05,.5).mul(.25).oneMinus());
+    const rained=soft.mul(soaked).mul(stain.a.mul(.72).add(wear.a.mul(.28)).add(soaked.mul(.07)).add(steps.x.mul(.22)).smoothstep(.55,.65)).mul(mask.g.smoothstep(.05,.5).mul(.25).oneMinus());
     const mud=rained.max(torn).toConst();
     // Below two hundredths nothing is blended, so mud may not be chosen there, or its edge shows as a dark line.
     const terrainId=mud.greaterThan(ownCoverage.max(.02)).select(3,ownCoverage.greaterThan(.02).select(soilId,0));
@@ -139,7 +139,9 @@ export class Land {
     const rows=rotated.y.mul(1.86).add(stain.a.mul(.62)).sin();
     const clipped=rows.mul(.091).mul(stain.r.smoothstep(.17,.62));
     const frayed=stain.a.sub(.5).mul(.5).add(wear.a.sub(.5)).toConst(),trodden=troddenAt(p,frayed).mul(meadow).toConst();
-    const footfall=mask.b.mul(6).clamp().mul(meadow).max(trodden).max(steps.x.smoothstep(.08,.45).mul(meadow));
+    const footfall=mask.b.mul(6).clamp().mul(meadow).max(trodden);
+    // A path that people take: flat, paler and with less grain than the lawn beside it.
+    const pressed=steps.x.smoothstep(.08,.42).mul(meadow).mul(torn.oneMinus()).toConst();
     const patches=meadow.mul(tuft.mul(.75).add(clipped).sub(footfall.mul(.28)));
     const duff=soft.mul(terrainId.equal(1).select(1,0));
     const litter=wear.b.add(stain.a.mul(.52)).smoothstep(1.01,1.13).mul(meadow.add(duff).clamp());
@@ -170,7 +172,8 @@ export class Land {
     const cast=mix(vec3(1),slabTone(finishUV.div(2.25)),driven);
     const mottled=albedo.mul(cast).mul(palette).mul(grit).mul(mottling).mul(patches.add(1));
     const worn=mix(mottled,vec3(.28,.19,.108),sunken.mul(.57));
-    const road=mix(worn,vec3(.2,.082,.026),litter.mul(.72)).mul(float(1).sub(shoulder))
+    const path=mix(worn,broad.mul(vec3(1.21,1.18,1.42)).mul(wear.a.sub(.5).mul(.16).add(1)),pressed.mul(.72));
+    const road=mix(path,vec3(.2,.082,.026),litter.mul(.72)).mul(float(1).sub(shoulder))
       .mul(float(1).sub(wheel.mul(.09))).mul(mix(vec3(1),vec3(1.32,1.48,1.13),wetBed));
     // Trodden mud: dark, with darker dips.
     const mire0=mix(road,mix(vec3(.095,.066,.043),vec3(.105,.077,.052),soaked).mul(tex.c.a.mul(.9).add(.45)).mul(mottling),mud.mul(.8));
@@ -186,7 +189,7 @@ export class Land {
     const height=(dug?mix(tex.c.a,dug.height,dug.deep):tex.c.a).add(enamel.mul(.18)).sub(joint.mul(.49)).sub(climate.x.mul(.54)).clamp();
     const bevel=vec2(enamel.dFdx(),enamel.dFdy()).mul(.095)
       .add(wear.rg.sub(.5).mul(meadow.mul(.53)));
-    mat.normalNode=perturb(relief.rg.sub(.5).mul(2).add(bevel).add(dug?vec2(dug.slope.x.negate(),dug.slope.y):vec2(0)),float(1).sub(fade).mul(mud.mul(1.1).add(1.23)));
+    mat.normalNode=perturb(relief.rg.sub(.5).mul(2).add(bevel).add(dug?vec2(dug.slope.x.negate(),dug.slope.y):vec2(0)),float(1).sub(fade).mul(mud.mul(1.1).add(1.23)).mul(pressed.mul(-.6).add(1)));
     return finish(mat,height,.81,1,mud.mul(.9).max(asphalt.mul(.55)).max(walk.add(brick).mul(.3).mul(driven.oneMinus())).max(soft.mul(coverage).mul(.5)),drained(p,driven));
   }
 

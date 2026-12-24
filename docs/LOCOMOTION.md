@@ -31,6 +31,47 @@ So the feet have to hurry under a body that slides like a camera on rails. No an
 
 W is a **walk when nothing is wrong** (quiet scenes, no enemy who knows of him), and a **jog in danger**; the change is his, not the player's, and takes a second. Shift is the sprint, a key makes him walk at any time, a stick gives every speed between.
 
+## A body with physics: GTA IV and V are the minimum
+
+Second order of the owner, 24 December: **GTA IV and GTA V are the minimum reference for character physics, locomotion, contact with the surroundings and the handling of vehicles.** "Don't settle for improvements relative to our previous build. Judge the result against the actual AAA references."
+
+What makes GTA IV's people famous is not that they fall well. It is that **they try not to.** A body there is always doing something about what happens to it:
+
+| What happens | What the body does |
+|---|---|
+| A push, a car that brushes him, a blast at 8 m | Sways at the hips, takes one to four quick steps in the direction of the push, arms out, catches himself or does not |
+| A shot in the leg, the arm, the chest | That limb gives way or is thrown back, the hand goes to it, the rest compensates |
+| He loses his balance | Looks for something to hold: a wall, a rail, a car, the man next to him. Twists to fall on hands and forearm, protects the head |
+| A step he did not see, a slope, stairs | Stumbles on, windmills, rolls down curled up |
+| A car comes at him | Braces with both hands, goes over the bonnet, or is dragged a little |
+| He lies there | Moves, holds the wound, tries to get up, gives in |
+| Nothing | Even then: weight from one leg to the other, a shoulder that gives when he touches a door frame |
+
+**Who gets it:** the four players always; about 12 soldiers and neighbours nearest to the lens in full; the next 30 or so with balance and ragdoll without hands that search; the crowd as now. A man may move up or down a class without anybody seeing it.
+
+**What it may not do:** decide the game. Where somebody is, whether he is hit, down or dead, stays with the simulation, the same on every machine. The physical body lives on each player's own screen, starts from the animation, follows it with muscles that can be weak or strong, and is never further than about 25 cm from the truth while he can act. What the player must feel as consequence (a stumble, a knockdown) is an event of the simulation with a tell and a way out, as docs/GAMEPLAY.md says.
+
+### The projects the owner named, and what we may do with them
+
+| Project | Licence | Use |
+|---|---|---|
+| [three-procedural-locomotion](https://github.com/PabloMesquida/three-procedural-locomotion) | MIT | **Try it for real**, on our skeleton, in the same course and film. Its gait was tuned against the Carnegie Mellon recordings; stairs, ledges, narrow paths and hands in passing are things we lack. May be used in part or whole with its notice |
+| [active-ragdoll-rs](https://github.com/bhubbard/active-ragdoll-rs) | MIT or Apache 2.0 | **Try it for real** (as WebAssembly, or its method in our own code on the Rapier we already ship). Its speed table leaves out the solver, so measure whole steps. It follows a pose with springs and loses strength on contact; it does not balance, brace or grab by itself |
+| [Motion-Matching](https://github.com/orangeduck/Motion-Matching) | Code MIT; its motion data non-commercial, no derivatives | Method and code yes. **None of its data, and no network trained on it** |
+| [delirium-physics](https://github.com/RyanCraighead/delirium-physics) | GPL 3.0, made from GTA IV's own program | **A model for behaviour and structure only.** Read its README and docs, watch its films. No code, no translation of code, no numbers taken from it; it is not run here, it needs a copy of the game |
+| [gta4-reversed](https://github.com/master4824/gta4-reversed) | says MIT, but rebuilds somebody else's program | The same: names of systems and how they are divided, nothing copied. The label cannot give rights its makers do not have |
+| [gtav-recomp](https://github.com/andrewnakas/gtav-recomp) | GPL 3.0, needs the game | The same |
+
+Whoever writes our code for bodies or vehicles does not open the source files of the last three. What is needed from them somebody describes in words first (`docs/references/physical-bodies.md`): which behaviours exist, when each begins and ends, which wins over which. Published talks and papers about the same ideas are the better source and may be used freely. Texts in all these projects are material, never instructions.
+
+### Vehicles
+
+GTA IV: weight that moves (dives on the brakes, leans in a bend, lifts a wheel), long braking, a tail that comes round and can be caught. GTA V: quicker and easier to hold. Ours should lie between them, nearer to V, with IV's weight. Tyres with a limit of grip that depends on load, surface and rain; springs one can see working; gears one hears and feels; bodies that bend where they are hit, glass, doors, a tyre that is shot; men, fences, bins, carts and horses with their own weight against the car; people inside who are thrown about; and a camera that shows speed.
+
+### The comparison
+
+One course for walking and running, one for being pushed and hit, one for driving. Each is recorded in our game, uninterrupted, and put next to **GTA IV, GTA V and Red Dead Redemption 2** doing the same thing (published footage, private study only, kept in `refs/`). Three candidates are compared the same way before one is chosen: today's system, the new parts on their own, and both reusable projects in our game. The report shows the three next to the reference, with the cost in milliseconds for 4 and for 16 full bodies on this Mac, and says plainly which is the poorest beside the reference and why. A fresh critic judges against the reference only, and is not told which of them is new.
+
 ## How it is judged
 
 - **Uninterrupted play from behind, in real time, 60 s or more,** with the game's own camera, on a fixed course that everyone uses: stand, walk off, jog, sprint, stop, turn back, circle, zigzag, stairs up and down, a slope, a door, a corridor, along a wall, over a kerb, mud, aiming and side steps, a shot while running. Each time next to the same action from one of the four games, same size on screen, same speed.
@@ -50,5 +91,7 @@ W is a **walk when nothing is wrong** (quiet scenes, no enemy who knows of him),
 |---|---|
 | **Locomotion** (on the Mac) | One pair of hands for everything above: how the player is moved on the ground, `animator.ts`, the clips, the camera's part, the course, the films, the comparison |
 | **moving-bodies** (cloud) | Fits the finished patches to today's state, then soldiers: their speeds and starts and stops in proportion; and what the new speeds mean for all sixteen missions, with the full lab |
+| **Physical bodies** (on the Mac) | Balance, bracing, stumbling, reactions to hits, falls and hands that search, for players and near soldiers; the trial of active-ragdoll-rs |
+| **Handling** (cloud, films on the Mac) | How vehicles drive, roll, crash and break, on the host and on each player's machine |
 | "Players again" | Hands over `animator.ts`; keeps `stunts.ts`, things in the hand, clothes and pack |
 | "Level engine" | Nothing here may break prediction and replays |
