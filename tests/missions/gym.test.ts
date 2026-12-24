@@ -71,9 +71,9 @@ test('the ride: everybody in a saddle, through the pool and the glass, and out o
   // Where each of them sits on the horse, in every tick. It must never change, or the picture jumps.
   const seats = [0, 1, 2, 3].map(() => new Set<string>());
   for (let n = 0; n < 200 && g.runtime.piece('pen0') < RIDE - 0.2; n++) {
-    for (let k = 0; k < 6; k++) { all(1 / 30); g.s.players.forEach((p, i) => { const v = g.s.vehicles[p.vehicle ?? -1]; seats[i].add(v ? Math.hypot(p.position[0] - v.position[0], p.position[2] - v.position[2]).toFixed(1) : 'afoot'); }); }
     // A player who lets go of the reins again and again is back in the saddle at once.
     if (n % 5 === 0) exit(g, g.s.players[2]);
+    for (let k = 0; k < 6; k++) { all(1 / 30); g.s.players.forEach((p, i) => { const v = g.s.vehicles[p.vehicle ?? -1]; seats[i].add(v ? Math.hypot(p.position[0] - v.position[0], p.position[2] - v.position[2]).toFixed(1) : 'afoot'); }); }
     g.s.players.forEach((p, k) => { const { at } = rider(k, g.runtime.piece('pen0')); assert.notEqual(p.vehicle, null, 'player ' + k); furthest = Math.max(furthest, Math.hypot(p.position[0] - at[0], p.position[2] - at[2])); });
   }
   assert.deepEqual(seats.map((s) => s.size), [1, 1, 1, 1], seats.map((s) => [...s].join(' ')).join(' | '));
