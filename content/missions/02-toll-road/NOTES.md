@@ -112,7 +112,7 @@ Seconds from the first groan. The clock leads up to `climb`; from there the play
 - **The hero set `camp` of the toll is off** (`heroSets` in `index.ts`): its tents were four flat sheets. Ours is `camp.ts`.
 - **A car of the convoy keeps its distance from somebody on foot in front of it.** It used to push him along for hundreds of metres.
 - **Nobody comes across the slab to somebody at the top of the stair** (`shy`), **and no horse goes up it** (`shies`). Otherwise whoever is two steps from the big moment is fought back down for three or four minutes.
-- **A thing to look at begins beyond the edge.** The box of `falls` (`gap` in `moment.ts`) once had its front inside the road: half hidden from every place, and the view was led too low.
+- **A thing to look at begins beyond the edge, and its middle lies low.** The box of `falls` (`gap` in `moment.ts`) once had its front inside the road: half hidden from every place. And the view is led to its middle: led higher, the camera sinks behind the lip.
 - **One marker for the whole crew: it goes by whoever is furthest along** (`foremost`), and changes hands only when somebody else is 25 m nearer. By the first in the list, it told one player in the truck to leave the ramp, because another was still in town: two and a half minutes along the rail.
 - **The motel yard has one open side.** Two ladders make its roof a second way in and out. They reach over the parapet, 5 m and not 3.9: shorter ones look right, count as a way, and nobody gets over the top.
 - **`start(1, 'strip')` in the test file stands in the dining room,** and there that act is over. For the strip itself use `goto` and stand somewhere else.

@@ -29,8 +29,11 @@ const local = (c: C, at: Vec3) => toLocal(host(c).world.course!.pose(piece('span
 const wall = { on: 'span', at: [0, 0.8, -4.5] as Vec3, half: [4.4, 2.4, 7.5] as Vec3, pull: 0.9, wider: 7, back: 0.8 };
 /** Below them, from the lip down to the road. */
 const depth = { at: [LIP - 9.5, TOP - 6.4, Z] as Vec3, half: [10.5, 7, 5] as Vec3, pull: 1, wider: 10, back: 0.8 };
-/** The hole, from two metres behind the lip: it begins beyond the edge and is only as deep as one can see from there. A box whose front lies in the road is half hidden for everybody. */
-const gap = { at: [LIP - 11, TOP - 2, Z] as Vec3, half: [8, 3, 5] as Vec3, pull: 1, wider: 10, back: 0.8 };
+/**
+ * The hole, from behind the lip. It begins five metres beyond the edge: a box whose front lies in the road, or just behind the edge,
+ * is half hidden for everybody. And its middle lies low, because the view is led there: led higher, the camera sinks and sees nothing.
+ */
+const gap = { at: [LIP - 13, TOP - 4, Z] as Vec3, half: [8, 5, 5] as Vec3, pull: 1, wider: 10, back: 0.8 };
 const seats = rungs('cab', 0.1, 0.7);
 
 export const big: Big = {
