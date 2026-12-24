@@ -50,7 +50,7 @@ Hoods, apron, cloak, trunks and sleeves and the commanders Champion, king, Heral
 
 `between()` in `index.ts` thins out whoever stands between the lens and the player, or fills the lens, to 86 % at most. That limit is the lead's. His shield goes altogether from 40 % on (`Man.bared`) and is back below 20 %: a flat board at a seventh of its pixels leaves a patch of blur with a straight edge.
 
-`motion/hooks/army.patch` is in since December 24: feet that stand, weight, hooves. All switches are off, and then the shaders are the same to the letter. `ranks` has not been seen on a graphics chip yet.
+`motion/hooks/army.patch` is in since December 24: feet that stand, weight, hooves. The new walk is the default since that evening, and it switches on `weight` (soldiers lean into starts and stops, a blow costs them their balance) and `rise` (getting up blends slower) for soldiers as well, on the processor only: the shaders are the same to the letter. `?gait=1` is without both. `ranks` and `horse` are off, and `ranks` has not been seen on a graphics chip yet.
 
 ## Passive poses
 
