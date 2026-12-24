@@ -1,11 +1,12 @@
-state: working
-step: the pair and the fire: cause found, 14 lines for the author, tested; now critique/11.md
+state: done
+step: the pair and the fire: cause found, lines for the author, tested; critique/11.md is written
 
 ## Take over
+- New: `critique/11.md` (Last Mile, build b6c51938, wagons on foot). Nothing in mission 11 was changed.
 - Nothing of the fire yet: the patch below belongs into the author's file `content/missions/12-quiet-floor/fire.ts`. It stands here word for word.
 
 ## Tested
-**The pair on build b6c51938, seeds 1 to 6.** It is neither a step of the fire nor, in these games, the author's marks: c2aebeab is not on origin, so I could not play those marks, and here the same thing happens without them.
+**The pair on build b6c51938, seeds 1 to 6.** It is neither a step of the fire nor, in these games, the author's marks: c2aebeab is not on origin, so I could not play those marks, and here the same thing happens without them. (The build that came in meanwhile, 007efdee, has the same `content/missions/12-quiet-floor`.)
 
 | seed | as it is | act `fire` | with the patch | act `fire` |
 |---|---|---|---|---|
@@ -46,8 +47,18 @@ and in `fire(c)`, right before `const { counters } = c;`:
 ```
 Please play the pair once more afterwards on the build with your marks: that is the one thing I could not do.
 
+**For the author of mission 11**, from `critique/11.md`, sorted by what a player gains:
+1. `run`: nobody who drives fast is ever caught by the riders, so Mrs. Ybarra is never taken. Riders a little faster than the car (tried with `GALLOP` 27.5), a warning, and the goal "Get her back".
+2. `run`: whoever dies there wakes up at the wall, more than a kilometre further on, and the act is won. Everybody and her into the truck where it happened. `again` in `crew.ts` misses most restarts after the first.
+3. `run`: she says one sentence in two minutes. Three new ones at signals that exist, and no "West, dear" from the thief's saddle.
+4. `ride`: nobody is after her. Goal "Hold on". And 65 health at the beginning of `gold`.
+5. `wagons`: the marker through the gardens, not up the street.
+6. With four: whoever is left behind in `run` and `gold` is fetched.
+7. Small: "Get beside them and jump" only in a car; the thieves stall after 30 s, not 12; the end waits for somebody who is on his feet.
+
 **For whoever has the lab** (`tools/lab/players.ts`, `seeker`): `closest`, `closer`, `plan`, `tried`, `goal` and `idle` exist once for all players of a game. So as soon as one of the pair stands at the goal, the other counts as having got no nearer, and both follow the same other plan. And whoever has arrived leaves again after 5 to 6.6 s, just before the 7 s of the engine. One set for each player, and 8 s of patience at the goal, and "cannot finish" means the mission again and not the bot.
 
 ## Open
-- `critique/11.md` is being written.
+- `critique/11.md` rests on six games alone and two with four. In three of those alone I made the lab's player stay in the car, because he otherwise gets out where hardly any person would. The lab's player does not shoot from a car. The riders with `GALLOP` 27.5 and the restarts were tried in a copy that is gone again.
+- No critique of 12: somebody else does that.
 - Bots have played. They cannot show that it's fun.
