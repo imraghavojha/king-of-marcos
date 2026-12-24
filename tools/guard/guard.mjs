@@ -7,8 +7,10 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realp
 import { homedir, tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 
-const HOME = join(homedir(), '.cache/kingofmarcos/guard'), PROJECT = resolve(import.meta.dirname, '../..'), RELEASES = join(homedir(), '.cache/kingofmarcos/releases');
-const HEAVY = '/tmp/king-of-marcos-heavy', INSIDE = '/tmp/king-of-marcos-gpu.inside';
+// The test uses its own folders, so it never touches real work.
+const TEST = process.env.GUARD_TEST;
+const HOME = TEST ? join(TEST, 'home') : join(homedir(), '.cache/kingofmarcos/guard'), PROJECT = resolve(import.meta.dirname, '../..'), RELEASES = join(homedir(), '.cache/kingofmarcos/releases');
+const HEAVY = TEST ? join(TEST, 'heavy') : '/tmp/king-of-marcos-heavy', INSIDE = TEST ? join(TEST, 'inside') : '/tmp/king-of-marcos-gpu.inside';
 mkdirSync(HOME, { recursive: true });
 const say = (text) => console.log(`${new Date().toLocaleString('sv')} ${text}`);
 const run = (file, args) => { try { return execFileSync(file, args, { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] }); } catch (e) { return e.stdout ?? ''; } };
@@ -37,7 +39,7 @@ function heavyJobs(list) {
   const roots = new Set();
   for (const slot of existsSync(HEAVY) ? readdirSync(HEAVY) : []) try { roots.add(+readFileSync(join(HEAVY, slot, 'pid'), 'utf8')); } catch { /* just ended */ }
   for (const name of existsSync(INSIDE) ? readdirSync(INSIDE) : []) roots.add(+name.split('_')[1]);
-  const maybe = [...list.values()].filter((p) => p.age > 20 && /(^|\/)(node|python3?|Python|ffmpeg|Blender|blender)( |$)/.test(p.command) && /tests\/|tools\/|probe\/|runs?\.(ts|mjs)|film|lab|bench|[Bb]lender|ffmpeg|\.py/.test(p.command) && !/server\/main\.ts|mcp|claude|codex|T3 Code|language-server/i.test(p.command));
+  const maybe = TEST ? [] : [...list.values()].filter((p) => p.age > 20 && /(^|\/)(node|python3?|Python|ffmpeg|Blender|blender)( |$)/.test(p.command) && /tests\/|tools\/|probe\/|runs?\.(ts|mjs)|film|lab|bench|[Bb]lender|ffmpeg|\.py/.test(p.command) && !/server\/main\.ts|mcp|claude|codex|T3 Code|language-server/i.test(p.command));
   if (maybe.length) {
     const where = run('/usr/sbin/lsof', ['-a', '-d', 'cwd', '-Fpn', '-p', maybe.map((p) => p.pid).join(',')]);
     let pid = 0;
@@ -80,7 +82,7 @@ function battery(percent) {
   if (percent > 15 && before > 0 && now - +read('changed', '0') > 150_000) level = before - 1; // one step back every few minutes
   if (level !== before) { write('level', level); write('changed', now); say(`battery ${percent}%: level ${before} -> ${level} (${JOBS[level] === 99 ? 'everything may run' : `${JOBS[level]} heavy jobs may run`})`); }
   // A full stop saves first, holds back everything new, and gives running jobs until the next tick to finish by themselves.
-  if (level === 4 && before !== 4) { snapshot(); return; }
+  if (level === 4 && before !== 4) { if (!TEST) snapshot(); return; }
   const list = processes(), held = frozen().filter((f) => list.get(f.pid)?.command === f.command);
   const jobs = heavyJobs(list), asleep = new Set(held.map((f) => f.job)), awake = jobs.filter((j) => !asleep.has(j.pid));
   let keep = held;

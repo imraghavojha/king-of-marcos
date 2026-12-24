@@ -1,0 +1,158 @@
+{
+ "lights": [
+  {
+   "position": [
+    -13.3,
+    -18.1,
+    105.63
+   ],
+   "color": "#ffe2b8",
+   "candela": 700,
+   "radius": 10,
+   "circuit": "outside"
+  },
+  {
+   "position": [
+    -0.26,
+    -17.13,
+    104.28
+   ],
+   "color": "#ffd7a1",
+   "candela": 2300,
+   "radius": 16,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    -25.99,
+    -17.13,
+    108.0
+   ],
+   "color": "#ffd7a1",
+   "candela": 2300,
+   "radius": 16,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    -10.43,
+    -26.98,
+    152.84
+   ],
+   "color": "#ffd7a1",
+   "candela": 2300,
+   "radius": 16,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    19.42,
+    -28.46,
+    135.59
+   ],
+   "color": "#ffd7a1",
+   "candela": 2300,
+   "radius": 16,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    -10.77,
+    -18.3,
+    106.37
+   ],
+   "color": "#ffd9a0",
+   "candela": 260,
+   "radius": 8,
+   "circuit": "outside"
+  },
+  {
+   "position": [
+    -15.52,
+    -18.3,
+    107.06
+   ],
+   "color": "#ffd9a0",
+   "candela": 260,
+   "radius": 8,
+   "circuit": "outside"
+  },
+  {
+   "position": [
+    -14.21,
+    -27.2,
+    144.79
+   ],
+   "color": "#ffd9a0",
+   "candela": 260,
+   "radius": 8,
+   "circuit": "outside"
+  },
+  {
+   "position": [
+    -18.7,
+    -27.1,
+    147.31
+   ],
+   "color": "#ffd9a0",
+   "candela": 260,
+   "radius": 8,
+   "circuit": "outside"
+  },
+  {
+   "position": [
+    16.39,
+    -27.1,
+    123.7
+   ],
+   "color": "#ffd9a0",
+   "candela": 260,
+   "radius": 8,
+   "circuit": "outside"
+  },
+  {
+   "position": [
+    -53.55,
+    -22.7,
+    137.44
+   ],
+   "color": "#ffd9a0",
+   "candela": 260,
+   "radius": 8,
+   "circuit": "outside"
+  },
+  {
+   "position": [
+    11.07,
+    -27.1,
+    135.14
+   ],
+   "color": "#ffd9a0",
+   "candela": 260,
+   "radius": 8,
+   "circuit": "outside"
+  },
+  {
+   "position": [
+    2.03,
+    -18.3,
+    127.12
+   ],
+   "color": "#ffd9a0",
+   "candela": 260,
+   "radius": 8,
+   "circuit": "outside"
+  },
+  {
+   "position": [
+    -37.92,
+    -17.0,
+    102.25
+   ],
+   "color": "#ffd9a0",
+   "candela": 260,
+   "radius": 8,
+   "circuit": "outside"
+  }
+ ]
+}

@@ -20,6 +20,14 @@ class Plain(Inside):
             for o in (1, -1): x = s_ + 0.026 * o; [m.quad((x, a, u), (x, c, u), (x, c, v), (x, a, v), mat, (o, 0, 0)) for a, c, u, v, mat in ((lo + 0.02, hi - 0.02, z0 + 0.03, z0 + 0.25, "steel#9da0a0@0.25"), (hi - 0.26, hi - 0.12, z0 + 1.15, z0 + 1.95, "paint#17181a@0.05"))]
         elif q.get("leaf"): super()._door(p, m, q, z0, t, L_, storey, name, i, centre)
 
+# The kit turns profiles from the bottom to the top. Written the other way round they would show their inside, so turn them here.
+import kit as _kit  # noqa: E402
+if not hasattr(_kit.Mesh, "_turned"):
+    _kit.Mesh._turned = _kit.Mesh.lathe
+    def _lathe(self, profile, at, material, sides=12):
+        area = sum((a[0] + e[0]) * (e[1] - a[1]) for a, e in zip(profile, profile[1:])); flat = abs(area) < 1e-9 and profile[-1][0] > profile[0][0]
+        self._turned(profile[::-1] if area < -1e-9 or flat else profile, at, material, sides)
+    _kit.Mesh.lathe = _lathe
 def land(x, y):
     g, st, r = ground["rows"], ground["step"], ground.get("reach", -ground.get("x0", 0)); u, v = (x + r) / st, (y + r) / st; i, j = min(max(int(u), 0), len(g) - 2), min(max(int(v), 0), len(g) - 2); u, v = u - i, v - j
     return (g[j][i] * (1 - u) + g[j][i + 1] * u) * (1 - v) + (g[j + 1][i] * (1 - u) + g[j + 1][i + 1] * u) * v
@@ -86,3 +94,15 @@ def parapet(name, pts, z, st, high=None, gaps=()):
         for j in range(n):
             s0, s1 = g.length * j / n, g.length * (j + 1) / n; p = g.panel(f"{name}{i}.{j}", s0, s1, z - 0.02, z + high, "studBrick", 0.32, st, kind="parapet"); m = g.mesh(p)
             m.upright([(s0, z - 0.02), (s1, z - 0.02), (s1, z + high), (s0, z + high)], 0, TAN); m.upright([(s0, z - 0.02), (s1, z - 0.02), (s1, z + high), (s0, z + high)], -0.32, TAN, -1); m.box((s0, -0.36, z + high), (s1, 0.045, z + high + 0.09), COPE, ("" if j == 0 else "x- ") + ("" if j == n - 1 else "x+"))
+
+def bike(at, turn, tint, z, storey=1, supports=None, lean=0.12):
+    """A bicycle leaning on something."""
+    p = kit.panel(s.name("bike"), "rail", "railing", (*at, z + 0.52), turn, 0, (1.7, 1.0, 0.18), storey, supports=supports, health=30); m = p.mesh((*at, z)); G_ = "paint#1c1c1e@0.2"; tilt = lambda u, h_: (u, -h_ * lean, h_)
+    for c in (-0.52, 0.52):
+        for i in range(10):
+            a, e = math.pi * i / 5, math.pi * (i + 1) / 5; q = lambda t, r: tilt(c + r * math.cos(t), 0.34 + r * math.sin(t))
+            for o in (1, -1): m.face([q(a, 0.34), q(e, 0.34), q(e, 0.305), q(a, 0.305)], G_, (0, o, 0))
+        for i in range(4): t = math.pi * i / 4; m.beam(tilt(c - 0.31 * math.cos(t), 0.34 - 0.31 * math.sin(t)), tilt(c + 0.31 * math.cos(t), 0.34 + 0.31 * math.sin(t)), 0.006, 0.006, STEEL, up=(0, 1, 0), caps=False)
+    J = {"bb": (-0.08, 0.3), "seat": (-0.2, 0.78), "head": (0.36, 0.76), "rear": (-0.52, 0.34), "front": (0.52, 0.34)}
+    for a, e in (("bb", "seat"), ("bb", "head"), ("seat", "head"), ("bb", "rear"), ("seat", "rear"), ("head", "front")): m.beam(tilt(*J[a]), tilt(*J[e]), 0.032, 0.032, tint, up=(0, 1, 0), caps=False)
+    a = tilt(-0.23, 0.9); m.box((a[0] - 0.13, a[1] - 0.05, a[2] - 0.03), (a[0] + 0.12, a[1] + 0.05, a[2] + 0.02), G_); a = tilt(0.34, 0.95); m.beam((a[0], a[1] - 0.26, a[2]), (a[0], a[1] + 0.26, a[2]), 0.026, 0.026, G_); m.beam(tilt(0.36, 0.76), a, 0.028, 0.028, STEEL, up=(0, 1, 0), caps=False)

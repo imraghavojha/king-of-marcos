@@ -465,7 +465,11 @@ export class Effects {
       }
       if(soil)this.bursts.spawn('earth',base,size*.55,earth,seed>>>3);
       this.ignite(base,Math.max(.3,radius*(gas?.2:.24)),gas?26:15,seed);
-    } else this.bursts.spawn('earth',base,size,earth,seed);
+    } else {
+      // Twice: a wide faint one, slower, is the soft dark cloud around the jets.
+      if(!low)this.bursts.spawn('earth',base,size*1.45,earth,seed^3,1,.5);
+      this.bursts.spawn('earth',base,size,earth,seed);
+    }
 
     // 3. The pressure runs over the ground ahead of everything: a thin ring, then dust torn off in its wake.
     const ring=fx.emit(TILE.wave,base,pale,.4,.3,stone?.25:.5);
@@ -487,32 +491,25 @@ export class Effects {
 
     // 4. Heavy pieces, and the grains that rain down after them, on the lens too if it is close.
     const heave:Vec3=this.direction;heave[0]=heave[2]=0;heave[1]=stick?9:stone?4.5:6;
-    this.debris.burst(base,heave,stone&&!soil?'limestone':soil?'dirt':surface,seed,low?14:34,stone?.3:stick?.24:.16);
-    // A soft dark cloud around the jets, thrown up with them and quick to thin.
-    if(!petrol)for(let i=0,n=low?5:14;i<n;i++) {
-      const a=r.next()*6.283,up1=r.next(),veil=fx.emit(TILE.smoke,base,i%4?earth:pale,size*.3,1.7+r.next()*1.5,.42);
-      veil.pos.y+=size*.1;veil.vel.set(Math.cos(a)*size*(.5+.9*up1),size*(.8+3.1*up1),Math.sin(a)*size*(.5+.9*up1));
-      veil.drag=2.5;veil.growth=size*(.55+.5*r.next());veil.gravity=.5;veil.wind=.6;
-    }
+    this.debris.burst(base,heave,stone&&!soil?'limestone':soil?'mud':surface,seed,low?14:34,stone?.3:stick?.24:.16);
     // Clods and stones that outrun the dust, each one sharp to the eye.
     // From far off they are drawn larger than they are, or a shell at forty metres would be a cloud without earth in it.
     const bold=Math.max(1,Math.min(2.6,off/17));
-    for(let i=0,n=low?24:petrol?22:150;i<n;i++) {
-      if(!petrol&&i%5<3) {
-        // The spike: a dense jet straight up, ahead of everything.
-        const grain=fx.emit(TILE.clod,base,earth,(.04+r.next()**2*.12)*bold,1.3+r.next()*1.2,1),a=r.next()*6.283,out=r.next()**2*size*.42;
-        grain.vel.set(Math.cos(a)*out,(9+13*r.next())*Math.sqrt(size/8),Math.sin(a)*out);
-        grain.gravity=9.81;grain.drag=.22;grain.spin=r.signed()*10;grain.floor=base[1]+.03;grain.nearer=size*.24;
-        continue;
-      }
-      const a=r.next()*6.283,lift=r.next()**.7,clod=fx.emit(TILE.clod,base,i%4?earth:pale,(.035+r.next()**3*.16)*bold,1.5+r.next()*1.1,1);
+    if(!petrol)for(let i=0,n=low?10:34;i<n;i++) {
+      // Sprays of grains. Half of them are the spike: straight up, ahead of everything.
+      const a=r.next()*6.283,spike=i%2===0,out=size*(spike?.22*r.next():.5+.9*r.next()),spray=fx.emit(TILE.grains+(r.next()*4|0),base,earth,size*(.10+.10*r.next()),1.4+r.next()*1.1,1,0,r.next()*.03);
+      spray.vel.set(Math.cos(a)*out,(spike?22+24*r.next():11+17*r.next())*Math.sqrt(size/8),Math.sin(a)*out);
+      spray.growth=size*(spike?.32:.6);spray.gravity=9.81;spray.drag=1.05;spray.spin=r.signed()*.8;spray.nearer=size*.24;
+    }
+    for(let i=0,n=low?16:petrol?22:70;i<n;i++) {
+      const a=r.next()*6.283,lift=r.next()**.7,clod=fx.emit(TILE.lump+(r.next()*4|0),base,i%4?earth:pale,(.05+r.next()**3*.24)*bold,1.5+r.next()*1.1,1);
       const out=radius*(.35+r.next()*1.5)*(1.25-lift*.6);
-      clod.pos.y+=.2;clod.vel.set(Math.cos(a)*out,(5+15*lift)*Math.sqrt(size/8),Math.sin(a)*out);
-      clod.gravity=9.81;clod.drag=.35;clod.spin=r.signed()*12;clod.floor=base[1]+.03;clod.nearer=size*.24;
+      clod.pos.y+=.2;clod.vel.set(Math.cos(a)*out,(7+21*lift)*Math.sqrt(size/8),Math.sin(a)*out);
+      clod.gravity=9.81;clod.drag=.8;clod.spin=r.signed()*12;clod.floor=base[1]+.03;clod.nearer=size*.24;
     }
     if(!petrol)for(let i=0,n=low?12:44;i<n;i++) {
       const a=r.next()*6.283,out=Math.sqrt(r.next())*size*1.1;
-      const grain=fx.emit(TILE.clod,base,earth,.03+r.next()*.07,.9+r.next()*.5,1,0,.75+r.next()*1.1);
+      const grain=fx.emit(TILE.lump+(r.next()*4|0),base,earth,.04+r.next()*.09,.9+r.next()*.5,1,0,.75+r.next()*1.1);
       grain.pos.x+=Math.cos(a)*out;grain.pos.z+=Math.sin(a)*out;grain.pos.y+=size*(.5+r.next()*.7);
       grain.vel.set(Math.cos(a)*1.5,-3-r.next()*4,Math.sin(a)*1.5);
       grain.gravity=9.81;grain.stretch=.014;grain.floor=base[1]+.02;

@@ -30,7 +30,7 @@ Main doors, arcade doors and court gate (street), east stair door and roll door 
 
 ## Light
 
-Lamps only, no baked volumes. They were tried on 23 December 2026 and taken out. A probe volume is a box along the compass and the hall stands at 45 degrees to it, so the four boxes overlapped: ceilings read probes above the red roof and turned red, paint and steel showed dark blotches, and the front lost its daylight. \`bake.mjs\` still makes them, for the day the renderer can turn a volume.
+The wall behind the arcade is painted darker than the front, because the renderer brightens sheltered walls. Lamps only, no baked volumes. They were tried on 23 December 2026 and taken out. A probe volume is a box along the compass and the hall stands at 45 degrees to it, so the four boxes overlapped: ceilings read probes above the red roof and turned red, paint and steel showed dark blotches, and the front lost its daylight. \`bake.mjs\` still makes them, for the day the renderer can turn a volume.
 
 ## Set \`cavalry\`
 

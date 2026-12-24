@@ -108,6 +108,11 @@ export type Action =
   | { alert: boolean }
   | { signal: string }
   /** Acts: a group that arrives out of sight, from the direction of a place. The horn sounds first. */
+  /**
+   * A whole group in poses moves as one. Without `press` it runs along the way and takes players with it, and whoever
+   * reaches the end unseen is gone. With `press` it pushes slowly, body against body, as in a breach. `way: null` ends it.
+   */
+  | { herd: string; way: (Vec3 | string)[] | null; press?: boolean; pace?: number; width?: number }
   | { send: UnitId[]; from: Vec3 | string; contingent?: Contingent; group?: string; horn?: boolean }
   | { checkpoint: true }
   | { goto: string };

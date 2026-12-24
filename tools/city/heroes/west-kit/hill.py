@@ -285,12 +285,12 @@ def copier(h, name, F, u, v, z, storey):
     return solid(h, name, F, u, v - 0.38, z, 0.95, 0.72, 1.15, storey, "metalSheet", draw=draw)
 
 
-def stalls(h, name, F, u0, u1, v, z, storey, deep=1.5, colour="paint#6a6f6a@0.12", ajar_=1):
-    """Lavatory stalls along the wall at v, doors toward -v, one of them open, with bowls."""
+def stalls(h, name, F, u0, u1, v, z, storey, deep=1.5, colour="paint#6a6f6a@0.12", ajar_=1, ends=()):
+    """Lavatory stalls along the wall at v, doors toward -v, one of them open, with bowls. `ends` (0, 1) gives the first and last a side of their own where no wall stands."""
     n = max(1, round((u1 - u0) / 0.95)); w = (u1 - u0) / n; f = v - deep
     for i in range(n + 1):
         u = u0 + w * i
-        if 0 < i < n: solid(h, f"{name}.d{i}", F, u, v - deep / 2, z + 0.15, deep, 0.03, 1.8, storey, "metalSheet", kind="partition", turn=math.pi / 2, draw=lambda m, a, d, t: m.box((-a / 2, -d / 2, -t / 2), (a / 2, d / 2, t / 2), colour), supports=h.inside.floors and nearest(h, *F(u, v - deep / 2), z).name)
+        if 0 < i < n or (i == 0 and 0 in ends) or (i == n and 1 in ends): solid(h, f"{name}.d{i}", F, u, v - deep / 2, z + 0.15, deep, 0.03, 1.8, storey, "metalSheet", kind="partition", turn=math.pi / 2, draw=lambda m, a, d, t: m.box((-a / 2, -d / 2, -t / 2), (a / 2, d / 2, t / 2), colour), supports=h.inside.floors and nearest(h, *F(u, v - deep / 2), z).name)
     for i in range(n):
         a, c = u0 + w * i, u0 + w * (i + 1); m = h.inside.on(*F((a + c) / 2, v - 0.6), z)
         F.box(m, (a, f - 0.015, z + 0.15), (a + 0.13, f + 0.015, z + 1.95), colour); F.box(m, (c - 0.13, f - 0.015, z + 0.15), (c, f + 0.015, z + 1.95), colour)
@@ -622,3 +622,24 @@ def angular_bed(h, name, ring, land, high=0.45, wall=None, cap=None, seed=1, thi
         for k in range(blades):
             t, e = k * 2.4 + r.random(), r.uniform(0.7, 1.35); q = (x + tall * math.cos(t) * math.cos(e), y + tall * math.sin(t) * math.cos(e)); s_ = (-math.sin(t) * 0.035, math.cos(t) * 0.035); tri = [L((x + s_[0], y + s_[1]), soil - 0.02), L((x - s_[0], y - s_[1]), soil - 0.02), L(q, soil + tall * math.sin(e))]; [m.face(tri, tone, (f_ * 0.3, 0, 1)) for f_ in (1,)]; m.face(tri[::-1], tone, (0, 0, -1))
     return T
+
+
+def clip(ring, x0, y0, x1, y1):
+    """The part of a convex outline inside a rectangle."""
+    for axis, lim, keep in ((0, x0, 1), (0, x1, -1), (1, y0, 1), (1, y1, -1)):
+        out = []
+        for a, c in zip(ring, ring[1:] + ring[:1]):
+            ia, ic = (a[axis] - lim) * keep >= -1e-9, (c[axis] - lim) * keep >= -1e-9
+            if ia: out.append(a)
+            if ia != ic: t = (lim - a[axis]) / (c[axis] - a[axis]); out.append((a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t))
+        ring = [p for i, p in enumerate(out) if math.dist(p, out[i - 1]) > 1e-4]
+        if len(ring) < 3: return []
+    return ring
+
+
+def beanbag(m, x, y, z, r, cloth): m.lathe([(r * 0.8, 0), (r, 0.12), (r * 0.95, 0.3), (r * 0.6, 0.52), (0.08, 0.66), (0, 0.67)], (x, y, z), cloth, 10)
+
+
+def pendant(kit, b, x, y, top, z, r=0.32, colour="paint#5d6b52@0.15", circuit="hall", candela=700):
+    """A deep dome lamp on a cord from the ceiling or roof above."""
+    m = b.above(x, y, z); m.tube((x, y, z + 0.3), (x, y, top), 0.008, IRON, 4, caps=False); m.lathe([(r, z), (r * 0.9, z + 0.14), (r * 0.45, z + 0.27), (0.05, z + 0.32), (0.05, z + 0.4), (0, z + 0.4)], (x, y, 0), colour, 14); m.face([(x + r * 0.96 * math.cos(-i * math.pi / 6), y + r * 0.96 * math.sin(-i * math.pi / 6), z + 0.03) for i in range(12)], "paint#ffe9c4@0!0.7", (0, 0, -1)); kit.light((x, y, z - 0.15), "#ffdcaa", candela, 9, circuit)

@@ -122,8 +122,10 @@ def inner_wall(kit, f, p, s0, s1, z0, z1, arch=None, sill=None, wainscot=True, f
     if z0 > 1 and floor > z0: m.upright([(s0, floor - 0.36), (s1, floor - 0.36), (s1, floor), (s0, floor)], y, PLASTER, -1)  # shows only in the stair halls
     hole = [(arch.c - arch.half - 0.14, arch.c + arch.half + 0.14)] if arch else []
     if arch:
-        m.reveal(arch, sill, -0.31, y, PLASTER, bottom=CASING)
-        m.band(arch.outline(sill - 0.1, -0.14), arch.outline(sill, 0), y, y - 0.03, CASING)
+        m.reveal(arch, sill, -0.31, y - 0.03, PLASTER, bottom=CASING)
+        o, i = arch.outline(sill - 0.1, -0.14), arch.outline(sill, 0)  # the casing: its face and its outer edge; the inner one is the reveal's
+        for a, b, c, d in zip(o, o[1:], i[1:], i):
+            m.upright([a, b, c, d], y - 0.03, CASING, -1); m.quad((a[0], y, a[1]), (b[0], y, b[1]), (b[0], y - 0.03, b[1]), (a[0], y - 0.03, a[1]), CASING, (a[0] + b[0] - c[0] - d[0], 0, a[1] + b[1] - c[1] - d[1]))
         m.box((arch.c - arch.half - 0.2, y - 0.1, sill - 0.09), (arch.c + arch.half + 0.2, y, sill - 0.03), CASING, "y+")
     if wainscot:
         low = hole if arch and sill < floor + 1.1 else []

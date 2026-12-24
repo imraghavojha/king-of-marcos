@@ -6,27 +6,30 @@ import type { Walk } from './walk.ts';
 import { MORNING } from './morning.ts';
 import { counted, rain, topple } from './scenes/bus-loop.ts';
 import { pins, printer, recoil } from './scenes/office-hours.ts';
+import { broom, holland } from './scenes/open-gym.ts';
 import { lesson, siege, swords } from './scenes/first-day.ts';
-import { below, tunnel } from './scenes/gladiator.ts';
+import { below, caught, tunnel } from './scenes/gladiator.ts';
 import { page, playbill } from './scenes/command-performance.ts';
 import { soup } from './scenes/dine-in.ts';
 import { names, star, string } from './scenes/epiphany.ts';
 import { brown, turtle } from './scenes/high-water.ts';
 import { hazard, tray } from './scenes/toll-road.ts';
 import { title } from './scenes/overpass.ts';
+import { above, down } from './scenes/top-down.ts';
 import { wake } from './scenes/wake.ts';
 
 /** `{ signal: 'film/<id>' }` in a mission plays the scene with that name. */
-export const SCENES: Record<string, Scene> = { wake, title, rain, topple, printer, recoil, turtle, playbill, page, hazard, tray, siege, swords, lesson, soup, below, epiphany: star, names };
+export const SCENES: Record<string, Scene> = { wake, title, rain, topple, printer, recoil, broom, turtle, playbill, page, hazard, tray, siege, swords, lesson, soup, caught, below, epiphany: star, names, roof: above, down };
 /** Scenes that end a mission. They play by themselves when it is complete, and it stays dark until the next one. */
 export const ENDS: Record<string, Scene> = {
   '07-high-water': brown,
   '10-epiphany': string,
   '13-bus-loop': counted,
   '14-office-hours': pins,
+  '15-open-gym': holland,
 };
 /** Scenes with things of their own, by mission. They are built while the mission loads. A test compares this with the missions' signals. */
-export const SETS: Record<string, string[]> = { '01-quiet-hours': ['wake', 'title'], '04-new-year': ['below'], '10-epiphany': ['epiphany'] };
+export const SETS: Record<string, string[]> = { '01-quiet-hours': ['wake', 'title'], '03-dine-in': ['caught'], '04-new-year': ['below'], '09-top-down': ['roof', 'down'], '10-epiphany': ['epiphany'] };
 /** Ways that look like a film while the player walks them. */
 export const WALKS: Record<string, readonly Walk[]> = { '04-new-year': [tunnel] };
 /** `{ signal: 'moment/<id>' }` stages one of these around the player. */
