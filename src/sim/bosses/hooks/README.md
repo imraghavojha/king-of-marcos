@@ -11,3 +11,8 @@ Made on the cloud machine in a private copy, because these files are not mine. `
 | `08-herald.patch` | mission 8, `show.ts`, `index.ts` and its test | once the play has stopped he writes the scenes; your machines still hurt him, one wound each (three instead of four); your follow spot becomes his page | the present Herald stays |
 
 The three for missions change how long an act is and what its tests say. That is for their authors to want or not to want.
+
+Seen in the lab: in mission 12 one can go past the Archivist without fighting him, as before. In mission 15 a player who had run about for three minutes first never met the captain.
+If he has to be met, the act after him has to wait for `ended(c, 'rider')`.
+
+They fit the state from which this branch began. Where a mission has gone on since then, `git apply --3way`.

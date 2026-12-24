@@ -20,7 +20,7 @@ index 0e7a63d..cbc5dc4 100644
      {
        id: 'bridge', goal: 'Everyone on the bus', region: ['pond'], beacon: next,
 diff --git a/content/missions/08-command-performance/show.ts b/content/missions/08-command-performance/show.ts
-index b14e367..be02961 100644
+index b14e367..46d8afe 100644
 --- a/content/missions/08-command-performance/show.ts
 +++ b/content/missions/08-command-performance/show.ts
 @@ -6,6 +6,8 @@ import { host, mark, since } from '../06-home-court/host.ts';
@@ -32,7 +32,7 @@ index b14e367..be02961 100644
  
  // The whole evening runs from here, every tick, in every act. Nothing in it asks what the party did before, only what is
  // true now. All of it lives in counters, so a checkpoint or a late joiner finds the same evening.
-@@ -150,16 +152,35 @@ function hit(c: C, by: string, x: number, z: number, radius: number) {
+@@ -150,16 +152,36 @@ function hit(c: C, by: string, x: number, z: number, radius: number) {
    stop(c);
    c.act({ signal: 'herald/by/' + by });
    c.act({ signal: 'herald/hit' + hits(c) });
@@ -46,7 +46,8 @@ index b14e367..be02961 100644
  }
 +/** Once the play has stopped he writes the rest of the evening himself. The fight is src/sim/bosses/herald.ts. */
 +const SCRIPT: Stage = {
-+  desk: areas.lectern.center as Vec3, marks: [stagePoint(3, 3), stagePoint(-3, 3), stagePoint(5, -2), stagePoint(-5, -2)], empty: stagePoint(-3, 3),
++  // The same marks as before, so that everything that hangs, turns or opens still has a chance at him.
++  desk: areas.lectern.center as Vec3, marks: (['fly0', 'trapEast', 'fly2', 'fly1', 'apron'] as const).map((k) => areas[k].center as Vec3), empty: stagePoint(-3, 3),
 +  wings: [stagePoint(-6.5, -3), stagePoint(6.5, -3)], radius: 8, door: stagePoint(6, -2.6), light: 'spot',
 +};
 +export const silenced = (c: C) => ended(c, 'herald') !== null;
@@ -72,7 +73,7 @@ index b14e367..be02961 100644
    // Steel and lead stop at his staff.
    if (a.hp[i] < FULL && c.tick > 5) { if (since(c, 'parry') < 0 || since(c, 'parry') > 0.6) { c.counters.parry = c.tick; c.act({ signal: 'herald/parry' }); } mark(c, 'herald/challenged'); }
    a.hp[i] = FULL;
-@@ -224,6 +245,8 @@ function machines(c: C) {
+@@ -224,6 +246,8 @@ function machines(c: C) {
    // Once the play has stopped the follow spot is his weapon. It drops a weight on whoever it settles on, and he is not exempt.
    const own = since(c, 'rig/weight') >= 0 && since(c, 'rig/weight') < 2, down = land(c, own ? 0.8 : 1.35, 1.7, 165, own ? 30 : 48);
    if (down) hit(c, 'weight', down[0], down[1], 1.9);

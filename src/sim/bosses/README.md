@@ -26,6 +26,8 @@ Examples with real places: `content/missions/yard/bosses.ts`. Wired into mission
 * **Your own machines.** When something of yours has come down on him, `strikes(c, 'herald')`. One wound, whatever he holds in front of him.
 * **After the end** he stays where he is, on his knee or on his way out. Shooting him then is possible and sends `<name>/end/killed`. Remember it if it matters.
 * **Do not** also move him yourself, pose him, or give him health.
+* **His breastplate is the engine's**, the same as every knight's: a rifle bullet that hits it squarely glances off, from the front and from behind. Head, arms and legs count. If players stand there firing at his chest, tell them.
+* **Do not put him on open ground with nothing round him.** See "How long they last".
 * **Upstairs** the rider cannot follow. He sends dogs if you gave him a kennel.
 
 ## For sound, light and pictures
@@ -59,6 +61,22 @@ the same health for one as for four; a wound that shows; giving up; save, restar
 * **`b.opens(ticks, why)`** whenever he cannot do anything. `ward` does not work then.
 * `ward` is for something he visibly carries. From the side and from behind every gun does what it always does.
 * `b.go` finds the way, also for 200 m. `b.step` is one straight step and says whether there was room.
+
+## How long they last
+
+`tests/sim/boss-fair.ts`: test players on flat, empty ground, who start near him, walk round to where he does not look, and aim at his legs once they have seen sparks.
+Twelve fights each, everything won, nobody went down. Median seconds from the first tick to the end:
+
+| | one | two | three | four |
+|---|---|---|---|---|
+| Archivist | 7 | 6 | 6 | 6 |
+| Rider | 12 | 10 | 9 | 9 |
+| Herald | 8 | 4 | 3 | 3 |
+| Champion's study | 14 | 8 | 9 | 9 |
+
+So on open ground a good shot sees hardly anything of what the phases ask. That follows from two rules together: guns stay as deadly as they are, and never more health. What protects the fight is the place:
+shelves, the dark, the width of a field, a stage that is watched from the front. One wound at a time is the only brake in the code, and it is 40 ticks long.
+A guard that turns every bullet until he has made his first move in each phase was tried and taken out again: nothing would have shown why the bullets do not count.
 
 ## Tests
 
