@@ -16,7 +16,7 @@ step: the brief is finished: six garments for the players, three costumes for th
 - `tests/client/wear.test.ts`: 12 of 12, 23 s.
 - `tests/stage/stage.test.ts`: 42 pass, 4 fail, the same four without the patches: 23, 34, 36, 56.
 - The soldiers' pack was built once with the three new pieces (190 parts, no error). Their fit on a moving man was not measured: they are stiff and hang on the chest bone.
-- `tests/sim`: 633 of 644 pass. The 11 that fail failed in setup.sh on the fresh branch too, and none of them loads a file of mine: 5, 164, 185, 214, 250, 450, 451, 464, 470, 578, 608.
+- `tests/sim`: 633 of 644 pass. setup.sh counted 11 failures on the fresh branch too but did not print their names, so that they are the same ones is likely, not shown. None of my changed files is part of the simulation: 5, 164, 185, 214, 250, 450, 451, 464, 470, 578, 608.
 - setup.sh said NOT READY: those 11, and in the lab mission 1, runner, "soldiers stacked, drive, two men in one place for 3 s (3564, -31, -313) 9:55".
 ## Pictures, please
 - `?wear=brother`, `king`, `sergeant`, `tree`, `coats`, `vest`: each from behind at 20 m and from the front at 2 m, standing.
@@ -26,7 +26,7 @@ step: the brief is finished: six garments for the players, three costumes for th
 ## Needs from others
 - "Players again": `wear-players.patch`. Stage: `wear-stage-05.patch` and `wear-stage-08.patch`, only together with the players' patch, or nobody has a costume on. Mission 7: `wear-mission-07.patch`; without it a player who joins late sees nobody in the jacket.
 ## Open
-- Lying on the back, the hem of the coat, the mantle and the smock is below the ground by 20 to 45 cm in places. Nobody sees it on a floor, but on a thin deck it can show from below.
+- When a player is down (the pose `downed`), the hem of the coat, the mantle and the smock is below the ground by 20 to 45 cm in places. Nobody sees it on a floor, but on a thin deck it can show from below.
 - While somebody sits in a car the tree's branches may reach the roof.
 - There is no camera in first person in the code. The sleeves follow the arms, so they will be there when it comes.
 - A soldier gets his costume when he is first seen, by the place he stands on. Whoever joins after the extras have left their places sees them without.
