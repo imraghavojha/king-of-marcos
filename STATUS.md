@@ -1,5 +1,7 @@
 state: ready
-step: tests on c18095e3 for the merged state, see tests-c18095e3.txt; all five car parks stay ready
+step: tests on 894f210a for the merged state, see tests-894f210a.txt; all five car parks stay ready
+
+**Tests on 894f210a** (`tests/sim`, `tests/core`, `tests/lab`, `tests/sim.test.ts`): 95 files, 828 tests, 827 passed, 1 failed, 0 skipped. **New: course:266.** `BEHIND = 30` in the new `src/sim/own-tick.ts` lets a player fall through a rising floor after 31 ticks without a step; with 60 the file passes (tried in a copy only). As I read `server/room.ts` it never lets more than 30 pass, but nothing ties the two numbers together. All six failures of c18095e3 are gone; town:284 because its limit went from 15 to 18. Word for word in `tests-894f210a.txt`. Nothing repaired.
 
 **Tests on c18095e3** (`tests/sim`, `tests/core`, `tests/lab`, `tests/sim.test.ts`): 88 files, 783 tests, 777 passed, 6 failed, 0 skipped. **Five failures are new, all from one line:** `onGrid` in `src/shared/movement.ts` rounds a height of 0 up to `-0`, and `assert.equal` tells that from 0 (dive:66, hook:37, simulation:43, specialists:53, water-and-traps:109). With `+ 0` behind it all five files pass; tried in a copy only. Gone: acts:129, fifth:46, mission-tools:181, specialists:338, boss-yards:23. Still there: town:284. Word for word in `tests-c18095e3.txt`. Nothing repaired.
 
