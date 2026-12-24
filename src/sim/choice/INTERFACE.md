@@ -1,6 +1,6 @@
 # habits.ts and answers.ts: what to wire
 
-Steps 2 and 3 of [docs/DIRECTOR.md](../../../docs/DIRECTOR.md), section 9. These names and signatures stay. What is behind them is still being brought in line with sections 2 and 3 of the design.
+Steps 2 and 3 of [docs/DIRECTOR.md](../../../docs/DIRECTOR.md), section 9. These names and signatures stay. The same lines as patches, tried: [hooks/](hooks/README.md).
 
 Nothing in `choice.ts` has to change, and in `difficulty.ts` only one field is added.
 
@@ -44,7 +44,7 @@ leads(g: Game, soldier: number, unit: UnitId | number): boolean
 | `director.ts`, `deliver()` | `placed(g, x)` after `muster()` has said yes |
 | `combat.ts`, `nerve.ts` | `leads()` where an officer's death frightens his men |
 | `runtime.ts` | `habit: (id) => habitOf(g, id).share` for `ctx.habit()` |
-| `mission.ts` | in `Pressure`: `answers?: boolean \| HabitId[]`, `learn?: boolean` |
+| `mission.ts` | in `Pressure`: `answers?: boolean \| HabitId[]`, `learn?: boolean`. In `Mission`: `habits?: readonly number[]`, only for yards |
 | `types.ts` | `SessionConfig.players[].habits?: readonly number[]` |
 | `save.ts` | `habits: number[]` for each person, from the signal with his own id |
 
@@ -55,7 +55,7 @@ leads(g: Game, soldier: number, unit: UnitId | number): boolean
 evidence: number;   // easy 4, regular 3, hard 2
 ```
 
-One fight with evidence is a quarter of a habit, so `share >= evidence / 4`: 1, 0.75 and 0.5. Until the field is there, `answers.ts` takes these three numbers from the level by itself.
+One fight with evidence is a quarter of a habit, so `share >= evidence / 4`: 1, 0.75 and 0.5. Until the field is there, `answers.ts` takes these three numbers from the level by itself, and afterwards it takes the field.
 
 ## Signals
 

@@ -38,7 +38,7 @@ export const ANSWERS: readonly Answer[] = [
     id: 'far',
     shows: 'A wall of planks on wheels comes first, the others walk behind it.',
     opens: 'It is slow, open from the sides, and puts them all in one spot.',
-    line: 'They’re all behind that thing. Go around!',
+    line: 'They’re all bunched up behind that thing. Throw something!',
   },
   {
     id: 'roof',

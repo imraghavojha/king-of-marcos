@@ -15,21 +15,22 @@ The pages themselves could not be opened from here, only what a search shows of 
 
 | | Time | Tell | Weakness |
 |---|---|---|---|
-| Pincer | the first half waits up to 36 m off for the second | they stand there and look | go for the half that waits: it calls the plan off |
-| Waves | 7 s between the halves | the first is small | finish it within the 7 s |
-| Screen | pot 0.5 s in the air, smoke 8 s | arms go up | leave, or a blast |
-| Ambush | 12, 22 or 40 s | they stand on your way, looking towards you | go round, or do not go |
-| Torches | 5 s at the truck | a fuse hisses, one hears where | one shot, or drive off |
-| Thieves | 1.5 s, then they carry it 22 m and out of sight | they run bent, with a crate | one shot, it lies there |
-| Door | until you are 3 m from it, or patience ends | they lean on it | another way out |
+| Smoke | half a second in the air, 3.7 s on the ground | arms go up | whoever has left when it lands is not struck for as long as it stands and a second more. A blast clears it |
+| Coat | a shout every 7 s, a glance every 3.5 s | he shouts, they look at another | nobody strikes for a second after each shout |
+| Door | until you are 3 m from it, or 22 s | they lean on it | walk up to them, or take the other way through the smoke |
+| Across the way | until somebody comes | they stand there and look towards you | another way, or their side |
+| All of them | four seconds in sight before the first blow | a shout the first time | |
 
 ## What was measured, and changed because of it
 
-- An ambush against somebody who stands still is worth nothing, smoke is worth a lot. So how long he has been standing counts for the choice, on every level as far as the officer sees it.
-- A crossbow that watches the roofs shot 2 s after it came into sight. Hence the four seconds.
-- With a truck in the street every third group wanted to burn it. After two fires nobody tries again.
+@@TABLE@@
+
+- **An answer that changes who comes can be a present.** At first horses, dogs and planned groups were left out while an answer was on, because they cannot carry one, and levies came instead. The habit did better against its answer than before, from afar by more than half. Now each group keeps its own men and those who cannot carry it come as ever.
+- **Smoke is a dial.** 3.6 m for five seconds took 42 % of what he is worth who stands there, 2.4 m for three seconds 8 %, none at all left him better off than before. It is 3 m and 3.7 s now. 80 games for each.
+- **Soldiers saw through their own smoke.** They always know where a player is. So they are held back now while it stands, if he has left the spot.
+- **"Go around!" was bad advice** against the planks: whoever walked around them did worse than whoever ignored them. A grenade behind them is best by far. The line says that now.
+- **Two crossbows on the street do nothing to somebody on a roof**: he is behind the edge, and they were shot. Now two of the group climb.
+- **A shout was noted and not seen.** Who waits, who has an enemy within 4.5 m, who is in a rage or on the run does not lift his arm. The one who shouts is chosen among the others, or they wait for up to three seconds.
 - **Keeping apart**: the best grenade gets 2.0 men and not 3.3 (330 seeds). Whoever it lands on is dead either way.
-- **Planks**: of 40 men behind them 6 were hit from the front all the same, because nobody walks right behind them all the time, and 37 from beside.
-- **Rest**: over 220 games of ten minutes there was any damage in 5 of 190 rests, and in 7 of 205 without this folder. It comes in the first seconds, from one of the three or four who may still be alive when a rest begins. After twenty seconds there was none. Nobody new came in any of them.
-- **Two of the eight answers hurt somebody who does not think**: he lasts 53 s against crossbows that watch the roofs and 52 s against smoke, and 62 s without (300 games each). The other six change what happens, not how long he lasts: 59 to 63 s, 57 without (100 games each). Whoever thinks gets through as often as before: 97 and 90 of 100 against those two, 92 without.
-- **Cost** with four players and 300 awake men: 0.001 ms for a tick on average, 0.014 at the 99th percentile, 0.8 to 1 KB in the save, nothing in the snapshot but signals. The whole tick: 1.20 and 1.22 ms before, 1.24 and 1.23 after.
+- **Planks**: of 40 men behind them 6 were hit from the front all the same, and 37 from beside.
+@@COST@@
