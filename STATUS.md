@@ -1,5 +1,5 @@
 state: working
-step: downs on the new walk, 8 of 16 missions played; the column of the old walk waits for director-learns
+step: downs on the new walk, 12 of 16 missions played; the column of the old walk waits for director-learns
 
 ## Downs on the new walk, ec0bb15b
 The bar: 1 to 2.5 downs for each player in ten minutes alone, 2 to 4.5 with four. ▼ under it, ▲ over it. Each cell has both games together in bold and the two games (seed 1 / seed 2) behind it. Helped: how often the lab had to put them at the goal or begin the next act.
@@ -10,13 +10,17 @@ The bar: 1 to 2.5 downs for each player in ten minutes alone, 2 to 4.5 with four
 | 02-toll-road | **2.0** (0.0 / 3.1) | 9:09 / 16:01 | yes / yes | no / 1 | not published yet | ▼ **1.3** (0.0 / 2.5) | 8:53 / 9:05 | yes / yes | no / no | not published yet |
 | 03-dine-in | ▼ **0.5** (1.0 / 0.0) | 9:52 / 11:32 | yes / yes | no / no | not published yet | ▼ **0.5** (0.5 / 0.4) | 10:34 / 11:38 | yes / yes | no / 1 | not published yet |
 | 04-new-year | **2.3** (1.9 / 2.8) | 15:38 / 14:28 | yes / yes | 2 / 3 | not published yet | ▼ **1.7** (1.1 / 2.4) | 18:39 / 17:51 | yes / yes | 1 / 2 | not published yet |
+| 05-still-water | ▼ **0.0** (0.0 / 0.0) | 11:36 / 11:29 | yes / yes | no / no | not published yet | ▼ **0.3** (0.3 / 0.3) | 9:57 / 9:59 | yes / yes | no / no | not published yet |
 | 06-home-court | ▼ **0.9** (0.8 / 0.9) | 12:32 / 10:46 | yes / yes | 1 / no | not published yet | ▼ **0.0** (0.0 / 0.0) | 9:15 / 8:42 | yes / yes | no / no | not published yet |
 | 07-high-water | ▼ **0.4** (0.7 / 0.0) | 13:30 / 13:50 | yes / yes | no / 1 | not published yet | ▼ **0.8** (1.3 / 0.0) | 14:57 / 9:38 | yes / yes | no / no | not published yet |
 | 08-command-performance | ▼ **0.96** (0.0 / 2.1) | 11:25 / 9:25 | yes / yes | 2 / no | not published yet | ▼ **1.9** (2.5 / 1.1) | 11:03 / 8:45 | yes / yes | 1 / no | not published yet |
 | 09-top-down | ▼ **0.8** (0.0 / 1.6) | 11:25 / 12:20 | yes / yes | no / no | not published yet | ▼ **0.7** (1.3 / 0.3) | 7:51 / 9:39 | yes / yes | 1 / no | not published yet |
-| **all 8** | **1.1** | 12:26 on average | 16 of 16 | 7 of 16 games |  | **1.1** | 11:19 on average | 16 of 16 | 6 of 16 games |  |
+| 10-epiphany | ▼ **0.8** (0.0 / 1.7) | 13:42 / 11:30 | yes / yes | 1 / no | not published yet | ▼ **1.7** (3.4 / 0.5) | 10:17 / 15:03 | yes / yes | no / 4 | not published yet |
+| 11-last-mile | ▲ **3.8** (3.7 / 3.9) | 13:21 / 12:48 | yes / yes | 2 / no | not published yet | ▼ **1.4** (1.1 / 1.7) | 13:29 / 14:51 | yes / yes | no / no | not published yet |
+| 12-quiet-floor | ▼ **0.0** (0.0 / 0.0) | 5:46 / 6:52 | yes / yes | no / no | not published yet | ▼ **0.6** (1.1 / 0.0) | 7:08 / 5:08 | yes / yes | no / no | not published yet |
+| **all 12** | **1.2** | 11:55 on average | 24 of 24 | 9 of 24 games |  | **1.1** | 11:07 on average | 24 of 24 | 7 of 24 games |  |
 
-Begun, but not all four games there yet: 05-still-water, 10-epiphany.
+Begun, but not all four games there yet: 13-bus-loop.
 
 **Outside the bar, and where they go down** (act and downs of both games together):
 
@@ -24,14 +28,18 @@ Begun, but not all four games there yet: 05-still-water, 10-epiphany.
 - **02-toll-road** with four too few, 1.3: `out` 8, `batteries` 1.
 - **03-dine-in** alone too few, 0.5: `house` 1; with four too few, 0.5: `house` 3, `home` 1.
 - **04-new-year** with four too few, 1.7: `The bowl` 21, `Out` 4.
+- **05-still-water** alone too few, 0.0: nobody goes down at all; with four too few, 0.3: `lake` 1, `sky` 1.
 - **06-home-court** alone too few, 0.9: `keys` 1, `pens` 1; with four too few, 0.0: nobody goes down at all.
 - **07-high-water** alone too few, 0.4: `horse` 1; with four too few, 0.8: `dam` 3, `water` 2, `bed` 1, `drum` 1, `lake` 1.
 - **08-command-performance** alone too few, 0.96: `swords` 1, `bridge` 1; with four too few, 1.9: `swords` 11, `herald` 3, `battle` 1.
 - **09-top-down** alone too few, 0.8: `lean` 2; with four too few, 0.7: `cloth` 4, `ward` 1.
+- **10-epiphany** alone too few, 0.8: `houses` 1, `court` 1; with four too few, 1.7: `court` 15, `houses` 2.
+- **11-last-mile** alone too many, 3.8: `run` 9, `bed` 1; with four too few, 1.4: `wagons` 9, `run` 7.
+- **12-quiet-floor** alone too few, 0.0: nobody goes down at all; with four too few, 0.6: `dark` 3.
 
 Inside it alone and with four: none so far.
 
-How: `play()` of `tools/lab/curve.ts`, unchanged, on ec0bb15b after a new `setup.sh`; the lab checked in every game that the new walk is on. Two things differ from `npm run lab -- curve all --crews 1,4 --seeds 2`: that plays four players only once whatever `--seeds` says, here it is both seeds; and its limit of 420 s of processor time for a game is higher here, so that no game is cut off. With two games a cell, a single number can easily be off by one; the sum over all missions is firmer.
+How: `play()` of `tools/lab/curve.ts`, unchanged, on ec0bb15b after a new `setup.sh`; the lab checked in every game that the new walk is on. Two things differ from `npm run lab -- curve all --crews 1,4 --seeds 2`: that plays four players only once whatever `--seeds` says, here it is both seeds; and its limit of 420 s of processor time for a game is higher here, so that no game is cut off (over 420 s: 05-still-water with 4, seed 1). With two games a cell, a single number can easily be off by one; the sum over all missions is firmer.
 
 ## The baked light of the northern houses
 **`north-probes.tar`**, 696,320 bytes, 38 files with their path `assets/built/probes/north-<house>-<room>-on.bin` and `-off.bin`: unpack it in the root of the project. In git there is none of it.
