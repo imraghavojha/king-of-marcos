@@ -1084,7 +1084,9 @@ export function armyTick(g: Game) {
       (u === U.penitent || u === U.climber || a.rage[i] > 0) &&
       d > 0.1 &&
       d < 16 &&
-      !!w.lot.ray(x, y + 0.65, z, (q[0] - x) / d, 0, (q[2] - z) / d, d);
+      (!!w.lot.ray(x, y + 0.65, z, (q[0] - x) / d, 0, (q[2] - z) / d, d) ||
+        // On the roof already. The field knows only the way he came up.
+        (gait.on && y - q[1] > 0.4 && !!w.lot.overlap(x, y - 0.4, z, 0.28, 0.3)));
     const hiding =
       !!w.lot &&
       !watching &&
@@ -1171,7 +1173,7 @@ export function armyTick(g: Game) {
     if (gait.on && gone && !e && !a.detour[i]) {
       // He slows down before he is there: at a spot of his own, or within arm's reach of somebody who may be running from him.
       if (place || own || lined || sheltering || hiding || waiting || (mood >= 0 && mood !== Mood.come)) gone = nearing(g, i, gone, length);
-      else if (!ranged && !panic && d < 12) gone = Math.min(gone, Math.max(0, away) + nearing(g, i, gone, d - r * 0.79) + 0.4);
+      else if (!ranged && !panic && d < 12 && dx * (q[0] - x) + dz * (q[2] - z) > 0) gone = Math.min(gone, Math.max(0, away) + nearing(g, i, gone, d - r * 0.79) + 0.4);
     }
     c.avoid(a, i, x, z, place || (own && b.flags[i] >> 5 === 6) ? 0.72 : mood >= 0 ? 1.35 : 0.86);
     // At a jammed corner an adjacent rank can cancel every step of a

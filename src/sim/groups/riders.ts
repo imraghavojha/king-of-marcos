@@ -2,7 +2,7 @@ import type { Game } from '../index.ts';
 import type { PlayerState, Vec3 } from '../../shared/types.ts';
 import { anim as A } from '../state.ts';
 import { warned } from '../pressure.ts';
-import { heed } from '../../shared/stride.ts';
+import { heed, stretch } from '../../shared/stride.ts';
 import { dissolve, registerPlan, type Band, type Plan } from '../bands.ts';
 import { face, front, gathered, line, off, reached, rammed, room, runway, sees, spot, step, target, type Front } from './ground.ts';
 
@@ -122,7 +122,7 @@ const riders: Hearing<State & { fled: boolean }> = {
       }
       s.fenced = s.far ? 0 : s.fenced + 1;
       const there = ready(c, s);
-      if (s.far && there && (there === c.in('rider').length ? c.age > READY : c.age > LATE) && player.vehicle === null) {
+      if (s.far && there && (there === c.in('rider').length ? c.age > READY : c.age > stretch(LATE)) && player.vehicle === null) {
         g.events.push({ type: 'mission', id: g.mission.id, phase: 'horses/line/group', at: [s.px, s.py + 1.6, s.pz] });
         c.enter('line');
       }
@@ -148,14 +148,14 @@ const riders: Hearing<State & { fled: boolean }> = {
       // After a blow the base sends a rider on, out of the way he struck. Here he stays in line.
       for (const i of c.in('rider')) g.s.army.orders[i] = 0;
       const gone = c.in('rider').every((i) => (v.x[i] - s.px) * s.dx + (v.z[i] - s.pz) * s.dz > s.far - 2.5);
-      if (gone || c.age > CHARGE) {
+      if (gone || c.age > stretch(CHARGE)) {
         c.enter('turn');
         // From where they are now.
         s.px += s.dx * s.far;
         s.pz += s.dz * s.far;
         s.far = 0;
       }
-    } else if (c.phase === 'turn' && c.age > TURN) c.enter('close');
+    } else if (c.phase === 'turn' && c.age > stretch(TURN)) c.enter('close');
   },
   place(c, i, s, out) {
     if (c.is(i, 'spear')) {

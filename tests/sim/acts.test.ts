@@ -409,5 +409,5 @@ test('a quiet scene is walked, and the client predicts exactly the same steps', 
   g.tick();
   mine = structuredClone(p);
   go(0, 25);
-  assert.ok(go(0, 60) > 4.5, 'and it ends');
+  assert.ok(go(0, 60) > PACE.jog * 0.93, 'and it ends');
 });

@@ -2,7 +2,7 @@ import type { PlayerState, Vec3, VehicleState } from '../../shared/types.ts';
 import { knock } from '../pressure.ts';
 import { changeRole } from '../roles.ts';
 import { flat, TELL, type Body } from './basis.ts';
-import { heed } from '../../shared/stride.ts';
+import { heed, stretch } from '../../shared/stride.ts';
 
 // A man on a horse, for whoever has one. He chooses a line, shows it, and rides it to its end: a horse at full speed does
 // not turn. Afterwards he has to bring it round, and that is slow. What frightens a horse frightens his.
@@ -157,7 +157,7 @@ export function pass(b: Body, s: Pass): 'shows' | 'rides' | 'wheels' | 'stopped'
       b.say('struck');
     }
     if (!free) return 'stopped';
-    if (flat(b.at, to) > 0.4 && b.since('ranAt') < 240) return 'rides';
+    if (flat(b.at, to) > 0.4 && b.since('ranAt') < stretch(240)) return 'rides';
     b.set('leg', 2);
     b.shown('pass');
     b.mark('endedAt');

@@ -27,7 +27,7 @@ test('whoever runs across the floor is found, more often than not', { skip }, ()
   for (let n = 0; n < 8; n++) {
     const y = Yard.open(archivistYard);
     y.play(15 + n / 10, () => ({ buttons: B.crouch }), (q) => q.count('archivist/rule/sound') > 0);
-    y.play(later(40), (i, q) => go(q, i, (q.t + n * 21) % 400 < 200 ? [-399, 17.4, 5] : [-394, 17.4, 76], B.sprint), (q) => !!q.hurt[0]);
+    y.play(later(40), (i, q) => go(q, i, (q.t + n * 21) % later(400) < later(200) ? [-399, 17.4, 5] : [-394, 17.4, 76], B.sprint), (q) => !!q.hurt[0]);
     if (y.hurt[0] > 0) found++;
   }
   assert.ok(found >= 3, `${found} of 8`);

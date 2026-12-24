@@ -140,7 +140,7 @@ test('duel spectators actually wait, a fair win releases them and a gunshot enra
     g.s.kit[0].frame.weaponSlot = 3;
     run(g, 23);
     assert.ok(g.s.duel?.accepted);
-    run(g, later(34));
+    run(g, later(100) - 66);
     assert.equal(g.s.army.wind[1], 0);
     assert.ok(Math.hypot(g.s.army.view.x[1], g.s.army.view.z[1] + 2.5) > 4);
     wound(g, 0, 190, [0, 1, 0], fair ? 'melee' : 'bullet');
@@ -347,14 +347,14 @@ test('contingents change movement and the Guild breaks through occupied building
   run(boar, later(12) - 4);
   assert.ok(boar.s.army.view.z[0] < -5.5);
   const hunters = foe('dog', 14, 1, { contingent: 'orsola' });
-  run(hunters, 12);
+  run(hunters, later(20) - 8);
   assert.ok(Math.abs(hunters.s.army.view.x[0]) > 1.5);
   const day = foe('levy', 15, 1, { contingent: 'lantern', setup: [{ weather: 'clear', hour: 11 }] });
   const night = foe('levy', 15, 1, { contingent: 'lantern', setup: [{ weather: 'clear', hour: 23 }] });
   // They come when he looks away.
   for (const g of [day, night]) g.s.kit[0].frame.yaw = Math.PI;
-  run(day, 140);
-  run(night, 140);
+  run(day, later(140));
+  run(night, later(140));
   assert.ok(night.s.army.view.z[0] > day.s.army.view.z[0] + 0.45);
   const g = new Game(config(), {
     mission: arena({ contingent: 'guild', setup: [{ spawn: { unit: 'engineer', at: [0, 0, -6] } }] }),

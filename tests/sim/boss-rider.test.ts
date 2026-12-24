@@ -137,7 +137,7 @@ test('dogs come for whoever sits in there for good, but never more than there ar
 });
 test('a rifle works as well: two wounds, and the second takes him out of the saddle', () => {
   const r = start(1), d = dodge();
-  r.play(later(90), (n, q) => { const k = d(n, q); return k && k.moveX ? k : shoot(q); }, (q) => !!ended(q.g.runtime, 'rider') || q.p().health <= 0);
+  r.play(later(90), (n, q) => { const k = d(n, q); return k && k.moveX ? k : far(q.p().position, q.boss) < 32 ? shoot(q) : { yaw: look(q) }; }, (q) => !!ended(q.g.runtime, 'rider') || q.p().health <= 0);
   assert.equal(r.count('rider/wound/1'), 1);
   assert.equal(r.count('rider/thrown'), 1);
   assert.ok(ended(r.g.runtime, 'rider'));

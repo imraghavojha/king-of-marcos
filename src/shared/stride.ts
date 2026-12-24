@@ -94,6 +94,13 @@ export function storm(v: number, flees: number, gear: Gear, more = 1): number {
   return gait.on && flees <= PACE.walk ? Math.max(by, Math.min(v * more, PACE.sprint * gear.top)) : by;
 }
 
+/**
+ * THE FOURTH RULE. A time in which somebody on foot has to have come from here to there, in ticks or in seconds, is longer by as much as he
+ * is slower: a third, of which a quarter is the pace and the rest getting going.
+ */
+export const stretch = (time: number) => (gait.on ? time * STRETCH : time);
+const STRETCH = (WAS.sprint / PACE.sprint) * 1.06;
+
 /** From how far off somebody who goes at `v` has to slow down to stand still, and how fast he may still be with so many metres to go. */
 export const runOut = (v: number, gear: Gear) => (v * v) / (2 * PUSH.brake * gear.brake);
 export const arrive = (metres: number, gear: Gear) => (metres <= 0 ? 0 : Math.sqrt(2 * PUSH.brake * gear.brake * 0.8 * metres));

@@ -1,7 +1,7 @@
 import type { PlayerState, Vec3 } from '../../shared/types.ts';
 import { WEAPON_STATS } from '../../shared/weapons.ts';
 import { Button } from '../../shared/types.ts';
-import { fit } from '../../shared/stride.ts';
+import { fit, stretch } from '../../shared/stride.ts';
 import { body, CHANGE, flat, type Blow, type Body, type C, type Def } from './basis.ts';
 
 // The blind Archivist, mission 12. He has read every book here and can no longer see one. Sound is the whole fight:
@@ -113,7 +113,7 @@ function hides(b: Body, l: Library) {
 const HIDING = 330;
 function away(b: Body): boolean {
   if (!b.get('hiding')) return false;
-  if (!b.go(b.place('nook'), 5.4, 0.7) && b.since('hides') < HIDING) return true;
+  if (!b.go(b.place('nook'), 5.4, 0.7) && b.since('hides') < stretch(HIDING)) return true;
   b.set('hiding', 0);
   b.set('slung', 0);
   b.set('nextTap', b.c.tick + 170);

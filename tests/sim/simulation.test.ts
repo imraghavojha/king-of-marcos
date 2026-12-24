@@ -64,15 +64,19 @@ test('stairs, vault and mantle respect headroom, ladder climbs and water slows',
     const g = new Game(config(), { buildings: [building(wall([0, height / 2, -1.5], [2, height / 2, 1]))] });
     advance(g, 1, frame(height > 0.4 ? B.jump : 0, 1));
     if (height > 0.4) assert.equal(g.s.players[0].motion?.action, height > 1 ? 'climb' : 'vault');
-    advance(g, height > 0.4 ? 16 : later(8) - 3);
+    advance(g, height > 0.4 ? 16 : later(5) + later(1) * 4 - 4);
     assert.ok(Math.abs(g.s.players[0].position[1] - height) < 0.01);
   }
   const g = new Game(config(), { mission: arena({ ladders: [{ foot: [0, 0, 0], height: 3 }] }) });
   advance(g, 10, frame(0, 1));
   assert.ok(g.s.players[0].position[1] > 1);
   const p = new Game(config()).s.players[0];
-  const wet = stepMovement(p, frame(B.sprint, 1), { groundHeight: () => 0, waterHeight: () => 0.7 });
-  assert.ok(Math.abs(wet.velocity[2]) < Math.abs(stepMovement(p, frame(B.sprint, 1)).velocity[2]));
+  let wet = p, dry = p;
+  for (let t = 0; t < later(40) - 39; t++) {
+    wet = stepMovement(wet, frame(B.sprint, 1), { groundHeight: () => 0, waterHeight: () => 0.7 });
+    dry = stepMovement(dry, frame(B.sprint, 1));
+  }
+  assert.ok(Math.abs(wet.velocity[2]) < Math.abs(dry.velocity[2]));
 });
 test('every weapon has a usable close range and damage drops at distance', () => {
   for (const id of WEAPONS) {
