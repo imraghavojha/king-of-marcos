@@ -10,7 +10,7 @@ sys.path.insert(0, str(HERE.parent / "river-kit"))
 from works import *  # noqa: E402,F403
 
 G, U, ROOF, TOP, LOW = 0.3, 4.6, 9.25, 9.75, -1.0
-DARK, DARK2, RED, PALE_COPE = "seamMetal#3a3c40@0.2", "seamMetal#50463f@0.2", "membrane#a5655a@0.45", "stucco#d9d2c4@0.35"
+DARK, DARK2, RED, PALE_COPE = "seamMetal#3a3c40@0.2", "seamMetal#50463f@0.2", "membrane#a08178@0.45", "stucco#d9d2c4@0.35"
 BLACKWALL, GREEN, STAGE = "insulation#232427@0.3", "paint#2fa84a@0.08", "paint#3a3b3d@0.35"
 h = begin(HERE, Looks(PLASTER, None, None, "paint#4a4138@0.15", DARKOAK, "paint#3a3634@0.2")); kit, b, s = h.kit, h.inside, h.street
 P = partitions(h)
@@ -50,7 +50,7 @@ low = lambda x, y: (3.5, CEIL) if (-10.4 < x < 9.7 and y < -1.3) or (x < -14.07 
 plate(h, "f0", R0, G, 0.4, "slab", 0, floor, None)
 GALLERY = 4.2
 upfloor = lambda x, y: "carpet#4a4c50@0.2" if x < -14.07 and y < -1.3 else WORN if x > 9.7 else "carpet#5b4a42@0.2" if y < -1.3 else "concrete#9b978d@0.25"
-plate(h, "f1", [(X0, 1.0, -12.5, GALLERY), (X0, Y0, -14.07, -1.3), (X0, -1.3, 9.7, 1.0), (-14.07, -6.26, 9.7, -1.3), (9.7, -12.47, 15.6, 1.0), (15.6, -1.9, X1, 1.0)], U, 0.3, "slab", 1, upfloor, "paint#4a4b4d@0.2", [WELL], ceiling=low)
+plate(h, "f1", [(X0, 1.0, -12.5, GALLERY), (X0, Y0, -14.07, -1.3), (X0, -1.3, 9.7, 1.0), (-14.07, -6.26, -10.4, -1.3), (-10.4, -6.26, 9.7, -1.3), (9.7, -12.47, 15.6, 1.0), (15.6, -1.9, X1, 1.0)], U, 0.3, "slab", 1, upfloor, "paint#4a4b4d@0.2", [WELL], ceiling=low)
 high = lambda x, y: (7.6, CEIL) if -14.07 < x < 9.7 and y < -1.3 else (7.6, "ceilingTile#35363a@0.1") if x < -14.07 and y < -1.3 else None
 R2 = [(X0, 1.0, X1, Y1), (X0, Y0, -14.07, -1.3), (X0, -1.3, 9.7, 1.0), (-14.07, -6.26, 9.7, -1.3), (9.7, -12.47, X1, 1.0)]
 made = plate(h, "roof", R2, ROOF, 0.25, "steelDeck", 2, RED, "corrugated#5d6063@0.3", ceiling=high, kind="roof", shown=True, step=4.4)
@@ -66,14 +66,22 @@ for i, x in enumerate((-19.6, -16.4, -13.6)): column(h, f"lobby{i}", x, GALLERY 
 for i, y in enumerate((-12.0, -8.4, -4.9, -1.75)): column(h, f"mezz{i}", 15.45, y, G, U - 0.3, 0, 0.1, YELLOW if i in (1, 2) else CHAR, square=True, build="steelColumn")
 column(h, "mezz4", 19.0, -1.75, G, U - 0.3, 0, 0.1, CHAR, square=True, build="steelColumn")
 for i, (x, y) in enumerate(((-17.3, 5.2), (-17.3, 9.2))): column(h, f"tall{i}", x, y, G, ROOF - 0.25, 0, 0.16, "paint#d9d4c7@0.12")
+# The roof over the stages hangs on its frames: one lost post is carried by the others, a lost row is not. The attic does so on its posts.
+for i in range(len(PORTALS)):
+    for tag in "ab": rest([q for q in kit.panels if q.name == f"portal{i}{tag}1"], [f"portal{i}{tag}0"])
+rest(pieces(h, "roof.", -12.4, 1.0), lambda p: [q for k in sorted(range(len(PORTALS)), key=lambda k: abs(PORTALS[k] - p.center[0]))[:2] for q in (f"portal{k}a1", f"portal{k}b1")], 0.6)
+rest(pieces(h, "f1.", -30, 1.0, -12.5), lambda p: nearest(pieces(h, "lobby", -30, 3.5, -12, 4.5), p, 2), 0.5)
+rest(pieces(h, "roof.", -30, 1.0, -12.5), lambda p: ["tall0", "tall1"] + nearest([q for q in pieces(h, "o.") if q.kind == "wall" and ".1." in q.name], p, 2), 0.6)
+rest(pieces(h, "f1.", 12.7, -12.4, 15.6, 1.0), lambda p: nearest(pieces(h, "mezz", 15, -13, 16, 0), p, 2) + nearest(pieces(h, "east.0."), p, 1), 0.6)
+rest(pieces(h, "f1.", 15.6, -1.9), lambda p: ["mezz3", "mezz4"] + nearest(pieces(h, "along.0."), p, 2), 0.7)
 
 # ---- Thick walls round the stages.
 T2 = [(G, U, 0), (U, ROOF - 0.25, 1)]; both = lambda mat: [(G, ROOF, mat)]
 red = "paint#7d2a24@0.2"
 stagedoor = lambda at, w=2.0, high=2.7: way(at, G, w, high, solid=red, frame=BLACK, deep=0.02)
 glass = lambda at, w: win(at, w, 1.4, U + 0.85, 3, 1, frame=BLACK, deep=0.05)
-ALONG = iwall(h, "along", (-12.5, 1.0), (X1 - 0.32, 1.0), T2, [stagedoor(4.2), stagedoor(17.0, 2.4, 3.0), stagedoor(31.0, 1.5), way(9.2, U, 1.2, 2.2, solid=red, frame=BLACK, deep=0.02), way(31.3, U, 1.2, 2.2, solid=red, frame=BLACK, deep=0.02), glass(3.4, 3.0), glass(16.6, 3.2), glass(20.4, 3.2)], both(BLACKWALL), [(G, ROOF, lambda at, i: BLOCK if at > 22.2 else "paint#d5cebf@0.12")], 0.3, "tiltUp")
-WEST = iwall(h, "west", (-12.5, 1.15), (-12.5, Y1 - 0.32), T2, [stagedoor(2.6, 1.7), way(0.75, U, 1.15, 2.2, solid=red, frame=BLACK, deep=0.02)], both(PLASTER), both(BLACKWALL), 0.3, "tiltUp")
+ALONG = iwall(h, "along", (-12.5, 1.0), (X1 - 0.32, 1.0), T2, [stagedoor(2.55), stagedoor(17.0, 2.4, 3.0), stagedoor(29.6, 1.5), way(7.7, U, 1.2, 2.2, solid=red, frame=BLACK, deep=0.02), way(29.7, U, 1.2, 2.2, solid=red, frame=BLACK, deep=0.02), glass(3.4, 3.0), glass(16.6, 3.2), glass(20.4, 3.2)], both(BLACKWALL), [(G, ROOF, lambda at, i: BLOCK if at > 22.2 else "paint#d5cebf@0.12")], 0.3, "tiltUp")
+WEST = iwall(h, "west", (-12.5, 1.15), (-12.5, Y1 - 0.32), T2, [stagedoor(2.6, 1.7), way(0.97, U, 1.2, 2.2, solid=red, frame=BLACK, deep=0.02)], both(PLASTER), both(BLACKWALL), 0.3, "tiltUp")
 MID = iwall(h, "mid", (1.2, 1.15), (1.2, Y1 - 0.32), T2, [roll(6.6, G, 3.4, 3.7, guards=False, solid=CHAR), hole(0.8, 1.15, 2.2, U), hole(10.7, 1.15, 2.2, U)], both(BLACKWALL), both(BLACKWALL), 0.3, "tiltUp")
 EAST = iwall(h, "east", (9.7, -5.94), (9.7, 0.85), T2, [hole(5.75, 1.9, 2.6, G), hole(5.75, 1.7, 2.4, U), way(1.9, U, 1.15, 2.2, solid=red, frame=BLACK, deep=0.02)], both("paint#d5cebf@0.12"), both(BLOCK), 0.24, "block")
 

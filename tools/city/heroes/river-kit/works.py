@@ -376,12 +376,13 @@ def wall_lamp(h, m, F, u, v, z, circuit="yard", candela=900, radius=11, light=Tr
 
 def sconce(h, walls, edge, s, z, circuit="yard", **k):
     """wall_lamp on the outside of a wall made by Walls."""
-    f, p = walls.at(edge, s, z); c = f.point(s); wall_lamp(h, p.mesh((0, 0, 0), False, "lamp"), Frame(c[0], c[1], f.yaw + math.pi), 0, 0, z, circuit, **k)
+    f, p = walls.at(edge, s, z); wall_lamp(h, f.mesh(p, False, "lamp"), Frame(s, 0, math.pi), 0, 0, z, circuit, light=False)
+    h.kit.light(f.point(s, 0.6, z - 0.1), "#ffd9a0", k.get("candela", 900), k.get("radius", 11), circuit)
 
 
 def outer(walls, edge, s, z=2.0):
-    """A mesh in building axes on an outer wall, and the frame of somebody who looks at it from outdoors: -v is toward them."""
-    f, p = walls.at(edge, s, z); c = f.point(s); return p.mesh((0, 0, 0), False, "sign"), Frame(c[0], c[1], f.yaw + math.pi)
+    """The mesh of an outer wall, and the frame in it of somebody who looks from outdoors: u to their right, -v toward them."""
+    f, p = walls.at(edge, s, z); return f.mesh(p, False, "sign"), Frame(s, 0, math.pi)
 
 
 def cable(m, points, r=0.012, material=BLACK):
@@ -512,3 +513,33 @@ class Turned:
 
 
 def sub3(a, b): return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
+
+
+# ---- What carries what.
+
+def pieces(h, prefix, x0=-1e9, y0=-1e9, x1=1e9, y1=1e9):
+    """The panels whose name starts so and whose middle lies in this rectangle."""
+    return [p for p in h.kit.panels if p.name.startswith(prefix) and x0 <= p.center[0] <= x1 and y0 <= p.center[1] <= y1]
+
+
+def rest(panels, on, need=None):
+    """Says what these panels rest on, where the compiler would guess the wall beside them. `on` is a list of panels or a function of the panel."""
+    for p in panels:
+        names = [q if isinstance(q, str) else q.name for q in (on(p) if callable(on) else on)]
+        if not names: raise ValueError(f"{p.name} rests on nothing")
+        p.props["supports"] = ",".join(names)
+        if need is not None: p.props["need"] = need
+
+
+def nearest(panels, p, n): return sorted(panels, key=lambda q: math.dist(q.center[:2], p.center[:2]))[:n]
+
+
+def daylight(h, more=()):
+    """Boxes over every window and way through the outer skin, for the leak test: what is left over is a real hole."""
+    out = [list(q) for q in more]
+    for p in h.kit.panels:
+        q = p.props.get("opening")
+        if not q or p.kind not in ("wall", "partition"): continue
+        c, s = math.cos(p.yaw), math.sin(p.yaw); d = p.props["size"][2] / 2 + 0.12; pts = [(p.center[0] + x * c - y * s, p.center[1] + x * s + y * c) for x in (q[0] - 0.05, q[2] + 0.05) for y in (-d, d)]
+        out.append([round(v, 2) for v in (min(a for a, _ in pts), min(b for _, b in pts), p.center[2] + q[1] - 0.05, max(a for a, _ in pts), max(b for _, b in pts), p.center[2] + q[3] + 0.05)])
+    return out

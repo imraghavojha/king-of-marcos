@@ -18,8 +18,7 @@ for edge, us in (("front", (8.7, 26.5, 43.2)), ("yard", (24.6,)), ("back", (0.4,
 for i, (y, t, l, c, k) in enumerate(((-11.6, "OAK|KING", "COMING IN SPRING", "paint#33402e@0.1", "paint#c9a02c@0.05"), (-8.4, "NIGHT|BUS", "A STUDENT FILM 2024", "paint#6b1f2a@0.1", None), (-5.2, "TIN|ROOF", "A STUDENT FILM 2022", "paint#7a3a2a@0.1", None))):
     m, F = outer(O, "plaza", plaza(y), 1.5); film_poster(m, Frame(*F(0, -0.075), F.angle), 0, 0, G - 0.25, t, l, c, "paint#f0e2c4@0.05", 1.2, 1.75, 0.9, sun=k)
 for edge, u in (("front", front(-5.6)), ("front", front(9.6)), ("yard", yard(-0.2)), ("yard", yard(-3.0)), ("shopside", 4.6), ("legside", 5.4)): sconce(h, O, edge, u, 3.0, "outside")
-for x in (-16.9, -12.4): m, F = outer(O, "front", front(x), 3.0); sconce(h, O, "front", front(x), 3.55, "outside", candela=700)
-m, F = outer(O, "yard", yard(13.0 - 0.75), 2.0)
+for x in (-16.9, -12.4): sconce(h, O, "front", front(x), 3.55, "outside", candela=700)
 
 # ---- The great door of stage A, slid aside on its rail.
 dp = O.at("yard", yard(4.4), 2)[1].name; door_ = kit.panel("greatdoor", "door", "metalDoor", (X1 + 0.24, 4.35, G + 2.6), -math.pi / 2, 0, (5.3, 5.2, 0.2), 0, supports=dp); m = door_.mesh(None); m.box((-2.65, -0.1, -2.6), (2.65, 0.1, 2.6), "seamMetal#6d2a26@0.3")
@@ -65,7 +64,7 @@ s.pad(-12.2, CN, 4.9, -8.1, G - 0.06, 0.6, "gravelRoof#b9a98a@0.4", PAVED, cut=4
 s.wall([(-9.0, CN - 0.15), (-2.0, CN - 0.15), (6.3, CN - 0.15)], -0.3, [G + 0.05, 0.62, 0.95], 0.34, "ledgestone#b5a88e@0.5", STONE); s.wall([(8.7, CN - 0.15), (9.6, CN - 0.15)], -0.3, 1.05, 0.34, "ledgestone#b5a88e@0.5", STONE)
 gz = land(7.5, CN - 0.95); s.steps((7.5, CN, G), (7.5, CN - 0.75, gz + 0.02), 2.3, 3, PAVED); s.pad(6.3, CN - 2.3, 8.7, CN - 0.75, gz + 0.02, 0.5, PAVED, PAVED)
 for i, (x0, y0, x1, y1) in enumerate(((-10.6, -12.2, -7.4, -10.6), (-5.6, -12.2, -1.4, -10.9), (0.6, -12.2, 4.2, -10.4))): s.planter(x0, y0, x1, y1, G - 0.06, 0.42, "ledgestone#b5a88e@0.5", STONE, seed=20 + i)
-picnic(h, "lunch0", -8.4, -9.35, G - 0.06, 0.1); picnic(h, "lunch1", 2.4, -9.2 + 0.1, G - 0.06, -0.2); m = lo(-3, -9.6); track(m, Frame(), -5.6, -0.4, -9.55, G - 0.06); stand(m, -11.4, -9.6, G - 0.06, 2.2, 0.5); apple(m, Frame(), -1.2, -10.4, G - 0.06, 3, 0.3); s.bin(9.0, -9.3 - 1.6, G)
+picnic(h, "lunch0", -8.4, -9.35, G - 0.06, 0.1); picnic(h, "lunch1", 2.4, -9.2 + 0.1, G - 0.06, -0.2); m = lo(-3, -9.6); track(m, Frame(), -5.6, -0.4, -9.55, G - 0.06); stand(m, -11.4, -9.6, G - 0.06, 2.2, 0.5); apple(m, Frame(), -1.2, -10.4, G - 0.06, 3, 0.3); s.bin(5.3, -8.8, G)
 # The steel stair on the court side: to the camera room on the second floor, and on to the roof.
 SY, SW = -7.0, 1.2
 def landing_(name, x0, x1, z, k, posts):

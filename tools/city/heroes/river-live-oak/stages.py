@@ -3,7 +3,7 @@ UPPER = U
 near = lambda edge, x0, x1, tier=0: ",".join(p.name for p in kit.panels if p.kind == "wall" and p.name.startswith(f"{edge}.{tier}.") and p.name.count(".") == edge.count(".") + 2 and p.center[0] + p.props["size"][0] / 2 > x0 and p.center[0] - p.props["size"][0] / 2 < x1)
 
 # ---- Catwalks on brackets along both long walls, a bridge over each stage.
-CW = 1.3
+CW = 1.55
 def walkway(name, x0, x1, y0, y1, edge):
     n = math.ceil((x1 - x0) / 3.4 - 0.05); return grate(h, name, x0, y0, x1, y1, UPPER, 1, [near(edge, x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n) for i in range(n)])
 for name, x0, x1 in (("cwB", -12.35, 1.1), ("cwA", 1.3, 21.98)): walkway(f"{name}.n", x0, x1, 1.15, 1.15 + CW, "along")
@@ -83,7 +83,7 @@ for i, (y0, y1) in enumerate(((SY0 + 0.1, 5.85), (5.85, 8.35), (8.35, SY1 - 0.1)
 
 stair_to(h, "set.stair", (3.6, 5.6, z), (3.6, 9.45, z + GZ), 1.15, 0, tread="lumber#a98557@0.35", side="lumber#97764a@0.35", rails=(1,))
 for i, (x, y) in enumerate(((3.05, 9.55), (4.15, 9.55), (3.05, 10.4), (4.15, 10.4))): column(h, f"set.lp{i}", x, y, z, z + GZ - 0.12, 0, 0.05, STUD, square=True, build="woodPost")
-lp = kit.slab("set.land", 2.95, 9.45, SX0 - 0.13, 10.5, z + GZ, 0.12, "woodFloor", 1, PLY, STUD, edge=STUD, supports="set.lp0,set.lp1,set.lp2,set.lp3"); b.floors.append((2.95, 9.45, SX0, 10.5, z + GZ, lp))
+lp = kit.slab("set.land", 2.95, 9.45, SX0, 10.5, z + GZ, 0.12, "woodFloor", 1, PLY, STUD, edge=STUD, supports="set.lp0,set.lp1,set.lp2,set.lp3"); b.floors.append((2.95, 9.45, SX0, 10.5, z + GZ, lp))
 fence(h, "set.landr", (3.0, 9.45, z + GZ), (3.0, 10.45, z + GZ), 1, material=STUD, toe=False, supports=lp.name); fence(h, "set.landq", (3.0, 10.46, z + GZ), (4.2, 10.46, z + GZ), 1, material=STUD, toe=False, supports=lp.name)
 # Beams across the hall with its banners and two wheels of candles.
 for i, x in enumerate((7.4, 10.0, 12.6)):
@@ -134,7 +134,7 @@ for i in range(90):  # straw on the painted flags, and the flags themselves
 for i in range(5):
     for j in range(3): x, y = SX0 + 0.1 + i * 2.06, SY0 + 0.03 + j * 2.25; b.on(x + 1, y + 1, z).face([(x, y, z + 0.004), (x + 2.04, y, z + 0.004), (x + 2.04, y + 2.23, z + 0.004), (x, y + 2.23, z + 0.004)], "ledgestone#7f7a6e@0.6", (0, 0, 1))
 def chest(m, w, d, t): e = -t / 2; m.box((-w / 2, -d / 2, e), (w / 2, d / 2, e + t * 0.65), "planks#5a3a24@0.35", "z-"); m.grid([[(x, d / 2 * math.cos(a), e + t * 0.65 + t * 0.35 * math.sin(a)) for a in [math.pi * k / 5 for k in range(6)]] for x in (-w / 2, w / 2)], "planks#5a3a24@0.35", (0, 0, 1)); [m.face([(s_ * w / 2, d / 2 * math.cos(a), e + t * 0.65 + t * 0.35 * math.sin(a)) for a in [math.pi * k / 5 for k in range(6)]], "planks#5a3a24@0.35", (s_, 0, 0)) for s_ in (-1, 1)]; [m.box((x - 0.03, -d / 2 - 0.01, e), (x + 0.03, -d / 2, e + t * 0.65), "steel#4a4740@0.4", "y+") for x in (-w / 3, 0, w / 3)]
-solid(h, "set.chest", N, 12.9, SY1 - 0.35, z, 1.0, 0.5, 0.62, 0, draw=chest); solid(h, "set.gchest", W_, *sgn(W_, SX0 + 0.45, 7.0), z + GZ, 0.9, 0.45, 0.55, 1, draw=chest, supports=gal[1].name)
+solid(h, "set.chest", N, 12.9, SY1 - 0.35, z, 1.0, 0.5, 0.62, 0, draw=chest); solid(h, "set.gchest", W_, *sgn(W_, SX0 + 0.45, 4.6), z + GZ, 0.9, 0.45, 0.55, 1, draw=chest, supports=gal[0].name)
 [drum(b.on(x, y, z), x, y, z, "planks#6b4a2e@0.4", r=0.31) for x, y in ((SX0 + 0.5, 9.9), (SX0 + 0.55, 9.2), (13.9, 4.15))]
 
 # In front of it the people who film: camera on its rails, chairs, screens, lamps, tables.
@@ -156,7 +156,7 @@ for i in range(4): m = b.on(12, 1.6, z); m.box((11.4 + i * 0.07, 1.25 + 0.05 * i
 cable(b.on(16, 7, z), [(16.2, 9.9, z + 0.02), (15.2, 10.9, z + 0.02), (13.0, 11.1, z + 0.02)]); cable(b.on(17, 2.9, z), [(16.0, 4.2, z + 0.02), (15.6, 3.1, z + 0.02), (13.2, 2.75, z + 0.02), (13.0, 1.7, z + 0.02)])
 def distro(m, w, d, t): m.box((-w / 2, -d / 2, -t / 2), (w / 2, d / 2, t / 2), YELLOW, "z-"); [m.tube((-w / 2 + 0.12 + i * 0.13, -d / 2, 0.05 - 0.2 * j), (-w / 2 + 0.12 + i * 0.13, -d / 2 - 0.04, 0.05 - 0.2 * j), 0.045, ("paint#a8281e@0.1", "paint#2f5577@0.1")[j], 8) for i in range(5) for j in range(2)]
 solid(h, "stageA.power", N, 12.8, 1.5, z, 0.8, 0.5, 0.75, 0, "metalSheet", draw=distro); extinguisher(b.on(21.5, 5.4, z), E_, -5.6, 21.96, z); board(b.on(21.5, 3, z), E_, -4.6, 21.96, z, 1.3, 0.7, ["STAGE A", "RED LIGHT ON", "STAY OUT"], "paint#dedbd2@0.1", "paint#7d2a24@0.1", 0.15, 1.7)
-exit_sign(b.on(9.6, 12, z), 9.6, Y1 - 0.5, z + 2.95); exit_sign(b.on(18.5, 1.6, z), 18.5, 1.3, z + 3.0)
+exit_sign(b.on(9.6, 12, z), 9.6, Y1 - 0.5, z + 2.95); exit_sign(b.on(17.1, 1.6, z), 17.1, 1.3, z + 3.0)
 
 # ---- Stage B: the green corner, and what waits beside it.
 CYH = 4.0
@@ -186,7 +186,7 @@ solid(h, "stageB.cart", N, -0.9, 11.6, z, 1.4, 0.65, 1.15, 0, "metalSheet", draw
 for i in range(6): m = b.on(-0.2, 5.5, z); y = 5.25 + i * 0.13; m.box((-1.2, y, z), (0.95, y + 0.05, z + (3.0, 2.6, 3.2, 2.4, 3.0, 2.7)[i]), (PLY, "ashlar#8f897a@0.5", PLY, "paint#d5cebf@0.2", PLY, "brickRed#8a4a38@0.4")[i], "z-")
 kit.panel("stageB.flats", "partition", "studSiding", (-0.12, 5.6, z + 1.35), 0, 0, (2.1, 2.7, 0.8), 0)
 for x in (-11.4, -10.2): apple(b.on(x, 2.9, z), N, x + 0.2, 3.0, z, 2, x)
-coil(b.on(-6.6, 3, z), -6.6, 3.0, z, 0.26); extinguisher(b.on(-10, 1.5, z), S_, 10.4, -1.17, z); exit_sign(b.on(-5.6, 12, z), -5.6, Y1 - 0.5, z + 2.95)
+coil(b.on(-6.6, 3, z), -6.6, 3.0, z, 0.26); extinguisher(b.on(-10, 1.5, z), S_, 8.2, -1.17, z); exit_sign(b.on(-5.6, 12, z), -5.6, Y1 - 0.5, z + 2.95)
 board(b.on(-1.5, 1.5, z), S_, 1.6, -1.17, z, 1.6, 0.75, ["STAGE B", "GREEN SHOES ONLY", "PAST THIS LINE"], "paint#dedbd2@0.1", "paint#2b6b3c@0.1", 0.14, 1.6)
 # What the crew kept on the catwalks.
 z = UPPER

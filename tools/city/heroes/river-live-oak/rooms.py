@@ -85,7 +85,7 @@ plant(b.on(-21, 0, U), -20.7, 3.6, U, 1.5, 0.22, 8); b.lamp(-18.6, 2.4, UT, 0.5,
 z = G
 for i, (x, y, sd, f) in enumerate(((-8.9, -4.75, 1, 1.0), (-8.9, -3.45, 2, 0.95), (-6.35, -4.75, 3, 0.9), (-6.35, -3.45, 4, 1.0))): costumes(h, f"wardrobe{i}", N, x, y, z, 0, 2.0, sd, "army" if i != 2 else "town", f)
 m = on(-4.2, -5.0)
-for x, y, c, q, hel in ((-4.35, -5.15, "canvas#5a1f22@0.3", "paint#c9a02c@0.2", True), (-4.0, -4.1, "canvas#2f3b52@0.3", "paint#d9d4c4@0.2", True), (-9.95, -2.2, "canvas#6b5a3a@0.3", "paint#7d2a24@0.2", False)): mannequin(on(x, y), N, x, y, z, c, q, True, 0.5 if x > -5 else -1.2, hel)
+for x, y, c, q, hel in ((-6.15, -1.75, "canvas#5a1f22@0.3", "paint#c9a02c@0.2", True), (-5.65, -2.4, "canvas#2f3b52@0.3", "paint#d9d4c4@0.2", True), (-9.95, -2.2, "canvas#6b5a3a@0.3", "paint#7d2a24@0.2", False)): mannequin(on(x, y), N, x, y, z, c, q, True, 0.5 if x > -5 else -1.2, hel)
 def sewing(m, w, d, t):
     e = t / 2; m.box((-w / 2, -d / 2, e - 0.04), (w / 2, d / 2, e), "planks#b08a58@0.12"); [m.box((x - 0.03, y - 0.03, -e), (x + 0.03, y + 0.03, e - 0.04), STEEL, "z- z+") for x in (-w / 2 + 0.06, w / 2 - 0.06) for y in (-d / 2 + 0.06, d / 2 - 0.06)]; m.box((-0.55, -0.1, e), (-0.1, 0.1, e + 0.07), "paint#e2ddd0@0.1", "z-"); m.box((-0.2, -0.07, e + 0.07), (-0.1, 0.07, e + 0.3), "paint#e2ddd0@0.1", "z-"); m.box((-0.55, -0.06, e + 0.22), (-0.2, 0.06, e + 0.33), "paint#e2ddd0@0.1"); m.box((0.1, -0.3, e), (0.62, 0.2, e + 0.05), "canvas#5a1f22@0.3", "z-"); [m.lathe([(0.03, 0), (0.03, 0.07), (0.0, 0.07)], (-0.7 + i * 0.09, 0.25, e), c, 6) for i, c in enumerate(("paint#a8281e@0.1", "paint#c9a02c@0.1", "paint#2f5577@0.1"))]
 solid(h, "wardrobe.sew", N, -7.2, -1.9, z, 1.6, 0.75, 0.78, 0, draw=sewing); chair(on(-7.2, -2.5), N, -7.1, -2.55, z, math.pi + 0.3)
@@ -102,8 +102,8 @@ def vanity(m, w, d, t):
     e = t / 2; m.box((-w / 2, -d / 2, e - 0.05), (w / 2, d / 2, e), "paint#e2ddd0@0.1"); m.box((-w / 2, -d / 2 + 0.05, -e), (w / 2, d / 2, -e + 0.08), CHAR, "z-"); [m.box((x - 0.2, -d / 2 + 0.03, -e), (x + 0.2, d / 2, e - 0.05), "paint#c9c4b8@0.1", "z- z+") for x in (-0.65, 0.65)]; r = random.Random(3)
     for i in range(22): x, y = r.uniform(-w / 2 + 0.1, w / 2 - 0.1), r.uniform(-0.12, 0.18); k = r.uniform(0.018, 0.035); m.lathe([(k, 0), (k, r.uniform(0.04, 0.15)), (0.0, 0.05)], (x, y, e), r.choice(("paint#c98a7a@0.05", "paint#7a3a4a@0.05", "paint#e6d9c4@0.05", BLACK)), 6)
 solid(h, "makeup.counter", E_, *sgn(E_, 0.45, -3.85), z, 3.7, 0.5, 0.76, 0, draw=vanity)
-for i, y in enumerate((-5.5, -5.0, -4.5)): m.lathe([(0.06, 0), (0.05, 0.1), (0.1, 0.2), (0.1, 0.32), (0.0, 0.4)], (-3.05, y, z + 1.12), "canvas#d9b99a@0.2", 9); m.lathe([(0.11, 0.24), (0.12, 0.34), (0.0, 0.43)], (-3.05, y, z + 1.12), ("canvas#4a2f20@0.3", "canvas#a9823f@0.3", "canvas#6f6a62@0.3")[i], 9)
-W_.box(m, (sgn(W_, -3.32, -5.75)[0], sgn(W_, -3.32, 0)[1] - 0.45, z), (sgn(W_, -3.32, -4.25)[0], sgn(W_, -3.32, 0)[1], z + 1.12), "paint#c9c4b8@0.1", "z-")
+for i, y in enumerate((-2.9, -2.4, -1.9)): m.lathe([(0.06, 0), (0.05, 0.1), (0.1, 0.2), (0.1, 0.32), (0.0, 0.4)], (-3.05, y, z + 1.12), "canvas#d9b99a@0.2", 9); m.lathe([(0.11, 0.24), (0.12, 0.34), (0.0, 0.43)], (-3.05, y, z + 1.12), ("canvas#4a2f20@0.3", "canvas#a9823f@0.3", "canvas#6f6a62@0.3")[i], 9)
+W_.box(m, (sgn(W_, -3.32, -3.15)[0], sgn(W_, -3.32, 0)[1] - 0.45, z), (sgn(W_, -3.32, -1.65)[0], sgn(W_, -3.32, 0)[1], z + 1.12), "paint#c9c4b8@0.1", "z-")
 tube_lamp(h, -1.3, -3.7, CL, "makeup", candela=520)
 # ---- Lavatories.
 stalls(h, "wc", S_, -3.5, -0.9, 5.9, z, 0, ajar_=0); sinks(h, "wc.sink", E_, *(lambda q: (q[0] - 0.8, q[0] + 0.8))(sgn(E_, 3.52, -2.6)), 3.52, z, 0); tube_lamp(h, 2.2, -3.2, CL, "wc", candela=420)
@@ -173,7 +173,7 @@ def mixer(m, w, d, t):
     for i in range(24):
         u = 0.03 + i * 0.0395; v = r.uniform(0.12, 0.32); m.face([at(u + a, v + b_, 0.012) for a, b_ in ((0, 0), (0.016, 0), (0.016, 0.06), (0, 0.06))], WHITE if i % 6 else "paint#a8281e@0.05", (0, -0.3, 1))
         for j in range(3): m.face([at(u + a, 0.5 + j * 0.15 + b_, 0.012) for a, b_ in ((0, 0), (0.014, 0), (0.014, 0.05), (0, 0.05))], ("paint#4f86a8@0.05", "paint#c9a02c@0.05", "paint#8d9294@0.05")[j], (0, -0.3, 1))
-solid(h, "sound.mixer", N, 2.9, -4.4, z, 2.6, 0.95, 1.0, 1, draw=mixer, turn=math.pi); swivel(b.on(2.9, -3.5, z), N, 2.8, -3.45, z, 0.2); foam(b.on(2, -5, z), S_, -4.9, -3.95, 5.94, z + 0.5, z + 2.3, size=0.6); foam(b.on(1, -4, z), W_, -5.8, -1.6, sgn(W_, 0.88, 0)[1], z + 0.7, z + 2.5, size=0.6, seed=8); [solid(h, f"sound.spk{i}", N, x, -5.6, z, 0.4, 0.4, 1.3, 1, "woodDoor", draw=lambda m, w, d, t: (m.box((-w / 2, -d / 2, -t / 2), (w / 2, d / 2, t / 2), "planks#4b3a2c@0.12", "z-"), [m.tube((0, d / 2, e), (0, d / 2 + 0.006, e), k, BLACK, 12) for e, k in ((-0.25, 0.15), (0.15, 0.1), (0.42, 0.05))])) for i, x in enumerate((1.35, 4.55))]
+solid(h, "sound.mixer", N, 2.55, -4.4, z, 2.6, 0.95, 1.0, 1, draw=mixer, turn=math.pi); swivel(b.on(2.9, -3.5, z), N, 2.5, -3.45, z, 0.2); foam(b.on(2, -5, z), S_, -4.9, -3.95, 5.94, z + 0.5, z + 2.3, size=0.6); foam(b.on(1, -4, z), W_, -5.8, -1.6, sgn(W_, 0.88, 0)[1], z + 0.7, z + 2.5, size=0.6, seed=8); [solid(h, f"sound.spk{i}", N, x, -5.6, z, 0.4, 0.4, 1.3, 1, "woodDoor", draw=lambda m, w, d, t: (m.box((-w / 2, -d / 2, -t / 2), (w / 2, d / 2, t / 2), "planks#4b3a2c@0.12", "z-"), [m.tube((0, d / 2, e), (0, d / 2 + 0.006, e), k, BLACK, 12) for e, k in ((-0.25, 0.15), (0.15, 0.1), (0.42, 0.05))])) for i, x in enumerate((1.35, 4.55))]
 b.lamp(2.9, -3.5, CU, 0.6, 0.6, "offices", 420, 6)
 # Story room: the film pinned up along the walls, a model of the hall on the table.
 def model(m, w, d, t):
@@ -220,7 +220,7 @@ solid(h, "shop.lumber", E_, *sgn(E_, 21.55, -8.8), z, 3.0, 0.8, 2.1, 0, "woodPos
 rack(h, "shop.paint", N, 16.9, -2.6 + 0.25, z, 0, 2.2, 0.5, 2.0, "paint", 9)
 def sawhorse(m, F, u, v, z): [m.beam(F(u - 0.5 + a * 1.0, v + o * 0.28, z), F(u - 0.5 + a * 1.0, v, z + 0.75), 0.05, 0.05, TIMBER, caps=False) for a in (0, 1) for o in (-1, 1)]; F.box(m, (u - 0.62, v - 0.05, z + 0.72), (u + 0.62, v + 0.05, z + 0.81), TIMBER)
 m = b.on(18.6, -4.6, z); sawhorse(m, N, 17.6, -4.3, z); sawhorse(m, N, 17.6, -5.7, z)
-fl = kit.panel("shop.flat", "parapet", "woodDoor", (17.6, -5.0, z + 0.86), 0, 0, (1.25, 0.1, 2.6), 0).mesh(None, True); fl.box((-0.62, -1.3, -0.05), (0.62, 1.3, 0.05), "ashlar#8f897a@0.5"); fl.face([(-0.62, 0.35, 0.052), (0.62, 0.1, 0.052), (0.62, 1.3, 0.052), (-0.62, 1.3, 0.052)], PLY, (0, 0, 1))
+fl = kit.panel("shop.flat", "parapet", "woodDoor", (17.6, -5.0, z + 0.86), 0, 0, (1.25, 0.1, 2.6), 0, supports=min(b.floors, key=lambda f: abs(f[4] - G) * 99 + max(f[0] - 17.6, 0, 17.6 - f[2]) + max(f[1] + 5, 0, -5 - f[3]))[5].name).mesh(None, True); fl.box((-0.62, -1.3, -0.05), (0.62, 1.3, 0.05), "ashlar#8f897a@0.5"); fl.face([(-0.62, 0.35, 0.052), (0.62, 0.1, 0.052), (0.62, 1.3, 0.052), (-0.62, 1.3, 0.052)], PLY, (0, 0, 1))
 [m.lathe([(0.12, 0), (0.13, 0.2), (0.0, 0.17)], (x, y, z), c, 9) for x, y, c in ((18.6, -4.2, "paint#8f897a@0.1"), (18.75, -4.6, "paint#5f5a4e@0.1"), (18.5, -5.4, "paint#d7d3c8@0.1"))]
 for x, y in ((12.4, -10.9), (12.4, -7.2), (12.4, -3.4), (14.2, -0.3), (19.5, -0.3)): tube_lamp(h, x, y, U - 0.3, "shop", candela=620)
 for x, y in ((19.0, -10.3), (19.0, -6.0)): highbay(h, x, y, UT, "shop", 1900, 13)
