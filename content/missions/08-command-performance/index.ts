@@ -32,7 +32,7 @@ const HOUSE: Group[] = [
 const wings = 'dockWest';
 /** The light. While there is none, where he reads. */
 const light = (c: C) => pool(c) ?? (areas.lectern.center as [number, number, number]);
-const outOfDoors = (c: C) => c.players.every((p) => p.health <= 0 || Math.hypot(p.position[0] - 147, p.position[2] - 259.5) > 25);
+const outOfDoors = (c: C) => c.players.some((p) => p.health > 0) && c.players.every((p) => p.health <= 0 || Math.hypot(p.position[0] - 147, p.position[2] - 259.5) > 25);
 /** Somebody is out on the causeway or at the doors: the way home has begun. */
 const leaving = (c: C) => c.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - 147, p.position[2] - 259.5) > 25);
 const household: Encounter[] = [
@@ -195,11 +195,12 @@ export default {
       done: (c) => c.id === 'fall' && c.big === 'over',
     },
     {
-      id: 'bridge', goal: 'Everyone on the bus', region: ['pond'], beacon: next,
+      id: 'bridge', goal: 'Everyone on the bus', region: ['pond'], beacon: next, quiet: true,
+      // No director: it fills the whole shore, and forty men came to one causeway. The post, the riders and the dogs are all there is.
       // A causeway two metres wide, with crossbows at the far end. They look at whoever makes noise, and there is water on both sides.
-      population: [{ id: 'post', kind: 'guard', at: 'post', count: [2, 3, 4, 5], units: ['crossbowman', 'pavise', 'crossbowman', 'pavise', 'crossbowman'], yaw: 0 }],
-      arrive: [cue('bus/horn'), lines.bus, { director: true }, { band: 'post', plan: 'nest' }, { reward: 'bottle', at: 'southDoor' }, { reward: 'heal', at: 'southDoor' }],
-      pressure: { limit: 14, rest: [10, 18], every: [10, 16], mix: chase, mobs: false },
+      population: [{ id: 'post', kind: 'guard', at: 'post', count: [2, 4, 5, 6], units: ['crossbowman', 'pavise', 'crossbowman', 'pavise', 'crossbowman', 'pavise'], yaw: 0 }],
+      arrive: [cue('bus/horn'), lines.bus, { band: 'post', plan: 'nest' }, { reward: 'bottle', at: 'southDoor' }, { reward: 'heal', at: 'southDoor' }],
+      pressure: { limit: 11, rest: [14, 22], every: [12, 18], mix: chase, mobs: false },
       beats: [
         always,
         { id: 'inside', gap: 3, when: (c) => c.elapsed > 4 && c.counters['called'] === undefined, actions: [lines.inside] },
@@ -208,9 +209,9 @@ export default {
         // One lance after the other. Two at once and whoever is out in front has no answer to the second.
         { id: 'riders', when: (c) => leaving(c) && (mark(c, 'riders/at'), true), actions: [{ send: ['cavalry'], from: 'northBank', contingent: 'orsola', horn: true }] },
         // Dogs, for whoever runs ahead. One gets rid of them with a friend, or with his back to the rail. One pack, and one more for every two friends.
-        { id: 'hounds', when: (c) => since(c, 'riders/at') > 4, actions: [{ send: ['dog', 'dog', 'spearman'], from: 'forecourt', contingent: 'orsola' }] },
-        { id: 'hounds2', when: (c) => c.players.length > 1 && since(c, 'riders/at') > 8, actions: [{ send: ['dog', 'dog', 'manAtArms', 'levy'], from: 'eastDoor', contingent: 'orsola' }] },
-        { id: 'hounds3', when: (c) => c.players.length > 2 && since(c, 'riders/at') > 12, actions: [{ send: ['dog', 'dog', 'manAtArms', 'crossbowman'], from: 'forecourt', contingent: 'orsola' }] },
+        { id: 'hounds', when: (c) => since(c, 'riders/at') > 1, actions: [{ send: ['dog', 'dog', 'spearman'], from: 'forecourt', contingent: 'orsola' }] },
+        { id: 'hounds2', when: (c) => c.players.length > 1 && since(c, 'riders/at') > 2.5, actions: [{ send: ['dog', 'dog', 'manAtArms', 'levy'], from: 'eastDoor', contingent: 'orsola' }] },
+        { id: 'hounds3', when: (c) => c.players.length > 2 && since(c, 'riders/at') > 4, actions: [{ send: ['dog', 'dog', 'manAtArms', 'crossbowman'], from: 'forecourt', contingent: 'orsola' }] },
         { id: 'rider2', when: (c) => since(c, 'riders/at') > 14, actions: [{ send: ['cavalry'], from: 'northBank', contingent: 'orsola' }] },
         { id: 'horn', once: false, when: (c) => c.elapsed % 17 > 15, actions: [cue('bus/horn')] },
         { id: 'spare', when: (c) => c.elapsed > 1 && !bus(c), actions: [{ vehicle: 'bus', at: 'spare', yaw: 1.7, tag: 'second' }, lines.spare] },

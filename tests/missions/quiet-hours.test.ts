@@ -5,7 +5,7 @@ import mission from '../../content/missions/01-quiet-hours/index.ts';
 import { ahead, progress, road } from '../../content/missions/01-quiet-hours/places.ts';
 import { INDEX_PATH } from '../../src/shared/city-load.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
-import type { Mission } from '../../src/sim/mission.ts';
+import type { Action, Mission } from '../../src/sim/mission.ts';
 
 const M = mission as unknown as Mission;
 
@@ -40,11 +40,12 @@ test('text stays rare: four words at most for a goal, and never the same goal tw
   assert.equal(M.acts![0].goal, undefined, 'nothing is explained before the horn');
 });
 
-test('nobody starts with a gun, three of them can be found at home, and the first one waits at the end of the run', () => {
+test('nobody starts with a gun, three lie about, and the first one stands behind the door that opens for whoever ran', () => {
   assert.deepEqual(M.weapons, []);
-  const given = [...M.setup!, ...M.acts!.flatMap((a) => a.big?.steps.flatMap((s) => s.actions ?? []) ?? [])];
-  const guns = given.flatMap((a) => ('reward' in a && !['ammo', 'heal', 'repair'].includes(a.reward) ? [a.reward] : []));
-  assert.deepEqual(guns.sort(), ['doubleBarrel', 'huntingRifle', 'pistol', 'pumpShotgun']);
+  const guns = (list: Action[] = []) => list.flatMap((a) => ('reward' in a && !['ammo', 'heal', 'repair'].includes(a.reward) ? [a.reward] : [])).sort();
+  assert.deepEqual(guns(M.setup), ['doubleBarrel', 'pistol', 'pumpShotgun']);
+  const door = M.acts!.flatMap((a) => a.big?.steps ?? []).filter((s) => guns(s.actions).length);
+  assert.deepEqual(door.map((s) => [s.id, guns(s.actions)]), [['quiet', ['huntingRifle']]]);
 });
 
 const built = existsSync('assets/built/' + INDEX_PATH);

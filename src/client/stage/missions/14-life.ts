@@ -4,6 +4,7 @@ import {
   BOWS, bucket, BUCKETS, CARTRIDGES, chair, CLOCK, DESK, FAR_END, FILES, FLAGMAN, FOLDER, FORMS, HATS, LANDS, MARK, PARTS, PROF, queue, SCREW, shooter, SPARE, STACK, SUMS, TABLE, WEDGE,
 } from '../../../../content/missions/14-office-hours/life.ts';
 import { clamp, face, type Frame, type Model } from '../score.ts';
+import { way } from './14-way.ts';
 
 // What the ten small situations of these offices are done with (content/missions/14-office-hours/life.ts). The men are soldiers of the
 // simulation. Here is only what they hold, what lies about, and what is left when it is over. Everything follows from the signals and the
@@ -30,6 +31,7 @@ export function life(f: Frame) {
     if (near(f, SPARE, 90)) flag(f);
     if (near(f, TABLE, 60)) stamp(f);
   }
+  way(f);
 }
 
 // ---- 1. A printer in order of size, and three more to come

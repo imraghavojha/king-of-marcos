@@ -169,7 +169,7 @@ export class Rules {
     const { game } = this.s, { world } = game, done = new Set<string>();
     for (const place of placesAhead(game)) {
       const name = place.at.join();
-      if (done.has(name)) continue;
+      if (!place.open || done.has(name)) continue;
       done.add(name);
       // The centre of a place can be a locked shed or a roof. Start from a spot inside that leads somewhere, if there is one.
       let middle: Vec3 | null = null;
