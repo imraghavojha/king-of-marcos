@@ -1,3 +1,4 @@
+import { WALKIN } from '../../../../content/missions/02-toll-road/harold.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { areas, barrier, convoyWay, deck, HOOK, jam, jamYaw, NORTH, RING, wreckAt, wrecks } from '../../../../content/missions/02-toll-road/places.ts';
 import { placeOf, things, yawOf } from '../../../../content/missions/02-toll-road/camp.ts';
@@ -297,6 +298,17 @@ export const tollRoad: Score = (f) => {
       f.actor('held' + i, ROLES[i], at, i % 3 === 0 ? 'hide' : i % 3 === 1 ? 'sit' : 'wait', a + 2, { ground: true });
     }
   }
+  // Harold. Shut until somebody has asked him, then ajar, with the cold coming out of it. He keeps the buns to the end.
+  if (f.is('line', 'strip', 'ines', 'batteries')) {
+    const said = f.age('harold/knocked'), out = f.age('harold/out'), ajar = !f.is('line', 'strip') || out >= 0, [x, y, z] = WALKIN;
+    f.put('walkin', 'tollWalkin', ajar ? [x - 0.5, y, z + 0.45] : [x, y, z], { yaw: Math.PI + (ajar ? 1.2 : 0), ground: true });
+    if (said > 11 && said < 26) f.put('coldAir', 'steam', [x, y + 0.5, z - 0.5], { size: 0.9 });
+    if (ajar && !outside) {
+      const t = f.is('strip') || out < 7 ? clamp(out / 6) : 1, at = mix([x + 0.3, y, z - 0.7], [2374.8, -28.1, -360.6], t), yaw = face([x, y, z], [2374.8, -28.1, -360.6]);
+      f.actor('harold', 'janitor', at, 'carry', yaw, { ground: true });
+      f.put('buns', 'tollBuns', f.at(at, 0, 1.02, -0.44, yaw), { yaw });
+    }
+  }
   // They run for the cars as soon as somebody opens.
   const out = f.age('people/out');
   if (out >= 0 && out < 9) for (let i = 0; i < 8; i++) {
@@ -377,6 +389,12 @@ export const tollRoad: Score = (f) => {
   if (f.has('convoy/in') || late) for (let i = 0; i < 9; i++) {
     const a = i * 1.9, r = 2.2 + (i % 4) * 0.8;
     f.actor('safe' + i, ROLES[i % ROLES.length], [2750.4 + Math.cos(a) * r * 0.7, -32, -450.5 + Math.sin(a) * r], i % 4 === 0 ? 'hide' : 'wait', a + 2.6, { ground: true });
+  }
+
+  if (f.has('harold/out') && (f.has('convoy/in') || late)) {
+    const at: Vec3 = [2747.6, -32, -447.4], yaw = face(at, areas.tray.center);
+    f.actor('harold', 'janitor', at, 'carry', yaw, { ground: true });
+    f.put('buns', 'tollBuns', f.at(at, 0, 1.02, -0.44, yaw), { yaw });
   }
 
   // ---- One man with a tray

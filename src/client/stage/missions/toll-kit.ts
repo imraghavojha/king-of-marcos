@@ -388,6 +388,10 @@ export const tollKit = {
     for (const y of [0.24, 0.86]) p.box(0x5c6466, [0, y, 0], [0.95, 0.04, 0.5], undefined, 0.01); for (const s of sides) for (const t of sides) { p.rod(0x6c7476, [s * 0.45, 0.1, t * 0.22], [s * 0.45, 1.02, t * 0.22], 0.028); p.rod(0x17181a, [s * 0.45, 0.06, t * 0.2], [s * 0.45, 0.06, t * 0.25], 0.12); }
     p.egg(0x3b4654, [-0.68, 0.6, 0], [0.42, 0.8, 0.46]); for (let i = 0; i < 5; i++) p.rod(0x8b867a, [-0.32 + i * 0.12, 0.27, -0.12], [-0.32 + i * 0.12, 0.27, 0.12], 0.11); p.rod(0x35506a, [0.34, 0.26, 0.08], [0.34, 0.5, 0.08], 0.09);
   },
+  /** The door of a walk-in fridge in its frame. Hinged on the left, opens towards +z. */
+  tollWalkin(p: Part) { p.box(0x5f686b, [0, 1.05, -0.04], [1.16, 2.18, 0.06], undefined, 0.01); p.box(0x8a9294, [0, 1.03, 0.03], [0.98, 2, 0.09], undefined, 0.015); p.rod(0x3f4547, [0.36, 0.86, 0.13], [0.36, 1.3, 0.13], 0.018); for (const y of [0.4, 1.66]) p.box(0x4c5355, [-0.49, y, 0.08], [0.1, 0.16, 0.04], undefined, 0.008); },
+  /** Three racks of buns in their plastic, one on the other. */
+  tollBuns(p: Part) { for (let k = 0; k < 3; k++) { p.box(0x5a4a38, [0, k * 0.13, 0], [0.62, 0.025, 0.42], undefined, 0.008); for (let i = 0; i < 4; i++) for (const z of [-0.1, 0.1]) p.egg(i % 2 ? 0x9a7348 : 0x8e693f, [-0.22 + i * 0.145, k * 0.13 + 0.05, z], [0.13, 0.085, 0.15]); } },
   /** One towel, folded in three. */
   tollTowel(p: Part) { p.box(0x8f8a7e, [0, 0.03, 0], [0.4, 0.055, 0.28], undefined, 0.02); p.box(0x7f796d, [0, 0.03, -0.12], [0.405, 0.03, 0.05], undefined, 0.012); },
   /** A stocking, wet. Hangs from its origin. */

@@ -125,6 +125,7 @@ function jams(c: C) {
   c.act({ signal: 'gate/jams' });
   // The chain comes with it, and lies on the road again.
   const v = host(c).s.vehicles[c.counters.towing];
+  if (v) v.speed = 0;
   delete v?.route;
   delete c.counters.towing;
   c.counters.offered = 0;

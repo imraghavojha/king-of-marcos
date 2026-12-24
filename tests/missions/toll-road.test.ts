@@ -15,6 +15,7 @@ import { course, LIP, rampAt, SITES, SPAN, TOP, Z } from '../../content/missions
 import { freed, gateFalls, jammed, open } from '../../content/missions/02-toll-road/road.ts';
 import { paid, SPOT } from '../../content/missions/02-toll-road/fare.ts';
 import { stalled } from '../../content/missions/02-toll-road/stall.ts';
+import { WALKIN } from '../../content/missions/02-toll-road/harold.ts';
 import { loadOf, stacks, type Load } from '../../content/missions/02-toll-road/load.ts';
 import { inesHome, opened, roundAt } from '../../content/missions/02-toll-road/ines.ts';
 import { CART, HOODS, ready, there } from '../../content/missions/02-toll-road/cart.ts';
@@ -867,7 +868,7 @@ test('counted: he takes the brick out of their hand, so that they can get into a
 test('counted: nobody has to do anything, and nobody who only watches is stuck there', () => {
   const g = start(1, 'fare');
   stand(g, [2398, -28.7, -376]);
-  hold(g, 130, 0, () => act(g) === 'gate');
+  hold(g, 155, 0, () => act(g) === 'gate');
   assert.equal(act(g), 'gate');
   assert.ok(paid(g.runtime), 'Rosa has taken it');
 });
@@ -1000,6 +1001,30 @@ test('at the door: they ask what a burger costs, and open for whoever knows', ()
   assert.ok(!freed(c) && c.counters['door/asks'] !== undefined, 'not yet');
   hold(g, 12, 0, () => freed(c));
   assert.ok(freed(c));
+});
+test('Harold: he sits in the walk-in, comes when somebody knocks, and also when nobody does', () => {
+  const took = (knocks: boolean) => {
+    const g = start(1, 'strip'), c = g.runtime;
+    stand(g, [2376.6, -28.1, -363]);
+    hold(g, 25, 0, () => c.counters['harold/asked'] !== undefined);
+    assert.ok(freed(c) && act(g) === 'strip' && c.prop('harold/knock')!.active, 'ten, and one is missing');
+    hold(g, 1);
+    assert.ok(Math.hypot(g.s.objective!.target![0] - WALKIN[0], g.s.objective!.target![2] - WALKIN[2]) < 2, 'the marker is on his door');
+    const from = c.tick;
+    if (knocks) { stand(g, [WALKIN[0] + 1.1, WALKIN[1], WALKIN[2] - 1]); hold(g, 1.5, Button.use, () => c.counters['harold/knocked'] !== undefined); }
+    hold(g, 45, 0, () => act(g) === 'ines');
+    assert.equal(act(g), 'ines');
+    assert.ok(!c.prop('harold/knock')!.active);
+    return c.tick - from;
+  };
+  const [knocked, waited] = [took(true), took(false)];
+  assert.ok(knocked < 30 * 18 && waited < 30 * 32 && knocked < waited - 200, `${knocked}, ${waited} ticks`);
+});
+test('Harold: from everywhere on the floor of that house there is a way to his door', () => {
+  const g = start(1, 'strip'), c = g.runtime;
+  stand(g, [2387.6, -28.2, -359.6]);
+  follow(g, 60, () => c.counters['harold/knocked'] !== undefined);
+  assert.ok(c.counters['harold/knocked'] - c.counters['harold/asked'] < 30 * 14, 'somebody who follows the marker knocks before Rosa does');
 });
 test('the batteries: whoever came after them loses them in the dark, and nobody comes until the wheels turn', () => {
   const g = start(1, 'batteries'), c = g.runtime, a = g.s.army;

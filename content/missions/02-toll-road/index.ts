@@ -12,6 +12,7 @@ import { closed as nothingYet, load, props as loads, stacks } from './load.ts';
 import { closed as shut, ines, CREW, opened, patrolWay, pickers, props as inesProps, SEDAN, shoulder, southQueue } from './ines.ts';
 import { batteries, CARS_AT, closed as noCart, HOODS, props as cartProps, ready, there, fitted } from './cart.ts';
 import { closed as noFare, fare, fareBeacon, honoured, props as fareProps, settled as counted, SPOT } from './fare.ts';
+import { closed as noHarold, everybody, harold, haroldWaits, props as haroldProps, WALKIN } from './harold.ts';
 import { BESIDE, closed as noStall, props as stallProps, rolls, stall, stallBeacon } from './stall.ts';
 import { offIt } from './bands.ts';
 import { course, LIP, PIER_AT, rampAt, stairFoot, SPAN, TOP, Z } from './flyover.ts';
@@ -98,7 +99,7 @@ const gateBeacon = (c: C) => {
   if (c.id !== 'gate') return 'gate';
   if (!freed(c)) return 'bar';
   // Off again, and on again. After that the winch, for whoever has his hands free.
-  if (jammed(c) && c.counters.towing === undefined && c.prop('hook')?.active) return 'hook';
+  if (jammed(c) && c.counters.towing === undefined && (c.prop('hook')?.active || foremost(c)?.vehicle !== null)) return HOOK;
   if (jammed(c) && foremost(c)?.vehicle === null) return 'windlass';
   if (c.counters.towing !== undefined) return 'gate';
   // Nobody lets them through with the cars. So first something to open it with: three heaps, and room for one.
@@ -200,6 +201,7 @@ const always: Beat[] = [
   alive('remains', remains),
   alive('fires', (c) => { if (c.id === 'line') keepFires(c, fires.line); if (c.id !== 'motel') keepFires(c, fires.strip); if (open(c)) keepFires(c, fires.east); }),
   alive('doors', (c) => { if (!freed(c) && (inPlace(c) || c.counters['door/asks'] !== undefined) && (!['line', 'strip'].includes(c.id) || trusted(c))) free(c); }),
+  alive('harold', harold),
   alive('ines', ines),
   alive('batteries', (c) => batteries(c, () => board(c))),
   alive('fare', fare),
@@ -266,6 +268,7 @@ export default {
     ...noCart,
     ...noFare,
     ...noStall,
+    ...noHarold,
     host(-6, 338, 90), host(6, 338, 90), host(0, 352, 90),
     // One who carries the colours or gives the orders for every thirty.
     ...Array.from({ length: 10 }, (_, i): Action => ({ spawn: { unit: i % 2 ? 'sergeant' : 'bearer', at: deck(-9 + (i % 5) * 4.5, 329 + (i > 4 ? 10 : 0), -28.2), group: 'host', yaw: SOUTH, pose: 'guard', fixed: true } })),
@@ -301,6 +304,7 @@ export default {
     ...cartProps,
     ...fareProps,
     ...stallProps,
+    ...haroldProps,
     { id: 'hook', at: HOOK, via: 'use', radius: 2.4, actions: [] },
     { id: 'windlass', at: [2554.6, -30.6, -411], via: 'use', radius: 2.4, work: 6, actions: [cue('windlass/turned')] },
     { id: 'pumps', at: [2708.6, -30.6, -373.1], via: 'shot', radius: 1.3, actions: [] },
@@ -359,7 +363,7 @@ export default {
       goal: 'The burger place',
       region: everywhere,
       // From far away the sign, close up the door under it.
-      beacon: (c) => down(c) ?? (c.near('bar', 45) ? 'bar' : 'sign'),
+      beacon: (c) => down(c) ?? (haroldWaits(c) ? WALKIN : c.near('bar', 45) ? 'bar' : 'sign'),
       arrive: [{ director: true }, { weather: 'rain', hour: clock(17, 18) }, cue('sign/horn'), { group: 'wallWest', pose: 'flee' }],
       population: [
         { id: 'clerk', kind: 'guard', at: 'clerk', count: [4, 5, 6, 8], units: ['manAtArms', 'levy', 'spearman', 'crossbowman'] },
@@ -380,9 +384,12 @@ export default {
         { id: 'whose', gap: 3, when: (c) => c.elapsed > 6, actions: [lines.horn] },
         { id: 'afoot', gap: 3, when: (c) => !truck(c), actions: [lines.walked] },
         { id: 'list', gap: 2, when: (c) => !!c.near('clerk', 26) && !c.seen, actions: [lines.clerk] },
+        // The door is shut behind them. Nobody new comes for one man in a fridge.
+        { id: 'inside', when: (c) => freed(c) && c.elapsed > 0.5, actions: [{ director: false }] },
       ],
-      nudge: () => [lines.idleStrip, cue('sign/horn')],
-      done: freed,
+      nudge: (c) => (freed(c) ? [] : [lines.idleStrip, cue('sign/horn')]),
+      // Ten of them, and Harold. See harold.ts.
+      done: everybody,
     },
     {
       id: 'ines',

@@ -121,6 +121,9 @@ Made of acts, see its PLAN.md and NOTES.md. Everything lasting is drawn from the
 | battery/one, battery/two | It is in, the engine turns, the hood is shut. |
 | door/asks | Voices behind the rail: who is there, and what does a burger cost? The rail stays until they are sure. |
 | people/out | Eleven people run for their cars, once both of them start. |
+| harold/asked | One is missing: Harold sits in the walk-in at the back of the kitchen. Prop `harold/knock` is its door. |
+| harold/knocked | Somebody knocks, after 15 s Rosa. |
+| harold/out | He comes out with a tray of buns, and keeps it until the motel. |
 | fare/lanterns | A clerk with a list, a man with a lantern and three to six others come along the road. Guns are down from here on. |
 | fare/count | He has reached the next head. Once for each. |
 | fare/brick | He has taken a brick out of somebody's hand. |

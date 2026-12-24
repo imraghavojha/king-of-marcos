@@ -13,6 +13,14 @@ export const lines = {
   tires: say('player', 'Spikes. All over the road. Turn around.'),
   volley: say('sergeant', 'Open! Loose! Close up!'),
   gap: say('player', 'They open up to shoot. That’s when we go.'),
+  // Harold
+  haroldTen: say('rosa', 'Eight, nine, ten. We’re ten. Where’s Harold?'),
+  haroldWhere: say('teo', 'In the walk-in. Since yesterday. He says it’s the only quiet room.'),
+  haroldTaken: say('harold', 'Occupied.'),
+  haroldLeaving: say('rosa', 'Harold? There’s a truck. We’re all leaving.'),
+  haroldBuns: say('harold', 'Is there room for the buns?'),
+  haroldNo: say('rosa', 'No.'),
+  haroldCarries: say('harold', 'Then I’ll hold them.'),
   // The strip
   horn: say('player', 'Somebody’s leaning on a horn. Under that sign.'),
   clerk: say('clerk', 'One wagon, no horses. Write it down.'),
