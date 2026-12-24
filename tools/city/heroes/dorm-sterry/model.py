@@ -32,7 +32,7 @@ class Paired(Shell):
     def bay(self, f, k, i, s0, s1, lo, hi, o, *rest):
         p = super().bay(f, k, i, s0, s1, lo, hi, o, *rest)
         if not o or not o.get("pair"): return p
-        m = f.mesh(p); c, w, z0 = o.get("at", (s0 + s1) / 2), o["w"] / 2, lo + o["sill"]; z1 = z0 + o["h"]; mat, pier, rise, deep, n = self.wall, 0.15, o.get("rise", 0.36), o.get("deep", 0.14), 6
+        m = f.mesh(p); c, w, z0 = o.get("at", (s0 + s1) / 2), o["w"] / 2, lo + o["sill"]; z1 = z0 + o["h"]; mat, pier, rise, deep, n = self.wall, 0.15, o.get("rise", 0.36), o.get("deep", 0.14), 4
         m.box((c - pier, -self.thick, z0), (c + pier, 0.0, z1), mat, "z- z+")
         for a, e in ((c - w, c - pier), (c + pier, c + w)):
             mid, half = (a + e) / 2, (e - a) / 2; pts = [(mid - half * math.cos(math.pi * j / n), z1 - rise + rise * math.sin(math.pi * j / n)) for j in range(n + 1)]
@@ -49,11 +49,11 @@ WX0, WX1, EX0, EX1, YP, YM, BY1, BY0 = -19.99, -7.55, 7.46, 20.0, 32.4, -32.31, 
 WP0, WP1, EP0, EP1, YWP, YWM, YEP, YEM = -16.57, -10.92, 11.04, 16.42, 34.07, -34.18, 34.19, -34.23  # the bays at the ends of the corridors
 CW, CE = -13.77, 13.73
 west = Wing("w", lab.Frame(CW, 31.5, -math.pi / 2), 18, (5.88, 5.88), {
-    0: ("xPPxxx......BBxxxx", "SxxxPPxPPxxPPxxPPS"), 1: ("PPxxPP......PPxBBx", "SxPPxPP.....xPPxxS"), 2: ("xPPxBB......xPPxxx", "SPPxLLxxPPxxxPPxxS"),
-    3: ("xPPxxxxDPPxxBBxPPx", "SxxPPxxPPxLLxxPPxS")}, bed=3.5, ends=(True, True), fire=(19.0, 44.5))
+    0: ("xPPxxx......BBxxxx", "SxxxPPxxxxxPPxxPPS"), 1: ("PPxxxx......PPxBBx", "SxPPxxx.....xPPxxS"), 2: ("xPPxBB......xPPxxx", "SPPxLLxxPPxxxxxxxS"),
+    3: ("xPPxxxxDPPxxBBxxxx", "SxxxxxxPPxLLxxPPxS")}, bed=3.5, ends=(True, True), fire=(19.0, 44.5))
 east = Wing("e", lab.Frame(CE, -31.5, math.pi / 2), 18, (5.93, 5.93), {
-    0: ("Sxxxxx......xxxxPP", "xPPxWWWWxPPxxBBxxx"), 1: ("SxPPxx......xPPxxx", "PPxxBBxxDxPPxxxPPx"), 2: ("SxxPPx......PPxxPP", "xxPPxLLxxBBxPPxPPx"),
-    3: ("SPPxxx...DxxPPxPPx", "xBBxPPxxPPxxPPxxxx")}, bed=3.5, ends=(True, True), fire=(19.0,))
+    0: ("Sxxxxx......xxxxPP", "xPPxWWWWxPPxxBBxxx"), 1: ("SxPPxx......xPPxxx", "PPxxBBxxDxPPxxxxxx"), 2: ("SxxPPx......PPxxxx", "xxPPxLLxxBBxPPxxxx"),
+    3: ("SPPxxx...DxxPPxxxx", "xBBxPPxxPPxxxxxxxx")}, bed=3.5, ends=(True, True), fire=(19.0,))
 ROOFSTAIR = (); ROOMNOTE = {}; west.hundred, east.hundred = 0, 50
 plan_units(west); plan_units(east)
 MAIN = lab.Frame(9.6, -4.6, math.pi)  # the stair in the east wing beside the lobby; it also climbs to the roof

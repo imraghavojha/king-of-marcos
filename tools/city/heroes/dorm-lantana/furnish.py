@@ -156,9 +156,13 @@ def bedroom(S, uc, D, deep, k, state, seed, built=True, wide=3.34):
     flip = 1 if q.random() < 0.5 else -1
     for i, o in enumerate((flip, -flip)): beds.append(bed(S, uc + o * bu, bv, k, math.pi / 2 if q.random() < 0.7 else -math.pi / 2, fr, kinds[i], seed + i))
     if not built:
-        for i, o in enumerate((flip, -flip)): desk(S, uc + o * (wide / 2 - 0.33), D - 2.75, k, -o * math.pi / 2, state if i == 0 else "bare", seed + i) if deep > 3.3 else None
+        far_ = 1 if seed % 2 else -1  # the side away from the neighbour; short rooms keep the way to the neighbour's door free
+        if deep < 3.8: desk(S, uc + far_ * (wide / 2 - 0.4), D - 2.76, k, -far_ * math.pi / 2, state, seed); desk(S, uc, D - 0.36, k, 0, "bare", seed + 1)
+        else: [desk(S, uc + o * (wide / 2 - 0.33), D - 2.75, k, -o * math.pi / 2, state if i == 0 else "bare", seed + i) for i, o in enumerate((flip, -flip))]
     ch = D - 0.82 if built else D - 2.75; cu = (0.42, -0.42) if built else (0.62, -0.62)
-    if state != "army":
+    if not built and deep < 3.8:
+        if state != "army": oak_chair(S, uc + far_ * 0.66, D - 2.72, k, -far_ * math.pi / 2 + q.uniform(-0.3, 0.3), fr if fr != BLACKF else LAMI, check=False)
+    elif state != "army":
         for a in cu[:1 if state == "packed" or state == "bare" and seed % 5 < 3 else 2]: oak_chair(S, uc + a, ch, k, (math.pi + q.uniform(-0.2, 0.2)) if built else (math.copysign(math.pi / 2, -a) + q.uniform(-0.3, 0.3)), fr if fr != BLACKF else LAMI, check=not built)
     wl, wr = uc - wide / 2, uc + wide / 2
     if state == "bare":
