@@ -1,8 +1,13 @@
 diff --git a/content/missions/14-office-hours/bench.ts b/content/missions/14-office-hours/bench.ts
-index d4ccb5b..8ea2e13 100644
+index d4ccb5b..71b0182 100644
 --- a/content/missions/14-office-hours/bench.ts
 +++ b/content/missions/14-office-hours/bench.ts
-@@ -29,10 +29,10 @@ export const words = {
+@@ -25,14 +25,14 @@ export const PROOF: Vec3 = [-648.3, -4.05, 223.9], LAY: Vec3 = [-650.75, -4.05,
+ export const stands: Vec3[] = [[-651.85, FLOOR, 224.42], [-651.2, FLOOR, 224.42], [-652.5, FLOOR, 224.42], [-650.55, FLOOR, 224.42]];
+ 
+ export const words = {
+-  rule: say('master', 'Down! Put it down, all of you! That shelf is powder.'),
++  rule: { ...say('master', 'Down! Put it down, all of you! That shelf is powder.'), must: true },
    door: say('master', 'That was my door.'),
    here: say('master', 'Come here. Slowly. Hands on my table.'),
    table: say('master', 'Hands. On the table.'),

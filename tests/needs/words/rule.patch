@@ -92,10 +92,10 @@ index aaaa19f..2a8b100 100644
          const position = mirror ? mirror.show(dt, stepper.alpha, net, ctx.previous, ctx.snapshot, ctx.alpha) : predictor.show(dt, stepper.alpha);
 diff --git a/src/client/core/turns.ts b/src/client/core/turns.ts
 new file mode 100644
-index 0000000..51bf3e7
+index 0000000..44e72a2
 --- /dev/null
 +++ b/src/client/core/turns.ts
-@@ -0,0 +1,69 @@
+@@ -0,0 +1,73 @@
 +import type { SimEvent } from '../../shared/types.ts';
 +import { PICTURES } from '../audio/picture.ts';
 +
@@ -105,7 +105,7 @@ index 0000000..51bf3e7
 +// - Whoever shouts does not wait for the end of it, unless somebody else shouts already. The other one gets a second, so that nothing only flashes up.
 +// - A line has a moment. If its turn does not come in three seconds, or the act or the step it belongs to is over by then, it is not said at all.
 +// - Nobody says the same thing twice within twenty seconds, and each time after that he waits twice as long. A hint comes every 45 seconds, and after the third it is nagging.
-+// - When the picture of a mission is there (`finish` in audio/picture.ts), nobody speaks for four seconds.
++// - When the picture of a mission is there (`finish` in audio/picture.ts), nobody speaks for four seconds. What somebody has to say about it comes after that, and is not lost.
 +// - `must: true` in an action: somebody cannot go on without this sentence, a question he has to answer or where he has to be. It is next, it waits up to ten seconds, and it is said over the picture as well.
 +
 +type Line = Extract<SimEvent, { type: 'line' }>;
@@ -133,15 +133,19 @@ index 0000000..51bf3e7
 +    for (const e of events) {
 +      if (e.type !== 'line') {
 +        if (e.type === 'mission' && e.phase === 'restore') this.reset();
-+        else if (e.type === 'mission' && (picture?.finish ?? picture?.first)?.test(e.phase)) { this.quiet = now + PICTURE; this.waiting = this.waiting.filter((w) => w.line.must); }
-+        else if (e.type === 'mission' && (acts.has(e.phase) || e.phase.startsWith('big/'))) this.waiting = this.waiting.filter((w) => w.line.must || now - w.from < 0.5);
++        else if (e.type === 'mission' && (picture?.finish ?? picture?.first)?.test(e.phase)) {
++          this.quiet = now + PICTURE;
++          this.waiting = this.waiting.filter((w) => w.line.must || now - w.from < 0.5);
++          for (const w of this.waiting) w.until = Math.max(w.until, this.quiet + MOMENT);
++        }
++        else if (e.type === 'mission' && (acts.has(e.phase) || e.phase.startsWith('big/'))) this.waiting = this.waiting.filter((w) => w.line.must || now - w.from < 0.5 || now < this.quiet);
 +        out.push(e);
 +        continue;
 +      }
 +      const last = this.last.get(e.id);
 +      if ((last && now - last.at < (e.must ? AGAIN : last.pause)) || this.waiting.some((w) => w.line.id === e.id)) continue;
 +      // Given in one breath with the line before it: the mission means them as talk, and an answer may come later than a remark.
-+      this.waiting.push({ line: e, from: now, until: now + (e.must ? MUST : shouted(e.id) ? SHOUT : before ? ANSWER : MOMENT) });
++      this.waiting.push({ line: e, from: now, until: Math.max(now + (e.must ? MUST : shouted(e.id) ? SHOUT : before ? ANSWER : MOMENT), now < this.quiet ? this.quiet + MOMENT : 0) });
 +      before = true;
 +    }
 +    this.waiting = this.waiting.filter((w) => w.until >= now);
@@ -208,10 +212,10 @@ index 7444daf..ef03254 100644
        explode(g, g.point(action.blast), action.radius, action.kind ?? 'boulder', action.damage);
 diff --git a/tests/client/turns.test.ts b/tests/client/turns.test.ts
 new file mode 100644
-index 0000000..23dc5a5
+index 0000000..c1edf94
 --- /dev/null
 +++ b/tests/client/turns.test.ts
-@@ -0,0 +1,48 @@
+@@ -0,0 +1,49 @@
 +import assert from 'node:assert/strict';
 +import { test } from 'node:test';
 +import { takes, Turns } from '../../src/client/core/turns.ts';
@@ -246,7 +250,8 @@ index 0000000..23dc5a5
 +  assert.ok(Math.abs(said[1][0] - 2) < 0.04); assert.ok(said[2][0] >= said[1][0] + takes(said[1][1]));
 +});
 +test('the picture has four seconds in which nobody speaks, unless he must', () => {
-+  assert.deepEqual(hear([[1, tells('board/hits')], [1.1, says('Oh my God.')], [3, says('Look at that.')]]).map(([at, t]) => [Math.round(at), t]), [[5, 'Look at that.']]);
++  assert.deepEqual(hear([[0.8, says('Is it moving?')], [1, says('My ears.')], [1, tells('board/hits')], [1.2, tells('clock')]]).map(([at, t]) => [Math.round(at), t]), [[1, 'Is it moving?'], [5, 'My ears.']], 'what is said about it comes after it, in the next act as well');
++  assert.deepEqual(hear([[1, tells('board/hits')], [3, says('Look at that.')]]).map(([at, t]) => [Math.round(at), t]), [[5, 'Look at that.']]);
 +  assert.ok(hear([[1, tells('board/hits')], [1.1, says('Who is still up there?', true)]])[0][0] < 1.2);
 +});
 +test('what he has to know comes first and is not lost', () => {

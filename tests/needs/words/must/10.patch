@@ -1,7 +1,16 @@
 diff --git a/content/missions/10-epiphany/lines.ts b/content/missions/10-epiphany/lines.ts
-index ee2b1e0..de9f97f 100644
+index ee2b1e0..445ef5a 100644
 --- a/content/missions/10-epiphany/lines.ts
 +++ b/content/missions/10-epiphany/lines.ts
+@@ -79,7 +79,7 @@ export const lines = {
+   under: say('sergeant', 'What have you got under there?'),
+   idleMarket: say('mohit', 'Stand next to somebody. Look cold.'),
+   // Where from
+-  choose: say('aadin', 'The rope, from a roof. Or behind the chair. Or third row.'),
++  choose: { ...say('aadin', 'The rope, from a roof. Or behind the chair. Or third row.'), must: true },
+   early: say('guard', 'You’re early. It’s an hour yet.'),
+   idlePlace: say('raghav', 'Pick one. Roof, back, front. I’m freezing.'),
+   // Roofs
 @@ -150,8 +150,8 @@ export const lines = {
    stray: say('dhruv', 'Wrong way. She’s back there.'),
    shouts: say('okafor', 'South side! They ran out the south side!'),

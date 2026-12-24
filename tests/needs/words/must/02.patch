@@ -1,7 +1,16 @@
 diff --git a/content/missions/02-toll-road/lines.ts b/content/missions/02-toll-road/lines.ts
-index fb8d110..30a0769 100644
+index fb8d110..407b790 100644
 --- a/content/missions/02-toll-road/lines.ts
 +++ b/content/missions/02-toll-road/lines.ts
+@@ -54,7 +54,7 @@ export const lines = {
+   chain: say('player', 'That chain’s still on it. Get the truck over here.'),
+   hooked: say('player', 'It’s on. Go. Go!'),
+   waltDrives: say('walt', 'I got the wheel! Just keep them off me!'),
+-  falls: say('walt', 'Timber!'),
++  falls: { ...say('walt', 'Timber!'), must: true },
+   idleGate: say('walt', 'That crank turns from their side, too.'),
+   // Bring them in
+   follow: say('rosa', 'Stay in front of us. Please stay in front of us.'),
 @@ -62,7 +62,7 @@ export const lines = {
    lost: say('rosa', 'Leave the car. Run, run!'),
    // The deck

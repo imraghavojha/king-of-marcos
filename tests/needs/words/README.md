@@ -4,12 +4,12 @@ Made with `tools/lab/words.ts`. The table of all sixteen missions, the thirty wo
 
 ## 1. The rule (`rule.patch`, for the owner of the engine)
 
-`src/client/core/turns.ts`, new, 70 lines. Every line goes through it before the screen, the voices and the faces get it.
+`src/client/core/turns.ts`, new, 73 lines. Every line goes through it before the screen, the voices and the faces get it.
 
 - One at a time. Nobody begins before the sentence before him is over and can have been read.
 - Whoever shouts (his sentence ends with “!”) does not wait. The other one gets a second first. Nobody shouts into a shout.
 - A line has a moment: 3 s, a shout 2 s, and 6 s if it was given in the same breath as the line before it. Then it is dropped. So it is when another act or another step of the big moment has begun.
-- When the picture of a mission is there (`finish` in `src/client/audio/picture.ts`), nobody speaks for 4 s.
+- When the picture of a mission is there (`finish` in `src/client/audio/picture.ts`), nobody speaks for 4 s. What somebody has to say about the picture comes after that and is not lost.
 - Nobody says the same words twice within 20 s, and then not within 40, 80 and so on. Today a hint comes every 45 s for as long as somebody is stuck, up to 19 times in one game.
 - `must: true` in an action: he cannot go on without it. It is next, waits up to 10 s, and is said over the picture as well.
 
@@ -22,24 +22,24 @@ The simulation is unchanged: it gives the same lines in the same ticks, so the t
 | Mission | Cannot be read | Heard over 1 s late | Longest talk | Sentences a game |
 |---|---|---|---|---|
 | 01 quiet-hours | 8 % → 1 % | 4 % → 0 % | 10 s → 9 s | 37 → 35 |
-| **02 toll-road** | 17 % → 5 % | 8 % → 0 % | 16 s → 12 s | 51 → 49 |
+| **02 toll-road** | 17 % → 6 % | 8 % → 0 % | 16 s → 12 s | 51 → 50 |
 | **03 dine-in** | 31 % → 9 % | 23 % → 0 % | 55 s → 30 s | 101 → 95 |
 | 04 new-year | 19 % → 4 % | 16 % → 0 % | 13 s → 11 s | 32 → 31 |
 | 05 still-water | 20 % → 3 % | 8 % → 0 % | 14 s → 8 s | 42 → 41 |
 | 06 home-court | 18 % → 0 % | 10 % → 0 % | 13 s → 12 s | 51 → 50 |
 | 07 high-water | 6 % → 0 % | 2 % → 0 % | 6 s → 7 s | 48 → 47 |
-| **08 command-performance** | 22 % → 4 % | 18 % → 0 % | 18 s → 11 s | 63 → 58 |
+| **08 command-performance** | 22 % → 4 % | 18 % → 0 % | 18 s → 11 s | 63 → 59 |
 | 09 top-down | 29 % → 3 % | 18 % → 0 % | 25 s → 12 s | 59 → 55 |
-| 10 epiphany | 32 % → 2 % | 27 % → 0 % | 57 s → 24 s | 111 → 100 |
-| 11 last-mile | 12 % → 3 % | 5 % → 0 % | 5 s → 5 s | 40 → 35 |
-| 12 quiet-floor | 13 % → 11 % | 3 % → 0 % | 7 s → 6 s | 30 → 26 |
+| 10 epiphany | 32 % → 2 % | 27 % → 0 % | 57 s → 24 s | 111 → 101 |
+| 11 last-mile | 12 % → 4 % | 5 % → 0 % | 5 s → 5 s | 40 → 36 |
+| 12 quiet-floor | 13 % → 11 % | 3 % → 0 % | 7 s → 6 s | 30 → 27 |
 | 13 bus-loop | 12 % → 3 % | 8 % → 0 % | 12 s → 13 s | 35 → 33 |
-| **14 office-hours** | 20 % → 4 % | 23 % → 0 % | 27 s → 15 s | 35 → 30 |
+| **14 office-hours** | 20 % → 4 % | 23 % → 0 % | 27 s → 15 s | 35 → 31 |
 | 15 open-gym | 12 % → 0 % | 12 % → 0 % | 16 s → 12 s | 33 → 31 |
 | 16 first-day | 7 % → 0 % | 4 % → 0 % | 9 s → 10 s | 36 → 35 |
 | **All** | 20 % → 4 % | 14 % → 0 % | 57 s → 30 s | 50 → 47 |
 
-It keeps back 194 of 4808 sentences for good, and 124 repetitions. The first are listed at the end of TABLE.md. Lines that are given in one tick are still the author's: the rule puts them in a row, it does not make them shorter.
+It keeps back 158 of 4808 sentences for good, and 125 repetitions. The first are listed at the end of TABLE.md. Lines that are given in one tick are still the author's: the rule puts them in a row, it does not make them shorter.
 
 **Not cured by it:**
 - What is still cut short is nearly always a sentence that somebody shouts into.
