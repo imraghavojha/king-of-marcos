@@ -331,8 +331,8 @@ export class Body {
 
   private earth: Ground | null = null;
   /** Legs become bodies, with the speed they had in the picture. */
-  fall() {
-    if (this.state !== 'up') return; this.down = 0; this.say(`falls after ${this.steps.count} steps`); this.show(null); this.state = 'down'; this.legs = true;
+  fall(lies?: Pose) {
+    if (this.state !== 'up') return; this.down = 0; this.say(`falls after ${this.steps.count} steps`); this.show(null); if (lies) { this.out.p.set(lies.p); this.out.q.set(lies.q); } this.state = 'down'; this.legs = true; // legs that lie or kneel are where they were drawn, not under him
     const v = this.parts[0].linvel(), before = this.first; before.p.set(this.out.p); before.q.set(this.out.q); for (let i = UPPER; i < PARTS; i++) { this.place(i, this.out, before, 0); T.x = v.x * 0.75; T.y = Math.min(0, v.y); T.z = v.z * 0.75; this.parts[i].setLinvel(T, true); }
     // Knees and toes that are a little inside of the ground come out of it now, all of him together: the engine would throw him up.
     this.read(PARTS); let deep = 0; for (const i of [P.calfL, P.calfR, P.footL, P.footR]) deep = Math.max(deep, (i === P.calfL || i === P.calfR ? 0.07 : 0.05) * this.size - (this.p[i * 3 + 1] - (this.earth?.floor(this.p[i * 3], this.p[i * 3 + 2], this.p[i * 3 + 1] + 0.3) ?? -1e9))); if (deep > 0) for (const b of this.parts) { b.translation(T); T.y += Math.min(deep, 0.12); b.setTranslation(T, true); }
@@ -343,7 +343,7 @@ export class Body {
   /** For whoever looks for the reason why he does not calm down. */
   why() { const s = this.steps; return `${this.state} quiet ${this.quiet.toFixed(2)} off ${this.off.toFixed(3)} alarm ${s.alarm.toFixed(2)} speed ${Math.hypot(this.cv[0] - this.tv[0], this.cv[2] - this.tv[2]).toFixed(2)} home ${s.home} feet ${s.feet.map((f) => `${(f.sx - f.hx).toFixed(2)},${(f.sz - f.hz).toFixed(2)}${f.at < 1 ? '^' : ''}`).join(' ')} wound ${this.woundFor.toFixed(1)} fold ${this.fold.toFixed(2)} breath ${this.breath.toFixed(2)} weight ${this.weight.toFixed(2)} gait ${this.gait}`; }
   /** Straight down without a word, for somebody who is lying when he comes into view. */
-  collapse(pose: Pose) { this.begin(pose); this.fall(); }
+  collapse(pose: Pose) { this.begin(pose); this.fall(pose); }
 
   /** Falling, rolling, lying: he looks after his head and his hands, and then he moves less and less. */
   private lie(h: number, pose: Pose, truth: Truth, ground: Ground) {
@@ -352,6 +352,9 @@ export class Body {
     let touch = 0; for (let i = 0; i < UPPER; i++) if (p[i * 3 + 1] - ground.floor(p[i * 3], p[i * 3 + 2], p[i * 3 + 1] + 0.1) < 0.24) touch++; this.air = touch ? 0 : this.air + h; if (touch > 1) { if (!this.landed) this.say('lands'); this.landed += h; }
     // The dead do not stay sitting on their heels: whoever has come to rest with his hips up goes over to the side he already leans to.
     if (truth.dead && this.landed > 0.35 && p[1] - floor > 0.24 * this.size) { const o = P.thighL * 3, n = P.thighR * 3; let x = p[n] - p[o], z = p[n + 2] - p[o + 2]; const l = Math.hypot(x, z) || 1, s = (com[0] - p[0]) * x + (com[2] - p[2]) * z + (this.bent + 0.01) * 0.03 >= 0 ? 1 : -1; x *= s / l; z *= s / l; const k = this.mass * 2.6 * smooth(0.35, 0.8, this.landed); T.x = x * k; T.y = 0; T.z = z * k; this.force(P.chest, T, h); T.x *= 0.6; T.z *= 0.6; this.force(P.pelvis, T, h); }
+    // Nor do they sit bent over their own legs: a trunk that is still up goes over to the side it leans to.
+    const sits = Math.max(this.landed, this.down - 0.6); // only his hips touch the ground, and that alone does not count as landed
+    if (truth.dead && sits > 0.3) { const c = P.chest * 3, up = p[c + 1] - p[1]; if (up > 0.12 * this.size) { const o = P.thighL * 3, n = P.thighR * 3, x = p[n] - p[o], z = p[n + 2] - p[o + 2], l = Math.hypot(x, z) || 1, s = (p[c] - p[0]) * x + (p[c + 2] - p[2]) * z + (this.bent + 0.01) * 0.03 >= 0 ? 1 : -1, k = s / l * this.mass * 2.6 * smooth(0.3, 0.7, sits) * smooth(0.12, 0.22, up / this.size); T.x = x * k; T.y = 0; T.z = z * k; this.press(T, h); } }
     // The game knows where he comes to rest. He is drawn there by a hand as light as the rest of the fall allows.
     const dx = this.tcom[0] - com[0], dz = this.tcom[2] - com[2], d = this.off = Math.hypot(dx, dz);
     if (!truth.dead && d > 0.15) { const k = this.moved() * clamp((d - 0.15) * 9, 0, 6); T.x = dx / d * k - cv[0] * 25; T.y = 0; T.z = dz / d * k - cv[2] * 25; this.force(P.pelvis, T, h * 0.5); T.x *= 1; this.force(P.chest, T, h * 0.5); }

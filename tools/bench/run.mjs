@@ -122,4 +122,5 @@ for (const tier of (args.tiers ?? 'low,high').split(',')) {
   } finally { await session.close(); }
 }
 if (args.out) await writeFile(join(args.out, 'report.json'), JSON.stringify(report, null, 2));
-process.exit(failed ? 1 : 0);
+// On this system a pipe loses what has not been read yet when the program ends.
+process.stdout.write('', () => process.exit(failed ? 1 : 0));

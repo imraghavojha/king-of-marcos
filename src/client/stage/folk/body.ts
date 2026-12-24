@@ -52,7 +52,7 @@ export class Body {
   /** Three rows of four per bone, in the body's own frame and at its own height. */
   readonly matrix: Flat = new Float32Array(BONES * 12);
   readonly face = new Float32Array(FACES);
-  private readonly motion: Motion;
+  readonly motion: Motion;
   private readonly offset: Flat = new Float32Array(BONES * 3);
   private readonly scale: Flat = new Float32Array(BONES).fill(1);
   readonly tall: number;
@@ -121,6 +121,11 @@ export class Body {
       qblend(out, j * 4, t0, 0, t1, 0, t);
     }
     if (root) for (let c = 0; c < 3; c++) root[c] = (frames[a + 112 + c] * (1 - t) + frames[b + 112 + c] * t) / 8192;
+  }
+
+  /** How large a bone is against the shared body. */
+  size(bone: number) {
+    return this.scale[bone];
   }
 
   /** Somebody or something near made a noise, 0 to 1. */
