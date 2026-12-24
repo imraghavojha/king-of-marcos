@@ -322,7 +322,7 @@ function crownless({ g }: Tower) {
 async function leaned(t: Tower) {
   crownless(t);
   t.g.s.players.forEach((p, i) => t.put(p, spot(8, 3 + i, 3)));
-  for (let k = 0; k < 30 * 50 && t.g.s.counters['lean/rest'] === undefined; k++) t.step();
+  for (let k = 0; k < 30 * 70 && t.g.s.counters['lean/rest'] === undefined; k++) t.step();
   assert.ok(t.g.s.counters['lean/rest'] !== undefined, 'it is over');
 }
 

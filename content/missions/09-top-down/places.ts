@@ -103,7 +103,7 @@ export const areas = {
   nineWest: mark([134, levels[8], 67.5], 3),
   /** The part of the eighth floor that goes, and the part that stays. */
   leans: part(8, -16.2, 0.8, -2.2, 11.4), stays: part(8, -0.6, 0.8, 10, 11.4),
-  edge: mark(spot(8, 0.4, 4.4)),
+  edge: mark(spot(8, 3, 4.6)),
   eightA: mark(coreA(8)), eightB: mark(coreB(8)),
   racks: part(7, -16, -15, 10, 0),
   sixWindow: mark([134, levels[5], 67.5], 3),
@@ -196,7 +196,7 @@ export const ladders = [{ id: 'up11', level: 11, x: 8.6, y: 4.2 }, { id: 'up10',
  * along the wall of those stairs. In tower metres; `at` is what it turns around, on the floor of seven.
  */
 /** Seconds of the piece `half` after which it goes at the latest. It has not moved since 20. */
-export const HANGS = 34;
+export const HANGS = 46;
 export const HALF = { from: -16.7, crack: -1.1, low: -15.5, high: 11.9, x: -8.9, y: -1.8 };
 /** Far below the ground, where it waits until the real panels are taken away. */
 const HIDDEN = 70;
@@ -223,6 +223,23 @@ const storeyOf = (h: number): Block[] => {
 const stands = (model: string, half: Vec3, grip: number) => (x: number, y: number, yaw = 0): Loose => ({ model, at: [x - HALF.x, levels[7] - levels[6] - 0.01, HALF.y - y], half, yaw, grip });
 const desk = stands('desk', [0.8, 0.38, 0.38], 0.24), chair = stands('chair', [0.25, 0.5, 0.25], 0.14), cabinet = stands('cabinet', [0.24, 0.66, 0.31], 0.3), copier = stands('copier', [0.42, 0.5, 0.35], 0.2), sofa = stands('sofa', [0.95, 0.42, 0.42], 0.27);
 const heap = (x: number, z: number, half: Vec3, pitch: number, up: number, yaw = 0) => ({ at: [x, up, z] as Vec3, half, pitch, yaw, surface: 'concrete' as const });
+/** How it goes over. */
+const TIPS: NonNullable<CourseDef['pieces']>[number]['keys'] = [
+  { t: 0.04, move: [0, HIDDEN, 0], ease: 'linear' },
+  ...([
+    // Three seconds in which it only groans, and the wall across the floor has split.
+    [0.8, 0.014, 0, 'fall'], [3.6, 0.022, 0, 'linear'],
+    [4.4, 0.13, 0.015, 'fall'], [6.9, 0.16, 0.01, 'linear'],
+    // The desks go here.
+    [7.9, 0.3, -0.02, 'fall'], [10.2, 0.33, -0.01, 'linear'],
+    // And here everybody does.
+    [11.1, 0.44, 0.01, 'fall'], [15.2, 0.45, 0, 'linear'], [15.8, 0.47, 0.01, 'fall'], [20, 0.485, 0, 'linear'],
+  ] as const).map(([t, roll, pitch, ease]) => ({ t, turn: [0, pitch, roll] as Vec3, move: [0, HIDDEN, 0] as Vec3, ease })),
+  // Then it hangs, quite still, until they look. lean.ts cuts this short.
+  { t: HANGS, turn: [0, 0, 0.485], move: [0, HIDDEN, 0], ease: 'linear' },
+  { t: HANGS + 1.5, turn: [0, 0.03, 0.95], move: [out.hill[0] * -8, HIDDEN - 3, out.hill[1] * -8], ease: 'fall' },
+  { t: HANGS + 3.6, turn: [0.05, 0.05, 1.45], move: [out.hill[0] * -22, HIDDEN - 27, out.hill[1] * -22], ease: 'linear' },
+];
 export const course: CourseDef = {
   pieces: [
     // Four storeys of it. Steps that each go twice as far as the last, and between them it never quite stands still. The pond side
@@ -240,29 +257,21 @@ export const course: CourseDef = {
         desk(-11.4, 7.4, 1.4), chair(-10.2, 7.6, 3), desk(-7.6, 9.2), chair(-7.4, 8, 0.3), desk(-4, 9.6, 1.7), chair(-5.2, 9.4, 1.6), copier(-3.2, 6.8, 0.2), cabinet(-4.4, 1.2), cabinet(-3.9, 1.2), sofa(-8.6, 6, 0.1),
         desk(-12, -10, 0.1), desk(-6, -10.6, 1.3), chair(-7.4, -10.2, 2), cabinet(-4, -9.2), copier(-10.4, -13.4, 1),
       ],
-      keys: [
-        { t: 0.04, move: [0, HIDDEN, 0], ease: 'linear' },
-        ...([
-          // Three seconds in which it only groans, and the wall across the floor has split.
-          [0.8, 0.014, 0, 'fall'], [3.6, 0.022, 0, 'linear'],
-          [4.4, 0.13, 0.015, 'fall'], [6.9, 0.16, 0.01, 'linear'],
-          // The desks go here.
-          [7.9, 0.3, -0.02, 'fall'], [10.2, 0.33, -0.01, 'linear'],
-          // And here everybody does.
-          [11.1, 0.44, 0.01, 'fall'], [15.2, 0.45, 0, 'linear'], [15.8, 0.47, 0.01, 'fall'], [20, 0.485, 0, 'linear'],
-        ] as const).map(([t, roll, pitch, ease]) => ({ t, turn: [0, pitch, roll] as Vec3, move: [0, HIDDEN, 0] as Vec3, ease })),
-        // Then it hangs, quite still, until they look. lean.ts cuts this short.
-        { t: HANGS, turn: [0, 0, 0.485], move: [0, HIDDEN, 0], ease: 'linear' },
-        { t: HANGS + 1.5, turn: [0, 0.03, 0.95], move: [out.hill[0] * -8, HIDDEN - 3, out.hill[1] * -8], ease: 'fall' },
-        { t: HANGS + 3.6, turn: [0.05, 0.05, 1.45], move: [out.hill[0] * -22, HIDDEN - 27, out.hill[1] * -22], ease: 'linear' },
-      ],
+      keys: TIPS,
       cues: [
         { t: 0.1, what: 'crack', at: [7.8, 5, -6], energy: 0.5 }, { t: 1.4, what: 'creak', at: [2, 7, -5], energy: 0.5 }, { t: 2.7, what: 'crack', at: [7.8, 3.7, -8], energy: 0.35 },
         { t: 3.6, what: 'creak', at: [0, 7, -5], energy: 0.6 }, { t: 4.4, what: 'hit', at: [-7, 0, -4], energy: 0.7 }, { t: 5.8, what: 'creak', at: [3, 7, -4], energy: 0.6 },
         { t: 6.9, what: 'crack', at: [7.8, 3.7, -5], energy: 0.6 }, { t: 7.9, what: 'hit', at: [-7, 0, -4], energy: 0.9 }, { t: 9.2, what: 'crack', at: [0, 7, -7], energy: 0.5 },
         { t: 10.2, what: 'creak', at: [0, 7, -5], energy: 0.8 }, { t: 11.1, what: 'hit', at: [-7.8, 0, 0], energy: 1 }, { t: 13, what: 'creak', at: [4, 7, -5], energy: 0.8 },
-        { t: 15.8, what: 'hit', at: [-7, 0, 3], energy: 0.7 }, { t: 17.6, what: 'creak', at: [0, 7, -5], energy: 1 }, { t: 24, what: 'creak', at: [0, 7, -5], energy: 0.7 }, { t: 28.5, what: 'crack', at: [4, 7, -5], energy: 0.6 }, { t: HANGS - 0.3, what: 'crack', at: [7, 5, -6], energy: 1 }, { t: HANGS, what: 'hit', at: [0, 0, 0], energy: 1 }, { t: HANGS + 1.5, what: 'hit', at: [0, 6, 0], energy: 1 }, { t: HANGS + 3.6, what: 'break', at: [0, 6, 0], energy: 1 },
+        { t: 15.8, what: 'hit', at: [-7, 0, 3], energy: 0.7 }, { t: 17.6, what: 'creak', at: [0, 7, -5], energy: 1 }, { t: 24, what: 'creak', at: [0, 7, -5], energy: 0.7 }, { t: 28.5, what: 'crack', at: [4, 7, -5], energy: 0.6 }, { t: 33.5, what: 'creak', at: [0, 7, -5], energy: 0.9 }, { t: 39, what: 'crack', at: [5, 5, -6], energy: 0.7 }, { t: HANGS - 0.3, what: 'crack', at: [7, 5, -6], energy: 1 }, { t: HANGS, what: 'hit', at: [0, 0, 0], energy: 1 }, { t: HANGS + 1.5, what: 'hit', at: [0, 6, 0], energy: 1 }, { t: HANGS + 3.6, what: 'break', at: [0, 6, 0], energy: 1 },
       ],
+    },
+    // What is left of a wall hangs from the ceiling at the torn edge of eight, beside the way out. It goes over with the half and down with it, both sides
+    // see it, and so it is what the view of everybody leans to.
+    {
+      id: 'stub', at: spot(7, HALF.x, HALF.y, -HIDDEN), yaw: TURN, keys: TIPS,
+      blocks: [block(-1.8, 6.8, -1.55, 8.4, levels[7] - levels[6] + 0.9, levels[8] - levels[6] - 0.27, 'wall', { torn: ['z1'] })],
+      cues: [{ t: HANGS + 3.6, what: 'break', at: [0, 6, 0], energy: 0.2 }],
     },
     // The ground floor under the bridge ends in the hillside. This is how the Guild carries its timber in, and the short way out to the van.
     { id: 'ramp', at: spot(1, RAMP.x, RAMP.y, 0.97), yaw: TO.hill, blocks: [{ at: [0, -0.1, 0], half: [1.2, 0.1, 3.05], pitch: 0.33, surface: 'wood', look: 'wood' }], keys: [] },

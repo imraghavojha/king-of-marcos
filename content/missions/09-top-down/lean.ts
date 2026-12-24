@@ -1,6 +1,6 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
-import { toLocal } from '../../../src/shared/course.ts';
+import { toLocal, toWorld } from '../../../src/shared/course.ts';
 import { newMotion } from '../../../src/shared/movement.ts';
 import { wound } from '../../../src/sim/combat.ts';
 import { pose } from '../../../src/sim/roles.ts';
@@ -18,8 +18,8 @@ import { drop, fell, hurl, living, standing, warned } from './tower.ts';
 type C = MissionContext;
 /** Seconds of the piece. The jolts have to match the keys of `half` in places.ts. */
 const AT = { split: 0.8, second: 4.4, desks: 7.9, last: 11.1, haul: 19.2, still: 20, goes: HANGS, down: HANGS + 3.7 };
-/** The torn edge of its eighth floor, in its own metres. The way out, and in the end what everybody watches go down. */
-const BROW: Vec3 = [8, 5, -6];
+/** The strip of wall on the torn edge, in the metres of the half. The way out is beside it, and in the end it goes down. */
+const EDGE = { on: 'stub', at: [7.2, 5.8, -9.4] as Vec3 };
 export const LIPS = ['lip', 'lipGuard', 'lipBack', 'lipBackGuard'];
 /** The stone is this long in the air, and the piece needs 0.4 s to begin. */
 const FLIGHT = 1.6;
@@ -43,14 +43,19 @@ function inHalf(c: C, p: PlayerState) {
   if (p.stunt && p.stunt.kind !== 'skid') return false;
   return (Math.abs(x) < 8 && Math.abs(z) < 14 && y > -0.6 && y < 15) || (floorOf(p) >= 6 && inTower(p.position[0], p.position[2])[0] < HALF.crack - 0.2);
 }
-/** All who are still up here face it. Four never look the same way for long, so after a while half of them will do. */
+/**
+ * All who are still up here face it, and have for half of the time. Whoever has looked elsewhere gets it hanging there for longer.
+ * Four never look the same way for long, so after a while half of them will do.
+ */
 function watched(c: C, t: number) {
-  const [x, , z] = spot(8, HALF.x, HALF.y), up = standing(c).filter((p) => floorOf(p) >= 8);
+  const { course } = host(c).world, [x, , z] = toWorld(course!.pose(course!.piece(EDGE.on)), EDGE.at), up = standing(c).filter((p) => floorOf(p) >= 7), n = c.counters;
   const facing = up.filter((p) => {
-    const off = Math.atan2(p.position[0] - x, p.position[2] - z) - p.yaw;
-    return Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < 0.6;
+    const off = Math.atan2(p.position[0] - x, p.position[2] - z) - p.yaw, key = 'lean/faced/' + p.id;
+    if (Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) > 0.5) return false;
+    n[key] = (n[key] ?? 0) + 1;
+    return n[key] > 15 * t;
   });
-  return facing.length >= up.length * (t > AT.still + 6 ? 0.5 : 1);
+  return facing.length >= up.length * (up.length > 1 && t > AT.still + 8 ? 0.5 : 1);
 }
 /** Sets somebody among the others, as if a friend had him by the collar. */
 function haul(c: C, p: PlayerState, at: Vec3) {
@@ -83,7 +88,7 @@ export function lean(c: C) {
   if (settled(c)) return;
   if (!split(c)) return gather(c);
   const t = c.piece('half'), at = (key: string, seconds: number) => t >= seconds && mark(c, 'lean/' + key);
-  if (since(c, 'lean/go') > FLIGHT - 0.4 && mark(c, 'lean/start')) c.act({ piece: 'half', do: 'start' });
+  if (since(c, 'lean/go') > FLIGHT - 0.4 && mark(c, 'lean/start')) for (const piece of ['half', 'stub']) c.act({ piece, do: 'start' });
   if (at('swap', 0.04)) swap(c);
   if (at('split', AT.split)) {
     // The way out is there three seconds before anybody has to take it.
@@ -96,7 +101,7 @@ export function lean(c: C) {
   }
   if (at('second', AT.second)) {
     c.act({ signal: 'stone/hit' });
-    c.act({ gaze: { on: 'half', at: BROW, pull: 0.5, wider: 8, back: 0.5 } });
+    c.act({ gaze: { ...EDGE, pull: 0.5, wider: 8, back: 0.5 } });
     eachSoldier(c, (i, x, y, z) => { if (storey(y) === 6 && inTower(x, z)[0] < -10) wound(host(c), i, 400, [0, -6, 0], 'crush'); });
   }
   if (at('desks', AT.desks)) {
@@ -108,16 +113,16 @@ export function lean(c: C) {
   }
   if (at('last', AT.last)) c.act({ signal: 'eight/hangs' });
   // Nobody goes down with it. Whoever is still on it is pulled across.
-  if (t >= AT.haul) living(c).forEach((p, i) => { if (inHalf(c, p)) haul(c, p, spot(8, 0.6 + 0.9 * (i % 2), 2.6 + 1.3 * i, 0.1)); });
+  if (t >= AT.haul) living(c).forEach((p, i) => { if (inHalf(c, p)) haul(c, p, spot(8, 1.6 + 0.9 * (i % 2), 2.6 + 1.3 * i, 0.1)); });
   if (t > AT.second && (t >= AT.haul || !living(c).some((p) => inHalf(c, p))) && mark(c, 'lean/back')) {
-    c.act({ gaze: { on: 'half', at: BROW, pull: 0.9, wider: 9, back: 0.6 } });
+    c.act({ gaze: { ...EDGE, pull: 0.9, wider: 9, back: 0.6 } });
   }
-  // It hangs until they have faced it for a second, and nobody has to: at HANGS it goes anyway. Nothing moves in between, so the
+  // It hangs until they have faced it for a breath, and nobody has to: at HANGS it goes anyway. Nothing moves in between, so the
   // clock of the piece can jump, 0.4 s before the fall, for every machine to hear of it in time.
-  if (!watched(c, t)) c.counters['lean/turned'] = c.tick;
-  if (t >= AT.still && t < AT.goes - 1 && since(c, 'lean/turned') > 1 && mark(c, 'lean/seen')) {
+  if (t < AT.goes - 1 && !watched(c, t)) c.counters['lean/turned'] = c.tick;
+  if (t >= AT.still + 4 && t < AT.goes - 1 && since(c, 'lean/turned') > 2.5 && mark(c, 'lean/seen')) {
     const { course } = host(c).world;
-    course!.state.starts[course!.piece('half')] = c.tick - Math.round((AT.goes - 0.4) * 30);
+    for (const id of ['half', 'stub']) course!.state.starts[course!.piece(id)] = c.tick - Math.round((AT.goes - 0.4) * 30);
   }
   if (at('goes', AT.goes)) {
     c.act({ signal: 'eight/falls' });
@@ -184,7 +189,7 @@ function swap(c: C) {
   drop(c, panels(c, 8, 8, (x, y, kind) => kind === 'partition' && x > -3.5 && x < 2 && y > 0), false);
   c.act({ collapse: piles[1].id });
   c.act({ signal: 'eight/goes' });
-  c.act({ gaze: { on: 'half', at: BROW, pull: 0.35, wider: 4 } });
+  c.act({ gaze: { ...EDGE, pull: 0.35, wider: 4 } });
   eachSoldier(c, (i, x, y, z) => {
     const [a, b] = inTower(x, z), level = storey(y);
     if (level < 7 || a > HALF.crack) return;
