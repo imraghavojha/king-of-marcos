@@ -1,5 +1,5 @@
 diff --git a/src/sim/bands.ts b/src/sim/bands.ts
-index 08b5b2a..bbaf189 100644
+index 08b5b2ac..bbaf189d 100644
 --- a/src/sim/bands.ts
 +++ b/src/sim/bands.ts
 @@ -38,6 +38,8 @@ export interface Plan<S = any> {
@@ -26,7 +26,7 @@ index 08b5b2a..bbaf189 100644
  /** Where the plan wants this man. Null: he is on his own for now. */
  export function bandPlace(g: Game, i: number): Order | null {
 diff --git a/src/sim/groups/ground.ts b/src/sim/groups/ground.ts
-index bec9979..14b03ba 100644
+index bec99794..14b03bae 100644
 --- a/src/sim/groups/ground.ts
 +++ b/src/sim/groups/ground.ts
 @@ -28,8 +28,7 @@ export interface Front {
@@ -40,7 +40,7 @@ index bec9979..14b03ba 100644
  export interface Patient<S> extends Plan<S> {
    stays(c: Band, state: S): boolean;
 diff --git a/src/sim/population.ts b/src/sim/population.ts
-index ad78ddb..5b86c26 100644
+index ad78ddbf..5b86c265 100644
 --- a/src/sim/population.ts
 +++ b/src/sim/population.ts
 @@ -156,6 +156,8 @@ export function enlist(g: Game, first: number, act: number, more: Partial<Squad>
@@ -66,7 +66,7 @@ index ad78ddb..5b86c26 100644
      const turn = q.first + (((s.time / 10) | 0) % q.count),
 diff --git a/tests/sim/groups-ready.test.ts b/tests/sim/groups-ready.test.ts
 new file mode 100644
-index 0000000..8cc7e99
+index 00000000..8cc7e990
 --- /dev/null
 +++ b/tests/sim/groups-ready.test.ts
 @@ -0,0 +1,53 @@

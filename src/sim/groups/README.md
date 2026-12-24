@@ -61,7 +61,6 @@ Three existing signals are used where they fit: `horses/line/group`, `garage/pic
 | | Why |
 |---|---|
 | `ready` | A group walks on out of sight until it stands in front of the player, and only then forms: 4 to 16 m from him when the director sends it between houses. With this it gets ready round the corner, 21 to 34 m away, keeps its order and waits for him up to ten seconds. It touches one number in `ground.ts` too: without the rest of the patch waiting would only leave the middle standing there alone |
-| `men` | Who comes, in `choice.ts`: big shields for those the idea depends on. In the open most groups are otherwise shot before they have done anything (numbers in its test, `groups-shown`). But they are larger, and the director has room for a quarter fewer of them |
 | `stones` | Nothing to do with groups: a bug in mission 09, found on the way. Two lines in `cloth.ts` |
 
 ## If you write another plan

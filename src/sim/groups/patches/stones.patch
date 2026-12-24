@@ -1,17 +1,17 @@
 diff --git a/content/missions/09-top-down/cloth.ts b/content/missions/09-top-down/cloth.ts
-index bc6c928..bf379b1 100644
+index 322ec389..49a2a25d 100644
 --- a/content/missions/09-top-down/cloth.ts
 +++ b/content/missions/09-top-down/cloth.ts
-@@ -35,7 +35,7 @@ export function hang(c: C, i: number) {
-   const g = host(c), { at, side } = WINDOWS[i];
-   c.counters['cloth/window'] = i;
+@@ -42,7 +42,7 @@ export function hang(c: C, i: number) {
    forget(c, 'cloth/hung');
+   c.counters['cloth/wait'] = turning(c);
+   c.counters['cloth/hands'] = 0;
 -  for (const k of ['horn', 0, 1, 2, 'l0', 'l1', 'l2']) forget(c, 'cloth/' + k);
 +  for (const k of ['horn', 's0', 's1', 's2', 'l0', 'l1', 'l2']) forget(c, 'cloth/' + k);
    mark(c, 'cloth/hung');
    c.act({ signal: 'cloth/hung' });
    c.act({ signal: 'cloth/' + side });
-@@ -101,7 +101,7 @@ function stones(c: C) {
+@@ -111,7 +111,7 @@ function stones(c: C) {
    const side = WINDOWS[c.counters['cloth/window']].side, to = TARGETS[side];
    if (t >= HORN && mark(c, 'cloth/horn')) blow(c);
    LAND.forEach((land, k) => {
@@ -22,7 +22,7 @@ index bc6c928..bf379b1 100644
        hurl(c, side === 'front' ? (k === 1 ? 'engineWest' : 'engineSouth') : k === 1 ? 'engineWest' : 'engineHill', to[k], FLIGHT, 8.5, 420);
 diff --git a/tests/missions/top-down-stones.test.ts b/tests/missions/top-down-stones.test.ts
 new file mode 100644
-index 0000000..7a5ec74
+index 00000000..7a5ec742
 --- /dev/null
 +++ b/tests/missions/top-down-stones.test.ts
 @@ -0,0 +1,25 @@
