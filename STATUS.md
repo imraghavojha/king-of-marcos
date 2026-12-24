@@ -1,5 +1,5 @@
-state: working
-step: downs on e0ef4115: 6 of 8 missions played, 24 of 32 games
+state: ready
+step: downs on e0ef4115: 8 of 8 missions played, 32 of 32 games
 
 ## Downs on the final walk, e0ef4115 (558fd3ea with the script of the acts), missions 01 to 08
 Downs for each player in ten minutes; the bar is 1 to 2.5 alone and 2 to 4.5 with four. ▼ under it, ▲ over it. In bold both games together, behind it seed 1 / seed 2. Helped: how often the lab had to put them at the goal or begin the next act. All lines as they were printed: `acts-558fd3ea.jsonl`.
@@ -12,7 +12,9 @@ Downs for each player in ten minutes; the bar is 1 to 2.5 alone and 2 to 4.5 wit
 | 04-new-year | ▲ **3.5** (3.4 / 3.6) | ▼ **1.2** (0.5 / 2.0) | 3.8 / 0.9 | 2.3 / 1.7 | 17:44 / 16:49 | 16:23 / 17:37 | 0 / 3 | 2 / 2 |
 | 05-still-water | ▼ **0.0** (0.0 / 0.0) | ▼ **1.0** (1.2 / 0.9) | 0.9 / 0.1 | 0.0 / 0.3 | 10:45 / 11:23 | 8:39 / 10:40 | 0 / 0 | 0 / 0 |
 | 06-home-court | ▼ **0.0** (0.0 / 0.0) | ▼ **0.0** (0.0 / 0.0) | 0.4 / 0.0 | 0.9 / 0.0 | 11:59 / 11:20 | 9:03 / 9:06 | 0 / 0 | 0 / 0 |
-| **all 6** | **1.2** | **0.9** | 1.9 / 0.6 | 1.1 / 1.0 | | | | |
+| 07-high-water | ▼ **0.0** (0.0 / 0.0) | ▼ **0.2** (0.2 / 0.2) | 1.2 / 0.2 | 0.4 / 0.8 | 13:48 / 13:04 | 10:55 / 10:10 | 0 / 0 | 0 / 0 |
+| 08-command-performance | ▲ **4.3** (6.7 / 1.0) | ▼ **1.5** (1.4 / 1.7) | 1.1 / 2.3 | 0.96 / 1.9 | 13:27 / 9:47 | 9:15 / 8:40 | 3 / 0 | 0 / 0 |
+| **all 8** | **1.4** | **0.9** | 1.7 / 0.7 | 1.0 / 1.1 | | | | |
 
 **Outside the bar, and in which act they go down:**
 
@@ -22,11 +24,15 @@ Downs for each player in ten minutes; the bar is 1 to 2.5 alone and 2 to 4.5 wit
 - **04-new-year** alone too many, 3.5: `The bowl` 10, `Out` 2; with four too few, 1.2: `The bowl` 17.
 - **05-still-water** alone too few, 0.0: nobody goes down at all; with four too few, 1.0: `ride` 7, `sky` 1.
 - **06-home-court** alone too few, 0.0: nobody goes down at all; with four too few, 0.0: nobody goes down at all.
+- **07-high-water** alone too few, 0.0: nobody goes down at all; with four too few, 0.2: `bed` 1, `water` 1.
+- **08-command-performance** alone too many, 4.3: `swords` 6, `herald` 4; with four too few, 1.5: `swords` 5, `herald` 5, `battle` 1.
 
-**Did not reach the end:** none so far.
+**Did not reach the end:** none. All 32 games reached it, none was cut off by processor time.
 
 
 How: clean checkout of e0ef4115, `tools/cloud/setup.sh --no-check`, one call of `zz-acts.ts` for each game, four at a time, nothing changed in it. The lab's player in this commit is without the repair `ba85fcb3` (next section): where a marker stands on a car he does not get in, so 01 `drive` and 02 `gate` are longer and harder here than for a person.
+
+**One game to look at: 08 alone, seed 1,** 9 downs, 3 restarts, helped 3 times, to the end in 13:27. `swords` took 2:05 with 5 downs and `herald` 4:53 with 4; seed 2 took 1:03 and 2:10 there, with 1 down and none.
 
 ## Why three games alone did not reach the end on 28841ca6
 Two causes in the lab's player, one old defect of the game that the old walk has as well, and one fight that has become longer. The wall he leans on is in none of the three.
