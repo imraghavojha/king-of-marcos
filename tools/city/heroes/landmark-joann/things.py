@@ -20,7 +20,7 @@ def fits(F, u, v, w, d, k, turn=0.0, keep=True):
     if any((k, *c) in taken for c in cells(G, 0, 0, w, d, 0.07)): dropped.append((k, *(round(q, 1) for q in F(u, v)), w, d)); return False
     if keep: mark(G, 0, 0, w, d, k)
     return True
-def level(z): return max([i for i in range(4) if L[i] <= z + 0.3], default=0)
+def level(z): return max([i for i in range(len(L)) if L[i] <= z + 0.3], default=0)
 for p in kit.panels:  # what the building itself occupies
     if p.kind not in ("wall", "partition", "column", "stair", "rail") or p.name.startswith("beam"): continue
     x, y, z = p.center; w, hh, d = p.props["size"]; k = level(z)
@@ -28,8 +28,7 @@ for p in kit.panels:  # what the building itself occupies
     if z - hh / 2 > L[k] + 1.9: continue
     G = lab.Frame(x, y, p.yaw); mark(G, 0, 0, w, d, k); o = p.props.get("opening")
     if o and o[3] - o[1] > 1.8 and z + o[1] < L[k] + 0.4: mark(G, (o[0] + o[2]) / 2, 0, o[2] - o[0] + 0.1, 2.9, k)
-for k in range(4): [mark(E, (q[0] + q[2]) / 2, (q[1] + q[3]) / 2, q[2] - q[0], q[3] - q[1] + 2.6, k) for q in (WELLN[k], WELLW[k])]; k < 3 and mark(S, (WELLS[0] + WELLS[2]) / 2, (WELLS[1] + WELLS[3]) / 2, WELLS[2] - WELLS[0], WELLS[3] - WELLS[1] + 2.6, k)
-for k, q in VOID.items(): [mark(E, (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0, k) for x0, y0, x1, y1 in q]
+for F, x0, y0, x1, y1, k in SHAFTS: mark(F, (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0, k)
 
 
 def G_(F, u, v, face): return lab.Frame(*F(u, v), F.angle + {"v+": 0, "u-": math.pi / 2, "v-": math.pi, "u+": -math.pi / 2}[face])

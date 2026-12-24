@@ -18,24 +18,9 @@ from kit import clip  # noqa: E402
 
 h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street
 from inside import Inside, Looks  # noqa: E402
+exec(compile((HERE / "common.py").read_text(), "common.py", "exec"))
 
 
-class Plain(Inside):
-    """Doors of a plain building of the 1990s: a flat steel frame, drawn only where it is seen, and a flush leaf with a kick plate."""
-
-    def _door(self, p, m, q, z0, t, L_, storey, name, i, centre):
-        s0, s1, top_ = q["at"] - q["wide"] / 2, q["at"] + q["wide"] / 2, z0 + q["high"]; trim, w = L_.trim or L_.wall, q.get("casing", 0.07)
-        for s_, n in ((s0, 1), (s1, -1)): m.quad((s_, -t, z0), (s_, t, z0), (s_, t, top_), (s_, -t, top_), trim, (n, 0, 0))
-        m.quad((s0, -t, top_), (s1, -t, top_), (s1, t, top_), (s0, t, top_), trim, (0, 0, -1))
-        for out in (1, -1):
-            y, e = t * out, (t + 0.03) * out
-            for a, c, n in ((s0 - w, s0, -1), (s1, s1 + w, 1)): m.upright([(a, z0), (c, z0), (c, top_ + w), (a, top_ + w)], e, trim, out); o = a if n < 0 else c; m.quad((o, y, z0), (o, e, z0), (o, e, top_ + w), (o, y, top_ + w), trim, (n, 0, 0))
-            m.upright([(s0, top_), (s1, top_), (s1, top_ + w), (s0, top_ + w)], e, trim, out)
-        if q.get("leaf") == "open":
-            side = q.get("swing", 1); lo, hi = (t, t + q["wide"] - 0.06) if side > 0 else (-t - q["wide"] + 0.06, -t); s_ = s0 + 0.03 if q.get("hinge", 0) == 0 else s1 - 0.03
-            m.box((s_ - 0.022, lo, z0 + 0.01), (s_ + 0.022, hi, top_ - 0.02), q.get("door", L_.door), "z-")
-            for o in (1, -1): x = s_ + 0.026 * o; [m.quad((x, a, u), (x, c, u), (x, c, v), (x, a, v), mat, (o, 0, 0)) for a, c, u, v, mat in ((lo + 0.02, hi - 0.02, z0 + 0.03, z0 + 0.25, "steel#9da0a0@0.25"), (hi - 0.26, hi - 0.12, z0 + 1.15, z0 + 1.95, "paint#17181a@0.05"))]
-        elif q.get("leaf"): super()._door(p, m, q, z0, t, L_, storey, name, i, centre)
 
 TAN, COPE, BLACK, BRONZE, RED = "brickTan#c9b594@0.25", "paint#5a4534@0.2", "paint#17181a@0.1", "paint#2e2620@0.1", "membrane#8a4f45@0.5"
 WALL, CONC, BLOCKW, OAK = "paint#e2ddd0@0.1", "concrete#b1ada2@0.25", "block#c4bfb2@0.15", "paint#a98a5e@0.1"
@@ -47,73 +32,17 @@ L = [0.1, 4.19, 8.99, 13.79]; TOP = 20.2; LV = L + [TOP]; HEAD = 23.3; PAR = 0.9
 ground = json.loads((HERE / "ground.json").read_text())
 
 
-def land(x, y):
-    g, st, r = ground["rows"], ground["step"], ground["reach"]; u, v = (x + r) / st, (y + r) / st; i, j = min(max(int(u), 0), len(g) - 2), min(max(int(v), 0), len(g) - 2); u, v = u - i, v - j
-    return (g[j][i] * (1 - u) + g[j][i + 1] * u) * (1 - v) + (g[j + 1][i] * (1 - u) + g[j + 1][i + 1] * u) * v
-
 
 # ---- The outline, clockwise, corner by corner from the survey. The south block and the wall of the court stand 4.8 degrees out of square.
 W0, W1, W2, M0, M1, M2 = (-37.526, -25.795), (-37.526, 32.226), (-6.68, 32.244), (-6.766, 32.932), (12.208, 34.105), (12.202, 17.425)
 N1, E1, C0, S1, S2, S3, S4, S5 = (44.976, 19.755), (45.38, -22.54), (20.679, -24.631), (22.725, -49.038), (-2.372, -51.142), (-3.769, -34.509), (-1.408, -34.312), (-2.113, -25.798)
 E = lab.Frame(); S = lab.Frame(*C0, math.atan2(E1[1] - C0[1], E1[0] - C0[0])); X0, X1 = (-6.5, -25.796), (-6.5, 17.425)
-def inv(F, p): dx, dy = p[0] - F.x, p[1] - F.y; return (dx * F.c + dy * F.s, -dx * F.s + dy * F.c)
 GW = 9.9; G0 = S(GW, 0); T0, T1 = S(0, -8.0), S(-7.2, -8.0); T2 = S(-7.2, inv(S, S5)[1] * 7.2 / -inv(S, S5)[0])
 TAN4 = math.tan(math.radians(34))
 
 
-def cut(ring, step, holes=()):
-    """Any outline in convex pieces with square joints, leaving rectangles open. The kit's own cutter slants its joints along a slanted edge, which opens gaps beside a hole."""
-    ys = sorted({round(p[1], 3) for p in ring} | {round(v, 3) for q in holes for v in (q[1], q[3])}); lines, out = [ys[0]], []
-    for a, e in zip(ys, ys[1:]): n = max(1, math.ceil((e - a) / step - 0.05)); lines += [a + (e - a) * (i + 1) / n for i in range(n)]
-    for y0, y1 in zip(lines, lines[1:]):
-        if y1 - y0 < 0.005: continue
-        mid = (y0 + y1) / 2; cross = sorted((ax + (bx - ax) * (mid - ay) / (by - ay), ax + (bx - ax) * (y0 - ay) / (by - ay), ax + (bx - ax) * (y1 - ay) / (by - ay)) for (ax, ay), (bx, by) in zip(ring, ring[1:] + ring[:1]) if (ay > mid) != (by > mid))
-        for (_, a0, a1), (_, e0, e1) in zip(cross[::2], cross[1::2]):
-            strip_ = [(a0, y0), (e0, y0), (e1, y1), (a1, y1)]; x0, x1 = min(a0, a1), max(e0, e1); marks = sorted({x0, x1} | {v for q in holes if q[1] < mid < q[3] for v in (q[0], q[2]) if x0 + 0.05 < v < x1 - 0.05})
-            for u, v in zip(marks, marks[1:]):
-                if any(q[0] - 0.01 < (u + v) / 2 < q[2] + 0.01 and q[1] < mid < q[3] for q in holes): continue
-                n = max(1, math.ceil((v - u) / step - 0.05))
-                for i in range(n):
-                    a, e = u + (v - u) * i / n, u + (v - u) * (i + 1) / n; r = clip(clip(strip_, -1, 0, -a), 1, 0, e); r = [p for j, p in enumerate(r) if math.dist(p, r[j - 1]) > 0.004]
-                    if len(r) > 2 and abs(area2(r)) > 0.02: out.append(r)
-    return out
-
-
-def sheet(name, ring, z, t, build, st, over, under, F=E, holes=(), step=6.3, kind="floor", shown=False, edge=None, set_=None, supports=None):
-    """A level floor or roof over any outline, cut along the axes of a frame."""
-    made = []; local = [inv(F, p) for p in ring]
-    for i, r in enumerate(cut(local, step, holes)):
-        q = [F(*p) for p in r]; xs, ys = [p[0] for p in q], [p[1] for p in q]; x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
-        if min(max(p[0] for p in r) - min(p[0] for p in r), max(p[1] for p in r) - min(p[1] for p in r)) < 0.03: continue
-        if area2(q) < 0: q = q[::-1]
-        square = len(q) == 4 and abs(abs(area2(q)) - (x1 - x0) * (y1 - y0)) < 1e-3
-        p = kit.slab(f"{name}.{i}", x0, y0, x1, y1, z, t, build, st, over, under, kind=kind, outline=None if square else q, inside=not shown, edge=edge, set=set_, supports=supports)
-        b.floors.append((x0, y0, x1, y1, z, p)); made.append(p); m = p.mesh((0, 0, 0), True)
-        for hx0, hy0, hx1, hy1 in holes:  # the finished edge of an opening
-            for a, e in zip(r, r[1:] + r[:1]):
-                on = (abs(a[0] - e[0]) < 0.01 and min(abs(a[0] - hx0), abs(a[0] - hx1)) < 0.02 and hy0 - 0.02 <= min(a[1], e[1]) and max(a[1], e[1]) <= hy1 + 0.02) or (abs(a[1] - e[1]) < 0.01 and min(abs(a[1] - hy0), abs(a[1] - hy1)) < 0.02 and hx0 - 0.02 <= min(a[0], e[0]) and max(a[0], e[0]) <= hx1 + 0.02)
-                if on and not edge:
-                    c, mid = (sum(p_[0] for p_ in r) / len(r), sum(p_[1] for p_ in r) / len(r)), ((a[0] + e[0]) / 2, (a[1] + e[1]) / 2); m.quad(F(*a, z - t), F(*e, z - t), F(*e, z), F(*a, z), "concrete#bab5a9@0.2", F.way(mid[0] - c[0], mid[1] - c[1]))
-    return made
-
 
 # ---- Openings: dark bronze, lying down, in calm rows.
-def band(w=4.3, h_=1.55, sill=1.15, **more): return dict(w=w, h=h_, sill=sill, cols=max(2, round(w / 1.45)), rows=1, frame=BRONZE, pane=GLASS, deep=0.2, **more)
-def door(w=2.0, h_=2.35, **more): return dict(w=w, h=h_, door=True, cols=2 if w > 1.5 else 1, rows=1, frame=BRONZE, pane=GLASS, deep=0.25, **more)
-def roller(w=3.6, h_=3.2, **more): return dict(w=w, h=h_, door=True, build="rollDoor", solid="corrugated#8f8d86@0.35", cols=1, rows=1, frame=BRONZE, deep=0.2, **more)
-def steel(w=1.2, h_=2.3, **more): return door(w, h_, solid="paint#6a6558@0.25", **more)
-def row(n, pitch, o, skip=(), ends=0.0): return even(n, pitch, o, ends, skip)
-def spots(n, marks, pitch=5.4):
-    """Openings at chosen distances with plain wall between: [(middle, opening), ...]."""
-    out, at = [], 0.0
-    for c, o in sorted(marks, key=lambda q: q[0]):
-        a, e = c - o["w"] / 2 - 0.35, c + o["w"] / 2 + 0.35
-        if a - at > 0.05: k = max(1, math.ceil((a - at) / pitch - 0.1)); out += [(at + (a - at) * i / k, at + (a - at) * (i + 1) / k, None) for i in range(k)]
-        else: a = at
-        out.append((a, e, {**o, "at": c})); at = e
-    if n - at > 0.05: k = max(1, math.ceil((n - at) / pitch - 0.1)); out += [(at + (n - at) * i / k, at + (n - at) * (i + 1) / k, None) for i in range(k)]
-    return out
-
 
 sh = Shell(h, L, TOP, TAN); run = sh.run; NORTH = band(4.4, 3.1, 1.3)  # tall north light for the painters
 WALLS = {}
@@ -167,7 +96,6 @@ g = Facade(kit, "front.top", G0, C0);
 for i in range(2): p = g.panel(f"front.top.{i}", GW * i / 2, GW * (i + 1) / 2, L[3] + 4.6, TOP, "studBrick", 0.4, 3); g.mesh(p).upright([(GW * i / 2, L[3] + 4.6), (GW * (i + 1) / 2, L[3] + 4.6), (GW * (i + 1) / 2, TOP), (GW * i / 2, TOP)], 0, TAN); g.mesh(p, True).upright([(GW * i / 2, L[3] + 4.6), (GW * (i + 1) / 2, L[3] + 4.6), (GW * (i + 1) / 2, TOP), (GW * i / 2, TOP)], -0.4, WALL, -1); g.mesh(p).quad((GW * i / 2, 0, L[3] + 4.6), (GW * (i + 1) / 2, 0, L[3] + 4.6), (GW * (i + 1) / 2, -0.4, L[3] + 4.6), (GW * i / 2, -0.4, L[3] + 4.6), BLACK, (0, 0, -1))
 
 # ---- Stairs first, because the floors need their holes.
-def shaft(F, u, v, z0, z1): x0, y0, x1, y1 = lab.well(u, v, z0, z1); p, q = F(x0, y0), F(x1, y1); return (min(p[0], q[0]), min(p[1], q[1]), max(p[0], q[0]), max(p[1], q[1]))
 NF, WF = lab.Frame(42.75, 11.9, 0), lab.Frame(-4.25, -6.7, math.pi); SF = lab.Frame(*S(-22.8, -12.3), S.angle + math.pi)
 WELLN, WELLW = [shaft(NF, 0, 0, L[k], LV[k + 1]) for k in range(4)], [shaft(WF, 0, 0, L[k], LV[k + 1]) for k in range(4)]
 _w = lab.well(0, 0, L[1], L[2]); WELLS = (-22.8 - _w[2], -12.3 - _w[3], -22.8 - _w[0], -12.3 - _w[1])  # in the axes of the south block
@@ -264,12 +192,6 @@ gr("r3b0", (HX0, -15.55), (HX1, -15.55), 3); gr("r3b1", (HX0, -13.05), (HX1, -13
 
 
 # ---- Parapets with a thin brown coping, stair heads, skylights.
-def parapet(name, pts, z, st, high=PAR, gaps=()):
-    for i, (a, e) in enumerate(zip(pts, pts[1:])):
-        g = Facade(kit, f"{name}{i}", a, e); n = max(1, round(g.length / 5.6))
-        for j in range(n):
-            s0, s1 = g.length * j / n, g.length * (j + 1) / n; p = g.panel(f"{name}{i}.{j}", s0, s1, z - 0.02, z + high, "studBrick", 0.32, st, kind="parapet"); m = g.mesh(p)
-            m.upright([(s0, z - 0.02), (s1, z - 0.02), (s1, z + high), (s0, z + high)], 0, TAN); m.upright([(s0, z - 0.02), (s1, z - 0.02), (s1, z + high), (s0, z + high)], -0.32, TAN, -1); m.box((s0, -0.36, z + high), (s1, 0.045, z + high + 0.09), COPE, ("" if j == 0 else "x- ") + ("" if j == n - 1 else "x+"))
 parapet("pwa", [W0, W1, W2, M0, M1, M2], RW, 2); parapet("pwb", [X0, W0], RW, 2); parapet("psa", [T0, S1, S2, S3, S4, S5], RS, 3)
 parapet("pma", [X0, X1, M2, N1, E1, C0, T0, T1, T2, S5, X0], TOP, 4)
 def house(name, x0, y0, x1, y1, z, top, st, F=E, door_=None, first=None):
@@ -290,6 +212,7 @@ for i, (x0, y0, x1, y1) in enumerate(LIGHTS):  # a curb with a sloping light on 
     n = max(3, round((y1 - y0) / 2))
     for j in range(n): u0, u1 = y0 + (y1 - y0) * j / n, y0 + (y1 - y0) * (j + 1) / n; p = kit.panel(f"sky{i}.g{j}", "window", "glass", ((x0 + x1) / 2, (u0 + u1) / 2, RW + 0.58), 0, 0, (x1 - x0, 0.08, u1 - u0), 2, supports=f"sky{i}.0,sky{i}.2"); m = p.mesh(None); X, Y = (x1 - x0) / 2, (u1 - u0) / 2; [m.face([(-X, -Y, 0.03 * o), (X, -Y, 0.03 * o), (X, Y, 0.03 * o), (-X, Y, 0.03 * o)], "glass#c9d4d2", (0, 0, o)) for o in (1, -1)]; m.box((-X, -Y - 0.03, -0.04), (X, -Y + 0.03, 0.06), "paint#b9b3a4@0.3"); [m.box((q - 0.03, -Y, -0.04), (q + 0.03, Y, 0.06), "paint#b9b3a4@0.3") for q in (-X + 0.03, 0, X - 0.03)]
 
+SHAFTS = [(E, q[0], q[1] - 1.3, q[2], q[3] + 1.3, k) for w in (WELLN, WELLW) for k, q in enumerate(w)] + [(S, WELLS[0], WELLS[1] - 1.3, WELLS[2], WELLS[3] + 1.3, k) for k in range(3)] + [(E, *q, k) for k, v in VOID.items() for q in v]  # where no furniture may stand
 for part in ("outside.py", "things.py", "dress.py", "army.py"):
     if (HERE / part).exists(): exec(compile((HERE / part).read_text(), part, "exec"))
 exec(compile((HERE / "places.py").read_text(), "places.py", "exec"))
