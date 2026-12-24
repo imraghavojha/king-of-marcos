@@ -25,6 +25,7 @@ export const lines = {
   burns: { speaker: 'prompter', line: 'It’s the curtain. Oh, it’s all of it. Go!' },
   light2: { speaker: 'prompter', line: 'Stand in the light! For once, trust me!' },
   cueReal: { speaker: 'herald', line: 'Give them the real swords. I want to hear it!' },
+  ghosts: { speaker: 'sergeant', line: 'They were dead! I saw them dead!' },
   lookActor: { speaker: 'sergeant', line: 'You’re taller than he is. Bow.' },
   lookKing: { speaker: 'sergeant', line: 'Sire. Nobody told us. Sire.' },
   lookSergeant: { speaker: 'sergeant', line: 'You took your time. Feet hurt?' },

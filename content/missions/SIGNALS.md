@@ -653,6 +653,7 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | death/down | Everybody of the party falls. |
 | death/still | Only the light over them stays on, and the prompter's candle. |
 | death/rise | All the lights go up. Somebody has let go of the king, and he goes over sideways. Hats fly in the house. |
+| men/haunted | The household has seen dead people get up. Whoever can runs for a door. |
 | fall/sparks | Fire runs along the battens. A burning one comes down upstage right, and the painted flats after it. |
 | fall/mast | The ship's mast drops out of the loft, stands, and goes over across the back of the stage. |
 | fall/trees | Two burning trees, one on each side. |

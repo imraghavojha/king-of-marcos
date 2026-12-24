@@ -6,6 +6,7 @@ import { company } from './fight.ts';
 import { bars, building } from './places.ts';
 import { BLADE, GATE } from './sets.ts';
 import { stop } from './show.ts';
+import { haunted } from './wardrobe.ts';
 import { lines } from './lines.ts';
 
 // The two moments everybody in the house will talk about. In the first the party dies, for sixty people who have paid with
@@ -65,7 +66,7 @@ export function dying(c: C) {
   if (step === 'cut' && since(c, 'big/cut') > 3 && upon(c).some((p) => !p.floored && Math.hypot(p.velocity[0], p.velocity[2]) > 1)) mark(c, 'big/stirred');
   if (step === 'rise' && mark(c, 'big/risen')) { m['house'] = (m['house'] ?? 0) + 2; c.act(cue('house/roars')); }
   // They have clapped long enough. Now his company wants its evening back, and the house does not want to give it.
-  if (step === 'over' && mark(c, 'big/company')) { stop(c); company(c, 3, 1); }
+  if (step === 'over' && mark(c, 'big/company')) { if (haunted(c)) c.act(lines.ghosts); stop(c); company(c, 3, 1); }
 }
 
 // ---- Two: how the theatre did ----

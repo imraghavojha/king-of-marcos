@@ -85,7 +85,7 @@ function shows(c: C) {
  */
 const HELD = 4e9, NOT = ['company', 'extras', 'herald/company'];
 export function manners(c: C) {
-  const g = host(c), a = g.s.army, v = a.view, wild = played(c) && brawl(c), on = wild || (c.id === 'death' ? c.big !== 'over' : g.s.weaponsLowered && played(c));
+  const g = host(c), a = g.s.army, v = a.view, wild = played(c) && brawl(c), on = wild || c.id === 'death' || (g.s.weaponsLowered && played(c));
   for (let i = 0; i < v.count; i++) {
     if (a.hp[i] <= 0 || a.boss[i] || v.engine[i] || (v.flags[i] & 8)) continue;
     const group = a.groups[a.group[i]] ?? '';
@@ -101,4 +101,13 @@ export function manners(c: C) {
     else if (as === 'sergeant') v.anim[i] = ANIMS.indexOf('brace');
     else if (v.pose[i] === 8 && a.steady[i] === HELD) v.anim[i] = ANIMS.indexOf('idle');
   }
+}
+
+/** Sixty people have just seen four of them die, and get up. Whoever of the household still believed in the play believes in that. */
+export function haunted(c: C) {
+  const g = host(c), a = g.s.army, v = a.view;
+  let gone = 0;
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && v.pose[i] === 8 && a.steady[i] === HELD && !NOT.includes(a.groups[a.group[i]] ?? '')) { pose(g, i, 'flee'); a.steady[i] = 0; gone++; }
+  if (gone) c.act({ signal: 'men/haunted' });
+  return gone;
 }
