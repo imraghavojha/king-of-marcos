@@ -47,7 +47,7 @@ export const def = (l: Library): Def => ({
 export const FOOLED = [3, 2];
 /** Ticks of quiet company until he believes it. */
 export const TRUST = 75;
-const TAP = 20, ECHO = 10, DEAF = 12;
+const TAP = 20, ECHO = 10, DEAF = 12, TOLD = 450;
 
 /** Everything on his floor in this tick, with how far it carries for him. */
 export function sounds(b: Body, l: Library): Sound[] {
@@ -360,7 +360,9 @@ export function archivist(c: C, l: Library) {
     return;
   }
   const all = sounds(b, l), shown = l.told?.(c);
-  if (shown && b.phase < 2) all.push({ at: [...shown.position], reach: 90, kind: 'step', who: shown.id });
+  // They tell him where to go, not where to strike: close by he trusts only his own ears, and one word from them is enough for a while, for the same place for much longer.
+  // Otherwise whoever keeps still in the light of a lamp would be struck again and again.
+  if (shown && b.phase < 2 && !(b.since('told') < (b.has('toldX') && flat(shown.position, b.place('told')) < 4 ? 3 * TOLD : TOLD)) && flat(shown.position, b.at) > 5) b.mark('told'), b.put('told', [...shown.position]), all.push({ at: [...shown.position], reach: 90, kind: 'step', who: shown.id });
   if (b.phase || b.wounds) snuffs(b, l);
   if (b.changing) {
     // He cries out, and then he is between the shelves.
