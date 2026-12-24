@@ -12,7 +12,7 @@ index 6689b72..f10ebe7 100644
          pace: 'walk',
          arrive: [
 diff --git a/content/missions/16-first-day/king.ts b/content/missions/16-first-day/king.ts
-index 40550d6..f6339c7 100644
+index 40550d6..56c2778 100644
 --- a/content/missions/16-first-day/king.ts
 +++ b/content/missions/16-first-day/king.ts
 @@ -33,11 +33,16 @@ function hatch(c: C) {
@@ -20,8 +20,8 @@ index 40550d6..f6339c7 100644
  export function wayUp(c: C): Vec3 {
    const { counters } = c;
 -  if (c.players.some((p) => p.health > 0 && p.position[1] > 22)) return counters.asked !== undefined ? areas.rope.center : areas.king.center;
-+  // Up is up until somebody is on the floor below again, not when he ducks on the last rung.
-+  const top = c.players.some((p) => p.health > 0 && p.position[1] > (counters['up/top'] ? 19.5 : 22));
++  // On the last rungs it is already the king, or they stop right under the hatch. And up is up until everybody is on the floor below again.
++  const top = c.players.some((p) => p.health > 0 && p.position[1] > (counters['up/top'] ? 18 : 20));
 +  if (top) counters['up/top'] = 1; else delete counters['up/top'];
 +  if (top) return counters.asked !== undefined ? areas.rope.center : areas.king.center;
    let k = counters.up ?? 0;
