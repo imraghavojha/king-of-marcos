@@ -185,7 +185,8 @@ export default {
       // Nobody runs through their own flat at 6:41. Sprinting still works for whoever wants to.
       pace: 'walk',
       arrive: [cue('film/wake')],
-      settle: morning,
+      // Whoever begins later finds the lamps out as well.
+      settle: [...morning, cue('moment/power')],
       population: [
         { id: 'dryer', kind: 'guard', at: areas.dryer.center, count: 1, units: ['levy'], pose: 'sit', yaw: 0.8, calm: true },
         { id: 'scouts', kind: 'guard', at: areas.frontEntry.center, count: 3, units: ['levy', 'spearman', 'levy'], yaw: 0.4 },

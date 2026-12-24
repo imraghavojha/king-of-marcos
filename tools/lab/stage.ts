@@ -1,8 +1,18 @@
+import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, type Page } from 'playwright';
 import { ROOT } from './level.ts';
 
 export const SIZE = { width: 1920, height: 1080 };
+
+/** A folder of its own for this run, named after the second. Whoever comes in the same second gets the next one. */
+export function claim(home: string, now = Date.now()): string {
+  mkdirSync(home, { recursive: true });
+  for (let t = now; ; t += 1000) {
+    const stamp = new Date(t).toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-');
+    try { mkdirSync(join(home, stamp)); return stamp; } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error; }
+  }
+}
 
 export interface Stage {
   url: string; page: Page; errors: Map<string, number>;
@@ -30,7 +40,12 @@ export async function stage(url: string, project: string, alone: boolean): Promi
     let crashes = 0;
     page.on('console', (m) => { const t = m.text(); if (m.type() === 'error' || (m.type() === 'warning' && /missing|not found|failed|could not|unable|without/i.test(t) && !/TSL: Vertex attribute/.test(t))) wrong(t); });
     page.on('pageerror', (e) => { crashes++; wrong(String(e)); });
-    page.on('response', (r) => { if (r.status() >= 400) wrong(`${r.status()} ${new URL(r.url()).pathname}`); });
+    page.on('response', (r) => {
+      const { pathname } = new URL(r.url());
+      if (r.status() >= 400) wrong(`${r.status()} ${pathname}`);
+      // The development server answers with the page itself when a file is missing, and says 200.
+      else if (/\.(bin|json|jpg|webp|png|gz|bc7|mesh|glb|ttf|woff2?)$/.test(pathname) && /text\/html/.test(r.headers()['content-type'] ?? '')) wrong(`missing file ${pathname}`);
+    });
     return { url, page, errors, wrong, whole() { if (crashes > 20) throw new Error('The game fails in every frame'); }, close };
   } catch (error) { await close(); throw error; }
 }

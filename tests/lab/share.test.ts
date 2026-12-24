@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import type { Result } from '../../tools/lab/play.ts';
+import { claim } from '../../tools/lab/stage.ts';
 import { dealt, pack, shareOf, Shelf, unpack } from '../../tools/lab/share.ts';
 
 const jobs = Array.from({ length: 41 }, (_, i) => ({ mission: `m${i % 5}`, seed: i }));
@@ -42,4 +43,8 @@ test('a machine that was stopped goes on where it was, but not with the games of
     const all = again.all(); assert.equal(all.minutes, 5); assert.equal(all.broken.length, 1); assert.equal(all.results[0].recording, '{"ticks":9}');
     assert.equal(new Shelf(at, 'b2 1/2').has(one.job), false);
   } finally { rmSync(home, { recursive: true, force: true }); }
+});
+test('two runs in the same second get folders of their own', () => {
+  const home = mkdtempSync(join(tmpdir(), 'lab-share-test-')), now = Date.UTC(2026, 11, 24, 12, 12, 59);
+  try { const names = [1, 2, 3].map(() => claim(join(home, 'films'), now)); assert.deepEqual(names, ['20261224-121259', '20261224-121300', '20261224-121301']); } finally { rmSync(home, { recursive: true, force: true }); }
 });

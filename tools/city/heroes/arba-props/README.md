@@ -8,7 +8,7 @@ About 290 pieces for homes, corridors and yards: CC0 scans from [Poly Haven](htt
 | `scans.json`, `scan.py` | Which part of a scan to keep, and the cut to near and far detail |
 | `kit.py`, `soft.py`, `hard.py`, `yard.py`, `made.py` | Our own pieces. A piece has its back at y = 0, faces +y and stands on z = 0 |
 | `cards.py` | Labels, posters, notices, screens |
-| `pack.py` | Everything that is placed somewhere → `library.bin`, `library.json`, `colour.bc7`, `surface.bc7` |
+| `pack.py` | Everything that is placed somewhere → `library.bin`, `library.json`, `colour.bin`, `surface.bin` |
 | `client.mjs` | Draws them: one merged mesh per room and depth |
 | `look.py` | A contact sheet without the game |
 

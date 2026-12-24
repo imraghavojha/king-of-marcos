@@ -611,8 +611,9 @@ export class Effects {
       }
       if(f.lamp){
         f.lamp.position.fromArray(f.pos);f.lamp.position.y+=.72*size;
-        f.lamp.radius=4+size*3.3;
-        f.lamp.candela=near?520*size*size:0;
+        // From 1.2 m on the renderer makes one large breathing light with a shadow of it. See render/fires.ts.
+        f.lamp.radius=4+size*3.3;f.lamp.fire=size;
+        f.lamp.candela=near||size>=1.2?520*size*size:0;
       }
       if (!near || f.step%3===0) {
         // Only a burning vehicle sends up a column. A puddle of petrol makes a little dark smoke that the wind takes.

@@ -35,6 +35,12 @@ export interface Motion {
   y: number;
   z: number;
 }
+/**
+ * Somebody else moves him: he is dragged, hangs on a hookman's rope or from a hand, or is carried. His own machine cannot know what
+ * the other one does. So online it shows him as it shows a friend, and the server does not wait for his line.
+ */
+export const inOtherHands = (p: Pick<PlayerState, 'draggedBy' | 'hooked' | 'stunt'>) =>
+  p.draggedBy !== undefined || p.hooked !== undefined || p.stunt?.kind === 'held' || p.stunt?.kind === 'lift' || p.stunt?.kind === 'carried';
 /** Metres per second of somebody who has no reason to hurry. */
 export const STROLL = 1.5;
 /** Metres per second backwards with a friend by the collar. */
@@ -219,7 +225,8 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
   const trapped = !!p.netTicks;
   const walking = p.stroll ? STROLL : 4.8,
     creeping = p.stroll ? 1.1 : 2.65;
-  const hauling = p.dragging !== undefined,
+  // Beside somebody on the ground, use and backwards means he takes hold. The server says so a moment later, but he is slow at once.
+  const hauling = p.dragging !== undefined || (!!(input.buttons & B.use) && input.moveY < -0.3 && (p.use === 'help' || p.use === 'drag')),
     hooked = p.hooked !== undefined,
     hauled = p.draggedBy !== undefined || hooked;
   const b = trapped || hauling || floored || hooked ? input.buttons & ~(B.dive | B.jump | B.sprint) : input.buttons,
@@ -418,6 +425,11 @@ function walk(state: PlayerState, input: InputFrame, world: MovementWorld, out?:
       v[2] = (len > 0.1 ? dz : -cos) * speed;
       v[1] = dive ? 3.8 : 0;
     }
+  }
+  // Somebody has put him elsewhere in the middle of it. The edge he was climbing is not here, and he must not fly there.
+  if (m.ticks && (m.action === 'vault' || m.action === 'climb') && Math.hypot(m.x - x, m.y - y, m.z - z) > 4) {
+    m.ticks = 0;
+    m.action = '';
   }
   if (m.ticks && (m.action === 'vault' || m.action === 'climb')) {
     const lift = m.ticks > (m.action === 'vault' ? 5 : 8);

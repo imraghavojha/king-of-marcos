@@ -14,6 +14,7 @@ import { FACES, loadPerson, loadShared, type Person, type Shared } from './data.
 import { personMaterials, type PersonMaterials } from './material.ts';
 import { clamp, ease, wrap } from './maths.ts';
 import { DirectSkeleton, Rig } from './skeleton.ts';
+import { Held } from './held.ts';
 import { Speech } from './speech.ts';
 
 const direction = new THREE.Vector3(), eye = new THREE.Vector3(), from = new THREE.Vector3(), turn = new THREE.Quaternion(), other = new THREE.Quaternion(), shift = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);
@@ -48,7 +49,7 @@ export class Body {
     const a = yaw - this.animator.yaw, x = -Math.sin(a), z = -Math.cos(a), open = SPOTS.filter((s) => s[3] * x + s[5] * z > 0.25), spot = open[(Math.random() * open.length) | 0] ?? SPOTS[0], all = this.materials.state.wounds, near = all.find((w) => w.w > 0 && Math.hypot(w.x - spot[0], w.y - spot[1], w.z - spot[2]) < 0.05), w = near ?? all[this.next++ % all.length];
     w.set(spot[0], spot[1], spot[2], Math.min(1, (near ? w.w : 0.28) + amount / 45));
   } private face: number[] = Array(FACES).fill(0); private speech: Speech | null = null;
-  private buttons = 0; private wounds = 0; private health = 100; private id: number;
+  private armed = false; private held = new Held(); private buttons = 0; private wounds = 0; private health = 100; private id: number;
 
   constructor(id: number, state: PlayerState, person: Person, shared: Shared, rig: Rig, ctx: ClientContext) {
     this.id = id; this.rig = rig; this.character = state.character; this.animator = new Animator(rig); this.materials = personMaterials(shared, person, ctx.tier);
@@ -72,7 +73,7 @@ export class Body {
       mesh.updateMorphTargets(); const count = kind.geometry.morphAttributes.position?.length ?? 0; if (count) mesh.morphTargetInfluences = kind.name === 'cloth' ? this.folds : this.face;
       mesh.castShadow = kind.name !== 'glass' && kind.name !== 'brow'; mesh.receiveShadow = true; mesh.name = `player ${kind.name}`; if (kind.name === 'glass') mesh.renderOrder = 10; this.meshes.push(mesh); this.shapes.push(levels); this.group.add(mesh);
     }
-    const m = this.materials.state, night = look === 'home' ? 1 : 0; m.tired.value = night ? 0.95 : 0.25; m.stubble.value = night ? 1 : 0.8; m.dirt.value = night ? 0 : 0.12; this.animator.tired = night;
+    const m = this.materials.state, night = look === 'home' ? 1 : 0; m.tired.value = night ? 0.95 : 0.25; m.stubble.value = night ? 1 : 0.8; if (night) this.mud = 0; this.animator.tired = night;
   }
   /** Says a line with his lips. The sound comes from elsewhere. */
   say(text: string, seconds: number) { this.speech = new Speech(text, seconds); }
@@ -82,13 +83,16 @@ export class Body {
   event(e: SimEvent) {
     const a = this.animator; if (e.type === 'line' && e.speaker === this.character) this.say(e.id, Math.min(7, 0.4 + e.id.split(/\s+/).length * 0.33));
     if (e.type === 'shot' && e.shooter === this.id) { if (e.weapon === 'knife') a.play('slash'); else if (e.weapon === 'poleaxe') a.play('poleChop'); else if (e.weapon === 'grenade' || e.weapon === 'dynamite' || e.weapon === 'propane' || e.weapon === 'firework') a.play('throw'); else a.shot(WEAPON_STATS[e.weapon].recoil[0][1]); }
+    else if (e.type === 'tug' && e.player === this.id) a.tug();
     else if (e.type === 'playerHurt' && e.player === this.id) { const p = this.shown.position, yaw = Math.atan2(-(e.from[0] - p[0]), -(e.from[2] - p[2])); a.hit(yaw, e.amount); this.mark(yaw, e.amount); }
   }
 
   update(dt: number, ctx: ClientContext) {
     const s = this.shown, p = s.state, a = this.animator;
     const pressed = (p.motion?.buttons ?? 0) & ~this.buttons; this.buttons = p.motion?.buttons ?? 0;
-    if (pressed & Button.melee && p.stance === 'stand' && p.weapon !== 'knife' && p.weapon !== 'poleaxe') a.play((p.motion?.buttons ?? 0) & Button.sprint ? 'kick' : 'shove'); if (pressed & Button.throwItem && p.stance !== 'downed') a.play('throw');
+    if (pressed & Button.melee && p.stance === 'stand' && p.weapon !== 'knife' && p.weapon !== 'poleaxe') a.play((p.motion?.buttons ?? 0) & Button.sprint ? 'kick' : 'shove'); if (pressed & Button.throwItem && p.stance !== 'downed' && !p.holding) a.play('throw');
+    // The thing in his hand flies when he lets go of the key, not when he presses it.
+    if (this.armed && !p.arming && !p.holding && p.stance !== 'downed') a.toss(); this.armed = !!p.arming;
     if ((this.search -= dt) <= 0) { this.gun = ctx.scene.getObjectByName(`weapon:${this.id}`); this.search = 0.5; }
     if (this.gun) { this.gun.position.toArray(this.gunMotion.position); this.gun.quaternion.toArray(this.gunMotion.quaternion); }
     const seated = this.ride(ctx); this.mount.userData.armed = s.seat !== null && !s.seat.drives && a.armed;
@@ -96,16 +100,25 @@ export class Body {
     this.mount.position.fromArray(a.mountPosition); this.mount.quaternion.fromArray(a.mountQuaternion);
     if (seated) { this.group.matrix.copy(this.seat).multiply(shift.makeTranslation(-SEATED[0], -SEATED[1], -SEATED[2])); this.group.matrix.decompose(this.group.position, this.group.quaternion, this.group.scale); this.mount.position.applyMatrix4(this.group.matrix); this.mount.quaternion.premultiply(this.group.quaternion); }
     else { this.group.position.fromArray(s.position); this.group.quaternion.setFromAxisAngle(UP, a.yaw); }
+    this.held.update(p.holding ?? null, a, this.rig, this.group);
     const filmed = ctx.film?.body(this.id, a, this.rig, this.group) ?? false;
     if (filmed !== this.filmed) { this.filmed = filmed; this.mount.userData.hidden = filmed; for (const mesh of this.meshes) mesh.frustumCulled = !filmed; }
     if (this.speech && !this.speech.update(dt, a.face)) this.speech = null;
     this.rig.write(a.pose, this.skeleton.boneMatrices!);
     if (p.health < this.health) this.wounds = Math.min(1, this.wounds + (this.health - p.health) / 130); else this.wounds = ease(this.wounds, clamp(1 - p.health / 100) * 0.6, 0.02, dt); this.health = p.health;
+    this.soil(dt, ctx, p, a);
     const m = this.materials.state; m.blood.value = this.wounds * 0.55; m.bends.fromArray(a.bends); for (let i = 0; i < 3; i++) this.folds[i] = a.folds[i]; this.folds[3] = a.folds[3]; this.folds[4] = this.strapped; for (let i = 0; i < FACES; i++) this.face[i] = a.face[i];
     const away = ctx.camera.getWorldPosition(eye).distanceTo(direction.set(s.position[0], s.position[1] + 1.3, s.position[2])), own = ctx.local?.state === p; m.fade.value = own && !filmed ? clamp((away - 0.34) / 0.5, 0.12, 1) : 1;
     const seen = away * Math.tan((ctx.camera.fov * Math.PI) / 360) / 0.577, r = REACH[ctx.tier], level = seen < r[0] ? 0 : seen < r[1] ? 1 : seen < r[2] ? 2 : 3;
     const spare = isLean(ctx) && !filmed ? 1 : 0;
     if (level !== this.level || spare !== this.spare) { this.level = level; this.spare = spare; this.meshes.forEach((mesh, i) => { mesh.geometry = this.shapes[i][/cloth|limb/.test(mesh.name) ? Math.min(3, level + spare) : level]; mesh.visible = (mesh.geometry.index?.count ?? 0) > 0; }); }
+  }
+  /** Dirt comes from the ground he slides, dives, crawls and is dragged over, faster where it is wet, and goes in water and rain. */
+  private mud = 0;
+  private soil(dt: number, ctx: ClientContext, p: PlayerState, a: Animator) {
+    const kind = p.stunt?.kind, down = p.stance === 'slide' || p.stance === 'dive' || p.stance === 'downed' || kind === 'grip' || p.floored || p.draggedBy !== undefined, pace = Math.hypot(p.velocity[0], p.velocity[2]), wet = ctx.environment.wetness ?? 0;
+    const gain = down ? (0.05 + pace * 0.05) * (1 + wet) : kind === 'climb' || kind === 'squeeze' || kind === 'pull' ? 0.03 : p.hooked !== undefined ? 0.02 : pace > 4 ? 0.0012 * (1 + wet * 3) : 0, wash = p.swimming || kind === 'swept' ? 0.25 : wet > 0.4 ? 0.006 : 0.0008;
+    this.mud = clamp(this.mud + (gain * (1 - this.mud) - wash * this.mud) * dt); void a; const m = this.materials.state; m.dirt.value = this.look === 'home' ? this.mud * 0.5 : 0.10 + this.mud * 0.62;
   }
   /** The small renderer spends its corners on scenes. In play clothes are a level coarser. */
   private spare = 0; private filmed = false; private seat = new THREE.Matrix4(); private offset = new THREE.Matrix4(); private frame = new THREE.Matrix4(); private aboard: number | null = null;
@@ -119,7 +132,7 @@ export class Body {
     this.aboard = id; from.fromArray(old.position).lerp(eye.fromArray(now.position), ctx.alpha); turn.fromArray(old.rotation).slerp(other.fromArray(now.rotation), ctx.alpha); this.frame.compose(from, turn, ONE); this.seat.multiplyMatrices(this.frame, this.offset);
     const near = (p: readonly number[]): Vec3 => [p[0] - seat.hip[0] + SEATED[0], p[1] - seat.hip[1] + SEATED[1], p[2] - seat.hip[2] + SEATED[2]], hands: [Vec3, Vec3] = [near(seat.hands[0]), near(seat.hands[1])];
     if (known && index === 0 && vehicles.grips(id, eye, from)) { eye.applyMatrix4(shift); from.applyMatrix4(shift); hands[0] = [eye.x + SEATED[0], eye.y + SEATED[1], eye.z + SEATED[2]]; hands[1] = [from.x + SEATED[0], from.y + SEATED[1], from.z + SEATED[2]]; }
-    s.seat = { hands, feet: [near(seat.feet[0]), near(seat.feet[1])], pose: seat.pose, drives: index === 0, window: seat.pose === 'sit' && seat.door ? Math.sign(seat.hip[0]) : 0, recline: seat.lean };
+    s.seat = { hands, feet: [near(seat.feet[0]), near(seat.feet[1])], pose: seat.pose, drives: index === 0, window: seat.pose === 'sit' && seat.door ? Math.sign(seat.hip[0]) : 0, recline: seat.lean, ...(seat.pose === 'sit' && now.kind !== 'horse' && { room: SPECS[now.kind].size[1] - ROOF - seat.hip[1] }) };
     if (seat.pose === 'stand') { this.seat.decompose(from, other, eye); s.position = [from.x, from.y - (seat.hip[1] - seat.feet[0][1]), from.z]; return false; }
     // The aim, seen from the seat.
     direction.set(-Math.sin(s.yaw) * Math.cos(s.pitch), Math.sin(s.pitch), -Math.cos(s.yaw) * Math.cos(s.pitch)).applyQuaternion(other.setFromRotationMatrix(this.seat).invert()); s.yaw = Math.atan2(-direction.x, -direction.z); s.pitch = Math.asin(clamp(direction.y, -1, 1)); return true;
@@ -158,6 +171,9 @@ export function create(): ClientModule & { bodies: Map<number, Body> } {
         }
         s.lowered = !!now.weaponsLowered || !!p.unarmed; body.mount.userData.empty = !!p.unarmed; s.safe = danger > 26; s.cold = ctx.environment.hour < 9.5 || ctx.environment.hour > 18.5 || ctx.environment.snow > 0.1 || ctx.environment.weather === 'lightSnow'; s.friend = null; let near = 4.2;
         for (const [id, other] of bodies) { if (id === p.id || other.shown.state.stance === 'dead') continue; const o = other.shown.position, far = Math.hypot(o[0] - s.position[0], o[2] - s.position[2]); if (far < near) { near = far; const e = other.animator.pose.p; s.friend = heads[p.id & 3]; s.friend[0] = o[0]; s.friend[1] = o[1] + e[16] + 0.05; s.friend[2] = o[2]; const k = other.animator.gesture?.kind; s.watched = k === 'look' || k === 'nod'; } }
+        const below = p.stunt?.kind === 'grip' && p.stunt.with !== undefined ? now.players.find((q) => q.id === p.stunt!.with)?.stunt : undefined; s.lifting = below?.kind === 'lift' ? clamp((below.t + ctx.alpha) / below.n) : 0;
+        // Who is at the other end of the rope, or of the collar.
+        s.other = null; if (p.hooked !== undefined) { const e = now.soldiers; for (let i = 0; i < e.count; i++) if (e.id[i] === p.hooked) { s.other = [e.x[i], e.y[i], e.z[i]]; break; } } else { const id = p.draggedBy ?? p.dragging; if (id !== undefined) s.other = typeof id === 'number' ? bodies.get(id)?.shown.position ?? null : now.people?.find((q) => q.id === id)?.position ?? null; }
         s.helping = p.stance === 'stand' && !!((p.motion?.buttons ?? 0) & Button.use) && now.players.some((q) => q.id !== p.id && q.stance === 'downed' && Math.hypot(q.position[0] - p.position[0], q.position[2] - p.position[2]) < 2.2);
         if (body.look !== wardrobe.look) { const key = `${body.character} ${wardrobe.look}`, clothes = closet.get(key); if (!clothes) void person(ctx, body.character); else if (wardrobe.hurry || !inView(ctx, body)) body.dress(clothes, wardrobe.look, ctx); }
         body.update(dt, ctx); if (p.stance !== 'dead' && !p.swimming && !(mine && ctx.film?.holds)) breath.add(dt, body, ctx); // in a close-up his own breath would hide his face
@@ -168,6 +184,8 @@ export function create(): ClientModule & { bodies: Map<number, Body> } {
     reset() { for (const body of bodies.values()) { body.animator.reset(); body.hush(); } },
   };
 }
+/** Sheet metal and headliner. */
+const ROOF = 0.05;
 const frustum = new THREE.Frustum(), lens = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), 1.2);
 function inView(ctx: ClientContext, body: Body): boolean { const p = body.shown.position; ball.center.set(p[0], p[1] + 0.9, p[2]); return frustum.setFromProjectionMatrix(lens.multiplyMatrices(ctx.camera.projectionMatrix, ctx.camera.matrixWorldInverse)).intersectsSphere(ball); }
 const EULER = new THREE.Euler(), DEATH = ANIMS.indexOf('death');

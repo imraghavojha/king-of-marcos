@@ -47,7 +47,7 @@ export const leanOf = (packed: Node) => { const b = floor(packed.div(64)), a = f
 export const leanAt = (y: Node) => { const h = max(y, 0); return h.mul(h).div(h.add(3)); };
 /** Picture numbers, in the order of textures.py. */
 const among = (layer: Node, list: number[]) => list.map((n) => layer.equal(n)).reduce((a, b) => a.or(b));
-const TWIGS = [5, 6, 7, 9, 21], OPAQUE = [15, 29, 30, 31], RICE = 28;
+const TWIGS = [5, 6, 7, 9, 21], OPAQUE = [15, 29, 30, 31, 33], RICE = 28;
 
 export const rotateY = (p: Node, a: Node) => { const c = cos(a), s = sin(a); return vec3(p.x.mul(c).add(p.z.mul(s)), p.y, p.z.mul(c).sub(p.x.mul(s))); };
 const rotateAxis = (p: Node, k: Node, a: Node) => { const c = cos(a), s = sin(a); return p.mul(c).add(cross(k, p).mul(s)).add(k.mul(dot(k, p)).mul(float(1).sub(c))); };

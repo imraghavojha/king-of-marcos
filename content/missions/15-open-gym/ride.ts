@@ -30,7 +30,9 @@ const step = 0.5, points: Vec3[] = [], at: number[] = [0];
   points.push([...WAY[WAY.length - 1]]);
   for (let i = 1; i < points.length; i++) at.push(at[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][2] - points[i - 1][2]));
 }
-const LONG = at[at.length - 1];
+/** Metres from its beginning to its end. */
+export const LENGTH = at[at.length - 1];
+const LONG = LENGTH;
 /** The way, d metres from its beginning. */
 export function way(d: number): Vec3 {
   if (d <= 0) return [...points[0]];
@@ -153,10 +155,11 @@ export const theRide: Big = {
     // The hall is empty but for four that were saddled for the king, and somebody is closing the doors.
     { id: 'saddles', matters: { at: row, half: [4, 1.5, 4], pull: 1, wider: 3 }, stand: beside, men: 'busy', actions: [{ signal: 'ride/saddles' }, lines.saddles] },
     { id: 'go', after: 4, when: saddled, atMost: 13, matters: { at: [-1126.5, 22.6, 63.8], half: [3, 1.7, 3], pull: 1, wider: 8 }, late: seats, men: 'look', actions: [...stands.map((_, k) => ({ piece: 'pen' + k, do: 'start' as const })), { signal: 'ride/go' }, lines.ride] },
-    { id: 'corner', after: AT.door, matters: { at: [-1158, 22.6, 51], half: [3.4, 1.7, 2.6], pull: 1, wider: 8 }, late: seats, men: 'look', actions: [{ signal: 'ride/corner' }] },
-    { id: 'pool', after: AT.pool - 1.2 - AT.door, matters: { at: [-1203, 22.4, 75.8], half: [7, 2.2, 5], pull: 1, wider: 8 }, late: seats, men: 'look', actions: [lines.pool] },
-    { id: 'sun', after: AT.glass - 0.3 - AT.pool + 1.2, matters: { at: [-1223, 20, 71], half: [6, 4, 7], pull: 1, wider: 10 }, late: seats, men: 'look', actions: [{ signal: 'ride/sun' }] },
-    { id: 'grass', after: 2.6, matters: { at: [-1221, 21.4, 42], half: [6, 4, 6], pull: 0.9, wider: 8 }, late: seats, men: 'busy', actions: [{ signal: 'ride/grass' }] },
-    { id: 'free', after: AT.field - AT.glass - 1.9, matters: { at: [-1252, 23.4, -2], half: [9, 4, 9], pull: 0.7, wider: 8 }, late: seats, men: 'busy', actions: [lines.free], lasts: RIDE - AT.field + 1.4 },
+    { id: 'corner', after: AT.door + 0.9, matters: { at: [-1153.6, 22.6, 53.4], half: [3.6, 1.7, 3.4], pull: 1, wider: 8 }, late: seats, men: 'look', actions: [{ signal: 'ride/corner' }] },
+    { id: 'wall', after: AT.corner + 0.6 - AT.door - 0.9, matters: { at: [-1178.4, 22.6, 68.4], half: [1.6, 1.5, 1.6], pull: 1, wider: 8 }, late: seats, men: 'look', actions: [lines.pool] },
+    { id: 'pool', after: AT.pool - 0.9 - AT.corner - 0.6, matters: { at: [-1203, 22.4, 75.8], half: [7, 2.2, 5], pull: 1, wider: 8 }, late: seats, men: 'look' },
+    { id: 'sun', after: AT.glass - 0.2 - AT.pool + 0.9, matters: { at: [-1224, 21.4, 70], half: [6, 3.6, 7], pull: 1, wider: 10 }, late: seats, men: 'look', actions: [{ signal: 'ride/sun' }] },
+    { id: 'grass', after: 2.6, matters: { at: [-1221, 24, 41], half: [7, 2.4, 6], pull: 1, wider: 8 }, late: seats, men: 'busy', actions: [{ signal: 'ride/grass' }] },
+    { id: 'free', after: AT.field - AT.glass - 2, matters: { at: [-1252, 23.4, -2], half: [9, 4, 9], pull: 0.7, wider: 8 }, late: seats, men: 'busy', actions: [lines.free], lasts: RIDE - AT.field + 1.4 },
   ],
 };

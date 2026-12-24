@@ -314,7 +314,7 @@ export class Runtime implements MissionContext {
       else stopHerd(g, action.herd);
     } else if ('piece' in action) {
       if (action.do === 'open' || action.do === 'shut') openPiece(g, action.piece, action.do === 'open' ? 1 : 0);
-      else if (action.do === 'remove') removePiece(g, action.piece);
+      else if (action.do === 'remove') removePiece(g, action.piece, 'in' in action ? action.in : undefined);
       else startPiece(g, action.piece, 'in' in action ? action.in : undefined, action.do === 'then');
     } else if ('gaze' in action) {
       const state = g.world.course!.state;

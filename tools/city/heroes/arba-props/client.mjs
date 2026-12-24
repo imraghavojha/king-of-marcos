@@ -1,5 +1,6 @@
 // The small and soft things of Arba: scans and simulated cloth from library.bin, placed by the props.json of each block.
 // Pieces are merged per room, so a furnished flat costs two or three draws. Each room comes in three depths:
+// The textures are BC7 blocks. Their files end in .bin because the lab and the release copy files by their endings.
 //   0 furniture, seen from far     1 what makes it a home     2 small things, only close by and never on Low
 // const props = await installProps(ctx, { arba: panels }); props.update(dt); props.power(small, lamps); props.break(slug, panel); props.show(set, on); props.dispose();
 import * as THREE from 'three/webgpu';
@@ -10,7 +11,7 @@ import { expand512 } from '../../../../src/client/world/terrain/fallback.ts';
 
 // Globs, so that a checkout in which the library has not been built yet still runs, only without its props.
 const library = Object.values(import.meta.glob('./library.json', { eager: true, import: 'default' }))[0];
-const files = import.meta.glob(['./library.bin', './*.bc7'], { eager: true, query: '?url', import: 'default' });
+const files = import.meta.glob('./*.bin', { eager: true, query: '?url', import: 'default' });
 // props.json is the newest build of a block, props.live.json the one that was published with the city. The one that fits the city is used.
 const built = import.meta.glob(['../arba*/props.json', '../arba*/props.live.json'], { eager: true, import: 'default' });
 const REACH = { lean: [24, 9, 0], low: [34, 13, 0], medium: [48, 22, 10], high: [70, 34, 16] };
@@ -83,9 +84,13 @@ export async function installProps(ctx, panels) {
   const sites = {};
   for (const [path, s] of Object.entries(built).sort(([a], [b]) => Number(b.includes('.live.')) - Number(a.includes('.live.')))) if (panels[s.slug] === s.panels && !sites[s.slug]) sites[s.slug] = s;
   const slugs = Object.keys(sites);
-  if (!library || !slugs.length || Object.keys(files).length < 3) return nothing;
+  // Never silently: without this the rooms stand empty, and a film of them looks as if nobody had furnished them.
+  const missing = !library ? 'library.json' : Object.keys(files).length < 3 ? 'library.bin, colour.bin or surface.bin' : '';
+  if (missing) { console.error(`Arba is empty: ${missing} is missing from this build`); return nothing; }
+  for (const [slug, n] of Object.entries(panels)) if (!sites[slug]) console.error(`${slug} is empty: no props.json fits its ${n} panels in this build`);
+  if (!slugs.length) return nothing;
   const get = (url) => fetch(url).then((r) => { if (!r.ok) throw Error(`${url}: ${r.status}`); return r.arrayBuffer(); });
-  const [mesh, colour, relief] = await Promise.all(['./library.bin', './colour.bc7', './surface.bc7'].map((f) => get(files[f]))), bc = ctx.renderer.hasFeature('texture-compression-bc');
+  const [mesh, colour, relief] = await Promise.all(['./library.bin', './colour.bin', './surface.bin'].map((f) => get(files[f]))), bc = ctx.renderer.hasFeature('texture-compression-bc');
   const maps = [array(colour, true, ctx.tier, bc), array(relief, false, ctx.tier, bc)], small = TSL.uniform(1), lamps = TSL.uniform(1), looks = materials(maps, small, lamps);
   const floats = new Float32Array(mesh, 0, library.vertices * STRIDE / 4), bytes = new Uint8Array(mesh, 0, library.vertices * STRIDE), signed = new Int8Array(mesh, 0, library.vertices * STRIDE), indices = new Uint16Array(mesh, library.vertices * STRIDE);
   const reach = ctx.renderer.isStandIn ? REACH.lean : REACH[ctx.tier] ?? REACH.high, cells = [], hidden = new Set(), broken = new Set();

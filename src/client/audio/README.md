@@ -163,6 +163,7 @@ node --test --experimental-strip-types --no-warnings tools/audio/listen/crowd.te
 node --test --experimental-strip-types --no-warnings tools/audio/listen/music.test.mjs      # the score and the director
 node --test --experimental-strip-types --no-warnings tools/audio/listen/calls.test.mjs      # goals, answers and bands
 node --test --experimental-strip-types --no-warnings tools/audio/listen/picture.test.mjs    # each mission's own sounds, big moments
+node --test --experimental-strip-types --no-warnings tools/audio/listen/signals.test.mjs    # signals, bosses, scenes, who speaks, the siege tower
 node --experimental-strip-types --no-warnings tools/audio/listen/built.mjs                # does it also work bundled, under the real server's rules?
 node --test --experimental-strip-types --no-warnings tools/audio/listen/rooms.test.mjs      # walls, doors, which room is which
 node tools/audio/listen/scenes.mjs --out DIR --talk 1 --scenes battle,storm,charge          # somebody speaks in every fight, then:
@@ -184,50 +185,38 @@ node tools/audio/listen/rooms.mjs                                               
 
 `?audio=file` keeps a running game away from the speakers, `?audio=off` skips sound.
 
-A sound is a WAV in the build cache with an entry in its catalogue. `tools/audio/sfx/*.py` make them (`guns.py`, `combat.py`, `army.py`, `world.py` and `moments.py` first, then `takes.py` for more takes and `character.py` for the guns; `acts.py`, `ranks.py`, `places.py` and `calls.py` need no recordings and run anywhere), `music/render.py` renders the score, `voice/generate.py`, `check.py` and `finish.py` make the voices, and `pack.py` writes `assets/built/audio`.
+A sound is a WAV in the build cache with an entry in its catalogue. `tools/audio/sfx/*.py` make them (`guns.py`, `combat.py`, `army.py`, `world.py` and `moments.py` first, then `takes.py` for more takes and `character.py` for the guns; `acts.py`, `ranks.py`, `scenes.py`, `tells.py`, `signals.py`, `siege.py`, `places.py` and `calls.py` need no recordings and run anywhere), `music/render.py` renders the score, `voice/generate.py`, `check.py` and `finish.py` make the voices, and `pack.py` writes `assets/built/audio`.
+
+## Scenes, signals and tells
+
+| File | What it answers |
+|---|---|
+| `film.ts` | sounds of the film scenes, by the id that arrives through `onStageSound`. One recording belongs to one place in one scene (`REELS`), the next is decoded while the one before it plays, and a null cuts everything within 0.04 s. Also the tunnel of mission 4: behind boards the crowd is 10 dB down and dull above 500 Hz, then they tear and it is 6 dB up |
+| `signals.ts`, `told.ts` | the names of [SIGNALS.md](../../../content/missions/SIGNALS.md), a table for each mission, looked up before the general rules in `cues.ts`. Because of that `board/hits` can be a scoreboard in one mission and a plank in another. An entry says what sounds, where (`@piece+metres` follows moving ground), what it ends (`cut`) and whether the world holds its breath (`hush`) |
+| `siege.ts` | the tower of mission 13 for as long as it rolls and stands: wheels, the call of those who push, rain on hides, drums. Read from its two pieces, so a checkpoint in the middle sounds right |
+| `tells.ts` | what the bosses announce, from where they stand. The ones in bold in [their README](../../sim/bosses/README.md) go through a crowd (`CALL`) and get quieter with distance, so that you can hear where he is. `learns/left` and `learns/right` are said at that ear |
+
+**The Archivist hears you breathe, so you do too.** After a run your own breath is audible as soon as he can hear it (`breath` over 40, within 26 m), and it is gone at once when you crouch and keep still. That is how anybody finds out.
+
+**After the pin of mission 7** there are 1.5 s of nothing before the river moves. **`monk/stops`** is nothing at all: a pen that stops.
+
+To add one: a row in the table, then `node --experimental-strip-types --no-warnings tools/audio/listen/signals.mjs` prints how loud every signal is where it belongs, and with `--silent` those of SIGNALS.md that nobody hears. What is left there is meant to be seen, is the name of a prop, or is so small that nobody would miss it. `signals.test.mjs` fails when a table names a signal, a place or a sound that does not exist, or when a boss says something new.
+
+## Voices
+
+`line.<speaker>.<words>` is the name of a spoken line. `player` is no person: whichever friend stands nearest says it, from where they stand, never you. `phone` is the friend who is not here, for whoever plays alone: at your ear, through a real narrow codec, no room answers. The message in the pub of mission 10 has the same speaker and another voice.
+
+**One command on the Mac, with the environment the other voices were made with:**
+
+```sh
+python tools/audio/voice/make.py            # every line the pack does not have. new: only friends, phone and film scenes. --quick: calm voices in minutes
+```
+
+It reads the lines out of the code (`script.py`: missions, `crew.ts`, `answers.ts`, film scenes), so new ones are found by running it again. It can be stopped at any time. A speech recogniser throws out what it does not understand; what fails three times gets the calm voice, so nothing is missing. A speaker nobody has cast yet gets a steady voice until they are in `CAST`.
 
 ## Wanted
 
-Sounds the film scenes ask for and nobody hears yet. Each arrives through `onStageSound` with the id below and a world position, and ends when a null arrives (the scene was skipped). `film.ts` in this folder is where the ids of a scene become samples. Seconds count from the start of the scene. Loudness is against a spoken line in the same scene: 0 dB is as loud as the voice.
-
-First, in this order:
-
-| Scene | Second | Id | What one hears | Against the voice |
-|---|---|---|---|---|
-| `title` (end of 1) | 0.0 | `engine/dies` | The pickup's engine stumbles three times and stops. Then only a fan that runs out and metal that ticks. The starter turns twice under "Come on" and gives nothing | -3 dB, ticking -18 |
-| | 3.8 | `host/still` | 1,700 people 70 to 250 m away who say nothing: wind in cloth, harness, one cough, a horse. No voices, no music | -16 dB |
-| | 10.8 | `host/among` | The same from the middle of them: big banners snapping close to the left and right, leather, breath, a shield rim on a stirrup | -8 dB |
-| | 14.6 | `title/drum` | One very large drum, far off, struck once. Its tail lasts until the letters stand | -4 dB |
-| | 16.6 | `title/horn` | One low horn, a long note, answered by a second a fourth below it 3 s later. It breaks off with the black at about 22 s, and the last 2 s are silent | 0 dB |
-| `caught` (end of 3) | 0.1 | `net/falls` | Wet rope and lead weights hit the ground around the ears, one weight on stone. Everything after it is muffled for 1.5 s | +2 dB |
-| | 0.6 | `boots/gravel` | Two men in mail walk up through wet grass, no hurry, from 5 m to half a metre; the first stops at 3.4 s, the second at 4.4 s. A lantern squeaks on its handle | -6 dB, rising to 0 |
-| | 5.1 | `net/drag` | The rope goes tight, then cloth and rope drag over grass and from 6 s over concrete, in jerks. Cut dead with the black at 7.7 s | -2 dB |
-| `below` (start of 4) | 0.0 | `stand/stomp` | Thousands of feet on the concrete overhead, together, 1.7 times a second. Low, more felt than heard, with grit that trickles down after each | -8 dB |
-| | 3.6 | `straw/rustle` | He wakes: straw, cloth, a breath through the teeth | -8 dB |
-| | 5.2 | `chain/drag` | A short chain on stone, once, when he pushes himself up | -12 dB |
-| tunnel of 4 | `film/tunnel` | the signal itself | From here on the crowd is only heard through wood: low-passed at about 500 Hz, breath and a cough close by in the dark, somebody whispering | crowd -10 dB |
-| | `mouth/opens` | the signal itself | Boards tear up, the crowd opens to its full width within 0.25 s, and for one second there is a thin high ringing over it | crowd +6 dB, ringing -14 |
-| `pen` (start of 12) | 0.0 | `pen/writes` | A quill on heavy paper, very close and dry: strokes, small lifts, once the tap on an ink pot. It stops in the middle of a stroke at 4.3 s, and then there is nothing at all for 2 s but a candle | -10 dB |
-
-The siege tower of mission 13, and later of 16. These do not come from a film scene but from the mission: the ids are its own signals and the `heave` events of the pieces `roller` and `keep`. Loudness is against a shout beside you. Seconds count from the signal.
-
-| Signal | Second | Name | What one hears | Against a shout |
-|---|---|---|---|---|
-| `tower/creak`, while it rolls | loop | `siege/rolls` | Four solid wheels taller than a man on wet asphalt: a low uneven rumble, an axle that screams once per turn, forty men who breathe and push on a called beat. It comes from the drive and grows for a minute and a half | -14 dB far, -2 dB near |
-| | every 6 to 9 s | `siege/heave` | One voice calls, forty answer, the timber gives a long groan | -8 dB |
-| | loop | `siege/hides` | Rain on stretched wet leather, duller than on tin, loose edges that slap in the wind | -16 dB |
-| `tower/comes` | 0.0 | `siege/drums` | Four large drums from the field below, slow, not quite together. Faster from `tower/bridge` on, silent at once when it falls | -6 dB |
-| `tower/bridge` | 0.0 | `siege/chains` | Two heavy chains run out over wood for a second and a half and stop with a jerk | -2 dB |
-| | 1.9 | `siege/bites` | Four iron claws and nine metres of oak come down on concrete. One hit, stone breaks, then small pieces fall five storeys. The field below roars 0.4 s later | +6 dB |
-| `hook/taut` | 0.0 | `siege/cable` | A steel cable is drawn tight: a rising hum, single wires that snap | -4 dB |
-| `bridge/tips` | 0.7 | `siege/gives` | Pegs shear off one after another, deep in the wood. The voices stop | 0 dB |
-| | 3.4 | `siege/slips` | Claws scrape across concrete, half a metre, and hold again | +2 dB |
-| | 6.2 | `siege/tears` | The front of the bridge tears off and takes the parapet along: splintering oak, stone, a chain that whips past | +6 dB |
-| | 6.2 to 9.8 | `siege/goes` | Everything in it at once: wood under strain that gets higher and higher, men shouting, wind in the hides | rising to +4 dB |
-| | 9.8 | `siege/lands` | Fourteen tonnes of wood and wet leather on a wet street. A low blow in the chest, then planks for two seconds, a wheel that rolls on, turns on its rim and lies down | +10 dB |
-| `tower/lands` | 1.5 | `siege/after` | Rain. Water that runs to a drain. Far away one man calls a name. No drums, no music, eight seconds long | -20 dB |
-
-Later: `bulb/turn`, `bulb/on` and `glove/creak` (start of 10), `kellam/warn/6`, `stone/hit` and `stone/loose` (start of 9), `stacks/ledger` (end of 9), `bus/horn` (start of 13).
+Nothing at the moment. Everything that was listed here has a sound: `sfx/scenes.py` (title, caught, below, tunnel, pen, and the later ones), `sfx/siege.py` (the tower), `sfx/signals.py`, `sfx/tells.py`. Whoever needs another one writes it down here: signal or id, second, what one hears, how loud against a shout or the voice.
 
 ## Levels
 

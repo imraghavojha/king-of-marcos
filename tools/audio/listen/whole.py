@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pack import enc, SFX, WORK, PADL, SR, load, mono, tidy
 shutil.copytree(REAL, OUT, dirs_exist_ok=True); man = json.load(open(REAL + '/sounds.json')); made = json.load(open(WORK + '/catalog.json')); parts = [open(REAL + '/sfx.bin', 'rb').read()]; at = len(parts[0])
 def one(t):
-    id, e, f = t; x = mono(load(f'{SFX}/{f}', mono=True)); x = x if e['loop'] else tidy(x, True); return id, e, enc(x, 56 if e['loop'] or len(x) > 3 * SR else 72), len(x) / SR
+    id, e, f = t; x = load(f'{SFX}/{f}', mono=not e['stereo']); x = x if e['stereo'] else mono(x); x = x if e['loop'] else tidy(x, e['bank'] != 'scene'); return id, e, enc(x, (88 if e['stereo'] else 56) if e['loop'] or len(x) > 3 * SR else 104 if e['stereo'] else 72), len(x) / SR
 new = {}
 with ThreadPoolExecutor(3) as ex:
     for id, e, data, d in ex.map(one, [(id, e, f) for id, e in sorted(made.items()) for f, _ in e['files']]): new.setdefault(id, dict(loop=PADL if e['loop'] else 0, v=[]))['v'].append([at, len(data), round(d, 3)]); parts.append(data); at += len(data)

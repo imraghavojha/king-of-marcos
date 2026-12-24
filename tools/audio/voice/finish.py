@@ -4,15 +4,23 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 from lib.bank import *
 from lines import ARMY, SPECIAL, PLAYER
 import script
-RAW = CACHE + '/voice/raw/'; OUT_ = WORK + '/voice'; os.makedirs(OUT_, exist_ok=True); bad = set(json.load(open(RAW + '../bad.json'))); said = script.lines(); cat = {}
+from lib.phone import phoned
+RAW = CACHE + '/voice/raw/'; OUT_ = WORK + '/voice'; os.makedirs(OUT_, exist_ok=True); bad = set(json.load(open(RAW + '../bad.json'))) if os.path.exists(RAW + '../bad.json') else set(); said = script.lines(); called = script.called(); cat = {}
 SHOUT = {'taunt', 'spot', 'charge', 'flee', 'order', 'rally', 'pain', 'work', 'challenge', 'gun', 'call'}
 raw = {os.path.basename(f)[:-4]: f for f in glob.glob(RAW + '*.wav')}; files = {os.path.basename(f)[:-4]: f for f in glob.glob(RAW + '../plain/*.wav')} | {b: f for b, f in raw.items() if b not in bad}
 for b, f in sorted(files.items()):
     p = b.split('.')
-    x = mono(load(f)).astype(float); x = hp(x, 95, 2); e = follow(x, .004, .06); on = np.nonzero(e > e.max() * .035)[0]; x = x[max(0, on[0] - int(.02 * SR)):on[-1] + int(.12 * SR)]
+    x = mono(load(f)).astype(float); x = hp(x, 95, 2); e = follow(x, .004, .06); on = np.nonzero(e > e.max() * .035)[0]; 
+    # A click or a breath long after the last word would hold back whoever speaks next.
+    cut = np.nonzero(np.diff(on) > .55 * SR)[0]
+    if len(cut) and on[-1] - on[cut[-1] + 1] < .3 * SR and e[on[cut[-1] + 1]:].max() < .3 * e.max(): on = on[:cut[-1] + 1]
+    x = x[max(0, on[0] - int(.02 * SR)):on[-1] + int(.12 * SR)]
     if p[0] == 'line':
         if b not in said: continue
-        id, group, text, L = b, 'line', said[b][1], -19; x = x + .25 * bp(x, 2200, 5200, 1)
+        id, group, text, L = b, 'line', said[b][1], -19
+        if p[1] == 'phone': x, L = phoned(x), -21
+        elif b in called: x = np.tanh(x / np.abs(x).max() * 1.5) + .2 * bp(x / np.abs(x).max(), 2200, 5200, 1); L = -17  # across a street, over a fight
+        else: x = x + .25 * bp(x, 2200, 5200, 1)
     elif p[0] == 'player': id, group, text, L = f'player:{p[1]}.{p[2]}.{p[3]}', f'player.{p[1]}.{p[2]}', PLAYER[p[2]][int(p[3])], -17; x = np.tanh(x / np.abs(x).max() * 1.6)
     else:
         text = ARMY[p[0]][1][p[1]][1] if p[0] in ARMY else SPECIAL[f'{p[0]}.{p[1]}'][2]; id, group = f"{'calm' if p[1] in ('calm', 'pray', 'wait', 'heard') else 'v'}:{b}", f'{p[0]}.{p[1]}'; loud = p[1] in SHOUT; L = -15 if loud else -24 if p[1] == 'calm' else -20 if p[1] in ('wait', 'heard') else -21

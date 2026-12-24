@@ -31,9 +31,9 @@ export function readRooms(built, { W, H, X, Z }) {
       floor[k] = Math.max(floor[k], middle ? 2 : 1); low[k] = Math.min(low[k], cy + hy);
     }
   }
-  // The inside of a room: a square whose neighbours are all floor, with a ceiling above it. A twig that touches a wall is no harm.
+  // The inside of a room: under a ceiling, half a metre or more from the outer wall. A twig that touches the wall itself is no harm.
   const room = new Uint8Array(W * H);
-  for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) { const k = j * W + i; if (floor[k] === 2 && top[k] > low[k] + 1.8 && floor[k - 1] === 2 && floor[k + 1] === 2 && floor[k - W] === 2 && floor[k + W] === 2) room[k] = 1; }
+  for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) { const k = j * W + i; if (floor[k] === 2 && top[k] > low[k] + 1.8 && floor[k - 1] && floor[k + 1] && floor[k - W] && floor[k + W]) room[k] = 1; }
   const covered = (k) => floor[k] === 2 && top[k] > low[k] + 1.8;
   const at = (x, z) => { const i = Math.floor(x - X), j = Math.floor(z - Z); return i < 0 || j < 0 || i >= W || j >= H ? -1 : j * W + i; };
   return { floor, room, land, at, inRoom: (x, y, z) => { const k = at(x, z); return k >= 0 && room[k] === 1 && y > low[k] + 0.1 && y < top[k] - 0.1; }, 
@@ -43,11 +43,11 @@ export function readRooms(built, { W, H, X, Z }) {
     onFloor: (x, y, z) => { const k = at(x, z); return k >= 0 && floor[k] === 2 && (covered(k) ? y < top[k] - 0.5 : y < low[k] - 0.12); } };
 }
 
-/** The outline of every kind of plant: about 160 points of its middle mesh. */
+/** The outline of every kind of plant: up to 420 points of its middle mesh. */
 export function readShapes(vegetation) {
   const info = JSON.parse(readFileSync(`${vegetation}/plants.json`, 'utf8')), body = own(gunzipSync(readFileSync(`${vegetation}/plants.bin`))), part = {}; let start = 0;
   for (const kind of ['bark', 'leaf']) { const { vertices: n, indices } = info[kind]; part[kind] = { p: new Float32Array(body, start, n * 3), i: new Uint32Array(body, start + n * 28, indices) }; start += n * 28 + indices * 4; }
-  return info.variants.map((v) => { const all = []; for (const kind of ['bark', 'leaf']) { const [from, count] = v.lods[1][kind]; for (let q = 0; q < count; q += 3) { const k = part[kind].i[from + q] * 3; all.push(part[kind].p.subarray(k, k + 3)); } } const step = Math.max(1, all.length / 160), some = []; for (let q = 0; q < all.length; q += step) some.push(all[Math.floor(q)]); return some; });
+  return info.variants.map((v) => { const all = []; for (const kind of ['bark', 'leaf']) { const [from, count] = v.lods[1][kind]; for (let q = 0; q < count; q += 3) { const k = part[kind].i[from + q] * 3; all.push(part[kind].p.subarray(k, k + 3)); } } const step = Math.max(1, all.length / 420), some = []; for (let q = 0; q < all.length; q += step) some.push(all[Math.floor(q)]); return some; });
 }
 
 /** Share of a plant that is inside rooms, 0 to 1. A row is x, y, z, turn, width, height, seed, kind, as in instances.bin; the maths is that of materials.ts. */
@@ -56,5 +56,5 @@ export function share(rooms, shapes, r) {
   for (const p of pts) { const px = p[0] * r[4], py = p[1] * r[5], pz = p[2] * r[4], up = Math.max(py, 0), lean = (up * up) / (up + 3); if (rooms.inRoom(r[0] + px * c + pz * s + lx * lean, r[1] + py, r[2] + pz * c - px * s + lz * lean)) n++; }
   return n / Math.max(pts.length, 1);
 }
-/** From here on a branch in a room is seen. */
-export const TOO_MUCH = 0.012;
+/** From here on a branch in a room is seen: two of the 420 points. Set by the crape myrtle in the lounge of the clubhouse, which had 1.2% go through. */
+export const TOO_MUCH = 0.0045;

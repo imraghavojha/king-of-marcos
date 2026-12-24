@@ -95,6 +95,15 @@ Made of acts, see its PLAN.md and NOTES.md. Everything lasting is drawn from the
 | pumps | The pump that is shot. |
 | pumps/burn | The station burns for the rest of the mission. |
 | film/tray | The yard, the lamp across the road, the man with the tray. Ends the mission. |
+| `down/<thing>` | A tent, the cart, the desk or a piece of the barricade has been run over and lies there for the rest of the mission. Names in `camp.ts`. |
+| life/stocking, kettle, receipt, wash, phones, drill, wedding, window, roof, towels | Ten props, one for each small thing that goes on without anybody. `life.ts` has the round of each, counted from the tick. |
+| `life/<id>/used` | Somebody has used it: steam from the pot or the washer, the phone in a hand, the drum, the lights of the car, the flashlight pointing elsewhere. |
+| `life/<id>/spoiled` | A shot, a truck or a fist has ended it. Its people run, or fight. |
+| life/kettle/whistles | The kettle on the camp stove. Every 45 s until somebody takes it off. |
+| life/wedding/rattle | Cans on strings. Can repeat. |
+| life/roof/warns, life/roof/ducks | The flashlight goes fast because men are near; it goes out for 15 s because somebody shot. Both can repeat. |
+
+The engine adds `band/tollwall/<form, walk, open, volley, close>` and `band/tollworks/<form, work, lift, built>` for groups in the free fight, and `big/<step>` for the steps of the deck.
 
 The engine adds `band/tollwall/<form, walk, open, volley, close>` and `band/tollworks/<form, work, lift, built>` for groups in the free fight, and `big/<step>` for the steps of the deck.
 
@@ -292,6 +301,11 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 | tower/lands | Dust, planks, a hole in whatever was there. |
 | goalpost/north | The north post goes down. |
 | goalpost/south | The south post goes down. |
+| rider/horn, rider/lane0, rider/lane1 | A rider stops at the fence, and torches are thrown down along the line from prop `laneA0` to `laneB0` (or 1). 2.3 s later he rides it. |
+| rider/rides0, rider/rides1 | The horse goes. |
+| rider/falls | It has found a cart, stakes or the fallen tower. |
+| crowd/coins | They have liked something: bread and small money from the stand. |
+| bed/drum/ring | One stroke of the drums at the fence, with a blow of the players, once the stand likes them a little. |
 | champion/watches | He sits on his horse outside the south gate and looks at nobody but the players. From round two. |
 | champion/enters | He rides in. |
 | champion/choice/shield, stakes, cloak, lance | A squire carries it to him across the whole ring: his answer to how they have fought. |
@@ -1241,6 +1255,20 @@ Made of acts, see its NOTES.md. Where the herd is follows from `herd/go` and the
 | herd/hush | Every head comes up. Nobody moves. |
 | film/stampede | Every head comes up. Then the whole hall moves. |
 | herd/go | All of them at once. |
+| saddles | Four saddles on the rails of the treadmills. |
+| job/saddles | They are on the four horses in the middle of the hall. |
+| winch | A small winch at the edge of the pool, and the watering ramp drawn up on its chain. |
+| job/ramp | The ramp goes down into the water. |
+| horn | The lookout's horn on the ledge of the climbing wall. |
+| job/horn | Somebody has it now. |
+| ride/saddles | Four horses with saddles stand in the empty hall, in a row, heads towards the lobby. |
+| ride/go | They go, all of them, and eight without riders with them. |
+| ride/corner | The corner of the corridor. Hooves slip on the tiles. |
+| ride/water | Into the pool. Spray to both sides. |
+| ride/glass | One bay of the west glass goes, brick and all. |
+| ride/sun | Out, three metres down, into the low sun. |
+| ride/grass | Up the slope onto the field. |
+| captain/comes | One rider at the far end of the field, against the light. |
 | line/horn | A trumpet at the far end of the field. |
 | line/charge | The riders come. |
 | rope | The one rope that holds the banner. |

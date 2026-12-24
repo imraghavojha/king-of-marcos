@@ -39,6 +39,12 @@ export const LAMP: Vec3 = front4(-1.2, -2.2, 3.1);
 /** The middle of the passage behind the hole, and where it comes out. */
 export const LANE = -1.35,
   MOUTH = -14.6;
+/** Pairs of riders who cross at full gallop, along the aisles between the carports, and do not stop for anybody: seconds, line c, from a to a. */
+export const RIDES: [after: number, c: number, from: number, to: number][] = [
+  [0.4, -37.5, 34, -52],
+  [0.9, -33.6, -72, 30],
+  [4.6, -36, 40, -52],
+];
 /** From the back gate along River Road and Aquarena to the grass bank, then up. */
 export const road: Vec3[] = [
   [3580, -32.9, -156],
