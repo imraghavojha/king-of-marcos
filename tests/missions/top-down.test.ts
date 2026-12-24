@@ -384,6 +384,8 @@ test('nobody misses the moment: not for a fight, not for the stairs, and not thr
     'goes back up': (k) => (k === 30 * 6 ? spot(9, 7.7, -4.9) : null),
     'falls out': (k) => (k === 30 * 6 ? spot(9, 7.7, -4.9) : k === 30 * 14 ? [93, M.areas!.van.center[1], 28] : null),
     'runs down': (k) => (k === 30 * 6 ? spot(5, 2, 2) : null),
+    // Off again after half a second, every time.
+    'runs off': (k) => (k % 15 === 0 ? spot(8, 5, -4) : null),
   };
   for (const [who, moves] of Object.entries(quit)) {
     const session = new Session({ mission: M.id, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }], act: 'lean' } as never, (await levelFor(M.id))() as never), { game: g } = session, p = g.s.players[0], n = g.s.counters, still = { seq: 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 };
