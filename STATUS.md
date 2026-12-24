@@ -1,5 +1,5 @@
-state: ready
-step: both halves ready: missions 5, 6 and 9 again (new beside old), and tools/lab/shape.ts, which prints the whole table in one call
+state: working
+step: KINDS of tools/lab/shape.ts up to date for 894f210a and tests/lab/shape.test.ts are here; the 32 games on 894f210a are being played, the table follows
 
 ## New: tools/lab/shape.ts
 `node --experimental-strip-types --no-warnings tools/lab/shape.ts` prints the row of the table for all sixteen missions, a cross at whatever misses the measure, a line of what misses for each mission, and the three pairs with the most similar curves. `shape.ts 05 06 09` does it for some. `--seeds`, `--lanes`, `--out`. It writes `reports/shape/shape.md` and `shape.json`. No picture, no browser.
