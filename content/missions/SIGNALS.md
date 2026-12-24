@@ -422,27 +422,59 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 
 | Signal or prop | What the player sees |
 |---|---|
-| roof/wind | Low cloud drags across the parapet and the flags stand straight out. |
-| roof/flags | A guild flag is lashed to the lightning rod. |
-| stone/loose | Far below, one long arm swings up and stops. |
-| stone/hit | The floor jolts and every hanging lamp swings the same way. |
+| film/roof | The opening. A paper cup on the parapet walks with every blow and tips over the edge; behind it three engines and nine blocks of men stand on the lawn. Ends behind the party. |
+| film/down | The ending, seen from the car park. The tower comes down floor by floor, and the picture is black before it reaches the ground. Two seconds later one sheet of paper is heard to land. |
+| roof/wind | Torn cloud drags across the parapet and everything loose on the roof leans the same way. |
+| roof/flags | The Guild's red standard stands on the pond corner of the roof. The first stone is meant for it. |
+| radio | A radio on a crate beside the plant room, its small lamp lit. |
+| radio/calls | The lamp of the radio flickers and somebody can be heard in the crackle. |
+| radio/on | The radio's lamp burns steadily. |
+| stone/loose | Far below one long arm swings up and stops. |
+| stone/hit | The floor jolts, and every hanging lamp swings the same way. |
+| stone/beside | A stone goes through the window wall beside whoever has stood still. The wind comes in and papers fly. |
 | kellam/warn/n | Dust falls from the ceiling of the floor that goes next, for stages 0 to 6. |
-| kellam/fall/n | That part of the tower drops past the windows. Both stairwells stay. |
-| banquet/set | Forty places are laid for a dinner that was not held. |
-| ten/lamps | The tenth floor is where the Guild slept: cots, boots and coats, sheets over the windows, daylight from the west. |
-| nine/knock | Someone knocks three times on the other side of a door. |
-| guard/thermos | The night guard pours the last of a thermos into its lid and offers it. |
-| guard/keys | He tries four keys before the right one. |
-| nine/crack | A crack opens across the ceiling and follows the corridor. |
-| sling | The rope of the hill engine catches the light through the west window. |
-| sling/cut | The sling parts, the arm swings empty and its crew runs. |
-| hill/door | Daylight shows under the bridge door on the third floor. |
-| hill/fog | The far end of the bridge comes out of the cloud and goes back in. |
-| hill/wave | The guard lifts one hand from the hill side. |
-| two/saws | A two-man saw stands in the first of the second-floor columns. |
-| two/crack | A cut column shifts on its base and the ceiling tiles drop. |
+| kellam/fall/n | That part of the tower drops past the windows, for stages 0 to 6. Both stairwells stay until the last. |
+| ten/lamps | The tenth floor is where the Guild sleeps: cots, boots and coats, sheets over the windows. |
+| nine/knock | Three knocks and three more, on a pipe. The guard's torch moves with them. |
+| nine/quiet | The knocking has stopped. |
+| pile9 | Unused office furniture is heaped across the hill stairs on nine. It can be pulled apart. |
+| pile8 | Desks are stacked across the pond stairs on eight. They can be pulled apart, or come loose when the floor goes. |
+| pile6 | Rubble and shelves lie across the hill stairs on six. They can be pulled apart. |
+| guard/found | The night guard puts down his pipe and stands up. |
+| guard/thermos | He pours the last of a thermos into its lid and holds it out. |
+| banner/up | One of theirs climbs in at the window with a red banner, and is hit by his own side's stone. |
+| eight/groan | The lamps on eight begin to swing, and stop hanging straight. |
+| eight/goes | The front half of the eighth floor tips towards the engines. Desks, chairs and men slide. |
+| eight/open | Where the window wall was there is daylight, with the floors below open to it. |
+| five/glow | Red light comes up the stairs from the fifth floor. |
+| five/seen | A whole floor of standards on lines and tables. The people sewing drop their needles and leave by the other stairs. |
+| roll0 | A roll of red cloth lies ready on a table. |
+| roll1 | A roll of red cloth lies ready on a table. |
+| roll2 | A roll of red cloth lies ready by the window. |
+| cloth/taken | Somebody lifts a roll. The table is bare until the next one is put there. |
+| cloth/on/n | Player n has the red roll over the shoulder, with an end trailing behind. |
+| cloth/off/n | It is off the shoulder again. |
+| hang | A window without glass where the red cloth can be hung. It is only there for somebody who carries one. |
+| cloth/hung | The cloth drops over the sill and fills with wind. |
+| cloth/front | It hangs over the front steps. |
+| cloth/nets | It hangs over the nets. |
+| cloth/bridge | It hangs over the bridge. |
+| cloth/window/n | The window it hangs from, as a number in WINDOWS of places.ts. |
+| cloth/horn | The engines have seen red. A horn, and the arms are wound back. |
+| host/recall | The same horn, for the ear. |
+| cloth/took/front | Three stones have gone through the canopy and the first three blocks. A slope of rubble leads down from the steps, and the rest run. |
+| cloth/took/nets | The nets are gone from the hill side. |
+| cloth/took/bridge | Nobody is left standing on the bridge. |
+| ward/seen | The hospital on three. Bags swing on their stands. Nobody reaches for a weapon. |
+| ward/shot | Somebody has fired in there. Two of them get up. |
+| van/horn | A van on the hill road sounds its horn and blinks its lights. |
+| cars/horns | The same horn, for the ear. |
+| two/saws | A two-man saw stands in the first of the columns on two. |
 | lobby/pillars | Tiles burst from a lobby pillar at head height. |
 | ranks/look-up | The ranks on the lawn look up, then run. |
+| sling | The rope of the hill engine catches the light, seen from the west window on six. |
+| sling/cut | The sling parts, the arm swings empty and its crew runs. |
+| look/back | They have stopped, and turned round. |
 | dust/over | A wall of dust rolls over the party and past them. |
 | dust/paper | Office paper comes down for a long time. |
 

@@ -105,7 +105,9 @@ for (const [crew, seed] of [[1, 1], [2, 3], [4, 2]])
   test(`${crew} who play it: no floor falls while somebody alive is on it, and it ends`, built, async () => {
     const t = await tower(crew, seed), { seeker } = await import('../../tools/lab/players.ts');
     const { g } = t, bots = g.s.players.map((_, i) => seeker(g, seed * 10 + i));
-    let snap = g.tick().snapshot, falls = 0;
+    const { Timeline } = await import('../../src/client/stage/score.ts'), { common } = await import('../../src/client/stage/common.ts');
+    const { topDown } = await import('../../src/client/stage/missions/09.ts'), stage = new Timeline(), odd = new Set<string>();
+    let snap = g.tick().snapshot, falls = 0, seen: SimEvent[] = [];
     for (let k = 0; k < 30 * 420 && t.act() !== 'end'; k++) {
       const tilting = g.s.counters['tilt/go'] !== undefined && g.s.counters['tilt/rest'] === undefined;
       const before = g.s.players.map((p) => [...p.position] as Vec3);
@@ -114,7 +116,20 @@ for (const [crew, seed] of [[1, 1], [2, 3], [4, 2]])
       snap = out.snapshot;
       falls += out.events.filter((e) => e.type === 'collapse' && e.building === building && e.panels.length > 9).length;
       if (!tilting) assert.deepEqual(fellUnder(g, out.events, before), []);
+      // The staging sees the same game: everything somewhere, and nothing there twice.
+      seen.push(...out.events);
+      if (k % 6) continue;
+      const f = stage.read(g.mission, snap, seen), keys = new Set<string>();
+      seen = [];
+      common(f, null, 1);
+      topDown(f);
+      for (const q of f.notes) {
+        if (![...q.position, q.yaw ?? 0, q.pitch ?? 0, q.roll ?? 0, q.size ?? 1].every(Number.isFinite)) odd.add('nowhere: ' + q.key);
+        if (keys.has(q.key)) odd.add('twice: ' + q.key);
+        keys.add(q.key);
+      }
     }
+    assert.deepEqual([...odd], []);
     assert.equal(t.act(), 'end');
     assert.ok(falls >= 7, falls + ' falls');
   });
@@ -258,4 +273,21 @@ test('nobody fights in the hospital until a player does', built, async () => {
   t.wait(1);
   assert.ok(t.heard.includes('ward/shot'));
   assert.ok(beds() > 0 && beds() <= 2, beds() + ' got up');
+});
+
+test('no camera of the two scenes stands in a wall or looks at one right in front of it', built, async () => {
+  const { above, down } = await import('../../src/client/stage/film/scenes/top-down.ts'), { g } = await tower(), w = g.world;
+  for (const scene of [above, down]) {
+    const { origin, yaw } = scene.place as { origin: Vec3; yaw: number }, c = Math.cos(yaw), s = Math.sin(yaw);
+    const out = ([x, y, z]: Vec3): Vec3 => [origin[0] + x * c + z * s, origin[1] + y, origin[2] - x * s + z * c];
+    assert.ok(scene.shots.length > 0);
+    scene.shots.forEach((shot, i) => {
+      for (const k of [0, shot.eye.length - 1]) {
+        const eye = out(shot.eye[k][1] as Vec3), look = out(shot.look[Math.min(k, shot.look.length - 1)][1] as Vec3), d = look.map((v, j) => v - eye[j]), far = Math.hypot(...d), [x, y, z] = d.map((v) => v / far);
+        assert.ok(eye[1] > w.groundHeight(eye[0], eye[2], eye[1] + 0.2) + 0.15, `shot ${i} above the floor`);
+        const free = w.ray(...eye, x, y, z, far) < 0 ? far : w.distance;
+        assert.ok(free > Math.min(far, 1.5) - 0.05, `shot ${i} sees ${free.toFixed(1)} m`);
+      }
+    });
+  }
 });

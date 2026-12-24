@@ -1,25 +1,36 @@
 # Top Down · January 5
 
-Start on the roof of the tower and go down while three engines take it apart above you. Height is the timer.
+Eleven storeys, three engines, and whatever hangs red gets hit. Go down as the building comes down behind you, and use their engines on the way.
 
-## First solo plan · 13 to 17 minutes
+## First solo pass · 13 to 17 minutes planned
 
-- **0–2** Cross a roof with walls too high to see over. A stone takes the pond corner, and the gap shows the engines and 180 men.
-- **2–4** Off the roof with climbers coming over it. A fight across a banquet hall laid for forty.
-- **4–6** The tenth floor, then someone knocking on nine. The night guard needs a minute to find his keys.
-- **6–9** Hold the crossing between the two stairwells on eight, attacked from both.
-- **9–11** Shoot the sling of the hill engine from the west window on six. It buys time on every collapse after it.
-- **11–14** Down the stairs to three. Send the guard over the hill bridge. It is too open for you.
-- **14–18** Stop the crew sawing through the second-floor columns, clear the lobby and get to the open car park. The last of the tower falls once you have turned round.
+- **0–2 · The radio.** The roof. A stone takes the corner with the red standard on it, which is the first lesson. Answer the radio beside the plant room, or just leave: both are right.
+- **2–5 · Whoever is knocking.** Past the feast on eleven and the cots on ten. In a window one of theirs raises a red banner and his own side hits him, which is the second lesson. On nine somebody knocks: the night guard, with the last of a thermos.
+- **5–7 · Eight.** The stairs are blocked with desks, so the way leads across the floor, and the front half of it tips. Slide, shoot, jump the gap or go over the edge to seven or six.
+- **7–11 · The red floor.** Five is where the standards are sewn. Take a roll, hang it in any window on six, five or four. A horn, three stones.
+- **11–15 · Get outside.** The hospital on three, the saws on two. Out by the bridge, the front steps, the ground floor, or down the nets.
+- **The end.** From the car park, with the others. It goes dark before the tower reaches the ground.
 
-**New** · Trebuchets as the clock. Floors that go once the last person has left them, with the ceiling dust as the only warning.
+## How it holds together
 
-**Optional** · Two stairwells all the way down. The sling.
+**The building waits.** Six stages from the top and one for the bottom, in `stages.ts`, generated from the model's `collapse.json`. A stage goes when the last living player is off it and off the floor it lands on. Whoever is far below has it on his heels sooner. Standing still for 40 seconds brings a stone in beside you: it costs glass, never health. All of it is in `tower.ts`.
 
-**If it goes wrong** · Both stairwells stand until the end at every stage. A slow party is not killed by a timer, because each stage waits for them and then falls close above their heads.
+**The cloth.** Three rolls on five, and there is always another. `cloth.ts` has the windows' three sides and what each takes away: the front loses three blocks and gets a slope of rubble, the hill side loses its nets and climbers, the bridge loses its guards. Alone, the guard hangs one if you don't.
 
-**Quiet** · The last of a thermos, in the lid. **Memory** · The ranks look up, then run.
+**The eighth floor** is a piece of the course that tips, not a part of the building. It starts only when everybody is on eight or well below and somebody stands on it. A pair that has split up still gets it.
 
-**Floors** · Ten is where the Guild slept. Nine was never used. Eight is barricaded, with light only from the east. Seven is server racks and torn cables. Six took the stones: rubble, paper and open windows to the west. Five is where the standards are sewn, all red. Four is stores. Three is their hospital. Two is shored up and half sawn through. The things are in `09-floors.ts` on the stage side, their places come from `tests/missions/b-floors.ts`, and `floors.ts` opens the windows.
+**Ways down.** Two stairwells all the way, blocked in turn on nine, eight and six, and every heap can be pulled apart. The nets on the hill side are ladders for you too.
 
-**Fit** · Panel ranges in `stages.ts` are generated from the tower's `collapse.json` and a test checks they still match. The simulation shields anyone with a standing floor above them.
+**Ways out.** The bridge on three, the front steps, the panes on the pond side, and the timber ramp out of the ground floor under the bridge, which is the short way to the van. Outside means 18 metres from the walls (`AWAY` in `places.ts`); the van stands at 25.
+
+**Floors** · Twelve is the roof. Eleven is laid for a feast. Ten is where they sleep. Nine was never used. Eight is offices, barricaded. Seven is server racks. Six took the stones: paper, and open windows to the hill. Five is red. Four is stores. Three is their hospital, and nobody fights there until a player does. Two is shored up and half sawn through. One is the lobby and the mess. The dressing is in `09-floors.ts` on the stage side; the places in `09-floors.json` come from `tests/missions/b-floors.ts`.
+
+**Optional** · The sling of the hill engine, shot from the west window on six: every stage after it waits nine seconds longer.
+
+**If it goes wrong** · Nothing falls on a timer, so slow is safe. A fall of more than thirteen metres is not. Somebody who joins late starts beside a friend, and the tower waits for them too.
+
+**Quiet** · The last of a thermos, in the lid. **Memory** · In the dark, the sound of one sheet of paper landing.
+
+**Never** · Falling people, or faces in the dust. Whoever of theirs is still up there is gone before a stage goes.
+
+**Checks** · `tests/missions/top-down.test.ts` plays crews of one, two and four to the end and looks at every floor under every foot.
