@@ -82,7 +82,7 @@ interface Hearing<S> extends Plan<S> {
   hears(c: Band, s: S, at: Vec3): void;
 }
 const riders: Hearing<State & { fled: boolean }> = {
-  id: 'ridersFoot',
+  id: 'riders',
   roles: [
     { id: 'rider', units: ['cavalry'], least: 1 },
     { id: 'spear', units: ['spearman', 'levy', 'manAtArms'], least: 1 },

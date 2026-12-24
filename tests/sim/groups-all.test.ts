@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { field, band, alive, card, formBand, gunner, look, middle, phases, run, UNITS, type Game } from './groups-field.ts';
+import { field, band, alive, men, formBand, gunner, look, middle, phases, run, UNITS, type Game } from './groups-field.ts';
 import '../../src/sim/groups/index.ts';
 import { planNames } from '../../src/sim/bands.ts';
 import { controlOf, helpless } from '../../src/sim/control.ts';
@@ -95,13 +95,13 @@ test('groups: every card names a plan, or says nothing', () => {
 });
 
 test('two at once, as the director may send them: nobody who stands there loses more in a second than the base allows, and one marksman draws', () => {
-  const pairs: [GroupId, GroupId][] = [['drumOfficer', 'shieldWall'], ['drumOfficer', 'ridersFoot'], ['engineers', 'smokeRush'], ['hookmen', 'archersFoot'], ['falconDogs', 'shieldWall']];
+  const pairs: [GroupId, GroupId][] = [['drum', 'shields'], ['drum', 'riders'], ['engineers', 'smoke'], ['hooks', 'archers'], ['falcon', 'shields']];
   for (const [one, two] of pairs) {
-    const men = card(two).units(2, 'hard');
+    const others = men(two, 2);
     const { g } = field({ kind: one, level: 'hard', players: 2 });
     const first = g.s.army.view.count;
-    men.forEach((unit, i) => g.runtime.act({ spawn: { unit, at: [22, 0, (i - men.length / 2) * 1.3], yaw: Math.PI / 2, fixed: true, group: 'second' } }));
-    assert.ok(formBand(g, two, men.map((_, i) => first + i)), two);
+    others.forEach((unit, i) => g.runtime.act({ spawn: { unit, at: [22, 0, (i - others.length / 2) * 1.3], yaw: Math.PI / 2, fixed: true, group: 'second' } }));
+    assert.ok(formBand(g, two, others.map((_, i) => first + i)), two);
     g.runtime.act({ alert: true });
     let formed = 0;
     const all = run(g, 40, (t, g, k) => {

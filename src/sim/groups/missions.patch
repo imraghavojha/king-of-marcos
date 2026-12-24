@@ -7,14 +7,14 @@ index 17aaff3..96db0b9 100644
  const missions: Record<string, () => Promise<{ default: Mission }>> = {
    'yard': () => import('./yard/index.ts'),
 +  // Groups with an idea, one at a time.
-+  'yard-wall': () => import('./yard/groups.ts').then((m) => ({ default: m.shieldWall })),
-+  'yard-drum': () => import('./yard/groups.ts').then((m) => ({ default: m.drumOfficer })),
-+  'yard-riders': () => import('./yard/groups.ts').then((m) => ({ default: m.ridersFoot })),
++  'yard-shields': () => import('./yard/groups.ts').then((m) => ({ default: m.shields })),
++  'yard-drum': () => import('./yard/groups.ts').then((m) => ({ default: m.drum })),
++  'yard-riders': () => import('./yard/groups.ts').then((m) => ({ default: m.riders })),
 +  'yard-engineers': () => import('./yard/groups.ts').then((m) => ({ default: m.engineers })),
-+  'yard-hookmen': () => import('./yard/groups.ts').then((m) => ({ default: m.hookmen })),
-+  'yard-archers': () => import('./yard/groups.ts').then((m) => ({ default: m.archersFoot })),
-+  'yard-falcon': () => import('./yard/groups.ts').then((m) => ({ default: m.falconDogs })),
-+  'yard-smoke': () => import('./yard/groups.ts').then((m) => ({ default: m.smokeRush })),
++  'yard-hooks': () => import('./yard/groups.ts').then((m) => ({ default: m.hooks })),
++  'yard-archers': () => import('./yard/groups.ts').then((m) => ({ default: m.archers })),
++  'yard-falcon': () => import('./yard/groups.ts').then((m) => ({ default: m.falcon })),
++  'yard-smoke': () => import('./yard/groups.ts').then((m) => ({ default: m.smoke })),
    // One thing to try each, right where you stand. ?mission=yard-kick
    'yard-kick': () => import('./yard/stations.ts').then((m) => ({ default: m.kick })),
    'yard-drag': () => import('./yard/stations.ts').then((m) => ({ default: m.drag })),

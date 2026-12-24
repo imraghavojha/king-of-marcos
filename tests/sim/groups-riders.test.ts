@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { field, band, go, has, look, middle, pain, phases, run, wall, wound, type Game } from './groups-field.ts';
 import '../../src/sim/groups/index.ts';
 
-const ID = 'ridersFoot';
+const ID = 'riders';
 interface Riders { px: number; pz: number; dx: number; dz: number }
 const state = (g: Game) => band(g)?.state as Riders | undefined;
 const watch = (_t: number, g: Game, k: number) => {

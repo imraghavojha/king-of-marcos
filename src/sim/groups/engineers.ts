@@ -154,7 +154,7 @@ const engineers: Plan<State> = {
         out.x = x + Math.cos(s.yaw) * (n ? 0.5 : -0.5) + Math.sin(s.yaw) * 0.65;
         out.z = z - Math.sin(s.yaw) * (n ? 0.5 : -0.5) + Math.cos(s.yaw) * 0.65;
         if (Math.hypot(out.x - c.g.s.army.view.x[i], out.z - c.g.s.army.view.z[i]) < 0.8) out.anim = A.operate;
-      } else [out.x, out.z] = spot(s, (n ? 1 : -1) * (s.built ? 1.7 : 0.4), -0.6);
+      } else [out.x, out.z] = s.built ? spot(s, n ? 1.7 : -1.7, -0.6) : c.in('cover').length > 1 ? spot(s, n ? 0.4 : -0.4, -0.6) : spot(s, 0, n ? -1.3 : -0.5);
     } else if (c.is(i, 'bow')) {
       const men = line(c, s, 'bow'),
         n = men.indexOf(i) - (men.length - 1) / 2;

@@ -2,7 +2,7 @@ import { anim as A } from '../state.ts';
 import type { Game } from '../index.ts';
 import type { PlayerState } from '../../shared/types.ts';
 import { dissolve, registerPlan, type Band, type Plan } from '../bands.ts';
-import { between, face, front, gathered, line, off, reached, roofed, sees, spot, step, type Front } from './ground.ts';
+import { between, face, front, gathered, line, off, reached, roofed, sees, spot, step, victim, type Front } from './ground.ts';
 
 // The bird finds him, the dogs drive him, the archers shoot at whatever the bird hangs over. Each of the three is easy
 // to deal with, and without the bird the other two are blind. The bird itself, how it flies and that it can be shot is
@@ -28,7 +28,7 @@ const FAR = 28,
   LOST = 330,
   /** From the whistle until the dogs run at him. They take this long to get to his side. */
   WHISTLE = 55,
-  LONG = 200,
+  LONG = 165,
   REST = { easy: 150, regular: 115, hard: 90 };
 
 /** What keeps a bird from seeing him, or a dog from following. */
@@ -42,7 +42,7 @@ export function hides(g: Game, p: PlayerState): 'blind' | 'water' | null {
 function from(c: Band, s: State) {
   const { g } = c,
     p = c.player.position,
-    mid = c.goal === 'cut' ? between(g, c.player) : null,
+    mid = c.goal === 'cut' ? between(g, victim(c)) : null,
     a = mid ? Math.atan2(mid[0] - p[0], mid[2] - p[2]) : Math.atan2(s.x - p[0], s.z - p[2]) + 1.25 * s.side;
   s.side = -s.side;
   for (const turn of [0, 2.5 * s.side, 0.5, -0.5]) {
@@ -53,7 +53,7 @@ function from(c: Band, s: State) {
 }
 
 const falcon: Plan<State> = {
-  id: 'falconDogs',
+  id: 'falcon',
   roles: [
     { id: 'master', units: ['falconer'], least: 1, most: 1 },
     { id: 'dog', units: ['dog'] },

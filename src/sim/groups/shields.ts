@@ -29,10 +29,11 @@ const SHUT = 0.78,
   FIRST = 30;
 
 const wall: Plan<State> = {
-  id: 'shieldWall',
+  id: 'shields',
   roles: [
     { id: 'bow', units: ['crossbowman'], least: 1, most: 4 },
     { id: 'shield', units: ['pavise', 'manAtArms', 'knight'], least: 2 },
+    { id: 'spear', units: ['spearman', 'levy'] },
   ],
   after: 'run',
   begin(c) {
@@ -68,7 +69,7 @@ const wall: Plan<State> = {
       if (c.age % BEAT < 5 && left > 0.2) {
         const went = step(g, s, to[0], to[2], Math.min(STEP, left));
         s.stuck = went ? 0 : s.stuck + 5;
-        if (went) g.events.push({ type: 'mission', id: g.mission.id, phase: 'band/shieldWall/step', at: [s.x, s.y + 1, s.z] });
+        if (went) g.events.push({ type: 'mission', id: g.mission.id, phase: 'band/shields/step', at: [s.x, s.y + 1, s.z] });
       }
       if (c.age > WALK && d > 3 && d < 27 && Math.abs(p[1] - s.y) < 5) {
         s.volleys++;
@@ -99,6 +100,13 @@ const wall: Plan<State> = {
       out.anim = open ? A.brace : A.shieldWall;
       return;
     }
+    if (c.is(i, 'spear')) {
+      // Behind the bows. They are for whoever climbs over the shields.
+      const men = line(c, s, 'spear');
+      [out.x, out.z] = spot(s, (men.indexOf(i) - (men.length - 1) / 2) * 0.95, -rows * 0.95 - 1.2);
+      out.anim = A.brace;
+      return;
+    }
     // Shut, each stands behind a shield. Open, between two.
     const bows = line(c, s, 'bow'),
       file = bows.indexOf(i) - (bows.length - 1) / 2,
@@ -108,8 +116,8 @@ const wall: Plan<State> = {
   },
   // Whoever walks into the shields meets the blades behind them. A bolt only comes when it is open.
   strikes: (c, i) =>
-    c.is(i, 'shield')
-      ? c.g.s.army.view.unit[i] !== U.pavise
+    !c.is(i, 'bow')
+      ? c.far(i) < 3.6 && c.g.s.army.view.unit[i] !== U.pavise
       : c.phase === 'volley' && c.age >= Math.max(0, FIRST - warned(c.g, 29)) && !(c.in('bow').length > 1 && c.spoils(i, (c.data.state as State).volleys)),
   broken(c, s) {
     const shields = c.in('shield');

@@ -5,26 +5,23 @@ Each file here is one plan of the frame in [bands.ts](../bands.ts), and register
 | File | |
 |---|---|
 | `index.ts` | one import line for each plan, nothing else |
-| `wall.ts` and the others | the plans |
+| `shields.ts` and the others | the plans |
 | `ground.ts` | geometry they share: the middle of a formation, a step of it, free ground. It gives no orders and remembers nothing |
-| `types.ts`, `list.ts` | a card for each plan, data only: who comes, which goals, how dangerous, what it needs, what helps against it |
+| `types.ts`, `list.ts` | a card for each plan: how dangerous, what it needs, what helps against it. `men(id, players)`: who comes, taken from `BANDS` |
 | `fits.ts` | `fits(g, id, at, player)`: 0 to 1, how well a place suits a plan. About 40 looks at the ground |
 | `patches/` | what a plan cannot do in the frame as it is. Each works without the others and brings its test |
 | `missions.patch` | the lines of the yard for `content/missions/index.ts` |
 
-## For whoever chooses
+## Who chooses
+
+The director does, in [choice.ts](../choice.ts): `BANDS` there says who comes, for whom they fight and what they want. A plan is only chosen under the name it has there, so the two lists must agree (`tests/sim/groups-director.test.ts`). By hand:
 
 ```ts
-import { list, card } from './groups/list.ts';
-import { fits } from './groups/fits.ts';
-
-{ send: card('shieldWall').units(2, 'regular'), from: 'north gate', plan: 'shieldWall' }
-{ band: 'wall', plan: 'shieldWall', goal: 'hold', about: { at: [16, 0, -26] } }
+{ encounter: { band: 'shields', goal: 'hold' } }
+{ band: 'wall', plan: 'shields', goal: 'hold', about: { at: [16, 0, -26] } }
 ```
 
-1. A plan whose card has the goal, and `fits` over 0.4 for the place where they will fight, not where they come from.
-2. Not two at once whose cards say `takes`.
-3. `danger` against how the players are doing. `again` is how many seconds it should not come back for.
+What the cards know and the director does not ask yet: whether the ground suits a plan (`fits`, over 0.4, for the place where they will fight), what it is worth as danger, how long it should stay away (`again`), and `takes`: two groups that both want to take control away get in each other's way.
 
 ## Goals
 
@@ -32,14 +29,14 @@ import { fits } from './groups/fits.ts';
 
 | Plan | Goals | Beyond that |
 |---|---|---|
-| `shieldWall` | hold, kill, door | |
-| `drumOfficer` | kill, hold, free | with one other group: nobody within 45 m wavers while it beats |
-| `ridersFoot` | kill, cut | cut: the spears stand between two players more than 12 m apart |
+| `shields` | hold, kill, door | |
+| `drum` | kill, hold, free | with one other group: nobody within 45 m wavers while it beats |
+| `riders` | kill, cut | cut: the spears stand between two players more than 12 m apart |
 | `engineers` | hold, burn, door | burn: they pile wood round the car, step back, light it. It burns seven seconds; driving off saves it |
-| `hookmen` | steal, cut | cut: as above. They take nothing away themselves |
-| `archersFoot` | hold, kill | on a roof the bows stay on it |
-| `falconDogs` | cut, kill | cut: the dogs come from where his friend is |
-| `smokeRush` | kill, burn, door | they run to the thing, not to him. They light nothing themselves |
+| `hooks` | steal, cut | cut: as above. They take nothing away themselves |
+| `archers` | hold, kill | on a roof the bows stay on it |
+| `falcon` | cut, kill | cut: the dogs come from where his friend is |
+| `smoke` | kill, burn, door | they run to the thing, not to him. They light nothing themselves |
 
 ## Phases
 
@@ -47,14 +44,14 @@ The sound and the picture hang on `band/<plan>/<phase>`, and `band/<plan>/broken
 
 | Plan | Phases | The sign to notice |
 |---|---|---|
-| `shieldWall` | walk, volley, open | volley |
-| `drumOfficer` | walk, roll, rush, rest. Every beat: `band/drumOfficer/beat` | roll |
-| `ridersFoot` | close, line, charge, turn | line |
+| `shields` | walk, volley, open | volley |
+| `drum` | walk, roll, rush, rest. Every beat: `band/drum/beat` | roll |
+| `riders` | close, line, charge, turn | line |
 | `engineers` | go, build, wait, volley, open, light, burn. Every wall: `band/engineers/built` | build, light |
-| `hookmen` | near, swing, haul, blades, rest | swing |
-| `archersFoot` | near, nock, rain, rush, open | nock |
-| `falconDogs` | search, drive, rest | drive |
-| `smokeRush` | near, gather, quiet, cry, rush, open | quiet, cry |
+| `hooks` | near, swing, haul, blades, rest | swing |
+| `archers` | near, nock, rain, rush, open | nock |
+| `falcon` | search, drive, rest | drive |
+| `smoke` | near, gather, quiet, cry, rush, open | quiet, cry |
 
 Three existing signals are used where they fit: `horses/line/group`, `garage/picks/group`, `hunt/whistle/group`.
 

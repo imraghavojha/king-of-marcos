@@ -48,7 +48,7 @@ index 0000000..aebebf2
 +test('riders: a horse does not stop in the middle of a charge to let its rider strike, and he still hits', () => {
 +  let hurt = 0;
 +  for (const seed of [1, 2, 3]) {
-+    const { g } = field({ kind: 'ridersFoot', far: 26, seed }),
++    const { g } = field({ kind: 'riders', far: 26, seed }),
 +      v = g.s.army.view,
 +      riders = has(g, 'cavalry'),
 +      was = riders.map(() => [0, 0]);

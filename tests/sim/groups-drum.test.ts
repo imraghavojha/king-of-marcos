@@ -4,7 +4,7 @@ import { field, alive, band, beaten, gunner, has, look, middle, phases, run, wou
 import '../../src/sim/groups/index.ts';
 import { spawn } from '../../src/sim/army.ts';
 
-const ID = 'drumOfficer';
+const ID = 'drum';
 const watch = (_t: number, g: Game, k: number) => {
   const m = middle(g);
   g.s.players[k].health = 100;
@@ -14,7 +14,7 @@ const reachPhase = (g: Game, phase: string, age = 5) => run(g, 20, watch, () => 
 /** Is a shield between him and this man? */
 const hidden = (g: Game, i: number) => {
   const v = g.s.army.view, p = g.s.players[0].position, dx = v.x[i] - p[0], dz = v.z[i] - p[2], d = Math.hypot(dx, dz);
-  return has(g, 'pavise').some((j) => ((v.x[j] - p[0]) * dx + (v.z[j] - p[2]) * dz) / d < d - 0.3 && Math.abs((v.x[j] - p[0]) * dz - (v.z[j] - p[2]) * dx) / d < 0.45);
+  return [...has(g, 'pavise'), ...has(g, 'manAtArms')].some((j) => ((v.x[j] - p[0]) * dx + (v.z[j] - p[2]) * dz) / d < d - 0.3 && Math.abs((v.x[j] - p[0]) * dz - (v.z[j] - p[2]) * dx) / d < 0.45);
 };
 test('drum and officer: behind shields until the roll, and then in the open', () => {
   const { g } = field({ kind: ID, far: 28 });
@@ -23,7 +23,7 @@ test('drum and officer: behind shields until the roll, and then in the open', ()
   reachPhase(g, 'roll', 36);
   assert.ok(!hidden(g, has(g, 'drummer')[0]) && !hidden(g, has(g, 'sergeant')[0]), 'both to be seen');
 });
-test('drum and officer: nobody runs before the roll has lasted a second, then two to four do, and the rest stay', () => {
+test('drum and officer: nobody runs before the roll has lasted a second, then one to three do, and the rest stay', () => {
   for (const level of ['easy', 'regular', 'hard'] as const) {
     const { g } = field({ kind: ID, far: 24, level });
     let roll = -1, first = -1, most = 0;
@@ -35,7 +35,7 @@ test('drum and officer: nobody runs before the roll has lasted a second, then tw
       most = Math.max(most, out);
     });
     assert.ok(roll > 0 && first - roll >= 29, `${level}: ${first - roll}`);
-    assert.ok(most >= 1 && most <= 4, `${level}: ${most} ran`);
+    assert.ok(most >= 1 && most <= 3, `${level}: ${most} ran`);
   }
 });
 test('drum and officer: while it beats men around it do not lose their nerve. When it is silent they can', () => {

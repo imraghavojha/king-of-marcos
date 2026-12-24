@@ -23,7 +23,7 @@ const FAR = 32,
   NOCK = 75,
   /** Two or three arrows, at the pace the base allows. */
   RAIN = { easy: 250, regular: 210, hard: 75 },
-  RUSH = 110,
+  RUSH = 95,
   /** From when they kneel until the next arrow can be on the string. */
   OPEN = 150,
   RUN = { easy: 2, regular: 2, hard: 2 },
@@ -42,7 +42,7 @@ function walk(c: Band, s: State, to: number) {
 }
 
 const archers: Plan<State> = {
-  id: 'archersFoot',
+  id: 'archers',
   roles: [
     { id: 'bow', units: ['longbowman'], least: 1, most: 5 },
     { id: 'foot', units: ['levy', 'manAtArms', 'spearman', 'penitent', 'knight'], least: 1 },

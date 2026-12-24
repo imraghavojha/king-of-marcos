@@ -1,24 +1,15 @@
-import type { Contingent } from '../mission.ts';
-import type { UnitId } from '../../shared/types.ts';
-import type { Difficulty } from '../pressure.ts';
+// What the director does not know about a group: how dangerous, where it works, what helps. Who comes and what they
+// want is in ../choice.ts.
 
-// Names and data only. The director, the missions and the lab can import this without the simulation.
-
-export const GROUPS = ['shieldWall', 'drumOfficer', 'ridersFoot', 'engineers', 'hookmen', 'archersFoot', 'falconDogs', 'smokeRush'] as const;
+/** The names of ../choice.ts. A plan is only ever chosen under the name it has there. */
+export const GROUPS = ['shields', 'drum', 'riders', 'engineers', 'hooks', 'archers', 'falcon', 'smoke'] as const;
 export type GroupId = (typeof GROUPS)[number];
-export type Goal = 'kill' | 'door' | 'burn' | 'free' | 'cut' | 'steal' | 'hold' | 'leave';
 
 export interface Card {
   id: GroupId;
   title: string;
   /** One sentence for a designer: what it does to the player. */
   does: string;
-  /** Who comes, for one to four players. Never more life, only more men or another mix. */
-  units(players: number, difficulty: Difficulty): UnitId[];
-  /** The goals of docs/DIRECTOR.md, section 4, that it knows what to do with. The first is the usual one. */
-  goals: Goal[];
-  /** Whose groups these are. The first is the usual one. */
-  of: Contingent[];
   /** 1 a nuisance, 3 as much as an ordinary fight, 5 everything a good team has. For the number of players it is made for. */
   danger: 1 | 2 | 3 | 4 | 5;
   /** Seconds a fight with it lasts when nobody breaks it, about. */

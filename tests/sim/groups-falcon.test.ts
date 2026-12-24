@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { field, band, has, look, middle, phases, run, wall, wound, type Game } from './groups-field.ts';
 import '../../src/sim/groups/index.ts';
 
-const ID = 'falconDogs';
+const ID = 'falcon';
 const watch = (_t: number, g: Game, k: number) => {
   const m = middle(g);
   g.s.players[k].health = 100;

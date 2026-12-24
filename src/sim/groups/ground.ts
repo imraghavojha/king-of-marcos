@@ -57,6 +57,11 @@ export function roofed(g: Game, p: PlayerState) {
   const [x, y, z] = p.position;
   return g.world.sheltered(x, y + 1.9, z, y + 40) || g.world.covered(x, y + 1.9, z, x, y + 12, z);
 }
+/** Whom it is about, if it is about a player at all. */
+export function victim(c: Band) {
+  const o = c.data.about;
+  return (o && 'player' in o && c.g.s.players[c.g.playerIndex(o.player)]) || c.player;
+}
 /** Between him and his nearest friend, if those two are more than twelve metres apart. */
 export function between(g: Game, p: PlayerState): Vec3 | null {
   let best: PlayerState | null = null,
@@ -72,7 +77,8 @@ export function between(g: Game, p: PlayerState): Vec3 | null {
 }
 /** Where it wants to go. At the player, unless its goal is about something else. Null: that is gone. */
 export function target(c: Band, f: Front): Vec3 | null {
-  if (c.goal === 'cut' && !c.data.about) return between(c.g, c.player) ?? c.player.position;
+  // The director names the player who is to be cut off. The place is between him and the others.
+  if (c.goal === 'cut') return between(c.g, victim(c)) ?? victim(c).position;
   if (c.goal === 'kill') return c.player.position;
   if (!c.data.about) return c.goal === 'hold' ? f.home : c.player.position;
   return c.about();

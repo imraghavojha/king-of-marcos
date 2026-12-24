@@ -31,10 +31,10 @@ const STOP = 9.5,
   RUN = { easy: 1, regular: 2, hard: 2 };
 
 const hookmen: Plan<State> = {
-  id: 'hookmen',
+  id: 'hooks',
   roles: [
     { id: 'hook', units: ['hookman'], least: 1, most: 2 },
-    { id: 'shield', units: ['pavise'], most: 2 },
+    { id: 'shield', units: ['pavise', 'manAtArms'], most: 2 },
     { id: 'blade', units: ['manAtArms', 'spearman', 'levy', 'knight'], least: 1 },
   ],
   // It was all about the rope.

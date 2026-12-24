@@ -1,4 +1,4 @@
-import { anim as A } from '../state.ts';
+import { anim as A, unit as U } from '../state.ts';
 import { warned } from '../pressure.ts';
 import { dissolve, registerPlan, type Plan } from '../bands.ts';
 import { carry, face, front, gathered, line, off, reached, spot, step, target, type Front } from './ground.ts';
@@ -15,20 +15,22 @@ const BEAT = 20,
   STEP = 0.75,
   /** It stays back. It is dangerous for what the others do. */
   STOP = 20,
-  WALK = 120,
+  /** Long enough to have looked at them before the first roll. */
+  WALK = 150,
   ROLL = 42,
   RUSH = 210,
   REST = 75,
   /** As far as the drum is heard. */
   HEARD = 45,
-  RUN = { easy: 2, regular: 3, hard: 3 };
+  /** So many run at him, and one more out of a big crowd. The rest stay. */
+  RUN = { easy: 1, regular: 2, hard: 2 };
 
 const drum: Plan<State> = {
-  id: 'drumOfficer',
+  id: 'drum',
   roles: [
     { id: 'drum', units: ['drummer'], least: 1, most: 1 },
     { id: 'officer', units: ['sergeant'], most: 1 },
-    { id: 'shield', units: ['pavise'], most: 2 },
+    { id: 'shield', units: ['pavise', 'manAtArms'], most: 2 },
     { id: 'foot', units: ['levy', 'manAtArms', 'spearman', 'knight'], least: 1 },
   ],
   after: 'run',
@@ -66,12 +68,12 @@ const drum: Plan<State> = {
       const left = off(s, to[0], to[2]) - (to === p ? STOP : 0.5);
       if (c.age % BEAT < 5 && left > 0.2) s.stuck = step(g, s, to[0], to[2], Math.min(STEP, left)) ? 0 : s.stuck + 4;
       // The first round of every eight beats, for the sound. The drum itself is heard as long as the drummer lives.
-      if (c.age % (BEAT * 8) < 5) g.events.push({ type: 'mission', id: g.mission.id, phase: 'band/drumOfficer/beat', at: [s.x, s.y + 1, s.z] });
+      if (c.age % (BEAT * 8) < 5) g.events.push({ type: 'mission', id: g.mission.id, phase: 'band/drum/beat', at: [s.x, s.y + 1, s.z] });
       if (c.age > WALK && c.in('officer').length && off(s, p[0], p[2]) < 34) c.enter('roll');
     } else if (c.phase === 'roll' && c.age > Math.max(30, warned(g, ROLL))) {
       s.rolls++;
       c.enter('rush');
-      let left = RUN[g.s.difficulty];
+      let left = RUN[g.s.difficulty] + (foot.length > 4 ? 1 : 0);
       // Those who stand closest to him. One who has missed the sign stays.
       for (const i of [...foot].sort((i, j) => c.far(i) - c.far(j) || i - j)) if (left && !c.spoils(i, s.rolls) && c.send(i)) left--;
     } else if (c.phase === 'rush' && c.age > RUSH) {
@@ -90,7 +92,8 @@ const drum: Plan<State> = {
       if (c.phase === 'roll') out.anim = A.cheer;
     } else if (c.is(i, 'shield')) {
       const n = line(c, s, 'shield').indexOf(i);
-      [out.x, out.z] = spot(s, (n ? 1 : -1) * (open ? 1.25 : 0.4), 0);
+      const alone = c.in('shield').length < 2;
+      [out.x, out.z] = spot(s, (n ? 1 : -1) * (open ? 1.25 : alone ? 0 : 0.4), 0);
       out.anim = A.shieldWall;
     } else {
       // To the left and right of the drum, three wide, and the lane in the middle free.
@@ -101,7 +104,7 @@ const drum: Plan<State> = {
     }
   },
   // Those who were sent do not ask. The others only touch somebody who walks into them.
-  strikes: (c, i) => !c.is(i, 'shield') && c.far(i) < 3.6,
+  strikes: (c, i) => c.g.s.army.view.unit[i] !== U.pavise && c.far(i) < 3.6,
   // Hurt and still on his feet he runs, and everybody sees him run. Dead he only takes the rolls with him.
   broken: (c) => c.in('officer').some((i) => c.g.s.army.hp[i] < 0.5 * c.g.s.army.max[i]),
 };

@@ -33,11 +33,11 @@ test('engineers: what they build stands where they built it, and they stop at fo
   assert.ok(Math.hypot(v.x[i] - x, v.z[i] - z) < 0.1);
   assert.ok(walls(g).length <= 4 && walls(g).length >= 3, `${walls(g).length}`);
 });
-test('engineers: from the side it is over far sooner than from the front', () => {
+test('engineers: with big shields before them it is over far sooner from the side than from the front', () => {
   const mean = (round: boolean) => {
     let sum = 0;
     for (let seed = 1; seed <= 6; seed++) {
-      const { g } = field({ kind: ID, seed, weapons: ['carbine', 'pistol'] }),
+      const { g } = field({ kind: ID, seed, weapons: ['carbine', 'pistol'], units: ['engineer', 'engineer', 'pavise', 'pavise', 'crossbowman'] }),
         hands = gunner(seed, undefined, undefined, round);
       run(g, 60, (t, g, k) => {
         g.s.players[k].health = 100;

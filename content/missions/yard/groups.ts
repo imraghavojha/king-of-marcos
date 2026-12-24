@@ -1,22 +1,23 @@
 import type { Action, Mission } from '../../../src/sim/mission.ts';
 import type { Contingent } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
-import { card } from '../../../src/sim/groups/list.ts';
+import { BANDS } from '../../../src/sim/choice.ts';
+import { men } from '../../../src/sim/groups/list.ts';
 import type { GroupId } from '../../../src/sim/groups/types.ts';
 
-// The training yard for groups with an idea, one at a time: ?mission=yard-wall and so on. The
+// The training yard for groups with an idea, one at a time: ?mission=yard-shields and so on. The
 // lines for content/missions/index.ts are in src/sim/groups/missions.patch. The lot east of the stadium: open ground, some parked cars, a tree. None of it is ever shown to players.
 // They come from 38 m, alone, for one player. Forty seconds after the last are gone at the latest the next ones stand there.
 
 const START: Vec3 = [1458.5, -37, -240],
   FAR = -278;
 
-/** Everybody of a card, three rows deep, facing the start. */
+/** Everybody of a group, three rows deep, facing the start. */
 export function bring(kind: GroupId, name: string, x = START[0], z = FAR, contingent?: Contingent): Action[] {
-  const units = card(kind).units(1, 'regular');
+  const units = men(kind);
   return [
     ...units.map((unit, i): Action => ({
-      spawn: { unit, at: [x + ((i % 4) - 1.5) * 1.5, -37, z - Math.floor(i / 4) * 1.8], yaw: Math.PI, count: 1, fixed: true, group: name, contingent: contingent ?? card(kind).of[0] },
+      spawn: { unit, at: [x + ((i % 4) - 1.5) * 1.5, -37, z - Math.floor(i / 4) * 1.8], yaw: Math.PI, count: 1, fixed: true, group: name, contingent: contingent ?? BANDS[kind].of[0] },
     })),
     { band: name, plan: kind },
     { alert: true },
@@ -36,18 +37,18 @@ const station = (id: string, kind: GroupId, more: Partial<Mission> = {}, extra: 
 });
 
 /** Shields that open for a volley and close again. Wait for it, or walk round the end. */
-export const shieldWall = station('wall', 'shieldWall');
+export const shields = station('shields', 'shields');
 /** A drum behind two shields. At the roll they part: that is when the drummer and the officer can be hit. */
-export const drumOfficer = station('drum', 'drumOfficer');
+export const drum = station('drum', 'drum');
 /** Spears in front, two riders at your side. A step aside when they start, then they need three seconds to turn. */
-export const ridersFoot = station('riders', 'ridersFoot');
+export const riders = station('riders', 'riders');
 /** Hammering, planks, bolts. Run to their side at the first blow, or use the planks yourself. */
 export const engineers = station('engineers', 'engineers');
 /** The shields part, a man swings a rope. Aside, or something between you and him. Alone on the rope: five quick pulls. */
-export const hookmen = station('hookmen', 'hookmen');
+export const hooks = station('hooks', 'hooks');
 /** Their own men step back, then arrows come down where you stand. Move when one is announced, or run at the bows while they kneel. */
-export const archersFoot = station('archers', 'archersFoot');
+export const archers = station('archers', 'archers');
 /** A bird, dogs, an arrow. Shoot the bird or its master. */
-export const falconDogs = station('falcon', 'falconDogs');
+export const falcon = station('falcon', 'falcon');
 /** Smoke, silence, a cry. Be somewhere else. */
-export const smokeRush = station('smoke', 'smokeRush');
+export const smoke = station('smoke', 'smoke');

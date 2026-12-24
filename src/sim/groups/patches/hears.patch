@@ -59,17 +59,17 @@ index 0000000..f44f541
 +test('riders: a bang close to the horses and it is over, in whatever tick it comes', () => {
 +  for (let late = 0; late < 5; late++) {
 +    // Where the horses are after six seconds, taken from the same game without a bang.
-+    const quiet = field({ kind: 'ridersFoot', far: 26 }).g;
++    const quiet = field({ kind: 'riders', far: 26 }).g;
 +    run(quiet, 6, watch);
 +    const [i] = has(quiet, 'cavalry'),
 +      v = quiet.s.army.view,
-+      { g } = field({ kind: 'ridersFoot', far: 26, mission: bang(6 + late / 30, v.x[i] + 9, v.z[i], 'firework', 3) }),
++      { g } = field({ kind: 'riders', far: 26, mission: bang(6 + late / 30, v.x[i] + 9, v.z[i], 'firework', 3) }),
 +      all = run(g, 6.5, watch);
-+    assert.equal(phases(all, 'band/ridersFoot/broken').length, 1, `${late} ticks later`);
++    assert.equal(phases(all, 'band/riders/broken').length, 1, `${late} ticks later`);
 +  }
 +});
 +test('riders: a bang forty metres away is only a bang', () => {
-+  const { g } = field({ kind: 'ridersFoot', far: 26, mission: bang(6, 40, 10, 'firework', 3) });
++  const { g } = field({ kind: 'riders', far: 26, mission: bang(6, 40, 10, 'firework', 3) });
 +  run(g, 7, watch);
 +  assert.ok(band(g));
 +});

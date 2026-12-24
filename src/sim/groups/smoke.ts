@@ -38,7 +38,7 @@ const EDGE = 14,
 const thick = (c: Band, s: Front) => c.g.s.smoke.filter((o) => Math.hypot(o.position[0] - s.x, o.position[2] - s.z) < 7).length;
 
 const smoke: Plan<State> = {
-  id: 'smokeRush',
+  id: 'smoke',
   roles: [
     { id: 'censer', units: ['censer'], least: 1, most: 1 },
     { id: 'foot', units: ['levy', 'penitent', 'manAtArms', 'spearman', 'knight'], least: 2 },

@@ -4,7 +4,7 @@ import { field, band, explode, go, has, look, middle, pain, phases, run, wound, 
 import { ignite } from '../../src/sim/combat.ts';
 import '../../src/sim/groups/index.ts';
 
-const ID = 'smokeRush';
+const ID = 'smoke';
 const watch = (_t: number, g: Game, k: number) => {
   const m = middle(g);
   g.s.players[k].health = 100;

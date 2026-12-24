@@ -1,5 +1,5 @@
-state: ready
-step: all eight groups as plans of `src/sim/bands.ts`. Last checks running (lab after, other tests)
+state: working
+step: groups carry the names of the director and are sent by it. Running: lab with and without them, as they now appear in real missions
 ## Take over
 - `src/sim/groups/` as a whole, `tests/sim/groups-*.ts`, `content/missions/yard/groups.ts`. Nothing outside of these was touched.
 - `git apply src/sim/groups/missions.patch` for the yard: `?mission=yard-wall`, `yard-drum`, `yard-riders`, `yard-engineers`, `yard-hookmen`, `yard-archers`, `yard-falcon`, `yard-smoke`.

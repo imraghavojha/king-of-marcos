@@ -4,7 +4,7 @@ import { field, band, beaten, explode, go, has, look, middle, phases, run, alive
 import '../../src/sim/groups/index.ts';
 import { kickAway } from '../../src/sim/kick.ts';
 
-const ID = 'shieldWall';
+const ID = 'shields';
 const watch = (_t: number, g: Game, k: number) => {
   const m = middle(g);
   g.s.players[k].health = 100;

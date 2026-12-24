@@ -1,17 +1,17 @@
 diff --git a/src/sim/army.ts b/src/sim/army.ts
-index 86fec43..7d7b184 100644
+index b4b129d..062b7fb 100644
 --- a/src/sim/army.ts
 +++ b/src/sim/army.ts
-@@ -20,7 +20,7 @@ import { aside } from './truck.ts';
- import { hauling, hookTick } from './hook.ts';
+@@ -21,7 +21,7 @@ import { hauling, hookTick } from './hook.ts';
  import { behind, CRY, crowdIn, crowdTick, guardOf, knock, pressing, rules, station, unstack, unstackPosed, warned } from './pressure.ts';
  import { apart, clinging, hurl, mayHurl, slabTick } from './slabs.ts';
+ import { crewFactor } from './difficulty.ts';
 -import { bandPlace, bandStrikes, bandTick } from './bands.ts';
 +import { bandErrand, bandPlace, bandStrikes, bandTick } from './bands.ts';
  import { controlTick, mayControl, netsLeft, reach as reachFor, spared, took } from './control.ts';
  import { herdTick } from './herd.ts';
- import { witsTick } from './wits.ts';
-@@ -943,7 +943,7 @@ export function armyTick(g: Game) {
+ import { dress } from './armour.ts';
+@@ -945,7 +945,7 @@ export function armyTick(g: Game) {
        pace = speed[u];
      }
      // He belongs to a band with a plan. Out of sight he comes on like the others.
@@ -37,10 +37,10 @@ index 3ce9ecf..a5a4395 100644
  export function bandPlace(g: Game, i: number): Order | null {
    const data = found(g, i);
 diff --git a/src/sim/groups/ground.ts b/src/sim/groups/ground.ts
-index 3b3f33a..aa9d48c 100644
+index a049b9b..3ae3bd8 100644
 --- a/src/sim/groups/ground.ts
 +++ b/src/sim/groups/ground.ts
-@@ -84,7 +84,7 @@ export function target(c: Band, f: Front): Vec3 | null {
+@@ -90,7 +90,7 @@ export function target(c: Band, f: Front): Vec3 | null {
  export function gathered(c: Band, f: Front) {
    const { g } = c,
      v = g.s.army.view;
@@ -51,7 +51,7 @@ index 3b3f33a..aa9d48c 100644
    // The man closest to the middle of them stands on real ground. The middle itself may be inside a wall.
 diff --git a/tests/sim/groups-unseen.test.ts b/tests/sim/groups-unseen.test.ts
 new file mode 100644
-index 0000000..1a3420c
+index 0000000..70f0028
 --- /dev/null
 +++ b/tests/sim/groups-unseen.test.ts
 @@ -0,0 +1,26 @@
@@ -75,7 +75,7 @@ index 0000000..1a3420c
 +  assert.ok(g.s.vehicles[0].health < life * 0.2, `${g.s.vehicles[0].health} of ${life}`);
 +});
 +test('out of his sight a shield wall that is to hold a place stands there, and does not come for him one by one', () => {
-+  const { g } = field({ kind: 'shieldWall', walls: between, band: { goal: 'hold', about: { at: [4, 0, -24] } } });
++  const { g } = field({ kind: 'shields', walls: between, band: { goal: 'hold', about: { at: [4, 0, -24] } } });
 +  run(g, 25, watch);
 +  assert.ok(band(g));
 +  const v = g.s.army.view;

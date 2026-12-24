@@ -4,11 +4,11 @@ import { Button as B, type SimEvent, type UnitId, type Vec3 } from '../../src/sh
 import { Game, type Mission } from '../../src/sim/index.ts';
 import { formBand, type BandState } from '../../src/sim/bands.ts';
 import { explode, wound } from '../../src/sim/combat.ts';
-import { card } from '../../src/sim/groups/list.ts';
+import { card, men } from '../../src/sim/groups/list.ts';
 import type { GroupId } from '../../src/sim/groups/types.ts';
 import type { Difficulty } from '../../src/sim/pressure.ts';
 import { arena, building, config, wall } from './arenas.ts';
-export { ANIMS, B, Game, UNITS, arena, building, card, config, explode, formBand, wall, wound };
+export { ANIMS, B, Game, UNITS, arena, building, card, config, men, explode, formBand, wall, wound };
 export type { Vec3 };
 
 export interface Setup {
@@ -25,17 +25,17 @@ export interface Setup {
   band?: Parameters<typeof formBand>[3];
 }
 export function field({ kind, far = 24, players = 1, seed = 3, level = 'regular', weapons = ['carbine'], walls = [], units, mission, band }: Setup) {
-  const men = units ?? card(kind).units(players, level);
+  const all = units ?? men(kind, players);
   const g = new Game({ ...config(seed, players), difficulty: level }, {
     capacity: 96,
     mission: arena({
       weapons,
-      setup: [...men.map((unit, i) => ({ spawn: { unit, at: [((i % 5) - 2) * 1.3, 0, -far - Math.floor(i / 5) * 1.5] as Vec3, yaw: Math.PI, fixed: true, group: 'group' } })), { band: 'group', plan: kind, ...band }, { alert: true }],
+      setup: [...all.map((unit, i) => ({ spawn: { unit, at: [((i % 5) - 2) * 1.3, 0, -far - Math.floor(i / 5) * 1.5] as Vec3, yaw: Math.PI, fixed: true, group: 'group' } })), { band: 'group', plan: kind, ...band }, { alert: true }],
       ...mission,
     }),
     buildings: walls.length ? [building(...walls)] : [],
   });
-  return { g, men };
+  return { g, men: all };
 }
 /** The band as it is now, or undefined once it is broken. After a restore it is another object. */
 export const band = (g: Game): BandState | undefined => g.s.bands[0];

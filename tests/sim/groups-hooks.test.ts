@@ -5,7 +5,7 @@ import { Button as B } from '../../src/shared/types.ts';
 import { controlOf } from '../../src/sim/control.ts';
 import '../../src/sim/groups/index.ts';
 
-const ID = 'hookmen';
+const ID = 'hooks';
 const watch = (_t: number, g: Game, k: number) => {
   const m = middle(g);
   g.s.players[k].health = 100;
