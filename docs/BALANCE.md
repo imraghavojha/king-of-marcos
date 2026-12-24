@@ -6,12 +6,12 @@
 
 **The table in short.**
 - All sixteen are written in acts. Nobody stands in the old chain any more.
-- Whoever sees the marker gets to the end everywhere, with one exception: in 12 `fire` a pair stood still for four minutes and nothing new happened.
+- Whoever sees the marker gets to the end everywhere, with one exception. **12 `fire`: two of four pairs never get out of it** (tried again with four seeds; the one who behaves gets through). One of them walks off as the act begins, both come back and go up and down the stairs, and the big moment never starts.
 - Two missions have no big moment built as `Act.big`: **11 and 16**. In 4 and 13 it is missed by nearly everybody, also by whoever plays along. In 13 it is one step, `street`, which came in today: nobody sees it.
-- The rule broken most often, in twelve missions, is *stranger lost*: somebody who does not look at the marker does not find the way by light, voices and people. That stops nobody who has the marker. It says that the place itself does not lead.
+- The rule broken most often, in thirteen missions, is *stranger lost*: somebody who does not look at the marker does not find the way by light, voices and people. That stops nobody who has the marker. It says that the place itself does not lead.
 
 **How to read the table.**
-- *Everybody gets to the end*: the players of the lab, who play the game wrongly for three minutes (walk back, sit, shoot everything, run for the border, split up, go straight into a later act and so on, see `tools/lab/README.md`), then somebody who cannot be hurt tries to finish from exactly where that left off. The one who behaves and the stranger, who does not see the marker, are among them. Each mission was played alone, to the last game, with 900 s of computing for each game so that none is cut off.
+- *Everybody gets to the end*: the players of the lab, who play the game wrongly for three minutes (walk back, sit, shoot everything, run for the border, split up, go straight into a later act and so on, see `tools/lab/README.md`), then somebody who cannot be hurt tries to finish from exactly where that left off. The one who behaves is among them. The stranger, who does not see the marker, has a column of his own. Each mission was played alone, to the last game, with 900 s of computing for each game so that none is cut off.
 - *Can it be missed*: seven people at the big moment. One plays along, the others look away, stop, run back, shoot at something else, go down, stay behind. Missed means that a named part of it was in their sight for less than half of its time.
 - *Whose*: the mission's author, unless the rule points at what all missions share (steps over 33 ms, over 40 KB/s, soldiers, checkpoints). "Place" is a spot in the city or in the mission's own building. Whoever looks first may find that it is the other one.
 - *A tell*: a sound, a line or a movement that announces the blow. *Control taken*: net, hook, dogs, stun. `docs/GAMEPLAY.md` allows one in 20 s and never while somebody else strikes.
@@ -19,26 +19,26 @@
 
 ## The sixteen missions
 
-2026-12-24 22:52 UTC, commit b62c332c, lab build 0c89775d, 311 games, each played to its end. **Not played yet: 07-high-water.**
+2026-12-24 23:01 UTC, commit b62c332c, lab build 0c89775d, 332 games, each played to its end.
 
-| Mission | Written in | Everybody of the lab gets to the end, from wherever they had got to | Rules still broken, and whose | Big moment | Can it be missed? |
-|---|---|---|---|---|---|
-| 01-quiet-hours | acts, 6 | not all, 13 of 14. Not over when the time was up: stranger 2 in "drive" | moment missed (author), stranger lost 3x (author), soldiers stacked (engine, soldiers) | yes: run | **yes**, by 1 of 7: plays along |
-| 02-toll-road | acts, 7 | **yes**, 14 of 14 | moment never began (author), stranger lost 2x (author) | yes: out | **yes**, by 1 of 7: stays behind |
-| 03-dine-in | acts, 10 | **yes**, 14 of 14 | none | yes: supper | no, 7 of 7 saw it |
-| 04-new-year | acts, 5 | not all, 13 of 14. Not over when the time was up: stranger 1 in "Out" | moment missed 6x (author), goal out of reach (author), stranger lost 2x (author) | yes: The tower | **yes**, by 6 of 7: goes down, looks away, plays along, runs back, shoots elsewhere, stays behind |
-| 05-still-water | acts, 11 | not all, 12 of 13. Not over when the time was up: stranger 1 in "coats". Given up: stranger 2 (still not over after 600 s) | fixed wait (author) | yes: hall | no, 7 of 7 saw it |
-| 06-home-court | acts, 12 | not all, 12 of 14. Not over when the time was up: stranger 1 in "roof"; stranger 2 in "zero" | stranger lost 7x (author) | yes: board | no, 7 of 7 saw it |
-| 07-high-water | acts, 10 | not played yet | | water | |
-| 08-command-performance | acts, 13 | not all, 13 of 14. Not over when the time was up: stranger 2 in "herald" | stranger lost 2x (author) | yes: death, fall | no, 14 of 14 saw it |
-| 09-top-down | acts, 13 | **yes**, 14 of 14 | moment missed 2x (author) | yes: lean | **yes**, by 2 of 7: runs back, stays behind |
-| 10-epiphany | acts, 14 | **yes**, 14 of 14 | stranger lost 8x (author) | yes: star | no, 7 of 7 saw it |
-| 11-last-mile | acts, 8 | **yes**, 14 of 14 | stranger lost 3x (author) | **none** | - |
-| 12-quiet-floor | acts, 6 | not all, 13 of 14. Not: pair 1 in "fire" | cannot finish (author), moment missed (author), stranger lost 3x (author), soldiers stacked (engine, soldiers) | yes: fire | **yes**, by 1 of 7: goes down |
-| 13-bus-loop | acts, 5 | not all, 13 of 14. Not over when the time was up: stranger 2 in "tower" | moment missed 2x (author), stranger lost 2x (author) | yes: tower | **yes**, by 7 of 7: goes down, looks away, plays along, runs back, shoots elsewhere, stays behind, stops |
-| 14-office-hours | acts, 6 | **yes**, 14 of 14 | moment missed (author), stranger lost 5x (author) | yes: site | **yes**, by 1 of 7: goes down |
-| 15-open-gym | acts, 9 | **yes**, 14 of 14 | stranger lost 2x (author), fixed wait (author) | yes: ride | no, 7 of 7 saw it |
-| 16-first-day | acts, 5 | **yes**, 14 of 14 | stranger lost 3x (author), soldiers stacked (engine, soldiers) | **none** | - |
+| Mission | Written in | Everybody of the lab gets to the end, from wherever they had got to | And without seeing the marker | Rules still broken, and whose | Big moment | Can it be missed? |
+|---|---|---|---|---|---|---|
+| 01-quiet-hours | acts, 6 | **yes**, 12 of 12 | 1 of 2, still in "drive" after 25 minutes | moment missed (author), stranger lost 3x (author), soldiers stacked (engine, soldiers) | yes: run | **yes**, by 1 of 7: plays along |
+| 02-toll-road | acts, 7 | **yes**, 12 of 12 | 2 of 2 | moment never began (author), stranger lost 2x (author) | yes: out | **yes**, by 1 of 7: stays behind |
+| 03-dine-in | acts, 10 | **yes**, 12 of 12 | 2 of 2 | none | yes: supper | no, 7 of 7 saw it |
+| 04-new-year | acts, 5 | **yes**, 12 of 12 | 1 of 2, still in "Out" after 25 minutes | moment missed 6x (author), goal out of reach (author), stranger lost 2x (author) | yes: The tower | **yes**, by 6 of 7: goes down, looks away, plays along, runs back, shoots elsewhere, stays behind |
+| 05-still-water | acts, 11 | **yes**, 12 of 12 | 0 of 2, still in "coats" after 25 minutes, 1 given up after 600 s of computing | fixed wait (author) | yes: hall | no, 7 of 7 saw it |
+| 06-home-court | acts, 12 | **yes**, 12 of 12 | 0 of 2, still in "roof", "zero" after 25 minutes | stranger lost 7x (author) | yes: board | no, 7 of 7 saw it |
+| 07-high-water | acts, 10 | **yes**, 12 of 12 | 1 of 2, still in "horse" after 25 minutes | stranger lost 4x (author) | yes: water | no, 7 of 7 saw it |
+| 08-command-performance | acts, 13 | **yes**, 12 of 12 | 1 of 2, still in "herald" after 25 minutes | stranger lost 2x (author) | yes: death, fall | no, 14 of 14 saw it |
+| 09-top-down | acts, 13 | **yes**, 12 of 12 | 2 of 2 | moment missed 2x (author) | yes: lean | **yes**, by 2 of 7: runs back, stays behind |
+| 10-epiphany | acts, 14 | **yes**, 12 of 12 | 2 of 2 | stranger lost 8x (author) | yes: star | no, 7 of 7 saw it |
+| 11-last-mile | acts, 8 | **yes**, 12 of 12 | 2 of 2 | stranger lost 3x (author) | **none** | - |
+| 12-quiet-floor | acts, 6 | **not all**, 11 of 12. Not: pair 1 in "fire" | 2 of 2 | cannot finish (author), moment missed (author), stranger lost 3x (author), soldiers stacked (engine, soldiers) | yes: fire | **yes**, by 1 of 7: goes down |
+| 13-bus-loop | acts, 5 | **yes**, 12 of 12 | 1 of 2, still in "tower" after 25 minutes | moment missed 2x (author), stranger lost 2x (author) | yes: tower | **yes**, by 7 of 7: goes down, looks away, plays along, runs back, shoots elsewhere, stays behind, stops |
+| 14-office-hours | acts, 6 | **yes**, 12 of 12 | 2 of 2 | moment missed (author), stranger lost 5x (author) | yes: site | **yes**, by 1 of 7: goes down |
+| 15-open-gym | acts, 9 | **yes**, 12 of 12 | 2 of 2 | stranger lost 2x (author), fixed wait (author) | yes: ride | no, 7 of 7 saw it |
+| 16-first-day | acts, 5 | **yes**, 12 of 12 | 2 of 2 | stranger lost 3x (author), soldiers stacked (engine, soldiers) | **none** | - |
 
 ## Variety, control, warning, company
 
@@ -52,12 +52,13 @@ People who play it, nothing made easier, two seeds alone and one game each for t
 | 04-new-year | not measured yet | | | | |
 | 05-still-water | not measured yet | | | | |
 | 06-home-court | not measured yet | | | | |
+| 07-high-water | not measured yet | | | | |
 | 08-command-performance | not measured yet | | | | |
 | 09-top-down | 3.5 different in a game, 3.6 in 10 min, 0x the same within two | 0x, 0 of 0 less than 20 s after the last; struck meanwhile 0x | 0 of 27, 17 not known | 0.5 · 0.0 · 0.3; waiting 27% · 30% | 4 of 4 |
 | 10-epiphany | not measured yet | | | | |
 | 11-last-mile | not measured yet | | | | |
 | 12-quiet-floor | not measured yet | | | | |
-| 13-bus-loop | not measured yet | | | | |
+| 13-bus-loop | 9.5 different in a game, 11.8 in 10 min, 3x the same within two | 2x, 0 of 0 less than 20 s after the last; struck meanwhile 0x | 0 of 133, 24 not known | 3.6 · 0.5 · 0.5; waiting 19% · 17% | 3 of 4 |
 | 14-office-hours | not measured yet | | | | |
 | 15-open-gym | not measured yet | | | | |
 | 16-first-day | not measured yet | | | | |
@@ -91,6 +92,10 @@ People who play it, nothing made easier, two seeds alone and one game each for t
 | 06 | stranger lost | zero | 60 s without getting nearer, still 120 m to go. Followed light "clock" 15x, light "brandLight" 8x, light "ringShine" 4x. At the goal there is no light, nobody looks there and no voice comes from there | 699, -37, 33 | 1 | author |
 | 06 | stranger lost | box | 60 s without getting nearer, still 44 m to go. Followed light "clock" 17x, light "brandLight" 6x, voice "dhruv: It just clicks. It’s not doing anything, it just clicks.". At the goal there is light "boxShine", but it did not draw him | 593, -36, 121 | 1 | author |
 | 06 | stranger lost | keys | 60 s without getting nearer, still 75 m to go. Followed light "shaft" 12x, light "fire" 4x, light "dryingLight" 3x. At the goal there is light "keyShine", but it did not draw him | 544, -38, 76 | 1 | author |
+| 07 | stranger lost | dam | 2 strangers got lost here. The first: 60 s without getting nearer, still 181 m to go. Followed light "torchLight" 18x, light "fireLight" 12x, light "boatLight" 7x. At the goal there is light "basketFire" and light "wedgeLight", but it did not draw him | 408, -43, 196 | 2 | author |
+| 07 | stranger lost | drum | 2 strangers got lost here. The first: 60 s without getting nearer, still 130 m to go. Followed light "bridgeLight" 6x, light "fireLight" 5x, light "boatLight" 3x. At the goal there is light "wagonLight" and light "torchLight", but it did not draw him | 418, -43, 195 | 2 | author |
+| 07 | stranger lost | lake | 2 strangers got lost here. The first: 60 s without getting nearer, still 96 m to go. Followed gaze "person:gardener" 3x, light "parkLightrice" 2x, light "boatLight" 2x. At the goal there is no light, nobody looks there and no voice comes from there | 412, -40, 159 | 2 | author |
+| 07 | stranger lost | tide | 60 s without getting nearer, still 71 m to go. Followed light "parkLightrice" 5x, gaze "person:gardener" 4x, light "boatLight" 4x. At the goal there is light "anglerLampfire", but it did not draw him | 418, -41, 208 | 1 | author |
 | 08 | stranger lost | herald | 60 s without getting nearer, still 52 m to go. Followed light "barfly/" 11x, light "footlight" 7x, light "tieLamp" 6x. At the goal there is light "footlight" and light "promptLampfire", but it did not draw him | 100, -35, 267 | 1 | author |
 | 08 | stranger lost | battle | 180 s, most of them with enemies about, without getting nearer, still 34 m to go. Followed light "footlight" 4x, light "tieLamp" 3x, light "barfly/" 3x. At the goal there is light "footlight" and light "backdrop", but it did not draw him | 119, -37, 264 | 1 | author |
 | 09 | moment missed | lean | "hangs and falls" missed by whoever runs back, stays behind. runs back: "hangs and falls" in sight for 20% of the 16.4 s, more than half is needed | 136, -7, 64 | 2 | author |

@@ -1,5 +1,5 @@
 state: working
-step: the downs with the old walk are done, 32 of 32 games. Now playing: the table of the sixteen missions on b62c332c, then the balance in bulk
+step: the downs with the old walk are done (below). **The table of all sixteen missions stands: docs/BALANCE.md.** Now playing: variety, control, warning and company for the same missions, then the balance in bulk
 **MISSING IN BUILD b62c332c, please take:** `tests/run.mjs` with `tests/order.mjs` (without it a test that hangs goes on for ever and holds a core), `tests/net/server.test.ts`, `tests/sim/gait.test.ts`, seven more tests and three new patches: the exact list is under "Take over". Everything else that was on the list of 21 and 17 is in `build` by now.
 ## The downs with the old walk
 Commit e0ef4115, `LAB_GAIT=1`, one call of `zz-acts.ts play` for each game, seeds 1 and 2, clean checkout with `setup.sh --no-check`. The switch was checked first, through the same `level.ts` the games load: a sprint of 7.65 m/s with it, 6.00 without. The lines as they came are in `acts-old-walk.jsonl`. Downs are per player in ten minutes: the mean of both seeds in bold, then seed 1 / seed 2. Two seeds are few: where they differ by one down or more, so does the truth.
