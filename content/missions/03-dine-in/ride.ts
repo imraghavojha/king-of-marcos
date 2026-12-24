@@ -302,7 +302,7 @@ export function hide(c: C) {
     if (u < 62) gone = false;
     for (const p of alive(c)) {
       const [pu, px] = along(p.position), under = Math.abs(pu) < 6 && px > -11.5 && px < 3.6, d = flat(p.position, at), low = p.stance === 'crouch', loud = Math.hypot(p.velocity[0], p.velocity[2]) > 5.5;
-      if (t > 3 && d < (low ? 3 : under ? (loud ? 9 : 4) : 13) && !g.world.covered(at[0], at[1] + 2.2, at[2], p.position[0], p.position[1] + 1.1, p.position[2])) seen = true;
+      if (t > 3 && d < (low ? 3 : under ? (loud ? 9 : 4) : n['shirts/held'] === undefined ? 13 : 9) && !g.world.covered(at[0], at[1] + 2.2, at[2], p.position[0], p.position[1] + 1.1, p.position[2])) seen = true;
     }
   }
   if (gone || seen || t > 64) {

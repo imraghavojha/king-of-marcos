@@ -310,7 +310,7 @@ export default {
       quiet: true,
       arrive: [{ director: false }, cue('delivery/lit')],
       beats: [
-        alive('van', van), alive('now', now), alive('ride', ride), alive('strays', strays),
+        alive('van', van), alive('now', now), alive('ride', ride), alive('strays', strays), alive('life', life),
         { id: 'car', when: (c) => c.elapsed > 14 && c.counters['ride/on'] === undefined, actions: [lines.idleRide] },
         { id: 'plug', when: (c) => dark(c) && since(c, 'light/out') > 11, actions: [lines.idlePlug] },
         { id: 'lit', when: (c) => c.used('plug') && (lit(c), true), actions: [] },
@@ -325,7 +325,7 @@ export default {
       enter: 'done',
       beacon: heading,
       quiet: true,
-      beats: [alive('van', van), alive('now', now), alive('ride', ride)],
+      beats: [alive('van', van), alive('now', now), alive('ride', ride), alive('life', life)],
       done: washOver,
     },
     {

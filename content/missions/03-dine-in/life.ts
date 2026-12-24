@@ -7,9 +7,10 @@ import { hidden } from '../../../src/sim/director.ts';
 import { wound } from '../../../src/sim/combat.ts';
 import { exit } from '../../../src/sim/vehicles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { bowls, glow, leavers, letter, nets, off, room, speaker, stew, till, tooth, wagon } from './places.ts';
+import { bay, bowls, doors, glow, laundry, leavers, letter, nets, off, room, speaker, stew, till, tins, tooth, wagon } from './places.ts';
 import { alive, flat, over } from './table.ts';
 import { lines } from './lines.ts';
+import { BELT } from './ride.ts';
 
 // What goes on in the camp whether anybody comes or not (docs/LIFE.md). Each situation is a timetable: from this second
 // on, this man is here and does this. Nobody waits for a player. NOTES.md says what each of the ten is about. All memory
@@ -352,7 +353,81 @@ const stewScene: Scene = {
   keeps: () => true,
 };
 
-export const scenes: readonly Scene[] = [speakerScene, tillScene, bowlScene, glowScene, letterScene, netScene, leaveScene, carScene, toothScene, stewScene];
+// ---- 11 A dog on the label
+/** They cannot read it, so they go by the picture. Whoever turns the tin round has saved tomorrow's soup. */
+const tinScene: Scene = {
+  id: 'tins', men: ['levy', 'porter'], first: { 0: tins.shelf, 1: tins.clerk },
+  parts: {
+    first: { seconds: 34, keys: [
+      { t: 0, who: { 0: [tins.shelf, 'operate', tins.pile], 1: [tins.clerk, 'work', tins.shelf] }, cue: 'tin' },
+      { t: 6, who: { 0: [tins.shelf, 'spot', tins.clerk] }, cue: 'dog' },
+      { t: 11, who: { 1: [tins.clerk, 'point', tins.pile] } },
+      { t: 16, who: { 0: [tins.shelf, 'kneel', tins.pile], 1: [tins.clerk, 'idle', tins.shelf] }, cue: 'open' },
+      { t: 22, who: { 0: [tins.shelf, 'stagger', tins.pile] }, cue: 'taste' },
+      { t: 25, who: { 1: [tins.clerk, 'cheer', tins.shelf], 0: [tins.shelf, 'idle', tins.clerk] } },
+      { t: 29, who: { 1: [tins.clerk, 'work', tins.shelf] } },
+    ] },
+    sorted: { seconds: 24, then: 'first', keys: [
+      { t: 0, who: { 0: [tins.shelf, 'pray', tins.pile], 1: [tins.clerk, 'work', tins.shelf] } },
+      { t: 4, who: { 0: [tins.shelf, 'carry', tins.clerk] }, cue: 'apart' },
+      { t: 9, who: { 0: [tins.shelf, 'operate', tins.pile] } },
+    ] },
+  },
+  watch(c, s) {
+    if (once(c, 'said/dog', s.part === 'first' && s.t > 6.5 && s.t < 9 && near(c, tins.shelf, 6) && !over(c))) c.act(lines.dog);
+    if (once(c, 'tins/turned', c.used('turnTin') && !over(c))) { s.say('shown'); s.go('sorted'); c.counters.unease = Math.max(0, (c.counters.unease ?? 0) - 0.5); }
+  },
+};
+
+// ---- 12 A receipt under every door
+/** What has been taken is written down, whether anybody is there to read it or not. They have not been told about the light. */
+const knock = (k: number): Key[] => {
+  const t = k * 24, d = doors[k], by = off(d, 1.4, 1.2), shop = off(d, 0, 6);
+  return [
+    { t, who: { 0: [by, 'operate', shop, 1.1], 1: [d, 'idle', shop, 1.2] } },
+    { t: t + 12, who: { 1: [d, 'operate', shop] }, cue: 'knock' },
+    { t: t + 15, who: { 0: [by, 'spot', shop] } },
+    { t: t + 17, who: { 1: [d, 'work', by] } },
+    { t: t + 20, who: { 1: [d, 'kneel', shop] }, cue: 'slip/' + k },
+  ];
+};
+const doorScene: Scene = {
+  id: 'doors', men: ['porter', 'levy'], first: { 0: off(doors[0], 1.4, 1.2), 1: doors[0] },
+  parts: { first: { seconds: 80, keys: [...knock(0), ...knock(1), ...knock(2)] } },
+  watch(c, s) {
+    const i = s.at(0), cart = host(c).s.props.find((p) => p.id === 'cart');
+    if (i && cart) cart.position = [i[0], i[1] + 0.6, i[2]];
+    if (once(c, 'said/home', s.t % 24 > 15 && s.t % 24 < 17 && near(c, s.at(1) ?? doors[0], 14))) c.act(lines.home);
+    // He gives what is asked for. It is written down.
+    if (i && once(c, 'cart/taken', c.used('cart'))) { s.say('receipt'); c.act({ reward: 'ammo', at: off(i, 0.8, -0.9) }); }
+  },
+  keeps: () => true,
+};
+
+// ---- 13 Warm water
+/** One of them has found out what the thing with the brushes is for. */
+const shirtScene: Scene = {
+  id: 'shirts', men: ['levy'], first: { 0: laundry.tub },
+  parts: {
+    first: { seconds: 36, keys: [
+      { t: 0, who: { 0: [laundry.tub, 'kneel', laundry.line] }, cue: 'wring' },
+      { t: 9, who: { 0: [laundry.line, 'operate', laundry.warm] }, cue: 'hang' },
+      { t: 16, who: { 0: [laundry.warm, 'cower', bay(0)] } },
+      { t: 24, who: { 0: [laundry.warm, 'spot', bay(0)] }, cue: 'warm' },
+      { t: 30, who: { 0: [laundry.tub, 'idle', laundry.line] } },
+    ] },
+    thanks: { seconds: 14, then: 'first', keys: [{ t: 0, who: { 0: [laundry.line, 'pray'] } }, { t: 4, who: { 0: [laundry.line, 'operate', laundry.warm] } }] },
+  },
+  watch(c, s) {
+    if (once(c, 'said/warm', near(c, laundry.line, 13) && s.t > 3 && s.t < 30 && s.slots[0] !== undefined)) c.act(lines.warm);
+    // Somebody has held the other end for him. He has seen nobody, if anybody should ask.
+    if (once(c, 'shirts/held', c.used('otherEnd') && s.slots[0] !== undefined)) { s.say('held'); s.go('thanks'); }
+    if (since(c, 'wash/in') > BELT.out - 2) frighten(s);
+  },
+  keeps: () => true,
+};
+
+export const scenes: readonly Scene[] = [speakerScene, tillScene, bowlScene, glowScene, letterScene, netScene, leaveScene, carScene, toothScene, stewScene, tinScene, doorScene, shirtScene];
 
 function frighten(s: Stage) {
   if (!mark(s.c, s.key + '/off')) return;
@@ -402,5 +477,8 @@ export const handles: Prop[] = [
   hand('secondBowl', pot, 0.8, 2),
   hand('holdLight', tooth.light, 4, 1.6),
   hand('taste', stew.man, 1, 1.9),
+  hand('turnTin', tins.shelf, 1.2, 1.8),
+  hand('cart', off(doors[0], 1.4, 1.2), 0.8, 2),
+  hand('otherEnd', laundry.line, 3, 2),
   { id: 'spill', via: 'shot', at: off(stew.pot, 0, 0, 0.9), radius: 0.5, actions: [] },
 ];

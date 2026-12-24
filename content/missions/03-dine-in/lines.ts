@@ -115,6 +115,10 @@ export const lines = {
   countTwo: say('spearman', 'Two.'),
   countFour: say('levy', '…Four.'),
   countThree: say('quartermaster', 'Three. …Where’s three?'),
+  // Whoever is busy with something of his own, before and after supper
+  dog: say('levy', 'There’s a dog on this one. Is it dog?'),
+  home: say('levy', 'Nobody home. Write it down anyway.'),
+  warm: say('levy', 'It’s warm in there. It washes them by itself.'),
   // They think we are still in there
   inside: say('marshal', 'Into the house! Nobody gets out of that house!'),
   walks: say('cook', 'They think we’re still in there. Walk. Don’t run.'),

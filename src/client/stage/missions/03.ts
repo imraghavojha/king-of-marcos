@@ -1,7 +1,7 @@
 import { ANIMS } from '../../../shared/constants.ts';
 import { Course, toWorld } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
-import { bay, bowls, eaters, glow, HEAD, leavers, letter, nets, off, riggers, room, speaker, stew, tooth, trays, wagon, washYaw, yaw } from '../../../../content/missions/03-dine-in/places.ts';
+import { bay, bowls, doors, eaters, glow, HEAD, laundry, leavers, letter, nets, off, riggers, room, speaker, stew, tins, tooth, trays, wagon, washYaw, yaw } from '../../../../content/missions/03-dine-in/places.ts';
 import { goes } from '../../../../content/missions/03-dine-in/kitchen.ts';
 import { BELT } from '../../../../content/missions/03-dine-in/ride.ts';
 import { course, T } from '../../../../content/missions/03-dine-in/sign.ts';
@@ -302,6 +302,34 @@ function washing(f: Frame) {
   for (let i = 0; i < 12; i++) f.put('haze' + i, 'steam', bay(-5.2 + (i % 6) * 2 + 0.3 * Math.sin(f.t * 0.6 + i), i < 6 ? -1.9 : 1.9, 0.9 + (i % 3) * 0.55), { size: 1.9 * k * (0.4 + 0.6 * thin), yaw: i });
   for (let i = 0; i < 4; i++) f.put('suds' + i, 'bubbles', bay(-4 + i * 2.4, i % 2 ? 1.3 : -1.3, 0.05), { ground: true, yaw: turn + i, size: 0.9 });
 }
+/** What people have with them in the places before and after supper. The men are the simulation's. */
+function busy(f: Frame) {
+  const off = (p: Vec3, x: number, z: number, y = 0): Vec3 => [p[0] + x, p[1] + y, p[2] + z];
+  // 11 Tins by their pictures: beans, tomatoes, and one with a dog. That one goes from pile to pile.
+  if (f.is('among', 'kitchen', 'supper') && !f.has('life/tins/off')) {
+    const [does] = last(f, 'tins', 'tin', 'dog', 'open', 'taste', 'shown', 'apart'), him = doer(f, tins.shelf, 1.6);
+    for (let i = 0; i < 9; i++) f.put('tin' + i, 'can', off(tins.pile, 0.17 * (i % 3) - 0.17, 0.17 * Math.floor(i / 6), 0.02 + 0.14 * (Math.floor(i / 3) % 2)), { yaw: i * 1.9 });
+    if (does === 'apart' || does === 'shown') for (let i = 0; i < 3; i++) f.put('dogs' + i, 'can', off(tins.clerk, 0.4 + 0.16 * i, 0.3), { ground: true, yaw: i });
+    else if (him) f.put('dogTin', 'can', off(him, 0.2, 0.2, does === 'dog' ? 1.7 : does === 'open' ? 0.6 : 1.15), { yaw: f.t * (does === 'dog' ? 0.8 : 0) });
+    f.lamp('tinLamp', off(tins.pile, 0, 0, 0.32), true, 300);
+  }
+  if (!f.is('ride', 'wash', 'home')) return;
+  // 12 A shopping cart, a lantern on it, and a slip of paper before every door they have been to.
+  if (!f.has('life/doors/off')) {
+    const cart = f.at('cart', 0, -0.6);
+    f.put('cart', 'trolley', cart, { ground: true, yaw: 1.57 });
+    f.put('cartBag', 'bag', off(cart, 0, 0, 0.55), { size: 0.8 });
+    f.lamp('cartLight', off(cart, 0.35, 0, 1.05), true, 520);
+  }
+  for (const [k, d] of doors.entries()) if (f.has('life/doors/slip/' + k)) f.put('slip' + k, 'paper', off(d, 0.1, 0.7, 0.02), { ground: true, yaw: k * 0.7 });
+  // 13 His shirts on a line before the brushes. He is in no hurry to have them dry.
+  const wrung = f.has('life/shirts/hang');
+  f.put('tub', 'bucket', off(laundry.tub, 0.45, 0.2), { ground: true, size: 1.5 });
+  for (const e of [-1.3, 1.3]) f.put('linePost' + e, 'post', bay(-8.5 + e, -5.9), { ground: true, size: 1.35, yaw: washYaw });
+  for (let i = 0; i < (wrung ? 4 : 3); i++) f.put('shirt' + i, 'sheet', f.at(bay(-9.4 + 0.62 * i, -5.9), 0, 1.2), { yaw: washYaw + 1.57, pitch: 0.08 * Math.sin(f.t * 1.7 + i), size: 0.42 });
+  if (!f.has('life/shirts/off')) f.lamp('tubLamp', off(laundry.tub, -0.5, 0.4), true, 380);
+}
+
 /** Two lamps come round the corner, side by side, as far apart as they are on a car. Then they are further apart. */
 function hers(f: Frame) {
   const t = f.age('home/lights');
@@ -316,6 +344,7 @@ export const dineIn: Score = (f) => {
   light(f);
   washing(f);
   hers(f);
+  busy(f);
   // They come back along the row, with a lantern each.
   if (f.has('home/search') && !f.has('home/past') && !f.has('home/seen')) { const v = f.s.soldiers, mid = bay(20); let k = 0; for (let j = 0; j < v.count && k < 2; j++) if (v.anim[j] !== DEAD && Math.hypot(v.x[j] - mid[0], v.z[j] - mid[2]) < 62) f.lamp('search' + k++, [v.x[j], v.y[j] + 1.9, v.z[j]], true, 900); }
   if (f.s.players.length && f.s.players.every((p) => p.position[0] < 2540)) return;

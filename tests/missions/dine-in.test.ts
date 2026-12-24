@@ -10,7 +10,7 @@ import { cloudy } from '../../content/missions/03-dine-in/boss.ts';
 import { free } from '../../content/missions/03-dine-in/hall.ts';
 import { lines, questions } from '../../content/missions/03-dine-in/lines.ts';
 import { group, scenes } from '../../content/missions/03-dine-in/life.ts';
-import { areas, bay, bowls, depthOf, eaters, glow, HEAD, indoors, leavers, letter, nets, room, speaker, till, tooth, wagon } from '../../content/missions/03-dine-in/places.ts';
+import { areas, bay, bowls, depthOf, eaters, glow, HEAD, indoors, leavers, letter, nets, room, speaker, till, tooth, wagon, doors, laundry, tins } from '../../content/missions/03-dine-in/places.ts';
 import { BOWLS, bowl, goes, served, type Bowl } from '../../content/missions/03-dine-in/kitchen.ts';
 import { PUSH } from '../../content/missions/03-dine-in/boy.ts';
 import { along, BELT, heading } from '../../content/missions/03-dine-in/ride.ts';
@@ -382,9 +382,9 @@ const apart = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const slotsAt = (g: Game, name: string, within: number) => { const a = g.s.army, v = a.view; let n = 0; for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && a.groups[a.group[i]] === name && apart([v.x[i], 0, v.z[i]], room(0, -14.5)) < within + 4) n++; return n; };
 const part = (g: Game, id: string) => Object.keys(scenes.find((s) => s.id === id)!.parts)[g.s.counters['life/' + id] ?? 0];
 
-test('life: ten situations go through all they do while nobody is anywhere near', () => {
+test('life: thirteen situations go through all they do while nobody is anywhere near', () => {
   const g = start(), seen = new Map<string, Set<string>>();
-  assert.equal(scenes.length, 10);
+  assert.equal(scenes.length, 13);
   assert.deepEqual(problems(g), []);
   const events = stay(g, 115, [], 0, () => {
     if (g.s.time % 15) return;
@@ -505,6 +505,26 @@ test('life: the man at the pot goes on when the roof is down, shares, and tips i
   g.runtime.activate(g.mission.props!.findIndex((p) => p.id === 'spill'));
   assert.ok(said(stay(g, 0.3, [room(4.3, 3.6)]), 'life/stew/spilt'));
   assert.ok(!g.s.props.find((p) => p.id === 'taste')!.active);
+});
+
+test('life: a tin turned round, a cart that keeps its books, and the other end of a line', () => {
+  const g = start();
+  g.s.counters.unease = 1;
+  assert.ok(line(stay(g, 9, [[tins.shelf[0] - 0.5, tins.shelf[1], tins.shelf[2] + 1.2]]), lines.dog));
+  assert.ok(said(stay(g, 2, [tins.shelf], Button.use), 'life/tins/shown') && part(g, 'tins') === 'sorted' && g.s.counters.unease === 0.5);
+  const h = start();
+  h.tick();
+  act(h, 'ride');
+  const cart = () => h.s.props.find((p) => p.id === 'cart')!.position;
+  assert.ok(line(stay(h, 26, [[doors[0][0] - 4, doors[0][1], doors[0][2] - 5]]), lines.home), 'they knock where the sign goes out');
+  assert.ok(said(stay(h, 2, [cart()], Button.use), 'life/doors/receipt') && h.s.pickups.some((o) => apart(o.position, cart()) < 3));
+  assert.equal(count(h, /^life\/doors/), 2, 'and nobody minds');
+  const { g: w } = washing();
+  assert.ok(count(w, /^life\/shirts/) === 1);
+  const e = stay(w, 6, [laundry.line], Button.use);
+  assert.ok(said(e, 'life/shirts/held') && line(e, lines.warm) && part(w, 'shirts') === 'thanks');
+  stay(w, BELT.out + 1, [laundry.line]);
+  assert.ok(w.s.counters['life/shirts/off'] !== undefined, 'when the riders come he is gone');
 });
 
 test('life: a shot. Most run, one does not leave his friend, and nobody from the town is hurt by it', () => {

@@ -246,3 +246,9 @@ export const stock: CompiledBuilding = {
     },
   ],
 };
+/** Two at the shelves in the corner behind the stoves, out of everybody's way. */
+export const tins = { shelf: room(2.3, 6.9), clerk: room(2.2, 8.2), pile: room(2.5, 7.5) };
+/** Three shut shops, along the pavement where the sign goes out. */
+export const doors: Vec3[] = [at(2474, -399, -30.7), at(2460, -399.5, -30.5), at(2446, -400, -30.2)];
+/** Before the car wash, beside the way in. */
+export const laundry = { tub: bay(-11, -5.5), line: bay(-8.5, -5.2), warm: bay(-7.2, -3.2) };
