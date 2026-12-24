@@ -1,5 +1,27 @@
-state: ready
-step: the baked light of the seven northern houses is made, 38 files in one tar in the conversation; nothing else is in work
+state: working
+step: downs on the new walk, 4 of 16 missions played; the column of the old walk waits for director-learns
+
+## Downs on the new walk, ec0bb15b
+The bar: 1 to 2.5 downs for each player in ten minutes alone, 2 to 4.5 with four. ▼ under it, ▲ over it. Each cell has both games together in bold and the two games (seed 1 / seed 2) behind it. Helped: how often the lab had to put them at the goal or begin the next act.
+
+| mission | **alone, new walk:** downs | minutes | to the end | helped | **alone, old walk** | **four, new walk:** downs | minutes | to the end | helped | **four, old walk** |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 01-quiet-hours | ▼ **0.7** (0.0 / 1.3) | 11:42 / 15:35 | yes / yes | no / 1 | not published yet | ▼ **1.5** (1.0 / 2.0) | 12:06 / 12:29 | yes / yes | no / 1 | not published yet |
+| 02-toll-road | **2.0** (0.0 / 3.1) | 9:09 / 16:01 | yes / yes | no / 1 | not published yet | ▼ **1.3** (0.0 / 2.5) | 8:53 / 9:05 | yes / yes | no / no | not published yet |
+| 03-dine-in | ▼ **0.5** (1.0 / 0.0) | 9:52 / 11:32 | yes / yes | no / no | not published yet | ▼ **0.5** (0.5 / 0.4) | 10:34 / 11:38 | yes / yes | no / 1 | not published yet |
+| 04-new-year | **2.3** (1.9 / 2.8) | 15:38 / 14:28 | yes / yes | 2 / 3 | not published yet | ▼ **1.7** (1.1 / 2.4) | 18:39 / 17:51 | yes / yes | 1 / 2 | not published yet |
+| **all 4** | **1.4** | 12:59 on average | 8 of 8 | 4 of 8 games |  | **1.3** | 12:39 on average | 8 of 8 | 4 of 8 games |  |
+
+**Outside the bar, and where they go down** (act and downs of both games together):
+
+- **01-quiet-hours** alone too few, 0.7: `armed` 1, `drive` 1; with four too few, 1.5: `drive` 8, `armed` 7.
+- **02-toll-road** with four too few, 1.3: `out` 8, `batteries` 1.
+- **03-dine-in** alone too few, 0.5: `house` 1; with four too few, 0.5: `house` 3, `home` 1.
+- **04-new-year** with four too few, 1.7: `The bowl` 21, `Out` 4.
+
+Inside it alone and with four: none so far.
+
+How: `play()` of `tools/lab/curve.ts`, unchanged, on ec0bb15b after a new `setup.sh`; the lab checked in every game that the new walk is on. Two things differ from `npm run lab -- curve all --crews 1,4 --seeds 2`: that plays four players only once whatever `--seeds` says, here it is both seeds; and its limit of 420 s of processor time for a game is higher here, so that no game is cut off. With two games a cell, a single number can easily be off by one; the sum over all missions is firmer.
 
 ## The baked light of the northern houses
 **`north-probes.tar`**, 696,320 bytes, 38 files with their path `assets/built/probes/north-<house>-<room>-on.bin` and `-off.bin`: unpack it in the root of the project. In git there is none of it.
