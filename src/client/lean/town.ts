@@ -3,8 +3,8 @@ import type { CityIndex } from '../../shared/city.ts';
 import { sees, vertexArray, type Attribute, type GL, type Program } from './gl.ts';
 
 type Range = [first: number, count: number];
-interface Head { vertices: number; indices: number; runs: number; buildings: number[]; squares: { i: number; j: number; y: [number, number]; /** Walls, the plain shape for far out, rooms, panes. */ sections: [Range, Range, Range, Range] }[] }
-interface Loaded { head: Head; vao: WebGLVertexArrayObject; buffers: WebGLBuffer[]; bytes: number; /** First run and number of runs of a panel, by building * 65536 + panel. */ runs: Map<number, number[]>; indices: Uint32Array | null }
+interface Head { vertices: number; indices: number; runs: number; clusters: number; buildings: number[]; squares: { i: number; j: number; y: [number, number]; /** Walls, the plain shape for far out, rooms, panes: which clusters. */ sections: [Range, Range, Range, Range] }[] }
+interface Loaded { head: Head; vao: WebGLVertexArrayObject; buffers: WebGLBuffer[]; bytes: number; /** First run and number of runs of a panel, by building * 65536 + panel. */ runs: Map<number, number[]>; /** First index, how many, and the box in the square. */ clusters: Float32Array; indices: Uint32Array | null }
 interface Tile { name: string; x0: number; z0: number; x1: number; z1: number; ids: number[]; plain: Loaded | null; full: Loaded | null; asked: { plain: boolean; full: boolean } }
 export const TOWN_VERTEX = (gl: GL): Attribute[] => [[0, 3, gl.SHORT, 0], [1, 2, gl.UNSIGNED_BYTE, 6, false, true], [2, 3, gl.BYTE, 8, true], [3, 1, gl.UNSIGNED_BYTE, 11, true], [4, 2, gl.UNSIGNED_SHORT, 12], [5, 4, gl.UNSIGNED_BYTE, 16, true]];
 const unzip = async (data: ArrayBuffer): Promise<ArrayBuffer> => { const h = new Uint8Array(data, 0, 2); return h[0] === 0x1f && h[1] === 0x8b ? new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : data; };
@@ -44,7 +44,7 @@ export class Town {
       const data = await unzip(await this.assets.buffer(`lean/town/${t.name}${kind === 'plain' ? '-far' : ''}.bin`)), { gl } = this, n = new DataView(data).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, n))) as Head, at = 4 + n, vb = gl.createBuffer()!, ib = gl.createBuffer()!, indices = new Uint32Array(data, at + head.vertices * 20, head.indices), list = new Uint32Array(data, at + head.vertices * 20 + head.indices * 4, head.runs * 3), runs = new Map<number, number[]>();
       for (let i = 0; i < list.length; i += 3) { const k = head.buildings[list[i] >>> 16] * 65536 + (list[i] & 65535), l = runs.get(k); if (l) l.push(list[i + 1], list[i + 2]); else runs.set(k, [list[i + 1], list[i + 2]]); }
       gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(data, at, head.vertices * 20), gl.STATIC_DRAW);
-      const loaded: Loaded = { head, vao: null as never, buffers: [vb, ib], bytes: head.vertices * 20 + head.indices * 4, runs, indices: kind === 'full' ? indices.slice() : null };
+      const loaded: Loaded = { clusters: new Float32Array(data, at + head.vertices * 20 + head.indices * 4 + head.runs * 12, head.clusters * 8), head, vao: null as never, buffers: [vb, ib], bytes: head.vertices * 20 + head.indices * 4, runs, indices: kind === 'full' ? indices.slice() : null };
       if (loaded.indices) for (const id of t.ids) for (const p of this.gone.get(id) ?? []) { const l = runs.get(id * 65536 + p); if (l) for (let i = 0; i < l.length; i += 2) loaded.indices.fill(0, l[i], l[i] + l[i + 1]); }
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, loaded.indices ?? indices, gl.STATIC_DRAW); loaded.vao = vertexArray(gl, vb, 20, TOWN_VERTEX(gl), ib);
       if (t.asked[kind]) t[kind] = loaded; else this.drop(loaded); this.changed((t.x0 + t.x1) / 2, (t.z0 + t.z1) / 2);
@@ -76,8 +76,15 @@ export class Town {
       if (!source) continue; const full = source === t.full; if (full && away > detail) continue; let bound = false;
       for (const q of source.head.squares) {
         const X = q.i * 64, Z = q.j * 64, near = Math.hypot(Math.max(X - x, 0, x - X - 64), Math.max(Z - z, 0, z - Z - 64)); if (full ? near > detail : only || near <= detail && t.full) continue;
-        if (!sees(seen, X - 8, q.y[0], Z - 8, X + 72, q.y[1], Z + 72)) continue; if (!bound) { bound = true; gl.bindVertexArray(source.vao); } p.vec('uCorner', X, 0, Z); const s = q.sections;
-        if (full) { if (panes) { if (near < rooms && s[3][1]) pass(s[3]); continue; } if (s[0][1]) pass(s[0]); if (near < rooms) { if (s[2][1]) pass(s[2]); } else if (s[3][1]) pass(s[3]); } else if (!panes && s[1][1]) pass(s[1]);
+        if (!sees(seen, X - 8, q.y[0], Z - 8, X + 72, q.y[1], Z + 72)) continue; const first = !bound, s = q.sections, c = source.clusters; let begun = false;
+        const draw = ([from, n]: Range, reach: number, least = -1): void => {
+          // Clusters that lie next to each other in the index and are both in view become one call.
+          let at = 0, count = 0; for (let i = from; i < from + n; i++) {
+            const o = i * 8, x0 = X + c[o + 2], y0 = c[o + 3], z0 = Z + c[o + 4], x1 = X + c[o + 5], y1 = c[o + 6], z1 = Z + c[o + 7]; const ax = x0 > x ? x0 - x : x > x1 ? x - x1 : 0, az = z0 > z ? z0 - z : z > z1 ? z - z1 : 0, d = Math.sqrt(ax * ax + az * az); if (d > reach || d <= least || !sees(seen, x0, y0, z0, x1, y1, z1)) continue;
+            if (!begun) { begun = true; if (first && !bound) { bound = true; gl.bindVertexArray(source.vao); } p.vec('uCorner', X, 0, Z); } if (count && at + count === c[o]) count += c[o + 1]; else { if (count) pass([at, count]); at = c[o]; count = c[o + 1]; }
+          } if (count) pass([at, count]);
+        };
+        if (!full) { if (!panes) draw(s[1], Infinity); continue; } if (panes) { if (near < rooms) draw(s[3], rooms); continue; } draw(s[0], Infinity); if (near < rooms) draw(s[2], rooms); draw(s[3], Infinity, near < rooms ? rooms : -1);
       }
     }
   }

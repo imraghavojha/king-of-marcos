@@ -81,3 +81,27 @@ After its own tests, on real gameplay film (`npm run lab -- judge <mission>`), b
 Each answer with the second in the film that shows it. Then the disobedient players, solo and in crews. Fix the worst thing first, new critic, again.
 
 **Honesty:** bots and critics can show that something works, is varied, fair and well made. They cannot show that it's fun. Until people have played it, every report says so.
+
+## 7. Length and shape
+
+`npm run lab -- curve <mission>` draws danger, noise, travel, talk and the big moment over the minutes. First measured on 24 December (`reports/curves/all.png`): eight missions were over in three to eight minutes, and only five had their big moment built as `Act.big`.
+
+**The measure.** A machine that goes straight for the goal needs **10 to 14 minutes**; people take about half as long again. At least **five acts** and **four kinds of play** in each mission, out of: sneaking, talking or pretending, driving or riding, climbing, sabotage, rescue, holding a place, escaping, a duel. No kind for longer than three minutes at a stretch. Nothing at all for at most a minute, unless the quiet is the point. No two missions with the same curve. The big moment is large and unmissable (docs/SETPIECES.md) and has room before and after it.
+
+**How a mission gets longer:** a place comes back changed, a plan goes wrong, a choice opens a second way, somebody wants something. Never more waves, longer walks or more doors to open.
+
+What is added to the short ones. The author may find something better, in the same spirit:
+
+| | Straight through now | New parts |
+|---|---|---|
+| 3 Dine In | 7:42 | **Before supper** you come in through the kitchen as help: carry the tray to the table you are told, see what is in the cooler, learn who sits where. What you did there changes what you can say at the table. **After it** the chase along the row of shops, through a car wash that is still running (brushes, foam, no sight), before the net. |
+| 5 Still Water | 6:57 | **Under water:** the sunken theatre by the spring, seats and stage in clear green light, one breath from air pocket to air pocket while hulls and lanterns pass above. **The boardwalk** over the wetland, planks that give, men in reeds with bells on strings. What follows you is met twice before it is seen. |
+| 7 High Water | 4:26 | Three pins of the dam in any order, each guarded and undone differently; the drum; the run. **Then the same place under water:** the flood stays, the park is a lake, and you go back through it on a tube, a door, a drifting bus, taking people off lamp posts and roofs while the rest of the army tries to save itself too. Some are worth helping. |
+| 8 Command Performance | 6:46 | **Wardrobe:** put on a costume and walk among them. **Three scenes** on three sets (storm at sea, a wood, a battle), and in each the stage itself is the weapon: trapdoor, flying battens, turntable, thunder sheet. The prompter whispers what the Herald wants; following it is safe, breaking it wins the house. Then the fire. |
+| 9 Top Down | 4:14 | Eleven floors, and at least six of them a place of their own: the roof, the radio, whoever is knocking behind a door that no longer opens, the red floor, the archive where sappers saw at the columns and must be stopped quietly, the lift shaft with a counterweight. The way down changes as the house leans. |
+| 10 Epiphany | 5:04 | **The market in the snow** with hood up and weapons away: listen, find who reads the names, choose the place for the first shot. The trial. **House to house** for the names on the list, three of five houses in the order you choose, each with one idea. The roofs, the dome, the waiting room. |
+| 15 Open Gym | 3:03 | The Rec Center as the king's stable: straw on the courts, horses watered in the pool, the climbing wall as a lookout, grooms who only want quiet animals. Choose the gate for the herd. **The ride.** The fields at gold light with falcons and hounds after you. **The duel** with the Horse of Saint Orsola in two halves: from the saddle, then on foot, where he will not fight an unhorsed man unfairly. The hill to Holland at sunset. |
+| 4 Gladiator | 5:32 | Being rebuilt: the three phases of the Champion, the king's box, the tower. |
+| 6 Home Court | 14:43, one long fight | Onto acts: break in quietly, the pens, lead them out in groups, then the siege of the hall with what you prepared, the roof. |
+
+And in the long ones: 2 needs a break in "strip" (seven minutes of the same fight), 12 one outside between two floors, 14 something other than shooting in "gun".

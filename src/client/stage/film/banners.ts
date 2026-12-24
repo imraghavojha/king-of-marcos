@@ -30,7 +30,7 @@ export class Banners {
     const n = list.length, plane = new T.PlaneGeometry(1, 1, 22, 8).translate(0.5, 0, 0), cloth = new T.InstancedBufferGeometry(); cloth.index = plane.index; for (const [k, v] of Object.entries(plane.attributes)) cloth.setAttribute(k, v); cloth.instanceCount = n;
     const own = new Float32Array(n * 4), stand = new Float32Array(n * 4);
     cloth.setAttribute('own', new T.InstancedBufferAttribute(own, 4)); cloth.setAttribute('stand', new T.InstancedBufferAttribute(stand, 4));
-    const o: Node = attribute('own', 'vec4'), s_: Node = attribute('stand', 'vec4'), map: Node = texture(painted(), vec2(uv().x, uv().y.add(float(DESIGNS - 1).sub(o.y)).div(DESIGNS)));
+    const o: Node = attribute('own', 'vec4'), s_: Node = attribute('stand', 'vec4'), cloths = painted(), map: Node = texture(cloths, vec2(uv().x, uv().y.add(float(DESIGNS - 1).sub(o.y)).div(DESIGNS)));
     const m = new T.MeshStandardNodeMaterial({ side: T.DoubleSide, roughness: 0.95 });
     const at = (time: Node): Node => {
       const p: Node = positionGeometry, x: Node = p.x, a = time.mul(5.1).add(o.x), slow = sin(time.mul(0.7).add(o.x)).mul(0.5).add(0.5);
@@ -41,7 +41,7 @@ export class Banners {
     };
     // The side that faces the camera, from the bent cloth itself.
     const lie: Node = Fn(() => { const a = dFdx(positionWorld).cross(dFdy(positionWorld)).normalize().toConst(); return a.mul(a.dot(cameraPosition.sub(positionWorld)).sign()); })();
-    m.positionNode = moving(at(environment.time), at(environment.timePrevious)); m.colorNode = map.rgb; m.normalNode = cameraViewMatrix.transformDirection(lie); m.userData.nearFade = false;
+    m.positionNode = moving(at(environment.time), at(environment.timePrevious)); m.colorNode = map.rgb; m.normalNode = cameraViewMatrix.transformDirection(lie); m.userData.nearFade = false; m.userData.lean = { kind: 'banner', map: cloths };
     m.emissiveNode = Fn(() => {
       const behind = lie.dot(environment.sunDirection).negate().max(0), sun = render.sun ? render.sun.sunAtPoint(positionWorld) : float(1);
       return map.rgb.mul(map.rgb.add(0.12)).mul(environment.sunColor).mul(sun).mul(behind.mul(0.8).add(0.06)).mul(0.62 / Math.PI);

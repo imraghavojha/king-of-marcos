@@ -3,7 +3,6 @@ import { PARKED_PATH } from '../../src/shared/parked.ts';
 import { readFileSync } from 'node:fs';
 import { loadHeight, GROUND_PATH } from '../../src/shared/height.ts';
 import { loadCityTile, cutGround, tilesNear, INDEX_PATH, tilePath } from '../../src/shared/city-load.ts';
-import { spurs } from '../../content/missions/11-last-mile/places.ts';
 import { appendStructures } from '../../src/sim/structures.ts';
 import { World } from '../../src/sim/world.ts';
 import { CAMPAIGN, loadMission } from '../../content/missions/index.ts';
@@ -31,10 +30,6 @@ for (const id of CAMPAIGN.slice(10)) {
     if ('reward' in a && typeof a.at === 'string') supplies.add(a.at);
   }
   const places = { start: { center: m.start, radius: 1 }, ...m.areas };
-  if (id.startsWith('11'))
-    for (const [key, route] of Object.entries(spurs)) {
-      for (const [i, center] of route.entries()) Object.assign(places, { [key + i]: { center, radius: 1 } });
-    }
   const tiles = new Set(Object.values(places).flatMap(({ center: [x, , z] }) => tilesNear(index, x, z, 20)));
   const world = new World(
     appendStructures(

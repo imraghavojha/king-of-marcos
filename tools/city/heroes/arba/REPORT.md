@@ -2,6 +2,14 @@
 
 Five models: building 2 with the roommates' flat (`arba`), buildings 1, 3 and 4 (`arba-one`, `arba-three`, `arba-four`), clubhouse with pool courtyard (`arba-club`). Coordinates are in [PLACES.md](PLACES.md).
 
+## Third pass, December 24
+
+**A, car park: live.** Bays, numbers, stains, tyre arcs, silt, drains, weeds and one burning lamp at the hedge. Stains are drawn by a multiplying material (`stain` in `arba-props/client.mjs`), because lit ones mirror the sky and get mist added. The lamp has 9,000 candela: the sky at 6:41 is bright enough to hide less.
+Checked: city check, `route.ts` (only the known balcony-to-kitchen fault), `baths.ts`, pictures `refs/shots/arba/lot4-*.png`. Plants of the courtyards are asked for in `plants.json`; when the vegetation owner confirms, set `OLD_PLANTS = False` in `grounds.py`.
+
+**B, common building: built privately, not yet published.** Rooms are in `arba-club/furnish.py`, new pieces in `arba-props/club.py`, cameras in `arba/club.json`, walks in `arba/lanes.ts`. The old box furniture is out of `model.py`.
+Found on the way: soldiers could not path through both east doors and the games room door to the pool, so from building 4 they walked round the house (17 s instead of 3). `shell()` now moves outer doors onto the path grid. Next: look at `refs/shots/arba/club1-*.png`, fix, `make.sh arba-club`, city check, lanes, bake `arba-club:club`.
+
 ## Second pass, December 23
 
 Everything that stands, hangs or lies about is now drawn by the prop library in [arba-props](../arba-props/README.md) instead of boxes in the building mesh.

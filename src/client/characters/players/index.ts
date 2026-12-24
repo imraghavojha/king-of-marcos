@@ -7,12 +7,13 @@ import type { ClientContext, ClientModule } from '../../core/context.ts';
 import { SPECS, type Seat } from '../../vehicles/specs.ts';
 import { vehicles } from '../../vehicles/api.ts';
 import { Animator, SEATED, type GunMotion, type Shown } from './animator.ts';
-import { bodies } from './api.ts';
+import { bodies, wardrobe, type Look } from './api.ts';
 import { Breath } from './breath.ts';
-import { loadPerson, loadShared, type Person, type Shared } from './data.ts';
+import { FACES, loadPerson, loadShared, type Person, type Shared } from './data.ts';
 import { personMaterials, type PersonMaterials } from './material.ts';
 import { clamp, ease, wrap } from './maths.ts';
 import { DirectSkeleton, Rig } from './skeleton.ts';
+import { Speech } from './speech.ts';
 
 const direction = new THREE.Vector3(), eye = new THREE.Vector3(), from = new THREE.Vector3(), turn = new THREE.Quaternion(), other = new THREE.Quaternion(), shift = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);
 /** Metres at which each level of detail takes over, for a 60 degree lens. */
@@ -45,14 +46,22 @@ export class Body {
   private mark(yaw: number, amount: number) {
     const a = yaw - this.animator.yaw, x = -Math.sin(a), z = -Math.cos(a), open = SPOTS.filter((s) => s[3] * x + s[5] * z > 0.25), spot = open[(Math.random() * open.length) | 0] ?? SPOTS[0], all = this.materials.state.wounds, near = all.find((w) => w.w > 0 && Math.hypot(w.x - spot[0], w.y - spot[1], w.z - spot[2]) < 0.05), w = near ?? all[this.next++ % all.length];
     w.set(spot[0], spot[1], spot[2], Math.min(1, (near ? w.w : 0.28) + amount / 45));
-  } private face = [0, 0, 0, 0, 0];
+  } private face: number[] = Array(FACES).fill(0); private speech: Speech | null = null;
   private buttons = 0; private wounds = 0; private health = 100; private id: number;
 
   constructor(id: number, state: PlayerState, person: Person, shared: Shared, rig: Rig, ctx: ClientContext) {
     this.id = id; this.rig = rig; this.character = state.character; this.animator = new Animator(rig); this.materials = personMaterials(shared, person, ctx.tier);
     this.shown = { state, position: [...state.position], yaw: state.yaw, pitch: state.pitch, zoom: 0, shoulder: 1, seat: null, helping: false, lowered: false, safe: true, cold: false, friend: null, watched: false };
     this.group.name = `player:${id}`; this.mount.name = `weaponMount:${id}`;
-    const level = gearLevel(ctx); this.strapped = level >= GEAR.pack ? 1 : 0; const groups = person.groups.map((name, i) => [name, i] as const).filter(([name]) => (GEAR[name] ?? 0) <= level).map(([, i]) => i);
+    this.dress(person, wardrobe.look, ctx);
+    ctx.scene.add(this.group, this.mount);
+  }
+
+  look: Look = 'street';
+  /** Puts clothes on: takes the old body off the stage and builds the new one on the same bones. */
+  dress(person: Person, look: Look, ctx: ClientContext) {
+    this.look = look; for (const mesh of this.meshes) this.group.remove(mesh); for (const levels of this.shapes) for (const g of levels) g.dispose(); this.meshes = []; this.shapes = []; this.level = -1;
+    const level = look === 'home' ? 0 : gearLevel(ctx); this.strapped = level >= GEAR.pack ? 1 : 0; const groups = person.groups.map((name, i) => [name, i] as const).filter(([name]) => (GEAR[name] ?? 0) <= level).map(([, i]) => i);
     for (const kind of person.kinds) {
       const levels = [0, 1, 2, 3].map((l) => {
         const parts = groups.map((g) => kind.levels[g][l]), index = new Uint32Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0; for (const p of parts) { index.set(p, at); at += p.length; }
@@ -60,13 +69,17 @@ export class Body {
       });
       const mesh = new THREE.SkinnedMesh(levels[0], this.materials[kind.name]); mesh.bindMode = THREE.DetachedBindMode; mesh.bind(this.skeleton, new THREE.Matrix4()); mesh.boundingSphere = levels[0].boundingSphere!.clone();
       mesh.updateMorphTargets(); const count = kind.geometry.morphAttributes.position?.length ?? 0; if (count) mesh.morphTargetInfluences = kind.name === 'cloth' ? this.folds : this.face;
-      mesh.castShadow = kind.name !== 'glass'; mesh.receiveShadow = true; mesh.name = `player ${kind.name}`; if (kind.name === 'glass') mesh.renderOrder = 10; this.meshes.push(mesh); this.shapes.push(levels); this.group.add(mesh);
+      mesh.castShadow = kind.name !== 'glass' && kind.name !== 'brow'; mesh.receiveShadow = true; mesh.name = `player ${kind.name}`; if (kind.name === 'glass') mesh.renderOrder = 10; this.meshes.push(mesh); this.shapes.push(levels); this.group.add(mesh);
     }
-    ctx.scene.add(this.group, this.mount);
+    const m = this.materials.state, night = look === 'home' ? 1 : 0; m.tired.value = night ? 0.95 : 0.25; m.stubble.value = night ? 1 : 0.8; m.dirt.value = night ? 0 : 0.12; this.animator.tired = night;
   }
+  /** Says a line with his lips. The sound comes from elsewhere. */
+  say(text: string, seconds: number) { this.speech = new Speech(text, seconds); }
+
+  hush() { this.speech = null; }
 
   event(e: SimEvent) {
-    const a = this.animator;
+    const a = this.animator; if (e.type === 'line' && e.speaker === this.character) this.say(e.id, Math.min(7, 0.4 + e.id.split(/\s+/).length * 0.33));
     if (e.type === 'shot' && e.shooter === this.id) { if (e.weapon === 'knife') a.play('slash'); else if (e.weapon === 'poleaxe') a.play('poleChop'); else if (e.weapon === 'grenade' || e.weapon === 'dynamite' || e.weapon === 'propane' || e.weapon === 'firework') a.play('throw'); else a.shot(WEAPON_STATS[e.weapon].recoil[0][1]); }
     else if (e.type === 'playerHurt' && e.player === this.id) { const p = this.shown.position, yaw = Math.atan2(-(e.from[0] - p[0]), -(e.from[2] - p[2])); a.hit(yaw, e.amount); this.mark(yaw, e.amount); }
   }
@@ -84,9 +97,10 @@ export class Body {
     else { this.group.position.fromArray(s.position); this.group.quaternion.setFromAxisAngle(UP, a.yaw); }
     const filmed = ctx.film?.body(this.id, a, this.rig, this.group) ?? false;
     if (filmed !== this.filmed) { this.filmed = filmed; this.mount.userData.hidden = filmed; for (const mesh of this.meshes) mesh.frustumCulled = !filmed; }
+    if (this.speech && !this.speech.update(dt, a.face)) this.speech = null;
     this.rig.write(a.pose, this.skeleton.boneMatrices!);
     if (p.health < this.health) this.wounds = Math.min(1, this.wounds + (this.health - p.health) / 130); else this.wounds = ease(this.wounds, clamp(1 - p.health / 100) * 0.6, 0.02, dt); this.health = p.health;
-    const m = this.materials.state; m.blood.value = this.wounds * 0.55; m.bends.fromArray(a.bends); for (let i = 0; i < 3; i++) this.folds[i] = a.folds[i]; this.folds[3] = a.folds[3]; this.folds[4] = this.strapped; for (let i = 0; i < 5; i++) this.face[i] = a.face[i];
+    const m = this.materials.state; m.blood.value = this.wounds * 0.55; m.bends.fromArray(a.bends); for (let i = 0; i < 3; i++) this.folds[i] = a.folds[i]; this.folds[3] = a.folds[3]; this.folds[4] = this.strapped; for (let i = 0; i < FACES; i++) this.face[i] = a.face[i];
     const away = ctx.camera.getWorldPosition(eye).distanceTo(direction.set(s.position[0], s.position[1] + 1.3, s.position[2])), own = ctx.local?.state === p; m.fade.value = own && !filmed ? clamp((away - 0.34) / 0.5, 0.12, 1) : 1;
     const seen = away * Math.tan((ctx.camera.fov * Math.PI) / 360) / 0.577, r = REACH[ctx.tier], level = seen < r[0] ? 0 : seen < r[1] ? 1 : seen < r[2] ? 2 : 3;
     if (level !== this.level) { this.level = level; this.meshes.forEach((mesh, i) => { mesh.geometry = this.shapes[i][level]; mesh.visible = (mesh.geometry.index?.count ?? 0) > 0; }); }
@@ -111,13 +125,14 @@ export class Body {
 }
 
 export function create(): ClientModule & { bodies: Map<number, Body> } {
-  const people = new Map<CharacterId, Promise<Person>>(), waiting = new Set<number>(), seen = new Set<number>(); const breath = new Breath(), heads: Vec3[] = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]; let look = 0, danger = 99; let shared: Shared, rig: Rig, ready = false;
-  const person = (ctx: ClientContext, id: CharacterId) => { let p = people.get(id); if (!p) people.set(id, p = loadPerson(ctx.assets, id).catch(() => loadPerson(ctx.assets, 'raghav'))); return p; };
-  const want = async (ctx: ClientContext, p: PlayerState) => { waiting.add(p.id); try { const who = await person(ctx, p.character); bodies.set(p.id, new Body(p.id, p, who, shared, rig, ctx)); waiting.delete(p.id); } catch (error) { console.error(error); } };
+  const people = new Map<string, Promise<Person>>(), closet = new Map<string, Person>(), waiting = new Set<number>(), seen = new Set<number>(); const breath = new Breath(), heads: Vec3[] = [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]; let look = 0, danger = 99; let shared: Shared, rig: Rig, ready = false;
+  const person = (ctx: ClientContext, id: CharacterId, look: Look = wardrobe.look) => { const key = `${id} ${look}`; let p = people.get(key); if (!p) people.set(key, p = loadPerson(ctx.assets, id, look).catch((error) => { console.error(error); return loadPerson(ctx.assets, look === 'home' ? id : 'raghav'); }).then((who) => { closet.set(key, who); return who; })); return p; };
+  const want = async (ctx: ClientContext, p: PlayerState) => { waiting.add(p.id); try { const look = wardrobe.look, who = await person(ctx, p.character, look); const body = new Body(p.id, p, who, shared, rig, ctx); body.look = look; bodies.set(p.id, body); waiting.delete(p.id); } catch (error) { console.error(error); } };
   return {
     name: 'players', bodies,
     async init(ctx) {
-      try { shared = await loadShared(ctx.assets); rig = new Rig(shared.motion, shared.grips); await person(ctx, ctx.snapshot?.players[0]?.character ?? save.character); breath.init(ctx); ready = true; } catch (error) { console.error('Player characters are missing. Run tools/characters/players/build.sh.', error); }
+      if (ctx.level?.mission.id !== '01-quiet-hours') wardrobe.wear('street', true);
+      try { shared = await loadShared(ctx.assets, ctx.tier === 'low'); rig = new Rig(shared.motion, shared.grips); const me = ctx.snapshot?.players[0]?.character ?? save.character; await person(ctx, me); if (ctx.level?.mission.id === '01-quiet-hours') void person(ctx, me, wardrobe.look === 'home' ? 'street' : 'home'); breath.init(ctx); ready = true; } catch (error) { console.error('Player characters are missing. Run tools/characters/players/build.sh.', error); }
     },
     events(events) { for (const e of events) for (const body of bodies.values()) body.event(e); },
     update(dt, ctx) {
@@ -141,13 +156,16 @@ export function create(): ClientModule & { bodies: Map<number, Body> } {
         s.lowered = !!now.weaponsLowered || !!p.unarmed; body.mount.userData.empty = !!p.unarmed; s.safe = danger > 26; s.cold = ctx.environment.hour < 9.5 || ctx.environment.hour > 18.5 || ctx.environment.snow > 0.1 || ctx.environment.weather === 'lightSnow'; s.friend = null; let near = 4.2;
         for (const [id, other] of bodies) { if (id === p.id || other.shown.state.stance === 'dead') continue; const o = other.shown.position, far = Math.hypot(o[0] - s.position[0], o[2] - s.position[2]); if (far < near) { near = far; const e = other.animator.pose.p; s.friend = heads[p.id & 3]; s.friend[0] = o[0]; s.friend[1] = o[1] + e[16] + 0.05; s.friend[2] = o[2]; const k = other.animator.gesture?.kind; s.watched = k === 'look' || k === 'nod'; } }
         s.helping = p.stance === 'stand' && !!((p.motion?.buttons ?? 0) & Button.use) && now.players.some((q) => q.id !== p.id && q.stance === 'downed' && Math.hypot(q.position[0] - p.position[0], q.position[2] - p.position[2]) < 2.2);
-        body.update(dt, ctx); if (p.stance !== 'dead' && !p.swimming) breath.add(dt, body, ctx);
+        if (body.look !== wardrobe.look) { const key = `${body.character} ${wardrobe.look}`, clothes = closet.get(key); if (!clothes) void person(ctx, body.character); else if (wardrobe.hurry || !inView(ctx, body)) body.dress(clothes, wardrobe.look, ctx); }
+        body.update(dt, ctx); if (p.stance !== 'dead' && !p.swimming && !(mine && ctx.film?.holds)) breath.add(dt, body, ctx); // in a close-up his own breath would hide his face
       }
       breath.update(dt);
       for (const [id, body] of bodies) if (!seen.has(id)) { body.dispose(ctx); bodies.delete(id); }
     },
-    reset() { for (const body of bodies.values()) body.animator.reset(); },
+    reset() { for (const body of bodies.values()) { body.animator.reset(); body.hush(); } },
   };
 }
+const frustum = new THREE.Frustum(), lens = new THREE.Matrix4(), ball = new THREE.Sphere(new THREE.Vector3(), 1.2);
+function inView(ctx: ClientContext, body: Body): boolean { const p = body.shown.position; ball.center.set(p[0], p[1] + 0.9, p[2]); return frustum.setFromProjectionMatrix(lens.multiplyMatrices(ctx.camera.projectionMatrix, ctx.camera.matrixWorldInverse)).intersectsSphere(ball); }
 const EULER = new THREE.Euler(), DEATH = ANIMS.indexOf('death');
 export type { Vec3 };

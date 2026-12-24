@@ -53,6 +53,8 @@ export default {
   id: '05-still-water',
   day: 3,
   contingent: 'lantern',
+  // Everything here is about noise, and what noise calls. Nobody rings.
+  phone: false,
   start,
   yaw,
   areas,

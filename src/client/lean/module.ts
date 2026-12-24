@@ -2,19 +2,22 @@ import * as THREE from 'three/webgpu';
 import type { ClientContext, ClientModule } from '../core/context.ts';
 import type { MotionData } from '../characters/army/data.ts';
 import { render } from '../render/api.ts';
+import { GRADES } from '../render/grade.ts';
 import { environment as shared, frame } from '../render/uniforms.ts';
 import { Bridge } from './bridge.ts';
 import { LeanBuildings } from './buildings.ts';
 import { LeanCrowd } from './crowd.ts';
 import { leanFiles } from './files.ts';
 import { Ground, type GroundIndex } from './ground.ts';
-import { Hours, openAir } from './light.ts';
+import { EXPOSED, Hours, openAir } from './light.ts';
 import { LeanRenderer, type Knobs, type Lamp, type LeanFrame } from './renderer.ts';
 
 /** Colours of the ground by the numbers in the height map, for where there is no picture of it. */
 const GROUND = [0xab995e, 0x65723f, 0x75603e, 0xb79c75, 0x67533d, 0x959051, 0xa76443, 0xbcae92, 0x52514e, 0xb7afa2, 0xb7896d, 0x796e68, 0x736454, 0x666563, 0x467972, 0xb8a691].map((c) => new THREE.Color(c).toArray());
 /** What the meter reads, as a share of what the open air sends: below the first it is dark in here, above the second something glares. */
 const MIDDLE = 0.3, BRIGHT = 2.6;
+/** Milliseconds a picture may take the chip: below the first it grows, above the second it shrinks, to this share of each side at least. */
+const CALM = [12.5, 16.5], LEAST = 0.62;
 /** How bright a room is shown at least, as a share of white. */
 const ROOM = 0.05;
 let renderer: LeanRenderer | null = null;
@@ -25,16 +28,26 @@ export async function crowd(_ctx: ClientContext, data: MotionData): Promise<Lean
 /** Takes the place of `render`, `terrain`, `buildings` and `vegetation`. Everything else runs as always and puts its things into the scene. */
 class Lean implements ClientModule {
   readonly name = 'render'; lean!: LeanRenderer; buildings!: LeanBuildings; hours!: Hours; private time = 0; private frames = 0; private slow = 0; private readonly lamps: Lamp[] = []; private readonly spots = new Float32Array(1100 * 4); private frame!: LeanFrame; private readonly centre = [0, 0, 0]; private weather = ''; private cuts = 0;
-  readonly rows: number[][] = []; private last = 0;
+  readonly rows: number[][] = []; private last = 0; private paced = 0; private gaps = 0;
+  /**
+   * Draws a smaller picture when a fight is more than the chip can do, and goes back when it is over. The chip's own clock decides; a machine
+   * without one is judged by how far apart its pictures are. `CALM` leaves room, because the processor heats the same few watts.
+   */
+  private pace(gap: number): void {
+    const { lean } = this; this.gaps += gap; if (++this.paced < 24) return; const ms = lean.clock.spent > 0 ? lean.clock.spent / this.paced : this.gaps / this.paced * 0.8; this.paced = this.gaps = lean.clock.spent = 0; if (this.fixed) { lean.share = this.fixed; return; }
+    const k = Math.sqrt((ms > CALM[1] ? CALM[1] : ms < CALM[0] ? CALM[0] : ms) / Math.max(ms, 0.5)); lean.share = Math.min(1, Math.max(LEAST, lean.share * (1 + (Math.min(k, 1.25) - 1) * (k < 1 ? 0.6 : 0.3))));
+  }
+  private fixed = 0;
 
   async init(ctx: ClientContext): Promise<void> {
     const files = leanFiles(ctx.assets), knobs: Partial<Knobs> = {}; for (const k of ['pixels', 'detail', 'rooms', 'trees', 'cards', 'shadows', 'first'] as const) if (ctx.params.has(k)) knobs[k] = Number(ctx.params.get(k)) as never;
     const lean = this.lean = renderer = new LeanRenderer(ctx.renderer.domElement, knobs), { gl } = lean, height = ctx.level?.world.ground, start = ctx.level?.mission.start ?? [0, 0, 0], none = GROUND[0]; lean.bridge = new Bridge(gl);
     const [index, hours, buildings] = await Promise.all([files.json<GroundIndex>('lean/ground/index.json'), Hours.open(files, (height?.heightAt(start[0], start[2], 'terrain') ?? 0) - 1), LeanBuildings.open(gl, { ...ctx, assets: files } as ClientContext), lean.load(files)]);
-    this.hours = hours; this.buildings = buildings; lean.town = buildings.town; lean.town.changed = (x, z) => lean.dirty(x, z);
-    lean.ground = new Ground(gl, files, { height: (x, z) => height?.heightAt(x, z, 'terrain') ?? 0, colour: (x, z) => GROUND[height?.materialAt(x, z) ?? 0] ?? none }, index); lean.finish();
-    this.frame = { eye: [0, 0, 0], view: [], world: [], fov: 60, aspect: 1, time: 0, centre: this.centre, light: null as never, skies: ['', ''], skyMix: 0, lamps: this.lamps, spots: this.spots, spotCount: 0, marks: render.decals };
-    ctx.draw = () => this.draw(ctx); Object.assign(window, { __lean: this }); this.light(ctx, 0, true);
+    const mission = ctx.params.get('mission') ?? ctx.level?.mission.id; if (mission && GRADES[mission.slice(0, 2)]) render.setGrade(mission.slice(0, 2));
+    this.fixed = Number(ctx.params.get('share') ?? 0); this.hours = hours; this.buildings = buildings; lean.town = buildings.town; lean.town.changed = (x, z) => lean.dirty(x, z);
+    lean.ground = new Ground(gl, files, { height: (x, z) => height?.heightAt(x, z, 'terrain') ?? 0, colour: (x, z) => GROUND[height?.materialAt(x, z) ?? 0] ?? none }, index); await lean.ground.prepare(); lean.finish();
+    this.frame = { eye: [0, 0, 0], view: [], world: [], fov: 60, aspect: 1, time: 0, centre: this.centre, light: null as never, skies: ['', ''], skyMix: 0, lamps: this.lamps, spots: this.spots, spotCount: 0, marks: render.decals, grade: { film: [], pull: [], gain: [1, 1, 1], shadows: [0, 0, 0], highlights: [0, 0, 0], grain: 0 } };
+    render.lights.cells = false; ctx.draw = () => this.draw(ctx); Object.assign(window, { __lean: this }); this.light(ctx, 0, true);
   }
   /** The first pictures upload and compile a lot, so the title card stays until they flow. */
   settled(): boolean { return this.frames > 40 && this.lean.settled && this.slow === 0; }
@@ -42,9 +55,11 @@ class Lean implements ClientModule {
   private eye = 1; private shut = 0;
   private light(ctx: ClientContext, dt: number, snap: boolean): void {
     const e = ctx.environment, l = { ...this.hours.update(e.weather, e.hour, dt, snap, render.weatherSeconds) }, s = l.sunDirection, open = openAir(l), seen = this.seen = this.lean.measured / open;
-    if (this.cuts !== render.cuts) { this.cuts = render.cuts; this.shut = 24; } if (snap) this.shut = 24;
+    if (this.cuts !== render.cuts) { this.cuts = render.cuts; this.shut = 40; this.lean.hasty = 8; } if (snap) { this.shut = 40; this.lean.hasty = 8; }
     if (seen > 0) { const goal = Math.min(12, Math.max(0.3, this.roofed && this.lean.measured * l.exposure < ROOM ? (ROOM / (this.lean.measured * l.exposure)) ** 0.85 : seen < MIDDLE ? (MIDDLE / seen) ** 0.5 : (BRIGHT / Math.max(seen, BRIGHT)) ** 0.6)); this.eye *= (goal / this.eye) ** (this.shut > 0 ? 0.4 : 1 - Math.exp(-dt * (goal > this.eye ? 1.1 : 2.2))); if (this.shut > 0) this.shut--; }
     l.exposure *= this.eye; l.gains = [l.gains[0] * this.eye, l.gains[1] * this.eye]; const c = 0.155 / 1.019; l.haze = l.haze.map((v, i) => { if (i > 2) return v; const x = c * v / (1 - Math.min(v, 1.0) / 1.019 + 1e-6) * this.eye; return x / (x + 0.155) * 1.019; }); if (this.frame) { this.frame.light = l; this.frame.skies = this.hours.skies; this.frame.skyMix = this.hours.mix; }
+    // The mission's grade, or a scene's, on top of what the hour asks for.
+    const g = render.grade, [contrast, foot, colour, ...pull] = l.look, bright = 2 ** g.stops / EXPOSED; if (this.frame) this.frame.grade = { film: [contrast * g.contrast, contrast * g.contrast * foot, colour * g.saturation, g.vignette], pull, gain: [(1 + g.warmth * 0.16) * bright, (1 + g.tint * 0.08) * bright, (1 - g.warmth * 0.18) * bright], shadows: g.shadows, highlights: g.highlights, grain: g.grain }; l.air = [l.air[0] * g.haze / l.hazed, l.air[1], l.air[2], l.air[3]];
     // A few modules ask for these on the processor.
     frame.exposure.value = l.exposure; shared.sunDirection.value.set(s[0], s[1], s[2]); shared.sunColor.value.set(l.sun[0] * Math.PI, l.sun[1] * Math.PI, l.sun[2] * Math.PI); for (let i = 0; i < 3; i++) render.skyNits[i] = l.skyUp[i];
   }
@@ -70,7 +85,7 @@ class Lean implements ClientModule {
     let n = 0; if (men) for (let i = 0; i < men.spotCount && n < 1000; i++) spots.set(men.spots.subarray(i * 4, i * 4 + 4), n++ * 4); for (const s of ctx.snapshot?.players ?? []) { const q = s.id === ctx.transport.playerId && p ? p : s.position; if (s.vehicle === null && s.stance !== 'air') { spots.set([q[0], q[1], q[2], 0.55], n * 4); n++; } } f.spotCount = n;
     lean.look(f); lean.bridge.gather(ctx.scene, lean.vp, f.eye, lean.seen); lean.draw(f);
     // How long the last pictures took, for the title card and for the knob that keeps a slow machine moving.
-    const now = performance.now(), gap = now - this.last; this.last = now; this.frames++; if (this.frames > 10) this.slow = gap > 120 ? 6 : Math.max(0, this.slow - 1); this.rows.push([Math.round(now), Math.round(gap * 10) / 10, Math.round((now - began) * 100) / 100, lean.draws, Math.round(lean.triangles), men?.rows ?? 0, lean.bridge.objects]); if (this.rows.length > 40000) this.rows.splice(0, 20000);
+    const now = performance.now(), gap = now - this.last; this.last = now; this.frames++; this.pace(Math.min(gap, 200)); if (this.frames > 10) this.slow = gap > 120 ? 6 : Math.max(0, this.slow - 1); this.rows.push([Math.round(now), Math.round(gap * 10) / 10, Math.round((now - began) * 100) / 100, lean.draws, Math.round(lean.triangles), men?.rows ?? 0, lean.bridge.objects]); if (this.rows.length > 40000) this.rows.splice(0, 20000);
   }
 }
 export function create(): ClientModule { return new Lean(); }

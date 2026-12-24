@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import mission from '../../content/missions/09-top-down/index.ts';
-import { building, floorOf } from '../../content/missions/09-top-down/places.ts';
+import { building, floorOf, HALF, inTower, levels } from '../../content/missions/09-top-down/places.ts';
+import { toLocal } from '../../src/shared/course.ts';
 import { INDEX_PATH } from '../../src/shared/city-load.ts';
 import { Button } from '../../src/shared/types.ts';
 import type { PlayerState, SimEvent, Vec3 } from '../../src/shared/types.ts';
@@ -72,14 +73,14 @@ export function walk(t: Tower, points: Vec3[], seconds = 40) {
   return n === points.length;
 }
 
-/** Which floor under somebody's feet went in this tick. The piece that tips is a floor too. */
-export function fellUnder(g: Game, events: SimEvent[], before: Vec3[]) {
+/** Which floor under somebody's feet went in this tick. */
+export function fellUnder(g: Game, events: SimEvent[], before: Vec3[], beyond = -99) {
   const base = g.world.panelBase(building)!, out: string[] = [];
   for (const e of events) {
-    if (e.type !== 'collapse' || e.building !== building) continue;
-    for (const id of e.panels) {
+    if ((e.type !== 'collapse' && e.type !== 'panelBreak') || e.building !== building) continue;
+    for (const id of e.type === 'collapse' ? e.panels : [e.panel]) {
       const { panel: q } = g.world.boxes[base + id];
-      if (q.kind !== 'floor' && q.kind !== 'roof') continue;
+      if ((q.kind !== 'floor' && q.kind !== 'roof') || inTower(q.center[0], q.center[2])[0] < beyond) continue;
       g.s.players.forEach((p, i) => {
         const [x, y, z] = before[i], c = Math.cos(q.yaw), s = Math.sin(q.yaw), dx = x - q.center[0], dz = z - q.center[2];
         if ((p.health > 0 || p.stance === 'downed') && Math.abs(y - q.center[1] - q.half[1]) < 0.35 && Math.abs(dx * c - dz * s) < q.half[0] && Math.abs(dx * s + dz * c) < q.half[2]) out.push(`player ${p.id} on floor ${floorOf(p)}, panel ${id}, ${(g.s.time / 30).toFixed(1)} s`);
@@ -87,6 +88,14 @@ export function fellUnder(g: Game, events: SimEvent[], before: Vec3[]) {
     }
   }
   return out;
+}
+
+/** Is he on the half that leans, or in it? */
+export function riding(g: Game, p: PlayerState) {
+  const course = g.world.course!, i = course.piece('half');
+  if (course.state.gone.includes(i) || !course.state.starts[i]) return false;
+  const [x, y, z] = toLocal(course.pose(i), p.position);
+  return Math.abs(x) < 7.7 && Math.abs(z) < 13.6 && y > -0.2 && y < 14;
 }
 
 export const played = (crew: number, seed: number) =>
@@ -97,13 +106,22 @@ export const played = (crew: number, seed: number) =>
     const { topDown } = await import('../../src/client/stage/missions/09.ts'), stage = new Timeline(), odd = new Set<string>();
     let snap = g.tick().snapshot, falls = 0, seen: SimEvent[] = [];
     for (let k = 0; k < 30 * 420 && t.act() !== 'end'; k++) {
-      const tilting = g.s.counters['tilt/go'] !== undefined && g.s.counters['tilt/rest'] === undefined;
       const before = g.s.players.map((p) => [...p.position] as Vec3);
-      g.s.players.forEach((p, i) => g.input(p.id, { ...bots[i].play(snap, i), seq: k + 2 }));
+      // Whoever is out waits for the others and shoots back. The bot by itself loses patience and goes in again.
+      g.s.players.forEach((p, i) => {
+        const f = bots[i].play(snap, i), waits = g.s.counters['out/' + p.id] !== undefined && !g.s.players.some((q) => q.stance === 'downed' && flat(q.position, p.position) < 20);
+        g.input(p.id, { ...f, ...(waits && { moveX: 0, moveY: 0, buttons: f.buttons & (Button.fire | Button.reload) }), seq: k + 2 });
+      });
       const out = g.tick();
       snap = out.snapshot;
       falls += out.events.filter((e) => e.type === 'collapse' && e.building === building && e.panels.length > 9).length;
-      if (!tilting) assert.deepEqual(fellUnder(g, out.events, before), []);
+      // In one single step the half that leans takes the place of the real floors, under everybody's feet and at the same height.
+      const swap = out.events.some((e) => e.type === 'mission' && e.phase === 'eight/goes');
+      // In that one step the piece takes the place of the pond half, and only of that.
+      assert.deepEqual(fellUnder(g, out.events, before, swap ? HALF.crack : -99), []);
+      if (swap) g.s.players.forEach((p, i) => p.health > 0 && assert.ok(p.position[1] > levels[7] - 0.3 && p.position[1] < levels[8], 'whoever is alive is on eight when the piece takes over, ' + p.position[1]));
+      // And it only goes down once nobody is on it.
+      if (g.runtime.piece('half') > 20) assert.deepEqual(g.s.players.filter((p) => riding(g, p)).map((p) => p.id), []);
       // The staging sees the same game: everything somewhere, and nothing there twice.
       seen.push(...out.events);
       if (k % 6) continue;

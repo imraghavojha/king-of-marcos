@@ -36,6 +36,10 @@ export const PartFlag = {
   drape: 1 << 24,
   /** Hidden below the belt by a skirted outer layer: drawn slimmer there, so a stride does not push plate through cloth. */
   under: 1 << 25,
+  /** With `under`: a cloak hangs over it, so only the back gives way, and up to the ribs. */
+  cloaked: 1 << 26,
+  /** Livery on this part is drawn in his second wool. */
+  homespun: 1 << 27,
   hidden: 0x80000000,
 } as const;
 
@@ -124,18 +128,18 @@ export function dressUp(data: MotionData, look: Look): Outfit {
   if (!wrapped && !closed && look.hairstyle !== 'bald' && bare) put(`hair_${look.hairstyle}`, PartFlag.cards | PartFlag.skull);
   if (!closed && look.beard !== 'none' && look.beard !== 'stubble')
     put(`beard_${wrapped && look.beard !== 'moustache' ? 'short' : look.beard}`, PartFlag.cards | PartFlag.jaw);
-  if (look.helmet !== 'none') helmetAt = put(`helmet_${look.helmet}`, PartFlag.helmet);
+  if (look.helmet !== 'none') helmetAt = put(`helmet_${look.helmet}`, PartFlag.helmet | (look.helmet === 'cap' && !look.boss ? PartFlag.homespun : 0));
   if (look.aventail) put('helmet_coif');
   if (look.crest !== 'none') put(`crest_${look.crest}`, PartFlag.helmet);
   const body = look.body;
   if (look.over === 'hoodie') put('arms_hoodie');
   else put(`arms_${look.arms}`);
   const skirted = look.over === 'surcoat' || look.over === 'tabard' || look.over === 'scapular' || look.over === 'apron';
-  put(`body_${body}`, PartFlag.drape | (look.over === 'surcoat' || look.over === 'scapular' ? PartFlag.under : 0));
+  put(`body_${body}`, PartFlag.drape | (look.over === 'surcoat' || look.over === 'scapular' ? PartFlag.under : look.cloak ? PartFlag.under | PartFlag.cloaked : 0));
   put(`hands_${look.hands}`);
   put(`legs_${look.legs}`, skirted || body === 'robe' ? PartFlag.under : 0);
   put(`feet_${look.feet}`);
-  if (look.over !== 'none') put(`over_${look.over}`, PartFlag.drape);
+  if (look.over !== 'none') put(`over_${look.over}`, PartFlag.drape | (look.cloak ? PartFlag.under | PartFlag.cloaked : 0));
   if (look.pads) put('pads');
   if (look.cloak) put('cloak');
   if (look.scarf) put('scarf');
@@ -176,6 +180,8 @@ export function dressUp(data: MotionData, look: Look): Outfit {
   });
   dress[41] = (tint[0] | (tint[1] << 8) | (tint[2] << 16) | (skinLayer << 24)) >>> 0;
   dress[42] = (byte(look.dirt) | (byte(look.wear) << 8) | (byte(look.rust) << 16) | (byte(look.tear) << 24)) >>> 0;
+  // A strap across the back, drawn by the material. Packs bring their own, and nobody wears one over a bare breastplate.
+  const slung = look.pack === 'none' && !look.cloak && look.over !== 'hoodie' && look.over !== 'mattress' && (look.body !== 'plate' || look.over !== 'none') && (look.wear * 57.3) % 1 < 0.6;
   const stubble = look.beard === 'none' ? 0 : look.beard === 'stubble' ? 0.55 : 0.85;
   dress[43] =
     (CHARGES.indexOf(h.device) |
@@ -184,7 +190,9 @@ export function dressUp(data: MotionData, look: Look): Outfit {
       (look.head << 17) |
       ((look.hairstyle === 'bald' ? 1 : look.hairstyle === 'receding' ? 2 : look.hairstyle === 'tonsure' ? 3 : 0) << 23) |
       ((helmetAt >= 0 && !bare ? 1 : 0) << 25) |
-      (look.scar << 26)) >>>
+      (look.scar << 26) |
+      ((slung ? 1 : 0) << 29) |
+      ((((look.wear * 173.1) % 1) < 0.5 ? 1 : 0) << 30)) >>>
     0;
   dress[44] = Math.floor((Math.sin(look.head * 91.7 + look.dirt * 1371 + look.wear * 733) * 0.5 + 0.5) * 0xffff) | (byte(look.age) << 16);
   // The low byte also picks the iris: above 0.55 it turns green or blue. Dark skin keeps brown eyes, and most others do too.

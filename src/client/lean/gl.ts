@@ -49,7 +49,7 @@ export function nearest(gl: GL, target: number): void { gl.texParameteri(target,
 /** Time on the graphics chip, read when it is there. */
 export class Clock {
   private readonly ext: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null; private readonly open: [string, WebGLQuery][] = []; private readonly spare: WebGLQuery[] = []; private readonly gl: GL; private running = false;
-  readonly times = new Map<string, number[]>(); on = true;
+  readonly times = new Map<string, number[]>(); on = true; /** Milliseconds of all passes since somebody last set it to 0. */ spent = 0;
   constructor(gl: GL) { this.gl = gl; this.ext = gl.getExtension('EXT_disjoint_timer_query_webgl2') as typeof this.ext; }
   begin(name: string): void { if (!this.ext || !this.on || this.open.length > 90) return; const q = this.spare.pop() ?? this.gl.createQuery()!; this.gl.beginQuery(this.ext.TIME_ELAPSED_EXT, q); this.open.push([name, q]); this.running = true; }
   end(): void { if (!this.running) return; this.gl.endQuery(this.ext!.TIME_ELAPSED_EXT); this.running = false; }
@@ -57,7 +57,7 @@ export class Clock {
     const { gl } = this; if (!this.ext) return;
     while (this.open.length > 24) {
       const [name, q] = this.open[0]; if (!gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) return;
-      const ms = gl.getQueryParameter(q, gl.QUERY_RESULT) as number / 1e6; this.open.shift(); this.spare.push(q);
+      const ms = gl.getQueryParameter(q, gl.QUERY_RESULT) as number / 1e6; this.open.shift(); this.spare.push(q); this.spent += ms;
       let l = this.times.get(name); if (!l) this.times.set(name, l = []); l.push(ms); if (l.length > 3000) l.shift();
     }
   }

@@ -21,12 +21,14 @@ TRUNK = ["pelvis", "spine1", "spine2", "chest", "neck", "clavL", "clavR"]
 LIMBS = [("upperarm", "forearm"), ("forearm", "hand"), ("thigh", "calf"), ("calf", "foot")]
 
 
-def macro(sex="f", age=30, muscle=0.5, weight=0.5, race=(1, 1, 1), cup=0.5, firm=0.5):
-    """Everything the large sliders do. age in years, 18 to 80. weight 0 thin, 0.5 average, 1 heavy. race is (caucasian, african, asian)."""
+def macro(sex="f", age=30, muscle=0.5, weight=0.5, race=(1, 1, 1), cup=0.5, firm=0.5, belly=0.0):
+    """Everything the large sliders do. age in years, 18 to 80. weight 0 thin, 0.5 average, 1 heavy, up to 1.6 very heavy. race is (caucasian, african, asian)."""
     out = np.zeros_like(B.BASE); old = float(np.clip((age - 25) / 65, 0, 1)); s = "female" if sex == "f" else "male"
     three = lambda x, a, b, c: {a: max(0, 1 - 2 * x), b: 1 - abs(2 * x - 1), c: max(0, 2 * x - 1)}
     m, w, c = three(muscle, "minmuscle", "averagemuscle", "maxmuscle"), three(weight, "minweight", "averageweight", "maxweight"), three(cup, "mincup", "averagecup", "maxcup"); fi = three(firm, "minfirmness", "averagefirmness", "maxfirmness")
-    for ag, b in (("young", 1 - old), ("old", old)):
+    # Below 18 the sliders for a child take over, 10 years old at their full strength, and below that a little of the smallest.
+    ages = [("young", 1 - old), ("old", old)] if age >= 18 else [("young", max(0, (age - 10) / 8)), ("child", 1 - abs(np.clip((age - 10) / 8, 0, 1)) - max(0, (10 - age) / 9)), ("baby", max(0, (10 - age) / 9))]
+    for ag, b in ages:
         if b < 1e-3:
             continue
         for r, k in zip(("caucasian", "african", "asian"), race):
@@ -35,16 +37,16 @@ def macro(sex="f", age=30, muscle=0.5, weight=0.5, race=(1, 1, 1), cup=0.5, firm
         for mm, km in m.items():
             for ww, kw in w.items():
                 k = b * km * kw
-                if k < 1e-3:
+                if abs(k) < 1e-3:
                     continue
                 out += k * B.target(f"macrodetails/universal-{s}-{ag}-{mm}-{ww}")
                 if sex == "f":
                     for cc, kc in c.items():
                         for ff, kf in fi.items():
                             name = f"breast/female-{ag}-{mm}-{ww}-{cc}-{ff}"
-                            if k * kc * kf > 1e-3 and (B.DATA / "targets" / f"{name}.target.gz").exists():
+                            if abs(k * kc * kf) > 1e-3 and (B.DATA / "targets" / f"{name}.target.gz").exists():
                                 out += k * kc * kf * B.target(name)
-    return out
+    return out + belly * B.target("stomach/stomach-pregnant-incr")
 
 
 def _turn(a, b):
@@ -78,7 +80,7 @@ def set_body(p):
     import cloth
     import head
     import kitlib
-    body = {k: p[k] for k in ("sex", "age", "muscle", "weight", "race", "cup", "firm") if k in p}; full = B.BASE + macro(**body); S = fitted(full)
+    body = {k: p[k] for k in ("sex", "age", "muscle", "weight", "race", "cup", "firm", "belly") if k in p}; full = B.BASE + macro(**body); S = fitted(full)
     lo = B.WEIGHTS.sum(1) < 0.5; S[lo] = np.where(np.isfinite(S[lo]), S[lo], REF0[lo]); NOW.update(full=full, S=S, p=p)
     for m in (B, kitlib, cloth, head):
         m.REF = S

@@ -6,10 +6,11 @@ import { counter } from './state.ts';
 import { close, open } from './slots.ts';
 import { away, chance, enlist, muster, regionOf, within } from './population.ts';
 import { approach, BANDS, compose, note, options, suggest, type Goal, type Option, type Sentence } from './choice.ts';
-import { answered, army, placed } from './answers.ts';
+import { answered, army, placed, WAIT } from './answers.ts';
 import { begin } from './jobs.ts';
 import { formBand } from './bands.ts';
 import { guardOf } from './pressure.ts';
+import { isAlone, strayDone } from './crew.ts';
 import { crewFactor, levelOf, menFactor } from './difficulty.ts';
 import { WEAPON_STATS, startingReserve } from '../shared/weapons.ts';
 
@@ -191,7 +192,7 @@ function feel(g: Game) {
       else if (a.band[i] && d < 2000) looming++;
     }
     if (looming > 2) engaged = true;
-    if (engaged) s.acts.contactAt = s.time;
+    if (engaged) s.acts.contactAt = s.acts.crew.busy[p.id] = s.time;
     const change = 0.014 * Math.min(6, close) + 0.0018 * Math.min(8, looming) - (engaged ? 0.006 : 0.018);
     // Down is the worst there is. The dead feel nothing, and must not hold up the others.
     heat[p.id] = p.health > 0 ? Math.max(0, Math.min(1, (heat[p.id] ?? 0) + change)) : p.stance === 'dead' ? 0 : 1;
@@ -394,7 +395,7 @@ export function press(g: Game) {
   if (m.mood === 'build' && intensity > 0.75 && (m.wave > 0 || lasted > 300 || weak(g))) turn('peak');
   else if (m.mood === 'peak' && lasted > 120) turn('fade');
   else if (m.mood === 'fade' && ((intensity < 0.35 && hunters(g) <= 3 + crew) || lasted > 1050)) {
-    m.restUntil = s.time + Math.round(30 * level.rest * (rest[0] + (rest[1] - rest[0]) * chance(g)));
+    m.restUntil = s.time + Math.round(30 * level.rest * (isAlone(g) ? 1.2 : 1) * (rest[0] + (rest[1] - rest[0]) * chance(g)));
     m.wave = 0;
     turn('rest');
     m.restFrom = toGoal(g);
@@ -443,7 +444,8 @@ export function press(g: Game) {
   const share = Math.ceil(limitOf(g) * (1 - RESIDENTS)) - sent(g);
   const crowded = room < share;
   room = Math.max(room, share);
-  if (room < 3 || (s.time < d.next && !d.call)) return;
+  const gone = s.players.find((p) => p.id === m.crew.stray);
+  if (room < 3 || (s.time < d.next && !d.call && !gone)) return;
   // One search per half second at most, when every way in is being watched.
   d.next = Math.max(d.next, s.time + 15);
   // Nobody has found them for a while. Now and then the army gives up here, and one can hear it.
@@ -453,6 +455,19 @@ export function press(g: Game) {
   }
   const from = options(g, all),
     team = g.mission.contingent;
+  if (gone && !d.call) {
+    // Whoever goes off alone is worth a pack of his own. He hears it, and so do the others.
+    const packs = [...from.filter((o) => ['falcon', 'riders', 'hooks'].includes(o.plan ?? '')), { band: 'dogs', units: ['dog', 'dog', 'dog'] as UnitId[], contingent: 'orsola' as Contingent, goals: ['cut', 'kill'] as Goal[] }],
+      x = compose(g, packs, { room, target: gone, loose: true, way: { near: 30, far: 80, quiet: false }, size: (o) => [...o.units] }),
+      sound = x && ({ falcon: 'falcon', riders: 'horn', hooks: 'horn' }[x.plan ?? ''] ?? 'dogs');
+    strayDone(g, !!x);
+    if (x) {
+      g.events.push({ type: 'mission', id: g.mission.id, phase: 'special/' + sound, at: g.land.point(x.square) });
+      send(g, x, WARNING);
+      d.next = s.time + 300;
+      return;
+    }
+  }
   if (heralded && s.time >= m.nextSpecial && !d.call && lasted > 300) {
     // Rather a little later than the same thing again.
     const x = compose(g, specials.filter((x) => !team || x.of.includes(team)).map((x) => ({ band: x.id, units: x.units, contingent: team && x.of.includes(team) ? team : x.of[0], goals: x.goals.filter((goal) => goal === 'kill' || !goals || goals.includes(goal)) })), {
@@ -462,9 +477,10 @@ export function press(g: Game) {
       size: (o) => [...o.units],
     });
     if (x) {
-      m.nextSpecial = s.time + 1200 + Math.floor(900 * chance(g));
+      // Alone one at a time is enough, and he has nobody who hears what he misses.
+      m.nextSpecial = s.time + Math.floor((1200 + 900 * chance(g)) * (isAlone(g) ? 1.5 : 1));
       g.events.push({ type: 'mission', id: g.mission.id, phase: 'special/' + x.band, at: g.land.point(x.square) });
-      send(g, x, WARNING);
+      send(g, x, isAlone(g) ? WARNING + 30 : WARNING);
       d.next = s.time + 240;
       return;
     }
@@ -498,6 +514,9 @@ export function press(g: Game) {
     ordinary = soon ? from.map((o) => ({ ...o, goals: o.goals.filter((goal) => goal !== 'kill') })) : from,
     how = { room: two ? Math.ceil(room * 0.6) : room, way: { ahead: 0.1 } };
   let first = compose(g, answered(g, ordinary), how);
+  // A group with an answer to them is worth a few seconds of looking.
+  const asked = army(g).asked;
+  if (!first && asked && s.time - asked <= WAIT) return;
   if (!first) {
     // Nothing here that was not there a moment ago. Then they are left in peace for a moment, and one can hear it.
     m.dry ||= s.time;

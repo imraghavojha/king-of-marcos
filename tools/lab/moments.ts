@@ -133,7 +133,7 @@ export function watch(mission: string, level: () => SimOptions & { mission: Miss
     quiet = matters.length ? 0 : quiet + 1;
     if (isComplete(events) || (began >= 0 && quiet > (own && (actOf(s) !== act || bigStep(game) === 'over') ? 3 : 45) * 30)) break;
   }
-  const misses: Miss[] = [], add = (rule: Miss['rule'], what: string, step: string, player: number, tick: number, picture: string, at?: Vec3) => misses.push({ rule, what, step, player, tick, at: at ?? [...(s.players[player] ?? s.players[0]).position], act: acts.filter(Boolean).at(-1) ?? '', picture });
+  const misses: Miss[] = [], add = (rule: Miss['rule'], what: string, step: string, player: number, tick: number, picture: string, at?: Vec3) => misses.push({ rule, what, step, player, tick, at: at ?? [...(s.players[player] ?? s.players[0]).position], act: own ? act : acts.filter(Boolean).at(-1) ?? '', picture });
   // Pieces that begin together are one part of the moment. Seeing one of them well is seeing it.
   const parts = new Map<string, Seen[]>(), all = audience.finish().filter((x) => x.ticks > 5), firsts = new Map<string, number>();
   for (const x of all) firsts.set(x.step, Math.min(firsts.get(x.step) ?? Infinity, x.from));

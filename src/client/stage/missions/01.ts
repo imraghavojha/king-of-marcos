@@ -1,6 +1,6 @@
 import { face, type Score } from '../score.ts';
 import { clamp, mix } from '../score.ts';
-import { court, DOORSTEP, front4, LAMP, LANE, MOUTH } from '../../../../content/missions/01-quiet-hours/places.ts';
+import { court, DOORSTEP, front4, LAMP, LANE, MOUTH, on as road } from '../../../../content/missions/01-quiet-hours/places.ts';
 
 // What stays in Quiet Hours for as long as the world is in that state. Things
 // that happen once, around the player, are moments and belong to ../film.
@@ -64,9 +64,9 @@ export const quietHours: Score = (f) => {
     if (!out) {
       // Before: one lamp by the garden door. Then the gas main in the broken corner lights everything that falls.
       // Dawn in the opening above, and the lamp of the far door: both behind whoever crosses the court.
-      f.light('courtSky', court(8.5, 12.5, 9), 5200 * (1 - broken * 0.6), 30, 0x9db6d6);
-      f.light('farLamp', court(12.2, 8.3, 3), 1700 * (1 - broken), 17, 0xffb46a);
-      f.light('courtLamp', court(-4.2, 8.4, 3.3), 800 * (1 - broken * 0.7), 15, 0xffb46a);
+      f.light('courtSky', court(9, 13, 8), 13000 * (1 - broken * 0.5), 36, 0x9db6d6);
+      f.light('farLamp', court(12.2, 8.3, 3), 4200 * (1 - broken), 20, 0xffb46a);
+      f.light('courtLamp', court(-4.2, 8.4, 3.3), 1800 * (1 - broken * 0.7), 16, 0xffb46a);
       if (broken > 0) {
         f.put('cornerFire', 'blaze', court(11.4, 0.6, 7), { size: 2 + 3.5 * broken });
         f.light('cornerGlow', court(7.4, 5.4, 6.2), 19000 * broken * flicker(0), 46, 0xff7d2c);
@@ -119,13 +119,56 @@ export const quietHours: Score = (f) => {
     f.put('houseFireC', 'blaze', [3327, -25.6, -255], { size: 6 });
     f.light('houseGlow', [3307, -27, -274], 5200 + 900 * Math.sin(f.t * 11) + 600 * Math.sin(f.t * 17.3), 46, 0xff7a2a, 170);
   }
-  if (f.has('road/family')) {
+  if (f.has('road/family') && act === 4) {
     for (const p of people.filter((q) => q.id === 'father' || q.id === 'daughter')) {
       const me = f.s.players[0]?.position ?? p.position,
         near = Math.hypot(me[0] - p.position[0], me[2] - p.position[2]) < 60;
       f.notes = f.notes.filter((n) => n.key !== 'person:' + p.id);
-      f.actor('person:' + p.id, p.id === 'father' ? 'owner' : 'student', p.position, near && p.id === 'father' ? 'wave' : 'wait', face(p.position, me), { far: 110, ground: true });
+      f.actor('person:' + p.id, p.id === 'father' ? 'owner' : 'student', p.position, near && p.id === 'father' && !f.has('road/overrun') ? 'wave' : 'hide', face(p.position, me), { far: 110, ground: true });
     }
+    // Their engine is running, and the boot is open. Three seconds after the riders come it burns.
+    const late = f.age('road/overrun');
+    f.light('theirLamps', road(109, 7).at.map((v, i) => v + (i === 1 ? 0.9 : 0)) as [number, number, number], late > 3.1 ? 0 : 900, 18, 0xffe6bd, 150);
+    if (late > 3.2) {
+      f.put('theirFire', 'blaze', road(105, 7).at, { size: 3.4, far: 260 });
+      f.light('theirGlow', f.at(road(105, 5).at, 0, 2.4, 0), 9000 + 1500 * Math.sin(f.t * 13), 34, 0xff7a28, 200);
+    }
+  }
+  if (act === 4) {
+    const flame = (n: number) => 0.84 + 0.1 * Math.sin(f.t * 11 + n) + 0.07 * Math.sin(f.t * 18 + n * 2),
+      above = (s: number, side: number, up: number) => f.at(road(s, side).at, 0, up, 0);
+    // The bar on the roof of the patrol car, on its side in the wet grass. Red, blue, and nobody there.
+    if (f.has('road/patrol')) {
+      const turn = f.t * 7;
+      f.light('bar1', f.at(above(232, 4, 1), Math.sin(turn) * 1.6, 0, Math.cos(turn) * 1.6), 2600, 30, 0xff2418, 220);
+      f.light('bar2', f.at(above(232, 4, 1), -Math.sin(turn) * 1.6, 0, -Math.cos(turn) * 1.6), 2600, 30, 0x2a55ff, 220);
+    }
+    // What the stone has left: a car across the lane, and it burns.
+    const hit = f.age('road/stone1') - 3.2;
+    if (hit > 0) {
+      f.put('hitFire', 'blaze', road(462, 2.8).at, { size: Math.min(3.6, 1 + 2 * hit), far: 240 });
+      f.light('hitGlow', above(461, 0.5, 2.6), 11000 * flame(1), 38, 0xff7a28, 220);
+    }
+    // A city bus across both lanes. It burns from the engine at the back, so the light shows which end is shorter.
+    if (f.has('road/bus')) {
+      f.put('busFireA', 'blaze', above(985, 4.6, 1.2), { size: 5, far: 300 });
+      f.put('busFireB', 'blaze', above(985, 1.6, 2.4), { size: 3.2, far: 300 });
+      f.light('busGlow', above(980, 3, 4), 15000 * flame(3), 46, 0xff7426, 240);
+    }
+    // The pumps: one burns, then all of them go, and the roof over them is a torch.
+    if (f.has('road/shop')) {
+      const all = f.age('road/pumps');
+      f.put('pumpFire', 'blaze', road(1083, -15).at, { size: all > 0 ? 9 : 3, far: 300 });
+      if (all > 0.2) f.put('pumpFire2', 'blaze', above(1090, -17, 3), { size: 7, far: 300 });
+      f.light('pumpGlow', above(1080, -11, 5), (all > 0 ? 42000 - 20000 * clamp(all / 3) : 6000) * flame(5), all > 0 ? 70 : 36, 0xff7a28, 300);
+    }
+    // The ones who run against you: every one of them somebody else.
+    for (const p of people)
+      if (p.id.startsWith('flees')) {
+        const n = Number(p.id.slice(5));
+        f.notes = f.notes.filter((q) => q.key !== 'person:' + p.id);
+        f.actor('person:' + p.id, ['owner', 'student', 'roommate', 'neighbour', 'prisoner', 'student', 'neighbour'][n] ?? 'student', p.position, 'run', road(690).yaw + Math.PI, { ground: true, far: 130 });
+      }
   }
   // Somebody hit the hazard lights before they ran.
   if (f.has('road/jam') && f.t % 1.1 < 0.55) {

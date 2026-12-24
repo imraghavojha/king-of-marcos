@@ -30,6 +30,19 @@ const find = (ctx: MissionContext) => {
     group = a.groups.indexOf('champion');
   return a.boss.findIndex((b, k) => b > 0 && a.group[k] === group);
 };
+/** Where the first living man of a group is. */
+export function first(ctx: MissionContext, name: string): Vec3 | null {
+  const { hp, group, groups, view: v } = host(ctx).s.army,
+    k = groups.indexOf(name),
+    i = k < 0 ? -1 : group.findIndex((q, j) => q === k && hp[j] > 0);
+  return i < 0 ? null : [v.x[i], v.y[i], v.z[i]];
+}
+/** Where he is while he lives. */
+export function whereabouts(ctx: MissionContext): Vec3 | null {
+  const i = find(ctx),
+    { hp, view: v } = host(ctx).s.army;
+  return i >= 0 && hp[i] > 0 ? [v.x[i], v.y[i], v.z[i]] : null;
+}
 const standing = (ctx: MissionContext) => ctx.players.filter((p) => p.health > 0);
 const flat = (a: Vec3, x: number, z: number) => Math.hypot(a[0] - x, a[2] - z);
 /** Whether the blow came from behind him, or from his left. */
@@ -150,7 +163,7 @@ export function champion(ctx: MissionContext): boolean {
   }
   // Somebody who does not lift a hand is not a fight. Twice he rides him down, and then he has seen enough of it.
   if (g.s.players.some((_, k) => g.s.kit[k].frame.buttons & (Button.fire | Button.melee | Button.throwItem))) mark(ctx, 'ch/fought');
-  if (c['ch/fought'] === undefined && (c['ch/rode'] ?? 0) >= 2 && c['ch/mode'] !== CHARGE) {
+  if (c['ch/fought'] === undefined && since(ctx, 'r4') > 6 && (c['ch/rode'] ?? 0) >= 2 - g.s.director.recovering && c['ch/mode'] !== CHARGE) {
     mark(ctx, 'yield');
     mark(ctx, 'left');
     cue(ctx, 'champion/refuses');
@@ -173,13 +186,16 @@ function quarry(ctx: MissionContext, crew: PlayerState[], x: number, z: number) 
   const c = ctx.counters;
   return crew.find((p) => p.id === c['ch/who']) ?? crew.reduce((a, b) => (flat(a.position, x, z) < flat(b.position, x, z) ? a : b));
 }
-/** Where a line from him through a point meets the fence. */
+/**
+ * Where his line ends: eight metres behind the one he rode at, or at the fence. Any further and nobody on foot is there
+ * before he has his weapon back.
+ */
 function across(x: number, z: number, at: Vec3): [number, number] {
   const [X, , Z] = local([x, 0, z]),
     [tx, , tz] = local(at),
     d = Math.hypot(tx - X, tz - Z) || 1;
   let k = d;
-  while (k < 70 && ringed(X + ((tx - X) / d) * (k + 1), Z + ((tz - Z) / d) * (k + 1)) < 0.86) k += 1;
+  while (k < d + 8 && ringed(X + ((tx - X) / d) * (k + 1), Z + ((tz - Z) / d) * (k + 1)) < 0.86) k += 1;
   const p = bowl(X + ((tx - X) / d) * k, Z + ((tz - Z) / d) * k);
   return [p[0], p[2]];
 }
@@ -259,7 +275,7 @@ function riding(ctx: MissionContext, i: number, crew: PlayerState[]) {
       off = ((p.position[0] - c['ch/px']) * lz - (p.position[2] - c['ch/pz']) * lx) / l;
     if (Math.abs(off) > 0.9) c['ch/side'] = Math.sign(off) === Math.sign(c['ch/side'] ?? 0) ? c['ch/side'] + Math.sign(off) : Math.sign(off);
     // The long lance is in the wood of the fence, and he has to get it out.
-    c['ch/for'] = long ? 105 : 66;
+    c['ch/for'] = long ? 115 : 84;
     cue(ctx, 'champion/spent');
     delete c['ch/who'];
     mode(ctx, SPENT);
@@ -303,6 +319,8 @@ function fall(ctx: MissionContext, i: number) {
     c['ch/for'] = 90;
     c['ch/paid'] = 1;
     mode(ctx, DOWN);
+    // What has been won stays won.
+    ctx.act({ checkpoint: true });
     return;
   }
   mark(ctx, 'champion/foot');
@@ -310,6 +328,7 @@ function fall(ctx: MissionContext, i: number) {
   cue(ctx, 'champion/foot');
   ctx.act(lines.onFoot);
   c['ch/hits'] = c['ch/let'] = 0;
+  ctx.act({ checkpoint: true });
   lay(ctx, i);
 }
 

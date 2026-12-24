@@ -9,7 +9,8 @@ import { Timeline, type Frame } from '../../src/client/stage/score.ts';
 import { SCORES } from '../../src/client/stage/missions.ts';
 
 import { common } from '../../src/client/stage/common.ts';
-import { wardrobe, performer } from '../../src/client/stage/people.ts';
+import { onStage, wardrobe, performer } from '../../src/client/stage/people.ts';
+import { FACE } from '../../src/client/stage/folk/data.ts';
 import { onStageLine, publish, locate, type Speech } from '../../src/client/stage/lines.ts';
 
 // Vite turns an imported picture or program into its address. Node needs to be told.
@@ -216,20 +217,36 @@ test('speech uses a copied mouth position, simulation time and a cancellation', 
   assert.ok(log[0]!.position[1] > host[1] + 1);
   assert.equal(log[1], null);
 });
+/** The real packs, read from disk, without a graphics chip. */
+const bench = () => {
+  const read = async (path: string) => Uint8Array.from(readFileSync(new URL('../../assets/built/' + path, import.meta.url))).buffer;
+  return { tier: 'low', assets: { ensure: async () => {}, buffer: read, json: async (path: string) => JSON.parse(new TextDecoder().decode(await read(path))) } } as unknown as Parameters<typeof wardrobe>[0];
+};
 test('wardrobe is metre scale after skinning away from the world origin', async () => {
-  const packed = readFileSync(new URL('../../src/client/stage/company.bin.gz', import.meta.url));
-  await wardrobe(Uint8Array.from(packed).buffer);
+  await wardrobe(bench());
   for (const role of ['student', 'roommate', 'mechanic', 'owner', 'neighbour', 'cook', 'prisoner']) {
     const actor = performer(role),
       m = actor.mesh;
     m.position.set(2663, -32, -329);
     actor.animate('wait', 3.54, true);
     m.updateMatrixWorld(true);
-    m.skeleton.update();
-    m.computeBoundingBox();
-    assert.ok(Math.abs(m.boundingBox!.min.y) < 0.12, role);
-    assert.ok(m.boundingBox!.max.y > 1.6 && m.boundingBox!.max.y < 2.6, role);
-    assert.ok(m.morphTargetInfluences![0] > 0);
+    assert.equal(m.skeleton.bones.length, 76);
+    const { body, folk } = onStage().at(-1)!,
+      { position, skinIndex, skinWeight } = folk.body[2].attributes;
+    let low = 9,
+      high = -9;
+    for (const i of new Set(folk.body[2].index!.array)) {
+      let y = 0;
+      for (let c = 0; c < 4; c++) {
+        const o = skinIndex.getComponent(i, c) * 12 + 4;
+        y += skinWeight.getComponent(i, c) * (body.matrix[o] * position.getX(i) + body.matrix[o + 1] * position.getY(i) + body.matrix[o + 2] * position.getZ(i) + body.matrix[o + 3]);
+      }
+      low = Math.min(low, y);
+      high = Math.max(high, y);
+    }
+    assert.ok(Math.abs(low) < 0.06, `${role}: soles at ${low.toFixed(3)}`);
+    assert.ok(high > 1.45 && high < 2.05, `${role}: ${high.toFixed(2)} m tall`);
+    assert.ok(body.face[FACE.jaw] > 0);
     m.skeleton.dispose();
   }
 });
@@ -416,9 +433,7 @@ test('patients drape over the actual carrier and stop following on drop', chain(
     pose = read(t, m, s).notes.find((n) => n.key === 'person:hurt')!;
   assert.equal(pose.carrier, 3);
   assert.equal(pose.roll, undefined);
-  await wardrobe(
-    Uint8Array.from(readFileSync(new URL('../../src/client/stage/company.bin.gz', import.meta.url))).buffer,
-  );
+  await wardrobe(bench());
   const { mesh, animate } = performer('prisoner');
   animate('wait', 1, false, true);
   mesh.updateMatrixWorld(true);
@@ -598,9 +613,7 @@ for (const [mission, id, phase, slug, set, key] of [
 test('the civilian wrist solves for a world grip on a rotated character without stretching', async () => {
   const { reach } = await import('../../src/client/stage/reach.ts');
   const T = await import('three/webgpu');
-  await wardrobe(
-    Uint8Array.from(readFileSync(new URL('../../src/client/stage/company.bin.gz', import.meta.url))).buffer,
-  );
+  await wardrobe(bench());
   const a = performer('owner'),
     mesh = a.mesh;
   mesh.position.set(136, -3.73, 67);

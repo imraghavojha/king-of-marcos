@@ -13,15 +13,17 @@ import type { Town } from './town.ts';
 export interface LeanFrame {
   eye: ArrayLike<number>; /** World to camera, and the camera's turn. */ view: ArrayLike<number>; world: ArrayLike<number>; fov: number; aspect: number; time: number;
   /** What the shadows are drawn around: the player, or the camera in a film. */ centre: ArrayLike<number>;
-  light: Light; skies: [string, string]; skyMix: number; lamps: Lamp[]; spots: Float32Array; spotCount: number; marks: Marks;
+  light: Light; skies: [string, string]; skyMix: number; lamps: Lamp[]; spots: Float32Array; spotCount: number; marks: Marks; grade: Finish;
 }
 /** `cone` is the cosine of its edge, -2 for all round. The colour is radiance on a white surface one metre away. */
 export interface Lamp { at: ArrayLike<number>; reach: number; color: [number, number, number]; to: ArrayLike<number>; cone: number }
+/** What the last pass does to the whole picture. */
+export interface Finish { film: number[]; pull: number[]; gain: number[]; shadows: ArrayLike<number>; highlights: ArrayLike<number>; grain: number }
 export interface Marks { data: Float32Array; count: number; version: number; capacity: number }
 
 /** How far things reach, and how fine the picture is. These are the knobs when a machine does not make it. */
 export interface Knobs { pixels: number; detail: number; rooms: number; trees: number; cards: number; shadows: 0 | 1 | 2; /** Metres within which the depth of houses is drawn before their colours. */ first: number }
-export const KNOBS: Knobs = { pixels: 1280 * 720, detail: 105, rooms: 40, trees: 42, cards: 420, shadows: 2, first: 40 };
+export const KNOBS: Knobs = { pixels: 1280 * 720, detail: 105, rooms: 40, trees: 42, cards: 420, shadows: 2, first: 0 };
 const NEAR_MAP = 1024, FAR_MAP = 2048, NEAR_HALF = 26, FAR_HALF = 190, DEEP = 700, SPOTS = 1100, MARKS = 1536;
 
 export class LeanRenderer {
@@ -131,11 +133,11 @@ export class LeanRenderer {
   }
 
   /** Mean brightness of what the camera sees, before any exposure, a few frames late. 0 until it is known. */
-  measured = 0; private meterTo!: WebGLFramebuffer; private readonly reads: { buffer: WebGLBuffer; fence: WebGLSync | null; exposure: number }[] = []; private readonly byte = new Uint8Array(4); private beat = 0;
+  measured = 0; private meterTo!: WebGLFramebuffer; private readonly reads: { buffer: WebGLBuffer; fence: WebGLSync | null; exposure: number }[] = []; private readonly byte = new Uint8Array(4); private beat = 0; /** Looks this many times in quick succession, after a cut. */ hasty = 8;
   /** Asks every few frames and never waits for the answer. */
   private meter(W: number, H: number): void {
     const { gl, reads } = this; for (const r of reads) if (r.fence && gl.getSyncParameter(r.fence, gl.SYNC_STATUS) === gl.SIGNALED) { gl.deleteSync(r.fence); r.fence = null; gl.bindBuffer(gl.PIXEL_PACK_BUFFER, r.buffer); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, this.byte); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); this.measured = 2 ** ((this.byte[0] / 255 - 0.85) * 14) / r.exposure; }
-    if (++this.beat % 6) return; let r = reads.find((q) => !q.fence); if (!r) { if (reads.length > 2) return; const b = gl.createBuffer()!; gl.bindBuffer(gl.PIXEL_PACK_BUFFER, b); gl.bufferData(gl.PIXEL_PACK_BUFFER, 4, gl.STREAM_READ); reads.push(r = { buffer: b, fence: null, exposure: 1 }); } r.exposure = this.f.light.exposure;
+    if (++this.beat % (this.hasty > 0 ? 5 : 32)) return; if (this.hasty > 0) this.hasty--; let r = reads.find((q) => !q.fence); if (!r) { if (reads.length > 2) return; const b = gl.createBuffer()!; gl.bindBuffer(gl.PIXEL_PACK_BUFFER, b); gl.bufferData(gl.PIXEL_PACK_BUFFER, 4, gl.STREAM_READ); reads.push(r = { buffer: b, fence: null, exposure: 1 }); } r.exposure = this.f.light.exposure;
     if (!this.meterTo) { const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, 1, 1); this.meterTo = this.frameOf(() => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0)); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.meterTo); gl.viewport(0, 0, 1, 1); this.programs.meter.use().int('uPicture', 1).vec('uShare', W / this.width, H / this.height); this.bind(1, gl.TEXTURE_2D, this.picture!); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindBuffer(gl.PIXEL_PACK_BUFFER, r.buffer); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); r.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
@@ -170,7 +172,7 @@ export class LeanRenderer {
   }
   draw(f: LeanFrame): void {
     const { gl, knobs, vp, seen, crowd, bridge, lit, drawn, clock } = this, P = this.programs, x = f.eye[0], z = f.eye[2]; this.draws = this.triangles = 0; clock.collect();
-    gl.bindVertexArray(null); this.town.stream(x, z); this.ground.stream(x, z); this.plants.sort(x, z); this.upload(); gl.disable(gl.BLEND); this.shadows(f);
+    gl.bindVertexArray(null); if (this.beat % 4 === 0 || !this.settled) { this.town.stream(x, z); this.ground.stream(x, z); } this.plants.sort(x, z); this.upload(); gl.disable(gl.BLEND); this.shadows(f);
 
     const W = Math.max(8, Math.round(this.width * this.share)), H = Math.max(8, Math.round(this.height * this.share));
     const part = (name: string): void => { clock.end(); clock.begin(name); const t = this.triangles + bridge.triangles; this.parts[last] = (this.parts[last] ?? 0) + t - told; told = t; last = name; }; let last = 'shadow', told = 0;
@@ -184,7 +186,7 @@ export class LeanRenderer {
     this.town.draw(houses, seen, x, z, knobs.detail, knobs.rooms, this.pass); gl.disable(gl.CULL_FACE); this.ground.drawStreets(houses, seen, drawn);
     part('plants'); this.plants.draw(lit, f.time, f.light.wind, drawn);
     part('ground'); gl.enable(gl.CULL_FACE); this.bind(2, gl.TEXTURE_2D, this.grain);
-    this.ground.draw((map) => { this.bind(1, gl.TEXTURE_2D_ARRAY, map); return lit(P.ground).float('uSide', 64).int('uGround', 1).int('uGrain', 2); }, () => lit(P.land).int('uGrain', 2), seen, x, z, drawn);
+    this.ground.draw((map) => { this.bind(1, gl.TEXTURE_2D_ARRAY, map); this.bind(3, gl.TEXTURE_2D_ARRAY, this.ground.sky); return lit(P.ground).float('uSide', 64).int('uGround', 1).int('uGrain', 2).int('uOpen', 3); }, () => lit(P.land).int('uGrain', 2), seen, x, z, drawn);
     this.plants.drawCards(lit, drawn);
     { const p = P.sky.use(), t = this.turn, tan = Math.tan(f.fov * Math.PI / 360), h = f.light.haze, a = this.sky(f.skies[0]), b = this.sky(f.skies[1]), g = f.light.gains; for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) t[c * 3 + r] = f.world[c * 4 + r]; gl.disable(gl.CULL_FACE); gl.depthMask(false); gl.uniformMatrix3fv(p.loc('uTurn'), false, t); p.vec('uLens', tan * f.aspect, tan, 0, 0).vec('uHaze', h[0], h[1], h[2], h[3]).int('uSky', 1).int('uSky2', 2); const one = a ?? b; if (one) { this.bind(1, gl.TEXTURE_2D, one); this.bind(2, gl.TEXTURE_2D, b ?? one); p.vec('uGain', a ? g[0] : g[1], g[1], a && b ? f.skyMix : 0); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); drawn(1); } }
 
@@ -195,6 +197,6 @@ export class LeanRenderer {
     if (knobs.rooms) { const p = lit(P.pane).float('uScale', 1 / 128).int('uWalls', 1).float('uNight', f.light.night); this.bind(1, gl.TEXTURE_2D_ARRAY, this.walls); this.town.draw(p, seen, x, z, knobs.detail, knobs.rooms, this.pass, true); }
     this.bind(5, gl.TEXTURE_2D_ARRAY, this.walls); bridge.drawClear(this.litThings); gl.disable(gl.BLEND); gl.depthMask(true); part('last'); this.draws += bridge.draws; this.triangles += bridge.triangles;
 
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.canvas.width, this.canvas.height); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); P.last.use().int('uPicture', 1).vec('uPixel', 1 / this.width, 1 / this.height).vec('uShare', W / this.width, H / this.height); this.bind(1, gl.TEXTURE_2D, this.picture!); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); this.meter(W, H); gl.bindVertexArray(null); clock.end();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.canvas.width, this.canvas.height); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); P.last.use().int('uPicture', 1).vec('uPixel', 1 / this.width, 1 / this.height).vec('uShare', W / this.width, H / this.height); { const g = f.grade, p = P.last, v = (n: string, a: ArrayLike<number>): void => { gl.uniform3f(p.loc(n), a[0], a[1], a[2]); }; p.vec('uFilm', g.film[0], g.film[1], g.film[2], g.film[3]).vec('uPull', g.pull[0], g.pull[1], g.pull[2], g.pull[3]).float('uCalm', g.grain).float('uSeed', (f.time * 60) % 97); v('uGainBy', g.gain); v('uShadows', g.shadows); v('uHighlights', g.highlights); } this.bind(1, gl.TEXTURE_2D, this.picture!); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); this.meter(W, H); gl.bindVertexArray(null); clock.end();
   }
 }

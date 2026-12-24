@@ -251,8 +251,10 @@ export function answered(g: Game, from: Option[]): Option[] {
   const m = army(g);
   m.asked ||= g.s.time;
   // There may be no place for a post just now. Better an ordinary group than none.
-  return g.s.time - m.asked > 90 ? from : plain;
+  return g.s.time - m.asked > WAIT ? from : plain;
 }
+/** Ticks the director looks for a place for a group with an answer. Then an ordinary one comes. */
+export const WAIT = 240;
 /** Whoever carries off a crate or a torch has no hands for anything else. And nobody lies in wait for a man who does not move. */
 const FIGHTS: readonly Goal[] = ['kill', 'cut', 'hold'];
 /** A door only matters to somebody who is in a house. */
@@ -633,7 +635,8 @@ export function answersTick(g: Game) {
     if (s.time % 5 === 0 && (b.shown === undefined || s.time < b.shown + SHOW)) show(g, b);
     if (s.time % 10) continue;
     const left = b.slots.filter((i, k) => v.id[i] === b.ids[k] && a.hp[i] > 0);
-    if (!left.length) {
+    // A wall of planks that nobody pushes any more says nothing about anybody.
+    if (!left.some((i) => !v.engine[i])) {
       m.bearers.splice(n, 1);
       continue;
     }

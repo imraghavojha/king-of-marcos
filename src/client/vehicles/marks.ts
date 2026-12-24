@@ -32,7 +32,7 @@ class Riders {
       return out;
     })();
     if (live) node.isMoving = true;
-    m.positionNode = node;
+    m.positionNode = node; m.userData.lean = { kind, rows: pool.texture, live };
     if (kind === 'hole') {
       const q: Node = uv().sub(0.5).mul(2), turn: Node = q.y.atan(q.x), ragged: Node = turn.mul(3).add(seed).sin().mul(0.07).add(turn.mul(8).add(seed.mul(3)).sin().mul(0.045)).add(turn.mul(17).add(seed.mul(5)).sin().mul(0.035)), far: Node = q.length().add(ragged);
       // A black hole, bent bright metal round it, then flaked paint down to primer.

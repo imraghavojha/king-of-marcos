@@ -25,6 +25,8 @@ import { bandErrand, bandPlace, bandStrikes, bandTick } from './bands.ts';
 import { controlTick, mayControl, netsLeft, reach as reachFor, spared, took } from './control.ts';
 import { herdTick } from './herd.ts';
 import { dress } from './armour.ts';
+import { lookoutTick } from './lookout.ts';
+import { spaceTick } from './space.ts';
 import { witsTick } from './wits.ts';
 import { squadMove, weave } from './squad.ts';
 import { wallTick } from './walls.ts';
@@ -770,13 +772,24 @@ export function armyTick(g: Game) {
       continue;
     }
     if (a.cling[i]) continue;
+    // Right under or over somebody, for two seconds, and no way there: back a few steps, where he can at least throw.
+    const beside = Math.hypot(x - q[0], z - q[2]);
+    if (beside < 2.6 && Math.abs(y - q[1]) > 1.1 && !a.climb[i] && !ranged) {
+      if (++a.under[i] > 60) {
+        a.under[i] = 0;
+        c.flows[k].update(w, ...q);
+        // Without a map of the storeys the way looks short, and yet he has been here for two seconds.
+        if (c.flows[k].distance(x, y, z) < 4) a.aloof[i] = s.time + 260;
+      }
+    } else if (a.under[i]) a.under[i]--;
     const aloof = a.aloof[i] > s.time && Math.abs(y - q[1]) > 1;
-    if (aloof && !panic && backOff(g, i, q, d)) continue;
+    if (aloof && !panic && backOff(g, i, q, beside)) continue;
     if (!ranged && !e && !panic && !watching && (aloof || apart(g, i, k))) {
       // Air between them. He throws what he has, shakes his shield, and waits for the ground to do something.
       if (mayHurl(g, i, k, p, d)) continue;
       b.yaw[i] = Math.atan2(x - q[0], z - q[2]);
-      b.anim[i] = (s.time + b.look[i] * 13) % 170 < 40 ? A.cheer : b.shield[i] ? A.shieldWall : A.brace;
+      const beat = (s.time + b.look[i] * 13) % 170;
+      b.anim[i] = beat < 40 ? A.cheer : beat < 95 && q[1] - y > 2 ? A.point : b.shield[i] ? A.shieldWall : A.brace;
       b.phase[i] = (b.phase[i] + 0.025) % 1;
       continue;
     }
@@ -1247,6 +1260,8 @@ export function armyTick(g: Game) {
   }
   unstack(g);
   unstackPosed(g);
+  spaceTick(g);
   separate(g);
   balk(g);
+  lookoutTick(g);
 }

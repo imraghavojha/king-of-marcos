@@ -6,6 +6,7 @@ import { areas, beside, coldLine, HEAD, indoors } from './places.ts';
 import { alive, bring, endSupper, finish, flat, gestures, over } from './table.ts';
 import { rise, settle } from './boss.ts';
 import { letGo, upend } from './sign.ts';
+import { cutNets } from './life.ts';
 import { lines } from './lines.ts';
 
 // Around the supper: the truce in the camp, who is brought back, what follows when it is over, the cook and her van, the net.
@@ -41,7 +42,7 @@ export function hush(c: C) {
   if (first) c.act({ director: false });
   // Whoever was still on his way hears it when he arrives.
   if (!rude(c) || (!first && c.tick % 30)) return;
-  for (const group of new Set(host(c).s.army.groups)) if (group && !/^eater|^rig|^cook/.test(group)) c.act({ group, pose: 'guard' });
+  for (const group of new Set(host(c).s.army.groups)) if (group && !/^eater|^rig|^cook|^life/.test(group)) c.act({ group, pose: 'guard' });
   if (first) c.act(cue('camp/hush'));
 }
 /** Somebody who stops in the doorway, or in the kitchen, is still a guest. He calls once, and then they show him the bench. */
@@ -209,6 +210,7 @@ export function scatter(c: C) {
 const held = (c: C) => c.players.filter((p) => p.netTicks || p.health <= 0).length;
 export function net(c: C) {
   const { counters } = c;
+  cutNets(c);
   if (counters.caught === undefined) {
     const g = host(c), all = held(c) === c.players.length;
     // Whoever is still loose after a minute has the one from the dark behind him.

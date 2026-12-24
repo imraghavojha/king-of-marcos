@@ -88,3 +88,5 @@ All the following Poly Haven assets are [CC0 1.0](https://polyhaven.com/license)
 | Exposed aggregate | [Concrete Floor 01](https://polyhaven.com/a/concrete_floor_01) | Rob Tuytel |
 | Board-formed faces | [Wood Textured Concrete](https://polyhaven.com/a/wood_textured_concrete) | Dimitrios Savva |
 | Riverbed | [Gravel Stones](https://polyhaven.com/a/gravel_stones) | Amal Kumar |
+
+Sown lawns are winter lawns: dormant straw, green rye in patches, old trodden lines. `turf.ts` says where, for the ground, its far version and the blades in `vegetation/grass.ts`, so change it only there. Water (`lows`) and the shade north of houses keep the rye green. No texture is read for it except the map of heights that the lighting has anyway.

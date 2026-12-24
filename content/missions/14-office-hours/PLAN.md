@@ -56,7 +56,11 @@ Not built yet. Model: the winch in Uncharted 4. Two to three minutes, between ac
 | 5 In | It swings back, lower and faster, straight at the makerspace doors. Through them, into the forge | Fills the picture for the last three seconds |
 | 6 Quiet | On your back among sparks. The hammering has stopped. Somebody at a bench looks at you | This is where act 2 begins |
 
-Distances: Sima Hall (-795, 280) to the forge (-656, 228.5) is 148 m. A tower crane's arm reaches 60 to 75 m, so the crane cannot stand at Sima itself. It has to stand between the two, near (-725, 252), and serve both. Whoever builds Sima Hall should place it there.
+**Surveyed on December 24, in the real city:**
+- Mast at (-719, 267), ground -1.4, free ground beside Thornton House. The arm is 70.4 m long and reaches both ends.
+- Start: Sima's loading deck on level 7, (-789.4, 25, 266.35), with 24 m of run-up from (-796, 290). Three ways up: north core, south core, scaffold stair.
+- End: the makerspace's far roll-up door, (-654.5, -5, 238), then the floor behind it.
+- The load is first pulled 10 m towards the mast, out of the slot between Sima's walls. Then it swings round the south, over the front yard and Woods Street, about 260 m of arc. Along that way nothing is higher than 3 m. It arrives within 20 degrees of the door's own direction. The way round the north would pass Supple and Ingram's roof and come in from the wrong side.
+- One piece can do it: pivot on the mast's axis at the load's height, `turn` for the swing and for the tilt, `move` for the drop and the trolley.
 
-Needs from others: Sima Hall (missing in the city, belongs to "Full campus, part 1"), the crane as a drawn moving `piece`, and hanging from an edge that swings, which `edges` with `on` already allows.
-
+**What it changes:** the moment has to belong to act 1, because an act does not end before its moment is over. The site becomes the semi-open part of that act: three ways up, the load at the top as its goal. Whoever finds another way into Ingram may free the prisoner early, the machines work in every act.

@@ -1,0 +1,182 @@
+import type { Game } from '../../../src/sim/index.ts';
+import type { MissionContext } from '../../../src/sim/mission.ts';
+import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
+import { handling } from '../../../src/shared/vehicle.ts';
+import { hurt, launch, wound } from '../../../src/sim/combat.ts';
+import { pose } from '../../../src/sim/roles.ts';
+import { anim } from '../../../src/sim/state.ts';
+import { host, mark } from '../06-home-court/host.ts';
+import { lines } from './lines.ts';
+
+// Men on a moving car. One can sit at the wheel, three can stand on the bed or on the roof. As long as it is their car
+// they shoot from it. As soon as it is yours they want it back, and driving is what you have against them.
+type C = MissionContext;
+export type Car = Game['s']['vehicles'][number];
+/** Right, forward, up from the middle of the car. The first is the wheel. */
+const PLACES: Record<'open' | 'roof', Vec3[]> = {
+  open: [[-0.46, 0.4, 0.2], [0.42, -1.05, 0.78], [-0.42, -1.7, 0.78], [0.4, -2, 0.78]],
+  roof: [[-0.42, 0.25, 0.1], [0.3, -0.5, 1.42], [-0.35, -1.75, 1.02], [0.35, -1.85, 1.02]],
+};
+export const point = (car: Car, [side, fore, up]: Vec3): Vec3 => {
+  const s = Math.sin(car.yaw), c = Math.cos(car.yaw);
+  return [car.position[0] + side * c - fore * s, car.position[1] + up, car.position[2] - side * s - fore * c];
+};
+const seat = (car: Car, slot: number) => point(car, PLACES[car.kind === 'pickup' ? 'open' : 'roof'][slot]);
+/** A car somebody of ours is in. */
+export const ours = (c: C, car: Car) => c.players.some((p) => p.health > 0 && p.vehicle === car.id);
+export const driven = (c: C) => host(c).s.vehicles.filter((v) => v.health > 0 && ours(c, v));
+
+/** Nothing the engine does wakes him. Only this mission. */
+export function own(g: Game, i: number) {
+  const a = g.s.army;
+  a.steady[i] = 4e9;
+  a.calm[i] = a.passive[i] = 1;
+  a.startle[i] = 0;
+}
+export function loose(g: Game, i: number) {
+  const a = g.s.army;
+  a.steady[i] = a.calm[i] = a.passive[i] = a.deck[i] = 0;
+  a.view.flags[i] &= ~8;
+  pose(g, i, 'join');
+}
+/** Who stands where on it, by index in the army. */
+export function aboard(c: C, car: Car): number[] {
+  const g = host(c), a = g.s.army, v = a.view, out: number[] = [];
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && c.counters['on/' + v.id[i]] === car.id + 1) out[c.counters[`on/${v.id[i]}/s`]] = i;
+  return out;
+}
+/** Free place to stand, or 0. */
+export function room(c: C, car: Car) {
+  const on = aboard(c, car);
+  return [2, 1, 3].find((s) => on[s] === undefined) ?? 0;
+}
+export function board(c: C, i: number, car: Car, slot: number) {
+  const g = host(c), id = g.s.army.view.id[i], k = 'on/' + id;
+  c.counters[k] = car.id + 1;
+  c.counters[k + '/s'] = slot;
+  c.counters[k + '/t'] = c.tick;
+  c.counters[k + '/g'] = 1;
+  g.s.army.view.flags[i] &= ~8;
+  g.s.army.deck[i] = car.id + 1;
+  own(g, i);
+  if (slot && ours(c, car)) {
+    c.act({ signal: 'bed/lands' });
+    if (mark(c, 'said/bed')) c.act(lines.bed);
+  }
+}
+export function forget(c: C, id: number) {
+  for (const s of ['', '/s', '/t', '/g', '/b', '/sways']) delete c.counters[`on/${id}${s}`];
+}
+/** Off he goes, the way the car was not going. */
+export function thrown(c: C, i: number, car: Car, side: number) {
+  const g = host(c), a = g.s.army, v = a.view, s = Math.sin(car.yaw), k = Math.cos(car.yaw), out = handling[car.kind].width + 0.9;
+  forget(c, v.id[i]);
+  a.deck[i] = 0;
+  v.x[i] = car.position[0] + side * out * k;
+  v.z[i] = car.position[2] - side * out * s;
+  v.y[i] = car.position[1] + 0.5;
+  wound(g, i, 400, [car.velocity[0] * 0.7 + side * 4 * k, 3.4, car.velocity[2] * 0.7 - side * 4 * s], 'vehicle');
+  c.act({ signal: 'bed/falls' });
+}
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+const bolt = (c: C, from: Vec3, to: PlayerState, off: number) => {
+  const g = host(c), speed = 46, d = Math.hypot(to.position[0] - from[0], to.position[2] - from[2]), t = d / speed;
+  const at = [to.position[0] + to.velocity[0] * t, to.position[1] + 0.9, to.position[2] + to.velocity[2] * t];
+  launch(g, 'bolt', from, [(at[0] - from[0]) / t + off, (at[1] - from[1]) / t + 4.9 * t, (at[2] - from[2]) / t - off], true, 7, 9.81);
+};
+
+/** Seconds after landing in which he only holds on. */
+const CLIMB = 1.2,
+  /** Then his arms get tired, and so long later he lets go, even of somebody who only ever drives straight on. */
+  TIRED = 11, SPENT = 11;
+/** `takes`: what happens when one has stood behind the driver for so long that he can reach what they came for. */
+export function beds(c: C, takes?: (i: number, car: Car) => boolean) {
+  const { counters } = c, g = host(c), a = g.s.army, v = a.view;
+  const sway = new Map<number, [number, number]>();
+  for (const car of g.s.vehicles) {
+    const k = 'car/' + car.id, yaw = counters[k + '/yaw'] ?? car.yaw, speed = counters[k + '/speed'] ?? car.speed;
+    // To the side, and against the windscreen. In metres per second, per second.
+    sway.set(car.id, [wrap(car.yaw - yaw) * 30 * car.speed, (Math.abs(speed) - Math.abs(car.speed)) * 30]);
+    counters[k + '/yaw'] = car.yaw;
+    counters[k + '/speed'] = car.speed;
+  }
+  for (let i = 0; i < v.count; i++) {
+    const id = v.id[i], k = 'on/' + id;
+    if (counters[k] === undefined) continue;
+    const car = g.s.vehicles[counters[k] - 1], slot = counters[k + '/s'], t = (c.tick - counters[k + '/t']) / 30;
+    if (!(a.hp[i] > 0)) {
+      forget(c, id);
+      a.deck[i] = 0;
+      continue;
+    }
+    const mine = ours(c, car), wheel = slot === 0;
+    // Somebody opened the door and sat down where he was sitting.
+    if (wheel && car.occupants.length) {
+      thrown(c, i, car, -1);
+      continue;
+    }
+    const walks = c.players.some((p) => p.health > 0 && p.vehicle === null && Math.hypot(p.position[0] - car.position[0], p.position[2] - car.position[2]) < 14);
+    if (!(car.health > 0) || (Math.abs(car.speed) < 1.2 && walks && t > 2)) {
+      const [x, , z] = point(car, [slot % 2 ? 2 : -2, -1, 0]);
+      forget(c, id);
+      [v.x[i], v.y[i], v.z[i]] = [x, g.world.groundHeight(x, z, car.position[1] + 1), z];
+      loose(g, i);
+      continue;
+    }
+    const at = seat(car, slot), rise = Math.min(1, t / CLIMB);
+    [v.x[i], v.y[i], v.z[i]] = [at[0], at[1] - (1 - rise) * 0.45, at[2]];
+    a.deck[i] = car.id + 1;
+    a.vy[i] = 0;
+    own(g, i);
+    v.yaw[i] = car.yaw;
+    v.phase[i] = 0;
+    v.anim[i] = wheel ? anim.operate : rise < 1 ? anim.climb : anim.kneel;
+    if (wheel || t < CLIMB) {
+      if (wheel) continue;
+    }
+    if (!mine) {
+      // Still theirs: they shoot at whoever comes after them, one after the other, and you see it coming.
+      const beat = (c.tick + slot * 47) % 110, p = c.nearest([v.x[i], v.y[i], v.z[i]]);
+      if (!p || t < 4) continue;
+      const d = Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]);
+      if (d > 48 || d < 3) continue;
+      if (beat < 34) {
+        v.yaw[i] = Math.atan2(v.x[i] - p.position[0], v.z[i] - p.position[2]);
+        v.anim[i] = beat < 26 ? anim.brace : anim.shoot;
+        if (beat === 0) c.act({ signal: 'crew/aims' });
+        if (beat === 26) bolt(c, [v.x[i], v.y[i] + 1.3, v.z[i]], p, ((v.look[i] * 7 + c.tick) % 5) - 2);
+      }
+      continue;
+    }
+    const [side, brake] = sway.get(car.id)!, hold = t < CLIMB ? 1.4 : 1;
+    const pull = Math.max(0, Math.abs(side) - 9) * 0.0027 + (brake > 18 ? 0.11 : 0);
+    const grip = (counters[k + '/g'] = Math.min(1 - Math.max(0, t - TIRED) / SPENT, counters[k + '/g'] - pull * hold + (pull ? 0 : 0.006)));
+    if (grip <= 0) {
+      thrown(c, i, car, side > 0 ? 1 : -1);
+      continue;
+    }
+    // He has both hands full.
+    if (grip < 0.62) {
+      v.anim[i] = anim.stagger;
+      if (mark(c, `on/${id}/sways`)) c.act({ signal: 'bed/sways' });
+      continue;
+    }
+    if (t < CLIMB) continue;
+    if (t > 4 && mark(c, 'said/shake')) c.act(lines.shake);
+    // One after the other. Three axes at once are nothing anybody could answer.
+    const turn = `car/${car.id}/blow`;
+    if (counters[k + '/b'] === undefined || c.tick - counters[k + '/b'] > 77) {
+      if (c.tick - (counters[turn] ?? -99) < 66) continue;
+      counters[k + '/b'] = counters[turn] = c.tick;
+    }
+    const beat = c.tick - counters[k + '/b'];
+    if (beat < 24) v.anim[i] = anim.brace;
+    else if (beat < 34) v.anim[i] = anim.attackHigh;
+    if (beat === 0) c.act({ signal: 'bed/raises' });
+    if (beat === 28) {
+      const p = c.players.find((q) => q.id === car.occupants[0]) ?? c.players.find((q) => q.vehicle === car.id);
+      if (p) hurt(g, p, 7, [v.x[i], v.y[i], v.z[i]], true, true);
+    }
+    if (t > 11 && takes?.(i, car)) continue;
+  }
+}

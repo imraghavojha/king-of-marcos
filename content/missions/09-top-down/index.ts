@@ -1,9 +1,10 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState } from '../../../src/shared/types.ts';
-import { AWAY, areas, piles, building, clearance, course, OPEN, spot, start, starts, START_YAW, structures, TO, floorOf } from './places.ts';
-import { drops, fell, finale, follow, highest, linger, living, lowest, remap, standing, tilt, tilted } from './tower.ts';
+import { AWAY, BACK, areas, piles, building, clearance, course, ladders, OPEN, spot, start, starts, START_YAW, structures, TO, floorOf } from './places.ts';
+import { brace, drops, fell, finale, follow, highest, linger, living, lowest, remap, standing } from './tower.ts';
+import { MOMENT, lean, leaning, settled, split } from './lean.ts';
 import { answered, cloth, helper, ROLLS, rolls } from './cloth.ts';
-import { banner, climbers, empty, guard, hospital, rubble, run, runners, sewers, sidestep } from './people.ts';
+import { banner, climbers, curious, empty, guard, hospital, rubble, run, runners, sewers, sidestep, tables } from './people.ts';
 import { open } from './floors.ts';
 import { forget, host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
@@ -19,11 +20,16 @@ const alive = (id: string, tick: (c: C) => void): Beat => ({ id, when: (c) => (t
 const landed = (p: PlayerState) => !!p.stunt || p.stance !== 'air' && Math.abs(p.velocity[1]) < 3;
 /** One of them has his feet on a floor under this one, or hangs on a net. */
 const below = (c: C, level: number) => standing(c).some((p) => landed(p) && floorOf(p) < level);
-/** All of them have. */
-const allBelow = (c: C, level: number) => below(c, level) && living(c).every((p) => (p.health <= 0 || landed(p)) && floorOf(p) < level);
 /** Far enough away, or beside the van, which stands just at that distance. */
 const atVan = (p: PlayerState) => Math.hypot(p.position[0] - areas.van.center[0], p.position[2] - areas.van.center[2]) < 9;
-const outside = (p: PlayerState) => landed(p) && (atVan(p) || clearance(p.position[0], p.position[2]) > AWAY);
+/** Once out, he stays out while he waits for the others, unless he goes back to it. */
+function outside(c: C, p: PlayerState) {
+  const far = clearance(p.position[0], p.position[2]), k = 'out/' + p.id;
+  if (far < BACK) forget(c, k);
+  else if (landed(p) && (atVan(p) || far > AWAY)) mark(c, k);
+  return c.counters[k] !== undefined;
+}
+const near = (p: PlayerState, metres: number) => clearance(p.position[0], p.position[2]) < metres;
 /** Has he turned round to it? */
 const turned = (p: PlayerState) => {
   const [x, , z] = areas.nine.center, dx = x - p.position[0], dz = z - p.position[2];
@@ -31,9 +37,9 @@ const turned = (p: PlayerState) => {
 };
 /** It falls when all of them are out and one of them sees it: on stopping at the van, on turning round, or after standing about long enough. */
 function seen(c: C) {
-  if (!standing(c).length || !living(c).every(outside)) return forget(c, 'outside'), false;
+  if (!standing(c).length || living(c).filter((p) => !outside(c, p)).length) return forget(c, 'outside'), false;
   mark(c, 'outside');
-  return standing(c).some((p) => (atVan(p) && Math.hypot(p.velocity[0], p.velocity[2]) < 3) || turned(p) || (since(c, 'outside') > 10 && clearance(p.position[0], p.position[2]) < 45));
+  return standing(c).some((p) => (atVan(p) && Math.hypot(p.velocity[0], p.velocity[2]) < 3) || (near(p, 60) && turned(p)) || (near(p, 45) && since(c, 'outside') > 10));
 }
 /** Said once in the whole mission, whichever act it happens in. */
 const once = (id: string, when: (c: C) => boolean, actions: Action[], gap = 0): Beat => ({ id: 'say/' + id, when: (c) => c.counters['said/' + id] === undefined && when(c) && c.tick - host(c).s.acts.lastBeat >= gap * 30 && mark(c, 'said/' + id), actions });
@@ -54,19 +60,21 @@ const block = (x: number, y: number, group: string, unit: 'manAtArms' | 'spearma
 
 /** The tower does what it does in every act, and so do the people in it. */
 const tower: Beat[] = [
+  alive('brace', brace),
   alive('dressing', open),
-  alive('map', remap),
   alive('drops', drops),
   alive('follow', follow),
-  alive('tilt', tilt),
+  alive('lean', lean),
   alive('linger', linger),
   alive('cloth', cloth),
+  alive('curious', curious),
   alive('climbers', climbers),
   alive('banner', banner),
   alive('guard', guard),
   alive('helper', helper),
   alive('hospital', hospital),
   alive('rubble', rubble),
+  alive('tables', tables),
   alive('runners', runners),
   alive('sidestep', sidestep),
   alive('stitchers', sewers),
@@ -77,20 +85,21 @@ const talk: Beat[] = [
   once('see', (c) => since(c, 'warn/0') > 1.6, [lines.see]),
   once('late-call', (c) => !c.used('radio') && highest(c) < 11, [cue('radio/calls'), lines.after]),
   once('quiet', (c) => c.near('nineEast', 40) !== undefined && highest(c) >= 9 && lowest(c) === 9 && !c.counters['guard/found'], [lines.quiet], 6),
-  once('desks', (c) => !tilted(c) && !!c.near('eightA', 4.5), [lines.desks], 2),
-  once('groan', (c) => since(c, 'eight/thrown') > 0.8, [lines.groan]),
-  once('slide', (c) => since(c, 'tilt/go') > 2, [lines.slide]),
-  once('alive', (c) => since(c, 'tilt/go') > 11, [lines.alive]),
+  once('desks', (c) => !split(c) && !settled(c) && !!c.near('eightA', 4.5), [lines.desks]),
+  once('groan', (c) => leaning(c) > 1.3, [lines.groan]),
+  once('slide', (c) => leaning(c) > 5, [lines.slide]),
+  once('jump', (c) => leaning(c) > 9 && since(c, 'lean/back') < 0, [lines.jump]),
+  once('alive', (c) => since(c, 'lean/rest') > 1.5, [lines.alive]),
   once('coffee', (c) => since(c, 'guard/found') > 3 && since(c, 'guard/found') < 30, [cue('guard/thermos'), lines.coffee]),
   once('sister', (c) => since(c, 'guard/found') > 10 && since(c, 'guard/found') < 60, [lines.sister], 3),
   once('horn', (c) => since(c, 'cloth/horn') > 0.2, [lines.horn]),
   once('sling', (c) => !c.used('sling') && !!c.near('sixWindow', 4) && !!c.looks('engineHill', 120), [lines.sling], 3),
   once('cut', (c) => c.used('sling'), [cue('sling/cut'), lines.cut]),
 ];
-const always = [...tower, ...talk];
+const always = [...tower, ...talk, alive('map', remap)];
 
 export default {
-  id: '09-top-down', day: 7, contingent: 'guild', start, starts, yaw: START_YAW, areas, structures, course,
+  id: '09-top-down', day: 7, contingent: 'guild', start, starts, yaw: START_YAW, areas, structures, course, ladders,
   objectives: [],
   setup: [
     { weather: 'overcast', hour: 9.2 }, { collapse: building, panels: OPEN }, cue('roof/wind'), cue('roof/flags'),
@@ -104,7 +113,8 @@ export default {
     { vehicle: 'suburban', at: 'van', yaw: 0.9, tag: 'van' },
     { setProp: 'hang', active: false },
     { reward: 'ammo', at: 'viewing' }, { reward: 'heal', at: 'conference' },
-    { reward: 'ammo', at: spot(8, -1, 4.2) }, { reward: 'grenadeLauncher', at: spot(8, -3, 5) },
+    // Not on eight: whoever crosses the gap there should look back, and not at the floor.
+    { reward: 'ammo', at: spot(7, 4.2, 4.2) }, { reward: 'grenadeLauncher', at: spot(7, 6.2, 9) },
     { reward: 'ammo', at: spot(4, -10, 3.4) }, { reward: 'ammo', at: spot(4, 4, 4) }, { reward: 'heal', at: spot(4, -3, 3.2) },
     { reward: 'heal', at: spot(3, 3.6, 3.8) }, { reward: 'heal', at: spot(3, -8, 3.6) },
     { reward: 'ammo', at: 'lobbyStair' }, { reward: 'heal', at: 'counter' },
@@ -113,7 +123,7 @@ export default {
     { id: 'radio', at: spot(12, 4.9, 5.1, 1.1), via: 'use', radius: 2.4, work: 1.4, actions: [cue('radio/on')] },
     { id: 'hang', at: spot(6, 0, 11, 1.3), via: 'use', radius: 2.7, work: 0.8, actions: [] },
     ...ROLLS.map((id, i) => ({ id, at: rolls[i], via: 'use' as const, radius: 2.2, actions: [] })),
-    ...piles.map(({ id, level, x }) => ({ id: 'pile' + level, at: spot(level, x, -1.3, 0.9), via: 'use' as const, radius: 2.4, work: 3, actions: [{ collapse: id }] })),
+    ...piles.filter((p) => !p.holds).map(({ id, level, x }) => ({ id: 'pile' + level, at: spot(level, x, -1.3, 0.9), via: 'use' as const, radius: 2.4, work: 3, actions: [{ collapse: id }] })),
     { id: 'sling', at: 'engineHill', via: 'shot', radius: 3, actions: [{ group: 'engines', pose: 'flee' }] },
   ],
   acts: [
@@ -124,7 +134,7 @@ export default {
       beacon: 'radio',
       arrive: [cue('film/roof')],
       population: [
-        { id: 'feast', kind: 'camp', at: spot(11, -3, 7), count: [6, 7, 9, 12], units: ['levy', 'engineer', 'priest', 'manAtArms'], pose: 'eat' },
+        { id: 'feast', kind: 'camp', at: spot(11, -3, 7), count: [6, 7, 9, 12], units: ['levy', 'engineer', 'spearman', 'manAtArms'], pose: 'eat' },
         { id: 'servers', kind: 'guard', at: spot(11, 8.6, 0), count: [3, 3, 4, 5], units: ['manAtArms', 'levy'] },
       ],
       pressure: { limit: 7, mobs: false, specials: false, every: [16, 24], mix: ropes },
@@ -141,13 +151,12 @@ export default {
       id: 'knocking',
       goal: 'Whoever is knocking',
       region: ['upper'],
-      beacon: (c) => c.person('guard')?.position ?? 'nineEast',
+      beacon: (c) => (highest(c) < 9 && !settled(c) ? 'leans' : c.person('guard')?.position ?? 'nineEast'),
       arrive: [cue('nine/knock')],
       population: [
         { id: 'sleepers', kind: 'camp', at: spot(10, -11.6, 3.4), count: [6, 8, 10, 12], units: ['levy', 'engineer', 'climber', 'levy'], pose: 'sit' },
         { id: 'dressed', kind: 'guard', at: spot(10, 6.4, -9.6), count: [2, 3, 3, 4], units: ['climber', 'manAtArms'] },
-        { id: 'desks', kind: 'guard', at: spot(8, -3, 3.8), count: [6, 7, 9, 11], units: ['manAtArms', 'crossbowman', 'levy', 'engineer'], pose: 'work' },
-        { id: 'racks', kind: 'looters', at: spot(7, -3, -11), count: [4, 5, 6, 8], units: ['engineer', 'siphoneer', 'levy'] },
+        { id: 'desks', kind: 'guard', at: spot(8, -9, 5), count: [6, 7, 9, 11], units: ['manAtArms', 'crossbowman', 'levy', 'engineer'], pose: 'work' },
       ],
       pressure: { limit: 8, mobs: false, specials: false, every: [16, 24], rest: [18, 30], mix: ropes },
       beats: [
@@ -161,7 +170,32 @@ export default {
       ],
       nudge: (c) => (highest(c) > 9 ? [lines.idleKnock] : highest(c) === 8 ? [lines.desks] : [lines.idleKnock]),
       settle: [cue('nine/quiet')],
-      done: (c) => !!c.counters['guard/found'] || allBelow(c, 7),
+      done: (c) => !!c.counters['guard/found'],
+    },
+    {
+      // From nine into the room on eight that has no way on. lean.ts leads on from here, or past it if somebody is below already.
+      id: 'down',
+      goal: 'The red floor',
+      region: ['upper'],
+      enter: 'done',
+      beacon: 'leans',
+      pressure: { limit: 8, mobs: false, specials: false, every: [16, 24], rest: [18, 30], mix: ropes },
+      beats: always,
+      nudge: () => [lines.desks],
+      settle: [cue('nine/quiet')],
+      done: () => false,
+    },
+    {
+      // Entered from lean.ts, once they are all in the room and the floors above are down, and left from there as well.
+      id: 'lean',
+      region: ['upper'],
+      enter: 'done',
+      quiet: true,
+      beacon: (c) => across(c),
+      beats: always,
+      settle: [],
+      done: () => false,
+      big: MOMENT,
     },
     {
       id: 'cloth',
@@ -172,6 +206,7 @@ export default {
       beacon: 'loom',
       arrive: [cue('five/glow')],
       population: [
+        { id: 'racks', kind: 'looters', at: spot(7, -3, -11), count: [4, 5, 6, 8], units: ['engineer', 'siphoneer', 'levy'] },
         { id: 'papers', kind: 'looters', at: spot(6, 7.6, 4.8), count: [5, 6, 7, 9], units: ['levy', 'engineer', 'crossbowman'] },
         { id: 'sewers', kind: 'camp', at: spot(5, -3, 3.2), count: [6, 6, 7, 8], units: ['levy', 'engineer', 'levy', 'sergeant'], pose: 'work', calm: true },
         { id: 'stores', kind: 'guard', at: spot(4, -9, 3.6), count: [3, 4, 5, 6], units: ['manAtArms', 'crossbowman', 'levy'] },
@@ -209,7 +244,7 @@ export default {
         { id: 'saws', gap: 2, when: (c) => !!c.near('two', 30) && lowest(c) === 2, actions: [lines.saws] },
         { id: 'pillars', when: (c) => lowest(c) === 1 && c.elapsed > 6, actions: [cue('lobby/pillars')] },
         // Outside, and not far enough.
-        { id: 'further', gap: 3, when: (c) => living(c).length > 0 && living(c).every((p) => !outside(p) && clearance(p.position[0], p.position[2]) > 1) && (run(c, 'front', 'ranks'), true), actions: [cue('ranks/look-up'), lines.further] },
+        { id: 'further', gap: 3, when: (c) => living(c).length > 0 && living(c).every((p) => !outside(c, p) && clearance(p.position[0], p.position[2]) > 1) && (run(c, 'front', 'ranks'), true), actions: [cue('ranks/look-up'), lines.further] },
         // Out, and still running.
         { id: 'turn', when: (c) => since(c, 'outside') > 3, actions: [lines.turn] },
       ],
@@ -226,7 +261,6 @@ export default {
       // The scene runs over the last fifteen seconds and goes dark while the building still falls. src/client/stage/film/scenes/top-down.ts
       arrive: [{ director: false }, cue('look/back'), cue('film/down')],
       beats: [
-        alive('map', remap),
         alive('drops', drops),
         alive('fall', (c) => {
           run(c, 'front', 'ranks', 'bridge');
@@ -235,6 +269,7 @@ export default {
           if (c.elapsed < 0.2) for (const id of armed(c)) c.retire(id);
           finale(c, FALLS);
         }),
+        alive('map', remap),
         { id: 'last', when: (c) => c.elapsed > FALLS - 6.2, actions: [cue('stone/loose')] },
         { id: 'lasthit', when: (c) => c.elapsed > FALLS - 3.8, actions: [cue('stone/hit'), cue('kellam/warn/6')] },
         { id: 'dust', when: (c) => since(c, 'fell/6') > 1.6, actions: [cue('dust/over')] },
@@ -245,6 +280,8 @@ export default {
   ],
 } satisfies Mission;
 
+/** While it leans: up to the boards that crack, as soon as they are gone well over the gap, and in the end to where one sees it go. */
+const across = (c: C) => (since(c, 'lean/split') < 0 ? 'boards' : since(c, 'lean/back') < 0 ? 'stays' : 'edge');
 /** Whoever of theirs is still after them close by gives up. */
 function armed(c: C) {
   const g = host(c), v = g.s.army.view, ids: number[] = [];

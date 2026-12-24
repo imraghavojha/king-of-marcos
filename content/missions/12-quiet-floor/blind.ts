@@ -114,8 +114,8 @@ export function blind(c: C) {
   // His round. It leads past everybody sooner or later.
   if (counters['blind/d'] === undefined) set(WALK);
   const n = (counters['blind/n'] ??= 1), d = (counters['blind/d'] += 1.05 / 30);
-  // An iron-shod stick, left, right.
-  if (c.tick % 26 === 0) c.act({ signal: 'blind/cane' });
+  // An iron-shod stick, left, right. Only where he can be heard: then it says that he is near.
+  if (c.tick % 26 === 0 && c.near(at, 18)) c.act({ signal: 'blind/cane' });
   if (step(c, i, wayTo(c, from, BLIND_WAY[n % BLIND_WAY.length]), d, false)) {
     counters['blind/n'] = n + 1;
     set(WALK);
@@ -130,8 +130,8 @@ export function gallery(c: C) {
     if (c.players.some((p) => p.health > 0 && lampUp(p) && Math.abs(p.position[1] - areas.gallery.center[1]) < 2)) counters.bright = (counters.bright ?? 0) + 1;
   }
   if (c.used('list') && mark(c, 'list')) {
-    // Half a second of standing up is a mistake. Two seconds are a visit.
-    if (host(c).s.kills > 0 || (counters.bright ?? 0) > 60 || alarmed(c) || (counters.rings ?? 0) > 0) mark(c, 'boy/goes');
+    // Half a second of standing up is a mistake. Two seconds are a visit. A bell that is long over is forgiven, a dead man is not.
+    if (host(c).s.kills > 0 || (counters.bright ?? 0) > 60 || alarmed(c) || (counters.relit !== undefined && since(c, 'relit') < 15)) mark(c, 'boy/goes');
     c.act({ signal: 'list/taken' });
     c.act(counters['boy/goes'] === undefined ? lines.shh : lines.got);
     c.act({ checkpoint: true });

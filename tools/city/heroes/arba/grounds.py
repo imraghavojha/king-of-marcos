@@ -10,6 +10,18 @@ AQUA, WICKER, MULCH = "canvas#8fc3c4@0.15", "canvas#8d857b@0.3", "planks#4b3527@
 SAIL, SAILGREY, GREEN, HEDGE = "canvas#33c3d2@0", "canvas#a8a199@0.2", "carpet#4a6436", "carpet#3f5630"
 
 
+# The plants as part of the building. They go once the vegetation owner says that plants.json is in the live city.
+OLD_PLANTS = True
+
+
+def bed(b):
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "models/vegetation"))
+    from planting import Bed
+    return Bed(b.info["origin"], b.info["yaw"], b.info["slug"])
+
+
 def bush(m, x, y, z, r=0.5, c=HEDGE, n=7, seed=0, squash=0.85):
     r2 = random.Random(seed)
     m.ball((x, y, z + r * 0.55), r * 0.9, c, n, (1, 1, squash), 0.3, seed, True)

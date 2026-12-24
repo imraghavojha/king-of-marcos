@@ -2,6 +2,12 @@
  * Every shader of the lean renderer. The rules that keep it fast on a small chip: light, fog and shine are worked out per vertex, a pixel
  * reads one texture and one shadow, and the picture is toned where it is drawn, so that no pass has to go over it again but the last.
  */
+const LAMP = `
+vec3 lamp(int i, vec3 p, vec3 n) {
+  vec3 l = uLampAt[i].xyz - p; float d2 = dot(l, l), r = uLampAt[i].w; if (d2 > r * r) return vec3(0.);
+  float d = sqrt(d2), fade = 1. - d2 / (r * r); l /= max(d, .01); float cone = uLampTo[i].w < -1. ? 1. : smoothstep(uLampTo[i].w, mix(uLampTo[i].w, 1., .35), -dot(l, uLampTo[i].xyz));
+  return uLampLight[i] * (cone * fade * fade * max(dot(n, l) * .85 + .15, 0.) / max(d2, .12));
+}`;
 export const LIGHT = `
 uniform mat4 uViewProj, uNear, uFar;
 uniform vec3 uEye, uSunDir, uSun, uSkyUp, uSkySide, uBounce, uFog, uFogSun;
@@ -9,11 +15,19 @@ uniform vec3 uEye, uSunDir, uSun, uSkyUp, uSkySide, uBounce, uFog, uFogSun;
 uniform vec4 uAir;
 /** The nearest lamps, fires and flashes: place and reach, colour in the units of the sky, direction and edge of the cone (-2: all round). */
 uniform vec4 uLampAt[8], uLampTo[8]; uniform vec3 uLampLight[8]; uniform int uLamps;
+#ifdef FINE
+out vec3 vPos, vNormal;
+#endif
 out vec3 vAmb, vSun, vAir, vShine, vNear, vFar; out float vKeep;
+${LAMP}
 void light(vec3 p, vec3 n, float sky, float shine) {
   vAmb = mix(uBounce, mix(uSkySide, uSkyUp, max(n.y, 0.)), clamp(n.y * .5 + .62, 0., 1.)) * sky;
   vSun = uSun * max(dot(n, uSunDir), 0.);
-  for (int i = 0; i < uLamps; i++) { vec3 l = uLampAt[i].xyz - p; float d2 = dot(l, l), r = uLampAt[i].w; if (d2 > r * r) continue; float d = sqrt(d2), fade = 1. - d2 / (r * r); l /= max(d, .01); float cone = uLampTo[i].w < -1. ? 1. : smoothstep(uLampTo[i].w, mix(uLampTo[i].w, 1., .35), -dot(l, uLampTo[i].xyz)); vAmb += uLampLight[i] * (cone * fade * fade * max(dot(n, l) * .85 + .15, 0.) / max(d2, .12)); }
+#ifdef FINE
+  vPos = p; vNormal = n;
+#else
+  for (int i = 0; i < uLamps; i++) vAmb += lamp(i, p, n);
+#endif
   vec3 to = p - uEye; float far = length(to); vec3 dir = to / max(far, 1e-3);
   float low = max(0., uAir.z + 7. - min(p.y, uEye.y)) / 7.;
   float air = 1. - exp(-far * (uAir.x * exp(-max(0., p.y - uAir.z) * uAir.y) + uAir.w * min(low, 1.)));
@@ -37,7 +51,15 @@ float sun() {
 }
 /** Light to picture in one step: a film curve that has the screen's gamma in it. */
 vec4 show(vec3 c) { c = max(c * uExposure, 0.); return vec4(c / (c + .155) * 1.019, 1.); }
-vec3 lit(vec3 base) { return (base * (vAmb + vSun * sun()) + vShine) * vKeep + vAir; }`;
+#ifdef FINE
+/** Walls and ground have few corners, so lamps are worked out where they shine. */
+in vec3 vPos, vNormal; uniform vec4 uLampAt[8], uLampTo[8]; uniform vec3 uLampLight[8]; uniform int uLamps;
+${LAMP}
+vec3 lamps() { vec3 c = vec3(0.); if (uLamps > 0) { vec3 n = normalize(vNormal); for (int i = 0; i < uLamps; i++) c += lamp(i, vPos, n); } return c; }
+#else
+#define lamps() vec3(0.)
+#endif
+vec3 lit(vec3 base) { return (base * (vAmb + lamps() + vSun * sun()) + vShine) * vKeep + vAir; }`;
 
 const DEPTH = `void main() {}`;
 
@@ -93,9 +115,13 @@ ${LIGHT}
 out vec2 vUv;
 void main() { vec3 p = vec3(aPos.x, aPos.y, aPos.z) + uCorner; vUv = aPos.xz / uSide; light(p, aNormal.xyz, aNormal.w, 0.); gl_Position = uViewProj * vec4(p, 1.); }`;
 const groundFragment = `${SHADE}
-uniform sampler2DArray uGround; uniform float uLayer; uniform sampler2D uGrain; in vec2 vUv;
+uniform sampler2DArray uGround, uOpen; uniform float uLayer, uOpenLayer; uniform sampler2D uGrain; in vec2 vUv;
 /** The second lookup is the only exception to the rule: without grain the ground at one's feet is a blur. */
-void main() { color = show(lit(texture(uGround, vec3(vUv, uLayer)).rgb * (texture(uGrain, vUv * 24.).r * 2.))); }`;
+void main() {
+  // The foot of a wall, the ground under a roof and a narrow yard see less of the sky.
+  float open = texture(uOpen, vec3(vUv, uOpenLayer)).r; vec3 base = texture(uGround, vec3(vUv, uLayer)).rgb * (texture(uGrain, vUv * 24.).r * 2.);
+  color = show((base * (vAmb * open + lamps() * (open * .5 + .5) + vSun * sun() * min(1., open * 1.6))) * vKeep + vAir);
+}`;
 /** Land beyond the pictures: a colour at every corner. */
 const farVertex = `
 layout(location = 0) in vec3 aPos; layout(location = 1) in vec4 aNormal; layout(location = 2) in vec4 aTint; uniform vec3 uCorner;
@@ -205,10 +231,21 @@ void main() { vec3 d = normalize(uTurn * vec3((vAt) * uLens.xy, -1.)); float up 
   uv = clamp(uv, .001, .999); vec3 c = min(textureLod(uSky, uv, 0.).rgb, .985); c = .155 * c / (1.019 - c) * uGain.x; if (uGain.z > .004) { vec3 o = min(textureLod(uSky2, uv, 0.).rgb, .985); c = mix(c, .155 * o / (1.019 - o) * uGain.y, uGain.z); } c = c / (c + .155) * 1.019; color = vec4(mix(c, uHaze.rgb, uHaze.a * exp(-max(d.y, 0.) * 9.)), 1.); }`;
 
 /** The last pass: enlarges the picture, sharpens what the enlarging softened, and darkens the corners. */
-const lastFragment = `in vec2 vAt; uniform sampler2D uPicture; uniform vec2 uPixel, uShare; layout(location = 0) out vec4 color;
+const lastFragment = `in vec2 vAt; uniform sampler2D uPicture; uniform vec2 uPixel, uShare; uniform vec4 uFilm, uPull; uniform vec3 uGainBy, uShadows, uHighlights; uniform float uCalm, uSeed; layout(location = 0) out vec4 color;
+float luma(vec3 c) { return dot(c, vec3(.2126, .7152, .0722)); }
+/** The full game's own film: the same curve, contrast, colours of shade and sun, and the mission's grade. */
+vec3 film(vec3 light) {
+  float near = max(luma(light), .0015); light *= pow(max(near / .5, 1.), -uPull.z) * pow(min(near / .06, 1.), -uPull.w);
+  vec3 x = clamp((log2(max(mat3(.842479, .0423282, .0423757, .0784336, .8784686, .0784336, .0792237, .0791661, .879143) * light, 1e-10)) + 12.47393) / 16.5, 0., 1.), x2 = x * x, x4 = x2 * x2;
+  vec3 y = max(x4 * x2 * 15.5 - x4 * x * 40.14 + x4 * 31.96 - x2 * x * 6.868 + x2 * .4298 + x * .1191 - .00232, 0.); y = pow(y, mix(vec3(uFilm.y), vec3(uFilm.x), smoothstep(.04, .34, y)) * 1.12);
+  vec3 s = clamp(mat3(1.196879, -.0528969, -.0529716, -.0980209, 1.151903, -.0980435, -.0990297, -.0989612, 1.151074) * mix(vec3(luma(y)), y, uFilm.z * 1.12), 0., 1.); float b = luma(s);
+  s = mix(s, vec3(.93, 1., 1.13) * b, smoothstep(.4, .03, b) * uPull.x); float warm = max(s.r - s.b, 0.) * uPull.y; s += vec3(warm * .06, warm * .01, warm * smoothstep(.4, .85, b) * .36);
+  return s + uShadows * pow(1. - b, 3.) + uHighlights * b * b;
+}
 void main() { vec2 uv = min((vAt * .5 + .5) * uShare, uShare - uPixel); vec3 c = texture(uPicture, uv).rgb, l = texture(uPicture, uv - vec2(uPixel.x, 0.)).rgb, r = texture(uPicture, uv + vec2(uPixel.x, 0.)).rgb, u = texture(uPicture, uv + vec2(0., uPixel.y)).rgb, d = texture(uPicture, uv - vec2(0., uPixel.y)).rgb;
   vec3 lo = min(c, min(min(l, r), min(u, d))), hi = max(c, max(max(l, r), max(u, d))); c = clamp(c + (c * 4. - l - r - u - d) * .16, lo, hi);
-  color = vec4(c * (1. - dot(vAt, vAt) * .09), 1.); }`;
+  c = min(c, 1.012); c = .155 * c / (1.019 - c) * uGainBy * (1. - smoothstep(.35, .85, length(vAt * vec2(.5, .4))) * uFilm.w); c = film(c);
+  float grain = fract(sin(dot(gl_FragCoord.xy + uSeed, vec2(12.9898, 78.233))) * 43758.5453) - .5, b = luma(c); color = vec4(c + grain * (uCalm * .028 * (b * (1. - b) * 2.4 + .12) + .004), 1.); }`;
 /** How bright the picture is: thirty-two spots of it, most of them near the middle, as one number. */
 const meterFragment = `in vec2 vAt; uniform sampler2D uPicture; uniform vec2 uShare; layout(location = 0) out vec4 color;
 void main() { float sum = 0.; for (int i = 0; i < 32; i++) { float a = float(i) * 2.39996, r = sqrt((float(i) + .5) / 32.) * .47; vec3 c = min(textureLod(uPicture, (vec2(cos(a), sin(a)) * r + .5) * uShare, 0.).rgb, .985); c = .155 * c / (1.019 - c); sum += log2(max(dot(c, vec3(.2126, .7152, .0722)), .0004)); } color = vec4(clamp(sum / 32. / 14. + .85, 0., 1.)); }`;
@@ -240,7 +277,7 @@ void main() {
 
 export const SHADERS = {
   pane: [townVertex, townFragment, { PANE: 1 }], marks: [markVertex, markFragment, {}],
-  town: [townVertex, townFragment, {}], cars: [townVertex, townFragment, { CARS: 1 }], ground: [groundVertex, groundFragment, {}], land: [farVertex, farFragment, {}],
+  town: [townVertex, townFragment, { FINE: 1 }], cars: [townVertex, townFragment, { CARS: 1 }], ground: [groundVertex, groundFragment, { FINE: 1 }], land: [farVertex, farFragment, { FINE: 1 }],
   men: [menVertex, menFragment, {}], menFar: [menVertex, menFragment, { FAR: 1 }],
   bark: [plantVertex, plantFragment, { UVS: '16.', FIRST: '0.' }], leaf: [plantVertex, plantFragment, { LEAF: 1, UVS: '16.', FIRST: '16.' }], cards: [cardVertex, cardFragment, {}],
   sky: [skyVertex, skyFragment, {}], last: [skyVertex, lastFragment, {}], meter: [skyVertex, meterFragment, {}], spots: [spotVertex, spotFragment, {}],
