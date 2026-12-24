@@ -1,44 +1,109 @@
-Tests on 558fd3ea (cloud/new-walk, final), clean checkout, 24 December 2026. THE BARE LIST; the reasons follow in this same file.
+Tests on 558fd3ea (cloud/new-walk, final), clean checkout, 24 December 2026. Run twice, the same 27 failures both times. Nothing repaired.
+src/shared/movement.ts begins with f656a794 as sha1. Compared with build b62c332c (old walk), and with 558fd3ea with the switch off.
 
-16 of 543 fail in my files (28841ca6: 15 of 534), 11 of 172 in the ten files of tests/sim (28841ca6: 10 of 172).
+16 of 543 fail in my files (28841ca6: 15 of 534), 11 of 172 in the ten files of tests/sim (28841ca6: 10 of 172), 13 skipped.
 
-FIRST, BEFORE THE REST IS WRITTEN: ONE FAULT OF THE GAME, IN 558fd3ea ITSELF, NOT IN THE WALK
-  tests/sim/boss-yards.test.ts:35, the captain on his horse (yard-rider; the same boss file as in mission 15) gets stuck in the entrance of the gym.
-  Six tries, player at three places, 100 s each:  558fd3ea 1 of 6 through;  558fd3ea with the one call stable(this) taken out of
-  src/sim/index.ts:462: 6 of 6, in 60 to 68 s;  with the switch off 6 of 6. In 0aec911a the test is green.
-  He stands near -1119,57 (between the points -1114.5,51.2 and -1097.3,85.7 of THROUGH) for the rest of the try; in one run of 180 s he was still
-  there after more than two minutes. So it is src/sim/horse.ts. That file does not ask gait.on: it is at work with the old walk too.
+== 1. In short
+Every one of the 27 is either old or has a reason with a name. 10 are old: red on build and with the switch off. 17 come with this branch.
+ONE THING I WOULD NOT GIVE TO PLAYERS AS IT IS: the captain's horse sticks in the entrance of the gym (mission 15 leads him the same way). It comes from
+558fd3ea itself, src/sim/horse.ts, and not from the walk. 0aec911a does not have it.
+   GAME 4                the captain's horse; men who fall hang above the ground (an old fault, worse now); two in how the player is drawn
+   GAME, not in use 2    awnings, old
+   TEST 14               they count steps of the old walk, or walk straight at something and expect to slip past it; 1 of them is old
+   PACK 4, SOUND 3       old
 
-GONE since 28841ca6, 1
-  tools/city/heroes/quad-brazos/places.test.ts   quad-brazos: every route in walks.json can be walked, with the army there and without it
+== 2. Gone since 28841ca6, 1
+tools/city/heroes/quad-brazos/places.test.ts, every route.
 
-STILL FAIL, 24
-  src/client/core/awnings.test.ts   it sinks and rises, it never jumps
-  src/client/core/awnings.test.ts   under every awning on the Square, whichever way one looks, cloth is never more than a quarter of the picture
-  src/client/stage/gestures.test.ts   every gesture has its movement in the pack
-  tests/characters/physical.test.ts   a pushed body stays near the game, leaves the aim alone, comes to rest and does the same thing twice
-  tests/characters/physical.test.ts   many soldiers die, slow: twelve bodies at most, nobody stuck, lost or left out of the picture
-  tests/characters/players-stunts.test.ts   hanging, climbing, leaping, being held, hooked and dragged: hands stay on their holds and nothing jumps
-  tests/sim/course.test.ts   a floor tips: he slides and shoots, scrambles up again, and men and desks go down
-  tests/sim/course.test.ts   a friend does the same, and may let go
-  tests/sim/course.test.ts   alone, a neighbour takes his wrist and pulls him up, though he needs a hand
-  tests/sim/course.test.ts   he jumps from a sinking slab to one that rises, and takes its speed with him
-  tests/sim/course.test.ts   he jumps from one lip to the next, and up again
-  tests/sim/course.test.ts   he jumps short, catches the far lip, hangs, moves along and pulls himself up
-  tests/sim/course.test.ts   shot while he hangs he falls, and below the pit he is dead
-  tests/sim/course.test.ts   stepping off he catches the lip behind him, stays 2 m below it, shoots with one hand and drops
-  tests/sim/course.test.ts   whoever has pulled a friend up steps back, and the two do not stand in one another
-  tests/sim/mission-tools.test.ts   wounded are carried, dropped, and followers find a hideout
-  tests/stage/people-in-mission.test.ts   the people of mission 1 are drawn when the real stage plays the real mission
-  tests/stage/people.test.ts   one pulls the other along and the hands meet, standing and running, whoever they are
-  tests/stage/people.test.ts   whoever films sees the picture, and the fingers are round the phone
-  tests/stage/people.test.ts   whoever pushes has both hands on the car, and whoever learns lines holds the script
-  tools/audio/listen/signals.test.mjs   every signal an author has written down has a sound, or a reason why it has none
-  tools/audio/listen/signals.test.mjs   no name in the tables that the missions do not know, and every place exists
-  tools/audio/listen/signals.test.mjs   what the missions really send is known to the ear, whether or not it is on the list
-  tools/city/heroes/quad-academic/places.test.ts   quad-academic: every route in walks.json can be walked, with the army there and without it
+== 3. GAME, 4
+tests/sim/boss-yards.test.ts:35, the rider follows into the gym. NEW.
+    Six tries of 100 s, the player at three places:  558fd3ea: through 1 of 6.  The same commit without the call stable(this), src/sim/index.ts:462: 6 of 6, in
+    60 to 68 s.  With the switch off: 6 of 6.  0aec911a: green.
+    He stands near -1118,56, behind the front doors, between the points -1114.5,51.2 and -1097.3,85.7, for the rest of the try; in a run of 180 s for more than two minutes.
+    There the horse fits only along the slanting wall, at 7 or 8 of 24 directions. It goes back and forth, and `pinned` reached at most 35 in my samples, while
+    squeezing through begins at 60 (PATIENT): so it never begins. The way is the same list of points in content/missions/15-open-gym/field.ts. I measured in the
+    yard of the boss (yard-rider), not in mission 15 itself. horse.ts does not ask for the switch, so ?gait=1 has it too, but there he came through 6 of 6.
+tests/sim/course.test.ts:112, a floor tips.
+    I said the cause was not found. It is src/sim/slabs.ts:38, and it is OLD, the same line is on build: a falling man who is less than 0.42 m above the ground at the end
+    of a step is let go of, and nobody lands him. He hangs there alive with 25 m/s in his books until something else moves him, and then he dies.
+    24 floors, 72 men:  build 15 hang, at most 1.7 s;  558fd3ea 25 hang, at most 10.0 s.
+    In a scratch copy with `a.vy[i] === 0 && under > y - 0.42` in that line the test is green (with the push of 18 steps, see TEST).
+tests/characters/players-stunts.test.ts:8 and tests/characters/physical.test.ts:9, how he is drawn. The same numbers as on 28841ca6, green on build.
+    Feet jump 67 cm when he gets up, a calf 80 cm when he is swept off and 48 cm when he is held. His aim is not left alone when he is pushed from the other side, 66.8 cm when he
+    joins lying down. To be seen, but it changes nothing in play.
 
-NEW since 28841ca6, 3
-  tests/sim/boss-yards.test.ts   the rider follows into the gym, right through it and out at the other end
-  tests/stage/meet.test.ts   mission 6: father and daughter, and the two with the ring, really hold each other
-  tools/city/heroes/quad-nueces/places.test.ts   quad-nueces: every route in walks.json can be walked, with the army there and without it
+== 4. TEST, not old, 13
+tests/sim/course.test.ts:91 :104 :163 :173 :216 :301
+    They push him 14 steps over the edge; with the soft first step he needs 18. With 18 all six pass.
+tests/sim/course.test.ts:79 and :130
+    They jump at the step of the old walk. With sprint he makes the 4 m when he jumps at step 22 to 32, and the rising slab at step 66 to 74.
+tests/sim/mission-tools.test.ts:98, wounded are carried
+    Wants him 1 m further after 20 steps. With 23 it passes.
+tools/city/heroes/quad-nueces/places.test.ts, "round the terrace". NEW.
+    He walks straight at block.113, 0.60 m wide and 0.95 m high, 1.3 degrees off square, and holds against it, as he now shall up to 6 degrees. 0.12 m to the side is enough;
+    turned by 10 degrees he is 3.9 m further after 1.5 s. The route needs one more point. Green on 28841ca6, because there he still slipped off.
+tools/city/heroes/quad-academic/places.test.ts, "food hall under both bridges"
+    The same: 0.22 m to the side is enough, turned by 10 degrees he goes 3.4 m in 1.5 s.
+tests/stage/people-in-mission.test.ts:20
+    Looks after 420 steps and wants 3 people before the camera; there are 2, because they run slower: the first one makes 28 m between step 60 and 420, on build 38. After 600 steps it passes.
+    CORRECTION: in tests-ec0bb15b.txt and tests-28841ca6.txt I said it was red with the switch off. That was wrong: tools/lab/gait.ts switches the new walk on again when a test
+    loads the lab, unless LAB_GAIT=1 is set. With LAB_GAIT=1 it is green. All runs with the switch off in this report were done with it.
+
+tests/characters/physical.test.ts:14, many soldiers die, slow
+    One of 23 is not at rest after 18 s. After 22 s all of them are.
+
+== 5. OLD, 10: red on build b62c332c and red with the switch off
+tests/stage/meet.test.ts:45 (new in my list, because the file is new). TEST: wants 'hug', gets 'hugged'. The message of b62c332c says so: mission 6 follows with its board.
+src/client/core/awnings.test.ts:35 and :63. GAME, not in use: as far as I found nothing in the game calls it.
+tests/stage/people.test.ts:173 :182 :194 and src/client/stage/gestures.test.ts:40. PACK: motion.json has no "grips", and no gestures.
+tools/audio/listen/signals.test.mjs:44 :55 :169. SOUND: 56 signals without a sound, 7 names nobody sends, 33 sent and not known. The same names on build.
+
+== 6. The adapted tests of sima-hall and encino-elliott
+There is no test with these names; I take it you mean 428af1d9 and 303b01b6. Their files are not in my share, I ran every test file changed since 28841ca6: 12 files, 5 tests are red.
+What the two commits adapted passes, but for the burden test below, where only a message was added.
+OLD, red on build and with the switch off:
+    tests/missions/home-court.test.ts, every camera of the film stands in free air (Cannot read properties of null, reading 'add').
+    tests/missions/life-04.test.ts:229, Walter, his shirt is known. I did not look for the cause of either.
+NOT OLD, green on build and with the switch off, all red without horse.ts too:
+    tests/sim/boss-rules.test.ts:55, nobody throws a net while he raises his hand. GAME, small: in 60 s a net was allowed in 11 of 685 ticks between warning and blow, 22 to 32 ticks after the
+        warning; with the old walk in 1 of 639.
+    tests/sim/plays.test.ts:163, burden. TEST: it compares one walk with one walk, 2 blows and 2. From eight distances he gets 15 blows alone and 12 with a friend (old walk 24 and 16), so the
+        friend still helps, less than he did.
+    tests/missions/home-court.test.ts:854, zero. GAME, small, mission 6: the player stands still in the hall, and 28.7 s in, the first file with torches, 4.6 m from him, leaves its pose, the second
+        at 29.1 s. On build they stand. It comes from the slower pace of the files (fit() in src/sim/herd.ts; without it the test is green). Why that wakes them I have not found.
+
+== 7. The walk measured again (build / 28841ca6 / 558fd3ea)
+Wall, W straight at it, turned 0 to 45 degrees against the map:  up to 0.08 / 0.36 / 0.00 m/s along it. Repaired. He slides from about 8 degrees, at 15 degrees with 0.91 m/s however the wall is turned.
+Long walls, 900 tries at 10 to 45 degrees off square, he sticks in:  331 / 0 / 3, all three between 10 and 11 degrees.
+Doorway 0.9 m, jog, W only, aimed 0.2 to 0.3 m beside the middle, through after 3 s:  67 / 80 / 71 %.  Up to 0.2 m beside it: 93 / 99 / 100 %.
+Crates, 1200 tries, 0 to 20 degrees off square, he heads for a point behind it and stands dead still:  1092 / 110 / 1173. So he no longer gets round a crate by himself, as with the old walk. This is
+    what holding against a wall means, but whoever liked 28841ca6 at crates will notice.
+Climbing 0.7, 1.07 and 1.5 m, no key: 0.42 to 0.46 / 0.36 / 0.36 m behind the edge, he stands every time, also on something 0.5 m deep.
+
+== 8. The three new failures, word for word
+
+--- mission 6: father and daughter, and the two with the ring, really hold each other
+test at tests/stage/meet.test.ts:45:1, fails in line 49: if (t > 102.5) { assert.equal(father.pose, 'hug'); assert.equal(student.pose, 'hug'); assert.ok(flat(father, student) < 0.5); }
+message: |-
+    Expected values to be strictly equal:
+    
+    'hugged' !== 'hug
+
+--- quad-nueces: every route in walks.json can be walked, with the army there and without it
+test at tools/city/heroes/quad-academic/keep.ts:109:3
+message: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   'round the terrace: stops at -17.99,-18.89,0.25 on the way to -23,-19,0.25',
+    +   'round the terrace without the set: stops at -17.99,-18.89,0.25 on the way to -23,-19,0.25'
+    + ]
+    - []
+
+--- the rider follows into the gym, right through it and out at the other end
+test at tests/sim/boss-yards.test.ts:35:1, fails in line 40: assert.equal(y.count('rider/outside'), 1);
+message: |-
+    Expected values to be strictly equal:
+    
+    0 !== 1

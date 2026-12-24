@@ -1,5 +1,5 @@
 state: ready
-step: the tests on 558fd3ea (cloud/new-walk, final): the bare list is in `tests-558fd3ea.txt`, 3 are new and 1 gone since 28841ca6; the reasons follow. The buildings below are unchanged since 6c2f55b
+step: the tests on 558fd3ea (cloud/new-walk, final) are done, see `tests-558fd3ea.txt`: 27 red, 10 of them old, 17 with a named reason. ONE FAULT TO REPAIR FIRST: the captain's horse sticks in the entrance of the gym (src/sim/horse.ts, 1 of 6 tries through, without it 6 of 6). The buildings below are unchanged since 6c2f55b
 ## Take over
 `tools/city/heroes/quad-comal/`: rooms on all three floors, the mirrors, the cave, new ground cuts under the house, blinds, `clear`. White brick as before.
 
