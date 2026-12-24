@@ -50,13 +50,13 @@ sheet(lab.Frame(), "gf", GLASSROOM[::-1], L[0], 0, TILE, None, thick=0.6); sheet
 
 FIRST = {A: {1: 2, -1: 3}, B: {1: 3, -1: 2}}  # modules of the ground floor next to the bend that are common rooms
 def pairs(text): return {(1 if q[0] == "L" else -1, int(q[1:].split(":")[0])): q.split(":")[1] for q in text.split()}
-OPEN = {(A, 0): pairs("L3:bs R4:hb L8:bb R11:lb"), (B, 0): pairs("L4:bl R3:sb R9:bh"),
-        (A, 1): pairs("L1:lb R3:bs L6:bh R9:sb L11:bb"), (B, 1): pairs("R1:bb L4:sb R7:hl L10:bb"),
-        (A, 2): pairs("R0:hb L3:bb R6:bs L9:lb R12:bb"), (B, 2): pairs("L1:sb R4:bh L8:bb R11:ls"),
-        (A, 3): pairs("L2:bb R5:lh L8:sb R10:bb"), (B, 3): pairs("R2:bs L5:hb R8:bb L11:bl R12:sb"),
-        (A, 4): pairs("R1:sb L4:bl R8:bb L10:hs"), (B, 4): pairs("L0:bb R3:lb L6:bs R10:hb L12:bb"),
-        (A, 5): pairs("L0:bh R3:bb L6:sb R9:bl L12:bb"), (B, 5): pairs("R1:hb L3:sb R6:bb L9:lb"),
-        (A, 6): pairs("R2:lb L5:bb R7:hb L9:bs R12:sb"), (B, 6): pairs("L2:bb R5:sb L7:bh R11:bl")}
+OPEN = {(A, 0): pairs("L3:bs R4:hb R11:lb"), (B, 0): pairs("L4:bl R3:sb R9:bh"),
+        (A, 1): pairs("L1:lb R3:bs L6:bh R9:sb"), (B, 1): pairs("R1:bb L4:sb R7:hl"),
+        (A, 2): pairs("R0:hb L3:bb R6:bs L9:lb"), (B, 2): pairs("L1:sb R4:bh L8:bb R11:ls"),
+        (A, 3): pairs("L2:bb R5:lh L8:sb"), (B, 3): pairs("R2:bs L5:hb L11:bl R12:sb"),
+        (A, 4): pairs("R1:sb L4:bl R8:bb L10:hs"), (B, 4): pairs("L0:bb R3:lb L6:bs R10:hb"),
+        (A, 5): pairs("L0:bh R3:bb L6:sb R9:bl"), (B, 5): pairs("R1:hb L3:sb R6:bb L9:lb"),
+        (A, 6): pairs("R2:lb R7:hb L9:bs R12:sb"), (B, 6): pairs("L2:bb R5:sb L7:bh R11:bl")}
 for g in LEGS:
     for k in range(7):
         f_ = FIRST[g] if k == 0 else {1: 0, -1: 0}; corridor(g, k, OPEN.get((g, k), {}), f_); dresscorridors(g, k, f_)

@@ -11,7 +11,7 @@ def crates(m, G, n, seed=0):
 def billets():
     """The rooms they sleep in: a crate with a candle beside the bed, a pack on the wall."""
     for n, (G, P, deep, k, st, i, leg) in enumerate(q for q in ROOMS if q[4] == "s"):
-        C = by(G, 3.05, VB + 0.09, "v+"); r.cot(f"cot{n}", C, L[k], k, i); r.oc(f"kit{n}", by(G, 0.09, 1.98, "u+"), L[k], k, 0.62, 0.36, 0.66, lambda m, H: r.pack(m, H, 0.0), "woodFloor", health=30)
+        C = by(G, 3.05, VB + 0.09, "v+"); r.cot(f"cot{n}", C, L[k], k, i); r.oc(f"kit{n}", by(G, 0.09, 2.25, "u+"), L[k], k, 0.62, 0.36, 0.66, lambda m, H: r.pack(m, H, 0.0), "woodFloor", health=30)
 def pile(name, F, z, k=0):
     """Muskets stacked in a pyramid."""
     def draw(m, G):
@@ -36,9 +36,14 @@ def fire(x, y, logs=((1.7, 0.2, 1.7), (-0.8, 1.7, 3.0))):
     for i in range(5): a = i * 1.257; m.beam((0.4 * math.cos(a), 0.4 * math.sin(a), 0.05), (0.03 * math.cos(a), 0.03 * math.sin(a), 0.16), 0.09, 0.09, "lumber#3b2a1f@0.5"); m.face([(0.12 * math.cos(a - 0.5), 0.12 * math.sin(a - 0.5), 0.1), (0.12 * math.cos(a + 0.5), 0.12 * math.sin(a + 0.5), 0.1), (0.05 * math.cos(a), 0.05 * math.sin(a), 0.4)], "paint#ff8a3a@0!1.0", (math.cos(a), math.sin(a), 0.3))
     ocl(x, y, z + 0.8, "#ff9a4a", 800, 9.0, 0.5)
     for i, (dx, dy, a) in enumerate(logs): r_ = land(x + dx, y + dy); q = kit.panel(f"oc.log{i}", "parapet", "woodPost", (x + dx, y + dy, sunk(r_, 0.4)[0]), a, 0, (1.6, sunk(r_, 0.4)[1], 0.4), 0, set=OC); q.mesh((x + dx, y + dy, r_)).tube((-0.8, 0, 0.2), (0.8, 0, 0.2), 0.2, "lumber#5a4532@0.4", 7)
+def freewall(leg, k, s, u, half):
+    """The place nearest to u where something against the wall of side s stands before no door that opens."""
+    P = leg.P; shut = [(min(leg.U(q, i), leg.U(q, i + 1)), 2 * P) for (q, i) in OPEN.get((leg, k), {}) if q == s] + [(f_ * P + 0.3, 2.2) for f_ in (3, 7)] + ([(leg.st - 1.6, 3.2)] if s == -leg.side else [])
+    ok = [q for q in (u + j * 0.35 * o for j in range(60) for o in (1, -1)) if 1.5 * P < q < leg.short - 6 and all(q + half < a or q - half > a + w for a, w in shut)]
+    return ok[0] if ok else None
 def corridorarmy(leg, seed=0):
     """Packs along the walls, a line of washing on every other floor, a watch by the far stair."""
     for k in range(1, 7):
         rr = random.Random(k * 7 + seed)
-        if (k + seed) % 2: packs(f"packs{leg.name}{k}", by(leg.F, leg.P * (3 + k % 3) + 0.95, -0.88, "v+"), k)
-        if (k + seed) % 3 == 1: washing(f"wash{leg.name}{k}", turned(leg.F, leg.P * 6 + 1.9, 0.62), k, 4)
+        if (k + seed) % 2 and (u := freewall(leg, k, -1, leg.P * (3 + k % 3) + 0.95, 0.75)) is not None: packs(f"packs{leg.name}{k}", by(leg.F, u, -0.88, "v+"), k)
+        if (k + seed) % 3 == 1 and (u := freewall(leg, k, 1, leg.P * 6 + 1.9, 1.5)) is not None: washing(f"wash{leg.name}{k}", turned(leg.F, u, 0.62), k, 4)

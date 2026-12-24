@@ -10,7 +10,7 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Court | -319.16 | 5.74 | -118.43 | tables and benches |
 | Front steps | -340.09 | 4.69 | -83.14 |  |
 | East steps | -340.59 | 5.22 | -159.0 |  |
-| South steps | -224.04 | -12.77 | -81.82 |  |
+| South steps | -268.42 | 0.99 | -100.64 |  |
 | Court steps | -314.54 | 5.47 | -104.95 |  |
 
 ## Ground floor
@@ -56,124 +56,106 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Level 1, east wing, room 1 | -339.77 | 6.04 | -115.34 | soldiers |
 | Level 1, east wing, room 2 | -330.07 | 6.04 | -120.14 | packed in a hurry |
 | Level 1, east wing, room 3 | -329.61 | 6.04 | -116.73 | stripped |
-| Level 1, east wing, room 4 | -341.64 | 6.04 | -128.96 | stripped |
-| Level 1, east wing, room 5 | -342.11 | 6.04 | -132.36 | stripped |
-| Level 1, east wing, room 6 | -333.35 | 6.04 | -143.98 | lived in |
-| Level 1, east wing, room 7 | -332.88 | 6.04 | -140.57 | stripped |
-| Level 2, east wing, room 8 | -338.37 | 10.24 | -105.12 | lived in |
-| Level 2, east wing, room 9 | -338.83 | 10.24 | -108.53 | stripped |
-| Level 2, east wing, room 10 | -329.61 | 10.24 | -116.73 | stripped |
-| Level 2, east wing, room 11 | -329.14 | 10.24 | -113.33 | soldiers |
-| Level 2, east wing, room 12 | -340.7 | 10.24 | -122.15 | stripped |
-| Level 2, east wing, room 13 | -341.17 | 10.24 | -125.55 | packed in a hurry |
-| Level 2, east wing, room 14 | -332.41 | 10.24 | -137.16 | soldiers |
-| Level 2, east wing, room 15 | -331.94 | 10.24 | -133.76 | stripped |
-| Level 2, east wing, room 16 | -343.04 | 10.24 | -139.17 | stripped |
-| Level 2, east wing, room 17 | -343.51 | 10.24 | -142.58 | stripped |
-| Level 3, east wing, room 18 | -328.2 | 13.79 | -106.52 | packed in a hurry |
-| Level 3, east wing, room 19 | -327.73 | 13.79 | -103.11 | stripped |
-| Level 3, east wing, room 20 | -339.3 | 13.79 | -111.93 | stripped |
-| Level 3, east wing, room 21 | -339.77 | 13.79 | -115.34 | stripped |
-| Level 3, east wing, room 22 | -331.01 | 13.79 | -126.95 | stripped |
-| Level 3, east wing, room 23 | -330.54 | 13.79 | -123.54 | soldiers |
-| Level 3, east wing, room 24 | -342.11 | 13.79 | -132.36 | lived in |
-| Level 3, east wing, room 25 | -342.58 | 13.79 | -135.77 | stripped |
-| Level 3, east wing, room 26 | -333.81 | 13.79 | -147.38 | stripped |
-| Level 3, east wing, room 27 | -333.35 | 13.79 | -143.98 | stripped |
-| Level 4, east wing, room 28 | -338.83 | 17.34 | -108.53 | stripped |
-| Level 4, east wing, room 29 | -339.3 | 17.34 | -111.93 | stripped |
-| Level 4, east wing, room 30 | -330.54 | 17.34 | -123.54 | lived in |
-| Level 4, east wing, room 31 | -330.07 | 17.34 | -120.14 | packed in a hurry |
-| Level 4, east wing, room 32 | -341.64 | 17.34 | -128.96 | soldiers |
-| Level 4, east wing, room 33 | -342.11 | 17.34 | -132.36 | stripped |
-| Level 4, east wing, room 34 | -332.88 | 17.34 | -140.57 | stripped |
-| Level 4, east wing, room 35 | -332.41 | 17.34 | -137.16 | stripped |
-| Level 5, east wing, room 36 | -328.67 | 20.89 | -109.92 | soldiers |
-| Level 5, east wing, room 37 | -328.2 | 20.89 | -106.52 | stripped |
-| Level 5, east wing, room 38 | -339.77 | 20.89 | -115.34 | stripped |
-| Level 5, east wing, room 39 | -340.24 | 20.89 | -118.74 | lived in |
-| Level 5, east wing, room 40 | -331.94 | 20.89 | -133.76 | stripped |
-| Level 5, east wing, room 41 | -331.48 | 20.89 | -130.35 | stripped |
-| Level 5, east wing, room 42 | -342.58 | 20.89 | -135.77 | packed in a hurry |
-| Level 5, east wing, room 43 | -343.04 | 20.89 | -139.17 | soldiers |
-| Level 6, east wing, room 44 | -337.9 | 24.44 | -101.71 | stripped |
-| Level 6, east wing, room 45 | -338.37 | 24.44 | -105.12 | packed in a hurry |
-| Level 6, east wing, room 46 | -329.61 | 24.44 | -116.73 | stripped |
-| Level 6, east wing, room 47 | -329.14 | 24.44 | -113.33 | stripped |
-| Level 6, east wing, room 48 | -340.7 | 24.44 | -122.15 | soldiers |
-| Level 6, east wing, room 49 | -341.17 | 24.44 | -125.55 | stripped |
-| Level 6, east wing, room 50 | -332.41 | 24.44 | -137.16 | stripped |
-| Level 6, east wing, room 51 | -331.94 | 24.44 | -133.76 | lived in |
-| Level 6, east wing, room 52 | -343.51 | 24.44 | -142.58 | stripped |
-| Level 6, east wing, room 53 | -343.98 | 24.44 | -145.98 | stripped |
-| Level 7, east wing, room 54 | -329.14 | 27.99 | -113.33 | lived in |
-| Level 7, east wing, room 55 | -328.67 | 27.99 | -109.92 | stripped |
-| Level 7, east wing, room 56 | -340.24 | 27.99 | -118.74 | stripped |
-| Level 7, east wing, room 57 | -340.7 | 27.99 | -122.15 | stripped |
-| Level 7, east wing, room 58 | -331.48 | 27.99 | -130.35 | packed in a hurry |
-| Level 7, east wing, room 59 | -331.01 | 27.99 | -126.95 | stripped |
-| Level 7, east wing, room 60 | -342.11 | 27.99 | -132.36 | stripped |
-| Level 7, east wing, room 61 | -342.58 | 27.99 | -135.77 | soldiers |
-| Level 7, east wing, room 62 | -333.81 | 27.99 | -147.38 | soldiers |
-| Level 7, east wing, room 63 | -333.35 | 27.99 | -143.98 | stripped |
-| Level 1, south wing, room 64 | -309.87 | 6.04 | -97.5 | stripped |
-| Level 1, south wing, room 65 | -306.41 | 6.04 | -97.09 | lived in |
-| Level 1, south wing, room 66 | -311.14 | 6.04 | -87.03 | soldiers |
-| Level 1, south wing, room 67 | -314.6 | 6.04 | -87.45 | stripped |
-| Level 1, south wing, room 68 | -290.37 | 6.04 | -84.52 | stripped |
-| Level 1, south wing, room 69 | -293.83 | 6.04 | -84.94 | packed in a hurry |
-| Level 2, south wing, room 70 | -318.06 | 10.24 | -87.87 | stripped |
-| Level 2, south wing, room 71 | -321.52 | 10.24 | -88.28 | stripped |
-| Level 2, south wing, room 72 | -309.87 | 10.24 | -97.5 | soldiers |
-| Level 2, south wing, room 73 | -306.41 | 10.24 | -97.09 | stripped |
-| Level 2, south wing, room 74 | -297.29 | 10.24 | -85.36 | packed in a hurry |
-| Level 2, south wing, room 75 | -300.76 | 10.24 | -85.78 | lived in |
-| Level 2, south wing, room 76 | -289.11 | 10.24 | -94.99 | stripped |
-| Level 2, south wing, room 77 | -285.65 | 10.24 | -94.58 | stripped |
-| Level 3, south wing, room 78 | -320.25 | 13.79 | -98.76 | soldiers |
-| Level 3, south wing, room 79 | -316.79 | 13.79 | -98.34 | stripped |
-| Level 3, south wing, room 80 | -307.68 | 13.79 | -86.61 | stripped |
-| Level 3, south wing, room 81 | -311.14 | 13.79 | -87.03 | packed in a hurry |
-| Level 3, south wing, room 82 | -296.03 | 13.79 | -95.83 | stripped |
-| Level 3, south wing, room 83 | -292.57 | 13.79 | -95.41 | stripped |
-| Level 3, south wing, room 84 | -283.45 | 13.79 | -83.68 | lived in |
-| Level 3, south wing, room 85 | -286.91 | 13.79 | -84.1 | soldiers |
-| Level 4, south wing, room 86 | -314.6 | 17.34 | -87.45 | stripped |
-| Level 4, south wing, room 87 | -318.06 | 17.34 | -87.87 | soldiers |
-| Level 4, south wing, room 88 | -306.41 | 17.34 | -97.09 | packed in a hurry |
-| Level 4, south wing, room 89 | -302.95 | 17.34 | -96.67 | stripped |
-| Level 4, south wing, room 90 | -293.83 | 17.34 | -84.94 | stripped |
-| Level 4, south wing, room 91 | -297.29 | 17.34 | -85.36 | stripped |
-| Level 4, south wing, room 92 | -285.65 | 17.34 | -94.58 | stripped |
-| Level 4, south wing, room 93 | -282.19 | 17.34 | -94.16 | lived in |
-| Level 4, south wing, room 94 | -279.99 | 17.34 | -83.27 | soldiers |
-| Level 4, south wing, room 95 | -283.45 | 17.34 | -83.68 | stripped |
-| Level 5, south wing, room 96 | -323.72 | 20.89 | -99.18 | stripped |
-| Level 5, south wing, room 97 | -320.25 | 20.89 | -98.76 | stripped |
-| Level 5, south wing, room 98 | -311.14 | 20.89 | -87.03 | lived in |
-| Level 5, south wing, room 99 | -314.6 | 20.89 | -87.45 | stripped |
-| Level 5, south wing, room 100 | -302.95 | 20.89 | -96.67 | stripped |
-| Level 5, south wing, room 101 | -299.49 | 20.89 | -96.25 | soldiers |
-| Level 5, south wing, room 102 | -286.91 | 20.89 | -84.1 | packed in a hurry |
-| Level 5, south wing, room 103 | -290.37 | 20.89 | -84.52 | stripped |
-| Level 5, south wing, room 104 | -282.19 | 20.89 | -94.16 | stripped |
-| Level 5, south wing, room 105 | -278.73 | 20.89 | -93.74 | stripped |
-| Level 6, south wing, room 106 | -318.06 | 24.44 | -87.87 | packed in a hurry |
-| Level 6, south wing, room 107 | -321.52 | 24.44 | -88.28 | stripped |
-| Level 6, south wing, room 108 | -313.33 | 24.44 | -97.92 | soldiers |
-| Level 6, south wing, room 109 | -309.87 | 24.44 | -97.5 | stripped |
-| Level 6, south wing, room 110 | -300.76 | 24.44 | -85.78 | stripped |
-| Level 6, south wing, room 111 | -304.22 | 24.44 | -86.19 | stripped |
-| Level 6, south wing, room 112 | -292.57 | 24.44 | -95.41 | lived in |
-| Level 6, south wing, room 113 | -289.11 | 24.44 | -94.99 | stripped |
-| Level 7, south wing, room 114 | -316.79 | 27.99 | -98.34 | stripped |
-| Level 7, south wing, room 115 | -313.33 | 27.99 | -97.92 | stripped |
-| Level 7, south wing, room 116 | -304.22 | 27.99 | -86.19 | soldiers |
-| Level 7, south wing, room 117 | -307.68 | 27.99 | -86.61 | stripped |
-| Level 7, south wing, room 118 | -299.49 | 27.99 | -96.25 | stripped |
-| Level 7, south wing, room 119 | -296.03 | 27.99 | -95.83 | packed in a hurry |
-| Level 7, south wing, room 120 | -283.45 | 27.99 | -83.68 | stripped |
-| Level 7, south wing, room 121 | -286.91 | 27.99 | -84.1 | lived in |
+| Level 1, east wing, room 4 | -333.35 | 6.04 | -143.98 | lived in |
+| Level 1, east wing, room 5 | -332.88 | 6.04 | -140.57 | stripped |
+| Level 2, east wing, room 6 | -338.37 | 10.24 | -105.12 | lived in |
+| Level 2, east wing, room 7 | -338.83 | 10.24 | -108.53 | stripped |
+| Level 2, east wing, room 8 | -329.61 | 10.24 | -116.73 | stripped |
+| Level 2, east wing, room 9 | -329.14 | 10.24 | -113.33 | soldiers |
+| Level 2, east wing, room 10 | -340.7 | 10.24 | -122.15 | stripped |
+| Level 2, east wing, room 11 | -341.17 | 10.24 | -125.55 | packed in a hurry |
+| Level 2, east wing, room 12 | -332.41 | 10.24 | -137.16 | soldiers |
+| Level 2, east wing, room 13 | -331.94 | 10.24 | -133.76 | stripped |
+| Level 3, east wing, room 14 | -328.2 | 13.79 | -106.52 | packed in a hurry |
+| Level 3, east wing, room 15 | -327.73 | 13.79 | -103.11 | stripped |
+| Level 3, east wing, room 16 | -339.3 | 13.79 | -111.93 | stripped |
+| Level 3, east wing, room 17 | -339.77 | 13.79 | -115.34 | stripped |
+| Level 3, east wing, room 18 | -331.01 | 13.79 | -126.95 | stripped |
+| Level 3, east wing, room 19 | -330.54 | 13.79 | -123.54 | soldiers |
+| Level 3, east wing, room 20 | -342.11 | 13.79 | -132.36 | lived in |
+| Level 3, east wing, room 21 | -342.58 | 13.79 | -135.77 | stripped |
+| Level 4, east wing, room 22 | -338.83 | 17.34 | -108.53 | stripped |
+| Level 4, east wing, room 23 | -339.3 | 17.34 | -111.93 | stripped |
+| Level 4, east wing, room 24 | -330.54 | 17.34 | -123.54 | lived in |
+| Level 4, east wing, room 25 | -330.07 | 17.34 | -120.14 | packed in a hurry |
+| Level 4, east wing, room 26 | -341.64 | 17.34 | -128.96 | soldiers |
+| Level 4, east wing, room 27 | -342.11 | 17.34 | -132.36 | stripped |
+| Level 5, east wing, room 28 | -328.67 | 20.89 | -109.92 | soldiers |
+| Level 5, east wing, room 29 | -328.2 | 20.89 | -106.52 | stripped |
+| Level 5, east wing, room 30 | -339.77 | 20.89 | -115.34 | stripped |
+| Level 5, east wing, room 31 | -340.24 | 20.89 | -118.74 | lived in |
+| Level 5, east wing, room 32 | -331.94 | 20.89 | -133.76 | stripped |
+| Level 5, east wing, room 33 | -331.48 | 20.89 | -130.35 | stripped |
+| Level 5, east wing, room 34 | -342.58 | 20.89 | -135.77 | packed in a hurry |
+| Level 5, east wing, room 35 | -343.04 | 20.89 | -139.17 | soldiers |
+| Level 6, east wing, room 36 | -337.9 | 24.44 | -101.71 | stripped |
+| Level 6, east wing, room 37 | -338.37 | 24.44 | -105.12 | packed in a hurry |
+| Level 6, east wing, room 38 | -329.61 | 24.44 | -116.73 | stripped |
+| Level 6, east wing, room 39 | -329.14 | 24.44 | -113.33 | stripped |
+| Level 6, east wing, room 40 | -340.7 | 24.44 | -122.15 | soldiers |
+| Level 6, east wing, room 41 | -341.17 | 24.44 | -125.55 | stripped |
+| Level 6, east wing, room 42 | -332.41 | 24.44 | -137.16 | stripped |
+| Level 6, east wing, room 43 | -331.94 | 24.44 | -133.76 | lived in |
+| Level 7, east wing, room 44 | -329.14 | 27.99 | -113.33 | lived in |
+| Level 7, east wing, room 45 | -328.67 | 27.99 | -109.92 | stripped |
+| Level 7, east wing, room 46 | -331.48 | 27.99 | -130.35 | packed in a hurry |
+| Level 7, east wing, room 47 | -331.01 | 27.99 | -126.95 | stripped |
+| Level 7, east wing, room 48 | -342.11 | 27.99 | -132.36 | stripped |
+| Level 7, east wing, room 49 | -342.58 | 27.99 | -135.77 | soldiers |
+| Level 7, east wing, room 50 | -333.81 | 27.99 | -147.38 | soldiers |
+| Level 7, east wing, room 51 | -333.35 | 27.99 | -143.98 | stripped |
+| Level 1, south wing, room 52 | -309.87 | 6.04 | -97.5 | stripped |
+| Level 1, south wing, room 53 | -306.41 | 6.04 | -97.09 | lived in |
+| Level 1, south wing, room 54 | -311.14 | 6.04 | -87.03 | soldiers |
+| Level 1, south wing, room 55 | -314.6 | 6.04 | -87.45 | stripped |
+| Level 1, south wing, room 56 | -290.37 | 6.04 | -84.52 | stripped |
+| Level 1, south wing, room 57 | -293.83 | 6.04 | -84.94 | packed in a hurry |
+| Level 2, south wing, room 58 | -318.06 | 10.24 | -87.87 | stripped |
+| Level 2, south wing, room 59 | -321.52 | 10.24 | -88.28 | stripped |
+| Level 2, south wing, room 60 | -309.87 | 10.24 | -97.5 | soldiers |
+| Level 2, south wing, room 61 | -306.41 | 10.24 | -97.09 | stripped |
+| Level 2, south wing, room 62 | -297.29 | 10.24 | -85.36 | packed in a hurry |
+| Level 2, south wing, room 63 | -300.76 | 10.24 | -85.78 | lived in |
+| Level 3, south wing, room 64 | -320.25 | 13.79 | -98.76 | soldiers |
+| Level 3, south wing, room 65 | -316.79 | 13.79 | -98.34 | stripped |
+| Level 3, south wing, room 66 | -307.68 | 13.79 | -86.61 | stripped |
+| Level 3, south wing, room 67 | -311.14 | 13.79 | -87.03 | packed in a hurry |
+| Level 3, south wing, room 68 | -296.03 | 13.79 | -95.83 | stripped |
+| Level 3, south wing, room 69 | -292.57 | 13.79 | -95.41 | stripped |
+| Level 3, south wing, room 70 | -283.45 | 13.79 | -83.68 | lived in |
+| Level 3, south wing, room 71 | -286.91 | 13.79 | -84.1 | soldiers |
+| Level 4, south wing, room 72 | -314.6 | 17.34 | -87.45 | stripped |
+| Level 4, south wing, room 73 | -318.06 | 17.34 | -87.87 | soldiers |
+| Level 4, south wing, room 74 | -306.41 | 17.34 | -97.09 | packed in a hurry |
+| Level 4, south wing, room 75 | -302.95 | 17.34 | -96.67 | stripped |
+| Level 4, south wing, room 76 | -285.65 | 17.34 | -94.58 | stripped |
+| Level 4, south wing, room 77 | -282.19 | 17.34 | -94.16 | lived in |
+| Level 4, south wing, room 78 | -279.99 | 17.34 | -83.27 | soldiers |
+| Level 4, south wing, room 79 | -283.45 | 17.34 | -83.68 | stripped |
+| Level 5, south wing, room 80 | -323.72 | 20.89 | -99.18 | stripped |
+| Level 5, south wing, room 81 | -320.25 | 20.89 | -98.76 | stripped |
+| Level 5, south wing, room 82 | -311.14 | 20.89 | -87.03 | lived in |
+| Level 5, south wing, room 83 | -314.6 | 20.89 | -87.45 | stripped |
+| Level 5, south wing, room 84 | -302.95 | 20.89 | -96.67 | stripped |
+| Level 5, south wing, room 85 | -299.49 | 20.89 | -96.25 | soldiers |
+| Level 5, south wing, room 86 | -286.91 | 20.89 | -84.1 | packed in a hurry |
+| Level 5, south wing, room 87 | -290.37 | 20.89 | -84.52 | stripped |
+| Level 6, south wing, room 88 | -318.06 | 24.44 | -87.87 | packed in a hurry |
+| Level 6, south wing, room 89 | -321.52 | 24.44 | -88.28 | stripped |
+| Level 6, south wing, room 90 | -313.33 | 24.44 | -97.92 | soldiers |
+| Level 6, south wing, room 91 | -309.87 | 24.44 | -97.5 | stripped |
+| Level 6, south wing, room 92 | -300.76 | 24.44 | -85.78 | stripped |
+| Level 6, south wing, room 93 | -304.22 | 24.44 | -86.19 | stripped |
+| Level 6, south wing, room 94 | -292.57 | 24.44 | -95.41 | lived in |
+| Level 6, south wing, room 95 | -289.11 | 24.44 | -94.99 | stripped |
+| Level 7, south wing, room 96 | -316.79 | 27.99 | -98.34 | stripped |
+| Level 7, south wing, room 97 | -313.33 | 27.99 | -97.92 | stripped |
+| Level 7, south wing, room 98 | -304.22 | 27.99 | -86.19 | soldiers |
+| Level 7, south wing, room 99 | -307.68 | 27.99 | -86.61 | stripped |
+| Level 7, south wing, room 100 | -299.49 | 27.99 | -96.25 | stripped |
+| Level 7, south wing, room 101 | -296.03 | 27.99 | -95.83 | packed in a hurry |
+| Level 7, south wing, room 102 | -283.45 | 27.99 | -83.68 | stripped |
+| Level 7, south wing, room 103 | -286.91 | 27.99 | -84.1 | lived in |
 
 ## Baths
 
@@ -183,124 +165,106 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Level 1, bath 1 | -337.12 | 6.04 | -115.98 |  |
 | Level 1, bath 2 | -332.72 | 6.04 | -119.49 |  |
 | Level 1, bath 3 | -332.25 | 6.04 | -116.08 |  |
-| Level 1, bath 4 | -338.99 | 6.04 | -129.61 |  |
-| Level 1, bath 5 | -339.46 | 6.04 | -133.01 |  |
-| Level 1, bath 6 | -335.99 | 6.04 | -143.33 |  |
-| Level 1, bath 7 | -335.52 | 6.04 | -139.92 |  |
-| Level 2, bath 8 | -335.72 | 10.24 | -105.77 |  |
-| Level 2, bath 9 | -336.19 | 10.24 | -109.17 |  |
-| Level 2, bath 10 | -332.25 | 10.24 | -116.08 |  |
-| Level 2, bath 11 | -331.78 | 10.24 | -112.68 |  |
-| Level 2, bath 12 | -338.06 | 10.24 | -122.79 |  |
-| Level 2, bath 13 | -338.53 | 10.24 | -126.2 |  |
-| Level 2, bath 14 | -335.06 | 10.24 | -136.52 |  |
-| Level 2, bath 15 | -334.59 | 10.24 | -133.11 |  |
-| Level 2, bath 16 | -340.4 | 10.24 | -139.82 |  |
-| Level 2, bath 17 | -340.86 | 10.24 | -143.23 |  |
-| Level 3, bath 18 | -330.85 | 13.79 | -105.87 |  |
-| Level 3, bath 19 | -330.38 | 13.79 | -102.46 |  |
-| Level 3, bath 20 | -336.66 | 13.79 | -112.58 |  |
-| Level 3, bath 21 | -337.12 | 13.79 | -115.98 |  |
-| Level 3, bath 22 | -333.65 | 13.79 | -126.3 |  |
-| Level 3, bath 23 | -333.19 | 13.79 | -122.9 |  |
-| Level 3, bath 24 | -339.46 | 13.79 | -133.01 |  |
-| Level 3, bath 25 | -339.93 | 13.79 | -136.42 |  |
-| Level 3, bath 26 | -336.46 | 13.79 | -146.73 |  |
-| Level 3, bath 27 | -335.99 | 13.79 | -143.33 |  |
-| Level 4, bath 28 | -336.19 | 17.34 | -109.17 |  |
-| Level 4, bath 29 | -336.66 | 17.34 | -112.58 |  |
-| Level 4, bath 30 | -333.19 | 17.34 | -122.9 |  |
-| Level 4, bath 31 | -332.72 | 17.34 | -119.49 |  |
-| Level 4, bath 32 | -338.99 | 17.34 | -129.61 |  |
-| Level 4, bath 33 | -339.46 | 17.34 | -133.01 |  |
-| Level 4, bath 34 | -335.52 | 17.34 | -139.92 |  |
-| Level 4, bath 35 | -335.06 | 17.34 | -136.52 |  |
-| Level 5, bath 36 | -331.32 | 20.89 | -109.27 |  |
-| Level 5, bath 37 | -330.85 | 20.89 | -105.87 |  |
-| Level 5, bath 38 | -337.12 | 20.89 | -115.98 |  |
-| Level 5, bath 39 | -337.59 | 20.89 | -119.39 |  |
-| Level 5, bath 40 | -334.59 | 20.89 | -133.11 |  |
-| Level 5, bath 41 | -334.12 | 20.89 | -129.71 |  |
-| Level 5, bath 42 | -339.93 | 20.89 | -136.42 |  |
-| Level 5, bath 43 | -340.4 | 20.89 | -139.82 |  |
-| Level 6, bath 44 | -335.25 | 24.44 | -102.36 |  |
-| Level 6, bath 45 | -335.72 | 24.44 | -105.77 |  |
-| Level 6, bath 46 | -332.25 | 24.44 | -116.08 |  |
-| Level 6, bath 47 | -331.78 | 24.44 | -112.68 |  |
-| Level 6, bath 48 | -338.06 | 24.44 | -122.79 |  |
-| Level 6, bath 49 | -338.53 | 24.44 | -126.2 |  |
-| Level 6, bath 50 | -335.06 | 24.44 | -136.52 |  |
-| Level 6, bath 51 | -334.59 | 24.44 | -133.11 |  |
-| Level 6, bath 52 | -340.86 | 24.44 | -143.23 |  |
-| Level 6, bath 53 | -341.33 | 24.44 | -146.63 |  |
-| Level 7, bath 54 | -331.78 | 27.99 | -112.68 |  |
-| Level 7, bath 55 | -331.32 | 27.99 | -109.27 |  |
-| Level 7, bath 56 | -337.59 | 27.99 | -119.39 |  |
-| Level 7, bath 57 | -338.06 | 27.99 | -122.79 |  |
-| Level 7, bath 58 | -334.12 | 27.99 | -129.71 |  |
-| Level 7, bath 59 | -333.65 | 27.99 | -126.3 |  |
-| Level 7, bath 60 | -339.46 | 27.99 | -133.01 |  |
-| Level 7, bath 61 | -339.93 | 27.99 | -136.42 |  |
-| Level 7, bath 62 | -336.46 | 27.99 | -146.73 |  |
-| Level 7, bath 63 | -335.99 | 27.99 | -143.33 |  |
-| Level 1, bath 64 | -309.96 | 6.04 | -94.64 |  |
-| Level 1, bath 65 | -306.5 | 6.04 | -94.22 |  |
-| Level 1, bath 66 | -311.05 | 6.04 | -89.9 |  |
-| Level 1, bath 67 | -314.51 | 6.04 | -90.31 |  |
-| Level 1, bath 68 | -290.29 | 6.04 | -87.39 |  |
-| Level 1, bath 69 | -293.75 | 6.04 | -87.8 |  |
-| Level 2, bath 70 | -317.97 | 10.24 | -90.73 |  |
-| Level 2, bath 71 | -321.43 | 10.24 | -91.15 |  |
-| Level 2, bath 72 | -309.96 | 10.24 | -94.64 |  |
-| Level 2, bath 73 | -306.5 | 10.24 | -94.22 |  |
-| Level 2, bath 74 | -297.21 | 10.24 | -88.22 |  |
-| Level 2, bath 75 | -300.67 | 10.24 | -88.64 |  |
-| Level 2, bath 76 | -289.19 | 10.24 | -92.13 |  |
-| Level 2, bath 77 | -285.73 | 10.24 | -91.71 |  |
-| Level 3, bath 78 | -320.34 | 13.79 | -95.89 |  |
-| Level 3, bath 79 | -316.88 | 13.79 | -95.48 |  |
-| Level 3, bath 80 | -307.59 | 13.79 | -89.48 |  |
-| Level 3, bath 81 | -311.05 | 13.79 | -89.9 |  |
-| Level 3, bath 82 | -296.12 | 13.79 | -92.97 |  |
-| Level 3, bath 83 | -292.66 | 13.79 | -92.55 |  |
-| Level 3, bath 84 | -283.36 | 13.79 | -86.55 |  |
-| Level 3, bath 85 | -286.83 | 13.79 | -86.97 |  |
-| Level 4, bath 86 | -314.51 | 17.34 | -90.31 |  |
-| Level 4, bath 87 | -317.97 | 17.34 | -90.73 |  |
-| Level 4, bath 88 | -306.5 | 17.34 | -94.22 |  |
-| Level 4, bath 89 | -303.04 | 17.34 | -93.8 |  |
-| Level 4, bath 90 | -293.75 | 17.34 | -87.8 |  |
-| Level 4, bath 91 | -297.21 | 17.34 | -88.22 |  |
-| Level 4, bath 92 | -285.73 | 17.34 | -91.71 |  |
-| Level 4, bath 93 | -282.27 | 17.34 | -91.29 |  |
-| Level 4, bath 94 | -279.9 | 17.34 | -86.13 |  |
-| Level 4, bath 95 | -283.36 | 17.34 | -86.55 |  |
-| Level 5, bath 96 | -323.8 | 20.89 | -96.31 |  |
-| Level 5, bath 97 | -320.34 | 20.89 | -95.89 |  |
-| Level 5, bath 98 | -311.05 | 20.89 | -89.9 |  |
-| Level 5, bath 99 | -314.51 | 20.89 | -90.31 |  |
-| Level 5, bath 100 | -303.04 | 20.89 | -93.8 |  |
-| Level 5, bath 101 | -299.58 | 20.89 | -93.38 |  |
-| Level 5, bath 102 | -286.83 | 20.89 | -86.97 |  |
-| Level 5, bath 103 | -290.29 | 20.89 | -87.39 |  |
-| Level 5, bath 104 | -282.27 | 20.89 | -91.29 |  |
-| Level 5, bath 105 | -278.81 | 20.89 | -90.87 |  |
-| Level 6, bath 106 | -317.97 | 24.44 | -90.73 |  |
-| Level 6, bath 107 | -321.43 | 24.44 | -91.15 |  |
-| Level 6, bath 108 | -313.42 | 24.44 | -95.06 |  |
-| Level 6, bath 109 | -309.96 | 24.44 | -94.64 |  |
-| Level 6, bath 110 | -300.67 | 24.44 | -88.64 |  |
-| Level 6, bath 111 | -304.13 | 24.44 | -89.06 |  |
-| Level 6, bath 112 | -292.66 | 24.44 | -92.55 |  |
-| Level 6, bath 113 | -289.19 | 24.44 | -92.13 |  |
-| Level 7, bath 114 | -316.88 | 27.99 | -95.48 |  |
-| Level 7, bath 115 | -313.42 | 27.99 | -95.06 |  |
-| Level 7, bath 116 | -304.13 | 27.99 | -89.06 |  |
-| Level 7, bath 117 | -307.59 | 27.99 | -89.48 |  |
-| Level 7, bath 118 | -299.58 | 27.99 | -93.38 |  |
-| Level 7, bath 119 | -296.12 | 27.99 | -92.97 |  |
-| Level 7, bath 120 | -283.36 | 27.99 | -86.55 |  |
-| Level 7, bath 121 | -286.83 | 27.99 | -86.97 |  |
+| Level 1, bath 4 | -335.99 | 6.04 | -143.33 |  |
+| Level 1, bath 5 | -335.52 | 6.04 | -139.92 |  |
+| Level 2, bath 6 | -335.72 | 10.24 | -105.77 |  |
+| Level 2, bath 7 | -336.19 | 10.24 | -109.17 |  |
+| Level 2, bath 8 | -332.25 | 10.24 | -116.08 |  |
+| Level 2, bath 9 | -331.78 | 10.24 | -112.68 |  |
+| Level 2, bath 10 | -338.06 | 10.24 | -122.79 |  |
+| Level 2, bath 11 | -338.53 | 10.24 | -126.2 |  |
+| Level 2, bath 12 | -335.06 | 10.24 | -136.52 |  |
+| Level 2, bath 13 | -334.59 | 10.24 | -133.11 |  |
+| Level 3, bath 14 | -330.85 | 13.79 | -105.87 |  |
+| Level 3, bath 15 | -330.38 | 13.79 | -102.46 |  |
+| Level 3, bath 16 | -336.66 | 13.79 | -112.58 |  |
+| Level 3, bath 17 | -337.12 | 13.79 | -115.98 |  |
+| Level 3, bath 18 | -333.65 | 13.79 | -126.3 |  |
+| Level 3, bath 19 | -333.19 | 13.79 | -122.9 |  |
+| Level 3, bath 20 | -339.46 | 13.79 | -133.01 |  |
+| Level 3, bath 21 | -339.93 | 13.79 | -136.42 |  |
+| Level 4, bath 22 | -336.19 | 17.34 | -109.17 |  |
+| Level 4, bath 23 | -336.66 | 17.34 | -112.58 |  |
+| Level 4, bath 24 | -333.19 | 17.34 | -122.9 |  |
+| Level 4, bath 25 | -332.72 | 17.34 | -119.49 |  |
+| Level 4, bath 26 | -338.99 | 17.34 | -129.61 |  |
+| Level 4, bath 27 | -339.46 | 17.34 | -133.01 |  |
+| Level 5, bath 28 | -331.32 | 20.89 | -109.27 |  |
+| Level 5, bath 29 | -330.85 | 20.89 | -105.87 |  |
+| Level 5, bath 30 | -337.12 | 20.89 | -115.98 |  |
+| Level 5, bath 31 | -337.59 | 20.89 | -119.39 |  |
+| Level 5, bath 32 | -334.59 | 20.89 | -133.11 |  |
+| Level 5, bath 33 | -334.12 | 20.89 | -129.71 |  |
+| Level 5, bath 34 | -339.93 | 20.89 | -136.42 |  |
+| Level 5, bath 35 | -340.4 | 20.89 | -139.82 |  |
+| Level 6, bath 36 | -335.25 | 24.44 | -102.36 |  |
+| Level 6, bath 37 | -335.72 | 24.44 | -105.77 |  |
+| Level 6, bath 38 | -332.25 | 24.44 | -116.08 |  |
+| Level 6, bath 39 | -331.78 | 24.44 | -112.68 |  |
+| Level 6, bath 40 | -338.06 | 24.44 | -122.79 |  |
+| Level 6, bath 41 | -338.53 | 24.44 | -126.2 |  |
+| Level 6, bath 42 | -335.06 | 24.44 | -136.52 |  |
+| Level 6, bath 43 | -334.59 | 24.44 | -133.11 |  |
+| Level 7, bath 44 | -331.78 | 27.99 | -112.68 |  |
+| Level 7, bath 45 | -331.32 | 27.99 | -109.27 |  |
+| Level 7, bath 46 | -334.12 | 27.99 | -129.71 |  |
+| Level 7, bath 47 | -333.65 | 27.99 | -126.3 |  |
+| Level 7, bath 48 | -339.46 | 27.99 | -133.01 |  |
+| Level 7, bath 49 | -339.93 | 27.99 | -136.42 |  |
+| Level 7, bath 50 | -336.46 | 27.99 | -146.73 |  |
+| Level 7, bath 51 | -335.99 | 27.99 | -143.33 |  |
+| Level 1, bath 52 | -309.96 | 6.04 | -94.64 |  |
+| Level 1, bath 53 | -306.5 | 6.04 | -94.22 |  |
+| Level 1, bath 54 | -311.05 | 6.04 | -89.9 |  |
+| Level 1, bath 55 | -314.51 | 6.04 | -90.31 |  |
+| Level 1, bath 56 | -290.29 | 6.04 | -87.39 |  |
+| Level 1, bath 57 | -293.75 | 6.04 | -87.8 |  |
+| Level 2, bath 58 | -317.97 | 10.24 | -90.73 |  |
+| Level 2, bath 59 | -321.43 | 10.24 | -91.15 |  |
+| Level 2, bath 60 | -309.96 | 10.24 | -94.64 |  |
+| Level 2, bath 61 | -306.5 | 10.24 | -94.22 |  |
+| Level 2, bath 62 | -297.21 | 10.24 | -88.22 |  |
+| Level 2, bath 63 | -300.67 | 10.24 | -88.64 |  |
+| Level 3, bath 64 | -320.34 | 13.79 | -95.89 |  |
+| Level 3, bath 65 | -316.88 | 13.79 | -95.48 |  |
+| Level 3, bath 66 | -307.59 | 13.79 | -89.48 |  |
+| Level 3, bath 67 | -311.05 | 13.79 | -89.9 |  |
+| Level 3, bath 68 | -296.12 | 13.79 | -92.97 |  |
+| Level 3, bath 69 | -292.66 | 13.79 | -92.55 |  |
+| Level 3, bath 70 | -283.36 | 13.79 | -86.55 |  |
+| Level 3, bath 71 | -286.83 | 13.79 | -86.97 |  |
+| Level 4, bath 72 | -314.51 | 17.34 | -90.31 |  |
+| Level 4, bath 73 | -317.97 | 17.34 | -90.73 |  |
+| Level 4, bath 74 | -306.5 | 17.34 | -94.22 |  |
+| Level 4, bath 75 | -303.04 | 17.34 | -93.8 |  |
+| Level 4, bath 76 | -285.73 | 17.34 | -91.71 |  |
+| Level 4, bath 77 | -282.27 | 17.34 | -91.29 |  |
+| Level 4, bath 78 | -279.9 | 17.34 | -86.13 |  |
+| Level 4, bath 79 | -283.36 | 17.34 | -86.55 |  |
+| Level 5, bath 80 | -323.8 | 20.89 | -96.31 |  |
+| Level 5, bath 81 | -320.34 | 20.89 | -95.89 |  |
+| Level 5, bath 82 | -311.05 | 20.89 | -89.9 |  |
+| Level 5, bath 83 | -314.51 | 20.89 | -90.31 |  |
+| Level 5, bath 84 | -303.04 | 20.89 | -93.8 |  |
+| Level 5, bath 85 | -299.58 | 20.89 | -93.38 |  |
+| Level 5, bath 86 | -286.83 | 20.89 | -86.97 |  |
+| Level 5, bath 87 | -290.29 | 20.89 | -87.39 |  |
+| Level 6, bath 88 | -317.97 | 24.44 | -90.73 |  |
+| Level 6, bath 89 | -321.43 | 24.44 | -91.15 |  |
+| Level 6, bath 90 | -313.42 | 24.44 | -95.06 |  |
+| Level 6, bath 91 | -309.96 | 24.44 | -94.64 |  |
+| Level 6, bath 92 | -300.67 | 24.44 | -88.64 |  |
+| Level 6, bath 93 | -304.13 | 24.44 | -89.06 |  |
+| Level 6, bath 94 | -292.66 | 24.44 | -92.55 |  |
+| Level 6, bath 95 | -289.19 | 24.44 | -92.13 |  |
+| Level 7, bath 96 | -316.88 | 27.99 | -95.48 |  |
+| Level 7, bath 97 | -313.42 | 27.99 | -95.06 |  |
+| Level 7, bath 98 | -304.13 | 27.99 | -89.06 |  |
+| Level 7, bath 99 | -307.59 | 27.99 | -89.48 |  |
+| Level 7, bath 100 | -299.58 | 27.99 | -93.38 |  |
+| Level 7, bath 101 | -296.12 | 27.99 | -92.97 |  |
+| Level 7, bath 102 | -283.36 | 27.99 | -86.55 |  |
+| Level 7, bath 103 | -286.83 | 27.99 | -86.97 |  |
 
 ## Stairs
 
@@ -406,4 +370,4 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 `lights.json` lists every lamp. Switch power by circuit.
 
-`commons` 12, `hall-1` 21, `hall-2` 26, `hall-3` 26, `hall-4` 26, `hall-5` 26, `hall-6` 26, `hall-7` 26, `lobby` 7, `occupied` 21, `porch` 3, `rooms` 190, `table` 3, `walk` 5
+`commons` 12, `hall-1` 21, `hall-2` 26, `hall-3` 26, `hall-4` 26, `hall-5` 26, `hall-6` 26, `hall-7` 26, `lobby` 7, `occupied` 21, `porch` 3, `rooms` 177, `table` 3, `walk` 5

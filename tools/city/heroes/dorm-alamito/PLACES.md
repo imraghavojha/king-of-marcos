@@ -335,7 +335,7 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 | Place | x | y | z | Note |
 |---|---|---|---|---|
-| Roof, at the tower | -305.65 | 30.07 | -153.46 | the main stair comes out here |
+| Roof, at the tower | -305.36 | 30.07 | -153.73 | the main stair comes out here |
 | Roof, west wing | -279.38 | 30.07 | -110.27 |  |
 | Roof, north-east wing | -351.42 | 30.07 | -179.63 |  |
 

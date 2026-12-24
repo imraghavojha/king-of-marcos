@@ -5,4 +5,4 @@ muster(turned(T_, 6.0, -11.0, -0.4), Z) if False else muster(turned(T_, 4.6, -8.
 MW0 = by(A.F, -0.075, 4.05, "u-"); near_ = min((p for p in kit.panels if p.name.startswith("ast0")), key=lambda p: math.dist(p.center[:2], MW0(1.4, 0))).name; nailed(turned(MW0, 1.4, 0.0), Z + 0.72, "BILLETED  96", near_)
 for k, i in ((2, 0), (6, 1)): washing(f"line{k}", turned(FL, 0.0, 5.6), k, 6)
 P_ = lambda u, v: T_(u, v)
-baglines([(*P_(-3.2, 7.4), 2.8, T_.angle + 0.2, 5), (*P_(3.7, 8.0), 2.8, T_.angle - 0.2, 5), (*B.F(B.long + 3.2, 5.2), 2.4, B.F.angle, 4)]); fire(3.0, 7.0)
+baglines([(*P_(-3.2, 7.4), 2.8, T_.angle + 0.2, 5), (*P_(3.7, 8.0), 2.8, T_.angle - 0.2, 5), (*B.F(B.long + 3.4, -4.6), 2.4, B.F.angle, 4)]); fire(3.0, 7.0)

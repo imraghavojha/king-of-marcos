@@ -1,6 +1,8 @@
 # The ground round Cibolo: steps under the white canopy, the court with its tables, steps at both ends, the sign. Runs inside model.py.
 run(SHARED / "yard.py"); MIDG = (CORE["glass"][0] + CORE["glass"][1]) / 2; ZP = L[0] - 0.015
-FEET = {"Front steps": steps_out(T_(MIDG, 0.0), T_.way(0, 1), ZP, 4.2, 4.3), "East steps": steps_out(A.F(A.long, 0), A.F.way(1, 0), L[0] - 0.02, 2.2, 2.6), "South steps": steps_out(B.F(B.long, 0), B.F.way(1, 0), L[0] - 0.02, 2.2, 2.6)}
+FEET = {"Front steps": steps_out(T_(MIDG, 0.0), T_.way(0, 1), ZP, 4.2, 4.3), "East steps": steps_out(A.F(A.long, 0), A.F.way(1, 0), L[0] - 0.02, 2.2, 2.6), "South steps": steps_out(B.F(B.long + 1.32, 1.0), B.F.way(0, 1), L[0] - 0.02, 0.05, 2.6)}  # south: five metres down, so they turn along the wall towards the court
+pad(turned(B.F, B.long + 0.02, 0), 0.0, -1.3, 2.6, 1.0, L[0] - 0.02, WALK, deep=6.6)
+[s.pipe_rail((*B.F(B.long + p[0], p[1]), L[0] - 0.02), (*B.F(B.long + q[0], q[1]), L[0] - 0.02)) for p, q in (((0.12, -1.2), (2.52, -1.2)), ((2.52, -1.2), (2.52, 1.0)))]
 for u, v0 in ((MIDG - 2.05, 0.75), (MIDG + 2.05, 2.55)): s.pipe_rail((*T_(u, v0), ZP), (*T_(u, 4.2), ZP))
 path(T_, [(v, max(land(*T_(MIDG + o, v)) for o in (-2, 0, 2)) + 0.03) for v in (6.6, 8.0, 10.0, 12.5, 15.0)], 4.3) if False else None
 GB = lab.Frame((X_[0] + G2[0]) / 2, (X_[1] + G2[1]) / 2, math.atan2(G2[1] - X_[1], G2[0] - X_[0])); FEET["Court steps"] = steps_out(GB(0, 0), GB.way(0, 1), L[0] - 0.02, 2.0, 3.0)
