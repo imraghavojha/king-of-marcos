@@ -26,9 +26,10 @@ buildings.forEach((b, i) => {
 function check(name: string, m: MeshData) {
   let wrong = 0;
   for (let i = 0; i < m.index.length; i += 3) {
-    const [a, b, c] = [0, 1, 2].map((k) => m.index[i + k]), p = m.position, e = [0, 1, 2].map((k) => p[b * 3 + k] - p[a * 3 + k]), f = [0, 1, 2].map((k) => p[c * 3 + k] - p[a * 3 + k]);
-    const n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]];
-    if (n[0] * m.normal[a * 4] + n[1] * m.normal[a * 4 + 1] + n[2] * m.normal[a * 4 + 2] < -1e-6) wrong++;
+    // Written out: this runs for some millions of triangles.
+    const p = m.position, a = m.index[i], b = m.index[i + 1] * 3, c = m.index[i + 2] * 3, x = p[a * 3], y = p[a * 3 + 1], z = p[a * 3 + 2];
+    const ex = p[b] - x, ey = p[b + 1] - y, ez = p[b + 2] - z, fx = p[c] - x, fy = p[c + 1] - y, fz = p[c + 2] - z;
+    if ((ey * fz - ez * fy) * m.normal[a * 4] + (ez * fx - ex * fz) * m.normal[a * 4 + 1] + (ex * fy - ey * fx) * m.normal[a * 4 + 2] < -1e-6) wrong++;
   }
   assert.equal(wrong, 0, `${name}: ${wrong} of ${m.index.length / 3} triangles are inside out`);
 }

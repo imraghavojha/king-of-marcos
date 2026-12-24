@@ -17,6 +17,7 @@ import type { Ways } from './ways.ts';
 import type { Wall } from './walls.ts';
 import type { Cast } from './front.ts';
 import type { Squad as Few } from './squad.ts';
+import type { Herd } from './herd.ts';
 
 export const LIMIT = 3000,
   ACTIVE = 800;
@@ -204,6 +205,7 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
     walls: {} as Record<number, Wall>,
     casts: {} as Record<number, Cast>,
     squads: {} as Record<number, Few>,
+    herds: [] as Herd[],
     ways: {} as Record<number, Ways>,
     hp,
     players: [] as Snapshot['players'],

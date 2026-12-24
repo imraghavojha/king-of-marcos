@@ -8,11 +8,11 @@ import { generate } from './grammar.ts';
 
 // How ordinary buildings stand and fall. Every eleventh building in the city, which reaches every family.
 const { buildings, site } = await loadCity();
-const sample: { b: CompiledBuilding; family: string; loose: number }[] = [];
+const sample: { b: CompiledBuilding; family: string; loose: number; house: number }[] = [];
 for (let i = 0; i < buildings.length; i += 11) {
   if (buildings[i].underground || site(i).place.area > 5000) continue;
   const g = generate(buildings[i], i, site(i));
-  sample.push({ b: g.building, family: g.look.family, loose: g.floating });
+  sample.push({ b: g.building, family: g.look.family, loose: g.floating, house: g.house });
 }
 const label = (s: (typeof sample)[number]) => `${s.family} ${buildings[s.b.id].id}`;
 const holds = (kind: string) => ['wall', 'column', 'partition'].includes(kind);
@@ -30,7 +30,7 @@ test('nothing floats: every piece reaches the ground', () => {
     // On a steep site the slab can be well above the lowest ground, so compare with the slab, at the piece's lowest corner.
     const slab = Math.max(s.b.min[1] + 1, ...s.b.panels.filter((p) => p.kind === 'floor' && p.storey === 0).map((p) => p.center[1] + p.half[1]));
     // Fences and yard things follow the hill, not the slab. lots.test.ts holds them against the real ground.
-    for (const p of s.b.panels) if (!p.supports.length && p.kind !== 'rail') assert.ok(p.center[1] - p.half[1] * Math.cos(p.pitch) - Math.abs(p.half[2] * Math.sin(p.pitch)) < slab + 0.3, `${label(s)}: a ${p.kind} stands on air`);
+    for (const p of s.b.panels.slice(0, s.house)) if (!p.supports.length && p.kind !== 'rail') assert.ok(p.center[1] - p.half[1] * Math.cos(p.pitch) - Math.abs(p.half[2] * Math.sin(p.pitch)) < slab + 0.3, `${label(s)}: a ${p.kind} stands on air`);
   }
 });
 

@@ -6,7 +6,7 @@ import type { NetError } from '../../src/client/core/transport.ts';
 import { Bot, sleep } from './bot.ts';
 
 /** The real server with its real simulation: one opens a part of town, a friend joins with the code. */
-test('two friends explore the same place over a server', { skip: !existsSync('assets/built/city') }, async () => {
+test('two friends explore the same place over a server', { skip: existsSync('assets/built/city') ? false : 'the city is not built here: tools/cloud/setup.sh' }, async () => {
   const server = await startServer({ port: 0, host: '127.0.0.1', site: '/nonexistent', log: () => {}, missions: ['01-quiet-hours'] }),
     url = `ws://127.0.0.1:${server.port}/ws`,
     bots: Bot[] = [];

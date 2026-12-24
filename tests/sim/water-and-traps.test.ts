@@ -27,7 +27,7 @@ test('Arba pool follows the visual outline and water height without wetting the 
   assert.equal(g.world.waterHeight(3540, -333.6), -Infinity);
   assert.equal(g.world.waterHeight(3540.5, -352), -Infinity);
 });
-test('real clubhouse pool supports swimming and the beach leads out', { skip: !installed }, () => {
+test('real clubhouse pool supports swimming and the beach leads out', { skip: installed ? false : 'the city is not built here: tools/cloud/setup.sh' }, () => {
   const g = new Game(config(), { mission: arena({ start: [3541.43, -32, -344.29] }), ...load('arba-club') });
   const p = g.s.players[0];
   for (let i = 0; i < 40; i++) {
@@ -62,7 +62,7 @@ test('after a small deck gives way, a follower climbs onto the intact lip', () =
   for (let t = 0; t < 60; t++) g.tick();
   assert.ok(q.position[1] > 1.5 && q.position[2] < -2);
 });
-test('both theatre traps release players, companions and soldiers without teleporting', { skip: !installed }, () => {
+test('both theatre traps release players, companions and soldiers without teleporting', { skip: installed ? false : 'the city is not built here: tools/cloud/setup.sh' }, () => {
   const assets = load('theatre-center');
   for (const center of [
     [142.463, -33.67, 258.479],

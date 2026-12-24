@@ -12,6 +12,15 @@ _names = {}
 def nm(what): _names[what] = _names.get(what, 0) + 1; return f"{what}{_names[what]}"
 
 
+_tube = kitmodule.Mesh.tube
+def tube(self, a, b, r, material, sides=8, r2=None, caps=True):
+    """Pieces that stand on the floor need no lower lid on what stands in them."""
+    if caps and getattr(self, "panel", None) and a[2] < 1.2 and abs(a[0] - b[0]) + abs(a[1] - b[1]) < 0.05 and b[2] > a[2]:
+        _tube(self, a, b, r, material, sides, r2, False); q = r if r2 is None else r2; self.face([(b[0] + q * math.cos(2 * math.pi * i / sides), b[1] + q * math.sin(2 * math.pi * i / sides), b[2]) for i in range(sides)], material, (0, 0, 1))
+    else: _tube(self, a, b, r, material, sides, r2, caps)
+kitmodule.Mesh.tube = tube
+
+
 def thing(what, x, y, w, d, hh, k, turn=0.0, kind="parapet", build="metalSheet", z=None, set_=None, name=None, **more):
     """A solid piece on the floor of storey k. Its mesh has the middle of its foot as origin and turns with it."""
     zz = L[k] if z is None else z; p = kit.panel(name or nm(what), kind, build, (x, y, zz + hh / 2), turn, 0, (w, hh, d), k, set=set_, **more); m = p.mesh((x, y, zz), True); m.panel = p; return m
@@ -45,7 +54,7 @@ def mach(kind, x, y, k, turn=0.0, set_=None): return machine(_h, nm(kind.replace
 
 
 def stool(m, x, y, z, mat="paint#33373b@0.2", high=0.62):
-    m.tube((x, y, z + high - 0.05), (x, y, z + high), 0.17, mat, 9); m.tube((x, y, z + 0.03), (x, y, z + high - 0.05), 0.025, STEEL, 5, caps=False); m.tube((x, y, z), (x, y, z + 0.03), 0.2, STEEL, 9)
+    m.lathe([(0.15, high - 0.05), (0.17, high - 0.02), (0.0, high)], (x, y, z), mat, 8); m.tube((x, y, z + 0.02), (x, y, z + high - 0.05), 0.025, STEEL, 4, caps=False); m.lathe([(0.2, 0.0), (0.03, 0.04)], (x, y, z), STEEL, 8)
 def stools(pts, k, mat="paint#33373b@0.2"): [stool(b.on(x, y, L[k]), x + rnd.uniform(-0.08, 0.08), y + rnd.uniform(-0.06, 0.06), L[k], mat) for x, y in pts]
 
 

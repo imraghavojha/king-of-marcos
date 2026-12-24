@@ -46,7 +46,12 @@ TAN4 = math.tan(math.radians(34))
 
 sh = Shell(h, L, TOP, TAN); run = sh.run; NORTH = band(4.4, 3.1, 1.3)  # tall north light for the painters
 WALLS = {}
-def wall(name, a, z, ks, bays, foot=None, **more): WALLS[name] = run(name, a, z, ks, bays, foot=foot, **more); return WALLS[name]
+OUTLINE = [W0, W1, W2, M0, M1, M2, N1, E1, G0, C0, S1, S2, S3, S4, S5]
+def corner(p):
+    """How the foot of the wall turns here: 1 round an outer corner, -1 into an inner one."""
+    if p not in OUTLINE: return 0
+    i = OUTLINE.index(p); a, c = OUTLINE[i - 1], OUTLINE[(i + 1) % len(OUTLINE)]; t = (p[0] - a[0]) * (c[1] - p[1]) - (p[1] - a[1]) * (c[0] - p[0]); return 0 if abs(t) < 0.5 else 1 if t < 0 else -1
+def wall(name, a, z, ks, bays, foot=None, **more): WALLS[name] = run(name, a, z, ks, bays, foot=foot, mitre=(corner(a), corner(z)) if foot else (0, 0), **more); return WALLS[name]
 JOINT = dict(w=3.0, h=3.0, open=True, frame=BRONZE); JY = -3.5; JS = math.dist(N1, E1) * (N1[1] - JY) / (N1[1] - E1[1])
 low = LOWF
 # West block: two storeys, bands above, doors to the sculpture yard, the footpath and the kiln yard.

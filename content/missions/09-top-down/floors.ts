@@ -1,6 +1,7 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import { host, mark } from '../06-home-court/host.ts';
 import { building, levels } from './places.ts';
+import { drop } from './tower.ts';
 
 const WEST = -1.0, EAST = 1.9, SOUTH = 0.1;
 /** The direction each floor gets its daylight from, as seen from the middle of the tower. Floors without one keep all or none. */
@@ -15,5 +16,5 @@ export function open(c: MissionContext) {
     const [x, y, z] = q.panel.center, level = levels.findIndex((h, i) => y > h && y < (levels[i + 1] ?? Infinity)) + 1, from = floors[level];
     if (from !== undefined && Math.cos(Math.atan2(x - 143, z - 61) - from) > 0.9) panels.push(q.id);
   }
-  if (panels.length) c.act({ collapse: building, panels });
+  drop(c, panels);
 }
