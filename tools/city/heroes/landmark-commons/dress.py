@@ -17,21 +17,6 @@ def build(g):
     kit, b, crew, h = (g[k] for k in ("kit", "b", "CREW", "h")); rooms(g); hall(g); servery(g); kitchen(g); dish(g); bakery(g); long_room(g); fronts(g); upstairs(g); cellar(g); army(g)
 
 
-def split(g, name, a, c, z0, z1, st, doors=(), look=None, t=0.16, **m): return g["b"].partition("in." + name, a, c, z0, z1, st, doors, t, looks=look or g["PLAIN"], **m)
-
-
-def tiles(g, a, c, z, high=2.0, gaps=(), look=TILES, off=0.012):
-    """White tiles on a wall, on the left of the line a-c, seen from that side."""
-    l = math.dist(a, c); d = ((c[0] - a[0]) / l, (c[1] - a[1]) / l); n = (-d[1], d[0]); marks = [0.0] + [v for q in sorted(gaps) for v in q] + [l]
-    for s0, s1 in zip(marks[::2], marks[1::2]):
-        k = max(1, round((s1 - s0) / 5))
-        for i in range(k):
-            u, v = s0 + (s1 - s0) * i / k, s0 + (s1 - s0) * (i + 1) / k
-            if v - u < 0.03: continue
-            p = lambda s, zz, o=off: (a[0] + d[0] * s + n[0] * o, a[1] + d[1] * s + n[1] * o, zz); mid = p((u + v) / 2, z, 0.3); m = g["b"].on(mid[0], mid[1], z)
-            m.quad(p(u, z + 0.1), p(v, z + 0.1), p(v, z + high), p(u, z + high), look, (*n, 0)); m.quad(p(u, z), p(v, z), p(v, z + 0.1, off * 1.4), p(u, z + 0.1, off * 1.4), "tileFloor#6f4a3c@0.3", (*n, 0)); m.quad(p(u, z + high), p(v, z + high), p(v, z + high + 0.05, off * 1.4), p(u, z + high + 0.05, off * 1.4), "paint#5a6f66@0.1", (*n, 0))
-
-
 def rooms(g):
     """Partitions, and rails round every hole and edge."""
     b, F, U, M, C = (g[k] for k in "bFUMC"); PL, RAWL = g["PLAIN"], g["RAWL"]; D = g["D"]; X1, X2, X3, YS = g["X1"], g["X2"], g["X3"], g["YS"]; IR, WD = g["IR"], g["WD"]; hi = 6.65
@@ -100,27 +85,6 @@ def hall(g):
     for x, y, f in ((-13.05, 6.4, (1, 0)), (18.1, 16.1, (-1, 0))): P.extinguisher(crew, x, y, F, f)
     P.exit_sign(crew, XW + 0.46, 17.55, F + 2.55, (1, 0)); P.exit_sign(crew, XE - 0.46, 17.35, F + 2.55, (-1, 0)); P.exit_sign(crew, 3.9, g["YR"] - 0.16, F + 3.25, (0, -1))
     crew.lamp(-11, 18.6, F + 2.9, "#ffd9a0", 500, 8, "hall"); crew.lamp(15.6, 18.6, F + 2.9, "#ffd9a0", 500, 8, "hall")
-
-
-def counter(g, x0, y0, x1, y1, z, front, st=2, body="planks#7a2c26@0.2", top="granite#4a4641@0.1", wells=0, guard=True, food=True, set_=None, h=0.92):
-    """A serving counter. `front` is the way the guests stand: 'y+', 'y-', 'x+', 'x-'."""
-    crew = g["CREW"]; cx, cy = (x0 + x1) / 2, (y0 + y1) / 2; long, deep = (x1 - x0, y1 - y0) if front[0] == "y" else (y1 - y0, x1 - x0); turn = {"y+": 0, "y-": math.pi, "x+": -HP, "x-": HP}[front]; r = crew.rnd
-    m = crew.thing("counter", cx, cy, z, long, deep, h, st, turn, build="limestone", set_=set_); a, b = long / 2, deep / 2; m.box((-a, -b, 0.1), (a, b - 0.04, h - 0.05), body, "z- z+"); m.box((-a + 0.04, -b + 0.04, 0), (a - 0.04, b - 0.1, 0.1), DARK, "z- z+"); m.box((-a - 0.02, -b, h - 0.05), (a + 0.02, b + 0.02, h), top); n = max(1, round(long / 0.9))
-    for i in range(n): u0, u1 = -a + long * i / n + 0.05, -a + long * (i + 1) / n - 0.05; m.upright([(u0, 0.18), (u1, 0.18), (u1, h - 0.14), (u0, h - 0.14)], b - 0.036, "planks#8f3a31@0.15" if "7a2c26" in body else body.replace("@0.2", "@0.05"))
-    m.box((-a, b, h - 0.12), (a, b + 0.26, h - 0.1), INOX); [m.box((u - 0.015, b, h - 0.2), (u + 0.015, b + 0.24, h - 0.12), INOX2, "y- z+") for u in (-a + 0.3, 0, a - 0.3)]
-    for i in range(wells):
-        c = -a + long * (i + 0.5) / wells; w = min(0.27, long / wells / 2 - 0.05); m.box((c - w, -0.24, h), (c + w, 0.2, h + 0.012), INOX, "z-"); tone = r.choice(("paint#9a6a2c@0.2", "paint#5d6b34@0.2", "paint#8c3b24@0.2", "paint#c9b88a@0.2", "paint#3b3f40@0.2")) if food else "paint#6e7375@0.2"; m.face([(c - w + 0.03, -0.21, h + 0.014), (c + w - 0.03, -0.21, h + 0.014), (c + w - 0.03, 0.17, h + 0.014), (c - w + 0.03, 0.17, h + 0.014)], tone, (0, 0, 1))
-        if i % 2 == 0: m.beam((c + 0.05, 0.0, h + 0.03), (c + 0.15, -0.3, h + 0.2), 0.02, 0.012, INOX)
-    if guard:
-        for u in ([-a + 0.06, a - 0.06] if long < 2.6 else [-a + 0.06, 0, a - 0.06]): m.box((u - 0.015, b - 0.12, h), (u + 0.015, b - 0.09, h + 0.42), INOX, "z-")
-        for o in (1, -1): m.face([(-a, b - 0.02, h + 0.2), (a, b - 0.02, h + 0.2), (a, -b + 0.35, h + 0.46), (-a, -b + 0.35, h + 0.46)], "glass#c4d2d2", (0, 0.6 * o, 0.8 * o))
-        m.box((-a, -b + 0.33, h + 0.44), (a, -b + 0.4, h + 0.48), INOX)
-    return m
-
-
-def menu(g, x, y, z, face, title, lines, w=1.5, h=0.95, field=MENU, ink="paint#f0ead8@0.05"):
-    m, at, r = g["b"].hung(x, y, z, face, w, h, INOX2, field, 0.05); m.text(title, at(0, h - 0.24, 0.053), 0.14, "paint#e0a83a@0!0.25", 0.002, right=r, fit=w - 0.14)
-    for i, t in enumerate(lines): m.text(t, at(0, h - 0.42 - i * 0.13, 0.053), 0.07, ink, 0.002, right=r, fit=w - 0.14)
 
 
 def servery(g):
@@ -330,9 +294,6 @@ def side(m, x, y, z, a):
         for k in range(6): mid = tuple((q0[k][i] + q1[k + 1][i]) / 2 for i in range(3)); m.quad(q0[k], q0[k + 1], q1[k + 1], q1[k], "paint#8a3a34@0.2" if k in (1, 2) else "paint#d3b79c@0.2", (mid[0] - x, mid[1] - y, 0))
 
 
-def stack_chairs(m, x, y, z, n): [m.box((x - 0.21, y - 0.21, z + 0.42 + i * 0.09), (x + 0.21, y + 0.2, z + 0.45 + i * 0.09), WOOD) for i in range(n)]; [m.beam((x + s * 0.18, y + 0.18, z), (x + s * 0.18, y + 0.18, z + 0.42), 0.035, 0.035, WOOD, up=(1, 0, 0), caps=False) or m.beam((x + s * 0.18, y - 0.18, z), (x + s * 0.18, y - 0.26, z + 0.82 + n * 0.09), 0.035, 0.035, WOOD, up=(1, 0, 0)) for s in (-1, 1)]; m.box((x - 0.18, y - 0.27, z + 0.5 + n * 0.09), (x + 0.18, y - 0.24, z + 0.8 + n * 0.09), WOOD)
-
-
 def tree(crew, x, y, z):
     """The Christmas tree nobody took upstairs this year."""
     m = crew.thing("tree", x, y, z, 0.9, 0.9, 1.9, 1); m.tube((0, 0, 0), (0, 0, 0.4), 0.05, WOOD, 6); [m.lathe([(0.5 * k, 0.3 + i * 0.45), (0.06, 0.95 + i * 0.45)], (0, 0, 0), "paint#33502f@0.3", 9) or m.lathe([(0.0, 0.32 + i * 0.45), (0.5 * k, 0.3 + i * 0.45)], (0, 0, 0), "paint#26402a@0.3", 9) for i, k in enumerate((1.0, 0.75, 0.5))]
@@ -359,15 +320,6 @@ def feast(g, crew, x, y, z, st, long, wide, seats, roast, on):
     return m
 
 
-def tray(m, at, right, up, w, h, tone="steel#b4b8b9@0.22", bend=0.05):
-    """A steel serving tray: a flat plate with a raised rim and its three compartments still in it."""
-    from kit import cross
-    n = cross(right, up); at_ = lambda u, v, d: add(add(add(at, mul(right, u)), mul(up, v)), mul(n, d)); a, b = w / 2, h / 2; m.quad(at_(-a, -b, 0), at_(a, -b, 0), at_(a, b, 0), at_(-a, b, 0), tone, n); m.quad(at_(-a, -b, -0.004), at_(a, -b, -0.004), at_(a, b, -0.004), at_(-a, b, -0.004), "steel#6f7274@0.4", mul(n, -1))
-    for (u0, v0), (u1, v1) in (((-a, -b), (a, -b)), ((a, -b), (a, b)), ((a, b), (-a, b)), ((-a, b), (-a, -b))): m.beam(at_(u0, v0, 0.008), at_(u1, v1, 0.008), 0.018, 0.02, "steel#cfd2d3@0.12", up=n, caps=False)
-    for (u0, v0), (u1, v1) in (((-a, b * 0.1), (a, b * 0.1)), ((0, b * 0.1), (0, b))): m.beam(at_(u0, v0, 0.003), at_(u1, v1, 0.003), 0.014, 0.008, "steel#8f9395@0.25", up=n, caps=False)
-    for u, v in ((-a + 0.03, -b + 0.03), (a - 0.03, -b + 0.03), (a - 0.03, b - 0.03), (-a + 0.03, b - 0.03)): m.quad(at_(u - 0.011, v - 0.011, 0.02), at_(u + 0.011, v - 0.011, 0.02), at_(u + 0.011, v + 0.011, 0.02), at_(u - 0.011, v + 0.011, 0.02), BRASS, n)
-
-
 def horse(g, crew, x, y, z, st, turn):
     """The one thing nobody else has: a barding for the captain's horse, riveted from the dining hall's own trays, fitted on a horse of planks."""
     m = crew.thing("trayhorse", x, y, z, 2.3, 0.8, 1.75, st, turn, build="woodDoor"); W1, W2 = "lumber#a88658@0.3", "planks#7a573a@0.35"
@@ -386,13 +338,6 @@ def horse(g, crew, x, y, z, st, turn):
     for j in range(3): tray(m, (0.83 - 0.02 * j, 0, 1.3 - j * 0.2), (0, 1, 0), (-0.1, 0, 0.995), 0.44, 0.26)
     d = math.hypot(0.42, 0.26); tray(m, (1.19, 0, 1.9), (0, 1, 0), (-0.42 / d, 0, 0.26 / d), 0.2, 0.36, bend=0); m.lathe([(0.05, 0.0), (0.02, 0.06), (0.0, 0.22)], (1.02, 0, 2.0), BRASS, 6); [m.beam((1.0, 0, 2.02), (0.8 - i * 0.05, (i - 1.5) * 0.06, 2.42 - abs(i - 1.5) * 0.05), 0.03, 0.012, "canvas#8e2430@0.15") for i in range(4)]
     m.box((-0.28, -0.3, 1.49), (0.24, 0.3, 1.55), LEATHER); m.box((-0.3, -0.2, 1.55), (-0.22, 0.2, 1.72), LEATHER); m.box((0.18, -0.1, 1.55), (0.24, 0.1, 1.68), LEATHER); return m
-
-
-def lab_light(crew, x, y, z, st, turn, circuit="workshop", candela=900):
-    """A work light on three legs, with the cold white of the laboratories."""
-    m = crew.thing("worklight", x, y, z, 0.5, 0.5, 1.9, st, turn, kind="column", build="steelColumn"); [m.beam((0, 0, 0.7), (0.34 * math.cos(a), 0.34 * math.sin(a), 0), 0.025, 0.025, "paint#c9a02a@0.35", up=(-math.sin(a), math.cos(a), 0), caps=False) for a in (0.5, 2.6, 4.7)]; m.tube((0, 0, 0.5), (0, 0, 1.75), 0.018, INOX2, 6)
-    for s in (-1, 1): m.box((s * 0.18 - 0.14, -0.05, 1.68), (s * 0.18 + 0.14, 0.03, 1.9), DARK, "y+"); m.upright([(s * 0.18 - 0.12, 1.7), (s * 0.18 + 0.12, 1.7), (s * 0.18 + 0.12, 1.88), (s * 0.18 - 0.12, 1.88)], 0.032, "paint#dcecff@0!1.0")
-    a = turn; crew.lamp(x - 0.35 * math.sin(a), y + 0.35 * math.cos(a), z + 1.8, "#cfe3ff", candela, 10, circuit); return m
 
 
 def bale(crew, x, y, z, st, turn=0.0): m = crew.thing("bale", x, y, z, 1.1, 0.5, 0.45, st, turn, build="woodPost"); m.box((-0.55, -0.25, 0), (0.55, 0.25, 0.45), "canvas#b79a55@0.45", "z-"); [m.box((u - 0.01, -0.255, 0), (u + 0.01, 0.255, 0.455), "paint#7b3b22@0.3", "z-") for u in (-0.25, 0.25)]

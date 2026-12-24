@@ -17,6 +17,7 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Newsroom | -13.16 | 0.02 | -3.3 | use guessed |
 | Computer lab 106A | 6.67 | 0.02 | -5.95 | use guessed |
 | Classrooms 101 to 104, first | -15.74 | 0.02 | -15.06 | use guessed |
+| Contractor's stair, foot, north-east corner | 12.41 | 0.02 | -24.83 | the third way up: two flights to each floor, up to the attic |
 
 ## Rooms, second floor
 
@@ -30,6 +31,7 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | South-east corner room | 17.11 | 4.97 | -3.32 | layout guessed |
 | North-east corner room | 14.46 | 4.97 | -23.14 | layout guessed |
 | Classroom 201 | -15.74 | 4.97 | -15.06 | layout guessed |
+| Drummers' gallery in the great room | 0.69 | 8.52 | -6.16 | climb the two risers at its north end; three loose boards in the ceiling |
 
 ## Attic and towers
 
@@ -47,6 +49,33 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | South-east tower look-out | 17.81 | 18.1 | -4.54 | roof hatch on the inner side, 1.2 wide |
 | North-east tower room, dormer windows | 16.69 | 10.72 | -26.06 | sill 1.35 above the floor |
 | North-east tower look-out | 15.46 | 18.1 | -22.14 | roof hatch on the inner side, 1.2 wide |
+| Loose boards | 0.82 | 10.72 | -4.82 | 1.4 x 1.8, health 60: one good shot from above or below opens them |
+| The king's bed, and the drawing | -1.58 | 10.72 | 1.81 |  |
+
+## Set `court`: the king is here
+
+| Place | x | y | z | Note |
+|---|---|---|---|---|
+| Throne | -2.5 | 4.97 | 0.92 |  |
+| Field kitchen | -2.97 | 0.02 | 1.19 |  |
+| Guard's register | -2.91 | 0.02 | -3.66 |  |
+| Surgeon, room 101 | -15.59 | 0.02 | -12.46 |  |
+| Surrendered sticks, room 104 | 6.61 | 0.02 | -15.43 |  |
+| Model of the campus, room 211 | -13.3 | 4.97 | -5.1 |  |
+| Maps with his names | -7.82 | 10.72 | -4.12 |  |
+| First landing, the card game | 18.89 | 2.85 | -12.63 |  |
+| Second landing, the book | 18.89 | 8.28 | -12.63 |  |
+| Attic door, the shoes | 12.49 | 10.72 | -15.21 |  |
+| Catwalk, the scarf | 0.36 | 17.02 | -10.86 |  |
+
+## Set `after`: the morning when it is over
+
+| Place | x | y | z | Note |
+|---|---|---|---|---|
+| Rolled banners and the sheet in the foyer | -24.26 | 0.02 | -7.87 |  |
+| Coffee in the cross hall | -3.15 | 0.02 | -7.67 |  |
+| The note at room 201 | -16.8 | 4.97 | -8.67 |  |
+| Great room, swept | -2.65 | 4.97 | -7.73 |  |
 
 ## Doors
 
@@ -93,7 +122,7 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 `lights.json` lists every lamp. Switch power by circuit.
 
-`attic` 8, `braziers` 4, `corner0n` 4, `corner0s` 4, `corner1` 14, `foyer` 3, `hall0` 5, `hall1` 6, `lecture1` 6, `north00` 3, `north01` 3, `north02` 3, `north03` 3, `north10` 3, `north11` 3, `north12` 3, `north13` 3, `northeast0` 5, `south` 3, `southeast0` 8, `southeast1` 5, `southwest0` 3, `southwest1` 5, `stairs0` 1, `stairs1` 3, `towerEN` 2, `towerES` 2, `towerWN` 2, `towerWS` 2, `walk` 2
+`attic` 8, `braziers` 4, `corner0n` 4, `corner0s` 4, `corner1` 14, `court` 11, `foyer` 3, `hall0` 5, `hall1` 6, `lecture1` 6, `north00` 3, `north01` 3, `north02` 3, `north03` 3, `north10` 3, `north11` 3, `north12` 3, `north13` 3, `northeast0` 5, `south` 3, `southeast0` 8, `southeast1` 5, `southwest0` 3, `southwest1` 5, `stairs0` 1, `stairs1` 3, `towerEN` 2, `towerES` 2, `towerWN` 2, `towerWS` 2, `walk` 2
 
 ## Confirmed and guessed
 

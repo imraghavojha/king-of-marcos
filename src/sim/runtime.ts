@@ -8,6 +8,7 @@ import type { Boss } from '../shared/look.ts';
 import type { Posture, TrucePose } from './mission.ts';
 import { Button, type Vec3 } from '../shared/types.ts';
 import { spawn } from './army.ts';
+import { startHerd, stopHerd } from './herd.ts';
 import { openCourse, removePiece, startPiece, sweepOff } from './heave.ts';
 import { explode, wound } from './combat.ts';
 import type { Game } from './index.ts';
@@ -413,7 +414,10 @@ export class Runtime implements MissionContext {
     else if ('blast' in action)
       explode(g, g.point(action.blast), action.radius, action.kind ?? 'boulder', action.damage);
     else if ('reward' in action) s.pickups.push({ reward: action.reward, position: g.point(action.at) });
-    else if ('send' in action) {
+    else if ('herd' in action) {
+      if (action.way) startHerd(g, action.herd, action.way.map((at) => g.point(at)), action);
+      else stopHerd(g, action.herd);
+    } else if ('send' in action) {
       if (action.horn) g.events.push({ type: 'mission', id: g.mission.id, phase: 'horn', at: [...g.point(action.from)] });
       s.acts.sends.push({
         at: s.time + (action.horn ? 75 : 0),

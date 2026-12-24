@@ -58,6 +58,8 @@ export function herd(c: C) {
     if (!c.used('board') && !c.used('alarm') && !(near && c.noise > 55 && c.inside('courts'))) return;
     mark(c, 'herd/hush');
     c.act({ signal: 'herd/hush' });
+    // Nobody should miss this: the view leans towards the middle of the hall, unless he aims or moves the mouse.
+    c.act({ gaze: { at: [areas.middle.center[0], 23, areas.middle.center[2]], pull: 0.8, wider: 7 } });
     if (c.used('board') || c.used('alarm')) c.act({ signal: 'board/horn' });
     c.act(lines.hush);
     return;
@@ -77,6 +79,7 @@ export function herd(c: C) {
   if (!loose(c)) return;
   const t = since(c, 'herd/go'), to = way(c);
   if (t > 1.4 && mark(c, 'herd/through')) breakGate(c, to);
+  if (t > 7 && mark(c, 'herd/seen')) c.act({ gaze: null });
   if (t > 40) return;
   const v = s.army.view;
   for (let k = 0; k < COUNT; k++) {
@@ -136,9 +139,11 @@ export function charge(c: C) {
     c.act({ group: 'line', pose: 'join' });
   }
 }
+/** They have ridden, and somebody stands where they stood, or has got off the grass on the far side. */
+const behind = (c: C) => since(c, 'line/go') > 10 && (!!c.near('far', 15) || !!c.near('touch', 9));
 /** Seconds until the last horse is across the field. */
 const PASSED = 33;
-export const broken = (c: C) => c.counters['line/up'] !== undefined && (over(c) ? since(c, 'herd/go') > PASSED + 2 : c.alive('line') <= 3 && since(c, 'line/go') > 3);
+export const broken = (c: C) => c.counters['line/up'] !== undefined && (over(c) ? since(c, 'herd/go') > PASSED + 2 : (c.alive('line') <= 3 && since(c, 'line/go') > 3) || behind(c));
 
 // ---- The banner
 export const fallen = (c: C) => c.counters['banner/down'] !== undefined;

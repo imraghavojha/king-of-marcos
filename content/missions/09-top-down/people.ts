@@ -1,0 +1,265 @@
+import type { MissionContext } from '../../../src/sim/mission.ts';
+import { spawn } from '../../../src/sim/army.ts';
+import { pose } from '../../../src/sim/roles.ts';
+import { anim, unit } from '../../../src/sim/state.ts';
+import { host, mark, since } from '../06-home-court/host.ts';
+import { areas, flat, inTower, levels, NET, nets, spot, storey, TO, floorOf } from './places.ts';
+import { blow, taken } from './cloth.ts';
+import { highest, hurl, living, lowest, standing, warned } from './tower.ts';
+import { lines } from './lines.ts';
+
+// Who lives here, as far as it needs more than a group in the act.
+type C = MissionContext;
+
+/** Floors that are meant to be empty, or where only those should be who belong there. The engine would put somebody everywhere. */
+export function empty(c: C) {
+  const g = host(c), a = g.s.army, v = a.view;
+  for (let i = 0; i < v.count; i++) {
+    if (!(a.hp[i] > 0) || v.engine[i]) continue;
+    const name = a.groups[a.group[i]] ?? '', n = storey(v.y[i]);
+    if (!name.endsWith('/street')) continue;
+    if (n === 9 || n === 3 || n === 12) c.retire(v.id[i]);
+  }
+}
+
+// ---- Climbers. They come up the outside, hand over hand, and can be shot off it. The nets catch them.
+const PACE = 1.25;
+export function climbers(c: C) {
+  const g = host(c), a = g.s.army, v = a.view, n = c.counters;
+  let up = 0;
+  const own = a.groups.indexOf('climbers');
+  for (let i = 0; i < v.count; i++) {
+    const key = 'climb/' + v.id[i], net = nets[(n[key] ?? 0) - 1];
+    if (!net) continue;
+    // Numbers are given out again. A newcomer must not inherit a dead man's place on the net.
+    if (a.group[i] !== own || !(a.hp[i] > 0)) {
+      delete n[key];
+      delete n[key + '/t'];
+      continue;
+    }
+    if (taken(c, 'nets')) {
+      a.hp[i] = Math.min(a.hp[i], 1);
+      continue;
+    }
+    up++;
+    const t = (c.tick - n[key + '/t']) / 30, top = levels[net.level - 1], y = levels[2] + PACE * t;
+    if (y >= top) {
+      [v.x[i], v.y[i], v.z[i]] = spot(net.level, 9.6, net.y, 0.02);
+      delete n[key];
+      pose(g, i, 'join');
+      continue;
+    }
+    const [x, , z] = spot(3, NET, net.y + 0.12 * Math.sin(t * 2.6));
+    v.x[i] = x;
+    v.y[i] = y;
+    v.z[i] = z;
+    v.yaw[i] = TO.ponds;
+  }
+  if (taken(c, 'nets') || c.tick < (n['climb/next'] ?? 0) || up > 1 + c.players.length || (n['climb/sent'] ?? 0) >= 14 + 4 * c.players.length) return;
+  // Only to a floor somebody is on or will come through, and never to one that is about to go.
+  const low = lowest(c), high = highest(c);
+  if (low > 9 || high < 4 || c.intensity > 0.75) return;
+  const open = nets.filter((k) => k.level >= low - 1 && k.level <= high + 1 && !(k.level === 8 && warned(c, 4)) && !(k.level === 6 && warned(c, 5)));
+  n['climb/next'] = c.tick + 30 * (11 - Math.min(4, c.players.length));
+  if (!open.length || v.count >= v.id.length - 1) return;
+  const net = open[(n['climb/sent'] ?? 0) % open.length], unit = (n['climb/sent'] ?? 0) % 4 === 3 ? 'hookman' : 'climber';
+  spawn(g, { unit, at: spot(3, NET, net.y), group: 'climbers', fixed: true, pose: 'work', yaw: TO.ponds });
+  n['climb/sent'] = (n['climb/sent'] ?? 0) + 1;
+  // The last one that was added, wherever the engine found room for him.
+  let last = -1;
+  const code = a.groups.indexOf('climbers');
+  for (let i = 0; i < v.count; i++) if (a.group[i] === code && a.hp[i] > 0 && (last < 0 || v.id[i] > v.id[last])) last = i;
+  if (last < 0) return;
+  n['climb/' + v.id[last]] = nets.indexOf(net) + 1;
+  n['climb/' + v.id[last] + '/t'] = c.tick;
+}
+
+// ---- The night guard
+export function guard(c: C) {
+  const n = c.counters, p = c.person('guard');
+  if (!p) return;
+  if (!n['guard/found']) {
+    if (c.near(p.position, 3.2)) {
+      mark(c, 'guard/found');
+      c.act({ signal: 'guard/found' });
+      c.act(lines.guard);
+      return;
+    }
+    // He has seen the ceiling come down on ten. He goes by himself, late, and says so in the van.
+    if (highest(c) < 8 && mark(c, 'guard/left')) c.act({ person: 'guard', to: 'loom', pace: 'run' });
+    if (warned(c, 3) && mark(c, 'guard/gone')) c.act({ person: 'guard', mode: 'hide' });
+    return;
+  }
+  if (since(c, 'guard/found') > 5.5 && mark(c, 'guard/follows')) c.act({ person: 'guard', mode: 'follow' });
+  // Wherever the floor has taken them, he has found another way by the time they look round.
+  const friend = standing(c)[0];
+  if (friend && mark(c, 'guard/tick')) n['guard/lost'] = 0;
+  if (friend && since(c, 'guard/follows') > 0 && since(c, 'guard/hangs') < 0) {
+    const far = Math.abs(p.position[1] - friend.position[1]) > 6;
+    n['guard/lost'] = far ? (n['guard/lost'] ?? 0) + 1 : 0;
+    if (n['guard/lost'] > 150 && friend.stance === 'stand') {
+      const level = floorOf(friend), at = level < 12 && level > 1 ? (Math.hypot(...[0, 2].map((k) => friend.position[k] - areas.eightA.center[k])) > 6 ? spot(level, -7.1, -0.4) : spot(level, 1.1, -0.4)) : friend.position;
+      if (!c.looks(at, 40)) {
+        p.position = [...at];
+        n['guard/lost'] = 0;
+      }
+    }
+  }
+}
+
+const SURGEON = unit.surgeon;
+// ---- The hospital. Nobody fights in it unless a player does.
+export function hospital(c: C) {
+  const inside = living(c).filter((p) => floorOf(p) === 3 && c.inside('ward'));
+  if (!inside.length || since(c, 'ward/shot') >= 0) return;
+  if (mark(c, 'ward/seen')) c.act({ signal: 'ward/seen' });
+  if (c.near('surgeon', 7) && mark(c, 'ward/asked')) c.act(lines.surgeon);
+  if (!inside.some((p) => c.posture(p.id) === 'fire') || !mark(c, 'ward/shot')) return;
+  c.act({ signal: 'ward/shot' });
+  // Two of them can still hold a sword. The others stay where they lie.
+  const g = host(c), a = g.s.army, v = a.view, code = a.groups.indexOf('wounded');
+  for (let i = 0, two = 2; i < v.count && two; i++) {
+    if (a.group[i] !== code || !(a.hp[i] > 0) || !v.pose[i] || v.unit[i] === SURGEON) continue;
+    pose(g, i, 'join');
+    two--;
+  }
+}
+
+// ---- The lesson of the second act: one of theirs climbs in with a red banner, stands in the window, and is hit by his own side.
+const POST = { x: 9.5, y: 3.1 };
+export function banner(c: C) {
+  const n = c.counters;
+  if (since(c, 'banner/up') < 0) {
+    const p = living(c).find((p) => { const l = floorOf(p); return (l === 10 || l === 9) && c.near(spot(l, -3, 2.6), 9); });
+    if (!p || taken(c, 'nets')) return;
+    const level = floorOf(p);
+    if (warned(c, level > 9 ? 2 : 3) || c.near(spot(level, POST.x, POST.y), 7)) return;
+    mark(c, 'banner/up');
+    n['banner/level'] = level;
+    c.act({ spawn: { unit: 'bearer', at: spot(level, POST.x, POST.y), group: 'banner', fixed: true, pose: 'spectate', yaw: TO.hill } });
+    c.act({ signal: 'banner/up' });
+    return;
+  }
+  const at = spot(n['banner/level'], POST.x, POST.y, 1), t = since(c, 'banner/up');
+  if (t > 1.6 && mark(c, 'banner/horn')) blow(c);
+  if (t > 3 && mark(c, 'banner/thrown')) {
+    c.act({ signal: 'stone/loose' });
+    hurl(c, 'engineHill', spot(n['banner/level'], 11, POST.y, 1.4), 2.4);
+  }
+  if (t > 5.4 && mark(c, 'banner/hit')) {
+    c.act({ signal: 'stone/hit' });
+    c.act({ blast: at, radius: 3.4, damage: 260, kind: 'boulder' });
+  }
+  if (t > 7.4 && t < 20 && mark(c, 'said/banner') && c.near(at, 30)) c.act(lines.bearer);
+}
+
+// ---- Running away, one after the other and the last row first. Sixty men who turn at the same moment run into each other.
+const RUN: Record<string, number> = { front: 1.6, ranks: 1.2, bridge: 5, climbers: 6 };
+const FLEE = 7;
+export function run(c: C, ...groups: string[]) {
+  for (const id of groups) mark(c, 'run/' + id);
+}
+export function runners(c: C) {
+  const g = host(c), a = g.s.army, v = a.view, [ex, , ez] = areas.steps.center;
+  for (const id in RUN) {
+    if (since(c, 'run/' + id) < 0) continue;
+    const code = a.groups.indexOf(id), want = Math.floor(((c.tick - c.counters['run/' + id]) + 1) / RUN[id]) - Math.floor((c.tick - c.counters['run/' + id]) / RUN[id]);
+    for (let n = 0; n < want; n++) {
+      let next = -1, far = -1;
+      for (let i = 0; i < v.count; i++) {
+        if (a.group[i] !== code || !(a.hp[i] > 0) || v.pose[i] === FLEE || c.counters['ran/' + v.id[i]]) continue;
+        const d = Math.hypot(v.x[i] - ex, v.z[i] - ez);
+        if (d > far) [far, next] = [d, i];
+      }
+      if (next < 0) break;
+      c.counters['ran/' + v.id[next]] = 1;
+      pose(g, next, 'flee');
+    }
+  }
+}
+
+/** Somebody who flees runs straight away from the first player, and stops for good at the first car. So: round it, and not two abreast. */
+export function sidestep(c: C) {
+  const g = host(c), a = g.s.army, v = a.view, from = c.players[0]?.position;
+  if (!from) return;
+  for (let i = 0; i < v.count; i++) {
+    if (v.pose[i] !== FLEE || !(a.hp[i] > 0) || (c.tick + i) % 4) continue;
+    const away = Math.atan2(v.x[i] - from[0], v.z[i] - from[2]), y0 = v.y[i];
+    if (Math.hypot(v.x[i] - from[0], v.z[i] - from[2]) > 150) {
+      c.retire(v.id[i]);
+      continue;
+    }
+    const free = (turn: number, far: number) => {
+      const x = v.x[i] + Math.sin(away + turn) * far, z = v.z[i] + Math.cos(away + turn) * far, y = g.world.groundHeight(x, z, y0 + 0.4);
+      return Math.abs(y - y0) < 0.6 && !g.world.blocked(x, y, z, 0.3, 1.6) ? ([x, y, z] as const) : null;
+    };
+    // Each has a side he prefers, so that the crowd opens like a fan.
+    const lean = ((v.id[i] * 7) % 11) / 11 - 0.5, side = v.id[i] % 2 ? 1 : -1;
+    if (free(0, 0.65)) {
+      const at = free(Math.sign(lean) * 1.5, Math.abs(lean) * 0.3);
+      if (at) [v.x[i], v.y[i], v.z[i]] = at;
+      continue;
+    }
+    for (const turn of [0.8, -0.8, 1.5, -1.5, 2.2, -2.2]) {
+      const at = free(turn * side, 0.55);
+      if (!at) continue;
+      [v.x[i], v.y[i], v.z[i]] = at;
+      v.yaw[i] = away + turn * side + Math.PI;
+      break;
+    }
+  }
+}
+
+/** The sewers do not fight. They take the stairs that are farther from whoever has come in, one behind the other, and are gone. */
+const STAIRS = [-7.1, 1.1], SEW = 4.4 / 30;
+export function sewers(c: C) {
+  const n = c.counters, g = host(c), a = g.s.army, v = a.view, code = a.groups.indexOf('sewers');
+  if (code < 0 || since(c, 'five/seen') < 0) return;
+  if (n['five/stair'] === undefined) {
+    const p = living(c).find((p) => floorOf(p) === 5) ?? living(c)[0], x = p ? inTower(p.position[0], p.position[2])[0] : 0;
+    n['five/stair'] = Math.abs(x - STAIRS[0]) > Math.abs(x - STAIRS[1]) ? 0 : 1;
+  }
+  const s = STAIRS[n['five/stair']], way: [number, number][] = [[s + 1, 1.7], [s + 0.95, 0], [s + 0.95, -7.4], [s - 0.95, -7.4], [s - 0.95, 0], [s - 2.5, 1.8]];
+  let order = 0;
+  for (let i = 0; i < v.count; i++) {
+    if (a.group[i] !== code || !(a.hp[i] > 0)) continue;
+    // Whatever wakes them, they do not turn round.
+    if (v.pose[i] !== 4) pose(g, i, 'work');
+    if (since(c, 'five/seen') < 0.6 + 0.55 * order++) continue;
+    const k = 'sew/' + v.id[i], at = Math.floor(n[k] ?? 0), [x, y] = inTower(v.x[i], v.z[i]);
+    if (at >= way.length) {
+      c.retire(v.id[i]);
+      return;
+    }
+    const dx = way[at][0] - x, dy = way[at][1] - y, d = Math.hypot(dx, dy);
+    if (d < 0.35) {
+      n[k] = at + 1;
+      continue;
+    }
+    const [X, Z] = flat(x + (dx / d) * SEW, y + (dy / d) * SEW), h = g.world.groundHeight(X, Z, v.y[i] + 0.5);
+    v.yaw[i] = Math.atan2(v.x[i] - X, v.z[i] - Z);
+    v.x[i] = X;
+    v.z[i] = Z;
+    if (Math.abs(h - v.y[i]) < 0.8) v.y[i] = h;
+    v.anim[i] = anim.flee;
+    v.phase[i] = (v.phase[i] + 0.03) % 1;
+  }
+}
+
+/** Soldiers know nothing of the rubble that has come up in front of the steps, and would walk against it for ever. So its squares are taken off their map. */
+export function rubble(c: C) {
+  if (!c.counters['took/front'] && c.piece('heap') <= 0) return;
+  const { land } = host(c);
+  // A check point or a stone near by can bring them back, so this looks again.
+  if (c.tick % 20) return;
+  for (let j = 0; j < land.count; j++) {
+    const [x, y] = inTower(land.x[j], land.z[j]);
+    if (Math.abs(x + 3.3) > 7.6 || y < 29.5 || y > 39 || land.y[j] > levels[0] + 1.5) continue;
+    for (let d = 0; d < 8; d++) {
+      const to = land.links[j * 8 + d];
+      if (to < 0) continue;
+      land.links[j * 8 + d] = -1;
+      for (let e = 0; e < 8; e++) if (land.links[to * 8 + e] === j) land.links[to * 8 + e] = -1;
+    }
+  }
+}

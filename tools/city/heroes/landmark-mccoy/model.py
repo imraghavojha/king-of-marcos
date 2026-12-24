@@ -197,7 +197,7 @@ sheet("f4n", [(RX0, YF), ARC0, *[p for p in ARC[1:] if p[1] > HB1 + 0.1], ray(ma
 sheet("lowroof", [(X0, YN), (NX, YN), (NX, YF), (RX0, YF), (RX0, SET), (WX, SET), (WX, WY1), (X0, WY1)], L[4], 0.3, "slab", 4, RED, CEIL, shown=True, kind="roof")
 SKY = (-10.8, -4.4, 16.8, 6.4); PX0, PY0 = RX0, 8.6
 ring5 = [(WX, SET), (RX0, SET), (RX0, YF), ARC0, *EASTSIDE[1:], (TX1, YB), (TX1, TY), (TX0, TY), (TX0, YB), (X0, YB), (X0, WY0), (WX, WY0)]
-sheet("roof", ring5, TOP, 0.3, "steelDeck", 5, RED, CEIL, shown=True, kind="roof", holes=[SKY, H1], edge=WALL)
+sheet("roof", ring5, TOP, 0.3, "steelDeck", 5, RED, CEIL, shown=True, kind="roof", holes=[SKY, H1])
 
 # ---- The entrance: glass wall two storeys high, the round canopy on brick piers.
 g = Facade(kit, "glass", (RX0, RY), (RX1, RY)); cuts = [0, 2.2, 4.2, 6.0, 8.0, 9.8, 11.8, 14.0]
@@ -363,7 +363,7 @@ def pane(name, a, z, k, doors=(), top=3.0, step=2.4, set_=None):
         c = max(1, round((d - 0.8 - at__) / step)) if d - 0.8 - at__ > 0.3 else 0; spans += [(at__ + (d - 0.8 - at__) * i / c, at__ + (d - 0.8 - at__) * (i + 1) / c, 0) for i in range(c)]; spans.append((d - 0.8, d + 0.8, 1)); at__ = d + 0.8
     if f.length - at__ > 0.3: c = max(1, round((f.length - at__) / step)); spans += [(at__ + (f.length - at__) * i / c, at__ + (f.length - at__) * (i + 1) / c, 0) for i in range(c)]
     for j, (s0, s1, dr) in enumerate(spans):
-        c, w = (s0 + s1) / 2, (s1 - s0) / 2 - 0.06; ar = Arch(c, w, L[k] + top, "flat"); p = f.panel(f"{name}.{j}", s0, s1, L[k], hi, "drywall", 0.16, k, kind="partition", out=0.08, opening=(c - w, L[k], c + w, L[k] + top)); m = f.mesh(p, True); [m.pierced(s0, s1, L[k], hi, 0.08 * o, WALL, ar, L[k], o) for o in (1, -1)]; m.reveal(ar, L[k], -0.08, 0.08, BRONZE)
+        c, w = (s0 + s1) / 2, (s1 - s0) / 2 - 0.06; ar = Arch(c, w, L[k] + top, "flat"); p = f.panel(f"{name}.{j}", s0, s1, L[k], hi, "drywall", 0.16, k, kind="partition", out=0.08, opening=(c - w, L[k], c + w, L[k] + top)); m = f.mesh(p, True); [m.pierced(s0, s1, L[k], hi, 0.08 * o, WALL, ar, L[k], o) for o in (1, -1)]; m.reveal(ar, L[k] + 0.015, -0.085, 0.085, BRONZE)
         if dr:  # a glass leaf that stands open against the next pane
             m.box((c + w - 0.05, 0.08, L[k] + 0.02), (c + w, 0.08 + 1.2, L[k] + 0.3), BRONZE); m.box((c + w - 0.05, 0.08, L[k] + top - 0.75), (c + w, 1.28, L[k] + top - 0.65), BRONZE); m.box((c + w - 0.05, 1.2, L[k] + 0.3), (c + w, 1.28, L[k] + top - 0.7), BRONZE); m.box((c + w - 0.05, 0.08, L[k] + 0.3), (c + w, 0.14, L[k] + top - 0.7), BRONZE)
         else: q = f.panel(f"{name}.{j}w", c - w, c + w, L[k], L[k] + top, "glass", 0.08, k, kind="window", out=0.04); lab.glaze(f.mesh(q, True), ar, L[k], 0.04, 2, 2, BRONZE, "clear")
@@ -387,7 +387,7 @@ px("b.h", 1, GN, X0 + 0.4, ZW); py("b.h2", 1, -12.5, GN, YN - 0.4, [O(10.1, 1.6)
 def west(k):
     """The downhill wing on both sides of its passage: rooms with glass to it."""
     x0 = X0 + 0.4 if k < 3 else WX + 0.4
-    pane(f"w{k}n", (x0, 2.6), (ZW, 2.6), k, doors=(4.0, 14.4) if k < 3 else (5.0,)); pane(f"w{k}s", (x0, -0.2), (ZW, -0.2), k, doors=(4.0, 14.4) if k < 3 else (5.0,)); py(f"w{k}e", k, ZW, GS, GN, [D(-4.6), O(1.2, 2.5), D(6.6)])
+    pane(f"w{k}n", (x0, 2.6), (ZW, 2.6), k, doors={1: (4.0, 14.4), 2: (2.3, 6.6, 11.2, 15.7), 3: (5.0,)}[k]); pane(f"w{k}s", (x0, -0.2), (ZW, -0.2), k, doors={1: (4.0, 14.4), 2: (2.3, 6.6, 11.2, 15.7), 3: (5.0,)}[k]); py(f"w{k}e", k, ZW, GS, GN, [D(-4.6), O(1.2, 2.5), D(6.6)])
     if k < 3: py(f"w{k}a", k, -22.0, 2.6, GN if k == 1 else GN, [D(7.0)]); py(f"w{k}b", k, -22.0, GS, -0.2, [D(-5.2)])
 for k in (1, 2, 3): west(k)
 def back(k):

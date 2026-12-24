@@ -19,7 +19,7 @@ m = b.on(*PEN, L[1])
 for i in range(24):
     a0, a1 = 2 * math.pi * i / 24, 2 * math.pi * (i + 1) / 24; at_ = lambda r_, a: (PEN[0] + r_ * math.cos(a), PEN[1] + r_ * math.sin(a), L[1] + 0.008); m.face([at_(0.0, 0), at_(RI, a0), at_(RI, a1)], "granite#3c4147@0.05" if i % 2 else "granite#cfc7b2@0.06", (0, 0, 1))
 for i in range(36):  # pins that the bob knocks over, one after another; the first ten lie down
-    a = 2 * math.pi * i / 36; r_ = 1.82; p = (PEN[0] + r_ * math.cos(a), PEN[1] + r_ * math.sin(a)); m.tube((*p, L[1] + 0.02), (*p, L[1] + 0.17), 0.014, "steel#c59a45@0.1", 5) if i >= 10 else m.tube((*p, L[1] + 0.022), (p[0] + 0.15 * math.cos(a + 0.4), p[1] + 0.15 * math.sin(a + 0.4), L[1] + 0.022), 0.014, "steel#c59a45@0.1", 5)
+    a = 2 * math.pi * i / 36; r_ = 1.82; p = (PEN[0] + r_ * math.cos(a), PEN[1] + r_ * math.sin(a)); m.tube((*p, L[1] + 0.02), (*p, L[1] + 0.17), 0.014, "steel#c59a45@0.1", 4) if i >= 10 else m.tube((*p, L[1] + 0.022), (p[0] + 0.15 * math.cos(a + 0.4), p[1] + 0.15 * math.sin(a + 0.4), L[1] + 0.022), 0.014, "steel#c59a45@0.1", 5)
 # Desk by the lift lobby, long benches, three cases with things to look at, the directory.
 m = thing("counter", 17.6, -14.7, 3.6, 0.9, 1.1, 1, build="woodPost"); m.box((-1.8, -0.45, 0.08), (1.8, 0.1, 1.05), "planks#7b5c3e@0.12", "z-"); m.box((-1.85, -0.5, 1.05), (1.85, 0.12, 1.1), "granite#3c4147@0.05"); m.box((-1.8, 0.1, 0.7), (1.8, 0.45, 0.74), WOODT); [m.box((u, 0.1, 0), (u + 0.04, 0.45, 0.7), WOODT, "z-") for u in (-1.8, 1.76)]; monitor(lab.Frame(0, 0, math.pi), m, 0.6, -0.25, 0.74); m.box((-1.0, -0.2, 1.1), (-0.7, 0.05, 1.14), "paint#d8c07a@0.12", "z-")
 seat_wall(24.2, -14.9, 27.2, -14.35, 1)
@@ -75,7 +75,7 @@ bx = LX0 + 0.0; bm = b.on(-8.0, -21.0, L[1]); R_ = (0, 1); face_ = (1, 0)
 # Three tall boards above each other two by two, a long strip of the great ones above them.
 for y0, y1, z0, z1 in ((-24.6, -20.75, 0.9, 2.35), (-20.65, -16.85, 0.9, 2.35), (-24.6, -20.75, 2.45, 3.9), (-20.65, -16.85, 2.45, 3.9)): bm.box((bx, y0, L[1] + z0), (bx + 0.05, y1, L[1] + z1), "planks#6d5136@0.15", "x-"); bm.face([(bx + 0.052, y0 + 0.04, L[1] + z0 + 0.04), (bx + 0.052, y1 - 0.04, L[1] + z0 + 0.04), (bx + 0.052, y1 - 0.04, L[1] + z1 - 0.04), (bx + 0.052, y0 + 0.04, L[1] + z1 - 0.04)], BOARD, (1, 0, 0))
 bx += 0.052
-for words, y, z, s_ in (("T=2~p~V(~l/G)", -24.3, 3.15, 0.5), ("~D.E=~r/~e_0", -20.4, 3.2, 0.46), ("~D.B=0", -18.3, 3.2, 0.46), ("~i~h~d_T~y=H~y", -20.4, 2.62, 0.42), ("E=M C^2", -24.3, 2.6, 0.38), ("F=M A", -22.3, 2.6, 0.38), ("~S P~dV=N K T", -24.3, 1.75, 0.34), ("~l=~h/P", -22.2, 1.75, 0.34), ("~D(~r~w)=-~d_T~r", -20.4, 1.75, 0.34), ("~Z F=0", -24.3, 1.15, 0.34), ("~w=~V(G/~l)", -22.9, 1.15, 0.34), ("~w_P=~w-~w_0", -20.4, 1.15, 0.34)):
+for words, y, z, s_ in (("T=2~p~V(~l/G)", -24.3, 3.15, 0.5), ("~D.E=~r/~e_0", -20.45, 3.2, 0.4), ("~D.B=0", -18.4, 3.2, 0.4), ("~i~h~d_T~y=H~y", -20.4, 2.62, 0.42), ("E=M C^2", -24.3, 2.6, 0.38), ("F=M A", -22.3, 2.6, 0.38), ("~S P~dV=N K T", -24.3, 1.75, 0.34), ("~l=~h/P", -22.2, 1.75, 0.34), ("~D(~r~w)=-~d_T~r", -20.4, 1.75, 0.34), ("~Z F=0", -24.3, 1.15, 0.34), ("~w=~V(G/~l)", -22.9, 1.15, 0.34), ("~w_P=~w-~w_0", -20.4, 1.15, 0.34)):
     try: chalk(bm, words, bx, y, L[1] + z, s_, R_, face_)
     except KeyError as e: raise SystemExit(f"no chalk for {e} in {words}")
 INKB = "paint#2d4a63@0.1"  # and the two that matter here, painted over the whole wall
@@ -94,7 +94,7 @@ def corridor(k, colour):
     for x0, x1, y in ((-14.6, -1.0, 1.8), (-1.0, 13.0, 1.8), (-8.6, 6.0, -15.0), (6.0, 16.6, -15.0)): strip(kit, b, E, x0 + 0.6, x1 - 0.6, y, C1(k), CIRCUIT[k], 1000, 10)
     strip(kit, b, lab.Frame(0, 0, Q), -13.0, 0.0, 7.5, C1(k), CIRCUIT[k], 900, 9); strip(kit, b, lab.Frame(0, 0, Q), -13.0, 0.0, -15.5, C1(k), CIRCUIT[k], 900, 9); kit.light((19.2, -6.5, C1(k) - 0.4), "#fff1dc", 900, 9, CIRCUIT[k])
     mm = b.above(19.2, -6.5, L[k]); mm.box((18.7, -8.2, C1(k) - 0.05), (19.7, -4.8, C1(k)), "paint#fbf7ee@0!0.5", "z+")
-    fluebox(16.0, 3.2, k, (0, -1)); fluebox(-1.0, -13.6, k, (0, -1)) if k != 2 else None; b.clock(-7.5, 3.2, L[k], (0, -1))
+    fluebox(16.0, 3.2, k, (0, -1)); fluebox(-1.0, -13.6, k, (0, -1)) if k != 2 else None; (b.clock(-7.5, 3.2, L[k], (0, -1)) if k % 2 else None)
     big(TX - 0.11, -4.7, k, (-1, 0), str(k), 1.3, 1.2, colour, 0.9)
 for k, col in ((1, "paint#6b4a2c@0.1"), (2, "paint#c99a1f@0.1"), (3, "paint#7fa0c4@0.1"), (4, "paint#4c5534@0.1")): corridor(k, col)
 # Lifts: two cars with steel doors, standing where they stopped.
@@ -117,7 +117,7 @@ def lab_rows(x0, x1, ys, k, top, on=True, tint="paint#5df08a@0!0.8", what=None):
 def office(x0, y0, x1, y1, k, n=2, face=1):
     """Desks at the window with a bookcase against the inner wall. `face` +1: the window is on the +y side."""
     for i in range(n): desk(x0 + (x1 - x0) * (i + 0.5) / n, (y1 - 1.35) if face > 0 else (y0 + 1.35), k, (0.0 if face > 0 else math.pi) + 0.0, on=(i + k) % 3 == 0)
-    if int(x0 * 7) % 2: cupboard((x0 + x1) / 2, y0 + 0.23 if face > 0 else y1 - 0.23, 1.8, 0.45, 1.95, k, math.pi if face > 0 else 0, "planks#6d5136@0.12")
+    if int(x0 * 7) % 3: cupboard((x0 + x1) / 2, y0 + 0.23 if face > 0 else y1 - 0.23, 1.8, 0.45, 1.95, k, math.pi if face > 0 else 0, "planks#6d5136@0.12")
     else: y = y0 + 0.2 if face > 0 else y1 - 0.2; c = (x0 + x1) / 2; b.shelf(nm("books"), c - 0.7, y - 0.17, c + 0.7, y + 0.17, L[k], 1.95, k, face=(0, face), seed=k * 17 + int(x0 * 3) + 90)
     lines(x0, y0, x1, y1, k, 2, "x", 850, lit=1)
 
@@ -156,7 +156,7 @@ bench(12.9, -5.6, 2.6, 0.8, 1, turn=Q); mach("cart", 7.6, -3.4, 1, 0.5); lines(6
 for j, y in enumerate((-25.9, -23.4, -20.9)):  # the room full of printers: three rows back to back
     for i in range(6): mach("printer", -18.6 + 1.45 * i, y, 2, 0.0 if j != 1 else math.pi)
 SPOOLS = ("paint#c9443a@0.1", "paint#e0a23a@0.1", "paint#4a8f5a@0.1", "paint#3f6fae@0.1", "paint#e6e2d6@0.1", "paint#2a2b2d@0.1")
-m = thing("spools", -9.4, -19.4, 3.6, 0.35, 2.0, 2, -Q); m.box((-1.8, 0.13, 0), (1.8, 0.17, 2.0), WHITEP, "z-"); [m.box((-1.8, -0.17, 0.3 + 0.42 * j), (1.8, 0.13, 0.33 + 0.42 * j), WHITEP) for j in range(4)]; [m.tube((-1.6 + 0.4 * i, -0.13, 0.46 + 0.42 * j), (-1.6 + 0.4 * i, -0.03, 0.46 + 0.42 * j), 0.12, SPOOLS[(i * 5 + j * 2) % 6], 9) for j in range(4) for i in range(9) if (i * 7 + j * 3) % 8]
+m = thing("spools", -9.4, -19.4, 3.6, 0.35, 2.0, 2, -Q); m.box((-1.8, 0.13, 0), (1.8, 0.17, 2.0), WHITEP, "z-"); [m.box((-1.8, -0.17, 0.3 + 0.42 * j), (1.8, 0.13, 0.33 + 0.42 * j), WHITEP) for j in range(4)]; [m.tube((-1.6 + 0.4 * i, -0.13, 0.46 + 0.42 * j), (-1.6 + 0.4 * i, -0.03, 0.46 + 0.42 * j), 0.12, SPOOLS[(i * 5 + j * 2) % 6], 7) for j in range(4) for i in range(9) if (i * 7 + j * 3) % 8]
 bench(-14.1, -17.6, 3.4, 0.9, 2, stuff=lambda m, w, d, z: ([m.lathe([(0.09, 0), (0.05, 0.1), (0.1, 0.2), (0.03, 0.3)], (-1.3 + 0.35 * i, 0.1 * (i % 2), z), SPOOLS[i % 5], 8) for i in range(6)], m.box((1.0, -0.2, z), (1.5, 0.2, z + 0.12), GRAPH, "z-"))); lines(-19.6, -27.1, -9.1, -16.6, 2, 3, "x", 1000)
 # Clean room: yellow light, white benches, hoods, polished tanks. No flame may be lit here.
 YEL = "paint#ffc93a@0!0.75"
@@ -207,7 +207,7 @@ m = thing("plasma", 9.4, -6.4, 2.4, 2.4, 2.6, 3); ball = [(1.0 * math.cos(math.r
 for v in range(6): a = v * math.pi / 3 + 0.3; c, s_ = math.cos(a), math.sin(a); m.tube((0.92 * c, 0.92 * s_, 1.4), (1.16 * c, 1.16 * s_, 1.4), 0.2, "steel#8d9093@0.15", 12); m.face([(1.165 * c - 0.13 * s_ * math.cos(t * math.pi / 4), 1.165 * s_ + 0.13 * c * math.cos(t * math.pi / 4), 1.4 + 0.13 * math.sin(t * math.pi / 4)) for t in range(8)], "paint#b26bff@0!1.0", (c, s_, 0))
 kit.light((9.4, -8.2, L[3] + 1.5), "#b478ff", 220, 7, "lasers"); kit.light((8.0, -5.0, L[3] + 1.5), "#b478ff", 160, 6, "lasers"); desk(6.0, -2.0, 3, 0.0, on=True); desk(12.7, -2.6, 3, -Q, on=True); mach("tank", 13.3, -5.4, 3); lines(4.1, -13.4, 13.9, 0.2, 3, 1, "x", 500); cupboard(10.6, -13.1, 2.0, 0.45, 2.0, 3, math.pi, GRAPH)
 # North rooms: prisms and lenses, X-rays behind lead, a room for sound with wedges on every wall, telescopes.
-def lens(m, u, z, i): m.box((u - 0.7, -0.05, z), (u + 0.7, 0.05, z + 0.05), "paint#17191c@0.1", "z-"); [m.tube((u - 0.5 + 0.35 * j, -0.015, z + 0.2), (u - 0.5 + 0.35 * j, 0.015, z + 0.2), 0.09, ("paint#a8c8d4@0.02", GRAPH)[(i + j) % 2], 12) for j in range(4)]
+def lens(m, u, z, i): m.box((u - 0.7, -0.05, z), (u + 0.7, 0.05, z + 0.05), "paint#17191c@0.1", "z-"); [m.tube((u - 0.5 + 0.5 * j, -0.015, z + 0.2), (u - 0.5 + 0.5 * j, 0.015, z + 0.2), 0.09, ("paint#a8c8d4@0.02", GRAPH)[(i + j) % 2], 8) for j in range(3)]
 lab_rows(-13.6, -9.0, (6.0, 8.6, 11.2), 3, "paint#17191c@0.12", what=lens); lab_rows(-7.9, -5.0, (6.0, 8.6), 3, "paint#17191c@0.12", what=lens); lines(-15.1, 3.5, -4.1, NB, 3, 2, "x", 800)
 m = thing("xray", 1.6, 10.8, 2.4, 1.6, 2.2, 3); m.box((-1.2, -0.8, 0), (1.2, 0.8, 0.8), "paint#c9c6b8@0.2", "z-"); m.box((-1.2, -0.8, 0.8), (1.2, 0.8, 2.2), "paint#c9c6b8@0.2", "z-"); m.upright([(-0.9, 1.0), (0.9, 1.0), (0.9, 1.9), (-0.9, 1.9)], -0.805, "paint#d8a63a@0.02!0.25", -1); [m.box((u - 0.02, -0.84, 1.3), (u + 0.02, -0.8, 1.6), STEEL, "y+") for u in (-0.05, 0.05)]; m.box((0.95, -0.82, 1.2), (1.12, -0.8, 1.6), GRAPH, "y+"); desk(-2.2, 8.6, 3, Q, on=True); b.poster(0.6, 3.4, L[3], (0, 1), ("X-RAYS",), ("LAMP ON", "STAY OUT"), field="paint#d9b23a@0.1", ink="paint#2a2624@0.1"); lines(-3.9, 3.5, 6.9, NB, 3, 2, "x", 800); cupboard(6.5, 10.6, 2.0, 0.45, 2.0, 3, -Q, GRAPH)
 WEDGE = "canvas#39434e@0.4"
@@ -255,7 +255,7 @@ lines(13.2, -27.0, 27.6, -16.8, 4, 2, "x", 1000); sofa(26.9, -21.0, 4, -Q, mat="
 for k in (1, 2, 3, 4):
     for i, (x, n) in enumerate(((-12.2, 1), (-1.6, 3), (9.2, 5), (20.0, 7))): plate(x + 1.05, 3.2, k, (0, -1), f"{k}{n:02d}", 0.3)
     for x, n in ((-17.0, 11), (-6.4, 13), (4.4, 15)): (plate(x + 1.05, -16.4, k, (0, 1), f"{k}{n}", 0.3) if k > 2 else None)
-    b.cork(1.6, 3.2, L[k], (0, -1), seed=k); b.cork(-13.0, -16.4, L[k], (0, 1), 2.2, seed=k + 5)
+    b.cork(1.6, 3.2, L[k], (0, -1), seed=k); (b.cork(-13.0, -16.4, L[k], (0, 1), 2.2, seed=k + 5) if k % 2 == 0 else None)
     b.poster(-8.9, -11.0, L[k], (1, 0), (("OPEN HOUSE",), ("PRINT IT",), ("LASER DAY",), ("READING WEEK",))[k - 1], (("SATURDAY", "THE PENDULUM", "AT NOON"), ("BRING A FILE", "ROOM 211"), ("COVER YOUR", "EYES"), ("TEA AT FOUR",))[k - 1], 0.9, 1.2, field=("paint#d8c07a@0.12", "paint#e6e2d6@0.1", "paint#9fb6cc@0.1", "paint#c9c3a2@0.12")[k - 1]); b.waste(-8.6, 0.0 - 6.2 + 3.0, L[k])
 seat_wall(4.9 + 0.7, 2.6, 8.2, 3.05, 1); seat_wall(5.6, 2.6, 8.2, 3.05, 3); seat_wall(5.6, 2.6, 8.2, 3.05, 4)
 
@@ -264,7 +264,7 @@ for k in (1, 2, 3, 4):
     z = LV[k + 1] - 0.3 if k < 4 else LTOP - 0.3
     for x in (-34.0, -28.0, -22.5): mm = b.above(x, -9.0, L[k]); mm.tube((x, -9.0, z - 0.06), (x, -9.0, z), 0.16, "paint#fbf7ee@0!0.5", 10); kit.light((x, -9.0, z - 0.4), "#fff1dc", 800, 9, "link")
     if k > 1: seat_wall(-33.4, -12.6, -30.6, -12.1, k); seat_wall(-27.4, -12.6, -24.6, -12.1, k)
-for x, y in ((-30.6, -3.4), (-26.8, -3.4)): round_table(E, b.on(x, y, L[1]), x, y, L[1], 0.7, seats=4)
+for x, y in ((-29.0, -3.4), (-25.4, -3.4)): round_table(E, b.on(x, y, L[1]), x, y, L[1], 0.7, seats=4)
 sofa(-40.4, -26.6 + 0.2, 1, math.pi, 2.4, "canvas#5a4a44@0.3"); sofa(-37.2, -26.4, 1, math.pi, 2.4, "canvas#5a4a44@0.3"); [round_table(E, b.on(x, y, L[1]), x, y, L[1], 0.7, seats=4) for x, y in ((-39.6, -22.6), (-35.6, -23.4), (-39.4, -18.0))]
 m = thing("bar", -41.6 + 0.6, -14.6, 0.7, 2.4, 1.0, 1, build="woodPost"); m.box((-0.35, -1.2, 0), (0.35, 1.2, 0.95), "planks#7b5c3e@0.12", "z-"); m.box((-0.38, -1.22, 0.95), (0.38, 1.22, 1.0), "granite#3c4147@0.05"); m.box((-0.2, 0.3, 1.0), (0.2, 0.8, 1.45), "steel#a3a6a8@0.1", "z-"); [strip(kit, b, E, -41.6, -32.6, y, NROOF - 0.3, "level1", 900, 9) for y in (-24.0, -17.0)]
 for i in range(3): m = thing("switch", -40.4 + 0.95 * i, 0.5, 0.9, 0.6, 2.1, 0, math.pi, z=YARD); m.box((-0.45, -0.3, 0), (0.45, 0.3, 2.1), "paint#8f9a92@0.25", "z-"); m.box((-0.3, -0.31, 1.3), (0.3, -0.3, 1.7), GRAPH, "y+"); m.quad((-0.2, -0.315, 1.4), (-0.12, -0.315, 1.4), (-0.12, -0.315, 1.48), (-0.2, -0.315, 1.48), "paint#5df08a@0!0.8", (0, -1, 0))

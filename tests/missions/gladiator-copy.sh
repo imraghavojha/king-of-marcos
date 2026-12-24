@@ -14,4 +14,6 @@ for f in content/missions/04-new-year content/missions/03-dine-in src/client/sta
 for f in src/client/stage/stand.ts src/client/stage/arena.ts src/client/stage/missions/04.ts; do cp $root/$f $copy/$f; done
 cp $root/tests/missions/gladiator* $root/tests/missions/caught.test.ts $copy/tests/missions/
 grep -q cacheDir $copy/vite.config.ts || sed -i '' "s|export default defineConfig({|export default defineConfig({ cacheDir: '$copy/.vite',|" $copy/vite.config.ts
+# Seed 777 begins at the tower, in the copy only.
+grep -q 'seed === 777' $copy/src/client/core/solo-worker.ts || sed -i '' "s|    postMessage({ type: 'ready' });|    if (data.config.seed === 777) { const { startAt } = await import('../../lab/adapter.ts'); startAt(sim, 'The tower'); const { bowl } = await import('../../../content/missions/04-new-year/places.ts'); sim.s.players.forEach((p, i) => { p.position = bowl(-6 + i, 36, 0.3); }); }\\n    postMessage({ type: 'ready' });|" $copy/src/client/core/solo-worker.ts
 echo "$copy at $(cut -c1-8 $copy/.commit)"
