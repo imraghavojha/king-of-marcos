@@ -18,7 +18,7 @@ The people whom the author asked for are the first four: the copyist (4), two me
 
 | `npm run lab -- 12` | before | after |
 |---|---|---|
-| `--seeds 3 --budget 300`, broken rules | 2 (cannot finish: sitter 2; soldiers stacked: backtracker 2) | none, in the one run of the finished state |
+| `--seeds 3 --budget 300`, broken rules | 2 (cannot finish: sitter 2; soldiers stacked: backtracker 2) | none, in two runs |
 | habits that finish | all 3 of 3, sitter 2 of 3 | all 3 of 3 |
 | quiet, seeds 1 to 4 / 1 to 6 | 4 of 4 / 5 of 6 | 3 of 4 / 5 of 6 |
 | quiet, seeds 1 to 11 | 10 of 11, 6:48 on average | 10 of 11, 7:15 on average |
@@ -29,15 +29,16 @@ The people whom the author asked for are the first four: the copyist (4), two me
 - After the first four alone (630caf8) the same lab had 2 broken rules in one seed, sitter 2, and trespasser finished 2 of 3. That place is the trap under the steps, see below.
 - The quiet one who does not get through (seed 4 now, 6 and 13 before) always sits in the same trap, and it was there before: ducked beside the southern novice on 5, about (-406, 56). The novice sees his lamp at two metres and rings every few seconds, the Archivist stands beside him, and the bot freezes as long as he is near. A person would creep away.
 - What it costs to ignore all of it: 27 s on average for the careful bot, but in single seeds (5, 11) two minutes, because it goes round the men on 4. Taking one situation out changes the average by about 10 s (exam, chest), and that is less than chance does here.
-- The voice was changed after these runs: it no longer turns the head of a novice on 5. Tests and types ran again after that, the lab did not, except `curve`.
+- After these runs one line of the voice was changed: it no longer turns the head of a novice on 5. Tests, types, `curve`, the long lab and quiet with 6 seeds ran again after that, seeds 7 to 11 did not.
 - Longest stretches without a new face: 36 to 56 s on 5 from the stair to the window with the sleeper, and about 40 s on the north-east stair past 6. The 10 to 15 s that the author wants are reached on 2, 3 and 4, not there.
 ## Pictures, please
-**One film of 60 s in which nobody shoots.** Act `quiet`, night as in the mission, no player in the picture, all five from one start of the act. Seconds are those after it begins. Metres, camera then target.
+**One film of 60 s in which nobody shoots.** Act `quiet`, night as in the mission, the player far off in the Quad and not in the picture. Everything runs from the start of the act; the seconds are those after it (read off the simulation to 2 s). Metres, camera then target; each camera stands free and sees its target.
 1. 0:03 to 0:15 the chest, coming towards us: (-398.6, 14.5, 41.5), (-396.8, 13.5, 34)
-2. 0:15 to 0:27 the lamp out of the shelves, twice: (-400.2, 10.2, 18.8), (-404, 9.8, 16.2)
-3. 0:27 to 0:39 the woman at the slot, then through the wall the novice: (-398.6, 4.8, 36.5), (-394.4, 4.1, 32); from 0:32 (-397.4, 4.6, 26.5), (-394.3, 3.7, 29)
-4. 0:39 to 0:51 the exam, corrected and held to the candle: (-399.2, 14.6, 39.6), (-402.2, 13.9, 37)
-5. 0:62 to 0:74 chess, the question and the answer from across the Quad: (-388, 14.8, 68), (-383.5, 14.2, 65.6)
+2. 0:20 to 0:29 the woman comes out from behind her pillar and pushes a book through: (-398.6, 4.8, 36.5), (-394.4, 4.1, 32)
+3. 0:29 to 0:38 behind the wall the novice gives thanks and carries it off: (-397.4, 4.6, 26.5), (-394.3, 3.7, 29)
+4. 0:39 to 0:49 the exam, corrected and held to the candle: (-399.2, 14.6, 39.6), (-402.2, 13.9, 37)
+5. 0:49 to 0:59 the lamp comes out of the shelves, goes in, and he stands before the gap: (-400, 10.2, 15.8), (-404, 9.8, 13.9)
+6. 1:02 to 1:12 chess, the answer from across the Quad and the move: (-388, 14.8, 68), (-383.9, 14.2, 65.6)
 
 To look at: does the copyist sit or stand at his table, do four hands meet the chest (they are 0.95 m from its middle), is the blanket on the sleeper or beside him, do the strokes behind the student lie on the wall and not in it.
 ## Needs from others
