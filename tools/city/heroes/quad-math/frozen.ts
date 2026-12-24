@@ -51,7 +51,9 @@ export async function frozen(slug: string, least: number, spots: Record<string, 
   test(`${slug}: places, circuits, sets and survey are the same`, () => {
     assert.deepEqual(was.places.filter((p) => !now.places.includes(p)), []);
     assert.deepEqual(was.circuits.filter((c) => !now.circuits.includes(c)), []);
-    assert.deepEqual(now.hero, was.hero);
+    // New cuts may follow the old ones (the hole in Pickard Street); the old ones stay, first and unchanged.
+    const old = (was.hero.cuts ?? []) as unknown[];
+    assert.deepEqual({ ...now.hero, cuts: ((now.hero.cuts ?? []) as unknown[]).slice(0, old.length) }, { ...was.hero, cuts: old });
     const names = new Set(nodes.slice(0, least).map((n) => n.extras!.set ?? null));
     assert.deepEqual([...names], [null], 'an old panel went into a set');
   });

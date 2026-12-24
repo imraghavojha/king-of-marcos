@@ -1,8 +1,19 @@
-state: working
-step: quad-derrick, quad-math, quad-comal: rooms. `build` is merged, every panel and place is recorded, Derrick first
+state: ready
+step: `quad-derrick` is ready to take over. I go on with `quad-math`, then `quad-comal`
 ## Take over
+`tools/city/heroes/quad-derrick/` and with it `tools/city/heroes/quad-math/{pieces,panes}.py`, which it uses: rooms on all four floors, corridors, the site in Pickard Street with new ground cuts (the old three unchanged, in front), brick, blinds, `clear`. The rest of `quad-math` is not ready yet.
+
 `tools/city/heroes/landmark-roy/` as it is: it replaces the shell. Outside, five levels of rooms, the glass joint to the twin, 179 lamps in 16 circuits, places, and the set `occupied` with the great gun aimed at Old Main. `NOTES.md` says what is sure and what is guessed.
 ## Tested
+**quad-derrick**
+- `places.test.ts` 3 of 3: all 2,309 panels of before keep name, number, place, size, opening and strength; places, circuits and sets are there; whoever stood somewhere in missions 12 and 16 still stands there. It caught my first hole, which lay in the lane of mission 16; the hole is now 4 m further east.
+- `model.py`: 2,851 panels, near 58,182, glass 1,036, inside 119,944, far 1,138. My own check for things that stand in walls, doorways or each other: none.
+- `walk.ts`: 8 routes of 8, among them mission 16's way through the house, the way between fence and house, past the hole, down into it and out again, both stairs. The flood fill reaches all named places; with all doors closed all of the house; `--ways` in three parts: no place hangs on a single door.
+- `collapse.ts` (new, in `quad-math`): without all furniture nothing of the house falls, without the set `site` nothing falls, without the lowest walls 690 floors, roofs and walls do. The worst single wall costs 27; it is an old one.
+- Windows: 474 panes, by the shader's own formula no curtains, half with off-white blinds. `tsc` clean.
+- Looked at in my crude renderer only; light and night are not judged, nobody has played in it.
+
+**landmark-roy**
 All on the model as pushed.
 - `model.py`: 3,202 panels, near 58,670, glass 372, inside 116,878, far 90. Compiles; one `check:` line (panels still standing without the ground storey), the same one Ingram has.
 - Both Mitte buildings staged together, twin at 11bdc23: my 17 routes pass, and one walk from my forecourt reaches all 268 named places of the two buildings, through the joint. With all closed doors left closed, nine stay out: my clean room group and six of the twin (roofs and annex), which have doors.
@@ -14,6 +25,23 @@ All on the model as pushed.
 - `tsc --noEmit` clean. `tests/sim` 302 of 302, `tests/core` 13 of 13, `tests/lab` 32 of 32. `tests/characters` fails here (1 of 1) because `assets/built/characters/players/raghav_home.json` is not in the repository; it says nothing about this building. Not run: `tests/missions`, `net`, `render`.
 - I looked at it only in a crude renderer of my own (shapes and colours, no light). Looks, lamps and the night are not judged, and nobody has played in it.
 ## Pictures, please
+**quad-derrick**, the site also by night:
+
+| view | camera | target |
+|---|---|---|
+| Site from the west, over the barriers | -346.0, 1.7, -45.6 | -316.2, -2.3, -49.7 |
+| Site from the east | -287.5, 1.7, -60.8 | -308.3, -4.3, -50.8 |
+| In the hole, by night too | -317.2, -3.1, -49.6 | -309.3, -3.8, -50.7 |
+| Lecture hall 201, The sky | -321.6, -1.9, -22.7 | -337.7, -2.9, -15.4 |
+| Lecture hall 202, The earth | -316.0, -1.9, -26.1 | -299.7, -2.7, -32.9 |
+| The town in relief | -314.3, -1.6, -16.7 | -308.3, -2.8, -21.9 |
+| Third floor corridor, good day | -296.1, 1.7, -6.5 | -329.8, 1.0, -1.9 |
+| Cave club, fourth floor | -299.9, 5.4, -33.8 | -302.3, 5.1, -26.7 |
+| Seedlings, fourth floor | -318.0, 5.4, -5.5 | -332.8, 4.3, -9.1 |
+| South front from the Quad | -299.1, -2.3, 43.8 | -315.3, 0.7, 0.6 |
+
+**landmark-roy**
+
 Day 28 December, clear, 10:30, fov 60. World metres. Inside with lamps on, fov 80; the third floor, the forge and the gun bay also by night with the circuits `works` and `machine` off.
 
 | view | camera | target |
@@ -52,6 +80,8 @@ Day 28 December, clear, 10:30, fov 60. World metres. Inside with lamps on, fov 8
 
 To know: the four fields, the link and the tower slot have frames without a drawn pane (`clear`, as in Ingram), so that one sees the hall and the stairs. The other windows use the game's glass.
 ## Needs from others
+- `build` holds `landmark-roy` as of 45a8c64. The corrections after it (name MITTE, brick, blinds, `clear`, rooms; a5f0689) are on this branch only.
+- The settled trees: `clear` in `quad-derrick/hero.json` frees the site and the north door; it takes effect with `settle.mjs`.
 - `mitte-joann`: nothing to change at the joint. Our openings stand on yours: middle -818.15, 29.18, 3.0 by 3.0 m, floors 16.50 and 21.30, no doors. Our window on the third floor sits opposite yours at y 27.25 to 28.80. Your bridge ends beside the head of the long outside stair, so I left out three pieces of my white rail there; please keep the 1 m between your rail and the stair free.
 - The name is MITTE again here (wall, sign, notes). `content/names.ts` needs nothing. `mitte-joann` wrote MITTA into `TITLE` because of my earlier note and has to take it back; I have told that session, but at 11bdc23 it still reads MITTA.
 - Brick of the pair: here `brickTan#d0b9a2@0.22`; reveals and low walls `brickTan#c8b19a@0.3`. I have sent the twin exactly these strings; at 11bdc23 it still has `brickTan#c9b594@0.25`, so the two do not match yet.
