@@ -9,7 +9,7 @@ import { arena, config } from './arenas.ts';
 // The numbers themselves are a matter of taste and stand in gait.ts. This holds whatever they are: nobody is flung about, nobody
 // goes faster than his pace, and who lets go of the keys stands still.
 const dt = 1 / 30, size = (v: readonly number[]) => Math.hypot(v[0], v[2]);
-const having = <T>(run: () => T): T => { gait.on = true; try { return run(); } finally { gait.on = false; } };
+const having = <T>(run: () => T): T => run();
 /** One player on an empty field. Returns his speed after every tick. */
 function runs(ticks: number, input: (t: number) => { buttons?: number; moveX?: number; moveY?: number }) {
   const g = new Game(config(), { mission: arena() }), p = g.s.players[0], speeds: number[] = [];
@@ -23,21 +23,26 @@ function runs(ticks: number, input: (t: number) => { buttons?: number; moveX?: n
   return { speeds, p };
 }
 
-test('the new way of moving is off until everything fits it, and the address switches it on', () => {
-  assert.equal(gait.on, false);
-  const ask = (code: string) => execFileSync(process.execPath, ['--experimental-strip-types', '--no-warnings', '--input-type=module', '-e', `${code}; console.log((await import('./src/shared/gait.ts')).gait.on)`], { encoding: 'utf8' }).trim();
-  assert.equal(ask(`globalThis.location = { search: '?mission=yard&gait=2' }`), 'true');
+test('everybody walks the new way, on the server too, and only alone the address brings back the old one', () => {
+  assert.equal(gait.on, true);
+  const ask = (code: string) => execFileSync(process.execPath, ['--experimental-strip-types', '--no-warnings', '--input-type=module', '-e', `${code}; const { PROTOCOL } = await import('./src/shared/codec.ts'); console.log((await import('./src/shared/gait.ts')).gait.on, PROTOCOL)`], { encoding: 'utf8' }).trim().split(' ');
+  const [on, server] = ask('0');
+  assert.equal(on, 'true');
+  assert.equal(ask(`globalThis.location = { search: '?mission=yard&gait=1' }`)[0], 'false');
   // The worker of solo play has the query as its name. If the two disagree, everybody is pulled back at every step.
-  assert.equal(ask(`globalThis.name = '?gait=2'`), 'true');
-  assert.equal(ask(`globalThis.location = { search: '?gait=20' }`), 'false');
+  assert.equal(ask(`globalThis.name = '?gait=1'`)[0], 'false');
+  assert.equal(ask(`globalThis.location = { search: '?gait=10' }`)[0], 'true');
+  // In a room the address changes nothing, and page and server know each other as the same version.
+  for (const search of ['?host=01-quiet-hours&gait=1', '?gait=1&join=ABCDE', '?join=ABCDE']) assert.deepEqual(ask(`globalThis.location = { search: '${search}' }`), ['true', server]);
 });
 test('from any speed to any other he gets there, and on the way legs push no harder than they can', () => {
-  const hardest = Math.max(PUSH.start, PUSH.brake, PUSH.bend), wants = [[0, 0], [PACE.walk, 0], [0, PACE.sprint], [-PACE.sprint, 0], [PACE.jog * 0.6, -PACE.jog * 0.8]];
+  const wants = [[0, 0], [PACE.walk, 0], [0, PACE.sprint], [-PACE.sprint, 0], [PACE.jog * 0.6, -PACE.jog * 0.8]];
   for (const from of wants) for (const to of wants) for (const grip of [1, 0.4]) {
     const v: [number, number, number] = [from[0], -3, from[1]], top = Math.max(Math.hypot(...from), Math.hypot(...to));
     let ticks = 0;
     for (; ticks < 300 && (v[0] !== to[0] || v[2] !== to[1]); ticks++) {
-      const [x, , z] = v;
+      // He brakes harder the faster he is.
+      const [x, , z] = v, hardest = Math.max(PUSH.start, PUSH.bend, PUSH.brake + PUSH.harder * size(v));
       drive(v, to[0], to[1], grip, dt);
       assert.ok(Math.hypot(v[0] - x, v[2] - z) <= hardest * grip * dt + 0.02, `a jerk from ${from} to ${to}`);
       assert.ok(Math.hypot(v[0] - to[0], v[2] - to[1]) <= Math.hypot(x - to[0], z - to[1]) + 1e-9, 'never away from it');

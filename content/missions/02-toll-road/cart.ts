@@ -40,7 +40,7 @@ function walt(c: C, to: Vec3, pace: number) {
   if (flat(h.position, to) < 1.3) { delete g.s.errands.walt; return true; }
   const e = g.s.errands.walt;
   if (!e) { if (c.tick % 20 === 0) c.act({ person: 'walt', to, pace: 'run' }); return false; }
-  e.done -= (4.3 - pace) / 30;
+  e.pace = pace;
   return false;
 }
 function pulls(c: C) {

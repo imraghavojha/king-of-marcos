@@ -6,6 +6,8 @@ import { onWay, type Walk } from './legs.ts';
 /** Somebody on his way to a place, whatever lies in between. */
 export interface Errand extends Walk {
   run: boolean;
+  /** Metres per second as they stand in the code, if a mission wants another pace than running or walking. 0: he waits where he is. */
+  pace?: number;
 }
 /** Works out the way once. Another order replaces it. */
 export function sendPerson(g: Game, id: string, to: Vec3, run: boolean) {
@@ -34,7 +36,7 @@ export function errandTick(g: Game) {
       n = people.findIndex((h) => h.id === id),
       h = people[n];
     // A new order from the mission or a player ends the errand.
-    const at = h?.mode === 'wait' ? onWay(e, e.run ? 4.3 : 1.4) : null;
+    const at = h?.mode === 'wait' ? onWay(e, e.pace ?? (e.run ? 4.3 : 1.4)) : null;
     if (!h || at === null || !along(e.way, at)) {
       delete errands[id];
       continue;

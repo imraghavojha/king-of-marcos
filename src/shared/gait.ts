@@ -36,11 +36,11 @@ const THROWN = 3;
 const CLIMB = 0.68, DESCEND = 0.8;
 
 /**
- * The new way of moving is behind `?gait=2` until soldiers and missions fit it. The simulation of solo play runs in a worker that has the
- * page's query as its name. Before it goes online this becomes a constant: both sides have to agree.
+ * Everybody moves this way, on the server and on every machine. Alone, `?gait=1` brings back the old one for a comparison; the simulation of
+ * solo play runs in a worker that has the page's query as its name. In a room both sides have to agree to the last digit, so there it does nothing.
  */
-const asked = globalThis as { location?: { search?: string }; name?: string };
-export const gait = { on: /[?&]gait=2\b/.test(`${asked.location?.search ?? ''}${typeof asked.name === 'string' ? asked.name : ''}`) };
+const asked = globalThis as { location?: { search?: string }; name?: string }, query = `${asked.location?.search ?? ''}${typeof asked.name === 'string' ? asked.name : ''}`;
+export const gait = { on: !/[?&]gait=1\b/.test(query) || /[?&](host|join)=/.test(query) };
 
 /** What of his pace is left when he goes this way without turning his body: 1 forwards, 0 sideways, -1 backwards. */
 export const facing = (along: number) => SIDEWAYS + ((along > 0 ? 1 : BACKWARDS) - SIDEWAYS) * along * along;
@@ -77,3 +77,5 @@ export function wished(wish: number | undefined, out: { x: number; z: number }) 
 
 /** One step of somebody who has been struck: three quarters of the speed is left, and his own will comes back slowly. */
 export function stagger(v: [number, number, number], wantX: number, wantZ: number) { v[0] = v[0] * 0.73 + wantX * 0.05; v[2] = v[2] * 0.73 + wantZ * 0.05; }
+/** All numbers that decide where a step ends. Part of what a page and a server compare before they play together, see PROTOCOL. */
+export const FEEL = JSON.stringify([PACE, SIDEWAYS, BACKWARDS, PUSH, THROWN, CLIMB, DESCEND, gait.on]);

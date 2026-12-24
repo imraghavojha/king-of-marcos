@@ -265,7 +265,9 @@ function escape(c: C) {
       }
     }
     const friend = !!c.near(h.position, 9), fear = 'fear/' + i;
-    if (g.s.errands[id] && (m[fear] ?? 0) < (friend ? 60 : 240) && threatened(c, h.position)) { m[fear] = (m[fear] ?? 0) + 1; g.s.errands[id].done -= 4.3 / 30; }
+    const e = g.s.errands[id];
+    if (e) delete e.pace;
+    if (e && (m[fear] ?? 0) < (friend ? 60 : 240) && threatened(c, h.position)) { m[fear] = (m[fear] ?? 0) + 1; e.pace = 0; }
     else if (m[fear] && c.tick % 6 === 0) m[fear]--;
   }
 }
