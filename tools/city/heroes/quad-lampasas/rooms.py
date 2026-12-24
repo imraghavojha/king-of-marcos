@@ -21,7 +21,7 @@ LOOKS = Looks(PLASTER, SAGE, OILED, OILED, "planks#7a5232@0.15", OILED, 1.05)
 BARE = Looks("plaster#d3cab4@0.2", None, None, OILED, "planks#7a5232@0.15", OILED)
 
 
-CUT = allowed(Path(__file__).resolve().parent); UP = CUT.get("A.f3.8")  # the stair to the upper floor is ready and waits for this one piece
+CUT = allowed(Path(__file__).resolve().parent); UP = CUT.get("A.f3.8")  # the stair to the upper floor, allowed on 24 December 2026
 
 
 def rooms(h):
@@ -104,7 +104,7 @@ def hall(b):
     canoe(b, z)
     back = lambda x: b.wall(x, -8.3, z, N)
     for i, (x, t) in enumerate(((4.55, 0), (0.82, 3), (-2.91, 1))):
-        q = back(x).at(0, 0.10, 1.62, 0.0); bicycle(q, 0, 0, 0, 0.0, t); [q.bar((k * 0.52, -0.1, 0.64), (k * 0.52, 0.02, 0.66), 0.03, 0.02, IRON) for k in (-1, 1)]; tag(q, -0.1, 0.42, ("NO BELL", "SQUEAKS", "NO BRAKES")[i], 0.04, 0.16, 0.08)
+        q = back(x).at(0, 0.35, 1.62, 0.0); bicycle(q, 0, 0, 0, 0.0, t); [q.bar((k * 0.52, -0.35, 0.64), (k * 0.52, 0.02, 0.66), 0.03, 0.02, IRON) for k in (-1, 1)]; tag(q, -0.1, 0.42, ("NO BELL", "SQUEAKS", "NO BRAKES")[i], 0.04, 0.16, 0.08)
         q = back(x); q.box(-0.8, 0, 0.0, 0.8, 0.42, 0.42, ("canvas#6a5a44@0.4", "canvas#4c5a56@0.4", "canvas#6a3f38@0.4")[i]); q.box(-0.8, 0.40, 0.0, 0.8, 0.425, 0.42, OAK, "h- v-"); [q.write(t, 0, 0.16, 0.10, IVORY, 0.43, fit=1.4) for t in (("LEFT SHOES", "RIGHT SHOES", "WE DO NOT KNOW")[i],)]
     q = back(8.28)  # clocks and watches that were found still going; each keeps the time of its owner
     q.box(-1.0, 0, 1.0, 1.0, 0.02, 2.7, "planks#33402f@0.15", "v-"); q.write("SOMEBODY IS LATE", 0, 2.56, 0.07, IVORY, 0.024); r = dice(77)
@@ -176,7 +176,7 @@ def corridor(b):
     """Every coat has a number. Sixty-three winters of them would not fit, so only the ones somebody still asks about."""
     z = P; s = lambda x: b.wall(x, -5.0, z, N); n = lambda x: b.wall(x, -8.3, z, S)
     m = b.on(4, -6.6, z); q = Pen(m, 4.5, -6.65, z); q.flat(-11.5, -0.62, 11.5, 0.62, 0.006, "carpet#5a4a3a@0.4"); [q.flat(-11.5, k * 0.56 - 0.03, 11.5, k * 0.56 + 0.03, 0.008, "carpet#a3483a@0.4") for k in (-1, 1)]
-    for i, x in enumerate((15.2, 9.0, 2.6, -3.0)): sconce(s(x) if i % 2 else n(x), b, 0, 2.0, "lampasas0", 240, 5.5)
+    for i, x in enumerate((15.2, 9.0, 1.3, -3.0)): sconce(s(x) if i % 2 else n(x), b, 0, 2.0, "lampasas0", 240, 5.5)
     for k, x0 in enumerate((8.6, 1.6)):  # two rails of coats, numbered
         w = s(x0 + 0.2 if k == 0 else x0 + 1.3); w.box(-1.15, 0, 1.78, 1.15, 0.03, 1.92, OILED, "v-")
         for i in range(6): u = -0.95 + i * 0.38; w.coat(u, 1.80, i * 2 + k, 0.82 + 0.12 * (i % 3), 0.36); tag(w, u + 0.05, 1.45, str(118 + 37 * i + 5 * k), 0.13, 0.09, 0.05)
