@@ -151,6 +151,13 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | sign/through | It comes through, with rain and violet light. |
 | sign/down | The rest of it. |
 | hall/quiet | Rain through the hole. He has his men count off, and one does not answer. A shot ends it. |
+| hall/creaks | The rest of the roof. Everybody who can run runs out. Dust falls for as long as somebody is in there. |
+| keys/have | Her keys are off the hook. |
+| party/at | Lanterns outside the front door. They come in. |
+| party/three | Somebody has said "Three". |
+| his/word | The Quartermaster says what he makes of it. |
+| party/seen | They have been found. |
+| party/gone | The lanterns have gone out again. |
 | booths/tip | Tables go over. |
 | guards/stay | Those who had not put their spoon down keep their seats. |
 | host/out | He comes from behind his flour: somebody's gun is empty, or somebody is in his kitchen. |
@@ -231,6 +238,7 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | give/wall | Where it is wanted: the one by the wall. |
 | give/his | Where it is wanted: the Quartermaster. |
 | plug | The plug of the sign, behind the car. |
+| keys | Her keys on the hook by the counter, 1.4 s. |
 | push | The back of her van. It moves with it. |
 | spill | The same pot, with a bullet. |
 | cooler/knack | Up, and then turn. The bolt gives 5 s sooner, for whoever has listened to the speaker. |
@@ -289,7 +297,7 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | life/shirts/hang | He hangs it up. |
 | life/shirts/warm | He warms his hands at the brushes. |
 | life/shirts/held | Somebody holds the other end. |
-| now/<name> | over, tipped, beaten, cases, rack, cook, wrap, runs, lit, dark, drive, boy, taken: true already. |
+| now/<name> | over, tipped, beaten, cases, rack, cook, wrap, runs, lit, dark, drive, boy, taken, keys: true already. |
 | now/bowl/<id>/<n> | Where a bowl is: 0 not filled, 1 on the counter, 2 carried, 3 served. |
 
 ## 04 · Gladiator

@@ -53,9 +53,9 @@ export function keys(c: C) {
     counted.forEach((at, k) => c.act({ spawn: { unit: k === 1 ? 'spearman' : 'levy', at, group: 'counted', pose: 'sit', fixed: true, yaw: Math.atan2(at[0] - FRONT[0], at[2] - FRONT[2]), contingent: 'redBoar' } }));
   }
   if (t > 2.4 && mark(c, 'said/keys')) c.act(lines.keys);
-  // He is still on his feet, so nobody in here is anybody but themselves.
+  // He is still on his feet. The others run all the same, but there is nobody to pretend to.
   const known = !beaten(c) && !!c.boss('quartermaster');
-  if (!known) front(c);
+  front(c);
   if (c.used('keys') && mark(c, 'keys/have')) { c.act(cue('keys/have')); c.act({ setProp: 'keys', active: false }); }
   if (t > WITHOUT && !have(c) && mark(c, 'keys/have')) { c.act({ setProp: 'keys', active: false }); c.act(lines.without); }
   if (known) { if (have(c)) mark(c, 'keys/seen'); return; }

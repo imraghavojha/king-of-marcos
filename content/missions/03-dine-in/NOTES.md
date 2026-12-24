@@ -4,12 +4,13 @@ A negotiation. The man you talk to asks, and what you do with your head, your ey
 
 | File | What is in it |
 |---|---|
-| `index.ts` | the eight acts, the steps of the supper, who stands where |
+| `index.ts` | the nine acts, the steps of the supper, who stands where |
 | `table.ts` | the supper: gestures, spoons, questions, contradictions, the ways it can end |
 | `sign.ts` | the violet sign, the two benches, what it does to the house |
 | `kitchen.ts` | before supper: four bowls, a tray that slides, who sits where |
 | `boy.ts` | the boy under her van, and the van that has to be pushed |
 | `boss.ts` | the Quartermaster afterwards |
+| `keys.ts` | her keys in the dark hall, and who is three |
 | `lane.ts` | the camp searches the wrong house |
 | `ride.ts` | the delivery car, the light, the car wash, the two riders who come back |
 | `hall.ts` | the camp, who is brought back, what follows the last word, the cook and her van, the net |
@@ -24,11 +25,12 @@ A negotiation. The man you talk to asks, and what you do with your head, your ey
 | `among` | in under their eyes | 1:15 to 1:35 |
 | `kitchen` | pretending: they take you for the help | 1:25 to 1:55 |
 | `supper` | talking, then the roof | 1:10 to 1:35 |
-| `house` | quiet, the Quartermaster, the cook | 0:30 to 1:35 |
-| `lane` | past them while they search the wrong house, then the van that will not start | 1:15 to 1:25 |
+| `house` | quiet, the Quartermaster, the cook | about 0:25 |
+| `keys` | back into the dark hall, and pretending once more | 0:25 to 0:35 |
+| `lane` | past them while they search the wrong house, then the van that will not start | 1:20 to 2:20 |
 | `ride` | driving: the light draws them off her | 0:55 to 1:05 |
-| `wash` | nobody sees anybody, and then out of the car | 0:35 |
-| `home` | hiding, hoping, the net | 0:40 to 1:25 |
+| `wash` | nobody sees anybody, and then out of the car | 0:17, in the seat 0:36 |
+| `home` | hiding, hoping, the net | 0:30 to 0:50, hidden longer |
 
 **One thought holds the second half together: they follow the light.** The Quartermaster's king wants the violet sign. When it lies in the soup, the only violet thing left is the box on the roof of the delivery car. So she can get away if somebody drives that box in the other direction.
 
@@ -39,6 +41,17 @@ A negotiation. The man you talk to asks, and what you do with your head, your ey
 **Room round the big moment.** Before it: the table, nearly a minute without a shot. After it, 16 s of silence: he has his men count off. One, two, four. Then he comes. Whoever fires into the silence has him at once. The camp is kept out for 14 s after that.
 
 **She does not walk past him.** The cooler can be opened at any time, but while he is on his feet near it she stays in the door. He is beaten, or drawn to the other end of the house, or she has had enough after 38 s.
+
+**Three.** He has hung up her keys by the counter. So somebody has to go back into the hall they have eaten in: dark, the sign in the soup, the roof creaks and everybody who can run has run out. Three men sit along the wall, with a gap between two of them, and he sits beside them and counts his sacks. When the keys are off the hook a party with lanterns comes in and has them count off. After the roof nobody was three. Whoever sits down in the gap, or keeps still there, is. Then he has his say, and that was decided at the table:
+
+| At the table | He says | What follows |
+|---|---|---|
+| ate, or carried his bowl | "That's three. He's had his soup." | the party goes, and the men at her van are called away |
+| lied to him twice, or drew | "No. Three never lied to me." | they are found |
+| took his book | "Somebody's taken my book. I couldn't say." | the party goes |
+| anything else | "Don't talk to me, I'm counting." | the party goes |
+
+Whoever stands about is told once to sit down, then he has two and a half seconds. Out through the kitchen before they are in: nobody has counted anybody, and after 14 s somebody finds the open door. Hidden in the kitchen: they look, and find pots. A shot: they fight, and the lane is loud from the start. After 100 s she starts the van with a fork. If he is still on his feet, there is nobody to pretend to: then it is only the keys.
 
 **The wrong house.** Everybody outside runs to the front of a dark hall while they walk out of the back. That ends with a shot, with being looked at for a second, with the men he posted at the van (if he was told about it), or when the van coughs. After 80 s in any case.
 
@@ -175,6 +188,7 @@ From the camp or the fight: 135 to 142 m from the table two riders are in front 
 - Washroom walls. Whoever stood behind them did not see the sign. They fall with the roof.
 - Three of the eight sat by the washroom walls. One could hardly be seen from the bench, and the walls killed two.
 - Everybody whose pose was broken by noise got up and fought, the ones who had decided to eat as well. `settle` in boss.ts keeps them seated.
+- Having forty men run out of a house, each to his own place. They share four ways through the walls and stand in each other's door. Now they go straight to the nearer door, and whoever is not out after a few seconds is taken away in the dark.
 - A marker that goes on ahead at 11 m and comes back at 11 m. Somebody walked to and fro beside the car for 85 s. It comes back at 22 m now.
 - A second car nearby with a flat battery. People sat down in it and waited. Nobody can stay in it now.
 - The creaking of the sign and of the belt counted as noise and gave people away who had done nothing. In the wash and in the lane only shots, blasts and blows count.
