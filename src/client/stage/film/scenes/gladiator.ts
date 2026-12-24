@@ -43,7 +43,7 @@ function captors(root: T.Group, _ctx: ClientContext): SetPiece {
  * and boots that are in no hurry. They turn, and then the ground moves. It goes black in the middle of the drag.
  */
 export const caught: Scene = {
-  place: around(), control: Infinity, home: [Infinity, Infinity], facing: [0, 0], leave: 0.35, black: 7.7,
+  place: around(), unseen: true, control: Infinity, home: [Infinity, Infinity], facing: [0, 0], leave: 0.35, black: 7.7,
   shots: [{
     at: 0, eye: DRAG,
     look: [[0, [-0.6, 0.4, -5]], [3.4, [0.1, 0.42, -5]], [4.9, [0.1, 0.36, -5]], [8.6, [0, 0.4, -9]]], lens: [[0, 44], [4.6, 39], [8.6, 43]], roll: [[0, 70], [4.6, 80], [5.6, 72], [6.6, 86], [8.6, 74]],

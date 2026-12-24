@@ -1,4 +1,4 @@
-import type { CourseDef } from '../../../src/shared/course.ts';
+import { toWorld, type CourseDef } from '../../../src/shared/course.ts';
 import { newMotion } from '../../../src/shared/movement.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import type { MissionContext } from '../../../src/sim/mission.ts';
@@ -50,8 +50,8 @@ export const course: CourseDef = {
       id: 'tower', at: bowl(TOWER.x, TOWER.z, 0.16), yaw,
       blocks: [
         { at: [0, 13.86, 0], half: [2.3, 0.12, 2.3], surface: 'wood', look: 'none' },
-        // A chest-high parapet on three sides. The one towards the stand is the floor by the time it lands.
-        { at: [-2.24, 14.55, 0], half: [0.09, 0.62, 2.3], surface: 'wood', look: 'none' },
+        // A chest-high parapet, and towards the stand only a rail, so that the rows can be seen through it.
+        ...[14.36, 14.8, 15.14].map((y) => ({ at: [-2.24, y, 0] as Vec3, half: [0.07, 0.06, 2.3] as Vec3, surface: 'wood' as const, look: 'none' as const })),
         ...[-1, 1].map((s) => ({ at: [0, 14.55, s * 2.24] as Vec3, half: [2.3, 0.62, 0.09] as Vec3, surface: 'wood' as const, look: 'none' as const })),
         ...[-1, 1].flatMap((s) => [-1, 1].map((t) => ({ at: [s * 1.95, 6.9, t * 1.95] as Vec3, half: [0.14, 6.9, 0.14] as Vec3, surface: 'wood' as const, look: 'none' as const }))),
       ],
@@ -100,7 +100,7 @@ export const course: CourseDef = {
   ],
   lines: [
     { id: 'ladder', kind: 'climb', out: out(1, 0), speed: 2.5, points: [LADDER, bowl(TOWER.x + 2.5, TOWER.z, 0.2), bowl(TOWER.x + 2.5, TOWER.z, TOWER.top + 0.16), bowl(TOWER.x + 1.3, TOWER.z, TOWER.top + 0.16)], shut: true },
-    { id: 'flood', kind: 'sweep', points: FLOOD, speed: 7.6, width: 2.2 },
+    { id: 'flood', kind: 'sweep', points: FLOOD, speed: 7.6, width: 1.3 },
   ],
 };
 /** The lamps of the mast while it stands. */
@@ -165,7 +165,7 @@ export function moment(ctx: MissionContext, midnight: () => void, done: () => vo
       ctx.act({ gaze: { at: BANK, step: 'midnight', half: [5, 4, 5], pull: 0.95, wider: 8 } });
     }
     const away = s.players.filter((p) => p.health > 0 && !faces(p, BANK));
-    if (since(ctx, 'tm/look') < (away.length ? 4 : 0.8)) return;
+    if (since(ctx, 'tm/look') < (away.length ? 4 : 1.6)) return;
     for (const p of away) {
       p.yaw = Math.atan2(p.position[0] - BANK[0], p.position[2] - BANK[2]);
       s.kit[s.players.indexOf(p)].frame.yaw = p.yaw;
@@ -179,30 +179,39 @@ export function moment(ctx: MissionContext, midnight: () => void, done: () => vo
   const t = since(ctx, 'tm/up');
   const at = (key: string, seconds: number) => t >= seconds && mark(ctx, 'tm/' + key);
   // It hurts, and it does not kill: nobody may lie on the ground during the one thing everybody has to see.
-  if (c['tm/ashore'] === undefined)
+  // Whoever steps off the edge is caught by the collar and is back on it, wherever the deck is by now.
+  if (t < BEAT.over - 0.2)
+    s.players.forEach((p, i) => {
+      const { course: run } = host(ctx).world;
+      const pose = run!.poseAt(run!.piece('tower'), s.time),
+        x = p.position[0] - pose.p[0],
+        y = p.position[1] - pose.p[1],
+        z = p.position[2] - pose.p[2];
+      if (p.stunt || pose.r[3] * x + pose.r[4] * y + pose.r[5] * z > TOWER.top - 1.6) return;
+      haul(p, i);
+      p.position = toWorld(pose, [0.6 - (i % 2) * 1.2, TOWER.top + 0.2, i > 1 ? 1.1 : -1.1]);
+      cue('moment/hauled');
+    });
+  if (c['tm/done'] === undefined)
     s.players.forEach((p) => {
       if (p.health >= 35 && p.stance !== 'downed' && p.stance !== 'dead') return;
       if (p.stance === 'downed' || p.stance === 'dead') {
         p.stance = 'crouch';
         p.motion = newMotion();
+        p.health = 70;
       }
       p.health = Math.max(35, p.health);
-    });
-  // Nobody falls out of it before it falls.
-  if (t < BEAT.struck)
-    s.players.forEach((p, i) => {
-      if (local(p.position)[1] < 11 || p.health <= 0) haul(p, i);
     });
   if (at('mast', BEAT.mast)) {
     ctx.act({ piece: 'mast', do: 'start' });
     cue('mast/falls');
     // To the left of where it comes down: whoever looks straight at a thing covers it with their own back.
-    ctx.act({ gaze: { at: bowl(-66, 67, 17), step: 'the mast falls', half: [7, 4, 13], pull: 0.95, wider: 12, back: 0.8 } });
+    ctx.act({ gaze: { at: bowl(-67, 64, 21), step: 'the mast falls', half: [5, 7.4, 9], pull: 0.95, wider: 12, back: 0.8 } });
   }
   if (at('slam', BEAT.slam + 0.4)) {
     ctx.act({ piece: 'tower', do: 'start' });
     cue('mast/lands');
-    ctx.act({ gaze: { at: bowl(-55, 58, 9.6), step: 'it rolls down the rows', half: [4, 2.6, 9], pull: 0.95, wider: 12, back: 0.8 } });
+    ctx.act({ gaze: { at: bowl(-55, 58, 11.5), step: 'it rolls down the rows', half: [4, 4.4, 9], pull: 0.95, wider: 4, back: 0.8 } });
     ctx.act({ blast: bowl(-58, 51, 9.6), radius: 5, kind: 'boulder', damage: 120 });
   }
   if (at('struck', BEAT.struck + 0.4 + 0.4)) {
@@ -238,11 +247,11 @@ export function moment(ctx: MissionContext, midnight: () => void, done: () => vo
       p.position = bowl(56.6 + (i % 2) * 1.1, 45.3 + i * 0.5, 0.3);
     });
     // The look back: the whole of it, small, at the end of the tunnel, which is why the run ends in the line of it.
-    ctx.act({ gaze: { at: bowl(10, 46.2, 3.2), step: 'the look back', half: [8, 2.4, 2.4], pull: 0.95, back: -0.3 } });
+    ctx.act({ gaze: { at: bowl(12, 46, 3), step: 'the look back', half: [6, 2.5, 2.4], pull: 1, wider: -30, back: -0.3 } });
     cue('moment/lookback');
     ctx.act({ checkpoint: true });
   }
-  if (since(ctx, 'tm/ashore') > 6 && mark(ctx, 'tm/done')) {
+  if (since(ctx, 'tm/ashore') > 9 && mark(ctx, 'tm/done')) {
     ctx.act({ gaze: null });
     ctx.act({ weaponsLowered: false });
     done();

@@ -710,20 +710,19 @@ Acts: candles, quiet, dark, door, names.
 | queue/deck | They join the line along the kerb. |
 | queue/down | Everybody in the line drops. A second later the arrows land around it. |
 | tower/creak | The siege tower turns onto Student Center Drive. |
-| tower/bridge | Its bridge falls on the top deck. |
-| hook | The bus's tow hook lies on the road in front of it. |
-| hook/taken | Somebody picks it up. |
-| leg | The tower's front leg, once the hook is in hand. |
-| hook/on | The hook hangs in the timber. |
 | hook/taut | The cable lifts off the road. |
-| pin | The iron pin that holds the bridge, in plain view from the top deck. |
-| pin/out | It flies out. |
-| tower/falls | The tower leans away from the garage and does not stop. |
-| tower/lands | Timber and dust across the loop. |
 | bus/go | Lamps off, engine, everybody inside. |
 | bus/doors | The doors fold shut. |
 | bus/loop | The bus stands at Tower Hall. |
-| film/topple | From behind the queue: the tower leans, and goes down along the drive. |
+| tower/here | It stands in front of the garage, its bridge in the air. |
+| tower/comes | The queue turns round and looks up. |
+| tower/bridge | It rolls the last five metres and drives the bridge through the parapet. |
+| bridge/men | Eight men come over the bridge, two by two. |
+| eye | The iron eye on the tower's rear beam, and the cable that hangs up to it from the bus. |
+| hook/on | The cable is in. |
+| bridge/tips | The whole tower leans, and everything on it slides. |
+| tower/falls | It goes over along the drive. |
+| tower/lands | Timber and dust on the road. |
 
 ## 14 · Office Hours
 

@@ -201,6 +201,7 @@ Ladders: `{ id: 'rail', foot: [3501.14, -32.12, -281.94], height: 4.2 }`, `{ id:
 | Neighbour's balcony, middle | `[3509.61, -25.36, -291.13]` | she stands here; free floor 0.7 m around, 12 m from the home balcony |
 | Arrow door: middle of the steel leaf, 1.4 m up | `[3504.39, -30.46, -280.98]` | shut, faces the car park; the wall behind it stays |
 | Laundry: before the running dryer | `[3512.88, -31.86, -283.48]` | kneeling place, 1.5 m clear, facing the dryer |
+| Hedge: where the horse eats | `[3502.44, -32.19, -317.25]` | the eaten end; 4 m are free on this side, towards building 1's far corner. The horse stands 1.6 m further and faces the hedge |
 
 ### Neighbour
 

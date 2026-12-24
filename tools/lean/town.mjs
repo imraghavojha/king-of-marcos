@@ -90,7 +90,7 @@ for (const [name] of cityTiles) {
 
 // ---- parked cars, standing on the ground, one level each
 const ground = loadHeight(file(GROUND_PATH)); cutGround(ground, index.cuts ?? []);
-const cars = JSON.parse(readFileSync(`${built}/vehicles/parked.json`)), lib = JSON.parse(readFileSync(`${built}/vehicles/models.json`)), PAINTS = [[25, 0xdcdcd8], [6, 0xd9d5c8], [18, 0x141517], [15, 0x55585b], [14, 0x9fa3a5], [4, 0x23344f], [3, 0x3d5f86], [4, 0x7a1a1c], [3, 0x5a1416], [2, 0x2f4a36]];
+const cars = JSON.parse(readFileSync(`${built}/vehicles/parked.json`)), lib = JSON.parse(readFileSync(`${built}/vehicles/models.json`)), PAINTS = [[25, 0xdcdcd8, 0], [6, 0xd9d5c8, 0.2], [18, 0x141517, 0.4], [15, 0x55585b, 0.9], [14, 0x9fa3a5, 1], [4, 0x23344f, 0.8], [3, 0x3d5f86, 0.8], [4, 0x7a1a1c, 0.6], [3, 0x9c2420, 0], [3, 0x8a7c62, 0.8], [2, 0x2d4034, 0.7], [1, 0x5b2a36, 0.7], [1, 0x7e4a20, 0.7], [1, 0xb8a135, 0]];
 const linear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4), rgb = (h) => [16, 8, 0].map((s) => linear(((h >> s) & 255) / 255));
 const MATS = { chrome: [0.5, 1], trim: [0.02, 0.2], rubber: [0.015, 0], tyre: [0.018, 0], alloy: [0.35, 0.6], steel: [0.3, 0.4], cloth: [0.05, 0], plastic: [0.03, 0.05], carpet: [0.03, 0], headliner: [0.3, 0], under: [0.02, 0], reflector: [0.4, 1], iron: [0.08, 0.1], alu: [0.4, 0.5], glass: [0.015, 1], lensClear: [0.35, 1], bulbHead: [0.5, 1], frit: [0.01, 0.6], gauge: [0.02, 0] };
 const RED = [0.25, 0.01, 0.01], AMBER = [0.4, 0.13, 0.01], models = new Map();
@@ -113,7 +113,7 @@ for (const [kind, x, z, yaw, seed, mood] of cars.cars) {
           map.set(i, to = carN++); const k = i * 20, b = new Uint8Array(20), o = new DataView(b.buffer), mat = lib.mats[v[k + 12]] ?? 'trim', paint = /^paint/.test(mat), Y = d.getInt16(k + 2, true) / 32767 * lib.scale;
           for (let q = 0; q < 3; q++) { o.setInt16(q * 2, Math.max(-32768, Math.min(32767, Math.round(d.getInt16(k + q * 2, true) / 32767 * lib.scale * 4096))), true); o.setInt8(8 + q, d.getInt8(k + 8 + q)); }
           const c = /Red|Tail/.test(mat) ? RED : /Amber|Turn/.test(mat) ? AMBER : Array(3).fill((MATS[mat] ?? [0.05, 0])[0]);
-          b[6] = clampByte(Math.min(1, 0.35 + Y * 0.65) * 255); b[7] = paint ? 254 : 255; b[11] = clampByte((paint ? 0.55 : (MATS[mat] ?? [0, 0.1])[1]) * 255);
+          b[6] = clampByte(Math.min(1, 0.35 + Y * 0.65) * 255); b[7] = paint ? 254 : 255; b[11] = clampByte((paint ? 0.3 : (MATS[mat] ?? [0, 0.1])[1]) * 255);
           for (let q = 0; q < 3; q++) b[16 + q] = clampByte(Math.sqrt(c[q]) * 255); carV.push(b);
         }
         carI.push(to); carM++;

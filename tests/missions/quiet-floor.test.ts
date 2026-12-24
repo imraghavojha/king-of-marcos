@@ -120,3 +120,8 @@ test('under the grand steps is not outside', () => {
   run(g, 1, [-351, -3, 38]);
   assert.equal(g.s.objective?.id, 'names');
 });
+test('whoever leaves the way up is shown the doors again', () => {
+  const g = start('quiet'), at = (p: Vec3) => { run(g, 0.2, p); return g.s.objective!.target!; };
+  assert.ok(at([-396, 13, 20])[1] > 12);
+  assert.deepEqual(at([-351, -3.7, 60]).map(Math.round), areas.north.center.map(Math.round));
+});

@@ -4,6 +4,7 @@ import { WEAPONS } from '../shared/constants.ts';
 import { anim as A, unit as U, dist, counter } from './state.ts';
 import { exit } from './vehicles.ts';
 import { holds, hookOn } from './hook.ts';
+import { netsLeft, took } from './control.ts';
 import { hurt, ignite, launch, rangedHit } from './combat.ts';
 
 export const teams = ['', 'pilgrims', 'redBoar', 'orsola', 'guild', 'lantern', 'household'] as const;
@@ -317,9 +318,12 @@ export function specialStrike(g: Game, i: number, p: PlayerState, o: Vec3): bool
       }
       p.velocity[0] = (-dx / d) * 6;
       p.velocity[2] = (-dz / d) * 6;
+      took(g, p);
       break;
     }
     case U.netter:
+      if (!netsLeft(g)) return false;
+      counter(s, 'net/thrown');
       if (
         !clear ||
         miss > 2.3 ||
