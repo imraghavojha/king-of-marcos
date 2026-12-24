@@ -142,6 +142,8 @@ export function captain(c: C) {
   if (now === SEATED) return enter(c, STEPS);
   const near = prey(c, i, 7.5);
   if (now === STEPS || now === WALKS_IN) {
+    // It is coming down in there. He stops where he is, and looks up like everybody else.
+    if (counters['mo/way'] === 2 && counters['mo/done'] === undefined) { counters['captain/wind'] = 0; v.anim[i] = anim.idle; turn(c, i, DOME[0], DOME[2], 1.6); return; }
     // Anybody close gets the sword. Otherwise he goes about his business.
     if (near || (counters['captain/wind'] ?? 0) > 0) return fight(c, i);
     if (now === STEPS) {
