@@ -135,10 +135,12 @@ function weight(b: Body, his: boolean) {
   b.teach('light');
 }
 
-/** Which way somebody jumps when the light settles on them. He keeps count. */
+/** Which way somebody goes when the light settles on them, and how far. He keeps count. */
 function study(b: Body, p: PlayerState) {
   const at = b.place('light'), dx = p.position[0] - at[0], dz = p.position[2] - at[2], side = dx * Math.cos(b.yaw) - dz * Math.sin(b.yaw);
-  if (Math.hypot(dx, dz) > 0.8) b.set('habit/' + p.id, Math.max(-3, Math.min(3, b.get('habit/' + p.id) + Math.sign(side))));
+  if (Math.hypot(dx, dz) < 0.8) return;
+  b.set('habit/' + p.id, Math.max(-3, Math.min(3, b.get('habit/' + p.id) + Math.sign(side))));
+  b.set('far/' + p.id, Math.max(2, Math.min(5, Math.abs(side))));
 }
 
 function begins(b: Body, s: Stage) {
@@ -176,7 +178,7 @@ function light(b: Body, s: Stage, left: number) {
     const habit = b.get('habit/' + p.id);
     // From the second phase on it is already where you usually go. It shows: the light jumps there.
     if (b.phase === 1 && Math.abs(habit) > 1) {
-      const by = 2.3 * Math.sign(habit);
+      const by = b.get('far/' + p.id, 2.3) * Math.sign(habit);
       b.put('light', [p.position[0] + Math.cos(b.yaw) * by, p.position[1], p.position[2] - Math.sin(b.yaw) * by]);
       b.say('knows/' + (habit > 0 ? 'right' : 'left'));
     }

@@ -37,7 +37,8 @@ export function frights(b: Body, more: readonly Fright[] = []): Fright | undefin
 
 /** She rears. The second time within `within` ticks he does not stay on. Returns true when he is thrown. */
 export function rears(b: Body, within = 1500): boolean {
-  if (b.since('rearAt') < 90) return false;
+  // While she stands on her hind legs nothing frightens her more. In the very next ride it does.
+  if (b.since('rearAt') < 55) return false;
   const again = b.since('rearAt') < within;
   b.mark('rearAt');
   b.add('rears');
