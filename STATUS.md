@@ -1,50 +1,71 @@
-state: done
-step: all four points and six more; six patches are left to take, number 10 first
+state: working
+step: the old walk before the new one, four missions of sixteen
+
+## The old walk, before the new one
+
+`npm run lab -- curve all --crews 1,4 --seeds 2` on `build` 5a86579a, set up again, nothing of this branch in it. 4 of 16 missions.
+
+| mission | alone: downs | minutes | finished | helped | with four: downs | minutes | finished | helped |
+|---|---:|---:|---|---|---:|---:|---|---|
+| 01-quiet-hours | 1.3 | 11:17, 11:02 | 2 of 2 | 1×, 2× | 2.2 | 6:49 | yes | 2× |
+| 02-toll-road | 2.0 | 15:03, 9:25 | 2 of 2 | 1×, 1× | 0.0 | 7:05 | yes | no |
+| 03-dine-in | 0.0 | 10:01, 10:50 | 2 of 2 | no | 0.0 | 9:32 | yes | no |
+| 04-new-year | 3.9 | 14:27, 16:15 | 2 of 2 | 2×, 2× | 2.1 | 15:51 | yes | 2× |
+| **the 4 so far** | 2.0 | 12.3 on average | 8 of 8 | 6 of 8 games | 1.2 | 9.8 on average | 4 of 4 | 2 of 4 games |
+
+- Alone: two games, seeds 1 and 2, in this order. With four: one game, seed 1, as `curve` does it.
+- **Downs** are for each player in ten minutes, over all games of the cell, as in the table of `curve`. **Minutes** are minutes:seconds of play, at most 20.
+- **Finished** means the mission came to its end. **Helped** is how often `curve` put them at the goal, or began the next act, because nobody got nearer for two minutes. A mission can be finished and helped.
+- Played one mission at a time (`curve 01`, `curve 02` …), so that every four could be pushed. The games are the same as those of `curve all`: same seeds, same crews, same 20 minutes.
+- Every game so far came to its end.
+
+## Restarts on 5a86579a
+
+| restart | the step itself, ms | longest of the 90 behind it, ms |
+|---|---|---|
+| 14-office-hours.0, step 8250 | 223 → 84 | 9 → 9 |
+| 01-quiet-hours.0, step 9970 | 163 → 41 | 6 → 9 |
+| 14-office-hours.1, step 4861 | 156 → 75 | 5 → 11 |
+| 14-office-hours.0, step 2249 | 154 → 26 | 7 → 9 |
+| 16-first-day.0, step 4861 | 152 → 38 | 4 → 8 |
+| 09-top-down.2, step 4861 | 141 → 32 | 5 → 7 |
+| 01-quiet-hours.0, step 3969 | 136 → 16 | 3 → 12 |
+| 13-bus-loop.0, step 10862 | 136 → 29 | 3 → 5 |
+| 13-bus-loop.0, step 4861 | 134 → 26 | 4 → 9 |
+| 16-first-day.0, step 10862 | 109 → 42 | 2 → 4 |
+| 16-first-day.2, step 4861 | 101 → 41 | 2 → 7 |
+| 02-toll-road.1, step 4861 | 99 → 54 | 9 → 20 |
+| 11-last-mile.1, step 4861 | 95 → 27 | 2 → 5 |
+| 02-toll-road.0, step 4861 | 70 → 64 | 8 → 9 |
+| 15-open-gym.0, step 2772 | 58 → 22 | 13 → 12 |
+| 11-last-mile.0, step 4861 | 55 → 30 | 2 → 6 |
+| 03-dine-in.1, step 2488 | 54 → 29 | 5 → 7 |
+| 15-open-gym.0, step 8773 | 46 → 16 | 4 → 7 |
+| 06-home-court.0, step 3545 | 45 → 10 | 7 → 4 |
+| 06-home-court.1, step 3232 | 41 → 9 | 3 → 4 |
+| 12-quiet-floor.2, step 4861 | 39 → 40 | 4 → 3 |
+| 10-epiphany.0, step 4861 | 37 → 18 | 6 → 3 |
+| 07-high-water.2, step 3958 | 34 → 19 | 5 → 6 |
+| 08-command-performance.0, step 10862 | 29 → 16 | 2 → 5 |
+| 08-command-performance.0, step 15545 | 27 → 11 | 2 → 4 |
+| 08-command-performance.0, step 4861 | 27 → 23 | 4 → 8 |
+| 05-still-water.1, step 2276 | 26 → 26 | 5 → 3 |
+| 03-dine-in.0, step 2751 | 26 → 37 | 1 → 4 |
+| 05-still-water.0, step 2353 | 25 → 26 | 4 → 3 |
+| 06-home-court.2, step 3006 | 25 → 11 | 5 → 5 |
+| 03-dine-in.2, step 2712 | 24 → 81 | 5 → 9 |
+| 05-still-water.1, step 8277 | 22 → 9 | 1 → 2 |
+| 12-quiet-floor.1, step 4861 | 22 → 25 | 1 → 2 |
+| 07-high-water.1, step 3934 | 21 → 14 | 2 → 3 |
+| 07-high-water.3, step 3899 | 20 → 12 | 2 → 3 |
+| 07-high-water.0, step 2976 | 18 → 23 | 2 → 9 |
+| **mean of 36** | **72 → 31** | **4 → 7** |
 
 ## Take over
 
-`build` has points 1, 2, 4 and 5 already. Left are six patches in `tests/needs/speed/`, one commit each, tables in its `README.md`. Each stands alone on fbde4cf7; all six together fit 03733b2b.
-
-1. **First: `10-nobody-left-in-view.patch`** (`src/sim/population.ts`). It mends a fault of my point 2, which is in `build`: after a restart men can stay in full view 5 to 9 m from the players, because the map is not finished and has too few hidden places. Seen in mission 10.
-2. `9-restart-nobody.patch` (`src/sim/acts.ts`, `land.ts`): the whole map in one step only for somebody it can give ground to. The longest restart 259 → 116 ms. Work is spread on purpose here; 34 restarts played both ways, nobody can tell.
-3. `3-course.patch` (`src/shared/course.ts`): whether a body is in a moving piece, up to three times faster. The same game to the last digit.
-4. `6-ground.patch` (`src/shared/height.ts`, `src/sim/world.ts`): the height of the ground beside ramps, stairs and dams, three times faster. The same game to the last digit.
-5. `7-same-way.patch` (`src/sim/land.ts`, `choice.ts`, `population.ts`): looking for a post searches the city once and not six times, 15 to 22 ms → 4 to 9. The same game to the last digit.
-6. `8-slots.patch` (`src/sim/slots.ts`): room for a new group among the fallen with a tenth of the lines of sight, 15 → 5 ms. The same game to the last digit.
-
-What the six bring on fbde4cf7: steps above 12 ms 229 → 167, in play 130 → 78. Above 33 ms 56 → 52: 27 restarts and 25 in the first second of a mission, none in play. 501 → 472 s for 160 minutes of four players.
-On 77ac5f7d, where the job began, eight points brought 163 → 84 and 31 → 14 (measured with code that had run once before).
-
-## Tested
-
-- 77ac5f7d: 50 recordings of all sixteen missions, four players, 288,000 steps, the same to the last digit after points 1, 3, 4, 2 with 5, 6 with 7, and 8 (2 with the whole map at once).
-- fbde4cf7: 32 new recordings, again 288,000 steps. With 3, 6, 7 and 8: 32 of 32 the same, twice. With 9 and 10 too: 28 the same, four come apart exactly at a restart, on purpose.
-- Restarts: 34 played both ways, 21 the same for nine seconds, in the others nobody put where players could notice. 568 times somebody saved behind a fallen wall: the same ground as on `build`.
-- `tests/sim`: 770 of 774 pass, the same four fail on the unchanged fbde4cf7 in this container: a friend rings, somebody kneels beside the one who fell, from any speed to any other, one of them is hurt.
-
-## Pictures, please
-
-None.
+Nothing new to take over here. The patches of the last job are still in `tests/needs/speed/`: 3, 6, 7, 8, 9, 10.
 
 ## Needs from others
 
-1. Mission 10, `crowd.ts`: `flood()` works out the way to a new place for the whole map in one step (12 to 14 ms on fbde4cf7, `scatter()` 13 to 18 on 77ac5f7d with four at once). One per step ahead of time would do. The first step of the mission is the longest of all, 82 ms, more than half of it in the script.
-2. Mission 9, `tower.ts`: the fall of a half still takes 12 to 25 ms. `under()` goes through all soldiers for each slab. `class Later` was there because `mapTick()` was slow; that reason is gone, but I have not tried the mission without it.
-3. Nobody has to lead only four men at a time any more (point 4).
-4. `tests/needs/speed.patch` answers the same question as my point 6 in `height.ts`. Take one of the two. Its half in `course.ts` does not apply on `build` any more.
-5. `tools/cloud/setup.sh` on fbde4cf7 says these are missing: `assets/built/audio/`, `assets/built/vegetation/`, `assets/built/menu/title.jpg`, `assets/built/menu/title.mp4`. The first is in a pack I did not ask for.
+Nothing yet.
 
-## Open
-
-- **Restarts still take 54 ms on average and up to 116 in a fresh process, 27 of 34 more than 33.** There is no single cause left: the copy of the saved state, the squares that may have lost their floor, places out of sight (missions 3, 12, 14), and code that runs for the first time. Shorter only by spreading more, or by running that code once while the mission loads.
-- Measured in this container, not on a small laptop, with nobody drawing and nobody online. A whole round of unchanged code varies by 12 % here, so only old and new right behind each other count (`README.md`, at the end).
-
-## Missing from build of my earlier work
-
-Everything that was code for the game is in it, `src/sim/answers.ts` and two of its tests in a newer version of yours. Not in it, probably on purpose:
-
-- outputs of the measuring jobs: `balance/`, `net/`, `net2/`, `net3/`, and the old `STATUS.md`
-- papers beside the director: `src/sim/choice/INTERFACE.md`, `NOTES.md`, `README.md`, `hooks/yards.patch`, `offer/*.txt`
-- `tests/sim/choice-cost.ts`, a measuring script
-
-They are all still in the history of this branch (9ccf212f).
