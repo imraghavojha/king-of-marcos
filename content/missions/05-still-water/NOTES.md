@@ -5,26 +5,26 @@ Eleven acts, one lake, no fight that anybody wants. The acts are in `index.ts`, 
 | Act | Goal | Kind of play | Ends when |
 |---|---|---|---|
 | shore | Follow the bell | walking | somebody has left the car park: to the hall, the slip, the boat or the water |
-| coats | Look like them | pretending | the hill door is open |
-| hall | The boat key | sneaking, then the big moment | the ballroom has gone into the lake. It cannot be walked round: the key hangs in it |
+| coats | The boat key | pretending | the hill door is open |
+| hall | Past the choir | sneaking, then the big moment | the ballroom has gone into the lake. It cannot be walked round: the key hangs in it |
 | lake | Stop three bells | driving, sabotage | all three are still, by a hand on the clapper or because nobody is left to ring them, and the watch is content |
 | sky | Not a sound | driving, silent | it has turned, and somebody has gone down |
 | house | Follow the knocking | diving, rescue | the lake has carried them out |
 | reeds | Over the water | sneaking, then running | somebody is over |
 | far | The last lamp | talking | the old man has shown what he wants |
 | ride | Bring them home | climbing, riding | the three are home and so are they, or nobody is left who could wind them back |
-| call | Light him home | signalling, listening | the last boat is on the sand. By itself after some 130 s |
+| call | Bring them home | signalling, listening | the last boat is on the sand. With friends it begins during `ride`, so little or nothing is left of it |
 | lamp | Put it out | a decision | somebody has put it out |
 
 **What is only here.** Noise is counted: motor above 3.4 m/s, shots, bells. It drains away when they are quiet. Over the limit come a warning, three seconds, then boats, and the second one from behind. Bells are a tool: pull one, and everybody goes there instead. A boat whose bell is still has nothing to steer by.
 
 **The opponent** is a boat that searches, and one lamp that only follows. It keeps twenty metres, stops when they stop, and can be shot out for six seconds. After that it is five metres nearer.
 
-**The reversal.** Over the light somebody rings a hand bell. The lamp behind them goes under without going out, and the hand bell and its boat are gone. From then on noise calls *it*, not boats, and it does not ask whose noise it was: ring a bell, shoot at the shore, and it takes the Brothers for you. At the crew's own boat it bumps three times before it takes water.
+**The reversal.** Over the light somebody rings a hand bell. The lamp behind them goes under without going out, and the hand bell and its boat are gone. From then on noise calls *it*, not boats, and it does not ask whose noise it was: ring a bell, shoot at the shore, and it takes the Brothers for you. On its way up it hits their own hull once, two seconds after it has turned: one certain price, early. After that it bumps three times before it takes water.
 
 **Ways that work.** Through the hill door in one of their coats, or knock three times and meet the ushers. Three bells in any order, by hand, by shot, from the boat or swimming. Through the narrows by boat behind a bell that rings elsewhere, or under them, diving. Under the light over the benches (short, and under their lamps) or through the pit (long, dark, and something is lying there). Over the strings slowly, or cut them. Round the lake on foot: the bells stop by themselves, one after the other, and the old man asks all the same. His three men brought home, or his body: both ways the lamp can be put out. Nobody can be stranded: whoever swims for eight seconds without a boat gets an empty one, drifting. Whoever walks 140 m into the fog on foot comes out at the ticket booth.
 
-**With two, three, four.** One steers and hears nothing but the motor. One looks down through the glass and is the only one who sees where it is after the turn. Two watch the fog. More players bring other boats: marksmen on the watch boat from three on, one more searching boat for each. Never more health, and nothing needs two at once.
+**With two, three, four.** One steers and hears nothing but the motor. One looks down through the glass and is the only one who sees where it is after the turn. Two watch the fog. In `ride` some hang over the lake while the others keep the lamp for the skipper. More players bring other boats: marksmen on the watch boat from three on, one more searching boat for each. Never more health, and nothing needs two at once.
 
 ## The big moment
 The ballroom breaks off the hall with everybody in it, slides 27 m down the bank, floats, and they leave through the roof light. Six steps, 50 s: listen, gives, slides, flood, out, below. What matters is in the room with them until the last step, so it cannot be missed by looking away. The hill door jams, the wall behind is solid, whoever catches the broken edge with a jump and hangs on there is put into the room three seconds later, `wayOut` leads to the bandstand. The rising water lifts everybody through the skylight at second 21, whether they swim or not. Something longer than the roof passes on the open side at second 35: the only side with twelve metres of water and no bank in the picture.
@@ -39,8 +39,10 @@ What was good stays the heart: the ballroom, the bells, the lamp that is no lamp
 - **The watch asks** (`lake`). After the second bell three strokes come out of the fog: is he still there? Now one has to ring the bell one has just stopped. Before, silence was always right. No answer, and they come.
 - **The theatre** (`house`). The student who went swimming at midnight has been knocking for seven hours. Three boxes of air, and one swims it: crouch is down, jump is up, fourteen seconds. Their lamps go over the seats and have poles, and in the pit it is dark and something sleeps there. In the second box a hook comes through the lid and finds heads, so one ducks. It comes back over her box while somebody works at the grate. The third bell hangs right above: whoever goes up and rings it has the boats on their way there, and then it comes for them. Alone one ducks. The iron lies at the far end of the stage, nearer to the second box than to hers. The grate needs that iron. Then their own boat comes down onto it. It has not been hunting her, it brings her air and does not let her go: what one takes for the curtain is it. When it turns round, the lake goes with it, and throws them out at the boardwalk.
 - **The boardwalk** (`reeds`). Four strings with bells, one man in the reeds at each. Ring one and he is gone, together with the planks beside you. Three rotten planks. For the last forty metres every bell rings and nobody has touched a string.
-- **The sky ride** (`far`, `ride`). *Not in the brief.* The old man's lamp was a thing to be shot at and put out. Now he wants something: three of his men sit in a cabin over the lake that moves only if somebody gets into the other one. Halfway the rope slips, and both cabins hang side by side while it passes underneath, seen whole for the first and only time. Whoever pulls the lever waits for friends on the stairs, ten seconds after the last one who got in. Then one depends on him to wind them back, and he does. Why this: the mission had no height and nobody one could take pity on, and the closing film (the lamp goes out, a second one lights up in the lake) hurts more after it. The town had such a ride over this spring once.
-- **The last one** (`call`, in `call.ts`). *Not in the brief.* They have come to put the lamp out, and somebody still steers by it: the old skipper, who has been taking people across all morning. He knocks, and it has to burn. A small bell rings, and it has to be dark. The third time both come at once. Left burning, a boat of theirs lands; left dark, he drifts for two minutes and finds the shore by himself. Danger shows itself once more after the hall, and "put it out" weighs something.
+- **The sky ride** (`far`, `ride`). *Not in the brief.* The old man's lamp was a thing to be shot at and put out. Now he wants something: three of his men sit in a cabin over the lake that moves only if somebody gets into the other one. Halfway the rope slips, and both cabins hang side by side while it passes underneath, seen whole for the first and only time. Whoever pulls the lever waits for friends on the stairs, ten seconds after the last step any of them has come nearer; with two in it already, not for those still on the ground, who have the lamp. Then one depends on him to wind them back, and he does. Why this: the mission had no height and nobody one could take pity on, and the closing film (the lamp goes out, a second one lights up in the lake) hurts more after it. The town had such a ride over this spring once.
+- **The last one** (`call`, in `call.ts`). *Not in the brief.* They have come to put the lamp out, and somebody still steers by it: the old skipper, who has been taking people across all morning. He knocks, and it has to burn. A small bell rings, and it has to be dark. After the second bell he stops knocking, because the lake has begun to listen. The third bell is taken in the middle of a stroke, four seconds in, and he lands in the silence after it: loud gets taken, here too, and by nobody's hand. "Put it out" weighs something.
+- **Both at once** (`meanwhile` in `cable.ts`). With friends he is heard before anybody has climbed up. Whoever stays below has the lamp to himself while the others hang over the lake. The clock of it stands still while nobody is below, so whoever goes up with everybody misses nothing and gets twelve seconds to climb down before the first bell; so does somebody alone.
+- **One voice at a time** (`talk.ts`). A sentence waits until the one before it can have been read, and is dropped if its moment is over. Nobody speaks from the turn of the light until four seconds after it, while the whole creature passes below, or between the last bell and the landing. After every stroke of the big bell everything else keeps quiet for five seconds.
 
 **It is met before it is seen:** the lamp that follows (lake), the back past the roof light (hall), what breathes in the pit, the curtain that wakes, the planks. Whole only from the cabin.
 
@@ -48,11 +50,11 @@ What was good stays the heart: the ballroom, the bells, the lamp that is no lamp
 
 | Straight through | before | now |
 |---|---|---|
-| minutes | 4:01, 4:05 with seeds 1 and 2 (6:57 on the Mac) | 10:36, 11:41, 11:15, 11:30 with seeds 1 to 4, none helped on (`tools/lab/shape.ts`, in the container; not measured on the Mac) |
+| minutes | 4:01, 4:05 with seeds 1 and 2 (6:57 on the Mac) | **9:42, 10:21, 9:49, 9:20** with seeds 1 to 4, none helped on; 10:36 to 11:41 before the critic's cuts. With the slower gait (1.6, 3.5, 6 m/s) 14:00 with seed 1. (`tools/lab/shape.ts`, in the container; not measured on the Mac) |
 | acts | 5 | 11 |
 | kinds of play | driving, sneaking | pretending, sneaking, driving, sabotage, diving and rescue, escaping, talking, climbing and riding, signalling |
-| longest of one kind | the lake | the theatre, up to 2:37, by the list of kinds in shape.ts |
-| longest nothing | 6 s, 4 s | 25 s (in the cabin, while it goes by below; the quiet is the point), 14 s (between two boxes of air) |
+| longest of one kind | the lake | the theatre, up to 2:35, by the list of kinds in shape.ts |
+| longest silence | 6 s, 4 s | 20 s, 19 s, 30 s, 21 s with seeds 1 to 4 (cabin, theatre). On purpose: 22 s without a word while the lamp behind them goes under |
 
 **Under water** also at the first two bells and in the narrows: nobody sees whoever is down there, so one can come up behind the men who ring, or pass below the two boats. Without hurry the way over the seats takes 67 % of a breath, the one through the pit 81 %, from her box to the iron and on to the air 61 %.
 
