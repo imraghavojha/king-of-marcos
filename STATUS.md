@@ -1,5 +1,5 @@
-state: pictures
-step: second round done: step cost, the floor under player 2, the big moment, the leaning tower, a third way
+state: working
+step: third round: a body for the beam round the roof, the ways into every act, ten small situations (docs/LIFE.md)
 
 ## Take over
 
