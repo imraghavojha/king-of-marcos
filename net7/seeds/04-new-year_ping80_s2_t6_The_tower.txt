@@ -1,0 +1,8 @@
+GAME {"mission":"04-new-year","ping":80,"seed":2,"minutes":0.8,"acts":"Below The tower","complete":0,"pulls5cm":194.2,"pulls30cm":6.44,"jumps":1,"kbs":8.2,"kbsTop":8.4,"missing":0,"late":0,"twice":0,"waited":4.5,"dropped":0,"lost":0,"statuses":"","wall":17,"stopped":""}
+  PULL on a moving piece           595  >5cm   453  >30cm   10  middle 0.06  worst 1.40
+  PULL on foot                      91  >5cm    88  >30cm    8  middle 0.08  worst 4.18
+  PULL put somewhere                26  >5cm    25  >30cm    9  middle 0.06  worst 59.07
+  PULL in a crowd                    2  >5cm     2  >30cm    0  middle 0.25  worst 0.25
+  JERKS a minute: on foot 10.7, riding 0 in 0 minutes, worst 4.17 m
+  PICTURE a friend is more than 0.5 m away from his place: 14 in 371 looks
+  PICTURE a soldier near by is in the wrong place: 5 in 371 looks

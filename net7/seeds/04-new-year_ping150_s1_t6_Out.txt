@@ -1,0 +1,10 @@
+GAME {"mission":"04-new-year","ping":150,"seed":1,"minutes":0.8,"acts":"Below Out","complete":0,"pulls5cm":3.4,"pulls30cm":0.38,"jumps":0,"kbs":16.5,"kbsTop":18.6,"missing":0,"late":0,"twice":0,"waited":13.5,"dropped":0,"lost":0,"statuses":"","wall":24,"stopped":""}
+  PULL put somewhere                 4  >5cm     4  >30cm    4  middle 96.87  worst 99.09
+  PULL in a crowd                    4  >5cm     4  >30cm    0  middle 0.26  worst 0.28
+  PULL beside a vehicle              3  >5cm     2  >30cm    0  middle 0.05  worst 0.08
+  PULL on foot                       3  >5cm     3  >30cm    1  middle 0.08  worst 0.91
+  JERKS a minute: on foot 1.6, riding 0 in 0 minutes, worst 0.19 m
+  PICTURE a soldier near by is in the wrong place: 72 in 373 looks
+  PICTURE a friend is more than 0.5 m away from his place: 11 in 373 looks
+  PICTURE props differ: 3 in 373 looks
+  PICTURE told differ: 1 in 373 looks

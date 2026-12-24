@@ -1,0 +1,9 @@
+GAME {"mission":"06-home-court","ping":80,"seed":4,"minutes":0.8,"acts":"doors dark","complete":0,"pulls5cm":2.2,"pulls30cm":0,"jumps":0,"kbs":7.5,"kbsTop":9.4,"missing":0,"late":0,"twice":0,"waited":4.9,"dropped":0,"lost":0,"statuses":"","wall":20,"stopped":""}
+  PULL on foot                       8  >5cm     5  >30cm    0  middle 0.14  worst 0.18
+  PULL put somewhere                 4  >5cm     4  >30cm    4  middle 60.12  worst 61.87
+  PULL on a moving piece             1  >5cm     1  >30cm    0  middle 0.25  worst 0.25
+  JERKS a minute: on foot 12, riding 0 in 0 minutes, worst 0.27 m
+  PICTURE a soldier near by is missing: 4 in 371 looks
+  PICTURE a soldier near by is in the wrong place: 3 in 371 looks
+  PICTURE a friend is more than 0.5 m away from his place: 3 in 371 looks
+  PICTURE course differ: 1 in 371 looks

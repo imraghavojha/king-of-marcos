@@ -1,0 +1,6 @@
+GAME {"mission":"04-new-year","ping":150,"seed":1,"minutes":0.8,"acts":"Below The road","complete":0,"pulls5cm":3.4,"pulls30cm":0,"jumps":0,"kbs":9.1,"kbsTop":8.3,"missing":0,"late":0,"twice":0,"waited":13.5,"dropped":0,"lost":0,"statuses":"","wall":15,"stopped":""}
+  PULL on foot                      10  >5cm     9  >30cm    0  middle 0.14  worst 0.16
+  PULL put somewhere                 4  >5cm     4  >30cm    4  middle 2.39  worst 3.13
+  JERKS a minute: on foot 0, riding 0 in 0 minutes, worst 0 m
+  PICTURE a friend is more than 0.5 m away from his place: 12 in 373 looks
+  PICTURE a soldier near by is in the wrong place: 1 in 373 looks

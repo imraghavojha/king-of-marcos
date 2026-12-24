@@ -1,0 +1,5 @@
+GAME {"mission":"05-still-water","ping":150,"seed":4,"minutes":0.8,"acts":"shore reeds","complete":0,"pulls5cm":0,"pulls30cm":0,"jumps":0,"kbs":5.8,"kbsTop":5.6,"missing":1,"late":0,"twice":0,"waited":11.6,"dropped":0,"lost":0,"statuses":"","wall":38,"stopped":""}
+  PULL put somewhere                 4  >5cm     4  >30cm    4  middle 286.14  worst 288.42
+  JERKS a minute: on foot 0, riding 0 in 0 minutes, worst 0 m
+  NOT HEARD mission 05-still-water cup/pours (tick 31) x1
+  PICTURE a friend is more than 0.5 m away from his place: 1 in 372 looks

@@ -1,0 +1,12 @@
+ec0bb15b 04-new-year_80_1: LADDER share {"Below":[0,0,0,0],"The bowl":[0,0,0,0],"The tower":[0.14,0.18,0.29,0.16],"Out":[0.96,0.09,0.94,0],"The road":[0.94,0,0.94,0]}
+ec0bb15b 04-new-year_80_2: LADDER share {"Below":[0,0,0,0],"The bowl":[0,0,0,0],"The tower":[0.23,0.41,0,0.09],"Out":[0.63,0.93,0,0],"The road":[0,0.93,0,0]}
+ec0bb15b 04-new-year_80_3: LADDER share {"Below":[0,0,0,0],"The bowl":[0,0,0,0],"The tower":[0.39,0.39,0.39,0.38],"Out":[0,0.92,0.91,0.58],"The road":[0,0.98,0.98,0]}
+ec0bb15b 04-new-year_80_4: LADDER share {"Below":[0,0,0,0],"The bowl":[0,0,0,0],"The tower":[0,0,0,0],"Out":[0,0,0,0],"The road":[0,0,0,0]}
+552917bc 04-new-year_80_1: LADDER share {"Below":[0,0,0,0],"The bowl":[0,0,0,0],"The tower":[0,0,0,0],"Out":[0,0,0,0],"The road":[0,0,0,0]}
+552917bc 04-new-year_80_2: LADDER share {"Below":[0,0,0,0],"The bowl":[0,0,0,0],"The tower":[0.07,0,0,0],"Out":[0,0,0,0],"The road":[0,0,0,0]}
+552917bc 04-new-year_80_3: LADDER share {"Below":[0,0,0,0],"The bowl":[0,0,0,0],"The tower":[0.46,0.45,0.27,0.45],"Out":[0.95,0.97,0.87,0],"The road":[0.89,0.92,0,0]}
+552917bc 04-new-year_80_4: LADDER share {"Below":[0,0,0,0],"The bowl":[0,0,0,0],"The tower":[0.11,0.23,0.53,0.52],"Out":[0.93,0,0.93,0.92],"The road":[0.98,0,0,0.96]}
+ec0bb15b --gait 1 04-new-year_80_1: LADDER share {"Below":[0,0,0,0],"The bowl":[0,0,0,0],"The tower":[0,0,0,0],"Out":[0,0,0,0],"The road":[0,0,0,0]}
+ec0bb15b --gait 1 04-new-year_80_2: LADDER share {"Below":[0,0,0,0],"The bowl":[0,0,0,0],"The tower":[0.18,0,0.42,0],"Out":[0,0,0,0],"The road":[0,0,0,0]}
+ec0bb15b --gait 1 04-new-year_80_3: LADDER share {"Below":[0,0,0,0],"The bowl":[0,0,0,0],"The tower":[0.12,0.07,0.1,0.38],"Out":[0.92,0.03,0,0.91],"The road":[0.92,0,0,0.91]}
+ec0bb15b --gait 1 04-new-year_80_4: LADDER share {"Below":[0,0,0,0],"The bowl":[0,0,0,0],"The tower":[0,0.29,0,0.19],"Out":[0,0,0,0],"The road":[0,0,0,0]}

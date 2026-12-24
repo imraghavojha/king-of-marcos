@@ -1,20 +1,40 @@
-state: working
-step: net7: network (16 jobs) and life.ts are done and usable; the check of the worse places with other seeds is still running
+state: ready
+step: net7: finished. 16 network jobs, life.ts for eight missions, and the worse places with other seeds
 
 **NOTHING OF MINE IS MISSING IN BUILD** (checked against 552917bc: groups, their tests and `tools/lab/crew.ts` are the same there, and `ready.patch` is in). **Open is only `src/sim/groups/patches/stones.patch`:** it lies in build, is not applied, and still fits.
 
 ## Measured: the new walk that goes live (ec0bb15b, `net7/`)
-Commit ec0bb15b on `cloud/new-walk`, your command word for word, four players, 80 and 150 ms, missions 01, 02, 03, 04, 05, 06, 11, 13. **All 16 network jobs ran to the end without an error.** `life.ts`: 63 of 64 cases good, below. Raw output: `net7/*.txt`.
+Commit ec0bb15b on `cloud/new-walk`, your command word for word, four players, 80 and 150 ms, missions 01, 02, 03, 04, 05, 06, 11, 13. All 16 network jobs ran to the end without an error; nothing got lost, late or doubled. `life.ts`: 63 of 64 cases good. Every place that looked worse was played again with other seeds, on 552917bc and on ec0bb15b (`net7/seeds/`). Nothing was repaired.
 
-**In short**
-- **The walk itself does not speak against going live.** Over the eight missions there are 10.3 corrections over 5 cm a minute at 80 ms and 9.7 at 150 (net6 new: 11.9 and 12.8, old: 11.0 and 12.4); over 30 cm about the same as before. Nothing that was said got lost, late or doubled.
-- **Correction: 02 is not worse.** The first version said that the driver is corrected twice as often (187 → 403 at 150 ms). Nearly all of it is exactly 5.0 cm, on cars that hardly move: `wedged()` in `content/missions/02-toll-road/road.ts:75` frees a car that is stuck between wrecks, 5 cm in every step. The code is old; the bots were stuck longer this time. Without it: 91 → 88 corrections at 150 ms.
-- **One real fault, but an old one: 05 `reeds`, 150 ms.** The driver of the boat goes down at 14 m/s and lies on the deck. `carryDeck` in `src/sim/water.ts:22` takes him along on the server, his own machine leaves him where he is: 47 cm in every step for over three seconds. That code is the same in 552917bc.
-- **Worse, small: 06 `dark` and `box`, 80 ms**, carried along by a crowd, 5 to 10 cm at a time.
-- **A bug in the game, old as well: 04, the ladder of the tower**, [1264, −36 to −22, −178]. Whoever climbs *down* it and walks away from the wall with W falls off at the foot, takes hold again, falls off again, and does not get away in ten seconds. The same in 552917bc. Walking up to it from the ground and climbing up is fine. Here it held two of the four from `The tower` to the end, because `--tour` jumps away before the mission closes the ladder. **So the low numbers of 04 are too good**; its last three acts are being played one by one.
+**In short: I found no place where the new walk is clearly worse on the line.** But it is not better either. Mean of the missions, corrections a minute:
 
-**Being checked right now:** these places with other seeds, on 552917bc and on ec0bb15b.
+| | 80 ms, >5 cm | 80 ms, >30 cm | 150 ms, >5 cm | 150 ms, >30 cm |
+|---|---|---|---|---|
+| 552917bc, old walk, without 04 | 10.0 | 1.10 | 8.8 | 1.78 |
+| 552917bc, new walk, without 04 | 9.3 | 1.51 | 7.5 | 1.67 |
+| **ec0bb15b, without 04** | **11.1** | **1.41** | **10.6** | **2.13** |
 
+Mission 04 is left out because its numbers in the big table are much too good (below). The first version of this section counted it in and said 10.3 instead of 11.9; that was too kind. Without 02 as well, whose extra corrections are stuck cars, 552917bc and ec0bb15b are 7.6 and 7.5 at 80 ms, 5.6 and 6.8 at 150.
+
+**Faults of the game that this turned up. All three are in 552917bc too:**
+1. **04, the ladder of the tower** [1264, −36 to −22, −178]. Who climbs *down* it and walks straight away from the wall with W comes off at the foot, takes hold again, comes off again, and is still there after ten seconds (tried on copies in both commits). Walking up to it from the ground, and climbing up, is fine. Bots hung on it into the next acts in 3 of 4 tours on ec0bb15b, 2 of 4 on 552917bc, 1 of 4 on ec0bb15b with `--gait 1`. Four tours each are too few to say that the new walk makes it more frequent, or that it does not. `--tour` makes it look worse than it is: it jumps to the next act while they still hang there.
+2. **05 `reeds`, 150 ms, second 11.7 to 15.1.** The driver of the boat goes down at 14 m/s and lies on the deck. The server takes him along (`carryDeck`, `src/sim/water.ts:22`), his own machine leaves him where he was: 47 cm in every step, over three seconds. Seen in one game; in four more on each commit nobody went down there. The code is the same in 552917bc.
+3. **05, `life.ts` case `late`:** the third player starts 16 m from the nearest friend, 12 are allowed. On 552917bc 15 m.
+
+**Looked worse, and did not hold with other seeds:**
+
+| place | in the big table | with other seeds |
+|---|---|---|
+| 02, at the wheel | 187 → 403 corrections (150 ms) | nearly all exactly 5.0 cm: that fits `wedged()`, `content/missions/02-toll-road/road.ts:75`, unchanged, which frees a stuck car 5 cm a step. Up in seed 1, down in seed 2. All others: 23 → 25 a minute at the wheel |
+| 04 `The tower`, played alone, seeds 1 to 4 | (not usable) | >5 cm a minute 232 → 213 at 80 ms, 186 → 172 at 150. **By far the worst act on both commits**, mostly on moving pieces |
+| 06 `dark` and `box`, 80 ms | 35 and 21 small corrections | seeds 2 to 4: `dark` 4.0 → 5.1 a minute (once better, twice worse), `box` 2.8 → 3.0 |
+| 13, jerks on foot | 1.3 → 3.4 a minute | seed 2: 2.9 → 2.4 |
+
+**Seen once, not played again:** 01 `over` 80 ms, 13 small corrections standing beside a vehicle, none before. 03 `ride` 80 ms, 50 → 64 corrections over 30 cm a minute, all four on one spot beside the car, as in net6. 11 at 150 ms, 4.0 → 8.4 a minute over 5 cm (old walk 10.7), and at 80 ms fewer than before.
+
+**What this cannot say:** bots played, not people, so nothing here says that the walk feels good. The big table is one game per cell, and another seed often turns a difference round. Mission 04 also changed between the two commits (rounds, tower, herald), so its acts are not quite the same.
+
+**The big table** (old walk / new walk on 552917bc / **ec0bb15b**). The row of 04 is too good: two of the four hung on the ladder in the last acts.
 ### The table beside net6
 Corrections and jerks are per player and minute. *old* and *new* are net6 (552917bc, without and with `--gait 2`), **today** is ec0bb15b. One game for each cell.
 

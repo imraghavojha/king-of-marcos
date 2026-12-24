@@ -1,0 +1,16 @@
+GAME {"mission":"02-toll-road","ping":150,"seed":2,"minutes":3.6,"acts":"line strip ines batteries gate out gate motel","complete":0,"pulls5cm":13.7,"pulls30cm":1.07,"jumps":0,"kbs":16.3,"kbsTop":28,"missing":0,"late":0,"twice":0,"waited":11.9,"dropped":0,"lost":33,"statuses":"","wall":106,"stopped":""}
+  PULL at the wheel                241  >5cm   137  >30cm    6  middle 0.05  worst 1.15
+  PULL beside a vehicle             22  >5cm    16  >30cm    5  middle 0.14  worst 1.41
+  PULL put somewhere                21  >5cm    21  >30cm   21  middle 123.62  worst 332.67
+  PULL getting in or out            20  >5cm    20  >30cm   20  middle 1.95  worst 3.94
+  PULL in a crowd                    6  >5cm     5  >30cm    1  middle 0.19  worst 0.59
+  PULL downed                        4  >5cm     4  >30cm    1  middle 0.17  worst 0.57
+  PULL on foot                       4  >5cm     4  >30cm    0  middle 0.14  worst 0.24
+  JERKS a minute: on foot 3.4, riding 9 in 5 minutes, worst 3.54 m
+  PICTURE a soldier near by is in the wrong place: 437 in 1717 looks
+  PICTURE a soldier near by is missing: 151 in 1717 looks
+  PICTURE a friend is more than 0.5 m away from his place: 147 in 1717 looks
+  PICTURE a soldier who is not there: 23 in 1717 looks
+  PICTURE props differ: 4 in 1717 looks
+  PICTURE told differ: 3 in 1717 looks
+  PICTURE a vehicle is more than 1 m away from its place: 2 in 1717 looks

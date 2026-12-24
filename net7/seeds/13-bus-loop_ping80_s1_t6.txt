@@ -1,0 +1,15 @@
+GAME {"mission":"13-bus-loop","ping":80,"seed":1,"minutes":2.6,"acts":"rain queue tower out counted over","complete":4,"pulls5cm":7.5,"pulls30cm":0.33,"jumps":0,"kbs":11.7,"kbsTop":15.1,"missing":0,"late":0,"twice":0,"waited":3.9,"dropped":0,"lost":0,"statuses":"","wall":81,"stopped":""}
+  PULL beside a vehicle             60  >5cm    54  >30cm    1  middle 0.10  worst 0.42
+  PULL put somewhere                30  >5cm    30  >30cm   26  middle 17.32  worst 72.33
+  PULL on foot                      11  >5cm    10  >30cm    1  middle 0.16  worst 0.48
+  PULL on a moving piece             4  >5cm     4  >30cm    0  middle 0.14  worst 0.16
+  PULL in a crowd                    1  >5cm     1  >30cm    1  middle 0.46  worst 0.46
+  JERKS a minute: on foot 1.3, riding 0 in 1.7 minutes, worst 0.34 m
+  PICTURE a soldier near by is in the wrong place: 53 in 1235 looks
+  PICTURE props differ: 22 in 1235 looks
+  PICTURE a soldier near by is missing: 20 in 1235 looks
+  PICTURE a friend is more than 0.5 m away from his place: 7 in 1235 looks
+  PICTURE walls that stand here and not there, or the other way round: 4 in 1235 looks
+  PICTURE told differ: 2 in 1235 looks
+  PICTURE course differ: 1 in 1235 looks
+  PICTURE panels apart: 1 1 1 1
