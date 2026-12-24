@@ -1,5 +1,5 @@
 state: ready
-step: the four tests that were at fault on de81cabf are adapted: branch `cloud/mitte-tests`, commit cc5645c6, one commit on b588af37 (quad-nueces and quad-academic routes, people-in-mission, physical slow). All four are green. One number is in `tools/characters/physical/many.mjs`, the program of the test, because it stands nowhere else. The two about how the player is drawn are untouched. Report on de81cabf: `tests-de81cabf.txt`. The buildings below are unchanged since 6c2f55b
+step: MISSION 14, WHERE IT BEGINS: at de81cabf ("Whoever falls does nothing else until he is down"), and not at e3cad3e8. Played from the big act with the habit `plays along`, seed 1: 44cd6ad8, cf2106a8, e3cad3e8 and 1e1f467e go site > forge > store, de81cabf stays in `site` for 420 s, at -817.5,-5.6,288.0. So it is not the lab's player and the car. What he does there, and mission 2, follow. The four adapted tests: `cloud/mitte-tests`, cc5645c6. Report on de81cabf: `tests-de81cabf.txt`. The buildings below are unchanged since 6c2f55b
 ## Take over
 `tools/city/heroes/quad-comal/`: rooms on all three floors, the mirrors, the cave, new ground cuts under the house, blinds, `clear`. White brick as before.
 
