@@ -1,5 +1,5 @@
 state: ready
-step: tests on 6680d1eb are done, see `tests-6680d1eb.txt`: 8 of 183 fail in my files, 2 of them new since 77ac5f7d; of the eleven known ones 6 are still there. The buildings below are unchanged since 6c2f55b
+step: tests on c18095e3 are done, see `tests-c18095e3.txt`: 10 of 273 fail in my files; 4 failures are new since 6680d1eb and 6 are gone, tests/sim included. The buildings below are unchanged since 6c2f55b
 ## Take over
 `tools/city/heroes/quad-comal/`: rooms on all three floors, the mirrors, the cave, new ground cuts under the house, blinds, `clear`. White brick as before.
 

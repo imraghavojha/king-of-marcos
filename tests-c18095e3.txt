@@ -1,0 +1,460 @@
+Tests on c18095e3, clean checkout, 24 December 2026. One file at a time, four files at once, as on 6680d1eb. No file came near the eight minutes.
+Packs from tools/cloud/inputs.json in place: core, meshes, models, audio (cloud-inputs-1224-0802, the same as on 6680d1eb).
+Run twice, with the same result both times. src/client is new in my share; I ran its ten older files on 6680d1eb too, no failure there either.
+
+== 1. New since 6680d1eb, and gone
+10 of 273 tests fail in my files, 240 pass, 23 are skipped. In the ten files of tests/sim 2 of 170 fail.
+Each commit in between was run on its own to see which one brought a failure.
+
+NEW, 4 tests
+  tests/stage/stage.test.ts:70            01-quiet-hours starts from any act without stale props       since e5d77a3
+  tools/audio/listen/signals.test.mjs:128 the script that makes the voices knows every line             since c81351d
+  tools/audio/listen/signals.test.mjs:153 a dry trigger, a gun that comes up ... (a new test)           since ae4e10e
+  tests/sim/specialists.test.ts:53        net pins sprint and jump, two rounds free the player ...      since ae4e10e
+
+GREW, 2 tests that failed before and now hold more
+  signals.test.mjs:41   183 signals without a sound, before 54. None of the 54 is among them, these are all others: mission 4 29, 12 57, 14 26, 15 56, 16 15.
+  signals.test.mjs:33   36 sounds not packed, before 35: the same ones and sig.laugh.few.
+
+GONE, 6 tests
+  stage.test.ts:70 for 12-quiet-floor     the double "benchLamp" is mended in the game
+  acts:129, fifth:46, mission-tools:181   the tests now allow a millimetre
+  boss-yards:23                           the test is another one: 3 of 8 hunts are enough
+  specialists:338                         the test is changed: the player looks away, and 140 ticks in place of 170
+
+STILL THERE, unchanged
+  stage.test.ts:180, :224, :612, people.test.ts, people-in-mission.test.ts:19, and town:284 (17 at once, as before). Causes in tests-6680d1eb.txt.
+  Of the eleven failures known on 77ac5f7d only town:284 is left.
+
+Swimming itself (c18095e3) brought no failure in these files. No file of mine tests the swimming; tests/sim beyond the ten files is not my share.
+
+== 2. Likely causes of the new ones. Nothing repaired.
+stage.test.ts:70, mission 1, act "home"
+    src/client/stage/missions/01-life.ts: the pram and its light are both called "life/pram" (lines 49 and 53), the lantern and its light both "life/lantern" (lines 56 and 57). The same fault as "benchLamp" was. The lights need names of their own.
+signals.test.mjs:128
+    Nine speakers have lines and no entry in CAST in tools/audio/voice/script.py: spearman, porter, penitent, bethann, imani, luis, ofelia, oven, phil. They came with missions 3 and 10. Whoever is missing there gets the stand-in voice bm_daniel, so all nine sound like one man.
+signals.test.mjs:153
+    The audio pack (08:02) is older than these sounds. It stops at draw.light, the first one missing; the pack has nothing under draw., mag., fall. and wall.crack, wall.skin, wall.leans either. Packing the audio again should cure it, if the sounds are built on the Mac.
+specialists.test.ts:53
+    -0 is not 0 for assert.equal. ae4e10e rounds heights up with Math.ceil in onGrid (src/shared/movement.ts:159), and Math.ceil of a tiny negative number is -0. The net is gone after two rounds, as asked; the test stops there, so its last two lines and the friend who cuts the net are not checked at present. Probably harmless in the game; "+ 0" there or a tolerance in the test ends it.
+signals.test.mjs:41
+    Signals of the new small situations, written in content/missions/SIGNALS.md, without a sound or a reason. 29 of the 183 are no signals but shorthand in that document which the test takes literally, such as "/pushes", "life/voice/1 to 4" or "life/exam/spoiled and the same for the others", most of them in mission 12.
+signals.test.mjs:33
+    As on 6680d1eb: the audio pack is older than the sounds.
+
+== 3. Skipped, so not shown to work
+src/client, 10 tests in army.test.ts, life.test.ts, mounts.test.ts, gestures.test.ts: "No built army pack". No pack holds assets/built/characters/army. So nobody has checked here whether the new gestures and the staged scenes have their movements, nor the horses.
+indoors.test.ts, plants inside buildings, and wear.test.ts, the fit of the garments: as before, no pack holds them.
+stage.test.ts, 11 tests: written for old objectives that are gone, as before.
+
+== 4. My files
+file                                         tests  passed  failed  skipped  seconds
+tests/stage/stage.test.ts                       57      42       4       11      7.6
+src/client/characters/army/army.test.ts         19      17       0        2      0.6
+src/client/characters/army/falls.test.ts        11      11       0        0      0.8
+src/client/characters/army/life.test.ts          2       1       0        1      0.5
+src/client/characters/army/mounts.test.ts        9       3       0        6      1.7
+src/client/characters/army/shock.test.ts         2       2       0        0      0.2
+src/client/characters/motion/motion.test.ts     17      17       0        0      1.1
+src/client/characters/motion/switch.test.ts      8       8       0        0      0.8
+src/client/stage/gestures.test.ts               10       9       0        1      0.5
+src/client/vehicles/hurt.test.ts                 4       4       0        0      0.6
+src/client/vehicles/wgsl.test.ts                 1       1       0        0      0.9
+src/client/vehicles/wrecks.test.ts               1       1       0        0      0.4
+src/client/world/buildings/debris.test.ts        5       5       0        0      1.1
+tests/characters/players-stunts.test.ts          1       1       0        0      6.5
+tests/characters/players-whole.test.ts           1       1       0        0      7.8
+tests/client/indoors.test.ts                     2       1       0        1      0.2
+tests/client/trodden.test.ts                     2       2       0        0      0.2
+tests/client/wear.test.ts                        6       5       0        1      0.3
+tests/render/fires.test.ts                       5       5       0        0      0.5
+tests/render/light.test.ts                       5       5       0        0      0.7
+tests/render/lights.test.ts                      2       2       0        0      0.4
+tests/render/mains.test.ts                       5       5       0        0      2.1
+tests/stage/film/film.test.ts                   20      20       0        0      0.5
+tests/stage/film/scenes.test.ts                  2       2       0        0      0.7
+tests/stage/people-in-mission.test.ts            1       0       1        0      4.3
+tests/stage/people.test.ts                       1       0       1        0      0.4
+tests/stage/things.test.ts                      10      10       0        0      3.0
+tools/audio/listen/calls.test.mjs               10      10       0        0      0.4
+tools/audio/listen/core.test.mjs                12      12       0        0      5.0
+tools/audio/listen/crowd.test.mjs                5       5       0        0      0.9
+tools/audio/listen/exact.test.mjs                4       4       0        0      0.4
+tools/audio/listen/music.test.mjs                4       4       0        0      0.6
+tools/audio/listen/picture.test.mjs              6       6       0        0      1.1
+tools/audio/listen/rooms.test.mjs                5       5       0        0      0.3
+tools/audio/listen/signals.test.mjs             18      14       4        0      1.8
+35 files                                       273     240      10       23     54.9
+
+== 5. The ten files with the failures known on 77ac5f7d, run in addition
+file                                         tests  passed  failed  skipped  seconds
+tests/sim/acts.test.ts                          22      22       0        0      2.2
+tests/sim/boss-yards.test.ts                     7       7       0        0     15.9
+tests/sim/courage.test.ts                        8       8       0        0      2.9
+tests/sim/course.test.ts                        26      26       0        0      3.8
+tests/sim/fifth.test.ts                         16      16       0        0      0.7
+tests/sim/manner.test.ts                         7       7       0        0      7.1
+tests/sim/mission-tools.test.ts                 15      15       0        0      1.0
+tests/sim/nerve.test.ts                          7       7       0        0      3.9
+tests/sim/specialists.test.ts                   22      21       1        0      1.3
+tests/sim/town.test.ts                          40      39       1        0     11.5
+10 files                                       170     168       2        0     50.3
+
+== 6. Every failing test in my files
+Word for word; only the path of the checkout is cut off.
+
+--- 01-quiet-hours starts from any act without stale props
+test at tests/stage/stage.test.ts:70:3, fails in line 77: assert.equal(new Set(keys(join)).size, join.notes.length, id + ' draws two things under one name');
+message: |-
+    home draws two things under one name
+    
+    25 !== 27
+
+--- blackout, toppling, active shot points, repeated signals and moving props
+test at tests/stage/stage.test.ts:180:1, fails in line 192: cart.props!.find((p) => p.id === 'cart')!.position = mark;
+message: "Cannot set properties of undefined (setting 'position')"
+
+--- wardrobe is metre scale after skinning away from the world origin
+test at tests/stage/stage.test.ts:224:1, fails in line 221: const read = async (path: string) => Uint8Array.from(readFileSync(new URL('../../assets/built/' + path, import.meta.url))).buffer;
+message: "ENOENT: no such file or directory, open 'assets/built/characters/people/people.json'"
+
+--- the civilian wrist solves for a world grip on a rotated character without stretching
+test at tests/stage/stage.test.ts:612:1, fails in line 221: const read = async (path: string) => Uint8Array.from(readFileSync(new URL('../../assets/built/' + path, import.meta.url))).buffer;
+message: "ENOENT: no such file or directory, open 'assets/built/characters/people/people.json'"
+
+--- the people of mission 1 are drawn when the real stage plays the real mission
+test at tests/stage/people-in-mission.test.ts:19:1, fails in line 53: assert.ok(count().drawn >= Math.min(3, near), `${near} people stand before the camera, ${count().drawn} are drawn, ${count().people} on stage, ${count().cast.length} loaded. Warnings: ${warnings.join(' / ').slice(0, 900)}`);
+message: `4 people stand before the camera, 0 are drawn, 0 on stage, 0 loaded. Warnings: Stage wardrobe Error: ENOENT: no such file or directory, open 'assets/built/characters/people/people.json'     at Object.openSync (node:fs:560:18)     at readFileSync (node:fs:444:35) / Stage venue TypeError [ERR_IMPORT_ATTRIBUTE_MISSING]: Module "tools/city/heroes/landmark-kit/lights.json" needs an import attribute of "type: json"     at validateAttributes (node:internal/modules/esm/assert:88:15)     at defaultLoadSync (node:internal/modules/esm/load:172:3)`
+
+--- tests/stage/people.test.ts
+test at tests/stage/people.test.ts:1:1, the file stops before its first test
+message: 'test failed'
+node:fs:560
+  return binding.open(
+                 ^
+Error: ENOENT: no such file or directory, open 'assets/built/characters/people/people.json'
+    at Object.openSync (node:fs:560:18)
+    at readFileSync (node:fs:444:35)
+    at read (tests/stage/people.test.ts:13:54)
+    at Object.json (tests/stage/people.test.ts:16:170)
+    at loadCast (src/client/stage/folk/data.ts:138:56)
+    at Troupe.load (src/client/stage/folk/troupe.ts:108:57)
+    at async wardrobe (src/client/stage/people.ts:40:3)
+    at async tests/stage/people.test.ts:18:1 {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: 'assets/built/characters/people/people.json'
+}
+Node.js v22.24.0
+
+--- every sound named in the tables exists and has a level of its own
+test at tools/audio/listen/signals.test.mjs:33:1, fails in line 37: assert.deepEqual([...new Set(wrong)], []);
+message: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   '10 trial/laugh: sig.laugh.one is not packed',
+    +   '10 saloon/stops: sig.record.ends is not packed',
+    +   '10 engine/coughs: sig.motor.coughs is not packed',
+    +   '10 engine/runs: sig.motor.runs is not packed',
+    +   '10 engine/stops: sig.motor.stops is not packed',
+    +   '10 oven/speaks: sig.beeps is not packed',
+    +   '10 captain/grips: sig.keys.tries is not packed',
+    +   '11 crew/stalls: sig.motor.coughs is not packed',
+    +   '11 life/shrine/over: sig.clock is not packed',
+    +   '11 life/jury/0: sig.laugh.one is not packed',
+    +   '11 life/jury/1: sig.laugh.one is not packed',
+    +   '02 life/kettle/whistles: sig.kettle is not packed',
+    +   '02 life/wedding/rattle: sig.cans is not packed',
+    +   '02 life/wedding/used: sig.cans is not packed',
+    +   '02 life/wedding/spoiled: sig.cans is not packed',
+    +   '03 keys/have: sig.keys.tries is not packed',
+    +   '03 push/cough: sig.motor.coughs is not packed',
+    +   '04 falls/deal: sig.laugh.few is not packed',
+    +   '04 falls/long: sig.laugh.few is not packed',
+    +   '08 event/wave: sig.sheet.rolls is not packed',
+    +   '08 event/takes: sig.laugh.house is not packed',
+    +   '08 scene/storm: sig.sheet.rolls is not packed',
+    +   '08 death/swing: sig.blade.creaks is not packed',
+    +   '08 death/swing: sig.blade.swing is not packed',
+    +   '08 death/early: sig.laugh.house is not packed',
+    +   '08 death/cut: sig.blade.creaks is not packed',
+    +   '08 death/cut: sig.blade.swing is not packed',
+    +   '08 house/claps: sig.claps is not packed',
+    +   '08 house/chorus: sig.feet.beat is not packed',
+    +   '08 herald/pratfall: sig.laugh.house is not packed',
+    +   '08 life/ticket/sold: sig.clock is not packed',
+    +   '08 life/regular/knits: sig.clock is not packed',
+    +   '08 life/thunder/tries: sig.sheet.tries is not packed',
+    +   '08 life/thunder/rolls: sig.sheet.rolls is not packed',
+    +   '08 life/thunder/off: sig.sheet.tries is not packed',
+    +   '09 two/pull: sig.windlass is not packed',
+    +   '09 lift/go: sig.lift.gate is not packed',
+    +   '09 lift/go: sig.lift.steps is not packed',
+    +   '09 lift/jam: sig.lift.jams is not packed',
+    +   '09 lift/free: sig.lift.steps is not packed',
+    +   '09 lift/cut: sig.lift.drops is not packed',
+    +   '09 copier/hung: sig.laugh.one is not packed',
+    +   '05 watch/comes: sig.oars.fast is not packed',
+    +   '05 call/lands: sig.oars.fast is not packed',
+    +   '05 dive/rows: sig.breath.in is not packed',
+    +   '05 dive/pit: sig.breath.in is not packed',
+    +   '05 dive/stage: sig.breath.in is not packed',
+    +   '05 dive/fetch: sig.breath.in is not packed',
+    +   '05 house/air/#: sig.air is not packed',
+    +   '05 house/trident: sig.trident is not packed',
+    +   '05 house/wakes: sig.wakes is not packed',
+    +   '05 cable/goes: sig.wheel.goes is not packed',
+    +   '05 cable/slips: sig.cable.slips is not packed',
+    +   '05 cable/holds: sig.wheel.goes is not packed',
+    +   '05 door/sign: sig.bolt is not packed',
+    +   '05 door/opens: sig.bolt is not packed',
+    +   '05 lesson/floats: sig.laugh.one is not packed',
+    +   '06 keys/rattle: sig.keys.rattle is not packed',
+    +   '06 keys/thrown: sig.keys.thrown is not packed',
+    +   '06 keys/have: sig.keys.tries is not packed',
+    +   '06 keys/jingle: sig.keys.tries is not packed',
+    +   '06 out/opens: sig.bolt is not packed',
+    +   '06 out/shut: sig.bolt is not packed',
+    +   '06 one/breathes: sig.inhaler is not packed',
+    +   '06 balls/go: sig.balls is not packed',
+    +   '06 zero/click: sig.clock is not packed',
+    +   '06 cobbler/runs: sig.keys.thrown is not packed',
+    +   '06 splice/begins: sig.tape is not packed',
+    +   '07 lake/deep: sig.laugh.one is not packed'
+    + ]
+    - []
+
+--- every signal an author has written down has a sound, or a reason why it has none
+test at tools/audio/listen/signals.test.mjs:41:1, fails in line 44: assert.deepEqual([...new Set(open)], []); assert.ok(count.heard > 3 * count.silent, JSON.stringify(count));
+message: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   '04 life/step',
+    +   '04 life/blot',
+    +   '04 life/bet',
+    +   '04 odds/bet',
+    +   '04 odds/won',
+    +   '04 odds/lost',
+    +   '04 odds/spilt',
+    +   '04 life/girth',
+    +   '04 girth/loose',
+    +   '04 girth/caught',
+    +   '04 girth/runs',
+    +   '04 girth/slips',
+    +   '04 life/tape',
+    +   '04 tape/asks',
+    +   '04 tape/done',
+    +   '04 tape/bottle',
+    +   '04 tape/over',
+    +   '04 life/bow',
+    +   '04 waltz/seen',
+    +   '04 waltz/foot',
+    +   '04 waltz/bowed',
+    +   '04 waltz/salutes',
+    +   '04 life/lamp',
+    +   '04 count/again',
+    +   '04 count/one',
+    +   '04 count/lost',
+    +   '04 count/lamp',
+    +   '04 count/come',
+    +   '04 count/fits',
+    +   '12 life/exam/writes',
+    +   '12 life/exam/doubts',
+    +   '12 life/exam/looks-up',
+    +   '12 life/exam/corrects',
+    +   '12 life/exam/taken',
+    +   '12 life/exam/misses',
+    +   '12 life/exam/stops',
+    +   '12 life/chest/stops',
+    +   '12 life/priest/stops',
+    +   '12 life/chess/stops',
+    +   '12 life/exam/spoiled and the same for the others',
+    +   '12 life/chest/up',
+    +   '12 life/chest/down',
+    +   '12 life/chest/cut',
+    +   '12 life/chest/crash',
+    +   '12 life/chest/gathered',
+    +   '12 life/chest/stacked/1 to 4',
+    +   '12 life/sleeper/covered',
+    +   '12 life/sleeper/father',
+    +   '12 life/sleeper/slips',
+    +   '12 life/sleeper/wakes',
+    +   '12 life/sleeper/calls',
+    +   '12 life/priest/looks',
+    +   '12 life/priest/gap',
+    +   '12 life/priest/volume',
+    +   '12 life/priest/back',
+    +   '12 life/priest/finds',
+    +   '12 life/slot/comes',
+    +   '12 /pushes',
+    +   '12 /falls',
+    +   '12 /back',
+    +   '12 /hides',
+    +   '12 /runs',
+    +   '12 /home',
+    +   '12 life/slot/thanks',
+    +   '12 /carries',
+    +   '12 /laid/1 to 12',
+    +   '12 /pushed/1 to 3',
+    +   '12 life/shoes/off/0',
+    +   '12 life/shoes/on/0',
+    +   '12 life/voice/1 to 4',
+    +   '12 life/voice/dead',
+    +   '12 life/chess/sends',
+    +   '12 /answers',
+    +   '12 /moves',
+    +   '12 /wax',
+    +   '12 /moved',
+    +   '12 /stares',
+    +   '12 /mate',
+    +   '12 life/tally/holds',
+    +   '12 /waves',
+    +   '12 /takes',
+    +   '12 /gives',
+    +   '12 /out',
+    +   '12 life/phones/hums',
+    +   '12 /loud',
+    +   '12 /off',
+    +   '14 life/wait',
+    +   '14 life/hats',
+    +   '14 life/printer',
+    +   '14 life/planes',
+    +   '14 life/hours',
+    +   '14 life/fish',
+    +   '14 life/flag',
+    +   '14 life/stamp',
+    +   '14 life/wedge',
+    +   '14 life/peg',
+    +   '14 life/aim',
+    +   '14 life/wait/call',
+    +   '14 life/wait/call/0',
+    +   '14 /1',
+    +   '14 /2',
+    +   '14 life/hats/off',
+    +   '14 life/planes/fly',
+    +   '14 life/fish/down/<k>',
+    +   '14 life/fish/done',
+    +   '14 life/flag/up',
+    +   '14 life/flag/good',
+    +   '14 life/flag/down',
+    +   '14 life/stamp/down',
+    +   '14 life/stamp/shut',
+    +   '14 life/wedge/rests',
+    +   '14 life/aim/shot',
+    +   '15 life/broom',
+    +   '15 life/broom/from',
+    +   '15 life/broom/again',
+    +   '15 life/broom/bar',
+    +   '15 life/broom/over',
+    +   '15 life/tread',
+    +   '15 life/tread/n',
+    +   '15 life/tread/mile',
+    +   '15 life/tread/guest',
+    +   '15 life/tread/arrived',
+    +   '15 life/tread/over',
+    +   '15 life/mare',
+    +   '15 life/mare/down',
+    +   '15 life/mare/help',
+    +   '15 life/mare/shies',
+    +   '15 life/mare/relief',
+    +   '15 life/mare/waits',
+    +   '15 life/mare/dead',
+    +   '15 life/groom/over',
+    +   '15 life/goal',
+    +   '15 life/goal/knock',
+    +   '15 life/goal/halt',
+    +   '15 life/goal/relieved',
+    +   '15 life/goal/over',
+    +   '15 life/beds',
+    +   '15 life/beds/snoren',
+    +   '15 life/beds/please',
+    +   '15 life/beds/over',
+    +   '15 life/beds/laces',
+    +   '15 life/wall',
+    +   '15 life/wall/knock',
+    +   '15 life/wall/answer',
+    +   '15 life/wall/count',
+    +   '15 life/wall/hush',
+    +   '15 life/wall/clear',
+    +   '15 life/wall/met',
+    +   '15 life/pane',
+    +   '15 life/pane/sees',
+    +   '15 life/pane/given',
+    +   '15 life/pane/yours',
+    +   '15 life/pane/over',
+    +   '15 life/wash',
+    +   '15 life/wash/holds',
+    +   '15 life/wash/dryer',
+    +   '15 life/wash/tore',
+    +   '15 life/wash/over',
+    +   '15 life/waits',
+    +   '15 life/waits/calls',
+    +   '15 life/waits/runs',
+    +   '15 life/waits/taken',
+    +   '15 life/waits/dead',
+    +   '15 life/lamp',
+    +   '15 life/lamp/asks',
+    +   '15 life/lamp/yours',
+    +   '15 life/lamp/over',
+    +   '15 life/lamp/still',
+    +   '16 life/<id>',
+    +   '16 life/lesson/2',
+    +   '16 life/<id>/used',
+    +   '16 life/<id>/spoiled',
+    +   '16 life/laces/said',
+    +   '16 life/english/met',
+    +   '16 life/lesson/met',
+    +   '16 life/lesson/sat0',
+    +   '16 life/chess/move/0 to 2',
+    +   '16 answer/0 to 1',
+    +   '16 life/receipts/opens',
+    +   '16 life/birds/with/<player>',
+    +   '16 life/dog/waits',
+    +   '16 life/phones/opens',
+    +   '16 given/0 to 7'
+    + ]
+    - []
+
+--- the script that makes the voices knows every line
+test at tools/audio/listen/signals.test.mjs:128:1, fails in line 136: assert.ok(seen > 400, String(seen)); assert.deepEqual([...lost], []);
+message: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   'nobody plays spearman',
+    +   'nobody plays porter',
+    +   'nobody plays penitent',
+    +   'nobody plays bethann',
+    +   'nobody plays imani',
+    +   'nobody plays luis',
+    +   'nobody plays ofelia',
+    +   'nobody plays oven',
+    +   'nobody plays phil'
+    + ]
+    - []
+
+--- a dry trigger, a gun that comes up, a magazine, a wall and rubble each have their own sound
+test at tools/audio/listen/signals.test.mjs:153:1, fails in line 157: if (sounds) for (const id of [dry, up]) assert.ok(sounds[id], `${id} is not packed`);
+message: 'draw.light is not packed'
+
+== 7. Every failing test in the ten files of tests/sim
+Word for word; only the path of the checkout is cut off.
+
+--- net pins sprint and jump, two rounds free the player or a friend can cut them out
+test at tests/sim/specialists.test.ts:53:1, fails in line 64: assert.equal(p.position[1], 0);
+message: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + -0
+    - 0
+
+--- a shot brings the nearest, up to the limit, and the others as those fall
+test at tests/sim/town.test.ts:284:1, fails in line 311: assert.ok(most <= 15, most + ' at once');
+message: '17 at once'
