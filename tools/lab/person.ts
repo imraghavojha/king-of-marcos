@@ -32,8 +32,6 @@ export function person(g: Game, seed: number, i = 0) {
   const rnd = () => (state = (state * 16807) % 2147483647) / 2147483647, bell = () => (rnd() + rnd() + rnd() + rnd() - 2) / 0.58;
   camera.yaw = g.mission.yaw ?? g.s.players[i].yaw;
   const speed = [0, 0], hand = [0, 0], noticed = new Map<number, number>();
-  /** At the edge of a car's roof somebody can hang in the air and never fall (freePosition puts him back up): how high, and since when. */
-  let hung = [0, 0];
   let target = -1, chosen = 0, miss = [0, 0], burst = 0, pause = 0, step = 1, stepUntil = 0;
   let glance: { at: Vec3; until: number } | null = null, nextGlance = 60, stop = 0, act = '', since = 0, cover: Vec3 | null = null, coverUntil = 0, nextCover = 0, peek = 0, health = 100, hurtFrom: Vec3 | null = null, hurtAt = -999, holdUse = 0, slot = 0, last = 0, gaze: [yaw: number, pitch: number] | null = null, rest = false, dodge: { x: number; z: number; until: number } | null = null, stood: { at: Vec3; since: number } | null = null, fired = -999, back = 0, forwards = 0, sideways = 0, used = 0, enough = 2, seen: Seen = { near: 0, crowd: 0, wall: 99, fighting: false, driving: false };
 
@@ -61,9 +59,9 @@ export function person(g: Game, seed: number, i = 0) {
       if (t < last) { noticed.clear(); target = -1; glance = null; cover = null; nextGlance = t + 40; nextCover = pause = burst = stepUntil = stop = back = forwards = sideways = 0; dodge = stood = null; hurtAt = fired = -999; }
       last = t;
       const f: InputFrame = { seq: 0, moveX: 0, moveY: 0, yaw: p.yaw, pitch: 0, buttons: 0, weaponSlot: slot };
-      if (p.stance !== 'air' || p.vehicle !== null || Math.abs(at[1] - hung[0]) > 0.03) hung = [at[1], t];
       camera.guide = guideOf(g);
       camera.army = v;
+      camera.others = s;
       camera.update(1 / 30, p, at, world, lens, p.vehicle === null ? null : s.vehicles.find((c) => c.id === p.vehicle)?.kind);
       if (actOf(s) !== act) { act = actOf(s); since = t; stop = Math.max(stop, t + 40); }
       if (p.health < health - 1) { hurtAt = t; let d = 12, k = -1; for (let j = 0; j < v.count; j++) if (v.anim[j] !== DEATH) { const e = Math.hypot(v.x[j] - at[0], v.z[j] - at[2]); if (e < d) { d = e; k = j; } } hurtFrom = k < 0 ? null : [v.x[k], v.y[k] + 1, v.z[k]];
@@ -225,8 +223,6 @@ export function person(g: Game, seed: number, i = 0) {
     // Whoever has to get somewhere takes the mouse back after a glance.
     if (!rest && !(camera.guide && !gaze && !seen.fighting && s.tick >= forwards && s.players[i].vehicle === null)) camera.turn(...(gaze ? spring(...gaze, 9, 6) : spring(yaw, pitch, urge, limit)));
     const p = s.players[i], eye: Vec3 = [p.position[0], p.position[1] + eyeHeight(p) - 0.09, p.position[2]], point = aimPoint(world, s.soldiers, DEATH, camera.position, direction(camera.yaw, camera.pitch), eye);
-    // After a second of it anybody jumps, whatever else he is doing.
-    if (s.tick - hung[1] > 30 && s.tick % 15 < 2) f.buttons |= B.jump;
     if (dodge && s.tick < dodge.until && p.health > 0 && p.vehicle === null && !p.stunt && !p.swimming && !(f.buttons & B.jump)) { move = [dodge.x, dodge.z]; f.buttons &= ~(B.crouch | B.sprint); }
     [f.yaw, f.pitch] = anglesTo(eye, point);
     const size = Math.max(1, Math.hypot(...move)), x = move[0] / size, z = move[1] / size;
