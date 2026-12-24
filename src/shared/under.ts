@@ -2,12 +2,12 @@ import { TICK_DT as dt } from './constants.ts';
 import { freePosition, type MovementWorld } from './movement.ts';
 import { Button as B, type InputFrame, type PlayerState, type Vec3, type VehicleState } from './types.ts';
 
-// Under water. Everything that moves a diver is here, because his own machine runs it before the server answers. See src/sim/DIVING.md.
-// A mission without `dive` never gets past the question whether there is a `world.dive`.
+// Under water. Everything that moves somebody there is here, because his own machine runs it before the server answers. See src/sim/UNDER.md.
+// A mission without `under` never gets past the question whether there is a `world.under`.
 
 declare module './types.ts' {
   interface PlayerState {
-    /** He is under water and swims in all three directions. `swimming` is true as well. */
+    /** He is under water. He swims in all three directions, with `swimming`, or a great wave has him (`swept`), without. */
     under?: true;
     /** Ticks of air left. Absent: his lungs are full. Read it with breathOf(). */
     air?: number;
@@ -15,8 +15,8 @@ declare module './types.ts' {
 }
 declare module './movement.ts' {
   interface MovementWorld {
-    /** Where one can go under. Only in missions with `dive`. */
-    dive?: Dive;
+    /** Where one can go under. Only in missions with `under`. */
+    under?: Under;
   }
 }
 /** The same shape as Area in src/sim/mission.ts. */
@@ -27,13 +27,13 @@ interface Place { center: Vec3; radius: number; height?: number; points?: readon
  */
 export interface Pocket { id: string; at: Vec3; half: Vec3; level: number }
 /** What a mission says about it. */
-export interface Diving { dive?: readonly Place[]; pockets?: readonly Pocket[]; breath?: number }
-export interface Dive { areas: readonly Place[]; pockets: readonly Pocket[]; /** Ticks of air in full lungs. */ full: number }
+export interface Waters { under?: readonly Place[]; pockets?: readonly Pocket[]; breath?: number }
+export interface Under { areas: readonly Place[]; pockets: readonly Pocket[]; /** Ticks of air in full lungs. */ full: number }
 
 /** Seconds of air, and until they are full again. */
 export const BREATH = 14, REFILL = 1.5;
 /** Metres per second. */
-export const DIVE = { swim: 2.4, sprint: 3.4, rise: 0.5, /** Outside every area the water carries him up. */ out: 1.5, hurt: 0.8 } as const;
+export const SPEEDS = { swim: 2.4, sprint: 3.4, rise: 0.5, /** Outside every area the water carries him up. */ out: 1.5, hurt: 0.8 } as const;
 /** He lies in the water, so he is no taller than somebody who crawls. FLOAT: how deep the feet are when the head is out. */
 export const TALL = 0.89, FLOAT = 1.24;
 const R = 0.31, STEP = 0.39,
@@ -50,11 +50,11 @@ const R = 0.31, STEP = 0.39,
 
 const lakes = new WeakMap<object, MovementWorld['waterHeight']>();
 /** Called wherever a World is built for a mission, on the server and on every player's machine. */
-export function installDive(w: MovementWorld, m: Diving) {
-  if (!m.dive?.length) return;
+export function installUnder(w: MovementWorld, m: Waters) {
+  if (!m.under?.length) return;
   if (!lakes.has(w)) lakes.set(w, w.waterHeight?.bind(w));
   const lake = lakes.get(w), { pockets = [] } = m;
-  w.dive = { areas: m.dive, pockets, full: Math.round(30 * (m.breath ?? BREATH)) };
+  w.under = { areas: m.under, pockets, full: Math.round(30 * (m.breath ?? BREATH)) };
   w.waterHeight = (x, z, y) => {
     if (y !== undefined) for (let i = pockets.length - 1; i >= 0; i--) if (within(pockets[i], x, y, z)) return pockets[i].level;
     return lake?.(x, z) ?? -Infinity;
@@ -63,7 +63,7 @@ export function installDive(w: MovementWorld, m: Diving) {
 /** What movement asks with: the height of the water for a body whose feet are at y. */
 export const chest = (y: number) => y + CHEST;
 const within = ({ at, half }: Pocket, x: number, y: number, z: number) => Math.abs(x - at[0]) <= half[0] && Math.abs(y - at[1]) <= half[1] && Math.abs(z - at[2]) <= half[2];
-export function mayDive(d: Dive, x: number, y: number, z: number) {
+export function mayGoUnder(d: Under, x: number, y: number, z: number) {
   return d.areas.some((a) => {
     if ((a.center[0] - x) ** 2 + (a.center[2] - z) ** 2 > a.radius ** 2 || Math.abs(y - a.center[1]) > (a.height ?? Infinity)) return false;
     if (!a.points) return true;
@@ -87,7 +87,7 @@ export function lensDip(w: MovementWorld, head: Readonly<Vec3>, lens: Readonly<V
   return y === lens[1] || w.blocked?.(lens[0], y - 0.1, lens[2], 0.15, 0.2) ? 0 : y - lens[1];
 }
 /** 1 with full lungs, 0 when they are empty. `m`: the mission, if it has a `breath` of its own. */
-export const breathOf = (p: PlayerState, m: Diving = {}) => (p.air === undefined ? 1 : p.air / Math.round(30 * (m.breath ?? BREATH)));
+export const breathOf = (p: PlayerState, m: Waters = {}) => (p.air === undefined ? 1 : p.air / Math.round(30 * (m.breath ?? BREATH)));
 
 const support = (w: MovementWorld, x: number, z: number, limit: number) => Math.max(w.groundHeight(x, z, limit), w.vehicleTop?.(x, z, limit) ?? -Infinity);
 /** Underside of a boat above him. One with people in it is no obstacle for walkers, and for him it is a roof all the same. */
@@ -103,7 +103,7 @@ function hull(w: MovementWorld, x: number, y: number, z: number) {
 }
 /**
  * How far a piece of the course that moves reaches into him from above. The host measures everybody as if he crouched, 1.29 m, when it
- * decides who is caught between two pieces (src/sim/heave.ts). So a diver keeps that much from them, and gets on with less from what rests.
+ * decides who is caught between two pieces (src/sim/heave.ts). So he keeps that much from them, and gets on with less from what rests.
  */
 function pressed(w: MovementWorld, x: number, y: number, z: number) {
   const c = w.course, deep = c ? c.overlap(x, y, z, R, 1.29) : 0;
@@ -112,13 +112,13 @@ function pressed(w: MovementWorld, x: number, y: number, z: number) {
 const shut = (w: MovementWorld, x: number, y: number, z: number) => !!w.blocked?.(x, y, z, R, TALL) || hull(w, x, y, z);
 
 /**
- * One step of somebody in the water of a mission with `dive`. False: he is not under it, and walks and swims as everywhere.
+ * One step of somebody in the water of a mission with `under`. False: he is not under it, and walks and swims as everywhere.
  * `b` are the keys that count, `fresh` those that are new.
  */
-export function stepDive(p: PlayerState, input: InputFrame, b: number, fresh: number, w: MovementWorld): boolean {
-  const d = w.dive!, pos = p.position, v = p.velocity, m = p.motion!, [x, y, z] = pos;
+export function stepUnder(p: PlayerState, input: InputFrame, b: number, fresh: number, w: MovementWorld): boolean {
+  const d = w.under!, pos = p.position, v = p.velocity, m = p.motion!, [x, y, z] = pos;
   const level = w.waterHeight!(x, z, chest(y)), depth = level - y, bed = support(w, x, z, y + STEP);
-  const wet = (w.deckAt?.(x, y, z) ?? -1) < 0 && depth > 1.05 && level - bed > (w.swimDepth?.(x, z) ?? 1.35), here = mayDive(d, x, y + 0.45, z);
+  const wet = (w.deckAt?.(x, y, z) ?? -1) < 0 && depth > 1.05 && level - bed > (w.swimDepth?.(x, z) ?? 1.35), here = mayGoUnder(d, x, y + 0.45, z);
   const down = p.stance === 'downed', held = !!p.netTicks || p.hooked !== undefined || p.draggedBy !== undefined, low = !!(b & B.crouch) && !down;
   const busy = held || p.carrying !== undefined || p.dragging !== undefined || !!p.floored;
   if (!wet || (!p.under && !(here && ((low && !busy && level - bed > SHALLOW) || v[1] < PLUNGE || depth > FLOAT + 0.45)))) {
@@ -129,7 +129,7 @@ export function stepDive(p: PlayerState, input: InputFrame, b: number, fresh: nu
   p.under = true;
   p.swimming = true;
   p.aiming = false;
-  p.stance = down ? 'downed' : 'dive';
+  p.stance = down ? 'downed' : 'crouch';
   delete p.deck;
   m.ticks = m.buffered = m.grace = 0;
   m.action = '';
@@ -142,12 +142,12 @@ export function stepDive(p: PlayerState, input: InputFrame, b: number, fresh: nu
   const sin = Math.sin(p.yaw), cos = Math.cos(p.yaw), flat = Math.cos(p.pitch), f = p.floored ? 0 : input.moveY, side = p.floored ? 0 : input.moveX;
   let X = side * cos - f * sin * flat, Y = f * Math.sin(p.pitch) + (b & B.jump ? 1 : 0) - (low ? 1 : 0), Z = -side * sin - f * cos * flat;
   const length = Math.sqrt(X * X + Y * Y + Z * Z), quick = !!(b & B.sprint) && f > 0.2;
-  const speed = (down || held ? DIVE.hurt : quick ? DIVE.sprint : DIVE.swim) / Math.max(1, length);
+  const speed = (down || held ? SPEEDS.hurt : quick ? SPEEDS.sprint : SPEEDS.swim) / Math.max(1, length);
   X *= speed;
   Z *= speed;
-  Y = length > 0.05 ? Y * speed : DIVE.rise;
-  if (down) Y = Math.max(Y, DIVE.hurt);
-  if (!here) Y = DIVE.out;
+  Y = length > 0.05 ? Y * speed : SPEEDS.rise;
+  if (down) Y = Math.max(Y, SPEEDS.hurt);
+  if (!here) Y = SPEEDS.out;
   // Just below the surface the head comes out by itself, unless he means to stay down.
   else if (!low && level - pos[1] < FLOAT + 0.35 && Y > -0.6) Y = Math.max(Y, 1.2);
   v[0] += (X - v[0]) * GRIP;
@@ -215,6 +215,13 @@ export function stepDive(p: PlayerState, input: InputFrame, b: number, fresh: nu
     }
   }
   return true;
+}
+/**
+ * Something else holds him, and he does not swim. Only a wave can have somebody and leave him under water. His breath waits meanwhile:
+ * he can do nothing about it.
+ */
+export function stillUnder(p: PlayerState, w: MovementWorld) {
+  if (p.under && (p.stunt?.kind !== 'swept' || depthAt(w, p.position[0], p.position[1] + CHEST, p.position[2]) < 0)) delete p.under;
 }
 const RIM = Array.from({ length: 8 }, (_, k) => [Math.cos((k * Math.PI) / 4) * 0.1, Math.sin((k * Math.PI) / 4) * 0.1]);
 

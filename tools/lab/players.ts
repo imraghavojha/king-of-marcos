@@ -7,8 +7,8 @@ import { newMotion, stepMovement } from '../../src/shared/movement.ts';
 import type { PlayerState } from '../../src/shared/types.ts';
 import { WEAPON_STATS } from '../../src/shared/weapons.ts';
 import { courseState, route } from './route.ts';
-import { Diver } from './dive.ts';
-import { breathOf } from '../../src/shared/dive.ts';
+import { Swimmer } from './under.ts';
+import { breathOf } from '../../src/shared/under.ts';
 
 const DEATH = ANIMS.indexOf('death'), DOG = UNITS.indexOf('dog');
 export const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
@@ -58,8 +58,8 @@ export class Body {
   private to: Vec3 | null = null;
   private busy = 0;
   private slot = 0;
-  /** Only in a mission with `dive`. */
-  diver?: Diver;
+  /** Only in a mission with `under`. */
+  swimmer?: Swimmer;
   constructor(w: World, seed: number) { this.w = w; this.seed = (seed * 7919 + 13) % 2147483647; }
   rnd() { return (this.seed = (this.seed * 16807) % 2147483647) / 2147483647; }
   blank(s: Snapshot, i: number): InputFrame { const p = s.players[i]; return { seq: 0, moveX: 0, moveY: 0, yaw: p.yaw, pitch: 0, buttons: 0, weaponSlot: this.slot }; }
@@ -94,12 +94,12 @@ export class Body {
     const course = courseState(this.w), changed = course !== this.course;
     if (changed) this.patience = 75;
     if (moved || lost || changed || t < this.planned || (this.at >= this.points.length && t - this.planned > this.patience)) {
-      const found = this.w.dive ? route(this.w, p, to, near, 40_000, 4, false, undefined, ((1 - breathOf(s.players[i], { breath: this.w.dive.full / 30 })) * this.w.dive.full) / 30) : route(this.w, p, to, near, 25_000);
+      const found = this.w.under ? route(this.w, p, to, near, 40_000, 4, false, undefined, ((1 - breathOf(s.players[i], { breath: this.w.under.full / 30 })) * this.w.under.full) / 30) : route(this.w, p, to, near, 25_000);
       // No way through: thinking again at once gives the same answer. Try with the legs for a while.
       this.patience = found.reached ? 75 : Math.min(600, this.patience * 2);
       this.points = found.points; this.at = 1; this.planned = t; this.to = [...to]; this.course = course;
     }
-    if (this.w.dive) { const at = (this.diver ??= new Diver(this.w)).steer(f, s.players[i], this.points, this.at, t); if (at !== undefined) { this.at = at; this.since = t; return left; } }
+    if (this.w.under) { const at = (this.swimmer ??= new Swimmer(this.w)).steer(f, s.players[i], this.points, this.at, t); if (at !== undefined) { this.at = at; this.since = t; return left; } }
     while (this.at < this.points.length && flat(p, this.points[this.at]) < 0.42 && Math.abs(p[1] - this.points[this.at][1]) < 1.6) this.at++;
     let next = this.points[Math.min(this.at, this.points.length - 1)] ?? to;
     if (this.smooth) for (let k = Math.min(this.at + 11, this.points.length - 1); k > this.at; k--) {

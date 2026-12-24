@@ -7,7 +7,7 @@ import { exit } from '../../src/sim/vehicles.ts';
 import { areas } from '../../content/missions/15-open-gym/places.ts';
 import { COUNT, horse, WAYS, type Way } from '../../content/missions/15-open-gym/herd.ts';
 import { broken, fallen, loose, way } from '../../content/missions/15-open-gym/works.ts';
-import type { SimEvent, Vec3 } from '../../src/shared/types.ts';
+import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 
 // Mission 15 on flat, empty ground. The lab plays it in the real city.
 const { heroSets: _, ...rest } = gym, mission = rest as typeof gym;
@@ -60,13 +60,15 @@ test('three jobs in any order, and then the doors', () => {
 test('one shot in the stable is a warning, and a long fight sets the herd off', () => {
   const g = start();
   run(g, 0.2, areas.middle.center);
-  const loud = (seconds: number) => { for (let i = 0; i < seconds * 30; i++) { g.s.noise = 90; run(g, 1 / 30, areas.middle.center); } };
-  loud(2);
+  // Real shots: noise lasts only for the tick in which one is fired.
+  const shoot = (seconds: number) => { for (let i = 0; i < seconds * 30; i++) { const p = g.s.players[0]; p.position = [...areas.middle.center]; p.velocity = [0, 0, 0]; p.health = 100; p.ammo = 5; g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0.6, weaponSlot: 0, buttons: i % 30 < 2 ? Button.fire : 0 }); g.tick(); } };
+  shoot(2);
   run(g, 3, areas.middle.center);
   assert.equal(act(g), 'ready');
+  assert.ok(g.s.counters['herd/loud'] >= 1, 'nobody heard it');
   assert.equal(g.s.counters['herd/hush'], undefined);
-  loud(10);
-  assert.notEqual(g.s.counters['herd/hush'], undefined);
+  shoot(20);
+  assert.notEqual(g.s.counters['herd/hush'], undefined, String(g.s.counters['herd/loud']));
 });
 test('the ride: everybody in a saddle, through the pool and the glass, and out onto the field', () => {
   const g = new Game({ seed: 5, mission: mission.id, players: [0, 1, 2, 3].map((id) => ({ id, name: '', character: (['raghav', 'aadin', 'dhruv', 'mohit'] as const)[id] })) }, { mission, capacity: 400 });
