@@ -1,6 +1,7 @@
 """A stand-in for the packed sounds, for machines that do not have them (assets/built/audio never goes into git).
 Every id the engine or the recipes in sfx/ name, with a believable length, level, number of takes and colour, in the real format:
 Opus in sfx.bin, voice.bin and one file per cue. It costs what the real pack costs. It says nothing about how a recording sounds.
+What sfx/acts.py and the others that need no recordings have made here is taken as it is. Run them first: this file says how.
 python tools/audio/listen/standin.py [OUT, default reports/standin-audio]     then pass --pack OUT to the tools in this folder"""
 import glob, hashlib, json, os, re, subprocess, sys
 os.environ.setdefault('OMP_NUM_THREADS', '1'); os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
@@ -8,6 +9,9 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np, scipy.signal as S
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../..')); sys.path.insert(0, R + '/tools/audio/voice')
 OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else R + '/reports/standin-audio'); SR = 48000; PAD = .12; CACHE = OUT + '/cache'; os.makedirs(CACHE, exist_ok=True)
+# KOM_AUDIO_CACHE=reports/audio-work python tools/audio/sfx/acts.py
+os.environ.setdefault('KOM_AUDIO_CACHE', R + '/reports/audio-work'); sys.path.insert(0, R + '/tools/audio'); MADE = os.environ['KOM_AUDIO_CACHE'] + '/work'
+REAL = json.load(open(MADE + '/catalog.json')) if os.path.exists(MADE + '/catalog.json') else {}
 HOUSES = ['pilgrims', 'boar', 'orsola', 'guild', 'lantern', 'household']
 GUNS = ['pistol', 'revolver', 'pumpShotgun', 'doubleBarrel', 'autoShotgun', 'huntingRifle', 'leverAction', 'carbine', 'battleRifle', 'fiftyCal', 'beltFed']
 TAILS = ['room', 'stair', 'garage', 'gym', 'library', 'street', 'open', 'stadium']
@@ -56,7 +60,10 @@ def stem(cue, i, s, bars, bar):
         for h in range(1, 7): y[a:a + m] += (np.sin(2 * np.pi * f * h * q[:, None] * np.array([1, 1.003])) / h) * g[:, None]
         if s == 'pulse': y[a:a + m] += band(r.standard_normal((m, 2)), 100, 5000) * g[:, None] * .6
     return level(y, dict(bed=-24, pulse=-20, lead=-22, power=-20)[s] - (12 if cue in ('dread', 'library', 'water') else 0))
-MAKE = dict(sound=lambda *a: sound(*a), speech=lambda *a: speech(*a), stem=lambda *a: stem(*a), pair=lambda cue, i, q, bars, bar: stem(cue, i, q[0], bars, bar) + stem(cue, i, q[1], bars, bar))
+def real(f, loop, stamp):
+    from lib.bank import load, tidy
+    x = load(f'{MADE}/sfx/{f}', mono=True); return x if loop else tidy(x)
+MAKE = dict(real=lambda *a: real(*a), sound=lambda *a: sound(*a), speech=lambda *a: speech(*a), stem=lambda *a: stem(*a), pair=lambda cue, i, q, bars, bar: stem(cue, i, q[0], bars, bar) + stem(cue, i, q[1], bars, bar))
 # Raise this when what is made changes. Everything is then made again, in about three minutes.
 VERSION = '2570c9d4'
 def enc(job):
@@ -73,8 +80,10 @@ if __name__ == '__main__':
     import lines, script
     with ProcessPoolExecutor(os.cpu_count()) as ex:
         run = lambda jobs: ex.map(enc, jobs, chunksize=1 if len(jobs) < 9 else 8)
-        man = dict(sfx={}, voice={}, music={}); b = Bin(); N = names(); job = [(n, i) for n in N for i in range(next(q for q in KIND if n.startswith(q[0]))[2] if not n.startswith(LOOPS) or n.startswith('mass') else 1)]
+        man = dict(sfx={}, voice={}, music={}); b = Bin(); N = [n for n in names() if n not in REAL]; job = [(n, i) for n in N for i in range(next(q for q in KIND if n.startswith(q[0]))[2] if not n.startswith(LOOPS) or n.startswith('mass') else 1)]
         for (n, i), (data, d) in zip(job, run([(f'{n}~{i}', 'sound', (n, i), 104 if n.startswith(WIDE) else 56 if n.startswith(LOOPS) else 72, 'audio') for n, i in job])): man['sfx'].setdefault(n, dict(loop=PAD if n.startswith(LOOPS) else 0, v=[]))['v'].append(b.add(data) + [round(d, 3)])
+        own = [(n, e, f) for n, e in sorted(REAL.items()) for f, _ in e['files']]; stamp = lambda f: hashlib.sha1(open(f'{MADE}/sfx/{f}', 'rb').read()).hexdigest()[:12]
+        for (n, e, f), (data, d) in zip(own, run([(f + (q := stamp(f)), 'real', (f, e['loop'], q), 56 if e['loop'] else 72, 'audio') for n, e, f in own])): man['sfx'].setdefault(n, dict(loop=PAD if e['loop'] else 0, v=[]))['v'].append(b.add(data) + [round(d, 3)])
         b.write('sfx.bin'); b = Bin(); V = {}
         for h, (_, kinds) in lines.ARMY.items():
             for kind, (texts, sub) in kinds.items():

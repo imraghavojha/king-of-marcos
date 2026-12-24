@@ -14,6 +14,7 @@ The mix is worked out from sim events and snapshots only. Nothing here changes p
 | `worklet.ts`, `packer.ts` | The audio thread that runs `dsp.ts`, and a helper that turns decoded sound into 16 bit |
 | `space.ts` | Rays and the hero building's name pick one of 21 rooms: how long it rings below, in the middle and above, its size, its flutter. Muffling through walls |
 | `fight.ts`, `host.ts`, `body.ts`, `place.ts` | Events, the army, players and vehicles, weather and rooms |
+| `touch.ts`, `steel.ts`, `stunt.ts` | What a shot hits and what falls; their blades and the doors they hack at; hands, climbing, sliding, being swept off, and the big pieces of a moment |
 | `cues.ts` | Mission signals and spoken lines. Add a rule here for a new signal |
 | `film.ts` | Sound for the scenes in `src/client/stage/film`: picks the sample for each cue, stops on a skip, and holds the silence after the opening |
 | `music.ts` | Which cue plays, which of its layers are open, changes on bar lines |
@@ -38,12 +39,21 @@ Rules that keep it there:
 - `low` is the lean mode: 36 voices instead of 56 or 80, a room at half the sample rate, five takes of each sound instead of all, one decoder at a time with rests in between, words decoded when they are spoken. The room keeps its length and level.
 - The worklet is a file, never a script put together in memory: the policy of `server/static.ts` would refuse it, and only on the real server. `built.mjs` checks this.
 
+## What you see is what you hear
+
+- Up to 45 m everything sounds in the frame that shows it. Only beyond that does sound travel (`travel` in `mixer.ts`).
+- Events, and the moments that combat and the soldiers tell (`combat.fx.moments`, `onFallContact`), are handed to the audio thread at once, not at the end of the frame.
+- A swing cannot start when the blow lands. `steel.ts` reads the phase each soldier is drawn from and starts it early, so that its loudest point, always 0.16 s into the recording, stands on the tick of the blow. A new swing must keep that point.
+- Hands follow the state the picture is drawn from (`PlayerState.stunt`), your own the predicted one. Big pieces come as `heave` events, and groan by themselves while they move.
+- `exact.test.mjs` holds all this: hits at 0 ms, a swing within 4 ms at 30 to 144 fps.
+
 ## Working on it
 
 Nobody may play sound on the shared Mac. Listen with files:
 
 ```sh
 node --test --experimental-strip-types --no-warnings tools/audio/listen/core.test.mjs       # the mixer: start on the sample, rooms, limiter, cost
+node --test --experimental-strip-types --no-warnings tools/audio/listen/exact.test.mjs      # seen and heard in the same frame
 node --experimental-strip-types --no-warnings tools/audio/listen/built.mjs                # does it also work bundled, under the real server's rules?
 node tools/audio/listen/cost.mjs --scenes battle,quiet --tier low                         # processor time per thread. --old DIR for an earlier version
 python3 tools/audio/listen/standin.py                                                     # no packed sounds here? makes made-up ones of the right length and level
@@ -51,6 +61,8 @@ tools/heavy.sh node tools/audio/listen/scenes.mjs --out /tmp/scenes --scenes fig
 node tools/audio/listen/game.mjs --mission yard --seconds 25 --out /tmp/yard.wav             # the real game with a bot
 python3 tools/audio/listen/names.py                                                       # names without a sound
 tools/heavy.sh node tools/audio/listen/play.mjs --out DIR --missions 1,5,8,11,15          # whole bot playthroughs, 8 times real time
+node --experimental-strip-types --no-warnings tools/audio/listen/record.ts yard-tower      # keeps a big moment as the lab plays it, then:
+node tools/audio/listen/play.mjs --out DIR --moments all                                  # listens to it
 python tools/audio/listen/report.py DIR                                                   # loudness curve, spectrogram, events, findings
 python tools/audio/listen/film.py DIR                                                     # the opening scene, after scenes.mjs --scenes wake,skip
 python tools/audio/listen/guns.py DIR                                                     # can the guns be told apart?
@@ -59,7 +71,7 @@ node tools/audio/listen/rooms.mjs                                               
 
 `?audio=file` keeps a running game away from the speakers, `?audio=off` skips sound.
 
-A sound is a WAV in the build cache with an entry in its catalogue. `tools/audio/sfx/*.py` make them (`guns.py`, `combat.py`, `army.py`, `world.py` and `moments.py` first, then `takes.py` for more takes and `character.py` for the guns), `music/render.py` renders the score, `voice/generate.py`, `check.py` and `finish.py` make the voices, and `pack.py` writes `assets/built/audio`.
+A sound is a WAV in the build cache with an entry in its catalogue. `tools/audio/sfx/*.py` make them (`guns.py`, `combat.py`, `army.py`, `world.py` and `moments.py` first, then `takes.py` for more takes and `character.py` for the guns; `acts.py` needs no recordings and runs anywhere), `music/render.py` renders the score, `voice/generate.py`, `check.py` and `finish.py` make the voices, and `pack.py` writes `assets/built/audio`.
 
 ## Levels
 

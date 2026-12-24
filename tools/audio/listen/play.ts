@@ -11,6 +11,8 @@ import { assetsWith } from './pack.ts';
 import { eyeHeight } from '../../../src/shared/movement.ts';
 import type { SimEvent, Snapshot } from '../../../src/shared/types.ts';
 import { Game } from '../../../src/sim/index.ts';
+import { Player, type Recording } from '../../../src/lab/session.ts';
+import { steadyMath } from '../../../src/lab/math.ts';
 import { pilot as opening } from '../../../tests/missions/opening-pilot.ts';
 import { pilot as middle } from '../../../tests/missions/b-pilot.ts';
 import { plans } from '../../../tests/missions/b-plans.ts';
@@ -58,8 +60,16 @@ function loudness(take: Take | AudioBuffer, b = take as AudioBuffer) {
   return v;
 }
 
-async function play(id: string, { seed = 1, skill = 1, cap = 720, volume = 1, tier = 'high', from = 0, audio = '' } = {}) {
-  const { level, make } = await setup(id, seed, skill), run = length(make, cap), seconds = run.ticks / HZ - from + 5, { game, bot } = make();
+/** What record.ts played, step by step. It looks like a game with a bot that has nothing to say. */
+async function recorded(rec: Recording) {
+  steadyMath();
+  const level = await loadLevel(rec.recipe.mission, devAssets());
+  const make = () => { const player = new Player(rec, { mission: level.mission, tiles: level.tiles as ArrayBuffer[], ground: level.ground as ArrayBuffer, parked: level.parked ?? undefined, cityIndex: level.cityIndex ?? undefined } as any); return { game: { input() {}, tick: () => player.next() } as unknown as Game, bot: (() => null) as any, player }; };
+  return { level, make };
+}
+
+async function play(id: string, { seed = 1, skill = 1, cap = 720, volume = 1, tier = 'high', from = 0, audio = '', rec = null as Recording | null } = {}) {
+  const { level, make } = rec ? await recorded(rec) : await setup(id, seed, skill), run = rec ? { ticks: Math.min(rec.ticks, cap * HZ), won: true, at: '', retries: 0 } : length(make, cap), seconds = run.ticks / HZ - from + 5, { game, bot } = make();
   const ac = new OfflineAudioContext(2, Math.ceil(seconds * RATE), RATE), assets = assetsWith(audio);
   let r = 12345; Math.random = () => { r = (Math.imul(r, 1103515245) + 12345) & 0x7fffffff; return r / 0x7fffffff; };
   Object.assign(settings, { volume, music: 0.7, effects: 1, voices: 1, night: false, mono: false });
@@ -99,7 +109,7 @@ async function play(id: string, { seed = 1, skill = 1, cap = 720, volume = 1, ti
       for (const e of events) if (e.type === 'mission') bot.signal?.(e.phase);
     } else events = [];
     applyDamage(level.world, events);
-    (ctx as any).snapshot = snapshot; (ctx.local as any).state = snapshot.players[0];
+    (ctx as any).snapshot = snapshot; if (level.world.course && snapshot.course) { level.world.course.state = snapshot.course; level.world.course.now = snapshot.tick; } (ctx.local as any).state = snapshot.players[0];
     if (snapshot.weather) ctx.environment.weather = snapshot.weather;
     if (snapshot.hour !== undefined) ctx.environment.hour = snapshot.hour;
     ctx.environment.wetness = snapshot.weather === 'rain' || snapshot.weather === 'storm' ? 1 : 0; ctx.environment.snow = snapshot.weather === 'lightSnow' ? 0.6 : 0;

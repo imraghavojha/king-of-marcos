@@ -13,6 +13,8 @@ import { Mixer, voicesOf } from './mixer.ts';
 import { Music, SCORE } from './music.ts';
 import { Surroundings } from './place.ts';
 import { Reverb, Space } from './space.ts';
+import { Steel } from './steel.ts';
+import { Stunts } from './stunt.ts';
 import { Touch } from './touch.ts';
 
 /** A slider at 0.7 is moderate, 1 is full. The curve follows how loudness is heard. */
@@ -25,7 +27,7 @@ const FEET: Partial<Record<SurfaceId, string>> = {
 const HARD = new Set(['foot.concrete', 'foot.wood', 'foot.tile', 'foot.metal']);
 /** Decoded before the first frame, because they must never miss their moment. */
 const READY = ['imp.flesh', 'imp.plate', 'imp.mail', 'imp.wood', 'imp.concrete', 'imp.asphalt', 'imp.brick', 'imp.drywall', 'imp.dirt', 'imp.grass', 'imp.metal', 'imp.glass', 'imp.stucco', 'ricochet', 'shield.hit', 'blade.swing', 'body.fall', 'plate.fall',
-  'bow.draw', 'crossbow.wind', 'crossbow.loose', 'bow.loose', 'arrow.pass', 'bolt.pass', 'volley.loose', 'volley.pass', 'volley.land', 'player.hurt', 'player.down', 'player.up', 'shell.brass', 'shell.shotgun', 'blast.far', 'blast.grenade', 'blast.firePot', 'land',
+  'bow.draw', 'crossbow.wind', 'crossbow.loose', 'bow.loose', 'arrow.pass', 'bolt.pass', 'volley.loose', 'volley.pass', 'volley.land', 'player.hurt', 'player.down', 'player.up', 'shell.brass', 'shell.shotgun', 'blast.far', 'blast.grenade', 'blast.firePot', 'land', 'sword.swing', 'sword.thrust', 'sword.bite', 'sword.stab', 'hit.flesh', 'hit.head', 'hit.clang', 'hit.punch', 'hit.mail', 'hit.shield', 'kick',
   'break.glass', 'break.wood', 'break.masonry', 'break.drywall', 'foot.concrete', 'foot.grass', 'foot.wood', 'foot.dirt', 'mail.move', 'plate.move', 'crowd.fight.small', 'crowd.fight.large'];
 
 /** Everything heard. Works on a live context in the game and on an offline one in tools/audio. */
@@ -36,7 +38,7 @@ export class Scene {
   readonly space = new Space();
   mixer!: Mixer; music!: Music; reverb!: Reverb; core!: Core; out!: AudioNode;
   readonly fight = new Fight(this); readonly host = new Host(this); readonly voices = new Voices(this);
-  readonly players = new Players(this); readonly garage = new Garage(this); readonly around = new Surroundings(this); readonly cues = new Cues(this); readonly film = new Film(this); readonly touch = new Touch(this); readonly mass = new Mass(this);
+  readonly players = new Players(this); readonly garage = new Garage(this); readonly around = new Surroundings(this); readonly cues = new Cues(this); readonly film = new Film(this); readonly touch = new Touch(this); readonly steel = new Steel(this); readonly stunts = new Stunts(this); readonly mass = new Mass(this);
   mission = '';
   /** The library mission starts with a silencer on the pistol. */
   quietGuns = false;
@@ -45,6 +47,8 @@ export class Scene {
   constructor(ac: BaseAudioContext, ctx: ClientContext) { this.ac = ac; this.ctx = ctx; this.bank = new Bank(ac, ctx.assets, ctx.tier); }
 
   get me() { return this.ctx.transport.playerId; }
+  /** The moving ground of a big moment, where a mission has one. */
+  get course() { return this.ctx.level?.world.course; }
   enemies() { return this.host.strength > 0; }
 
   async open(destination: AudioNode, meter?: (levels: Float32Array) => void) {
@@ -86,6 +90,8 @@ export class Scene {
     if (w) {
       const hit = w.boxes.length ? w.ray(x, y + 0.35, z, 0, -1, 0, 0.75) : -1;
       if (hit >= 0) { surface = w.boxes[hit].panel.surface; covered = w.boxes[hit].panel.storey > 0; } else if (w.ground) surface = w.ground.surfaceAt(x, z, y + 0.4);
+      // On a deck that tips, not on the street below it.
+      if (w.course) { const top = w.course.top(x, z, y + 0.35); if (top > y - 0.4) { surface = w.course.surface; covered = false; } }
     }
     const foot = FEET[surface] ?? 'foot.concrete';
     if (covered || foot === 'foot.carpet') return foot;
@@ -97,7 +103,11 @@ export class Scene {
   soft(x: number, z: number) { const s = this.ctx.level?.world.ground?.surfaceAt(x, z); return s === 'grass' || s === 'dirt' || s === 'mud' || s === 'foliage' || s === 'snow'; }
 
   events(events: SimEvent[]) {
+    if (!this.mixer) return;
+    this.mixer.now = this.ac.currentTime;
     this.touch.events(events);
+    this.steel.events(events);
+    this.stunts.events(events);
     this.fight.events(events);
     for (const e of events) {
       if (e.type === 'line') this.cues.line(e);
@@ -110,6 +120,8 @@ export class Scene {
         else this.cues.signal(e.phase, e.at);
       }
     }
+    // What is drawn now is heard now. The rest of the frame can take a while.
+    this.core.flush();
   }
 
   update(dt: number) {
@@ -125,6 +137,8 @@ export class Scene {
     this.reverb.set(space.place, ac.currentTime);
     this.fight.update(dt);
     this.touch.update(dt);
+    this.steel.update();
+    this.stunts.update(dt);
     this.host.update(dt);
     this.players.update(dt);
     this.garage.update(dt);
@@ -171,5 +185,5 @@ export class Scene {
     trim.loud = trim.world = trim.bed = trim.call = fx; trim.voice = curve(s.voices);
   }
 
-  reset() { this.mixer.silence(); this.fight.reset(); this.host.reset(); this.voices.reset(); this.players.reset(); this.garage.reset(); this.around.reset(); this.cues.reset(); this.film.reset(); this.touch.reset(); this.mass.reset(); this.music.reset(); }
+  reset() { this.mixer.silence(); this.fight.reset(); this.host.reset(); this.voices.reset(); this.players.reset(); this.garage.reset(); this.around.reset(); this.cues.reset(); this.film.reset(); this.touch.reset(); this.steel.reset(); this.stunts.reset(); this.mass.reset(); this.music.reset(); }
 }

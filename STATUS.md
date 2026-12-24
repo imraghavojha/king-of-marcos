@@ -1,7 +1,8 @@
 state: ready
-step: 2, hits on exact frames and sounds for the new mechanics. Step 1, the cost, is ready
+step: 3, the big crowd. Steps 1 (the cost) and 2 (hits on exact frames, new mechanics) are ready
 ## Take over
 **Step 1, the cost.** `src/client/audio/`, `tools/audio/`. A battle on the small laptop costs 8.0 M cycles a frame, it was 65.3 (the audio thread alone 3.2, it was 56.7); the table with all scenes is in `src/client/audio/README.md`. `master.ts` is gone, `core.ts`, `dsp.ts`, `worklet.ts`, `packer.ts` are new.
+**Step 2, hits on exact frames, new mechanics.** `src/client/audio/`, `tools/audio/`. New files `steel.ts` (their blades, which had no sound at all, and the doors they hack at) and `stunt.ts` (hang, pull, leap, climb, squeeze, slide, swept off, held by a hand, and the `heave` pieces). New sounds for them in `tools/audio/sfx/acts.py`, all synthesised. **On the Mac, once, before the pack is built:** `python tools/audio/sfx/acts.py && python tools/audio/pack.py sfx`. Until then these names are missing and the game is silent there, nothing breaks.
 ## Tested
 `tools/cloud/setup.sh`: inputs, packages, simulation tests and lab 01 ran. It ends with NOT READY because of one type error that was there before me: `tests/missions/c-pilot.ts(5,10): Module '"../../content/missions/12-quiet-floor/places.ts"' has no exported member 'soundSources'`.
 Step 1, all with made-up sounds of the right length and level, because the pack is not here. **Everything below is numbers, nobody has listened:**
@@ -10,6 +11,10 @@ Step 1, all with made-up sounds of the right length and level, because the pack 
 - `scenes.mjs`, old against new: the loudness of eight scenes is within 1 LU. Low against high: within 0.3 LU.
 - `node --experimental-strip-types tools/audio/listen/built.mjs`: works bundled and under the rules of the real server. **It did not before:** `server/static.ts` lets no worklet run that was put together in memory, so on the real server the old last stage (limiter, ducking, night mode, mono) fell back to a plain compressor. It is a file now.
 - `play.mjs --missions 5,11`: bot runs without errors.
+Step 2, numbers again, **nobody has listened**:
+- `exact.test.mjs`: 4 of 4. Every kind of hit from 1 to 44 m starts 0 ms after its frame (it was up to 128 ms late, because sound travelled from 10 m on); beyond 45 m it still travels. The loudest point of a swing is within 4 ms of the tick of the blow at 30, 47, 60 and 144 fps.
+- `record.ts` keeps the big moments as the lab plays them, `play.mjs --moments` listens: `yard-tower`, `yard-corner`, `04-new-year` ran without errors, 19 heavy hits, 13 cracks and 11 creaks heard in the tower. `acts.py`: the peak of all 16 swings and thrusts stands at 0.160 s.
+- Cost unchanged: low battle 7.7, crowd 4.2 M cycles a frame.
 ## Pictures, please
 None. This task is sound.
 ## Needs from others
@@ -22,3 +27,4 @@ An extra archive `audio` in the release that `tools/cloud/inputs.json` names, un
 ## Open
 - Not measured on the small laptop itself, only on a 2.8 GHz Xeon, offline. `node tools/bench/...` with `?audio=file` on the real one would settle it.
 - Sound with a head's shadow (HRTF) is gone. Close and urgent sounds get the delay and the shadow of a head from a simple model instead. Whether that is enough on headphones, somebody has to hear.
+- `record.ts` (the lab's own player): in `yard-deck` and `13-bus-loop` the moment was not reached in 4 minutes of play, so those two were not listened to. In `yard-tower` he dies again and again from second 24 on.

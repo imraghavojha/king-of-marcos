@@ -16,6 +16,10 @@ The score was written and rendered for this game. Effects without an entry here 
 | Chatterbox Multilingual | Resemble AI | MIT | github.com/resemble-ai/chatterbox | the voices of the host and the players |
 | Kokoro 82M | hexgrad | Apache 2.0 | huggingface.co/hexgrad/Kokoro-82M | synthetic reference speakers; no real person was copied |
 
+## Made here
+
+Made by our own scripts from noise and struck bodies, with no recording in them, CC0 1.0: everything in `sfx/acts.py` (hands, blades, doors, slides, water, and the big pieces that come down).
+
 ## Single recordings
 
 From FSD50K (Fonseca et al.), a collection of clips from freesound.org. All were edited.

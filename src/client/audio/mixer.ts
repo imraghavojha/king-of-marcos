@@ -12,7 +12,11 @@ export const OPEN = 4;
 /** Arrives at once, however far away. */
 export const NOW = 8;
 
-const SOUND_SPEED = 343, PAD = 0.12;
+/** Up to here a thing sounds in the frame you see it. Only beyond does its sound travel. */
+const TOGETHER = 45;
+/** Seconds a sound at this distance takes to reach you. */
+export const travel = (metres: number) => Math.max(0, metres - TOGETHER) / 343;
+const PAD = 0.12;
 /** Voices, and how many of them stay free so that a new sound never waits for an old one to fade. */
 const VOICES: Record<TierName, [voices: number, spare: number]> = { low: [36, 4], medium: [56, 5], high: [80, 6] };
 export const voicesOf = (tier: TierName) => VOICES[tier][0];
@@ -144,7 +148,7 @@ export class Mixer {
     const c = this.claim(score);
     if (!c) { this.dropped++; this.heard?.('full', id, take, this.now, 0, spec.bus, flags, d); return 0; }
     const speed = rate * (1 + (Math.random() * 2 - 1) * spec.vary);
-    const at = this.now + delay + (flat || flags & NOW || d < 10 ? 0 : d / SOUND_SPEED);
+    const at = this.now + delay + (flat || flags & NOW ? 0 : travel(d));
     this.load(c, spec, take, x, y, z, db, flags, null, at, at + take.seconds / speed, score, flat, d);
     c.id = id;
     const level = c.mode === FLAT_MODE ? c.level : c.level * (spec.vary > 0.05 ? 0.84 + Math.random() * 0.3 : 1);

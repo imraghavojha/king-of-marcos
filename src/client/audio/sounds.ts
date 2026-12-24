@@ -117,9 +117,16 @@ const RULES: [string, Spec][] = [
   rule('special.drum', 5, 45, 0.45, 'call', 10, 1, 0.04, 0), rule('special.falcon', 5, 45, 0.45, 'call', 10, 1, 0.04, 0), rule('special.', 2, 45, 0.45, 'call', 10, 2, 0.04, 0),
   // What you hit answers you. It carries, because you are looking at it.
   rule('hit.clang', 0, 12, 0.42, 'hit', 9, 3, 0.2, 0.05), rule('hit.', 0, 12, 0.42, 'hit', 9, 4, 0.08, 0.06),
-  rule('drop.', -5, 3, 0.95, 'world', 3, 5, 0.25, 0.08), rule('kick.fall', 0, 10, 0.6, 'call', 8, 2, 0.4, 0), rule('kick', 0, 5, 0.8, 'hit', 9, 2, 0.12, 0.05), rule('strike.', 0, 8, 0.6, 'call', 10, 2, 0.12, 0.04),
+  rule('drop.', -5, 3, 0.95, 'world', 3, 5, 0.25, 0.08), rule('kick.swing', -4, 2, 1, 'world', 6, 2, 0.1, 0.05), rule('kick.fall', 0, 10, 0.6, 'call', 8, 2, 0.4, 0), rule('kick', 0, 5, 0.8, 'hit', 9, 2, 0.12, 0.05), rule('strike.', 0, 8, 0.6, 'call', 10, 2, 0.12, 0.04),
   rule('throw.', 0, 10, 0.65, 'hit', 8, 3, 0.35, 0.05), rule('pocket.', 0, 2, 1, 'world', 6, 2, 0.05, 0.03), rule('phone.ring', 0, 14, 0.6, 'call', 10, 2, 0.25, 0), rule('hook.caught', 0, 6, 0.8, 'hit', 10, 2, 0.2, 0.03),
   rule('drag.', -2, 3, 0.9, 'world', 6, 4, 0.1, 0), rule('rope.', 0, 4, 0.85, 'world', 8, 3, 0.15, 0.04), rule('tank.', 0, 9, 0.7, 'world', 8, 4, 0.35, 0.05), rule('faint.', 0, 4, 0.9, 'world', 7, 2, 0.1, 0.03),
+  // Their blades, told by steel.ts. What meets you is as clear as what you hit.
+  rule('sword.swing', -3, 3, 0.95, 'world', 7, 4, 0.15, 0.02), rule('sword.thrust', -3, 3, 0.95, 'world', 7, 3, 0.15, 0.02), rule('sword.stone', -3, 4, 0.9, 'world', 5, 3, 0.3, 0.08), rule('sword.', 0, 5, 0.8, 'hit', 10, 3, 0.1, 0.05),
+  rule('door.blow', 0, 7, 0.75, 'world', 7, 4, 0.35, 0.08), rule('door.break', 2, 10, 0.7, 'loud', 9, 2, 0.4, 0.05), rule('glass.fall', -4, 5, 0.85, 'world', 4, 4, 0.25, 0.08),
+  // Hands on stone, and what big pieces of a town say while they come down.
+  rule('grab.', -2, 2.5, 0.95, 'world', 8, 3, 0.2, 0.05), rule('climb.', -4, 2.5, 1, 'world', 6, 4, 0.2, 0.08), rule('hang.strain', -4, 2, 1, 'world', 7, 2, 0.1, 0), rule('hand.', 0, 3, 0.9, 'hit', 9, 2, 0.15, 0.03), rule('haul', -2, 2.5, 0.95, 'world', 7, 2, 0.15, 0.04), rule('leap', -4, 2.5, 1, 'world', 6, 2, 0.1, 0.06),
+  rule('squeeze', -3, 2, 1, 'world', 6, 2, 0.1, 0), rule('skid.', -2, 3, 0.95, 'world', 7, 2, 0.12, 0), rule('swept.', 0, 4, 0.8, 'world', 9, 2, 0.1, 0), rule('water.rise', -2, 3, 0.95, 'world', 7, 2, 0.15, 0.04),
+  rule('heave.strain', -5, 9, 0.7, 'world', 8, 2, 0.25, 0), rule('heave.creak', 0, 18, 0.55, 'call', 9, 2, 0.35, 0.05), rule('heave.boom', 2, 30, 0.45, 'loud', 10, 2, 0.15, 0.04), rule('heave.', 2, 20, 0.55, 'loud', 10, 4, 0.35, 0.05),
   // The mass: levels in mass.ts, by the number of men.
   rule('mass.break', 3, 22, 0.5, 'call', 10, 1, 0.3, 0), rule('mass.groan', 3, 20, 0.5, 'world', 9, 2, 0.3, 0.04), rule('mass.chant', 0, 18, 0.5, 'world', 9, 1, 0.25, 0), rule('mass.', 0, 16, 0.55, 'world', 7, 3, 0.15, 0),
   // Scenes: close to the camera, level set by the recording.
