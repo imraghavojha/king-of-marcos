@@ -23,7 +23,7 @@ Each patch goes in with `git apply tests/needs/<name>.patch` and fits `build` c1
 - **SIGNALS.md** `signals.patch`: lines for missions 1, 4, 12, 14 and 16.
 - `speaker.patch`, `speed.patch`: as before.
 - **Sound**: `tools/audio/listen/signals.test.mjs` finds 240 signals of `life/` in missions 4, 12, 14, 15, 16 without a sound or a reason, and nine speakers without a voice: spearman, porter, penitent, bethann, imani, luis, ofelia, oven, phil.
-- **Cloud pack**: it is older than the code. It lacks some sixty new sounds (`sig.lift.*`, `sig.keys.*`, `draw.light` and others), `assets/built/characters/people/`, and has the Kellam tower with 1842 panels in place of 1906.
+- **Cloud pack**: it is older than the code. It lacks 37 new sounds (`sig.lift.*`, `sig.keys.*`, `draw.light` and others), `assets/built/characters/people/`, and has the Kellam tower with 1842 panels in place of 1906.
 - **package.json**: `"check:quick": "node tests/run.mjs --quick"`
 ## Open
 - Everything in step 2 and 3 above.
