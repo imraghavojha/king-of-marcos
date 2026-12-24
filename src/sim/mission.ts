@@ -129,6 +129,7 @@ export type Action =
   /** The director sends this one now. It comes unseen, and he counts it like his own. */
   | { encounter: { band: string; goal?: import('./choice.ts').Goal; from?: Vec3 | string } }
   /** For any group. `apart`: four metres between them. `lookUp`: so many watch roofs and windows. */
+  | { cars: 'soft' | 'solid' }
   | { orders: string; apart?: boolean; lookUp?: number }
   | { checkpoint: true }
   | { goto: string };
@@ -323,6 +324,8 @@ export interface Big {
   place: Place;
   steps: BigStep[];
   late?: Spot[];
+  /** It may be refused: whoever leaves is not brought back, and the ground of another act leads on as usual. The lab does not mind if somebody misses it. */
+  pass?: true;
 }
 /** Something that can happen in an act. Beats know nothing of each other. */
 export interface Beat {
