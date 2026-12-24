@@ -161,7 +161,7 @@ export function captain(c: C) {
   }
   if (now === WAITS) {
     // Something is coming through his roof, and he stays on his knees.
-    const busy = counters['mo/way'] === 1 && counters['mo/done'] === undefined;
+    const busy = counters['mo/way'] !== undefined && counters['mo/done'] === undefined;
     // On his knees under forty candles, with his back to nobody. He gets up when somebody is close enough.
     v.anim[i] = t < 1 ? anim.idle : anim.kneel;
     turn(c, i, NORTH_DOOR[0], NORTH_DOOR[2], 1.2);

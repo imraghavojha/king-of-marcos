@@ -179,7 +179,7 @@ export default {
       // Only what is under its roof. Whoever crosses the lawn has not come in yet.
       region: ['court'],
       // The door is open, but nobody comes out of it past a man with a sword.
-      beacon: (c) => (opened(c) ? pointer(c) : SILL),
+      beacon: (c) => (opened(c) || (c.counters['mo/go'] !== undefined && !passed(c)) ? pointer(c) : SILL),
       arrive: [cue('court/still')],
       beats: [
         ...square,

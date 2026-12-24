@@ -3,7 +3,7 @@ import { newMotion } from '../../../src/shared/movement.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { atHisPlace } from './captain.ts';
+import { atHisPlace, mode, who } from './captain.ts';
 import { lit } from './houses.ts';
 import { lines } from './lines.ts';
 import { DOME } from './places.ts';
@@ -190,10 +190,10 @@ const beside = ({ health, position: [x, y, z] }: P) => health > 0 && y > -17.4 &
 const across = ({ position: [x, y, z] }: P) => y > -14.6 && z > 707 && z < 745 && x > -200 && x < -157;
 const inDrum = (p: P) => p.position[1] > -13.2 && p.position[1] < -9.6 && flat(p.position, HUNG) < 4.9;
 const onBridge = (p: P) => { const dx = p.position[0] - HUNG[0], dz = p.position[2] - HUNG[2]; return p.health > 0 && Math.abs(p.position[1] - HUNG[1]) < 1.6 && Math.abs(dx * 0.99 - dz * 0.139) < WIDE + 0.1 && Math.hypot(dx, dz) < 3.9; };
-/** Under the dome, or on one of the galleries round it, and nothing in between. */
+/** Under the dome, or on a gallery round the well. From anywhere else in the hall one cannot see what hangs in it. */
 function inHall(c: C, p: P) {
   const [x, y, z] = p.position;
-  return y > -26 && y < -10 && flat(p.position, DOME) < 15 && !host(c).world.covered(x, y + 1.4, z, HUNG[0], Math.max(-22.8, Math.min(y + 1.6, -13)), HUNG[2]);
+  return onBridge(p) || y > -26 && y < -10 && flat(p.position, HUNG) < (y > -23 ? 9 : 6) && !host(c).world.covered(x, y + 1.4, z, HUNG[0], Math.max(-22.8, Math.min(y + 1.6, -13)), HUNG[2]);
 }
 
 /** Sets somebody down somewhere, as if a friend had them by the collar. */
@@ -215,7 +215,10 @@ export const WAIT: Vec3 = [-182.4, -16.7, 656.6];
 const footing = (c: C, i: number): Vec3 => { const w = host(c).world.course!; return toWorld(w.poseAt(w.piece('deck'), host(c).s.time), [[0.3, 0.12, -4.4], [1.6, 0.12, -4.9], [-1.1, 0.12, -4], [0.6, 0.12, -6]][i % 4] as Vec3); };
 const onDeck = (c: C, p: P) => { const w = host(c).world.course!, [x, y, z] = toLocal(w.poseAt(w.piece('deck'), host(c).s.time), p.position); return p.health > 0 && Math.abs(x) < 2.6 && y > -0.6 && y < 3 && z < 0.4 && z > -BACK - 0.1; };
 const step = (c: C, u: number): Vec3 => toWorld(pose(c), [0, Math.max(3, Math.min(LONG - 2, u)), -SIDE - 0.12]);
-const hall = (i: number): Vec3 => [-179.9 + (i % 2) * 1.4, -25.3, 718.6 + (i >> 1) * 1.2];
+/** In the middle of the well, at the height of a man's hat. */
+const UNDER: Vec3 = [HUNG[0], -22.9, HUNG[2]];
+/** At the edge of the well, on the side they came from. */
+const hall = (i: number): Vec3 => { const a = Math.PI + [0.25, -0.3, 0.8, -0.85][i % 4]; return [HUNG[0] + Math.sin(a) * 4, -25.3, HUNG[2] + Math.cos(a) * 4]; };
 
 /** Takes pieces out of real houses. */
 function open(c: C, test: (kind: string, x: number, y: number, z: number) => boolean) {
@@ -238,7 +241,7 @@ export const passed = (c: C) => c.counters['mo/done'] !== undefined;
 /** Where the arrow points while it lasts. Null: it has nothing to say. */
 export function pointer(c: C): Vec3 {
   if (c.counters['ring/down'] !== undefined) return CLEAR;
-  if (c.counters['mo/way'] === HALL) return DOME;
+  if (c.counters['mo/way'] === HALL) return hall(0);
   if (c.counters['mo/go'] === undefined || since(c, 'mo/go') < TIMES.slam + 0.8) return WAIT;
   if (fallen(c)) return DOME;
   // First to the end of it. Then through the wall.
@@ -256,8 +259,8 @@ export function moment(c: C) {
   const t = since(c, 'mo/go');
   // The second one has taken its place.
   if (since(c, 'mo/last') >= 0.4 && mark(c, 'mo/swap')) c.act({ piece: 'star', do: 'remove' });
-  if (!passed(c)) (counters['mo/way'] === ROOF ? roofs : below)(c, t);
-  // Same clock for both: what happens outside happens outside.
+  if (counters['mo/way'] === HALL) return below(c, t);
+  if (!passed(c)) roofs(c, t);
   if (t >= HITS - 0.4 && mark(c, 'mo/mast')) { for (const id of ['mast', 'star', 'deck']) c.act({ piece: id, do: 'start' }); }
   if (t >= HITS && mark(c, 'mo/hits')) {
     c.act({ signal: 'mast/struck' });
@@ -299,10 +302,11 @@ function gather(c: C) {
   if ((counters['mo/armed'] ?? 0) !== +armed) { counters['mo/armed'] = +armed; for (const id of ['chain', 'knot']) c.act({ setProp: id, active: armed }); }
   const pulled = armed && (c.used('chain') || c.used('knot'));
   if (wait('mo/above', above, 1.2)) return begin(c, ROOF);
-  if (wait('mo/under', under, 6) || pulled) {
-    begin(c, HALL);
-    if (pulled) drop(c);
-  }
+  // Somebody may go straight past it all and open the door. Then it comes for all of them.
+  if (pulled) mark(c, 'mo/pulled');
+  // He walks in on his own feet, and it is meant for him.
+  const his = who(c) < 0 || mode(c) >= 3 || since(c, 'mo/under') > 25;
+  if (pulled || (wait('mo/under', under, 6) && his) || since(c, 'opened') > 2) begin(c, HALL);
 }
 function begin(c: C, way: number) {
   const { counters } = c, all = host(c).s.players;
@@ -312,11 +316,9 @@ function begin(c: C, way: number) {
   all.forEach((p, i) => {
     if (way === ROOF ? !onDeck(c, p) : !inHall(c, p) || p.health <= 0) haul(c, p, way === ROOF ? footing(c, i) : hall(i));
   });
-  c.act({ signal: 'dome/whistle' });
-  c.act({ piece: 'stone', do: 'start' });
+  if (counters['mo/pulled'] === undefined) c.act({ signal: 'dome/whistle' });
   // Her star, right over them. What comes for it comes in from the left.
-  if (way === ROOF) c.act({ gaze: { on: 'deck', at: [1.5, 22, 4], pull: 0.9, wider: 8 } });
-  else c.act({ gaze: { on: 'ring', at: [0, -1.6, 0], pull: 0.35 } });
+  if (way === ROOF) { c.act({ piece: 'stone', do: 'start' }); c.act({ gaze: { on: 'deck', at: [1.5, 22, 4], pull: 0.9, wider: 8 } }); }
   c.act({ checkpoint: true });
 }
 
@@ -368,13 +370,21 @@ function fall(c: C) {
   if (mark(c, 'mo/last')) { aside(c); c.act({ piece: 'last', do: 'start' }); }
 }
 function over(c: C) { mark(c, 'mo/done'); c.act({ gaze: null }); }
+/** From the floor: one of them misses the saloon and finds the dome, and the ring comes down. Outside her star stays where it is. */
 function below(c: C, t: number) {
-  const all = host(c).s.players, now = (key: string, when: number) => t >= when && mark(c, 'mo/' + key);
-  if (now('look', TIMES.slam - 1.6)) {
+  const all = host(c).s.players, { counters } = c, hit = counters['mo/pulled'] !== undefined ? 0 : HITS;
+  if (passed(c)) return;
+  if (t >= hit && hit && mark(c, 'dome/hit')) { c.act({ signal: 'dome/hit' }); breakIn(c); }
+  if (t < hit + (hit && 0.3)) return;
+  if (mark(c, 'mo/look')) {
     all.forEach((p, i) => { if (!inHall(c, p) || p.health <= 0) haul(c, p, hall(i)); });
-    c.act({ gaze: { on: 'ring', at: [0, 0, 0], pull: 0.8, wider: 6 } });
-    c.act({ signal: 'bridge/creaks' });
+    // Not up at it: down here one sees it only when it is through the last floor. Where it will be.
+    c.act({ gaze: { at: UNDER, pull: 0.8, wider: 10 } });
+    drop(c);
   }
-  if (t > TIMES.slam + 1.1) fall(c);
-  if (since(c, 'mo/last') > LANDS + 2) over(c);
+  // The last jerk of the chain. Whoever has run off is fetched, once.
+  if (since(c, 'ring') > 1.35 && mark(c, 'mo/again')) all.forEach((p, i) => { if (!inHall(c, p)) haul(c, p, hall(i)); });
+  // Nobody runs back under it.
+  if (since(c, 'ring') < LANDS) aside(c);
+  if (since(c, 'ring') > LANDS + 2.4) over(c);
 }
