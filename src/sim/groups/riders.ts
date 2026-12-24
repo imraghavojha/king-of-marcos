@@ -1,5 +1,5 @@
 import type { Game } from '../index.ts';
-import type { PlayerState, SimEvent } from '../../shared/types.ts';
+import type { PlayerState, Vec3 } from '../../shared/types.ts';
 import { anim as A } from '../state.ts';
 import { warned } from '../pressure.ts';
 import { dissolve, registerPlan, type Band, type Plan } from '../bands.ts';
@@ -78,8 +78,8 @@ const ready = (c: Band, s: State) => {
   return c.in('rider').filter((i) => Math.hypot(v.x[i] - s.px, v.z[i] - s.pz) < 4).length;
 };
 interface Hearing<S> extends Plan<S> {
-  /** patches/hears.patch: told of every bang, also of those between two thinks. */
-  hears(c: Band, s: S, e: SimEvent): void;
+  /** Nobody calls this yet. It needs patches/hears.patch. */
+  hears(c: Band, s: S, at: Vec3): void;
 }
 const riders: Hearing<State & { fled: boolean }> = {
   id: 'ridersFoot',
@@ -189,9 +189,9 @@ const riders: Hearing<State & { fled: boolean }> = {
     // Never backwards at somebody he has passed.
     return c.phase === 'charge' && (p[0] - v.x[i]) * s.dx + (p[2] - v.z[i]) * s.dz > 0.5;
   },
-  hears(c, s, e) {
+  hears(c, s, at) {
     const v = c.g.s.army.view;
-    if (e.type === 'explosion' && c.in('rider').some((i) => Math.hypot(v.x[i] - e.position[0], v.z[i] - e.position[2]) < LOUD)) s.fled = true;
+    if (c.in('rider').some((i) => Math.hypot(v.x[i] - at[0], v.z[i] - at[2]) < LOUD)) s.fled = true;
   },
   broken: (c, s) => s.fled || c.in('rider').some((i) => c.g.s.army.burn[i] > 0) || rammed(c.g, s, 3) || c.men.length < s.of * 0.45,
 };
