@@ -342,6 +342,32 @@ test('a truck wedged against a dead car slides free while the driver keeps his f
   }
   assert.ok(far > 12, `it got ${far.toFixed(1)} m away from there`);
 });
+test('from the bridge the marker leads a truck down to the others, and not into the rail', () => {
+  for (const id of ['strip', 'gate']) {
+    // Past the wall the first act is over, and whoever is still up there when the people are out is in the third.
+    const g = start(id === 'gate' ? 2 : 1, id === 'gate' ? 'gate' : undefined), v = g.runtime.vehicle('truck')!, me = g.s.players[0], at = deck(0, -20);
+    g.runtime.act({ director: false });
+    if (me.vehicle !== v.id) { me.vehicle = v.id; me.stance = 'driving'; v.occupants = [0]; }
+    v.position = [at[0], g.world.groundHeight(at[0], at[2], -24), at[2]]; me.position = [...v.position]; v.yaw = Math.PI - 0.67; v.speed = 0;
+    hold(g, 0.5);
+    assert.equal(act(g), id);
+    const from = v.health, below = () => v.position[1] < -28.8 && v.position[0] < 2500;
+    let took = 0;
+    follow(g, 40, () => { took++; return below(); });
+    assert.ok(below(), `${id}: after ${(took / 30).toFixed(0)} s it is at ${v.position.map((n) => n.toFixed(0)).join()}`);
+    assert.ok(v.health > from - 100, `${from} before, ${v.health} after`);
+  }
+});
+test('one man with a spear does not cost the whole truck', () => {
+  const g = start(1, 'strip'), v = g.runtime.vehicle('truck')!;
+  g.runtime.act({ director: false });
+  g.s.players[0].vehicle = v.id; g.s.players[0].stance = 'driving'; v.occupants = [0];
+  hold(g, 1.2);
+  const from = (v.health = 500);
+  // As the engine does it when he stands in front of the hood: a hundred, four times in less than a second.
+  for (let i = 0; i < 4; i++) { v.health = Math.max(0, v.health - 100); hold(g, 0.2); }
+  assert.ok(v.health >= from - 280 && v.health < from, String(v.health));
+});
 test('on foot, the marker leads through the toll and not to it', () => {
   const g = start(1), p = g.s.players[0];
   g.runtime.act({ director: false });

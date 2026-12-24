@@ -27,6 +27,15 @@ export const truck = (c: C) => {
   const t = c.vehicle('truck');
   return t?.health ? t : undefined;
 };
+/** One spearman stops a car, and then again a moment later, and again, a hundred each time. A second costs their truck 140 at most. */
+export function spears(c: C) {
+  if (c.big) return;
+  const n = c.counters, t = truck(c);
+  if (t?.health && t.occupants.length) {
+    if (n['tough/at'] === undefined || c.tick - n['tough/at'] >= 30 || t.health > n['tough/had']) { n['tough/at'] = c.tick; n['tough/had'] = t.health; }
+    else t.health = Math.max(t.health, n['tough/had'] - 140);
+  }
+}
 /** It may lose its hood and its doors in the wall, but not its engine. Later it is a truck like any other. */
 export function tough(c: C) {
   if (c.big) return;

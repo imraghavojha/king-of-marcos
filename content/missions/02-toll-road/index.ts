@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { areas, barrier, closed, deck, fires, HOOK, motelDoors, NORTH, queue, ranks, SOUTH, starts, tollGate, truckAt } from './places.ts';
-import { aboard, along, caltrops, tough, calm, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, onDeck, open, riding, settled, strays, truck, wedged } from './road.ts';
+import { aboard, along, caltrops, tough, calm, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, onDeck, open, riding, settled, spears, strays, truck, wedged } from './road.ts';
 import { keepFires } from './fires.ts';
 import { host as game, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
@@ -95,6 +95,14 @@ const lanes = (c: C): Vec3 | string => {
   if (onDeck(p) && along(p) < 9) return deck(0, -30);
   return next < 50 || Math.abs(side) > 13 ? 'toll' : deck(0, next, -25.5 - Math.max(0, next - 40) * 0.0098);
 };
+/** Off the bridge: along it to where both decks are one road again, and there down the grass. The sign lies straight across the rail, and a truck stays hanging in that. */
+const down = (c: C): Vec3 | null => {
+  const first = c.players.find((q) => q.health > 0), p = first?.position;
+  // On foot, under the bridge is nearer.
+  if (!p || (c.id !== 'strip' && (c.id !== 'gate' || first.vehicle === null)) || p[1] < -28 || p[0] < 2492 || !onDeck(p) && p[0] > 2560) return null;
+  const side = 0.786 * (p[0] - 2575.7) + 0.619 * (p[2] + 424);
+  return along(p) > -56 ? deck(side < -14 ? -22 : 0, -64) : [2484, -29.4, -366];
+};
 /** One stretch of the way at a time, for whoever is not on the road yet: down the bank, out from under the new bridge, along the road. */
 const stretch = (c: C): Vec3 | null => {
   const who = c.players.find((q) => q.health > 0), p = who?.position;
@@ -130,6 +138,7 @@ const always: Beat[] = [
   alive('gate', gate),
   alive('caltrops', caltrops),
   alive('wedged', wedged),
+  alive('spears', spears),
   alive('fires', (c) => { if (c.id === 'line') keepFires(c, fires.line); if (c.id !== 'motel') keepFires(c, fires.strip); if (open(c)) keepFires(c, fires.east); }),
   alive('doors', (c) => { if (!freed(c) && inPlace(c)) free(c); }),
   alive('convoy', convoy),
@@ -267,7 +276,7 @@ export default {
       goal: 'The burger place',
       region: everywhere,
       // From far away the sign, close up the door under it.
-      beacon: (c) => (c.near('bar', 45) ? 'bar' : 'sign'),
+      beacon: (c) => down(c) ?? (c.near('bar', 45) ? 'bar' : 'sign'),
       arrive: [{ director: true }, { weather: 'rain', hour: 17.84 }, cue('sign/horn'), { group: 'wallWest', pose: 'flee' }],
       population: [
         { id: 'clerk', kind: 'guard', at: 'clerk', count: [4, 5, 6, 8], units: ['manAtArms', 'levy', 'spearman', 'crossbowman'] },
@@ -297,7 +306,7 @@ export default {
       id: 'gate',
       goal: 'Open the gate',
       region: everywhere,
-      beacon: gateBeacon,
+      beacon: (c) => down(c) ?? gateBeacon(c),
       arrive: [{ director: true }, { weather: 'rain', hour: 17.88 }, { reward: 'repair', at: [2394, -28.6, -372] }, cue('gate/fires'),
         // What is left of the wall sees no way down to them, and goes to the ramp.
         ...['wallLeft', 'wallMiddle', 'wallRight', 'bows'].map((group): Action => ({ group, pose: 'flee' }))],
