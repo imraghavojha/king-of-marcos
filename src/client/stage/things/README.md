@@ -303,6 +303,24 @@ and `09` fit `build`. `07-high-water` is for the branch of that author, who has 
 | `partNuts` | 21 nuts and washers | 0.993 × 0.006 × 0.024 | 790 | standing |  |  |
 | `partScrew` | a screw, 45 mm; sixteen of them, and one is missing | 0.046 × 0.013 × 0.013 | 368 | the hand |  | lies along x |
 
+### Mission 15, open gym
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `hallBroom` | The groom's broom, handle dark where his hands are | 0.635 × 1.432 × 0.468 | 2742 | standing | pushed, dropped | as the kit's `broom`: its head; it leans towards +z |
+| `leadRope` | A piece of halter rope, red and undyed | 0.016 × 0.016 × 0.16 | 98 | the hand | as many as the way needs | its middle, along z; `size` = length / 0.155 |
+| `leadEnd` | What hangs from the hand: a loop, a knot, a frayed end | 0.102 × 0.624 × 0.08 | 780 | the hand |  | the hand |
+| `leadSnap` | The snap in the ring under her chin | 0.039 × 0.024 × 0.117 | 426 | the hand |  | the ring; the rope goes to +z |
+| `riderBoot` | A rider's boot, sunk to one side, mud to the ankle | 0.143 × 0.36 × 0.313 | 984 | the hand |  | its sole; toe towards -z |
+| `fieldGoal` | A goal with a sagging net and a hole in it | 5.4 × 2.369 × 1.758 | 3376 | standing |  | middle of the line; the net is behind (+z) |
+| `fieldBall` | A ball of leather panels with grass on it | 0.22 × 0.22 × 0.219 | 1140 | the hand | rolls | its middle |
+| `legSplint` | Two slats and three rags round a leg | 0.2 × 0.164 × 0.616 | 544 | the hand |  | under the leg, along z |
+| `oldBanner` | The war banner after the dryer, 1.2 m | 0.62 × 1.347 × 0.079 | 1386 | the hand | held, hung, laid down: `pitch` 1.5 | its top edge |
+| `oldBannerHalf` | The half that is left when two have pulled | 0.569 × 1.167 × 0.079 | 1296 | the hand |  | its top edge |
+| `sewingKit` | Three reels, scissors, needles, a thread | 0.452 × 0.064 × 0.26 | 1665 | standing |  | table |
+| `shutterLamp` | A signal lantern, shut | 0.219 × 0.411 × 0.19 | 906 | standing |  | its foot; window towards -z |
+| `shutterLampOpen` | The same, its slats turned: light | 0.219 × 0.411 × 0.19 | 906 | standing | put one for the other | as above |
+
 ## Where the sizes come from
 
 Drawn from scratch; nothing was copied, no picture is stored. Only sizes and how things are built were looked up:
