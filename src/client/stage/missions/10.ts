@@ -322,16 +322,9 @@ function stairs(f: Frame) {
     f.put('beamCarried', 'doorBar', beam, { yaw: (1 - turned) * (Math.PI / 2), size: 1.35 });
   }
   if (!f.is('wire')) return;
-  const a = f.s.soldiers;
-  let front = -1, far = Infinity;
-  for (let i = 0; i < a.count; i++) {
-    if (a.pose?.[i] || a.engine?.[i] || Math.hypot(a.x[i] + 157, a.z[i] - 652) > 15 || a.y[i] < -26.4) continue;
-    const d = Math.hypot(a.x[i] - HERS[0], a.z[i] - HERS[2]) + 4 * Math.abs(a.y[i] - HERS[1]);
-    if (d < far) [far, front] = [d, i];
-  }
-  if (front >= 0) {
-    const hand: Vec3 = [a.x[front] - 0.34 * Math.sin(a.yaw[front] + 0.5), a.y[front] + 1.25, a.z[front] - 0.34 * Math.cos(a.yaw[front] + 0.5)];
-    f.put('taper' + a.id[front], 'flame', hand, { size: 0.5 });
+  const hand = f.s.props?.find((p) => p.id === 'taper')?.position;
+  if (hand && hand[1] > -40) {
+    f.put('taper', 'flame', hand, { size: 0.5 });
     f.light('taperLight', hand, 260 + 30 * Math.sin(f.t * 9), 5, FLAME);
   }
   // Her torch, on the floor beside her, and the end of a wire.
