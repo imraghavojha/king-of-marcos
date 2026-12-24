@@ -8,6 +8,7 @@ import { ANGLER, BOATS, CRATE, DRY, first, GRAVES, HEAP, HOOK, LOADS, MUD, NORTH
 import { LAKE, RIVER } from '../../../../content/missions/07-high-water/basin.ts';
 import { afloat, CLING, crewOf, GROUND, queue, served, vests } from '../../../../content/missions/07-high-water/shallows.ts';
 import { DECK_Y, FLOTSAM, spots, turns } from '../../../../content/missions/07-high-water/lakeside.ts';
+import { car, CAR, PLANKS, SCREENS, tilt, TREE } from '../../../../content/missions/07-high-water/hands.ts';
 import { ANIMS } from '../../../shared/constants.ts';
 import { gestured, MORE } from '../gestures.ts';
 import { clamp, face, mix, type Frame, type Model, type Score } from '../score.ts';
@@ -380,13 +381,38 @@ const spot = (id: string) => spots.find((s) => s.id === id)!;
 /** 0 where he has been all evening, 1 in the boat, 2 ashore. */
 const rescued = (f: Frame, id: string) => (f.has('lake/ashore/' + id) ? 2 : f.has('lake/aboard/' + id) ? 1 : 0);
 const LOOSE: Model[] = ['tent', 'kayak', 'picnicTable', 'shield', 'cooler', 'plank', 'tent', 'drum', 'propTimber', 'kayak', 'shield', 'tube', 'plank', 'helmet'];
+/** The ride on the door: its planks, the tree it goes under, and a car. hands.ts has where they are. */
+function carried(f: Frame, pose: Pose, yaw: number, leans: number, y: number) {
+  PLANKS.forEach(([x, up, z], n) => {
+    if (n && f.s.players.length < 3) return;
+    // The signal says who has it now: his number in the crowd.
+    const gives = [...f.cues.keys()].find((cue) => cue.startsWith(`raft/gives/${n}/`)), i = gives ? +gives.slice(13) : -1, men = f.s.soldiers;
+    if (i < 0) f.put('raftPlank' + n, 'plank', toWorld(pose, [x, up - x * Math.sin(leans), z]), { yaw: yaw + 1.57, roll: -leans, far: 90 });
+    else if (men.x[i] !== undefined) f.put('raftPlank' + n, 'plank', [men.x[i] - 0.35 * Math.sin(men.yaw[i]), Math.max(y, men.y[i] + 0.1) + 0.02, men.z[i] - 0.35 * Math.cos(men.yaw[i])], { yaw: men.yaw[i] + 1.57, roll: 0.05 * Math.sin(f.t * 1.6), far: 120 });
+  });
+  const [ax, az] = TREE.from, [bx, bz] = TREE.to, stem = Math.max(-41.7, y) + 0.1, turned = Math.atan2(bx - ax, bz - az), high = y + TREE.height + 0.06;
+  // Its trunk lies across the current, and what was once its crown stands up and hangs over.
+  f.put('treeTrunk', 'driftLog', [ax - 0.7 * Math.sin(turned), stem, az - 0.7 * Math.cos(turned)], { yaw: TREE.lies, pitch: 0.05 * Math.sin(f.t * 0.7), size: 2.1, far: 260 });
+  f.put('treeFork', 'driftLog', [ax - 0.25 * Math.sin(turned), (stem + high) / 2, az - 0.25 * Math.cos(turned)], { yaw: turned, pitch: -1.2, size: 0.62, far: 200 });
+  f.put('treeBranch', 'driftLog', [(ax + bx) / 2, high + 0.02 * Math.sin(f.t * 1.9), (az + bz) / 2], { yaw: turned, size: Math.hypot(bx - ax, bz - az) / 4.3, far: 200 });
+  // Whoever still shoots has his lamp beside him, and it goes on two and a half seconds before the first bolt.
+  const calls = f.age('raft/believes'), over = f.age('raft/enough');
+  if (calls >= 0 && (over < 0 || over < 3)) f.light('roofShooter', [SCREENS[0][0] - 0.7, SCREENS[0][1] + 0.3, SCREENS[0][2] + 0.9], 700 * Math.min(1, calls * 3) * (over < 0 ? 1 : 1 - over / 3), 12, 0xffb060, 260);
+  const at = car(f.age('raft/car')), ground = -40.2, bobs = 0.06 * Math.sin(f.t * 1.1), struck = f.age('raft/bump');
+  f.put('riverCar', 'sedan', [at.at[0], Math.max(ground, y - 1) + bobs, at.at[1]], { yaw: at.yaw, pitch: 0.09 + bobs * 0.5, roll: struck >= 0 ? 0.12 * Math.exp(-struck) * Math.cos(struck * 5) : bobs * 0.4, far: 260 });
+  // Its lights are still on, under water. Later one of them.
+  for (const side of [-1, 1]) if (side > 0 || f.age('raft/car') < CAR.comes) f.light('riverCarLight' + side, f.at([at.at[0], y - 0.15, at.at[1]], side * 0.6, 0, -2.2, at.yaw), 500, 9, 0xfff0c8, 200);
+}
 /** What floats, who sits on what, and what has got caught where. The water over the lawns is in film/scenes/high-water.ts. */
 function park(f: Frame) {
   if (!f.has('lake/rises')) return;
   const y = surface(f), t = f.age('lake/rises'), gone = f.has('lake/gone'), boat = f.s.vehicles.find((v) => v.kind === 'glassBoat'), people = f.s.people ?? [];
   // The doors of the river centre.
   const pose = works.poseAt(DOOR, f.s.tick), lies = angles(pose.r), bob = gone ? 0 : 0.03 * Math.sin(f.t * 1.3);
-  f.put('frontDoors', 'frontDoors', pose.p, { ...lies, pitch: lies.pitch + bob, roll: lies.roll + bob * 0.7, far: 260 });
+  // Whoever hangs from its edge pulls that side down.
+  const leans = tilt((k) => f.age('raft/holds/' + k), (k) => f.age('raft/off/' + k));
+  f.put('frontDoors', 'frontDoors', pose.p, { ...lies, pitch: lies.pitch + bob, roll: lies.roll + bob * 0.7 - leans, far: 260 });
+  carried(f, pose, lies.yaw, leans, y);
   if (f.age('lake/bolt') > 0.45) f.put('strayBolt', 'arrow', toWorld(pose, [0.7, 0.42, 0.9]), { yaw: lies.yaw + 0.5, pitch: -1.15 });
   // Two lamps, each with somebody on it, and a table.
   for (const id of ['rice', 'post']) {
