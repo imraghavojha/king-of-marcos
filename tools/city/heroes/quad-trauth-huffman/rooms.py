@@ -38,7 +38,7 @@ def rooms(h):
     walls(b); galleries(b); watch(b); quarters(b); drill(b); mess(b)
     exam(b); confiscated(b); sharpener(b); marking(b); nervous(b); questions(b); bigprint(b); waiting(b)
     advising(b); corridor(b); hats(b); pairs(b); gowns(b); jar(b); plants(b); abroad(b); excuses(b); forms(b); hammock(b); fiveminutes(b)
-    keys(b); signposts(b); upstairs(b); names(kit); stair(h, b); LOWER and downward(b); last(kit)
+    keys(b); signposts(b); upstairs(b); names(kit); stair(h, b); LOWER and downward(b); last(kit, ("arch.down", "arch.r", "U.f1.4a", "U.f1.4b", "U.f1.4c"))
 
 
 def names(kit):

@@ -34,7 +34,7 @@ def rooms(h):
                 for old, new in (("tileFloor#c9c2b2@0.25", BOARDS), ("ceilingTile#e4e1da@0.1", "planks#cbbd9f@0.2")):
                     if old in m.parts: m.parts[new] = m.parts.pop(old)
     walls(b); hall(b); corridor(b); keeper(b); menders(b); gloves(b); bears(b); describe(b); strongroom(b); tower(b)
-    quilt(b); orchestra(b); watcher(b); landing(b); porter(b); sorting(b); tags(b); kitchen(b); below(b); names(kit); stair(b); UP and upward(b); last(kit)
+    quilt(b); orchestra(b); watcher(b); landing(b); porter(b); sorting(b); tags(b); kitchen(b); below(b); names(kit); stair(b); UP and upward(b); last(kit, ("coats.up", "coats.r", "A.f3.8a"))
 
 
 def names(kit):

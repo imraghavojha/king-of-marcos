@@ -56,12 +56,12 @@ def carve(b, name, hole):
 LATE = []
 
 
-def last(kit):
-    """The rests of cut pieces and walls, behind everything else. Neighbours of a cut lean on what they leaned on before (cut.json, `carried`)."""
+def last(kit, newest=()):
+    """`newest` (starts of names) came after the others were in the game and stands behind all of them, so no number moves. The rests of cut pieces and walls, behind everything else. Neighbours of a cut lean on what they leaned on before (cut.json, `carried`)."""
     cut = json.loads((kit.folder / "cut.json").read_text()); pins = {**cut.get("carried", {}), **{n: v for c in cut["panels"].values() for n, v in c.get("carried", {}).items()}}
     for p in kit.panels:
         if p.name in pins: p.props["supports"], p.props["need"] = pins[p.name]["on"], pins[p.name]["need"]
-    kit.panels[:] = [p for p in kit.panels if p not in LATE] + LATE; LATE.clear()
+    kit.panels[:] = [p for p in kit.panels if p not in LATE] + LATE; LATE.clear(); new = lambda p: p.name.startswith(tuple(newest)); kit.panels.sort(key=new)
 
 
 def door_in(b, name, door, looks):
