@@ -1,5 +1,6 @@
 import type { Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
+import { gestures } from '../../../src/sim/gesture.ts';
 import { lure } from '../../../src/sim/lure.ts';
 import { poses } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
@@ -529,6 +530,8 @@ function deaf(c: C) {
   for (let n = s.lures.length - 1; n >= 0; n--) if (s.army.steady[s.lures[n].slot] >= FOREVER) s.lures.splice(n, 1);
 }
 export function life(c: C) {
+  // Whoever prays or sleeps gets up again only if the engine is asked in every tick.
+  gestures(c);
   deaf(c);
   for (const tick of [broom, treadmill, colic, keeper, beds, students, pane, laundry, waits, lantern]) tick(c);
 }

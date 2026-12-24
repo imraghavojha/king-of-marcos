@@ -117,6 +117,13 @@ function open(c: C, at: Vec3) {
 const up = (p: PlayerState) => p.health > 0;
 /** Half a metre past the wall at least: whoever stands at a window or on a balcony is still out. */
 export const indoors = (p: PlayerState) => { const [x, y, z] = p.position; return y < ROOF + 4 && [[0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]].every(([a, b]) => inside(HOUSE, x + a, y + 0.5, z + b)); };
+/** For the arrow only: whoever stands in a window or a doorway keeps the one he had, or it would jump from the stair to the front door and back. */
+function within(c: C, p: PlayerState) {
+  const k = 'hall/within' + p.id, [x, y, z] = p.position, n = c.counters;
+  if (indoors(p)) n[k] = 1;
+  else if (n[k] && !(y < ROOF + 4 && [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].some(([a, b]) => inside(HOUSE, x + a, y + 0.5, z + b)))) delete n[k];
+  return !!n[k];
+}
 const low = (p: PlayerState) => p.stance === 'crouch' || p.stance === 'slide';
 const dark = (c: C) => c.counters['hall/dark'] !== undefined;
 interface Sound { at: Vec3; reach: number; /** Somebody dropped something. One goes and looks, and nobody rings a bell for that. */ odd?: true }
@@ -442,9 +449,9 @@ export function hall(c: C) {
 /** The door that stands open and is nearer, then the stair, floor by floor (with the plan in hand the one that nobody holds), then the rope. */
 export function beacon(c: C): Vec3 | string | null {
   if (fallen(c)) return null;
-  const alive = c.players.filter(up), high = alive.find((p) => p.position[1] > ROOF - 0.8 && inside(HOUSE, p.position[0], ROOF, p.position[2])), p = high ?? alive.find(indoors) ?? alive[0];
+  const alive = c.players.filter(up), high = alive.find((p) => p.position[1] > ROOF - 0.8 && inside(HOUSE, p.position[0], ROOF, p.position[2])), p = high ?? alive.find((q) => within(c, q)) ?? alive[0];
   if (high || !p) return 'banner';
-  if (!indoors(p)) return flat(p.position, doorstep.back) + 12 < flat(p.position, doorstep.portal) ? doorstep.back : doorstep.portal;
+  if (!within(c, p)) return flat(p.position, doorstep.back) + 12 < flat(p.position, doorstep.portal) ? doorstep.back : doorstep.portal;
   const side = sideOf(p.position[0], p.position[2]), held = post(c);
   const other = side === 'west' ? 'east' : 'west', y = p.position[1], broken = !whole(c, side, y) && whole(c, other, y);
   const stair = STAIRS[broken || (c.counters['hall/plan'] !== undefined && held === side && whole(c, other, y)) ? other : side];
