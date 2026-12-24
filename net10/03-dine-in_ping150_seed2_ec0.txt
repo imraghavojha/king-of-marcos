@@ -1,0 +1,65 @@
+GAME {"mission":"03-dine-in","ping":150,"seed":2,"minutes":5.1,"acts":"among kitchen supper house keys lane ride hide home","complete":0,"pulls5cm":25.3,"pulls30cm":6.71,"jumps":0,"kbs":12.4,"kbsTop":26.5,"missing":0,"late":0,"twice":0,"waited":12.7,"dropped":0,"lost":0,"statuses":"","wall":114,"stopped":""}
+  PULL beside a vehicle            610  >5cm   387  >30cm  107  middle 0.10  worst 1.46
+  PULL on foot                      57  >5cm    40  >30cm    4  middle 0.09  worst 1.11
+  PULL put somewhere                36  >5cm    36  >30cm   35  middle 19.13  worst 336.75
+  PULL in a crowd                    3  >5cm     3  >30cm    2  middle 0.31  worst 0.36
+  PULL in a net                      2  >5cm     2  >30cm    0  middle 0.14  worst 0.14
+  PULL stunt squeeze                 2  >5cm     2  >30cm    2  middle 0.52  worst 0.52
+  JERKS a minute: on foot 1, riding 0 in 0 minutes, worst 0.47 m
+  STEP position | here     -Infinity # | there     -Infinity #: 252 of 34179, worst 0.319 m, player 2 act ride at [2688.646,-32.082,-372.926] from speed [0,0,0] stand input {"seq":5861,"moveX":0,"moveY":0,"yaw":2.345,"pitch":-0.012,"buttons":0,"weaponSlot":1} speeds [0,0,0] [0,0,0], others [[2688.646,-32.082,-372.926],[2688.646,-32.082,-372.926],[2688.753,-32.076,-372.948]]: here [2688.422,-32.077,-373.153], server [2688.646,-32.082,-372.926]; ground     -Infinity -32.08 |     -Infinity -32.08
+  STEP position motion | here     -Infinity # | there     -Infinity #: 206 of 34179, worst 1.764 m, player 1 act ride at [2689.497,-31.935,-374.545] from speed [0.185,0,2.835] stand input {"seq":5620,"moveX":0,"moveY":0,"yaw":-2.054,"pitch":-0.013,"buttons":128,"weaponSlot":0} speeds [0.165,0,2.529] [0,0,0], others [[2690.105,-31.878,-377.305],[2688.646,-32.082,-372.926],[2687.427,-31.862,-380.274]]: here [2689.502,-31.935,-374.461], server [2688.646,-32.082,-372.926]; ground     -Infinity -32.08 |     -Infinity -32.08
+  STEP position | here   vehicle  -Infinity # | there   vehicle  -Infinity #: 13 of 34179, worst 0.054 m, player 3 act ride at [2688.907,-32.074,-372.81] from speed [0,0,0] stand input {"seq":6208,"moveX":0,"moveY":0,"yaw":-2.087,"pitch":-0.015,"buttons":0,"weaponSlot":0} speeds [0,0,0] [0,0,0], others [[2688.646,-32.082,-372.926],[2688.646,-32.082,-372.926],[2688.633,-32.082,-372.941]]: here [2688.895,-32.071,-372.817], server [2688.943,-32.069,-372.793]; ground   vehicle  -Infinity -32.06 |   vehicle  -Infinity -32.06
+  STEP position motion | here    wall -Infinity # | there     -Infinity #: 9 of 34179, worst 0.394 m, player 3 act house at [2658.95,-32.29,-334.984] from speed [-1.281,0,-0.583] stand input {"seq":2771,"moveX":-0.008,"moveY":-1,"yaw":-1.669,"pitch":-0.016,"buttons":0,"weaponSlot":1} speeds [-0.252,0,0.073] [-1.53,0,-0.559], others [[2661.076,-32.29,-332.977],[2660.717,-32.29,-333.028],[2661.61,-32.29,-333.46]]: here [2659.262,-32.29,-334.849], server [2658.899,-32.29,-335.003]; ground    wall -Infinity -32.29 |     -Infinity -32.29
+  STEP position | here    wall -Infinity # | there     -Infinity #: 2 of 34179, worst 0.570 m, player 3 act house at [2658.899,-32.29,-335.003] from speed [-1.53,0,-0.559] stand input {"seq":2772,"moveX":-0.008,"moveY":-1,"yaw":-1.674,"pitch":-0.016,"buttons":0,"weaponSlot":1} speeds [-0.237,0,0.088] [-1.768,0,-0.538], others [[2661.058,-32.29,-332.947],[2660.679,-32.29,-333.029],[2661.59,-32.29,-333.436]]: here [2659.41,-32.29,-335], server [2658.84,-32.29,-335.021]; ground    wall -Infinity -32.29 |     -Infinity -32.29
+  STEP position stance motion stunt | here    wall -Infinity # | there     -Infinity #: 1 of 34179, worst 0.259 m, player 3 act house at [2659.052,-32.29,-334.919] from speed [-0.748,-0.006,-0.729] crouch input {"seq":2768,"moveX":-0.008,"moveY":-1,"yaw":-1.656,"pitch":-0.012,"buttons":0,"weaponSlot":1} speeds [-0.253,0,-0.1] [-0.747,-0.006,-0.729], others [[2661.11,-32.29,-333.018],[2660.777,-32.29,-333.036],[2661.649,-32.29,-333.484]]: here [2659.261,-32.29,-334.832], server [2659.027,-32.29,-334.943]; ground    wall -Infinity -32.29 |     -Infinity -32.29
+  STEP position motion stunt | here     -Infinity # | there     -Infinity #: 1 of 34179, worst 0.093 m, player 3 act keys at [2660.16,-32.29,-329.142] from speed [-1.702,0,-2.221] stand input {"seq":3760,"moveX":-0.323,"moveY":0.732,"yaw":0.237,"pitch":-0.002,"buttons":0,"weaponSlot":2} speeds [-1.702,0,-2.221] [-1.7,0,-2.226], others [[2660.927,-32.29,-329.144],[2661.492,-32.29,-329.038],[2659.893,-31.429,-328.488]]: here [2660.16,-32.29,-329.142], server [2660.103,-32.29,-329.216]; ground     -Infinity -32.29 |     -Infinity -32.29
+  PICTURE a soldier near by is in the wrong place: 252 in 2437 looks
+  PICTURE told differ: 132 in 2437 looks
+  PICTURE a friend is more than 0.5 m away from his place: 58 in 2437 looks
+  PICTURE a soldier near by is missing: 9 in 2437 looks
+  PICTURE props differ: 5 in 2437 looks
+  PICTURE another act: 1 in 2437 looks
+  JERK friend 0 255.85s 0.16 m stand
+  JERK friend 0 277.42s 0.15 m stand
+  JERK friend 1 189.67s 0.26 m stand
+  JERK friend 1 71.01s 0.18 m stand
+  JERK friend 1 71.04s 0.18 m stand
+  JERK friend 1 275.17s 0.16 m stand
+  JERK friend 1 275.14s 0.16 m stand
+  JERK friend 2 65.14s 0.47 m stand
+  JERK friend 2 65.18s 0.46 m stand
+  JERK friend 2 83.38s 0.36 m stand
+  JERK friend 2 83.41s 0.35 m stand
+  JERK friend 2 83.21s 0.21 m air
+  JERK friend 2 189.51s 0.18 m stand
+  JERK friend 3 190.81s 0.21 m stand
+  JERK friend 3 128.53s 0.20 m stand
+  JERK friend 3 208.96s 0.17 m stand
+  JERK friend 3 209.51s 0.17 m stand
+  JERK friend 3 95.28s 0.16 m stand
+  JERK friend 3 193.01s 0.15 m stand
+  AT 95.4s friend 0 0.59 m on foot 2660.8 -32.3 -332.5 | velocity [0.26,0,0.38] -> [-0.62,0,1.14]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2661.07,"y":-31.86,"z":-335.02,"wish":7251} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2661.07,"y":-31.86,"z":-335.02,"wish":6874}
+  AT 190.3s friend 0 0.46 m beside a vehicle 2688.6 -32.1 -372.9 | velocity [-0.7,0,2.62] -> [0,0,0]; motion {"buttons":8,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2661.07,"y":-31.86,"z":-335.02,"wish":0} -> {"buttons":8,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":2661.07,"y":-31.86,"z":-335.02,"wish":0}
+  AT 189.7s friend 1 1.46 m beside a vehicle 2688.6 -32.1 -372.9 | position [2689.52,-31.94,-374.22] -> [2688.65,-32.08,-372.93]; velocity [0.09,0,1.43] -> [0,0,0]
+  AT 206.8s friend 1 0.32 m beside a vehicle 2688.6 -32.1 -372.8 | motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2660.34,"y":-31.55,"z":-331.29,"wish":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":2660.34,"y":-31.55,"z":-331.29,"wish":0}
+  AT 128.5s friend 2 0.52 m stunt squeeze 2659.6 -32.3 -329.4 | position [2659.36,-32.26,-328.82] -> [2659.63,-32.11,-329.01]; velocity [-2.12,-5.35,-1.64] -> [0.46,-3.66,-4.05]; stance "air" -> "crouch"; stunt undefined -> {"kind":"squeeze","on":3,"t":2,"n":0,"u":2.47,"face":0}
+  AT 189.5s friend 2 1.04 m beside a vehicle 2688.6 -32.1 -372.9 | position [2689.72,-31.93,-374.02] -> [2688.65,-32.08,-372.93]; velocity [-1.92,0,2.78] -> [0,0,0]; motion {"buttons":136,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2661.32,"y":-31.86,"z":-334.24,"wish":0} -> {"buttons":136,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":2661.32,"y":-31.86,"z":-334.24,"wish":0}
+  AT 190.8s friend 2 0.41 m beside a vehicle 2688.5 -32.1 -373 | motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2661.32,"y":-31.86,"z":-334.24,"wish":0} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":2661.32,"y":-31.86,"z":-334.24,"wish":0}
+  AT 191.5s friend 2 0.34 m beside a vehicle 2688.4 -32.1 -372.9 | the same
+  AT 191.8s friend 2 0.46 m beside a vehicle 2688.6 -32.1 -372.6 | the same
+  AT 192.1s friend 2 0.60 m beside a vehicle 2688.4 -32.1 -373 | motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2661.32,"y":-31.86,"z":-334.24,"wish":0} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":2661.32,"y":-31.86,"z":-334.24,"wish":0}
+  AT 192.5s friend 2 0.34 m beside a vehicle 2688.4 -32.1 -373 | motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2661.32,"y":-31.86,"z":-334.24,"wish":0} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":2661.32,"y":-31.86,"z":-334.24,"wish":0}
+  AT 192.5s friend 2 0.37 m beside a vehicle 2688.6 -32.1 -372.7 | the same
+  AT 192.8s friend 2 0.38 m beside a vehicle 2688.5 -32.1 -373 | motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2661.32,"y":-31.86,"z":-334.24,"wish":0} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":2661.32,"y":-31.86,"z":-334.24,"wish":0}
+  AT 192.9s friend 2 0.44 m beside a vehicle 2688.5 -32.1 -372.7 | the same
+  AT 193.2s friend 2 0.38 m beside a vehicle 2688.5 -32.1 -373.1 | motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2661.32,"y":-31.86,"z":-334.24,"wish":0} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":2661.32,"y":-31.86,"z":-334.24,"wish":0}
+  AT 193.2s friend 2 0.45 m beside a vehicle 2688.5 -32.1 -372.7 | the same
+  AT 193.5s friend 2 0.38 m beside a vehicle 2688.5 -32.1 -373 | motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2661.32,"y":-31.86,"z":-334.24,"wish":0} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":2661.32,"y":-31.86,"z":-334.24,"wish":0}
+  AT 193.5s friend 2 0.38 m beside a vehicle 2688.5 -32.1 -372.7 | the same
+  AT 193.8s friend 2 0.52 m beside a vehicle 2688.5 -32.1 -373.1 | motion {"buttons":136,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2661.32,"y":-31.86,"z":-334.24,"wish":0} -> {"buttons":136,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":2661.32,"y":-31.86,"z":-334.24,"wish":0}
+  AT 194.2s friend 2 0.33 m beside a vehicle 2688.5 -32.1 -373.1 | motion {"buttons":136,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2661.32,"y":-31.86,"z":-334.24,"wish":0} -> {"buttons":136,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":2661.32,"y":-31.86,"z":-334.24,"wish":0}
+  AT 195s friend 2 0.31 m beside a vehicle 2688.5 -32.1 -373.2 | motion {"buttons":8,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2661.32,"y":-31.86,"z":-334.24,"wish":0} -> {"buttons":8,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":2661.32,"y":-31.86,"z":-334.24,"wish":0}
+  AT 196.5s friend 2 0.32 m beside a vehicle 2688.6 -32.1 -373.1 | motion {"buttons":136,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2661.32,"y":-31.86,"z":-334.24,"wish":0} -> {"buttons":136,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":2661.32,"y":-31.86,"z":-334.24,"wish":0}
+  AT 197.4s friend 2 0.31 m beside a vehicle 2688.6 -32.1 -373.2 | motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2661.32,"y":-31.86,"z":-334.24,"wish":0} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":2661.32,"y":-31.86,"z":-334.24,"wish":0}
+  AT 197.7s friend 2 0.32 m beside a vehicle 2688.6 -32.1 -373.2 | motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2661.32,"y":-31.86,"z":-334.24,"wish":0} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":2661.32,"y":-31.86,"z":-334.24,"wish":0}
+  AT 197.9s friend 2 0.35 m beside a vehicle 2688.5 -32.1 -373.1 | the same

@@ -1,10 +1,10 @@
 state: working
-step: net10: trial 8f79dc73, 02 and 03 done and pushed; seed 2 of the worse places is running
+step: net11: trial ea9eb35b, mission 01 at 80 and 150 ms is running; seed 2 of 02 and 03 is pushed
 
 **NOTHING OF MINE IS MISSING IN BUILD** (checked against 552917bc: groups, their tests and `tools/lab/crew.ts` are the same there, and `ready.patch` is in). **Open is only `src/sim/groups/patches/stones.patch`:** it lies in build, is not applied, and still fits.
 
 ## Measured: the build for the first players (trial, 8f79dc73, `net10/`)
-**Does anything speak against putting it in front of players tonight? No, nothing on the line that stops a game; the weakest place is 03 `ride` at 150 ms, where all four stand beside the car.** All four games ran to the end, no error, nothing the players are told got lost. Seed 2 of the worse places is running.
+**Does anything speak against putting it in front of players tonight? No, nothing on the line that stops a game; the weakest place is 03 `ride` at 150 ms, where all four stand beside the car.** All eight games of this build (seeds 1 and 2) ran to the end, no error, nothing the players are told got lost.
 
 Branch `trial`, commit 8f79dc73, clean checkout. Four players, seed 1, `tests/net/evening.ts … --tour 30 --pulls --steps --jerks`. Corrections and jerks are per player and minute; corrections at the wheel are counted in full. *old* is the old walk on 552917bc.
 
@@ -21,8 +21,22 @@ Branch `trial`, commit 8f79dc73, clean checkout. Four players, seed 1, `tests/ne
 - **The repair of the guards (67607024) is not in this build.**
 - Bots played, one game per cell: this says nothing about how it feels.
 
+**Seed 2,** played on ec0bb15b and on this build only (`*_seed2_ec0.txt`, `*_seed2_trial.txt`), ec0bb15b > **8f79dc73**:
+
+| mission | ping | >5 cm/min | >30 cm/min | jerks/min on foot | jumps | at the wheel, >5 cm, >30 cm | KB/s, top 5 s |
+|---|---|---|---|---|---|---|---|
+| 02-toll-road | 80 | 12 > **31.4** | 1.08 > **2.63** | 2 > **6.6** | 0 > **0** | 150, 11 > **359, 28** | 18.8, 30 > **20.4, 33.2** |
+| 02-toll-road | 150 | 14.2 > **14** | 1.9 > **1.4** | 5.5 > **3.7** | 0 > **1** | 135, 8 > **164, 14** | 18.4, 36.8 > **20.2, 30.7** |
+| 03-dine-in | 80 | 23.8 > **19.1** | 8.17 > **5.37** | 0.6 > **1** | 0 > **0** | 0, 0 > **0, 0** | 11.6, 26.6 > **11.1, 23.5** |
+| 03-dine-in | 150 | 25.3 > **22.8** | 6.71 > **6.3** | 1 > **0.9** | 0 > **0** | 0, 0 > **0, 0** | 12.4, 26.5 > **12.4, 28.1** |
+
+- 03 at 150 ms is not worse with seed 2, so the rise with seed 1 may be chance. 02 at 80 ms is worse with seed 2 and better with seed 1.
+- Pulls over 1 m beside a vehicle in 02: in three of the four games of this build, the worst 4.81 m (150 ms, seed 2, `batteries`, second 27); on ec0bb15b in one of four, the worst 1.56 m.
+
 ## Measured: guards who heard one distant shot (67607024, `unrest-with.jsonl`, `unrest-without.jsonl`)
-**The repair passes the bar.** Alone 0.94 > 0.94 downs in ten minutes over the eight missions, the hardest mission alone is 04 with 2.1, and it is the same without the repair (its worst single game is 2.9, also in both). All 64 games were finished, none less often. **One thing outside the bar: mission 01 with four players gets clearly harder, 1.9 > 3.5, with both seeds, and all of it in the act `armed`.** More seeds of that are running.
+**Corrected: the 64 games asked for meet the bar, but an extra one does not: mission 01 with four, seed 3, did not get to the end with the repair** (stopped by the limit of 20 minutes, 21 falls; without the repair finished in about 9 minutes, 4 falls). Why is not looked into. Seeds 1 to 6: 01 with four 1.2 > 2.1 downs in ten minutes, finished 6 > 5 of 6; 02 alone 1.4 > 1.3, all finished. What follows is about the 64 games.
+
+**The repair passes the bar.** Alone 0.94 > 0.94 downs in ten minutes over the eight missions, the hardest mission alone is 04 with 2.1, and it is the same without the repair (its worst single game is 2.9, also in both). All 64 games were finished, none less often. **One thing outside the bar: mission 01 with four players gets clearly harder, 1.9 > 3.5, with both seeds, and all of it in the act `armed`.** 
 
 Commit 67607024 as checked out, against the same commit with `src/sim` of de81cabf (three files differ). `tools/lab/zz-acts.ts play`, missions 01 to 08, crews 1 and 4, seeds 1 and 2. Downs are per player in ten minutes; the first figure pools both seeds by time. Nothing was repaired.
 
