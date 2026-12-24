@@ -1,6 +1,8 @@
 state: ready
-step: fourth archive of voices, .beg and .argue, signals of build b6c51938; 2, 5, 6, 7, 8 and 13 follow after their critics
+step: fifth archive of voices (5, 9, 13) and the signals of build 03733b2b; only the 51 lines of 7 are missing, they follow after its critic
 ## Take over
+**32 more takes**: `voices-calm-5.tar` in the conversation, 2.0 MB, sha256 `ea74748ae8ef025a089491d86bf46ff031491c940a7c29653c334acbcbba6b4c`: 23 lines of 13, 7 of 5, 2 of 9. It comes on top of `voices-calm-4.tar` and is taken in the same way. 2, 6 and 8 have no line without a voice. 7 has 51 and has not been changed after its critic yet, so they wait.
+**Signals of `build` 03733b2b, no new sound files.** 13: the line behind the stop sign (`other/...`), `tower/street`, `tower/burns`, the man on the door of the bus. 9: `mason/hangs` and `mason/up`, from the place where the person hangs.
 **172 more takes**: `voices-calm-4.tar` in the conversation, 9.8 MB, 6.8 minutes, sha256 `08b6f718d91139ee9b55b9e8836fc568f3a597640e76fbba4f19382db78ef974`. **Merge this branch first**: the old `cloud.py` refuses the names of the soldiers, and the old `script.py` does not know 15 lines of mission 15. Then as before: `cd tools/audio && python voice/cloud.py take voices-calm-4.tar && JOBS=8 python voice/finish.py && python pack.py voice`.
 - 132 lines of `build` b6c51938: 1, 3, 4, 9, 14 and 15, and 10, 11 and 12, which nobody had named and which had 28 without a voice. 55 lines of 2, 5, 6, 7, 8 and 13 wait for their critics.
 - **`<contingent>.beg`**, five each for pilgrims, boar, orsola, guild and household (the pack calls redBoar `boar`, and so does the game). In English, because he speaks to whoever has the gun; 1.06 to 1.42 s with the breath before and after. `Voices.mercy` takes them without a change. `generate.py` makes acted takes of the same lines on the Mac when it runs next, and those go first.
@@ -31,10 +33,11 @@ step: fourth archive of voices, .beg and .argue, signals of build b6c51938; 2, 5
 - `built.mjs`: plays as it is shipped. `cost.mjs --tier low`: 7.4 million cycles a frame in a battle, 2.4 in the quiet.
 - Phone lines: the fault came up here with the old file and `JOBS=8` ("Command ffmpeg ... friend.ogg" failed). With the new one all 15 phone lines were made one at a time and five times with eight at once: the same to the last sample every time, nothing left in `work/call`.
 - Voices of the fourth archive: 171 of 172 understood at three quarters or better. The one is "Sir." of the rider, one syllable, not at any of more than twenty tries: listen to it first. Loudest 300 ms after packing: `.beg` -15.3 to -15.5 dBFS, `.pain` of the same people -15.1 to -15.3; `.argue` -22, `.calm` -24. Taken, finished and packed in a private copy, 172 of 172.
+- Voices of the fifth archive: 32 of 32 understood at the first take. Taken, finished and packed in a private copy.
 ## Pictures, please
 None.
 ## Needs from others
-- **tools/lab/arrow.ts** (not mine): `tsc` stops there in `build` b6c51938, `Property 'dive' does not exist on type 'World'`. The field is called `under` now.
+- **tests/sim/gait.test.ts** (not mine): `tsc` stops there five times in `build` 03733b2b, `Expected 2 arguments, but got 1`. `tools/lab/arrow.ts` is right again.
 - **Locomotion:** `import { footfall } from '../../audio/steps.ts'` and one call at the moment a foot begins to carry him, `footfall(playerId, 0 | 1, x, y, z)` with the place of the sole in the world: today that is where `stand()` in `animator.ts` sets `f.planted = true`, in `motion/feet.ts` where `step` ends with `f.down = true`. Call it for every such moment and for all four players; what is no step the sound leaves out itself, and speed, stance and ground it knows.
 - 12: `SIGNALS.md` does not say that the sleeper snores without a signal. If his times change (`snores` in `life.ts`), a test here says so.
 - 15: `SIGNALS.md` says `life/beds/snoren`, the code sends `life/beds/snore0` to `snore2`. The sound follows the code.
