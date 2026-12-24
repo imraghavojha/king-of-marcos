@@ -9,6 +9,7 @@ import { LAKE, RIVER } from '../../../../content/missions/07-high-water/basin.ts
 import { afloat, CLING, crewOf, GROUND, queue, served, vests } from '../../../../content/missions/07-high-water/shallows.ts';
 import { DECK_Y, FLOTSAM, spots, turns } from '../../../../content/missions/07-high-water/lakeside.ts';
 import { ANIMS } from '../../../shared/constants.ts';
+import { gestured, MORE } from '../gestures.ts';
 import { clamp, face, mix, type Frame, type Model, type Score } from '../score.ts';
 
 const FIRE = 0xff8a34;
@@ -165,11 +166,11 @@ function wave(f: Frame) {
 }
 
 // ---- Life. What the men of ../../../../content/missions/07-high-water/life.ts have in their hands, and what lies about
-interface Man { at: Vec3; yaw: number; anim: string }
+interface Man { at: Vec3; yaw: number; anim: string; floats?: boolean }
 /** Everybody with something else to do, by his number. Those too far away to be sent are missing. */
 function folk(f: Frame) {
   const a = f.s.soldiers, last = first('gang') + 3, men = new Map<number, Man>();
-  for (let i = 0; i < a.count; i++) { const n = a.id[i] - 1; if (n >= MEN && n < last && a.anim[i] !== DEATH) men.set(n, { at: [a.x[i], a.y[i], a.z[i]], yaw: a.yaw[i], anim: ANIMS[a.anim[i]] }); }
+  for (let i = 0; i < a.count; i++) { const n = a.id[i] - 1; if (n >= MEN && n < last && a.anim[i] !== DEATH) men.set(n, { at: [a.x[i], a.y[i], a.z[i]], yaw: a.yaw[i], anim: ANIMS[a.anim[i]], floats: gestured(a, i) === MORE.float }); }
   return men;
 }
 const TOW = 1;
@@ -227,7 +228,7 @@ function life(f: Frame) {
   if (him) {
     // Lying down, the chest is where the knees were.
     const flat = him.anim === 'knockdown';
-    f.put('jacket', 'lifeJacket', f.at(him.at, 0, flat ? 0.3 : 1.22, flat ? 0.55 : 0, him.yaw), { yaw: him.yaw, pitch: flat ? 1.5 : 0, far: 120 });
+    f.put('jacket', 'lifeJacket', f.at(him.at, 0, flat ? 0.3 : him.floats ? 1.13 : 1.22, flat ? 0.55 : him.floats ? 0.36 : 0, him.yaw), { yaw: him.yaw, pitch: flat ? 1.5 : him.floats ? 1.45 : 0, far: 120 });
   }
   if (f.active('life/vest')) { lie(f, 'hook', 'pole', HOOK, -37.7, { size: 0.7 }); f.put('jacketLeft', 'lifeJacket', [HOOK[0], -36.55, HOOK[1]], { yaw: 0.6 }); f.light('hookLight', [HOOK[0], -36.2, HOOK[1] - 0.5], 90, 4, 0xffc887); }
   // The one in the mud, his friends, and the boot that stays.

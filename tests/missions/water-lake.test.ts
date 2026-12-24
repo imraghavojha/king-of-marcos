@@ -325,3 +325,15 @@ test('the turtle has her river back, and swims where there is water over her and
   }
   assert.ok(seen > 9, `${seen}`);
 });
+
+test('the one who was held by his boots walks as far as the grass, and lies down there', () => {
+  const g = start('lake', 2);
+  run(g, 1);
+  const [i] = men(g, 'post');
+  save(g, 'post');
+  assert.equal(gestureOf(g, i), '');
+  land(g, 'post');
+  run(g, 45, { until: () => gestureOf(g, i) === 'hurt' });
+  assert.equal(gestureOf(g, i), 'hurt');
+  assert.ok(g.s.army.view.y[i] > RIVER, 'on the grass');
+});

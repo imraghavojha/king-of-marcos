@@ -2,7 +2,7 @@ import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { ANIMS, UNITS } from '../../../src/shared/constants.ts';
 import { launch } from '../../../src/sim/combat.ts';
-import { gesture, gestures } from '../../../src/sim/gesture.ts';
+import { gesture } from '../../../src/sim/gesture.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { lake as level, LAKE, RISE, RIVER, spread, wet } from './basin.ts';
@@ -133,7 +133,12 @@ function people(c: C) {
       keep(c, i);
       a.deck[i] = 0;
       if (is === 1 && b) { put(c, i, onDeck(c, seat), b.yaw + (seat % 2 ? 1.2 : -1.2), 'kneel'); a.deck[i] = b.id + 1; seat++; }
-      else if (is === 2) { const go = ashore(c, s, k, [v.x[i], v.y[i], v.z[i]]); put(c, i, go.at, go.yaw, go.walks ? 'walk' : 'kneel'); }
+      else if (is === 2) {
+        const go = ashore(c, s, k, [v.x[i], v.y[i], v.z[i]]);
+        put(c, i, go.at, go.yaw, go.walks ? 'walk' : 'kneel');
+        // The one who was held by his boots has lost more than those. He walks as far as the grass, and then he lies down.
+        if (!go.walks) gesture(g, i, s.id === 'post' && k === 0 ? 'hurt' : null, { yaw: go.yaw });
+      }
       else if (since(c, 'lake/over') < 0 && height(c) > 0.3) {
         const [u, w] = s.stand?.[k] ?? [0, 0], near = me && flat(me.position, at) < 32, y = s.floats || s.id === 'bus' ? at[1] : s.at[1];
         // Whoever is seen from up there is called at. The others hold on.
@@ -318,7 +323,6 @@ function adrift(c: C) {
 /** A few who swim, each to the nearest thing he can stand on. Nobody chases them. */
 function swim(c: C) {
   const g = host(c), a = g.s.army, v = a.view, n0 = crew.length - EDGE - SWIMMERS.length, t = since(c, 'lake/at');
-  gestures(g);
   SWIMMERS.forEach(({ from, to, starts }, k) => {
     const i = slot(c, n0 + k);
     if (i < 0 || a.hp[i] <= 0) return;

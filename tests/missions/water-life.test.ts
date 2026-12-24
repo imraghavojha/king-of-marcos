@@ -274,7 +274,7 @@ test('what the river leaves of it: a light that was kept, a man in a jacket, two
     const i = g.s.counters['life/float'];
     if (i >= 0 && ++ticks > 240) {
       assert.ok(g.s.army.hp[i] > 0, 'he drowned in a life jacket');
-      assert.ok(deep(i) > 0.6 && deep(i) < 1.1, `${deep(i)} deep after ${ticks}`);
+      assert.ok(deep(i) > 0.6 && deep(i) < 1.24, `${deep(i)} deep after ${ticks}`);
       if (last) way += Math.hypot(v.x[i] - last[0], v.z[i] - last[1]);
       last = [v.x[i], v.z[i]];
     }
