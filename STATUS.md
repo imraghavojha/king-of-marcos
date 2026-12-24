@@ -15,7 +15,7 @@ Untouched: the table, the places at it, where the gun is taken and laid down, al
 
 1. **What the critic asked for:** while he talks the chain is out of reach, the marker is on him and the goal is "Answer him"; afterwards all three are back. Everything below is my doing, not the critic's.
 2. **Your three rules** (`leaves()`, hands on the table, one warning at the chain) still end the talk. New is only that each waits until the sentence before it has been read, that "Hands. On the table." is said once and not every two seconds, and that the hand at the chain is seen by key and eyes, because the chain itself no longer moves.
-3. **One sentence at a time:** "That was my door." comes after "Come here. Slowly.", because it cut off "Down! Put it down, all of you!"; an answer gets one sentence and not two; looking at him from the far side no longer counts as looking at the tank.
+3. **One sentence at a time:** "That was my door." comes after "Come here. Slowly.", because it cut off "Down! Put it down, all of you!"; an answer gets one sentence and not two; his questions and orders carry `must: true`, so that the screen does not drop them; looking at him from the far side no longer counts as looking at the tank.
 4. **After the nod** everybody runs first, then the printers go and Mohit says what they print ("firing pins", the critic's words), then the valve; whoever was sent out stays out for 90 seconds; the goal says "Stand back" and "Get out".
 5. **At the start** he lets others finish their sentence, and whoever has not moved seven seconds after the landing is led to the table; during the talk the goal also says "Nod, or shake" and "Show them the gun" when that is what is missing.
 
