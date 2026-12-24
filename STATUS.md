@@ -1,5 +1,7 @@
 state: ready
-step: tests on 552917bc for the merged state, see tests-552917bc.txt; all five car parks stay ready
+step: tests on 5a86579a for the merged state, see tests-5a86579a.txt; all five car parks stay ready
+
+**Tests on 5a86579a** (`tests/sim`, `tests/core`, `tests/lab`, `tests/sim.test.ts`): 103 files, 888 tests, 887 passed, 1 failed, 0 skipped. **New: gait:34.** The test still reckons with `PUSH.brake` alone, the new brake is `PUSH.brake + PUSH.harder * speed`; with that in line 35 it passes. The switch `gait.on` is off in play. Gone: cars:48, because its limit went from 3 m to 2 m. None of the tests that wait for the army or the Arba furniture is in these files. Word for word in `tests-5a86579a.txt`. Nothing repaired.
 
 **Tests on 552917bc** (`tests/sim`, `tests/core`, `tests/lab`, `tests/sim.test.ts`): 100 files, 867 tests, 866 passed, 1 failed, 0 skipped. Nothing that passed on 894f210a fails now, and course:266 is gone. **New: cars:48**, in a new file: a car throws him 2.94 m, the test wants 3. With the new walk (`gait.on`) it is 3.24 m, but then cars:81 fails. The rule is behind the switch `cars.on`, which is off. Word for word in `tests-552917bc.txt`. Nothing repaired.
 
