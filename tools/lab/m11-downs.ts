@@ -16,6 +16,8 @@ const [mission = '11-last-mile', crew = '1', seed = '1'] = process.argv.slice(2)
 const VIEW = 0.72, FAR = 75, WHOLE = 300;
 interface Blow { tick: number; amount: number; what: string; line: string; by: string; id: number; group: string; metres: number; behind: boolean; seen: number; first: number; anim: string; speed: number; drives: number | null }
 interface Man { trace: number[]; seen: Map<number, number>; since: Map<number, number>; blows: Blow[]; up: number; help: boolean; lost: number; was: number; seat: number | null; car: number; left: string; pace: number }
+/** Ticks of each player in each act: at the wheel, on the bed or beside the driver, on foot, on the ground. */
+const spent: Record<string, Record<string, number>> = {};
 const cars: object[] = [], outside: Record<string, number> = {}, horns: [number, string][] = [];
 const men = new Map<number, Man>(), downs: object[] = [], acts: [number, string][] = [], restarts: number[] = [], hurts: Record<string, Record<string, number>> = {};
 let session: any, tick = 0, act = '', begun = 0, yaws: number[] = [], again = -1;
@@ -121,6 +123,10 @@ Session.prototype.step = function (this: any, frames: any, ...looks: any[]) {
     if (i < 0 || i >= v.count) { i = -1; for (let n = 0; n < v.count; n++) { const d = Math.hypot(v.x[n] - m.from[0], v.z[n] - m.from[2]); if (d < near) [near, i] = [d, n]; } }
     if (i >= 0) shooters.set(m.id, { id: v.id[i], unit: UNITS[v.unit[i]], group: groupOf(g.s, i) + (m.owner === undefined ? (m.damage === 14 ? ', volley from the wagon wall' : m.damage === 7 ? ', from the bed of a car' : ', the mission lets him shoot') : ''), metres: 0 });
   }
+  if (act) for (const p of g.s.players) {
+    const t = (spent[act] ??= { wheel: 0, bed: 0, foot: 0, down: 0 });
+    t[!(p.health > 0) ? 'down' : p.vehicle === null ? 'foot' : g.s.vehicles[p.vehicle].occupants[0] === p.id ? 'wheel' : 'bed']++;
+  }
   // How long he counts as somebody who has left the ground of the mission, and what is sent after him for it.
   if (tick % 30 === 0 && g.s.players.some((p: any) => g.s.acts?.outside?.[p.id] !== undefined)) outside[act] = (outside[act] ?? 0) + 1;
   for (const e of out.events) if (e.type === 'mission' && e.phase === 'special/horn') horns.push([round(tick / 30, 0), act]);
@@ -136,4 +142,4 @@ Session.prototype.step = function (this: any, frames: any, ...looks: any[]) {
   return out;
 };
 const c = play({ mission, crew: +crew, seed: +seed, minutes: Number(process.env.MINUTES ?? 20) }, await levelFor(mission), 1200);
-console.log(JSON.stringify({ mission, crew: +crew, seed: +seed, walk: process.env.LAB_GAIT === '1' ? 'old' : 'new', seconds: c.seconds, finished: c.finished, fell: c.fell, helped: c.helped, restarts: c.restarts, acts: c.acts, outside, horns, cars, downs, hurts }));
+console.log(JSON.stringify({ mission, crew: +crew, seed: +seed, walk: process.env.LAB_GAIT === '1' ? 'old' : 'new', seconds: c.seconds, finished: c.finished, fell: c.fell, helped: c.helped, restarts: c.restarts, acts: c.acts, spent, outside, horns, cars, downs, hurts }));

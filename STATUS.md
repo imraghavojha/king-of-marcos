@@ -1,4 +1,4 @@
-state: ready
+state: working. **`m11-new.md`, for the author of mission 11:** the repair for playing it alone (c6c73111). Tests: 66 of 67 pass, one of `wagons-11` fails and passes without the repair. The games are being played.
 step: **`m11-downs.md`, for the author of mission 11, first job:** alone 6.0 downs in ten minutes with the new walk and 5.2 with the old one, seeds 1 to 4, so it is not the walk. 17 of 31 downs are the riders the engine sends after anybody outside of all regions (`hunt()`, `src/sim/director.ts`), and the streets of the drive are outside. Part of it is the lab's player, who gets out of the truck when Mrs. Ybarra is taken. Scripts: `tools/lab/m11-downs.ts`, `tools/lab/m11-exits.ts`. Downs of missions 9 to 16 on e0ef4115: 8 of 8 played, below.
 
 <!-- walk -->
