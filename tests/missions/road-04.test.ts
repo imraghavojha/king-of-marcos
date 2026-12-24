@@ -345,8 +345,9 @@ test('group: whoever runs ahead is called, and in the end they come by themselve
   assert.ok(flat(f, front(t.c)!) < 0.1, 'they stand and wait');
   // The goal is where they are, until somebody has gone back to them.
   assert.ok(flat(t.g.s.objective!.target!, f) < 1);
-  t.walk([[190, -76], FOOT, KERB, TOWN], { runs: true, seconds: 300 });
-  assert.ok(over(t));
+  const long = t.walk([[190, -76], FOOT, KERB, TOWN], { runs: true, seconds: 300 });
+  assert.ok(over(t) && t.said.includes('road/late'));
+  assert.ok(long < 215, `${long.toFixed(0)} s, and nobody stands up there for five minutes`);
   assert.equal(t.n()['rd/brought'], 10);
 });
 test('group: when he goes down on his knees, they do as well', { skip }, () => {

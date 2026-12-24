@@ -608,6 +608,7 @@ Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
 | road/lift/asks | Three of them have something too heavy half way up to a cart. |
 | road/helped | It is on the cart. |
 | road/wait | The ones who are being led have fallen behind and call. |
+| road/late | They have found the way without the players and come up on to the road. |
 | road/ride | Those who cannot walk are lifted into a cart or a truck. |
 | road/in, road/out | One lies down in it. They get out again. |
 | road/room | The first one gets up for the Champion and steps aside. The others do it without a sound. |

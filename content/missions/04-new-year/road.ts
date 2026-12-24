@@ -81,6 +81,7 @@ export const LINES = {
   thanks: say('guard', 'That’s it. That’s the lot.'),
   seek: say('guard', 'Have you seen Thomas? Tall. He’s got my gloves.'),
   wait: say('student', 'Wait! We can’t go that fast!'),
+  late: say('student', 'You could’ve waited.'),
   ask: say('rider', 'Ten people, on foot. Which way?'),
   away: say('guard', 'The river. Running. You’ll want to hurry.'),
   silent: say('guard', 'I’ve been asleep.'),
@@ -241,9 +242,12 @@ function route(c: C, from: Vec3, to: Vec3): number[][] {
   corners.push([...to]);
   const out: number[][] = [];
   let p: number[] = [...from];
-  for (const q of corners) { const d = flat(p, q), m = Math.max(1, Math.floor(d / STEP)); for (let k = 1; k <= m; k++) out.push(p.map((v, i) => v + ((q[i] - v) * k) / m)); p = q; }
+  for (const q of corners) { out.push(...line(p, q)); p = q; }
   return out;
 }
+function line(p: ArrayLike<number>, q: ArrayLike<number>): number[][] { const m = Math.max(1, Math.floor(flat(p, q) / STEP)); return Array.from({ length: m }, (_, k) => [0, 1, 2].map((i) => p[i] + ((q[i] - p[i]) * (k + 1)) / m)); }
+/** Up on the road. */
+const above = (p: Vec3) => local(p)[2] < -94 && p[1] > -34.6;
 export const leader = (c: C) => c.players.find((p) => p.id === c.counters['rd/leader'] && p.health > 0);
 export const front = (c: C): Vec3 | undefined => (c.counters['rd/n'] === undefined ? undefined : along(c, c.counters['rd/at']));
 /** Metres from the leader at which they stop and call, and at which they go on. */
@@ -289,6 +293,8 @@ function halted(c: C): '' | 'down' | 'fear' | 'far' {
 /** Metres in a second: as fast as the slowest of those on their feet. */
 export function groupPace(c: C) {
   const us = members(c).filter((id) => rides(c, id) === undefined), lame = limps(c), p = leader(c);
+  // Nobody to wait for them: two take him under the arms, and they hurry.
+  if (c.counters['rd/alone'] !== undefined) return 1.9;
   if (lame && us.includes(lame)) {
     // Somebody walks beside him with an arm round him.
     const h = c.person(lame)!, held = living(c).some((q) => q.vehicle === null && flat(q.position, h.position) < 2.3);
@@ -321,11 +327,13 @@ function people(c: C) {
   if (!p) return;
   if (n['rd/n'] === undefined) { drop(c, p.position); n['rd/at'] = 0; }
   // Too often left behind: they find the way over the bank by themselves, until he is back with them.
-  const alone = us.length > 0 && f !== undefined && (n['rd/waited'] ?? 0) >= PATIENCE && flat(f, p.position) > (n['rd/alone'] === undefined ? FAR : NEAR);
+  const alone = us.length > 0 && f !== undefined && (n['rd/waited'] ?? 0) >= PATIENCE && (flat(f, p.position) > (n['rd/alone'] === undefined ? FAR : NEAR) || (n['rd/alone'] !== undefined && above(f)));
   if (alone !== (n['rd/alone'] !== undefined)) { n['rd/n'] = Math.min(n['rd/n'], Math.ceil(n['rd/at'])); if (alone) mark(c, 'rd/alone'); else delete n['rd/alone']; }
   if (alone) {
     const end = crumb(c, n['rd/n']), z = local(end)[2], to = z > -80 ? FOOT : z > -94 && end[1] < -33 ? KERB : TOWN;
-    if (n['rd/n'] - n['rd/at'] < 6 && flat(end, at(TOWN)) > 1.5) for (const q of route(c, end, on(c, to, to === FOOT ? undefined : -26)).slice(0, 40)) drop(c, q);
+    if (n['rd/n'] - n['rd/at'] < 6 && flat(end, at(TOWN)) > 1.5) for (const q of (to === FOOT ? route(c, end, on(c, to)) : line(end, on(c, to, -26))).slice(0, 40)) drop(c, q);
+    // Up there they are heard before they are seen.
+    if (above(f!) && mark(c, 'rd/say/late')) { cue(c, 'road/late'); c.act(LINES.late); }
   }
   // The trail. Whoever has jumped, fallen or driven far ahead is found by the map.
   const last = crumb(c, n['rd/n']), gap = flat(last, p.position), behind = n['rd/n'] - n['rd/at'], ok = !alone && p.stance !== 'air' && p.stance !== 'mantle';
@@ -359,7 +367,7 @@ function people(c: C) {
     if (far > 5 && Math.abs(h.position[1] - to[1]) < 40) { if (!errand || (c.tick + k * 7) % 45 === 0) c.act({ person: id, to, pace: far > 12 ? 'run' : 'walk' }); return; }
     if (errand) delete g.s.errands[id];
     if (far < 0.06) return;
-    const w = g.world, most = Math.min(far, (far > 1 ? 1.7 : 1.45) / 30) / far, x = h.position[0] + (to[0] - h.position[0]) * most, z = h.position[2] + (to[2] - h.position[2]) * most, y = w.groundHeight(x, z, h.position[1] + 0.7);
+    const w = g.world, most = Math.min(far, Math.max(far > 1 ? 1.7 : 1.45, n['rd/alone'] !== undefined ? 2.2 : 0) / 30) / far, x = h.position[0] + (to[0] - h.position[0]) * most, z = h.position[2] + (to[2] - h.position[2]) * most, y = w.groundHeight(x, z, h.position[1] + 0.7);
     // The middle of the trail is always free: somebody has just walked there.
     if (w.blocked(x, y, z, 0.24, 1.6) && k % 2 === 0) { h.position = [h.position[0] + (base[0] - h.position[0]) * 0.05, h.position[1], h.position[2] + (base[2] - h.position[2]) * 0.05]; h.position[1] = w.groundHeight(h.position[0], h.position[2], h.position[1] + 0.7); return; }
     h.position = [x, Math.abs(y - h.position[1]) < 1.2 ? y : to[1], z];
@@ -616,7 +624,7 @@ function loses(c: C, id: string) {
 export const brought = (c: C) => members(c).filter((id) => flat(c.person(id)!.position, on(c, TOWN, -26)) < 12);
 function arrives(c: C) {
   const n = c.counters, top = on(c, TOWN, -26), here = living(c).filter((p) => flat(p.position, top) < 9 && Math.abs(p.position[1] - top[1]) < 4);
-  if (living(c).some((p) => local(p.position)[2] < -94 && p.position[1] > -34.6)) tell(c, 'road/up');
+  if (living(c).some((p) => above(p.position))) tell(c, 'road/up');
   if (here.length && mark(c, 'rd/first')) cue(c, 'road/town');
   if (n['rd/end'] !== undefined || !here.length) return;
   const us = members(c), up = brought(c);
