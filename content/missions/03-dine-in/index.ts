@@ -1,12 +1,16 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
-import type { UnitId } from '../../../src/shared/types.ts';
-import { areas, avenue, camp, campYaw, eaters, fires, ladders, looted, room, start, starts, stock } from './places.ts';
-import { cook, end, free, melt, net, outdoors, over, spoons, stores, supper, truce, van } from './hall.ts';
+import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
+import { areas, avenue, beside, camp, campYaw, company, eaters, fires, HEAD, ladders, looted, riggers, room, start, starts, stock } from './places.ts';
+import { aftermath, cook, free, hush, lesson, melt, net, outdoors, rude, scatter, strays, truce, van } from './hall.ts';
+import { stores } from './boss.ts';
+import { askRound, covered, how, manners, over, roundDone, ruined, sits, spoons } from './table.ts';
+import { course, signTick, T } from './sign.ts';
 import { keepFires } from '../02-toll-road/fires.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 
-// Supper with a man who counts. See PLAN.md, and hall.ts for the truce, the eight spoons, the cook and the net.
+// Supper with a man who counts. NOTES.md says how it holds together: table.ts is the supper, sign.ts what ends it, boss.ts
+// the Quartermaster afterwards, hall.ts the camp around it, the cook and the net.
 type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
 const alive = (id: string, tick: (c: C) => void): Beat => ({ id, when: (c) => (tick(c), false), actions: [] });
@@ -16,22 +20,38 @@ const men = (unit: UnitId, at: string, count: number, group: string, pose: 'eat'
 const send = (units: UnitId[], from: string, group = 'hunt', horn = false): Action => ({ send: units, from, group, horn, contingent: units[0] === 'cavalry' ? 'orsola' : 'redBoar' });
 
 const house: Encounter[] = [
+  // Each group has one idea. The first cuts through what stands in the way, the second comes from above.
   { id: 'cutters', contingent: 'redBoar', units: ['looter', 'manAtArms', 'looter'] },
   { id: 'ladder', contingent: 'guild', units: ['climber', 'climber', 'levy'] },
-  { id: 'hooks', contingent: 'redBoar', units: ['hookman', 'levy', 'crossbowman'] },
   { id: 'carts', contingent: 'redBoar', units: ['porter', 'levy', 'levy'] },
+  { id: 'wall', contingent: 'redBoar', units: ['pavise', 'pavise', 'crossbowman', 'crossbowman'] },
 ];
 const lane: Encounter[] = [
   ...house,
+  { id: 'hooks', contingent: 'redBoar', units: ['hookman', 'levy', 'crossbowman'] },
   { id: 'riders', contingent: 'orsola', units: ['cavalry', 'cavalry'] },
-  { id: 'camp', contingent: 'redBoar', units: ['pavise', 'crossbowman', 'levy', 'levy', 'spearman'] },
 ];
 
 /** Lives in every act: nobody has to do any of it in this order. */
-const always: Beat[] = [alive('truce', truce), alive('stores', stores), alive('cook', cook), alive('van', van), alive('fires', (c) => { if (c.id !== 'home') keepFires(c, fires); })];
-/** Whoever arrives here without having had supper has ended it. */
-const nowOver: Beat = alive('noSupper', (c) => { if (c.id !== 'among' && c.id !== 'supper' && !over(c)) end(c, true); });
+const always: Beat[] = [
+  alive('truce', truce), alive('after', aftermath), alive('sign', signTick), alive('stores', stores), alive('cook', cook), alive('van', van), alive('strays', strays),
+  alive('fires', (c) => { if (c.id !== 'home') keepFires(c, fires); }),
+];
+/** One file of the company for each player, one after the other. The others have eaten with you. */
+function files(c: C) {
+  const n = c.counters.files ?? 0, want = Math.min(c.players.length, 4);
+  if (n < want && c.elapsed > 3 + n * 8) { c.counters.files = n + 1; c.act({ group: 'company' + n, pose: 'join' }); if (!n) for (let k = want; k < 4; k++) c.act({ group: 'company' + k, pose: 'spectate' }); }
+}
 const NETS = ['cook', 'kettle', 'queue'] as const;
+/** The table with everybody at it. In the metres of the frame in sign.ts: across, up, towards the street. */
+const TABLE = { on: 'board', at: [-1.5, 1, 4.9] as Vec3, half: [2.7, 1.5, 3.8] as Vec3, pull: 0.65, wider: 0, back: 0 };
+/** From the hole in the roof down to where the table was: rain, and violet light. */
+const HOLE = { on: 'board', at: [-0.4, 1.9, 5.8] as Vec3, half: [3.9, 1.8, 3.6] as Vec3 };
+/** Not under it: by the counter, on the side towards the lane. */
+const clear: Vec3[] = [room(3, -1.4), room(2.6, -3.2), room(1.9, -0.9), room(3, -5.2)];
+const seated = (c: C) => c.players.every((p) => p.health <= 0 || sits(p));
+/** He sits, and you do not: the free bench. Then his face. */
+const place = (c: C) => (c.big === 'seat' && !seated(c) ? 'seat' : c.big === '' || c.big === 'seat' ? 'booth' : over(c) ? 'counter' : 'bowls');
 
 export default {
   id: '03-dine-in',
@@ -41,6 +61,7 @@ export default {
   start,
   starts,
   yaw: campYaw,
+  course,
   areas,
   ladders,
   objectives: [],
@@ -57,16 +78,20 @@ export default {
     ...avenue.map(({ at, yaw }, i): Action => ({ spawn: { unit: i % 7 === 3 ? 'spearman' : i % 11 === 5 ? 'priest' : 'levy', at, yaw, group: i % 7 === 3 ? 'pikes' : 'mess', pose: i % 5 === 0 ? 'eat' : 'spectate', fixed: true, contingent: i % 3 ? 'redBoar' : 'pilgrims' } })),
     men('engineer', 'brazier', 5, 'mess', 'work'),
     men('levy', 'awl', 1, 'tailor', 'work'),
-    men('levy', 'flood', 12, 'mess', 'talk'),
-    men('levy', 'fire', 9, 'mess', 'sit'),
-    men('levy', 'hill', 8, 'mess', 'talk'),
+    men('levy', 'flood', 18, 'mess', 'talk'),
+    men('levy', 'fire', 14, 'mess', 'sit'),
+    men('levy', 'hill', 20, 'mess', 'talk'),
+    // A company that was told to stand and wait, and stands and waits.
+    ...company.map(({ at, yaw, n }): Action => ({ spawn: { unit: n % 8 === 0 ? 'sergeant' : 'spearman', at, yaw, group: 'company' + (n >> 3), pose: 'guard', fixed: true } })),
+    // The men on the roof. The sign goes to the king.
+    ...riggers.map((at, i): Action => ({ spawn: { unit: 'engineer', at, yaw: campYaw + Math.PI, group: 'riggers', pose: 'work', fixed: true, contingent: i % 2 ? 'guild' : 'redBoar' } })),
     men('levy', 'station', 6, 'mess', 'sit'),
     men('manAtArms', 'canvas', 5, 'guard', 'guard'),
     men('manAtArms', 'strip', 4, 'guard', 'guard'),
     { spawn: { unit: 'crossbowman', at: 'vent', group: 'roofmen', count: 2, yaw: campYaw, pose: 'guard', fixed: true } },
     looted,
     ...[-2.6, 2.6].map((x): Action => ({ spawn: { unit: 'manAtArms', at: room(x, -11.6), group: 'door', yaw: campYaw + Math.PI, pose: 'guard', fixed: true } })),
-    ...eaters.map((at, i): Action => ({ spawn: { unit: i % 3 === 1 ? 'spearman' : 'manAtArms', at, group: 'eater' + i, pose: 'eat', fixed: true } })),
+    ...eaters.map((at, i): Action => ({ spawn: { unit: i % 3 === 1 ? 'spearman' : 'manAtArms', at, yaw: Math.atan2(at[0] - HEAD[0], at[2] - HEAD[2]), group: 'eater' + i, pose: 'eat', fixed: true } })),
     { reward: 'doubleBarrel', at: room(1.2, 2.6) },
     { reward: 'heal', at: room(-1, 3) },
     { reward: 'ammo', at: room(1.5, 6.4) },
@@ -78,7 +103,8 @@ export default {
   ],
   props: [
     { id: 'sole', via: 'use', at: 'cobbler', radius: 2.7, work: 3, actions: [lines.gift, cue('camp/awl')] },
-    { id: 'bread', via: 'use', at: 'table', radius: 2.6, actions: [] },
+    // Everybody who has eaten here is in it.
+    { id: 'book', via: 'use', at: 'book', radius: 1.7, work: 3.5, actions: [] },
     { id: 'breakerPin', via: 'use', at: 'ice', radius: 2.4, work: 13, actions: [cue('cooler/unpin')] },
     { id: 'cutBand', at: 'stack', via: 'shot', radius: 0.65, actions: [] },
     { id: 'pullChain', at: 'chain', via: 'use', radius: 2.4, actions: [] },
@@ -92,62 +118,91 @@ export default {
       beacon: 'neon',
       quiet: true,
       pace: 'walk',
-      arrive: [cue('film/soup')],
+      arrive: [cue('film/soup'), { setProp: 'book', active: false }],
+      pressure: { limit: 8, rest: [18, 28], mix: house, mobs: false, specials: false },
       beats: [
         ...always,
+        alive('lesson', lesson),
         { id: 'low', when: (c) => c.elapsed > 13, actions: [lines.low] },
-        { id: 'thanks', gap: 4, when: (c) => !over(c) && !!c.near('line', 11), actions: [lines.thanks] },
-        { id: 'sole', gap: 4, when: (c) => !over(c) && !!c.near('cobbler', 7), actions: [lines.sole] },
+        { id: 'thanks', gap: 4, when: (c) => !rude(c) && !!c.near('line', 11), actions: [lines.thanks] },
+        { id: 'sole', gap: 4, when: (c) => !rude(c) && !!c.near('cobbler', 7), actions: [lines.sole] },
         // They look up. Then they look at each other.
-        { id: 'look', when: (c) => !over(c) && !!c.near('fire', 16), actions: [cue('camp/shadow'), { group: 'guard', pose: 'spectate' }] },
-        { id: 'hums', gap: 4, when: (c) => !over(c) && !!c.near('neon', 15), actions: [lines.neon] },
-        { id: 'door', gap: 1, when: (c) => !over(c) && !!c.near('porch', 8), actions: [lines.door, cue('guard/open')] },
-        { id: 'riders', when: (c) => since(c, 'truce/end') > 6, actions: [send(['cavalry', 'cavalry', 'cavalry'], 'cook', 'hunt', true)] },
-        { id: 'more', when: (c) => since(c, 'truce/end') > 22, actions: [send(['spearman', 'levy', 'levy', 'crossbowman', 'levy'], 'line')] },
+        { id: 'look', when: (c) => !rude(c) && !!c.near('fire', 16), actions: [cue('camp/shadow'), { group: 'guard', pose: 'spectate' }] },
+        { id: 'ropes', gap: 4, when: (c) => !rude(c) && !!c.near('neon', 30), actions: [lines.ropes, cue('roof/heave')] },
+        { id: 'hums', gap: 5, when: (c) => !rude(c) && !!c.near('neon', 13), actions: [lines.neon] },
+        { id: 'hands', gap: 1.5, when: (c) => since(c, 'door/told') > 1.4, actions: [lines.hands] },
+        { id: 'riders', when: (c) => since(c, 'rude') > 6, actions: [send(['cavalry', 'cavalry'], 'cook', 'hunt', true)] },
+        { id: 'more', when: (c) => since(c, 'rude') > 22, actions: [send(['spearman', 'levy', 'levy', 'crossbowman', 'levy'], 'line')] },
       ],
-      nudge: (c) => [over(c) ? lines.idleHouse : lines.idleCamp],
-      done: (c) => c.inside('hall') || since(c, 'truce/end') > 2,
+      nudge: (c) => [rude(c) ? lines.rude : lines.idleCamp],
+      // The front door, the back door, the hatch: he does not mind which.
+      done: (c) => c.inside('indoors'),
     },
     {
       id: 'supper',
-      region: ['hall', ...camp],
-      beacon: 'booth',
+      region: ['indoors', 'top', ...camp],
+      enter: 'done',
+      beacon: place,
       quiet: true,
+      pace: 'walk',
+      arrive: [cue('supper/laid')],
+      big: {
+        place: 'guests',
+        late: beside,
+        steps: [
+          { id: 'seat', matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy', actions: [cue('ledger/open')] },
+          { id: 'count', after: 1.5, when: (c) => ruined(c) || seated(c), atMost: 15, matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy' },
+          { id: 'knock', after: 0.1, when: (c) => ruined(c) || roundDone(c, 0), atMost: 60, matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy' },
+          { id: 'terms', after: 0.1, when: (c) => ruined(c) || (roundDone(c, 1) && !covered(c)), atMost: 60, behind: 'back_rooms', matters: TABLE, truce: true, drawn: 'groan', stand: beside, men: 'busy' },
+          // Whatever it was, the men on the roof have let go.
+          { id: 'groan', after: 0.1, when: (c) => ruined(c) && since(c, 'tb/ended') > 2.2, atMost: 22, behind: 'back_rooms', late: clear, stand: clear, matters: { on: 'board', at: [-1, 2.6, 5], half: [3, 1.2, 3.4], pull: 0.9, wider: 9, back: 0.4 }, men: 'busy' },
+          { id: 'roof', after: 1, when: (c) => c.piece('sign') > T.roof, behind: 'doorsteps', late: clear, stand: clear, matters: { ...HOLE, pull: 0.9, wider: 9, back: 0.4 }, men: 'busy' },
+          { id: 'through', after: 0.5, late: clear, stand: clear, when: (c) => c.piece('sign') > T.through, matters: { ...HOLE, pull: 0.85, wider: 10, back: 0.8 }, men: 'busy' },
+          { id: 'down', after: 1, when: (c) => c.piece('sign') > T.tears, matters: { ...HOLE, pull: 0.8, wider: 10, back: 0.8 }, men: 'busy', stand: clear },
+          { id: 'look back', after: 3, late: clear, matters: { ...HOLE, pull: 0.7, wider: 6, back: 0.6 }, men: 'busy', lasts: 4 },
+        ],
+      },
       beats: [
         ...always,
-        alive('supper', supper),
-        { id: 'knock', when: (c) => spoons(c) >= 4 && !over(c), actions: [cue('cooler/bang')] },
-        { id: 'who', gap: 2, when: (c) => spoons(c) >= 4 && !over(c) && !!c.near('counter', 4), actions: [lines.knock] },
-        { id: 'stay', when: (c) => !over(c) && c.counters.sat !== undefined && !!c.near('porch', 2.6) && !c.inside('hall'), actions: [lines.stay, { group: 'door', pose: 'spectate' }] },
-        { id: 'leave', when: (c) => !over(c) && c.counters.sat !== undefined && outdoors(c) && !c.inside('hall') && !!mark(c, 'left'), actions: [] },
-        alive('gone', (c) => { if (!over(c) && since(c, 'left') > 1.5) end(c, false); }),
+        alive('hush', (c) => { if (c.big !== '') { if (mark(c, 'tb/since')) c.counters['tb/next'] = c.tick + 90; hush(c); } }),
+        alive('manners', manners),
+        alive('round', (c) => { const r = ['count', 'knock', 'terms'].indexOf(c.big); if (r >= 0) askRound(c, r); if (ruined(c)) mark(c, 'tb/ended'); }),
+        { id: 'laid', when: (c) => c.big === 'seat' && since(c, 'tb/since') > 0.4 && (c.act(rude(c) ? lines.seatRude : c.inside('hall') ? lines.seat : lines.seatBack), true), actions: [] },
+        { id: 'eat', when: (c) => c.big !== '' && since(c, 'sat') > 11 && since(c, 'ate') < 0 && !ruined(c) && c.counters['tb/ask'] === undefined, actions: [lines.eat] },
+        { id: 'bang', when: (c) => c.big === 'knock' && !ruined(c), actions: [cue('cooler/bang')] },
+        { id: 'bang2', once: false, when: (c) => c.big === 'knock' && !ruined(c) && c.elapsed % 11 > 9.6, actions: [cue('cooler/bang')] },
+        // Dust in the soup. He brushes it off the page and says nothing.
+        { id: 'dust1', when: (c) => (c.big === 'count' || c.big === 'knock') && since(c, 'sat') > 12, actions: [cue('roof/dust'), cue('roof/heave')] },
+        { id: 'dust2', when: (c) => (c.big === 'knock' || c.big === 'terms') && since(c, 'sat') > 26, actions: [cue('roof/dust2')] },
+        { id: 'refused2', when: (c) => how(c) === 'refused' && since(c, 'tb/ended') > 2.4, actions: [lines.refused2] },
       ],
-      done: (c) => since(c, 'truce/end') > 0.5 && c.id === 'supper',
+      done: (c) => c.big === 'over' || (c.id === 'supper' && over(c) && c.big === '' && since(c, 'truce/end') > 20),
     },
     {
       id: 'house',
       goal: 'The cooler',
-      region: ['back_rooms', 'top', ...camp],
+      region: ['indoors', 'top', ...camp],
+      enter: 'done',
       beacon: (c) => (free(c) ? (outdoors(c) ? 'van' : 'behind') : 'ice'),
+      arrive: [{ setProp: 'book', active: true }],
       population: [
         { id: 'pans', kind: 'looters', at: 'prep', count: [2, 3, 3, 4], units: ['looter', 'levy'], contingent: 'redBoar' },
         { id: 'yard', kind: 'patrol', at: 'behind', count: [3, 3, 4, 5], units: ['levy', 'porter', 'levy'] },
       ],
       pressure: { limit: 9, rest: [16, 26], mix: house },
       beats: [
-        nowOver,
         ...always,
-        { id: 'tip', when: (c) => c.elapsed > 1.6, actions: [cue('booths/tip')] },
         // They do not queue at a door. The windows on both sides of it go first, then the long one on the lane.
-        { id: 'windows', when: (c) => c.elapsed > 4, actions: [{ collapse: 1965, panels: [229, 230] }] },
-        { id: 'sides', when: (c) => c.elapsed > 15, actions: [{ collapse: 1965, panels: [208, 211] }] },
+        { id: 'windows', when: (c) => c.elapsed > 6, actions: [{ collapse: 1965, panels: [229, 230] }] },
+        { id: 'sides', when: (c) => c.elapsed > 17, actions: [{ collapse: 1965, panels: [208, 211] }] },
         { id: 'bang', once: false, when: (c) => !free(c) && c.elapsed % 9 > 7.6, actions: [cue('cooler/bang')] },
-        { id: 'cold', gap: 3, when: (c) => !free(c) && c.elapsed > 7, actions: [lines.cold] },
-        { id: 'hold', when: (c) => c.work('breakerPin') > 0.12, actions: [lines.hold, send(['levy', 'manAtArms', 'levy', 'looter'], 'behind', 'hunt', true)] },
-        { id: 'half', when: (c) => c.work('breakerPin') > 0.55, actions: [lines.half, send(['porter', 'levy', 'levy', 'spearman'], 'strip')] },
-        { id: 'told', when: (c) => since(c, 'cook/out') > 3.5, actions: [lines.cook2] },
+        { id: 'cold', gap: 3, when: (c) => !free(c) && c.elapsed > 9, actions: [lines.cold] },
+        { id: 'hold', when: (c) => !free(c) && c.work('breakerPin') > 0.12, actions: [lines.hold, send(['levy', 'manAtArms', 'levy', 'looter'], 'behind', 'hunt', true)] },
+        { id: 'half', when: (c) => !free(c) && c.work('breakerPin') > 0.55, actions: [lines.half, send(['porter', 'levy', 'levy', 'spearman'], 'strip')] },
+        { id: 'told', when: (c) => since(c, 'cook/out') > 3.5 && since(c, 'cook/out') < 30, actions: [lines.cook2] },
+        // From above, now that there is a hole.
         { id: 'up', when: (c) => c.elapsed > 14, actions: [send(['climber', 'climber', 'climber'], 'behind')] },
-        { id: 'glass', when: (c) => c.elapsed > 24 && !outdoors(c), actions: [send(['levy', 'manAtArms', 'levy', 'spearman'], 'strip', 'hunt', true), cue('kitchen/grate')] },
+        { id: 'glass', when: (c) => c.elapsed > 26 && !outdoors(c), actions: [send(['sergeant', 'levy', 'manAtArms', 'levy', 'spearman'], 'strip', 'hunt', true), cue('kitchen/grate')] },
         { id: 'pots', when: (c) => c.inside('top') && c.elapsed > 40, actions: [send(['firePot', 'crossbowman'], 'line')] },
       ],
       nudge: (c) => [free(c) ? lines.idleOut : lines.idleHouse, cue('cooler/bang')],
@@ -156,7 +211,8 @@ export default {
     {
       id: 'lane',
       goal: 'Her van',
-      region: ['road', ...camp],
+      region: ['road', 'indoors', 'top', ...camp],
+      enter: 'done',
       beacon: 'van',
       arrive: [{ director: true }, { group: 'guard', pose: 'join' }, { group: 'pikes', pose: 'join' }, cue('lane/roll')],
       population: [
@@ -165,8 +221,12 @@ export default {
       ],
       pressure: { limit: 10, rest: [14, 22], mix: lane },
       beats: [
-        nowOver,
         ...always,
+        // The company knows its trade. As many files as there are of you, and the rest have eaten with you.
+        alive('files', files),
+        { id: 'friend', gap: 3, when: (c) => (c.counters.files ?? 0) < 4 && c.elapsed > 6, actions: [lines.friend] },
+        // What he was told, he uses. The hall is where the others are.
+        { id: 'told', gap: 4, when: (c) => c.counters['tb/told'] === 1 && c.elapsed > 11, actions: [lines.riders, cue('camp/riders')] },
         { id: 'paid', when: (c) => c.used('sole') && c.elapsed > 2, actions: [lines.paid, cue('cobbler/divert'), { group: 'hunt', pose: 'flee' }] },
         { id: 'chase', when: (c) => c.elapsed > 5, actions: [send(['cavalry', 'cavalry'], 'behind', 'hunt', true)] },
         { id: 'bag', when: (c) => !!c.near('van', 7), actions: [lines.van2] },
@@ -179,11 +239,11 @@ export default {
       // The camp has gone quiet, and then it is behind them as well. Mission 4 begins where this stops.
       id: 'home',
       region: ['road', ...camp],
+      enter: 'done',
       beacon: 'homeward',
       quiet: true,
       arrive: [{ director: false }, cue('camp/silence')],
       beats: [
-        nowOver,
         alive('van', van),
         { id: 'melt', when: (c) => (c.elapsed > 0.05 ? (melt(c), true) : false), actions: [] },
         { id: 'quiet', when: (c) => c.elapsed > 2.5, actions: [lines.quiet] },
@@ -192,9 +252,10 @@ export default {
           { spawn: { unit: 'cavalry', at: 'cook', group: 'ring', count: 2, pose: 'guard', yaw: campYaw } },
           ...NETS.map((at): Action => ({ spawn: { unit: 'netter', at, group: 'nets', count: 2 } })),
         ] },
-        { id: 'broke', when: (c) => c.elapsed > 9, actions: [lines.truce] },
+        { id: 'said', when: (c) => c.elapsed > 9 && (c.act(c.counters.beaten !== undefined ? lines.truceSat : lines.truce), true), actions: [] },
         { id: 'nearer', when: (c) => c.elapsed > 15 && c.counters.caught === undefined, actions: [send(['netter', 'manAtArms', 'netter'], 'homeward', 'nets2')] },
         { id: 'close', when: (c) => c.elapsed > 24 && c.counters.caught === undefined, actions: [{ group: 'ring', pose: 'join' }, send(['netter', 'netter', 'netter'], 'flood', 'nets2')] },
+        alive('scatter', scatter),
         alive('net', net),
       ],
       done: (c) => c.id === 'home' && since(c, 'caught') > 6,
