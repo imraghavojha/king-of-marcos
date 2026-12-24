@@ -1,5 +1,5 @@
 state: ready
-step: 2 of 3, balance in bulk, a round on build 4866962 is playing. Step 1 is in `build`. Step 3, the suite on the new state, runs beside it
+step: 2 of 3, balance in bulk, a round on build 38c5015f is playing. Step 1 is in `build`. Step 3, the suite on the new state, runs beside it
 ## Take over
 - `tools/lab/balance.ts`, `tools/lab/balance-road.ts`, `tools/lab/balance-tell.ts`: `play`, `tell`, `ask`; `--people 1` plays only people
 - `tests/run.mjs` (leaves out the copies of tests that lie with patches in `*/hooks/`), `tests/missions/top-down*.test.ts` and `tower.ts` (mission 9 in six files, so that they share the cores), `tests/missions/{b-game,c-signals,command,every,home-court,references}*`, `tests/sim/{nerve,specialists,fights}*`, `tests/stage/people-in-mission.test.ts`
@@ -15,15 +15,15 @@ step: 2 of 3, balance in bulk, a round on build 4866962 is playing. Step 1 is in
 ## Pictures, please
 - Any night mission with `__render.render.mains(false, [x, z], 60)` in the console: the lamps go dark together with their light, and nothing else on the street changes.
 ## Needs from others
-Each patch goes in with `git apply tests/needs/<name>.patch` and fits `build` 4866962. Each brings its test, or names the one that fails without it.
+Each patch goes in with `git apply tests/needs/<name>.patch` and fits `build` 38c5015f. Each brings its test, or names the one that fails without it.
 - **src/sim/groups** `row.patch`: a man who was in panic when his group formed stands nowhere (NaN) once the others of his row have fallen.
 - **Mission 9** `cloth.patch`: the second hanging cloth does not get its stones, because its counters are those of the players.
-- **Mission 11** `arrow-11.patch`, **mission 12** `arrow-12.patch`: the goal mark leads into the wagons, and up stairs that do not connect.
+- **Missions 11 and 12**: `tests/needs/arrow/11.patch` and `12.patch` solve what my two patches solved, and better. Mine are gone.
 - **Mission 12** `bench.patch`: the lamp on the bench is there twice.
 - **SIGNALS.md** `signals.patch`: lines for missions 1, 2, 4, 12, 14 and 16.
-- `speaker.patch`, `speed.patch`: as before.
+- **src/sim/height.ts** `speed.patch`: as before. `speaker.patch` is gone, solved in `build`.
 - **Sound**: two tests of `tools/audio/listen/signals.test.mjs` fail: prisoner and rider have no voice, and the ear does not know the signals of the road in mission 4 (`road/asks`, `road/up<n>`, `road/turn<n>`, `road/enough`, `road/wait`, `road/out` and what follows in `road.ts`).
-- **Types**: `tests/needs/speed/ways.ts` imports `Ways`, which only `speed/4-ways.patch` exports. Until that is in, `tsc` fails on it.
+- **tools/lab/arrow.ts** `arrow-tool.patch`: `tsc` fails, because `World.dive` is called `under` now. It also means the tool did not look under water.
 - **package.json**: `"check:quick": "node tests/run.mjs --quick"`
 ## Open
 - Everything in step 2 and 3 above.

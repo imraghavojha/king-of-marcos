@@ -1,19 +1,21 @@
 diff --git a/content/missions/SIGNALS.md b/content/missions/SIGNALS.md
-index ce25680..b0d44fc 100644
+index 21d4fa7d..6f45dcc5 100644
 --- a/content/missions/SIGNALS.md
 +++ b/content/missions/SIGNALS.md
-@@ -50,8 +50,10 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
+@@ -51,8 +51,12 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
  | big/lot | 4: the car park, riders across it, one warm lamp over a shutter that is locked. |
  | big/wing | 5: the whole wing behind them goes. |
  | big/quiet | 6: dust, and the shutter goes up. |
 +| leads | The jumper cables on the shelf of the office, until somebody takes them. |
  | office/cables | Jumper cables off their hook in the office. |
  | film/title | The engine dies. One rider. The host. The title. |
++| buzzer | The buzzer in the flat. It opens the parcel box downstairs for as long as a hand is on it. |
++| box | The parcel box beside the north door: a bottle and a bandage. |
 +| life/door | A door that falls shut by itself. It can be held, or wedged. |
  
  ### Life
  
-@@ -152,6 +154,8 @@ Made of acts, see its PLAN.md and NOTES.md. Everything lasting is drawn from the
+@@ -153,6 +157,8 @@ Made of acts, see its PLAN.md and NOTES.md. Everything lasting is drawn from the
  | life/kettle/whistles | The kettle on the camp stove. Every 45 s until somebody takes it off. |
  | life/wedding/rattle | Cans on strings. Can repeat. |
  | life/roof/warns, life/roof/ducks | The flashlight goes fast because men are near; it goes out for 15 s because somebody shot. Both can repeat. |
@@ -22,7 +24,7 @@ index ce25680..b0d44fc 100644
  
  The engine adds `band/tollwall/<form, walk, open, volley, close>` and `band/tollworks/<form, work, lift, built>` for groups in the free fight, and `big/<step>` for the steps of the deck.
  
-@@ -533,6 +537,10 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
+@@ -534,6 +540,10 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
  | break/left | It was somebody walking out. |
  | break/mast | It was the mast. |
  | break/clock | It was midnight, with nobody having won. |
@@ -33,20 +35,17 @@ index ce25680..b0d44fc 100644
  
  Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
  
-@@ -600,6 +608,12 @@ Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
- | cart/blanket | Somebody has taken one. |
- | cart/lamps | A loose wire: its lamps come on. |
- | cart/horn | It has been hit, and the horn does not stop. |
+@@ -632,6 +642,9 @@ Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
+ | road/up | Up on the road. It is dark and there is wind. |
+ | road/town | The first one sees the lights. |
+ | road/end | All of them are there. Eleven seconds of nothing. |
 +| lashing0, lashing1 | The two lashings at the feet of the siege tower, once it stands. Cut both and it falls. |
 +| laneA0, laneB0, laneA1, laneB1 | Where a rider will ride, from A to B, for each of two riders. Drawn as torches while they are on. |
-+| road/lift | The other end of what they are trying to lift. Active while somebody can take hold of it. |
-+| road/who | Never seen. Who limps, who sleeps, and who has him on his back, as three numbers. -1 is nobody. |
-+| road/heatn | Never seen. How uneasy the men at each fire are, 0 to 100, in x. |
 +| love | Never seen. What the whole stand thinks of the players, -40 to 100, in x. |
  
  ## 05 · Still Water
  
-@@ -1822,6 +1836,8 @@ What the small situations say (`12-quiet-floor/life.ts`). Nothing here has a sou
+@@ -1856,6 +1869,8 @@ What the small situations say (`12-quiet-floor/life.ts`). Nothing here has a sou
  | life/tally/holds, /waves, /takes, /gives, /hides, /out | He holds up his hand, he waves on, he gives, he is gone, he is outside |
  | plug | The plug of the headphones on 6 |
  | life/phones/hums, /loud, /off | A few bars, wrong. Nine seconds of music out of something very small. Nothing |
@@ -55,7 +54,7 @@ index ce25680..b0d44fc 100644
  
  ### The fire
  
-@@ -1925,6 +1941,13 @@ Made of acts, see its NOTES.md. The gun's direction is the place of the inactive
+@@ -2028,6 +2043,13 @@ Made of acts, see its NOTES.md. The gun's direction is the place of the inactive
  | gun/fired | The gun goes off and rolls back over its bed. |
  | film/recoil | From the side as it fires, then along the barrel. |
  | gun/hits | Wagons, camp or watchtower, whichever it pointed at. |
@@ -69,7 +68,7 @@ index ce25680..b0d44fc 100644
  | door/lamp | The lamp at McCoy is on. |
  | aim | Never seen. Where the barrel points. |
  
-@@ -1956,6 +1979,13 @@ Made of acts, see its NOTES.md. The gun's direction is the place of the inactive
+@@ -2059,6 +2081,13 @@ Made of acts, see its NOTES.md. The gun's direction is the place of the inactive
  | life/stamp/shut | No more copies today: the crew goes back to the gun. |
  | life/wedge/rests | The barrel has come to rest on the powder wagons. A long groan of wood, until then. |
  | life/aim/shot | One shot of an old rifle, a flash and smoke. Somebody falls over. Nobody else is woken by it. |
@@ -83,7 +82,7 @@ index ce25680..b0d44fc 100644
  
  **In front of the gun** (`way.ts`). The men and what they point at are the simulation's; `14-way.ts` draws the chalk line and the match.
  
-@@ -2128,5 +2158,6 @@ Also `assault/front`, `assault/north`, `assault/south`, `friends/1` to `3` (they
+@@ -2266,5 +2295,6 @@ Also `assault/front`, `assault/north`, `assault/south`, `friends/1` to `3` (they
  | life/birds/with/`<player>` | Five birds follow this player from now on |
  | life/dog/waits | He sits at the foot of the attic stair |
  | life/phones/opens, given, given/0 to 7 | The table stands, a phone has gone back, and which one |
