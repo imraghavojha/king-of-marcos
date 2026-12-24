@@ -1,6 +1,6 @@
 # Big moments, cloud/next, 53d2176c
 
-8 of 10 missions with all three seeds. Clean checkout in a folder of its own, `setup.sh --no-check`, `npm run lab -- moments <mission> --draw --seed 1` (2, 3): without pictures from the game, there is no graphics chip here. Everything was played on 53d2176c, nothing on ea800de7. Nothing was repaired.
+9 of 10 missions with all three seeds. Clean checkout in a folder of its own, `setup.sh --no-check`, `npm run lab -- moments <mission> --draw --seed 1` (2, 3): without pictures from the game, there is no graphics chip here. Everything was played on 53d2176c, nothing on ea800de7. Nothing was repaired.
 
 A step passes if six of the seven players see it in two of three seeds. **yes \***: it passes by that rule, but not by the one the lab itself uses: there only the impatient one, "runs back", may be the seventh. Seen: in sight for more than half of the step, and large enough. "Not there": his game ended or went another way before the step began. Forgiven: in sight for half or less, but the lab counts it as seen, because this player refused on purpose with a hand on the mouse (that may cost him one step each time), or because he saw another piece that began in the same second. **†**: it passes only because of that; if these players counted as missing it, it would fail.
 
@@ -21,6 +21,7 @@ A step passes if six of the seven players see it in two of three seeds. **yes \*
 | 08-command-performance | 3 | 13 | 7 | death/first, death/second, death/fall, death/cut, death/rise, death/theirs | death/king | - |
 | 09-top-down | 3 | 3 | 3 | - | - | - |
 | 10-epiphany | 3 | 7 | 7 | - | - | - |
+| 14-office-hours | 3 | 7 | 7 | - | - | - |
 
 ## Every step
 ### 02-toll-road
@@ -115,3 +116,14 @@ A step passes if six of the seven players see it in two of three seeds. **yes \*
 | sinks | 7 | 7 | 7 | yes |  |
 | planks | 7 | 7 | 7 | yes |  |
 | down | 7 | 7 | 7 | yes |  |
+
+### 14-office-hours
+| step | seed 1 | seed 2 | seed 3 | passes | who misses it, and how much of it was in sight (seed) |
+|---|---|---|---|---|---|
+| hook | 7 | 7 | 6 | yes | forgiven: shoots elsewhere 44 % (2) |
+| out | 7 | 7 | 7 | yes |  |
+| round | 7 | 7 | 7 | yes | forgiven: runs back 2 % (3), shoots elsewhere 2 % (3) |
+| rope | 7 | 7 | 7 | yes |  |
+| street | 7 | 7 | 6 | yes | forgiven: runs back 41 % (1), runs back 30 % (2), shoots elsewhere 43 % (2) |
+| in | 7 | 6 | 7 | yes |  |
+| quiet | 7 | 7 | 7 | yes |  |
