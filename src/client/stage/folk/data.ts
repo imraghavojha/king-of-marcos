@@ -21,7 +21,7 @@ export interface Clip {
   stride: number;
   at: 'move' | 'stand' | 'low' | 'once';
   /** What is in the right hand. */
-  prop?: 'phone' | 'case';
+  prop?: 'phone' | 'case' | 'script' | 'bread';
   carries?: 'bag' | 'child';
   /** How the hands close, see grips.json. */
   grip?: { L?: GripName; R?: GripName };

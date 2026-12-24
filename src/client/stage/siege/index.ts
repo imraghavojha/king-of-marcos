@@ -4,24 +4,33 @@ import type { Pose } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { aboard, edge, ladderFoot, LADDERS, ROLL, WOUND } from '../../../../content/missions/13-bus-loop/bridge.ts';
 import { render, type LocalLight } from '../../render/api.ts';
+import type { SimEvent } from '../../../shared/types.ts';
 import type { Frame } from '../score.ts';
+import { combatFor } from '../../combat/index.ts';
+import { TILE } from '../../combat/particles.ts';
 import { Air, Beam } from '../bowl/air.ts';
 import { Fires } from '../bowl/fires.ts';
 import { Build } from './build.ts';
 import { CROWN, DECK, lookOf } from './roof.ts';
 import { Volley } from './volley.ts';
 import { Host, type Scene } from './host.ts';
-import { drum, eye as ring } from './recipe.ts';
+import { drum, eye as ring, scaffold, SCAFFOLD } from './recipe.ts';
+import { Inferno } from './inferno.ts';
 import { LANDS, point, SiegeTower, skin, type Motion } from './tower.ts';
 
 const put = (m: T.Matrix4, { r, p }: Pose) => m.set(r[0], r[3], r[6], p[0], r[1], r[4], r[7], p[1], r[2], r[5], r[8], p[2], 0, 0, 0, 1);
 /** Turn of something that faces out over the parapet. */
 const OUT = 2.352;
+/** Where the scaffolds stand against the wall, in metres along it. Right of the bridge, where the roof has a gap and one sees all of them. */
+const STAGES = [{ a: 21.6, late: 0 }, { a: 28.4, late: 2.2 }];
+/** The second tower: along the wall, and how far from it at first and in the end. */
+const SECOND = { a: 38, from: 33, to: 25.5 };
 
 /** The siege of the garage in Bus Loop: the tower of the course as it really looks, those around it, and what is on the roof. */
 export class Siege {
   private tower?: SiegeTower; private readonly others: { tower: SiegeTower; motion: Motion }[] = []; private host?: Host; private air?: Air; private fires?: Fires; private beam?: Beam; private volley?: Volley; private smoke = 0;
   private readonly deck = new T.Group(); private ropes?: T.Mesh; private inside: LocalLight[] = []; private search?: LocalLight; private work: LocalLight[] = [];
+  private inferno?: Inferno; private readonly stages: T.Mesh[] = []; private readonly second = new T.Matrix4(); private rolledIn = 0; private far = 0;
   private readonly ladders: T.Mesh[] = []; private drum?: T.Mesh; private hung?: T.Mesh; private ring?: T.Mesh; private high = 13.1; private readonly q = new T.Quaternion(); private readonly dir = new T.Vector3(); private readonly at3 = new T.Vector3(); private readonly size = new T.Vector3(); private wound = 0;
   private readonly now = new T.Matrix4(); private surge = 0; private was = -1; private wet = 0;
 
@@ -30,22 +39,25 @@ export class Siege {
     if (level?.mission.id !== '13-bus-loop' || !level.world.course) return;
     const { world } = level, floor = (x: number, z: number) => world.groundHeight(x, z, 21.5), land = (x: number, z: number) => world.ground?.heightAt(x, z) ?? 12;
     this.tower = new SiegeTower(ctx.scene, { tier: ctx.tier });
-    // Two more in the rain, left and right of the way it comes. From everywhere on the roof their heads stand above the wall.
-    for (const [a, o, turn, seed] of [[-40, 65, 0.3, 3], [48, 65, -0.24, 4]] as const) {
+    // Two more: one far off in the rain, the other on its way to the same wall, near enough to count the men on it.
+    for (const [a, o, turn, seed] of [[-40, 65, 0.3, 3], [SECOND.a, SECOND.from, -0.1, 4]] as const) {
       const p = edge(a, o), m = new T.Matrix4().makeRotationY(OUT + turn).multiply(new T.Matrix4().makeRotationZ(seed === 3 ? 0.03 : -0.02)).setPosition(p[0], land(p[0], p[2]) - 0.2, p[2]);
       this.others.push({ tower: new SiegeTower(ctx.scene, { seed, breaks: false, tier: ctx.tier }), motion: { now: m, at: (_, out) => out.copy(m), fall: -1, rolled: 0, floor } });
     }
     // From the parapet, where somebody leans over it.
     const eyes = [2, 12, 21, 30].map((a) => edge(a, 0.3, 26.9)), seen = (at: Vec3) => eyes.some((e) => { const d = [at[0] - e[0], at[1] - e[1], at[2] - e[2]], l = Math.hypot(...d); return !ctx.world.raycast(e, [d[0] / l, d[1] / l, d[2] / l], l - 0.6); });
-    this.host = new Host(ctx, floor, seen); this.volley = new Volley(ctx.scene, ctx.tier === 'low' ? 24 : 96); void this.host.init(ctx).catch((e) => console.warn('Siege host', e));
+    // And from behind the shoulder of somebody who stands at the wall, where the camera is.
+    const lens = edge(9, -4.2, 28), full = (at: Vec3) => { const d = [at[0] - lens[0], at[1] - lens[1], at[2] - lens[2]], l = Math.hypot(...d); return !ctx.world.raycast(lens, [d[0] / l, d[1] / l, d[2] / l], l - 0.6); };
+    this.inferno = new Inferno(ctx.scene); this.host = new Host(ctx, floor, seen, full); this.volley = new Volley(ctx.scene, ctx.tier === 'low' ? 24 : 96); void this.host.init(ctx).catch((e) => console.warn('Siege host', e));
     this.air = new Air(ctx, []); // Ten lamps for all the torches are enough, and cost half of what twenty-two do.
-    this.fires = new Fires({ ...ctx, tier: 'low' }, 40);
+    this.fires = new Fires({ ...ctx, tier: 'low' }, 96);
     this.dress(ctx);
     // What it is pulled by, as long as there is room in front of it.
     const b = new Build(0); for (const x of [-1.6, 1.6]) { b.rope(0x6f5d40, [x, 0.95, -3.4], [x, 1.02, -14], 0.09, 0.22); b.rope(0x6f5d40, [x, 1.02, -14], [x, 1.02, -26], 0.09, 0.05); }
     this.ropes = new T.Mesh(b.bake(), skin()); this.ropes.matrixAutoUpdate = false; this.ropes.frustumCulled = false; this.ropes.name = 'siege/ropes'; ctx.scene.add(this.ropes);
     const own = (g: T.BufferGeometry, name: string) => { const o = new T.Mesh(g, skin()); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = o.visible = false; o.frustumCulled = false; o.name = 'siege/' + name; ctx.scene.add(o); return o; };
     LADDERS.forEach((_, i) => this.ladders.push(own(lookOf('ladder', i, 0), 'ladder' + i)));
+    const w = new Build(ctx.tier === 'low' ? 1 : 0); scaffold(w); const g = w.bake(); for (let i = 0; i < STAGES.length; i++) this.stages.push(own(g, 'scaffold' + i));
     const d = new Build(0); drum(d); this.drum = own(d.bake(), 'drum'); const c = new Build(0); c.chain([0, 0, 0], [0.001, -1, 0], 0.05, 0); this.hung = own(c.bake(), 'chain'); const e = new Build(0); ring(e); this.ring = own(e.bake(), 'eye');
     for (let i = 0; i < 2; i++) this.inside.push(render.lights.add({ position: [0, -500, 0], color: 0xff7c2c, candela: 0, radius: 9, flicker: 0.3 }));
     // One cold light against all the warm ones, set up beside the generator and turned on the tower.
@@ -64,7 +76,7 @@ export class Siege {
     for (let i = 0; i < 26; i++) { const kind = (['bloodPool', 'blood', 'mud', 'scorch', 'blood', 'mud'] as const)[i % 6]; render.decals.add({ kind, position: edge(-18 + r(i) * 64, -1.5 - r(i + 40) * 11, 24.93), normal: up, size: (kind === 'mud' ? 2.4 : 1.1) * (0.7 + r(i + 80)), amount: 0.55 + 0.4 * r(i + 9), seed: i, turn: r(i + 20) * 6 }); }
     for (const [a, o] of [[-8.5, -4.6], [30.4, -5.4], [25, -32.6]]) render.decals.add({ kind: 'scorch', position: edge(a, o, 24.93), normal: up, size: 5.2, amount: 0.95, seed: a, turn: a });
   }
-  reset() { this.high = 13.1; this.tower?.reset(); this.host?.reset(); this.surge = 0; this.was = -1; }
+  reset() { this.high = 13.1; this.inferno?.reset(); this.rolledIn = this.far = 0; this.tower?.reset(); this.host?.reset(); this.surge = 0; this.was = -1; }
   update(f: Frame, ctx: ClientContext, dt: number) {
     const course = ctx.level?.world.course; if (!this.tower || !course || !ctx.snapshot) return;
     // Where it is follows the clock that moves this player's feet. Whether it is still there follows the picture, like the events do.
@@ -82,11 +94,47 @@ export class Siege {
     // The host gathers when the tower is on its way, and is gone a minute after it has fallen.
     const rolls = !arrived && age > 0, docked = f.has('tower/bridge') && f.age('tower/bridge') > 1.9 && fall < 0, on = here && (rolls || arrived) && motion.fall < 60 && near;
     this.surge += ((docked ? 1 : f.has('tower/comes') ? 0.45 : 0) - this.surge) * Math.min(1, dt * 0.7);
-    const scene: Scene | null = on ? { motion, rolling: rolls && age < ROLL - 7.5, docked, surge: this.surge, t: f.t, eye, players: [] } : null;
+    this.approach(f, floor, fall);
+    const scene: Scene | null = on ? { motion, rolling: rolls && age < ROLL - 7.5, docked, surge: this.surge, loud: f.recent('tower/street', 9), fire: this.inferno!.level, stage: (k, at, out) => this.stage(k, at, out, floor), second: this.second, t: f.t, eye, players: [] } : null;
     this.host?.update(scene, dt, ctx);
     this.ropes!.visible = !!scene?.rolling; if (scene?.rolling) { this.ropes!.matrix.copy(this.now); this.ropes!.matrixWorldNeedsUpdate = true; }
+    for (const [k, o] of this.stages.entries()) { o.visible = on && f.has('tower/creak'); if (!o.visible) continue; o.userData.burn = fall > LANDS ? 0.5 : 0; this.stage(k, motion.fall, o.matrix, floor); o.matrixWorldNeedsUpdate = true; }
+    const lee = f.s.people?.find((p) => p.id === 'lee')?.position;
+    if (here) { this.inferno!.update(f, ctx, dt, this.tower, this.now, motion.fall, lee ?? edge(9.5, -4, 24.9)); this.plough(f, ctx, dt, motion.fall); }
     this.gear(f, here && !down && arrived, dt);
     this.lights(f, motion, here && !down, on, dt, floor);
+  }
+  /** The scaffolds and the second tower come up while everybody looks over the wall. Somebody who joins late finds them there. */
+  private approach(f: Frame, floor: (x: number, z: number) => number, fall: number) {
+    const go = f.has('tower/street') ? f.age('tower/street') : f.has('tower/bridge') || fall >= 0 ? 99 : -1, ease = (k: number) => k * k * (3 - 2 * k); this.rolledIn = go < 0 ? 0 : go;
+    this.far = ease(Math.min(1, Math.max(0, go / 26))); const o = SECOND.from + (SECOND.to - SECOND.from) * this.far, p = edge(SECOND.a, o);
+    this.second.makeRotationY(OUT - 0.1).multiply(this.turn.makeRotationZ(-0.02 + 0.006 * Math.sin(f.t * 1.7) * (this.far > 0 && this.far < 1 ? 1 : 0))).setPosition(p[0], floor(p[0], p[2]) - 0.15, p[2]); const other = this.others[1]; other.motion.now.copy(this.second); other.motion.rolled = o;
+  }
+  /** Where a scaffold is. When the tower comes down beside it, it goes over with it. */
+  private stage(k: number, fall: number, out: T.Matrix4, floor: (x: number, z: number) => number) {
+    const { a, late } = STAGES[k], u = Math.min(1, Math.max(0, (this.rolledIn - 1.5 - late) / 10)), o = 24 + (3.55 - 24) * u * u * (3 - 2 * u), p = edge(a, o), ground = floor(p[0], p[2]), over = Math.min(1, Math.max(0, (fall - 8.7 - k * 0.25) / 1.05)), lean = 1.46 * over * over, foot = 1.85;
+    // Its floor is always one metre below the crown of the wall, whatever the street does.
+    const y = 25.12 - SCAFFOLD + (ground - 13.32) * 0.2; out.makeRotationY(OUT); if (lean) out.multiply(this.turn.makeTranslation(foot, 0, 0)).multiply(this.turn.makeRotationZ(-lean)).multiply(this.turn.makeTranslation(-foot, 0, 0));
+    out.elements[12] += p[0]; out.elements[13] += y + (ground + 0.9 - y) * over; out.elements[14] += p[2]; return out;
+  }
+  /** A bus through what is left of it: everything flies to the sides, and what still glows shows it. */
+  private plough(f: Frame, ctx: ClientContext, dt: number, fall: number) {
+    if (fall < LANDS + 1.2) return;
+    const cars = f.s.vehicles.filter((v) => Math.hypot(v.velocity[0], v.velocity[2]) > 0.8 && Math.hypot(v.position[0] + 610, v.position[2] + 63) < 34).map((v) => { const [x, y, z, w] = v.rotation; return { at: v.position, yaw: Math.atan2(2 * (x * z + w * y), 1 - 2 * (y * y + x * x)), half: (v.kind === 'bus' ? [1.3, 6] : [1, 2.3]) as [number, number] }; });
+    const fx = combatFor(ctx)?.fx; let left = 3;
+    this.tower!.drive(cars, dt, (at, big) => {
+      if (!big && left-- <= 0) return;
+      if (fx) this.inferno!.sparks(fx, at, big ? 30 : 5, big ? 8 : 4.5); for (let i = 0; i < (big ? 5 : 1); i++) this.air!.puff({ x: at[0] + (i - 2) * 0.5, y: at[1] + 0.4, z: at[2], size: big ? 1.6 : 0.8, grow: 1.7, rise: 1.1, dx: (i - 2) * 0.7, dz: (i % 2 ? 1 : -1) * 0.9, life: 5, alpha: 0.6, tone: 0.9 });
+    });
+  }
+  events(events: readonly SimEvent[], ctx: ClientContext) {
+    if (!this.host?.count) return;
+    for (const e of events) {
+      if (e.type === 'mission' && e.phase === 'bus/wreck') { const fx = combatFor(ctx)?.fx; if (fx) this.inferno!.sparks(fx, edge(25, 12, 13.6), 70, 9); }
+      if (e.type !== 'shot') continue;
+      const at = this.host.shoot(e.origin, e.direction, (far) => !ctx.world.raycast(e.origin, e.direction, far)), fx = at && combatFor(ctx)?.fx; if (!at || !fx) continue;
+      for (let i = 0; i < 3; i++) { const p = fx.particles.emit(TILE.blood, at, 0x5a0f0b, 0.5 + 0.25 * i, 0.42, 0.75); p.vel.set(e.direction[0] * (1 + i), 0.6, e.direction[2] * (1 + i)); p.growth = 1.2; }
+    }
   }
   /** Two ladders on the wall, and the winch that lifts the iron eye out of reach. */
   private gear(f: Frame, stands: boolean, dt: number) {
@@ -115,7 +163,7 @@ export class Siege {
   private readonly last = new T.Vector3(); private rolled = 0;
   private lights(f: Frame, motion: Motion, stands: boolean, on: boolean, dt: number, floor: (x: number, z: number) => number) {
     const { now, fall } = motion, t = f.t, air = this.air!;
-    const blaze = (this.host?.torches ?? []).slice(0, 30).map((at, i) => ({ at, size: 0.5, seed: i })); this.fires!.set(blaze);
+    const blaze = (this.host?.torches ?? []).slice(0, 96).map((at, i) => ({ at, size: 0.5, seed: i })); this.fires!.set(blaze);
     this.fires!.update(this.eyeOf(f, now));
     this.inside.forEach((l, k) => l.set({ position: point(now, k ? [-0.4, 9.7, -0.6] : [0.4, 5.6, 0.4]), candela: stands && on ? (k ? 1500 : 1900) * (0.88 + 0.12 * Math.sin(t * 9 + k * 2)) : 0 }));
     // The work lamps run on petrol and cough. The searchlight looks for the tower's head, and finds the dust when it is gone.
@@ -143,5 +191,5 @@ export class Siege {
   private readonly tmp = new T.Matrix4(); private readonly eye = new T.Vector3();
   /** The torches near the tower matter most, wherever the camera is. */
   private eyeOf(f: Frame, now: T.Matrix4) { const p = f.s.players.find((q) => q.health > 0)?.position ?? [now.elements[12], 0, now.elements[14]]; return this.eye.set((p[0] + now.elements[12]) / 2, 14, (p[2] + now.elements[14]) / 2); }
-  dispose() { this.tower?.dispose(); for (const o of this.others) o.tower.dispose(); this.deck.removeFromParent(); this.air?.dispose(); this.fires?.dispose(); this.beam?.dispose(); this.volley?.dispose(); for (const l of [...this.inside, ...this.work, ...(this.search ? [this.search] : [])]) l.remove(); this.ropes?.removeFromParent(); for (const o of [...this.ladders, this.drum, this.hung, this.ring]) o?.removeFromParent(); }
+  dispose() { this.inferno?.dispose(); for (const o of this.stages) o.removeFromParent(); this.tower?.dispose(); for (const o of this.others) o.tower.dispose(); this.deck.removeFromParent(); this.air?.dispose(); this.fires?.dispose(); this.beam?.dispose(); this.volley?.dispose(); for (const l of [...this.inside, ...this.work, ...(this.search ? [this.search] : [])]) l.remove(); this.ropes?.removeFromParent(); for (const o of [...this.ladders, this.drum, this.hung, this.ring]) o?.removeFromParent(); }
 }

@@ -52,3 +52,28 @@ test('whoever only stands in line for the graphics chip is never frozen, and is 
     tick(8); assert.equal(jobs.filter((j) => !awake(j)).length, 1, 'whose turn has come counts again');
   } finally { for (const j of jobs) { j.kill('SIGCONT'); j.kill('SIGKILL'); } rmSync(at, { recursive: true, force: true }); }
 });
+
+test('whoever has a turn on the graphics chip stays awake before older jobs, and changes places with one of them if he sleeps', async () => {
+  const at = mkdtempSync(join(tmpdir(), 'guard-')), jobs = [];
+  for (const d of ['heavy', 'inside', 'line', 'home']) mkdirSync(join(at, d), { recursive: true });
+  try {
+    for (let i = 0; i < 6; i++) {
+      const job = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+      jobs.push(job);
+      if (i < 4) { mkdirSync(join(at, 'heavy', String(i))); writeFileSync(join(at, 'heavy', String(i), 'pid'), String(job.pid)); }
+    }
+    const tick = (percent) => execFileSync(process.execPath, [guard, 'battery', String(percent)], { env: { ...process.env, GUARD_TEST: at } });
+    const awake = () => jobs.map((j, i) => (state(j.pid) !== 'T' ? i : '')).join('');
+    await new Promise((r) => setTimeout(r, 400));
+    tick(8); assert.equal(awake().length, 4, 'two of four, and the two pictures that nobody counts yet');
+    for (const [i, name] of [[4, '9_'], [5, '0_']]) writeFileSync(join(at, 'inside', `${name}${jobs[i].pid}_picture`), '');
+    tick(8); assert.equal(awake(), '45');
+    // Asleep from before, as they were under the old rules, while two others run.
+    for (const i of [4, 5]) jobs[i].kill('SIGSTOP');
+    for (const i of [0, 1]) jobs[i].kill('SIGCONT');
+    writeFileSync(join(at, 'home', 'frozen.json'), JSON.stringify([2, 3, 4, 5].map((i) => ({ pid: jobs[i].pid, job: jobs[i].pid, command: execFileSync('/bin/ps', ['-o', 'command=', '-p', String(jobs[i].pid)], { encoding: 'utf8' }).trim() }))));
+    tick(8); assert.equal(awake(), '45');
+    tick(6); assert.equal(awake(), '5', 'the one who may go first');
+    tick(5); tick(4); assert.equal(awake(), '');
+  } finally { for (const j of jobs) { j.kill('SIGCONT'); j.kill('SIGKILL'); } rmSync(at, { recursive: true, force: true }); }
+});

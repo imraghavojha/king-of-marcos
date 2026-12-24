@@ -6,7 +6,7 @@ import { tsl, type Node } from '../../render/tsl.ts';
 const { Fn, attribute, cameraPosition, cameraViewMatrix, dFdx, dFdy, float, mix, positionGeometry, positionWorld, sin, texture, uv, vec2, vec3 } = tsl;
 const DESIGNS = 4, SIZE = 384;
 /** Hand-painted linen: four houses, dirty towards the free edge. Earth, soot, bone, and one red. */
-function painted(): T.CanvasTexture {
+export function painted(): T.CanvasTexture {
   const c = document.createElement('canvas'); c.width = SIZE; c.height = SIZE * DESIGNS; const g = c.getContext('2d')!;
   const field = (n: number, base: string, draw: () => void) => {
     g.save(); g.translate(0, n * SIZE); g.beginPath(); g.rect(0, 0, SIZE, SIZE); g.clip(); g.fillStyle = base; g.fillRect(0, 0, SIZE, SIZE); draw();

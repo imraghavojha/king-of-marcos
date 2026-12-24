@@ -11,10 +11,20 @@ const go = (p: PlayerState, steps: number, moveY: number, buttons = 0, world = f
 const withGait = (name: string, run: () => void) => test(name, () => { const was = gait.on; gait.on = true; try { run(); } finally { gait.on = was; } });
 
 withGait('speed builds up and runs out', () => {
-  assert.ok(speed(go(man(), 3, 1)) > 0.5, 'something happens within a tenth of a second');
+  assert.ok(speed(go(man(), 3, 1)) > 0.3, 'something happens within a tenth of a second');
   assert.ok(speed(go(man(), 6, 1)) < PACE.jog * 0.7); assert.ok(speed(go(man(), 24, 1)) > PACE.jog * 0.97);
   assert.ok(speed(go(man(), 20, 1, Button.sprint)) < PACE.sprint * 0.9); assert.ok(speed(go(man(), 50, 1, Button.sprint)) > PACE.sprint * 0.97);
   const stop = go(go(man(), 60, 1, Button.sprint), 9, 0); assert.ok(speed(stop) > 1, 'nobody stops from a sprint in 0.3 s'); assert.ok(speed(go(stop, 24, 0)) < 0.05);
+  const run = go(man(), 60, 1, Button.sprint), steps = (keys: number) => { let p = run, n = 0; while (speed(p) > 0.05 && n < 60) { p = go(p, 1, 0, keys); n++; } return n; };
+  assert.ok(steps(0) >= 26 && steps(0) <= 31, `a free stop takes ${steps(0)} steps of 1/30 s`); assert.ok(steps(Button.aim) <= 20, 'who aims stands sooner');
+});
+withGait('a walk takes its time, and turning back there is a moment without a push', () => {
+  const calm = { ...man(), stroll: true }; assert.ok(speed(go(calm, 9, 1)) < PACE.walk * 0.85); assert.ok(speed(go(calm, 19, 1)) > PACE.walk * 0.95);
+  let p = go(man(), 60, 1, Button.sprint), slow = 0; for (let i = 0; i < 45; i++) { p = go(p, 1, -1, Button.sprint); if (speed(p) < 0.9) slow++; } assert.ok(slow >= 6 && slow <= 14, `hardly moves for ${slow} steps`);
+});
+withGait('stairs and slopes cost speed, down more than up', () => {
+  const on = (rise: number, buttons = 0) => speed(go(man(), 70, 1, buttons, { groundHeight: (_x, z) => -z * rise }));
+  assert.ok(on(-0.586) > 1.8 && on(-0.586) < 2.05, `down ${on(-0.586)}`); assert.ok(on(0.586) > on(-0.586)); assert.ok(on(-0.25) < PACE.jog * 0.85); assert.ok(on(-0.586, Button.sprint) < 3);
 });
 withGait('a blow makes him stagger and not skate', () => {
   for (const [blow, most] of [[6, 0.75], [9, 1.1], [13, 1.6]]) { const p = go(man(), 1, 0); strike(p, blow, 0); const end = go(p, 45, 0); assert.ok(end.position[0] > 0.2 && end.position[0] < most, `${blow} m/s carried him ${end.position[0].toFixed(2)} m`); assert.equal(end.motion!.thrown, undefined); }

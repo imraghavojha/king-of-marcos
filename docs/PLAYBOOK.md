@@ -120,6 +120,11 @@ Twenty people share this machine, and whoever takes all of it stops the others.
 
 - Tests: only the files your change touches, through `tools/heavy.sh`. The whole suite and the full lab run in the cloud with every commit (`reports/ALL.md`).
 - Films and pictures: one job in the line per person, many views in one job. A film that failed because of the load is not a fault of the game: look at the recording before you repeat it.
+- Scripts of your own that open the game use `open()` or `chrome()` from `tools/bench/page.mjs`, not `chromium.launch`. Films and pictures then keep the compiled shaders from run to run and are ready a minute sooner. Timings start without them, like a new player.
+- With a weak charger and an empty battery the system puts four of the ten cores to sleep (`sysctl kern.sched_recommended_cores`: 1023 is all ten, 683 is six). Two films and two heavy jobs then run at once instead of three, and no timing is worth anything.
+- A script that prints a lot ends with `process.stdout.write('', () => process.exit(code))`. A plain `process.exit` throws away what a pipe has not read yet.
+- The charger gives 45 watts, and that is what this Mac can spend in a day of work, whatever we start. What needs no graphics chip (long games of the lab, whole suites, balance, comparisons of 100 games) costs the pictures their turn: give it to the cloud coordinator. While `~/.cache/kingofmarcos/guard/level` is not 0, start only what a picture needs.
+- Below ten percent the guard keeps four heavy jobs awake, first those that have a turn on the graphics chip. A job that was asleep often ends with a timeout: that is no fault of the game, start it again.
 - Give up what you no longer need: `node tools/guard/guard.mjs done <folder>`.
 
 ## Done means
