@@ -9,8 +9,10 @@ import { lines } from './lines.ts';
 // Who sits where once the park is a lake, and what they float on. No logic here: the host and the stage both read it.
 type P = readonly [x: number, z: number];
 
-/** Seconds in which the water comes up to the steps of the river centre. */
-export const UP = 32;
+/** Seconds in which the water comes up to the steps of the river centre, and in which it goes again. */
+export const UP = 32, DOWN = 46;
+/** What is left of the lake `t` seconds after the jam has gone: hardly less at first, and then all at once. */
+export const ebb = (t: number) => { const k = Math.max(0, Math.min(1, (t - 1.5) / DOWN)); return 1 - k * k * (3 - 2 * k); };
 /** The deck of the boat above her middle, and how deep the bus lies in the water. */
 export const DECK_Y = 0.45, FLOATS = 1.55;
 
@@ -20,26 +22,36 @@ const ground = -41.75;
 const way: { t: number; at: P }[] = [
   { t: 0, at: ANGLER.pool }, { t: UP * 0.45, at: ANGLER.pool }, { t: UP * 0.7, at: [440.5, 212.5] }, { t: UP + 1, at: [447, 207] },
   // Here it waits, turning. Then up the lawn, the way they came down this evening.
-  { t: UP + 2, at: [447.2, 206.6] }, { t: UP + 9, at: [453.4, 197.6] }, { t: UP + 18, at: [463.6, 187] }, { t: UP + 27, at: [471, 176] }, { t: UP + 34, at: [472.6, 165.6] },
+  { t: UP + 2, at: [447.2, 206.6] }, { t: UP + 10, at: [454.4, 196.6] }, { t: UP + 20, at: [466.6, 189] }, { t: UP + 30, at: [475, 179] }, { t: UP + 40, at: [473.6, 165.6] },
 ];
-export const DOOR = { ends: UP + 34 };
+export const DOOR = { ends: UP + 40 };
 const high = (t: number) => Math.max(ground, RIVER + (LAKE - RIVER) * Math.min(1, t / UP)) + 0.06;
 export function door(t: number): Vec3 {
   const i = Math.max(1, way.findIndex((k) => k.t >= t)), k = t >= way[way.length - 1].t ? way.length - 1 : i, a = way[k - 1], b = way[k], f = Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t)));
   return [a.at[0] + (b.at[0] - a.at[0]) * f, high(t), a.at[1] + (b.at[1] - a.at[1]) * f];
+}
+/** And back the way the river goes, once it goes. */
+const out: { t: number; at: P }[] = [{ t: 0, at: way[way.length - 1].at }, { t: 6, at: [472, 169] }, { t: 18, at: [464, 180] }, { t: 32, at: [453, 192] }, { t: DOWN + 2, at: [443, 203] }];
+export function goes(t: number): Vec3 {
+  const k = t >= DOWN + 2 ? out.length - 1 : Math.max(1, out.findIndex((o) => o.t >= t)), a = out[k - 1], b = out[k], f = Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t)));
+  return [a.at[0] + (b.at[0] - a.at[0]) * f, RIVER + (LAKE - RIVER) * ebb(t) + 0.06, a.at[1] + (b.at[1] - a.at[1]) * f];
 }
 const at0 = door(0), times = [...new Set([...way.map((k) => k.t), (UP * (ground - RIVER)) / (LAKE - RIVER), UP])].filter((t) => t > 0).sort((a, b) => a - b);
 export const raft: Piece = {
   id: 'door', at: at0, yaw: 0.4, late: true,
   blocks: [{ at: [0, 0, 0], half: [1.9, 0.07, 2.3], surface: 'wood', look: 'none' }],
   keys: times.map((t) => { const p = door(t); return { t, move: [p[0] - at0[0], p[1] - at0[1], p[2] - at0[2]] as Vec3, turn: [0, t > UP + 1 ? 0.35 * Math.sin(t * 0.09) : 0, 0] as Vec3, ease: 'linear' as const }; }),
+  then: { keys: [...new Set([...out.map((o) => o.t), ...Array.from({ length: 13 }, (_, k) => 4 * k)])].filter((t) => t > 0).sort((a, b) => a - b).map((t) => { const p = goes(t); return { t, move: [p[0] - at0[0], p[1] - at0[1], p[2] - at0[2]] as Vec3, turn: [0, 0.35 * Math.sin(t * 0.13), 0] as Vec3, ease: 'linear' as const }; }) },
 };
 
 // ---- The boat with the glass floor. She has come down the river from her lake, and the shed has stopped her
 export const MOORED: P = [470.4, 160.5];
 /** Where the grass goes under the water, below the terrace, and where whoever gets out sits down. */
-export const SLIP: P = [467, 208];
+export const SLIP: P = [461, 206];
 export const SHORE: P[] = [[477.2, 206.4], [478.6, 208], [477.4, 209.8], [479.8, 205.6], [480.2, 209.2], [476.4, 211.6], [478.8, 211.4], [481.4, 207.2], [480.4, 212.6], [481.8, 210.6]];
+
+/** Where she stands afterwards, under the roof of the river centre. */
+export const STALL: P = [478, 215];
 
 // ---- The places
 export interface Spot {
@@ -63,8 +75,12 @@ export const spots: Spot[] = [
   { id: 'roof', at: [473.6, -35.6, 154], men: 1, work: 2.5, anim: 'spot', after: lines.roof },
   // In the big drum. It turns.
   { id: 'drum', at: [420, LAKE, 118], men: 1, work: 3, floats: true, anim: 'shout', after: lines.tubman },
+  // At the end of the footbridge, up to her belly, with a saddle on. She does not get into boats.
+  { id: 'horse', at: [457.4, LAKE - 1, 140.6], men: 0, work: 4, first: lines.easy, after: lines.swims },
   // The same bus. The one who drove it here is still in charge of it.
   { id: 'bus', at: [466, LAKE, 30], men: 4, work: 7, stand: [[-0.4, -1.6], [0.5, -0.4], [-0.45, 0.9], [0.4, 2]], anim: 'cower', first: lines.driver, after: lines.signed },
+  // He has been sitting on it the whole evening, and now it is going somewhere he does not want to go.
+  { id: 'chair', at: door(DOOR.ends), men: 0, person: 'angler', work: 3, floats: true, after: lines.chair },
 ];
 /** Down the river, over the lawn past both footbridges, and out of sight towards the jam. */
 export const LANE: P[] = [[467, 26], [466, 52], [467.5, 80], [469, 104], [467, 126], [463, 150], [457, 174], [450, 190], [438, 203], [418, 207], [392, 206], [352, 208], [326, 210]];

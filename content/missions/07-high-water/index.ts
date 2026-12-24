@@ -10,7 +10,7 @@ import './bands.ts';
 import { big, moment, pointer } from './moment.ts';
 import { life, people, SAWS, things } from './life.ts';
 import { since } from '../06-home-court/host.ts';
-import { drained, heading, lake } from './lake.ts';
+import { drained, heading, lake, landed } from './lake.ts';
 import { spots } from './lakeside.ts';
 import { lines } from './lines.ts';
 
@@ -60,6 +60,7 @@ export default {
     { flood: closed },
     { setProp: 'pin', active: false },
     ...spots.map((s) => ({ setProp: 'save/' + s.id, active: false })),
+    { setProp: 'lake/tent', active: false },
     { person: 'ranger', kind: 'neighbour', at: 'hire' },
     { vehicle: 'bus', at: BUS.at, yaw: BUS.yaw, tag: BUS.tag },
     { vehicle: 'pickup', at: [470, -37.8, 246], yaw: 0.9, tag: 'truck' },
@@ -83,6 +84,7 @@ export default {
     { id: 'pin', at: PIN, via: 'use' as const, radius: 2, work: 5, actions: [cue('pin/out')] },
     // Hands over the side. Only from a boat, lake.ts.
     ...spots.map((s) => ({ id: 'save/' + s.id, at: [s.at[0], Math.min(s.at[1], -38.4), s.at[2]] as [number, number, number], via: 'use' as const, radius: 6.4, work: s.work, actions: [] })),
+    { id: 'lake/tent', at: [470, -39.6, 160], via: 'use', radius: 3.4, work: 6, actions: [] },
     ...things,
   ],
   acts: [
@@ -249,7 +251,24 @@ export default {
         { id: 'glass', when: (c) => c.elapsed > 1.5, actions: [lines.glass] },
       ],
       nudge: () => [lines.idleLake],
-      done: (c) => c.id === 'lake' && since(c, 'lake/bus') >= 0,
+      done: (c) => c.id === 'lake' && (landed(c) || since(c, 'lake/bus') >= 0),
+    },
+    {
+      id: 'horse',
+      goal: 'And the horse',
+      // Once more round, for the others. This time she picks up one of their tents, and something that will not get in.
+      enter: 'done',
+      region: ['lawn', 'park', 'damhead', 'lakeside'],
+      beacon: (c) => heading(c),
+      quiet: true,
+      arrive: [{ director: false }, { alert: false }],
+      beats: [
+        always,
+        { id: 'calm', when: (c) => (calm(c), false), actions: [] },
+        { id: 'horse', when: (c) => c.elapsed > 2, actions: [lines.horse] },
+      ],
+      nudge: () => [lines.idleHorse],
+      done: (c) => c.id === 'horse' && since(c, 'lake/bus') >= 0,
     },
     {
       id: 'drift',
@@ -283,8 +302,11 @@ export default {
         { id: 'calm', when: (c) => (calm(c), false), actions: [] },
         { id: 'quiet', when: (c) => c.elapsed > 3, actions: [cue('river/sound')] },
         { id: 'all', when: (c) => c.elapsed > 6, actions: [lines.boot] },
+        // The third time in the same place: mud, straw, a boat on the grass, and everybody sits down.
+        { id: 'kayaks', gap: 4, when: (c) => c.elapsed > 13, actions: [lines.kayaks] },
+        { id: 'tomorrow', gap: 4, when: (c) => c.elapsed > 20, actions: [lines.tomorrow] },
       ],
-      done: (c) => c.id === 'after' && over(c) && broken(c) && c.elapsed > 10,
+      done: (c) => c.id === 'after' && over(c) && broken(c) && c.elapsed > 27,
     },
   ],
 } satisfies Mission;

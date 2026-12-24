@@ -8,7 +8,7 @@ import { lake as level, LAKE, RISE, RIVER, spread, wet } from './basin.ts';
 import { closed } from './dam.ts';
 import { ANGLER } from './places.ts';
 import { lines } from './lines.ts';
-import { crew, DECK_Y, DOOR, door, FLOATS, LANE, MOORED, sail, SHORE, SLIP, spots, SWIMMERS, UP, type Spot } from './lakeside.ts';
+import { crew, DECK_Y, DOOR, door, DOWN, ebb, FLOATS, goes, LANE, MOORED, sail, SHORE, SLIP, spots, STALL, SWIMMERS, UP, type Spot } from './lakeside.ts';
 
 /**
  * The same park, and two metres of water on it. What the army put into its river has stopped at the next bridge, and the
@@ -28,8 +28,8 @@ const flat = (a: ArrayLike<number>, b: ArrayLike<number>) => Math.hypot(a[0] - b
 const up = (c: C) => host(c).s.players.filter((p) => p.health > 0);
 const levy = UNITS.indexOf('levy');
 
-/** Seconds in which it goes again, once the jam is gone. */
-export const DOWN = 27;
+/** Where they get out. */
+const slip: Vec3 = [SLIP[0], LAKE, SLIP[1]];
 /** Who fits in at once. She has four seats, and somebody has to stand at the wheel. */
 export const ROOM = 4;
 /** How near the hull has to be before somebody can take a hand. */
@@ -43,14 +43,18 @@ export function height(c: C) {
   const t = since(c, 'lake/at'), gone = since(c, 'lake/jam');
   if (t < 0) return 0;
   const up = RISE * Math.min(1, t / UP);
-  return gone < 0 ? up : up * Math.max(0, 1 - Math.max(0, gone - 1.5) / DOWN);
+  return gone < 0 ? up : up * ebb(gone);
 }
 /** Waiting, aboard, or on dry ground: undefined, 1, 2. */
 const state = (c: C, s: Spot) => c.counters['lake/is/' + s.id];
 const aboard = (c: C) => spots.filter((s) => state(c, s) === 1);
+/** Everybody in the boat, and she who swims behind it. */
 const heads = (c: C) => aboard(c).reduce((n, s) => n + s.men + (s.person ? 1 : 0), 0);
 export const saved = (c: C) => spots.filter((s) => (state(c, s) ?? 0) > 0).length;
-const left = (c: C) => spots.filter((s) => s.id !== 'bus' && state(c, s) === undefined);
+/** The bus and the man on the door come after all the others, each in his own time. */
+const late = (s: Spot) => s.id === 'bus' || s.id === 'chair';
+const spot = (id: string) => spots.find((s) => s.id === id)!;
+const left = (c: C) => spots.filter((s) => !late(s) && state(c, s) === undefined);
 /** Soldier `k` of the lake, or -1. They come after everybody else, all at once. */
 const slot = (c: C, k: number) => (c.counters['lake/men'] ?? -1) < 0 ? -1 : c.counters['lake/men'] + k;
 const first = (s: Spot) => crew.findIndex((m) => m.spot === s.id);
@@ -65,7 +69,7 @@ function begin(c: C) {
     c.act({ setProp: 'dam', active: false });
     const later = ACTS.indexOf(c.id);
     if (later > 0) { m['lake/at'] = c.tick - 30 * (DOOR.ends + 20); mark(c, 'lake/boat'); for (const k of ['lake/hello', 'lake/ride', 'lake/bolt', 'lake/sorry']) m[k] = m['lake/at']; }
-    if (later > 1) for (const s of spots) if (s.id !== 'bus') m['lake/is/' + s.id] = 2;
+    if (later > 1) for (const s of later > 2 ? spots.filter((o) => !late(o)) : [spot('table'), spot('rice'), spot('post')]) m['lake/is/' + s.id] = 2;
     g.s.players.forEach((p, k) => { const [x, z] = later > 0 ? [MOORED[0] - 0.5 + 0.5 * (k % 2), MOORED[1] + 0.8 * (k - 1.5)] : [441 - 1.4 * k, 214]; p.position = [x, later > 0 ? LAKE + DECK_Y : g.world.groundHeight(x, z, -39), z]; });
   }
   // The wave took what stood in the bed.
@@ -73,7 +77,8 @@ function begin(c: C) {
   c.act({ piece: 'door', do: 'start' });
   c.act({ vehicle: 'glassBoat', tag: 'glass', at: [MOORED[0], LAKE, MOORED[1]], yaw: 0.6 });
   c.act({ person: 'ranger', to: 'hire', pace: 'run' });
-  for (const s of spots) if (s.id !== 'bus') c.act({ setProp: 'save/' + s.id, active: true });
+  c.act({ vehicle: 'horse', tag: 'mare', at: [...spot('horse').at], yaw: 2.1 });
+  for (const s of spots) if (!late(s)) c.act({ setProp: 'save/' + s.id, active: true });
   // Everybody who has nothing to do in it is gone. A lawn full of men who sit under water helps nobody.
   for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.engine[i]) {
     const [x, y, z] = [v.x[i], v.y[i], v.z[i]], near = Math.min(...g.s.players.map((p) => Math.hypot(p.position[0] - x, p.position[2] - z)));
@@ -109,7 +114,8 @@ function put(c: C, i: number, [x, y, z]: Vec3, yaw: number, anim: (typeof ANIMS)
 /** From the boat over the wet grass, up to where it is dry, one after the other. */
 function ashore(c: C, s: Spot, n: number, now: ArrayLike<number>): { at: Vec3; yaw: number; walks: boolean } {
   const g = host(c), to = SHORE[(spots.indexOf(s) * 2 + n) % SHORE.length], dx = to[0] - now[0], dz = to[1] - now[2], d = Math.hypot(dx, dz), step = Math.min(d, 1.5 / 30), x = now[0] + (d ? (dx / d) * step : 0), z = now[2] + (d ? (dz / d) * step : 0);
-  return { at: [x, g.world.groundHeight(x, z, Math.max(now[1], -39) + 0.6), z], yaw: d > 0.05 ? Math.atan2(-dx, -dz) : Math.atan2(to[0] - SLIP[0], to[1] - SLIP[1]), walks: d > 0.05 };
+  // Where it is deep they are in it up to the chest, and hold each other by the belt.
+  return { at: [x, Math.max(g.world.groundHeight(x, z, Math.max(now[1], -39) + 0.6), RIVER + height(c) - 1), z], yaw: d > 0.05 ? Math.atan2(-dx, -dz) : Math.atan2(to[0] - SLIP[0], to[1] - SLIP[1]), walks: d > 0.05 };
 }
 function people(c: C) {
   const g = host(c), a = g.s.army, v = a.view, m = c.counters, b = boat(c), me = up(c)[0];
@@ -135,18 +141,22 @@ function people(c: C) {
       delete g.s.errands[s.person];
       if (is === 1 && b) { who.position = onDeck(c, seat); seat++; }
       else if (is === 2) who.position = ashore(c, s, 0, who.position).at;
-      else if (height(c) > 0.3 && since(c, 'lake/over') < 0) who.position = [at[0], s.at[1], at[2]];
+      else if (s.id !== 'chair' && height(c) > 0.3 && since(c, 'lake/over') < 0) who.position = [at[0], s.at[1], at[2]];
     }
   }
 }
 /** Where a place is now. Two of them float. */
 export function where(c: C, s: Spot): Vec3 {
   if (s.id === 'bus') { const v = bus(c); return v && since(c, 'lake/bus') >= 0 ? [v.position[0], v.position[1] + 3.2, v.position[2]] : s.at; }
+  if (s.id === 'chair') return since(c, 'lake/jam') >= 0 ? goes(since(c, 'lake/jam')) : door(age(c));
   if (!s.floats) return s.at;
   // Round and round, and a little further each time.
   const t = Math.max(0, since(c, 'lake/at')) * 0.05;
   return [s.at[0] + 3 * Math.sin(t), RIVER + height(c) - 0.25, s.at[2] + 3.5 * Math.cos(t * 1.3)];
 }
+
+/** Seconds the door has been on its way. */
+const age = (c: C) => { const { course } = host(c).world; return course ? course.age(course.piece('door'), host(c).s.time) : 0; };
 
 // ---- The hands
 function hands(c: C) {
@@ -159,7 +169,7 @@ function hands(c: C) {
     if (state(c, s) !== undefined) continue;
     if (work > 0) {
       const near = b && b.health > 0 && Math.hypot(b.position[0] - at[0], b.position[2] - at[2]) < REACH, full = heads(c) + s.men + (s.person ? 1 : 0) > ROOM;
-      if (!near || full) { m['work/' + id] = 0; if (since(c, 'lake/no') < 0 || since(c, 'lake/no') > 12) { m['lake/no'] = c.tick; c.act(full ? lines.full : lines.noBoat); } }
+      if (!near || full) { m['work/' + id] = 0; if (since(c, 'lake/no') < 0 || (since(c, 'lake/no') > 12 && (m['lake/nos'] = (m['lake/nos'] ?? 0) + 1) < 3)) { m['lake/no'] = c.tick; c.act(full ? lines.full : lines.noBoat); } }
       else if (s.first && work > 12 && mark(c, 'lake/told/' + s.id)) c.act(s.first);
     }
     if (c.used(id) && !c.prop(id)?.active) {
@@ -171,27 +181,55 @@ function hands(c: C) {
     }
   }
   // At the grass below the river centre. They do not need to be told.
-  if (b && aboard(c).length && (Math.hypot(b.position[0] - SLIP[0], b.position[2] - SLIP[1]) < 9 || since(c, 'lake/jam') > DOWN - 4) && Math.abs(b.speed) < 3.5) {
+  if (b && aboard(c).length && (Math.hypot(b.position[0] - SLIP[0], b.position[2] - SLIP[1]) < 9 || since(c, 'lake/jam') > DOWN * 0.7) && Math.abs(b.speed) < 3.5) {
     if (since(c, 'lake/step') < 0 || since(c, 'lake/step') > 0.8) { const s = aboard(c)[0]; m['lake/step'] = c.tick; m['lake/is/' + s.id] = 2; c.act(cue('lake/ashore/' + s.id)); }
   }
 }
+
+/** She stands, she swims on a rope, she stands again. Then whoever likes may ride her. */
+const mare = (c: C) => host(c).s.vehicles.find((v) => v.tag === 'mare');
+const towed = (c: C) => state(c, spot('horse')) === 1;
+function reins(c: C) {
+  const g = host(c), h = mare(c), b = boat(c), m = c.counters, is = state(c, spot('horse'));
+  if (!h || !b || m['lake/horse/free'] !== undefined) return;
+  for (const p of g.s.players) if (p.vehicle === h.id) { p.vehicle = null; p.stance = 'stand'; }
+  h.occupants.length = 0;
+  h.throttleLocked = true;
+  h.health = Math.max(h.health, 100);
+  h.speed = 0;
+  if (is === undefined) { if (since(c, 'lake/jam') > DOWN) { m['lake/horse/free'] = c.tick; h.throttleLocked = false; } return; }
+  const to: Vec3 = is === 1 ? b.position : [STALL[0], 0, STALL[1]], dx = to[0] - h.position[0], dz = to[2] - h.position[2], d = Math.hypot(dx, dz), least = is === 1 ? 5.2 : 0.2;
+  // As fast as she can and no faster. Whoever wants more gets the rope round his own hands.
+  if (is === 1 && b.speed > SWIMS) { if (b.speed > SWIMS + 0.6 && mark(c, 'lake/slow')) c.act(lines.slow); b.speed = SWIMS; }
+  const step = Math.min(Math.max(0, d - least), (is === 1 ? SWIMS + 0.6 : 2.2) / 30), x = h.position[0] + (d ? (dx / d) * step : 0), z = h.position[2] + (d ? (dz / d) * step : 0);
+  h.position = [x, Math.max(g.world.groundHeight(x, z, LAKE + 0.5), RIVER + height(c) - 1.15 + 0.05 * Math.sin(c.tick * 0.17)), z];
+  if (step > 0.004) { const want = Math.atan2(-dx, -dz), turn = Math.atan2(Math.sin(want - h.yaw), Math.cos(want - h.yaw)); h.yaw += turn * 0.08; }
+  h.rotation = [0, Math.sin(h.yaw / 2), 0, Math.cos(h.yaw / 2)];
+  h.velocity = [(dx / (d || 1)) * step * 30, 0, (dz / (d || 1)) * step * 30];
+  if (is === 2 && d < 0.4) { m['lake/horse/free'] = c.tick; h.throttleLocked = false; h.velocity = [0, 0, 0]; }
+}
+/** Metres a second. */
+const SWIMS = 4.4;
 
 // ---- What floats
 /** The door, and the man on it. It waits for somebody, and not for ever. */
 function raft(c: C) {
   const g = host(c), { course } = g.world, m = c.counters;
   if (!course) return;
-  const i = course.piece('door'), t = course.age(i, g.s.time), at = door(t);
+  const i = course.piece('door'), t = age(c), at = where(c, spot('chair'));
   const him = c.person('angler');
   const on = up(c).filter((p) => p.vehicle === null && flat(p.position, at) < 3 && p.position[1] > at[1] - 0.4);
   if (up(c).some((p) => flat(p.position, at) < 7) && mark(c, 'lake/hello')) c.act(lines.aboard);
   if (on.length && t > UP - 4) mark(c, 'lake/ride');
   if (t >= UP + 1 && m['lake/ride'] === undefined && t < UP + 2 && since(c, 'lake/at') < UP + 26) course.state.starts[i]++;
+  if (since(c, 'lake/jam') > 0 && mark(c, 'lake/slips')) { c.act({ piece: 'door', do: 'then' }); c.act({ setProp: 'save/chair', active: true }); }
+  if (since(c, 'lake/jam') > 9 && state(c, spot('chair')) === undefined && mark(c, 'lake/help')) c.act(lines.help);
+  if (state(c, spot('chair')) !== undefined) return;
   if (him && !drained(c)) { delete g.s.errands.angler; him.position = [at[0] + 0.55 * Math.cos(0.4), at[1] + 0.1, at[2] - 1.35]; }
   else if (him && mark(c, 'lake/angler')) him.position = [ANGLER.pool[0], g.world.groundHeight(...ANGLER.pool, -39), ANGLER.pool[1]];
   // One on the roof of the shed has a bolt left. He is as surprised as they are.
-  if (since(c, 'lake/ride') > 17 && on.length && state(c, spots[0]) === undefined && mark(c, 'lake/bolt')) {
-    const a = spots[0].at, to: Vec3 = [at[0] + 0.9, at[1] + 0.05, at[2] + 1.1], d = Math.hypot(to[0] - a[0], to[1] - a[1] - 1.4, to[2] - a[2]), k = 46 / d;
+  if (since(c, 'lake/ride') > 17 && on.length && state(c, spot('roof')) === undefined && mark(c, 'lake/bolt')) {
+    const a = spot('roof').at, to: Vec3 = [at[0] + 0.9, at[1] + 0.05, at[2] + 1.1], d = Math.hypot(to[0] - a[0], to[1] - a[1] - 1.4, to[2] - a[2]), k = 46 / d;
     launch(g, 'bolt', [a[0], a[1] + 1.4, a[2]], [(to[0] - a[0]) * k, (to[1] - a[1] - 1.4) * k + 0.8, (to[2] - a[2]) * k], true, 0, 0);
     c.act(cue('lake/bolt'));
   }
@@ -203,6 +241,32 @@ function keel(c: C) {
   if (!b) return;
   b.health = Math.max(b.health, 160);
   if (since(c, 'lake/boat') < 0 && up(c).some((p) => p.vehicle === b.id || p.deck === b.id)) { mark(c, 'lake/boat'); }
+  fouls(c, b);
+  // Whoever has got out pushes her round and off the grass, so that she lies with her nose to the open water.
+  if (since(c, 'lake/step') > 0.8 && since(c, 'lake/step') < 9 && !aboard(c).length && !b.occupants.length && flat(b.position, slip) < 14 && height(c) > 2) {
+    const turn = Math.atan2(Math.sin(0.35 - b.yaw), Math.cos(0.35 - b.yaw)), dx = slip[0] - b.position[0], dz = slip[2] - b.position[2], d = Math.hypot(dx, dz), step = d ? Math.min(1, 0.03 / d) : 0;
+    b.yaw += Math.sign(turn) * Math.min(Math.abs(turn), 0.018);
+    b.position[0] += dx * step; b.position[2] += dz * step;
+    for (const p of host(c).s.players) if (p.deck === b.id) { p.position[0] += dx * step; p.position[2] += dz * step; }
+  }
+}
+/** Nothing goes the way it should twice. On the second round she picks up one of their tents. */
+function fouls(c: C, b: NonNullable<ReturnType<typeof boat>>) {
+  const m = c.counters, stern: Vec3 = [b.position[0] + 2.7 * Math.sin(b.yaw), LAKE, b.position[2] + 2.7 * Math.cos(b.yaw)];
+  if (c.id === 'horse' && !towed(c) && b.occupants.length && Math.hypot(b.position[0] - SLIP[0], b.position[2] - SLIP[1]) > 30 && mark(c, 'lake/weed')) {
+    b.throttleLocked = true;
+    for (const a of [cue('lake/fouls'), lines.fouls, { setProp: 'lake/tent', active: true }] as Action[]) c.act(a);
+  }
+  if (since(c, 'lake/weed') < 0) return;
+  const prop = host(c).s.props.find((p) => p.id === 'lake/tent');
+  if (prop) prop.position = stern;
+  if (b.throttleLocked && (c.used('lake/tent') || since(c, 'lake/weed') > 60 || since(c, 'lake/jam') >= 0)) {
+    b.throttleLocked = false;
+    m['lake/freed'] = c.tick;
+    c.act({ setProp: 'lake/tent', active: false });
+    c.act(cue('lake/free'));
+    if (c.used('lake/tent')) c.act(lines.freed);
+  }
 }
 /** Metres a second it drifts while somebody sits on its roof, and after that. */
 const DRIFTS = 1.7, RUNS = 9;
@@ -219,7 +283,7 @@ function adrift(c: C) {
   const boated = since(c, 'lake/boat');
   // Everybody is off the trees, or it has been long enough. Somebody hears a horn.
   if (since(c, 'lake/bus') < 0) {
-    if (boated < 0 || !((left(c).length <= 1 && heads(c) === 0) || boated > 210)) return;
+    if (boated < 0 || !((left(c).length === 0 && !aboard(c).length) || boated > 300)) return;
     mark(c, 'lake/bus');
     for (const p of g.s.players) if (p.vehicle === v.id) { p.vehicle = null; p.stance = 'stand'; }
     v.occupants.length = 0;
@@ -268,7 +332,7 @@ function swim(c: C) {
 }
 
 /** The door, the boat, the bus. */
-const ACTS = ['tide', 'lake', 'drift'];
+const ACTS = ['tide', 'lake', 'horse', 'drift'];
 export function lake(c: C) {
   const g = host(c), m = c.counters;
   // A screen that comes later, and a save that is older, have the ground without it.
@@ -285,6 +349,7 @@ export function lake(c: C) {
   adrift(c);
   people(c);
   swim(c);
+  reins(c);
   // It hurts nobody any more. Cold, that is all.
   if (since(c, 'lake/jam') > DOWN + 1.5 && mark(c, 'lake/over')) {
     c.act({ flood: { ...closed, frontZ: closed.endZ + 4.5, drawdown: 0, crest: 0 } });
@@ -293,27 +358,35 @@ export function lake(c: C) {
   }
 }
 
+/** The first of them are on the grass, and nobody is in the boat. */
+export const landed = (c: C) => since(c, 'lake/step') >= 0 && !aboard(c).length;
 /** Where the arrow points: at the water line, because whoever swims has his feet two metres below it. */
 export function heading(c: C): Vec3 | null {
-  const at = point(c), me = up(c)[0], w = host(c).world;
+  const at = point(c), me = lead(c), w = host(c).world;
   if (at && me && me.vehicle !== null && me.vehicle === boat(c)?.id) { const [x, z] = sail([me.position[0], me.position[2]], [at[0], at[2]]); return [x, at[1], z]; }
   if (!at || !me || me.vehicle !== null || me.deck !== undefined) return at;
   if (at[1] > LAKE + 1.5) return at;
   return [at[0], Math.min(at[1], w.groundHeight(at[0], at[2], LAKE + 0.3) + 1.5), at[2]];
 }
-const slip: Vec3 = [SLIP[0], LAKE, SLIP[1]];
+/** Whom the arrow is for: who is at the wheel, or on her deck, or nearest to her. */
+function lead(c: C): PlayerState | undefined {
+  const b = boat(c), all = up(c);
+  if (!b || since(c, 'lake/boat') < 0) return all[0];
+  const far = (p: PlayerState) => (p.vehicle === b.id ? (b.occupants[0] === p.id ? -2 : 0) : p.deck === b.id ? -1 : flat(p.position, b.position));
+  return all.sort((p, q) => far(p) - far(q))[0];
+}
 function point(c: C): Vec3 | null {
-  const g = host(c), b = boat(c), me: PlayerState | undefined = up(c)[0], { course } = g.world;
+  const g = host(c), b = boat(c), me: PlayerState | undefined = lead(c), { course } = g.world;
   if (!me || !b || !course || drained(c)) return null;
-  if (since(c, 'lake/jam') >= 0) return heads(c) ? slip : null;
-  const i = course.piece('door'), t = course.age(i, g.s.time), raftAt = door(t), last = spots.find((s) => s.id === 'bus')!;
+  const t = age(c), raftAt = door(t), last = spot('bus'), chair = spot('chair'), ebbs = since(c, 'lake/jam') >= 0;
   if (since(c, 'lake/boat') < 0 && flat(me.position, b.position) > 5) {
     // Whoever stands on it has nothing to do but stand on it.
     const rides = flat(me.position, raftAt) < 3 && me.position[1] > raftAt[1] - 0.4;
     return rides && t < DOOR.ends ? [...me.position] : t < DOOR.ends - 6 && c.counters['lake/ride'] === undefined ? raftAt : [...b.position];
   }
-  const adrift = since(c, 'lake/bus') >= 0, next = adrift ? (state(c, last) === undefined ? last : undefined) : left(c)[0];
-  const full = heads(c) > 0 && (!next || heads(c) + next.men + (next.person ? 1 : 0) > ROOM), to = full ? slip : next && where(c, next);
+  const adrift = since(c, 'lake/bus') >= 0, next = ebbs ? (state(c, chair) === undefined && height(c) > 1.1 ? chair : undefined) : adrift ? (state(c, last) === undefined ? last : undefined) : left(c)[0];
+  if (b.throttleLocked) return flat(me.position, b.position) > 5 || me.vehicle !== null ? [...b.position] : host(c).s.props.find((p) => p.id === 'lake/tent')?.position ?? null;
+  const full = towed(c) || heads(c) > 0 && (!next || heads(c) + next.men + (next.person ? 1 : 0) > ROOM), to = full ? slip : next && where(c, next);
   // Nobody at the wheel, and nobody within reach who needs a hand: there is the boat. Beside her it is quiet.
   if (to && !b.occupants.length && !(full ? flat(slip, b.position) < 12 : flat(to, b.position) < REACH && me.deck === b.id)) return flat(me.position, b.position) > 5 ? [...b.position] : flat(to, b.position) > 62 ? to : null;
   if (!to || !next) return to ?? null;
