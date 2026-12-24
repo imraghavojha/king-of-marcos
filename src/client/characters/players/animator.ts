@@ -9,6 +9,9 @@ import { clamp, ease, mix, qaxis, qblend, qeuler, qinvmul, qmul, qmulinv, qturn,
 import { Pose, type Rig } from './skeleton.ts';
 import { Stunts, type StuntFrame } from './stunts.ts';
 import { HANG, OFF, type StuntKind } from '../../../shared/stunts.ts';
+import { bodyOf, type Body } from '../motion/player.ts';
+import { Walk } from '../motion/walk.ts';
+import { gait as newGait, PACE } from '../../../shared/gait.ts';
 
 /** What one player is doing this frame, already smoothed. */
 export interface Shown {
@@ -105,7 +108,11 @@ export class Animator {
   private fling = 1;
   tug() { this.stunts.tug(); } private handWas = { L: new Float32Array(7), R: new Float32Array(7) }; private handOff = { L: new Float32Array(7), R: new Float32Array(7) }; private handFade = 1; private handOver = false;
 
-  constructor(rig: Rig) { this.rig = rig; }
+  constructor(rig: Rig) { this.rig = rig; this.own = bodyOf(this); this.walk = newGait.on && rig.motion.moves ? new Walk(rig) : null; }
+  /** Walking and running out of recorded takes, only with the new gait. */
+  readonly walk: Walk | null;
+  /** Feet, getting up and hands of motion/, none while their switches are off: see motion/switch.ts. */
+  private own: Body | null;
 
   private find(...names: string[]): Clip { for (const n of names) { const c = this.rig.motion.clips[n]; if (c) return c; } return this.rig.motion.clips.stand; }
   shot(kick: number) { this.burst = this.sinceShot < 0.35 ? this.burst + this.sinceShot : 0; this.sinceShot = 0; this.gesture = null; this.shots++; this.pushV += 2.6 + kick * 34; }
@@ -139,14 +146,14 @@ export class Animator {
       if ((was === 'downed' || was === 'floored') && mode === 'ground') this.act = { clip: this.find('getUp'), t: 0.35 };
       if (mode !== 'dead') this.fall = null;
       if (mode === 'ground' && was === 'air') this.dipV -= clamp(this.fell * 1.15, 0.8, 6.8); for (const f of this.feet) { f.planted = false; f.step = 1; }
-      this.clock = 0;
+      this.clock = 0; this.own?.changed(was, mode);
     }
     // The simulation goes up stairs in jumps. The feet stay where they are in the world and the hips follow smoothly.
     if (mode === 'ground' && Math.abs(climbed) < 0.45) { const jump = Math.sign(climbed) * Math.max(0, Math.abs(climbed) - (0.55 * speed * dt + 0.004)); if (jump) { for (const f of this.feet) f.ground -= jump; this.sink = clamp(this.sink - jump, -0.5, 0.4); } }
     this.clock += dt; this.calm = ease(this.calm, s.lowered && !driving && stance !== 'downed' && stance !== 'dead' ? 1 : 0, 7, dt); this.idle(dt, s, speed);
     const ground = mode === 'ground'; this.net = ease(this.net, p.netTicks ? 1 : 0, 9, dt); this.dazzle = ease(this.dazzle, p.blindTicks ? 1 : 0, p.blindTicks ? 16 : 4, dt); this.load = ease(this.load, p.carrying ? 1 : 0, 6, dt);
     this.low = ease(this.low, stance === 'crouch' ? 1 : p.netTicks ? 0.45 : 0, 10, dt);
-    this.sprint = ease(this.sprint, ground && speed > 5.6 && !p.aiming && stance === 'stand' ? 1 : 0, 8, dt);
+    this.sprint = ease(this.sprint, ground && speed > (newGait.on ? PACE.sprint * 0.8 : 5.6) && !p.aiming && stance === 'stand' ? 1 : 0, newGait.on ? 5 : 8, dt);
     this.legs = ease(this.legs, ground && speed > 0.35 ? 1 : 0, speed > 0.35 ? 14 : 9, dt);
 
     // ---- which way the hips face
@@ -159,6 +166,7 @@ export class Animator {
     else if (this.towed) { const o = s.other, dx = o ? o[0] - s.position[0] : -Math.sin(this.yaw), dz = o ? o[2] - s.position[2] : -Math.cos(this.yaw), turn = p.hooked !== undefined ? Math.atan2(-dx, -dz) : Math.atan2(dx, dz); this.yaw += wrap(turn - this.yaw) * (1 - Math.exp(-9 * dt)); }
     else if (kind) this.yaw += wrap(st!.face - this.yaw) * (1 - Math.exp(-(kind === 'leap' ? 9 : 16) * dt));
     else if (!ground && mode !== 'air') this.yaw += wrap((speed > 1.5 && (mode === 'dive' || mode === 'roll' || mode === 'slide') ? Math.atan2(-this.vx, -this.vz) : s.yaw) - this.yaw) * (1 - Math.exp(-18 * dt));
+    else if (this.walk?.turn(dt, s, ground && stance === 'stand' && !this.act && !p.dragging && !p.netTicks, this.sinceShot, this.vx, this.vz, this.yaw)) { if (this.walk.started) this.jolt(0.16); if (this.walk.ended) this.jolt(0.34); this.yaw = this.walk.yaw; this.turning = false; this.angle = 0; this.back = false; }
     else if (speed > 0.35 || mode === 'air') {
       const want = s.yaw + mix(clamp(this.angle, -1.5, 1.5) * 0.5, this.angle, this.sprint); this.yaw += wrap(want - this.yaw) * (1 - Math.exp(-13 * dt)); this.turning = false;
     } else {
@@ -172,7 +180,9 @@ export class Animator {
     // ---- base pose
     const base = this.base; before.set(pose.local); const oldRoot0 = pose.root[0], oldRoot1 = pose.root[1], oldRoot2 = pose.root[2];
     let mixed = 0, stretch = 1, full = 0, arms = 0; const window_ = this.window; window_.fill(0);
-    if (ground || mode === 'air') {
+    const taken = ground && !!this.walk?.on;
+    if (taken) { this.gait = speed; mixed = 1; this.walk!.pose(dt, base, pose); stretch = this.walk!.stretch; this.phase = this.walk!.phase; }
+    else if (ground || mode === 'air') {
       // The step changes character more slowly than the simulation changes speed, which is what a braking step looks like.
       this.gait = ease(this.gait, speed, speed > this.gait ? 14 : 7.5, dt); const v = this.gait, up = 1 - this.low, w = this.legs, gait = ground ? w : 0, still = 1 - gait;
       const walk = smooth(3.1, 1.6, v), sprint = smooth(5.2, 7.2, v), jog = (1 - walk) * smooth(4.7, 3.2, v), run = Math.max(0, 1 - walk - sprint - jog);
@@ -183,9 +193,9 @@ export class Animator {
         if (gait > 0.001) {
           if (this.back) { const quick = smooth(1.8, 3.4, v); add(this.find('back'), gait * up * (1 - quick)); add(this.find('backRun', 'back'), gait * up * quick); add(this.find('sneakBack'), gait * this.low); }
           else { add(this.find('walk'), gait * up * walk); add(this.find('jog'), gait * up * jog); add(this.find('run'), gait * up * run); add(this.find('sprint'), gait * up * sprint); add(this.find('sneak'), gait * this.low); }
-          stride /= gait; const cycle = cadence(v) * mix(1, 1.06, this.low); stretch = clamp((v * cycle) / Math.max(stride, 0.1), 0.35, 1.85);
+          stride /= gait; let cycle = cadence(v) * mix(1, 1.06, this.low); if (this.own) cycle = this.own.paced(cycle); stretch = clamp((v * cycle) / Math.max(stride, 0.1), 0.35, 1.85);
           this.phase += (v * dt) / Math.max(stride * stretch, 0.2); this.phase -= Math.floor(this.phase);
-        } else this.phase = 0.05;
+        } else this.phase = this.own?.begins ?? 0.05;
       }
     } else if (this.towed) {
       // On a rope, or by the collar.
@@ -233,22 +243,22 @@ export class Animator {
     // ---- lean into starts, stops and turns
     toBody(this.ax, this.az, v0); const forward = -v0[2], sideways = v0[0], moving = ground ? 1 : 0;
     // A runner in a bend leans until his weight falls through his feet. We show a bit more than half of that, and less while he aims.
-    const bend = clamp(this.turnRate * speed / 9.8, -0.75, 0.75) * 0.6; this.lean = ease(this.lean, clamp(forward * 0.02, -0.2, 0.27) * moving, 9, dt); this.roll = ease(this.roll, clamp(clamp(-sideways * 0.014, -0.15, 0.15) + bend, -0.34, 0.34) * moving * (1 - s.zoom * 0.5), 7, dt);
+    const bend = clamp(this.turnRate * speed / 9.8, -0.75, 0.75) * 0.6; const own_ = this.walk?.weight ?? 0; this.lean = ease(this.lean, clamp(forward * 0.02, -0.2, 0.27) * moving * (1 - 0.35 * own_), 9, dt); this.roll = ease(this.roll, clamp(clamp(-sideways * 0.014, -0.15, 0.15) + bend, -0.34, 0.34) * moving * (1 - s.zoom * 0.5), 7, dt);
     if (this.hurt > 0) this.hurt = Math.max(0, this.hurt - dt * 2.8);
     this.dipV += (-this.dip * 190 - this.dipV * 19) * dt; this.dip += this.dipV * dt; this.gives = moving && !whole ? clamp(this.dip, -0.26, 0.05) : 0; pose.root[1] += this.gives;
     if (moving) { qeuler(q0, 0, 0, -this.lean * 0.6, this.roll * 0.7); qmul(pose.local, 0, q0, 0, pose.local, 0); pose.root[0] -= this.roll * 0.42; pose.root[2] -= Math.max(0, this.lean) * 0.12; }
     rig.solve(pose, 0, 1);
 
     // ---- feet
-    if ((ground || mode === 'air') && !whole) this.stand(dt, s, world, toBody, cy, sy, stretch, moving); else { this.sink = ease(this.sink, 0, 10, dt); rig.solve(pose, B.thighL, B.toeR + 1); for (const f of this.feet) { const o = (f.S === 'L' ? B.toeL : B.toeR) * 3; f.planted = false; f.fx = s.position[0] + pose.p[o] * cy + pose.p[o + 2] * sy; f.fz = s.position[2] - pose.p[o] * sy + pose.p[o + 2] * cy; f.fyaw = this.yaw; } this.absorb = true; }
+    if (this.own?.step(dt, s, world, stretch, ground, (ground || mode === 'air') && !whole)) this.absorb = true; else if ((ground || mode === 'air') && !whole) this.stand(dt, s, world, toBody, cy, sy, stretch, moving); else { this.sink = ease(this.sink, 0, 10, dt); rig.solve(pose, B.thighL, B.toeR + 1); for (const f of this.feet) { const o = (f.S === 'L' ? B.toeL : B.toeR) * 3; f.planted = false; f.fx = s.position[0] + pose.p[o] * cy + pose.p[o + 2] * sy; f.fz = s.position[2] - pose.p[o] * sy + pose.p[o + 2] * cy; f.fyaw = this.yaw; } this.absorb = true; }
     if (driving && s.seat!.pose !== 'stand') this.sit(s);
 
     // ---- spine towards the aim
     this.full = ease(this.full, full, 14, dt); this.handsFull = ease(this.handsFull, arms, arms > this.handsFull ? 22 : 14, dt);
     const free = kind || mode === 'floored' || mode === 'dead' || mode === 'roll' || mode === 'ladder' || mode === 'mantle' || mode === 'vault' || mode === 'swim' || mode === 'revive' ? 0 : (mode === 'drive' || mode === 'ride') && !p.aiming ? 0.3 : mode === 'dive' ? 0.25 : mode === 'downed' ? 0.45 : mode === 'hooked' ? 0.35 + this.gunOut * 0.4 : mode === 'hauled' ? this.gunOut * 0.45 : this.act ? (whole ? 0 : 0.25) : 1;
-    this.follow = ease(this.follow, free, 14, dt); this.side = ease(this.side, kind || this.towed || p.dragging !== undefined ? 1 : s.shoulder, 10, dt); // the right hand has the pistol while the left one holds on
+    this.follow = ease(this.follow, free * (1 - 0.8 * (this.walk?.loose ?? 0)), 14, dt); this.side = ease(this.side, kind || this.towed || p.dragging !== undefined ? 1 : s.shoulder, 10, dt); // the right hand has the pistol while the left one holds on
     const relaxed = s.lowered || !p.aiming && this.sinceShot > 2.6 && !p.reloading && ground && s.zoom < 0.05; this.rest = ease(this.rest, relaxed ? 1 : 0, relaxed ? 3 : 22, dt);
-    const relYaw = wrap(s.yaw - this.yaw), blade = (driving && s.seat!.pose !== 'stand' ? 0.4 : 1) * mix(hold.blade[1], hold.blade[0], s.zoom) * this.side * (1 - this.rest * 0.75) * (1 - this.sprint) * (1 - this.calm);
+    const loose_ = this.walk?.loose ?? 0, held_ = this.walk ? 1 - this.walk.weight * 0.8 : 1; const relYaw = wrap(s.yaw - this.yaw) * (1 - loose_), blade = (driving && s.seat!.pose !== 'stand' ? 0.4 : 1) * mix(hold.blade[1], hold.blade[0], s.zoom) * this.side * (1 - this.rest * 0.75) * (1 - this.sprint) * (1 - this.calm);
     const breathing = Math.sin(this.time * mix(1.6, 3.4, clamp(speed / 7))); this.breath = breathing;
     // Recoil shoves the shoulders back and lets them come forward again.
     this.pushV += (-this.push * 260 - this.pushV * 24) * dt; this.push += this.pushV * dt;
@@ -266,7 +276,7 @@ export class Animator {
     if (this.cock > 0.01) { qeuler(q1, 0, 0.55 * this.cock * this.side, 0.12 * this.cock, 0.08 * this.cock * this.side); qmul(q0, 0, q0, 0, q1, 0); }
     if (this.dazzle > 0.01) { qeuler(q1, 0, 0.35 * this.dazzle, -0.14 * this.dazzle, 0); qmul(q0, 0, q0, 0, q1, 0); }
     // Shoulders turn against the hips and tip towards the leg that carries the weight.
-    const run = this.legs * (1 - s.zoom * 0.75) * (this.back ? 0.5 : 1), beat = this.phase * Math.PI * 2, wind = run * mix(0.05, 0.19, clamp((speed - 1) / 6.5)); this.wind = wind * Math.cos(beat);
+    const run = this.legs * (1 - s.zoom * 0.75) * (this.back ? 0.5 : 1) * held_, beat = this.phase * Math.PI * 2, wind = run * mix(0.05, 0.19, clamp((speed - 1) / 6.5)); this.wind = wind * Math.cos(beat);
     if (run > 0.01) { qeuler(q1, 0, this.wind, -run * mix(0.008, 0.035, clamp(speed / 7)) * Math.cos(beat * 2 - 0.9), run * mix(0.02, 0.05, clamp(speed / 7)) * Math.sin(beat)); qmul(q0, 0, q0, 0, q1, 0); }
     qblend(q1, 0, ONE, 0, pose.q, B.chest * 4, 0.45); qmul(chestQ, 0, q0, 0, q1, 0);
     // SAVED is shared by everybody, so it is only good right after it was written.
@@ -284,7 +294,7 @@ export class Animator {
     }
     qeuler(pose.local, B.eyeL * 4, this.eyeX, this.eyeY, 0); pose.local.copyWithin(B.eyeR * 4, B.eyeL * 4, B.eyeL * 4 + 4);
 
-    this.arms(dt, s, hold, relYaw, gunMotion, speed, mode);
+    this.arms(dt, s, hold, relYaw, gunMotion, speed, mode); this.own?.hands(dt, s);
     // Thumbs and old finger bones have low numbers, but hang from hands that have only now been placed.
     rig.solve(pose, B.fingAL, B.clavR); rig.solve(pose, B.fingAR, B.thighL); this.dangle(dt, s, cy, sy); rig.solve(pose, 28, BONES); this.express(dt, s, mode, speed);
     this.finish(s, cy, sy);
@@ -360,13 +370,13 @@ export class Animator {
   }
 
   private begin(s: Shown) {
-    this.started = true; this.shown = false; this.last = [...s.position]; this.vx = this.vz = this.ax = this.az = 0; this.yaw = this.lastYaw = s.yaw; this.settle = 9; this.fresh = false; this.legs = 0; this.phase = 0.05; this.mode = ''; for (const f of this.feet) { f.planted = false; f.step = 1; f.ox = f.oz = f.oyaw = f.ground = f.tilt = f.slope = 0; f.set = f.loose = false; f.fx = s.position[0]; f.fz = s.position[2]; f.fyaw = s.yaw; } this.sink = 0;
+    this.own?.forget(); this.started = true; this.shown = false; this.last = [...s.position]; this.vx = this.vz = this.ax = this.az = 0; this.yaw = this.lastYaw = s.yaw; this.settle = 9; this.fresh = false; this.legs = 0; this.phase = 0.05; this.mode = ''; for (const f of this.feet) { f.planted = false; f.step = 1; f.ox = f.oz = f.oyaw = f.ground = f.tilt = f.slope = 0; f.set = f.loose = false; f.fx = s.position[0]; f.fz = s.position[2]; f.fyaw = s.yaw; } this.sink = 0;
     this.fresh = false; this.inertia.fill(0); this.inertiaV.fill(0); this.inertiaRoot.fill(0); this.inertiaRootV.fill(0);
   }
 
   /** Feet: stretched and turned to the real direction of travel, locked where they land, resting on the real ground. */
   private stand(dt: number, s: Shown, world: World | null, toBody: (x: number, z: number, out: Flat) => void, cy: number, sy: number, stretch: number, grounded: number) {
-    const { rig, pose, base } = this, y = s.position[1], hips = wrap(this.angle - wrap(this.yaw - s.yaw)), turn = hips * this.legs, ct = Math.cos(turn), st = Math.sin(turn);
+    const { rig, pose, base } = this, y = s.position[1], hips = wrap(this.angle - wrap(this.yaw - s.yaw)), turn = this.walk?.on ? 0 : hips * this.legs, ct = Math.cos(turn), st = Math.sin(turn);
     // Where the clip has its feet, before anything moved the hips.
     v1[0] = pose.root[0]; rig.solve(pose, B.thighL, B.toeR + 1); void base;
     // The hips follow the lower foot, down or up.
@@ -375,10 +385,10 @@ export class Animator {
       const f = this.feet[n], foot = f.S === 'L' ? B.footL : B.footR, side = f.S === 'L' ? -1 : 1, o = (foot + 1) * 3, w = this.legs, wide = 0.095 + this.low * 0.03;
       let fx = pose.p[o], fz = pose.p[o + 2]; /* The hips give on landing, the ground doesn't: so the knees bend. */ const height = pose.p[foot * 3 + 1] - this.gives, ball = pose.p[o + 1] - this.gives, hx = pose.p[foot * 3] - fx, hz = pose.p[foot * 3 + 2] - fz;
       // Turn and lengthen the swing of the foot, not its distance from the middle.
-      const bx = side * wide, dx = (fx - bx) * mix(1, 0.8, w), fast = smooth(3.8, 7.2, this.pace) * w * (this.back ? 0 : 1), reach = (fz - 0.13 * fast) * mix(1, stretch, w), dz = reach > 0.5 ? 0.5 + 0.24 * (1 - Math.exp(-(reach - 0.5) / 0.24)) : reach; fx = bx + dx * ct + dz * st; fz = -dx * st + dz * ct;
+      const taken = !!this.walk?.on, bx = side * wide, dx = (fx - bx) * (taken ? 1 : mix(1, 0.8, w)), fast = taken ? 0 : smooth(3.8, 7.2, this.pace) * w * (this.back ? 0 : 1), reach = (fz - 0.13 * fast) * mix(1, stretch, w), dz = reach > 0.5 ? 0.5 + 0.24 * (1 - Math.exp(-(reach - 0.5) / 0.24)) : reach; fx = bx + dx * ct + dz * st; fz = -dx * st + dz * ct;
       // Body to world.
       const wx = s.position[0] + fx * cy + fz * sy, wz = s.position[2] - fx * sy + fz * cy, wyaw = this.yaw + turn * 0.45;
-      const quick = smooth(2.2, 5, this.pace), length = this.window[n * 2 + 1], into = (this.phase - this.window[n * 2] - length * 0.2 * quick + 2) % 1, stepping = w > 0.5, due = into < length * (1 - 0.36 * quick), plant = grounded > 0 && (stepping ? due && !f.loose : f.step >= 1); if (!due || !stepping) f.loose = false;
+      const quick = smooth(2.2, 5, this.pace), length = this.window[n * 2 + 1], into = (this.phase - this.window[n * 2] - length * 0.2 * quick + 2) % 1, stepping = taken || w > 0.5, due = taken ? this.walk!.down(n) : into < length * (1 - 0.36 * quick), plant = grounded > 0 && (stepping ? due && !f.loose : f.step >= 1); if (!due || !stepping) f.loose = false;
       // After a change of clip or direction the foot carries on from where it was drawn.
       if (this.absorb) { f.ox = clamp(f.fx - wx, -0.9, 0.9); f.oz = clamp(f.fz - wz, -0.9, 0.9); f.oyaw = wrap(f.fyaw - wyaw); f.planted = false; }
       // Coming to a stop, a foot in the air finishes its step to where it will stand.
@@ -414,8 +424,8 @@ export class Animator {
       if (Math.abs(f.tilt) > 0.004) { const bx_ = target[n * 5] - v0[0], bz_ = target[n * 5 + 2] - v0[2], l = Math.hypot(bx_, bz_) || 1, e = height - ball, ct_ = Math.cos(f.tilt), st_ = Math.sin(f.tilt), k = (l * ct_ + e * st_) / l; target[n * 5] = v0[0] + bx_ * k; target[n * 5 + 2] = v0[2] + bz_ * k; target[n * 5 + 1] += e * (ct_ - 1) - l * st_; } target[n * 5 + 3] = spin; target[n * 5 + 4] = foot; // The hips follow the foot that carries them; one that is only being pulled up behind counts for little.
       down = Math.min(down, f.planted || !this.strode ? f.ground : f.ground * 0.3 + (f.ground > 0 ? 0 : -0.02));
     }
-    this.even = !this.even; this.since = this.absorb ? 0 : this.since + dt; this.absorb = false; this.strode = this.legs > 0.5; this.sink = ease(this.sink, down * grounded, 12, dt);
-    pose.root[1] += this.sink - this.legs * Math.max(0, stretch - 1) * 0.07; rig.solve(pose, 0, 1); rig.joint(pose, B.thighL); rig.joint(pose, B.thighR);
+    this.even = !this.even; this.since = this.absorb ? 0 : this.since + dt; this.absorb = false; this.strode = this.legs > 0.5 || !!this.walk?.on; this.sink = ease(this.sink, down * grounded, 12, dt);
+    pose.root[1] += this.sink - (this.walk?.on ? 1 : this.legs) * Math.max(0, stretch - 1) * 0.07; rig.solve(pose, 0, 1); rig.joint(pose, B.thighL); rig.joint(pose, B.thighR);
     for (let n = 0; n < 2; n++) {
       const S = n ? 'R' : 'L', foot = target[n * 5 + 4], toe = foot + 1, yaw = target[n * 5 + 3]; q1.set(pose.q.subarray(foot * 4, foot * 4 + 4)); q2.set(pose.q.subarray(toe * 4, toe * 4 + 4)); qaxis(q0, 0, 0, 1, 0, yaw); qmul(q1, 0, q0, 0, q1, 0); qmul(q2, 0, q0, 0, q2, 0);
       // Knees point where the shin of the clip pointed, turned with the foot.

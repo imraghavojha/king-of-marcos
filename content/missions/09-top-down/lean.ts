@@ -44,6 +44,8 @@ export const LIPS = ['lip', 'lipGuard', 'lipBack', 'lipBackGuard'];
 const FLIGHT = 1.6;
 /** Whoever has dropped past the man behind the door on nine has this long to go back up for him. */
 const DOOR_WAITS = 75, FETCHED = 9;
+/** And this long the crown has to come down in its own time. After that it goes with the house: whoever stands here with nothing to do walks out of a window. */
+const CROWN = 12;
 
 /** The tower has split, or it cannot any more because somebody is already further down. */
 export const split = (c: C) => since(c, 'lean/go') >= 0;
@@ -171,6 +173,7 @@ export function lean(c: C) {
   }
 }
 
+const acting = (c: C) => host(c).mission.acts![host(c).s.step]?.id;
 /** Until all of them are in the room. */
 function gather(c: C) {
   const all = living(c), here = all.filter((p) => inRoom(p) && landed(p)), n = c.counters;
@@ -184,6 +187,9 @@ function gather(c: C) {
     if (since(c, 'lean/groans') > 2.4) go(c);
     return;
   }
+  // From here on it is about to happen, whether they came down from nine or begin in this act. Nobody misses it for a fight, a window or the stairs.
+  if (acting(c) === 'lean') mark(c, 'lean/ready');
+  if (all.length && since(c, 'lean/ready') >= 0 && !warned(c, 4)) return fetch(c, all);
   // A fall is no decision: he can come back up the hill stairs, and then the boards are down. After a while he has made up his mind.
   const under = all.some((p) => floorOf(p) < 8 && landed(p));
   if (!under) forget(c, 'lean/under');
@@ -201,7 +207,6 @@ function gather(c: C) {
     return;
   }
   if (!here.length) return;
-  if (since(c, 'lean/ready') >= 0) return fetch(c, all);
   mark(c, 'lean/first');
   const waits = since(c, 'lean/first');
   // Whoever is on his way gets the time for it. Whoever has put the thing down does not keep three others waiting.
@@ -226,10 +231,10 @@ function gather(c: C) {
   }
   // He is on his last round up there, and the marker leads back to him. Whoever does not care for that has to be patient.
   const round = n['guard/found'] && since(c, 'guard/follows') < 0 && since(c, 'guard/found') < 45;
-  if (round || waits < (n['guard/found'] ? 3 : DOOR_WAITS) || !fell(c, 2) || !standing(c).length) return;
+  if (round || waits < (n['guard/found'] ? 3 : DOOR_WAITS) || (!fell(c, 2) && waits < CROWN) || !standing(c).length) return;
   // The act has the moment in it. Its own rules lead the view to the boards and begin when somebody looks there.
   mark(c, 'lean/ready');
-  if (host(c).mission.acts![host(c).s.step]?.id !== 'lean') c.act({ goto: 'lean' });
+  if (acting(c) !== 'lean') c.act({ goto: 'lean' });
 }
 /** One of them is up at the boards. Whoever does nothing meanwhile does not keep him waiting, and after a while nobody does. */
 function fetch(c: C, all: readonly PlayerState[]) {
@@ -241,8 +246,18 @@ function fetch(c: C, all: readonly PlayerState[]) {
     if (floorOf(p) >= 8) delete n[key];
     else if ((n[key] = (n[key] ?? 0) + 1) > 30 * FETCHED) delete n[key], haul(c, p, spot(8, -5.4 + 0.6 * i, 3 + 1.1 * i, 0.1));
   }
-  // The boards have two sides, and from the other one it takes somebody a while to see what is being asked of him.
-  if (!there.length && since(c, 'lean/ready') > 24) return all.forEach((p, i) => haul(c, p, spot(8, -5.4 + 0.6 * i, 3 + 1.1 * i, 0.1)));
+  // The boards have two sides, and from the other one it takes somebody a while to see what is being asked of him. Longer with a sword in front of him.
+  const { army: a } = host(c).s, v = a.view, busy = all.some((p) => { for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !v.engine[i] && Math.abs(v.y[i] - p.position[1]) < 2 && Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]) < 7) return true; return false; });
+  if (!there.length && since(c, 'lean/ready') > (busy ? 40 : 24) && (since(c, 'lean/pulled') < 0 || since(c, 'lean/pulled') > 6)) {
+    forget(c, 'lean/pulled');
+    mark(c, 'lean/pulled');
+    all.forEach((p, i) => haul(c, p, spot(8, -5.4 + 0.6 * i, 3 + 1.1 * i, 0.1)));
+    n['lean/pulls'] = (n['lean/pulls'] ?? 0) + 1;
+    // The engine counts from the moment somebody stands there, and anew whenever he runs off. Whoever has done that twice does not get another twelve seconds.
+    const { big } = host(c).s.acts;
+    if (n['lean/pulls'] > 2 && big && big.step < 0) big.since = Math.max(1, c.tick - 12 * 30);
+    return;
+  }
   if (!there.length || !mark(c, 'lean/at') && since(c, 'lean/at') < 4) return;
   for (const [i, p] of all.entries()) if (!there.includes(p) && (since(c, 'lean/at') > 14 || c.tick - (c.counters['still/' + p.id] ?? c.tick) > 4 * 30)) haul(c, p, spot(8, -5.4 + 0.6 * i, 3 + 1.1 * i, 0.1));
 }

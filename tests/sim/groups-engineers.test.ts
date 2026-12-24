@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { alive, field, band, go, gunner, has, look, middle, phases, run, wound, type Game } from './groups-field.ts';
+import { PLAIN, alive, field, band, go, gunner, has, look, middle, phases, run, wound, type Game } from './groups-field.ts';
 import '../../src/sim/groups/index.ts';
 
 const ID = 'engineers';
@@ -36,14 +36,14 @@ test('engineers: what they build stands where they built it, and they stop at fo
 test('engineers: with big shields before them it is over far sooner from the side than from the front', () => {
   const mean = (round: boolean) => {
     let sum = 0;
-    for (let seed = 1; seed <= 6; seed++) {
+    for (let seed = 1; seed <= 12; seed++) {
       const { g } = field({ kind: ID, seed, weapons: ['carbine', 'pistol'], units: ['engineer', 'engineer', 'pavise', 'pavise', 'crossbowman'] }),
-        hands = gunner(seed, undefined, undefined, round);
+        hands = gunner(seed, undefined, undefined, round, PLAIN);
       run(g, 60, (t, g, k) => {
         g.s.players[k].health = 100;
         hands(t, g, k);
       }, () => g.s.time > 90 && !band(g));
-      sum += g.s.time / 180;
+      sum += g.s.time / 360;
     }
     return sum;
   };

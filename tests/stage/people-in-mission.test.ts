@@ -1,7 +1,7 @@
 // The whole stage module on a real moment of mission 1, up to what is handed to the graphics chip. Once, everybody was there in a test yard and
 // nobody in any mission.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
 import * as T from 'three/webgpu';
@@ -16,7 +16,8 @@ registerHooks({
   },
 });
 
-test('the people of mission 1 are drawn when the real stage plays the real mission', async () => {
+const skip = existsSync('assets/built/characters/people/people.json') ? false : 'the people of the town are not built here, and the cloud pack does not have them';
+test('the people of mission 1 are drawn when the real stage plays the real mission', { skip }, async () => {
   // Pictures without pixels: this is about who is there, not how they look.
   class Canvas {
     width: number;
