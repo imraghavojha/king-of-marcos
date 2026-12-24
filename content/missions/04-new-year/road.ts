@@ -208,9 +208,9 @@ function calmer(c: C) {
 function givesUp(c: C) {
   const g = host(c), a = g.s.army, v = a.view, mine = new Set([...FIRES.keys()].map(fire).concat(SEEKERS.map((_, k) => seeker(k)), RIDERS, c.counters.spared === undefined ? [] : 'champion').map((id) => a.groups.indexOf(id)));
   for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !v.engine[i] && !mine.has(a.group[i]) && c.players.some((p) => flat(p.position, where(c, i)) < 150)) pose(g, i, 'flee');
-  // And once nobody can see them they are gone.
+  // And once nobody can see them they are gone. So are the patrols of the act before: nobody has a round to walk any more.
   const flees = 7;
-  if (c.tick % 30 === 0) for (let i = v.count - 1; i >= 0; i--) if (a.hp[i] > 0 && v.pose[i] === flees && !mine.has(a.group[i]) && c.players.every((p) => flat(p.position, where(c, i)) > 55)) g.runtime.retire(v.id[i]);
+  if (c.tick % 30 === 0) for (let i = v.count - 1; i >= 0; i--) if (a.hp[i] > 0 && (v.pose[i] === flees || a.groups[a.group[i]]?.startsWith('Out/')) && !mine.has(a.group[i]) && c.players.every((p) => flat(p.position, where(c, i)) > 55)) g.runtime.retire(v.id[i]);
 }
 
 // ---- The people. They walk on the trail of whoever leads them, two by two, as fast as the slowest.

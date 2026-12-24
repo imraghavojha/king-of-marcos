@@ -145,6 +145,8 @@ test('way: from "Out" through the real door, and the mission ends only up there'
   assert.ok(members(g.runtime).length >= 7 && g.s.weaponsLowered);
   const { hp, view: v } = g.s.army;
   assert.equal([...Array(v.count).keys()].filter((i) => hp[i] > 0 && !v.pose[i] && !v.engine[i] && flat([v.x[i], 0, v.z[i]], g.s.players[0].position) < 100).length, 0, 'whoever still ran after them has given up');
+  const far = (i: number) => flat([v.x[i], 0, v.z[i]], g.s.players[0].position) > 60;
+  assert.equal([...Array(v.count).keys()].filter((i) => hp[i] > 0 && g.s.army.groups[g.s.army.group[i]]?.startsWith('Out/') && far(i)).length, 0, 'and nobody walks his round');
 });
 
 // ---- The riders, and the man at the fire

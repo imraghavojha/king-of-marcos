@@ -42,7 +42,7 @@ const WAYS: Record<string, P[]> = {
 };
 const home = (c: C, group: string, pace = 2.6) => leave(c, group, WAYS[group].map((p) => at(p)), pace);
 /** One movement of a man who follows his steps, from its beginning (0) to its end (1). */
-function move(c: C, i: number | undefined, name: 'attackHigh' | 'knockdown' | 'getUp' | 'stagger', k: number) {
+function move(c: C, i: number | undefined, name: 'attackHigh' | 'knockdown' | 'getUp' | 'stagger' | 'pray', k: number) {
   const v = host(c).s.army.view;
   if (i === undefined || !v.pose[i] || k < 0) return;
   [v.pose[i], v.anim[i], v.phase[i]] = [8, anim[name], Math.min(0.98, k)];
@@ -164,7 +164,7 @@ function falls(c: C) {
   // Whoever stays is asked: him, and then a finger on the chest.
   if (n['falls/with'] > 12 * 30) { tell(c, 'falls/asks'); if (c.tick % 240 < 100) { doing(c, a, 'point', c.tick % 240 < 50 ? face : at(B)); doing(c, b, 'stand', face); return; } }
   const teacher: Step[] = [[0, 'talk', at(A), at(B)], [3, 'stand', undefined, at(B)], [10, 'point', undefined, at(B)], [13, 'stand'], [18.4, 'point', undefined, at(B)], [20.4, 'stand', undefined, at(B)], [26.8, 'cheer', undefined, at(STAGGERS)]];
-  const pupil: Step[] = [[0, 'stand', at(B), at(A)], [9, 'talk', undefined, at(A)], [16, 'cheer'], [18.4, 'stand', undefined, at(A)], [23, 'stand', at(STAGGERS), at(A)], [25.4, 'pray', undefined, at(A)]];
+  const pupil: Step[] = [[0, 'stand', at(B), at(A)], [9, 'talk', undefined, at(A)], [16, 'cheer'], [18.4, 'stand', undefined, at(A)], [23, 'stand', at(STAGGERS), at(A)]];
   play(c, 'life/falls', 0, teacher, t);
   play(c, 'life/falls', 1, pupil, t, 1.1);
   // First the way everybody falls. Then his friend shows him. Then once more, with three steps, a prayer, and the arm.
@@ -176,6 +176,8 @@ function falls(c: C) {
   part(a, 'getUp', 16.8, 1.3);
   part(a, 'attackHigh', 21.6, 0.9);
   part(b, 'stagger', 22.2, 0.8);
+  // On his feet, and short. On his knees he would first have to get up again before he can fall.
+  part(b, 'pray', 25.4, 1);
   part(b, 'knockdown', 26.4, 1.7, 28.7);
   part(b, 'getUp', 28.7, 1.3);
   if (Math.abs(t - 26.4) < 0.02) c.act({ signal: 'falls/long' });
