@@ -1,22 +1,215 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
-import { mark, since } from '../06-home-court/host.ts';
-import { building, levels } from './places.ts';
+import type { Vec3 } from '../../../src/shared/types.ts';
+import { hurt, launch } from '../../../src/sim/combat.ts';
+import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
+import { areas, building, clearance, HINGE, inTower, levels, spot, storey } from './places.ts';
 import { stages } from './stages.ts';
 
+// The building. It comes apart from the top and never overtakes anybody: a stage waits until the last living player is two
+// floors below it, because what falls lands on the floor underneath.
+type C = MissionContext;
+export const living = (c: C) => c.players.filter((p) => p.health > 0);
+export const lowest = (c: C) => Math.min(13, ...living(c).map((p) => storey(p.position[1])));
+export const highest = (c: C) => Math.max(0, ...living(c).map((p) => storey(p.position[1])));
+
 export const fall = (n: number): Action[] => [{ collapse: building, panels: stages[n] }, { signal: 'kellam/fall/' + n }];
+export const fell = (c: C, n: number) => since(c, 'fell/' + n) >= 0;
+export const warned = (c: C, n: number) => since(c, 'warn/' + n) >= 0;
 
-/** Highest level somebody must have left before each stage may go. The first two and the last run on their own cues. */
-const above: [stage: number, level: number][] = [[2, 11], [3, 9], [4, 7], [5, 6]];
+/** The storey each stage begins at. */
+const from = [10, 9, 11, 9, 7, 6, 1];
+/** Corners of the first two stages, in tower metres. */
+const corners = [[-22, 0.4, -9, 16.5], [3, -20, 15, -8]];
+/** Seconds between the stone and the fall. Their hill engine without its sling costs them the time of another stone. */
+const DUST = 7;
+export const patience = (c: C) => DUST + (c.used('sling') ? 9 : 0);
 
-/** Height is the timer. Once the whole party is below a stage it is hit, sheds dust, and falls close above their heads. */
-export function follow(c: MissionContext) {
-  const live = c.players.filter((p) => p.health > 0);
-  for (const [n, level] of above) {
-    if (since(c, 'fell/' + n) >= 0) continue;
-    if (!live.length || live.some((p) => p.position[1] > levels[level - 1] - 3)) return;
-    if (mark(c, 'warn/' + n)) { c.act({ signal: 'stone/hit' }); c.act({ signal: 'kellam/warn/' + n }); }
-    // A cut sling costs the engines the time of another stone.
-    if (since(c, 'warn/' + n) > (c.used('sling') ? 16 : 7) && mark(c, 'fell/' + n)) for (const a of fall(n)) c.act(a);
+/** Is anybody on it, or where it lands? */
+export function occupied(c: C, n: number) {
+  return living(c).some((p) => {
+    const level = storey(p.position[1]);
+    if (level < from[n] - 1) return false;
+    if (n > 1) return n < 6 || clearance(p.position[0], p.position[2]) < 8;
+    const [x, y] = inTower(p.position[0], p.position[2]), [a, b, X, Y] = corners[n];
+    return x > a && x < X && y > b && y < Y;
+  });
+}
+/** Nobody falls out of the sky. Whoever of theirs is still up there is gone before it goes. */
+function clear(c: C, n: number) {
+  const g = host(c), v = g.s.army.view, gone: number[] = [];
+  eachSoldier(c, (i, x, y, z) => {
+    if (storey(y) < from[n] || clearance(x, z) > 1) return;
+    if (n < 2) {
+      const [a, b] = inTower(x, z), q = corners[n];
+      if (a < q[0] || a > q[2] || b < q[1] || b > q[3]) return;
+    }
+    gone.push(v.id[i]);
+  });
+  for (const id of gone) c.retire(id);
+}
+/** A stone from one of their engines that is really in the air, and lands there after `seconds`. */
+export function hurl(c: C, engine: 'engineWest' | 'engineSouth' | 'engineHill', to: Vec3, seconds: number, radius = 0, damage = 0) {
+  const [x, y, z] = areas[engine].center, o: Vec3 = [x, y + 7, z], g = 9.81;
+  launch(host(c), 'boulder', o, [(to[0] - x) / seconds, (to[1] - o[1]) / seconds + (g * seconds) / 2, (to[2] - z) / seconds], false, damage, g, radius ? 'boulder' : undefined, radius, Math.round(seconds * 30) + 20);
+}
+/** Where each stage is hit: high on the side the engines see. */
+const hits: Vec3[] = [spot(12, -14.8, 11.6, 0.6), spot(11, 9.5, -8, 2), spot(12, 0, 12, 0.2), spot(10, -4, 12, 1.5), spot(8, 6, 12, 1.5), spot(6, -14.9, 9, 1.5)];
+const FLIGHT = 2.4;
+
+function strike(c: C, n: number) {
+  if (!mark(c, 'throw/' + n)) return;
+  c.act({ signal: 'stone/loose' });
+  hurl(c, n === 1 ? 'engineHill' : n % 2 ? 'engineSouth' : 'engineWest', hits[n], FLIGHT);
+}
+/** One stage: thrown, hit, dust, gone. Everything but the last. */
+function stage(c: C, n: number) {
+  if (fell(c, n) || since(c, 'throw/' + n) < FLIGHT) return;
+  if (mark(c, 'warn/' + n)) {
+    c.act({ signal: 'stone/hit' });
+    c.act({ signal: 'kellam/warn/' + n });
+  }
+  if (since(c, 'warn/' + n) < patience(c) * (n ? 1 : 0.35) || occupied(c, n)) return;
+  mark(c, 'fell/' + n);
+  clear(c, n);
+  for (const a of fall(n)) c.act(a);
+}
+export function follow(c: C) {
+  if (!living(c).length) return;
+  // The first one is aimed at the red on the corner. The second comes for whoever is still up there.
+  if (c.tick > 30 * 13.5) strike(c, 0);
+  if ((c.used('radio') || highest(c) < 9 || c.tick > 30 * 95) && fell(c, 0) && since(c, 'fell/0') > 14) strike(c, 1);
+  // The crown is hit once more while they are on it, and holds.
+  if (highest(c) >= 11 && fell(c, 1) && since(c, 'fell/1') > 30 && mark(c, 'crown/hit')) {
+    c.act({ signal: 'stone/loose' });
+    hurl(c, 'engineWest', hits[2], FLIGHT);
+  }
+  if (since(c, 'crown/hit') > FLIGHT && mark(c, 'crown/holds')) c.act({ signal: 'stone/hit' });
+  for (let n = 2; n < 6; n++) {
+    if (fell(c, n)) continue;
+    // Floors nobody is on any more, and nothing above them that still stands.
+    if (highest(c) < from[n] && (n === 2 || since(c, 'fell/' + (n - 1)) > 4)) strike(c, n);
+    break;
+  }
+  // What comes first in the building comes first in time, however fast they are.
+  if (!fell(c, 0) && highest(c) < 9) mark(c, 'throw/0');
+  for (let n = 0; n < 6; n++) if ((n < 2 || fell(c, n - 1)) && since(c, 'throw/' + n) >= 0) stage(c, n);
+}
+/** The end, once the last of them is out. */
+export function finale(c: C) {
+  if (fell(c, 6) || occupied(c, 6)) return;
+  // Whatever is left of it above goes along.
+  for (let n = 0; n < 6; n++) if (mark(c, 'fell/' + n)) for (const a of fall(n)) c.act(a);
+  mark(c, 'fell/6');
+  clear(c, 6);
+  for (const a of fall(6)) c.act(a);
+}
+
+// ---- The eighth floor goes with everybody on it
+const TILT_FLOORS = [1191, 1195, 1196, 1197, 1198, 1199, 1202, 1203, 1204, 1205, 1206, 1208, 1209, 1210, 1211, 1212, 1089, 1090, 1091, 1092, 1093, 1095, 1096, 1097, 1098, 1099, 976, 977, 978, 979, 980];
+export const tilted = (c: C) => since(c, 'tilt/go') >= 0;
+/** On the part that tips, in tower metres from the hinge. */
+const onTilt = (x: number, y: number) => Math.abs(x - HINGE.x) < HINGE.half && y > HINGE.y && y < HINGE.y + HINGE.long;
+export function tilt(c: C) {
+  const g = host(c);
+  if (!tilted(c)) {
+    if (warned(c, 4)) return;
+    let on = 0, clear = true;
+    for (const p of living(c)) {
+      const n = storey(p.position[1]), [x, y] = inTower(p.position[0], p.position[2]);
+      // Everybody on eight or already well below, and nobody where it comes down.
+      if (n > 8 || ((n === 7 || n === 6) && Math.abs(x - HINGE.x) < HINGE.half + 1 && y > HINGE.y - 0.5)) clear = false;
+      if (n === 8 && onTilt(x, y)) on++;
+    }
+    if (on && mark(c, 'eight/on')) c.act({ signal: 'eight/groan' });
+    if (!on || !clear || since(c, 'eight/on') < 6) {
+      delete c.counters['eight/thrown'];
+      return;
+    }
+    if (mark(c, 'eight/thrown')) {
+      c.act({ signal: 'stone/loose' });
+      hurl(c, 'engineWest', spot(8, -3, 12.2, 1.4), FLIGHT);
+    }
+    if (since(c, 'eight/thrown') < FLIGHT) return;
+    mark(c, 'tilt/go');
+    c.act({ signal: 'stone/hit' });
+    c.act({ signal: 'eight/goes' });
+    c.act({ piece: 'eight', do: 'start' });
     return;
+  }
+  if (c.piece('eight') > 0 && mark(c, 'tilt/open')) {
+    // From here on the piece is the floor. What stood on it and what hung above it comes down around them, not on them.
+    g.world.collapse(
+      { s: g.s, events: g.events, random: () => g.random(), crush: () => {} } as unknown as Parameters<typeof g.world.collapse>[0],
+      building,
+      TILT_FLOORS,
+    );
+    c.act({ signal: 'eight/open' });
+    c.act({ course: 'lip7', open: true });
+    c.act({ course: 'lip6', open: true });
+  }
+  // The jolt takes the desks off the stairs. Now both ways are open for good, and the map is told what lies where.
+  if (c.piece('eight') > 5.4 && mark(c, 'tilt/rest')) {
+    c.act({ collapse: 90001 });
+    const a = spot(8, HINGE.x - 10, HINGE.y), b = spot(8, HINGE.x + 10, HINGE.y + 12), d = spot(8, HINGE.x - 10, HINGE.y + 12), e = spot(8, HINGE.x + 10, HINGE.y);
+    const xs = [a, b, d, e].map((p) => p[0]), zs = [a, b, d, e].map((p) => p[2]);
+    g.world.stale.push([Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)]);
+  }
+}
+
+// ---- Whoever stands still
+const STILL = 40;
+/** The next stone comes down beside him. A window wall goes, wind comes in, papers fly. It costs nothing but nerve. */
+export function linger(c: C) {
+  const n = c.counters;
+  for (const p of c.players) {
+    const k = 'still/' + p.id, [x, y, z] = p.position;
+    const moved = n[k + '/x'] === undefined || Math.hypot(x - n[k + '/x'], z - n[k + '/z']) > 5 || Math.abs(y - n[k + '/y']) > 2.5;
+    if (p.health <= 0 || moved) {
+      n[k] = c.tick;
+      n[k + '/x'] = x;
+      n[k + '/y'] = y;
+      n[k + '/z'] = z;
+      continue;
+    }
+    const level = storey(y);
+    if (c.tick - n[k] < STILL * 30 || clearance(x, z) > 0 || level > 11 || level < 2) continue;
+    n[k] = c.tick;
+    besides(c, p.position, level);
+  }
+}
+function besides(c: C, [x, y, z]: Vec3, level: number) {
+  const g = host(c), w = g.world, near: { id: number; at: Vec3; d: number }[] = [];
+  for (const q of w.boxes) {
+    if (q.b !== building || q.panel.kind !== 'window' || !(w.hp[q.owner] > 0)) continue;
+    const at = q.panel.center;
+    if (at[1] < y - 0.5 || at[1] > y + 4) continue;
+    near.push({ id: q.id, at, d: Math.hypot(at[0] - x, at[2] - z) });
+  }
+  near.sort((a, b) => a.d - b.d);
+  c.act({ signal: 'stone/loose' });
+  c.act({ signal: 'stone/hit' });
+  c.act({ signal: 'stone/beside' });
+  c.counters['beside'] = c.tick;
+  c.counters['beside/level'] = level;
+  if (!near.length) return;
+  c.act({ blast: near[0].at, radius: 2.6, damage: 0, kind: 'boulder' });
+  c.act({ collapse: building, panels: near.slice(0, 4).map((q) => q.id) });
+}
+
+// ---- Falling. The engine lets everybody roll it off, whatever the height. From a tower that will not do.
+const FREE = 5, DEADLY = 13;
+export function drops(c: C) {
+  const n = c.counters, g = host(c);
+  for (const p of c.players) {
+    const k = 'air/' + p.id, y = p.position[1];
+    // On a net, hanging or sliding he holds on to something.
+    const held = !!p.stunt || p.vehicle !== null || p.stance === 'mantle';
+    if (held || n[k] === undefined || y > n[k] || p.stance === 'dead') n[k] = y;
+    if (Math.abs(p.velocity[1]) > 0.8 || held) continue;
+    const down = n[k] - y;
+    n[k] = y;
+    if (down < FREE || p.health <= 0) continue;
+    hurt(g, p, down > DEADLY ? 1000 : (down - FREE) * 11, [p.position[0], y - 1, p.position[2]]);
+    if (down > DEADLY) p.stance = 'dead';
   }
 }
