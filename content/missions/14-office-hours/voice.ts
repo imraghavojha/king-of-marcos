@@ -65,7 +65,7 @@ const SENTENCES: [id: string, line: Line, now: (c: C) => boolean][] = [
   ['seen', lines.seen, (c) => c.id === 'forge' && c.big === 'over' && never(c, 'boiler/opened') && ended(c) !== 'won' && ended(c) !== 'caught' && !!c.near('bench', 11)],
   ['boom', lines.boom, (c) => within(c, 'boiler/burst', 1.6, 4)],
   // When one sees them. If the prisoner has put an end to it, somebody has said so at the bench.
-  ['printers', lines.printers, (c) => never(c, 'bn/pins') && (never(c, 'boiler/opened') || since(c, 'boiler/burst') > 4) && (c.id === 'forge' || c.id === 'store') && (within(c, 'printers/dead', 0.4, 6) || !!c.looks('printers', 9))],
+  ['printers', lines.printers, (c) => never(c, 'bn/pins') && (never(c, 'boiler/opened') || since(c, 'boiler/burst') > 4) && (c.id === 'forge' || c.id === 'store') && ((within(c, 'printers/dead', 0.4, 16) && !!c.near('printers', 32)) || !!c.looks('printers', 9))],
   // The store
   ['store', lines.store, (c) => c.id === 'store' && c.elapsed > 1.5 && c.elapsed < 25 && c.used('chain') && stored(c)],
   ['far', lines.far, (c) => c.id === 'store' && stored(c) && never(c, 'tap/open') && !!c.looks('storeWindow', 45)],

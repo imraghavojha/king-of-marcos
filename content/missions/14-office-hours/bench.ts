@@ -18,6 +18,8 @@ const cue = (signal: string): Action => ({ signal });
 
 const FLOOR = -5.07;
 export const MASTER: Vec3 = [-651.6, FLOOR, 222.4];
+/** Where the load comes to rest. */
+const LANDS: Vec3 = [-657, FLOOR, 234];
 const FACE: Vec3 = [MASTER[0], FLOOR + 1.6, MASTER[2]];
 /** The green tank, on the players' left. The prisoner has told everybody that it heats water. */
 export const TANK: Vec3 = [-654.3, -3.9, 225.1];
@@ -175,8 +177,13 @@ function after(c: C) {
   const way = ended(c), t = since(c, 'bn/ended');
   if (way === 'won') {
     // First they run, then one sees what the machines have made, and only then it is the tank's turn.
-    if (t > 1.6 && free(c) && mark(c, 'bn/out')) { speak(c, words.out); scatter(c, areas.forge.center, 30, 20); }
-    if (since(c, 'bn/out') > 1 && free(c) && mark(c, 'bn/pins')) { mark(c, 'said/printers'); if (!c.used('printers')) { press(c, 'printers'); speak(c, words.pins); } }
+    // If somebody has opened the valve behind his back they are running already, and nobody has to send them.
+    if (t > 1.6 && free(c) && mark(c, 'bn/out')) { if (c.counters['boiler/opened'] === undefined) speak(c, words.out); scatter(c, areas.forge.center, 30, 20); }
+    if (since(c, 'bn/out') > 1 && free(c) && quiet(c) && mark(c, 'bn/pins')) {
+      if (!c.used('printers')) press(c, 'printers');
+      // Somebody has to say what they have been printing, whoever has broken the machine: the last sentence of the mission counts them.
+      if (mark(c, 'said/printers') && mark(c, 'voice/printers')) speak(c, words.pins);
+    }
     if (since(c, 'bn/pins') > 0.5 && free(c) && mark(c, 'bn/valve')) press(c, 'chain');
   } else if (way === 'caught') {
     // Whoever opens it to look inside has opened it. Half the time to get out.
@@ -241,6 +248,9 @@ export function bench(c: C) {
   }
   // Set down in the middle of his shop by the crane, nobody has to look round first: he shouts as soon as the dust has settled.
   const waits = host(c).s.acts.big;
+  // Whoever stays where the crane has set them down sees the forge and not him. After seven seconds they are led round it, and then he looks up.
+  if (c.counters['crane/in'] !== undefined && c.big !== 'over' && !ended(c) && !c.used('chain') && waits && waits.step < 0 && !waits.since && c.elapsed > 7 && c.elapsed < 30 && c.near(LANDS, 9) && mark(c, 'bn/led'))
+    c.players.forEach((p, i) => { if (p.health > 0 && flat(p.position, LANDS) < 9) bring(c, i, stands[i % 4], MASTER); });
   // Somebody stands in his shop, and he is about to look up. Until then the chain is out of reach as well, and out of the shop again it is not.
   if (!c.used('chain') && !ended(c) && (c.big === '' || c.big === 'over')) { const free = !(waits && waits.step < 0 && waits.since); if (c.prop('chain')!.active !== free) c.act({ setProp: 'chain', active: free }); }
   if (waits && waits.step < 0 && waits.since && !c.used('chain')) {

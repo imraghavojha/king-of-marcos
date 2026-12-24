@@ -59,8 +59,12 @@ test('at the bench the screen says what the scene wants, and whoever does it hea
   assert.deepEqual(cut(all), []);
 });
 test('what follows the nod: the shop empties, one sees the pins, and then it is time to get out', () => {
-  const g = atBench(); reads(g, 100, () => !!ended(ctx(g))); const { all, goals } = reads(g, 9.5);
+  const g = atBench(); reads(g, 100, () => !!ended(ctx(g))); const { all, goals } = reads(g, 11);
   assert.deepEqual(goals.slice(-2), ['Stand back', 'Get out']); assert.ok(all.some((x) => x.text === words.pins.line));
+});
+test('whoever has shot the printers before still hears what they were for: the ending counts the pins', () => {
+  const g = atBench(); g.runtime.activate(g.mission.props!.findIndex((p) => p.id === 'printers')); const first = reads(g, 100, () => !!ended(ctx(g))), then = reads(g, 9.5);
+  assert.ok([...first.all, ...then.all].some((x) => /printing/.test(x.text)));
 });
 test('ten minutes are ten minutes: whoever has been sent out does not stand in the yard a minute later', () => {
   const g = atBench(); reads(g, 100, () => !!ended(ctx(g))); reads(g, 6, () => g.s.counters['bn/out'] !== undefined); reads(g, 0.1);
