@@ -1,5 +1,5 @@
 state: working
-step: 4 of 6. Fences, men and bodies weigh what they weigh, and the picture shows the car the model drives. Next: shot tyres, people on the bed, then prediction (3)
+step: 3 and 5 of 6. The network with the new cars is being measured against build b6152d5, then the lab of missions 1, 2, 11, 13 and 15
 ## Take over
 Nothing changes for players: without `?car=2` every car drives as before.
 - `src/shared/car.ts`, `car-specs.ts`, `car-grid.ts`, `CAR.md`: the model, what each car is, what it remembers, and the numbers. New files.
@@ -10,17 +10,23 @@ Nothing changes for players: without `?car=2` every car drives as before.
 - `src/sim/ram.ts`: a car with tyres loses speed by the weight of what it breaks. A plank fence costs a pickup 1 km/h, no longer everything.
 - `src/sim/vehicles.ts`: men, bodies and whoever is dragged cost speed by weight (`WEIGHT`). A braced spear still stops a car, as in docs/DESIGN.md. A car that slides sideways sweeps people away too.
 - `src/client/vehicles/car.ts`, `trail.ts`, `impacts.ts`: with tyres, body and wheels stand as the model says, tyres smoke when they are dragged, and the body bends on the side a blow came from. Test: `stance.test.ts`.
+- `src/sim/bed.ts` (new): whoever stands on the bed and shoots does not hold on. In a hard bend he is told, about a second later he is thrown. Letting go of the aim, ducking, or a softer bend keeps him on. Shot tyres go flat.
+- `src/sim/vehicles.ts`: asks `bump()` of `src/sim/cars.ts` what a car pays for hitting a player.
+- `src/shared/car.ts`: help for beginners (the engine eases and an inner wheel brakes when the nose pushes wide), and a stick that is fine near the middle.
+- `src/client/vehicles/view.ts` (new, nobody calls it yet): what the camera of a driver needs.
 - `tests/sim/fifth.test.ts`, `mission-tools.test.ts`: two tests say what they expect for either position of the switch.
 ## Tested
-- All tests with vehicles: without the switch 195 pass and 1 fails, with it 185 pass and the same 1 fails (`course.test.ts`, "whoever is stuck on a bad line"). It fails in build 1dad490 as well.
-- `tests/sim/driving` 6 of 6, `tests/net/car-exact` 3 of 3: prediction is exact to the last digit through the real codec, at every ping, as long as nobody else touches the car.
-- The course plays on the real map in 3 s of computing. A car turns over there, slides on its side, and is back on its wheels after two seconds.
-- Type check: only `tests/needs/speed/ways.ts(5,16)`, which was so in build 1dad490.
+- With build b6152d5 merged, all tests with vehicles, switch on: one fails, "a floor tips: he slides and shoots" ("the men fell"). It fails in build b6152d5 as well.
+- `tests/sim/driving` and `tests/net/car-exact`: all pass. Prediction is exact to the last digit through the real codec as long as nobody else touches the car.
+- Nine scripted children with full keys only reach the end of 975 m of winding road, none spins. Table in `src/shared/CAR.md`.
+- Type check: `tests/needs/speed/ways.ts` and `tools/lab/arrow.ts` (`dive`), both so in build b6152d5.
 ## Pictures, please
 One film of about 130 s decides the most: `?mission=yard-drive&car=2`, 1280x720, tier medium. With `station.mjs`: `QUERY='&car=2' EVERY=4 node tests/sim/film/station.mjs yard-drive course.mp4 '[[0,{}]]' 130`. The player sits beside, the course drives. Question for each station: does one see what its line `look` in `content/missions/yard/drive.ts` says?
 ## Needs from others
-- **Owner of the engine:** "For the owner of the engine" in `src/shared/CAR.md` lists every field. Is anything in the way? A `Kind` for `chassis` in `src/shared/codec.ts` would save about half of its bytes. Not urgent.
+- **Owner of the camera:** `src/client/core/camera.ts` follows only the mouse in a car. With keys alone or a stick the road leaves the picture in every bend. `src/client/vehicles/view.ts` has the numbers ready, "Keys, stick, camera" in `src/shared/CAR.md` says which goes where. **Without it the new cars will feel worse than they are.**
+- **Owner of `src/client/core/input.ts`:** triggers as gas and brake while he drives, same place in CAR.md.
+- **Owner of the engine:** thank you for the `chassis` codec. Nothing else is in the way.
 - Nobody here can open car magazines or videos (network). Whoever can: stopping distance from 60 km/h, 0 to 60 and lean of a pickup, a saloon and a bus in GTA IV and V, by counting frames, would replace the guesses in the table.
 ## Open
 - On ground steeper than about 40 degrees the body stands a few degrees steeper than the ground. Only courses that tip have such ground.
-- At full speed and full keys left and right a pickup spins. To be judged in step 6.
+- Whoever rides along still sees a leap when the driver's line hangs and his steps arrive at once. Being measured.
