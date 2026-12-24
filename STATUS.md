@@ -27,6 +27,7 @@ Went through on `build` b62c332c. New or changed against it, and nothing else:
 - `tests/needs/`: `campaign`, `gatemen`, `lookout` new, `signals` made again; `arrow-11`, `arrow-12`, `arrow-tool`, `bench`, `speaker` deleted
 - `tests/stage/stage.test.ts`: the eleven skipped ones, see below
 - `acts-old-walk.jsonl`
+- `tools/lab/balance-table.ts` (new), `docs/BALANCE.md` (being filled: it names every mission that has not been played yet)
 ## Patches
 Every one applies to b62c332c with `git apply tests/needs/<name>.patch`. Tried without and with it today, except where it says so.
 | patch | for | what it mends | shown by |
