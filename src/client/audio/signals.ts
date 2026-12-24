@@ -2,13 +2,14 @@ import type { Vec3 } from '../../shared/types.ts';
 import type { Hit } from './cues.ts';
 import type { Scene } from './engine.ts';
 import { FLAT, NOW, OPEN, URGENT } from './mixer.ts';
+import { placeOf } from './siege.ts';
 import { TOWN } from './told.ts';
 
 /**
  * What a signal of one mission sounds like, where it happens, and what it ends. Looked up before the general table in cues.ts, because
  * two missions may use the same word for different things. `#` stands for a number in a name, `*` for whatever follows the first word.
  *
- * at: a prop or an area, or one of the places that move with you: `ahead`, `above`, `below`, `behind`, `me`.
+ * at: a prop or an area, `@piece+metres` for a piece of the moving ground, or one of the places that move with you: `ahead`, `above`, `below`, `behind`, `me`.
  * Null hits: meant to be seen, or to be silent. `cut` ends sounds that begin so, `hush` turns the world down for that long.
  */
 export interface Told { hits: Hit[] | null; at?: string | Record<string, string>; cut?: string; hush?: number }
@@ -110,6 +111,8 @@ export function spot(scene: Scene, { at }: Told, part: string, name: string): Ve
     case 'below': return [e.x + e.fx * 3, e.y - 6, e.z + e.fz * 3];
     case 'me': return [e.x, e.y, e.z];
   }
+  // A piece of the moving ground, and how far up.
+  if (key?.startsWith('@')) { const [id, up] = key.slice(1).split('+'); return placeOf(scene, id, Number(up ?? 0)) ?? cues.where(name); }
   if (key) {
     const props = ctx.snapshot?.props, prop = props?.find((p) => p.id === key); if (prop) return prop.position;
     const area = ctx.level?.mission.areas[key]; if (area) return area.center;

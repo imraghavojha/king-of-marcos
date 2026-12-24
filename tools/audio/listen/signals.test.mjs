@@ -41,7 +41,7 @@ test('no name in the tables that the missions do not know, and every place exist
     const id = CAMPAIGN.find((c) => c.startsWith(m)), mission = await loadMission(id), src = written(id) + films, names = named(m), known = new Set(names.map((n) => n.replace(/\d+|<n>|\bn\b/, '#').replace(/([a-z])n$/, '$1#')));
     for (const [k, { at }] of Object.entries(table)) {
       if (!known.has(k) && !names.includes(k) && !new RegExp(`['"\`]${k.split(/[#*]/)[0]}`).test(src)) wrong.push(`${m}: nobody sends ${k}`);
-      for (const a of typeof at === 'object' ? Object.values(at) : at ? [at] : []) if (!['ahead', 'behind', 'above', 'below', 'me'].includes(a)) { const [b] = a.split('#'); if (!Object.keys(mission.areas).some((x) => x === a || (a !== b && x.startsWith(b))) && !new RegExp(`['"\`]${b.replace(/\d$/, '')}`).test(src)) wrong.push(`${m} ${k}: no place ${a}`); }
+      for (const a of typeof at === 'object' ? Object.values(at) : at ? [at] : []) if (a[0] === '@') { if (!mission.course?.pieces?.some((p) => p.id === a.slice(1).split('+')[0])) wrong.push(`${m} ${k}: no piece ${a}`); } else if (!['ahead', 'behind', 'above', 'below', 'me'].includes(a)) { const [b] = a.split('#'); if (!Object.keys(mission.areas).some((x) => x === a || (a !== b && x.startsWith(b))) && !new RegExp(`['"\`]${b.replace(/\d$/, '')}`).test(src)) wrong.push(`${m} ${k}: no place ${a}`); }
     }
   }
   assert.deepEqual(wrong, []);
@@ -117,4 +117,18 @@ test('the script that makes the voices knows every line', async () => {
   const { ANSWERS } = await import('../../../src/sim/answers.ts'); for (const a of Object.values(ANSWERS)) if (a.line) { need('player', a.line); seen++; }
   const crew = read('src/sim/crew.ts'); for (const m of crew.matchAll(/'([^']{12,})'/g)) if (/[.!?…]$/.test(m[1])) { seen++; if (!Object.keys(made).some((k) => k.endsWith('.' + slug(m[1])))) lost.add(m[1]); }
   assert.ok(seen > 400, String(seen)); assert.deepEqual([...lost], []);
+});
+
+test('the siege tower of mission 13 rolls, stands, and goes over in the order of its own timetable', async () => {
+  const { Course } = await import('../../../src/shared/course.ts'), mission = await loadMission('13-bus-loop'), course = new Course(mission.course), o = play('13-bus-loop'), { scene, clock, ctx, plays } = o, held = new Map();
+  ctx.level.mission = { ...mission, id: '13-bus-loop' }; ctx.level.world = { ...ctx.level.world, course }; const hold = scene.mixer.hold.bind(scene.mixer); scene.mixer.hold = (key, id, ...r) => { held.set(id, clock.currentTime); hold(key, id, ...r); };
+  const roller = course.piece('roller'), keep = course.piece('keep'); let tick = 100; course.now = tick;
+  const go = (s) => { for (let i = 0; i < s * 30; i++) { course.now = ++tick; clock.currentTime += 1 / 30; const [x, y, z] = course.pose(course.state.gone.includes(roller) ? keep : roller).p; scene.mixer.frame(x + 8, y + 14, z, 0, 0, -1); scene.siege.update(); } }, on = (id) => clock.currentTime - (held.get(id) ?? -99) < 0.05;
+  const send = (phase) => scene.events([{ type: 'mission', id: '13-bus-loop', phase }]);
+  go(1); assert.equal(held.size, 0, 'nothing before it comes'); course.state.starts[roller] = tick; go(30); assert.ok(on('siege.rolls') && on('siege.hides') && !on('siege.drums')); const calls = plays.filter((p) => p.id === 'siege.heave').map((p) => p.at); assert.ok(calls.length >= 3 && calls.every((t, i) => !i || (t - calls[i - 1] >= 5.9 && t - calls[i - 1] <= 9.1)), String(calls));
+  send('tower/comes'); go(1); assert.ok(on('siege.drums')); course.state.gone.push(roller); course.state.starts[keep] = tick; send('tower/bridge'); go(1); assert.ok(!on('siege.rolls') && !on('siege.drums') && on('siege.drums.fast'));
+  const at = clock.currentTime, by = (id) => plays.find((p) => p.id === id); course.state.thens[keep] = tick; send('bridge/tips'); for (const [id, s] of [['siege.gives', 0.7], ['siege.slips', 3.4], ['siege.tears', 6.2], ['siege.goes', 6.2], ['siege.lands', 9.8]]) assert.ok(Math.abs(by(id).at - at - s) < 0.01 && by(id).sounds, id);
+  const [x, , z] = course.pose(keep).p; assert.ok(Math.hypot(by('siege.lands').x - x, by('siege.lands').z - z) < 1, 'from the tower'); go(6); assert.ok(on('siege.drums.fast')); go(0.5); assert.ok(!on('siege.drums.fast') && !on('siege.hides'), 'silent at once');
+  // The falls of its own course are the falls that are heard.
+  const falls = mission.course.pieces[keep].then.cues.map((c) => c.t); for (const t of [0.7, 3.4, 6.2, 9.8]) assert.ok(falls.includes(t), `the timetable has no ${t} any more`);
 });
