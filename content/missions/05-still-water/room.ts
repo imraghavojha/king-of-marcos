@@ -3,6 +3,7 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import type { Big, MissionContext } from '../../../src/sim/mission.ts';
 import { settle, solid } from '../06-home-court/solid.ts';
 import { eachSoldier, host, mark } from '../06-home-court/host.ts';
+import { apart } from '../06-home-court/small.ts';
 import { FLOOR, HALF, HALL, LAKE, MID, STAND, hall, inHall } from './places.ts';
 import { boxes, dives, theatre } from './house.ts';
 import { ashore, boards } from './walk.ts';
@@ -149,6 +150,8 @@ export function building(c: C) {
   }
   // They stay on their knees. The water closes over them, and their lamps go on burning. Whoever got up has other worries now:
   // the floor goes from under him, and he is down on his knees with the rest and holds on.
+  // The slope pushes them together, and nobody lies in somebody else.
+  if (t > T.slides && t < T.under) apart(c, 'choir', 'lobbymen', 'ushers', 'precentor');
   if (t > T.slides - 0.6 && t < T.under) { const pose = poseOf(c), a = g.s.army, v = a.view; eachSoldier(c, (i, X, y, z) => { if (!a.boss[i] && !v.pose[i] && within(pose, [X, y, z])) { v.pose[i] = 6; a.wind[i] = 0; } }); }
   if (t > 1) eachSoldier(c, (i, X, y, z) => {
     const v = g.s.army.view, a = g.s.army;
