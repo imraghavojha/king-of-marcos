@@ -23,7 +23,7 @@ function paving() {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function build(game: any, o: Options) {
   const { ctx } = game, m = game.modules.find((x: { name: string }) => x.name === 'characters'), run = m.update.bind(m), cam = ctx.camera as THREE.PerspectiveCamera, chase = new ChaseCamera(), eye = cam.clone();
-  gait.on = o.gait === 2;
+  gait.on = o.gait >= 2;
   const at: Vec3 = [ctx.local.position[0], ctx.local.position[1] + 5, ctx.local.position[2]], stage = new THREE.Group(); stage.position.fromArray(at); ctx.scene.add(stage);
   const map = paving(); map.repeat.set((SIZE.to[0] - SIZE.from[0]) / 2, (SIZE.to[1] - SIZE.from[1]) / 2); const floor = new THREE.Mesh(new THREE.BoxGeometry(SIZE.to[0] - SIZE.from[0], 0.2, SIZE.to[1] - SIZE.from[1]), new THREE.MeshStandardNodeMaterial({ map, roughness: 0.92 }));
   floor.position.set((SIZE.from[0] + SIZE.to[0]) / 2, -0.1, -(SIZE.from[1] + SIZE.to[1]) / 2); floor.receiveShadow = true; stage.add(floor);
@@ -32,8 +32,11 @@ export async function build(game: any, o: Options) {
   for (const b of STAIRS) box(b, stone); box(KERB, stone); for (const b of WALLS) box(b, wall);
   const s = new THREE.Shape([new THREE.Vector2(R0, 0), new THREE.Vector2(R1, 1.5), new THREE.Vector2(R2, 1.5), new THREE.Vector2(R3, 0)]), slope = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 3.2, bevelEnabled: false }), stone); slope.rotation.y = Math.PI / 2; slope.position.set(24 - 1.6, 0, 0); slope.castShadow = slope.receiveShadow = true; stage.add(slope);
   const legs = o.legs?.length ? COURSE.filter((l) => o.legs!.some((n) => l.name.includes(n))) : COURSE, walker = new Walker(at, o.who, o.weapon, legs), { seen } = walker;
+  const animator = () => m.bodies ? [...m.bodies.values()][0]?.animator : [...(game.modules.map((x: { bodies?: Map<number, { animator: unknown }> }) => x.bodies).find(Boolean)?.values() ?? [])][0]?.animator;
+  if (o.gait === 3) { const a = animator(), trial = await (await import('./procedural.ts')).procedural(a.rig, walker, at, '/refs/study/three-procedural-locomotion/src/index.ts'); a.walk = trial.hook; }
   // The lens must see walls the way it does in the game.
-  const lens = { raycast: () => null, blocked: walker.world.blocked, groundHeight: walker.world.groundHeight } as unknown as World;
+  const lens = { distance: Infinity, blocked: walker.world.blocked, groundHeight: walker.world.groundHeight, terrainRay: () => Infinity,
+    ray(x: number, y: number, z: number, dx: number, dy: number, dz: number, limit: number) { this.distance = Infinity; for (let t = 0.1; t < limit; t += 0.1) if (walker.world.blocked!(x + dx * t, y + dy * t - 0.05, z + dz * t, 0.03, 0.1) || walker.world.groundHeight(x + dx * t, z + dz * t, y + 1.2) > y + dy * t) { this.distance = t; break; } } } as unknown as World;
   const rows: Row[] = []; let rolling = false, passed: object | null = null;
   m.events = () => {};
   m.update = (dt: number, c: unknown) => {

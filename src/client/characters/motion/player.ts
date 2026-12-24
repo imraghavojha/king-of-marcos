@@ -28,6 +28,11 @@ export class Body {
   constructor(animator: object) { this.a = animator as Inner; }
   /** He begins, joined late or was moved through space: the next frame has the feet under him. */
   forget() { this.feet.forget(); this.hand.reset(); this.lower = this.lowerV = this.climb = 0; this.set = false; }
+  /** Somebody else has drawn the legs until now, see walk.ts: go on from there. Both feet stand, or are about to. */
+  adopt(from: readonly { x: number; z: number; yaw: number; shoe: { y: number } }[], s: Shown) {
+    const p = s.position; from.forEach((d, n) => { const f = this.feet.foot[n]; f.x = f.tx = f.sx = d.x; f.z = f.tz = f.sz = d.z; f.yaw = f.tyaw = f.syaw = d.yaw; f.y = f.base = f.ty = d.shoe.y; f.down = true; f.since = 1; f.t = 1; f.load = 1; f.vx = f.vz = f.mx = f.mz = f.over = f.extra = 0; });
+    this.feet.stands(p[1]); this.wasYaw = this.a.yaw; this.x = p[0]; this.y = p[1]; this.z = p[2]; this.set = true; this.going.vx = this.going.vz = 0; this.going.walks = false;
+  }
   /** He does something else from this frame on. From hands and knees it is half a metre to the clip that gets up, see bench/rises.ts. */
   changed(was: string, mode: string) { if (on.rise && (was === 'downed' || was === 'floored') && mode === 'ground') this.a.span = 0.55; }
   /** Seconds for two steps. On stairs they are shorter. */
@@ -85,7 +90,7 @@ export class Body {
       v1[0] = v0[0] * ct + v0[2] * st + (n ? 0.055 : -0.055) * (1 + a.low * 2.2); v1[1] = v0[1]; v1[2] = -v0[0] * st + v0[2] * ct; carry(v1, ax * ct + az * st, ay, -ax * st + az * ct, ankle[0] - hx, ankle[1] - hy, ankle[2] - hz);
       rig.reach(pose, foot - 2, foot - 1, foot, 'leg', S, ankle[0], ankle[1], ankle[2], v1[0], v1[1], v1[2]); rig.place(pose, foot, q1, 0); rig.joint(pose, foot); rig.place(pose, toe, q2, 0); rig.joint(pose, toe);
     }
-    const to = short > 0 ? this.lower + short * 1.15 : 0, w = short > 0 ? 22 : 8, h = Math.min(dt, 1 / 30); this.lowerV += ((to - this.lower) * w * w - 2 * w * this.lowerV) * h; this.lower = Math.max(0, this.lower + this.lowerV * h);
+    const to = short > 0 ? this.lower + short * 1.15 : 0, w = short > 0 ? 22 : 8, h = Math.min(dt, 1 / 30); this.lowerV += ((to - this.lower) * w * w - 2 * w * this.lowerV) * h; this.lower = clamp(this.lower + this.lowerV * h, 0, 0.35);
   }
 
   /** After the arms: the left hand of someone who helps a friend up lies on the friend, the right one goes on working. Too far away, the clip keeps both. */

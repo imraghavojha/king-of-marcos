@@ -1,4 +1,5 @@
 import { openPiece } from './heave.ts';
+import { strike } from '../shared/movement.ts';
 import type { Game } from './index.ts';
 import type { BigStep, Play } from './mission.ts';
 import { Button as B, type PlayerState, type Vec3 } from '../shared/types.ts';
@@ -117,8 +118,7 @@ function chase(g: Game, play: PlayState, def: Extract<Play, { kind: 'chase' }>, 
     const d = flat(first, prey.position) || 1;
     hurt(g, prey, 26, first);
     // The blow throws him forwards, not down.
-    prey.velocity[0] += ((prey.position[0] - first[0]) / d) * 5;
-    prey.velocity[2] += ((prey.position[2] - first[2]) / d) * 5;
+    strike(prey, prey.velocity[0] + ((prey.position[0] - first[0]) / d) * 5, prey.velocity[2] + ((prey.position[2] - first[2]) / d) * 5);
     say(g, 'blow', first);
     counter(g.s, 'play/blow');
   }
@@ -269,8 +269,7 @@ function ring(g: Game, play: PlayState, def: Extract<Play, { kind: 'ring' }>, cr
     }
     if (d < r - 0.85 || d > r + 4 || play.t < (play.last[p.id] ?? 0)) continue;
     play.last[p.id] = play.t + 24;
-    p.velocity[0] = (-dx / d) * 5.2;
-    p.velocity[2] = (-dz / d) * 5.2;
+    strike(p, (-dx / d) * 5.2, (-dz / d) * 5.2);
     hurt(g, p, 4, [p.position[0] + dx / d, p.position[1] + 1, p.position[2] + dz / d]);
     say(g, 'shoved', p.position);
   }

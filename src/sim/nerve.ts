@@ -4,6 +4,7 @@ import { WEAPON_STATS } from '../shared/weapons.ts';
 import { leads } from './answers.ts';
 import { anim as A, unit as U, counter } from './state.ts';
 import { mannered } from './manner.ts';
+import { contact, reel } from './body.ts';
 
 // What a man does in the first second after something terrible happens near him.
 //
@@ -122,6 +123,7 @@ function pressureWave(g: Game, o: Vec3, radius: number) {
     a.vx[i] += dx * push;
     a.vz[i] += dz * push;
     a.stun[i] = Math.max(a.stun[i], 5 + Math.round(3 * near));
+    contact(g, i, { what: 'stagger', cause: 'blast', at: o, push: [a.vx[i], 1.5 * near, a.vz[i]], ticks: a.stun[i], metres: reel(Math.hypot(a.vx[i], a.vz[i]), a.stun[i]) });
   }
   counter(s, 'blast/wave');
 }
@@ -413,6 +415,7 @@ function crack(g: Game, i: number) {
         b.flags[i] &= ~1;
       }
       hold(g, i, HOLD.yield, 210 + (h >>> 11) % 120);
+      contact(g, i, { what: 'yield', push: [0, 0, 0], ticks: a.holdTicks[i] });
       return;
     }
     counter(s, 'courage/run');

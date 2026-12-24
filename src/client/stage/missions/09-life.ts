@@ -36,7 +36,7 @@ export function life(f: Frame) {
 function watcher(f: Frame, put: Put) {
   const [x, y] = CHAIR.at, at = (dx: number, dy: number, up = 0) => spot(12, x + dx, y + dy, CHAIR.up + up);
   put('chair', 'chair', at(0, 0), Math.PI);
-  put('blanket', 'shawl', at(0, 0.02, 0.86), Math.PI, 0.9);
+  put('blanket', 'looseCoat', at(0, 0.02, 0.9), 0, 0.9);
   put('watchFlask', 'flask', at(-0.45, 0.15), 0.4);
   put('watchCup', 'tinMug', at(-0.42, 0.34), 1.1);
   // One stroke for every stone, four and one across. The last five are not finished.

@@ -1,0 +1,90 @@
+// The legs under a recorded take. The take says where a foot would be and when it carries; here it is put on the real ground, and while it
+// carries it does not move at all. What that costs is made good while the foot is in the air, with the speed it had, so nothing snaps.
+import type { World } from '../../../sim/world.ts';
+import { B } from '../players/data.ts';
+import { clamp, ease, mix, rotate, smooth, wrap } from '../players/maths.ts';
+import type { Pose, Rig } from '../players/skeleton.ts';
+import { carry, shoe, SOLE, TIP, type Foot } from './feet.ts';
+
+interface Step {
+  /** Drawn place of the ball in the world and its speed, and which way the shoe points. */
+  x: number; z: number; yaw: number; vx: number; vz: number;
+  /** Stands since, or is in the air since. */
+  down: boolean; since: number;
+  /** What is left between the drawn place and the one of the take, and how fast that changes. */
+  ox: number; oz: number; oyaw: number; dx: number; dz: number;
+  /** Taken up before the take did: a step of its own, 0 to 1, or 1 when there is none. */
+  /** Seconds since the take wants it down. */ asked: number; own: number; sx: number; sz: number; took: number;
+  /** Where the take had it a picture ago, and how fast it goes there. */
+  tx: number; tz: number; wx: number; wz: number;
+  /** Floor under it, eased. */
+  floor: number; high: number;
+  shoe: Foot;
+}
+const step = (): Step => ({ x: 0, z: 0, yaw: 0, vx: 0, vz: 0, down: false, since: 1, ox: 0, oz: 0, oyaw: 0, dx: 0, dz: 0, asked: 0, own: 1, sx: 0, sz: 0, took: 0.2, tx: 0, tz: 0, wx: 0, wz: 0, floor: 0, high: 0, shoe: { load: 1, tilt: 0, y: 0, base: 0, clear: 0 } as Foot });
+const q1 = new Float32Array(4), q2 = new Float32Array(4), v0 = new Float32Array(3), v1 = new Float32Array(3), was = new Float32Array(6);
+
+export class Strides {
+  readonly foot = [step(), step()]; private set = false; private level = 0; private levelV = 0; private lower = 0; private lowerV = 0; private ankles = [new Float32Array(4), new Float32Array(4)];
+  forget() { this.set = false; }
+
+  /** `at`: where the body is, `vx vz` how fast it goes, `carries` what the take says, `shown` where the shoes were drawn when it takes over: x, z, yaw of both. */
+  draw(dt: number, rig: Rig, pose: Pose, at: readonly number[], yaw: number, vx: number, vz: number, stretch: number, carries: (n: number) => boolean, shown: Float32Array, world: World | null, gives: number, wide: number) {
+    const cy = Math.cos(yaw), sy = Math.sin(yaw), y = at[1], first = !this.set, inv = 1 / Math.max(dt, 1e-3), speed = Math.hypot(vx, vz), ground = (x: number, z: number, most: number) => { const h = world ? world.groundHeight(x, z, most) : y; return h < y - 0.9 ? NaN : h; };
+    if (first) { this.set = true; this.level = y; this.levelV = this.lower = this.lowerV = 0; }
+    rig.solve(pose, B.thighL, B.toeR + 1); for (let n = 0; n < 2; n++) { const o = (n ? B.footR : B.footL) * 3; for (let c = 0; c < 3; c++) was[n * 3 + c] = pose.p[o + c] - pose.p[o - 6 + c]; }
+    // The way he goes, in the body frame: only along it are the steps made longer.
+    const ux = speed > 0.3 ? (vx * cy - vz * sy) / speed : 0, uz = speed > 0.3 ? (vx * sy + vz * cy) / speed : -1; let held = 0, under = 0;
+    for (let n = 0; n < 2; n++) {
+      const f = this.foot[n], o = (n ? B.toeR : B.toeL) * 3, other = this.foot[1 - n]; let px = pose.p[o], pz = pose.p[o + 2]; const along = (px * ux + pz * uz) * (stretch - 1); px += ux * along + (n ? wide : -wide); pz += uz * along;
+      const tx = at[0] + px * cy + pz * sy, tz = at[2] - px * sy + pz * cy; rotate(v0, 0, pose.q, (n ? B.footR : B.footL) * 4, 1, 0, 0); const tyaw = yaw + Math.atan2(-v0[2], v0[0]), high = Math.max(0, pose.p[o + 1] - gives - 0.0084);
+      if (first) { f.x = shown[n * 3]; f.z = shown[n * 3 + 1]; f.yaw = shown[n * 3 + 2]; f.ox = f.x - tx; f.oz = f.z - tz; f.oyaw = wrap(f.yaw - tyaw); f.dx = f.dz = f.vx = f.vz = 0; f.down = true; f.since = 0.2; f.own = 1; const h = ground(f.x, f.z, y + 0.4); f.floor = Number.isNaN(h) ? y : h; f.shoe.tilt = 0; }
+      if (first) { f.wx = vx; f.wz = vz; } else { f.wx = (tx - f.tx) * inv; f.wz = (tz - f.tz) * inv; } f.tx = tx; f.tz = tz;
+      f.since += dt; const wants = carries(n); f.asked = wants ? f.asked + dt : 0; const far = Math.hypot(tx - f.x, tz - f.z), hx = f.x - at[0], hz = f.z - at[2], reach = Math.hypot(hx, hz), behind = speed > 0.3 ? -(hx * vx + hz * vz) / speed : 0;
+      if (f.down) {
+        // It leaves with the take, or sooner when the body has gone too far for it.
+        const lost = far > 0.3 + 0.03 * speed || behind > 0.62 || reach > 0.75; if ((!wants && f.since > 0.05) || (lost && f.since > 0.06 && (!other.down || other.since > 0.05))) {
+          f.down = false; f.since = 0; f.ox = f.x - tx; f.oz = f.z - tz; f.oyaw = wrap(f.yaw - tyaw); f.dx = -f.wx; f.dz = -f.wz;
+          if (wants) { f.own = 0; f.sx = f.x; f.sz = f.z; f.took = clamp(0.16 + far * 0.12, 0.17, 0.3); } else f.own = 1;
+        }
+      }
+      if (!f.down) {
+        let lift = 0;
+        if (f.own < 1) { f.own = Math.min(1, f.own + dt / f.took); const t = f.own * f.own * f.own * (10 - 15 * f.own + 6 * f.own * f.own); f.ox = (f.sx - tx) * (1 - t); f.oz = (f.sz - tz) * (1 - t); f.dx = f.dz = 0; lift = Math.sin(Math.PI * f.own) * (0.045 + Math.min(0.06, Math.hypot(f.sx - tx, f.sz - tz) * 0.09)); f.oyaw = ease(f.oyaw, 0, 12, dt); }
+        else {
+          const w = 13, e = Math.exp(-w * dt), jx = f.dx + f.ox * w, jz = f.dz + f.oz * w; f.dx = e * (f.dx - jx * w * dt); f.ox = e * (f.ox + jx * dt); f.dz = e * (f.dz - jz * w * dt); f.oz = e * (f.oz + jz * dt); f.oyaw = ease(f.oyaw, 0, 12, dt);
+          // A shoe that has further to go than the take thinks is lifted a little, or it would skim.
+          lift = Math.min(0.07, Math.hypot(f.ox, f.oz) * 0.22) * smooth(0, 0.08, f.since);
+        }
+        const x = tx + f.ox, z = tz + f.oz; f.vx = (x - f.x) * inv; f.vz = (z - f.z) * inv; f.x = x; f.z = z; f.yaw = tyaw + f.oyaw; f.high = ease(f.high, Math.max(lift, smooth(0.9, 2.6, Math.hypot(f.vx, f.vz)) * 0.04 - high), 30, dt);
+        // Down when the take says so. The place is the one it has reached, only not half over an edge.
+        // After a change of take it may still be on its way: then it lands first, softly.
+        const calm = Math.hypot(f.vx, f.vz) < 1.1 && high < 0.045; if (wants && f.own >= 1 && f.since > 0.07 && Math.hypot(f.ox, f.oz) < 0.4 && (calm || f.asked > 0.12)) { f.down = true; f.since = 0; this.settle(f, y, ground); }
+      } else { const e = Math.exp(-55 * dt); f.x += f.vx * dt * e; f.z += f.vz * dt * e; f.vx *= e; f.vz *= e; f.high = ease(f.high, 0, 30, dt); }
+      // The floor: the shoe in the air already clears the step it is coming to.
+      const most = y + 0.45, dx = -Math.sin(f.yaw), dz = -Math.cos(f.yaw); let h = ground(f.x, f.z, most); if (Number.isNaN(h)) h = f.floor; let tilt = 0;
+      if (f.down) { const a = ground(f.x + dx * 0.07, f.z + dz * 0.07, h + 0.25), b = ground(f.x - dx * 0.15, f.z - dz * 0.15, h + 0.25), k = (a - b) / 0.22; if (Math.abs(k) < 0.55 && Math.abs(h - (a * 0.15 + b * 0.07) / 0.22) < 0.03) tilt = Math.atan(k); }
+      else { const lead = clamp(speed * 0.09, 0.1, 0.32), a = ground(f.x + dx * TIP, f.z + dz * TIP, most), b = ground(f.x + ux * 0 + (speed > 0.3 ? vx / speed : 0) * lead, f.z + (speed > 0.3 ? vz / speed : 0) * lead, most), c = ground(f.x - dx * SOLE, f.z - dz * SOLE, most); const top = Math.max(h, a || h, c || h, Math.min(b || h, h + 0.25)); if (top - h > 0.03) h = top + 0.02; tilt = 0; }
+      f.floor = f.down && Math.abs(h - f.floor) < 0.02 ? h : ease(f.floor, h, h > f.floor ? 32 : f.down ? 30 : 13, dt); const s = f.shoe; s.tilt = ease(s.tilt, tilt, 18, dt); s.load = ease(s.load, f.down ? 1 : 0, f.down ? 24 : 26, dt); s.base = f.floor; s.y = f.floor + (f.down ? high * (1 - s.load) : high) + f.high; s.clear = f.down ? 0 : 0.012;
+      const share = f.down ? 1 : 0.25; held += share; under += share * f.floor;
+    }
+    // The simulation climbs in jumps, the hips do not: they ride on the floor of the feet, and the lower one counts more.
+    const a = this.foot[0], b = this.foot[1], mean = under / held, want = clamp(mix(mean, Math.min(a.floor, b.floor), 0.35), y - 0.4, y + 0.4), w = 11, h = Math.min(dt, 1 / 30); this.levelV += ((want - this.level) * w * w - 2 * w * this.levelV) * h; this.level += this.levelV * h; if (Math.abs(this.level - y) > 0.55) { this.level = y + Math.sign(this.level - y) * 0.55; }
+    pose.root[1] += this.level - y - Math.max(0, stretch - 1) * 0.05 - this.lower; rig.solve(pose, 0, 1); rig.joint(pose, B.thighL); rig.joint(pose, B.thighR);
+    let short = 0;
+    for (let n = 0; n < 2; n++) {
+      const S = n ? 'R' : 'L', f = this.foot[n], foot = n ? B.footR : B.footL, toe = foot + 1, hip = (foot - 2) * 3, ankle = this.ankles[n], leg = (rig.length[`thigh${S}`] + rig.length[`calf${S}`]) * 0.985; q1.set(pose.q.subarray(foot * 4, foot * 4 + 4)); q2.set(pose.q.subarray(toe * 4, toe * 4 + 4));
+      const dx = f.x - at[0], dz = f.z - at[2]; short = Math.max(short, shoe(f.shoe, 0, q1, q2, wrap(f.yaw - yaw), dx * cy - dz * sy, f.shoe.y - y, dx * sy + dz * cy, pose.p[hip], pose.p[hip + 1], pose.p[hip + 2], leg, ankle) * f.shoe.load);
+      const turn = ankle[3]; rotate(v0, 0, pose.q, (foot - 1) * 4, 0, 0, -1); rotate(v1, 0, pose.q, (foot - 2) * 4, 0, 0, -1); for (let k = 0; k < 3; k++) v0[k] += v1[k]; const ct = Math.cos(turn), st = Math.sin(turn), ax = was[n * 3], ay = was[n * 3 + 1], az = was[n * 3 + 2];
+      v1[0] = v0[0] * ct + v0[2] * st + (n ? 0.03 : -0.03); v1[1] = v0[1]; v1[2] = -v0[0] * st + v0[2] * ct; carry(v1, ax * ct + az * st, ay, -ax * st + az * ct, ankle[0] - pose.p[hip], ankle[1] - pose.p[hip + 1], ankle[2] - pose.p[hip + 2]);
+      rig.reach(pose, foot - 2, foot - 1, foot, 'leg', S, ankle[0], ankle[1], ankle[2], v1[0], v1[1], v1[2]); rig.place(pose, foot, q1, 0); rig.joint(pose, foot); rig.place(pose, toe, q2, 0); rig.joint(pose, toe);
+    }
+    { const to = short > 0 ? this.lower + short * 1.1 : 0, k = short > 0 ? 20 : 7; this.lowerV += ((to - this.lower) * k * k - 2 * k * this.lowerV) * h; this.lower = clamp(this.lower + this.lowerV * h, 0, 0.3); }
+  }
+  /** The whole shoe goes on the tread. */
+  private settle(f: Step, y: number, ground: (x: number, z: number, most: number) => number) {
+    const dx = -Math.sin(f.yaw), dz = -Math.cos(f.yaw), most = y + 0.45, h = ground(f.x, f.z, most); if (Number.isNaN(h)) return;
+    if (ground(f.x + dx * TIP, f.z + dz * TIP, most) - h > 0.07) { f.x -= dx * TIP; f.z -= dz * TIP; }
+    else if (h - ground(f.x + dx * 0.03, f.z + dz * 0.03, most) > 0.07) { f.x -= dx * 0.045; f.z -= dz * 0.045; }
+  }
+}

@@ -27,6 +27,6 @@ try {
   }, { view: args.view ?? 'play', who: args.who ?? 'raghav', weapon: args.weapon ?? 'carbine', gait: Number(args.gait ?? 1), legs: args.legs?.split(','), width, height, seconds: Number(args.seconds ?? 200) });
   const rows = await page.evaluate(() => window.__scene.rows); await pieces;
   writeFileSync(`${out}/${name}.json`, JSON.stringify(rows.map((r) => ({ ...r, t: +r.t.toFixed(4), v: +r.v.toFixed(3), yaw: +r.yaw.toFixed(3), p: r.p.map((x) => +x.toFixed(3)) }))));
-  await promisify(execFile)('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '60', '-i', raw, '-c', 'copy', '-movflags', '+faststart', `${out}/${name}.mp4`]);
+  await promisify(execFile)('ffmpeg', ['-y', '-loglevel', 'error', '-r', '60', '-i', raw, '-vf', 'setpts=N/60/TB', '-r', '60', '-c:v', 'h264_videotoolbox', '-b:v', '12M', '-movflags', '+faststart', `${out}/${name}.mp4`]);
   console.log(name, frames, 'pictures', ((Date.now() - began) / 1000).toFixed(0), 's; errors:', JSON.stringify(session.errors().slice(0, 5)));
 } finally { clearTimeout(alarm); await session.close(); rmSync(raw, { force: true }); }

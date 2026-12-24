@@ -4,6 +4,7 @@ import {
   BitReader, BitWriter, Col, decodeInput, encodeInput, quantizeInput, readEvent, ROW, SnapshotDecoder, SnapshotEncoder, WorldFrame, writeEvent, type InputPacket, type StatePacket,
 } from '../../src/shared/codec.ts';
 import type { PlayerState, SimEvent, Snapshot, SoldierView } from '../../src/shared/types.ts';
+import { newMotion } from '../../src/shared/movement.ts';
 import { createHostedSim } from './battle.ts';
 
 const near = (a: number, b: number, e: number, what = '') => assert.ok(Math.abs(a - b) <= e, `${what} ${a} is not within ${e} of ${b}`);
@@ -200,4 +201,35 @@ test('people and parked cars cost only what changed, and trembling costs nothing
   assert.equal(s.round(world({ tick: 40, people: [...crowd, { ...person(8, 1), hideAt: [1, 2, 3] }] })).world.people!.length, 9);
   assert.deepEqual(s.round(world({ tick: 41, people: [...crowd, person(8, 1)] })).world.people![8].hideAt, undefined);
   assert.equal(s.round(world({ tick: 42, people: crowd.slice(1) })).world.people![0].id, 'runner1');
+});
+
+test('everything a body needs to remember for its next step arrives to the last digit', () => {
+  const motion = { ...newMotion(), buttons: 2048 | 8, action: 'climb' as const, x: 100.000244140625, y: -3.5, z: 7.25, pressing: 3, leavingLadder: true, wish: 5805, thrown: 11, tired: 200 };
+  const p = { id: 1, character: 'raghav', position: [3518.914306640625, -25.359130859375, -293.72216796875], velocity: [0.122802734375, -0.60009765625, 0], yaw: 0, pitch: 0, stance: 'stand', health: 100, weapon: 'pistol', ammo: 1, reserve: 1, reloading: false, aiming: false, vehicle: null, ackSeq: 4, motion } as unknown as PlayerState;
+  const none = { count: 0, id: new Uint16Array(1), unit: new Uint8Array(1), anim: new Uint8Array(1), phase: new Float32Array(1), x: new Float32Array(1), y: new Float32Array(1), z: new Float32Array(1), yaw: new Float32Array(1), look: new Uint16Array(1), flags: new Uint8Array(1) } as SoldierView;
+  const frame = new WorldFrame(), encoder = new SnapshotEncoder(1), decoder = new SnapshotDecoder(1);
+  frame.update({ tick: 1, players: [p], vehicles: [], soldiers: none, objective: null } as Snapshot);
+  const got = decoder.decode(encoder.encode(frame, { tolerance: new Float32Array(1), budget: 5000, events: [], ref: [3519, -25, -294], stamp: 0, echo: null }))!.players[0];
+  assert.deepEqual([got.position, got.velocity, got.motion], [p.position, p.velocity, motion]);
+  assert.equal(decodeInput(encodeInput({ epoch: 1, ack: null, stamp: 0, echo: null, frames: [{ seq: 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 2048 | 1, weaponSlot: 0, view: 0 }] })).frames[0].buttons, 2049);
+});
+
+test('a car arrives as exactly as its driver needs it, and what it remembers costs little', () => {
+  const none = { count: 0, id: new Uint16Array(1), unit: new Uint8Array(1), anim: new Uint8Array(1), phase: new Float32Array(1), x: new Float32Array(1), y: new Float32Array(1), z: new Float32Array(1), yaw: new Float32Array(1), look: new Uint16Array(1), flags: new Uint8Array(1) } as SoldierView;
+  const frame = new WorldFrame(), encoder = new SnapshotEncoder(1), decoder = new SnapshotDecoder(1), chassis = Array.from({ length: 29 }, (_, i) => (i === 3 ? 60_000_000 : i * 7 - 60));
+  let bytes = 0, seed = 5;
+  const step = (n: number) => { seed = (seed * 16807) % 2147483647; return Math.round((seed / 2147483647 - 0.5) * n); };
+  for (let tick = 1; tick <= 120; tick++) {
+    // About as much as changes in a car at speed on a bad road.
+    [0, 0, 0, 200, 60, 20, 40, 20, 40, 40, 60, 40, 40, 40, 40, 20, 20, 20, 20, 6, 6].forEach((most, i) => (chassis[i] += step(most)));
+    const car = { id: 1, kind: 'pickup', position: [2566 + tick * 0.6 + 1 / 1024, -25.5 - 3 / 1024, -412.25], rotation: [0, 0, 0, 1], velocity: [18, 0, 0], steer: 0.25, wheelSpin: tick, health: 540, occupants: [0], driveSpeed: 18 + step(512) / 512, slip: step(512) / 512, chassis: [...chassis] };
+    car.position = car.position.map((v) => Math.round(v * 1024) / 1024);
+    frame.update({ tick, players: [], vehicles: [car], soldiers: none, objective: null } as unknown as Snapshot);
+    const data = encoder.encode(frame, { tolerance: new Float32Array(1), budget: 5000, events: [], ref: [2600, -25, -412], stamp: tick, echo: null }), got = decoder.decode(data)!;
+    encoder.acknowledge(decoder.ack!);
+    const it = got.vehicles[0] as unknown as typeof car;
+    assert.deepEqual([it.position, it.driveSpeed, it.slip, it.chassis], [car.position, car.driveSpeed, car.slip, car.chassis]);
+    if (tick > 1) bytes += data.length;
+  }
+  assert.ok(bytes / 119 < 75, `${(bytes / 119).toFixed(0)} bytes a tick`);
 });

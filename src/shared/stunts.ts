@@ -54,6 +54,8 @@ interface Wish {
 }
 const soft = (k: number) => { const c = Math.max(0, Math.min(1, k)); return c * c * (3 - 2 * c); };
 
+/** Metres he has gone back `t` ticks after his friend began to come up. He waits until there is a knee over the lip. */
+export const stepBack = (room: number, t: number) => (room / 10) * soft((t / LIFT - 0.3) / 0.6);
 function place(course: Course, on: number, u: number, off: number, depth: number): Vec3 {
   const e = course.edge(on), a = e.a;
   return [a[0] + e.tx * u + e.ox * off, a[1] + e.ty * u - depth, a[2] + e.tz * u + e.oz * off];
@@ -252,8 +254,14 @@ export function stepStunt(p: PlayerState, input: InputFrame, pressed: number, wi
   }
   if (kind === 'grip') {
     p.stance = 'crouch';
-    if ((!(input.buttons & B.use) && s.t > 6) || !course.open(course.def.edges![s.on])) { delete p.stunt; return false; }
-    to(p, place(course, s.on, s.u, -0.35, 0), 0.4);
+    // `n`: his friend is on the way up, and there is so much room behind him, in tenths of a metre. He steps back into it and does not let go.
+    if ((!(input.buttons & B.use) && s.t > 6 && !(s.n && s.t < LIFT)) || !course.open(course.def.edges![s.on])) { delete p.stunt; return false; }
+    const back = stepBack(s.n, s.t), at = place(course, s.on, s.u, -0.35 - back, 0);
+    if (back) {
+      const y = course.top(at[0], at[2], at[1] + 0.45);
+      if (y > at[1] - 0.45) at[1] = y;
+    }
+    to(p, at, 0.4);
     return true;
   }
   // The rest is about edges.
