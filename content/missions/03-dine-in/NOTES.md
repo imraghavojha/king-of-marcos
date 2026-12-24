@@ -243,4 +243,4 @@ Bots nod when they are told to. Whether a person understands within one question
 
 ## Speed
 
-Nothing here counts on how fast a player runs. What asks whether somebody is quick lies between the two gaits in both sets of numbers: a tray slides above 2.4 m/s for as long as it lasts (jogging is fine at 3.5, sprinting is not), men in the foam hear more than 3.1, riders hear more than 5.2 under the roof. The time limits are for people who walk at 1.6.
+Nothing here counts on how fast a player runs. What asks whether somebody is quick lies between the two gaits in both sets of numbers: a tray slides for as long as somebody sprints (W alone is a walk in the kitchen, 1.6, and safe): seen after 3.5 m, spilt after 6, on ways of 9 to 12 m, counted with `unfit` from `src/shared/stride.ts`. Men in the foam hear more than 3.1, riders hear more than 5.2 under the roof. The time limits are for people who walk at 1.6.

@@ -58,7 +58,8 @@ function whose(c: C, at: Vec3, fits: (i: number) => boolean) {
 /** Whoever has had the key down for a while already. */
 const reaches = (c: C, at: Vec3, fits: (i: number) => boolean) => c.players.findIndex((p, i) => p.health > 0 && fits(i) && (c.counters['holds/' + i] ?? 0) > 12 && flat(p.position, at) < 2.4);
 
-/** Running, jumping and whipping round. It slides first, and everybody can see that. */
+/** Running, jumping and whipping round. It slides first, and everybody can see that. W alone is a walk here and safe. A sprint
+ * slides after 3.5 m and spills after 6, and the ways from the counter are longer. The numbers are for the old gait, `unfit` turns his pace into it. */
 const SLIDES = 0.45, MANY = 3;
 function balance(c: C, i: number, p: PlayerState, id: Bowl) {
   const { counters: n } = c, k = `tilt/${i}`, yaw = n[k + '/yaw'] ?? p.yaw, turn = Math.abs(Math.atan2(Math.sin(p.yaw - yaw), Math.cos(p.yaw - yaw))) * 30, pace = unfit(Math.hypot(p.velocity[0], p.velocity[2])), was = n[k] ?? 0;
