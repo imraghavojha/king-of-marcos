@@ -834,13 +834,18 @@ test('when the gate has fallen, whoever kept it runs, and those at the ramp stay
   const g = start(1, 'out'), c = g.runtime, a = g.s.army;
   const near = (x: number, z: number) => c.act({ spawn: { unit: 'levy', at: [x, -31.8, z], group: 'gate/street', yaw: 0 } });
   c.act({ director: false });
-  hold(g, 0.2); near(2572, -405); near(2676, -412);
+  hold(g, 0.2);
+  const all = () => men(g, 'gate/street'), before = new Set(all().map((i) => a.view.id[i])), added = () => all().filter((i) => !before.has(a.view.id[i]));
+  near(2572, -405); near(2676, -412);
   // Somebody who stands between the two, so that neither is far from him.
   stand(g, [2624, -32, -402]);
+  hold(g, 1 / 30);
+  const who = added().sort((p, q) => a.view.x[p] - a.view.x[q]).map((i) => a.view.id[i]);
+  assert.equal(who.length, 2);
   hold(g, 10);
-  const left = men(g, 'gate/street').filter((i) => a.view.pose[i] !== FLEES).map((i) => a.view.x[i]);
-  assert.ok(left.some((x) => x > 2600), 'he at the ramp is still there');
-  assert.ok(!left.some((x) => x < 2600), 'he at the gate is not');
+  const fights = (id: number) => all().some((i) => a.view.id[i] === id && a.view.pose[i] !== FLEES);
+  assert.ok(!fights(who[0]), 'he at the gate has run');
+  assert.ok(fights(who[1]), 'he at the ramp is still there');
   c.act({ director: true });
   hold(g, 0.5);
   assert.equal(g.s.director.enabled, true);
