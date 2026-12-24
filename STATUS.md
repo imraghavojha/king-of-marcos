@@ -1,5 +1,5 @@
-state: working
-step: length and shape: built, measured, tested. The full lab is running once more
+state: ready
+step: length and shape: built, measured, tested, everything pushed. Waits for pictures and films
 ## Take over
 - `content/missions/10-epiphany/` (new: `market.ts`, `list.ts`, `stalls.ts`)
 - `content/missions/SIGNALS.md`, section 10 only
@@ -54,19 +54,49 @@ The kinds are my reading of the acts. The machine only knows fights.
 - The roof waited for a look at the star, up to twelve seconds, and started again with every step off its edge. Of 16 crews of one to three who tried only to reach the goal, 4 were through within four minutes. Now it begins two seconds after all of them are up there, and the arrow points straight up: 26 of 26.
 - Times he went down out in the street counted in the hall, so the last fight could be over in nine seconds.
 - The arrow pointed to and fro on the second step of her stairs and on the roof next door. That had cost up to half a minute each time.
-- Whoever blew away her stairs could never be "with her" and was stuck for ever. Twelve seconds right below her count now.
-- Whoever fell off the north end of the map stayed there, and a friend who walked out of town held up the whole crew for ten minutes. After 20 s they are set back, unless they drive. The same goes for a back yard at (-148, 599) that one can jump into and not climb out of.
+- Whoever blew away her stairs could never be "with her" and was stuck for ever. Twelve seconds right below her count now. And in the act of the star the arrow went on pointing up steps that were gone, or at a hole where the floor had been. It goes to the ladder then.
+- Whoever fell off the north end of the map stayed there, and a friend who walked out of town held up the whole crew for ten minutes. After 20 s they are set back, unless they drive. There are also walled back yards one can jump into and not climb out of, at (-148, 599) and (-236, 590). Whoever goes round in one for 45 s is set back too.
+- Whoever walked to the open end of the planks under the dome was thrown back into the middle twice a second. Now they stand on the last board.
 - The music in the saloon forgot every second stop.
 ## Tested
-The full lab is running; its table goes here.
+`npm run lab -- 10 --seeds 3 --minutes 14 --budget 1500`, on the last commit of the code. The budget is larger than the usual 300, because the mission is more than twice as long now and 300 s do not get through all 41 games.
+
+```
+10-epiphany
+player                    finished  by accident  quiet s   KB/s  step ms   broken rules
+moment, plays along       1 of 1                       0      0      0.0
+moment, looks away        1 of 1                       0      0      0.0
+control                   1 of 1                       0     36      2.7
+moment, stops             1 of 1                       0      0      0.0
+moment, runs back         1 of 1                       0      0      0.0
+moment, goes down         1 of 1                       0      0      0.0
+moment, shoots elsewhere  1 of 1                       0      0      0.0
+moment, stays behind      1 of 1                       0      0      0.0
+wanderer                  3 of 3                       0     30      1.8
+jumper                    3 of 3                       0     26      1.8   1
+runner                    3 of 3                       0     34      1.9
+sitter                    3 of 3                       0     29      1.6
+vandal                    3 of 3                       0     34      1.8
+driver                    3 of 3                       0     34      2.0
+backtracker               3 of 3                       0     29      1.7
+speedrunner               3 of 3                       0     23      2.1
+pair                      3 of 3                       0     34      2.7
+pacifist                  3 of 3                       0     25      1.7
+trespasser                3 of 3                       0     30      1.7
+  1  goal out of reach   market                      1 games   no way on foot to "market", 100 m away   (-236, -24, 591) 2:00 jumper 1
+41 games, 719 minutes of play in 472 s (1473 s of computing). Lists: content/missions/<mission>/LAB.md
+```
+**41 of 41 finish, nobody by accident, nothing quiet.** The aimless ones (wanderer, jumper and so on) do as they like for 14 minutes, and then a bot that wants to finish takes over in the same game. So "finished" means for them: whatever they did, the mission can still be finished from there.
+
+**The one finding left:** jumper 1 jumped into a walled back yard at (-236, 590), 106 m from the Square. The lab says it at the moment it happens. He is set back after 45 s and finishes. The yard belongs to the city, not to me.
 
 **The big moment, all seven habits, three seeds each: 21 of 21 saw it**, on the final state. Run one habit at a time through the lab's own `run` of `tools/lab/play.ts`. The seven with seed 1 are also part of the lab above.
 
 **Tests**
-- `tests/missions/epiphany.test.ts`: 66 of 66.
+- `tests/missions/epiphany.test.ts`: 68 of 68.
 - `tsc`: clean but for errors in `c-pilot` and `c-places`, not mine.
 - `b-game` "10 both ladders" still fails because of the rope of coats, see "Needs from others", first point.
-- `build` is merged up to 0d072bad. Your three commits after that (51b2c9eb, with "Bosses teach every attack") are not in, so the captain has not been tried against them.
+- `build` is merged up to 0d072bad. The seven commits after that (up to f295c93c) are not in. Two of them can matter here: "Bosses teach every attack" for the captain, and the new inputs with a changed city. **After your merge please run `npm run lab -- 10` once.**
 - **Not run again since that merge:** the other missions' tests. Nothing outside my folders is changed. The failures I listed then in `all`, `stage`, `c-signals` and `c-game` were there on an untouched `build`.
 
 **Not tested:** nobody has seen or heard any of it. No crew larger than two has played it whole, by bot or otherwise. How large the hood looks, whether one understands the kneeling, and whether a candle on a dark staircase is enough to aim at are reasoned, not seen.
