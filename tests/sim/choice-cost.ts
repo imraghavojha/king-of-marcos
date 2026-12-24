@@ -1,12 +1,9 @@
 // What the learning director adds to a tick with 300 awake men, measured by itself: habits, answers, goals and all.
 //   node --experimental-strip-types --no-warnings tests/sim/choice-cost.ts [players=4]
 // tick-cost.ts measures the whole tick on the real level, but there another fight is another cost.
-import { pathToFileURL } from 'node:url';
-import { join } from 'node:path';
-import { home, town } from './choice-world.ts';
+import { mindTick, town } from './choice-world.ts';
 
-const { mindTick }: typeof import('../../src/sim/choice.ts') = await import(pathToFileURL(join(home, 'src/sim/choice.ts')).href),
-  players = Number(process.argv[2] ?? 4),
+const players = Number(process.argv[2] ?? 4),
   TICKS = 900,
   RUNS = 5;
 function play(habit: number) {
@@ -27,7 +24,7 @@ function play(habit: number) {
     mindTick(g);
     ms.push(performance.now() - began);
     if (g.s.time !== time) throw new Error('it must not move the clock');
-    if (t % 90 === 0) bytes = Math.max(bytes, JSON.stringify([(g.s as never as Record<string, unknown>).choice, (g.s as never as Record<string, unknown>).habits, (g.s as never as Record<string, unknown>).answers]).length);
+    if (t % 90 === 0) bytes = Math.max(bytes, JSON.stringify([(g.s as never as Record<string, unknown>).doings, (g.s as never as Record<string, unknown>).habits, (g.s as never as Record<string, unknown>).answers]).length);
   }
   return { ms, bytes };
 }

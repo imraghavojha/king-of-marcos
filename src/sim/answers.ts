@@ -34,7 +34,7 @@ export const ANSWERS: readonly Answer[] = [
     line: 'They’re keeping apart now. So pick them off.',
   },
   {
-    id: 'far', day: 2,
+    id: 'far', day: 2, tactic: 'press',
     shows: 'A wall of planks on wheels comes first, the others walk behind it.',
     opens: 'It is slow, looks one way, and puts them all in one spot: go round it, or throw something over it.',
     line: 'They’re all behind that thing. Go around!',
@@ -186,9 +186,9 @@ export function lead(g: Game, from: Option[], ask: (from: Option[]) => Sentence 
     { goals } = pressureOf(g);
   if (on) {
     const { goal = 'kill', tactic } = answer(on.id),
-      before = g.s.acts.said.at(-1),
-      // What they just did they do not do again, answer or not.
-      own = (goals && !goals.includes(goal)) || before?.goal === goal ? [] : from.filter((o) => !o.plan && o.band !== before?.band).map((o) => ({ ...o, goals: [goal] })),
+      before = g.s.acts.said.slice(-2),
+      // Never the same three times running, answer or not, and never the same men.
+      own = (goals && !goals.includes(goal)) || (before.length > 1 && before.every((x) => x.goal === goal)) ? [] : from.filter((o) => !o.plan && !before.some((x) => x.band === o.band)).map((o) => ({ ...o, goals: [goal] })),
       x = own.length ? ask(own) : null;
     if (x) {
       m.row++;
@@ -416,7 +416,8 @@ export function answersTick(g: Game) {
       continue;
     }
     if (b.id === 'blast' || b.id === 'still' || b.id === 'officer') continue;
-    const sign = left.find((i) => (b.id === 'far' ? v.engine[i] === 5 : b.id === 'roof' ? v.unit[i] === U.crossbowman : b.id === 'run' ? v.unit[i] === U.dog : true));
-    if (sign !== undefined && visible(g, sign, 60)) speak(g, b.id, [v.x[sign], v.y[sign], v.z[sign]]);
+    if (m.said.includes(b.id)) continue;
+    const sign = left.find((i) => visible(g, i, 60) && (b.id === 'far' ? v.engine[i] === 5 : b.id === 'roof' ? v.unit[i] === U.crossbowman : b.id === 'run' ? v.unit[i] === U.dog : true));
+    if (sign !== undefined) speak(g, b.id, [v.x[sign], v.y[sign], v.z[sign]]);
   }
 }

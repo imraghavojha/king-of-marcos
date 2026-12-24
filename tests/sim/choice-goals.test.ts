@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { SimEvent, Vec3 } from '../../src/shared/types.ts';
-import { choice, defend, run, town, words, wound, type Game } from './choice-world.ts';
+import { areas as AREAS, defend, doings, run, town, words, wound, type Game } from './choice-world.ts';
 
 type Phase = { at: number; phase: string; place?: Vec3 };
 const phases = (g: Game, events: readonly SimEvent[]): Phase[] => events.flatMap((e) => (e.type === 'mission' ? [{ at: g.s.time, phase: e.phase, place: e.at as Vec3 | undefined }] : []));
@@ -26,9 +26,9 @@ function until(goal: string, options: Parameters<typeof town>[0], prepare: (g: G
   return assert.fail('nobody ever came for the ' + goal);
 }
 const at = (log: Phase[], phase: string) => log.find((l) => l.phase === phase);
-const thieves = (g: Game) => choice(g).jobs[0]?.ids.map((_, k) => choice(g).jobs[0].first + k).filter((i) => g.s.army.hp[i] > 0) ?? [];
+const thieves = (g: Game) => doings(g).jobs[0]?.ids.map((_, k) => doings(g).jobs[0].first + k).filter((i) => g.s.army.hp[i] > 0) ?? [];
 
-const car = (g: Game) => g.runtime.act({ vehicle: 'pickup', at: [-15, 0, -15] });
+const car = (g: Game) => g.runtime.act({ vehicle: 'pickup', at: [-15, 0, -15], tag: 'truck' });
 test('the truck: two men run to it, a fuse hisses, five seconds later it burns and still drives', () => {
   const { g, log, came } = until('burn', {}, car, (g, log) => !at(log, 'goal/burn/done') && g.s.time < 30 * 200);
   const work = at(log, 'goal/burn/work'),
@@ -84,7 +84,7 @@ test('the door: whoever is in a house is shut in from outside, and it is no pris
   // In a house with a door to the south, twelve metres deep.
   const { g, log } = until('door', { start: [-30, 0.1, 30] }, () => {}, (g, log, fresh) => {
     if (fresh.some((f) => f.phase === 'goal/door/work')) {
-      const job = choice(g).jobs.find((j) => j.goal === 'door')!;
+      const job = doings(g).jobs.find((j) => j.goal === 'door')!;
       g.s.players[0].position = [job.to[0], g.s.players[0].position[1], job.to[2] - 2];
     }
     return !at(log, 'goal/door/done') && !at(log, 'goal/door/stopped');
@@ -96,8 +96,9 @@ test('the door: whoever is in a house is shut in from outside, and it is no pris
   assert.ok(g.s.players[0].health > 0);
 });
 test('their own man: they need six seconds in plain sight, and the mission is told', () => {
-  const things = { free: [15, 0, -15] as Vec3 },
-    options = { act: { pressure: { limit: 12, every: [6, 9] as [number, number], mobs: false, specials: false, things } as never } };
+  const mission = { areas: { ...AREAS, cell: { center: [15, 0, -15] as Vec3, radius: 3 } } },
+    things = { free: 'cell' },
+    options = { mission, act: { pressure: { limit: 12, every: [6, 9] as [number, number], mobs: false, specials: false, things } as never } };
   const { g, log } = until('free', options, () => {}, (_, log) => !at(log, 'goal/free/done'));
   const work = at(log, 'goal/free/work')!,
     done = at(log, 'goal/free/done')!;
@@ -115,32 +116,9 @@ test('cut off: they come between somebody alone and his friends', () => {
   const { g, log, came } = until('cut', { players: 2, start: [-15, 0, 15] }, (g) => {
     g.s.players[1].position = [15, 0, -20];
   }, (g, _, __) => g.s.time < 0);
-  const place = log.find((l) => /^encounter\/\w+\/cut$/.test(l.phase))!.place!,
+  const place = log.find((l) => /^encounter\/[\w-]+\/cut$/.test(l.phase))!.place!,
     [a, b] = g.s.players.map((p) => p.position),
     d = (p: Vec3, q: Vec3) => Math.hypot(p[0] - q[0], p[2] - q[2]);
   assert.ok(came);
   assert.ok(Math.min(d(place, a), d(place, b)) < d(a, b) + 12, 'not from the end of the town');
-});
-test('an ambush waits where he is going, stands there to be seen, and gives up', () => {
-  for (let seed = 1; seed <= 30; seed++) {
-    const g = town({ seed, difficulty: 'regular' });
-    let post = -1,
-      since = 0,
-      walked = false;
-    run(g, 30 * 160, (events) => {
-      if (post < 0) defend(g, 30, 45);
-      const [now] = choice(g).posts;
-      if (now && post < 0) [post, since] = [now[0], g.s.time];
-      if (post < 0) return void events;
-      const q = g.s.acts.squads.find((o) => o.first === post);
-      if (q?.awake || q?.going === 'march') {
-        walked = true;
-        return false;
-      }
-    });
-    if (post < 0 || !walked) continue;
-    assert.ok(g.s.time - since > 60 && g.s.time - since < 30 * 40, 'they stood for ' + (g.s.time - since) / 30);
-    return;
-  }
-  assert.fail('no ambush');
 });

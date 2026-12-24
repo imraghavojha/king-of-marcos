@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { SimEvent, Vec3 } from '../../src/shared/types.ts';
 import { UNITS } from '../../src/shared/constants.ts';
-import { ANSWERS, active, army, choice, defend, explode, inside, leads, run, shoot, strength, town, words, wound, type Game } from './choice-world.ts';
+import { ANSWERS, active, army, defend, doings, explode, inside, leads, run, shoot, strength, town, words, wound, type Game } from './choice-world.ts';
 
 const HABIT = { roof: 0, blast: 1, far: 2, still: 3, run: 4, officer: 5, wheels: 6, indoors: 7 } as const;
 const had = (id: keyof typeof HABIT) => Object.keys(HABIT).map((k) => (k === id ? 95 : 0));
@@ -38,6 +38,18 @@ function answered(habit: keyof typeof HABIT, more: Parameters<typeof town>[0] = 
   }
   return assert.fail('nobody ever answered ' + habit);
 }
+/** Puts him where he sees this man from 14 to 26 m, as if he had walked on. */
+function meet(g: Game, i: number) {
+  const { view: v } = g.s.army,
+    p = g.s.players[0];
+  if (Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]) < 27) return;
+  for (let r = 14; r < 27; r += 3)
+    for (let a = 0; a < 16; a++) {
+      const x = v.x[i] + r * Math.sin((a * Math.PI) / 8),
+        z = v.z[i] + r * Math.cos((a * Math.PI) / 8);
+      if (g.land.near([x, 0, z], 1) >= 0 && !g.world.covered(x, 1.6, z, v.x[i], 1.4, v.z[i])) return void (p.position = [x, p.position[1], z]);
+    }
+}
 const men = (g: Game, slots: number[]) => slots.filter((i) => g.s.army.hp[i] > 0);
 
 test('every habit has an answer that is announced, comes with a group, and is said out loud once', () => {
@@ -47,6 +59,9 @@ test('every habit has an answer that is announced, comes with a group, and is sa
     let turn = 0;
     const log = play(g, 420, (l) => !!has(l, `answer/${id}/seen`), () => {
       turn += 0.03;
+      const post = army(g).bearers.find((b) => b.id === id && (id === 'run' || id === 'wheels'));
+      // Those who wait on his way are seen by whoever goes there.
+      if (post) meet(g, post.first);
       g.s.kit[0].frame.yaw = turn;
       if (g.s.time % 60 === 0) inside(g, () => defend(g, 1, 14));
     });
@@ -97,7 +112,7 @@ test('explosives: a group on its way keeps apart, so the best grenade gets fewer
     let killed = 0,
       apart = 0,
       games = 0;
-    for (let seed = 1; seed <= 40; seed++) {
+    for (let seed = 1; seed <= 110; seed++) {
       const g = town({ seed, difficulty: 'hard', habits: habit ? [had('blast')] : [] }),
         v = g.s.army.view,
         p = g.s.players[0].position;
@@ -212,7 +227,7 @@ test('running past: dogs and spears stand ahead, on his way, and wait', () => {
     turn = Math.atan2(goal[0] - p[0], goal[2] - p[2]) - Math.atan2(v.x[b.first] - p[0], v.z[b.first] - p[2]);
   assert.ok(b.slots.some((i) => UNITS[v.unit[i]] === 'dog'));
   assert.ok(Math.cos(turn) > 0.5, 'ahead: ' + turn);
-  assert.ok(choice(g).posts.some(([first]) => first === b.first), 'they wait');
+  assert.ok(b.slots.every((i) => v.pose[i]), 'they wait');
 });
 test('the truck: spears across the road ahead, and nothing on the other side', () => {
   const { g, b } = answered('wheels', {}, 200),

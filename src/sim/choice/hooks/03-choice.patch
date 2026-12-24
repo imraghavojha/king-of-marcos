@@ -1,0 +1,50 @@
+diff --git a/src/sim/choice.ts b/src/sim/choice.ts
+index 2825eb5..29573e4 100644
+--- a/src/sim/choice.ts
++++ b/src/sim/choice.ts
+@@ -5,14 +5,15 @@ import { planNames, type About } from './bands.ts';
+ import { levelOf } from './difficulty.ts';
+ import { hidden } from './director.ts';
+ import { along, chance, spot } from './population.ts';
++import { crate, enough, merit } from './tactics.ts';
+ 
+ // An encounter is a sentence: who wants what, from where, with how many. See docs/DIRECTOR.md. This file makes the
+ // sentences and remembers them, so that neither the group nor its goal nor its direction comes twice in three.
+ 
+ export const GOALS = ['kill', 'door', 'burn', 'free', 'cut', 'steal', 'hold', 'leave'] as const;
+ export type Goal = (typeof GOALS)[number];
+-/** What an ordinary group can do without a plan: come, be there first, come between two players. */
+-const PLAIN: readonly Goal[] = ['kill', 'hold', 'cut'];
++/** What an ordinary group can do without a plan: everything but leave. How: tactics.ts. */
++const PLAIN: readonly Goal[] = ['kill', 'hold', 'cut', 'burn', 'door', 'steal', 'free'];
+ 
+ interface Kind {
+   goals: readonly Goal[];
+@@ -134,6 +135,7 @@ function named(g: Game, goal: Goal): Aim | undefined {
+ function aim(g: Game, goal: Goal, p: PlayerState): Aim | null {
+   const s = g.s;
+   if (goal === 'kill') return { about: { player: p.id } };
++  if (enough(g, goal)) return null;
+   const own = named(g, goal);
+   if (own && goal !== 'hold') return own;
+   if (goal === 'door') return roofed(g, p) ? { about: { player: p.id } } : null;
+@@ -144,7 +146,9 @@ function aim(g: Game, goal: Goal, p: PlayerState): Aim | null {
+   }
+   if (goal === 'steal') {
+     const who = s.people.find((h) => h.mode === 'follow' && flat(h.position, p.position) < 30);
+-    return who ? { about: { person: who.id }, close: who.position } : null;
++    if (who) return { about: { person: who.id }, close: who.position };
++    const at = crate(g, p);
++    return at ? { about: { at: [...at] }, close: at } : null;
+   }
+   if (goal === 'cut') {
+     const friend = s.players.filter((o) => o !== p && o.health > 0).sort((a, b) => flat(a.position, p.position) - flat(b.position, p.position))[0];
+@@ -273,7 +277,7 @@ export function compose(g: Game, from: readonly Option[], { room, fresh = false,
+       if (besides?.goal === goal && o.goals.length > 1) continue;
+       const cost = (was.some((w) => w.band === o.band) ? 4 : 0) + (was.some((w) => w.goal === goal) ? (goal === 'kill' ? 7 : 6) : 0);
+       if (fresh && cost) continue;
+-      list.push([cost + chance(g) - (o.plan ? 0.5 : 0), o, goal]);
++      list.push([cost + chance(g) - (o.plan ? 0.5 : 0) - merit(g, p, o.plan ? [goal, o.plan] : [goal]), o, goal]);
+     }
+   }
+   list.sort((a, b) => a[0] - b[0]);

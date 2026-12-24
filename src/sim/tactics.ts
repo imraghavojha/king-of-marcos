@@ -114,7 +114,7 @@ export function merit(g: Game, p: PlayerState, words: readonly string[]) {
   // Measured with choice-bot.ts: smoke and all at once are what whoever stands still cannot deal with. To lie in wait
   // for somebody who does not come is a waste of men.
   const still = stands(g, p);
-  for (const w of words) v += w === 'hold' ? 0.4 - 2 * still : w === 'screen' ? still : w === 'press' ? 0.4 * still : 0;
+  for (const w of words) v += w === 'hold' ? 0.4 - 1.2 * still : w === 'screen' ? still : w === 'press' ? 0.4 * still : 0;
   return v * wits(g).judgement;
 }
 function choose(g: Game, x: Sentence, p: PlayerState): Tactic {
@@ -125,10 +125,17 @@ function choose(g: Game, x: Sentence, p: PlayerState): Tactic {
   let best: Tactic = 'press',
     score = -Infinity;
   for (const t of tactics) {
-    const v = chance(g) + (slip ? 0 : merit(g, p, [t])) - (d.past.includes(t) ? 0.7 : 0) - (d.past.at(-1) === t ? 0.6 : 0) - ((t === 'waves' || t === 'pincer') && x.units.length < 4 ? 9 : 0);
+    // Never twice running, if he knows more than two.
+    if (tactics.length > 2 && d.past.at(-1) === t) continue;
+    const v = chance(g) + (slip ? 0 : merit(g, p, [t])) - (d.past.includes(t) ? 0.7 : 0) - ((t === 'waves' || t === 'pincer') && x.units.length < 4 ? 9 : 0);
     if (v > score) [best, score] = [t, v];
   }
   return best;
+}
+function used(g: Game, t: Tactic) {
+  const d = doings(g);
+  d.past = [...d.past.slice(-1), t];
+  counter(g.s, 'tactic/' + t);
 }
 /** One sentence as the groups that are really sent: the first now, others with the tick at which they come. */
 export function split(g: Game, x: Sentence): [Sentence, ...(Sentence & { at: number })[]] {
@@ -144,7 +151,7 @@ export function split(g: Game, x: Sentence): [Sentence, ...(Sentence & { at: num
     const other = units.length > half ? approach(g, p, { other: x.side }) : null,
       turned = other ? Math.min((other.side - x.side) & 7, (x.side - other.side) & 7) : 0;
     if (other && turned >= 2) {
-      d.past = [...d.past.slice(-1), 'pincer'];
+      used(g, 'pincer');
       d.pairs.push({ pair: time, until: time + 240 + wits(g).patience * 15, player: p.id, halves: [] });
       if (d.pairs.length > 4) d.pairs.shift();
       return [
@@ -152,9 +159,9 @@ export function split(g: Game, x: Sentence): [Sentence, ...(Sentence & { at: num
         { ...x, ...other, units: units.slice(half), how: { tactic, pair: time, follows: true }, at: time + 1 },
       ];
     }
-    tactic = 'press';
+    tactic = d.past.at(-1) === 'press' ? 'waves' : 'press';
   }
-  d.past = [...d.past.slice(-1), tactic];
+  used(g, tactic);
   half = Math.max(half, 2);
   if (tactic === 'waves' && units.length > half) return [{ ...x, units: units.slice(0, half), how: { ...x.how, tactic } }, { ...x, units: units.slice(half), how: { tactic, follows: true }, at: time + 210 }];
   return [{ ...x, how: { ...x.how, tactic } }];
@@ -199,6 +206,8 @@ export function crate(g: Game, p: PlayerState): Vec3 | undefined {
     return (o.reward === 'ammo' || o.reward === 'heal') && d > 7 && flat(o.position, p.position) < 45 && g.land.near(o.position, 2) >= 0;
   })?.position;
 }
+/** What is being done, or need not be done again: a truck that burnt twice, a man who is free. */
+export const enough = (g: Game, goal: Goal) => doings(g).jobs.some((j) => j.goal === goal) || (g.s.counters[`goal/${goal}/done`] ?? 0) >= (goal === 'free' ? 1 : goal === 'burn' ? 2 : Infinity);
 function begin(g: Game, q: Squad, { goal, about, target }: Sentence) {
   const s = g.s,
     v = s.army.view,
@@ -218,16 +227,10 @@ function begin(g: Game, q: Squad, { goal, about, target }: Sentence) {
   const way = route(g, [v.x[q.first], v.y[q.first], v.z[q.first]], to);
   // The floor has gone meanwhile. Then they are soldiers like the others.
   if (!way) return;
-  // They are nobody's hunters for now.
   q.going = undefined;
-  q.hired = false;
   q.calm = true;
   s.army.calm.fill(1, q.first, q.first + q.count);
   doings(g).jobs.push({ ticks: 60, ...job, goal, to: [...to], first: q.first, ids: Array.from(v.id.subarray(q.first, q.first + q.count)), way, done: 0, stage: 'go', until: s.time + 1500 });
-}
-function rouse(g: Game, q: Squad) {
-  q.hired = true;
-  wake(g, q);
 }
 const mine = (g: Game, first: number, id: number) => g.s.army.view.id[first] === id;
 const RUN = 3.6 / 30;
@@ -260,7 +263,7 @@ function work(g: Game) {
         const i = men[0] ?? job.first;
         s.pickups.push({ ...job.loot, position: [v.x[i], v.y[i], v.z[i]] });
       }
-      if (q && !q.awake && men.length) rouse(g, q);
+      if (q && !q.awake && men.length) wake(g, q);
       say(g, job, 'stopped');
       c.jobs.splice(n, 1);
       continue;
@@ -291,7 +294,7 @@ function work(g: Game) {
           continue;
         }
       }
-      rouse(g, q);
+      wake(g, q);
       c.jobs.splice(n, 1);
       continue;
     }
@@ -322,7 +325,7 @@ function work(g: Game) {
         delete job.loot;
         // Still in sight at the end of their way: they put it down and fight.
         say(g, job, 'stopped');
-        rouse(g, q);
+        wake(g, q);
         c.jobs.splice(n, 1);
       }
       continue;

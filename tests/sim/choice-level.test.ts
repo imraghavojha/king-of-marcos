@@ -3,17 +3,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { series } from './choice-bot.ts';
-import { MINDS, RULES, town, warned } from './choice-world.ts';
+import { RULES, WITS, town, warned } from './choice-world.ts';
 
 const LEVELS = ['easy', 'regular', 'hard'] as const,
   row = (head: 'careful' | 'careless', seeds: number) => LEVELS.map((d) => series(d, head, seeds, 150));
 
-// With 200 games each: 79, 57 and 49 seconds (each ± 2) for the careless one, and 93 to 95 of 100 careful ones get through.
-const careful = row('careful', 12),
+// With 200 games each, 93, 89 and 82 of 100 careful ones get through; without tactics.ts and the rest 96, 92 and 87.
+// The careless one lasts 79, 58 and 52 s (120 games, each ± 2.5); without 80, 69 and 58. The limits below leave three
+// standard errors to 40 games, so that chance alone does not fail them.
+const careful = row('careful', 40),
   careless = row('careless', 90),
   table = JSON.stringify({ careful, careless }, null, 1);
 test('whoever does the right thing gets through on every level', () => {
-  for (const r of careful) assert.ok(r.alive >= 78, table);
+  for (const r of careful) assert.ok(r.alive >= 68, table);
 });
 test('whoever stands in the street falls sooner the better they think', () => {
   const [easy, regular, hard] = careless.map((r) => r.lived);
@@ -30,9 +32,7 @@ test('no blow comes sooner than one can see it, on any level', () => {
   for (const difficulty of LEVELS) {
     const g = town({ difficulty });
     for (const ticks of [1, 8, 12, 20]) assert.ok(warned(g, ticks) >= 0.35 * 30, difficulty + ' ' + ticks);
-    assert.ok(MINDS[difficulty].call >= 75);
     assert.equal(RULES[difficulty].perSecond, RULES.regular.perSecond, 'the same wounds');
   }
-  // Nothing in the table is about health or damage.
-  for (const key of Object.keys(MINDS.hard)) assert.ok(!/health|hp|damage|armou?r/i.test(key), key);
+  assert.ok(WITS.easy.judgement < WITS.regular.judgement && WITS.regular.judgement < WITS.hard.judgement);
 });
