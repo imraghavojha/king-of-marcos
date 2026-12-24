@@ -54,9 +54,61 @@ Then each mission: `git apply src/client/stage/things/swaps/08.patch` and so on.
 | `handbell` | Brass, with a turned handle | 0.12 × 0.215 × 0.12 | 558 | the hand |  | rim |
 | `goodHat` | Grey felt with a black band | 0.31 × 0.14 × 0.35 | 632 | the hand | thrown | brim |
 
+### Mission 9, tower
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `birthdayCake` | Two layers with jam under cream that the ceiling has come down on | 0.36 × 0.13 × 0.36 | 2640 | standing | becomes `birthdayCakeCut` | under its board |
+| `birthdayCakeCut` | One half of it, crumbs, the knife | 0.37 × 0.13 × 0.36 | 1584 | standing |  | the same place and `yaw` |
+| `cakeSlice` | A sixth of it on a paper plate; three make the missing half | 0.18 × 0.13 × 0.18 | 640 | the hand |  | under the plate |
+| `cakeCandles` | Carton of birthday candles, one already taken out | 0.12 × 0.02 × 0.1 | 312 | the hand |  | foot |
+| `nightCandle` | Household candle on a saucer, whole | 0.09 × 0.166 × 0.09 | 354 | the hand |  | foot; flame at 0.176 m |
+| `nightCandleBurnt` | The same after a night | 0.09 × 0.042 × 0.09 | 354 | the hand |  | foot; flame at 0.05 m |
+| `deskPhone` | Office telephone without its receiver | 0.205 × 0.09 × 0.235 | 1288 | the hand | shakes when it rings | foot, keys towards -z |
+| `phoneReceiver` | The receiver | 0.05 × 0.047 × 0.215 | 446 | the hand | in place: `f.at(phone, 0.058, 0.064, 0, yaw)` with `pitch: -0.2`; beside it: `f.at(phone, 0.22, 0, -0.03, yaw)` turned by 0.5; at an ear | middle of its underside |
+| `phoneCord` | Spiral cord while it lies in place | 0.045 × 0.057 × 0.143 | 726 | the hand |  | the telephone's own |
+| `phoneCordAside` | Cord while it lies beside | 0.072 × 0.016 × 0.154 | 870 | the hand |  | the telephone's own |
+| `phoneCordLifted` | Cord while somebody holds it 0.72 m away and 0.6 m up | 0.642 × 0.586 × 0.083 | 1374 | the hand |  | the telephone's own |
+| `copier` | Copier with four drawers, one open, and a green button that is worn white | 0.86 × 1.08 × 0.79 | 2534 | standing |  | foot, buttons towards -z; glass 1.04 m up |
+| `copierLid` | Its lid | 0.62 × 0.105 × 0.6 | 372 | standing | `pitch` 0 shut, 1.35 open | its hinge: `f.at(copier, 0, 1.045, 0.3, yaw)` |
+| `copierBar` | The bar of light under the glass | 0.18 × 0.002 × 0.31 | 84 | the hand | slides from x -0.2 to 0.24 | `f.at(copier, x, 1.041, 0.02, yaw)` |
+| `copierSheet` | What they copy: the seat of somebody's trousers | 0.216 × 0.005 × 0.28 | 486 | the hand | comes out at 0.765 m | under its middle, print up |
+| `sweepRobot` | Round sweeping robot with a dusty top and hair in its broom | 0.35 × 0.1 × 0.35 | 1188 | the hand | turns and drives | floor, bumper towards -z |
+| `plumbBob` | Brass bob with a steel point | 0.042 × 0.135 × 0.042 | 288 | the hand |  | where the line goes in |
+| `plumbLine` | The bob on 2.94 m of line | 0.042 × 2.985 × 0.042 | 364 | the hand | swings: `roll`, `pitch` | the nail |
+| `plumbNail` | The nail, in a block wedged under the ceiling | 0.18 × 0.11 × 0.08 | 262 | the hand |  | the nail |
+| `chalkTick` | 12 cm of chalk, does not shine | 0.12 × 0.002 × 0.013 | 12 | the hand |  | its middle, lying |
+| `windowCradle` | Window cleaner's cradle: deck, rails, two stirrups with blocks | 2.62 × 1.52 × 0.68 | 3128 | standing | goes up and down | middle of the deck, open side towards -z |
+| `cradleRopes` | Its two ropes with upper blocks and hooks | 2.574 × 3.782 × 0.426 | 1004 | standing | goes with it | the cradle's own |
+| `squeegee` | Brass and rubber on a short handle | 0.36 × 0.23 × 0.05 | 196 | the hand | wipes | the hand; blade up |
+
+### Tables and floors, missions 2 to 10
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `soupBowl` | Chipped enamel with soup | 0.174 × 0.069 × 0.174 | 1016 | the hand | carried | foot |
+| `soupBowlEmpty` | The same, empty | 0.174 × 0.069 × 0.174 | 600 | the hand | may lie on its side or its rim | foot |
+| `tinMug` | Mug with a blue handle | 0.122 × 0.082 × 0.086 | 556 | the hand |  | foot |
+| `loaf` | Round loaf with a cross cut into it | 0.25 × 0.12 × 0.2 | 572 | the hand |  | on the board |
+| `breadSlice` | A slice of it | 0.13 × 0.017 × 0.105 | 160 | the hand |  | lying |
+| `onion` | One onion | 0.074 × 0.088 × 0.074 | 384 | the hand |  | foot |
+| `penny` | One cent | 0.019 × 0.0016 × 0.019 | 137 | the hand |  | lying |
+| `stewPot` | Twenty litres of stew on an iron stand over ashes, with a ladle | 0.55 × 0.833 × 0.515 | 2600 | standing |  | ground; rim 0.78 m up |
+| `netHeap` | Cast net on a heap | 0.874 × 0.226 × 0.726 | 2496 | standing |  | ground |
+| `netThrown` | The same in the air, 3 m across | 3.05 × 0.7 × 3.05 | 3888 | standing | flies, sinks | its middle, opening downwards |
+| `letterPage` | A letter on the back of a menu, with a stub of pencil | 0.216 × 0.012 × 0.282 | 382 | the hand |  | lying, upper edge towards -z |
+
+### Mission 10, snow
+
+| thing | what it is | width × height × depth, m | triangles | for | what moves | origin and call |
+|---|---|---|---|---|---|---|
+| `chalkStroke` | One metre of chalk, broken where the wall is rough; it does not shine | 1 × 0.002 × 0.034 | 30 | the hand | `size` is its length | its middle, lying |
+
 ## Where the sizes come from
 
 Drawn from scratch; nothing was copied, no picture is stored. Only sizes and how things are built were looked up:
 
 - Waves and how they were moved: [wave machine at Drottningholm](https://kvl.cch.kcl.ac.uk/THEATRON/theatres/drottningholm/assets/text/drotxt11.html), [column wave](https://en.wikipedia.org/wiki/Column_wave). Battens on edge behind the boards: [stage carpentry](https://ia470.com/primer/scenery.htm).
 - Prompter's box, where it is and what for: [prompt corner](https://en.wikipedia.org/wiki/Prompt_corner). No drawing with sizes was found; the size is that of a sitting person's head and shoulders.
+- Copier: outside sizes of floor-standing A3 machines, about 0.57 to 0.73 m wide, 0.68 to 0.7 m deep, 0.85 to 1.2 m high ([buyer's guide](https://www.expertmarket.com/uk/photocopiers/what-size-is-a-floorstanding-copier)). Its make and its buttons are invented.
+- Window cleaner's cradle: rail between 0.9 and 1.1 m, a knee rail and a toe board ([guideline for suspended access equipment](https://www.ontario.ca/page/technical-guideline-suspended-access-equipment-construction-projects)). The rail towards the glass is lower, as on older ones.
