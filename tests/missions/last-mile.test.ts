@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import { addVehicle, enter } from '../../src/sim/vehicles.ts';
+import { withinVehicle } from '../../src/shared/vehicle.ts';
 import { Button, type InputFrame, type SimEvent } from '../../src/shared/types.ts';
 import mile from '../../content/missions/11-last-mile/index.ts';
 import { HALVES, roads, WAGONS, wagon } from '../../content/missions/11-last-mile/places.ts';
@@ -314,4 +315,42 @@ test('whoever comes after them on foot finds them stalled, and the goal leads ba
   run(far.g, 0.3, () => { q.vehicle = null; q.position = [t.x[n], 0, t.z[n]]; return {}; });
   const to = far.g.s.objective!.target!;
   assert.ok(nearest(t, to[0], to[2]) < n - 8, 'back along the street');
+});
+
+test('with two of them far apart the goal stays with whoever has her in the car, also when the other goes down', () => {
+  const mission = { ...mile, structures: [], acts: mile.acts!.map((a) => ({ ...a, pressure: undefined })) };
+  const g = new Game({ seed: 5, mission: mission.id, players: [{ id: 0, name: '', character: 'raghav' }, { id: 1, name: '', character: 'aadin' }] }, { mission, capacity: 600 });
+  for (const v of g.s.vehicles) v.position[1] = 0;
+  g.s.counters['pack/next'] = 1e9;
+  g.s.next = 'run';
+  g.tick();
+  const truck = g.s.vehicles[0], [a, b] = g.s.players, t = track(roads.river);
+  put(g, truck, 'river', 260);
+  sit(g, truck);
+  Object.assign(g.s.counters, { lid: 1, knock: 1, stolen: 1, her: 1, 'her/car': 0 });
+  for (let k = 0; k < 200; k++) {
+    b.position = [-1101 + 50, 0, 18];
+    b.health = k % 40 < 20 ? 100 : 0;
+    a.health = 100;
+    g.tick();
+    if (k < 2) continue;
+    const to = g.s.objective!.target!;
+    assert.ok(Math.hypot(to[0] - t.x[280], to[2] - t.z[280]) < 12, `${k} ${to}`);
+  }
+});
+
+test('their truck throws you aside, it does not park on you', () => {
+  const g = start('load'), p = g.s.players[0], truck = g.s.vehicles[0];
+  run(g, 0.2);
+  g.s.used.push('cooler', 'bonnet');
+  run(g, 3);
+  let inside = 0, longest = 0, hits = 0;
+  for (let k = 0; k < 120; k++) {
+    if (k === 30) p.position = [truck.position[0] - Math.sin(truck.yaw) * 6, 0, truck.position[2] - Math.cos(truck.yaw) * 6];
+    if (heard(run(g, 1 / 30), 'crew/brushes')) hits++;
+    inside = withinVehicle(truck, p.position[0], p.position[2], 0.2) ? inside + 1 : 0;
+    longest = Math.max(longest, inside);
+  }
+  assert.ok(hits >= 1);
+  assert.ok(longest < 3, String(longest));
 });

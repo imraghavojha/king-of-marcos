@@ -1,0 +1,411 @@
+import type * as T from 'three/webgpu';
+import type { ClientContext } from '../core/context.ts';
+import type { SoldierView } from '../../shared/types.ts';
+import type { Clip } from '../characters/army/data.ts';
+import type { Rig } from '../characters/army/rig.ts';
+import type { Man } from '../characters/army/march.ts';
+
+// What soldiers do because the simulation says so (src/sim/gesture.ts): the numbers it sends, the arms that carry while the
+// legs walk, and the things in their hands. The movements are tools/characters/army/gestures.py. Without `gesture` in the
+// snapshot nothing here runs. See tools/characters/army/GESTURES.md.
+
+/** Goes on after `cling` in CrowdPose. The simulation sends these numbers, and the clips are found by these names. */
+export const MORE = {
+  putDown: 26,
+  upKnees: 27,
+  upKneesFull: 28,
+  upGround: 29,
+  upGroundFull: 30,
+  upLying: 31,
+  upLedge: 32,
+  swim: 33,
+  float: 34,
+  hurt: 35,
+  tray: 36,
+  shield: 37,
+  parcel: 38,
+  shoulder: 39,
+  slung: 40,
+  sweep: 41,
+  saw: 42,
+  sawn: 43,
+  hammer: 44,
+  ledge: 45,
+  drink: 46,
+  laces: 47,
+  back: 48,
+  tend: 49,
+  chalk: 50,
+} as const;
+export const names = Object.keys(MORE) as (keyof typeof MORE)[];
+export const FIRST_MORE = MORE.putDown;
+const RISES = MORE.upLedge;
+
+/** What the simulation says he does with his hands. 0: nothing, his `pose` counts. */
+export const gestured = (v: SoldierView, i: number): number => (v as { gesture?: ArrayLike<number> }).gesture?.[i] ?? 0;
+/** He takes a step back with whatever he holds. Everybody else in a scene has laid his weapon aside. */
+export const armed = (seat: number) => seat === MORE.back;
+
+/** Arms that hold something while the legs do as they like. They take the place of the arms he has ready, and give it back. */
+export function hold(m: Man, load: Clip | undefined) {
+  if (load) {
+    if (m.ready === load) return;
+    m.kept ??= m.ready;
+    m.ready = load;
+  } else if (m.kept && m.guard < 0.02) {
+    m.ready = m.kept;
+    m.kept = undefined;
+  }
+}
+
+// ---------------------------------------------------------------- the things
+type Vector = T.Vector3;
+/** Where a thing sits. grip: in the right fist, y along it. left: the same in the left. span: level between both hands, x from
+ * left to right. pole: y from the right hand to the left. ahead: between the hands, away from him. man: at his feet. */
+type Hold = 'grip' | 'left' | 'span' | 'pole' | 'ahead' | 'man';
+interface Thing {
+  hold: Hold;
+  /** Metres from where it is held to its lowest point, when it lies on the ground. */
+  low: number;
+  /** Lies on its side when he has put it down. */
+  flat?: true;
+  draw(p: import('./kit.ts').Part, kit: typeof import('./kit.ts')): void;
+}
+/** Metres from the bristles to the right hand, from the handle of the saw to the other one: as in gestures.py. */
+const BROOM = 0.98,
+  BLADE = 1.26;
+const board: Thing = {
+  hold: 'left',
+  low: 0.012,
+  draw: (p, k) => {
+    p.box(k.wood, [0.1, 0, -0.02], [0.3, 0.014, 0.22]);
+    p.box(k.paper, [0.1, 0.009, -0.02], [0.2, 0.003, 0.16]);
+  },
+};
+const things: Partial<Record<number, Thing[]>> = {
+  18: [board],
+  [MORE.tray]: [
+    {
+      hold: 'span',
+      low: 0.012,
+      draw: (p, k) => {
+        p.box(k.oak, [0, 0, 0], [0.4, 0.014, 0.3]);
+        for (const s of [-1, 1]) p.box(k.wood, [s * 0.2, 0.014, 0], [0.014, 0.032, 0.3]);
+        for (const s of [-1, 1]) p.box(k.wood, [0, 0.012, s * 0.15], [0.4, 0.028, 0.012]);
+        for (const [x, z] of [[-0.1, -0.06], [0.09, -0.05], [0, 0.07]] as const) p.turn(k.paper, [x, 0.007, z], [[0.001, 0.004], [0.035, 0.004], [0.062, 0.05], [0.056, 0.05], [0.03, 0.012], [0.001, 0.012]]);
+      },
+    },
+  ],
+  [MORE.shield]: [
+    {
+      hold: 'span',
+      low: 0.36,
+      flat: true,
+      draw: (p, k) => {
+        p.box(k.wood, [0, 0.08, 0], [0.46, 0.4, 0.022]);
+        p.box(k.wood, [0, -0.17, 0], [0.36, 0.14, 0.022]);
+        p.box(k.wood, [0, -0.28, 0], [0.2, 0.1, 0.022]);
+        p.box(k.red, [0, 0.0, -0.013], [0.07, 0.52, 0.006]);
+        p.egg(k.steel, [0, 0.04, -0.014], [0.13, 0.13, 0.06]);
+      },
+    },
+  ],
+  [MORE.parcel]: [
+    {
+      hold: 'span',
+      low: 0.03,
+      draw: (p, k) => {
+        p.box(k.oak, [0, 0.12, 0], [0.34, 0.24, 0.26], undefined, 0.012);
+        p.box(k.paper, [0, 0.12, 0], [0.03, 0.246, 0.266]);
+        p.box(k.paper, [0, 0.12, 0], [0.346, 0.246, 0.024]);
+      },
+    },
+  ],
+  [MORE.sweep]: [
+    {
+      hold: 'pole',
+      low: 0.02,
+      flat: true,
+      draw: (p, k) => {
+        p.rod(k.oak, [0, 0.12 - BROOM, 0], [0, 1.5 - BROOM, 0], 0.028);
+        p.box(k.wood, [0, 0.13 - BROOM, 0], [0.3, 0.04, 0.05]);
+        for (let i = 0; i < 7; i++) p.box(k.tar, [(i - 3) * 0.042, 0.055 - BROOM, 0], [0.036, 0.11, 0.045], [0, 0, (i - 3) * 0.05]);
+      },
+    },
+  ],
+  // One of the two brings it.
+  [MORE.saw]: [
+    {
+      hold: 'ahead',
+      low: 0.1,
+      flat: true,
+      draw: (p, k) => {
+        for (const z of [0, -BLADE]) p.rod(k.oak, [0, -0.09, z], [0, 0.1, z], 0.032);
+        p.box(k.steel, [0, -0.02, -BLADE / 2], [0.003, 0.12, BLADE - 0.03]);
+        for (let i = 0; i < 24; i++) p.box(k.steel, [0, -0.083, -0.06 - (i * (BLADE - 0.12)) / 23], [0.003, 0.026, 0.026], [Math.PI / 4, 0, 0]);
+      },
+    },
+  ],
+  [MORE.hammer]: [
+    {
+      hold: 'grip',
+      low: 0.03,
+      flat: true,
+      draw: (p, k) => {
+        p.rod(k.oak, [0, -0.07, 0], [0, 0.29, 0], 0.028);
+        p.box(k.steel, [0, 0.27, -0.005], [0.028, 0.03, 0.11], undefined, 0.004);
+      },
+    },
+    {
+      hold: 'man',
+      low: 0,
+      draw: (p, k) => {
+        p.box(k.wood, [0.17, 0.2, -0.6], [0.44, 0.4, 0.34]);
+        for (const x of [0, 0.34]) p.box(k.oak, [x, 0.2, -0.425], [0.05, 0.4, 0.014]);
+        p.box(k.oak, [0.17, 0.42, -0.58], [0.62, 0.035, 0.2]);
+        for (const x of [0.1, 0.2, 0.31]) p.rod(k.steel, [x, 0.43, -0.53], [x, x === 0.1 ? 0.475 : 0.44, -0.53], 0.007);
+      },
+    },
+  ],
+  [MORE.chalk]: [{ hold: 'grip', low: 0.006, flat: true, draw: (p, k) => p.rod(k.paper, [0, 0, -0.01], [0, 0.075, -0.01], 0.013) }],
+  [MORE.drink]: [
+    {
+      hold: 'grip',
+      low: 0.06,
+      draw: (p, k) => {
+        p.turn(k.wood, [-0.055, 0, 0], [[0.001, -0.06], [0.04, -0.06], [0.044, 0.05], [0.036, 0.05], [0.034, -0.04], [0.001, -0.04]]);
+        p.ring(k.steel, [-0.055, 0.03, 0], 0.086, 0.086, [Math.PI / 2, 0, 0]);
+        p.line(k.wood, [[-0.015, 0.035, 0], [0.012, 0.025, 0], [0.012, -0.03, 0], [-0.015, -0.04, 0]], 0.014);
+      },
+    },
+  ],
+};
+/** Seconds from the start of getting up until his hands are empty, and seconds a thing lies there. After that it goes as soon as nobody is within 20 m. */
+const PUTS = 14 / 30,
+  LIES = 120,
+  FAR = 45;
+// Rest directions of the two hands, from joints.json as in rig.py: along the fist, thumb first, and from the wrist to the grip.
+const FIST = [-0.3801, 0.4492, -0.8086] as const,
+  GRIP = [0.0317, -0.0368, -0.0498] as const;
+
+/** Between the hands of people of the town. The clip `bowl` of tools/characters/people/clips.py holds it alone. Before that is
+ * in their pack they carry it on a board, with the arms of `haul`, whose hands are twice as far apart. */
+const bowl = (p: import('./kit.ts').Part, k: typeof import('./kit.ts'), on: number) => {
+  p.turn(k.paper, [0, on, 0], [[0.001, 0], [0.04, 0], [0.078, 0.035], [0.088, 0.07], [0.081, 0.07], [0.07, 0.038], [0.036, 0.012], [0.001, 0.012]]);
+  p.rod(k.brass, [0, on + 0.05, 0], [0, on + 0.053, 0], 0.15);
+};
+
+/** What army/index.ts tells about one man: how his bones stand in this frame. */
+export interface Hands {
+  man: Man;
+  rig: Rig;
+}
+interface Item {
+  mesh: T.Mesh;
+  thing: Thing;
+  /** The gesture it belongs to. */
+  seat: number;
+  /** Seconds since he began to get up, or since it lies there. */
+  since: number;
+  lies: boolean;
+  seen: number;
+}
+/** Draws what the men of a mission hold. One mesh for each thing within 45 m, all with the material of the stage. */
+export class Things {
+  private items = new Map<number, Item[]>();
+  private frame = 0;
+  private three?: typeof T;
+  private kit?: typeof import('./kit.ts');
+  private asked?: (ctx: ClientContext, id: number) => Hands | undefined;
+  private loading = false;
+  private tools?: Record<'r' | 'l' | 'a' | 'b' | 'c', Vector> & { q: T.Quaternion; m: T.Matrix4 };
+  get count() {
+    let n = 0;
+    for (const list of this.items.values()) n += list.length;
+    return n;
+  }
+  private async load() {
+    this.loading = true;
+    const [three, kit, army] = await Promise.all([import('three/webgpu'), import('./kit.ts'), import('../characters/army/index.ts')]);
+    this.ready(three, kit, army.soldierHands);
+  }
+  /** For tests without an army. */
+  ready(three: typeof T, kit: typeof import('./kit.ts'), hands: (ctx: ClientContext, id: number) => Hands | undefined) {
+    const v = () => new three.Vector3();
+    this.tools = { r: v(), l: v(), a: v(), b: v(), c: v(), q: new three.Quaternion(), m: new three.Matrix4() };
+    [this.three, this.kit, this.asked] = [three, kit, hands];
+  }
+  /** Keys on the stage of the people who carry something. people.ts asks for each of its people whether this has them. */
+  readonly bearers = new Set<string>();
+  private bowls = new Map<string, T.Mesh>();
+  private scene?: T.Object3D;
+  private people(ctx: ClientContext, people: ReadonlyArray<{ id: string; holds?: string }> | undefined) {
+    if (this.bearers.size) this.bearers.clear();
+    for (const p of people ?? []) if (p.holds === 'bowl') this.bearers.add('person:' + p.id);
+    if (this.bearers.size && !this.kit && !this.loading) void this.load();
+    this.scene = ctx.scene;
+    for (const [key, mesh] of this.bowls)
+      if (!this.bearers.has(key)) {
+        mesh.removeFromParent();
+        this.bowls.delete(key);
+      } else mesh.visible = (mesh.userData.waits = (mesh.userData.waits ?? 0) + 1) < 3; // Whoever is not on stage shows no bowl either.
+  }
+  /** The arms for it: which clip there is. */
+  arms(clips: Record<string, unknown>) {
+    return clips.bowl ? 'bowl' : 'haul';
+  }
+  /** His hands in this frame, in the world. Called when his body has been worked out. */
+  serve(key: string, body: { p: ArrayLike<number>; tall: number }, world: T.Matrix4, clips: Record<string, unknown>) {
+    if (!this.kit || !this.scene) return;
+    const { r, l, a, b } = this.tools!;
+    let mesh = this.bowls.get(key);
+    if (!mesh) {
+      const alone = !!clips.bowl,
+        k = this.kit;
+      mesh = k.piece('gesture/bowl/' + alone, (p) => {
+        if (!alone) p.box(k.oak, [0, 0, 0], [0.36, 0.018, 0.2]);
+        // Fingers under it, thumbs along the rim: measured on the clip.
+        bowl(p, k, alone ? 0.012 : 0.009);
+      });
+      this.bowls.set(key, mesh);
+      this.scene.add(mesh);
+    }
+    const at = (out: Vector, i: number) => out.set(body.p[i * 3], body.p[i * 3 + 1], body.p[i * 3 + 2]).add(b.set(body.p[i * 3 + 3], body.p[i * 3 + 4], body.p[i * 3 + 5])).multiplyScalar(body.tall / 2);
+    // Between the roots and the middle joints of the fingers of both hands. It stays level, whatever the arms do.
+    a.copy(at(r, 17)).add(at(l, 10)).multiplyScalar(0.5).applyMatrix4(world);
+    mesh.position.copy(a);
+    mesh.userData.waits = 0;
+    mesh.visible = true;
+    const e = world.elements;
+    mesh.rotation.set(0, Math.atan2(e[8], e[10]), 0);
+  }
+  update(ctx: ClientContext, view: SoldierView, dt: number, people?: ReadonlyArray<{ id: string; holds?: string }>) {
+    this.people(ctx, people);
+    const g = (view as { gesture?: ArrayLike<number> }).gesture;
+    if (!g) {
+      if (this.items.size) this.reset();
+      return;
+    }
+    this.frame++;
+    const eye = ctx.camera.position;
+    for (let i = 0; i < view.count; i++) {
+      const seat = g[i];
+      if (!seat) continue;
+      const own = things[seat],
+        id = view.id[i];
+      let list = this.items.get(id);
+      if (!own && !list) continue;
+      if (!this.kit) {
+        if (!this.loading) void this.load();
+        return;
+      }
+      if ((view.x[i] - eye.x) ** 2 + (view.z[i] - eye.z) ** 2 > FAR * FAR) continue;
+      // He has taken it up again, or something else.
+      if (own && list && (list[0].seat !== seat || list[0].lies)) {
+        this.drop(id);
+        list = undefined;
+      }
+      if (own && !list) {
+        list = own.map((thing, n) => {
+          const mesh = this.kit!.piece(`gesture/${seat}/${n}`, (p) => thing.draw(p, this.kit!));
+          ctx.scene.add(mesh);
+          return { mesh, thing, seat, since: 0, lies: false, seen: 0 };
+        });
+        this.items.set(id, list);
+      }
+      for (const item of list!) {
+        if (item.lies) continue;
+        const rising = seat >= FIRST_MORE && seat <= RISES;
+        item.since = rising ? item.since + dt : 0;
+        const hands = this.asked!(ctx, id);
+        // Not drawn: then neither is what he holds.
+        item.mesh.visible = !!hands;
+        if (!hands) continue;
+        item.seen = this.frame;
+        this.place(item, hands);
+        if (item.since >= PUTS) this.lay(item, hands.man);
+      }
+    }
+    for (const [id, list] of this.items)
+      for (const item of list) {
+        if (item.lies) {
+          item.since += dt;
+          if (item.since > LIES && item.mesh.position.distanceToSquared(eye) > 20 * 20) {
+            this.drop(id);
+            break;
+          }
+        } else if (item.seen !== this.frame) {
+          const i = view.id.indexOf(id),
+            gone = i < 0 || i >= view.count;
+          if (gone || (view.x[i] - eye.x) ** 2 + (view.z[i] - eye.z) ** 2 > FAR * FAR) {
+            this.drop(id);
+            break;
+          }
+          // Out of his hands from one moment to the next.
+          if (!g[i]) this.lay(item, { position: [view.x[i], view.y[i], view.z[i]], yaw: view.yaw[i] });
+        }
+      }
+  }
+  private place(item: Item, { man, rig }: Hands) {
+    const { r, l, a, b, c, q, m } = this.tools!,
+      o = item.mesh,
+      h = man.outfit.look.height,
+      { thing } = item;
+    const grip = (out: Vector, s: 1 | -1) => out.set(s * GRIP[0], GRIP[1], GRIP[2]).multiplyScalar(h).applyQuaternion(rig.q[s > 0 ? 16 : 9]).add(rig.p[s > 0 ? 16 : 9]),
+      ahead = (out: Vector) => out.set(-Math.sin(man.yaw), 0, -Math.cos(man.yaw));
+    if (thing.hold === 'man') {
+      o.position.set(man.position[0], man.position[1], man.position[2]);
+      o.quaternion.copy(q.setFromAxisAngle(a.set(0, 1, 0), man.yaw));
+      return;
+    }
+    grip(r, 1);
+    grip(l, -1);
+    // b is up, c points away from what he sees of it, a to the right.
+    if (thing.hold === 'grip' || thing.hold === 'left') {
+      const s = thing.hold === 'grip' ? 1 : -1;
+      o.position.copy(s > 0 ? r : l);
+      if (s > 0) b.set(FIST[0], FIST[1], FIST[2]).applyQuaternion(rig.q[16]);
+      else b.set(0, 1, 0);
+      ahead(c).negate();
+    } else if (thing.hold === 'pole') {
+      o.position.copy(r);
+      b.copy(l).sub(r);
+      ahead(c).negate();
+    } else {
+      o.position.copy(r).add(l).multiplyScalar(0.5);
+      b.set(0, 1, 0);
+      if (thing.hold === 'span') c.copy(r).sub(l).cross(b);
+      else ahead(c).negate();
+    }
+    b.normalize();
+    a.crossVectors(b, c);
+    // Held exactly along his line of sight: any side will do.
+    if (a.lengthSq() < 1e-4) a.set(Math.cos(man.yaw), 0, -Math.sin(man.yaw));
+    a.normalize();
+    c.crossVectors(a, b);
+    o.quaternion.setFromRotationMatrix(m.makeBasis(a, b, c));
+  }
+  /** On the ground under his hands, at rest. */
+  private lay(item: Item, man: { position: ArrayLike<number>; yaw: number }) {
+    const { a, b, q } = this.tools!,
+      o = item.mesh;
+    item.lies = true;
+    item.since = 0;
+    if (item.thing.hold === 'man') return;
+    o.position.y = man.position[1] + (item.thing.flat ? 0.02 : item.thing.low);
+    o.quaternion.setFromAxisAngle(b.set(0, 1, 0), man.yaw + 0.3);
+    if (item.thing.flat) o.quaternion.multiply(q.setFromAxisAngle(item.thing.hold === 'ahead' ? a.set(0, 0, 1) : a.set(1, 0, 0), Math.PI / 2));
+  }
+  private drop(id: number) {
+    for (const { mesh } of this.items.get(id) ?? []) mesh.removeFromParent();
+    this.items.delete(id);
+  }
+  /** For a new run, or back at the last save. */
+  reset() {
+    for (const id of [...this.items.keys()]) this.drop(id);
+    for (const mesh of this.bowls.values()) mesh.removeFromParent();
+    this.bowls.clear();
+    this.bearers.clear();
+  }
+}
+export const inHand = new Things();

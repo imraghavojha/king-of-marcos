@@ -170,7 +170,7 @@ export async function installProps(ctx, panels) {
     const spot = spots[c.slug], same = Math.abs(spot.floor - r.floor) < 1;
     if (r.yard) return d < limit;
     // Corridors look into the court through their windows, and only from there can one look in.
-    if (r.court && spot.court) return d < limit && Math.abs(eye.y - 1.6 - r.floor) < 14;
+    if (r.court && spot.court) return c.depth ? c.depth < 2 && d < 9 && Math.abs(eye.y - 1.6 - r.floor) < 2 : d < 17 && Math.abs(eye.y - 1.6 - r.floor) < 8;
     if (opened.has(c.key)) return d < limit && Math.abs(eye.y - 1.6 - r.floor) < 14;
     if (spot.inside) {
       if (r.flat) return same && (r.flat === spot.flat || (!spot.flat && r.open && d < Math.min(limit, 9)));

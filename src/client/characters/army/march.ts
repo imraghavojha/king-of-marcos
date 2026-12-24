@@ -1,3 +1,4 @@
+import { FIRST_MORE, hold, names } from '../../stage/gestures.ts';
 import type { DeathMotion } from './impact.ts';
 import type { Beast } from './beasts.ts';
 import type { Far } from './ranks.ts';
@@ -159,6 +160,9 @@ export class Man implements SoldierPose {
   private restAt = 0;
   private sceneOf = 0;
   private part: Clip | undefined;
+  /** Arms for what he carries, and the ones they stand in for. See stage/gestures.ts. */
+  load: Clip | undefined;
+  kept: Clip | undefined;
   private restLeft = 0;
   private restSeed = 1;
 
@@ -208,8 +212,10 @@ export class Man implements SoldierPose {
   scene(data: MotionData, seat: number): Clip | undefined {
     if (this.sceneOf !== seat) {
       this.sceneOf = seat;
-      const parts = data.clips.filter((c) => c.mood === 'life' && c.cls === LIFE[seat - FIRST_LIFE]);
-      this.part = parts[this.id % Math.max(1, parts.length)];
+      const parts = data.clips.filter((c) => c.mood === 'life' && c.cls === (LIFE[seat - FIRST_LIFE] ?? names[seat - FIRST_MORE]));
+      const part = parts[this.id % Math.max(1, parts.length)];
+      this.load = part?.layer === 'arms' ? part : undefined;
+      this.part = this.load ? undefined : part;
     }
     return this.part;
   }
@@ -338,7 +344,7 @@ export function pose(
   else if (wall) clip = m.speed > 0.12 ? m.clips[1] : m.wall;
   else if (anim === 11) clip = c.data.clip.get(m.reaction)!;
   else if (seat === 1 || seat === 2 || seat === 5 || seat === 10) clip = m.clips[0];
-  else if (seat >= FIRST_LIFE) clip = m.scene(c.data, seat) ?? m.clips[0];
+  else if (seat >= FIRST_LIFE) clip = m.scene(c.data, seat) ?? m.clips[m.speed > 0.12 ? 1 : 0];
   else if (seat === 8) clip = m.clips[14];
   else if (seat === 9 || seat === 6) clip = seat === 9 || m.offset > 0.68 ? m.clips[22] : m.clips[0];
   else if (seat === 4) clip = m.clips[18];
@@ -371,6 +377,7 @@ export function pose(
   else if (m.alive && m.beast?.riding) m.cycle = m.beast.cycle;
   else if (clip.stride) m.cycle += m.travel / (Math.abs(clip.stride) * l.height);
   else if (clip.unit && clip.hit !== undefined && !clip.loop) m.cycle = m.phase * clip.hit;
+  else if (clip.beat) m.cycle = time / clip.seconds;
   else if (clip.loop) {
     if (!m.freeze) m.cycle += dt / clip.seconds;
   } else if (action) {
@@ -388,6 +395,8 @@ export function pose(
   // Once the simulation releases a strike, let the outgoing weapon follow through.
   if (m.blend < 1 && m.old.hit !== undefined) m.oldCycle = Math.min(1, m.oldCycle + dt / m.old.seconds);
   m.blend = Math.min(1, m.blend + dt * (reaction && anim === FLINCH ? 16 : action || reaction || !m.alive ? 10 : m.old.hit !== undefined ? 3.5 : 6));
+  const load = seat >= FIRST_LIFE ? m.load : undefined;
+  hold(m, load);
   const t = m.blend * m.blend * (3 - 2 * m.blend),
     arm = m.recovery ?? (wall ? m.wall : m.ready);
   const arms = m.body.layer === 'body' ? 1 : 0,
@@ -396,7 +405,7 @@ export function pose(
   const style =
     stance === 'pole' ? 2 : stance === 'great' ? 3 : stance === 'spear' ? 4 : stance === 'shield' || stance === 'onehand' ? 1 : 0;
   const charge = style !== 0 && !seat && !hurry && (anim === 2 || (anim === 1 && m.speed > 1.3) || (wall && m.speed > 0.35));
-  const target = wall || anim === 3 || charge || (m.unease > 0.12 && !seat) ? 1 : 0;
+  const target = load ? 1 : m.kept ? 0 : wall || anim === 3 || charge || (m.unease > 0.12 && !seat) ? 1 : 0;
   m.guard = fresh ? target : m.guard + clamp(target - m.guard, dt * 5);
   m.armMix = m.recovery ? Math.min(1, ((1 - m.recoveryPhase) * m.recovery.seconds) / 0.18) : m.guard;
   const drive = charge && !m.recovery ? 1 : 0;

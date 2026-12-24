@@ -13,7 +13,7 @@ CAST = Cast({'raghav': ('am_michael', .5, .55), 'aadin': ('am_puck', 0, .55), 'd
  'walt': ('am_santa', -1, .5), 'rosa': ('af_aoede', -.5, .6), 'teo': ('am_puck', 2, .5), 'okafor': ('bf_emma', -1.5, .5), 'ana': ('af_sky', .5, .55), 'father': ('am_echo', -.5, .7), 'mate': ('am_adam', .5, .5), 'ranger': ('af_alloy', -1, .5), 'teacher': ('bf_isabella', -1, .4), 'caller': ('af_river', 0, .45), 'held': ('af_kore', 0, .5), 'spectator': ('am_fenrir', 1, .6),
  # The people who came: none of them has English as his first language, and none is a clown.
  'oldhand': ('pm_santa', -1, .45), 'guard': ('em_alex', -.5, .65), 'marshal': ('bm_george', 0, .45), 'sergeant': ('pm_alex', -1.5, .7), 'levy': ('em_santa', .5, .45), 'surgeon': ('im_nicola', .5, .4), 'steward': ('bm_fable', -.5, .35), 'scribe': ('bm_lewis', .5, .35), 'reader': ('bm_daniel', .5, .3), 'priest': ('bm_george', -2.5, .7),
- 'clerk': ('pm_alex', 0, .35), 'homesick': ('ff_siwis', -5, .45), 'dryer': ('em_alex', -2, .45), 'looter': ('am_onyx', 0, .5), 'pageBoy': ('bf_lily', 1, .4),
+ 'clerk': ('pm_alex', 0, .35), 'homesick': ('ff_siwis', -5, .45), 'dryer': ('em_alex', -2, .45), 'looter': ('am_onyx', 0, .5), 'pageBoy': ('bf_lily', 1, .4), 'prompter': ('bm_fable', .5, .35), 'stagehand': ('am_fenrir', 0, .5), 'master': ('em_santa', -2, .5), 'groom': ('pm_santa', .5, .45), 'keeper': ('bm_daniel', 1, .35),
  'pilgrimCaptain': ('im_nicola', -1.5, .5), 'boarCaptain': ('am_fenrir', -2, .55), 'orsolaCaptain': ('bm_fable', 0, .55), 'guildCaptain': ('am_echo', -2, .5), 'lanternCaptain': ('bm_lewis', -.5, .3)})
 FRIENDS = ('raghav', 'aadin', 'dhruv', 'mohit')
 def slug(t): return re.sub(r'^-|-$', '', re.sub(r'[^a-z0-9]+', '-', unicodedata.normalize('NFKD', t.lower())))[:60]
