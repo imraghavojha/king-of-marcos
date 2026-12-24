@@ -6,7 +6,7 @@ The bare list is at the end; the reasons come first.
 == The three that are still red ==
 GAME  still-water.test.ts:1186  whoever goes in beside the walk
    Mission 5, small. From one place of ten (44 m, on the side of +2.4) whoever swims where the arrow points gets stuck in the water; with the old walk from none.
-   The cause is one number, walk.ts:164, the 0.7 in "flat(last.position, spot(s - next[0], 0)) < 0.7". The arrow points to the foot of the steps (41.5 m) and changes to their top (45.4 m) as soon as he is within 0.7 m of their middle line. The steps are only 0.45 m wide to each side. He is at 0.65 m, so still beside them in the water, and the arrow sends him against the side of the second step; there he stays until the test ends. With 0.6 there, all ten places get up; with 0.4 and with 0 too.
+   The cause is one number, walk.ts:161, the 0.7 in "flat(last.position, spot(s - next[0], 0)) < 0.7". The arrow points to the foot of the steps (41.5 m) and changes to their top (45.4 m) as soon as he is within 0.7 m of their middle line. The steps are only 0.45 m wide to each side. He is at 0.65 m, so still beside them in the water, and the arrow sends him against the side of the second step; there he stays until the test ends. With 0.6 there, all ten places get up; with 0.4 and with 0 too.
    CORRECTION: tests-de81cabf.txt said the arrow jumps to the next steps. That was wrong, it is the top of the same steps.
 
 TEST  top-down-way.test.ts:365  the drive

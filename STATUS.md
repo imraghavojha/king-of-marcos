@@ -1,5 +1,5 @@
 state: ready
-step: Tests on ea9eb35b (trial) are in tests-ea9eb35b.txt with the reasons. 18 red, none new since de81cabf, tests/net all green. Three were not old on de81cabf and are still red: 1 the game (small: the arrow beside the steps of the board walk in mission 5, walk.ts:164), 2 the test.
+step: Tests on ea9eb35b (trial) are in tests-ea9eb35b.txt with the reasons. 18 red, none new since de81cabf, tests/net all green. Three were not old on de81cabf and are still red: 1 the game (small: the arrow beside the steps of the board walk in mission 5, walk.ts:161), 2 the test.
 ## Take over
 ### Cibolo Hall (new)
 `tools/city/heroes/dorm-cibolo/`: everything in the folder. `python3 tools/city/heroes/dorm-cibolo/model.py` makes the model. It needs `dorm-alamito/` (the shared generator) and `dorm-san-jacinto/rooms.py` beside it. `NOTES.md` says what is measured and what is guessed.
