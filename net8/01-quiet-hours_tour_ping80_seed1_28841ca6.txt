@@ -1,0 +1,68 @@
+GAME {"mission":"01-quiet-hours","ping":80,"seed":1,"minutes":3.1,"acts":"home run armed truck drive overpass over overpass over","complete":4,"pulls5cm":5.1,"pulls30cm":0.82,"jumps":0,"kbs":14,"kbsTop":29,"missing":0,"late":0,"twice":0,"waited":4.2,"dropped":0,"lost":15,"statuses":"","wall":123,"stopped":""}
+  PULL beside a vehicle             42  >5cm    30  >30cm    2  middle 0.11  worst 1.23
+  PULL put somewhere                22  >5cm    22  >30cm   21  middle 65.49  worst 125.17
+  PULL getting in or out            17  >5cm    17  >30cm   17  middle 1.28  worst 2.82
+  PULL in a crowd                   10  >5cm     6  >30cm    0  middle 0.08  worst 0.28
+  PULL at the wheel                 10  >5cm    10  >30cm    3  middle 0.23  worst 2.04
+  PULL on foot                       9  >5cm     9  >30cm    3  middle 0.22  worst 1.38
+  PULL downed                        1  >5cm     1  >30cm    1  middle 0.45  worst 0.45
+  JERKS a minute: on foot 2.6, riding 71.7 in 0.3 minutes, worst 2.82 m
+  STEP velocity motion | here     -Infinity # | there     -Infinity #: 26 of 20086, worst 0.312 m, player 2 act drive at [3620.871,-32.786,-375.64] from speed [1.095,0,3.007] stand input {"seq":4427,"moveX":-0.528,"moveY":-0.85,"yaw":1.411,"pitch":-0.361,"buttons":0,"weaponSlot":0} speeds [1.367,0,2.88] [4.756,2.6,-5.457], others [[3618.911,-32.683,-365.519],[3616.244,-32.728,-390.673],[3561.173,-32.463,-415.811]]: here [3620.917,-32.785,-375.544], server [3620.917,-32.785,-375.544]; ground     -Infinity -32.79 |     -Infinity -32.79
+  STEP position | here   vehicle  -Infinity # | there   vehicle  -Infinity #: 8 of 20086, worst 0.129 m, player 3 act overpass at [3520.104,-32.583,-395.236] from speed [0.732,0,-0.78] stand input {"seq":4715,"moveX":0.205,"moveY":0.976,"yaw":-0.472,"pitch":-0.02,"buttons":8,"weaponSlot":0} speeds [0.094,0,-0.084] [0.876,0,-0.965], others [[3518.175,-32.59,-397.159],[3520.336,-32.457,-395.946],[3520.504,-32.457,-396.891]]: here [3520.089,-32.582,-395.147], server [3520.134,-32.584,-395.268]; ground   vehicle  -Infinity -32.58 |   vehicle  -Infinity -32.58
+  STEP position | here     -Infinity # | there     -Infinity #: 6 of 20086, worst 0.550 m, player 3 act overpass at [3520.08,-31.875,-395.615] from speed [-0.521,3.05,-2.276] air input {"seq":4700,"moveX":-0.205,"moveY":0.929,"yaw":-0.253,"pitch":-0.041,"buttons":0,"weaponSlot":0} speeds [-0.462,2.449,-2.372] [0.011,-0.6,0], others [[3516.534,-32.57,-396.969],[3520.549,-32.583,-394.791],[3520.549,-32.583,-394.791]]: here [3520.065,-31.793,-395.695], server [3519.99,-31.895,-395.159]; ground     -Infinity -32.58 |     -Infinity -32.58
+  STEP position | here   vehicle  -Infinity # | there     -Infinity #: 4 of 20086, worst 0.013 m, player 3 act overpass at [3520.017,-32.294,-395.159] from speed [0.203,-3.601,0] air input {"seq":4706,"moveX":0.433,"moveY":0.669,"yaw":-0.362,"pitch":-0.019,"buttons":0,"weaponSlot":0} speeds [0.389,-4.201,0] [0,-4.201,0], others [[3517.191,-32.577,-397.045],[3520.549,-32.583,-394.791],[3520.649,-32.584,-394.785]]: here [3520.03,-32.434,-395.156], server [3520.017,-32.434,-395.159]; ground   vehicle  -Infinity -32.58 |     -Infinity -32.58
+  STEP velocity motion | here   vehicle  -Infinity # | there   vehicle  -Infinity #: 2 of 20086, worst 0.075 m, player 0 act armed at [3589.519,-32.095,-340.351] from speed [0.345,0,0.526] stand input {"seq":2652,"moveX":0.236,"moveY":0.055,"yaw":2.92,"pitch":0.006,"buttons":0,"weaponSlot":0} speeds [0.054,0,0.399] [1.596,0,-1.24], others [[3589.836,-32.008,-334.503],[3591.978,-32.197,-343.806],[3591.692,-32.164,-341.355]]: here [3589.52,-32.095,-340.338], server [3589.52,-32.095,-340.338]; ground   vehicle  -Infinity -32.10 |   vehicle  -Infinity -32.10
+  STEP velocity | here     -Infinity # | there     -Infinity #: 2 of 20086, worst 0.195 m, player 3 act truck at [3549.421,-32.057,-360.999] from speed [4.369,0,3.87] stand input {"seq":3467,"moveX":-0.094,"moveY":0.992,"yaw":-2.402,"pitch":0.018,"buttons":8,"weaponSlot":0} speeds [4.362,0,3.909] [0,0,0], others [[3529.483,-31.969,-368.114],[3548.331,-32.04,-351.298],[3527.612,-31.965,-368.678]]: here [3549.567,-32.06,-360.868], server [3549.567,-32.06,-360.868]; ground     -Infinity -32.06 |     -Infinity -32.06
+  STEP position motion | here     -Infinity # | there     -Infinity #: 1 of 20086, worst 0.082 m, player 0 act drive at [3610.394,-32.667,-367.837] from speed [-1.905,0,0.378] stand input {"seq":4026,"moveX":0.591,"moveY":-0.803,"yaw":-1.105,"pitch":-0.04,"buttons":0,"weaponSlot":0} speeds [-0.311,0,-0.436] [0.947,0,1.691], others [[3617.279,-32.755,-375.628],[3611.646,-32.678,-366.596],[3619.319,-32.785,-375.694]]: here [3610.387,-32.667,-367.851], server [3610.425,-32.668,-367.78]; ground     -Infinity -32.67 |     -Infinity -32.67
+  PICTURE a soldier near by is missing: 168 in 1475 looks
+  PICTURE a soldier near by is in the wrong place: 20 in 1475 looks
+  PICTURE a friend is more than 0.5 m away from his place: 12 in 1475 looks
+  PICTURE told differ: 5 in 1475 looks
+  PICTURE a vehicle is more than 1 m away from its place: 3 in 1475 looks
+  PICTURE a friend is down, or not: 1 in 1475 looks
+  JERK friend 0 82.73s 0.19 m stand
+  JERK friend 0 91.13s 0.19 m stand
+  JERK friend 0 47.03s 0.17 m dive
+  JERK friend 1 158.28s 2.82 m driving
+  JERK friend 1 158.27s 2.82 m driving
+  JERK friend 1 160.27s 2.10 m stand
+  JERK friend 1 160.25s 2.10 m stand
+  JERK friend 1 159.93s 1.97 m riding along
+  JERK friend 1 159.92s 1.95 m riding along
+  JERK friend 2 158.44s 2.40 m riding along
+  JERK friend 2 158.45s 2.40 m riding along
+  JERK friend 2 158.59s 2.11 m stand
+  JERK friend 2 158.6s 2.11 m stand
+  JERK friend 2 158.94s 1.91 m riding along
+  JERK friend 2 158.92s 1.89 m riding along
+  JERK friend 3 154.52s 1.87 m driving
+  JERK friend 3 154.54s 1.84 m driving
+  JERK friend 3 142.19s 1.76 m driving
+  JERK friend 3 142.21s 1.75 m driving
+  JERK friend 3 155.69s 1.19 m stand
+  JERK friend 3 155.67s 1.19 m stand
+  AT 135.6s friend 0 0.48 m beside a vehicle 3610.6 -32.7 -367.5 | velocity [-0.59,0,-0.71] -> [0.95,0,1.69]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":3518.56,"y":-24.29,"z":-301.5,"wish":6617} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":3518.56,"y":-24.29,"z":-301.5,"pressing":1,"wish":6617}
+  AT 146.9s friend 1 0.45 m downed 3616.5 -32.7 -390.3 | stance "stand" -> "downed"; health 32 -> 0
+  AT 158.3s friend 1 2.82 m getting in or out 3520.4 -32.5 -395.9 | position [3518.36,-32.6,-397.95] -> [3520.36,-32.46,-395.94]; velocity [0.76,0,-1.1] -> [-0.03,0,-0.01]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":11587} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":11587}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 158.6s friend 1 1.18 m getting in or out 3520.5 -32.6 -394.8 | position [3520.35,-32.46,-395.94] -> [3520.55,-32.58,-394.79]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 158.9s friend 1 1.01 m getting in or out 3520.3 -32.5 -395.9 | position [3520.57,-32.58,-394.83] -> [3520.34,-32.46,-395.95]; velocity [0.27,0,-0.5] -> [-0.02,0,0]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":9897} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":9897}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 159.6s friend 1 1.18 m getting in or out 3520.5 -32.6 -394.8 | position [3520.33,-32.46,-395.95] -> [3520.53,-32.58,-394.79]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 159.9s friend 1 1.95 m getting in or out 3520.5 -32.5 -396.9 | position [3520.53,-32.58,-394.81] -> [3520.49,-32.46,-396.89]; velocity [0.07,0,-0.23] -> [-0.01,0,0]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":8753} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":8753}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 160.3s friend 1 2.10 m getting in or out 3520.5 -32.6 -394.8 | position [3520.49,-32.46,-396.89] -> [3520.52,-32.58,-394.8]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 149.3s friend 2 1.38 m on foot 3621.9 -32.7 -376.4 | velocity [1.37,0,2.88] -> [4.76,2.6,-5.46]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":3518.53,"y":-24.29,"z":-301.65,"wish":10962} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":3518.53,"y":-24.29,"z":-301.65,"wish":10962,"thrown":11}; health 100 -> 60; crush 16384 -> undefined
+  AT 158.4s friend 2 2.40 m getting in or out 3520.5 -32.5 -396.9 | position [3518.25,-32.6,-397.56] -> [3520.52,-32.46,-396.89]; velocity [0.17,0,-0.98] -> [-0.03,0,-0.01]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":3518.53,"y":-24.29,"z":-301.65,"wish":11584} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":3518.53,"y":-24.29,"z":-301.65}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 158.6s friend 2 2.11 m getting in or out 3520.7 -32.6 -394.8 | position [3518.27,-32.6,-397.67] -> [3520.55,-32.58,-394.79]; velocity [0.13,0,-0.75] -> [0,0,0]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":3518.53,"y":-24.29,"z":-301.65,"wish":11585} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":3518.53,"y":-24.29,"z":-301.65}
+  AT 158.9s friend 2 1.90 m getting in or out 3520.5 -32.5 -396.9 | position [3520.68,-32.58,-394.81] -> [3520.51,-32.46,-396.89]; velocity [0.18,0,-0.36] -> [-0.02,0,0]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":3518.53,"y":-24.29,"z":-301.65,"wish":9768} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":3518.53,"y":-24.29,"z":-301.65,"wish":9768}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 160.6s friend 2 1.28 m getting in or out 3520.4 -32.6 -394.7 | position [3520.32,-32.46,-395.95] -> [3520.52,-32.58,-394.8]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 117.5s friend 3 1.08 m on foot 3549.6 -32.1 -360.8 | velocity [4.36,0,3.91] -> [0,0,0]; health 71 -> 59
+  AT 142.2s friend 3 1.80 m getting in or out 3621.4 -32.6 -375.9 | position [3620.38,-32.56,-374.55] -> [3621.37,-32.63,-375.93]; velocity [-3.7,-4.75,-2.86] -> [-0.2,0,-0.19]; stance "air" -> "driving"; vehicle null -> 0
+  AT 145.6s friend 3 2.04 m at the wheel 3602.2 -32.5 -402.6 | pickup 14.3 m/s, expected 15.8
+  AT 149.4s friend 3 0.70 m at the wheel 3560.5 -32.6 -415.9 | pickup 12.8 m/s, expected 16.1
+  AT 152s friend 3 0.43 m at the wheel 3527.6 -32.6 -395.1 | pickup 14.6 m/s, expected 16.0
+  AT 154.5s friend 3 1.92 m getting in or out 3520.7 -32.5 -395.9 | position [3519.64,-31.67,-394.97] -> [3520.72,-32.46,-395.88]; velocity [-3.09,0.05,-0.39] -> [-0.24,0,-0.05]; stance "air" -> "driving"; vehicle null -> 0
+  AT 155.7s friend 3 1.18 m getting in or out 3520.8 -32.6 -394.8 | position [3520.56,-32.46,-395.9] -> [3520.76,-32.58,-394.75]; velocity [-0.15,0,-0.03] -> [0,0,0]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":3540.28,"y":-30.6,"z":-362.13} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":3540.28,"y":-30.6,"z":-362.13,"wish":0}; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 156.2s friend 3 1.02 m getting in or out 3520.5 -32.5 -395.9 | position [3520.47,-32.58,-394.85] -> [3520.47,-32.46,-395.92]; velocity [-1.75,0,-0.58] -> [-0.1,0,-0.02]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":3540.28,"y":-30.6,"z":-362.13,"wish":5048} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":3540.28,"y":-30.6,"z":-362.13,"wish":5048}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 156.5s friend 3 1.18 m getting in or out 3520.7 -32.6 -394.8 | position [3520.47,-32.46,-395.92] -> [3520.66,-32.58,-394.77]; velocity [-0.09,0,-0.02] -> [0,0,0]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 156.9s friend 3 1.06 m getting in or out 3520.4 -32.5 -395.9 | position [3520.67,-32.58,-394.79] -> [3520.42,-32.46,-395.93]; velocity [0.17,0,-0.28] -> [-0.07,0,-0.01]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":3540.28,"y":-30.6,"z":-362.13,"wish":9267} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":3540.28,"y":-30.6,"z":-362.13,"wish":9267}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 157.5s friend 3 1.18 m getting in or out 3520.6 -32.6 -394.8 | position [3520.4,-32.46,-395.93] -> [3520.59,-32.58,-394.78]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 158.6s friend 3 1.23 m beside a vehicle 3520 -32.4 -395.2 | position [3520.06,-31.79,-395.69] -> [3519.99,-31.9,-395.16]; velocity [-0.46,2.45,-2.37] -> [0.01,-0.6,0]

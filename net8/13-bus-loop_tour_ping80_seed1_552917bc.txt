@@ -1,0 +1,13 @@
+GAME {"mission":"13-bus-loop","ping":80,"seed":1,"minutes":2.6,"acts":"rain queue tower out counted over","complete":4,"pulls5cm":3.6,"pulls30cm":0,"jumps":0,"kbs":11.7,"kbsTop":17.8,"missing":0,"late":0,"twice":0,"waited":3.9,"dropped":0,"lost":0,"statuses":"","wall":76,"stopped":""}
+  PULL put somewhere                35  >5cm    31  >30cm   23  middle 2.99  worst 94.32
+  PULL on foot                      30  >5cm    28  >30cm    0  middle 0.12  worst 0.16
+  PULL beside a vehicle              3  >5cm     3  >30cm    0  middle 0.11  worst 0.11
+  PULL in a crowd                    2  >5cm     2  >30cm    0  middle 0.21  worst 0.21
+  PULL getting in or out             1  >5cm     1  >30cm    1  middle 1.41  worst 1.41
+  JERKS a minute: on foot 2.1, riding 0 in 0.5 minutes, worst 1.41 m
+  PICTURE a soldier near by is in the wrong place: 29 in 1235 looks
+  PICTURE a friend is more than 0.5 m away from his place: 23 in 1235 looks
+  PICTURE told differ: 23 in 1235 looks
+  PICTURE props differ: 19 in 1235 looks
+  PICTURE a soldier near by is missing: 16 in 1235 looks
+  AT 149.9s friend 3 1.41 m getting in or out -623.4 11.4 -81.6 | position [-622.72,11.56,-82.86] -> [-623.4,11.44,-81.74]; velocity [0,0,0] -> [0.37,0,5.99]; stance "driving" -> "stand"; health 42 -> 25; use "drive" -> null; vehicle 0 -> null

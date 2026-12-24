@@ -1,10 +1,27 @@
-state: ready
-step: net7: finished. 16 network jobs, life.ts for eight missions, and the worse places with other seeds
+state: working
+step: net8: mission 01 done; 04, then 11, then 13 are running
 
 **NOTHING OF MINE IS MISSING IN BUILD** (checked against 552917bc: groups, their tests and `tools/lab/crew.ts` are the same there, and `ready.patch` is in). **Open is only `src/sim/groups/patches/stones.patch`:** it lies in build, is not applied, and still fits.
 
+## Measured: the second version of the new walk (28841ca6, `net8/`)
+**Does anything in it speak against going live today? In mission 01, no; 04, 11 and 13 are still running.** Mission 01 is complete: four games on 28841ca6, four on each of the older versions, no error.
+
+Corrections and jerks are per player and minute. *old* is the old walk on 552917bc. Four players, 80 and 150 ms, seeds 1 and 2. The tours are `--tour 30 --pulls --steps --jerks` as before.
+
+| what was played | ping | seed | >5 cm/min | |  | >30 cm/min | |  | jerks/min on foot | |  | jumps | | | KB/s, top 5 s | | |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| | | | old | ec0bb15b | **28841ca6** | old | ec0bb15b | **28841ca6** | old | ec0bb15b | **28841ca6** | old | ec0bb15b | **28841ca6** | old | ec0bb15b | **28841ca6** |
+| 01, tour | 80 | 1 | 2.5 | 6.3 | **5.1** | 0.64 | 1 | **0.82** | 1.3 | 1.1 | **2.6** | 0 | 0 | **0** | 11.6, 21.2 | 13.3, 22.7 | **14, 29** |
+| 01, tour | 80 | 2 | 5.9 | 10.5 | **1.9** | 2.25 | 1.26 | **0.27** | 1.3 | 2.3 | **1.1** | 0 | 0 | **0** | 12.3, 21.6 | 13, 20 | **13, 21.2** |
+| 01, tour | 150 | 1 | 3.6 | 2.9 | **4.7** | 1.43 | 0.57 | **1.24** | 2.5 | 1.4 | **1.5** | 0 | 0 | **0** | 12.1, 22 | 12.8, 22.2 | **14, 22.7** |
+| 01, tour | 150 | 2 | 10.1 | 2.2 | **2.9** | 1.72 | 0.57 | **0.86** | 3.2 | 2.4 | **1.3** | 0 | 0 | **0** | 13.7, 29.6 | 12.6, 23.4 | **13.9, 22.7** |
+| **mean, 80 ms (jumps: sum)** | | | **4.20** | **8.40** | **3.50** | **1.45** | **1.13** | **0.54** | **1.30** | **1.70** | **1.85** | **0** | **0** | **0** | **11.9, 21.4** | **13.2, 21.4** | **13.5, 25.1** |
+| **mean, 150 ms (jumps: sum)** | | | **6.85** | **2.55** | **3.80** | **1.57** | **0.57** | **1.05** | **2.85** | **1.90** | **1.40** | **0** | **0** | **0** | **12.9, 25.8** | **12.7, 22.8** | **13.9, 22.7** |
+
+- **Correction to net7 below:** "nothing got lost" is true for what the players are told. Key steps of a player that never reached the server did occur, in 2 of the 16 jobs (11 and 24 steps, under a second). The same happens with every version, the old walk included.
+
 ## Measured: the new walk that goes live (ec0bb15b, `net7/`)
-Commit ec0bb15b on `cloud/new-walk`, your command word for word, four players, 80 and 150 ms, missions 01, 02, 03, 04, 05, 06, 11, 13. All 16 network jobs ran to the end without an error; nothing got lost, late or doubled. `life.ts`: 63 of 64 cases good. Every place that looked worse was played again with other seeds, on 552917bc and on ec0bb15b (`net7/seeds/`). Nothing was repaired.
+Commit ec0bb15b on `cloud/new-walk`, your command word for word, four players, 80 and 150 ms, missions 01, 02, 03, 04, 05, 06, 11, 13. All 16 network jobs ran to the end without an error; nothing the players were told got lost, late or doubled; in two jobs 11 and 24 key steps of a player did not reach the server, as before in net6. `life.ts`: 63 of 64 cases good. Every place that looked worse was played again with other seeds, on 552917bc and on ec0bb15b (`net7/seeds/`). Nothing was repaired.
 
 **In short: I found no place where the new walk is clearly worse on the line.** But it is not better either. Mean of the missions, corrections a minute:
 
