@@ -188,7 +188,8 @@ export const big: Big = {
   late: floor,
   steps: [
     // Everybody in there stops at once. The first thing one hears is the water in the lobby.
-    { id: 'listen', matters: { at: hall(MID + 1.6, FLOOR + 1.6, BAY), half: [3.2, 1.7, 0.3], pull: 1, wider: 0 }, actions: [{ signal: 'hall/listen' }, lines.listen], stand: floor, men: 'busy' },
+    // Everybody holds his breath and looks at the glass, so the lens goes a little closer, also for whoever is on his way out.
+    { id: 'listen', matters: { at: hall(MID + 1.6, FLOOR + 1.6, BAY), half: [3.2, 1.7, 0.3], pull: 1, wider: -3 }, actions: [{ signal: 'hall/listen' }, lines.listen], stand: floor, men: 'busy' },
     { id: 'gives', after: 7, matters: { on: 'room', at: [1.6, 1.6, BAY], half: [3.2, 1.7, 0.3], pull: 1, wider: 1 }, actions: [{ piece: 'room', do: 'start' }, lines.gives], late: inside, stand: floor, behind: 'hill', men: 'busy' },
     { id: 'slides', after: 6.7, matters: { on: 'room', at: [1.6, 1.6, BAY], half: [3.2, 1.7, 0.4], pull: 1, wider: 4 }, late: inside, stand: inside, behind: 'hole', men: 'busy' },
     { id: 'flood', after: 6.4, matters: { on: 'room', ...WATER, pull: 0.9, wider: 6 }, actions: [lines.up], late: wet, stand: wet, men: 'busy' },
