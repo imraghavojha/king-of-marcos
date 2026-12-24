@@ -3,16 +3,15 @@
 // node --experimental-strip-types tools/lean/harvest.mjs --url http://localhost:8130/ --missions 01-quiet-hours --what fine|far|streets --out <folder> [--seconds 45]
 // It stops after that many seconds and goes on where it was the next time, so that nobody waits long for the graphics chip.
 // --software draws on the processor instead (a machine without a graphics chip, no waiting line); --part 0/8 takes every eighth tile, for eight runs side by side.
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { chromium } from 'playwright';
-import { arguments_, takeTurn } from '../bench/page.mjs';
-import { tilesFor } from './tiles.mjs';
-const args = arguments_(), what = args.what ?? 'fine', out = `${args.out}/${what}`, fine = what === 'fine', pixels = fine ? 1024 : 256, steps = fine ? 8 : 2, lists = await tilesFor(args.missions), wanted = what === 'streets' ? lists.fine : lists[what], fileOf = (k) => `${out}/${what === 'streets' ? `streets_${k}.json` : `ground_${k}.jpg`}`, [part, parts] = String(args.part ?? '0/1').split('/').map(Number), left = wanted.filter((k, i) => i % parts === part && !existsSync(fileOf(k))), until = Date.now() + Number(args.seconds ?? 45) * 1000 + (args.software ? 180_000 : 0);
+// On another machine: --tiles <what tiles.mjs --list wrote> instead of --missions, and only this file is needed beside playwright-core.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'; const { chromium } = await import('playwright-core').catch(() => import('playwright')), linux = process.platform === 'linux';
+const args = {}; for (let i = 2, key; i < process.argv.length; i++) { const a = process.argv[i]; if (a.startsWith('--')) args[key = a.slice(2)] = true; else args[key] = a; }
+const what = args.what ?? 'fine', out = `${args.out}/${what}`, fine = what === 'fine', pixels = fine ? 1024 : 256, steps = fine ? 8 : 2, lists = args.tiles ? JSON.parse(readFileSync(args.tiles, 'utf8')) : await (await import('./tiles.mjs')).tilesFor(args.missions), /* Kerbs are lifted from squares of 192 m, three tiles a side. */ wanted = what === 'streets' ? [...new Set(lists.fine.map((k) => k.split('_').map((v) => Math.floor(v / 3)).join('_')))].sort() : lists[what], fileOf = (k) => `${out}/${what === 'streets' ? `streets_${k}.json` : `ground_${k}.jpg`}`, [part, parts] = String(args.part ?? '0/1').split('/').map(Number), left = wanted.filter((k, i) => i % parts === part && !existsSync(fileOf(k))), until = Date.now() + Number(args.seconds ?? 45) * 1000 + (args.software ? 180_000 : 0);
 mkdirSync(out, { recursive: true }); if (!left.length) { console.log('all', wanted.length, 'there'); process.exit(0); }
-const leave = args.software ? async () => {} : await takeTurn('picture'); let browser;
+const leave = args.software || linux ? async () => {} : await (await import('../bench/page.mjs')).takeTurn('picture'); let browser;
 const t0 = Date.now(), log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart(6), ...a);
 try {
-  const context = await chromium.launchPersistentContext(args.profile ?? `/tmp/kom-p7/${what}${parts > 1 ? `-${part}` : ''}`, { ...(process.platform === 'darwin' ? { channel: 'chrome' } : {}), headless: true, serviceWorkers: 'block', viewport: args.software ? { width: 64, height: 64 } : { width: 1024, height: 1024 }, args: ['--mute-audio', '--ignore-gpu-blocklist', ...(args.software ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-gpu-watchdog'] : ['--use-angle=metal', '--enable-unsafe-webgpu'])] });
+  const context = await chromium.launchPersistentContext(args.profile ?? `/tmp/kom-p7/${what}${parts > 1 ? `-${part}` : ''}`, { ...(linux ? { executablePath: '/usr/bin/google-chrome' } : { channel: 'chrome' }), headless: true, serviceWorkers: 'block', viewport: args.software ? { width: 64, height: 64 } : { width: 1024, height: 1024 }, args: ['--mute-audio', '--ignore-gpu-blocklist', ...(args.software ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-gpu-watchdog'] : linux ? ['--use-gl=angle', '--use-angle=gl-egl'] : ['--use-angle=metal', '--enable-unsafe-webgpu'])] });
   browser = context; const page = await context.newPage(), errors = new Set(); page.on('pageerror', (e) => errors.add(String(e).slice(0, 200)));
   const hour = args.hour ?? 7.2;
   await page.goto(`${args.url}?play&only=terrain,render&mission=01-quiet-hours&tier=high&webgl&drs=0&hour=${hour}&weather=${args.weather ?? 'clear'}`);
@@ -49,7 +48,7 @@ try {
     for (const key of left) {
       if (Date.now() > until) break; const [i, j] = key.split('_').map(Number);
       const text = await page.evaluate(({ i, j }) => {
-        const { ctx, THREE, modules } = window.__game, terrain = modules.find((m) => m.name === 'terrain'), eye = new THREE.PerspectiveCamera(60, 1, 0.1, 6000); eye.position.set(i * 64 + 32, -30, j * 64 + 32);
+        const { ctx, THREE, modules } = window.__game, terrain = modules.find((m) => m.name === 'terrain'), eye = new THREE.PerspectiveCamera(60, 1, 0.1, 6000); eye.position.set(i * 192 + 96, -30, j * 192 + 96);
         for (let n = 0; n < 24; n++) { eye.position.x += n % 2 ? 2 : -2; terrain.update(0.016, { ...ctx, camera: eye }); }
         const pos = [], nor = [], col = [], idx = [], names = {}, v = new THREE.Vector3(), w = new THREE.Vector3(), n = new THREE.Vector3(), nm = new THREE.Matrix3(); ctx.scene.updateMatrixWorld(true);
         ctx.scene.traverse((o) => {

@@ -97,6 +97,8 @@ export class Land {
       this.part = grow(this.part);
       this.below = grow(this.below);
     }
+    // The number may have belonged to another square before a restart. Until it is this one's turn it leads nowhere.
+    this.links.fill(-1, i * LINKS, i * LINKS + LINKS);
     this.x[i] = x;
     this.y[i] = y;
     this.z[i] = z;

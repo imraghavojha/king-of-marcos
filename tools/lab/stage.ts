@@ -26,7 +26,7 @@ const PATIENCE = 6 * 3_600_000;
 const TURN = 5 * 60_000;
 
 export interface Stage {
-  url: string; readonly page: Page; errors: Map<string, number>;
+  url: string; readonly page: Page; errors: Map<string, number>; /** Memory of this browser. */ readonly pulse: Pulse;
   wrong(text: string): void;
   /** Throws when the game fails in every frame, which is what half-saved files do. */
   whole(): void;
@@ -37,7 +37,7 @@ export interface Stage {
 /** Real Chrome, silent, on a released build or on the frozen files this runs from. */
 export async function stage(url: string, project: string, alone: boolean): Promise<Stage> {
   const { takeTurn } = await import(join(project, 'tools/bench/page.mjs')) as { takeTurn(kind: string, patience: number, near: (() => void) | null): Promise<() => Promise<void>> };
-  let shut = async () => {}, end = async () => {}, since = 0, serving: Promise<void> | undefined, browser: Browser | undefined, page: Page, crashes = 0;
+  let shut = async () => {}, end = async () => {}, since = 0, serving: Promise<void> | undefined, browser: Browser | undefined, page: Page, pulse: Pulse, crashes = 0;
   // The files were frozen when this run began. Their server holds half a gigabyte, so it starts only when at most two others are ahead.
   const serve = async () => {
     const { createServer } = await import('vite');
@@ -48,6 +48,8 @@ export async function stage(url: string, project: string, alone: boolean): Promi
   const turn = async (near: (() => void) | null) => { console.log(alone ? 'Waiting for the GPU, alone' : 'Waiting for the GPU'); end = await takeTurn(alone ? 'timing' : 'picture', PATIENCE, near); since = Date.now(); };
   const errors = new Map<string, number>(), wrong = (text: string) => { errors.set(text.slice(0, 240), (errors.get(text.slice(0, 240)) ?? 0) + 1); };
   const launch = async () => {
+    // It takes every browser process that is there already for somebody else's, so it has to come first.
+    pulse = new Pulse();
     browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--mute-audio', '--auto-accept-this-tab-capture', '--auto-select-tab-capture-source-by-title=King'] });
     page = await browser.newPage({ viewport: SIZE }); crashes = 0;
     page.on('console', (m) => { const t = m.text(); if (m.type() === 'error' || (m.type() === 'warning' && /missing|not found|failed|could not|unable|without/i.test(t) && !/TSL: Vertex attribute/.test(t))) wrong(t); });
@@ -66,7 +68,7 @@ export async function stage(url: string, project: string, alone: boolean): Promi
     await serving;
     await launch();
     return {
-      get url() { return url; }, get page() { return page; }, errors, wrong, close,
+      get url() { return url; }, get page() { return page; }, get pulse() { return pulse; }, errors, wrong, close,
       whole() { if (crashes > 20) throw new Error('The game fails in every frame'); },
       async reopen() {
         await browser?.close().catch(() => {}); errors.clear();

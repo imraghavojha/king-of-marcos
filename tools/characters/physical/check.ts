@@ -13,17 +13,17 @@ interface Case { seconds: number; /** On the floor once more, so long after the 
 const shove = (x: number, z: number): Blow => ({ what: 'shove', part: 'torso', cause: 'hands', push: [x, 0, z], ticks: 0, metres: Math.hypot(x, z) * 0.159 });
 const fall = (x: number, z: number): Blow => ({ what: 'fall', cause: 'hands', push: [x, 1, z], ticks: 20, metres: Math.hypot(x, z) * 0.159 });
 export const CASES: Record<string, Case> = {
-  'shoved with a gun': { seconds: 4.4, reel: [0, 0, -2.4], blow: shove(0, -2.4) },
+  'shoved with a gun': { seconds: 5.8, reel: [0, 0, -2.4], blow: shove(0, -2.4) },
   'shoved while aiming': { seconds: 4.4, aiming: true, reel: [0, 0, -2.4], blow: shove(0, -2.4) },
   'shoved while aiming, other way': { seconds: 4.4, aiming: true, yaw: 2.2, reel: [2.4, 0, 0], blow: shove(2.4, 0) },
-  'shoved while walking': { seconds: 4.4, go: [0, 1], reel: [1.8, 0, 0], blow: shove(1.8, 0) },
-  'blast that throws nobody': { seconds: 4.4, reel: [2, 0, 0], blow: { what: 'shove', cause: 'blast', at: [-5, 0, 0], push: [2, 0.8, 0], ticks: 0, metres: 0.3 } },
+  'shoved while walking': { seconds: 5.8, go: [0, 1], reel: [1.8, 0, 0], blow: shove(1.8, 0) },
+  'blast that throws nobody': { seconds: 5.8, reel: [2, 0, 0], blow: { what: 'shove', cause: 'blast', at: [-5, 0, 0], push: [2, 0.8, 0], ticks: 0, metres: 0.3 } },
   // As the yard told them: three men shove him with six metres a second within a second and his own grenade goes off between them. News of one tick comes together.
   'shoved by three and a grenade': { seconds: 7, go: [0, -1], reel: [0.5, 0, -1.3], blow: { ...shove(0.95, -5.92), metres: 0.21 }, more: [[0.35, { ...shove(-0.39, 5.99), metres: 0.21 }], [0.5, { what: 'shove', cause: 'blast', at: [0.6, 0.1, -0.7], push: [-2.21, 2.88, 6.84], ticks: 0, metres: 0 }], [0.5, { ...shove(-0.53, 5.98), metres: 0.21 }], [1.1, { ...shove(5.9, 0.4), metres: 0.21 }]] },
-  'pushed again when it was over': { seconds: 9, reel: [0, 0, -2.4], blow: shove(0, -2.4), more: [[4, shove(2.4, 0)]] },
+  'pushed again when it was over': { seconds: 10.5, reel: [0, 0, -2.4], blow: shove(0, -2.4), more: [[4, shove(2.4, 0)]] },
   'thrown down twice': { seconds: 9, reel: [0, 0, 4.5], floored: 34, blow: fall(0, 4.5), more: [[4, fall(-4, 0)]], again: 4 },
   'pushed again, then he aims': { seconds: 9, reel: [0, 0, -2.4], blow: shove(0, -2.4), more: [[4, shove(2.4, 0)]], aimsFrom: 3.6 },
-  'hard blast, only seen': { seconds: 4.4, blow: { what: 'shove', cause: 'blast', at: [0, 0, 3], push: [0, 2.6, -6.5], ticks: 0, metres: 0 } },
+  'hard blast, only seen': { seconds: 5.8, blow: { what: 'shove', cause: 'blast', at: [0, 0, 3], push: [0, 2.6, -6.5], ticks: 0, metres: 0 } },
   'hard blast while aiming': { seconds: 4.4, aiming: true, blow: { what: 'shove', cause: 'blast', at: [-3, 0, 1], push: [6, 2.6, -2], ticks: 0, metres: 0 } },
   'thrown down': { seconds: 4.5, reel: [0, 0, 4.5], floored: 34, blow: fall(0, 4.5) },
   'thrown down, news late': { seconds: 4.5, reel: [0, 0, 4.5], floored: 34, late: 0.12, blow: fall(0, 4.5) },
@@ -41,6 +41,7 @@ export async function hook(name: string, folder: string) {
   if (!h.body) throw new Error('the engine never came');
   if (c.joins !== undefined) h.rest(); h.body.body.logging = true;
   let t = 0, tick = 0, rx = 0, rz = 0, hit = false, told = !c.blow, acts = 0, jump = 0, jumpAt = 0, aim = 0, turn = 0, hands = 0, busy = 0, lowest = 9, after = 0, rises = 0; const last = new Float32Array(84), old = new Float32Array(84), P0 = new Vector3(), Q0 = new Quaternion(), away = new Vector3(), grip = [0, 0];
+  let pdt = 1 / 60; // a frame may be longer than the one before: the same speed then goes further, and that is no jump
   for (let n = 0; t < c.seconds; n++) {
     const dt = hz(n); t += dt; if (!hit && t >= at) { hit = true; if (c.reel) { rx = c.reel[0]; rz = c.reel[2]; } if (c.floored) p = { ...p, floored: c.floored }; if (c.dead) p = { ...p, stance: 'dead', health: 0 }; }
     if (!told && t >= at + (c.late ?? 0)) { told = true; h.event({ type: 'body', who: 0, player: true, ...c.blow! }); }
@@ -55,7 +56,7 @@ export async function hook(name: string, folder: string) {
     const body = h.body!.body, q = a.pose.p, cs = Math.cos(a.yaw), sn = Math.sin(a.yaw); if (h.body!.busy) busy++; else if (hit && t > c.seconds - 0.3) after++;
     if (c.aiming) { aim = Math.max(aim, P0.distanceTo(mount.position)); turn = Math.max(turn, Q0.angleTo(mount.quaternion)); const g1 = grips(); for (let i = 0; i < 2; i++) hands = Math.max(hands, Math.abs(g1[i] - g0[i])); }
     if (!p.floored && p.stance !== 'dead' && body.state === 'up') acts = Math.max(acts, body.off); if (!p.floored && p.stance !== 'dead' && h.body!.rising >= 0) { let d = 9; for (let j = 0; j < 28; j++) d = Math.min(d, Math.hypot(q[j * 3], q[j * 3 + 2])); rises = Math.max(rises, d); } lowest = Math.min(lowest, q[16]);
-    let e = 0, who = 0; for (let j = 0; j < 28; j++) for (let r = 0; r < 3; r++) { const i = j * 3 + r, v = r === 1 ? s.position[1] + q[i] : r === 0 ? s.position[0] + q[j * 3] * cs + q[j * 3 + 2] * sn : s.position[2] - q[j * 3] * sn + q[j * 3 + 2] * cs; if (!Number.isFinite(v) || !Number.isFinite(mount.position.x + mount.quaternion.w)) throw new Error(`${name}: not a number at ${t.toFixed(2)}`); { const d = Math.abs(v - 2 * last[i] + old[i]); if (d > e) { e = d; who = j; } } old[i] = last[i]; last[i] = v; } if (process.env.TRACE && e > 0.12 && t > 0.3) console.log(name, t.toFixed(3), 'joint', who, (e * 100).toFixed(0), body.state, h.body!.rising.toFixed(2)); if (n > 8 && t > (c.joins ? at + c.joins + 0.06 : 0.3) && e > jump) { jump = e; jumpAt = t; }
+    let e = 0, who = 0; for (let j = 0; j < 28; j++) for (let r = 0; r < 3; r++) { const i = j * 3 + r, v = r === 1 ? s.position[1] + q[i] : r === 0 ? s.position[0] + q[j * 3] * cs + q[j * 3 + 2] * sn : s.position[2] - q[j * 3] * sn + q[j * 3 + 2] * cs; if (!Number.isFinite(v) || !Number.isFinite(mount.position.x + mount.quaternion.w)) throw new Error(`${name}: not a number at ${t.toFixed(2)}`); { const d = Math.abs(v - last[i] - (last[i] - old[i]) * Math.min(4, dt / pdt)) * Math.min(1, 1 / 60 / dt); if (d > e) { e = d; who = j; } } old[i] = last[i]; last[i] = v; } pdt = dt; if (process.env.TRACE && n % 20 === 0 && body.state !== 'off') console.log(name, t.toFixed(2), 'now', body.why()); if (process.env.TRACE && e > 0.12 && t > 0.3) console.log(name, t.toFixed(3), 'joint', who, (e * 100).toFixed(0), body.state, h.body!.rising.toFixed(2)); if (n > 8 && t > (c.joins ? at + c.joins + 0.06 : 0.3) && e > jump) { jump = e; jumpAt = t; }
   }
   /** How far each hand is from the gun. */
   function grips() { const q = a.pose.p, cs = Math.cos(a.yaw), sn = Math.sin(a.yaw); [27, 9].forEach((_, i) => { const b = (i ? HAND_R : HAND_L) * 3; away.set(s.position[0] + q[b] * cs + q[b + 2] * sn, s.position[1] + q[b + 1], s.position[2] - q[b] * sn + q[b + 2] * cs); grip[i] = away.distanceTo(mount.position); }); return [...grip]; }

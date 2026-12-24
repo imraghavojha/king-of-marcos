@@ -18,6 +18,8 @@ const NAMED: Record<string, string> = { idle_a: 'idle0', idle_b: 'idle1', guard_
 export const MOST = 1024, LIVE = 48, DRESSES = 2048;
 const STRIDE = BONES * 12;
 
+/** Where a corner of the part at hand went, or -1. A part never has more than 16-bit numbers can count. */
+const HAD = new Int32Array(65536);
 /**
  * Draws the army's men for the lean renderer in place of the WebGL crowd. The army itself decides everything as always; here a man becomes
  * a row in a table. Whoever is close, staged or falling has his bones worked out as in the full game, everybody else shows a baked pose.
@@ -53,22 +55,26 @@ export class LeanCrowd {
   /** One outfit as a finished mesh in the baked file's own format, see tools/lean/men.mjs. */
   build(outfit: Outfit, unit: number, contingent: number, finest = outfit.look.boss ? 1 : 2): number {
     if (!('vertices' in this.data)) return 0;
-    const pack = this.data as ArmyData, words = pack.vertices, indices = new Uint16Array(pack.indices.buffer, pack.indices.byteOffset), vertices: number[][] = [], out: number[] = [], levels: Range[] = [];
+    const pack = this.data as ArmyData, words = pack.vertices, indices = new Uint16Array(pack.indices.buffer, pack.indices.byteOffset), out: number[] = [], levels: Range[] = [];
+    // Made while people play, so nothing here makes an object for every corner. `at` has where a corner lies, `slims` whether it is worn under something.
+    let at = new Uint32Array(8192), slims = new Uint8Array(8192), count = 0;
     for (const level of [finest, 3]) {
       const first = this.indexCount + out.length;
       outfit.parts.forEach((p, i) => {
-        const flag = outfit.flags[i]; if (flag & PartFlag.cards) return; const [at, n] = p.lods[Math.min(level, p.lods.length - 1)], map = new Map<number, number>(), slim = flag & PartFlag.under;
-        for (let q = at; q < at + n; q++) { const k = indices[q]; let to = map.get(k); if (to === undefined) { map.set(k, to = this.vertexCount + vertices.length); vertices.push([(p.vertexBase + k) * 6, slim ? 1 : 0]); } out.push(to); }
+        const flag = outfit.flags[i]; if (flag & PartFlag.cards) return; const [from, n] = p.lods[Math.min(level, p.lods.length - 1)], slim = flag & PartFlag.under ? 1 : 0, had = HAD.fill(-1);
+        for (let q = from; q < from + n; q++) { const k = indices[q]; let to = had[k]; if (to < 0) { if (count === at.length) { const a = new Uint32Array(count * 2), s = new Uint8Array(count * 2); a.set(at); s.set(slims); at = a; slims = s; } had[k] = to = this.vertexCount + count; at[count] = (p.vertexBase + k) * 6; slims[count++] = slim; } out.push(to); }
       });
       levels.push([first, this.indexCount + out.length - first]);
     }
-    const bytes = new Uint8Array(vertices.length * 24), view = new DataView(bytes.buffer), int = (v: number): number => Math.max(-32768, Math.min(32767, Math.round(v * 12000)));
-    vertices.forEach(([o, slim], i) => {
-      const b = i * 24, pos = [words[o] & 65535, words[o] >>> 16, words[o + 1] & 65535].map((v) => ((v / 65535) * 2 - 1) * pack.range); let x = ((words[o + 1] >>> 16) & 255) / 127.5 - 1, y = (words[o + 1] >>> 24) / 127.5 - 1; const z = 1 - Math.abs(x) - Math.abs(y); if (z < 0) [x, y] = [(1 - Math.abs(y)) * Math.sign(x), (1 - Math.abs(x)) * Math.sign(y)];
-      const l = Math.hypot(x, y, z), nrm = [x / l, y / l, z / l]; if (slim) for (const c of [0, 2]) pos[c] -= nrm[c] * 0.012; for (let c = 0; c < 3; c++) { view.setInt16(b + c * 2, int(pos[c]), true); view.setInt8(b + 8 + c, Math.round(nrm[c] * 127)); }
-      const w = words[o + 3], s = words[o + 4], v5 = words[o + 5], w0 = s & 255, w1 = (s >>> 8) & 255; bytes.set([w & 255, (w >>> 8) & 255], b + 6); bytes.set([v5 & 255, Math.round(w0 / Math.max(1, w0 + w1) * 255), (v5 >>> 21) & 31, (v5 >>> 16) & 31, (v5 >>> 8) & 255], b + 11); view.setUint16(b + 16, words[o + 2] & 65535, true); view.setUint16(b + 18, words[o + 2] >>> 16, true); bytes[b + 20] = Math.max(0, Math.min(255, Math.round(pos[1] * 100)));
-    });
-    this.fresh.push({ vertices: bytes, indices: Uint32Array.from(out) }); this.vertexCount += vertices.length; this.indexCount += out.length;
+    const bytes = new Uint8Array(count * 24), view = new DataView(bytes.buffer), int = (v: number): number => Math.max(-32768, Math.min(32767, Math.round(v * 12000))), of = (v: number): number => ((v / 65535) * 2 - 1) * pack.range;
+    for (let i = 0; i < count; i++) {
+      const b = i * 24, o = at[i], w0 = words[o], w1 = words[o + 1]; let px = of(w0 & 65535), pz = of(w1 & 65535), x = ((w1 >>> 16) & 255) / 127.5 - 1, y = (w1 >>> 24) / 127.5 - 1; const py = of(w0 >>> 16), z = 1 - Math.abs(x) - Math.abs(y); if (z < 0) { const was = x; x = (1 - Math.abs(y)) * Math.sign(x); y = (1 - Math.abs(was)) * Math.sign(y); }
+      const l = Math.hypot(x, y, z), nx = x / l, ny = y / l, nz = z / l; if (slims[i]) { px -= nx * 0.012; pz -= nz * 0.012; }
+      view.setInt16(b, int(px), true); view.setInt16(b + 2, int(py), true); view.setInt16(b + 4, int(pz), true); view.setInt8(b + 8, Math.round(nx * 127)); view.setInt8(b + 9, Math.round(ny * 127)); view.setInt8(b + 10, Math.round(nz * 127));
+      const w = words[o + 3], s = words[o + 4], v5 = words[o + 5], one = s & 255, two = (s >>> 8) & 255; bytes[b + 6] = w & 255; bytes[b + 7] = (w >>> 8) & 255; bytes[b + 11] = v5 & 255; bytes[b + 12] = Math.round(one / Math.max(1, one + two) * 255); bytes[b + 13] = (v5 >>> 21) & 31; bytes[b + 14] = (v5 >>> 16) & 31; bytes[b + 15] = (v5 >>> 8) & 255;
+      view.setUint16(b + 16, words[o + 2] & 65535, true); view.setUint16(b + 18, words[o + 2] >>> 16, true); bytes[b + 20] = Math.max(0, Math.min(255, Math.round(py * 100)));
+    }
+    this.fresh.push({ vertices: bytes, indices: Uint32Array.from(out) }); this.vertexCount += count; this.indexCount += out.length;
     return this.info.kinds.push({ unit, contingent, stance: outfit.stance, held: outfit.look.held, levels }) - 1;
   }
   /** Whoever stands right in front of the lens is worth his own clothes. One outfit a picture is made, the rest wait a moment. */

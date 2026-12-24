@@ -4,7 +4,6 @@ import { hurt as wound } from '../../../src/sim/combat.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { cast, doing, engage, hurt, leave, one, play, rise, tell, towards } from '../10-epiphany/cast.ts';
-import { lines } from './lines.ts';
 import { areas, OLD_MAIN, targets, TURN } from './places.ts';
 import { barrel, fired, turned } from './works.ts';
 
@@ -44,9 +43,6 @@ function beside(c: C, x: number, z: number): [number, number] {
 }
 /** What it rests on at this moment, or -1. Between two of them there is only grass behind whoever stands there. */
 export const resting = (t: number) => targets.findIndex((x, i) => t >= x.from && (t <= x.to || (i === targets.length - 1 && t >= x.from)));
-/** Lines the author may add to lines.ts. As long as they are not there nobody says anything. */
-const say = (c: C, id: 'dare' | 'follow' | 'aside') => { const l = (lines as Record<string, { speaker: string; line: string }>)[id]; if (l && mark(c, 'way/said/' + id)) c.act(l); };
-
 /** Somebody alive in the line, and the gun can see him. */
 function inLine(c: C, wide: number) {
   const w = host(c).world;
@@ -156,24 +152,23 @@ export function way(c: C) {
   // It moves! Nobody has ordered that.
   if (there && calm && !lit && t > 0 && mark(c, 'way/hush')) { mark(c, 'way/on'); c.act({ signal: 'way/hush' }); }
   const hush = since(c, 'way/hush'), waits = hush >= 0 && hush < HUSH && !has(c, 'way/came');
-  if (who && has(c, 'way/on') && val(c, 'way/seen') >= NOTICE * 30 && mark(c, 'way/came')) { c.act({ signal: 'way/on' }); say(c, 'dare'); }
+  if (who && has(c, 'way/on') && val(c, 'way/seen') >= NOTICE * 30 && mark(c, 'way/came')) { c.act({ signal: 'way/on' }); }
   if (loud) { if (on) ends(c, 'lost'); if (!there) return; }
   else if (!on) {
-    if (who && !lit && val(c, 'way/seen') >= NOTICE * 30 && calm) { mark(c, 'way/on'); mark(c, 'way/came'); c.act({ signal: 'way/on' }); say(c, 'dare'); }
+    if (who && !lit && val(c, 'way/seen') >= NOTICE * 30 && calm) { mark(c, 'way/on'); mark(c, 'way/came'); c.act({ signal: 'way/on' }); }
   } else if (!lit && !waits && (since(c, 'way/out') > (since(c, 'way/dud') < LAUGH && has(c, 'way/dud') ? LAUGH : LOST) || !there)) ends(c, 'lost');
   if (!has(c, 'way/on')) { master(c, undefined, -1); return; }
 
   // Nobody in the line: it is the place they look at.
   const them = who ? who.position : before(t + 0.4, 13);
   if (who) n['way/walked'] = val(c, 'way/walked') + 1;
-  if (val(c, 'way/walked') > 75) say(c, 'follow');
   // They would all like to see it. If the chain stands still, one of them starts it.
   const hoist = c.prop('hoist');
   if (hoist?.active && has(c, 'gun/first') && t < TURN) { if (since(c, 'way/chain') < 0) mark(c, 'way/chain'); else if (since(c, 'way/chain') > 2.5) { delete n['way/chain']; c.act({ setProp: 'hoist', active: false }); } } else delete n['way/chain'];
   // Something is behind him, and the match burns. The arm goes down, and so does everybody else.
   const k = resting(t), left = k < 0 ? 0 : k === targets.length - 1 ? Infinity : targets[k].to - t, moving = n['gun/runs'] === 1, dud = has(c, 'way/dud');
   const again = !dud || (since(c, 'way/dud') > AGAIN && (k !== n['way/dud/at'] || k === targets.length - 1 || !moving));
-  if (!lit && !has(c, 'way/arm') && who && k >= 0 && again && val(c, 'way/walked') > READY * 30 && (left > ARM + 0.2 || !moving) && !c.used('fuse')) { mark(c, 'way/arm'); c.act({ signal: 'way/arm' }); say(c, 'aside'); }
+  if (!lit && !has(c, 'way/arm') && who && k >= 0 && again && val(c, 'way/walked') > READY * 30 && (left > ARM + 0.2 || !moving) && !c.used('fuse')) { mark(c, 'way/arm'); c.act({ signal: 'way/arm' }); }
   const arm = since(c, 'way/arm');
   if (arm >= ARM && !lit) {
     if (!dud) { mark(c, 'way/dud'); n['way/dud/at'] = k; delete n['way/arm']; c.act({ signal: 'way/dud' }); }

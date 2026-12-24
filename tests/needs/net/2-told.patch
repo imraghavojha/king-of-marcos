@@ -1,0 +1,157 @@
+diff --git a/src/sim/index.ts b/src/sim/index.ts
+index 2fbe6250..df4ecffa 100644
+--- a/src/sim/index.ts
++++ b/src/sim/index.ts
+@@ -303,19 +303,40 @@ export class Game implements Sim {
+     this.events.length = 0;
+     this.restored = true;
+   }
++  /** Where everybody is, on foot or in what he rides. */
++  private places() { return this.s.players.map((p) => ({ id: p.id, seat: p.vehicle, at: [...(p.vehicle === null ? p : this.s.vehicles[p.vehicle]).position] as Vec3 })); }
++  /** When the mission moved somebody last, and where to. */
++  private put = new Map<number, { time: number; at: Vec3 }>();
++  /** The last tick in which somebody took a step. */
++  private stepped = new Map<number, number>();
+   /**
+-   * Thirty places in the missions put somebody somewhere, and each would have to say so, or online his own machine shows him the jump.
+-   * So whoever is further away than any step or fall could take him is told here.
++   * Fifty places in the missions put somebody somewhere, and each would have to say so, or online his own machine shows him the jump.
++   * So it is told here, once. `turn` is where everybody was before the mission had its turn: his steps, however many come at once, falls,
++   * pieces and cars are over by then, and whatever is different afterwards was done by hand. `start` is where the tick began. In the rest
++   * of it nobody is put anywhere, unless he is further away than all his steps could take him. A car is as far as its driver's steps took it.
+    */
+-  private unsaid(before: { id: number; seat: number | null; at: Vec3 }[]) {
+-    for (const { id, seat, at } of before) {
++  private unsaid(start: ReturnType<Game['places']>, turn: ReturnType<Game['places']>) {
++    const tell = (id: number) => { if (!this.events.some((e) => (e.type === 'brought' || e.type === 'moved') && e.player === id)) this.events.push({ type: 'moved', player: id }); };
++    for (const { id, seat, at } of start) {
++      const i = this.playerIndex(id), p = turn.find((o) => o.id === id), { time, kit } = this.s;
++      if (!p) continue;
++      const last = this.stepped.get(id) ?? time - 1, steps = Math.max(time - last, kit[i].moves?.length ?? 1);
++      if (kit[i].moves?.length !== 0) this.stepped.set(id, time);
++      if (seat === null && p.seat === null && Math.hypot(...p.at.map((v, n) => v - at[n])) >= 1.3 + 1.2 * steps) tell(id);
++    }
++    for (const { id, seat, at } of turn) {
+       const i = this.playerIndex(id), p = this.s.players[i];
+-      if (!p || p.vehicle !== seat) continue;
+-      const steps = Math.max(1, this.s.kit[i].moves?.length ?? 1);
+-      // In a car he may change seats. What counts is where the car is.
+-      const [x, y, z] = (seat === null ? p : this.s.vehicles[seat]).position;
+-      if (Math.hypot(x - at[0], y - at[1], z - at[2]) < 1.3 + 1.2 * steps) continue;
+-      if (!this.events.some((e) => e.type === 'brought' && e.player === id)) this.events.push({ type: 'moved', player: id });
++      // He has pulled at a door that is locked: in and out again in one tick, and that was his own doing.
++      if (p && seat !== null && p.vehicle === null && start.some((o) => o.id === id && o.seat === null)) continue;
++      // Into a car or onto a horse he gets for all to see. Out of one he can only be taken.
++      if (!p || (p.vehicle !== seat && p.vehicle !== null)) continue;
++      // In a car he may change seats. What counts is where the car is. A mission that flies one through the air does that in every tick.
++      const [x, y, z] = (p.vehicle === null ? p : this.s.vehicles[p.vehicle]).position, far = Math.hypot(x - at[0], y - at[1], z - at[2]);
++      if (!far) continue;
++      // A rail he leans on pushes him back by less than a step. And whoever is held in one place is put there once: what he walks meanwhile is undone.
++      const last = this.put.get(id), held = !!last && (last.time === this.s.time - 1 || Math.hypot(last.at[0] - x, last.at[2] - z) < 0.05), steps = held ? Math.max(1, this.s.kit[i].moves?.length ?? 1) : 1;
++      this.put.set(id, { time: this.s.time, at: [x, y, z] });
++      if (far > (p.vehicle === null ? 0.3 * steps : 2.5)) tell(id);
+     }
+   }
+   warnFall(building: number, panels: number[], position: Vec3, seed: number) {
+@@ -398,7 +419,7 @@ export class Game implements Sim {
+     }
+     s.time++;
+     s.noise = 0;
+-    const before = s.players.map((p) => ({ id: p.id, seat: p.vehicle, at: [...(p.vehicle === null ? p : s.vehicles[p.vehicle]).position] as Vec3 }));
++    const start = this.places();
+     beginPieces(this);
+     for (let i = 0; i < s.players.length; i++) playerTick(this, i);
+     if (this.world.under) underTick(this);
+@@ -441,9 +462,11 @@ export class Game implements Sim {
+         reserves(this);
+       }
+     }
++    const turn = this.places();
+     if (this.mission.acts) actTick(this);
+     else if (s.objective && !s.openingHold) this.runtime.advance();
+     else if (s.openingHold) s.since = s.time;
++    this.unsaid(start, turn);
+     takeLanes(this);
+     tell(this);
+     // Mission hooks can govern the motor after the physics step.
+@@ -471,7 +494,6 @@ export class Game implements Sim {
+       for (const k of s.kit) k.self = true;
+       this.checkpoint = this.save();
+     }
+-    this.unsaid(before);
+     // Others have moved them since their step.
+     for (const p of s.players) onGrid(p);
+     this.walls.check(this.events, s.heroSets);
+diff --git a/tests/net/told.test.ts b/tests/net/told.test.ts
+new file mode 100644
+index 00000000..be51701d
+--- /dev/null
++++ b/tests/net/told.test.ts
+@@ -0,0 +1,67 @@
++import assert from 'node:assert/strict';
++import { test } from 'node:test';
++import type { Act } from '../../src/sim/mission.ts';
++import { Game, type Mission } from '../../src/sim/index.ts';
++import { polygon } from '../../src/sim/region.ts';
++import { exit } from '../../src/sim/vehicles.ts';
++import { Button, type InputFrame, type PlayerState } from '../../src/shared/types.ts';
++import { arena, config } from '../sim/arenas.ts';
++
++const frame = (seq: number, more: Partial<InputFrame> = {}): InputFrame => ({ seq, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0, ...more });
++/** Two players and a mission that does something to the first one with its own hands. */
++function hand(more: Parameters<typeof arena>[0] = {}) {
++  let does: ((p: PlayerState, g: Game) => void) | null = null;
++  const act: Act = { id: 'one', region: ['field'], beacon: null, quiet: true, done: () => { does?.(g.s.players[0], g); return false; } } as never;
++  const g: Game = new Game(config(3, 2), { mission: arena({ areas: { field: polygon([[-90, -90], [90, -90], [90, 90], [-90, 90]], 0, 2) } as Mission['areas'], acts: [act], ...more }) });
++  let seq = 0;
++  /** One tick. `steps` that come at once for the first player, none while his line is stuck. */
++  const tick = (then: typeof does = null, steps = 1, more: Partial<InputFrame> = {}) => {
++    const moves = Array.from({ length: steps }, () => frame(++seq, more));
++    g.input(0, moves.at(-1) ?? frame(seq, more), moves);
++    does = then;
++    return g.tick().events.flatMap((e) => (e.type === 'moved' || e.type === 'brought' ? [`${e.type} ${e.player}`] : []));
++  };
++  for (let i = 0; i < 30; i++) assert.deepEqual(tick(), []);
++  return { g, tick };
++}
++
++test('whatever a mission sets by hand is told once, however small and however many steps come with it', () => {
++  for (const metres of [0.5, 1.2, 2.4, 6, 30]) for (const steps of [0, 1, 8]) {
++    const { tick } = hand();
++    assert.deepEqual(tick((p) => { p.position = [p.position[0] + metres, 0, p.position[2]]; }, steps), ['moved 0'], `${metres} m with ${steps} steps`);
++    for (let i = 0; i < 10; i++) assert.deepEqual(tick(), []);
++  }
++});
++
++test('a mission that says it itself is not repeated', () => {
++  const { tick } = hand();
++  assert.deepEqual(tick((p, g) => { p.position = [9, 0, 0]; g.events.push({ type: 'brought', player: 0, yaw: 0 }); }), ['brought 0']);
++});
++
++test('whoever is held in one place hears of it once, also when he walks all the time and his steps come late', () => {
++  const { tick } = hand(), hold = (p: PlayerState) => { p.position = [5, p.position[1], 5]; };
++  assert.deepEqual(tick(hold), ['moved 0']);
++  for (const steps of [1, 1, 0, 0, 0, 0, 0, 5, 1, 1, 0, 8]) assert.deepEqual(tick(hold, steps, { moveY: 1, buttons: 8 }), [], `${steps} steps`);
++});
++
++test('what a player does himself is never told: late steps, a ride on a load, a car whose driver has a bad line', () => {
++  const walk = hand();
++  for (const steps of [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 12]) assert.deepEqual(walk.tick(null, steps, { moveY: 1, buttons: 8 }), []);
++  const { g, tick } = hand({ setup: [{ vehicle: 'pickup', at: [3, 0, 0], yaw: 0 }] as never });
++  const [driver, friend] = g.s.players, car = g.s.vehicles[0];
++  Object.assign(driver, { vehicle: 0, stance: 'driving' });
++  Object.assign(friend, { vehicle: 0, stance: 'driving' });
++  car.occupants = [driver.id, friend.id];
++  for (let i = 0; i < 120; i++) assert.deepEqual(tick(null, 1, { moveY: 1 }), []);
++  const from = [...car.position];
++  for (let i = 0; i < 8; i++) assert.deepEqual(tick(null, 0, { moveY: 1 }), []);
++  assert.deepEqual(tick(null, 8, { moveY: 1 }), [], 'nobody in the car is told that it has moved');
++  assert.ok(Math.hypot(...car.position.map((v, i) => v - from[i])) > 2.5, 'the car has made up for it');
++});
++
++test('who pulls at the door of a locked car is not told anything, however often he does', () => {
++  const { g, tick } = hand({ setup: [{ vehicle: 'pickup', at: [2, 0, 0], yaw: 0 }] as never });
++  let inside = 0;
++  for (let i = 0; i < 40; i++) assert.deepEqual(tick((p) => { if (p.vehicle !== null) { inside++; exit(g, p); } }, 1, { buttons: i % 4 < 2 ? Button.use : 0 }), []);
++  assert.ok(inside > 5, 'he gets in and is put out again');
++});

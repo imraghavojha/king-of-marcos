@@ -124,12 +124,12 @@ function halt(c: C) {
       v.anim[i] = anim.point;
       return;
     }
-    // Along the side of it, to the window at the back.
+    // Along the side of it, to the window at the back. All of it takes some twelve seconds: after more than that one gets out to see what is the matter.
     const side = [Math.cos(car.yaw), -Math.sin(car.yaw)], to: At = [car.position[0] + 1.7 * side[0] + Math.sin(car.yaw) * 1.1, car.position[2] + 1.7 * side[1] + Math.cos(car.yaw) * 1.1];
-    if (step(c, i, to, 1.7)) mark(c, 'drive/window');
+    if (step(c, i, to, 2.2)) mark(c, 'drive/window');
     if (since(c, 'drive/window') > 0) v.anim[i] = anim.idle;
     if (since(c, 'drive/window') > 0.2 && mark(c, 'drive/looks')) c.act({ signal: 'drive/looks' });
-    if (since(c, 'drive/window') > 6 && mark(c, 'drive/pass')) {
+    if (since(c, 'drive/window') > 4.5 && mark(c, 'drive/pass')) {
       c.act({ signal: 'drive/pass' });
       c.act({ piece: 'wagon', do: 'start' });
     }
@@ -233,9 +233,9 @@ function opens(c: C) {
     }
   }
 }
-/** Nobody is in it any more, and nobody is near it: then they walk, as in every other way out. */
+/** Nobody is in it any more, and nobody is near it: then they walk, as in every other way out. Whoever is only ahead of it while his sister drives waits for her at the carts. */
 export function strays(c: C) {
-  const v = van(c), left = !v || !(v.health > 0) || (living(c).length > 0 && !v.occupants.length && living(c).every((p) => Math.hypot(p.position[0] - v.position[0], p.position[2] - v.position[2]) > 45));
+  const v = van(c), left = !v || !(v.health > 0) || (living(c).length > 0 && !v.occupants.length && living(c).every((p) => Math.hypot(p.position[0] - v.position[0], p.position[2] - v.position[2]) > 45 && !((v.route || since(c, 'drive/alone') >= 0) && p.position[2] > v.position[2] && flat(p.position, CARTS) < 60)));
   if (!left) { delete c.counters['drive/left']; return false; }
   mark(c, 'drive/left');
   return since(c, 'drive/left') > 5;

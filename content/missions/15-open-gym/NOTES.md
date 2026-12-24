@@ -7,13 +7,18 @@ PLAN.md says what it is. This says where things are.
 | `places.ts` | Ground of the acts and marks. `hall(u, v)` is a point in the courts, which stand at 45 degrees |
 | `herd.ts` | Forty-four horses. Where each one is follows from its number, the way out and the seconds since they broke loose. Used by the simulation and by the picture |
 | `ride.ts` | The big moment: the way through the building, four pens that carry the horses, eight steps |
-| `works.ts` | The three jobs, doors, herd, line of riders, captain, banner. All memory is in saved counters |
+| `works.ts` | The two jobs, doors, herd, line of riders, banner. All memory is in saved counters |
+| `field.ts` | What the stampede has done to the cavalry, and their captain: how he comes, waits, is thrown or rides away. His four pens |
+| `home.ts` | The ride up to Holland, an hour later |
+| `words.ts` | Who may speak and when. See "One voice" |
 | `index.ts` | The nine acts: stable, ready, stampede, ride, field, duel, officers, ridge, last |
 | `lines.ts` | What is said |
 | `src/client/stage/herd.ts` | Draws the horses, 36, 22 or 12 of them by tier, the nearest first |
 | `src/client/stage/missions/15.ts` | Lanterns, dust, the groom, the banner |
 | `src/client/stage/film/scenes/open-gym.ts` | Opening and ending |
-| `tests/missions/gym.test.ts` | One test for each way it can be played wrongly |
+| `tests/missions/gym.test.ts` | One test for each way it can be played wrongly, and who speaks when |
+| `tests/missions/ground-15.test.ts` | The hollow below the gym and the road home, on the real ground |
+| `PROOF.md` | One game before and after the critic, second by second |
 
 **Built differently from the plan**
 - There are 44 horses that run, not 200.
@@ -26,9 +31,30 @@ PLAN.md says what it is. This says where things are.
 - The hooves must stay on the deck of the pool until its edge. If the pen sinks earlier, the deck holds the horse back and it falls out behind.
 - `AT` holds the seconds at which the first horse reaches door, corner, pool, glass, grass and field. Steps, sounds and pictures take their times from it, so the way can be moved without touching them.
 
-**The captain** is the finished boss in src/sim/bosses/rider.ts. The act ends when he is beaten or after two minutes, sooner for somebody he has already ridden down.
+**One voice.** The screen shows only the newest sentence, for 1.5 s and 55 ms a letter. So nothing in this mission uses `lines` as an action any more.
+- `word(id, when, keep)` is a beat: the sentence comes once, while `when` is still true, and only if the one before it has been read. If that takes longer than `keep` seconds it is not said at all. An order therefore cannot come after the thing has happened.
+- `tell` is the same from inside a hook, `shout` does not wait: only warnings ("Get off the floor!", the casks, "Oh no.") may cut somebody short.
+- `remind` is the nudge of an act. It names what is still left, twice at most, and never what is done.
+- What has been said is kept in the checkpoint: nobody says it again to somebody who has fallen.
+- `hear` runs before the beats of each act and `speak` after them. A new act needs both, or its sentences stay in the queue.
+- Leave the first four seconds of a new picture without a word.
+
+**The field.** For fourteen seconds (`LAUGH`) nobody attacks: three knights run after three horses, six riders gallop off, one sentence. Their captain rides out of the dust from 80 m away while that goes on. He stands and waits for three and a half seconds, or until somebody shoots.
+
+**The captain** is the finished boss in src/sim/bosses/rider.ts. Three ends, each with its sentence: his horse is frightened twice and somebody holds her or sits on her; he is shot; or a hundred seconds are over (70, 45, 24 for whoever he has ridden down before) and he turns round and rides home. Until `rider()` is called he stands like a statue: `captain()` uses that on purpose.
+
+**The ride home.** The banner is the end of the fighting. An hour is left out, and with it the way down through the house: everybody sits on a horse behind Blanco Hall, the hill in front. Nobody there fights. It takes 23 seconds. It begins beyond the low wall at z = 97, which stops a horse, and the arrow lies first on the bend (`BEND`) and then on the hill: straight ahead are gardens.
+
+**Before Blanco.** `housed()` asks for a roof over somebody's head. The outline alone (`indoors`) reaches a metre beyond the south-east wall. `homewards()` sends everybody home who is still awake on the field, or groups from the streets behind the gym come after the players. The act saves 75 m before the door, and again in the house.
+
+**Below the gym** is a hollow without a way out. `lift()` in `home.ts` puts whoever has fallen into it back on the floor after two seconds.
 
 **Blanco:** both sets, hall and garage, have to be on, or the siege stair is missing. The soldiers' map ends at its glass doors until one of them is open. `officers` opens three, see "Officers".
+
+**From others**, from memory, no frames and no code
+- *Uncharted 4*, the drive in Madagascar: after the big chase one breath and a joke, and the chapter is over within minutes. That is why the field laughs and the ride home has no fight.
+- *Red River* and every western since: the hero does not walk back through the house. The film cuts, and he is on a horse in the evening.
+- *Shadow of the Colossus*: nobody explains the weak place before you have seen the animal flinch once. `shy` comes at the first rear and not earlier.
 
 **Rules that are easy to break**
 - `heights` belongs to every act: whoever walks straight up to Holland has not won. Only the banner leads there.
@@ -57,6 +83,7 @@ Ten small situations after docs/LIFE.md, in `life.ts`, drawn in `src/client/stag
 | Lantern | Kerb at the bend below the ridge | Nobody knows | A man sends five beats to Old Main, and the tower answers two. 24 s | Send it yourself: it gives all five back, and he goes. Shoot: he runs, and it answers all the same | The lantern |
 
 - All memory is in the saved counters under `life/`, `at/life/` and `n/life/`. The clock of each is `life/<id>/from`.
+- `life()` calls the engine's `gestures()` in every tick. Without it whoever prays or sleeps never gets up again.
 - Men in it have `steady` = 4e9. `deaf()` takes them off the list of the lured each tick, or the engine walks them back to where they heard something.
 - Led horses are vehicles with `held` = 0: nobody can get on, nothing pushes them. `release()` gives them back.
 - `BROOM`, `spotOn`, `sweeps` are used by the picture too. Whoever moves the free-throw line in the opening (15.ts, "a man in an old coat") has to move `LINE`.

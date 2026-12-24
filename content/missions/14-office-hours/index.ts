@@ -1,11 +1,11 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId } from '../../../src/shared/types.ts';
 import { areas, hall, start, starts, structures } from './places.ts';
-import { aimed, bell, boiler, calm, doors, fired, forging, gun, impact, peace, printing, regroup, store, stored } from './works.ts';
+import { aimed, bell, boiler, calm, doors, fired, forging, gun, hammer, impact, peace, printing, regroup, store, stored } from './works.ts';
 import { course, crane, loadAt, ride } from './crane.ts';
 import { bench, off, rule, things } from './bench.ts';
-import { mark, since } from '../06-home-court/host.ts';
-import { lines } from './lines.ts';
+import { since } from '../06-home-court/host.ts';
+import { idle, voice } from './voice.ts';
 import { life, lifeOff, lifeProps, lifeSetup } from './life.ts';
 
 // Machines, not men. Every workshop that is left alone makes the next fight worse. See PLAN.md, and works.ts for the machines.
@@ -36,12 +36,7 @@ const learned: Encounter[] = [
 ];
 
 /** The machines work in every act, so that they can be broken in any order. */
-const works: Beat[] = [alive('crane', crane), alive('doors', doors), alive('bell', bell), alive('boiler', boiler), alive('store', store), alive('gun', gun), alive('impact', impact), alive('regroup', regroup), alive('bench', bench), alive('life', life)];
-const after: Beat[] = [
-  { id: 'boom', when: (c) => since(c, 'boiler/burst') > 1.6 && mark(c, 'said/boom'), actions: [lines.boom] },
-  { id: 'gone', when: (c) => since(c, 'store/gone') > 2.6 && mark(c, 'said/gone'), actions: [lines.gone] },
-  { id: 'printed', when: (c) => c.used('printers') && mark(c, 'said/printers'), actions: [lines.printers] },
-];
+const works: Beat[] = [alive('crane', crane), alive('doors', doors), alive('bell', bell), alive('boiler', boiler), alive('store', store), alive('gun', gun), alive('impact', impact), alive('regroup', regroup), alive('bench', bench), alive('life', life), alive('hammer', hammer), alive('voice', voice)];
 /** One attack on the gun, `after` seconds after the chain began to run. With a workshop still working it is a worse one. */
 const wave = (id: string, after: number, from: string, still: (c: C) => boolean, bad: UnitId[], good: UnitId[], horn = false): Beat[] =>
   [true, false].map((worse) => ({
@@ -122,15 +117,11 @@ export default {
       big: ride,
       beats: [
         ...works,
-        { id: 'beat', once: false, when: (c) => forging(c) && c.elapsed % 2.4 > 2.2, actions: [cue('forge/hammer')] },
-        { id: 'what', when: (c) => c.elapsed > 13.5, actions: [lines.hammer] },
-        { id: 'barred', gap: 3.5, when: (c) => c.elapsed > 17, actions: [lines.barred] },
-        { id: 'idea', gap: 3.5, when: (c) => c.elapsed > 21, actions: [lines.crane] },
         { id: 'awake', when: (c) => c.elapsed > 15 && (c.seen || c.noise > 22 || c.elapsed > 110), actions: [{ director: true }] },
         // Somebody has got into Ingram on foot after all and set the prisoner free. Then the mission is there.
         { id: 'opposite', when: (c) => c.big === '' && (c.used('chain') || (['hill', 'lawn'].some((a) => c.inside(a)) && stays(c))), actions: [{ goto: 'forge' }] },
       ],
-      nudge: () => [lines.idleSite],
+      nudge: idle,
       done: (c) => c.id === 'site' && c.big === 'over',
     },
     {
@@ -156,21 +147,14 @@ export default {
       big: rule,
       beats: [
         ...works,
-        // The hammer rests while they talk.
-        { id: 'beat', once: false, when: (c) => forging(c) && (c.big === '' || c.big === 'over') && c.elapsed % 2.4 > 2.2, actions: [cue('forge/hammer')] },
-        { id: 'runs', when: (c) => since(c, 'bell/seen') > 0.6 && c.alive('bellmen') > 0, actions: [lines.bell] },
-        { id: 'rung', when: (c) => since(c, 'bell/rung') > 1.4, actions: [lines.rung] },
-        { id: 'heard', when: (c) => !free(c) && c.big === '' && !!c.near('bench', 26), actions: [lines.heard] },
-        { id: 'seen', gap: 3, when: (c) => !free(c) && c.big === 'over' && !!c.near('bench', 11), actions: [lines.seen] },
         { id: 'quiet', when: (c) => c.used('bell'), actions: [cue('bell/off')] },
-        ...after,
       ],
-      nudge: () => [lines.idleForge],
+      nudge: idle,
       done: (c) => since(c, 'boiler/burst') > 3,
     },
     {
       id: 'store',
-      goal: 'The yellow smoke',
+      goal: 'Shoot the window',
       region: ['hill', 'road'],
       beacon: 'storeWindow',
       arrive: [cue('store/smoke')],
@@ -184,19 +168,16 @@ export default {
       pressure: { limit: 9, rest: [22, 34], mix: smiths },
       beats: [
         ...works,
-        ...after,
         { id: 'with', when: (c) => c.elapsed > 0.3 && free(c), actions: [{ person: 'classmate', to: 'slope', pace: 'run' }] },
-        { id: 'what', gap: 2, when: (c) => c.elapsed > 3 && free(c) && stored(c), actions: [lines.store] },
-        { id: 'far', gap: 3, when: (c) => !!c.looks('storeWindow', 45) && stored(c) && free(c), actions: [lines.far] },
       ],
-      nudge: () => [lines.idleStore],
+      nudge: idle,
       done: (c) => c.id === 'store' && since(c, 'store/gone') > 3.5,
     },
     {
       id: 'gun',
       goal: 'Turn it round',
       region: ['lawn', 'road'],
-      beacon: (c) => (fired(c) ? null : c.prop('fuse')?.active && aimed(c) >= 0 && !c.prop('hoist')?.active && (c.counters['gun/runs'] ?? 0) === 0 ? 'fuse' : c.prop('hoist')?.active ? 'hoist' : 'gun'),
+      beacon: (c) => (fired(c) ? null : c.prop('fuse')?.active && aimed(c) >= 0 && (!c.prop('hoist')?.active || c.used('life/wedge')) && (c.counters['gun/runs'] ?? 0) === 0 ? 'fuse' : c.prop('hoist')?.active ? 'hoist' : 'gun'),
       // Whatever has happened below, by now she has got out on her own.
       arrive: [{ person: 'classmate', to: 'nook', pace: 'run' }, { setProp: 'chain', active: false }, { reward: 'ammo', at: 'nook' }, { reward: 'ammo', at: [-731, 15.7, 70] }, { reward: 'heal', at: [-740, 15.9, 76] }],
       population: [
@@ -209,16 +190,13 @@ export default {
       pressure: { limit: 6, rest: [24, 34], mix: crew, mobs: false, goals: ['hold', 'burn', 'kill'], things: { hold: 'hoist', burn: 'gun' } },
       beats: [
         ...works,
-        ...after,
-        { id: 'see', when: (c) => !!c.looks([-734, 17.6, 76], 80), actions: [lines.gun] },
-        { id: 'how', gap: 3, when: (c) => !!c.near('gun', 34) && !fired(c), actions: [lines.hoist] },
         ...wave('first', 3, 'encino', forging, ['knight', 'manAtArms', 'manAtArms', 'engineer'], ['levy', 'spearman', 'levy', 'engineer']),
         ...wave('second', 12, 'scienceLot', printing, ['crossbowman', 'crossbowman', 'pavise', 'looter'], ['levy', 'crossbowman', 'levy']),
         ...wave('third', 23, 'walk', forging, ['porter', 'knight', 'levy', 'levy'], ['porter', 'levy', 'levy'], true),
         // What the store would have given them comes last, when the barrel is almost round.
         { id: 'fourth', when: (c) => since(c, 'gun/first') > 31 && !fired(c) && stored(c), actions: [{ send: ['firePot', 'siphoneer', 'levy'], from: 'encino' }] },
       ],
-      nudge: () => [lines.idleGun],
+      nudge: idle,
       done: (c) => since(c, 'gun/hits') > 5.5,
     },
     {
@@ -233,20 +211,16 @@ export default {
       population: [
         { id: 'bendmen', kind: 'guard', at: 'bend', count: [3, 4, 5, 6], units: ['looter', 'levy', 'looter'], contingent: 'redBoar' },
         { id: 'roadmen', kind: 'patrol', at: 'comanche', count: [4, 5, 6, 7], units: ['looter', 'manAtArms', 'looter', 'levy'], contingent: 'redBoar' },
-        { id: 'lastmen', kind: 'guard', at: 'lower', count: [3, 4, 5, 6], units: ['looter', 'pavise', 'levy'], contingent: 'redBoar' },
       ],
       cars: ['pickup'],
       pressure: { limit: 9, rest: [10, 18], mix: learned },
       beats: [
         ...works,
-        { id: 'where', when: (c) => c.elapsed > 2, actions: [lines.door] },
         { id: 'pots', when: (c) => stored(c) && !!c.near('comanche', 30), actions: [{ send: ['firePot', 'firePot', 'levy'], from: 'lower' }] },
         { id: 'printed', when: (c) => printing(c) && !!c.near('bend', 30), actions: [{ send: ['looter', 'looter', 'looter', 'sergeant'], from: 'comanche', contingent: 'redBoar' }] },
-        { id: 'bang', gap: 2, when: (c) => c.elapsed > 9 && c.seen, actions: [lines.shot] },
-        { id: 'eyes', gap: 7, when: (c) => c.elapsed > 18 && c.seen, actions: [lines.bad] },
         { id: 'close', when: (c) => !!c.near('door', 16) && (calm(c), true), actions: [{ director: false }] },
       ],
-      nudge: () => [lines.idleRoad],
+      nudge: idle,
       done: (c) => c.id === 'learned' && c.inside('inside'),
     },
     {

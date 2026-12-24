@@ -1,0 +1,13 @@
+diff --git a/content/missions/12-quiet-floor/lines.ts b/content/missions/12-quiet-floor/lines.ts
+index 236e6aa..2e07b05 100644
+--- a/content/missions/12-quiet-floor/lines.ts
++++ b/content/missions/12-quiet-floor/lines.ts
+@@ -18,7 +18,7 @@ export const lines = {
+   // The blind man
+   dark: say('mohit', 'No candles up here at all.'),
+   chain: say('aadin', 'Something’s tapping.'),
+-  blind: say('dhruv', 'He doesn’t see. Look at him. He’s listening.'),
++  blind: say('dhruv', 'He’s not looking. He’s listening.'),
+   lamp: say('mohit', 'Lamp down! They see the lamp!'),
+   still: say('raghav', 'Don’t move. Don’t even—'),
+   scribe: say('scribe', 'You could have asked. We would have made you a copy.'),

@@ -5,10 +5,13 @@ import { stepTo, turnTo } from '../../../src/sim/lure.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { enter, exit } from '../../../src/sim/vehicles.ts';
+import { launch } from '../../../src/sim/combat.ts';
+import { TOSS_GRAVITY, tossFrom } from '../../../src/shared/toss.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, bay, delivery, washYaw, way } from './places.ts';
 import { alive, flat } from './table.ts';
 import { lines } from './lines.ts';
+import { answers } from './soaped.ts';
 
 // Her van is full of children, and the riders go after anything with a light on it. So somebody drives the other way with the
 // brightest thing in town on the roof. West under the interstate, along the shops, and into a car wash nobody has switched
@@ -65,7 +68,7 @@ export function locked(c: C) {
   // The family's car has had a flat battery since noon. Nobody sits in there and waits for it.
   const dead = c.vehicle('wagon');
   for (const p of g.s.players) if (dead && p.vehicle === dead.id) exit(g, p);
-  if (!v || ['ride', 'wash', 'hide', 'call', 'home'].includes(c.id) || c.counters['van/go'] !== undefined) return;
+  if (!v || ['ride', 'wash', 'hide', 'home'].includes(c.id) || c.counters['van/go'] !== undefined) return;
   for (const p of g.s.players) if (p.vehicle === v.id) { exit(g, p); if (mark(c, 'said/locked')) c.act(cue('delivery/locked')); }
 }
 
@@ -110,8 +113,39 @@ function crowd(c: C) {
     c.act({ group: 'angry', pose: 'join' });
   }
   const lit = n['ride/on'] !== undefined, at = lit || !her ? v.position : her.position;
-  if (lit && mark(c, 'crowd/turned')) c.act(lines.light);
+  if (lit && since(c, 'ride/on') > 3.2 && mark(c, 'crowd/turned')) c.act(lines.light);
   for (const [k, i] of slotsOf(c, 'crowd').entries()) walk(c, i, [at[0] + Math.sin(k * 2.4) * 4, at[1], at[2] + Math.cos(k * 2.4) * 4], 4.6 + (k % 3) * 0.3, at, anim.brace);
+}
+
+/** Under the back seat is what he takes to the shops on Thursdays. Whoever does not drive has one in his hand again and again, and a
+ * horse does not walk over broken glass. */
+export const BOTTLES = 9;
+const SHIES = 5;
+function crate(c: C, v: NonNullable<ReturnType<C['vehicle']>>) {
+  const g = host(c), a = g.s.army, { counters: n } = c;
+  c.players.forEach((q, i) => {
+    const p = g.s.players[i], key = 'crate/' + i;
+    // The game lets nobody throw out of a car. Here somebody can: hold the key, let it go.
+    const throws = !!(g.s.kit[i].frame.buttons & B.throwItem), was = n[key + '/arm'];
+    n[key + '/arm'] = throws ? 1 : 0;
+    if (p.holding === 'bottle' && was && !throws && q.vehicle === v.id && v.occupants[0] !== p.id && q.health > 0) {
+      const { origin, velocity } = tossFrom(p), dx = Math.sin(v.yaw), dz = Math.cos(v.yaw);
+      launch(g, 'bottle', [origin[0], origin[1] + 0.5, origin[2]], [velocity[0] - dx * v.speed, velocity[1], velocity[2] - dz * v.speed], false, 8, TOSS_GRAVITY, undefined, 0, 210, p.id);
+      delete p.holding;
+      c.act(cue('crate/out/' + i));
+    }
+    if (p.holding) { n[key] = c.tick; return; }
+    if (q.health <= 0 || q.vehicle !== v.id || v.occupants[0] === p.id || (n.bottles ?? 0) >= BOTTLES || since(c, 'ride/on') < 2 || (since(c, key) >= 0 && since(c, key) < 1.5)) return;
+    p.holding = 'bottle';
+    n.bottles = (n.bottles ?? 0) + 1;
+    c.act(cue(key));
+    if (mark(c, 'said/crate')) c.act(lines.crate);
+  });
+  // Where it comes down, just before it does.
+  for (const m of g.s.missiles) {
+    if (m.kind !== 'bottle' || m.velocity[1] > 0 || m.position[1] > g.world.groundHeight(m.position[0], m.position[2], m.position[1]) + 1.6) continue;
+    for (const i of slotsOf(c, 'hounds')) if (!a.dazed[i] && flat([a.view.x[i], 0, a.view.z[i]], m.position) < SHIES) { a.dazed[i] = a.dazedFor[i] = 90; if (mark(c, 'horse/shies/' + a.view.id[i])) c.act(cue('horse/shies')); }
+  }
 }
 
 /** Along the shops the sign goes out, and the engine with it. In the dark nobody wants anything from them: they turn back to her. */
@@ -217,7 +251,7 @@ function wash(c: C) {
     // Along the car, one on each side, with their hands on the glass. When it is out they are still looking for the way.
     const side = k % 2 ? 1 : -1, sweep = 2.6 * Math.sin((t - 6.5) * 0.42 + k * 1.9), [u] = along(v.position), to = bay(Math.max(-3.5, Math.min(7.5, (t < BELT.out ? u : 5) + sweep)), side * 1.55);
     walk(c, i, to, 1, v.position, anim.operate);
-    if (alive(c).some((p) => !seat(c, p) && flat(p.position, [b.x[i], 0, b.z[i]]) < 1.25 && Math.hypot(p.velocity[0], p.velocity[2]) > 3.6) && mark(c, 'wash/found')) c.act(lines.found);
+    if (alive(c).some((p) => !seat(c, p) && flat(p.position, [b.x[i], 0, b.z[i]]) < 1.25 && Math.hypot(p.velocity[0], p.velocity[2]) > 3.1) && mark(c, 'wash/found')) c.act(lines.found);
   }
   if (t > 4 && alive(c).some((p) => !seat(c, p)) && (c.noise > 45 || c.melee()) && mark(c, 'wash/found')) c.act(lines.found);
   if (n['wash/found'] !== undefined && mark(c, 'wash/shout')) { c.act(cue('wash/found')); for (const group of ['gropers', 'mouth', 'after']) { for (const i of slotsOf(c, group)) a.passive[i] = 0; c.act({ group, pose: 'join' }); } }
@@ -235,7 +269,7 @@ function wash(c: C) {
 
 export function ride(c: C) {
   // Somebody has got to the car. The marker goes on ahead, and does not come back for two steps to the side.
-  { const v = c.vehicle(TAG), near = v ? Math.min(...alive(c).map((p) => flat(p.position, v.position))) : 99; if (near < 11) c.counters['ride/by'] = 1; else if (near > 22) c.counters['ride/by'] = 0; }
+  { const v = c.vehicle(TAG), near = v ? Math.min(...alive(c).map((p) => flat(p.position, v.position))) : 99; if (c.id === 'ride' && c.counters['ride/at'] === undefined) c.counters['ride/by'] = 0; else if (near < 11) c.counters['ride/by'] = 1; else if (near > 22) c.counters['ride/by'] = 0; }
   if (c.id !== 'ride' && c.id !== 'wash') return;
   const g = host(c), { counters: n } = c, v = c.vehicle(TAG);
   locked(c);
@@ -253,6 +287,7 @@ export function ride(c: C) {
   // A brick belongs on a pedal, and this one is needed.
   if (!boarded(c)) c.players.forEach((q, i) => { if (flat(q.position, v.position) < 5) delete g.s.players[i].holding; });
   crowd(c);
+  crate(c, v);
   blackout(c, v);
   if (boarded(c)) {
     if (mark(c, 'ride/on')) { c.act(cue('ride/on')); c.act(lines.taco); }
@@ -267,8 +302,8 @@ export function ride(c: C) {
   }
   // Who has fallen behind far enough has lost the light.
   if (c.tick % 20 === 0) for (const i of [...slotsOf(c, 'hounds'), ...slotsOf(c, 'crowd')]) if (!alive(c).some((p) => flat(p.position, [g.s.army.view.x[i], 0, g.s.army.view.z[i]]) < 75)) c.retire(g.s.army.view.id[i]);
-  // In the dark it does not go on for ever, in the seats or out of them.
-  const idle = n['ride/on'] === undefined ? since(c, 'ride/at') - 85 : dark(c) ? since(c, 'light/out') - 70 : since(c, 'ride/off') - (v.health > 0 ? 16 : 3);
+  // Whoever has got out and is still about may get in again. In the dark it does not go on for ever, in the seats or out of them.
+  const idle = n['ride/on'] === undefined ? since(c, 'ride/at') - 85 : dark(c) ? since(c, 'light/out') - 70 : since(c, 'ride/off') - (v.health <= 0 ? 3 : alive(c).some((p) => flat(p.position, v.position) < 40) ? 45 : 16);
   if (idle > 0) mark(c, 'ride/lost');
 }
 export const rideOver = (c: C) => c.counters['wash/near'] !== undefined || since(c, 'ride/lost') > 0.5;
@@ -314,10 +349,12 @@ export function hide(c: C) {
     if (!first && n['hide/back'] !== undefined && flat(at, car.position) < 4.4 && since(c, 'hide/empty') > 2.5 && mark(c, 'light/taken')) { c.act(lines.takeIt); c.act(cue('light/taken')); }
     if (u < 62) gone = false;
     for (const p of alive(c)) {
-      const [pu, px] = along(p.position), under = Math.abs(pu) < 6 && px > -11.5 && px < 3.6, d = flat(p.position, at), low = p.stance === 'crouch', loud = Math.hypot(p.velocity[0], p.velocity[2]) > 5.5;
+      const [pu, px] = along(p.position), under = Math.abs(pu) < 6 && px > -11.5 && px < 3.6, d = flat(p.position, at), low = p.stance === 'crouch', loud = Math.hypot(p.velocity[0], p.velocity[2]) > 5.2;
       if (t > 3 && d < (low ? 3 : under ? (loud ? 9 : 4) : n['shirts/held'] === undefined ? 13 : 9) && !g.world.covered(at[0], at[1] + 2.2, at[2], p.position[0], p.position[1] + 1.1, p.position[2])) seen = true;
     }
   }
+  // He on the kerb has heard them stop, and answers. The first time they believe him.
+  if (((seen && !c.melee()) || since(c, 'hide/turns') > 0.6) && n['hide/seen'] === undefined && !g.events.some((e) => e.type === 'shot' || e.type === 'explosion') && answers(c)) seen = false;
   // One of them comes for whoever he has seen. The other one has his orders, and they are about a lamp.
   if (seen && mark(c, 'hide/seen')) {
     c.act(cue('home/seen'));
@@ -347,10 +384,10 @@ export function base(c: C): Vec3 {
   return [n['base/x'], n['base/y'], n['base/z']];
 }
 export const atWash = (c: C) => inWash(c) >= 0;
-/** The wash is lit up like a church, and nobody has followed her: then there is something to hope for. */
-export const hopeful = (c: C) => atWash(c) && c.counters['call/lit'] !== undefined && c.counters['her/followed'] === undefined;
+/** They are where she said, and nobody has followed her: then there is something to hope for. */
+export const hopeful = (c: C) => atWash(c) && c.counters['her/followed'] === undefined;
 /** Seconds of the last act before the ring. A good while where somebody has promised to come and can see where. */
-export const lull = (c: C) => (hopeful(c) ? 18 : 0);
+export const lull = (c: C) => (hopeful(c) ? 13 : 0);
 /** Where they come from, round the place where it ends. */
 export function from(c: C): { ring: Vec3; nets: Vec3[]; more: Vec3[] } {
   if (atWash(c)) return { ring: bay(41), nets: [bay(36, -9), bay(36, 9), bay(-15)], more: [bay(30, -13), bay(30, 13)] };
