@@ -196,12 +196,20 @@ test('somebody can still fetch the last ones while the others lead the line away
   assert.ok(everybody(g.runtime));
 });
 test('the way to the roof leads over the stair, not through three ceilings', () => {
-  const g = start(), [x, y, z] = groups.deck.way[0], target = () => g.s.objective!.target as Vec3;
+  const g = start(), [x, y, z] = groups.deck.way[0] as Vec3, target = () => g.s.objective!.target as Vec3;
   for (const id of ['jackson', 'ballroom'] as const) { g.s.counters['go/' + id] = 1; g.s.counters['way/' + id] = 1; }
   run(g, 0.2, { at: [x, 14.05, z] });
-  assert.ok(flat(target(), [-609.27, 24.91, -7.64]) < 0.1);
-  run(g, 0.2, { at: [-609.27, 24.91, -9.6] });
-  assert.ok(g.s.players[0].position[1] > 24 && flat(target(), [x, y, z]) < 0.1);
+  // Landing after landing, never far above whoever follows it, and never back down again on the way.
+  const seen: Vec3[] = [];
+  for (let k = 0; k < 14; k++) {
+    const to = target();
+    if (flat(to, [x, y, z]) < 0.1) break;
+    assert.ok(to[1] - (seen.at(-1)?.[1] ?? 14) < 2.3, `the next step is ${to[1]}`);
+    seen.push([...to]);
+    run(g, 0.1, { at: to });
+  }
+  assert.ok(seen.length > 9 && seen.length < 14, String(seen.length));
+  assert.ok(flat(target(), [x, y, z]) < 0.1);
 });
 test('somebody leaves: the sign stays with whoever has it, and stands where it was if that was him', () => {
   for (const gone of [0, 1]) {

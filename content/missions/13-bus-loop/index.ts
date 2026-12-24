@@ -1,6 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
+import type { Vec3 } from '../../../src/shared/types.ts';
 import { areas, busYaw, groups, ids, start, starts, structures } from './places.ts';
-import { ahead, away, board, called, calm, coach, everybody, people, place, queued, ride, volley } from './crowd.ts';
+import { ahead, away, upstairs, board, called, calm, coach, everybody, people, queued, ride, volley } from './crowd.ts';
 import { aboard, bridge, course, down, edge, rolled, rolling, tower, LADDERS } from './bridge.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
@@ -32,9 +33,10 @@ const chase: Encounter[] = [
 /** Whoever is still inside, the nearest first. Then the bus. */
 const next = (c: C) => {
   const me = c.players.find((p) => p.health > 0)?.position ?? start;
-  const left = ids.filter((id) => !called(c, id)).map((id) => place(c, id));
+  const left = ids.filter((id) => !called(c, id)).map((id) => c.person(id)?.position ?? groups[id].way[0]);
   left.sort((a, b) => Math.hypot(a[0] - me[0], a[1] - me[1], a[2] - me[2]) - Math.hypot(b[0] - me[0], b[1] - me[1], b[2] - me[2]));
-  return left[0] ?? coach(c)?.position ?? areas.bus.center;
+  const at = left[0] ?? coach(c)?.position ?? areas.bus.center;
+  return at[1] > 23 ? upstairs(c, at) : at;
 };
 /** Somebody is at the wheel, it moves, somebody on foot is really there. */
 const driven = (c: C) => !!coach(c)?.occupants.length, rolls = (c: C) => Math.abs(coach(c)?.speed ?? 0) > 2;
@@ -161,7 +163,7 @@ export default {
       goal: 'Up on the garage',
       region: ['deckEdge'],
       // First the lit stair at the corner, then the edge, then their side of the bridge, and back.
-      beacon: (c) => (['comes', 'rams', 'falls', 'look back'].includes(c.big) ? null : c.big === 'across' ? aboard(0, 12, 1) : c.big || c.players.some((p) => p.health > 0 && p.position[1] > 24) ? 'deckEdge' : 'launcher'),
+      beacon: (c) => (['comes', 'rams', 'falls', 'look back'].includes(c.big) ? null : c.big === 'across' ? aboard(0, 12, 1) : c.big ? 'deckEdge' : upstairs(c, areas.deckEdge.center as Vec3)),
       // Dusk. What is left of the day is a strip behind the tower.
       arrive: [{ weather: 'storm', hour: 16.9 }, { reward: 'ammo', at: 'queue' }, { reward: 'heal', at: 'queue' }, { reward: 'ammo', at: 'launcher' }, { person: 'lee', kind: 'student', at: [-617, 24.91, -36] },],
       quiet: true,

@@ -1,5 +1,5 @@
 state: ready
-step: critic's change 1 of 5 for mission 13 is in and can go in by itself (`out`: "You drive. I'll count.", the marker stays on the bus, the bus does not leave while somebody is on the deck above it). Still missing: changes 2 to 5, the marker at the broken stair with the games that stay in `tower`, sentences on top of each other
+step: in and ready to go in by itself: critic's change 1 of 5 for mission 13 (`out`: the player drives), and the marker up the garage stair landing by landing, in `queue` and in `tower` (tests/needs/arrow/13.patch, for four players too). The games that stayed in `tower` at the new speeds are being replayed with it. Still missing: changes 2 to 5, sentences on top of each other
 
 # The turn in `queue`: the other line
 

@@ -33,12 +33,20 @@ export const everybody = (c: C) => ids.every((id) => queued(c, id));
 export const PATIENCE = 60;
 /** The king's men stand in front of the bus door, behind the stop sign. See turn.ts. */
 export const held = (c: C) => c.counters['other/on'] !== undefined && c.counters['other/over'] === undefined;
+/** The garage's stair from its foot, the way the deck's people come down. */
+const STAIR = groups.deck.way.slice(1, -3).reverse();
 /**
- * Where to look for them. Whoever is not on the roof yet is shown the lit stair at the corner, as in the next act: a mark on the roof itself is
- * seen through three ceilings, and one stands right below it and finds no way up.
+ * Up to the roof, one landing after the other: a mark on the roof itself is seen through three ceilings, hangs over the broken stair in the
+ * west corner, and one stands right below it and finds no way up. With several players the one who is furthest shows the way.
  */
-export const place = (c: C, id: GroupId): Vec3 =>
-  id === 'deck' && !called(c, id) && !c.players.some((p) => p.health > 0 && p.position[1] > 24) ? areas.launcher.center : (c.person(id)?.position ?? groups[id].way[0]);
+export function upstairs(c: C, to: Vec3): Vec3 {
+  const n = c.counters, up = c.players.filter((p) => p.health > 0).map((p) => p.position);
+  if (up.some((p) => p[1] > 24.3)) return to;
+  // Only when everybody is down on the floor again and has walked away does it begin at the foot.
+  let k = up.every((p) => p[1] < 18 && flat(p, STAIR[0]) > 14) ? 0 : (n['deck/up'] ?? 0);
+  while (k < STAIR.length - 1 && up.some((p) => flat(p, STAIR[k]) < 2.2 && Math.abs(p[1] - STAIR[k][1]) < 1.6)) k++;
+  return STAIR[(n['deck/up'] = k)];
+}
 
 function call(c: C, id: GroupId) {
   if (!mark(c, 'go/' + id)) return;
