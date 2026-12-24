@@ -42,7 +42,7 @@ export const HOUSE = polygon([
   [-1302, 238.5], [-1305.5, 236.1], [-1302.2, 231.2], [-1321.5, 217.8], [-1320.7, 215.8], [-1328.8, 206.2], [-1331.1, 207.3], [-1347.6, 170.9], [-1353, 173.4], [-1354.8, 169.6], [-1349.5, 167.2], [-1352.7, 160.1], [-1361.7, 164.2], [-1372.5, 169.2],
   [-1348.7, 221.6], [-1346.2, 225.3], [-1342.2, 230], [-1338.7, 232.6], [-1291.8, 265.7], [-1278.5, 274.3],
 ], 27, 11);
-const TOP = 29.39, ROOF = 32.25;
+const TOP = 29.39, ROOF = 32.25, FLOORS = [17.95, 20.81, 23.67, 26.53, TOP];
 /** `well`: the open middle of a stair, from the top floor to the cellar. `stand`: where they hold its head. `out`: its hut on the roof. */
 export const STAIRS: Record<Side, { well: Vec3; stand: Vec3[]; out: Vec3; foot: Vec3 }> = {
   west: { well: [-1341.35, TOP, 225.2], out: [-1337.6, ROOF, 221.6], foot: [-1339.8, 23.67, 223.92], stand: [[-1339.6, TOP, 224.4], [-1340.8, TOP, 222.8], [-1338.8, TOP, 225.6], [-1338.6, TOP, 223.2], [-1340.2, TOP, 221.4], [-1337.4, TOP, 224.7], [-1338.4, TOP, 221.4]] },
@@ -91,10 +91,20 @@ function movein(c: C) {
   go(G.edge, 'crossbowman', PLACES.fire, PLACES.mast[0]);
   go(G.asleep, 'bearer', [-1325, ROOF, 214.6], areas.banner.center);
   go(G.head, 'manAtArms', PLACES.head, PLACES.siege);
+  // Steps of the house's own stairs. As built, two shells at the men on the landing take a flight away, and with it the way up. In this
+  // act they hold a magazine and more. A charge still brings one down.
+  for (const side of ['west', 'east'] as const) for (const j of flights(c, side)) if (m.world.hp[j] > 0) m.world.hp[j] = Math.max(m.world.hp[j], FLIGHT);
   const v = m.s.army.view;
   for (const g of Object.values(G)) for (const i of cast(c, g)) v.y[i] = m.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.6);
   for (const g of Object.values(G)) engage(c, g);
 }
+const FLIGHT = 3200;
+function flights(c: C, side: Side): number[] {
+  const w = host(c).world, [x, , z] = STAIRS[side].well;
+  return [...w.around(x, z, 3.5)].filter((j) => w.boxes[j].owner === j && w.boxes[j].panel.kind === 'stair');
+}
+/** Does this stair still go from here to the roof? */
+const whole = (c: C, side: Side, y: number) => { const w = host(c).world; return flights(c, side).every((j) => w.hp[j] > 0 || w.boxes[j].panel.center[1] < y); };
 function open(c: C, at: Vec3) {
   const w = host(c).world;
   for (const j of w.around(at[0], at[2], 0.5)) {
@@ -429,14 +439,19 @@ export function hall(c: C) {
   strings(c, heard); siege(c, heard);
   mess(c, heard); boy(c, heard); clerk(c, heard); roof(c, heard); lantern(c, heard); watch(c, heard); light(c); threshold(c);
 }
-/** The door that stands open and is nearer, then the stair that nobody holds, then the rope. */
+/** The door that stands open and is nearer, then the stair, floor by floor (with the plan in hand the one that nobody holds), then the rope. */
 export function beacon(c: C): Vec3 | string | null {
   if (fallen(c)) return null;
   const alive = c.players.filter(up), high = alive.find((p) => p.position[1] > ROOF - 0.8 && inside(HOUSE, p.position[0], ROOF, p.position[2])), p = high ?? alive.find(indoors) ?? alive[0];
   if (high || !p) return 'banner';
   if (!indoors(p)) return flat(p.position, doorstep.back) + 12 < flat(p.position, doorstep.portal) ? doorstep.back : doorstep.portal;
   const side = sideOf(p.position[0], p.position[2]), held = post(c);
-  return STAIRS[c.counters['hall/plan'] !== undefined && held === side ? (side === 'west' ? 'east' : 'west') : side].out;
+  const other = side === 'west' ? 'east' : 'west', y = p.position[1], broken = !whole(c, side, y) && whole(c, other, y);
+  const stair = STAIRS[broken || (c.counters['hall/plan'] !== undefined && held === side && whole(c, other, y)) ? other : side];
+  // Floor by floor. A light three ceilings up says nothing about where the stair is: first to it, then up to the next landing, then out.
+  const floor = FLOORS.reduce((a, b) => (Math.abs(b - p.position[1]) < Math.abs(a - p.position[1]) ? b : a)), near = flat(p.position, stair.well) < 3.4;
+  const next = near ? FLOORS.find((y) => y > p.position[1] + 0.7) : floor;
+  return next === undefined ? stair.out : [stair.foot[0], next, stair.foot[2]];
 }
 
 const porch: Encounter[] = [

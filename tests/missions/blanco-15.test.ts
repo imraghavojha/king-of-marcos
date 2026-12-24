@@ -217,7 +217,7 @@ test('the bell can be rung by anybody, with a bullet', () => {
 });
 test('the plan on the table: the clerk burns it unless somebody was there first, and it shows the stair that is free', () => {
   const r = new Run(); r.put([-1280.6, 26.53, 251.6]); r.g.s.players[0].stance = 'crouch'; r.kill('hall/clerk'); r.use('hall/plan'); r.bang(STAIRS.west.foot); r.put(AWAY); r.wait(12, AWAY);
-  r.put(STAIRS.west.foot); r.tick(); const at = r.g.s.objective!.target!; assert.ok(off(at, STAIRS.east.out) < 0.1, String(at));
+  r.put(LOBBY); r.tick(); const at = r.g.s.objective!.target!; assert.ok(off(at, STAIRS.east.foot) < 0.1, String(at));
   const q = new Run(); q.bang(STAIRS.west.foot); q.wait(30, AWAY); assert.ok(q.said('hall/burnt') && !q.g.s.props.find((p) => p.id === 'hall/plan')!.active);
 });
 test('those on the lawn do not come in: they hold the doors, and they are awake again when somebody comes out', () => {
@@ -241,11 +241,18 @@ test('save and restore: the house goes on where it was, and does the same again'
   r.wait(12, AWAY); const one = look(), post = r.g.s.counters['hall/post']; r.g.restore(save); r.wait(12, AWAY);
   assert.equal(r.g.s.counters['hall/post'], post); assert.equal(look(), one);
 });
-test('the beacon leads: the nearer door, then the hut of the nearer stair, then the rope', () => {
+test('the beacon leads: the nearer door, then the nearer stair floor by floor, then the rope', () => {
   const r = new Run(), at = (p: Vec3) => { r.put(p); r.tick(); return r.g.s.objective!.target!; };
   assert.ok(off(at([-1284, 21, 196]), doorstep.portal) < 0.1); assert.ok(off(at([-1284, 18, 283]), doorstep.back) < 0.1);
-  assert.ok(off(at(LOBBY), STAIRS.west.out) < 0.1); assert.ok(off(at(STAIRS.east.foot), STAIRS.east.out) < 0.1); assert.ok(off(at([-1330, 32.25, 216]), areas.banner.center) < 0.1);
+  assert.deepEqual(at(LOBBY), STAIRS.west.foot); assert.equal(at(STAIRS.west.foot)[1], 26.53); assert.equal(at([-1339.8, 26.53, 223.92])[1], 29.39); assert.deepEqual(at([-1339.8, 29.39, 223.92]), STAIRS.west.out);
+  assert.deepEqual(at([-1356, 17.95, 186]).map((v) => +v.toFixed(2)), [-1339.8, 17.95, 223.92]); assert.equal(at([-1274.33, 17.95, 268.25])[1], 20.81); assert.deepEqual(at([-1295, 26.53, 251]), [-1274.33, 26.53, 268.25]); assert.ok(off(at([-1330, 32.25, 216]), areas.banner.center) < 0.1);
   assert.equal(typeof beacon, 'function'); assert.ok(UNITS.length);
+});
+test('the stairs hold a fight, not a charge, and when a flight is gone the sign shows the other one', () => {
+  const r = new Run(), w = r.g.world, last = [...w.around(STAIRS.west.well[0], STAIRS.west.well[2], 3.5)].filter((j) => w.boxes[j].panel.kind === 'stair' && w.boxes[j].owner === j).sort((a, b) => w.boxes[b].panel.center[1] - w.boxes[a].panel.center[1]);
+  assert.equal(last.length, 10); assert.ok(last.every((j) => w.hp[j] > 20 * 144), 'twenty shells of the automatic shotgun');
+  r.put(LOBBY); r.tick(); assert.deepEqual(r.g.s.objective!.target, STAIRS.west.foot);
+  r.g.runtime.act({ collapse: w.boxes[last[1]].b, panels: [last[1] - w.panelBase(w.boxes[last[1]].b)!] }); r.put(LOBBY); r.tick(); assert.deepEqual(r.g.s.objective!.target, [STAIRS.east.foot[0], 23.67, STAIRS.east.foot[2]]);
 });
 test('somebody who joins late sees the same: the doors, the bell, the plan, the casks, the pans, the lantern', () => {
   const r = new Run(), m = level().mission, early = new Timeline();
