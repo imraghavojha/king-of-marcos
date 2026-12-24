@@ -2,6 +2,7 @@
 //   tools/heavy.sh node --experimental-strip-types tools/city/buildings/compile.ts
 //   node --experimental-strip-types tools/city/buildings/compile.ts --check     Checks the published city and changes nothing.
 // One hero after a change: hero.ts build <slug>, which rebuilds only its tiles.
+import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { link, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
@@ -304,6 +305,15 @@ async function locked<T>(work: () => Promise<T>): Promise<T> {
   try { return await work(); } finally { await rm(LOCK, { force: true }); }
 }
 
+/** Keeps grass, bushes and branches out of the new rooms. A machine without the plant files goes on without. */
+async function plants(tiles: string[] | null): Promise<void> {
+  const folder = fileURLToPath(new URL('../../../assets/built/vegetation/', import.meta.url)), missing = ['instances.bin', 'cover.bin', 'trunks.bin', 'roofs.bin', 'plants.bin', 'plants.json'].filter((file) => !existsSync(folder + file));
+  if (missing.length) { console.log(`Plants left as they are: ${missing.join(', ')} not on this machine.`); return; }
+  const script = fileURLToPath(new URL('../../models/vegetation/planted.mjs', import.meta.url));
+  const code = await new Promise<number | null>((resolve) => { spawn(process.execPath, ['--no-warnings', '--experimental-strip-types', script, ...(tiles ? [`--tiles=${tiles.join(',')}`] : [])], { stdio: ['ignore', 'ignore', 'inherit'] }).once('exit', resolve).once('error', () => resolve(1)); });
+  if (code) console.log('The plants could not be checked against the new houses. Run node tools/models/vegetation/planted.mjs by hand.');
+}
+
 /**
  * Builds the city in a fresh folder, checks it, and only then puts it in place of the old one. With `slugs`, rebuilds
  * just the tiles those heroes stand in and takes the rest from the city that is there.
@@ -357,6 +367,8 @@ export async function publish(slugs?: string[]): Promise<void> {
     for (const file of had ? await filesIn(OLD) : []) if (!OURS.test(file) && !existsSync(LIVE + file)) { await mkdir(dirname(LIVE + file), { recursive: true }); await link(OLD + file, LIVE + file); }
     await rm(OLD, { recursive: true, force: true });
 
+    // Nothing may grow in a room, and the houses have just moved. Inside the lock, so that two builds never write plants at once.
+    await plants(tiles);
     for (const note of shares.flatMap((s) => s.notes)) console.log(note);
     const sum = (f: (s: Share) => number) => shares.reduce((n, s) => n + f(s), 0), families: Record<string, number> = {};
     for (const s of shares) for (const [k, v] of Object.entries(s.families)) families[k] = (families[k] ?? 0) + v;
