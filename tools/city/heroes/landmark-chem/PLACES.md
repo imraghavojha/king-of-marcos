@@ -22,17 +22,17 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 |---|---|---|---|---|
 | gas.shop | -69.19 | -5.0 | -66.01 | 5 bottles, red ones burn |
 | gas.solv | -57.92 | -5.0 | -43.61 | 6 bottles, red ones burn |
-| gas.dock0 | -79.98 | -8.95 | -72.8 | 6 bottles, red ones burn |
-| gas.dock1 | -80.1 | -8.95 | -72.64 | 6 bottles, red ones burn |
+| gas.dock0 | -80.15 | -8.95 | -71.92 | 6 bottles, red ones burn |
+| gas.dock1 | -79.25 | -8.95 | -72.94 | 6 bottles, red ones burn |
 | gas.dock2 | -77.87 | -8.95 | -69.13 | 7 bottles, red ones burn |
 
 ## Chemicals
 
 | Place | x | y | z | Note |
 |---|---|---|---|---|
-| Solvent store | -63.75 | -5.0 | -41.87 | hundreds of brown bottles behind a cage of flat bars, cage door open at its west end; burns well |
+| Solvent store | -61.77 | -5.0 | -42.12 | hundreds of brown bottles behind a cage of flat bars, cage door open at its west end; burns well |
 | Stockroom | -47.93 | 3.8 | -44.26 | shelves of brown bottles behind the grille window |
-| Gas cage on the dock | -79.8 | -8.95 | -72.54 | two rows behind bars, gate open to the east; `gas.dock0`, `gas.dock1` |
+| Gas cage on the dock | -79.77 | -8.95 | -72.26 | two rows behind bars, gate open to the east; `gas.dock0`, `gas.dock1` |
 
 ## Occupation: set `occupied`
 
@@ -102,3 +102,34 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 `lights.json` lists every lamp. Switch power by circuit.
 
 `dock` 3, `hall` 12, `level1` 13, `level2` 17, `level3` 35, `level4` 32, `lobby` 7, `occupied` 8, `roof` 3, `stairs` 10, `walk` 13
+
+# Chemistry (c23509): notes
+
+Built by `model.py` (shell), which runs `rooms.py` (stairs, lecture hall, walls), `dress.py` (laboratories), `outside.py` (ground, court, roof), `furnish.py` (all other rooms, corridors), `occupy.py` (the army) and `places.py` (silhouette, places). `parts.py` holds what the Student Health Center and Hines use too.
+
+## Sure
+
+- Outline, orientation, eaves, top and ground: city survey and lidar. The bar bends round a corner; the Quad lies 4.4 m above State Street and 8.4 m above the dock.
+- From the description of photographs in the brief: thin grey-buff brick with sharp corners, two upper floors on tall square piers over a deep walk, glass wall behind it, one deep recess per bay over both floors with a white sloping sill between and a small white shade on top, the blank name tower at the joint, the passage beside it, the pale name wall with ivy, metal cafe tables, dark red roof with a plant deck of pale ducts and fans.
+
+## Guessed
+
+- Every room. No plan was used. Two levels lie under the Quad's level because the ground falls that far: street level (1) and dock (0).
+- State Street side: street door, dock, nitrogen tank in a cage. North-east door at the end of the walk.
+- The link over the passage and the stair inside the name tower. Exhaust stacks give the surveyed top of 18.96.
+- The name on the wall differs by one letter: CHYMISTRY.
+
+## For the missions
+
+- Ways in: three lobby doors, passage door, tower door, north-east door, State Street door, court door, dock roll door and side door. Ways up: west stair (dock to roof), tower stair (lobby level to roof), lobby stair (one floor). Two routes across every floor; the balance room and the locker room have one door on purpose.
+- Set `occupied`: the alchemist's furnace and copper still on the floor of the lecture hall, a drawn circle with candles, breastworks in the lobby, spears, banners, fire baskets, powder kegs on the dock, a map table in the lounge. Lamps of this set are on circuit `occupied`. Mission setup has to hide it where the army is not there.
+- Circuits: `walk`, `lobby`, `hall`, `dock`, `level1` to `level4`, `stairs`, `roof`, `occupied`.
+- Gas bottles are panels of their own with 60 health (`gas.*`); positions are in PLACES.md, and so are the showers. That they explode, and that water runs, needs the simulation.
+
+## Checks
+
+`falls.ts` (what falls), `leaks.ts` (sky seen from indoors), `ground.ts` (grass in rooms, trenches outside) and `look.ts` (quick pictures) take a slug and serve the other two buildings as well. `cuts` in hero.json are written by `parts.carve`: the height field has a node every 2 m, so nodes outside the wall must go down too; beds cover what that opens.
+- One wall or column costs at most 24 floors, roofs and walls (a corner column on level 3); the seven piers together 42, the columns of the street level 76.
+- The compiler still lists about 146 panels as standing with the ground storey gone: slabs, doors and furniture of the lobby level, which rests on the hill itself.
+- `leaks.ts`: 14 of 125,000 rays, a slit of 2 cm at the head of the west stair.
+- Centennial's block "N" goes through our west end (x -42 to -18). Until it is cut back, the rooms west of x -22 are partly filled.

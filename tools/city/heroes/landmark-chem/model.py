@@ -125,6 +125,11 @@ for p in kit.panels:
     if p.name.startswith("lk"): storeyfix(p, 3 + int(p.name.split(".")[1]))
 for f in tw.facades:  # a thin pale coping, and a joint of shadow where the brick meets the ground
     for p in [p for p in kit.panels if p.name.startswith(f.name + ".3.") and p.kind == "wall"]: m = f.mesh(p); n = f.length; m.sweep([(0, TT), (0.05, TT), (0.05, TT + 0.1), (-0.4, TT + 0.1)], 0, n, WHITE, 1, 1); m.upright([(0, TOP), (n, TOP), (n, TT), (0, TT)], -0.35, BRICK, -1)
+for f, g in zip(tw.facades, tw.facades[1:]):  # the inner faces have to meet round the corners that point into the tower
+    if f.dir[0] * g.dir[1] - f.dir[1] * g.dir[0] < 0.5: continue
+    for k, lo in enumerate((B_, C_, D_, TOP)):
+        hi = (C_, D_, TOP, TT)[k]
+        for q, s0, s1 in ((f, f.length, f.length + 0.35), (g, -0.35, 0.0)): m = q.mesh([p for p in kit.panels if p.name.startswith(f"{q.name}.{k}.") and p.kind == "wall"][-1 if q is f else 0], k < 3); m.upright([(s0, lo), (s1, lo), (s1, hi), (s0, hi)], -0.35, WALL if k < 3 else BRICK, -1)
 NAME = "CHYMISTRY"  # one letter changed
 f = next(f for f in tw.facades if f.name == "tw1"); f.mesh(next(p for p in kit.panels if p.name == "tw1.3.0")).text(NAME, (f.length / 2, 0.0, 16.55), 0.42, "paint#efeadd@0.05", 0.05, right=(-1, 0, 0), fit=f.length, solid=0.045)
 f = next(f for f in tw.facades if f.name == "tw0"); f.mesh(next(p for p in kit.panels if p.name == "tw0.3.0")).text(NAME, (f.length / 2, 0.0, 16.45), 0.6, "paint#efeadd@0.05", 0.05, right=(-1, 0, 0), fit=f.length, solid=0.045)
@@ -157,9 +162,10 @@ WESTEND = [Q[7], Q[8], Q[12], Q[13], Q[14], Q[15], Q[16]]
 REST = [E(0, 20.0), E(UL, 20.0), Q[6], *WESTEND, Q[17]]
 CARP = {2: TERRAZZO, 3: LABFLOOR, 4: "tileFloor#b9ab8e@0.2"}
 CONC = "concrete#a8a49a@0.35"
-P_("g", [(XG, 16.57), Q[7], Q[16], (XG, -0.44)], G_, 0.4, "slab", 0, CONC, None)
+GS, US = 3.2, 3.1  # the dock and the solvent store stop short of the court wall, so the hill outside can stay as it is
+P_("g", [(XG, 16.57), Q[7], (-23.9, GS), (XG, GS)], G_, 0.4, "slab", 0, CONC, None)
 P_("aw", [(XG, 16.57), *WESTEND, (XG, -0.44)], A_, 0.35, "slab", 1, "concrete#b3ad9f@0.2", "paint#8d8f8c@0.3", holes=[west(G_, A_)])
-P_("ae", [E(0, 20.0), E(HU, 20.0), E(HU, HV0), E(UL, HV0), Q[6], (XG, 16.57), (XG, -0.44), Q[17]], A_, 0.4, "slab", 0, "concrete#b3ad9f@0.2", None)
+P_("ae", [E(US, 20.0), E(HU, 20.0), E(HU, HV0), E(UL, HV0), Q[6], (XG, 16.57), (XG, -0.44), E(US, V17 - (US + 0.35) * 0.0)], A_, 0.4, "slab", 0, "concrete#b3ad9f@0.2", None)
 egrid("b0", [(0, 0, UL, VG)], B_, 3.0, "slab", 0, WALK, None, shown=True, edge=WALK); egrid("b1", [(0, VG, UL, HV0), (0, HV0, HU, 20.0)], B_, 3.0, "slab", 0, TERRAZZO, None)
 P_("b2", [E(0, 20.0), E(HU, 20.0), E(HU, HV1), E(UL, HV1), Q[6], *WESTEND, Q[17]], B_, 0.4, "slab", 2, "carpet#6b665a@0.2", CEIL, holes=[west(A_, B_)])
 egrid("tb", [(-7.1, 7.9, -2.42, 12.5), (-5.4, 12.5, -2.42, 14.4), (-5.4, 2.2, -2.3, 7.9)], B_, 3.0, "slab", 0, CONC, None)
@@ -208,13 +214,14 @@ def concrete(name, a, z, z0, z1, k, doors=(), looks=None, **more): return b.part
 E2 = lambda u, v: E(u, v)
 # The hill is cut away under the rooms.
 def cuts():
-    up = lambda ring, top: {"outline": [[round(v, 2) for v in p] for p in ring], "top": round(top + kit.info["origin"][1], 2)}
     info = json.loads((HERE / "hero.json").read_text())
-    info["cuts"] = [up([(XG, 16.5), Q[7], Q[16], (XG, -0.4)], G_ - 0.45), up([(-24.0, 16.3), (-24.0, 19.4), (-13.4, 19.4), (-13.4, 16.3)], G_ - 0.2), up([(-13.6, 0.0), (-10.0, 0.0), (-10.0, -3.0), (-13.6, -3.0)], A_ - 0.2), up([E(0.1, 20.0), E(HU, 20.0), E(HU, HV0), E(UL, HV0), Q[6], (XG, 16.5), (XG, -0.4), Q[17]], A_ - 0.45), up([E(-0.2, -0.9), E(UL + 0.2, -0.9), E(UL, HV0), E(HU, HV0), E(HU, 20.0), E(0, 20.0)], B_ - 0.3)]
     info["clear"] = [[[round(v, 2) for v in p] for p in ring] for ring in ([E(-7.6, -3.0), E(UL + 2.6, -3.0), E(UL + 2.6, V6 + 1.5), (Q[6][0], 19.0), (-24.8, 19.0), (-41.0, 5.0), (-36.0, -6.0), (-23.6, -2.4), Q[17], E(0, 20.0), E(-3.0, 20.0), E(-7.6, 14.0)],)]
     (HERE / "hero.json").write_text(json.dumps(info, indent=1) + "\n")
-cuts()
+    hall = [([E(HU, HA + DV * i), E(UL, HA + DV * i), E(UL, HA + DV * (i + 1)), E(HU, HA + DV * (i + 1))], B_ - DZ * (i + 1)) for i in range(ROWS)]
+    parts.carve(HERE, Land(HERE), [([(XG, 16.57), Q[7], (-23.9, GS), (XG, GS)], G_), (list(zip((-16.4, -12.8, -12.8, -16.4), (1.2, 1.2, GS, GS))), (G_ + A_) / 2), ([(XG, 16.57), *WESTEND, (XG, -0.44)], A_), ([E(US, 20.0), E(HU, 20.0), E(HU, HF), E(UL, HF), Q[6], (XG, 16.57), (XG, -0.44), E(US, 34.0)], A_), *hall, ([E(-2.3, -2.4), E(UL + 2.0, -2.4), E(UL + 2.0, 9.8), E(UL, 9.8), E(UL, HA), E(HU, HA), E(HU, 20.0), E(-0.35, 20.0), E(-0.35, 14.6), E(-2.3, 14.6)], B_),
+        ([Q[i] for i in (2, 1, 0, 25, 24, 23, 22, 21, 20, 19)], B_), ([(-23.8, 16.5), (-13.6, 16.5), (-13.6, 18.6), (-23.8, 18.6)], G_), ([(-13.5, -0.4), (-10.3, -0.4), (-10.3, -2.9), (-13.5, -2.9)], A_), ([(12.9, 16.5), (16.7, 16.5), (16.7, 18.8), (12.9, 18.8)], A_)])
 exec(compile((HERE / "rooms.py").read_text(), "rooms.py", "exec"))
+cuts()
 exec(compile((HERE / "dress.py").read_text(), "dress.py", "exec"))
 exec(compile((HERE / "outside.py").read_text(), "outside.py", "exec"))
 exec(compile((HERE / "furnish.py").read_text(), "furnish.py", "exec"))

@@ -84,3 +84,30 @@ def slim_doors(room):
         side, hinge = q.get("swing", 1), q.get("hinge", 0); s = s0 + 0.03 if hinge == 0 else s1 - 0.03; lo, hi = (t, t + q["wide"] - 0.06) if side > 0 else (-t - q["wide"] + 0.06, -t)
         m.box((s - 0.022, lo, z0 + 0.01), (s + 0.022, hi, top - 0.02), q.get("door", L.door), "z-"); room._panels(m, q, lambda u, v, o: (s + 0.026 * o, lo + u, z0 + v), hi - lo, q["high"], (1, 0, 0), L)
     room._door = _door
+
+
+def carve(folder, land, regions, under=0.22, grow=0.0):
+    """Lowers the ground under rooms. The field has a node every 2 m, so grass comes up through a floor unless every node round a spot is
+    lowered, the ones outside the wall too. `regions` are (outline, floor height); the result goes to `cuts` in hero.json as small
+    squares round rows of nodes. What this opens outside the walls has to be covered by beds or paving: see ground.ts."""
+    path = Path(folder) / "hero.json"; info = json.loads(path.read_text()); (ox, oy, oz), c, s = info["origin"], math.cos(info["yaw"]), math.sin(info["yaw"])
+    world = lambda x, y: (ox + x * c - y * s, oz - (x * s + y * c)); local = lambda wx, wz: ((wx - ox) * c - (wz - oz) * s, -((wx - ox) * s + (wz - oz) * c))
+    need, step = {}, 0.4
+    for ring, z in regions:
+        w = [world(*p) for p in ring]; x0, x1, y0, y1 = min(p[0] for p in w), max(p[0] for p in w), min(p[1] for p in w), max(p[1] for p in w); n = len(w)
+        spots = [(x0 + step * i, y0 + step * j) for i in range(int((x1 - x0) / step) + 2) for j in range(int((y1 - y0) / step) + 2)]
+        def within(x, y): return sum((w[i][1] > y) != (w[i - 1][1] > y) and x < (w[i - 1][0] - w[i][0]) * (y - w[i][1]) / (w[i - 1][1] - w[i][1]) + w[i][0] for i in range(n)) % 2 == 1
+        spots = [p for p in spots if within(*p)] + [(a[0] + (b[0] - a[0]) * t / 20, a[1] + (b[1] - a[1]) * t / 20) for a, b in zip(w, w[1:] + w[:1]) for t in range(20)]
+        for x, y in spots:
+            i, j = math.floor(x / 2), math.floor(y / 2)
+            for k in ((i, j), (i + 1, j), (i, j + 1), (i + 1, j + 1)): need[k] = min(need.get(k, 99), z)
+    rows = {}
+    for (i, j), z in need.items():
+        if land(*local(2 * i, 2 * j)) > z - under: rows.setdefault((round(z - under, 2), j), []).append(i)
+    cuts = []
+    for (z, j), row in sorted(rows.items()):
+        row = sorted(row); a = row[0]
+        for i, nxt in zip(row, row[1:] + [None]):
+            if nxt == i + 1: continue
+            cuts.append({"outline": [[round(v, 2) for v in local(x, y)] for x, y in ((2 * a - 0.5, 2 * j - 0.5), (2 * i + 0.5, 2 * j - 0.5), (2 * i + 0.5, 2 * j + 0.5), (2 * a - 0.5, 2 * j + 0.5))], "top": round(z + oy, 2)}); a = nxt
+    info["cuts"] = cuts; path.write_text(json.dumps(info, indent=1) + "\n"); return len(cuts)

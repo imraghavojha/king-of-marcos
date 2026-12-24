@@ -135,7 +135,7 @@ def demo(m, w, d, t):
     m.box((-1.1, -0.2, t), (-0.6, 0.15, t + 0.03), PAPER, "z-"); m.box((w / 2 - 0.45, -0.2, t), (w / 2 - 0.1, 0.2, t + 0.3), "paint#26282a@0.1", "z-")
 workbench(h, "demo", E, 21.2, 23.7, 26.6, 24.6, A_, 0, top=BLACK_, h=0.94, body="planks#7d5b3b@0.1", stuff=demo); m = on(E, 23.9, 26, 1)
 for u0, z0, y in ((20.4, A_ + 0.95, 0.05), (24.1, A_ + 0.95, 0.05), (20.4, A_ + 2.3, 0.1)): c = lambda u, z, d=y: E(u, HV1 - 0.17 - d, z); m.face([c(u0, z0), c(u0 + 3.5 - 0.1, z0), c(u0 + 3.4, z0 + 1.25), c(u0, z0 + 1.25)], "paint#23382f@0.25", E.way(0, -1)); m.text(("DELTA G", "ACID MEETS BASE", "GOOD LUCK")[int(z0 > 1) if u0 < 21 else 2], c(u0 + 1.7, z0 + 0.8), 0.2, "paint#dfe3da@0.2", 0.004, right=E.way(1, 0), fit=3.0); [E.box(m, (u0 + 0.4, HV1 - 0.17 - y - 0.004, z0 + 0.2 + j * 0.16), (u0 + 0.4 + 0.9 + (j * 7 % 3) * 0.6, HV1 - 0.17 - y, z0 + 0.22 + j * 0.16), "paint#cfd3ca@0.3", "y+ x- x+ z- z+") for j in range(3)]
-hn = min((p for p in kit.panels if p.name.startswith("hall.n1")), key=lambda p: math.dist(p.center[:2], E(24, HV1))); m = hn.mesh((0, 0, 0), True, "table"); periodic(m, lambda u, z, o: E(24.6 + u, HV1 - 0.17 - o, A_ + 3.75 + z), 7.8, E.way(0, -1), letters=False)
+m = on(E, 24.6, 26, 1); periodic(m, lambda u, z, o: E(24.6 + u, HV1 - 0.17 - o, A_ + 3.75 + z), 7.8, E.way(0, -1), letters=False)
 for i in range(5):
     v = 11.4 + i * 3.1; bulbs(E, 18.2, 29.6, v, 2, "hall", 900, 11, False); [kit.light((*E(u, v), HC - 0.9), "#ffe6c0", 1400, 11, "hall") for u in (21.0, 27.0)]
 for v in (12.6, 15.6, 18.6, 21.6):  # felt baffles
@@ -153,16 +153,16 @@ m = on(O, -3.6, 13.0, 1)
 for i in range(20): a, a2 = 2 * math.pi * i / 20, 2 * math.pi * (i + 1) / 20; m.face([(c_[0] + r * math.cos(t), c_[1] + r * math.sin(t), A_ + 0.004) for r, t in ((2.0, a), (2.1, a), (2.1, a2), (2.0, a2))], "paint#b3302a@0.3", (0, 0, 1))
 wallbench(O, "nmr", -8.9, 10.4, -8.25, 14.8, 1, q90, seed=151, uppers=False); [desk(O, x, 14.9, 1, 0, 153 + i) for i, x in enumerate((-0.6,))]; [bulbs(O, -8.0, 1.2, y, 1, "level1", 1100, 9.5) for y in (11.4, 14.6)]
 placard(O, -7.0, CN + 0.08, 1, 1, "MAGNET ALWAYS ON", ("NO STEEL PAST THE LINE", "NO SWORDS"), 1.0, 1.0, field="paint#d8c23a@0.1", ink="paint#b3302a@0.1") if False else placard(O, -5.4, CN + 0.08, 1, 1, "MAGNET ALWAYS ON", ("KEEP STEEL BEHIND THE LINE",), 1.0, 1.1, ink="paint#a33a2a@0.1", art=1)
-lockers(O, "lock.0", -21.9, -16.6, 0.35, 1, 1, "paint#a8623a@0.15"); lockers(O, "lock.1", -21.9, -17.6, 6.5, 1, -1, "paint#a8623a@0.15"); m = on(O, -19, 3.4, 1); O.box(m, (-20.6, 3.2, A_ + 0.42), (-17.6, 3.55, A_ + 0.47), "planks#a5835c@0.1"); [O.box(m, (x - 0.03, 3.25, A_), (x + 0.03, 3.5, A_ + 0.42), "paint#3b3e41@0.1", "z- z+") for x in (-20.2, -18.0)]; bulbs(O, -21.4, -17.0, 3.4, 1, "level1", 900, 8)
+lockers(O, "lock.0", -21.9, -16.6, 0.35, 1, 1, "paint#a8623a@0.15"); lockers(O, "lock.1", -18.9, -16.6, 6.5, 1, -1, "paint#a8623a@0.15"); lockers(O, "lock.2", -22.1, -20.6, 6.5, 1, -1, "paint#a8623a@0.15"); m = on(O, -19, 3.4, 1); O.box(m, (-20.6, 3.2, A_ + 0.42), (-17.6, 3.55, A_ + 0.47), "planks#a5835c@0.1"); [O.box(m, (x - 0.03, 3.25, A_), (x + 0.03, 3.5, A_ + 0.42), "paint#3b3e41@0.1", "z- z+") for x in (-20.2, -18.0)]; bulbs(O, -21.4, -17.0, 3.4, 1, "level1", 900, 8)
 for i in range(2): desk(O, -7.8 + i * 3.2, 1.3, 1, math.pi, 161 + i)
 bookshelf(O, "a.books", -8.9, 4.6, 1, q90, 1.6, 163); bulbs(O, -8.4, -2.4, 3.2, 1, "level1", 900, 9)
 # The store of solvents: brown bottles by the hundred behind a grille of flat bars, a cage door ajar.
 SX0, SX1 = 0.7, 12.2
-for i in range(4): bottlerack(E, f"solv.{i}", 2.2 + i * 2.6, 20.6, 1, 2.4, math.pi, 171 + i); (bottlerack(E, f"solv.a{i}", 2.4 + i * 2.6, 23.6, 1, 2.4, 0, 181 + i, both=True) if i == 1 else None)
-cage("solvcage", 0.6, 26.0, 13.8, 26.02, A_, 2.55, "a", 1, E, True)
-for v in (22.0, 25.0): bulbs(E, 1.4, 12.6, v, 1, "level1", 900, 9)
-bulbs(E, 3.0, 9.0, 28.4, 1, "level1", 900, 9); [m.lathe([(0.28, 0), (0.29, 0.3), (0.28, 0.6), (0.29, 0.88), (0.0, 0.88)], E(1.3 + (i % 3) * 0.7, 27.0 + (i // 3) * 0.7, A_), ("paint#2f5f86@0.3", "paint#b3302a@0.3", "paint#d8d9d3@0.3")[i % 3], 10) for m in (on(E, 2, 28, 1),) for i in range(6)]
-gasrow(E, "gas.solv", 12.9, 23.2, 1, 6, -q90); kit.place("Chemicals", "Solvent store", E(6, 22.2, A_), "hundreds of brown bottles behind a cage of flat bars, cage door open at its west end; burns well")
+for i in range(3): bottlerack(E, f"solv.{i}", 4.8 + i * 2.6, 20.6, 1, 2.4, math.pi, 171 + i); (bottlerack(E, f"solv.a{i}", 4.9 + i * 2.6, 23.6, 1, 2.4, 0, 181 + i, both=True) if i == 1 else None)
+cage("solvcage", 3.3, 26.0, 13.8, 26.02, A_, 2.55, "a", 1, E, True, sides="a")
+for v in (22.0, 25.0): bulbs(E, 3.8, 12.6, v, 1, "level1", 900, 9)
+bulbs(E, 4.2, 10.0, 28.4, 1, "level1", 900, 9); [m.lathe([(0.28, 0), (0.29, 0.3), (0.28, 0.6), (0.29, 0.88), (0.0, 0.88)], E(4.2 + (i % 3) * 0.7, 28.0 + (i // 3) * 0.7, A_), ("paint#2f5f86@0.3", "paint#b3302a@0.3", "paint#d8d9d3@0.3")[i % 3], 10) for m in (on(E, 5, 28, 1),) for i in range(6)]
+gasrow(E, "gas.solv", 12.9, 23.2, 1, 6, -q90); kit.place("Chemicals", "Solvent store", E(8, 22.2, A_), "hundreds of brown bottles behind a cage of flat bars, cage door open at its west end; burns well")
 kit.place("Chemicals", "Stockroom", E(22, 22.6, C_), "shelves of brown bottles behind the grille window")
 # Foyer to the street, hall's prep room.
 sofa(O, 11.6, 13.6, 1, q90); sofa(O, 11.6, 11.4, 1, q90) if False else None; plant(O, 10.6, 15.4, 1); placard(O, 17.42 if False else 12.4, 15.98, 1, -1, "CHEM CLUB", ("LIQUID NITROGEN ICE CREAM", "FRIDAY"), 0.9, 1.2, art=1); bulbs(O, 10.8, 16.8, 12.6, 1, "level1", 1200, 10)
@@ -173,20 +173,20 @@ wallbench(E, "prep.0", 23.0, 27.0, 28.0, 27.0 + 0.65, 1, math.pi, seed=191) if F
 bottlerack(E, "prep.r", 19.4, 26.95, 1, 2.0, math.pi, 193) if False else None
 
 # ---- The dock: cages of gas bottles, drums of waste, pallets, a fork of the elevator nobody finished.
-gasrow(O, "gas.dock0", -22.9, 9.4, 0, 6, math.pi); gasrow(O, "gas.dock1", -22.9, 11.0, 0, 6, 0.0); cage("gascage", -23.7, 8.2, -21.3, 12.0, G_, 2.5, "b", 0, O, True)
+gasrow(O, "gas.dock0", -23.4, 9.5, 0, 6, q90); gasrow(O, "gas.dock1", -22.4, 11.75, 0, 6, 0.0); cage("gascage", -23.7, 8.2, -21.3, 12.0, G_, 2.5, "b", 0, O, True)
 gasrow(O, "gas.dock2", -19.0, 7.75, 0, 7, math.pi)
-for i, (x, y) in enumerate([(-23.0 + (i % 4) * 0.72, 1.0 + (i // 4) * 0.75) for i in range(10)] + [(-15.2, 14.6), (-15.9, 14.9)]): p = kit.panel(f"drum.{i}", "column", "metalSheet", (x, y, G_ + 0.45), 0, 0, (0.6, 0.9, 0.6), 0); m = p.mesh((x, y, G_), True); m.lathe([(0.29, 0), (0.3, 0.3), (0.285, 0.32), (0.3, 0.6), (0.285, 0.62), (0.29, 0.9), (0, 0.88)], (0, 0, 0), ("paint#2f5f86@0.35", "paint#c9a13d@0.35", "paint#2b2d30@0.35")[i % 3], 11); m.face([(0.1, -0.292, 0.36), (-0.1, -0.292, 0.36), (-0.1, -0.292, 0.56), (0.1, -0.292, 0.56)], "paint#d9822b@0.1", (0, -1, 0))
+for i, (x, y) in enumerate([(-23.2 + (i % 4) * 0.72, 3.8 + (i // 4) * 0.75) for i in range(10)] + [(-15.2, 14.6), (-15.9, 14.9)]): p = kit.panel(f"drum.{i}", "column", "metalSheet", (x, y, G_ + 0.45), 0, 0, (0.6, 0.9, 0.6), 0); m = p.mesh((x, y, G_), True); m.lathe([(0.29, 0), (0.3, 0.3), (0.285, 0.32), (0.3, 0.6), (0.285, 0.62), (0.29, 0.9), (0, 0.88)], (0, 0, 0), ("paint#2f5f86@0.35", "paint#c9a13d@0.35", "paint#2b2d30@0.35")[i % 3], 11); m.face([(0.1, -0.292, 0.36), (-0.1, -0.292, 0.36), (-0.1, -0.292, 0.56), (0.1, -0.292, 0.56)], "paint#d9822b@0.1", (0, -1, 0))
 for i, (x, y, r_) in enumerate(((-17.4, 12.6, 0.1), (-17.0, 10.6, -0.2), (-20.4, 13.6, 0.0))): p = kit.panel(f"pallet.{i}", "parapet", "woodFloor", (x, y, G_ + 0.55), r_, 0, (1.2, 1.1, 1.0), 0); m = p.mesh((x, y, G_), True); m.box((-0.6, -0.5, 0.0), (0.6, 0.5, 0.13), "lumber#a88658@0.3", "z-"); [m.box((-0.55 + (j % 3) * 0.37, -0.45 + (j // 3 % 2) * 0.46, 0.13 + (j // 6) * 0.36), (-0.2 + (j % 3) * 0.37, -0.02 + (j // 3 % 2) * 0.46, 0.47 + (j // 6) * 0.36), "canvas#9c7b50@0.2", "z-") for j in range(12 - i * 2)]
-bottlerack(O, "dock.r0", -21.0, 5.9 + 1.1, 0, 2.2, 0, 201); bottlerack(O, "dock.r1", -18.4, 5.9 + 1.1, 0, 2.2, 0, 203)
-for x0, x1, y in ((-22.6, -17.0, 12.4), (-22.6, -17.6, 3.6)): bulbs(O, x0, x1, y, 0, "dock", 1100, 9.5)
+bottlerack(O, "dock.r0", -19.4, 7.0, 0, 2.2, 0, 201); bottlerack(O, "dock.r1", -18.4, 3.65, 0, 2.2, math.pi, 203)
+for x0, x1, y in ((-22.6, -17.0, 12.4), (-22.6, -17.6, 5.2)): bulbs(O, x0, x1, y, 0, "dock", 1100, 9.5)
 kit.light((-15.0, 12.0, G_ + 2.9), "#fff1dc", 800, 8, "dock"); m = on(O, -16, 7.9, 0); lines(O, m, -20.0, 7.52, G_ + 2.6, 1, ("GAS   STAY CHAINED",), 0.2, "paint#b3302a@0.2", fit=3.5)
-kit.place("Chemicals", "Gas cage on the dock", (-22.6, 10.2, G_), "two rows behind bars, gate open to the east; `gas.dock0`, `gas.dock1`")
+kit.place("Chemicals", "Gas cage on the dock", (-22.4, 10.0, G_), "two rows behind bars, gate open to the east; `gas.dock0`, `gas.dock1`")
 
 # ---- Corridors: lines of light, plates, posters, lockers, extinguishers; every level in its own colour.
 for k in range(1, 5):
     for i, x in enumerate((-20, -14.5, -9, -3.5, 2)): bulbs(O, x, x + 3.6, 8.0, k, LEVEL[k], 900, 8.5, i % 2 == 0)
     if k > 2: [bulbs(lab.Frame(*E((UW + UE) / 2, 0), E.angle + q90), v, v + 3.4, 0, k, LEVEL[k], 900, 8.5, i % 2 == 0) for i, v in enumerate((9.2, 14.4, 19.6, 24.8))]; [bulbs(E, u, u + 3.6, 10.3, k, LEVEL[k], 900, 8.5, u in (1.5, 20.5)) for u in (1.5, 7.0, 20.5, 26.0)]
-    fire_(O, -13.6, CN + -0.08, k, -1); binpair(O, -3.4, CN - 0.08, k, -1); notice(O, -16.0, CN - 0.08, k, -1, 2.2, k); placard(O, -8.0 - k * 0.2, CS + 0.08, k, 1, ("", "GREEN GLASS", "TINY MAGNETS", "SUGAR CLOCKS", "SLOW LIGHT")[k], ("TEAM OF NINE",), art=k % 2)
+    fire_(O, -13.5, CN + -0.08, k, -1); binpair(O, -1.4, CN - 0.08, k, -1); notice(O, -14.8, CN - 0.08, k, -1, 2.0, k); placard(O, -7.4, CS + 0.08, k, 1, ("", "GREEN GLASS", "TINY MAGNETS", "SUGAR CLOCKS", "SLOW LIGHT")[k], ("TEAM OF NINE",), art=k % 2)
     kit.light((WX, 5.6, LV[k] + 3.0), "#eaf0ff", 700, 8, "stairs"); kit.light((*E(-3.9, 5.6), LV[k] + 3.0), "#eaf0ff", 700, 8, "stairs") if k > 1 else None
 kit.light((WX, 5.6, G_ + 3.0), "#eaf0ff", 700, 8, "stairs"); kit.light((WX, 5.0, TOP + 2.4), "#eaf0ff", 500, 7, "stairs"); kit.light((*E(-3.9, 5.6), TOP + 2.6), "#eaf0ff", 500, 7, "stairs")
 for k in (3, 4):
@@ -194,6 +194,6 @@ for k in (3, 4):
     n0 = k * 100
     for u, v, o, t, nm in ((1.9, 8.98, 1, 1, "LAB" if k == 3 else "LOUNGE"), (15.2, 8.98, 1, 3, "LAB" if k == 3 else "RESEARCH"), (29.9, 8.98, 1, 5, "BALANCES" if k == 3 else "OFFICE"), (1.6, 11.62, -1, 2, "LAB" if k == 3 else "RESEARCH"), (20.0, 11.62, -1, 4, "LAB" if k == 3 else "RESEARCH")): plate(E, u, v, k, o, str(n0 + t), nm)
 for k, base in ((1, 110), (2, 210), (3, 310), (4, 410)):
-    for i, x in enumerate({1: (-19.6, -13.1, -4.5, 4.5), 2: (-20.1, -12.1, -8.5, -0.5, 4.5), 3: (-21.1, -12.1, -8.1, 1.1, 5.4), 4: (-20.5, -13.1, -6.5, -0.5, 5.4)}[k]): plate(O, x, CN - 0.08, k, -1, str(base + i))
+    for i, x in enumerate({1: (-18.1, -12.9, -2.5, 5.5), 2: (-21.1, -13.1, -8.3, 2.3, 8.3), 3: (-21.1, -13.1, -7.9, 3.1, 8.3), 4: (-21.1, -13.1, -3.3, 2.3, 8.3)}[k]): plate(O, x, CN - 0.08, k, -1, str(base + i))
 fire_(E, 16.0, 9.9, 2, -1); notice(E, 26 - 6.0, 9.9, 2, -1, 1.8, 3) if False else None
 m = on(E, 18.4, 9.6, 2); m.text("LECTURE HALL 114", E(18.8, 9.92, B_ + 2.72), 0.17, INK, 0.02, right=E.way(1, 0), fit=2.6)

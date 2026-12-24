@@ -46,7 +46,7 @@ concrete("hall.s", E(HU, HV0), E(HX, HV0), B_, HC, 2, [{"at": 1.55, "wide": 1.5,
 concrete("hall.n0", E(HU, HV1), E(HX, HV1), A_, B_, 0, [{"at": 1.5, "wide": 1.5, "high": 2.35, "leaf": "open", "panels": "slim", "casing": 0.08}, {"at": 9.0, "wide": 1.2, "high": 2.3, "leaf": "open", "panels": "slim", "casing": 0.08, "swing": -1}], looks=HL); concrete("hall.n1", E(HU, HV1), E(HX, HV1), B_, HC, 2, looks=HL)
 for p in kit.panels:
     if p.name.startswith("hall.s"): footed(p)
-egrid("hall.back", [(HU + 0.15, HV0, HX, HA)], B_, 3.0, "slab", 0, "carpet#5a4236@0.2", None)
+egrid("hall.back", [(HU + 0.15, HV0, HX, HA)], B_, 4.3, "slab", 0, "carpet#5a4236@0.2", None)
 CARPET_H = "carpet#5a4236@0.2"
 for i in range(ROWS - 1):
     z = B_ - DZ * (i + 1); v0 = HA + DV * i; p = slab4(kit, b, f"tier.{i}", [E(S0, v0), E(S1, v0), E(S1, v0 + DV + 0.02), E(S0, v0 + DV + 0.02)], z, max(0.4, z + 1.4), "slab", 0, CARPET_H, None, "concrete#8f8a80@0.2")
@@ -79,14 +79,16 @@ def bar(k, north, south, nd, sd, west=((1.4,),)):
     P(f"we{k}", (XW, 0.0), (XW, YN), k, [D_r(8.0, 1.5)])
 # Dock.
 concrete("cut.wall", E(0.4, 20.05), E(UW + 0.1, 20.05), A_, B_ - 0.3, 0, looks=LOOK[1])
-b.partition("dock.w", (-23.9, 0.0), (-23.9, 16.2), G_, A_ - 0.35, 0, thick=0.3, build="block", looks=LOOK[0], dado=(False, False))
+concrete("dock.cut", (XG - 0.12, 16.3), (XG - 0.12, GS), G_, A_ - 0.35, 0, looks=LOOK[0])
+concrete("dock.back", (-23.9, GS), (XG, GS), G_, A_ - 0.35, 0, looks=LOOK[0]); concrete("solv.back", E(US, 20.0), E(US, 33.6), A_, B_ - 0.4, 0, looks=LOOK[1])
+b.partition("dock.w", (-23.9, GS), (-23.9, 16.2), G_, A_ - 0.35, 0, thick=0.3, build="block", looks=LOOK[0], dado=(False, False))
 b.partition("dock.s", (-23.8, 7.4), (WX + 1.8, 7.4), G_, A_ - 0.35, 0, [{"at": 2.0, "wide": 1.3, "high": 2.3, "leaf": "open", "panels": "slim"}, {"at": 9.2, "wide": 1.6, "high": 2.4, "leaf": None}], thick=0.2, build="block", looks=LOOK[0], dado=(False, False))
-b.partition("dock.e", (WX + 1.8, 0.0), (WX + 1.8, 7.4), G_, A_ - 0.35, 0, [{"at": 3.4, "wide": 1.3, "high": 2.3, "leaf": "open", "panels": "slim"}], thick=0.2, build="block", looks=LOOK[0], dado=(False, False)); b.partition("dock.x", (WX - 1.8, 0.0), (WX - 1.8, 7.4), G_, A_ - 0.35, 0, thick=0.2, build="block", looks=LOOK[0], dado=(False, False))
+b.partition("dock.e", (WX + 1.8, GS), (WX + 1.8, 7.4), G_, A_ - 0.35, 0, [{"at": 2.0, "wide": 1.3, "high": 2.3, "leaf": "open", "panels": "slim"}], thick=0.2, build="block", looks=LOOK[0], dado=(False, False)); b.partition("dock.x", (WX - 1.8, GS), (WX - 1.8, 7.4), G_, A_ - 0.35, 0, [{"at": 3.55, "wide": 1.15, "high": 2.3, "leaf": None, "casing": 0.06}], thick=0.2, build="block", looks=LOOK[0], dado=(False, False))
 # Level A, to the street and the court.
-bar(1, (-9.0, 2.0), (-9.2, -1.6), (-18.5, -12.0, -3.4, 5.6), (-10.6, -5.6, 3.0)); P("a.f", (JE[0], CN), (JE[0], YN), 1, [D_r(3.0, 1.5, None)])
+bar(1, (-9.0, 2.0), (-9.2, -1.6), (-17.2, -12.0, -3.4, 4.6), (-11.8, -4.2, 3.0)); P("a.f", (JE[0], CN), (JE[0], YN), 1, [D_r(3.0, 1.5, None)])
 P("a.j", JW, E(UW, 20.2), 1, [D_r(3.2)]); P("a.k", E(UW, 20.15), E(HU - 0.15, 20.15), 1); P("a.p", (17.5, 9.9), (17.5, YN), 1, [D_r(4.2)])
 # Level B, the lobby's.
-bar(2, (-15.6, -9.0, -2.4, 4.2), (-6.8, -1.0), (-19.0, -11.0, -7.4, 0.6, 5.6), (-9.0, -4.6, 2.4)); P("b.x", (JE[0], CN), (JE[0], YN), 2, [D_r(4.6)])
+bar(2, (-15.6, -9.0, -2.4, 4.2), (-6.8, -1.0), (-20.2, -12.2, -7.4, 1.4, 7.4), (-9.0, -4.2, 2.4)); P("b.x", (JE[0], CN), (JE[0], YN), 2, [D_r(4.6)])
 P("b.jw", JW, E(UW, 20.0), 2, [D_r(3.0)]); P("b.je", E(UE + 0.6, HV1), JE, 2, [D_r(1.4, 1.5)]); P("b.sb", (0.45, 20.0), (UW, 20.0), 2, [D_r(2.4)], E)
 glassfront("study", (11.55, 10.2), (11.55, 20.0), 2, (0, 2), E); P("study.s", (0.45, 10.2), (11.55, 10.2), 2, [Op(8.0, 3.2, 2.7)], E)
 # Levels C and D.
@@ -96,4 +98,4 @@ for k in (3, 4):
     P(f"u{k}.cw", (SU0 - 0.1, 11.7), (SU0 - 0.1, 20.6), k, [], E) if k == 3 else P("u4.cw", (UW, 11.7), (UW, 20.6), k, [D_r(4.6)], E)
     P(f"u{k}.cx", (0.4, 20.6), (UW, 20.6), k, [D_r(3.0, leaf=None)], E); P(f"u{k}.cy", (UE, 20.6), (30.5, 20.6), k, [D_r(12.2, leaf=None)], E); P(f"u{k}.jw", JW, E(UW, 20.6), k, [D_r(3.4)])
     P(f"u{k}.je", E(UE, 11.7), JE, k, [D_r(2.6), D_r(7.0), D_r(13.4)] if k == 4 else [D_r(2.6), D_r(7.0), Op(11.9, 2.4, 2.2), D_r(15.4)]); P(f"u{k}.jx", (JE[0], CN), (JE[0], YN), k)
-bar(3, (-9.0, 4.2), (-6.0,), (-20.0, -11.0, -7.0, 2.2, 6.4), (-9.6, 1.0)); bar(4, (-15.6, -9.0, -2.4, 4.2), (-6.0,), (-19.4, -12.0, -5.4, 0.6, 6.4), (-9.6, 1.0))
+bar(3, (-9.0, 4.2), (-6.0,), (-20.2, -12.2, -7.0, 2.2, 7.4), (-9.4, 1.4)); bar(4, (-15.6, -9.0, -2.4, 4.2), (-6.0,), (-20.2, -12.2, -4.2, 1.4, 7.4), (-9.4, 1.4))

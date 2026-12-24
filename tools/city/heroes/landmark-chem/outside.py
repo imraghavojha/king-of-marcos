@@ -35,32 +35,35 @@ kit.light((*E(-1.1, 10.3), C_ - 1.0), "#ffd9a0", 700, 9, "walk"); m = next(p for
 gate = kit.panel("gate", "rail", "railing", (*E(-0.16, 1.1), B_ + 1.1), E.angle + math.pi / 2, 0, (1.9, 2.2, 0.05), 0, supports=None); m = gate.mesh(None); [m.box((x - 0.012, -0.012, -1.0), (x + 0.012, 0.012, 1.1), "paint#1a1a1c@0.2", "z-") for x in [-0.9 + i * 0.12 for i in range(16)]]; [m.box((-0.93, -0.02, z), (0.93, 0.02, z + 0.05), "paint#1a1a1c@0.2") for z in (-0.95, 0.75)]
 x, y = E(-1.13, 14.6); gx_, gy_ = E(-1.13, 19.6); gz = land(gx_, gy_) + 0.03; nn = max(2, math.ceil((B_ - gz) / 0.16)); s.steps((gx_, gy_, gz), (x, y, B_ - 0.02), 2.2, nn, WALK) if nn * 0.3 > 2 else None
 beds(E(0, 15.0), E(0, 34.0), 1.9, 1) if False else None
+def twobeds(a, z, w1, w2, out=-1):
+    """Two strips behind each other, each at the height of the hill there."""
+    l = math.dist(a, z); o = (-(z[1] - a[1]) / l * out * w1, (z[0] - a[0]) / l * out * w1); beds((a[0] + o[0], a[1] + o[1]), (z[0] + o[0], z[1] + o[1]), w2, out, over=LAWN); return beds(a, z, w1, out)
 for (x, y), top in beds(Q[17], E(0, 14.8), 1.7, -1): shrub(x, y, top, rnd.uniform(0.45, 0.7), int(top * 40) % 3)
 
 # The court door, half a floor below the lobby, and beds along the bar.
 DX = -12.0; quadslab("walk", [(DX - 1.5, -2.9), (DX + 1.7, -2.9), (DX + 1.7, -0.44), (DX - 1.5, -0.44)], A_ - 0.02)
 s.ramp((DX, -2.9, A_ - 0.02), (DX, -6.6, land(DX, -6.6) + 0.02), 2.6, WALK)
-for a, z in (((DX + 1.7, -0.44), (-4.6, -0.48)), ((-23.6, -0.33), (DX - 1.7, -0.44))):
-    for (x, y), top in beds(a, z, 1.6, -1): shrub(x, y, top, rnd.uniform(0.4, 0.75), int(x * 5) % 3)
+for a, z in (((DX + 1.7, -0.44), (-4.6, -0.48)), ((-23.6, -0.33), (DX - 1.5, -0.44))):
+    for (x, y), top in twobeds(a, z, 1.7, 3.0): shrub(x, y, top, rnd.uniform(0.4, 0.75), int(x * 5) % 3)
 
 # State Street: the street door, the dock's apron, beds, and a tank of liquid nitrogen in its cage.
 SY, SX = Q[6][1], 14.8
 quadslab("walk", [(SX - 1.9, SY), (SX + 1.9, SY), (SX + 1.9, SY + 2.2), (SX - 1.9, SY + 2.2)], A_ - 0.02); gz = land(SX, SY + 5.4)
 if abs(gz - A_) > 0.1: s.ramp((SX, SY + 5.6, gz + 0.02), (SX, SY + 2.2, A_ - 0.02), 3.0, WALK)
 for a, z in (((SX - 1.9, SY), (-1.6, SY)), ((-8.4, SY), (-13.4, SY)), (Q[6], (SX + 1.9, SY))):
-    for (x, y), top in beds(a, z, 2.0, -1): shrub(x, y, top, rnd.uniform(0.45, 0.85), int(x * 3) % 3)
-for (x, y), top in beds(E(UL, 9.8), Q[6], 2.2, -1): shrub(x, y, top, rnd.uniform(0.5, 0.9), int(x * 3) % 3)
+    for (x, y), top in (twobeds(a, z, 2.0, 2.4) if a[0] > 20 or a[0] < -8 else beds(a, z, 2.0, -1)): shrub(x, y, top, rnd.uniform(0.45, 0.85), int(x * 3) % 3)
+for (x, y), top in twobeds(E(UL, 9.8), Q[6], 2.2, 2.6): shrub(x, y, top, rnd.uniform(0.5, 0.9), int(x * 3) % 3)
 quadslab("walk", [(-23.8, SY), (-13.6, SY), (-13.6, SY + 2.0), (-23.8, SY + 2.0)], G_ - 0.02, "concrete#9d988c@0.6")
 for x in (-23.4, -13.9): s.bollard(x, SY + 0.7, land(x, SY + 0.7))
 TX, TY = -5.0, SY + 1.9; tz = land(TX, TY + 1.6) + 0.06; quadslab("plaza", [(TX - 3.3, SY), (TX + 3.3, SY), (TX + 3.3, SY + 4.0), (TX - 3.3, SY + 4.0)], tz, "concrete#a9a59b@0.5")
 def dewar(m, r, hh, body="paint#e7e8e4@0.2"): m.lathe([(r * 0.3, 0.45), (r * 0.9, 0.62), (r, 0.95), (r, hh - 0.5), (r * 0.85, hh - 0.15), (r * 0.4, hh), (0, hh)], (0, 0, 0), body, 20)
 p = kit.panel("ln2", "column", "metalSheet", (TX - 0.6, TY, tz + 2.7), 0, 0, (1.9, 5.4, 1.9), 0); m = p.mesh((TX - 0.6, TY, tz)); dewar(m, 0.95, 5.4); [m.box((0.7 * math.cos(a) - 0.08, 0.7 * math.sin(a) - 0.08, 0), (0.7 * math.cos(a) + 0.08, 0.7 * math.sin(a) + 0.08, 0.9), "paint#c9cac5@0.3", "z-") for a in (0.8, 2.36, 3.93, 5.5)]; m.text("NITROGEN", (0, 0.955, 3.4), 0.22, "paint#274f86@0.1", 0.02, right=(-1, 0, 0), fit=1.3); m.text("-196 C", (0, 0.955, 3.0), 0.2, "paint#274f86@0.1", 0.02, right=(-1, 0, 0), fit=1.1)
 m.tube((0.7, 0.2, 0.8), (1.6, 0.2, 0.8), 0.05, "steel#b9bcbd@0.2", 8); m.box((1.3, -0.3, 0.4), (1.9, 0.5, 1.9), "paint#c9cac5@0.3"); m.tube((1.6, -0.3, 1.5), (1.6, -1.9, 1.5), 0.05, "paint#dfe6ea@0.1", 8)
-def cage(name, x0, y0, x1, y1, z, high, gate_=None, storey=0, F=O, inside=False, set_=None, mat="steel#8c9092@0.2"):
+def cage(name, x0, y0, x1, y1, z, high, gate_=None, storey=0, F=O, inside=False, set_=None, mat="steel#8c9092@0.2", sides="abcd"):
     """A cage of flat steel bars. `gate_` names the side that stands open."""
     for tag, a, c in (("a", (x0, y0), (x1, y0)), ("b", (x1, y0), (x1, y1)), ("c", (x1, y1), (x0, y1)), ("d", (x0, y1), (x0, y0))):
         l = math.dist(a, c); A, Z = F(*a), F(*c); w0 = 1.15 if tag == gate_ else 0.0
-        if l - w0 < 0.15: continue
+        if l - w0 < 0.15 or tag not in sides: continue
         t = lambda q: (A[0] + (Z[0] - A[0]) * q / l, A[1] + (Z[1] - A[1]) * q / l); c_ = t(w0 + (l - w0) / 2); w = l - w0; p = kit.panel(f"{name}.{tag}", "rail", "railing", (*c_, z + high / 2), math.atan2(Z[1] - A[1], Z[0] - A[0]), 0, (w, high, 0.05), storey, set=set_); m = p.mesh(None, inside)
         for q in (-w / 2, w / 2): m.box((q - 0.025, -0.025, -high / 2), (q + 0.025, 0.025, high / 2), mat, "z-")
         for zz in (-high / 2 + 0.08, 0.1, high / 2 - 0.03): m.box((-w / 2, -0.015, zz - 0.02), (w / 2, 0.015, zz + 0.02), mat, "x- x+")
@@ -88,7 +91,7 @@ def shed(name, F, x0, y0, x1, y1, lo, hi, st_, doorside, at, wall=BRICK, cap=RED
             g.mesh(p).pierced(s0, s1, lo, hi, 0, wall, ar, lo); g.mesh(p, True).pierced(s0, s1, lo, hi, -0.3, WALL, ar, lo, -1); g.mesh(p).sweep([(0, hi - 0.02), (0.05, hi - 0.02), (0.05, hi + 0.08), (-0.35, hi + 0.08)], s0, s1, WHITE, 1 if j == 0 else 0, 1 if j == len(cuts) - 2 else 0)
             if dr: g.mesh(p).reveal(ar, lo, -0.3, 0, FRAME); q = g.panel(f"{name}{i}.d", op[0], op[2], op[1], op[3], "metalDoor", 0.08, st_, kind="door", out=-0.12); lab.glaze(g.mesh(q), ar, lo, -0.12, 1, 1, FRAME, DARKGLASS, True, solid="paint#6d7173@0.3")
     c = [F(*q) for q in ring]; slab4(kit, b, f"{name}.top", c, hi, 0.25, "steelDeck", st_ + 1, cap, "paint#c9c6bd@0.15", WHITE, kind="roof", inside=False)
-x0, y0, x1, y1 = west(D_, TOP); shed("head", O, x0 - 0.35, y0 - 0.35, x1 + 0.35, 8.4, TOP, 17.9, 6, 1, 1.4)
+x0, y0, x1, y1 = west(D_, TOP); shed("head", O, x0 - 0.28, y0 - 0.28, x1 + 0.28, 8.4, TOP, 17.9, 6, 1, 1.4)
 SCR = 17.45
 def screen(name, F, ring, gaps, hi=SCR):
     """Louvred screens on steel posts, two and a half metres high. `gaps` maps an edge to the middles of its openings."""
@@ -133,3 +136,5 @@ for i, (F, u, v) in enumerate(((E, 3.0, 2.6), (E, 13.5, 2.6), (E, 24.0, 2.6), (E
 for i, (F, u, v) in enumerate(((E, 9.0, 4.4), (E, 19.4, 4.4), (E, 28.4, 6.6), (O, 4.0, 12.4), (O, -16.0, 12.4), (O, -7.0, 11.0))): p = kit.panel(f"vent.{i}", "column", "steelColumn", (*F(u, v), TOP + 0.45), 0, 0, (0.24, 0.9, 0.24), 6); p.mesh(None).lathe([(0.09, -0.45), (0.09, 0.3), (0.16, 0.32), (0.13, 0.45), (0.0, 0.45)], (0, 0, 0), "steel#9b9ea0@0.3", 9)
 for u, v in ((4.0, 5.0), (27.6, 17.0)): kit.light((*E(u, v), TOP + 2.2), "#dfe8ff", 500, 9, "roof")
 kit.light((-10.6, 9.6, TOP + 2.0), "#dfe8ff", 500, 9, "roof")
+
+x, y = Q[6]; n1, n2 = E.way(1, 0), (0, 1); c3 = [(x, y), (x + n1[0] * 2.4, y + n1[1] * 2.4), (x + 1.9, y + 3.0), (x, y + 2.4)]; slab4(kit, b, s.name("bed"), c3, land(x + 1.0, y + 1.4) + 0.05, 0.8, "slab", 0, MULCH, None, WALK, inside=False)
