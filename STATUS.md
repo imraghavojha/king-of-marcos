@@ -1,3 +1,4 @@
+next, 1 of 4 missions (lab 05, 07, 08, 10 on ea800de7), finished 05: 23/25. What looks bad: nothing judged yet `next-lab-b.md`
 next, part 5 of 5, new red 0. `next-rest.txt`
 state: ready
 DRUM, MISSION 7, OLD AGAINST NEW GROUND: THE GROUND STAYS, by the lead's rule. All 20 games ended, and the median is 103.0 s on both sides (limit: a quarter slower).
