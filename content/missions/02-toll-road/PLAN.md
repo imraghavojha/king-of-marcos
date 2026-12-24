@@ -24,7 +24,7 @@ They have closed the interstate and take a toll: your car, your food, your phone
 
 **What a truck can carry.** Beside the scale the toll has sorted everything it took. One of three: shop doors for the grille (a third of the damage, to the end), everybody's medicine and ammunition (opens at the tailgate for whoever needs it, five times), or two bottles of propane (one gate, or one ramp full of men, and the truck with it).
 
-**The big moment, the deck.** They drive up to put the truck across the new ramp. The slab gives way under it, the trestle in front folds with the shield wall, the truck hangs nose down over the road. Out through the back window, over the bed, up the slab, while the bows on the pier shoot across the gap. The truck goes past them and burns below. Whoever comes on foot has the motel's truck come up behind him.
+**The big moment, the deck.** They drive up to put the truck across the new ramp, or walk up the workmen's stair. A sergeant shouts his men off the new part. It groans, and then the slab gives way under it, the trestle in front folds with the shield wall, the truck hangs nose down over the road. Out through the back window, over the bed, up the slab, while the bows on the pier shoot across the gap. The truck goes past them and burns below. Whoever comes on foot has the motel's truck come up behind him.
 
 **Film.** Opening, 12 s: hazard lights in the rain, one goes out, a hand wipes the windshield from inside, and there is the wall. Ends in the truck without a cut. Closing, 14 s: rain, the lit room, and one man alone in the car park with a tray and a white cloth. He asks whether they have eaten. That is mission 3.
 
@@ -46,7 +46,10 @@ A column on the bridge, forty-two and an officer, that never gets across.
 | never lift the hood | Walt does it after a quarter of a minute, and gets less out of it |
 | go up the ramp on foot | the motel's truck rolls up behind them, and they hang on its tailgate |
 | let go, or do nothing at all while they hang | the next jolt pushes them on, and somebody pulls them up |
-| stay under the new bridge | the marker leads out to the road first |
+| stay under the new bridge | the marker leads to the workmen's stair, or with a car out to the road first |
+| turn their back on it out on the span | it waits twelve seconds in all, groans, and then it goes |
+| try to drive out of town | spikes: the car stops, and it still drives back |
+| get the truck stuck between dead cars | after ten seconds with the foot down it slides free |
 
 ## One, two, three, four
 More players do not meet more of the same. When the chain is heard, one player gets the toll: six shields, two bows, somebody who counts. With two, riders come in from the car park at the same time. With three, a second, smaller toll from the other side. With four, riders behind that. Over the ramp, from two on, a toll comes in from the east.

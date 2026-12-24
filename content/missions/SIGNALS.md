@@ -76,6 +76,7 @@ Made of acts, see its PLAN.md and NOTES.md. Everything lasting is drawn from the
 | convoy/afoot | One is lost, its people run. |
 | convoy/in | One is in the yard. |
 | leaf/down | A gangway comes down from the new bridge onto the interstate. The column behind it wants to cross. |
+| deck/groans | The new deck groans and cracks, dust comes off it, and nothing has given yet. The sound is the engine's own `heave` event. |
 | deck/wheel | A front wheel breaks through the deck. No car leaves it any more. |
 | deck/trestle | The planks in front of the truck fold, with the shield wall. |
 | deck/falls | The truck groans, tears loose and goes past whoever is climbing. |
@@ -85,7 +86,7 @@ Made of acts, see its PLAN.md and NOTES.md. Everything lasting is drawn from the
 | pumps/burn | The station burns for the rest of the mission. |
 | film/tray | The yard, the lamp across the road, the man with the tray. Ends the mission. |
 
-The engine adds `band/tollwall/<form, walk, open, volley, close>` and `band/tollworks/<form, work, built>` for groups in the free fight, and `big/<step>` for the steps of the deck.
+The engine adds `band/tollwall/<form, walk, open, volley, close>` and `band/tollworks/<form, work, lift, built>` for groups in the free fight, and `big/<step>` for the steps of the deck.
 
 ## 03 · Dine In
 

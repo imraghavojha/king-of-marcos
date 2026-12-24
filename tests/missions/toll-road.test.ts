@@ -233,16 +233,18 @@ test('three of the four do nothing at all, and it still ends', () => {
   assert.ok(everybodyUp(g));
 });
 test('somebody who comes late, at any part of it, is in the middle of it and gets up as well', () => {
-  for (const step of ['groans', 'trestle', 'hangs', 'climb', 'truck', 'falls']) {
+  for (const step of ['groans', 'trestle', 'hangs', 'slips', 'truck', 'falls']) {
     const g = start(1, 'out'), c = g.runtime;
     hold(g, 1);
     drive(g);
     follow(g, 60, () => c.big === step);
     assert.ok(g.join({ id: 7, name: '', character: 'mohit' }));
-    follow(g, 80, () => ended(g));
     assert.equal(g.s.players.length, 2);
-    assert.ok(ended(g), `${step}: ${c.big}`);
+    // Up before the look back. What they do up there after that is their business.
+    follow(g, 80, () => c.big === 'look' || ended(g));
     assert.ok(everybodyUp(g), `${step}: ${g.s.players.map((p) => p.position.map((v) => v.toFixed(1)).join()).join(' | ')}`);
+    follow(g, 20, () => ended(g));
+    assert.ok(ended(g), `${step}: ${c.big}`);
   }
 });
 for (const [id, wait] of [['line', 12], ['strip', 14], ['gate', 9], ['out', 12], ['motel', 8]] as const)

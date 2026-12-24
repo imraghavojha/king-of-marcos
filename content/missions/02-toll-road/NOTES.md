@@ -27,17 +27,18 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 
 ## The deck, step by step
 
-Seconds from the first crack. The clock leads up to `climb`; from there the players do, each step with an `atMost`.
+Seconds from the first groan. The clock leads up to `climb`; from there the players do, each step with an `atMost`.
 
 | s | Step | Who moves |
 |---|---|---|
-| 0 | `gives` | The slab shudders. A wheel is through the deck: no car on it leaves it |
-| 3.4 | `trestle` | The planks in front fold with thirty shields on them |
-| 7.8 | `hangs` | The slab drops at its far end, the truck slides to the torn edge and is caught by its axle |
-| 10.6 | `abyss` | One second of nothing but the road, 13 m down, in the headlights |
-| 13.2 | `climb` | Out through the back window, over the bed, tailgate |
-| 15.7 | `slips` | It slips by a metre. The bows on the pier shoot across the gap |
-| about 19 | `truck` | Someone has the lip. The truck groans for 1.1 s, goes past, and burns below |
+| 0 | `groans` | A warning. It creaks, dust falls, "Did you feel that?" Time to turn round for whoever would not look. The car stays where it is: the plank under a wheel is through |
+| 2.6 | `gives` | The slab shudders |
+| 6 | `trestle` | The planks in front fold with thirty shields on them |
+| 10.4 | `hangs` | The slab drops at its far end, the truck slides to the torn edge and is caught by its axle |
+| 13.2 | `abyss` | One second of nothing but the road, 13 m down, in the headlights |
+| 15.8 | `climb` | Out through the back window, over the bed, tailgate |
+| 18.3 | `slips` | It slips by a metre. The bows on the pier shoot across the gap |
+| about 21 | `truck` | Someone has the lip. The truck groans for 1.1 s, goes past, and burns below |
 | + 3 | `hand` | Walt and Teo each pull one. The other two get up by themselves |
 | all up | `falls` | The slab goes |
 | + 3 | `look` | Eight seconds to turn round |
@@ -62,7 +63,7 @@ Seconds from the first crack. The clock leads up to `climb`; from there the play
 - **The spare pickup stands on the ramp, nose up.** Beside its foot, people drove it into the grass under the bridge.
 - **Whoever is under the new bridge** and on foot is led to the stair on the south side of its head. In a car the marker leads out to the road first. The lab once lost six of twelve players down there.
 - **The stair has boards in the middle, boards toward the ramp and a rail outside.** With rails alone everybody who jumped on it fell into the well: 18 falls in 90 seconds for one player. Now it is none, and 6 to 8 seconds up.
-- **The moment needs somebody who looks at it**, by the rules of `src/sim/big.ts`. In a fight nobody does. So the men back off the span as soon as somebody is on it (`shy`), and after two seconds with everybody out there and somebody looking more or less west, it begins. Whoever turns his back on it is waited for, up to twelve seconds.
+- **The moment needs somebody who looks at it**, by the rules of `src/sim/big.ts`, or twelve seconds. In a fight nobody looks, and whoever steps off starts the clock again. So the men back off the span as soon as somebody is on it, and seconds out there add up (`shy`). Do not shorten the twelve seconds: whoever refuses to look then misses `gives`, and `docs/SETPIECES.md` allows nobody to miss the first hit.
 - **In `line` the marker goes down the middle of the road**, fifty metres at a time (`lanes`). At the sides stand dead cars, and one far marker leads straight into them.
 - **The spikes at the edge of town stop a car and do not kill it.** A dead truck half a kilometre out was the end of the mission for whoever got in again.
 - **A truck that is wedged slides free** after ten seconds with the foot down (`wedged` in `road.ts`), except on the chain and in the big moment. Three of four people who only ever drive used to end between two dead cars.
