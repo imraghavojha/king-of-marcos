@@ -66,6 +66,12 @@ One film of 60 s, mission 11, alone, **nobody shoots**: 12 s on the Square betwe
 - **Models**, if somebody has an hour: a parking meter. Mine is put together from a pole, a box and a helmet.
 
 ## Open
+**For the author: why 19 of 33 games stopped at (-440, -17, -321) in `chase`.** Seen by replaying the control's game on `f8c413c`. **Nothing is wrong at that place.** It is only where a runner is when the four minutes of the lab are over: the last thing it had not heard before is "They took the river road." at 0:57, and it stops at 4:57.
+- **He runs, and the truck keeps its distance.** From 1:00 on he runs at 7.0 m/s and the truck does 6.7 m/s on average. `flight` in `crew.ts` lets it roll at 5 m/s when it is more than 150 m ahead and at 11 m/s between 80 and 150 m. Whoever comes at 7 m/s is therefore held at 150 m: the gap was 149 to 188 m, 155 on average, for four minutes. It would have gone on like that to the end of the road.
+- **He never takes a car,** because the goal is a point on the street 40 m ahead of him and never a car. "Any car. Go!" is said once, at 0:11. He runs past 13 working cars within 15 m, one of them at 1.8 m. A person would probably take one. The machine goes where the goal is.
+- **Already cured in `build`:** the thieves stall when nobody has driven for 12 s (`truck/bored`). There the control finishes, and no game of mine stopped in `chase`.
+- **What that leaves:** the truck can now be won without a chase. In the game I traced on `build` (seed 3 of the curve) he had it at 1:31 after 78 s on foot, and had not driven a metre. If that is not wanted, let them stall later, or bring the nearest car into the goal for the first seconds only. I have tried neither.
+
 **For the author: the one change to the shape that would help most. Give back the wheels.** The mission is about driving, and whoever plays it by its goal mostly walks. Measured on `build` c18095e without my ten:
 - In three games of `curve 11`, 94 of 1912 seconds with a fight near were spent at the wheel: 5%. "3:44 of the same fight, in the open, riders", from 6:26 in `wagons`, 2 of 3 games.
 - **Where it begins:** `run`, river road, about 1010 m (seed 3, 2:24). She is pulled across a saddle, the goal becomes the rider, and the player gets out and runs after him. Her rider is faster. From there to the end, ten and a half minutes, he never sits in a car again, although one stands 13 to 30 m away for the first minute.
