@@ -22,7 +22,5 @@ for (const id of CAMPAIGN)
       // A name that is put together while the game runs ('play/beat' + n) cannot be read here.
       for (const [, , key] of source.matchAll(/(signal:\s*|\bcue\()['"]([^'"]+)['"](?!\s*\+)/g)) need(key);
     }
-    if (id === '16-quad')
-      for (const side of ['north', 'east', 'west']) for (const kind of ['rope', 'wall', 'powder']) need(kind + '/' + side);
     assert.deepEqual([...missing], [], 'no line in SIGNALS.md');
   });

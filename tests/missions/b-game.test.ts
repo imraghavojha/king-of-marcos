@@ -95,23 +95,6 @@ for (const m of missions) test(m.id + ' every signal and prop has a staging dire
   assert.deepEqual(missing, []);
 });
 
-test('10 a player wedged inside a wall is set free', chain(10), () => {
-  const g = play({ ...at(10), setup: [] }, [at(10).areas.roofEast.center], 40), p = g.s.players[0], w = g.world;
-  begin(g, 'Drop to the alley');
-  // The end of any standing wall will do, whichever model the block has today.
-  const wall = w.boxes.find((q) => q.panel.kind === 'wall' && q.panel.center[1] > -24 && q.panel.center[1] < -22 && Math.hypot(q.panel.center[0] + 184, q.panel.center[2] - 655) < 12)!.panel;
-  p.position = [wall.center[0], w.groundHeight(wall.center[0], wall.center[2], wall.center[1] - 0.6), wall.center[2]];
-  assert.ok(w.blocked(...p.position, 0.3, 1.1));
-  step(g, 45);
-  assert.ok(!w.blocked(...p.position, 0.3, 1.1), 'still inside at ' + p.position);
-});
-
-test('10 the lookout shows the bench, the woman and the crowd', chain(10), () => {
-  const m = at(10), g = play({ ...m, objectives: [] }, [m.areas.roofView.center, m.areas.bench.center], 60), [x, y, z] = m.areas.roofView.center;
-  assert.equal(breach(g.runtime, lookout), 3);
-  for (const k of ['bench', 'witness', 'crowdWest', 'crowdEast']) { const c = m.areas[k].center; assert.ok(!g.world.covered(x, y + 1.6, z, c[0], c[1] + 1.2, c[2]), k + ' is hidden'); }
-});
-
 test('10 every party-wall piece is where the mission expects it', () => {
   const g = play({ ...at(10), objectives: [] }, walls.flat(), 30);
   for (const list of walls) for (const p of list) assert.ok(breach(g.runtime, [p]) > 0, 'nothing stands at ' + p);
@@ -127,18 +110,6 @@ test('10 both ladders carry a player between street and roof', () => {
   }
 });
 
-test('10 a player who lights a wall and steps back is not hurt by it', chain(10), () => {
-  for (const [n, id, away] of [[1, 'Break into the saloon', 'alley']] as const) {
-    const m = at(10), g = play({ ...m, setup: [] }, [m.areas['wall' + n].center], 45), p = g.s.players[0];
-    begin(g, id);
-    g.runtime.activate(m.props!.findIndex((q) => q.id === 'wall/' + n));
-    p.position = [...m.areas[away].center];
-    step(g, 30 * 6);
-    assert.ok(g.runtime.id !== id, id + ' did not finish');
-    assert.equal(p.health, 100, id + ' hurt the player');
-  }
-});
-
 const freed = (n: number, from: string, routes: Record<string, Vec3[]>, meet: string, seconds: number, before?: (g: Game) => void) => {
   const m = at(n), ids = Object.keys(routes), ends = Object.values(routes).map((r) => r.at(-1)!), g = play(m, [...ends, m.areas[meet].center], 60), a = g.s.army;
   before?.(g);
@@ -149,7 +120,6 @@ const freed = (n: number, from: string, routes: Record<string, Vec3[]>, meet: st
   ids.forEach((id, i) => { const p = g.runtime.person(id)!.position; assert.ok(Math.hypot(p[0] - ends[i][0], p[2] - ends[i][2]) < 0.8, id + ' stopped at ' + p.map((v) => v.toFixed(1))); });
 };
 test('06 everyone who is freed reaches safety', chain(6), () => freed(6, 'Open the pens', toShelter, 'court', 14));
-test('10 everyone who is freed reaches safety', chain(10), () => freed(10, 'Walk them out', toSnow, 'waiting', 24, (g) => g.runtime.run(at(10).objectives.find((o) => o.id === 'Go in for the rest')!.start)));
 
 test('06 the scoreboard is cover once it has landed, and only then', chain(6), () => {
   const m = at(6), g = play(m, [boardAt], 50), [x, y, z] = boardAt, solid = () => g.world.blocked(x, y + 0.1, z + 1.6, 0.3, 1.2);

@@ -210,10 +210,11 @@ export function problems(g: Game) {
       };
     act.population?.forEach((group, j) => {
       const name = group.id ?? group.kind + ' ' + j;
-      test(name, group.at);
+      if (!group.perch) test(name, group.at);
+      else if (!group.at || !perch(g, g.point(group.at), 1, 0).length) out.push(`${act.id}: ${name} has nothing to stand on up there`);
       group.route?.forEach((at, n) => test(`${name}, stop ${n + 1}`, at));
     });
-    if (typeof act.beacon !== 'function') test('beacon', act.beacon);
+    if (act.beacon && typeof act.beacon !== 'function') test('beacon', act.beacon);
   });
   return out;
 }
@@ -230,6 +231,21 @@ function crowded(g: Game, square: number, air: number) {
   }
   return false;
 }
+/** Standing room in a row on whatever is up there. Once the game runs, only while nobody looks. */
+function perch(g: Game, at: Vec3, count: number, yaw: number) {
+  const out: Vec3[] = [],
+    w = g.world;
+  for (let k = 0; k < count * 4 && out.length < count; k++) {
+    const side = (k % 2 ? -1 : 1) * Math.ceil(k / 2) * 1.1,
+      x = at[0] + side * Math.cos(yaw),
+      z = at[2] - side * Math.sin(yaw),
+      y = w.groundHeight(x, z, at[1] + 0.8);
+    if (Math.abs(y - at[1]) > 0.8 || w.blocked(x, y, z, 0.3, 1.75)) continue;
+    if (g.s.time > 0 && !hidden(g, x, y, z)) return [];
+    out.push([x, y, z]);
+  }
+  return out;
+}
 /** Tries to place one waiting group. Ground that an earlier act also uses stays empty until this act begins. */
 function place(g: Game, { act, name, group, count, filler }: Waiting, tries: number) {
   const s = g.s,
@@ -238,19 +254,21 @@ function place(g: Game, { act, name, group, count, filler }: Waiting, tries: num
     exact = typeof group.at === 'object',
     list = squares(g, act, group.at),
     v = s.army.view;
-  if (!count || !list.length) return true;
+  if (!count || (!list.length && !group.perch)) return true;
   let taken = 0;
   for (let k = s.step; k < act; k++) taken |= 1 << k;
-  for (let t = 0; t < (exact ? 1 : tries); t++) {
-    const square = pick(g, list);
-    if (land.acts[square] & taken) continue;
-    if (filler && crowded(g, square, AIR * 0.7)) return true;
-    if (!exact) {
+  const perched = group.perch && group.at !== undefined ? perch(g, g.point(group.at), count, group.yaw ?? 0) : null;
+  if (perched && !perched.length) return s.time > 0 ? false : true;
+  for (let t = 0; t < (exact || perched ? 1 : tries); t++) {
+    const square = perched ? 0 : pick(g, list);
+    if (!perched && land.acts[square] & taken) continue;
+    if (!perched && filler && crowded(g, square, AIR * 0.7)) return true;
+    if (!exact && !perched) {
       // Leave air between groups, less of it as places run out.
       if (crowded(g, square, 16 * (1 - t / tries)) || away(g, land.x[square], land.z[square]) < 18) continue;
     }
     // Before the first tick nobody has looked at anything yet, so an exact place may be in full view.
-    const spots = ranks(g, square, count, group.kind === 'camp', !exact || !!filler || s.time > 0);
+    const spots = perched ?? ranks(g, square, count, group.kind === 'camp', !exact || !!filler || s.time > 0);
     if (!spots.length || (spots.length < count && t < tries - 1 && !exact)) continue;
     if (group.kind === 'prisoners') {
       for (const at of spots) g.runtime.act({ person: name + '/' + s.people.length, kind: 'prisoner', at });

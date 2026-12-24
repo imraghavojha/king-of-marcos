@@ -1,104 +1,202 @@
-import type { Action, Mission, MissionContext, Objective } from '../../../src/sim/mission.ts';
-import { after, cue, enable, men, passage } from '../01-quiet-hours/passage.ts';
-import { areas, held, ladders, lookout, start, toSnow, walls } from './places.ts';
-import { walk } from '../06-home-court/walkers.ts';
-import { breach } from './breach.ts';
-import { extra, upright, watch } from '../06-home-court/nerve.ts';
-import { lines } from './lines.ts';
+import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
+import { areas, DOCK, held, HERS, JUDGE, ladders, middle, READER, RETURN, SILL, start, starts, STAY, structures, VIEW } from './places.ts';
+import { comeBack, flood, gather, hush } from './crowd.ts';
+import { AWNING, go, say, stopped, trial } from './trial.ts';
+import { bulbs, fuse, hers, hooks, kitchen, KITCHEN, lawn, lit, opened as lookout, ram, remind } from './houses.ts';
+import { door, hold, knock, opened, out, peace, read, reading } from './court.ts';
+import { captain } from './captain.ts';
+import { course, KNOT, ring } from './ring.ts';
 import { mark, since } from '../06-home-court/host.ts';
+import { lines } from './lines.ts';
 
-/** The Guild left one charge, in the alley wall. Light it, get clear, and the wall goes four seconds later. */
-const burst: Objective = {
-  id: 'Break into the saloon', kind: 'script', area: 'alley', start: [lines.wall, enable('wall/1')],
-  update(c) {
-    if (!c.used('wall/1')) return;
-    mark(c, 'fuse/1');
-    if (since(c, 'fuse/1') < 4 || !upright(c)) return;
-    breach(c, walls[0]);
-    c.act(cue('wall/dust1'));
-    c.act({ goto: 'Search the saloon' });
-  },
-};
-/**
- * The other wall is theirs. While the party holds the bar the men next door take a ram to it: three blows, each one worse,
- * and at the fourth it comes in on this side with them behind it. Whoever stood by it to shoot at the windows is thrown.
- */
-const blows = [15, 20, 24.5, 28];
-function ram(c: MissionContext) {
-  blows.forEach((at, i) => {
-    if (c.elapsed < at || !mark(c, 'ram/' + i)) return;
-    if (i < 3) return c.act(cue('ram/blow' + (i + 1)));
-    breach(c, walls[2]);
-    c.act(cue('ram/through'));
-    c.act({ blast: 'wall3', radius: 2.6, kind: 'boulder', damage: 34 });
-    for (const a of [men('pub', 'porter', 1, false), men('pub', 'manAtArms', 2, false), men('pub', 'levy', 3, false)]) c.act(a);
-  });
-}
-const out = (c: MissionContext) => walk(c, 'snow', toSnow, 0.8);
-const crowd = (at: string, count: number): Action => ({ spawn: { at, unit: 'levy', count, yaw: Math.PI, pose: 'spectate', group: 'crowd', fixed: true } });
+// A trial in the snow, a crowd that is a wall and then a river, a row of bars, and one large man in a quiet hall. See PLAN.md.
+type C = MissionContext;
+const cue = (signal: string): Action => ({ signal });
+/** Not an event: something that lives while its act runs. */
+const alive = (id: string, tick: (c: C) => void): Beat => ({ id, when: (c) => (tick(c), false), actions: [] });
+
+/** The Square goes on with its evening whatever act it is. One can come to it from every side, and in every order. */
+const square = [
+  alive('hush', hush),
+  alive('lookout', lookout),
+  alive('door', door),
+  alive('trial', trial),
+  alive('crowd', flood),
+  alive('fuse', fuse),
+  alive('ram', ram),
+  alive('bulbs', bulbs),
+  alive('hers', hers),
+  alive('lawn', lawn),
+  alive('hooks', hooks),
+  alive('kitchen', kitchen),
+  alive('remind', remind),
+  alive('knock', knock),
+  alive('captain', captain),
+  alive('dome', ring),
+  { id: 'stay', when: (c: C) => c.used('stay') && mark(c, 'stay/down'), actions: [cue('stay/fall'), { blast: 'firstRoof', radius: 2.4, kind: 'boulder', damage: 130 }] },
+  { id: 'box', when: (c: C) => c.used('phone') && mark(c, 'phone/up'), actions: [lines.phone] },
+  { id: 'ring', once: false, when: (c: C) => !c.used('phone') && !!c.near(middle.root, 16) && c.tick % 180 < 60, actions: [cue('root/ring')] },
+] satisfies Beat[];
+
+const files: Encounter[] = [
+  { id: 'rank', contingent: 'pilgrims', units: ['levy', 'spearman', 'levy', 'manAtArms'] },
+  { id: 'zeal', contingent: 'pilgrims', units: ['penitent', 'penitent', 'levy'] },
+  { id: 'cover', contingent: 'pilgrims', units: ['pavise', 'crossbowman', 'levy'] },
+  { id: 'chapter', contingent: 'pilgrims', units: ['sergeant', 'spearman', 'spearman', 'censer'] },
+];
 
 export default {
-  id: '10-epiphany', day: 8, contingent: 'pilgrims', start, yaw: 0.6, areas, ladders,
+  id: '10-epiphany',
+  day: 8,
+  contingent: 'pilgrims',
+  start,
+  starts,
+  yaw: 3.4,
+  areas,
+  ladders,
+  structures,
+  course,
+  objectives: [],
   setup: [
-    { weather: 'lightSnow', hour: 16.1 },
-    crowd('crowdWest', 190), crowd('crowdEast', 190),
-    { spawn: { at: 'bench', unit: 'boss', boss: 'pilgrimCaptain', pose: 'sit', group: 'judge' } },
-    { spawn: { at: 'witness', unit: 'manAtArms', count: 4, pose: 'guard', group: 'guards', fixed: true } },
-    { spawn: { at: 'yard', unit: 'levy', count: 2, pose: 'eat', group: 'watch', fixed: true } },
-    { person: 'witness', kind: 'prisoner', at: 'witness', hideAt: 'refuge' },
-    enable('awning', false), enable('wall/1', false),
+    { weather: 'lightSnow', hour: 17.7 },
+    ...gather.map((spawn): Action => ({ spawn })),
+    { spawn: { at: JUDGE, unit: 'boss', boss: 'pilgrimCaptain', pose: 'sit', group: 'judge', yaw: 0.6 } },
+    { spawn: { at: READER, unit: 'priest', pose: 'spectate', group: 'reader', fixed: true, yaw: 0.2 } },
+    ...([[-189.3, 698.2], [-185.6, 698.1], [-189.9, 701.6], [-185.5, 701.4]] as const).map(([x, z]): Action => ({ spawn: { at: [x, -25, z], unit: 'manAtArms', pose: 'guard', group: 'guards', fixed: true, yaw: 0 } })),
+    ...[0, 1, 2].map((i): Action => ({ spawn: { at: [-67.5 + i * 1.6, -28.93, 760 + (i % 2) * 1.5], unit: 'engineer', contingent: 'guild', pose: 'work', group: 'smiths', fixed: true, yaw: i } })),
+    { person: 'okafor', kind: 'neighbour', at: DOCK },
+    ...held.map((at, i): Action => ({ person: 'held' + i, kind: 'prisoner', at, hideAt: at })),
+    ...KITCHEN.map((person, i): Action => ({ person, kind: 'neighbour', at: [middle.barfish[0] + (i % 2) * 1.6 - 0.8, middle.barfish[1], middle.barfish[2] - 5 - i * 1.1] })),
+    { vehicle: 'horse', at: [-189.6, -24.3, 652], yaw: 0.2 },
+    { vehicle: 'horse', at: [-188.6, -24.3, 646], yaw: 2.9 },
+    { reward: 'heal', at: 'midRoof' }, { reward: 'ammo', at: 'view' }, { reward: 'ammo', at: 'saloon' }, { reward: 'heal', at: 'taproom' },
+    { reward: 'ammo', at: 'harvers' }, { reward: 'heal', at: 'root' }, { reward: 'ammo', at: 'eastRoof' }, { reward: 'heal', at: 'hall' }, { reward: 'ammo', at: 'hall' },
   ],
   props: [
-    { id: 'awning', at: 'awning', via: 'shot', radius: 2, actions: [cue('awning/fall'), { blast: 'witness', radius: 3.4, kind: 'boulder', damage: 120 }] },
-    { id: 'wall/1', at: 'wall1', via: 'use', radius: 2.6, actions: [cue('wall/fuse')] },
+    { id: 'stay', at: [-209.6, -13.1, 652.2], via: 'shot', radius: 0.55, actions: [] },
+    { id: 'awning', at: STAY, via: 'shot', radius: 1.1, actions: [] },
+    { id: 'charge', at: [-187.4, -23.2, 654.5], via: 'use', radius: 2.6, actions: [] },
+    { id: 'jukebox', at: [-184.6, -23.6, 648.5], via: 'shot', radius: 0.8, repeat: true, actions: [cue('saloon/plays')] },
+    { id: 'phone', at: [-139.6, -25.2, 648.5], via: 'use', radius: 2.4, actions: [cue('root/up')] },
+    { id: 'waiting', at: [-169.95, -24.2, 718.02], via: 'use', radius: 2.4, work: 6, actions: [] },
+    { id: 'chain', at: KNOT, via: 'shot', radius: 0.5, actions: [] },
+    { id: 'knot', at: KNOT, via: 'use', radius: 2, actions: [] },
+    { id: 'page', at: [-184.6, -24.1, 702.2], via: 'use', radius: 3, actions: [cue('names/page')] },
   ],
-  objectives: ([
-    { id: 'Climb to the roofs', kind: 'reach', area: 'roofWest', start: [cue('square/bell')],
-      update(c) { if (mark(c, 'lookout')) breach(c, lookout); }, triggers: [{ enter: 'yard', actions: [{ group: 'watch', pose: 'join' }] }] },
-    passage('Cross the rooftops', 'roofMid', 36, 'Get above the steps', [men('roofMid', 'crossbowman', 1, false), { reward: 'ammo', at: 'roofWest' }], [
-      after(8, cue('roof/snow'), men('roofView', 'climber', 2, false)), after(24, men('roofView', 'hookman', 1, false), men('roofWest', 'levy', 2, false)),
-    ], { checkpoint: true }),
-    { id: 'Get above the steps', kind: 'reach', area: 'roofView', start: [men('roofEast', 'climber', 2, false)] },
+  acts: [
     {
-      id: 'Hear the trial', kind: 'script', checkpoint: true, phases: [{ id: 'trial' }], start: [cue('trial/hush')],
-      triggers: [
-        after(4, lines.charge), after(12, cue('trial/lamp')), after(19, lines.answer), after(28, lines.ask), after(35, lines.now), after(38, { goto: 'Break up the trial' }),
-        { noise: 30, actions: [{ goto: 'Break up the trial' }] },
+      id: 'roofs',
+      goal: 'Who is reading?',
+      quiet: true,
+      region: ['row'],
+      // Up there somebody has pulled the parapet down. From there one sees who it is.
+      beacon: (c) => (c.near(VIEW, 5) ? READER : VIEW),
+      arrive: [cue('film/epiphany'), { setProp: 'page', active: false }],
+      population: [
+        // More interested in the trial than in the roof they are on.
+        { id: 'first', kind: 'guard', at: 'firstRoof', count: [2, 2, 2, 3], units: ['levy'], pose: 'sit' },
+        { id: 'middle', kind: 'guard', at: 'midRoof', count: [2, 2, 3, 3], units: ['crossbowman', 'levy'], yaw: 3.1 },
+        { id: 'east', kind: 'guard', at: 'eastRoof', count: [2, 2, 3, 3], units: ['crossbowman'], yaw: 3.1 },
+        { id: 'top', kind: 'guard', at: 'deck', count: [2, 2, 2, 3], units: ['longbowman', 'levy'], yaw: 3.1 },
+        { id: 'supper', kind: 'camp', at: 'yard', count: [2, 2, 3, 4], units: ['levy'] },
+        { id: 'drinkers', kind: 'camp', at: 'taproom', count: [3, 3, 4, 5], units: ['levy', 'manAtArms'] },
+        { id: 'store', kind: 'looters', at: 'root', count: [2, 2, 3, 4], units: ['looter', 'levy'] },
       ],
+      beats: [
+        ...square,
+        { id: 'voice', when: (c) => c.elapsed > 7, actions: [lines.voice] },
+        { id: 'small', gap: 3, when: (c) => !c.used('stay') && !!c.looks([-211, -13.4, 652.5], 16), actions: [lines.small] },
+        { id: 'powder', gap: 3, when: (c) => !c.used('charge') && !!c.near('alley', 7), actions: [lines.charge] },
+      ],
+      nudge: () => [lines.idleRoofs],
+      done: (c) => c.id === 'roofs' && c.elapsed > 1 && (!!c.looks(DOCK, 120) || stopped(c)),
     },
-    passage('Break up the trial', 'roofView', 58, 'Drop to the alley', [
-      enable('awning'), { group: 'guards', pose: 'join' }, men('street', 'crossbowman', 1, false), { group: 'judge', pose: 'guard' }, { reward: 'heal', at: 'roofView' }, { reward: 'ammo', at: 'roofView' }, cue('crowd/roar'),
-    ], [
-      after(8, { person: 'witness', mode: 'hide' }), after(10, men('street', 'longbowman', 2, false)), after(24, men('roofMid', 'climber', 2, false)), after(40, men('street', 'crossbowman', 1, false), men('roofWest', 'penitent', 2, false)),
-      // Anyone who fell through the gap into the rooms below goes on from there.
-      after(72, { goto: 'Drop to the alley' }),
-    ]),
-    { id: 'Drop to the alley', kind: 'reach', area: 'alley', checkpoint: true, start: [{ person: 'witness', mode: 'hide' }, { group: 'crowd', pose: 'flee' }, cue('crowd/scatter')] },
-    passage('Hold the alley for her', 'alley', 44, 'Break into the saloon', [{ ladder: 'alley', state: 'topple' }, lines.shut, { person: 'witness', mode: 'follow' }, { reward: 'heal', at: 'alley' }, men('alleyMouth', 'manAtArms', 2, false)], [
-      after(14, men('street', 'spearman', 2, false)), after(28, men('alleyMouth', 'penitent', 3, false)), after(36, cue('street/mantlets')),
-    ]),
-    burst,
-    // The army has already knocked through from here to the next bar and hung a blanket over the hole.
-    passage('Search the saloon', 'saloonBack', 40, 'Fight across the bar', [cue('saloon/jukebox'), { reward: 'ammo', at: 'saloonBack' }], [after(16, men('saloon', 'levy', 3, false)), after(28, cue('saloon/glass')), after(32, men('taproom', 'spearman', 2, false))], {
-      checkpoint: true, update(c) { if (mark(c, 'blanket')) breach(c, walls[1]); },
-    }),
-    passage('Fight across the bar', 'taproom', 62, 'Go through their hole', [men('taproomBack', 'manAtArms', 2, false), men('taproomBack', 'surgeon'), { reward: 'heal', at: 'taproom' }, { reward: 'ammo', at: 'taproomBack' }], [
-      after(9, men('streetEast', 'crossbowman', 1, false)), after(17, lines.ram), after(44, men('streetEast', 'levy', 4, false), { reward: 'ammo', at: 'taproom' }),
-    ], { checkpoint: true, update(c) { ram(c); extra(c, 38, men('pub', 'hookman', 1, false), men('streetEast', 'spearman', 2, false)); } }),
-    { id: 'Go through their hole', kind: 'reach', area: 'pub' },
-    passage('Hold the last room', 'pub', 64, 'Let the snow settle', [{ reward: 'heal', at: 'pub' }, { reward: 'ammo', at: 'pub' }, men('streetEast', 'manAtArms', 2, false)], [
-      after(14, men('pubBack', 'penitent', 3, false)), after(32, men('streetEast', 'knight', 1, false), men('streetEast', 'priest')), after(50, men('pubBack', 'levy', 5, false)),
-    ], { checkpoint: true, update(c) { extra(c, 24, men('pubBack', 'manAtArms', 2, false)); } }),
-    passage('Let the snow settle', 'pubBack', 32, 'Read the charges', [{ person: 'witness', mode: 'hide' }, cue('pub/blanket')], [after(16, cue('pub/lamp'))]),
-    { id: 'Read the charges', kind: 'interact', area: 'bench', start: [cue('square/empty')], finish: [lines.list, cue('trial/record')] },
-    // Forty names, and the rest of them are inside, waiting their turn.
-    { id: 'Go in for the rest', kind: 'reach', area: 'hall', checkpoint: true, start: [cue('court/lamps'), { reward: 'ammo', at: 'northDoor' }, { reward: 'heal', at: 'northDoor' }, ...held.map((at, i): Action => ({ person: 'held' + i, kind: 'prisoner', at, hideAt: at }))] },
-    passage('Clear the rotunda', 'rotunda', 46, 'Open the waiting room', [men('southHall', 'manAtArms', 2, false), men('gallery', 'crossbowman', 1, false)], [
-      after(12, men('mapRoom', 'penitent', 3, false)), after(26, men('southHall', 'knight'), cue('court/book')),
-    ], { checkpoint: true }),
-    { id: 'Open the waiting room', kind: 'interact', area: 'waiting', start: [cue('court/voices')], finish: [lines.rest, cue('court/door'), ...held.map((_, i): Action => ({ person: 'held' + i, mode: 'hide' }))] },
-    { id: 'Walk them out', kind: 'reach', area: 'northWalk', start: [lines.yes, { alert: false }], update: out },
-    // Turn round and count them out. The shops light up behind the last one.
-    { id: 'Wait for the last one', kind: 'survive', seconds: 18, start: [cue('court/steps'), { group: 'crowd', pose: 'guard' }], triggers: [after(11, cue('freed/square'))], update: out },
-  ] satisfies Objective[]).map((o): Objective => ({ ...o, update(c) { watch(c); if ('update' in o) (o.update as (c: MissionContext) => void)(c); } })),
+    {
+      id: 'shot',
+      goal: 'Stop the trial',
+      quiet: true,
+      region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
+      beacon: DOCK,
+      arrive: [cue('trial/seen')],
+      beats: [
+        ...square,
+        { id: 'her', when: (c) => c.elapsed > 1.5 && !!c.looks(DOCK, 120), actions: [lines.her] },
+        { id: 'quiet', gap: 6, when: (c) => c.elapsed > 9 && !stopped(c), actions: [lines.quiet] },
+        { id: 'rope', gap: 6, when: (c) => c.elapsed > 18 && !stopped(c) && c.players.some((p) => p.position[1] > -20), actions: [lines.rope] },
+      ],
+      nudge: () => [lines.idleTrial],
+      done: (c) => c.id === 'shot' && stopped(c),
+    },
+    {
+      id: 'houses',
+      goal: 'The lit window',
+      region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
+      enter: 'done',
+      beacon: (c) => (lit(c) ? HERS : c.person('okafor')?.position ?? HERS),
+      arrive: [cue('square/dark')],
+      settle: [cue('square/dark')],
+      population: [
+        { id: 'saloonmen', kind: 'guard', at: 'saloon', count: [2, 3, 4, 5], units: ['levy', 'spearman'] },
+        { id: 'stage', kind: 'guard', at: 'harvers', count: [3, 3, 4, 5], units: ['manAtArms', 'levy', 'penitent'] },
+        { id: 'barmen', kind: 'looters', at: 'barfish', count: [2, 3, 3, 4], units: ['levy', 'porter'] },
+      ],
+      pressure: { limit: 9, rest: [16, 28], every: [12, 22], mix: files, mobs: false },
+      beats: [
+        ...square,
+        { id: 'went', when: (c) => since(c, 'hers/runs') > 2.5 && !lit(c), actions: [lines.went] },
+        { id: 'powder', gap: 3, when: (c) => !c.used('charge') && !!c.near('alley', 7), actions: [lines.charge] },
+      ],
+      nudge: (c) => (c.near(HERS, 14) ? undefined : [lines.idleHouses]),
+      done: (c) => c.id === 'houses' && lit(c) && !!c.near(HERS, 3.4),
+    },
+    {
+      id: 'court',
+      goal: 'Open the waiting room',
+      quiet: true,
+      // Only what is under its roof. Whoever crosses the lawn has not come in yet.
+      region: ['court'],
+      beacon: SILL,
+      arrive: [cue('court/still')],
+      beats: [
+        ...square,
+        alive('hold', hold),
+        alive('meet', (c) => {
+          // She only says it to somebody who has come up to her.
+          if (stopped(c) && lit(c) && c.near(HERS, 5)) { say(c, 'met', lines.met[c.counters.how ?? AWNING]); if (c.elapsed > 4) say(c, 'forty', lines.forty); }
+        }),
+        // The string is mended, and nobody is shooting any more.
+        alive('comes', (c) => { if (c.elapsed > 14 && !c.near(HERS, 9)) comes(c); }),
+        { id: 'wood', gap: 4, when: (c) => !opened(c) && !!c.near(SILL, 6) && c.elapsed > 2, actions: [lines.wood] },
+      ],
+      nudge: () => [lines.idleCourt, cue('court/knock')],
+      done: opened,
+    },
+    {
+      id: 'names',
+      // Only the open door leads here. The list itself is read at the end of the mission, see ENDS in stage/film.
+      enter: 'done',
+      quiet: true,
+      pace: 'walk',
+      region: ['court'],
+      beacon: () => RETURN[RETURN.length - 1],
+      arrive: [{ director: false }, cue('names/begin'), { setProp: 'page', active: true }, { heroSets: { courthouse: { banners: false } } }],
+      beats: [
+        ...square,
+        alive('out', out),
+        alive('peace', peace),
+        alive('reading', reading),
+        alive('comes', comes),
+        alive('back', (c) => { if (c.elapsed > 1) comeBack(c); }),
+        { id: 'purse', gap: 4, when: (c) => c.elapsed > 6 && c.counters.asks === undefined, actions: [lines.purse] },
+        { id: 'mumble', gap: 3, when: (c) => c.counters.asks === undefined && c.alive('reader') > 0 && !!c.near(READER, 7), actions: [lines.mumble] },
+      ],
+      // All of them have been called, and it is light.
+      done: (c) => c.id === 'names' && read(c),
+    },
+  ],
 } satisfies Mission;
+/** From her window, or from wherever she had got to. If she never left the dock she is there already. */
+function comes(c: C) {
+  if (c.counters['hers/there'] !== undefined) go(c, 'okafor', 'hers/back', RETURN, 4.6);
+  else if (opened(c) && c.elapsed < 1.1 && c.tick % 15 === 0) c.act({ person: 'okafor', to: RETURN[RETURN.length - 1], pace: 'run' });
+}

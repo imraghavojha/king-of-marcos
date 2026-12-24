@@ -107,3 +107,6 @@ node chip.mjs
 - `yardstick` is a fixed job timed before and after the sample: about 1.6 ms on a quiet M1 Max, 9 ms on the XPS. If it reads more, someone else is using the machine and the run does not count.
 - `live.mjs` refuses to measure if the page runs another build than the server has. An installed game keeps its old code until it updates itself.
 - `objects.mjs` sums a `--census` by owner.
+- `live.mjs --freeze --knock --query drs=0` hides one kind of thing after the other while time stands still, and says what each costs in every pass and on the main thread. The costs do not add up to the whole, because things hide each other. Read the `repeats` first: they are the same picture measured several times, and a difference smaller than their spread means nothing.
+- `walk.mjs --areas hill,arba` writes a walk through Explore areas in the form `live.mjs` plays.
+- On a machine that other programs are using, compare processor time (the second number of each thread, times the length of a frame) and time on the graphics chip. Frame rates say more about the other programs.

@@ -1,4 +1,5 @@
 // npm run lab -- 01                 Disobedient players on mission 1, in about a minute.
+// npm run lab -- moments 09         Can anybody miss the big moment? See moments.ts. `optics 01` checks the camera this is judged with.
 // npm run lab -- film 01            A film of real play on High. See film.ts. `beside 01` puts it next to references. See beside.ts.
 // npm run lab -- all                Every mission, in about six minutes, through tools/heavy.sh. One table. Run it before a release.
 //   --game 8080       Tests the released game that is served on that port instead of the files as they are now. Its reports keep matching.
@@ -15,10 +16,13 @@ import type { Job, Result, Who } from './play.ts';
 
 const HERE = fileURLToPath(new URL('../../', import.meta.url)), PROJECT = process.env.LAB_PROJECT || HERE;
 const args = process.argv.slice(2), option = (name: string, or: string) => { const i = args.indexOf(`--${name}`); return i < 0 ? or : args[i + 1]; };
-const NODE = ['--experimental-strip-types', '--no-warnings'], NOT_NOW = 75, LONGEST = 240_000, GRACE = 25_000;
+const NODE = ['--experimental-strip-types', '--no-warnings'], NOT_NOW = 75, SCREEN = ['film', 'optics', 'moments'].includes(args[0]), LONGEST = 240_000, GRACE = 25_000;
 
 if (args[0] === 'beside') process.exit(await (await import('./beside.ts')).beside(args.slice(1), PROJECT));
-else if (args[0] === 'film' && process.env.LAB_PROJECT) process.exit(await (await import('./film.ts').catch((error) => { console.error(String(error).split('\n')[0]); process.exit(NOT_NOW); })).film(args.slice(1), PROJECT));
+else if (['film', 'optics', 'moments'].includes(args[0]) && process.env.LAB_PROJECT) {
+  const tool = await import(`./${args[0]}.ts`).catch((error) => { console.error(String(error).split('\n')[0]); process.exit(NOT_NOW); }) as Record<string, (list: string[], project: string) => Promise<number>>;
+  process.exit(await tool[args[0]](args.slice(1), PROJECT));
+}
 else if (args[0] === '--part') await part(args[1], args[2]);
 else if (process.env.LAB_PROJECT) await main();
 else process.exit(await frozen());
@@ -34,7 +38,7 @@ async function frozen(): Promise<number> {
     child.on('close', (code) => resolve(code ?? 1));
   });
   // A released build is played by its own code and filmed where it is served.
-  if (game && args[0] === 'film') rest.push('--port', game);
+  if (game && SCREEN) rest.push('--port', game);
   if (game) return go(readFileSync(join(homedir(), '.cache/kingofmarcos/releases', `${game}.copy`), 'utf8').trim());
   for (let n = 0; ; n++) {
     const copy = mkdtempSync(join(tmpdir(), 'king-of-marcos-lab-'));
@@ -45,7 +49,7 @@ async function frozen(): Promise<number> {
       sync('tools/lab', `${copy}/tools/`);
       sync('--include=*.ts', '--exclude=*', 'tests/missions/', `${copy}/tests/missions/`);
       // The renderer also reads light and pictures from there.
-      const kinds = ['*.json', '*.mjs', '*.js', '*.ts', ...(args[0] === 'film' ? ['*.bin', '*.jpg', '*.webp', '*.gz', '*.css'] : [])];
+      const kinds = ['*.json', '*.mjs', '*.js', '*.ts', ...(SCREEN ? ['*.bin', '*.jpg', '*.webp', '*.gz', '*.css'] : [])];
       sync('--prune-empty-dirs', '--include=*/', ...kinds.map((k) => `--include=${k}`), '--exclude=*', 'tools/city/heroes', `${copy}/tools/city/`);
       symlinkSync(join(HERE, 'node_modules'), join(copy, 'node_modules'));
       // The city can be rebuilt during a run as well. A clone costs a second and no space. Where that is not possible, a link has to do.
@@ -94,6 +98,11 @@ async function main() {
   let turn = 0;
   if (all) try { turn = Number(JSON.parse(readFileSync(memory, 'utf8')).turn) || 0; } catch { /* The first run. */ }
   const jobs: Job[] = missions.map((mission) => ({ mission, who: 'control', seed: 1, minutes, finish, brief: all }));
+  // A big moment must be impossible to miss. Everybody who tries to comes right after the controls.
+  if (!args.includes('--who')) {
+    const [{ hasMoment }, { loadMission }, { HABITS }] = await Promise.all([import('../../src/lab/adapter.ts'), import('../../content/missions/index.ts'), import('./moments.ts')]);
+    for (const mission of missions) if (hasMoment(await loadMission(mission))) for (const habit of HABITS) jobs.push({ mission, who: `moment, ${habit}`, seed: 1, minutes, finish, brief: all });
+  }
   for (let seed = 1; seed <= seeds; seed++) for (let n = 0; n < others.length; n++) for (const [i, mission] of missions.entries()) jobs.push({ mission, who: others[(n + i + turn) % others.length], seed, minutes, finish, brief: all });
   const folder = mkdtempSync(join(tmpdir(), 'king-of-marcos-games-')), results: Result[] = [], broken: Broken[] = [], asked = Date.now();
   let began = 0, left = 0;
@@ -165,8 +174,9 @@ async function tell(mission: string, results: Result[], broken: Broken[], build:
     if (i >= 25) break;
     const recording = cut(load(p.f?.own ? p.r.second! : p.r.recording), p.tick), at: [number, number] = [p.at[0], p.at[2]];
     const picture = world ? map(world, [{ who: p.r.job.who, track: p.r.track.slice(0, Math.ceil(p.tick / 15)) }], [{ n: i + 1, at }], [...at, 40]) : '';
-    const meta = { id: `bot-${mission}-${String(i + 1).padStart(2, '0')}-${p.rule.replace(/\W+/g, '-')}`, by: `${p.r.job.who} ${p.r.job.seed}`, mission, act: p.act, note: `${p.rule}: ${p.what}`, rule: p.rule, ticks: recording.ticks, build, at: p.at.map((v) => +v.toFixed(2)), games: p.games };
-    p.report = (await saveReport({ meta, recording, picture: picture && `data:image/svg+xml;base64,${Buffer.from(picture).toString('base64')}` })).id;
+    const shown = p.f?.picture || picture;
+    const meta = { id: `bot-${mission}-${String(i + 1).padStart(2, '0')}-${p.rule.replace(/\W+/g, '-')}`, by: `${p.r.job.who} ${p.r.job.seed}`, mission, act: p.act, note: `${p.rule}: ${p.what}`, rule: p.rule, ticks: recording.ticks, build, at: p.at.map((v) => +v.toFixed(2)), games: p.games, as: p.f?.as ?? 0 };
+    p.report = (await saveReport({ meta, recording, picture: shown && `data:image/svg+xml;base64,${Buffer.from(shown).toString('base64')}` })).id;
   }
   mkdirSync(join(REPORTS, 'maps'), { recursive: true });
   if (world) writeFileSync(join(REPORTS, 'maps', `${mission}.svg`), map(world, results.map((r) => ({ who: r.job.who, track: r.track })), problems.map((p, i) => ({ n: i + 1, at: [p.at[0], p.at[2]] }))));
@@ -174,10 +184,10 @@ async function tell(mission: string, results: Result[], broken: Broken[], build:
   const doubt = results.length && !results.some((r) => r.finished === 'seeker' || r.finished === 'pilot' || r.finished === 'self') ? (modern ? 'Nobody at all could finish, the well-behaved control included. Start there.' : 'Not even the player that knows this script could finish. It may be out of date.') : '';
   const whoRows = [...new Set(results.map((r) => r.job.who))].map((who) => {
     const mine = results.filter((r) => r.job.who === who), most = (f: (r: Result) => number) => Math.max(...mine.map(f));
-    return { who, finished: `${mine.filter(good).length} of ${mine.length}`, accident: mine.filter((r) => r.finished === 'accident').length, quiet: most((r) => r.quiet).toFixed(0), kbps: most((r) => r.kbps).toFixed(0), ms: most((r) => r.tick.p99).toFixed(1), rules: problems.flatMap((p, i) => (mine.some((r) => r.failures.some((f) => f.rule === p.rule && f.act === p.act)) ? [i + 1] : [])).join(' ') };
+    return { who, finished: `${mine.filter(good).length} of ${mine.length}`, accident: mine.filter((r) => r.finished === 'accident').length, quiet: most((r) => r.quiet).toFixed(0), kbps: most((r) => r.kbps).toFixed(0), ms: most((r) => r.tick.p99).toFixed(1), rules: problems.flatMap((p, i) => (mine.some((r) => r.failures.some((f) => f.rule === p.rule && f.act === p.act && (f.part ?? '') === (p.f?.part ?? ''))) ? [i + 1] : [])).join(' ') };
   });
-  say(`\n\n${mission}\n${'player'.padEnd(13)}${'finished'.padEnd(10)}${'by accident'.padEnd(12)}${'quiet s'.padStart(8)}${'KB/s'.padStart(7)}${'step ms'.padStart(9)}   broken rules`);
-  for (const w of whoRows) say(`${w.who.padEnd(13)}${w.finished.padEnd(10)}${String(w.accident || '').padEnd(12)}${w.quiet.padStart(8)}${w.kbps.padStart(7)}${w.ms.padStart(9)}   ${w.rules}`);
+  say(`\n\n${mission}\n${'player'.padEnd(26)}${'finished'.padEnd(10)}${'by accident'.padEnd(12)}${'quiet s'.padStart(8)}${'KB/s'.padStart(7)}${'step ms'.padStart(9)}   broken rules`);
+  for (const w of whoRows) say(`${w.who.padEnd(26)}${w.finished.padEnd(10)}${String(w.accident || '').padEnd(12)}${w.quiet.padStart(8)}${w.kbps.padStart(7)}${w.ms.padStart(9)}   ${w.rules}`);
   for (const b of broken) say(`did not run: ${b.job.who ?? ''} ${b.job.seed ?? ''} ${b.error.split('\n').slice(0, 2).join(' ')}`);
   if (doubt) say(doubt);
   problems.forEach((p, i) => say(`${String(i + 1).padStart(3)}  ${p.rule.padEnd(20)}${p.act.slice(0, 26).padEnd(28)}${`${p.games} games`.padEnd(10)}${p.what}   (${p.at.map(Math.round).join(', ')}) ${clock(p.tick)} ${p.r.job.who} ${p.r.job.seed}`));

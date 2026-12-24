@@ -749,3 +749,41 @@ test('a mob brings an officer along', () => {
   });
   assert.ok(mobs > 0);
 });
+
+test('archers may stand on a roof nobody can walk to', () => {
+  const roof: Vec3 = [30, 3.2, -30];
+  const men = (perch: boolean) => {
+    const g = town({ population: [{ id: 'bows', kind: 'guard', at: roof, count: 3, units: ['crossbowman'], perch }], pressure: { limit: 0 } }),
+      v = g.s.army.view,
+      code = g.s.army.groups.indexOf('bows');
+    return { g, at: [...Array(v.count).keys()].filter((i) => g.s.army.group[i] === code).map((i) => [v.x[i], v.y[i], v.z[i]]) };
+  };
+  const up = men(true);
+  assert.equal(up.at.length, 3);
+  for (const [x, y, z] of up.at) assert.ok(Math.abs(y - 3.2) < 0.05 && Math.hypot(x - 30, z + 30) < 3);
+  assert.deepEqual(problems(up.g), []);
+  const down = men(false);
+  for (const [, y] of down.at) assert.ok(y < 0.5, 'without it they come down');
+  assert.equal(problems(down.g).length, 1);
+});
+test('an act may have no beacon at all', () => {
+  const g = town({ beacon: null });
+  run(g, 30);
+  assert.equal(g.tick().snapshot.objective?.target ?? null, null);
+  assert.deepEqual(problems(g), []);
+});
+test('men who flee go round a house, away from whoever is nearest', () => {
+  // The house stands between him and the way straight out.
+  const g = town({ population: [] }, 2, 11, [0, 0, 45]);
+  g.runtime.act({ spawn: { unit: 'levy', at: [-15, 0, 15], group: 'gone', count: 1, pose: 'guard' } });
+  const v = g.s.army.view,
+    i = v.count - 1,
+    [near, far] = g.s.players;
+  v.x[i] = 0;
+  v.z[i] = 9;
+  near.position = [0, 0, 14];
+  far.position = [0, 0, -45];
+  g.runtime.act({ group: 'gone', pose: 'flee' });
+  run(g, 240);
+  assert.ok(Math.hypot(v.x[i] - near.position[0], v.z[i] - near.position[2]) > 20, `${v.x[i]} ${v.z[i]}`);
+});

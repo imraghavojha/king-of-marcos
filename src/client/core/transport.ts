@@ -40,6 +40,7 @@ export interface ConnectOptions {
   name?: string;
   character?: CharacterId;
   mission?: string;
+  difficulty?: 'easy' | 'regular' | 'hard';
   /** From lastRoom(), to come back as the same player after a reload. */
   token?: string;
 }
@@ -181,7 +182,7 @@ class NetClient implements NetTransport {
   private open() {
     const hello: Hello = {
       t: 'hello', protocol: PROTOCOL, action: this.token ? 'resume' : this.code ? 'join' : 'create', code: this.code || undefined,
-      token: this.token || undefined, name: this.options.name, character: this.options.character, mission: this.options.mission,
+      token: this.token || undefined, name: this.options.name, character: this.options.character, mission: this.options.mission, difficulty: this.options.difficulty,
     };
     let socket: WebSocket;
     try { socket = new WebSocket(this.url); } catch { this.finish('unreachable'); return; }

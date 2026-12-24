@@ -1,5 +1,6 @@
 // Shared by the bench tools: one Chrome page showing the game, and a turn on the GPU.
-import { readdirSync, rmdirSync, rmSync } from 'node:fs';
+import { readdirSync, readFileSync, rmdirSync, rmSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { mkdir, readdir, rm, rmdir, stat, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
@@ -12,6 +13,12 @@ export const arguments_ = () => Object.fromEntries(process.argv.slice(2).join('\
 
 const LOCK = '/tmp/king-of-marcos-gpu.lock', LINE = '/tmp/king-of-marcos-gpu.line', INSIDE = '/tmp/king-of-marcos-gpu.inside';
 const PICTURES_AT_ONCE = 3, OVERTAKE = 12 * 60_000;
+
+/** How much may run at once. tools/guard lowers it when the battery or the free space runs low; timings then wait, because their numbers would be wrong. */
+function allowance() {
+  const read = (name) => { try { return readFileSync(join(homedir(), '.cache/kingofmarcos/guard', name), 'utf8').trim(); } catch { return ''; } };
+  return read('disk') === 'full' ? 0 : [PICTURES_AT_ONCE, 2, 1, 1, 0][Number(read('level')) || 0] ?? 0;
+}
 
 /** Names in a folder whose owner is still alive, oldest first. Clears out the dead. */
 async function living(folder) {
@@ -39,16 +46,23 @@ export async function takeTurn(kind = 'timing', patience = 3_600_000) {
   };
   const quit = () => { leave(); process.exit(1); };
   process.once('SIGTERM', quit); process.once('SIGINT', quit);
+  let waited = 0;
   for (;;) {
+    const room = allowance();
+    if (room === 0 || (kind === 'timing' && room < PICTURES_AT_ONCE)) {
+      // Waiting for the charger does not use up anyone's patience.
+      if (!waited) console.error('Waiting: the battery or the free space of this Mac is too low (tools/guard/README.md). This starts by itself.');
+      waited += 5000; await new Promise((r) => setTimeout(r, 5000)); continue;
+    }
     const line = await living(LINE), ahead = line.slice(0, line.indexOf(name));
     const pass = kind === 'picture' && ahead.length > 0 && ahead.every((n) => n.endsWith('_timing')) && Date.now() - Number(ahead[0].split('_')[0]) < OVERTAKE;
     if (pass) {
       const inside = await living(INSIDE);
-      if (inside.length && inside.length < PICTURES_AT_ONCE && inside.every((n) => n.endsWith('_picture'))) { await writeFile(join(INSIDE, name), ''); break; }
+      if (inside.length && inside.length < room && inside.every((n) => n.endsWith('_picture'))) { await writeFile(join(INSIDE, name), ''); break; }
     }
     if (line[0] === name) {
       const inside = await living(INSIDE);
-      if (kind === 'picture' && inside.length && inside.length < PICTURES_AT_ONCE && inside.every((n) => n.endsWith('_picture'))) { await writeFile(join(INSIDE, name), ''); break; }
+      if (kind === 'picture' && inside.length && inside.length < room && inside.every((n) => n.endsWith('_picture'))) { await writeFile(join(INSIDE, name), ''); break; }
       if (!inside.length) {
         // The folder is what older copies of these tools look at.
         const age = await stat(LOCK).then((s) => Date.now() - s.mtimeMs, () => 0);
@@ -56,7 +70,7 @@ export async function takeTurn(kind = 'timing', patience = 3_600_000) {
         if (await mkdir(LOCK).then(() => true, () => false)) { await writeFile(join(INSIDE, name), ''); break; }
       }
     }
-    if (Date.now() - started > patience) { leave(); throw new Error('Gave up waiting for the GPU'); }
+    if (Date.now() - started - waited > patience) { leave(); throw new Error('Gave up waiting for the GPU'); }
     await new Promise((r) => setTimeout(r, 250));
   }
   await rm(join(LINE, name), { force: true });

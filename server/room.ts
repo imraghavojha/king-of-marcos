@@ -59,6 +59,7 @@ const sameToken = (a: string, b: string) => { const x = Buffer.from(a), y = Buff
 export class Room {
   readonly code: string;
   mission: string;
+  private difficulty: 'easy' | 'regular' | 'hard' | undefined;
   emptySince: number;
   closed = false;
   private seed = 1;
@@ -78,8 +79,8 @@ export class Room {
   private now: () => number;
   private stat = { ticks: 0, total: 0, max: 0, bytes: 0, since: 0 };
 
-  constructor(options: { code: string; mission: string; createSim: SimFactory; out: Outbox; missions?: ReadonlySet<string> | null; now?: () => number }) {
-    this.code = options.code; this.mission = options.mission; this.createSim = options.createSim; this.out = options.out;
+  constructor(options: { code: string; mission: string; difficulty?: 'easy' | 'regular' | 'hard'; createSim: SimFactory; out: Outbox; missions?: ReadonlySet<string> | null; now?: () => number }) {
+    this.code = options.code; this.mission = options.mission; this.difficulty = options.difficulty; this.createSim = options.createSim; this.out = options.out;
     this.missions = options.missions ?? null;
     this.now = options.now ?? (() => performance.now());
     this.emptySince = this.now();
@@ -226,7 +227,7 @@ export class Room {
         this.startAgain = false;
         this.seed = randomBytes(4).readUInt32LE() >>> 1;
         const players = this.slots.filter((s) => s !== null).map(({ id, character, name }) => ({ id, character, name }));
-        const sim = await this.createSim({ mission: this.mission, seed: this.seed, players });
+        const sim = await this.createSim({ mission: this.mission, difficulty: this.difficulty, seed: this.seed, players });
         if (this.closed) return;
         this.sim = sim;
         sim.lag = this.lag = new LagHistory();

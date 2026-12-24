@@ -8,6 +8,7 @@ const VIEWS = {
   entrance: [[37, 45.6], [-40, 29], 1.7], ring: [[20, 40], [-30, 20], 1.7], low: [[14, 38], [-20, 22], 0.55], north: [[8, 40], [12, -20], 1.7], south: [[10, 18], [2, 80], 1.7],
   east: [[-6, 30], [36, 34], 1.7], barrier: [[26, 36], [35, 28], 1.7], box: [[-10, 27], [-46, 27], 1.7], high: [[34, 60], [2, 22], 15], camp: [[29, -4], [36, 12], 1.7],
   cell: [[66.6, 15.6], [60, 13], 1.7], tunnel: [[57, 45.9], [36, 45.8], 1.7], seats: [[-52, 40], [12, 30], 7.2],
+  concourse: [[58, 24], [46, 40], 1.7], riders: [[9, 44], [4, 62], 1.7], marshal: [[18, 24], [31, 20], 1.6],
 };
 const { open } = await import('../../tools/bench/page.mjs');
 const session = await open({ query: 'play&mission=04-new-year&tier=high&seed=1', size: '1280x720' }), { page } = session;
@@ -26,7 +27,13 @@ try {
     await page.waitForTimeout(first ? Number(wait) * 1000 + 3000 : 1400);
     first = false;
     writeFileSync(`${out}/${name}.png`, await page.screenshot());
-    console.log(name);
+    // Everybody the page really draws within thirty metres: the soldiers of the simulation and the people of stand.ts.
+    console.log(name, JSON.stringify(await page.evaluate(({ at }) => {
+      const { ctx } = window.__game, X = 1285.55 + at[0] * Math.cos(0.1443943496) + at[1] * Math.sin(0.1443943496), Z = -221.19 - at[0] * Math.sin(0.1443943496) + at[1] * Math.cos(0.1443943496);
+      const count = (v, r) => { let n = 0; for (let i = 0; i < (v?.count ?? 0); i++) if (Math.hypot(v.x[i] - X, v.z[i] - Z) < r) n++; return n; };
+      const crowd = window.__standView, army = ctx.snapshot?.soldiers;
+      return { crowd30: count(crowd, 30), crowd10: count(crowd, 10), soldiers30: count(army, 30) };
+    }, { at })));
   }
   console.log(JSON.stringify(await page.evaluate(() => { const r = window.__game.ctx.renderer.info.render; return { calls: r.drawCalls, triangles: r.triangles }; })));
 } finally { console.log('errors', JSON.stringify(session.errors().slice(0, 4)).slice(0, 1500)); await session.close(); }

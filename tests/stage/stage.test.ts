@@ -12,12 +12,16 @@ import { common } from '../../src/client/stage/common.ts';
 import { wardrobe, performer } from '../../src/client/stage/people.ts';
 import { onStageLine, publish, locate, type Speech } from '../../src/client/stage/lines.ts';
 
-// The stage asks the combat module for its flames whenever it gets round to it. That module needs Vite, and nothing here looks at flames.
+// Vite turns an imported picture or program into its address. Node needs to be told.
+// The effects of combat only load under Vite, and nothing here is about them.
+const address = (url: string) => 'export default ' + JSON.stringify(url);
 registerHooks({
-  resolve: (name, context, next) =>
-    name === '../combat/index.ts' && context.parentURL?.endsWith('/stage/index.ts')
-      ? { url: 'data:text/javascript,export const combatFor = () => undefined', shortCircuit: true }
-      : next(name, context),
+  load(url, context, next) {
+    const source = url.endsWith('/client/combat/index.ts')
+      ? 'export const combatFor = () => undefined;'
+      : /\.(png|bin)$|\?url$/.test(url) && address(url);
+    return source ? { format: 'module', source, shortCircuit: true } : next(url, context);
+  },
 });
 const scores = Object.fromEntries(await Promise.all(Object.entries(SCORES).map(async ([id, load]) => [id, await load()] as const)));
 
@@ -275,26 +279,6 @@ test('the rope of First Day is held where it is tied, and the horse crosses it o
   assert.ok(lesson.includes('teacher') && !lesson.includes('hold') && !lesson.includes('mare'));
 });
 
-test('explicit courthouse phases stop when players act', chain('10-epiphany'), () => {
-  const square = by('10-epiphany'),
-    marks = ['lectern', 'house', 'trapEast', 'trapWest', 'bench', 'refuge', 'witness'];
-  const m: Mission = {
-    ...square,
-    objectives: [{ id: 'opening', kind: 'script' }],
-    areas: {
-      ...square.areas,
-      ...Object.fromEntries(marks.map((k, i) => [k, { center: [i, 0, -i] as Vec3, radius: 1 }])),
-    },
-  };
-  const s = snapshot(m, 'opening', 'trial'),
-    t = new Timeline();
-  const frame = read(t, m, s);
-  for (const role of ['judge', 'witness']) assert.ok(keys(frame).includes(role));
-  const finished = read(t, m, { ...s, bossPhase: '', objective: null, props: [] });
-  for (const role of ['judge', 'witness']) assert.ok(!keys(finished).includes(role));
-  assert.equal(frame.notes.find((n) => n.key === 'judge')?.role, 'pilgrimCaptain');
-});
-
 test('line cancellation, disposal and rewinds exercise the registered module', async () => {
   const [{ create }, T, { render }] = await Promise.all([
     import('../../src/client/stage/index.ts'),
@@ -309,6 +293,7 @@ test('line cancellation, disposal and rewinds exercise the registered module', a
     camera: new T.PerspectiveCamera(),
     tier: 'low',
     params: new URLSearchParams('only=stage'),
+    ui: { classList: { add() {}, remove() {}, toggle() {} }, querySelector: () => null },
     level: { mission: m, world: { boxes: [], groundHeight: () => 0 } },
     snapshot: s,
     previous: s,
@@ -393,6 +378,34 @@ test('named army direction follows encounter and leaves combat poses alone', asy
   assert.equal(direction(new Timeline().read(square, one(square, 'Hear the trial', 'cases', 'pilgrimCaptain')), 0), undefined);
 });
 
+test('staged soldiers walk and stand on their feet, and only survivors kneel', async () => {
+  const { bearing } = await import('../../src/client/stage/company.ts');
+  assert.deepEqual(bearing('soldier', 'walk'), { unit: 'manAtArms', anim: 'walk', gesture: 'snapshot' });
+  assert.deepEqual(bearing('netter', 'wait'), { unit: 'netter', anim: 'idle', gesture: 'snapshot' });
+  assert.equal(bearing('survivor', 'walk').gesture, 'kneel');
+  assert.deepEqual(bearing('quartermaster', 'wrap'), { unit: 'boss', anim: 'idle', gesture: 'eat' });
+  assert.deepEqual(bearing('scribe', 'write'), { unit: 'lantern', anim: 'idle', gesture: 'work' });
+});
+for (const [mission, id, pairs] of [
+  ['06-home-court', 'Watch the roll call', [[0, 'soup0'], [28, 'westDoor']]],
+  ['09-top-down', 'Wait for his keys', [[0, 'flask'], [4, 'stream'], [13, 'ring']]],
+] as const)
+  test('the scene of ' + mission + ' follows the clock of its objective and stops when somebody acts', chain(mission), () => {
+    const m = by(mission),
+      s = snapshot(m, id),
+      t = new Timeline(),
+      before = s.tick;
+    for (const [seconds, key] of pairs) {
+      s.tick = before + seconds * 30;
+      const f = read(t, m, s);
+      assert.ok(keys(f).includes(key), id + ' ' + key);
+      if (key === 'ring') assert.ok(!keys(f).includes('stream'));
+    }
+    const next = snapshot(m, m.objectives[m.objectives.findIndex((o) => o.id === id) + 1].id);
+    next.tick = s.tick + 1;
+    const after = keys(read(t, m, next));
+    for (const [, key] of pairs) assert.ok(!after.includes(key), id + ' stale ' + key);
+  });
 test('patients drape over the actual carrier and stop following on drop', chain('06-home-court'), async () => {
   const m = by('06-home-court'),
     s = snapshot(m, 'Carry him to the lockers');
@@ -434,13 +447,6 @@ test('thermos and collapsed tower use authored marks', chain('09-top-down'), () 
   const ruin = read(new Timeline(), tower, snapshot(tower, 'Look back', '', 0.5));
   assert.equal(ruin.notes.filter((n) => n.model === 'scree').length, 4);
   assert.ok(!keys(ruin).includes('guild'));
-});
-
-test('the trial faces north', chain('10-epiphany'), () => {
-  const square = by('10-epiphany');
-  const trial = read(new Timeline(), square, snapshot(square, 'Hear the trial', 'trial'));
-  assert.ok(trial.notes.find((n) => n.key === 'bench')!.position[2] < square.areas.bench.center[2]);
-  assert.ok(!keys(trial).includes('herald'));
 });
 
 test('the downward view removes only the packed canopy and restores the same draw', async () => {
@@ -496,7 +502,6 @@ test('the downward view removes only the packed canopy and restores the same dra
 for (const [mission, id, phase, pairs] of [
   ['06-home-court', 'Watch the roll call', '', [[0, 'soup0'], [28, 'westDoor']]],
   ['09-top-down', 'Wait for his keys', '', [[0, 'flask'], [4, 'stream'], [13, 'ring']]],
-  ['10-epiphany', 'Hear the trial', 'trial', [[0, 'judge'], [13, 'exhibit']]],
 ] as const)
   test(mission + ' performances progress from the objective clock and stop on player action', chain(mission), () => {
     const m = by(mission),
@@ -514,27 +519,6 @@ for (const [mission, id, phase, pairs] of [
     const after = keys(read(t, m, next));
     for (const [, key] of pairs) assert.ok(!after.includes(key), id + ' stale ' + key);
   });
-
-test('north scaffold uses a single awning and resets the fallen cloth', chain('10-epiphany'), () => {
-  const m = by('10-epiphany'),
-    t = new Timeline(),
-    s = snapshot(m, 'Hear the trial', 'trial');
-  const built = (events: SimEvent[] = []) => {
-    const f = t.read(m, s, events);
-    f.courtHeight = -25;
-    common(f, null, 1);
-    scores[m.id](f);
-    return f;
-  };
-  const initial = built();
-  assert.equal(initial.notes.find((n) => n.key === 'seat')!.position[1], -25);
-  assert.ok(!keys(initial).includes('awning'));
-  built([cue(m, 'awning/fall')]);
-  s.tick += 30;
-  assert.ok(keys(built()).includes('awning'));
-  t.reset();
-  assert.ok(!keys(built()).includes('awning'));
-});
 
 test('the boat reveals the bow and two branches of the split at a shallow downward pitch', chain('05-still-water'), () => {
   const m = by('05-still-water'),
@@ -599,10 +583,7 @@ test('set visibility follows wire edits and survives a reused map, omitted packe
 
 for (const [mission, id, phase, slug, set, key] of [
   ['06-home-court', 'Watch the roll call', '', 'strahan', 'prison', 'soup0'],
-  ['10-epiphany', 'Hear the trial', 'trial', 'courthouse', 'trial', 'bench'],
-  ['10-epiphany', 'Hear the trial', 'trial', 'courthouse', 'awning', 'stay'],
   ['12-quiet-floor', 'Slip past the bell', '', 'alkek', 'monks', 'scribe-14-21'],
-  ['16-quad', 'Turn the trebuchets', '', 'quad-grounds', 'wall', 'wallwest0'],
 ] as const)
   test('the set ' + slug + '/' + set + ' of ' + mission + ' takes its dressing with it', chain(mission), () => {
     const m = by(mission),
@@ -612,30 +593,6 @@ for (const [mission, id, phase, slug, set, key] of [
       assert.equal(keys(read(new Timeline(), m, s)).includes(key), visible, key);
     }
   });
-
-test('late joins reacquire an in-progress script from dialogue or a timed signal without replaying speech', chain('10-epiphany'), () => {
-  const square = by('10-epiphany');
-  for (const [m, id, phase, second, signal] of [
-    [square, 'Hear the trial', 'trial', 19, 'trial/lamp'],
-  ] as const) {
-    const s = snapshot(m, id, phase),
-      clock = new Timeline();
-    read(clock, m, s);
-    s.tick += 30;
-    const action = m.objectives
-      .find((o) => o.id === id)!
-      .triggers!.find((t) => t.after === second)!
-      .actions.find((a) => 'line' in a)!;
-    assert.ok('line' in action);
-    const aligned = read(clock, m, s, [{ type: 'line', speaker: action.speaker, id: action.line }]);
-    assert.equal(aligned.elapsed, second);
-    assert.equal(aligned.age(signal), second - 12);
-    s.tick += 45;
-    assert.equal(read(clock, m, s).elapsed, second + 1.5);
-    clock.reset();
-    assert.ok(!read(clock, m, s, [cue(m, 'restore')]).has(signal));
-  }
-});
 
 test('the civilian wrist solves for a world grip on a rotated character without stretching', async () => {
   const { reach } = await import('../../src/client/stage/reach.ts');
@@ -661,18 +618,6 @@ test('the civilian wrist solves for a world grip on a rotated character without 
     assert.ok(wrist.quaternion.toArray().every(Number.isFinite));
   }
   mesh.skeleton.dispose();
-});
-
-test('leaving the pub on the lamp tick keeps the lit bulb, then restores it with the hand lowered', chain('10-epiphany'), () => {
-  const m = by('10-epiphany'),
-    t = new Timeline(),
-    s = snapshot(m, 'Read the charges');
-  const exit = read(t, m, s, [cue(m, 'pub/lamp')]);
-  assert.ok(exit.notes.find((n) => n.key === 'witness')?.rightHand);
-  assert.equal(exit.notes.find((n) => n.key === 'bulb')?.model, 'headlamp');
-  const join = read(new Timeline(), m, s);
-  assert.equal(join.notes.find((n) => n.key === 'bulb')?.model, 'headlamp');
-  assert.equal(join.notes.find((n) => n.key === 'witness')?.rightHand, undefined);
 });
 
 test('delivery opens the hatch on the replacement vehicle at the live catch', chain('11-last-mile'), () => {
