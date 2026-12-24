@@ -1,5 +1,5 @@
 state: ready
-step: the tests on ec0bb15b (cloud/new-walk) are done, see `tests-ec0bb15b.txt`: 13 of 526 fail in my files, 3 in the ten files of tests/sim; 11 are new. TWO FAULTS OF THE GAME: whoever walks straight into a wall slides along it, and whoever has climbed onto something skids on and falls off. The buildings below are unchanged since 6c2f55b
+step: the tests on 28841ca6 (cloud/new-walk): the bare list of failures is in `tests-28841ca6.txt`, 13 are new and 4 gone since ec0bb15b; the reasons follow. The buildings below are unchanged since 6c2f55b
 ## Take over
 `tools/city/heroes/quad-comal/`: rooms on all three floors, the mirrors, the cave, new ground cuts under the house, blinds, `clear`. White brick as before.
 
