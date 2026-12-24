@@ -186,9 +186,15 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Garden below the court | -764.71 | 13.29 | 129.66 |  |
 | Car park edge | -773.69 | 9.53 | 177.55 |  |
 
+## Light circuits
+
+`lights.json` lists every lamp. Switch power by circuit.
+
+`roof` 2, `walk` 15
+
 # Supple Science: notes
 
-`python3 tools/city/heroes/landmark-supple/model.py` writes `model.glb`, `lights.json` and `PLACES.md` (these notes are copied to its end). `model.py` holds the shell, floors and stairs, `rooms.py` the walls between rooms and level 4, `outside.py` the ground, `places.py` the places. `falls.ts` says what comes down when something is shot away. `ground.json` is the height of the land round the building, from `science-kit/ground.ts`.
+`python3 tools/city/heroes/landmark-supple/model.py` writes `model.glb`, `lights.json` and `PLACES.md` (these notes are copied to its end). `model.py` holds the shell, floors and stairs, `rooms.py` the walls between rooms and level 4, `outside.py` the ground, `roof.py` what stands on the roof and hangs on the walls, `places.py` the places. `falls.ts` says what comes down when something is shot away. `ground.json` is the height of the land round the building, from `science-kit/ground.ts`.
 
 **Levels** (metres above the origin, 10.07 in the world): 0.1 car park, 4.3 court, 8.5, 12.7 roof and level 4, 16.9 upper roof.
 

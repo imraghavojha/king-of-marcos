@@ -20,7 +20,7 @@ h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street
 from inside import Looks  # noqa: E402
 from kit import Mesh, clip  # noqa: E402
 
-BUFF, SOLDIER, STAIN = "brickTan#b09a76@0.5", "brickTan#957e5c@0.5", "brickTan#89755a@0.7"
+BUFF, SOLDIER, STAIN = "brickTan#b09a76@0.5", "brickTan#9a835f@0.5", "brickTan#9c8765@0.65"
 COPE, PALE, WALK, PEBBLE = "paint#3b3734@0.3", "concrete#cfc6b3@0.45", "concrete#c3bcab@0.5", "gravelRoof#6d675e@0.5"
 REDMETAL, RED, NAVY, BRONZE = "seamMetal#a5564a@0.35", "membrane#97534a@0.5", "paint#23324f@0.1", "paint#2b2724@0.15"
 CONC, DARKGLASS, SOFFIT = "concrete#b4ada0@0.4", "glass#56646b", "stucco#4d4943@0.3"
@@ -79,8 +79,9 @@ def dressed(shell):
             for j in range(1, n): x = c - w - r + (2 * w + 2 * r) * j / n; m.upright([(x - 0.006, z1 + 0.004), (x + 0.006, z1 + 0.004), (x + 0.006, z1 + r - 0.004), (x - 0.006, z1 + r - 0.004)], q + 0.002, "paint#cbbfa3@0.5")
             if o.get("sill"):
                 m.box((c - w - 0.08, -0.02, z0 - 0.1), (c + w + 0.08, 0.07, z0), PALE, "y-")
-                for x, d, long_ in ((c - w - 0.04, 0.13, 1.1), (c + w - 0.09, 0.15, 0.8), (c - w * 0.3, 0.3, 0.45)):
-                    if z0 - 0.1 - long_ > lo - 0.9: m.face([(x, 0.004, z0 - 0.1), (x + d, 0.004, z0 - 0.1), (x + d * 0.7, 0.004, z0 - 0.1 - long_), (x + d * 0.3, 0.004, z0 - 0.1 - long_)], STAIN, (0, 1, 0))
+                for x, d, long_ in ((c - w - 0.06, 0.07, 1.15), (c - w + 0.05, 0.05, 0.6), (c + w - 0.02, 0.08, 0.95), (c + w * 0.55, 0.05, 0.4), (c - w * 0.35, 0.06, 0.5)):
+                    long_ = min(long_ * (0.8 + (i * 7 + k * 3) % 5 * 0.1), z0 - lo + 0.9)
+                    m.face([(x, 0.004, z0 - 0.1), (x + d, 0.004, z0 - 0.1), (x + d * 0.75, 0.004, z0 - 0.1 - long_), (x + d * 0.35, 0.004, z0 - 0.1 - long_)], STAIN, (0, 1, 0))
         return p
     shell.bay = bay
 dressed(sh)
@@ -115,13 +116,13 @@ edge("s1", B10, B11, lambda k, n: ([(0, 4.4, win()), (4.4, 8.9, win()), (8.9, 13
 wide_ = dict(w=3.0, h=2.8, open=True, bare=True)
 edge("s2", B11, B15, lambda k, n: (even(n, 4.5, wide_) if k == 0 else even(n, 4.5, win())), buried=False)
 edge("s3", B15, C0, bays(4.6), buried=False)
-sh.run("s4", C0, CX, (1, 2), lambda k, n: [(0, n, None)]); sh.run("s5", CX, C5, (1, 2), lambda k, n: [(0, 2.2, None), (2.2, n, win())])
+sh.run("s4", C0, CX, (1, 2), lambda k, n: [(0, n, None)], foot=3.3); sh.run("s5", CX, C5, (1, 2), lambda k, n: [(0, 2.2, None), (2.2, n, win())], foot=3.3)
 dock = dict(w=3.6, h=3.2, open=True, at=2.9)
 edge("w1", C5, C6, lambda k, n: [(0, n, dock if k == 0 else win())], (-1, 1), buried=False); edge("w2", C6, C7, lambda k, n: even(n, 5.1, None if k == 0 else win()), (1, 1), buried=False)
 edge("w3", C7, C8, lambda k, n: [(0, n, None if k == 0 else win())], (1, -1), buried=False); edge("w4", C8, A0, lambda k, n: even(n, 4.8, win()))
 sh.run("w5", C4, C5, (0,), lambda k, n: [(0, n, None)], foot=low)
 for p in kit.panels:  # over the car park entrance the walls stand on a beam between the porch and the stair
-    if p.name in ("s4.1.0", "s5.1.0", "s5.1.1"): p.props["supports"] = "s3.0.9,w5.0.0"
+    if p.name in ("s4.1.0", "s5.1.0", "s5.1.1"): p.props["supports"] = "s3.0.9,w5.0.0"; f_ = next(q for q in sh.facades if q.name == p.name[:2]); w_ = p.props["size"][0] / 2; c_ = (p.center[0] - f_.a[0]) * f_.dir[0] + (p.center[1] - f_.a[1]) * f_.dir[1]; m = f_.mesh(p, True); m.upright([(c_ - w_, 3.3), (c_ + w_, 3.3), (c_ + w_, L[1]), (c_ - w_, L[1])], -T, WALLS[0], -1); m.quad((c_ - w_, 0.04, 3.3), (c_ + w_, 0.04, 3.3), (c_ + w_, -T, 3.3), (c_ - w_, -T, 3.3), WALLS[0], (0, 0, -1))
 
 # The foundation inside the hill: level 1 ends at the north corridor, and the rooms above it stand on short columns in the fill.
 def retaining(name, a, z):
@@ -164,6 +165,12 @@ short = dict(w=2.2, h=1.7, sill=0.7, cols=1, rows=2, frame=BRONZE, pane=DARKGLAS
 slow.run("q1", B11, B12, (0,), lambda k, n: [(0, n, short)], (-1, 1), foot=low); slow.run("q2", B12, B13, (0,), lambda k, n: [(0, 4.2, short), (4.2, 8.4, None), (8.4, 12.6, None), (12.6, n, short)], (1, 1), foot=low); slow.run("q3", B13, B14, (0,), lambda k, n: [(0, n, door(1.2, 2.3, at=2.0, solid="paint#4a4d4c@0.3"))], (1, 0), foot=low)
 e = 0.35; U0, U1, VO, VI = -5.86 - e, 10.92 + e, -30.15 - e, -24.5
 kit.slope("low.roof", [(*W(U0, VO), LOWTOP - 0.02), (*W(U1, VO), LOWTOP - 0.02), (*W(U1, VI), HIGH), (*W(U0, VI), HIGH)], "trussMetal", 1, REDMETAL, step=(4.2, 3.1), thickness=0.18, back="paint#c8cbc4@0.2")
+LOWROOF = [q for q in kit.panels if q.name.startswith("low.roof")]
+def edging(a, z, wide, high):  # a dark gutter along its foot, dark boards up its ends
+    p = min(LOWROOF, key=lambda q: math.dist(q.center, [(v + w_) / 2 for v, w_ in zip(a, z)])); o, *ax = p.frame; q = lambda v: tuple(sum((v[i] - o[i]) * e_[i] for i in range(3)) for e_ in ax); p.mesh(o).beam(q(a), q(z), wide, high, COPE)
+for i in range(4): edging((*W(U0 + (U1 - U0) * i / 4, VO - 0.06), LOWTOP - 0.08), (*W(U0 + (U1 - U0) * (i + 1) / 4, VO - 0.06), LOWTOP - 0.08), 0.14, 0.14)
+for u_ in (U0, U1):
+    for i in range(2): v0_, v1_ = VO + (VI - VO) * i / 2, VO + (VI - VO) * (i + 1) / 2; edging((*W(u_, v0_), LOWTOP - 0.09 + (HIGH - LOWTOP) * i / 2), (*W(u_, v1_), LOWTOP - 0.09 + (HIGH - LOWTOP) * (i + 1) / 2), 0.08, 0.24)
 for f_, u0, u1 in ((slow.facades[0], 0, 1), (slow.facades[2], 1, 0)):  # the triangles under the roof's ends
     n = f_.length; pts = [(0, LOWTOP), (n, LOWTOP), (0, HIGH - 0.2)] if u0 == 0 else [(0, LOWTOP), (n, LOWTOP), (n, HIGH - 0.2)]
     p = f_.panel(f"{f_.name}.t", 0, n, LOWTOP, HIGH - 0.2, "studBrick", 0.4, 1, outline=[round(v, 4) for q in pts for v in (q[0] - n / 2, q[1] - (LOWTOP + HIGH - 0.2) / 2)]); f_.mesh(p).upright(pts, 0, BUFF); f_.mesh(p, True).upright(pts, -0.4, WALLS[0], -1)
@@ -327,7 +334,9 @@ def P(name, a, z, k, doors=(), F=E, top=None, **more):
     finally: Mesh.box = keep
 def core(x, y, k, size=0.42, F=E): z0, z1 = L[k], LV[k + 1] - 0.3; c = F(x, y); p = kit.panel(f"col{k}.{'w' if F is W else 'b'}{x:.0f}.{y:.0f}", "column", "concrete", (*c, (z0 + z1) / 2), F.angle, 0, (size, z1 - z0, size), k); p.mesh(None, True).box((-size / 2, -size / 2, -(z1 - z0) / 2), (size / 2, size / 2, (z1 - z0) / 2), "concrete#a9a498@0.25", "z- z+")
 exec(compile((HERE / "rooms.py").read_text(), "rooms.py", "exec"))
-for part in ("dress.py", "outside.py"):
+def corners_of(p):
+    w, d = p.props["size"][0] / 2, p.props["size"][1] / 2; o = p.props.get("outline"); return [(p.center[0] + o[i], p.center[1] + o[i + 1]) for i in range(0, len(o), 2)] if o else [(p.center[0] + a * w, p.center[1] + e_ * d) for a, e_ in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+for part in ("dress.py", "outside.py", "roof.py"):
     if (HERE / part).exists(): exec(compile((HERE / part).read_text(), part, "exec"))
 exec(compile((HERE / "places.py").read_text(), "places.py", "exec"))
 for p in kit.panels:  # walls round the court stand on their own foundations, not on the paving beside them
@@ -336,8 +345,6 @@ for p in kit.panels:  # walls round the court stand on their own foundations, no
         under = [q for q in kit.panels if q.name.startswith(m_[1] + "f.0.") and math.dist(q.center[:2], p.center[:2]) < (q.props["size"][0] + p.props["size"][0]) / 2 - 0.1]
         if under: p.props["supports"] = ",".join(q.name for q in under)
     if p.name in ("lean.0", "lean.1"): p.props["supports"] = ",".join(q.name for q in kit.panels if q.name.startswith("n5f."))
-def corners_of(p):
-    w, d = p.props["size"][0] / 2, p.props["size"][1] / 2; o = p.props.get("outline"); return [(p.center[0] + o[i], p.center[1] + o[i + 1]) for i in range(0, len(o), 2)] if o else [(p.center[0] + a * w, p.center[1] + e_ * d) for a, e_ in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
 posts_ = [q for q in kit.panels if q.kind in ("column", "wall") and q.props["size"][1] > 3.4 and not q.name.startswith(("lcol", "main", "east", "west"))]
 for p in kit.panels:  # a floor that a column holds up rests on columns and outer walls; the walls between rooms are too light to save it
     if p.kind != "floor" or not p.name.startswith(("f1.", "f2.", "f3.", "end")) or p.props.get("supports"): continue
@@ -352,6 +359,7 @@ for p in kit.panels:  # a floor that a column holds up rests on columns and oute
 def within(ring, x, y): ring = ring if area2(ring) > 0 else ring[::-1]; return all((c[0] - a[0]) * (y - a[1]) - (c[1] - a[1]) * (x - a[0]) > -0.05 for a, c in zip(ring, ring[1:] + ring[:1]))
 low_floor = [(p.name, corners_of(p)) for p in kit.panels if p.name.startswith("f1.")]
 for p in kit.panels:  # and the walls that end near the beds stand on the floor, not on the soil outside
+    if p.name.startswith("porch.col"): p.props["supports"] = ",".join(n for n, r_ in low_floor if any(within(r_, p.center[0] + a, p.center[1] + e_) for a in (-0.3, 0.3) for e_ in (-0.3, 0.3)))
     if re.match(r"i\.b[12]\.1\.", p.name): w_ = p.props["size"][0] / 2; p.props["supports"] = ",".join(n for n, r_ in low_floor if any(within(r_, p.center[0] + math.cos(p.yaw) * w_ * i / 6, p.center[1] + math.sin(p.yaw) * w_ * i / 6) for i in range(-6, 7)))
 Path("/tmp/landmark-supple-panels.json").write_text(json.dumps([p.name for p in kit.panels]))
 h.finish()
