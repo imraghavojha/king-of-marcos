@@ -13,6 +13,11 @@ export class StandIn {
   readonly backend = { isLean: true, has: () => false, get: () => ({}) };
   /** Pictures that must be on the graphics chip before they are first seen. */
   readonly waiting: THREE.Texture[] = [];
+  /**
+   * The picture of the last step, drawn before the next step is worked out. A browser hands out the next frame when the chip has finished this one. Drawing
+   * at the end of a step made the two take turns; drawn first, the chip paints while the processor is already at the next step.
+   */
+  owed: (() => void) | null = null;
   private loop: ((t: number) => void) | null = null; private ratio = 1; private running = false;
   constructor(canvas: HTMLCanvasElement) { this.domElement = canvas; }
   async init(): Promise<this> { return this; }
@@ -27,7 +32,7 @@ export class StandIn {
   getAnimationLoop(): ((t: number) => void) | null { return this.loop; }
   async setAnimationLoop(loop: ((t: number) => void) | null): Promise<void> {
     this.loop = loop; if (this.running || !loop) return; this.running = true;
-    const beat = (t: number): void => { if (!this.loop) { this.running = false; return; } requestAnimationFrame(beat); this.loop(t); }; requestAnimationFrame(beat);
+    const beat = (t: number): void => { if (!this.loop) { this.running = false; return; } requestAnimationFrame(beat); const draw = this.owed; this.owed = null; draw?.(); this.loop(t); }; requestAnimationFrame(beat);
   }
   render(): void {} compute(): void {} async computeAsync(): Promise<void> {} setRenderTarget(): void {} getRenderTarget(): null { return null; } setMRT(): void {} dispose(): void {}
 }

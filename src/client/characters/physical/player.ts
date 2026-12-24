@@ -10,10 +10,12 @@ import { BONES, newPose, apart, still, type Pose } from './parts.ts';
 import type { Physics } from './physics.ts';
 
 const t3 = new Float32Array(3), turn = new Float32Array(4);
-export interface State { x: number; y: number; z: number; vx: number; vz: number; yaw: number; floored: boolean; dead: boolean; aims: number }
+export interface State { x: number; y: number; z: number; vx: number; vz: number; yaw: number; floored: boolean; /** Ticks the game still keeps him down. */ ticks?: number; dead: boolean; aims: number }
 
 /** Takes in which somebody comes up from the floor. Only one was made for it and it begins on his back; two in which somebody goes down over his knees or on his side serve for the rest, backwards. */
 const WAYS = [['getUp', 1, 0.62], ['deathKnees', -1, 0.6], ['deathSide', -1, 0.6]] as const, EACH = 40;
+/** Seconds he may fight before he goes down, when the game has him on the floor for so many ticks: most of them, for down there nothing happens. What lifts him or sweeps him away leaves him less. */
+export const struggle = (ticks: number, push: readonly number[]) => clamp((ticks / 30) * 0.7, 0.4, 1.35) * (1 - 0.6 * smooth(1.5, 3.5, push[1])) * (1 - 0.45 * smooth(4.5, 8, Math.hypot(push[0], push[2])));
 const shelves = new WeakMap<Rig, Risings>();
 export class PlayerBody {
   private readonly rig: Rig; readonly body: Body; readonly want: Pose = newPose();
@@ -34,7 +36,7 @@ export class PlayerBody {
     if (this.rising >= 0) { this.rose += dt; this.rising += dt * (Math.hypot(s.vx, s.vz) > 1 ? 1.6 : 1.15) * smooth(-0.04, 0.22, this.rose); if (t.falls) this.rising = -1; }
     if (b.state === 'off' && this.rising < 0) { b.watch(this.want, dt); if (ground && !t.falls && t.aims < 0.5) b.sense(this.want, ground); }
     // The game has let him go: he gets up from however he lies.
-    if (this.was && !t.falls) { if (b.state === 'down') this.getUp(); } this.was = t.falls;
+    if (this.was && !t.falls) { if (b.state === 'down' || b.losing) this.getUp(); } this.was = t.falls;
   }
   /** For somebody the game knocks down without a push from anywhere. */
   floor() { if (this.body.state === 'off') this.body.collapse(this.want); }

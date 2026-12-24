@@ -12,7 +12,7 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Ground, Thing } from './ground.ts';
 import type { Place } from './parts.ts';
 import { Physics } from './physics.ts';
-import { PlayerBody, type State } from './player.ts';
+import { PlayerBody, struggle, type State } from './player.ts';
 
 type Told = Extract<SimEvent, { type: 'body' }>;
 let api: typeof RAPIER | null = null, asked = false;
@@ -47,7 +47,7 @@ const v = new Float32Array(3), q = new Float32Array(4), Y = new Float32Array(4),
 
 export class Hook {
   private physics: Physics | null = null; body: PlayerBody | null = null; private readonly told: Told[] = []; private awake = false; private late = 0;
-  private readonly state: State = { x: 0, y: 0, z: 0, vx: 0, vz: 0, yaw: 0, floored: false, dead: false, aims: 0 };
+  private readonly state: State = { x: 0, y: 0, z: 0, vx: 0, vz: 0, yaw: 0, floored: false, ticks: 0, dead: false, aims: 0 };
   /** Both hands as seen from the gun, and the gun as seen from the right hand. */
   private readonly gripP = [new Float32Array(3), new Float32Array(3)]; private readonly gripQ = [new Float32Array(4), new Float32Array(4)]; private readonly relP = new Float32Array(3); private readonly relQ = new Float32Array(4);
   private readonly rig: Rig; private readonly id: number;
@@ -67,7 +67,7 @@ export class Hook {
     const p = s.state; if (!this.fit(p, s) || ctx.film?.active) { if (this.awake && this.body?.busy) this.fade = 1; this.rest(); this.leave(dt, a); return; }
     if (!this.body) { this.physics = new Physics(api!); this.body = new PlayerBody(this.physics, this.rig, new Pose(), 1, 80, true); }
     const me = this.body, st = this.state, [vx, , vz] = p.velocity; ground.ctx = ctx; ground.me = this.id;
-    st.x = s.position[0]; st.y = s.position[1]; st.z = s.position[2]; st.vx = vx; st.vz = vz; st.yaw = a.yaw; st.floored = (p.floored ?? 0) > 0; st.dead = p.stance === 'dead'; st.aims = Math.max(s.zoom, p.aiming ? 1 : 0); if (!this.awake) this.late = st.floored || st.dead ? 1 : 0; this.awake = true;
+    st.x = s.position[0]; st.y = s.position[1]; st.z = s.position[2]; st.vx = vx; st.vz = vz; st.yaw = a.yaw; st.ticks = p.floored ?? 0; st.floored = st.ticks > 0; st.dead = p.stance === 'dead'; st.aims = Math.max(s.zoom, p.aiming ? 1 : 0); if (!this.awake) this.late = st.floored || st.dead ? 1 : 0; this.awake = true;
     // He has no body yet when somebody joins and finds him already lying there: then the animator has him, until he gets up.
     if ((st.floored || st.dead) && !me.busy && !this.told.length) { this.late += dt; if (this.late < 0.1 && !st.dead) { me.before(dt, a.pose, st, ground); me.floor(); } else return; } else if (!st.floored) this.late = 0;
     me.before(dt, a.pose, st, ground);
@@ -89,7 +89,7 @@ export class Hook {
     if (e.cause === 'blast' && e.at) { const dx = st.x - e.at[0], dz = st.z - e.at[2], d = Math.hypot(dx, dz) || 1, speed = Math.max(0.5, Math.hypot(x, z)), firm = st.aims > 0.5 ? Math.min(1, 1.6 / speed) : 1; // whoever aims keeps both hands on the gun
       if (firm < 1) b.shove(me.want, 'torso', x * firm, 0, z * firm, undefined, 0.5, e.metres); else b.blast(me.want, e.at[0], e.at[1], e.at[2], x || (dx / d) * speed, y, z || (dz / d) * speed, e.metres); }
     else if (e.cause === 'bullet') b.hurt(me.want, part, x, 0, z, clamp(0.4 + Math.hypot(x, z) * 0.16), e.at, e.metres); else if (e.what === 'stagger' || e.what === 'shove' || e.what === 'fall') b.shove(me.want, part, x, e.what === 'fall' ? y : 0, z, e.at, 0.5, e.metres);
-    if (falls) b.lose();
+    if (falls) b.lose(st.dead ? 1.35 : struggle(st.ticks || e.ticks || 24, e.push), st.dead ? 1.1 : e.metres);
   }
   private keep(a: Animator, mount: Object3D) {
     this.local(a, mount); for (let i = 0; i < 2; i++) { const h = KEPT[i], { p, q: Q } = a.pose; qinvmul(this.gripQ[i], 0, gunQ, 0, Q, h * 4); qinvmul(q, 0, gunQ, 0, ONE, 0); rotate(this.gripP[i], 0, q, 0, p[h * 3] - gunP[0], p[h * 3 + 1] - gunP[1], p[h * 3 + 2] - gunP[2]); }
