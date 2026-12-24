@@ -1,16 +1,17 @@
 import type { Action, Beat, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
-import { breaker, buzzer, camp, early, empty, flood, gone, home, left, march, night, ram, rowsOut, student, LEANS, zero } from './army.ts';
+import { breaker, buzzer, camp, early, empty, flood, gone, home, left, night, ram, rowsOut, student, LEANS, zero } from './army.ts';
 import { course, galleries } from './board.ts';
 import { big, fall, wayOut, wayUp } from './fall.ts';
 import { mark, since } from './host.ts';
 import { ball, BARS, BEADLE, BEAT, BELT, BOX, dropped, father, FIRE, horn, HORN, hound, laces, LEASH, LINE, names, phones, PHONES, pilgrim, REGISTER, register, ring, saint, SAINT, ALTAR, TUTOR, WALL } from './life.ts';
 import { found, LOCKER, LOOK, missing, returned, wayBack } from './missing.ts';
 import { have, keys, loud, wake } from './keys.ts';
-import { ahead, back, eight, GATE, LANES, lead, waved } from './lead.ts';
+import { ahead, back, eight, LANES, lead, waved } from './lead.ts';
 import { lines } from './lines.ts';
 import { balls, BALLS, count, enough, next, ready, things, wax } from './ready.ts';
 import { box, cobbler, HORNBOX, unlocked, wayBox } from './box.ts';
+import { answered, atFour, blow, blown, has, needs, POST2, out, ranks, shoe, CORNER, OVERLOOK, wayHorn as toBlow, wayIn } from './horn.ts';
 import { among, button, climb, cutter, EDGE, fires, FOOT, goHome, HORNS, onRoad, splice, wait, wayDown, wayHorn } from './roof.ts';
 import { flat, up } from './small.ts';
 import { cue, freeAll, bag, leave, opened, pens, strays } from './people.ts';
@@ -18,17 +19,6 @@ import { areas, diners, held, seat, sides, start } from './places.ts';
 
 // Eight people are locked up on a basketball court. Getting in is easy. PLAN.md has the reasons, NOTES.md says what is where.
 type C = MissionContext;
-/** The tunnel of the pool, unless somebody already stands at the bread or at the dogs. And from there on into the hall. */
-const wayIn = (c: C): Vec3 => {
-  const all = up(c), d = (at: Vec3) => Math.min(...all.map((p) => flat(p.position, at)));
-  if (!all.length) return areas.passage.center;
-  const ways = [{ at: areas.passage.center, from: 0 }, { at: areas.dock.center, from: 25 }, { at: areas.northGate.center, from: 25 }].map((w) => ({ ...w, d: d(w.at) + w.from })).sort((a, b) => a.d - b.d);
-  if (all.some((p) => inPool(p.position))) return all.some((p) => p.position[2] < 101.5) ? areas.court.center : GATE;
-  if (d(ways[0].at) < 6) return ways[0].at === areas.passage.center ? GATE : areas.court.center;
-  return ways[0].at;
-};
-/** Between the tunnel and the hall. */
-const inPool = (p: Vec3) => p[2] > 88 && p[2] < 152 && p[0] > 575 && p[0] < 624;
 /** Not an event: something that lives while its act runs. */
 const alive = (id: string, ...parts: ((c: C) => void)[]): Beat => ({ id, when: (c) => { for (const part of parts) part(c); return false; }, actions: [] });
 const once = (key: string, run: (c: C) => void) => (c: C) => { if (mark(c, key)) run(c); };
@@ -36,6 +26,8 @@ const once = (key: string, run: (c: C) => void) => (c: C) => { if (mark(c, key))
 const supplies = (c: C) => { if (c.big === '' && c.tick % 900 === 30) for (const x of [-22.6, 22.6]) { bag(c, 'ammo', x, 9); bag(c, 'heal', x, 9.9); } };
 /** The afternoon goes while they work. */
 const dusk = (to: number) => (c: C) => { if (c.tick % 90 === 0) { const h = Math.min(to, (c.counters.hour ?? 15.2) + 0.03); if (h !== c.counters.hour) { c.counters.hour = h; c.act({ weather: 'overcast', hour: h }); } } };
+/** From the lane they hear nothing in there. */
+const inHere = (c: C) => { if (c.inside('hall') || c.inside('bowl')) loud(c); };
 /** The nearest pen that is still shut. */
 const nextPen = (c: C) => sides.filter((s) => !c.used('cell/' + s)).map((s) => ({ s, d: Math.min(...c.players.filter((p) => p.health > 0).map((p) => Math.hypot(p.position[0] - areas[`gate${s}`].center[0], p.position[2] - areas[`gate${s}`].center[2]))) })).sort((a, b) => a.d - b.d)[0]?.s;
 /** What goes on by itself until the house fills. */
@@ -65,13 +57,16 @@ export default {
     ...diners.map(({ at, yaw }, i): Action => ({ spawn: { at, yaw, unit: i === 3 ? 'sergeant' : 'levy', pose: 'eat', group: 'mess', fixed: true, wakes: 'seen' } })),
     { spawn: { at: 'scorer', unit: 'priest', pose: 'work', group: 'mess', fixed: true, wakes: 'seen' } },
     ...sides.flatMap((s) => held[s].map((id, i): Action => ({ person: id, kind: 'prisoner', at: id === 'NW0' ? TUTOR : i ? [areas[`cell${s}`].center[0] - 0.8, areas[`cell${s}`].center[1], areas[`cell${s}`].center[2] + 0.9] : `cell${s}` }))),
-    ...['breaker', 'motor', 'buzzer', 'register', 'ball', 'keys', 'key22', 'box', 'wave', 'bar', 'balls', 'hatch', 'splice', 'rope', 'button', 'locker', ...things.map((t) => t.id), ...sides.map((s) => 'cell/' + s)].map((id): Action => ({ setProp: id, active: false })),
+    ...['breaker', 'motor', 'buzzer', 'register', 'ball', 'keys', 'blow', 'blow2', 'horn2', 'key22', 'box', 'wave', 'bar', 'balls', 'hatch', 'splice', 'rope', 'button', 'locker', ...things.map((t) => t.id), ...sides.map((s) => 'cell/' + s)].map((id): Action => ({ setProp: id, active: false })),
     { person: 'father', kind: 'neighbour', at: WALL },
     { person: 'mascot', kind: 'neighbour', at: SAINT },
   ],
   props: [
     ...sides.map((s) => ({ id: 'cell/' + s, at: `gate${s}`, via: 'use' as const, radius: 2.4, work: 3.5, actions: [cue('pen/' + s.toLowerCase())] })),
     { id: 'keys', at: BARS, via: 'use', radius: 1.9, repeat: true, actions: [] },
+    { id: 'blow', at: HORN, via: 'use', radius: 2.4, work: 4, actions: [] },
+    { id: 'blow2', at: POST2, via: 'use', radius: 2.4, work: 4, actions: [] },
+    { id: 'horn2', at: POST2, via: 'use', radius: 2, repeat: true, actions: [] },
     { id: 'wave', at: [598.3, -35, 118.6], via: 'use', radius: 3, repeat: true, actions: [] },
     { id: 'locker', at: LOCKER, via: 'use', radius: 1.9, work: 2.5, actions: [] },
     { id: 'bar', at: [598.4, -35.1, 150.6], via: 'use', radius: 2.4, work: 3, actions: [] },
@@ -101,10 +96,11 @@ export default {
   ],
   acts: [
     {
-      id: 'doors',
-      goal: 'Get inside',
+      // The yard marches when a horn goes. See horn.ts.
+      id: 'yard',
+      goal: 'Blow their horn',
       region: AROUND,
-      beacon: (c) => wayIn(c),
+      beacon: (c) => toBlow(c),
       arrive: [cue('film/court'), cue('names/on')],
       quiet: true,
       population: [
@@ -124,11 +120,30 @@ export default {
         { id: 'hound', kind: 'guard', at: [LEASH[0] - 0.9, LEASH[1], LEASH[2] - 0.3], count: 1, units: ['dog'], calm: true, pose: 'sit' },
       ],
       beats: [
-        alive('outside', names, early, strays, ...life),
-        { id: 'names', when: (c) => c.elapsed > 14, actions: [lines.names] },
-        { id: 'many', when: (c) => !!c.looks('camp', 90), gap: 3, actions: [lines.many] },
-        { id: 'back', when: (c) => c.elapsed > 3, actions: [lines.back] },
-        { id: 'bread', when: (c) => !!c.near('dock', 26), gap: 3, actions: [lines.bread] },
+        alive('outside', names, early, strays, ...life, ranks, keys, inHere, blow),
+        { id: 'four', when: (c) => c.elapsed > 2.5 && !has(c), actions: [lines.walk4] },
+        { id: 'plan', gap: 5, when: (c) => c.elapsed > 7.5 && !has(c), actions: [lines.blowIt] },
+        { id: 'two', gap: 3, when: (c) => needs(c) > 1 && c.elapsed > 11, actions: [lines.two] },
+        { id: 'other', when: (c) => since(c, 'horn/waits') > 3.5, actions: [lines.other] },
+        { id: 'names', gap: 3.5, when: (c) => c.elapsed > 15 && !c.work('blow') && c.counters.wake === undefined, actions: [lines.names] },
+        { id: 'band', gap: 2, when: (c) => since(c, 'horn/have') > 0.4, actions: [lines.band] },
+        { id: 'where', gap: 3, when: (c) => needs(c) < 2 && since(c, 'horn/have') > 4 && !c.prop('blow')?.active, actions: [lines.where] },
+        { id: 'many', when: (c) => has(c) && !c.work('blow') && (!!c.near(OVERLOOK, 9) || !!c.near(CORNER, 9)), gap: 1.5, actions: [lines.many] },
+      ],
+      nudge: (c) => [has(c) ? lines.blowIt : lines.idleHorn],
+      settle: [{ setProp: 'blow', active: false }, { setProp: 'blow2', active: false }],
+      // Whoever has his keys without any horn does not need one.
+      done: (c) => blown(c) >= 0 || have(c),
+    },
+    {
+      id: 'doors',
+      goal: 'Get inside',
+      region: AROUND,
+      enter: 'done',
+      beacon: (c) => wayIn(c),
+      quiet: true,
+      beats: [
+        alive('inside', names, early, strays, ...life, ranks, shoe, keys, inHere, answered, gone),
       ],
       nudge: () => [lines.idleOut],
       done: (c) => c.inside('floor'),
@@ -142,9 +157,9 @@ export default {
       beacon: (c) => c.prop('keys')?.position ?? BARS,
       quiet: true,
       beats: [
-        alive('keys', names, early, strays, ...life, keys, loud, march, gone),
-        { id: 'march', when: (c) => c.elapsed > 9, actions: [lines.march] },
-        { id: 'first', when: (c) => !!c.near('court', 11), gap: 2, actions: [lines.first] },
+        alive('keys', names, early, strays, ...life, ranks, shoe, keys, loud, answered, atFour, gone),
+        { id: 'first', when: (c) => c.elapsed > 1 && !have(c) && since(c, 'shoe/out') < 0, gap: 2, actions: [lines.first] },
+        { id: 'went', when: (c) => c.elapsed > 1 && !have(c) && out(c), gap: 2, actions: [lines.went] },
       ],
       nudge: () => [lines.idleKeys],
       settle: [cue('keys/jingle')],
@@ -160,7 +175,7 @@ export default {
       arrive: [{ reward: 'heal', at: 'scorer' }, { reward: 'ammo', at: 'footSE' }, { reward: 'ammo', at: 'footNW' }],
       beats: [
         // Nobody opens an iron gate without being heard. The first one is still a surprise.
-        alive('pens', names, ...life, keys, once('pens/shut', (c) => { for (const s of sides) if (!c.used('cell/' + s)) c.act({ setProp: 'cell/' + s, active: true }); }), loud, pens, strays, march, gone, dusk(15.8), (c) => { if (opened(c)) wake(c); }),
+        alive('pens', names, ...life, keys, once('pens/shut', (c) => { for (const s of sides) if (!c.used('cell/' + s)) c.act({ setProp: 'cell/' + s, active: true }); }), loud, pens, strays, ranks, answered, atFour, gone, dusk(15.8), (c) => { if (opened(c)) wake(c); }),
       ],
       nudge: () => [lines.idlePens],
       settle: [cue('pens/open'), ...sides.map((s): Action => ({ setProp: 'cell/' + s, active: false }))],

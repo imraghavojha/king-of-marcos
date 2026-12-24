@@ -123,7 +123,8 @@ export const splice = (c: C) => {
   if (now > 0 && mark(c, 'splice/begins')) { cue(c, 'splice/begins'); c.act(lines.splice); }
 };
 /** The way down for whoever is still up there. */
-export const wayDown = (c: C): Vec3 | null => (someone(c).length ? EDGE : null);
+/** The way down for whoever is still up there. Once most of them are down it is the star, or three of four walk back to a wall under a rope. */
+export const wayDown = (c: C): Vec3 | null => (someone(c).length * 2 >= up(c).length && someone(c).length ? EDGE : null);
 export function goHome(c: C) {
   if (!mark(c, 'host3/goes')) return;
   const [x, y, z] = areas.camp.center;

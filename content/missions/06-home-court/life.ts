@@ -19,6 +19,8 @@ const LESSON = 12;
 export function laces(c: C) {
   const k = c.counters, man = calm(c, 'jailer');
   if (!man) return;
+  // Somebody has blown a horn, and he has gone with the others. See horn.ts.
+  if (k['shoe/out'] !== undefined && k['shoe/home'] === undefined) { if (violence(c, man.at, 30)) joins(c, 'jailer'); return; }
   const t = since(c, 'laces/at'), taught = t >= 0 && t < LESSON;
   if (awake(c) || violence(c, BARS, 40)) {
     // Both shoes, one bow. Whoever waits until he stands at the bars has one man less to fight, for a while.
@@ -198,7 +200,7 @@ export function ball(c: C) {
     if (k['ball/in'] && k['ball/turns'] > 1 && mark(c, 'ball/game')) { cue(c, 'ball/game'); heal(c, LINE, 9, 40); }
   }
   // The line lies between two gates. Nobody throws a ball who wanted to open one.
-  on(c, 'ball', c.id !== 'doors' && c.id !== 'keys' && c.big === '' && c.used('cell/SW') && c.used('cell/SE') && (t < 0 || t > ROLLS));
+  on(c, 'ball', !['yard', 'doors', 'keys'].includes(c.id) && c.big === '' && c.used('cell/SW') && c.used('cell/SE') && (t < 0 || t > ROLLS));
 }
 
 // ---- 8 The coach's dog. They took his dogs. This one has come back every time, so they have tied him up.

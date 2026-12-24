@@ -972,6 +972,12 @@ Small things that go on by themselves (`life.ts`, NOTES.md has the reasons). Eac
 | hound/up | He takes the stairs three at a time. |
 | hound/growls | Low, from the bench. He looks at a door, three seconds before it opens. |
 | horn | A horn on a post beside a fire. It steams. |
+| horn2 | Its twin, on the wall of the north side. Only there for a crew. |
+| blow, blow2 | The horn in a hand of ours, up at the mouth for as long as somebody holds on. |
+| horn/call | The same horn, and this time a man who can: long, and over all the roofs. |
+| horn/waits | Two hundred men stand up, turn their heads to the other side of the house, and wait. |
+| shift/south, shift/dock, shift/north, shift/front | Benches, boots, and somebody with his mouth full: the ones from the table come out of this door and ask who that was. |
+| shoe/kneels | Out in the lane a man with keys on his belt goes down on one knee. |
 | horn/hangs | He hangs it up and turns his back to it to warm his hands. |
 | horn/toot | A wet, short, miserable note. |
 | horn/answer | From the yard, one just like it, and two hundred men laughing. |

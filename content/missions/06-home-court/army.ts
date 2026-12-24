@@ -24,7 +24,7 @@ export function early(c: C) {
   // Without a horn nobody calls them.
   if (mute(c) || c.noise < 60 || !c.players.some((p) => c.posture(p.id) === 'fire') || !mark(c, 'host/early')) return;
   c.act(cue('host/early'));
-  c.act(lines.shot);
+  if (mark(c, 'say/here')) c.act(lines.shot);
   const more: UnitId[] = ['spearman', 'levy', 'crossbowman', 'levy', 'manAtArms', 'levy', 'sergeant', 'levy', 'spearman'];
   c.act({ send: ['sergeant', 'levy', 'levy', 'levy', 'crossbowman'], from: 'dock', group: 'early', horn: true });
   // For each more of them three men who come round the other side. Fourteen at once would wait until nobody else is about.

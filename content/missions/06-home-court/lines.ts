@@ -2,6 +2,17 @@ const say = (speaker: string, line: string) => ({ speaker, line });
 // What somebody would really say, and mostly to somebody else. Nobody describes the hall.
 export const lines = {
   // Outside
+  /** He has brought a coat every day, so he has seen it every day. */
+  walk4: say('neighbour', 'When that horn goes they all march off. Every day. I’ve watched it four times.'),
+  blowIt: say('raghav', 'Okay. So we blow the horn.'),
+  band: say('aadin', 'Give me that. Four years of marching band.'),
+  where: say('raghav', 'Not here. Down where they can hear it.'),
+  /** Only for a crew: alone there is one. */
+  two: say('raghav', 'There’s two of them. One here, one round the back. We take both.'),
+  other: say('dhruv', 'They’re all just standing there. They want the other one.'),
+  north: say('mohit', 'Then round the back. North side.'),
+  front: say('mohit', 'So who’s at the front? Nobody’s at the front.'),
+  idleHorn: say('dhruv', 'He hangs it up when his hands get cold.'),
   names: say('dhruv', 'He can’t even read. He’s doing them by jersey number.'),
   many: say('aadin', 'How many is that? No, don’t count.'),
   back: say('mohit', 'There’s a tunnel from the pool. I had weights here Tuesdays.'),
@@ -11,6 +22,8 @@ export const lines = {
   // The pens
   fled: say('aadin', 'They’re running. They’re going to go get everybody.'),
   first: say('neighbour', 'Over here! No, get him first, he’s got the keys!'),
+  /** They have blown him out of the house themselves. */
+  went: say('neighbour', 'He went out with them! The one with the shoes. He’s got the keys!'),
   coach: say('neighbour', 'Those are my dogs. They took my dogs.'),
   nurse: say('neighbour', 'Who’s bleeding? Sit down. Sit.'),
   janitor: say('neighbour', 'I’ll lock the front. I’ve locked it nine thousand times.'),
