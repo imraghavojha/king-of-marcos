@@ -994,6 +994,8 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | drum/beat | One beat of the drum in the middle of the bed. The files shift their weight. |
 | bed/crush | Nobody down here can lift his arms. Shoulders, breath, iron. |
 | bed/breaks | A company's cloth goes down. Its thirty men look for it, and run. |
+| fire/nest | On the west bank, 20 m from the dam, a fire basket is lit beside crossbows and shields. |
+| fire/nestEast | The same on the east bank. Only for three and four players. |
 | wedge0 | An oak wedge with a rag round it in the west end of the dam. Somebody has sawn half way through it. |
 | wedge1 | A brace as long as a car in the east end, with a chain from its ring to a bus. |
 | wedge2 | The king post in the middle, two collars on it, and three men. |
