@@ -307,18 +307,18 @@ const TIPS: NonNullable<CourseDef['pieces']>[number]['keys'] = [
 export const HELD = 6;
 /**
  * The torn edge of the half that stays. Its bars still hold on to the other half: when that sinks they pull the edge up, and it stands there
- * bent, as high as a chest, with the bars sticking out. Nobody walks over it by mistake. Three parts, and the middle one waits until the man
- * who hangs there has been pulled up. It goes when the half goes. Tower metres along the crack.
+ * bent, as high as a chest, with the bars sticking out. Nobody walks over it by mistake. In the middle it is only
+ * knee-high, so that one can reach down to the man who hangs there. It goes when the half goes. Tower metres along the crack; WIDE is how much of the
+ * floor bends up.
  */
-export const BRINK: { id: string; y: number; Y: number }[] = [{ id: 'brink', y: 0.75, Y: 3.45 }, { id: 'brinkGap', y: 3.45, Y: 5.15 }, { id: 'brinkFront', y: 5.15, Y: 8.7 }, { id: 'brinkBack', y: -12.3, Y: -8.7 }];
-const WIDE = 0.95;
-const brink = ({ id, y, Y }: (typeof BRINK)[number], k: number): NonNullable<CourseDef['pieces']>[number] => ({
+export const BRINK: { id: string; y: number; Y: number; WIDE: number }[] = [{ id: 'brink', y: 0.75, Y: 3.65, WIDE: 0.95 }, { id: 'brinkGap', y: 3.65, Y: 4.95, WIDE: 0.56 }, { id: 'brinkFront', y: 4.95, Y: 8.7, WIDE: 0.95 }, { id: 'brinkBack', y: -12.3, Y: -8.7, WIDE: 0.95 }];
+const brink = ({ id, y, Y, WIDE }: (typeof BRINK)[number], k: number): NonNullable<CourseDef['pieces']>[number] => ({
   id, at: spot(8, HALF.crack + WIDE, (y + Y) / 2, -0.015), yaw: TURN, late: true,
   blocks: [
     { at: [-WIDE / 2, -0.08, 0], half: [WIDE / 2, 0.08, (Y - y) / 2], look: 'floor', surface: 'concrete', torn: ['x0'] },
     ...Array.from({ length: Math.round((Y - y) / 0.42) }, (_, i): Block => ({ at: [-WIDE - 0.2 + 0.07 * (i % 3), -0.09, (Y - y) / 2 - 0.25 - 0.42 * i], half: [0.24, 0.013, 0.013], pitch: 0, yaw: 0.22 * Math.sin(i * 2.4 + k), look: 'steel', surface: 'metal' })),
   ],
-  keys: [{ t: 0.3, turn: [0, 0, -0.3], ease: 'slam' }, { t: 1.4, turn: [0, 0.02, -0.52], ease: 'linear' }, { t: 1.8, turn: [0, 0.02 * (k % 2 ? -1 : 1), -1.02 - 0.05 * (k % 3)], ease: 'slam' }],
+  keys: [{ t: 0.3, turn: [0, 0, -0.3], ease: 'slam' }, { t: 1.4, turn: [0, 0.02, -0.52], ease: 'linear' }, { t: 1.8, turn: [0, 0.02 * (k % 2 ? -1 : 1), -1.17 - 0.05 * (k % 3)], ease: 'slam' }],
   cues: [{ t: 0.05, what: 'crack', at: [-0.8, 0, 0], energy: 0.5, dust: 0.3 }, { t: 0.9, what: 'creak', at: [-0.5, 0, 0], energy: 0.4 }, { t: 1.75, what: 'crack', at: [-0.6, 0.4, 0], energy: 0.6, dust: 0.25 }],
   then: { keys: [{ t: 0.25, turn: [0, 0, 0.3], ease: 'slam' }], cues: [{ t: 0.3, what: 'break', at: [-0.4, 0.4, 0], energy: 0.4 }] },
 });
@@ -433,7 +433,7 @@ export const course: CourseDef = {
     // Between the parts of the torn edge that stand up: the man who had shut himself in behind the boards hangs here.
     { id: 'reach', a: spot(8, HALF.crack, 3.75), b: spot(8, HALF.crack, 4.85), out: [-out.hill[0], -out.hill[1]] as [number, number], shut: true as const },
     // Whoever jumps over it all the same still has the rim to catch.
-    ...BRINK.map(({ id, y, Y }) => ({ id: id + 'Rim', on: id, a: [-WIDE, 0, (y - Y) / 2 + 0.2] as Vec3, b: [-WIDE, 0, (Y - y) / 2 - 0.2] as Vec3, out: [-1, 0] as [number, number], reach: 1.6, shut: true as const })),
+    ...BRINK.map(({ id, y, Y, WIDE }) => ({ id: id + 'Rim', on: id, a: [-WIDE, 0, (y - Y) / 2 + 0.2] as Vec3, b: [-WIDE, 0, (Y - y) / 2 - 0.2] as Vec3, out: [-1, 0] as [number, number], reach: 1.6, shut: true as const })),
     // The torn side of the half that stays, from the wall of the stairs to the windows. Where a desk stands above him, the hand leads him along to where there is room. With the guard behind it he has a hand for whoever jumps short, without him they need their own.
     ...([['lip', -2.3, 11.8], ['lipBack', -12.8, -8]] as const).flatMap(([id, y, Y]) => [true, false].map((guard) => ({
       id: id + (guard ? 'Guard' : ''), a: spot(8, HALF.crack, y), b: spot(8, HALF.crack, Y), out: [-out.hill[0], -out.hill[1]] as [number, number], reach: 2.6, shut: true as const, ...(guard && { hand: 'guard' }),

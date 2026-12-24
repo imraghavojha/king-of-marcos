@@ -164,6 +164,10 @@ def populate(roads,transport,water,read,solids,paint,props,height,out):
             if stairs:
                 y = y0+(y1-y0)*i/max(1,count-1)+.021
                 strip(i,-w,w,y-xyz[i,1],y-xyz[i+1,1],.52,1,9,cement)
+                # Cheeks. A long flat stair across a slope hung in the air on one side and sank into the hill on the other.
+                for sign in (-1,1):
+                    under=max(xyz[j,1]-height(*np.array(at(j,sign*(w+.28)))[[0,2]]) for j in (i,i+1))
+                    strip(i,sign*w,sign*(w+.28),.17,.17,max(.8,.17+under+.4),1,9,stone)
                 if count>2:
                     for s in (-w+.09,w-.09):
                         beam(at(i,s,.98),at(i+1,s,.98),.059,.059,4,13,dark)

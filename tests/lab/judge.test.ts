@@ -15,6 +15,9 @@ test('each fault is in its own row', () => {
   assert.deepEqual(bad(lab, { ...film, frames: { ...film.frames, perSecond: 41, most: 34, long: 5, pace: 0.9, slowest: { at: 5, most: 60 } } }, true), ['Frames', 'Slowest five seconds', 'Speed of the game']);
 });
 test('what could not be found out is never called good', () => {
+  // On a busy machine the time ran out after two of seven, and the page said that nobody could finish.
+  assert.deepEqual(open({ ...lab, games: 2, won: 0, moments: 2, watchers: 7 }, film, true), ['Can be finished', 'Big moment']);
+  assert.match(table({ ...lab, moments: 2, watchers: 7 }, film, true).find((r) => r.what === 'Big moment')!.found, /only 2 of 7/);
   assert.deepEqual(open(null, film, true), ['Rules of the lab', 'Can be finished', 'Big moment']);
   assert.deepEqual(open({ ...lab, moments: 0 }, { ...film, alone: false, bodies: { ...film.bodies, players: 0, soldiers: 0 } }, true), ['Big moment', 'Broken bodies', 'Frames', 'Slowest five seconds', 'Speed of the game']);
 });

@@ -1,6 +1,6 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
-import { ANIMS } from '../../../src/shared/constants.ts';
+import { ANIMS, UNITS } from '../../../src/shared/constants.ts';
 import { ended, phaseOf, strikes } from '../../../src/sim/bosses/basis.ts';
 import { herald as script, type Stage } from '../../../src/sim/bosses/herald.ts';
 import { bossIndex } from '../../../src/sim/roles.ts';
@@ -148,11 +148,10 @@ function stage(c: C, light: Vec3 | null): Stage {
 }
 
 /**
- * Nobody dies of something they have never seen. The first blow of the staff is held up for a second longer, and the first
- * of each kind that meets somebody leaves them a quarter of their blood. The bosses' own basis does the same from its next
- * version on. Then `long` is there, and this only checks.
+ * Nobody dies of something they have never seen. The bosses' own basis sees to that: the first blow of each kind is slower,
+ * can be seen from further off, and kills nobody. What is ours is the pause after it, and that he bows to the house first.
  */
-const KEPT = 25, HELD = 28;
+const KEPT = 25;
 function gently(c: C, tick: () => void) {
   const g = host(c), m = c.counters, before = g.s.players.map((p) => p.health), from = g.events.length;
   g.s.players.forEach((p) => { if (p.health > 0) p.health += 200; });
@@ -170,8 +169,6 @@ function gently(c: C, tick: () => void) {
     if (p.health <= 0) { p.health = before[i]; hurt(g, p, loss, where(c) ?? p.position); }
   });
   if (heard.has('herald/tell/staff')) c.act({ signal: 'herald/raises' });
-  if (heard.has('herald/tell/staff') && m['boss/herald/long'] === undefined && mark(c, 'staff/first')) { m['staff/held'] = c.tick; c.act({ signal: 'herald/first/staff' }); }
-  if (since(c, 'staff/held') >= 0 && since(c, 'staff/held') * 30 < HELD && m['boss/herald/blow'] !== undefined) m['boss/herald/blowAt'] = c.tick;
   // Whoever is hit gets up and away before anything else comes: he bows to the house first. After a lesson he bows twice.
   if (since(c, 'peace') === 0) { const long = c.tick + (m['peace/long'] ? 120 : 75); delete m['boss/herald/duel']; m['boss/herald/next'] = m['boss/herald/dryTo'] = m['boss/herald/openTo'] = long; delete m['peace/long']; }
   // He does not write a second army while the first is still on. Then there is a minute for the ropes, whoever is counting.
@@ -194,8 +191,9 @@ export function company(c: C, wave: number, least = 2, each = 2) {
   // Up one ramp, up the other, and one in four through the side of the house, so that no single place holds all of them.
   const doors = west ? [areas.dockWest, areas.dockEast, areas.dockWest, areas.gantryEast] : [areas.dockEast, areas.dockWest, areas.dockEast, areas.gantryWest];
   for (let k = 0; k < many; k++) {
-    const [x, y, z] = doors[k % 4].center as Vec3;
-    c.act({ spawn: { unit: (n > 2 ? CREW : CALLED)[k], at: [x + ((k >> 2) - 1) * 0.9, y, z], group: 'company', fixed: true } });
+    // Everybody has a place of his own: three abreast, and the next three behind them.
+    const door = doors[k % 4], [x, y, z] = door.center as Vec3, nth = doors.filter((_, q) => q < k % 4 && doors[q] === door).length + (k >> 2) * doors.filter((q) => q === door).length;
+    c.act({ spawn: { unit: (n > 2 ? CREW : CALLED)[k], at: [x + ((nth % 3) - 1) * 0.9, y, z - Math.floor(nth / 3)], group: 'company', fixed: true } });
   }
   c.act({ signal: 'company/enters' });
   if (c.players.length > 1 && c.prop('bolt')?.active && mark(c, 'said/bolt')) c.act(lines.bolt);
@@ -208,8 +206,15 @@ export function high(c: C) {
   for (let i = 0; i < v.count; i++) if (a.group[i] === group && a.hp[i] > 0 && !v.pose[i] && v.y[i] > STAGE + 3) out.push(i);
   return out;
 }
+/** How many are still to be fought on the stage. A crossbow stays at the foot of the ramp or on its gantry as long as it can see somebody, and runs when the others do. */
+export function coming(c: C) {
+  const { army: a } = host(c).s, v = a.view, ours = [a.groups.indexOf('company'), a.groups.indexOf('extras')], far = [UNITS.indexOf('crossbowman'), UNITS.indexOf('pavise')];
+  let n = 0;
+  for (let i = 0; i < v.count; i++) if (ours.includes(a.group[i]) && a.hp[i] > 0 && !v.pose[i] && (!far.includes(v.unit[i]) || Math.abs(v.y[i] - STAGE) < 0.8)) n++;
+  return n;
+}
 /** How many of them for this crew. A bolt has one target, so a crew needs more of them than one player does. */
-export const archers = (c: C) => [2, 4, 6, 8][Math.min(4, c.players.length) - 1] ?? 2;
+export const archers = (c: C) => [3, 4, 6, 8][Math.min(4, c.players.length) - 1] ?? 2;
 /** Crossbows on the gantries, once the first lot has been seen: whoever stands and fights below is stood over from above.
  * They come from behind the lighting booth, where nobody sees them, and run the length of the house before they kneel: three seconds in which everybody can see what is coming.
  * For a crew two in three carry a shield. He turns it to whoever he shoots at, so somebody else takes him from the other half of the stage. A blast or a heavy rifle does it too.
@@ -241,7 +246,7 @@ export function above(c: C) {
   if (up.length >= archers(c) || (c.counters['above'] !== undefined && since(c, 'above') < 5 - 0.75 * (c.players.length - 1))) return;
   // So many between two wounds, and fewer after a restart. Then it is quiet up there, and whoever has cleared it has really cleared it.
   const lot = 'above/lot/' + c.id + hits(c);
-  if ((c.counters[lot] ?? 0) >= Math.max(1, (c.players.length < 2 ? 3 : archers(c) * 2) - 2 * g.s.acts.retries)) return;
+  if ((c.counters[lot] ?? 0) >= Math.max(1, (c.players.length < 2 ? 5 : archers(c) * 2) - 2 * g.s.acts.retries)) return;
   const m = c.counters, side = (m['above/side'] = -(m['above/side'] ?? 1)), at = stagePoint(side * HIGH, FROM, 4.35);
   if (c.near(at, 7) || !hidden(g, ...at)) return;
   m['above'] = c.tick;

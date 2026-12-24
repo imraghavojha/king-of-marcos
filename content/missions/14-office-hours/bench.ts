@@ -18,6 +18,8 @@ const cue = (signal: string): Action => ({ signal });
 
 const FLOOR = -5.07;
 export const MASTER: Vec3 = [-651.6, FLOOR, 222.4];
+/** What he wears: hood, apron, full beard, a hammer. Left to chance he had a ladder on his back and a road sign for a shield. */
+const SMITH = 58620;
 /** Where the load comes to rest. */
 const LANDS: Vec3 = [-657, FLOOR, 234];
 const FACE: Vec3 = [MASTER[0], FLOOR + 1.6, MASTER[2]];
@@ -27,7 +29,7 @@ export const TANK: Vec3 = [-654.3, -3.9, 225.1];
 export const TABLE: Vec3[] = [[-652.05, FLOOR, 223.75], [-650.75, FLOOR, 223.75]];
 /** One of the finished guns, on their right, and the place on his table where it is laid down in front of everybody. */
 export const PROOF: Vec3 = [-648.3, -4.05, 223.9], LAY: Vec3 = [-650.75, -4.05, 223.7];
-export const stands: Vec3[] = [[-651.85, FLOOR, 224.42], [-651.2, FLOOR, 224.42], [-652.5, FLOOR, 224.42], [-650.55, FLOOR, 224.42]];
+export const stands: Vec3[] = [[-651.85, FLOOR, 224.32], [-651.2, FLOOR, 224.32], [-652.5, FLOOR, 224.32], [-650.55, FLOOR, 224.32]];
 
 /** Somebody has to answer it or do it: it waits for its turn on the screen instead of being dropped (client/core/turns.ts). */
 const must = <T extends object>(line: T) => ({ ...line, must: true as const });
@@ -216,8 +218,15 @@ function after(c: C) {
     for (const a of [cue('bell/runs'), cue('bell/rung'), { group: 'master', pose: 'join' }, { director: true }, { send: ['levy', 'spearman', 'manAtArms', 'engineer'], from: 'carts' }] satisfies Action[]) c.act(a);
   }
 }
+/** The master is always the same man, after a restart as well. */
+function dressed(c: C) {
+  if (c.tick % 15) return;
+  const a = host(c).s.army, v = a.view;
+  for (let i = 0; i < v.count; i++) if (a.groups[a.group[i]] === 'master') v.look[i] = SMITH;
+}
 /** Ten minutes are ten minutes. Who has been sent out by the prisoner stays out, or the best end of the talk fills the yard with everybody nobody has shot. Called in every act. */
 export function rest(c: C) {
+  dressed(c);
   const t = since(c, 'bn/out'), g = host(c), v = g.s.army.view;
   if (t < 0 || t > 90 || c.tick % 15) return;
   c.counters.regroup = Math.max(c.counters.regroup ?? 0, c.counters['bn/out'] + 90 * 30);

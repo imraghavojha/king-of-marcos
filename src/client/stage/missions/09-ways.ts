@@ -46,7 +46,8 @@ function aerial(f: Frame) {
   const fallen = 1.32 * clamp(down / 0.5) ** 2, up = f.has('mast/up') ? 1 - clamp(f.age('mast/up') / 0.5) : 1;
   const slips = f.has('mast/slips') ? 0.72 * clamp(f.age('mast/slips') / 1.1) ** 2 + 0.05 * Math.sin(f.t * 3) : 0, held = f.has('mast/held') ? 1 - clamp(f.age('mast/held') / 0.4) : 1;
   const lean = (f.has('mast/up') ? fallen * up : Math.max(0, fallen)) + slips * held + 0.012 * Math.sin(f.t * 4.3);
-  f.put('mast', 'mastLength', foot, { yaw: TO.ponds, pitch: -lean, size: 0.42, far: 120 });
+  f.put('mast', 'latticeMast', foot, { yaw: TO.ponds, pitch: -lean, far: 120 });
+  f.put('mastFoot', 'mastFoot', foot, { yaw: TO.ponds });
   const top = (k: number): Vec3 => f.at(foot, 0, 2.55 * Math.cos(lean) * k, -2.55 * Math.sin(lean) * k, TO.ponds);
   // One wire has torn. The other two are what it is held by.
   for (const s of [-1, 1]) rope(f, 'stay' + s, top(0.9), f.at(foot, 1.9 * s, 0.05, 0.9, TO.ponds), 60);
@@ -58,14 +59,14 @@ function aerial(f: Frame) {
 function bar(f: Frame) {
   if (f.has('kellam/fall/3') || f.has('bar/taken')) return;
   const at = f.at('bar', 0, -0.48);
-  f.put('bar', 'staff', f.at(at, 0.1, 0.62, 0), { yaw: TO.hill, roll: 1.2, size: 0.55 });
+  f.put('bar', 'wreckingBar', f.at(at, 0.1, 0.44, 0), { yaw: TO.hill - Math.PI / 2, pitch: 1.2 });
 }
 
 // ---- Nine
 function nine(f: Frame) {
   if (f.has('kellam/fall/3')) return;
   const by = carried(f, 'bar/on/', 'door/open');
-  if (by) f.put('barCarried', 'staff', by.position, { carrier: by.id, size: 0.55 });
+  if (by) f.put('barCarried', 'wreckingBar', by.position, { carrier: by.id });
   const open = f.has('door/open'), sill = spot(9, DOORWAY.x, DOORWAY.y, 0.02), gone = f.has('eight/goes');
   if (!gone) {
     // The frame has gone askew and shut on it. His torch is behind, and shows along the foot of the door.

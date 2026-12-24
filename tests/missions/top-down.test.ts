@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LIPS } from '../../content/missions/09-top-down/lean.ts';
 import { stages } from '../../content/missions/09-top-down/stages.ts';
-import { AWAY, building, clearance, course, floorOf, holes, inTower, levels, lookouts, OPEN, spot, storey, WINDOWS, type Side } from '../../content/missions/09-top-down/places.ts';
+import { AWAY, building, clearance, course, floorOf, HALF, holes, inTower, levels, lookouts, OPEN, spot, storey, WINDOWS, type Side } from '../../content/missions/09-top-down/places.ts';
 import { Button } from '../../src/shared/types.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
 import { built, fellUnder, flat, M, member, riding, tower, toward, walk, type Tower } from './tower.ts';
@@ -203,7 +203,7 @@ async function leaned(t: Tower) {
   assert.ok(t.g.s.counters['lean/rest'] !== undefined, 'it is over');
 }
 
-test('the half that leans takes everybody along, and nobody down with it', built, async () => {
+test('the half that leans takes everybody along, and nobody down with it, and nobody is cut away from it while it moves', built, async () => {
   const t = await tower(4), { g } = t, [runs, stands, late, short] = g.s.players;
   crownless(t);
   // One will run for it, one does nothing at all, one has put the thing down on nine, and one jumps too short.
@@ -212,8 +212,8 @@ test('the half that leans takes everybody along, and nobody down with it', built
   t.put(late, spot(9, 5, -11));
   t.put(short, spot(8, -5, 9));
   t.step();
-  const piece = () => g.runtime.piece('half'), hauled = new Set<number>(), slid = new Set<number>();
-  let over = 0, hung = false, stairs = false;
+  const piece = () => g.runtime.piece('half'), hauled = new Set<number>(), fetched = new Set<number>(), slid = new Set<number>(), drawn = new Set<number>();
+  let over = 0, hung = false, stairs = false, cuts = 0;
   for (let k = 0; k < 30 * 80 && g.s.counters['lean/rest'] === undefined; k++) {
     if (k % 15 === 0) g.s.army.hp.fill(0);
     const from = g.s.players.map((p) => [...p.position] as Vec3), age = piece();
@@ -226,21 +226,55 @@ test('the half that leans takes everybody along, and nobody down with it', built
       if (p === short && age > 9 && age < 18 && !hung) return dash;
       return {};
     });
+    if (age > 0) cuts += events.filter((e) => e.type === 'moved' || e.type === 'brought').length;
+    if (g.s.players.some((p) => p.stunt?.kind === 'swept')) g.s.players.forEach((p) => p.stunt?.kind === 'swept' && drawn.add(p.id));
     if (g.s.players.some((p) => p.stunt?.kind === 'skid')) g.s.players.forEach((p) => p.stunt?.kind === 'skid' && slid.add(p.id));
     hung ||= short.stunt?.kind === 'hang' || short.stunt?.kind === 'held';
-    g.s.players.forEach((p, i) => { if (Math.hypot(...p.position.map((v, n) => v - from[i][n])) > 2.5) hauled.add(p.id); });
+    g.s.players.forEach((p, i) => { if (Math.hypot(...p.position.map((v, n) => v - from[i][n])) > (age > 0 ? 1.3 : 2.5)) (age > 0 ? hauled : fetched).add(p.id); });
     if (!over && age > 11 && !riding(g, runs) && floorOf(runs) === 8 && !runs.stunt && inTower(runs.position[0], runs.position[2])[0] > -1) over = age;
-    if (age > 20) for (const p of g.s.players) assert.ok(!riding(g, p), `player ${p.id} goes down with it`);
+    if (age > 26) for (const p of g.s.players) assert.ok(!riding(g, p), `player ${p.id} goes down with it`);
     if (age === 0) stairs ||= g.s.players.some((p) => floorOf(p) < 8);
     assert.ok(!events.some((e) => e.type === 'mission' && e.phase === 'restore'));
   }
   assert.ok(!stairs, 'no way past it before');
   assert.ok(over > 11 && over < 19.2, 'he got across on his own legs, at ' + over.toFixed(1));
-  assert.ok(!hauled.has(runs.id) && hauled.has(stands.id) && hauled.has(late.id), 'hauled: ' + [...hauled]);
+  assert.ok(fetched.has(late.id), 'who was not there is fetched before it begins');
+  assert.deepEqual([...hauled], [], 'and from then on nobody is where he was not a tick before');
+  assert.ok(drawn.has(stands.id) && !drawn.has(runs.id), 'whoever stays on it is drawn up and across');
+  assert.equal(cuts, 0, 'and not one black picture');
   assert.ok(slid.has(stands.id), 'who does nothing slides');
   assert.ok(hung || floorOf(short) >= 7, 'whoever walks off without a jump hangs from the lip or lands one floor down, he is on ' + floorOf(short));
   for (const p of g.s.players) assert.ok(p.health > 0 && p.stance !== 'downed' && floorOf(p) >= 6, `player ${p.id}: ${p.health} on ${floorOf(p)}`);
   assert.ok(g.world.course!.state.gone.includes(g.world.course!.piece('half')));
+});
+
+test('three come through the boards and one goes down with his desk; the man behind them hangs from the edge, and whoever walks back is stopped by it', built, async () => {
+  const t = await tower(1), { g } = t, p = g.s.players[0], n = g.s.counters, a = g.s.army, mason = () => g.s.people.find((q) => q.id === 'mason');
+  crownless(t);
+  t.put(p, spot(8, -5.6, 3.8));
+  let back = 0, hangs = 0, seen = 0, desk = 0, cuts = 0, furthest = 9;
+  for (let k = 0; k < 30 * 80 && n['lean/rest'] === undefined; k++) {
+    p.health = 100;
+    const x = inTower(p.position[0], p.position[2])[0], age = g.runtime.piece('half'), across = n['lean/back'] !== undefined;
+    const events = t.step(() => {
+      if (age > 11.4 && !across) return { yaw: toward(p, spot(8, 5, 3)), walk: 1, buttons: Button.sprint | (x > -4.4 && k % 8 < 2 ? Button.jump : 0) };
+      // Two seconds to look round, then straight back to where he came from.
+      if (across && k > back + 75) return { yaw: toward(p, spot(8, -6, 2.4)), walk: 1 };
+      return { yaw: toward(p, spot(8, 2, 4)) };
+    });
+    if (across) back ||= k;
+    if (age > 0) cuts += events.filter((e) => e.type === 'moved' || e.type === 'brought').length;
+    if (age > 4.2 && age < 5) seen = Math.max(seen, [0, 1, 2].filter((m) => Array.from({ length: a.view.count }, (_, i) => i).some((i) => a.groups[a.group[i]] === 'breach' + m && a.hp[i] > 0)).length);
+    if (n['breach/down'] !== undefined) desk ||= age;
+    if (mason()?.hang) hangs ||= age;
+    if (back && k > back + 90) furthest = Math.min(furthest, inTower(p.position[0], p.position[2])[0]);
+  }
+  assert.equal(seen, 3);
+  assert.ok(desk > 7.9 && desk < 14, 'he and the desk are in the windows after ' + desk.toFixed(1));
+  assert.ok(hangs > 7.9 && hangs < 9);
+  assert.ok(n['mason/up'] !== undefined && !mason()?.hang, 'nobody helps him, and he gets up all the same');
+  assert.ok(back && furthest > HALF.crack, 'he comes as far as ' + furthest.toFixed(2));
+  assert.equal(cuts, 0);
 });
 
 test('a stage takes nothing from the house next door, however old the tower in the city is', built, async () => {
@@ -256,6 +290,8 @@ test('a stage takes nothing from the house next door, however old the tower in t
 test('wherever somebody hangs from the torn edge, there is room to be pulled up', built, async () => {
   const t = await tower(1), { g } = t, tight: string[] = [];
   await leaned(t);
+  // What was bent up along it breaks off with the half.
+  for (let k = 0; k < 40; k++) t.step();
   for (const e of course.edges!.filter((e) => LIPS.includes(e.id))) {
     const length = Math.hypot(e.b[0] - e.a[0], e.b[2] - e.a[2]), [ox, oz] = e.out;
     const at = (u: number, d: number): Vec3 => { const k = u / length; return [e.a[0] + (e.b[0] - e.a[0]) * k - d * ox, e.a[1] + 0.02, e.a[2] + (e.b[2] - e.a[2]) * k - d * oz]; };

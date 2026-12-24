@@ -60,7 +60,7 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 `lights.json` lists every lamp. Switch power by circuit.
 
-`darkroom` 1, `elliottB0` 23, `elliottB1` 24, `elliottB2` 25, `gallery` 18, `occupied` 1, `promenade` 8, `stairs` 6, `walk` 7
+`darkroom` 1, `elliottB0` 23, `elliottB1` 24, `elliottB2` 25, `gallery` 18, `occupied` 1, `promenade` 13, `stairs` 6, `walk` 7
 
 # Elliott Hall B (`c28581`) and the promenade
 

@@ -105,6 +105,15 @@ export function route(w: World, from: Vec3, to: Vec3, near = 1.2, limit = 60_000
   // Whoever swims in shallow water floats above its bed, and from the bed there would not be one step.
   if (dry && !wet && w.waterHeight(near0[0], near0[2]) - near0[1] > w.swimDepth(near0[0], near0[2])) near0[1] = Math.max(near0[1], from[1]);
   if (Math.abs(near0[1] - from[1]) < 0.6 && !shut(...near0)) from = near0;
+  // In the middle of a jump there is no floor within reach, and a search beside the lattice would leave its shifted moves behind
+  // for everybody after it: narrow doors were shut from then on. He starts from the spot he comes down on, or keeps his moves to himself.
+  else {
+    const down = [0, 0.5, -0.5].flatMap((a) => [0, 0.5, -0.5].map((b): Vec3 => [near0[0] + a, w.groundHeight(near0[0] + a, near0[2] + b, from[1] + 0.5), near0[2] + b])).find((q) => from[1] - q[1] < 1.6 && q[1] - from[1] < 0.6 && !shut(...q));
+    const float: Vec3 = [near0[0], Math.round(from[1] * 2) / 2, near0[2]];
+    if (wet && !shut(...float)) from = float;
+    else if (down && !wet) from = down;
+    else grid = new Grid();
+  }
   push([...from], 0);
   let best: Node = heap[0], reached = false;
   while (heap.length && seen.size < limit) {

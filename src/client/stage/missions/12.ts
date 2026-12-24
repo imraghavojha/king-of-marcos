@@ -64,9 +64,9 @@ function house(f: Frame) {
     }
     for (const [i, at] of ([[-389, 28.6, 6], [-388, 28.6, 14], [-387, 28.6, 22], [-386, 28.6, 30], [-400, 28.8, 10], [-400, 28.8, 24]] as Vec3[]).entries()) f.light('glow' + i, at, 420 * flicker(f.t, i), 12, WARM, 260);
   }
-  f.put('lectern', 'crate', f.at('list', 0, -0.9), { size: 1.4 });
+  f.put('lectern', 'readingDesk', f.at('list', 0, -0.9));
   if (f.active('list')) {
-    f.put('list', 'ledger', f.at('list', 0, -0.04), { size: 1.5 });
+    f.put('list', 'nameBook', f.at('list', 0, 0.03), { pitch: -0.3 });
     f.light('listLight', f.at('list', 0.4, 0.9), 95, 4.5, 0xffc27a);
   }
 }
@@ -90,9 +90,9 @@ function door(f: Frame) {
     f.put('strobe', 'strobe', [x + 1.6, 6.3, z - 1.1]);
     f.light('alarmRed', [x + 1.4, 5.9, z + 0.4], on ? 300 : 12, 14, 0xff2a18);
   }
+  if (f.active('cable') || f.has('cable/cut')) f.put('cable', f.has('cable/cut') ? 'alarmPostCut' : 'alarmPost', f.at('cable', 0, -1.02), { yaw: -1.57 });
   if (f.active('cable')) {
-    f.put('cable', 'chain', f.at('cable', 0, 0.3), { size: 0.7 });
-    f.light('cableLed', f.at('cable', 0, 0.5), 5, 2, 0x4dff8a);
+    f.light('cableLed', f.at('cable', 0, 0.02, -0.15, -1.57), 5, 2, 0x4dff8a);
   }
   if (f.active('switch')) f.light('switchRed', f.at('switch', 0, 0.4), 60 * (0.6 + 0.4 * Math.sin(f.t * 9)), 6, 0xff2a18);
 }
@@ -106,16 +106,13 @@ export const quietFloor: Score = (f) => {
   door(f);
   const names = f.is('names', 'complete');
   // One lamp on a bench, and four people round it.
-  for (const k of [-1, 1]) {
-    f.put('benchLeg' + k, 'crate', f.at('bench', 0, -0.8, k * 0.85), { size: 0.62 });
-    f.put('benchSeat' + k, 'plank', f.at('bench', k * 0.12, -0.36, 0));
-  }
+  f.put('benchSeat', 'lawnBench', f.at('bench', 0, -0.8, 0));
   f.put('benchLamp', 'lamp', f.at('bench', -0.30, -0.30, 0.1));
   if (names) {
     candle(f, 'benchWick', f.at('bench', -0.30, 0.46, 0.1), 60, 6);
     const turn = f.age('names/read');
-    f.put('roll', 'ledger', f.at('bench', -0.1, -0.30, 0), { size: 1.2, yaw: 0.3 });
-    f.put('leaf', 'cover', f.at('bench', -0.1, -0.24, 0), { size: 1.2, yaw: 0.3, roll: turn < 0 ? 0 : 3 * clamp(turn / 2.4) });
+    f.put('roll', 'nameRoll', f.at('bench', 0.02, -0.31, -0.1), { yaw: 0.06 });
+    f.put('leaf', 'nameLeaf', f.at('bench', -0.1, -0.29, -0.1), { yaw: 0.06, roll: turn < 0 ? 0 : 3 * clamp(turn / 2.4) });
   }
   // Standing up he holds his lamp up and sees nine metres. Crouching he has a hand round it, and nobody sees him.
   for (const me of f.s.players) if (me.health > 0) {

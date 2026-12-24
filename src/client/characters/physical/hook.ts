@@ -4,6 +4,7 @@ import type { Object3D } from 'three/webgpu';
 import { handling, vehicleHeight } from '../../../shared/vehicle.ts';
 import type { PlayerState, SimEvent } from '../../../shared/types.ts';
 import type { ClientContext } from '../../core/context.ts';
+import { footing, newFooting } from '../../../shared/footing.ts';
 import type { Animator, Shown } from '../players/animator.ts';
 import { B, BONES } from '../players/data.ts';
 import { clamp, qblend, qinvmul, qmul, rotate } from '../players/maths.ts';
@@ -25,8 +26,12 @@ export class GameGround implements Ground {
   ctx!: ClientContext; me = -1; soldier = -1; who = 0; private readonly far = new Float32Array(16);
   floor(x: number, z: number, max: number) { const w = this.ctx.world, y = w.floorBelow?.(x, z, max) ?? w.groundHeight(x, z); return Number.isFinite(y) ? y : w.groundHeight(x, z); }
   grip() { const e = this.ctx.environment; return clamp(0.95 - (e.wetness ?? 0) * 0.3 - (e.snow ?? 0) * 0.45, 0.2, 1); }
+  /** Floors that tip, slide and stop: shared/footing.ts. Everybody is asked at the moment that is being drawn. */
+  private readonly under = newFooting(); private readonly at: [number, number, number] = [0, 0, 0];
+  private foot(x: number, y: number, z: number, reach: number) { const c = this.ctx.level?.world.course, now = this.ctx.local?.state.clock; if (!c || now === undefined) return false; this.at[0] = x; this.at[1] = y; this.at[2] = z; return footing(c, this.at, now - 1 + this.ctx.alpha, this.under, reach); }
+  drift(x: number, y: number, z: number, out: Float32Array) { if (!this.foot(x, y, z, 0)) return false; const { v } = this.under; for (let i = 0; i < 3; i++) out[i] = v[i]; return true; }
   near(x: number, y: number, z: number, r: number, out: Thing[]) {
-    const { ctx, far } = this, w = ctx.level?.world; let n = 0;
+    const { ctx, far } = this, w = ctx.level?.world; let n = 0; y = this.floor(x, z, y); // asked at his weight, answered from his feet
     // The nearest ones win; `out` is short.
     const room = (d: number) => { if (n < out.length) { far[n] = d; return n++; } let worst = 0; for (let i = 1; i < n; i++) if (far[i] > far[worst]) worst = i; if (far[worst] <= d) return -1; far[worst] = d; return worst; };
     const put = (kind: Thing['kind'], X: number, Y: number, Z: number, hx: number, hy: number, hz: number, yaw: number, vx: number, vz: number) => {
@@ -34,6 +39,7 @@ export class GameGround implements Ground {
       const i = room(d); if (i < 0) return; const t = out[i]; t.kind = kind; t.x = X; t.y = Y; t.z = Z; t.hx = hx; t.hy = hy; t.hz = hz; t.yaw = yaw; t.vx = vx; t.vz = vz;
     };
     if (w) for (const i of w.nearby(x, z)) { const b = w.boxes[i], p = b.panel; if (!(w.hp[i] > 0) || b.cp < 0.98 || p.kind === 'roof' || p.kind === 'floor' || b.maxY < y + 0.3 || b.minY > y + 1.9) continue; const door = p.opening; if (door && this.through(b, x, z, door)) continue; const top = p.center[1] + p.half[1]; put(top < y + 1.25 ? 'rail' : 'wall', p.center[0], p.center[1], p.center[2], p.half[0], p.half[1], p.half[2], Math.atan2(b.s, b.c), 0, 0); }
+    if (this.foot(x, y, z, r) && this.under.hold) { const { at, n } = this.under.hold, { v } = this.under; put('rail', at[0], at[1], at[2], 0.05, 0.35, 0.05, Math.atan2(n[0], n[2]), v[0], v[2]); }
     for (const v of ctx.snapshot?.vehicles ?? []) { const h = handling[v.kind]; if (Math.abs(v.position[0] - x) + Math.abs(v.position[2] - z) > r + 8) continue; const [qx, qy, qz, qw] = v.rotation, tall = (vehicleHeight[v.kind] || 1) / 2; put('car', v.position[0], v.position[1] + tall, v.position[2], h.width, tall, h.length, Math.atan2(2 * (qx * qz + qw * qy), 1 - 2 * (qx * qx + qy * qy)), v.velocity[0], v.velocity[2]); }
     for (const p of ctx.snapshot?.players ?? []) if (p.id !== this.me && p.stance === 'stand') put('man', p.position[0], p.position[1] + 0.85, p.position[2], 0.22, 0.85, 0.22, 0, p.velocity[0], p.velocity[2]);
     const m = ctx.snapshot?.soldiers; if (m) for (let i = 0; i < m.count; i++) if (m.id[i] !== this.soldier && Math.abs(m.x[i] - x) < r + 0.3 && Math.abs(m.z[i] - z) < r + 0.3) put('man', m.x[i], m.y[i] + 0.85, m.z[i], 0.22, 0.85, 0.22, 0, 0, 0);
@@ -61,7 +67,9 @@ export class Hook {
   private readonly local0 = new Float32Array(BONES * 4); private readonly root0 = new Float32Array(3); private fade = 0; private fadeFor = 0.22;
   /** How the game had him last; whether he died while we looked; and seconds he may still go down after his health is gone, before he crawls. */
   private stance: PlayerState['stance'] | '' = ''; private dies = false; private sinks = 0;
-  private leave(dt: number, a: Animator) { if (this.fade <= 0) return; this.fade -= dt / this.fadeFor; if (this.fade <= 0) return; const k = this.fade * this.fade * (3 - 2 * this.fade), { local, root } = a.pose; for (let i = 0; i < BONES; i++) qblend(local, i * 4, local, i * 4, this.local0, i * 4, k); for (let i = 0; i < 3; i++) root[i] += (this.root0[i] - root[i]) * k; this.rig.solve(a.pose); }
+  private leave(dt: number, a: Animator) { if (this.fade <= 0) return; this.fade -= dt / this.fadeFor; if (this.fade <= 0) return; const k = this.fade * this.fade * (3 - 2 * this.fade), { local, root } = a.pose; for (let i = 0; i < BONES; i++) qblend(local, i * 4, local, i * 4, this.local0, i * 4, k); for (let i = 0; i < 3; i++) root[i] += (this.root0[i] - root[i]) * k; this.rig.solve(a.pose);
+    // Half way from his back to his hands and knees he would be standing in the ground.
+    let low = 0.04; const { p } = a.pose; for (let i = 0; i < 28; i++) low = Math.min(low, p[i * 3 + 1]); if (low < 0.04) { root[1] += (0.04 - low) * Math.min(1, this.fade * 6); this.rig.solve(a.pose); } }
 
   /** After the animator, before anything is hung on the hands. Changes his pose and the gun's mount. */
   update(dt: number, ctx: ClientContext, a: Animator, s: Shown, mount: Object3D) {
@@ -80,6 +88,7 @@ export class Hook {
     for (const e of this.told) this.tell(e, st); this.told.length = 0;
     if (!me.busy) { this.aim = st.aims; this.leave(dt, a); return; }
     const armed = a.armed; if (armed) this.keep(a, mount); this.physics!.step(dt, this.pose, this.truth, ground); if (!this.sound()) return; me.after(a.pose); this.aim += (st.aims - this.aim) * (1 - Math.exp(-dt * 22)); if (Math.abs(st.aims - this.aim) < 0.02) this.aim = st.aims; if (armed) this.grip(a, mount, this.aim); this.local0.set(a.pose.local); this.root0.set(a.pose.root); this.fade = 0;
+    if (!me.busy) a.adopt(a.pose); // his own steps go on from here
   }
   private readonly pose = () => this.body!.want; private readonly truth = () => this.body!.truth;
   /** A body that has gone wrong is thrown away and the animation goes on: nobody may vanish because of it. */
