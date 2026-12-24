@@ -5,7 +5,7 @@ import { BY_NAME, BY_THING, KIND, THING_SHADERS } from './things.ts';
 /**
  * Draws what the game's modules put into their three.js scene: props, people, weapons, film sets, loose pieces, sparks. three.js itself draws
  * nothing. A thing needs no code of its own here. Materials written in the shader language say what they roughly look like in
- * `userData.lean`; without it, their plain colour is used.
+ * `userData.lean`; without it, the colours of their corners are used, or else their plain colour. `unknown` lists what had neither.
  */
 export interface LeanLook {
   color?: THREE.ColorRepresentation; /** Unlit and bright, in nits. */ glow?: number; opacity?: number; skip?: boolean; /** Soft round spot instead of the whole square. */ spot?: boolean;
@@ -30,6 +30,7 @@ export class Bridge {
   private readonly bones = new WeakMap<THREE.Skeleton, { gl: WebGLTexture; rows: number; stamp: number }>(); private readonly morphs = new WeakMap<THREE.BufferGeometry, { gl: WebGLTexture; width: number; count: number } | null>();
   private readonly solid: Item[] = []; private readonly clear: Item[] = []; private readonly casters: Item[] = []; private stamp = 0;
   private readonly white: WebGLTexture; /** Stands in for a picture that is still being unpacked. */ private readonly nothing: WebGLTexture; private readonly sphere = new THREE.Sphere(); private readonly m = new THREE.Matrix4(); private readonly f32 = new Float32Array(16); private readonly color = new THREE.Color(); private readonly flat = new Float32Array(76 * 16);
+  private readonly strange = new WeakSet<THREE.Material>(); /** Materials whose colour nobody has told this renderer. For the tools. */ readonly unknown: string[] = [];
   draws = 0; triangles = 0; objects = 0;
   /** For measuring: called with the name of each kind before the first of it is drawn. */
   onKind: ((name: string) => void) | null = null;
@@ -76,7 +77,10 @@ export class Bridge {
   private keyOf(o: THREE.Mesh, m: THREE.Material): number {
     const s = m as THREE.MeshStandardMaterial, a = o.geometry.attributes, look = m.userData.lean as LeanLook | undefined, unlit = look?.glow !== undefined || (m as THREE.MeshBasicMaterial).isMeshBasicMaterial || (m as unknown as { isMeshBasicNodeMaterial?: boolean }).isMeshBasicNodeMaterial;
     const kind = look?.kind ? KIND[look.kind] : BY_NAME[m.name] ?? BY_THING[o.name] ?? 0;
-    return kind * 4096 | ((o as THREE.SkinnedMesh).isSkinnedMesh ? 1 : 0) | ((o as THREE.InstancedMesh).isInstancedMesh ? 2 : 0) | (s.map || look?.map ? 4 : 0) | (m.vertexColors && a.color ? 8 : 0) | (unlit ? 16 : 0) | (m.alphaTest > 0 ? 32 : 0) | (!kind && a.look && a.size ? 64 : 0) | (a.finish && a.finish.itemSize === 3 ? 128 : 0) | (o.morphTargetInfluences?.length && a.position.count < 60000 ? 256 : 0);
+    // A colour worked out by a node usually starts from the colours of the corners.
+    const strange = !kind && !look && !!(m as unknown as { colorNode?: unknown }).colorNode, corners = a.color && (m.vertexColors || strange && a.color.itemSize >= 3);
+    if (strange && !corners && !s.map && !this.strange.has(m)) { this.strange.add(m); this.unknown.push(`${o.name || o.parent?.name || o.type} / ${m.name || m.type}: ${Object.keys(a).join(' ')}`); }
+    return kind * 4096 | ((o as THREE.SkinnedMesh).isSkinnedMesh ? 1 : 0) | ((o as THREE.InstancedMesh).isInstancedMesh ? 2 : 0) | (s.map || look?.map ? 4 : 0) | (corners ? 8 : 0) | (unlit ? 16 : 0) | (m.alphaTest > 0 ? 32 : 0) | (!kind && a.look && a.size ? 64 : 0) | (a.finish && a.finish.itemSize === 3 ? 128 : 0) | (o.morphTargetInfluences?.length && a.position.count < 60000 ? 256 : 0);
   }
 
   // ---- what three.js holds, on this chip
@@ -160,7 +164,7 @@ export class Bridge {
       const wanted = mat.side === THREE.DoubleSide || o.matrixWorld.determinant() < 0 || clip ? 0 : mat.side === THREE.BackSide ? 2 : 1; if (wanted !== side) { side = wanted; if (side) { gl.enable(gl.CULL_FACE); gl.cullFace(side === 2 ? gl.FRONT : gl.BACK); } else gl.disable(gl.CULL_FACE); }
       if (!clip) {
         const adds = mat.blending === THREE.AdditiveBlending || (mat.blending === THREE.CustomBlending && mat.blendDst === THREE.OneFactor), b = mat.transparent || adds ? `${adds ? 'add' : 'mix'}${mat.depthWrite}` : 'none'; if (b !== blend) { blend = b; if (b === 'none') gl.disable(gl.BLEND); else { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, adds ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA); } gl.depthMask(b === 'none' || mat.depthWrite); }
-        if (look?.color !== undefined) this.color.set(look.color); else if (m.color) this.color.copy(m.color); else this.color.setRGB(1, 1, 1);
+        if (look?.color !== undefined) this.color.set(look.color); else if (this.strange.has(m)) this.color.setRGB(0.24, 0.23, 0.21); else if (m.color) this.color.copy(m.color); else this.color.setRGB(1, 1, 1);
         p.vec('uColor', this.color.r, this.color.g, this.color.b, look?.opacity ?? mat.opacity).float('uCut', mat.alphaTest).float('uGlow', look?.glow ?? 0).vec('uShine', 1 - (m.roughness ?? 0.9), m.metalness ?? 0, 0).int('uSpot', look?.spot ? 1 : 0); const e = m.emissive; if (e) { const k = m.emissiveIntensity ?? 1; p.vec('uEmit', e.r * k, e.g * k, e.b * k); } else p.vec('uEmit', 0, 0, 0);
       }
       if (key & 4) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.picture(look?.map ?? m.map!)); }

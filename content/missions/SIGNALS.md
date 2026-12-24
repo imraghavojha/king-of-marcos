@@ -166,6 +166,11 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 |---|---|
 | film/soup | Soup, a paper cup, a mail glove, the line, the men who have the violet sign on ropes. Then control. |
 | camp/shadow | They look up, then at each other. |
+| warm/0, warm/1, warm/2, warm/3 | Hold `use` by one of the four small fires along the lane, 5 s. 0 to 3, from the road to the door. |
+| hint/<k> | The one by that fire has said what he was asked. |
+| warm/shut/<k> | The sergeant has come. The one by the fire looks into his bowl. |
+| warden/talks | The sergeant stops for somebody who stands in his way, and points. |
+| life/told<k>/sits, wood, calls, tells, hush, off | What the one by fire k does: sits, puts wood on, has seen them, talks, keeps quiet, has run. |
 | camp/rude | A gun was up on the way in. The camp runs, the guards fight. Supper takes place all the same. |
 | camp/hush | He has called them off. |
 | guard/open | The two at the door step aside, and one explains how to nod. |
@@ -177,6 +182,14 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | tray/slides/<i> | It slides on his hands. A moment later it goes over, or not. |
 | tray/spilt/<i> | It has gone over. A new one is filled. |
 | tray/down/<id> | It is where it belongs. |
+| pot/ladle | With three or four: somebody has been given the ladle. |
+| stir | Hold `use` at the pot. `stir/open` and `stir/shut` come with it. Only there while it rises. |
+| pot/rises | It wants stirring. |
+| pot/over | It has boiled over. |
+| catch, catch2 | Hold `use` under a leak, 5 s. `<id>/open` and `<id>/shut` come with it. |
+| leak/at/<k> | With four: rain comes through the ceiling in two places at a time, 0 to 3. Where it is, the props say. |
+| leak/dry/<k> | That one has stopped. The next one comes 3 s later. |
+| life/stew/away | The one at the pot has gone to his shelf. |
 | cooler/knock | From inside the cooler, softly. She has seen the tray. |
 | wall/back | The one by the wall gets up and goes out. |
 | his/looks | The Quartermaster looks at who has brought it. |
@@ -258,6 +271,9 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | ride/horn | Two riders behind the car. |
 | ride/gate | Under the interstate pikes close one half of the road. |
 | ride/horn2 | Two more, from the side. |
+| crate/<i> | Player i, who does not drive, has taken a bottle from under the seat. |
+| crate/out/<i> | He has thrown it. |
+| horse/shies | It has come down in front of a rider. He stands for three seconds. |
 | light/out | The sign goes out, and the engine with it. The plug lies behind the car. |
 | light/turn | They stop, look round, and go back towards her. |
 | light/plug | The plug is in again. A moment later it is lit. |
@@ -271,16 +287,13 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | wash/kept | Somebody is still in his seat, and the doors do not close any more. |
 | camp/silence | Nobody is there any more. |
 | home/search | Two riders come back, a lantern each. |
+| moths/up | Twenty seconds in. One of them walks off with a lantern, and ten get up and go after it. Prop `lantern`: its `position` is where the light is. |
+| moths/turn | He stops and turns round. They stop. |
+| moths/down | He has put it down, and they sit round it. |
+| soap/told | He on the kerb, who cannot open his eyes, answers for everybody. For 5 s the riders believe him. |
 | light/taken | They lift the sign off the car and ride away with it, lit. |
 | light/dead | Nobody has carried the sign off. It goes out by itself on the empty car, for good. |
 | home/past | They are gone. |
-| wash/sleeps | The wash has come to the end of its programme. Brushes, pumps and every lamp but a small red one go off. |
-| call/her | Her van drives past on the road, east to west, without lights, after the wrong lamp. |
-| cart/rattle | The army cart rolls, every 1.5 s while it does. Prop `handcart`: its `position` is where the cart is, and stays so after it is used. |
-| soap/up | He with the soap in his eyes stands up and takes the front end. |
-| late/looks | Two who are late have heard it and look round, 4.4 s. |
-| late/seen | They have seen whose hands are on it. |
-| call/lit | The cart stands on the plate. Everything in the wash comes on at once: lamps, pumps, brushes, sign. The brightest thing in the whole mission. `now/awake` after that. |
 | home/seen | They have seen somebody. |
 | home/lights | Two lights side by side. After 6.5 s they are further apart than on any car. |
 | horn | From far away. |
@@ -308,7 +321,6 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | plug | The plug of the sign, behind the car. |
 | keys | Her keys on the hook by the counter, 1.4 s. |
 | push | The back of her van. It moves with it. |
-| handcart | An army cart behind the wash. It is pulled to the brushes, alone or together. Its `position` is where it is. |
 | spill | The same pot, with a bullet. |
 | cooler/knack | Up, and then turn. The bolt gives 5 s sooner, for whoever has listened to the speaker. |
 | life/<id>/off | Shots, or the roof: whoever was busy here runs. `<id>` is speaker, bowls, glow, letter, nets, leave, car, tooth, stew, tins, doors or shirts. |

@@ -35,7 +35,7 @@ const splitKind = (d, groups, t) => { const v = d.tri[t], kind = kindOf(d.layer[
 const TARGET = [[37000, 15000, 4200, 900], [24000, 7000, 1000, 200], [1800, 1200, 420, 0], [500, 260, 0, 0], [12000, 3600, 700, 260], [1800, 1200, 420, 0]];
 
 /** Hats, packs and shoes are looked at from behind all game, so they keep more. One number per level; Low starts at the second. */
-const RICH = { hat: [2.2, 3, 4, 5], pack: [1.7, 3.6, 2.2, 1.7], shoes: [1.6, 3.2, 2, 1.6], under: [0.5, 0.5, 0.5, 0.5] };
+const RICH = { hat: [2.2, 3, 4, 5], pack: [1.7, 3.6, 2.2, 1.7], shoes: [1.6, 3.2, 2.6, 3], under: [0.5, 0.5, 0.5, 0.5] };
 /** Strands near by, a one-piece shell far away. Values are triangle limits per level. */
 const HAIR = { hair: [26000, 9000, 0, 0], face: [7000, 2600, 0, 0], hairfar: [0, 0, 420, 160] };
 /** Metres and slope that the largest stored morph value stands for. */
@@ -73,19 +73,20 @@ function welder(position, n) {
  *  them: metal, lettering, holes. So every coarse triangle gets one material and new corners, with colour, shade and slope of the cloth it stands for. */
 function dyed(coarse, fine, { position, color, extra, normal }, add) {
   const mid = [], CELL = 0.03, cells = new Map(), area = (a, b, c) => { const u = [0, 1, 2].map((k) => position[b * 3 + k] - position[a * 3 + k]), v = [0, 1, 2].map((k) => position[c * 3 + k] - position[a * 3 + k]); return [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; };
-  for (let t = 0; t < fine.length; t += 3) { const q = [fine[t], fine[t + 1], fine[t + 2]], f = area(...q), size = Math.hypot(...f) / 2; if (size < 1e-9) continue; const c = [0, 1, 2].map((k) => (position[q[0] * 3 + k] + position[q[1] * 3 + k] + position[q[2] * 3 + k]) / 3), key = c.map((x) => Math.floor(x / CELL)).join(' '); mid.push({ q, c, size }); (cells.get(key) ?? cells.set(key, []).get(key)).push(mid.length - 1); }
-  const near = (x, y, z, r) => { for (let reach = r; ; reach *= 1.8) { const out = [], lo = [x, y, z].map((v) => Math.floor((v - reach) / CELL)), hi = [x, y, z].map((v) => Math.floor((v + reach) / CELL)); for (let i = lo[0]; i <= hi[0]; i++) for (let j = lo[1]; j <= hi[1]; j++) for (let k = lo[2]; k <= hi[2]; k++) for (const m of cells.get(`${i} ${j} ${k}`) ?? []) { const c = mid[m].c, d = Math.hypot(c[0] - x, c[1] - y, c[2] - z); if (d < reach) out.push([mid[m], mid[m].size * (1 - d / reach)]); } if (out.length || reach > 0.5) return out; } };
+  for (let t = 0; t < fine.length; t += 3) { const q = [fine[t], fine[t + 1], fine[t + 2]], f = area(...q), size = Math.hypot(...f) / 2; if (size < 1e-9) continue; const c = [0, 1, 2].map((k) => (position[q[0] * 3 + k] + position[q[1] * 3 + k] + position[q[2] * 3 + k]) / 3), key = c.map((x) => Math.floor(x / CELL)).join(' '); mid.push({ q, c, size, f: f.map((x) => x / (size * 2)) }); (cells.get(key) ?? cells.set(key, []).get(key)).push(mid.length - 1); }
+  // Only cloth that faces the same way counts: the tread under a shoe and the lining of a coat are close by and never seen from here.
+  const near = (x, y, z, r, to) => { for (let reach = r; ; reach *= 1.8) { const out = [], lo = [x, y, z].map((v) => Math.floor((v - reach) / CELL)), hi = [x, y, z].map((v) => Math.floor((v + reach) / CELL)); for (let i = lo[0]; i <= hi[0]; i++) for (let j = lo[1]; j <= hi[1]; j++) for (let k = lo[2]; k <= hi[2]; k++) for (const m of cells.get(`${i} ${j} ${k}`) ?? []) { const c = mid[m].c, d = Math.hypot(c[0] - x, c[1] - y, c[2] - z); if (d < reach) out.push([mid[m], mid[m].size * (1 - d / reach) * Math.max(0.02, mid[m].f[0] * to[0] + mid[m].f[1] * to[1] + mid[m].f[2] * to[2]) ** 2]); } if (out.length || reach > 0.5) return out; } };
   const facing = new Map(), wide = new Map(); for (let t = 0; t < coarse.length; t += 3) { const q = [coarse[t], coarse[t + 1], coarse[t + 2]], f = area(...q); for (let e = 0; e < 3; e++) { const a = q[e], b = q[(e + 1) % 3], n = facing.get(a) ?? facing.set(a, [0, 0, 0]).get(a), w = wide.get(a) ?? wide.set(a, [0, 0]).get(a); for (let k = 0; k < 3; k++) n[k] += f[k]; w[0] += Math.hypot(...[0, 1, 2].map((k) => position[a * 3 + k] - position[b * 3 + k])); w[1]++; } }
   const made = new Map(), out = new Uint32Array(coarse.length);
   for (let t = 0; t < coarse.length; t += 3) {
-    const q = [coarse[t], coarse[t + 1], coarse[t + 2]], c = [0, 1, 2].map((k) => (position[q[0] * 3 + k] + position[q[1] * 3 + k] + position[q[2] * 3 + k]) / 3), votes = new Map(), side = Math.sqrt(Math.hypot(...area(...q))) * 0.6 + 0.006; for (const [m, w] of near(...c, side)) { const l = extra[m.q[0] * 4]; votes.set(l, (votes.get(l) ?? 0) + w); }
+    const q = [coarse[t], coarse[t + 1], coarse[t + 2]], c = [0, 1, 2].map((k) => (position[q[0] * 3 + k] + position[q[1] * 3 + k] + position[q[2] * 3 + k]) / 3), votes = new Map(), face = area(...q), wideness = Math.hypot(...face) || 1, side = Math.sqrt(wideness) * 0.6 + 0.006; for (const [m, w] of near(...c, side, face.map((x) => x / wideness))) { const l = extra[m.q[0] * 4]; votes.set(l, (votes.get(l) ?? 0) + w); }
     const layer = [...votes].sort((a, b) => b[1] - a[1])[0]?.[0] ?? extra[q[0] * 4];
     for (let e = 0; e < 3; e++) {
       const a = q[e], key = a * 32 + layer; let i = made.get(key);
       if (i === undefined) {
-        const [far, times] = wide.get(a), sum = [0, 0, 0, 0, 0, 0], slope = [0, 0, 0]; let weight = 0; const all = near(position[a * 3], position[a * 3 + 1], position[a * 3 + 2], Math.max(0.012, (far / times) * 0.55)), same = all.filter(([m]) => extra[m.q[0] * 4] === layer);
+        const [far, times] = wide.get(a), sum = [0, 0, 0, 0, 0, 0], slope = [0, 0, 0]; let weight = 0; const f = facing.get(a), l = Math.hypot(...f) || 1, all = near(position[a * 3], position[a * 3 + 1], position[a * 3 + 2], Math.max(0.012, (far / times) * 0.55), f.map((x) => x / l)), same = all.filter(([m]) => extra[m.q[0] * 4] === layer);
         for (const [m, w] of same.length ? same : all) for (const v of m.q) { for (let k = 0; k < 4; k++) sum[k] += color[v * 4 + k] * w; sum[4] += extra[v * 4 + 1] * w; sum[5] += extra[v * 4 + 2] * w; for (let k = 0; k < 3; k++) slope[k] += normal[v * 4 + k] * w; weight += w; }
-        const f = facing.get(a), l = Math.hypot(...f) || 1, h = Math.hypot(...slope) || 1, turn = f[0] * slope[0] + f[1] * slope[1] + f[2] * slope[2] < 0 ? -1 : 1, n = [0, 1, 2].map((k) => (f[k] / l) * turn * 0.65 + (slope[k] / h) * 0.35), g = Math.hypot(...n) || 1; made.set(key, i = add(a, n.map((x) => Math.round((x / g) * 127)), sum.slice(0, 4).map((x) => Math.round(x / weight)), [layer, Math.round(sum[4] / weight), Math.round(sum[5] / weight)]));
+        const h = Math.hypot(...slope) || 1, turn = f[0] * slope[0] + f[1] * slope[1] + f[2] * slope[2] < 0 ? -1 : 1, n = [0, 1, 2].map((k) => (f[k] / l) * turn * 0.65 + (slope[k] / h) * 0.35), g = Math.hypot(...n) || 1; made.set(key, i = add(a, n.map((x) => Math.round((x / g) * 127)), sum.slice(0, 4).map((x) => Math.round(x / weight)), [layer, Math.round(sum[4] / weight), Math.round(sum[5] / weight)]));
       }
       out[t + e] = i;
     }
@@ -144,9 +145,10 @@ for (const id of ids) {
       if (level >= 2 && kind === 0) index = index.filter((_, i) => LAYERS[extra[index[i - (i % 3)] * 4]] !== 'stitch');
       const want = Math.floor(Math.min(1, (target * (RICH[name]?.[level] ?? 1)) / bodyTotal) * (index.length / 3)) * 3; if (!want) return [0, 0];
       if (level >= 2) {
-        // Small loose pieces such as buttons and straps defeat a plain collapse, so take whichever method lands nearest the budget without losing a limb.
+        // Folded cloth is full of edges that a plain collapse may not touch: it stops at a quarter of the triangles or throws the coat away. 'Permissive' may cross them and lands on the budget.
+        // For limbs, take whichever attempt lands nearest the budget without losing one.
         const fine = index, from = weld ? index.map((v) => weld[v]).filter((_, i, a) => { const t = i - (i % 3); return a[t] !== a[t + 1] && a[t + 1] !== a[t + 2] && a[t] !== a[t + 2]; }) : index;
-        const tries = [0.03, 0.08, 0.2, 0.5, 1].map((error) => (weld ? MeshoptSimplifier.simplify(from, position, 3, want, error, ['Prune']) : MeshoptSimplifier.simplifyWithAttributes(from, position, 3, traits, 6, [0.6, 0.6, 0.6, 0.3, 0.3, 0.3], null, want, error, error < 0.4 ? ['Prune'] : ['Prune', 'Permissive']))[0]);
+        const tries = (weld ? [1] : [0.03, 0.08, 0.2, 0.5, 1]).map((error) => (weld ? MeshoptSimplifier.simplify(from, position, 3, want, error, ['Prune', 'Permissive']) : MeshoptSimplifier.simplifyWithAttributes(from, position, 3, traits, 6, [0.6, 0.6, 0.6, 0.3, 0.3, 0.3], null, want, error, error < 0.4 ? ['Prune'] : ['Prune', 'Permissive']))[0]);
         const cost = tries.map((x) => Math.abs(Math.log(Math.max(x.length, 3) / want)) + (name === 'body' ? Math.max(0, 0.55 - kept(fine, x, position, joints, weights)) * 12 : 0)); index = tries[cost.indexOf(Math.min(...cost))];
         if (weld) index = dyed(index, fine, { position, color, extra, normal }, add);
       } else if (want < index.length) {

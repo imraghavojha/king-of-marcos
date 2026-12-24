@@ -373,7 +373,7 @@ export class Things {
       }
       if (own && !list) {
         list = own.map((thing, n) => {
-          const mesh = this.kit!.piece(`gesture/${seat}/${n}/${seat === MORE.letGo ? this.what : ''}`, (p) => thing.draw(p, this.kit!));
+          const mesh = this.kit!.piece(`gesture/${seat}/${n}${seat === MORE.letGo ? '/' + this.what : ''}`, (p) => thing.draw(p, this.kit!));
           ctx.scene.add(mesh);
           return { mesh, thing, seat, since: 0, lies: false, seen: 0 };
         });

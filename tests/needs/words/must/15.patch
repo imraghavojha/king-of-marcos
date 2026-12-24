@@ -1,0 +1,13 @@
+diff --git a/content/missions/15-open-gym/lines.ts b/content/missions/15-open-gym/lines.ts
+index ca2ecd9..1f26be5 100644
+--- a/content/missions/15-open-gym/lines.ts
++++ b/content/missions/15-open-gym/lines.ts
+@@ -16,7 +16,7 @@ export const lines = {
+   // The courts
+   many: say('mohit', 'That’s two hundred horses. On a maple floor.'),
+   idea: say('raghav', 'Open a door. Then make a noise. Then don’t stand there.'),
+-  board: say('dhruv', 'That scoreboard’s got a horn. Shoot it.'),
++  board: { ...say('dhruv', 'That scoreboard’s got a horn. Shoot it.'), must: true },
+   hush: say('aadin', 'Oh no.'),
+   go: say('raghav', 'Get off the floor!'),
+   idleCourts: say('mohit', 'They’re nervous already. One loud thing would do it.'),
