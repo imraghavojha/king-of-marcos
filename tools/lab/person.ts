@@ -80,7 +80,10 @@ export function person(g: Game, seed: number, i = 0) {
       foes.sort((a, b) => a.d - b.d);
       if (p.health <= 0) { f.buttons = B.use; return finish(f, s, camera.yaw, -0.2, 3, 1.5); }
 
-      const go = legs.play(s, i), armed = !p.unarmed && kit.guns.some((w, k) => WEAPON_STATS[w].reload.length > 0 && (k === kit.slot ? p.ammo + p.reserve > 0 : kit.clips[k] + kit.spare[k] > 0));
+      const go = legs.play(s, i);
+      // Under water he looks where he swims.
+      if (world.dive && (p.under || (p.swimming && go.pitch))) { camera.yaw = go.yaw; camera.pitch = go.pitch; return go; }
+      const armed = !p.unarmed && kit.guns.some((w, k) => WEAPON_STATS[w].reload.length > 0 && (k === kit.slot ? p.ammo + p.reserve > 0 : kit.clips[k] + kit.spare[k] > 0));
       // The seeker thinks in directions of the world.
       const heading = go.yaw, way: [number, number] = [go.moveX * Math.cos(heading) - go.moveY * Math.sin(heading), -go.moveX * Math.sin(heading) - go.moveY * Math.cos(heading)];
       if (p.vehicle !== null) {

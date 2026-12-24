@@ -1,0 +1,13 @@
+diff --git a/src/sim/heave.ts b/src/sim/heave.ts
+index a751dc6e..20d3fa82 100644
+--- a/src/sim/heave.ts
++++ b/src/sim/heave.ts
+@@ -285,7 +285,7 @@ export function heaveTick(g: Game) {
+       if (p.health <= 0 || p.vehicle !== null || (p.stunt && p.stunt.kind !== 'skid')) continue;
+       // On a bad line he is still where he was some ticks ago, and so is the ground around him.
+       c.now = Math.min(now, (p.clock ?? now) + 1);
+-      if (c.overlap(...p.position, 0.31, 1.29) > 0.12 && c.moving(c.found)) hurt(g, p, 30, [...p.position]);
++      if (c.overlap(...p.position, 0.31, p.under ? 0.89 : 1.29) > 0.12 && c.moving(c.found)) hurt(g, p, 30, [...p.position]);
+       c.now = now;
+     }
+   const spot: Vec3 = [0, 0, 0];

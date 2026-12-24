@@ -156,9 +156,12 @@ def vest(p):
 # Four costumes, told apart from behind at 20 m by shape first and colour second: a red mantle with white at both ends and a crown,
 # a red stripe across with gold on the shoulders, a bush, and a plain jacket with one light band.
 
-RED, ERMINE, GOLD, SCARLET, LINING = 0x8E1822, 0xE9E2D2, 0xC79A3A, 0xB5202A, 0x5C1018
-PETROL, CREAM, BARK = 0x2C5666, 0xD8CDB4, 0x4A3A2A
-LEAVES = (0x3F6B2C, 0x55802F, 0x2F5528, 0x7A8C34, 0x9A7A2E)
+# Crown, sash and tree hang on the rack first (stageCrown, stageSash, treeCostume in src/client/stage/things/theatre.ts). Their forms and
+# colours are taken from there, so that one puts on what one has seen.
+RED, ERMINE, GOLD, SCARLET, CAP = 0x8E1822, 0xE9E2D2, 0xB98C35, 0x7A1D26, 0x4A1016
+PETROL, CREAM, TWIG = 0x2C5666, 0xD8CDB4, 0x54402C
+BARK = (0x4A3524, 0x5F4732, 0x352618)
+LEAVES = (0x46562A, 0x5D6B32, 0x38482A, 0x7A7436, 0x8A6A34)
 
 
 def dye(ch, pick, slot, mat=None):
@@ -199,12 +202,17 @@ def fringe(line, out, length, base, slot=GOLD, waves=None):
 
 @part
 def king(p):
-    """A curtain, a fur collar and a crown sawn out of a tram bell. The bell was heavy to begin with."""
+    """A curtain, a fur collar and the crown from the rack: card, bronze powder, glass stones, and fur from the same coat."""
     chunks, corners, _ = W.cape(length=1.06, wide=(142, 84), throw=0.44, flare=0.40, folds=5.6, wave=0.10, mass=1.2, stiff=8, bend_=7, seed=4, lift=(0.060, 0.120), thickness=0.010, mat="velvet", slot=RED, collar_=0.20, roll=0.018); body, col = chunks[0], chunks[-1]
     # The army's cloaks give their hem to the coat below. Here there is none: it stays with the mantle, which knows where the ground is.
     for c in chunks:
         for b in ("skirtF", "skirtB", "skirtL", "skirtR"):
             c.w[:, INDEX["cloak3"]] += c.w[:, INDEX[b]]; c.w[:, INDEX[b]] = 0
+    # And there is no coat below that holds it at the hip: from the ribs down more than half of what hung on the back goes to the swinging bones.
+    for c in chunks:
+        y = c.v[:, 1]; held = [INDEX[b] for b in ("pelvis", "spine1", "spine2", "chest")]; took = c.w[:, held] * (0.6 * smooth(1.30, 1.00, y))[:, None]; c.w[:, held] -= took; took = took.sum(1); low1, low2 = smooth(1.12, 0.90, y), smooth(0.85, 0.60, y)
+        for b, k in (("cloak1", 1 - low1), ("cloak2", low1 * (1 - low2)), ("cloak3", low1 * low2)):
+            c.w[:, INDEX[b]] += took * k
     # It clears the clothes of whoever wears it, and in front the collar lies low: he looks down his sights over it.
     solid = [(np.asarray(D.K.REF), np.array(tris_of(body_faces())))]
     for c in chunks:
@@ -226,33 +234,38 @@ def king(p):
     mid = lerp(a, b, 0.5) - [0, 0.036, 0.020]
     for o in (0, 0.014):
         p.add(tube([a + d * 0.008, lerp(a, mid, 0.5) - [0, 0.008 + o, 0.006], mid - [0, o * 1.4, 0], lerp(mid, b, 0.5) - [0, 0.008 + o, 0.006], b + d * 0.008], 0.0055, 6, mat="rope", slot=GOLD).bind("chest"))
-    # The crown: a bell stands on its head, its mouth sawn into eight points, the lip still thick. A strap of felt keeps it off the ears.
-    y0, rx, rz, z0 = 1.728, 0.099, 0.112, -0.046; seg = 96; t = np.linspace(0, 2 * np.pi, seg, endpoint=False); saw = np.abs(((t * 8 / (2 * np.pi)) % 1) - 0.5) * 2; ring = lambda k, y, grow=0.0: np.stack([np.sin(t) * (rx * k + grow), np.broadcast_to(y, t.shape), z0 - np.cos(t) * (rz * k + grow)], 1)
-    top = 1.796 + 0.064 * saw ** 1.1; rows = [ring(lerp(1.0, 1.17, u ** 1.6), lerp(y0, top, u)) for u in np.linspace(0, 1, 7)]; shell = thick(outward(grid(np.array(rows), close=True, mat="brass", slot=GOLD, sharp=50), (0, 1.77, z0)), 0.0045); p.add(shell.bind("head"))
-    for k, y, r in ((1.0, y0 + 0.002, 0.0050), (1.0, y0 + 0.022, 0.0030)):
-        p.add(tube(ring(k + (y - y0) * 0.6, y, 0.003), r, 6, closed=True, mat="brass", slot=GOLD, sharp=80).bind("head"))
-    for j in range(8):
-        i = int(round((j + 0.5) / 8 * seg)) % seg; i = max(range(seg), key=lambda m: saw[m] - 9 * (min(abs(m - i), seg - abs(m - i)) > 6)); p.add(revolve([(0.0005, -0.008), (0.006, -0.005), (0.008, 0), (0.006, 0.005), (0.0005, 0.008)], 8, mat="brass", slot=GOLD).move(rows[-1][i] + [0, 0.004, 0]).bind("head"))
+    # The crown: eight points with a ball on each, a stone below each, wadding in fur round the rim and a dark red cap inside.
+    y0, rx, rz, z0 = 1.733, 0.101, 0.113, -0.046; seg = 64; t = np.linspace(0, 2 * np.pi, seg, endpoint=False); saw = np.abs(((t * 8 / (2 * np.pi)) % 1) - 0.5) * 2; ring = lambda k, y, grow=0.0: np.stack([np.sin(t) * (rx * k + grow), np.broadcast_to(y, t.shape), z0 - np.cos(t) * (rz * k + grow)], 1); head_ = lambda *c: [p.add(q.bind("head")) for q in c]
+    top = y0 + 0.066 + 0.078 * saw ** 1.3; rows = [ring(1.0 + 0.19 * u ** 1.5 * (0.6 + 0.4 * saw), lerp(y0, top, u), 0.004) for u in np.linspace(0, 1, 5)]; head_(thick(outward(grid(np.array(rows), close=True, mat="brass", slot=GOLD, sharp=50), (0, 1.77, z0)), 0.004), tube(ring(1.05, y0 + 0.068, 0.006), 0.0034, 5, closed=True, mat="brass", slot=GOLD, sharp=80))
+    fur = tube(ring(1.0, y0 + 0.004, 0.006), 0.0165 + 0.0025 * np.sin(np.arange(seg) * 2.3), 7, closed=True, mat="fur", slot=ERMINE, sharp=80); head_(fur, *[tube([q, q - [0, 0.012, 0] + n * 0.003, q - [0, 0.022, 0]], [0.004, 0.0065, 0.0012], 5, mat="fur", slot=0x1B1918, sharp=80) for a in (np.arange(9) + 0.5) / 9 * 2 * np.pi for n in [np.array([np.sin(a), 0, -np.cos(a)])] for q in [np.array([np.sin(a) * (rx + 0.0225), y0 + 0.013, z0 - np.cos(a) * (rz + 0.0225)])]])
+    head_(outward(grid(np.array([ring(np.cos(u * 1.5) * 0.98, y0 + 0.020 + 0.066 * np.sin(u * 1.5)) for u in np.linspace(0, 1, 5)]), close=True, mat="velvet", slot=CAP, sharp=80), (0, 1.7, z0)))
+    for k in range(8):
+        a = k / 8 * 2 * np.pi; i = int(round(a / (2 * np.pi) * seg)) % seg; n = np.array([np.sin(a), 0, -np.cos(a)]); ball = lambda r, slot, mat: revolve([(0.0005, -r), (r * 0.7, -r * 0.7), (r, 0), (r * 0.7, r * 0.7), (0.0005, r)], 8, mat=mat, slot=slot)
+        head_(ball(0.0085, GOLD, "brass").move(rows[-1][i] + [0, 0.004, 0]), ball(0.0125, (0x7A141C, 0x173F5C, 0x7A141C, 0x1C4A34)[k % 4], "plastic").move(rows[2][i] * [1, 0, 1] + n * 0.004 + [0, y0 + 0.042, 0]))
     p.head = {"y": y0, "rx": rx, "rz": rz, "z": z0}; p.sways = ["cloak"]; p.cover = (1.30, 1.60); p.margin = 0; p.hides.append("hood")
 
 
 @part
 def sergeant(p):
-    """A red sash over the shoulder, another round the waist with its ends hanging, gold on both shoulders. He looks as if he gives orders."""
-    under = trunk_cut(); first = sash(under, (0.012, 1.286, -0.03), (-0.29, 0.47, 0), 0.125, 0.014, mat="silk", slot=SCARLET)
+    """The silk from the rack, right shoulder to left hip, with a second one round the waist and gold on both shoulders. He looks as if he gives orders."""
+    under = trunk_cut(); first = sash(under, (-0.012, 1.286, -0.03), (0.29, 0.47, 0), 0.125, 0.014, mat="silk", slot=SCARLET)
     # Below it ends in the other one. Further down it would lie on the skirts of his jacket, which swing.
-    first.v[:, 1] = np.maximum(first.v[:, 1], 1.035 + 0.12 * (first.v[:, 1] - 1.035)); p.add(C.hem(first, 0.004, 0.02, 0.001, 0.008))
-    # A narrow line of gold along both edges.
+    first.v[:, 1] = np.maximum(first.v[:, 1], 1.035 + 0.12 * (first.v[:, 1] - 1.035)); v = np.repeat(np.linspace(0, 1, 13), len(first.v) // 13); mid = [v[f].mean() for f in first.f]; mid = np.array(mid); hemmed = [C.hem(c, 0.004, 0.02, 0.001, 0.008) for c in dye(first, lambda q, u: (mid < 0.125) | (mid > 0.875), GOLD)]; p.add(hemmed)
+    # A cord along both gold edges, so that they do not fray before the premiere.
     rows = first.v.reshape(13, -1, 3)
     for r in (rows[0], rows[-1]):
         p.add(copy_weights(tube(r[:-1], 0.0048, 5, closed=True, mat="rope", slot=GOLD, sharp=80), first))
     both_ = Chunk(np.concatenate([under.v, first.v]), under.f + [[i + len(under.v) for i in q] for q in first.f], np.zeros((len(under.v) + len(first.v), 2)), "silk", SCARLET, "none", np.concatenate([under.w, first.w]), 80); second = sash(both_, (0, 1.045, -0.03), (1, 0.05, 0), 0.125, 0.012, pleats=4, mat="silk", slot=SCARLET); p.add(C.hem(second, 0.004, 0.02, 0.001, 0.008))
     # Knotted on the left behind the hip: from the back the two ends are the first thing one sees.
-    tree = surface([second]); knot = onto(tree, 1.035, -152, 0.012); away = unit((knot - [0, 1.035, -0.03]) * [1, 0, 1]); side = np.cross([0, 1, 0], away); w0 = np.zeros((1, len(NAMES))); w0[0, INDEX["pelvis"]] = 1
+    tree = surface([second]); knot = onto(tree, 1.035, -128, 0.012); away = unit((knot - [0, 1.035, -0.03]) * [1, 0, 1]); side = np.cross([0, 1, 0], away); w0 = np.zeros((1, len(NAMES))); w0[0, INDEX["pelvis"]] = 1
     p.add(tube([knot + side * 0.028, knot + away * 0.014, knot - side * 0.028], [0.020, 0.030, 0.020], 10, mat="silk", slot=SCARLET, sharp=80).bind("pelvis"))
     for s, length in ((1, 0.40), (-1, 0.33)):
         u = np.linspace(0, 1, 16); x = np.linspace(-0.5, 0.5, 9); wide = lerp(0.045, 0.105, smooth(0, 0.35, u)); G = np.array([[knot + side * (s * (0.012 + 0.052 * u[i]) + x[j] * wide[i]) + away * (0.012 + 0.012 * np.sin(u[i] * 4 + s) + 0.007 * np.sin(x[j] * 14 + u[i] * 3) + 0.045 * u[i]) - np.array([0, u[i] * length, 0]) for j in range(9)] for i in range(16)])
         c = outward(grid(G, mat="silk", slot=SCARLET, sharp=80), knot - away * 0.4 - [0, 0.2, 0]); k = np.repeat(smooth(0.0, 0.55, u), 9)[:, None]; w = np.zeros((len(c.v), len(NAMES))); w[:, INDEX["pelvis"]] = 1 - k[:, 0]; w[:, INDEX["skirtL"]] = 0.45 * k[:, 0]; w[:, INDEX["skirtB"]] = 0.55 * k[:, 0]; c.w = w; p.add(C.hem(c, 0.004, 0.02, 0.001, 0.008)); fine = np.stack([np.interp(np.linspace(0, 8, 31), np.arange(9), G[-1][:, i]) for i in range(3)], 1); p.add(fringe(fine, away, 0.055, c))
+    # On the right breast a rosette, and a medal that is a tap washer.
+    o = onto(surface([first]), 1.375, 27, 0.006); n = unit((o - [0, 1.375, -0.03]) * [1, 0, 1]); a = np.linspace(0, 2 * np.pi, 40, endpoint=False); R = frame(n); w1 = copy_weights(Chunk(np.array([o]), [], np.zeros((1, 2)), "silk", CREAM, "none", None, 80), first).w
+    for c in (grid(np.array([np.stack([np.cos(a) * r, h + 0.004 * np.cos(a * 10) * r / 0.036, np.sin(a) * r], 1) for r, h in ((0.004, 0.006), (0.020, 0.008), (0.038, 0.006))]), close=True, mat="silk", slot=CREAM, sharp=80), revolve([(0.018, 0.006), (0.018, 0.012), (0.007, 0.0155), (0.0005, 0.0155)], 12, mat="brass", slot=GOLD)):
+        c = c.move(rot=R).move(o); c.w = np.repeat(w1, len(c.v), 0); p.add(c)
     # Gold on the shoulders: a board to the neck, a crescent, and threads as long as a finger.
     v, f, w = cut_tights(lambda q, w: (q[:, 1] > 1.25) & (q[:, 1] < 1.58) & (np.abs(q[:, 0]) < 0.36) & (w[:, INDEX["head"]] < 0.5), 1); arms_ = Chunk(relax(v, f, 8, 0.5), f, np.zeros((len(v), 2)), "silk", GOLD, "none", w, 80); tree = surface([arms_])
     for s in (-1, 1):
@@ -303,26 +316,32 @@ def leaf(at, down, out, size, w, turn):
 
 @part
 def tree(p):
-    """Leaves on a smock, and branches behind the shoulders. He says he is a tree, and from the stalls he is one."""
-    W.garment(p, 0.008, 0.016, (0.012, 0.010), (0.024, 0.055), "canvas", "cloth", 0.62, grow=0.08, arm=0.55, slits=(0, 180), pleats=6, folds=9, mass=0.4, stiff=7, frames=30, sleeve=0.010); skirt_ = p.chunks[-1]; W.lap(skirt_, low=(0.45, 0.62)); split(skirt_, 0.92, 0.82); W.sleeves(p, 0.009, 0.020, "canvas", "cloth", to=0.10, grow=0.08, start=0.05); body = list(p.chunks)
-    for c in body:
-        c.slot = LEAVES[2]
+    """A smock of canvas bark, leaves on the shoulders and a hat of twigs with a bird. He says he is a tree, and from the stalls he is one."""
+    W.garment(p, 0.014, 0.024, (0.026, 0.022), (0.045, 0.070), "canvas", "cloth", 0.74, grow=0.05, arm=0.60, slits=(0, 180), pleats=5, folds=7, mass=0.6, stiff=16, frames=24, sleeve=0.014); skirt_ = p.chunks[-1]; W.lap(skirt_, low=(0.55, 0.72)); split(skirt_, 0.90, 0.78); body = list(p.chunks); p.chunks = []
+    for c in body:  # painted bark: three browns in upright strokes that wander
+        c.slot = BARK[0]; q = np.array([c.v[f].mean(0) for f in c.f]); a = np.arctan2(q[:, 0], -(q[:, 2] + 0.03)) * 0.17; k = np.abs(np.round(a * 38 + np.sin(q[:, 1] * 9) * 1.4)).astype(int) % 3
+        for n in range(3):
+            if (k == n).any():
+                p.add(dye(c, lambda q_, u, n=n: k == n, BARK[n])[-1])
+    tree_ = surface(body); hole = onto(tree_, 1.10, 24, 0.002); p.add(copy_weights(slab([(np.cos(a) * 0.040, np.sin(a) * 0.060) for a in np.linspace(0, 2 * np.pi, 18, endpoint=False)], 0.004, 0.001, mat="canvas", slot=0x17110C).move(rot=rot((0, 1, 0), -24)).move(hole), body[0]))
     g = np.random.default_rng(5); kinds = [([], [], []) for _ in LEAVES]
-    def put(at, down, out, size, w):
-        v, f, ww = kinds[g.choice(len(LEAVES), p=(0.3, 0.27, 0.2, 0.15, 0.08))]; q, t, x = leaf(at, down, out, size, w, g.normal(0, 0.38)); f += [[i + len(v) for i in k] for k in t]; v += q; ww += list(x)
-    for c in (body[0], skirt_, body[-1]):
-        n = weld_normals(c); t = tris_of(c.f); area = np.linalg.norm(np.cross(c.v[t[:, 1]] - c.v[t[:, 0]], c.v[t[:, 2]] - c.v[t[:, 0]]), axis=1); some = []
-        for i in t[g.choice(len(t), 9000, p=area / area.sum()), 0]:
-            q = c.v[i]
-            if q[1] > 1.485 or any(np.linalg.norm(q - s) < 0.040 for s in some):
-                continue
-            some.append(q); out = unit(n[i] + [0, 0.05, 0]); down = np.array([0, -1.0, 0]) + 0.0 * out; down = down - out * (down @ out); down = unit(down) if np.linalg.norm(down) > 0.3 else unit(np.array([np.sign(q[0]), -0.4, 0])); put(q + out * 0.004, unit(down + out * g.uniform(0.12, 0.42)), out, g.uniform(0.085, 0.135), c.w[i])
-    # Branches grow out of the back, never before the face, and no higher than his own head.
-    wb = np.zeros(len(NAMES)); wb[INDEX["chest"]] = 1
-    for x0, x1, y1, z1 in ((-0.10, -0.36, 1.70, 0.16), (0.09, 0.33, 1.76, 0.13), (-0.05, -0.20, 1.82, 0.20), (0.05, 0.17, 1.80, 0.22), (-0.12, -0.42, 1.52, 0.15), (0.12, 0.40, 1.50, 0.17), (0.0, 0.02, 1.72, 0.27)):
-        a, b = np.array([x0, 1.34, 0.125]), np.array([x1, y1, z1]); m = lerp(a, b, 0.5) + [0.02 * np.sign(x1), 0.03, 0.02]; path = np.array([a, lerp(a, m, 0.5) + [0, 0, 0.012], m, lerp(m, b, 0.5) + [0, 0.012, 0], b]); p.add(tube(path, [0.013, 0.011, 0.0095, 0.007, 0.003], 7, mat="bark", slot=BARK, sharp=80).bind("chest"))
-        for k in np.linspace(0.30, 1.0, 11):
-            q = np.array([np.interp(k * 4, range(5), path[:, i]) for i in range(3)]); d = unit(g.normal(0, 1, 3) * [1, 0.6, 0.5] + [0.5 * np.sign(x1), 0.2, 0.35]); put(q, d, unit(np.cross(d, g.normal(0, 1, 3))), g.uniform(0.085, 0.13), wb)
+    def put(at, down, out, size, w, spread=0.38):
+        v, f, ww = kinds[g.choice(len(LEAVES), p=(0.28, 0.27, 0.2, 0.15, 0.10))]; q, t, x = leaf(at, down, out, size, w, g.normal(0, spread)); f += [[i + len(v) for i in k] for k in t]; v += q; ww += list(x)
+    # Leaves lie on the shoulders like shingles, thin out over the chest and the back, and a few have slipped lower.
+    c = body[0]; n = weld_normals(c); t = tris_of(c.f); area = np.linalg.norm(np.cross(c.v[t[:, 1]] - c.v[t[:, 0]], c.v[t[:, 2]] - c.v[t[:, 0]]), axis=1); some = []
+    for i in t[g.choice(len(t), 9000, p=area / area.sum()), 0]:
+        q = c.v[i]
+        if q[1] > 1.485 or g.uniform() > lerp(0.004, 1.0, smooth(1.20, 1.40, q[1])) or any(np.linalg.norm(q - s) < 0.036 for s in some):
+            continue
+        some.append(q); out = unit(n[i] + [0, 0.05, 0]); down = np.array([0, -1.0, 0]); down = down - out * (down @ out); down = unit(down) if np.linalg.norm(down) > 0.3 else unit(np.array([np.sign(q[0]), -0.4, 0])); put(q + out * 0.004, unit(down + out * g.uniform(0.12, 0.42)), out, g.uniform(0.09, 0.14), c.w[i])
+    # The hat: a padded band, nine twigs, eight leaves on each. In front they stand up and leave the face alone.
+    y0, rx, rz, z0 = 1.733, 0.101, 0.113, -0.046; wh = np.zeros(len(NAMES)); wh[INDEX["head"]] = 1; ring = lambda a, y, k=1.0: np.array([np.sin(a) * rx * k, y, z0 - np.cos(a) * rz * k]); p.add(tube([ring(a, y0 + 0.004, 1.06) for a in np.linspace(0, 2 * np.pi, 28, endpoint=False)], 0.013, 6, closed=True, mat="canvas", slot=0x6B5A3A, sharp=80).bind("head"))
+    for i in range(9):
+        a = (i + 0.5) / 9 * 2 * np.pi + g.normal(0, 0.05); front = np.cos(a) > 0.55; a0 = ring(a, y0 + 0.008, 1.08); far = g.uniform(0.16, 0.25) * (0.35 if front else 1.0); b = a0 + [np.sin(a) * far, g.uniform(0.13, 0.25) + (0.06 if front else 0), -np.cos(a) * far]; m = np.array([lerp(a0[0], b[0], 0.4), lerp(a0[1], b[1], 0.62), lerp(a0[2], b[2], 0.4)]); path = np.array([a0, lerp(a0, m, 0.5), m, lerp(m, b, 0.5), b]); p.add(tube(path, [0.009, 0.008, 0.007, 0.005, 0.003], 6, mat="bark", slot=TWIG, sharp=80).bind("head"))
+        for k in np.linspace(0.30, 1.0, 9):
+            q = np.array([np.interp(k * 4, range(5), path[:, j]) for j in range(3)]); d = unit(g.normal(0, 1, 3) * [1, 0.5, 1] + np.array([np.sin(a), 0.25 if front else -0.1, -np.cos(a)]) * 0.9); d[1] = max(d[1], 0.05) if front else d[1]; put(q, unit(d), unit(np.cross(d, g.normal(0, 1, 3))), g.uniform(0.08, 0.125), wh, 0.2)
+    # The bird came with the hat.
+    o = np.array([-0.105, y0 + 0.055, z0 - 0.080]); egg = lambda r, slot: revolve([(0.0005, -1), (0.7, -0.7), (1, 0), (0.7, 0.7), (0.0005, 1)], 9, mat="wool", slot=slot).move(rot=np.diag(r)); p.add([q.move(o).bind("head") for q in (egg((0.024, 0.026, 0.040), 0x5A5348), egg((0.018, 0.019, 0.028), 0x9A4A28).move((0, -0.006, -0.015)), egg((0.018, 0.018, 0.018), 0x5A5348).move((0, 0.036, -0.026)), tube([(0, 0.036, -0.042), (0, 0.033, -0.058)], [0.005, 0.001], 5, mat="plastic", slot=0xB08A3C))])
     for (v, f, w), slot in zip(kinds, LEAVES):
-        c = Chunk(np.array(v), f, np.array([[q[0], q[1]] for q in v]), "leaf", slot, "none", np.array(w), 40); p.add(c)
-    p.sways = ["skirt"]; p.cover = (0.80, 1.48); p.sleeves = True; p.hides.append("hood")
+        p.add(Chunk(np.array(v), f, np.array([[q[0], q[1]] for q in v]), "leaf", slot, "none", np.array(w), 40))
+    p.head = {"y": y0, "rx": rx, "rz": rz, "z": z0}; p.sways = ["skirt"]; p.cover = (0.76, 1.50); p.hides.append("hood")

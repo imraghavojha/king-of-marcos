@@ -13,9 +13,11 @@ export interface Grade {
   clarity: number;
   /** Multiplies the fog and mist of the weather. */
   haze: number;
+  /** Outdoors: 1 leaves the shade as blue as before sunrise, 0 lets the eye call it grey. Lamps stay warm against it. */
+  navy: number;
 }
 
-export const NEUTRAL: Grade = { warmth: 0, tint: 0, contrast: 1.06, saturation: 1.02, stops: 0, shadows: [0, 0, 0], highlights: [0, 0, 0], bloom: 1, vignette: 0.24, grain: 0.35, clarity: 0.08, haze: 1 };
+export const NEUTRAL: Grade = { warmth: 0, tint: 0, contrast: 1.06, saturation: 1.02, stops: 0, shadows: [0, 0, 0], highlights: [0, 0, 0], bloom: 1, vignette: 0.24, grain: 0.35, clarity: 0.08, haze: 1, navy: 0 };
 const grade = (part: Partial<Grade>): Grade => ({ ...NEUTRAL, ...part });
 
 /** Keyed by the first part of the mission folder name. */
@@ -45,7 +47,7 @@ export const GRADES: Record<string, Grade> = {
   // Quiet Floor. Candles.
   '12': grade({ stops: 0.35, warmth: 0.1, contrast: 1.2, saturation: 0.96, shadows: [-0.004, 0, 0.008], highlights: [0.016, 0.006, -0.01], bloom: 1.6, haze: 2, vignette: 0.38 }),
   // Bus Loop. Hard rain at dusk: navy, with lamps and one torn strip of sky.
-  '13': grade({ warmth: -0.2, contrast: 1.3, saturation: 0.95, stops: -0.35, shadows: [-0.012, 0, 0.022], highlights: [0.014, 0.004, -0.01], bloom: 1.3, clarity: 0.16, haze: 1.2, vignette: 0.36 }),
+  '13': grade({ navy: 0.9, warmth: -0.08, contrast: 1.3, saturation: 0.95, stops: -0.35, shadows: [-0.012, 0, 0.022], highlights: [0.014, 0.004, -0.01], bloom: 1.3, clarity: 0.16, haze: 1.2, vignette: 0.36 }),
   // Office Hours. Overcast, clearing.
   '14': grade({ warmth: 0.05, contrast: 1.22, saturation: 0.92, shadows: [-0.006, 0, 0.008], highlights: [0.022, 0.01, -0.012], clarity: 0.13, haze: 1.5 }),
   // Open Gym. Low winter sun after the rain.
@@ -69,7 +71,7 @@ export interface Rift { bearing: number; width: number; bright: number; color: [
 /** Something black needs something bright behind it. Only shows under a closed grey deck. */
 export const RIFTS: Record<string, Rift> = {
   // Behind the siege tower, seen from the top deck of the garage.
-  '13': { bearing: 325, width: 120, bright: 5, color: [1.12, 1, 0.8] },
+  '13': { bearing: 325, width: 120, bright: 5, color: [1.45, 1, 0.55] },
 };
 
 /** Fires burning out of sight, as [degrees to the right of the sun's bearing at the start, metres away, width, height, soot]. */

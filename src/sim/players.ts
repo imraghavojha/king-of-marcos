@@ -419,7 +419,7 @@ export function playerTick(g: Game, i: number) {
   const world = g.world,
     before = p.stunt?.kind;
   world.crew = g.s.players;
-  const bare = !world.course && !world.boxes.length && !world.ground && !world.lot && !world.ladders?.length && !world.boats?.length;
+  const bare = !world.course && !world.boxes.length && !world.ground && !world.lot && !world.ladders?.length && !world.boats?.length && !world.dive;
   // Online there can be none, or some that come late. Each belongs to a tick, and so does the ground under it.
   const moves = inOtherHands(p) ? [f] : (k.moves ?? [f]);
   moves.forEach((move, n) => {
@@ -436,7 +436,7 @@ export function playerTick(g: Game, i: number) {
   if (!down && p.vehicle === null && g.s.pickups.length) collect(g, p, k);
   if (!down && pressed & B.use) interact(g, p, k, true);
   // On his back, or with somebody across his shoulders, he has no hand free.
-  if (p.floored || p.carrying || noHand(p)) {
+  if (p.floored || p.carrying || p.under || noHand(p)) {
     p.aiming = p.reloading = false;
     k.reload = k.stage = 0;
     if (k.cooldown > 0) k.cooldown--;

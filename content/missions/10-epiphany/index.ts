@@ -3,7 +3,7 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import { areas, CLERK, DOCK, held, HERS, JUDGE, ladders, middle, READER, RETURN, SILL, start, starts, STAY, structures, VIEW } from './places.ts';
 import { comeBack, flood, gather, hush, south, thin } from './crowd.ts';
 import { AWNING, go, say, stop, stopped, trial } from './trial.ts';
-import { bulbs, fuse, hers, hooks, kitchen, KITCHEN, lawn, lit, opened as lookout, ram, remind, stray, toHers, withHer } from './houses.ts';
+import { bulbs, down, fuse, hers, hooks, kitchen, KITCHEN, lawn, lit, opened as lookout, ram, remind, stray, toHers, withHer } from './houses.ts';
 import { door, hold, knock, opened, out, peace, read, reading, riders } from './court.ts';
 import { captain, key, who } from './captain.ts';
 import { KNOT, ring } from './ring.ts';
@@ -65,7 +65,7 @@ const three = (['Three from the list', 'Two more', 'One more']).map((goal, n): A
   goal,
   region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
   enter: 'done',
-  beacon: list.goal,
+  beacon: (c) => down(c, list.goal(c)),
   // Nobody new comes. Most of them have run, and the rest look for whoever did it somewhere else.
   quiet: true,
   beats: [
@@ -97,7 +97,7 @@ export default {
     { spawn: { at: JUDGE, unit: 'boss', boss: 'pilgrimCaptain', pose: 'sit', group: 'judge', yaw: 0.6 } },
     { spawn: { at: READER, unit: 'priest', pose: 'spectate', group: 'reader', fixed: true, yaw: 0.2 } },
     ...([[-189.3, 698.2], [-185.6, 698.1], [-189.9, 701.6], [-185.5, 701.4]] as const).map(([x, z]): Action => ({ spawn: { at: [x, -25, z], unit: 'manAtArms', pose: 'guard', group: 'guards', fixed: true, yaw: 0 } })),
-    ...[0, 1, 2].map((i): Action => ({ spawn: { at: [-67.5 + i * 1.6, -28.93, 760 + (i % 2) * 1.5], unit: 'engineer', contingent: 'guild', pose: 'work', group: 'smiths', fixed: true, yaw: i } })),
+    ...[0, 1, 2].map((i): Action => ({ spawn: { at: [[-67.5, -65.9, -62.4][i], -28.93, 760 + (i % 2) * 1.5], unit: 'engineer', contingent: 'guild', pose: 'work', group: 'smiths', fixed: true, yaw: i } })),
     { person: 'okafor', kind: 'neighbour', at: DOCK },
     ...held.map((at, i): Action => ({ person: 'held' + i, kind: 'prisoner', at, hideAt: at })),
     ...KITCHEN.map((person, i): Action => ({ person, kind: 'neighbour', at: [middle.barfish[0] + (i % 2) * 1.6 - 0.8, middle.barfish[1], middle.barfish[2] - 5 - i * 1.1] })),
@@ -236,7 +236,7 @@ export default {
       quiet: true,
       region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
       enter: 'done',
-      beacon: list.goal,
+      beacon: (c) => down(c, list.goal(c)),
       beats: [
         ...square,
         alive('before', (c) => before(c, 3)),
@@ -251,7 +251,7 @@ export default {
       quiet: true,
       region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
       enter: 'done',
-      beacon: list.ENGINE,
+      beacon: (c) => down(c, list.cord(c)),
       beats: [
         ...square,
         alive('before', (c) => before(c, 3)),
