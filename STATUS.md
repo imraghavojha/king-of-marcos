@@ -1,5 +1,24 @@
 state: ready
-step: the final walk (558fd3ea), missions 11 and 13: done, table below. Stopped and open: network of ec0bb15b, missions 07 to 10, 12, 14 to 16
+step: the build for the first players (8f79dc73), mission 07: done. This machine lends its processors (tools/cloud/runner.sh)
+
+## Measured: the build for the first players (8f79dc73, `net8/`), mission 07
+**On the network of mission 07 nothing speaks against putting it in front of players tonight.** Both games ran to the end without an error, nothing was lost or late, no jumps.
+
+Commit 8f79dc73 on trial, clean checkout of its own, four players, seed 1, `evening.ts 07-high-water --ping <p> --tour 30 --pulls --steps --jerks`. Corrections and jerks are per player and minute.
+*old* is the old walk on 552917bc (`net6/` on cloud/encounter-groups).
+
+| ping | >5 cm/min | | | >30 cm/min | | | jerks/min on foot | | | jumps | | | KB/s, top 5 s | | |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| | old | ec0bb15b | **8f79dc73** | old | ec0bb15b | **8f79dc73** | old | ec0bb15b | **8f79dc73** | old | ec0bb15b | **8f79dc73** | old | ec0bb15b | **8f79dc73** |
+| 80 | 6.9 | 17.1 | **4.2** | 0.66 | 2.09 | **0.05** | 5.4 | 5.9 | **1.8** | 0 | 0 | **0** | 13.6, 25.8 | 14.5, 33.9 | **14.3, 31.6** |
+| 150 | 21.1 | 17.9 | **13.1** | 0.87 | 0.64 | **0.41** | 4.8 | 2.3 | **1.6** | 0 | 0 | **0** | 14.7, 31.2 | 14.4, 33.7 | **14.7, 31.2** |
+
+- **What is left at 150 ms is one place:** act `water`, seconds 5 to 9, on foot in the mud, 206 of the 232 corrections, up to 0.64 m. ec0bb15b has 180 there. It is the crowd that pushes on the server only (`push()` in `content/missions/07-high-water/bed.ts`, proven on cloud/encounter-groups), not the walk.
+- **The wave itself:** in the tour nobody got that far in thirty seconds, so I played `water` alone as well (`--act water --minutes 1.8`, `net8/water/`). It runs through at both pings, no jumps. Over 5 cm: 0.7 → 24.4 a minute at 80 ms, 14.7 → 22.3 at 150, nearly all in the same crowd before the wave. Over 30 cm: 0 → 0.74 and 1.25 → 0.63.
+- **Soldiers near by in the wrong place** at 150 ms: 464 → 667 in 2436 looks, at 80 ms 355 → 391. One game each, cause not looked for.
+- **At `drum`, second 3, a friend is pulled into a vehicle from 6.9 m away** (80 ms). On ec0bb15b too, 7.9 m.
+
+**What this cannot say.** Bots, one game for each cell. Part of the difference is that they drove less this time. Other missions were not played on this commit.
 
 ## Measured: the final walk that goes live (558fd3ea, `net8/`), missions 11 and 13
 **I found nothing in it that speaks against going live today.** All eight games ran to the end without an error.

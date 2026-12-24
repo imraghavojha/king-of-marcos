@@ -1,0 +1,46 @@
+GAME {"mission":"07-high-water","ping":80,"seed":1,"minutes":1.9,"acts":"rain water","complete":0,"pulls5cm":24.4,"pulls30cm":0.74,"jumps":0,"kbs":18.7,"kbsTop":28.7,"missing":0,"late":0,"twice":0,"waited":4.1,"dropped":0,"lost":0,"statuses":"","wall":51,"stopped":""}
+  PULL on foot                     200  >5cm   151  >30cm    2  middle 0.07  worst 0.39
+  PULL in a crowd                   11  >5cm    10  >30cm    0  middle 0.07  worst 0.07
+  PULL put somewhere                 6  >5cm     6  >30cm    6  middle 92.99  worst 94.65
+  PULL swimming                      3  >5cm     3  >30cm    3  middle 0.60  worst 1.16
+  PULL stunt swept                   2  >5cm     0  >30cm    0  middle 0.05  worst 0.05
+  JERKS a minute: on foot 6.1, riding 0 in 0 minutes, worst 0.7 m
+  STEP position | here     # # | there     # #: 412 of 13057, worst 0.080 m, player 1 act water at [468.944,-43.472,90.845] from speed [0.714,0,-0.497] stand input {"seq":291,"moveX":-0.701,"moveY":-0.016,"yaw":-3.052,"pitch":0.163,"buttons":2,"weaponSlot":1} speeds [0.806,0,-0.299] [0.806,0,-0.299], others [[477.474,-42.994,95.624],[477.201,-42.892,94.033],[479.332,-42.953,96.602]]: here [468.971,-43.475,90.835], server [468.953,-43.475,90.757]; ground     -44.13 -43.47 |     -44.13 -43.47
+  STEP position crush | here     # # | there     # #: 6 of 13057, worst 0.069 m, player 1 act water at [471.895,-43.626,94.955] from speed [-2.267,0,-2.302] stand input {"seq":244,"moveX":0.535,"moveY":-0.843,"yaw":-2.892,"pitch":-0.094,"buttons":0,"weaponSlot":1} speeds [-2.371,0,-2.315] [-2.371,0,-2.315], others [[476.487,-43.086,95.019],[477.466,-42.878,94.499],[479.23,-42.88,96.11]]: here [471.816,-43.616,94.878], server [471.797,-43.616,94.812]; ground     -44.29 -43.61 |     -44.28 -43.61
+  STEP position motion swimming | here     # # | there     # #: 4 of 13057, worst 0.244 m, player 1 act water at [465.087,-43.791,45.66] from speed [-1.064,0,0] stand input {"seq":2286,"moveX":0.118,"moveY":0.945,"yaw":0.943,"pitch":0.062,"buttons":8,"weaponSlot":0} speeds [-1.066,0,0] [-1.08,0,-0.502], others [[466.008,-43.898,57.218],[466.285,-43.456,48.192],[465.319,-43.483,47.995]]: here [465.052,-43.793,45.66], server [465.051,-43.551,45.687]; ground     -43.08 -43.79 |     -41.44 -43.79
+  STEP position stance motion swimming | here     # # | there     # #: 4 of 13057, worst 0.265 m, player 1 act water at [464.98,-43.07,45.715] from speed [-1.058,0,-0.918] stand input {"seq":2289,"moveX":0.157,"moveY":0.937,"yaw":0.941,"pitch":0.062,"buttons":8,"weaponSlot":0} speeds [-1.325,-0.6,-1.205] [-1.053,0,-0.992], others [[466.024,-43.909,57.541],[466.391,-43.313,48.295],[465.293,-43.074,48.086]]: here [464.936,-43.09,45.675], server [464.945,-42.83,45.724]; ground     -43.08 -43.80 |     -41.43 -43.80
+  STEP position motion | here     # # | there     # #: 2 of 13057, worst 0.010 m, player 3 act water at [465.683,-43.782,55.401] from speed [0.636,0,5.278] stand input {"seq":2348,"moveX":-0.055,"moveY":0.945,"yaw":-3.079,"pitch":-0.026,"buttons":8,"weaponSlot":1} speeds [0.645,0,5.325] [0.607,0,5.031], others [[466.705,-44.108,65.107],[464.698,-43.33,51.922],[467.909,-43.63,55.608]]: here [465.704,-43.791,55.579], server [465.703,-43.79,55.569]; ground     -43.85 -43.79 |     -43.64 -43.79
+  PICTURE a soldier near by is in the wrong place: 359 in 899 looks
+  PICTURE a soldier near by is missing: 105 in 899 looks
+  PICTURE course differ: 9 in 899 looks
+  PICTURE a friend is more than 0.5 m away from his place: 5 in 899 looks
+  PICTURE told differ: 2 in 899 looks
+  JERK friend 0 97.43s 0.70 m swept
+  JERK friend 0 97.47s 0.66 m swept
+  JERK friend 0 103.2s 0.37 m hang
+  JERK friend 0 97.87s 0.32 m swept
+  JERK friend 0 97.83s 0.28 m swept
+  JERK friend 0 85.9s 0.16 m swept
+  JERK friend 1 97.8s 0.47 m swept
+  JERK friend 1 97.77s 0.45 m swept
+  JERK friend 1 79.47s 0.23 m swept
+  JERK friend 1 77.8s 0.21 m stand
+  JERK friend 1 92.83s 0.20 m swept
+  JERK friend 1 92.87s 0.19 m swept
+  JERK friend 2 97.59s 0.42 m swept
+  JERK friend 2 97.55s 0.39 m swept
+  JERK friend 2 103.25s 0.23 m swept
+  JERK friend 2 47.42s 0.21 m air
+  JERK friend 2 47.39s 0.21 m air
+  JERK friend 2 104.52s 0.18 m swept
+  JERK friend 3 97.66s 0.48 m swept
+  JERK friend 3 97.69s 0.47 m swept
+  JERK friend 3 92.32s 0.23 m swept
+  JERK friend 3 92.76s 0.21 m swept
+  JERK friend 3 102.02s 0.21 m stand
+  JERK friend 3 92.72s 0.20 m swept
+  AT 7.1s friend 0 0.39 m on foot 474.7 -43.5 97.2 | position [474.84,-43.65,98.05] -> [474.73,-43.59,97.52]
+  AT 12.2s friend 1 0.32 m on foot 469.6 -43.6 88.8 | position [469.46,-43.57,89.11] -> [469.38,-43.56,88.76]
+  AT 77.8s friend 1 1.16 m swimming 464.8 -42.7 45.8 | position [465.02,-43.8,45.66] -> [465.02,-43.31,45.7]; velocity [-1.04,0,0] -> [-1.07,0,-0.77]; motion {"buttons":8,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":12,"wish":7224} -> {"buttons":8,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}; swimming false -> true
+  AT 77.7s friend 2 0.31 m swimming 466.5 -43.4 48.4 | the same
+  AT 77.7s friend 3 0.60 m swimming 465.3 -43.1 48.1 | the same

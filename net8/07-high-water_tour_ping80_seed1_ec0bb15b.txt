@@ -1,0 +1,75 @@
+GAME {"mission":"07-high-water","ping":80,"seed":1,"minutes":5.1,"acts":"rain bed dam drum water tide lake horse drift after over","complete":4,"pulls5cm":17.1,"pulls30cm":2.09,"jumps":0,"kbs":14.5,"kbsTop":33.9,"missing":0,"late":0,"twice":0,"waited":4.1,"dropped":0,"lost":0,"statuses":"","wall":161,"stopped":""}
+  PULL on foot                     233  >5cm   189  >30cm    6  middle 0.08  worst 0.47
+  PULL swimming                    230  >5cm     7  >30cm    2  middle 0.02  worst 1.15
+  PULL at the wheel                126  >5cm    90  >30cm   28  middle 0.10  worst 2.24
+  PULL put somewhere                59  >5cm    43  >30cm   37  middle 4.67  worst 122.34
+  PULL getting in or out            56  >5cm    56  >30cm   56  middle 0.86  worst 7.85
+  PULL on a vehicle                 18  >5cm    11  >30cm    1  middle 0.07  worst 0.52
+  PULL in a crowd                    8  >5cm     8  >30cm    1  middle 0.21  worst 0.30
+  PULL on a moving piece             4  >5cm     3  >30cm    0  middle 0.07  worst 0.07
+  PULL stunt swept                   4  >5cm     3  >30cm    0  middle 0.07  worst 0.08
+  PULL on a ladder                   1  >5cm     0  >30cm    0  middle 0.03  worst 0.03
+  JERKS a minute: on foot 5.9, riding 30.5 in 4.2 minutes, worst 7.97 m
+  STEP position | here     # # | there     # #: 682 of 26945, worst 0.176 m, player 0 act horse at [429.36,-39.07,82.919] from speed [0,0,0] stand input {"seq":7008,"moveX":0,"moveY":0,"yaw":-1.765,"pitch":-0.195,"buttons":0,"weaponSlot":2} speeds [0,0,0] [0,0,0], others [[461.204,-40.82,151.646],[428.871,-39.37,82.181],[428.712,-39.37,83.477]]: here [429.36,-39.07,82.919], server [429.189,-39.07,82.877]; ground     -39.52 -40.89 |     -39.52 -40.89
+  STEP position | here    wall # # | there    wall # #: 45 of 26945, worst 0.021 m, player 1 act tide at [438.179,-41.104,186.389] from speed [-0.345,0,-0.111] crouch input {"seq":5390,"moveX":-0.551,"moveY":0.055,"yaw":0.164,"pitch":-0.056,"buttons":0,"weaponSlot":1} speeds [-0.359,0,-0.045] [-0.359,0,-0.045], others [[474.138,-41.004,89.232],[425.835,-41.084,193.588],[425.809,-41.084,193.433]]: here [438.167,-41.105,186.387], server [438.167,-41.084,186.387]; ground    wall -39.87 -43.22 |    wall -39.84 -43.22
+  STEP velocity motion crush | here     # # | there     # #: 1 of 26945, worst 0.075 m, player 1 act bed at [471.251,-42.841,124.5] from speed [2.428,0,-2.472] stand input {"seq":1619,"moveX":0.591,"moveY":-0.803,"yaw":1.773,"pitch":-0.159,"buttons":0,"weaponSlot":1} speeds [2.379,0,-2.527] [4.548,0,-3.127], others [[483.5,-42.839,103.344],[473.721,-42.75,68.126],[474.378,-43.871,99.35]]: here [471.33,-42.842,124.416], server [471.33,-42.842,124.416]; ground     -44.29 -42.84 |     -44.29 -42.84
+  STEP velocity motion | here     # # | there     # #: 1 of 26945, worst 0.075 m, player 1 act bed at [471.833,-42.834,124.021] from speed [0.535,0,-0.274] stand input {"seq":1631,"moveX":0.22,"moveY":-0.976,"yaw":1.676,"pitch":-0.495,"buttons":0,"weaponSlot":1} speeds [0.789,0,-0.351] [2.964,0,0.224], others [[484.244,-42.617,103.216],[473.654,-42.775,67.522],[474.354,-43.862,99.277]]: here [471.859,-42.832,124.01], server [471.859,-42.832,124.01]; ground     -44.29 -42.83 |     -44.29 -42.83
+  STEP position motion swimming | here     # # | there     # #: 1 of 26945, worst 0.240 m, player 1 act water at [464.988,-43.797,45.66] from speed [0.726,0,-0.352] stand input {"seq":4254,"moveX":0.504,"moveY":0.213,"yaw":0.376,"pitch":-0.311,"buttons":0,"weaponSlot":0} speeds [0.664,0,0] [0.672,0,-0.475], others [[464.885,-43.314,59.474],[467.97,-44.196,66.449],[467.457,-44.013,64.729]]: here [465.01,-43.796,45.66], server [465.011,-43.557,45.688]; ground     -43.08 -43.80 |     -41.44 -43.80
+  STEP position stance motion swimming | here     # # | there     # #: 1 of 26945, worst 0.263 m, player 1 act water at [465.011,-43.557,45.688] from speed [0.672,0,-0.475] stand input {"seq":4255,"moveX":0.52,"moveY":0.189,"yaw":0.424,"pitch":-0.311,"buttons":0,"weaponSlot":0} speeds [0.702,-0.6,-0.52] [0.648,0,-0.54], others [[464.929,-43.325,59.692],[467.971,-44.201,66.494],[467.461,-44.021,64.792]]: here [465.034,-43.577,45.67], server [465.032,-43.317,45.712]; ground     -43.08 -43.79 |     -41.43 -43.79
+  STEP position motion | here     # # | there     # #: 1 of 26945, worst 0.011 m, player 3 act water at [471.359,-43.402,67.497] from speed [2.501,0,-1.685] stand input {"seq":4339,"moveX":0.425,"moveY":-0.906,"yaw":1.709,"pitch":-0.207,"buttons":0,"weaponSlot":1} speeds [2.529,0,-1.675] [2.248,0,-1.499], others [[467.761,-43.917,74.223],[465.304,-43.25,63.274],[470.768,-43.519,70.423]]: here [471.443,-43.378,67.441], server [471.434,-43.381,67.447]; ground     -43.36 -43.38 |     -42.47 -43.38
+  PICTURE a soldier near by is in the wrong place: 355 in 2435 looks
+  PICTURE a friend is more than 0.5 m away from his place: 49 in 2435 looks
+  PICTURE a soldier near by is missing: 24 in 2435 looks
+  PICTURE props differ: 15 in 2435 looks
+  PICTURE told differ: 9 in 2435 looks
+  PICTURE course differ: 6 in 2435 looks
+  PICTURE sits more than 3.5 m from the middle of his car: 2 in 2435 looks
+  JERK friend 0 94.62s 7.97 m driving
+  JERK friend 0 94.63s 7.93 m driving
+  JERK friend 0 175.67s 1.97 m stand
+  JERK friend 0 175.68s 1.97 m stand
+  JERK friend 0 282.95s 1.71 m riding along
+  JERK friend 0 282.93s 1.71 m riding along
+  JERK friend 1 250.33s 3.05 m riding along
+  JERK friend 1 250.32s 3.04 m riding along
+  JERK friend 1 282.5s 1.71 m riding along
+  JERK friend 1 282.48s 1.71 m riding along
+  JERK friend 1 268.6s 1.71 m riding along
+  JERK friend 1 283.58s 1.71 m riding along
+  JERK friend 2 250.22s 3.29 m riding along
+  JERK friend 2 250.24s 3.29 m riding along
+  JERK friend 2 233.34s 1.71 m riding along
+  JERK friend 2 233.32s 1.71 m riding along
+  JERK friend 2 215.92s 1.70 m driving
+  JERK friend 2 215.94s 1.70 m driving
+  JERK friend 3 216.16s 2.06 m riding along
+  JERK friend 3 216.17s 2.06 m riding along
+  JERK friend 3 250.21s 1.91 m driving
+  JERK friend 3 250.19s 1.91 m driving
+  JERK friend 3 283.01s 1.71 m riding along
+  JERK friend 3 282.99s 1.71 m riding along
+  AT 94.6s friend 0 7.85 m getting in or out 483.4 -40.9 42.8 | position [476.55,-41.64,45.86] -> [483.36,-40.95,42.75]; velocity [-0.26,0,3.24] -> [0.15,0,-0.01]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":8026} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":8026}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 97.1s friend 0 1.86 m at the wheel 488.5 -41.1 50.3 | bus 6.7 m/s, expected 7.6
+  AT 97.8s friend 0 0.47 m at the wheel 488.4 -41.1 50.7 | bus 2.4 m/s, expected 3.3
+  AT 98.4s friend 0 0.70 m at the wheel 488.1 -41.1 51.7 | bus 3.0 m/s, expected 4.1
+  AT 98.9s friend 0 0.51 m at the wheel 487.9 -41.1 52.4 | bus 2.6 m/s, expected 3.5
+  AT 99.4s friend 0 0.53 m at the wheel 487.7 -41.1 52.9 | bus 2.3 m/s, expected 3.4
+  AT 99.8s friend 0 0.43 m at the wheel 487.5 -41.1 53.3 | bus 2.1 m/s, expected 3.0
+  AT 100.2s friend 0 0.36 m at the wheel 487.3 -41.1 53.7 | bus 1.8 m/s, expected 2.7
+  AT 100.6s friend 0 0.37 m at the wheel 487.1 -41.1 54 | bus 1.8 m/s, expected 2.7
+  AT 100.9s friend 0 0.34 m at the wheel 487 -41.1 54.2 | bus 1.6 m/s, expected 2.6
+  AT 105.2s friend 0 2.24 m at the wheel 486.7 -41.1 54.8 | bus 7.9 m/s, expected 8.8
+  AT 105.9s friend 0 0.59 m at the wheel 486.6 -41.1 55 | bus 2.2 m/s, expected 3.3
+  AT 106.2s friend 0 0.37 m at the wheel 486.4 -41.1 55.2 | bus 1.5 m/s, expected 2.6
+  AT 106.5s friend 0 0.31 m at the wheel 486.3 -41.1 55.4 | bus 1.5 m/s, expected 2.4
+  AT 107.1s friend 0 0.32 m at the wheel 486.1 -41.1 55.8 | bus 1.3 m/s, expected 2.4
+  AT 107.3s friend 0 0.32 m at the wheel 486 -41.1 55.9 | bus 1.3 m/s, expected 2.4
+  AT 107.6s friend 0 0.32 m at the wheel 485.9 -41.1 56.1 | bus 1.3 m/s, expected 2.4
+  AT 108.1s friend 0 0.33 m at the wheel 485.7 -41.1 56.4 | bus 1.3 m/s, expected 2.4
+  AT 108.6s friend 0 0.34 m at the wheel 485.6 -41.1 56.5 | bus 0.7 m/s, expected 1.3
+  AT 112s friend 0 1.82 m at the wheel 485.4 -41.2 56.7 | bus 7.3 m/s, expected 8.1
+  AT 112.6s friend 0 0.44 m at the wheel 485.3 -41.2 56.8 | bus 1.9 m/s, expected 2.8
+  AT 113.4s friend 0 0.30 m at the wheel 485.1 -41.2 57.2 | bus 1.2 m/s, expected 2.3
+  AT 118s friend 0 1.99 m at the wheel 484.8 -41.2 57.5 | bus 7.9 m/s, expected 8.7
+  AT 118.8s friend 0 0.86 m at the wheel 484.7 -41.2 57.7 | bus 0.4 m/s, expected 3.7
+  AT 120.2s friend 0 0.40 m at the wheel 484.2 -41.2 58.2 | bus 0.4 m/s, expected 2.6
