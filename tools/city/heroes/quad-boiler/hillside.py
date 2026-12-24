@@ -72,6 +72,12 @@ class Site:
             del self.kit.sheets[sheets:]
         return made
 
+    def path(self, name, p, q, wide, over, at_doors=None, step=2.2, side="concreteWorn#8d877b@0.65"):
+        """An apron at the height the ground had, but level with the sill where `at_doors(x, y)` gives one."""
+        l = math.dist(p, q); d = ((q[0] - p[0]) / l, (q[1] - p[1]) / l)
+        def level(t): x, y = p[0] + d[0] * t, p[1] + d[1] * t; z = at_doors(x, y); return self.natural(x, y) + 0.05 if z is None else z
+        return self.apron(name, p, q, wide, over, side, step, 0.05, level if at_doors else None)
+
     def write(self, **more):
         path = self.kit.folder / "hero.json"; info = json.loads(path.read_text()); info.update(cuts=self.cuts(), **more); text = json.dumps(info, separators=(", ", ": "))
         for key in ('"slug"', '"name"', '"replaces"', '"origin"', '"yaw"', '"footprints"', '"groundMin"', '"eave"', '"ridge"', '"storeys"', '"cuts"', '"clear"', '"open"'): text = text.replace(f", {key}:", f",\n {key}:", 1)
