@@ -20,12 +20,14 @@ export interface Lamp { at: ArrayLike<number>; reach: number; color: [number, nu
 export interface Marks { data: Float32Array; count: number; version: number; capacity: number }
 
 /** How far things reach, and how fine the picture is. These are the knobs when a machine does not make it. */
-export interface Knobs { pixels: number; detail: number; rooms: number; trees: number; cards: number; shadows: 0 | 1 | 2 }
-export const KNOBS: Knobs = { pixels: 1280 * 720, detail: 105, rooms: 40, trees: 42, cards: 420, shadows: 2 };
+export interface Knobs { pixels: number; detail: number; rooms: number; trees: number; cards: number; shadows: 0 | 1 | 2; /** Metres within which the depth of houses is drawn before their colours. */ first: number }
+export const KNOBS: Knobs = { pixels: 1280 * 720, detail: 105, rooms: 40, trees: 42, cards: 420, shadows: 2, first: 40 };
 const NEAR_MAP = 1024, FAR_MAP = 2048, NEAR_HALF = 26, FAR_HALF = 190, DEEP = 700, SPOTS = 1100, MARKS = 1536;
 
 export class LeanRenderer {
   readonly gl: GL; readonly clock: Clock; readonly knobs: Knobs; readonly programs = {} as Record<ShaderName, Program>; readonly canvas: HTMLCanvasElement; readonly plants: Plants;
+  /** Triangles since somebody last asked, by layer. */
+  readonly parts: Record<string, number> = {};
   town!: Town; ground!: Ground; bridge!: Bridge; crowd: LeanCrowd | null = null; draws = 0; triangles = 0; width = 0; height = 0;
   /** Share of the picture's width and height that is drawn, when the machine cannot keep up. */
   share = 1;
@@ -171,24 +173,28 @@ export class LeanRenderer {
     gl.bindVertexArray(null); this.town.stream(x, z); this.ground.stream(x, z); this.plants.sort(x, z); this.upload(); gl.disable(gl.BLEND); this.shadows(f);
 
     const W = Math.max(8, Math.round(this.width * this.share)), H = Math.max(8, Math.round(this.height * this.share));
-    clock.begin('scene'); gl.bindFramebuffer(gl.FRAMEBUFFER, this.to); gl.viewport(0, 0, W, H); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); gl.clear(gl.DEPTH_BUFFER_BIT); this.bind(0, gl.TEXTURE_2D, this.shadow);
+    const part = (name: string): void => { clock.end(); clock.begin(name); const t = this.triangles + bridge.triangles; this.parts[last] = (this.parts[last] ?? 0) + t - told; told = t; last = name; }; let last = 'shadow', told = 0;
+    part('things'); gl.bindFramebuffer(gl.FRAMEBUFFER, this.to); gl.viewport(0, 0, W, H); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); gl.clear(gl.DEPTH_BUFFER_BIT); this.bind(0, gl.TEXTURE_2D, this.shadow);
     // Near things first: they hide most of the rest.
     this.bind(5, gl.TEXTURE_2D_ARRAY, this.walls); bridge.drawSolid(this.litThings);
-    if (crowd?.rows) for (const level of [0, 1]) { if (!crowd.groups.some((g) => g.level === level)) continue; const p = lit(level ? P.menFar : P.men); this.menPass(p); for (const g of crowd.groups) if (g.level === level) { const [first, count] = crowd.info.kinds[g.kind].levels[level]; if (!count) continue; p.int('uFirst', g.first); gl.drawElementsInstanced(gl.TRIANGLES, count, gl.UNSIGNED_INT, first * 4, g.count); drawn(count / 3 * g.count); } }
-    const houses = lit(P.town).float('uScale', 1 / 128).int('uWalls', 1).float('uNight', f.light.night); this.bind(1, gl.TEXTURE_2D_ARRAY, this.walls); gl.disable(gl.CULL_FACE); this.town.draw(houses, seen, x, z, knobs.detail, knobs.rooms, this.pass); this.ground.drawStreets(houses, seen, drawn);
-    this.plants.draw(lit, f.time, f.light.wind, drawn);
-    gl.enable(gl.CULL_FACE); this.bind(2, gl.TEXTURE_2D, this.grain);
+    part('men'); if (crowd?.rows) for (const level of [0, 1]) { if (!crowd.groups.some((g) => g.level === level)) continue; const p = lit(level ? P.menFar : P.men); this.menPass(p); for (const g of crowd.groups) if (g.level === level) { const [first, count] = crowd.info.kinds[g.kind].levels[level]; if (!count) continue; p.int('uFirst', g.first); gl.drawElementsInstanced(gl.TRIANGLES, count, gl.UNSIGNED_INT, first * 4, g.count); drawn(count / 3 * g.count); } }
+    part('town'); const houses = lit(P.town).float('uScale', 1 / 128).int('uWalls', 1).float('uNight', f.light.night); this.bind(1, gl.TEXTURE_2D_ARRAY, this.walls); gl.enable(gl.CULL_FACE);
+    // Rooms are small and full of walls: without this pass every pixel of them would be painted several times over.
+    if (knobs.first) { gl.colorMask(false, false, false, false); const p = P.townDepth.use().mat('uLight', vp).float('uScale', 1 / 128); this.town.draw(p, seen, x, z, Math.min(knobs.detail, knobs.first), knobs.rooms, this.pass, false, true); gl.colorMask(true, true, true, true); houses.use(); }
+    this.town.draw(houses, seen, x, z, knobs.detail, knobs.rooms, this.pass); gl.disable(gl.CULL_FACE); this.ground.drawStreets(houses, seen, drawn);
+    part('plants'); this.plants.draw(lit, f.time, f.light.wind, drawn);
+    part('ground'); gl.enable(gl.CULL_FACE); this.bind(2, gl.TEXTURE_2D, this.grain);
     this.ground.draw((map) => { this.bind(1, gl.TEXTURE_2D_ARRAY, map); return lit(P.ground).float('uSide', 64).int('uGround', 1).int('uGrain', 2); }, () => lit(P.land).int('uGrain', 2), seen, x, z, drawn);
     this.plants.drawCards(lit, drawn);
     { const p = P.sky.use(), t = this.turn, tan = Math.tan(f.fov * Math.PI / 360), h = f.light.haze, a = this.sky(f.skies[0]), b = this.sky(f.skies[1]), g = f.light.gains; for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) t[c * 3 + r] = f.world[c * 4 + r]; gl.disable(gl.CULL_FACE); gl.depthMask(false); gl.uniformMatrix3fv(p.loc('uTurn'), false, t); p.vec('uLens', tan * f.aspect, tan, 0, 0).vec('uHaze', h[0], h[1], h[2], h[3]).int('uSky', 1).int('uSky2', 2); const one = a ?? b; if (one) { this.bind(1, gl.TEXTURE_2D, one); this.bind(2, gl.TEXTURE_2D, b ?? one); p.vec('uGain', a ? g[0] : g[1], g[1], a && b ? f.skyMix : 0); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); drawn(1); } }
 
     // Whatever can be seen through, from the ground up: dark spots under feet, marks, panes, and at the end smoke and sparks.
-    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    part('clear'); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
     if (f.spotCount) { gl.bindBuffer(gl.ARRAY_BUFFER, this.spotBuffer); gl.bufferSubData(gl.ARRAY_BUFFER, 0, f.spots, 0, Math.min(f.spotCount, SPOTS) * 4); P.spots.use().mat('uViewProj', vp); gl.bindVertexArray(this.spotVao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.min(f.spotCount, SPOTS)); drawn(f.spotCount * 2); }
     const m = f.marks, marks = Math.min(m.count, m.capacity, MARKS); if (marks) { if (this.marked !== m.version) { this.marked = m.version; gl.bindBuffer(gl.ARRAY_BUFFER, this.markBuffer); gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.data, 0, marks * 12); } lit(P.marks).int('uGrain', 2); this.bind(2, gl.TEXTURE_2D, this.grain); gl.bindVertexArray(this.markVao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, marks); drawn(marks * 2); }
     if (knobs.rooms) { const p = lit(P.pane).float('uScale', 1 / 128).int('uWalls', 1).float('uNight', f.light.night); this.bind(1, gl.TEXTURE_2D_ARRAY, this.walls); this.town.draw(p, seen, x, z, knobs.detail, knobs.rooms, this.pass, true); }
-    this.bind(5, gl.TEXTURE_2D_ARRAY, this.walls); bridge.drawClear(this.litThings); gl.disable(gl.BLEND); gl.depthMask(true); clock.end(); this.draws += bridge.draws; this.triangles += bridge.triangles;
+    this.bind(5, gl.TEXTURE_2D_ARRAY, this.walls); bridge.drawClear(this.litThings); gl.disable(gl.BLEND); gl.depthMask(true); part('last'); this.draws += bridge.draws; this.triangles += bridge.triangles;
 
-    clock.begin('last'); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.canvas.width, this.canvas.height); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); P.last.use().int('uPicture', 1).vec('uPixel', 1 / this.width, 1 / this.height).vec('uShare', W / this.width, H / this.height); this.bind(1, gl.TEXTURE_2D, this.picture!); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); this.meter(W, H); gl.bindVertexArray(null); clock.end();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.canvas.width, this.canvas.height); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); P.last.use().int('uPicture', 1).vec('uPixel', 1 / this.width, 1 / this.height).vec('uShare', W / this.width, H / this.height); this.bind(1, gl.TEXTURE_2D, this.picture!); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); this.meter(W, H); gl.bindVertexArray(null); clock.end();
   }
 }

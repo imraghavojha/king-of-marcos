@@ -1,5 +1,6 @@
 // Counts soldiers who walk on the spot for 10 s, and pairs who stand in each other for 3 s, near a player, in real missions.
 // Same measure as the rules of the lab, but every man counts once, and it says what he was doing.
+// Stuck: gave up three times within two metres.
 //   node --experimental-strip-types --no-warnings tests/sim/stuck.ts 02 12 --cpu 15 [--list]
 import { readdirSync } from 'node:fs';
 import { ANIMS, UNITS } from '../../src/shared/constants.ts';
@@ -18,7 +19,7 @@ const used = () => { const { user, system } = process.cpuUsage(); return (user +
 
 for (const id of all.filter((m) => !wanted.length || wanted.some((w) => m.startsWith(w)))) {
   const level = await levelFor(id),
-    total = { frozen: 0, stacked: 0, men: 0, minutes: 0 },
+    total = { frozen: 0, stuck: 0, stacked: 0, men: 0, minutes: 0 },
     acts = new Set<string>(),
     lines: string[] = [];
   for (const [who, seed] of [['seeker', 1], ['seeker', 2], ['runner', 1], ['backtracker', 1], ['trespasser', 1], ['jumper', 1]] as const) {
@@ -32,7 +33,8 @@ for (const id of all.filter((m) => !wanted.length || wanted.some((w) => m.starts
       began = used(),
       still = new Map<number, [number, number, number]>(),
       pairs = new Map<string, number>(),
-      men = new Set<number>();
+      men = new Set<number>(),
+      gaveUp = new Set<number>();
     for (;;) {
       if (session.tick > (who === 'seeker' ? 30 * 900 : 30 * 150) || (session.tick % 60 === 0 && used() - began > (who === 'seeker' ? cpu : cpu / 3))) break;
       const out = session.step([bot.play(who === 'seeker' ? led(g, snapshot) : snapshot, 0)]);
@@ -46,6 +48,8 @@ for (const id of all.filter((m) => !wanted.length || wanted.some((w) => m.starts
       for (let i = 0; i < b.count; i++) {
         if (!(a.hp[i] > 0) || b.engine[i] || Math.hypot(b.x[i] - p[0], b.z[i] - p[2]) > 90) { still.delete(b.id[i]); continue; }
         men.add(b.id[i]);
+        // He no longer walks on the spot, but he still does not get away from it.
+        if (a.balked?.[i] >= 3 && !gaveUp.has(b.id[i])) { gaveUp.add(b.id[i]); total.stuck++; lines.push(`  stuck   ${who} ${seed} ${actOf(snapshot)} tick ${session.tick}: ${tell(i)}`); }
         const was = still.get(b.id[i]), walks = (b.anim[i] === 1 || b.anim[i] === 2) && !b.pose[i];
         if (!was || !walks || Math.hypot(b.x[i] - was[0], b.z[i] - was[1]) > 0.4) still.set(b.id[i], [b.x[i], b.z[i], session.tick]);
         else if (session.tick - was[2] === 300) { total.frozen++; lines.push(`  frozen  ${who} ${seed} ${actOf(snapshot)} tick ${session.tick}: ${tell(i)}`); }
@@ -63,6 +67,6 @@ for (const id of all.filter((m) => !wanted.length || wanted.some((w) => m.starts
     }
     total.men += men.size; total.minutes += session.tick / 1800;
   }
-  console.log(`${id.padEnd(24)} frozen ${String(total.frozen).padStart(3)}  stacked ${String(total.stacked).padStart(3)}  of ${total.men} men in ${total.minutes.toFixed(0)} min, acts ${[...acts].join(' ')}`);
+  console.log(`${id.padEnd(24)} frozen ${String(total.frozen).padStart(3)}  stuck ${String(total.stuck).padStart(3)}  stacked ${String(total.stacked).padStart(3)}  of ${total.men} men in ${total.minutes.toFixed(0)} min, acts ${[...acts].join(' ')}`);
   if (list) console.log(lines.join('\n'));
 }

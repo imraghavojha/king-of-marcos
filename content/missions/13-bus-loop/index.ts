@@ -93,7 +93,7 @@ export default {
         { id: 'papers', kind: 'looters', at: 'offices', count: [2, 2, 3, 3], units: ['looter', 'levy'], contingent: 'redBoar' },
         { id: 'dance', kind: 'camp', at: 'grand', count: [5, 6, 7, 9], contingent: 'pilgrims' },
       ],
-      pressure: { limit: 8, rest: [25, 40], mix: looting },
+      pressure: { limit: 6, rest: [26, 40], mix: looting, mobs: false },
       beats: [
         { id: 'again', once: false, when: (c) => c.elapsed % 21 > 19, actions: [cue('bus/horn')] },
         { id: 'who', when: (c) => c.elapsed > 14, actions: [lines.horn] },
@@ -112,7 +112,8 @@ export default {
     {
       id: 'queue',
       goal: 'Fetch them',
-      region: ['loop', 'garage', 'jackson', 'centre', 'under', 'back', 'mall', 'south'],
+      // Not the Mall: nobody has to go back there, and its people would fill up the queue's act.
+      region: ['loop', 'garage', 'jackson', 'centre', 'under', 'back'],
       beacon: next,
       arrive: [cue('bus/lamps')],
       population: [
@@ -124,7 +125,7 @@ export default {
         { id: 'pickets', kind: 'guard', at: 'driveWest', count: [4, 5, 6, 8], units: ['manAtArms', 'levy', 'levy'] },
         { id: 'street', kind: 'patrol', at: 'matthews', count: [3, 4, 5, 6], contingent: 'pilgrims' },
       ],
-      pressure: { limit: 9, rest: [22, 34], mix: works },
+      pressure: { limit: 6, rest: [26, 38], mix: works, goals: ['kill', 'hold', 'cut'], mobs: false },
       beats: [
         ...towerParts,
         { id: 'count', when: (c) => !!c.near('bus', 14), actions: [lines.driver1] },

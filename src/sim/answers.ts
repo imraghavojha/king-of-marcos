@@ -171,10 +171,12 @@ function review(g: Game) {
     const now = habitOf(g, m.on.id);
     // The habit has faded, or another has become the stronger one.
     if (may(m.on.id) && now.share >= least && (!best || best.share <= now.share)) return void (m.on.player = now.player);
-    // One can hear them give it up.
-    const i = nearest(g, () => true, 60);
-    if (i >= 0) shout(g, i);
-    signal(g, m.on.id, 'over', i < 0 ? undefined : place(g, i));
+    // One can hear them give it up, if one has seen it.
+    if (m.said.includes(m.on.id)) {
+      const i = nearest(g, () => true, 60);
+      if (i >= 0) shout(g, i);
+      signal(g, m.on.id, 'over', i < 0 ? undefined : place(g, i));
+    }
     m.on = null;
   }
   if (best) m.on = { id: best.id, player: best.player };
@@ -183,17 +185,28 @@ const place = (g: Game, i: number): Vec3 => [g.s.army.view.x[i], g.s.army.view.y
 /** He lifts his arm and shouts. Whoever fights does it by himself, see standing() in nerve.ts. Whoever waits does not. */
 function shout(g: Game, i: number) {
   const { view: v } = g.s.army;
-  if (v.pose[i]) army(g).arms.push([i, v.id[i], g.s.time + 30]);
-  else hold(g, i, HOLD.shout, 30);
+  army(g).arms.push([i, v.id[i], g.s.time + 30]);
+  if (!v.pose[i]) hold(g, i, HOLD.shout, 30);
 }
-function lift(g: Game, { arms }: Army) {
+function lift(g: Game, { arms, bearers }: Army) {
   const { hp, view: v } = g.s.army;
   for (let n = arms.length - 1; n >= 0; n--) {
     const [i, id, until] = arms[n];
-    if (g.s.time > until || v.id[i] !== id || !(hp[i] > 0) || !v.pose[i]) {
+    if (g.s.time > until || v.id[i] !== id) {
       arms.splice(n, 1);
-      // Somebody woke him in the middle of it.
-      if (g.s.time <= until && v.id[i] === id && hp[i] > 0) hold(g, i, HOLD.shout, until - g.s.time + 1);
+      continue;
+    }
+    if (!(hp[i] > 0)) {
+      arms.splice(n, 1);
+      // Cut off in the middle of it. The next one takes it up.
+      const others = bearers.find((b) => b.slots.includes(i))?.slots ?? [],
+        next = until - g.s.time > 8 ? nearest(g, (k) => others.includes(k), 70) : -1;
+      if (next >= 0) shout(g, next);
+      continue;
+    }
+    if (!v.pose[i]) {
+      // Somebody woke him while he shouted. He goes on on his feet.
+      if (!g.s.army.hold[i] && !g.s.army.stun[i] && !g.s.army.wind[i]) hold(g, i, HOLD.shout, until - g.s.time + 1);
       continue;
     }
     v.anim[i] = anim.cheer;
@@ -263,6 +276,8 @@ function dress(id: HabitId, own: readonly UnitId[]): UnitId[] {
 function carries(id: HabitId, { units, goal, plan, band }: Sentence) {
   if (plan || band === 'mob' || (goal !== 'door' && !FIGHTS.includes(goal)) || (id === 'still' && goal === 'hold')) return false;
   const n = (u: string) => units.filter((x) => x === u).length;
+  // Horses and dogs keep no distance and throw nothing.
+  if ((id === 'blast' || id === 'still') && n('cavalry') + n('dog')) return false;
   if (id === 'far') return n('mantlet') > 0;
   if (id === 'roof') return n('crossbowman') > 1 && n('climber') > 0;
   if (id === 'run') return goal === 'hold' && n('dog') > 1;
@@ -412,7 +427,11 @@ function told(g: Game, id: HabitId, at: Vec3) {
   if (m.said.includes(id)) return;
   m.said.push(id);
   const men = m.bearers.filter((b) => b.id === id).flatMap((b) => b.slots.filter((i, k) => g.s.army.view.id[i] === b.ids[k])),
-    i = nearest(g, (n) => men.includes(n), 70);
+    v = g.s.army.view,
+    // Not whoever stands before him with a drawn sword: that one has no breath left, and not long to live.
+    clear = (n: number) => men.includes(n) && !(v.flags[n] & 8) && g.s.players.every((p) => flat(p.position, place(g, n)) > 8),
+    far = nearest(g, clear, 70),
+    i = far < 0 ? nearest(g, (n) => men.includes(n), 70) : far;
   if (i >= 0) shout(g, i);
   signal(g, id, 'seen', at);
   m.lines.push({ at: g.s.time + 30, line: answer(id).line });

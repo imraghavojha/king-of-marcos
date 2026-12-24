@@ -276,6 +276,9 @@ def main():
                             metal = arm[(255 - uv[:, 1] * 255).astype(int), (uv[:, 0] * 255).astype(int), 2] / 255 * 0.35
                     elif key.startswith("mark_"):
                         flags |= 16
+                        # Stains only take light away. They come second in the index, the paint first.
+                        if key.startswith(("mark_oil", "mark_arc", "mark_tread", "mark_dirt", "mark_edge", "mark_wet")):
+                            cut |= tri
                     elif key == "fir" or key == "boxleaf" or key.startswith("hoof"):
                         flags |= 4
                         cut |= tri
