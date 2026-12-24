@@ -1,0 +1,36 @@
+GAME {"mission":"13-bus-loop","ping":150,"seed":2,"minutes":2.6,"acts":"rain queue tower out counted over counted over","complete":4,"pulls5cm":0.3,"pulls30cm":0,"jumps":0,"kbs":10.8,"kbsTop":15.5,"missing":0,"late":0,"twice":0,"waited":12.5,"dropped":0,"lost":22,"statuses":"","wall":114,"stopped":""}
+  PULL put somewhere                25  >5cm    25  >30cm   24  middle 2.84  worst 71.13
+  PULL at the wheel                  7  >5cm     2  >30cm    0  middle 0.03  worst 0.16
+  PULL getting in or out             3  >5cm     3  >30cm    3  middle 1.32  worst 2.58
+  PULL beside a vehicle              1  >5cm     1  >30cm    0  middle 0.17  worst 0.17
+  PULL in a crowd                    1  >5cm     0  >30cm    0  middle 0.05  worst 0.05
+  JERKS a minute: on foot 2.2, riding 3 in 1.3 minutes, worst 2.64 m
+  STEP position | here     -Infinity # | there     -Infinity #: 1 of 14959, worst 0.055 m, player 0 act queue at [-591.698,13.473,-45.969] from speed [0.954,0,1.309] stand input {"seq":1008,"moveX":-0.48,"moveY":0.819,"yaw":2.189,"pitch":-0.036,"buttons":0,"weaponSlot":0} speeds [0,0,0] [0.968,0,1.329], others [[-594.246,13.462,-42.804],[-593.996,13.47,-41.982],[-589.821,14.101,-45.214]]: here [-591.698,13.473,-45.969], server [-591.665,13.474,-45.925]; ground     -Infinity 13.47 |     -Infinity 13.47
+  PICTURE a soldier near by is missing: 43 in 1237 looks
+  PICTURE props differ: 25 in 1237 looks
+  PICTURE a soldier near by is in the wrong place: 25 in 1237 looks
+  PICTURE a friend is more than 0.5 m away from his place: 17 in 1237 looks
+  PICTURE told differ: 3 in 1237 looks
+  PICTURE course differ: 1 in 1237 looks
+  JERK friend 0 35.53s 2.64 m driving
+  JERK friend 0 35.55s 2.63 m driving
+  JERK friend 0 98.82s 0.28 m dive
+  JERK friend 0 26.78s 0.19 m stand
+  JERK friend 0 26.75s 0.19 m stand
+  JERK friend 0 84.22s 0.18 m stand
+  JERK friend 1 142.74s 1.32 m downed
+  JERK friend 1 142.76s 1.32 m downed
+  JERK friend 1 138.36s 1.24 m driving
+  JERK friend 1 138.37s 1.24 m driving
+  JERK friend 1 118.54s 0.21 m dive
+  JERK friend 1 27.31s 0.18 m stand
+  JERK friend 2 138.34s 1.32 m downed
+  JERK friend 2 138.36s 1.32 m downed
+  JERK friend 2 100.21s 0.27 m dive
+  JERK friend 2 27.58s 0.20 m stand
+  JERK friend 2 27.54s 0.19 m stand
+  JERK friend 3 100.66s 0.28 m dive
+  JERK friend 3 28.13s 0.16 m stand
+  AT 35.5s friend 0 2.58 m getting in or out -593.7 13.6 -44.9 | position [-591.27,13.97,-45.47] -> [-593.66,13.62,-44.89]; velocity [0.97,4.25,0.47] -> [-0.09,0,-0.12]; stance "air" -> "driving"; vehicle null -> 0
+  AT 142.7s friend 1 1.32 m getting in or out -604.8 13.3 -48.7 | position [-604.07,13.45,-49.85] -> [-604.79,13.3,-48.75]; stance "driving" -> "downed"; health 32 -> 0; use "help" -> null; vehicle 0 -> null
+  AT 138.3s friend 2 1.32 m getting in or out -604.8 13.3 -48.7 | position [-604.07,13.45,-49.85] -> [-604.79,13.3,-48.75]; stance "driving" -> "downed"; health 32 -> 0; use "help" -> null; vehicle 0 -> null
