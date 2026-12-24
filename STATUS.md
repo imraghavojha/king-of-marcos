@@ -8,7 +8,7 @@ Steps 2 and 3 of `docs/DIRECTOR.md`, section 9. Your `choice.ts` and `difficulty
 - What it does, for authors and players: `src/sim/choice/README.md`. Sources and measurements: `src/sim/choice/NOTES.md`.
 ## Tested
 With the patches applied to 52c317e:
-- `node tests/run.mjs tests/sim tests/lab`: 454 pass, 2 fail. One is `occupied.test.ts` ("only 3 buildings have the set"), which fails here without my files as well: the city data is not complete in this container. The other was my own `choice-level`, too small a sample; since corrected, and my five files pass, 48 of 48.
+- `node tests/run.mjs tests/sim tests/lab`: 457 pass, 1 fails. That is `occupied.test.ts` ("only 3 buildings have the set"), which fails here without my files as well: the city data is not complete in this container.
 - Together with the eight groups: 117 of 117 in `groups-*`, `director`, `choice`, `choice-goals`.
 - Type check: only `tests/missions/c-pilot.ts(5,10)`, which was there before.
 - Cost, 4 players, 300 awake: whole tick 1.20 and 1.22 ms before, 1.24 and 1.23 after. My part alone 0.001 ms, 0.8 to 1 KB in the save, nothing in the snapshot but signals.
