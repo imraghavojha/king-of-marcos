@@ -157,7 +157,7 @@ export const theRide: Big = {
   late: beside,
   steps: [
     // The hall is empty but for four that were saddled for the king, and somebody is closing the doors.
-    { id: 'saddles', matters: { at: row, half: [4, 1.5, 4], pull: 1, wider: 3 }, stand: beside, men: 'busy', actions: [{ signal: 'ride/saddles' }, lines.saddles] },
+    { id: 'saddles', matters: { at: row, half: [4, 1.5, 4], pull: 1, wider: 3 }, stand: beside, men: 'busy', actions: [{ signal: 'ride/saddles' }] },
     { id: 'go', after: 4, when: saddled, atMost: 13, matters: { at: [-1126.5, 22.6, 63.8], half: [3, 1.7, 3], pull: 1, wider: 8 }, late: seats, men: 'look', actions: [...stands.map((_, k) => ({ piece: 'pen' + k, do: 'start' as const })), { signal: 'ride/go' }, lines.ride] },
     { id: 'corner', after: AT.door + 0.9, matters: { at: [-1153.6, 22.6, 53.4], half: [3.6, 1.7, 3.4], pull: 1, wider: 8 }, late: seats, men: 'look', actions: [{ signal: 'ride/corner' }] },
     { id: 'wall', after: AT.corner + 0.6 - AT.door - 0.9, matters: { at: [-1178.4, 22.6, 68.4], half: [1.6, 1.5, 1.6], pull: 1, wider: 8 }, late: seats, men: 'look', actions: [lines.pool] },

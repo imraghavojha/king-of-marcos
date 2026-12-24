@@ -121,7 +121,7 @@ With `on`, an edge or line is given in the metres of that piece and moves with i
 
 ## Ground that tips
 
-Up to 12° people walk normally. From there they lose their footing, and from 25° they slide: 4 to 8 m/s, steering, with any weapon. Walking uphill barely holds at 35°, sprinting climbs. Over 60° it is a wall. Soldiers go down at about 16° and slide off. Things in `loose` go at 17° unless you give them `grip`, stop at blocks, and knock people over. Nobody loses the ground under a piece that sinks slower than 16 m/s. Jumping off, he keeps its speed.
+Up to 12° people walk normally. From there they lose their footing, and from 25° they slide: 4 to 8 m/s, steering, with any weapon. Walking uphill barely holds at 35°, sprinting climbs. Over 60° it is a wall. Soldiers go down between 15 and 18° and slide off. Things in `loose` go at 17° unless you give them `grip`, stop at blocks, and knock people over. Nobody loses the ground under a piece that sinks slower than 16 m/s. Jumping off, he keeps its speed.
 
 Where only the head is in the way, people duck by themselves and go on bent double: under a slab, a beam or a low door that leaves at least 1.3 m. A piece pushes people out of its way. Between two that leave less than 1.3 m he is crushed: 30 damage every 0.13 s.
 
@@ -185,7 +185,7 @@ The first and last points are places to stand, on the ground of the world. A cli
 
 ## People on a floor that moves
 
-They are told by themselves, you need not do anything: at every jolt they catch themselves, from about 6 degrees on they sway, from about 16 they slide. So give a floor time between those two. In the tower of mission 9 it goes to 8 degrees with one jolt, creeps for three seconds in which everybody is busy with his feet, and then they go.
+They are told by themselves, you need not do anything: at every jolt they catch themselves, from about 6 degrees on they sway, between 15 and 18 the soldiers slide, one after another. So give a floor time between those two. In the tower of mission 9 it goes to 8 degrees with one jolt, creeps for three seconds in which everybody is busy with his feet, and then they go.
 
 To draw or decide something of your own, ask `footing(course, feet, tick, out, reach?)` in [footing.ts](../shared/footing.ts):
 

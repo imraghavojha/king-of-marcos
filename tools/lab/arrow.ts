@@ -223,7 +223,7 @@ export function record(turn: Turn, level: () => SimOptions & { mission: Mission 
       // The way is dear to work out. Every two seconds for the first, every four for the others, and always just after a jump.
       if (t - counted[i] < (i ? 120 : 60) * (w.dive ? 2 : 1)) return;
       counted[i] = t;
-      const line = Math.hypot(flat(p.position, spot), p.position[1] - spot[1]), to = footOf(w, spot), way = line < 3 ? null : route(w, p.position, to, 2.5, w.dive ? 5_000 : 20_000, w.dive ? 2 : 1.4);
+      const line = Math.hypot(flat(p.position, spot), p.position[1] - spot[1]), to = footOf(w, spot), way = line < 3 ? null : route(w, p.position, to, 2.5, w.under ? 5_000 : 20_000, w.under ? 2 : 1.4);
       let metres = line;
       if (way?.reached) { metres = 0; for (let k = 1; k < way.points.length; k++) metres += far(way.points[k], way.points[k - 1]); metres += 2; }
       rem[i] = Math.max(line, metres);

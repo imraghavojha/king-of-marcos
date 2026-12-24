@@ -7,11 +7,12 @@ import { spawnSync } from 'node:child_process';
 import { globSync } from 'node:fs';
 import { availableParallelism, loadavg } from 'node:os';
 
+// On the shared Mac two files at a time: one process per core chokes every film that is being made.
 const ALONE = ['tests/net/server.test.ts'];
 const named = process.argv.slice(2);
 const all = named.length ? named : globSync(['tests/**/*.test.ts', 'src/**/*.test.ts']).sort();
 const run = (files) =>
-  !files.length || spawnSync(process.execPath, ['--test', '--experimental-strip-types', '--no-warnings', ...files], { stdio: 'inherit' }).status === 0;
+  !files.length || spawnSync(process.execPath, ['--test', ...(process.platform === 'darwin' ? ['--test-concurrency=2'] : []), '--experimental-strip-types', '--no-warnings', ...files], { stdio: 'inherit' }).status === 0;
 const alone = run(all.filter((f) => ALONE.includes(f)));
 const load = loadavg()[0];
 const rest = run(all.filter((f) => !ALONE.includes(f)));

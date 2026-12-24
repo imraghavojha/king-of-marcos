@@ -170,7 +170,11 @@ export function play(job: Job, level: () => SimOptions & { mission: Mission }, m
         }
         if (tick % 30 === 0) {
           for (const id of g.s.used) used[`prop ${id}`] = 1;
-          if (hasActs(mission)) { for (const [id, on] of Object.entries(g.s.acts.beats)) if (on) used[`beat ${id}`] = 1; }
+          if (hasActs(mission)) {
+            // The same rule as in offers(): without actions it does its work inside its condition.
+            const known = new Set((mission.acts ?? []).flatMap((a) => (a.beats ?? []).filter((b) => b.actions.length).map((b) => `${a.id}/${b.id}`)));
+            for (const [id, on] of Object.entries(g.s.acts.beats)) if (on && known.has(id)) used[`beat ${id}`] = 1;
+          }
           else g.s.fired.forEach((on, i) => { if (on) used[`beat ${now}/${i + 1}`] = 1; });
         }
         if (isComplete(events)) { leave('done'); finished = from === undefined; break games; }

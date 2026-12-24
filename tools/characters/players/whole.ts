@@ -9,6 +9,7 @@ import { Animator, type Shown } from '../../../src/client/characters/players/ani
 import { B, BONES, FACES, FINGERS, FRAME, grips, type Clip, type Motion } from '../../../src/client/characters/players/data.ts';
 import { HOLDS } from '../../../src/client/characters/players/holds.ts';
 import { Rig } from '../../../src/client/characters/players/skeleton.ts';
+import { levels } from './levels.ts';
 
 const FOUR = ['raghav', 'aadin', 'dhruv', 'mohit'];
 /** Dressed for the game, and as they got out of bed. */
@@ -63,6 +64,9 @@ export function check(folder: string, id: string, rig: Rig, problems: string[]):
     k.levels.forEach((group, g) => group.forEach(([at, count], level) => {
       if (at + count * 4 > blob.byteLength) { say(`${k.name} ${info.groups[g]} level ${level} runs past the end of the file`); return; }
       const index = new Uint32Array(blob, at, count);
+      // One triangle, one material: between two of them the shader would draw everything whose number lies in between, metal and holes among it.
+      if (k.name === 'cloth') { const e = new Uint8Array(blob, k.extra, n * 4); let mixed = 0; for (let t = 0; t < count; t += 3) if (e[index[t] * 4] !== e[index[t + 1] * 4] || e[index[t] * 4] !== e[index[t + 2] * 4]) mixed++; if (mixed) say(`${info.groups[g]} level ${level} has ${mixed} triangles of more than one material`); }
+      if (!count && group[0][1] && level < 3 && k.name === 'cloth') say(`${info.groups[g]} is missing at level ${level}`);
       for (let t = 0; t < count; t += 3) {
         const a = index[t], b = index[t + 1], c = index[t + 2]; if (a >= n || b >= n || c >= n) { say(`${k.name} ${info.groups[g]} level ${level} points past its vertices`); return; }
         if ((k.name === 'skin' || k.name === 'limb' || k.name === 'cloth') && info.groups[g] !== 'under') { const u = [0, 1, 2].map((r) => p[b * 3 + r] - p[a * 3 + r]), v = [0, 1, 2].map((r) => p[c * 3 + r] - p[a * 3 + r]); area[level][main(a)] += Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2; }

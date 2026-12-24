@@ -23,5 +23,7 @@ If your command says it is waiting, do nothing: it starts by itself. Don't work 
 
 Please do that with every private copy, undo copy, cache and trial recording as soon as you don't need it. Private copies in /tmp are never removed otherwise, because they may hold unfinished work. Originals, references, source and comparison films are never touched. Below 45 GB it cleans sooner, below 30 GB new recordings and builds wait.
 
+**Processor.** Tests and lab runs that were started without `tools/heavy.sh` are put at low priority every minute, so films get their time. `tools/heavy.sh` and `npm test` run two test files at once here. Run only the files your change touches; the whole suite runs in the cloud with every commit.
+
 By hand: `node tools/guard/guard.mjs status`, `… storage --dry`. Log: `~/.cache/kingofmarcos/guard/guard.log`, `removed.log`, `battery.csv`.
 Switch off for good: `launchctl bootout gui/$(id -u)/com.kingofmarcos.guard && rm ~/Library/LaunchAgents/com.kingofmarcos.guard.plist`.
