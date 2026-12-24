@@ -1,11 +1,11 @@
-state: ready
-step: mission 15 after the critic: the five changes are in, and nobody talks over anybody. The lab (three seeds, moments, curve) is running on this version and is not in the table yet. Next: four horses side by side in the pool
+state: done
+step: mission 15 after the critic: all five changes are in, tested and measured on this version
 
 ## Take over
 Task `blanco`, fourth job: `critique/15.md`. `origin/build` (552917bc) is merged. Mission 15 is mine now, with the captain's pens.
 
 **The five, in their order**
-1. **The stairs.** The arrow did lead to the foot of a stair in the new `officers` (door, foot, next landing, roof, rope), but nobody said so. Now, two breaths after the door: "Stairs. Straight ahead, at the back.", or for the back door "Stairs. On the right, all the way up." Beside the mast: "It's one rope. At the bottom of the mast." The arrow also jumped between front door and stair for somebody standing in a window; it does not any more. The climb stays, and the rope is not moved to the door: with the arrow on the stairs, `officers` took 79 to 157 (those that were not helped) seconds in four games, and nobody pushed at a ceiling.
+1. **The stairs.** The arrow did lead to the foot of a stair in the new `officers` (door, foot, next landing, roof, rope), but nobody said so. Now, two breaths after the door: "Stairs. Straight ahead, at the back.", or for the back door "Stairs. On the right, all the way up." Beside the mast: "It's one rope. At the bottom of the mast." The arrow also jumped between front door and stair for somebody standing in a window; it does not any more. The climb stays, and the rope is not moved to the door: the arrow leads all the way, and somebody says so. Three more things kept people outside: a kit is beside the open door now (a hurt player went looking for one behind a wall, one floor up), groups left over from the streets run home instead of coming after the players, and leaning on the wall outside does not count as being inside any more. Whoever loses the fight at the door begins again 75 m before it.
 2. **The field** laughs for 14 seconds. Three knights run after three horses, six riders gallop off, nobody attacks, one sentence. Meanwhile their captain rides out of the dust from 80 m away, and does not pop up 30 m in front of anybody.
 3. **The captain** rides away when the clock is over (100 s, before 130), with "He's leaving. He's had enough of us." The hint about his horse comes at her first flinch, once. My own addition: whoever holds the frightened horse for three seconds, or sits on her, has won. Before, that took two whistles, which no machine and probably no person ever found out.
 4. **Two jobs, "Four saddles, one horn".** The ramp is not a job any more, so nobody sees the pool before the ride. It is still there for whoever looks round, and the first horses of the ride bring it down. The reminder names only what is left.
@@ -13,30 +13,49 @@ Task `blanco`, fourth job: `critique/15.md`. `origin/build` (552917bc) is merged
 
 **Also gone:** the fight on the way to Holland, and the way down through the house, where two of four machines got lost. Once the banner is down everybody sits on a horse behind Blanco Hall, an hour later, and rides up. Nobody fights there.
 
+That last ride went wrong at first: a low wall stopped every horse, and it took 80 seconds. It begins beyond the wall now, the arrow follows the road, and it takes 23.
+
+**Where I did not follow the critic:** the four horses in the pool are not put side by side. By each rider's own clock all four have the pool on the screen for 65 to 69 % of its time and the sun for 38 to 47 %; the critic measured all four by the first horse's clock, and the fourth gets there 1.2 s later (two seeds).
+
+**A hole in the ground:** below the gym's floor is a hollow without a way out, and players fell into it. Whoever is in it for two seconds is put back on the floor (`lift` in `home.ts`).
+
 **What the critic liked best is untouched:** the ride from the first step to the grass, the two seconds with "Oh no.", the groom.
 
 ## Tested
-`gym` 24 of 24 (ten new: one voice, nothing twice after a fall, reminders, the laughing field, the captain's three ends, the ride home), `life-15` 39 of 39, `blanco-15` 25 of 25, the three for 15 in `every`, 15 in `c-signals`, everything about riders and yards in `tests/sim` 62 of 62. Types: only four errors in `tools/lab/arrow.ts` (`World.dive`), which came with `build`.
+`gym` 24 of 24, `ground-15` 3 of 3 (new: the hollow, and the road home on the real ground), `blanco-15` 28 of 28, `life-15` 39 of 39, the three for 15 in `every`, 15 in `c-signals`. `blanco-15`, `gym` and `ground-15` also with the new gait. Types: only four errors in `tools/lab/arrow.ts` (`World.dive`), which came with `build`. `origin/build` has moved on since 552917bc; I have not merged it again.
 
 Two of my tests were red after the merge:
 - `life-15`, the man at the beds: `play` from mission 10 needs `gestures()` in every tick now, and mission 15 did not call it. **In `build` everybody in 15 who prays or sleeps never gets up again.** Repaired in `life.ts`.
 - `blanco-15`, save and restore: after the *first* restart of a game men go a few centimetres beside where they went, after every later one exactly there. My test compares later ones now. See "Needs from others".
 
 ## Measured
-The critic's way: one person plays, second by second. Before is b1a4f30b, after is this version. Seeds 1, 2, 3 alone, and 1 with four.
+The critic's way: one person plays, second by second. `content/missions/15-open-gym/PROOF.md` has one game before and after in full. Before is b1a4f30b. Seeds 1, 2, 3 alone, and 1 with four.
 
 | | Before | After |
 |---|---|---|
-| length | 12:17, 11:36, 11:10, four 11:49 | 9:16, 14:03, 11:20, four 6:58 |
-| sentences cut off by the next | 8, 3, 8, four 2 | 0, 0, 0, four 1 ("Oh no.", on purpose) |
+| length | 12:17, 11:36, 11:10, four 11:49 | 12:00, 10:36, 7:29, four 6:14 |
+| sentences cut off by the next | 8, 3, 8, four 2 | 0, 0, 0, four 2 (*) |
 | the hint about the horse | 3 or 4 times | once |
 | `field` | 4 or 5 s | 14 s |
-| `ridge` | 157, 121, 90, four 312 s | 80, 81, 78, four 69 s |
+| `duel` | 170, 140, 160, four 136 s | 107, 105, 107, four 59 s |
+| `officers` | 112, 104, 148, four 97 s | 330, 184, 100, four 82 s |
+| `ridge` | 157, 121, 90, four 312 s | 24, 23, 23, four 23 s |
+| times on the ground | 5, 5, 6, four 21 | 2, 3, 0, four 1 |
+| `lab -- 15 --seeds 3` | 27 of 28 finished, no time for 13 more | 40 of 41 finished |
 
-The two long games after (14:03 and 11:20) were helped once by the lab in `officers`: once the arrow that jumped, repaired since, and once a machine that walked back to the stable after a restart, which I cannot repeat.
+(*) One is "Oh no.", on purpose. The other is "They're shutting us in. Hit that door!" from `src/sim/answers.ts`, 0.6 s after our "Stairs." See "Needs from others", 2.
+
+- **`officers` is longer than before in two of three games alone**, because the new act has more in it than the one the critic played. Seed 1 needs 330 s: it loses the fight at the door once and stands there for a good two minutes in all. If my script is left on, it puts this player at the door after two minutes without progress, 0.6 s before they walk in by themselves; the 12:00 is without that help.
+- **Lab:** the one game left is `trespasser`, who jumps at a steep slope behind Blanco (-1381, 16, 235). It is not a trap: there is a clear way from there to the front door.
+- **Moments:** all seven kinds of player saw the ride, within a few points of before.
+- **Numbers, alone:** wounds without a tell 0 of 42 (before 1 of 70); shortest time between two losses 47.8 s (before 35.0). Longest at one thing is worse: shooting for 102 s, in `officers`, seed 3 (before 54 s).
 
 ## Pictures, please
-None yet, they come with the next step.
+None of this has been seen in a picture, only measured. Four would settle it:
+1. `field`, two seconds after the ride: from (-1257, 22, -7) to the north-west. Knights after their horses, riders galloping off.
+2. `duel`, the captain riding in out of the dust, and riding away when the clock is over.
+3. `officers`, at the open door from (-1318, 24, 200): kit, light, arrow. Then in the lobby with the arrow at the foot of the stair.
+4. `ridge`, the first second: from behind the four horses at (-1379, 23, 92) to the hill.
 
 ## Needs from others
 **Voices** for new or changed sentences, in `lines.ts`: many, jobs, stillSaddles, stillHorn, board, ours, shy, throwIt, thrown, beaten, leaves, stairs, stairsBack, mast.
@@ -44,11 +63,14 @@ None yet, they come with the next step.
 1. `land.reset()` after the first restart does not give the same ground as after the second (`x`, `y`, `z` and `links` differ, then never again). `remap()` promises the same way every time.
 2. `answers.ts` (what a player says) and `crewTick` (the phone) do not know that the mission has just said something, so they talk over it. `words.ts` helps itself with `acts.crew.spoke`. One place for "somebody is talking" in the engine would end this in all missions.
 3. The friend on the phone says the same sentences in 13 to 16.
+**The gym's builder:** the hollow below the floor can be entered through a slot at the foot of the outer wall. Closing it would make `lift` unnecessary.
 **tools/lab** (still true)
 1. `route.ts`, `moves()`: a climb is not checked for the ceiling between head and ledge.
 2. `players.ts`, `Body.go`: whoever covers less than 2.25 m/s counts as stuck, so with the new gait everybody who crouches does.
 3. `players.ts`, `seeker`: progress is the flat distance, which does not shrink on a spiral stair.
+4. `players.ts`, `seeker`: goes for a kit that is one floor up, through the ceiling, for 50 s.
 **Sounds:** where SIGNALS.md, "Officers" and "Life", says "Sound".
 
 ## Open
-- With four, the most downs are in front of the house, and two of four see pool and sun for less than half of the time.
+- Seed 1's two minutes at Blanco's door. The lab's player shoots whoever is awake before going on; whether a person does the same, somebody has to play.
+- The clock of `officers` alone (100 to 330 s) is uneven for the same reason.
