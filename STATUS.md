@@ -1,5 +1,5 @@
-state: ready
-step: The repair of 67607024, with and without, 64 of 64 games. After it: the table of the words with the new state of the changed missions
+state: done
+step: The table of the words with the new state of missions 1 and 4, their old games out. Before it: the measurement for 67607024, the old walk, the critic on mission 12
 
 <!-- unrest -->
 ## The guard who recognises a player again: without > with the repair (64 of 64 games)
@@ -50,7 +50,7 @@ Downs are per player in ten minutes: both seeds together, weighted by time, then
 
 ## Take over
 - `critique/12.md`, for the author of mission 12. Nothing in the mission is changed.
-- From before, unchanged: `tools/lab/words.ts`, `tests/needs/words/` (rule, sentences, marks, table).
+- `tests/needs/words/TABLE.md` and `README.md`: played again for missions 1 and 4, and for 3, 5, 9 and 11 to 15, which have changed as well (build 05868b4). README part 4 shows what the authors have gained. The patches are unchanged.
 
 ## All changes, sorted by what a player gains
 | | Mission 12, act, second | Change |
@@ -67,6 +67,7 @@ Downs are per player in ten minutes: both seeds together, weighted by time, then
 
 ## Tested
 - Eight whole games of mission 12 (alone and with four, the lab's person and its careful one), three more up to the fire with the hands held for 14 s like in the film, change 1 as a try outside the repository. No test files run: nothing in the game has changed.
+- The table: 96 games, six of each mission, and ten of each for what is never said. All patches (rule, sentences, marks) apply together on the newest build 5dd59e0a; `npx tsc --noEmit` with them lists only the five errors of `tests/sim/gait.test.ts`, which build has without them too.
 
 ## Pictures, please
 None.
@@ -76,10 +77,10 @@ None.
 - **Engine:** `tests/needs/words/rule.patch`, now only a few lines: what is said about the big moment comes after the silence instead of being lost.
 - **Missions 1 to 16:** `tests/needs/words/lines/NN.patch`.
 - **Voices:** 48 new sentences to record.
-- **A decision:** alone, about a quarter of all sentences are said by a friend who is not in the game (more than half in 5, 7 and 15). They come out of the empty air three metres in front of him. The phone could say them, or nobody. I changed nothing about it.
+- **The friends who are not there** (a quarter of all sentences alone, more than half in 5, 7, 12 and 15): with the lead. I change nothing.
 - **Friends on the phone:** `tests/sim/crew.test.ts` fails in build since 30f4a17 or a little earlier: alone, a friend rings again after less than 90 seconds.
 - **`docs/PLAYBOOK.md` does not say who the four are.** What I read out of their own sentences is in `tests/needs/words/README.md`, part 3. If it is right, it belongs in the playbook.
 
 ## Open
-- The table is of build 1dad490. For the missions rewritten since, `words.ts NN` prints a new game in a few minutes.
-- Lab people play, not testers. Conversations that want a nod or an answer are heard less often by them than by a real player, so “never said” (360 of 1252) is where to look first and not yet a verdict.
+- In the table, missions 2, 6, 7, 8, 10 and 16 are still the games on build 1dad490. Their sentences are the same today. The opening films are not in any of the games.
+- Lab people play, not testers. Conversations that want a nod or an answer are heard less often by them than by a real player, so “never said” (376 of 1310) is where to look first and not yet a verdict.

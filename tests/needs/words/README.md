@@ -23,25 +23,25 @@ The simulation is unchanged: it gives the same lines in the same ticks, so the t
 
 | Mission | Cannot be read | Heard over 1 s late | Longest talk | Sentences a game |
 |---|---|---|---|---|
-| 01 quiet-hours | 8 % → 1 % | 4 % → 0 % | 10 s → 9 s | 37 → 35 |
+| 01 quiet-hours | 6 % → 1 % | 3 % → 0 % | 15 s → 5 s | 42 → 40 |
 | **02 toll-road** | 17 % → 6 % | 8 % → 0 % | 16 s → 12 s | 51 → 50 |
-| **03 dine-in** | 31 % → 9 % | 23 % → 0 % | 55 s → 30 s | 101 → 95 |
-| 04 new-year | 19 % → 4 % | 16 % → 0 % | 13 s → 11 s | 32 → 31 |
-| 05 still-water | 19 % → 2 % | 7 % → 0 % | 14 s → 8 s | 48 → 48 |
+| **03 dine-in** | 2 % → 1 % | 1 % → 0 % | 28 s → 29 s | 87 → 86 |
+| 04 new-year | 16 % → 2 % | 13 % → 0 % | 12 s → 11 s | 39 → 38 |
+| 05 still-water | 1 % → 1 % | 1 % → 0 % | 6 s → 6 s | 45 → 45 |
 | 06 home-court | 18 % → 0 % | 10 % → 0 % | 13 s → 12 s | 51 → 50 |
 | 07 high-water | 6 % → 0 % | 2 % → 0 % | 6 s → 7 s | 48 → 47 |
 | **08 command-performance** | 22 % → 4 % | 18 % → 0 % | 18 s → 11 s | 63 → 59 |
-| 09 top-down | 29 % → 3 % | 18 % → 0 % | 25 s → 12 s | 59 → 55 |
+| 09 top-down | 28 % → 3 % | 18 % → 0 % | 15 s → 12 s | 65 → 61 |
 | 10 epiphany | 32 % → 2 % | 27 % → 0 % | 57 s → 24 s | 111 → 101 |
-| 11 last-mile | 12 % → 4 % | 5 % → 0 % | 5 s → 5 s | 40 → 36 |
-| 12 quiet-floor | 13 % → 11 % | 3 % → 0 % | 7 s → 6 s | 30 → 27 |
-| 13 bus-loop | 12 % → 3 % | 8 % → 0 % | 12 s → 13 s | 35 → 33 |
-| **14 office-hours** | 20 % → 4 % | 23 % → 0 % | 27 s → 15 s | 35 → 31 |
-| 15 open-gym | 12 % → 0 % | 12 % → 0 % | 16 s → 12 s | 33 → 31 |
+| 11 last-mile | 16 % → 3 % | 5 % → 0 % | 5 s → 7 s | 43 → 39 |
+| 12 quiet-floor | 16 % → 12 % | 2 % → 0 % | 7 s → 5 s | 28 → 27 |
+| 13 bus-loop | 19 % → 1 % | 16 % → 0 % | 19 s → 17 s | 39 → 36 |
+| **14 office-hours** | 1 % → 0 % | 0 % → 0 % | 16 s → 16 s | 34 → 34 |
+| 15 open-gym | 2 % → 2 % | 2 % → 0 % | 6 s → 4 s | 29 → 29 |
 | 16 first-day | 7 % → 0 % | 4 % → 0 % | 9 s → 10 s | 36 → 35 |
-| **All** | 20 % → 4 % | 14 % → 0 % | 57 s → 30 s | 50 → 48 |
+| **All** | 15 % → 2 % | 10 % → 0 % | 57 s → 29 s | 50 → 48 |
 
-It keeps back 158 of 4845 sentences for good, and 125 repetitions. The first are listed at the end of TABLE.md. Lines that are given in one tick are still the author's: the rule puts them in a row, it does not make them shorter.
+It keeps back 115 of 4846 sentences for good, and 84 repetitions. The first are listed at the end of TABLE.md. Lines that are given in one tick are still the author's: the rule puts them in a row, it does not make them shorter.
 
 **Not cured by it:**
 - What is still cut short is nearly always a sentence that somebody shouts into.
@@ -125,18 +125,25 @@ In missions 1 to 3 the friends speak as `player`, which is whoever stands neares
 | 16 `fire` | raghav | That fire at the top of the steps. That’s the last thing they’ve got. | That fire’s all they’ve got left. | Two sentences for one thought. |
 
 
-## 4. What has changed since the table was played
+## 4. Before and after the authors have worked on it
 
-The table and the before and after are played on build 1dad490. Since then the authors have rewritten missions 3, 4, 5, 9, 11, 12, 13, 14 and 15. One new game each of six of them, on build 30f4a17 with my sentences and marks, alone, seed 1. One game shows a direction and no more:
+Six games each of the ten missions that have been rewritten: build 1dad490 → 05868b4, both without the rule. So this is what the authors have done themselves.
 
-| Mission | Cannot be read, 1dad490 | 30f4a17, as the mission gives it | after the rule |
-|---|---|---|---|
-| 03 dine-in | 33 % | 2 % | 0 % |
-| 04 new-year | 16 % | 16 % | 3 % |
-| 09 top-down | 25 % | 30 % | 2 % |
-| 12 quiet-floor | 11 % | 9 % | 7 % |
-| 14 office-hours | 17 % | 0 % | 0 % |
-| 15 open-gym | 15 % | 3 % | 0 % |
+| Mission | Sentences a game | Cannot be read | Heard over 1 s late | Said before | Longest talk |
+|---|---|---|---|---|---|
+| 01 quiet-hours | 37 → 42 | 8 % → 6 % | 4 % → 3 % | 17 % → 20 % | 10 s → 15 s |
+| 03 dine-in | 101 → 87 | 31 % → 2 % | 23 % → 1 % | 3 % → 4 % | 55 s → 28 s |
+| 04 new-year | 32 → 39 | 19 % → 16 % | 16 % → 13 % | 4 % → 3 % | 13 s → 12 s |
+| 05 still-water | 48 → 45 | 19 % → 1 % | 7 % → 1 % | 1 % → 0 % | 14 s → 6 s |
+| 09 top-down | 59 → 65 | 29 % → 28 % | 18 % → 18 % | 3 % → 4 % | 25 s → 15 s |
+| 11 last-mile | 40 → 43 | 12 % → 16 % | 5 % → 5 % | 35 % → 23 % | 5 s → 5 s |
+| 12 quiet-floor | 30 → 28 | 13 % → 16 % | 3 % → 2 % | 22 % → 13 % | 7 s → 7 s |
+| 13 bus-loop | 35 → 39 | 12 % → 19 % | 8 % → 16 % | 28 % → 9 % | 12 s → 19 s |
+| 14 office-hours | 35 → 34 | 20 % → 1 % | 23 % → 0 % | 7 % → 0 % | 27 s → 16 s |
+| 15 open-gym | 33 → 29 | 12 % → 2 % | 12 % → 2 % | 19 % → 2 % | 16 s → 6 s |
 
-- Missions 3, 14 and 15 have cured it themselves. The rule leaves them alone: it kept back nothing there.
-- Mission 12 no longer ends the program. The line I had sent for it is in build. In that game “North side. The stairs by the window.” was given seven times and “He’s not looking. He’s listening.” five times.
+- **3, 5, 14 and 15 have cured it themselves.** The rule has next to nothing left to do there.
+- **1** talks into itself less, and nothing of it is among the thirty worst places any more. But “The interstate. Get up on the interstate.” now comes up to eleven times in a game.
+- **4** says more than before, and the pile-ups are on `The road` with four (place 9 in the table) and at the herald's first words (place 22).
+- **13** has got worse: `tower` is place 2, `queue` place 10. In both somebody talks while somebody else shouts what to do.
+- **9, 11 and 12** are about where they were. With the rule 9 and 11 are at 3 %. 12 stays at 12 %, because most of it is given within a second or two.
