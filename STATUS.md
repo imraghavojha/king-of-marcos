@@ -64,7 +64,7 @@ All 48 are drawn, some of them as two or three things because a part of them mov
 | `11.patch` | ice chest, hamper and lid, casks |
 | `13.patch` | the chain, the bracket, the chairs |
 
-`shared` first, the others in any order. All of them together apply to `build` fbde4cf7 and `tsc` has nothing to say about them.
+`shared` first, the others in any order. All of them together apply to `build` 30f4a17d and `tsc` has nothing to say about them.
 
 ## Tested
 
@@ -75,6 +75,7 @@ With `shared` and all sixteen patches applied, whole files, no test left out. Th
 - **Nine tests fail, and the same nine fail without my patches:** `home-court` 1 of 65 (cameras of the film), `life-01` 1 of 17 (`lamp`), `life-04` 1 of 44 (Walter's shirt), `fire-12` 1 of 10 (the blind man killed), `quiet-hours` 1 of 5 (the thief: `STUCK in armed`), `water` 1 of 38 (crossbows: `they never formed`), `top-down-1` 1 of 1 (`lean` instead of `end`), `command` 1 of 36 (real swords), `stage.test.ts` 1 of 57 (`line cancellation`; 11 are skipped).
 - `tests/stage/things.test.ts`: 10 of 10. It says nothing about how the things look: **nobody has seen any of them yet.**
 - New this time: every act of every mission was run with the patches in, and all that the stage draws was listed, also with players put at the places of the mission and cues set at random. All 84 things of this round get drawn, no position is without a number. One error came up, in `shallows.ts:11` of mission 7, act `after`, and only with cues at random, in an order the game may never have.
+- `build` 30f4a17d is merged since, and all patches fit it. Run again there: `life-13` 29, `turn-13` 25, `life-12` 27, `quiet-floor` 16, `rooms-12` 10 pass; `life-04`, `fire-12` and `stage.test.ts` fail as above. **Three more fail there, with and without my patches:** `people.test.ts` 2 of 14 (the hands that meet, the one who films: `Cannot read properties of undefined`, first seen with this merge) and `top-down` 1 of 28 (room at the torn edge). The other files were not run again on it.
 - The mission 7 patch for the branch of its author was only checked to fit; no test was run on that branch.
 - Not run: `b-game`, `gladiator`, `every-*` and the rest of the suite.
 
