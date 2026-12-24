@@ -13,7 +13,7 @@
 
 ## The sixteen missions
 
-2026-12-24 21:32 UTC, commit b62c332c, lab build 0c89775d, 21 games, each played to its end. **Not played yet: 01-quiet-hours, 02-toll-road, 03-dine-in, 04-new-year, 05-still-water, 06-home-court, 07-high-water, 08-command-performance, 10-epiphany, 11-last-mile, 12-quiet-floor, 13-bus-loop, 14-office-hours, 15-open-gym, 16-first-day.**
+2026-12-24 21:44 UTC, commit b62c332c, lab build 0c89775d, 84 games, each played to its end. **Not played yet: 01-quiet-hours, 02-toll-road, 03-dine-in, 04-new-year, 05-still-water, 06-home-court, 07-high-water, 08-command-performance, 10-epiphany, 11-last-mile, 12-quiet-floor, 16-first-day.**
 
 | Mission | Written in | Everybody of the lab gets to the end, from wherever they had got to | Rules still broken, and whose | Big moment | Can it be missed? |
 |---|---|---|---|---|---|
@@ -29,9 +29,9 @@
 | 10-epiphany | acts, 14 | not played yet | | star | |
 | 11-last-mile | acts, 8 | not played yet | | none | |
 | 12-quiet-floor | acts, 6 | not played yet | | fire | |
-| 13-bus-loop | acts, 5 | not played yet | | tower | |
-| 14-office-hours | acts, 6 | not played yet | | site | |
-| 15-open-gym | acts, 9 | not played yet | | ride | |
+| 13-bus-loop | acts, 5 | not all, 13 of 14, 1 still getting on when their time was up | moment missed 2x (author), stranger lost 2x (author) | yes: tower | **yes**, by 7 of 7: goes down, looks away, plays along, runs back, shoots elsewhere, stays behind, stops |
+| 14-office-hours | acts, 6 | **yes**, 14 of 14 | moment missed (author), stranger lost 5x (author) | yes: site | **yes**, by 1 of 7: goes down |
+| 15-open-gym | acts, 9 | **yes**, 14 of 14 | stranger lost 2x (author), fixed wait (author) | yes: ride | no, 7 of 7 saw it |
 | 16-first-day | acts, 5 | not played yet | | none | |
 
 ## Variety, control, warning, company
@@ -41,6 +41,9 @@ People who play it, nothing made easier, two seeds alone and one game each for t
 | Mission | Groups with an idea | Control taken | Hits without a tell | Downs and waiting | To the end |
 |---|---|---|---|---|---|
 | 09-top-down | 3.5 different in a game, 3.6 in 10 min, 0x the same within two | 0x, 0 of 0 less than 20 s after the last; struck meanwhile 0x | 0 of 27, 17 not known | 0.5 · 0.0 · 0.3; waiting 27% · 30% | 4 of 4 |
+| 13-bus-loop | not measured yet | | | | |
+| 14-office-hours | not measured yet | | | | |
+| 15-open-gym | not measured yet | | | | |
 
 ## Every broken rule
 
@@ -48,3 +51,16 @@ People who play it, nothing made easier, two seeds alone and one game each for t
 |---|---|---|---|---|---|---|
 | 09 | moment missed | lean | "hangs and falls" missed by whoever runs back, stays behind. runs back: "hangs and falls" in sight for 20% of the 16.4 s, more than half is needed | 136, -7, 64 | 2 | author |
 | 09 | moment missed | lean | "hangs and falls, second player" missed by whoever stays behind. stays behind, second player: "hangs and falls" in sight for 7% of the 90.0 s, more than half is needed | 138, -7, 62 | 1 | author |
+| 13 | moment missed | tower | "street" missed by whoever goes down, looks away, plays along, runs back, shoots elsewhere, stays behind, stops. plays along: "street" in sight for 0% of the 4.2 s, more than half is needed | -616, 25, -37 | 7 | author |
+| 13 | moment missed | tower | "street, second player" missed by whoever stays behind. stays behind, second player: "street" in sight for 0% of the 4.2 s, more than half is needed | -609, 25, -43 | 1 | author |
+| 13 | stranger lost | tower | 2 strangers got lost here. The first: 60 s without getting nearer, still 99 m to go. Followed light "garage" 10x, light "fieldFire" 8x, gaze "ballroom" 8x. At the goal there is no light, nobody looks there and no voice comes from there | -577, 14, -57 | 2 | author |
+| 13 | stranger lost | rain | 180 s, most of them with enemies about, without getting nearer, still 304 m to go. Nothing at all drew him. At the goal there is light "head" and light "busStrip", but it did not draw him | -371, -6, 163 | 1 | author |
+| 14 | moment missed | site | "hook" missed by whoever goes down. goes down: after the fall in "hook", "hook" in sight for 35% of the 5.9 s, more than half is needed | -797, 23, 267 | 1 | author |
+| 14 | stranger lost | site | 2 strangers got lost here. The first: 180 s, most of them with enemies about, without getting nearer, still 98 m to go. Followed light "life/wait/glow", light "loadWork", voice "dhruv: Hear that? They’ve got the machine shop running. During break.". At the goa | -797, 3, 300 | 2 | author |
+| 14 | stranger lost | learned | 2 strangers got lost here. The first: 60 s without getting nearer, still 169 m to go. Followed light "struck" 43x, light "storeOut" 15x, light "life/stamp/lamp" 6x. At the goal there is light "porchLamp" and light "porchOut", but it did not draw him | -718, 5, 218 | 2 | author |
+| 14 | stranger lost | forge | 60 s without getting nearer, still 201 m to go. Followed light "roll" 23x, light "forge" 13x, light "forgeFire" 12x. At the goal there is light "forgeRoof" and light "chimney", but it did not draw him | -488, -3, 138 | 1 | author |
+| 14 | stranger lost | store | 60 s without getting nearer, still 180 m to go. Followed light "fire" 9x, light "burnt" 9x, voice "student: I’ve been wanting to do that since Tuesday.". At the goal there is light "storeIn" and light "storeOut", but it did not draw him | -611, -8, 304 | 1 | author |
+| 14 | stranger lost | gun | 180 s, most of them with enemies about, without getting nearer, still 241 m to go. Followed light "life/fish/lampfire" 5x, voice "aadin: My ears. Whose idea was that?". At the goal there is light "hoistLight", but it did not draw him | -891, 11, 245 | 1 | author |
+| 15 | stranger lost | officers | 2 strangers got lost here. The first: 60 s without getting nearer, still 404 m to go. Followed light "life/lampLight" 4x, voice "mohit: Look at them run. All the same way. That’s where they live, isn’t it?", voice "dhruv: Blanco. Front door’s open. The rope’s  | -1479, 23, -124 | 2 | author |
+| 15 | stranger lost | ready | 60 s without getting nearer, still 87 m to go. Followed light "lantern" 14x, light "fall" 12x, light "hornLamp" 8x. At the goal there is light "hornLamp", but it did not draw him | -1074, 22, 111 | 1 | author |
+| 15 | fixed wait | ridge | takes 23 s for everybody, whatever they do | -1468, 0, -180 | 12 | author |

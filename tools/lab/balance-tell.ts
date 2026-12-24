@@ -83,7 +83,7 @@ export async function tell(args: string[]) {
   if (args[0] === 'ask') return void ask(sides.filter((s) => args.slice(1).some((w) => s.mission.startsWith(w))), levelFor);
 
   const out: string[] = [], hours = games.reduce((n, g) => n + g.seconds, 0) / 3600, seeds = new Set(games.map((g) => g.job.seed)).size;
-  out.push(LINE, '', '## The numbers', '', `Build \`${build}\`, ${games.length} games, ${Math.round(hours)} hours of play, ${seeds} seeds. ${sides.reduce((n, s) => n + s.people.length, 0)} of them by people.`, '');
+  out.push(LINE, '', '## The numbers', '', `Build \`${build}\`, ${games.length} games, ${Math.round(hours)} hours of play, ${seeds} seed${seeds === 1 ? '' : 's'}. ${sides.reduce((n, s) => n + s.people.length, 0)} of them by people.`, '');
   out.push('### All missions', '', 'People only. The length counts games that went from the first to the last act without help. Downs are for each player, restarts and lost time for each game. Calm is the share of the time with an intensity below 0.1, hard above 0.75. Ammunition is what is left at the end.', '');
   out.push(...head('mission', 'games', 'to the end', 'length, middle (10–90 %)', 'downs', 'restarts', 'lost to them', 'ammunition', 'calm', 'hard', 'every half minute'));
   for (const s of sides) {
