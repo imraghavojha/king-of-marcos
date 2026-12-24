@@ -73,15 +73,15 @@ Four fixed smaller steps of 1/120 s in each step of 1/30 s. Forward is `f`, righ
 | | pickup | sedan | suburban | bus | golfCart |
 |---|---|---|---|---|---|
 | 0 to 60 km/h, s | 4.1 | 4.2 | 4.7 | 9.4 | – |
-| 0 to 100 km/h, s | 9.2 | 9.2 | 10.3 | – | – |
+| 0 to 100 km/h, s | 9.3 | 9.2 | 10.4 | – | – |
 | top, km/h | 121 | 142 | 118 | 88 | 46 |
 | 60 km/h to 0, m | 18.4 | 17.2 | 19.0 | 22.1 | – |
 | 60 mph to 0, m | 45.9 | 43.0 | 47.0 | – | – |
 | nose down when braking, degrees | 2.3 | 2.3 | 3.0 | 1.1 | 2.3 |
 | nose up under gas, degrees | 1.5 | 1.7 | 1.7 | 0.6 | 1.9 |
 | turning circle, m | 11.5 | 9.3 | 11.6 | 18.3 | 5.7 |
-| bend at 50 km/h, g | 0.74 | 0.80 | 0.72 | 0.51 | 0.59 |
-| lean in it, degrees | 5.6 | 4.6 | 5.9 | 3.1 | 4.0 |
+| bend at 50 km/h, g | 0.71 | 0.80 | 0.72 | 0.51 | 0.58 |
+| lean in it, degrees | 5.4 | 4.6 | 5.9 | 3.1 | 4.0 |
 | tug at the handbrake at 60: tail out, degrees | 40 | 52 | 43 | 15 | 73 |
 | back in line after, s | 1.4 | 1.5 | 1.3 | 0.9 | 1.2 |
 | handbrake held until it stands: turned, degrees | 148 | 147 | 150 | 112 | 150 |
@@ -93,7 +93,7 @@ Four fixed smaller steps of 1/120 s in each step of 1/30 s. Forward is `f`, righ
 | Pickup, 0 to 60 mph | 8.8 s | 9.1 s, 1997 F-150 4x2, engine not named (found: The Auto Channel) | guess 9 to 11 s | guess 7 to 9 s |
 | Pickup, 60 mph to 0 | 46 m | guess 43 to 48 m | guess 50 m and more | guess 30 to 35 m |
 | Pickup, turning circle | 11.5 m | guess 12 to 13 m | guess wider | guess 11 m |
-| Pickup, grip and lean in a bend | 0.74 g, 5.6° | guess 0.70 to 0.75 g, 5 to 6° | guess 0.7 g, 8 to 10° | guess 1 g or more, 3 to 4° |
+| Pickup, grip and lean in a bend | 0.71 g, 5.4° | guess 0.70 to 0.75 g, 5 to 6° | guess 0.7 g, 8 to 10° | guess 1 g or more, 3 to 4° |
 | Pickup, top speed | 121 km/h | guess 160 km/h, held back by its electronics | – | about 154 km/h, Bobcat XL (found: GTABoom) |
 | Saloon, 0 to 60 mph | 8.6 s | 8.0 s with six cylinders, 1998 Accord (found: MotorWeek); about 9 s with four, as its maker says (found: Cars.com) | guess 8 to 10 s | guess 7 to 8 s |
 | Saloon, 60 mph to 0 | 43 m | 36.6 m, the same Accord (found: MotorWeek) | guess 45 m and more | guess 28 to 32 m |

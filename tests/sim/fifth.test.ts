@@ -1,3 +1,5 @@
+import { car as tyres } from '../../src/shared/car.ts';
+import { CARS } from '../../src/shared/car-specs.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../../src/sim/index.ts';
@@ -141,8 +143,14 @@ test('all cars reverse slowly with high-speed steering sensitivity', () => {
     const g = new Game(config(), { mission: arena({ setup: [{ vehicle: kind, at: [0, 0, 0] }] }) });
     let v = stepVehicle(g.s.vehicles[0], null);
     for (let i = 0; i < 160; i++) v = stepVehicle(v, { ...frame, moveY: -1 });
-    assert.ok(v.speed < -2 && v.speed >= -4.25, kind);
-    assert.ok(Math.abs(v.yaw) > 0.0001);
+    // A car with tyres (shared/car.ts) goes backwards as fast as its reverse gear lets it.
+    assert.ok(v.speed < -2 && v.speed >= -(tyres.on ? CARS[kind]!.back + 0.25 : 4.25), kind);
+    if (!tyres.on) { assert.ok(Math.abs(v.yaw) > 0.0001); continue; }
+    // Straight back when nobody steers, round when somebody does, and without skidding off sideways.
+    assert.ok(Math.abs(v.yaw) < 0.05, `${kind} ${v.yaw}`);
+    v = stepVehicle(g.s.vehicles[0], null);
+    for (let i = 0; i < 90; i++) { v = stepVehicle(v, { ...frame, moveY: -1, moveX: 1 }); assert.ok(Math.abs(v.slip!) < 0.6 * Math.abs(v.speed) + 0.3, `${kind} skids backwards`); }
+    assert.ok(Math.abs(v.yaw) > 0.3, `${kind} ${v.yaw}`);
   }
 });
 test('early completion waits for everyone, jobs, remaining enemies and scheduled beats', () => {

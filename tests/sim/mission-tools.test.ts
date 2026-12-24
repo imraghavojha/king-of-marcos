@@ -1,3 +1,4 @@
+import { car as tyres } from '../../src/shared/car.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../../src/sim/index.ts';
@@ -242,7 +243,8 @@ test('handbrake generates sideways slip and a truck can break a wood fence witho
   assert.ok(v.speed > 10);
   f.moveX = 1;
   f.buttons = B.crouch;
-  run(g, 10);
+  // With a real weight behind it (shared/car.ts) the tail takes half a second to come round.
+  run(g, tyres.on ? 18 : 10);
   assert.ok(Math.abs(v.slip!) > 1);
 });
 

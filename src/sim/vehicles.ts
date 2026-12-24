@@ -9,11 +9,17 @@ import { carryDeck } from './water.ts';
 import { wound } from './combat.ts';
 import { ram } from './ram.ts';
 import { rolled, runaway } from './truck.ts';
-import { hasTyres } from '../shared/car.ts';
+import { hasTyres, heft } from '../shared/car.ts';
+import { UNITS } from '../shared/constants.ts';
 import { FIELDS } from '../shared/car-grid.ts';
 import { ownTick } from './own-tick.ts';
 
 const field = (which: string) => FIELDS.findIndex(([name]) => name === which);
+/** What a man or a beast weighs with everything he wears, kg. Everybody else 85. */
+const WEIGHT: Partial<Record<(typeof UNITS)[number], number>> = { manAtArms: 105, knight: 130, sergeant: 110, pavise: 115, cavalry: 620, dog: 35 };
+const weights = UNITS.map((u) => WEIGHT[u] ?? 85);
+/** He does not only have to be set in motion, he goes under the bumper too. */
+const UNDER = 1.35;
 const YAW_RATE = field('yawRate'), WET = field('wet'), CARGO = field('cargo');
 /**
  * What a mission does with a car that no player drives: its keys, and rain and cargo if they are not to be those of the world. Only the
@@ -212,9 +218,14 @@ export function drive(g: Game) {
         b.z[i] = tz;
         b.y[i] = p[1] + Math.min(0.42, 0.085 * load++);
       }
-    v.speed *= Math.max(0.9, 1 - 0.006 * load);
+    const tyres = hasTyres(v.kind), mass = tyres ? heft(v) : 1;
+    // Whoever is dragged along scrapes over the road: six tenths of his weight.
+    if (tyres) v.speed -= Math.sign(v.speed) * Math.min(Math.abs(v.speed), (load * 85 * 0.6 * 9.81) / mass / 30);
+    else v.speed *= Math.max(0.9, 1 - 0.006 * load);
 
-    if (Math.abs(v.speed) > 3) {
+    // A car that slides sideways sweeps up as much as one that drives.
+    const aside = tyres ? (v.slip ?? 0) : 0;
+    if (Math.abs(v.speed) + Math.abs(aside) > 3) {
       s.noise = Math.max(s.noise, Math.abs(v.speed) * 2);
       for (let i = 0; i < b.count; i++) {
         if (a.drag[i] || a.deck[i] || a.stun[i] || (!a.hp[i] && !a.pile[i]) || Math.abs(b.y[i] - p[1]) > 1.8) continue;
@@ -234,18 +245,18 @@ export function drive(g: Game) {
           break;
         }
         if (!a.hp[i]) {
-          v.speed *= 0.94;
+          v.speed *= tyres ? mass / (mass + 60) : 0.94;
           a.pile[i] = 0;
           continue;
         }
         if (b.unit[i] === unit.pavise && b.shield[i]) {
-          v.speed *= 0.68;
+          v.speed *= tyres ? mass / (mass + 700) : 0.68;
           v.health = Math.max(0, v.health - 28);
           b.shield[i] = 0;
           b.flags[i] &= ~1;
         }
-        const speed = v.speed;
-        wound(g, i, Math.abs(speed) * 11, [dx * speed, Math.abs(speed) * 0.58, dz * speed], 'vehicle');
+        const speed = v.speed, hard = aside ? Math.hypot(speed, aside) : Math.abs(speed);
+        wound(g, i, hard * 11, [dx * speed - dz * aside, hard * 0.58, dz * speed + dx * aside], 'vehicle');
         if (!a.hp[i]) {
           a.pile[i] = 90;
           if (Math.abs(u * dz - t * dx) < h.width * 0.74 && load < 5) {
@@ -255,8 +266,12 @@ export function drive(g: Game) {
             load++;
           }
         }
-        v.speed *= v.kind === 'bus' ? 0.979 : v.kind === 'pickup' || v.kind === 'suburban' ? 0.925 : 0.875;
-        if (Math.abs(v.speed) < 3) break;
+        if (tyres) {
+          const left = mass / (mass + weights[b.unit[i]] * UNDER);
+          v.speed *= left;
+          v.slip = aside * left;
+        } else v.speed *= v.kind === 'bus' ? 0.979 : v.kind === 'pickup' || v.kind === 'suburban' ? 0.925 : 0.875;
+        if (Math.abs(v.speed) + Math.abs(aside) < 3) break;
       }
     }
     if (v.runaway || s.tanks.length) rolled(g, v, before);
