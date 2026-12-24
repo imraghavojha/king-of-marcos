@@ -1,38 +1,149 @@
-Tests on 28841ca6 (cloud/new-walk, second version), clean checkout, 24 December 2026. THE BARE LIST; the reasons follow in this same file.
+Tests on 28841ca6 (cloud/new-walk, second version), clean checkout, 24 December 2026. Only what is different from ec0bb15b. Run twice, the same failures both times. Packs as before.
 
 15 of 534 fail in my files (ec0bb15b: 13 of 526), 10 of 172 in the ten files of tests/sim (ec0bb15b: 3 of 172).
 
-GONE since ec0bb15b, 4
-  tests/sim/course.test.ts   he ducks before a beam, a slab that has come down and a low door, but not before a table
-  tests/stage/stage.test.ts   line cancellation, disposal and rewinds exercise the registered module
-  tools/city/buildings/yards.test.ts   low roofs can be climbed by whoever looks for the way
-  tools/city/heroes/quad-nueces/places.test.ts   quad-nueces: every route in walks.json can be walked, with the army there and without it
+== 1. In short
+4 failures are gone. 13 are new:
+   GAME 2                a man who falls hangs above the ground, alive; now and then the player sticks to a crate
+   GAME, not in use 2    the camera under awnings; nothing in the game calls it yet
+   TEST 8                they count steps or walk at something and expect to slip past it
+   PACK 1                the townspeople, as before
+The two faults of ec0bb15b are repaired, and I measured them again:
+   Wall    W straight at a wall: 0.00 m/s along it (ec0bb15b 0.19). 1500 random walks at crates turned anyhow, meeting them 0 to 20 degrees off square: he stands dead still in 131 of them, on ec0bb15b in 583, with the old walk in 1371.
+   Climb   0.7, 1.07 and 1.5 m high, no key: he stands 0.36 m behind the edge every time, also on something only 0.5 m deep.
+Left over, in no failing test: at a wall that is turned against the axes of the map (1, 10, 30, 45 degrees) he still slips off sideways when he walks straight at it, 0.21 to 0.36 m/s. GAME, small.
 
-NEW since ec0bb15b, 13
-  src/client/core/awnings.test.ts   it sinks and rises, it never jumps
-  src/client/core/awnings.test.ts   under every awning on the Square, whichever way one looks, cloth is never more than a quarter of the picture
-  tests/sim/course.test.ts   a floor tips: he slides and shoots, scrambles up again, and men and desks go down
-  tests/sim/course.test.ts   a friend does the same, and may let go
-  tests/sim/course.test.ts   alone, a neighbour takes his wrist and pulls him up, though he needs a hand
-  tests/sim/course.test.ts   he jumps from one lip to the next, and up again
-  tests/sim/course.test.ts   shot while he hangs he falls, and below the pit he is dead
-  tests/sim/course.test.ts   stepping off he catches the lip behind him, stays 2 m below it, shoots with one hand and drops
-  tests/sim/course.test.ts   whoever has pulled a friend up steps back, and the two do not stand in one another
-  tests/sim/mission-tools.test.ts   wounded are carried, dropped, and followers find a hideout
-  tests/stage/people.test.ts   whoever pushes has both hands on the car, and whoever learns lines holds the script
-  tools/city/heroes/quad-academic/places.test.ts   quad-academic: every route in walks.json can be walked, with the army there and without it
-  tools/city/heroes/quad-brazos/places.test.ts   quad-brazos: every route in walks.json can be walked, with the army there and without it
+== 2. Gone, 4
+tests/sim/course.test.ts:198, he ducks before a beam ... but not before a table: he leans on the table now.
+tools/city/buildings/yards.test.ts:133, low roofs: repaired climb.
+tools/city/heroes/quad-nueces/places.test.ts, every route: the terrace and the stair.
+tests/stage/stage.test.ts:301, line cancellation, disposal and rewinds.
 
-STAY, 12
-  src/client/stage/gestures.test.ts   every gesture has its movement in the pack
-  tests/characters/physical.test.ts   a pushed body stays near the game, leaves the aim alone, comes to rest and does the same thing twice
-  tests/characters/physical.test.ts   many soldiers die, slow: twelve bodies at most, nobody stuck, lost or left out of the picture
-  tests/characters/players-stunts.test.ts   hanging, climbing, leaping, being held, hooked and dragged: hands stay on their holds and nothing jumps
-  tests/sim/course.test.ts   he jumps from a sinking slab to one that rises, and takes its speed with him
-  tests/sim/course.test.ts   he jumps short, catches the far lip, hangs, moves along and pulls himself up
-  tests/stage/people-in-mission.test.ts   the people of mission 1 are drawn when the real stage plays the real mission
-  tests/stage/people.test.ts   one pulls the other along and the hands meet, standing and running, whoever they are
-  tests/stage/people.test.ts   whoever films sees the picture, and the fingers are round the phone
-  tools/audio/listen/signals.test.mjs   every signal an author has written down has a sound, or a reason why it has none
-  tools/audio/listen/signals.test.mjs   no name in the tables that the missions do not know, and every place exists
-  tools/audio/listen/signals.test.mjs   what the missions really send is known to the ear, whether or not it is on the list
+== 3. New: GAME
+tests/sim/course.test.ts:112, a floor tips
+    GAME. Of the three men on the floor one falls 17 m and then hangs 0.1 m above the ground, alive. At step 130 he is down there, at step 420 he still is, nearly 10 s later; by step 900 he is dead. The test counts at step 260: 2 deaths, it wants 3. It depends on what the player does: with his first weapon in hand instead of the second all three die in time. On ec0bb15b and with the switch off all three die in time. I have not found the cause. src/sim/army.ts changed in between.
+    The player himself is right: he slides 7 m down and climbs up again.
+tools/city/heroes/quad-brazos/places.test.ts (keep.ts:109), the route "stair down to the archive and out"
+    GAME, rare. He sticks to a crate (loot.1) that he meets 11.2 degrees off square: 0.00 m in 1.5 s, also when he turns up to 20 degrees to the one side. 4 degrees to the other side and he is free (1.80 m).
+    Where from: the way along the crate is a turn of 78.8 degrees, and movement.ts:187 (SLIDES) ends at 77. If he touches it, no turn is free and he stands. It happens in 7 of 905 random walks at 8 to 20 degrees; on ec0bb15b in about 174.
+    Tried: turns up to 84 degrees bring the 131 standstills of section 1 down to 21, and straight at a wall he still leans. This route fails even so, a few centimetres further on; so it is only part of the cause.
+
+== 4. New: GAME, but nothing uses it yet, and it has nothing to do with the walk (it fails with the switch off too)
+src/client/core/awnings.test.ts:63, it sinks and rises, it never jumps
+    The camera sinks 1.43 m within a step of 5 cm (0.24 allowed). 96 of 127600 steps are too big, at 32 of 40 awnings. In the worst case only 0.23 m of it comes from the awning he is at, the rest from others beside it.
+src/client/core/awnings.test.ts:35, cloth is never more than a quarter of the picture
+    26 of 22752 pictures are over a quarter: 24 by a little (up to 33 %, looking up), one 35 %, one 50 %.
+    Nothing in src/client calls src/client/core/awnings.ts. So nobody sees the jumps, and nobody is helped either: the test measures up to 79 % cloth without it. Both have been so since the file came, 05868b40.
+
+== 5. New: TEST
+tests/sim/course.test.ts:91, :104, :163, :173, :216, :301, six tests with hanging()
+    TEST. A light push of 14 steps no longer takes him over the edge: he stops 5 cm before it, softer first step. With 18 steps all six pass, nothing else changed.
+tests/sim/mission-tools.test.ts:97, wounded are carried
+    TEST. It wants him 1 m further after 20 steps. He gets there at step 23 (ec0bb15b 18, old walk 11). He carries as fast as on ec0bb15b, 2.10 m/s. With 30 steps it passes.
+tools/city/heroes/quad-academic/places.test.ts (keep.ts:109), the route "food hall under both bridges"
+    TEST. The route leads straight at something about 0.7 m wide, 4.2 degrees off square. On ec0bb15b he got past it because he slipped off, which was the fault. Now he leans on it and moves 0.15 m in 1.5 s; the test gives up after 2 s. Turned 20 degrees he is past it. The route needs one more point.
+Not new, TEST as before: course.test.ts:79 and :130. With sprint he makes the 4 m when he jumps at step 22 to 32.
+
+== 6. New: PACK
+tests/stage/people.test.ts:194, whoever pushes has both hands on the car
+    The same cause as :173 and :182: motion.json in the pack has no "grips". The townspeople have to be packed again.
+
+== 7. Still there, 12
+course.test.ts:79 and :130, see section 5. people.test.ts:173 and :182, people-in-mission.test.ts:20, gestures.test.ts:40, signals.test.mjs:44, :55, :169 and physical.test.ts:15: causes as in tests-ec0bb15b.txt. In mission 13 four more signals have no sound: door/on, door/off, tower/burns, tower/street (:44 has 56 now, were 52; :169 has 33, were 29).
+players-stunts.test.ts:8 and physical.test.ts:9, GAME, how he is drawn: the same numbers to the last digit (feet 67 cm when he gets up, left hand 26 mm off the gun).
+
+== 8. Every new failure, word for word
+Only the path of the checkout is cut off.
+
+--- under every awning on the Square, whichever way one looks, cloth is never more than a quarter of the picture
+test at src/client/core/awnings.test.ts:35:1, fails in line 61: assert.deepEqual(bad.slice(0, 12), []);
+message: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   '27 % (was 27) out 0.5 along -0.7 way 0 pitch 0.12 at -102.82,726.5',
+    +   '27 % (was 27) out 0.5 along 0 way 0 pitch 0.12 at -102.82,726.5',
+    +   '25 % (was 25) out 0.5 along 0.7 way 0 pitch 0.12 at -102.82,726.5',
+    +   '27 % (was 27) out 1.0 along -0.7 way 0 pitch 0.12 at -102.82,726.5',
+    +   '27 % (was 27) out 1.0 along 0 way 0 pitch 0.12 at -102.82,726.5',
+    +   '27 % (was 27) out 0.5 along 0 way 0 pitch 0.12 at -179.5,667.5',
+    +   '27 % (was 27) out 1.0 along 0 way 0 pitch 0.12 at -179.5,667.5',
+    +   '35 % (was 35) out 2.9 along -0.7 way 3 pitch -0.05 at -179.5,667.5',
+    +   '50 % (was 50) out 2.9 along -0.7 way 3 pitch 0.12 at -179.5,667.5',
+    +   '33 % (was 33) out 0.5 along -0.7 way 0 pitch 0.12 at -170.65,666.21',
+    +   '33 % (was 33) out 0.5 along 0 way 0 pitch 0.12 at -170.65,666.21',
+    +   '26 % (was 26) out 1.0 along -0.7 way 0 pitch 0.12 at -170.65,666.21'
+    + ]
+    - []
+
+--- it sinks and rises, it never jumps
+test at src/client/core/awnings.test.ts:63:1, fails in line 72: if (last) assert.ok(Math.hypot(at[0] - last[0], at[1] - last[1], at[2] - last[2]) < 0.24, `${i} turn ${turn} pitch ${pitch}: ${at.map((v, k) => (v - last![k]).toFixed(2))} half ${half}`);
+message: 152 turn 1.1 pitch -0.4: 0.05,0.58,0.01 half 0.77
+
+--- whoever pushes has both hands on the car, and whoever learns lines holds the script
+test at tests/stage/people.test.ts:194:1, fails in line 170: const { body, world } = s, h = left ? 9 : 16, [x, y, z] = body.motion.grips.hand.place;
+message: "Cannot read properties of undefined (reading 'hand')"
+
+--- quad-academic: every route in walks.json can be walked, with the army there and without it
+test at tools/city/heroes/quad-academic/keep.ts:109:3, fails in line 125: assert.deepEqual(bad, []);
+message: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   'food hall under both bridges: stops at -9.11,-2.64,0.85 on the way to 3.9,-3.6,0.85',
+    +   'food hall under both bridges without the set: stops at -9.11,-2.64,0.85 on the way to 3.9,-3.6,0.85'
+    + ]
+    - []
+
+--- quad-brazos: every route in walks.json can be walked, with the army there and without it
+test at tools/city/heroes/quad-academic/keep.ts:109:3, fails in line 125: assert.deepEqual(bad, []);
+message: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   'stair down to the archive and out: stops at 2.62,9.43,-1.70 on the way to -3.4,10,-1.7'
+    + ]
+    - []
+
+--- stepping off he catches the lip behind him, stays 2 m below it, shoots with one hand and drops
+test at tests/sim/course.test.ts:91:1, fails in line 95: assert.ok(Math.abs(y - 20 + HANG) < 0.01 && Math.abs(z + 0.34) < 0.01, [x, y, z].join());
+message: 0,20,0.05322265625
+
+--- he jumps from one lip to the next, and up again
+test at tests/sim/course.test.ts:104:1, fails in line 107: assert.ok(run.kinds.has('leap') && run.kinds.has('pull'), [...run.kinds].join());
+message: (none)
+
+--- a floor tips: he slides and shoots, scrambles up again, and men and desks go down
+test at tests/sim/course.test.ts:112:1, fails in line 125: assert.ok(run.log.filter((e) => e.type === 'soldierDeath' && e.cause === 'fall').length === 3, 'the men fell');
+message: the men fell
+
+--- alone, a neighbour takes his wrist and pulls him up, though he needs a hand
+test at tests/sim/course.test.ts:163:1, fails in line 166: assert.ok(run.kinds.has('held') && run.kinds.has('lift'), [...run.kinds].join());
+message: (none)
+
+--- a friend does the same, and may let go
+test at tests/sim/course.test.ts:173:1, fails in line 177: assert.ok(run.kinds.has('held') && run.kinds.has('lift'), [...run.kinds].join());
+message: (none)
+
+--- shot while he hangs he falls, and below the pit he is dead
+test at tests/sim/course.test.ts:216:1, fails in line 219: assert.equal(p.stunt?.kind, 'hang');
+message: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + undefined
+    - 'hang
+
+--- whoever has pulled a friend up steps back, and the two do not stand in one another
+test at tests/sim/course.test.ts:301:1, fails in line 312: assert.ok(run.kinds.has('lift') && !a.stunt && !b.stunt && Math.abs(a.position[1] - 20) < 0.02 && Math.abs(b.position[1] - 20) < 0.02, 'both stand up there, also if he lets go of the key meanwhile');
+message: both stand up there, also if he lets go of the key meanwhile
+
+--- wounded are carried, dropped, and followers find a hideout
+test at tests/sim/mission-tools.test.ts:97:1, fails in line 112: assert.ok(g.runtime.person('hurt')!.position[2] < -1);
+message: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(g.runtime.person('hurt') .position[2] < -1)

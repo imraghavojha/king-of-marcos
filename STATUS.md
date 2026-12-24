@@ -1,5 +1,5 @@
 state: ready
-step: the tests on 28841ca6 (cloud/new-walk): the bare list of failures is in `tests-28841ca6.txt`, 13 are new and 4 gone since ec0bb15b; the reasons follow. The buildings below are unchanged since 6c2f55b
+step: the tests on 28841ca6 (cloud/new-walk) are done, see `tests-28841ca6.txt`: the two faults of ec0bb15b are repaired; 13 new failures, of them GAME 2 (a man who falls hangs alive above the ground, the player now and then sticks to a crate), TEST 8, PACK 1, and 2 in the camera under awnings that nothing uses yet. The buildings below are unchanged since 6c2f55b
 ## Take over
 `tools/city/heroes/quad-comal/`: rooms on all three floors, the mirrors, the cave, new ground cuts under the house, blinds, `clear`. White brick as before.
 
