@@ -36,7 +36,7 @@ test('before the first ride everybody sees what the horse is like', () => {
 });
 test('whoever stays on the line is ridden down, whoever leaves it when it stands still is not, on every difficulty', () => {
   const stays = start();
-  stays.play(12, (_, q) => ({ yaw: look(q) }), (q) => q.count('rider/struck') > 0);
+  stays.play(later(12), (_, q) => ({ yaw: look(q) }), (q) => q.count('rider/struck') > 0);
   assert.ok(stays.hurt[0] > 0 && stays.hurt[0] < 100, 'one ride does not kill anybody');
   for (const d of ['easy', undefined, 'hard'] as const) {
     const leaves = start(1, {}, d);

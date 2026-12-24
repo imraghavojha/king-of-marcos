@@ -123,10 +123,10 @@ export const HORSE = { walk: [0, 2], trot: [2.8, 4.4], canter: [4.5, 6.6], gallo
 export const horsey = (v: number) => (gait.on && v > HORSE.walk[1] && v < HORSE.trot[0] ? (v < 2.4 ? HORSE.walk[1] : HORSE.trot[0]) : v);
 
 /** From how far off somebody who goes at `v` has to slow down to stand still, and how fast he may still be with so many metres to go. */
-export const runOut = (v: number, gear: Gear) => (v * v) / (2 * hold(v * MEAN) * gear.brake);
-export function arrive(metres: number, gear: Gear) {
+export const runOut = (v: number, gear: Gear) => (v * v) / (2 * hold(v * MEAN) * gear.brake * PUSH.hurry);
+export function arrive(metres: number, gear: Gear, hurry: number = PUSH.hurry) {
   if (metres <= 0) return 0;
-  const m = metres * gear.brake * 0.8, k = m * PUSH.harder * MEAN;
+  const m = metres * gear.brake * hurry * 0.8, k = m * PUSH.harder * MEAN;
   return k + Math.sqrt(k * k + 2 * m * PUSH.brake);
 }
 /** Over the whole way to a stand legs hold as much as at this share of the speed he began with. Within 4 % for whoever runs, 6 for a horse. */
@@ -134,18 +134,16 @@ const MEAN = 2 / 3;
 
 /**
  * One step of his legs from the velocity he has (v[0], v[1]: x and z) to the one he wants, as `drive` in gait.ts does it for the player.
- * `left` is what a wound has left him.
+ * `left` is what a wound has left him. He is in a fight, so he does as a player who aims: `hurry`, no lean before the first step and a hard stop.
  */
 export function stride(v: [number, number], wantX: number, wantZ: number, gear: Gear, left: number, dt: number) {
   const most = PACE.sprint * gear.top * left, asks = Math.sqrt(wantX * wantX + wantZ * wantZ), k = asks > most ? most / asks : 1;
   const x = wantX * k - v[0], z = wantZ * k - v[1], far = Math.sqrt(x * x + z * z), now = Math.sqrt(v[0] * v[0] + v[1] * v[1]);
   if (far < 0.02) { v[0] = wantX * k; v[1] = wantZ * k; return; }
-  // The first step is a lean for him as for the player, if he wants to run. Small steps in a fight are made at once.
-  const begin = asks > PACE.walk ? PUSH.rest + (1 - PUSH.rest) * Math.min(1, now / PUSH.off) : 1, back = asks > 0.05 && wantX * v[0] + wantZ * v[1] < 0 ? PUSH.back : 1;
-  let push = PUSH.start * gear.start * left * begin;
+  let push = PUSH.start * gear.start * left;
   if (now > 0.25) {
     const along = (x * v[0] + z * v[1]) / (far * now), bend = PUSH.bend * gear.bend,
-      on = along > 0 ? push + (PUSH.late * gear.start * left - push) * Math.min(1, now / most) : hold(now) * gear.brake * back;
+      on = along > 0 ? push + (PUSH.late * gear.start * left - push) * Math.min(1, now / most) : hold(now) * gear.brake * PUSH.hurry;
     push = 1 / Math.sqrt((along * along) / (on * on) + (1 - along * along) / (bend * bend));
   }
   const step = Math.min(push * dt, far) / far;
@@ -159,6 +157,7 @@ export const swing = (speed: number, gear: Gear, dt: number) => dt * (speed < 0.
 export function build(now: number, want: number, gear: Gear, dt: number) {
   if (now >= want) return Math.max(want, now - hold(now) * gear.brake * dt);
   const late = Math.min(1, now / PACE.sprint);
-  const begin = want > PACE.walk ? PUSH.rest + (1 - PUSH.rest) * Math.min(1, now / PUSH.off) : 1;
+  // Who only wants to get somewhere begins softly, who lunges or runs for his life does not.
+  const begin = want > PACE.walk && want <= PACE.jog * 1.1 ? PUSH.rest + (1 - PUSH.rest) * Math.min(1, now / PUSH.off) : 1;
   return Math.min(want, now + (PUSH.start + (PUSH.late - PUSH.start) * late) * begin * gear.start * dt);
 }
