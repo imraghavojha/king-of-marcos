@@ -300,9 +300,9 @@ export class Land {
       while (this.log.length && this.log[0][0] === oldest) this.log.shift();
     }
   }
-  /** Back to the undamaged town, for a restart. */
+  /** Back to the undamaged town, for a restart. False: nothing had happened to it yet. */
   reset() {
-    if (!this.hurt) return;
+    if (!this.hurt) return false;
     const o = this.original;
     // New squares lie on top of the old ones in their cell. Taken off again, last one first, the old ones are what is left.
     for (let i = this.count - 1; i >= o.count; i--) {
@@ -318,6 +318,7 @@ export class Land {
     this.done = 0;
     this.revision++;
     this.log.length = 0;
+    return true;
   }
   /** The square under a point, or -1. */
   at(x: number, y: number, z: number, reach = 1.1) {

@@ -539,6 +539,24 @@ export class Course {
     at[2] = z;
     return true;
   }
+  /** The nearest upright side of a block at the height of a chest: something for a hand. See footing.ts. */
+  handhold(at: Vec3, tick: number, reach: number): { at: Vec3; n: Vec3; d: number; piece: number } | null {
+    const x = at[0], y = at[1] + 1.1, z = at[2];
+    let best: ReturnType<Course['handhold']> = null;
+    for (let i = 0; i < this.count; i++) {
+      if (!this.here(i)) continue;
+      const { min, max, solids } = this.placed(i, tick);
+      if (x + reach < min[0] || x - reach > max[0] || z + reach < min[2] || z - reach > max[2] || y + 0.2 < min[1] || y - 0.4 > max[1]) continue;
+      for (const s of solids) {
+        const o = [0, 1, 2].map((k) => s.r[k * 3] * (x - s.c[0]) + s.r[k * 3 + 1] * (y - s.c[1]) + s.r[k * 3 + 2] * (z - s.c[2])), q = o.map((v, k) => Math.max(-s.h[k], Math.min(s.h[k], v)));
+        const n = [0, 1, 2].map((m) => s.r[m] * (o[0] - q[0]) + s.r[m + 3] * (o[1] - q[1]) + s.r[m + 6] * (o[2] - q[2])), d = Math.hypot(...n);
+        // The floor and the ceiling are no use to him.
+        if (d < 1e-4 || d >= (best?.d ?? reach) || Math.abs(n[1]) > d * 0.6) continue;
+        best = { at: [x - n[0], y - n[1], z - n[2]], n: [n[0] / d, n[1] / d, n[2] / d], d, piece: i };
+      }
+    }
+    return best;
+  }
   open(e: { id: string; on?: string }) {
     return !this.state.shut.includes(e.id) && (e.on === undefined || this.here(this.piece(e.on)));
   }

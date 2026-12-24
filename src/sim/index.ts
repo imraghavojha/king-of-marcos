@@ -30,6 +30,7 @@ import { specialistTick } from './specialists.ts';
 import { armyTick } from './army.ts';
 import { leaveLanes, takeLanes } from './lanes.ts';
 import { brushed, maimedList, tellBodies } from './body.ts';
+import { meetCars } from './cars.ts';
 import './groups/index.ts';
 import { beginPieces, heaveTick, stayAboard } from './heave.ts';
 import { Course } from '../shared/course.ts';
@@ -127,6 +128,8 @@ export class Game implements Sim {
   private checkpoint?: Checkpoint;
   private walls: Walls;
   private restored = false;
+  /** It has made its first step. */
+  ran = false;
   private output: { snapshot: Snapshot; events: SimEvent[] };
   private roster = new Map<number, Member>();
   constructor(config: SessionConfig, opts: SimOptions = {}) {
@@ -355,6 +358,7 @@ export class Game implements Sim {
     for (const player of s.players) if (under(...player.position)) hurt(this, player, Math.min(95, p.mass), p.center);
   }
   tick() {
+    this.ran = true;
     remember(this);
     if (this.output.snapshot.tick !== 0) this.events.length = 0;
     if (this.s.retry) {
@@ -448,7 +452,10 @@ export class Game implements Sim {
     else if (s.objective && !s.openingHold) this.runtime.advance();
     else if (s.openingHold) s.since = s.time;
     takeLanes(this);
-    if (s.vehicles.length) brushed(this);
+    if (s.vehicles.length) {
+      meetCars(this);
+      brushed(this);
+    }
     tellBodies(this);
     tell(this);
     // Mission hooks can govern the motor after the physics step.

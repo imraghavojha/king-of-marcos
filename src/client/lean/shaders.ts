@@ -18,7 +18,8 @@ layout(std140) uniform Frame {
 };
 /** The nearest lamps, fires and flashes: place and reach, direction and edge of the cone (-2: all round), colour in the units of the sky, and the room they may not leave. */
 layout(std140) uniform Near { vec4 uLampAt[8], uLampTo[8], uLampLight[8], uLampLow[8], uLampHigh[8]; };
-uniform int uLamps;
+/** Lamps worked out where they shine, and those after them that are soft enough to be worked out at the corners. */
+uniform int uLamps, uSmooth;
 #define uSun uSunAll.rgb
 #define uSkyUp uSkyUpAll.rgb
 #define uSkySide uSkySideAll.rgb
@@ -62,6 +63,7 @@ void light(vec3 p, vec3 n, float sky, float shine) {
 #ifndef BARE
   vPos = p; vNormal = n;
 #endif
+  for (int i = uLamps; i < uLamps + uSmooth; i++) vAmb += lamp(i, p, n);
 #else
   vAmb *= 1. - close * .6; float within = close;
   if (uVolumes > 0) { vec4 r = roomLight(p, n); vAmb = mix(vAmb, r.rgb * sky, r.a); vSun *= 1. - r.a; within = max(within, r.a); }

@@ -205,7 +205,7 @@ export type BodyEvent = {
   ticks: number; metres: number;
   /** Where he was touched. */
   at?: Vec3;
-  cause?: 'bullet' | 'blast' | 'vehicle' | 'hands' | 'body' | 'kerb';
+  cause?: 'bullet' | 'blast' | 'vehicle' | 'hands' | 'body' | 'kerb' | 'floor';
   /** The soldier who ran, fell or was thrown into him. */
   by?: number;
 };

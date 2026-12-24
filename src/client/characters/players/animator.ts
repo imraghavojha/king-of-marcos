@@ -119,6 +119,18 @@ export class Animator {
   private find(...names: string[]): Clip { for (const n of names) { const c = this.rig.motion.clips[n]; if (c) return c; } return this.rig.motion.clips.stand; }
   shot(kick: number) { this.burst = this.sinceShot < 0.35 ? this.burst + this.sinceShot : 0; this.sinceShot = 0; this.gesture = null; this.shots++; this.pushV += 2.6 + kick * 34; }
   hit(yaw: number, amount: number) { this.gesture = null; this.hurt = Math.min(1, this.hurt + 0.25 + amount / 45); this.hurtYaw = yaw; }
+  /** How he goes, for whoever moves the body after this (../physical). Filled again every frame. */
+  readonly going = { down: [true, true] as [boolean, boolean], vx: 0, vz: 0, wishX: 0, wishZ: 0, recorded: false };
+  private tell() {
+    const g = this.going, w = this.walk, on = !!w?.on, own = this.own?.feet.foot; for (const n of [0, 1] as const) g.down[n] = on ? w!.strides.foot[n].down : own ? own[n].down : this.feet[n].planted;
+    g.vx = this.vx; g.vz = this.vz; g.recorded = on; g.wishX = w ? w.wish.x : this.vx; g.wishZ = w ? w.wish.z : this.vz;
+  }
+  /** Somebody else has changed what was drawn. The next frame goes on from this pose: joints, hips and the places of the shoes. */
+  adopt(shown: Pose) {
+    if (shown !== this.pose) this.pose.copy(shown); this.jolt(0.2); const c = Math.cos(this.yaw), n = Math.sin(this.yaw), q = shown.p;
+    const at = [B.toeL, B.toeR].map((b) => { rotate(v0, 0, shown.q, (b - 1) * 4, 1, 0, 0); return { x: this.last[0] + q[b * 3] * c + q[b * 3 + 2] * n, z: this.last[2] - q[b * 3] * n + q[b * 3 + 2] * c, yaw: this.yaw + Math.atan2(-v0[2], v0[0]), y: this.last[1] + q[b * 3 + 1] - 0.0084 }; });
+    at.forEach((f, i) => { const d = this.feet[i]; d.fx = f.x; d.fz = f.z; d.fyaw = f.yaw; d.planted = false; }); this.own?.adopt(at.map((f) => ({ ...f, shoe: { y: f.y } })), this.last); this.walk?.moved(at);
+  }
   /** A one-off action over whatever else is going on: shove, kick, slash, throw. */
   play(name: string) { const clip = this.rig.motion.clips[name]; if (clip) { this.act = { clip, t: 0 }; this.gesture = null; this.jolt(0.16); if (name === 'throw') this.cry = 0.8; } }
   reset() { this.started = false; this.act = null; this.gesture = null; this.hurt = 0; for (const x of [this.pack, this.hoodSway, this.hip, this.hem, this.tail]) x.reset(); }
@@ -166,7 +178,7 @@ export class Animator {
     // Recorded takes for walking and running, see ../motion/walk.ts. Whoever moved the shoes last hands them over.
     const recorded = this.walk?.turn(dt, s, ground && stance === 'stand' && !this.act && !p.dragging && !p.netTicks, this.sinceShot, this.vx, this.vz, this.yaw) ?? false;
     if (this.walk?.started) { this.jolt(0.16); this.own?.feet.foot.forEach((f, n) => { const d = this.feet[n]; d.fx = f.x; d.fz = f.z; d.fyaw = f.yaw; }); }
-    if (this.walk?.ended) { this.jolt(0.34); this.own?.adopt(this.walk.strides.foot, s); }
+    if (this.walk?.ended) { this.jolt(0.34); this.own?.adopt(this.walk.strides.foot, s.position); }
     if (driving) this.yaw = s.seat!.pose === 'stand' ? this.yaw : 0;
     else if (mode === 'dead') { /* stays as he fell */ }
     else if (this.towed) { const o = s.other, dx = o ? o[0] - s.position[0] : -Math.sin(this.yaw), dz = o ? o[2] - s.position[2] : -Math.cos(this.yaw), turn = p.hooked !== undefined ? Math.atan2(-dx, -dz) : Math.atan2(dx, dz); this.yaw += wrap(turn - this.yaw) * (1 - Math.exp(-9 * dt)); }
@@ -306,6 +318,7 @@ export class Animator {
     // Thumbs and old finger bones have low numbers, but hang from hands that have only now been placed.
     rig.solve(pose, B.fingAL, B.clavR); rig.solve(pose, B.fingAR, B.thighL); this.dangle(dt, s, cy, sy); rig.solve(pose, 28, BONES); this.express(dt, s, mode, speed);
     this.finish(s, cy, sy);
+    this.tell();
     const w = (a: number, b: number) => { qinvmul(q0, 0, pose.q, a * 4, pose.q, b * 4); return clamp(Math.acos(clamp(Math.abs(q0[3]), 0, 1)) * 2 / 2.2); };
     this.bends[0] = w(B.upperarmL, B.forearmL); this.bends[1] = w(B.upperarmR, B.forearmR); this.bends[2] = w(B.thighL, B.calfL); this.bends[3] = w(B.thighR, B.calfR);
   }

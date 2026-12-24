@@ -29,8 +29,8 @@ export class Body {
   /** He begins, joined late or was moved through space: the next frame has the feet under him. */
   forget() { this.feet.forget(); this.hand.reset(); this.lower = this.lowerV = this.climb = 0; this.set = false; }
   /** Somebody else has drawn the legs until now, see walk.ts: go on from there. Both feet stand, or are about to. */
-  adopt(from: readonly { x: number; z: number; yaw: number; shoe: { y: number } }[], s: Shown) {
-    const p = s.position; from.forEach((d, n) => { const f = this.feet.foot[n]; f.x = f.tx = f.sx = d.x; f.z = f.tz = f.sz = d.z; f.yaw = f.tyaw = f.syaw = d.yaw; f.y = f.base = f.ty = d.shoe.y; f.down = true; f.since = 1; f.t = 1; f.load = 1; f.vx = f.vz = f.mx = f.mz = f.over = f.extra = 0; });
+  adopt(from: readonly { x: number; z: number; yaw: number; shoe: { y: number } }[], p: readonly number[]) {
+    from.forEach((d, n) => { const f = this.feet.foot[n]; f.x = f.tx = f.sx = d.x; f.z = f.tz = f.sz = d.z; f.yaw = f.tyaw = f.syaw = d.yaw; f.y = f.base = f.ty = d.shoe.y; f.down = true; f.since = 1; f.t = 1; f.load = 1; f.vx = f.vz = f.mx = f.mz = f.over = f.extra = 0; });
     this.feet.stands(p[1]); this.wasYaw = this.a.yaw; this.x = p[0]; this.y = p[1]; this.z = p[2]; this.set = true; this.going.vx = this.going.vz = 0; this.going.walks = false;
   }
   /** He does something else from this frame on. From hands and knees it is half a metre to the clip that gets up, see bench/rises.ts. */

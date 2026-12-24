@@ -213,6 +213,8 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
     difficulty: 'regular' as 'easy' | 'regular' | 'hard',
     // By player id.
     guards: {} as Record<number, Guard>,
+    /** The mission has said that cars do nothing to players on foot. See cars.ts. */
+    softCars: false,
     /** The one man, if any, who has had enough. See mercy.ts. */
     mercy: { next: 1200, slot: -1, id: 0, friend: -1, friendId: 0, kind: '', since: 0, leaves: 0, to: [0, 0, 0] } as import('./mercy.ts').Mercy,
     /** For each player and contingent, by player id times 8 plus contingent. See manner.ts. */

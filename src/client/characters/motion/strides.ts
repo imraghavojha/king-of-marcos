@@ -1,11 +1,12 @@
 // The legs under a recorded take. The take says where a foot would be and when it carries; here it is put on the real ground, and while it
 // carries it does not move at all. What that costs is made good while the foot is in the air, with the speed it had, so nothing snaps.
-import type { World } from '../../../sim/world.ts';
 import { B } from '../players/data.ts';
 import { clamp, ease, mix, rotate, smooth, wrap } from '../players/maths.ts';
 import type { Pose, Rig } from '../players/skeleton.ts';
 import { carry, shoe, SOLE, TIP, type Foot } from './feet.ts';
 
+/** Whoever knows how high the ground is. */
+export interface Floor { groundHeight(x: number, z: number, most: number): number }
 interface Step {
   /** Drawn place of the ball in the world and its speed, and which way the shoe points. */
   x: number; z: number; yaw: number; vx: number; vz: number;
@@ -27,9 +28,11 @@ const q1 = new Float32Array(4), q2 = new Float32Array(4), v0 = new Float32Array(
 export class Strides {
   readonly foot = [step(), step()]; private set = false; private level = 0; private levelV = 0; private lower = 0; private lowerV = 0; private ankles = [new Float32Array(4), new Float32Array(4)];
   forget() { this.set = false; }
+  /** This shoe stands or hangs somewhere else than where it was put last. */
+  move(n: number, x: number, z: number, yaw: number) { const f = this.foot[n]; f.ox += x - f.x; f.oz += z - f.z; f.oyaw = wrap(f.oyaw + yaw - f.yaw); f.x = x; f.z = z; f.yaw = yaw; }
 
   /** `at`: where the body is, `vx vz` how fast it goes, `carries` what the take says, `shown` where the shoes were drawn when it takes over: x, z, yaw of both. */
-  draw(dt: number, rig: Rig, pose: Pose, at: readonly number[], yaw: number, vx: number, vz: number, stretch: number, carries: (n: number) => boolean, shown: Float32Array, world: World | null, gives: number, wide: number) {
+  draw(dt: number, rig: Rig, pose: Pose, at: readonly number[], yaw: number, vx: number, vz: number, stretch: number, carries: (n: number) => boolean, shown: Float32Array, world: Floor | null, gives: number, wide: number) {
     const cy = Math.cos(yaw), sy = Math.sin(yaw), y = at[1], first = !this.set, inv = 1 / Math.max(dt, 1e-3), speed = Math.hypot(vx, vz), ground = (x: number, z: number, most: number) => { const h = world ? world.groundHeight(x, z, most) : y; return h < y - 0.9 ? NaN : h; };
     if (first) { this.set = true; this.level = y; this.levelV = this.lower = this.lowerV = 0; }
     rig.solve(pose, B.thighL, B.toeR + 1); for (let n = 0; n < 2; n++) { const o = (n ? B.footR : B.footL) * 3; for (let c = 0; c < 3; c++) was[n * 3 + c] = pose.p[o + c] - pose.p[o - 6 + c]; }

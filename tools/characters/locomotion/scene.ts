@@ -7,7 +7,7 @@ import type { CharacterId, Vec3, WeaponId } from '../../../src/shared/types.ts';
 import type { World } from '../../../src/sim/world.ts';
 import { COURSE, KERB, R0, R1, R2, R3, SIZE, STAIRS, WALLS, Walker, type Box } from './course.ts';
 
-export interface Options { view: string; who: CharacterId; weapon: WeaponId; gait: number; legs?: string[]; width: number; height: number }
+export interface Options { view: string; who: CharacterId; weapon: WeaponId; gait: number; legs?: string[]; width: number; height: number; /** Every so many pictures is drawn and filmed. */ every: number }
 export interface Row { t: number; leg: string; p: Vec3; v: number; yaw: number }
 
 /** Paving of one metre, so that speed and a sliding shoe can be read off the picture. */
@@ -48,7 +48,9 @@ export async function build(game: any, o: Options) {
   };
   const arms = game.modules.find((x: { name: string }) => x.name === 'combat'), shoot = arms?.update.bind(arms); if (arms) { arms.events = () => {}; arms.update = (dt: number, c: unknown) => shoot(dt, passed ?? c); }
   const draw = ctx.draw as () => void; let grab: (() => void) | null = null;
+  let turn = 0;
   ctx.draw = () => {
+    if (rolling && turn++ % o.every) return;
     if (o.view === 'play') { cam.position.copy(eye.position); cam.quaternion.copy(eye.quaternion); cam.fov = eye.fov; }
     else { const p = seen.position, a = seen.yaw + ({ side: Math.PI / 2, front: Math.PI * 0.85, quarter: 0.7, low: 0.25 }[o.view] ?? 0), d = o.view === 'low' ? 2.6 : 3.6; cam.position.set(p[0] + Math.sin(a) * d, p[1] + (o.view === 'low' ? 0.5 : 1.15), p[2] + Math.cos(a) * d); cam.lookAt(p[0], p[1] + (o.view === 'low' ? 0.6 : 0.9), p[2]); cam.fov = 46; }
     cam.updateProjectionMatrix(); cam.updateMatrixWorld(); draw(); grab?.();
@@ -59,11 +61,11 @@ export async function build(game: any, o: Options) {
     async play(send: (piece: string) => Promise<void>, seconds = 200) {
       const canvas = ctx.renderer.domElement as HTMLCanvasElement, parts: Promise<void>[] = []; let n = 0, failed: unknown = null;
       const film = new VideoEncoder({ error: (e) => { failed = e; }, output: (c) => { const u = new Uint8Array(c.byteLength); c.copyTo(u); let s = ''; for (let k = 0; k < u.length; k += 32768) s += String.fromCharCode(...u.subarray(k, k + 32768)); parts.push(send(btoa(s))); } });
-      const wishes = ['avc1.64002a', 'avc1.4d002a', 'avc1.42002a'].flatMap((codec) => (['no-preference', 'prefer-software'] as const).map((hardwareAcceleration) => ({ codec, width: o.width, height: o.height, bitrate: 14e6, framerate: 60, avc: { format: 'annexb' as const }, hardwareAcceleration })));
+      const wishes = ['avc1.64002a', 'avc1.4d002a', 'avc1.42002a'].flatMap((codec) => (['no-preference', 'prefer-software'] as const).map((hardwareAcceleration) => ({ codec, width: o.width, height: o.height, bitrate: 14e6, framerate: 60 / o.every, avc: { format: 'annexb' as const }, hardwareAcceleration })));
       let found: VideoEncoderConfig | null = null; for (const w of wishes) if (!found && (await VideoEncoder.isConfigSupported(w)).supported) found = w;
       console.log('FILM is packed with', found?.codec, found?.hardwareAcceleration); if (!found) throw new Error('This browser packs no film.'); film.configure(found);
       const until = seen.time + seconds; rolling = true;
-      await new Promise<void>((done) => { grab = () => { if (failed) { grab = null; done(); return; } try { const frame = new VideoFrame(canvas, { timestamp: Math.round(n * 1e6 / 60) }); film.encode(frame, { keyFrame: n % 60 === 0 }); frame.close(); if (n++ % 120 === 0) console.log('FILM', n, seen.leg.name, 'waiting for the encoder:', film.encodeQueueSize, film.state); rows.push({ t: seen.time, leg: seen.leg.name, p: [seen.position[0] - at[0], seen.position[1] - at[1], at[2] - seen.position[2]], v: Math.hypot(seen.state.velocity[0], seen.state.velocity[2]), yaw: seen.yaw }); if (walker.done || seen.time >= until || failed) { grab = null; rolling = false; done(); } } catch (e) { failed = e; } }; });
+      await new Promise<void>((done) => { grab = () => { if (failed) { grab = null; done(); return; } try { const frame = new VideoFrame(canvas, { timestamp: Math.round(n * 1e6 * o.every / 60) }); film.encode(frame, { keyFrame: n % 60 === 0 }); frame.close(); if (n++ % 120 === 0) console.log('FILM', n, seen.leg.name, 'waiting for the encoder:', film.encodeQueueSize, film.state); rows.push({ t: seen.time, leg: seen.leg.name, p: [seen.position[0] - at[0], seen.position[1] - at[1], at[2] - seen.position[2]], v: Math.hypot(seen.state.velocity[0], seen.state.velocity[2]), yaw: seen.yaw }); if (walker.done || seen.time >= until || failed) { grab = null; rolling = false; done(); } } catch (e) { failed = e; } }; });
       console.log('FILM is over', n); await film.flush(); console.log('FILM is packed', parts.length); await Promise.all(parts); if (failed) throw failed; return n;
     },
   };
