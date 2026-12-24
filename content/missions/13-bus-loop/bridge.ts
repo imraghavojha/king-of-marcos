@@ -4,7 +4,7 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 
-// Their siege tower, fifteen metres high, with its bridge held out in front of it like a boom. It rolls up the drive, drives the
+// Their siege tower, nineteen metres high, with its bridge held out in front of it like a boom. It rolls up the drive, drives the
 // bridge into the top deck of the garage, and somebody has to go across, because the only place for the cable is on their side.
 // Helm's Deep for the bridge, Children of Men for the bus. See PLAN.md.
 type C = MissionContext;
@@ -21,15 +21,17 @@ const TOP = 11.95;
 const wood = (at: Vec3, half: Vec3, more: Partial<Block> = {}): Block => ({ at, half, look: 'wood', surface: 'wood', ...more });
 const both = [-1, 1];
 const blocks: Block[] = [
-  ...both.flatMap((x) => both.map((z) => wood([x * 2.05, 7.6, z * 2.35], [0.17, 7.6, 0.17]))),
+  ...both.flatMap((x) => both.map((z) => wood([x * 2.05, 9.4, z * 2.35], [0.17, 9.4, 0.17]))),
   // Wet hides over boards on three sides. The fourth is open, so that one can see how it is held together.
   wood([0, 5.4, -2.5], [2.1, 4.9, 0.07]), ...both.map((x) => wood([x * 2.2, 6.2, 0], [2.3, 5.2, 0.07], { yaw: Math.PI / 2 })),
   ...[4, 8].map((y) => wood([0, y, 0], [2.1, 0.09, 2.3])), wood([0, 0.9, 0], [2.4, 0.22, 2.7]),
   // The fighting floor, and the bridge: nine metres of oak without a rail.
   wood([0, TOP - 0.15, 0], [2.35, 0.15, 2.65]), wood([0, TOP - 0.15, -7.05], [1.9, 0.15, 4.5], { torn: ['z0'] }),
   wood([0, TOP + 0.65, 2.55], [2.35, 0.65, 0.08]), ...both.map((x) => wood([x * 2.3, TOP + 0.45, 0.6], [1.9, 0.45, 0.07], { yaw: Math.PI / 2 })),
-  // The roof on its four posts, and the beam with the iron eye.
-  wood([0, 15.35, 0], [2.6, 0.09, 2.9]), wood([0, TOP + 1.42, 2.4], [2.1, 0.12, 0.14]),
+  // The beam with the iron eye. Over their heads one more floor for the bowmen, behind hides, and the roof.
+  wood([0, TOP + 1.42, 2.4], [2.1, 0.12, 0.14]), wood([0, 15.2, 0], [2.5, 0.12, 2.8]),
+  wood([0, 16.1, -2.7], [2.4, 0.8, 0.07]), wood([0, 16.1, 2.7], [2.4, 0.8, 0.07]), ...both.map((x) => wood([x * 2.4, 16.1, 0], [2.7, 0.8, 0.07], { yaw: Math.PI / 2 })),
+  wood([0, 18.8, 0], [2.7, 0.1, 3]), wood([0, 20, 0], [0.09, 1.2, 0.09]),
 ];
 
 // ---- The way there
@@ -97,6 +99,8 @@ export function tower(c: C) {
     state.gone.push(0);
     c.act({ signal: 'tower/here' });
   }
+  // Whoever was quick has not earned a minute of waiting. It is behind the trees on the corner then, and nobody sees the step.
+  if (c.id === 'tower' && c.piece('roller') > 0 && c.piece('roller') < ROLL - 24 && mark(c, 'roller/hurried')) state.starts[0] = c.tick - Math.round((ROLL - 24) * 30);
   // The driver keeps the bus alive until it leaves. After that it can burn.
   if (!down(c)) for (const tag of ['coach', 'second']) { const bus = c.vehicle(tag); if (bus) bus.health = Math.max(bus.health, 900); }
   if (c.big === 'rams' && since(c, 'big/rammed') < 0 && c.piece('keep') > 1.85) {
@@ -114,10 +118,11 @@ function crush(c: C) {
   }
 }
 
-const deck: Spot[] = [edge(12.5, -8), edge(17.5, -8), edge(10, -9.5), edge(20, -9.5)];
+const deck: Spot[] = [edge(12, -5.5), edge(17, -7), edge(9.5, -6.5), edge(14.5, -8.5)];
 const floor: Spot[] = [[-0.7, 1], [0.8, 1], [-0.8, -1], [0.8, -1]].map(([x, z]) => ({ on: 'keep', at: [x, TOP + 0.02, z] as Vec3 }));
 const man = (unit: 'levy' | 'manAtArms' | 'spearman' | 'crossbowman' | 'sergeant', x: number, z: number) => ({ spawn: { unit, at: aboard(x, TOP + 0.05, z), yaw: YAW, count: 1, fixed: true, group: 'bridgemen', contingent: 'guild' as const } });
-const BOOM = { on: 'keep', at: [0, 11.6, -8.5] as Vec3, half: [2, 1.4, 3] as Vec3 };
+/** Its head, with the fire under the roof. The parapet hides the bridge itself until it comes through it. */
+const HEAD = { on: 'keep', at: [0, 16, 0] as Vec3, half: [2.6, 4.1, 2.9] as Vec3, pull: 1, wider: 3 };
 /** Nobody of the living stands on it any more. */
 const off = (c: C) => c.players.every((p) => p.health <= 0 || p.stunt !== undefined || (p.position[0] - DOCK[0]) * 0.71 + (p.position[2] - DOCK[2]) * -0.704 < -10.4);
 
@@ -126,19 +131,20 @@ export const bridge: Big = {
   late: deck,
   steps: [
     // It stands there with its bridge in the air, and everybody can see where that will come down.
-    { id: 'comes', matters: BOOM, stand: deck, men: 'busy', actions: [{ signal: 'tower/comes' }, lines.bridge] },
-    { id: 'rams', after: 3.2, atMost: 100, when: rolled, faces: true, matters: BOOM, stand: deck, men: 'busy', actions: [{ piece: 'keep', do: 'start' }, { signal: 'tower/bridge' }] },
+    { id: 'comes', matters: HEAD, stand: deck, behind: 'below', men: 'busy', actions: [{ signal: 'tower/comes' }, lines.bridge] },
+    { id: 'rams', after: 3.2, atMost: 100, when: rolled, faces: true, matters: HEAD, stand: deck, men: 'busy', actions: [{ piece: 'keep', do: 'start' }, { signal: 'tower/bridge' }] },
     {
-      id: 'across', after: 3.4, matters: { on: 'keep', at: [0, 13, 0.4], half: [2.2, 1.3, 2.4], pull: 0.5 }, stand: deck,
+      id: 'across', after: 3.4, matters: { on: 'keep', at: [0, 15, 0], half: [2.5, 3, 2.8], pull: 0.7, wider: 4 }, stand: deck,
       actions: [
         ...([['manAtArms', -0.8, -8.6], ['spearman', 0.8, -8.4], ['levy', -0.7, -6.8], ['manAtArms', 0.8, -6.5], ['levy', -0.8, -4.8], ['spearman', 0.7, -4.4], ['crossbowman', -1.2, -0.8], ['sergeant', 0.9, 0]] as const).map(([u, x, z]) => man(u, x, z)),
+        ...[-1.2, 1.2].map((x) => ({ spawn: { unit: 'crossbowman' as const, at: aboard(x, 15.4, -1.8), yaw: YAW, count: 1, fixed: true, group: 'nest', contingent: 'guild' as const } })),
         { setProp: 'eye', active: true }, { signal: 'bridge/men' }, lines.hook,
       ],
     },
-    { id: 'taut', after: 3, atMost: 80, when: (c) => c.used('eye'), matters: { on: 'keep', at: [0, 12.6, -1], half: [2.2, 1.4, 3] }, stand: floor, men: 'busy', actions: [{ setProp: 'eye', active: false }, { signal: 'hook/taut' }, lines.hooked, { piece: 'keep', do: 'then', in: 2.6 }] },
+    { id: 'taut', after: 3, atMost: 80, when: (c) => c.used('eye'), matters: { on: 'keep', at: [0, 14, -1], half: [2.3, 2.4, 3.4] }, stand: floor, men: 'busy', actions: [{ setProp: 'eye', active: false }, { signal: 'hook/taut' }, lines.hooked, { piece: 'keep', do: 'then', in: 2.6 }] },
     // Uphill, over what slides towards them, to where the deck begins.
-    { id: 'tips', after: 2.6, matters: { at: edge(15.4, -1.5, 25.6), half: [3, 1.2, 1.5], pull: 0.7, wider: 8 }, actions: [{ signal: 'bridge/tips' }] },
-    { id: 'falls', after: 3, atMost: 6.4, when: off, matters: { on: 'keep', at: [0, 9, -1], half: [2.3, 5, 3], pull: 0.8, wider: 9 }, stand: deck, men: 'busy' },
-    { id: 'look back', after: 5.5, matters: { at: edge(24, 9, 15.5), half: [6, 2.4, 4], pull: 0.7 }, stand: deck, men: 'flee', lasts: 6, actions: [{ signal: 'tower/lands' }, lines.quiet] },
+    { id: 'tips', after: 2.6, matters: { at: edge(15.4, -1.5, 25.6), half: [3.6, 1.7, 1.7], pull: 1, wider: 8 }, actions: [{ signal: 'bridge/tips' }] },
+    { id: 'falls', after: 3, atMost: 6.4, when: off, matters: { on: 'keep', at: [0, 15.2, 0], half: [2.6, 4, 2.9], pull: 1, wider: 8 }, stand: deck, men: 'busy' },
+    { id: 'look back', after: 4, matters: { at: edge(20, 8, 27.5), half: [4, 4.5, 4], pull: 1 }, stand: deck, men: 'flee', lasts: 6, actions: [{ signal: 'tower/lands' }, lines.quiet] },
   ],
 };

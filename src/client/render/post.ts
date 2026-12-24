@@ -39,7 +39,9 @@ export class Post {
     /** How far bright skies come down and deep shade comes up. Film does neither. */
     calm: own(new THREE.Vector2(0.24, 0.2)),
     /** How much colour the dark parts lose, and how far yellow turns to orange and white. */
-    drain: own(new THREE.Vector2()) };
+    drain: own(new THREE.Vector2()),
+    /** Contrast in the deepest shade, without what a low sun adds. */
+    foot: own(1) };
   private readonly gpu: Gpu; private ready = false; private readonly quality: Quality;
 
   constructor(gpu: Gpu, quality: Quality, screen: Screen, cover: Cover, width: number, height: number) {
@@ -233,7 +235,7 @@ export class Post {
       // Bright skies and windows come down a little so they keep their drawing, and small differences are pushed apart.
       // Deep shade comes up a little, as it does for an eye that rests on it.
       light.mulAssign(near.div(0.5).max(1).pow(this.look.calm.x.negate()).mul(near.div(0.06).min(1).pow(this.look.calm.y.negate())).mul(detail.pow(this.look.clarity)));
-      const shown = filmic(light, this.look.contrast, this.look.saturation).toVar();
+      const shown = filmic(light, this.look.contrast, this.look.foot, this.look.saturation).toVar();
       const bright = luma(shown).toConst();
       // On film, deep shade has hardly any colour of its own and leans to blue, so shade and sun differ in colour, not only in brightness.
       shown.assign(mix(shown, vec3(0.93, 1, 1.13).mul(bright), smoothstep(0.4, 0.03, bright).mul(this.look.drain.x)));
@@ -254,9 +256,9 @@ export class Post {
     const look = this.look, gain = 2 ** grade.stops;
     look.gain.value.set(1 + grade.warmth * 0.16, 1 + grade.tint * 0.08, 1 - grade.warmth * 0.18).multiplyScalar(gain);
     if (balance) look.gain.value.multiply(balance);
-    look.drain.value.set(0.6 * drama, drama);
-    look.calm.value.set(0.24 - 0.16 * drama, 0.2 - 0.14 * drama);
-    look.contrast.value = grade.contrast * contrast; look.saturation.value = grade.saturation * saturation;
+    look.drain.value.set(0.3 * drama, drama);
+    look.calm.value.set(0.24 - 0.16 * drama, 0.2 - 0.07 * drama);
+    look.contrast.value = grade.contrast * contrast; look.foot.value = look.contrast.value / (1 + 0.24 * drama); look.saturation.value = grade.saturation * saturation;
     look.shadows.value.set(...grade.shadows); look.highlights.value.set(...grade.highlights);
     look.bloom.value = grade.bloom; look.clarity.value = grade.clarity; look.vignette.value = grade.vignette; look.grain.value = grade.grain;
   }
@@ -323,14 +325,15 @@ export class Post {
 }
 
 /** AgX: bright colours fade to white the way film does instead of clipping to a primary. Returns display values. */
-const filmic = (light: Node, contrast: Node, saturation: Node): Node => {
+const filmic = (light: Node, contrast: Node, foot: Node, saturation: Node): Node => {
   // Columns. Nine plain numbers would be read as rows.
   const toWide = mat3(vec3(0.842479062253094, 0.0423282422610123, 0.0423756549057051), vec3(0.0784335999999992, 0.878468636469772, 0.0784336), vec3(0.0792237451477643, 0.0791661274605434, 0.879142973793104));
   const toScreen = mat3(vec3(1.19687900512017, -0.0528968517574562, -0.0529716355144438), vec3(-0.0980208811401368, 1.15190312990417, -0.0980434501171241), vec3(-0.0990297440797205, -0.0989611768448433, 1.15107367264116));
   const x = toWide.mul(light.max(1e-9)).max(1e-10).log2().add(12.47393).div(16.5).clamp().toConst();
   const x2 = x.mul(x).toConst(), x4 = x2.mul(x2).toConst();
   const curve = x4.mul(x2).mul(15.5).sub(x4.mul(x).mul(40.14)).add(x4.mul(31.96)).sub(x2.mul(x).mul(6.868)).add(x2.mul(0.4298)).add(x.mul(0.1191)).sub(0.00232).max(0).toConst();
-  const punch = curve.pow(contrast.mul(1.12)).toConst();
+  // More contrast is for the middle. Film has a soft foot: without it a low sun turns every dark coat in the shade into a black hole.
+  const punch = curve.pow(mix(foot, contrast, smoothstep(0.04, 0.34, curve)).mul(1.12)).toConst();
   const colored = mix(vec3(luma(punch)), punch, saturation.mul(1.12));
   return toScreen.mul(colored).clamp();
 };

@@ -2,8 +2,8 @@ import type { Game } from './index.ts';
 import type { Area, Contingent, Group, TrucePose } from './mission.ts';
 import type { UnitId, Vec3 } from '../shared/types.ts';
 import { spawn } from './army.ts';
-import { formBand } from './bands.ts';
-import { hidden, hunters, limitOf } from './director.ts';
+import { formBand, type Mission as Task } from './bands.ts';
+import { hidden, hunters, limitOf, residentsOf } from './director.ts';
 import { close, open } from './slots.ts';
 import { appoint } from './officers.ts';
 import { inside } from './region.ts';
@@ -154,16 +154,24 @@ export function enlist(g: Game, first: number, act: number, more: Partial<Squad>
   return q;
 }
 /** Brings in a group that already hunts the players, out of sight. A large one may lose a few men to a lack of room. */
-export function muster(g: Game, units: readonly UnitId[], square: number, group: string, contingent?: Contingent, plan?: string) {
+/** Ticks a group waits where it was sent to be first. */
+const PATIENCE = 1350;
+/** What a group is sent for. `stay`: they are there first and wait, looking away from this yaw. */
+export interface Orders extends Task {
+  plan?: string;
+  stay?: number;
+}
+export function muster(g: Game, units: readonly UnitId[], square: number, group: string, contingent?: Contingent, { plan, stay, ...task }: Orders = {}) {
   const spots = ranks(g, square, units.length, false, true);
   const come = units.slice(0, spots.length),
-    first = spots.length < units.length * 0.7 ? -1 : open(g, come);
+    // A plan needs all of its roles. Others may come with a few men less.
+    first = spots.length < units.length * (plan ? 1 : 0.7) ? -1 : open(g, come);
   if (first < 0) return false;
-  come.forEach((unit, i) => spawn(g, { unit, contingent, group, at: spots[i], fixed: true, pose: 'patrol' }));
+  come.forEach((unit, i) => spawn(g, { unit, contingent, group, at: spots[i], fixed: true, yaw: stay, pose: stay === undefined ? 'patrol' : 'guard' }));
   close(g);
-  appoint(g, first, come.length);
-  enlist(g, first, g.s.step, { going: 'march', hired: true, count: come.length });
-  if (plan) formBand(g, plan, come.map((_, n) => first + n));
+  appoint(g, first, come.length, group === 'director');
+  enlist(g, first, g.s.step, { going: stay === undefined ? 'march' : undefined, pause: stay === undefined ? 0 : g.s.time + PATIENCE, hired: true, count: come.length });
+  if (plan) formBand(g, plan, come.map((_, n) => first + n), task);
   return true;
 }
 
@@ -672,7 +680,7 @@ function summon(g: Game) {
       best = q;
     }
   }
-  if (!best || hunters(g) + best.count > limitOf(g)) return;
+  if (!best || hunters(g) + best.count > Math.max(best.count, residentsOf(g))) return;
   Object.assign(best, { going: 'march', way: [], pause: 0, stop: 0 });
   s.acts.seen = true;
 }
@@ -835,6 +843,12 @@ export function watch(g: Game) {
     }
     // Every tick, however far away. Jumps would look odd and cost far more to send than to compute.
     if (q.going) walk(g, q, lead, 1);
+    // They waited for somebody who never came.
+    else if (q.hired && check) {
+      settle(g, q, lead);
+      // Waiting has an end. Then they come themselves.
+      if (s.time > q.pause && s.acts.mood === 'build' && s.time >= s.acts.calmUntil) Object.assign(q, { going: 'march', way: [], pause: 0 });
+    }
     if (q.awake || (!check && !heard)) continue;
     if (check) {
       const hurt = life(s, q) < q.life - 0.01;

@@ -346,7 +346,7 @@ function cues(g: Game) {
       if (s.time !== (def.then?.cues?.includes(cue) ? second : start) + Math.round(cue.t * 30)) continue;
       const position = toWorld(c.pose(i), cue.at ?? [0, 0, 0]),
         energy = cue.energy ?? 0.5;
-      g.events.push({ type: 'heave', piece: def.id, what: cue.what, position, energy, seed: g.random() });
+      g.events.push({ type: 'heave', piece: def.id, what: cue.what, position, energy, seed: g.random(), ...(cue.dust !== undefined && { dust: cue.dust }) });
       s.noise = Math.max(s.noise, 120 * energy);
       if (cue.what === 'break') removePiece(g, def.id);
       if (cue.what === 'creak' || energy < 0.3) continue;
