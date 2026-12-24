@@ -8,7 +8,7 @@ import type { Vec3 } from '../../src/shared/types.ts';
 import { built, tower } from './tower.ts';
 
 // ---- Ten small things that go on whether anybody comes or not (docs/LIFE.md)
-const doorstep: Record<string, [number, number, number]> = { boots: [11, 7, 2], phone: [8, -8, -10], copier: [5, 7, 2], listener: [3, 7, 2], bowl: [2, 7, 2] };
+const doorstep: Record<string, [number, number, number]> = { boots: [11, 7, 2], cleaner: [8, -8, -10], copier: [5, 7, 2], listener: [3, 7, 2], bowl: [2, 7, 2] };
 /** Somebody one floor above it, who sees nothing of it, and the moment on eight is over if it lies below. */
 async function above(id: string) {
   const t = await tower(1, 5), { g } = t, p = g.s.players[0], [level, x, y] = doorstep[id], play = plays.find((q) => q.id === id)!;
@@ -106,30 +106,31 @@ test('life on eight: whoever cuts the line has something heavy to throw', built,
   assert.ok(t.g.s.pickups.some((q) => Math.hypot(q.position[0] - spot(8, ...PLUMB)[0], q.position[2] - spot(8, ...PLUMB)[2]) < 1) || JSON.stringify(t.g.s.kit[0]).includes('brick'), 'the lead');
 });
 
-test('life on seven: it rings, and he shows you whom it is for; answered or shot, it is quiet', built, async () => {
+test('life on nine: it rings while he does his round; answered or shot, it is quiet', built, async () => {
   for (const how of ['use', 'shot'] as const) {
-    const t = await above('phone'), stand = spot(7, PHONE[0] + 0.4, PHONE[1] + 1.4);
-    t.stay(3);
-    t.put(t.p, stand);
-    t.wait(3);
-    assert.ok(t.heard.includes('phone/yours'));
-    assert.ok(t.v.pose[t.slot()] > 0, 'he does not fight over it');
-    if (how === 'use') t.use(stand);
-    else {
-      t.g.runtime.activate(t.g.mission.props!.findIndex((q) => q.id === 'phoneShot'));
-      t.wait(0.5);
-    }
-    assert.ok(t.g.s.used.includes(how === 'use' ? 'phone' : 'phoneShot'));
-    const rings = () => t.heard.filter((s) => s === 'phone/rings').length, n = rings();
-    t.wait(13);
-    assert.equal(rings(), n, how);
-    assert.ok(t.g.s.props.filter((q) => q.id.startsWith('phone')).every((q) => !q.active));
+    const t = await tower(1, 5), { g } = t, n = g.s.counters, p = g.s.players[0], on = (id: string) => g.s.props.find((q) => q.id === id)!.active, rings = () => t.heard.filter((s) => s === 'phone/rings').length;
+    t.put(p, spot(9, -6.6, 7));
+    t.wait(8);
+    assert.equal(rings(), 0, 'nobody is there who could tell them whom it is for');
+    assert.ok(!on('phone') && !on('phoneShot'));
+    n['guard/found'] = n['guard/signs'] = g.s.time;
+    t.wait(5);
+    assert.equal(rings(), 1);
+    assert.ok(on('phone') && on('phoneShot'));
+    if (how === 'use') { t.put(p, spot(9, PHONE[0], PHONE[1] - 1)); t.wait(0.3); t.wait(1.4, () => ({ buttons: Button.use })); }
+    else g.runtime.activate(g.mission.props!.findIndex((q) => q.id === 'phoneShot'));
+    t.wait(0.5);
+    assert.ok(g.s.used.includes(how === 'use' ? 'phone' : 'phoneShot'));
+    const before = rings();
+    t.wait(15);
+    assert.equal(rings(), before, how);
+    assert.ok(!on('phone') && !on('phoneShot'));
   }
 });
 
 test('life outside six: he passes in his lunch, or lets go when it gets loud, and is at the van in the end', built, async () => {
   for (const loud of [false, true]) {
-    const t = await above('phone'), him = () => t.g.s.people.find((q) => q.id === 'cleaner')!;
+    const t = await above('cleaner'), him = () => t.g.s.people.find((q) => q.id === 'cleaner')!;
     t.put(t.p, spot(7, 4, 3));
     t.wait(1);
     const h = him().position[1];
