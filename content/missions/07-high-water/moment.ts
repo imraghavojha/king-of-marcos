@@ -6,6 +6,7 @@ import { toWorld } from '../../../src/shared/course.ts';
 import { CLOSES, LANDS, MAST, WIDTH } from './course.ts';
 import { calm, front, out, pull, unstack } from './dam.ts';
 import { hurry, MEN } from './bed.ts';
+import { floats } from './life.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
 
 // The big moment. docs/SETPIECES.md says what it is for, PLAN.md where it sits in the evening.
@@ -96,7 +97,7 @@ export function moment(c: C) {
   if (!step || step === 'over') return;
   if (c.tick % 30 === 7) unstack(c);
   // It hurts, and it does not kill. Nobody lies on the ground during the one thing everybody has to see.
-  for (const p of s.players) if (alive(p) && p.health < 35) p.health = 35;
+  for (const p of s.players) if (alive(p)) p.health = Math.max(p.health, floats(c, p.id));
   // Two jets as thick as a man on both sides of him. Whoever was at his throat goes back to the others.
   if ((step === 'pin' || step === 'gives') && c.tick % 10 === 0) {
     const a = s.army, v = a.view;

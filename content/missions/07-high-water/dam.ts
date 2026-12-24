@@ -76,6 +76,8 @@ function mend(c: C) {
 
 /** How far the river stands below its usual height in front of the dam. Each hole lets some of it by, and the mud shines. */
 const LEVELS = [3, 2.05, 1.85, 1.75];
+/** The rain fills the pool, four fingers a minute, whatever happens at the dam. In steps, because every change goes to every screen. */
+const rain = (c: C) => Math.max(1.9, 2.55 - 0.02 * Math.floor(c.tick / 194));
 export function dam(c: C) {
   const g = host(c);
   settle(g.world, g.mission.structures, g.s.props);
@@ -97,7 +99,7 @@ export function dam(c: C) {
   if (n >= 2 && mark(c, 'dam/second')) c.act(cue('dam/groan'));
   if (!both(c)) mend(c);
   if (!broken(c)) {
-    const want = LEVELS[gone(c) ? 3 : both(c) ? 2 : n], was = c.counters['bed/level'] ?? LEVELS[0];
+    const want = Math.min(rain(c), LEVELS[gone(c) ? 3 : both(c) ? 2 : n]), was = c.counters['bed/level'] ?? LEVELS[0];
     if (was !== want) { const now = (c.counters['bed/level'] = Math.abs(was - want) < 0.004 ? want : was + Math.sign(want - was) * 0.004); c.act({ flood: { ...closed, drawdown: now } }); }
     return;
   }

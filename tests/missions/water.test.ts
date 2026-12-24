@@ -402,7 +402,8 @@ test('a checkpoint puts the dam back, and the standard, and the bridge', () => {
   assert.ok(stands() && g.world.hp[base] > 0);
   assert.equal(living(g), MEN);
   assert.ok(g.s.course!.starts.every((t) => t === 0));
-  assert.equal(g.s.flood!.drawdown, 3);
+  // Lower than with any wedge out. Only the rain has been at work.
+  assert.ok(g.s.flood!.drawdown > 2.4, String(g.s.flood!.drawdown));
   assert.ok(g.world.groundHeight(...([across(0, 0)[0], across(0, 0)[2]] as [number, number]), -40) > -41.5, 'the bridge is not there');
 });
 test('dying in it costs seconds', () => {

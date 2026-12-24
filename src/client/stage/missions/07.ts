@@ -1,9 +1,11 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { Course, toWorld, type Pose } from '../../../shared/course.ts';
-import { across, BANK, bays, crownY, damZ, down, PIN, wedges } from '../../../../content/missions/07-high-water/places.ts';
+import { across, BANK, bays, crownY, damZ, down, inBed, PIN, wedges } from '../../../../content/missions/07-high-water/places.ts';
 import { MEN, torch } from '../../../../content/missions/07-high-water/bed.ts';
 import { course, GONE, MAST } from '../../../../content/missions/07-high-water/course.ts';
-import { clamp, face, type Frame, type Model, type Score } from '../score.ts';
+import { ANGLER, BOATS, CRATE, DRY, first, GRAVES, HEAP, HOOK, LOADS, MUD, NORTH, PLANTS, RICE, SOUTH, TABLE } from '../../../../content/missions/07-high-water/life.ts';
+import { ANIMS } from '../../../shared/constants.ts';
+import { clamp, face, mix, type Frame, type Model, type Score } from '../score.ts';
 
 const FIRE = 0xff8a34;
 const flicker = (f: Frame, k: number) => 1 + 0.16 * Math.sin(f.t * 11 + k * 5) + 0.1 * Math.sin(f.t * 23 + k);
@@ -135,6 +137,191 @@ function wave(f: Frame) {
   }
 }
 
+// ---- Life. What the men of ../../../../content/missions/07-high-water/life.ts have in their hands, and what lies about
+interface Man { at: Vec3; yaw: number; anim: string }
+/** Everybody with something else to do, by his number. Those too far away to be sent are missing. */
+function folk(f: Frame) {
+  const a = f.s.soldiers, last = first('boats') + 1, men = new Map<number, Man>();
+  for (let i = 0; i < a.count; i++) { const n = a.id[i] - 1; if (n >= MEN && n < last && a.anim[i] !== DEATH) men.set(n, { at: [a.x[i], a.y[i], a.z[i]], yaw: a.yaw[i], anim: ANIMS[a.anim[i]] }); }
+  return men;
+}
+const TOW = 1;
+/** A rope from here to there, hanging a little. */
+function rope(f: Frame, key: string, a: Vec3, b: Vec3, slack: number) {
+  const long = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.min(9, Math.max(1, Math.ceil(long / TOW)));
+  const on = (t: number): Vec3 => { const p = mix(a, b, t); return [p[0], p[1] - slack * 4 * t * (1 - t), p[2]]; };
+  for (let i = 0; i < n; i++) { const p = on(i / n), q = on((i + 1) / n), d = Math.hypot(q[0] - p[0], q[2] - p[2]); f.put(key + i, 'tow', mix(p, q, 0.5), { yaw: Math.atan2(q[0] - p[0], q[2] - p[2]), pitch: -Math.atan2(q[1] - p[1], d), size: (Math.hypot(d, q[1] - p[1]) / TOW) * 1.02, far: 60 }); }
+}
+const lie = (f: Frame, key: string, model: Model, [x, z]: readonly [number, number], y: number, opts: Parameters<Frame['put']>[3] = {}) => f.put(key, model, [x, y, z], { ground: true, ...opts });
+function life(f: Frame) {
+  const men = folk(f), who = (id: string, k = 0) => men.get(first(id) + k), gone = f.has('dam/breaks'), under = (z: number) => drowned(f, z);
+  // The ford: one thing after the other, on the shore it has reached.
+  const he = who('ford'), lost = f.has('life/shield');
+  if (!under(NORTH[1])) {
+    f.lamp('fordLamp', [NORTH[0] - 1.9, -42.86, NORTH[1] - 1.1], !gone, 60);
+    f.lamp('fordLamp2', [SOUTH[0] + 2.6, -42.9, SOUTH[1] + 1.6], !gone, 60);
+    for (let k = 0; k < LOADS; k++) {
+      const over = f.has('life/ford/over' + k), up = f.has('life/ford/up' + k), model = (['shield', 'shield', 'shawl', 'drum'] as const)[k], size = k === 3 ? 0.55 : 1;
+      if (k === 1 && lost) { const t = f.age('life/shield'); if (t < 7) f.put('load/ford1', 'shield', [NORTH[0] - 0.8 + 0.2 * t, -42.8 - 0.23 * t, NORTH[1] + 0.8 * t], { yaw: t, pitch: 0.2 }); continue; }
+      if (up && !over) { if (he?.anim === 'carry') f.put('load/ford' + k, model, f.at(he.at, 0, k < 2 ? 1.12 : 1, k < 2 ? 0.26 : -0.36, he.yaw), { yaw: he.yaw, pitch: k < 2 ? 1.45 : 0, size }); else if (he) f.put('load/ford' + k, model, f.at(he.at, 0.5, 0.05, 0, he.yaw), { ground: true, size }); continue; }
+      const [x, z] = over ? [SOUTH[0] + 2.5 - 0.7 * k, SOUTH[1] + 0.1 - 0.35 * k] : [NORTH[0] - 1 - 0.5 * k, NORTH[1] - 0.4 - 0.25 * k];
+      lie(f, 'load/ford' + k, model, [x, z], -42.6, { yaw: k, pitch: k < 2 ? 0.3 : 0, size });
+    }
+  }
+  // The life jackets: one on whoever has his turn, one on its hook.
+  const worn = [0, 1, 2].filter((k) => f.has('life/vest/' + k)).sort((a, b) => f.age('life/vest/' + a) - f.age('life/vest/' + b))[0] ?? 0, him = who('vests', worn);
+  if (him) {
+    // Lying down, the chest is where the knees were.
+    const flat = him.anim === 'knockdown';
+    f.put('jacket', 'lifeVest', f.at(him.at, 0, flat ? 0.3 : 1.22, flat ? 0.55 : 0, him.yaw), { yaw: him.yaw, pitch: flat ? 1.5 : 0, far: 120 });
+  }
+  if (f.active('life/vest')) { lie(f, 'hook', 'pole', HOOK, -37.7, { size: 0.7 }); f.put('jacketLeft', 'lifeVest', [HOOK[0], -36.55, HOOK[1]], { yaw: 0.6 }); f.light('hookLight', [HOOK[0], -36.2, HOOK[1] - 0.5], 90, 4, 0xffc887); }
+  // The one in the mud, his friends, and the boot that stays.
+  if (!under(150)) {
+    const deep = who('stuck'), near = who('stuck', 1), far = who('stuck', 2), out = f.has('life/stuck/free'), hole = inBed(MUD, 0, -43.98);
+    if (!out && deep && near && far) {
+      const pulled = near.anim === 'brace', hand = f.at(near.at, 0, pulled ? 0.95 : 0.55, -0.35, near.yaw);
+      rope(f, 'tow/a', f.at(deep.at, 0, 1.25, -0.3, deep.yaw), hand, pulled ? 0.03 : 0.3);
+      rope(f, 'tow/b', hand, f.at(far.at, 0, pulled ? 0.95 : 0.5, -0.35, far.yaw), pulled ? 0.02 : 0.2);
+    } else if (out) {
+      f.put('lostBoot', 'boot', [hole[0], hole[1] + 0.1, hole[2]], { yaw: 1.9, pitch: 0.5 });
+      rope(f, 'tow/a', [hole[0] - 0.5, hole[1] + 0.12, hole[2]], inBed(MUD, 3.4, -43.6), 0);
+    }
+    f.lamp('mudLamp', inBed(MUD - 1.4, 3.6, -43.55), !gone, 75);
+  }
+  // The table: what holds a dam, for people who have to be shown.
+  if (!under(TABLE[1]) || TABLE[0] > 484) {
+    const y = -40.05, top = y + 0.62, here: Vec3 = [TABLE[0], top, TABLE[1]], over = f.has('life/table/over'), rebuilt = f.age('life/table/again'), age = (id: string) => { const t = f.age('life/table/' + id); return t < 0 || (rebuilt >= 0 && rebuilt < t) ? -1 : t; };
+    lie(f, 'toyTable', 'spareWedges', TABLE, y, { size: 1.25, yaw: 0.05 });
+    const burst = age('middle'), left = age('left'), right = age('right');
+    f.put('toyRiver', 'toyRiver', here, { roll: over ? 0.5 : 0 });
+    if (!over) {
+      const fall = burst < 0 ? 0 : clamp(burst / 0.35), full = burst >= 0 ? 1 - clamp(burst / 1.4) : f.has('life/table/pour') ? clamp((f.age('life/table/pour') - 1) / 4) : 0;
+      f.put('toyDam', 'toyDam', f.at(here, 0, 0.02, 0.14 * fall), { pitch: 1.45 * fall });
+      if (full > 0) f.put('toyLake', 'toyWater', f.at(here, 0, 0.035 + 0.07 * full, -0.18), {});
+      if (burst >= 0 && burst < 6) f.put('toyFlood', 'toyWater', f.at(here, 0, 0.05, 0.1 + 0.2 * clamp(burst * 2)), { size: 1.05 });
+      if (burst >= 0 && burst < 1.1) for (let i = 0; i < 4; i++) f.put('toySpill' + i, 'spray', f.at(here, 0.12 * (i - 1.5), -0.15 - 0.5 * burst, 0.42 + 0.1 * burst), { size: 0.4 });
+      for (const [k, [x, t]] of ([[-0.25, left], [0.25, right], [0, burst]] as const).entries()) {
+        const off = t < 0 ? 0 : clamp(t / 0.6);
+        f.put('toyPeg' + k, 'toyPeg', f.at(here, x + (x || 0.3) * 1.5 * off, 0.03 + 0.12 * Math.sin(off * Math.PI), 0.03 + 0.2 * off), { roll: off * 1.4 });
+      }
+    }
+    f.lamp('toyLamp', f.at(here, -0.5, 0.03, -0.2), true, 130);
+  }
+  const burnt = f.age('life/wedges');
+  if (burnt < 0) lie(f, 'spares', 'spareWedges', CRATE, -39.9, { yaw: 0.4 });
+  else if (burnt < 240) { const u = clamp(burnt / 3) * (1 - clamp((burnt - 200) / 40)), p: Vec3 = [CRATE[0], -39.86, CRATE[1]]; if (burnt < 150) lie(f, 'spares', 'spareWedges', CRATE, -39.9, { yaw: 0.4 }); f.put('sparesBurn', 'torchFire', f.at(p, 0, 0.35), { size: 0.4 + 1.1 * u, far: 200 }); f.light('sparesLight', f.at(p, 0, 1), 2300 * u * flicker(f, 31), 14, FIRE, 160); }
+  // Folded, with a helmet on it. The helmets of both, once both have gone.
+  lie(f, 'kit', 'kit', HEAP, -39.4, { yaw: 0.7 });
+  lie(f, 'kitHelmet', 'helmet', [HEAP[0] + 0.05, HEAP[1]], -39.22, { ground: false, yaw: 2 });
+  if (f.has('life/leavers/away')) lie(f, 'kitHelmet2', 'helmet', [HEAP[0] + 0.62, HEAP[1] - 0.4], -39.42, { yaw: 0.4, roll: 1.9 });
+  // Small boats. The rain puts out what he has lit, except under the bridge.
+  const pray = who('boats');
+  for (const [k, [x, z]] of BOATS.entries()) {
+    const kept = f.has('life/keep/' + k), crushed = f.has('life/crushed/' + k), y = BOAT_Y[k];
+    if (under(z)) {
+      // What somebody has kept from the rain goes down the river after all. That is what it was for.
+      if (!kept || crushed || !f.has('wave/after')) continue;
+      const t = f.age('wave/after'), a = 0.7 * k + 0.045 * t, p = across(-1.5 + (2.6 + 0.45 * k) * Math.cos(a), -42.33 + 0.02 * Math.sin(f.t * 1.4 + k), 3 + (2.2 + 0.4 * k) * Math.sin(a));
+      f.put('boat' + k, 'smallBoat', p, { yaw: -a, roll: 0.06 * Math.sin(f.t * 1.7 + k), far: 120 });
+      f.put('boatFlame' + k, 'flame', f.at(p, 0, 0.11), { far: 120 });
+      f.light('boatLight' + k, f.at(p, 0, 0.35), 70 * flicker(f, k), 4.5, 0xffb060, 110);
+      continue;
+    }
+    if (crushed) { lie(f, 'boat' + k, 'crushedBoat', [x, z], y); continue; }
+    const lit = kept || DRY.includes(k) || f.recent('life/lit/' + k, 21), yaw = k * 1.7;
+    lie(f, 'boat' + k, 'smallBoat', [x, z], y, { yaw, far: 90 });
+    if (!lit) continue;
+    const base: Vec3 = [x, y, z];
+    f.put('boatFlame' + k, 'flame', f.at(base, 0, 0.11, 0.06, yaw), { far: 120 });
+    f.light('boatLight' + k, f.at(base, 0, 0.36), (kept ? 75 : 55) * flicker(f, k), 4, 0xffb060, 110);
+  }
+  if (pray && pray.anim === 'operate') f.put('taper', 'flame', f.at(pray.at, 0.1, 0.62, -0.42, pray.yaw), {});
+  // Four spades, four helmets. The fourth is a cap of the river centre: he was only the one who knew the river.
+  for (let k = 0; k < 4; k++) {
+    const x = GRAVES[0] - 2.1 + k * 1.4, z = GRAVES[1] - 2.2 + 0.12 * Math.sin(k * 3), y = -39.95 - 0.02 * k;
+    lie(f, 'grave' + k, 'grave', [x, z], y, { yaw: 0.05 * Math.sin(k * 5), far: 90 });
+    lie(f, 'graveSpade' + k, 'spade', [x, z - 1.15], y, { roll: 0.06 * Math.sin(k * 4), far: 90 });
+    if (k < 3) f.put('graveHelmet' + k, 'helmet', [x, y + 1.14, z - 1.15], { yaw: k, roll: 0.12 * Math.sin(k * 7), far: 90 });
+    else f.put('graveCap', 'riverCap', [x, y + 1.17, z - 1.15], { yaw: 0.6, roll: 0.14, far: 90 });
+    // One of them is always about to go out.
+    const kept = f.has('life/candles'), c: Vec3 = [x, y + 0.02, z + 1.25], lit = kept || (Math.floor(f.t / 9) + k) % 4 !== 0 && k !== 2;
+    lie(f, 'graveCandle' + k, 'candle', [c[0], c[2]], y);
+    if (lit) { f.put('graveFlame' + k, 'flame', f.at(c, 0, 0.1), { size: kept ? 1 : 0.75 + 0.25 * Math.sin(f.t * 5 + k), far: 120 }); if (kept || k !== 1) f.light('graveLight' + k, f.at(c, 0, 0.35), kept ? 95 : 45 * flicker(f, k), kept ? 5 : 3.5, 0xffb060, 110); }
+  }
+  // Somebody came down the river in the night with a saw, and got as far as this.
+  const wedge = wedges[0], sawn = clamp(f.age('life/saw') * 2);
+  if (!gone) {
+    if (f.active('wedge0') && !f.has('dam/mended0')) f.put('saw', 'bowSaw', f.at(wedge, 0.02, 0.16 - 0.08 * sawn, 0.02), { yaw: 0.35 + (sawn && f.s.objective?.progress ? 0.06 * Math.sin(f.t * 17) : 0), roll: 0.1, far: 60 });
+    else f.put('saw', 'bowSaw', [wedge[0] - 0.5, crownY + 0.02, damZ + 0.3], { pitch: 1.5, yaw: 1 });
+    const rock = 0.03 * Math.sin(f.t * 1.1), boat: Vec3 = [458.6, -42.2 + rock, 42.7];
+    f.put('hisKayak', 'kayak', boat, { yaw: 1.42 + 0.05 * Math.sin(f.t * 0.5), roll: rock * 2, far: 110 });
+    f.put('hisPaddle', 'plank', f.at(boat, 0.1, 0.2, 0.1), { yaw: 1.3, size: 0.6 });
+    f.put('hisFlask', 'flask', [wedge[0] - 0.75, crownY + 0.02, damZ + 0.1], {});
+    f.lamp('hisLamp', [wedge[0] - 0.95, crownY + 0.02, damZ - 0.2], f.t % 7 > 0.4, 45);
+    rope(f, 'mooring', f.at(boat, 1.4, 0.15, 0), [wedge[0] + 1.6, crownY + 0.05, damZ - 0.5], 0.12);
+  }
+  town(f);
+}
+/** The mud under each boat. A test compares it with the ground. */
+export const BOAT_Y = [-44.39, -44.27, -44.46, -44.55, -44.49, -44.55, -44.47, -44.32, -44.33];
+/** The two from town: someone with a tub, and someone with a rod. */
+function town(f: Frame) {
+  const people = f.s.people ?? [], her = people.find((p) => p.id === 'gardener'), him = people.find((p) => p.id === 'angler'), wild = f.has('dam/first');
+  f.notes = f.notes.filter((n) => n.key !== 'person:gardener' && n.key !== 'person:angler');
+  let plants = 0;
+  while (plants < PLANTS && f.has('life/rice/' + (plants + 1))) plants++;
+  const later = f.has('wave/after'), tub: Vec3 = [later ? RICE.bank[0] + 0.9 : RICE.tub[0], later ? -41.9 : -41.34, later ? RICE.bank[1] - 0.5 : RICE.tub[1] + 0.9];
+  // After the water she sets them where they came from. With hers in it, it is a river again.
+  lie(f, 'riceTub', 'riceTub', [tub[0], tub[2]], tub[1]);
+  for (let i = 0; i < plants; i++) {
+    const back = later && f.age('wave/after') > 4 + i * 3;
+    if (back) lie(f, 'rice' + i, 'rice', [RICE.bank[0] - 2.2 - 0.3 * Math.sin(i * 2), RICE.bank[1] - 2.6 + 0.7 * i], -42.1);
+    else f.put('rice' + i, 'rice', f.at(tub, 0.2 * Math.cos(i * 1.1), 0.21, 0.2 * Math.sin(i * 1.1)), { yaw: i * 2 });
+  }
+  if (!later) for (let i = 0; i < 5; i++) lie(f, 'riceHeap' + i, 'rice', [RICE.edge[0] - 0.7 - 0.22 * (i % 3), RICE.edge[1] + 0.4 * i - 0.8], -41.42, { yaw: i, roll: 1.1 });
+  if (f.active('life/bucket')) lie(f, 'riceBucket', 'bucket', [RICE.edge[0] + 1.2, RICE.edge[1] + 1.2], -41.4);
+  if (her) {
+    const [x, y, z] = her.position, spot = (p: readonly [number, number]) => Math.hypot(x - p[0], z - p[1]) < 0.35, ducks = f.recent('life/rice/duck', 6), here: Vec3 = [x, y, z];
+    const at = spot(RICE.edge) ? 'edge' : spot(RICE.tub) ? 'tub' : spot(RICE.bank) ? 'bank' : '';
+    const back = at === 'bank' && later, pose = ducks ? 'hide' : at === 'edge' && f.recent('life/bucket', 3) ? 'help' : at === 'edge' || at === 'tub' || back ? 'tend' : at === 'bank' ? 'wait' : wild ? 'run' : 'carry';
+    const goes = trail(f, 'gardener', here), yaw = at === 'edge' ? face(here, [RICE.edge[0] - 1, y, RICE.edge[1] + 0.3]) : at === 'tub' ? face(here, tub) : at === 'bank' ? face(here, later ? [RICE.bank[0] - 2.2, y, RICE.bank[1]] : [434, y, 190]) : goes;
+    f.actor('person:gardener', 'nurse', here, pose, yaw);
+    if (pose === 'carry') f.put('riceArm', 'rice', f.at(here, 0, 0.95, -0.35, yaw), { yaw, pitch: 0.9, size: 1.2 });
+    if (!later) f.light('riceLight', f.at(here, 0.1, 1.5, -0.4, yaw), ducks ? 0 : 55, 3.5, 0xdfe8ff);
+  }
+  if (him) {
+    const [x, y, z] = him.position, here: Vec3 = [x, y, z], pool = Math.hypot(x - ANGLER.pool[0], z - ANGLER.pool[1]) < 1, seat = Math.hypot(x - ANGLER.seat[0], z - ANGLER.seat[1]) < 0.4, west = Math.PI / 2;
+    if (!pool) lie(f, 'hisCooler', 'cooler', [ANGLER.seat[0] + 0.9, ANGLER.seat[1] + 0.75], -40.3, { yaw: 0.3 });
+    if (!pool) f.lamp('anglerLamp', [ANGLER.seat[0] + 0.9, -39.86, ANGLER.seat[1] + 0.7], true, 90);
+    if (f.active('life/cup')) f.put('hisCup', 'cup', [ANGLER.seat[0] + 1.1, -39.86, ANGLER.seat[1] + 0.85], {});
+    if (seat || pool) {
+      const yaw = pool ? face(here, across(0, y, 4)) : west, u = f.t % 44, hush = f.recent('life/angler/hush', 7), bite = u > 33 && u < 41 && !wild;
+      lie(f, 'hisChair', 'chair', [x, z], y + 0.05, { yaw });
+      f.actor('person:angler', 'elder', here, hush ? 'point' : wild && !pool ? 'stand' : 'sit', yaw + (hush ? 2.4 : 0));
+      // His float goes where the river goes: to the middle of the wall. It has done that all evening.
+      const out = clamp((u - 2) / 26), float: Vec3 = pool ? across(2 - 2 * out, -42.34, 7 + 3 * out) : [468.4 - 3.9 * out, -42.21, 10 + 5.6 * out], up = bite ? clamp((u - 33) / 2) : 0;
+      const tip = f.at(here, 0.22, 1.62 + 0.45 * up, -2.6 + 0.5 * up, yaw), end = mix(float, f.at(here, 0.2, 1, -1, yaw), up);
+      f.put('hisRod', 'rod', f.at(here, 0.22, 0.85, -0.35, yaw), { yaw, pitch: 0.1 + 0.25 * up + (bite ? 0.03 * Math.sin(f.t * 14) : 0) });
+      if (up < 1) f.put('bobber', 'bobber', [end[0], end[1] + 0.02 * Math.sin(f.t * 2), end[2]], { far: 60 });
+      else f.put('hisFish', 'fish', end, { yaw: yaw + 1.6, roll: 1.4 + 0.3 * Math.sin(f.t * 9) });
+      rope(f, 'hisLine', tip, end, 0.1);
+    } else {
+      const yaw = trail(f, 'angler', here);
+      f.actor('person:angler', 'elder', here, 'walk', yaw);
+      f.put('hisRod', 'rod', f.at(here, 0.25, 1.35, 0.4, yaw), { yaw: yaw + Math.PI, pitch: 0.35 });
+    }
+  }
+}
+/** Which way somebody goes who only has a place. Kept from frame to frame, for the picture only. */
+const trails = new Map<string, { at: Vec3; yaw: number }>();
+function trail(f: Frame, id: string, at: Vec3) {
+  const was = trails.get(id);
+  if (!was || Math.hypot(at[0] - was.at[0], at[2] - was.at[2]) > 3) { trails.set(id, { at: [...at], yaw: 0 }); return 0; }
+  if (Math.hypot(at[0] - was.at[0], at[2] - was.at[2]) > 0.05) { was.yaw = face(was.at, at); was.at = [...at]; }
+  return was.yaw;
+}
+
 export const highWater: Score = (f) => {
   if (f.s.course) works.state = f.s.course;
   works.now = f.s.tick;
@@ -164,6 +351,7 @@ export const highWater: Score = (f) => {
     f.put('shelter' + k, 'tent', [x, x < 400 ? -37.2 : -38.6, z], { yaw, far: 120 });
   for (const [k, [x, y, z, yaw]] of ([[486, -41.3, 112.8, 0.5], [481.6, -41.4, 131.6, 1.7], [451.8, -41.3, 109, 2.2]] as const).entries()) f.put('kayak' + k, 'kayak', [x, y, z], { yaw, ground: true, roll: 0.3 * k });
 
+  life(f);
   if (f.is('rain') && f.elapsed < 14) {
     const slow = Math.sin(f.elapsed * 0.9), out = clamp(f.elapsed / 1.6) - clamp((f.elapsed - 2.6) / 0.25) * 0.8;
     f.put('turtle', 'turtle', TURTLE, { yaw: 2.3, ground: true });
