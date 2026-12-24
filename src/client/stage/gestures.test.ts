@@ -165,6 +165,8 @@ test('an old man with a bowl walks and does not run, and carries it between his 
   assert.ok(bowl.position.distanceTo(new T.Vector3(3.7, 3, 1)) < 1e-6, String(bowl.position.toArray()));
   assert.equal(p.things.arms(clips), 'haul');
   assert.equal(p.things.arms({ ...clips, bowl: {} }), 'bowl', 'as soon as the pack has it');
+  for (let k = 0; k < 4; k++) p.things.update(p.ctx, view(1, undefined), 1 / 60, people);
+  assert.equal(bowl.visible, false, 'it does not hang in the air when he is not on stage');
   p.things.update(p.ctx, view(1, undefined), 1 / 60, [{ id: 'old' }]);
   assert.equal(p.scene.children.length, 0, 'he has handed it in');
 });

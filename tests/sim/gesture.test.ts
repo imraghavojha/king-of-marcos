@@ -328,3 +328,34 @@ test('an old man with a bowl walks, slowly, and everybody sees the bowl', () => 
   const got = decoder.decode(encoder.encode(frame, { tolerance: new Float32Array(1).fill(0.04), budget: 1e5, events: [], ref: [0, 0, 0], stamp: 7, echo: { stamp: 9, held: 4 } }))!;
   assert.equal((got.world.people!.find((p) => p.id === 'old') as Carrier).holds, 'bowl', 'a friend who has just come');
 });
+
+test('a scene that leads its people itself can use it: he writes, gets up, and only then is walked on', () => {
+  const g = yard(1, {}, 1, 70),
+    v = g.s.army.view,
+    from = v.x[0];
+  let wrote = 0,
+    waited = 0,
+    slid = 0;
+  // A timetable as in missions 3 and 10: said again in every tick, with their own pose under it.
+  run(g, 260, [], (t) => {
+    const x = v.x[0];
+    v.pose[0] = 8;
+    if (t < 100) {
+      if (gesture(g, 0, 'write')) wrote++;
+    } else if (!gesture(g, 0, null)) {
+      waited++;
+      slid = Math.max(slid, Math.abs(v.x[0] - x), Math.abs(v.x[0] - from));
+    } else v.x[0] += 0.045;
+  });
+  assert.ok(wrote > 95, `${wrote} ticks`);
+  assert.ok(waited >= 47 && waited < 60, `up from the ground, with a board to lay aside: ${waited} ticks`);
+  assert.ok(slid < 1e-6, 'nobody is moved while he gets up');
+  assert.ok(v.x[0] - from > 3, 'and then he goes on');
+  // From one thing to the next.
+  run(g, 1, [], () => gesture(g, 0, 'laces'));
+  assert.equal(gestureOf(g, 0), 'laces');
+  let up = 0;
+  run(g, 60, [], () => { if (!gesture(g, 0, 'chat')) up++; });
+  assert.equal(gestureOf(g, 0), 'chat');
+  assert.ok(up > 20 && up < 32, `up from his knee first: ${up} ticks`);
+});

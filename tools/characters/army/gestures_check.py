@@ -70,6 +70,8 @@ if not want:
     # The mug at the mouth.
     D = C["life_drink"]; mouth = np.array([p.positions()[INDEX["head"]] + p.G[INDEX["head"]] @ np.array([0, -0.02, -0.105]) for p in D["poses"]]); rim = np.array([grip(p, "R") + fist(p, "R") * 0.05 for p in D["poses"]]); d = np.linalg.norm(rim - mouth, axis=1); n = len(d); at = [i / n for i in range(n) if d[i] < 0.14]; print(f"mug: rim {d.min() * 100:.1f} cm beside the middle of the mouth, there from {at[0] * 9:.1f} to {at[-1] * 9:.1f} s" if at else f"mug never closer than {d.min() * 100:.1f} cm"); need(bool(at) and 1.0 < (at[-1] - at[0]) * 9 < 3.2, "life_drink", "does not drink")
     wipe = np.linalg.norm(L("life_drink") - mouth, axis=1); print(f"back of the hand {wipe.min() * 100:.1f} cm from the mouth"); need(wipe.min() < 0.13, "life_drink", "does not wipe his mouth")
+    # Chalk: on one plane while it writes, off it between two strokes, and never through the door.
+    c = R("life_chalk"); on = np.abs(c[:, 2] - G.DOOR) < 0.006; print(f"chalk: writes in {on.mean() * 100:.0f} % of the time, signs {np.ptp(c[on, 0]) * 100:.0f} cm wide and {np.ptp(c[on, 1]) * 100:.0f} high, at {c[on, 1].mean():.2f} m"); need(on.mean() > 0.25 and c[:, 2].min() > G.DOOR - 0.01, "life_chalk", "not on the door")
     # The laces: both hands at the boot all the time.
     foot = np.array([p.positions()[INDEX["footL"]] for p in C["life_laces"]["poses"]]) + [0, 0.06, -0.05]; d = [np.linalg.norm(q("life_laces") - foot, axis=1).max() for q in (R, L)]; print(f"laces: hands at most {d[0] * 100:.0f} and {d[1] * 100:.0f} cm from the knot"); need(max(d) < 0.32, "life_laces", "ties the air")
     # In the water: the mouth above it, the hips just below, on his back the face above it.

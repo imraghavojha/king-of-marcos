@@ -35,6 +35,7 @@ export const MORE = {
   laces: 47,
   back: 48,
   tend: 49,
+  chalk: 50,
 } as const;
 export const names = Object.keys(MORE) as (keyof typeof MORE)[];
 export const FIRST_MORE = MORE.putDown;
@@ -166,6 +167,7 @@ const things: Partial<Record<number, Thing[]>> = {
       },
     },
   ],
+  [MORE.chalk]: [{ hold: 'grip', low: 0.006, flat: true, draw: (p, k) => p.rod(k.paper, [0, 0, -0.01], [0, 0.075, -0.01], 0.013) }],
   [MORE.drink]: [
     {
       hold: 'grip',
@@ -246,7 +248,7 @@ export class Things {
       if (!this.bearers.has(key)) {
         mesh.removeFromParent();
         this.bowls.delete(key);
-      }
+      } else mesh.visible = (mesh.userData.waits = (mesh.userData.waits ?? 0) + 1) < 3; // Whoever is not on stage shows no bowl either.
   }
   /** The arms for it: which clip there is. */
   arms(clips: Record<string, unknown>) {
@@ -262,7 +264,8 @@ export class Things {
         k = this.kit;
       mesh = k.piece('gesture/bowl/' + alone, (p) => {
         if (!alone) p.box(k.oak, [0, 0, 0], [0.36, 0.018, 0.2]);
-        bowl(p, k, alone ? -0.035 : 0.009);
+        // Fingers under it, thumbs along the rim: measured on the clip.
+        bowl(p, k, alone ? 0.012 : 0.009);
       });
       this.bowls.set(key, mesh);
       this.scene.add(mesh);
@@ -271,6 +274,8 @@ export class Things {
     // Between the roots and the middle joints of the fingers of both hands. It stays level, whatever the arms do.
     a.copy(at(r, 17)).add(at(l, 10)).multiplyScalar(0.5).applyMatrix4(world);
     mesh.position.copy(a);
+    mesh.userData.waits = 0;
+    mesh.visible = true;
     const e = world.elements;
     mesh.rotation.set(0, Math.atan2(e[8], e[10]), 0);
   }

@@ -7,7 +7,7 @@ import { anim, type State } from './state.ts';
 
 // What a soldier does with his hands while nothing is wrong: he writes, mends a net, sleeps, saws with a friend. A mission
 // says who and what, by the name of his place or by a signal, and calls gestures() in every tick. The rest is decided here:
-// whoever is startled gets up out of it first, slowly with full hands, and the sleeper last. See gesture.md.
+// whoever is startled gets up out of it first, slowly with full hands, and the sleeper last. See tools/characters/army/GESTURES.md.
 //
 // It is an array beside `pose` in the view, so the rest of the army still sees a man who sits or stands guard. It is made
 // when the first man does something, goes to every friend with the snapshot, and is in every save.
@@ -72,6 +72,8 @@ const kinds = {
   back: { shown: 48, from: 'feet', once: 27, back: 0.5 },
   /** On one knee, holding something small up to the light. */
   tend: { shown: 49, from: 'knees' },
+  /** Signs on a door or a wall 0.67 m before him. */
+  chalk: { shown: 50, from: 'feet' },
 } as const satisfies Record<string, Kind>;
 export type Gesture = keyof typeof kinds;
 export const GESTURES = Object.keys(kinds) as Gesture[];
@@ -166,7 +168,8 @@ export function gestureOf(g: Game, i: number): Gesture | '' {
   const d = doingOf(g, i);
   return d && (d.stage === 'does' || d.stage === 'late') ? d.does : '';
 }
-/** By hand: man number i begins this, or ends it in peace with null. May be said in every tick. False: he has been startled out of it, or can't. */
+/** By hand: man number i does this, or with null nothing any more. May be said in every tick, for example by a scene that leads its
+ * people itself. True: he does it; with null, his hands are free. False: he is still getting up, or cannot. Do not walk him anywhere then. */
 export function gesture(g: Game, i: number, does: Gesture | null, more: { cue?: number; yaw?: number; until?: number; mate?: number; to?: Vec3 } = {}) {
   const { list } = doings(g),
     { view: v, passive } = g.s.army;
@@ -174,7 +177,8 @@ export function gesture(g: Game, i: number, does: Gesture | null, more: { cue?: 
   if (!does) {
     if (d?.stage === 'does') finish(g, d);
     else if (d?.stage === 'up') list.splice(list.indexOf(d), 1);
-    return true;
+    else return !d;
+    return d.stage === 'up';
   }
   if (d && d.does === does && d.cue === (more.cue ?? -1)) {
     if (more.yaw !== undefined) d.yaw = more.yaw;
@@ -182,6 +186,11 @@ export function gesture(g: Game, i: number, does: Gesture | null, more: { cue?: 
   }
   // Only somebody who has nothing else to do.
   if (!free(g, i) || !v.pose[i] || v.pose[i] === FLEES || (d && d.stage !== 'does' && d.stage !== 'up')) return false;
+  // From the ground to his feet, or with something in his hands: one after the other.
+  if (d?.stage === 'does' && (kindOf(d.does).full || kindOf(d.does).from !== kindOf(does).from)) {
+    finish(g, d);
+    return false;
+  }
   if (d) list.splice(list.indexOf(d), 1);
   d = { id: v.id[i], slot: i, does, cue: more.cue ?? -1, stage: 'does', since: g.s.time, until: more.until ?? 0, then: GUARD, yaw: more.yaw, mate: more.mate, to: more.to, x: v.x[i], z: v.z[i] };
   list.push(d);
