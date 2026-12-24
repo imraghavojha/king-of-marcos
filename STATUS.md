@@ -1,7 +1,7 @@
-state: done
-step: all three points are done. One player needs 10:06 to 13:02 in 19 of 20 games, 14:33 in one; nobody has seen the new parts yet
+state: working
+step: `out` is mended for walkers (below); of the critic's five changes NONE is begun. Missing: all five, the sentences on top of each other, then tests, moments and lab, which have not run since build was merged. Before that, now: measuring mission 4 for you (d1fbb8b1)
 ## Take over
-Everything is on `cloud/toll-road`, with `build` (1dad4903) in it. Take the files whole, nobody else has changed them:
+Everything is on `cloud/toll-road`, with `build` as of 05868b40 merged in f993b071. It has moved since. **Do not take f993b071 yet:** after the merge only the curve and single tests have run on it. The last state on which everything ran is 5b5672a6. Files:
 
 - `content/missions/02-toll-road/` (all of it; new: `fare.ts`, `stall.ts`, `harold.ts`), section 02 of `content/missions/SIGNALS.md`
 - `src/client/stage/missions/02.ts`, `toll-kit.ts` (new models `tollWalkin`, `tollBuns`)
@@ -47,6 +47,22 @@ The sun stands at 240°, the truck drives toward 218°. I have neither run nor s
 **The army's new gestures:** the clerk and the man with the receipts `write`. The washing I left: he holds a hose, and `sweep` is a broom. Nothing in GESTURES.md fits the drill.
 
 ## Tested
+**On f993b071 (build merged, the pushed state)**, only this:
+
+| | Minutes |
+|---|---|
+| One player, seeds 1 to 20 | 10:40, 11:32, 10:55, 11:34, 11:15, 10:17, 9:53, 10:58, 11:55, 10:14, 11:02, 11:38, 10:34, 12:23, 11:02, 10:27, 11:21, 11:42, 10:45, 11:43 |
+| Two, seeds 1 to 4 | 10:55, 12:48, 15:01, 12:30 |
+| Four, seeds 1 to 3 | 12:09, 10:52, 11:50. Seed 4 took 15:17 in a run just before |
+
+`out` alone, one player: 1:05 to 2:19. That is the lab's player with the lab's help (it moves whoever is stuck). Without help, as in your measurement on 894f210a, I have not measured it yet.
+
+What changed in `out` since: whoever walks is called to a crate by Walt when the gun is empty, one for each; the column stays on the bridge but for three men and one more for each player (it was up to 38, and nobody had written that); the marker leads round the rail beside the ramp, where somebody stood for eight minutes.
+
+New tests for all of it pass. `toll-road.test.ts` as a whole, `strip`, `stage`, `moments` and the lab have **not** run since the merge.
+
+**On 5b5672a6 and before, without that build:**
+
 **`npm run lab -- curve 02`'s player and rules, one player** (its own `play`, run seed by seed).
 
 | | f295c93c, yours | bc86e5b9 | 627215b4, before this round | Now | Measure |
@@ -65,7 +81,7 @@ The sun stands at 240°, the truck drives toward 218°. I have neither run nor s
 
 Act by act, over the twenty: line 0:19, strip 0:55 to 1:06, ines 0:37 to 3:05, batteries 1:44 to 1:54, fare 1:50 to 2:09, gate 0:44 to 1:39, stall 0:54 to 1:27, out 1:09 to 3:20, motel 0:43 to 1:03. What still varies is `ines` and, for whoever walks, `out`.
 
-**Everything below ran on the last state of the code.**
+**The table below ran on 5b5672a6, not on the merged state.**
 
 | What | Result |
 |---|---|
@@ -139,7 +155,7 @@ And if there is room, two whom the story now stands on:
 - `material()` in `src/client/stage/bowl/kit.ts` is made for a hall: always `sheltered`, so it never gets wet, and it paints mud up to 0.95 m above a model's origin. Wanted: `material(sheltered = true)`, and I call it with `false`.
 
 **`build` itself**
-- `npx tsc --noEmit` has one error that is not mine: `tests/needs/speed/ways.ts(5,16)`, `navigation.ts` has no exported member `Ways`.
+- `npx tsc --noEmit` has errors that are not mine: `tests/sim/gait.test.ts`, lines 54 to 56, "Expected 2 arguments, but got 1".
 - `tests/stage/speakers.test.ts` failed before and after my change in `stage/index.ts` on 627215b4. It still fails on this branch, with the same words for every mission it lists ("player speaks 149 m from the players").
 ## Open
 - **Nobody has seen any of the new parts.** They type-check, the numbers are sound, and that is all I know. Whether standing still in `fare` is tense or only long needs a person.
