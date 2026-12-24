@@ -9,10 +9,10 @@ import { carried, handling, type DrivingState, type Impact, type Shove, type Veh
 
 /**
  * Cars with tyres are behind `?car=2` until the lab is clean. The simulation of solo play runs in a worker that has the page's query as
- * its name. Before it goes online this becomes a constant: both sides have to agree.
+ * its name; tests and the lab ask with KOM_CAR=2. Before it goes online this becomes a constant: both sides have to agree.
  */
-const asked = globalThis as { location?: { search?: string }; name?: string };
-export const car = { on: /[?&]car=2\b/.test(`${asked.location?.search ?? ''}${typeof asked.name === 'string' ? asked.name : ''}`) };
+const asked = globalThis as { location?: { search?: string }; name?: string; process?: { env?: Record<string, string | undefined> } };
+export const car = { on: /[?&]car=2\b/.test(`${asked.location?.search ?? ''}${typeof asked.name === 'string' ? asked.name : ''}`) || asked.process?.env?.KOM_CAR === '2' };
 export const hasTyres = (kind: VehicleId) => car.on && CARS[kind] !== undefined;
 
 const PARTS = 4, STEP = 1 / 30, dt = STEP / PARTS, G = 9.81, PERSON = 80, CARGO = 25;
