@@ -1,10 +1,10 @@
 state: working
-step: unrest: missions 01 to 04 pushed, 05 to 08 are running
+step: unrest: missions 01 to 06 pushed, 07 and 08 are running
 
 **NOTHING OF MINE IS MISSING IN BUILD** (checked against 552917bc: groups, their tests and `tools/lab/crew.ts` are the same there, and `ready.patch` is in). **Open is only `src/sim/groups/patches/stones.patch`:** it lies in build, is not applied, and still fits.
 
 ## Measured: guards who heard one distant shot (67607024, `unrest-with.jsonl`, `unrest-without.jsonl`)
-**Interim, missions 01 to 04 of 01 to 08; the others are running. No answer yet.** So far the bar holds: alone 1.3 > 1.2 downs in ten minutes, no mission above 2.1 alone, and all 32 games were finished.
+**Interim, missions 01 to 06 of 01 to 08; 07 and 08 are running. No final answer yet.** So far the bar holds: alone 1.0 > 1.0 downs in ten minutes, no mission above 2.1 alone, and all 48 games were finished.
 
 Commit 67607024 as checked out, against the same commit with `src/sim` of de81cabf (three files differ). `tools/lab/zz-acts.ts play`, crews 1 and 4, seeds 1 and 2. Downs are per player in ten minutes; the middle figure pools both seeds by time.
 
@@ -14,11 +14,13 @@ Commit 67607024 as checked out, against the same commit with `src/sim` of de81ca
 | 02-toll-road | 0.5 > **1.4** | 0.0 > 0.0 / 0.9 > 2.7 | 1.2 > **1.2** | 2.1 > 1.4 / 0.2 > 1.1 | 10.3 > 7.2; 11.2 > 9.0 | 0 > **0** |
 | 03-dine-in | 0.0 > **0.0** | 0.0 > 0.0 / 0.0 > 0.0 | 0.0 > **0.0** | 0.0 > 0.0 / 0.0 > 0.0 | 10.2 > 11.0; 9.9 > 9.8 | 0 > **0** |
 | 04-new-year | 2.1 > **2.1** | 1.3 > 1.3 / 2.9 > 2.9 | 1.8 > **1.8** | 3.1 > 3.1 / 0.2 > 0.2 | 16.4 > 16.4; 16.4 > 16.4 | 0 > **0** |
-| **all so far** | **1.28 > 1.19** | | **1.31 > 1.70** | | 12.7 > 11.6; 11.7 > 11.4 | 0 > **0** of 16 each |
+| 05-still-water | 0.0 > **0.0** | 0.0 > 0.0 / 0.0 > 0.0 | 0.9 > **0.9** | 1.4 > 1.4 / 0.5 > 0.5 | 10.9 > 10.9; 9.8 > 9.8 | 0 > **0** |
+| 06-home-court | 0.9 > **0.9** | 1.8 > 0.9 / 0.0 > 0.9 | 0.0 > **0.0** | 0.0 > 0.0 / 0.0 > 0.0 | 11.1 > 10.7; 8.7 > 9.8 | 0 > **0** |
+| **all so far** | **1.03 > 0.96** | | **1.07 > 1.32** | | 12.1 > 11.3; 10.9 > 10.9 | 0 > **0** of 24 each |
 
-- **Mission 01 with four gets harder with both seeds:** 2.5 > 3.7 and 1.4 > 3.3. Alone it does not.
-- **03 is no test of this:** nobody falls in any of its eight games, with the repair or without.
-- **04 is the same game to the last number, with and without:** nobody there gets into the state that the repair mends. The two checkouts are right, their `src/sim` differs in three files.
+- **Mission 01 with four gets harder with both seeds:** 2.5 > 3.7 and 1.4 > 3.3. Alone it does not. It and 02 alone are played with four more seeds after 08.
+- **04 and 05 are the same games to the last number, with and without:** nobody there gets into the state that the repair mends. The two checkouts are right, their `src/sim` differs in three files.
+- 03 and 06 with four are no test either: nobody falls in them, with or without.
 - Alone these are zero to five falls in a game. One fall more or less moves a cell by about half to one.
 
 ## Measured: the final version of the new walk (558fd3ea, `net9/`)
