@@ -9,7 +9,7 @@ Z1, Z2 = U - 0.3, T - 0.3
 IRON = {"top": OAKW, "bars": "paint#3a332c@0.1", "steel": True}
 P("eb.s", (11.45, 0.3), (30.7, 0.3), G, U, 0, [gap(1.1, 1.7), D(4.4, wide=1.7), D(17.2, wide=1.1)], thick=0.2)
 P("ec.w", (13.7, 0.4), (13.7, 17.0), G, U, 0, [D(4.2, wide=1.6), D(14.6)], thick=0.2); P("ec.n", (13.7, 17.0), (13.7, 31.5), G - 0.3, Z1, 1, [dict(at=12.4, wide=1.5, high=2.6, leaf=None)], thick=0.2)
-P("ch.n", (13.8, 17.0), (30.7, 17.0), G, U, 1, [D(1.6)], thick=0.2)
+P("ch.n", (13.8, 17.0), (30.7, 17.0), G, U, 0, [D(1.6)], thick=0.2)
 P("eu.s", (13.7, 0.3), (30.7, 0.3), U, Z2, 2, [D(2.0, "shut")], thick=0.2); P("eu.n", (13.8, 17.0), (30.7, 17.0), U, Z2, 2, [], thick=0.2); P("eu.w", (13.7, 17.1), (13.7, 31.5), U, Z2, 2, [D(1.8, wide=1.1)], thick=0.2)
 
 # ---- The choir room, 17 m wide and two storeys high. Six long steps rise to the east; the piano and the conductor stand at the bottom.

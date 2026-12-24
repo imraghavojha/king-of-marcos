@@ -106,7 +106,7 @@ for i in range(3): band.tuba(prop(-16.9 + i * 0.75, 21.1, G, math.pi + 0.3 * i))
 R.stool(prop(-17.3, 24.4, G), 0.6); R.solid(h, "shop.rack", -21.85, 24.6, G, 2.4, 0.5, 2.1, 1, lambda q: R.rack(q, 2.4, 0.5, 2.1, 4, 17), math.pi / 2, build="metalSheet"); b.lamp(-19.6, 24.2, Z1, 0.6, 1.2, "backstage", 900, 7); b.lamp(-15.6, 24.2, Z1, 0.6, 1.2, "backstage", 900, 7)
 
 # ---- Wash room, corridors behind the stage, the steps down to stage level.
-for i, y in enumerate((24.6, 26.0)): toilet_x = -22.75; R.toilet(prop(toilet_x, y, G, -math.pi / 2)); P(f"wc.{i}", (-23.7, y + 0.7), (-22.25, y + 0.7), G + 0.15, G + 2.0, 0, [], thick=0.05, build="metalSheet", looks=Looks("paint#8f9a94@0.2"))
+for i, y in enumerate((24.6, 26.0)): toilet_x = -22.75; R.toilet(prop(toilet_x, y, G, -math.pi / 2)); P(f"wc.{i}", (-23.7, y + 0.7), (-22.25, y + 0.7), G, G + 2.0, 0, [], thick=0.05, build="metalSheet", looks=Looks("paint#8f9a94@0.2"))
 R.basin(prop(-24.9, 23.95, G, math.pi), 1, 1.0); b.lamp(-24.2, 26.0, Z1, 0.6, 0.6, "backstage", 520, 5)
 b.stairs("g.step", (-13.75, 29.3, STAGE), (-15.2, 29.3, G), 1.95, 0, "tileFloor#a99f8c@0.3", "paint#8f8674@0.2", steps=5)
 for x, y in ((-24.6, 29.3), (-18.4, 29.3)): b.lamp(x, y, Z1, 1.2, 0.3, "backstage", 720, 7)

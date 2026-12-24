@@ -415,7 +415,10 @@ def finish(h, here, floor_cuts, clear, storeys, probes=None, keep=()):
     kit = h.kit; cut = lambda x0, y0, x1, y1, z: {"outline": [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], "top": round(kit.info["origin"][1] + z, 2)}; box = lambda x0, y0, x1, y1: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
     info = json.loads((here / "hero.json").read_text()); info.update(storeys=storeys, clear=[box(*c) for c in clear], cuts=[cut(*c) for c in floor_cuts])
     if probes: info["probes"] = [{"name": n, "box": list(v)} for n, v in probes.items()]
-    (here / "hero.json").write_text(json.dumps(info, indent=1) + "\n"); prune(kit, keep); h.finish()
+    (here / "hero.json").write_text(json.dumps(info, indent=1) + "\n"); prune(kit, keep)
+    for p in kit.panels:  # furniture on the ground floor stands on the ground, so that it goes down with that storey
+        if p.props["storey"] in (1, 2) and p.kind in ("parapet", "wall") and p.center[2] - p.props["size"][1] / 2 <= 0.6 and "supports" not in p.props and any(i for (_, i, _) in p.meshes) and not any(m.parts for (_, i, _), m in p.meshes.items() if not i): p.props["storey"] = 0
+    h.finish()
 
 
 # ---- Lighter versions of what quad-kit's rooms use by the hundred. `light(h)` puts them in place of the kit's own for one building.
@@ -480,10 +483,81 @@ def door(b, p, m, q, z0, t, L, storey, name, i, centre):
         k.box((-w2 + 0.01, -0.022, -h2 + 0.01), (w2 - 0.01, 0.022, h2 - 0.01), style, "z- z+ x- x+"); b._panels(k, q, lambda u, v, o: (-w2 + 0.02 + u, 0.026 * o, -h2 + v), q["wide"] - 0.04, q["high"], (0, 1, 0), L)
 
 
+def litter_bin(street, x, y, z, set_=None):
+    """The campus bin: a drum behind twelve black staves under a rounded lid."""
+    def draw(m, w, d, hh):
+        for i in range(12):
+            a = math.pi * i / 6; c, s = math.cos(a), math.sin(a); p = lambda u, v: (0.3 * c - u * s, 0.3 * s + u * c, v); m.quad(p(-0.045, -hh / 2 + 0.05), p(0.045, -hh / 2 + 0.05), p(0.045, hh / 2 - 0.12), p(-0.045, hh / 2 - 0.12), BLACK, (c, s, 0))
+        m.lathe([(0.25, -hh / 2 + 0.02), (0.25, hh / 2 - 0.1)], (0, 0, 0), "paint#3b3b3e@0.4", 10); m.lathe([(0.32, hh / 2 - 0.13), (0.32, hh / 2 - 0.05), (0.24, hh / 2), (0.14, hh / 2), (0.13, hh / 2 - 0.1)], (0, 0, 0), BLACK, 12)
+    return street.block(x - 0.3, y - 0.3, x + 0.3, y + 0.3, z, z + 0.95, BLACK, build="metalSheet", set_=set_, draw=draw)
+
+
+def sandbags(street, x, y, z, turn=0.0, long=3.2, rows=4, set_="occupied"):
+    """quad-kit's wall of sacks with six sides to a sack, for buildings that need many of them."""
+    from heraldry import sack
+    def draw(m, w, d, hh):
+        t = hh / rows
+        for r in range(rows):
+            n = round(w / 0.62); shift = 0.5 if r % 2 else 0.0
+            for i in range(n + (1 if shift else 0)):
+                a, b = max(-w / 2, -w / 2 + (i - shift) * w / n), min(w / 2, -w / 2 + (i + 1 - shift) * w / n); k = 0.02 * ((i * 7 + r) % 3); sack(m, a, b, d + k, -hh / 2 + t * (r + 0.5), t, [(-0.5, 0.0), (-0.36, 0.48), (0.36, 0.48), (0.5, 0.0), (0.36, -0.48), (-0.36, -0.48)], ("canvas#9a8a68@0.45", "canvas#8b7c5d@0.5", "canvas#a5956f@0.45")[(i * 5 + r * 3) % 3])
+    return street.block(x - long / 2, y - 0.25, x + long / 2, y + 0.25, z, z + 0.27 * rows, "canvas#9a8a68@0.45", turn=turn, build="concrete", set_=set_, draw=draw)
+
+
+def totem(street, x, y, z, turn, title, lines=(), set_=None):
+    """The maroon campus sign with plain letters, a tenth of the triangles of the serif ones."""
+    def draw(m, w, d, hh):
+        b = -hh / 2; first, rest = UNIVERSITY.rsplit(" ", 1); face = w - 0.24
+        for s in (-1, 1): m.box((s * (w / 2 - 0.05) - 0.05, -0.06, b - 0.2), (s * (w / 2 - 0.05) + 0.05, 0.06, hh / 2), "paint#6f6455@0.3", "z-")
+        m.box((-w / 2 + 0.1, -0.04, b + 0.25), (w / 2 - 0.1, 0.04, hh / 2 - 0.52), "paint#5a1f26@0.15"); m.box((-w / 2 + 0.1, -0.045, hh / 2 - 0.52), (w / 2 - 0.1, 0.045, hh / 2 - 0.04), "paint#ded5c0@0.1")
+        for o in (1, -1):
+            r = (-o, 0, 0); m.text(first, (0, 0.046 * o, hh / 2 - 0.25), 0.12, "paint#501214@0.1", 0.003, right=r, fit=face); m.text(rest, (0, 0.046 * o, hh / 2 - 0.41), 0.085, "paint#501214@0.1", 0.003, right=r, fit=face); m.text(title, (0, 0.041 * o, hh / 2 - 0.86), 0.20, CREAMY, 0.003, right=r, fit=face)
+            for i, line in enumerate(lines): m.text(line, (0, 0.041 * o, hh / 2 - 1.10 - i * 0.12), 0.075, CREAMY, 0.002, right=r, fit=face)
+    return street.block(x - 0.6, y - 0.07, x + 0.6, y + 0.07, z, z + 2.35, MAROON, turn=turn, build="metalSheet", set_=set_, draw=draw)
+
+
 def light(h):
     b = h.inside; b.chair = lambda *a, **k: chair(b, *a, **k); b.shelf = lambda *a, **k: shelf(b, *a, **k); b._door = lambda *a, **k: door(b, *a, **k); b.cork = lambda *a, **k: cork(b, *a, **k); tube = kit_module.Mesh.tube
+    lathe = kit_module.Mesh.lathe; kit_module.Mesh.lathe = lambda self, profile, at, material, sides=12: lathe(self, profile, at, material, sides_for(max(q[0] for q in profile), sides))
+    h.street.bin = lambda x, y, z, set_=None: litter_bin(h.street, x, y, z, set_)
     text = kit_module.Mesh.text
     def lettering(self, words, at, height, material, *a, **k):  # remembers which corners are letters, so that prune() leaves words whole
         start = len(self.parts.get(material, ((),))[0]); done = text(self, words, at, height, material, *a, **k); self.__dict__.setdefault("words", {}).setdefault(material, []).append((start, len(self.parts[material][0]))); return done
     kit_module.Mesh.text = lettering
     kit_module.Mesh.tube = lambda self, a, b_, r, material, sides=8, r2=None, caps=True: tube(self, a, b_, r, material, sides_for(max(r, r2 or 0), sides) if r < 0.03 else sides, r2, caps and max(r, r2 or 0) > 0.013)
+
+
+def sill(walls, run, s, w, level, thick=0.4, tone="steel#6f6a60@0.4"):
+    """A threshold in the depth of an outer wall, joining the floor indoors to the paving. Walls with deep foundations need one at every door."""
+    f = walls.facades[run]; c = f.point(s, -thick / 2); p = walls.kit.panel(f"sill.{walls.name}.{run}.{s:.1f}", "floor", "slab", (c[0], c[1], level - 0.1), f.yaw, 0.0, (w, thick + 0.1, 0.2), 0)
+    m = p.mesh(None); m.box((-w / 2, -thick / 2 - 0.05, 0.05), (w / 2, thick / 2 + 0.05, 0.1), tone, "z-"); return p
+
+
+# ---- The hill.
+
+class Ground:
+    """Surveyed heights in building axes, sampled into ground.json by quad-kit/ground.ts."""
+
+    def __init__(self, here): g = json.loads((Path(here) / "ground.json").read_text()); self.x, self.y, self.step, self.rows = g["x0"], g["y0"], g["step"], g["rows"]
+
+    def __call__(self, x, y):
+        u, v = min(max((x - self.x) / self.step, 0), len(self.rows[0]) - 1.001), min(max((y - self.y) / self.step, 0), len(self.rows) - 1.001); i, j = int(u), int(v); u, v = u - i, v - j; r = self.rows
+        return (r[j][i] * (1 - u) + r[j][i + 1] * u) * (1 - v) + (r[j + 1][i] * (1 - u) + r[j + 1][i + 1] * u) * v
+
+
+def rooftop(kit, name, x, y, z, w, d, high, storey, draw, build="metalSheet", turn=0.0):
+    """Plant standing on a roof."""
+    p = kit.panel(name, "parapet", build, (x, y, z + high / 2), turn, 0.0, (w, high, d), storey); draw(Prop(p.mesh(None), 0, 0, -high / 2)); return p
+
+
+def airbox(q, w, d, high, tone="paint#a9a698@0.45"):
+    """An air handler: a grey case on rails, louvres on two sides, a service door and a fan cowl."""
+    q.box((-w / 2, -d / 2, 0.2), (w / 2, d / 2, high), tone, "z-"); [q.box((-w / 2, s * d * 0.35 - 0.06, 0), (w / 2, s * d * 0.35 + 0.06, 0.2), DARK, "z- z+") for s in (-1, 1)]; q.box((-w / 2 - 0.05, -d / 2 - 0.05, high), (w / 2 + 0.05, d / 2 + 0.05, high + 0.06), tone)
+    for s in (-1, 1):
+        q.quad((-w * 0.42, s * (d / 2 + 0.004), 0.45), (w * 0.1, s * (d / 2 + 0.004), 0.45), (w * 0.1, s * (d / 2 + 0.004), high - 0.25), (-w * 0.42, s * (d / 2 + 0.004), high - 0.25), "paint#4b4d4b@0.4", (0, s, 0)); n = max(3, int((high - 0.7) / 0.16))
+        for i in range(n): v = 0.47 + i * (high - 0.72) / n; q.quad((-w * 0.42, s * (d / 2 + 0.05), v), (w * 0.1, s * (d / 2 + 0.05), v), (w * 0.1, s * (d / 2 + 0.01), v + 0.09), (-w * 0.42, s * (d / 2 + 0.01), v + 0.09), tone, (0, s, 0.5))
+        q.box((w * 0.18, s * d / 2, 0.4), (w * 0.4, s * (d / 2 + 0.03), high - 0.2), tone); q.box((w * 0.2, s * (d / 2 + 0.03), high * 0.5), (w * 0.23, s * (d / 2 + 0.07), high * 0.5 + 0.14), STEEL)
+    q.lathe([(0.4, high + 0.06), (0.4, high + 0.3), (0.34, high + 0.3), (0.0, high + 0.12)], "paint#4b4d4b@0.4", (w * 0.2, 0, 0), 12)
+
+
+def vent(q, high=0.7): q.lathe([(0.16, 0), (0.11, 0.06), (0.11, high - 0.18), (0.24, high - 0.16), (0.2, high - 0.02), (0.0, high)], "steel#8d9091@0.4", sides=9)

@@ -12,7 +12,7 @@ hole = lambda w, high: dict(w=w, h=high, open=True, reveal=TRIM)
 FOOT, DEEP = -2.6, -5.2
 
 # Clockwise from the north-west corner of the block.
-walls.run("n1", (W, NW), (-15.4, NW), [(G, U, 0, FOOT), (U, T, 2, U), (T, ROOF + 0.3, 3, T)], spots((0, 5.6, dict(ribbon, w=2.2)), (1, 2.1, dict(upper, w=2.4)), (1, 6.6, dict(upper, w=2.4)), (1, 11.0, dict(upper, w=2.4))), pitch=3.7, mitre=(1, 0), top=ROOF)
+walls.run("n1", (W, NW), (-15.4, NW), [(G, U, 0, FOOT), (U, T, 2, U), (T, ROOF + 0.3, 3, T)], spots((0, 6.55, dict(ribbon, w=2.2)), (1, 2.1, dict(upper, w=2.4)), (1, 6.6, dict(upper, w=2.4)), (1, 11.0, dict(upper, w=2.4))), pitch=3.7, mitre=(1, 0), top=ROOF)
 walls.run("n1b", (-15.4, NW), (-12.5, NW), [(STAGE, U, 0, FOOT), (U, T, 2, U), (T, ROOF + 0.3, 3, T)], spots((0, 1.45, hole(1.9, 2.4)), (1, 1.45, dict(upper, w=1.6))), pitch=4, mitre=(0, 0), top=ROOF)
 walls.run("n2", (-12.5, NE), (E, NE), [(L, G, 0, DEEP), (G, U, 1, G), (U, T, 2, U), (T, ROOF + 0.3, 3, T)], spots((1, 28.4, dict(ribbon, w=2.6)), (1, 32.6, dict(ribbon, w=2.6)), (1, 36.8, dict(ribbon, w=2.6)), (1, 41.0, dict(ribbon, w=2.6)), (2, 28.4, dict(slit, w=0.9)), (2, 41.0, dict(slit, w=0.9))), pitch=4.0, mitre=(1, 1), top=ROOF)
 walls.run("e", (E, NE), (E, S), [(L, G, 0, DEEP), (G, U, 1, G), (U, T, 2, U), (T, ROOF + 0.3, 3, T)], spots((0, 4.9, dict(door=True, open=True, w=3.2, h=2.85, reveal=TRIM)), (0, 11.4, dict(leaf1, solid="paint#5a5f58@0.3")), (1, 3.0, dict(ribbon, w=2.6)), (1, 11.4, dict(ribbon, w=2.6)), (1, 33.35, dict(open2)), *[(1, 17.6 + 4.2 * i, dict(slit, h=2.2)) for i in range(4)], *[(2, 17.6 + 4.2 * i, dict(slit, h=2.2)) for i in range(4)], (2, 7.0, dict(slit)), (2, 33.35, dict(upper, w=1.9))), pitch=3.9, mitre=(1, 1), top=ROOF)
@@ -28,11 +28,16 @@ walls.run("wc", (WI, LF), (WI, SS), two, court(1), pitch=3.75, mitre=(-1, 1), to
 walls.run("ws", (WI, SS), (WW, SS), two, spots((0, 1.5, dict(open2, w=1.8)), (0, 12.1, dict(ribbon, w=2.6)), (1, 1.5, dict(gallery, w=2.0)), (1, 5.8, dict(slit)), (1, 12.1, dict(upper, w=2.6))), pitch=3.9, mitre=(1, 1), top=WING)
 walls.run("ww", (WW, SS), (WW, S), two, face(ribbon, upper), pitch=3.75, mitre=(1, -1), top=WING)
 walls.run("r", (WW, S), (W, S), two[:1] + [(U, WING, 2, U)], pitch=3.0, mitre=(-1, 1))
-walls.run("w", (W, S), (W, NW), [(G, U, 0, FOOT), (U, T, 2, U), (T, ROOF + 0.3, 3, T)], spots((0, 1.8, dict(open2)), *[(0, 4.95 + 2.9 * i, slit) for i in range(8)], (0, 30.4, dict(slit)), (1, 1.8, dict(upper, w=1.9)), *[(1, 6.4 + 5.8 * i, dict(upper, w=2.6, h=2.2)) for i in range(4)], (1, 29.4, dict(slit))), pitch=2.9, mitre=(1, 1), top=ROOF)
+walls.run("w", (W, S), (W, NW), [(G, U, 0, FOOT), (U, T, 2, U), (T, ROOF + 0.3, 3, T)], spots((0, 1.8, dict(open2)), *[(0, 4.95 + 2.9 * i, slit) for i in range(8)], (0, 30.4, dict(slit)), (1, 1.8, dict(upper, w=1.9)), *[(1, 7.85 + 5.8 * i, dict(upper, w=2.4, h=2.2)) for i in range(4)], (1, 29.4, dict(slit))), pitch=2.9, mitre=(1, 1), top=ROOF)
 # The wall between the block and the low wings: indoors below, outdoors above.
 x_ = lambda x: E - 0.4 - x
 walls.run("s", (E - 0.4, S), (WW, S), [(G, U, 0, 0.2), (U, WING, 2, U)], spots((0, x_(17.2), hole(1.9, 2.6)), (0, x_(0), hole(2.4, 2.7)), (0, x_(-9), hole(2.4, 2.7)), (0, x_(-16.2), hole(1.9, 2.6)), (1, x_(17.2), hole(1.9, 2.5)), (1, x_(11.9), hole(1.7, 2.4)), *[(1, x_(x), dict(w=2.4, h=1.8, sill=0.9, cols=2, rows=1, frame=BRONZE_, pane=GLASS, reveal=TRIM, ledge=OAKW)) for x in (3.0, -3.0, -9.0)], (1, x_(-16.2), hole(1.9, 2.5))), pitch=3.6, mitre=(0, 0), wall=[BUFF, WHITE])
 walls.run("st", (E, S), (W, S), [(WING, ROOF + 0.3, 3, WING)], pitch=3.9, mitre=(1, 1), top=ROOF)
+
+for run in ("e", "n2"):  # the ground floor walls stand on the walls of the store and not on the steps and risers beside them
+    under = [p for p in kit.panels if p.name.startswith(f"O.{run}.0.") and p.kind == "wall"]
+    for p in kit.panels:
+        if p.name.startswith(f"O.{run}.1.") and p.kind == "wall": p.props["supports"] = ",".join(q.name for q in under if math.dist(q.center[:2], p.center[:2]) < (q.props["size"][0] + p.props["size"][0]) / 2 - 0.2)
 
 # ---- Floors. Storeys: 0 the store and whatever lies on the ground, 1 over the store, 2 upstairs, 3 the ceilings over it, 4 the high roof.
 stair_w, stair_e, stair_n = (-22.7, -32.5, -18.0, -29.2), (19.0, -32.5, 23.7, -29.2), (-31.2, 23.72, -27.95, 28.3)
@@ -75,3 +80,6 @@ for o, x in ((-1, WI - 0.2), (1, EI + 0.2)):
     P(f"lob{o}.g", (x, -10.1), (x, S), G, U - 0.3, 0, [gap(3.4, 2.2, 2.7)], build="block", kind="wall"); P(f"lob{o}.u", (x, -10.1), (x, S), U - 0.3, WING - 0.3, 2, [], build="block", kind="wall")
 P("sto.s", (13.7, 17.0), (30.7, 17.0), L, G - 0.3, 0, [], thick=0.3, build="concrete", kind="wall", looks=Looks(CONC)); P("sto.w", (13.7, 17.0), (13.7, 31.5), L, G - 0.3, 0, [gap(12.4, 1.7, 2.35)], thick=0.3, build="concrete", kind="wall", looks=Looks(CONC))
 for i, (x, y) in enumerate(((19.4, 21.8), (25.2, 21.8), (19.4, 26.8), (25.2, 26.8))): p = kit.panel(f"sto.c{i}", "column", "concrete", (x, y, (L + G - 0.3) / 2), 0, 0, (0.4, G - 0.3 - L, 0.4), 0); m = p.mesh((0, 0, 0), True); m.box((x - 0.2, y - 0.2, L), (x + 0.2, y + 0.2, G - 0.3), CONC, "z- z+"); m.box((x - 0.215, y - 0.215, L), (x + 0.215, y + 0.215, L + 1.2), "paint#b8943a@0.3", "z-")
+under = [p for p in kit.panels if p.kind in ("wall", "column") and p.name.startswith(("sto.", "O.e.0.", "O.n2.0.", "He0."))]
+for p in kit.panels:  # the floor over the store rests on the store, not on its neighbour in the choir room
+    if p.name.startswith("g.perc."): near_ = sorted(under, key=lambda q: math.dist(q.center[:2], p.center[:2])); p.props["supports"] = ",".join(q.name for q in near_[:4])

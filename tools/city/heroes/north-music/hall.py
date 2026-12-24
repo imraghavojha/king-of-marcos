@@ -94,7 +94,7 @@ for x in (-7.5, 0, 7.5):
     q = b.above(x, 5.5, 2.0); q.lathe([(0.0, -0.05), (0.16, -0.05), (0.18, 0.0)], (x, 5.6, U - 0.72), "paint#fff0d2@0!0.6", 12); lamp_light(x, 5.6, U - 1.1, "hall", 520, 7)
 
 # ---- The stage: risers, chairs and stands of a choir with chamber orchestra, the grand piano at the front.
-for k, (y0, y1, z) in enumerate(((24.6, 25.75, STAGE + 0.28), (25.75, 26.9, STAGE + 0.56), (26.9, 30.1, STAGE + 0.84))):
+for k, (y0, y1, z) in enumerate(((24.6, 25.75, STAGE + 0.28), (25.75, 26.9, STAGE + 0.56), (26.9, 31.1, STAGE + 0.84))):
     for i in range(4):
         a, c = -7.2 + i * 3.6, -7.2 + (i + 1) * 3.6; p = kit.slab(f"riser.{k}.{i}", a, y0, c, y1, z, z - STAGE, "woodFloor", 1, STAGEWOOD, None); b.floors.append((a, y0, c, y1, z, p)); m = p.mesh((0, 0, 0), True); m.quad((a, y0, z - 0.28), (c, y0, z - 0.28), (c, y0, z), (a, y0, z), WALNUT, (0, -1, 0)); m.box((a, y0, z - 0.02), (c, y0 + 0.04, z + 0.005), BRASS, "z-")
         for u, n in ((a, -1), (c, 1)):
