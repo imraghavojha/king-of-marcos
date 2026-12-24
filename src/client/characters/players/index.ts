@@ -44,6 +44,8 @@ const SPOTS: [number, number, number, number, number, number][] = [
  */
 export const clear = (chest: number, head: number) => clamp(0.45 + Math.min(chest - 0.22, head - 0.13) * 3.4, 0.12, 1);
 
+const full = (g: THREE.BufferGeometry): boolean => (g.index?.count ?? 0) > 0;
+
 /** One player on screen. */
 export class Body {
   /** Eyes, effort and breath. */
@@ -86,7 +88,9 @@ export class Body {
         const parts = groups.map((g) => (person.groups[g] === 'body' ? this.worn.trim(kind, kind.levels[g][l]) : kind.levels[g][l])), index = new Uint32Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0; for (const p of parts) { index.set(p, at); at += p.length; }
         const g = new THREE.BufferGeometry(); g.morphAttributes = kind.geometry.morphAttributes; g.morphTargetsRelative = true; for (const [name, a] of Object.entries(kind.geometry.attributes)) g.setAttribute(name, a); g.setIndex(new THREE.BufferAttribute(index, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 1.7); return g;
       });
-      const mesh = new THREE.SkinnedMesh(levels[0], this.materials[kind.name]); mesh.bindMode = THREE.DetachedBindMode; mesh.bind(this.skeleton, new THREE.Matrix4()); mesh.boundingSphere = levels[0].boundingSphere!.clone();
+      // Brows have no triangles far away, and what a costume covers has none at all. Nobody gets to see an empty mesh, not even the renderer when it warms up.
+      const first = levels.find(full); if (!first) { for (const g of levels) g.dispose(); continue; }
+      const mesh = new THREE.SkinnedMesh(first, this.materials[kind.name]); mesh.bindMode = THREE.DetachedBindMode; mesh.bind(this.skeleton, new THREE.Matrix4()); mesh.boundingSphere = first.boundingSphere!.clone();
       mesh.updateMorphTargets(); const count = kind.geometry.morphAttributes.position?.length ?? 0; if (count) mesh.morphTargetInfluences = kind.name === 'cloth' ? this.folds : this.face;
       mesh.castShadow = kind.name !== 'glass' && kind.name !== 'brow'; mesh.receiveShadow = true; mesh.name = `player ${kind.name}`; if (kind.name === 'glass') mesh.renderOrder = 10; this.meshes.push(mesh); this.shapes.push(levels); this.group.add(mesh);
     }
@@ -154,7 +158,7 @@ export class Body {
     let level = 0; while (level < 3 && seen >= r[level] * (this.level > level ? 0.88 : 1)) level++; if (own || (seen < 7 && ctx.tier === 'high')) level = base;
     const spare = isLean(ctx) && !filmed ? 1 : 0;
     this.worn.update(dt, a, this.rig.rest, this.skeleton.boneMatrices!, this.group, Math.min(3, level + spare), s.seat === null && !p.swimming && (!p.stunt || p.stunt.kind === 'skid'), filmed);
-    if (level !== this.level || spare !== this.spare) { this.level = level; this.spare = spare; this.meshes.forEach((mesh, i) => { mesh.geometry = this.shapes[i][/cloth|limb/.test(mesh.name) ? Math.min(3, level + spare) : level]; mesh.visible = (mesh.geometry.index?.count ?? 0) > 0; }); }
+    if (level !== this.level || spare !== this.spare) { this.level = level; this.spare = spare; this.meshes.forEach((mesh, i) => { const g = this.shapes[i][/cloth|limb/.test(mesh.name) ? Math.min(3, level + spare) : level]; mesh.visible = full(g); if (mesh.visible) mesh.geometry = g; }); }
   }
   /** Dirt comes from the ground he slides, dives, crawls and is dragged over, faster where it is wet, and goes in water and rain. */
   private mud = 0;
