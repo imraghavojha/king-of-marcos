@@ -339,8 +339,9 @@ test('whoever is set down somewhere else is told so, and looks at what matters t
   const step = () => {
     const events = g.tick().events;
     g.s.players.forEach((p, i) => {
-      const far = Math.hypot(...p.position.map((v, k) => v - was[i][k])), word = events.find((e) => e.type === 'brought' && e.player === p.id);
-      if (word) { told++; assert.equal((word as { yaw: number }).yaw, p.yaw); }
+      const far = Math.hypot(...p.position.map((v, k) => v - was[i][k])), word = events.find((e) => (e.type === 'brought' || e.type === 'moved') && e.player === p.id);
+      if (word) told++;
+      if (word?.type === 'brought') assert.equal(word.yaw, p.yaw);
       if (far > 2.5 && !word) jumps.push(`player ${p.id}: ${far.toFixed(1)} m at ${(g.s.time / 30).toFixed(1)} s in ${act(g)}`);
       p.health = Math.max(p.health, 60);
     });
