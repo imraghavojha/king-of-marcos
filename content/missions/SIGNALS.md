@@ -302,43 +302,54 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 
 ## 06 · Home Court
 
+Made of acts, see its NOTES.md. The board, the bridge and the rows are pieces of the course and move by themselves, the clock and the torches are drawn from the snapshot. These are the moments.
+
 | Signal or prop | What the player sees |
 |---|---|
-| rollcall/start | Eight guards sit down to soup at a trestle on centre court while a priest opens a book at the scorer's table. |
-| rollcall/names | The priest reads down the page and a hand goes up in each pen. |
-| host/recall | A long low horn sounds outside. The guards wipe their bowls and half of them look to the west door. |
-| dock/cart | A bread cart stands tail-first in the loading door, its porter blocking the corridor. |
-| weights/dark | Racks and benches show only as edges until a door opens at the far end. |
-| cell/NW | A chain is wound through the timber gate of each pen. The prisoner inside backs away as it is pulled. |
-| cell/SW | A chain is wound through the timber gate of each pen. The prisoner inside backs away as it is pulled. |
-| cell/NE | A chain is wound through the timber gate of each pen. The prisoner inside backs away as it is pulled. |
-| cell/SE | A chain is wound through the timber gate of each pen. The prisoner inside backs away as it is pulled. |
-| dock/light | Grey daylight falls through the open loading door ahead of the freed line. |
-| host/turn | Three hundred and twenty heads turn toward the open door. |
-| dock/barred | Two prisoners drop a goal post through the door handles. |
-| court/sweep | A janitor pushes a wide broom through the straw, clearing the painted centre of the court. |
-| court/water | Paper cups go hand to hand along the front row. |
-| dock/ram | The barred door jumps in its frame and dust drops from the lintel. |
-| pins | Yellow pull pins hang from the lower western rows, in reach of the aisle. |
-| seats/drop | The lower rows of the western seating fold flat with everyone who was on them. The upper rows stay. |
-| winch | The hanging scoreboard sways on one bright cable. |
-| board/fall | The scoreboard drops across centre court, crushes the soldiers' table and goes through the boards. |
-| board | Nothing by itself. Active while the fallen board is solid cover. |
+| film/court | The opening film: the scoreboard counts to zero, and nobody plays. |
+| names/on | The loudspeakers over the doors crackle. Somebody reads aloud who cannot read. |
+| names/n | One name over the loudspeakers, badly, and a pause after it. Eight of them, over and over. |
+| host/early | A horn in the yard. Two hundred men get up from their fires and look east. |
+| host/leaves | The ranks in the yard turn and walk west, singing. The fires stay behind. |
+| cell/NW | A chain through the timber gate of a pen, a latch, and a small lamp over it. Hands on the inside. |
+| cell/SW | The same, on the south side towards the weight room. |
+| cell/NE | The same, on the side of the kennel. |
+| cell/SE | The same, on the side of the lobby. |
+| pen/nw, pen/sw, pen/ne, pen/se | The chain runs out through the bars and the gate falls into the straw. Two people run for the west stand. |
+| help/coach | A whistle, two fingers. Somewhere north dogs begin to whine. |
+| help/nurse | She throws a bag down in front of the gate. |
+| help/janitor | A bunch of keys and what they had locked away with it: cartridges. |
+| help/student | The loudspeakers whistle and give an order, in a voice that is not theirs. Everybody of theirs stops and looks up. |
+| dogs/loose | A door bangs in the north, and claws on maple. |
+| dogs/home | Two dogs run past everybody to the pen that is open, and lie down. |
+| front/locked | A chain round the handles of the front doors, and fists on the other side. |
+| pens/open | All four gates lie in the straw. |
+| host/returns | A long low horn from the west, three times. That many feet can be felt in the seats. |
+| dock/ram | The planks across the loading door jump and dust comes from the lintel. |
+| dock/breaks | The planks fly into the tunnel, and grey light with men in it falls in behind them. |
+| board/brake | The brake of the hoist lets go of the scoreboard. It comes down by itself, and the bridge leans after it. |
+| board/cable | A cable goes at one corner and whips against the roof. The board hangs askew. |
+| board/falls | Down to the height of a man, over a full court, with one jerk at the end of it. |
+| board/runs | Its last cable slides along the truss, and the board goes west, into them. |
+| board/hits | It goes through the first rows and across the tunnel. Dust, and the light in its four faces goes out. |
+| board/lies | It lies still. Maple boards stand up all round it. |
+| seats/shut | The lower rows shiver, creak, and push in under the upper ones, with everybody on them who is not quick. |
+| court/quiet | Nothing. One hears the dust. The board lies in the tunnel, and behind it there are voices. |
 | strahan/dark | The arena lights go out one bank at a time. |
+| clock/run | The clock on the broken board comes on at 1:20 and runs. It is the only light in the hall, and it reads from the seats and from the court. |
+| door/0, door/1, door/2 | A door in the dark: the lobby, the north, the weight room. First the hinge, then feet, then what they carry for a light. |
+| breaker | A grey box on the wall behind the top row, with a green lamp. |
+| breaker/on | All lamps at once, white, with a hum. Everybody down there has a hand before his eyes. |
+| breaker/off | It clacks, and it is darker than before. |
+| motor | A box with a key in it at the end of the closed rows, with a small yellow lamp. |
+| seats/out | The rows come out again as fast as they went in, and stop with a blow. |
+| student/leans | She has both hands on the buzzer and does not let go. |
+| buzzer | A red lamp on the box on the scorer's table. |
+| buzzer/on | The end-of-game horn, for as long as somebody leans on it. |
+| buzzer/zero | 0:00. The same horn as every evening. They stop, look at each other, and lower what they hold. |
 | strahan/power | The arena lights come back. |
-| clock/start | The clock on the broken board blinks on at 1:20. It is the only light in the hall. |
-| clock/run | The clock starts to count down. |
-| buzzer/zero | The clock reaches zero and its horn sounds. The men on the court stop, look up and leave. |
-| dock/breaks | The goal post snaps and grey smoke rolls in at knee height. |
-| court/quiet | A nurse kneels between two rows of seats. Nobody speaks. |
-| court/ball | A ball rolls out from under the stand and stops against a shield. |
-| lobby/glass | Cracks run across the tall lobby windows, lit from behind by torches. |
-| host/enters | Standards come through the west door in single file. |
-| buzzer/on | The end-of-game horn sounds and does not stop. |
-| host/listens | Men at the back of the hall lower their shields and look round for the horn. |
-| host/leaves | The ranks outside turn and walk west in good order, as they did at roll call. |
-| front/open | The lobby doors stand open on an empty forecourt. |
-| front/coats | The freed people stop under the star and pass the guards' coats around. |
+| front/open | The front doors stand open, and the low sun lies in the lobby. Outside two columns go by and take no notice. |
+| front/coats | The freed people stop under the star. On a rail hang the coats of the guards. |
 
 ## 07 · High Water
 

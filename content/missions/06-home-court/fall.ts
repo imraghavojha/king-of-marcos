@@ -26,10 +26,10 @@ export const big: Big = {
     { id: 'brake', matters: { on: 'board', at: [0, 1.5, 0.2], half: [2.5, 1.4, 2.5], pull: 1, wider: 4 }, actions: [{ signal: 'board/brake' }, { piece: 'board', do: 'start' }, { piece: 'shutWest', do: 'start', in: 0.8 }, { piece: 'shutEast', do: 'start', in: 1.1 }, { piece: 'wayWest', do: 'start', in: 1.5 }, { piece: 'wayEast', do: 'start', in: 2.3 }, lines.brake], behind: 'cutWest', stand: bridge, lost: 4.4, men: 'busy' },
     { id: 'snaps', after: T.snaps, matters: { on: 'board', at: [0, 0.9, 0.3], half: [2.7, 2.1, 3.1], pull: 1, wider: 5 }, actions: [{ signal: 'board/cable' }, { piece: 'span', do: 'start' }, lines.jump], behind: 'cutEast', late: top, stand: top, lost: 7, men: 'busy' },
     // Everything they came for is under them now, and it looks up.
-    { id: 'drops', after: T.drops - T.snaps - 0.1, matters: { at: court(-13, 3, 1), half: [1.5, 2.3, 4.5], pull: 1, wider: 8 }, actions: [{ signal: 'board/falls' }], late: top, stand: top, lost: 5, men: 'busy' },
+    { id: 'drops', after: T.drops - T.snaps - 0.1, matters: { at: court(-13, 3.2, 1), half: [1.8, 2.5, 5], pull: 1, wider: 8 }, actions: [{ signal: 'board/falls' }], late: top, stand: top, lost: 5, men: 'busy' },
     { id: 'runs', after: T.runs - T.drops - 1.1, matters: { at: court(-15, 3.4, 3), half: [4.2, 3.2, 5], pull: 1, wider: 8 }, actions: [{ signal: 'board/runs' }, lines.runs], late: top, stand: top, lost: 5, men: 'busy' },
-    { id: 'shuts', after: 4, when: (c) => c.piece('board') > T.hits + 2.9, atMost: 8, matters: { at: court(-19.8, 5.7, 5.2), half: [4.3, 3.5, 3.9], pull: 1, wider: 3 }, actions: [{ signal: 'seats/shut' }, { piece: 'rowsSouth', do: 'start' }, { piece: 'rowsNorth', do: 'start' }, lines.up], late: low, stand: low, lost: 9, men: 'busy' },
-    { id: 'quiet', after: 8.8, matters: { on: 'board', at: [0, 0, 0], half: [2.4, 1.8, 2.4], pull: 1, wider: 2 }, actions: [{ signal: 'court/quiet' }], late: high, stand: high, lost: 7, men: 'flee', lasts: 11 },
+    { id: 'shuts', after: 4, when: (c) => c.piece('board') > T.hits + 2.9, atMost: 8, matters: { at: court(-19.8, 5.7, 5.2), half: [4.3, 3.5, 3.9], pull: 1, wider: 3 }, actions: [lines.up], late: low, stand: low, lost: 9, men: 'busy' },
+    { id: 'quiet', after: 8, matters: { on: 'board', at: [0, 0, 0], half: [2.4, 1.8, 2.4], pull: 1, wider: 2 }, actions: [{ signal: 'court/quiet' }], late: high, stand: high, lost: 7, men: 'flee', lasts: 13 },
   ],
 };
 
@@ -47,6 +47,8 @@ function crush(c: C, hit: (at: Vec3) => boolean, push: Vec3) {
   eachSoldier(c, (i, x, y, z) => { if (hit(inHall([x, y, z]))) dead.push(i); });
   for (const i of dead) wound(g, i, g.s.army.boss[i] ? 200 : g.s.army.hp[i], push, 'crush');
 }
+/** Where somebody is in so many seconds, if he goes on like this. */
+const ahead = (p: P, s: number): Vec3 => [p.position[0] + p.velocity[0] * s, p.position[1], p.position[2] + p.velocity[2] * s];
 /** Runs in every tick of the acts from the board on. */
 export function fall(c: C) {
   const t = c.piece('board');
@@ -68,8 +70,10 @@ export function fall(c: C) {
   // Whoever still stands on it slides off after the others.
   if (t > T.hits + 0.6 && t < T.hits + 5 && c.tick % 10 === 0) for (const p of all) if (!p.stunt && aboard(pose, p)) c.act({ sweep: 'thrown', near: [...p.position], radius: 1.2 });
   if (t > T.lies && mark(c, 'board/lies')) c.act({ signal: 'board/lies' });
+  // They have hardly landed when the rows under them begin to shiver, a second before anybody looks.
+  if (t > T.hits + 1.7 && mark(c, 'rows/shut')) { c.act({ signal: 'seats/shut' }); c.act({ piece: 'joint', do: 'remove' }); for (const piece of ['rowsSouth', 'rowsNorth']) c.act({ piece, do: 'start' }); }
   const s = c.piece('rowsSouth');
-  if (s > F.goes + 0.5 && s < F.shut + 1 && c.tick % 6 === 0) for (const p of all) { const at = inHall(p.position); if (!p.stunt && at[0] > -18.4 && at[0] < -11 && at[2] > 0.5 && at[2] < 10) c.act({ sweep: 'up', near: [...p.position], radius: 2 }); }
+  if (s > 0.2 && s < F.shut + 1 && c.tick % 6 === 0) for (const p of all) { const at = inHall(p.position); if (!p.stunt && at[0] > -18.4 && at[0] < -9 && at[2] > 0.5 && at[2] < 10) c.act({ sweep: 'up', near: ahead(p, 0.4), radius: 2.4 }); }
   // They come out again as fast as they went in.
   const out = since(c, 'rows/out');
   if (out >= 0.4 && out < 0.4 + F.opens + 0.1 && c.tick % 2 === 0) {

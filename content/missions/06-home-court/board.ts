@@ -1,4 +1,5 @@
 import { toWorld, type Block, type CourseDef, type Key, type Piece } from '../../../src/shared/course.ts';
+import type { CompiledBuilding } from '../../../src/shared/city.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { solid } from './solid.ts';
 import { building, court, HALL, LINE, row, WALK, WIDE } from './places.ts';
@@ -38,6 +39,8 @@ function hangs(t: number): { at: Vec3; roll: number; pitch: number } {
 /** From hall metres to the world, as a way from where it hangs. */
 const from = (p: Vec3): Vec3 => { const a = court(...p), b = court(0, REST, 0); return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; };
 const times = [...Array.from({ length: Math.round((T.lies - 0.1) / 0.1) }, (_, i) => (i + 1) / 10), T.snaps + 0.05, T.swings, T.hits].filter((t, i, all) => all.indexOf(t) === i).sort((a, b) => a - b);
+/** Over the head: whoever backs away from what is under him does not climb out over it. */
+const RAILS = [0.5, 1.05, 1.6, 2.15];
 const board: Piece = {
   id: 'board', at: court(0, REST, 0), yaw: HALL,
   from: { building, boxes: [{ at: court(0, REST, 0), half: [2.7, 2.2, 2.7], yaw: HALL }] },
@@ -45,9 +48,9 @@ const board: Piece = {
     { at: [0, 0, 0], half: HALF, surface: 'metal', look: 'none' },
     // The rail for the men who change the lamps. On the side towards the bridge there is a step to stand on, and a kerb.
     { at: [0, 1.9, 2.75], half: [2.5, 0.05, 0.27], surface: 'metal', look: 'steel' }, { at: [0, 2.2, 3], half: [2.5, 0.25, 0.03], surface: 'metal', look: 'steel' },
-    ...[-1, 1].flatMap((x) => [0.5, 1.05].map((y): Block => ({ at: [x * 2.45, 1.95 + y, 2.75], half: [0.03, 0.03, 0.27], surface: 'metal', look: 'steel' }))),
-    ...[0.5, 1.05].flatMap((y): Block[] => [{ at: [-2.45, 1.95 + y, 0], half: [0.03, 0.03, 2.45], surface: 'metal', look: 'steel' }, { at: [2.45, 1.95 + y, 0], half: [0.03, 0.03, 2.45], surface: 'metal', look: 'steel' }, { at: [0, 1.95 + y, -2.45], half: [2.45, 0.03, 0.03], surface: 'metal', look: 'steel' }]),
-    ...[[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1]].map(([x, z]): Block => ({ at: [x * 2.45, 2.5, z * 2.45], half: [0.035, 0.55, 0.035], surface: 'metal', look: 'steel' })),
+    ...[-1, 1].flatMap((x) => RAILS.map((y): Block => ({ at: [x * 2.45, 1.95 + y, 2.75], half: [0.03, 0.03, 0.27], surface: 'metal', look: 'steel' }))),
+    ...RAILS.flatMap((y): Block[] => [{ at: [-2.45, 1.95 + y, 0], half: [0.03, 0.03, 2.45], surface: 'metal', look: 'steel' }, { at: [2.45, 1.95 + y, 0], half: [0.03, 0.03, 2.45], surface: 'metal', look: 'steel' }, { at: [0, 1.95 + y, -2.45], half: [2.45, 0.03, 0.03], surface: 'metal', look: 'steel' }]),
+    ...[[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1]].map(([x, z]): Block => ({ at: [x * 2.45, 3.03, z * 2.45], half: [0.035, 1.08, 0.035], surface: 'metal', look: 'steel' })),
   ],
   keys: [...times, T.lies].map((t): Key => { const h = hangs(t); return { t, move: from(h.at), turn: [0, h.pitch, h.roll], ease: 'linear' }; }),
   cues: [
@@ -93,7 +96,13 @@ const guards: Fixed[] = [-1, 1].flatMap((side) => [
   ...[[-13, 6.4], [4.4, 7], [13.4, 2]].map(([z, half]) => fixed(side * 26.32, 7.6, z, [0.05, z === 4.4 ? 2.6 : 1.1, half])),
   ...FENCES.flatMap(({ from, z }) => fence(side, from, z)),
 ]);
-export const galleries = solid(30016, 'galleries', 'metal', guards);
+/** Beside both aisles the model has a slit of five centimetres between two parts of the stand, all the way up. Whoever steps on it falls through. */
+const SLITS = [-9.62, -7.385, 7.375, 9.615], SLOPE = Math.atan(0.523), LAPS = 18.3;
+const strip = (side: number, z: number, from: number): Fixed & { pitch: number } => { const to = 26.35, x = (from + to) / 2; return { ...fixed(side * x, row(x) + 0.06, z, [0.05, 0.03, (to - from) / 2 / Math.cos(SLOPE)]), yaw: HALL + Math.PI / 2, pitch: -side * SLOPE }; };
+const strips = [-1, 1].flatMap((side) => SLITS.map((z) => strip(side, z, side < 0 && z === 7.375 ? LAPS : 11.9)));
+export const galleries: CompiledBuilding = (() => { const all = solid(30016, 'galleries', 'metal', [...guards, ...strips]); return { ...all, panels: all.panels.map((p, i) => ({ ...p, pitch: strips[i - guards.length]?.pitch ?? 0 })) }; })();
+/** The slit beside the rows that push in. It is taken away when they do. */
+const joint: Piece = { id: 'joint', at: court(-(11.9 + LAPS) / 2, row((11.9 + LAPS) / 2) + 0.09, 7.375), yaw: HALL, keys: [], blocks: [{ at: [0, 0, 0], half: [0.05, 0.03, (LAPS - 11.9) / 2 / Math.cos(SLOPE)], yaw: Math.PI / 2, pitch: SLOPE, surface: 'wood', look: 'wood' }] };
 /** Ten steps along the top row, from the head of the aisle to the bridge. Small pieces of their own: whoever is not on them costs nothing. */
 const stairs = ([['stairsWest', -1], ['stairsEast', 1]] as const).map(([id, side]): Piece => {
   const y = 7, z = 6.4, steel = { surface: 'metal' as const, look: 'steel' as const }, at = (h: number) => h - y;
@@ -153,7 +162,7 @@ const foundation: Piece = {
   blocks: [[-2.6, -14.6, 0.25, 36.2], [0, 21.4, 2.8, 0.25], [2.4, 37.6, 0.25, 16.6], [-9.4, 54, 12.2, 0.25]].map(([x, z, w, d]): Block => ({ at: [x, 0, z], half: [w, 2.65, d], surface: 'concrete', look: 'concrete' })),
 };
 export const course: CourseDef = {
-  pieces: [foundation, ...stairs, ...ways, span, ...shutters, board, rows('rowsSouth', 1.7, 7.5), rows('rowsNorth', -6.4, -0.9)],
+  pieces: [foundation, joint, ...stairs, ...ways, span, ...shutters, board, rows('rowsSouth', 1.7, 7.5), rows('rowsNorth', -6.4, -0.9)],
   // Its upper rim, all the way round. Whoever slides off it hangs from it.
   edges: ([['west', -1, 0], ['east', 1, 0], ['north', 0, -1], ['south', 0, 1]] as const).map(([id, x, z]) => ({ id, on: 'board', reach: 1.7, out: [x, z] as [number, number], a: [x ? x * 2.52 : -2.4, 1.95, z ? (z > 0 ? 3.05 : -2.52) : -2.4] as Vec3, b: [x ? x * 2.52 : 2.4, 1.95, z ? (z > 0 ? 3.05 : -2.52) : 2.4] as Vec3 })),
   lines: [
