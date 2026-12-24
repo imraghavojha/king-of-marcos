@@ -1,5 +1,5 @@
-state: working
-step: dorm-mesquite, dorm-laurel and dorm-brogdon are ready; now dorm-retama
+state: done
+step: all four student halls are ready: dorm-mesquite, dorm-laurel, dorm-brogdon, dorm-retama
 ## Take over
 - `tools/city/heroes/quad-boiler` (ready): `python3 tools/city/heroes/quad-boiler/model.py` writes model.glb, lights.json, PLACES.md and the `cuts` in hero.json. Its helpers `shell.py`, `hillside.py`, `plant.py` and `modern.py` are used by the other folders of this branch too, so take them together.
 - `tools/city/heroes/quad-hill` (ready): the same command in its folder.
@@ -11,6 +11,7 @@ step: dorm-mesquite, dorm-laurel and dorm-brogdon are ready; now dorm-retama
 - `tools/city/heroes/dorm-mesquite` (ready): the same command in its folder. `dorm.py` there holds what the four halls share, so take it together with the other three. It uses helpers of quad-boiler, and the bicycle of quad-stops.
 - `tools/city/heroes/dorm-laurel` (ready): the same command in its folder. It uses `dorm.py` and the new `common.py` in dorm-mesquite.
 - `tools/city/heroes/dorm-brogdon` (ready): the same command in its folder. It uses `dorm.py` and `common.py` in dorm-mesquite.
+- `tools/city/heroes/dorm-retama` (ready): the same command in its folder. It uses `dorm.py` and `common.py` in dorm-mesquite.
 ## Tested
 - `tools/cloud/setup.sh`: Ready, types and sim tests pass, lab 01 played 16 games.
 - quad-boiler: staged (792 panels); 9 of 9 routes of walks.json walk with the game's movement and with the occupation shown; 324000 rays from the named places reach the sky only through broken panes; looked at with a plain software renderer from 24 views, not in the game.
@@ -27,6 +28,8 @@ step: dorm-mesquite, dorm-laurel and dorm-brogdon are ready; now dorm-retama
 - dorm-mesquite: staged (1577 panels, 32,900 triangles outside, 126,700 inside: 6,700 over the guide); 9 of 9 routes walk with the occupation shown; 426000 rays from the named places, 9 single ones reach the sky (before the last pieces of furniture moved); with walls and columns gone no roof or ceiling stays up; looked at from 18 software views, not in the game. The stager's note "942 panels still stand with the ground storey gone" is explained in NOTES.md.
 - dorm-laurel: staged (1854 panels, 35,400 triangles outside, 127,400 inside: 7,400 over the guide); 9 of 9 routes walk with the occupation shown; 210000 rays from the named places, none reaches the sky; with walls and columns gone no roof or ceiling stays up; looked at from 30 software views, not in the game. After common.py was split off, dorm-mesquite was staged and all 9 routes walked again.
 - dorm-brogdon: staged (1653 panels, 31,300 triangles outside, 126,000 inside: 6,000 over the guide); 9 of 9 routes walk with the occupation shown; 354000 rays from the named places, none reaches the sky; with walls and columns gone no roof or ceiling stays up; looked at from 34 software views, not in the game.
+- dorm-retama: staged (1692 panels, 41,100 triangles outside, 125,200 inside: 5,200 over the guide); 8 of 8 routes walk with the occupation shown; 162000 rays from the named places, none reaches the sky; with walls and columns gone no roof or ceiling stays up; looked at from 36 software views, not in the game.
+- Whole branch: `npx tsc --noEmit` is clean. `npm test`: 747 of 781 pass, 13 skipped, 21 fail; the same 21 fail on a clean checkout of origin/build in this container (missions, slabs, clock).
 ## Pictures, please
 quad-boiler (camera -> target, world metres):
 1. (-46.6, -15.5, -141.2) -> (-32.7, -14.5, -108.0), 9:00, clear: the yard front. Do the tall windows and the lantern read as a boiler house?
@@ -115,9 +118,17 @@ dorm-brogdon:
 4. (-115.4, -15.3, 96.5) -> (-109.6, -16.8, 104.7), 17:00, clear: the west side with its door, toward the Commons.
 5. (-92.1, -16.8, 101.5) -> (-98.5, -17.2, 111.7), 21:00, inside: the lobby. Do the discs float, is the ceiling dark?
 6. (-91.3, -16.9, 110.7) -> (-98.7, -17.4, 109.6), 21:00, inside, set `occupied`: the maple wall with the shutter, brazier, arms.
+
+dorm-retama:
+1. (-193.0, -12.8, 164.1) -> (-215.2, -11.8, 164.0), 9:00, clear: the U from North LBJ, wall and steps before it. Do steps, path and grass meet?
+2. (-211.1, -12.8, 164.5) -> (-216.3, -13.1, 159.5), 9:00, clear: a curved stair, porch and agaves from the court.
+3. (-201.0, -9.3, 133.9) -> (-212.5, -11.3, 153.6), 9:00, clear: the north wing with its door, the court behind.
+4. (-251.5, -8.3, 148.6) -> (-236.3, -11.3, 164.7), 17:00, clear: the west side from the service road.
+5. (-220.7, -11.4, 171.6) -> (-232.2, -12.0, 165.2), 21:00, inside: the lobby with brick piers, black leather, the counter.
+6. (-230.7, -11.4, 159.4) -> (-232.7, -12.0, 169.3), 21:00, inside, set `occupied`: along the counter, brazier and shields.
 ## Needs from others
 - `src/client/stage/campus.ts`, in the line `circuit === 'camp' || circuit === 'chapel'`: add `|| circuit === 'occupied'`. Then fires and lamps on the circuit `occupied` burn exactly while the set `occupied` of that building is shown. Until then they follow the ordinary power.
-- `docs/CAMPUS.md`: mark quad-boiler, quad-hill, quad-chiller, quad-info, quad-mccarty, quad-baptist, quad-stops, quad-stop-woods, dorm-mesquite, dorm-laurel and dorm-brogdon as built.
+- `docs/CAMPUS.md`: mark quad-boiler, quad-hill, quad-chiller, quad-info, quad-mccarty, quad-baptist, quad-stops, quad-stop-woods, dorm-mesquite, dorm-laurel, dorm-brogdon and dorm-retama as built.
 - `tools/city/heroes/dorm-kit/exteriors.mjs`: it writes the shells of dorm-mesquite, dorm-laurel, dorm-brogdon and dorm-retama. Please take these four out of it, or it will overwrite their hero.json and PLACES.md the next time it runs.
 ## Open
 - The brief's lean-to on the south is on the west, where the survey has it (NOTES.md).
@@ -126,3 +137,7 @@ dorm-brogdon:
 - quad-stops: the barrier over the lane in stands down across North LBJ. If convoys or buses must pass, break `booth.arm0` or send them over the other lane.
 - quad-stop-woods: the survey calls the roof flat, eaves 4.4 m; I built a hipped one, eaves 3.2 m, highest point 5.25 m (NOTES.md).
 - dorm-mesquite: the arches face west, to the end of the mapped footpath; the brief does not say which side (NOTES.md).
+- dorm-laurel: which side the long porch faces follows the survey and the path, not the brief, which does not say (NOTES.md).
+- dorm-brogdon: the arches face east, down the hill, where there is room for the square openings below them; the brief does not say which side. The survey says three storeys, I built four as the brief asks (NOTES.md).
+- dorm-retama: the survey says two storeys, the brief three floors; I built two all round and a third under the south wing, where the hill falls (NOTES.md).
+- All four halls: 5,000 to 7,000 triangles over the guide of 120,000 inside. If that is too much, tell me and I take furniture out of the open rooms first.
