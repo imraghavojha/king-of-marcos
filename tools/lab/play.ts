@@ -13,7 +13,9 @@ export type Who = Name | 'control' | 'quiet' | `moment, ${Habit}`;
 class TooLong extends Error {}
 export interface Job { mission: string; who: Who; /** The act of the big moment to watch, if the mission names its own. */ act?: string; seed: number; minutes: number; finish: number;
   /** Enough when the finisher gets two acts further. The control plays the rest of the mission anyway. */
-  brief?: boolean }
+  brief?: boolean;
+  /** Seconds of computing it may take, where nobody else needs the machine. */
+  enough?: number }
 export interface Result {
   job: Job;
   /** `own`: the failure belongs to the second recording. */
@@ -60,7 +62,7 @@ export async function run(job: Job, level: Level, build: string, file: string): 
     mission: job.mission, seed, ...(who === 'vandal' && seed % 2 === 0 && { weapons: heavy }),
     players: [{ id: 0, character: 'raghav', name: '' }, ...(who === 'pair' ? [{ id: 1, character: 'aadin' as const, name: '' }] : [])],
   };
-  const enough = job.brief ? ENOUGH : WHOLE;
+  const enough = job.enough ?? (job.brief ? ENOUGH : WHOLE);
   const session = new Session(recipe, level()), rules = new Rules(session), modern = hasActs(session.mission), track: Result['track'] = [], acts: Result['acts'] = [];
   session.every = 150;
   let snapshot = first(session), events: SimEvent[] = [], done = false, act = { id: actOf(snapshot), from: 0, quiet: isQuiet(session.game), big: false };

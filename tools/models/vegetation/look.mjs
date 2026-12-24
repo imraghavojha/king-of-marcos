@@ -9,6 +9,9 @@ export const VIEWS = {
   pool: ['world', [3531.5, -352.5], [3545, -338], 1.65, 9.5, 'clear', 64],
   hedge: ['world', [-287, -24], [-296, -32], 1.65, 15, 'clear', 60], hedgenear: ['world', [-291.5, -27], [-294.6, -30], 1.5, 15, 'clear', 50], hedge2: ['world', [-310, 14], [-318, 6], 1.65, 9.5, 'clear', 60],
   nandina: ['world', [-34, 36], [-42, 43], 1.65, 15, 'clear', 60], shrub: ['world', [46, -36], [40, -44], 1.65, 15, 'clear', 60],
+  // Where men walked: from, to, how many, how wide. Thirty in a column, five in a line, one alone.
+  column: ['world', [-287, -24], [-291, -28], 1.65, 15, 'clear', 62, [[[-294, -25], [-286.5, -31.5], 30, 0.8], [[-291.5, -23], [-284.5, -29], 5, 0.2], [[-290, -22.5], [-284, -27], 1, 0]]],
+  columnwet: ['world', [-287, -24], [-291, -28], 1.65, 15, 'rain', 62], columnlow: ['world', [-288, -25], [-289.8, -27.6], 0.8, 15, 'clear', 55],
   quad: ['world', [-261, 23], [-158, 8], 1.65, 15, 'clear', 60], hedgewet: ['world', [-287, -24], [-296, -32], 1.65, 17, 'rain', 60],
 };
 const heroes = {}, world = (place, [x, y]) => { if (place === 'world') return [x, y]; const h = heroes[place] ??= JSON.parse(readFileSync(new URL(`../../city/heroes/${place}/hero.json`, import.meta.url), 'utf8')), c = Math.cos(h.yaw), s = Math.sin(h.yaw); return [h.origin[0] + x * c - y * s, h.origin[2] - x * s - y * c]; };
@@ -21,11 +24,13 @@ if (out === '--paths') {
 }
 mkdirSync(out, { recursive: true });
 const shots = (only ? only.split(',') : Object.keys(VIEWS)).map((name, i) => {
-  const [place, eye, to, high, hour, weather, fov] = VIEWS[name], a = world(place, eye), b = world(place, to);
+  const [place, eye, to, high, hour, weather, fov, walks = []] = VIEWS[name], a = world(place, eye), b = world(place, to);
   return { out: `${out}/${name}.png`, wait: 300, eval: `
     const { ctx } = game, c = ctx.camera, w = ctx.world, y = w.groundHeight(${a}), t = w.groundHeight(${b}); if (game.view) game.view.update = () => {};
     const aim = () => { c.position.set(${a[0]}, y + ${high}, ${a[1]}); c.fov = ${fov}; c.updateProjectionMatrix(); c.lookAt(${b[0]}, t + 0.9, ${b[1]}); c.updateMatrixWorld(); }; aim();
     ctx.environment.wind = [3, 0, 1]; await __render.jump({ hour: ${hour}, weather: '${weather}', wetness: ${weather === 'rain' ? 1 : weather === 'mist' ? 0.35 : 0}, snow: 0 }); aim();
+    const map = await import('/src/client/world/vegetation/trodden.ts').catch(() => null);
+    if (map) for (const [[x0, z0], [x1, z1], men, wide] of ${JSON.stringify(walks)}) for (let m = 0; m < men; m++) { const l = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / l, uz = (z1 - z0) / l, off = (((m * 0.618) % 1) - 0.5) * 2 * wide; for (let q = (m * 0.13) % 0.35; q < l; q += 0.35) { const w = off + Math.sin(q * 0.8 + m) * 0.12; map.tread(x0 + ux * q - uz * w, z0 + uz * q + ux * w, ux, uz, 0.34, 0.07); } }
     const from = performance.now(); do await new Promise(requestAnimationFrame); while (performance.now() - from < ${i ? 3000 : 7000});
     console.log('PLAY ${name} ground ' + y.toFixed(2) + ' ' + JSON.stringify(game.modules.find((m) => m.name === 'vegetation').report()));` };
 });

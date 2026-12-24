@@ -1,4 +1,5 @@
 import { remember } from './told.ts';
+import { holdTick } from './blocks.ts';
 import { crewTick } from './crew.ts';
 import { jobTick } from './jobs.ts';
 import { answersTick } from './answers.ts';
@@ -387,7 +388,10 @@ export class Game implements Sim {
       habitsTick(this);
       answersTick(this);
       jobTick(this);
-      if (this.mission.acts) crewTick(this);
+      if (this.mission.acts) {
+        crewTick(this);
+        holdTick(this);
+      }
       if (this.mission.acts) {
         press(this);
         hunt(this);

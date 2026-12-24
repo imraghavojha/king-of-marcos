@@ -1,6 +1,6 @@
 import { Course, toWorld } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
-import { eaters, HEAD, riggers, room, yaw } from '../../../../content/missions/03-dine-in/places.ts';
+import { bowls, eaters, glow, HEAD, leavers, letter, nets, off, riggers, room, speaker, stew, tooth, wagon, yaw } from '../../../../content/missions/03-dine-in/places.ts';
 import { course, T } from '../../../../content/missions/03-dine-in/sign.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 
@@ -99,6 +99,114 @@ function along(p: Vec3, i: number): Vec3 {
   return room(-1.55 - right * 0.2 + i * 0.001, d, 0.76);
 }
 
+/** Where the soldier is who does something near this point, or null if nobody is. */
+function doer(f: Frame, at: Vec3, reach: number): Vec3 | null {
+  const v = f.s.soldiers;
+  let best = reach, found: Vec3 | null = null;
+  for (let i = 0; i < v.count; i++) { const d = Math.hypot(v.x[i] - at[0], v.z[i] - at[2]); if (d < best && Math.abs(v.y[i] - at[1]) < 2) { best = d; found = [v.x[i], v.y[i], v.z[i]]; } }
+  return found;
+}
+/** The latest of several things that happened in a situation, and how long ago. */
+function last(f: Frame, id: string, ...names: string[]): [string, number] {
+  let which = '', age = 1e9;
+  for (const n of names) { const a = f.age(`life/${id}/${n}`); if (a >= 0 && a < age) { age = a; which = n; } }
+  return [which, age];
+}
+/** What people have with them who are busy with something of their own. The men are the simulation's, life.ts moves them. */
+function life(f: Frame) {
+  const fled = (id: string) => f.has(`life/${id}/off`), low = (at: Vec3, up = 0): Vec3 => off(at, 0, 0, up);
+  const small = (key: string, at: Vec3, cd: number, radius = 3.4, color = WARM) => f.light(key, at, cd * flicker(f, at[0]), radius, color);
+
+  // 1 The speaker. Its lamp goes on when somebody talks. In front of it lies what they have offered it.
+  const [, said] = last(f, 'speaker', 'answer');
+  f.light('speakerLamp', low(speaker.post, 1.5), said < 3.2 ? 420 * (0.6 + 0.4 * Math.abs(Math.sin(f.t * 19))) : 90, said < 3.2 ? 5 : 3, 0x9effc4);
+  for (let i = 0; i < 3; i++) f.put('offer' + i, i ? 'cup' : 'bread', off(speaker.post, 0.55 + 0.1 * i, 0.25 * i - 0.2), { ground: true, yaw: i });
+
+  // 2 Bags that were ordered last night, in a row under the window. Beside each of them a penny, and out of the till a
+  // ticket for every order since.
+  for (let i = 0; i < 9; i++) {
+    f.put('order' + i, 'parcel', room(-6.85 - (i % 2) * 0.2, 2.6 + i * 0.28, -0.1), { ground: true, yaw: yaw + 0.2 * Math.sin(i * 5), size: 0.52 });
+    if (!f.has('pennies')) f.put('penny' + i, 'drainCover', room(-7.25, 2.6 + i * 0.28, -0.1), { ground: true, size: 0.045, yaw: i });
+  }
+  const orders = Math.min(6, Math.max(1, Math.floor(f.t / 26)));
+  for (let i = 0; i < orders; i++) f.put('ticket' + i, 'paper', room(-6.55, 3.7 + 0.03 * Math.sin(i * 3), 1.2 - i * 0.17), { yaw: yaw + Math.PI / 2, roll: Math.PI / 2, size: 0.42 });
+  small('tillLight', room(-7.1, 3.7, 1.6), f.recent('life/till/till', 3) ? 420 : 190);
+
+  // 3 Eleven bowls, each with its bread. One may be the wrong way up by now.
+  for (const [i, at] of bowls.entries()) {
+    const over = i === 5 && f.has('life/bowls/turned'), kicked = i === 4 && f.recent('life/bowls/kick', 6);
+    f.put('laid' + i, 'cup', off(at, kicked ? 0.4 : 0, 0, over ? 0.13 : 0), { size: 1.5, ground: !over, roll: over ? Math.PI : kicked ? 1.5 : 0 });
+    if (!over) f.put('laidBread' + i, 'bread', off(at, 0.02, -0.24, 0.05), { size: 0.75, yaw: i * 0.9, ground: true });
+  }
+  f.lamp('laidLamp', off(bowls[10], 0.5, -0.3), true, 300);
+
+  // 4 Under the sign the water in his bowl is violet. Ten steps further on it is water.
+  const [step, since] = last(f, 'glow', 'fill', 'carry', 'show', 'pour', 'lift');
+  if (step && step !== 'pour' && step !== 'lift' && !f.has('camp/run')) {
+    const path = step === 'carry' ? clamp((since * 0.65) / 7.2) : step === 'show' ? 1 : 0, him = doer(f, mix(glow.under, off(glow.friend, -0.9, -0.5), path), 2.6);
+    if (him) { const held = off(him, 0, 0, step === 'carry' ? 1.12 : 0.72); f.put('light in it', 'cup', held, { size: 1.5 }); f.light('inBowl', off(held, 0, 0, 0.22), 95 * (1 - path), 1.6, NEON); }
+  }
+  f.put('blanket', 'sheet', off(glow.friend, 0, 0.35, 0.03), { ground: true, yaw: 0.5, pitch: 1.5, size: 0.8 });
+  for (let i = 0; i < 2; i++) if (f.has('life/glow/lift')) f.put('set down' + i, 'cup', off(glow.beside, -0.7 - i * 0.3, 0.2), { ground: true, size: 1.4 });
+
+  // 5 A letter in the rain, under somebody's shield. When his arms give way, so does the ink.
+  const [hold, tired] = last(f, 'letter', 'write', 'drip', 'hold', 'point'), kind = f.has('holdShield');
+  if (!fled('letter')) {
+    const sinks = hold === 'drip' ? clamp(tired / 1.5) : hold === 'hold' ? 1 - clamp(tired / 0.8) : 0;
+    f.put('roof of wood', 'shield', off(letter.desk, 0.1, 0.35, 1.72 - 0.55 * sinks), { yaw: 0.4, pitch: 0.12 + 0.5 * sinks, size: 1.15 });
+    f.lamp('letterLamp', off(letter.desk, -0.75, 0.5), true, 380);
+  }
+  f.put('letterBoard', 'crate', off(letter.desk, -0.5, 0.15), { ground: true, size: 0.55, yaw: 0.3 });
+  f.put('letterPage', 'parcel', off(letter.desk, -0.5, 0.15, 0.33), { ground: true, size: 0.3, yaw: 0.4 });
+  if (!fled('letter')) f.put('letterQuill', 'quill', off(letter.desk, -0.42, 0.2, 0.44), { ground: true, yaw: 0.4 + 0.2 * Math.sin(f.t * 6), roll: 0.3 });
+  else if (kind) f.put('letterBread', 'bread', off(letter.desk, -0.2, 0.7, 0.05), { ground: true });
+
+  // 6 The net: over one of them, or in the air, or in the heap. It gives after somebody has been at its cords.
+  const [flies, thrown] = last(f, 'nets', 'throw/0', 'throw/1', 'free');
+  if (!fled('nets') && flies.startsWith('throw')) {
+    const to = flies.endsWith('1') ? nets.b : nets.a, from = flies.endsWith('1') ? nets.a : nets.b, k = clamp(thrown / 0.7), at = mix(from, to, k);
+    for (let i = 0; i < 3; i++) f.put('cast' + i, 'mesh', off(at, 0, 0, 1.3 * Math.sin(k * Math.PI) + 1.55 * k), { ground: false, yaw: i * 1.05 + thrown * (1 - k), pitch: 1.57 - 1.1 * k, size: 0.24 });
+  }
+  for (let i = 0; i < 4; i++) f.put('heap' + i, 'mesh', off(nets.heap, 0.2 * i - 0.3, 0.15 * i, 0.1 + 0.07 * i), { ground: true, yaw: i * 0.8, pitch: 1.5, size: 0.24 });
+  if (f.has('cutCords')) for (let i = 0; i < 3; i++) f.put('cord' + i, 'rope', off(nets.heap, 0.6 + i * 0.12, 0.5 - i * 0.2, 0.04), { ground: true, pitch: 1.55, yaw: i * 2.1, size: 0.3 });
+  f.lamp('netLamp', off(nets.heap, 1, 0.4), true, 420);
+
+  // 7 A bundle behind the house. Afterwards two coats with the king's boar on them, folded, and what they did not want to carry.
+  if (!fled('leave')) f.put('bundle', f.has('life/leave/go') ? 'shawl' : 'bag', off(leavers.bundle, 0.35, 0.3, f.has('life/leave/go') ? 0.45 : 0), { ground: true, yaw: 0.7 });
+  if (f.has('life/leave/go')) f.put('second coat', 'shawl', off(leavers.wall, 0, 0, 0.45), { ground: true, yaw: 2.2 });
+
+  // 8 A car with fogged windows. Somebody in it has not had anything warm since yesterday.
+  const car = f.s.vehicles.find((v) => v.kind === 'sedan');
+  if (car && car.health > 0) {
+    const turn = 2 * Math.atan2(car.rotation[1], car.rotation[3]), on = (x: number, y: number, z: number) => f.at(car.position, x, y, z, turn);
+    f.actor('wife', 'elder', on(-0.36, 0.22, 0.1), 'sit', turn);
+    f.light('wagonCab', on(0, 1.2, 0.2), 90, 2.4, WARM);
+    const fed = f.has('life/car/given') ? 2 : f.has('life/car/handed') ? 1 : 0;
+    for (let i = 0; i < fed; i++) { f.put('carBowl' + i, 'cup', on(-0.3 + i * 0.4, 1.46, 0.1), { size: 1.45 }); if (f.recent('life/car/handed', 9) || f.recent('life/car/given', 20)) f.put('carSteam' + i, 'steam', on(-0.3 + i * 0.4, 1.7, 0.1), { size: 0.2 }); }
+  }
+  const old = f.s.people?.find((p) => p.id === 'old')?.position, [does, ago] = last(f, 'car', 'served', 'carry', 'handed', 'empty', 'yours', 'hide');
+  if (old && (does === 'carry' || (does === 'served' && ago > 3))) { f.put('his soup', 'cup', off(old, 0, 0, 1.12), { size: 1.45 }); f.put('his steam', 'steam', off(old, 0, 0, 1.4), { size: 0.18 }); }
+
+  // 9 A folding chair, a head torch, and three people with a cloth round the jaw. The onions are what she has earned.
+  f.put('toothChair', 'chair', tooth.chair, { ground: true, yaw: 1.2 });
+  f.put('toothBox', 'tools', off(tooth.she, 0.7, 0.2), { ground: true, yaw: 0.5 });
+  const paid = Math.min(7, 2 + Math.floor(f.t / 26));
+  for (let i = 0; i < paid; i++) f.put('onion' + i, 'bread', off(tooth.she, 0.75 + (i % 3) * 0.16, 0.65 + Math.floor(i / 3) * 0.16), { ground: true, size: 0.36, yaw: i * 1.7 });
+  if (!fled('tooth')) {
+    const lit = f.recent('life/tooth/open', 6) || f.s.players.some((p) => Math.hypot(p.position[0] - tooth.light[0], p.position[2] - tooth.light[2]) < 1.6);
+    const torch = off(tooth.she, 0, 0, 1.62);
+    f.light('headTorch', torch, lit ? 420 : 170, 4, 0xf2f6ff);
+  }
+  f.lamp('toothLamp', off(tooth.chair, -0.7, 0.9), true, 420);
+
+  // 10 The pot. It must not burn, whatever else happens.
+  const spilt = f.has('life/stew/spilt'), [, stirred] = last(f, 'stew', 'stir', 'salt');
+  f.put('stewPot', 'bucket', off(stew.pot, 0, 0, spilt ? 0.25 : 0.62), { size: 1.9, roll: spilt ? 1.5 : 0, yaw: yaw + (stirred < 10 ? 0.06 * Math.sin(f.t * 5) : 0) });
+  f.put('stewStand', 'crate', off(stew.pot, 0, 0), { size: 0.62, yaw });
+  if (!spilt) { f.put('stewSteam', 'steam', off(stew.pot, 0, 0, 1.6), { size: 0.7 }); small('stewFire', off(stew.pot, -0.2, 0.2, 0.55), 260, 3, FIRE); }
+  else if (f.age('life/stew/spilt') < 8) for (let i = 0; i < 5; i++) f.put('scald' + i, 'steam', off(stew.pot, Math.cos(i * 1.3) * 1.4, Math.sin(i * 1.3) * 1.4, 0.4 + f.age('life/stew/spilt') * 0.2), { size: 1.1 });
+}
+
 export const dineIn: Score = (f) => {
   const early = f.is('among', 'supper') && !f.has('truce/broken') && !f.has('truce/over') && !f.has('now/over') && !f.s.course?.starts[SIGN], broken = !early, last = f.is('home', 'complete');
 
@@ -119,6 +227,7 @@ export const dineIn: Score = (f) => {
     f.put('hoodFlag', 'flag', room(-3.4, -12.2), { yaw, size: 1.5 });
     f.put('hoodFlag2', 'flag', room(3.4, -12.2), { yaw, size: 1.5 });
   }
+  life(f);
   // The queue and the cook who feeds it. They say thank you, unless somebody has started to shoot.
   if (early) {
     const cart = f.at('cook', 1.5, 0, 2.6), ran = f.has('camp/rude');

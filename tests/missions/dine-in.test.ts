@@ -9,7 +9,8 @@ import type { MissionContext } from '../../src/sim/mission.ts';
 import { cloudy } from '../../content/missions/03-dine-in/boss.ts';
 import { free } from '../../content/missions/03-dine-in/hall.ts';
 import { lines, questions } from '../../content/missions/03-dine-in/lines.ts';
-import { areas, depthOf, eaters, HEAD, indoors, room } from '../../content/missions/03-dine-in/places.ts';
+import { group, scenes } from '../../content/missions/03-dine-in/life.ts';
+import { areas, bowls, depthOf, eaters, glow, HEAD, indoors, leavers, letter, nets, room, speaker, till, tooth, wagon } from '../../content/missions/03-dine-in/places.ts';
 import { how, over, plan, spoons } from '../../content/missions/03-dine-in/table.ts';
 
 // Mission 3 in the real taco place. One test for every way supper can go, the wrong ones included.
@@ -279,6 +280,20 @@ test('when he comes out he comes out: off his corner, onto the floor, and toward
   }
 });
 const beaten = (g: Game, events: SimEvent[]) => said(events, 'host/beaten') && !ctx(g).boss('quartermaster');
+test('stepping back behind his flour he does not end up inside his own shield', () => {
+  const g = fight();
+  let same = 0, most = 0;
+  dine(g, 40, [{ stays: room(3, -4) }], () => {
+    const him = ctx(g).boss('quartermaster'), a = g.s.army, v = a.view, i = him ? v.id.indexOf(him.id) : -1;
+    // The worst that can happen: one of them stands exactly where he wants to be.
+    if (g.s.time % 300 === 0 && i >= 0) for (let j = 0; j < v.count; j++) if (a.hp[j] > 0 && a.groups[a.group[j]] === 'shields') { v.x[j] = v.x[i]; v.z[j] = v.z[i]; v.y[j] = v.y[i]; break; }
+    let close = false;
+    if (i >= 0) for (let j = 0; j < v.count; j++) if (j !== i && a.hp[j] > 0 && Math.hypot(v.x[j] - v.x[i], v.z[j] - v.z[i]) < 0.25) close = true;
+    most = Math.max(most, (same = close ? same + 1 : 0));
+    return false;
+  });
+  assert.ok(most < 45, `${most / 30} s in one place`);
+});
 test('his book in your hands: he gives up without a shot', () => {
   const g = fight(), book = areas.book.center;
   const events = dine(g, 9, [{ stays: [book[0], book[1] - 0.6, book[2]], buttons: () => Button.use }], (e) => said(e, 'host/beaten'));
@@ -338,3 +353,177 @@ test('it always ends in the net, alone and with four', () => {
   }
 });
 void eaters;
+
+// ---- Life in the camp, content/missions/03-dine-in/life.ts
+const at = (g: Game, p: Vec3): Vec3 => [p[0], g.world.groundHeight(p[0], p[2], p[1] + 1), p[2]];
+/** Everybody stands where he is told, and presses what he is told to press. */
+function stay(g: Game, seconds: number, spots: Vec3[] = [], buttons = 0, each?: () => void) {
+  const events: SimEvent[] = [];
+  for (let k = 0; k < seconds * 30; k++) {
+    g.s.players.forEach((p, i) => {
+      if (spots[i]) { p.position = at(g, spots[i]); p.velocity = [0, 0, 0]; }
+      g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: p.yaw, pitch: 0, buttons, weaponSlot: 0 });
+    });
+    events.push(...g.tick().events);
+    each?.();
+  }
+  return events;
+}
+const slot = (g: Game, name: string) => { const a = g.s.army; for (let i = 0; i < a.view.count; i++) if (a.hp[i] > 0 && a.groups[a.group[i]] === name) return i; return -1; };
+const where = (g: Game, id: string, k = 0): Vec3 => { const i = slot(g, group(id, k)), v = g.s.army.view; return [v.x[i], v.y[i], v.z[i]]; };
+const apart = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+const part = (g: Game, id: string) => Object.keys(scenes.find((s) => s.id === id)!.parts)[g.s.counters['life/' + id] ?? 0];
+
+test('life: ten situations go through all they do while nobody is anywhere near', () => {
+  const g = start(), seen = new Map<string, Set<string>>();
+  assert.equal(scenes.length, 10);
+  assert.deepEqual(problems(g), []);
+  const events = stay(g, 115, [], 0, () => {
+    if (g.s.time % 15) return;
+    for (const s of scenes) s.men.forEach((_, k) => { const i = slot(g, group(s.id, k)); if (i < 0) return; const v = g.s.army.view, p: Vec3 = [v.x[i], v.y[i], v.z[i]]; assert.ok(!g.world.blocked(...p, 0.2, 1.6), `${s.id} ${k} stands in something at ${p.map((x) => x.toFixed(1))}`); const key = group(s.id, k); if (!seen.has(key)) seen.set(key, new Set()); seen.get(key)!.add(`${v.pose[i]}/${v.anim[i]}`); });
+  });
+  for (const s of scenes) for (const k of s.parts.first.keys) if (k.cue) assert.ok(said(events, `life/${s.id}/${k.cue}`), `${s.id}: ${k.cue}`);
+  // Each of them does at least two different things, and nobody has noticed that there is a player.
+  for (const [who, what] of seen) assert.ok(what.size > 1, who + ' only does ' + [...what]);
+  assert.equal(count(g, /^life/, true), 0);
+  assert.equal(count(g, /^life\/leave/), 0, 'the two who had enough have gone by themselves');
+  assert.ok(said(events, 'life/leave/go'));
+  assert.equal(g.s.counters.unease ?? 0, 0);
+});
+
+test('life: whoever only watches changes nothing, and whoever stands in the way is waited for', () => {
+  for (const s of scenes) {
+    if (s.id === 'leave' || s.id === 'stew') continue;
+    const g = start(), key = `life/${s.id}/t`, p = Object.values(s.first)[0] ?? till.front, watcher: Vec3 = [p[0] + 3.4, p[1], p[2] + 3.4];
+    stay(g, 12, [watcher]);
+    assert.ok(g.s.counters[key] > 200, `${s.id} has stopped at ${g.s.counters[key]}`);
+    assert.equal(part(g, s.id), 'first', s.id);
+    assert.equal(count(g, new RegExp('^life/' + s.id), true), 0, s.id);
+    assert.equal(g.s.counters.rude, undefined, s.id);
+  }
+  // In front of the one with the bowl. He does not walk through anybody, and goes on when the way is free.
+  const g = start(), half: Vec3 = [(glow.under[0] + glow.friend[0]) / 2, -32.2, (glow.under[2] + glow.friend[2]) / 2];
+  stay(g, 25, [half]);
+  assert.ok(apart(where(g, 'glow'), half) > 0.5 && apart(where(g, 'glow'), glow.friend) > 2.5, 'he waits');
+  stay(g, 12, [[glow.under[0], -32.2, glow.under[2] + 5]]);
+  assert.ok(apart(where(g, 'glow'), glow.friend) < 1.6, 'and then he goes on');
+});
+
+test('life: the speaker tells whoever listens how the bolt goes, and the cooler is open sooner', () => {
+  const g = start();
+  assert.ok(!line(stay(g, 12, [areas.fire.center]), lines.bolt), 'not across the car park');
+  assert.ok(line(stay(g, 24, [[speaker.front[0] + 3, speaker.front[1], speaker.front[2] + 3]]), lines.bolt), 'they ask, she answers');
+  const h = start(), e = stay(h, 2, [speaker.front], Button.use);
+  assert.ok(line(e, lines.bolt) && said(e, 'speak'), 'or somebody presses the button');
+  assert.ok(h.s.pickups.some((o) => apart(o.position, till.front) < 1), 'and the till opens');
+  const seconds = (knows: boolean) => { const q = start(); enterAct(q, q.mission.acts!.findIndex((a) => a.id === 'house')); if (knows) q.s.counters['knows/bolt'] = 1; let n = 0; while (!free(ctx(q)) && n < 20) { stay(q, 0.5, [areas.ice.center], Button.use); q.s.players[0].health = 100; n += 0.5; } return n; };
+  const slow = seconds(false), quick = seconds(true);
+  assert.ok(slow - quick >= 4, `${slow} s, and ${quick} s for whoever has listened`);
+});
+
+test('life: a penny taken and a bowl kicked cost something at the table, a bowl turned over is a credit', () => {
+  const g = start();
+  stay(g, 2, [till.front], Button.use);
+  assert.ok(g.s.counters.unease >= 1);
+  stay(g, 0.2, [room(-2, -8.9)]);
+  assert.ok(line(dine(g, 4, [{}]), lines.pennies), 'he has counted them');
+  const k = start(), kick = stay(k, 1, [bowls[4]]);
+  assert.ok(said(kick, 'life/bowls/kick') && k.s.counters.unease > 0.5 && part(k, 'bowls') === 'kicked');
+  stay(k, 12, [areas.fire.center]);
+  assert.equal(part(k, 'bowls'), 'first', 'he sets it right and goes on');
+  const down = (turned: boolean) => { const q = start(); if (turned) { const e = stay(q, 3, [[bowls[5][0] - 0.4, bowls[5][1], bowls[5][2] - 0.9]], Button.use); assert.ok(said(e, 'life/bowls/turned')); assert.equal(q.s.counters['bowls/kicked'], undefined); } stay(q, 0.2, [room(-2, -8.9)]); dine(q, 36, [{}]); return spoons(ctx(q)); };
+  assert.equal(down(false) - down(true), 1, 'one spoon fewer is down after the same time');
+});
+
+test('life: a hand lent is remembered', () => {
+  // The friend gets up and sees it for himself.
+  let g = start();
+  stay(g, 4, [glow.friend], Button.use);
+  assert.equal(part(g, 'glow'), 'lift');
+  stay(g, 20, [[glow.friend[0] + 6, -32.2, glow.friend[2]]]);
+  assert.ok(part(g, 'glow') === 'both' && apart(where(g, 'glow', 1), glow.beside) < 0.5);
+  // Under the shield: they send the riders the wrong way.
+  g = start();
+  stay(g, 5, [letter.holds], Button.use);
+  assert.equal(part(g, 'letter'), 'three');
+  enterAct(g, g.mission.acts!.findIndex((a) => a.id === 'lane'));
+  const events = stay(g, 14, [areas.van.center]);
+  assert.equal(part(g, 'letter'), 'wrongWay');
+  assert.ok(said(events, 'life/letter/point') && !g.s.acts.beats['lane/chase']);
+  // The second bowl.
+  g = start();
+  stay(g, 2, [wagon.pot], Button.use);
+  assert.ok(said(stay(g, 1, [wagon.door]), 'life/car/given') && part(g, 'car') === 'together');
+  assert.ok(g.s.pickups.some((o) => o.reward === 'ammo' && apart(o.position, wagon.door) < 1.6));
+  // Not carried there: he gets himself another one, and it can be tried again.
+  g = start();
+  stay(g, 2, [wagon.pot], Button.use);
+  const lost = stay(g, 40, [areas.fire.center]);
+  assert.ok(said(lost, 'life/car/lost') && g.s.props.find((p) => p.id === 'secondBowl')!.active && !g.s.used.includes('secondBowl'));
+  // A light for the one who pulls teeth.
+  g = start();
+  assert.ok(said(stay(g, 5, [tooth.light], Button.use), 'life/tooth/thanks') && g.s.pickups.some((o) => o.reward === 'heal' && apart(o.position, tooth.she) < 2));
+});
+
+test('life: two who want to go are seen, wait, and leave what they do not need', () => {
+  const g = start(), events = stay(g, 3, [[leavers.bundle[0] + 3, leavers.bundle[1], leavers.bundle[2]]]);
+  assert.ok(line(events, lines.leavers) && part(g, 'leave') === 'seen');
+  stay(g, 40, [areas.fire.center]);
+  assert.equal(count(g, /^life\/leave/), 0);
+  assert.ok(g.s.pickups.some((o) => o.reward === 'crossbow'));
+});
+
+test('life: a net whose cords are cut gives once, and then the others hold', () => {
+  const g = start(2);
+  stay(g, 5, [nets.heap], Button.use);
+  assert.ok(g.s.counters['nets/cut'] !== undefined);
+  enterAct(g, g.mission.acts!.findIndex((a) => a.id === 'home'));
+  stay(g, 1);
+  for (const p of g.s.players) p.netTicks = 60;
+  assert.ok(said(stay(g, 0.2), 'life/nets/gives'));
+  assert.ok(g.s.players.every((p) => !p.netTicks));
+  g.s.players[0].netTicks = 60;
+  stay(g, 0.2);
+  assert.ok(g.s.players[0].netTicks! > 0, 'once');
+});
+
+test('life: the man at the pot goes on when the roof is down, shares, and tips it only when somebody shoots', () => {
+  const g = start();
+  enterAct(g, g.mission.acts!.findIndex((a) => a.id === 'house'));
+  g.s.players[0].health = 100;
+  const events = stay(g, 3, [room(4.3, 3.6)], Button.use, () => { g.s.players[0].health = 100; });
+  assert.ok(line(events, lines.stew) && said(events, 'life/stew/share'));
+  assert.equal(count(g, /^life\/stew/, true), 0, 'he is not in this fight');
+  g.runtime.activate(g.mission.props!.findIndex((p) => p.id === 'spill'));
+  assert.ok(said(stay(g, 0.3, [room(4.3, 3.6)]), 'life/stew/spilt'));
+  assert.ok(!g.s.props.find((p) => p.id === 'taste')!.active);
+});
+
+test('life: a shot. Most run, one does not leave his friend, and nobody from the town is hurt by it', () => {
+  const g = start();
+  stay(g, 3);
+  g.s.players[0].position = at(g, areas.fire.center);
+  stay(g, 1, [areas.fire.center], Button.aim | Button.fire);
+  assert.ok(g.s.counters.rude !== undefined);
+  stay(g, 1, [areas.fire.center]);
+  for (const id of ['speaker', 'bowls', 'letter', 'nets', 'leave', 'tooth']) assert.ok(g.s.counters[`life/${id}/off`] !== undefined, id + ' run');
+  assert.equal(part(g, 'glow'), 'hide');
+  assert.ok(apart(where(g, 'glow'), glow.friend) < 9);
+  stay(g, 14, [areas.fire.center], 0, () => { g.s.players[0].health = 100; });
+  assert.ok(apart(where(g, 'glow'), glow.friend) < 1.6, 'beside him');
+  assert.ok(g.s.people.some((p) => p.id === 'old') && g.s.people.some((p) => p.id === 'dentist'));
+  assert.equal(count(g, /^life/, true), 0, 'none of them fights');
+});
+
+test('life: save and restore in the middle of it, alone and with four', () => {
+  for (const players of [1, 4]) {
+    const g = start(players);
+    stay(g, 17);
+    const print = () => JSON.stringify(scenes.map((s) => [part(g, s.id), g.s.counters[`life/${s.id}/t`], s.men.map((_, k) => where(g, s.id, k).map((v) => +v.toFixed(2)))])), saved = g.save();
+    stay(g, 21);
+    const first = print();
+    g.restore(saved);
+    stay(g, 21);
+    assert.equal(print(), first);
+  }
+});

@@ -1,28 +1,60 @@
-# Home Court · January 2
+# 6 · Home Court, as it is
 
-Break into a prison, find there is no way out, and learn that the arena's end-of-game buzzer sounds like the army's own recall.
+Five acts, one building. The acts are in `index.ts`, what the eight people do in `people.ts`, the army in `army.ts`, the bridge, the board and the stands in `board.ts`, the big moment in `fall.ts`, all distances in `places.ts` (hall metres: x from the west stand to the east stand, z south, 0 is the court).
 
-## First solo plan · 13 to 16 minutes
+| Act | Goal | Ends when |
+|---|---|---|
+| doors | Get inside | somebody is in the hall |
+| pens | Open four pens | all four are open |
+| board | Drop the scoreboard | the big moment is over. The door holds 75 s, then groups come in; the way up stays open for ever |
+| dark | Hold until zero | the clock is at zero (80 s), or somebody has leaned on the buzzer for 11 s, or the student has for 12 s |
+| star | Everybody to the star | everybody stands there, or one does and 25 s have gone |
 
-- **0–2** Get into the arena from the star forecourt, the loading dock or the passage from the training rooms. Each way in has its own fight.
-- **2–4** Reach the top of the seats and look down. Four pens, two guard towers, roll call. A horn outside sends half the guards to the door.
-- **4–6** Open the four pens in any order. Each one is answered from a different side: penitents, a shield pair with a netter, climbers, or a crowd with a surgeon.
-- **6–8** The freed people gather by the east stand. Try the loading door. Three hundred and twenty men are standing outside it. Go back in and bar it.
-- **8–10** Shoot the scoreboard down and hold the line behind it. Everything comes from the west, first behind smoke and then behind shields.
-- **10–11** The lights go out one bank at a time, until the only light in the hall is the clock on the broken board. It starts at 1:20.
-- **11–13** Fight from the seats, in the dark, looking down. They cross the light of the clock to reach the aisles, and the lower rows fold under them. At zero the horn goes by itself and they stop, look up and leave.
-- **13–16** Carry a wounded man to the lockers, come back through the last push, and hold the buzzer down until the host turns for home. Everyone walks out together.
+**What is only here.** The building fights for whoever knows it: a board of four tons, stands that shut and can be let out again into whoever stands in front, a breaker that blinds for five seconds, a buzzer that is the army's own order to go home. The people one frees help from the first second, and nobody has to carry them: coach (dogs), nurse (a bag every 40 s by the bench), janitor (the front door stays locked for the first 45 s of the dark, the breaker is ready again in 14 s and not 26. By then all eight are free, so this is so in every game), student (the microphone, and later the buzzer).
 
-**New** · Penitents, priest, censer, surgeon, hookman and knight. Seats that fold and a scoreboard that falls. People who hide for themselves.
+**Whom first.** Every pen is answered from another side and by another idea, with the plans of `src/sim/groups`, and who is out already changes it. Coach (NW): penitents out of the tunnel in a cloud of their own smoke. Nurse (SW): a shield wall with a crossbow from the weight room, but a bag for the rest of the mission. Janitor (NE): the kennel, and if the coach is out, the dogs go home. Student (SE): the forecourt in step behind a drum, and if the janitor is out, the front door is locked and nobody comes. Student: everybody of theirs stands still for four seconds.
 
-**Optional** · Three ways in. The roll call can be cut short with a shot. The seats do not have to be folded. If nobody shoots the cable, the ram brings the board down.
+**The opponent.** Outside a camp of two hundred round its fires, with a man in twenty five who carries something. In the hall the jailers at their table and two on the towers. Then the siege: a ram, eighty men through one tunnel, and at the end groups of three to five, each through another door, with torches, one of them with a drum in the north passage. In the dark one listens for the door.
 
-**If it goes wrong** · Four checkpoints. Stragglers behind the stands cannot hold up the pens for more than 22 seconds.
+**The reversal.** They came in to get people out. The crowd comes home, there is no other house, and the prison is the fortress. The second one is small: the horn that ends every game here is the one that sends them home.
 
-**Quiet** · A ball rolls across an empty court. Then the lights go. **Memory** · The ranks outside turn and leave in good order.
+**Ways that work.** In by the front, the loading dock, the north gate, or the pool and the weight room, with or without a shot. A shot empties half the table and brings the yard round the house. To the bridge by either stand. In the dark: wait, or keep the court clear so that the student can go down, or lean on it, or let the stands out when they are close. In the middle of any act one can walk out and come back, nobody ends anything by it. Whoever lies on one spot for forty seconds more than sixty metres from the hall is put back at the star: there are ditches out there.
 
-**Fit** · The fallen board is a solid piece the mission owns, in `board.ts`. It stands while the prop `board` is active, for the host and the client alike. The sun sets during the mission, so that the dark hold is dark. Gates 499, 504, 509 and 514, scoreboard 276 and seats 279, 285 and 290 come from the Strahan model. Recheck them if it is rebuilt.
+**With two, three, four.** Other doors at the same time and other men (climbers and penitents from two on, a shield wall with a crossbow from three, hookmen from four), three more men round the house for each of them after a shot, two more at each pen. Never more health, nothing needs two hands at once. What falls to them by itself: one at the breaker, one at the motor of the stands, one who listens, one near the table.
 
-**People** · Eight prisoners walk tested legs in `places.ts`. Recheck them if the court furniture moves.
+## The big moment
+The bridge under the roof, 11 m over the court. They let the board down, the brake slips, the bridge tips towards it and they are on the board. A cable goes, and the hall fills under them: the loading door has given, eighty men run in below, spread out, stop one after another and look up. It drops to the height of a man, swings on one cable through those who stand there, runs along its truss and goes into the west stand, across the tunnel. They are thrown onto the lower rows, and the lower rows shut. Up. Then it is quiet, and the board lies in the only door that counted. Six steps, about 52 s: brake, snaps, drops, runs, shuts, quiet. It swings for ten seconds, at the pace a rope of that length has. Shorter, and whoever looks away when it drops misses the end as well.
 
-**Pressure** · `nerve.ts` holds the last waves back from a party that has already been knocked down there. Missions 7, 8 and 10 use it too.
+- Whoever jumps down onto the court while it swings is fetched as soon as it leaves (`under`): the board would hide its own end from him.
+- Whoever is not there after 7 s is brought. Whoever stands at an outer end of the bridge slides in: both ends tip.
+- What matters is always under or in front of them, and big. Lost players come back after 2 s with others, after 6 s alone.
+- Rails over the head on the bridge and on the board. A player who backs away from what is under him would climb out otherwise.
+- It is a piece on a timetable, not physics. So everybody sees the same, and a save in the middle of the swing is the same swing.
+
+## What I studied, and what was taken
+- **Uncharted 4, the clock tower.** The machinery is walked on while it works, it breaks one part at a time, and the fall goes through the place one has just climbed ([GamingBolt](https://gamingbolt.com/15-most-memorable-moments-and-sequences-from-uncharted-4/4), [WhatCulture](https://whatculture.com/gaming/uncharted-4-20-amazing-moments?page=3), [Reverse Shot](https://reverseshot.org/features/2228/uncharted)). Taken: one part at a time, and one sees from above where it will end. I found no source with seconds. Ours come from what the seven players in the lab could follow.
+- **Metal Gear Solid V, Ground Zeroes.** A small camp, seen whole before one goes in, with the way in and the order left to the player ([Game Developer, prospect and refuge](https://gamedeveloper.com/design/prospect-and-refuge), [Slant](https://www.slantmagazine.com/games/metal-gear-solid-v-ground-zeroes), [Digital Trends](https://digitaltrends.com/game-reviews/metal-gear-solid-v-ground-zeroes-review)). Taken: four ways in, and people who help as soon as they are out.
+- **Left 4 Dead, the hospital lift.** The players start it themselves, by a thing in the level, and it ends by a thing in the level, not by a count of dead ([Valve Developer wiki, panic events](https://developer.valvesoftware.com/wiki/L4D_Level_Design/Panic_Events), [mapping notes](https://developer.valvesoftware.com/wiki/L4D_Mapping_Notes)). Taken: both. The door one looks at, then the one beside it.
+- **Aliens, the tracker.** Fear of what is counted and not seen ([Space.com](https://www.space.com/entertainment/space-movies-shows/aliens-at-40-here-are-26-reasons-why-james-camerons-sequel-is-still-the-greatest-sci-fi-action-movie-of-all-time/amp/), [JoBlo](https://www.joblo.com/aliens-marines-massacre/), [Fangoria](https://www.fangoria.com/?p=117387)). Taken: a number that goes down is the only light, and doors are heard before anybody is seen.
+- **Kingdom of Heaven, the surrender; Uncharted 2, the museum; the prison light.** As remembered, without a source.
+
+## Differences from PLAN.md
+- The board cannot be dropped in the first act. It is the big moment, and a player who used it up alone would take it from the others.
+- No roof hatch, no hot water: the hall that stands there has neither. In their place a fourth door, in the north.
+- The door does not end the act. It only brings men, and it never becomes a treadmill: the next group comes when the last one is nearly beaten and 18 s (from the fifth on 30 s) have passed, for the first minute not while somebody is near the steps, and never the same plan twice running. In both stands lie ammunition and a bandage for as long as it takes.
+- The student in the dark is new. It is the way to be faster than the clock without leaving one's place.
+- Nobody sits in the free-throw circle in the film. The pens stand on both sides of it, so the camera sits there and they sit behind the bars.
+
+## What to look out for
+- Something to pick up in the stand must lie on the step and not on the slope of the plan: a hand's breadth lower and `reachable` finds a wall in between. `bag` in `people.ts` does that, and puts nothing where something still lies. The nurse's bags could not be taken before, by anybody.
+- When the board hits, whoever is left in the hall runs. One who had given up and knelt at the door for thirteen seconds was enough to spoil the quiet: people shoot at him and do not look.
+- After the horn everybody in the hall lowers his weapon and goes, whoever sent him, not only the groups of the dark.
+- `phone: false`: the friend who rings whoever plays alone talks about birds, and in the dark one listens for doors.
+- The hall has slits of five centimetres beside both aisles, hollow ground under the east half and open landings. `board.ts` closes them (`strips`, `joint`, `foundation`, `galleries`). If the building is made anew, run `home-court.test.ts` first.
+- The shutters at the ends of the bridge wait until nobody stands under them: one that comes down on a player pushes him out over the rail.
+- No wave of the dark before 45 s may hang on the lobby: that door is locked in every game.
+- No `pavise` in a drum or a hook band. In the lab he stopped at shooting range, the band stayed `loose` and never began. A man-at-arms takes the same place.
+- `solid.ts`, `walkers.ts`, `nerve.ts` and `host.ts` are used by nearly every other mission.
+
+## Not known
+Bots show that it works, that nobody can miss the moment and that every way comes to an end. They do not show whether the drop feels like one, whether 80 s of dark are tense or long, whether anybody understands without being told that the order of the pens matters, or whether the shut stands are read as a danger or as a push from nowhere.

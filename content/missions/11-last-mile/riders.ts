@@ -170,14 +170,16 @@ export function riders(c: C, grab?: Grab) {
   }
 }
 /** Sends them in turns: something happens, then nothing does, then it happens differently. */
-export function hunted(c: C, every: number, count: number, most = 4, aims: Aim[] = ['bed']) {
-  const { counters } = c;
+export function hunted(c: C, every: number, count: number, most = 4, aims: Aim[] = ['bed'], turns = 5) {
+  const { counters } = c, act = 'pack/' + c.id;
+  // So many turns in one part, and then they have no fresh horses. The street remains.
+  if ((counters[act] ?? 0) >= turns) return;
   counters['pack/next'] ??= c.tick + 8 * 30;
   if (c.tick < counters['pack/next'] || riding(c) >= most) return;
   const cars = driven(c).filter((v) => v.speed > 6);
   if (!cars.length) return;
   const n = counters['pack/n'] ?? 0, sent = pack(c, cars[(c.tick >> 5) % cars.length], count + c.players.length - 1, aims[n % aims.length]);
-  if (sent) counters['pack/n'] = n + 1;
+  if (sent) (counters['pack/n'] = n + 1), (counters[act] = (counters[act] ?? 0) + 1);
   counters['pack/next'] = c.tick + (sent ? every * 30 : 60);
 }
 export { point };

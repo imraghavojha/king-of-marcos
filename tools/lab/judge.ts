@@ -1,5 +1,6 @@
 // npm run lab -- judge 01 [--game 8080]   Everything a fresh critic needs, in one folder with one page:
 // the lab with the big moment, 90 s of real play on High with the GPU alone, stills next to the references, the worst moments, the frame times.
+//   --moment     the big moment alone, from 10 s before its warning to 5 s after its look back. Of the lab only the games about it, and no numbers
 //   --no-film    everything that needs no picture: for a cloud machine, or when the battery is low
 //   --games 3   --crews 2,2,4 (games for the numbers, alone and together, see numbers.ts)
 //   --seconds 90   --seeds 1   --act truck   --at 210   --shared (does not wait for the GPU alone, so the frame times say nothing)
@@ -19,6 +20,8 @@ export interface Film {
   report: string; build: string; tier: string; seconds: number; alone: boolean; apart: number | null; errors: string[];
   frames: { perSecond: number; half: number; most: number; long: number; pace: number; slowest: { at: number; most: number } };
   bodies: { wounds: { who: string; what: string }[]; players: number; soldiers: number; problem: string };
+  /** Of a film of the big moment. */
+  steps?: { id: string; at: number; seconds: number; seen: number }[];
   worst: { what: string; from: number; to: number; note: string }[];
 }
 interface Row { what: string; found: string; wanted: string; good: boolean | null }
@@ -46,15 +49,17 @@ const cell = (text: string) => text.replace(/\|/g, '/').replace(/\n/g, ' ');
 /** The page. Pictures come first, so that nobody has read numbers before having looked. */
 export function page(mission: string, lab: Summary | null, f: Film | null, compared: boolean, again: string, games: Game[] = []): string {
   const rows = table(lab, f, compared);
+  const steps = f?.steps;
   return [
-    `# ${mission}: ready for a critic?`, '',
-    f ? `${f.seconds.toFixed(0)} s of real play, ${f.tier}, 1920x1080, build ${f.build}. A machine that plays like a person chose the stretch. Nothing is posed.` : `Without a film, build ${lab?.build ?? 'unknown'}. How it looks has not been judged.`, '',
+    `# ${mission}: ${steps ? 'its big moment, ' : ''}ready for a critic?`, '',
+    f ? `${f.seconds.toFixed(0)} s of real play, ${f.tier}, 1920x1080, build ${f.build}. ${steps ? 'The whole big moment, from ten seconds before its warning to five after its look back, as somebody sees it who plays along.' : 'A machine that plays like a person chose the stretch.'} Nothing is posed.` : `Without a film, build ${lab?.build ?? 'unknown'}. How it looks has not been judged.`, '',
     '## For the critic', '',
     'You have not worked on this.', '',
     ...(f ? ['First watch `film.mp4`, then look at the pairs. Say which of each two is the poorer picture and why, the most important reason first. Leave taste out. What a good picture is: docs/QUALITY.md. This part is done when you cannot say at once which one is poorer.', ''] : []),
     'Answer the seven questions of docs/GAMEPLAY.md, section 6, each with the second in the film or the line below that shows it.', '',
     ...(compared ? ['## Left ours, right the reference', '', '![Ours next to the references](beside.jpg)', ''] : []),
-    ...(f ? ['## The film in eight pictures', '', '![Stills](sheet.jpg)', ''] : []),
+    ...(steps ? ['## Step by step', '', 'What it should feel like: docs/SETPIECES.md. A warning, a first hit, worse, a second and different worse, the finish, and a quiet look back.', '', '| Step | In the film | Seconds | In sight |', '|---|---|---|---|', ...steps.map((s) => `| ${s.id} | ${mark(s.at)} | ${s.seconds.toFixed(1)} | ${Math.round(s.seen * 100)}% |`), ''] : []),
+    ...(f ? [steps ? '## Each step in a picture' : '## The film in eight pictures', '', '![Stills](sheet.jpg)', ''] : []),
     ...(f?.worst.length ? ['## The worst moments a machine can find', '', '![Worst moments](worst.jpg)', '', ...f.worst.map((w, i) => `${i + 1}. ${mark(w.from)} **${w.what}** for ${(w.to - w.from).toFixed(1)} s: ${w.note}`), ''] : []),
     '## In numbers', '', '| | Found | Wanted | |', '|---|---|---|---|', ...rows.map((r) => `| ${r.what} | ${cell(r.found)} | ${r.wanted} | ${r.good === null ? 'not known' : r.good ? 'good' : '**not good**'} |`), '',
     ...(games.length ? ['## What there is to do and to fear', '', HONEST, '', '| | Alone | Together | Wanted | |', '|---|---|---|---|---|', ...facts(games).map((r) => `| ${r.what} | ${cell(r.alone)} | ${cell(r.together)} | ${r.wanted} | ${r.good === null ? '' : r.good ? 'good' : '**not good**'} |`), '',
@@ -77,7 +82,7 @@ export async function judge(args: string[], project: string): Promise<number> {
   // The games are played while the film is being planned. Both are over before the camera runs.
   console.log(`Playing the lab on ${mission}`);
   const log = createWriteStream(join(out, 'lab.txt'));
-  const child = spawn(process.execPath, ['--experimental-strip-types', '--no-warnings', fileURLToPath(new URL('./run.ts', import.meta.url)), mission, '--seeds', option('seeds', '1'), '--budget', '240', '--summary', summary], { stdio: ['ignore', 'pipe', 'pipe'], env: process.env });
+  const child = spawn(process.execPath, ['--experimental-strip-types', '--no-warnings', fileURLToPath(new URL('./run.ts', import.meta.url)), mission, '--seeds', option('seeds', '1'), ...(args.includes('--moment') ? ['--only', 'moments'] : []), '--budget', '240', '--summary', summary], { stdio: ['ignore', 'pipe', 'pipe'], env: process.env });
   child.stdout.pipe(log, { end: false }); child.stderr.pipe(log, { end: false });
   const quit = () => { child.kill('SIGTERM'); };
   // Stopped by hand: nothing goes on, and no half page stays.
@@ -86,7 +91,7 @@ export async function judge(args: string[], project: string): Promise<number> {
   const lab_ = new Promise<void>((resolve) => { child.on('error', () => resolve()); child.on('close', () => { log.end(); console.log('The lab is through'); resolve(); }); });
   // The numbers come after the lab, so that three processes work and not six.
   let games: Game[] = [], silent = '';
-  const ready = lab_.then(() => measure(mission, { seeds: Number(option('games', '3')), crews: option('crews', '2,2,4').split(',').map(Number) })).then((list) => { games = list; console.log('The numbers are through'); }, (error) => { silent = String(error).split('\n')[0]; console.error(`No numbers: ${silent}`); });
+  const ready = lab_.then(() => measure(mission, { seeds: Number(option('games', args.includes('--moment') ? '0' : '3')), crews: option('crews', args.includes('--moment') ? '0' : '2,2,4').split(',').map(Number) })).then((list) => { games = list; console.log('The numbers are through'); }, (error) => { silent = String(error).split('\n')[0]; console.error(`No numbers: ${silent}`); });
   let folder = '';
   try {
     if (filming) { const code = await film([mission, ...args.slice(1)], project, { ready, made: (at) => { folder = at; } }); if (code || !folder) return drop(code || 1); } else await ready;
@@ -95,7 +100,7 @@ export async function judge(args: string[], project: string): Promise<number> {
   // A clone, so the folder is complete in itself and costs no space.
   if (folder) for (const file of readdirSync(folder)) if (/\.(jpg|mp4)$/.test(file)) copyFileSync(join(folder, file), join(out, file), constants.COPYFILE_FICLONE);
   const compared = !!folder && (await beside([folder, '--out', join(out, 'beside.jpg')], project)) === 0;
-  const again = `npm run lab -- judge ${mission.slice(0, 2)}${filming ? '' : ' --no-film'}`;
+  const again = `npm run lab -- judge ${mission.slice(0, 2)}${filming ? '' : ' --no-film'}${args.includes('--moment') ? ' --moment' : ''}`;
   if (games.length) writeFileSync(join(out, 'numbers.json'), JSON.stringify(games));
   writeFileSync(join(out, 'JUDGE.md'), page(mission, lab, f, compared, again, games) + (silent ? `\nThe numbers are missing: ${silent}\n` : ''));
   if (lab) rmSync(join(out, 'lab.txt'));

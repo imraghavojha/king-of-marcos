@@ -5,11 +5,13 @@ import { LIGHT, SHADE } from './shaders.ts';
  * Kinds of things that need more than a colour. The full renderer has a shader for each; here they are variants of one, and each reads the
  * same attributes as the original. The number is the KIND the shader is built for.
  */
-export const KIND = { plain: 0, smoke: 1, spark: 2, plume: 3, burst: 4, fireball: 5, dust: 6, flame: 7, steam: 8, cloth: 9, car: 10, carGlass: 11, carShade: 12, glow: 13, skin: 14, hair: 15, wall: 16, breath: 17, puff: 18, banner: 19, hole: 20, arrow: 21 } as const;
+export const KIND = { plain: 0, smoke: 1, spark: 2, plume: 3, burst: 4, fireball: 5, dust: 6, flame: 7, steam: 8, cloth: 9, car: 10, carGlass: 11, carShade: 12, glow: 13, skin: 14, hair: 15, wall: 16, breath: 17, puff: 18, banner: 19, hole: 20, arrow: 21, sigh: 22 } as const;
 export type Kind = (typeof KIND)[keyof typeof KIND];
 
 /** Materials that need nothing but their name. Everything else says it in `userData.lean`. */
 export const BY_NAME: Record<string, Kind> = { particles: KIND.smoke, 'hot particles': KIND.spark, glare: KIND.spark };
+/** The same for things whose material has no name. */
+export const BY_THING: Record<string, Kind> = { breath: KIND.sigh };
 
 const METRES = palette.layers.map((l) => ((l as { metres?: number }).metres ?? 1).toFixed(3));
 const VERTEX = `
@@ -26,7 +28,7 @@ ${LIGHT}
 #endif
 uniform sampler2D uBones, uMorphs; uniform mat4 uBind, uUnbind; uniform int uMorphRows, uMorphCount; uniform vec4 uMorphA; uniform vec2 uMorphB;
 uniform vec4 uColor; uniform vec3 uShine, uEmit, uRight, uUp; uniform float uSide;
-#if KIND >= 10 && KIND <= 12 || KIND >= 20
+#if KIND >= 10 && KIND <= 12 || KIND == 20 || KIND == 21
 uniform sampler2D uRows, uRig, uLooks; uniform int uLive;
 #endif
 out vec4 vTint; out vec2 vUv, vUv2; out vec3 vGlow;
@@ -71,7 +73,7 @@ void main() {
   // Cloth on a pole: waves run out to its free end, which hangs when the wind lets go of it.
   { float x = p.x, a = uTime * 5.1 + aA.x, slow = sin(uTime * .7 + aA.x) * .5 + .5, way = x * 7.5 - a; float wave = (sin(way) * .085 + sin(x * 13. - a * 1.45 + p.y * 2.4) * .034) * pow(x, .8);
     float X = (x * mix(.86, .97, slow) + p.y * .05 * x) * 1.5 * aA.z, Y = (p.y - x * x * mix(.42, .08, slow)) * aA.z, Z = wave * aA.z, c = cos(aB.w), s = sin(aB.w); p = aB.xyz + vec3(X * c + Z * s, Y, Z * c - X * s); float lean = -cos(way) * .5; n = normalize(vec3(lean * c + s, .1, c - lean * s)); vUv.y = (vUv.y + 3. - aA.y) / 4.; }
-#elif KIND >= 20
+#elif KIND == 20 || KIND == 21
   // Holes and arrows ride along on whatever part of a car they hit.
   { vec3 k = normalize(aB.xyz), side = normalize(cross(k, abs(k.y) > .9 ? vec3(1., 0., 0.) : vec3(0., 1., 0.))), up = cross(side, k); int row = int(aA.w + .5), o = uLive == 1 ? 16 + int(aB.w) * 7 : 5;
 #if KIND == 20
@@ -126,7 +128,10 @@ void main() {
 #ifdef INSTANCED
   p = (aPlace * vec4(p, 1.)).xyz; n = mat3(aPlace) * n; tint.rgb *= aTint;
 #endif
-#if KIND != 6 && KIND < 17
+#if KIND == 22
+  vExtra = aA;
+#endif
+#if KIND != 6 && (KIND < 17 || KIND == 22)
   p = (uModel * vec4(p, 1.)).xyz; n = mat3(uModel) * n;
 #endif
 #endif
@@ -199,6 +204,8 @@ void main() {
   { float x = (vUv.x - .5) * 2., y = vUv.y; float r = max(0., 1. - length(vec2(x, (y - .5) * 2.))); a = smoothstep(.12, 1.1, r * 1.5 + (noise(vec2(x * 1.7 + vExtra.x, y * 2.8 - uTime * .5)) - .5) * 1.1) * .5; if (a < .01) discard; color = screen(cloud(vec3(.6, .58, .55), .3), a); }
 #elif KIND == 17
   a = smoothstep(.5, .07, length(vUv - .5)) * vTint.a; if (a < .004) discard; color = screen(cloud(vTint.rgb, .3), a);
+#elif KIND == 22
+  a = smoothstep(1., .1, length(vUv - .5) * 2.) * (noise(vUv * 5. + vExtra.x * 40.) * .6 + .4) * vExtra.x; if (a < .004) discard; color = screen(cloud(vec3(.8, .82, .85), .3), a);
 #elif KIND == 18
   { vec2 at = (vUv - .5) * 2.; float k = noise(vUv * 3.5 + vExtra.x * 19. + uTime * .15) * .65 + noise(vUv * 8. + vExtra.x * 7.) * .35; a = smoothstep(1., .15, length(at) + (k - .5) * .9) * smoothstep(.1, .6, k + .2) * vTint.a; if (a < .01) discard; color = screen(mix(cloud(vTint.rgb, .3), mix(vec3(1., .2, .02), vec3(1., .62, .22), k) * 26000. * uExposure * .3, vExtra.z), a); }
 #elif KIND == 12

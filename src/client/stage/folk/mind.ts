@@ -18,6 +18,9 @@ export interface Around {
 }
 export const around: Around = { sights: [], people: [], players: [], time: 0 };
 
+/** What everybody who may choose is doing at the moment. Two who stand together never do the same. */
+export const doing = new Map<string, string>();
+
 /** Poses a mission may ask for. The first line is what there was before; the meaning has stayed. */
 export const POSES = [
   'wait', 'walk', 'run', 'carry', 'sit', 'hide', 'write', 'wrap', 'work', 'eat', 'read', 'wave', 'pull', 'vault',
@@ -32,7 +35,7 @@ const PLAIN: Partial<Record<Pose, string>> = {
   help: 'waveHelp', cough: 'cough', breathless: 'knees', bang: 'bang', listen: 'listen', shawl: 'wrap', child: 'child', bag: 'bag', hug: 'hugA', hugged: 'hugB', comfort: 'armRound', kerb: 'kerb', despair: 'kerbHead', huddle: 'kerbWrap', floor: 'floor', floorHug: 'floorHug', tend: 'tend', lie: 'lie', cower: 'cower', yield: 'yield',
 };
 /** Arms that go on doing what they did when the legs begin to walk. */
-const KEEP: Partial<Record<Pose, string>> = { child: 'child', bag: 'bag', film: 'phoneFilm', call: 'phoneCall', shawl: 'wrap', cold: 'cold', support: 'armRound', carry: 'haul', mouth: 'mouth', head: 'handsHead', yield: 'handsHead', comfort: 'armRound' };
+const KEEP: Partial<Record<Pose, string>> = { child: 'child', bag: 'bag', film: 'phoneFilm', call: 'phoneCall', shawl: 'wrap', cold: 'cold', support: 'armRound', limp: 'holdSelf', carry: 'haul', mouth: 'mouth', head: 'handsHead', yield: 'handsHead', comfort: 'armRound' };
 /** Several clips that say the same thing. People change from one to another after a while, so nothing is seen to repeat. */
 const VARIED: Partial<Record<Pose, string[]>> = { kerb: ['kerb', 'kerb', 'kerbHead'], despair: ['kerbHead', 'kerbHead', 'kerb'], floor: ['floor', 'floorHug'], huddle: ['kerbWrap', 'kerbWrap', 'kerb'], head: ['handsHead', 'mouth', 'handsHead'], mouth: ['mouth', 'mouth', 'holdSelf'], film: ['phoneFilm', 'phoneFilm', 'phoneFilm', 'mouth'], cough: ['cough', 'knees'], breathless: ['knees', 'cough', 'knees'], listen: ['listen', 'bang'], bang: ['bang', 'bang', 'listen'], shawl: ['wrap', 'wrap', 'holdSelf'] };
 const WRAPPED = new Set(['shawl', 'robe', 'parka', 'nightcoat']);
@@ -90,12 +93,13 @@ export class Mind {
     } else {
       if (fresh || now > this.until || now < this.until - 60) {
         const list = VARIED[pose];
-        this.choice = pose === 'wait' || pose === 'stand' || pose === 'pace' || moving ? this.idle(pose === 'wait', fire, fear) : list ? list[fresh ? 0 : (this.dice() * list.length) | 0] : (PLAIN[pose] ?? 'restR');
+        this.choice = pose === 'wait' || pose === 'stand' || pose === 'pace' || moving ? this.idle(pose === 'wait', fire, fear, key, here) : list ? list[fresh ? 0 : (this.dice() * list.length) | 0] : (PLAIN[pose] ?? 'restR');
         this.until = now + 9 + this.dice() * 17;
         wish.fade = fresh ? 0.55 : 1.1;
       }
       wish.clip = motion.clips[this.choice] ? this.choice : 'restR';
       wish.arms = null;
+      doing.set(key, this.choice);
     }
     this.eyes(pose, here, yaw, key, fear, moving);
     const m = wish.mood;
@@ -119,15 +123,15 @@ export class Mind {
     return pose === 'flee' || own % 3 === 0 ? 'panic' : own % 3 === 1 ? 'dash' : 'run';
   }
 
-  private idle(free: boolean, fire: number, fear: number): string {
+  private idle(free: boolean, fire: number, fear: number, key: string, here: Vec3): string {
+    const near = new Set<string>();
+    for (const o of around.people) if (o.key !== key && Math.hypot(o.at[0] - here[0], o.at[2] - here[2]) < 4) near.add(doing.get(o.key) ?? '');
     const calm = ['restR', 'restL', 'restR', 'holdSelf', 'restL'],
       wrapped = WRAPPED.has(this.who.id),
       list = !free ? ['restR', 'restL'] : fear > 0.45 ? ['holdSelf', 'mouth', 'cold', 'handsHead'] : fire > 0.25 ? ['mouth', 'cold', 'restR', 'restL', 'handsHead', 'holdSelf', wrapped ? 'wrap' : 'cold', this.who.age < 45 ? 'phoneFilm' : 'mouth'] : [...calm, wrapped ? 'wrap' : 'cold'];
-    for (let i = 0; i < 4; i++) {
-      const next = list[(this.dice() * list.length) | 0];
-      if (next !== this.choice) return next;
-    }
-    return list[0];
+    const open = list.filter((c) => c !== this.choice && !near.has(c)),
+      from = open.length ? open : list;
+    return from[(this.dice() * from.length) | 0];
   }
 
   /** Eyes go to a bang at once, to the fire again and again, to each other, to the ground, and to a player only if one is close and in front. */

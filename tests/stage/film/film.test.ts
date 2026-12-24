@@ -141,3 +141,10 @@ test('a scene through the player\'s own eyes leaves their body out, and gives it
   const { ctx, film } = stage(), group = new T.Group(), animator = { pose: { p: new Float32Array(300) } } as never, body = () => film.body(0, animator, {} as never, group);
   body(); assert.ok(group.visible); film.play({ ...scene, unseen: true }, ctx); assert.equal(body(), true); assert.equal(group.visible, false); film.stop(ctx); body(); assert.ok(group.visible);
 });
+test('a close-up of the player keeps their body solid, a wide shot and the game itself do not touch it', () => {
+  const { ctx, film, run } = stage(), group = new T.Group(), animator = { pose: { p: new Float32Array(300) } } as never, body = () => film.body(0, animator, {} as never, group);
+  group.position.set(10, 3.6, 5); group.updateMatrixWorld(true); assert.equal(body(), false, 'nothing plays');
+  const from = (z: number): Scene => ({ ...scene, place: { origin: [10, 3.6, 5], yaw: 0 }, control: 9, home: [8, 9], shots: [{ at: 0, eye: [[0, [0, 0, z]]], look: [[0, [0, 0, 0]]], lens: [[0, 25]] }] });
+  film.play(from(-0.8), ctx); run(0.5); assert.equal(body(), true, 'the lens is near'); film.stop(ctx); assert.equal(body(), false, 'the scene is over');
+  film.play(from(-4), ctx); run(0.5); assert.equal(body(), false, 'far away'); film.stop(ctx);
+});

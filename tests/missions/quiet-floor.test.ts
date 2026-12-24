@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import floor from '../../content/missions/12-quiet-floor/index.ts';
-import { BLIND_WAY, areas } from '../../content/missions/12-quiet-floor/places.ts';
+import { BLIND_WAY, UP, areas } from '../../content/missions/12-quiet-floor/places.ts';
 import { alarmed, slot, sounds } from '../../content/missions/12-quiet-floor/ears.ts';
-import { LOCK } from '../../content/missions/12-quiet-floor/door.ts';
+import { LOCK, wayUp } from '../../content/missions/12-quiet-floor/door.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 
 // The rules of sound, in a building without walls. Every storey is a height, and people are held where they stand.
@@ -154,4 +154,17 @@ test('the scribe keeps quiet for whoever comes quietly, even if a bell rang long
   assert.equal(horn((g) => { g.s.counters.rings = 1; g.s.counters.relit = g.s.time - 60 * 30; }), false);
   assert.equal(horn((g) => { g.s.counters.relit = g.s.time - 5 * 30; }), true);
   assert.equal(horn((g) => { g.s.kills = 1; }), true);
+});
+
+test('whoever turns round on the stairs is not sent back to the front door', () => {
+  const at = (p: Vec3, counters: Record<string, number>) => wayUp({ counters, players: [{ health: 100, position: p }] } as never);
+  const [, rope2, rope3] = UP, counters: Record<string, number> = {};
+  at(UP[0], counters);
+  at(rope2, counters);
+  const half: Vec3 = [rope3[0], (rope2[1] + rope3[1]) / 2, rope3[2]];
+  // Half a stair up, down again, and up: always the same mark.
+  for (const p of [half, rope2, half, rope2]) assert.deepEqual(at(p, counters), rope3);
+  // On the next floor, and then all the way down: the stair beside him, not the entrance.
+  at(rope3, counters);
+  assert.notDeepEqual(at(rope2, counters), UP[0]);
 });
