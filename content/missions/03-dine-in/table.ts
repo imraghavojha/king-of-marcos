@@ -3,6 +3,7 @@ import { Button as B, type PlayerState, type Vec3 } from '../../../src/shared/ty
 import { host, mark, since } from '../06-home-court/host.ts';
 import { beside, depthOf, eaters, HEAD, indoors, room } from './places.ts';
 import { lines, questions, type Ask } from './lines.ts';
+import { talks } from './voice.ts';
 
 // Supper. He asks, and the answer is what somebody does: a nod, a shake of the head, where the eyes go, where the hands
 // are, whether the bowl gets empty, whether anybody is still on the bench. Eight men eat around it. Every spoon that is
@@ -142,6 +143,7 @@ function answer(c: C, ask: Ask, i: number, says: number) {
   n['tb/writes'] = c.tick + Math.round((spoken(line) * 0.55 + 3.2) * 30);
   n['tb/next'] = c.tick + Math.round((spoken(line) + (first ? spoken(lines.ready) : 0) + 1.6) * 30);
   if (ask !== 'terms') c.act(cue('ledger/tally'));
+  n['tb/said'] = c.tick;
   delete n['tb/ask'];
 }
 
@@ -175,6 +177,9 @@ export function askRound(c: C, r: number) {
     if (t > talk + (ask === 'terms' ? 7 : 4.4) + chews) answer(c, ask, Math.max(0, to), 0);
     return;
   }
+  // Nobody asks into a sentence. And between an answer and the next question he looks at the bowls once.
+  if (talks(c)) return;
+  if (r < 3 && since(c, 'ate') < 0 && since(c, 'sat') > 11 && since(c, 'tb/said') >= 0 && n['said/eat'] === undefined) { if (since(c, 'tb/said') > 4.2) { mark(c, 'said/eat'); c.act(lines.eat); n['tb/next'] = c.tick + Math.round((spoken(lines.eat) + 1.4) * 30); } return; }
   if ((n['tb/next'] ?? 0) > c.tick || (!r && since(c, 'sat') < 2 && since(c, 'tb/since') < 15)) return;
   // Somebody is not in his place, and he can count to four.
   const away = c.players.findIndex((p, i) => p.health > 0 && !atTable(p) && c.players.some((q, k) => k !== i && sits(q)));
