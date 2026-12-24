@@ -126,7 +126,8 @@ function comeIn(c: C, at: Vec3) {
   for (const group of counters['door/shut'] === undefined ? [LOOKS] : [LOOKS, SHUT]) for (const i of cast(c, group)) {
     if (a.stun[i] || a.vy[i]) continue;
     const here: Vec3 = [v.x[i], v.y[i], v.z[i]], p = up(c).sort((p, q) => flat(p.position, here) - flat(q.position, here))[0];
-    if (p && flat(p.position, here) < 3.2 && Math.abs(p.position[1] - here[1]) < 1.5) { rise(c, group, i); a.rage[i] = 150; continue; }
+    // Once he is through the opening he sees them from the other end of the room.
+    if (p && flat(p.position, here) < (here[2] > 650 && here[2] < 664.2 ? 9 : 3.2) && Math.abs(p.position[1] - here[1]) < 1.5) { rise(c, group, i); a.rage[i] = 150; continue; }
     // Through the opening first, so that nobody walks into the wedged door.
     const key = 'in/' + v.id[i], leg = counters[key] ?? 0, way: Vec3[] = [[-163.9, -25.7, 667.4], [-163.9, -25.4, 663.9]], goal = p && flat(p.position, at) < 9 ? p.position : at;
     if (here[2] < 664.6 && leg < 2 && (here[2] < 650 || here[2] > 660)) counters[key] = 2;
