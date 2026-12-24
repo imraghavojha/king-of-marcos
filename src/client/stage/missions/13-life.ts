@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { BENCH, BUTTON, CARD, COUNTS, DOOR, FAR, KERBSIDE, LAST, NEAR, PAN, POSTS, SIGN } from '../../../../content/missions/13-bus-loop/life.ts';
+import { BAYS, BENCH, BURNS, BUTTON, CABIN, CARD, CASES, COUNTS, CREST, DOOR, FAR, FOOT, FREE, FUSE, GIFTS, HAND, HOURS, KETTLE, KERBSIDE, LAMPS, LAST, MAT, NEAR, PAN, POSTS, SEATS, SIGN, STOP, WHEEL } from '../../../../content/missions/13-bus-loop/life.ts';
 import { edge } from '../../../../content/missions/13-bus-loop/bridge.ts';
 import { face, type Frame, type Model } from '../score.ts';
 
@@ -31,6 +31,12 @@ export function life(f: Frame, bay: Bay, yaw: number) {
   if (near(BENCH, 60) || f.is('out', 'counted', 'complete')) number(f, put, bay, yaw);
   if (near(POSTS[0], 75) && f.is('rain', 'queue', 'tower')) lookout(f, put);
   if (near(NEAR, 70)) crossing(f, put);
+  if (near(FOOT, 60) || near(CREST, 60)) soup(f, put);
+  if (near(BAYS, 40)) camp(f, put);
+  if (near(LAMPS[1], 60)) lamps(f, put);
+  if (near(CABIN, 45)) drill(f, put);
+  if (near(CASES[5], 45)) luggage(f, put);
+  if (near(STOP, 80)) hours(f, put);
 }
 
 // ---- The line. What the nineteenth has put down, or dropped.
@@ -93,4 +99,98 @@ function crossing(f: Frame, put: Put) {
   }
   if (dark) for (let i = 0; i < 4; i++) put('signGlass' + i, 'plaster', by(SIGN, 0.4 * Math.sin(i * 2.3), -2.47, 0.4 * Math.cos(i * 1.7)), i, 0.12, { pitch: 1.5 });
   put('buttonLed', 'led', by(BUTTON, 0.08, 0, -0.1), face(BUTTON, NEAR) + Math.PI, f.recent('cross/pressed', 2) ? 2.4 : 1.2);
+}
+
+// ---- The soup cart. It is the one from mission 3, and there is a ladle in it, and nothing else.
+function soup(f: Frame, put: Put) {
+  const hand = f.at('soup'), at = by(hand, 0, -HAND, 0), up = face(FOOT, CREST), rolls = f.has('soup/rolls'), crash = f.has('soup/crash');
+  // On the ramp it lies back as far as the ramp does.
+  const on = Math.min(1, Math.max(0, (at[1] - FOOT[1]) / (CREST[1] - FOOT[1]))), pitch = on > 0.02 && on < 0.98 ? Math.atan2(CREST[1] - FOOT[1], flat(FOOT, CREST)) : 0;
+  const shakes = rolls && !crash ? 0.05 * Math.sin(f.t * 31) : 0;
+  put('soupCart', 'crate', by(at, 0, crash ? 0.2 : 0.42, 0), up, 1.05, { pitch, roll: crash ? 1.35 : shakes, far: 70 });
+  for (const side of [-1, 1]) put('soupWheel' + side, 'wheelRim', f.at(at, side * 0.55, crash ? 0.1 : 0.3, 0, up), up + Math.PI / 2, 0.7, { roll: crash && side > 0 ? 1.4 : 0, far: 50 });
+  const lid = f.recent('soup/empty', 4), pot = crash ? f.at(at, 1.1, 0.16, -1.2, up) : by(at, 0, 0.95 + shakes, 0);
+  put('soupPot', 'bucket', pot, 0.4, 1.35, { roll: crash ? 1.5 : 0, far: 50 });
+  put('soupLid', 'lid', crash ? f.at(at, -1.3, 0.03, -1.7, up) : lid ? f.at(at, 0.5, 1.1, 0.1, up) : by(pot, 0, 0.42, 0), 0, 0.8, { roll: lid ? 1.2 : 0 });
+}
+
+// ---- Four parking bays. The white lines are the walls.
+function camp(f: Frame, put: Put) {
+  const wide = face(BAYS, [BAYS[0] + 1, BAYS[1], BAYS[2] - 1]), shoes = !f.has('camp/shoes'), tea = f.has('camp/tea'), spilt = f.has('camp/spilt');
+  for (let k = 0; k < 4; k++) {
+    const room = edge(0 + 2.6 * k, -35, 21.29);
+    put('bed' + k, 'shawl', by(room, 0, 0.05, 0), wide + 0.1 * Math.sin(k * 5), 1.7, { pitch: -Math.PI / 2 });
+    put('pillow' + k, k % 2 ? 'bag' : 'coats', edge(0.2 + 2.6 * k, -36.2, 21.3), wide + k, 0.55);
+    // In front of each room, beside each other, heels to the line.
+    if (shoes) for (const side of [0, 1]) put(`shoe${k}${side}`, 'boot', edge(-1.3 + 0.55 * k + 0.17 * side, -30.6, 21.31), 2.35 + 0.08 * Math.sin(k * 3 + side), 0.9 + 0.08 * (k % 3), { far: 25 });
+  }
+  put('mat', 'paper', by(MAT, 0, 0.02, 0), 2.35, 2.2, { pitch: f.has('camp/key') ? 0.5 : 0 });
+  if (f.has('camp/key')) put('mats key', 'keys', by(KETTLE, 0.7, 0.03, 0.4), 1, 1);
+  put('stove', 'can', by(KETTLE, 0, 0, 0), 0, 1.2);
+  put('kettle', 'flask', spilt ? by(KETTLE, 0.4, 0.06, 0.2) : by(KETTLE, 0, 0.2, 0), 0.7, 1.3, { roll: spilt ? 1.5 : 0 });
+  for (let k = 0; k < 4; k++) put('cup' + k, 'cup', by(KETTLE, 0.45 * Math.cos(k * 1.3 + 1), 0.02, 0.45 * Math.sin(k * 1.3 + 1)), k, 1, { roll: spilt && k < 2 ? 1.5 : 0 });
+  // Somebody was here a short time ago. The longer one waits, the less it steams.
+  const warm = Math.max(0, 1 - f.age('life/begins') / 150);
+  if (!tea && !spilt && warm > 0) put('kettleSteam', 'steam', by(KETTLE, 0, 0.62 + 0.08 * Math.sin(f.t * 1.3), 0), 0, 0.12 + 0.3 * warm);
+  f.light('life/stoveLight', by(KETTLE, 0, 0.35, 0), spilt ? 0 : 70, 3.4, 0xffa050, 45);
+}
+
+// ---- The lamps that see somebody
+function lamps(f: Frame, put: Put) {
+  const off = f.has('lamp/off');
+  for (const [k, at] of LAMPS.entries()) {
+    const age = f.has('bay/' + k) ? f.age('bay/' + k) : 1e9, on = !off && age < BURNS, tube = by(at, 0, 2.55, 0);
+    put('tube' + k, 'tube', tube, 2.35, 1, { far: 60 });
+    // They flicker when they begin, as such lamps do.
+    if (on && (age > 0.5 || Math.sin(age * 70) > 0)) f.light('life/bay' + k, by(tube, 0, -0.2, 0), 900 * Math.min(1, (BURNS - age) * 2), 9, 0xe4f1ff, 90);
+    put('eye' + k, 'led', by(tube, 0.5, 0.05, 0.4), 0, off ? 0.4 : on ? 1.6 : 0.8, { far: 40 });
+  }
+  // What people bring to something that sees them.
+  for (let i = 0; i < 5; i++) put('gift' + i, (['candle', 'bread', 'cup', 'candle', 'helmet'] as const)[i], by(GIFTS, 0.4 * Math.cos(i * 1.4), 0.02, 0.4 * Math.sin(i * 1.4)), i, 1);
+  if (!off) for (const i of [0, 3]) put('giftFlame' + i, 'flame', by(GIFTS, 0.4 * Math.cos(i * 1.4), 0.12, 0.4 * Math.sin(i * 1.4)), 0, 0.08);
+  put('fuseBox', 'case', by(FUSE, 0, 0, 0), 2.35, 0.5, { pitch: Math.PI / 2 });
+  put('fuseLever', 'lever', by(FUSE, 0, 0.1, 0), 2.35, 0.4, { roll: off ? 2.4 : 0 });
+}
+
+// ---- A bus of chairs
+function drill(f: Frame, put: Put) {
+  const east = face(CABIN, by(CABIN, 5, 0, 0)), t = f.has('life/begins') ? f.age('life/begins') % 52 : 0, stop = f.has('drill/stop');
+  for (const [k, at] of SEATS.entries()) {
+    // Whoever leaves in a hurry, even in the right order, knocks one over.
+    const over = stop && f.age('drill/stop') > 6 && k === 2;
+    put('seat' + k, 'chair', over ? by(at, 0.2, 0.25, 0.3) : at, east, 1, { roll: over ? 1.5 : 0 });
+  }
+  put('wheelChair', 'chair', by(WHEEL, -0.1, 0, 0), east);
+  // The wheel is a pot lid, and it goes round in the curves.
+  const curve = stop ? 0 : t > 21 && t < 24 ? 0.7 : t > 28 && t < 31 ? -0.7 : 0;
+  put('steering', 'wheelRim', by(WHEEL, 0.65, 0.95, 0), east, 0.55, { pitch: 0.5, roll: curve });
+  for (let i = 0; i < 6; i++) put('chalk' + i, 'stripe', by(CABIN, 2.6 - i * 1.2, 0.015, i % 2 ? 1.25 : -1.25), 0, 0.6);
+  put('fare', 'helmet', by(WHEEL, 0.2, 0.02, 0.75), 0, 1, { roll: Math.PI });
+  if (f.has('drill/guest')) put('ticket', 'paper', by(FREE, 0, 0.5, 0), east + 0.3, 0.45);
+}
+
+// ---- The bags that keep a place
+function luggage(f: Frame, put: Put) {
+  const fall = f.has('cases/fall') ? f.age('cases/fall') : -1, taken = f.has('cases/taken');
+  const along = face(CASES[0], CASES[10]);
+  for (const [k, at] of CASES.entries()) {
+    if (taken && k !== 4 && k !== 10) continue;
+    // One pushes the next one, from the middle to both ends.
+    const tips = fall < 0 ? 0 : Math.min(1, Math.max(0, (fall - 0.16 * Math.abs(k - 5)) / 0.35)), side = k < 5 ? 1 : -1, open = k === 10 && f.has('cases/open');
+    const model = (['bag', 'parcel', 'kit', 'bag', 'case'] as const)[k % 5], big = [1, 1.35, 1.2, 0.85, 0.5][k % 5];
+    put('case' + k, model, by(at, 0, 0.02, 0), along + 0.12 * Math.sin(k * 7), big, { roll: side * tips * 1.4, pitch: open ? 0.35 : 0, far: 45 });
+  }
+  if (!taken) for (const k of [2, 7]) put('slip' + k, 'paper', by(CASES[k], 0, 0.5, 0), along, 0.35);
+}
+
+// ---- The book of hours
+function hours(f: Frame, put: Put) {
+  const torn = f.has('hours/torn'), turn = face(HOURS, STOP), post = by(HOURS, 0, -0.05, 0);
+  put('stopPost', 'pole', post, 0, 0.75, { far: 80 });
+  put('stopSign', 'shield', by(post, 0, 2.45, 0), turn, 0.8, { far: 80 });
+  put('stopCase', 'playbill', by(post, 0, 1.55, 0), turn, torn ? 0.6 : 1.1, { far: 50 });
+  if (torn) put('stopLeft', 'paper', by(post, 0.5, 0.02, -0.4), 1.1, 0.5);
+  const lit = f.recent('hours/comes', 12) && !f.recent('hours/went', 12) ? 520 : 260;
+  f.light('life/stopLight', by(post, 0, 2.2, 0), lit, 6, 0xffe2b0, 90);
+  for (let i = 0; i < 6; i++) { const at = by(HOURS, 0.35 * Math.cos(i * 1.05), 0, 0.35 * Math.sin(i * 1.05)); put('vow' + i, i % 3 === 2 ? 'bread' : 'candle', at, i, 1); if (i % 3 !== 2) put('vowFlame' + i, 'flame', by(at, 0, 0.1, 0), 0, 0.07); }
 }

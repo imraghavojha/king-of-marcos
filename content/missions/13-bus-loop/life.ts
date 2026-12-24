@@ -2,7 +2,8 @@ import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { lure } from '../../../src/sim/lure.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { cast, dismiss, engage, hurt, leave, one, play, rise, seen, tell, type Step } from '../10-epiphany/cast.ts';
+import { cast, dismiss, engage, hurt, leave, one, play, rise, seen, tell, towards, type Step } from '../10-epiphany/cast.ts';
+import { anim } from '../../../src/sim/state.ts';
 import { queued } from './crowd.ts';
 import { ids } from './places.ts';
 import { edge } from './bridge.ts';
@@ -167,7 +168,177 @@ function crossing(c: C) {
   }
 }
 
-const SCENES: [group: string | null, does: (c: C) => void][] = [['nineteen', count], [null, number], [null, lookout], ['cross', crossing]];
+// ---- 5. The ramp of the garage. The cook of the camp at the taco place has sent the cart: deck two, at five. It has been empty for a week.
+export const FOOT: Vec3 = [-616.7, 14.05, -27.7], CREST: Vec3 = [-641, 17.67, -52.2];
+const LONG = flat(FOOT, CREST), DOWN: Vec3[] = [FOOT, [-607, 14.05, -16.5], [-597, 14.05, -27]], AT_FOOT = 1.2;
+/** What lies flat on the ground is behind the ground for the engine. The cart is offered at its handle. */
+export const HAND = 0.9;
+function soup(c: C) {
+  const { counters } = c, pot = c.prop('soup')!, [i] = cast(c, 'porter'), v = host(c).s.army.view;
+  offer(c, 'soup', c.id === 'queue' && !over(c, 'soup/rolls'));
+  if (c.used('soup') && mark(c, 'soup/rolls')) c.act({ signal: 'soup/rolls' });
+  if (over(c, 'soup/rolls')) {
+    // Down it goes by itself, faster and faster, and whoever stands in its way sits down.
+    if (!over(c, 'soup/crash')) {
+      const left = counters['soup/left'] ?? Math.max(AT_FOOT, flat(pot.position, FOOT)), speed = (counters['soup/speed'] = Math.min(8, (counters['soup/speed'] ?? 0.6) + 2.2 / 30)), now = Math.max(0, left - speed / 30), k = now / LONG;
+      counters['soup/left'] = now;
+      const x = FOOT[0] + (CREST[0] - FOOT[0]) * k, z = FOOT[2] + (CREST[2] - FOOT[2]) * k;
+      pot.position = [x, host(c).world.groundHeight(x, z, pot.position[1]) + HAND, z];
+      const a = host(c).s.army;
+      for (let j = 0; j < v.count; j++) if (a.hp[j] > 0 && !v.pose[j] && !v.engine[j] && !a.boss[j] && Math.abs(v.y[j] + HAND - pot.position[1]) < 1.5 && flat([v.x[j], 0, v.z[j]], pot.position) < 1.1) a.stun[j] = Math.max(a.stun[j], 45);
+      if (!now) { tell(c, 'soup/crash'); lure(host(c), [...FOOT], 30); c.act({ reward: 'heal', at: by(FOOT, 0.9, 0.9) }); }
+    }
+    if (i !== undefined && !hurt(c, 'porter')) { if (since(c, 'soup/rolls') > 1) leave(c, 'porter', DOWN, over(c, 'soup/flees') ? 4 : 2.6); else play(c, 'porter', 0, [[0, 'shout', undefined, FOOT]], 0); }
+    return;
+  }
+  if (i === undefined) return;
+  if (!over(c, 'soup/flees') && (hurt(c, 'porter') || loud(c, [v.x[i], 0, v.z[i]], 16))) tell(c, 'soup/flees');
+  if (over(c, 'soup/flees')) { leave(c, 'porter', DOWN, 4); return; }
+  // Somebody hungry. He takes the lid off, and there is nothing in it.
+  if (seen(c, [v.x[i], v.y[i], v.z[i]], 4.5) && !over(c, 'soup/empty')) tell(c, 'soup/empty');
+  const shows = since(c, 'soup/empty');
+  if (shows >= 0 && shows < 4) { play(c, 'porter', 0, [[0, 'work', undefined, pot.position], [2, 'point', undefined, pot.position]], shows); return; }
+  const leg = counters['soup/leg'] ?? 0, goal = leg === 1 || leg === 2 ? CREST : FOOT, waits = leg === 0 || leg === 2;
+  if (waits) {
+    counters['soup/since'] ??= c.tick;
+    const t = since(c, 'soup/since');
+    play(c, 'porter', 0, leg ? [[0, 'stand', undefined, by(CREST, -9, -9)], [2, 'shout', undefined, by(CREST, -9, -9)], [4, 'work', undefined, pot.position], [6, 'stand', undefined, by(CREST, 5, -9)]] : [[0, 'stand', undefined, by(FOOT, 9, 9)], [2, 'work', undefined, pot.position]], t);
+    if (t > (leg ? 9 : 6)) { counters['soup/leg'] = (leg + 1) % 4; delete counters['soup/since']; again(c, leg ? 'soup/down' : 'soup/up'); }
+    return;
+  }
+  if (towards(c, i, goal, 1.25)) counters['soup/leg'] = (leg + 1) % 4;
+  else v.anim[i] = anim.carry;
+  // The cart is always on the side he walks towards. It swings round when he turns.
+  const dx = -Math.sin(v.yaw[i]), dz = -Math.cos(v.yaw[i]), x = pot.position[0] + (v.x[i] + dx * 1.15 - pot.position[0]) * 0.12, z = pot.position[2] + (v.z[i] + dz * 1.15 - pot.position[2]) * 0.12;
+  pot.position = [x, host(c).world.groundHeight(x, z, v.y[i] + 0.7) + HAND, z];
+}
+
+// ---- 6. Four parking bays, one below the roof. Last night four people lived here, and took their shoes off at the white line.
+export const BAYS: Vec3 = edge(2, -33, 21.29), KETTLE: Vec3 = edge(3.2, -32.4, 21.29), MAT: Vec3 = edge(-0.6, -30.6, 21.29);
+function flatshare(c: C) {
+  const there = c.id === 'queue' || c.id === 'rain';
+  offer(c, 'kettle', there && !over(c, 'camp/tea') && !over(c, 'camp/spilt'));
+  offer(c, 'mat', there && !over(c, 'camp/key'));
+  if (c.used('kettle') && mark(c, 'camp/tea')) { c.act({ signal: 'camp/tea' }); c.act({ reward: 'heal', at: by(KETTLE, 0.6, 0.2) }); }
+  if (c.used('mat') && mark(c, 'camp/key')) { c.act({ signal: 'camp/key' }); c.act({ reward: 'ammo', at: edge(5.4, -36, 21.29) }); }
+  if (!over(c, 'camp/tea') && loud(c, KETTLE, 7)) tell(c, 'camp/spilt');
+  // On their way down they come past here, and nobody runs to a bus in socks.
+  if ((c.counters['way/deck'] ?? 0) > 17) tell(c, 'camp/shoes');
+}
+
+// ---- 7. The deck below that. The lamps there go on when somebody moves. One man has found out that they see him.
+export const LAMPS: Vec3[] = [0, 1, 2, 3].map((k) => edge(0 + 8 * k, -30, 17.67)), FUSE: Vec3 = edge(-7.5, -35.6, 18.9), GIFTS: Vec3 = edge(8, -33.4, 17.67);
+/** How long a lamp burns after the last step below it. */
+export const BURNS = 8;
+const VERGE: Vec3[] = [edge(26, -31, 17.67), edge(38, -30, 17.67)];
+const moving = (p: { velocity: Vec3 }) => Math.hypot(p.velocity[0], p.velocity[2]) > 0.6;
+function lamps(c: C) {
+  const { counters } = c, a = host(c).s.army, v = a.view, off = over(c, 'lamp/off'), [i] = cast(c, 'lamp');
+  offer(c, 'fuse', c.id === 'queue' && !off);
+  if (c.used('fuse') && !off) { tell(c, 'lamp/off'); return; }
+  // For everybody alike: whoever walks here is seen from the stairs, and sees who walks here.
+  const light = (k: number) => { const t = since(c, 'bay/' + k); if (!over(c, 'lamp/off') && (t < 0 || t > 1.5)) again(c, 'bay/' + k); };
+  if (!off && c.tick % 6 === 0) LAMPS.forEach((at, k) => {
+    const under = (x: number, y: number, z: number) => Math.abs(y - at[1]) < 1.8 && Math.hypot(x - at[0], z - at[2]) < 5;
+    if (c.players.some((p) => p.health > 0 && moving(p) && under(...p.position))) { light(k); return; }
+    for (let j = 0; j < v.count; j++) if (a.hp[j] > 0 && (v.anim[j] === anim.walk || v.anim[j] === anim.run) && under(v.x[j], v.y[j], v.z[j])) { light(k); return; }
+  });
+  if (i === undefined) return;
+  if (!over(c, 'lamp/flees') && (hurt(c, 'lamp') || loud(c, [v.x[i], 0, v.z[i]], 16))) tell(c, 'lamp/flees');
+  if (over(c, 'lamp/flees')) { leave(c, 'lamp', VERGE, 4); return; }
+  if (off) { if (since(c, 'lamp/off') < 3) play(c, 'lamp', 0, [[0, 'shout', undefined, FUSE]], 0); else leave(c, 'lamp', VERGE, 2); return; }
+  const s = since(c, 'life'), k = Math.floor(s / 30) % 4, t = s % 30, at = LAMPS[k], guest = seen(c, [v.x[i], v.y[i], v.z[i]], 7);
+  if (guest && !over(c, 'lamp/met')) tell(c, 'lamp/met');
+  const met = since(c, 'lamp/met');
+  if (met >= 0 && !over(c, 'lamp/both') && guest) {
+    // First he points at it. Then nobody moves. If the other one can do that too, it goes out for both of them.
+    counters['lamp/still'] = moving(guest) ? 0 : (counters['lamp/still'] ?? 0) + 1;
+    if (counters['lamp/still'] > 30 * 10) { tell(c, 'lamp/both'); c.act({ reward: 'heal', at: by([v.x[i], v.y[i], v.z[i]], 0.6, 0.6) }); }
+    play(c, 'lamp', 0, [[0, 'point', undefined, by(at, 0, 0, 3)], [2.5, 'salute', undefined, guest.position]], met);
+    return;
+  }
+  const both = since(c, 'lamp/both');
+  if (both >= 0 && both < 5) { play(c, 'lamp', 0, [[0, 'cheer']], 0); return; }
+  play(c, 'lamp', 0, [[0, 'stand', at], [7, 'salute'], [17, 'cheer'], [19, 'pray'], [26, 'stand']], t);
+  if (t >= 17 && t < 17.04) light(k);
+}
+
+// ---- 8. The hall on the second floor. Tomorrow they are to go by bus. Tonight they learn it, on six chairs.
+export const CABIN: Vec3 = [-525, 9.56, -9];
+/** Two and two, looking east. The last on the left is free. */
+export const SEATS: Vec3[] = [[0, 0.6], [-1.15, -0.6], [-1.15, 0.6], [-2.3, -0.6], [-2.3, 0.6], [0, -0.6]].map(([x, z]) => by(CABIN, x, z));
+export const FREE = SEATS[4], WHEEL: Vec3 = by(CABIN, 1.7, -0.6), STEP: Vec3 = by(CABIN, 1.3, 1.9);
+const waiting = (k: number): Vec3 => by(STEP, 0.2, 0.9 + 0.8 * k), AHEAD: Vec3 = by(CABIN, 20, 0), DRILL = 52, MARCH: Vec3[] = [[-519, 9.56, -20], [-512, 9.56, -32], [-506, 9.56, -42]];
+function drill(c: C) {
+  const t = since(c, 'life') % DRILL, group = 'drill', stop = since(c, 'drill/stop');
+  offer(c, 'seat', (c.id === 'rain' || c.id === 'queue') && !over(c, 'drill/guest') && !over(c, 'drill/stop') && cast(c, group).length === 5);
+  if (!cast(c, group).length) return;
+  if (stop < 0 && (hurt(c, group) || loud(c, CABIN, 20))) { tell(c, 'drill/stop'); return; }
+  if (stop >= 0) {
+    // They get off the way they have learnt it, one after another, whatever happens.
+    if (stop < 7) { play(c, group, 0, [[0, 'shout', WHEEL, CABIN], [1.5, 'point', undefined, STEP]], stop); for (let k = 0; k < 4; k++) play(c, group, k + 1, [[0, 'sit', undefined, AHEAD], [0.6 + 0.9 * k, 'stand', STEP, waiting(0)], [2.2 + 0.9 * k, 'stand', waiting(3 - k), AHEAD]], stop, 2.6); }
+    else leave(c, group, MARCH, 3.6);
+    return;
+  }
+  if (c.used('seat') && mark(c, 'drill/guest')) { c.act({ signal: 'drill/guest' }); c.act({ reward: 'heal', at: by(FREE, -0.8, 0.2) }); }
+  const guest = seen(c, CABIN, 7);
+  if (guest) tell(c, 'drill/met');
+  const met = since(c, 'drill/met'), sat = since(c, 'drill/guest');
+  // The driver. Whoever comes in is a passenger, and there is a seat left.
+  if (sat >= 0 && sat < 4) play(c, group, 0, [[0, 'salute', WHEEL, FREE]], 0);
+  else if (met >= 0 && met < 4) play(c, group, 0, [[0, 'point', WHEEL, FREE]], 0);
+  else play(c, group, 0, [[0, 'point', WHEEL, STEP], [13, 'work', undefined, AHEAD], [21, 'shout', undefined, CABIN], [23, 'work', undefined, AHEAD], [28, 'shout', undefined, CABIN], [30, 'work', undefined, AHEAD], [34, 'shout', undefined, CABIN], [36, 'point', undefined, STEP]], t);
+  // One curve to the left, one to the right. Whoever does not hold on has not understood it.
+  for (let k = 0; k < 4; k++) play(c, group, k + 1, [[0, 'stand', waiting(k), STEP], [3 + 2 * k, 'stand', STEP, SEATS[k]], [4.6 + 2 * k, 'sit', SEATS[k], AHEAD], [21.5, 'salute', undefined, by(CABIN, 0, -9)], [24, 'sit', undefined, AHEAD], [28.5, 'salute', undefined, by(CABIN, 0, 9)], [31, 'sit', undefined, AHEAD], [35 + 2 * k, 'stand', STEP, waiting(k)], [37 + 2 * k, 'stand', waiting(k), STEP]], t);
+}
+
+// ---- 9. The way to the ballroom. They went in out of the rain and left their bags to keep their places.
+export const CASES: Vec3[] = Array.from({ length: 11 }, (_, k): Vec3 => [-554.2 + 0.645 * k, 14.27, -16.5 - 0.54 * k]);
+function luggage(c: C) {
+  offer(c, 'case', (c.id === 'rain' || c.id === 'queue') && !over(c, 'cases/open'));
+  if (c.used('case') && mark(c, 'cases/open')) { c.act({ signal: 'cases/open' }); c.act({ reward: 'ammo', at: by(CASES[10], -0.7, 0) }); }
+  if (loud(c, CASES[5], 7) && !over(c, 'cases/fall')) { tell(c, 'cases/fall'); lure(host(c), [...CASES[5]], 16); }
+  // The nine have come past and taken theirs. Two are left, and nobody knows whose they are.
+  if ((c.counters['way/ballroom'] ?? 0) > 38) tell(c, 'cases/taken');
+}
+
+// ---- 10. A stop on the way to Comanche. A priest has found the book of hours of this place, and it hangs in a glass case.
+const ROAD: Vec3 = [-649.8, 7.1, 109.5], D: Vec3 = [0.756, 0, 0.655], N: Vec3 = [-0.655, 0, 0.756];
+const spot = (along: number, back: number): Vec3 => [ROAD[0] + D[0] * along + N[0] * back, ROAD[1] + 0.28 * back, ROAD[2] + D[2] * along + N[2] * back];
+export const STOP = spot(0, 0), HOURS: Vec3 = spot(-2.6, 1.2), KERB = [0, 1, 2, 3].map((k) => spot(-1.2 + 1 * k, 0.2)), PEWS = [0, 1, 2, 3].map((k) => spot(-1.4 + 0.75 * k, 2.2));
+const UPROAD = spot(-30, -4), AFTER: Vec3[] = [spot(14, 1.5), spot(30, 2)];
+function hours(c: C) {
+  const t = since(c, 'life') % 46, group = 'hours', { counters } = c;
+  offer(c, 'timetable', c.id === 'out' && !over(c, 'hours/torn') && !over(c, 'hours/flee') && cast(c, group).length > 0);
+  if (!cast(c, group).length) return;
+  if (!over(c, 'hours/flee') && (hurt(c, group) || loud(c, STOP, 15))) tell(c, 'hours/flee');
+  const flees = since(c, 'hours/flee');
+  if (flees >= 0) { if (flees < 2.2) for (let k = 0; k < 4; k++) play(c, group, k, [[0, 'duck']], 0); else leave(c, group, AFTER, 4.4); return; }
+  if (c.used('timetable') && mark(c, 'hours/torn')) c.act({ signal: 'hours/torn' });
+  const torn = since(c, 'hours/torn');
+  if (torn >= 0) {
+    // Without it nobody knows when. So they go after the bus.
+    if (torn < 5) for (let k = 0; k < 4; k++) play(c, group, k, [[0, k ? 'stand' : 'shout', undefined, HOURS], [2.5, k === 2 ? 'point' : 'stand', undefined, spot(30, -4)]], torn);
+    else leave(c, group, AFTER, 2.4);
+    return;
+  }
+  const bus = c.id === 'out' ? c.vehicle('second') ?? c.vehicle('coach') : undefined, far = bus ? flat(bus.position, STOP) : 1e9;
+  if (far < 45) tell(c, 'hours/comes');
+  if (over(c, 'hours/comes') && !over(c, 'hours/went') && far < 13) counters['hours/passes'] = 1;
+  if (counters['hours/passes'] && far > 24) tell(c, 'hours/went');
+  const went = since(c, 'hours/went');
+  if (over(c, 'hours/comes') && went < 0) {
+    // It comes. All this time it has been true.
+    for (let k = 0; k < 4; k++) play(c, group, k, [[0, far < 20 ? 'kneel' : k ? 'salute' : 'shout', KERB[k], bus!.position]], 0, 2.4);
+    return;
+  }
+  if (went >= 0 && went < 9) { for (let k = 0; k < 4; k++) play(c, group, k, [[0, k ? 'cheer' : 'work', undefined, k ? spot(30, -4) : HOURS], [5, 'stand', undefined, spot(30, -4)]], went); return; }
+  play(c, group, 0, [[0, 'work', spot(-2.4, 0.5), HOURS], [19, 'shout', undefined, PEWS[1]], [22, 'point', KERB[0], UPROAD], [37, 'stand', undefined, KERB[2]], [39, 'work', spot(-2.4, 0.5), HOURS]], t);
+  for (let k = 1; k < 4; k++) play(c, group, k, [[0, k === 2 ? 'pray' : 'sit', PEWS[k], STOP], [20 + 0.4 * k, 'stand', KERB[k], UPROAD], [25, 'salute', undefined, UPROAD], [36, 'stand', undefined, KERB[0]], [38.5 + 0.4 * k, 'sit', PEWS[k], STOP]], t);
+}
+
+const SCENES: [group: string | null, does: (c: C) => void][] = [['nineteen', count], [null, number], [null, lookout], ['cross', crossing], ['porter', soup], [null, flatshare], ['lamp', lamps], ['drill', drill], [null, luggage], ['hours', hours]];
+const OURS = new Set(SCENES.flatMap(([group]) => (group ? [group] : [])));
 /** Somebody who is only drawn: a place in the world, and nothing to press. */
 const person = (id: string, at: Vec3) => ({ id, at, via: 'use' as const, radius: 0.1, actions: [] as Action[] });
 export const lifeProps = [
@@ -176,16 +347,29 @@ export const lifeProps = [
   { id: 'card', at: CARD, via: 'use' as const, radius: 2.2, work: 0.6, actions: [] as Action[] },
   { id: 'pan', at: PAN, via: 'use' as const, radius: 2.2, actions: [] as Action[] },
   { id: 'button', at: BUTTON, via: 'use' as const, radius: 2, actions: [] as Action[] },
+  { id: 'soup', at: by(FOOT, -0.9, -0.9, HAND), via: 'use' as const, radius: 2.2, work: 0.4, actions: [] as Action[] },
+  { id: 'kettle', at: by(KETTLE, 0, 0, 0.6), via: 'use' as const, radius: 2, work: 1.2, actions: [] as Action[] },
+  { id: 'mat', at: by(MAT, 0, 0, 0.5), via: 'use' as const, radius: 1.8, actions: [] as Action[] },
+  { id: 'fuse', at: FUSE, via: 'use' as const, radius: 2.2, actions: [] as Action[] },
+  { id: 'seat', at: by(FREE, 0, 0, 0.7), via: 'use' as const, radius: 1.6, actions: [] as Action[] },
+  { id: 'case', at: by(CASES[10], 0, 0, 0.6), via: 'use' as const, radius: 2, work: 0.8, actions: [] as Action[] },
+  { id: 'timetable', at: by(HOURS, 0, 0, 1.3), via: 'use' as const, radius: 2.4, work: 0.6, actions: [] as Action[] },
   { id: 'sign', at: SIGN, via: 'shot' as const, radius: 0.45, actions: [] as Action[] },
 ];
 export const lifeSetup: Action[] = [
   one('nineteen', 'levy', TURN),
   one('cross', 'sergeant', rank(NEAR, 0)), one('cross', 'manAtArms', rank(NEAR, 1)), one('cross', 'levy', rank(NEAR, 2)),
+  one('porter', 'porter', FOOT), one('lamp', 'penitent', LAMPS[0]), { reward: 'ammo', at: GIFTS },
+  one('drill', 'sergeant', WHEEL, -Math.PI / 2), ...[0, 1, 2, 3].map((k) => one('drill', 'levy', waiting(k))),
+  one('hours', 'priest', spot(-2.4, 0.5)), ...[1, 2, 3].map((k) => one('hours', k === 2 ? 'penitent' : 'levy', PEWS[k])), { reward: 'heal', at: spot(2.6, 2.2) },
   ...lifeProps.filter((p) => p.via === 'use').map(({ id }): Action => ({ setProp: id, active: false })),
 ];
 /** All of them, every tick, in every act but the last. */
 export function life(c: C) {
   // The stage counts the rounds from the same tick.
   if (mark(c, 'life')) { c.act({ signal: 'life/begins' }); for (const [group] of SCENES) if (group) engage(c, group); }
+  // A bottle in the dark sends a man to look, and the engine then walks him back to where he was. These have their own ways to go.
+  const { s } = host(c);
+  if (s.lures.length) s.lures = s.lures.filter((l) => !OURS.has(s.army.groups[s.army.group[l.slot]]) || !s.army.view.pose[l.slot]);
   for (const [, does] of SCENES) does(c);
 }

@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
+import { lure } from '../../src/sim/lure.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
-import { BENCH, BUTTON, DOOR, FAR, LAST, NEAR, POSTS, SIGN } from '../../content/missions/13-bus-loop/life.ts';
+import { BENCH, BUTTON, BURNS, CABIN, CASES, CREST, DOOR, FAR, FOOT, FREE, FUSE, HAND, HOURS, KERB, KETTLE, LAMPS, LAST, MAT, NEAR, POSTS, SIGN, STOP, WHEEL } from '../../content/missions/13-bus-loop/life.ts';
 import { ids } from '../../content/missions/13-bus-loop/places.ts';
 
 // The ten small situations of mission 13, on the real loop. Each: nobody there, watched, used, spoiled.
@@ -11,9 +12,10 @@ const level = await levelFor('13-bus-loop');
 type G = Game;
 const CREW = ['raghav', 'aadin', 'mohit', 'dhruv'] as const;
 /** Somewhere on the loop from where nothing of this is seen, heard or touched. */
-const AWAY: Vec3 = [-583, 13.8, -28];
+const AWAY: Vec3 = [-583, 13.8, -28], AWAY_LOOP = AWAY, HOME: Vec3 = [-466, 4.4, 52];
 const flat = (a: ArrayLike<number>, b: ArrayLike<number>) => Math.hypot(a[0] - b[0], a[2] - b[2]);
-const start = (players = 1, act = 'queue', quiet = true) => {
+const start = (players = 1, act = 'queue') => {
+  const quiet = true, AWAY = act === 'rain' ? HOME : AWAY_LOOP;
   const g = new Game({ seed: 5, mission: '13-bus-loop', players: Array.from({ length: players }, (_, id) => ({ id, name: '', character: CREW[id] })) }, level());
   // Only the ten: nobody else gets in the way, and nobody is sent.
   if (quiet) { g.runtime.act({ director: false }); clear(g); }
@@ -46,7 +48,9 @@ const where = (g: G, i: number): Vec3 => { const v = g.s.army.view; return [v.x[
 const up = (g: G, group: string) => men(g, group).filter((i) => !g.s.army.view.pose[i]).length;
 const prop = (g: G, id: string) => g.s.props.find((p) => p.id === id)!;
 /** With the button held, as a player does it, not by calling the prop. */
-const use = (g: G, id: string, from: Vec3 = prop(g, id).position) => run(g, 2, { at: [from[0], prop(g, id).position[1] - 0.9, from[2]], buttons: Button.use });
+const use = (g: G, id: string, from: Vec3 = prop(g, id).position) => (run(g, 0.1, { at: from }), run(g, 2, { at: [from[0], prop(g, id).position[1], from[2]], buttons: Button.use }));
+/** What has been left within two metres of a place. */
+const gifts = (g: G, at: Vec3) => g.s.pickups.filter((p) => flat(p.position, at) < 2 && Math.abs(p.position[1] - at[1]) < 1.8).length;
 const shoot = (g: G, at: Vec3, seconds = 1, look: Vec3 = [at[0] + 1, at[1] + 30, at[2]]) => run(g, seconds, { at, look, buttons: Button.fire });
 /** So many groups stand in the line already. */
 const line = (g: G, n: number) => { for (const id of ids.slice(0, n)) { g.s.counters['go/' + id] = 1; g.s.counters['way/' + id] = 1e4; } };
@@ -98,9 +102,8 @@ test('1 count: used, he hands over what he shot with, and from then on the numbe
   const g = start();
   line(g, 1);
   run(g, 14, { at: AWAY });
-  const before = g.s.pickups.length;
   assert.ok(use(g, 'nineteenth', [LAST[0] + 1, 0, LAST[2]]).includes('count/handed'));
-  assert.equal(g.s.pickups.length, before + 1);
+  assert.equal(gifts(g, LAST), 1);
   assert.ok(run(g, 70, { at: AWAY }).includes('count/right'));
   // He gets in with the others.
   g.runtime.act({ goto: 'out' });
@@ -131,12 +134,12 @@ test('2 number: she gets up, looks at the front of that bus and sits down again'
   assert.ok(flat(prop(g, 'waiter').position, BENCH) < 4 && !told(g).includes('number/aboard'));
 });
 test('2 number: with her number in the window it is her bus', () => {
-  const g = start(), before = g.s.pickups.length;
+  const g = start();
   assert.ok(use(g, 'card', [-567.8, 0, -42.6]).includes('number/up'));
   const { phases } = watch(g, 40, () => [...prop(g, 'waiter').position], 'she');
   assert.ok(phases.includes('number/aboard'));
   assert.ok(flat(prop(g, 'waiter').position, DOOR) < 2);
-  assert.equal(g.s.pickups.length, before + 1);
+  assert.equal(gifts(g, BENCH), 1);
 });
 test('2 number: shots beside her, twice she hides, the third time she goes home', () => {
   const g = start(), beside: Vec3 = [BENCH[0] + 3, BENCH[1], BENCH[2] + 3];
@@ -213,11 +216,191 @@ test('4 crossing: shot at, they are furious and still wait for the sign; without
   assert.ok(men(h, 'cross').length < 2);
 });
 
+test('5 soup: up with an empty cart, and down with it again', () => {
+  const g = start(), man = () => men(g, 'porter')[0];
+  assert.equal(men(g, 'porter').length, 1);
+  let top = 99, bottom = 99, apart = 0;
+  const { phases, went } = watch(g, 90, () => { const p = where(g, man()), cart = prop(g, 'soup').position; top = Math.min(top, flat(p, CREST)); if (top < 1) bottom = Math.min(bottom, flat(p, FOOT)); apart = Math.max(apart, flat(p, cart)); return p; }, 'the porter');
+  assert.ok(top < 0.5 && bottom < 0.5 && went > 70, `${top} ${bottom} ${went}`);
+  assert.ok(apart < 2.2, `the cart is ${apart} m away from him`);
+  assert.ok(phases.includes('soup/up') && phases.includes('soup/down') && !phases.includes('soup/empty'));
+  // Somebody stands in his way for a while: he shows what is in it, once, and goes on.
+  const p = where(g, man()), met = run(g, 12, { at: [p[0] + 1.5, p[1], p[2] - 1.5] });
+  assert.ok(met.includes('soup/empty'));
+  assert.equal(up(g, 'porter'), 0);
+});
+test('5 soup: let go on the ramp it runs down by itself, and heads turn below', () => {
+  const g = start();
+  run(g, 34, { at: AWAY });
+  g.runtime.act({ spawn: { unit: 'levy', at: [-622, 14.05, -16], group: 'below', pose: 'guard', fixed: true } });
+  const from = [...prop(g, 'soup').position] as Vec3;
+  assert.ok(from[1] > 16.5, `it is only at ${from}`);
+  assert.ok(use(g, 'soup').includes('soup/rolls'));
+  const { phases } = watch(g, 9, () => { const [x, y, z] = prop(g, 'soup').position; return [x, y - HAND, z]; }, 'the cart');
+  assert.ok(phases.includes('soup/crash') && flat(prop(g, 'soup').position, FOOT) < 0.2);
+  assert.ok(g.s.lures.length > 0, 'nobody hears it');
+  assert.ok(gifts(g, FOOT) >= 1);
+  run(g, 60, { at: [-592, 13.5, -38] });
+  assert.equal(up(g, 'porter'), 0);
+});
+test('5 soup: at a shot he runs, and the cart stays and can still be let go', () => {
+  const g = start();
+  run(g, 25, { at: AWAY });
+  const p = where(g, men(g, 'porter')[0]);
+  shoot(g, [p[0] + 4, p[1] - 0.5, p[2] + 4], 0.5);
+  assert.ok(told(g).includes('soup/flees'));
+  run(g, 40, { at: [-592, 13.5, -38] });
+  assert.equal(men(g, 'porter').length, 0);
+  assert.ok(use(g, 'soup').includes('soup/rolls'));
+  assert.ok(run(g, 12, { at: AWAY }).includes('soup/crash'));
+});
+
+test('6 camp: the kettle, the key under the mat, and four pairs of shoes that are gone when their owners have come past', () => {
+  const g = start();
+  assert.ok(!run(g, 40, { at: AWAY }).some((p) => p.startsWith('camp/')));
+  assert.ok(!run(g, 5, { at: [KETTLE[0] + 1.5, KETTLE[1], KETTLE[2]] }).some((p) => p.startsWith('camp/')));
+  assert.ok(use(g, 'kettle').includes('camp/tea') && use(g, 'mat').includes('camp/key'));
+  assert.equal(gifts(g, KETTLE), 1);
+  shoot(g, KETTLE, 0.5);
+  assert.ok(!told(g).includes('camp/spilt'), 'there is nothing left in it');
+  g.s.counters['go/deck'] = 1;
+  assert.ok(run(g, 14, { at: AWAY }).includes('camp/shoes'));
+  const h = start();
+  shoot(h, [KETTLE[0] + 1, KETTLE[1], KETTLE[2]], 0.5);
+  assert.ok(told(h).includes('camp/spilt') && (run(h, 1, { at: AWAY }), !prop(h, 'kettle').active) && prop(h, 'mat').active);
+  assert.ok(flat(MAT, KETTLE) > 2);
+});
+
+test('7 lamp: it goes out while he stands still, and on when he lifts his arms', () => {
+  const g = start(), man = () => men(g, 'lamp')[0], lit: number[] = [];
+  const { phases, went } = watch(g, 125, () => where(g, man()), 'the penitent');
+  for (let k = 0; k < 4; k++) assert.ok(phases.filter((p) => p === 'bay/' + k).length >= 1, 'bay ' + k);
+  assert.ok(went > 30, `${went}`);
+  // He is under lamp k for thirty seconds: walks there, stands until it is dark, and asks for it.
+  const s = g.s.counters; for (let k = 0; k < 4; k++) lit.push((g.s.time - s['bay/' + k]) / 30);
+  assert.ok(lit.filter((t) => t > BURNS).length >= 2, `all of them burn: ${lit}`);
+  assert.ok(!phases.some((p) => p.startsWith('lamp/')));
+  // A soldier or a player who walks below it is seen as well.
+  const dark = lit.findIndex((t) => t > BURNS);
+  const after = run(g, 0.1, { at: AWAY }).length, a = g.s.players[0];
+  a.position = [...LAMPS[dark]];
+  const seen: string[] = [];
+  for (let i = 0; i < 20; i++) { a.position = [LAMPS[dark][0] + 0.05 * i, LAMPS[dark][1], LAMPS[dark][2]]; a.velocity = [1.5, 0, 0]; g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 1, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 }); for (const e of g.tick().events) if (e.type === 'mission') seen.push(e.phase); }
+  assert.ok(after >= 0 && seen.includes('bay/' + dark), seen.join());
+});
+test('7 lamp: whoever stands still with him has a friend; whoever pulls the fuse frightens him; whoever shoots lights his way', () => {
+  const g = start();
+  run(g, 9, { at: AWAY });
+  const p = where(g, men(g, 'lamp')[0]), beside: Vec3 = [p[0] + 2.5, p[1], p[2] + 1], before = gifts(g, p);
+  const phases = run(g, 14, { at: beside });
+  assert.ok(phases.includes('lamp/met') && phases.includes('lamp/both'));
+  assert.equal(gifts(g, p), before + 1);
+  assert.equal(up(g, 'lamp'), 0);
+  const h = start();
+  assert.ok(use(h, 'fuse', LAMPS[0].map((x, i) => (i === 1 ? x : FUSE[i] + (x - FUSE[i]) * 0.15)) as Vec3).includes('lamp/off'));
+  assert.ok(!run(h, 45, { at: AWAY }).some((q) => q.startsWith('bay/')));
+  assert.equal(men(h, 'lamp').length, 0);
+  const k = start();
+  run(k, 9, { at: AWAY });
+  shoot(k, beside, 0.5);
+  assert.ok(told(k).includes('lamp/flees'));
+  const lights = run(k, 40, { at: AWAY });
+  assert.ok(lights.includes('bay/2') && lights.includes('bay/3'), lights.join());
+  assert.equal(men(k, 'lamp').length, 0);
+});
+
+test('8 drill: in, a curve to the left, a curve to the right, and out', () => {
+  const g = start(1, 'rain'), v = g.s.army.view;
+  assert.equal(men(g, 'drill').length, 5);
+  let sat = 0;
+  const far: Vec3 = [-466, 4.4, 52];
+  const { went } = watch(g, 110, () => { const rows = men(g, 'drill').slice(1); sat = Math.max(sat, rows.filter((i) => v.pose[i] === 1).length); return where(g, rows[0]); }, 'the first', far);
+  assert.equal(g.s.objective?.id, 'rain');
+  assert.equal(sat, 4);
+  assert.ok(went > 12, `${went}`);
+  const phases = run(g, 20, { at: [CABIN[0] - 3, CABIN[1], CABIN[2] + 4] });
+  assert.ok(phases.includes('drill/met'));
+  assert.equal(up(g, 'drill'), 0);
+});
+test('8 drill: there is a seat free; and at a shot they get off in the right order', () => {
+  const g = start(1, 'rain');
+  assert.ok(use(g, 'seat', [FREE[0] - 0.9, 0, FREE[2]]).includes('drill/guest'));
+  assert.equal(gifts(g, FREE), 1);
+  assert.equal(up(g, 'drill'), 0);
+  const h = start(1, 'rain');
+  run(h, 14, { at: [-466, 4.4, 52] });
+  shoot(h, [CABIN[0], CABIN[1], CABIN[2] + 8], 0.5);
+  assert.ok(told(h).includes('drill/stop') && !prop(h, 'seat').active);
+  assert.ok(flat(where(h, men(h, 'drill')[4]), CABIN) < 3, 'the last one does not push');
+  for (const i of men(h, 'drill')) assert.ok(flat(where(h, i), WHEEL) < 12);
+  watch(h, 8, () => (men(h, 'drill').length > 1 ? where(h, men(h, 'drill')[1]) : undefined), 'the first', [-466, 4.4, 52]);
+  run(h, 40, { at: [-466, 4.4, 52] });
+  assert.equal(men(h, 'drill').length, 0);
+});
+
+test('9 luggage: eleven, then two; the last can be opened, and a shot makes them fall', () => {
+  const g = start();
+  for (const at of CASES) assert.ok(!g.world.blocked(at[0], at[1] + 0.1, at[2], 0.2, 0.6), `${at}`);
+  assert.ok(!run(g, 20, { at: [CASES[5][0] - 1, 14.27, CASES[5][2] - 1] }).some((p) => p.startsWith('cases/')));
+  assert.ok(use(g, 'case', [CASES[10][0] - 0.8, 0, CASES[10][2] - 0.4]).includes('cases/open'));
+  assert.equal(gifts(g, CASES[10]), 1);
+  g.s.counters['go/ballroom'] = 1;
+  assert.ok(run(g, 14, { at: AWAY }).includes('cases/taken'));
+  const h = start();
+  shoot(h, [CASES[5][0] - 1.5, 14.27, CASES[5][2] - 1.5], 0.5);
+  assert.ok(told(h).includes('cases/fall') && prop(h, 'case').active);
+});
+
+test('10 hours: they sit, they stand up when it is time, nothing comes, they sit down', () => {
+  const g = start(1, 'out'), v = g.s.army.view, far: Vec3 = [-560, 0, 200], did = new Set<number>();
+  // The bus stays where it is.
+  g.runtime.act({ throttle: 'coach', enabled: false });
+  assert.equal(men(g, 'hours').length, 4);
+  const { phases, went } = watch(g, 95, () => { const i = men(g, 'hours')[1]; did.add(v.pose[i]); return where(g, i); }, 'one of them', far);
+  assert.ok(did.has(1) && did.has(8) && went > 6, `${[...did]} ${went}`);
+  assert.ok(!phases.some((p) => p.startsWith('hours/')), phases.join());
+  run(g, 15, { at: [STOP[0] + 3, STOP[1], STOP[2] - 1] });
+  assert.equal(up(g, 'hours'), 0);
+});
+test('10 hours: then it comes, and they kneel; and they are there for the next one', () => {
+  const g = start(1, 'out'), bus = g.runtime.vehicle('coach')!, far: Vec3 = [-560, 0, 200], heard: string[] = [];
+  for (let i = 0; i < 24 * 10; i++) { const t = i / 240 * 120 - 60; bus.position = [-646.5 + 0.756 * t, 7, 105.7 + 0.655 * t]; bus.route = []; bus.speed = 0; heard.push(...run(g, 0.1, { at: far })); if (Math.abs(t) < 0.3) assert.ok(men(g, 'hours').every((k, n) => flat(where(g, k), KERB[n]) < 0.6), 'they are not at the kerb'); }
+  assert.ok(heard.includes('hours/comes') && heard.includes('hours/went'));
+  run(g, 60, { at: far });
+  assert.equal(men(g, 'hours').length, 4);
+  assert.equal(up(g, 'hours'), 0);
+});
+test('10 hours: without their book they go after the bus; a shot sends them off', () => {
+  const g = start(1, 'out');
+  assert.ok(use(g, 'timetable', [HOURS[0] + 1, 0, HOURS[2] - 0.6]).includes('hours/torn'));
+  run(g, 50, { at: [-560, 0, 200] });
+  assert.equal(men(g, 'hours').length, 0);
+  const h = start(1, 'out');
+  shoot(h, [STOP[0] + 6, STOP[1], STOP[2] - 6], 0.5);
+  assert.ok(told(h).includes('hours/flee'));
+  run(h, 30, { at: [-560, 0, 200] });
+  assert.equal(men(h, 'hours').length, 0);
+});
+
+test('a noise in the dark leads none of them away from what they do', () => {
+  const g = start();
+  run(g, 9, { at: AWAY });
+  const i = men(g, 'lamp')[0], p = where(g, i), h = g.save();
+  run(g, 12, { at: AWAY });
+  const quiet = where(g, i);
+  g.restore(h);
+  lure(g, [p[0] + 6, p[1], p[2] + 3], 14);
+  assert.ok(g.s.lures.length > 0);
+  run(g, 12, { at: AWAY });
+  assert.deepEqual(where(g, i), quiet);
+});
 test('saved and restored in the middle, everything goes on the same', () => {
   const g = start();
   line(g, 1);
   run(g, 20, { at: AWAY });
   twice(g, 25);
+  // And in the middle of what somebody has begun.
+  for (const id of ['card', 'button', 'soup', 'fuse', 'seat']) { const h = start(); run(h, 22, { at: AWAY }); use(h, id, id === 'fuse' ? [FUSE[0] + (LAMPS[0][0] - FUSE[0]) * 0.15, 0, FUSE[2] + (LAMPS[0][2] - FUSE[2]) * 0.15] : undefined); assert.ok(told(h).includes(id), id); twice(h, 6); }
 });
 test('whoever joins late is told everything and sees everybody where they are', () => {
   const g = start(2);
@@ -266,5 +449,12 @@ test('the stage draws each of them where the simulation has them, nothing twice,
   step(50);
   assert.equal(who('waiter', AWAY)[0].pose, 'sit');
   for (const act of ['tower', 'out']) { g.runtime.act({ goto: act }); step(4); assert.equal(who('waiter', AWAY).length, 1); }
-  assert.ok(most < 90, `${most} things`);
+  // And beside each of the other six, before and after.
+  const places: Record<string, Vec3> = { camp: KETTLE, lamp: LAMPS[1], drill: CABIN, cases: CASES[5], hours: STOP };
+  const looks = () => { for (const [name, at] of [...Object.entries(places), ['soup', [...prop(g, 'soup').position] as Vec3] as const]) assert.ok(from(at).some((n) => n.key.startsWith('life/') && flat(n.position, at) < 6), name); };
+  looks();
+  for (const [signal] of Object.entries({ 'soup/rolls': 1, 'soup/crash': 1, 'soup/empty': 1, 'camp/tea': 1, 'camp/key': 1, 'camp/spilt': 1, 'camp/shoes': 1, 'lamp/off': 1, 'drill/guest': 1, 'drill/stop': 1, 'cases/open': 1, 'cases/fall': 1, 'cases/taken': 1, 'hours/torn': 1, 'hours/comes': 1 })) { g.runtime.act({ signal }); step(1); looks(); }
+  step(8);
+  looks();
+  assert.ok(most < 110, `${most} things`);
 });
