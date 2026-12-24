@@ -3,6 +3,8 @@ step: The repair of 67607024, with and without, 64 of 64 games. After it: the ta
 
 <!-- unrest -->
 ## The guard who recognises a player again: without > with the repair (64 of 64 games)
+**The bar is not met, because of mission 14 alone:** 2.88 > 4.36 downs, and seed 1 no longer reaches the end (20 minutes, stuck in `learned`). Mission 11 alone is over 3 as well, but just as much without the repair (5.31 > 5.13). Every other mission stays under 3 alone. All missions together: alone 1.83 > 2.01, with four 1.25 > 1.05. More seeds of mission 14 alone are being played now, to see whether it is the repair or chance.
+
 Commit 67607024. Without: the same commit with `src/sim` of de81cabf (three files differ: fields.ts, nerve.ts, wits.ts). `zz-acts.ts play`, the new walk on both sides, missions 09 to 16, crews 1 and 4, seeds 1 and 2. All lines unchanged in `unrest-without.jsonl` and `unrest-with.jsonl`.
 
 | Mission | Downs per ten minutes alone, without > with (seed 1, seed 2) | With four, without > with (seed 1, seed 2) | Minutes, alone · with four | Games not to the end |
