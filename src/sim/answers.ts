@@ -1,4 +1,5 @@
 import type { Game } from './index.ts';
+import type { Pressure } from './mission.ts';
 import type { UnitId, Vec3 } from '../shared/types.ts';
 import { counter, unit as U, type State } from './state.ts';
 import { habitOf, type HabitId } from './habits.ts';
@@ -10,10 +11,9 @@ import { guardOf } from './pressure.ts';
 // swords, it costs them something, and it opens another door. No answer takes a weapon away from anybody:
 // a grenade still kills whoever stands beside it. They only stop standing beside it.
 
-export type AnswerId = 'spread' | 'mantlet' | 'smoke' | 'decoy' | 'watch' | 'hounds' | 'stakes';
 export interface Answer {
-  id: AnswerId;
-  against: HabitId;
+  /** An answer has the name of the habit it is for. */
+  id: HabitId;
   /** First day on which the army knows how. */
   day: number;
   /** For designers, hints and the lab: what a player sees, and what it opens. */
@@ -24,55 +24,62 @@ export interface Answer {
   /** How a group that carries it comes. */
   side?: 'ahead' | 'left' | 'right' | 'behind';
   tactic?: TacticId;
+  goal?: 'door';
 }
 export const ANSWERS: readonly Answer[] = [
   {
-    id: 'spread', against: 'blast', day: 0,
-    shows: 'They walk three metres apart, wide across the street.',
+    id: 'blast', day: 0, tactic: 'press',
+    shows: 'They stand four metres apart, wide across the street.',
     opens: 'No shield wall and nobody covers his neighbour. A rifle picks them off one by one, and one can walk between them.',
     line: 'They’re keeping apart now. So pick them off.',
   },
   {
-    id: 'mantlet', against: 'far', day: 2,
+    id: 'far', day: 2,
     shows: 'A wall of planks on wheels comes first, the others walk behind it.',
     opens: 'It is slow, looks one way, and puts them all in one spot: go round it, or throw something over it.',
     line: 'They’re all behind that thing. Go around!',
   },
   {
-    id: 'smoke', against: 'still', day: 0, tactic: 'screen',
+    id: 'still', day: 0, tactic: 'screen',
     shows: 'Arms go up, pots fly, and a grey wall stands between you and them.',
     opens: 'They cannot see you either. Leave, and they storm an empty corner. A blast clears it.',
     line: 'Smoke! They can’t see us either. Move!',
   },
   {
-    id: 'decoy', against: 'officer', day: 1,
+    id: 'officer', day: 1,
     shows: 'Two of them behave like officers: one wears the coat and says nothing, a plain man at the back does the shouting.',
     opens: 'The real one has no mail and no guard. Listen for him, and one shot breaks all of them.',
     line: 'That wasn’t him. The one who’s yelling, that’s him!',
   },
   {
-    id: 'watch', against: 'roof', day: 0,
-    shows: 'Crossbows stay back at the corners and look up.',
-    opens: 'Those men are missing in the street, and they are slow to turn: come down on the other side.',
+    id: 'roof', day: 0,
+    shows: 'Two crossbows in the group look up all the time, and somebody carries a rope.',
+    opens: 'Whoever looks up sees badly what is in front of him, and there is a man less for the street: come down on the other side.',
     line: 'They’re watching the roofs. Nobody’s watching the street.',
   },
   {
-    id: 'hounds', against: 'past', day: 0, side: 'ahead', tactic: 'wait',
+    id: 'run', day: 0, side: 'ahead', tactic: 'wait',
     shows: 'A post with dogs across the way you are going, barking before you are there.',
     opens: 'They all stand in front of you. The way round and the way back are empty, and dogs die from one hit.',
     line: 'Dogs up ahead. They put them all in front.',
   },
   {
-    id: 'stakes', against: 'truck', day: 1, side: 'ahead', tactic: 'wait',
+    id: 'wheels', day: 1, side: 'ahead', tactic: 'wait',
     shows: 'A block of spears stands across the road and does not step aside.',
     opens: 'They stand shoulder to shoulder and look down the road. Get out and come from the side.',
     line: 'Spears across the road. Get out, go around the side!',
   },
+  {
+    id: 'indoors', day: 0, goal: 'door',
+    shows: 'They go for the door, not for you, and bar it. Smoke rises in front of the next way out.',
+    opens: 'Nobody comes in as long as they lean on that door: shoot through it, kick it open, or take the window behind them.',
+    line: 'They’re shutting us in. Hit that door!',
+  },
 ];
-export const answer = (id: AnswerId) => ANSWERS.find((a) => a.id === id)!;
+export const answer = (id: HabitId) => ANSWERS.find((a) => a.id === id)!;
 
 export interface Active {
-  id: AnswerId;
+  id: HabitId;
   /** Whose habit it is. */
   player: number;
   since: number;
@@ -81,7 +88,7 @@ export interface Active {
 }
 /** A group that carries something. */
 interface Bearers {
-  id: AnswerId;
+  id: HabitId;
   slots: number[];
   ids: number[];
   first: number;
@@ -97,21 +104,23 @@ interface Mask {
 export interface Army {
   on: Active[];
   /** By answer: not again before this tick. */
-  after: Partial<Record<AnswerId, number>>;
-  said: AnswerId[];
+  after: Partial<Record<HabitId, number>>;
+  said: HabitId[];
   bearers: Bearers[];
   masks: Mask[];
   /** Pots in the air: tick, x, y, z. */
   pots: number[][];
+  /** Encounters since one came without an answer. */
+  row: number;
   mood: string;
   reviewed: number;
   spoke: number;
 }
 export function army(g: Game): Army {
   const s = g.s as State & { answers?: Army };
-  return (s.answers ??= { on: [], after: {}, said: [], bearers: [], masks: [], pots: [], mood: '', reviewed: -9999, spoke: -999 });
+  return (s.answers ??= { on: [], after: {}, said: [], bearers: [], masks: [], pots: [], row: 0, mood: '', reviewed: -9999, spoke: -999 });
 }
-export const active = (g: Game, id: AnswerId) => army(g).on.find((a) => a.id === id);
+export const active = (g: Game, id: HabitId) => army(g).on.find((a) => a.id === id);
 
 /** Groups before they give an answer up, and ticks before they come back to it. */
 const TRIES = 3,
@@ -120,10 +129,14 @@ const TRIES = 3,
   REVIEW = 30 * 75;
 
 /** They talk it over while nobody fights: when the director starts again after a rest, or after 75 s without one. */
+type Switches = Pressure & { answers?: boolean | HabitId[]; learn?: boolean };
+/** What the author of the act wants. Both are true if he says nothing. */
+export const pressureOf = (g: Game): Switches => g.mission.acts?.[g.s.step]?.pressure ?? {};
 function review(g: Game) {
   const s = g.s,
     m = army(g),
-    { notices, answers } = mind(g),
+    { notices } = mind(g),
+    { answers = true, learn = true } = pressureOf(g),
     mood = s.acts.mood,
     fresh = mood === 'build' && m.mood !== 'build';
   m.mood = mood;
@@ -131,42 +144,45 @@ function review(g: Game) {
   m.reviewed = s.time;
   for (let n = m.on.length - 1; n >= 0; n--) {
     const a = m.on[n],
-      gone = habitOf(g, answer(a.id).against).share < notices - 0.2;
+      gone = habitOf(g, a.id).share < notices - 0.2;
     if (!gone && a.brought < TRIES && s.time - a.since < LONGEST) continue;
     m.on.splice(n, 1);
     m.after[a.id] = s.time + (gone ? 0 : AGAIN);
     signal(g, a.id, 'over');
   }
+  if (!answers || !learn) return;
   const day = g.mission.day ?? 99,
-    options = ANSWERS.filter((a) => a.day <= day && s.time >= (m.after[a.id] ?? 0) && !m.on.some((o) => o.id === a.id))
-      .map((a) => ({ a, ...habitOf(g, a.against) }))
+    options = ANSWERS.filter((a) => a.day <= day && (answers === true || answers.includes(a.id)) && s.time >= (m.after[a.id] ?? 0) && !m.on.some((o) => o.id === a.id))
+      .map((a) => ({ a, ...habitOf(g, a.id) }))
       .filter((o) => o.share >= notices)
       .sort((p, q) => q.share - p.share);
   // One new thing at a time, so that everybody can see what it is.
-  if (options.length && m.on.length < answers) {
+  if (options.length && !m.on.length) {
     const { a, player } = options[0];
     m.on.push({ id: a.id, player, since: s.time, brought: 0 });
     signal(g, a.id, 'on');
     counter(s, 'answers');
   }
 }
-const signal = (g: Game, id: AnswerId, what: string, at?: Vec3) => g.events.push({ type: 'mission', id: g.mission.id, phase: `answer/${id}/${what}`, ...(at && { at }) });
+const signal = (g: Game, id: HabitId, what: string, at?: Vec3) => g.events.push({ type: 'mission', id: g.mission.id, phase: `answer/${id}/${what}`, ...(at && { at }) });
 
-/** The answer the next group should carry: the one that has been shown least. */
+/** The answer the next group should carry. */
 export function carried(g: Game): Active | undefined {
-  return army(g)
-    .on.filter((a) => a.brought < TRIES)
-    .sort((a, b) => a.brought - b.brought)[0];
+  const { on, row } = army(g);
+  // Never the first group of a mission, and never more than two in a row.
+  return g.s.director.waves && row < 2 ? on.find((a) => a.brought < TRIES) : undefined;
 }
 /** Changes who comes. It never adds a man: what they carry or wait for costs them somebody in the fight. */
-export function dress(g: Game, id: AnswerId, units: UnitId[]): UnitId[] {
+export function dress(g: Game, id: HabitId, units: UnitId[]): UnitId[] {
   const n = units.length,
     day = g.mission.day ?? 99;
-  if (id === 'mantlet') return ['mantlet' as UnitId, ...units.filter((u) => u !== 'cavalry' && u !== 'dog').concat('levy', 'levy').slice(0, Math.max(2, n - 1))];
-  if (id === 'watch') return (day ? ['crossbowman', 'climber', 'crossbowman', 'levy'] : ['crossbowman', 'levy', 'crossbowman', 'levy']).slice(0, Math.max(3, n - 1)) as UnitId[];
-  if (id === 'hounds') return Array.from({ length: Math.max(3, n) }, (_, i) => (i % 5 < 2 ? 'dog' : i % 2 ? 'levy' : 'spearman'));
-  if (id === 'stakes') return Array.from({ length: Math.max(3, n) }, () => 'spearman');
-  if (id === 'decoy') {
+  if (id === 'far') return ['mantlet' as UnitId, ...units.filter((u) => u !== 'cavalry' && u !== 'dog').concat('levy', 'levy').slice(0, Math.max(2, n - 1))];
+  if (id === 'roof') return (day ? ['crossbowman', 'climber', 'crossbowman', 'levy'] : ['crossbowman', 'levy', 'crossbowman', 'levy']).slice(0, Math.max(3, n - 1)) as UnitId[];
+  if (id === 'run') return Array.from({ length: Math.max(3, n) }, (_, i) => (i % 5 < 2 ? 'dog' : i % 2 ? 'levy' : 'spearman'));
+  // Nobody can bar a door with a dog.
+  if (id === 'indoors') return units.map((u) => (u === 'dog' || u === 'cavalry' ? 'levy' : u));
+  if (id === 'wheels') return Array.from({ length: Math.max(3, n) }, () => 'spearman');
+  if (id === 'officer') {
     // The coat, somebody beside him, and the plain man: so that they are together even in the first half of a pincer.
     const [next, ...rest] = units.filter((u) => u !== 'sergeant' && u !== 'bearer').concat('levy', 'levy', 'spearman');
     return ['sergeant', next, 'levy', ...rest.slice(0, Math.max(3, n) - 3)];
@@ -174,7 +190,7 @@ export function dress(g: Game, id: AnswerId, units: UnitId[]): UnitId[] {
   return units;
 }
 /** The men who came with it, as soon as they are on the ground. */
-export function enlisted(g: Game, id: AnswerId, first: number, count: number) {
+export function enlisted(g: Game, id: HabitId, first: number, count: number) {
   const m = army(g),
     a = g.s.army,
     v = a.view,
@@ -183,7 +199,10 @@ export function enlisted(g: Game, id: AnswerId, first: number, count: number) {
   if (on) on.brought++;
   m.bearers.push({ id, slots, ids: slots.map((i) => v.id[i]), first, count });
   if (m.bearers.length > 6) m.bearers.shift();
-  if (id !== 'decoy' || count < 3) return;
+  // Orders the soldiers understand by themselves, see front.ts and wits.ts.
+  if (id === 'blast') slots.forEach((i, n) => (a.apart[i] = n + 1));
+  if (id === 'roof') for (const i of slots) if (v.unit[i] === U.crossbowman) a.skyward[i] = 1;
+  if (id !== 'officer' || count < 3) return;
   const worn = slots.find((i) => v.unit[i] === U.sergeant),
     real = slots.findLast((i) => v.unit[i] === U.levy);
   if (worn === undefined || real === undefined) return;
@@ -201,7 +220,7 @@ export function leads(g: Game, id: number, unit: UnitId | number) {
   return unit === 'sergeant' || unit === 'bearer' || unit === U.sergeant || unit === U.bearer;
 }
 
-function speak(g: Game, id: AnswerId, at: Vec3) {
+function speak(g: Game, id: HabitId, at: Vec3) {
   const m = army(g);
   if (m.said.includes(id) || g.s.time - m.spoke < 150) return;
   m.said.push(id);
@@ -225,60 +244,18 @@ function visible(g: Game, i: number, reach: number) {
   });
 }
 
-const APART = 2.7;
-/** Those who are not at his throat step away from each other, a hand's breadth at a time. */
-function scatter(g: Game) {
-  const s = g.s,
-    a = s.army,
-    b = a.view,
-    c = g.crowd,
-    w = g.world;
-  for (let n = 0; n < c.count; n++) {
-    const i = c.index[n],
-      d = c.distance[i];
-    if (d > 45) break;
-    if (d < 7 || (i + s.time) % 5 || !a.hp[i] || b.pose[i] || a.cast[i] || a.wind[i] || a.stun[i] || a.climb[i] || a.rail[i] || a.deck[i] || a.boss[i] || b.engine[i] || a.panic[i] || a.narrow[i]) continue;
-    const u = Math.floor(b.x[i]),
-      v = Math.floor(b.z[i]);
-    let x = 0,
-      z = 0;
-    for (let m = u - 3; m <= u + 3; m++)
-      for (let o = v - 3; o <= v + 3; o++) {
-        let limit = 6;
-        for (let j = c.buckets[c.hash(m, o)]; j >= 0 && limit--; j = c.links[j]) {
-          if (j === i || !a.hp[j] || Math.abs(b.y[i] - b.y[j]) > 1.2) continue;
-          const dx = b.x[i] - b.x[j],
-            dz = b.z[i] - b.z[j],
-            r = Math.hypot(dx, dz);
-          if (r >= APART || r < 0.01) continue;
-          x += (dx / r) * (APART - r);
-          z += (dz / r) * (APART - r);
-        }
-      }
-    const l = Math.hypot(x, z);
-    if (l < 0.15) continue;
-    const step = Math.min(0.36, l * 0.5) / l,
-      X = b.x[i] + x * step,
-      Z = b.z[i] + z * step;
-    if (w.boxes.length || w.ground || w.lot) {
-      const y = w.groundHeight(X, Z, b.y[i] + 0.4);
-      if (Math.abs(y - b.y[i]) > 0.35 || w.blocked(X, y, Z, b.flags[i] & 8 ? 0.42 : 0.28, 1.66)) continue;
-      b.y[i] = y;
-    }
-    b.x[i] = X;
-    b.z[i] = Z;
-  }
-}
+const APART = 3;
 /** Do three of those he can see stand well apart from each other? Then one can talk about it. */
 function apart(g: Game) {
   const c = g.crowd,
-    v = g.s.army.view,
+    a = g.s.army,
+    v = a.view,
     seen: number[] = [];
   for (let n = 0; n < c.count && seen.length < 4; n++) {
     const i = c.index[n],
       d = c.distance[i];
     if (d > 40) break;
-    if (d < 9 || !g.s.army.hp[i] || v.pose[i] || !visible(g, i, 40)) continue;
+    if (d < 9 || !a.hp[i] || !a.apart[i] || v.pose[i] || !visible(g, i, 40)) continue;
     if (seen.some((j) => Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j]) < APART * 0.8)) return -1;
     seen.push(i);
   }
@@ -323,16 +300,15 @@ export function answersTick(g: Game) {
     if (s.time < at) continue;
     m.pots.splice(n, 1);
     s.smoke.push({ soldier: 60000 + (s.serial++ % 5000), position: [x, y, z], radius: 3.6, ticks: 240 });
-    if (active(g, 'smoke')) speak(g, 'smoke', [x, y, z]);
+    if (active(g, 'still')) speak(g, 'still', [x, y, z]);
   }
-  if (active(g, 'spread')) {
-    // Nobody can stand shoulder to shoulder and three metres apart.
+  if (active(g, 'blast')) {
+    // Nobody can stand shoulder to shoulder and four metres apart.
     if (s.time % 15 === 0) for (const p of s.players) guardOf(g, p).wall = Math.max(guardOf(g, p).wall, s.time + 60);
-    scatter(g);
-    const i = s.time % 30 || m.said.includes('spread') ? -1 : apart(g);
-    if (i >= 0) speak(g, 'spread', [v.x[i], v.y[i], v.z[i]]);
+    const i = s.time % 30 || m.said.includes('blast') ? -1 : apart(g);
+    if (i >= 0) speak(g, 'blast', [v.x[i], v.y[i], v.z[i]]);
   }
-  const smoke = active(g, 'smoke');
+  const smoke = active(g, 'still');
   if (smoke && s.time % 30 === 0) {
     // The pots are in their hands already.
     const cast = s.casts[smoke.player],
@@ -348,14 +324,14 @@ export function answersTick(g: Game) {
       if (e.type === 'soldierDeath' && e.soldier === mask.worn) {
         // Nobody runs. The plain man at the back gives the next order.
         mask.cry = 0;
-        signal(g, 'decoy', 'fell', [...e.position]);
+        signal(g, 'officer', 'fell', [...e.position]);
         m.spoke = -999;
-        speak(g, 'decoy', [v.x[i], v.y[i], v.z[i]]);
+        speak(g, 'officer', [v.x[i], v.y[i], v.z[i]]);
       }
     if (v.pose[i] || s.time < mask.cry || a.panic[i] || a.wind[i] || a.stun[i]) continue;
     mask.cry = s.time + 105;
     hold(g, i, HOLD.shout, 30);
-    signal(g, 'decoy', 'order', [v.x[i], v.y[i] + 1.6, v.z[i]]);
+    signal(g, 'officer', 'order', [v.x[i], v.y[i] + 1.6, v.z[i]]);
   }
   if (s.time % 15) return;
   for (let n = m.bearers.length - 1; n >= 0; n--) {
@@ -365,8 +341,8 @@ export function answersTick(g: Game) {
       m.bearers.splice(n, 1);
       continue;
     }
-    if (b.id === 'spread' || b.id === 'smoke' || b.id === 'decoy') continue;
-    const sign = left.find((i) => (b.id === 'mantlet' ? v.engine[i] === 5 : b.id === 'watch' ? v.unit[i] === U.crossbowman : b.id === 'hounds' ? v.unit[i] === U.dog : true));
+    if (b.id === 'blast' || b.id === 'still' || b.id === 'officer') continue;
+    const sign = left.find((i) => (b.id === 'far' ? v.engine[i] === 5 : b.id === 'roof' ? v.unit[i] === U.crossbowman : b.id === 'run' ? v.unit[i] === U.dog : true));
     if (sign !== undefined && visible(g, sign, 60)) speak(g, b.id, [v.x[sign], v.y[sign], v.z[sign]]);
   }
 }

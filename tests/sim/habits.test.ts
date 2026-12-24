@@ -13,12 +13,23 @@ const bring = (g: Game, unit: UnitId, at: Vec3, count = 1) => {
   g.runtime.act({ spawn: { unit, at, count, fixed: true } });
   return first;
 };
+/** Everybody falls but one, who has seen it from the next street. Without him the army would never know. */
+const clear = (g: Game, witness = true) => {
+  const { hp, view: v } = g.s.army;
+  let one = witnesses.get(g);
+  for (let i = 0; i < v.count; i++) if (i !== one) hp[i] = 0;
+  if (!witness) return;
+  if (one === undefined || hp[one] <= 0) witnesses.set(g, (one = bring(g, 'levy', [15, 0, 0])));
+  [v.x[one], v.z[one]] = [15, 0];
+};
+const witnesses = new WeakMap<Game, number>();
 const shoot = (g: Game, i: number) => {
   g.s.kit[0].fireTick = g.s.time;
   wound(g, i, 999, [0, 0, 0], 'bullet');
 };
 /** Every two seconds four men come, and something happens to them. */
-function fight(g: Game, rounds: number, where: Vec3, way: (first: number, n: number) => void, units: UnitId[] = ['levy']) {
+function fight(g: Game, rounds: number, where: Vec3, way: (first: number, n: number) => void, units: UnitId[] = ['levy'], witness = true) {
+  clear(g, witness);
   for (let n = 0; n < rounds; n++) {
     let first = -1;
     for (const u of units) {
@@ -29,8 +40,11 @@ function fight(g: Game, rounds: number, where: Vec3, way: (first: number, n: num
     // One man per tick.
     way(first, n);
     run(g, 58);
-    for (let i = 0; i < g.s.army.view.count; i++) g.s.army.hp[i] = 0;
+    clear(g, witness);
   }
+  // Within ten seconds word gets round.
+  run(g, 300);
+  clear(g, witness);
 }
 const blast = (g: Game) => (first: number) => inside(g, () => {
   const v = g.s.army.view;
@@ -73,7 +87,7 @@ test('standing still counts only in a fight, and walking about ends it', () => {
           shoot(g, i);
         }
         if (moves && g.s.time % 30 === 0) p.position = [-15, p.position[1], 15 + 8 * Math.sin(g.s.time / 90)];
-        if (g.s.time % 300 === 0) for (let i = 0; i < g.s.army.view.count; i++) g.s.army.hp[i] = 0;
+        if (fights && g.s.time % 150 === 0) clear(g);
       });
   stay(60, false, false);
   assert.equal(share(g, 'still'), 0, 'nobody there, no habit');
@@ -88,7 +102,7 @@ test('a roof, the truck and running past', () => {
     p = g.s.players[0],
     pack = () => {
       if (g.s.time % 90) return;
-      for (let i = 0; i < g.s.army.view.count; i++) g.s.army.hp[i] = 0;
+      clear(g);
       bring(g, 'levy', [p.position[0] + 8, 0, -15], 4);
     };
   run(g, 30 * 75, () => {
@@ -97,7 +111,7 @@ test('a roof, the truck and running past', () => {
     g.s.kit[0].fireTick = g.s.time;
     pack();
   });
-  assert.ok(share(g, 'roof') > 0.55 && share(g, 'truck') < 0.05, JSON.stringify(taste(g, 0)));
+  assert.ok(share(g, 'roof') > 0.55 && share(g, 'wheels') < 0.05, JSON.stringify(taste(g, 0)));
   const h = empty({ start: [-15, 0, 44] }),
     q = h.s.players[0];
   let yaw = 0;
@@ -107,40 +121,40 @@ test('a roof, the truck and running past', () => {
     if (q.position[2] > 42) yaw = 0;
     Object.assign(h.s.kit[0].frame, { yaw, moveY: 1, buttons: Button.sprint });
     if (h.s.time % 60 === 0) {
-      for (let i = 0; i < h.s.army.view.count; i++) h.s.army.hp[i] = 0;
+      clear(h);
       bring(h, 'levy', [-15, 0, Math.max(-46, Math.min(46, q.position[2] + 17 * Math.cos(yaw)))], 4);
     }
   });
-  assert.ok(share(h, 'past') > 0.55, JSON.stringify(taste(h, 0)));
+  assert.ok(share(h, 'run') > 0.55, JSON.stringify(taste(h, 0)));
   const t = empty();
   t.runtime.act({ vehicle: 'pickup', at: [-15, 0, 13] });
   run(t, 30 * 75, () => {
     t.s.kit[0].frame.buttons = t.s.players[0].vehicle === null ? Button.use : 0;
     t.s.vehicles[0].health = 900;
     if (t.s.time % 90 === 0) {
-      for (let i = 0; i < t.s.army.view.count; i++) t.s.army.hp[i] = 0;
+      clear(t);
       bring(t, 'levy', [-15, 0, -20], 3);
     }
   });
-  assert.ok(share(t, 'truck') > 0.55, JSON.stringify(taste(t, 0)));
+  assert.ok(share(t, 'wheels') > 0.55, JSON.stringify(taste(t, 0)));
 });
 test('it fades: seven quiet minutes and half of it is forgotten', () => {
-  const g = empty({ habits: [[100, 100, 0, 0, 0, 0, 0]] });
+  const g = empty({ habits: [[100, 100, 0, 0, 0, 0, 0, 0]] });
   run(g, 30 * 420);
   assert.ok(Math.abs(share(g, 'roof') - 0.5) < 0.02, String(share(g, 'roof')));
 });
 test('everybody has his own, and the crew is answered for the strongest one', () => {
-  const g = empty({ players: 3, habits: [[70, 0, 0, 0, 0, 0, 0], [0, 80, 0, 0, 0, 0, 0], undefined] });
+  const g = empty({ players: 3, habits: [[70, 0, 0, 0, 0, 0, 0, 0], [0, 80, 0, 0, 0, 0, 0, 0], undefined] });
   assert.deepEqual([habitOf(g, 'roof').player, habitOf(g, 'blast').player, habitOf(g, 'far').player], [0, 1, -1]);
   g.leave(1);
   assert.equal(habitOf(g, 'blast').share, 0, 'whoever has left is not answered any more');
 });
-test('home and back: seven numbers, half forgotten, and nonsense is no memory', () => {
-  const g = empty({ habits: [[0, 80, 0, 0, 0, 0, 0]] }),
+test('home and back: eight numbers, the two strongest at half strength, and nonsense is no memory', () => {
+  const g = empty({ habits: [[0, 80, 0, 0, 0, 0, 0, 0]] }),
     kept = keep(g, 0);
-  assert.deepEqual(kept, [0, 44, 0, 0, 0, 0, 0]);
+  assert.deepEqual(kept, [0, 40, 0, 0, 0, 0, 0, 0]);
   assert.ok(JSON.stringify(kept).length < 32);
-  for (const bad of [undefined, null, [], [1, 2], 'roof', [NaN, 1e9, -5, 0, 0, 0, 0], [{}, 0, 0, 0, 0, 0, 0]]) {
+  for (const bad of [undefined, null, [], [1, 2], 'roof', [NaN, 1e9, -5, 0, 0, 0, 0, 0], [{}, 0, 0, 0, 0, 0, 0, 0]]) {
     const h = empty({ seed: 2 });
     h.leave(0);
     delete (h.s as never as { habits?: unknown }).habits;
@@ -151,12 +165,36 @@ test('home and back: seven numbers, half forgotten, and nonsense is no memory', 
   }
 });
 test('at the end of a mission it is told once, for each player his own', () => {
-  const g = town({ players: 2, habits: [[0, 80, 0, 0, 0, 0, 0]], act: { pressure: { limit: 0 }, done: (ctx) => ctx.elapsed > 2 } }),
+  const g = town({ players: 2, habits: [[0, 80, 0, 0, 0, 0, 0, 0]], act: { pressure: { limit: 0 }, done: (ctx) => ctx.elapsed > 2 } }),
     told: string[] = [];
   run(g, 200, (events) => {
     for (const e of events) if (e.type === 'mission' && e.phase.startsWith('habits/')) told.push(e.phase);
   });
   assert.equal(told.length, 2, told.join());
-  assert.match(told[0], /^habits\/0\/0\.4\d\.0\.0\.0\.0\.0$/);
-  assert.equal(told[1], 'habits/1/0.0.0.0.0.0.0');
+  assert.match(told[0], /^habits\/0\/0\.(40|39)\.0\.0\.0\.0\.0\.0$/);
+  assert.equal(told[1], 'habits/1/0.0.0.0.0.0.0.0');
+});
+test('no witness, no lesson: whoever leaves nobody alive stays a riddle', () => {
+  const g = empty();
+  fight(g, 8, [-15, 0, 0], blast(g), ['levy'], false);
+  assert.ok(share(g, 'blast') < 0.05, 'nobody told ' + share(g, 'blast'));
+  const h = empty();
+  fight(h, 8, [-15, 0, 0], blast(h));
+  assert.ok(share(h, 'blast') > 0.6, 'one man told ' + share(h, 'blast'));
+});
+test('fighting from inside a house', () => {
+  const g = empty({ start: [-30, 0.1, 30] });
+  run(g, 30 * 75, () => {
+    g.s.kit[0].fireTick = g.s.time;
+    if (g.s.time % 90 === 0) {
+      clear(g);
+      bring(g, 'levy', [-15, 0, 15], 3);
+    }
+  });
+  assert.ok(share(g, 'indoors') > 0.55, JSON.stringify(taste(g, 0)));
+});
+test('where an author says so, nothing is noted', () => {
+  const g = empty({ act: { pressure: { limit: 0, learn: false } as never } });
+  fight(g, 5, [-15, 0, 0], blast(g));
+  assert.equal(share(g, 'blast'), 0);
 });

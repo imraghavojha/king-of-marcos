@@ -9,9 +9,9 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 
 const START: Vec3 = [3540, -32.1, -341];
 /** In the order of HABITS in src/sim/habits.ts. */
-const heard = (n: number) => Array.from({ length: 7 }, (_, i) => (i === n ? 95 : 0));
+const heard = (n: number) => Array.from({ length: 8 }, (_, i) => (i === n ? 95 : 0));
 
-const station = (id: string, goal: string, habits: number[], pressure: Pressure & { wants?: unknown } = {}, more: Partial<Mission> = {}): Mission => ({
+const station = (id: string, goal: string, habits: number[], pressure: Pressure & { things?: unknown } = {}, more: Partial<Mission> = {}): Mission => ({
   id: 'yard-' + id, start: START, yaw: 0, day: 9,
   weapons: ['carbine', 'pistol', 'pumpShotgun', 'huntingRifle', 'grenadeLauncher', 'knife'],
   areas: { here: { center: [3525, -28, -325], radius: 95, height: 14 }, away: { center: [3600, -32.5, -360], radius: 5 } },
@@ -23,11 +23,11 @@ const station = (id: string, goal: string, habits: number[], pressure: Pressure 
   }],
   ...more,
   setup: [{ weather: 'clear', hour: 11 }, ...(more.setup ?? [])],
-  // Until hooks/7-mission.patch is in, the type of missions does not know this one.
+  // Until hooks/4-mission.patch is in, the type of missions does not know this one.
   ...({ habits } as object),
 });
 
-/** You throw grenades. They keep three metres apart, so take the rifle. */
+/** You throw grenades. They keep four metres apart, so take the rifle. */
 export const spread = station('spread', 'Pick them off', heard(1));
 /** You shoot from far away. A wall of planks on wheels comes first. Go round it. */
 export const mantlet = station('mantlet', 'Go around the planks', heard(2));
@@ -42,9 +42,12 @@ export const hounds = station('hounds', 'Get to the marker', heard(4));
 /** You never leave the truck. Spears stand across the road. Get out and come from the side. */
 export const stakes = station('stakes', 'Drive to the marker', heard(6), {}, { setup: [{ vehicle: 'pickup', at: [3544, -32.1, -341] }] });
 
+/** You fight from inside. They go for the door, not for you, and bar it. Take the window behind them. */
+export const indoors = station('indoors', 'Get out of there', heard(7));
+
 /** Everything at once, without a habit: play as you like for ten minutes and see what they make of you. A truck they want
  * to burn, a crate they want to carry off, and a man of theirs in the yard they come to free. */
 export const director = station('director', 'Hold out', heard(-1), {
   limit: 14, mobs: true, specials: true,
-  wants: [{ goal: 'free', at: [3510, -32.1, -345], signal: 'yard/freed' }],
+  things: { free: [3510, -32.1, -345] },
 }, { setup: [{ vehicle: 'pickup', at: [3552, -32.1, -352] }, { reward: 'ammo', at: [3528, -32.1, -352] }, { reward: 'heal', at: [3530, -32.1, -352] }] });

@@ -4,9 +4,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { SimEvent, Vec3 } from '../../src/shared/types.ts';
 import { UNITS } from '../../src/shared/constants.ts';
-import { ANSWERS, active, army, choice, defend, explode, inside, leads, run, shoot, strength, town, wound, type Game } from './choice-world.ts';
+import { ANSWERS, active, army, choice, defend, explode, inside, leads, run, shoot, strength, town, words, wound, type Game } from './choice-world.ts';
 
-const HABIT = { roof: 0, blast: 1, far: 2, still: 3, past: 4, officer: 5, truck: 6 } as const;
+const HABIT = { roof: 0, blast: 1, far: 2, still: 3, run: 4, officer: 5, wheels: 6, indoors: 7 } as const;
 const had = (id: keyof typeof HABIT) => Object.keys(HABIT).map((k) => (k === id ? 95 : 0));
 interface Told {
   at: number;
@@ -29,7 +29,7 @@ function play(g: Game, seconds: number, stop: (log: Told[]) => boolean, each?: (
 const has = (log: Told[], phase: string) => log.find((l) => l.phase === phase);
 /** The first seed in which this answer has come with a group. */
 function answered(habit: keyof typeof HABIT, more: Parameters<typeof town>[0] = {}, seconds = 120, ok: (g: Game) => boolean = () => true) {
-  const id = ANSWERS.find((a) => a.against === habit)!.id;
+  const id = habit;
   for (let seed = 1; seed <= 20; seed++) {
     const g = town({ habits: [had(habit)], seed, ...more }),
       log = play(g, seconds, () => army(g).bearers.some((b) => b.id === id));
@@ -41,9 +41,9 @@ function answered(habit: keyof typeof HABIT, more: Parameters<typeof town>[0] = 
 const men = (g: Game, slots: number[]) => slots.filter((i) => g.s.army.hp[i] > 0);
 
 test('every habit has an answer that is announced, comes with a group, and is said out loud once', () => {
-  for (const { against, id, line } of ANSWERS) {
+  for (const { id, line } of ANSWERS) {
     // Standing where he can see all four ways, turning round.
-    const g = town({ habits: [had(against)], start: [15, 0, 15], seed: 4 });
+    const g = town({ habits: [had(id)], start: id === 'indoors' ? [-30, 0.1, 30] : [15, 0, 15], seed: 4 });
     let turn = 0;
     const log = play(g, 420, (l) => !!has(l, `answer/${id}/seen`), () => {
       turn += 0.03;
@@ -66,17 +66,28 @@ test('nobody without a habit is answered', () => {
     log = play(g, 200, () => false, () => defend(g, 34, 14));
   assert.ok(!log.some((l) => l.phase.startsWith('answer/')), log.map((l) => l.phase).join());
 });
-test('one answer at a time, two on hard, and not for ever', () => {
+test('one answer at a time, never with the first group nor with three in a row, and not for ever', () => {
   for (const difficulty of ['regular', 'hard'] as const) {
-    const g = town({ difficulty, seed: 3, habits: [[90, 90, 90, 90, 90, 90, 0]] }),
+    const g = town({ difficulty, seed: 3, habits: [[90, 90, 90, 90, 90, 90, 0, 0]] }),
       over = new Set<string>();
-    let most = 0;
-    const log = play(g, 900, () => false, () => {
+    let most = 0,
+      row = 0,
+      came = 0,
+      groups = 0;
+    const log = play(g, 900, () => false, (events) => {
+      if (words(g, events)) {
+        groups++;
+        const with_ = Object.values(army(g).on).reduce((n, o) => n + o.brought, 0) !== came;
+        came = Object.values(army(g).on).reduce((n, o) => n + o.brought, 0);
+        row = with_ && army(g).row ? row + 1 : 0;
+        assert.ok(groups > 1 || !army(g).row, 'the first one is ordinary');
+        assert.ok(army(g).row <= 2 && row <= 2, 'in a row: ' + row);
+      }
       defend(g, 34, 45);
       most = Math.max(most, army(g).on.length);
     });
     for (const l of log) if (/^answer\/.*\/over$/.test(l.phase)) over.add(l.phase);
-    assert.equal(most, difficulty === 'hard' ? 2 : 1);
+    assert.equal(most, 1);
     assert.ok(over.size >= 2, 'they try something else: ' + [...over]);
   }
 });
@@ -149,7 +160,7 @@ test('officers: the one in the coat is an ordinary man, and the plain one shouts
   assert.ok(g.s.army.hp[worn] <= g.s.army.max[real], 'nothing stronger under the coat');
   assert.ok(!leads(g, mask.worn, 'sergeant') && leads(g, mask.real, 'levy'));
   // Heard again and again, from where he stands.
-  const orders: Told[] = play(g, 14, () => false).filter((l) => l.phase === 'answer/decoy/order');
+  const orders: Told[] = play(g, 14, () => false).filter((l) => l.phase === 'answer/officer/order');
   assert.ok(orders.length >= 2, orders.length + ' orders in 14 s');
 });
 test('officers: the coat falls and nobody runs, the plain man falls and they break', () => {
@@ -169,7 +180,7 @@ test('officers: the coat falls and nobody runs, the plain man falls and they bre
       inside(g, () => wound(g, slot, 999, [0, 0, 0], 'bullet'));
       let worst = 0;
       const log = play(g, 3, () => false, () => (worst = Math.max(worst, others.filter((i) => g.s.army.panic[i] > 0).length / others.length)));
-      told += +!!has(log, 'answer/decoy/fell');
+      told += +!!has(log, 'answer/officer/fell');
       ran += worst;
       games++;
     }
@@ -178,8 +189,8 @@ test('officers: the coat falls and nobody runs, the plain man falls and they bre
   };
   const one = (seed: number) => {
     const g = town({ habits: [had('officer')], seed });
-    play(g, 100, () => army(g).bearers.some((b) => b.id === 'decoy' && b.slots.every((i) => !g.s.army.view.pose[i])));
-    return { g, b: army(g).bearers.find((o) => o.id === 'decoy') };
+    play(g, 100, () => army(g).bearers.some((b) => b.id === 'officer' && b.slots.every((i) => !g.s.army.view.pose[i])));
+    return { g, b: army(g).bearers.find((o) => o.id === 'officer') };
   };
   const coat = panic('worn'),
     plain = panic('real');
@@ -193,7 +204,7 @@ test('the roof: two crossbows in every group that watches, and it has fewer men 
   assert.ok(kinds.length <= 5, kinds.join());
 });
 test('running past: dogs and spears stand ahead, on his way, and wait', () => {
-  const { g, b } = answered('past', {}, 200),
+  const { g, b } = answered('run', {}, 200),
     v = g.s.army.view,
     p = g.s.players[0].position,
     goal = g.s.objective!.target!,
@@ -203,7 +214,7 @@ test('running past: dogs and spears stand ahead, on his way, and wait', () => {
   assert.ok(choice(g).posts.some(([first]) => first === b.first), 'they wait');
 });
 test('the truck: spears across the road ahead, and nothing on the other side', () => {
-  const { g, b } = answered('truck', {}, 200),
+  const { g, b } = answered('wheels', {}, 200),
     v = g.s.army.view;
   assert.ok(b.slots.every((i) => UNITS[v.unit[i]] === 'spearman'));
 });
@@ -212,7 +223,7 @@ test('from far away: planks on wheels, one for the whole group, and only once th
   assert.equal(b.slots.filter((i) => g.s.army.view.engine[i] === 5).length, 1, b.slots.map((i) => UNITS[g.s.army.view.unit[i]]).join());
   const early = town({ seed: 1, habits: [had('far')], mission: { day: 0 } });
   play(early, 90, () => false);
-  assert.ok(!active(early, 'mantlet'));
+  assert.ok(!active(early, 'far'));
 });
 test('from far away: whoever walks behind the planks is safe from the front, and not from the side', () => {
   let front = 0,
@@ -224,7 +235,7 @@ test('from far away: whoever walks behind the planks is safe from the front, and
       p = g.s.players[0].position;
     let slots: number[] = [];
     play(g, 100, () => {
-      const b = army(g).bearers.find((o) => o.id === 'mantlet');
+      const b = army(g).bearers.find((o) => o.id === 'far');
       if (!b) return false;
       const wall = b.slots.find((i) => v.engine[i] === 5)!,
         d = Math.hypot(v.x[wall] - p[0], v.z[wall] - p[2]);
@@ -256,7 +267,7 @@ test('from far away: whoever walks behind the planks is safe from the front, and
 test('no answer and no level makes anybody harder to kill', () => {
   const most: Record<string, number> = {};
   for (const difficulty of ['easy', 'regular', 'hard'] as const)
-    for (const habits of [[], [[95, 95, 95, 95, 95, 95, 95]]]) {
+    for (const habits of [[], [[95, 95, 95, 95, 95, 95, 95, 0]]]) {
       const g = town({ difficulty, habits, seed: 6 }),
         v = g.s.army.view;
       play(g, 200, () => false, () => {

@@ -5,15 +5,18 @@ import { unit as U, type State } from './state.ts';
 // What each player does again and again. A habit is a share, not a count: of his kills, how many with
 // explosives; of his time in a fight, how much of it on a roof. So it fades by itself as soon as he does
 // something else, and one lucky grenade is not a habit. Between fights it fades too, only slowly.
+// And it has to be told: what nobody survived to tell, the army does not know. See witness().
 
-export const HABITS = ['roof', 'blast', 'far', 'still', 'past', 'officer', 'truck'] as const;
+export const HABITS = ['roof', 'blast', 'far', 'still', 'run', 'officer', 'wheels', 'indoors'] as const;
 export type HabitId = (typeof HABITS)[number];
-const [ROOF, BLAST, FAR, STILL, PAST, OFFICER, TRUCK] = HABITS.map((_, k) => k);
+const [ROOF, BLAST, FAR, STILL, RUN, OFFICER, WHEELS, INDOORS] = HABITS.map((_, k) => k);
 
 /** Plain data in g.s, by player id. It is saved and restored with everything else and never sent to a client. */
 export interface Taste {
-  /** 0 to 1, in the order of HABITS. */
+  /** What the army knows, 0 to 1, in the order of HABITS. */
   share: number[];
+  /** The same with what has happened since a witness last got away. */
+  seen: number[];
   /** Where he has been standing, and since when. */
   spot: [number, number];
   since: number;
@@ -26,14 +29,16 @@ export interface Memory {
   boom: number;
   boomAt: Vec3;
   told: boolean;
+  /** Men who were there ten seconds ago: slot, id. */
+  eyes: [number, number][];
 }
 /** Made the first time somebody asks, so state.ts need not know about it. */
 export function memory(g: Game): Memory {
   const s = g.s as State & { habits?: Memory };
-  return (s.habits ??= { tastes: {}, boom: -99, boomAt: [0, 0, 0], told: false });
+  return (s.habits ??= { tastes: {}, boom: -99, boomAt: [0, 0, 0], told: false, eyes: [] });
 }
 export function taste(g: Game, id: number): Taste {
-  return (memory(g).tastes[id] ??= { share: HABITS.map(() => 0), spot: [Infinity, Infinity], since: 0, fired: -999 });
+  return (memory(g).tastes[id] ??= { share: HABITS.map(() => 0), seen: HABITS.map(() => 0), spot: [Infinity, Infinity], since: 0, fired: -999 });
 }
 
 const EVERY = 15,
@@ -42,7 +47,7 @@ const EVERY = 15,
   LEADER = 1 / 3.2,
   /** The same for a look, twice a second. A minute of fighting is 120 looks. */
   LOOK = 1 / 75,
-  RUN = 1 / 18,
+  PASS = 1 / 18,
   /** Ticks after which half of it is gone when nothing happens. */
   HALF = 30 * 420;
 const FADE = 0.5 ** (EVERY / HALF);
@@ -50,7 +55,7 @@ const FADE = 0.5 ** (EVERY / HALF);
 export const LONG = 36,
   HIGH = 2.6;
 const learn = (t: Taste, k: number, yes: boolean, rate: number) => {
-  t.share[k] += ((yes ? 1 : 0) - t.share[k]) * rate;
+  t.seen[k] += ((yes ? 1 : 0) - t.seen[k]) * rate;
 };
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const leads = (u: string) => u === 'sergeant' || u === 'bearer' || u === 'drummer' || u === 'hornblower';
@@ -85,6 +90,8 @@ export function habitsTick(g: Game) {
     m = memory(g),
     v = s.army.view,
     hp = s.army.hp;
+  // A tutorial, or an act that asks for one way of playing. Nothing is noted there.
+  if ((g.mission.acts?.[s.step]?.pressure as { learn?: boolean } | undefined)?.learn === false) return;
   for (const e of g.events) {
     if (e.type === 'explosion' && e.kind !== 'firePot' && e.kind !== 'boulder') {
       m.boom = s.time;
@@ -99,7 +106,7 @@ export function habitsTick(g: Game) {
     const t = taste(g, p.id),
       d = Math.hypot(e.position[0] - p.position[0], e.position[2] - p.position[2]);
     learn(t, BLAST, e.cause === 'blast' || e.cause === 'fire', KILL);
-    learn(t, TRUCK, e.cause === 'vehicle' || p.vehicle !== null, KILL / 2);
+    learn(t, WHEELS, e.cause === 'vehicle' || p.vehicle !== null, KILL / 2);
     if (e.cause === 'bullet') learn(t, FAR, d > LONG, KILL);
     // An officer who falls while his men still stand was looked for. A man who falls beside a living officer was not.
     let men = 0,
@@ -119,7 +126,10 @@ export function habitsTick(g: Game) {
       t = taste(g, p.id),
       q = p.position,
       kit = s.kit[k];
-    for (let h = 0; h < t.share.length; h++) t.share[h] *= FADE;
+    for (let h = 0; h < t.share.length; h++) {
+      t.share[h] *= FADE;
+      t.seen[h] *= FADE;
+    }
     if (kit.fireTick >= 0 && s.time - kit.fireTick < EVERY) t.fired = s.time;
     if ((q[0] - t.spot[0]) ** 2 + (q[2] - t.spot[1]) ** 2 > 30) {
       t.spot = [q[0], q[2]];
@@ -141,12 +151,36 @@ export function habitsTick(g: Game) {
     if (near < 2) continue;
     const fights = s.time - t.fired < 240,
       speed = Math.hypot(p.velocity[0], p.velocity[2]);
-    learn(t, TRUCK, p.vehicle !== null, LOOK);
+    learn(t, WHEELS, p.vehicle !== null, LOOK);
     if (fights && p.vehicle === null) {
       learn(t, ROOF, q[1] - ground / near > HIGH, LOOK);
       learn(t, STILL, s.time - t.since > 300, LOOK);
+      const here = g.land?.near(q, 2) ?? -1;
+      learn(t, INDOORS, here >= 0 && g.land.kind(here) === 'room', LOOK);
     }
-    if (close >= 3 || (t.share[PAST] && fights)) learn(t, PAST, p.vehicle === null && speed > 4.4 && s.time - t.fired > 100, close >= 3 && speed > 4.4 ? RUN : LOOK);
+    if (close >= 3 || (t.seen[RUN] && fights)) learn(t, RUN, p.vehicle === null && speed > 4.4 && s.time - t.fired > 100, close >= 3 && speed > 4.4 ? PASS : LOOK);
+  }
+  if (s.time % 300 === 0) witness(g);
+}
+/**
+ * Every ten seconds somebody who was there and is still alive tells the others. When all of them are dead, what
+ * happened in between is lost: to finish a group quickly is the answer to every answer.
+ */
+function witness(g: Game) {
+  const s = g.s,
+    m = memory(g),
+    a = s.army,
+    v = a.view,
+    before = m.eyes;
+  m.eyes = [];
+  for (let i = 0; i < v.count && m.eyes.length < 6; i++)
+    if (a.hp[i] > 0 && !v.pose[i] && !a.passive[i] && s.players.some((p) => (v.x[i] - p.position[0]) ** 2 + (v.z[i] - p.position[2]) ** 2 < 4900)) m.eyes.push([i, v.id[i]]);
+  // Whoever has come in between can tell of it too.
+  const lived = before.length ? before.some(([i, id]) => v.id[i] === id && a.hp[i] > 0) : m.eyes.length > 0;
+  for (const p of s.players) {
+    const t = taste(g, p.id);
+    if (lived) t.share = t.seen.map((x) => Math.round(x * 1000) / 1000);
+    else t.seen = [...t.share];
   }
 }
 
@@ -166,17 +200,22 @@ export function habitOf(g: Game, id: HabitId): { share: number; player: number }
   return { share, player };
 }
 
-/** What a person takes home from a mission: seven whole numbers from 0 to 100. Half of it is forgotten overnight. */
-export const KEPT = 0.55;
+/** What a person takes home from a mission: eight whole numbers from 0 to 100, his two strongest habits at half strength. */
+export const KEPT = 0.5;
 export function keep(g: Game, id: number): number[] {
-  return taste(g, id).share.map((v) => Math.round(v * 100 * KEPT));
+  const { share } = taste(g, id),
+    second = [...share].sort((a, b) => b - a)[1];
+  let left = 2;
+  return share.map((v) => (v > 0 && v >= second && left-- > 0 ? Math.round(v * 100 * KEPT) : 0));
 }
-/** And brings to the next one. Anything else than seven numbers is no memory at all. */
+/** And brings to the next one. Anything else than eight numbers is no memory at all. */
 export function recall(g: Game, id: number, kept: readonly number[] | undefined) {
   if (!Array.isArray(kept) || kept.length !== HABITS.length || memory(g).tastes[id]) return;
-  taste(g, id).share = kept.map((v) => (Number.isFinite(v) ? Math.max(0, Math.min(100, v)) / 100 : 0));
+  const t = taste(g, id);
+  t.share = kept.map((v) => (Number.isFinite(v) ? Math.max(0, Math.min(100, v)) / 100 : 0));
+  t.seen = [...t.share];
 }
-/** Once, when the mission is over: habits/<player id>/12.0.40.0.0.0.7. Each client keeps its own. */
+/** Once, when the mission is over: habits/<player id>/12.0.40.0.0.0.0.0. Each client keeps its own. */
 export function tell(g: Game) {
   const s = g.s,
     m = memory(g),

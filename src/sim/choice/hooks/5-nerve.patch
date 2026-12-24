@@ -1,5 +1,5 @@
 diff --git a/src/sim/nerve.ts b/src/sim/nerve.ts
-index 9642be0..4aeb138 100644
+index 2304dcd..e51ab15 100644
 --- a/src/sim/nerve.ts
 +++ b/src/sim/nerve.ts
 @@ -1,6 +1,7 @@

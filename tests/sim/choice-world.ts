@@ -42,10 +42,12 @@ const load = (file: string) => import(pathToFileURL(join(home, 'src/sim', file))
 export const { Game }: typeof import('../../src/sim/index.ts') = await load('index.ts');
 export const { wound, explode, hurt, shoot }: typeof import('../../src/sim/combat.ts') = await load('combat.ts');
 export const { limitOf, hunters, hidden }: typeof import('../../src/sim/director.ts') = await load('director.ts');
-export const { choice, alike, useBands, FORMATIONS, CONTROL, crowdOf }: typeof import('../../src/sim/choice.ts') = await load('choice.ts');
+export const { choice, alike, useBands, FORMATIONS, crowdOf }: typeof import('../../src/sim/choice.ts') = await load('choice.ts');
 export const { habitOf, taste, keep, recall, HABITS, memory }: typeof import('../../src/sim/habits.ts') = await load('habits.ts');
 export const { army, active, ANSWERS, leads }: typeof import('../../src/sim/answers.ts') = await load('answers.ts');
-export const { MINDS, FLOOR }: typeof import('../../src/sim/difficulty.ts') = await load('difficulty.ts');
+export const { MINDS, mind }: typeof import('../../src/sim/difficulty.ts') = await load('difficulty.ts');
+export const { warned, RULES }: typeof import('../../src/sim/pressure.ts') = await load('pressure.ts');
+export const { registerPlan }: typeof import('../../src/sim/bands.ts') = await load('bands.ts');
 export const { strength }: typeof import('../../src/sim/army.ts') = await load('army.ts');
 export type Game = Played;
 export type Difficulty = 'easy' | 'regular' | 'hard';
@@ -119,15 +121,15 @@ export function defend(g: Game, every = 40, reach = 40, who = 0) {
 }
 export interface Heard {
   at: number;
-  formation: string;
+  band: string;
   tactic: string;
   goal: string;
   side: string;
 }
-/** Turns `choice/wall/pincer/crush/left` into words. */
-export function words(phase: string, at: number): Heard | undefined {
-  const [kind, formation, tactic, goal, side] = phase.split('/');
-  return kind === 'choice' && side ? { at, formation, tactic, goal, side } : undefined;
+/** The four words of an encounter that began in this tick. The players only hear who and what for. */
+export function words(g: Game, events: ReturnType<Game['tick']>['events']): Heard | undefined {
+  const { past } = choice(g);
+  return events.some((e) => e.type === 'mission' && /^encounter\/\w+\/\w+$/.test(e.phase)) ? { at: g.s.time, ...past[past.length - 1] } : undefined;
 }
 /**
  * Does something at the beginning of the next tick, as a weapon does. Whatever happens between two ticks is not heard

@@ -1,8 +1,8 @@
 diff --git a/src/shared/types.ts b/src/shared/types.ts
-index 2e2ec49..16ef621 100644
+index bf20cb7..aedf247 100644
 --- a/src/shared/types.ts
 +++ b/src/shared/types.ts
-@@ -253,7 +253,8 @@ export interface SessionConfig {
+@@ -255,7 +255,8 @@ export interface SessionConfig {
    /** What earlier missions decided. Missions play without it. */
    campaign?: import('../../content/missions/campaign.ts').Campaign;
    seed: number;

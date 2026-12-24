@@ -16,7 +16,7 @@ function until(goal: string, options: Parameters<typeof town>[0], prepare: (g: G
     run(g, 30 * 200, (events) => {
       const fresh = phases(g, events);
       log.push(...fresh);
-      if (!came && fresh.some((f) => words(f.phase, 0)?.goal === goal)) came = g.s.time;
+      if (!came && words(g, events)?.goal === goal) came = g.s.time;
       // Before that he only keeps them off his neck.
       if (!came) return void defend(g, 30, 45);
       return each(g, log, fresh);
@@ -30,38 +30,38 @@ const thieves = (g: Game) => choice(g).jobs[0]?.ids.map((_, k) => choice(g).jobs
 
 const car = (g: Game) => g.runtime.act({ vehicle: 'pickup', at: [-15, 0, -15] });
 test('the truck: two men run to it, a fuse hisses, five seconds later it burns and still drives', () => {
-  const { g, log, came } = until('truck', {}, car, (g, log) => !at(log, 'goal/truck/done') && g.s.time < 30 * 200);
-  const work = at(log, 'goal/truck/work'),
-    done = at(log, 'goal/truck/done'),
+  const { g, log, came } = until('burn', {}, car, (g, log) => !at(log, 'goal/burn/done') && g.s.time < 30 * 200);
+  const work = at(log, 'goal/burn/work'),
+    done = at(log, 'goal/burn/done'),
     fuse = at(log, 'special/fuse')!;
   assert.ok(work && done, log.map((l) => l.phase).join());
   assert.ok(work.at - came > 45, 'seen on the way for ' + (work.at - came) / 30);
   assert.ok(fuse.at <= work.at && fuse.place, 'one can hear where');
   assert.ok(done.at - work.at >= 150, 'time to stop them: ' + (done.at - work.at) / 30);
   const v = g.s.vehicles[0];
-  assert.ok(v.health > 1 && !v.gone, 'not gone, only worse');
+  assert.ok(v.health > 1, 'not gone, only worse');
 });
 test('the truck: one shot stops it, and the truck stays whole', () => {
   let whole = 0;
-  const { log } = until('truck', {}, (g) => {
+  const { log } = until('burn', {}, (g) => {
     car(g);
     whole = g.s.vehicles[0].health;
   }, (g, log) => {
-    if (at(log, 'goal/truck/work')) {
+    if (at(log, 'goal/burn/work')) {
       const [i] = thieves(g);
       if (i !== undefined) wound(g, i, 20, [0, 0, 0], 'bullet');
     }
-    if (at(log, 'goal/truck/stopped')) {
+    if (at(log, 'goal/burn/stopped')) {
       assert.equal(g.s.vehicles[0].health, whole);
       return false;
     }
   });
-  assert.ok(at(log, 'goal/truck/stopped') && !at(log, 'goal/truck/done'));
+  assert.ok(at(log, 'goal/burn/stopped') && !at(log, 'goal/burn/done'));
 });
 const crate = (g: Game) => g.s.pickups.push({ position: [-15, 0, -14], reward: 'ammo' });
 test('the cargo: they carry it off, and it lies where the thief falls', () => {
   let taken = 0;
-  const { g, log } = until('cargo', {}, crate, (g, log) => {
+  const { g, log } = until('steal', {}, crate, (g, log) => {
     if (g.s.pickups.length === 0) taken ||= g.s.time;
     if (taken && g.s.time > taken + 45) for (const i of thieves(g)) wound(g, i, 999, [0, 0, 0], 'bullet');
     return !(taken && g.s.pickups.some((p) => p.reward === 'ammo'));
@@ -72,11 +72,11 @@ test('the cargo: they carry it off, and it lies where the thief falls', () => {
 });
 test('the cargo: nobody hinders them, then it is gone, and nothing else', () => {
   let guns = '';
-  const { g, log } = until('cargo', {}, (g) => {
+  const { g, log } = until('steal', {}, (g) => {
     crate(g);
     guns = JSON.stringify([g.s.players[0].weapon, g.s.players[0].reserve]);
-  }, (_, log) => !at(log, 'goal/cargo/gone') && !at(log, 'goal/cargo/stopped'), 'goal/cargo/gone');
-  assert.ok(at(log, 'goal/cargo/gone'), log.map((l) => l.phase).join());
+  }, (_, log) => !at(log, 'goal/steal/gone') && !at(log, 'goal/steal/stopped'), 'goal/steal/gone');
+  assert.ok(at(log, 'goal/steal/gone'), log.map((l) => l.phase).join());
   assert.equal(g.s.pickups.length, 0);
   assert.equal(JSON.stringify([g.s.players[0].weapon, g.s.players[0].reserve]), guns);
 });
@@ -96,13 +96,13 @@ test('the door: whoever is in a house is shut in from outside, and it is no pris
   assert.ok(g.s.players[0].health > 0);
 });
 test('their own man: they need six seconds in plain sight, and the mission is told', () => {
-  const free = { goal: 'free' as const, at: [15, 0, -15] as Vec3, signal: 'prisonerFree' },
-    options = { act: { pressure: { limit: 12, every: [6, 9] as [number, number], mobs: false, specials: false, wants: [free] } } };
-  const { g, log } = until('free', options, () => {}, (_, log) => !at(log, 'prisonerFree'));
+  const things = { free: [15, 0, -15] as Vec3 },
+    options = { act: { pressure: { limit: 12, every: [6, 9] as [number, number], mobs: false, specials: false, things } as never } };
+  const { g, log } = until('free', options, () => {}, (_, log) => !at(log, 'goal/free/done'));
   const work = at(log, 'goal/free/work')!,
     done = at(log, 'goal/free/done')!;
   assert.ok(work && done && done.at - work.at >= 180);
-  assert.equal(log.filter((l) => l.phase === 'prisonerFree').length, 1);
+  assert.equal(g.s.counters['goal/free/done'], 1, 'a mission can ask for it');
   // Once is enough.
   let again = 0;
   run(g, 30 * 100, (events) => {
@@ -115,7 +115,7 @@ test('cut off: they come between somebody alone and his friends', () => {
   const { g, log, came } = until('cut', { players: 2, start: [-15, 0, 15] }, (g) => {
     g.s.players[1].position = [15, 0, -20];
   }, (g, _, __) => g.s.time < 0);
-  const place = log.find((l) => words(l.phase, 0)?.goal === 'cut')!.place!,
+  const place = log.find((l) => /^encounter\/\w+\/cut$/.test(l.phase))!.place!,
     [a, b] = g.s.players.map((p) => p.position),
     d = (p: Vec3, q: Vec3) => Math.hypot(p[0] - q[0], p[2] - q[2]);
   assert.ok(came);

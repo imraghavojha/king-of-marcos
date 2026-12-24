@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { series } from './choice-bot.ts';
-import { FLOOR, MINDS } from './choice-world.ts';
+import { MINDS, RULES, town, warned } from './choice-world.ts';
 
 const LEVELS = ['easy', 'regular', 'hard'] as const,
   row = (head: 'careful' | 'careless', seeds: number) => LEVELS.map((d) => series(d, head, seeds, 150));
@@ -27,8 +27,12 @@ test('blood in a minute: on hard at least four times as much for whoever does no
   assert.ok(careful[2].perMinute < careless[2].perMinute / 4, table);
 });
 test('no blow comes sooner than one can see it, on any level', () => {
-  assert.ok(FLOOR >= 11, 'ticks: ' + FLOOR);
-  for (const d of LEVELS) assert.ok(MINDS[d].call >= 75 && MINDS[d].windup >= 0.85);
+  for (const difficulty of LEVELS) {
+    const g = town({ difficulty });
+    for (const ticks of [1, 8, 12, 20]) assert.ok(warned(g, ticks) >= 0.35 * 30, difficulty + ' ' + ticks);
+    assert.ok(MINDS[difficulty].call >= 75);
+    assert.equal(RULES[difficulty].perSecond, RULES.regular.perSecond, 'the same wounds');
+  }
   // Nothing in the table is about health or damage.
   for (const key of Object.keys(MINDS.hard)) assert.ok(!/health|hp|damage|armou?r/i.test(key), key);
 });
