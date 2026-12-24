@@ -37,25 +37,19 @@ export class Tread {
   /** Radians forward and to the right that blows, starts and stops bend his back. */ forward = 0; right = 0;
   /** The clips he had last and what they say about feet: looked up once, not in every frame. */ private body: Steps | null = null; private old: Steps | null = null; private bodyTrack!: Track; private oldTrack!: Track;
   /** Where he was, and for how many frames he need not be looked at again, because he stands and nothing about him moves. */ private x = 0; private y = 0; private z = 0; private rest = 0;
-  /** Far away he is worked out in every second picture. Time and way since the last one, whose turn it is, and how fast each foot went then: x, height and z in his own frame, per second, and after them where they were. */ private owed = 0; private odd = false; private yaw = 0; private size = 1; private went = new Float32Array(12); private steady = false; private reads = false;
-  forget() { this.men.fill(0); this.balance.reset(); this.heft.reset(); this.wroteX = this.wroteZ = this.forward = this.right = this.rest = this.owed = 0; this.odd = (this.m & EACH) !== 0; this.steady = this.reads = this.on = false; }
+
+  forget() { this.men.fill(0); this.balance.reset(); this.heft.reset(); this.wroteX = this.wroteZ = this.forward = this.right = this.rest = 0; this.on = false; }
   /**
    * One frame. `push` is what march.ts calls stagger: a blow adds to it all at once, which moved the whole man up to 25 cm between two frames.
    * Here the same number becomes a speed, and the balance answers. What is shown comes back in the same place for the next blow and for a fall.
    */
-  step(data: Packed, body: Steps, old: Steps, mix: number, cycle: number, oldCycle: number, x: number, y: number, z: number, yaw: number, vx: number, vz: number, size: number, own: boolean, push: { staggerX: number; staggerZ: number }, dt: number, fresh: boolean, ground: Ground, far = false) {
+  step(data: Packed, body: Steps, old: Steps, mix: number, cycle: number, oldCycle: number, x: number, y: number, z: number, yaw: number, vx: number, vz: number, size: number, own: boolean, push: { staggerX: number; staggerZ: number }, dt: number, fresh: boolean, ground: Ground) {
     if (fresh || !this.on) this.forget(); this.on = true; const o = orders, b = this.balance, dx = push.staggerX - this.wroteX, dz = push.staggerZ - this.wroteZ;
     if (this.rest > 0) {
       // Most of an army stands. Until he moves, is pushed, or looks too far round, only his back turns.
       const off = yaw - this.all[this.m + MAN + 11], twist = off - Math.PI * 2 * Math.floor(off / (Math.PI * 2) + 0.5); this.rest--;
       if (x === this.x && z === this.z && y === this.y && vx === 0 && vz === 0 && own && dx === 0 && dz === 0 && body === this.body && Math.abs(twist) < SLACK) { this.all[this.m + MAN + 12] = twist; return; } this.rest = 0;
     }
-    if (far && (this.odd = !this.odd) && this.steady && own && mix >= 1 && dx === 0 && dz === 0 && body === this.body && size === this.size && Math.abs(yaw - this.yaw) < 0.004) {
-      // The body has moved and the feet on the floor have not: that is exact. A foot in the air goes on as it went.
-      const m = this.all, i = this.m, e = i + MAN, part = 1 / size, mx = x - this.x, mz = z - this.z, c = m[i + COS], s = m[i + SIN], rx = (mx * c - mz * s) * part, rz = (mx * s + mz * c) * part, ry = (y - this.y) * part, w = this.went;
-      if (mx * mx + mz * mz < 0.09) { for (let n = 0; n < 2; n++) { const a = e + n * 4, k = n * 3; if (m[i + n * 16 + 12] >= 1) { m[a] -= rx; m[a + 1] -= rz; m[a + 2] -= ry; } else { m[a] += w[k] * dt; m[a + 2] = Math.max(m[a + 2] + w[k + 1] * dt, m[a + 2] - m[e + 13 + n]); m[a + 1] += w[k + 2] * dt; } } m[e + 10] -= ry; this.x = x; this.y = y; this.z = z; this.owed += dt; return; }
-    }
-    dt = Math.min(dt + this.owed, 0.1); this.owed = 0;
     if (dx !== 0 || dz !== 0) { const slack = Math.sqrt(this.wroteX * this.wroteX + this.wroteZ * this.wroteZ) * 6 * dt + 0.004; if (dx * dx + dz * dz > slack * slack) b.push(dx * 5, dz * 5); } b.step(dt); push.staggerX = this.wroteX = b.x; push.staggerZ = this.wroteZ = b.z;
     if (body !== this.body) { this.body = body; this.bodyTrack = trackOf(data, body); } if (mix < 1 && old !== this.old) { this.old = old; this.oldTrack = trackOf(data, old); }
     const speed = Math.sqrt(vx * vx + vz * vz), goes = body.stride ? body : old.stride && mix < 0.5 ? old : body; feetOf(goes === body ? this.bodyTrack : this.oldTrack, goes === body ? cycle : oldCycle, goes.loop, o, 0);
@@ -64,8 +58,6 @@ export class Tread {
     o[O.x] = x; o[O.y] = y; o[O.z] = z; o[O.yaw] = yaw; o[O.vx] = vx; o[O.vz] = vz; o[O.size] = size; o[O.lock] = own ? 1 : 0; o[O.cycle] = goes.stride ? Math.min(2.4, (Math.abs(goes.stride) * size) / Math.max(speed, 0.3)) : goes.seconds; o[O.push] = b.x; o[O.push + 1] = b.z; o[O.pushed] = b.vx; o[O.pushed + 1] = b.vz;
     const m = this.all, i = this.m, hips = stepMan(m, i, o, 0, m, i + MAN, dt, ground); this.heft.step(dt, vx, vz, hips); this.forward = this.heft.pitch; this.right = this.heft.roll;
     if (b.tipX !== 0 || b.tipZ !== 0) { const c = Math.cos(hips), s = Math.sin(hips); this.forward -= b.tipX * s + b.tipZ * c; this.right += b.tipX * c - b.tipZ * s; }
-    const e = i + MAN; const knew = this.reads; this.reads = far; this.steady = far && knew && b.still && m[i + LOCK] > 0.999; this.yaw = yaw; this.size = size;
-    if (far) { const w = this.went, k = 1 / Math.max(dt, 0.001); for (let n = 0; n < 2; n++) { const a = e + n * 4, j = n * 3, hx = m[a], hy = m[a + 2], hz = m[a + 1]; w[j] = (hx - w[j + 6]) * k; w[j + 1] = (hy - w[j + 7]) * k; w[j + 2] = (hz - w[j + 8]) * k; w[j + 6] = hx; w[j + 7] = hy; w[j + 8] = hz; } }
     this.x = x; this.y = y; this.z = z; if (speed === 0 && own && mix >= 1 && b.still && m[i + 12] >= 1 && m[i + 28] >= 1 && m[i + TURNING] === 0 && m[i + LOCK] > 0.999 && Math.abs(m[i + CLIMB]) < 0.001 && Math.abs(this.forward) + Math.abs(this.right) < 0.0005) this.rest = 8;
   }
   get hips() { return this.out[11]; }

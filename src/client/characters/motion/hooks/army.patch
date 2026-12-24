@@ -1,8 +1,8 @@
 diff --git a/src/client/characters/army/march.ts b/src/client/characters/army/march.ts
-index ac90368..2ccfb3e 100644
+index ac90368..7ad9f2b 100644
 --- a/src/client/characters/army/march.ts
 +++ b/src/client/characters/army/march.ts
-@@ -8,6 +8,7 @@ import { ANIMS } from '../../../shared/constants.ts';
+@@ -8,10 +8,13 @@ import { ANIMS } from '../../../shared/constants.ts';
  import { bits, half2, unorm2 } from './crowd.ts';
  import type { MotionData, Clip } from './data.ts';
  import type { Outfit } from './outfit.ts';
@@ -10,7 +10,13 @@ index ac90368..2ccfb3e 100644
  
  export const death = ANIMS.indexOf('death');
  export const wrap = (a: number) => a - Math.floor(a + 0.5);
-@@ -88,6 +89,8 @@ export class Man implements SoldierPose {
+ export const angle = (a: number) => wrap(a / (2 * Math.PI)) * (2 * Math.PI);
++/** What `a % 1` gives, without its call into a library. */
++const part = (a: number) => a - Math.trunc(a);
+ const clamp = (a: number, max: number) => Math.max(-max, Math.min(max, a));
+ 
+ const choices = new WeakMap<MotionData, Map<string, Clip[]>>();
+@@ -88,6 +91,8 @@ export class Man implements SoldierPose {
    slopeZ = 0;
    recoil = new Recoil();
    planted = 0;
@@ -19,7 +25,7 @@ index ac90368..2ccfb3e 100644
    staging = 0;
    duck = 0;
    freeze = 0;
-@@ -284,6 +287,9 @@ const FLINCH = act('flinch'),
+@@ -284,6 +289,9 @@ const FLINCH = act('flinch'),
    GRAB = act('grab'),
    COWER = act('cower');
  
@@ -29,7 +35,7 @@ index ac90368..2ccfb3e 100644
  function key(a: Uint32Array, o: number, clip: Clip, phase: number) {
    const f = clip.loop ? (phase - Math.floor(phase)) * clip.count : Math.min(1, Math.max(0, phase)) * (clip.count - 1);
    const i = f | 0,
-@@ -392,13 +398,19 @@ export function pose(
+@@ -392,13 +400,19 @@ export function pose(
      fb = key(a, o + 5, m.old, m.oldCycle);
    const ua = key(a, o + 6, m.arms, m.offset + time / m.arms.seconds),
      ub = key(a, o + 7, arm, m.recovery ? m.recoveryPhase : m.offset + time / arm.seconds);
@@ -39,7 +45,7 @@ index ac90368..2ccfb3e 100644
 +  const stood = !!m.tread?.on, feet = near && m.alive && !!ctx.world && !m.beast?.riding && !l.mount && !(m.flags & 8) && m.seatY === 0 && anim !== 16 && anim !== 12 && anim !== 14;
 +  if (feet) {
 +    ground = ctx.world;
-+    (m.tread ??= new Tread()).step(c.data, m.body, m.old, t, m.cycle, m.oldCycle, p[0] + m.seatX, p[1], p[2] + m.seatZ, m.yaw, m.vx, m.vz, l.height, m.body.loop && !seat, m, dt, fresh, floor, m.distance > 14);
++    (m.tread ??= new Tread()).step(c.data, m.body, m.old, t, m.cycle, m.oldCycle, p[0] + m.seatX, p[1], p[2] + m.seatZ, m.yaw, m.vx, m.vz, l.height, m.body.loop && !seat, m, dt, fresh, floor);
 +  } else if (m.alive && m.tread) m.tread.on = false;
 +  const tread = feet ? m.tread! : undefined;
    if (near && m.alive) {
@@ -51,7 +57,7 @@ index ac90368..2ccfb3e 100644
      if (players)
        for (let i = 0; i < players.length; i++) {
          const pl = players[i];
-@@ -409,21 +421,29 @@ export function pose(
+@@ -409,21 +423,29 @@ export function pose(
            d = x * x + z * z;
          if (d >= best) continue;
          best = d;
@@ -84,7 +90,7 @@ index ac90368..2ccfb3e 100644
        m.slopeX = cs * sx - sn * sz;
        m.slopeZ = sn * sx + cs * sz;
      }
-@@ -436,13 +456,15 @@ export function pose(
+@@ -436,18 +458,20 @@ export function pose(
    a[o] = bits(p[0] + m.seatX + (m.alive ? m.staggerX : 0));
    a[o + 1] = bits(p[1] + m.seatY);
    a[o + 2] = bits(p[2] + m.seatZ + (m.alive ? m.staggerZ : 0));
@@ -102,6 +108,24 @@ index ac90368..2ccfb3e 100644
    a[o + 14] = half2(m.side * f, m.side * f * 0.4 + m.squeeze + m.recoil.shoulder);
    a[o + 15] = half2(m.push * f, 0);
    a[o + 29] = half2(m.recoil.head - duck * 0.31, m.recoil.arm * m.recoil.side);
+   a[o + 30] = half2(Math.min(0.29, m.recoil.knee + trip * 0.11 + duck * 0.105), trip);
+-  a[o + 31] = bits(m.cycle % 1);
++  a[o + 31] = bits(part(m.cycle));
+   const plant = l.shield === 'pavise' && m.speed < 0.3 && m.alive ? 1 : 0;
+   m.planted = fresh ? plant : m.planted + clamp(plant - m.planted, dt * 4);
+   a[o + 33] = bits(m.planted);
+@@ -466,9 +490,9 @@ export function pose(
+   a[o + 24] = m.alive ? Math.round(m.fade * 255) : 0;
+   const blink = near ? Math.max(0, 1 - Math.abs(((time + 5 * m.offset) % (3 + m.offset * 2)) - 0.09) / 0.09) : 0;
+   // Nobody here has slept. Lids hang by age and character, and open wide when he is frightened.
+-  const heavy = (0.56 + l.age * 0.1 + Math.max(0, -l.posture) * 0.14 + ((m.offset * 7) % 1) * 0.14) * (1 - 0.7 * m.unease),
++  const heavy = (0.56 + l.age * 0.1 + Math.max(0, -l.posture) * 0.14 + part(m.offset * 7) * 0.14) * (1 - 0.7 * m.unease),
+     timid = l.contingent === 'pilgrims' || l.unit === 'levy' || l.unit === 'looter' ? 1 : l.contingent === 'lantern' || l.boss ? 0.25 : 0.55,
+-    fear = hurry || anim === 14 || (reaction && (anim === FLINCH || anim === PRAY || anim === COWER)) ? 220 : Math.round(170 * m.unease * timid * (0.45 + 0.55 * ((m.offset * 13) % 1)));
++    fear = hurry || anim === 14 || (reaction && (anim === FLINCH || anim === PRAY || anim === COWER)) ? 220 : Math.round(170 * m.unease * timid * (0.45 + 0.55 * part(m.offset * 13)));
+   a[o + 25] = near
+     ? Math.round((seat === 10 || seat === 12 ? 1 : Math.max(heavy, blink)) * 255) |
+       (fear << 8) |
 diff --git a/src/client/characters/army/compute.ts b/src/client/characters/army/compute.ts
 index 8dd211c..54aab58 100644
 --- a/src/client/characters/army/compute.ts
