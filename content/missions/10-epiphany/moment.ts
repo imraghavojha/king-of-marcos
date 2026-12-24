@@ -253,9 +253,14 @@ function upTo(c: C): Vec3 {
   // For whoever has got furthest. Somebody on the floor below is no nearer, however close.
   const left = (q: P) => flat(q.position, WAIT) + (q.position[1] < -22.6 ? 60 : 0), p = c.players.filter((q) => q.health > 0).sort((a, b) => left(a) - left(b))[0], [x, y, z] = p?.position ?? WAIT;
   // Up there, and it has not begun: it waits for a friend, or for somebody who looks. So the arrow says where to: straight up.
-  if (p && !c.big && y > -17.4 && flat(p.position, WAIT) < 3) return [WAIT[0], WAIT[1] + 20, WAIT[2]];
+  const there = p && !c.big && y > -17.4 && flat(p.position, WAIT) < (c.counters['way/there'] ? 6 : 3);
+  if (there) c.counters['way/there'] = 1; else delete c.counters['way/there'];
+  if (there) return [WAIT[0], WAIT[1] + 20, WAIT[2]];
   // On its rungs nobody is told to look anywhere else, and not on the last one either: whoever turns round there steps off it.
-  if (flat([x, y, z], LADDER) < 1.6 && x < -185.1) return [-183.6, -16.9, 661.2];
+  // At its foot the marker says up once, and does not take it back for half a step.
+  const rungs = flat([x, y, z], LADDER) < (c.counters['way/rungs'] ? 3 : 1.6) && x < -185.1;
+  if (rungs) c.counters['way/rungs'] = 1; else delete c.counters['way/rungs'];
+  if (rungs) return [-183.6, -16.9, 661.2];
   // One step down from the ledge onto the roof between the two houses, and up the snow that lies against the saloon.
   if (y > -21.2 && (x < -161 || (x < -159 && z < 664.4))) return y < -18 && (x > -168 || Math.abs(z - 657.5) > 1.3) ? [-168.8, -20.5, 657.5] : WAIT;
   // Out of her room, and along the plank.

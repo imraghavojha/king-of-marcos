@@ -8,7 +8,7 @@ import { barAt, bars, FLIGHT, HERS } from './places.ts';
 import { dark, first } from './dark.ts';
 import { climbers, WAY } from './stairs.ts';
 import { barred, door, next as nextTo, out, SILL_B, swing, WEDGE } from './door.ts';
-import { toHers } from './houses.ts';
+import { toHers, nearest } from './houses.ts';
 import { flat, go, say, slots } from './trial.ts';
 import { lines } from './lines.ts';
 
@@ -282,7 +282,7 @@ const machine = (c: C) => host(c).s.props.find((p) => p.id === 'generator')!;
 export const isOut = (c: C) => c.used('generator');
 /** Where to go for it: the nearest door, then the thing itself, and out with it as soon as somebody has hold of it. */
 export function haulTo(c: C): Vec3 {
-  const at = machine(c).position, p = up(c).sort((a, b) => flat(a.position, at) - flat(b.position, at))[0];
+  const at = machine(c).position, p = nearest(c, 'way/haul', at);
   if (since(c, 'gen/held') >= 0 && since(c, 'gen/held') < 2) return barred(c) ? nextTo(c, at, TRACK) : OUTSIDE;
   // The front door is wedged, and he is on one side of it and the thing on the other.
   if (p && barred(c) && p.position[2] > 665.6 !== at[2] > 665.6 && flat(p.position, SILL_B) > 1.6) return [...SILL_B];

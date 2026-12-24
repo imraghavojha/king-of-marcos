@@ -78,6 +78,16 @@ const three = (['Three from the list', 'Two more', 'One more']).map((goal, n): A
   done: (c) => list.listing(c) && list.count(c) > n,
 }));
 
+/** Round the pillars and out by the open door, and only then the page. It lies right behind the wall of the waiting room, and four of them stood there and pressed against it. */
+const outOfDoors = (c: MissionContext): Vec3 => {
+  const page = RETURN[RETURN.length - 1], flat = (p: Vec3) => Math.hypot(p[0] - page[0], p[2] - page[2]), at = c.players.filter((p) => p.health > 0).map((p) => p.position as Vec3).sort((a, b) => flat(a) - flat(b))[0];
+  if (!at) return page;
+  // 0 behind the pillars, 1 at the door, 2 outside. Back only when they have really gone back.
+  const n = c.counters, was = n['way/out'] ?? 0, k = at[2] < 710.5 ? 2 : at[2] > 720 || (at[0] > -176 && at[2] > 711) ? 0 : at[0] < -179.2 ? Math.max(was, 1) : was;
+  n['way/out'] = k;
+  return k === 2 ? page : k ? [-181.3, -25.35, 708.6] : [-180.4, -25.34, 718.6];
+};
+
 export default {
   id: '10-epiphany',
   day: 8,
@@ -336,7 +346,7 @@ export default {
       quiet: true,
       pace: 'walk',
       region: ['court'],
-      beacon: () => RETURN[RETURN.length - 1],
+      beacon: outOfDoors,
       arrive: [{ director: false }, cue('names/begin'), { setProp: 'page', active: true }, { heroSets: { courthouse: { banners: false } } }],
       beats: [
         ...square,
