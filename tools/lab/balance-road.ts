@@ -61,24 +61,28 @@ export function route(from: Vec3, to: Vec3): [number, number][] | null {
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** Takes the wheel from one player of the lab as long as there is a road to follow. Everything else stays with them. */
 export function roadDriver() {
-  let way: [number, number][] | null = null, key = '', at = 0, still = 0, stood: Vec3 = [0, 0, 0], waited = 0, asked = -999;
+  let way: [number, number][] | null = null, key = '', at = 0, still = 0, stood: Vec3 = [0, 0, 0], tight: Vec3 = [0, 0, 0], waited = 0, tries = 0, backing = 0, asked = -999;
   return (s: Snapshot, i: number, f: InputFrame) => {
     const p = s.players[i], car = s.vehicles.find((c) => c.id === p.vehicle), goal = s.objective?.target;
     if (!car || car.kind === 'horse' || car.occupants[0] !== p.id || !goal || flat(car.position, goal) < 25) { if (!car) { key = ''; waited = 0; } return; }
     const now = `${car.id} ${goal.map((v) => Math.round(v / 6))}`;
-    if (now !== key) { key = now; at = 0; still = 0; asked = s.tick; way = route(car.position, goal); }
+    if (now !== key) { key = now; at = 0; still = 0; tries = 0; backing = 0; asked = s.tick; way = route(car.position, goal); }
     if (!way) return;
     const [cx, , cz] = car.position, speed = Math.hypot(car.velocity[0], car.velocity[2]), q = car.rotation, yaw = Math.atan2(2 * (q[3] * q[1] + q[0] * q[2]), 1 - 2 * (q[1] * q[1] + q[0] * q[0]));
     // Knocked far off the road: look for a new way from here.
     if (s.tick - asked > 300 && Math.hypot(way[at][0] - cx, way[at][1] - cz) > 45) { key = ''; return; }
     while (at < way.length - 1 && Math.hypot(way[at][0] - cx, way[at][1] - cz) < 6 + speed * 0.7) at++;
     const off = wrap(Math.atan2(cx - way[at][0], cz - way[at][1]) - yaw);
-    if (flat(car.position, stood) < 2) still++; else { still = 0; stood = [...car.position]; }
+    if (backing > 0) backing--;
+    else if (flat(car.position, stood) < 2) still++;
+    else { still = 0; stood = [...car.position]; if (flat(car.position, tight) > 25) tries = 0; }
     const friend = waited < 150 && s.players.some((o) => o.health > 0 && o.vehicle === null && flat(o.position, car.position) < 12);
-    if (friend) { waited++; still = 0; }
-    const back = still % 150 > 90;
+    if (friend) { waited++; still = 0; backing = 0; }
+    // Wedged in: back out, farther and to the other side with every try, and do not insist on the same point of the way.
+    if (still > 35) { still = 0; tight = [...car.position]; backing = 40 + 25 * Math.min(6, tries); tries++; if (tries > 1 && at < way.length - 1) at++; }
+    const back = backing > 0;
     f.yaw = yaw; f.buttons &= ~(B.use | B.crouch);
-    f.moveX = Math.max(-1, Math.min(1, -off * 2)) * (back ? -1 : 1);
+    f.moveX = back ? (tries % 4 === 3 ? Math.sign(-off) : Math.sign(off)) : Math.max(-1, Math.min(1, -off * 2));
     f.moveY = friend ? 0 : back ? -1 : speed > (Math.abs(off) > 0.35 ? 6 : 17) ? 0 : 1;
   };
 }

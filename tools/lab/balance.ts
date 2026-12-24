@@ -29,7 +29,7 @@ const nameOf = (j: Job) => `${j.mission} ${j.who} ${j.crew} ${j.hardness} ${j.se
 /** One act in one game. Times are ticks, thirty a second. */
 export interface Part {
   id: string; ticks: number;
-  /** done: left as meant. lost: five restarts without getting on. stuck: nothing new for four minutes. late: the time was up. */
+  /** done: left as meant. lost: five restarts without getting on. stuck: no news from the mission for four minutes, which often means that somebody is still fighting their way there. late: the time was up. */
   how: 'done' | 'lost' | 'stuck' | 'late';
   downs: number; helped: number; restarts: number; /** Ticks of play that the restarts threw away. */ redo: number; /** Where somebody went down. */ fell: [number, number][]; hurt: number; kills: number; shots: number;
   /** Rounds left in all guns when it ended, as a share of what they hold when full, average of the players. Null: nobody had a gun. */

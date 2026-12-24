@@ -68,7 +68,7 @@ function actRows(side: Side, mission: Mission): string[] {
   return actsOf(mission).map(({ id }) => {
     const list = parts(side.people, id), n = list.length, seconds = list.filter((p) => p.how === 'done').map((p) => p.ticks / 30);
     if (!n) return row(safe(id), 0, '', '', '', '', '', '', '', '');
-    const ends = (['lost', 'stuck', 'late'] as const).map((how) => [how, list.filter((p) => p.how === how).length / n] as const).filter(([, v]) => v > 0).map(([how, v]) => `${percent(v)} ${how}`).join(', '), ammo = list.map((p) => p.ammo).filter((a): a is number => a !== null), near = list.reduce((a, p) => a + p.near, 0);
+    const ends = (['lost', 'stuck', 'late'] as const).map((how) => [how, list.filter((p) => p.how === how).length / n] as const).filter(([, v]) => v > 0).map(([how, v]) => `${percent(v)} ${how === 'stuck' ? 'no news' : how}`).join(', '), ammo = list.map((p) => p.ammo).filter((a): a is number => a !== null), near = list.reduce((a, p) => a + p.near, 0);
     return row(safe(id), n, `${clock(at(seconds, 0.5))} (${clock(at(seconds, 0.1))}–${clock(at(seconds, 0.9))})`, ends || 'all pass', one(mean(list.map((p) => p.downs))), one(mean(list.map((p) => p.restarts))), clock(mean(list.map((p) => p.redo / 30))), percent(at(ammo, 0.5)), near > 900 ? percent(list.reduce((a, p) => a + p.dry, 0) / near) : '–', `${spark(Array.from({ length: 10 }, (_, k) => mean(list.map((p) => p.heat[k]))))} ${percent(list.reduce((a, p) => a + p.calm * p.ticks, 0) / list.reduce((a, p) => a + p.ticks, 0))}`);
   });
 }
