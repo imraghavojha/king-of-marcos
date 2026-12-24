@@ -1,7 +1,8 @@
-import { Course } from '../../../shared/course.ts';
+import { Course, toWorld } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { ANSWER, bars, DOCK, DOME, doorways, FLIGHT, gaps, JUDGE, middle, RETURN, SILL, STAY, toSnow, WINDOW } from '../../../../content/missions/10-epiphany/places.ts';
-import { course, DROP, HUNG, KNOT, RADIUS } from '../../../../content/missions/10-epiphany/ring.ts';
+import { course, FOOT, LONG, POINTS } from '../../../../content/missions/10-epiphany/moment.ts';
+import { DROP, HUNG, KNOT, RADIUS } from '../../../../content/missions/10-epiphany/ring.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 
 // Blue snow and candle flame. Nothing electric burns in the Square until she turns one bulb, so every light here has a flame
@@ -12,7 +13,7 @@ const ROLES = ['student', 'owner', 'neighbour', 'prisoner', 'roommate', 'mechani
 /** Where torches fell when everybody ran: on the four ways out, thickest near the stage. */
 const TORCHES: Vec3[] = gaps.flatMap((gap, k) => [0.16, 0.3, 0.47, 0.66].map((t, i): Vec3 => { const p = mix(DOCK, gap, t); return [p[0] + ((k * 7 + i * 5) % 5) - 2, p[1], p[2] + ((k * 3 + i * 4) % 5) - 2]; }));
 const candles = Array.from({ length: 40 }, (_, i): Vec3 => [Math.cos((i / 40) * Math.PI * 2) * RADIUS, -DROP + 0.2, Math.sin((i / 40) * Math.PI * 2) * RADIUS]);
-const hung = new Course(course);
+const hung = new Course(course), RING = hung.piece('ring'), BRIDGE = hung.piece('bridge'), MAST = hung.piece('mast'), STAR = hung.piece('star'), LAST = hung.piece('last'), STONE = hung.piece('stone');
 
 /** Seconds since something happened that stays so. Whoever was not there to see it is told by the mission a moment later. */
 const since = (f: Frame, cue: string, now: string) => (f.has(cue) ? f.age(cue) : f.has('now/' + now) ? 99 : -1);
@@ -25,13 +26,19 @@ function chain(f: Frame, key: string, from: Vec3, to: Vec3) {
 /** The bridge of planks, the ring under it and its forty candles, wherever they are at this moment. */
 function ring(f: Frame) {
   if (f.s.course) hung.state = f.s.course;
-  const { r, p } = hung.poseAt(0, f.s.tick), down = since(f, 'ring/lands', 'ring') >= 0, yaw = Math.atan2(r[6], r[8]);
-  const at = ([x, y, z]: Vec3): Vec3 => [r[0] * x + r[3] * y + r[6] * z + p[0], r[1] * x + r[4] * y + r[7] * z + p[1], r[2] * x + r[5] * y + r[8] * z + p[2]];
-  const roll = Math.asin(Math.max(-1, Math.min(1, r[1])));
-  for (let n = -1; n <= 1; n++) for (let k = -2; k <= 2; k++) f.put(`bridge${n}${k}`, 'plank', at([n * 2.5, 0, k * 0.245]), { yaw: yaw + Math.PI / 2, pitch: -roll });
+  const pose = hung.poseAt(RING, f.s.tick), planks = hung.poseAt(BRIDGE, f.s.tick), down = since(f, 'ring/lands', 'ring') >= 0, yaw = Math.atan2(pose.r[6], pose.r[8]);
+  const at = (p: Vec3) => toWorld(pose, p), on = (p: Vec3) => toWorld(planks, p);
+  const roll = Math.asin(Math.max(-1, Math.min(1, planks.r[1]))), tilt = Math.atan2(planks.r[7], planks.r[4]);
+  for (let n = -1; n <= 1; n++) for (let k = -4; k <= 4; k++) f.put(`bridge${n}${k}`, 'plank', on([n * 2.2, 0, k * 0.245]), { yaw: Math.atan2(planks.r[6], planks.r[8]) + Math.PI / 2, pitch: -roll, roll: tilt });
   for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; f.put('iron' + i, 'propTimber', at([Math.cos(a) * RADIUS, -DROP, Math.sin(a) * RADIUS]), { yaw: yaw - a, size: 0.86 }); }
-  for (const [i, a] of [0.4, 2.5, 4.6].entries()) chain(f, 'hang' + i, at([Math.cos(a) * 0.4, 0, Math.sin(a) * 0.4]), at([Math.cos(a) * RADIUS, -DROP, Math.sin(a) * RADIUS]));
-  if (!f.has('ring/falls') && !f.s.course?.starts[0]) { chain(f, 'tied', KNOT, at([0, 0, 0.5])); f.put('knot', 'pin', KNOT, { size: 1.3 }); f.light('knotLight', f.at(KNOT, 0, 0.3), 90, 3, FLAME); }
+  // They hold it for as long as it hangs.
+  if (!down) for (const [i, a] of [0.4, 2.5, 4.6].entries()) chain(f, 'hang' + i, on([Math.cos(a) * 0.4, 0, Math.sin(a) * 0.4]), at([Math.cos(a) * RADIUS, -DROP, Math.sin(a) * RADIUS]));
+  if (!f.has('ring/falls') && !hung.state.starts[RING]) {
+    chain(f, 'tied', KNOT, on([0, 0, -0.5]));
+    f.put('knot', 'pin', KNOT, { size: 1.3 });
+    // It is only worth a look when there is somebody to look at it.
+    f.light('knotLight', f.at(KNOT, 0, 0.3), f.active('knot') ? 160 + 60 * Math.sin(f.t * 5) : 40, 3, FLAME);
+  }
   // Most of them go out on the way down. Those that do not are enough to see him get up.
   candles.forEach((c, i) => { if (!down || i % 4 === 0) f.put('candle' + i, 'flame', at(c), { size: 0.42 + 0.05 * Math.sin(f.t * 9 + i * 1.7) }); });
   f.light('ringLight', at([0, -DROP + 0.5, 0]), (down ? 520 : 2300) + 130 * Math.sin(f.t * 7.3), 15, FLAME);
@@ -42,10 +49,49 @@ function ring(f: Frame) {
   // A hole in the dome, evening in it, and snow that has never been in here before.
   const t = since(f, 'dome/hit', 'dome');
   if (t >= 0) {
-    f.light('hole', [-177.8, -6.2, 731.6], 2600, 22, SKY);
-    if (t < 4) for (let i = 0; i < 5; i++) f.put('plasterDust' + i, 'dust', f.at(HUNG, 1.4 * Math.cos(i * 2), 5.4 - t * (2.4 + i * 0.5), 3.4 + 1.4 * Math.sin(i * 2)), { size: 1.8 + t * 0.6 });
-    for (let i = 0; i < 22; i++) { const u = (f.t * (0.09 + (i % 5) * 0.012) + i * 0.137) % 1; f.put('flake' + i, 'paper', f.at(HUNG, 1.9 * Math.sin(i * 2.4 + u * 3), 6 - u * 18.5, 2.6 + 1.9 * Math.cos(i * 1.9 + u * 2)), { size: 0.09, yaw: i + u * 5, roll: u * 9 }); }
+    f.light('hole', [-179.3, -7.6, 723.4], 2600, 22, SKY);
+    if (t < 4) for (let i = 0; i < 5; i++) f.put('plasterDust' + i, 'dust', f.at(HUNG, 1.4 * Math.cos(i * 2) - 0.6, 4.4 - t * (2.4 + i * 0.5), 1.4 * Math.sin(i * 2) - 3.2 + t), { size: 1.8 + t * 0.6 });
+    for (let i = 0; i < 22; i++) { const u = (f.t * (0.09 + (i % 5) * 0.012) + i * 0.137) % 1; f.put('flake' + i, 'paper', f.at(HUNG, 1.9 * Math.sin(i * 2.4 + u * 3), 4.4 - u * 17.2, -2.6 + 1.9 * Math.cos(i * 1.9 + u * 2) + 1.6 * u), { size: 0.09, yaw: i + u * 5, roll: u * 9 }); }
   }
+}
+
+/** Every bulb on five bars. */
+const BULBS: Vec3[] = POINTS.flatMap((p, i) => [0, 0.27, 0.73].map((u) => mix(p, POINTS[(i + 2) % 5], u)));
+const RED = 0xff3a22;
+/** The mast on the saloon and the star on top of it, from the first minute on. It is dark until she lights it, and it never quite goes out again. */
+function star(f: Frame) {
+  if (f.s.course) hung.state = f.s.course;
+  const pose = hung.poseAt(hung.state.gone.includes(STAR) ? LAST : STAR, f.s.tick), lit = since(f, 'bulb/hers', 'hers'), broken = since(f, 'dome/hit', 'dome'), up = f.age('star/on');
+  // It warms up one point after another, on a transformer that is older than she is.
+  const from = up >= 0 ? up - 1.2 : lit - 2.2, n = lit < 0 ? 0 : Math.min(BULBS.length, Math.floor(from * 5));
+  let on = 0;
+  BULBS.forEach((p, i) => {
+    // Every third one does not live through the wall.
+    const dead = broken >= 0 && (i % 3 === 1 || (Math.sin(f.t * 13 + i * 5) > 0.93)), burns = i < n && !dead;
+    if (burns) on++;
+    f.put('starBulb' + i, burns ? 'headlamp' : 'coldBulb', toWorld(pose, p), { far: 420, size: 1.5 });
+  });
+  const flicker = broken >= 0 ? 0.55 + 0.35 * Math.sin(f.t * 11) * Math.sin(f.t * 3.7) : 1;
+  f.light('starLight', toWorld(pose, [0, 0, 0]), on * 260 * flicker, broken >= 0 ? 17 : 34, BULB, 420);
+  // A cable as thick as a wrist is all that keeps it in there.
+  if (broken > 1.2) chain(f, 'cable', [-178.4, -3.9, 727.4], toWorld(pose, POINTS[0]));
+  // An aircraft lamp, halfway. Someone is still paying for it.
+  const foot = hung.poseAt(MAST, f.s.tick), over = since(f, 'mast/struck', 'mast');
+  if (n > 0 && over < 14) f.light('mastRed', toWorld(foot, [0, LONG * 0.5, -0.7]), f.t % 1.6 < 0.8 ? 420 : 30, 9, RED, 300);
+  // The stone. It was told to look for light.
+  const start = hung.state.starts[STONE];
+  if (start && !hung.state.gone.includes(STONE)) {
+    const fire = hung.poseAt(STONE, f.s.tick).p;
+    f.put('fireball', 'blaze', fire, { size: 1.5, far: 400 });
+    for (let i = 1; i < 9; i++) { const q = hung.poseAt(STONE, Math.max(start, f.s.tick - i * 1.6)).p; f.put('trail' + i, i < 4 ? 'flame' : 'dust', q, { size: i < 4 ? 1.5 - i * 0.25 : 0.5 + i * 0.12, far: 400 }); }
+    f.light('fireLight', fire, 5200, 34, 0xff7a2a, 400);
+  }
+  if (over >= 0 && over < 2.6) for (let i = 0; i < 9; i++) { const a = i * 0.7, r = 0.6 + over * (1.6 + 0.4 * (i % 3)); f.put('footDust' + i, 'dust', f.at(FOOT, Math.cos(a) * r, 0.5 + over * (0.3 + (i % 4) * 0.35), Math.sin(a) * r), { size: 1.4 + over }); }
+  // Embers under its foot for the rest of the evening.
+  if (over >= 0) { f.put('footFire', 'blaze', f.at(FOOT, 1.9, over > 12 ? -3.6 : 0.1, 1.2), { size: 1, far: 200 }); f.light('footLight', f.at(FOOT, 1.9, 1, 1.2), 900 + 200 * Math.sin(f.t * 9), 12, FLAME); }
+  // Snow off sixty metres of roof edge and pipe, when it comes to rest.
+  const lies = f.age('dome/hit');
+  if (lies >= 0 && lies < 3) for (let i = 0; i < 12; i++) f.put('shaken' + i, 'dust', toWorld(foot, [0.9 * Math.sin(i * 3), 6 + i * 4.6, 0.5 + lies * (1.6 + (i % 3))]), { size: 0.9 + lies * 0.7, far: 200 });
 }
 
 /** The stage before the north door. */
@@ -194,6 +240,7 @@ export const epiphany: Score = (f) => {
   walls(f);
   row(f);
   ring(f);
+  star(f);
   forty(f);
   hers(f);
   // Whoever answers for a name is the one who says so.

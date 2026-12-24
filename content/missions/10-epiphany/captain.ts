@@ -111,6 +111,14 @@ function fight(c: C, i: number) {
   if (!towards(c, i, p.position, d > 13 ? 2.5 : 1.75)) { v.anim[i] = anim.idle; turn(c, i, x, z, 2.1); }
 }
 
+/** He is under his candles when it matters, unless somebody would see him get there. */
+export function atHisPlace(c: C) {
+  const i = who(c), v = host(c).s.army.view;
+  if (i < 0 || mode(c) >= WAITS || c.players.some((p) => p.health > 0 && flat(p.position, [v.x[i], 0, v.z[i]]) < 20 && Math.abs(p.position[1] - v.y[i]) < 6)) return;
+  [v.x[i], v.y[i], v.z[i]] = DOME;
+  enter(c, WAITS);
+}
+
 export function captain(c: C) {
   const g = host(c), a = g.s.army, v = a.view, i = who(c), { counters } = c;
   if (i < 0) { if (counters.captain !== undefined && mark(c, 'captain/dead')) c.act({ signal: 'captain/falls' }); return; }
@@ -128,7 +136,7 @@ export function captain(c: C) {
       if (e.part === 'leg' && behind && !down(c) && !(since(c, 'captain/knee') >= 0 && since(c, 'captain/knee') < KNEELS + 3)) { counters['captain/knee'] = c.tick; delete counters['captain/long']; c.act({ signal: 'captain/kneels' }); }
     }
   // The door is open, and somebody comes out and looks at him.
-  if (counters.opened !== undefined && now !== YIELDS && since(c, 'opened') > 1) { enter(c, YIELDS); c.act({ signal: 'captain/yields' }); }
+  if (counters.opened !== undefined && counters['mo/done'] !== undefined && now !== YIELDS && since(c, 'opened') > 1) { enter(c, YIELDS); c.act({ signal: 'captain/yields' }); }
   if (mode(c) === YIELDS) { v.anim[i] = since(c, 'captain/at') < 1.2 ? anim.idle : anim.kneel; return; }
 
   if (now === SEATED) return enter(c, STEPS);
@@ -140,7 +148,7 @@ export function captain(c: C) {
       if (step(c, i, GUARD[0], GUARD[2], 1.9) || flat([v.x[i], 0, v.z[i]], GUARD) < 0.8) { v.anim[i] = anim.brace; turn(c, i, -184, 680, 2); }
       if (t > 14 && !prey(c, i, 15) && (t > 40 || !prey(c, i, 30))) { enter(c, WALKS_IN); counters['captain/leg'] = 1; c.act({ signal: 'captain/goes' }); }
       // Somebody has got into the house another way.
-      if (c.id === 'court' && t > 3) { enter(c, WALKS_IN); counters['captain/leg'] = 1; c.act({ signal: 'captain/goes' }); }
+      if ((c.id === 'court' || c.id === 'star') && t > 3 && c.players.some((p) => p.health > 0 && p.position[1] < -20 && flat(p.position, DOME) < 20)) { enter(c, WALKS_IN); counters['captain/leg'] = 1; c.act({ signal: 'captain/goes' }); }
       return;
     }
     const leg = counters['captain/leg'];
@@ -152,11 +160,13 @@ export function captain(c: C) {
     return;
   }
   if (now === WAITS) {
+    // Something is coming through his roof, and he stays on his knees.
+    const busy = counters['mo/way'] === 1 && counters['mo/done'] === undefined;
     // On his knees under forty candles, with his back to nobody. He gets up when somebody is close enough.
     v.anim[i] = t < 1 ? anim.idle : anim.kneel;
     turn(c, i, NORTH_DOOR[0], NORTH_DOOR[2], 1.2);
     const p = prey(c, i, 15);
-    if ((p && c.id === 'court' && !g.world.covered(v.x[i], v.y[i] + 1.4, v.z[i], p.position[0], p.position[1] + 1.2, p.position[2])) || c.work('waiting') > 0.12) {
+    if (!busy && ((p && (c.id === 'court' || c.id === 'star') && !g.world.covered(v.x[i], v.y[i] + 1.4, v.z[i], p.position[0], p.position[1] + 1.2, p.position[2])) || c.work('waiting') > 0.12)) {
       enter(c, FIGHTS);
       c.act({ signal: 'captain/stands' });
       c.act(lines.hat);

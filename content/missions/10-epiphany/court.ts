@@ -64,7 +64,7 @@ function calm(g: Game, i: number) {
  * finish, the others stay outside the door. Hurt one, and he gets up.
  */
 export function hold(c: C) {
-  if (c.id !== 'court') return;
+  if (c.id !== 'court' && c.id !== 'star') return;
   const g = host(c), a = g.s.army;
   for (const e of g.events) if (e.type === 'soldierHit' && inside(areas.court, ...e.position) && !a.boss[a.view.id.indexOf(e.soldier)]) c.counters['court/hit'] = c.tick;
   if (since(c, 'court/hit') > 12) delete c.counters['court/hit'];
@@ -91,7 +91,7 @@ export function peace(c: C) {
 /** Ten of them walk out through the hall. The others are behind them. */
 export function out(c: C) {
   if (!opened(c)) return;
-  const t = since(c, 'opened');
+  const t = Math.min(since(c, 'opened'), since(c, 'mo/done'));
   if (t > 1.2) say(c, 'over', lines.over);
   if (t > 2.6) say(c, 'no', lines.no);
   if (t > 1.6) walk(c, 'snow', toSnow, 0.8);

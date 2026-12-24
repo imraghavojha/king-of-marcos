@@ -76,6 +76,8 @@ export const areas = {
   north: polygon([[-131, 666], [-99, 662], [-99, 684], [-131, 690]], -27.5, 4),
   down: polygon([[-233, 793], [-211, 795], [-214, 811], [-232, 811]], -29.6, 4),
   east: polygon([[-122, 762], [-94, 764], [-94, 786], [-126, 785]], -29.2, 4),
+  /** The air between the saloon's roof and the dome. There is a way through it for as long as it lasts. */
+  over: polygon([[-190, 654], [-172, 654], [-164, 728], [-194, 732]], -12, 8),
   // ---- Places
   dock: mark(DOCK, 3), judge: mark(JUDGE, 3), steps: mark([-183.3, -25.17, 696], 6, 3), door: mark(NORTH_DOOR, 2.4),
   view: mark(VIEW, 2.5), hers: mark(HERS, 5, 2.4), dome: mark(DOME, 4), hall: mark([-179.9, -25.34, 718.1], 3),
@@ -89,6 +91,8 @@ export const areas = {
 export const ladders = [
   { id: 'rear', foot: [-219.25, -23.59, 640] as Vec3, height: 8.39 },
   { id: 'alley', foot: [-190.25, -24.25, 659.5] as Vec3, height: 9.71 },
+  // The saloon's own, for whoever has to see to the mast.
+  { id: 'mast', foot: [-186.15, -24.27, 661.2] as Vec3, height: 8.2 },
 ];
 
 // ---- Those who stay: forty in ranks on the west lawn, and ten groups of six between the stalls and along the street
