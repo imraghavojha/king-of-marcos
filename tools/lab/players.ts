@@ -56,7 +56,8 @@ export class Body {
   private planned = -999;
   private patience = 75;
   private wider = 1;
-  private no: Vec3[] = [];
+  /** Steps up that he did not get on, how often, and until when he leaves them alone. */
+  private no: { at: Vec3; times: number; until: number }[] = [];
   private held: Vec3 = [1e9, 0, 0];
   private heldAt = 0;
   private course = '';
@@ -100,7 +101,7 @@ export class Body {
     if (changed) this.patience = 75;
     if (moved) [this.wider, this.no] = [1, []];
     if (moved || lost || changed || t < this.planned || (this.at >= this.points.length && t - this.planned > this.patience)) {
-      const found = this.w.under ? route(this.w, p, to, near, 40_000, 4, false, undefined, ((1 - breathOf(s.players[i], { breath: this.w.under.full / 30 })) * this.w.under.full) / 30) : route(this.w, p, to, near, ...this.learnt(p, lost));
+      const found = this.w.under ? route(this.w, p, to, near, 40_000, 4, false, undefined, ((1 - breathOf(s.players[i], { breath: this.w.under.full / 30 })) * this.w.under.full) / 30) : route(this.w, p, to, near, ...this.learnt(p, lost, t));
       // Whoever found no way looks further the next time. At a wall he would otherwise plan to stand where he stands, for ever.
       if (!found.reached) this.wider *= 4;
       // And if a step he failed at is on the only way there is, he has to try it again.
@@ -134,7 +135,8 @@ export class Body {
     const far = on ? flat(next, on) : 0, bend = far > 0.3 ? Math.acos(Math.max(-1, Math.min(1, (u0 * (on[0] - next[0]) + u1 * (on[2] - next[2])) / far))) : 0;
     const off = Math.acos(Math.max(-1, Math.min(1, (u0 * v[0] + u1 * v[2]) / now)));
     // How fast he may be there, and so how fast he may be here.
-    const there = bend > 0.5 ? 1.2 / Math.sin(bend / 2) : 9, here = Math.min(Math.sqrt(there * there + 2 * 6 * d), off > 0.5 ? Math.max(1.2, Math.sqrt(PUSH.bend * d) * 0.6) : 9);
+    // At the end of his way he wants to stand, or he runs past it, turns, and runs past it again.
+    const there = next === this.points.at(-1) ? 1.2 : bend > 0.5 ? 1.2 / Math.sin(bend / 2) : 9, here = Math.min(Math.sqrt(there * there + 2 * 6 * d), off > 0.5 ? Math.max(1.2, Math.sqrt(PUSH.bend * d) * 0.6) : 9);
     if (here < (f.buttons & B.sprint ? PACE.sprint : PACE.jog)) { f.buttons &= ~B.sprint; f.moveY = Math.min(1, here / PACE.jog); }
   }
   /** Eight seconds in the same three metres, on the way somewhere else. Up and down is no way. */
@@ -145,11 +147,16 @@ export class Body {
     return true;
   }
   /** How far to look for a way, and where it does not go although the plan says so: a step up that he did not get on. */
-  private learnt(p: Vec3, lost: boolean): [number?, number?, boolean?, ((x: number, z: number, y: number, rise: number) => boolean)?] {
+  private learnt(p: Vec3, lost: boolean, t: number): [number?, number?, boolean?, ((x: number, z: number, y: number, rise: number) => boolean)?] {
     if (!gait.on) return [25_000];
     const ledge = lost ? this.points.find((q, k) => k > 0 && q[1] > this.points[k - 1][1] + 0.45 && flat(p, q) < 3) : undefined;
-    if (ledge) this.no.push(ledge);
-    const no = this.no;
+    if (ledge) {
+      // One miss is bad luck: he came too fast, or jumped too soon. After the second one he goes another way, and after half a minute he has forgotten.
+      let known = this.no.find((q) => flat(q.at, ledge) < 2 && Math.abs(q.at[1] - ledge[1]) < 1);
+      if (!known) this.no.push((known = { at: ledge, times: 0, until: 0 }));
+      if (++known.times > 1) known.until = t + 900;
+    }
+    const no = this.no.filter((q) => q.until > t).map((q) => q.at);
     return [25_000 * Math.min(12, this.wider), 1.6, false, no.length ? (x, z, _, rise) => rise > 0.45 && no.some((q) => Math.abs(q[0] - x) < 9 && Math.abs(q[2] - z) < 9) : undefined];
   }
   /** Can the legs go straight there? */
