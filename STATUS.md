@@ -1,6 +1,7 @@
 state: ready
-step: my whole share of the tests on de81cabf (the candidate for the trial build): the bare list is in `tests-de81cabf.txt`, the reasons for the two that are not old follow there.
-34 files a to l: 745 tests, 727 passed, 18 failed; eleven files of tests/sim: 175 tests, all passed. Of the 18 red ones 16 are old (red on build too), 2 are not. Nothing new since 558fd3ea, 13 gone.
+step: my whole share of the tests on de81cabf (the candidate for the trial build): done, with reasons, in `tests-de81cabf.txt`.
+34 files a to l: 745 tests, 727 passed, 18 failed; eleven files of tests/sim: 175 tests, all passed. Of the 18 red ones 16 are old (red on build too). The other two: dine-in:661 is the test's fault (its runner
+stands at a wall; the bowl itself spills after 6.0 m again), fire-12:54 is an old fault of the game (3 of 8 seeds here and on build). Nothing new since 558fd3ea, 13 gone.
 2f6ebf13 left out, it was replaced. Before: `tests-558fd3ea.txt`, finished with reasons and a second run. Nothing repaired.
 My buildings are as before: all four of the third brief are ready for build (`dorm-chautauqua`, `dorm-college-inn`, `west-central-plant`, `west-housing-office`); waiting for pictures.
 ## Take over
