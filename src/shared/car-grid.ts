@@ -7,10 +7,6 @@
  */
 export const FIELDS = [
   // name, steps per unit, smallest, largest. In units: metres, radians, seconds.
-  /** What the coarser place on the wire (1/256 m) leaves out. */
-  ['restX', 1024, -2 / 1024, 2 / 1024],
-  ['restY', 1024, -2 / 1024, 2 / 1024],
-  ['restZ', 1024, -2 / 1024, 2 / 1024],
   /** Grows without end as the car goes round and round. */
   ['yaw', 16384, -4096, 4096],
   ['yawRate', 2048, -8, 8],
@@ -53,15 +49,21 @@ export const FIELDS = [
   /** Told by the server: how loose the two people on a pickup's bed stand, 0 to 63. At 63 they go over the side. See src/sim/bed.ts. */
   ['looseL', 1, 0, 63],
   ['looseR', 1, 0, 63],
+  /** A push somebody gave it on the server that it has not taken yet: along, across, and turning. A quarter of what is left goes in with each step,
+   * so that its driver's machine, which hears of it late, has little to put right. See owe() in car.ts. */
+  ['owedU', 512, -60, 60],
+  ['owedW', 512, -60, 60],
+  ['owedTurn', 2048, -8, 8],
+  /** The share of its speed it still has to lose to people under its wheels. A share and not a push: it never drives a car backwards. */
+  ['owedLoss', 1024, 0, 1],
 ] as const satisfies readonly (readonly [name: string, steps: number, least: number, most: number])[];
 
 export type Field = (typeof FIELDS)[number][0];
 export type Chassis = Record<Field, number>;
 
-/** Along and across the car, metres per second. They stay in `driveSpeed` and `slip`, where everybody looks for them, and survive the three decimals those travel with. */
-export const SPEED_STEPS = 512;
-/** The place on the wire, and the place both sides count with. */
-export const WIRE_STEPS = 256, PLACE_STEPS = 1024;
+/** Position, `driveSpeed` and `slip` stay where everybody looks for them. On the wire they travel in whole steps of this size, so both sides
+ * take them in and leave them behind in the same ones. One size only: rounded twice, by the wire and then by the car, the last digit may differ. */
+export const STEPS = 4096;
 
 export const roundTo = (v: number, steps: number) => Math.floor(v * steps + 0.5) / steps;
 
@@ -86,13 +88,6 @@ export function onRoad(c: Chassis): number[] {
   }
   return out;
 }
-
-/**
- * The exact place, from the one on the wire or the server's own: both give the same. Whoever puts the car somewhere else only has to
- * change `position`; it then stands at most two millimetres from there.
- */
-export const exactPlace = (wire: number, rest: number) => Math.floor(wire * WIRE_STEPS + 0.5) / WIRE_STEPS + rest;
-export const placeRest = (exact: number) => exact - Math.floor(exact * WIRE_STEPS + 0.5) / WIRE_STEPS;
 
 declare module './types.ts' {
   interface VehicleState {

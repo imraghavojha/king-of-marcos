@@ -24,9 +24,9 @@ function meet(speed: number, there: boolean, walls: ReturnType<typeof wall>[] = 
     return { inside, speed: v.driveSpeed ?? 0, health: him.health };
   } finally { [tyres.on, cars.on] = old; }
 }
-test('a pickup at 12 m/s hardly feels one man, and he lives', () => {
+test('one man costs a pickup at 12 m/s what cars.ts says, about a fifth with the pushing after it, and he lives', () => {
   const hit = meet(12, true), free = meet(12, false);
-  assert.ok(hit.speed < free.speed - 0.1 && hit.speed > free.speed * 0.85, `${hit.speed} of ${free.speed}`);
+  assert.ok(hit.speed < free.speed - 0.1 && hit.speed > free.speed * 0.75, `${hit.speed} of ${free.speed}`);
   assert.ok(hit.health > 0 && hit.health < 100); assert.ok(hit.inside < 6, `${hit.inside}`);
 });
 test('at 58 km/h a pickup goes through the wall of a house, and does not stop at the window that comes down with it', () => {

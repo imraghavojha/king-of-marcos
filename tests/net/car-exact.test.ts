@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { car } from '../../src/shared/car.ts';
+import { car, halt, shoved, slowed, willGo } from '../../src/shared/car.ts';
 import { FIELDS, onRoad, readChassis, type Chassis } from '../../src/shared/car-grid.ts';
 import { stepVehicle, type DrivingState, type VehicleWorld } from '../../src/shared/vehicle.ts';
 import { DrivePredictor } from '../../src/client/core/predict.ts';
+import { Button as B } from '../../src/shared/types.ts';
 import { SnapshotDecoder, SnapshotEncoder, WorldFrame } from '../../src/shared/codec.ts';
 import type { InputFrame, Snapshot, VehicleState } from '../../src/shared/types.ts';
 
@@ -43,6 +44,70 @@ test('a step taken from what came over the wire gives the same car to the last d
       assert.ok(moved > 60, `${kind} went ${moved.toFixed(0)} m`);
       console.log(`  ${kind}: ${moved.toFixed(0)} m, ${(bytes / 1500).toFixed(0)} bytes a snapshot with everything in it, ${flips} steps on its side`);
     }
+  } finally { car.on = false; }
+});
+
+/** Once over the wire as a first snapshot: what a machine has that never saw this car before. */
+const sent = (v: VehicleState): VehicleState => {
+  const world = new WorldFrame();
+  world.update({ tick: 1, players: [], soldiers, vehicles: [Object.fromEntries(Object.entries(v).filter(([k]) => k !== 'yaw' && k !== 'speed'))], objective: null, objectiveText: null } as unknown as Snapshot);
+  return new SnapshotDecoder(3).decode(new SnapshotEncoder(3).encode(world, { tolerance: new Float32Array(0), budget: 4000, events: [], ref: [0, 0, 0], stamp: 7, echo: { stamp: 9, held: 4 } } as never))!.vehicles[0];
+};
+const same = (a: VehicleState, b: VehicleState, what: string) => { for (const key of ['position', 'chassis', 'speed', 'slip', 'steer', 'yaw', 'velocity', 'rotation'] as const) assert.deepEqual((a as DrivingState)[key], (b as DrivingState)[key], `${what} ${key}`); };
+
+test('a slide that has begun begins again the same way, from any of its steps, with other cars counted in between', () => {
+  car.on = true;
+  try {
+    const flat: VehicleWorld = { groundHeight: () => 0, ground: { surfaceAt: (x) => (Math.floor(x / 9) & 1 ? 'grass' : 'asphalt') } };
+    for (const kind of ['pickup', 'sedan', 'suburban', 'bus'] as const) {
+      // Up to speed, a tug at the handbrake with the wheel hard over, then against it.
+      const press = (t: number): InputFrame => ({ seq: t, moveX: t < 150 ? 0 : t < 172 ? 1 : t < 200 ? -1 : 0, moveY: t < 150 || t > 185 ? 1 : 0, yaw: 0, pitch: 0, buttons: t >= 152 && t < 168 ? B.crouch : 0, weaponSlot: 0 });
+      const all: VehicleState[] = [fresh(kind, 4)];
+      for (let t = 0; t < 230; t++) {
+        const next = stepVehicle(all[t], press(t), flat);
+        // In the middle of it the server has something to say that the driver could not know.
+        if (t === 160) { shoved(next, 1.7, -2.3, 0.4); slowed(next, 0.83); next.driveSpeed = next.speed; }
+        all.push(next);
+      }
+      const out = Math.max(...all.slice(150).map((v) => Math.abs(v.slip!)));
+      assert.ok(out > (kind === 'bus' ? 0.8 : 2.5), `${kind} slides: ${out.toFixed(1)} m/s to the side`);
+      let other = fresh('golfCart');
+      for (let from = 150; from < 200; from++) {
+        let v = sent(all[from]);
+        // Whoever began before the push knows nothing of it, so only up to there.
+        for (let t = from; t < (from <= 160 ? 160 : 230); t++) { other = stepVehicle(other, press(t + from), rough); v = stepVehicle(v, press(t), flat); same(v, all[t + 1], `${kind}, from step ${from}, step ${t}`); }
+      }
+    }
+  } finally { car.on = false; }
+});
+
+test('whatever the server does to speed, slip and place between two steps, both sides round it alike', () => {
+  car.on = true;
+  try {
+    let v = fresh('sedan') as DrivingState, s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let t = 0; t < 600; t++) {
+      const press: InputFrame = { seq: t, moveX: Math.floor(t / 25) % 3 - 1, moveY: 1, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 };
+      v = stepVehicle(v, press, rough);
+      v.speed = v.driveSpeed = v.speed * (1 - rnd() / 50); v.slip! += (rnd() - 0.5) / 7; v.position[0] += (rnd() - 0.5) / 900;
+      same(stepVehicle(sent(v), press, rough), stepVehicle(v, press, rough), `step ${t}`);
+    }
+  } finally { car.on = false; }
+});
+
+test('a push from the server comes in over a few steps, and what is lost never drives a car backwards', () => {
+  car.on = true;
+  try {
+    const flat: VehicleWorld = { groundHeight: () => 0 }, none: InputFrame = { seq: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 };
+    let v = { ...fresh('pickup'), driveSpeed: 15, velocity: [0, 0, -15] } as VehicleState as DrivingState;
+    for (let t = 0; t < 10; t++) v = stepVehicle(v, none, flat);
+    const before = v.speed; slowed(v, 0.4);
+    assert.equal(v.speed, before, 'nothing at once'); assert.ok(Math.abs(willGo(v)[0] - before * 0.4) < 0.05);
+    const now = stepVehicle(v, none, flat).speed; assert.ok(now < before - 1 && now > before - 5, `after one step ${now} of ${before}`);
+    let w = v; for (let t = 0; t < 15; t++) w = stepVehicle(w, none, flat);
+    assert.ok(w.speed < before * 0.43 && w.speed > before * 0.3, `in the end ${w.speed}`);
+    // Into a wall while it is still losing: it must not come back out as if pushed.
+    let x = v; for (let t = 0; t < 20; t++) { if (t === 1) x.speed = x.driveSpeed = 0; x = stepVehicle(x, none, flat); assert.ok(x.speed > -0.05); }
+    shoved(v, 3, 1, 0.5); halt(v); assert.deepEqual(willGo(v), [0, 0]);
   } finally { car.on = false; }
 });
 

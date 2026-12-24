@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import * as THREE from 'three/webgpu';
 import { car as tyres, last } from '../../shared/car.ts';
-import { readChassis, type Chassis } from '../../shared/car-grid.ts';
+import { FIELDS, readChassis, type Chassis } from '../../shared/car-grid.ts';
 import { Button as B, type InputFrame, type VehicleId, type VehicleState } from '../../shared/types.ts';
 import { stepVehicle } from '../../shared/vehicle.ts';
 import { Car } from './car.ts';
@@ -47,7 +47,7 @@ test('on its side it lies on the road and does not sink into it', { skip: !index
     const car = make('pickup'); let v = fresh('pickup', 14);
     v = stepVehicle(v, keys({}));
     // Thrown over.
-    v.chassis![7] = Math.round(1.6 * 4096); v.position[1] += 1;
+    v.chassis![FIELDS.findIndex(([name]) => name === 'roll')] = Math.round(1.6 * 4096); v.position[1] += 1;
     let least = 9;
     for (let i = 0; i < 70; i++) {
       const before = v; v = stepVehicle(v, keys({})); car.update(1 / 30, before, v, 1, around);

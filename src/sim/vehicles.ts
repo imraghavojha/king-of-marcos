@@ -11,7 +11,7 @@ import { carryDeck } from './water.ts';
 import { wound } from './combat.ts';
 import { ram } from './ram.ts';
 import { rolled, runaway } from './truck.ts';
-import { hasTyres, heft } from '../shared/car.ts';
+import { halt, hasTyres, heft, shoved, slowed, willGo } from '../shared/car.ts';
 import { UNITS } from '../shared/constants.ts';
 import { FIELDS } from '../shared/car-grid.ts';
 import { ownTick } from './own-tick.ts';
@@ -23,7 +23,7 @@ const WEIGHT: Partial<Record<(typeof UNITS)[number], number>> = { manAtArms: 105
 const weights = UNITS.map((u) => WEIGHT[u] ?? 85);
 /** He does not only have to be set in motion, he goes under the bumper too. */
 const UNDER = 1.35;
-const YAW_RATE = field('yawRate'), WET = field('wet'), CARGO = field('cargo');
+const WET = field('wet'), CARGO = field('cargo');
 /**
  * What a mission does with a car that no player drives: its keys, and rain and cargo if they are not to be those of the world. Only the
  * host moves such a car, so nobody else has to know.
@@ -157,7 +157,20 @@ function patrol(g: Game, v: Game['s']['vehicles'][number]) {
   f.moveY = v.speed < (Math.abs(error) > 1 ? (tyres ? 4 : 1.6) : (v.cruise ?? 2.5)) ? 1 : 0;
   // A corner tighter than the wheels turn: whoever drives for a living pulls the handbrake.
   f.buttons = tyres && Math.abs(error) > 0.6 && v.speed > 4 ? B.crouch : 0;
+  // Never into reverse because of it.
+  if (tyres && inTheWay(g, v)) f.moveY = v.speed > 0.7 ? -1 : 0;
   return f;
+}
+/** A player on foot ahead, so near that whoever sits at the wheel has to brake now to stand in front of him. */
+function inTheWay(g: Game, v: Car) {
+  if (g.s.softCars) return false;
+  const h = handling[v.kind], sin = Math.sin(v.yaw), cos = Math.cos(v.yaw), fast = Math.max(0, v.speed), room = h.length + 2 + fast * 0.4 + (fast * fast) / 11;
+  for (const p of g.s.players) {
+    if (p.vehicle !== null || p.stance === 'dead' || p.deck !== undefined) continue;
+    const x = p.position[0] - v.position[0], z = p.position[2] - v.position[2], ahead = -x * sin - z * cos;
+    if (ahead > 0 && ahead < room && Math.abs(x * cos - z * sin) < h.width + 0.45 && Math.abs(p.position[1] - v.position[1]) < 2) return true;
+  }
+  return false;
 }
 export function drive(g: Game) {
   const s = g.s,
@@ -185,13 +198,9 @@ export function drive(g: Game) {
       before = v.speed,
       was: Vec3 = [...v.velocity];
     delete v.owes;
-    // Somebody on foot was in the way in the last tick: a blow costs what he weighs. Whoever is wedged in front of it stops it.
+    // Somebody on foot was in the way in the last tick. cars.ts says which share that costs. Whoever is wedged in front of it stops it.
     const met = hasTyres(v.kind) ? bump(g, v) : 0;
-    if (met > 0.05) {
-      const left = met < 1 ? heft(v) / (heft(v) + 80) : 0;
-      v.speed *= left;
-      if (v.slip) v.slip *= left;
-    }
+    if (met >= 1) halt(v); else if (met > 0) slowed(v, 1 - met);
     if (v.chassis) burden(g, v, v.chassis);
     steps.forEach((step) => {
     // Counted like the steps of whoever drives.
@@ -234,23 +243,26 @@ export function drive(g: Game) {
       }
     const tyres = hasTyres(v.kind), mass = tyres ? heft(v) : 1;
     // Whoever is dragged along scrapes over the road: six tenths of his weight.
-    if (tyres) v.speed -= Math.sign(v.speed) * Math.min(Math.abs(v.speed), (load * 85 * 0.6 * 9.81) / mass / 30);
+    if (tyres) v.speed -= Math.sign(v.speed) * Math.min(Math.abs(v.speed), (load * 85 * 0.6 * 9.81 * steps.length) / mass / 30);
     else v.speed *= Math.max(0.9, 1 - 0.006 * load);
 
     // A car that slides sideways sweeps up as much as one that drives.
-    const aside = tyres ? (v.slip ?? 0) : 0;
-    if (Math.abs(v.speed) + Math.abs(aside) > 3) {
-      s.noise = Math.max(s.noise, Math.abs(v.speed) * 2);
+    const [go, over] = tyres ? willGo(v) : [v.speed, 0];
+    // How fast it will be when they have all had their share, and that share. With tyres it takes it over a few steps.
+    let pace = go, aside = over, keeps = 1;
+    const costs = (left: number) => { pace *= left; aside *= left; keeps *= left; };
+    if (Math.abs(pace) + Math.abs(aside) > 3) {
+      s.noise = Math.max(s.noise, Math.abs(pace) * 2);
       for (let i = 0; i < b.count; i++) {
         if (a.drag[i] || a.deck[i] || a.stun[i] || (!a.hp[i] && !a.pile[i]) || Math.abs(b.y[i] - p[1]) > 1.8) continue;
         const u = b.x[i] - p[0],
           t = b.z[i] - p[2];
         if (Math.abs(u * dz - t * dx) > h.width + 0.32 || Math.abs(u * dx + t * dz) > h.length + 0.35) continue;
-        if (b.unit[i] === unit.spearman && Math.cos(b.yaw[i] - v.yaw) * Math.sign(v.speed) < -0.3) {
+        if (b.unit[i] === unit.spearman && Math.cos(b.yaw[i] - v.yaw) * Math.sign(pace) < -0.3) {
           // It nearly stops the car, and that is the end of the spear and of whoever leaned on it. Otherwise the same man
           // would stop it again with every start, until it is a wreck.
-          const speed = v.speed;
-          v.speed = Math.sign(speed) * 4;
+          const speed = pace;
+          if (tyres) costs(Math.min(1, 4 / Math.abs(speed))); else pace = Math.sign(speed) * 4;
           v.health = Math.max(0, v.health - 55);
           if (a.hp[i]) {
             g.events.push({ type: 'mission', id: g.mission.id, phase: 'spear/breaks', at: [b.x[i], b.y[i] + 1, b.z[i]] });
@@ -259,17 +271,17 @@ export function drive(g: Game) {
           break;
         }
         if (!a.hp[i]) {
-          v.speed *= tyres ? mass / (mass + 60) : 0.94;
+          costs(tyres ? mass / (mass + 60) : 0.94);
           a.pile[i] = 0;
           continue;
         }
         if (b.unit[i] === unit.pavise && b.shield[i]) {
-          v.speed *= tyres ? mass / (mass + 700) : 0.68;
+          costs(tyres ? mass / (mass + 700) : 0.68);
           v.health = Math.max(0, v.health - 28);
           b.shield[i] = 0;
           b.flags[i] &= ~1;
         }
-        const speed = v.speed, hard = aside ? Math.hypot(speed, aside) : Math.abs(speed);
+        const speed = pace, hard = aside ? Math.hypot(speed, aside) : Math.abs(speed);
         wound(g, i, hard * 11, [dx * speed - dz * aside, hard * 0.58, dz * speed + dx * aside], 'vehicle');
         if (!a.hp[i]) {
           a.pile[i] = 90;
@@ -280,14 +292,12 @@ export function drive(g: Game) {
             load++;
           }
         }
-        if (tyres) {
-          const left = mass / (mass + weights[b.unit[i]] * UNDER);
-          v.speed *= left;
-          v.slip = aside * left;
-        } else v.speed *= v.kind === 'bus' ? 0.979 : v.kind === 'pickup' || v.kind === 'suburban' ? 0.925 : 0.875;
-        if (Math.abs(v.speed) + Math.abs(aside) < 3) break;
+        if (tyres) costs(mass / (mass + weights[b.unit[i]] * UNDER));
+        else pace *= v.kind === 'bus' ? 0.979 : v.kind === 'pickup' || v.kind === 'suburban' ? 0.925 : 0.875;
+        if (Math.abs(pace) + Math.abs(aside) < 3) break;
       }
     }
+    if (!tyres) v.speed = pace; else if (keeps < 1) slowed(v, keeps);
     if (v.runaway || s.tanks.length) rolled(g, v, before);
     v.driveSpeed = v.speed;
     riders(g, v, was, steps.length);
@@ -322,11 +332,9 @@ function burden(g: Game, v: Car, chassis: number[]) {
 /** Another car has run into this one. Along and across are its own. */
 function struck(g: Game, v: Car, dvx: number, dvz: number, turn: number, blow: number) {
   const dx = -Math.sin(v.yaw), dz = -Math.cos(v.yaw);
-  v.speed += dvx * dx + dvz * dz;
-  if (hasTyres(v.kind)) {
-    v.slip = (v.slip ?? 0) - dvx * dz + dvz * dx;
-    if (v.chassis) v.chassis[YAW_RATE] += Math.round(Math.max(-3, Math.min(3, turn)) * 2048);
-  }
+  // Its driver's own machine knows nothing of the other one, so it comes in over a few steps.
+  if (hasTyres(v.kind)) shoved(v, dvx * dx + dvz * dz, dvz * dx - dvx * dz, Math.max(-3, Math.min(3, turn)));
+  else v.speed += dvx * dx + dvz * dz;
   if (blow > 4) v.health = Math.max(0, v.health - blow * blow * 0.18);
 }
 

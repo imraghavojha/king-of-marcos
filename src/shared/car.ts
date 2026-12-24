@@ -1,5 +1,6 @@
-import { exactPlace, FIELDS, onRoad, placeRest, readChassis, roundTo, SPEED_STEPS, type Chassis } from './car-grid.ts';
+import { FIELDS, onRoad, readChassis, roundTo, STEPS, type Chassis } from './car-grid.ts';
 import { CARS, GROUND, ROAD, type CarSpec } from './car-specs.ts';
+import { cars } from './solid.ts';
 import { Button as B, type InputFrame, type VehicleId, type VehicleState } from './types.ts';
 import { carried, handling, type DrivingState, type Impact, type Shove, type VehicleWorld } from './vehicle.ts';
 
@@ -7,12 +8,8 @@ import { carried, handling, type DrivingState, type Impact, type Shove, type Veh
 // Only + - * / and Math.sqrt, floor, abs, min, max here. Whatever is remembered is in the state; the arrays below are paper to count on
 // and are filled anew in every step.
 
-/**
- * Cars with tyres are behind `?car=2` until the lab is clean. The simulation of solo play runs in a worker that has the page's query as
- * its name; tests and the lab ask with KOM_CAR=2. Before it goes online this becomes a constant: both sides have to agree.
- */
-const asked = globalThis as { location?: { search?: string }; name?: string; process?: { env?: Record<string, string | undefined> } };
-export const car = { on: /[?&]car=2\b/.test(`${asked.location?.search ?? ''}${typeof asked.name === 'string' ? asked.name : ''}`) || asked.process?.env?.KOM_CAR === '2' };
+/** The switch, `?car=2` or KOM_CAR=2. There is one only, in solid.ts: cars with tyres, and cars that are solid for people on foot, go on together. */
+export const car = cars;
 export const hasTyres = (kind: VehicleId) => car.on && CARS[kind] !== undefined;
 
 const PARTS = 4, STEP = 1 / 30, dt = STEP / PARTS, G = 9.81, PERSON = 80, CARGO = 25, CARGO_AT = FIELDS.findIndex(([name]) => name === 'cargo');
@@ -119,6 +116,30 @@ export function revs(v: Pick<VehicleState, 'kind' | 'chassis' | 'occupants'>): n
 }
 const ratio = (s: CarSpec, gear: number) => (gear < 0 ? s.reverse : s.gears[Math.max(0, Math.min(s.gears.length, gear) - 1)]);
 
+/** What goes in now of a push it still has to take. The last little bit goes in whole. */
+function due(k: 'owedU' | 'owedW' | 'owedTurn') { const left = c[k], now = Math.abs(left) < 0.08 ? left : left * 0.25; c[k] = left - now; return now; }
+const OWED = FIELDS.findIndex(([name]) => name === 'owedU'), LOSS = OWED + 3;
+/** How fast it goes along and across once it has taken what it is owed, metres per second. */
+export function willGo(v: DrivingState): [along: number, across: number] {
+  const c = v.chassis, left = 1 - (c?.[LOSS] ?? 0) / 1024;
+  return [(v.speed + (c?.[OWED] ?? 0) / 512) * left, ((v.slip ?? 0) + (c?.[OWED + 1] ?? 0) / 512) * left];
+}
+/**
+ * For the server, between two steps, whatever the driver's own machine cannot know: another car has hit it. Metres and radians per
+ * second. It comes in over the next steps and not at once, and the driver's machine counts the rest of it by itself.
+ */
+export function shoved(v: DrivingState, along: number, across: number, turn: number) {
+  if (!v.chassis) { v.speed += along; v.slip = (v.slip ?? 0) + across; return; }
+  for (let i = 0; i < 3; i++) { const [, steps, least, most] = FIELDS[OWED + i], sum = v.chassis[OWED + i] + (i ? (i > 1 ? turn : across) : along) * steps; v.chassis[OWED + i] = Math.floor(clamp(sum, least * steps, most * steps) + 0.5) + 0; }
+}
+/** The same for what it loses to people under its wheels: `keeps` is the share of its speed that it has left in the end. */
+export function slowed(v: DrivingState, keeps: number) {
+  if (v.chassis) v.chassis[LOSS] = Math.floor(1024 - (1024 - v.chassis[LOSS]) * clamp(keeps, 0, 1) + 0.5);
+  else { v.speed *= keeps; v.slip = (v.slip ?? 0) * keeps; }
+}
+/** Wedged: it stands, now. */
+export function halt(v: DrivingState) { v.speed = v.slip = 0; if (v.chassis) for (let i = OWED; i <= LOSS; i++) v.chassis[i] = 0; }
+
 /** The first state of a car that has none, from what is known of it. */
 function begin(v: DrivingState): number[] {
   for (const k in c) c[k as keyof Chassis] = 0;
@@ -141,11 +162,18 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
   const s = CARS[v.kind]!, p = v.position, alive = v.health > 0;
   readChassis(v.chassis ?? (v.chassis = begin(v)), c);
   // Where it is, how fast it goes and where it points may have been changed by somebody since the last step. That counts.
-  p[0] = exactPlace(p[0], c.restX); p[1] = exactPlace(p[1], c.restY); p[2] = exactPlace(p[2], c.restZ);
+  p[0] = roundTo(p[0], STEPS); p[1] = roundTo(p[1], STEPS); p[2] = roundTo(p[2], STEPS);
   // The ground itself may move, and takes it along.
   if (W.course) { v.yaw = roundTo(v.yaw, 16384); const old = v.yaw; carried(v, W.course); v.yaw = nearTurn(v.yaw, old); }
   const x0 = p[0], y0 = p[1], z0 = p[2];
-  let u = roundTo(v.speed, SPEED_STEPS), w = roundTo(v.slip ?? 0, SPEED_STEPS), r = c.yawRate, yaw = roundTo(v.yaw, 16384);
+  let u = roundTo(v.speed, STEPS), w = roundTo(v.slip ?? 0, STEPS), r = c.yawRate, yaw = roundTo(v.yaw, 16384);
+  if (c.owedU || c.owedW || c.owedTurn || c.owedLoss) {
+    const more = due('owedU'), left = 1 - c.owedLoss, keeps = left > 0.97 ? left : Math.sqrt(Math.sqrt(left));
+    u = (u + more) * keeps; w = (w + due('owedW')) * keeps; r = clamp(r + due('owedTurn'), -8, 8);
+    c.owedLoss = left > 0 ? 1 - left / keeps : 0;
+    // Wheels that turn go along with it, those that stand are dragged.
+    for (const k of TREAD) { const t = c[k]; if (t) c[k] = (t > 0 ? Math.max(0, t + more) : Math.min(0, t + more)) * keeps; }
+  }
   weigh(s, v.occupants.length, c.cargo * CARGO);
   const { mass: m, h, ahead, right, Iz, Iy, Ix } = all;
 
@@ -184,7 +212,7 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
     const flat = Math.floor(c.flat / (1 << i)) % 2;
     g1[i] = top - flat * 0.07;
     grip[i] = (i < 2 ? s.front : s.rear) * on[0] * (1 - (on[1] * wet) / 15) * (flat ? 0.62 : 1);
-    still[i] = on[2] + flat * 0.05;
+    still[i] = on[2] + flat * 0.1;
     tread[i] = c[TREAD[i]]; press[i] = c[SPRING[i]];
   }
   const floor = W.groundHeight(nx, nz, middle, true), under = Math.min(middle, course ? Math.max(floor, course.top(nx, nz, middle)) : floor);
@@ -202,7 +230,7 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
   const slopeF = clamp((g1[0] + g1[1] - g1[2] - g1[3]) / (4 * s.base * near), -0.9, 0.9), slopeR = clamp((g1[1] + g1[3] - g1[0] - g1[2]) / (4 * s.track * beside), -0.9, 0.9);
 
   // ---- At rest nothing moves, whatever the last digit says
-  if (!gas && !hand && brake && fast < 0.12 && Math.abs(w) < 0.12 && Math.abs(r) < 0.05 && Math.abs(vy) < 0.12 && Math.abs(vp) < 0.06 && Math.abs(vr) < 0.06 && Math.abs(slopeF) + Math.abs(slopeR) < grip[2] * 0.55) {
+  if (!c.owedU && !c.owedW && !c.owedTurn && !gas && !hand && brake && fast < 0.12 && Math.abs(w) < 0.12 && Math.abs(r) < 0.05 && Math.abs(vy) < 0.12 && Math.abs(vp) < 0.06 && Math.abs(vr) < 0.06 && Math.abs(slopeF) + Math.abs(slopeR) < grip[2] * 0.55) {
     let same = true;
     const sp = sine(pitch), sr = sine(roll), cr = cosine(roll), cp = cosine(pitch);
     for (let i = 0; i < 4; i++) { const now = g1[i] - up - h - (A[i] * sp + (Bs[i] * sr - h * cr) * cp); if (Math.abs(now - press[i]) > 0.004) same = false; }
@@ -406,7 +434,9 @@ function meet<T extends DrivingState>(v: T, s: CarSpec, W: VehicleWorld, oldX: n
       if (dx * dx + dz * dz > (O.length + O.width + r) * (O.length + O.width + r) || Math.abs(o.position[1] - y) > 1.6) continue;
       const os = 2 * o.rotation[1] * o.rotation[3], oc = 1 - 2 * o.rotation[1] * o.rotation[1];
       if (!boxed(x, z, o.position[0], o.position[2], os, oc, O.width, -O.length, O.length, r)) continue;
-      const M = heft(o), blow = knock(v, way.x, way.z, a, x, z, r, body.yaw, m, Iz, M, o.velocity[0], o.velocity[2]);
+      // With what it is owed already: else it would be hit again and again until it gets going.
+      const [gu, gw] = willGo(o as DrivingState), ou = gu - (o.driveSpeed ?? 0), ow = gw - (o.slip ?? 0);
+      const M = heft(o), blow = knock(v, way.x, way.z, a, x, z, r, body.yaw, m, Iz, M, o.velocity[0] - os * ou + oc * ow, o.velocity[2] - oc * ou - os * ow);
       if (blow <= 0) continue;
       if (blow > 4) v.health = Math.max(0, v.health - blow * blow * s.tender * 0.5 * (M / (m + M)) * 2);
       const push = hit.push / M, lat = (x - way.x * r - o.position[0]) * way.z - (z - way.z * r - o.position[2]) * way.x;
@@ -479,10 +509,9 @@ function rest4(front0: number, rear0: number, K: number, m: number) { return 2 *
 
 function finish(v: DrivingState, c: Chassis, x0: number, y0: number, z0: number, x: number, z: number, u: number, w: number, y = y0) {
   const p = v.position;
-  p[0] = roundTo(x, 1024); p[1] = roundTo(y, 1024); p[2] = roundTo(z, 1024);
-  c.restX = placeRest(p[0]); c.restY = placeRest(p[1]); c.restZ = placeRest(p[2]);
+  p[0] = roundTo(x, STEPS); p[1] = roundTo(y, STEPS); p[2] = roundTo(z, STEPS);
   v.velocity[0] = (p[0] - x0) * 30; v.velocity[1] = (p[1] - y0) * 30; v.velocity[2] = (p[2] - z0) * 30;
-  v.speed = v.driveSpeed = roundTo(u, SPEED_STEPS) + 0; v.slip = roundTo(w, SPEED_STEPS) + 0;
+  v.speed = v.driveSpeed = roundTo(u, STEPS) + 0; v.slip = roundTo(w, STEPS) + 0;
   v.chassis = onRoad(c);
   v.yaw = c.yaw; v.steer = c.steer;
   // The picture turns every wheel as if it had a radius of 0.35 m.
