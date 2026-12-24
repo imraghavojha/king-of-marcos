@@ -61,9 +61,11 @@ export function familyOf(b: Source, p: Place, r: () => number): Family {
   if (use === 'construction_hall') return 'campusStone';
   if (use === 'mobile_home') return 'trailer';
   if (['roof', 'carport', 'shelter', 'pavilion', 'park'].includes(use)) return 'canopy';
-  if (use === 'fuel') return 'fuel';
+  // What the survey calls a petrol station is the roof over the pumps. The shop beside it is a building of its own.
+  if (use === 'fuel') return 'canopy';
   if (['shed', 'greenhouse', 'utility', 'water_tower'].includes(use) || (HOUSE.has(use) && p.area < 38)) return 'shed';
-  if (use === 'garage') return p.area > 900 ? 'deck' : p.area > 160 ? 'warehouse' : 'shed';
+  // A deck has a second floor. A body shop is one hall, however large.
+  if (use === 'garage') return p.area > 900 && b.eave > 6 ? 'deck' : p.area > 160 ? 'warehouse' : 'shed';
   if (use === 'church') return 'church';
   if (use === 'warehouse' || use === 'service' || use === 'car_wash' || use === 'transportation') return 'warehouse';
   if (use === 'motel' || (use === 'hotel' && storeys <= 2)) return 'motel';
@@ -153,6 +155,8 @@ export function styleOf(family: Family, b: Source, p: Place, r: () => number): S
       if (family === 'warehouse' && r() < 0.4) masonry('block', 0.22, 'block', c(['#b8b2a5', '#c9c3b4', '#a9a498']));
       s.floor = skin('concreteWorn', '#928d84', 0.7); s.inside = skin(base.build === 'block' ? 'block' : 'corrugated', c(['#b4b1a8', '#a8aaa6']));
       if (steep < 0.7 && family === 'warehouse') flatRoof(); else base.pitched = 'gable';
+      // A hall this wide has wide frames, and stays within the panel budget.
+      if (b.use === 'garage' && p.area > 900) base.bay = 8;
       break;
     case 'garden':
       base.window = r() < 0.5 ? 'slider' : 'pair'; base.bay = 3.4; base.accentOn = 'ground'; base.overhang = 0.5;
@@ -195,7 +199,8 @@ export function styleOf(family: Family, b: Source, p: Place, r: () => number): S
     }
     case 'fuel': case 'canopy':
       if (family === 'fuel') masonry('block', 0.22, 'stucco', c(STUCCO)); base.window = 'storefront'; base.bay = 4; s.floor = skin('concreteWorn', '#98938a', 0.6);
-      if (family === 'canopy' && steep > 0.8) { base.roofBuild = 'trussMetal'; s.roof = skin('seamMetal', shade(roofTone, 0.85), 0.4); s.wall = skin('planks', '#8b7762'); } else flatRoof();
+      if (family === 'canopy' && steep > 0.8 && b.use !== 'fuel') { base.roofBuild = 'trussMetal'; s.roof = skin('seamMetal', shade(roofTone, 0.85), 0.4); s.wall = skin('planks', '#8b7762'); } else flatRoof();
+      if (b.use === 'fuel') { s.accent = skin('paint', c(['#8f3a30', '#2f5478', '#b08a34', '#3f6a4c', '#c9c4b6'])); s.trim = skin('paint', '#d2cec2', 0.45); }
       break;
     case 'deck':
       masonry('concrete', 0.25, 'concrete', c(['#b4aea2', '#a9a59c'])); base.floorBuild = 'slab'; base.window = 'none'; base.bay = 5.5; base.accentOn = 'none'; s.floor = skin('concreteWorn', '#8d8982', 0.7); s.ceiling = skin('concrete', '#a5a198'); s.inside = skin('concrete', '#a5a198'); flatRoof(); base.roofBuild = 'slab'; s.roof = skin('concreteWorn', '#98938b', 0.6);

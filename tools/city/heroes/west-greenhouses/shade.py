@@ -24,7 +24,7 @@ def shade():
     for tag, a, b, n in sides:
         f = Facade(KIT, "s", F(*a), F(*b))
         for k, (s0, s1) in enumerate(spread(0, f.length, f.length / n)):
-            up = (tag, k) in (("n", 1), ("n", 2), ("e", 1)); g0, g1 = land(*f.point(s0)[:2]), land(*f.point(s1)[:2]); foot = top - 0.55 if up else min(g0, g1)
+            up = (tag, k) in (("n", 1), ("n", 2), ("e", 0)); g0, g1 = land(*f.point(s0)[:2]), land(*f.point(s1)[:2]); foot = top - 0.55 if up else min(g0, g1)
             p = f.panel(f"s.{tag}{k}", s0, s1, foot, top - 0.05, "metalSheet", 0.05, 1, kind="partition", out=0.025, surface="wood", health=20, supports=",".join(q.name for q in post.values() if any(math.dist(q.center[:2], f.point(s)[:2]) < 0.35 for s in (s0, s1)))); m = f.mesh(p)
             if up: m.tube((s0 + 0.05, 0.03, top - 0.3), (s1 - 0.05, 0.03, top - 0.34), 0.13, CLOTH2, 8)
             else:
@@ -41,7 +41,7 @@ def hoops():
         u = 0.05 + (HL - 0.1) * i / (n - 1)
         for s, v in ((1, 0.06), (-1, HW_ - 0.06)):
             gz = g(u, v); p = KIT.panel(f"t.hoop{i}{'a' if s > 0 else 'b'}", "column", "steelColumn", F(u, v, (LOW + 2.4) / 2), 0.0, 0.0, (0.08, 2.4 - LOW, 0.08), 0, health=160); m = p.mesh(F(u, v, 0)); pts = [(0, 0, gz - 0.1), (0, 0, 1.9)] + [(0, s * (r - 0.06) * (1 - math.cos(a)), 1.9 + (top - 1.9) * math.sin(a)) for a in (0.35, 0.7, 1.1, math.pi / 2)]
-            for a, b in zip(pts, pts[1:]): m.tube(a, b, 0.03, GALV, 5, caps=False)
+            for a, b in zip(pts, pts[1:]): m.tube(a, b, 0.03, GALV, 4, caps=False)
             if i < n - 1:
                 d = (HL - 0.1) / (n - 1); z2 = g(u + d, v)
                 if not (s > 0 and i == 3): m.beam((0, -s * 0.05, gz + 0.12), (d, -s * 0.05, z2 + 0.12), 0.04, 0.3, PINEWOOD)
@@ -52,7 +52,7 @@ def hoops():
     u, v = 6.0, -0.9; p, m = planted("t.film", F(u, v), g(u, v), (3.4, 0.42, 0.42), "metalSheet", turn=0.06); m.tube((-1.7, 0, 0.2), (1.7, 0, 0.2), 0.2, "paint#d5dcda@0.25", 10); [m.tube((s * 1.7, 0, 0.2), (s * 1.95, 0, 0.2), 0.05, "canvas#a98a5c@0.3", 6) for s in (-1, 1)]
     u, v = 9.7, -0.95; p, m = planted("t.pipes", F(u, v), g(u, v), (3.2, 0.5, 0.3), "metalSheet", turn=-0.04)
     for i in range(9): m.tube((-1.6 + 0.1 * roll("pp", i), -0.2 + 0.09 * (i % 5), 0.05 + 0.09 * (i // 5)), (1.5 + 0.12 * roll("pq", i), -0.2 + 0.09 * (i % 5), 0.05 + 0.09 * (i // 5)), 0.03, GALV, 5)
-    for i, uu in enumerate((2.2, 6.1, 10.0)):  # beds dug already, covered with straw
+    for i, uu in enumerate((2.95, 6.5, 10.05)):  # beds dug already, covered with straw
         for s, vv in enumerate((1.35, 4.75)):
             if (i, s) == (2, 1): continue
             gz = g(uu, vv); p, m = planted(f"t.bed{i}{s}", F(uu, vv), gz - 0.05, (3.3, 1.2, 0.36), "woodDoor"); m.box((-1.65, -0.6, 0), (1.65, 0.6, 0.33), RAW, "z- z+"); m.grid([[(-1.6 + 3.2 * a / 5, -0.55 + 1.1 * b / 3, 0.3 + 0.07 * roll(i, s, a, b)) for a in range(6)] for b in range(4)], pick(("canvas#b39a63@0.5", SOIL), i, s, "straw"), (0, 0, 1), smooth=False)

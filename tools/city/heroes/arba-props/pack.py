@@ -131,7 +131,7 @@ def mips(job):
 
 def main():
     used = set()
-    for f in sorted(HERE.parent.glob("arba*/props.json")):
+    for f in sorted([*HERE.parent.glob("arba*/props.json"), *HERE.parent.glob("arba*/props.live.json")]):
         used |= {p[0] for p in json.loads(f.read_text())["props"]}
     extra = HERE / "extra.txt"  # models other modules place themselves
     used |= set(extra.read_text().split()) if extra.exists() else set()
@@ -207,7 +207,8 @@ def main():
             b = np.dstack([np.full((ih, iw), 128, np.uint8)] * 2 + [np.full((ih, iw), 60 if key.startswith("screen") or key in ("mirror", "tv_news") else 90 if key[:3] in ("can", "tin") else 170, np.uint8), np.full((ih, iw), 255, np.uint8)])
             if a[..., 3].min() < 200:
                 solid = a[..., 3:] > 60
-                a[..., :3] = np.where(solid, a[..., :3], [38, 66, 34])
+                edge_ = a[..., :3][solid[..., 0]].mean(0)
+                a[..., :3] = np.where(solid, a[..., :3], edge_)
         else:
             s = slot_of[key]
             rgba = Image.open(s["color"]).convert("RGBA" if s["alpha"] == s["color"] else "RGB").resize((iw, ih), Image.LANCZOS)
@@ -273,7 +274,7 @@ def main():
                             arm = np.asarray(Image.open(spec["arm"]).convert("RGB").resize((256, 256)))
                             uv = np.clip(t.reshape(-1, 2), 0, 1)
                             metal = arm[(255 - uv[:, 1] * 255).astype(int), (uv[:, 0] * 255).astype(int), 2] / 255 * 0.35
-                    elif key == "fir":
+                    elif key == "fir" or key == "boxleaf" or key.startswith("hoof"):
                         flags |= 4
                         cut |= tri
                     U[c] = np.clip(t.reshape(-1, 2), 0, 1) * [w, h] + [x, y]

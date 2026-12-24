@@ -58,6 +58,8 @@ export function herd(c: C) {
     if (!c.used('board') && !c.used('alarm') && !(near && c.noise > 55 && c.inside('courts'))) return;
     mark(c, 'herd/hush');
     c.act({ signal: 'herd/hush' });
+    // Two seconds of raised heads, and then the floor. It gives the player back before the first horse can reach anybody.
+    c.act({ signal: 'film/stampede' });
     // Nobody should miss this: the view leans towards the middle of the hall, unless he aims or moves the mouse.
     c.act({ gaze: { at: [areas.middle.center[0], 23, areas.middle.center[2]], pull: 0.8, wider: 7 } });
     if (c.used('board') || c.used('alarm')) c.act({ signal: 'board/horn' });
@@ -161,3 +163,11 @@ export function calm(c: C) {
   host(c).s.missiles.length = 0;
 }
 export const gate = (w: Way): Action => ({ setProp: PROP[w], active: true });
+/** The last second. Nobody can hurt anybody any more: the near ones run, the others stand where they are and look. */
+export function peace(c: C, at: Vec3, near: number) {
+  const g = host(c), { s } = g, v = s.army.view;
+  delete c.counters.regroup;
+  for (let i = 0; i < v.count; i++) if (s.army.hp[i] > 0 && !v.engine[i]) pose(g, i, Math.hypot(v.x[i] - at[0], v.z[i] - at[2]) < near ? 'flee' : 'guard');
+  s.missiles.length = 0;
+  s.acts.calmUntil = s.time + 3000;
+}

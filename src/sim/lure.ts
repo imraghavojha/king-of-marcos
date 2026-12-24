@@ -91,6 +91,17 @@ export function stare(g: Game, i: number, at: Vec3, goes: boolean, calls = false
   const s = g.s,
     b = s.army.view;
   if (!unaware(g, i)) return;
+  // Two of a troop go, and no more than eight in all. The others keep their places and watch them.
+  if (goes) {
+    let same = 0,
+      all = 0;
+    for (const o of s.lures)
+      if (o.goes && o.slot !== i) {
+        all++;
+        if (s.army.group[o.slot] === s.army.group[i]) same++;
+      }
+    goes = same < 2 && all < 8;
+  }
   let l = s.lures.find((o) => o.slot === i);
   if (!l) {
     l = {
@@ -247,7 +258,8 @@ export function lureTick(g: Game) {
       }
     } else {
       const t = l.trail.length - 3;
-      if (t > 0 || Math.hypot(b.x[i] - l.trail[0], b.z[i] - l.trail[2]) > 0.08) {
+      // Pushed half a step aside in a crowd, he stays there. Only a man who has been away walks home.
+      if (t > 0 || Math.hypot(b.x[i] - l.trail[0], b.z[i] - l.trail[2]) > (l.goes ? 0.08 : 0.8)) {
         const to: Vec3 = [l.trail[t], l.trail[t + 1], l.trail[t + 2]],
           x = b.x[i],
           z = b.z[i],

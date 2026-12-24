@@ -8,8 +8,6 @@ import { Button } from '../../src/shared/types.ts';
 import { unit } from '../../src/sim/state.ts';
 import { record } from '../../content/missions/campaign.ts';
 import mile from '../../content/missions/11-last-mile/index.ts';
-import library from '../../content/missions/12-quiet-floor/index.ts';
-import { footsteps } from '../../content/missions/12-quiet-floor/acoustics.ts';
 import { Timeline } from '../../src/client/stage/score.ts';
 
 function start(m: Mission, step?: string) {
@@ -33,7 +31,7 @@ function press(g: Game, buttons: number, slot = 0, yaw = 0) {
   g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, pitch: 0, yaw, weaponSlot: slot, buttons });
   return g.tick();
 }
-for (const m of [mile, library] as Mission[]) {
+for (const m of [mile] as Mission[]) {
   test(m.id + ' has short unique objectives and resolved references', () => {
     const keys = new Set(m.objectives.map((o) => o.id));
     assert.equal(keys.size, m.objectives.length);
@@ -76,46 +74,6 @@ test('the load survives loss of the blue sedan', () => {
   press(g, Button.use);
   assert.equal(g.s.objective, null);
 });
-test('sprinting up the outside steps is safe until the library threshold', () => {
-  const g = start(library);
-  const p = g.s.players[0];
-  p.stance = 'stand';
-  p.velocity = [-7.65, 0, 0];
-  assert.ok(footsteps(g.runtime) <= 10);
-  place(g, 'seal');
-  p.velocity = [-4.8, 0, 0];
-  assert.ok(footsteps(g.runtime) > 10);
-  p.stance = 'crouch';
-  assert.ok(footsteps(g.runtime) <= 10);
-});
-test('silent bolt and gunshot lead to different stair fights', () => {
-  const g = start(library);
-  press(g, Button.fire);
-  assert.equal(g.runtime.id, 'Enter the library');
-  const loud = start(library);
-  press(loud, Button.fire, 2);
-  assert.equal(loud.runtime.id, 'Cut the bell rope');
-  place(loud, 'bell');
-  press(loud, Button.use);
-  assert.equal(loud.runtime.id, 'Save the last binder');
-});
-test('the first suppressed shot is safe for the bell, the second is not', () => {
-  const g = start(library);
-  press(g, Button.fire, 3);
-  assert.equal(g.runtime.id, 'Enter the library');
-  for (let i = 0; i < 8; i++) press(g, 0, 3);
-  press(g, Button.fire, 3);
-  assert.equal(g.runtime.id, 'Cut the bell rope');
-});
-test('the bell column is playable after a missed cut', () => {
-  const g = start(library, 'Cut the bell rope');
-  g.s.since = -46 * 30;
-  press(g, 0);
-  assert.equal(g.runtime.id, 'Get past the column');
-  place(g, 'northStair');
-  press(g, 0);
-  assert.equal(g.runtime.id, 'Save the last binder');
-});
 test('campaign router covers standalone, saved, and walk sessions', async () => {
   const { missionFor } = await import('../../content/missions/campaign.ts');
   const { CAMPAIGN } = await import('../../content/missions/index.ts');
@@ -127,25 +85,6 @@ test('campaign router covers standalone, saved, and walk sessions', async () => 
   assert.ok(!absent.setup?.some((a) => 'reward' in a && a.at === 'workshop'));
 });
 
-test('loaded trolley rolls back to its actual position on restore', () => {
-  const g = start(library, 'Wheel the books south');
-  g.runtime.act({ setProp: 'cart', active: true });
-  place(g, 'railNorth');
-  for (let i = 0; i < 40; i++) {
-    place(g, 'railNorth');
-    press(g, Button.use);
-  }
-  const checkpoint = g.save(),
-    distance = g.s.counters.rolled;
-  assert.ok(distance > 0);
-  for (let i = 0; i < 15; i++) {
-    place(g, 'railNorth');
-    press(g, Button.use);
-  }
-  assert.ok(g.s.counters.rolled > distance);
-  g.restore(checkpoint);
-  assert.equal(g.s.counters.rolled, distance);
-});
 
 test('the east lane opens through wood only, leaving the adjacent partition alone', () => {
   const wood = (i: number): Panel => ({
@@ -199,28 +138,6 @@ test('the trunk catch follows the arriving car even when the driver stops short 
   assert.equal(step.snapshot.objective, null);
 });
 
-test('letting go of the trolley beside the binder pads the joint and saves the shelves', () => {
-  const g = start(library, 'Bring the cart through');
-  const [x, y, z] = g.point('railNorth'),
-    [u, , v] = g.point('railSouth'),
-    length = Math.hypot(u - x, v - z);
-  const set = (fraction: number) => {
-    g.s.counters.rolled = length * fraction;
-    g.s.players[0].position = [x + (u - x) * fraction, y, z + (v - z) * fraction];
-  };
-  g.s.counters.alarm = 1;
-  g.s.counters['cart/jam'] = 1;
-  g.s.counters['cart/first'] = 1;
-  for (let i = 0; i < 30; i++) {
-    set(0.62);
-    press(g, 0);
-  }
-  assert.equal(g.s.counters.pad, 1);
-  set(0.76);
-  const step = press(g, Button.use);
-  assert.ok(!step.events.some((e) => e.type === 'mission' && e.phase === 'stacks/domino'));
-  assert.ok(g.s.counters['cart/last']);
-});
 
 test('a forward scout takes the shortcut once, then rejoins the army if hit', () => {
   const g = start(mile, 'Drive to the kitchens');

@@ -409,7 +409,13 @@ export function stepMovement(
       return p;
     }
   }
-  const crouch = low || world.blocked?.(x, y, z, radius, 1.75);
+  // Nobody runs his forehead into a beam. Where only the head is in the way of the next step, he ducks before it.
+  const push = Math.hypot(dx, dz),
+    nx = x + (dx / push) * 0.4,
+    nz = z + (dz / push) * 0.4;
+  const beam =
+    grounded && !swimming && !down && !low && push > 0.3 && !!world.blocked?.(nx, y, nz, radius, 1.75) && !world.blocked(nx, y, nz, radius, 1.29);
+  const crouch = low || beam || world.blocked?.(x, y, z, radius, 1.75);
   const height = down || floored || (m.ticks && m.action !== 'gap') ? 0.89 : crouch ? 1.29 : 1.75;
   if (m.ticks) {
     const drag = m.action === 'dive' ? 0.994 : 0.953;

@@ -25,7 +25,8 @@ All of it is worked out in `material.ts` from the bind pose, so it stays where i
 - **Mud** climbs to a line of his own around the knee, with lumps, a dark lip under its edge and a wet band above it. Drops thin out towards the chest. It is laid on from the front or the side, whichever the surface faces, and the two are scattered into each other.
 - **Cloth** takes long folds from the drape layer. Wool and linen get all of it, leather and quilting under a third. Hems are torn in the vertex stage by `look.tear`.
 - **Under-layers** (`PartFlag.under`) are drawn up to 2.6 cm slimmer between hip and knee when a skirt covers them, so a stride does not push plate through cloth.
-- **Rim.** Against a low sun, wool and steel get a bright line on the sun's side. It reads the sun's shadow, so there is none indoors. Not on Low.
+- **Steel.** The top byte of dress word 44 is polish, high for whoever wears a breastplate or plate arms. It lowers roughness, tarnish, rust and soot. Dents are a height in metres, one at most per 17 cm cell, turned into a slope with screen derivatives, so they bend whatever the plate reflects. Below the horizon the renderer's reflection is one even colour, so the material adds a bright far edge, dark ground at his feet and legs of others. Dents, the mirrored ground and the bright edge against the sun are not on Low.
+- **Who wears it:** `HARNESS` in `src/shared/look.ts`. Combat goes by unit, not by the drawn kit.
 
 ## Passive poses
 

@@ -88,7 +88,7 @@ const acts: Act[] = [
     region: AROUND,
     beacon: nearestExit,
     // Riders without orders. They hunt, but there are more people running than there are of them.
-    pressure: { limit: 8 },
+    pressure: { limit: 5, rest: [30, 50] },
     population: [
       { kind: 'camp', at: 'southYard', contingent: 'pilgrims', count: 5 },
       { kind: 'horses', at: 'northYard', contingent: 'orsola', count: 2 },

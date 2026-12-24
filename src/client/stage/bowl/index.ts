@@ -122,7 +122,12 @@ export class Bowl {
     this.air.update(Math.min(dt, 0.1), middle, 36);
     const dark = f.has('stadium/dark'), flick = (n: number) => 0.92 + 0.08 * Math.sin(f.t * (7 + n) + n * 3) * Math.sin(f.t * 2.3 + n);
     const fall = f.has('mast/falls') ? f.age('mast/falls') : f.has('mast/down') ? 9 : -1;
-    this.beams[0].set(dark ? 0 : 26 * flick(1)); this.beams[1].set(dark || fall > 0 ? 0 : 44 * clamp(1));
+    
+    // From up here one looks along the shaft instead of at it, and it must not turn into a thing.
+    const high = 1 - 0.75 * clamp((eye.y + 36.2 - 6) / 7);
+    // Once the ring burns the eye is set for firelight, and the same shaft would be a white wedge.
+    const dim = over < 0 ? 1 : 1 - 0.82 * clamp(over / 4);
+    this.beams[0].set(dark ? 0 : 26 * flick(1) * high * dim); this.beams[1].set(dark || fall > 0 ? 0 : 44 * high * dim);
   }
   dispose() { this.ground?.dispose(); this.fires?.dispose(); this.air?.dispose(); this.under?.dispose(); this.tower?.dispose(); for (const b of this.beams) b.dispose(); for (const { mesh } of this.sets) mesh.geometry.dispose(); this.group.removeFromParent(); this.paint?.dispose(); }
 }

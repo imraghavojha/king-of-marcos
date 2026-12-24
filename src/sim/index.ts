@@ -1,3 +1,4 @@
+import { remember } from './told.ts';
 import { initialSets, applyHeroSets } from './hero-sets.ts';
 import { approach } from './approach.ts';
 import { parkingTick } from './parked-combat.ts';
@@ -19,7 +20,8 @@ import type { Land } from './land.ts';
 import { errandTick } from './errands.ts';
 import { specialistTick } from './specialists.ts';
 import { armyTick } from './army.ts';
-import { heaveTick, stayAboard } from './heave.ts';
+import './groups/index.ts';
+import { beginPieces, heaveTick, stayAboard } from './heave.ts';
 import { Course } from '../shared/course.ts';
 import { hazards, hurt, wound } from './combat.ts';
 import type { Mission } from './mission.ts';
@@ -128,9 +130,10 @@ export class Game implements Sim {
     this.s = initial(config.seed, Math.max(0, Math.min(opts.capacity ?? LIMIT, LIMIT)), this.world.hp);
     this.s.difficulty = config.difficulty ?? 'regular';
     this.world.hiddenHp = this.s.hiddenHp;
-    if (this.mission.course) {
-      this.world.course = new Course(this.mission.course);
-      this.s.course = this.world.course.state;
+    if (this.mission.course || this.mission.acts?.some((a) => a.big)) {
+      const course = new Course(this.mission.course ?? {});
+      this.world.install(course);
+      this.s.course = course.state;
     }
     this.cityIndex = opts.cityIndex;
     if (opts.cityIndex)
@@ -266,6 +269,8 @@ export class Game implements Sim {
     if (this.world.course && this.s.course) this.world.course.state = this.s.course;
     if (this.world.ground && this.s.flood) this.s.flood = Object.assign(this.world.ground.flood, this.s.flood);
     this.world.revision++;
+    // The ways it has worked out belong to what is being forgotten. Kept, the same checkpoint would go on differently each time.
+    this.crowd = new Crowd();
     remap(this);
     for (const p of [...this.s.players]) if (!this.roster.has(p.id)) this.leave(p.id);
     for (const member of this.roster.values()) if (this.playerIndex(member.id) < 0) this.join(member);
@@ -306,6 +311,7 @@ export class Game implements Sim {
     for (const player of s.players) if (under(...player.position)) hurt(this, player, Math.min(95, p.mass), p.center);
   }
   tick() {
+    remember(this);
     if (this.output.snapshot.tick !== 0) this.events.length = 0;
     if (this.s.retry) {
       const retries = this.s.director.recovering + 1,
@@ -348,7 +354,7 @@ export class Game implements Sim {
     }
     s.time++;
     s.noise = 0;
-    if (this.world.course) this.world.course.now = s.time;
+    beginPieces(this);
     for (let i = 0; i < s.players.length; i++) playerTick(this, i);
     heaveTick(this);
     while (s.falls.length && s.falls[0].at <= s.time) {
@@ -397,9 +403,10 @@ export class Game implements Sim {
       s.wiped = helpless ? s.wiped + 1 : 0;
       if (dead || s.wiped >= 60) s.retry = true;
     }
-    if (s.checkpoint && (!this.mission.acts || sound(this))) {
+    if (s.checkpoint && (!this.mission.acts || sound(this) || s.acts.big?.save)) {
       s.checkpoint = false;
       s.acts.lastSave = s.time;
+      if (s.acts.big) s.acts.big.save = false;
       // One retry affects a single checkpoint. Multiple wipes keep the
       // remaining solo mission on a slower volley cadence.
       if (s.director.recovering < 2) s.director.recovering = 0;
@@ -433,6 +440,8 @@ export class Game implements Sim {
     snap.smoke = s.smoke;
     snap.birds = s.birds;
     snap.lightsOut = s.lightsOut;
+    remember(this);
+    snap.told = s.told;
     return this.output;
   }
 }

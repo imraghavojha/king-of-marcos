@@ -40,7 +40,7 @@ export const WEATHER: Record<WeatherId | 'mist', Weather> = {
   mist: null as unknown as Weather,
   fog: { cover: 0.88, density: 0.8, base: 700, top: 1500, cirrus: 0.4, sun: 0.1, haze: 5, fog: 0.032, fogHeight: 26, mist: 0, mistTop: 1.3, fogSky: 0.25, blue: 0, rain: 0, snow: 0, gust: 0.05, lightning: 0, stops: -0.1, saturation: 0.84, wet: 0.4, white: 0 },
   // The sun has just come over the edge: thin cloud, dust and wet air in front of it, mist only knee to roof high.
-  sunrise: { cover: 0.34, density: 0.9, base: 1000, top: 2700, cirrus: 0.55, sun: 1, haze: 4.2, fog: 0.0008, fogHeight: 30, mist: 0.03, mistTop: -3.4, fogSky: 1, blue: 0, rain: 0, snow: 0, gust: 0.35, lightning: 0, stops: -0.35, saturation: 1, wet: 0.2, white: 0 },
+  sunrise: { cover: 0.56, density: 1.3, base: 1000, top: 3000, cirrus: 0.3, sun: 1, haze: 4.2, fog: 0.0008, fogHeight: 30, mist: 0.03, mistTop: -3.4, fogSky: 1, blue: 0, rain: 0, snow: 0, gust: 0.35, lightning: 0, stops: -0.35, saturation: 1, wet: 0.74, white: 0 },
   lightSnow: { cover: 0.95, density: 0.85, base: 700, top: 1800, cirrus: 0.5, sun: 0.04, haze: 3, fog: 0.0022, fogHeight: 65, mist: 0, mistTop: 1.3, fogSky: 0.6, blue: 0, rain: 0, snow: 0.55, gust: 0.3, lightning: 0, stops: 0.4, saturation: 0.88, wet: 0.3, white: 0.55 },
 };
 
@@ -49,13 +49,13 @@ export const WEATHER: Record<WeatherId | 'mist', Weather> = {
  * mission 1. The sun crosses the horizon at 6.95 and clears the roofs at about 7.28.
  */
 const MIST: [hour: number, weather: Weather][] = [
-  [6.7, { cover: 0.95, density: 0.8, base: 900, top: 1800, cirrus: 0.5, sun: 0, haze: 2.4, fog: 0.0012, fogHeight: 45, mist: 0.06, mistTop: 1.4, fogSky: 0.5, blue: 1, rain: 0, snow: 0, gust: 0.05, lightning: 0, stops: -6.6, saturation: 0.82, wet: 0.3, white: 0 }],
-  [6.82, { cover: 0.95, density: 0.8, base: 900, top: 1800, cirrus: 0.5, sun: 0, haze: 2.4, fog: 0.0012, fogHeight: 45, mist: 0.06, mistTop: 1.4, fogSky: 0.5, blue: 1, rain: 0, snow: 0, gust: 0.05, lightning: 0, stops: -7.2, saturation: 0.82, wet: 0.3, white: 0 }],
-  [6.95, { cover: 0.95, density: 0.8, base: 900, top: 1800, cirrus: 0.5, sun: 0, haze: 2.4, fog: 0.0012, fogHeight: 45, mist: 0.06, mistTop: 1.4, fogSky: 0.5, blue: 1, rain: 0, snow: 0, gust: 0.05, lightning: 0, stops: -6.4, saturation: 0.82, wet: 0.3, white: 0 }],
-  [7.12, { cover: 0.88, density: 0.8, base: 950, top: 1900, cirrus: 0.45, sun: 0, haze: 2.4, fog: 0.0009, fogHeight: 45, mist: 0.055, mistTop: 1.1, fogSky: 0.6, blue: 0.9, rain: 0, snow: 0, gust: 0.05, lightning: 0, stops: -4.6, saturation: 0.86, wet: 0.3, white: 0 }],
-  [7.2, { cover: 0.72, density: 0.9, base: 950, top: 2100, cirrus: 0.4, sun: 0.1, haze: 2.4, fog: 0.0005, fogHeight: 45, mist: 0.045, mistTop: -0.6, fogSky: 0.75, blue: 0.5, rain: 0, snow: 0, gust: 0.05, lightning: 0, stops: -2.8, saturation: 0.9, wet: 0.3, white: 0 }],
-  [7.28, { cover: 0.5, density: 1, base: 1000, top: 2400, cirrus: 0.35, sun: 0.9, haze: 2.4, fog: 0.00024, fogHeight: 50, mist: 0.05, mistTop: -3.2, fogSky: 0.9, blue: 0.12, rain: 0, snow: 0, gust: 0.1, lightning: 0, stops: -1.0, saturation: 0.95, wet: 0.25, white: 0 }],
-  [7.48, { cover: 0.48, density: 1.2, base: 1000, top: 2800, cirrus: 0.3, sun: 1, haze: 2.4, fog: 0.0004, fogHeight: 60, mist: 0.03, mistTop: -4.6, fogSky: 1, blue: 0, rain: 0, snow: 0, gust: 0.15, lightning: 0, stops: -0.4, saturation: 1, wet: 0.2, white: 0 }],
+  [6.7, { cover: 0.95, density: 0.8, base: 900, top: 1800, cirrus: 0.5, sun: 0, haze: 2.4, fog: 0.0012, fogHeight: 45, mist: 0.06, mistTop: 1.4, fogSky: 0.5, blue: 1, rain: 0, snow: 0, gust: 0.05, lightning: 0, stops: -5.6, saturation: 0.82, wet: 0.8, white: 0 }],
+  [6.82, { cover: 0.95, density: 0.8, base: 900, top: 1800, cirrus: 0.5, sun: 0, haze: 2.4, fog: 0.0012, fogHeight: 45, mist: 0.06, mistTop: 1.4, fogSky: 0.5, blue: 1, rain: 0, snow: 0, gust: 0.05, lightning: 0, stops: -6.2, saturation: 0.82, wet: 0.8, white: 0 }],
+  [6.95, { cover: 0.95, density: 0.8, base: 900, top: 1800, cirrus: 0.5, sun: 0, haze: 2.4, fog: 0.0012, fogHeight: 45, mist: 0.06, mistTop: 1.4, fogSky: 0.5, blue: 1, rain: 0, snow: 0, gust: 0.05, lightning: 0, stops: -5.5, saturation: 0.82, wet: 0.8, white: 0 }],
+  [7.12, { cover: 0.88, density: 0.8, base: 950, top: 1900, cirrus: 0.45, sun: 0, haze: 2.4, fog: 0.0009, fogHeight: 45, mist: 0.055, mistTop: 1.1, fogSky: 0.6, blue: 0.9, rain: 0, snow: 0, gust: 0.05, lightning: 0, stops: -4.6, saturation: 0.86, wet: 0.8, white: 0 }],
+  [7.2, { cover: 0.72, density: 0.9, base: 950, top: 2100, cirrus: 0.4, sun: 0.1, haze: 2.4, fog: 0.0005, fogHeight: 45, mist: 0.045, mistTop: -0.6, fogSky: 0.75, blue: 0.5, rain: 0, snow: 0, gust: 0.05, lightning: 0, stops: -2.8, saturation: 0.9, wet: 0.8, white: 0 }],
+  [7.28, { cover: 0.5, density: 1, base: 1000, top: 2400, cirrus: 0.35, sun: 0.9, haze: 2.4, fog: 0.00024, fogHeight: 50, mist: 0.05, mistTop: -3.2, fogSky: 0.9, blue: 0.12, rain: 0, snow: 0, gust: 0.1, lightning: 0, stops: -1.0, saturation: 0.95, wet: 0.76, white: 0 }],
+  [7.48, { cover: 0.48, density: 1.2, base: 1000, top: 2800, cirrus: 0.3, sun: 1, haze: 2.4, fog: 0.0004, fogHeight: 60, mist: 0.03, mistTop: -4.6, fogSky: 1, blue: 0, rain: 0, snow: 0, gust: 0.15, lightning: 0, stops: -0.4, saturation: 1, wet: 0.74, white: 0 }],
 ];
 WEATHER.mist = { ...MIST[0][1] };
 const KEYS = Object.keys(WEATHER.clear) as (keyof Weather)[];

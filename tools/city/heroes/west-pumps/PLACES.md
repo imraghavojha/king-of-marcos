@@ -78,3 +78,5 @@ Three small houses of the university's works below the water tank, with one pave
 - Floors: plant 0.45, pump house 0.06, wells -0.42, all against the origin. The yard falls from 0.42 at the plant to -1.0 at the north gate.
 - The pads before the doors lie one to three centimetres below the floors, or the sill stops the players.
 - The stage says 7.8 m high: those are the flues.
+- Every west building runs `../west-kit/panes.py` over its finished model: windows show off-white blinds or nothing, never curtains. Glass that lies
+  flat cannot go through it; use paint there. `../west-kit/panes.ts` counts what the shader draws. `../west-kit/hung.py` finds boards and posters that cover a door or a window.

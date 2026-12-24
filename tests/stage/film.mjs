@@ -23,13 +23,20 @@ const clock = () => {
     step(ms) { at += ms; const now = [...queue.values()]; queue.clear(); for (const f of now) f(at); return now.length; },
   };
 };
-const session = await open({ query: `play&mission=${STAND_IN?.file ?? args.mission}&tier=${args.tier ?? 'high'}&drs=0${args.query ? `&${args.query}` : ''}`, size: args.size ?? '1280x720', ready: 150_000, before: async (page) => {
+const start = () => open({ query: `play&mission=${STAND_IN?.file ?? args.mission}&tier=${args.tier ?? 'high'}&drs=0${args.query ? `&${args.query}` : ''}`, size: args.size ?? '1280x720', ready: 150_000, before: async (page) => {
   await page.addInitScript(clock);
+  // --patch '[["src/client/render/index.ts","old","new"]]': tries a change to somebody else's file in this browser only, as evidence for a request.
+  const patches = args.patch ? JSON.parse(args.patch) : [];
+  for (const file of new Set(patches.map((c) => c[0]))) await page.route((url) => url.pathname.endsWith(file), async (r) => {
+    const answer = await r.fetch(); let body = await answer.text(); for (const [, from, to] of patches.filter((c) => c[0] === file)) { if (!body.includes(from)) console.log('PATCH does not fit:', from); body = body.replace(from, to); } await r.fulfill({ response: answer, body });
+  });
   if (STAND_IN && !args.live) await page.route(new RegExp(`content/missions/${STAND_IN.file}/index\\.ts`), (r) => r.fulfill({ contentType: 'text/javascript', body: `export default ${STAND_IN.mission};` }));
 } });
+let session = await start();
+// Somebody else's run can renew the shared module cache while this server starts. Reloading the page does not help then, a new server does.
+if (!(await session.page.evaluate(() => !!window.__game))) { console.log('The game did not start, once more with a new server:', session.errors().slice(0, 2).join(' | ').slice(0, 200)); await session.close(); session = await start(); }
 try {
   const { page } = session; rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
-  if (!(await page.evaluate(() => !!window.__game))) { console.log('The game did not start, once more', session.errors().slice(0, 3)); await page.reload(); await page.waitForFunction(() => window.__game?.ready, null, { timeout: 90_000 }); }
   if (args.live) await page.evaluate(() => window.__game?.pause(true));
   await page.waitForFunction(() => window.__game?.ctx.snapshot && window.__game.modules.find((m) => m.name === 'buildings')?.settled !== false, null, { timeout: 120_000 }).catch(() => console.log('buildings still loading'));
   await page.waitForTimeout(Number(args.settle ?? 4000));

@@ -3,6 +3,7 @@
 // Points are in the first hero's own axes. `plan:z` looks straight down on everything below z. Several views make one sheet.
 import { createRequire } from 'node:module';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 const { chromium } = createRequire(import.meta.url)('playwright'), root = new URL('../../../../', import.meta.url), read = (p) => readFileSync(new URL(p, root));
 const flags = process.argv.slice(2), wide = Number(flags.includes('--wide') ? flags.splice(flags.indexOf('--wide'), 2)[1] : 900), occupied = flags.includes('--occupied'), [slugs, out, ...views] = flags.filter((a) => a !== '--occupied');
 const info = (s) => JSON.parse(read(`tools/city/heroes/${s}/hero.json`)), home = info(slugs.split('+')[0]), [ox, oy, oz] = home.origin, C = Math.cos(home.yaw), S = Math.sin(home.yaw);
@@ -17,18 +18,24 @@ for (const slug of slugs.split('+')) {
   const arr = (i, n) => { const a = g.accessors[i], v = g.bufferViews[a.bufferView], T = a.componentType === 5126 ? Float32Array : Uint32Array; return new T(bin.buffer.slice(bin.byteOffset + v.byteOffset, bin.byteOffset + v.byteOffset + a.count * n * 4)); };
   const turn = (q, v) => { const [x, y, z, w] = q, t = [2 * (y * v[2] - z * v[1]), 2 * (z * v[0] - x * v[2]), 2 * (x * v[1] - y * v[0])]; return [v[0] + w * t[0] + y * t[2] - z * t[1], v[1] + w * t[1] + z * t[0] - x * t[2], v[2] + w * t[2] + x * t[1] - y * t[0]]; };
   const draw = (i, chain) => {
-    const n = g.nodes[i]; if (n.name === 'far' || (n.extras?.set && !occupied)) return; const up = [n, ...chain], move = (v, w) => { for (const m of up) { if (m.rotation) v = turn(m.rotation, v); if (w && m.translation) v = v.map((q, k) => q + m.translation[k]); } return place(v[0], -v[2], v[1], w); };
+    const n = g.nodes[i]; if (n.name === 'far' || (n.extras?.set && !occupied)) return; const up = [n, ...chain], move = (v, w) => { for (const m of up) { if (w && m.scale) v = v.map((q, k) => q * m.scale[k]); if (m.rotation) v = turn(m.rotation, v); if (w && m.translation) v = v.map((q, k) => q + m.translation[k]); } return place(v[0], -v[2], v[1], w); };
     if (n.mesh !== undefined) for (const p of g.meshes[n.mesh].primitives) {
-      const name = g.materials[p.material].name, tint = lin(/#([0-9a-f]{6})/i.exec(name)?.[1] ?? 'b4b0a8'), glow = Number(/!([\d.]+)/.exec(name)?.[1] ?? 0), pos = arr(p.attributes.POSITION, 3), nor = arr(p.attributes.NORMAL, 3);
+      const name = g.materials[p.material].name, tint = lin((!/^glass.*@0\.9$/.test(name) && /#([0-9a-f]{6})/i.exec(name)?.[1]) || (name.startsWith('glass') ? '93a4ad' : 'b4b0a8')) /* a pane of panes.py holds its size in its colour */, glow = Number(/!([\d.]+)/.exec(name)?.[1] ?? 0), pos = arr(p.attributes.POSITION, 3), nor = arr(p.attributes.NORMAL, 3);
       for (const k of arr(p.indices, 1)) verts.push(...move([...pos.slice(k * 3, k * 3 + 3)], 1), ...move([...nor.slice(k * 3, k * 3 + 3)], 0), ...tint, name.startsWith('glass') ? -1 : glow);
     }
     for (const k of n.children ?? []) draw(k, up);
   };
   for (const i of g.scenes[0].nodes) draw(i, []);
 }
-{ // the land, with the cuts taken out
-  const t = JSON.parse(read('data/geo/terrain.json')), raw = read('data/geo/terrain.bin'), land = new Int16Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), R = 90, step = 1.5, h = (x, y) => { const X = (ox + x * C - y * S - t.x) / t.step, Z = (oz - x * S - y * C - t.z) / t.step, i = Math.floor(X), j = Math.floor(Z), a = X - i, b = Z - j, q = (i, j) => land[j * t.width + i] * t.scale; let z = (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b - oy; for (const k of cuts) if (inside(k.ring, x, y)) z = Math.min(z, k.top); return z; };
-  for (let x = -R; x < R; x += step) for (let y = -R; y < R; y += step) { const p = [[x, y], [x + step, y], [x + step, y + step], [x, y + step]].map(([a, b]) => [a, b, h(a, b)]), n = [p[0][2] - p[1][2], p[0][2] - p[3][2], step], l = Math.hypot(...n), shade = (Math.floor(x / 5) + Math.floor(y / 5)) & 1 ? [0.11, 0.13, 0.05] : [0.13, 0.15, 0.06]; for (const k of [0, 1, 2, 0, 2, 3]) verts.push(...p[k], ...n.map((v) => v / l), ...shade, 0); }
+{ // the land as the game has it: a grid of 2 m along the world's axes, cut at its corners only, each square split like the ground mesh
+  // A staged or built city has the finished ground (roads and yards levelled); the survey alone can lie some decimetres off it.
+  const made = [process.env.GAME_ROOT, '/tmp/stage', fileURLToPath(root)].filter(Boolean).map((r) => `${r.replace(/\/$/, '')}/assets/built/city/ground/height.bin`).find(existsSync);
+  let t, land; const whole = (b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
+  if (made) { const b = whole(readFileSync(made)), h = new Int32Array(b, 0, 16); t = { x: h[2], z: h[3], width: h[4], height: h[5], step: h[6], scale: 0.01 }; land = new Int16Array(b, 64, t.width * t.height); } else { t = JSON.parse(read('data/geo/terrain.json')); land = new Int16Array(whole(read('data/geo/terrain.bin'))); console.log('The survey stands in for the ground: no built height.bin was found'); }
+  const R = 90, near = (a) => [Math.floor((a - R) / t.step), Math.ceil((a + R) / t.step)];
+  const at = (i, j) => { const X = t.x + i * t.step - ox, Z = t.z + j * t.step - oz, x = X * C - Z * S, y = -(X * S + Z * C); let z = land[j * t.width + i] * t.scale - oy; for (const k of cuts) if (inside(k.ring, x, y)) z = Math.min(z, k.top); return [x, y, z]; };
+  const [i0, i1] = near(ox - t.x), [j0, j1] = near(oz - t.z);
+  for (let i = i0; i < i1; i++) for (let j = j0; j < j1; j++) for (const p of [[at(i, j), at(i, j + 1), at(i + 1, j)], [at(i + 1, j), at(i, j + 1), at(i + 1, j + 1)]]) { const u = p[1].map((v, k) => v - p[0][k]), v = p[2].map((v, k) => v - p[0][k]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) * Math.sign(n[2]), shade = (Math.floor(i / 2) + Math.floor(j / 2)) & 1 ? [0.11, 0.13, 0.05] : [0.13, 0.15, 0.06]; for (const q of p) verts.push(...q, ...n.map((v) => v / l), ...shade, 0); }
 }
 const browser = await chromium.launch({ ...(existsSync('/opt/pw-browsers/chromium') && { executablePath: '/opt/pw-browsers/chromium' }), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), page = await browser.newPage(); await page.route('http://look/**', (r) => r.fulfill(r.request().url().endsWith('.bin') ? { body: Buffer.from(new Float32Array(verts).buffer) } : { contentType: 'text/html', body: '<canvas id=c></canvas>' })); await page.goto('http://look/');
 const data = await page.evaluate(async ({ views, W }) => {

@@ -1,0 +1,70 @@
+{
+ "lights": [
+  {
+   "position": [
+    66.93,
+    -33.52,
+    128.89
+   ],
+   "color": "#ff8a45",
+   "candela": 160,
+   "radius": 3,
+   "circuit": "room"
+  },
+  {
+   "position": [
+    66.4,
+    -31.56,
+    128.51
+   ],
+   "color": "#ffe2bd",
+   "candela": 330,
+   "radius": 5,
+   "circuit": "room"
+  },
+  {
+   "position": [
+    67.91,
+    -31.49,
+    129.58
+   ],
+   "color": "#ffe0b0",
+   "candela": 260,
+   "radius": 6,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    65.06,
+    -31.49,
+    127.56
+   ],
+   "color": "#ffe0b0",
+   "candela": 220,
+   "radius": 6,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    64.72,
+    -31.49,
+    130.02
+   ],
+   "color": "#ffe0b0",
+   "candela": 200,
+   "radius": 5,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    66.83,
+    -32.9,
+    132.74
+   ],
+   "color": "#ff8a3c",
+   "candela": 2400,
+   "radius": 12,
+   "circuit": "occupied"
+  }
+ ]
+}

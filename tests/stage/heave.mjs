@@ -28,14 +28,15 @@ try {
   for (let i = 0; i < total; i++) {
     const info = await page.evaluate(async ({ ms, play, name }) => {
       const g = window.__game, was = g.ctx.snapshot, said = new Function(`return ({ ${play} })`)()[name](window.__game);
-      window.__clock.step(ms); const until = Date.now() + 250; while (g.ctx.snapshot === was && Date.now() < until) await new Promise((r) => setTimeout(r, 2));
+      const began = Date.now(); window.__clock.step(ms); (window.__slow ??= []).push(Date.now() - began); const until = Date.now() + 250; while (g.ctx.snapshot === was && Date.now() < until) await new Promise((r) => setTimeout(r, 2));
       return said;
     }, { ms: 1000 / fps, play: players[name].toString(), name });
     if (i % 15 === 0) log.push(`${(i / fps).toFixed(1)} ${info}`);
     if (stills) { const t = i / fps, due = stills.find((s) => s > last && s <= t); if (due === undefined) continue; last = due; await page.screenshot({ path: `${out}-${due.toFixed(1)}.png` }); continue; }
     await page.screenshot({ path: `${dir}/${String(n++).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 90 });
   }
-  console.log(log.join('\n')); console.log(JSON.stringify({ frames: n, errors: session.errors().slice(0, 8) }));
+  const slow = await page.evaluate(() => window.__slow.map((ms, i) => [ms, i / 30]).sort((a, b) => b[0] - a[0]).slice(0, 6).map(([ms, t]) => `${ms} ms at ${t.toFixed(2)} s`));
+  console.log(log.join('\n')); console.log('slowest pictures on the main thread:', slow.join(', ')); console.log(JSON.stringify({ frames: n, errors: session.errors().slice(0, 8) }));
   if (n) {
     execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', String(fps), '-i', `${dir}/%05d.jpg`, '-an', '-c:v', 'libx264', '-crf', '19', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', `${out}.mp4`]);
     execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', `${out}.mp4`, '-vf', `fps=1,scale=480:-1,tile=6x${Math.ceil(total / fps / 6)}`, '-frames:v', '1', `${out}-sheet.jpg`]);

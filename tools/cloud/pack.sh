@@ -10,17 +10,26 @@ city=assets/built/city
 { find data/geo $city/ground $city/buildings/tiles assets/built/characters/players assets/built/probes assets/built/vehicles -type f; echo $city/buildings/index.json; find $city/buildings/heroes -type f ! -name '*.mesh'; } | grep -vE '/raw/|\.DS_Store|/\.' | sort > "$lists/core"
 find $city/buildings/heroes -type f -name '*.mesh' | sort > "$lists/meshes"
 { ls tools/city/heroes/*/model.glb; ls tools/city/heroes/arba-props/{surface,colour}.bc7; } | sort > "$lists/models"
+find assets/built/audio -type f ! -name '.*' | sort > "$lists/audio"
 if grep -nE '^(refs|data/raw)/|\.(heic|mov|mp4)$' "$lists"/*; then echo "That must not leave this Mac."; exit 1; fi
-for k in core meshes models; do
+for k in core meshes models audio; do
   tools/heavy.sh sh -c "tar --no-mac-metadata --no-xattrs --uid 0 --gid 0 --uname '' --gname '' -cf - -T '$lists/$k' | zstd -9 -T2 -q -f -o '$out/$k.tar.zst'"
 done
 [ -f "$out/blender-5.3.1-linux-x64.tar.xz" ] || curl -fsSL -o "$out/blender-5.3.1-linux-x64.tar.xz" https://download.blender.org/release/Blender5.3/blender-5.3.1-linux-x64.tar.xz
 node - "$out" "$release" <<'JS'
 const fs = require('fs'), crypto = require('crypto'), [, , out, release] = process.argv;
-const files = Object.fromEntries(Object.entries({ core: 'core.tar.zst', meshes: 'meshes.tar.zst', models: 'models.tar.zst', blender: 'blender-5.3.1-linux-x64.tar.xz' }).map(([k, name]) => {
-  const data = fs.readFileSync(`${out}/${name}`); return [k, { name, bytes: data.length, sha256: crypto.createHash('sha256').update(data).digest('hex') }]; }));
-fs.writeFileSync('tools/cloud/inputs.json', JSON.stringify({ release, files }, null, 1) + '\n'); console.log(files);
+const old = fs.existsSync('tools/cloud/inputs.json') ? JSON.parse(fs.readFileSync('tools/cloud/inputs.json')) : { files: {} }, up = [];
+const files = Object.fromEntries(Object.entries({ core: 'core.tar.zst', meshes: 'meshes.tar.zst', models: 'models.tar.zst', audio: 'audio.tar.zst', blender: 'blender-5.3.1-linux-x64.tar.xz' }).map(([k, name]) => {
+  const data = fs.readFileSync(`${out}/${name}`), sha256 = crypto.createHash('sha256').update(data).digest('hex'), was = old.files[k];
+  // What has not changed stays in the release it is in.
+  const same = was?.sha256 === sha256; if (!same) up.push(`${out}/${name}`);
+  return [k, { name, bytes: data.length, sha256, release: same ? was.release ?? old.release : release }]; }));
+fs.writeFileSync('tools/cloud/inputs.json', JSON.stringify({ files }, null, 1) + '\n'); fs.writeFileSync(`${out}/upload.txt`, up.join('\n') + (up.length ? '\n' : '')); console.log(files);
 JS
 [ "$publish" = --publish ] || { echo "Packed for $release, not published."; exit 0; }
 [ "$(gh repo view --json isPrivate --jq .isPrivate)" = true ] || { echo "The repository is not private. Nothing was uploaded."; exit 1; }
-gh release create "$release" --target build --prerelease --title "Built inputs for cloud machines" --notes "Generated files that git leaves out. Fetched by tools/cloud/setup.sh." "$out"/core.tar.zst "$out"/meshes.tar.zst "$out"/models.tar.zst "$out"/blender-5.3.1-linux-x64.tar.xz
+[ -s "$out/upload.txt" ] || { echo "Nothing has changed."; exit 0; }
+# One archive at a time: a dropped connection then costs one file, not the release.
+gh release create "$release" --target build --prerelease --title "Built inputs for cloud machines" --notes "Generated files that git leaves out. Fetched by tools/cloud/setup.sh."
+while read -r f; do for n in 1 2 3 4 5; do gh release upload "$release" "$f" --clobber && break; sleep 15; done; done < "$out/upload.txt"
+gh release view "$release" --json assets --jq '.assets[] | .name + " " + (.size | tostring)'
