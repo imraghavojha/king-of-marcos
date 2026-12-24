@@ -1,7 +1,50 @@
-state: working
-step: measuring missions 09 to 12 with tools/lab/downs.ts on a clean origin/build f718852; 144 games are running
+state: ready
+step: missions 09 to 12 measured on a clean origin/build f718852: 144 of 144 games ran and are in the table, but only 48 of them are different games, see below
 
-**`--level` of `tools/lab/downs.ts` has no effect.** `Session` in `src/lab/session.ts` builds its `Game` from mission, campaign, seed and players only and drops `difficulty`; `Recipe` has no such field, and a cast in `downs.ts` hides it. Asked for easy, regular and hard, the game says `regular` each time. So every table made with `downs.ts` compares regular with regular. Not repaired, as ordered.
+## Measured: missions 09 to 12
+`balance/all-09-12.txt` (all games) and `balance/sum-09-12.txt` (the table), from `tools/lab/downs.ts` with 1 to 4 players, easy, regular and hard, seeds 1, 2, 3, five minutes each, four at a time.
+
+```
+                          games  downs/10 min/player  encounters/10 min  same group  same goal  hurt/min  unseen
+09-top-down                  36                  1.4               13.2          3%         3%        31     24%
+10-epiphany                  36                  1.2                6.5          0%         0%        28     31%
+11-last-mile                 36                  0.0                0.0          0%         0%         0      0%
+12-quiet-floor               36                  1.6                8.8          0%         0%        22     11%
+all                         144                  1.0                6.9          1%         1%        20     22%
+easy, 1 player               12                  2.4                7.4          0%         0%        38     19%
+easy, 2 players              12                  1.0                5.4          0%         0%        19     19%
+easy, 3 players              12                  1.4                6.4          3%         3%        20     25%
+easy, 4 players              12                  0.4                8.4          2%         2%        15     24%
+hard, 1 player               12                  2.4                7.4          0%         0%        38     19%
+hard, 2 players              12                  1.0                5.4          0%         0%        19     19%
+hard, 3 players              12                  1.4                6.4          3%         3%        20     25%
+hard, 4 players              12                  0.4                8.4          2%         2%        15     24%
+regular, 1 player            12                  2.4                7.4          0%         0%        38     19%
+regular, 2 players           12                  1.0                5.4          0%         0%        19     19%
+regular, 3 players           12                  1.4                6.4          3%         3%        20     25%
+regular, 4 players           12                  0.4                8.4          2%         2%        15     24%
+```
+
+- In the table: 144 of 144. Did not run: none. Ended with an error: none (exit code 0 each time, nothing on the error output, no `stopped`). Hung for more than four minutes: none; the longest took 53 s, the mean 21 s.
+- **The three levels are the same games.** `--level` has no effect: `Session` in `src/lab/session.ts` builds its `Game` from mission, campaign, seed and players only and drops `difficulty`; `Recipe` has no such field, and a cast in `downs.ts` hides it. Asked for easy, regular and hard, the game itself says `regular` each time, and all 48 easy and all 48 hard games are the same as their regular ones, line for line. The table says nothing about easy and hard, and each of its rows holds a third as many different games as it counts.
+- **11-last-mile measures nothing about fighting:** no blow, no encounter and no down in any game. I followed two of them (1 player seed 1, 4 players seed 2): the blue sedan stops after about 95 m of the way to the kitchens, the bots get out and walk about 700 m, and when the five minutes end they are still walking west. It pulls down every row that adds missions up. Whether a person's car stops there too I did not test.
+- The 36 different games without 11-last-mile:
+
+```
+                          games  downs/10 min/player  encounters/10 min  same group  same goal  hurt/min  unseen
+09-top-down                  12                  1.4               13.2          3%         3%        31     24%
+10-epiphany                  12                  1.2                6.5          0%         0%        28     31%
+12-quiet-floor               12                  1.6                8.8          0%         0%        22     11%
+all                          36                  1.4                9.4          1%         1%        27     22%
+regular, 1 player             9                  3.3               10.2          0%         0%        53     19%
+regular, 2 players            9                  1.4                7.3          0%         0%        26     19%
+regular, 3 players            9                  1.8                8.7          3%         3%        27     25%
+regular, 4 players            9                  0.5               11.6          2%         2%        20     24%
+```
+
+- Three seeds a cell is little; single games lie between 0 and 5 downs.
+- `tools/cloud/setup.sh` ended with NOT READY on that clean checkout, before the games. Types: `tests/missions/c-pilot.ts(5,10)` wants `soundSources` from `12-quiet-floor/places.ts`, which has no such export. `tests/sim`: 578 of 581 pass; failing are `fourth.test.ts:132` (distant ranks round a barricade), `parking.test.ts:136` (a rank round the bumper) and `specialists.test.ts:338` (contingents change movement). Lab 01 ran.
+- Nothing was repaired.
 
 ## Take over
 - Not `tools/cloud/look.mjs`: withdrawn by the owner's decision, please leave it out of `build`. Its section in the README is gone again.

@@ -1,0 +1,18 @@
+                          games  downs/10 min/player  encounters/10 min  same group  same goal  hurt/min  unseen
+09-top-down                  36                  1.4               13.2          3%         3%        31     24%
+10-epiphany                  36                  1.2                6.5          0%         0%        28     31%
+11-last-mile                 36                  0.0                0.0          0%         0%         0      0%
+12-quiet-floor               36                  1.6                8.8          0%         0%        22     11%
+all                         144                  1.0                6.9          1%         1%        20     22%
+easy, 1 player               12                  2.4                7.4          0%         0%        38     19%
+easy, 2 players              12                  1.0                5.4          0%         0%        19     19%
+easy, 3 players              12                  1.4                6.4          3%         3%        20     25%
+easy, 4 players              12                  0.4                8.4          2%         2%        15     24%
+hard, 1 player               12                  2.4                7.4          0%         0%        38     19%
+hard, 2 players              12                  1.0                5.4          0%         0%        19     19%
+hard, 3 players              12                  1.4                6.4          3%         3%        20     25%
+hard, 4 players              12                  0.4                8.4          2%         2%        15     24%
+regular, 1 player            12                  2.4                7.4          0%         0%        38     19%
+regular, 2 players           12                  1.0                5.4          0%         0%        19     19%
+regular, 3 players           12                  1.4                6.4          3%         3%        20     25%
+regular, 4 players           12                  0.4                8.4          2%         2%        15     24%

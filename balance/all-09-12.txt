@@ -1,0 +1,456 @@
+GAME {"mission":"09-top-down","level":"easy","crew":1,"seed":1,"minutes":4.2,"downs":3,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":402,"unseen":75}
+  SENT engineers/door shields/kill watch/steal fire/door
+  DOWN 57s cloth mood fade unseen 0% director 0% within8m 8 by manAtArms 97, levy 3
+  DOWN 188s out mood fade unseen 48% director 0% within8m 3 by crossbowman from afar 34, fire, blast or fall 32
+  DOWN 191s out mood fade unseen 46% director 0% within8m 3 by fire, blast or fall from afar 57, fire, blast or fall 32
+GAME {"mission":"09-top-down","level":"easy","crew":1,"seed":2,"minutes":4.3,"downs":1,"encounters":6,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":260,"unseen":0}
+  SENT engineers/door fire/steal shields/kill engineers/hold ropes/steal fuse/kill
+  DOWN 138s out mood peak unseen 0% director 100% within8m 4 by pavise from afar 32
+GAME {"mission":"09-top-down","level":"easy","crew":1,"seed":3,"minutes":2.6,"downs":0,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":11,"unseen":0}
+  SENT engineers/door hooks/steal
+GAME {"mission":"09-top-down","level":"easy","crew":2,"seed":1,"minutes":2.9,"downs":0,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":96,"unseen":34}
+  SENT engineers/door watch/kill breach/steal engineers/burn
+GAME {"mission":"09-top-down","level":"easy","crew":2,"seed":2,"minutes":4.6,"downs":1,"encounters":4,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":244,"unseen":18}
+  SENT fire/steal engineers/door watch/kill ropes/steal none/leave
+  DOWN 121s cloth mood rest unseen 0% director 0% within8m 8 by spearman 4
+GAME {"mission":"09-top-down","level":"easy","crew":2,"seed":3,"minutes":5,"downs":1,"encounters":6,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":369,"unseen":95}
+  SENT ropes/door hooks/steal shields/kill none/leave watch/steal breach/cut fire/kill
+  DOWN 248s cloth mood fade unseen 0% director 100% within8m 4 by pavise 6
+GAME {"mission":"09-top-down","level":"easy","crew":3,"seed":1,"minutes":3.3,"downs":2,"encounters":5,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":404,"unseen":101}
+  SENT engineers/door fire/kill ropes/steal engineers/door fuse/kill
+  DOWN 122s out mood fade unseen 4% director 0% within8m 1 by bearer 100
+  DOWN 138s out mood rest unseen 91% director 0% within8m 0 by crossbowman 100
+GAME {"mission":"09-top-down","level":"easy","crew":3,"seed":2,"minutes":5,"downs":4,"encounters":6,"pauses":0,"sameGroup":1,"sameGoal":1,"hurt":532,"unseen":168}
+  SENT fire/kill engineers/door shields/steal engineers/door! fire/kill shields/cut
+  DOWN 145s out mood rest unseen 24% director 0% within8m 1 by crossbowman 55
+  DOWN 165s out mood fade unseen 100% director 0% within8m 2 by fire, blast or fall 34, pavise from afar 23
+  DOWN 168s out mood fade unseen 54% director 0% within8m 1 by fire, blast or fall from afar 46, fire, blast or fall 43, pavise from afar 11
+  DOWN 268s out mood rest unseen 30% director 0% within8m 3 by levy 57
+GAME {"mission":"09-top-down","level":"easy","crew":3,"seed":3,"minutes":4,"downs":3,"encounters":10,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":520,"unseen":169}
+  SENT fire/steal engineers/door watch/kill shields/steal engineers/door fuse/kill fire/cut shields/burn fuse/kill fire/steal
+  DOWN 40s cloth mood fade unseen 0% director 100% within8m 11 by firePot 49, levy 17
+  DOWN 124s out mood rest unseen 0% director 0% within8m 0 by pavise 100
+  DOWN 126s out mood rest unseen 77% director 0% within8m 0 by fire, blast or fall from afar 58, pavise from afar 17
+GAME {"mission":"09-top-down","level":"easy","crew":4,"seed":1,"minutes":4,"downs":1,"encounters":5,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":401,"unseen":169}
+  SENT engineers/door ropes/steal shields/kill engineers/burn none/leave shields/kill
+  DOWN 45s cloth mood fade unseen 27% director 0% within8m 12 by siphoneer 26, levy 18, climber 13
+GAME {"mission":"09-top-down","level":"easy","crew":4,"seed":2,"minutes":4.2,"downs":0,"encounters":7,"pauses":0,"sameGroup":1,"sameGoal":1,"hurt":130,"unseen":27}
+  SENT engineers/door fire/kill engineers/door! breach/steal fuse/kill fire/burn watch/steal
+GAME {"mission":"09-top-down","level":"easy","crew":4,"seed":3,"minutes":5,"downs":1,"encounters":6,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":521,"unseen":63}
+  SENT engineers/door fire/steal shields/kill engineers/door ropes/steal fuse/kill
+  DOWN 138s out mood rest unseen 0% director 0% within8m 0 by climber 11
+GAME {"mission":"09-top-down","level":"regular","crew":1,"seed":1,"minutes":4.2,"downs":3,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":402,"unseen":75}
+  SENT engineers/door shields/kill watch/steal fire/door
+  DOWN 57s cloth mood fade unseen 0% director 0% within8m 8 by manAtArms 97, levy 3
+  DOWN 188s out mood fade unseen 48% director 0% within8m 3 by crossbowman from afar 34, fire, blast or fall 32
+  DOWN 191s out mood fade unseen 46% director 0% within8m 3 by fire, blast or fall from afar 57, fire, blast or fall 32
+GAME {"mission":"09-top-down","level":"regular","crew":1,"seed":2,"minutes":4.3,"downs":1,"encounters":6,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":260,"unseen":0}
+  SENT engineers/door fire/steal shields/kill engineers/hold ropes/steal fuse/kill
+  DOWN 138s out mood peak unseen 0% director 100% within8m 4 by pavise from afar 32
+GAME {"mission":"09-top-down","level":"regular","crew":1,"seed":3,"minutes":2.6,"downs":0,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":11,"unseen":0}
+  SENT engineers/door hooks/steal
+GAME {"mission":"09-top-down","level":"regular","crew":2,"seed":1,"minutes":2.9,"downs":0,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":96,"unseen":34}
+  SENT engineers/door watch/kill breach/steal engineers/burn
+GAME {"mission":"09-top-down","level":"regular","crew":2,"seed":2,"minutes":4.6,"downs":1,"encounters":4,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":244,"unseen":18}
+  SENT fire/steal engineers/door watch/kill ropes/steal none/leave
+  DOWN 121s cloth mood rest unseen 0% director 0% within8m 8 by spearman 4
+GAME {"mission":"09-top-down","level":"regular","crew":2,"seed":3,"minutes":5,"downs":1,"encounters":6,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":369,"unseen":95}
+  SENT ropes/door hooks/steal shields/kill none/leave watch/steal breach/cut fire/kill
+  DOWN 248s cloth mood fade unseen 0% director 100% within8m 4 by pavise 6
+GAME {"mission":"09-top-down","level":"regular","crew":3,"seed":1,"minutes":3.3,"downs":2,"encounters":5,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":404,"unseen":101}
+  SENT engineers/door fire/kill ropes/steal engineers/door fuse/kill
+  DOWN 122s out mood fade unseen 4% director 0% within8m 1 by bearer 100
+  DOWN 138s out mood rest unseen 91% director 0% within8m 0 by crossbowman 100
+GAME {"mission":"09-top-down","level":"regular","crew":3,"seed":2,"minutes":5,"downs":4,"encounters":6,"pauses":0,"sameGroup":1,"sameGoal":1,"hurt":532,"unseen":168}
+  SENT fire/kill engineers/door shields/steal engineers/door! fire/kill shields/cut
+  DOWN 145s out mood rest unseen 24% director 0% within8m 1 by crossbowman 55
+  DOWN 165s out mood fade unseen 100% director 0% within8m 2 by fire, blast or fall 34, pavise from afar 23
+  DOWN 168s out mood fade unseen 54% director 0% within8m 1 by fire, blast or fall from afar 46, fire, blast or fall 43, pavise from afar 11
+  DOWN 268s out mood rest unseen 30% director 0% within8m 3 by levy 57
+GAME {"mission":"09-top-down","level":"regular","crew":3,"seed":3,"minutes":4,"downs":3,"encounters":10,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":520,"unseen":169}
+  SENT fire/steal engineers/door watch/kill shields/steal engineers/door fuse/kill fire/cut shields/burn fuse/kill fire/steal
+  DOWN 40s cloth mood fade unseen 0% director 100% within8m 11 by firePot 49, levy 17
+  DOWN 124s out mood rest unseen 0% director 0% within8m 0 by pavise 100
+  DOWN 126s out mood rest unseen 77% director 0% within8m 0 by fire, blast or fall from afar 58, pavise from afar 17
+GAME {"mission":"09-top-down","level":"regular","crew":4,"seed":1,"minutes":4,"downs":1,"encounters":5,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":401,"unseen":169}
+  SENT engineers/door ropes/steal shields/kill engineers/burn none/leave shields/kill
+  DOWN 45s cloth mood fade unseen 27% director 0% within8m 12 by siphoneer 26, levy 18, climber 13
+GAME {"mission":"09-top-down","level":"regular","crew":4,"seed":2,"minutes":4.2,"downs":0,"encounters":7,"pauses":0,"sameGroup":1,"sameGoal":1,"hurt":130,"unseen":27}
+  SENT engineers/door fire/kill engineers/door! breach/steal fuse/kill fire/burn watch/steal
+GAME {"mission":"09-top-down","level":"regular","crew":4,"seed":3,"minutes":5,"downs":1,"encounters":6,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":521,"unseen":63}
+  SENT engineers/door fire/steal shields/kill engineers/door ropes/steal fuse/kill
+  DOWN 138s out mood rest unseen 0% director 0% within8m 0 by climber 11
+GAME {"mission":"09-top-down","level":"hard","crew":1,"seed":1,"minutes":4.2,"downs":3,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":402,"unseen":75}
+  SENT engineers/door shields/kill watch/steal fire/door
+  DOWN 57s cloth mood fade unseen 0% director 0% within8m 8 by manAtArms 97, levy 3
+  DOWN 188s out mood fade unseen 48% director 0% within8m 3 by crossbowman from afar 34, fire, blast or fall 32
+  DOWN 191s out mood fade unseen 46% director 0% within8m 3 by fire, blast or fall from afar 57, fire, blast or fall 32
+GAME {"mission":"09-top-down","level":"hard","crew":1,"seed":2,"minutes":4.3,"downs":1,"encounters":6,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":260,"unseen":0}
+  SENT engineers/door fire/steal shields/kill engineers/hold ropes/steal fuse/kill
+  DOWN 138s out mood peak unseen 0% director 100% within8m 4 by pavise from afar 32
+GAME {"mission":"09-top-down","level":"hard","crew":1,"seed":3,"minutes":2.6,"downs":0,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":11,"unseen":0}
+  SENT engineers/door hooks/steal
+GAME {"mission":"09-top-down","level":"hard","crew":2,"seed":1,"minutes":2.9,"downs":0,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":96,"unseen":34}
+  SENT engineers/door watch/kill breach/steal engineers/burn
+GAME {"mission":"09-top-down","level":"hard","crew":2,"seed":2,"minutes":4.6,"downs":1,"encounters":4,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":244,"unseen":18}
+  SENT fire/steal engineers/door watch/kill ropes/steal none/leave
+  DOWN 121s cloth mood rest unseen 0% director 0% within8m 8 by spearman 4
+GAME {"mission":"09-top-down","level":"hard","crew":2,"seed":3,"minutes":5,"downs":1,"encounters":6,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":369,"unseen":95}
+  SENT ropes/door hooks/steal shields/kill none/leave watch/steal breach/cut fire/kill
+  DOWN 248s cloth mood fade unseen 0% director 100% within8m 4 by pavise 6
+GAME {"mission":"09-top-down","level":"hard","crew":3,"seed":1,"minutes":3.3,"downs":2,"encounters":5,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":404,"unseen":101}
+  SENT engineers/door fire/kill ropes/steal engineers/door fuse/kill
+  DOWN 122s out mood fade unseen 4% director 0% within8m 1 by bearer 100
+  DOWN 138s out mood rest unseen 91% director 0% within8m 0 by crossbowman 100
+GAME {"mission":"09-top-down","level":"hard","crew":3,"seed":2,"minutes":5,"downs":4,"encounters":6,"pauses":0,"sameGroup":1,"sameGoal":1,"hurt":532,"unseen":168}
+  SENT fire/kill engineers/door shields/steal engineers/door! fire/kill shields/cut
+  DOWN 145s out mood rest unseen 24% director 0% within8m 1 by crossbowman 55
+  DOWN 165s out mood fade unseen 100% director 0% within8m 2 by fire, blast or fall 34, pavise from afar 23
+  DOWN 168s out mood fade unseen 54% director 0% within8m 1 by fire, blast or fall from afar 46, fire, blast or fall 43, pavise from afar 11
+  DOWN 268s out mood rest unseen 30% director 0% within8m 3 by levy 57
+GAME {"mission":"09-top-down","level":"hard","crew":3,"seed":3,"minutes":4,"downs":3,"encounters":10,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":520,"unseen":169}
+  SENT fire/steal engineers/door watch/kill shields/steal engineers/door fuse/kill fire/cut shields/burn fuse/kill fire/steal
+  DOWN 40s cloth mood fade unseen 0% director 100% within8m 11 by firePot 49, levy 17
+  DOWN 124s out mood rest unseen 0% director 0% within8m 0 by pavise 100
+  DOWN 126s out mood rest unseen 77% director 0% within8m 0 by fire, blast or fall from afar 58, pavise from afar 17
+GAME {"mission":"09-top-down","level":"hard","crew":4,"seed":1,"minutes":4,"downs":1,"encounters":5,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":401,"unseen":169}
+  SENT engineers/door ropes/steal shields/kill engineers/burn none/leave shields/kill
+  DOWN 45s cloth mood fade unseen 27% director 0% within8m 12 by siphoneer 26, levy 18, climber 13
+GAME {"mission":"09-top-down","level":"hard","crew":4,"seed":2,"minutes":4.2,"downs":0,"encounters":7,"pauses":0,"sameGroup":1,"sameGoal":1,"hurt":130,"unseen":27}
+  SENT engineers/door fire/kill engineers/door! breach/steal fuse/kill fire/burn watch/steal
+GAME {"mission":"09-top-down","level":"hard","crew":4,"seed":3,"minutes":5,"downs":1,"encounters":6,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":521,"unseen":63}
+  SENT engineers/door fire/steal shields/kill engineers/door ropes/steal fuse/kill
+  DOWN 138s out mood rest unseen 0% director 0% within8m 0 by climber 11
+GAME {"mission":"10-epiphany","level":"easy","crew":1,"seed":1,"minutes":5,"downs":0,"encounters":6,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":161,"unseen":32}
+  SENT chapter/hold bell/kill cover/door chapter/steal bell/kill zeal/door
+GAME {"mission":"10-epiphany","level":"easy","crew":1,"seed":2,"minutes":5,"downs":2,"encounters":3,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":348,"unseen":92}
+  SENT bell/kill rank/steal none/leave cover/kill
+  DOWN 111s houses mood fade unseen 24% director 0% within8m 0 by crossbowman from afar 58, fire, blast or fall 42
+  DOWN 152s houses mood peak unseen 60% director 0% within8m 1 by crossbowman from afar 34, crossbowman 23
+GAME {"mission":"10-epiphany","level":"easy","crew":1,"seed":3,"minutes":3.1,"downs":4,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":373,"unseen":134}
+  SENT drum/kill
+  DOWN 106s court mood fade unseen 56% director 0% within8m 0 by boss 100
+  DOWN 111s court mood fade unseen 81% director 0% within8m 0 by boss 69
+  DOWN 139s court mood rest unseen 0% director 0% within8m 0 by boss 100
+  DOWN 144s court mood rest unseen 0% director 0% within8m 0 by boss 113
+GAME {"mission":"10-epiphany","level":"easy","crew":2,"seed":1,"minutes":4.8,"downs":1,"encounters":2,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":100,"unseen":47}
+  SENT bell/kill zeal/steal none/leave
+  DOWN 96s houses mood fade unseen 25% director 100% within8m 3 by penitent 71
+GAME {"mission":"10-epiphany","level":"easy","crew":2,"seed":2,"minutes":5,"downs":0,"encounters":3,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":198,"unseen":59}
+  SENT bell/kill zeal/cut chapter/door
+GAME {"mission":"10-epiphany","level":"easy","crew":2,"seed":3,"minutes":5,"downs":1,"encounters":3,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":193,"unseen":59}
+  SENT cover/steal bell/kill rank/hold
+  DOWN 255s star mood rest unseen 32% director 0% within8m 6 by spearman 50, sergeant 27
+GAME {"mission":"10-epiphany","level":"easy","crew":3,"seed":1,"minutes":5,"downs":5,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":514,"unseen":78}
+  SENT zeal/hold cover/steal
+  DOWN 183s court mood fade unseen 0% director 0% within8m 0 by boss 100
+  DOWN 187s court mood fade unseen 0% director 0% within8m 0 by boss 77, sergeant 23
+  DOWN 191s court mood fade unseen 0% director 0% within8m 2 by boss 64
+  DOWN 196s court mood fade unseen 0% director 0% within8m 8 by boss 44, levy 13
+  DOWN 254s court mood rest unseen 44% director 0% within8m 0 by boss 100
+GAME {"mission":"10-epiphany","level":"easy","crew":3,"seed":2,"minutes":4.3,"downs":1,"encounters":2,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":177,"unseen":86}
+  SENT bell/kill cover/steal none/leave
+  DOWN 86s houses mood fade unseen 52% director 0% within8m 0 by fire, blast or fall 51, manAtArms 48, sergeant 1
+GAME {"mission":"10-epiphany","level":"easy","crew":3,"seed":3,"minutes":5,"downs":0,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":418,"unseen":116}
+  SENT rank/hold
+GAME {"mission":"10-epiphany","level":"easy","crew":4,"seed":1,"minutes":4.3,"downs":0,"encounters":6,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":273,"unseen":102}
+  SENT cover/kill chapter/steal zeal/cut cover/kill chapter/steal rank/door
+GAME {"mission":"10-epiphany","level":"easy","crew":4,"seed":2,"minutes":2.8,"downs":0,"encounters":1,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":428,"unseen":143}
+  SENT zeal/steal none/leave
+GAME {"mission":"10-epiphany","level":"easy","crew":4,"seed":3,"minutes":3.4,"downs":1,"encounters":4,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":412,"unseen":170}
+  SENT chapter/kill zeal/steal cover/cut rank/kill none/leave
+  DOWN 36s houses mood fade unseen 52% director 0% within8m 0 by crossbowman from afar 66
+GAME {"mission":"10-epiphany","level":"regular","crew":1,"seed":1,"minutes":5,"downs":0,"encounters":6,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":161,"unseen":32}
+  SENT chapter/hold bell/kill cover/door chapter/steal bell/kill zeal/door
+GAME {"mission":"10-epiphany","level":"regular","crew":1,"seed":2,"minutes":5,"downs":2,"encounters":3,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":348,"unseen":92}
+  SENT bell/kill rank/steal none/leave cover/kill
+  DOWN 111s houses mood fade unseen 24% director 0% within8m 0 by crossbowman from afar 58, fire, blast or fall 42
+  DOWN 152s houses mood peak unseen 60% director 0% within8m 1 by crossbowman from afar 34, crossbowman 23
+GAME {"mission":"10-epiphany","level":"regular","crew":1,"seed":3,"minutes":3.1,"downs":4,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":373,"unseen":134}
+  SENT drum/kill
+  DOWN 106s court mood fade unseen 56% director 0% within8m 0 by boss 100
+  DOWN 111s court mood fade unseen 81% director 0% within8m 0 by boss 69
+  DOWN 139s court mood rest unseen 0% director 0% within8m 0 by boss 100
+  DOWN 144s court mood rest unseen 0% director 0% within8m 0 by boss 113
+GAME {"mission":"10-epiphany","level":"regular","crew":2,"seed":1,"minutes":4.8,"downs":1,"encounters":2,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":100,"unseen":47}
+  SENT bell/kill zeal/steal none/leave
+  DOWN 96s houses mood fade unseen 25% director 100% within8m 3 by penitent 71
+GAME {"mission":"10-epiphany","level":"regular","crew":2,"seed":2,"minutes":5,"downs":0,"encounters":3,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":198,"unseen":59}
+  SENT bell/kill zeal/cut chapter/door
+GAME {"mission":"10-epiphany","level":"regular","crew":2,"seed":3,"minutes":5,"downs":1,"encounters":3,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":193,"unseen":59}
+  SENT cover/steal bell/kill rank/hold
+  DOWN 255s star mood rest unseen 32% director 0% within8m 6 by spearman 50, sergeant 27
+GAME {"mission":"10-epiphany","level":"regular","crew":3,"seed":1,"minutes":5,"downs":5,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":514,"unseen":78}
+  SENT zeal/hold cover/steal
+  DOWN 183s court mood fade unseen 0% director 0% within8m 0 by boss 100
+  DOWN 187s court mood fade unseen 0% director 0% within8m 0 by boss 77, sergeant 23
+  DOWN 191s court mood fade unseen 0% director 0% within8m 2 by boss 64
+  DOWN 196s court mood fade unseen 0% director 0% within8m 8 by boss 44, levy 13
+  DOWN 254s court mood rest unseen 44% director 0% within8m 0 by boss 100
+GAME {"mission":"10-epiphany","level":"regular","crew":3,"seed":2,"minutes":4.3,"downs":1,"encounters":2,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":177,"unseen":86}
+  SENT bell/kill cover/steal none/leave
+  DOWN 86s houses mood fade unseen 52% director 0% within8m 0 by fire, blast or fall 51, manAtArms 48, sergeant 1
+GAME {"mission":"10-epiphany","level":"regular","crew":3,"seed":3,"minutes":5,"downs":0,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":418,"unseen":116}
+  SENT rank/hold
+GAME {"mission":"10-epiphany","level":"regular","crew":4,"seed":1,"minutes":4.3,"downs":0,"encounters":6,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":273,"unseen":102}
+  SENT cover/kill chapter/steal zeal/cut cover/kill chapter/steal rank/door
+GAME {"mission":"10-epiphany","level":"regular","crew":4,"seed":2,"minutes":2.8,"downs":0,"encounters":1,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":428,"unseen":143}
+  SENT zeal/steal none/leave
+GAME {"mission":"10-epiphany","level":"regular","crew":4,"seed":3,"minutes":3.4,"downs":1,"encounters":4,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":412,"unseen":170}
+  SENT chapter/kill zeal/steal cover/cut rank/kill none/leave
+  DOWN 36s houses mood fade unseen 52% director 0% within8m 0 by crossbowman from afar 66
+GAME {"mission":"10-epiphany","level":"hard","crew":1,"seed":1,"minutes":5,"downs":0,"encounters":6,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":161,"unseen":32}
+  SENT chapter/hold bell/kill cover/door chapter/steal bell/kill zeal/door
+GAME {"mission":"10-epiphany","level":"hard","crew":1,"seed":2,"minutes":5,"downs":2,"encounters":3,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":348,"unseen":92}
+  SENT bell/kill rank/steal none/leave cover/kill
+  DOWN 111s houses mood fade unseen 24% director 0% within8m 0 by crossbowman from afar 58, fire, blast or fall 42
+  DOWN 152s houses mood peak unseen 60% director 0% within8m 1 by crossbowman from afar 34, crossbowman 23
+GAME {"mission":"10-epiphany","level":"hard","crew":1,"seed":3,"minutes":3.1,"downs":4,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":373,"unseen":134}
+  SENT drum/kill
+  DOWN 106s court mood fade unseen 56% director 0% within8m 0 by boss 100
+  DOWN 111s court mood fade unseen 81% director 0% within8m 0 by boss 69
+  DOWN 139s court mood rest unseen 0% director 0% within8m 0 by boss 100
+  DOWN 144s court mood rest unseen 0% director 0% within8m 0 by boss 113
+GAME {"mission":"10-epiphany","level":"hard","crew":2,"seed":1,"minutes":4.8,"downs":1,"encounters":2,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":100,"unseen":47}
+  SENT bell/kill zeal/steal none/leave
+  DOWN 96s houses mood fade unseen 25% director 100% within8m 3 by penitent 71
+GAME {"mission":"10-epiphany","level":"hard","crew":2,"seed":2,"minutes":5,"downs":0,"encounters":3,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":198,"unseen":59}
+  SENT bell/kill zeal/cut chapter/door
+GAME {"mission":"10-epiphany","level":"hard","crew":2,"seed":3,"minutes":5,"downs":1,"encounters":3,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":193,"unseen":59}
+  SENT cover/steal bell/kill rank/hold
+  DOWN 255s star mood rest unseen 32% director 0% within8m 6 by spearman 50, sergeant 27
+GAME {"mission":"10-epiphany","level":"hard","crew":3,"seed":1,"minutes":5,"downs":5,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":514,"unseen":78}
+  SENT zeal/hold cover/steal
+  DOWN 183s court mood fade unseen 0% director 0% within8m 0 by boss 100
+  DOWN 187s court mood fade unseen 0% director 0% within8m 0 by boss 77, sergeant 23
+  DOWN 191s court mood fade unseen 0% director 0% within8m 2 by boss 64
+  DOWN 196s court mood fade unseen 0% director 0% within8m 8 by boss 44, levy 13
+  DOWN 254s court mood rest unseen 44% director 0% within8m 0 by boss 100
+GAME {"mission":"10-epiphany","level":"hard","crew":3,"seed":2,"minutes":4.3,"downs":1,"encounters":2,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":177,"unseen":86}
+  SENT bell/kill cover/steal none/leave
+  DOWN 86s houses mood fade unseen 52% director 0% within8m 0 by fire, blast or fall 51, manAtArms 48, sergeant 1
+GAME {"mission":"10-epiphany","level":"hard","crew":3,"seed":3,"minutes":5,"downs":0,"encounters":1,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":418,"unseen":116}
+  SENT rank/hold
+GAME {"mission":"10-epiphany","level":"hard","crew":4,"seed":1,"minutes":4.3,"downs":0,"encounters":6,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":273,"unseen":102}
+  SENT cover/kill chapter/steal zeal/cut cover/kill chapter/steal rank/door
+GAME {"mission":"10-epiphany","level":"hard","crew":4,"seed":2,"minutes":2.8,"downs":0,"encounters":1,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":428,"unseen":143}
+  SENT zeal/steal none/leave
+GAME {"mission":"10-epiphany","level":"hard","crew":4,"seed":3,"minutes":3.4,"downs":1,"encounters":4,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":412,"unseen":170}
+  SENT chapter/kill zeal/steal cover/cut rank/kill none/leave
+  DOWN 36s houses mood fade unseen 52% director 0% within8m 0 by crossbowman from afar 66
+GAME {"mission":"11-last-mile","level":"easy","crew":1,"seed":1,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"easy","crew":1,"seed":2,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"easy","crew":1,"seed":3,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"easy","crew":2,"seed":1,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"easy","crew":2,"seed":2,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"easy","crew":2,"seed":3,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"easy","crew":3,"seed":1,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"easy","crew":3,"seed":2,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"easy","crew":3,"seed":3,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"easy","crew":4,"seed":1,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"easy","crew":4,"seed":2,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"easy","crew":4,"seed":3,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"regular","crew":1,"seed":1,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"regular","crew":1,"seed":2,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"regular","crew":1,"seed":3,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"regular","crew":2,"seed":1,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"regular","crew":2,"seed":2,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"regular","crew":2,"seed":3,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"regular","crew":3,"seed":1,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"regular","crew":3,"seed":2,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"regular","crew":3,"seed":3,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"regular","crew":4,"seed":1,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"regular","crew":4,"seed":2,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"regular","crew":4,"seed":3,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"hard","crew":1,"seed":1,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"hard","crew":1,"seed":2,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"hard","crew":1,"seed":3,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"hard","crew":2,"seed":1,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"hard","crew":2,"seed":2,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"hard","crew":2,"seed":3,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"hard","crew":3,"seed":1,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"hard","crew":3,"seed":2,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"hard","crew":3,"seed":3,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"hard","crew":4,"seed":1,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"hard","crew":4,"seed":2,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"11-last-mile","level":"hard","crew":4,"seed":3,"minutes":5,"downs":0,"encounters":0,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":0,"unseen":0}
+  SENT 
+GAME {"mission":"12-quiet-floor","level":"easy","crew":1,"seed":1,"minutes":5,"downs":3,"encounters":6,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":319,"unseen":38}
+  SENT none/leave bell/kill brothers/door shelves/hold watch/kill brothers/steal shelves/door
+  DOWN 134s dark mood build unseen 0% director 0% within8m 1 by boss 38
+  DOWN 137s dark mood build unseen 0% director 0% within8m 0 by boss 95
+  DOWN 264s dark mood build unseen 38% director 0% within8m 1 by boss 100
+GAME {"mission":"12-quiet-floor","level":"easy","crew":1,"seed":2,"minutes":5,"downs":0,"encounters":7,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":18,"unseen":0}
+  SENT brothers/kill watch/door shelves/steal bell/kill watch/door brothers/steal bell/kill
+GAME {"mission":"12-quiet-floor","level":"easy","crew":1,"seed":3,"minutes":5,"downs":0,"encounters":5,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":188,"unseen":34}
+  SENT shelves/kill watch/steal brothers/door shelves/kill watch/steal
+GAME {"mission":"12-quiet-floor","level":"easy","crew":2,"seed":1,"minutes":5,"downs":2,"encounters":2,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":193,"unseen":0}
+  SENT none/leave bell/hold shelves/kill
+  DOWN 102s dark mood fade unseen 0% director 0% within8m 0 by boss 100
+  DOWN 278s dark mood fade unseen 0% director 0% within8m 3 by boss 55
+GAME {"mission":"12-quiet-floor","level":"easy","crew":2,"seed":2,"minutes":5,"downs":5,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":562,"unseen":100}
+  SENT shelves/steal smoke/door brothers/cut bell/kill
+  DOWN 93s dark mood fade unseen 0% director 0% within8m 0 by boss 100
+  DOWN 100s dark mood fade unseen 0% director 0% within8m 2 by boss 100
+  DOWN 146s dark mood fade unseen 0% director 0% within8m 0 by boss 100
+  DOWN 158s dark mood fade unseen 38% director 0% within8m 0 by boss 100
+  DOWN 202s dark mood fade unseen 62% director 0% within8m 4 by boss 100
+GAME {"mission":"12-quiet-floor","level":"easy","crew":2,"seed":3,"minutes":5,"downs":1,"encounters":3,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":219,"unseen":0}
+  SENT brothers/steal bell/kill watch/door
+  DOWN 234s dark mood fade unseen 0% director 0% within8m 0 by boss 100
+GAME {"mission":"12-quiet-floor","level":"easy","crew":3,"seed":1,"minutes":5,"downs":2,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":217,"unseen":0}
+  SENT shelves/steal watch/cut bell/hold shelves/kill
+  DOWN 174s dark mood fade unseen 0% director 0% within8m 0 by boss 100
+  DOWN 174s dark mood fade unseen 0% director 0% within8m 0 by boss 100
+GAME {"mission":"12-quiet-floor","level":"easy","crew":3,"seed":2,"minutes":5,"downs":2,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":336,"unseen":134}
+  SENT brothers/kill watch/steal
+  DOWN 70s dark mood fade unseen 38% director 0% within8m 1 by boss 100
+  DOWN 75s dark mood fade unseen 62% director 0% within8m 3 by boss 100
+GAME {"mission":"12-quiet-floor","level":"easy","crew":3,"seed":3,"minutes":5,"downs":4,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":310,"unseen":0}
+  SENT watch/door brothers/kill shelves/steal watch/door
+  DOWN 170s dark mood rest unseen 0% director 0% within8m 6 by boss 62
+  DOWN 182s dark mood rest unseen 0% director 0% within8m 3 by boss 59
+  DOWN 201s dark mood rest unseen 0% director 0% within8m 0 by boss 55
+  DOWN 265s dark mood rest unseen 0% director 0% within8m 0 by boss 55
+GAME {"mission":"12-quiet-floor","level":"easy","crew":4,"seed":1,"minutes":5,"downs":2,"encounters":9,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":282,"unseen":48}
+  SENT shelves/kill watch/door brothers/steal bell/kill shelves/door watch/steal brothers/kill shelves/door watch/steal
+  DOWN 236s dark mood rest unseen 0% director 0% within8m 0 by boss 100
+  DOWN 239s dark mood rest unseen 0% director 0% within8m 0 by boss 100
+GAME {"mission":"12-quiet-floor","level":"easy","crew":4,"seed":2,"minutes":5,"downs":2,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":322,"unseen":0}
+  SENT brothers/kill watch/door
+  DOWN 73s dark mood fade unseen 0% director 0% within8m 0 by boss 100
+  DOWN 297s dark mood fade unseen 0% director 0% within8m 0 by boss 55
+GAME {"mission":"12-quiet-floor","level":"easy","crew":4,"seed":3,"minutes":5,"downs":1,"encounters":5,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":362,"unseen":25}
+  SENT watch/steal shelves/door bell/kill brothers/steal shelves/door
+  DOWN 204s dark mood fade unseen 0% director 0% within8m 0 by boss 100
+GAME {"mission":"12-quiet-floor","level":"regular","crew":1,"seed":1,"minutes":5,"downs":3,"encounters":6,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":319,"unseen":38}
+  SENT none/leave bell/kill brothers/door shelves/hold watch/kill brothers/steal shelves/door
+  DOWN 134s dark mood build unseen 0% director 0% within8m 1 by boss 38
+  DOWN 137s dark mood build unseen 0% director 0% within8m 0 by boss 95
+  DOWN 264s dark mood build unseen 38% director 0% within8m 1 by boss 100
+GAME {"mission":"12-quiet-floor","level":"regular","crew":1,"seed":2,"minutes":5,"downs":0,"encounters":7,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":18,"unseen":0}
+  SENT brothers/kill watch/door shelves/steal bell/kill watch/door brothers/steal bell/kill
+GAME {"mission":"12-quiet-floor","level":"regular","crew":1,"seed":3,"minutes":5,"downs":0,"encounters":5,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":188,"unseen":34}
+  SENT shelves/kill watch/steal brothers/door shelves/kill watch/steal
+GAME {"mission":"12-quiet-floor","level":"regular","crew":2,"seed":1,"minutes":5,"downs":2,"encounters":2,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":193,"unseen":0}
+  SENT none/leave bell/hold shelves/kill
+  DOWN 102s dark mood fade unseen 0% director 0% within8m 0 by boss 100
+  DOWN 278s dark mood fade unseen 0% director 0% within8m 3 by boss 55
+GAME {"mission":"12-quiet-floor","level":"regular","crew":2,"seed":2,"minutes":5,"downs":5,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":562,"unseen":100}
+  SENT shelves/steal smoke/door brothers/cut bell/kill
+  DOWN 93s dark mood fade unseen 0% director 0% within8m 0 by boss 100
+  DOWN 100s dark mood fade unseen 0% director 0% within8m 2 by boss 100
+  DOWN 146s dark mood fade unseen 0% director 0% within8m 0 by boss 100
+  DOWN 158s dark mood fade unseen 38% director 0% within8m 0 by boss 100
+  DOWN 202s dark mood fade unseen 62% director 0% within8m 4 by boss 100
+GAME {"mission":"12-quiet-floor","level":"regular","crew":2,"seed":3,"minutes":5,"downs":1,"encounters":3,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":219,"unseen":0}
+  SENT brothers/steal bell/kill watch/door
+  DOWN 234s dark mood fade unseen 0% director 0% within8m 0 by boss 100
+GAME {"mission":"12-quiet-floor","level":"regular","crew":3,"seed":1,"minutes":5,"downs":2,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":217,"unseen":0}
+  SENT shelves/steal watch/cut bell/hold shelves/kill
+  DOWN 174s dark mood fade unseen 0% director 0% within8m 0 by boss 100
+  DOWN 174s dark mood fade unseen 0% director 0% within8m 0 by boss 100
+GAME {"mission":"12-quiet-floor","level":"regular","crew":3,"seed":2,"minutes":5,"downs":2,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":336,"unseen":134}
+  SENT brothers/kill watch/steal
+  DOWN 70s dark mood fade unseen 38% director 0% within8m 1 by boss 100
+  DOWN 75s dark mood fade unseen 62% director 0% within8m 3 by boss 100
+GAME {"mission":"12-quiet-floor","level":"regular","crew":3,"seed":3,"minutes":5,"downs":4,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":310,"unseen":0}
+  SENT watch/door brothers/kill shelves/steal watch/door
+  DOWN 170s dark mood rest unseen 0% director 0% within8m 6 by boss 62
+  DOWN 182s dark mood rest unseen 0% director 0% within8m 3 by boss 59
+  DOWN 201s dark mood rest unseen 0% director 0% within8m 0 by boss 55
+  DOWN 265s dark mood rest unseen 0% director 0% within8m 0 by boss 55
+GAME {"mission":"12-quiet-floor","level":"regular","crew":4,"seed":1,"minutes":5,"downs":2,"encounters":9,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":282,"unseen":48}
+  SENT shelves/kill watch/door brothers/steal bell/kill shelves/door watch/steal brothers/kill shelves/door watch/steal
+  DOWN 236s dark mood rest unseen 0% director 0% within8m 0 by boss 100
+  DOWN 239s dark mood rest unseen 0% director 0% within8m 0 by boss 100
+GAME {"mission":"12-quiet-floor","level":"regular","crew":4,"seed":2,"minutes":5,"downs":2,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":322,"unseen":0}
+  SENT brothers/kill watch/door
+  DOWN 73s dark mood fade unseen 0% director 0% within8m 0 by boss 100
+  DOWN 297s dark mood fade unseen 0% director 0% within8m 0 by boss 55
+GAME {"mission":"12-quiet-floor","level":"regular","crew":4,"seed":3,"minutes":5,"downs":1,"encounters":5,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":362,"unseen":25}
+  SENT watch/steal shelves/door bell/kill brothers/steal shelves/door
+  DOWN 204s dark mood fade unseen 0% director 0% within8m 0 by boss 100
+GAME {"mission":"12-quiet-floor","level":"hard","crew":1,"seed":1,"minutes":5,"downs":3,"encounters":6,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":319,"unseen":38}
+  SENT none/leave bell/kill brothers/door shelves/hold watch/kill brothers/steal shelves/door
+  DOWN 134s dark mood build unseen 0% director 0% within8m 1 by boss 38
+  DOWN 137s dark mood build unseen 0% director 0% within8m 0 by boss 95
+  DOWN 264s dark mood build unseen 38% director 0% within8m 1 by boss 100
+GAME {"mission":"12-quiet-floor","level":"hard","crew":1,"seed":2,"minutes":5,"downs":0,"encounters":7,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":18,"unseen":0}
+  SENT brothers/kill watch/door shelves/steal bell/kill watch/door brothers/steal bell/kill
+GAME {"mission":"12-quiet-floor","level":"hard","crew":1,"seed":3,"minutes":5,"downs":0,"encounters":5,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":188,"unseen":34}
+  SENT shelves/kill watch/steal brothers/door shelves/kill watch/steal
+GAME {"mission":"12-quiet-floor","level":"hard","crew":2,"seed":1,"minutes":5,"downs":2,"encounters":2,"pauses":1,"sameGroup":0,"sameGoal":0,"hurt":193,"unseen":0}
+  SENT none/leave bell/hold shelves/kill
+  DOWN 102s dark mood fade unseen 0% director 0% within8m 0 by boss 100
+  DOWN 278s dark mood fade unseen 0% director 0% within8m 3 by boss 55
+GAME {"mission":"12-quiet-floor","level":"hard","crew":2,"seed":2,"minutes":5,"downs":5,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":562,"unseen":100}
+  SENT shelves/steal smoke/door brothers/cut bell/kill
+  DOWN 93s dark mood fade unseen 0% director 0% within8m 0 by boss 100
+  DOWN 100s dark mood fade unseen 0% director 0% within8m 2 by boss 100
+  DOWN 146s dark mood fade unseen 0% director 0% within8m 0 by boss 100
+  DOWN 158s dark mood fade unseen 38% director 0% within8m 0 by boss 100
+  DOWN 202s dark mood fade unseen 62% director 0% within8m 4 by boss 100
+GAME {"mission":"12-quiet-floor","level":"hard","crew":2,"seed":3,"minutes":5,"downs":1,"encounters":3,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":219,"unseen":0}
+  SENT brothers/steal bell/kill watch/door
+  DOWN 234s dark mood fade unseen 0% director 0% within8m 0 by boss 100
+GAME {"mission":"12-quiet-floor","level":"hard","crew":3,"seed":1,"minutes":5,"downs":2,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":217,"unseen":0}
+  SENT shelves/steal watch/cut bell/hold shelves/kill
+  DOWN 174s dark mood fade unseen 0% director 0% within8m 0 by boss 100
+  DOWN 174s dark mood fade unseen 0% director 0% within8m 0 by boss 100
+GAME {"mission":"12-quiet-floor","level":"hard","crew":3,"seed":2,"minutes":5,"downs":2,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":336,"unseen":134}
+  SENT brothers/kill watch/steal
+  DOWN 70s dark mood fade unseen 38% director 0% within8m 1 by boss 100
+  DOWN 75s dark mood fade unseen 62% director 0% within8m 3 by boss 100
+GAME {"mission":"12-quiet-floor","level":"hard","crew":3,"seed":3,"minutes":5,"downs":4,"encounters":4,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":310,"unseen":0}
+  SENT watch/door brothers/kill shelves/steal watch/door
+  DOWN 170s dark mood rest unseen 0% director 0% within8m 6 by boss 62
+  DOWN 182s dark mood rest unseen 0% director 0% within8m 3 by boss 59
+  DOWN 201s dark mood rest unseen 0% director 0% within8m 0 by boss 55
+  DOWN 265s dark mood rest unseen 0% director 0% within8m 0 by boss 55
+GAME {"mission":"12-quiet-floor","level":"hard","crew":4,"seed":1,"minutes":5,"downs":2,"encounters":9,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":282,"unseen":48}
+  SENT shelves/kill watch/door brothers/steal bell/kill shelves/door watch/steal brothers/kill shelves/door watch/steal
+  DOWN 236s dark mood rest unseen 0% director 0% within8m 0 by boss 100
+  DOWN 239s dark mood rest unseen 0% director 0% within8m 0 by boss 100
+GAME {"mission":"12-quiet-floor","level":"hard","crew":4,"seed":2,"minutes":5,"downs":2,"encounters":2,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":322,"unseen":0}
+  SENT brothers/kill watch/door
+  DOWN 73s dark mood fade unseen 0% director 0% within8m 0 by boss 100
+  DOWN 297s dark mood fade unseen 0% director 0% within8m 0 by boss 55
+GAME {"mission":"12-quiet-floor","level":"hard","crew":4,"seed":3,"minutes":5,"downs":1,"encounters":5,"pauses":0,"sameGroup":0,"sameGoal":0,"hurt":362,"unseen":25}
+  SENT watch/steal shelves/door bell/kill brothers/steal shelves/door
+  DOWN 204s dark mood fade unseen 0% director 0% within8m 0 by boss 100
