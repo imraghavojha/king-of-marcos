@@ -120,3 +120,25 @@ test('alone there is never more than one group with an idea in the fight', () =>
   run(g, 240, () => { g.s.acts.heat = {}; most = Math.max(most, g.s.bands.filter((b) => b.formed).length); });
   assert.ok(isAlone(g) && most <= 1, String(most));
 });
+test('a spear breaks: the car nearly stops, once, and drives on, and a hedge of them costs more than one', () => {
+  const through = (men: number) => {
+    const g = street(1, { quiet: true });
+    g.runtime.act({ vehicle: 'pickup', at: [0, 0, 70] });
+    const [car] = g.s.vehicles, full = car.health, first = g.s.army.view.count;
+    g.s.players[0].vehicle = car.id;
+    car.occupants = [0];
+    // Straight ahead, one behind the other, their points towards the car.
+    for (let n = 0; n < men; n++) g.runtime.act({ spawn: { unit: 'spearman', at: [car.position[0], 0, 45 - n * 5], yaw: Math.PI, count: 1, fixed: true, pose: 'guard' } });
+    let broken = 0;
+    for (let t = 1; t < 30 * 14 && car.position[2] > 10; t++) {
+      g.input(0, { seq: t, moveX: 0, moveY: 1, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 });
+      broken += g.tick().events.filter((e) => e.type === 'mission' && e.phase === 'spear/breaks').length;
+    }
+    assert.ok(car.position[2] < 25, 'through: ' + car.position[2]);
+    for (let n = 0; n < men; n++) assert.ok(g.s.army.hp[first + n] <= 0);
+    assert.equal(broken, men);
+    return full - car.health;
+  };
+  const [one, three] = [through(1), through(3)];
+  assert.ok(one >= 55 && one < 110 && three >= one + 100, `${one} and ${three}`);
+});

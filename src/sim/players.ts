@@ -6,6 +6,7 @@ import { WEAPON_STATS, startingReserve } from '../shared/weapons.ts';
 import { blade, rage, isGun } from './specialists.ts';
 import { launch, melee, shoot } from './combat.ts';
 import { canReach, haul } from './drag.ts';
+import { heavyNear } from './blocks.ts';
 import { guardOf } from './pressure.ts';
 import { fainted, tend } from './burden.ts';
 import { pocket, tossing } from './toss.ts';
@@ -209,6 +210,7 @@ export function interact(g: Game, p: PlayerState, k: Inventory, apply = false): 
       }
       return back ? 'drag' : 'carry';
     }
+  if (heavyNear(g, p) >= 0) return 'drag';
   if (g.runtime.interact(p.position, 'use', apply)) return 'work';
   for (let i = 0; i < g.s.pickups.length; i++) {
     const pick = g.s.pickups[i],

@@ -47,10 +47,10 @@ export const areas = {
   courtDoor: spot([-646, 4.83, 193], 4),
 
   // The hill
-  store: spot([-721.8, 9.4, 165.6], 5, 3),
-  storeWindow: spot([-721.45, 10.8, 167.1], 1.4),
+  store: spot([-719.4, 10.17, 158.2], 6, 3),
+  storeWindow: spot([-713.2, 11.7, 155.6], 1.4),
   supple: spot([-722, 12.6, 122], 8, 4),
-  drums: spot([-716, 9, 170], 7, 4),
+  drums: spot([-709, 8.9, 160], 7, 4),
   slope: spot([-690, 7.5, 178], 8, 4),
 
   // The gun
@@ -76,11 +76,11 @@ export const areas = {
 
 /** What the gun can be turned on, in the order in which its barrel passes them, and after how many seconds of the hoist. */
 export const targets = [
-  { id: 'wagons', at: areas.wagons.center, from: 15, to: 20 },
-  { id: 'camp', at: areas.camp.center, from: 31, to: 36 },
-  { id: 'watch', at: areas.watch.center, from: 46, to: 50 },
+  { id: 'wagons', at: areas.wagons.center, from: 9, to: 13 },
+  { id: 'camp', at: areas.camp.center, from: 21, to: 25 },
+  { id: 'watch', at: areas.watch.center, from: 32, to: 35 },
 ] as const;
-export const TURN = 50;
+export const TURN = 35;
 /** Where it points when nobody has touched it: at Old Main, over the whole Quad. */
 export const OLD_MAIN: Vec3 = [0, 24, -11];
 
@@ -90,28 +90,15 @@ const box = (kind: Panel['kind'], build: Panel['build'], surface: Panel['surface
 /** x along the wall, y up, z out of the wall, from a point at the wall's foot. */
 const against = (foot: Vec3, yaw: number) => (x: number, y: number, z: number): Vec3 => [foot[0] + x * Math.cos(yaw) - z * Math.sin(yaw), foot[1] + y, foot[2] - x * Math.sin(yaw) - z * Math.cos(yaw)];
 
-// The store: a shed of doors and boards against Supple's brick, 5.2 by 3.4 m. One window, and through it everything is yellow.
-const SHED = -2.987, s = against([-722, 9.2, 163.7], SHED);
-export const shedYaw = SHED;
-export const shed = s;
-export const STORE = 140001, WINDOW = 4;
+// The store is Supple's aquarium hall. Its windows and the glass of its tanks: whatever breaks one of them reaches the drums behind it.
+export const PANES: Vec3[] = [[-713.9, 11.7, 155], [-721.6, 11.7, 164.9], [-714.8, 11.7, 152], [-721.9, 11.5, 164.6], [-720.3, 11.5, 162.5], [-718.8, 11.5, 160.4], [-717.2, 11.5, 158.3], [-715.6, 11.5, 156.2], [-714.2, 11.5, 154.3]];
+/** Drums between the tanks, in the metres of the hall: u along it towards Vista Street, v away from the windows. */
+export const hall = (u: number, v: number, y = 0): Vec3 => [-719.6 - u * 0.62 - v * 0.784, 10.17 + y, 158.4 + u * 0.784 - v * 0.62];
 // McCoy has no inside yet. Everything ends in front of its doors, under the lamp. x along the wall, z out of it.
 const PORCH = 2.5044, m = against([-579.6, 2.2, 142.8], PORCH);
 export const porch = m;
 export const porchYaw = PORCH;
 export const structures: CompiledBuilding[] = [
-  {
-    id: STORE, name: 'Chemistry store', hero: false, enterable: false, min: [-726, 8, 162], max: [-717, 13, 169],
-    panels: [
-      box('wall', 'studSiding', 'wood', s(-2.6, 1.25, 1.7), [1.7, 1.3, 0.06], SHED + Math.PI / 2, 260),
-      box('wall', 'studSiding', 'wood', s(2.6, 1.25, 1.7), [1.7, 1.3, 0.06], SHED - Math.PI / 2, 260),
-      box('wall', 'studSiding', 'wood', s(-1.75, 1.25, 3.4), [0.85, 1.3, 0.06], SHED, 260),
-      box('wall', 'studSiding', 'wood', s(1.75, 1.25, 3.4), [0.85, 1.3, 0.06], SHED, 260),
-      box('window', 'glass', 'glass', s(0, 1.6, 3.4), [0.9, 0.75, 0.02], SHED, 20),
-      box('wall', 'studSiding', 'wood', s(0, 0.43, 3.4), [0.9, 0.42, 0.06], SHED, 200),
-      box('roof', 'trussMetal', 'metal', s(0, 2.62, 1.75), [2.9, 0.07, 1.9], SHED, 220, [0, 1, 2, 3]),
-    ],
-  },
   {
     // The turntable it stands on, and the timber behind it. The barrel turns above.
     id: 140003, name: 'Gun bed', hero: false, enterable: false, min: [-738, 14, 72], max: [-730, 18, 80],

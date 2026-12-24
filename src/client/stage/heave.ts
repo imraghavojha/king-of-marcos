@@ -191,7 +191,7 @@ export class Heaving {
       const def = course.def.pieces![i], pose = course.poseAt(i, clock);
       for (const l of this.litter[i]) l.update(dt, piece.matrix, pose, age > 0, piece.visible, this.wave.wind(ctx));
       for (const w of this.signs[i]) w.update(dt, age, pose, piece.visible, ctx);
-      for (const w of this.swings[i]) w.update(dt, pose, piece.visible);
+      for (const w of this.swings[i]) w.update(dt, pose, piece.visible, ctx.camera.position);
       if (piece.visible && age > 0) for (const jet of def.jets ?? []) if (age > jet.t && age < jet.t + (jet.lasts ?? 60)) spray(jet.at, jet.dir, pose, ctx, dt);
       if (!things.length) return;
       const spots = course.loose(i, Math.floor(clock)), next = course.loose(i, Math.floor(clock) + 1), k = clock - Math.floor(clock);

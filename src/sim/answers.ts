@@ -670,7 +670,8 @@ export function answersTick(g: Game) {
     if (s.time % 5 === 0 && (b.shown === undefined || s.time < b.shown + SHOW)) show(g, b);
     if (s.time % 10) continue;
     const left = b.slots.filter((i, k) => v.id[i] === b.ids[k] && a.hp[i] > 0);
-    if (!left.length) {
+    // A wall of planks that nobody pushes any more says nothing about anybody.
+    if (!left.some((i) => !v.engine[i])) {
       m.bearers.splice(n, 1);
       continue;
     }

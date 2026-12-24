@@ -1,9 +1,10 @@
 import * as T from 'three/webgpu';
-import { attribute, materialColor, smoothstep, texture, vec4, vec3, screenUV, sin, time, uv, viewportSharedTexture, vec2 } from 'three/tsl';
+import { attribute, float, materialColor, mix, smoothstep, texture, vec4, vec3, screenUV, sin, time, uv, viewportSharedTexture, vec2 } from 'three/tsl';
 import type { ClientContext } from '../core/context.ts';
 import type { Vec3, Hit } from '../../shared/types.ts';
 import { lighting } from './lighting.ts';
 import type { DecalOptions } from '../render/api.ts';
+import { openView } from './haze.ts';
 import atlasUrl from './fx.png';
 
 /** Tiles of fx.png, 8 x 8. bake/atlas.py draws them and lists what is where. */
@@ -134,7 +135,9 @@ export class Particles {
     // It tears open as it thins, thin parts first. Fading evenly is what makes smoke look like a disc.
     const gone=attribute<'vec4'>('color','vec4').a.oneMinus().mul(.42);
     const torn=smoothstep(gone,gone.add(.55),texture(this.atlas).a);
-    smoke.opacityNode=api?api.softEdge(.37).mul(torn):torn;
+    // Blood, chips and leaves come out of the same sheet. Only smoke gives way to the eye.
+    const cloud=smoothstep(.5,.502,uv().y).oneMinus().mul(smoothstep(.375,.377,uv().y));
+    smoke.opacityNode=api?api.softEdge(.37).mul(torn).mul(mix(float(1),openView(),cloud)):torn;
     this.smoke = new Batch(ctx.scene,n,smoke,20);
     const hot=new T.MeshBasicNodeMaterial({...options,blending:T.AdditiveBlending,fog:false});
     hot.name="hot particles"; hot.lights=false;

@@ -114,8 +114,8 @@ export function blind(c: C) {
   // His round. It leads past everybody sooner or later.
   if (counters['blind/d'] === undefined) set(WALK);
   const n = (counters['blind/n'] ??= 1), d = (counters['blind/d'] += 1.05 / 30);
-  // An iron-shod stick, left, right.
-  if (c.tick % 26 === 0) c.act({ signal: 'blind/cane' });
+  // An iron-shod stick, left, right. Only where he can be heard: then it says that he is near.
+  if (c.tick % 26 === 0 && c.near(at, 18)) c.act({ signal: 'blind/cane' });
   if (step(c, i, wayTo(c, from, BLIND_WAY[n % BLIND_WAY.length]), d, false)) {
     counters['blind/n'] = n + 1;
     set(WALK);
