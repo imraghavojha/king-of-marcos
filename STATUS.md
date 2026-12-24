@@ -1,7 +1,7 @@
 state: ready
 step: length and shape of missions 5 and 6: the new parts, the big moments with room around them, the measure. All built and tested.
 ## Take over
-Everything I own, on top of `build` at 51b2c9eb:
+Everything I own, on top of `build` at f295c93c:
 - **Mission 5**, eleven acts: `content/missions/05-still-water/`. New files: `choir.ts` (hill door, choir), `house.ts` (theatre under water), `walk.ts` (boardwalk), `cable.ts` (sky ride), `call.ts` (the last boat). `src/client/stage/missions/05.ts`, `tests/missions/still-water.test.ts`
 - **Mission 6**, twelve acts: `content/missions/06-home-court/`. New files: `keys.ts`, `lead.ts`, `missing.ts`, `ready.ts`, `roof.ts`, `ladder.ts`, `box.ts`. `src/client/stage/missions/06.ts`, `tests/missions/home-court.test.ts`
 - Sections 05 and 06 of `content/missions/SIGNALS.md`
@@ -12,15 +12,15 @@ Mission 5 imports `06-home-court/small.ts` and `host.ts`, so the two belong toge
 
 | | 5 before | 5 now | 6 before | 6 now |
 |---|---|---|---|---|
-| minutes straight through | 4:01, 4:05 (Mac: 6:57) | 10:08, 10:27, 11:25, 10:35, 9:16, 9:47; mean **10:16** | 5:25, 5:10 (Mac: 14:43, with help) | 9:27, 10:10, 9:00, 9:23, 9:20, 9:11; mean **9:25** |
+| minutes straight through | 4:01, 4:05 (Mac: 6:57) | 10:14, 11:20, 8:43, 8:52, 10:03, 10:01; mean **9:52** | 5:25, 5:10 (Mac: 14:43, with help) | 10:19, 9:11, 9:44, 8:58, 10:13, 9:10; mean **9:36** |
 | acts | 5 | 11 | 5 | 12 |
 | kinds of play | 2: driving, sneaking | 9: pretending, sneaking, driving, sabotage, diving and rescue, escaping, talking, climbing and riding, signalling | 2: fighting, holding | 9: sneaking and stealing, fighting, leading people, rescue, preparing, holding, pretending, climbing, a duel |
-| longest of one kind | the lake | the boardwalk 3:18 once, with the lab's swimmer adrift (see Needs); otherwise the sky ride, up to 2:46 | nearly all of it | 1:18 to 1:31 |
-| longest nothing | 6 s | 14 to 26 s (between two boxes of air; in the cabin above the lake, where the quiet is the point) | 11 s | 2 to 12 s |
+| longest of one kind | the lake | 2:25 (the theatre), 2:22 (the lamp), 2:10 (the sky ride) | nearly all of it | 1:44 (preparing) |
+| longest nothing | 6 s | 14 to 27 s (between two boxes of air; in the cabin above the lake, where the quiet is the point) | 11 s | 5 to 9 s |
 
-**Mission 6 is still half a minute short of the ten minutes**, in five of six runs. Mission 5 is on the lower edge, two of six below it. I stopped there on purpose: whatever I could still have put into 6 would have been waiting or walking. The versions in build took far longer on the Mac than here (6:57 against 4:01, 14:43 against 5:25), so please measure first. If 6 is short there as well, the place for more is the way in: `doors` and `keys` together take only 35 to 75 s, and "break in quietly" stands first in your table.
+**Both are just short of the ten minutes** for the machine that goes straight for the goal: 5 by 8 s on average, three of six runs over it; 6 by 24 s, two of six over it. I stopped there on purpose: what I could still have put into 6 would have been waiting or walking. Runs with the same seed differ by up to two minutes from one build to the next (5 stood at 10:16 and at 11:03 in between), and the versions in build took far longer on the Mac than here (6:57 against 4:01, 14:43 against 5:25). So please measure there first. If 6 is short there as well, the place for more is the way in: `doors` and `keys` together take about a minute, and "break in quietly" stands first in your table.
 
-The tool calls 5 "flat". It counts men, and what is dangerous in 5 is mostly not a man. In two of the six runs of 5 the player was helped on: once the swimmer above, once a bot that circled in front of the open cabin of the sky ride. I tried that place by hand: from 51 of 51 spots on the platform one walks straight in.
+The tool calls 5 "flat". It counts men, and what is dangerous in 5 is mostly not a man. In one of the twelve runs the player was "helped on" (5, seed 6, in `call`); that is a fault of the counting, see `curve.ts` below. In 6 one of six runs lost a fight at the pens and began it again.
 ### What was asked, and where it is
 - **Under water** is act `house`. **The boardwalk** is `reeds`. What follows them is met in the lake, in the ballroom, in the pit, behind the curtain and under the planks before one sees it whole. The hall of 5 and the board of 6 are `Act.big` with quiet before and after.
 - **Mission 6 against the row in the table**: in quietly (`doors`, `keys`), the pens, out in groups (`out`), the siege with what one prepared (`ready`, `board`, `dark`), the roof (`roof`).
@@ -32,13 +32,17 @@ The tool calls 5 "flat". It counts men, and what is dangerous in 5 is mostly not
 - 6 now begins in the yard behind the pool and not at the glass front, because from there nobody had a fair way round.
 ## Tested
 On the merged state.
-- **`still-water.test.ts` 63 of 63, `home-court.test.ts` 64 of 64.**
-- **`lab -- 06 --seeds 3 --budget 600 --draw`: clean.** 41 of 41 finished, 451 minutes, nobody by accident, no broken rule, exit 0.
-- **`lab -- 05 --seeds 3 --budget 700 --draw`: 40 of 40 finished**, 363 minutes, nobody by accident, exit 1 for two things. *One game did not run* (pair 2: over the lab's 180 s of computing, twice at the same place). That game has shown nothing. Profiled: 139 of 174 s are the bots' search for a way, not the game. *One finding*, two men lying in one spot in the sliding ballroom, in two games. Mended afterwards; the recorded game now has them so for 1.0 s and not 3.3 s, and the rule asks for 3. The whole lab has not been run again since that last change.
+- **`still-water.test.ts` 64 of 64, `home-court.test.ts` 65 of 65.**
+- **`lab -- 06 --seeds 3 --budget 600 --draw`: 41 of 41 finished**, 447 minutes, nobody by accident. Exit 1 for one finding in one game: two of the two hundred men in the column outside walked in the same spot for 3 s, 55 m from the player (`herd.ts`, see below).
+- **`lab -- 05 --seeds 3 --budget 1500 --draw`**: 38 of 39 played games finished, 401 minutes, nobody by accident. Exit 1 for two findings, both of the bots and explained below: jumper 3 kept getting back into the boat, and "fixed wait" for the boardwalk. *Two games did not run* (pair 1 and 2: over the lab's 180 s of computing; 139 of 174 s of such a game are the bots' search for a way). I played pair 1, 2 and 3 with the lab's own code and without that limit: all three finished, no finding.
 - **`lab -- moments --draw`: 7 of 7** for 5 and for 6, seeds 1 and 2 each.
+- **Found today and mended.** All but the ballroom have a test that fails without the mending:
+  - 5: the arrow out of the lobby turned round under whoever followed it. Five games of 41 never left the lobby.
+  - 5: a plain hop in the cabin of the sky ride went over the side, and the moving cabin struck whoever did it. It has a rail at the chest now.
+  - 5: two men lay in one spot in the sliding ballroom. Measured on the recorded game: 3.3 s before, 1.0 s now.
+  - 6: the men the last pen calls arrived when the hall was already empty, and one with a crossbow shot at whoever led the eight out. Now they turn round with the others.
 - `b-game` 3 of 4. **Failing, and not from my files:** "10 both ladders carry a player between street and roof". It fails the same way on `build`.
 - Failing before and not mine, not run again today: `all` (`14-office-hours`), `c-signals` (missions 1 and 4), `stage` (`12-quiet-floor`).
-- Found by the lab and mended today: the arrow out of the lobby turned round under whoever followed it, and five games of 41 never left the lobby. There is a test for it now.
 ## Pictures, please
 Few, and each decides something. Films of real play, 30 to 60 s:
 1. **5 `house`** from the first box of air to the second: does it read as under water, although he is only carried along a line? This decides how much the diving below is worth.
@@ -63,6 +67,8 @@ If only one thing is possible: 1 with 5. The rest I can do in the mission.
 - **`tools/lab/players.ts`, one line, and please before the curve is measured again on the Mac.** In `Body.go` a swimmer never ticks off a point of his way, because the way lies on the bed of the lake. So he drifts at 0.2 m/s. In the `while`: `(s.players[i].swimming || Math.abs(p[1] - this.points[this.at][1]) < 1.6)`. Proven: a bot put into the water beside the boardwalk is still there after 100 s in 4 of 4 games; with the line it is across in 33 to 47 s. Held forward by hand, a player gets through from everywhere. I suspect the "stuck in lake" of your eight games is the same, but have not seen those games.
 - **`tools/lab/players.ts`, the second:** `seeker` has one `drive` for the whole crew, so when two players each drive something, "stuck" starts again at zero with every call. One for each: `drives = [0, 1, 2, 3].map(() => ({ at: [0, 0, 0] as Vec3, since: 0 }))`, and `drives[i]` in `steer`.
 - **`tools/lab/curve.ts`, "helped on" counts too much.** `least` is only reset when the act changes, not when the goal moves on inside an act. Whoever has once stood at a goal can never come 3 m closer, and after 120 s he counts as stuck, although he is getting on. In 6 (`out`, four goals) that was one "helped" in three runs. Reset `least` and `nearer` when `goal` has moved by more than 3 m.
+- **`tools/lab/players.ts`, the third:** a bot that gets out of a boat it cannot start is back in it 0.4 s later, because it presses use again beside it. In one game (jumper 3 of mission 5) that went on for four minutes, 52 times, with a free way on foot. After getting out, no use for some seconds and not the same vehicle again.
+- **`tools/lab`, "fixed wait" for `reeds`:** a false alarm. The invulnerable bots all run the same line through all four strings, 27 s. Whoever goes carefully takes 46 to 59 s.
 - **`tools/lab/run.ts` line 263** crashed once at the end of a whole run of 05, after all games: a finding whose place was not a number (`Cannot read properties of null (reading 'toFixed')`), and the results of 41 games were gone. It did not come back in the next run, so I do not know which rule it was. `+(v ?? 0).toFixed(2)` would save the results; the finding itself may still be a real one.
 - **`src/client/audio/signals.ts`**: the tables for 05 and 06 are there now, thank you. They cover the old version; what came with the new acts has no entry yet, 55 signals in 5 and 40 in 6. What each should be is in SIGNALS.md. **Needed to play at all, because one plays them by ear:** `call/knock` and `call/bell` (they are the whole act), `choir/turns`, `string/rings/n`, `watch/asks`, `house/knock`; in 6 `cobbler/kneels`, `cobbler/stands`, `torch/looks`, `keys/jingle`. **Then the turning points:** `house/sinks`, `house/wakes`, `walk/creaks`, `walk/ram`, `walk/breaks`, `cable/slips`, `deep/whole`, `call/lands`, `call/home`; in 6 `out/opens`, `zero/nothing`, `zero/click`, `horns/dead`, `roof/up`, `splice/begins`. Then the rest of `house/*`, `cable/*`, `call/*`, `door/*`, `keys/*`, `one/*`, `box/*`, `cobbler/*`, `cutter/*`.
 - **Voices** for every line that is new in the two `lines.ts`.
