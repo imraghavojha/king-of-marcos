@@ -174,7 +174,7 @@ function one2one(c: C, talk: Talk) {
     counters[key] = n;
     const line = n % BEAT === 12 ? talk.says[Math.floor(n / BEAT)] : undefined;
     if (line) c.act(line[1]);
-    if (n >= LONG * 30 - 1) { mark(c, 'heard/' + talk.id); tell(c, 'heard/' + talk.id); }
+    if (n >= LONG * 30 - 1) tell(c, 'heard/' + talk.id);
   }
   const says = talk.says[Math.min(talk.says.length - 1, Math.floor(Math.max(0, n - 12) / BEAT))][0], shows = n > 0 && !done && n % BEAT > 45;
   men.forEach((i, k) => {

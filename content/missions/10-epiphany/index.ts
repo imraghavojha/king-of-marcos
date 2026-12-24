@@ -1,7 +1,7 @@
 import type { Act, Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { areas, DOCK, held, HERS, JUDGE, ladders, middle, READER, RETURN, SILL, start, starts, STAY, structures, VIEW } from './places.ts';
-import { comeBack, flood, gather, hush, south } from './crowd.ts';
+import { comeBack, flood, gather, hush, south, thin } from './crowd.ts';
 import { AWNING, go, say, stop, stopped, trial } from './trial.ts';
 import { bulbs, fuse, hers, hooks, kitchen, KITCHEN, lawn, lit, opened as lookout, ram, remind, toHers } from './houses.ts';
 import { door, hold, knock, opened, out, peace, read, reading, riders } from './court.ts';
@@ -29,6 +29,7 @@ const square = [
   alive('door', door),
   alive('trial', trial),
   alive('crowd', flood),
+  alive('thin', thin),
   alive('list', list.houses),
   alive('fuse', fuse),
   alive('ram', ram),
@@ -211,9 +212,11 @@ export default {
         { id: 'stage', kind: 'guard', at: 'harvers', count: QUARTERS[2], units: ['manAtArms', 'levy', 'penitent'] },
         { id: 'barmen', kind: 'looters', at: 'barfish', count: QUARTERS[3], units: ['levy', 'porter'] },
       ],
-      pressure: { limit: 9, rest: [16, 28], every: [12, 22], mix: files, mobs: false },
+      pressure: { limit: 5, rest: [22, 34], every: [16, 26], mix: files, mobs: false },
       beats: [
         ...square,
+        // Her light, and then her voice. What is left of them in the street goes where she sends it.
+        alive('calls', (c) => { if (lit(c) && since(c, 'hers/lit') > 2.4 && mark(c, 'calls/south')) { c.act(lines.shouts); c.act({ director: false }); south(c); c.act({ checkpoint: true }); } }),
         { id: 'went', when: (c) => since(c, 'hers/runs') > 2.5 && !lit(c), actions: [lines.went] },
         { id: 'powder', gap: 3, when: (c) => !c.used('charge') && !!c.near('alley', 7), actions: [lines.charge] },
       ],
@@ -243,7 +246,8 @@ export default {
       region: ['row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east', 'court', 'over'],
       enter: 'done',
       beacon: pointer,
-      arrive: [cue('star/on')],
+      // Whoever has not been in there finds it locked from now on.
+      arrive: [cue('star/on'), { setProp: 'waiting', active: false }],
       settle: [cue('star/on')],
       // They have had their fight on the stairs. From here on there is only the star.
       quiet: true,
@@ -267,7 +271,7 @@ export default {
       region: ['court'],
       // The door is open, but nobody comes out of it past a man with a sword.
       beacon: (c) => (opened(c) || !passed(c) ? pointer(c) : key(c) ? SILL : (his(c) ?? SILL)),
-      arrive: [cue('court/still')],
+      arrive: [cue('court/still'), { setProp: 'waiting', active: false }],
       beats: [
         ...square,
         alive('hold', hold),

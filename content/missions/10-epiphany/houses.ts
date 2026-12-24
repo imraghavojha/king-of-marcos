@@ -125,11 +125,11 @@ export const lit = (c: C) => c.counters['hers/lit'] !== undefined;
 
 /** Forty men in ranks. They look at the street, and eight at a time they do something about it. */
 export function lawn(c: C) {
-  if (!stopped(c) || c.counters['post/0'] === undefined || c.tick % 30 || c.id !== 'houses') return;
+  if (!stopped(c) || c.counters['post/0'] === undefined || c.tick % 30 || c.id !== 'houses' || c.counters['files/off'] !== undefined) return;
   const seen = standing(c).find((p) => p.position[1] < -22 && barAt(p.position) < 0 && (c.inside('street') || c.inside('lawnWest')) && p.position[2] > 676);
   if (!seen) return;
   const n = c.counters['lawn/files'] ?? 0, g = host(c), a = g.s.army;
-  if (n >= 5 || (n && since(c, 'lawn/last') < 26) || c.alive('lawn') - (40 - n * 8) > 6) return;
+  if (n >= 2 || (n && since(c, 'lawn/last') < 26) || c.alive('lawn') - (40 - n * 8) > 6) return;
   c.counters['lawn/files'] = n + 1;
   c.counters['lawn/last'] = c.tick;
   if (!n) say(c, 'lawn', lines.lawn);

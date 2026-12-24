@@ -731,6 +731,7 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | rope | Forty candles on a cask lid, one for each, and two people who count them. |
 | chair | A second fire, on the slope behind the judge. |
 | book | A ledger on a cask, and two people who have to keep it. |
+| heard/rows, heard/rope, heard/chair, heard/book | They have said what they had to say, and look into the fire. |
 | hoods/comes | A sergeant has seen who did not kneel, and comes over through the rows. |
 | hoods/looks | He stands in front of somebody and looks at their hood. |
 | trial/laugh | A short laugh, from one of her guards. Nobody else. |

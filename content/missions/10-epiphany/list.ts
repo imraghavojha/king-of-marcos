@@ -137,7 +137,7 @@ function taproom(c: C) {
 // ---- Harvers, downstairs. A drill. Three boys behind a table, who have been told what it does.
 function harvers(c: C) {
   const { counters } = c, g = host(c), here = up(c).filter((p) => barAt(p.position) === 2 && level(p.position, TABLE) && flat(p.position, TABLE) < 12 && !g.world.covered(p.position[0], p.position[1] + 1.4, p.position[2], TABLE[0], TABLE[1] + 1.5, TABLE[2] - 1));
-  if (hurt(c, key(2))) wake(c, 2);
+  if (!freed(c, 2) && hurt(c, key(2))) wake(c, 2);
   if (counters['woke/2'] !== undefined) { if (empty(c, 2) && beside(c, 2)) free(c, 2); return; }
   if (freed(c, 2)) {
     const t = since(c, 'free/2');
@@ -146,8 +146,8 @@ function harvers(c: C) {
       tell(c, 'boys/go');
       const v = g.s.army.view;
       cast(c, key(2)).forEach((i, n) => {
-        const leg = counters['boys/' + n] ?? 0;
-        if (t > 1.6 + n * 0.7 && towards(c, i, OUT[Math.min(leg, OUT.length - 1)], 2.2) && leg < OUT.length) counters['boys/' + n] = leg + 1;
+        const own = 'boys/' + v.id[i], leg = counters[own] ?? 0;
+        if (t > 1.6 + n * 0.7 && towards(c, i, OUT[Math.min(leg, OUT.length - 1)], 2.2) && leg < OUT.length) counters[own] = leg + 1;
         if (leg >= OUT.length) { doing(c, i, 'stand', STREET); if (hidden(g, v.x[i], v.y[i], v.z[i]) || t > 60) g.runtime.retire(v.id[i]); }
       });
     }

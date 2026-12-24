@@ -8,7 +8,7 @@ import { pose } from '../../../src/sim/roles.ts';
 import { anim, unit } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { seats } from './seats.ts';
-import { DOCK, outs, posts } from './places.ts';
+import { barAt, DOCK, outs, posts } from './places.ts';
 
 // Three hundred and eighty people who came because they were told to. Until the shot they stand, kneel and cough.
 // After it 280 of them are a river and 100 are soldiers again. They are posed men that only this file moves: the
@@ -147,12 +147,24 @@ export function south(c: C) {
   for (const q of cast(g)) {
     if (q.to <= outs.length) continue;
     for (let i = q.first; i < q.first + q.count; i++) {
-      if (a.hp[i] <= 0 || !v.pose[i]) continue;
+      // Whoever has somebody in front of him believes his own eyes.
+      if (a.hp[i] <= 0 || (!v.pose[i] && c.players.some((p) => p.health > 0 && flat(p.position, [v.x[i], 0, v.z[i]]) < 10))) continue;
+      if (!v.pose[i]) pose(g, i, 'patrol');
       const at = g.land.near([v.x[i], v.y[i], v.z[i]], 3);
       a.fleeX[i] = (at >= 0 && way(g, 3)[at] < way(g, 2)[at] ? 3 : 2) + 1;
       a.fleeZ[i] = c.tick + 25 + (v.look[i] % 50);
       [a.steady[i], a.calm[i]] = [FOREVER, 1];
     }
+  }
+}
+
+/** And whoever was still on his way here is not missed. The houses keep theirs. */
+export function thin(c: C) {
+  if (c.counters['files/off'] === undefined || c.tick % 15 || c.id === 'court' || c.id === 'names' || c.id === 'wire') return;
+  const g = host(c), a = g.s.army, v = a.view;
+  for (let i = 0; i < v.count; i++) {
+    if (a.hp[i] <= 0 || v.pose[i] || a.boss[i] || barAt([v.x[i], v.y[i], v.z[i]]) >= 0 || !hidden(g, v.x[i], v.y[i], v.z[i])) continue;
+    if (c.players.every((p) => flat(p.position, [v.x[i], 0, v.z[i]]) > 22)) g.runtime.retire(v.id[i]);
   }
 }
 
