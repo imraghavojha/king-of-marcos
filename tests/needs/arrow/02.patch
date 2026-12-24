@@ -1,24 +1,46 @@
+diff --git a/content/missions/02-toll-road/cart.ts b/content/missions/02-toll-road/cart.ts
+index 05cafb6..c21f14e 100644
+--- a/content/missions/02-toll-road/cart.ts
++++ b/content/missions/02-toll-road/cart.ts
+@@ -20,6 +20,8 @@ export const props = [
+   ...(Object.keys(HOODS) as Hood[]).map((id) => ({ id: 'fit/' + id, at: HOODS[id] as Vec3, via: 'use' as const, radius: 2.2, work: FIT, actions: [] as Action[] })),
+ ];
+ export const closed: Action[] = props.map(({ id }) => ({ setProp: id, active: false }));
++/** Somebody has it, or had it a moment ago. Whoever is jostled lets go and takes hold again, several times a second, and the marker must not follow every one of these. */
++export const pulled = (c: C) => { if (c.players.some((p) => p.dragging === 'cart/pull')) c.counters['way/pulled'] = c.tick; return c.counters['way/pulled'] !== undefined && since(c, 'way/pulled') < 1; };
+ export const ready = (c: C) => c.counters.ready !== undefined;
+ export const there = (c: C) => c.counters['cart/there'] !== undefined;
+ export const fitted = (c: C, id: Hood) => c.counters['fitted/' + id] !== undefined;
 diff --git a/content/missions/02-toll-road/index.ts b/content/missions/02-toll-road/index.ts
-index ccc9915..10824fa 100644
+index 5f363c8..fe2d161 100644
 --- a/content/missions/02-toll-road/index.ts
 +++ b/content/missions/02-toll-road/index.ts
-@@ -120,6 +120,10 @@ const down = (c: C): Vec3 | null => {
- const stretch = (c: C): Vec3 | null => {
-   const who = foremost(c), p = who?.position;
+@@ -10,7 +10,7 @@ import { volley } from './volley.ts';
+ import { life, lifeClosed, lifeProps, lifeSetup, parked } from './life.ts';
+ import { closed as nothingYet, load, props as loads } from './load.ts';
+ import { closed as shut, ines, CREW, opened, patrolWay, pickers, props as inesProps, SEDAN, shoulder, southQueue } from './ines.ts';
+-import { batteries, CARS_AT, closed as noCart, HOODS, props as cartProps, ready, there, fitted } from './cart.ts';
++import { batteries, CARS_AT, closed as noCart, HOODS, props as cartProps, pulled, ready, there, fitted } from './cart.ts';
+ import { offIt } from './bands.ts';
+ import { course, LIP, PIER_AT, rampAt, stairFoot, SPAN, TOP, Z } from './flyover.ts';
+ import { afterwards, big, moment, fell, shy, wayOut } from './moment.ts';
+@@ -135,7 +135,9 @@ const stretch = (c: C): Vec3 | null => {
    if (!p) return null;
-+  // Still before the wall: through the middle of the gap first. It is nine metres wide, and a truck that aims at the road behind it hangs in the wall beside it.
-+  // Through is through until they are well back on the other side.
-+  if (p[0] > GATE[0] + 2) c.counters['way/gap'] = 1; else if (p[0] < GATE[0] - 6) delete c.counters['way/gap'];
-+  if (!c.counters['way/gap'] && p[0] > 2500 && p[1] < -28 && Math.abs(p[2] - GATE[2]) < 45) return [GATE[0] + 5, GATE[1], GATE[2]];
+   // The gate is open, and what they built beside it still stands. So through the middle of it, and off the bank on this side of all that.
+   if (c.id === 'out' && p[0] > 2538 && p[0] < 2566 && p[2] > -391 && p[1] > -30.5 && p[1] < -26) return [2568, -32, -400];
+-  if (c.id === 'out' && p[0] < 2550 && p[1] < -28) return Math.abs(p[2] + 411) < 5 && p[0] > 2526 ? [2572, -32, -411] : [2536, -31.4, -411];
++  // Through is five metres behind it, and then it stays through until they are well back on this side. With one line at 2550 the marker turned round on it, in one game sixty times in four seconds.
++  if (p[0] > 2556) c.counters['way/gap'] = 1; else if (p[0] < 2540) delete c.counters['way/gap'];
++  if (c.id === 'out' && !c.counters['way/gap'] && p[1] < -28) return p[0] > 2550 || (Math.abs(p[2] + 411) < 5 && p[0] > 2526) ? [2572, -32, -411] : [2536, -31.4, -411];
    // Up there already, from the ramp or over their own gangway.
    if (onRamp(p) || (p[1] > -21 && p[0] > 2589 && p[0] < LIP + 1 && Math.abs(p[2] - Z) < 5)) return c.id === 'out' ? areas.span.center as Vec3 : rampAt(80);
    if (p[1] > -27 && p[0] < 2606) return [2640, -33, -448];
-@@ -356,7 +360,7 @@ export default {
-       // What lies beyond the frontage road, and the ramp over it. The rest belongs to the acts before.
-       region: ['east', 'ramp', 'span'],
-       // Round the foot and then up its middle. From beside it, the shortest way to the bridge would lead underneath.
--      beacon: (c) => wayOut(c) ?? stretch(c) ?? (c.counters['ramp/foot'] !== undefined && c.near('foot', 45) ? rampAt(76) : 'foot'),
-+      beacon: (c) => wayOut(c) ?? stretch(c) ?? (c.counters['ramp/foot'] !== undefined && c.near('foot', 45) ? rampAt(58) : 'foot'),
-       arrive: [{ director: true }, { weather: 'rain', hour: clock(17, 38) }, { reward: 'ammo', at: 'corner' }, ...column, { piece: 'leaf', do: 'start' }, cue('leaf/down')],
+@@ -394,7 +396,7 @@ export default {
+       id: 'batteries',
+       goal: 'Batteries to the cars',
+       region: everywhere,
+-      beacon: (c) => down(c) ?? (there(c) ? (fitted(c, 'one') ? HOODS.two : HOODS.one) : c.players.some((p) => p.dragging === 'cart/pull') ? CARS_AT : c.prop('cart/pull')!.position),
++      beacon: (c) => down(c) ?? (there(c) ? (fitted(c, 'one') ? HOODS.two : HOODS.one) : pulled(c) ? CARS_AT : c.prop('cart/pull')!.position),
+       // The sign is dark now, and the cars stand there with their hoods up.
+       arrive: [{ director: true }, { weather: 'rain', hour: clock(17, 26) }, cue('sign/dark'), ...[...CREW, 'posse'].map((group): Action => ({ group, pose: 'flee' })), { reward: 'ammo', at: [2390.6, -28.2, -357] }],
        population: [
-         { id: 'cornermen', kind: 'guard', at: 'corner', count: [3, 5, 6, 7], units: ['levy', 'levy', 'manAtArms'] },
