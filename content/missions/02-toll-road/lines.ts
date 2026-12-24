@@ -49,6 +49,7 @@ export const lines = {
   window: say('walt', 'Back window! Get out the back!'),
   climb: say('teo', 'Come on, come on. Look at me, not down.'),
   liked: say('player', 'I liked that truck.'),
+  gone: say('sergeant', 'Leave them! The road’s gone! Back to the bridge!'),
   stand: say('walt', 'Well. They’re not using that exit.'),
   // The motel
   count: say('rosa', 'Nine, ten. Eleven. That’s all of us.'),

@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { areas, barrier, closed, deck, fires, HOOK, motelDoors, NORTH, queue, ranks, SOUTH, starts, tollGate, truckAt } from './places.ts';
-import { aboard, along, caltrops, tough, calm, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, onDeck, open, riding, settled, spears, strays, truck, wedged } from './road.ts';
+import { aboard, along, caltrops, tough, calm, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, onDeck, open, riding, settled, pullBack, spears, strays, truck, wedged } from './road.ts';
 import { keepFires } from './fires.ts';
 import { host as game, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
@@ -372,6 +372,9 @@ export default {
         ...always,
         catchUp,
         alive('home', afterwards),
+        // Rest means rest. What is still awake over here has no road any more, and goes.
+        { id: 'gone', when: (c) => c.elapsed > 5, actions: [lines.gone, { director: false }] },
+        alive('back', pullBack),
         // The column stands at the other side of the gap and looks across. Once nobody can see it any more, it is only weight.
         { id: 'column', once: false, when: (c) => c.elapsed % 5 < 0.05 && (dismiss(c, 95, 'column'), false), actions: [] },
         { id: 'exit', when: (c) => c.elapsed > 1.5, actions: [lines.stand] },

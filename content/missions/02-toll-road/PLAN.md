@@ -16,7 +16,7 @@ They have closed the interstate and take a toll: your car, your food, your phone
 | 2 The strip | frontage road, burger place, car wash, motel car park | the only lit sign west of the bridge, a car horn under it | somebody is inside with them | **Left 4 Dead 2, Dead Center 2, the streets.** You see the shop across the car park long before you get there; three ways round the cars |
 | 3 The gate | under the bridge | the gate, with fires behind it | the gate is down | **Kingdom of Heaven, the ropes on the towers:** hook, rope, pull, lean, a long fall into their own men, 35 s from cause to end |
 | 4 The new ramp | the unfinished exit over Aquarena | a gangway falls onto the interstate, a column behind it, and an empty ramp | they have looked back at the hole | **Uncharted 2, the train on the cliff.** See NOTES.md |
-| 5 The motel | Care Inn | a sign, a yard with its lights on | it has been quiet for a moment | **Left 4 Dead, the safe room.** Yellow light, and nobody comes |
+| 5 The motel | Care Inn | a sign, a yard with its lights on, and a sergeant who calls his men back | it has been quiet for a moment | **Left 4 Dead, the safe room.** Yellow light, and nobody comes |
 
 **Three ways past the bridge.** Through: the wall, the tents, under the toll beam. West bank: over the grass to the frontage road, no wall, but pikes. East bank: down to the other frontage road and on foot through the gap beside the gate.
 

@@ -294,6 +294,19 @@ export function calm(c: C) {
   for (const group of new Set(host(c).s.army.groups)) if (group) c.act({ group, pose: 'flee' });
   host(c).s.missiles.length = 0;
 }
+/** The road they wanted is gone. Whoever is not at arm's length already lets go of them and runs, and at eighty metres in this rain he is gone. */
+export function pullBack(c: C) {
+  if (c.id !== 'motel' || c.elapsed < 1) return;
+  const a = host(c).s.army, v = a.view, column = a.groups.indexOf('column');
+  for (let i = 0; i < v.count; i++) {
+    if (!(a.hp[i] > 0) || v.pose[i] || v.engine[i] || a.group[i] === column) continue;
+    let near = Infinity;
+    for (const p of c.players) near = Math.min(near, Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]));
+    if (near > 80) c.retire(v.id[i]);
+    // Somebody cornered still hits back.
+    else if (near > 6) a.panic[i] = Math.max(a.panic[i], 40);
+  }
+}
 /** Men so far behind that nobody will meet them again. Hundreds of them are only weight. */
 export function dismiss(c: C, far: number, group?: string) {
   const a = host(c).s.army, v = a.view, only = group === undefined ? -1 : a.groups.indexOf(group);

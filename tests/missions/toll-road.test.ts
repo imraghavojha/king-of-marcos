@@ -390,6 +390,23 @@ test('whoever ends up on foot under the new bridge walks up the workmen’s stai
   follow(g, 40, () => c.big !== '');
   assert.notEqual(c.big, '', 'and the moment begins for them');
 });
+test('when their road is gone, whoever is still after them lets go of them', () => {
+  const g = start(1, 'motel'), c = g.runtime, p = g.s.players[0];
+  c.act({ spawn: { unit: 'levy', at: [2690, -32.1, -404], count: 8, group: 'after' } });
+  stand(g, [2690, -32.1, -424]);
+  const { hp, view: v, groups, group } = g.s.army, theirs = () => [...Array(v.count).keys()].filter((i) => groups[group[i]] === 'after' && hp[i] > 0);
+  assert.equal(theirs().length, 8);
+  // Nobody lifts a finger against them. Without the helper, which would heal him every tick.
+  p.health = 80;
+  let hurt = 0;
+  for (let i = 0; i < 25 * 30; i++) {
+    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 });
+    hurt += g.tick().events.filter((e) => e.type === 'playerHurt').length;
+  }
+  assert.equal(hurt, 0);
+  const far = theirs().map((i) => Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]));
+  assert.ok(far.length <= 4 && far.every((d) => d > 12), far.map((d) => d.toFixed(0)).join());
+});
 test('from the broken edge to the motel, and the mission ends', () => {
   const g = start(1, 'out'), c = g.runtime;
   hold(g, 1);

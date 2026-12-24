@@ -23,7 +23,7 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 2. **The burger place.** A car horn under the one lit sign. Eleven people behind a rail. Beside the scale lies what the toll took, in three heaps, and a truck has room for one.
 3. **Open the gate.** Their own chain and a truck; their winch; explosives; or going round, and then the people open it themselves. Hanging the chain on is heard. A truck below 330 of its 540 boils when it pulls: somebody lifts the hood for four seconds while the toll comes, or Walt does it later and worse. Two men with hammers put up a breastwork next to it if nobody stops them.
 4. **Block the new ramp.** The household has finished what the state had not: planks from the interstate to a half-built exit. The column is on its way. You drive up to put a truck across it, or walk up the workmen's stair from below. Their sergeant shouts his men off the new part, and the road gives way. The column stands at the other side of the gap and looks across.
-5. **The motel.** Down the ramp, or whatever way they like. It rains, there is light, and a man with a tray.
+5. **The motel.** Down the ramp, or whatever way they like. Their road is gone: a sergeant calls the rest of them back, and nobody hunts anybody any more. It rains, there is light, and a man with a tray.
 
 ## The deck, step by step
 
@@ -66,6 +66,9 @@ Seconds from the first groan. The clock leads up to `climb`; from there the play
 - **The moment needs somebody who looks at it**, by the rules of `src/sim/big.ts`, or twelve seconds. In a fight nobody looks, and whoever steps off starts the clock again. So the men back off the span as soon as somebody is on it, and seconds out there add up (`shy`). Do not shorten the twelve seconds: whoever refuses to look then misses `gives`, and `docs/SETPIECES.md` allows nobody to miss the first hit.
 - **In `line` the marker goes down the middle of the road**, fifty metres at a time (`lanes`). At the sides stand dead cars, and one far marker leads straight into them.
 - **The spikes at the edge of town stop a car and do not kill it.** A dead truck half a kilometre out was the end of the mission for whoever got in again.
+- **Off the bridge the marker goes along it, down the grass, and only then to the sign** (`down`), in `gate` as well for whoever is still up there in a car. Straight at the sign, a truck stood in the rail for a minute and was shot to pieces. The lab never showed it, because its players cannot be hurt: `npm run lab -- numbers 02` did.
+- **`spears`** caps what a second can cost the truck. One spearman stopped it four times in a row, a hundred each time.
+- **`pullBack` keeps the motel quiet.** Before, everybody still awake hunted one player there for up to eight minutes.
 - **A truck that is wedged slides free** after ten seconds with the foot down (`wedged` in `road.ts`), except on the chain and in the big moment. Three of four people who only ever drive used to end between two dead cars.
 - **Whoever hangs on the broken edge after the moment** and does not get up in four seconds is helped up (`afterwards`).
 - **`start(1, 'line')` in the test file begins at the burger place.** For the first act it is `start(1)`.
