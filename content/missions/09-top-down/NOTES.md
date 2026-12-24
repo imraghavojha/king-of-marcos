@@ -2,7 +2,7 @@
 
 Eleven storeys, three engines, and whatever hangs red gets hit. Go down as the building comes down behind you, and use their engines on the way.
 
-## First solo pass · 10 to 11 minutes for a machine that goes straight on, about 15 for people
+## First solo pass · 10 to 12 minutes for a machine that goes straight on, about 15 for people
 
 Thirteen acts, and `phone: false`: half of the way down is somebody holding his breath. What one does changes with every one of them.
 
@@ -22,7 +22,7 @@ Thirteen acts, and `phone: false`: half of the way down is somebody holding his 
 | **out** | Get outside | Only for those who fired in the hospital or on the bridge, or left another way: the old way out, running | |
 | **look** | | The end, from their carts or from the car park. It goes dark before the tower reaches the ground | |
 
-**The curve** is two long descents with a held breath. Loud on the roof, then nine: two minutes without a shot. The moment, the red floor, loudest of all. Then the lift, and from there on it gets quieter with every floor, while the house above gets worse, until they roll through three hundred men at a walking pace. `npm run lab -- curve 09`.
+**The curve** is two long descents with a held breath. Loud on the roof, then nine: two minutes without a shot. The moment, the red floor, loudest of all. Then the lift, and from there on it gets quieter with every floor, while the house above gets worse, until they roll through nearly two hundred men at a walking pace. `npm run lab -- curve 09`.
 
 **What differs from the assignment, and why.** The lift with a counterweight is there, but one rides on its roof while they load it: a shaft is best when somebody is in it who must not look up. The archive is under the hospital, so stopping the saws is for somebody one has just carried. And the way out is theirs: the best use of a whole army on the lawn is to go through the middle of it with nobody's weapon up.
 
@@ -53,6 +53,8 @@ Eleven, because the candles upstairs and the candles downstairs are two halves o
 **The truce.** Lowered weapons bind only the four, as far as the engine is concerned. `truce` in `below.ts` makes the others stand and look, and `hospital` in `people.ts` decides what breaks it: a shot in there, or one of the wounded hit. What was still in the air when they came out of the lift does not count. Whoever breaks it, there or on the bridge, gets the old last third: `out`.
 
 **Silence on nine.** `hush` in `above.ts`. Whoever was after them on the roof has lost them; those who belong further down stand still and listen like everybody else. When the house splits they all wake up.
+
+**Getting into the lift is quiet.** Once the bales are on, nobody new comes, and whoever has not seen them looks for them on what is left of the stairs (`lose` in `shaft.ts`). Those who stand still because of a truce or the silence keep half a metre from each other (`freeze`, `apart`), and whoever has fled in the house and is out of sight has got out (`fled`, all in `people.ts`).
 
 **Between the flights** of the hill stairs stand boards, and on the pond stairs of two as well: a jump across the gap used to end three floors further down.
 
