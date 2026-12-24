@@ -35,7 +35,7 @@ export const STARTER: Vec3 = onCar('outA', -1.35, 0, 0.5);
 export const PIPE: Vec3 = court(6.5, MOUTH - 3.2, -0.6);
 
 /** From the kit of Arba: name, x, z, turn. `up` lifts it, `size` scales it, `lie` tips it over. */
-export interface Thing { name: string; at: [x: number, z: number]; turn: number; up?: number; size?: number; lie?: number; depth: 0 | 1 | 2 }
+export interface Thing { name: string; at: [x: number, z: number]; turn: number; up?: number; /** Its height in the world, for what hangs. */ y?: number; size?: number; lie?: number; depth: 0 | 1 | 2 }
 const thing = (name: string, x: number, z: number, turn: number, depth: 0 | 1 | 2, rest: Partial<Thing> = {}): Thing => ({ name, at: [x, z], turn, depth, ...rest });
 const inside = (name: string, a: number, c: number, turn: number, depth: 0 | 1 | 2, rest: Partial<Thing> = {}): Thing => { const [x, , z] = court(a, c); return thing(name, x, z, turn, depth, rest); };
 export const THINGS: Thing[] = [
@@ -47,22 +47,25 @@ export const THINGS: Thing[] = [
   inside('glass_floor', LANE - 3.4, MOUTH - 0.9, -0.8, 1), inside('glass_floor', LANE + 4.6, MOUTH - 1, -0.8, 1), inside('glass_few', LANE - 6.2, MOUTH - 1.4, 0.4, 1),
   inside('basket_full', LANE - 1.9, MOUTH - 1.7, 0.6, 1, { lie: 1.2, up: 0.2 }), inside('clothes_a', LANE - 2.7, MOUTH - 2.6, 1.7, 1), inside('towel_dropped', LANE - 1.6, MOUTH - 3.2, 0.2, 1), inside('sneakers_b', LANE + 1.7, MOUTH - 2.2, 2.5, 2),
   // Thrown from a balcony: what one lands on, or what one could not leave.
-  inside('mattress', LANE + 5.2, MOUTH - 4.1, 0.9, 0, { up: -0.26 }), inside('duvet_thrown', LANE + 4.4, MOUTH - 4.9, 2.2, 1, { up: -0.06 }), inside('pillow_head', LANE + 3.4, MOUTH - 3.4, 0.5, 1), inside('pillow_full', LANE + 6.6, MOUTH - 5.4, 1.4, 1),
+  inside('mattress_flat', LANE + 5.2, MOUTH - 4.1, 0.9, 0), inside('duvet_thrown', LANE + 4.4, MOUTH - 4.9, 2.2, 1, { up: -0.06 }), inside('pillow_head', LANE + 3.4, MOUTH - 3.4, 0.5, 1), inside('pillow_full', LANE + 6.6, MOUTH - 5.4, 1.4, 1),
   // Along the way. Left of the car on its post one gets through.
   thing('vintage_suitcase', 3586.2, -327.4, 0.7, 1), thing('clothes_b', 3585.4, -328.2, 2.1, 1), thing('folded_stack', 3586.9, -328.6, 1.2, 2),
-  thing('shopping_cart', 3586.6, -334.4, 2.2, 0, { lie: 1.45, up: 0.3 }), thing('cereal_1', 3587.4, -335.2, 0.4, 2), thing('can_2', 3587.9, -334.1, 0, 2), thing('bottle_water', 3585.8, -335.6, 1, 2), thing('carton_eggs', 3587, -336, 2, 2),
+  // A pushchair on its side, and the shopping that was in it. Nobody is in it: the child is further on, in somebody's arms.
+  thing('pushchair', 3586.6, -334.4, 2.2, 0, { lie: 1.45, up: 0.25 }), thing('shopping_cart', 3595.2, -363.2, 0.7, 0), thing('cereal_1', 3587.4, -335.2, 0.4, 2), thing('can_2', 3587.9, -334.1, 0, 2), thing('bottle_water', 3585.8, -335.6, 1, 2), thing('carton_eggs', 3587, -336, 2, 2),
   thing('pizza_box', 3583.9, -340.6, 0.4, 1), thing('pizza_box', 3584.4, -341.2, 1.3, 1), thing('pizza_box', 3583.6, -341.8, 2.4, 1, { lie: 0.5, up: 0.08 }), thing('parcel_big', 3585.6, -342.6, 0.9, 1),
   thing('bike_blue', 3580.8, -344.2, 0.6, 0, { lie: 1.42, up: 0.18 }), thing('headset', 3582.2, -345, 0.3, 2),
   thing('sneakers_c', 3587.8, -346.6, 0.9, 2), thing('laptop', 3589.6, -348.2, 2.6, 2), thing('backpack_slump', 3590.4, -348.7, 0.4, 1), thing('papers_floor', 3591.2, -349.6, 0.8, 1), thing('binder_notebook', 3589, -349.4, 1.7, 2),
   thing('blanket_sofa', 3584.6, -353.2, 2, 1), thing('rubber_duck_toy', 3585.7, -352.6, 0.5, 2), thing('vintage_suitcase', 3590.8, -355.4, 2.3, 1, { lie: 1.5, up: 0.16 }), thing('clothes_a', 3591.7, -356.4, 0.2, 1),
   // Before the shutter: what they carried as far as this.
   thing('cardboard_box_01', 3582.2, -361.8, 0.5, 1), thing('cardboard_box_01', 3581.6, -362.4, 1.2, 1), thing('books_pile', 3582.8, -362.6, 0.4, 2), thing('potted_plant_02', 3580.9, -361.6, 0, 1), thing('sneakers_a', 3588.2, -360.6, 2, 2),
-  // On to the truck.
+  // On to the truck. Somebody has let themselves down from the first floor.
+  thing('bedsheet_hung', 3593.15, -374.75, 3.93, 0, { y: -27.67 }),
   thing('hand_truck', 3596.4, -367.8, 1.1, 0, { lie: 1.4, up: 0.3 }), thing('parcel_small', 3597.4, -368.7, 0.2, 1), thing('parcel_big', 3598.1, -367.4, 1.8, 1), thing('metal_toolbox', 3611.8, -376.8, 0.6, 1), thing('adjustable_wrench', 3612.5, -376.1, 1.2, 2), thing('trashbag', 3604.4, -374.6, 0.4, 1), thing('trashbag', 3605.2, -375.3, 2, 1),
 ];
 /** What is large enough to run into: half sizes along x, up and z before turning. One can jump all of it. */
 const SOLID: [x: number, z: number, turn: number, half: Vec3][] = [
-  [3586.6, -334.4, 2.2, [0.5, 0.28, 0.5]],
+  [3586.6, -334.4, 2.2, [0.5, 0.26, 0.45]],
+  [3595.2, -363.2, 0.7, [0.3, 0.5, 0.5]],
   [3580.8, -344.2, 0.6, [0.5, 0.2, 0.85]],
   [3582, -362.1, 0.8, [0.5, 0.17, 0.45]],
   [3597.2, -368, 1.1, [0.7, 0.18, 0.4]],

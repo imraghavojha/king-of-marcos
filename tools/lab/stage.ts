@@ -1,8 +1,11 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { chromium, type Browser, type Page } from 'playwright';
+import type { Page } from 'playwright';
 import { ROOT } from './level.ts';
+
+/** Chrome with the shaders of earlier runs. */
+interface Kept { newPage(options: { viewport: { width: number; height: number } }): Promise<Page>; close(): Promise<void> }
 
 export const SIZE = { width: 1920, height: 1080 };
 
@@ -36,8 +39,8 @@ export interface Stage {
 }
 /** Real Chrome, silent, on a released build or on the frozen files this runs from. */
 export async function stage(url: string, project: string, alone: boolean): Promise<Stage> {
-  const { takeTurn } = await import(join(project, 'tools/bench/page.mjs')) as { takeTurn(kind: string, patience: number, near: (() => void) | null): Promise<() => Promise<void>> };
-  let shut = async () => {}, end = async () => {}, since = 0, serving: Promise<void> | undefined, browser: Browser | undefined, page: Page, pulse: Pulse, crashes = 0;
+  const { takeTurn, chrome } = await import(join(project, 'tools/bench/page.mjs')) as { takeTurn(kind: string, patience: number, near: (() => void) | null): Promise<() => Promise<void>>; chrome(flags: string[], cold: boolean): Promise<Kept> };
+  let shut = async () => {}, end = async () => {}, since = 0, serving: Promise<void> | undefined, browser: Kept | undefined, page: Page, pulse: Pulse, crashes = 0;
   // The files were frozen when this run began. Their server holds half a gigabyte, so it starts only when at most two others are ahead.
   const serve = async () => {
     const { createServer } = await import('vite');
@@ -50,7 +53,7 @@ export async function stage(url: string, project: string, alone: boolean): Promi
   const launch = async () => {
     // It takes every browser process that is there already for somebody else's, so it has to come first.
     pulse = new Pulse();
-    browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--mute-audio', '--auto-accept-this-tab-capture', '--auto-select-tab-capture-source-by-title=King'] });
+    browser = await chrome(['--auto-accept-this-tab-capture', '--auto-select-tab-capture-source-by-title=King'], alone);
     page = await browser.newPage({ viewport: SIZE }); crashes = 0;
     page.on('console', (m) => { const t = m.text(); if (m.type() === 'error' || (m.type() === 'warning' && /missing|not found|failed|could not|unable|without/i.test(t) && !/TSL: Vertex attribute/.test(t))) wrong(t); });
     page.on('pageerror', (e) => { crashes++; wrong(String(e)); });
