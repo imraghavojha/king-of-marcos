@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { areas, building, clearance, floorOf, inTower, spot, storey } from '../../content/missions/09-top-down/places.ts';
 import { LOADING } from '../../content/missions/09-top-down/shaft.ts';
 import { Button } from '../../src/shared/types.ts';
-import type { PlayerState, Snapshot, Vec3 } from '../../src/shared/types.ts';
+import type { PlayerState, Vec3 } from '../../src/shared/types.ts';
 import { built, flat, M, tower, toward, type Tower } from './tower.ts';
 
 // ---- The long way down: what is between the stairs
@@ -337,7 +337,7 @@ test('the last man: over the bridge between lowered crossbows, or not', built, a
 });
 
 test('the drive: he looks in, they make room, and they are home; whoever gets out is driven after', built, async () => {
-  const { person } = await import('../../tools/lab/person.ts'), { roadDriver } = await import('../../tools/lab/balance-road.ts'), { led } = await import('../../src/lab/adapter.ts');
+  const { person } = await import('../../tools/lab/person.ts'), { led } = await import('../../src/lab/adapter.ts');
   for (const how of ['stays in', 'walks beside it', 'walks ahead']) {
     const leaves = how !== 'stays in';
     const t = await later('last', spot(3, 20, -1)), { g, has, n } = t;
@@ -346,8 +346,7 @@ test('the drive: he looks in, they make room, and they are home; whoever gets ou
     const h = g.s.people.find((q) => q.id === 'last')!;
     h.position = [...areas.litter.center];
     t.put(t.p, [areas.van.center[0] + 3, areas.van.center[1], areas.van.center[2]]);
-    // The driver stays at the wheel while the man with his hand up looks in. The lab's player alone gets out of a car that stands for so long.
-    const bot = person(g, 5, 0), wheel = roadDriver(), drives = (s: Snapshot) => { const f = bot.play(s); wheel(s, 0, f); return f; };
+    const bot = person(g, 5, 0);
     let snap = g.tick().snapshot, worst = 100;
     for (let k = 0; k < 30 * 170 && !has('drive/home'); k++) {
       const out = leaves && has('drive/pass');
@@ -355,7 +354,7 @@ test('the drive: he looks in, they make room, and they are home; whoever gets ou
       const v = g.s.vehicles.find((q) => q.kind === 'suburban')!;
       if (out && t.p.vehicle !== null) { v.occupants.splice(0); t.p.vehicle = null; }
       if (out && k % 20 === 0) how === 'walks ahead' ? t.put(t.p, [104, g.world.groundHeight(104, 134, -30), 134]) : t.put(t.p, [v.position[0] + 5, g.world.groundHeight(v.position[0] + 5, v.position[2], v.position[1] + 1), v.position[2]]);
-      g.input(1, out ? { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 } : { ...drives(led(g, snap)), seq: g.s.time + 1 });
+      g.input(1, out ? { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 } : { ...bot.play(led(g, snap)), seq: g.s.time + 1 });
       const r = g.tick();
       snap = r.snapshot;
       for (const e of r.events) if (e.type === 'mission' && e.phase) t.heard.push(String((e as { signal?: string }).signal ?? e.phase));
