@@ -14,7 +14,7 @@ Guessed: every room. The entrance floor lies one storey over the yard, so the wo
 - The link ends exactly on the shared line with the western twin, on the two openings the twin has there: 3.0 by 3.0 m, building y -10 to -7, without doors, floors at world y 16.50 and 21.30. Our floors are 1.3 m higher. Seven steps take that up, 4.4 m wide, and beside them a ramp of 1.55 m by 7.85 m (about 1 in 6) along the well. Between the two stands a concrete wall 1 m over our floor: cover against the twin, as the edge of the steps is cover the other way. On the second floor the low landing goes on past the ramp to the north glass, over the well. The two upper storeys have windows and no doors: the third looks into a window of the twin that sits exactly opposite (2.6 m wide, y 27.25 to 28.80, so it lies low over our floor), the fourth looks out over the twin's roof.
 - Near about 37,800 triangles, inside about 119,500 (limit 120,000), far 90, glass 426. Both are well under Ingram. Whoever adds something inside has to take something else away.
 - `clear` panes: the four entrance fields and the link have frames and no drawn pane, as in Ingram.
-- The name on the building differs from the real one by one letter: MITTE becomes MITTA, on both buildings.
+- The building keeps its real name, ROY F. MITTE, like every building named after a person.
 
 ## The floors at a glance
 | Floor | What it is | How one knows it |
@@ -40,3 +40,5 @@ Everything the army brought, 53 panels; without it the building is a university 
 
 ## Sources
 Outline and heights from the project's own survey and aerial photograph. Everything else is made for this project; the formulas are common physics. No outside models, pictures or fonts.
+- Rooms load only within 7 m of the building. What shows of them through the open glass from further off is listed in `seen.json` and belongs to the outside mesh. After moving walls, floors or open windows: `python3 model.py --all-inside && python3 seen.py && python3 model.py`.
+- `panes.py` keeps curtains out of the windows; its head says how.

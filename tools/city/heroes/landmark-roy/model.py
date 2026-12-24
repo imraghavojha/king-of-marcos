@@ -18,7 +18,7 @@ import lab  # noqa: E402
 h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street
 from inside import Looks  # noqa: E402
 
-BRICK, SOFTBRICK, BRONZE, COPE, RED = "brickTan#cab396@0.22", "brickTan#c2ab8e@0.3", "paint#3b3028@0.12", "paint#5a4334@0.2", "membrane#a2594c@0.45"
+BRICK, SOFTBRICK, BRONZE, COPE, RED = "brickTan#d0b9a2@0.22", "brickTan#c8b19a@0.3", "paint#3b3028@0.12", "paint#5a4334@0.2", "membrane#a2594c@0.45"
 CONC, PALE, WORN = "concrete#b4afa4@0.3", "concrete#cfc8b8@0.35", "concreteWorn#9d988c@0.35"
 WALL, CEIL, DARKCEIL, DECKING = "paint#dedbd2@0.08", "ceilingTile#dfded9@0.08", "paint#2f3133@0.15", "corrugated#a3a6a6@0.25"
 BLOCK = "block#c3bfb4@0.2"
@@ -108,7 +108,7 @@ run("n2+", (NX0, Y1), (X1, Y1), (2, 3, 4), lambda k, n: rows(n, 8, {(2, 1): ajar
 run("e1", (X1, Y1), (X1, -0.98), (1, 2, 3, 4), rows(0, 3, {(1, 2): None}), foot=IN, mitre=(1, -1))
 blank = lambda k, n: even(n, 3.8)
 run("t1", (X1, -0.98), (29.27, -0.98), (1, 2, 3, 4), blank, foot=IN, mitre=(-1, 1)); run("t2", (29.27, -0.98), (29.27, -12.27), (1, 2, 3, 4), blank, foot=IN, mitre=(1, 1)); run("t3", (29.27, -12.27), (27.45, -12.27), (1, 2, 3, 4), blank, foot=IN, mitre=(1, 0))
-SLOT = lambda k, n: [(0, n, dict(w=n - 0.1, h=4.72, sill=0.04, cols=2, rows=3, frame=BRONZE, pane="glass#4e5a5e", deep=0.08, build="curtainWall", reveal=BRONZE))]
+SLOT = lambda k, n: [(0, n, dict(w=n - 0.1, h=4.72, sill=0.04, cols=2, rows=3, frame=BRONZE, pane="clear", deep=0.08, build="curtainWall", reveal=BRONZE))]
 run("slot", (27.45, -12.27), (27.45, -13.9), (1, 2, 3, 4), SLOT, wall=BRONZE, build="steelDeck", foot=IN)
 run("t4", (27.45, -13.9), (X1, -13.9), (1, 2, 3, 4), blank, foot=IN, mitre=(0, 1))
 run("e2", (X1, -13.9), (X1, Y0), (3, 4), rows(0, 3), mitre=(1, 1))
@@ -347,7 +347,14 @@ for part in ("dress.py", "works.py", "rooms.py", "occupied.py"):
 if (HERE / "outside.py").exists(): exec(compile((HERE / "outside.py").read_text(), "outside.py", "exec"))
 exec(compile((HERE / "bearing.py").read_text(), "bearing.py", "exec"))
 exec(compile((HERE / "places.py").read_text(), "places.py", "exec"))
+# Rooms are drawn only from 7 m on. What one sees of them through the open glass from further off goes with the outside: `seen.json`,
+# made by seen.py from two dozen places round the building.
+for name in json.loads((HERE / "seen.json").read_text()) if (HERE / "seen.json").exists() and "--all-inside" not in sys.argv else []:
+    p = next((p for p in kit.panels if p.name == name), None)
+    if not p: print(f"  seen.json names {name}, which is gone: run seen.py"); continue
+    p.meshes = {(at, False, f"{tag}{'seen' if inside else ''}"): m for (at, inside, tag), m in p.meshes.items()}
 h.finish()
+exec(compile((HERE / "panes.py").read_text(), "panes.py", "exec")); print(f"  {office_panes(HERE / 'model.glb')} panes with blinds or nothing")
 if "--count" in sys.argv:
     from collections import Counter
     import re

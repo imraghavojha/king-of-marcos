@@ -78,11 +78,11 @@ for nm, a, z in (("t1", (X1, -0.98), (29.27, -0.98)), ("t2", (29.27, -0.98), (29
         m.upright([(sc - half, top - 0.03), (sc + half, top - 0.03), (sc + half, top), (sc - half, top)], 0.008, JOINTM)
         if nm == "t2" and sc + half < l - 0.1: m.upright([(sc + half - 0.03, max(p.center[2] - p.props["size"][1] / 2, 0.3)), (sc + half, max(p.center[2] - p.props["size"][1] / 2, 0.3)), (sc + half, top), (sc + half - 0.03, top)], 0.008, JOINTM)
 
-# ---- The name, on the blank block over the forecourt. One letter differs from the real one.
+# ---- The name, on the blank block over the forecourt.
 g = Facade(kit, "nameface", (29.27, -12.27), (29.27, -0.98)); LETTERING = "paint#2f2620@0.12"
 NAMEAT = [p for p in kit.panels if p.name.startswith("t2.1.")]
-for p, words, u in zip(sorted(NAMEAT, key=lambda p: p.center[1]), ("ROY F.", "MITTA", "HALL"), (-0.85, 0.0, 1.15)):
-    p.mesh((29.27, p.center[1], 0)).text(words, (u, 0, 5.35), 0.62, LETTERING, 0.05, right=(-1, 0, 0), fit=3.4, solid=0.04)
+for p, words, u in zip(sorted(NAMEAT, key=lambda p: p.center[1]), ("ROY F.", "MITTE", "HALL"), (-0.55, 0.0, 0.8)):  # each word stays on its own panel
+    p.mesh((29.27, p.center[1], 0)).text(words, (u, 0, 5.3), 0.8, LETTERING, 0.05, right=(-1, 0, 0), fit=3.4, solid=0.04)
 
 # ---- Small white lamps on the brick beside the glass fields; bronze ones over the plain doors.
 # Things on a wall are drawn in its own axes: along it, out of it, up.
