@@ -1,0 +1,296 @@
+import type { Action, MissionContext, Prop } from '../../../src/sim/mission.ts';
+import type { Contingent } from '../../../src/shared/look.ts';
+import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
+import { pose } from '../../../src/sim/roles.ts';
+import { anim } from '../../../src/sim/state.ts';
+import { host, mark, since } from '../06-home-court/host.ts';
+import { bang, cast, dismiss, doing, engage, hurt, leave, play, rise, round, seen, tell, towards, type Step } from '../10-epiphany/cast.ts';
+import { things } from './camp.ts';
+import { clear, please } from './crowd.ts';
+import { bowl, local } from './places.ts';
+
+// Ten small things that go on under and around the stadium this evening, whether anybody comes or not. See NOTES.md, "Life".
+// They read the evening (round, field, broken) and never write it. Two of them send a signal that evening.ts already knows.
+type C = MissionContext;
+type P = readonly [x: number, z: number];
+const at = ([x, z]: P, y?: number): Vec3 => bowl(x, z, y);
+const off = ([x, z]: P, dx: number, dz: number): P => [x + dx, z + dz];
+const flat = (a: ArrayLike<number>, b: ArrayLike<number>) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+const man = (group: string, unit: UnitId, p: P, contingent: Contingent = 'household'): Action => ({ spawn: { at: at(p), unit, group: 'life/' + group, contingent, pose: 'guard', fixed: true, yaw: 0 } });
+/** This tick, and not only at some time. */
+const heard = (c: C, signal: string) => host(c).events.some((e) => e.type === 'mission' && e.phase === signal);
+/** The tick in which something was last said, whoever said it, or -1. */
+const last = (c: C, signal: string) => host(c).s.told.find((t) => t.id === signal)?.at ?? -1;
+/** A shot, a blast, or a bottle on the concrete. */
+const loud = (c: C, p: Vec3, r: number) => bang(c, p, r) || host(c).events.some((e) => e.type === 'clatter' && flat(e.position, p) < r * 0.6);
+const pace = (p: { velocity: Vec3 }) => Math.hypot(p.velocity[0], p.velocity[2]);
+const where = (c: C, i: number): Vec3 => { const v = host(c).s.army.view; return [v.x[i], v.y[i], v.z[i]]; };
+/** It is still a show. */
+const show = (c: C) => c.counters.broken === undefined;
+/** One movement of a man who follows his steps, from its beginning (0) to its end (1). */
+function move(c: C, i: number | undefined, name: 'attackHigh' | 'knockdown' | 'getUp' | 'stagger', k: number) {
+  const v = host(c).s.army.view;
+  if (i === undefined || !v.pose[i] || k < 0) return;
+  [v.pose[i], v.anim[i], v.phase[i]] = [8, anim[name], Math.min(0.98, k)];
+}
+
+// ---- 1. The walk under the east stand. It is Thursday, and there is a game on Saturday. So the line is painted again.
+/** Along x, from the first place to the last. It runs past both cells and ends where the team would line up. */
+export const LINE = { x: 52.4, from: -3, to: 42 };
+/** How far his machine is in front of him. */
+export const ARM = 0.9;
+const PAINTS = 0.55, BACK = 2.1, DONE = (LINE.to - LINE.from) / PAINTS, TURNS = DONE + 8, HOME = TURNS + (LINE.to - LINE.from) / BACK, AGAIN = HOME + 4;
+export const PEG: Vec3 = bowl(LINE.x, LINE.to + 0.8, 0.9);
+/** Out of tunnel A, between the pens and round to the fence, from where a string reaches the other machine. */
+const ERRAND: P[] = [[LINE.x, -5.6], [39.5, -4.8], [29, -4], [28.5, 6]];
+const painting = (t: number) => (t < DONE ? LINE.from + PAINTS * t : t < TURNS ? LINE.to : t < HOME ? LINE.to - BACK * (t - TURNS) : LINE.from);
+/** Slowly, on his own two feet. True when he is there. */
+function stroll(c: C, h: { position: Vec3; mode: string }, [X, , Z]: Vec3, metres: number) {
+  const [x, y, z] = h.position, d = Math.hypot(X - x, Z - z), k = Math.min(1, metres / 30 / Math.max(d, 0.001)), nx = x + (X - x) * k, nz = z + (Z - z) * k;
+  h.mode = 'wait';
+  if (d > 0.02) h.position = [nx, host(c).world.groundHeight(nx, nz, y + 0.7), nz];
+  return d < 0.15;
+}
+function line(c: C) {
+  const h = c.person('painter'), n = c.counters;
+  if (!h) return;
+  // He has seen better crowds go home.
+  if (!show(c)) { stroll(c, h, Math.abs(local(h.position)[2] - ERRAND[0][1]) > 0.4 && local(h.position)[0] > 45 ? at(ERRAND[0]) : bowl(76, -5.6), 2.6); return; }
+  if (heard(c, 'life/string')) { n['line/friend'] = c.tick; c.act({ signal: 'line/string' }); }
+  if (loud(c, h.position, 22)) {
+    if (since(c, 'line/shy') < 0 || since(c, 'line/shy') > 8) c.act({ signal: 'line/blot' });
+    n['line/shy'] = c.tick;
+    delete n['line/friend'];
+    c.act({ setProp: 'life/string', active: true });
+  }
+  // One does not go on where it went wrong. One begins again.
+  if (since(c, 'line/shy') >= 0 && since(c, 'line/shy') < 8) { h.mode = 'hide'; n['line/t'] = AGAIN * 30; return; }
+  const friend = n['line/friend'] !== undefined, legs = n['line/leg'] ?? 0, goes = friend && (n.round ?? 0) >= 1 && (n.round ?? 0) < 3 && n['line/pull'] === undefined;
+  if (goes || legs) {
+    // Somebody has held the other end for him. He has a second machine, and it stands in the ring.
+    if (goes && legs === ERRAND.length) return pull(c);
+    if (goes ? stroll(c, h, at(ERRAND[legs]), 2.4) : legs < 2 || stroll(c, h, at(ERRAND[legs - 2]), 1.6)) n['line/leg'] = legs + (goes ? 1 : -1);
+    if (!n['line/leg']) n['line/t'] = AGAIN * 30;
+    return;
+  }
+  // In the dark he waits with the brush in the air, and whoever has just helped him is looked at for a while.
+  if ((n.flicker ?? 0) > c.tick || (friend && since(c, 'line/friend') < 2.5)) return;
+  const t = (n['line/t'] ?? 0) / 30, z = painting(t);
+  if (n['line/t'] === undefined || t > AGAIN) { n['line/t'] = 0; c.act({ signal: 'line/begins' }); }
+  // Straight through it while it is wet. He looks at the shoes, and then he goes back two metres.
+  const shoes = t < DONE && since(c, 'line/step') !== 0 && !(since(c, 'line/step') >= 0 && since(c, 'line/step') < 12) && c.players.find((p) => {
+    const [x, y, pz] = local(p.position);
+    return p.health > 0 && y < 1.6 && Math.abs(x - LINE.x) < 0.4 && pz > LINE.from && pz < z - 0.7 && pz > z - 4;
+  });
+  if (shoes) {
+    n['line/step'] = c.tick;
+    n['line/t'] = Math.max(0, n['line/t'] - (2 / PAINTS) * 30);
+    c.act({ moveProp: 'life/step', at: [...shoes.position] });
+    c.act({ signal: 'line/step' });
+  }
+  if (since(c, 'line/step') >= 0 && since(c, 'line/step') < 1.4) return;
+  stroll(c, h, bowl(LINE.x, z - ARM), t < DONE ? PAINTS * 2.4 : BACK * 1.2);
+  n['line/t']++;
+  if (n['line/t'] === Math.ceil(DONE * 30)) c.act({ signal: 'line/done' });
+}
+/** The horses have not been told about paint. evening.ts has: it asks for nothing but this signal. */
+function pull(c: C) {
+  const n = c.counters;
+  const horn = Math.max(last(c, 'rider/lane0'), last(c, 'rider/lane1'));
+  if (horn > (n['line/horn'] ?? 0)) { n['line/horn'] = horn; n['line/horns'] = (n['line/horns'] ?? 0) + 1; }
+  if (n.round !== 2 || !c.alive('r2')) return;
+  // Not at the first one. He wants to see how it goes, and he sees it.
+  if ((n['line/horns'] ?? 0) >= 2 ? since(c, 'line/horn') < 1.1 : since(c, 'r2') < 45) return;
+  mark(c, 'line/pull');
+  if (!c.prop('striper')?.active) return;
+  c.act({ setProp: 'striper', active: false });
+  c.act({ signal: 'line/pull' });
+  c.act({ signal: 'striper/burst' });
+}
+
+// ---- 2. The bay behind the north cell. Two of the levy are up there tonight, and one of them has heard that it is all in how you fall.
+export const FALLS: P[] = [[64.4, 5.2], [66.3, 5.2]];
+const STAGGERS: P = [69, 6.2], TO_RING: P[] = [[59.4, 2.2], [52, -5.6], [38, -5.6]], REHEARSAL = 30;
+function falls(c: C) {
+  const n = c.counters, [t] = round(c, 'falls', REHEARSAL), [a, b] = cast(c, 'life/falls'), [A, B] = FALLS, mid = at(B), deal = since(c, 'falls/deal');
+  if (heard(c, 'life/fall')) tell(c, 'falls/deal');
+  taken(c);
+  if (n['falls/over'] === undefined) {
+    if (hurt(c, 'life/falls') || loud(c, mid, 18)) { mark(c, 'falls/over'); if (deal < 0) mark(c, 'falls/cross'); }
+    else if (n.field !== undefined || !show(c) || deal > 9) mark(c, 'falls/over');
+    if (n['falls/over'] !== undefined) c.act({ setProp: 'life/fall', active: false });
+  }
+  const over = since(c, 'falls/over');
+  if (over >= 0) {
+    // The one on the floor needs longer. Nobody who has just been shown how to fall is anybody's enemy.
+    if (n['falls/cross'] === undefined) leave(c, 'life/falls', TO_RING.map((p) => at(p)), 2.4);
+    else if (over > 1.8) rise(c, 'life/falls');
+    else if (over > 0.8 && a !== undefined && mark(c, 'falls/first')) rise(c, 'life/falls', a);
+    return;
+  }
+  if (a === undefined || b === undefined) return;
+  const who = seen(c, mid, 8), face = who?.position;
+  if (deal >= 0) {
+    // For somebody who asks he does the long one.
+    if (deal < 5.6) { if (deal > 1) doing(c, a, 'cheer', at(B)); else doing(c, a, 'stand', at(B)); move(c, b, deal < 0.8 ? 'stagger' : deal < 4.4 ? 'knockdown' : 'getUp', deal < 0.8 ? deal / 0.8 : deal < 4.4 ? (deal - 0.8) / 1.6 : (deal - 4.4) / 1.2); }
+    else for (const i of [a, b]) doing(c, i, 'salute', face);
+    return;
+  }
+  // Caught, he stands guard over a prisoner, and the prisoner is dead. After a while he opens one eye.
+  const looked = since(c, 'falls/look');
+  if (who && (looked < 0 || looked > 16)) { n['falls/look'] = c.tick; if (looked < 0) c.act({ signal: 'falls/caught' }); }
+  const caught = who && since(c, 'falls/look') < 2.6;
+  n['falls/with'] = who ? (n['falls/with'] ?? 0) + 1 : 0;
+  if (caught) { doing(c, a, 'salute', face); move(c, b, 'knockdown', 1); return; }
+  // Whoever stays is asked: him, and then a finger on the chest.
+  if (n['falls/with'] > 12 * 30) { tell(c, 'falls/asks'); if (c.tick % 240 < 100) { doing(c, a, 'point', c.tick % 240 < 50 ? face : at(B)); doing(c, b, 'stand', face); return; } }
+  const teacher: Step[] = [[0, 'talk', at(A), at(B)], [3, 'stand', undefined, at(B)], [10, 'point', undefined, at(B)], [13, 'stand'], [18.4, 'point', undefined, at(B)], [20.4, 'stand', undefined, at(B)], [26.8, 'cheer', undefined, at(STAGGERS)]];
+  const pupil: Step[] = [[0, 'stand', at(B), at(A)], [9, 'talk', undefined, at(A)], [16, 'cheer'], [18.4, 'stand', undefined, at(A)], [23, 'stand', at(STAGGERS), at(A)], [25.4, 'pray', undefined, at(A)]];
+  play(c, 'life/falls', 0, teacher, t);
+  play(c, 'life/falls', 1, pupil, t, 1.1);
+  // First the way everybody falls. Then his friend shows him. Then once more, with three steps, a prayer, and the arm.
+  const part = (i: number, name: Parameters<typeof move>[2], from: number, long: number, till = from + long) => { if (t >= from && t < till) move(c, i, name, (t - from) / long); };
+  part(a, 'attackHigh', 3, 0.9);
+  part(b, 'knockdown', 3.6, 1, 7.4);
+  part(b, 'getUp', 7.4, 1.3);
+  part(a, 'knockdown', 13.4, 1.8, 16.8);
+  part(a, 'getUp', 16.8, 1.3);
+  part(a, 'attackHigh', 21.6, 0.9);
+  part(b, 'stagger', 22.2, 0.8);
+  part(b, 'knockdown', 26.4, 1.7, 28.7);
+  part(b, 'getUp', 28.7, 1.3);
+  if (Math.abs(t - 26.4) < 0.02) c.act({ signal: 'falls/long' });
+}
+/** Two of the first round go down at the first blow, and stay down very well. */
+function taken(c: C) {
+  const n = c.counters;
+  if (n['falls/deal'] === undefined || n.round !== 1 || (n['falls/lie'] ?? 0) >= 2) return;
+  const a = host(c).s.army, k = a.groups.indexOf('r1');
+  for (let i = 0; i < a.view.count && (n['falls/lie'] ?? 0) < 2; i++) if (a.group[i] === k && a.view.unit[i] === LEVY && a.hp[i] > 1 && !a.view.pose[i]) { a.hp[i] = a.max[i] = 1; n['falls/lie'] = (n['falls/lie'] ?? 0) + 1; }
+}
+const LEVY = 0;
+
+// ---- 3. Behind the planks. Somebody called Walter has lived here for eleven nights, and tonight he has gone up without his shirt.
+export const WALL: Vec3 = bowl(71.55, 22.6, 1.5), SHIRT: Vec3 = bowl(71.4, 24.6, 1.45), BED: P = [70.4, 21.4];
+/** What the cross on the wall is. The wagon that nobody has driven out again. */
+const [, WAGON] = things.filter((t) => t.kind === 'wreck');
+export const HIDDEN: P = [WAGON.x, WAGON.z];
+function walter(c: C) {
+  const n = c.counters, close = c.players.filter((p) => p.health > 0 && flat(p.position, WALL) < 2.4 && Math.abs(p.position[1] - WALL[1] + 1.4) < 1.5);
+  if (n['wall/gone'] === undefined) {
+    // The candle does not like people who are in a hurry, and the plaster does not like anything.
+    if (close.some((p) => pace(p) > 5)) tell(c, 'wall/dark');
+    if (heard(c, 'life/wall') || close.some((p) => c.melee(p.id) && flat(p.position, WALL) < 1.9)) tell(c, 'wall/gone');
+    else if (n['wall/read'] === undefined && c.looks(WALL, 4.5) && (n['wall/look'] = (n['wall/look'] ?? 0) + 1) > (n['wall/dark'] === undefined ? 75 : 200)) tell(c, 'wall/read');
+  }
+  if (heard(c, 'life/shirt')) tell(c, 'wall/shirt');
+  if (n.field === undefined) return;
+  if (mark(c, 'wall/ring')) c.act({ setProp: 'life/hidden', active: true });
+  if (heard(c, 'life/hidden')) {
+    c.act({ signal: 'wall/found' });
+    c.act({ reward: 'poleaxe', at: clear(c, HIDDEN[0] + 1.6, HIDDEN[1] + 1) });
+    c.act({ reward: 'heal', at: clear(c, HIDDEN[0] + 2.6, HIDDEN[1] - 0.6) });
+  }
+  // The families have watched that number for eleven nights.
+  if (n['wall/shirt'] !== undefined && show(c) && since(c, 'field') > 4 && c.players.some((p) => p.health > 0 && local(p.position)[0] < 38) && mark(c, 'shirt/seen')) { c.act({ signal: 'shirt/seen' }); please(c, 'bleed', 1.2); }
+}
+
+// ---- 4. The north end. The Guild keeps something under the grass. It has three names, and it is hungry.
+export const KENNEL: P[] = [[46.8, -17.2], [48.4, -19.4], [51, -19.8]], TABLE: P = [50.6, -16.2], SCRAPS: Vec3 = bowl(51.6, -15.4, 0.8);
+const MEAL = 46, TO_GRASS: P[] = [[52, -10], [50, -6], [38, -5.6]];
+const inFront = (k: number): P => { const [x, z] = KENNEL[k], d = Math.hypot(TABLE[0] - x, TABLE[1] - z); return [x + ((TABLE[0] - x) / d) * 1.3, z + ((TABLE[1] - z) / d) * 1.3]; };
+function dogs(c: C) {
+  const n = c.counters, [t] = round(c, 'dogs', MEAL), here = at(KENNEL[1]), pack = cast(c, 'life/dogs'), [keeper] = cast(c, 'life/keeper');
+  tame(c);
+  if (heard(c, 'life/scraps')) tell(c, 'dogs/fed');
+  if (n['dogs/over'] === undefined) {
+    if (hurt(c, 'life/dogs') || hurt(c, 'life/keeper') || loud(c, here, 20)) { mark(c, 'dogs/over'); mark(c, 'dogs/cross'); c.act({ signal: 'dogs/loose' }); }
+    // Before the last round they are taken down to where they work.
+    else if (!show(c) || n.round === 4) mark(c, 'dogs/over');
+    if (n['dogs/over'] !== undefined) c.act({ setProp: 'life/scraps', active: false });
+  }
+  const over = since(c, 'dogs/over');
+  if (over >= 0) {
+    if (n['dogs/cross'] === undefined) for (const group of ['life/keeper', 'life/dogs']) leave(c, group, TO_GRASS.map((p) => at(p)), 2.6);
+    // Whoever has fed them has nothing to fear from them. From him, yes.
+    else { if (n['dogs/fed'] === undefined) rise(c, 'life/dogs'); else pack.forEach((i) => doing(c, i, 'sit', keeper === undefined ? undefined : where(c, keeper))); if (over > 2) rise(c, 'life/keeper'); }
+    return;
+  }
+  const guest = seen(c, here, 11), fed = since(c, 'dogs/fed'), barked = since(c, 'dogs/barked');
+  if (guest && pace(guest) > 4.6 && fed < 0 && (barked < 0 || barked > 12)) { n['dogs/barked'] = c.tick; c.act({ signal: 'dogs/bark' }); }
+  n['dogs/still'] = guest && pace(guest) < 0.4 ? (n['dogs/still'] ?? 0) + 1 : 0;
+  if (n['dogs/still'] > 8 * 30 && fed < 0) tell(c, 'dogs/sniffs');
+  const sniffs = since(c, 'dogs/sniffs'), nosy = sniffs >= 0 && sniffs < 7 && guest, stare = n['dogs/barked'] !== undefined && since(c, 'dogs/barked') < 3;
+  if (fed >= 0 && fed < 8) {
+    // Out of a stranger's hand it tastes better.
+    pack.forEach((i, k) => { if (towards(c, i, at(off([51.6, -15.4], [-1.1, -0.9, 0.5][k], [-0.3, -1.2, -1.3][k])), 3.4)) doing(c, i, 'stand', SCRAPS); });
+    if (keeper !== undefined) doing(c, keeper, fed < 3 ? 'stand' : 'salute', guest?.position ?? SCRAPS);
+    return;
+  }
+  if (keeper !== undefined) {
+    if (stare) doing(c, keeper, 'point', here);
+    else if (nosy) doing(c, keeper, sniffs > 4 ? 'point' : 'stand', at(KENNEL[2]));
+    else {
+      const call = (k: number, from: number): Step[] => [[from, 'point', at(inFront(k)), at(KENNEL[k])], [from + 4, 'work', undefined, at(KENNEL[k])], [from + 7, 'stand', undefined, at(KENNEL[k])]];
+      // Two get theirs. For the smallest one the bucket is empty, every evening, and he goes and cuts his own bread in half.
+      play(c, 'life/keeper', 0, [[0, 'work', at(TABLE), at(off(TABLE, 1, 0.3))], ...call(0, 5), ...call(1, 14), [23, 'point', at(inFront(2)), at(KENNEL[2])], [26, 'stand'], [28.5, 'work', at(TABLE), at(off(TABLE, 1, 0.3))], [35, 'work', at(inFront(2)), at(KENNEL[2])], [41, 'stand', undefined, at(KENNEL[2])]], t);
+      if (Math.abs(t - 35) < 0.02) c.act({ signal: 'dogs/bread' });
+    }
+  }
+  pack.forEach((i, k) => {
+    const master = keeper === undefined ? undefined : where(c, keeper), turn = 5 + 9 * k;
+    if (stare) doing(c, i, 'salute', guest?.position);
+    else if (nosy && k === 2) { if (sniffs > 5 ? towards(c, i, at(KENNEL[2]), 2) : flat(guest.position, where(c, i)) < 1.5 || towards(c, i, guest.position, 1.6)) doing(c, i, 'stand', guest.position); }
+    // The smallest one cannot wait.
+    else if (k === 2 && t < 23) { if (towards(c, i, at(off(KENNEL[2], Math.floor(t / 2.4) % 2 ? 1.7 : 0, 0.2)), 1.5)) doing(c, i, 'stand', master); }
+    else if (towards(c, i, at(KENNEL[k]), 1.5)) doing(c, i, t > turn && t < turn + 3 ? 'sit' : 'stand', master);
+  });
+}
+/** In the last round they come up through the lids. A dog does not forget who has fed it. */
+function tame(c: C) {
+  const n = c.counters, friends = n['dogs/fed'] !== undefined ? 3 : n['dogs/sniffs'] !== undefined ? 1 : 0, g = host(c), a = g.s.army;
+  if (!friends || n.round !== 4) return;
+  for (let k = 0; k < 6; k++) {
+    const group = 'chain/' + k, code = a.groups.indexOf(group);
+    if (code < 0) continue;
+    if (n['tame/' + k] === undefined) {
+      const nth = (n['tame/n'] = (n['tame/n'] ?? 0) + 1);
+      n['tame/' + k] = nth <= friends ? 1 : 0;
+      if (nth > friends) continue;
+      c.act({ signal: 'dogs/knows' });
+      for (let i = 0; i < a.view.count; i++) if (a.group[i] === code && a.hp[i] > 0) pose(g, i, 'patrol');
+      engage(c, group);
+    }
+    if (!n['tame/' + k]) continue;
+    if (!show(c) || hurt(c, group)) { n['tame/' + k] = 0; c.act({ group, pose: show(c) ? 'join' : 'flee' }); continue; }
+    for (const i of cast(c, group)) {
+      const p = c.nearest(where(c, i));
+      if (!p) continue;
+      if (flat(p.position, where(c, i)) < 1.8 || towards(c, i, p.position, 3)) doing(c, i, 'sit', p.position);
+    }
+  }
+}
+
+const GROUPS = ['life/falls', 'life/dogs', 'life/keeper'];
+export const lifeSetup: Action[] = [
+  { person: 'painter', kind: 'neighbour', at: bowl(LINE.x, LINE.from - ARM) },
+  man('falls', 'levy', FALLS[0], 'pilgrims'), man('falls', 'levy', FALLS[1], 'pilgrims'),
+  ...KENNEL.map((p) => man('dogs', 'dog', p, 'guild')), man('keeper', 'engineer', TABLE, 'guild'),
+  { setProp: 'life/hidden', active: false },
+];
+const thing = (id: string, p: Vec3, more: Partial<Prop> = {}): Prop => ({ id: 'life/' + id, at: p, via: 'use', radius: 2, actions: [], ...more });
+export const lifeProps: Prop[] = [
+  thing('string', PEG, { work: 1.2 }),
+  // Where somebody has walked through it. Never touched.
+  thing('step', bowl(LINE.x, LINE.from), { via: 'shot', radius: 0.01 }),
+  thing('fall', at(FALLS[1], 1), { radius: 2.4 }),
+  thing('wall', WALL, { via: 'shot', radius: 0.7 }),
+  thing('shirt', SHIRT, { radius: 1.8 }),
+  thing('hidden', at(HIDDEN, 1.7), { radius: 3, work: 1 }),
+  thing('scraps', SCRAPS, { work: 1 }),
+];
+/** All of them, every tick, in every act. Before the evening, which listens for one of their signals. */
+export function life(c: C) {
+  if (mark(c, 'life')) for (const group of GROUPS) { if (c.id === 'Below' || c.id === 'The bowl') engage(c, group); else dismiss(c, group); }
+  for (const does of [line, falls, walter, dogs]) does(c);
+}
