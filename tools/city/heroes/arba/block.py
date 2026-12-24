@@ -624,7 +624,7 @@ class Block(Place):
                         x = p["centre"].x + (p["obj"]["opening"][0] + p["obj"]["opening"][2]) / 2
                         k = next(i for i, f in enumerate(flats) if f[0][0] <= x <= f[0][1])
                         if (s, sign, k) not in self.open:
-                            self.fill_panel(name + "d", name, "door", leaf="paint#4c5a5e", inside=1)
+                            self.fill_panel(name + "d", name, "door", leaf="paint#4c5a5e", inside=1, slim=True)
                 # Between flats
                 for f in flats:
                     x = f[0][0]

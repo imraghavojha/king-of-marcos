@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { ANIMS } from '../../src/shared/constants.ts';
 import { Button as B, type UnitId, type Vec3 } from '../../src/shared/types.ts';
 import { lookOf } from '../../src/shared/look.ts';
 import { Game, type Mission } from '../../src/sim/index.ts';
@@ -61,7 +62,8 @@ test('net pins sprint and jump, two rounds free the player or a friend can cut t
     if (n === 2) g.s.kit[1].frame.buttons = B.use;
     run(g, n === 1 ? 7 : 1);
     assert.equal(p.netTicks, 0);
-    assert.equal(p.position[1], 0);
+    // On the ground, whichever side of zero the grid rounds to.
+    assert.equal(p.position[1] + 0, 0);
     assert.ok(p.position[2] > -0.2);
     assert.equal(g.s.counters[n === 1 ? 'shotNet' : 'cutNet'], 1);
   }
@@ -341,7 +343,12 @@ test('contingents change movement and the Guild breaks through occupied building
     ordinary = foe('levy', 15);
   run(pilgrims, 60);
   run(ordinary, 60);
-  assert.ok(pilgrims.s.army.view.z[0] < ordinary.s.army.view.z[0] - 0.4, 'they pray first');
+  // On his knees while the other runs, then he walks on (MANNERS.md; more of it in manner.test.ts).
+  assert.equal(ANIMS[pilgrims.s.army.view.anim[0]], 'pray');
+  const knelt = pilgrims.s.army.view.z[0];
+  assert.ok(ordinary.s.army.view.z[0] > knelt + 4);
+  run(pilgrims, 150);
+  assert.ok(pilgrims.s.army.view.z[0] > knelt + 4);
   const boar = foe('levy', 5, 1, { contingent: 'redBoar' });
   run(boar, 8);
   assert.ok(boar.s.army.view.z[0] < -5.5);

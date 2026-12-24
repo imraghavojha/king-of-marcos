@@ -12,7 +12,7 @@ import { aimPoint, anglesTo, direction, steer } from './aim.ts';
 import { InstallError, openAssets } from './assets.ts';
 import { firstPacks } from './install-manifest.ts';
 import { ChaseCamera } from './camera.ts';
-import { depthAt } from '../../shared/dive.ts';
+import { depthAt } from '../../shared/under.ts';
 import type { ClientContext } from './context.ts';
 import { debugBodies } from './debug.ts';
 import { Input } from './input.ts';
@@ -278,7 +278,7 @@ export async function run(params: URLSearchParams) {
         local.state = me; local.position = position; local.yaw = view.yaw; local.pitch = view.pitch; local.zoom = view.zoom; local.shoulder = view.shoulder;
         ctx.film?.camera(Math.min(0.1, dt + skippedTime), ctx);
         lab?.camera(ctx.camera, Math.min(real, 0.1));
-        if (level?.world.dive) local.depth = depthAt(level.world, ctx.camera.position.x, ctx.camera.position.y, ctx.camera.position.z);
+        if (level?.world.under) local.depth = depthAt(level.world, ctx.camera.position.x, ctx.camera.position.y, ctx.camera.position.z);
       }
       drawBodies?.();
       if (!testing && document.hidden) return;

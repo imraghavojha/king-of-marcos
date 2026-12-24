@@ -234,7 +234,7 @@ class Place(Hero):
         turn = math.atan2(b[1] - a[1], b[0] - a[0])
         return self.panel(name, m, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, mid), turn, kind, build, storey, [L, z1 - z0, th], **props)
 
-    def fill_panel(self, name, wall, style="sash", frame="paint#2f2e2d", blind=0.0, leaf="paint#e4e1d8", glass=True, **props):
+    def fill_panel(self, name, wall, style="sash", frame="paint#2f2e2d", blind=0.0, leaf="paint#e4e1d8", glass=True, slim=False, **props):
         """Glass or a door in a wall's opening."""
         p = self.panels[wall]
         x0, y0, x1, y1 = p["obj"]["opening"]
@@ -242,11 +242,12 @@ class Place(Hero):
         kind, build = "window", "glass"
         if style == "door":
             kind, build = "door", "woodDoor"
-            m.box((-w, -0.025, -h), (w, 0.025, h), leaf)
-            for z in (-h * 0.45, h * 0.42):
+            # `slim`: the leaf one sees comes from the prop library and hides this one, which only shows from afar and when it breaks
+            m.box((-w, -0.012 if slim else -0.025, -h), (w, 0.012 if slim else 0.025, h), leaf)
+            for z in () if slim else (-h * 0.45, h * 0.42):
                 for y in (-0.03, 0.03):
                     m.box((-w + 0.16, y - 0.004, z - h * 0.33), (w - 0.16, y + 0.004, z + h * 0.33), "paint#d6d2c8" if leaf == "paint#e4e1d8" else leaf)
-            for y in (-0.07, 0.07):
+            for y in () if slim else (-0.07, 0.07):
                 m.box((w - 0.16, y - 0.015, -0.06), (w - 0.06, y + 0.015, -0.03), "steel#8d8a84")
         else:
             for a, b, c, d in ((-w, -h, w, -h + f), (-w, h - f, w, h), (-w, -h + f, -w + f, h - f), (w - f, -h + f, w, h - f)):

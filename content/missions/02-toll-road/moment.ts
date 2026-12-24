@@ -31,10 +31,10 @@ const wall = { on: 'span', at: [0, 0.8, -4.5] as Vec3, half: [4.4, 2.4, 7.5] as 
 /** Below them, from the lip down to the road. */
 const depth = { at: [LIP - 9.5, TOP - 6.4, Z] as Vec3, half: [10.5, 7, 5] as Vec3, pull: 1, wider: 10, back: 0.8 };
 /**
- * The hole, from behind the lip. It begins five metres beyond the edge: a box whose front lies in the road, or just behind the edge,
- * is half hidden for everybody. And its middle lies low, because the view is led there: led higher, the camera sinks and sees nothing.
+ * The hole, from behind the lip. It begins eight metres beyond the edge, where one can look in from two steps back, and ends at the far side: a box whose front lies in the road, or just behind the edge,
+ * is half hidden for everybody. No deeper than eight metres: what is below that, the edge hides from whoever stands two steps back. And its middle lies low, because the view is led there: led higher, the camera sinks and sees nothing.
  */
-const gap = { at: [LIP - 13, TOP - 4, Z] as Vec3, half: [8, 5, 5] as Vec3, pull: 1, wider: 10, back: 0.8 };
+const gap = { at: [LIP - 14.5, TOP - 3.5, Z] as Vec3, half: [6.5, 4.5, 5] as Vec3, pull: 1, wider: 10, back: 0.8 };
 const seats = rungs('cab', 0.1, 0.7);
 
 export const big: Big = {
@@ -90,12 +90,13 @@ export const big: Big = {
     {
       id: 'falls', after: 0.8, atMost: 14, when: (c) => alive(c).every(lifted),
       matters: gap,
-      actions: [{ piece: 'span', do: 'then', in: 0.5 }, { piece: 'rim', do: 'start', in: 0.5 }],
+      // Whoever was up first has been looking elsewhere, and turning round takes more than a second. So it lets go only then.
+      actions: [{ piece: 'span', do: 'then', in: 1.4 }, { piece: 'rim', do: 'start', in: 1.4 }],
       stand: four('ramp', 2.4),
       men: 'flee',
     },
     {
-      id: 'look', after: 3, atMost: 10, when: (c) => alive(c).every(lifted),
+      id: 'look', after: 4.4, atMost: 11, when: (c) => alive(c).every(lifted),
       matters: { at: [2606, -16.4, Z], half: [9, 6, 6], pull: 1, wider: 6, back: 0.8 },
       actions: [lines.liked, { signal: 'deck/over' }],
       stand: four('ramp', 2.4),
