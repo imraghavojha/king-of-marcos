@@ -1,7 +1,7 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
-import { BELLS, LAKE, areas, bearing, hall, start } from './places.ts';
+import { BELLS, COAT, LAKE, areas, bearing, hall, start } from './places.ts';
 import { lines } from './lines.ts';
 
 // The lake: who hears what, the three bells, the boat that searches, and the one under the water.
@@ -52,11 +52,24 @@ export function lost(c: C) {
 // ---- Noise
 /** Faster than this and the motor is louder than the lake. */
 export const WALK = 3.4;
+/** With a wet coat over the motor. */
+const MUFFLED = 5.3;
+/** Glass breaks where it is thrown, and that is not where they are. */
+function glass(c: C): { at: Vec3; loud: number } | null {
+  const k = c.counters, m = c.projectiles.find((q) => q.kind === 'bottle');
+  if (m) { k['glass/x'] = m.position[0]; k['glass/z'] = m.position[2]; k['glass/at'] = c.tick; }
+  const t = since(c, 'glass/at');
+  return t > 0 && t < 2.6 ? { at: [k['glass/x'], LAKE, k['glass/z']], loud: 2 } : null;
+}
 /** Where somebody makes a noise at this moment, and how much of one: 1 a motor, 3 a shot, a bell. */
 export function noise(c: C): { at: Vec3; loud: number; bell?: boolean } | null {
   for (let i = 0; i < 3; i++) { const t = since(c, 'rang/' + i); if (t >= 0 && t < 9) return { at: BELLS[i], loud: 2, bell: true }; }
+  const fourth = since(c, 'rang/coat'), broken = glass(c);
+  if (fourth >= 0 && fourth < 9) return { at: COAT, loud: 2, bell: true };
+  if (broken) return broken;
+  const loud = c.counters['coat/have'] === undefined ? WALK : MUFFLED;
   if (c.noise > 34) for (const p of up(c)) if (c.posture(p.id) === 'fire' || c.posture(p.id) === 'melee') return { at: p.position, loud: 3 };
-  for (const v of host(c).s.vehicles) if (v.health > 0 && Math.abs(v.speed) > WALK && taken(c, v)) return { at: v.position, loud: 1 };
+  for (const v of host(c).s.vehicles) if (v.health > 0 && Math.abs(v.speed) > loud && taken(c, v)) return { at: v.position, loud: 1 };
   return null;
 }
 
@@ -119,7 +132,8 @@ export function search(c: C) {
   const k = c.counters, now = noise(c);
   if (now) { k.loud = Math.min(200, (k.loud ?? 0) + now.loud); k['loud/x'] = Math.round(now.at[0]); k['loud/z'] = Math.round(now.at[2]); }
   else if (k.loud) k.loud = Math.max(0, k.loud - 0.5);
-  if (k.loud > 24 && since(c, 'lake/warned') < 0) { k['lake/warned'] = c.tick; cue(c, 'lake/listens'); say(c, 'slow', lines.slow); }
+  if (k.loud > 24 && since(c, 'lake/warned') < 0) { k['lake/warned'] = c.tick; cue(c, 'lake/listens'); }
+  if (now?.loud === 1 && since(c, 'lake/warned') >= 0) say(c, 'slow', lines.slow);
   if (since(c, 'lake/warned') > 25 && !k.loud) delete k['lake/warned'];
   const at: Vec3 = [k['loud/x'] ?? 0, LAKE, k['loud/z'] ?? 0], boat = floats(c, 'watch');
   if (k.loud > 110 && since(c, 'lake/warned') > 3 && (since(c, 'lake/calls') < 0 || since(c, 'lake/calls') > 20)) {

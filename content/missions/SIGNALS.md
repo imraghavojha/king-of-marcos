@@ -327,7 +327,36 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 | heron/n | A heron that stood like a post opens its wings and goes. |
 | steps/beside | One footstep on wet asphalt, a few metres to the left, and never anybody there. |
 | steps/stop | Half a step too many, after they have all stopped. |
-| booth/dark | Behind the shutter of the booth something puts out its light. |
+| booth/dark | Behind the shutter of the booth somebody puts out the light. |
+| booth/light | It is lit again. |
+| booth/looks | The shutter lifts by a hand's width for three seconds. Wood on wood, very softly. |
+| shutter | The shutter of the ticket booth, to knock on. |
+| booth/knock | Two knuckles on wood. |
+| booth/gives | A hand pushes a bandage out from under the shutter. |
+| booth/bolts | A bolt, from inside. After this nobody opens. |
+| cup | The second cup on the jetty. |
+| cup/pours | Something hot runs into tin, twice. |
+| cup/drinks | He drinks from his own. |
+| cup/gives | He pours the second one into the lake. |
+| cup/answers | A ring on the water comes back towards him, from where there is nobody. |
+| cup/shared | The two cups touch. |
+| crumbs | A crust of bread on the grass. |
+| flock | Five water birds behind a man. Not to be touched. |
+| flock/hush | They chatter. He turns round with a finger on his lips: "Sh." Then nothing. |
+| flock/fed | They have changed their minds and come over, wings half open. |
+| flock/warns | All of them jump up at once and scold towards somebody whom one does not see yet. |
+| flock/up | They fly off, loud. Heads turn. |
+| cowl | One of their wet coats, on a hook. |
+| coat/given | He hands in his coat over the counter, and it is written down. |
+| coat/back | He gets it back, over the same counter. |
+| coat/taken/n | Player n puts on one of their coats: wet wool. |
+| coat/off/n | He is out of it again. |
+| coat/ducks | The one at the counter is behind the counter. |
+| line | The sounding line at the end of the jetty, to be hauled up. |
+| line/knot | One knot of the line runs over the edge. A mark in the book. |
+| line/taut | The line hums. |
+| line/runs | It runs out of his hands, hissing, and is gone. |
+| line/up | Wet rope on wood. At its end a telephone in a bag, still lit. |
 | shore/alarm | The bell, very fast. Lamps on the water turn towards the shore. |
 | fog/back | The booth again, from the front. |
 | boat/dead | The starter turns once and stops. An empty hook where the key should be. |
@@ -356,6 +385,21 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 | follower/lamp | It is lit, twenty metres behind them. |
 | follower/out | Shot out. The ring on the water spreads. |
 | boat/drifts | An empty boat comes out of the fog, side first. |
+| coat | The fourth bell, in somebody's coat. |
+| coat/knock | A bell under wool: only a thud. |
+| coat/have | Buttons over wet wood, and a coat over the motor. From now on it hums. |
+| coat/falls | A heavy coat drops into the water. |
+| coat/rings | The fourth bell without its coat, brighter than the others. |
+| skiff | The skipper's kayak. Where he is. |
+| skipper/waves | Somebody sitting in a kayak raises a hand, palm down: slowly. |
+| skipper/gives | He reaches something over, and then points. |
+| skipper/flat | He and whoever is with him lie down flat. The pole drips. |
+| skipper/up | He sits up again. |
+| skipper/lands | A keel on gravel. Somebody gets out and runs. |
+| skipper/fetches | He pushes off again, and somebody has got in. |
+| skipper/gone | Two quick strokes, and reeds. |
+| turtles/down | Six of them slide into the water, the biggest one last. |
+| turtles/up | They climb back on their log. |
 | lake/dark | Every lamp on the lake goes out in the same moment. |
 | sky/opens | A crack of daylight opens on the ground of the lake and shines up through the water. |
 | sky/closes | It fades to a thread. |
@@ -372,6 +416,12 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 | dive/down | Down, along the crack, close enough to look through, and up again. |
 | dive/through | Under two keels, and lamps above them. |
 | far/lamp | One lamp on the far bank. |
+| ring | A blue swimming ring, left over from summer. Later: where the pupil is. |
+| lesson/back | Up to the hips, and then he turns round after all. |
+| lesson/floats | He lets go of the ground for three seconds. The other one laughs, quietly. |
+| lesson/ring | He is thrown a swimming ring. |
+| lesson/thanks | A word over to the pier. The men there sit down. |
+| lesson/over | The other one has him by the collar and pulls him ashore. |
 | hood | The brass hood of the last lamp, on a chain. |
 | lamp/snuff | A thread of smoke. |
 

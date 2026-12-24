@@ -1,7 +1,8 @@
 import { Course, toWorld } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
-import { areas, bearing, BELLS, booth, FLOOR, hall, HALL, LAKE, MID, STAND, start } from '../../../../content/missions/05-still-water/places.ts';
+import { areas, bearing, BELLS, booth, COAT, FLOOR, hall, HALL, LAKE, MID, STAND, start } from '../../../../content/missions/05-still-water/places.ts';
 import { course, GLASS, RISES, T } from '../../../../content/missions/05-still-water/room.ts';
+import { BOTTLES, COUNTER, CRUMBS, CUP, GRASS, LINE, LOG, RACK, SHOES, SHUTTER, WAITER, WAY } from '../../../../content/missions/05-still-water/life.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 
 // Almost no colour: grey, black, and the amber of a few flames. The only blue comes from below, and from there it is wrong.
@@ -56,7 +57,7 @@ function passes(f: Frame, at: (p: Vec3) => Vec3, yaw: number, _pitch: number) {
 
 function shore(f: Frame) {
   f.put('boothPost', 'post', booth);
-  f.lamp('boothLamp', f.at(booth, 0, 1.3), !f.has('booth/dark'), 90);
+  f.lamp('boothLamp', f.at(booth, 0, 1.3), !f.has('booth/bolts') && (!f.has('booth/dark') || latest(f, 'booth/light', 'booth/dark')), 90);
   if (!f.is('shore', 'hall')) return;
   // Bare feet, wet, from the car park to the door on the hill. They lead there and not back.
   for (let i = 0; i < 48; i++) {
@@ -156,6 +157,119 @@ function herons(f: Frame) {
     else if (t < 7) f.put(name, 'glide', f.at(name, Math.sin(a) * t * 5, 0.6 + t * 1.5, Math.cos(a) * t * 5), { yaw: a + Math.PI, roll: 0.3 * Math.sin(t * 9), size: 1.7 });
   });
 }
+
+// ---- Life. What one sees of the ten small situations in life.ts, and only from close by: the fog keeps the rest.
+/** Has `a` happened, and after `b`? */
+const latest = (f: Frame, a: string, b: string) => f.has(a) && (!f.has(b) || f.age(a) < f.age(b));
+const close = (f: Frame, at: Vec3, d = 45) => f.s.players.some((p) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < d);
+const VIEW = Math.atan2(SHUTTER[0] - booth[0], SHUTTER[2] - booth[2]);
+function onShore(f: Frame) {
+  if (!f.is('shore', 'hall')) return;
+  if (close(f, SHUTTER)) {
+    // As wide as a hand, for three seconds, and somebody behind it.
+    const up = Math.max(...['booth/looks', 'booth/gives'].map((q) => { const t = f.age(q); return t < 0 || t > 3 ? 0 : Math.min(1, t * 3, (3 - t) * 3); }));
+    f.put('ticketShutter', 'shutter', [SHUTTER[0], SHUTTER[1] + 0.24 * up, SHUTTER[2]], { yaw: VIEW, size: 0.44 });
+    f.put('ticketTray', 'tray', f.at(SHUTTER, 0, -0.03, 0.12, VIEW), { yaw: VIEW });
+    if (up > 0 && f.recent('booth/gives', 3)) f.put('ticketHand', 'glove', f.at(SHUTTER, 0.1, 0.05, 0.1 + 0.16 * up, VIEW), { yaw: VIEW, pitch: 1.4, size: 0.8 });
+  }
+  if (close(f, SHOES)) {
+    // Eight pairs in a row, toes to the lake, as one puts them down. One pair has been kicked over in a hurry.
+    for (let i = 0; i < 16; i++) {
+      const pair = i >> 1, hurry = pair === 5;
+      f.put('shoe' + i, 'boot', f.at(SHOES, (i % 2) * 0.17 + (hurry && i % 2 ? 0.5 : 0), 0, pair * 0.62, 0.45), { ground: true, yaw: hurry ? 2.1 + i : 1.2 + 0.09 * Math.sin(i * 2.3), roll: hurry && i % 2 ? 1.5 : 0, size: 0.78 + 0.05 * (pair % 4) });
+    }
+    BOTTLES.forEach((b, i) => { f.put('swimCup' + i, 'cup', f.at(b, 0.4, 0, 0.3 - i * 0.7), { ground: true, roll: i ? 1.5 : 0 }); f.put('swimTowel' + i, 'shawl', f.at(b, 0.8, 0.12, -0.5), { ground: true, pitch: 1.5, yaw: i * 2 }); });
+    // Out of the water and past their shoes, long steps, all the way to the cars.
+    for (let i = 0; i < 26; i++) f.put('fled' + i, 'wetPrint', f.at(mix([882.5, -37.4, -505], [908, -36.4, -489], i / 26), (i % 2 ? 0.2 : -0.2) + 0.3 * Math.sin(i), 0, 0.2 * Math.sin(i * 1.7)), { ground: true, yaw: face([882.5, 0, -505], [908, 0, -489]), size: 0.85 });
+  }
+  if (close(f, WAITER)) {
+    f.lamp('waiterLamp', f.at(CUP, -0.1, -0.3, 0.7), true, 110);
+    f.put('waiterFlask', 'flask', f.at(WAITER, 0.7, 0.05, 0.15), { ground: true, roll: f.recent('cup/pours', 1.6) ? 1.1 : 0 });
+    f.put('waiterCup', 'cup', f.at(WAITER, 0.55, 0.02, -0.1), { ground: true });
+    const gone = f.recent('cup/shared', 40), pours = f.age('cup/gives'), rings = f.age('cup/answers');
+    f.put('secondCup', 'cup', f.at(CUP, 0, 0, 0), { ground: true, roll: gone ? 1.5 : pours >= 0 && pours < 2 ? 1.2 : 0 });
+    // It goes into the lake, and a little later a ring comes back from where there is nobody.
+    const IN: Vec3 = [875.4, LAKE + 0.04, -513.6];
+    if (pours >= 0 && pours < 3) f.put('poured', 'bubbles', IN, { size: 0.3 + pours * 0.2 });
+    if (rings >= 0 && rings < 5) f.put('answered', 'bubbles', [IN[0] - 7 + rings * 1.4, IN[1], IN[2] - 0.6], { yaw: 1.2, size: 1.5 - rings * 0.22 });
+  }
+  birds(f);
+  if (!f.is('hall') || f.has('room/slides')) return;
+  if (close(f, CRUMBS) && !f.has('flock/fed')) f.put('crust', 'bread', CRUMBS, { ground: true, yaw: 0.6 });
+  if (close(f, COUNTER)) {
+    f.put('coatRail', 'coats', f.at(COUNTER, 0, 0, 2.6, HALL), { yaw: HALL });
+    f.put('coatCounter', 'mess', COUNTER, { yaw: HALL + Math.PI, size: 0.62 });
+    f.lamp('coatLamp', f.at(COUNTER, 1.1, 0.5, 0, HALL), true, 130);
+    f.put('coatBook', 'ledger', f.at(COUNTER, -0.7, 0.49, 0, HALL), { yaw: HALL });
+    const hands = ['coat/given', 'coat/back'].some((q) => f.recent(q, 5));
+    if (hands) f.put('coatNow', 'shawl', f.at(COUNTER, 0.1, 0.72, 0, HALL), { yaw: HALL, pitch: 1.3 });
+    f.put('coatNext', 'shawl', f.at(RACK, 0, 1.25, 0, HALL), { yaw: HALL });
+  }
+  f.s.players.forEach((p) => { if (latest(f, 'coat/taken/' + p.id, 'coat/off/' + p.id)) f.put('coatOn' + p.id, 'shawl', f.at(p.position, 0, 1.4, 0), { yaw: p.yaw + Math.PI, size: 1.12 }); });
+  if (close(f, LINE)) {
+    const taut = f.recent('line/taut', 2) ? 1 : 0, runs = f.age('line/runs'), out = f.has('line/up') || (runs >= 0 && runs < 14), over = f.at(LINE, 0.15, 0, -1.1, HALL);
+    f.put('lineCoil', 'mesh', f.at(LINE, 0.6, 0.1, 0.4, HALL), { size: 0.4, yaw: 1 });
+    if (!out) f.put('lineDown', 'rope', [over[0] + 0.03 * Math.sin(f.t * 40) * taut, LAKE - 0.6, over[2]], { yaw: HALL, roll: 0.05 * Math.sin(f.t * 1.4) * (1 - taut) });
+    if (runs >= 0 && runs < 2.5) f.put('lineRuns', 'springBoil', [over[0], LAKE + 0.05, over[2]], { size: 0.5 + runs * 0.4 });
+    f.put('lineBook', 'ledger', f.at(LINE, 0.9, 0.05, 0.9, HALL), { yaw: 0.4 });
+    // It is still lit.
+    if (f.recent('line/up', 30)) f.light('lineFound', f.at(LINE, -1.4, 0.3, 1.1, HALL), 70, 2.5, BELOW);
+  }
+}
+function birds(f: Frame) {
+  const at = f.at('flock'), gone = f.age('flock/up'), hop = f.age('flock/warns');
+  if (!f.is('hall') || gone > 7 || !Number.isFinite(at[0]) || !close(f, at, 60)) return;
+  for (let i = 0; i < 5; i++) {
+    const a = i * 1.26 + 0.4, x = Math.sin(a) * (0.5 + 0.22 * i), z = Math.cos(a) * (0.5 + 0.2 * i);
+    if (gone >= 0) f.put('bird' + i, i % 2 === Math.floor(f.t * 6) % 2 ? 'glide' : 'gull', f.at(at, x + Math.sin(a) * gone * 4, 0.3 + gone * (1.6 + 0.2 * i), z + Math.cos(a) * gone * 4), { yaw: a + Math.PI, size: 0.8 });
+    else f.put('bird' + i, hop >= 0 && hop < 2 && Math.floor(f.t * 7 + i) % 2 ? 'glide' : 'gull', f.at(at, x, hop >= 0 && hop < 2 ? 0.7 * Math.sin((hop / 2) * Math.PI) : 0.02 * Math.abs(Math.sin(f.t * 5 + i)), z), { yaw: f.recent('flock/hush', 3) ? face(at, GRASS[1]) : f.t * 0.3 + a, size: 0.62 });
+  }
+}
+/** Which way a boat lies on the skipper's course. */
+const lies = (p: Vec3) => { let best = 0; for (let i = 1; i < WAY.length - 1; i++) if (Math.hypot(p[0] - WAY[i][0], p[2] - WAY[i][2]) < Math.hypot(p[0] - WAY[best][0], p[2] - WAY[best][2])) best = i; return face(WAY[best], WAY[best + 1]); };
+function onLake(f: Frame) {
+  if (!f.is('lake', 'sky')) return;
+  if (close(f, COAT, 60)) {
+    const buoy: Vec3 = [COAT[0], LAKE + 0.05 * Math.sin(f.t * 0.9), COAT[2]], off = f.has('coat/have') || f.has('coat/falls'), t = Math.min(...['coat/knock', 'coat/rings'].map((q) => (f.has(q) ? f.age(q) : 99))), swing = t < 5 ? Math.sin(t * 4.4) * 0.4 * Math.exp(-t * 0.6) : 0;
+    f.put('raft3', 'crate', f.at(buoy, 0, -0.25), { yaw: 2, size: 1.7 });
+    for (const s of [-1, 1]) f.put('leg3' + s, 'propTimber', f.at(buoy, 0, 1.5, s * 0.55, bearing), { yaw: bearing, pitch: 1.5708 - s * 0.32 });
+    f.put('ring3', 'bell', f.at(buoy, 0, 2, 0), { yaw: bearing, roll: swing, size: 1.25 });
+    // Both sleeves knotted round it. With every stroke it slides a little.
+    const slid = off ? 0 : clamp(f.elapsed / 150) * 0.45;
+    if (!off) for (const s of [0, 1]) f.put('coatRound' + s, 'shawl', f.at(buoy, 0, 2.2 - slid, 0), { yaw: bearing + s * Math.PI, roll: swing, size: 1.35 });
+    if (f.recent('coat/falls', 40)) f.put('coatFloats', 'shawl', f.at(buoy, 1.2 + f.age('coat/falls') * 0.05, -2, 0.6), { pitch: 1.5, yaw: f.t * 0.05, size: 1.3 });
+    f.put('bellBoat', 'kayak', f.at(buoy, 1.9, 0, 0.5 + 0.15 * Math.sin(f.t * 0.4)), { yaw: 0.5 + 0.1 * Math.sin(f.t * 0.3) });
+  }
+  if (f.has('coat/have')) { const v = f.s.vehicles.find((q) => q.occupants.length && q.held === undefined); if (v) f.put('coatOverMotor', 'shawl', f.at(v.position, 0, 0.9, 3.7, yawOf(v.rotation)), { yaw: yawOf(v.rotation), size: 1.5 }); }
+  const boat = f.at('skiff'), away = f.age('skipper/gone');
+  if (f.is('lake') && Number.isFinite(boat[0]) && away < 7 && close(f, boat, 60)) {
+    const yaw = lies(boat), at: Vec3 = [boat[0] + Math.max(0, away) * 1.1, LAKE + 0.02 * Math.sin(f.t), boat[2] - Math.max(0, away) * 2.6], flat = latest(f, 'skipper/flat', 'skipper/up') || away >= 0;
+    f.put('skiffHull', 'kayak', at, { yaw, size: 1.5 });
+    f.actor('skipper', 'elder', f.at(at, 0, flat ? 0.05 : 0.12, 0.9, yaw), flat ? 'lie' : f.recent('skipper/gives', 6) ? 'point' : f.recent('skipper/waves', 4) ? 'wave' : 'kerb', f.recent('skipper/gives', 6) ? face(at, COAT) : yaw);
+    if (!flat) f.put('skipperPole', 'pole', f.at(at, 0.5, 0.2, 0.8, yaw), { roll: 0.35 + 0.12 * Math.sin(f.t * 1.6), yaw, size: 0.8 });
+    // Somebody under a blanket, on the way over. On the way back the boat is empty.
+    if (!latest(f, 'skipper/lands', 'skipper/fetches')) f.actor('ferried', 'resident', f.at(at, 0, 0.05, -1.1, yaw), 'lie', yaw + Math.PI);
+  }
+  // On an old log, in order of size, and every head turned to the same place in the water.
+  if (close(f, LOG, 50)) {
+    const it = f.at('follower'), down = f.age('turtles/down'), dry = down < 0 || latest(f, 'turtles/up', 'turtles/down');
+    f.put('turtleLog', 'propTimber', [LOG[0], LAKE + 0.08, LOG[2]], { yaw: bearing + 1.1, size: 1.6 });
+    for (let i = 0; i < 6; i++) {
+      const p = f.at([LOG[0], LAKE + 0.27, LOG[2]], 0, 0, (i - 2.5) * 0.42, bearing + 1.1), slide = dry ? 0 : clamp((down - i * 0.12) * 2.5);
+      if (slide < 1) f.put('turtle' + i, 'turtle', f.at(p, slide * 0.7, -slide * 0.4, 0, bearing + 1.1), { yaw: Number.isFinite(it[0]) ? face(p, it) : 0, roll: -slide * 0.8, size: 1.9 - i * 0.17 });
+      else if (down < 3) f.put('turtlePlop' + i, 'bubbles', f.at(p, 0.8, -0.24, 0, bearing + 1.1), { size: 0.25 + down * 0.1 });
+    }
+  }
+}
+function onFarBank(f: Frame) {
+  if (!f.is('far', 'complete')) return;
+  // He is across, and so is somebody with a blanket round the shoulders.
+  if (!f.has('skipper/gone')) { f.put('skiffHull', 'kayak', [596, -36.7, -117], { ground: true, yaw: 0.8, size: 1.5 }); f.put('skipperPole', 'pole', [597.4, -36.8, -117.6], { ground: true, roll: 1.5, yaw: 0.8, size: 0.8 }); f.put('ferryBlanket', 'shawl', [595.2, -36.6, -115.4], { ground: true, pitch: 1.5 }); }
+  const ring = f.at('ring');
+  if (Number.isFinite(ring[0])) f.put('swimRing', 'tube', f.has('lesson/ring') ? ring : f.at(ring, 0, 0.1), { pitch: 1.5708, size: 0.95 });
+  // Whoever has drunk with the one at the boat finds the second cup here.
+  if (f.has('cup/shared')) f.put('secondCup', 'cup', f.at(areas.lamp.center, -1, 0, 0.5), { ground: true });
+}
 export const stillWater: Score = (f) => {
   shore(f);
   ballroom(f);
@@ -165,4 +279,7 @@ export const stillWater: Score = (f) => {
   reeds(f);
   bank(f);
   herons(f);
+  onShore(f);
+  onLake(f);
+  onFarBank(f);
 };

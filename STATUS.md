@@ -1,5 +1,5 @@
-state: done
-step: missions 5 and 6 are written, tested and noted. Waiting for eyes: films and stills below
+state: working
+step: life in the places we have (docs/LIFE.md): ten small situations in mission 5, then ten in mission 6. Both missions in acts are done.
 ## Take over
 Mission 6 is new, everything of it:
 - `content/missions/06-home-court/`, `src/client/stage/missions/06.ts`, `src/client/stage/film/scenes/home-court.ts`

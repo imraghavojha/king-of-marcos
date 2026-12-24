@@ -1,9 +1,10 @@
 import type { Action, Beat, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { mark, since } from '../06-home-court/host.ts';
-import { areas, bearing, BELLS, FLOOR, hall, HALL, MID, start, yaw } from './places.ts';
+import { areas, bearing, BELLS, COAT, FLOOR, hall, HALL, MID, start, yaw } from './places.ts';
 import { allSilent, bells, boatNear, deep, drift, fade, follow, gates, gather, LIT, lost, nextBell, people, pressed, search, silent, turn } from './quiet.ts';
 import { bandstand, big, building, course, wayOut } from './room.ts';
+import { cloakroom, coat, CRUMBS, cups, CUP, disguise, flock, GRASS, GUEST, lesson, LINE, POOL, RACK, RING, BOTTLES, SHUTTER, skipper, sounding, TEACHER, ticket, turtles, WAITER, WAY } from './life.ts';
 import { lines } from './lines.ts';
 
 // The quiet one. They came out of this lake, and something is still open down there. PLAN.md has the reasons, NOTES.md
@@ -43,7 +44,7 @@ const choir = once('choir', (c) => {
 });
 /** One wrong thing at a time, and most of them are herons. */
 const herons = (c: C) => { if (c.tick % 10 === 0) for (let i = 0; i < 3; i++) if (c.near('heron' + (i + 1), 11) && mark(c, 'heron/' + i)) c.act(cue('heron/' + i)); };
-const before = [herons, stroke, beside, alarm, noKey, lost];
+const before = [herons, stroke, beside, alarm, noKey, lost, ticket, cups];
 
 // ---- On the water
 /** A lamp on the last bank, and an old man beside it. */
@@ -65,8 +66,10 @@ export default {
     { weather: 'fog', hour: 7.1 },
     { vehicle: 'glassBoat', tag: 'glass', at: 'boat', yaw: bearing },
     { throttle: 'glass', enabled: false },
-    ...['bell0', 'bell1', 'bell2', 'pull0', 'pull1', 'pull2', 'follower', 'taken', 'under', 'gap', 'hood'].map((id): Action => ({ setProp: id, active: false })),
+    ...['bell0', 'bell1', 'bell2', 'pull0', 'pull1', 'pull2', 'follower', 'taken', 'under', 'gap', 'hood', 'shutter', 'crumbs', 'flock', 'cowl', 'line', 'cup', 'coat', 'skiff', 'ring'].map((id): Action => ({ setProp: id, active: false })),
     { reward: 'crossbow', at: 'booth' },
+    // What is left of a New Year's party that went swimming.
+    ...BOTTLES.map((at): Action => ({ reward: 'bottle', at })),
   ],
   props: [
     { id: 'bandstand', at: 'stand', via: 'shot', actions: [] },
@@ -81,6 +84,16 @@ export default {
     { id: 'under', at: [652, -39.4, -379], via: 'use', radius: 4.5, repeat: true, actions: [] },
     { id: 'gap', at: [543.5, -39.4, -197], via: 'use', radius: 4.5, repeat: true, actions: [] },
     { id: 'hood', at: [586.7, -35.7, -154.6], via: 'use', radius: 2.6, actions: [cue('lamp/snuff')] },
+    // Life, see life.ts. Whatever is here can be left alone.
+    { id: 'shutter', at: SHUTTER, via: 'use', radius: 2.3, repeat: true, actions: [] },
+    { id: 'crumbs', at: CRUMBS, via: 'use', radius: 2.2, repeat: true, actions: [] },
+    { id: 'flock', at: GRASS[0], via: 'shot', actions: [] },
+    { id: 'cowl', at: [RACK[0], RACK[1] + 0.9, RACK[2]], via: 'use', radius: 2.2, repeat: true, actions: [] },
+    { id: 'line', at: [LINE[0], LINE[1] + 0.9, LINE[2]], via: 'use', radius: 2.4, work: 5, actions: [] },
+    { id: 'cup', at: CUP, via: 'use', radius: 2, repeat: true, actions: [] },
+    { id: 'coat', at: [COAT[0], COAT[1] + 0.9, COAT[2]], via: 'use', radius: 5, repeat: true, actions: [] },
+    { id: 'skiff', at: WAY[0], via: 'use', radius: 5, repeat: true, actions: [] },
+    { id: 'ring', at: RING, via: 'use', radius: 2.2, repeat: true, actions: [] },
   ],
   acts: [
     {
@@ -91,10 +104,13 @@ export default {
       quiet: true,
       pace: 'walk',
       arrive: [cue('film/still'), cue('shore/fog')],
+      population: [
+        // Beside the boat, with a lantern and two cups.
+        { id: 'waiter', kind: 'guard', at: WAITER, count: 1, units: ['lantern'], contingent: 'lantern', pose: 'sit', yaw: 1.2, calm: true },
+      ],
       beats: [
         alive('before', ...before),
         { id: 'who', when: (c) => c.elapsed > 13, actions: [lines.bell] },
-        { id: 'booth', when: (c) => !!c.near('booth', 13), actions: [cue('booth/dark')] },
         { id: 'steps', gap: 6, when: (c) => c.elapsed > 27, actions: [lines.steps, cue('steps/stop')] },
         { id: 'mine', gap: 2, when: (c) => c.elapsed > 27, actions: [lines.mine] },
       ],
@@ -119,9 +135,14 @@ export default {
         { id: 'slow', kind: 'guard', at: hall(-1.5, 0.23, -5.6), count: 1, units: ['lantern'], contingent: 'lantern', pose: 'guard', yaw: HALL },
         { id: 'stairs', kind: 'guard', at: hall(23, 0.23, -5.4), count: [1, 2, 2, 3], units: ['lantern', 'crossbowman'], contingent: 'lantern', pose: 'guard', yaw: HALL },
         { id: 'pier', kind: 'guard', at: hall(4, -3.62, -16), count: [1, 2, 3, 3], units: ['lantern', 'crossbowman', 'netter'], contingent: 'lantern', pose: 'guard', yaw: HALL },
+        // The one with the birds, the cloakroom and whoever comes to it, and the one with the line.
+        { id: 'feeder', kind: 'patrol', at: GRASS[0], count: 1, units: ['lantern'], contingent: 'lantern', route: GRASS, calm: true },
+        { id: 'clerk', kind: 'guard', at: hall(13, 0.23, 2.5), count: 1, units: ['lantern'], contingent: 'lantern', pose: 'work', yaw: HALL, calm: true },
+        { id: 'guest', kind: 'patrol', at: GUEST[1], count: 1, units: ['lantern'], contingent: 'lantern', route: GUEST, calm: true },
+        { id: 'sounder', kind: 'guard', at: hall(20.3, -3.62, -16.4), count: 1, units: ['lantern'], contingent: 'lantern', pose: 'work', yaw: HALL, calm: true },
       ],
       beats: [
-        alive('before', ...before, choir, building),
+        alive('before', ...before, choir, building, flock, cloakroom, disguise, sounding),
         { id: 'pray', when: (c) => c.big === '' && !!c.near('lobby', 9), actions: [lines.pray] },
         { id: 'upstairs', when: (c) => c.big === '' && (c.used('key') || !!c.near('lobby', 6) || !!c.near('terrace', 6)) && !c.inside('ballroom'), gap: 5, actions: [lines.upstairs] },
       ],
@@ -139,7 +160,7 @@ export default {
       quiet: true,
       arrive: [cue('lake/begins'), ...[0, 1, 2].map((i): Action => ({ setProp: 'bell' + i, active: true })), { setProp: 'key', active: false }],
       beats: [
-        alive('lake', building, people, bells, search, follow, drift),
+        alive('lake', building, people, bells, search, follow, drift, disguise, coat, skipper, turtles),
         { id: 'key', when: (c) => c.elapsed > 2, actions: [lines.key] },
         { id: 'why', gap: 4, when: (c) => c.elapsed > 9, actions: [lines.bells] },
         { id: 'last', gap: 4, when: (c) => BELLS.filter((_, i) => silent(c, i)).length === 2, actions: [lines.lastBell] },
@@ -158,7 +179,7 @@ export default {
       quiet: true,
       arrive: [cue('lake/dark'), cue('sky/opens')],
       beats: [
-        alive('sky', people, bells, gather, drift, follow_, (c) => turn(c, LIT), deep, dive('under', 'down')),
+        alive('sky', people, bells, gather, drift, coat, turtles, follow_, (c) => turn(c, LIT), deep, dive('under', 'down')),
         { id: 'glass', when: (c) => !!c.near('spring', 20), actions: [lines.glass] },
         { id: 'after', gap: 3, when: (c) => since(c, 'turned') > 4, actions: [lines.after, { checkpoint: true }] },
         { id: 'liar', gap: 3, when: (c) => since(c, 'turned') > 1 && [0, 1, 2].some((i) => since(c, 'rang/' + i) > 5), actions: [lines.liar] },
@@ -176,9 +197,11 @@ export default {
       arrive: [cue('far/lamp'), { setProp: 'hood', active: true }, { throttle: 'glass', enabled: true }, { reward: 'heal', at: 'steps' }],
       population: [
         { id: 'pierMen', kind: 'guard', at: [573, -36.9, -141], count: [1, 2, 3, 4], units: ['lantern', 'crossbowman', 'netter'], contingent: 'lantern', pose: 'guard', yaw: Math.PI / 2 },
+        { id: 'pupil', kind: 'patrol', at: POOL[0], count: 1, units: ['lantern'], contingent: 'lantern', route: POOL, calm: true },
+        { id: 'teacher', kind: 'guard', at: TEACHER, count: 1, units: ['lantern'], contingent: 'lantern', pose: 'talk', yaw: -1.2, calm: true },
       ],
       beats: [
-        alive('far', herons, bells, fade, gates, keeper, drift, follow_, (c) => { if (c.counters.turned === undefined && c.near('steps', 60)) turn(c, ['gate1', 'gate0']); }, deep, dive('gap', 'through')),
+        alive('far', herons, bells, fade, lesson, gates, keeper, drift, follow_, (c) => { if (c.counters.turned === undefined && c.near('steps', 60)) turn(c, ['gate1', 'gate0']); }, deep, dive('gap', 'through')),
         { id: 'lamp', when: (c) => !!c.near('steps', 40), actions: [lines.lamp] },
         { id: 'out', gap: 3, when: (c) => !!c.near('lamp', 9), actions: [lines.out] },
       ],
