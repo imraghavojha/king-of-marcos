@@ -11,6 +11,7 @@ import { habitOf, LESSON } from './habits.ts';
 import { HOLD, hold } from './nerve.ts';
 import { guardOf } from './pressure.ts';
 import { fit } from '../shared/stride.ts';
+import { onWay, type Walk } from './legs.ts';
 
 // What the army does about a habit: section 3 of docs/DIRECTOR.md. One can see it before it works, it makes sense for
 // men with swords, and it opens another door. It changes who comes and how they stand, never how strong they are, and
@@ -113,11 +114,9 @@ interface Mask {
   cry: number;
 }
 /** They run to a way out and lean on it. */
-interface Bar {
+interface Bar extends Walk {
   first: number;
   ids: number[];
-  way: number[];
-  done: number;
   to: Vec3;
   other?: Vec3;
   until: number;
@@ -489,15 +488,15 @@ function lean(g: Game) {
       }
       continue;
     }
-    b.done += fit(RUN) / 30;
-    if (!along(b.way, b.done)) {
+    const at = onWay(b, RUN);
+    if (at === null || !along(b.way, at)) {
       b.there = true;
       b.until = s.time + PATIENCE;
       if (b.other) for (const x of [-1.6, 1.6]) pots.push([s.time + 15, b.other[0] + x, b.other[1] + 1, b.other[2]]);
       continue;
     }
     men.forEach((i, rank) => {
-      if (!along(b.way, Math.max(0, b.done - rank * 1.25))) return;
+      if (!along(b.way, Math.max(0, at - rank * 1.25))) return;
       const dx = spot[0] - v.x[i],
         dz = spot[2] - v.z[i],
         d = Math.hypot(dx, dz);

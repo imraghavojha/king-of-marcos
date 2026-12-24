@@ -50,8 +50,9 @@ export function takeLanes(g: Game) {
   cells.clear();
   for (let i = 0; i < b.count; i++) {
     if (!b.pose[i]) {
+      if (!a.lane[i] && !a.lag[i]) continue;
       // He got up while he was being moved: from where he was seen, not from the line.
-      if ((a.lane[i] || a.lag[i]) && a.hp[i] > 0) put(i);
+      if (a.hp[i] > 0) put(i);
       a.lane[i] = a.lag[i] = a.laneX[i] = a.laneZ[i] = 0;
       continue;
     }

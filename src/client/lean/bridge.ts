@@ -14,12 +14,13 @@ export interface LeanLook {
   /** Pictures stacked in one texture, what is thrown away of them, and the mains for small things and for lamps. */
   layers?: THREE.Texture; cut?: number; power?: { value: number }[];
 }
-export interface Lit { apply(p: Program): void }
+/** `near` tells a program which lamps and furnished rooms reach a ball. A negative radius: ask for all of them. */
+export interface Lit { apply(p: Program): void; near(p: Program, x: number, y: number, z: number, r: number, rooms: boolean): void }
 
 /** One list of numbers on the chip. Many shapes may read it: a car's levels share their corners. */
 interface Store { gl: WebGLBuffer; version: number; size: number; users: number }
 interface Shape { vao: WebGLVertexArrayObject; /** What each attribute was bound to. */ buffers: Map<string, { source: object; store: Store }>; index: Store | null; indexSource: object | null; indexType: number; count: number; keys: string; box: THREE.Sphere }
-interface Item { object: THREE.Mesh; material: THREE.Material; group: { start: number; count: number } | null; key: number; far: number }
+interface Item { object: THREE.Mesh; material: THREE.Material; group: { start: number; count: number } | null; key: number; far: number; /** The ball it lies in, if anybody knows. */ x: number; y: number; z: number; r: number }
 const AT: Record<string, number> = { position: 0, normal: 1, uv: 2, color: 3, skinIndex: 4, skinWeight: 5, look: 11, size: 12, finish: 13, tint: 3, extra: 11, info: 3, slot: 11, under: 12, phaseHeatFadeFlip: 11, sootColor: 12, burstState: 11, burstTint: 12, burstMorph: 13, place: 11, age: 3, breath: 11, kind: 12, own: 11, stand: 12, spot: 11, way: 12, strength: 11 };
 const FLAGS = { SKIN: 1, INSTANCED: 2, MAP: 4, VCOLOR: 8, GLOW: 16, CUT: 32, PIECE: 64, FINISH: 128, MORPH: 256 } as const;
 
@@ -30,6 +31,8 @@ export class Bridge {
   private readonly solid: Item[] = []; private readonly clear: Item[] = []; private readonly casters: Item[] = []; private stamp = 0;
   private readonly white: WebGLTexture; private readonly sphere = new THREE.Sphere(); private readonly m = new THREE.Matrix4(); private readonly f32 = new Float32Array(16); private readonly color = new THREE.Color(); private readonly flat = new Float32Array(76 * 16);
   draws = 0; triangles = 0; objects = 0;
+  /** For measuring: called with the name of each kind before the first of it is drawn. */
+  onKind: ((name: string) => void) | null = null;
   constructor(gl: GL) {
     this.gl = gl; this.white = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, this.white); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
     // What the game is known to need is built behind the title card. Anything else is built when it is first seen.
@@ -57,14 +60,15 @@ export class Bridge {
   }
   private list(o: THREE.Mesh, eye: ArrayLike<number>, seen: Float32Array): void {
     const g = o.geometry, count = (o as THREE.InstancedMesh).isInstancedMesh ? (o as THREE.InstancedMesh).count : (g as THREE.InstancedBufferGeometry).isInstancedBufferGeometry ? (g as THREE.InstancedBufferGeometry).instanceCount : 1;
-    if (!count || !g.attributes.position) return; const e = o.matrixWorld.elements; let far = Math.hypot(e[12] - eye[0], e[13] - eye[1], e[14] - eye[2]), out = false;
+    if (!count || !g.attributes.position) return; const e = o.matrixWorld.elements; let far = Math.hypot(e[12] - eye[0], e[13] - eye[1], e[14] - eye[2]), out = false, bx = 0, by = 0, bz = 0, br = -1;
     if (count === 1 || !(o as THREE.InstancedMesh).isInstancedMesh) {
       if (!g.boundingSphere) g.computeBoundingSphere(); const s = this.sphere; s.copy((o as THREE.SkinnedMesh).isSkinnedMesh ? PERSON : g.boundingSphere!).applyMatrix4(o.matrixWorld); const { x, y, z } = s.center, r = s.radius;
+      if (Number.isFinite(r) && !(g as THREE.InstancedBufferGeometry).isInstancedBufferGeometry) { bx = x; by = y; bz = z; br = r; }
       if (Number.isFinite(r) && o.frustumCulled) { far = Math.hypot(x - eye[0], y - eye[1], z - eye[2]); if (far - r > 420 || r < far * 0.0014) return; out = !sees(seen, x - r, y - r, z - r, x + r, y + r, z + r); if (out && (!o.castShadow || far - r > 26)) return; }
     }
     this.objects++;
     const put = (m: THREE.Material, group: Item['group']): void => {
-      const look = m.userData.lean as LeanLook | undefined; if (!m.visible || look?.skip || (m.transparent && m.opacity < 0.004)) return; const item: Item = { object: o, material: m, group, key: this.keyOf(o, m), far };
+      const look = m.userData.lean as LeanLook | undefined; if (!m.visible || look?.skip || (m.transparent && m.opacity < 0.004)) return; const item: Item = { object: o, material: m, group, key: this.keyOf(o, m), far, x: bx, y: by, z: bz, r: br };
       if (o.castShadow && far < 30 && !m.transparent && !(look?.kind && MOVED.has(look.kind))) this.casters.push(item); if (out || o.layers.mask === 4) return; (m.transparent || m.blending === THREE.AdditiveBlending ? this.clear : this.solid).push(item);
     };
     if (Array.isArray(o.material)) for (const part of g.groups) { const m = o.material[part.materialIndex ?? 0]; if (m) put(m, part); } else put(o.material, null);
@@ -140,9 +144,11 @@ export class Bridge {
 
   private paint(list: Item[], light: Lit | null, clip: Mat | null): void {
     const { gl } = this; let last: Program | null = null, side = -1, blend = '';
-    for (const { object: o, material: mat, group, key: full } of list) {
+    let named = -1; for (const { object: o, material: mat, group, key: full, x, y, z, r } of list) {
       const key = clip ? full & 3 | ((full & 36) === 36 ? 36 : 0) | (full >> 12 === KIND.car ? KIND.car * 4096 : 0) : full, p = this.program(key, !!clip).finish(), m = mat as THREE.MeshStandardMaterial, look = mat.userData.lean as LeanLook | undefined;
       if (p !== last) { p.use(); last = p; if (clip) p.mat('uLight', clip); else light!.apply(p); p.int('uMap', 1).int('uBones', 2).int('uMorphs', 3).int('uMap2', 4).int('uWalls', 5).int('uRows', 6).int('uRig', 7).int('uLooks', 8).int('uLayers', 10); }
+      if (this.onKind && !clip && full >> 12 !== named) { named = full >> 12; this.onKind(`${KIND_NAMES[named]}${full & 1 ? ' skinned' : ''}`); }
+      if (!clip) light!.near(p, x, y, z, r, named < 0 ? !(full >> 12 >= KIND.car && full >> 12 <= KIND.carShade) : !(named >= KIND.car && named <= KIND.carShade));
       const wanted = mat.side === THREE.DoubleSide || o.matrixWorld.determinant() < 0 || clip ? 0 : mat.side === THREE.BackSide ? 2 : 1; if (wanted !== side) { side = wanted; if (side) { gl.enable(gl.CULL_FACE); gl.cullFace(side === 2 ? gl.FRONT : gl.BACK); } else gl.disable(gl.CULL_FACE); }
       if (!clip) {
         const adds = mat.blending === THREE.AdditiveBlending || (mat.blending === THREE.CustomBlending && mat.blendDst === THREE.OneFactor), b = mat.transparent || adds ? `${adds ? 'add' : 'mix'}${mat.depthWrite}` : 'none'; if (b !== blend) { blend = b; if (b === 'none') gl.disable(gl.BLEND); else { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, adds ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA); } gl.depthMask(b === 'none' || mat.depthWrite); }
@@ -176,6 +182,7 @@ export class Bridge {
   drawClear(light: Lit): void { this.paint(this.clear, light, null); }
   drawShadows(clip: Mat): void { this.paint(this.casters, null, clip); }
 }
+const KIND_NAMES = Object.keys(KIND);
 /** These put their corners somewhere only their own shader knows. They throw no shadow here. */
 const MOVED = new Set(['banner', 'hole', 'arrow', 'breath', 'puff', 'flame', 'steam']);
 /** A person by his bones reaches farther than his mesh at rest. */

@@ -12,6 +12,7 @@ import { bandGroup, orderGroup } from './bands.ts';
 import { habitOf } from './habits.ts';
 import type { HabitId } from '../shared/habits.ts';
 import { startHerd, stopHerd } from './herd.ts';
+import { GONE } from './body.ts';
 import { openCourse, openPiece, removePiece, startPiece, sweepOff } from './heave.ts';
 import { explode, wound } from './combat.ts';
 import type { Game } from './index.ts';
@@ -298,6 +299,8 @@ export class Runtime implements MissionContext {
         a.hp[i] > 0 &&
         !b.pose[i] &&
         !(b.flags[i] & 16) &&
+        // Whoever has given up is nobody to be beaten any more.
+        !(a.maimed[i] & GONE) &&
         (group === undefined || code === a.group[i]) &&
         (!area || inside(area, b.x[i], b.y[i], b.z[i]))
       )

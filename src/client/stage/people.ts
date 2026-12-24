@@ -196,7 +196,7 @@ class Actor extends T.Object3D {
     if (!fixed)
       for (const p of around.players) {
         const v = Math.hypot(p.vx, p.vz);
-        if (v < 2.2) continue;
+        if (!(v >= 2.2)) continue;
         const dx = this.at[0] - p.at[0],
           dz = this.at[2] - p.at[2],
           ahead = (dx * p.vx + dz * p.vz) / v;
@@ -375,8 +375,11 @@ export function gather(f: Frame, ctx: ClientContext, dt: number) {
   for (const p of f.s.players) {
     const own = ctx.local?.state.id === p.id ? ctx.local.position : p.position,
       was = speeds.get(p.id) ?? { at: [...own] as Vec3, vx: 0, vz: 0 };
-    was.vx = ease(was.vx, (own[0] - was.at[0]) / step, 10, step);
-    was.vz = ease(was.vz, (own[2] - was.at[2]) / step, 10, step);
+    // While time stands still nobody has a speed. Dividing by it would leave everybody without a place for good.
+    if (step > 1e-4) {
+      was.vx = ease(was.vx, (own[0] - was.at[0]) / step, 10, step);
+      was.vz = ease(was.vz, (own[2] - was.at[2]) / step, 10, step);
+    }
     was.at = [own[0], own[1], own[2]];
     speeds.set(p.id, was);
     players.push({ at: was.at, head: 1.6, vx: was.vx, vz: was.vz });

@@ -92,7 +92,7 @@ export function surface<M extends THREE.MeshStandardNodeMaterial>(material: M, o
         const pool = float(0).toVar();
         if (puddles > 0 && cover) If(flat.greaterThan(0).and(environment.wetness.greaterThan(0.15)), () => {
           const away = p.sub(frame.cameraPosition).length().toConst(), hollow = float(0).toVar();
-          If(away.lessThan(60), () => { hollow.assign(cover!.hollow(p).mul(smoothstep(60, 45, away))); });
+          If(away.lessThan(60), () => { hollow.assign(cover!.hollow(p, pixelNoise()).mul(smoothstep(60, 45, away))); });
           const wild = surfaceNoise(p.xz.mul(0.043)).r.mul(0.62).add(surfaceNoise(p.xz.mul(0.21)).r.mul(0.3)).add(height.oneMinus().mul(0.22)).add(hollow.mul(2.6)).toConst();
           const basin = options.basin?.toConst(), low = basin ? mix(wild, basin.y.add(wild.sub(0.57).mul(0.6)), basin.x).toConst() : wild;
           const level = environment.wetness.mul(-0.34).add(0.87);

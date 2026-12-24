@@ -161,7 +161,7 @@ export function south(c: C) {
 /** And whoever was still on his way here is not missed. The houses keep theirs. */
 export function thin(c: C) {
   if (c.counters['files/off'] === undefined || c.tick % 15) return;
-  const g = host(c), a = g.s.army, v = a.view, late = c.id === 'court' || c.id === 'names' || c.id === 'wire' || c.id === 'power', rounds = a.groups.indexOf('houses/street');
+  const g = host(c), a = g.s.army, v = a.view, late = c.id === 'court' || c.id === 'names' || c.id === 'wire' || c.id === 'drag' || c.id === 'power', rounds = a.groups.indexOf('houses/street');
   for (let i = 0; i < v.count; i++) {
     // Those who walk their rounds have nothing left to go round, in any act.
     const round = a.group[i] === rounds && rounds > 0;

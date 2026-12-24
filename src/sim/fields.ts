@@ -65,6 +65,12 @@ export function crowdings(n: number) {
     /** Until this tick he keeps back from a player who is above or below him and out of reach. */
     aloof: new Uint32Array(n),
     under: new Uint8Array(n),
+    /** Wounds that last, and whether he has given up. Bits in body.ts. */
+    maimed: new Uint8Array(n),
+    kneeUntil: new Uint32Array(n),
+    /** Ticks he has run after somebody, and until when he is out of breath. See chase.ts. */
+    breath: new Uint8Array(n),
+    blown: new Uint32Array(n),
     /** Until this tick his ears ring: he ducks where he is, hears no order and strikes nobody. */
     deaf: new Uint32Array(n),
     /** Until this tick a commander does not let himself be stabbed again. */

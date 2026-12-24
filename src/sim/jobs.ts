@@ -7,17 +7,16 @@ import { along, spot, wake, type Squad } from './population.ts';
 import { ignite } from './combat.ts';
 import { anim, counter, type State } from './state.ts';
 import { fit } from '../shared/stride.ts';
+import { onWay, type Walk } from './legs.ts';
 
 // What ordinary men do who were not sent for the players: set fire to a car, carry off a crate, bar a door, free their
 // own man. Groups with a plan do it their own way, see groups/. Whatever these do can be seen from across the street,
 // takes them some seconds, and one shot ends it.
 
-interface Job {
+interface Job extends Walk {
   goal: Goal;
   first: number;
   ids: number[];
-  way: number[];
-  done: number;
   stage: 'go' | 'work' | 'away';
   until: number;
   to: Vec3;
@@ -144,17 +143,18 @@ export function jobTick(g: Game) {
         [job.loot] = s.pickups.splice(crates(), 1);
         const back: number[] = [];
         for (let k = job.way.length - 3; k >= 0; k -= 3) back.push(job.way[k], job.way[k + 1], job.way[k + 2]);
-        Object.assign(job, { way: back, done: 0, stage: 'away', until: s.time + 1500 });
+        Object.assign(job, { way: back, done: 0, ...(job.v !== undefined && { at: 0, v: 0 }), stage: 'away', until: s.time + 1500 });
         continue;
       }
       wake(g, q);
       list.splice(n, 1);
       continue;
     }
-    job.done += fit(RUN) / 30;
-    const there = !along(job.way, job.done) || s.time > job.until;
+    const at = onWay(job, RUN),
+      there = at === null || !along(job.way, at) || s.time > job.until,
+      gone = at ?? job.done;
     men.forEach((i, rank) => {
-      if (!along(job.way, Math.max(0, job.done - rank * 1.25))) return;
+      if (!along(job.way, Math.max(0, gone - rank * 1.25))) return;
       const dx = spot[0] - v.x[i],
         dz = spot[2] - v.z[i],
         d = Math.hypot(dx, dz);
