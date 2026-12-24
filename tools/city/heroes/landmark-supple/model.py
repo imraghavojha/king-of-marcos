@@ -323,11 +323,19 @@ def lean(old):
     def box(m, low, high, material, skip=""):
         back, front = sorted((low[1], high[1]), key=abs)
         if 0.05 < abs(back) and abs(front) - abs(back) < 0.06:
+            thin = abs(front) - abs(back)
+            if abs(thin - 0.035) < 1e-6: m.upright([(low[0], low[2]), (high[0], low[2]), (high[0], high[2]), (low[0], high[2])], front, material, 1 if front > back else -1); return  # a door frame: its face alone
+            if abs(thin - 0.03) < 1e-6: skip += " z+"
             skip += " y-" if back < front else " y+"
             if high[0] - low[0] > high[2] - low[2]: skip += " z-"
             else: skip += " z- z+"
         old(m, low, high, material, skip)
     return box
+def vision(m, q, at_, w, high, n, looks):
+    """A door of a laboratory: a tall pane beside the handle, a kick plate."""
+    for o in (1, -1):
+        for u0, u1, v0, v1, mat, d in ((w - 0.42, w - 0.2, 1.05, 1.9, "paint#9fb3b4@0.05", 0.0), (0.08, w - 0.08, 0.06, 0.28, "steel#8f9496@0.2", 0.0), (w - 0.13, w - 0.05, 0.95, 1.15, "steel#a9adaf@0.1", 0.012)): c_ = [at_(u, v, o) for u, v in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))]; m.face([tuple(p_[i] + n[i] * o * d for i in range(3)) for p_ in c_], mat, tuple(v * o for v in n))
+b._panels = vision
 def P(name, a, z, k, doors=(), F=E, top=None, **more):
     keep = Mesh.box; Mesh.box = lean(keep)
     try: return b.partition(f"i.{name}.{k}", F(*a), F(*z), L[k], top or LV[k + 1] - 0.3, k, doors, thick=0.18, looks=LOOKS[k], **more)
@@ -336,7 +344,8 @@ def core(x, y, k, size=0.42, F=E): z0, z1 = L[k], LV[k + 1] - 0.3; c = F(x, y); 
 exec(compile((HERE / "rooms.py").read_text(), "rooms.py", "exec"))
 def corners_of(p):
     w, d = p.props["size"][0] / 2, p.props["size"][1] / 2; o = p.props.get("outline"); return [(p.center[0] + o[i], p.center[1] + o[i + 1]) for i in range(0, len(o), 2)] if o else [(p.center[0] + a * w, p.center[1] + e_ * d) for a, e_ in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-for part in ("dress.py", "outside.py", "roof.py"):
+def within(ring, x, y): ring = ring if area2(ring) > 0 else ring[::-1]; return all((c[0] - a[0]) * (y - a[1]) - (c[1] - a[1]) * (x - a[0]) > -0.05 for a, c in zip(ring, ring[1:] + ring[:1]))
+for part in ("fit.py", "dress.py", "outside.py", "roof.py"):
     if (HERE / part).exists(): exec(compile((HERE / part).read_text(), part, "exec"))
 exec(compile((HERE / "places.py").read_text(), "places.py", "exec"))
 for p in kit.panels:  # walls round the court stand on their own foundations, not on the paving beside them
@@ -356,7 +365,6 @@ for p in kit.panels:  # a floor that a column holds up rests on columns and oute
         if any(abs((x - q.center[0]) * c_ + (y - q.center[1]) * s_) < hw and abs(-(x - q.center[0]) * s_ + (y - q.center[1]) * c_) < hd for x, y in pts): held_.append(q)
     hill = p.name.startswith("f1.") and (p.center[0] < -2.5 or (p.center[0] + p.center[1]) * -lab.R_ > -3.0 and p.center[1] > 3)
     if held_ and (hill or any(q.kind == "column" for q in held_)): p.props["supports"] = ",".join(q.name for q in held_); p.props["need"] = 0.45
-def within(ring, x, y): ring = ring if area2(ring) > 0 else ring[::-1]; return all((c[0] - a[0]) * (y - a[1]) - (c[1] - a[1]) * (x - a[0]) > -0.05 for a, c in zip(ring, ring[1:] + ring[:1]))
 low_floor = [(p.name, corners_of(p)) for p in kit.panels if p.name.startswith("f1.")]
 for p in kit.panels:  # and the walls that end near the beds stand on the floor, not on the soil outside
     if p.name.startswith("porch.col"): p.props["supports"] = ",".join(n for n, r_ in low_floor if any(within(r_, p.center[0] + a, p.center[1] + e_) for a in (-0.3, 0.3) for e_ in (-0.3, 0.3)))
@@ -368,4 +376,4 @@ if "--count" in sys.argv:
     n, mats_ = Counter(), Counter()
     for p in kit.panels:
         for (_, i, tag), m in p.meshes.items(): n[("in " if i else "out ") + re.sub(r"[\d.\-]+.*", "", p.name) + ("/" + tag if tag else "")] += m.triangles; [mats_.update({("in " if i else "out ") + s_: len(q[2]) // 3}) for s_, q in m.parts.items()]
-    print(n.most_common(40)); print(mats_.most_common(30)); print(Counter(p.kind for p in kit.panels))
+    print(n.most_common(90)); print(mats_.most_common(30)); print(Counter(p.kind for p in kit.panels))

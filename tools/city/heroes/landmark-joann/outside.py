@@ -1,5 +1,6 @@
 # The bridge, the court under it, roofs, the yards behind. Runs inside model.py.
 import random as _r
+TITLE = "JOANN COLE MITTE"  # content/names.ts: a building named after people keeps its name. If the pair is to read MITTA, change it here
 WHITE, COLUMN, STONEW, GREYPIPE, DARKTIN = "paint#e4e3dd@0.2", "stucco#c7b08c@0.3", "concrete#c2bbab@0.4", "steel#a9aaa6@0.35", "seamMetal#4a4440@0.35"
 LEAF = ("paint#7a5a34@0.3", "paint#8c6a3c@0.3", "paint#6a4a2c@0.3")
 
@@ -85,9 +86,9 @@ for u in (2.4, 7.9): kit.light((*S(u, -4.0), BZ - 0.75), "#ffe2b8", 380, 8, "cou
 m = kit.panel("sign", "parapet", "metalSheet", (33.4, -38.6, land(33.4, -38.6) + 0.85), math.radians(-33.5), 0, (2.0, 1.7, 0.1), 0).mesh(None)
 for x in (-0.86, 0.86): m.box((x - 0.05, -0.05, -1.2), (x + 0.05, 0.05, 0.85), "paint#4a3a2c@0.2", "z-")
 m.box((-0.98, -0.035, 0.02), (0.98, 0.035, 0.78), "paint#501214@0.15")
-for o in (1, -1): m.text("JOANN COLE MITTE", (0, 0.036 * o, 0.5), 0.15, "paint#e9e2d0@0.1", 0.004, right=(-o, 0, 0), fit=1.8, font="serif"); m.text("ART AND DESIGN", (0, 0.036 * o, 0.27), 0.11, "paint#c9b37a@0.1", 0.004, right=(-o, 0, 0), fit=1.6); m.text("GALLERY UPSTAIRS", (0, 0.036 * o, 0.1), 0.07, "paint#e9e2d0@0.1", 0.004, right=(-o, 0, 0), fit=1.6)
+for o in (1, -1): m.text(TITLE, (0, 0.036 * o, 0.5), 0.15, "paint#e9e2d0@0.1", 0.004, right=(-o, 0, 0), fit=1.8, font="serif"); m.text("ART AND DESIGN", (0, 0.036 * o, 0.27), 0.11, "paint#c9b37a@0.1", 0.004, right=(-o, 0, 0), fit=1.6); m.text("GALLERY UPSTAIRS", (0, 0.036 * o, 0.1), 0.07, "paint#e9e2d0@0.1", 0.004, right=(-o, 0, 0), fit=1.6)
 g = WALLS["se"]; n = g.length; near = [p for p in kit.panels if p.name.startswith("se.1.")]  # letters on the plain wall, read from the bridge
-for word, z in (("JOANN COLE MITTE", 8.15), ("BUILDING", 7.7)):
+for word, z in ((TITLE, 8.15), ("BUILDING", 7.7)):
     for p in near[-1:]: g.mesh(p).text(word, (n - 2.55, 0.0, z), 0.32, BLACK, 0.05, right=(-1, 0, 0), fit=4.6)
 
 

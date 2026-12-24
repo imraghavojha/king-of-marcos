@@ -28,6 +28,30 @@ LOOKS = {0: Looks(BLOCK, "paint#c9a53a@0.2", "paint#3a3c3e@0.2", "paint#4a4c4e@0
          2: Looks("paint#e9e8e1@0.05", "paint#e0b93c@0.08", "paint#d8d6cd@0.08", "paint#8d9092@0.1", WHITEDOOR, "paint#6f7274@0.1", 0.35), 3: Looks("paint#3d5168@0.08", None, None, "paint#1f2a36@0.1", BLUEDOOR, "paint#1f2a36@0.1"),
          4: Looks("paint#d6ccb4@0.08", "planks#8b6a47@0.12", "planks#6d5136@0.1", "planks#6d5136@0.1", OAK, "planks#6d5136@0.1", 0.95)}
 b.looks = LOOKS[1]
+import kit as kitmodule  # noqa: E402
+_partition, _box = b.partition, kitmodule.Mesh.box
+
+
+def thin_partition(name, a, z, z0, z1, storey, doors=(), thick=0.16, **more):
+    """The kit's partition without the sides of boards and casings that lie against the wall."""
+    t = thick / 2
+    def box_(self, low, high, material, skip=""):
+        y0, y1 = sorted((low[1], high[1]))
+        if abs(y0 - t) < 1e-4: skip += " y-" + (" z-" if high[2] - low[2] > 1 else "")
+        if abs(y1 + t) < 1e-4: skip += " y+" + (" z-" if high[2] - low[2] > 1 else "")
+        _box(self, low, high, material, skip)
+    kitmodule.Mesh.box = box_
+    try: return _partition(name, a, z, z0, z1, storey, doors, thick, **more)
+    finally: kitmodule.Mesh.box = _box
+b.partition = thin_partition
+
+
+def floor_under(x, y, z):
+    """The mesh of the floor that really lies under a point: steps, courts and halls stand at many heights here."""
+    c = [f for f in b.floors if f[0] - 0.02 <= x <= f[2] + 0.02 and f[1] - 0.02 <= y <= f[3] + 0.02 and f[4] <= z + 0.2]; return max(c, key=lambda f: f[4])[5].mesh((0, 0, 0), True) if c else _on(x, y, z)
+def floor_over(x, y, z):
+    c = [f for f in b.floors if f[0] - 0.02 <= x <= f[2] + 0.02 and f[1] - 0.02 <= y <= f[3] + 0.02 and f[4] > z + 1.5]; return min(c, key=lambda f: f[4])[5].mesh((0, 0, 0), True) if c else _above(x, y, z)
+_on, _above = b.on, b.above; b.on, b.above = floor_under, floor_over
 halls.WHITEWALL = WALL
 lab.FRAME = halls.FRAME = FRAME = BRONZE
 L = [-3.4, 2.5, 7.3, 12.1, 16.9]; TOP = 21.7; LV = L + [TOP]; TOWER = 25.1; NROOF = L[2]; YARD = -3.0
@@ -238,10 +262,11 @@ def ring(k):
     P(f"{n}w1", (IX, -5.5), (CW0, -5.5), k, [D_(7.8)]); P(f"{n}w2", (IX, -8.5), (CW0, -8.5), k, [D_(3.4)]); P(f"{n}w3", (IX, CN0), (CW0, CN0), k, [D_(3.0)]); P(f"{n}w4", (IX, CS1), (CW0, CS1), k, [D_(7.4)])
     P(f"{n}w5", (CW0, -5.5), (CW0, CN0), k, []); P(f"{n}w6", (CW0, CS1), (CW0, -8.5), k, [])
     # south rooms
-    P(f"{n}s", (IX, CS0), (13.0, CS0), k, {1: [D_(2.6), D_(8.6), O(11.9, 1.8, 2.4)], 2: [D_(2.6), D_(8.6), O(31.2, 1.8, 2.4)]}.get(k, [D_(2.6), D_(8.4), D_(13.2), D_(19.4), D_(24.0), D_(30.6)]))
-    P(f"{n}sa", (CW0, IY), (CW0, CS0), k, [D_(9.0)] if k > 2 else [D_(1.3)] if k == 1 else [])
+    P(f"{n}s", (IX, CS0), (13.0, CS0), k, {1: [D_(2.6), D_(8.6), O(11.9, 1.8, 2.4)], 2: [D_(2.6), D_(8.6), O(31.2, 1.8, 2.4)]}.get(k, [D_(2.6), D_(8.4), D_(13.2), D_(19.4), D_(24.0), D_(30.6)]), **({"dado": (True, False)} if k == 2 else {}))
+    hall_ = lambda *side: {"dado": side} if k == 2 else {}  # the lecture hall is one room over two floors: no band of yellow there
+    P(f"{n}sa", (CW0, IY), (CW0, CS0), k, [D_(9.0)] if k > 2 else [D_(1.3)] if k == 1 else [], **hall_(True, False))
     if k > 2: P(f"{n}sb", (2.0, IY), (2.0, CS0), k, [D_(2.4)])
-    P(f"{n}sc", (13.0, IY), (13.0, CS0), k, [O(9.6, 1.8, 2.4)] if k == 2 else [D_(8.6)] if k > 2 else [])
+    P(f"{n}sc", (13.0, IY), (13.0, CS0), k, [O(9.6, 1.8, 2.4)] if k == 2 else [D_(8.6)] if k > 2 else [], **hall_(False, False))
     # lifts and the way to stair A
     P(f"{n}t1", (TX, -0.98), (TX, -12.27), k, [O(2.1, 1.9, 2.5), O(5.9, 1.25, 2.3), O(8.9, 1.25, 2.3)], build="tiltUp", looks=Looks(CONC, None, None, "paint#4a4c4e@0.2", STEELDOOR, None)); P(f"{n}t2", (TX, -0.98), (X1 - 0.4, -0.98), k, [], build="tiltUp"); P(f"{n}t3", (TX, -12.27), (27.4, -12.27), k, [], build="tiltUp"); P(f"{n}t4", (TX, -5.4), (28.8, -5.4), k, [], build="tiltUp")
 def core(k, mid, west=(), east=(), north=(), south=(), midd=()):
@@ -293,7 +318,8 @@ for k in (2, 3, 4):
 
 exec(compile((HERE / "roof.py").read_text(), "roof.py", "exec"))
 exec(compile((HERE / "plant.py").read_text(), "plant.py", "exec"))
-if (HERE / "dress.py").exists(): exec(compile((HERE / "dress.py").read_text(), "dress.py", "exec"))
+for part in ("dress.py", "works.py", "rooms.py", "occupied.py"):
+    if (HERE / part).exists(): exec(compile((HERE / part).read_text(), part, "exec"))
 if (HERE / "outside.py").exists(): exec(compile((HERE / "outside.py").read_text(), "outside.py", "exec"))
 exec(compile((HERE / "bearing.py").read_text(), "bearing.py", "exec"))
 exec(compile((HERE / "places.py").read_text(), "places.py", "exec"))
