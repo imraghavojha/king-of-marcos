@@ -1,6 +1,6 @@
 # The director: what comes, why, and what it has learned
 
-Design for sections 3 and 5 of [GAMEPLAY.md](GAMEPLAY.md). Status: **design, not built.** Built so far is the rhythm (build, peak, fade, rest), the way in out of sight, announced specials, gifts. All of that stays. Owner: `src/sim/director.ts`. Models: Left 4 Dead (rhythm), Metal Gear Solid V (the enemy buys helmets because you shoot heads), Alien: Isolation (never cheats, only hears).
+Design for sections 3 and 5 of [GAMEPLAY.md](GAMEPLAY.md). Status: **all three steps of section 9 are built.** When: `src/sim/director.ts`. What: `src/sim/choice.ts`, and what ordinary men do who were not sent for the players: `src/sim/jobs.ts`. How well: `src/sim/difficulty.ts`. Habits: `src/sim/habits.ts`. Answers, the shout, the friend's line and the small sight at the start of the next mission: `src/sim/answers.ts`. The eight groups: `src/sim/groups/`. Not built: pincers, waves and screens of ordinary men. Models: Left 4 Dead (rhythm), Metal Gear Solid V (the enemy buys helmets because you shoot heads), Alien: Isolation (never cheats, only hears).
 
 ## 1. An encounter is a sentence
 
@@ -17,9 +17,10 @@ Design for sections 3 and 5 of [GAMEPLAY.md](GAMEPLAY.md). Status: **design, not
 | `hold` | a passage towards the beacon | they arrive first, build, wait | going round, waiting for smoke, blast |
 | `leave` | 35 s without contact, or low nerve | nobody; a horn goes away | nothing: this is your rest |
 
-**No repeats:** an encounter shares neither band, nor goal, nor direction with either of the two before it. If an act allows too little for that, direction gives way last. `kill` is at most every third.
+**No repeats:** an encounter shares neither band, nor goal, nor direction with either of the two before it. If an act allows too little for that, direction gives way last. `kill` is at most every third. When nothing new is possible, a horn goes away and they are left in peace for eight seconds: `leave` is a sentence too. After a restart the army still knows what came before it.
 
 ## 2. What it notes
+
 
 Counted for each player, once every half second or from events that exist already. A habit is a number from 0 to 1. It grows with evidence, halves after two encounters without any, and **counts only if a soldier who saw or heard it is alive ten seconds later.** No witness, no lesson: finishing a group quickly is an answer to the answers.
 
@@ -79,7 +80,8 @@ Same weapons, same wounds, same health, on both sides. What differs:
 | Warning before a blow or a volley | × 1.4 | × 1 | × 0.7, never under 0.35 s |
 | Somebody spoils it (leaves early, wrong side, drops the pot) | 4 of 10 | 2 of 10 | 1 of 20 |
 | Two bands together | never | at a peak | often, and timed to each other |
-| Evidence before they answer | 4 fights | 3 | 2 |
+| Fights with evidence before they answer | 4 | 3 | 2 |
+| Badly hurt while they should breathe | nobody shoots under 65 health | under 45 | no mercy |
 | Ways in they use | front, side | and behind | and roofs, windows, through walls |
 | Rest between | × 1.3 | × 1 | × 0.75 |
 | Gifts when you are low | soon, close | later | rare, never in a fight |
@@ -93,6 +95,7 @@ The crew changes the sentence, not the arithmetic. Today one more player means 5
 
 - **One:** one band, one goal. Somebody always leaves a gap. No goal that needs two hands.
 - **Two:** `cut` becomes possible. If one is down, a band may guard him instead of finishing him.
+- **One, on hard:** a second group may already wait on the way while the first comes.
 - **Three:** a second front with another goal, 90° or more away from the first.
 - **Four:** two things to protect at once, or one band only for whoever is alone.
 

@@ -2,6 +2,15 @@ import type { Mission } from '../../src/sim/mission.ts';
 
 const missions: Record<string, () => Promise<{ default: Mission }>> = {
   'yard': () => import('./yard/index.ts'),
+  // Groups with an idea, one at a time.
+  'yard-shields': () => import('./yard/groups.ts').then((m) => ({ default: m.shields })),
+  'yard-drum': () => import('./yard/groups.ts').then((m) => ({ default: m.drum })),
+  'yard-riders': () => import('./yard/groups.ts').then((m) => ({ default: m.riders })),
+  'yard-engineers': () => import('./yard/groups.ts').then((m) => ({ default: m.engineers })),
+  'yard-hooks': () => import('./yard/groups.ts').then((m) => ({ default: m.hooks })),
+  'yard-archers': () => import('./yard/groups.ts').then((m) => ({ default: m.archers })),
+  'yard-falcon': () => import('./yard/groups.ts').then((m) => ({ default: m.falcon })),
+  'yard-smoke': () => import('./yard/groups.ts').then((m) => ({ default: m.smoke })),
   // One thing to try each, right where you stand. ?mission=yard-kick
   'yard-kick': () => import('./yard/stations.ts').then((m) => ({ default: m.kick })),
   'yard-drag': () => import('./yard/stations.ts').then((m) => ({ default: m.drag })),
@@ -13,6 +22,11 @@ const missions: Record<string, () => Promise<{ default: Mission }>> = {
   'yard-tower': () => import('./yard/tower.ts').then((m) => ({ default: m.tower_ })),
   'yard-hook': () => import('./yard/stations.ts').then((m) => ({ default: m.hook })),
   'yard-pot': () => import('./yard/stations.ts').then((m) => ({ default: m.pot })),
+  'yard-archivist': () => import('./yard/bosses.ts').then((m) => ({ default: m.archivistYard })),
+  'yard-rider': () => import('./yard/bosses.ts').then((m) => ({ default: m.riderYard })),
+  'yard-herald': () => import('./yard/bosses.ts').then((m) => ({ default: m.heraldYard })),
+  'yard-escort': () => import('./yard/bosses.ts').then((m) => ({ default: m.escortYard })),
+  'yard-champion': () => import('./yard/bosses.ts').then((m) => ({ default: m.championYard })),
   '01-quiet-hours': () => import('./01-quiet-hours/index.ts'),
   '02-toll-road': () => import('./02-toll-road/index.ts'),
   '03-dine-in': () => import('./03-dine-in/index.ts'),

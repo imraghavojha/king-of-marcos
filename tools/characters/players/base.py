@@ -208,8 +208,9 @@ class Clo:
         v, self.vt, self.f, self.ft, _ = read_obj(path / obj)
         self.path = path
 
-    def fit(self, base):
-        s = np.array([abs(base[self.scale[k][0], k] - base[self.scale[k][1], k]) / self.scale[k][2] if k in self.scale else 1 for k in range(3)])
+    def fit(self, base, size=None):
+        """size: the base mesh its size is taken from. Teeth must not grow when the lips that measure them open."""
+        size = base if size is None else size; s = np.array([abs(size[self.scale[k][0], k] - size[self.scale[k][1], k]) / self.scale[k][2] if k in self.scale else 1 for k in range(3)])
         return (base[self.idx] * self.w[:, :, None]).sum(1) + self.off * s
 
 

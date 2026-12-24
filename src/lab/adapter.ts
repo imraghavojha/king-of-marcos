@@ -125,7 +125,8 @@ export function trespass(g: Game, at: Vec3): string | null {
   const { acts: list } = g.mission, { step } = g.s;
   // A big moment carries people wherever it likes, and nobody leaves its act before it is over.
   if (!list?.length || !list[step] || (list[step].big && (g.s.acts.big?.step ?? -1) >= 0 && !g.s.acts.big!.over) || within(regionOf(g, step), at)) return null;
-  for (let j = list.length - 1; j > step; j--) if (within(regionOf(g, j), at)) return list[j].id;
+  // Ground that several acts share begins the later one only when the earlier one is done.
+  for (let j = list.length - 1; j > step; j--) if (list[j].enter !== 'done' && within(regionOf(g, j), at)) return list[j].id;
   return null;
 }
 /** Places that belong to later acts, for someone who does not wait to be sent there. */
@@ -202,10 +203,10 @@ export function mattersNow(g: Game): Matter[] {
     return !start || age < 0 || age > (piece.keys.at(-1)?.t ?? 0) + 1 || course.state.gone.includes(i) ? [] : [boxOf(course, i, tick, piece.id)];
   });
 }
-/** Ids of all who are drawing back an arm, taking aim, or reaching for somebody. */
+/** Ids of all who are drawing back an arm, taking aim, or reaching for somebody. Not `cast`: that only says who may stand near a player. */
 export function raising(g: Game): number[] {
   const a = g.s.army, v = a.view, out: number[] = [];
-  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && (a.wind[i] || a.press[i] || a.special[i] || a.cast[i])) out.push(v.id[i]);
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && (a.wind[i] || a.press[i] || a.special[i])) out.push(v.id[i]);
   return out;
 }
 /** What has taken this player's control, in words, or null. After # the id of the man who has him. */
@@ -219,5 +220,10 @@ export function helplessBy(g: Game, i: number): string | null {
   // A bite or a short pull leaves no mark on the player, only the time from which it may happen again.
   return c && c.next - g.s.time >= 598 ? 'a bite or a pull' : null;
 }
+/** Somebody near has heard something and stops: a player hears that too. */
+export const stirs = (events: readonly SimEvent[]): boolean => events.some((e) => e.type === 'heard' || (e.type === 'mission' && /^(monk\/stops|monk\/goes|blind\/hears)$/.test(e.phase)));
+/** What made it loud in this step, or null: the alarm of a mission that has one. In all others it is loud when a man is up and near, see Hush in quiet.ts. */
+export const alarm = (events: readonly SimEvent[]): string | null => { for (const e of events) if (e.type === 'mission' && /^alkek\/(bell|horn|door)$/.test(e.phase)) return e.phase; return null; };
+export const hasAlarm = (mission: Mission): boolean => mission.id === '12-quiet-floor';
 /** Has this mission a big moment that can be watched? */
 export const hasMoment = (mission: Mission): boolean => !!bigActs(mission).length || !!mission.course?.pieces?.some((p) => p.keys.length > 0);

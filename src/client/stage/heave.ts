@@ -10,9 +10,9 @@ import { heave as shed } from '../combat/heave.ts';
 import { TILE } from '../combat/particles.ts';
 import { city } from '../world/buildings/api.ts';
 import type { PanelSpec } from '../world/buildings/chunks.ts';
-import { hex, layerOf, type MeshData } from '../world/buildings/mesh.ts';
+import type { MeshData } from '../world/buildings/mesh.ts';
 import { dice, drawLoose, drawPiece } from './heave-look.ts';
-import { DustWave, Litter, Swing } from './heave-things.ts';
+import { broken, DustWave, Litter, Sign, Swing } from './heave-things.ts';
 
 // Draws the big moving pieces. Everything follows from the definition and the simulation's clock.
 
@@ -66,6 +66,7 @@ export class Heaving {
   private waiting = 0;
   private litter: Litter[][] = [];
   private swings: Swing[][] = [];
+  private signs: Sign[][] = [];
   private readonly wave = new DustWave();
   private things: Thing[][] = [];
   private readonly m = new T.Matrix4();
@@ -114,16 +115,21 @@ export class Heaving {
         }));
         const own = (model: string) => mesh(drawLoose({ model, at: [0, 0, 0] }), material);
         this.litter.push(def.blocks.flatMap((b, n) => (b.litter ? [new Litter(b, dice(def.id + n), own, this.group)] : [])));
+        this.signs.push((def.signs ?? []).map((w) => new Sign(w, own, material, m, dice(def.id + w.t))));
         this.swings.push((def.swings ?? []).map((w) => new Swing(w, own(w.model), this.group)));
       }
     });
   }
   events(events: readonly SimEvent[], ctx: ClientContext) {
     for (const e of events) {
-      if (e.type === 'mission' && e.phase === 'dust/wave') this.wave.begin(ctx);
+      if (e.type === 'mission' && e.phase === 'dust/wave') {
+        this.wave.begin(ctx);
+        for (const w of this.swings.flat()) w.push();
+      }
       if (e.type === 'mission' && e.phase === 'restore') this.wave.end();
       if (e.type !== 'heave') continue;
-      shed(e, ctx);
+      // A little dust means a short burst. The standing clouds of a full hit would fill a room.
+      if (e.dust !== 0) shed(e.dust === undefined ? e : { ...e, energy: e.dust, what: e.dust < 0.25 && e.what !== 'creak' ? 'crack' : e.what }, ctx);
       const me = ctx.local;
       if (me && e.what !== 'creak') {
         const i = this.course?.piece(e.piece) ?? -1, under = i >= 0 && this.course!.under(me.state.position, this.course!.now) === i;
@@ -135,19 +141,13 @@ export class Heaving {
   }
   private shatter(e: Heave) {
     const course = this.course!, i = course.piece(e.piece), pose = course.pose(i), yaw = Math.atan2(pose.r[6], pose.r[8]), specs: PanelSpec[] = [];
-    const side = { layer: layerOf('concreteBroken'), tint: hex('#9b958a') };
     const part = this.parts[i];
     if (part) specs.push(...part.specs.map((s) => moved(s, course.pose(i), course.poseAt(i, 0.5))));
     for (const b of course.def.pieces![i].blocks) {
       if (b.look === 'none') continue;
-      // In parts the size of a wall panel, which is what the rubble is made for.
-      const n = b.half.map((h) => Math.min(4, Math.max(1, Math.round(h / 1.6)))), half = b.half.map((h, k) => h / n[k]) as Vec3;
-      for (let x = 0; x < n[0]; x++) for (let y = 0; y < n[1]; y++) for (let z = 0; z < n[2]; z++) {
-        const center = toWorld(pose, [b.at[0] + (2 * x + 1 - n[0]) * half[0], b.at[1] + (2 * y + 1 - n[1]) * half[1], b.at[2] + (2 * z + 1 - n[2]) * half[2]]);
-        specs.push({ build: 'concrete', kind: half[1] < half[2] ? 'floor' : 'wall', center, half, yaw, pitch: 0, mass: 900, outline: null, opening: null, outer: side, inner: side, slabs: [] });
-      }
+      specs.push(...broken(b, pose, yaw));
     }
-    city.rubble(specs, e.seed, [0, -1, 0]);
+    city.rubble(specs, e.seed, [0, -1, 0], e.dust !== 0);
   }
   /** False while parts of buildings are still being cut out. */
   get settled() {
@@ -178,7 +178,7 @@ export class Heaving {
     course.state = state;
     let shaken = 0;
     this.pieces.forEach((piece, i) => {
-      const { from } = course.def.pieces![i], begun = !from || (state.starts[i] > 0 && clock >= state.starts[i]);
+      const { from, late } = course.def.pieces![i], begun = (!from && !late) || (state.starts[i] > 0 && clock >= state.starts[i]);
       if (from) this.hand(i, ctx, begun);
       // Until its meshes are here the building keeps standing for the eye.
       piece.visible = begun && !state.gone.includes(i);
@@ -189,7 +189,8 @@ export class Heaving {
         shaken = Math.max(shaken, (Math.hypot(...now.r.map((v, n) => v - was.r[n])) * 14 + Math.hypot(...now.p.map((v, n) => v - was.p[n]))) / (1 + far / 30));
       }
       const def = course.def.pieces![i], pose = course.poseAt(i, clock);
-      for (const l of this.litter[i]) l.update(dt, piece.matrix, pose, age > 0, piece.visible);
+      for (const l of this.litter[i]) l.update(dt, piece.matrix, pose, age > 0, piece.visible, this.wave.wind(ctx));
+      for (const w of this.signs[i]) w.update(dt, age, pose, piece.visible, ctx);
       for (const w of this.swings[i]) w.update(dt, pose, piece.visible);
       if (piece.visible && age > 0) for (const jet of def.jets ?? []) if (age > jet.t && age < jet.t + (jet.lasts ?? 60)) spray(jet.at, jet.dir, pose, ctx, dt);
       if (!things.length) return;
@@ -212,7 +213,7 @@ export class Heaving {
       });
     });
     course.state = kept;
-    this.wave.update(dt);
+    this.wave.update(dt, ctx);
     // Ground that moves is felt all the time, not only when it breaks.
     this.rumble += (Math.min(0.42, shaken * 2.2) - this.rumble) * Math.min(1, dt * 6);
     if (this.rumble > 0.02) ctx.local?.shake(this.rumble * dt * 5);

@@ -20,9 +20,9 @@ export const wake: Scene = {
     { at: CUT,
       eye: [[CUT, [-12.66, 1.02, 17.08]], [CLOSE, [-12.4, 1.17, 17.3]], [RISE - 0.5, [-12.3, 1.22, 17.36]], [RISE + 0.7, [-12.42, 1.36, 17.2]], [CONTROL, [-12.5, 1.52, 16.95]]],
       look: [[CUT, [-11.6, 0.95, 18.25]], [4.5, [-11.62, 1.2, 18.3]], [CLOSE, [-11.66, 1.27, 18.28]], [RISE - 0.5, [-11.68, 1.28, 18.3]], [RISE + 0.7, [-11.85, 1.4, 18.9]], [CONTROL, [-12.05, 1.46, 20.4]]],
-      lens: [[CUT, 34], [CLOSE, 25], [RISE - 0.5, 23.5], [CONTROL, 46]], focus: [[CUT, [-11.5, 1.2, 18.0]], [CLOSE, [-11.58, 1.33, 18.12]], [RISE, [-11.6, 1.33, 18.16]], [CONTROL, [-12, 1.5, 18.1]]], range: 0.07, spread: 6, hand: 1.2, grade: { stops: -1.45 } },
+      lens: [[CUT, 34], [CLOSE, 25], [RISE - 0.5, 23.5], [CONTROL, 46]], focus: [[CUT, [-11.5, 1.2, 18.0]], [CLOSE, [-11.58, 1.33, 18.12]], [RISE, [-11.6, 1.33, 18.16]], [CONTROL, [-12, 1.5, 18.1]]], range: 0.07, spread: 6, hand: 1.2, grade: { stops: -0.8 } },
   ],
-  grade: { stops: -0.75, contrast: 1.22, saturation: 0.94, vignette: 0.36, grain: 0.35, fill: 0.04 },
+  grade: { stops: -0.2, contrast: 1.22, saturation: 0.94, vignette: 0.36, grain: 0.35, fill: 0.04 },
   voice: [-11.5, 1.3, 18.25],
   lines: [
     { at: 4.15, seconds: 2.0, speaker: 'phone', text: 'Hey. You up? Don’t take 35, it’s stopped.' },

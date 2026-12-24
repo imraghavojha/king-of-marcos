@@ -151,6 +151,28 @@ test('a restart leaves him on the piece he stood on, above the ground', () => {
   assert.ok(g.s.players[0].health > 0 && g.s.players[0].position[1] === 12, 'also when it is long over: ' + g.s.players[0].position);
 });
 
+test('nobody throws smoke in front of a big moment, though he stands still and shoots', () => {
+  const crowd: Mission['setup'] = [{ spawn: { unit: 'levy', at: [0, 0, -16], count: 26, fixed: true } }, { alert: true }];
+  const still: Big = { place: 'spot', steps: [{ id: 'one', matters: { at: [0, 1, -20] } }, { id: 'two', after: 40, matters: { at: [0, 1, -20] } }] };
+  const smoke = (b: Big | undefined) => {
+    const g = new Game(config(), { mission: mission(big, { setup: crowd, course: undefined, start: [0, 0, 0], acts: [{ ...act(big), big: b, done: () => false }] }) });
+    let most = 0;
+    for (let t = 0; t < 1000; t++) {
+      g.s.players[0].health = 100;
+      run(g, 1, { 0: { buttons: t % 30 < 3 ? B.fire : 0 } });
+      most = Math.max(most, g.s.smoke.length);
+    }
+    return most;
+  };
+  assert.ok(smoke(undefined) > 0, 'in an ordinary fight they do');
+  assert.equal(smoke(still), 0);
+  const g = new Game(config(), { mission: mission(still, { start: [0, 0, 0] }) });
+  run(g, 40);
+  g.s.smoke.push({ soldier: 0, position: [0, 1, -5], radius: 3, ticks: 90 }, { soldier: 60007, position: [0, 1, -5], radius: 3, ticks: 90 });
+  run(g, 2);
+  assert.deepEqual(g.s.smoke.map((c) => c.soldier), [0], 'smoke the author wants stays');
+});
+
 test('mistakes are named at load', () => {
   assert.throws(() => new Game(config(), { mission: mission({ ...big, place: 'nowhere' }) }), /no such area: nowhere/);
   assert.throws(() => new Game(config(), { mission: mission({ place: 'spot', steps: [big.steps[0]] }) }), /at least a warning and a finish/);

@@ -64,10 +64,10 @@ const tower: Piece = {
   keys: lean,
   cues: [
     { t: 1.2, what: 'creak', at: [0, 27.5, 12], energy: 0.25 }, { t: 3.4, what: 'creak', at: [-3, 27.5, 9], energy: 0.35 }, { t: 5.6, what: 'crack', at: [5, 27.4, 13], energy: 0.15 }, { t: 7, what: 'creak', at: [2, 27.5, 10], energy: 0.6 }, { t: 8.9, what: 'crack', at: [-6, 27.4, 11], energy: 0.25 },
-    { t: 10.3, what: 'hit', at: [0, 24.2, 2], energy: 0.7 }, { t: 11.8, what: 'creak', at: [-2, 27.5, 8], energy: 0.6 },
-    { t: 13.45, what: 'hit', at: [4, 26.5, 8], energy: 0.8 }, { t: 14.9, what: 'crack', at: [0, 24.1, 13], energy: 0.5 },
-    { t: 16.7, what: 'hit', at: [0, 24.2, 0], energy: 1 }, { t: 18, what: 'crack', at: [-4, 27.4, 11], energy: 0.5 },
-    { t: 19.3, what: 'hit', at: [0, 28, 0], energy: 0.9 }, { t: 21, what: 'creak', at: [0, 24, 2], energy: 0.9 }, { t: 23.5, what: 'crack', at: [2, 24, 0], energy: 0.7 },
+    { t: 10.3, what: 'hit', at: [0, 24.2, 2], energy: 0.7, dust: 0 }, { t: 11.8, what: 'creak', at: [-2, 27.5, 8], energy: 0.6 },
+    { t: 13.45, what: 'hit', at: [4, 26.5, 8], energy: 0.85, dust: 0 }, { t: 14.9, what: 'crack', at: [0, 24.1, 13], energy: 0.5, dust: 0 },
+    { t: 16.7, what: 'hit', at: [0, 24.2, 0], energy: 1, dust: 0.2 }, { t: 18, what: 'crack', at: [-4, 27.4, 11], energy: 0.5 },
+    { t: 19.3, what: 'hit', at: [0, 28, 0], energy: 0.95, dust: 0.3 }, { t: 21, what: 'creak', at: [0, 24, 2], energy: 0.9 }, { t: 23.5, what: 'crack', at: [2, 24, 0], energy: 0.7 },
   ],
   // Its foot gives way. It rights itself, close enough to touch, and goes down floor after floor in front of them.
   then: {
@@ -80,7 +80,7 @@ const course: CourseDef = {
   pieces: [
     tower,
     // A wall beside the player that does not survive the first hit: nothing here is safe.
-    { id: 'partition', at: FOOT, keys: lean, cues: [{ t: 10.35, what: 'break', at: [3.4, 25.8, 17], energy: 0.4 }], blocks: [{ at: [3.4, 25.8, 18.4], half: [0.1, 1.8, 3.4], look: 'wall', surface: 'drywall' }] },
+    { id: 'partition', at: FOOT, keys: lean, cues: [{ t: 10.35, what: 'break', at: [3.4, 25.8, 17], energy: 0.4, dust: 0 }], blocks: [{ at: [3.4, 25.8, 18.4], half: [0.1, 1.8, 3.4], look: 'wall', surface: 'drywall' }] },
     {
       id: 'next', at: at(0, 0, -GAP - 8), keys: [],
       blocks: [
@@ -98,7 +98,7 @@ const course: CourseDef = {
   ],
   edges: [{ id: 'lip', on: 'next', a: [-8, NEXT, 8], b: [8, NEXT, 8], out: [0, 1], hand: 'aadin', reach: 2.4 }],
   // The wind that comes before the dust throws them off their feet, away from the edge.
-  lines: [{ id: 'gust', kind: 'sweep', on: 'next', points: [[0, NEXT, 6.5], [0, NEXT, 2.4]], speed: 6, width: 6 }],
+  lines: [{ id: 'gust', kind: 'sweep', on: 'next', points: [[0, NEXT, 6.5], [2.8, NEXT, 2.6]], speed: 6, width: 6 }],
 };
 const man = (unit: 'levy' | 'manAtArms' | 'spearman', x: number, z: number, group = 'men', yaw = 0): Action => ({ spawn: { unit, at: at(x, FLOOR, z), yaw, count: 1, fixed: true, group, pose: 'guard' } });
 const room = { on: 'tower', at: [0, 25.4, 1] as Vec3 };
@@ -124,13 +124,13 @@ export const tower_: Mission = {
     big: {
       place: 'room',
       steps: [
-        { id: 'warning', matters: { ...room, half: [6, 2, 5], pull: 0.35, wider: 0, back: 0 }, stand: [0, -1.6, 1.6, -3].map((x) => ({ on: 'tower', at: [x, FLOOR, 16.5] as Vec3 })), actions: [{ piece: 'tower', do: 'start' }, { piece: 'partition', do: 'start' }], men: 'busy' },
-        { id: 'first hit', after: 10.4, matters: { ...room, half: [7, 2, 6], pull: 0.4 }, actions: [{ group: 'men', pose: 'join' }] },
-        { id: 'second hit', after: 3.2, stand: [0, -1.4, 1.4, -2.8].map((x) => ({ on: 'tower', at: [x, FLOOR, 15] as Vec3 })), matters: { ...room, half: [7, 2, 6], pull: 0.4, wider: 7 }, men: 'busy' },
-        { id: 'slide', after: 3.1, stand: [0, -1.4, 1.4, -2.8].map((x) => ({ on: 'tower', at: [x, FLOOR, 13.5] as Vec3 })), matters: { on: 'next', at: [0, NEXT + 1.4, 7], half: [6, 3, 3], pull: 0.7, wider: 10, back: 0.5 }, men: 'busy' },
-        { id: 'fall', after: 1, when: (c) => c.inside('ledge'), atMost: 12, matters: { on: 'tower', at: [0, 33, 0], half: [7, 7, 2], pull: 1, wider: 10, back: 0.2 }, stand: [0, -2, 2, 4].map((x) => ({ on: 'next', at: [x, NEXT, 5.6] as Vec3 })), actions: [{ piece: 'tower', do: 'then' }] },
-        { id: 'dust', after: 4.1, matters: { at: at(0, 16, 3), half: [8, 12, 8], pull: 0.8, wider: 4 }, actions: [{ sweep: 'gust' }, { signal: 'dust/wave' }] },
-        { id: 'look back', after: 4, matters: { at: at(0, 19, 11), half: [8, 13, 11], pull: 0.7, wider: 4 }, lasts: 10 },
+        { id: 'warning', matters: { ...room, half: [7, 2.6, 6], pull: 0.35, wider: 0, back: 0 }, stand: [0, -1.6, 1.6, -3].map((x) => ({ on: 'tower', at: [x, FLOOR, 16.5] as Vec3 })), actions: [{ piece: 'tower', do: 'start' }, { piece: 'partition', do: 'start' }], men: 'busy' },
+        { id: 'first hit', after: 10.4, matters: { ...room, half: [7, 2.8, 7], pull: 0.55 }, actions: [{ group: 'men', pose: 'join' }] },
+        { id: 'second hit', after: 3.2, stand: [0, -1.4, 1.4, -2.8].map((x) => ({ on: 'tower', at: [x, FLOOR, 15] as Vec3 })), matters: { ...room, half: [7, 2.8, 7], pull: 0.55, wider: 7 }, men: 'busy' },
+        { id: 'slide', after: 3.1, stand: [0, -1.4, 1.4, -2.8].map((x) => ({ on: 'tower', at: [x, FLOOR, 13.5] as Vec3 })), matters: { on: 'next', at: [0, NEXT + 0.95, 7.4], half: [5, 0.8, 0.5], pull: 0.7, wider: 10, back: 0.5 }, men: 'busy' },
+        { id: 'fall', after: 1, when: (c) => c.inside('ledge'), atMost: 12, matters: { at: at(0, 23.6, -14.2), half: [6, 2.6, 0.4], pull: 1, wider: 10, back: 0.2 }, stand: [0, -2, 2, 4].map((x) => ({ on: 'next', at: [x, NEXT, 5.6] as Vec3 })), actions: [{ piece: 'tower', do: 'then' }] },
+        { id: 'dust', after: 4.1, matters: { at: at(0, 24, 2), half: [6, 5, 5], pull: 0.8, wider: 4 }, actions: [{ sweep: 'gust' }, { signal: 'dust/wave' }] },
+        { id: 'look back', after: 4, matters: { at: at(0, 24, 5), half: [6, 5, 5], pull: 0.7, wider: 4 }, lasts: 10 },
       ],
     },
   }],

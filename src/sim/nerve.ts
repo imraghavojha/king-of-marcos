@@ -1,6 +1,7 @@
 import type { Game } from './index.ts';
 import type { Vec3 } from '../shared/types.ts';
 import { WEAPON_STATS } from '../shared/weapons.ts';
+import { leads } from './answers.ts';
 import { anim as A, unit as U, counter } from './state.ts';
 
 // What a man does in the first second after something terrible happens near him.
@@ -87,6 +88,56 @@ function shotPasses(g: Game, o: Vec3, d: Vec3) {
   }
 }
 
+/** Called by the explosion itself, because a mission may set one off after the soldiers have had their turn. */
+export function blasted(g: Game, o: Vec3, radius: number, kind: string) {
+  if (g.s.weaponsLowered || g.s.duel?.accepted) return;
+  startle(g, o[0], o[1], o[2], o[0], o[2], 45);
+  if (kind !== 'firework') pressureWave(g, o, radius);
+}
+/**
+ * Who is just outside the deadly radius, or lived through it: he staggers, ducks, hears nothing for one to three
+ * seconds and has forgotten what he was doing. Behind a wall nobody feels it.
+ */
+function pressureWave(g: Game, o: Vec3, radius: number) {
+  const s = g.s,
+    a = s.army,
+    b = a.view,
+    reach = Math.min(radius * 2.2, radius + 9);
+  for (let i = 0; i < b.count; i++) {
+    const dx = b.x[i] - o[0],
+      dz = b.z[i] - o[2],
+      d = Math.hypot(dx, dz);
+    if (d > reach || !(a.hp[i] > 0) || Math.abs(b.y[i] - o[1]) > radius + 2) continue;
+    if (b.engine[i] || a.boss[i] || b.unit[i] === U.boss || a.diver[i] === 2 || a.thrown[i] || b.pose[i] === POSED_SPECTATOR || b.pose[i] === POSED_FLEEING) continue;
+    if (g.world.covered(o[0], o[1] + 0.8, o[2], b.x[i], b.y[i] + 1.3, b.z[i])) continue;
+    const near = Math.min(1, Math.max(0, (reach - d) / Math.max(1, reach - radius)));
+    a.deaf[i] = s.time + 28 + Math.round(34 * near) + (temper(g, i, 9) % 24);
+    a.wind[i] = a.special[i] = a.press[i] = a.pressKind[i] = a.cast[i] = a.coast[i] = 0;
+    a.slotUntil[i] = a.call[i] = 0;
+    // A rider keeps his seat, and the horse its way.
+    // In a pose nothing counts a stun down. There the start does it.
+    if (b.flags[i] & 8 || a.climb[i] || b.pose[i]) continue;
+    const push = (1 + 3 * near) / Math.max(0.3, d);
+    a.vx[i] += dx * push;
+    a.vz[i] += dz * push;
+    a.stun[i] = Math.max(a.stun[i], 5 + Math.round(3 * near));
+  }
+  counter(s, 'blast/wave');
+}
+/** True while his ears ring. */
+export function ringing(g: Game, i: number) {
+  const a = g.s.army,
+    b = a.view,
+    left = a.deaf[i] - g.s.time;
+  if (left <= 0) return false;
+  a.wind[i] = a.special[i] = a.cast[i] = a.coast[i] = 0;
+  b.anim[i] = left > 26 && b.look[i] % 3 ? A.cower : left < 14 ? A.idle : A.brace;
+  b.phase[i] = (b.phase[i] + 0.03) % 1;
+  // Towards the end he looks round for the others.
+  if (left < 26) b.yaw[i] += Math.sin(left * 0.35 + i) * 0.05;
+  return true;
+}
+
 function listen(g: Game) {
   const events = g.events;
   let gun: Vec3 | null = null,
@@ -101,8 +152,8 @@ function listen(g: Game) {
       startle(g, x, y, z, x, z, noise);
       if (WEAPON_STATS[e.weapon].pellets) shotPasses(g, e.origin, e.direction);
     } else if (e.type === 'explosion') {
+      // Heard already, see blasted().
       blast = e.position;
-      startle(g, blast[0], blast[1], blast[2], blast[0], blast[2], 45);
     } else if (e.type === 'soldierDeath') {
       const [x, y, z] = e.position,
         f = e.impulse,
@@ -111,7 +162,7 @@ function listen(g: Game) {
       const from = e.cause === 'bullet' ? gun : e.cause === 'blast' ? blast : null;
       const sx = from ? from[0] : x - (f[0] / l) * 8,
         sz = from ? from[2] : z - (f[2] / l) * 8;
-      if (e.unit === 'sergeant' || e.unit === 'bearer') officerDown(g, x, y, z, sx, sz);
+      if (leads(g, e.soldier, e.unit)) officerDown(g, x, y, z, sx, sz);
       else startle(g, x, y, z, sx, sz, e.cause === 'melee' ? 6 : NEAR);
     }
   }
@@ -463,8 +514,9 @@ export function nerveTick(g: Game) {
     }
     if (a.startle[i]) {
       if (--a.startle[i]) continue;
-      // Someone being thrown about reacts once he has his feet again.
-      if (a.stun[i] || a.climb[i] || a.vy[i]) {
+      // Someone being thrown about reacts once he has his feet again. A posed man who was hit gets up first
+      // and staggers then, because in a pose nothing counts his stun down.
+      if (b.pose[i] ? a.thrown[i] || a.dazed[i] : a.stun[i] || a.climb[i] || a.vy[i]) {
         a.startle[i] = 2;
         continue;
       }
@@ -537,7 +589,7 @@ export function standing(g: Game, i: number, d: number) {
     return false;
   }
   b.yaw[i] = Math.atan2(b.x[i] - a.sourceX[i], b.z[i] - a.sourceZ[i]);
-  b.anim[i] = what === HOLD.pray ? A.kneel : what === HOLD.shout ? A.cheer : what === HOLD.toss ? A.throw : b.shield[i] ? A.shieldWall : A.brace;
+  b.anim[i] = what === HOLD.pray ? A.pray : what === HOLD.shout ? A.cheer : what === HOLD.toss ? A.throw : b.shield[i] ? A.shieldWall : A.brace;
   b.phase[i] = (b.phase[i] + 0.03) % 1;
   return true;
 }

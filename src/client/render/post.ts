@@ -1,11 +1,12 @@
 import * as THREE from 'three/webgpu';
 import { Pass, internalUv, luma, pixelNoise, readRows, target, worldDirection, type Gpu } from './gpu.ts';
 import { NEUTRAL, type Grade } from './grade.ts';
+import type { Probes } from './probes.ts';
 import type { Quality } from './quality.ts';
 import type { Screen } from './screen.ts';
 import type { Cover } from './shadows.ts';
 import { tsl, type Node } from './tsl.ts';
-import { frame } from './uniforms.ts';
+import { environment, frame } from './uniforms.ts';
 
 const { Fn, If, ivec2, vec2, vec3, vec4, float, uv, mat3, texture, textureLoad, mix, smoothstep, uniform, renderGroup, screenCoordinate } = tsl;
 const own = (value: unknown): Node => uniform(value).setGroup(renderGroup);
@@ -39,10 +40,12 @@ export class Post {
     /** How far bright skies come down and deep shade comes up. Film does neither. */
     calm: own(new THREE.Vector2(0.24, 0.2)),
     /** How much colour the dark parts lose, and how far yellow turns to orange and white. */
-    drain: own(new THREE.Vector2()) };
+    drain: own(new THREE.Vector2()),
+    /** Contrast in the deepest shade, without what a low sun adds. */
+    foot: own(1) };
   private readonly gpu: Gpu; private ready = false; private readonly quality: Quality;
 
-  constructor(gpu: Gpu, quality: Quality, screen: Screen, cover: Cover, width: number, height: number) {
+  constructor(gpu: Gpu, quality: Quality, screen: Screen, cover: Cover, probes: Probes, width: number, height: number) {
     this.gpu = gpu; this.quality = quality;
     this.old = target('History A', width, height); this.fresh = target('History B', width, height);
     this.oldNode = texture(this.old.texture);
@@ -192,7 +195,9 @@ export class Post {
       const spots = Array.from({ length: 60 }, (_, i) => { const x = i % 10, y = Math.floor(i / 10); return { x: (x + 0.5) / 10, y: (y + 0.5) / 6, w: Math.exp(-(((x - 4.5) / 4.2) ** 2 + ((y - 2.9) / 2.6) ** 2)) + 0.12 }; });
       const values = spots.map(({ x, y, w }) => {
         const p = vec2(x, y), far = texture(screen.far.texture, internalUv(p)).level(0).r;
-        return { level: luma(small.sample(p).level(0).rgb).max(1e-7).log2().toConst(), weight: far.greaterThan(4000).select(0.3, 1).mul(w).toConst() };
+        // Nobody's eyes adjust to the night behind the window while a lamp is on in the room.
+        const within = probes.within(frame.cameraPosition.add(worldDirection(p).mul(far)));
+        return { level: luma(small.sample(p).level(0).rgb).max(1e-7).log2().toConst(), weight: far.greaterThan(4000).select(0.3, 1).mul(mix(environment.outdoors, 1, within)).mul(w).toConst() };
       });
       const average = (list: { level: Node; weight: Node }[]): Node => {
         const sum = float(0).toVar(), total = float(1e-4).toVar();
@@ -207,10 +212,13 @@ export class Post {
       const rough = average(values);
       const fine = average(values.map(({ level, weight }) => ({ level, weight: weight.mul(level.greaterThan(rough.add(2.2)).select(0.2, 1)) })));
       // Someone under a spotlight in a dark hall must keep their colours, even though most of the picture is black.
-      const hot = values.map(({ level, weight }, i) => ({ level, weight: weight.mul(level.greaterThan(fine.add(3.2)).select(1, 0)).mul(spots[i].w > 0.55 ? 1 : 0.15) })), peak = average(hot);
+      // At night outdoors firelight and floodlights are the picture, wherever they stand in it. Lifting the black around them would turn
+      // them white and the air grey.
+      const open = cover.open(frame.cameraPosition.add(vec3(0, 0.3, 0)), float(0.3)).toConst(), night = smoothstep(-2.5, -0.5, fine).oneMinus().mul(open).toConst();
+      const hot = values.map(({ level, weight }, i) => ({ level, weight: weight.mul(level.greaterThan(fine.add(mix(3.2, 1.8, night))).select(1, 0)).mul(spots[i].w > 0.55 ? 1 : mix(0.15, 0.6, night)) })), peak = average(hot);
       const much = hot.reduce((sum: Node, h) => sum.add(h.weight), float(0)).div(spots.reduce((sum, p) => sum + p.w, 0));
-      const spared = peak.sub(fine).sub(3.6).max(0).mul(0.6).min(2.6).mul(smoothstep(0.015, 0.09, much));
-      return vec4(fine.add(spared), frame.exposure.log2(), cover.open(frame.cameraPosition.add(vec3(0, 0.3, 0)), float(0.3)), roofed);
+      const spared = peak.sub(fine).sub(mix(3.6, 1.8, night)).max(0).mul(0.6).min(2.6).mul(smoothstep(0.015, 0.09, much));
+      return vec4(fine.add(spared), frame.exposure.log2(), open, roofed);
     })());
 
     this.finalIn = texture(this.fresh.texture);
@@ -233,7 +241,7 @@ export class Post {
       // Bright skies and windows come down a little so they keep their drawing, and small differences are pushed apart.
       // Deep shade comes up a little, as it does for an eye that rests on it.
       light.mulAssign(near.div(0.5).max(1).pow(this.look.calm.x.negate()).mul(near.div(0.06).min(1).pow(this.look.calm.y.negate())).mul(detail.pow(this.look.clarity)));
-      const shown = filmic(light, this.look.contrast, this.look.saturation).toVar();
+      const shown = filmic(light, this.look.contrast, this.look.foot, this.look.saturation).toVar();
       const bright = luma(shown).toConst();
       // On film, deep shade has hardly any colour of its own and leans to blue, so shade and sun differ in colour, not only in brightness.
       shown.assign(mix(shown, vec3(0.93, 1, 1.13).mul(bright), smoothstep(0.4, 0.03, bright).mul(this.look.drain.x)));
@@ -254,9 +262,9 @@ export class Post {
     const look = this.look, gain = 2 ** grade.stops;
     look.gain.value.set(1 + grade.warmth * 0.16, 1 + grade.tint * 0.08, 1 - grade.warmth * 0.18).multiplyScalar(gain);
     if (balance) look.gain.value.multiply(balance);
-    look.drain.value.set(0.6 * drama, drama);
-    look.calm.value.set(0.24 - 0.16 * drama, 0.2 - 0.14 * drama);
-    look.contrast.value = grade.contrast * contrast; look.saturation.value = grade.saturation * saturation;
+    look.drain.value.set(0.3 * drama, drama);
+    look.calm.value.set(0.24 - 0.16 * drama, 0.2 - 0.07 * drama);
+    look.contrast.value = grade.contrast * contrast; look.foot.value = look.contrast.value / (1 + 0.24 * drama); look.saturation.value = grade.saturation * saturation;
     look.shadows.value.set(...grade.shadows); look.highlights.value.set(...grade.highlights);
     look.bloom.value = grade.bloom; look.clarity.value = grade.clarity; look.vignette.value = grade.vignette; look.grain.value = grade.grain;
   }
@@ -323,14 +331,15 @@ export class Post {
 }
 
 /** AgX: bright colours fade to white the way film does instead of clipping to a primary. Returns display values. */
-const filmic = (light: Node, contrast: Node, saturation: Node): Node => {
+const filmic = (light: Node, contrast: Node, foot: Node, saturation: Node): Node => {
   // Columns. Nine plain numbers would be read as rows.
   const toWide = mat3(vec3(0.842479062253094, 0.0423282422610123, 0.0423756549057051), vec3(0.0784335999999992, 0.878468636469772, 0.0784336), vec3(0.0792237451477643, 0.0791661274605434, 0.879142973793104));
   const toScreen = mat3(vec3(1.19687900512017, -0.0528968517574562, -0.0529716355144438), vec3(-0.0980208811401368, 1.15190312990417, -0.0980434501171241), vec3(-0.0990297440797205, -0.0989611768448433, 1.15107367264116));
   const x = toWide.mul(light.max(1e-9)).max(1e-10).log2().add(12.47393).div(16.5).clamp().toConst();
   const x2 = x.mul(x).toConst(), x4 = x2.mul(x2).toConst();
   const curve = x4.mul(x2).mul(15.5).sub(x4.mul(x).mul(40.14)).add(x4.mul(31.96)).sub(x2.mul(x).mul(6.868)).add(x2.mul(0.4298)).add(x.mul(0.1191)).sub(0.00232).max(0).toConst();
-  const punch = curve.pow(contrast.mul(1.12)).toConst();
+  // More contrast is for the middle. Film has a soft foot: without it a low sun turns every dark coat in the shade into a black hole.
+  const punch = curve.pow(mix(foot, contrast, smoothstep(0.04, 0.34, curve)).mul(1.12)).toConst();
   const colored = mix(vec3(luma(punch)), punch, saturation.mul(1.12));
   return toScreen.mul(colored).clamp();
 };

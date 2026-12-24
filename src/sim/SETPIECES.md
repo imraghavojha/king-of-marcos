@@ -32,7 +32,7 @@ A complete example to copy from: [the leaning tower](../../content/missions/yard
 | `men` | `busy`: soldiers hit nobody. `flee`. Default: they fight, except in the last step |
 | `lasts` | Last step: seconds until it is over (8) |
 
-What you get without asking: it never begins behind a player's back. It waits 7 s for the crew, then brings in who is missing, facing the right way, in the blink of an eye. Whoever is down gets up at the next step. The director sends nobody, and there is 10 s of peace afterwards. The act does not end, and nobody walks into the next one, before it is over. So the way on must lead through `place`. `c.big` is the current step, `''` before it begins, `'over'` at the end. Every step sends the signal `big/<id>`.
+What you get without asking: it never begins behind a player's back. It waits 7 s for the crew, then brings in who is missing, facing the right way, in the blink of an eye. Whoever is down gets up at the next step. The director sends nobody, soldiers' smoke pots do nothing (your own smoke stays), and there is 10 s of peace afterwards. The act does not end, and nobody walks into the next one, before it is over. So the way on must lead through `place`. `c.big` is the current step, `''` before it begins, `'over'` at the end. Every step sends the signal `big/<id>`.
 
 ### Weapons down
 
@@ -129,7 +129,7 @@ Small things say how far the ground has tipped, and cost little: `litter: true` 
 
 `{ signal: 'dust/wave' }` puts everybody inside the cloud: brown and nothing else for two seconds, then it thins. Sound can go quiet on the same signal.
 
-`cues: [{ t, what, at?, energy? }]` on a piece: `creak` (warning, dust trickles), `crack`, `hit`, and `break`, after which the piece is gone and becomes rubble. Each sends the event `heave` for dust, sound and shaking.
+`cues: [{ t, what, at?, energy? }]` on a piece: `creak` (warning, dust trickles), `crack`, `hit`, and `break`, after which the piece is gone and becomes rubble. Each sends the event `heave` for dust, sound and shaking. `dust` sets the dust apart from the force: indoors 0 to 0.3, or nobody sees the men slide.
 
 ## Rhythm, from what works in the tower
 

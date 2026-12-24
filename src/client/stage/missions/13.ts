@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { areas, groups, ids, type GroupId } from '../../../../content/missions/13-bus-loop/places.ts';
+import { areas, groups, ids, RAILS, type GroupId } from '../../../../content/missions/13-bus-loop/places.ts';
 import { aboard, rolling, ROLL } from '../../../../content/missions/13-bus-loop/bridge.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 
@@ -65,6 +65,8 @@ export const busLoop: Score = (f) => {
     for (const id of ids) crowd(f, id);
   }
 
+  for (const [i, r] of RAILS.entries()) f.put('stairRail' + i, 'flightRail', f.at(r.at, 0, 1.85), { yaw: -r.yaw });
+
   // ---- The bus
   if (bus) {
     const lit = !f.is('counted', 'complete');
@@ -90,6 +92,8 @@ export const busLoop: Score = (f) => {
     if (docked) { f.light('bridgeFire', aboard(0, 13.4, -5.5), 1500 + Math.sin(f.t * 9) * 300, 11, 0xff9b55, 120); f.put('towerBlaze', 'blaze', aboard(-1.7, 12, 2), { size: 0.5 }); }
     if (f.active('eye')) { f.light('eyeLight', f.at('eye', 0, 0.2), 900 + 300 * Math.sin(f.t * 5), 5, 0xffd27a); f.put('eyeRing', 'latch', f.at('eye'), { size: 2, yaw: 2.35 }); }
   }
+  // The stairs burn behind them: from here on there is one way.
+  if (f.has('tower/comes') && !gone) for (const [i, at] of ([[-609.3, 21.4, -7.6], [-607, 23, -3.4], [-622, 22.6, -33]] as Vec3[]).entries()) f.put('stairFire' + i, 'blaze', at, { size: 2.2 - i * 0.3 });
   if (bus && !gone) {
     // Thrown up from the bus: a chain that somebody only has to hang in.
     const nose = bay(0, 0.55, -5.9), hung = f.has('hook/taut') && !f.has('tower/falls'), waits = f.active('eye');

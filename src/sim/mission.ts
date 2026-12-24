@@ -17,6 +17,8 @@ export interface Encounter {
   units: UnitId[];
   /** They fight by this plan. See BANDS.md. */
   plan?: string;
+  /** What they may be sent for. Default: whatever they can do. */
+  goals?: import('./choice.ts').Goal[];
 }
 export interface Director {
   entries: (Vec3 | string)[];
@@ -118,6 +120,8 @@ export type Action =
   | { send: UnitId[]; from: Vec3 | string; contingent?: Contingent; group?: string; horn?: boolean; plan?: string }
   /** The men of a group fight by a plan from now on. See BANDS.md. */
   | { band: string; plan: string; goal?: string; about?: import('./bands.ts').About; clumsy?: number }
+  /** The director sends this one now. It comes unseen, and he counts it like his own. */
+  | { encounter: { band: string; goal?: import('./choice.ts').Goal; from?: Vec3 | string } }
   /** For any group. `apart`: four metres between them. `lookUp`: so many watch roofs and windows. */
   | { orders: string; apart?: boolean; lookUp?: number }
   | { checkpoint: true }
@@ -145,6 +149,8 @@ export interface MissionContext {
   melee(player?: number): boolean;
   nearest(at: string | Vec3): PlayerState | undefined;
   boss(id: Boss): { id: number; health: number; role: BossRole } | undefined;
+  /** How strong a habit of the players is, 0 to 1, as far as the army knows. From about 0.5 it is one. For a line, or a boss who has studied them. */
+  habit(id: import('../shared/habits.ts').HabitId): number;
   person(id: string): NonNullable<import('../shared/types.ts').Snapshot['people']>[number] | undefined;
   tick: number;
   elapsed: number;
@@ -241,6 +247,16 @@ export interface Pressure {
   specials?: boolean;
   /** Seconds between small groups. Default [15, 25]. */
   every?: [number, number];
+  /** Only these goals. Default all that make sense here. See docs/DIRECTOR.md. */
+  goals?: import('./choice.ts').Goal[];
+  /** Only these groups, by the id in `mix` or in BANDS of choice.ts. */
+  bands?: string[];
+  /** What a goal is about, when that isn't obvious: an area, a car by its tag, a person. { burn: 'truck', free: 'marshal' } */
+  things?: Partial<Record<import('./choice.ts').Goal, string>>;
+  /** False: nothing is noted about how they play here. For a tutorial, or an act that asks for one way of playing. */
+  learn?: boolean;
+  /** Which habits the army answers here: false for none, or a list. Default all. See answers.ts. */
+  answers?: boolean | import('../shared/habits.ts').HabitId[];
 }
 /** A place in the world, an area by name, a point in the metres of a piece that moves, or `u` metres along a line, holding on to it. */
 export type Spot = Place | { on: string; at: Vec3 } | { line: string; u?: number };
@@ -266,8 +282,8 @@ export interface BigStep {
   late?: Spot[];
   /** Metres from the first `stand` at which somebody is missing. Default 24. */
   lost?: number;
-  /** What soldiers within 60 m do. busy: they stay on their feet as well as they can and hit nobody. Default fight. */
-  men?: 'fight' | 'busy' | 'flee';
+  /** What soldiers within 60 m do. busy: they stay on their feet as well as they can and hit nobody. look: one after another they stop and stare at what matters. Default fight. */
+  men?: 'fight' | 'busy' | 'look' | 'flee';
   /** Weapons are down. `drawn` is the step that follows at once if somebody draws anyway. Name one, or nothing happens. */
   truce?: true;
   drawn?: string;
@@ -328,6 +344,10 @@ export interface Act {
   done(ctx: MissionContext): boolean;
 }
 export interface Mission {
+  /** False: nobody rings whoever plays alone. For missions in which he has no phone, or in which it would give him away. */
+  phone?: boolean;
+  /** What the army has heard about whoever brings no habits of his own: eight numbers from 0 to 100. For yards. */
+  habits?: readonly number[];
   /** Replaces objectives, which must then be empty. */
   acts?: Act[];
   /** Hours of the day that pass in one minute of play. Acts only. */

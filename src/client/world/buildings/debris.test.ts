@@ -1,0 +1,83 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import * as THREE from 'three/webgpu';
+import type { Vec3 } from '../../../shared/types.ts';
+import type { WorldQuery } from '../../core/context.ts';
+import type { PanelSpec } from './chunks.ts';
+import { Debris, knocks } from './debris.ts';
+
+const skin = { layer: 1, tint: [0.4, 0.4, 0.4] as const };
+const wall = (build: PanelSpec['build'], center: Vec3, half: Vec3 = [1.5, 1.35, 0.09], yaw = 0, kind: PanelSpec['kind'] = 'wall'): PanelSpec =>
+  ({ build, kind, center, half, yaw, pitch: 0, mass: 500, outline: null, opening: null, outer: skin, inner: skin, slabs: [] });
+/** Two storeys of a wooden corner, walls, floors and a brick front. */
+const house = () => [0, 1, 2, 3].flatMap((i) => [0, 1].flatMap((s) => [
+  wall('studSiding', [i * 3, 4.4 + s * 2.9, 0]), wall('drywall', [i * 3, 4.4 + s * 2.9, 3], undefined, 0, 'partition'), wall('woodFloor', [i * 3, 3 + s * 2.9, 1.5], [1.5, 0.15, 1.5], 0, 'floor'), wall('studBrick', [i * 3, 4.4 + s * 2.9, 4], [1.5, 1.35, 0.14]),
+]));
+
+/** The ground, and if wanted a parked car: 4.6 by 1.8 m, 1.45 m high. */
+function drop(specs: PanelSpec[], floor: { y: number; car?: boolean }, seconds = 14) {
+  const under = (x: number, z: number, top = Infinity) => (floor.car && Math.abs(x - 5) < 2.3 && Math.abs(z - 2) < 0.9 && top > 1.4 ? 1.45 : floor.y);
+  const world = () => ({ groundHeight: under, floorBelow: under, raycast: () => null }) as unknown as WorldQuery;
+  const debris = new Debris(new THREE.Scene(), new THREE.MeshStandardMaterial(), 'high', world, () => false);
+  debris.spawn(specs, 5, [0, -1, 0], null);
+  let slowest = 0;
+  const run = (s: number) => { for (let t = 0; t < s; t += 1 / 60) { const from = performance.now(); debris.update(1 / 60); slowest = Math.max(slowest, performance.now() - from); } };
+  run(seconds);
+  return { debris, run, slowest: () => slowest };
+}
+interface Lying { low: number; high: number; x: number; y: number; z: number; /** Half its longest side. */ ux: number; uy: number; uz: number }
+/** Lowest and highest corner of every piece. */
+function lying(debris: Debris): Lying[] {
+  const out: Lying[] = [], m = new THREE.Matrix4(), v = new THREE.Vector3();
+  for (const mesh of (debris as unknown as { meshes: THREE.InstancedMesh[] }).meshes) for (let i = 0; i < mesh.count; i++) {
+    mesh.getMatrixAt(i, m);
+    let low = Infinity, high = -Infinity;
+    for (let c = 0; c < 8; c++) { v.set(c & 1 ? 0.5 : -0.5, c & 2 ? 0.5 : -0.5, c & 4 ? 0.5 : -0.5).applyMatrix4(m); low = Math.min(low, v.y); high = Math.max(high, v.y); }
+    const e = m.elements, axis = [0, 4, 8].sort((a, b) => Math.hypot(e[b], e[b + 1], e[b + 2]) - Math.hypot(e[a], e[a + 1], e[a + 2]))[0];
+    out.push({ low, high, x: e[12], y: e[13], z: e[14], ux: e[axis] / 2, uy: e[axis + 1] / 2, uz: e[axis + 2] / 2 });
+  }
+  return out;
+}
+
+for (const car of [false, true]) test(`a fallen corner comes to rest${car ? ' over a parked car' : ''}, and nothing hovers`, () => {
+  const { debris, slowest } = drop(house(), { y: 0, car }), all = lying(debris), inCar = (x: number, z: number) => car && Math.abs(x - 5) < 2.3 && Math.abs(z - 2) < 0.9;
+  assert.ok(all.length > 800, `${all.length} pieces`);
+  assert.equal(debris.moving, 0, 'still moving after 14 s');
+  // Every piece needs something under its lowest end: the ground, the car, or rubble that reaches up to it.
+  const near = new Map<string, Lying[]>(), key = (x: number, z: number) => `${Math.floor(x * 2)},${Math.floor(z * 2)}`;
+  for (const p of all) for (let t = -1; t <= 1; t += 0.25) { const k = key(p.x + p.ux * t, p.z + p.uz * t); near.set(k, [...(near.get(k) ?? []), p]); }
+  let hanging = 0, sunk = 0; const bad: string[] = [];
+  for (const p of all) {
+    if (p.low < -0.25) sunk++;
+    if (p.low < 0.2) continue;
+    // Along its length, does anything come within a hand of it?
+    let held = false;
+    for (let t = -1; t <= 1 && !held; t += 0.25) {
+      const x = p.x + p.ux * t, z = p.z + p.uz * t, y = p.y + p.uy * t;
+      if (inCar(x, z) && y < 1.75 || y < 0.3) held = true;
+      for (const o of near.get(key(x, z)) ?? []) if (o !== p && o.low < y && o.high > y - 0.4) { held = true; break; }
+    }
+    if (!held) { hanging++; bad.push(p.y.toFixed(2)); }
+  }
+  assert.ok(hanging <= all.length * 0.002, `${hanging} of ${all.length} hang in the air, at ${bad.slice(0, 12)}`);
+  assert.ok(sunk < all.length * 0.03, `${sunk} of ${all.length} stick in the ground`);
+  // Beside the car lies a heap, not a shelf at the height of its roof.
+  if (car) { const shelf = all.filter((p) => !inCar(p.x, p.z) && p.low > 1.2 && p.high - p.low < 0.15).length; assert.ok(shelf < all.length * 0.004, `${shelf} lie level beside the car, as high as its roof`); }
+  const top = Math.max(...all.map((p) => p.high));
+  assert.ok(top > 0.4 && top < 3.6, `the heap is ${top.toFixed(2)} m high`);
+  console.log(`${all.length} pieces, heap ${top.toFixed(2)} m, slowest step ${slowest().toFixed(1)} ms`);
+});
+
+test('what lay on a floor falls on when the floor goes', () => {
+  const floor = { y: 3 }, { debris, run } = drop([wall('brick', [0, 4.5, 0])], floor, 6);
+  assert.ok(lying(debris).every((p) => p.high > 2.9));
+  floor.y = 0; run(12);
+  assert.equal(debris.moving, 0);
+  assert.ok(lying(debris).every((p) => p.high < 2), 'something stayed where the floor was');
+});
+
+test('heavy pieces are heard, a few at a time', () => {
+  const heard: number[] = [], hear = (_: string, __: Vec3, kg: number) => { heard.push(kg); };
+  knocks.add(hear); drop([wall('concrete', [0, 5, 0])], { y: 0 }, 4); knocks.delete(hear);
+  assert.ok(heard.length > 2 && heard.length < 200, `${heard.length} knocks`);
+});

@@ -166,7 +166,8 @@ test('bodies stop somebody in their direction only, the same on client and host'
   g.tick();
   f.moveY = 1;
   f.buttons = B.sprint;
-  let moved = 0;
+  let moved = 0,
+    pressed = 0;
   for (let t = 0; t < 20; t++) {
     p.health = 100;
     const next = stepMovement(p, f),
@@ -174,10 +175,11 @@ test('bodies stop somebody in their direction only, the same on client and host'
     g.tick();
     assert.deepEqual(p.position, next.position);
     moved = Math.max(moved, z - p.position[2]);
+    if (p.crush && crowdLeaves(p.crush, 0, -1) < 0.6) pressed++;
   }
-  assert.ok(p.crush, 'pressed');
-  assert.ok(-p.position[2] < 1.2, `${-p.position[2]} m through three knights`);
-  assert.ok(crowdLeaves(p.crush!, 0, -1) < 0.2, 'forwards');
+  assert.ok(pressed > 3, 'pressed');
+  // They hold him up, and then they give way.
+  assert.ok(-p.position[2] < 2.8, `${-p.position[2]} m through three knights`);
 });
 
 function sentry(distance: number, frame: object, hour = 12, yaw = Math.PI) {

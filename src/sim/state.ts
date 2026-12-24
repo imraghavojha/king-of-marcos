@@ -19,6 +19,7 @@ import type { Cast } from './front.ts';
 import type { Squad as Few } from './squad.ts';
 import type { Herd } from './herd.ts';
 import type { Control } from './control.ts';
+import { crewState } from './crew.ts';
 import type { BandState } from './bands.ts';
 
 export const LIMIT = 3000,
@@ -273,8 +274,22 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
       moodAt: 0,
       restUntil: 0,
       nextSpecial: 0,
-      /** Directions the last groups came from, in eighths of a turn. */
-      sides: [] as number[],
+      /** The last few encounters, newest at the end. See choice.ts. */
+      said: [] as import('./choice.ts').Said[],
+      /** When men who live here may next be given a plan. */
+      nextIdea: 0,
+      /** Since when there has been nothing new to send. 0: there is. */
+      dry: 0,
+      /** Encounters since the last rest. */
+      wave: 0,
+      /** By player: when somebody was last sent for him. */
+      turns: {} as Record<number, number>,
+      /** What authors have ordered and nobody has sent yet. */
+      asked: [] as { band: string; goal?: import('./choice.ts').Goal; from?: Vec3 | string; at: number }[],
+      /** One player and four. See crew.ts. */
+      crew: crewState(),
+      /** Last time a man was near a player, or a player was hurt. */
+      contactAt: 0,
       announced: [] as import('./director.ts').Announced[],
       gifts: [] as Vec3[],
       nextGift: 0,

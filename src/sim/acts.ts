@@ -190,7 +190,8 @@ function stand(g: Game, i: number, at: Vec3) {
   p.velocity = [0, 0, 0];
   p.motion = newMotion();
   p.stance = 'stand';
-  p.health = 55;
+  // Being helped up in time is worth more than this.
+  p.health = 45;
   k.bleed = k.rescue = 0;
   g.events.push({ type: 'playerRevived', player: p.id, by: null });
 }
@@ -200,16 +201,17 @@ function work(g: Game) {
   g.mission.props?.forEach((def, i) => {
     const prop = s.props[i];
     if (!def.work || !prop.active) return;
-    const busy = s.players.some(
+    // Four hands are faster than two. Nobody ever needs them.
+    const hands = s.players.filter(
       (p, k) =>
         p.health > 0 &&
         s.kit[k].frame.buttons & Button.use &&
         dist(prop.position, p.position) < (def.radius ?? 2) ** 2 &&
         !g.world.covered(p.position[0], p.position[1] + 1, p.position[2], ...prop.position),
-    );
+    ).length;
     const key = 'work/' + def.id;
-    if (busy) {
-      s.counters[key] = (s.counters[key] ?? 0) + 1;
+    if (hands) {
+      s.counters[key] = (s.counters[key] ?? 0) + 1 + 0.6 * (hands - 1);
       s.acts.progressAt = s.time;
     }
     progress = Math.max(progress, g.runtime.work(def.id));
@@ -240,7 +242,7 @@ function arrivals(g: Game) {
         best = k;
       }
     }
-    if (best >= 0 && muster(g, units, best, group, contingent, list[i].plan)) list.splice(i--, 1);
+    if (best >= 0 && muster(g, units, best, group, contingent, { plan: list[i].plan })) list.splice(i--, 1);
   }
 }
 /** Lets the map catch up with what fell or was pushed aside during this tick. */

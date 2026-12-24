@@ -31,6 +31,8 @@ export interface Cue {
   at?: Vec3;
   /** 0 to 1: 0.2 a window, 0.5 a truck, 1 a storey of a building. Default 0.5. */
   energy?: number;
+  /** The same for dust and chips alone. Indoors 0 to 0.3, or nobody sees what happens. Default `energy`. */
+  dust?: number;
 }
 /** Where a piece is `t` seconds after its start, measured from where it was built. */
 export interface Key {
@@ -71,17 +73,21 @@ export interface Piece {
    */
   from?: { building: number; boxes: { at: Vec3; half: Vec3; yaw?: number }[] };
   blocks: Block[];
+  /** Not there before it starts: for a ruin that is suddenly lying there once the dust has gone. */
+  late?: true;
   keys: Key[];
   cues?: Cue[];
   /** What it does when you say so, { piece, do: 'then' }, from wherever it is at that moment. Times count from then. */
   then?: { keys: Key[]; cues?: Cue[] };
   loose?: Loose[];
   /** Things of the same models that belong to it and never slide. Only for the eye. */
-  dress?: { model: string; at: Vec3; yaw?: number }[];
+  dress?: { model: string; at: Vec3; yaw?: number; pitch?: number }[];
   /** Lamps on cables and open doors. They swing with every jerk and always show where down is. Only for the eye. */
-  swings?: { model: 'lamp' | 'door'; at: Vec3; yaw?: number }[];
+  swings?: { model: 'lamp' | 'door' | 'water'; at: Vec3; yaw?: number }[];
   /** Water from a burst pipe, from second t on. Only for the eye. */
   jets?: { t: number; at: Vec3; dir: Vec3; lasts?: number }[];
+  /** The small signs before anything big. From second t: dust falls in a line from the ceiling, a crack runs along the floor, a thing slides from its place and drops. Only for the eye. */
+  signs?: ({ t: number } & ({ dust: [from: Vec3, to: Vec3]; lasts?: number } | { crack: Vec3[]; takes?: number } | { model: string; at: Vec3; to: Vec3; floor: number }))[];
   /** Soldiers near one of these places hold on to it, however steep it gets, until second `until`. Then their grip goes. */
   cling?: { at: Vec3; until: number }[];
 }
@@ -154,6 +160,8 @@ export interface CourseState {
   /** Edges and lines that cannot be used, by id. */
   shut: string[];
   /** What carries people off along which line, at which tick, and whom. Without `near` everybody. */
+  /** How often somebody has just failed at this step. Every time the lips catch him from further away. */
+  mercy?: number;
   /** Where the big moment is, for the camera. */
   gaze?: Gaze;
   sweeps: { on: number; at: number; near?: Vec3; radius: number }[];
@@ -171,10 +179,23 @@ interface Solid {
   surface: SurfaceId;
 }
 interface Placed {
-  /** See Course.stage. */
-  tick: string;
+  /** Ticks into its keys and into its `then`, where its vehicle was taken, and the piece it rides on. The same four, the same place. */
+  one: number;
+  two: number;
+  held: CourseState['held'][number] | undefined;
+  on: Placed | null;
   pose: Pose;
   solids: Solid[];
+  min: Vec3;
+  max: Vec3;
+}
+/** One box around everything that is there at a tick. */
+interface Whole {
+  tick: number;
+  now: number;
+  state: CourseState | null;
+  held: CourseState['held'] | null;
+  gone: number;
   min: Vec3;
   max: Vec3;
 }
@@ -235,6 +256,10 @@ export class Course {
   now = 0;
   private index = new Map<string, number>();
   private memo: Placed[][];
+  private latest: (Placed | undefined)[] = [];
+  /** By piece, how many ticks its keys and its `then` take. */
+  private lasts: [number, number][];
+  private wholes: Whole[] = [0, 1].map(() => ({ tick: -1, now: -1, state: null, held: null, gone: 0, min: [0, 0, 0], max: [0, 0, 0] }));
   private slides = new Map<number, { start: number; steps: Slide[][] }>();
   /** Of the last hit. */
   distance = 0;
@@ -245,6 +270,7 @@ export class Course {
     this.def = def;
     this.state = { starts: (def.pieces ?? []).map(() => 0), thens: (def.pieces ?? []).map(() => 0), held: [], gone: [], shut: [...(def.edges ?? []), ...(def.lines ?? [])].filter((e) => e.shut).map((e) => e.id), sweeps: [] };
     this.memo = (def.pieces ?? []).map(() => []);
+    this.lasts = (def.pieces ?? []).map((p) => [Math.max(Math.ceil(length(p.keys) / dt), p.vehicle ? 21 : 0), Math.ceil(length(p.then?.keys) / dt)]);
     def.pieces?.forEach((p, i) => this.index.set(p.id, i));
     for (const e of [...(def.edges ?? []), ...(def.lines ?? [])])
       if (e.on !== undefined && !this.index.has(e.on)) throw new Error(`${e.id} is on no such piece: ${e.on}`);
@@ -299,21 +325,25 @@ export class Course {
     }
     return pose;
   }
-  /** Names the moment in its motion. The same name, the same place. */
-  private stage(i: number, tick: number): string {
-    const { keys, then, on, vehicle } = this.def.pieces![i], start = this.state.starts[i], second = this.state.thens[i], last = Math.max(Math.ceil(length(keys) / dt), vehicle ? 21 : 0),
-      one = start ? Math.max(0, Math.min(last, (second ? Math.min(second, tick) : tick) - start)) : 0,
-      two = second ? Math.max(0, Math.min(Math.ceil(length(then?.keys) / dt), tick - second)) : 0,
-      held = vehicle ? (this.state.held.find((h) => h[0] === i)?.join() ?? '') : '';
-    return `${one}.${two}${held}${on === undefined ? '' : '/' + this.stage(this.piece(on), tick)}`;
-  }
-  /** A replay of a few steps goes back and forth over the same ticks, so the last ones are kept. */
+  /**
+   * Where a piece is at a tick. Everybody who walks, looks or shoots asks this, every tick, for ever. So the last answer
+   * comes first: a piece at rest gives the same one until the end of the mission. Then the last few ticks, for replays.
+   */
   private placed(i: number, tick: number): Placed {
-    const { blocks } = this.def.pieces![i], memo = this.memo[i], at = this.stage(i, tick);
-    let slot = memo.find((m) => m.tick === at);
-    if (slot) return slot;
+    const def = this.def.pieces![i], { state } = this, start = state.starts[i], second = state.thens[i], [first, then] = this.lasts[i];
+    let one = start ? (second && second < tick ? second : tick) - start : 0, two = second ? tick - second : 0;
+    one = one < 0 ? 0 : one > first ? first : one;
+    two = two < 0 ? 0 : two > then ? then : two;
+    const held = def.vehicle === undefined ? undefined : state.held.find((h) => h[0] === i), on = def.on === undefined ? null : this.placed(this.index.get(def.on)!, tick);
+    const last = this.latest[i];
+    if (last && last.one === one && last.two === two && last.held === held && last.on === on) return last;
+    const memo = this.memo[i];
+    for (let k = memo.length - 1; k >= 0; k--) {
+      const m = memo[k];
+      if (m.one === one && m.two === two && m.held === held && m.on === on) return (this.latest[i] = m);
+    }
     const pose = this.work(i, tick), min: Vec3 = [Infinity, Infinity, Infinity], max: Vec3 = [-Infinity, -Infinity, -Infinity];
-    const solids = blocks.map((b): Solid => {
+    const solids = def.blocks.map((b): Solid => {
       const r = b.yaw || b.pitch ? multiply(pose.r, rotation(b.yaw ?? 0, b.pitch ?? 0, 0)) : pose.r, c = toWorld(pose, b.at), h = b.half;
       for (let n = 0; n < 3; n++) {
         const reach = Math.abs(r[n]) * h[0] + Math.abs(r[n + 3]) * h[1] + Math.abs(r[n + 6]) * h[2];
@@ -322,10 +352,32 @@ export class Course {
       }
       return { r, c, h, surface: b.surface ?? 'concrete' };
     });
-    slot = { tick: at, pose, solids, min, max };
     if (memo.length > 40) memo.splice(0, 20);
+    const slot: Placed = { one, two, held, on, pose, solids, min, max };
     memo.push(slot);
-    return slot;
+    return (this.latest[i] = slot);
+  }
+  /** Nearly every question in a mission is far away from all of it. This says so at once. Two are kept: this tick and the one before. */
+  private whole(tick: number): Whole {
+    const { state, now, wholes } = this;
+    for (const w of wholes) if (w.tick === tick && w.now === now && w.state === state && w.held === state.held && w.gone === state.gone.length) return w;
+    const w = wholes[0].tick === now && wholes[0].now === now ? wholes[1] : wholes[0];
+    w.tick = tick;
+    w.now = now;
+    w.state = state;
+    w.held = state.held;
+    w.gone = state.gone.length;
+    w.min[0] = w.min[1] = w.min[2] = Infinity;
+    w.max[0] = w.max[1] = w.max[2] = -Infinity;
+    for (let i = 0; i < this.count; i++) {
+      if (!this.here(i)) continue;
+      const { min, max } = this.placed(i, tick);
+      for (let n = 0; n < 3; n++) {
+        if (min[n] < w.min[n]) w.min[n] = min[n];
+        if (max[n] > w.max[n]) w.max[n] = max[n];
+      }
+    }
+    return w;
   }
   private get count() {
     return this.def.pieces?.length ?? 0;
@@ -336,7 +388,7 @@ export class Course {
     return start > 0 && tick >= start;
   }
   private here(i: number) {
-    return !this.state.gone.includes(i) && (!this.def.pieces![i].from || this.begun(i));
+    return !this.state.gone.includes(i) && ((!this.def.pieces![i].from && !this.def.pieces![i].late) || this.begun(i));
   }
   /** By piece, the panels of its building that it takes along. Filled in by World.install. */
   taken: number[][] = [];
@@ -346,6 +398,8 @@ export class Course {
   top(x: number, z: number, limit: number, tick = this.now) {
     let best = -Infinity;
     this.found = -1;
+    const all = this.whole(tick);
+    if (x < all.min[0] || x > all.max[0] || z < all.min[2] || z > all.max[2] || all.min[1] > limit) return best;
     for (let i = 0; i < this.count; i++) {
       if (!this.here(i)) continue;
       const { min, max, solids } = this.placed(i, tick);
@@ -384,6 +438,8 @@ export class Course {
   /** Deepest overlap of a body with any piece. `normal` then points the way out. */
   overlap(x: number, y: number, z: number, r: number, h: number) {
     let deep = 0;
+    const all = this.whole(this.now);
+    if (x + r < all.min[0] || x - r > all.max[0] || z + r < all.min[2] || z - r > all.max[2] || y + h < all.min[1] || y > all.max[1]) return deep;
     // From just above a step to the crown of the head.
     const low = Math.min(y + 0.39 + r, y + h - r), high = Math.max(low, y + h - r), n = high - low > r ? 3 : 1;
     for (let i = 0; i < this.count; i++) {
@@ -418,6 +474,8 @@ export class Course {
   ray(x: number, y: number, z: number, dx: number, dy: number, dz: number, limit: number) {
     let hit = -1;
     this.distance = limit;
+    const all = this.whole(this.now), endX = x + dx * limit, endY = y + dy * limit, endZ = z + dz * limit;
+    if ((x < all.min[0] && endX < all.min[0]) || (x > all.max[0] && endX > all.max[0]) || (z < all.min[2] && endZ < all.min[2]) || (z > all.max[2] && endZ > all.max[2]) || (y < all.min[1] && endY < all.min[1]) || (y > all.max[1] && endY > all.max[1])) return hit;
     for (let i = 0; i < this.count; i++) {
       if (!this.here(i)) continue;
       const { min, max, solids } = this.placed(i, this.now), X = x + dx * this.distance, Y = y + dy * this.distance, Z = z + dz * this.distance;
@@ -479,13 +537,20 @@ export class Course {
     const l = Math.hypot(ox, oz) || 1, length = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
     return { a, b, ox: ox / l, oz: oz / l, length, tx: (b[0] - a[0]) / length, ty: (b[1] - a[1]) / length, tz: (b[2] - a[2]) / length };
   }
+  /** Does this line begin in the air: in a vehicle, or at the end of another one? */
+  hangs(id: string) {
+    return !!this.def.pieces?.some((p) => p.aboard === id) || !!this.def.lines?.some((l) => l.next === id);
+  }
   /** Points of a line at this tick, with the distance along it at each. */
   line(i: number, tick = this.now) {
     const l = this.def.lines![i], pose = l.on === undefined ? null : this.pose(this.piece(l.on), tick);
     const points = pose ? l.points.map((p) => toWorld(pose, p)) : l.points, along = [0];
     for (let k = 1; k < points.length; k++) along.push(along[k - 1] + Math.hypot(...points[k].map((v, n) => v - points[k - 1][n])));
     let out = l.out ?? [0, 0];
-    if (pose) out = [pose.r[0] * out[0] + pose.r[6] * out[1], pose.r[2] * out[0] + pose.r[8] * out[1]];
+    if (pose && l.out) {
+      const x = pose.r[0] * out[0] + pose.r[6] * out[1], z = pose.r[2] * out[0] + pose.r[8] * out[1], d = Math.hypot(x, z) || 1;
+      out = [x / d, z / d];
+    }
     return { points, along, length: along[along.length - 1], out };
   }
 

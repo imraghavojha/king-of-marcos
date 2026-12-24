@@ -91,6 +91,17 @@ export function stare(g: Game, i: number, at: Vec3, goes: boolean, calls = false
   const s = g.s,
     b = s.army.view;
   if (!unaware(g, i)) return;
+  // Two of a troop go, and no more than eight in all. The others keep their places and watch them.
+  if (goes) {
+    let same = 0,
+      all = 0;
+    for (const o of s.lures)
+      if (o.goes && o.slot !== i) {
+        all++;
+        if (s.army.group[o.slot] === s.army.group[i]) same++;
+      }
+    goes = same < 2 && all < 8;
+  }
   let l = s.lures.find((o) => o.slot === i);
   if (!l) {
     l = {
@@ -203,7 +214,13 @@ export function lureTick(g: Game) {
       continue;
     }
     // His squad waits for him.
-    for (const q of s.acts.squads) if (i >= q.first && i < q.first + q.count) q.pause = Math.max(q.pause, s.time + 30);
+    // Unless they have been called to a fight. Then a noise is nothing, and they would stand there for good.
+    const own = s.acts.squads.find((q) => i >= q.first && i < q.first + q.count);
+    if (own?.going === 'march') {
+      s.lures.splice(n--, 1);
+      continue;
+    }
+    if (own) own.pause = Math.max(own.pause, s.time + 30);
     const facing = Math.atan2(b.x[i] - l.to[0], b.z[i] - l.to[2]),
       over = s.time >= l.until;
     if (l.stage === 'hear') {
@@ -247,7 +264,8 @@ export function lureTick(g: Game) {
       }
     } else {
       const t = l.trail.length - 3;
-      if (t > 0 || Math.hypot(b.x[i] - l.trail[0], b.z[i] - l.trail[2]) > 0.08) {
+      // Pushed half a step aside in a crowd, he stays there. Only a man who has been away walks home.
+      if (t > 0 || Math.hypot(b.x[i] - l.trail[0], b.z[i] - l.trail[2]) > (l.goes ? 0.08 : 0.8)) {
         const to: Vec3 = [l.trail[t], l.trail[t + 1], l.trail[t + 2]],
           x = b.x[i],
           z = b.z[i],

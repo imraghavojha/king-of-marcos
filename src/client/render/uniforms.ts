@@ -35,11 +35,15 @@ export const environment = {
   lens: v2(),
   /** 1 while the camera is under a roof, and how much dust hangs in the air of rooms. */
   indoor: make(0), roomAir: make(0.001),
+  /** How much darker the world outside is shown while the camera stands in a lit room before dawn. 1 otherwise. */
+  outdoors: make(1),
   /** Soft light beside the lens, as a share of what the exposure expects. */
   fill: make(0.65),
   groundRadiance: v3(),
   /** 1 when a low sun makes the picture: light from all around steps back, so that everything has a bright and a dark side. */
   drama: make(0),
+  /** Strength of the light a low sun sends back from everything that stands upright. */
+  bounce: make(2.3),
   /** Lightning: colour and strength in lux, and where the last stroke stands with a number that shapes it. */
   flash: v4(), bolt: v4(),
   fogDensity: make(0), fogHeight: make(100), fogBase: make(0), fogColor: v3(), fogSky: make(1), hazeDensity: make(0),

@@ -1,6 +1,7 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { launch } from '../../../src/sim/combat.ts';
+import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, busWay, groups, ids, type GroupId } from './places.ts';
 import { lines } from './lines.ts';
@@ -75,7 +76,7 @@ export function people(c: C) {
 }
 /** Arrows on the queue. Everybody ducks at the sound, and two seconds later they land beside it. */
 export function volley(c: C) {
-  if (!ids.some((id) => queued(c, id)) || c.counters['tower/down'] !== undefined) return;
+  if (!ids.some((id) => queued(c, id)) || c.counters['tower/down'] !== undefined || c.big !== '') return;
   const age = since(c, 'volley');
   // Three close together, so that everybody understands. After that seldom, so that it stays a fright.
   if (age < 0 || age > ((c.counters.volleys ?? 0) < 4 ? 17 : 48)) {
@@ -152,10 +153,11 @@ export function ahead(at: Vec3): Vec3 {
   while (i < busWay.length - 1 && flat(busWay[i], at) < 24) i++;
   return busWay[Math.min(i, busWay.length - 1)];
 }
-/** It is over: whoever is still after them gives up. Nobody dies during the last scene. */
+/** It is over. The near ones run, the others stand where they are: a whole army on the move is more than a line can carry. */
 export function calm(c: C) {
-  for (const group of new Set(host(c).s.army.groups)) if (group) c.act({ group, pose: 'flee' });
-  host(c).s.missiles.length = 0;
+  const g = host(c), { s } = g, v = s.army.view, at = coach(c)?.position ?? areas.lobby.center;
+  for (let i = 0; i < v.count; i++) if (s.army.hp[i] > 0 && !v.engine[i]) pose(g, i, Math.hypot(v.x[i] - at[0], v.z[i] - at[2]) < 32 ? 'flee' : 'guard');
+  s.missiles.length = 0;
 }
 /** They sit in the bus now. */
 export function board(c: C) {

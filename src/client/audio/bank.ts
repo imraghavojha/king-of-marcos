@@ -1,5 +1,6 @@
 import type { TierName } from '../../shared/types.ts';
 import type { AssetStore } from '../core/context.ts';
+import type { Core } from './core.ts';
 
 /** Offset, bytes, seconds. */
 type Blob_ = [offset: number, bytes: number, seconds: number];
@@ -11,7 +12,11 @@ export interface SoundManifest {
   voice?: Record<string, SpeechEntry>;
   music?: Record<string, SectionEntry[]>;
 }
-export interface Sound { loop: number; buffers: (AudioBuffer | null)[]; pending: Promise<void> | null; last: number; when: Float64Array; used: number; bytes: number }
+/** One decoded recording. The samples themselves live with the mixer in core.ts, under this number. */
+export interface Take { slot: number; seconds: number; bytes: number }
+/** One layer of a section of the score. */
+export interface Layer { stem: string; slot: number; seconds: number }
+export interface Sound { loop: number; buffers: (Take | null)[]; pending: Promise<void> | null; last: number; when: Float64Array; used: number; bytes: number }
 
 /**
  * Holds every sound as Opus in memory (about 20 MB) and decodes only what a mission really uses.
@@ -24,6 +29,15 @@ export class Bank {
   private voice: ArrayBuffer | null = null;
   private more?: Promise<ArrayBuffer>;
   private readonly scores = new Map<string, Promise<ArrayBuffer>>();
+  /** Where decoded sound goes. Only the menu has none: it takes the stems of its theme as they are. */
+  core: Core | null = null;
+  /** Tools look at every take before it is handed over. Null in the game. */
+  seen: ((id: string, take: Take, buffer: AudioBuffer) => void) | null = null;
+  /** What is only decoded in advance takes turns during play, with a rest in between, so that it never fills the cores of a small machine. */
+  private readonly line: (() => void)[] = [];
+  private busy = 0; private most = 64; private rest = 0;
+  /** The last sections of the score stay decoded, because they come back. The oldest is first. */
+  private readonly sections = new Map<string, Promise<Layer[]>>();
   private held = 0;
   private clock = 0;
   private readonly ac: BaseAudioContext;
@@ -35,7 +49,7 @@ export class Bank {
     this.ac = ac;
     this.assets = assets;
     this.tier = tier;
-    this.limit = (tier === 'low' ? 110 : 220) * 1e6;
+    this.limit = (tier === 'low' ? 80 : 160) * 1e6;
   }
 
   async open() {
@@ -48,7 +62,7 @@ export class Bank {
   }
 
   /** The next variant, never the same one twice running. Null while it is still being decoded. */
-  pick(id: string): AudioBuffer | null {
+  pick(id: string): Take | null {
     const sound = this.sound(id);
     if (!sound) return null;
     sound.used = ++this.clock;
@@ -90,28 +104,56 @@ export class Bank {
 
   ids(prefix: string) { return Object.keys(this.manifest.sfx).filter((id) => id.startsWith(prefix)); }
 
-  decode(id: string): Promise<void> {
+  /** From now on the game runs. */
+  playing() { this.most = this.lean ? 1 : 3; this.rest = 'startRendering' in this.ac ? 0 : this.lean ? 40 : 15; }
+  get lean() { return this.tier === 'low'; }
+  private turn(): Promise<void> | void {
+    if (this.busy < this.most) { this.busy++; return; }
+    return new Promise((go) => { this.line.push(go); });
+  }
+  private done() { const next = this.line.shift(); if (!next) this.busy--; else if (this.rest) setTimeout(next, this.rest); else next(); }
+
+  /** `now`: a sound is waiting for it. */
+  decode(id: string, now = false): Promise<void> {
     const sound = this.sound(id);
     if (!sound) return Promise.resolve();
     if (sound.pending) return sound.pending;
     if (sound.buffers.every((b) => b)) return Promise.resolve();
-    const speech = this.manifest.voice?.[id], blobs = speech ? [speech.v] : this.manifest.sfx[id].v;
+    const speech = this.manifest.voice?.[id], blobs = speech ? [speech.v] : this.takes(id);
     const store = speech ? this.voice : this.manifest.sfx[id].extra
       ? (this.more ??= Promise.resolve(this.assets.afterStart).then(() => this.assets.buffer('audio/extra.bin')).catch(e => { this.more = undefined; throw e; }))
       : this.sfx;
     if (!store) return Promise.resolve();
     sound.pending = Promise.all(blobs.map(async ([at, bytes], i) => {
       if (sound.buffers[i]) return;
-      const buffer = await this.ac.decodeAudioData((await store).slice(at, at + bytes));
-      sound.buffers[i] = buffer;
-      const size = buffer.length * buffer.numberOfChannels * 4;
+      const data = await store;
+      if (!now) await this.turn();
+      let buffer: AudioBuffer;
+      try { buffer = await this.ac.decodeAudioData(data.slice(at, at + bytes)); } finally { if (!now) this.done(); }
+      const size = buffer.length * buffer.numberOfChannels * 2, take: Take = { slot: 0, seconds: buffer.duration, bytes: size };
+      this.seen?.(id, take, buffer);
+      take.slot = this.core?.put(buffer) ?? 0;
+      sound.buffers[i] = take;
       sound.bytes += size;
       this.held += size;
     })).then(() => { sound.pending = null; this.trim(); }, (error) => { sound.pending = null; console.warn(`Sound ${id} could not be decoded`, error); });
     return sound.pending;
   }
 
-  /** One stem of a music section, decoded. Not kept here: the player lets go of it when it has sounded. */
+  /** A section of the score, ready to play. */
+  section(cue: string, index: number): Promise<Layer[]> {
+    const key = `${cue}/${index}`, { sections } = this;
+    let found = sections.get(key);
+    if (found) { sections.delete(key); sections.set(key, found); return found; }
+    found = this.stems(cue, index).then((stems) => Object.entries(stems).map(([stem, buffer]) => { const seconds = buffer.duration; return { stem, seconds, slot: this.core!.put(buffer) }; }));
+    sections.set(key, found);
+    found.catch(() => sections.delete(key));
+    // What plays, what fades and what comes next are always among the last three.
+    if (sections.size > (this.lean ? 4 : 5)) for (const [old, layers] of sections) { sections.delete(old); void layers.then((l) => { for (const { slot } of l) this.core!.free(slot); }, () => {}); break; }
+    return found;
+  }
+
+  /** One stem of a music section, decoded. */
   async stems(cue: string, index: number): Promise<Record<string, AudioBuffer>> {
     // Title warm-up can run long enough to trigger a gameplay cue. On a
     // fresh install keep its music shard out of the critical download.
@@ -130,12 +172,16 @@ export class Bank {
 
   get decodedBytes() { return this.held; }
 
+  /** Small machines know five footsteps instead of sixteen. */
+  private takes(id: string) { const { v } = this.manifest.sfx[id]; return this.lean && v.length > 5 ? v.slice(0, 5) : v; }
+
   private sound(id: string): Sound | null {
     let sound = this.sounds.get(id);
     if (sound) return sound;
     const entry = this.manifest.sfx[id], speech = this.manifest.voice?.[id];
     if (!entry && !speech) return null;
-    sound = { loop: entry?.loop ?? 0, buffers: new Array(entry ? entry.v.length : 1).fill(null), pending: null, last: -1, when: new Float64Array(entry ? entry.v.length : 1), used: this.clock, bytes: 0 };
+    const n = entry ? this.takes(id).length : 1;
+    sound = { loop: entry?.loop ?? 0, buffers: new Array(n).fill(null), pending: null, last: -1, when: new Float64Array(n), used: this.clock, bytes: 0 };
     this.sounds.set(id, sound);
     return sound;
   }
@@ -147,6 +193,7 @@ export class Bank {
       if (!oldest || oldest.used > this.clock - 40) return;
       this.held -= oldest.bytes;
       oldest.bytes = 0;
+      for (const take of oldest.buffers) if (take) this.core?.free(take.slot);
       oldest.buffers.fill(null);
     }
   }

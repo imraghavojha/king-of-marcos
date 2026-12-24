@@ -1,8 +1,9 @@
 import type { Action, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
-import { ahead, areas, away, court, look, PORCH, progress, road, starts, truckAt, truckYaw } from './places.ts';
+import { areas, away, DOORSTEP, HUDDLE, look, on, starts, truckAt, truckYaw } from './places.ts';
+import { drive, onward, sights } from './drive.ts';
 import { lines } from './lines.ts';
-import { big, course, run, runAreas, way } from './run.ts';
+import { big, course, drivenHome, run, runAreas, way } from './run.ts';
 
 // You find out by looking, in any order, from anywhere. See NOTES.md and plan.png.
 type C = MissionContext;
@@ -76,6 +77,8 @@ const lastPush: Encounter[] = [
   { id: 'crush', contingent: 'pilgrims', units: ['levy', 'levy', 'levy', 'spearman', 'levy', 'penitent', 'levy'] },
 ];
 
+/** Three ways between the shutter and the office, as areas. */
+const WAYS = ['four', 'pool', 'north'] as const;
 /** Neighbours who saw the truck. They run there, so there is somebody to run after. */
 const runners: Action[] = (
   [
@@ -90,13 +93,14 @@ const runners: Action[] = (
   ] as Vec3[]
 ).flatMap((at, i): Action[] => [
   { person: 'runner' + i, kind: i % 2 ? 'student' : 'neighbour', at },
-  { person: 'runner' + i, to: court(3 + (i % 4) * 2, 4 + (i % 3) * 3), pace: 'run' },
+  // Along the wall that will open, in view and out of the way. They are the first ones through.
+  { person: 'runner' + i, to: HUDDLE[i], pace: 'run' },
 ]);
 const matePlace = (c: C): Vec3 => c.person('mate')?.position ?? areas.mate.center;
 const chasers = ['hunters', 'siege', 'firstRiders', 'armed/riders', ...lastPush.map((e) => e.id)];
 // The engine fills quiet corners of an act with men of its own, in groups called <act>/street.
 const street = ['home', 'run', 'armed', 'truck', 'drive'].map((act) => act + '/street');
-const everyone = [...chasers, ...street, 'cart', 'fires', 'bridge', 'shop', 'verge', 'lastRank'];
+const everyone = [...chasers, ...street, 'cart', 'fires', 'bridge', 'shop', 'verge', 'lastRank', 'overrun', 'hunters1', 'column', 'marching'];
 const all = (who: string[], pose: 'flee' | 'resume' | 'guard'): Action[] => who.map((group) => ({ group, pose }));
 
 /** The world after the horn, whoever was there to hear it. */
@@ -106,13 +110,27 @@ const morning: Action[] = [
   cue('moment/horn'),
   { group: 'scouts', pose: 'join' },
   { group: 'lanterns', pose: 'join' },
-  { weather: 'mist', hour: 6.95 },
+  { weather: 'mist', hour: 7.06 },
   { person: 'neighbour', mode: 'hide' },
 ];
 /** The host west of the interstate, in blocks on ground that is really open. */
 const block = (at: Vec3, count: number, group: string, yaw = -Math.PI / 2): Action => ({
   spawn: { unit: 'levy', at, count, group, yaw, pose: 'guard', fixed: true },
 });
+
+const host: Action[] = [
+  // The first two are the front rank of the title scene. Behind them the haze does the counting.
+  // 1,740 in all: after a long game with four players about 1,000 of the 3,000 slots are taken.
+  block([2508, -31.2, -418], 210, 'van'),
+  block([2480, -30.8, -418], 210, 'van'),
+  block([2452, -30.3, -418], 210, 'van'),
+  block([2425, -30, -418], 210, 'van'),
+  block([2410, -29.8, -418], 200, 'main'),
+  block([2396, -29.6, -418], 200, 'main'),
+  block([2379, -29.2, -416], 200, 'main'),
+  block([2362, -28.9, -414], 180, 'main'),
+  block([2326, -28.4, -411], 120, 'main'),
+];
 
 export default {
   id: '01-quiet-hours',
@@ -130,7 +148,7 @@ export default {
     { vehicle: 'pickup', at: truckAt, yaw: truckYaw, tag: 'truck' },
     { throttle: 'truck', enabled: false },
     // Left with the doors open by people who ran. Anyone on foot can take one.
-    { vehicle: 'sedan', at: [3716, -36.6, -340], yaw: 0.2, tag: 'left1' },
+    { vehicle: 'sedan', at: on(655, -5).at, yaw: 2.6, tag: 'left1' },
     { vehicle: 'suburban', at: [3300, -32.8, -270], yaw: 0.8, tag: 'left2' },
     { vehicle: 'sedan', at: [3030, -30.2, -204], yaw: 1.2, tag: 'left3' },
     // Nobody got further than this. One lane is still open between them.
@@ -143,18 +161,16 @@ export default {
     { person: 'neighbour', kind: 'neighbour', at: 'nextDoor' },
     { person: 'mechanic', kind: 'neighbour', at: 'hood', hideAt: 'shelter' },
     { reward: 'pistol', at: 'glovebox' },
-    { reward: 'pumpShotgun', at: 'office' },
-    { reward: 'ammo', at: [3514.1, -31.9, -371.6] },
+    { reward: 'pumpShotgun', at: [3513.4, -31.9, -362.4] },
+    { reward: 'ammo', at: [3516.2, -31.9, -364.2] },
     { reward: 'heal', at: 'gym' },
-    // The first gun of the morning leans behind the steel door.
-    { reward: 'huntingRifle', at: 'hall' },
     { setProp: 'leads', active: false },
     // Behind the seat of a maintenance truck in Texas.
     { reward: 'doubleBarrel', at: [3619.4, -32.8, -374.2] },
     { reward: 'heal', at: [3617.6, -32.8, -377] },
   ],
   props: [
-    { id: 'leads', at: 'office', via: 'use', radius: 2.4, actions: [cue('office/cables')] },
+    { id: 'leads', at: 'lounge', via: 'use', radius: 2.4, actions: [cue('office/cables')] },
     { id: 'cables', at: 'hood', via: 'use', radius: 3, work: 55, actions: [cue('truck/charged')] },
   ],
   acts: [
@@ -282,11 +298,22 @@ export default {
           // The wall is open. Whoever is in the court runs for it, and shouts.
           id: 'through',
           when: (c) => c.counters['run/front'] > 0 && c.tick - c.counters['run/front'] > 55,
-          actions: [lines.mateRun, ...['mate', ...Array.from({ length: 8 }, (_, i) => 'runner' + i)].map((person): Action => ({ person, to: [PORCH[0] - 1.5, PORCH[1], PORCH[2] - 1.5], pace: 'run' }))],
+          actions: [lines.mateRun, ...DOORSTEP.map((to, i): Action => ({ person: i ? 'runner' + (i - 1) : 'mate', to, pace: 'run' }))],
         },
         { id: 'duck', when: (c) => c.big === 'slab', actions: [lines.duck] },
         { id: 'here', when: (c) => c.big === 'lot', actions: [lines.door] },
         { id: 'kitchen', when: (c) => c.big === 'quiet', actions: [lines.safe] },
+        {
+          // Miles away when it begins. They have not walked past an army for nothing: it drives them home.
+          id: 'driven',
+          when: (c) => {
+            const lost = !c.big && c.players.every((p) => p.health <= 0 || Math.hypot(p.position[0] - 3560, p.position[2] + 310) > 230);
+            c.counters['run/lost'] = lost ? (c.counters['run/lost'] ?? 0) + 1 / 30 : 0;
+            if (c.counters['run/lost'] > 40) drivenHome(c);
+            return false;
+          },
+          actions: [],
+        },
         { id: 'keys', gap: 2, when: (c) => c.elapsed > 6 && !c.big, actions: [lines.runner] },
         { id: 'foot', when: (c) => c.elapsed > 12 && !c.big, actions: [{ send: ['levy', 'spearman', 'levy'], from: 'river', group: 'siege' }] },
       ],
@@ -296,29 +323,68 @@ export default {
     },
     {
       id: 'armed',
-      goal: 'Cables from the office',
+      goal: 'Cables from the clubhouse',
       region: ['complex'],
       // There and back, across everything they have just run through.
-      beacon: (c) => (c.used('leads') ? (c.vehicle('truck')?.position ?? truckAt) : 'office'),
+      beacon: (c) => (c.used('leads') ? (c.vehicle('truck')?.position ?? truckAt) : 'lounge'),
       breath: 20,
-      arrive: [{ director: true }, { setProp: 'leads', active: true }, { person: 'mechanic', to: 'hood', pace: 'run' }],
+      arrive: [
+        { person: 'ana', kind: 'wounded', at: 'hurt' },
+        // One find on each way.
+        { reward: 'phone', at: [3562.6, -32, -377] },
+        { reward: 'ammo', at: [3541.5, -31.9, -349.5] },
+        { reward: 'heal', at: [3540.4, -31.9, -350.2] },
+        { reward: 'pistol', at: [3581, -32.2, -407] },
+        { reward: 'brick', at: [3585.4, -32.1, -371.8] },
+        { reward: 'brick', at: [3563, -32.2, -403] },
+        { director: true }, { setProp: 'leads', active: true }, { person: 'mechanic', to: 'hall' },
+      ],
       settle: [{ setProp: 'leads', active: false }],
       population: [
-        { id: 'deck', kind: 'camp', at: 'pool', count: [5, 7, 8, 9] },
+        // The obvious way. He gathers everybody who is afraid around a fire and shouts louder than he believes it.
+        { id: 'flock', kind: 'camp', at: 'pool', count: [6, 7, 8, 9], units: ['priest', 'levy', 'penitent', 'levy', 'spearman', 'levy'] },
+        { id: 'edge', kind: 'patrol', at: 'deck4', count: [2, 3, 3, 4], units: ['levy', 'spearman'] },
+        // The quick way. Two who have found a refrigerator, and one who has had enough. None of them wants to fight.
+        { id: 'thieves', kind: 'looters', at: 'four', count: 2, units: ['looter', 'looter'] },
+        { id: 'homesick', kind: 'guard', at: areas.homesick.center, count: 1, units: ['levy'], pose: 'sit', calm: true },
+        // The long way. A father, two sons and an uncle with what hung in the barn, and their dogs.
+        { id: 'family', kind: 'camp', at: 'north', count: [4, 4, 5, 5], units: ['levy', 'levy', 'levy', 'penitent'] },
+        { id: 'dogs', kind: 'patrol', at: 'northBack', count: [1, 2, 2, 3], units: ['dog'], contingent: 'orsola' },
         { id: 'pickets', kind: 'guard', at: 'carports', count: [3, 4, 5, 6], units: ['manAtArms', 'spearman', 'levy'] },
-        { id: 'backLot', kind: 'patrol', at: 'backLot', count: [3, 4, 5, 6] },
-        { id: 'bows', kind: 'guard', at: 'eastLot', count: [2, 2, 3, 4], units: ['crossbowman', 'pavise'], contingent: 'redBoar' },
-        { id: 'strays', kind: 'stragglers', groups: 3 },
       ],
-      pressure: { limit: 9, rest: [25, 40], mix: war },
+      // Pilgrims on their first morning: who they are matters more than how many.
+      pressure: { limit: 7, rest: [22, 36], bands: ['drum', 'falcon', 'shields', 'riders'], goals: ['kill', 'hold', 'cut'], mobs: false },
       beats: [
         { id: 'errand', when: (c) => c.elapsed > 2.5, actions: [lines.mechanic0] },
         { id: 'rifle', when: (c) => c.players.some((p) => p.weapon === 'huntingRifle'), actions: [lines.rifle] },
+        // Which way they came. Written down, because they will not get back by it.
         {
-          id: 'riders',
-          gap: 5,
-          when: (c) => c.elapsed > 25 && c.intensity < 0.4,
-          actions: [{ send: ['cavalry', 'cavalry', 'cavalry'], from: 'front', contingent: 'orsola', group: 'siege', horn: true }],
+          id: 'ways',
+          when: (c) => {
+            if (!c.used('leads')) for (const [n, name] of WAYS.entries()) if (c.near(areas[name].center, areas[name].radius + 2)) c.counters['way/came'] = n + 1;
+            return false;
+          },
+          actions: [],
+        },
+        ...WAYS.map((name, n) => ({
+          id: 'shut/' + name,
+          // Not in anybody's face: it happens while they are at the other end of the complex.
+          when: (c: C) => c.used('leads') && c.counters['way/came'] === n + 1 && !c.near('hall', 14),
+          actions: [...(n ? [] : [{ piece: 'shutter2', do: 'start' } as Action]), { encounter: { band: n === 1 ? 'drum' : 'shields', goal: 'hold', from: name } } as Action, [lines.shutFour, lines.shutPool, lines.shutNorth][n]],
+        })),
+        { id: 'preach', gap: 5, when: (c) => !!c.near('pool', 34) && c.alive('flock') > 3, actions: [lines.priest] },
+        { id: 'cold', gap: 7, when: (c) => !!c.near('four', 9) && c.alive('thieves') > 0, actions: [lines.loot] },
+        { id: 'lyon', gap: 6, when: (c) => !!c.near('homesick', 6) && c.alive('homesick') > 0, actions: [lines.home1] },
+        { id: 'warned', gap: 7, when: (c) => !!c.near('homesick', 4) && c.alive('homesick') > 0, actions: [lines.home2] },
+        // Somebody lies in the way who cannot walk. Whoever carries her has no hand free, so the others stay close.
+        { id: 'ana', gap: 6, when: (c) => !!c.near('hurt', 9), actions: [lines.hurt1] },
+        {
+          id: 'saved',
+          when: (c) => {
+            const ana = c.person('ana');
+            return !!ana && ana.mode !== 'carry' && ana.health !== 0 && Math.hypot(ana.position[0] - areas.hall.center[0], ana.position[2] - areas.hall.center[2]) < 6;
+          },
+          actions: [lines.hurt2, { reward: 'heal', at: [3582.2, -32, -371.4] }, { reward: 'heal', at: [3581.6, -32, -370.6] }, { reward: 'ammo', at: [3582.8, -32, -372.2] }],
         },
       ],
       nudge: (c) => [c.used('leads') ? lines.idleBack : lines.idleArmed, cue('truck/cranks')],
@@ -329,10 +395,11 @@ export default {
       goal: 'Get it running',
       region: ['complex'],
       beacon: (c) => c.vehicle('truck')?.position ?? truckAt,
-      arrive: [{ weather: 'mist', hour: 7.12 }, lines.mechanic1, { reward: 'ammo', at: [3619.6, -32.8, -379.6] }],
+      arrive: [{ weather: 'mist', hour: 7.16 }, lines.mechanic1, { person: 'mechanic', to: 'hood', pace: 'run' }, { reward: 'ammo', at: [3619.6, -32.8, -379.6] }],
       settle: [{ throttle: 'truck', enabled: true }, { throttle: 'left0', enabled: true }, { setProp: 'cables', active: false }],
       population: [{ id: 'lastRank', kind: 'guard', at: 'backGate', count: [5, 6, 7, 9], units: ['levy', 'levy', 'manAtArms'] }],
-      pressure: { limit: 10, rest: [14, 22], mix: lastPush },
+      // They have understood what the truck is for.
+      pressure: { limit: 10, rest: [14, 22], bands: ['engineers', 'riders', 'smoke', 'shields', 'drum'], goals: ['burn', 'kill', 'cut'], things: { burn: 'truck' } },
       beats: [
         {
           // Not an event: the battery itself. Stays with the truck whatever else happens.
@@ -378,11 +445,7 @@ export default {
       id: 'drive',
       goal: 'The overpass',
       region: away,
-      beacon: (c) => {
-        const t = c.vehicle('truck'),
-          p = t?.occupants.length ? t.position : c.players.find((q) => q.health > 0)?.position;
-        return p ? ahead(p, c.counters.leg ?? -1, !!t?.occupants.length && !c.counters.lane) : 'deck';
-      },
+      beacon: onward,
       arrive: [
         { throttle: 'truck', enabled: true },
         { throttle: 'left0', enabled: true },
@@ -399,7 +462,7 @@ export default {
         { director: false },
       ],
       population: [
-        { id: 'cart', kind: 'guard', at: 'block', count: [6, 7, 8, 10], units: ['manAtArms', 'levy', 'levy'], yaw: -0.8 },
+        { id: 'cart', kind: 'guard', at: 'block', count: [6, 7, 8, 10], units: ['manAtArms', 'levy', 'levy'], yaw: on(575).yaw + Math.PI },
         { id: 'fires', kind: 'camp', at: 'camp', count: [8, 9, 10, 12] },
         { id: 'bridge', kind: 'guard', at: 'underpass', count: [5, 6, 7, 8] },
         { id: 'shop', kind: 'looters', at: 'shop', count: [3, 4, 4, 5], units: ['looter', 'levy', 'looter'] },
@@ -407,43 +470,19 @@ export default {
       ],
       pressure: { limit: 9, rest: [12, 20], mix: [war[5], war[6], lastPush[7]] },
       beats: [
-        ...road.slice(2, 17).filter((_, i) => i % 3 === 0).map((at, i) => ({
-          id: 'flank' + i,
-          when: (c: C) => c.players.some((p) => p.health > 0 && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < 70),
-          actions: [{ send: ['cavalry', 'cavalry'], from: at, contingent: 'orsola', group: 'siege' } as Action],
-        })),
         {
-          // How far down the road the party has been. Never less than before.
-          id: 'leg',
+          // How far they are, and everything that moves beside them. See drive.ts.
+          id: 'along',
           when: (c) => {
-            const t = c.vehicle('truck'),
-              now = c.counters.leg ?? -1;
-            if (t?.occupants.length && Math.hypot(t.position[0] - 3658, t.position[2] + 262) < 24) c.counters.lane = 1;
-            // People on foot count once nobody can be waiting for them in the truck. Whoever has begun the road stays on it.
-            for (const p of c.players)
-              if (p.health > 0 && (p.vehicle !== null || (!t?.occupants.length && (now >= 0 || !inTown(p.position) || !!c.near('backGate', 14)))))
-                c.counters.leg = Math.max(c.counters.leg ?? -1, progress(p.position, now));
+            drive(c);
             return false;
           },
           actions: [],
         },
         { id: 'again', when: (c) => c.elapsed > 7, actions: [...all(chasers, 'resume'), { director: true }] },
-        { id: 'ram', when: (c) => !!c.near('block', 55), actions: [lines.block] },
-        // One sight at a time, each seen from far enough away to wonder about it. Drawn in stage/missions/01.ts.
-        { id: 'house', when: (c) => !!c.near('house', 160), actions: [cue('road/house')] },
-        {
-          id: 'family',
-          when: (c) => !!c.near('family', 95),
-          actions: [
-            { person: 'father', kind: 'neighbour', at: 'family' },
-            { person: 'daughter', kind: 'student', at: [3148.4, -32.2, -177.6] },
-            cue('road/family'),
-          ],
-        },
-        { id: 'stop', when: (c) => !!c.near('family', 38), actions: [lines.stop] },
-        { id: 'jam', when: (c) => !!c.near('jam', 80), actions: [cue('road/jam')] },
-        { id: 'shop', when: (c) => !!c.near('shop', 60), actions: [cue('road/shop')] },
-        { id: 'under', when: (c) => !!c.near('underpass', 75), actions: [cue('road/bridge')] },
+        ...sights,
+        // Seen from the top of the bank, before anybody has stopped. 1,740 of them, and the haze does the rest.
+        { id: 'there', when: (c) => (c.counters['drive/s'] ?? 0) > 1215, actions: [...host, cue('road/host')] },
       ],
       nudge: () => [lines.idleRoad],
       done: (c) => c.inside('deck'),
@@ -458,22 +497,13 @@ export default {
         { throttle: 'truck', enabled: false },
         // One rider, one lantern, twelve metres away. He does nothing at all.
         { spawn: { unit: 'cavalry', at: 'lantern', count: 1, fixed: true, group: 'lantern', pose: 'guard', yaw: -2.5 } },
-        // The first two are the front rank of the title scene. Behind them the haze does the counting.
-        // 1,740 in all: after a long game with four players about 1,000 of the 3,000 slots are taken.
-        block([2508, -31.2, -418], 210, 'van'),
-        block([2480, -30.8, -418], 210, 'van'),
-        block([2452, -30.3, -418], 210, 'van'),
-        block([2425, -30, -418], 210, 'van'),
-        block([2410, -29.8, -418], 200, 'main'),
-        block([2396, -29.6, -418], 200, 'main'),
-        block([2379, -29.2, -416], 200, 'main'),
-        block([2362, -28.9, -414], 180, 'main'),
-        block([2326, -28.4, -411], 120, 'main'),
         // Whoever was chasing reins in and watches. They know what is on the other side.
         ...all(everyone, 'guard'),
         cue('film/title'),
       ],
       beats: [
+        // For whoever came up another way.
+        { id: 'there', when: (c) => !c.alive('van'), actions: host },
         { id: 'engine', when: (c) => c.elapsed > 1.5, actions: [lines.dead] },
         {
           // Everything counts that a person does when they see that: look, however briefly, walk up to him, shoot.
