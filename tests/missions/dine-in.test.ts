@@ -572,6 +572,8 @@ test('life: save and restore in the middle of it, alone and with four', () => {
 });
 
 // ---- Help in the kitchen
+/** Free asphalt in front of the house, 16 m of it, and which way he runs there. */
+const TRACK = room(4, -12), ALONG = Math.atan2(TRACK[0] - room(-20, -12)[0], TRACK[2] - room(-20, -12)[2]);
 /** Takes the kitchen's word for everything: this player goes to the counter, takes what stands there and brings it where it belongs. */
 function serve(g: Game, seconds: number, until: () => boolean, opts: { runs?: true; only?: number; head?: Head } = {}) {
   const events: SimEvent[] = [], c = ctx(g), walked = g.s.players.map(() => 0);
@@ -583,8 +585,10 @@ function serve(g: Game, seconds: number, until: () => boolean, opts: { runs?: tr
         // As long as it takes to walk there, and then there: the ways of the house are the business of the lab.
         walked[i] = d > 0.8 ? walked[i] + 1 : 0;
         if (walked[i] * 1.5 > d * 30) p.position = [to[0], g.world.groundHeight(to[0], to[2], room(0, 0)[1] + 0.4), to[2]];
+        // Whoever runs into a wall stands. So he runs outside, over and over, until it is time to be there.
+        else if (opts.runs && has && (indoors(p.position, 1) || Math.hypot(p.position[0] - TRACK[0], p.position[2] - TRACK[2]) > 14)) p.position = [TRACK[0], g.world.groundHeight(TRACK[0], TRACK[2], room(0, 0)[1] + 0.4), TRACK[2]];
         delete p.stunt;
-        const asked = g.s.time - (g.s.counters['asks/at'] ?? 1e9), pitch = opts.head === 'nod' && asked > 40 && asked < 80 ? Math.sin(asked / 4) * 0.2 : 0, yaw = deep + (opts.head === 'shake' && asked > 40 && asked < 80 ? Math.sin(asked / 4) * 0.3 : 0);
+        const asked = g.s.time - (g.s.counters['asks/at'] ?? 1e9), pitch = opts.head === 'nod' && asked > 40 && asked < 80 ? Math.sin(asked / 4) * 0.2 : 0, yaw = (opts.runs && has ? ALONG : deep) + (opts.head === 'shake' && asked > 40 && asked < 80 ? Math.sin(asked / 4) * 0.3 : 0);
         g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: opts.runs && has ? 1 : 0, yaw, pitch, buttons: (d < 0.8 && g.s.time % 20 === 0 ? Button.use : 0) | (opts.runs && has ? Button.sprint : 0), weaponSlot: 0 });
       } else g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: deep, pitch: 0, buttons: 0, weaponSlot: 0 });
     });
@@ -665,6 +669,30 @@ test('kitchen: running spills it, three times at most, and it costs soup and not
   assert.ok(events.some((e) => e.type === 'mission' && e.phase.startsWith('tray/slides')), 'it falls without having slid');
   assert.ok(line(events, lines.spilt) && line(events, lines.spilt2));
   assert.equal(ctx(g).id, 'supper');
+});
+test('kitchen: with a bowl a walk is safe, and a sprint shows it sliding and then loses it on the way', () => {
+  /** From a standstill, at a real pace: after how many metres it slides, and after how many it falls. */
+  const run = (buttons: number) => {
+    const g = helping(), p = g.s.players[0], c = ctx(g);
+    serve(g, 30, () => BOWLS.some((id) => bowl(c, id) === 2));
+    p.position = [TRACK[0], g.world.groundHeight(TRACK[0], TRACK[2], room(0, 0)[1] + 0.4), TRACK[2]];
+    p.velocity = [0, 0, 0];
+    const seen: Record<string, number> = {};
+    let gone = 0;
+    for (let k = -60; k < 600 && gone < 16; k++) {
+      // Turning round fast slides it as well, so he stands and has turned before he runs.
+      g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: k < 0 ? 0 : 1, yaw: ALONG, pitch: 0, buttons: k < 0 ? 0 : buttons, weaponSlot: 0 });
+      for (const e of g.tick().events) if (k > 0 && e.type === 'mission' && /^tray\/(slides|spilt)/.test(e.phase)) seen[e.phase.split('/')[1]] ??= gone;
+      gone = Math.hypot(p.position[0] - TRACK[0], p.position[2] - TRACK[2]);
+    }
+    assert.ok(gone >= 15.9, `he was stopped after ${gone.toFixed(1)} m`);
+    return seen;
+  };
+  const sprint = run(Button.sprint);
+  // W alone is a walk in this act.
+  assert.deepEqual(run(0), {}, 'walking');
+  // The shortest way is 9 m, and an arm reaches the last 2.7 of them. In between there is time to let go of the key.
+  assert.ok(sprint.slides < 4 && sprint.spilt < 6.3 && sprint.spilt - sprint.slides > 2, `sprinting ${JSON.stringify(sprint)}`);
 });
 test('kitchen: the two who have run off. A nod, a shake of the head, or nothing', () => {
   for (const [head, answer] of [['nod', lines.missingYes], ['shake', lines.missingNo], ['still', lines.missingNone]] as const) {
