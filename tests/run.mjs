@@ -1,5 +1,5 @@
 // Runs test files, each in its own process, and says for every one how long it took and what failed.
-//   node tests/run.mjs                      everything, about a minute on four cores
+//   node tests/run.mjs                      everything, under two minutes on four cores
 //   node tests/run.mjs --quick              types and everything but the slow files in quick.txt
 //   node tests/run.mjs --table              everything, and writes TABLE.md
 //   node tests/run.mjs tests/sim net/codec  only files whose path contains one of these
