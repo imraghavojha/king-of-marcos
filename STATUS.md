@@ -1,5 +1,5 @@
-state: done
-step: all seven steps of the brief are finished. The opening and the ending play only after the three lines in film/index.ts below
+state: working
+step: merged build; the big moment: over the roofs, the dome is hit, down with it into the hall
 ## Take over
 - `content/missions/10-epiphany/`
 - `content/missions/SIGNALS.md`, section 10 only
