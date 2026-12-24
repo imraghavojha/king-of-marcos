@@ -1,5 +1,5 @@
 state: ready
-step: tests on 68b1e00a (trial) are done, see tests-68b1e00a.txt: 8 new, all TEST; 1 old, repaired in `d21aeaa5` on `cloud/lure`; the rest of the mission tests on `d21aeaa5` is running; all five car parks stay ready
+step: tests on 68b1e00a (trial) are done, see tests-68b1e00a.txt: 8 new, all TEST; 1 old, repaired in `d21aeaa5` on `cloud/lure` and played through all 60 mission files; all five car parks stay ready
 
 **Tests on 68b1e00a, branch trial** (`tests/sim`, `tests/core`, `tests/lab`, `tests/sim.test.ts`): 116 files, 960 tests, 951 passed, 9 failed, 0 skipped. One is old: quiet:33, the game, repaired in `d21aeaa5`, which is not in trial. **Eight are new, all in `moments`, all TEST:** the camera may tilt by five degrees only, and the lab's new player has two new habits. **One of them spoils the lab's numbers:** he turns away from the big moment by himself, so "plays along" misses 25 steps in 8 of 15 real moments; without that one line (`tools/lab/person.ts:226`) 3 steps in 3. Old and real: "street" in mission 13 is in sight for 0 % of its 4.2 s. All in `tests-68b1e00a.txt`.
 
@@ -58,7 +58,7 @@ step: tests on 68b1e00a (trial) are done, see tests-68b1e00a.txt: 8 new, all TES
 - It holds for every noise that goes through `lure()`: bottle, brick, telephone, and what the missions let break or ring.
 - `aim()`: no throw that would meet a man on its way, and one after which he does not look along the way one wants to go.
 - `quiet:33` passes and is not changed. New: all 18 games in one test (16 have to get past), and one that counts his rounds with both walks. Both fail when either half is taken out.
-- My share of the tests: 940 of 940. Type check clean. Of 60 mission files 30 are through: eight fail, six of them the same on b588af37 without this commit, two still have to be compared. The other 30 were stopped for the tests on 68b1e00a and have not been run.
+- My share of the tests: 940 of 940. Type check clean. All 60 mission files are through as well: 1,252 tests, 1,216 passed, 36 failed in 16 files, and the same 36 fail on b588af37 without this commit. So the bottle breaks no mission. The 36 are therefore older than it: `west` 10, `c-signals` 7, `home-13` 4, `turn-13` 2, `water` 2, and one each in `all`, `c-game`, `dine-in`, `fire-12`, `home-court`, `life-04`, `life-13`, `still-water`, `top-down-2`, `top-down-4`, `top-down-way`. I have not looked for their reasons, and have not run them on 68b1e00a.
 
 **Tests for the new walk: `74c7161c` on `cloud/sima-hall-tests`**, one commit on 544f4c44, only files in `tests/`. No limit is moved, all four hold with the old walk too, the type check is clean, and each one fails when I break what it guards.
 - `drag:25`: he gets a second to get going, then the same four seconds with the same 6 to 6.6 m.
