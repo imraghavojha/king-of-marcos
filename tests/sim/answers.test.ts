@@ -92,8 +92,10 @@ test('it changes who comes and never how many: no men added, plans left alone, a
     run(g, 60);
     assert.deepEqual(changed(g, list), list, 'the first fight is ordinary');
     g.s.director.waves = 1;
+    assert.deepEqual(changed(g, list).map((o) => o.band), ['a'], 'until it has been seen, only whoever can carry it');
+    army(g).said.push(id);
     const out = changed(g, list);
-    assert.deepEqual(out.slice(1), list.slice(1), 'horses, dogs and plans come as ever');
+    assert.deepEqual(out.slice(1), list.slice(1), 'then horses, dogs and plans come as ever');
     if (goal) assert.deepEqual(out[0].goals, [goal]);
     // Those who carry it bring their own men too.
     if (id !== 'wheels') assert.ok(out[0].units.includes('manAtArms') && out[0].units.includes('levy'), id);

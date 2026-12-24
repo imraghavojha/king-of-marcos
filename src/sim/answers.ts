@@ -200,9 +200,9 @@ function lift(g: Game, { arms, bearers }: Army) {
       arms.splice(n, 1);
       continue;
     }
-    if (!(hp[i] > 0)) {
+    if (!(hp[i] > 0) || beside(g, i)) {
       arms.splice(n, 1);
-      // Cut off in the middle of it. The next one takes it up.
+      // Cut off in the middle of it, or no longer himself. The next one takes it up.
       const others = bearers.find((b) => b.slots.includes(i))?.slots ?? [],
         next = until - g.s.time > 8 ? nearest(g, (k) => others.includes(k), 70) : -1;
       if (next >= 0) shout(g, next);
@@ -210,7 +210,7 @@ function lift(g: Game, { arms, bearers }: Army) {
     }
     if (!v.pose[i]) {
       // Somebody woke him while he shouted. He goes on on his feet.
-      if (!g.s.army.hold[i] && !g.s.army.stun[i] && !g.s.army.wind[i]) hold(g, i, HOLD.shout, until - g.s.time + 1);
+      if (!g.s.army.hold[i] && !g.s.army.flinch[i] && !g.s.army.stun[i] && !g.s.army.wind[i]) hold(g, i, HOLD.shout, until - g.s.time + 1);
       continue;
     }
     v.anim[i] = anim.cheer;
@@ -219,13 +219,17 @@ function lift(g: Game, { arms, bearers }: Army) {
 }
 /** With an enemy closer than this he has no breath for it, nor in a rage or on the run: standing() in nerve.ts stops him. */
 const BREATH = 5;
+/** In a rage or on the run. */
+const beside = ({ s: { army: a } }: Game, i: number) => !!(a.panic[i] || a.rage[i]);
 /** The closest man on his feet who can still shout, for any of the players. */
 function nearest(g: Game, ok: (i: number) => boolean, reach: number) {
-  const { hp, panic, passive, rage, wind, view: v } = g.s.army;
+  const { flinch, hp, passive, shaken, wind, view: v } = g.s.army;
   let best = -1,
     least = reach;
   for (let i = 0; i < v.count; i++) {
-    if (!(hp[i] > 0) || wind[i] || panic[i] || rage[i] || (passive[i] && !v.pose[i]) || v.engine[i] || v.unit[i] === U.dog || !ok(i)) continue;
+    if (!(hp[i] > 0) || wind[i] || beside(g, i) || flinch[i] || shaken[i] || (passive[i] && !v.pose[i]) || v.engine[i] || v.unit[i] === U.dog || !ok(i)) continue;
+    // On the march his legs decide what he looks like.
+    if (v.pose[i] && (v.anim[i] === anim.walk || v.anim[i] === anim.run)) continue;
     const d = Math.min(...g.s.players.map((p) => Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2])));
     if (d < least && (d >= BREATH || v.pose[i])) [least, best] = [d, i];
   }
@@ -239,8 +243,8 @@ export function carried(g: Game) {
 }
 /**
  * Between options() and compose(): the list, changed if the next encounter may carry an answer, otherwise the same list.
- * Whoever can carry it does, with his own men behind him. Whoever cannot comes as ever: horses, dogs, and groups with a
- * plan. An answer that sent them home would be a present, and that is what it was before this was measured.
+ * Whoever can carry it does, with his own men behind him. Whoever cannot, horses, dogs and groups with a plan, comes as
+ * ever once the answer has been seen. An answer that sent them home every time would be a present to the habit.
  */
 export function answered(g: Game, from: Option[]): Option[] {
   const on = carried(g),
@@ -257,7 +261,8 @@ export function answered(g: Game, from: Option[]): Option[] {
   m.asked ||= g.s.time;
   // There may be no place for a post just now. Better an ordinary group than none.
   if (g.s.time - m.asked > WAIT) return from;
-  return from.map((o) => (can(o) ? { ...o, units: dress(on.id, o.units), goals: fit(o) } : o));
+  // Until it has been seen once, only those who can carry it. Half of all groups cannot, and nobody would ever see it.
+  return (m.said.includes(on.id) ? from : from.filter(can)).map((o) => (can(o) ? { ...o, units: dress(on.id, o.units), goals: fit(o) } : o));
 }
 /** Horses and dogs keep no distance, throw nothing, bar no door and follow no officer. A plan needs its own men. */
 const able = (units: readonly UnitId[], plan?: string) => !plan && !units.some((u) => u === 'dog' || u === 'cavalry');
@@ -442,7 +447,7 @@ function told(g: Game, id: HabitId, at: Vec3) {
     far = nearest(g, clear, 70),
     i = far < 0 ? nearest(g, (n) => men.includes(n), 70) : far;
   // Everybody is busy or in a rage. In a moment somebody will not be.
-  if (i < 0 && g.s.time - (m.tried[id] ??= g.s.time) < 90) return;
+  if (i < 0 && g.s.time - (m.tried[id] ??= g.s.time) < 150) return;
   m.said.push(id);
   if (i >= 0) shout(g, i);
   signal(g, id, 'seen', at);
@@ -566,8 +571,8 @@ function pretend(g: Game, m: Army) {
       men = group?.slots.filter((i, k) => v.id[i] === group.ids[k] && a.hp[i] > 0 && i !== slot && !a.wind[i] && !a.stun[i] && !a.panic[i]) ?? [];
     if (v.id[coat] === mask.worn && a.hp[coat] > 0 && s.time >= mask.cry && g.crowd.distance[coat] > BREATH && !a.wind[coat] && !a.stun[coat] && !a.panic[coat] && !a.rage[coat]) {
       const seen = visible(g, coat, 45);
-      // The first time is for somebody to see. He waits for it as long as from one shout to the next.
-      if (!seen && !m.said.includes('officer') && s.time < mask.cry + CRY) continue;
+      // The first time is for somebody to see.
+      if (!seen && !m.said.includes('officer')) continue;
       mask.cry = s.time + CRY;
       hold(g, coat, HOLD.shout, 30);
       if (seen) told(g, 'officer', place(g, slot));
