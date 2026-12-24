@@ -117,7 +117,7 @@ export function put(c: C, i: number, [x, y, z]: Vec3, yaw: number, anim: (typeof
 }
 /** From the boat over the wet grass, up to where it is dry, one after the other. */
 function ashore(c: C, s: Spot, n: number, now: ArrayLike<number>): { at: Vec3; yaw: number; walks: boolean } {
-  const g = host(c), to = SHORE[(first(s) < 0 ? (s.id === 'rice' ? 9 : 10) : first(s) + n) % SHORE.length], dx = to[0] - now[0], dz = to[1] - now[2], d = Math.hypot(dx, dz), step = Math.min(d, 1.5 / 30), x = now[0] + (d ? (dx / d) * step : 0), z = now[2] + (d ? (dz / d) * step : 0);
+  const g = host(c), to = SHORE[(first(s) < 0 ? (s.id === 'rice' ? 9 : 10) : first(s) + n) % SHORE.length], dx = to[0] - now[0], dz = to[1] - now[2], d = Math.hypot(dx, dz), step = Math.min(d, (1.5 - 0.08 * n) / 30), x = now[0] + (d ? (dx / d) * step : 0), z = now[2] + (d ? (dz / d) * step : 0);
   // Where it is deep they are in it up to the chest, and hold each other by the belt.
   return { at: [x, Math.max(g.world.groundHeight(x, z, Math.max(now[1], -39) + 0.6), RIVER + height(c) - 1), z], yaw: d > 0.05 ? Math.atan2(-dx, -dz) : Math.atan2(to[0] - SLIP[0], to[1] - SLIP[1]), walks: d > 0.05 };
 }

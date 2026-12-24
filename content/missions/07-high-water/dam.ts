@@ -82,6 +82,7 @@ const rain = (c: C) => Math.max(LEVELS[LAST], 2.05 - 0.02 * Math.floor(c.tick / 
 export function dam(c: C) {
   const g = host(c);
   settle(g.world, g.mission.structures, g.s.props);
+  oneByOne(c);
   if (over(c)) return;
   rail(c);
   tired(c);
@@ -212,18 +213,20 @@ function rail(c: C) {
     else { delete m[key]; if (near > 4) pose(g, i, 'spectate'); }
   }
 }
+/** Two who have lost him go back one by one, in the same second and on the same way. The second one ties his shoe first. The engine
+ * sees to that only when somebody is near, and here one sees them from the bridge, and from the boat. */
+function oneByOne(c: C) {
+  if (c.tick % 15) return;
+  const g = host(c), a = g.s.army, v = a.view;
+  const round = g.s.acts.squads.filter((q) => !q.awake && q.going === 'walk' && q.pause <= g.s.time && a.hp[q.first] > 0 && v.pose[q.first] === 8);
+  for (const q of round) if (round.some((o) => o.first < q.first && o.pause <= g.s.time && Math.hypot(v.x[o.first] - v.x[q.first], v.z[o.first] - v.z[q.first]) < 0.6)) {
+    q.pause = g.s.time + 60;
+    for (let i = q.first; i < q.first + q.count; i++) if (a.hp[i] > 0 && v.pose[i] === 8) v.anim[i] = ANIMS.indexOf('idle');
+  }
+}
 /** Whoever runs away runs until something stops him, and then the next one stands in the same place. The second one sits down beside him. */
 function tired(c: C) {
   const g = host(c), a = g.s.army, v = a.view, runs: number[] = [];
-  // Two who have lost him go back one by one, in the same second and on the same way. The second one ties his shoe first. The
-  // engine sees to that only when somebody is near, and here one sees them from the bridge.
-  if (c.tick % 15 === 0) {
-    const round = g.s.acts.squads.filter((q) => !q.awake && q.going === 'walk' && q.pause <= g.s.time && a.hp[q.first] > 0 && v.pose[q.first] === 8);
-    for (const q of round) if (round.some((o) => o.first < q.first && o.pause <= g.s.time && Math.hypot(v.x[o.first] - v.x[q.first], v.z[o.first] - v.z[q.first]) < 0.6)) {
-      q.pause = g.s.time + 60;
-      for (let i = q.first; i < q.first + q.count; i++) if (a.hp[i] > 0 && v.pose[i] === 8) v.anim[i] = ANIMS.indexOf('idle');
-    }
-  }
   if (c.tick % 45) return;
   for (let i = 300; i < v.count; i++) if (a.hp[i] > 0 && v.pose[i] === 7 && !v.engine[i]) runs.push(i);
   for (const i of runs) {
