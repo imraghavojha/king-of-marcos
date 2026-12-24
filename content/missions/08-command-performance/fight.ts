@@ -160,6 +160,8 @@ function gently(c: C, tick: () => void) {
   if (since(c, 'staff/held') >= 0 && since(c, 'staff/held') * 30 < HELD && m['boss/herald/blow'] !== undefined) m['boss/herald/blowAt'] = c.tick;
   // Whoever is hit gets up and away before anything else comes: he bows to the house first. After a lesson he bows twice.
   if (since(c, 'peace') === 0) { const long = c.tick + (m['peace/long'] ? 120 : 75); delete m['boss/herald/duel']; m['boss/herald/next'] = m['boss/herald/dryTo'] = m['boss/herald/openTo'] = long; delete m['peace/long']; }
+  // He does not write a second army while the first is still on. Then there is a minute for the ropes, whoever is counting.
+  if (c.alive('herald/company') + c.alive('company') > 1 + Math.min(4, c.players.length) && m['boss/herald/scene'] === undefined) m['boss/herald/next'] = Math.max(m['boss/herald/next'] ?? 0, c.tick + 45);
   // The flash on the staff and its swing have their picture and their sound already.
   if (heard.has('herald/ward')) c.act({ signal: 'herald/parry' });
   if (heard.has('herald/blow/staff')) c.act({ signal: 'herald/staff' });

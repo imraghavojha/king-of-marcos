@@ -1,6 +1,7 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { SWING, across, stagePoint, swingAt, swingHeight } from '../../../../content/missions/08-command-performance/machines.ts';
 import { LASTS, beamAt, chargeAt, waveAt } from '../../../../content/missions/08-command-performance/scenes.ts';
+import { HANDS, TABLE, scenes } from '../../../../content/missions/08-command-performance/life.ts';
 import { RACKS, WORN } from '../../../../content/missions/08-command-performance/wardrobe.ts';
 import { GATE } from '../../../../content/missions/08-command-performance/sets.ts';
 import { boss } from '../lines.ts';
@@ -99,7 +100,7 @@ function theMachines(f: Frame, yaw: number) {
   for (const s of [-1, 1]) f.put('bridgeRope' + s, 'rope', stagePoint(u * 0.75 + s * 1.05, SWING.lane, up + 2.6), { size: 2.4, roll: 0.06 * u });
   if (going) f.light('bridgeRush', f.at(bridge, 0, 1.6), 520, 4, 0xffd9a0);
   for (const [id, model, by] of [['rig/swing', 'rope', 'swing'], ['rig/deck', 'wheel', 'deck'], ['rig/weight', 'rope', 'weight']] as const) {
-    const at = f.at(id, 0, 1.15);
+    const at = f.at(id, 0, id === 'rig/weight' ? 1.15 : 0.35);
     f.put(id, model, at, { size: model === 'wheel' ? 1.1 : 0.85, yaw, roll: id === 'rig/deck' && f.recent('rig/turned', 5) ? 9 * f.age('rig/turned') : 0 });
     f.put(id + '-post', 'post', f.at(at, 0.22, -1.15, 0.16));
     if ((f.active(id) || f.is('herald')) && !spent(by)) { f.put(id + '-rag', 'band', f.at(at, 0, 0.4), { yaw: 0.6 * f.t }); f.light(id + '-lamp', f.at(at, 0, 0.75, 0.3), (f.is('storm', 'wood', 'battle', 'swords', 'herald') && f.active(id) ? 620 : 190) * pulse, 2.8, GOLD); }
@@ -242,6 +243,60 @@ function theFall(f: Frame) {
   if (falls > -0.05 && falls < 1.4) for (const u of [-1.8, 1.8]) f.put('fallen' + u, 'dust', stagePoint(GATE.u + u, GATE.foot + 3, 0.4), { size: 1.6 + 1.4 * clamp(falls) });
 }
 
+/** What goes on in the house whether anybody comes or not. The men are the simulation's; these are the things in their hands. */
+function theLife(f: Frame) {
+  const L = 'life/', { mirror, trestle, chair, sheet, net, shoes, knife, seat } = HANDS, gone = (id: string) => f.has(L + id + '/off'), man = (id: string, n: number) => scenes.find((s) => s.id === id)!.first[n];
+  // The page she turns is the one after the one they are at.
+  if (!f.has(L + 'prompter/dark')) { const t = f.age(L + 'prompter/page'); if (t >= 0 && t < 0.8) f.put('turning', 'paper', stagePoint(-0.3, 4.2, 0.12), { yaw: 0.145, roll: Math.PI * clamp(t / 0.8), size: 0.7 }); }
+  if (f.has(L + 'prompter/shows')) f.put('ahead', 'paper', stagePoint(-0.7, 4.45, 0.03), { yaw: 0.5, size: 0.9 });
+  // A broom for a staff, a curtain for a robe.
+  f.put('mirrorTable', 'table', mirror, { yaw: 1.4 }); f.lamp('mirrorLamp', f.at(mirror, 0, 0.8), true, 210);
+  f.put('stick', 'broom', f.at(man('understudy', 0), 0.35, gone('understudy') ? 0.05 : 1), gone('understudy') ? { roll: 1.5 } : { yaw: 1.2, roll: f.recent(L + 'understudy/speech', 7) || f.recent(L + 'understudy/again', 7) ? 0.35 * Math.sin(f.t * 5) : 0.08 });
+  // A king on two trestles, and which way his mouth goes.
+  const turned = f.has(L + 'smile/turned'), up = turned || f.age(L + 'smile/up') >= 0 && (f.age(L + 'smile/down') < 0 || f.age(L + 'smile/up') < f.age(L + 'smile/down'));
+  if (!f.has('death/king')) { f.put('kingFace', 'sheet', f.at(trestle, 0, 0.8), { pitch: -0.5 }); f.put('kingMouth', 'crook', f.at(trestle, 0, 1.02, 0.1), { roll: up ? Math.PI : 0, size: 0.6 }); }
+  const spilt = f.has(L + 'smile/spilt');
+  f.put('paintPot', 'bucket', f.at(trestle, -1.9, spilt ? 0.15 : 0, 1.7), { roll: spilt ? 1.5 : 0 });
+  if (spilt) f.light('redPaint', f.at(trestle, -1.6, 0.25, 1.6), 90, 1.4, 0xff2010);
+  f.light('trestleLamp', f.at(trestle, 0, 2.3), 330, 3.6, GOLD);
+  // He comes down with the face he was given.
+  if (f.has('death/king') && !f.has('death/rise')) f.put('bigMouth', 'crook', stagePoint(0, -2.85, 4.05), { yaw: 0.145, roll: turned ? Math.PI : 0, size: 1.5 });
+  // What it costs to get in: boots, a bell, bread, somebody's good hat.
+  {
+    f.put('ticketTable', 'table', TABLE, { yaw: 0 }); f.lamp('ticketLamp', f.at(TABLE, 0.3, 0.8, -0.2), true, 260);
+    for (const [n, thing] of (['boot', 'boot', 'bread', 'flask', 'boot', 'shawl'] as const).entries()) f.put('paid' + n, thing, f.at(TABLE, 0.55 - 0.2 * (n % 3), 0.02, -0.5 - 0.35 * (n >> 1)), { yaw: n });
+    if (f.recent(L + 'ticket/bell', 23)) f.put('refused', 'bell', f.at(TABLE, -0.2, 0.86, 0.1), { size: 0.6 });
+  }
+  // A woman with pins between her lips, and a levy who has been told not to breathe.
+  if (!f.is('fall', 'bridge', 'page', 'complete')) f.actor('seamstress', 'neighbour', f.at(chair, 0.85, 0, 0.1), f.recent(L + 'needle/ouch', 2) ? 'wave' : 'work', 1.4, { ground: true });
+  f.put('sewing', 'table', f.at(chair, 1.7, 0, -0.5), { yaw: 1.57 }); f.lamp('sewingLamp', f.at(chair, 1.7, 0.8, -0.5), true, 260);
+  // Row one, on the aisle.
+  if (!f.has('house/leaves') && !f.is('bridge', 'page', 'complete')) {
+    f.actor('regular', 'elder', seat, f.recent('house/roars', 3) || f.recent(L + 'regular/hat', 3) ? 'wave' : 'sit', 0.145);
+    if (f.recent(L + 'regular/soup', 14)) f.put('soupCup', 'cup', f.at(seat, 0.2, 0.75, -0.3));
+    const hat = f.age(L + 'regular/hat'); if (hat >= 0 && hat < 1.3) f.put('goodHat', 'shades', f.at(mix(seat, stagePoint(4, 4), hat / 1.3), 0, 1.3 + 1.5 * Math.sin(Math.PI * hat / 1.3)), { roll: 8 * hat });
+  }
+  // Four pairs, side by side, the way one leaves them at somebody's door. Four cups, and one of them still steams.
+  if (!f.has(L + 'shoes/taken')) for (let i = 0; i < 8; i++) f.put('shoe' + i, 'boot', f.at(shoes, -0.6 + 0.36 * (i >> 1) + 0.13 * (i % 2), 0.01), { yaw: 0.05 * (i % 3), size: 0.85 });
+  for (let i = 0; i < 4; i++) f.put('cup' + i, 'cup', f.at(shoes, -0.55 + 0.36 * i, 0.01, 0.4));
+  f.lamp('shoeLamp', f.at(shoes, 0.95, 0.02, 0.3), true, 130);
+  // A rope cut halfway, and the knife still in it.
+  const cut = f.has(L + 'knife/through');
+  f.put('sawnRope', 'rope', f.at(knife, 0, cut ? 2.6 : 1.4), { size: cut ? 0.7 : 1.3, roll: cut ? 0 : 0.03 * Math.sin(f.t * 2) });
+  f.put('breadKnife', 'knife', f.at(knife, 0.05, cut ? 0.03 : 1.15), { yaw: 0.7, size: 1.4 }); f.light('knifeLight', f.at(knife, 0, 1.7), 120, 2, GOLD);
+  // A sheet of iron as tall as a man.
+  const roll = Math.min(...['thunder/tries', 'thunder/rolls'].map((s) => f.age(L + s)).filter((t) => t >= 0), 9);
+  f.put('thunderSheet', 'sheet', f.at(sheet, 0, 1.3), { yaw: 0.9, roll: roll < 2.4 ? 0.09 * Math.sin(f.t * 60) * (1 - roll / 2.4) : 0, size: 1.2 }); f.light('sheetLight', f.at(sheet, 0, 2.4), 260, 3.2, GOLD);
+  // Paper snow. It has been up there since the winter show, and comes down whenever it likes.
+  const all = f.age(L + 'snow/falls'), some = f.age(L + 'snow/flakes'), much = all >= 0 && all < 26;
+  if (!f.has(L + 'snow/falls')) f.put('snowNet', 'mesh', f.at(net, 0, 1.9), { pitch: 1.57 });
+  if (much || (some >= 0 && some < 9)) for (let i = 0; i < (much ? 34 : 5); i++) {
+    const t = (much ? all : some) * 0.55 + i * 0.37, fallen = (t % 4.4) / 4.4, u = much ? -6 + ((i * 3.7) % 12) : 6.6 + 0.3 * (i % 3), v = much ? -3.5 + ((i * 2.3) % 7.5) : -1 + 0.5 * i;
+    f.put('flake' + i, 'paper', stagePoint(u + 0.35 * Math.sin(t * 2 + i), v, 6.6 * (1 - fallen) + 0.05), { yaw: t * 2 + i, roll: 1.2 * Math.sin(t * 3 + i), size: 0.16 });
+  }
+  if (much) f.light('snowLight', stagePoint(0, 0.5, 5.2), 900 * clamp((26 - all) / 6), 9, 0xdce8ff);
+}
+
 /** Everything that says where to go before anybody has said a word. */
 function theIsland(f: Frame) {
   const flicker = (n: number) => 1 + 0.13 * Math.sin(f.t * 9 + n * 2.3) + 0.08 * Math.sin(f.t * 23 + n);
@@ -308,6 +363,7 @@ function theFire(f: Frame) {
 export const performance: Score = (f) => {
   const yaw = face(f.at('lectern'), f.at('house'));
   theIsland(f);
+  if (!f.is('bridge', 'page', 'complete')) theLife(f);
   theBus(f);
   theFour(f);
   theFire(f);

@@ -3,10 +3,11 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { levelFor } from '../../tools/lab/level.ts';
 import { Session } from '../../src/lab/session.ts';
-import { areas } from '../../content/missions/08-command-performance/places.ts';
+import { areas, building, traps } from '../../content/missions/08-command-performance/places.ts';
+import { group, scenes } from '../../content/missions/08-command-performance/life.ts';
 import { SCENES, lamp, pool } from '../../content/missions/08-command-performance/scenes.ts';
 import { RACKS, part, played } from '../../content/missions/08-command-performance/wardrobe.ts';
-import { stagePoint } from '../../content/missions/08-command-performance/machines.ts';
+import { stagePoint, STAGE } from '../../content/missions/08-command-performance/machines.ts';
 import { aboard, bus, cast, everybody, freed, stopped } from '../../content/missions/08-command-performance/show.ts';
 import { current, full, hiding, hits, lit, rigs, silenced, spent, target } from '../../content/missions/08-command-performance/fight.ts';
 import type { Mission } from '../../src/sim/mission.ts';
@@ -98,6 +99,68 @@ test('whoever was after somebody finds an actor in his place, and remembers it o
   assert.ok(!played(c) && mine.some((i) => !v.pose[i]), 'nobody minds a king with a gun');
 });
 
+test('life: ten situations go through all they do while nobody is anywhere near', () => {
+  const { g, c, heard, step } = evening('wardrobe');
+  assert.equal(scenes.length, 10);
+  const men = scenes.flatMap((s) => s.men.map((_, n) => group(s.id, n)));
+  // Down at the bus, where nothing of it can be seen or heard.
+  for (const p of g.s.players) p.position = [...areas.busStop.center] as Vec3;
+  c.counters['cast/coats'] = 1;
+  step(30 * 55);
+  for (const s of scenes) for (const k of s.keys) if (k.cue) assert.ok(heard.includes(`life/${s.id}/${k.cue}`), s.id + ': ' + k.cue);
+  for (const m of men) assert.equal(c.alive(m), 1, m);
+  // Everybody is where the timetable wants him, on his feet and on dry ground.
+  const v = g.s.army.view;
+  for (let i = 0; i < v.count; i++) { const name = g.s.army.groups[g.s.army.group[i]] ?? ''; if (!name.startsWith('life/')) continue; const s = scenes.find((s) => name.startsWith('life/' + s.id + '/'))!, n = +name.split('/')[2]; assert.ok(s.keys.some((k) => k.who?.[n] && Math.hypot(k.who[n][0][0] - v.x[i], k.who[n][0][2] - v.z[i]) < 2.5) && Math.abs(v.y[i] - s.first[n][1]) < 0.6, name); }
+});
+test('life: whoever only watches changes nothing, and whoever stands in the way is waited for', () => {
+  const { g, c, heard, step, put } = evening('wardrobe');
+  c.counters['cast/coats'] = 1; c.counters['wears/0'] = 1;
+  for (const s of scenes.filter((s) => s.men.length)) { put([s.first[0][0] + 0.4, s.first[0][1], s.first[0][2] + 2.2]); step(60); }
+  assert.ok(!heard.some((h) => /^life\/.*\/off$/.test(h)) && g.s.weaponsLowered && !stopped(c), heard.filter((h) => h.startsWith('life/')).join(' '));
+  assert.ok(!['ticket', 'smile', 'sewn', 'shoes', 'severed', 'snow', 'read/ahead'].some((k) => c.counters[k] !== undefined));
+});
+test('life: each hand lent changes something, once', () => {
+  const { g, c, heard, step, put, s } = evening('storm');
+  c.counters['cast/coats'] = 1; c.counters['wears/0'] = 1;
+  const use = (id: string) => { put(mission.props!.find((p) => p.id === id)!.at as Vec3); pull(g, id); step(3); };
+  const house = () => c.counters['house'] ?? 0;
+  // The page after this one: the lamp is on at once.
+  step(30 * 8, {}, () => pool(c) !== null);
+  step(20);
+  assert.equal(lamp(c), undefined);
+  put(stagePoint(0, 4.2)); step(40, { buttons: Button.crouch });
+  assert.ok(heard.includes('life/prompter/shows') && lamp(c));
+  // A bow to the one who has seen it all.
+  const before = house(); put(stagePoint(4, 4.3)); step(40, { buttons: Button.crouch });
+  assert.ok(heard.includes('life/regular/hat') && house() === before + 2);
+  const clap = house(); use('applaud'); assert.ok(heard.includes('life/understudy/proud') && house() === clap + 1);
+  use('brush'); assert.ok(heard.includes('life/smile/turned'));
+  use('buy'); assert.ok(heard.includes('life/ticket/sold'));
+  use('shoes'); assert.ok(heard.includes('life/shoes/taken'));
+  use('net'); assert.ok(heard.includes('life/snow/falls'));
+  use('sheet'); use('sheet'); assert.equal(heard.filter((h) => h === 'life/thunder/rolls').length, 1, 'it needs a moment to hang still again');
+  use('sever'); assert.ok(heard.includes('life/knife/through') && heard.includes('rig/swung'));
+  // A coat sewn shut forgives one gun, and not two.
+  const t = onStage('storm'); pull(t.g, 'sew'); t.step(3);
+  t.step(4, { buttons: Button.aim }); t.step(2);
+  assert.ok(t.heard.includes('life/needle/holds') && t.g.s.weaponsLowered);
+  t.step(30); t.step(6, { buttons: Button.aim });
+  assert.ok(!t.g.s.weaponsLowered);
+  void s;
+});
+test('life: whoever spoils it is not fought by any of them', () => {
+  const { g, c, heard, step, put } = evening('play');
+  pull(g, 'candle'); pull(g, 'paint'); step(3);
+  assert.ok(heard.includes('life/prompter/dark') && heard.includes('life/smile/spilt'));
+  put(areas.balcony.center);
+  for (const n of [1, 2]) { step(100 * n); step(1, { buttons: Button.fire }); step(20); }
+  assert.ok(stopped(c));
+  for (const s of scenes) if (s.men.length) assert.ok(heard.includes(`life/${s.id}/off`), s.id);
+  const a = g.s.army;
+  for (let i = 0; i < a.view.count; i++) if (a.hp[i] > 0 && a.groups[a.group[i]]?.startsWith('life/')) assert.ok(a.view.pose[i], 'he fights');
+});
+
 /** In front of the footlights, where a big moment waits for them. */
 function onStage0(act: string) {
   const e = evening(act);
@@ -115,6 +178,17 @@ function onStage(act: string, coat = 'coats') {
   assert.ok(played(c) && g.s.weaponsLowered, act + ': they stand there with guns');
   return e;
 }
+test('nobody who is in costume with empty hands is hit by anybody, not even from a horse', () => {
+  const { g, s, step, put } = onStage('storm', 'coats');
+  put(areas.forecourt.center);
+  const [x, y, z] = areas.forecourt.center;
+  s.do({ do: 'spawn', units: ['cavalry', 'cavalry', 'levy', 'crossbowman', 'dog'], at: [x, y, z + 2] });
+  step(5);
+  s.do({ do: 'god', on: false });
+  const before = g.s.players[0].health;
+  step(30 * 12);
+  assert.ok(g.s.players[0].health >= before, 'hit: ' + g.s.players[0].health);
+});
 test('a cue in every scene can be followed, spoiled or left to him, and each of them goes on', () => {
   for (const s of SCENES.filter((s) => s.title)) {
     // Followed: the light goes over the boards with whoever is in it, and the house claps.
@@ -268,6 +342,24 @@ test('he cannot leave a light empty: whoever stands at a machine calls him to it
   step(60, {}, () => hits(c) > 0);
   assert.equal(hits(c), 1);
   assert.ok(spent(c, first.by));
+});
+test('whoever has stepped off into the pit can still pull the first rope and turn the crank', () => {
+  for (const [u, id, sign] of [[4.4, 'rig/swing', 'rig/swung'], [-4.4, 'rig/deck', 'rig/turned']] as const) {
+    const { g, c, heard, step, put } = evening('herald');
+    const at = stagePoint(u, 5.8);
+    put([at[0], -35.29, at[2]]);
+    for (let i = 0; i < 30 * 40 && !heard.includes(sign); i++) { c.act({ setProp: id, active: true }); step(1, { buttons: i % 10 < 5 ? Button.use : 0 }); }
+    assert.ok(heard.includes(sign) && g.s.players[0].position[1] < STAGE - 1, id);
+  }
+});
+test('with every board of the stage shot away he still stands on it, and can still be beaten', () => {
+  const { g, c, heard, step, put } = evening('herald');
+  c.act({ collapse: building, panels: Array.from({ length: 35 }, (_, i) => 480 + i).filter((n) => !traps.includes(n)) });
+  put(stagePoint(6, 2));
+  step(30 * 20);
+  const p = g.s.players[0], v = g.s.army.view, i = v.id.indexOf(c.boss('herald')!.id);
+  assert.ok(p.position[1] > STAGE - 0.3 && v.y[i] > STAGE - 0.3, p.position[1] + ' ' + v.y[i]);
+  assert.ok(heard.filter((h) => h === 'box/climbs').length < 2, 'he climbs out of the box and falls through the floor');
 });
 test('the marker stays with one machine until it has been used, or until somebody walks up to another one', () => {
   const { c, step, put } = evening('herald');

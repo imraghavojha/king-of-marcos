@@ -79,7 +79,7 @@ export function along(path: readonly Place[], k: number): Place {
 /** Where the light is now, whoever is in it. */
 export const pool = (c: C): Vec3 | null => { const p = c.prop('mark'); return p?.active ? p.position : null; };
 /** The machine that has the lamp just now. One hears the whisper first. */
-export const lamp = (c: C) => { const s = sceneOf(c), k = c.id + '/'; return s && !real(c) && c.counters[k + 'at'] !== undefined && c.counters[k + 'st'] !== WRONG && since(c, k + 'at') > 2.2 ? s.cues[c.counters[k + 'i']].by : undefined; };
+export const lamp = (c: C) => { const s = sceneOf(c), k = c.id + '/'; return s && !real(c) && c.counters[k + 'at'] !== undefined && c.counters[k + 'st'] !== WRONG && since(c, k + 'at') > (c.counters['read/dark'] !== undefined ? 5 : c.counters['read/ahead'] !== undefined ? 0.4 : 2.2) ? s.cues[c.counters[k + 'i']].by : undefined; };
 /** Where he reads from as long as there is a scene: down front on the left, out of the way of his own waves. */
 export const DESK = stagePoint(-5.6, 3.7);
 
@@ -135,7 +135,7 @@ export function scenes(c: C) {
   if (m[k + 'p'] > 0.3 && m[k + 'event'] === undefined) starts(c, s);
   if (m[k + 'p'] >= 1 && since(c, k + 'event') > LASTS[cue.event]) return ends(c, s, 'played');
   // In the light but doing it wrong gives them a while longer. Then he shows them.
-  if (m[k + 'event'] === undefined && t > WAITS + (who ? 5 : 0)) { m[k + 'st'] = HIS; m[k + 'his'] = c.tick; c.act({ signal: 'herald/steps' }); if (mark(c, 'said/steps')) c.act(lines.steps); }
+  if (m[k + 'event'] === undefined && t > WAITS + (who ? 5 : 0) + (m['read/ahead'] !== undefined ? 4 : 0)) { m[k + 'st'] = HIS; m[k + 'his'] = c.tick; c.act({ signal: 'herald/steps' }); if (mark(c, 'said/steps')) c.act(lines.steps); }
   // The scene has gone over somebody who then walked out of it.
   if (t > 26) ends(c, s, 'played');
 }

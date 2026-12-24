@@ -59,7 +59,12 @@ export function hands(c: C, caught: () => void) {
   const g = host(c), m = c.counters, want = played(c) && !brawl(c) && ACTING.includes(c.id);
   // There the moment itself says when they are down.
   if (c.id === 'death') { m['hands'] = 0; return; }
-  if (want && m['hands'] === 1 && !g.s.weaponsLowered) { m['hands'] = 0; return caught(); }
+  if (want && m['hands'] === 1 && !g.s.weaponsLowered) {
+    // Sewn shut. It takes a moment to get it out, and that is long enough to think again. Once.
+    if (m['sewn'] !== undefined && (mark(c, 'sewn/tore') || since(c, 'sewn/tore') < 0.7)) { c.act({ weaponsLowered: true }); if (since(c, 'sewn/tore') === 0) c.act({ signal: 'life/needle/holds' }); return; }
+    m['hands'] = 0;
+    return caught();
+  }
   if (want === !!m['hands']) return;
   m['hands'] = want ? 1 : 0;
   // The step into a big moment lowers them by itself, and is not ours.
@@ -87,10 +92,16 @@ const HELD = 4e9, NOT = ['company', 'extras', 'herald/company'];
 export function manners(c: C) {
   const g = host(c), a = g.s.army, v = a.view, wild = played(c) && brawl(c), on = wild || c.id === 'death' || (g.s.weaponsLowered && played(c));
   for (let i = 0; i < v.count; i++) {
-    if (a.hp[i] <= 0 || a.boss[i] || v.engine[i] || (v.flags[i] & 8)) continue;
+    if (a.hp[i] <= 0 || a.boss[i] || v.engine[i]) continue;
     const group = a.groups[a.group[i]] ?? '';
-    if (group.startsWith('seats') || group === 'inspector') continue;
+    if (group.startsWith('seats') || group.startsWith('life/') || group === 'inspector') continue;
     if (wild && NOT.includes(group)) continue;
+    // A rider keeps his seat. He only stops riding people down.
+    if (v.flags[i] & 8) {
+      if (on && !v.pose[i] && !a.passive[i]) { a.passive[i] = 1; a.steady[i] = HELD; a.special[i] = a.wind[i] = 0; }
+      else if (!on && a.steady[i] === HELD) { a.passive[i] = 0; a.steady[i] = 0; }
+      continue;
+    }
     const held = v.pose[i] === 8 && a.steady[i] === HELD;
     if (!on) { if (held && (c.id !== 'page') && !NOT.includes(group)) { pose(g, i, 'join'); a.steady[i] = 0; } continue; }
     if (!v.pose[i] && a.passive[i] === 0) { pose(g, i, 'patrol'); a.steady[i] = HELD; a.calm[i] = 1; c.act({ signal: 'men/stop' }); }
@@ -107,7 +118,7 @@ export function manners(c: C) {
 export function haunted(c: C) {
   const g = host(c), a = g.s.army, v = a.view;
   let gone = 0;
-  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && v.pose[i] === 8 && a.steady[i] === HELD && !NOT.includes(a.groups[a.group[i]] ?? '')) { pose(g, i, 'flee'); a.steady[i] = 0; gone++; }
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && (v.pose[i] === 8 || v.flags[i] & 8) && a.steady[i] === HELD && !NOT.includes(a.groups[a.group[i]] ?? '')) { pose(g, i, 'flee'); a.steady[i] = 0; if (v.flags[i] & 8) a.passive[i] = 0; gone++; }
   if (gone) c.act({ signal: 'men/haunted' });
   return gone;
 }

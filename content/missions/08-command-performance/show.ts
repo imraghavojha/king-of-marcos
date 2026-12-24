@@ -5,6 +5,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { across, call, land, onIt, spin, SPIN, stagePoint, STAGE, swing, SWING, X, Z } from './machines.ts';
 import { caught, fight, fighting, PAUSE, rigs } from './fight.ts';
 import { dying, falling } from './big.ts';
+import { life } from './life.ts';
 import { call as lineUp } from './call.ts';
 import { drawn, lamp, real, reads, sceneOf, scenes } from './scenes.ts';
 import { dresses, hands, loud, manners, part, played } from './wardrobe.ts';
@@ -230,12 +231,12 @@ function threatened(c: C, at: Vec3) {
  */
 function escape(c: C) {
   const g = host(c), m = c.counters, to = door(c);
-  const called = m['called'] !== undefined || cast.some((_, i) => aboard(c, i)) || along(c).some((h) => h.mode === 'follow' || !!c.near(h.position, 7)) || c.elapsed > 28;
+  const called = m['called'] !== undefined || cast.some((_, i) => aboard(c, i)) || along(c).some((h) => h.mode === 'follow' || !!c.near(h.position, 7)) || c.elapsed > (m['shoes'] === undefined ? 28 : 16);
   if (called && mark(c, 'called')) c.act(along(c).some((h) => c.near(h.position, 9)) ? lines.met : lines.alone);
   for (const [i, id] of cast.entries()) {
     const h = c.person(id);
     if (!h || !called || aboard(c, i)) continue;
-    if (since(c, 'called') < i * 1.7) continue;
+    if (since(c, 'called') < i * (m['shoes'] === undefined ? 1.7 : 0.6)) continue;
     if (flat(h.position, to) < 8.5) {
       mark(c, 'aboard/' + i); mark(c, 'out/' + i);
       c.act({ person: id, mode: 'wait' });
@@ -339,6 +340,7 @@ export function evening(c: C) {
   // He knows them now. So does everybody else.
   if (c.id === 'herald' && !stopped(c)) stop(c);
   disguise(c);
+  life(c);
   lineUp(c);
   scenes(c);
   dying(c);

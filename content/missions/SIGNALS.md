@@ -658,6 +658,26 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | fall/mast | The ship's mast drops out of the loft, stands, and goes over across the back of the stage. |
 | fall/trees | Two burning trees, one on each side. |
 | fall/castle | The front of the castle comes down on its feet and stands there. It has one window, and there is a light on the boards. |
+| life/prompter/* | `page`: she turns a page, always the one after. `shows`: she lays the next one on the boards for somebody who got down beside her. `dark`: her candle is out. |
+| candle | The candle in the prompter's box. It can be shot out. |
+| life/understudy/* | A levy with a broom for a staff says the Herald's speech to a mirror. `speech`, `again`, `seen` (he kneels down and looks for something), `proud` (somebody has clapped), `off`. |
+| applaud | Clap for him. |
+| life/smile/* | Two carpenters paint the mouth of the king, one up and one down. `up`, `down`, `quarrel`, `turned` (somebody else has done it), `spilt`, `off`. |
+| brush | Paint his mouth yourself. He wears it when he comes down in the last scene. |
+| paint | The pot of red paint. |
+| life/ticket/* | A table outside the west door. One pays with what one will miss: `boots`, `bell`, `no` (a bell is not enough), `sold`, `off`. |
+| buy | Leave something on the table and be let in. |
+| life/needle/* | A woman from the town pins up a levy on a box. `stitch`, `ouch`, `turn`, `sewn`, `holds` (the coat stays shut over the gun once), `off`. |
+| sew | Have your own coat sewn up. |
+| life/regular/* | An old visitor in row one. `soup`, `knits`, `yawns`, and `hat`: it comes flying for somebody who has bowed. |
+| life/shoes/* | Four pairs of shoes and four cups on the floor of the dressing room. `steam`, `taken`. |
+| shoes | Take their shoes along. |
+| life/knife/* | A rope on the west gallery cut halfway through, the knife still in it. `creaks`, `through`. |
+| sever | Cut the rest. The bridge over the stage swings. |
+| life/thunder/* | A drummer tries the thunder sheet and is afraid of it. `tries`, `rolls`, `off`. |
+| sheet | Shake it. Everybody on the stage looks up. |
+| life/snow/* | Two levies on the east gallery look into a net full of paper snow. `flakes`, `falls` (all of it, for half a minute), `off`. |
+| net | Open the net. |
 | gate/stood | It has fallen round somebody who stood where the window came down. |
 | fall/grid | The steel it all hung from. |
 

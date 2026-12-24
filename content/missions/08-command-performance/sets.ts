@@ -17,6 +17,14 @@ const wood = (at: Vec3, half: Vec3, more: Partial<Block> = {}): Block => ({ at, 
 const lowered = (t: number, wait = 0): Key[] => [{ t: wait + 0.05 }, { t: wait + t * 0.86, move: [0, -LOFT + 0.25, 0] }, { t: wait + t, move: [0, -LOFT, 0], ease: 'fall' }];
 const hauled = (t = 2.4): Piece['then'] => ({ keys: [{ t: 0.4, move: [0, -LOFT + 0.12, 0] }, { t, move: [0, 0.5, 0] }], cues: [{ t: 0, what: 'creak', energy: 0.25, dust: 0 }] });
 
+/**
+ * What carries the boards. They can be shot to pieces, and after an evening of fighting on them they are, so there is a second
+ * floor a hand's breadth below, in one piece from the first minute to the last. It is open only where the two traps are.
+ */
+const UNDER = 0.07, TRAPS = 1.06;
+const joist = (u0: number, u1: number, v0: number, v1: number): Block => wood([(u0 + u1) / 2, -UNDER - 0.05, (v0 + v1) / 2], [(u1 - u0) / 2, 0.05, (v1 - v0) / 2]);
+const joists: Piece = { id: 'joists', at: stagePoint(0, 0), yaw: TURN, keys: [{ t: 0 }], blocks: [joist(-7, 7, -5, -TRAPS), joist(-7, 7, TRAPS, 5.3), joist(-7, -4 - TRAPS, -TRAPS, TRAPS), joist(-4 + TRAPS, 4 - TRAPS, -TRAPS, TRAPS), joist(4 + TRAPS, 7, -TRAPS, TRAPS)] };
+
 /** The front of a castle, with a gate nobody can open because it is painted on. */
 const wall = (w: number, h: number): Block[] => [
   wood([0, h / 2, 0], [w, h / 2, 0.09], { look: 'brick' }),
@@ -118,4 +126,4 @@ const wrecks: Piece[] = [
     keys: [{ t: 0.05 }, { t: 1.6, move: [0, -2, 0], turn: [0, 0, 0.12] }, { t: 2.7, move: [0, -LOFT, 0], turn: [0.05, 0.1, 0.03], ease: 'slam' }], cues: [{ t: 0.1, what: 'crack', energy: 0.8, dust: 0.2 }, { t: 2.6, what: 'break', energy: 1, dust: 0.3 }] },
 ];
 
-export const course: CourseDef = { pieces: [ship, ...TREES.map(tree), tower(-1), tower(1), castle('castle/1'), castle('castle/2'), king, blade(0), blade(1), blade(2), ...wrecks] };
+export const course: CourseDef = { pieces: [joists, ship, ...TREES.map(tree), tower(-1), tower(1), castle('castle/1'), castle('castle/2'), king, blade(0), blade(1), blade(2), ...wrecks] };

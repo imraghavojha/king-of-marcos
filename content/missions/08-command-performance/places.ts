@@ -69,8 +69,8 @@ export const areas = {
   bar2: mark([145.9, -26.1, 254.3], 1),
   /** Dimmer board by the booth's west door, out of reach of his staff. */
   dimmer: mark([143.222, -28.4, 270.596], 2),
-  /** Ropes and a crank that work the stage. */
-  swingRope: mark([150.8, -33.67, 260.9], 2), crank: mark([142.8, -33.67, 261.2], 2), weightRope: mark([152.2, -33.67, 256.4], 2),
+  /** Ropes and a crank that work the stage. The first two stand on its front edge, in reach of whoever has stepped off it into the pit. */
+  swingRope: mark([151.454, -32.87, 261.916], 2), crank: mark([142.746, -32.87, 263.187], 2), weightRope: mark([152.2, -33.67, 256.4], 2),
   lever: mark([150.646, -32.7, 252.231], 2),
   /** Raked seats with no way in on foot. They hold the audience. */
   house: mark([148.071, -32.77, 269.201], 4),

@@ -4,6 +4,7 @@ import { bus, cast, depart, evening, everybody, freed, next, onBoards, onstage, 
 import { RACKS, WORN, costume, loud } from './wardrobe.ts';
 import { death, fall } from './big.ts';
 import { passed, queueUp } from './call.ts';
+import { handles, peopled } from './life.ts';
 import { over, pool, whisper } from './scenes.ts';
 import { hint, hits, silenced, target } from './fight.ts';
 import { stagePoint } from './machines.ts';
@@ -20,11 +21,10 @@ const always = { id: 'evening', when: (c: C) => (evening(c), false), actions: []
 /** Everybody who has something to do in this house. The same men in the two acts that go through it. */
 const HOUSE: Group[] = [
     { id: 'lobby', kind: 'guard', at: areas.boxOffice.center, count: [2, 2, 3, 3], units: ['manAtArms', 'levy'] },
-    { id: 'carpenters', kind: 'stragglers', at: areas.shop.center, count: 3, units: ['engineer'], pose: 'sit' },
-    { id: 'wardrobe', kind: 'stragglers', at: areas.dressingB.center, count: 1, units: ['levy'], pose: 'work', calm: true },
+    { id: 'carpenters', kind: 'stragglers', at: areas.shop.center, count: 1, units: ['engineer'], pose: 'sit' },
     { id: 'lampCrew', kind: 'guard', at: areas.booth.center, count: 2, units: ['engineer', 'levy'], pose: 'work' },
     { id: 'wings', kind: 'guard', at: areas.dockWest.center, count: [2, 2, 3, 4], units: ['sergeant', 'manAtArms'] },
-    { id: 'props', kind: 'stragglers', at: areas.dockEast.center, count: 2, units: ['levy', 'drummer'] },
+    { id: 'props', kind: 'stragglers', at: areas.dockEast.center, count: 1, units: ['levy'] },
     { id: 'studio', kind: 'camp', at: areas.studio.center, count: [3, 4, 5, 6], pose: 'eat' },
 ];
 /** At the foot of the stage, behind the west wing. */
@@ -54,6 +54,7 @@ export default {
     ...seats.map((at, i): Action => ({ spawn: { at, unit: 'levy', pose: 'spectate', group: 'seats' + [0, 1, 1, 2, 1, 3][i % 6], yaw: 0.145, fixed: true } })),
     { spawn: { at: 'lectern', unit: 'boss', boss: 'herald', pose: 'talk', group: 'herald' } },
     ...cast.map((person, i): Action => ({ person, kind: 'neighbour', at: 'wingR', hideAt: rooms[i] })),
+    ...peopled,
     { person: 'driver', kind: 'neighbour', at: [144.5, -36, 321.2] },
     ...['weight', 'spot', 'mark', 'thrown', ...WORN.map((w) => 'worn/' + w)].map((id) => enable(id, false)),
     { reward: 'ammo', at: 'gantryWest' }, { reward: 'heal', at: 'dressingA' }, { reward: 'ammo', at: 'shop' }, { reward: 'heal', at: 'wingL' }, { reward: 'ammo', at: 'wingR' }, { reward: 'heal', at: 'catwalkEast' },
@@ -62,14 +63,15 @@ export default {
   props: [
     // Everything that hangs, turns, drops or opens. All of it works from the first minute.
     ...[0, 1, 2].map((n) => ({ id: 'fly/' + n, at: 'bar' + n, via: 'shot' as const, radius: 1.2, actions: [{ collapse: building, panels: [bars[n]] }, cue('fly/fall' + n)] })),
-    { id: 'rig/swing', at: 'swingRope', via: 'use', radius: 2.2, repeat: true, actions: [enable('rig/swing', false), cue('rig/swung')] },
-    { id: 'rig/deck', at: 'crank', via: 'use', radius: 2.2, repeat: true, actions: [enable('rig/deck', false), cue('rig/turned')] },
+    { id: 'rig/swing', at: 'swingRope', via: 'use', radius: 3, repeat: true, actions: [enable('rig/swing', false), cue('rig/swung')] },
+    { id: 'rig/deck', at: 'crank', via: 'use', radius: 3, repeat: true, actions: [enable('rig/deck', false), cue('rig/turned')] },
     { id: 'rig/weight', at: 'weightRope', via: 'use', radius: 2.2, repeat: true, actions: [enable('rig/weight', false)] },
     { id: 'lever', at: 'lever', via: 'use', radius: 2.6, repeat: true, actions: [enable('lever', false)] },
     ...ties.map((id, i) => ({ id, at: stagePoint(4 * (i - 1), 3, 5), via: 'shot' as const, radius: 0.55, actions: [cue('tie/cut')] })),
     { id: 'board', at: 'dimmer', via: 'use', radius: 2.4, actions: [cue('booth/dark')] },
     // Getting dressed takes a moment, and one can change one's mind.
     ...RACKS.map(({ part, at }) => ({ id: 'coat/' + part, at, via: 'use' as const, radius: 2.2, repeat: true, work: 1.6, actions: [] })),
+    ...handles,
     // Not targets. They carry the light, the falling weight and the middle of the play to the client.
     { id: 'spot', at: 'lectern', via: 'shot', radius: 0.001, repeat: true, actions: [] },
     { id: 'weight', at: 'lectern', via: 'shot', radius: 0.001, repeat: true, actions: [] },
@@ -155,7 +157,7 @@ export default {
     {
       // Louder, he says, and somebody brings the real ones.
       id: 'swords', goal: 'With real swords', region: ['pond'], enter: 'done', beacon: light, quiet: true,
-      arrive: [{ reward: 'ammo', at: 'crank' }, { reward: 'heal', at: 'trapWest' }],
+      arrive: [{ reward: 'ammo', at: 'apron' }, { reward: 'heal', at: 'trapWest' }],
       beats: [always], pressure: { limit: 13, mix: household }, nudge: (c) => [whisper(c)],
       done: (c) => over(c, 'swords'),
     },
@@ -169,7 +171,7 @@ export default {
       id: 'herald', goal: 'Silence the Herald', region: ['pond'],
       beacon: target,
       // This act begins when the last of them is free. The campaign remembers it by this signal.
-      arrive: [cue('actors/rope'), { reward: 'ammo', at: 'crank' }, { reward: 'heal', at: 'trapWest' }],
+      arrive: [cue('actors/rope'), { reward: 'ammo', at: 'apron' }, { reward: 'heal', at: 'trapWest' }],
       beats: [
         always,
         { id: 'fire', when: (c) => hits(c) > 1, actions: [cue('house/torches')] },
