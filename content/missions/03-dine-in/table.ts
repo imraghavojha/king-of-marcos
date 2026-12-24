@@ -60,8 +60,10 @@ export const covered = (c: C) => (c.counters['tb/covered'] ?? 0) > c.tick;
 export const spoons = (c: C) => c.counters.spoons ?? 0;
 function uneasy(c: C, by: number) {
   // Somebody has turned a bowl over for one who is not coming back. He has been told.
-  c.counters.unease = Math.max(c.counters['bowls/turned'] === undefined ? 0 : -1, Math.min(eaters.length + 0.5, (c.counters.unease ?? 0) + by));
+  c.counters.unease = Math.max((c.counters['bowls/turned'] === undefined ? 0 : -1) - (c.counters.credit ?? 0), Math.min(eaters.length + 0.5, (c.counters.unease ?? 0) + by));
 }
+/** Something that speaks for them: from here on he is one spoon more patient. */
+export function credit(c: C) { c.counters.credit = (c.counters.credit ?? 0) + 1; uneasy(c, -1); }
 function room8(c: C) {
   const want = Math.min(eaters.length, Math.max(0, Math.floor(c.counters.unease ?? 0))), n = spoons(c);
   if (want === n || c.tick - (c.counters['spoon/at'] ?? -99) < 12) return;
@@ -132,10 +134,14 @@ function answer(c: C, ask: Ask, i: number, says: number) {
   if (ask === 'absent') { if (says === YES) n['tb/covered'] = c.tick + 16 * 30; else uneasy(c, 1); }
   if (ask === 'terms') { finish(c, says === YES ? 'deal' : says === NO ? 'refused' : 'silent'); if (says === NO && spoons(c) > 5) line = lines.silence; }
   if (!caught) c.act(line);
+  // One of them has been told that this would come, and it was the truth. He counts that as well.
+  const ready = !!says && !lie && !caught && n['hint/' + ask] !== undefined && mark(c, `hint/${ask}/used`), first = ready && mark(c, 'said/ready');
+  if (ready) credit(c);
+  if (first) c.act(lines.ready);
   c.act(cue('answer/' + (says === YES ? 'yes' : says === NO ? 'no' : 'none')));
   // He writes it down, and as long as he writes he sees nothing.
   n['tb/writes'] = c.tick + Math.round((spoken(line) * 0.55 + 3.2) * 30);
-  n['tb/next'] = c.tick + Math.round((spoken(line) + 1.6) * 30);
+  n['tb/next'] = c.tick + Math.round((spoken(line) + (first ? spoken(lines.ready) : 0) + 1.6) * 30);
   if (ask !== 'terms') c.act(cue('ledger/tally'));
   delete n['tb/ask'];
 }

@@ -10,9 +10,9 @@ Nobody tells you anything. A call breaks off, dogs stop barking, a horse in armo
 
 | Act | You are | It ends when | Goal on screen |
 |---|---|---|---|
-| home | in an ordinary flat, unarmed, nobody hostile near you | you are seen, loud, gone from the complex or at the truck; or you have found four of the six wrong things; or after 170 s, 20 s less for each thing found | none |
-| run | unarmed, with neighbours running the same way, into the court of building 3 | the big moment is over: they stand at the shutter of building 4 and have looked back | Get out |
-| armed | crossing the complex for jump leads, with the first gun in your hands | the leads are taken from the lounge of the clubhouse and somebody is at the truck | Cables from the clubhouse |
+| home | in an ordinary flat, unarmed, nobody hostile near you | you are seen, loud, gone from the complex or at the truck; or you have found five of the six wrong things; or after 170 s, up to 190 s if nobody stands where the horn can be seen | none |
+| run | unarmed, with neighbours running the same way, into the court of building 3 | the big moment is over: they stand at the shutter of building 4 and have looked back | After them |
+| armed | crossing the complex for jump leads, with the first gun in your hands | somebody who has the leads is at the truck. They are taken in the lounge of the clubhouse and go to everybody who comes within 6 m | Cables from the clubhouse |
 | truck | holding a car park while a dead battery charges | the battery holds | Get it running |
 | drive | on Aquarena, with something going on every hundred metres | somebody is up on the interstate | The overpass |
 | overpass | looking at the host | you have taken it in: looked that way for 6.5 s in all, walked up to the rider, or fired. After 26 s otherwise | none |
@@ -29,6 +29,10 @@ Any later act can begin early. Whoever skips one still gets the world it leaves 
 6. **The man at the dryer**, ground floor. A real soldier who does not want to fight.
 
 The dogs, the power and the starter motor behind building 4 come to you wherever you are.
+
+## Two hands at home
+
+The buzzer in the flat opens the parcel box beside the north door, only while somebody holds it. One holds, one runs down past the man at the dryer: a bottle and a bandage. Alone it jams open after 20 s. It does not count as a wrong thing, so the horn does not come sooner.
 
 ## The run
 
@@ -73,7 +77,7 @@ The host is 1,740 men in nine blocks, front rank first. After a long game with f
 
 Compared with The Last of Us (the first evening) and Kingmakers, from our own films. Honest, so that nobody has to find it twice.
 
-- **Light.** Court and car park are still dark all over. The model keeps a bright edge on every person; ours have it only in front of a fire.
+- **Light.** Much better since fire lights walls and wet ground. Still dull: the way over the pool deck and the porch of the clubhouse.
 - **People.** Six models play everybody, and two of them in the same hoodie stand next to each other. They stand and look; nobody carries, pushes or falls.
 - **Walls.** The corridors and the passage are grey plaster without anything on them.
 - **Plants.** The bushes in the court are green lumps, the leaves of the trees black squares. The camera can end up inside a bush.

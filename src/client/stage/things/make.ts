@@ -15,6 +15,8 @@ const STUFFS = {
   lacquer: [0.42, 0, 0.2, 0.16, 1, 0, 0.02],
   plastic: [0.52, 0, 0.13, 0.14, 1, 0, 0.02],
   metal: [0.36, 0.9, 0.34, 0.28, 7, 0, 0.03],
+  /** Bundles of nylon: light and dark along their length. */
+  bristle: [0.5, 0, 0.75, 0.7, 9, 0, 0.14],
   rubber: [0.86, 0, 0.2, 0.3, 1, 0, 0.06],
   paper: [0.93, 0, 0.16, 0.12, 1, 0, 0.05],
   leather: [0.58, 0, 0.4, 0.3, 1, 0, 0.12],

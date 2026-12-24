@@ -4,7 +4,7 @@ import { her } from './guest.ts';
 import { areas, HALVES, OUT, WAGONS, WALL, wagon } from './places.ts';
 import { lines } from './lines.ts';
 
-// Five wagons, chained. Fast enough they are firewood, and there is a lawn on both sides for those who would rather not.
+// Five wagons, chained twice. A single one is firewood if you are fast enough. These are not, until somebody opens them from inside: wagons.ts.
 type C = MissionContext;
 /** Metres past the wall, the way out of town. */
 export const past = (at: readonly number[]) => (at[0] - areas.wall.center[0]) * OUT[0] + (at[2] - areas.wall.center[2]) * OUT[1];
@@ -27,16 +27,15 @@ export function wall(c: C) {
   if (mark(c, 'wall')) {
     WAGONS.forEach((s, k) => {
       const [x, , z] = wagon(s), yaw = Math.atan2(OUT[0], OUT[1]);
-      c.act({ spawn: { unit: k % 2 ? 'spearman' : 'crossbowman', at: [x + OUT[0] * 2.6, 19.8, z + OUT[1] * 2.6], yaw, group: 'wall', pose: 'guard', fixed: true } });
+      c.act({ spawn: { unit: k % 2 ? 'spearman' : 'crossbowman', at: [x + OUT[0] * 2.6, 19.8, z + OUT[1] * 2.6], yaw, group: 'wall', pose: 'guard', fixed: true, wakes: 'seen' } });
     });
-    c.act({ spawn: { unit: 'drummer', at: [wagon(0)[0] + OUT[0] * 8, 19.8, wagon(0)[2] + OUT[1] * 8], group: 'wall', pose: 'work', fixed: true } });
+    c.act({ spawn: { unit: 'drummer', at: [wagon(0)[0] + OUT[0] * 8, 19.8, wagon(0)[2] + OUT[1] * 8], group: 'wall', pose: 'work', fixed: true, wakes: 'seen' } });
   }
   const near = c.near('wall', 90);
   if (near && mark(c, 'wall/drum')) {
     c.act({ signal: 'wall/drum' });
     c.act(lines.wall);
   }
-  if (near && Math.hypot(near.position[0] - areas.wall.center[0], near.position[2] - areas.wall.center[2]) < 55 && mark(c, 'wall/up')) c.act({ group: 'wall', pose: 'join' });
   const up = WAGONS.map((_, k) => c.counters['wagon/' + k] === undefined), was = c.counters['wall/left'] ?? WAGONS.length, left = up.filter(Boolean).length;
   c.counters['wall/left'] = left;
   if (left < was) {

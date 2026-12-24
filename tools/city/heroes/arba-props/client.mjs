@@ -115,8 +115,8 @@ export async function installProps(ctx, panels) {
   /** Merges a room. Around 5 ms for a full flat, so at most one a frame. */
   function build(c) {
     const lod = ctx.tier === 'low' ? 1 : 0;
-    // On Low the big soft pieces keep enough shape to be looked at from close by.
-    const pick = (i) => i.piece.lods[lod && i.piece.lods[0][3] < 2700 ? 0 : lod];
+    // On Low small things keep enough shape to be looked at from close by. The lean renderer's machines have to be thriftier: a furnished flat has 40,000 triangles.
+    const whole = ctx.renderer.isStandIn ? 900 : 2700, pick = (i) => i.piece.lods[lod && i.piece.lods[0][3] < whole ? 0 : lod];
     let nv = 0, ni = 0, nc = 0;
     for (const i of c.items) { const [, v, , n, solid] = pick(i); nv += v; ni += solid; nc += n - solid; }
     const position = new Float32Array(nv * 3), normal = new Int8Array(nv * 4), at = new Float32Array(nv * 2), tint = new Uint8Array(nv * 4), info = new Uint8Array(nv * 4), index = new Uint32Array(ni + nc);

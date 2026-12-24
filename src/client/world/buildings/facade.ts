@@ -209,6 +209,32 @@ function rail(sink: MeshSink, f: Frame, p: Panel, look: Look, fine: boolean) {
   for (let i = 0; i <= n; i++) { const x = -w + 0.02 + ((2 * w - 0.04) * i) / n, r = i % n ? 0.008 : 0.022; box(sink, f, [x - r, -h, -r], [x + r, h - 0.05, r], look, { skip: ['y0', 'y1'], turn: true }); }
 }
 
+/** The first and the last wall of every ground floor row. Palisades start there. */
+function ends(panels: readonly Panel[]): { firsts: Set<number>; lasts: Set<number> } {
+  const rows = new Map<string, [number, number]>();
+  panels.forEach((p, i) => { if (p.kind !== 'wall' || p.storey || p.outline) return; const key = `${p.yaw.toFixed(2)},${(p.center[0] * Math.sin(p.yaw) + p.center[2] * Math.cos(p.yaw)).toFixed(0)}`, row = rows.get(key); if (row) row[1] = i; else rows.set(key, [i, i]); });
+  return { firsts: new Set([...rows.values()].map((r) => r[0])), lasts: new Set([...rows.values()].map((r) => r[1])) };
+}
+/** Openings of a burnt house that the fire came out of. */
+const scorches = (c: Context, i: number, p: Panel, style: Opening): boolean => p.kind === 'wall' && !!p.opening && style !== 'none' && ((c.look.seed ^ (i * 2654435761)) >>> 3) % 100 < 46;
+/** Front doors that boots have been through. */
+const kicked = (c: Context, i: number, p: Panel, style: Opening, flags: number, army: Dress): boolean => army.level >= 2 && !!(flags & PanelFlag.front) && p.storey === 0 && ['panelDoor', 'patioDoor'].includes(style) && ((c.look.seed ^ (i * 40503)) >>> 2) % 100 < 52;
+
+/** Only what the army leaves on a house, for a renderer that has the house itself ready-made. `away` lists the windows and doors that make room for it. */
+export function buildDress(c: Context, army: Dress): { solid: MeshData; away: number[] } {
+  const solid = new MeshSink(), glass = new MeshSink(), { panels } = c.building, away: number[] = [], burnt = isBurnt(c.building.id, army.level), scorched = new Set<number>(), { firsts, lasts } = ends(panels);
+  const id = (name: Parameters<typeof skinOf>[0]) => c.skins[skinOf(name)] ?? NONE;
+  panels.forEach((p, i) => {
+    solid.panel(i); const f = local(c, p), style = OPENINGS[c.meta[i * 4 + 2]], flags = c.meta[i * 4 + 3], seed = (c.look.seed + i * 37) & 255;
+    if (burnt && !(flags & PanelFlag.indoors) && scorches(c, i, p, style)) { scorched.add(i); burntOpening(solid, f, p, c.skins[c.meta[i * 4]] ?? NONE, textureOrigin(c, p), seed + i); }
+    if (p.kind === 'window' || p.kind === 'door') { const out = scorched.has(p.supports[0]); if (out || kicked(c, i, p, style, flags, army)) { away.push(i); if (!out) brokenDoor(solid, f, p, id('door'), id('frame'), seed + i); } }
+    dress(solid, f, p, i, style, flags, c, army, { first: firsts.has(i), last: lasts.has(i) });
+    // Its lamp and its canopy stay.
+    if (away[away.length - 1] === i) for (const part of c.look.parts) if (part[1] === i) addPart(solid, glass, f, p, part, c, 0);
+  });
+  return { solid: solid.finish(panels.length), away };
+}
+
 /**
  * Full detail for one building. Each panel owns its index range in every mesh, so a break only blanks a range.
  * Level 1 keeps silhouettes, frames and big fittings and drops the rest.
@@ -218,9 +244,7 @@ export function buildMeshes(c: Context, level: 0 | 1, around: Near | null, stand
   const parts: number[][] = panels.map(() => []);
   c.look.parts.forEach((p, i) => parts[p[1]].push(i));
   const skin = (i: number) => c.skins[i] ?? NONE, id = (name: Parameters<typeof skinOf>[0]) => skin(skinOf(name));
-  const top = Math.max(...panels.map((p) => (p.kind === 'roof' ? p.storey : 0))), rows = new Map<string, [number, number]>();
-  if (army?.level) panels.forEach((p, i) => { if (p.kind !== 'wall' || p.storey || p.outline) return; const key = `${p.yaw.toFixed(2)},${(p.center[0] * Math.sin(p.yaw) + p.center[2] * Math.cos(p.yaw)).toFixed(0)}`, row = rows.get(key); if (row) row[1] = i; else rows.set(key, [i, i]); });
-  const firsts = new Set([...rows.values()].map((r) => r[0])), lasts = new Set([...rows.values()].map((r) => r[1]));
+  const top = Math.max(...panels.map((p) => (p.kind === 'roof' ? p.storey : 0))), { firsts, lasts } = ends(army?.level ? panels : []);
   /** Openings that fire or boots have been through. Kept for the window or door panel that fills them. */
   const burnt = Boolean(army && isBurnt(c.building.id, army.level)), scorched = new Set<number>();
   const gaps = standing && level === 0 ? new Gaps(c.building, standing) : null;
@@ -245,13 +269,13 @@ export function buildMeshes(c: Context, level: 0 | 1, around: Near | null, stand
           reveal(out, f, p.opening, -p.half[2], p.half[2], hidden ? inward : masonry(p) ? outer : id('trim'), uv);
           if (!hidden) surround(solid, f, p, style, id('trim'), outer, uv);
         }
-        if (burnt && p.kind === 'wall' && p.opening && !hidden && style !== 'none' && ((c.look.seed ^ (i * 2654435761)) >>> 3) % 100 < 46) { scorched.add(i); burntOpening(solid, f, p, outer, uv, seed + i); }
+        if (burnt && !hidden && scorches(c, i, p, style)) { scorched.add(i); burntOpening(solid, f, p, outer, uv, seed + i); }
         if (p.outline && p.kind === 'wall' && inside) face(inner, f, p, p.half[2], 1, inward, uv);
         break;
       }
       case 'window': case 'door':
         if (scorched.has(p.supports[0])) break;
-        if (level === 0 && army && army.level >= 2 && flags & PanelFlag.front && p.storey === 0 && ['panelDoor', 'patioDoor'].includes(style) && ((c.look.seed ^ (i * 40503)) >>> 2) % 100 < 52) { brokenDoor(solid, f, p, id('door'), id('frame'), seed + i); break; }
+        if (level === 0 && army && kicked(c, i, p, style, flags, army)) { brokenDoor(solid, f, p, id('door'), id('frame'), seed + i); break; }
         if (level === 0) { filler(solid, glass, f, p, style, id('frame'), id('door'), seed); break; }
         {
           // One flat pane or door set just proud of the uncut wall, on a frame-coloured border.

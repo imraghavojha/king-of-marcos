@@ -95,7 +95,7 @@ export function blind(c: C) {
       // Where he heard you, not where you are.
       const hit: Vec3 = [counters['blind/u'], at[1], counters['blind/w']];
       c.act({ signal: 'blind/strikes' });
-      for (const p of up) if (near(p.position, hit) < 1.9) harm(g, p, 62, at);
+      for (const p of up) if (near(p.position, hit) < 1.9) harm(g, g.s.players.find((o) => o.id === p.id)!, 62, at); // The player himself: `up` may hold copies of life.ts, and a copy has no kit.
     }
     if (t > 40) set(WAIT);
     return;
@@ -140,5 +140,7 @@ export function gallery(c: C) {
     c.act({ checkpoint: true });
   }
   // A boy runs for the horn. He is not fast, and nobody has to hurt him.
+  // Once it burns nobody needs a horn.
+  if (c.counters.fire !== undefined) return;
   if (since(c, 'boy/goes') > 9 && !alarmed(c) && mark(c, 'boy')) ring(c, 'horn');
 }

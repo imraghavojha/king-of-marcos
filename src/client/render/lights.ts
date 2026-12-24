@@ -119,7 +119,7 @@ export class Lights {
     const tanY = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / camera.zoom, tanX = tanY * camera.aspect;
     this.nearbyLux = 0;
     for (const light of all) if (!Hearths.takes(light)) this.consider(light, tanX, tanY);
-    for (const light of this.hearths.update(all, this.sky, this.spared, dt, time)) this.consider(light, tanX, tanY);
+    for (const light of this.hearths.update(all, this.sky, this.spared, dt, time, camera.position)) this.consider(light, tanX, tanY);
     for (const source of this.adopted) this.consider(this.adopt(source), tanX, tanY);
     // Most important first, because a cell that is too full drops the end of its list.
     const order = this.picked.map((_, i) => i).sort((a, b) => this.weight[b] - this.weight[a]), chosen = order.slice(0, this.most).map((i) => this.picked[i]);

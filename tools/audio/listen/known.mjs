@@ -17,11 +17,12 @@ export const listen = (mission, name) => {
 export function signals(text = fs.readFileSync(root + 'content/missions/SIGNALS.md', 'utf8')) {
   const out = []; for (const part of text.split(/^## /m).slice(1)) for (const row of part.matchAll(/^\| ([^|]+) \| (.*) \|$/gm)) {
     // Shorthand: `life/slot/comes, /pushes` and `move/0 to 2, answer/0` go on where the first name of the row began, and `1 to 4` is every number.
-    let first = '';
+    // And `bench/yes, no, none`: words behind a name with one stroke, if nothing else is called so.
+    let first = ''; const short = (word) => first.split('/').length === 2 && /^[a-z]+\d?$/.test(word) && !text.includes(`\n| ${word} |`);
     for (const word of row[1].split(',').map((s) => s.trim().replace(/`/g, '').replace(/ and the same for the others$/, ''))) {
-      if (!/\//.test(word) && !(first && /^[a-z]+\d?$/.test(word) && first.startsWith('life/') && first.split('/').length > 2)) continue;
+      if (!/\//.test(word) && !(first && /^[a-z]+\d?$/.test(word) && first.startsWith('life/') && first.split('/').length > 2) && !short(word)) continue;
       const head = first.slice(0, first.lastIndexOf('/')), stem = first.split('/').slice(0, 2).join('/'), last = out.at(-1)?.[1] ?? '';
-      const name = word[0] === '/' ? (/^\/\d/.test(word) && /\/\d+$/.test(last) ? last.slice(0, last.lastIndexOf('/')) : first.split('/').length > 2 ? head : first) + word : first.startsWith('life/') && !/^life\//.test(word) && first.split('/').length > 2 && !text.includes(`\n| ${word}`) && /^[a-z]+\d?(\/\d.*)?$/.test(word) ? stem + '/' + word : word;
+      const name = short(word) ? first.split('/')[0] + '/' + word : word[0] === '/' ? (/^\/\d/.test(word) && /\/\d+$/.test(last) ? last.slice(0, last.lastIndexOf('/')) : first.split('/').length > 2 ? head : first) + word : first.startsWith('life/') && !/^life\//.test(word) && first.split('/').length > 2 && !text.includes(`\n| ${word}`) && /^[a-z]+\d?(\/\d.*)?$/.test(word) ? stem + '/' + word : word;
       if (/^film\//.test(name)) continue; if (word[0] !== '/') first = first && name.startsWith(first.split('/').slice(0, 2).join('/')) ? first : name;
       const range = name.match(/^(.*?)(\d+) to (?:.*\D)?(\d+)$/); if (range) for (let k = +range[2]; k <= +range[3]; k++) out.push([part.slice(0, 2), range[1] + k, row[2]]); else out.push([part.slice(0, 2), name, row[2]]);
     }

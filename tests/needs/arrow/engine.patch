@@ -1,0 +1,68 @@
+diff --git a/src/sim/acts.ts b/src/sim/acts.ts
+index 4dc5725..7747f3b 100644
+--- a/src/sim/acts.ts
++++ b/src/sim/acts.ts
+@@ -49,6 +49,17 @@ function beacon(g: Game): Vec3 | null {
+     at = typeof beacon === 'function' ? beacon(g.runtime) : beacon;
+   return at ? [...g.point(at)] : null;
+ }
++/** The marker does not go straight back. Whoever is led across a line on which it turns round would see it jump to and fro in
++ *  every tick, and stop there. Where it has been less than two seconds ago it may be again only after them. */
++function mark(g: Game) {
++  const s = g.s, o = s.objective!, to = beacon(g), now = o.target, m = s.acts.marker;
++  const apart = (a: Vec3, b: Vec3) => dist(a, b) > 9;
++  if (to && now && apart(to, now)) {
++    if (m && s.time - m.left < 60 && !apart(to, m.was)) return;
++    s.acts.marker = { was: [...now], left: s.time };
++  }
++  o.target = to;
++}
+ /** Makes an act current from any state. Acts in between leave their settled state behind. */
+ export function enterAct(g: Game, index: number, finished = false) {
+   const s = g.s,
+@@ -75,6 +86,7 @@ export function enterAct(g: Game, index: number, finished = false) {
+   s.acts.anchorAt = s.time;
+   g.runtime.run(act.arrive);
+   s.objective!.target = beacon(g);
++  delete s.acts.marker;
+   if (act.cars) parkCars(g, act.cars);
+   if (!s.time) populate(g, 60);
+   s.checkpoint = true;
+@@ -294,7 +306,7 @@ export function actTick(g: Game) {
+   work(g);
+   arrivals(g);
+   // A fixed beacon is set once, so that a { target } action can still move it.
+-  if (typeof act.beacon === 'function') s.objective.target = beacon(g);
++  if (typeof act.beacon === 'function') mark(g);
+   bigTick(g);
+   for (const beat of act.beats ?? []) {
+     const key = act.id + '/' + beat.id,
+diff --git a/src/sim/state.ts b/src/sim/state.ts
+index 5ef8bf0..a31898f 100644
+--- a/src/sim/state.ts
++++ b/src/sim/state.ts
+@@ -268,6 +268,8 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
+       /** Acts whose done() has been seen false, so that a change means something. */
+       open: [] as boolean[],
+       beats: {} as Record<string, boolean>,
++      /** Where the marker was before this, and since when it is not there any more. See acts.ts. */
++      marker: undefined as { was: Vec3; left: number } | undefined,
+       lastBeat: -1e6,
+       seen: false,
+       squads: [] as import('./population.ts').Squad[],
+diff --git a/tests/sim/acts.test.ts b/tests/sim/acts.test.ts
+index 560a078..56ee631 100644
+--- a/tests/sim/acts.test.ts
++++ b/tests/sim/acts.test.ts
+@@ -410,3 +410,11 @@ test('a quiet scene is walked, and the client predicts exactly the same steps',
+   go(0, 25);
+   assert.ok(go(0, 60) > 4.5, 'and it ends');
+ });
++test('a marker that turns round on a line does not jump to and fro in every tick', () => {
++  let n = 0;
++  const flips: Act = { ...home, region: ['flat'], beacon: () => (n++ % 2 ? 'gate' : 'stairs'), done: () => false };
++  const g = game(mission([flips]));
++  let jumps = 0, was = '';
++  for (let t = 0; t < 300; t++) { g.tick(); const now = String(g.s.objective?.target); if (now !== was) jumps++; was = now; }
++  assert.ok(jumps >= 3 && jumps <= 7, `${jumps} jumps in ten seconds`);
++});

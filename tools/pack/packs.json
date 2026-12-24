@@ -10,6 +10,8 @@
     "^/weapons/[^/]+/(huntingRifleSling|leverActionTaped|revolverOld|rounds)\\.glb$"
   ],
   "rules": [
+    { "match": "^lean/(men[.]|sky/|ground/index[.])", "pack": "lean", "tiers": ["low"] },
+    { "match": "^lean/", "tiers": ["low"] },
     { "match": "^city/ground/(colour|relief)[.]bc7$", "pack": "ground-detail" },
     { "match": "^city/buildings/textures/low/", "pack": "wall-detail" },
     { "match": "^city/(ground|buildings/textures)/preview/", "pack": "preview", "tiers": ["low"] },

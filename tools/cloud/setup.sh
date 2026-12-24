@@ -11,15 +11,17 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 [ "$(uname)" = Linux ] || { echo "This is for cloud machines. On the Mac everything is here already."; exit 1; }
-want=(core meshes) blender=no check=yes
+want=(core meshes arba) blender=no check=yes
 for a in "$@"; do case $a in --models) want+=(models);; --audio) want+=(audio);; --vehicles) blender=yes; want+=(vehicles blender);; --army) blender=yes; want+=(army blender);; --blender) blender=yes; want+=(blender);; --no-check) check=no;; *) echo "unknown: $a"; exit 2;; esac; done
+# A pack that this commit's list does not know yet is no reason to stop.
+known=(); for k in "${want[@]}"; do if grep -q "\"$k\": {" tools/cloud/inputs.json; then known+=("$k"); else echo "no pack \"$k\" in inputs.json yet, going on without it"; fi; done; want=("${known[@]}")
 began=$SECONDS logs=$(mktemp -d) sudo=; [ "$(id -u)" = 0 ] || sudo=sudo
 say() { echo "[$((SECONDS - began)) s] $*"; }
 
 node -e 'const [a, b] = process.versions.node.split(".").map(Number); if (a < 22 || (a === 22 && b < 18)) { console.error("Node 22.18 or newer is needed, this is " + process.version); process.exit(1); }'
 
 # Files that belong on the Mac or in the release never go into a commit from here.
-for line in '*.glb' 'data/' 'node_modules' 'reports/' '.cloud-*' 'tools/city/heroes/arba-props/colour.bin' 'tools/city/heroes/arba-props/surface.bin'; do grep -qxF "$line" "$(git rev-parse --git-path info/exclude)" 2>/dev/null || echo "$line" >> "$(git rev-parse --git-path info/exclude)"; done
+for line in '*.glb' 'data/' 'node_modules' 'reports/' '.cloud-*'; do grep -qxF "$line" "$(git rev-parse --git-path info/exclude)" 2>/dev/null || echo "$line" >> "$(git rev-parse --git-path info/exclude)"; done
 
 system() {
   local need=()
@@ -67,14 +69,14 @@ unpack() {
 }
 for k in "${want[@]}"; do start "unpack-$k" unpack "$k"; done
 finish || exit 1
-# The release has newer copies of these than git. They must not end up in a commit.
-git update-index --skip-worktree tools/city/heroes/arba-props/surface.bc7 tools/city/heroes/arba-props/colour.bc7 tools/city/heroes/arba-props/library.bin
 if [ $blender = yes ]; then
   # Every script names the program where it is on the Mac.
   $sudo mkdir -p /Applications/Blender.app/Contents/MacOS; $sudo ln -sf /opt/blender/blender /Applications/Blender.app/Contents/MacOS/Blender
   /Applications/Blender.app/Contents/MacOS/Blender --version | head -1
 fi
 say "unpacked: $(du -sh assets/built | cut -f1) of built files"
+# Files that the game asks for and that nobody has put anywhere: better known now than by somebody who plays.
+node tools/cloud/asked.mjs || echo "Tell the coordinator in STATUS.md, under Needs from others."
 [ $check = yes ] || exit 0
 
 quick() { node --test --experimental-strip-types --no-warnings 'tests/sim/*.test.ts'; }
