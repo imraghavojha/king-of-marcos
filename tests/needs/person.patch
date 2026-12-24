@@ -1,0 +1,22 @@
+diff --git a/tools/lab/person.ts b/tools/lab/person.ts
+index 6c20d8a1..6e1847cd 100644
+--- a/tools/lab/person.ts
++++ b/tools/lab/person.ts
+@@ -5,7 +5,7 @@ import { WEAPON_STATS } from '../../src/shared/weapons.ts';
+ import type { Game } from '../../src/sim/index.ts';
+ import { aimPoint, anglesTo, direction, solidRay } from '../../src/client/core/aim.ts';
+ import { ChaseCamera } from '../../src/client/core/camera.ts';
+-import { actOf, guideOf } from '../../src/lab/adapter.ts';
++import { actOf, bigStep, guideOf } from '../../src/lab/adapter.ts';
+ import { flat, seeker } from './players.ts';
+ 
+ const DEATH = ANIMS.indexOf('death'), DOWN = ANIMS.indexOf('knockdown'), FLEE = ANIMS.indexOf('flee'), COWER = ANIMS.indexOf('cower'), DOG = UNITS.indexOf('dog');
+@@ -63,6 +63,8 @@ export function person(g: Game, seed: number, i = 0) {
+       const f: InputFrame = { seq: 0, moveX: 0, moveY: 0, yaw: p.yaw, pitch: 0, buttons: 0, weaponSlot: slot };
+       if (p.stance !== 'air' || p.vehicle !== null || Math.abs(at[1] - hung[0]) > 0.03) hung = [at[1], t];
+       camera.guide = guideOf(g);
++      // At a big moment the view is led, and he hangs, slides or is carried backwards. That is no way he has to get to: he leaves the mouse alone.
++      if (bigStep(g) && bigStep(g) !== 'over') back = forwards = 0;
+       camera.army = v;
+       camera.update(1 / 30, p, at, world, lens, p.vehicle === null ? null : s.vehicles.find((c) => c.id === p.vehicle)?.kind);
+       if (actOf(s) !== act) { act = actOf(s); since = t; stop = Math.max(stop, t + 40); }

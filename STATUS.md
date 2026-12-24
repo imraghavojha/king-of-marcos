@@ -1,6 +1,6 @@
 state: working
 step: the downs with the old walk are done (below). The table of all sixteen missions stands for b62c332c (old walk): docs/BALANCE.md. **It is being played again on e1cccb2a, the first players' build with the new walk**, then the balance in bulk on the same build
-**MISSING IN BUILD e1cccb2a, please take:** `tests/run.mjs` with `tests/order.mjs` (without it a test that hangs goes on for ever and holds a core), five tests that follow today's game, `tests/stage/stage.test.ts` without the eleven dead ones, `docs/BALANCE.md`, and in `tests/needs` the new `lookout`, `gatemen` and `campaign`: the exact list is under "Take over".
+**MISSING IN BUILD e1cccb2a, please take:** `tests/run.mjs` with `tests/order.mjs` (without it a test that hangs goes on for ever and holds a core), five tests that follow today's game, `tests/stage/stage.test.ts` without the eleven dead ones, `docs/BALANCE.md`, and in `tests/needs` the new `lookout`, `gatemen`, `campaign` and above all **`person`: without it the lab of today's build reports big moments as missed that everybody sees**: the exact list is under "Take over".
 ## The downs with the old walk
 Commit e0ef4115, `LAB_GAIT=1`, one call of `zz-acts.ts play` for each game, seeds 1 and 2, clean checkout with `setup.sh --no-check`. The switch was checked first, through the same `level.ts` the games load: a sprint of 7.65 m/s with it, 6.00 without. The lines as they came are in `acts-old-walk.jsonl`. Downs are per player in ten minutes: the mean of both seeds in bold, then seed 1 / seed 2. Two seeds are few: where they differ by one down or more, so does the truth.
 
@@ -22,7 +22,7 @@ Merged with `build` e1cccb2a. New or changed against it, and nothing else:
 - `tests/sim/crew.test.ts`: a warning need not wait for the 90 ticks
 - `tests/missions/fire-12.test.ts`, `home-court.test.ts`, `water.test.ts`, `tower.ts`, `src/client/characters/motion/motion.test.ts`: each follows something that was changed on purpose, no value was made softer
 - `tools/lab/balance-road.ts`: a driver who does not turn round for an arrow that jumps
-- `tests/needs/`: `campaign`, `gatemen`, `lookout` new, `signals`, `row` and `speed` made again; `arrow-11`, `arrow-12`, `arrow-tool`, `bench`, `speaker` deleted
+- `tests/needs/`: `person`, `campaign`, `gatemen`, `lookout` new, `signals`, `row` and `speed` made again; `arrow-11`, `arrow-12`, `arrow-tool`, `bench`, `speaker` deleted
 - `tests/stage/stage.test.ts`: the eleven skipped ones, see below
 - `acts-old-walk.jsonl`
 - `tools/lab/balance-table.ts` (new), `docs/BALANCE.md` (being filled for e1cccb2a, whole for b62c332c)
@@ -30,6 +30,7 @@ Merged with `build` e1cccb2a. New or changed against it, and nothing else:
 Every one applies to e1cccb2a with `git apply tests/needs/<name>.patch`. All were tried without and with it on b62c332c, except where it says so. On e1cccb2a the tests for `row`, `campaign` and `signals` still fail without theirs; the others are being tried again.
 | patch | for | what it mends | shown by |
 |---|---|---|---|
+| **`person`** | `tools/lab/person.ts` | **The measuring tool itself.** Since today the lab's person takes the mouse back when he has moved backwards for 25 ticks, also while he hangs from a hook or slides. So the lab says that the big moment is missed by whoever plays along. 14 without it: `out` 22 %, `round` 20 %, `street` 21 % in sight, three seeds of three; with it 83 to 100 %. Nothing is wrong with mission 14 | `fire-12.test.ts`, "killed the blind man", fails on e1cccb2a without it and passes with it |
 | `lookout` | `content/missions/13-bus-loop/life.ts` | The arrows on the queue come every 17 s now, but the lookout still counts to 48 from the fourth on: the fifth flight comes **without a warning**, and after the last he warns of nothing | `life-13`: 28 of 29, with it 29 |
 | `gatemen` | `content/missions/14-office-hours/index.ts`, `places.ts` | The men at the gate stand 22 m outside the region of their act | `all.test`, mission 14 fails, with it passes |
 | `campaign` | `content/missions/campaign.ts` | The stadium is never freed: mission 4 no longer sends `stadium/encore`. `road/end` takes its place | `c-game`: 1 of 2, with it 2 |

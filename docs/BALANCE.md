@@ -2,7 +2,7 @@
 
 **What this is worth.** Machines played this. They show what is broken, missing, too long or too hard for them. Whether it is fun they cannot say.
 
-**Which game.** Commit e1cccb2a of `build`, the first players' build: the **new** walk for everybody, no patch applied. The table of this afternoon, commit b62c332c with the **old** walk, stands further down to compare. What both say is about the mission. What only one says is about the walk, or chance.
+**Which game.** Commit e1cccb2a of `build`, the first players' build: the **new** walk for everybody, no patch applied but `tests/needs/person.patch`, which mends the lab's own person: without it he turns his eyes away from big moments. The table of this afternoon, commit b62c332c with the **old** walk, stands further down to compare. What both say is about the mission. What only one says is about the walk, or chance.
 
 **How to read the table.**
 - *Everybody gets to the end*: the players of the lab, who play the game wrongly for three minutes (walk back, sit, shoot everything, run for the border, split up, go straight into a later act and so on, see `tools/lab/README.md`), then somebody who cannot be hurt tries to finish from exactly where that left off. The one who behaves is among them. The stranger, who does not see the marker, has a column of his own. Each mission was played alone, to the last game, with 900 s of computing for each game so that none is cut off.
@@ -13,11 +13,11 @@
 
 ## The sixteen missions
 
-2026-12-24 23:27 UTC, commit e1cccb2a, lab build 4d176ec6-557235a7, 21 games, each played to its end. **Not played yet: 01-quiet-hours, 02-toll-road, 03-dine-in, 04-new-year, 05-still-water, 06-home-court, 07-high-water, 08-command-performance, 09-top-down, 10-epiphany, 11-last-mile, 12-quiet-floor, 13-bus-loop, 15-open-gym, 16-first-day.**
+2026-12-24 23:42 UTC, commit e1cccb2a, lab build 4d176ec6-557235a7, 42 games, each played to its end. **Not played yet: 02-toll-road, 03-dine-in, 04-new-year, 05-still-water, 06-home-court, 07-high-water, 08-command-performance, 09-top-down, 10-epiphany, 11-last-mile, 12-quiet-floor, 13-bus-loop, 15-open-gym, 16-first-day.**
 
 | Mission | Written in | Everybody of the lab gets to the end, from wherever they had got to | And without seeing the marker | Rules still broken, and whose | Big moment | Can it be missed? |
 |---|---|---|---|---|---|---|
-| 01-quiet-hours | acts, 6 | not played yet | | | run | |
+| 01-quiet-hours | acts, 6 | **yes**, 12 of 12 | 2 of 2 | moment missed 4x (author), stranger lost 3x (author) | yes: run | **yes**, by 5 of 7: goes down, plays along, runs back, shoots elsewhere, stays behind |
 | 02-toll-road | acts, 7 | not played yet | | | out | |
 | 03-dine-in | acts, 10 | not played yet | | | supper | |
 | 04-new-year | acts, 5 | not played yet | | | The tower | |
@@ -40,12 +40,20 @@ People who play it, nothing made easier, two seeds alone and one game each for t
 
 | Mission | Groups with an idea | Control taken | Hits without a tell | Downs and waiting | To the end |
 |---|---|---|---|---|---|
+| 01-quiet-hours | not measured yet | | | | |
 | 14-office-hours | not measured yet | | | | |
 
 ## Every broken rule
 
 | | Rule | Act | What | Where | Games | Whose |
 |---|---|---|---|---|---|---|
+| 01 | moment missed | run | "quiet" missed by whoever goes down, plays along, runs back, stays behind. plays along: "quiet" in sight for 17% of the 9.0 s, more than half is needed | 3588, -32, -366 | 4 | author |
+| 01 | moment missed | run | "wing" missed by whoever plays along, runs back, shoots elsewhere. plays along: "wing" in sight for 38% of the 8.2 s, more than half is needed | 3585, -32, -356 | 3 | author |
+| 01 | moment missed | run | "front" missed by whoever plays along, runs back. plays along: "front" in sight for 41% of the 6.2 s, more than half is needed | 3581, -31, -313 | 2 | author |
+| 01 | moment missed | run | "corner" missed by whoever shoots elsewhere, stays behind. stays behind: "corner" in sight for 28% of the 7.0 s, more than half is needed | 3573, -31, -311 | 2 | author |
+| 01 | stranger lost | run | 2 strangers got lost here. The first: 81 s without getting nearer, still 69 m to go. Followed voice "neighbour: Oh my God. Get inside. Get inside!". At the goal there is light "courtLamp", but it did not draw him | 3518, -32, -318 | 2 | author |
+| 01 | stranger lost | drive | 81 s without getting nearer, still 158 m to go. Followed light "amber", light "highBeams". At the goal there is light "busFireA" and light "busFireB", but it did not draw him | 2942, -30, -412 | 1 | author |
+| 01 | stranger lost | armed | 81 s without getting nearer, still 188 m to go. Followed light "back/light" 11x, light "loungeLamp" 6x, light "flockGlow" 4x. At the goal there is light "worklight" and light "amber", but it did not draw him | 3483, -32, -266 | 1 | author |
 | 14 | moment missed | site | "out" missed by whoever goes down, plays along, runs back, shoots elsewhere, stays behind. plays along: "out" in sight for 22% of the 4.6 s, more than half is needed | -782, 24, 267 | 5 | author |
 | 14 | moment missed | site | "round" missed by whoever goes down, plays along, runs back, shoots elsewhere, stays behind. plays along: "round" in sight for 20% of the 4.4 s, more than half is needed | -772, 22, 300 | 5 | author |
 | 14 | moment missed | site | "street" missed by whoever goes down, plays along, runs back, stays behind. plays along: "street" in sight for 21% of the 4.0 s, more than half is needed | -670, 6, 313 | 4 | author |
