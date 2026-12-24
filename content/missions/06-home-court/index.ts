@@ -4,7 +4,7 @@ import { course, galleries } from './board.ts';
 import { big, fall, wayOut, wayUp } from './fall.ts';
 import { mark, since } from './host.ts';
 import { lines } from './lines.ts';
-import { cue, freeAll, leave, opened, pens, strays } from './people.ts';
+import { cue, freeAll, bag, leave, opened, pens, strays } from './people.ts';
 import { areas, diners, held, seat, sides, start } from './places.ts';
 
 // Eight people are locked up on a basketball court. Getting in is easy. PLAN.md has the reasons, NOTES.md says what is where.
@@ -14,6 +14,8 @@ const alive = (id: string, ...parts: ((c: C) => void)[]): Beat => ({ id, when: (
 const once = (key: string, run: (c: C) => void) => (c: C) => { if (mark(c, key)) run(c); };
 /** A name over the loudspeakers, badly, every nine seconds. Nobody answers. */
 const names = (c: C) => { if (c.tick % 270 === 60) c.act(cue('names/' + (Math.floor(c.tick / 270) % 8))); };
+/** On the way up, on both sides, for as long as it takes: nobody stands up there with nothing in the gun. */
+const supplies = (c: C) => { if (c.big === '' && c.tick % 900 === 30) for (const x of [-22.6, 22.6]) { bag(c, 'ammo', x, 9); bag(c, 'heal', x, 9.9); } };
 /** The afternoon goes while they work. */
 const dusk = (to: number) => (c: C) => { if (c.tick % 90 === 0) { const h = Math.min(to, (c.counters.hour ?? 15.2) + 0.03); if (h !== c.counters.hour) { c.counters.hour = h; c.act({ weather: 'overcast', hour: h }); } } };
 /** The nearest pen that is still shut. */
@@ -99,9 +101,9 @@ export default {
       enter: 'done',
       beacon: (c) => (c.big === '' ? wayUp(c) : wayOut(c)),
       pressure: { limit: 4, rest: [30, 45], mobs: false, specials: false },
-      arrive: [cue('host/returns'), { reward: 'ammo', at: 'aisleSW' }, { reward: 'heal', at: 'aisleSW' }],
+      arrive: [cue('host/returns')],
       beats: [
-        alive('board', once('all/free', freeAll), pens, strays, gone, ram, flood, fall, dusk(16.6)),
+        alive('board', once('all/free', freeAll), supplies, pens, strays, gone, ram, flood, fall, dusk(16.6)),
         { id: 'horn', when: (c) => c.elapsed > 1.5, actions: [lines.horn] },
         { id: 'shut', gap: 3, when: (c) => c.elapsed > 6 && c.big === '', actions: [lines.shut] },
         { id: 'plan', gap: 3, when: (c) => c.elapsed > 9 && c.big === '', actions: [lines.plan] },
@@ -119,15 +121,14 @@ export default {
       beacon: (c) => (c.counters.night !== undefined && left(c) < 3 ? null : 'seats'),
       pressure: { limit: 8, mobs: false, specials: false },
       quiet: true,
-      arrive: [cue('strahan/dark'), cue('clock/run'), { reward: 'ammo', at: seat(-22.6, 5) }, { reward: 'heal', at: seat(-22.6, 7) }, ...['breaker', 'motor', 'buzzer'].map((id): Action => ({ setProp: id, active: true }))],
+      arrive: [cue('strahan/dark'), cue('clock/run'), ...['breaker', 'motor', 'buzzer'].map((id): Action => ({ setProp: id, active: true }))],
       beats: [
-        alive('dark', once('all/free', freeAll), once('sat/down', sitDown), pens, strays, fall, flood, night, breaker, buzzer, student, rowsOut, dusk(17.4)),
+        alive('dark', once('all/free', freeAll), once('sat/down', sitDown), once('bags/dark', (c) => { bag(c, 'ammo', -22.6, 5); bag(c, 'heal', -22.6, 7); }), (c) => { if (c.elapsed > 38 && mark(c, 'bags/more')) bag(c, 'ammo', -22.6, 5); }, pens, strays, fall, flood, night, breaker, buzzer, student, rowsOut, dusk(17.4)),
         { id: 'lights', when: (c) => c.elapsed > 1.5, actions: [lines.dark] },
         { id: 'clock', gap: 3, when: (c) => c.elapsed > 4, actions: [lines.clock] },
         { id: 'listen', gap: 4, when: (c) => c.elapsed > 15, actions: [lines.listen] },
         { id: 'rows', gap: 4, when: (c) => c.elapsed > 24 && !c.used('motor'), actions: [lines.rows] },
         { id: 'lean', gap: 5, when: (c) => c.elapsed > 42, actions: [lines.buzzer] },
-        { id: 'supplies', when: (c) => c.elapsed > 38, actions: [{ reward: 'ammo', at: seat(-22.6, 5) }] },
       ],
       nudge: () => [lines.idleDark],
       settle: [cue('buzzer/zero')],

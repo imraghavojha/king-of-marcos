@@ -3,7 +3,7 @@ import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { CLOCK, T } from './board.ts';
 import { areas, benches, court, inHall, table } from './places.ts';
 import { eachSoldier, host, mark, since } from './host.ts';
-import { crew, cue, halt, halted, open } from './people.ts';
+import { another, came, COMPANY, crew, cue, halt, halted, open, type Plan } from './people.ts';
 import { lines } from './lines.ts';
 
 // Three hundred men in a yard. They march away, come home for dinner, find the door shut, and then come in by all the others.
@@ -46,33 +46,47 @@ export function gone(c: C) {
 // ---- They come back
 /** The ram on the loading door. After a minute and a quarter it is through, and then they trickle in until somebody shuts the tunnel. */
 export const HOLDS = 75;
+/** The pose of somebody who is on his way in, see `send`. */
+const MARCH = 8;
 export function ram(c: C) {
   if (c.id !== 'board' || c.big !== '') return;
   mark(c, 'ram');
   const t = since(c, 'ram');
   if (t > 5 && t < HOLDS && c.tick % 135 === 0) c.act(cue('dock/ram'));
   if (t > HOLDS && mark(c, 'dock/breaks')) c.act(cue('dock/breaks'));
-  const waves: UnitId[][] = [['levy', 'sergeant', 'levy', 'manAtArms'], ['pavise', 'crossbowman', 'manAtArms', 'levy'], ['penitent', 'penitent', 'penitent'], ['hookman', 'levy', 'levy', 'spearman']];
-  // First a few who climb in at the back. Then the door.
-  const n = t < 14 ? -1 : t < HOLDS ? Math.floor((t - 14) / 40) : 3 + Math.floor((t - HOLDS) / 16);
-  if (n >= 0 && mark(c, 'ram/' + n)) c.act({ send: [...waves[n % 4], ...waves[(n + 1) % 4].slice(0, crew(c) - 1)], from: t < HOLDS ? (n % 2 ? 'northGate' : 'weights') : 'dock', group: 'ram' + (n % 4), ...(n % 4 === 1 && { plan: 'shields' }) });
+  if (c.tick % 15) return;
+  // First a few who climb in at the back. Then the door. The next ones only when these are nearly beaten and one has had time to breathe:
+  // whoever needs longer must not have it harder and harder. Who marches in counts, who still sits at dinner does not.
+  const k = c.counters, n = k['ram/n'] ?? 0;
+  if (t < (n === 0 ? 14 : n === 1 ? 54 : HOLDS) || t - (k['ram/last'] ?? -99) < (n > 3 ? 30 : 18)) return;
+  let many = 0;
+  eachSoldier(c, (i, x, y, z) => { const p = inHall([x, y, z]), a = host(c).s.army, pose = a.view.pose[i]; if ((!pose || pose === MARCH) && Math.abs(p[0]) < 29 && Math.abs(p[2]) < 36 && p[1] > -7 && p[1] < 13 && !/^host/.test(a.groups[a.group[i]] ?? '')) many++; });
+  // And for a while not when somebody is near the steps.
+  const up = c.players.some((p) => { const [x, y, z] = inHall(p.position); return p.health > 0 && y > 6.6 && Math.abs(x) < 29 && Math.abs(z) < 36; });
+  if (up) k['ram/up'] = (k['ram/up'] ?? 0) + 15;
+  if (many > 2 + 2 * crew(c) || (up && k['ram/up'] < 60 * 30)) return;
+  k['ram/n'] = n + 1;
+  k['ram/last'] = t;
+  const more: UnitId[] = ['levy', 'manAtArms', 'levy'], plan = n ? another(c, 'hooks', 'shields', 'smoke') : null, units: UnitId[] = plan ? COMPANY[plan] : ['levy', 'sergeant', 'levy', 'manAtArms'];
+  if (plan) came(c, plan);
+  c.act({ send: [...units, ...more.slice(0, crew(c) - 1)], from: n < 2 ? (n % 2 ? 'northGate' : 'weights') : 'dock', group: 'ram' + (n % 4), ...(plan && { plan }) });
 }
-/** Four tons are coming down over their heads. Everybody who is on the court runs for the nearest door, and is not seen again. */
+/** Four tons are coming down over their heads. Everybody who is on the court runs for the nearest door, and is not seen again. Twice: when it starts, and when it hits. */
 function scatter(c: C) {
   const a = host(c).s.army, groups = new Set<string>();
-  eachSoldier(c, (i, x, y, z) => { const name = a.groups[a.group[i]], p = inHall([x, y, z]); if (name && !/^(host|flood)/.test(name) && Math.abs(p[0]) < 28 && Math.abs(p[2]) < 38) groups.add(name); });
-  for (const group of groups) { c.act({ group, pose: 'flee' }); c.counters['scatter/' + group] = 1; }
+  eachSoldier(c, (i, x, y, z) => { const name = a.groups[a.group[i]], p = inHall([x, y, z]); if (name && !/^(host|flood)/.test(name) && Math.abs(p[0]) < 28 && Math.abs(p[2]) < 44) groups.add(name); });
+  for (const group of groups) { c.act({ group, pose: 'flee' }); c.counters['scatter/' + group] = c.tick; }
 }
 function scattered(c: C) {
   const a = host(c).s.army;
-  eachSoldier(c, (i, x, y, z) => { if (c.counters['scatter/' + a.groups[a.group[i]]] && (since(c, 'scatter') > 7 || !c.players.some((p) => flat(p.position, [x, y, z]) < 26))) c.retire(a.view.id[i]); });
+  eachSoldier(c, (i, x, y, z) => { const ago = since(c, 'scatter/' + a.groups[a.group[i]]); if (ago >= 0 && ago < 12 && (ago > 7 || !c.players.some((p) => flat(p.position, [x, y, z]) < 26))) c.retire(a.view.id[i]); });
 }
 /** While the board hangs over the court the door gives, and they fill it. */
 export function flood(c: C) {
   const t = c.piece('board');
   if (t <= 0) return;
   if (mark(c, 'scatter')) scatter(c);
-  if (t < T.snaps && c.tick % 15 === 0) scattered(c);
+  if (c.tick % 15 === 0) scattered(c);
   if (t > T.snaps + 1 && mark(c, 'flood')) {
     c.act(cue('dock/breaks'));
     for (let k = 0; k < 5; k++) c.act({ spawn: { at: [areas.dock.center[0] - 3 - k * 4, YARD[1], areas.dock.center[2]], unit: 'levy', count: 16, group: 'flood' + k, fixed: true, pose: 'guard', yaw: -Math.PI / 2 } });
@@ -86,23 +100,24 @@ export function flood(c: C) {
     for (let k = 0; k < 5; k++) c.act({ herd: 'flood' + k, way: null });
     eachSoldier(c, (i, x, y, z) => { const a = host(c).s.army, at = inHall([x, y, z]); if (a.groups[a.group[i]]?.startsWith('flood') && at[0] < -13.5) c.retire(a.view.id[i]); });
     for (let k = 0; k < 5; k++) c.act({ group: 'flood' + k, pose: 'flee' });
+    scatter(c);
   }
   if (t > T.hits + 9 && c.tick % 30 === 0) eachSoldier(c, (i, x, y, z) => { const a = host(c).s.army; if (a.groups[a.group[i]]?.startsWith('flood') && (t > T.hits + 26 || !c.players.some((p) => flat(p.position, [x, y, z]) < 14))) c.retire(a.view.id[i]); });
 }
 
 // ---- In the dark
 /** From where, and who. The doors take turns, and with more of them there are more doors at once. */
-const nights: { at: number; from: 'lobby' | 'northGate' | 'weights'; units: UnitId[]; plan?: string; crew?: number }[] = [
+const nights: { at: number; from: 'lobby' | 'northGate' | 'weights'; units: UnitId[] | Plan[]; crew?: number }[] = [
   { at: 7, from: 'weights', units: ['levy', 'levy', 'sergeant'] },
   { at: 12, from: 'northGate', units: ['penitent', 'penitent'], crew: 2 },
   { at: 19, from: 'northGate', units: ['levy', 'levy', 'manAtArms'] },
   // They try the front once, and find it locked: by now the janitor from the north-east pen is always free. The rest take the other doors.
   { at: 25, from: 'lobby', units: ['levy', 'levy'] },
-  { at: 28, from: 'weights', units: ['crossbowman', 'pavise', 'manAtArms'], plan: 'shields', crew: 3 },
-  { at: 31, from: 'northGate', units: ['drummer', 'sergeant', 'levy', 'levy', 'levy'], plan: 'drum' },
+  { at: 28, from: 'weights', units: ['shields', 'hooks'], crew: 3 },
+  { at: 31, from: 'northGate', units: ['drum', 'hooks', 'shields'] },
   { at: 40, from: 'weights', units: ['climber', 'climber'], crew: 2 },
   { at: 47, from: 'weights', units: ['spearman', 'levy', 'levy'] },
-  { at: 54, from: 'northGate', units: ['hookman', 'manAtArms', 'manAtArms', 'levy'], plan: 'hooks', crew: 4 },
+  { at: 54, from: 'northGate', units: ['hooks', 'shields', 'drum'], crew: 4 },
   { at: 60, from: 'lobby', units: ['bearer', 'levy', 'levy', 'manAtArms', 'levy'] },
   { at: 68, from: 'northGate', units: ['knight', 'levy'], crew: 2 },
 ];
@@ -114,7 +129,9 @@ export function night(c: C) {
     // Nine thousand times. It holds for as long as he said.
     if (w.from === 'lobby' && w.at < 45 && open(c, 'NE')) { c.act(cue('front/locked')); return; }
     c.act(cue('door/' + ['lobby', 'northGate', 'weights'].indexOf(w.from)));
-    c.act({ send: w.units, from: w.from, group: 'night' + i, ...(w.plan && { plan: w.plan }) });
+    const plan = w.units[0] in COMPANY ? another(c, ...(w.units as Plan[])) : null;
+    if (plan) came(c, plan);
+    c.act({ send: plan ? COMPANY[plan] : (w.units as UnitId[]), from: w.from, group: 'night' + i, ...(plan && { plan }) });
   });
 }
 /** Seconds left on the clock. */
@@ -128,7 +145,8 @@ export function buzzer(c: C) {
   if (k['buzzer/at'] === undefined) { k['buzzer/times'] = (k['buzzer/times'] ?? 0) + 1; const long = [0, 4, 2, 0][Math.min(3, k['buzzer/times'])]; if (long) halt(c, long); c.act(cue('buzzer/on')); }
   k['buzzer/at'] = c.tick;
 }
-const THEIRS = [...nights.map((_, i) => 'night' + i), 'ram0', 'ram1', 'ram2', 'ram3', 'west', 'south', 'dogs', 'front', 'early'];
+/** Everybody of theirs who is in the hall, whoever sent him. */
+const inside = (group: string | undefined, at: Vec3) => { const [x, y, z] = inHall(at); return !!group && !/^(host|home)/.test(group) && Math.abs(x) < 34 && Math.abs(z) < 44 && y > -7 && y < 13; };
 /** How long the student has to lean on it. She is lighter than the four of you, and angrier. */
 export const LEANS = 12;
 /**
@@ -171,7 +189,9 @@ export function zero(c: C) {
   if (!mark(c, 'zero')) return;
   c.act(cue('buzzer/zero'));
   c.act({ weaponsLowered: true, allowRaise: true });
-  for (const group of THEIRS) c.act({ group, pose: 'guard' });
+  const groups = new Set<string>();
+  eachSoldier(c, (i, x, y, z) => { const a = host(c).s.army, name = a.groups[a.group[i]]; if (inside(name, [x, y, z])) groups.add(name); });
+  for (const group of groups) c.act({ group, pose: 'guard' });
   // Two columns out in front. Past the star, past the crew, to the west.
   for (const k of [0, 1]) c.act({ spawn: { at: [655 + k * 9, -36.2, 108], unit: 'levy', count: 34, group: 'home' + k, fixed: true, pose: 'guard', yaw: 0 } });
   c.act({ spawn: { at: [658, -36.2, 104], unit: 'bearer', group: 'home0', fixed: true, pose: 'guard', yaw: 0 } });
@@ -181,6 +201,6 @@ export function home(c: C) {
   const t = since(c, 'zero');
   if (t > 3) for (const k of [0, 1]) if (mark(c, 'home/' + k)) c.act({ herd: 'home' + k, way: [[655 + k * 5, -36.2, 60], [652, -36.2, 20], [642, -36.2, -30]], press: true, pace: 1.4, width: 3.4 });
   // Those in the hall go when nobody looks.
-  if (t > 4 && c.tick % 20 === 0) eachSoldier(c, (i, x, y, z) => { const a = host(c).s.army; if (THEIRS.includes(a.groups[a.group[i]]) && (t > 25 || !c.players.some((p) => p.health > 0 && flat(p.position, [x, y, z]) < 9 ))) c.retire(a.view.id[i]); });
+  if (t > 4 && c.tick % 20 === 0) eachSoldier(c, (i, x, y, z) => { const a = host(c).s.army; if (inside(a.groups[a.group[i]], [x, y, z]) && (t > 25 || !c.players.some((p) => p.health > 0 && flat(p.position, [x, y, z]) < 9 ))) c.retire(a.view.id[i]); });
 }
 export { halted };

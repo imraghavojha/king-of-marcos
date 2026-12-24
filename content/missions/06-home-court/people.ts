@@ -11,7 +11,18 @@ export const open = (c: C, side: Side) => c.used('cell/' + side);
 export const opened = (c: C) => sides.filter((s) => open(c, s)).length;
 export const cue = (signal: string): Action => ({ signal });
 export const crew = (c: C) => Math.min(4, Math.max(1, c.players.length));
-const send = (c: C, from: string, units: UnitId[], more: UnitId[], group: string, plan?: string) => c.act({ send: [...units, ...more.slice(0, (crew(c) - 1) * 2)], from, group, ...(plan && { plan }) });
+/** Who carries out which idea of src/sim/groups in here. */
+export const COMPANY = {
+  drum: ['drummer', 'sergeant', 'levy', 'levy', 'levy'],
+  hooks: ['hookman', 'manAtArms', 'manAtArms', 'levy'],
+  smoke: ['censer', 'penitent', 'penitent', 'penitent'],
+  shields: ['pavise', 'crossbowman', 'manAtArms', 'levy'],
+} satisfies Record<string, UnitId[]>;
+export type Plan = keyof typeof COMPANY;
+/** Of these the one that has been away longest, so that nobody meets the same one twice running. */
+export const another = (c: C, ...plans: Plan[]) => plans.reduce((a, b) => ((c.counters['plan/' + b] ?? -1) < (c.counters['plan/' + a] ?? -1) ? b : a));
+export const came = (c: C, plan?: string) => { if (plan) c.counters['plan/' + plan] = c.tick; };
+const send = (c: C, from: string, units: UnitId[], more: UnitId[], group: string, plan?: Plan) => came(c, plan) ?? c.act({ send: [...units, ...more.slice(0, (crew(c) - 1) * 2)], from, group, ...(plan && { plan }) });
 
 /** Everybody of theirs stops, looks up, and waits for the rest of the order. */
 export function halt(c: C, seconds: number) { c.counters['halt/until'] = c.tick + Math.round(seconds * 30); }
@@ -41,6 +52,12 @@ const helps: Record<Side, (c: C) => void> = {
   // Their own order, in her voice.
   SE: (c) => { c.act(lines.student); c.act(cue('help/student')); halt(c, 4); },
 };
+/** Something to take, up in the stand. It lies on the step, not on the slope: sunk in by a hand's breadth nobody can pick it up. And one is enough until somebody has it. */
+export function bag(c: C, reward: 'heal' | 'ammo', x: number, z: number) {
+  const { s, world } = host(c), at = seat(x, z);
+  at[1] = world.groundHeight(at[0], at[2], at[1] + 0.6) + 0.02;
+  if (!s.pickups.some((q) => q.reward === reward && Math.hypot(q.position[0] - at[0], q.position[2] - at[2]) < 1)) c.act({ reward, at });
+}
 /** Every tick of the acts in the hall. */
 export function pens(c: C) {
   for (const s of sides) {
@@ -52,8 +69,8 @@ export function pens(c: C) {
   }
   halts(c);
   // As long as somebody of theirs has a bag, there is always something by the bench.
-  if (open(c, 'SW') && c.id !== 'star' && c.tick % 30 === 0 && (since(c, 'nurse/last') < 0 || since(c, 'nurse/last') > 40)) { c.counters['nurse/last'] = c.tick; c.act({ reward: 'heal', at: seat(-24.6, 8.6) }); }
-  if (open(c, 'NE') && c.id === 'dark' && c.tick % 30 === 0 && (since(c, 'ammo/last') < 0 || since(c, 'ammo/last') > 35)) { c.counters['ammo/last'] = c.tick; c.act({ reward: 'ammo', at: seat(-24.6, 3) }); }
+  if (open(c, 'SW') && c.id !== 'star' && c.tick % 30 === 0 && (since(c, 'nurse/last') < 0 || since(c, 'nurse/last') > 40)) { c.counters['nurse/last'] = c.tick; bag(c, 'heal', -24.6, 8.6); }
+  if (open(c, 'NE') && c.id === 'dark' && c.tick % 30 === 0 && (since(c, 'ammo/last') < 0 || since(c, 'ammo/last') > 35)) { c.counters['ammo/last'] = c.tick; bag(c, 'ammo', -24.6, 3); }
 }
 /** Skipped over: they are out, and nobody has to see how. */
 export const freeAll = (c: C) => { const { used } = host(c).s; for (const s of sides) if (!open(c, s)) { used.push('cell/' + s); c.act({ setProp: 'cell/' + s, active: false }); } };

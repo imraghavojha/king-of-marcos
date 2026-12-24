@@ -422,11 +422,11 @@ test('whoever lies in a ditch a long way off is back in front of the hall after 
   assert.ok(flat(g.s.players[0].position, STAR) < 20);
 });
 test('each pen has its own idea to beat: smoke, shields, and a drum, and in the dark a drum again', () => {
-  for (const [side, plan, look] of [['NW', 'smoke', court(-6, 0, -1)], ['SW', 'shields', court(2, 0, 14)], ['SE', 'drum', court(0, 0, -6)]] as const) {
+  for (const [side, plan, look] of [['NW', 'smoke', court(-6, 0, -1)], ['SW', 'shields', court(2, 0, 14)], ['SE', 'drum', court(0, 0, 6)]] as const) {
     const g = from('pens');
     clear(g);
     use(g, 'cell/' + side);
-    // Formed is not enough: they have to come nearer as a band.
+    // Formed is not enough: they have to come nearer as a band. They do so when the middle of it sees him, so he stands clear of the pens.
     const phases = new Set(run(g, 30, { at: look }).flatMap((e) => (e.type === 'mission' && e.phase.startsWith('band/') ? [e.phase] : [])));
     assert.ok(phases.has(`band/${plan}/${{ smoke: 'near', shields: 'volley', drum: 'roll' }[plan]}`), side + ': ' + [...phases].join(' '));
   }
@@ -434,4 +434,50 @@ test('each pen has its own idea to beat: smoke, shields, and a drum, and in the 
   const dark = run(from('dark'), 60, { at: court(-2, 0, 0) });
   assert.ok(dark.some((e) => e.type === 'mission' && e.phase === 'front/locked'));
   assert.ok(dark.some((e) => e.type === 'mission' && e.phase === 'band/drum/walk'));
+});
+test('what lies in the hall can be picked up: every bag of every act, and there is never a heap of them', () => {
+  for (const [id, seconds] of [['pens', 2], ['board', 45], ['dark', 60]] as const) {
+    const g = from(id);
+    // A hundred seconds of a hurt player who takes nothing, because he is somewhere else.
+    run(g, seconds, { at: id === 'dark' ? court(0, 0, 12) : court(0, 0, -6), each: (h) => { if (h.s.time % 30 === 0) clear(h); } });
+    const bags = g.s.pickups.filter((q) => { const [x, y, z] = inHall(q.position); return (q.reward === 'heal' || q.reward === 'ammo') && Math.abs(x) < 28 && Math.abs(z) < 34 && y > -2; });
+    assert.ok(bags.length >= 2, `${id}: only ${bags.length}`);
+    for (const b of bags) assert.ok(bags.filter((q) => q.reward === b.reward && flat(q.position, b.position) < 1).length === 1, id + ': a heap');
+    for (const b of bags.filter((q) => q.reward === 'heal')) {
+      const p = g.s.players[0], w = g.world;
+      p.position = [b.position[0], w.groundHeight(b.position[0], b.position[2], b.position[1] + 0.5), b.position[2]];
+      p.velocity = [0, 0, 0];
+      p.health = 40;
+      const e = g.tick().events;
+      assert.ok(e.some((x) => x.type === 'supply' && x.reward === 'heal'), `${id}: nobody can take the one at ${inHall(b.position).map((v) => v.toFixed(1))}`);
+    }
+  }
+});
+test('after the horn nobody in the hall goes on fighting, whoever sent him', () => {
+  const g = from('dark');
+  for (const group of ['mess', 'north', 'hunt']) ctx(g).act({ spawn: { at: court(3, 0, 8), unit: 'levy', group, fixed: true } });
+  run(g, CLOCK + 20, { at: UP, until: (e) => said(e, 'buzzer/zero') });
+  run(g, 1, { at: UP });
+  const v = g.s.army.view, left = soldiers(g, (_, at) => indoors(at)).filter((i) => !v.pose[i]);
+  assert.deepEqual(left.map((i) => g.s.army.groups[g.s.army.group[i]]), []);
+});
+test('whoever needs long for the way up does not have it harder and harder, and never meets the same group twice running', () => {
+  // Nine who were at dinner are up already and nobody has beaten them: that is enough, no wave on top.
+  const full = from('board');
+  run(full, 60, { at: court(0, 0, 14) });
+  assert.equal(soldiers(full, (n) => /^ram/.test(n)).length, 0);
+  // Beaten, as they are when the act begins after the pens.
+  const g = from('board'), plans: string[] = [];
+  clear(g);
+  let most = 0, came = 0;
+  const events = run(g, 200, { at: court(0, 0, 14), each: (h) => {
+    const now = soldiers(h, (n, at) => /^ram/.test(n) && indoors(at));
+    if (now.length > most) { most = now.length; }
+    // Beaten a quarter of a minute after they have come. Whoever does not beat them gets no more of them, see above.
+    came = now.length ? came || h.s.time : 0;
+    if (came && h.s.time - came > 450) clear(h);
+  } });
+  for (const e of events) if (e.type === 'mission' && /^band\/\w+\/form$/.test(e.phase)) plans.push(e.phase.split('/')[1]);
+  assert.ok(most > 3 && most <= 9, `${most} at once`);
+  assert.ok(plans.length >= 2 && plans.every((name, i) => name !== plans[i - 1]), plans.join(' '));
 });
