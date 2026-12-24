@@ -108,6 +108,19 @@ test('an act never begins with everybody on the ground', { skip: !installed }, (
     assert.ok(act() !== 'Out' || g.s.players.some((p) => p.health > 0));
   }
 });
+test('a group that goes down in the first round is helped up before the game goes back to its checkpoint', { skip: !installed }, () => {
+  // The simulation waits 60 ticks for friends who are all on the ground. Help that comes later than that never comes at all.
+  for (const n of [2, 4]) {
+    const { g, said, run } = game(n);
+    run(30, grass, () => said.includes('round/1'));
+    run(2, grass);
+    said.length = 0;
+    for (const p of g.s.players) { p.health = 0; p.stance = 'downed'; }
+    let up = false;
+    run(4, undefined, () => (up = g.s.players.some((p) => p.health > 0)));
+    assert.ok(up && said.includes('crowd/count') && !said.includes('restore'), `${n} players: ${said}`);
+  }
+});
 test('the king leaves when somebody comes up the stairs, and it goes on without him', { skip: !installed }, () => {
   const { said, run, c } = game();
   run(30, grass, () => said.includes('round/1'));
