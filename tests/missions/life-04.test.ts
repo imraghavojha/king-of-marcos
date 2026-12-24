@@ -7,6 +7,7 @@ import { ringed } from '../../content/missions/04-new-year/camp.ts';
 import { ARM, BARREL, COUCH, DESK, FALLS, HALL, HIDDEN, KENNEL, LINE, PARKED, PEG, RACK, SCRAPS, SHIRT, WALL } from '../../content/missions/04-new-year/life.ts';
 import { INDEX_PATH } from '../../src/shared/city-load.ts';
 import { ANIMS } from '../../src/shared/constants.ts';
+import { PACE } from '../../src/shared/gait.ts';
 import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 import { Game } from '../../src/sim/index.ts';
 import { wound } from '../../src/sim/combat.ts';
@@ -203,7 +204,9 @@ test('2, the fall: a shot, and they are soldiers, first the one who stood', { sk
 
 const BEFORE = bowl(69.9, 22.8), FACING = (p: Vec3) => ({ yaw: Math.atan2(p[0] - WALL[0], p[2] - WALL[2]), pitch: 0 });
 test('3, Walter: somebody in a hurry blows out the candle, and then it takes longer to read', { skip }, () => {
-  const slow = (dark: boolean) => { const { said, run } = game(); run(0.6, BEFORE, dark ? { runs: true } : {}); let t = 0; run(12, BEFORE, { ...FACING(BEFORE), each: (s) => (t = s), until: () => said.includes('wall/read') }); assert.equal(said.includes('wall/dark'), dark); assert.ok(said.includes('wall/read')); return t; };
+  // In a hurry is who has got up to his full pace, however long that takes him.
+  const fast = (g: Game) => Math.hypot(g.s.players[0].velocity[0], g.s.players[0].velocity[2]) > PACE.sprint * 0.95;
+  const slow = (dark: boolean) => { const { said, run, g } = game(); if (dark) run(4, BEFORE, { runs: true, until: () => fast(g) }); else run(0.6, BEFORE); let t = 0; run(12, BEFORE, { ...FACING(BEFORE), each: (s) => (t = s), until: () => said.includes('wall/read') }); assert.equal(said.includes('wall/dark'), dark); assert.ok(said.includes('wall/read')); return t; };
   const lit = slow(false), dark = slow(true);
   assert.ok(lit > 1.5 && lit < 4 && dark > lit + 3, `${lit} ${dark}`);
 });
