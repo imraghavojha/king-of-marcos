@@ -178,10 +178,10 @@ export function waitsFor(g: Game): Wait | null {
   const at = g.point(place), area = typeof place === 'string' ? g.mission.areas[place] : null;
   return { name: typeof place === 'string' ? place : at.map(Math.round).join(), at, radius: area?.radius ?? 6, begun, since: begun ? (g.s.time - b.since) / 30 : g.runtime.elapsed, inside: (p) => (area ? within([area], p) : Math.hypot(p[0] - at[0], p[1] - at[1], p[2] - at[2]) < 6) };
 }
-/** What a player goes for. After some seconds at a loss, or without any goal, it is the place where the big moment waits. */
-export function led(g: Game, s: Snapshot, after = 60): Snapshot {
-  const wait = s.objective && waitsFor(g);
-  return wait && (!s.objective!.target || wait.since > after) ? { ...s, objective: { ...s.objective!, target: wait.at } } : s;
+/** What a player goes for: the marker. Only without one is it the place where the big moment waits, and never for somebody in a car, who would turn round for it. */
+export function led(g: Game, s: Snapshot): Snapshot {
+  const wait = s.objective && !s.objective.target && s.players.every((p) => p.vehicle === null) && waitsFor(g);
+  return wait ? { ...s, objective: { ...s.objective!, target: wait.at } } : s;
 }
 /**
  * docs/SETPIECES.md, "The test". What matters is what the author says: the step of a big moment, or what { gaze } points at.
