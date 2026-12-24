@@ -65,7 +65,7 @@ function read(c: C) {
     }
   }
   if (tick === 240) c.act({ signal: 'crowd/cough' });
-  if (t >= TURN) [counters.name, counters.nameAt] = [n + 1, c.tick];
+  if (t >= TURN) [counters.name, counters.nameAt] = [n + 1, c.tick + 1];
 }
 
 /** Everybody the four guards would have to answer for. */
@@ -108,8 +108,9 @@ function after(c: C) {
     if (mark(c, 'canvas')) {
       // Canvas and a foot of snow. It buries, it does not kill.
       const g = host(c);
-      for (const i of slots(c, 'guards')) if (g.s.army.hp[i] > 0) { pose(g, i, 'spectate'); g.s.army.view.anim[i] = anim.kneel; }
+      for (const i of slots(c, 'guards')) if (g.s.army.hp[i] > 0) { pose(g, i, 'patrol'); g.s.army.view.anim[i] = anim.kneel; }
       c.act({ signal: 'awning/fall' });
+      c.act({ heroSets: { courthouse: { awning: false } } });
     }
     if (t > 1.6) say(c, 'canvas', lines.canvas);
   }
@@ -142,6 +143,9 @@ function listen(c: C) {
   const g = host(c), judge = g.s.army.boss.findIndex((b, i) => b > 0 && g.s.army.hp[i] > 0), standing = c.players.filter((p) => p.health > 0);
   if (c.used('awning')) return stop(c, AWNING, DOCK);
   if (c.counters.opened !== undefined) return stop(c, OPENED, JUDGE);
+  const { heard } = c.counters;
+  // What it hit is known a moment after it was heard, and that decides.
+  if (heard !== undefined && c.tick > heard + 1) return stop(c, SHOT, [c.counters['heard/x'], 0, c.counters['heard/z']]);
   for (const e of g.events) {
     if (e.type === 'soldierHit' && judge >= 0 && e.soldier === g.s.army.view.id[judge]) return stop(c, SHOT_JUDGE, JUDGE);
     if (e.type === 'soldierHit' && flat(e.position, DOCK) < 60) return stop(c, SHOT, e.position);
@@ -150,7 +154,7 @@ function listen(c: C) {
   // A knife is quiet. Everything else is the loudest thing this Square has heard all evening.
   if (c.noise > 30) {
     // Three streets away it is only somebody else's trouble.
-    for (const e of g.events) if (e.type === 'shot' && flat(e.origin, DOCK) < 95) return stop(c, SHOT, e.origin);
+    for (const e of g.events) if (e.type === 'shot' && flat(e.origin, DOCK) < 95 && mark(c, 'heard')) [c.counters['heard/x'], c.counters['heard/z']] = [e.origin[0], e.origin[2]];
   }
   for (const p of standing) {
     const [x, y, z] = p.position;

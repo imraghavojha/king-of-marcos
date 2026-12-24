@@ -44,6 +44,8 @@ export function ram(c: C) {
       [counters['ram/wall'], counters['ram/door'], counters['ram/from']] = choice;
       mark(c, 'ram');
       c.act({ signal: 'ram/begins' });
+      // Where, for whoever draws it.
+      c.act({ signal: 'ram/at' + (counters['ram/wall'] * 2 + counters['ram/door']) });
       return;
     }
     return;

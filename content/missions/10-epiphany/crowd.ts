@@ -15,9 +15,9 @@ import { DOCK, outs, posts } from './places.ts';
 // engine does not think for them, which is why so many are cheap. All memory is in the saved army and the counters.
 type C = MissionContext;
 
-/** Nobody moves before this. Then the fright runs outwards at 12 m/s. */
 /** Number of the act in which those who stay belong to the row. */
 const HOUSES = 2;
+/** Nobody moves before this. Then the fright runs outwards at 12 m/s. */
 const STUNNED = 0.7, FRIGHT = 12, FOREVER = 4e9;
 const flat = (a: ArrayLike<number>, b: ArrayLike<number>) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 
@@ -86,7 +86,12 @@ function way(g: Game, k: number) {
 export function hush(c: C) {
   if (!mark(c, 'hush')) return;
   const a = host(c).s.army, codes = ['crowd', 'guards', 'judge', 'reader', 'smiths', ...posts.map((p) => p.id)].map((n) => a.groups.indexOf(n));
-  for (let i = 0; i < a.view.count; i++) if (a.group[i] > 0 && codes.includes(a.group[i])) [a.steady[i], a.calm[i]] = [FOREVER, 1];
+  for (let i = 0; i < a.view.count; i++) {
+    if (a.group[i] <= 0 || !codes.includes(a.group[i])) continue;
+    // A picture shows spectators cheering now and then, whatever they do. These do only what this file says.
+    if (a.view.pose[i] === 6) pose(host(c), i, 'patrol');
+    [a.steady[i], a.calm[i]] = [FOREVER, 1];
+  }
 }
 /** A wave of heads, or of knees. It starts at the dock and takes a second and a half to reach the last row. */
 export function before(c: C, name: number) {
@@ -94,7 +99,7 @@ export function before(c: C, name: number) {
   if (age > 7) return;
   for (const q of cast(g))
     for (let i = q.first; i < q.first + q.count; i++) {
-      if ((i + c.tick) % 5 || a.hp[i] <= 0 || v.pose[i] !== 6) continue;
+      if ((i + c.tick) % 5 || a.hp[i] <= 0 || v.pose[i] !== 8) continue;
       const late = 0.9 + flat([v.x[i], 0, v.z[i]], DOCK) / 14 + (v.look[i] % 16) / 30, down = age > late && age < late + 2.6 + (v.look[i] % 7) / 10;
       // One in nine is too cold or too proud.
       v.anim[i] = down && v.look[i] % 9 ? anim.kneel : anim.idle;
@@ -154,9 +159,9 @@ export function flood(c: C) {
       if (v.pose[i] !== 8) {
         pose(g, i, 'patrol');
         [a.steady[i], a.calm[i]] = [FOREVER, 1];
-        // A third of them throw away what they were given.
-        if (q.to < 0 && v.unit[i] === unit.spearman) v.unit[i] = unit.levy;
       }
+      // A third of them throw away what they were given.
+      if (c.tick === a.fleeZ[i] && q.to < 0 && v.unit[i] === unit.spearman) v.unit[i] = unit.levy;
       a.max[i] = a.hp[i];
       if (a.stun[i] || a.vy[i]) continue;
       const cost = way(g, to), x = v.x[i], z = v.z[i];
@@ -236,7 +241,7 @@ export function comeBack(c: C) {
   const g = host(c);
   casts[0].seats.forEach((at, i) => {
     if (i % 4 || flat(at, DOCK) < 13 || !hidden(g, at[0], at[1], at[2])) return;
-    c.act({ spawn: { at, unit: 'levy', pose: 'spectate', group: 'returned', fixed: true, yaw: Math.atan2(at[0] - DOCK[0], at[2] - DOCK[2]) } });
+    c.act({ spawn: { at, unit: 'levy', pose: 'patrol', group: 'returned', fixed: true, yaw: Math.atan2(at[0] - DOCK[0], at[2] - DOCK[2]) } });
   });
   const a = g.s.army, code = a.groups.indexOf('returned');
   for (let i = 0; i < a.view.count; i++) if (code > 0 && a.group[i] === code) [a.steady[i], a.calm[i]] = [FOREVER, 1];

@@ -4,7 +4,7 @@ import { walk } from '../06-home-court/walkers.ts';
 import { inside } from '../../../src/sim/region.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
-import { areas, DOME, held, SILL, structures, toSnow } from './places.ts';
+import { areas, DOME, held, RETURN, SILL, structures, toSnow } from './places.ts';
 import { flat, say } from './trial.ts';
 import { lines } from './lines.ts';
 
@@ -51,8 +51,8 @@ export function hold(c: C) {
   for (let i = 0; i < v.count; i++) {
     if (a.hp[i] <= 0 || a.boss[i] || v.engine[i] || a.stun[i] || a.climb[i]) continue;
     const within = inside(areas.court, v.x[i], v.y[i], v.z[i]);
-    if (!v.pose[i] && !a.wind[i] && (within || flat([v.x[i], 0, v.z[i]], DOME) < 45) && since(c, 'court/hit') === -1 && free(i)) { pose(g, i, 'guard'); a.steady[i] = c.tick + 90; }
-    if (within && v.pose[i] === 3) v.anim[i] = anim.kneel;
+    if (!v.pose[i] && !a.wind[i] && (within || flat([v.x[i], 0, v.z[i]], DOME) < 45) && since(c, 'court/hit') === -1 && free(i)) { pose(g, i, within ? 'patrol' : 'guard'); a.steady[i] = c.tick + 90; }
+    if (within && v.pose[i] === 8) v.anim[i] = anim.kneel;
   }
 }
 /** It is over, and everybody who is left knows it. */
@@ -71,3 +71,22 @@ export function out(c: C) {
   if (t > 2.6) say(c, 'no', lines.no);
   if (t > 1.6) walk(c, 'snow', toSnow, 0.8);
 }
+
+/** Seconds from the first name until she reaches for the bulb, until the whole string is lit, and until it is over. */
+const BULB = 12.6, STRING = 14.2, OVER = 17;
+/** She reads them out herself. People answer. One name gets no answer. */
+export function reading(c: C) {
+  const h = c.person('okafor');
+  if (c.counters.reading === undefined) {
+    // She may have to come all the way from her window. If something keeps her, the list is read all the same.
+    if (c.elapsed < 9 || (c.elapsed < 45 && h && flat(h.position, RETURN[RETURN.length - 1]) > 1.6)) return;
+    mark(c, 'reading');
+    c.act({ signal: 'film/names' });
+    c.act({ signal: 'names/read' });
+  }
+  const t = since(c, 'reading');
+  lines.reading.forEach(([at, line], i) => { if (t >= at) say(c, 'name' + i, line); });
+  if (t >= BULB && mark(c, 'names/bulb')) c.act({ signal: 'names/bulb' });
+  if (t >= STRING && mark(c, 'string')) c.act({ signal: 'freed/square' });
+}
+export const read = (c: C) => since(c, 'reading') > OVER;

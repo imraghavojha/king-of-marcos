@@ -3,7 +3,7 @@ import { areas, DOCK, held, HERS, JUDGE, ladders, middle, READER, RETURN, SILL, 
 import { comeBack, flood, gather, hush } from './crowd.ts';
 import { AWNING, flat, go, say, stopped, trial } from './trial.ts';
 import { bulbs, fuse, hers, hooks, kitchen, KITCHEN, lawn, lit, opened as lookout, ram } from './houses.ts';
-import { door, hold, knock, opened, out, peace } from './court.ts';
+import { door, hold, knock, opened, out, peace, read, reading } from './court.ts';
 import { captain } from './captain.ts';
 import { course, KNOT, ring } from './ring.ts';
 import { mark, since } from '../06-home-court/host.ts';
@@ -176,11 +176,12 @@ export default {
       pace: 'walk',
       region: ['court'],
       beacon: () => null,
-      arrive: [{ director: false }, cue('names/begin'), { setProp: 'page', active: true }],
+      arrive: [{ director: false }, cue('names/begin'), { setProp: 'page', active: true }, { heroSets: { courthouse: { banners: false } } }],
       beats: [
         ...square,
         alive('out', out),
         alive('peace', peace),
+        alive('reading', reading),
         alive('comes', (c) => {
           // From her window, or from wherever she had got to. If she never left the dock she is there already.
           if (c.counters['hers/there'] !== undefined) go(c, 'okafor', 'hers/back', RETURN, 4.6);
@@ -189,10 +190,10 @@ export default {
         alive('back', (c) => { if (c.elapsed > 1) comeBack(c); }),
         { id: 'purse', gap: 4, when: (c) => c.elapsed > 8, actions: [lines.purse] },
         { id: 'mumble', gap: 3, when: (c) => c.alive('reader') > 0 && !!c.near(READER, 7), actions: [lines.mumble] },
-        { id: 'list', when: (c) => !!c.near(JUDGE, 9) && flatTo(c) < 7, actions: [lines.page] },
+        { id: 'list', when: (c) => flatTo(c) < 7, actions: [lines.page] },
       ],
-      // The page is in her hand. Or she has found it herself.
-      done: (c) => c.id === 'names' && ((c.used('page') && c.elapsed > 2) || (c.elapsed > 9 && flatTo(c) < 1.6)),
+      // All of them have been called, and it is light.
+      done: (c) => c.id === 'names' && read(c),
     },
   ],
 } satisfies Mission;

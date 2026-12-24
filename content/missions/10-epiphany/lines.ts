@@ -106,5 +106,14 @@ export const lines = {
   no: say('raghav', 'No. It’s done. Come on out.'),
   purse: say('held', 'Can I go back for my coat?'),
   page: say('okafor', 'Give me that list.'),
+  // What she reads, and when. The third one is not there.
+  reading: [
+    [0.6, say('okafor', 'Dale Pruitt?')],
+    [2.2, say('held', 'Here.')],
+    [3.7, say('okafor', 'Marisol Vega?')],
+    [5.2, say('held', 'Yeah. Right here.')],
+    [6.9, say('okafor', 'Walt Hanley?')],
+    [10.2, say('okafor', 'Walt Hanley.')],
+  ] as const,
   mumble: say('reader', 'Walt Hanley. Fourteen batteries. Priya Raman.'),
 };

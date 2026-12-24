@@ -15,10 +15,10 @@ export const HUNG: Vec3 = [-178.5, -12.05, 727.8];
 export const RADIUS = 2.45;
 /** From the bridge down to the ring. */
 export const DROP = 2.35;
-/** The knot, on the inside of the gallery. One can see it from the floor on the other side. */
-export const KNOT: Vec3 = [-182.05, -11.1, 728.3];
-/** Along the bridge, from the knot to the other side of the well. */
-const ALONG = Math.atan2(-(KNOT[2] - HUNG[2]), KNOT[0] - HUNG[0]);
+/** Along the bridge, from the west side of the gallery to the east side. */
+export const ALONG = -3.0025;
+/** The knot, on the railing halfway between its ends. One can see it from the floor on the other side. */
+export const KNOT: Vec3 = [HUNG[0] - Math.sin(ALONG) * -3.1, -10.85, HUNG[2] - Math.cos(ALONG) * -3.1];
 const FLOOR = -25.34;
 const DOWN = HUNG[1] - DROP - 0.14 - FLOOR;
 /** One end goes first. It hangs there for a moment, jerks, and then nothing holds it any more. */

@@ -116,9 +116,10 @@ export function captain(c: C) {
   if (i < 0) { if (counters.captain !== undefined && mark(c, 'captain/dead')) c.act({ signal: 'captain/falls' }); return; }
   if (counters['captain/hp'] === undefined) { a.hp[i] = a.max[i] = 1300 + 550 * (c.players.length - 1); counters['captain/hp'] = 1; }
   // He is posed for the engine, so that nothing but this file has a say.
-  if (v.pose[i] !== 6) { pose(g, i, 'spectate'); a.steady[i] = 4e9; a.calm[i] = 1; }
-  a.stun[i] = a.vx[i] = a.vz[i] = a.vy[i] = 0;
   const now = mode(c), t = since(c, 'captain/at');
+  if (now === SEATED && (!stopped(c) || since(c, 'stopped') < 1.4)) return;
+  if (v.pose[i] !== 8) { pose(g, i, 'patrol'); a.steady[i] = 4e9; a.calm[i] = 1; }
+  a.stun[i] = a.vx[i] = a.vz[i] = a.vy[i] = 0;
   if (now >= WAITS && now !== YIELDS)
     for (const e of g.events) {
       if (e.type !== 'soldierHit' || e.soldier !== v.id[i]) continue;
@@ -130,12 +131,7 @@ export function captain(c: C) {
   if (counters.opened !== undefined && now !== YIELDS && since(c, 'opened') > 1) { enter(c, YIELDS); c.act({ signal: 'captain/yields' }); }
   if (mode(c) === YIELDS) { v.anim[i] = since(c, 'captain/at') < 1.2 ? anim.idle : anim.kneel; return; }
 
-  if (now === SEATED) {
-    v.anim[i] = anim.idle;
-    if (!stopped(c) || since(c, 'stopped') < 1.4) return;
-    enter(c, STEPS);
-    return;
-  }
+  if (now === SEATED) return enter(c, STEPS);
   const near = prey(c, i, 7.5);
   if (now === STEPS || now === WALKS_IN) {
     // Anybody close gets the sword. Otherwise he goes about his business.
@@ -156,7 +152,7 @@ export function captain(c: C) {
     return;
   }
   if (now === WAITS) {
-    // On a chair under forty candles, with the sword across his knees. He gets up when somebody is close enough.
+    // On his knees under forty candles, with his back to nobody. He gets up when somebody is close enough.
     v.anim[i] = t < 1 ? anim.idle : anim.kneel;
     turn(c, i, NORTH_DOOR[0], NORTH_DOOR[2], 1.2);
     const p = prey(c, i, 15);
