@@ -36,10 +36,10 @@ export function bruise(c: C, p: PlayerState, by: number, least: number, from: Ve
 }
 /** Somebody has knocked. One can hear it as far as she does. */
 export function knocked(c: C, seconds: number) { const k = c.counters; k['pit/drawn'] = Math.max(k['pit/drawn'] ?? 0, c.tick + seconds * 30); k['pit/round'] = 2; }
-/** The pipe in each of the boxes. In hers only as long as the grate has nothing to say. */
+/** The pipe in each of the boxes, for whoever has his head in it. In hers only as long as the grate has nothing to say. */
 export function pipes(c: C) {
   POCKETS.forEach((_, i) => {
-    on(c, 'pipe' + i, c.counters['house/stirs'] !== undefined && c.counters['house/free'] === undefined && !(i === 2 && c.prop('grate')?.active) && (since(c, 'pit/knock') < 0 || since(c, 'pit/knock') > 1.5));
+    on(c, 'pipe' + i, up(c).some((p) => boxOf(p) === i) && c.counters['house/stirs'] !== undefined && c.counters['house/free'] === undefined && !(i === 2 && c.prop('grate')?.active) && (since(c, 'pit/knock') < 0 || since(c, 'pit/knock') > 1.5));
     if (!pressed(c, 'pipe' + i)) return;
     c.counters['pit/knock'] = c.tick;
     cue(c, 'house/pipe');
