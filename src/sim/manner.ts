@@ -12,9 +12,9 @@ import { bears } from './answers.ts';
 
 export const TEAM = { none: 0, pilgrims: 1, redBoar: 2, orsola: 3, guild: 4, lantern: 5, household: 6 } as const;
 /** How many may be out there to strike, more or less than usual. */
-const CALLED = [0, 2, -2, 1, -1, -2, 0],
+const CALLED = [0, 3, -2, 2, -1, -2, 2],
   /** From how near. Further away everybody still does what his contingent does. */
-  FROM = [99, 8, 13, 15, 12, 10, 6.5];
+  FROM = [99, 9, 13, 16, 12, 10, 7.5];
 export const calledFrom = (g: Game, i: number) => (mannered(g, i) ? FROM[teamOf(g, i)] : 99);
 /** Below this he loses his nerve. Lantern Brothers never do. */
 export const nerveless = (g: Game, i: number) => (mannered(g, i) ? [16, 25, 12, 14, 16, -1e9, 8][teamOf(g, i)] : teamOf(g, i) === 1 ? 25 : 16);
@@ -201,7 +201,7 @@ export function conduct(g: Game, i: number, k: number, p: PlayerState, d: number
       }
       if (unseen) return d < 10 ? ((out.anim = A.pray), out) : null;
       if (d < 5.4) return null;
-      toward(h.half ? 2.7 : 1.75);
+      toward(h.half ? 3 : 2);
       // Side by side, not in each other's steps.
       out.x += nz * (((look % 9) - 4) * 0.12);
       out.z -= nx * (((look % 9) - 4) * 0.12);
@@ -308,7 +308,9 @@ export function conduct(g: Game, i: number, k: number, p: PlayerState, d: number
       const cross = -nx * Math.cos(p.yaw) + nz * Math.sin(p.yaw),
         side = cross > 0 ? 1 : -1,
         wide = sight < -0.2 && d > 7 ? 0.8 : 0;
-      toward(3.3);
+      // The dark is theirs.
+      const hour = s.hour ?? 12;
+      toward(s.lightsOut || hour < 6 || hour >= 19 ? 4.4 : 3.3);
       out.x += Math.cos(p.yaw) * side * wide * 4;
       out.z -= Math.sin(p.yaw) * side * wide * 4;
       out.anim = A.walk;
@@ -328,4 +330,4 @@ export function conduct(g: Game, i: number, k: number, p: PlayerState, d: number
   return null;
 }
 /** Fresh from a blow, a rider's foot soldier is off again. Metres per second away from him, or 0. */
-export const offAgain = (g: Game, i: number, d: number) => (teamOf(g, i) === TEAM.orsola && g.s.army.delay[i] > 4 && d < 9 && mannered(g, i) ? 5.6 : 0);
+export const offAgain = (g: Game, i: number, d: number) => (teamOf(g, i) === TEAM.orsola && g.s.army.delay[i] > 9 && d < 7.5 && mannered(g, i) ? 5.6 : 0);

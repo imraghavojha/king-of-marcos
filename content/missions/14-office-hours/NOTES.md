@@ -8,6 +8,7 @@ PLAN.md says what it is. This says where things are.
 | `crane.ts` | The big moment: mast, arm, load, the twenty-four seconds of its way, and the six steps. `loadAt(t, p)` says where any point of the load is |
 | `works.ts` | The machines: doors, bell, boiler, store, gun. All memory is in saved counters |
 | `index.ts` | The six acts: site, forge, store, gun, learned, last |
+| `bench.ts` | The workshop rule: the talk with weapons down, see below |
 | `lines.ts` | What is said |
 | `src/client/stage/missions/14.ts` | Forge light, printers, yellow smoke, gun, hoist, porch |
 | `src/client/stage/workshops.ts` | Models: cannon, carriage, hoist, drums, kegs, printer, firing pins |
@@ -29,6 +30,21 @@ PLAN.md says what it is. This says where things are.
 - *Drop it!* and *their shield* do not exist in the engine yet, so they are not used.
 
 **The prisoner** is drawn with the `student` model, so no line and no goal says he or she. PLAN.md still says she.
+
+## The workshop rule
+
+A talk of 40 to 80 s in the act `forge`, on the crane's heels or for whoever comes to the bench on foot. The model is the supper of mission 3, whose nod and shake it uses. **Cause:** there is powder on the shelf, so nobody draws in the shop, neither they nor we. The prisoner is not sure about leaving: here thirty people write down every word. What changes that lies on the table to the right, with nine notches in its stock.
+
+| What somebody does | What follows |
+|---|---|
+| answers, lays the gun on the bench in front of the prisoner, nods | **won**: the shop empties, the printers are dead, no bell, the usual time to get out |
+| looks at the green tank for a second while the master watches | he asks what there is to see. A second look: **caught**, he opens the valve himself, 3.3 s less to get out |
+| works at the chain while he watches | he says it once, then **silent**. While his back is turned the chain is free |
+| three questions without an answer, or walks out | **silent**: the prisoner is to go on the wagon, and the bell rings |
+| "somebody has noticed" (kind, not true), and no nod at the end | **stays**: like silent |
+| draws | **drawn**: the fight as it was before, with the bell |
+
+His back is turned for 9.5 s after "Has somebody sent you", and once more for 5 s if nobody brings the gun. All ways lead to `boiler()`, so the act ends as before. `bell()` keeps quiet as soon as the talk has begun. The talk holds the act only once it runs: on foot one may walk past it, by crane one is in it at once. Test: `tests/missions/office-bench.test.ts`, one for each way.
 
 **Rules that are easy to break**
 - `road` belongs to every act. Otherwise somebody who strolls to McCoy skips the mission.

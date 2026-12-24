@@ -114,7 +114,7 @@ export function disguise(c: C) {
 }
 
 /** A dance hall goes down the hill, and nobody up there has ever seen one do that. Whoever did not go with it stands and looks after it, spear or tray in hand. */
-const LEFT = ['clerk', 'guest', 'feeder', 'sounder', 'waiter', 'slow', 'stairs', 'pier', 'lobbymen'];
+const LEFT = ['precentor', 'ushers', 'clerk', 'guest', 'feeder', 'sounder', 'waiter', 'slow', 'stairs', 'pier', 'lobbymen'];
 export function emptied(c: C) {
   if (!['slides', 'flood', 'out', 'below'].includes(c.big) || !mark(c, 'left/stares')) return;
   const g = host(c), { s } = g, v = s.army.view;

@@ -64,7 +64,7 @@ export const over = (c: C, id: string) => c.counters[id + '/done'] !== undefined
 /** Metres. */
 const POOL = 1.5;
 /** Seconds: before the first cue, until he does it himself, between two, for each event, and for a fight. */
-const OPENS = 5, WAITS = 11, GAP = 1.6, BRAWL = 18, REAL = 48;
+const OPENS = 5, WAITS = 11, GAP = 1.6, BRAWL = 18, REAL = 62;
 export const LASTS: Record<Event, number> = { wave: 2.6, beam: 3.2, charge: 2.2, arrows: 1.6 };
 /** What the light is doing: it waits, he has it, it has gone wrong. */
 const OPEN = 0, HIS = 1, WRONG = 2;
@@ -99,7 +99,8 @@ export function scenes(c: C) {
   }
   if (over(c, s.id)) return;
   // A scene without anybody in it is not played. It waits for them, and so does he.
-  if (!c.players.some(inHall)) { for (const key of ['next', 'at', 'his', 'wrong', 'event']) if (m[k + key] !== undefined) m[k + key]++; return; }
+  // Real swords wait for nobody: they come after whoever has gone outside.
+  if (!c.players.some(inHall) && !real(c)) { for (const key of ['next', 'at', 'his', 'wrong', 'event']) if (m[k + key] !== undefined) m[k + key]++; return; }
   // Whoever came in with a gun gets the same scene, only that nobody in it is acting.
   if (loud(c) && since(c, k + 'began') > 3) c.act({ group: 'extras', pose: 'join' });
   event(c, s);
@@ -113,8 +114,8 @@ export function scenes(c: C) {
     if (cue.real) {
       house(c);
       if (m[k + 'event'] === undefined && w > 1) starts(c, s);
-      for (const [n, at] of [[1, 4], [2, 16]]) if (w > at && (n === 1 || left < 3 || w > 30) && mark(c, k + 'wave' + n)) company(c, n, c.players.length > 2 ? n - 2 : n);
-      if (w > REAL || (m[k + 'wave2'] !== undefined && w > 20 && left < 2)) ends(c, s, 'spoiled');
+      for (const [n, at] of [[1, 3], [2, 13], [3, 25]]) if (w > at && (n === 1 || left < 4 || w > at + 6) && mark(c, k + 'wave' + n)) company(c, n, n + 4, 3);
+      if (w > REAL || (m[k + 'wave3'] !== undefined && w > 30 && left < 2)) ends(c, s, 'spoiled');
       return;
     }
     if (w > 3 && (w > BRAWL || c.alive('extras') + c.alive('company') < 2)) ends(c, s, 'spoiled');

@@ -57,6 +57,30 @@ test('the game says by itself that somebody was put elsewhere, once, and not whe
   assert.deepEqual(moved(), []);
 });
 
+test('whoever joins while the others drive sits with them', () => {
+  const g = new Game(config(), { mission: arena({ setup: [{ vehicle: 'pickup', at: [1.5, 0, 0], yaw: 0 }] as never }) }), use = { ...frame(1), buttons: 128 };
+  for (let t = 0; t < 90 && g.s.players[0].vehicle === null; t++) { g.input(0, t % 10 < 3 ? use : frame(1)); g.tick(); }
+  assert.equal(g.s.players[0].vehicle, 0, 'the first one drives');
+  assert.ok(g.join({ id: 1, character: 'aadin', name: '' }));
+  g.tick();
+  assert.deepEqual([g.s.players[1].vehicle, g.s.vehicles[0].occupants], [0, [0, 1]]);
+});
+
+test('walls that a mission changes by hand are told, once, and a checkpoint begins anew', () => {
+  const g = new Game(config(), { mission: arena(), buildings: [building(wall([0, 1.5, -20]), wall([8, 1.5, -20]))] }), told = () => { const out = []; for (let t = 0; t < 10; t++) out.push(...g.tick().events.filter((e) => e.type === 'walls').map((e) => structuredClone(e))); return out; };
+  assert.deepEqual(told(), []);
+  const saved = g.save(), was = g.world.hp[1];
+  g.world.hp[1] = 0;
+  assert.deepEqual(told(), [{ type: 'walls', building: 6, gone: [1], back: [] }]);
+  assert.deepEqual(told(), []);
+  g.world.hp[1] = was;
+  assert.deepEqual(told(), [{ type: 'walls', building: 6, gone: [], back: [1] }]);
+  g.world.hp[0] = 0;
+  told();
+  g.restore(saved);
+  assert.deepEqual(told(), []);
+});
+
 /** A room with a game that only writes down what it is told. */
 function deaf() {
   const inputs: { frame: InputFrame; moves: readonly InputFrame[] }[] = [], sent: (string | Uint8Array)[] = [], p = player(0, [0, 0, 0], { velocity: [6, 0, 0] });

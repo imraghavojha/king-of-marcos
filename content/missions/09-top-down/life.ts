@@ -34,8 +34,8 @@ export const BOOTS = { cot: [-4.35, 5.05] as At, other: [-8.9, 4.3] as At, sits:
 export const CAKE: At = [-0.6, 8.9];
 /** Nine, in the room the guard lives in. */
 export const CANDLES: At = [-5.4, -13.9];
-/** The way of the sweeper: out of his door, through between the stairs, up and down the hall, and home. */
-export const SWEEPS: At[] = [[-4.4, -12.6], [-5.3, -11.6], [-5.3, -9.5], [-3, -9.5], [-3, 1.4], [-10.4, 1.4], [-10.4, 2.6], [4.4, 2.6], [4.4, 3.9], [-10.4, 3.9], [-3, 3.9], [-3, -9.5], [-5.3, -9.5], [-5.3, -11.6]];
+/** The way of the sweeper: from his door, against which it knocks because it used to be open, through between the stairs, up and down the hall, and back. */
+export const SWEEPS: At[] = [[-5.4, -10.3], [-5.3, -9.5], [-3, -9.5], [-3, 1.4], [-10.4, 1.4], [-10.4, 2.6], [4.4, 2.6], [4.4, 3.9], [-10.4, 3.9], [-3, 3.9], [-3, -9.5], [-5.3, -9.5]];
 export const PLUMB: At = [-8.2, 3];
 /** On seven somebody has put it on the rack that lies on its side. */
 export const PHONE: At = [-2.4, -9.45];
@@ -102,7 +102,8 @@ export const plays: Play[] = [
   },
 ];
 
-const PACE = 1.25 / 30, near = (a: At, b: At) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const PACE = 1.25 / 30;
+export const near = (a: At, b: At) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const slot = (c: C, id: string, k: number) => {
   const a = host(c).s.army, code = a.groups.indexOf(`life/${id}/${k}`);
   if (code >= 0) for (let i = 0; i < a.view.count; i++) if (a.group[i] === code) return a.hp[i] > 0 ? i : -1;
@@ -119,7 +120,7 @@ function comes(c: C, level: number, at: At, reach: number) {
 }
 const shoots = (c: C, level: number) => living(c).some((p) => floorOf(p) === level && c.posture(p.id) === 'fire');
 /** He stays out of the fight: whatever the engine has woken him for, these men have something else to do. */
-function stay(c: C, i: number, how: Doing, step = 0.02) {
+export function stay(c: C, i: number, how: Doing, step = 0.02) {
   const g = host(c), a = g.s.army, v = a.view;
   if (v.pose[i] !== 4 || !a.passive[i]) pose(g, i, 'work');
   a.calm[i] = 1;
@@ -127,12 +128,12 @@ function stay(c: C, i: number, how: Doing, step = 0.02) {
   v.anim[i] = anim[how];
   v.phase[i] = (v.phase[i] + step) % 1;
 }
-const turn = (c: C, i: number, to: At) => {
+export const turn = (c: C, i: number, to: At) => {
   const v = host(c).s.army.view, [x, y] = inTower(v.x[i], v.z[i]), [X, Z] = flat(...to);
   if (near([x, y], to) > 0.05) v.yaw[i] = Math.atan2(v.x[i] - X, v.z[i] - Z);
 };
 /** One pace towards it. True when he is there. */
-function walk(c: C, i: number, level: number, to: At) {
+export function walk(c: C, i: number, level: number, to: At) {
   const v = host(c).s.army.view, [x, y] = inTower(v.x[i], v.z[i]), d = near([x, y], to);
   if (d < 0.06) return true;
   const k = Math.min(1, PACE / d);
@@ -197,7 +198,7 @@ const LEVEL: Record<string, number> = { pair: 10, cake: 10, candles: 9, sweeper:
 const draws = (c: C, id: string) => (settled(c) || since(c, LEVEL[id] === 8 ? 'lean/groans' : 'lean/ready') < 0) && living(c).some((p) => floorOf(p) === LEVEL[id]);
 
 /** Those of a group who have not noticed anything. */
-function unaware(c: C, group: string, visit: (i: number) => void) {
+export function unaware(c: C, group: string, visit: (i: number) => void) {
   const a = host(c).s.army, code = a.groups.indexOf(group);
   if (code >= 0) for (let i = 0; i < a.view.count; i++) if (a.group[i] === code && a.hp[i] > 0 && a.view.pose[i]) visit(i);
 }
@@ -385,6 +386,8 @@ function listener(c: C) {
   lies(c, 'shore', spot(2, ...COLUMNS[1], 1), !warned(c, 6) && since(c, key + '/over') < 0);
   if (since(c, key + '/over') >= 0) return;
   const still = q.step % 3 === 1 && q.t > 0;
+  // The archive reads it: in the silence a shot is no alarm. It is the sound they have all been waiting for.
+  c.counters['two/still'] = still && i >= 0 && since(c, key + '/spoiled') < 0 ? 1 : 0;
   // They have all been waiting for one sound. Any will do.
   if ((c.used('shore') || (still && i >= 0 && shoots(c, 2))) && mark(c, key + '/over')) return runs();
   if (i < 0 || since(c, key + '/spoiled') >= 0) {

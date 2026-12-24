@@ -25,7 +25,9 @@ const clock = () => {
     step(ms) { at += ms; const now = [...queue.values()]; queue.clear(); for (const f of now) f(at); return now.length; },
   };
 };
-const start = () => open({ query: `play&mission=${STAND_IN?.file ?? args.mission}&tier=${args.tier ?? 'high'}&drs=0${args.query ? `&${args.query}` : ''}`, size: args.size ?? '1280x720', ready: 150_000, before: async (page) => {
+/** Twenty people save files here. While one of them is half done no server starts, so this waits for a whole one, up to ten minutes. */
+const start = async () => { for (let i = 0; ; i++) try { return await begin(); } catch (error) { if (i > 39 || !/Build failed|SyntaxError|does not provide an export|Cannot find module/.test(String(error))) throw error; if (!i) console.log('A file is half saved, waiting for it'); await new Promise((r) => setTimeout(r, 15_000)); } };
+const begin = () => open({ query: `play&mission=${STAND_IN?.file ?? args.mission}&tier=${args.tier ?? 'high'}&drs=0${args.query ? `&${args.query}` : ''}`, size: args.size ?? '1280x720', ready: 150_000, before: async (page) => {
   await page.addInitScript(clock);
   // --patch '[["src/client/render/index.ts","old","new"]]': tries a change to somebody else's file in this browser only, as evidence for a request.
   const patches = args.patch ? JSON.parse(args.patch) : [];
