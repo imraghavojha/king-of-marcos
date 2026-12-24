@@ -19,7 +19,8 @@ const OTHERS = /^(house|angry|life|eater|finder|company|mourner|posted|mess|hung
 
 /** Everybody who is loose belongs to those before the house. `all`: his guests who have got up as well. */
 export function gather(c: C, all = false) {
-  if (c.tick % 10) return;
+  // Those who were sent for before still arrive one by one. In the hall not one of them may look like an enemy, not even for a moment.
+  if (!all && c.tick % 10) return;
   const a = host(c).s.army, v = a.view;
   let k = a.groups.indexOf('house');
   if (k < 0) k = a.groups.push('house') - 1;

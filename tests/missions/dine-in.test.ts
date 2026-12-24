@@ -793,6 +793,21 @@ test('keys: whoever has only walked round him finds him sitting there all the sa
   const events = stay(g, 2.4, [[HOOK[0], GAP[1], HOOK[2]]], Button.use, () => (g.s.players[0].health = 100)).concat(stay(g, 40, [GAP], Button.crouch, () => (g.s.players[0].health = 100)));
   assert.ok(said(events, 'keys/have') && line(events, lines.isThree) && said(events, 'party/gone'));
 });
+test('keys: whoever was still on his way runs as well, and nobody has a reason to shoot', () => {
+  const g = start();
+  g.tick();
+  act(g, 'keys');
+  stay(g, 1, [areas.pass.center], 0);
+  ctx(g).act({ spawn: { unit: 'levy', at: room(0.4, -11), group: 'house/street', count: 3, contingent: 'redBoar' } });
+  const v = g.s.army.view;
+  let hostile = 0, came = 0;
+  for (let t = 0; t < 90; t++) {
+    g.tick();
+    for (let i = 0; i < v.count; i++) if (g.s.army.hp[i] > 0 && /^house/.test(g.s.army.groups[g.s.army.group[i]])) { came++; if (!v.pose[i] && t > 1) hostile++; }
+  }
+  assert.ok(came > 20, 'they did arrive');
+  assert.equal(hostile, 0);
+});
 test('keys: the lanterns get in, somebody who stands about is told once, and a shot, a dash or no keys at all go on as well', () => {
   const run = (spot: (t: number) => Vec3 | null, buttons: (t: number) => number, seconds = 60) => {
     const g = start();
