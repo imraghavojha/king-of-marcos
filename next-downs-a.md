@@ -1,8 +1,8 @@
-next, 4 of 5 missions, what looks bad: 02 alone 0.8; 02 with four 0.2; 03 alone 0.4; 03 with four 0.1; 05 alone 0.0; 05 with four 0.3; 06 alone 0.0; 06 with four 0.0
+next, 5 of 5 missions, what looks bad: 02 alone 0.8; 02 with four 0.2; 03 alone 0.4; 03 with four 0.1; 05 alone 0.0; 05 with four 0.3; 06 alone 0.0; 06 with four 0.0; 07 alone 0.8; 07 with four 0.0
 
 # Downs on cloud/next, ea800de7: missions 02, 03, 05, 06, 07
 
-Clean checkout, tools/cloud/setup.sh --no-check, tools/lab/zz-acts.ts from cloud/unrest-2 laid on it, new walk, regular. Alone seeds 1 to 4, four players seeds 1 and 2, twenty minutes at most. 24 of 30 games played. Nothing repaired.
+Clean checkout, tools/cloud/setup.sh --no-check, tools/lab/zz-acts.ts from cloud/unrest-2 laid on it, new walk, regular. Alone seeds 1 to 4, four players seeds 1 and 2, twenty minutes at most. 30 of 30 games played. Nothing repaired.
 Goals: alone 1 to 2.5, with four 2 to 4.5 downs in ten minutes **for each player**.
 
 | mission | players | downs in ten minutes for each player (downs of all players, game by game) | length, game by game | finished | the act that costs most |
@@ -15,7 +15,8 @@ Goals: alone 1 to 2.5, with four 2 to 4.5 downs in ten minutes **for each player
 | 05 | 4 | **0.3** too easy (0, 2 downs) | 9:16, 9:47 | 2 of 2 | `ride`: 2 of 2 downs in 2:02 a game |
 | 06 | 1 | **0.0** too easy (0, 0, 0, 0 downs) | 9:51, 10:56, 11:13, 10:08 | 4 of 4 | `keys`: no downs, 26 health a player and game |
 | 06 | 4 | **0.0** too easy (0, 0 downs) | 9:08, 9:05 | 2 of 2 | `pens`: no downs, 6 health a player and game |
-| 07 | not played yet | | | | | | |
+| 07 | 1 | **0.8** too easy (0, 1, 3, 1 downs) | 12:43, 16:12, 17:46, 13:03 | 4 of 4, helped on 1× | `dam`: 3 of 5 downs in 1:50 a game |
+| 07 | 4 | **0.0** too easy (0, 0 downs) | 11:58, 13:53 | 2 of 2, helped on 2× | `bed`: no downs, 34 health a player and game |
 
 "Helped on": nobody got nearer to the goal for two minutes, so the lab put the players there, or into the next act. The act that costs most is the one with the most downs in all games together, and among equals the one with the most health lost.
 Few games: with five downs in all, the true value can be anything from half to twice as much. With four players it is two games only.
@@ -30,3 +31,5 @@ Few games: with five downs in all, the true value can be anything from half to t
 - 05, with four: shore 0 / 0:12 / 0, coats 0 / 1:42 / 4, hall 0 / 0:53 / 0, lake 0 / 0:51 / 0, sky 0 / 0:51 / 4, house 0 / 1:10 / 4, reeds 0 / 1:00 / 0, far 0 / 0:20 / 0, ride 2 / 2:02 / 26, call 0 / 0:21 / 0, lamp 0 / 0:05 / 4
 - 06, alone: yard 0 / 0:37 / 0, doors 0 / 0:27 / 10, keys 0 / 0:26 / 26, pens 0 / 0:50 / 0, out 0 / 1:07 / 0, missing 0 / 1:06 / 0, ready 0 / 1:12 / 0, board 0 / 1:30 / 8, dark 0 / 1:15 / 6, zero 0 / 0:21 / 0, roof 0 / 0:46 / 0, star 0 / 0:50 / 0
 - 06, with four: yard 0 / 1:08 / 0, doors 0 / 0:13 / 0, keys 0 / 0:05 / 0, pens 0 / 0:28 / 6, out 0 / 0:58 / 2, missing 0 / 0:53 / 0, ready 0 / 0:57 / 0, board 0 / 1:26 / 2, dark 0 / 1:20 / 1, zero 0 / 0:16 / 0, roof 0 / 0:36 / 0, star 0 / 0:40 / 0
+- 07, alone: rain 0 / 0:29 / 7, bed 1 / 1:30 / 80, dam 3 / 1:50 / 45, drum 0 / 0:34 / 8, water 0 / 2:14 / 21, tide 0 / 1:55 / 0, lake 1 / 1:31 / 42, horse 0 / 1:29 / 0, drift 0 / 3:01 / 0, after 0 / 0:19 / 0
+- 07, with four: rain 0 / 0:18 / 0, bed 0 / 0:56 / 34, dam 0 / 0:40 / 2, drum 0 / 0:36 / 0, water 0 / 1:09 / 0, tide 0 / 1:58 / 0, lake 0 / 3:04 / 8, horse 0 / 0:50 / 0, drift 0 / 3:01 / 0, after 0 / 0:19 / 0
