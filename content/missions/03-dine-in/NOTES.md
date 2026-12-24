@@ -4,18 +4,20 @@ A negotiation. The man you talk to asks, and what you do with your head, your ey
 
 | File | What is in it |
 |---|---|
-| `index.ts` | the eleven acts, the steps of the supper, who stands where |
+| `index.ts` | the ten acts, the steps of the supper, who stands where |
 | `table.ts` | the supper: gestures, spoons, questions, contradictions, the ways it can end |
 | `sign.ts` | the violet sign, the two benches, what it does to the house |
 | `fires.ts` | four who have been in to him already, and the sergeant who does not like it |
 | `kitchen.ts` | before supper: four bowls, a tray that slides, who sits where |
 | `chores.ts` | the ladle and the bucket, for hands that carry nothing |
 | `boy.ts` | the boy under her van, and the van that has to be pushed |
-| `boss.ts` | the Quartermaster afterwards |
+| `boss.ts` | the Quartermaster afterwards, and nobody shoots whoever has both hands on her bolt |
 | `keys.ts` | her keys in the dark hall, and who is three |
 | `lane.ts` | the camp searches the wrong house |
 | `ride.ts` | the delivery car, the light, the car wash, the two riders who come back |
-| `call.ts` | she follows the wrong light, and the cart that lights another one |
+| `moths.ts` | a man with a lantern at 0:20, and ten who follow it |
+| `soaped.ts` | the one with soap in his eyes, who answers for them |
+| `voice.ts` | who may speak, who waits, and who had better say nothing |
 | `hall.ts` | the camp, who is brought back, what follows the last word, the cook and her van, the net |
 | `life.ts` | thirteen small situations, which run whether anybody comes or not |
 | `lines.ts`, `places.ts` | words, places |
@@ -34,12 +36,13 @@ A negotiation. The man you talk to asks, and what you do with your head, your ey
 | `ride` | driving: the light draws them off her | 0:50 to 1:10 |
 | `wash` | nobody sees anybody, and then out of the car | 0:17, in the seat 0:36 |
 | `hide` | two riders come back for the lamp. Low and still under the roof | 0:30 to 0:45 |
-| `call` | her van drives past behind the wrong lamp. Something heavy has to go into the wash, so that it lights up | 0:55 to 1:00 |
-| `home` | hoping, the net | 0:30 to 1:20 |
+| `home` | hoping, "Is it morning?", the net | 0:30 to 1:20 |
 
 **One thought holds the second half together: they follow the light.** The Quartermaster's king wants the violet sign. When it lies in the soup, the only violet thing left is the box on the roof of the delivery car. So she can get away if somebody drives that box in the other direction.
 
-**She follows the light as well.** That is the price of the trick. The riders have carried the lamp off, the wash has come to the end of its programme and is dark, and her van drives past on the road behind the wrong lamp. So they need another light. The wash starts for anything that weighs as much as a car, and an army cart stands behind it (`heavy`, from the building blocks): 26 m, alone at a walk, two almost twice as fast. It rattles. Two who are late look round for 4.4 s: let go and stay low, and it is a cart. A pilgrim sits there with soap in his eyes. He hears a cart, takes the other end and vouches for them: "Only me, and some of the lads." He cannot see whose cart it is. Hit him, and he runs, and nobody vouches. The light that is meant for her is then the brightest thing in town, and it is not she who comes. Whoever does nothing is helped by him after 38 s; if he is gone too, the net comes after 95 s without hope.
+**It is shown before it is needed.** At 0:20 one of them walks past the fires with a lantern. Ten men put their bowls down and go after it. He stops and turns round, they stop. He goes on, they go on. In the end he puts it down and they sit round it. Nobody says a word about it until the cook does, seven minutes later: "They chase lights."
+
+**There was an act `call` here**: her van drives past behind the wrong lamp, and a cart has to go into the wash to light another one. It is out. By then the danger is over and everybody expects the end, and a cart that is pulled somewhere is mission 2. What was good in it has moved: a pilgrim with soap in his eyes sits on the kerb in `hide`. When the riders look, he answers for everybody, once: "It's me! Only me, and some of the lads!" They believe him for 5 s. Hurt him, and nobody answers. When the two lights come he asks whether it is morning.
 
 **What he will ask.** Along the lane to the door the rows leave four gaps. Behind each sits somebody by a small fire who has been in to him already, and each remembers one question: the gun, whether that is all of you, who gives the orders, the toll road. Only as many call as there will be questions (`plan(n)`): two for one or two players, three for three, four for four. It takes 5 s with `use`. The sergeant who keeps the lane comes for whoever sits there, and they stop talking. He is only one man, and he stops for whoever stands in front of him. For several the marker goes past the first fire, alone it does not. At the table a true answer to a question somebody has heard is worth one spoon more, and the first time he asks who has been talking. Lines are heard by everybody, so the reward is for having been there, not for a secret. The idea is from the session encounter-groups; the sergeant, the gaps and the marker are ours, because their measurement said that nothing on the way led to the fires.
 
@@ -51,7 +54,7 @@ A negotiation. The man you talk to asks, and what you do with your head, your ey
 
 **The boy.** Between two questions a man brings a boy who lay under her van with a lamp. "Whose is he?" Say he is yours and he comes along: he sits at the wheel, and the van needs pushing only half as long. Say nothing or no, and he is put to the pots, and runs when the roof comes.
 
-**Room round the big moment.** Before it: the table, nearly a minute without a shot. After it, 16 s of silence: he has his men count off. One, two, four. Then he comes. Whoever fires into the silence has him at once. The camp is kept out for 14 s after that.
+**Room round the big moment.** Before it: the table, nearly a minute without a shot. The sign starts 3.2 s after the last word: he finishes his sentence, the men on the roof shout, somebody says "Off the table!", and 3 s later the roof gives. From there until four seconds after it has come through nobody says anything. Then he has his men count off. One, two, four. "Where's three?" Until he has asked that nobody has a gun in his hand: one shot into it, and nobody hears that somebody is missing. The camp is kept out for 14 s after that.
 
 **She does not walk past him.** The cooler can be opened at any time, but while he is on his feet near it she stays in the door. He is beaten, or drawn to the other end of the house, or she has had enough after 38 s.
 
@@ -66,7 +69,7 @@ A negotiation. The man you talk to asks, and what you do with your head, your ey
 
 Whoever stands about is told once to sit down, then he has two and a half seconds. Out through the kitchen before they are in: nobody has counted anybody, and after 14 s somebody finds the open door. Hidden in the kitchen: they look, and find pots. A shot: they fight, and the lane is loud from the start. After 100 s she starts the van with a fork. Whoever has not beaten him finds him sitting there all the same: his men run out from under the roof, and his flour cannot.
 
-**The wrong house.** Everybody outside runs to the front of a dark hall while they walk out of the back. That ends with a shot, with being looked at for a second, with the men he posted at the van (if he was told about it), or when the van coughs. After 80 s in any case.
+**The wrong house.** Everybody outside runs to the front of a dark hall while they walk out of the back. The marker goes that way too, through the kitchen and round the dark side: straight to the van it led past all of them, and in four games out of four somebody was seen. That ends with a shot, with being looked at for a second, with the men he posted at the van (if he was told about it), or when the van coughs. After 80 s in any case.
 
 **The van.** It has to be pushed 14 m. One needs 18 s, four half as long, and everybody can let go at any time. If nobody pushes, it catches after 60 s all the same.
 
@@ -104,7 +107,7 @@ The pages could not be opened from the machine this was written on, only what a 
 
 ## The supper
 
-Four rounds: the gun and the soup, the boy, her van and who else there is, the terms. One person who does nothing: first question 2 to 5 s after sitting down, all eight spoons down after 50 to 80, the sign on the roof 4 s after the last word, through it after 6, on the floor after 12.
+Four rounds: the gun and the soup, the boy, her van and who else there is, the terms. One person who does nothing: first question 2 to 5 s after sitting down, all eight spoons down after 50 to 80, the sign on the roof 7 s after the last word, through it after 9, on the floor after 15.
 
 **Unease** (`unease`) goes from 0 to 8. Its whole part is the number of spoons that are down.
 
@@ -142,13 +145,27 @@ A bowl turned over gives 1 to begin with. An honest answer takes 1 away, and 1 m
 
 ## The Quartermaster
 
-He counts. That is the rule, and he teaches it at the table, where he already knows that the gun is loaded and where it was loaded.
+He counts. That is the rule, and he teaches it at the table: "Is it loaded?" Whatever the answer is, "I counted them going in."
 
-1. **Behind the flour.** From the table no bullet reaches him, from beside the counter one does. He says aloud what is left in the gun nearest to him: five, two. He is always right. When it is empty, or somebody is in his kitchen, or nobody has fired for 17 s, he comes out.
+1. **Behind the flour.** From the table no bullet reaches him, from beside the counter one does. He says aloud what is left in the gun nearest to him: "Five left in that one", "Two left". He is always right. When it is empty, or somebody is in his kitchen, or nobody has fired for 17 s, he comes out.
 2. **Out.** 6.5 s, then he goes back.
 3. **In the dust**, under 62 %. He cuts the sacks open at the stoves: 3.4 m, 13 s. A shot into it lights it, for him and for you.
 
-Ways by wit: his book lies in the wreck, 3.5 s of `use` and he gives up. The strap takes his cover away. The rack falls on whoever is under it. Let him hear an empty gun and have a friend wait beside the flour. He never dies: he sits down and counts, and the men who fought for him go.
+Ways by wit: his book lies in the wreck, 3.5 s of `use` and he gives up. Only once he has come out: before that there is nobody yet who has counted anything. The strap takes his cover away. The rack falls on whoever is under it. Let him hear an empty gun and have a friend wait beside the flour. He never dies: he sits down and counts, and the men who fought for him go.
+
+## One mouth
+
+There is one line of text on the screen. Whoever speaks next takes it away from whoever has just spoken, and in the old version that happened to every third sentence. Everybody in here still calls `c.act(lines.x)` when he has something to say. `voice.ts` listens at the end of the tick and lets one of them speak, for as long as it takes to read or to hear.
+
+| Kind | What it does |
+|---|---|
+| `NOW` | does not wait: "Off the table!" |
+| `MUST` | what the moment is about: questions, answers, the count, where to. Waits up to 9 s, also across an act |
+| the rest | waits 2.6 s. After that it would be about something that has passed |
+| `BARK` | 0.6 s: he counts your rounds, and a second later the number is wrong |
+| `ASIDE` | by the way, and every reminder. Only when nobody has spoken for 2 s |
+
+While he asks, while they count, while she tells you something through a door or out of a window, and while the roof comes down, only what belongs to it is said. A new sentence belongs in one of the lists. A test can switch it off (`mouth/off`) to hear who *wants* to speak.
 
 ## Groups
 
@@ -214,9 +231,12 @@ From the camp or the fight: 135 to 142 m from the table two riders are in front 
 - One act for the drive and the wash: whoever fell in the foam drove the whole way again.
 - Letting the camp run on for ever: 43 KB/s. Whoever is 34 m away is gone: about 10.
 
+- A nudge while somebody talks. "It's getting cold!" came into the cook's one confession.
+- Telling people to put the guns down thirteen seconds after they have been down all along.
+
 ## Not judged here
 
-Bots nod when they are told to. Whether a person understands within one question that a nod is an answer, whether shaking the head feels natural with a mouse, whether the silence is long or only slow, and whether anybody notices the candles, whether one understands that a cart can start a car wash: nobody has played it yet.
+Bots nod when they are told to. Whether a person understands within one question that a nod is an answer, whether shaking the head feels natural with a mouse, whether the silence is long or only slow, and whether anybody notices the candles, whether one connects the lantern at 0:20 with the taco car seven minutes later: that is for people to say.
 
 ## Speed
 

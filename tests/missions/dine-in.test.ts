@@ -323,7 +323,7 @@ test('the strap: his cover comes down with him behind it', () => {
 test('under half he opens the flour, and one shot into it is enough', () => {
   const g = fight(), a = g.s.army, i = a.view.id.indexOf(ctx(g).boss('quartermaster')!.id), at = { stays: room(3, -3) };
   g.s.counters.host = 2;
-  g.s.counters['host/at'] = g.s.time;
+  g.s.counters['host/at'] = g.s.counters['host/came'] = g.s.time;
   a.hp[i] = a.max[i] * 0.5;
   const events = dine(g, 14, [at], (e) => said(e, 'dust/up'));
   assert.ok(said(events, 'dust/up') && line(events, lines.dust) && cloudy(ctx(g)));

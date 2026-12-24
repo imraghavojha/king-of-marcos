@@ -103,7 +103,9 @@ export function stores(c: C) {
   if (!c.used('book')) book.active = n['host/came'] !== undefined;
   if (c.used('book') && mark(c, 'book/taken')) { c.act(lines.ledger); c.act(cue('book/taken')); n['book/at'] = c.tick; }
   if (since(c, 'book/taken') > 2.6 && !beaten(c)) return down(c, i, at, true);
-  if (a.hp[i] > 0 && a.hp[i] < 90) return down(c, i, at, false);
+  // A shelf on his head brings him out from behind it. What happens to him happens on the open floor, where everybody sees it.
+  const shaken = a.hp[i] > 0 && a.hp[i] < 90;
+  if (shaken && n['host/came'] !== undefined && n['host/walks'] === undefined) return down(c, i, at, false);
 
   const mode = n.host ?? HIDES, t = since(c, 'host/at'), guns = shooters(c), inside = alive(c).some((p) => indoors(p.position) && depthOf(p.position) > 0.9);
   for (const e of g.events) if (e.type === 'shot') n['shot/at'] = c.tick;
@@ -116,8 +118,8 @@ export function stores(c: C) {
   if (mode === HIDES) {
     if (t > 1.5 && mark(c, 'said/behind')) c.act(lines.behind);
     const dry = guns.find((p) => empty(p) && depthOf(p.position) < 3), quiet = Math.min(t, n['shot/at'] === undefined ? 99 : since(c, 'shot/at'));
-    if (t > 2.5 && (dry || inside || (guns.length && quiet > BORED))) {
-      if (dry) c.act(lines.none); else if (!inside) c.act(lines.saving); else if (mark(c, 'said/behind')) c.act(lines.behind);
+    if (shaken || t > 2.5 && (dry || inside || (guns.length && quiet > BORED))) {
+      if (shaken) c.act(lines.shelf); else if (dry) c.act(lines.none); else if (!inside) c.act(lines.saving); else if (mark(c, 'said/behind')) c.act(lines.behind);
       c.act(cue('host/out'));
       mark(c, 'host/came');
       enter(c, OUT);
@@ -178,7 +180,7 @@ function count(c: C, guns: PlayerState[]) {
  * shoots you from where you cannot see him. */
 export function atBolt(c: C) {
   const g = host(c);
-  for (const p of alive(c)) if (p.use === 'work' && flat(p.position, areas.ice.center) < 3.4) guardOf(g, p).shot = Math.max(guardOf(g, p).shot, c.tick + 20);
+  for (const p of alive(c)) if (p.use === 'work' && flat(p.position, areas.ice.center) < 3.4) guardOf(g, p).shot = Math.max(guardOf(g, p).shot, c.tick + 45);
 }
 /** He sits down on what is left of his bench and counts. Nobody who still fights fights for him. */
 function down(c: C, i: number, at: Vec3, book: boolean) {

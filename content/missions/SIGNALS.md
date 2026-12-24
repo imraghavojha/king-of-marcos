@@ -266,7 +266,7 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | cobbler/divert | The cobbler sends them the wrong way. |
 | meal/load | Her van drives off. |
 | delivery/locked | A door handle. She has not given them the key yet. |
-| delivery/lit | The box on the roof of the delivery car goes on, violet. |
+| delivery/lit | The box on the roof of the delivery car goes on, violet. In the same second her own lamps go off, and she points at it. |
 | ride/on | Somebody drives. They leave her and run after the light. |
 | ride/horn | Two riders behind the car. |
 | ride/gate | Under the interstate pikes close one half of the road. |
