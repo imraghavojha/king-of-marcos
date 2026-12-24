@@ -250,7 +250,8 @@ test('boss ignores gunfire until use, shooting a prop and driving through the la
   g.tick();
   g.s.kit[0].frame.buttons = B.use;
   g.s.kit[0].frame.moveY = 1;
-  run(g, 20);
+  // Three metres from standing: a car with weight takes more than half a second.
+  run(g, 60);
   assert.equal(g.s.kills, 1);
   assert.equal(g.s.objective, null);
 });
