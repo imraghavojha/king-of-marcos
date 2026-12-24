@@ -1,4 +1,24 @@
 Tests on ea9eb35b (trial): tests/missions m to z, tests/net, and the ten files of tests/sim as before. Clean checkout, src/shared/movement.ts begins with f656a794, packs in place, Node 22, 4 cores. Nothing was repaired.
+The bare list is at the end; the reasons come first.
+
+18 are red, NONE is new since de81cabf. tests/net is all green. 15 are red on build with the old walk too; the other three were red on de81cabf already, and their reasons follow. I measured them again on ea9eb35b, in scratch copies: 1 the GAME, 2 the TEST.
+
+== The three that are still red ==
+GAME  still-water.test.ts:1186  whoever goes in beside the walk
+   Mission 5, small. From one place of ten (44 m, on the side of +2.4) whoever swims where the arrow points gets stuck in the water; with the old walk from none.
+   The cause is one number, walk.ts:164, the 0.7 in "flat(last.position, spot(s - next[0], 0)) < 0.7". The arrow points to the foot of the steps (41.5 m) and changes to their top (45.4 m) as soon as he is within 0.7 m of their middle line. The steps are only 0.45 m wide to each side. He is at 0.65 m, so still beside them in the water, and the arrow sends him against the side of the second step; there he stays until the test ends. With 0.6 there, all ten places get up; with 0.4 and with 0 too.
+   CORRECTION: tests-de81cabf.txt said the arrow jumps to the next steps. That was wrong, it is the top of the same steps.
+
+TEST  top-down-way.test.ts:365  the drive
+   Mission 9. As on de81cabf: the lab's player gives up a car that has not gone 3 m in 500 ticks and gets out at 23.4 s, because the soldier in front now needs 3.6 s instead of 2.6 to get ahead. If he may not get out, the test passes and the van is home after 77 s (old walk 75).
+
+TEST  water.test.ts:488  the ramp goes, and nobody who hangs from it
+   Mission 7. As on de81cabf: 7 s after the ramp starts to go he already stands on the bank (14.9 m) and the scene is at 'lookback'; the test hangs him back on the ramp of a scene that is over. Hung there after 4 s, and given 16 s instead of 9 because the ramp then still has to slide, he comes to the bank and the test passes.
+
+== The other 15 ==
+Reasons in tests-558fd3ea.txt, unchanged: west (ten; they stop before they play anything and say nothing about the walk), turn-13 (two), the crossbows in water.test.ts, top-down-2 and -4.
+
+Not in my share and not run: the new tests/sim/duo.test.ts and no-waves.test.ts, tests/characters, tests/lab, tests/stage.
 
 == Bare list ==
 778 tests ran to the end: 760 passed, 18 failed, 0 skipped, no file hung. de81cabf had 19 red.
