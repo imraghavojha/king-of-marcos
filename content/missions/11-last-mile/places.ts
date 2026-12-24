@@ -1,151 +1,97 @@
 import type { Vec3 } from '../../../src/shared/types.ts';
+import type { CompiledBuilding, Panel } from '../../../src/shared/city.ts';
+import type { Action } from '../../../src/sim/mission.ts';
+import type { VehicleId } from '../../../src/shared/types.ts';
+import type { Road } from './wheel.ts';
 
-// Road centre samples, westbound lane on the divided part of Loop 82.
-// Only the broad approach cylinders call ambushes. No prescribed driving line.
-const stop = (center: Vec3, radius = 8) => ({ center, radius });
-export const start: Vec3 = [3477, -32.6, -415];
-export const west = 2.02;
+// Real streets, laid from the map of the city. Everything that drives by itself here drives on these.
+export const roads = {
+  /** Over the hill: LBJ, Woods, Comanche, Student Center Drive, Sessom. 1.7 km. */
+  hill: [[-182, 683], [-120, 674], [-130, 618], [-140, 539], [-142, 532], [-144, 513], [-157, 434], [-158, 412], [-176, 290], [-184, 205], [-201, 205], [-317, 222], [-320, 222], [-325, 214], [-329, 210], [-338, 206], [-342, 206], [-418, 219], [-463, 225], [-489, 230], [-516, 233], [-523, 235], [-534, 236], [-544, 239], [-545, 222], [-548, 208], [-551, 201], [-558, 192], [-637, 113], [-651, 100], [-690, 70], [-764, -4], [-778, -21], [-792, -34], [-835, -79], [-840, -88], [-849, -112], [-860, -109], [-863, -107], [-890, -102], [-892, -95], [-931, -68], [-923, -79], [-923, -82], [-926, -88], [-934, -92], [-950, -86], [-970, -73], [-1042, -2], [-1055, 9], [-1061, 13], [-1076, 18], [-1083, 19], [-1101, 18]],
+  /** Hopkins, Comanche, Lindsey, Academy. 1.4 km. */
+  south: [[-182, 683], [-298, 701], [-344, 706], [-397, 713], [-404, 715], [-476, 724], [-486, 658], [-510, 469], [-530, 328], [-560, 335], [-603, 342], [-652, 353], [-657, 353], [-730, 372], [-757, 381], [-771, 391], [-779, 399], [-812, 350], [-829, 323], [-830, 319], [-840, 305], [-893, 250], [-965, 170], [-985, 152], [-1009, 127], [-1023, 115], [-1088, 49], [-1095, 40], [-1101, 18]],
+  /** LBJ, University Drive, Aquarena Springs, Sessom. 2.8 km. */
+  river: [[-182, 683], [-120, 674], [-130, 618], [-139, 546], [-132, 544], [-113, 542], [-106, 540], [-13, 526], [-22, 447], [-26, 423], [-25, 405], [36, 395], [62, 392], [69, 390], [109, 385], [116, 383], [174, 376], [189, 367], [201, 357], [212, 341], [220, 332], [241, 296], [242, 292], [250, 279], [251, 275], [259, 262], [276, 229], [301, 188], [335, 143], [339, 136], [354, 118], [358, 111], [403, 52], [414, 40], [422, 36], [412, 0], [407, -13], [399, -28], [388, -41], [353, -71], [330, -86], [304, -98], [251, -118], [222, -131], [194, -141], [106, -176], [80, -184], [77, -186], [63, -190], [43, -198], [31, -204], [0, -239], [-13, -247], [-23, -251], [-40, -255], [-66, -255], [-85, -249], [-91, -245], [-95, -244], [-117, -230], [-127, -226], [-138, -224], [-163, -225], [-227, -237], [-257, -241], [-283, -249], [-301, -259], [-347, -289], [-372, -303], [-396, -313], [-414, -318], [-417, -320], [-443, -326], [-485, -332], [-492, -334], [-541, -335], [-568, -331], [-596, -322], [-621, -311], [-644, -295], [-651, -287], [-667, -274], [-671, -267], [-702, -226], [-708, -216], [-720, -201], [-726, -191], [-745, -172], [-766, -156], [-773, -153], [-788, -143], [-792, -142], [-807, -132], [-811, -131], [-830, -120], [-840, -117], [-849, -112], [-860, -109], [-863, -107], [-921, -96], [-944, -89], [-950, -86], [-970, -73], [-1042, -2], [-1055, 9], [-1061, 13], [-1076, 18], [-1083, 19], [-1101, 18]],
+  /** Behind the wagon wall: Read Street, along the soccer field, Moore, Holland. */
+  out: [[-1101, 18], [-1112, 16], [-1123, 10], [-1142, -8], [-1195, 46], [-1229, 84], [-1233, 90], [-1241, 97], [-1261, 120], [-1264, 122], [-1275, 96], [-1292, 65], [-1319, 37], [-1367, -7], [-1380, -22], [-1412, -69], [-1415, -76], [-1427, -95], [-1441, -112], [-1455, -126], [-1499, -164], [-1522, -188], [-1511, -199]],
+  /** The same end by Academy and the houses. */
+  straight: [[-1101, 18], [-1112, 16], [-1127, 7], [-1167, -34], [-1190, -55], [-1217, -83], [-1240, -104], [-1288, -152], [-1298, -164], [-1318, -183], [-1331, -198], [-1401, -268], [-1408, -268], [-1416, -275], [-1425, -276], [-1431, -273], [-1438, -265], [-1449, -262], [-1511, -199]],
+} satisfies Record<string, Road>;
+export type RoadId = keyof typeof roads;
+
+const spot = (center: Vec3, radius: number, height?: number) => ({ center, radius, ...(height && { height }) });
+export const start: Vec3 = [-171, -25.4, 693];
+export const starts: Vec3[] = [start, [-168.6, -25.5, 694.4], [-173.4, -25.4, 694.6], [-171, -25.4, 696]];
+/** The truck, in front of the courthouse, nose to the east. */
+export const TRUCK: Vec3 = [-172, -25.35, 685.5];
+export const EAST = -1.72;
 export const areas = {
-  keys: stop([3474, -32.8, -418], 3),
-  exit: stop([3364, -32.5, -341], 52),
-  turnout: stop([3369, -32.5, -336]),
-  bend: stop([3290, -33, -267]),
-  creek: stop([3120, -32, -157], 65),
-  pursuit: stop([3074, -32, -182]),
-  ovens: stop([2650, -32, -399], 15),
-  loading: stop([2652, -32, -371], 4),
-  kennel: stop([2698, -32, -395]),
-  ditch: stop([2588, -32, -403]),
-  crossing: stop([2439, -30, -420], 80),
-  ramp: stop([2357, -29, -414]),
-  fork: stop([2001, -27, -385], 55),
-  // Clearly visible from the approach, before the steering decision.
-  highMarker: stop([1977, -26.9, -391]),
-  lowMarker: stop([2008, -26.9, -372]),
-  stands: stop([1600, -36, -358], 110),
-  turn: stop([1736, -33, -73], 120),
-  lane: stop([1555, -36, 106]),
-  lot: stop([1260, -36, 400], 31),
-  forecourt: stop([1184, -36, 398]),
-  deck: stop([1299, -24, -338], 48),
-  workshop: stop([1409, -37, -327], 5),
-  crest: stop([1154, -25, -292]),
-  arena: stop([697, -36, -35], 58),
-  ponies: stop([776, -36, -82]),
-  river: stop([442, -40, 32], 44),
-  spare: stop([219, -38, 331]),
-  theatre: stop([224, -38, 326], 58),
-  bridge: stop([360, -36, 591], 75),
-  east: stop([473, -40, 29]),
-  alleys: stop([174, -37, 376]),
-  dogs: stop([293, -38, 606]),
-  relay: stop([-118, -28, 738]),
-  eastGate: stop([-120, -27, 674], 25),
-  square: stop([-181, -25.1, 684], 17),
-  cooler: stop([-182, -24.99, 699], 1.65),
-  pawn: stop([-204, -25, 688]),
-  steps: stop([-142, -27, 691]),
-  loose: stop([-168, -26, 699], 3),
-  escape: stop([-246, -24, 693]),
-  springboard: stop([293, -38, 606], 18),
-  ditchWest: stop([360, -36, 591], 18),
-  // The spare must stand on the shoulder, clear of the landing line.
-  rescue: stop([323, -37.2, 606]),
-  stirrup: stop([-166, -26, 702]),
-  engine: stop([462, -41.6, 541]),
-  bank: stop([609, -39, 563], 35),
-  austin: stop([1050, -37, 367], 28),
-  stadiumRoad: stop([863, -38, 128], 28),
-  infirmary: stop([750, -37, 18], 16),
-  ambulance: stop([741, -37, 22], 4),
-  hose: stop([726, -37, 11], 3),
-  cortege: stop([697, -36, -35], 38),
-  viaduct: stop([216, -36, -133], 42),
-  switch: stop([-236, -21, -238], 45),
-  hillCar: stop([-663, 8, -249]),
-  rise: stop([-521, -13, -335], 45),
-  westFork: stop([-726, 11, -191], 50),
-  turnNorth: stop([-478, -26, 709], 36),
-  uphill: stop([-508, -18, 485], 50),
-  avenue: stop([-527, -7, 350]),
-  bendWest: stop([-544, -2, 239], 50),
-  hill: stop([-622, 4, 128]),
-  gate: stop([-789, 12, -32], 48),
-  last: stop([-736, 11, -53]),
-  loop: stop([-636, 10, -102], 22),
-  handoff: stop([-576, 14, -27], 12),
-  latch: stop([-568, 14, -35], 3),
+  square: spot([-175, -25, 688], 60),
+  /** Where the engine looks after the ground. Between these places there is only street, and what ahead.ts puts on it. */
+  bend: spot([61, -36, 213], 30),
+  hillside: spot([-583, 0, 167], 30),
+  cooler: spot([-182, -24.99, 699], 2.4),
+  bonnet: spot([-168.8, -25.4, 686], 2.4),
+  crew: spot([-190, -24.95, 693.5], 4),
+  sedan: spot([-190, -24.96, 684.5], 4),
+  suburban: spot([-160, -25.8, 690], 4),
+  bike: spot([-177, -25.2, 697.5], 3),
+  /** Academy Street, where every road to the west goes through. */
+  wall: spot([-1120, 19.7, 11.5], 9),
+  /** Read Street, on the far side of it. */
+  beyond: spot([-1137, 19.9, -4], 6),
+  before: spot([-1101, 19.4, 18], 34),
+  field: spot([-1240, 20, 97], 40),
+  /** Where the street meets Holland, in front of her house. */
+  porch: spot([-1513, 26.4, -199], 15),
 };
 
-// Forward scouts know the service drives beside Loop 82. Each short line
-// starts off the travelled lane and ends where the horses can cut across it.
-export const spurs: Record<string, Vec3[]> = {
-  creekCut: [
-    [3232, -33, -219],
-    [3205, -33, -191],
-    [3166, -32, -167],
-    [3133, -32, -161],
-    [3098, -32, -168],
-    [3040, -30.5, -198],
-  ],
-  ovensCut: [
-    [2960, -29.6, -220],
-    [2900, -30.4, -264],
-    [2843, -30.7, -307],
-    [2786, -32, -357],
-    [2746, -32, -382],
-  ],
-  overpassCut: [
-    [2260, -28, -418],
-    [2224, -28, -411],
-    [2128, -27, -401],
-    [2050, -27, -390],
-  ],
-  stadiumCut: [
-    [1755, -33, -381],
-    [1680, -35, -378],
-    [1602, -36, -360],
-    [1510, -33.3, -354],
-  ],
-  marketCut: [
-    [1820, -31, -142],
-    [1770, -32, -102],
-    [1680, -34, -9],
-    [1600, -35, 69],
-  ],
-  stadiumReturn: [
-    [932, -37, -148],
-    [902, -37, -139],
-    [816, -37, -100],
-    [736, -37, -53],
-  ],
-  marketReturn: [
-    [899, -38, 400],
-    [831, -38, 431],
-    [730, -39, 488],
-    [660, -39, 536],
-  ],
-  riverCut: [
-    [328, -37.1, 161],
-    [279, -36.8, 218],
-    [224, -38, 306],
-  ],
-  southCut: [
-    [599, -37, 21],
-    [544, -39, 26],
-    [470, -42.9, 37],
-    [425, -40, 39],
-  ],
-  ridgeCut: [
-    [76, -32.9, -194],
-    [26, -32, -210],
-    [-53, -30.1, -258],
-    [-128, -27.9, -235],
-  ],
-  busCut: [
-    [-602, -5.7, -328],
-    [-631, -1.1, -310],
-    [-668, 5.8, -273],
-    [-703, 11, -223],
-  ],
-};
+/** Left at the kerb, about every four hundred metres of every street. */
+export const SPARES: Action[] = ([
+  ['sedan', [-2.4, -31.68, 407], -1.37],
+  ['pickup', [295.9, -36.69, 206.8], -0.56],
+  ['suburban', [314, -36.92, -99.2], 1.17],
+  ['sedan', [-38, -30.42, -259.6], 1.46],
+  ['golfCart', [-400.6, -18.9, -319.8], 1.28],
+  ['pickup', [-733.2, 11.36, -191.7], 2.4],
+  ['sedan', [-284.4, -13.61, 211.7], 1.72],
+  ['pickup', [-605.8, 2.93, 136.6], 0.79],
+  ['suburban', [-893, 13.69, -104.4], 2.34],
+  ['sedan', [-477.4, -24.99, 678.1], 0.14],
+  ['golfCart', [-576.9, -9.42, 332.3], 1.74],
+  ['pickup', [-883, 10.56, 252.3], 0.75],
+  ['sedan', [-1220.4, 17.85, 66.3], 2.41],
+  ['pickup', [-1383.2, 23.72, -36.5], 0.61],
+] as [VehicleId, Vec3, number][]).map(([vehicle, at, yaw]) => ({ vehicle, at, yaw }));
+
+/** Her front door, in the middle of the leaf, and the way out of it. A real house, and the door is really there. */
+export const DOOR: { at: Vec3; out: [number, number] } = { at: [-1528.5, 29, -210.3], out: [0.7, 0.71] };
+
+/** Red Boar men who were caught on Tuesday. They sit on the kerb, with nobody to guard them, and look at how it is done. */
+export const CREW: { at: Vec3; yaw: number }[] = [
+  { at: [-184.4, -25.05, 690.6], yaw: -1.5 },
+  { at: [-185.8, -25, 692], yaw: -1.3 },
+  { at: [-185.4, -25, 689.2], yaw: -1.7 },
+];
+
+// Three wagons, end to end, chained. The line stands across the street, and the street bends here.
+const ALONG = Math.atan2(-1127 - -1112, 7 - 16);
+/** Direction in which the street leaves town there. */
+export const OUT: [number, number] = [Math.sin(ALONG), Math.cos(ALONG)];
+const wood = (center: Vec3, half: Vec3, health: number, yaw = ALONG): Panel => ({
+  kind: 'partition', surface: 'wood', build: 'woodPost', storey: 1, center, half, yaw, pitch: 0, health, mass: 90, need: 0, supports: [], outline: null, opening: null,
+});
+export const WALL = 110001;
+/** Middle of each wagon, metres to the right of the middle of the street. */
+export const WAGONS = [-9.6, -4.8, 0, 4.8, 9.6];
+export const wagon = (side: number, up = 0): Vec3 => [areas.wall.center[0] - OUT[1] * side, areas.wall.center[1] + up, areas.wall.center[2] + OUT[0] * side];
+/** Single wagons across one half of a street: where, and which way the street goes. The other half is free, for whoever sees them in time. */
+export const HALVES: [number, number, number, number][] = [[125.3, -35.91, 384.5, 1.7], [389.8, -39.21, 65.3, 2.48], [117.5, -34.99, -173.9, -1.93], [-308.9, -19.92, -261.3, -2.14], [-683.9, 8.72, -254.1, -0.64], [-223.9, -16.43, 211, -1.44], [-593.7, 1.41, 152.8, -2.36], [-515.2, -14.7, 451.2, -3.01], [-810.3, 1.03, 347.8, -2.56], [-1278.7, 19.56, 95, -2.67]];
+/** Taken at a good twelve metres a second a wagon is firewood. Slower than that it is a wall. */
+export const structures: CompiledBuilding[] = [{
+  id: WALL, name: 'Wagon wall', hero: false, enterable: false, min: [-1134, 18, -2], max: [-1106, 23, 25],
+  panels: WAGONS.map((s) => wood(wagon(s, 1.05), [2.3, 0.75, 0.85], 130)),
+}, ...HALVES.map(([x, y, z, yaw], k): CompiledBuilding => ({
+  id: WALL + 1 + k, name: 'Wagon', hero: false, enterable: false, min: [x - 3, y - 0.5, z - 3], max: [x + 3, y + 3, z + 3],
+  panels: [wood([x, y + 1.05, z], [2.3, 0.75, 0.85], 130, yaw)],
+}))];

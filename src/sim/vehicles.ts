@@ -213,8 +213,15 @@ export function drive(g: Game) {
           t = b.z[i] - p[2];
         if (Math.abs(u * dz - t * dx) > h.width + 0.32 || Math.abs(u * dx + t * dz) > h.length + 0.35) continue;
         if (b.unit[i] === unit.spearman && Math.cos(b.yaw[i] - v.yaw) * Math.sign(v.speed) < -0.3) {
-          v.speed = 0;
-          v.health = Math.max(0, v.health - 100);
+          // It nearly stops the car, and that is the end of the spear and of whoever leaned on it. Otherwise the same man
+          // would stop it again with every start, until it is a wreck.
+          const speed = v.speed;
+          v.speed = Math.sign(speed) * 4;
+          v.health = Math.max(0, v.health - 55);
+          if (a.hp[i]) {
+            g.events.push({ type: 'mission', id: g.mission.id, phase: 'spear/breaks', at: [b.x[i], b.y[i] + 1, b.z[i]] });
+            wound(g, i, 999, [dx * speed * 0.6, 3, dz * speed * 0.6], 'vehicle');
+          } else a.pile[i] = 0;
           break;
         }
         if (!a.hp[i]) {

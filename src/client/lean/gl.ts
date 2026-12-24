@@ -5,7 +5,7 @@ export class Program {
   readonly program: WebGLProgram; private readonly at = new Map<string, WebGLUniformLocation | null>(); private readonly gl: GL; private readonly name: string; private linked = false;
   constructor(gl: GL, name: string, vertex: string, fragment: string, defines: Record<string, number | string> = {}) {
     this.gl = gl; this.name = name; this.program = gl.createProgram()!;
-    const head = `#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DShadow;precision mediump sampler2DArray;\n${Object.entries(defines).map(([k, v]) => `#define ${k} ${v}`).join('\n')}\n`;
+    const head = `#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DShadow;precision mediump sampler2DArray;precision highp sampler3D;\n${Object.entries(defines).map(([k, v]) => `#define ${k} ${v}`).join('\n')}\n`;
     for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) { const s = gl.createShader(type)!; gl.shaderSource(s, head + source); gl.compileShader(s); gl.attachShader(this.program, s); }
     // Not asked about yet: the driver works on all of them at the same time that way.
     gl.linkProgram(this.program);
@@ -49,15 +49,15 @@ export function nearest(gl: GL, target: number): void { gl.texParameteri(target,
 /** Time on the graphics chip, read when it is there. */
 export class Clock {
   private readonly ext: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null; private readonly open: [string, WebGLQuery][] = []; private readonly spare: WebGLQuery[] = []; private readonly gl: GL; private running = false;
-  readonly times = new Map<string, number[]>(); on = true;
+  readonly times = new Map<string, number[]>(); on = true; /** Milliseconds of all passes since somebody last set it to 0. */ spent = 0;
   constructor(gl: GL) { this.gl = gl; this.ext = gl.getExtension('EXT_disjoint_timer_query_webgl2') as typeof this.ext; }
-  begin(name: string): void { if (!this.ext || !this.on || this.open.length > 40) return; const q = this.spare.pop() ?? this.gl.createQuery()!; this.gl.beginQuery(this.ext.TIME_ELAPSED_EXT, q); this.open.push([name, q]); this.running = true; }
+  begin(name: string): void { if (!this.ext || !this.on || this.open.length > 90) return; const q = this.spare.pop() ?? this.gl.createQuery()!; this.gl.beginQuery(this.ext.TIME_ELAPSED_EXT, q); this.open.push([name, q]); this.running = true; }
   end(): void { if (!this.running) return; this.gl.endQuery(this.ext!.TIME_ELAPSED_EXT); this.running = false; }
   collect(): void {
     const { gl } = this; if (!this.ext) return;
-    while (this.open.length > 12) {
+    while (this.open.length > 24) {
       const [name, q] = this.open[0]; if (!gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) return;
-      const ms = gl.getQueryParameter(q, gl.QUERY_RESULT) as number / 1e6; this.open.shift(); this.spare.push(q);
+      const ms = gl.getQueryParameter(q, gl.QUERY_RESULT) as number / 1e6; this.open.shift(); this.spare.push(q); this.spent += ms;
       let l = this.times.get(name); if (!l) this.times.set(name, l = []); l.push(ms); if (l.length > 3000) l.shift();
     }
   }

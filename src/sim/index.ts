@@ -1,4 +1,9 @@
 import { remember } from './told.ts';
+import { holdTick } from './blocks.ts';
+import { crewTick } from './crew.ts';
+import { jobTick } from './jobs.ts';
+import { answersTick } from './answers.ts';
+import { habitsTick, recall, tell } from './habits.ts';
 import { initialSets, applyHeroSets } from './hero-sets.ts';
 import { approach } from './approach.ts';
 import { parkingTick } from './parked-combat.ts';
@@ -71,7 +76,7 @@ export interface Checkpoint {
   state: State;
 }
 export interface Sim {
-  input(player: PlayerId, frame: InputFrame): void;
+  input(player: PlayerId, frame: InputFrame, moves?: readonly InputFrame[]): void;
   /** Borrowed until next tick. Copy before storing or queueing asynchronously. */
   tick(): { snapshot: Snapshot; events: SimEvent[] };
   join(member: Member): boolean;
@@ -84,6 +89,12 @@ export function registerMission(mission: Mission) {
   missions.set(mission.id, mission);
 }
 
+const clean = (f: InputFrame) => ({
+  moveX: Math.min(1, Math.max(-1, f.moveX || 0)),
+  moveY: Math.min(1, Math.max(-1, f.moveY || 0)),
+  pitch: Math.max(-1.56, Math.min(1.56, f.pitch || 0)),
+  yaw: Number.isFinite(f.yaw) ? f.yaw : 0,
+});
 export class Game implements Sim {
   lag: { rewind(player: number, id: number, out: Float32Array): boolean } | null = null;
   past = new Float32Array(4);
@@ -226,6 +237,7 @@ export class Game implements Sim {
       motion: newMotion(),
     });
     s.kit.push(inventory([...guns], yaw));
+    recall(this, member.id, member.habits ?? this.mission.habits);
     return true;
   }
   leave(id: number) {
@@ -240,17 +252,17 @@ export class Game implements Sim {
     this.s.players.splice(i, 1);
     this.s.kit.splice(i, 1);
   }
-  input(id: number, frame: InputFrame) {
+  /** `moves`: the steps he takes in this tick, if it is not just this one. A friend's line can be stuck, and then come free. */
+  input(id: number, frame: InputFrame, moves?: readonly InputFrame[]) {
     const i = this.playerIndex(id);
     if (i < 0) return;
+    if (moves && !(moves.length === 1 && moves[0].seq === frame.seq)) this.s.kit[i].moves = moves.map((m) => ({ ...m, ...clean(m) }));
+    else delete this.s.kit[i].moves;
     const f = this.s.kit[i].frame;
     f.seq = frame.seq;
     f.buttons = frame.buttons | 0;
     f.weaponSlot = frame.weaponSlot | 0;
-    f.moveX = Math.min(1, Math.max(-1, frame.moveX || 0));
-    f.moveY = Math.min(1, Math.max(-1, frame.moveY || 0));
-    f.pitch = Math.max(-1.56, Math.min(1.56, frame.pitch || 0));
-    f.yaw = Number.isFinite(frame.yaw) ? frame.yaw : 0;
+    Object.assign(f, clean(frame));
   }
   save() {
     return { mission: this.mission.id, state: structuredClone(this.s) };
@@ -315,8 +327,11 @@ export class Game implements Sim {
     if (this.output.snapshot.tick !== 0) this.events.length = 0;
     if (this.s.retry) {
       const retries = this.s.director.recovering + 1,
-        again = this.s.acts.retries + 1;
+        again = this.s.acts.retries + 1,
+        { said } = this.s.acts;
       this.restore();
+      // The players remember what came before they fell. So nothing of that comes first now.
+      this.s.acts.said = said;
       this.s.director.recovering = retries;
       withdrawReserves(this);
       if (this.mission.acts) retryAct(this, again);
@@ -376,6 +391,13 @@ export class Game implements Sim {
     }
     waterTick(this);
     if (!s.openingHold) {
+      habitsTick(this);
+      answersTick(this);
+      jobTick(this);
+      if (this.mission.acts) {
+        crewTick(this);
+        holdTick(this);
+      }
       if (this.mission.acts) {
         press(this);
         hunt(this);
@@ -388,6 +410,7 @@ export class Game implements Sim {
     if (this.mission.acts) actTick(this);
     else if (s.objective && !s.openingHold) this.runtime.advance();
     else if (s.openingHold) s.since = s.time;
+    tell(this);
     // Mission hooks can govern the motor after the physics step.
     for (const v of s.vehicles) v.driveSpeed = v.speed;
     parkedFootprints(this);

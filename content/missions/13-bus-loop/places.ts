@@ -31,7 +31,7 @@ export const areas = {
   towerFoot: spot([-603.4, 13.2, -53], 4),
   fall: spot([-609, 12.8, -58.5], 5),
   /** Everything under the top deck, once the stairs burn. */
-  below: spot([-607, 15.5, -45], 70, 7),
+  below: spot([-607, 15.5, -45], 70, 8.7),
   /** The top deck, where the bridge will come down. */
   deckEdge: polygon([edge(1.5, -1), edge(18, -1), edge(18, -12), edge(1.5, -12)].map((p) => [p[0], p[2]] as [number, number]), 25.6, 1.6),
   porch: spot([-520, 8.25, 34.2], 7),
@@ -98,6 +98,25 @@ const pavement = (x: number, y: number, z: number, long: number, pieces: number)
     const d = (i - (pieces - 1) / 2) * long * Math.SQRT1_2;
     return { kind: 'floor', surface: 'concrete', build: 'slab', storey: 0, center: [x + d, y, z - d], half: [long / 2, 0.14, 1.75], yaw: Math.PI / 4, pitch: 0, health: 9000, mass: 4000, need: 0, supports: [], outline: null, opening: null };
   });
+// The two flights of the garage's stair lie side by side, and nothing keeps anybody from stepping off the upper one. Until the
+// building has a railing there, this is it: four short pieces per storey, along the slope.
+export const RAILS: { at: Vec3; yaw: number }[] = [14.05, 17.67, 21.29].map((y) => ({ at: [-607.9, y, -4.6] as Vec3, yaw: Math.PI / 4 }));
+const railing = RAILS.flatMap(({ at: [x, y, z] }): Panel[] =>
+  [1.42, 0.475, -0.475, -1.42].map((s) => ({ kind: 'rail', surface: 'metal', build: 'railing', storey: 0, center: [x + s * Math.SQRT1_2, y + 1.85 + ((1.9 - s) / 3.8) * 1.77 + 0.5, z + s * Math.SQRT1_2], half: [0.49, 0.55, 0.04], yaw: -Math.PI / 4, pitch: 0, health: 400, mass: 40, need: 0, supports: [], outline: null, opening: null })));
+// What people dragged up to the top deck and hid behind, as src/client/stage/siege/roof.ts draws it: metres along the parapet and out
+// from it, turn, half sizes. tests/missions/west.test.ts keeps both lists the same.
+const SIZES = { burntCar: [0.9, 0.68, 2.15], sandbags: [1.5, 0.48, 0.3], table: [1.1, 0.42, 0.18], blocks: [1.6, 0.46, 0.26], crates: [0.95, 0.42, 0.45], generator: [0.55, 0.45, 0.35], tyres: [0.6, 0.36, 0.5], lampPost: [0.35, 0.36, 0.35], car: [0.95, 0.75, 2.35] } satisfies Record<string, Vec3>;
+export const COVER: [kind: keyof typeof SIZES, a: number, o: number, turn: number][] = [
+  ['sandbags', 7, -11.4, 0.05], ['table', 11.8, -12, -0.12], ['blocks', 17.6, -11.6, 0.1], ['burntCar', -8.5, -4.6, 1.15], ['crates', -14.2, -3.2, 0.4], ['generator', -3.4, -8.6, 0.2], ['tyres', -4.6, -2.2, 1], ['crates', -19.4, -10.5, 1.3],
+  ['burntCar', 30.4, -5.4, -0.5], ['sandbags', 31.6, -9.2, 0.35], ['lampPost', 38.5, -8.8, 1.35], ['tyres', 33.8, -2.6, 2], ['blocks', 45.6, -4.4, 1.2], ['crates', 47, -9.4, 0.2], ['burntCar', 25, -32.6, 1.6], ['crates', 3.5, -34, 0.1],
+  ['car', 15, -33.4, 0.03], ['car', 19, -33.2, -0.04], ['car', 33.5, -33.4, 0], ['car', 41, -33.3, 0.05], ['car', -20, -17.5, 1.6],
+];
+const cover = COVER.map(([kind, a, o, turn]): Panel => {
+  const half = SIZES[kind] as Vec3, at = edge(a, o, 24.91), stone = kind === 'sandbags' || kind === 'blocks', oak = kind === 'crates' || kind === 'table';
+  return { kind: 'wall', surface: stone ? 'concrete' : oak ? 'wood' : 'metal', build: stone ? 'slab' : oak ? 'woodPost' : 'metalSheet', storey: 0, center: [at[0], at[1] + half[1], at[2]], half: [...half], yaw: 2.352 + turn, pitch: 0, health: oak ? 260 : 4000, mass: 300, need: 0, supports: [], outline: null, opening: null };
+});
 export const structures: CompiledBuilding[] = [
+  { id: 130003, name: 'What they hid behind', hero: false, enterable: false, min: [-660, 24, -90], max: [-570, 27, 20], panels: cover },
+  { id: 130002, name: 'Stair railing', hero: false, enterable: false, min: [-610, 13, -7], max: [-605, 27, -2], panels: railing },
   { id: 130001, name: 'Back pavement', hero: false, enterable: false, min: [-574, 13, -44], max: [-533, 15, -6], panels: [...pavement(-565.4, 14.02, -14.6, 5.4, 3), ...pavement(-545.9, 13.68, -29.9, 5.6, 5)] },
 ];

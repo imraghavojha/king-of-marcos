@@ -102,7 +102,7 @@ test('bridge, cable, tilt, fall: every step once, and then the way is free', () 
   events.push(...watch(g, 0.2, [eye[0], eye[1] - 1.1, eye[2]]));
   g.runtime.activate(g.mission.props!.findIndex((p) => p.id === 'eye'));
   events.push(...watch(g, 4, aboard(0, 12, 0)));
-  events.push(...watch(g, 26));
+  events.push(...watch(g, 40));
   for (const id of ['comes', 'rams', 'across', 'taut', 'tips', 'falls', 'look back', 'over']) assert.equal(said(events, 'big/' + id), 1, id);
   assert.ok(down(g.runtime));
   run(g, 1, LOOP);
@@ -110,7 +110,7 @@ test('bridge, cable, tilt, fall: every step once, and then the way is free', () 
 });
 test('if nobody dares to cross, the tower does not stand there for ever', () => {
   const g = ready();
-  watch(g, 130);
+  watch(g, 150);
   assert.ok(down(g.runtime));
 });
 test('a wrecked bus is replaced, and the empty one drives home by itself', () => {
@@ -133,4 +133,10 @@ test('the empty bus waits for people on foot, but not for ever', () => {
   assert.ok(moved() < 3, String(moved()));
   run(g, 20, [-690, 10, 70]);
   assert.ok(moved() > 40);
+});
+
+test('the cover on the roof is where the stage draws it', async () => {
+  const { DECK, PARKED, SOLID } = await import('../../src/client/stage/siege/roof.ts'), { COVER } = await import('../../content/missions/13-bus-loop/places.ts');
+  const drawn = [...DECK.filter((p) => SOLID[p.kind]).map((p) => [p.kind, p.a, p.o, p.turn]), ...PARKED.map((p) => ['car', p.a, p.o, p.turn])];
+  assert.deepEqual(COVER.map(String).sort(), drawn.map(String).sort());
 });

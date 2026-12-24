@@ -250,6 +250,18 @@ test('whatever anybody presses on moving ground, both machines agree and nobody 
   }
 });
 
+test('the dead slide with the floor they lie on, and do not stay in the air when it is gone', () => {
+  const g = new Game(config(), { mission: arena({ start: [0, 20, 6], course: { pieces: [{ ...floor([{ t: 1, turn: [0, -0.7, 0] }]), then: { keys: [{ t: 1, turn: [0, -0.7, 0] }], cues: [{ t: 1, what: 'break' }] } }] }, setup: [{ spawn: { unit: 'levy', at: [0, 20, 2], count: 2, fixed: true } }] }) }), b = g.s.army.view;
+  g.tick();
+  g.s.army.hp.fill(0, 0, 2);
+  g.runtime.act({ piece: 'floor', do: 'start' });
+  for (let t = 0; t < 45; t++) g.tick();
+  assert.ok(b.z[0] < 1 && b.y[0] < 20.2 && b.y[0] > 10, `${b.y[0]}, ${b.z[0]}`);
+  g.runtime.act({ piece: 'floor', do: 'then' });
+  for (let t = 0; t < 200; t++) g.tick();
+  assert.ok(Math.abs(b.y[0]) < 0.01 && Math.abs(b.y[1]) < 0.01, 'on the ground');
+});
+
 test('a checkpoint brings the ground back too', () => {
   const g = new Game(config(), { mission: arena({ start: [0, 20, 0], course: { pieces: [floor([{ t: 1, move: [0, -9, 0] }])] } }) });
   const saved = g.save();
@@ -313,6 +325,53 @@ const corner = () => building(
   wall([1.5, 4.2, 2.9], [1.5, 1, 0.09], { supports: [4], need: 1 }),
 );
 const falling: CourseDef = { pieces: [{ id: 'corner', at: [3, 0, 0], from: { building: 6, boxes: [{ at: [2, 2, 0], half: [1.5, 1.7, 1] }] }, blocks: [{ at: [-1.5, 3.1, 0], half: [1.5, 0.1, 3], look: 'none' }], keys: [{ t: 1, move: [0, -1.5, 0], ease: 'linear' }] }] };
+
+test('asked all at once or one by one, the pieces give the same answers, at any tick and after going back', () => {
+  let n = 4711;
+  const random = () => (n = (Math.imul(n, 48271) >>> 0) % 2147483647) / 2147483647, some = (k: number) => (random() * 2 - 1) * k;
+  const pieces: NonNullable<CourseDef['pieces']> = Array.from({ length: 9 }, (_, i) => ({
+    id: 'p' + i, at: [some(12), some(5), some(12)], yaw: some(3), blocks: [{ at: [some(2), 0, some(2)], half: [0.5 + random() * 3, 0.2 + random(), 0.5 + random() * 3], yaw: some(1) }],
+    keys: i % 3 ? [{ t: 0.5 + random() * 2, move: [some(4), some(4), some(4)], turn: [some(1), some(1), some(1)], ease: 'slam' }] : [],
+    ...(i % 4 === 1 && { then: { keys: [{ t: 1, move: [some(6), some(6), some(6)] }] } }),
+  }));
+  const all = new Course({ pieces }), alone = pieces.map((p) => new Course({ pieces: [p] }));
+  const starts = pieces.map((_, i) => (i % 3 ? 5 + i * 4 : 0)), thens = pieces.map((_, i) => (i % 4 === 1 ? 60 + i : 0));
+  all.state = { ...all.state, starts, thens };
+  alone.forEach((c, i) => (c.state = { ...c.state, starts: [starts[i]], thens: [thens[i]] }));
+  let hits = 0;
+  for (let q = 0; q < 12000; q++) {
+    // Mostly forwards, sometimes a few ticks back as in a replay, sometimes long after everything has come to rest.
+    const now = q % 40 === 39 ? 4000 : Math.max(1, Math.floor(q / 80) - (q % 7 === 0 ? 4 : 0));
+    for (const c of [all, ...alone]) c.now = now;
+    const [x, y, z] = [some(22), some(14), some(22)], tick = q % 5 ? now : now - 1;
+    const tops = alone.map((c) => c.top(x, z, y, tick));
+    assert.equal(all.top(x, z, y, tick), Math.max(...tops));
+    assert.equal(all.overlap(x, y, z, 0.31, 1.75), Math.max(...alone.map((c) => c.overlap(x, y, z, 0.31, 1.75))));
+    const d = [some(1), some(1), some(1)], l = Math.hypot(...d), [a, b, c] = d.map((v) => v / l), hit = all.ray(x, y, z, a, b, c, 30), own = alone.map((o) => (o.ray(x, y, z, a, b, c, 30) < 0 ? Infinity : o.distance));
+    assert.equal(hit < 0 ? Infinity : all.distance, Math.min(...own));
+    if (hit >= 0) hits++;
+  }
+  assert.ok(hits > 400, `only ${hits} rays met anything`);
+});
+
+test('ruins at rest cost next to nothing', () => {
+  const c = new Course({ pieces: Array.from({ length: 11 }, (_, i) => ({ id: 'r' + i, at: [i * 4, 0, 0], blocks: Array.from({ length: 6 }, (_, k) => ({ at: [0, k, 0] as Vec3, half: [2, 0.4, 2] as Vec3 })), keys: [{ t: 1, move: [0, -1, 0] }] })) });
+  c.state.starts.fill(1);
+  const ask = (x: number) => {
+    const from = performance.now();
+    for (let q = 0; q < 200000; q++) {
+      c.now = 500 + Math.floor(q / 2000);
+      c.top(x + (q % 7), 0, 9);
+      c.under([x, 0, 0], c.now - 1);
+      c.overlap(x, 0, 3, 0.3, 1.7);
+    }
+    return ((performance.now() - from) * 1e6) / 600000;
+  };
+  ask(900);
+  const far = ask(900);
+  // About 35 ns on an M1 Max, and 1,800 before there was one box around everything. Generous, because other work may share the processor.
+  assert.ok(far < 250, `${far.toFixed(0)} ns for a question far away`);
+});
 
 test('a piece takes panels out of a building at its start, silently, and a checkpoint puts them back', () => {
   const g = new Game(config(), { buildings: [corner()], mission: arena({ start: [1.5, 3.2, 0], course: falling }) }), c = g.world.course!, p = g.s.players[0];

@@ -92,8 +92,8 @@ export const tunnel: Walk = {
   on: (f) => f.has('film/tunnel') && !(f.age('mouth/opens') > 4.6) && !f.has('hands/start'),
   back: 1.35, low: 0.16, lens: 37, pace: 0.36,
   ahead: (f) => (f.active('mouth') ? bowl(41, 46, 1.6) : null),
-  // Up in a quarter of a second, held for a breath, and then the stadium comes out of it, the nearest things first.
-  veil: (f) => { const t = f.age('mouth/opens'); return t < 0 ? 0 : t < 0.7 ? 0.97 * Math.min(1, t / 0.22) : 0.97 * Math.exp(-(t - 0.7) * 1.7); },
+  // Up in a quarter of a second, and then the stadium comes out of it, the nearest things first. Never all white: the men in front stay to be seen.
+  veil: (f) => { const t = f.age('mouth/opens'); return t < 0 ? 0 : t < 0.5 ? 0.6 * Math.min(1, t / 0.22) : 0.6 * Math.exp(-(t - 0.5) * 1.9); },
   look: (f) => {
     const t = f.age('mouth/opens');
     return { stops: t < 0 ? -0.85 : -0.85 * Math.max(0, 1 - t / 1.2), contrast: 1.34, saturation: 0.8, vignette: 0.5, haze: 1.9, fill: 0.02 };

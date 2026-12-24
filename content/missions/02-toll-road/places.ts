@@ -1,6 +1,7 @@
 import type { CompiledBuilding, Panel } from '../../../src/shared/city.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { polygon } from '../../../src/sim/region.ts';
+import { LIP, SPAN, TOP, Z } from './flyover.ts';
 
 // The interstate runs north-east to south-west over Aquarena. The army holds the deck, the underpass and the strip
 // west of it. `deck(side, along)`: metres across and along the northbound lanes from the toll beam, along = north-east.
@@ -73,6 +74,10 @@ export const areas = {
   court: spot([2747, -32, -445], 6, 3),
   lounge: spot([2765, -31.5, -470], 5, 1.6),
   tray: spot([2741, -32.1, -428], 2),
+  // The new exit, see flyover.ts. One drives round the foot of it and up.
+  span: polygon([[LIP - SPAN + 1.4, Z - 4.4], [LIP - 0.6, Z - 4.4], [LIP - 0.6, Z + 4.4], [LIP - SPAN + 1.4, Z + 4.4]], TOP, 2),
+  ramp: polygon([[LIP - 0.6, Z - 5], [2722, Z - 5], [2722, Z + 5], [LIP - 0.6, Z + 5]], -26, 7),
+  foot: spot([2739, -32, -418], 5, 3),
 };
 
 /** Doors of the motel that stand open: people have been running in all day. */

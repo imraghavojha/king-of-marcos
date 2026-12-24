@@ -19,6 +19,11 @@ export function regard(subjects: readonly Subject[], eye: Vec3, yaw: number, pit
   }
   return best;
 }
+/** His own back stands in front of it. Closer would only show more jacket. */
+export function hidden(eye: Vec3, at: Vec3, body: Vec3): boolean {
+  const d: Vec3 = [at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]], b: Vec3 = [body[0] - eye[0], body[1] - eye[1], body[2] - eye[2]], n = Math.hypot(...d), along = (d[0] * b[0] + d[1] * b[1] + d[2] * b[2]) / n;
+  return along > 0.2 && along < n && Math.hypot(b[0] - (d[0] / n) * along, (b[1] - (d[1] / n) * along) * 0.4, b[2] - (d[2] / n) * along) < 0.3;
+}
 /** The height of the picture in degrees in which the subject takes its share. */
 export const framing = (size: number, far: number) => clamp((2 * Math.atan(size / 2 / far) * 180) / Math.PI, 19, 60);
 
@@ -34,7 +39,7 @@ export class Gaze {
     const l = ctx.local; if (!l) return;
     const v = l.state.velocity, still = quiet && !calm.matches && !ctx.film?.active && l.state.stance === 'stand' && l.state.vehicle === null && l.zoom < 0.1 && Math.hypot(v[0], v[2]) < 0.35;
     if ((this.next -= dt) <= 0) {
-      this.next = 0.1; const c = ctx.camera.position, seen = still ? regard(this.subjects, [c.x, c.y, c.z], l.yaw, l.pitch, this.held?.id ?? null, clear) : null;
+      this.next = 0.1; const c = ctx.camera.position, own = l.position, seen = still ? regard(this.subjects, [c.x, c.y, c.z], l.yaw, l.pitch, this.held?.id ?? null, (at) => clear(at) && !hidden([c.x, c.y, c.z], at, [own[0], own[1] + 1.35, own[2]])) : null;
       this.rest = seen && (!this.held || seen.id === this.held.id || this.k < 0.05) ? this.rest + 0.1 : 0; this.on = !!seen && this.rest > SETTLE;
       if (seen && (this.k < 0.05 || seen.id === this.held?.id)) { this.held = seen; this.far = Math.hypot(seen.at[0] - c.x, seen.at[1] - c.y, seen.at[2] - c.z); this.want = framing(seen.size, this.far); }
     }

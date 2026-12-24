@@ -186,6 +186,31 @@ node tools/audio/listen/rooms.mjs                                               
 
 A sound is a WAV in the build cache with an entry in its catalogue. `tools/audio/sfx/*.py` make them (`guns.py`, `combat.py`, `army.py`, `world.py` and `moments.py` first, then `takes.py` for more takes and `character.py` for the guns; `acts.py`, `ranks.py`, `places.py` and `calls.py` need no recordings and run anywhere), `music/render.py` renders the score, `voice/generate.py`, `check.py` and `finish.py` make the voices, and `pack.py` writes `assets/built/audio`.
 
+## Wanted
+
+Sounds the film scenes ask for and nobody hears yet. Each arrives through `onStageSound` with the id below and a world position, and ends when a null arrives (the scene was skipped). `film.ts` in this folder is where the ids of a scene become samples. Seconds count from the start of the scene. Loudness is against a spoken line in the same scene: 0 dB is as loud as the voice.
+
+First, in this order:
+
+| Scene | Second | Id | What one hears | Against the voice |
+|---|---|---|---|---|
+| `title` (end of 1) | 0.0 | `engine/dies` | The pickup's engine stumbles three times and stops. Then only a fan that runs out and metal that ticks. The starter turns twice under "Come on" and gives nothing | -3 dB, ticking -18 |
+| | 3.8 | `host/still` | 1,700 people 70 to 250 m away who say nothing: wind in cloth, harness, one cough, a horse. No voices, no music | -16 dB |
+| | 10.8 | `host/among` | The same from the middle of them: big banners snapping close to the left and right, leather, breath, a shield rim on a stirrup | -8 dB |
+| | 14.6 | `title/drum` | One very large drum, far off, struck once. Its tail lasts until the letters stand | -4 dB |
+| | 16.6 | `title/horn` | One low horn, a long note, answered by a second a fourth below it 3 s later. It breaks off with the black at about 22 s, and the last 2 s are silent | 0 dB |
+| `caught` (end of 3) | 0.1 | `net/falls` | Wet rope and lead weights hit the ground around the ears, one weight on stone. Everything after it is muffled for 1.5 s | +2 dB |
+| | 0.6 | `boots/gravel` | Two men in mail walk up through wet grass, no hurry, from 5 m to half a metre; the first stops at 3.4 s, the second at 4.4 s. A lantern squeaks on its handle | -6 dB, rising to 0 |
+| | 5.1 | `net/drag` | The rope goes tight, then cloth and rope drag over grass and from 6 s over concrete, in jerks. Cut dead with the black at 7.7 s | -2 dB |
+| `below` (start of 4) | 0.0 | `stand/stomp` | Thousands of feet on the concrete overhead, together, 1.7 times a second. Low, more felt than heard, with grit that trickles down after each | -8 dB |
+| | 3.6 | `straw/rustle` | He wakes: straw, cloth, a breath through the teeth | -8 dB |
+| | 5.2 | `chain/drag` | A short chain on stone, once, when he pushes himself up | -12 dB |
+| tunnel of 4 | `film/tunnel` | the signal itself | From here on the crowd is only heard through wood: low-passed at about 500 Hz, breath and a cough close by in the dark, somebody whispering | crowd -10 dB |
+| | `mouth/opens` | the signal itself | Boards tear up, the crowd opens to its full width within 0.25 s, and for one second there is a thin high ringing over it | crowd +6 dB, ringing -14 |
+| `pen` (start of 12) | 0.0 | `pen/writes` | A quill on heavy paper, very close and dry: strokes, small lifts, once the tap on an ink pot. It stops in the middle of a stroke at 4.3 s, and then there is nothing at all for 2 s but a candle | -10 dB |
+
+Later: `bulb/turn`, `bulb/on` and `glove/creak` (start of 10), `kellam/warn/6`, `stone/hit` and `stone/loose` (start of 9), `stacks/ledger` (end of 9), `bus/horn` (start of 13).
+
 ## Levels
 
 Measured with volume at 1. The default of 0.7 is about 5 dB lower.

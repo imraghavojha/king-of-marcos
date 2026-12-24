@@ -6,7 +6,11 @@ import { counter } from './state.ts';
 import { close, open } from './slots.ts';
 import { away, chance, enlist, muster, regionOf, within } from './population.ts';
 import { approach, BANDS, compose, note, options, suggest, type Goal, type Option, type Sentence } from './choice.ts';
+import { answered, army, placed, WAIT } from './answers.ts';
+import { begin } from './jobs.ts';
 import { formBand } from './bands.ts';
+import { guardOf } from './pressure.ts';
+import { isAlone, strayDone } from './crew.ts';
 import { crewFactor, levelOf, menFactor } from './difficulty.ts';
 import { WEAPON_STATS, startingReserve } from '../shared/weapons.ts';
 
@@ -177,15 +181,19 @@ function feel(g: Game) {
   if (s.time % 6) return;
   for (const p of s.players) {
     let close = 0,
+      looming = 0,
       engaged = false;
     for (let i = 0; i < v.count; i++) {
       if (a.hp[i] <= 0 || v.pose[i] || a.passive[i]) continue;
       const d = (v.x[i] - p.position[0]) ** 2 + (v.z[i] - p.position[2]) ** 2 + 4 * (v.y[i] - p.position[1]) ** 2;
       if (d < 400) engaged = true;
       if (d < 64) close++;
+      // A shield wall or a line of archers is felt from across the street. That is what it is for.
+      else if (a.band[i] && d < 2000) looming++;
     }
-    if (engaged) s.acts.contactAt = s.time;
-    const change = 0.014 * Math.min(6, close) - (engaged ? 0.006 : 0.018);
+    if (looming > 2) engaged = true;
+    if (engaged) s.acts.contactAt = s.acts.crew.busy[p.id] = s.time;
+    const change = 0.014 * Math.min(6, close) + 0.0018 * Math.min(8, looming) - (engaged ? 0.006 : 0.018);
     // Down is the worst there is. The dead feel nothing, and must not hold up the others.
     heat[p.id] = p.health > 0 ? Math.max(0, Math.min(1, (heat[p.id] ?? 0) + change)) : p.stance === 'dead' ? 0 : 1;
   }
@@ -238,6 +246,18 @@ function give(g: Game) {
   gifts.push(at);
   s.pickups.push({ reward: p.health < 60 && gifts.length % 2 ? 'heal' : 'ammo', position: [...at] });
 }
+/**
+ * After the peak it is not the last bolt from across the street that decides. Nobody shoots at whoever is badly hurt,
+ * and blows come at half the pace. Whoever stands next to him still fights.
+ */
+function spareTheWeak(g: Game, below: number) {
+  for (const p of g.s.players) {
+    if (p.health <= 0 || p.health >= below) continue;
+    const guard = guardOf(g, p);
+    guard.shot = Math.max(guard.shot, g.s.time + 11);
+    if (g.s.time % 60 < 10) guard.strike = Math.max(guard.strike, g.s.time + 30);
+  }
+}
 /** The author's groups, or those of this mission's army, or all. */
 function mixOf(g: Game, mix?: Encounter[]) {
   if (mix?.length) return mix;
@@ -255,11 +275,12 @@ const RESIDENTS = 0.6;
 export const residentsOf = (g: Game) => limitOf(g) * (g.s.director.enabled ? RESIDENTS : 1);
 /** Men the director has sent who are still alive and near, or on their way. */
 function sent(g: Game) {
-  const a = g.s.army;
+  const a = g.s.army,
+    his = a.groups.indexOf('director');
   let n = 0;
   for (const x of g.s.acts.announced) n += x.units.length;
   for (const q of g.s.acts.squads)
-    if (q.hired && (q.awake || q.going || away(g, a.view.x[q.first], a.view.z[q.first]) < 60)) for (let i = q.first; i < q.first + q.count; i++) if (a.hp[i] > 0) n++;
+    if (q.hired && a.group[q.first] === his && (q.awake || q.going || away(g, a.view.x[q.first], a.view.z[q.first]) < 60)) for (let i = q.first; i < q.first + q.count; i++) if (a.hp[i] > 0) n++;
   return n;
 }
 /** Men who are after the players, on their way or already there. */
@@ -276,7 +297,11 @@ function deliver(g: Game, x: Sentence) {
     p = g.s.players.find((p) => p.id === x.target) ?? g.s.players[0],
     [X, , Z] = g.land.point(square),
     stay = goal === 'hold' ? Math.atan2(X - p.position[0], Z - p.position[2]) : undefined;
-  if (!muster(g, x.units, square, 'director', x.contingent, { plan, goal, about, clumsy: levelOf(g).clumsy, stay })) return false;
+  if (!muster(g, x.units, square, 'director', x.contingent, { plan, goal, about, clumsy: levelOf(g).clumsy, stay, open: x.open })) return false;
+  placed(g, x);
+  const q = g.s.acts.squads.at(-1)!;
+  // Those who bar a door because of a habit have their orders already.
+  if (!plan && goal !== 'kill' && goal !== 'hold' && goal !== 'cut' && !army(g).bars.some((b) => b.first === q.first)) begin(g, q, x);
   g.events.push({ type: 'mission', id: g.mission.id, phase: `encounter/${x.band}/${goal}`, at: g.land.point(square) });
   return true;
 }
@@ -309,6 +334,13 @@ function enlistResidents(g: Game, from: Option[]) {
   }
   return false;
 }
+/** A horn goes away, and nobody comes for a while. */
+function leave(g: Game, ticks: number) {
+  note(g, { band: 'none', goal: 'leave', side: -1 });
+  g.events.push({ type: 'mission', id: g.mission.id, phase: 'encounter/none/leave' });
+  g.s.director.next = g.s.time + ticks;
+  g.s.acts.dry = 0;
+}
 /** { encounter } from an author: this one, now, whatever the director thinks. */
 function demanded(g: Game, all: Encounter[]) {
   const { asked } = g.s.acts,
@@ -320,7 +352,7 @@ function demanded(g: Game, all: Encounter[]) {
   const known = options(g, all).find((o) => o.band === want.band),
     base: Option = known ?? (own ? { band: own.id, units: own.units, contingent: own.contingent, goals: ['kill'] } : { band: want.band, units: kind.units, contingent: kind.of[0], goals: ['kill'] }),
     goals: Goal[] = want.goal ? (g.s.time - want.at > 600 ? [want.goal, 'kill'] : [want.goal]) : [...base.goals],
-    x = compose(g, [{ ...base, goals }], { room: 99, way: want.from ? { close: g.point(want.from) } : {}, size: (o) => (o.plan ? [...o.units] : Array.from({ length: Math.max(4, o.units.length) }, (_, i) => o.units[i % o.units.length])) });
+    x = compose(g, [{ ...base, goals }], { room: 99, loose: true, way: want.from ? { close: g.point(want.from) } : {}, size: (o) => (o.plan ? [...o.units] : Array.from({ length: Math.max(4, o.units.length) }, (_, i) => o.units[i % o.units.length])) });
   if (x && send(g, x)) asked.shift();
 }
 
@@ -363,7 +395,7 @@ export function press(g: Game) {
   if (m.mood === 'build' && intensity > 0.75 && (m.wave > 0 || lasted > 300 || weak(g))) turn('peak');
   else if (m.mood === 'peak' && lasted > 120) turn('fade');
   else if (m.mood === 'fade' && ((intensity < 0.35 && hunters(g) <= 3 + crew) || lasted > 1050)) {
-    m.restUntil = s.time + Math.round(30 * level.rest * (rest[0] + (rest[1] - rest[0]) * chance(g)));
+    m.restUntil = s.time + Math.round(30 * level.rest * (isAlone(g) ? 1.2 : 1) * (rest[0] + (rest[1] - rest[0]) * chance(g)));
     m.wave = 0;
     turn('rest');
     m.restFrom = toGoal(g);
@@ -374,6 +406,7 @@ export function press(g: Game) {
     d.next = Math.min(d.next, s.time);
     turn('build');
   }
+  if ((m.mood === 'fade' || m.mood === 'rest') && level.mercy && s.time % 10 === 0) spareTheWeak(g, level.mercy);
   if (s.time >= m.nextGift && s.time % 30 === 0 && weak(g)) {
     // Generous after a fight, stingy during one.
     const [calm, fight] = level.gifts,
@@ -390,11 +423,8 @@ export function press(g: Game) {
       // Somebody is looking there now. They take another way in, for at most a few seconds.
       const p = s.players.find((p) => p.id === next.target && p.health > 0) ?? s.players.find((p) => p.health > 0),
         other = s.time % 6 || !p ? null : approach(g, p);
-      if (other) {
-        Object.assign(next, other);
-        // Whoever cannot be there first comes like the others.
-        if (next.goal === 'hold') next.goal = 'kill';
-      }
+      // Whoever cannot be there first any more does not come at all.
+      if (other && next.goal !== 'hold') Object.assign(next, { open: undefined }, other);
       if (s.time < next.at + 240) continue;
     }
     m.announced.splice(i, 1);
@@ -414,30 +444,43 @@ export function press(g: Game) {
   const share = Math.ceil(limitOf(g) * (1 - RESIDENTS)) - sent(g);
   const crowded = room < share;
   room = Math.max(room, share);
-  if (room < 3 || (s.time < d.next && !d.call)) return;
+  const gone = s.players.find((p) => p.id === m.crew.stray);
+  if (room < 3 || (s.time < d.next && !d.call && !gone)) return;
   // One search per half second at most, when every way in is being watched.
   d.next = Math.max(d.next, s.time + 15);
   // Nobody has found them for a while. Now and then the army gives up here, and one can hear it.
   if (!d.call && !idle && s.time - m.contactAt > 1050 && !m.said.slice(-4).some((x) => x.goal === 'leave') && (!goals || goals.includes('leave')) && chance(g) < 0.25) {
-    note(g, { band: 'none', goal: 'leave', side: -1 });
-    g.events.push({ type: 'mission', id: g.mission.id, phase: 'encounter/none/leave' });
-    d.next = s.time + 360;
+    leave(g, 360);
     return;
   }
   const from = options(g, all),
     team = g.mission.contingent;
+  if (gone && !d.call) {
+    // Whoever goes off alone is worth a pack of his own. He hears it, and so do the others.
+    const packs = [...from.filter((o) => ['falcon', 'riders', 'hooks'].includes(o.plan ?? '')), { band: 'dogs', units: ['dog', 'dog', 'dog'] as UnitId[], contingent: 'orsola' as Contingent, goals: ['cut', 'kill'] as Goal[] }],
+      x = compose(g, packs, { room, target: gone, loose: true, way: { near: 30, far: 80, quiet: false }, size: (o) => [...o.units] }),
+      sound = x && ({ falcon: 'falcon', riders: 'horn', hooks: 'horn' }[x.plan ?? ''] ?? 'dogs');
+    strayDone(g, !!x);
+    if (x) {
+      g.events.push({ type: 'mission', id: g.mission.id, phase: 'special/' + sound, at: g.land.point(x.square) });
+      send(g, x, WARNING);
+      d.next = s.time + 300;
+      return;
+    }
+  }
   if (heralded && s.time >= m.nextSpecial && !d.call && lasted > 300) {
     // Rather a little later than the same thing again.
     const x = compose(g, specials.filter((x) => !team || x.of.includes(team)).map((x) => ({ band: x.id, units: x.units, contingent: team && x.of.includes(team) ? team : x.of[0], goals: x.goals.filter((goal) => goal === 'kill' || !goals || goals.includes(goal)) })), {
       room,
       fresh: s.time < m.nextSpecial + 1350,
-      way: { near: 34, far: 90 },
+      way: { near: 34, far: 90, quiet: false },
       size: (o) => [...o.units],
     });
     if (x) {
-      m.nextSpecial = s.time + 1200 + Math.floor(900 * chance(g));
+      // Alone one at a time is enough, and he has nobody who hears what he misses.
+      m.nextSpecial = s.time + Math.floor((1200 + 900 * chance(g)) * (isAlone(g) ? 1.5 : 1));
       g.events.push({ type: 'mission', id: g.mission.id, phase: 'special/' + x.band, at: g.land.point(x.square) });
-      send(g, x, WARNING);
+      send(g, x, isAlone(g) ? WARNING + 30 : WARNING);
       d.next = s.time + 240;
       return;
     }
@@ -453,7 +496,7 @@ export function press(g: Game) {
       x = compose(g, [{ band: 'mob', units: men.units, contingent: men.contingent, goals: ['kill'] }], {
         room,
         fresh: s.time < m.nextMob + 1350,
-        way: { near: 30, far: 85, ahead: chance(g) < 0.6 ? -0.5 : 0.45 },
+        way: { near: 30, far: 85, ahead: chance(g) < 0.6 ? -0.5 : 0.45, quiet: false },
         size: (o) => Array.from({ length: Math.round(Math.min(crowd, room)) }, (_, i) => o.units[i % o.units.length]),
       });
     if (x) {
@@ -466,8 +509,24 @@ export function press(g: Game) {
   }
   // A second front, with another goal and from another side. Alone only on hard, and one of the two only waits.
   const two = room >= 6 && (crew > 2 || (m.wave >= level.pairs && (crew > 1 || level.pairs === 1))),
-    first = compose(g, from, { room: two ? Math.ceil(room * 0.6) : room, way: { ahead: 0.1 } });
+    // The crowd only knows one goal. When it is due, the others leave that one to it.
+    soon = mobs && !crowded && s.time >= m.nextMob - 450 && room >= Math.min(crowd, limitOf(g)) * 0.7,
+    ordinary = soon ? from.map((o) => ({ ...o, goals: o.goals.filter((goal) => goal !== 'kill') })) : from,
+    how = { room: two ? Math.ceil(room * 0.6) : room, way: { ahead: 0.1 } };
+  let first = compose(g, answered(g, ordinary), how);
+  // A group with an answer to them is worth a few seconds of looking.
+  const asked = army(g).asked;
+  if (!first && asked && s.time - asked <= WAIT) return;
+  if (!first) {
+    // Nothing here that was not there a moment ago. Then they are left in peace for a moment, and one can hear it.
+    m.dry ||= s.time;
+    if (s.time - m.dry < 120) return;
+    if (!m.said.slice(-2).some((x) => x.goal === 'leave')) return leave(g, idle ? 90 : 240);
+    if (s.time - m.dry < 450) return;
+    first = compose(g, from, { ...how, loose: true });
+  }
   if (!first || !send(g, first)) return;
+  m.dry = 0;
   if (d.call) counter(s, 'reinforcements');
   d.call = false;
   if (two) {

@@ -1,7 +1,8 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId } from '../../../src/shared/types.ts';
-import { areas, start, starts, structures } from './places.ts';
+import { areas, hall, start, starts, structures } from './places.ts';
 import { aimed, bell, boiler, calm, doors, fired, forging, gun, impact, peace, printing, regroup, store, stored } from './works.ts';
+import { course, crane, loadAt, ride } from './crane.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 
@@ -11,6 +12,8 @@ const cue = (signal: string): Action => ({ signal });
 /** Not an event: something that lives while its act runs. */
 const alive = (id: string, tick: (c: C) => void): Beat => ({ id, when: (c) => (tick(c), false), actions: [] });
 const free = (c: C) => c.used('chain');
+/** A second of it, and not just a corner cut. */
+const stays = (c: C) => (c.counters['elsewhere'] = (c.counters['elsewhere'] ?? 0) + 1) > 30;
 
 const smiths: Encounter[] = [
   { id: 'apprentices', contingent: 'guild', units: ['engineer', 'levy', 'engineer'] },
@@ -31,7 +34,7 @@ const learned: Encounter[] = [
 ];
 
 /** The machines work in every act, so that they can be broken in any order. */
-const works: Beat[] = [alive('doors', doors), alive('bell', bell), alive('boiler', boiler), alive('store', store), alive('gun', gun), alive('impact', impact), alive('regroup', regroup)];
+const works: Beat[] = [alive('crane', crane), alive('doors', doors), alive('bell', bell), alive('boiler', boiler), alive('store', store), alive('gun', gun), alive('impact', impact), alive('regroup', regroup)];
 const after: Beat[] = [
   { id: 'boom', when: (c) => since(c, 'boiler/burst') > 1.6 && mark(c, 'said/boom'), actions: [lines.boom] },
   { id: 'gone', when: (c) => since(c, 'store/gone') > 2.6 && mark(c, 'said/gone'), actions: [lines.gone] },
@@ -52,9 +55,10 @@ export default {
   armedLooters: true,
   start,
   starts,
-  yaw: 1.72,
+  yaw: 1.09,
   areas,
   structures,
+  course,
   weapons: ['battleRifle', 'autoShotgun', 'knife'],
   objectives: [],
   setup: [
@@ -68,7 +72,10 @@ export default {
     { reward: 'ammo', at: 'receiving' },
     { reward: 'grenadeLauncher', at: 'roof' },
     { reward: 'ammo', at: 'class3' },
-    { reward: 'brick', at: [-596, -3.2, 219] },
+    { reward: 'brick', at: [-752, -3.3, 293] },
+    { reward: 'ammo', at: 'canteen' },
+    { reward: 'ammo', at: [-797, 25, 283] },
+    { reward: 'heal', at: 'glassStore' },
     { reward: 'brick', at: 'slope' },
     { reward: 'bottle', at: 'lounge' },
     { reward: 'ammo', at: 'slope' },
@@ -78,45 +85,52 @@ export default {
     { id: 'chain', at: [-650, -4, 220.4], via: 'use', radius: 2.4, work: 2.2, actions: [cue('chain/off')] },
     { id: 'printers', at: [-645.13, -4, 219.63], via: 'use', radius: 2.6, work: 1.2, actions: [cue('printers/dead')] },
     { id: 'bell', at: [-629.92, -3.8, 206.33], via: 'use', radius: 2.4, work: 1, actions: [cue('bell/off')] },
-    { id: 'drums', at: [-721.43, 10.8, 167.25], via: 'shot', radius: 1, actions: [] },
+    { id: 'drums', at: [-713.5, 11.7, 155.3], via: 'shot', radius: 1, actions: [] },
+    { id: 'tap', at: hall(1, 1.4, 1.1), via: 'use', radius: 2.4, work: 1.4, actions: [] },
     { id: 'hoist', at: [-738.6, 17, 79.6], via: 'use', radius: 2.4, work: 0.5, actions: [] },
     { id: 'fuse', at: [-735.6, 16.9, 72.4], via: 'use', radius: 2.2, work: 0.7, actions: [] },
     { id: 'aim', at: 'gun', via: 'shot', radius: 0.1, actions: [] },
   ],
   acts: [
     {
-      id: 'hammering',
-      goal: 'The hammering',
+      id: 'site',
+      goal: 'Up to the crane',
       // They have a routine. It goes on until somebody sees a stranger, or hears one.
       quiet: true,
-      region: ['street', 'road'],
-      beacon: 'window',
+      region: ['site', 'street', 'road'],
+      beacon: (c) => (c.big === 'hook' ? [-787.3, 25, 266.35] : c.big ? null : 'top'),
       arrive: [cue('film/printer')],
       population: [
-        { id: 'bellmen', kind: 'guard', at: [-628.6, -5.07, 208.6], count: [1, 1, 2, 2], units: ['engineer'], pose: 'work' },
-        { id: 'door', kind: 'guard', at: 'forecourt', count: [3, 4, 5, 6], units: ['manAtArms', 'spearman', 'levy'] },
-        { id: 'break', kind: 'camp', at: 'arcade', count: [4, 5, 6, 7], units: ['engineer', 'levy', 'engineer', 'priest'] },
+        { id: 'yardmen', kind: 'camp', at: 'yard', count: [4, 5, 6, 7], units: ['levy', 'engineer', 'spearman', 'levy'] },
+        { id: 'gatemen', kind: 'patrol', at: 'northStreet', count: [3, 4, 5, 6], units: ['sergeant', 'spearman', 'crossbowman'] },
+        { id: 'plans', kind: 'camp', at: 'canteen', count: [3, 3, 4, 5], units: ['engineer', 'manAtArms', 'engineer', 'levy'], pose: 'eat' },
+        { id: 'sleepers', kind: 'stragglers', at: 'beds', count: 4 },
+        { id: 'hoisters', kind: 'guard', at: 'hoistDeck', count: [2, 2, 3, 3], units: ['engineer', 'levy'], pose: 'work' },
+        { id: 'boardmen', kind: 'patrol', at: 'boards', count: [2, 3, 3, 4], units: ['manAtArms', 'levy', 'crossbowman'] },
+        { id: 'glaziers', kind: 'looters', at: 'glassStore', count: [2, 3, 4, 4], units: ['levy', 'engineer'] },
+        { id: 'scaffolders', kind: 'guard', at: 'scaffold', count: [2, 2, 3, 3], units: ['spearman', 'levy'] },
         { id: 'carters', kind: 'patrol', at: 'carts', count: [4, 5, 6, 7], units: ['levy', 'engineer', 'levy'], route: ['carts', 'woodsEast', 'forecourt', 'carts', 'woodsWest'] },
-        { id: 'dockers', kind: 'guard', at: 'dock', count: [2, 3, 4, 4], units: ['levy', 'crossbowman'], pose: 'work' },
-        { id: 'rounds', kind: 'patrol', at: 'woodsWest', count: [3, 3, 4, 5], units: ['sergeant', 'spearman', 'crossbowman'] },
-        { id: 'lawnmen', kind: 'stragglers', at: 'lawnDoor', count: 3 },
+        { id: 'door', kind: 'guard', at: 'forecourt', count: [3, 4, 5, 6], units: ['manAtArms', 'spearman', 'levy'] },
       ],
-      pressure: { limit: 8, rest: [25, 38], mix: smiths },
+      pressure: { limit: 5, rest: [32, 48], mix: smiths, mobs: false },
+      big: ride,
       beats: [
         ...works,
         { id: 'beat', once: false, when: (c) => forging(c) && c.elapsed % 2.4 > 2.2, actions: [cue('forge/hammer')] },
         { id: 'what', when: (c) => c.elapsed > 13.5, actions: [lines.hammer] },
+        { id: 'barred', gap: 3.5, when: (c) => c.elapsed > 17, actions: [lines.barred] },
+        { id: 'idea', gap: 3.5, when: (c) => c.elapsed > 21, actions: [lines.crane] },
         { id: 'awake', when: (c) => c.elapsed > 15 && (c.seen || c.noise > 22 || c.elapsed > 110), actions: [{ director: true }] },
-        { id: 'runs', when: (c) => since(c, 'bell/seen') > 0.6 && c.alive('bellmen') > 0, actions: [lines.bell] },
-        { id: 'rung', when: (c) => since(c, 'bell/rung') > 1.4, actions: [lines.rung] },
+        // Somebody has got into Ingram on foot after all and set the prisoner free. Then the mission is there.
+        { id: 'opposite', when: (c) => c.big === '' && (c.used('chain') || (['hill', 'lawn'].some((a) => c.inside(a)) && stays(c))), actions: [{ goto: 'forge' }] },
       ],
-      nudge: () => [lines.idleStreet],
-      done: (c) => c.inside('ingram'),
+      nudge: () => [lines.idleSite],
+      done: (c) => c.id === 'site' && c.big === 'over',
     },
     {
       id: 'forge',
       goal: 'Break the chain',
-      region: ['ingram', 'court', 'road'],
+      region: ['ingram', 'court', 'street', 'road'],
       beacon: (c) => (free(c) ? null : 'bench'),
       population: [
         { id: 'fire', kind: 'camp', at: 'forge', count: [4, 5, 6, 7], units: ['engineer', 'manAtArms', 'engineer', 'levy'], pose: 'work' },
@@ -128,12 +142,16 @@ export default {
         { id: 'labs', kind: 'looters', at: 'lab2', count: [3, 3, 4, 5], units: ['firePot', 'engineer', 'levy'] },
         { id: 'sleepers', kind: 'stragglers', at: 'lounge', count: 3, contingent: 'pilgrims' },
         { id: 'courtmen', kind: 'patrol', at: 'court', count: [3, 4, 4, 5], units: ['manAtArms', 'crossbowman', 'levy'] },
+        { id: 'bellmen', kind: 'guard', at: [-628.6, -5.07, 208.6], count: [1, 1, 2, 2], units: ['engineer'], pose: 'work' },
+        { id: 'dockers', kind: 'guard', at: 'dock', count: [2, 3, 4, 4], units: ['levy', 'crossbowman'], pose: 'work' },
         { id: 'roofmen', kind: 'guard', at: 'roof', perch: true, count: [2, 2, 3, 3], units: ['crossbowman', 'levy'] },
       ],
       pressure: { limit: 9, rest: [24, 36], mix: smiths },
       beats: [
         ...works,
         { id: 'beat', once: false, when: (c) => forging(c) && c.elapsed % 2.4 > 2.2, actions: [cue('forge/hammer')] },
+        { id: 'runs', when: (c) => since(c, 'bell/seen') > 0.6 && c.alive('bellmen') > 0, actions: [lines.bell] },
+        { id: 'rung', when: (c) => since(c, 'bell/rung') > 1.4, actions: [lines.rung] },
         { id: 'heard', when: (c) => !free(c) && !!c.near('bench', 26), actions: [lines.heard] },
         { id: 'seen', gap: 3, when: (c) => !free(c) && !!c.near('bench', 11), actions: [lines.seen] },
         { id: 'quiet', when: (c) => c.used('bell'), actions: [cue('bell/off')] },
@@ -152,6 +170,7 @@ export default {
         { id: 'chemists', kind: 'camp', at: 'drums', count: [5, 6, 7, 9], units: ['firePot', 'levy', 'engineer', 'levy'], pose: 'work' },
         { id: 'porters', kind: 'patrol', at: 'slope', count: [3, 4, 5, 6], units: ['levy', 'manAtArms', 'levy'], route: ['slope', 'drums', 'vista', 'slope'] },
         { id: 'high', kind: 'guard', at: 'supple', count: [2, 3, 4, 4], units: ['crossbowman', 'spearman'] },
+        { id: 'tanks', kind: 'camp', at: 'store', count: [3, 4, 5, 6], units: ['engineer', 'levy', 'firePot'], pose: 'work' },
         { id: 'fumes', kind: 'stragglers', at: 'slope', count: 3 },
       ],
       pressure: { limit: 9, rest: [22, 34], mix: smiths },
@@ -171,7 +190,7 @@ export default {
       region: ['lawn', 'road'],
       beacon: (c) => (fired(c) ? null : c.prop('fuse')?.active && aimed(c) >= 0 && !c.prop('hoist')?.active && (c.counters['gun/runs'] ?? 0) === 0 ? 'fuse' : c.prop('hoist')?.active ? 'hoist' : 'gun'),
       // Whatever has happened below, by now she has got out on her own.
-      arrive: [{ person: 'classmate', to: 'nook', pace: 'run' }, { setProp: 'chain', active: false }, { reward: 'ammo', at: 'nook' }],
+      arrive: [{ person: 'classmate', to: 'nook', pace: 'run' }, { setProp: 'chain', active: false }, { reward: 'ammo', at: 'nook' }, { reward: 'ammo', at: [-731, 15.7, 70] }, { reward: 'heal', at: [-740, 15.9, 76] }],
       population: [
         { id: 'gunners', kind: 'camp', at: [-730, 15.5, 73], count: [4, 5, 6, 7], units: ['engineer', 'engineer', 'manAtArms', 'sergeant'], pose: 'work' },
         { id: 'powdermen', kind: 'guard', at: 'wagons', count: [5, 6, 7, 9], units: ['levy', 'engineer', 'spearman', 'levy'], pose: 'work' },
@@ -179,16 +198,17 @@ export default {
         { id: 'feet', kind: 'guard', at: 'watch', count: [3, 4, 5, 6], units: ['manAtArms', 'crossbowman'] },
         { id: 'walkers', kind: 'patrol', at: 'walk', count: [3, 4, 5, 6], units: ['manAtArms', 'levy', 'crossbowman'] },
       ],
-      pressure: { limit: 9, rest: [18, 28], mix: crew },
+      pressure: { limit: 6, rest: [24, 34], mix: crew, mobs: false, goals: ['hold', 'burn', 'kill'], things: { hold: 'hoist', burn: 'gun' } },
       beats: [
         ...works,
         ...after,
         { id: 'see', when: (c) => !!c.looks([-734, 17.6, 76], 80), actions: [lines.gun] },
         { id: 'how', gap: 3, when: (c) => !!c.near('gun', 34) && !fired(c), actions: [lines.hoist] },
         ...wave('first', 3, 'encino', forging, ['knight', 'manAtArms', 'manAtArms', 'engineer'], ['levy', 'spearman', 'levy', 'engineer']),
-        ...wave('second', 13, 'scienceLot', printing, ['crossbowman', 'crossbowman', 'pavise', 'looter'], ['levy', 'crossbowman', 'levy']),
-        ...wave('third', 24, 'walk', forging, ['porter', 'knight', 'levy', 'levy'], ['porter', 'levy', 'levy'], true),
-        ...wave('fourth', 37, 'encino', stored, ['firePot', 'siphoneer', 'manAtArms', 'levy'], ['climber', 'climber', 'levy']),
+        ...wave('second', 12, 'scienceLot', printing, ['crossbowman', 'crossbowman', 'pavise', 'looter'], ['levy', 'crossbowman', 'levy']),
+        ...wave('third', 23, 'walk', forging, ['porter', 'knight', 'levy', 'levy'], ['porter', 'levy', 'levy'], true),
+        // What the store would have given them comes last, when the barrel is almost round.
+        { id: 'fourth', when: (c) => since(c, 'gun/first') > 31 && !fired(c) && stored(c), actions: [{ send: ['firePot', 'siphoneer', 'levy'], from: 'encino' }] },
       ],
       nudge: () => [lines.idleGun],
       done: (c) => since(c, 'gun/hits') > 5.5,

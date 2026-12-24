@@ -66,8 +66,24 @@ function theStage(f: Frame, yaw: number) {
   if (!playing) f.light('him', f.at(him, 0, 1.9), 380, 4.6, 0xffd9a0);
   if (f.recent('herald/staff', 0.61)) f.put('swing', 'staff', him, { yaw: a.yaw[i] + 10.3 * f.age('herald/staff') });
   if (f.recent('herald/parry', 0.42)) f.put('strike', 'flash', him, { size: 0.34 });
+  if (f.recent('herald/raises', 0.62) || (f.recent('herald/first/staff', 1.6))) { const t = f.age('herald/raises'); f.put('raised', 'staff', f.at(him, 0, 0.75), { yaw: a.yaw[i] + 1.57, pitch: 0.4, roll: -1.1 + 0.2 * Math.sin(t * 20) }); f.light('raisedLight', f.at(him, 0, 1.2), f.recent('herald/first/staff', 1.6) ? 900 : 420, 3.4, 0xff5a30); }
   // Down on one knee in his own dust: the four seconds after a machine has got him.
   for (const by of ['swing', 'deck', 'trap', 'flats', 'weight', 'curtain']) if (f.recent('herald/by/' + by, 1.6)) f.put('struck', 'dust', f.at(him, 0, -0.5), { size: 1.4 + f.age('herald/by/' + by) });
+}
+
+/**
+ * The one thing one has to understand. An empty light on the boards, cold and thin, over the place that belongs to the
+ * machine somebody stands at. He walks into it, and it turns gold and wide, and the rope or the crank does the same.
+ */
+function theLight(f: Frame) {
+  const mark = f.s.props?.find((p) => p.id === 'mark' && p.active)?.position, i = boss(f.s, 'herald'), a = f.s.soldiers;
+  if (!mark) return;
+  const full = i >= 0 && Math.hypot(a.x[i] - mark[0], a.z[i] - mark[2]) < 1.1, beat = 1 + 0.08 * Math.sin(f.t * 5), t = f.age('mark/waits'), open = t < 0 ? 1 : clamp(t / 0.5);
+  // From high above, so that it is a pool on the floor, and once more low down, so that it is seen from the wings.
+  f.light('mark', f.at(mark, 0, 3.1), (full ? 1500 : 520) * beat * open, full ? 4.8 : 4, full ? 0xffc04a : 0xbcd4ff);
+  f.light('markFloor', f.at(mark, 0, 0.35), (full ? 420 : 150) * open, full ? 2.6 : 1.7, full ? 0xffb030 : 0x9cc0ff);
+  // Dust hangs in it, and a chalk cross waits on the boards.
+  for (const s of [-1, 1]) f.put('cross' + s, 'plank', f.at(mark, 0, 0.015), { yaw: 0.785 * s, size: 0.22 });
 }
 
 /** A gold rag and a gold lamp hang on everything that can still hurt him. Both are gone once he has seen it. */
@@ -83,10 +99,10 @@ function theMachines(f: Frame, yaw: number) {
     const at = f.at(id, 0, 1.15);
     f.put(id, model, at, { size: model === 'wheel' ? 1.1 : 0.85, yaw, roll: id === 'rig/deck' && f.recent('rig/turned', 5) ? 9 * f.age('rig/turned') : 0 });
     f.put(id + '-post', 'post', f.at(at, 0.22, -1.15, 0.16));
-    if (f.active(id) && !spent(by)) { f.put(id + '-rag', 'band', f.at(at, 0, 0.4), { yaw: 0.6 * f.t }); f.light(id + '-lamp', f.at(at, 0, 0.75, 0.3), 190 * pulse, 2.8, GOLD); }
+    if ((f.active(id) || f.is('herald')) && !spent(by)) { f.put(id + '-rag', 'band', f.at(at, 0, 0.4), { yaw: 0.6 * f.t }); f.light(id + '-lamp', f.at(at, 0, 0.75, 0.3), (f.is('herald') && f.active(id) ? 620 : 190) * pulse, 2.8, GOLD); }
   }
   for (const p of f.s.props ?? []) {
-    if (!p.active) continue;
+    if (!p.active && !(p.id === 'lever' && !f.has('trap/open'))) continue;
     if (p.id.startsWith('fly/')) {
       f.put('steel' + p.id, 'truss', p.position, { yaw });
       f.put(p.id, 'pin', p.position, { size: 1.61, yaw, roll: 0.1 * Math.sin(f.t * 3) });
@@ -110,6 +126,18 @@ function theMachines(f: Frame, yaw: number) {
   // His light. It settles, turns red, and lets go of a weight.
   const lit = f.s.props?.find((p) => p.id === 'spot' && p.active)?.position, called = f.s.props?.find((p) => p.id === 'weight')?.position;
   if (lit) f.light('hunt', f.at(lit, 0, 2.1), 420, 3.6, WHITE);
+  // What he has written: it stands still, it turns red, and something heavy comes out of the dark. Nothing hangs there before.
+  const his = f.s.props?.find((p) => p.id === 'spot')?.position, still = f.age('herald/light/still'), first = f.age('herald/writes/light');
+  if (his && lit && still >= 0 && still < 1.8 && still < first) {
+    f.light('hisMark', f.at(his, 0, 0.7), 320 + 420 * clamp(still), 2.8, 0xff4a2a);
+    if (still > 0.45) f.put('hisWeight', 'crate', f.at(his, 0, 7.4 * (1 - clamp((still - 0.45) / 0.55) ** 2)), { size: 1.5, yaw: 0.4 });
+  }
+  if (his && f.recent('herald/weight', 1.1)) { const t = f.age('herald/weight'); f.put('hisDust', 'dust', f.at(his, 0, 0.5), { size: 1.2 + t }); f.put('hisHit', 'flash', f.at(his, 0, 0.3), { size: 0.7 * (1 - t / 1.1) }); }
+  // Bread, boots and a hat, out of the dark where the seats are.
+  const thrown = f.s.props?.find((p) => p.id === 'thrown')?.position, flies = f.age('house/throws');
+  if (thrown && flies >= 0 && flies < 0.55) f.put('thrown', f.s.tick % 3 ? 'boot' : 'bread', f.at(mix(f.at('house', 0, 1), thrown, clamp(flies / 0.5)), 0, 1.6 * Math.sin(Math.PI * clamp(flies / 0.5))), { roll: 9 * flies });
+  // The prompter's box, and whoever has just climbed out of it.
+  if (f.recent('box/climbs', 1.2)) f.put('boxDust', 'dust', stagePoint(0, 3.9, 0.4), { size: 1.4 });
   if (called && f.active('weight')) {
     const t = clamp(f.age('weight/call') / 1.35), drop = clamp((t - 0.45) / 0.55), high = 7.4 * (1 - drop * drop);
     f.put('weight', 'crate', f.at(called, 0.12 * Math.sin(f.t * 19) * (1 - drop), high), { size: 1.5, yaw: 0.4, roll: 0.1 * Math.sin(f.t * 13) });
@@ -185,5 +213,6 @@ export const performance: Score = (f) => {
   theFire(f);
   if (f.is('page', 'complete')) return;
   theStage(f, yaw);
+  theLight(f);
   theMachines(f, yaw);
 };

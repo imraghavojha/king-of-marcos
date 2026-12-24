@@ -5,13 +5,15 @@ import { polygon } from '../../../src/sim/region.ts';
 // Heights: Woods Street -6, Ingram's level 1 -5.07, level 2 0.03, level 3 and its courtyard 4.83, terrace 9.43, roof 22.23.
 // Supple's foot 9, Mitte's lawn 15.7, the lot behind it 17.6, McCoy's front 2.2.
 const spot = (center: Vec3, radius = 4, height = 2.25) => ({ center, radius, height });
-/** The bank on the far side of Comanche Street, two metres above the forecourt, with a clear view of the big window. */
-export const start: Vec3 = [-566, -2.05, 204];
-export const starts: Vec3[] = [start, [-564, -2.06, 206], [-566, -1.8, 200], [-563, -1.82, 202]];
+/** On North Street, below the building site. The crane stands over them, and behind it the forge glows. */
+export const start: Vec3 = [-745, -4.3, 296];
+export const starts: Vec3[] = [start, [-742, -4.4, 295], [-746, -4.1, 299], [-742, -4.6, 299]];
 
 export const areas = {
   // Ground of the acts
   street: polygon([[-546, 176], [-598, 166], [-606, 152], [-650, 150], [-668, 172], [-700, 208], [-706, 252], [-690, 272], [-600, 274], [-546, 266]], -1, 12.5),
+  // Sima Hall, eight storeys of open floors, its yard and the street below it.
+  site: polygon([[-838, 226], [-776, 226], [-745, 262], [-706, 256], [-700, 330], [-742, 342], [-838, 314]], 10, 22),
   // The house itself, every floor and the roof. The arcade on Woods Street belongs to it.
   ingram: polygon([[-653, 241], [-674, 239], [-695, 215], [-694, 201], [-683, 191], [-657, 213], [-635, 196], [-644, 157], [-622, 159], [-604, 170], [-601, 188], [-611, 201], [-641, 231]], 8.6, 15.2),
   court: polygon([[-683, 191], [-657, 213], [-635, 196], [-644, 158], [-660, 171]], 5.5, 3),
@@ -19,6 +21,26 @@ export const areas = {
   lawn: polygon([[-733, 43], [-765, 74], [-798, 104], [-798, 118], [-740, 112], [-704, 101], [-690, 80], [-700, 52], [-712, 40]], 14.5, 6),
 // Comanche Street down to McCoy. It ends where the lawn and the hill begin, and every act has it, so that nobody finishes by a stroll.
   road: polygon([[-712, 34], [-690, 56], [-655, 80], [-625, 106], [-592, 130], [-564, 148], [-566, 176], [-598, 166], [-606, 152], [-640, 144], [-666, 126], [-689, 101], [-689, 80], [-699, 52]], 8, 11),
+
+  /** Yard and street under the first half of the swing. The load is never lower than twelve metres there. */
+  fallen: polygon([[-838, 226], [-700, 226], [-700, 346], [-838, 346]], -9, 21),
+  /** And under the second half, only as high as the load never sinks before it is past. */
+  fallenEast: polygon([[-700, 262], [-620, 262], [-620, 346], [-700, 346]], -20, 15.4),
+  // The building site. Once the load has left, nobody is in the house any more.
+  building: polygon([[-838, 226], [-787.8, 226], [-787.8, 312], [-838, 314]], 10, 24),
+  /** The storeys under the seventh, and the slot: whoever is still down there when it begins has been waited for. */
+  below: polygon([[-838, 226], [-776, 226], [-776, 312], [-838, 314]], -9, 31),
+  top: spot([-792.6, 25, 269.4], 4, 1.5),
+  yard: spot([-765, -2.6, 289], 7, 3),
+  hall: spot([-778, -1.5, 290], 7, 3),
+  lobbySite: spot([-791.3, -1.4, 282.7], 6),
+  canteen: spot([-790.3, 7.4, 285.7], 6),
+  beds: spot([-800, 7.4, 256], 7),
+  hoistDeck: spot([-819, 11.8, 283.3], 4),
+  boards: spot([-804.4, 16.2, 278.9], 6),
+  glassStore: spot([-803.4, 20.6, 292], 5),
+  scaffold: spot([-813.5, 5.6, 239.6], 5, 4),
+  northStreet: spot([-735, -5, 312], 9, 4),
 
   // Woods Street and the house
   atrium: spot([-627.97, -5.07, 216.92], 6),
@@ -47,10 +69,10 @@ export const areas = {
   courtDoor: spot([-646, 4.83, 193], 4),
 
   // The hill
-  store: spot([-721.8, 9.4, 165.6], 5, 3),
-  storeWindow: spot([-721.45, 10.8, 167.1], 1.4),
+  store: spot([-719.4, 10.17, 158.2], 6, 3),
+  storeWindow: spot([-713.2, 11.7, 155.6], 1.4),
   supple: spot([-722, 12.6, 122], 8, 4),
-  drums: spot([-716, 9, 170], 7, 4),
+  drums: spot([-709, 8.9, 160], 7, 4),
   slope: spot([-690, 7.5, 178], 8, 4),
 
   // The gun
@@ -76,11 +98,11 @@ export const areas = {
 
 /** What the gun can be turned on, in the order in which its barrel passes them, and after how many seconds of the hoist. */
 export const targets = [
-  { id: 'wagons', at: areas.wagons.center, from: 15, to: 20 },
-  { id: 'camp', at: areas.camp.center, from: 31, to: 36 },
-  { id: 'watch', at: areas.watch.center, from: 46, to: 50 },
+  { id: 'wagons', at: areas.wagons.center, from: 9, to: 13 },
+  { id: 'camp', at: areas.camp.center, from: 21, to: 25 },
+  { id: 'watch', at: areas.watch.center, from: 32, to: 35 },
 ] as const;
-export const TURN = 50;
+export const TURN = 35;
 /** Where it points when nobody has touched it: at Old Main, over the whole Quad. */
 export const OLD_MAIN: Vec3 = [0, 24, -11];
 
@@ -90,28 +112,35 @@ const box = (kind: Panel['kind'], build: Panel['build'], surface: Panel['surface
 /** x along the wall, y up, z out of the wall, from a point at the wall's foot. */
 const against = (foot: Vec3, yaw: number) => (x: number, y: number, z: number): Vec3 => [foot[0] + x * Math.cos(yaw) - z * Math.sin(yaw), foot[1] + y, foot[2] - x * Math.sin(yaw) - z * Math.cos(yaw)];
 
-// The store: a shed of doors and boards against Supple's brick, 5.2 by 3.4 m. One window, and through it everything is yellow.
-const SHED = -2.987, s = against([-722, 9.2, 163.7], SHED);
-export const shedYaw = SHED;
-export const shed = s;
-export const STORE = 140001, WINDOW = 4;
+// The store is Supple's aquarium hall. Its windows and the glass of its tanks: whatever breaks one of them reaches the drums behind it.
+export const PANES: Vec3[] = [[-713.9, 11.7, 155], [-721.6, 11.7, 164.9], [-714.8, 11.7, 152], [-721.9, 11.5, 164.6], [-720.3, 11.5, 162.5], [-718.8, 11.5, 160.4], [-717.2, 11.5, 158.3], [-715.6, 11.5, 156.2], [-714.2, 11.5, 154.3]];
+/** Drums between the tanks, in the metres of the hall: u along it towards Vista Street, v away from the windows. */
+export const hall = (u: number, v: number, y = 0): Vec3 => [-719.6 - u * 0.62 - v * 0.784, 10.17 + y, 158.4 + u * 0.784 - v * 0.62];
 // McCoy has no inside yet. Everything ends in front of its doors, under the lamp. x along the wall, z out of it.
 const PORCH = 2.5044, m = against([-579.6, 2.2, 142.8], PORCH);
 export const porch = m;
 export const porchYaw = PORCH;
+// Sima Hall is a building site, and its open stair has no railing on any side yet. Without one people fall off it, bots and players alike.
+// Two flights a storey: the first climbs towards the west, the second back towards the east, 1.5 m wide each.
+const FLOORS = [-1.4, 3, 7.4, 11.8, 16.2, 20.6];
+/** One railing beside a flight: its line in z, height at the west and at the east end. */
+export const RAILS = FLOORS.flatMap((y) => [{ z: 269.67, west: y + 2.2, east: y }, { z: 268.07, west: y + 2.2, east: y + 4.4 }, { z: 266.48, west: y + 2.2, east: y + 4.4 }]);
+const WEST = -796.35, EAST = -793.05;
+const railing: Panel[] = RAILS.flatMap(({ z, west, east }) =>
+  [0.125, 0.375, 0.625, 0.875].map((t): Panel => ({ kind: 'rail', surface: 'metal', build: 'railing', storey: 0, center: [WEST + (EAST - WEST) * t, west + (east - west) * t + 0.52, z], half: [0.43, 0.56, 0.035], yaw: 0, pitch: 0, health: 300, mass: 30, need: 0, supports: [], outline: null, opening: null })));
+/** Round the stairwell on the open top floor: one length of 1.65 m each, level. */
+export const TOP_RAILS: { at: Vec3; yaw: number }[] = [...[-796.75, -795.1, -793.9].map((x) => ({ at: [x, 25, 269.95] as Vec3, yaw: 0 })), { at: [-793, 25, 269.1], yaw: Math.PI / 2 }];
+/** And round the landing half way up each storey, where one turns. */
+export const LANDING_RAILS: { at: Vec3; yaw: number }[] = FLOORS.flatMap((y) => [268.9, 267.35].map((z) => ({ at: [-798.05, y + 2.2, z] as Vec3, yaw: Math.PI / 2 })).concat([{ at: [-797.2, y + 2.2, 269.72], yaw: 0 }, { at: [-797.2, y + 2.2, 266.5], yaw: 0 }]));
+/** The lift shaft beside the crane's slot. Seventeen metres deep, and somebody has laid boards over it. */
+export const SHAFT: Vec3 = [-789.5, 25, 269.6];
+const topFloor: Panel[] = [
+  ...[...TOP_RAILS, ...LANDING_RAILS].map(({ at: [x, y, z], yaw }): Panel => ({ ...box('rail', 'railing', 'metal', [x, y + 0.52, z], [0.82, 0.56, 0.035], yaw, 300), mass: 30 })),
+  box('floor', 'woodFloor', 'wood', [SHAFT[0], SHAFT[1] - 0.04, SHAFT[2]], [2.15, 0.06, 1.95], 0, 900),
+];
 export const structures: CompiledBuilding[] = [
-  {
-    id: STORE, name: 'Chemistry store', hero: false, enterable: false, min: [-726, 8, 162], max: [-717, 13, 169],
-    panels: [
-      box('wall', 'studSiding', 'wood', s(-2.6, 1.25, 1.7), [1.7, 1.3, 0.06], SHED + Math.PI / 2, 260),
-      box('wall', 'studSiding', 'wood', s(2.6, 1.25, 1.7), [1.7, 1.3, 0.06], SHED - Math.PI / 2, 260),
-      box('wall', 'studSiding', 'wood', s(-1.75, 1.25, 3.4), [0.85, 1.3, 0.06], SHED, 260),
-      box('wall', 'studSiding', 'wood', s(1.75, 1.25, 3.4), [0.85, 1.3, 0.06], SHED, 260),
-      box('window', 'glass', 'glass', s(0, 1.6, 3.4), [0.9, 0.75, 0.02], SHED, 20),
-      box('wall', 'studSiding', 'wood', s(0, 0.43, 3.4), [0.9, 0.42, 0.06], SHED, 200),
-      box('roof', 'trussMetal', 'metal', s(0, 2.62, 1.75), [2.9, 0.07, 1.9], SHED, 220, [0, 1, 2, 3]),
-    ],
-  },
+  { id: 140005, name: 'Stair and top floor, made safe', hero: false, enterable: false, min: [-799, 0, 266], max: [-787, 27, 272], panels: topFloor },
+  { id: 140004, name: 'Railing on the open stair', hero: false, enterable: false, min: [-797, -2, 266], max: [-792, 27, 270], panels: railing },
   {
     // The turntable it stands on, and the timber behind it. The barrel turns above.
     id: 140003, name: 'Gun bed', hero: false, enterable: false, min: [-738, 14, 72], max: [-730, 18, 80],

@@ -1,4 +1,5 @@
 // npm run lab -- film 01            Records 90 s of real play on High, in real time, by a player who plays like a person.
+//   --moment   the big moment, from 10 s before its warning to 5 s after its look back, by somebody who plays along
 //   --act truck   --seconds 90   --at 210 (second of the game)   --seed 2   --tier high   --game 8080 (a released build)
 //   --recording <report>   films that recording instead, for comparing two builds
 //   --shared   does not ask for the GPU alone. Quicker to get, but the frame times then say nothing
@@ -14,7 +15,7 @@ import { levelFor, simBuild } from './level.ts';
 import { sheet } from './beside.ts';
 import { loaded, SIZE, stage } from './stage.ts';
 import { faults, flash, row, type Fault } from './picture.ts';
-import { plan, type Moment, type Plan } from './plan.ts';
+import { plan, planMoment, type Moment, type Plan } from './plan.ts';
 
 // The game runs for a while before the camera does, so that everything near the player has arrived and faded in.
 const LEAD = 13 * 30, CAMERA = 4 * 30;
@@ -36,7 +37,9 @@ export async function film(args: string[], project: string, { ready, made }: { r
     p = { recording, from, to, moments: Array.from({ length: 8 }, (_, i) => ({ tick: Math.round(from + ((to - from) * (i + 0.5)) / 8), what: 'moment', act: '' })), share: { wall: 0, people: 0, fight: 0 }, acts: [], ended: '', marks: [], ...old.film };
   } else {
     console.log(`Playing ${mission} like a person`);
-    p = plan(mission, await levelFor(mission), build, { seconds, act: option('act'), at: option('at') ? Number(option('at')) : -1, seed: Number(option('seed', '1')) });
+    const whole = args.includes('--moment') ? planMoment(mission, await levelFor(mission), build, { act: option('act'), seed: Number(option('seed', '0')) }) : null;
+    if (args.includes('--moment') && !whole) { console.error(`${mission} has no big moment yet, or nobody who plays along gets into it. npm run lab -- moments ${name} --draw says which.`); return 2; }
+    p = whole ?? plan(mission, await levelFor(mission), build, { seconds, act: option('act'), at: option('at') ? Number(option('at')) : -1, seed: Number(option('seed', '1')) });
     // Two people may film the same mission at once.
     id = `film-${mission}-${stamp}`;
     const { recording, ...rest } = p;
@@ -85,12 +88,13 @@ export async function film(args: string[], project: string, { ready, made }: { r
     `Picture: somebody in view ${Math.round(p.share.people * 100)}% of the time, a fight ${Math.round(p.share.fight * 100)}%, nothing but a close wall ${Math.round(p.share.wall * 100)}%. Acts: ${p.acts.filter(Boolean).join(', ') || 'not known'}.`, '',
     '## Worst moments a machine can find', '', ...(worst.length ? worst.map((w, i) => `${i + 1}. ${mark(w.from)} **${w.what}** for ${(w.to - w.from).toFixed(1)} s: ${w.note} (\`${w.file}\`)`) : ['None.']), '',
     `In all: ${[...count].map(([what, n]) => `${what} ${n}`).join(', ') || 'nothing'}.`, ...(taken.errors.length ? ['', '## Errors on the page', '', ...taken.errors.slice(0, 12).map((e) => `- ${e}`)] : []), '',
+    ...(p.steps ? ['## The big moment, step by step', '', '| Step | From | Seconds | In sight |', '|---|---|---|---|', ...p.steps.map((x) => `| ${x.id} | ${mark(when(x.from))} | ${((x.to - x.from) / 30).toFixed(1)} | ${Math.round(x.seen * 100)}% |`), ''] : []),
     '## Moments', '', ...stills.map((s) => `- ${s.text} (\`${s.file}\`)`), '',
   ].join('\n');
   // The five seconds in which it was slowest, which an average hides.
   const slowest = Array.from({ length: Math.max(1, Math.ceil(long / 5)) }, (_, i) => { const mine = rows.slice(1).filter((r) => Math.floor((r.at - rows[0].at) / 5000) === i).map((r) => r.every).sort((a, b) => a - b); return { at: i * 5, most: mine.length > 20 ? mine[Math.floor(mine.length * 0.95)] : 0 }; }).reduce((a, b) => (b.most > a.most ? b : a));
   writeFileSync(join(out, 'FILM.md'), text);
-  writeFileSync(join(out, 'film.json'), JSON.stringify({ mission, report: id, build: taken.build, tier, apart: taken.apart, from: p.from, to: p.to, seconds: long, alone: !args.includes('--shared'), frames: { perSecond: every.length / long, half: at(0.5), most: at(0.95), long: every.filter((e) => e > 50).length, pace, slowest }, bodies, worst, faults: list, errors: taken.errors, stills, moments: p.moments, rows: rows.map((r) => [+((r.at - rows[0].at) / 1000).toFixed(3), r.tick, ...r.eye.map((v) => +v.toFixed(3)), +r.yaw.toFixed(4), +r.pitch.toFixed(4), +r.scene]) }));
+  writeFileSync(join(out, 'film.json'), JSON.stringify({ mission, report: id, build: taken.build, tier, apart: taken.apart, from: p.from, to: p.to, seconds: long, alone: !args.includes('--shared'), frames: { perSecond: every.length / long, half: at(0.5), most: at(0.95), long: every.filter((e) => e > 50).length, pace, slowest }, bodies, worst, ...(p.steps && { steps: p.steps.map((x) => ({ id: x.id, at: when(x.from), seconds: (x.to - x.from) / 30, seen: x.seen })) }), faults: list, errors: taken.errors, stills, moments: p.moments, rows: rows.map((r) => [+((r.at - rows[0].at) / 1000).toFixed(3), r.tick, ...r.eye.map((v) => +v.toFixed(3)), +r.yaw.toFixed(4), +r.pitch.toFixed(4), +r.scene]) }));
   // Films are large. The newest four of a mission are enough.
   const home = join(REPORTS, 'films', mission);
   for (const old of readdirSync(home).filter((n) => /^\d{8}-\d{6}$/.test(n)).sort().slice(0, -4)) { rmSync(join(home, old), { recursive: true, force: true }); rmSync(join(REPORTS, `film-${mission}-${old}`), { recursive: true, force: true }); }

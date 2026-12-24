@@ -319,6 +319,7 @@ class Fall {
       m.physics = false;
       m.frozen = true;
       this.man = undefined;
+      if (world?.course) m.ride = { bones: this.matrices.slice(), moving: false, gone: false };
       for (const i of [0, 3, 4, 20, 24]) {
         const a = p[i],
           k = cell(a.x, a.z);
@@ -404,7 +405,7 @@ export class Falls {
   }
   reset() {
     for (let i = 0; i < this.count; i++) this.helmets[i].slot = -1;
-    this.count = this.pending.length = 0;
+    this.count = this.pending.length = this.riders.length = 0;
     this.pile.clear();
     for (const f of this.pool) {
       if (f.man) f.man.physics = false;
@@ -420,7 +421,67 @@ export class Falls {
         return;
       }
   }
+  private riders: Man[] = [];
+  /**
+   * The simulation carries the dead on ground that moves and lets them fall when it is gone. A body at rest follows by as much as
+   * its place there has changed, without turning. Call it right after Man.sample, while m.position is still that place.
+   */
+  ride(m: Man, ctx: ClientContext) {
+    if (m.alive || m.physics || !ctx.level?.world.course) return;
+    if (!m.ride) {
+      if (!m.frozen && !m.dying?.sleeping) return;
+      m.ride = { moving: false, gone: false };
+    }
+    const r = m.ride,
+      [x, y, z] = m.position;
+    if (!r.at) {
+      r.at = [x, y, z];
+      return;
+    }
+    const dx = x - r.at[0],
+      dz = z - r.at[2];
+    let dy = y - r.at[1];
+    if (dx * dx + dy * dy + dz * dz < 1e-6) {
+      // One more upload after the last move, so that neither half of the palette keeps an older place.
+      if (r.moving && r.bones) this.riders.push(m);
+      r.moving = false;
+      return;
+    }
+    r.at[0] = x;
+    r.at[1] = y;
+    r.at[2] = z;
+    r.moving = true;
+    // His body may have come to rest lower than the simulation had him then. It must not end up inside the ground.
+    const low = r.bones ? m.chest : m.dying,
+      from = r.bones ? m.chest[1] - 0.1 : (m.dying?.y ?? y),
+      ground = low ? floorAt(ctx, (r.bones ? m.chest[0] : m.dying!.x) + dx, y + 0.5, (r.bones ? m.chest[2] : m.dying!.z) + dz) : y;
+    r.gone = y < floorAt(ctx, x, y + 0.5, z) - 1;
+    if (!r.gone && low) dy = Math.max(dy, ground - from);
+    if (r.bones) {
+      for (const p of [m.head, m.chest]) {
+        p[0] += dx;
+        p[1] += dy;
+        p[2] += dz;
+      }
+      for (let i = 0; i < r.bones.length; i += 12) {
+        r.bones[i + 3] += dx;
+        r.bones[i + 7] += dy;
+        r.bones[i + 11] += dz;
+      }
+      this.riders.push(m);
+    } else {
+      if (m.dying) {
+        m.dying.x += dx;
+        m.dying.y += dy;
+        m.dying.z += dz;
+      }
+      // The compute pass works a prepared pose out again wherever he is now.
+      m.frozen = false;
+    }
+  }
   update(dt: number, ctx: ClientContext, c: Crowd) {
+    for (const m of this.riders) if (m.ride?.bones && m.slot >= 0) c.setBones(m.slot, m.ride.bones, !m.ride.moving);
+    this.riders.length = 0;
     for (let i = 0; i < this.count; i++) this.helmets[i].update(dt, c, this.rig, ctx);
     for (let i = 0; i < this.pool.length; i++) {
       const f = this.pool[i];
@@ -471,6 +532,8 @@ class Helmet {
   }
   update(dt: number, c: Crowd, rig: Rig, ctx: ClientContext) {
     if (this.slot < 0) return;
+    // The floor it came to rest on has tipped or gone.
+    if (this.sleeping && ctx.level?.world.course && floorAt(ctx, this.p.x, this.p.y + 0.1, this.p.z) < this.p.y - 0.2) this.sleeping = false;
     if (!this.sleeping) {
       this.old.copy(this.p);
       this.velocity.y -= 9.81 * dt;

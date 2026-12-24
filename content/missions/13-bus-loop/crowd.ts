@@ -76,7 +76,7 @@ export function people(c: C) {
 }
 /** Arrows on the queue. Everybody ducks at the sound, and two seconds later they land beside it. */
 export function volley(c: C) {
-  if (!ids.some((id) => queued(c, id)) || c.counters['tower/down'] !== undefined) return;
+  if (!ids.some((id) => queued(c, id)) || c.counters['tower/down'] !== undefined || c.big !== '') return;
   const age = since(c, 'volley');
   // Three close together, so that everybody understands. After that seldom, so that it stays a fright.
   if (age < 0 || age > ((c.counters.volleys ?? 0) < 4 ? 17 : 48)) {

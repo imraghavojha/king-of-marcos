@@ -1,0 +1,16 @@
+diff --git a/content/missions/index.ts b/content/missions/index.ts
+index 17aaff3..e793483 100644
+--- a/content/missions/index.ts
++++ b/content/missions/index.ts
+@@ -13,6 +13,11 @@ const missions: Record<string, () => Promise<{ default: Mission }>> = {
+   'yard-tower': () => import('./yard/tower.ts').then((m) => ({ default: m.tower_ })),
+   'yard-hook': () => import('./yard/stations.ts').then((m) => ({ default: m.hook })),
+   'yard-pot': () => import('./yard/stations.ts').then((m) => ({ default: m.pot })),
++  'yard-archivist': () => import('./yard/bosses.ts').then((m) => ({ default: m.archivistYard })),
++  'yard-rider': () => import('./yard/bosses.ts').then((m) => ({ default: m.riderYard })),
++  'yard-herald': () => import('./yard/bosses.ts').then((m) => ({ default: m.heraldYard })),
++  'yard-escort': () => import('./yard/bosses.ts').then((m) => ({ default: m.escortYard })),
++  'yard-champion': () => import('./yard/bosses.ts').then((m) => ({ default: m.championYard })),
+   '01-quiet-hours': () => import('./01-quiet-hours/index.ts'),
+   '02-toll-road': () => import('./02-toll-road/index.ts'),
+   '03-dine-in': () => import('./03-dine-in/index.ts'),

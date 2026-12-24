@@ -131,7 +131,7 @@ export class Film implements FilmControl {
     this.stop(ctx); this.gaze?.reset(); this.walks?.reset();
     if (scene.black === undefined && danger(ctx)) return false;
     this.place = typeof scene.place === 'function' ? scene.place(ctx) : scene.place;
-    this.scene = scene; this.t = 0; this.named = 0; this.ended = false; this.shot = -1; this.heard = this.said = 0; this.held = this.hint = 0; this.skipping = false;
+    this.scene = scene; this.close = false; this.t = 0; this.named = 0; this.ended = false; this.shot = -1; this.heard = this.said = 0; this.held = this.hint = 0; this.skipping = false;
     this.startTick = ctx.snapshot?.tick ?? 0;
     if (ctx.local) { const [x, y, z] = ctx.local.position; if (Math.hypot(this.head[0] - x, this.head[1] - y - 1.6, this.head[2] - z) > 2) this.head = [x, y + 1.66, z]; } this.health = ctx.local?.state.health ?? 100;
     this.build(scene, ctx); const built = this.sets.get(scene); this.set = built?.set ?? null; this.stand = built?.root ?? null;
@@ -196,7 +196,7 @@ export class Film implements FilmControl {
     // ---- and the way back to the player, without a cut
     const k = Math.max(scene.black !== undefined ? 0 : smooth(scene.home[0], scene.home[1], t), scene.leave ? 1 - smooth(0, scene.leave, t) : 0), cam = ctx.camera, wanted = cam.fov;
     cam.position.lerp(eye, 1 - k); homeTurn.copy(cam.quaternion); cam.quaternion.copy(turn).slerp(homeTurn, k); cam.fov = fov + (wanted - fov) * k;
-    cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    cam.updateProjectionMatrix(); cam.updateMatrixWorld(); this.close = k < 0.02 && Math.hypot(cam.position.x - this.head[0], cam.position.y - this.head[1], cam.position.z - this.head[2]) < 1.1;
     const focus = s.focus && world(point(s.focus, t), away).distanceTo(eye);
     if (focus === undefined || k > 0.98) this.lens = null;
     else this.lens = { distance: focus, range: (s.range ?? focus * 0.12) * (1 + k * 40), spread: (s.spread ?? 2) * (1 - k * 0.7) };
@@ -219,11 +219,13 @@ export class Film implements FilmControl {
     // Seen through his own eyes: his hands would stand right in front of the lens.
     const own = !!this.scene?.unseen && this.active; if (own || this.hidden) group.visible = !own; this.hidden = own; if (own) return true;
     const star = this.scene?.star, p = group.position;
-    if (!star || !this.active) { this.touch?.apply(this.actor, animator, rig, [p.x, p.y, p.z]); return false; }
+    if (!star || !this.active) { this.touch?.apply(this.actor, animator, rig, [p.x, p.y, p.z]); return this.active && this.close; }
     this.actor.play(star, this.t, this.place, animator, rig, [p.x, p.y, p.z]);
     return this.actor.weight > 0;
   }
   me = 0; private hidden = false;
+  /** A close-up of this player. The game would make a body so near the lens see-through. */
+  private close = false;
   /** This player's head in the world, from the last frame. */
   private head: Vec3 = [0, 0, 0]; private spot: Place | null = null;
   /** Hands on walls and railings while nothing is wrong. */

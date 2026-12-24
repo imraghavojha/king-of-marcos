@@ -2,6 +2,7 @@ import type { Game } from './index.ts';
 import type { Vec3 } from '../shared/types.ts';
 import { anim as A, counter } from './state.ts';
 import { hidden } from './director.ts';
+import { standoff } from './space.ts';
 
 // Many men with one will. A stampede runs along a way and takes everybody with it who stands in it.
 // A press pushes slowly in one direction, body against body, until nothing moves any more: the breach.
@@ -23,7 +24,7 @@ const grid = new Uint8Array(65536);
 const cell = (x: number, z: number) => ((Math.floor(x / CELL) & 255) << 8) | (Math.floor(z / CELL) & 255);
 
 /** How far from a player a pressing crowd closes in on him, in metres. */
-const CLOSING = 4;
+const CLOSING = 4.6;
 export function startHerd(g: Game, name: string, way: readonly Vec3[], opts: { press?: boolean; pace?: number; width?: number } = {}) {
   const { press = false, width = 5 } = opts,
     pace = opts.pace ?? (press ? 0.55 : 5);
@@ -127,17 +128,22 @@ export function herdTick(g: Game) {
       }
       a.herd[i] = at;
       // A gap that somebody shoots into a pressing crowd closes again: whoever is near him pushes in on him.
-      let push = 1;
+      // He stops where the others stop: at the edge of the room round that player (space.ts).
+      let push = 1,
+        close = false;
       if (h.press)
-        for (const p of s.players) {
-          const px = p.position[0] - x,
+        for (let k = 0; k < s.players.length; k++) {
+          const p = s.players[k],
+            px = p.position[0] - x,
             pz = p.position[2] - z,
-            d = px * px + pz * pz;
-          if (p.health <= 0 || p.vehicle !== null || d > CLOSING * CLOSING || Math.abs(p.position[1] - b.y[i]) > 1.5) continue;
+            d = Math.hypot(px, pz);
+          if (p.health <= 0 || p.vehicle !== null || d > CLOSING || Math.abs(p.position[1] - b.y[i]) > 1.5) continue;
           dx = px;
           dz = pz;
           push = Math.max(1, 2 / h.pace);
+          if (d < standoff(g, k, i, -px, -pz) + 0.2) close = true;
         }
+      if (close) continue;
       const far = Math.max(0.05, Math.hypot(dx, dz)),
         pace = (h.pace * push * (0.88 + ((b.look[i] * 13) % 25) / 100) * every) / 30,
         ux = dx / far,

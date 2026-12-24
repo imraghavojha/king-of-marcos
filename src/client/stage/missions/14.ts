@@ -1,5 +1,6 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { areas, porch, porchYaw, shed, shedYaw as SHED_YAW, targets } from '../../../../content/missions/14-office-hours/places.ts';
+import { areas, hall, LANDING_RAILS, porch, porchYaw, RAILS, targets, TOP_RAILS } from '../../../../content/missions/14-office-hours/places.ts';
+import { armAt, JIB, loadAt, MAST, seat } from '../../../../content/missions/14-office-hours/crane.ts';
 import { clamp, face, type Score } from '../score.ts';
 
 const GUN: Vec3 = [areas.gun.center[0], areas.gun.center[1] + 1.75, areas.gun.center[2]];
@@ -9,6 +10,36 @@ const blow = (t: number) => { const p = t % 2.4; return Math.max(Math.exp(-p * 7
 
 export const officeHours: Score = (f) => {
   const hot = !f.has('boiler/burst'), smoke = !f.has('store/gone'), hit = f.has('forge/hammer') || f.t < 60 ? blow(f.t) : 0, w = f.t;
+
+  // ---- The crane. It has a lamp at each end, one under the trolley, and one on the load
+  {
+    // The brake takes twelve ticks.
+    const t = clamp((f.age('crane/out') - 0.4) / 24) * 24, a = armAt(t), top: Vec3 = [MAST[0], JIB, MAST[2]], hook = loadAt(t, [seat(0, 0)[0], 4.95, seat(0, 0)[2]]), far = 420, snapped = f.has('crane/rope');
+    for (let i = 0; i < 8; i++) f.put('mast' + i, 'mastLength', [MAST[0], MAST[1] + i * 6.02, MAST[2]], { far });
+    for (let i = 0; i < 12; i++) f.put('jib' + i, 'jibLength', f.at(top, -4 - i * 6.12, 0.1, 0, a), { yaw: a, far });
+    for (let i = 0; i < 3; i++) f.put('short' + i, 'jibLength', f.at(top, 3.1 + i * 5.2, 0.1, 0, a), { yaw: a, far });
+    f.put('craneHead', 'craneHead', f.at(top, 0, 0.1, 0, a), { yaw: a, far });
+    const under: Vec3 = [hook[0], JIB - 0.1, hook[2]], long = under[1] - 0.7 - hook[1], n = Math.max(1, Math.ceil(long / 6)), step = long / n;
+    f.put('trolley', 'craneTrolley', under, { yaw: a, far });
+    // Two ropes. One of them goes, and what is left of it whips about under the trolley.
+    for (const s of [-1, 1]) {
+      if (s > 0 && snapped) { const q = f.age('crane/rope') - 0.4, swing = 0.9 * Math.exp(-Math.max(0, q) * 0.16) * Math.sin(w * 2.1); for (let i = 0; i < 2; i++) f.put('rope+' + i, 'wireRope', f.at(under, 0.3 + Math.sin(swing) * i * 6, -0.7 - Math.cos(swing) * i * 6, 0, a), { yaw: a, roll: swing * (1 + i * 0.3), far: 260 }); continue; }
+      for (let i = 0; i < n; i++) f.put('rope' + s + i, 'wireRope', f.at(under, s * (snapped ? 0.12 : 0.28) * (1 - i / n * 0.6), -0.7 - i * step, 0, a), { size: step / 6, far: 260 });
+    }
+    const blink = f.t % 1.6 < 0.8;
+    f.light('craneTop', [MAST[0], JIB + 7.4, MAST[2]], blink ? 5200 : 0, 14, 0xff3a26, far); f.light('craneTip', f.at(top, -74, 0.6, 0, a), blink ? 0 : 4200, 12, 0xff3a26, far);
+    if (f.is('site')) {
+      f.light('loadWork', [hook[0], hook[1] - 1.1, hook[2]], 2600, 9, 0xffe2b0, 200);
+      f.light('loadBlink', [hook[0], hook[1] + 0.4, hook[2]], blink ? 3000 : 600, 8, 0xffa32e, 260);
+    }
+    // Dust in the hole it has made, and the porch light through it.
+    if (f.has('crane/in') && f.age('crane/in') < 7) for (let i = 0; i < 6; i++) f.put('crashDust' + i, 'steam', f.at([-654.4, -4.6, 238.2], Math.sin(i * 2.3) * 2.4, 0.4 + f.age('crane/in') * 0.35 + (i % 3) * 0.9, Math.cos(i * 1.7) * 2), { size: 2.4 + f.age('crane/in') * 0.6 });
+    // Sparks where the drum of the winch slips, high above them.
+    if (f.recent('crane/rope', 1.6) || f.recent('crane/low', 2.2)) f.light('winch', f.at(top, 9, 1.4, 0, a), 9000 * (0.5 + 0.5 * Math.sin(w * 47)), 16, 0xffc070, 260);
+  }
+
+  if (f.is('site')) for (const [i, r] of [...TOP_RAILS, ...LANDING_RAILS].entries()) f.put('deckRail' + i, 'deckRail', r.at, { yaw: r.yaw });
+  if (f.is('site')) for (const [i, r] of RAILS.entries()) f.put('siteRail' + i, 'siteRail', [-794.7, Math.min(r.west, r.east), r.z], { yaw: r.east > r.west ? 0 : Math.PI });
 
   // ---- The forge: seen from the bank across the street, through the big window, before anything else is
   if (hot) {
@@ -33,13 +64,16 @@ export const officeHours: Score = (f) => {
 
   // ---- The store. One window, and the only colour on the hill
   if (smoke) {
-    f.put('shed', 'storeShed', shed(0, 0, 0), { yaw: SHED_YAW, far: 170 });
-    for (let i = 0; i < 7; i++) f.put('drum' + i, 'chemDrum', shed(-1.7 + (i % 4) * 1.1, 0.02, 0.9 + (i >> 2) * 1.1), { yaw: SHED_YAW + i });
-    f.light('storeIn', shed(0, 1.7, 1.9), 3600 + 700 * Math.sin(w * 2.3), 9, YELLOW, 150);
-    f.light('storeOut', shed(0, 1.7, 4.4), 1500 + 380 * Math.sin(w * 2.3), 11, YELLOW, 150);
-    for (let i = 0; i < 5; i++) { const t = (w * 0.16 + i / 5) % 1; f.put('fume' + i, 'fume', shed(Math.sin(i * 2 + w * 0.4) * 0.5 * t, 2.7 + t * 5, 2 + t), { size: 0.8 + t * 2.2, far: 170 }); }
-    for (let i = 0; i < 3; i++) f.put('stock' + i, 'chemDrum', shed(3.6 + i * 0.7, -0.1, 1.2 + (i % 2) * 0.7), { yaw: i });
-  } else if (f.age('store/gone') < 140) for (let i = 0; i < 4; i++) f.put('storeFire' + i, 'blaze', shed(-1.8 + i * 1.2, 0, 1 + (i % 2) * 1.3), { size: 1.7 - i * 0.2, far: 170 });
+    for (let i = 0; i < 11; i++) f.put('drum' + i, 'chemDrum', hall(-5 + i * 1.0, i % 3 === 1 ? 2.1 : 1.35, 0), { yaw: i * 1.3 });
+    const pulse = f.has('store/tap') ? 2 + Math.sin(w * 14) : 1;
+    for (const [i, u] of [-4.4, 0, 4.6].entries()) f.light('storeIn' + i, hall(u, 0.6, 1.6), (3200 + 700 * Math.sin(w * 2.3 + i)) * pulse, 9, YELLOW, 150);
+    // It comes out of the two windows and stands over the path.
+    for (const [k, at] of ([[-713.2, 11.8, 155.6], [-721.1, 11.8, 165.4]] as Vec3[]).entries()) {
+      f.light('storeOut' + k, at, 2200 + 420 * Math.sin(w * 2.3 + k), 12, YELLOW, 160);
+      for (let i = 0; i < 4; i++) { const t = (w * 0.15 + i / 4 + k * 0.13) % 1; f.put('fume' + k + i, 'fume', [at[0] + 0.5 + t * 1.6, at[1] + 0.4 + t * 6.5, at[2] + 0.4 + t * 1.2], { size: 0.9 + t * 2.6, far: 190 }); }
+    }
+    if (f.active('tap')) { f.put('tapWheel', 'valve', f.at('tap'), { yaw: 0.9 }); f.light('tapLight', f.at('tap', 0, 0.5), 420, 4, 0xffd27a); }
+  } else if (f.age('store/gone') < 140) for (let i = 0; i < 5; i++) f.put('storeFire' + i, 'blaze', hall(-4.6 + i * 2.3, 0.6 + (i % 2) * 0.8), { size: 1.8 - i * 0.12, far: 190 });
 
   // ---- The gun
   const aim = f.s.props?.find((p) => p.id === 'aim')?.position ?? ([0, 24, -11] as Vec3), yaw = face(GUN, aim), shot = f.age('gun/fired'), back = shot < 0 ? 0 : 3.4 * (1 - Math.exp(-shot * 5)), turning = f.has('gun/turns') && !f.has('gun/lit') && !f.active('hoist');

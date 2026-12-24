@@ -1,9 +1,9 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { hurt, launch, wound } from '../../../src/sim/combat.ts';
-import { pose } from '../../../src/sim/roles.ts';
 import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
-import { areas, building, clearance, CORNERS, FURNITURE, HINGE, inTower, levels, piles, spot, storey, floorOf } from './places.ts';
+import { areas, building, clearance, CORNERS, FURNITURE, inTower, ladders, levels, piles, spot, storey, floorOf } from './places.ts';
+import { settled } from './lean.ts';
 import { stages } from './stages.ts';
 
 // The building. It comes apart from the top and never overtakes anybody: a stage waits until the last living player is two
@@ -25,20 +25,104 @@ export function drop(c: C, panels: number[], crush = true) {
   const fx = { events: sink, random: () => g.random(), crush: (p: { center: Vec3; half: Vec3; mass: number }) => { if (crush) under(c, p); } };
   for (const id of panels) if (w.hp[base + id] > 0) w.damage(fx as unknown as Parameters<typeof w.damage>[0], base + id, Infinity, [0, -10, 0], w.boxes[base + id].panel.center);
   if (gone.size) g.events.push({ type: 'collapse', building, panels: [...gone], seed: Math.floor(g.random()) });
-  // The map of where men can walk looks again, but not at everything within one step.
-  for (const [x0, z0, x1, z1] of w.stale)
-    for (let x = Math.floor(x0 / TILE); x <= Math.floor(x1 / TILE); x++) for (let z = Math.floor(z0 / TILE); z <= Math.floor(z1 / TILE); z++) c.counters[`map/${x}/${z}`] = 1;
-  w.stale.length = 0;
 }
-const TILE = 5;
-export function remap(c: C) {
-  for (const k in c.counters) {
-    if (!k.startsWith('map/')) continue;
-    const [, x, z] = k.split('/').map(Number);
-    delete c.counters[k];
-    host(c).world.stale.push([x * TILE + 1, z * TILE + 1, x * TILE + TILE - 1.01, z * TILE + TILE - 1.01]);
-    return;
+type Corners = [number, number, number, number];
+/**
+ * When the half goes, 287 real panels leave the building between two of our turns, and the engine looks again at the ground around every
+ * single one before we get to see the list: 1.4 seconds of standing still, in the best moment of the mission. So what breaks in and around the tower
+ * is kept back for a step, and waits in line with everything else here. Only for the very next step: after a restart
+ * the engine puts the whole list together at once, and needs it at once. Goes away as soon as mapTick() spreads its work itself.
+ */
+class Later extends Array<Corners> {
+  static override get [Symbol.species]() { return Array; }
+  kept: Corners[] = [];
+  /** The step this was made ready in. */
+  ready = -1;
+  now = () => -1;
+  override push(...list: Corners[]) {
+    for (const r of list) {
+      const [x, y] = inTower((r[0] + r[2]) / 2, (r[1] + r[3]) / 2);
+      if (this.now() === this.ready + 1 && Math.hypot(x + 3, y + 2) < 45) this.kept.push(r);
+      else super.push(r);
+    }
+    return this.length;
   }
+  /** After a restart every broken panel is in the list by itself, and they lie on top of each other. Hands out each square metre once, in rows. */
+  override *[Symbol.iterator](): ArrayIterator<Corners> {
+    const rows = new Map<number, Set<number>>();
+    for (let k = 0; k < this.length; k++) {
+      const [x0, z0, x1, z1] = this[k];
+      for (let z = Math.floor(z0) - 1; z <= Math.floor(z1) + 1; z++) {
+        const row = rows.get(z) ?? new Set<number>();
+        rows.set(z, row);
+        for (let x = Math.floor(x0) - 1; x <= Math.floor(x1) + 1; x++) row.add(x);
+      }
+    }
+    for (const [z, row] of rows) for (const x of row) {
+      if (row.has(x - 1)) continue;
+      let end = x;
+      while (row.has(end + 1)) end++;
+      yield square(x, z, end);
+    }
+  }
+}
+/** Exactly these square metres of one row. The engine goes one further on every side by itself. */
+const square = (x: number, z: number, end = x): Corners => [x + 1, z + 1, end - 0.01, z - 0.01];
+/** The map of where men can walk looks again at whatever broke, but not at everything within one step. Runs after everything else. */
+function queue(c: C) {
+  const g = host(c), { stale } = g.world;
+  let later = stale as Later;
+  if (!(stale instanceof Later)) {
+    g.world.stale = later = new Later();
+    later.now = () => g.s.time;
+  }
+  const list = [...stale.slice(), ...later.kept.splice(0)];
+  later.ready = c.tick;
+  const n = c.counters;
+  for (const [x0, z0, x1, z1] of list)
+    for (let x = Math.floor(x0) - 1; x <= Math.floor(x1) + 1; x++) for (let z = Math.floor(z0) - 1; z <= Math.floor(z1) + 1; z++) {
+      const key = `map/${x}/${Math.floor(z / ROW)}`;
+      n[key] = (n[key] ?? 0) | (1 << (z - Math.floor(z / ROW) * ROW));
+    }
+  stale.length = 0;
+}
+/** What waits is written down as one bit for each square metre, thirty in a number. */
+const ROW = 30;
+/** So many square metres in one step, on all twelve storeys. The whole tower takes fourteen seconds, and where somebody of ours is, one or two. */
+const AT_ONCE = 2;
+export function remap(c: C) {
+  queue(c);
+  const n = c.counters, rows: [key: string, x: number, z: number][] = [];
+  for (const key in n) if (key.startsWith('map/')) { const [, x, row] = key.split('/'); rows.push([key, +x, +row * ROW]); }
+  if (!rows.length) return;
+  for (let k = 0; k < AT_ONCE; k++) {
+    // Where somebody of ours is, men come after him first.
+    let near = Infinity, best = '', bit = 0, at = [0, 0];
+    for (const [key, x, from] of rows) for (let i = 0, bits = n[key]; bits; i++, bits >>>= 1) {
+      if (!(bits & 1)) continue;
+      for (const { position: [X, , Z] } of c.players) {
+        const d = (x + 0.5 - X) ** 2 + (from + i + 0.5 - Z) ** 2;
+        if (d < near) [near, best, bit, at] = [d, key, 1 << i, [x, from + i]];
+      }
+    }
+    if (!best) break;
+    n[best] &= ~bit;
+    host(c).world.stale.push(square(at[0], at[1]));
+  }
+  for (const [key] of rows) if (!n[key]) delete n[key];
+}
+/**
+ * Only the stages take floors. Their stones, a sapper or a grenade launcher would otherwise wear down what carries a floor until
+ * it goes from under somebody. Windows, partitions and everything that carries nothing break as ever.
+ */
+export function brace(c: C) {
+  if (!mark(c, 'braced')) return;
+  const w = host(c).world, base = w.panelBase(building)!, carries: number[] = [];
+  for (const q of w.boxes) if (q.b === building && q.owner === base + q.id && /floor|roof|stair/.test(q.panel.kind) && q.panel.center[1] > levels[0] + 1) carries.push(q.id);
+  const seen = new Set(carries);
+  for (const id of carries) for (const on of w.boxes[base + id].panel.supports) if (!seen.has(on)) seen.add(on), carries.push(on);
+  // drop() takes everything, whatever it can bear.
+  for (const id of carries) if (w.hp[base + id] > 0) w.hp[base + id] = 1e9;
 }
 /** Theirs who stand right under a slab. */
 function under(c: C, p: { center: Vec3; half: Vec3; mass: number }) {
@@ -100,6 +184,21 @@ function strike(c: C, n: number) {
 }
 /** Everything on this floor and above is gone with that stage. */
 const LEAVES: Record<number, number> = { 2: 11, 3: 9, 4: 7, 5: 6, 6: 1 };
+function gone(c: C, n: number) {
+  mark(c, 'fell/' + n);
+  clear(c, n);
+  fall(c, n);
+  if (n === 4) c.act({ course: 'net8', open: false });
+  // A ladder goes with the floor it stands on or the one it leans against.
+  for (const l of ladders) if (n === (l.level === 9 ? 3 : 2)) c.act({ ladder: l.id, state: 'disable' });
+  // What was piled up on a floor goes with it.
+  for (const q of [...piles, ...FURNITURE]) if ('stage' in q ? q.stage === n : q.level >= (LEAVES[n] ?? 99) && q.level < (LEAVES[n - 1] ?? 99)) c.act({ collapse: q.id });
+}
+/** For whoever begins further on: the crown came down before. */
+export function crowned(c: C) {
+  for (const n of [0, 1, 2]) if (!fell(c, n)) for (const what of ['throw/', 'warn/']) mark(c, what + n);
+  for (const n of [0, 1, 2]) if (!fell(c, n)) gone(c, n);
+}
 /** One stage: thrown, hit, dust, gone. Everything but the last. */
 function stage(c: C, n: number) {
   if (fell(c, n) || since(c, 'throw/' + n) < FLIGHT) return;
@@ -108,16 +207,7 @@ function stage(c: C, n: number) {
     c.act({ signal: 'kellam/warn/' + n });
   }
   if (since(c, 'warn/' + n) < patience(c) * (n ? haste(c, n) : 0.35) || occupied(c, n)) return;
-  mark(c, 'fell/' + n);
-  clear(c, n);
-  fall(c, n);
-  if (n === 4) {
-    for (const piece of ['eight', 'rim', 'sill']) c.act({ piece, do: 'remove' });
-    c.act({ course: 'lip7', open: false });
-  }
-  if (n === 5) c.act({ course: 'lip6', open: false });
-  // What was piled up on a floor goes with it.
-  for (const q of [...piles, ...FURNITURE]) if ('stage' in q ? q.stage === n : q.level >= (LEAVES[n] ?? 99) && q.level < (LEAVES[n - 1] ?? 99)) c.act({ collapse: q.id });
+  gone(c, n);
 }
 export function follow(c: C) {
   if (!standing(c).length) return;
@@ -133,6 +223,8 @@ export function follow(c: C) {
   if (since(c, 'crown/hit') > FLIGHT && mark(c, 'crown/holds')) c.act({ signal: 'stone/hit' });
   for (let n = 2; n < 6; n++) {
     if (fell(c, n)) continue;
+    // Nine and ten lean over with eight. What is left of them waits for that.
+    if (n === 3 && !settled(c)) break;
     // Floors nobody is on any more, and nothing above them that still stands.
     if (highest(c) < from[n] && (n === 2 || since(c, 'fell/' + (n - 1)) > 4 * haste(c, n))) strike(c, n);
     break;
@@ -152,57 +244,6 @@ export function finale(c: C, at: number) {
   c.counters['fell/last'] = c.tick;
   clear(c, n);
   fall(c, n);
-}
-
-// ---- The eighth floor goes with everybody on it
-const TILT_FLOORS = [1191, 1195, 1196, 1197, 1198, 1199, 1202, 1203, 1204, 1205, 1206, 1208, 1209, 1210, 1211, 1212, 1089, 1090, 1091, 1092, 1093, 1095, 1096, 1097, 1098, 1099, 976, 977, 978, 979, 980,
-  // Walls and racks of the two floors below that would stick out of it.
-  1774, 1776, 1778, 1780, 1784, 1786, 1787, 1790, 1792, 1793];
-export const tilted = (c: C) => since(c, 'tilt/go') >= 0;
-/** On the part that tips, in tower metres from the hinge. */
-const onTilt = (x: number, y: number) => Math.abs(x - HINGE.x) < HINGE.half && y > HINGE.y && y < HINGE.y + HINGE.long;
-export function tilt(c: C) {
-  if (!tilted(c)) {
-    if (warned(c, 4)) return;
-    let on = false, there = false, clear = true;
-    for (const p of living(c)) {
-      const n = floorOf(p), [x, y] = inTower(p.position[0], p.position[2]);
-      // Everybody on eight or already well below, and nobody where it comes down.
-      if (n > 8 || ((n === 7 || n === 6) && Math.abs(x - HINGE.x) < HINGE.half + 1 && y > HINGE.y - 0.5)) clear = false;
-      if (n !== 8) continue;
-      there = true;
-      if (onTilt(x, y)) on = true;
-    }
-    if (!there || !clear) return;
-    // The stone is under way as soon as they come out of the stairs. The floor holds until somebody is on it.
-    if (mark(c, 'eight/thrown')) {
-      c.act({ signal: 'eight/groan' });
-      c.act({ signal: 'stone/loose' });
-      hurl(c, 'engineWest', spot(8, -3, 12.2, 1.4), 1.6);
-    }
-    if (since(c, 'eight/thrown') < 1.6 || !on) return;
-    mark(c, 'tilt/go');
-    c.act({ signal: 'stone/hit' });
-    c.act({ signal: 'eight/goes' });
-    c.act({ piece: 'eight', do: 'start' });
-    c.act({ piece: 'rim', do: 'start' });
-    // Whoever sat or worked on it has other things to do now.
-    const g = host(c), v = g.s.army.view;
-    eachSoldier(c, (i, x, y, z) => { if (v.pose[i] && storey(y) === 8 && onTilt(...inTower(x, z))) pose(g, i, 'join'); });
-    return;
-  }
-  if (c.piece('eight') > 0 && mark(c, 'tilt/open')) {
-    // From here on the piece is the floor. What stood on it and what hung above it comes down around them, not on them.
-    drop(c, TILT_FLOORS, false);
-    c.act({ signal: 'eight/open' });
-    c.act({ course: 'lip7', open: true });
-    c.act({ course: 'lip6', open: true });
-  }
-  // The jolt takes the desks off the stairs. Now both ways are open for good, and the map is told what lies where.
-  if (c.piece('rim') > 4.4 && mark(c, 'tilt/rim')) c.act({ piece: 'rim', do: 'remove' });
-  if (c.piece('eight') > 5.4 && mark(c, 'tilt/rest')) {
-    c.act({ collapse: piles[1].id });
-  }
 }
 
 // ---- Whoever stands still

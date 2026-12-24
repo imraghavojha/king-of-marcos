@@ -23,9 +23,7 @@ export function dress(g: Game, i: number) {
   const a = g.s.army,
     b = a.view,
     u = b.unit[i];
-  // The commanders keep the strength their fights are built on.
-  if (u === U.boss) a.armour[i] = PLATE | (PLATE << SHIFT.head);
-  else if (u === U.dog || b.engine[i]) a.armour[i] = 0;
+  if (u === U.dog || b.engine[i]) a.armour[i] = 0;
   else {
     const look = lookOf(UNITS[u], b.look[i]),
       worn = (part: 'head' | 'torso' | 'arm' | 'leg') => {

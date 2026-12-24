@@ -39,10 +39,13 @@ export function walker(steps) {
   if (s.press) {
     const beat = Math.floor(w.t * 30) % 15; if (beat === 6) g.input.press(s.press); if (beat === 9) g.input.release(s.press);
   }
-  w.t += 1 / 30; let turn = { yaw: 0, pitch: 0, off: 0 }, moveY = 0;
+  w.t += 1 / 30; let turn = { yaw: 0, pitch: 0, off: 0 }, moveY = 0, side = 0;
   if (s.to) {
     const far = Math.hypot(s.to[0] - l.position[0], s.to[1] - l.position[2]); turn = turnTo(s.to[0], s.look?.[1] ?? null, s.to[1], 0.06); moveY = turn.off > 1.1 ? 0 : Math.max(0.25, 1 - turn.off);
+    // A door post in the way: a step to the side, once left and once right.
+    if (Math.abs(far - (w.far ?? 99)) > 0.02 || turn.off > 1.1) { w.far = far; w.still = 0; } else w.still = (w.still ?? 0) + 1 / 30;
+    if (w.still > 0.5) { side = Math.floor(w.still / 0.9) % 2 ? -1 : 1; moveY *= 0.4; }
     if (far < 0.35 || w.t > 16) { if (w.t > 16) w.stuck++; w.n++; w.t = 0; }
   } else { if (s.look) turn = turnTo(...s.look, 0.045); if (w.t > (s.wait ?? s.times / 2)) { w.n++; w.t = 0; } }
-  g.input.scripted = { moveX: 0, moveY, yaw: turn.yaw, pitch: turn.pitch }; return `${w.n}${w.stuck ? ` stuck ${w.stuck}` : ''}`;
+  g.input.scripted = { moveX: side, moveY, yaw: turn.yaw, pitch: turn.pitch }; return `${w.n}${w.stuck ? ` stuck ${w.stuck}` : ''}`;
 }

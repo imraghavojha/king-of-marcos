@@ -49,7 +49,7 @@ export function wallTick(g: Game) {
       if (c.distance[i] > 27) break;
       const u = b.unit[i];
       if (c.near[i] !== k || !a.hp[i] || (u !== U.manAtArms && u !== U.spearman) || (u === U.manAtArms && !b.shield[i])) continue;
-      if (a.band[i] || a.passive[i] || a.panic[i] || a.rage[i] || a.climb[i] || a.stun[i] || a.boss[i] || a.deck[i] || a.detour[i]) continue;
+      if (a.band[i] || a.passive[i] || a.panic[i] || a.rage[i] || a.climb[i] || a.stun[i] || a.deaf[i] > s.time || a.boss[i] || a.deck[i] || a.detour[i]) continue;
       if (Math.abs(b.y[i] - q[1]) > 1.6) continue;
       // An existing wall takes only those who are already on its side of the field.
       if (wall && (b.x[i] - q[0]) * (wall.x - q[0]) + (b.z[i] - q[2]) * (wall.z - q[2]) < 0) continue;
@@ -86,10 +86,11 @@ export function wallTick(g: Game) {
     const fx = -Math.sin(wall.yaw),
       fz = -Math.cos(wall.yaw);
     // Most of the time it stands with the front. Then it comes, all of it.
-    const stop = s.time % 780 > 400 ? 1.9 : 11;
+    // Close enough for a sword, which reaches 1.87 m, and not only for the spears behind.
+    const stop = s.time % 780 > 400 ? 1.55 : 11;
     if (s.time % BEAT === 0 && (d > stop || d < stop - 1)) {
       // After a push it goes back the way it came, step by step, faces to the enemy.
-      const step = d > stop ? Math.min(STEP, d - 1.8) : -0.9;
+      const step = d > stop ? Math.min(STEP, d - 1.4) : -0.9;
       wall.x += fx * step;
       wall.z += fz * step;
     }

@@ -40,8 +40,14 @@ export interface Plan<S = any> {
   place(c: Band, i: number, state: S, out: Order): boolean | void;
   /** May he begin a blow or a shot now? The limits for everybody still apply. Left out: always. */
   strikes?(c: Band, i: number, state: S): boolean;
+  /** The id of the player they all mean, however close another one is. Left out or -1: everybody whoever is closest to him. */
+  aims?(c: Band, state: S): number;
   /** Is the idea lost? Asked with every think. Too few men in a role breaks it in any case. */
   broken?(c: Band, state: S): boolean;
+  /** Told of every explosion, wherever it is, in the moment it happens. */
+  hears?(c: Band, state: S, at: Vec3): void;
+  /** The same for something that only makes them look: a bottle, a brick, a telephone. */
+  notices?(c: Band, state: S, at: Vec3): void;
   /** When it breaks: 'run' most flee, 'waver' as if an officer had fallen (default), 'hold' they go on as ordinary men. */
   after?: 'run' | 'waver' | 'hold';
 }
@@ -233,6 +239,13 @@ export function dissolve(g: Game, data: BandState, broken: boolean) {
   g.s.bands = g.s.bands.filter((o) => o !== data);
 }
 
+/** A bang. A plan only thinks every fifth tick and would miss most of them. */
+export function bandsHear(g: Game, at: Vec3) {
+  for (const data of g.s.bands) if (data.formed) plans.get(data.plan)?.hears?.(new Band().load(g, data), data.state, at);
+}
+export function bandsNotice(g: Game, at: Vec3) {
+  for (const data of g.s.bands) if (data.formed) plans.get(data.plan)?.notices?.(new Band().load(g, data), data.state, at);
+}
 export function bandTick(g: Game) {
   const s = g.s,
     a = s.army,
@@ -275,6 +288,11 @@ const found = (g: Game, i: number) => {
   return id ? g.s.bands.find((o) => o.id === id) : undefined;
 };
 const order: Order = { x: 0, z: 0, pace: 0 };
+/** They have something to do that is not the player: hold a place, burn a car. Then they do it out of his sight as well. */
+export function bandErrand(g: Game, i: number) {
+  const data = found(g, i);
+  return !!data && (data.goal === 'hold' || (data.goal !== 'kill' && !!data.about));
+}
 /** Where the plan wants this man. Null: he is on his own for now. */
 export function bandPlace(g: Game, i: number): Order | null {
   const data = found(g, i);
@@ -294,6 +312,15 @@ export function bandStrikes(g: Game, i: number) {
   if (!data.formed) return g.crowd.distance[i] < 8;
   if (data.phase === 'form' && g.s.time - data.since < 60) return false;
   return plans.get(data.plan)!.strikes?.(inner.load(g, data), i, data.state) ?? true;
+}
+
+/** Index of the player his plan means, or -1. */
+export function bandAims(g: Game, i: number) {
+  const data = found(g, i),
+    plan = data?.formed ? plans.get(data.plan) : undefined;
+  if (!plan?.aims) return -1;
+  const k = g.playerIndex(plan.aims(inner.load(g, data!), data!.state));
+  return k >= 0 && g.s.players[k].health > 0 ? k : -1;
 }
 
 /** Orders for any group, in a band or not. `apart`: they keep four metres between them. `lookUp`: so many watch the roofs. */

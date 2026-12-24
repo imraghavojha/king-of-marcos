@@ -540,6 +540,19 @@ class Block(Place):
                         self.mark("Building", f"Garden door {'east' if a[0] > 0 else 'west'}", A[0] + (B[0] - A[0]) / 2, A[1] + (B[1] - A[1]) / 2, 0)
         import random
         import grounds
+        # Which plants stand here. The vegetation draws them: tools/models/vegetation/planted.mjs reads plants.json.
+        bed, grow = grounds.bed(self), random.Random(self.info["slug"] + "garden")
+        for x, y, kinds in ((-6.7, 5.5, ("yaupon", "yaupon", "nandina", "box")), (6.6, -5.4, ("yaupon", "box", "box", "nandina", "yaupon")), (6.8, 4.6, ("nandina", "nandina", "box")), (-6.6, -4.9, ("box", "yaupon", "nandina"))):
+            for i, kind in enumerate(kinds):
+                a = i * 2.4 + grow.uniform(-0.4, 0.4)
+                px, py = x + 0.62 * math.sqrt(i) * math.cos(a), y + 0.62 * math.sqrt(i) * math.sin(a)
+                px, py = max(-7.6, min(7.6, px)), max(-6.4, min(6.4, py))
+                bed.put(kind, px, py, self.ground(px, py), size=grow.uniform(0.75, 1.1))
+            bed.put("drift", x, y - 0.5 * (1 if y > 0 else -1), self.ground(x, y))
+        for x in (-4.4, 4.4):
+            for y in (-3.6, 3.6):
+                bed.put("myrtle", x, y, self.ground(x, y), size=1.7)
+        bed.save(self.folder)
         m, rnd = M(), random.Random(self.info["slug"])
         for k in range(14):
             x, y = rnd.uniform(-7.8, 7.8), rnd.uniform(-6.6, 6.6)
@@ -548,7 +561,8 @@ class Block(Place):
         for x in (-4.4, 4.4):
             for y in (-3.6, 3.6):
                 grounds.myrtle(m, x, y, self.ground(x, y), int(x * y), 1.7)
-        self.attach("garden", m, "y1.0.0", inside=False)
+        if grounds.OLD_PLANTS:
+            self.attach("garden", m, "y1.0.0", inside=False)
 
     def corridors(self, skip=()):
         """Corridor walls with a door to every flat, then the walls between flats."""

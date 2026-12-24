@@ -5,8 +5,9 @@ import { newMotion } from '../shared/movement.ts';
 import { along, toWorld } from '../shared/course.ts';
 import { start as onLine } from '../shared/stunts.ts';
 import { inside } from './region.ts';
-import { counter } from './state.ts';
+import { anim as A, counter } from './state.ts';
 import { exit } from './vehicles.ts';
+import { checkPlay, newPlay, playTick, type PlayState } from './plays.ts';
 
 // The big moment of an act. It waits until somebody stands in the right place and looks, then goes from step to step.
 // While it runs the director keeps quiet, every step can be started again, and nobody is left out of it.
@@ -22,6 +23,8 @@ export interface BigState {
   /** Save this tick, in the air or not: a restart puts everybody on their feet at the step's own places. */
   save: boolean;
   director: boolean;
+  /** What they have to do in this step, if anything. */
+  play: PlayState | null;
   /** Ticks each player has had his hand on his weapon during a truce. */
   reaching: Record<number, number>;
 }
@@ -67,11 +70,15 @@ export function checkBig(g: Game) {
     for (const s of big.steps) {
       if (s.drawn && !big.steps.some((o) => o.id === s.drawn)) wrong(`${s.id} goes on to no such step: ${s.drawn}`);
       if (s.matters.on) g.world.course!.piece(s.matters.on);
+      if (s.play) checkPlay(g, s.play, wrong as (what: string) => never);
+      if (s.play?.lost && !big.steps.some((o) => o.id === s.play!.lost)) wrong(`${s.id} goes on to no such step: ${s.play.lost}`);
     }
   }
 }
 
 /** Brings somebody in who would miss it. His own machine shows it as a blink. */
+/** What one has to win by going away from where it began. */
+const AWAY = new Set(['chase', 'burden', 'carried']);
 function bring(g: Game, p: PlayerState, step: BigStep | undefined, n = g.s.players.indexOf(p)) {
   const big = bigOf(g)!, friend = g.s.players.find((q) => q !== p && alive(q)),
     list = step?.late ?? big.late ?? step?.stand, at: Spot | undefined = list?.length ? list[n % list.length] : friend && ([...friend.position] as Vec3);
@@ -110,7 +117,11 @@ function enter(g: Game, index: number) {
   b.step = index;
   b.since = s.acts.progressAt = s.time;
   b.reaching = {};
-  for (const p of s.players) delete p.reaching;
+  b.play = step?.play ? newPlay() : null;
+  for (const p of s.players) {
+    delete p.reaching;
+    delete p.play;
+  }
   if (!step) {
     b.over = true;
     s.director.enabled = b.director;
@@ -141,6 +152,8 @@ export function bigRetry(g: Game) {
   const step = now(g);
   if (!step || !g.s.acts.big || g.s.acts.big.over) return;
   g.s.acts.big.reaching = {};
+  // The save was made as the step began. So does what they have to do.
+  if (step.play) g.s.acts.big.play = newPlay();
   g.world.course!.state.mercy = g.s.acts.retries;
   if (step.stand?.length)
     g.s.players.forEach((p, i) => {
@@ -165,14 +178,17 @@ export function bigLeave(g: Game) {
   const { s } = g;
   if (!s.acts.big) return;
   if (g.world.course) delete g.world.course.state.gaze;
-  for (const p of s.players) delete p.reaching;
+  for (const p of s.players) {
+    delete p.reaching;
+    delete p.play;
+  }
   if (s.acts.big.step >= 0 && !s.acts.big.over) s.weaponsLowered = false;
   s.acts.big = null;
 }
 export function bigTick(g: Game) {
   const { s } = g, big = bigOf(g);
   if (!big) return;
-  const b = (s.acts.big ??= { step: -1, since: 0, faced: 0, over: false, save: false, director: true, reaching: {} });
+  const b = (s.acts.big ??= { step: -1, since: 0, faced: 0, over: false, save: false, director: true, reaching: {}, play: null });
   if (b.over) return;
   const crew = s.players.filter(alive), course = g.world.course!;
   if (b.step < 0) {
@@ -200,6 +216,19 @@ export function bigTick(g: Game) {
   s.director.enabled = false;
   s.acts.calmUntil = Math.max(s.acts.calmUntil, s.time + 30);
   soldiers(g, step);
+  // Whoever watches something begin stands still, and that is no reason to throw smoke in front of it. Pots that
+  // soldiers throw by themselves are numbered from 60000. What the author orders and what a censer gives off stays.
+  for (let i = s.smoke.length - 1; i >= 0; i--) if (s.smoke[i].soldier >= 60000) s.smoke.splice(i, 1);
+  if (b.play && playTick(g, step, b.play) === 'lost') {
+    counter(s, 'big/lost');
+    if (step.play!.lost) return enter(g, big.steps.findIndex((o) => o.id === step.play!.lost));
+    // Twice is enough. A friend who has left his keyboard would otherwise lose it for everybody, for ever.
+    if (s.acts.retries < 2) {
+      s.retry = true;
+      return;
+    }
+    b.play.done = true;
+  }
   if (step.truce) {
     // The others see the hand move before anything happens.
     let drawn = false;
@@ -221,14 +250,14 @@ export function bigTick(g: Game) {
       closed = big.steps.flatMap((o, i) => (o.behind && (i < b.step || (i === b.step && age > 3)) ? [o.behind] : []));
     for (const p of crew) {
       if (p.stunt && p.stunt.kind !== 'skid') continue;
-      const others = crew.filter((q) => q !== p), lost = from && far(p.position, from) > (step.lost ?? LOST) && !others.some((q) => far(p.position, q.position) < 8);
+      const others = crew.filter((q) => q !== p), lost = from && far(p.position, from) > (step.lost ?? (step.play && AWAY.has(step.play.kind) ? Infinity : LOST)) && !others.some((q) => far(p.position, q.position) < 8);
       if (closed.some((area) => there(g, p, area)) || (lost && age > 2 && (others.length > 0 || age > 6))) bring(g, p, step);
     }
   }
   const next = big.steps[b.step + 1];
   // The last step ends by itself, so that nothing holds the mission up.
   const { after = 4, atMost = Infinity, place, faces: must, when } = next ?? { after: step.lasts ?? 8 };
-  const ready = age >= after && (!place || crew.some((p) => there(g, p, place))) && (!must || crew.some((p) => faces(p, spot(g, next!.matters.on ? { on: next!.matters.on, at: next!.matters.at as Vec3 } : next!.matters.at)))) && (!when || when(c));
+  const ready = (!b.play || b.play.done) && age >= after && (!place || crew.some((p) => there(g, p, place))) && (!must || crew.some((p) => faces(p, spot(g, next!.matters.on ? { on: next!.matters.on, at: next!.matters.at as Vec3 } : next!.matters.at)))) && (!when || when(c));
   if (crew.length && (ready || age >= atMost)) {
     let to = b.step + 1;
     // A step that only answers a drawn weapon is passed over.
@@ -239,6 +268,7 @@ export function bigTick(g: Game) {
 function soldiers(g: Game, step: BigStep) {
   const { s } = g, last = s.acts.big!.step === bigOf(g)!.steps.length - 1, men = step.men ?? (last ? 'busy' : 'fight');
   if (men === 'fight') return;
+  const { matters } = step, at = spot(g, matters.on ? { on: matters.on, at: matters.at as Vec3 } : matters.at);
   const a = s.army, v = a.view;
   for (let i = 0; i < v.count; i++) {
     if (!(a.hp[i] > 0) || v.engine[i] || a.boss[i]) continue;
@@ -248,6 +278,12 @@ function soldiers(g: Game, step: BigStep) {
       // They have other worries: no blow, no shot.
       a.wind[i] = 0;
       a.delay[i] = Math.max(a.delay[i], 20);
+      // Not all at once. Somebody notices, then his neighbour does.
+      if (men === 'look' && (!v.pose[i] || v.pose[i] === 3) && !a.stun[i] && s.time - s.acts.big!.since > v.look[i] % 50) {
+        const to = Math.atan2(v.x[i] - at[0], v.z[i] - at[2]), left = Math.atan2(Math.sin(to - v.yaw[i]), Math.cos(to - v.yaw[i]));
+        v.yaw[i] += Math.max(-0.12, Math.min(0.12, left));
+        v.anim[i] = Math.abs(left) < 0.4 ? A.spot : A.brace;
+      }
     }
   }
 }

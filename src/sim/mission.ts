@@ -38,6 +38,10 @@ export interface Prop {
   repeat?: boolean;
   /** Seconds of holding use, by anybody. Letting go keeps the progress. Acts only. */
   work?: number;
+  /** Too heavy to lift. Whoever holds use pulls it along, slowly, and two almost twice as fast. `actions` run when it is there. */
+  heavy?: { to: Vec3 | string; /** Metres. Default 2. */ within?: number };
+  /** Open while somebody holds use, and `lasts` seconds longer (4). After `wedge` seconds of holding (8) it stays open and `actions` run. Acts only. */
+  hold?: { open: Action[]; shut: Action[]; lasts?: number; wedge?: number };
   actions: Action[];
 }
 export interface BossPhase {
@@ -72,6 +76,8 @@ export type Action =
   | { heroSets: import('../shared/city.ts').HeroSets }
   /** Moving ground, see shared/course.ts. start: it begins to move, 0.4 s later or after `in` seconds. */
   | { piece: string; do: 'start' | 'then' | 'remove'; in?: number }
+  /** A piece with a hinge, wide open or shut. */
+  | { piece: string; do: 'open' | 'shut' }
   /** Pulls the view of everybody gently towards something. null ends it. */
   | { gaze: import('../shared/course.ts').Gaze | null }
   /** An edge or line can be used from now on, or no longer. */
@@ -149,6 +155,8 @@ export interface MissionContext {
   melee(player?: number): boolean;
   nearest(at: string | Vec3): PlayerState | undefined;
   boss(id: Boss): { id: number; health: number; role: BossRole } | undefined;
+  /** How strong a habit of the players is, 0 to 1, as far as the army knows. From about 0.5 it is one. For a line, or a boss who has studied them. */
+  habit(id: import('../shared/habits.ts').HabitId): number;
   person(id: string): NonNullable<import('../shared/types.ts').Snapshot['people']>[number] | undefined;
   tick: number;
   elapsed: number;
@@ -251,9 +259,28 @@ export interface Pressure {
   bands?: string[];
   /** What a goal is about, when that isn't obvious: an area, a car by its tag, a person. { burn: 'truck', free: 'marshal' } */
   things?: Partial<Record<import('./choice.ts').Goal, string>>;
+  /** False: nothing is noted about how they play here. For a tutorial, or an act that asks for one way of playing. */
+  learn?: boolean;
+  /** Which habits the army answers here: false for none, or a list. Default all. See answers.ts. */
+  answers?: boolean | import('../shared/habits.ts').HabitId[];
 }
 /** A place in the world, an area by name, a point in the metres of a piece that moves, or `u` metres along a line, holding on to it. */
 export type Spot = Place | { on: string; at: Vec3 } | { line: string; u?: number };
+/** What the players have to do in a step, when nothing collapses. `lost` names the step that follows if it goes wrong. Without it the step begins again. See plays.ts. */
+export type Play = { lost?: string } & (
+  /** The men of a group are right behind them, all the way, until everybody is at `to`. gap: metres, [2.6, 7]. */
+  | { kind: 'chase'; group: string; to: Place; gap?: [near: number, far: number] }
+  /** The group searches from place to place, a metre away. Keep still in `place`, out of their sight, and hold use to hold your breath. dark: they only hear. */
+  | { kind: 'hide'; group: string; place: Place; path: Place[]; dark?: true }
+  /** Keep a door shut: a piece with a `hinge`. Lean against it or hold use. */
+  | { kind: 'hold'; door: string; seconds: number; group?: string }
+  /** Carried off along a line of kind sweep by the first four of a group. Kick with melee, use or jump, or a friend helps. */
+  | { kind: 'carried'; group: string; line: string; who?: 'all' }
+  /** A ring of shields that gets smaller, and somebody in it to beat: the group `against`. */
+  | { kind: 'ring'; group: string; at: Place; radius: [wide: number, tight: number]; against: string; seconds?: number }
+  /** Somebody has to be carried to `to` while a group closes in. */
+  | { kind: 'burden'; group: string; person: string; to: Place }
+);
 /** One step of a big moment: warning, first hit, worse, a different worse, the finish, the look back. */
 export interface BigStep {
   id: string;
@@ -274,14 +301,16 @@ export interface BigStep {
   behind?: string;
   /** Where somebody comes in who would miss it. Default Big.late, then `stand`. */
   late?: Spot[];
-  /** Metres from the first `stand` at which somebody is missing. Default 24. */
+  /** Metres from the first `stand` at which somebody is missing. Default 24, and never while they run, carry somebody or are carried off. */
   lost?: number;
-  /** What soldiers within 60 m do. busy: they stay on their feet as well as they can and hit nobody. Default fight. */
-  men?: 'fight' | 'busy' | 'flee';
+  /** What soldiers within 60 m do. busy: they stay on their feet as well as they can and hit nobody. look: one after another they stop and stare at what matters. Default fight. */
+  men?: 'fight' | 'busy' | 'look' | 'flee';
   /** Weapons are down. `drawn` is the step that follows at once if somebody draws anyway. Name one, or nothing happens. */
   truce?: true;
   drawn?: string;
-  /** Only reached by a drawn weapon. */
+  /** Something to win. The next step waits for it. */
+  play?: Play;
+  /** Only reached by a drawn weapon or a lost play. */
   onlyDrawn?: true;
   /** Last step only: seconds until the moment is over. Default 8. */
   lasts?: number;
@@ -338,6 +367,10 @@ export interface Act {
   done(ctx: MissionContext): boolean;
 }
 export interface Mission {
+  /** False: nobody rings whoever plays alone. For missions in which he has no phone, or in which it would give him away. */
+  phone?: boolean;
+  /** What the army has heard about whoever brings no habits of his own: eight numbers from 0 to 100. For yards. */
+  habits?: readonly number[];
   /** Replaces objectives, which must then be empty. */
   acts?: Act[];
   /** Hours of the day that pass in one minute of play. Acts only. */

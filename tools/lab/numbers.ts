@@ -5,7 +5,7 @@
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CAMPAIGN } from '../../content/missions/index.ts';
-import { ANIMS, UNITS } from '../../src/shared/constants.ts';
+import { ANIMS, UNITS, CHARACTERS } from '../../src/shared/constants.ts';
 import { Button as B, type InputFrame, type SimEvent, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 import type { Mission, SimOptions } from '../../src/sim/index.ts';
 import { actOf, helplessBy, isComplete, isRestore, led, raising } from '../../src/lab/adapter.ts';
@@ -210,10 +210,10 @@ export function routes(ways: [number, number][][]): number {
   return kinds.length;
 }
 
-export interface Turn { mission: string; seed: number; crew: number; minutes: number; act?: string }
+export interface Turn { mission: string; seed: number; crew: number; minutes: number; act?: string; }
 /** One game by people, with nothing made easier. */
 export function play(turn: Turn, level: () => SimOptions & { mission: Mission }, enough = 240): Game {
-  const who = (['raghav', 'aadin', 'cooper', 'nikhil'] as const).slice(0, turn.crew).map((character, id) => ({ id, character, name: '' })), recipe = { mission: turn.mission, seed: turn.seed, players: who, ...(turn.act && { act: turn.act }) } as Recipe;
+  const who = CHARACTERS.slice(0, turn.crew).map((character, id) => ({ id, character, name: '' })), recipe: Recipe = { mission: turn.mission, seed: turn.seed, players: who, ...(turn.act && { act: turn.act }) };
   const session = new Session(recipe, level()), g = session.game.s, people = who.map((_, i) => person(session.game, turn.seed + i * 31, i)), watch = new Watch(session, turn.seed), cpu = process.cpuUsage();
   let s: Snapshot = { tick: 0, players: g.players, soldiers: g.army.view, vehicles: g.vehicles, objective: g.objective, props: g.props, people: g.people, pickups: g.pickups }, events: SimEvent[] = [];
   while (session.tick < turn.minutes * 1800 && !watch.out.finished) {

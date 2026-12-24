@@ -29,14 +29,43 @@ A complete example to copy from: [the leaning tower](../../content/missions/yard
 | `stand` | One place per player, also on a piece: `{ on: 'tower', at }`. It makes the step a checkpoint. Whoever dies starts this step again there, on his feet. Leave it out where no safe place exists, and the last checkpoint counts |
 | `behind` | An area that is closed from now on, for good. Close it for the eye with an action. Whoever is still in it is brought along |
 | `late`, `lost` | Where a missing player comes in, and from how many metres he is missing (24) |
-| `men` | `busy`: soldiers hit nobody. `flee`. Default: they fight, except in the last step |
+| `men` | `busy`: soldiers hit nobody. `look`: one after another they stop and stare at what matters. `flee`. Default: they fight, except in the last step |
+| `play`, `onlyDrawn` | Something to win, see [below](#when-nothing-collapses) |
 | `lasts` | Last step: seconds until it is over (8) |
 
-What you get without asking: it never begins behind a player's back. It waits 7 s for the crew, then brings in who is missing, facing the right way, in the blink of an eye. Whoever is down gets up at the next step. The director sends nobody, and there is 10 s of peace afterwards. The act does not end, and nobody walks into the next one, before it is over. So the way on must lead through `place`. `c.big` is the current step, `''` before it begins, `'over'` at the end. Every step sends the signal `big/<id>`.
+What you get without asking: it never begins behind a player's back. It waits 7 s for the crew, then brings in who is missing, facing the right way, in the blink of an eye. Whoever is down gets up at the next step. The director sends nobody, soldiers' smoke pots do nothing (your own smoke stays), and there is 10 s of peace afterwards. The act does not end, and nobody walks into the next one, before it is over. So the way on must lead through `place`. `c.big` is the current step, `''` before it begins, `'over'` at the end. Every step sends the signal `big/<id>`.
 
 ### Weapons down
 
 `truce: true` lowers all weapons for a step. Name the step that answers with `drawn: 'blood'`. When a player presses fire, aim, strike or throw, his hand starts to move, and `player.reaching` goes from 0 to 1 in half a second for everybody to see. If he lets go, nothing has happened. At 1 the scene goes to that step at once. `onlyDrawn: true` on it means that it is skipped when nobody draws. Write `truce` on every step that should stay quiet.
+
+## When nothing collapses
+
+Give a step a `play`: something that has to be won before the next step comes. Checkpoints, the pull of the view and the lab are the same as for any other step.
+
+```ts
+{ id: 'run', play: { kind: 'chase', group: 'hunters', to: 'inside', gap: [1.7, 4.5] }, matters: { at: door }, stand: [...] },
+{ id: 'quiet', play: { kind: 'hide', group: 'seekers', place: 'inside', path: [...] }, after: 0, matters: { at: shelf }, stand: [...] },
+```
+
+| `kind` | What they do |
+|---|---|
+| `chase` | The men of `group` are right behind them until everybody is at `to`. Whoever sprints keeps the lead, whoever stops is hit. They come closer and drop back within `gap`, whatever the players do, so it is close for everybody |
+| `hide` | The group searches along `path` and stops at each place. In `place`, keep still, stay behind something and hold use to hold your breath, 11 s at most. A friend beside him who holds use does it for him. They see whoever is in front of their eyes with nothing between, also crouching. `dark: true`: they only hear |
+| `hold` | A piece with a `hinge` wants to open for `seconds`. Lean on it or hold use. Blows come faster and harder. It waits up to 4 s for the first hand on it. The men of `group` throw themselves against the other side |
+| `carried` | The first four of `group` carry him off along a `sweep` line. He kicks himself loose with melee, use or jump, or a friend knocks one of them down |
+| `ring` | Shields in a circle that gets smaller, from the first `radius` to the second. Inside it is the group `against`, to be beaten |
+| `burden` | Somebody has to be carried to `to`. They circle, and one after another dares. A friend who aims at them keeps them off |
+
+- They are behind the camera in a `chase`. Show them first, in a step of 3 s with no `beacon` yet, or it turns him away from them, and keep the near end of `gap` under 2 m, or nobody ever sees who is after him.
+- In `hide` he must see them: a gap beside what he hides behind, on the side of the camera (his right), with nothing standing behind his back. Film it. The lab only knows that the place can be seen.
+- `lost: 'id'` names the step that follows when it goes wrong. Mark that one `onlyDrawn: true`. Without `lost` the step begins again at its `stand`, so give it one. The third time it goes wrong the story goes on all the same, or a friend who has left his keyboard would hold up everybody.
+- Give the next step `after: 0`, or it comes 4 s after the play is won.
+- The men walk straight to where the story wants them and look at no walls. Keep the ways between the places of a `path` clear, and wide enough for players too.
+- When the play is over they are soldiers again and fight. Send them off: `{ group: 'seekers', pose: 'flee' }`.
+- `player.play` is `{ kind, value, danger }`, for picture and sound. `value` is breath left, hands on the door or how loose he is, `danger` how near it is to being lost, both 0 to 1. Signals: `play/done`, `found`, `listen`, `blow`, `dares`, `open`, `loose`, `taken`, `shoved`.
+
+Example: [run, hide, hold the door](../../content/missions/yard/hunted.ts), `?mission=yard-hunted`. Record it with `node tests/stage/heave.mjs --mission yard-hunted --play hunted --seconds 62`.
 
 ## The course
 
@@ -70,6 +99,7 @@ With `on`, an edge or line is given in the metres of that piece and moves with i
 | `{ piece: 'floor', do: 'start', in?: 2 }` | It begins to move 0.4 s later (the least, so that every machine knows in time), or after `in` seconds |
 | `{ piece: 'floor', do: 'then', in? }` | It goes over to its `then: { keys, cues }`, from wherever it is at that moment. Use it for a finish that waits for the player |
 | `{ piece: 'floor', do: 'remove' }` | It is gone |
+| `{ piece: 'door', do: 'open' }`, `'shut'` | A piece with a `hinge` stands wide open, or is shut |
 | `{ course: 'lip', open: false }` | An edge or line can no longer be used. `shut: true` in the definition starts it that way |
 | `{ sweep: 'wave', near?, radius? }` | Carries off everybody on foot, or those within `radius` (8 m) of `near` |
 | `{ gaze: { on?, at, pull?, wider?, back? } }` | The view of everybody leans gently towards a place, or a point of the piece `on`, while he neither aims nor moves the mouse. `pull` 0 to 1 (0.5), `wider` in degrees, `back` in metres. `{ gaze: null }` ends it. Off for players who asked their system for less motion |
@@ -127,7 +157,13 @@ Example: [the corner of Arba Building 3](../../content/missions/yard/corner.ts),
 
 Small things say how far the ground has tipped, and cost little: `litter: true` on a `floor` block (paper, tiles and rubble slide, and rain over its torn sides), `swings` (lamps on cables, open doors), `jets` (a burst pipe), `dress` (furniture that stays put, for rooms one only sees going past). `cling: [{ at, until }]`: soldiers near these places hold on to them, however steep it gets, until that second, and then lose their grip.
 
-`{ signal: 'dust/wave' }` puts everybody inside the cloud: brown and nothing else for two seconds, then it thins. Sound can go quiet on the same signal.
+`signs: [{ t, ... }]` are what one sees first, seconds after the start: `dust: [from, to]` falls in a line from the ceiling, `crack: [points]` runs along the floor, let it come towards the player, and `model, at, to, floor` slides off something and drops. A `swings` of model `water` stands level in a tank or cup and slops. Together with `men: 'look'` that fills the quiet before the first hit.
+
+`{ signal: 'dust/wave' }` puts everybody inside the cloud for two seconds, then it thins, with wind in the papers. Something always stays readable: the shapes of the people, a phone lamp and light from the open side.
+
+`late: true` on a piece: it is not there before it starts. Start the ruin inside the cloud, and it lies there when the air clears. Build it from what came down: a `floor` slab on its side with `torn` edges, a beam, a pillar, crushed desks as `dress`, one lamp that still swings.
+
+Look back for 3 to 4 seconds, no longer, and with the town in the picture. Then play goes on.
 
 `cues: [{ t, what, at?, energy? }]` on a piece: `creak` (warning, dust trickles), `crack`, `hit`, and `break`, after which the piece is gone and becomes rubble. Each sends the event `heave` for dust, sound and shaking. `dust` sets the dust apart from the force: indoors 0 to 0.3, or nobody sees the men slide.
 
@@ -145,4 +181,4 @@ The first and last points are places to stand, on the ground of the world. A cli
 
 ## For the renderer
 
-`player.stunt` is `{ kind, on, t, u, n, face, with? }`, see [stunts.ts](../shared/stunts.ts). `n` is how many ticks it takes, 0 when open-ended. A person who holds somebody has `grip`, one who hangs has `hang`. Every beginning sends the event `stunt`. The place of a piece is `world.course.poseAt(i, tick)` and its loose things `world.course.loose(i, tick)`, with the tick of `player.clock`, not `snapshot.tick`, which a room never turns back.
+`player.stunt` is `{ kind, on, t, u, n, face, with? }`, see [stunts.ts](../shared/stunts.ts). `n` is how many ticks it takes, 0 when open-ended. A person who holds somebody has `grip`, one who hangs has `hang`. Every beginning sends the event `stunt`. `carried` is the newest kind: on his back on the shoulders of four men, and he struggles. In a play of kind `hide` a hand on his mouth, in `hold` his back against the door: read them from `player.play` and the button use. These three have no animation of their own yet. The place of a piece is `world.course.poseAt(i, tick)` and its loose things `world.course.loose(i, tick)`, with the tick of `player.clock`, not `snapshot.tick`, which a room never turns back.

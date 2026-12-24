@@ -50,6 +50,7 @@ export function shadeMaterial(rows: THREE.DataTexture, live: boolean): THREE.Mes
     const d = at.abs().sub(size.xy.sub(.3)).max(0).length();
     return smoothstep(.75, 0, d).pow(1.4).mul(.68).mul(size.w).mul(visibility);
   })();
+  m.userData.lean = { kind: 'carShade', rows, live };
   return m;
 }
 
@@ -281,5 +282,8 @@ export function materials(library: Library, rows: THREE.DataTexture, live: boole
   clear.roughnessNode = look.x; clear.metalnessNode = float(0); clear.emissiveNode = glow;
 
   const shadow = new THREE.MeshStandardNodeMaterial(); shadow.name = 'Vehicle shadow'; shadow.positionNode = position(false, true); shadow.colorNode = vec4(0.05, 0.05, 0.05, 1);
+  // What the lean renderer reads instead of the shaders above.
+  for (const m of [open, far, clear]) m.userData.lean = { kind: m === clear ? 'carGlass' : 'car', rows, rig: library.rig, looks, live };
+  shadow.userData.lean = { skip: true };
   return { open, far, clear, shadow };
 }

@@ -86,77 +86,6 @@ def besagews(p):
 
 
 @part
-def pack_champion(p):
-    for s in (1, -1):
-        on(p, "head", *antler(s, np.array([s * 0.062, 1.795, -0.045]), 1.05), revolve([(0.032, 0), (0.03, 0.014), (0.022, 0.018)], 14, **BRASS).move(rot=frame((s * 0.7, 0.8, 0))).move((s * 0.06, 1.792, -0.045)))
-    # Torn mantling behind the helm.
-    rows = []; g = np.random.default_rng(2)
-    for t in np.linspace(0, 1, 16):
-        w = 0.085 + 0.12 * t; rows.append([(x * w * (1 + 0.1 * np.sin(t * 9 + x * 5)), 1.80 - 0.42 * t - 0.06 * t * (abs(np.sin(x * 7 + 1))), 0.065 + 0.1 * np.sin(t * 2.2) + 0.025 * np.sin(x * 9 + t * 3)) for x in np.linspace(-1, 1, 21)])
-    c = thick(outward(grid(rows, mat="linen", slot="field", sharp=80), (0, 1.6, -0.1)), 0.003); t = smooth(1.62, 1.45, c.v[:, 1])[:, None]; c.w = rigid(len(c.v), "head") * (1 - t) + rigid(len(c.v), "loose") * t; p.add(c)
-    besagews(p)
-
-
-@part
-def pack_championFoot(p):
-    # The same man unhorsed: helm gone, the torn mantling knotted round his neck, one antler still in his belt.
-    besagews(p); rows = []
-    for t in np.linspace(0, 1, 12):
-        rows.append([(np.sin(a) * (0.115 + 0.05 * t + 0.012 * np.sin(a * 7 + t * 4)), 1.515 - 0.05 * t - 0.028 * np.sin(t * 9 + a * 2) * t, -0.035 - np.cos(a) * (0.105 + 0.055 * t)) for a in np.linspace(0, 2 * np.pi, 32, endpoint=False)])
-    c = outward(grid(rows, close=True, mat="linen", slot="field", sharp=80), (0, 1.48, -0.03)); body(p, thick(c, 0.004)); tail = thick(outward(grid([[(0.05 + x * (0.05 + 0.05 * t), 1.47 - 0.42 * t, -0.2 - 0.02 * np.sin(t * 6 + x * 2)) for x in np.linspace(-1, 1, 7)] for t in np.linspace(0, 1, 12)], mat="linen", slot="field", sharp=80), (0, 1.3, 0)), 0.003); body(p, tail)
-    q = [c.move(rot=rot((0, 0, 1), -128)).move((-0.17, 1.03, -0.08)) for c in antler(1, np.zeros(3), 0.8)]; on(p, "pelvis", *q)
-
-
-@part
-def pack_herald(p):
-    # Tabard sleeves painted with the king's arms, stiff as playing cards.
-    for S, s in (("R", 1), ("L", -1)):
-        a, b = J["upperarm" + S], J["forearm" + S]; d = unit(b - a); out = np.array([s * 0.75, 0.62, 0.0]); out = unit(out - d * (out @ d)); f = np.cross(d, out); rows = [[a - d * 0.05 + d * (0.36 * t) + out * (0.095 + 0.02 * t - 0.055 * x * x) + f * x * (0.13 + 0.04 * t) for x in np.linspace(-1, 1, 11)] for t in np.linspace(0, 1, 11)]
-        c = grid(rows, mat="linen", slot="field", arms="banner", sharp=80); c.uv = np.stack([np.tile(np.linspace(-0.2, 0.2, 11), 11), np.repeat(np.linspace(0.2, -0.2, 11), 11)], 1); c = thick(outward(c, a + d * 0.1), 0.004); t = smooth(-0.02, 0.12, (c.v - a) @ d)[:, None]; c.w = rigid(len(c.v), "clav" + S) * (0.5 * (1 - t)) + rigid(len(c.v), "upperarm" + S) * (0.5 + 0.5 * t); p.add(c)
-        w0 = J["hand" + S]; body(p, soft(tube([lerp(b, w0, 0.86), lerp(b, w0, 0.94), lerp(b, w0, 1.03)], [0.045, 0.06, 0.072], 16, caps=False, mat="linen", slot="white", sharp=80), 0.005, 130), only=["forearm" + S, "hand" + S])
-    c = chest_curve(1.42, 0.13, 50, 0.078, 23); body(p, *[revolve([(0.001, 0.005), (0.011, 0.004), (0.014, 0)], 8, mat="steel", slot="metal").move(rot=frame((0, 0.2, -1))).move(q) for q in c[1:-1]], *chain(c, 0.011, 0.002, **STEEL), ring(c[11] + [0, -0.03, -0.006], 0.024, (0, 0, -1), 0.004, 16, **BRASS))
-    q0 = np.array([0.1, 1.715, -0.02])
-    for i, (h, lean, k) in enumerate(((0.36, 0.22, "white"), (0.3, 0.3, "field"), (0.24, 0.36, "white"))):
-        on(p, "head", tube([q0, q0 + [0.02, h * 0.45, lean * 0.2], q0 + [0.015, h * 0.85, lean * 0.6], q0 + [-0.03, h * 0.88, lean * 1.05]], [0.003, 0.02, 0.026, 0.004], 7, squash=0.16, up=(1, 0, 0), mat="fur", slot=k))
-    on(p, "chest", tube([BACK(1.32, 0.07, -0.12), BACK(1.05, 0.08, 0.12)], 0.03, 12, **LEATHER), *[revolve([(0.031, -0.008), (0.034, 0), (0.031, 0.008)], 14, **BRASS).move(rot=frame(BACK(1.05, 0.08, 0.12) - BACK(1.32, 0.07, -0.12))).move(lerp(BACK(1.32, 0.07, -0.12), BACK(1.05, 0.08, 0.12), t)) for t in (0.06, 0.94)])
-
-
-@part
-def pack_archivist(p):
-    # A pedlar's frame of chained books, two candles burning on top of it.
-    at = BACK(1.18, 0.11); g = np.random.default_rng(8); fr = [tube([at + [s * 0.17, -0.34, 0], at + [s * 0.17, 0.46, 0.0]], 0.012, 6, **WOOD) for s in (1, -1)] + [box((0.36, 0.014, 0.17), 0.003, **WOOD).move(at + [0, y, 0.08]) for y in (-0.33, -0.05, 0.22)]; on(p, "chest", *fr)
-    for y0 in (-0.32, -0.04):
-        x = -0.155
-        while x < 0.13:
-            w, h = g.uniform(0.026, 0.055), g.uniform(0.17, 0.235); tilt = g.uniform(-4, 5); on(p, "chest", box((w, h, 0.135), 0.006, mat="leather", slot=["leather", "under", "dark", "blood"][g.integers(0, 4)]).move(rot=rot((0, 0, 1), tilt)).move(at + [x + w / 2, y0 + h / 2 + 0.004, 0.085]), box((w * 0.8, h * 0.93, 0.13), 0.002, mat="bone", slot="white").move(rot=rot((0, 0, 1), tilt)).move(at + [x + w / 2, y0 + h / 2 + 0.004, 0.079])); x += w + 0.006
-    for i, (x, h) in enumerate(((-0.11, 0.13), (-0.05, 0.075), (0.1, 0.1))):
-        on(p, "chest", revolve([(0.001, 0), (0.035, 0.002), (0.032, 0.012), (0.02, 0.016), (0.018, h), (0.008, h - 0.006), (0.001, h - 0.004)], 12, mat="bone", slot="white").move(at + [x, 0.228, 0.08]), revolve([(0.002, h), (0.006, h + 0.012), (0.0005, h + 0.032)], 7, mat="glass", slot="gold").move(at + [x, 0.228, 0.08]))
-    for k in range(4):
-        q = tube([at + [-0.13 + k * 0.03, 0.24, 0.03 + 0.03 * (k % 2)], at + [0.12 + k * 0.02, 0.3 + 0.012 * k, 0.05]], 0.017, 8, mat="linen", slot="white"); on(p, "chest", q)
-    strap_across(p); strap_across(p, -1)
-    # Spectacles riveted at the bridge, and a book chained to the left forearm.
-    for s in (1, -1):
-        on(p, "head", ring((s * 0.031, 1.645, -0.182), 0.021, (s * 0.12, 0.05, -1), 0.0022, 18, **IRON), revolve([(0.0005, 0.0015), (0.012, 0.001), (0.02, 0)], 14, mat="glass", slot="white").move(rot=frame((s * 0.12, 0.05, -1))).move((s * 0.031, 1.645, -0.181)))
-    on(p, "head", tube([(-0.012, 1.655, -0.188), (0, 1.662, -0.193), (0.012, 1.655, -0.188)], 0.0025, 5, **IRON))
-    a, b = J["forearmL"], J["handL"]; m = lerp(a, b, 0.55) + np.array([-0.04, 0.055, 0]); on(p, "forearmL", box((0.12, 0.03, 0.16), 0.005, **LEATHER).move(rot=frame((-0.55, 0.8, 0.2))).move(m), *chain([m + [0, -0.03, 0.05], lerp(a, b, 0.8) + [0, -0.08, 0], b + [0, -0.03, 0]], 0.009, 0.0018, **IRON))
-
-
-@part
-def pack_king(p):
-    # Ermine on the shoulders, gilt on the plate.
-    c = neck_cape("fur", "white", 0.21, 0.045, stiff=8, grow=0.03, heavy=0.5); keep = c.v[:, 1] < 1.515; f = [q for q in c.f if keep[q].all()]; use = np.unique(np.array(f)); at = np.full(len(c.v), -1); at[use] = np.arange(len(use)); c = Chunk(c.v[use], [[int(at[i]) for i in q] for q in f], c.uv[use], "fur", "white", "none", c.w[use], 80); c = thick(soft(c, 0.004), 0.012); p.add(c)
-    n = weld_normals(c); g = np.random.default_rng(4); pick_ = g.choice(len(use), 46, replace=False)
-    for i in pick_:
-        q = c.v[i] + n[i] * 0.003; s = tube([q + [0, 0.014, 0], q, q - [0, 0.018, 0]], [0.002, 0.006, 0.001], 5, mat="fur", slot="dark"); s.w = np.repeat(c.w[i][None], len(s.v), 0); p.add(s)
-    ch = chest_curve(1.415, 0.12, 52, 0.092, 19); body(p, *[q_ for i, q in enumerate(ch[1:-1]) for q_ in ([revolve([(0.0005, 0.009), (0.009, 0.006), (0.014, 0)], 8, mat="glass", slot="blood" if i % 4 else "field").move(rot=frame((0, 0.25, -1))).move(q)] if i % 2 else [ring(q, 0.012, (0, 0.2, -1), 0.0045, 10, **BRASS)])])
-    for S, s in (("R", 1), ("L", -1)):
-        sh, el = J["upperarm" + S], J["forearm" + S]; d = unit(el - sh); x = unit(np.cross(d, [0, 0, -1.0])); x = x if x[0] * s > 0 else -x; y = np.cross(d, x)
-        for k in (0.03, 0.078, 0.126):
-            r = 0.0865 - k * 0.12; pts = [sh + d * k + (np.cos(a) * x + np.sin(a) * y) * r for a in np.radians(np.linspace(-112, 112, 21))]; c = tube(pts, 0.0032, 5, **BRASS); w = np.clip(0.4 - k * 3, 0, 1); c.w = rigid(len(c.v), "clav" + S) * w + rigid(len(c.v), "upperarm" + S) * (1 - w); p.add(c)
-    b = over_body(trunk, [0.99], np.linspace(0, 360, 28, endpoint=False), TORSO + ["thighL", "thighR"], 0.082, 1)[0]; on(p, "pelvis", *[box((0.036, 0.034, 0.012), 0.003, **BRASS).move(rot=np.stack([np.cross([0, 1, 0], unit(q * [1, 0, 1] - [0, 0, -0.02])), [0, 1, 0], unit(q * [1, 0, 1] - [0, 0, -0.02])], 1)).move(q) for q in b])
-
-
-@part
 def pack_pilgrimCaptain(p):
     # She carries the shoes of everyone who died on the way.
     c = neck_cape("wool", "cloth", 0.27, 0.05, stiff=4, grow=0.09); c.v = np.where((c.v[:, 1] > 1.5)[:, None], c.v * [1, 1, 1] + (c.v - [0, 1.5, -0.05]) * [0.14, 0, 0.14], c.v); p.add(c)
@@ -241,3 +170,13 @@ def pack_lanternCaptain(p):
     for t in np.linspace(0, 1, 9):
         w = np.interp(t, [0, 0.3, 0.7, 1], [0.06, 0.07, 0.055, 0.02]); m.append([(x * w, 1.40 - t * 0.17, -0.262 + 0.05 * x * x - 0.02 * np.exp(-(x / 0.2) ** 2) * np.sin(np.pi * min(1, t * 1.3))) for x in np.linspace(-1, 1, 13)])
     on(p, "chest", thick(outward(grid(m, mat="iron", slot="dark"), (0, 1.3, 0)), 0.003), *[box((0.032, 0.007, 0.004), 0.001, mat="glass", slot="gold").move((s * 0.03, 1.352, -0.262)) for s in (1, -1)]); body(p, *chain(chest_curve(1.46, 0.06, 42, 0.07, 13), 0.011, 0.002, **IRON))
+
+
+# The four at the head of the army are figures of their own, each in his own file.
+import archivist  # noqa: E402
+import champion  # noqa: E402
+import herald  # noqa: E402
+import king  # noqa: E402
+
+for who in (champion, king, herald, archivist):
+    PARTS.update(who.PARTS)
