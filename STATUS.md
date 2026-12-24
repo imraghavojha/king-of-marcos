@@ -1,5 +1,5 @@
 state: ready
-step: the critic's five changes for mission 2 are done and can go in. Toll-road tests 109 of 109, moments all seven, lab 43 of 43 finish with two broken rules (named under Tested), eight whole games without help all finish, 10:47 to 12:34, also with four. Missing and not mine: voices for the new lines, the tents (waiting for the patch from `supple`)
+step: mission 4, second state, is measured (next section). The critic's five changes for mission 2 are done and can go in: whole games without help all finish, 10:49 to 14:23, also with four; tests under Tested. Waiting, and not mine: `tent.ts` in `build`, then `tent.patch` goes in; voices for the new lines
 ## Mission 4, second state, measured for its author
 Commit ad413714 of `cloud/gladiator-try-2`, clean checkout, `tools/cloud/setup.sh --no-check`. Nothing repaired. Raw output unchanged at the top of this branch.
 
@@ -14,15 +14,15 @@ All five are built, in their order, on build dd508b90. Everything can go in by i
 
 | | Before (d5107b18; mission, `src/sim` and stage are the same there as in dd508b90) | Now |
 |---|---|---|
-| Alone, seeds 1 to 4 | 10:39, 11:12, 11:12, 11:33; down 0, 1, 1, 2 times | 11:38, 12:14, 11:07, 10:47; down 0, 2, 0, 0 times (both of seed 2 in the big moment, mended since, see 6) |
-| Four, seeds 1 and 2 | **neither finished in 15:00**; down 15 and 11 times; one still in `out`, one 384 s in it | **11:53 and 12:11**; down 1 and 3 times; `out` 78 and 104 s |
-| Two, seeds 1 and 2 | not measured | 12:34 and 11:25, nobody down |
+| Alone, seeds 1 to 4 | 10:39, 11:12, 11:12, 11:33; down 0, 1, 1, 2 times | 11:55, 11:30, 10:49, 11:12; down 0, 1, 0, 0 times |
+| Four, seeds 1 and 2 | **neither finished in 15:00**; down 15 and 11 times; one still in `out`, one 384 s in it | **12:36 and 12:27**; down twice each; `out` 126 and 86 s |
+| Two, seeds 1 and 2 | not measured | 12:34 and **14:23**, nobody down |
 | Marker jumps in `batteries` | alone 99 to 281, four 396 and 437 | 4 to 6 |
-| Given lines that reached the screen, all games | 552 of 584 (six games) | 702 of 705 (eight games) |
+| Given lines that reached the screen, all games | 552 of 584 (six games) | 716 of 719 (eight games) |
 
-New length: **10:47 to 12:34**. Not shorter than ten minutes, because Walt waits longer now.
+New length: **10:49 to 14:23**, seven of eight under 12:40. Not shorter than ten minutes, because Walt waits longer now. The 14:23 is one that would rather fight: both cars stand beside them with the marker on them, and they stay in cover below the bank for over a minute. I left it, tuning for one seed would fit the mission to the dice. The same eight games on the state before the last small changes: 10:47 to 12:34.
 
-**1. `out`.** Seconds from the start of the act, four players, seed 1. Before: more than 300 s and not through it. Now: 3 s the car stops, 34 s the deck groans, 78 s over.
+**1. `out`.** Four players: before, more than 300 s and not through it, or 384 s. Now 78 to 126 s in four games.
 - Rosa's car stops beside whoever is on foot, she calls "Get in! You drive!", the marker is her car. She waits half a minute, a whole one while somebody fights there.
 - *My way:* from two on foot on Walt stops as well, or two of four stay behind. And at the door the marker already shows where to drive; lying on the car, it held players beside it in earlier rounds.
 - Nobody alone and on foot is ridden down. *Further than asked:* in `out` nobody new comes from the streets at all, also with four. The reminder comes once.
@@ -42,10 +42,10 @@ New length: **10:47 to 12:34**. Not shorter than ten minutes, because Walt waits
 - At the chain he waits 15 s before he takes the wheel. The gate no longer wounds whoever hung it on, only those who built it.
 - Being seen in the queue costs something: then men from the bridge come after both of you. Unseen, nobody does.
 - The closing scene is calm from its first tick.
-- *Found on the way:* whoever hung over the edge alone was shot at by five crossbows with both hands full, 15 hits in 37 s in seed 2. Alone the bolts strike the wood beside him now. From two on nothing changed there.
+- *Found on the way:* whoever hung over the edge alone was shot at by five crossbows with both hands full, 15 hits in 37 s in seed 2. Alone the bolts strike the wood beside him now: 0 to 2 hits in the four games, nobody down there. From two on nothing changed there.
 
 **Sentences.** Every pair of ours in the same second is apart. A test plays five acts and fails when one is given while the one before can still be read. Gone: "That's the whole bridge.", "Hold on to something.", three about Ines, four about the receipt and at the gate. "Timber!" comes before the fall, "I liked that truck." four seconds after it, so the picture stands alone.
-Counted over all nine acts in the games above: lines more than a second late 5.8 a game before, 1.4 now; replaced before one can read them 2.5 before, 2.0 now. I have mended the three most frequent of those since (Teo over Ines while pushing, "Get in!" over Walt, "Get the truck over here" when the truck is there already) and not counted again.
+Counted over all nine acts in the games above: lines more than a second late 5.8 a game before, 1.1 now; replaced before one can read them 2.5 before, 1.6 now. The most frequent of those was the sergeant in `motel` over the friend on the phone; he waits three seconds longer since, and that one change is not counted yet.
 Not mine to fix: what the friends on the phone and the soldiers' tricks say comes from the engine, and now and then falls between two of ours.
 
 I found no place where the critic is wrong. Two things I could not follow to the letter: 0:04, and `innLot`.
@@ -163,7 +163,7 @@ The sun stands at 240°, the truck drives toward 218°. I have neither run nor s
 | Whole games without help | eight of eight finish, see the critic's brief above |
 | `npx tsc --noEmit` | only build's own errors, in `tests/sim/gait.test.ts` |
 
-`stage`, the moments and the whole games ran before the last small changes (the bolts beside whoever hangs over the edge, the marker at the bank, when three sentences are given). The lab ran with the first two of them, the tests of this mission, `strip` and `every-2` with all.
+All tests and the moments ran on the last state. The whole games ran on it but for one line in `motel` that comes three seconds later. The lab ran before that line and before three others were timed anew, nothing else has changed since.
 
 The two rules, neither the same as last time (then "soldiers stacked" and "waiting", both gone):
 - **"goal out of reach"**, `jumper`, seed 2, after 3:00 in `line`: he has jumped 504 m away to the south-east, (2810, -29, -871), and there is no way back on foot. Nothing I changed in this round stands there. He finishes the game.
@@ -207,6 +207,9 @@ Act by act, over the twenty: line 0:19, strip 0:55 to 1:06, ines 0:37 to 3:05, b
 The two rules:
 - **"soldiers stacked"**, seed 3, the same game under `runner`, `vandal` and `driver`: two riders of `chase` in the same charge on one spot, (2557, -31, -577), 1:25 in `line`. See Engine.
 - **"waiting"**, `pair`, seed 3, `motel`: the lab's fastest two are at the motel after 4:55, before Walt's cars. They see them come for 18 s, then the closing scene begins; the lab counts both as 30 s with nothing to do. The game finishes.
+
+## Tents, from `supple`
+`02-tent.patch` on `cloud/supple` no longer fits `src/client/stage/missions/02.ts`: `build` has added an import on the same line since. I have fitted it again and changed nothing else in it: `content/missions/02-toll-road/tent.patch`. **It cannot go in yet**, because `src/client/stage/things/tent.ts` is not in `build`. Tried in a throwaway copy with their `things/` folder: types clean, `things` and `stage` tests 62 pass, 0 fail, 11 skip themselves. Take their folder in, then `git apply content/missions/02-toll-road/tent.patch`, then delete the file. Nobody has seen it drawn.
 
 ## Pictures, please
 In rain, at the hour the acts set.

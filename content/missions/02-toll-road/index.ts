@@ -617,7 +617,9 @@ export default {
         catchUp,
         alive('home', afterwards),
         // Rest means rest. What is still awake over here has no road any more, and goes.
-        { id: 'gone', when: (c) => c.elapsed > 5, actions: [lines.gone, { director: false }] },
+        { id: 'nobody', when: (c) => c.elapsed > 5, actions: [{ director: false }] },
+        // After Walt, and after the friend on the phone, who always rings at about the fourth second.
+        { id: 'gone', when: (c) => c.elapsed > 8.2, actions: [lines.gone] },
         alive('back', pullBack),
         // The column stands at the other side of the gap and looks across. Once nobody can see it any more, it is only weight.
         { id: 'column', once: false, when: (c) => c.elapsed % 5 < 0.05 && (dismiss(c, 95, 'column'), false), actions: [] },
