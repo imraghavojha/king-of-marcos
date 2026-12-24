@@ -3,7 +3,15 @@ step: The repair of 67607024, with and without, 64 of 64 games. After it: the ta
 
 <!-- unrest -->
 ## The guard who recognises a player again: without > with the repair (64 of 64 games)
-**The bar is not met, because of mission 14 alone:** 2.88 > 4.36 downs, and seed 1 no longer reaches the end (20 minutes, stuck in `learned`). Mission 11 alone is over 3 as well, but just as much without the repair (5.31 > 5.13). Every other mission stays under 3 alone. All missions together: alone 1.83 > 2.01, with four 1.25 > 1.05. More seeds of mission 14 alone are being played now, to see whether it is the repair or chance.
+**The bar, word for word, is not met. The reason is mission 14 alone, and it is one game.**
+
+- **Finished less often:** 14 alone, seed 1. It ran into the lab's limit of 20 minutes, 23 s into `learned`, the last act with a fight. Without the repair the same seed was through after 16.6 minutes. All other games on both sides reach the end.
+- **Downs alone:** 14 goes from 2.88 to 4.36 in the two seeds asked for. Two seeds are few, so I played seeds 3 to 8 as well (`unrest-without-14-more.jsonl`, `unrest-with-14-more.jsonl`). Over all eight: **1.69 > 2.37**, under 3, and seven of eight finished instead of eight of eight.
+- **It does get harder there, and that is probably the repair:** 14 falls become 22, and all eight together take 93 minutes instead of 83. The additional falls are in `store` (3 > 7) and `learned` (3 > 8). 14 is also where the repair has most to do: men who see the player but may not be sure after a shot are 10.7 % of all men near him without it, 1.9 % with it. The next is 16 with 8.6 > 3.9 %.
+- **Mission 11 alone is over 3 on both sides** (5.31 > 5.13). The repair is not the reason.
+- **Everywhere else:** under 3 alone and nothing lost. All eight missions, seeds 1 and 2: alone 1.83 > 2.01, with four 1.25 > 1.05. So on the whole there is no jump.
+
+**What I would do:** take it in. The repair does what it should, and the one lost game is a matter of time, not of a place where nobody gets through. But that is one game against the bar, so it is your decision.
 
 Commit 67607024. Without: the same commit with `src/sim` of de81cabf (three files differ: fields.ts, nerve.ts, wits.ts). `zz-acts.ts play`, the new walk on both sides, missions 09 to 16, crews 1 and 4, seeds 1 and 2. All lines unchanged in `unrest-without.jsonl` and `unrest-with.jsonl`.
 
