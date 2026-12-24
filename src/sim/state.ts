@@ -207,6 +207,8 @@ export function initial(seed: number, capacity: number, hp: Float32Array) {
     difficulty: 'regular' as 'easy' | 'regular' | 'hard',
     // By player id.
     guards: {} as Record<number, Guard>,
+    /** For each player and contingent, by player id times 8 plus contingent. See manner.ts. */
+    hosts: {} as Record<number, import('./manner.ts').Host>,
     walls: {} as Record<number, Wall>,
     casts: {} as Record<number, Cast>,
     squads: {} as Record<number, Few>,

@@ -6,7 +6,7 @@ import { sunDirection } from './astronomy.ts';
 import { DecalPass } from './decal-pass.ts';
 import { fogOver } from './fog.ts';
 import { Gpu, isLit } from './gpu.ts';
-import { FIRES } from './grade.ts';
+import { FIRES, RIFTS, SUN_TURN } from './grade.ts';
 import { LampShadows } from './lamp-shadows.ts';
 import { SceneLighting } from './lighting.ts';
 import { createNoises } from './noise.ts';
@@ -67,6 +67,9 @@ export function create(): ClientModule {
     // The mission's first weather arrives with the first snapshot. That is a start, not a change.
     if (!met && ctx.snapshot) { met = true; if (e.weather !== weather || Math.abs(e.hour - hour) > 0.02) render.snap = refill = true; }
     weather = e.weather; hour = e.hour;
+    const cheat = SUN_TURN[(ctx.level?.mission.id ?? '').slice(0, 2)], turn = cheat && hour < cheat.until ? cheat.degrees * Math.PI / 180 : 0;
+    sky.rift = RIFTS[(ctx.level?.mission.id ?? '').slice(0, 2)];
+    if (turn !== sky.swing) { sky.swing = turn; render.snap = refill = true; }
     // Acts of a mission set the hour in jumps. The sky must not jump, so evening falls within half a minute, and a sunrise in mist takes
     // fifteen seconds. Only the picture does this. More than three hours is a cut: then the whole sky is painted at once.
     if (hour !== bound) { bound = hour; pace = Math.abs(hour - clock) / ((weather as string) === 'mist' ? 15 : 28); }
@@ -75,7 +78,8 @@ export function create(): ClientModule {
     else if (clock !== hour) { clock += THREE.MathUtils.clamp(hour - clock, -pace * dt, pace * dt); gliding = 3; }
     gliding -= dt;
     const share = render.snap ? 1 : 1 - Math.exp(-dt * 3 / render.weatherSeconds);
-    approach(now, weatherAt(weather, clock), share);
+    const look = weatherAt(weather, clock);
+    approach(now, turn && weather === 'sunrise' ? { ...look, ...cheat.sunrise } : look, share);
     // The ground gets wet or white by itself, faster than it dries. Anyone who sets these values takes over.
     if (e.wetness === wrote.wet) e.wetness = wrote.wet = render.snap ? now.wet : wrote.wet + (now.wet - wrote.wet) * Math.min(1, dt / (now.wet > wrote.wet ? 45 : 240));
     if (e.snow === wrote.white) e.snow = wrote.white = render.snap ? now.white : wrote.white + (now.white - wrote.white) * Math.min(1, dt / 120);
@@ -134,7 +138,10 @@ export function create(): ClientModule {
     if (seen && lux < 60) goal = Math.min(goal, Math.log2(Math.max(seen.nits, 1e-3)) + 0.7);
     // A black night stays black: outdoors the last few stops are only half made up for.
     if (seen && goal < -4.2) goal += (-4.2 - goal) * 0.5 * seen.open;
+    // Before sunrise neither a lamp nor a burning house may make the eye close, or the street gets darker the more light there is in it.
+    if (now.blue > 0 && lux > 1) goal = Math.min(goal, THREE.MathUtils.lerp(goal, Math.log2(0.25 * (render.skyNits[0] * 0.21 + render.skyNits[1] * 0.72 + render.skyNits[2] * 0.07)), now.blue * (1 - room)));
     goal = THREE.MathUtils.clamp(goal, -6.6, 13);
+    render.lights.sky = lux;
     if (render.snap || (seen && seen.id < 4)) sight = goal;
     // An eye does not get used to lightning. If it did, every flash would leave a few seconds of darkness behind.
     else if (dazzled === 0) sight += (goal - sight) * (1 - Math.exp(-dt / (goal > sight ? 0.35 / (1 + Math.max(goal - sight - 1, 0)) : 1)));
@@ -148,6 +155,7 @@ export function create(): ClientModule {
     const stops = now.blue > 0 ? now.stops * (1 - 0.36 * now.blue * room) : now.stops;
     // Seen from there the world outside keeps nearly the darkness it has in the street, or every window would be a sheet of light.
     known += (Number(render.probes.holds(eye)) - known) * (render.snap || (seen && seen.id < 4) ? 1 : 1 - Math.exp(-dt * 2));
+    render.lights.spared = Math.min(14, 2 ** (Math.max(-now.stops, 0) * 0.95 * now.blue * (1 - room)));
     environment.outdoors.value = 2 ** ((now.stops - stops) * 0.6 * 0.9 * known);
     // Under a closed deck nothing shines, and shown as bright as a sunny day it would only be pale.
     frame.exposure.value = tone(depth) * 2 ** (stops * 0.6 - 0.3 * drama - 0.45 * (1 - now.sun) * dark * (1 - environment.indoor.value)) / 2 ** sight;
@@ -295,6 +303,7 @@ export function create(): ClientModule {
     // Up to where the player stands, leaves and cloth may not block the view.
     const me = ctx.local?.position, back = me ? Math.hypot(me[0] - eye.x, me[1] + 1.4 - eye.y, me[2] - eye.z) : 1.6;
     environment.lens.value.set(0.3, THREE.MathUtils.clamp(back + 0.9, 0.7, 4.5));
+    render.lights.hearths.top ??= (x, z) => ctx.world.groundHeight(x, z);
     render.lights.update(camera, step, time);
     render.probes.update(eye);
     falling.update();

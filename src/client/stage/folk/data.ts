@@ -59,7 +59,7 @@ export interface Who {
 }
 export interface Folk {
   who: Who;
-  /** Geometry per level: everything solid, and hair. */
+  /** Geometry per level: everything solid, and hair. From the third level on hair is a part of the body, which saves a draw and a bald shadow. */
   body: T.InstancedBufferGeometry[];
   hair: (T.InstancedBufferGeometry | null)[];
   /** First texel of this person's expressions in the shared sheet. */
@@ -164,14 +164,15 @@ export async function loadFolk(assets: AssetStore, who: Who, faces: Uint16Array,
     tint: new T.BufferAttribute(new Uint8Array(blob, who.tint, n * 4), 4, true),
     extra: new T.BufferAttribute(new Uint8Array(blob, who.extra, n * 4), 4, true),
   };
-  const make = ([from, count]: Span) => {
-    if (!count) return null;
+  const list = ([from, count]: Span) => (who.wide ? new Uint32Array(blob, from, count) : new Uint16Array(blob, from, count));
+  const make = (span: Span, more?: Span) => {
+    if (!span[1]) return null;
     const g = new T.InstancedBufferGeometry();
     for (const [name, a] of Object.entries(shared)) g.setAttribute(name, a);
-    g.setIndex(new T.BufferAttribute(who.wide ? new Uint32Array(blob, from, count) : new Uint16Array(blob, from, count), 1));
+    g.setIndex(new T.BufferAttribute(more?.[1] ? (who.wide ? Uint32Array.of(...list(span), ...list(more)) : Uint16Array.of(...list(span), ...list(more))) : list(span), 1));
     g.instanceCount = 0;
     g.boundingSphere = new T.Sphere(new T.Vector3(0, 0.9, 0), 2);
     return g;
   };
-  return { who, body: who.body.map((s) => make(s)!), hair: who.hair.map(make), face: at };
+  return { who, body: who.body.map((s, level) => make(s, level > 1 ? who.hair[level] : undefined)!), hair: who.hair.map((s, level) => (level > 1 ? null : make(s))), face: at };
 }

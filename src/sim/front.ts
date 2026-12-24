@@ -3,6 +3,7 @@ import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { counter, unit as U } from './state.ts';
 import { behind } from './pressure.ts';
 import { squadTick } from './squad.ts';
+import { against, called } from './manner.ts';
 import { hold, HOLD, shelter } from './nerve.ts';
 
 // A host does not queue up to be shot. It stands in a loose mass, 40 to 60 m wide and
@@ -110,11 +111,13 @@ export function frontTick(g: Game) {
       q = p.position;
     if ((s.time + k) % 15 === 0) cast.indoors = g.world.ray(q[0], q[1] + 1.9, q[2], 0, 1, 0, 25) >= 0;
     mindset(g, k, cast);
-    if (squadTick(g, k, attacks)) {
+    // A contingent with a way of its own needs no plan for a few.
+    if (against(k)) delete s.squads[p.id];
+    else if (squadTick(g, k, attacks)) {
       cast.size = size[k];
       continue;
     }
-    const most = p.dragging !== undefined ? 2 : Math.min(8, castSize(g, friends[k]) + Math.round(cast.lean * 4) + (cast.camp > 0.6 ? 1 : 0));
+    const most = p.dragging !== undefined ? 2 : Math.min(8, Math.max(1, castSize(g, friends[k]) + called(k)) + Math.round(cast.lean * 4) + (cast.camp > 0.6 ? 1 : 0));
     // Somebody fell or ran. The others look at him first: 0.8 to 1.5 s, less when they feel strong.
     if (size[k] < cast.size) cast.next = s.time + Math.round((24 + ((s.time * 7 + k * 5) % 22)) * (1 - 0.55 * cast.lean));
     cast.size = size[k];

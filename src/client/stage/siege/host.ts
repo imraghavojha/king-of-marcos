@@ -20,7 +20,7 @@ export class Host {
   readonly torches: Vec3[] = [];
   private army?: Army; private extra?: ClientContext; private view!: SoldierView; private readonly men: Man[] = []; private look!: Uint16Array;
   private readonly m = new T.Matrix4(); private readonly shy: Float32Array; private readonly floor: (x: number, z: number) => number;
-  constructor(ctx: ClientContext, floor: (x: number, z: number) => number) {
+  constructor(ctx: ClientContext, floor: (x: number, z: number) => number, seen: (at: Vec3) => boolean = () => true) {
     this.floor = floor;
     const r = rand(1313), low = ctx.tier === 'low', put = (job: Job, at: Vec3, yaw: number, unit: UnitId, torch = false) => this.men.push({ job, at, yaw, unit, late: r(), torch, luck: r(), turn: r() });
     // Local metres of the tower for those who belong to it.
@@ -28,13 +28,15 @@ export class Host {
     for (let i = 0; i < (low ? 6 : 20); i++) put('haul', [(i % 2 ? 1.6 : -1.6) + (r() - 0.5) * 0.7, 0, -13 - i * 0.62], 0, i % 4 ? 'levy' : 'spearman');
     for (const [x, y, z, yaw] of [[-3.05, 9.36, 0.75, 1.57], [-3.1, 9.36, -0.75, 1.57], [0.6, 4.12, -0.9, 0], [-0.9, 4.12, 0.5, 2.6], [0.2, 8.12, -1, 0.3], [-0.6, 8.12, 1, 3.4], [0.9, 15.32, 0.8, 0.4]]) put('crew', [x, y, z], yaw, y > 9 ? 'levy' : 'manAtArms');
     // The field, in metres along the garage and out from it. Denser towards the tower, in knots, with lanes that carts have made.
-    const most = low ? 46 : ctx.tier === 'medium' ? 130 : 230;
-    for (let k = 0, n = 0; k < 2600 && n < most; k++) {
-      const a = -12 + r() * 52, o = 7 + Math.pow(r(), 0.72) * 58, near = Math.hypot(a - 15, (o - 12) * 0.55), knot = Math.sin(a * 0.9 + 1.3) * Math.sin(o * 0.62) + 0.25 * Math.sin(a * 0.31 - o * 0.2);
+    const most = low ? 46 : ctx.tier === 'medium' ? 140 : 250;
+    for (let k = 0, n = 0; k < 6000 && n < most; k++) {
+      const a = -14 + r() * 62, o = 6 + Math.pow(r(), 0.8) * 62, near = Math.hypot(a - 15, (o - 12) * 0.55), knot = Math.sin(a * 0.9 + 1.3) * Math.sin(o * 0.62) + 0.25 * Math.sin(a * 0.31 - o * 0.2);
       if (near < 4.6 || knot < -0.28 - 0.5 * r() || (Math.abs(a - 15) < 3.4 && o > 9 && r() < 0.75)) continue;
-      const p = edge(a, o), y = floor(p[0], p[2]); if (!(y > 9 && y < 14.6)) continue;
+      const p = edge(a, o), y = floor(p[0], p[2]); if (!(y > 9 && y < 14.6) || Math.hypot(p[0] + 592.9, p[2] + 44.9) < 7.5) continue;
+      // Nobody is drawn behind a house, where no player will ever see him. A few stay under the trees.
+      if (!seen([p[0], y + 1.5, p[2]])) continue;
       const to = edge(15 + (r() - 0.5) * 16, 0), u = r();
-      put('field', [p[0], y, p[2]], Math.atan2(p[0] - to[0], p[2] - to[2]) + (r() - 0.5) * 0.7, u < 0.46 ? 'levy' : u < 0.7 ? 'spearman' : u < 0.9 ? 'manAtArms' : 'crossbowman', n % 8 === 3); n++;
+      put('field', [p[0], y, p[2]], Math.atan2(p[0] - to[0], p[2] - to[2]) + (r() - 0.5) * 0.7, u < 0.46 ? 'levy' : u < 0.7 ? 'spearman' : u < 0.9 ? 'manAtArms' : 'crossbowman', n % 6 === 3); n++;
     }
     for (const a of [1.5, 7.5]) for (let i = 0; i < (low ? 3 : 9); i++) { const p = edge(a + (i % 3) * 0.95 - 0.95, 3.5 + Math.floor(i / 3) * 1.1), q = edge(a, 0); put('ladder', [p[0], floor(p[0], p[2]), p[2]], Math.atan2(p[0] - q[0], p[2] - q[2]), i % 3 ? 'levy' : 'manAtArms', i === 4); }
     for (const [a, o] of [[4, 24], [6, 25.5], [27, 21], [29, 22.4]]) { const p = edge(a, o), q = edge(15, 0); put('drum', [p[0], floor(p[0], p[2]), p[2]], Math.atan2(p[0] - q[0], p[2] - q[2]), 'drummer'); }

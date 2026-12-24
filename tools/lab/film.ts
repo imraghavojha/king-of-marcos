@@ -5,7 +5,7 @@
 //   --shared   does not ask for the GPU alone. Quicker to get, but the frame times then say nothing
 // Writes reports/films/<mission>/<time>/: film.mp4, stills, sheet.jpg and FILM.md with the worst moments it can find by itself.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync, createWriteStream } from 'node:fs';
+import { readdirSync, readFileSync, rmSync, writeFileSync, createWriteStream } from 'node:fs';
 import { join } from 'node:path';
 import { WebSocketServer, type WebSocket as Line } from 'ws';
 import { CAMPAIGN } from '../../content/missions/index.ts';
@@ -13,7 +13,7 @@ import type { Recording } from '../../src/lab/session.ts';
 import { REPORTS, saveReport } from '../../server/lab.ts';
 import { levelFor, simBuild } from './level.ts';
 import { sheet } from './beside.ts';
-import { loaded, SIZE, stage } from './stage.ts';
+import { claim, loaded, SIZE, stage } from './stage.ts';
 import { faults, flash, row, type Fault } from './picture.ts';
 import { plan, planMoment, type Moment, type Plan } from './plan.ts';
 
@@ -27,7 +27,8 @@ export async function film(args: string[], project: string, { ready, made }: { r
   if (!mission) { console.error(`Which mission? npm run lab -- film 01\n${CAMPAIGN.join('\n')}`); return 2; }
   const seconds = Math.min(180, Math.max(5, Number(option('seconds', '90')))), tier = option('tier', 'high'), build = simBuild(), port = option('port');
 
-  const stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-');
+  // Two people may film the same mission at once.
+  const stamp = claim(join(REPORTS, 'films', mission)), out = join(REPORTS, 'films', mission, stamp), master = join(out, 'master.mp4');
 
   // ---- Play it, without a picture ----
   let p: Plan, id = option('recording');
@@ -38,9 +39,8 @@ export async function film(args: string[], project: string, { ready, made }: { r
   } else {
     console.log(`Playing ${mission} like a person`);
     const whole = args.includes('--moment') ? planMoment(mission, await levelFor(mission), build, { act: option('act'), seed: Number(option('seed', '0')) }) : null;
-    if (args.includes('--moment') && !whole) { console.error(`${mission} has no big moment yet, or nobody who plays along gets into it. npm run lab -- moments ${name} --draw says which.`); return 2; }
+    if (args.includes('--moment') && !whole) { rmSync(out, { recursive: true, force: true }); console.error(`${mission} has no big moment yet, or nobody who plays along gets into it. npm run lab -- moments ${name} --draw says which.`); return 2; }
     p = whole ?? plan(mission, await levelFor(mission), build, { seconds, act: option('act'), at: option('at') ? Number(option('at')) : -1, seed: Number(option('seed', '1')) });
-    // Two people may film the same mission at once.
     id = `film-${mission}-${stamp}`;
     const { recording, ...rest } = p;
     await saveReport({ meta: { id, by: 'somebody who plays like a person', mission, act: p.acts.at(-1) ?? '', note: `Film: ${clock(p.from)} to ${clock(p.to)}`, ticks: recording.ticks, build, at: [], film: rest }, recording });
@@ -50,8 +50,6 @@ export async function film(args: string[], project: string, { ready, made }: { r
   await ready;
 
   // ---- Play it again, with one ----
-  const out = join(REPORTS, 'films', mission, stamp), master = join(out, 'master.mp4');
-  mkdirSync(out, { recursive: true });
   const taken = await capture({ url: port ? `http://localhost:${port}` : '', query: `lab&play&film&mission=${mission}&report=${id}&tier=${tier}&from=${Math.max(0, p.from - LEAD) / 30}`, begin: p.from - CAMERA, to: p.to, master, project, alone: !args.includes('--shared') });
   // Broken files are usually half-saved ones. The caller tries again with a fresh copy.
   if (!taken) { rmSync(out, { recursive: true, force: true }); return port ? 1 : 75; }

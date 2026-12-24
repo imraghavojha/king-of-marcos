@@ -2,8 +2,8 @@
 
 library.json   layers, and per model its two levels of detail as [first vertex, vertices, first index, indices, first index of see-through parts]
 library.bin    vertices of 32 bytes (position f32 x3, normal i8 x4, uv f32 x2, tint u8 x4, info u8 x4), then 16 bit indices
-colour.bc7     512 x 512 per layer with all mips: sRGB colour, opacity
-surface.bc7    normal x y, roughness, occlusion
+colour.bin     512 x 512 per layer with all mips: sRGB colour, opacity
+surface.bin    normal x y, roughness, occlusion
 Tint is the square root of the linear colour / 4, and in its last byte the square root of nits / 1200. Info is layer, metal, occlusion, and flags:
 1 lit with the small lamps, 2 with the big ones, 4 see-through, 8 takes the tint of its place, 16 a soft mark on the ground.
 """
@@ -354,10 +354,10 @@ def main():
     jobs = [(A[i], "a") for i in range(count)] + [(B[i], "b") for i in range(count)]
     with ProcessPoolExecutor(3) as pool:
         done = list(pool.map(mips, jobs, chunksize=1))
-    for file, part in (("colour.bc7", done[:count]), ("surface.bc7", done[count:])):
+    for file, part in (("colour.bin", done[:count]), ("surface.bin", done[count:])):
         (HERE / file).write_bytes(b"".join(b"".join(layer[level].tobytes() for layer in part) for level in range(10)))
     (HERE / "library.json").write_text(json.dumps(dict(size=SIZE, layers=count, vertices=total[0], models=names), separators=(",", ":")) + "\n")
-    print(f"{len(names)} pieces, {total[0]} vertices, {total[1] // 3} triangles, {count} layers ({len(tiles)} surfaces), {len(blob) / 1e6:.1f} MB mesh, {(HERE / 'colour.bc7').stat().st_size * 2 / 1e6:.1f} MB textures")
+    print(f"{len(names)} pieces, {total[0]} vertices, {total[1] // 3} triangles, {count} layers ({len(tiles)} surfaces), {len(blob) / 1e6:.1f} MB mesh, {(HERE / 'colour.bin').stat().st_size * 2 / 1e6:.1f} MB textures")
 
 
 if __name__ == "__main__":

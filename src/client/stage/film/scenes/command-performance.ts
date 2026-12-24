@@ -15,7 +15,8 @@ export const playbill: Scene = {
     // Four painted faces in torchlight. Then what stands behind them, on the water, every window lit.
     { at: 0, eye: [[0, [92.4, -33.45, 268.85]], [4.6, [92.1, -33.36, 268.75]]], look: [[0, BILL], [2.2, BILL], [4.6, [97, -33.05, 268.6]]], lens: [[0, 38], [4.6, 34]], focus: [[0, BILL], [2.2, BILL], [3.3, HOUSE]], range: 1.2, spread: 2.2, hand: 1.1 },
     // From behind: four people in your clothes run down to the footlights and kneel, and sixty men laugh at them.
-    { at: 4.6, eye: [[4.6, stagePoint(2.5, -0.9, 1.15)], [9.6, stagePoint(2.2, -0.2, 1.0)]], look: [[4.6, stagePoint(-0.9, 5, 0.9)], [9.6, stagePoint(0.2, 6, 0.85)]], lens: [[4.6, 40], [9.6, 33]], hand: 1.3 },
+    // It ends on a candle in a hole in the floor, and somebody who turns a page too early.
+    { at: 4.6, eye: [[4.6, stagePoint(2.5, -0.9, 1.15)], [9.6, stagePoint(2.2, -0.2, 1.0)]], look: [[4.6, stagePoint(-0.9, 5, 0.9)], [7.2, stagePoint(-0.2, 5.4, 0.7)], [9.6, stagePoint(0, 4.5, 0.2)]], lens: [[4.6, 40], [9.6, 33]], hand: 1.3 },
     // And you, on the bank, hearing it.
     { at: 9.6, eye: [[9.6, [79.8, -33.1, 271.4]], [13.4, [80.8, -33, 270.6]]], look: [[9.6, [100, -33, 266.6]], [13.4, [100, -33.2, 266.8]]], lens: [[9.6, 40], [13.4, 50]], hand: 1.4 },
   ],

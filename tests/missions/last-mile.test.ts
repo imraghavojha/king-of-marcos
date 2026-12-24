@@ -6,6 +6,7 @@ import { Button, type InputFrame, type SimEvent } from '../../src/shared/types.t
 import mile from '../../content/missions/11-last-mile/index.ts';
 import { HALVES, roads, WAGONS, wagon } from '../../content/missions/11-last-mile/places.ts';
 import { nearest, steer, track } from '../../content/missions/11-last-mile/wheel.ts';
+import { takes } from '../../content/missions/11-last-mile/guest.ts';
 import { past } from '../../content/missions/11-last-mile/wall.ts';
 
 // The rules of the road on an empty plain: no houses, no hills, and nobody on the street who is not needed.
@@ -274,4 +275,22 @@ test('whoever sits down in the truck first has not won it back, and is put out o
   assert.equal(p.vehicle, null);
   run(g, 1.2);
   assert.equal(g.mission.acts![g.s.step].id, 'chase');
+});
+
+test('whoever takes her rides beside the car, never on it', () => {
+  for (const side of [-3, 0, 3]) {
+    const { g, truck } = owned();
+    run(g, 6, driver('river', 14));
+    put(g, truck, 'river', 300, side, 14);
+    run(g, 0.1, () => ({ moveY: 1 }));
+    g.s.counters['her/safe'] = 0;
+    g.runtime.act({ spawn: { unit: 'cavalry', at: [truck.position[0] + 2, 0, truck.position[2]], pose: 'guard', fixed: true, group: 'pack' } });
+    const v = g.s.army.view, i = v.count - 1;
+    assert.ok(takes(g.runtime as never)(i, truck), 'he takes her');
+    for (let k = 0; k < 20; k++) {
+      const right = Math.abs((v.x[i] - truck.position[0]) * Math.cos(truck.yaw) - (v.z[i] - truck.position[2]) * Math.sin(truck.yaw)), fore = Math.abs((v.x[i] - truck.position[0]) * Math.sin(truck.yaw) + (v.z[i] - truck.position[2]) * Math.cos(truck.yaw));
+      assert.ok(right > 1.7 || fore > 3.4, `${side} ${k} ${right.toFixed(1)} ${fore.toFixed(1)}`);
+      run(g, 0.1, () => ({ moveY: g.s.vehicles[0].speed < 14 ? 1 : 0 }));
+    }
+  }
 });

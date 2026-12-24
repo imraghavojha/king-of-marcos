@@ -1,0 +1,78 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Game } from '../../src/sim/index.ts';
+import { arena, building, config, wall } from './arenas.ts';
+
+const solid = { health: 1e9 };
+/** Two groups of five who are put on the same line, at the same places, in every tick: the way a march or a flight is moved. */
+function march(ticks: number, walls: ReturnType<typeof wall>[] = [], each?: (g: Game) => void) {
+  const g = new Game(config(3), {
+    capacity: 40,
+    buildings: walls.length ? [building(...walls)] : [],
+    mission: {
+      ...arena({ setup: ['a', 'b'].map((group) => ({ spawn: { unit: 'levy' as const, count: 5, at: [0, 0, -40] as [number, number, number], fixed: true, pose: 'patrol' as const, group } })) }),
+      objectives: [{ id: 'x', kind: 'survive', seconds: 1e6, start: [], update(ctx) {
+        const { view } = (ctx as unknown as { g: Game }).g.s.army;
+        for (let i = 0; i < 10; i++) { view.x[i] = 0; view.z[i] = -40 + ctx.tick * 0.05 - (i % 5) * 1.4; view.yaw[i] = Math.PI; view.anim[i] = 1; }
+      } }],
+    },
+  });
+  g.s.players[0].position = [60, 0, -20];
+  let worst = 0, together = 0;
+  const b = g.s.army.view;
+  for (let t = 0; t < ticks; t++) {
+    g.s.players[0].health = 100;
+    g.s.army.calm.fill(1);
+    g.tick();
+    each?.(g);
+    if (t < 60) continue;
+    let pairs = 0;
+    for (let i = 0; i < 10; i++) for (let j = 0; j < i; j++) if (Math.hypot(b.x[i] - b.x[j], b.z[i] - b.z[j]) < 0.3) pairs++;
+    if (pairs) together++;
+    worst = Math.max(worst, pairs);
+  }
+  return { g, worst, together };
+}
+test('two groups on one line walk side by side, whoever moves them', () => {
+  const { g, worst } = march(400);
+  assert.equal(worst, 0);
+  const b = g.s.army.view;
+  for (let i = 0; i < 10; i++) {
+    assert.ok(Math.abs(b.x[i]) < 1, `${b.x[i]} beside the line`);
+    // Along the way everybody is where he was put.
+    assert.ok(Math.abs(b.z[i] - (-40 + 400 * 0.05 - (i % 5) * 1.4)) < 0.12, `${b.z[i]}`);
+  }
+});
+test('beside a wall they all go to the open side, and nobody walks in it', () => {
+  march(400, [wall([0.55, 1.5, -30], [0.1, 1.5, 20], solid)], (g) => {
+    const b = g.s.army.view;
+    for (let i = 0; i < 10; i++) assert.ok(b.x[i] < 0.2, `${b.x[i]}`);
+  });
+});
+test('who gets up stays where he was seen', () => {
+  let before: number[] = [];
+  march(200, [], (g) => {
+    const { army } = g.s, b = army.view;
+    if (g.s.time === 150) { before = [b.x[1], b.z[1]]; b.pose[1] = 0; army.passive[1] = 0; army.stun[1] = 4; }
+    if (g.s.time === 151) assert.ok(Math.abs(b.x[1] - before[0]) < 0.3 || army.lane[1] === 0);
+  });
+});
+test('two who were pushed past each other find back to their own sides', () => {
+  const g = new Game(config(3), {
+    capacity: 8,
+    mission: {
+      ...arena({ setup: [{ spawn: { unit: 'levy', count: 2, at: [0, 0, -40], fixed: true, pose: 'patrol', group: 'a' } }] }),
+      objectives: [{ id: 'x', kind: 'survive', seconds: 1e6, start: [], update(ctx) {
+        const { view } = (ctx as unknown as { g: Game }).g.s.army;
+        for (let i = 0; i < 2; i++) { view.x[i] = i * 1.5; view.z[i] = -40; view.yaw[i] = 0; view.anim[i] = 0; }
+      } }],
+    },
+  });
+  const a = g.s.army, b = a.view;
+  g.s.players[0].position = [60, 0, -20];
+  g.tick();
+  // As if a third had shoved them through each other.
+  a.lane[0] = 0.95; a.lane[1] = -0.95;
+  for (let t = 0; t < 400; t++) { a.calm.fill(1); g.tick(); }
+  assert.ok(b.x[1] - b.x[0] > 1, `${b.x[0]} and ${b.x[1]}`);
+});

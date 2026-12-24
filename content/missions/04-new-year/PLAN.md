@@ -56,7 +56,7 @@ A round is a kind of fight, not a wave. It ends when its *thing* is over, by any
 | Round | What it is | What else ends it | What breaks |
 |---|---|---|---|
 | Hands | three frightened levies, two penitents, a duelist who asks properly | winning the crowd, walking off | nothing yet |
-| Riders | four horse against pickup, cart or feet | sprinklers and the striping machine make horses refuse; goalpost | lists, pavilions, a goalpost |
+| Riders | they circle and hurt nobody there. A horn, a lane of torches, 2.3 s, then one of them rides it. In the last wave two at once | a cart, stakes or a pad in the lane; the pickup; sprinklers; or reach him while he is stopping the horse | lists, pavilions, a goalpost |
 | The tower | rolls from the north to the 30-yard line with crew and bows | ramming, rockets, propane, or cutting it at the foot | whatever it falls on. That hole stays |
 | The Champion | mounted, then on foot. He stops when he is beaten and waits for the king's hand | leave him alone and he lives | the king's evening |
 

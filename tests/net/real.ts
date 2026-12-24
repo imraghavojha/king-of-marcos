@@ -20,22 +20,28 @@ const line = LINES[ping], relay = await badNetwork(server.port, { delay: line.pi
 const wants = new Map<number, InputFrame>(), channel = new BroadcastChannel('brains');
 channel.onmessage = (event) => { const { id, frame } = (event as { data: { id: number; frame: InputFrame } }).data; wants.set(id, frame); };
 
+const big: string[] = [];
 async function friend(n: number, code?: string) {
   const net = await connect({ url: relay.url, code, mission: code ? undefined : mission, name: `Friend ${n + 1}`, character: CHARACTERS[n] });
   const mirror = new Mirror(await loadLevel(net.mission, assets)), stepper = new Stepper(), pulls: number[] = [], shown = new Map<number, Vec3[]>(), statuses: string[] = [];
   let previous: Snapshot | null = null, snapshot: Snapshot | null = null, last = performance.now(), seq = 0, frames = 0, trail: Vec3[] = [], jerks = 0, brought = 0, late = 0;
   net.onStatus((s) => { statuses.push(s); });
   net.onSnapshot((s) => { previous = snapshot ?? s; snapshot = s; shown.set(s.tick, s.players.filter((p) => p.id !== net.playerId).map((p) => p.position)); });
-  net.onEvents((events) => { mirror.hear(events); if (events.some((e) => e.type === 'brought' && e.player === net.playerId)) brought = performance.now(); });
+  net.onEvents((events) => { mirror.hear(events); for (const e of events) if ('player' in e && e.player === net.playerId) heard.push(`${e.type}@${net.newest?.tick}`); if (events.some((e) => (e.type === 'brought' || e.type === 'moved') && e.player === net.playerId)) brought = performance.now(); });
   net.onStart((s) => mirror.reset(s.broken));
+  const heard: string[] = [];
   const timer = setInterval(() => {
-    const now = performance.now(), dt = Math.min((now - last) / 1000, 0.1);
+    const now = performance.now(), passed = (now - last) / 1000, dt = Math.min(passed, 0.1);
     if (now - last > 50) late++;
     last = now;
     net.pump(now);
-    const had = !!mirror.predictor.current, seat = mirror.predictor.current?.vehicle;
-    if (mirror.answer(net) && had && now - brought > 1500 && seat === mirror.predictor.current?.vehicle && seat === null) pulls.push(mirror.predictor.lastError);
-    stepper.catchUp(dt, 0, () => { const frame = quantizeInput({ seq: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0, ...wants.get(net.playerId) } as InputFrame); frame.seq = ++seq; mirror.step(frame); net.send(frame); });
+    const was = mirror.predictor.current, had = !!was, seat = was?.vehicle;
+    if (mirror.answer(net) && had && now - brought > 1500 && seat === mirror.predictor.current?.vehicle && seat === null) {
+      const p = mirror.predictor.current!, metres = mirror.predictor.lastError;
+      pulls.push(metres);
+      if (metres > 0.6) big.push(`friend ${n} tick ${net.newest!.tick} ${metres.toFixed(2)} m from ${was!.position.map((v) => v.toFixed(1))} to ${p.position.map((v) => v.toFixed(1))}, ${was!.stance} -> ${p.stance}, health ${was!.health} -> ${p.health}, speed ${was!.velocity.map((v) => v.toFixed(1))} -> ${p.velocity.map((v) => v.toFixed(1))}, crush ${was!.crush} -> ${p.crush}, ${was!.motion?.action} -> ${p.motion?.action}, ${JSON.stringify(p.stunt ?? null)}, frame ${(passed * 1000).toFixed(0)} ms, told ${heard.slice(-3).join(' ')}`);
+    }
+    stepper.catchUp(passed, 0, () => { const frame = quantizeInput({ seq: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0, ...wants.get(net.playerId) } as InputFrame); frame.seq = ++seq; mirror.step(frame); net.send(frame); });
     trail = [...trail, [...mirror.show(dt, stepper.alpha, net, previous, snapshot, net.blend(now))] as Vec3].slice(-3);
     frames++;
     if (trail.length > 2 && now - brought > 1500 && Math.hypot(...trail[2].map((v, i) => v - 2 * trail[1][i] + trail[0][i])) > 0.4) jerks++;
@@ -57,6 +63,7 @@ console.log('REAL ' + JSON.stringify({
   pulls5cm: n(all.filter((m) => m > 0.05).length / 4 / (took / 60)), pulls30cm: n(all.filter((m) => m > 0.3).length / 4 / (took / 60)), worst: n(Math.max(0, ...all), 2),
   jerks: crew.map((f) => f.jerks).join(' '), friendsApart: `${apart} of ${looks}`, lateFrames: crew.map((f) => f.late).join(' '), statuses: crew.flatMap((f) => f.statuses).join(' '), room: server.status()[0],
 }));
+for (const line of big) console.log('  ' + line);
 crew.forEach((f) => f.stop());
 channel.close();
 await relay.close();

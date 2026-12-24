@@ -62,8 +62,9 @@ async function frozen(): Promise<number> {
       sync('tools/lab', `${copy}/tools/`);
       sync('--include=*.ts', '--exclude=*', 'tests/missions/', `${copy}/tests/missions/`);
       // The renderer also reads light and pictures from there.
-      const kinds = ['*.json', '*.mjs', '*.js', '*.ts', ...(SCREEN ? ['*.bin', '*.jpg', '*.webp', '*.gz', '*.css'] : [])];
-      sync('--prune-empty-dirs', '--include=*/', ...kinds.map((k) => `--include=${k}`), '--exclude=*', 'tools/city/heroes', `${copy}/tools/city/`);
+      // For a picture everything comes along but what the page never reads, as in tools/release.sh. A list of what may come would silently lose every new kind of file.
+      if (SCREEN) sync(...['*.py', '*.pyc', '__pycache__', '*.png', '*.blend*', '*.glb', '*.md'].map((k) => `--exclude=${k}`), 'tools/city/heroes', `${copy}/tools/city/`);
+      else sync('--prune-empty-dirs', '--include=*/', ...['*.json', '*.mjs', '*.js', '*.ts'].map((k) => `--include=${k}`), '--exclude=*', 'tools/city/heroes', `${copy}/tools/city/`);
       symlinkSync(join(HERE, 'node_modules'), join(copy, 'node_modules'));
       // The city can be rebuilt during a run as well. A clone costs a second and no space. Where that is not possible, a link has to do.
       mkdirSync(join(copy, 'assets'));

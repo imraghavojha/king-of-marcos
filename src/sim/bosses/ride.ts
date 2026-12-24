@@ -1,5 +1,4 @@
 import type { PlayerState, Vec3, VehicleState } from '../../shared/types.ts';
-import { hurt } from '../combat.ts';
 import { knock } from '../pressure.ts';
 import { changeRole } from '../roles.ts';
 import { flat, TELL, type Body } from './basis.ts';
@@ -85,31 +84,41 @@ export function mounts(b: Body, horse: VehicleState) {
 
 /** One pass at somebody. Call `pass` every tick; it returns 'done' in the tick in which he may think of something else. */
 export function charge(b: Body, p: PlayerState) {
-  // Whoever is in a net is not ridden down as well.
-  if (b.spared(p)) return;
+  // Whoever is in a net is not ridden down as well, and nobody whom something has just been shown.
+  if (b.spared(p) || b.respite) return;
   b.mark('ride');
+  b.del('rideTell');
   b.set('leg', 0);
   b.put('line', p.position);
   b.put('from', b.at);
   b.chose(p);
   for (const q of b.c.players) b.del('struck/' + q.id);
   b.say('tell/pass');
+  b.announce('pass');
 }
 export const riding = (b: Body) => b.has('ride');
 /** How long he shows it, on this difficulty. */
 export function shows(b: Body, s: Pass) {
   // Whatever the difficulty, one sees her gather herself before the line stands still.
-  return Math.max(b.warned(s.tell), s.fixed + 6);
+  return Math.max(b.slow('pass', s.tell), s.fixed + 6);
 }
 export function pass(b: Body, s: Pass): 'shows' | 'rides' | 'wheels' | 'stopped' | 'done' {
-  const t = b.since('ride'), tell = shows(b, s), at = b.at, { g } = b;
+  // The first one is shown for longer, the line stands still sooner, and she does not gallop yet.
+  // Settled when he begins: a falcon that comes or goes meanwhile must not swallow the moment at which the line stands still.
+  const lesson = b.first('pass');
+  if (!b.has('rideTell')) {
+    b.set('rideTell', shows(b, s));
+    b.set('rideFixed', Math.max(TELL, s.fixed, lesson ? 34 : 0));
+  }
+  const t = b.since('ride'), tell = b.get('rideTell'), at = b.at, { g } = b;
+  s = { ...s, speed: s.speed * (lesson ? 0.75 : 1), fixed: b.get('rideFixed') };
   const whom = b.c.players.find((p) => p.id === b.get('last', -1) && p.health > 0);
   if (whom && b.get('leg') < 2) b.aims(whom);
   if (t <= tell) {
-    if (whom && t <= tell - Math.max(TELL, s.fixed)) {
+    if (whom && t <= tell - s.fixed) {
       const d = Math.max(1, flat(whom.position, at)), dx = (whom.position[0] - at[0]) / d, dz = (whom.position[2] - at[2]) / d, side = s.lead ?? 0;
       b.put('line', [whom.position[0] - dz * side, whom.position[1], whom.position[2] + dx * side]);
-      if (t === tell - Math.max(TELL, s.fixed)) b.say('line');
+      if (t === tell - s.fixed) b.say('line');
     }
     b.turn(b.place('line'), 6);
     b.act('mounted', Math.min(0.99, t / tell));
@@ -142,13 +151,14 @@ export function pass(b: Body, s: Pass): 'shows' | 'rides' | 'wheels' | 'stopped'
       if (Math.hypot(p.position[0] - before[0] - lx * k, p.position[2] - before[2] - lz * k) > s.reach) continue;
       b.mark('struck/' + p.id);
       b.set('hit', 1);
-      hurt(g, p, s.damage, [before[0], before[1] + 1.8, before[2]], false, true);
+      b.hurts('pass', p, s.damage, [before[0], before[1] + 1.8, before[2]]);
       if (b.takes(p)) knock(p, p.position[0] - before[0], p.position[2] - before[2], 6);
       b.say('struck');
     }
     if (!free) return 'stopped';
     if (flat(b.at, to) > 0.4 && b.since('ranAt') < 240) return 'rides';
     b.set('leg', 2);
+    b.shown('pass');
     b.mark('endedAt');
     b.opens(s.wheel, 'wheel');
   }

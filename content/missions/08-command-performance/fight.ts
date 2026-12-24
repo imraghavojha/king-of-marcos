@@ -86,13 +86,15 @@ function hides(c: C) {
     m['herald/told'] = n;
     c.act({ signal: 'herald/hit' + n });
     c.act([lines.hurt1, lines.hurt2, lines.hurt3][n - 1]);
-    if (n < WOUNDS) { m['hides'] = c.tick; c.act({ piece: 'castle/' + n, do: 'start', in: 1.6 }); }
+    if (n < WOUNDS) { m['hides'] = c.tick; m['hides/n'] = n; c.act({ piece: 'castle/' + n, do: 'start', in: 1.6 }); }
   }
   if (t < 0) return;
+  // It may be over while he is still behind it.
+  const which = m['hides/n'];
   if (t > 2.6 && mark(c, 'company/' + n)) company(c, n);
   if (t < HIDES[0] || (t < HIDES[1] && c.alive('company') > 1)) return;
   delete m['hides'];
-  c.act({ piece: 'castle/' + n, do: 'then' });
+  c.act({ piece: 'castle/' + which, do: 'then' });
   c.act({ signal: 'castle/up' });
 }
 
@@ -158,16 +160,18 @@ function gently(c: C, tick: () => void) {
   if (since(c, 'staff/held') >= 0 && since(c, 'staff/held') * 30 < HELD && m['boss/herald/blow'] !== undefined) m['boss/herald/blowAt'] = c.tick;
   // Whoever is hit gets up and away before anything else comes: he bows to the house first. After a lesson he bows twice.
   if (since(c, 'peace') === 0) { const long = c.tick + (m['peace/long'] ? 120 : 75); delete m['boss/herald/duel']; m['boss/herald/next'] = m['boss/herald/dryTo'] = m['boss/herald/openTo'] = long; delete m['peace/long']; }
+  // He does not write a second army while the first is still on. Then there is a minute for the ropes, whoever is counting.
+  if (c.alive('herald/company') + c.alive('company') > 1 + Math.min(4, c.players.length) && m['boss/herald/scene'] === undefined) m['boss/herald/next'] = Math.max(m['boss/herald/next'] ?? 0, c.tick + 45);
   // The flash on the staff and its swing have their picture and their sound already.
   if (heard.has('herald/ward')) c.act({ signal: 'herald/parry' });
   if (heard.has('herald/blow/staff')) c.act({ signal: 'herald/staff' });
 }
 
 /** His company, from under the stage. More of them for more players, never stronger ones. */
-export function company(c: C, wave: number) {
+export function company(c: C, wave: number, least = 2) {
   const n = Math.min(4, Math.max(1, c.players.length)), west = wave % 2 === 0;
   for (const [k, unit] of (['levy', 'manAtArms', 'spearman', 'levy', 'manAtArms', 'levy'] as const).entries())
-    if (k < 2 + n) c.act({ spawn: { unit, at: (west !== (k > 2) ? areas.dockWest : areas.dockEast).center as Vec3, group: 'company' } });
+    if (k < least + n) c.act({ spawn: { unit, at: (west !== (k > 2) ? areas.dockWest : areas.dockEast).center as Vec3, group: 'company' } });
   c.act({ signal: 'company/enters' });
 }
 /** The house is on somebody's side. It throws what it has at whoever stands nearest to the footlights. */

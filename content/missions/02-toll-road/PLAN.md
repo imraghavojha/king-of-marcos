@@ -29,6 +29,7 @@ They have closed the interstate and take a toll: your car, your food, your phone
 **Film.** Opening, 12 s: hazard lights in the rain, one goes out, a hand wipes the windshield from inside, and there is the wall. Ends in the truck without a cut. Closing, 14 s: rain, the lit room, and one man alone in the car park with a tray and a white cloth. He asks whether they have eaten. That is mission 3.
 
 ## Who lives here
+Ten small things go on whether anybody looks or not: a stocking in the soup, a receipt for somebody who has paid, a crate of phones people kneel in front of, clean towels because it is evening. NOTES.md has the list.
 Two hundred men in the wall, tents and a cooking fire behind it. Pikes on the west bank. A clerk with a table, a scale and a list. Looters who sort phones by size. Men asleep out of the rain under the bridge. Behind you the host, on foot, always coming.
 A column on the bridge, forty-two and an officer, that never gets across.
 **New here:** brick on the pedal, the chain, the hood, the three loads.
@@ -40,6 +41,7 @@ A column on the bridge, forty-two and an officer, that never gets across.
 | stay in the truck and do nothing | riders come from behind, then the host |
 | wreck the truck | there is a Suburban among the tolls, and the windlass needs no car |
 | never go to the burger place | the people come by themselves when the gate is down, late and chased |
+| never shoot at the scale, and take a receipt first | the men there let them pass |
 | go to the motel at once | the act moves there, and the cars come to them |
 | shoot from the bank for ten minutes | the wall sends riders round both sides |
 | lose every car of the convoy | the people run the rest |
