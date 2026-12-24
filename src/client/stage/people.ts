@@ -161,7 +161,7 @@ class Actor extends T.Object3D {
       still = Math.abs(this.rotation.x) + Math.abs(this.rotation.z) > 0.35 || this.fall > 0,
       here: Vec3 = [this.at[0] + this.aside[0], this.at[1], this.at[2] + this.aside[2]];
     const wish = this.mind!.think(this.pose, here, this.yaw, this.speed, this.talk, this.key, troupe!.motion, still || this.carried);
-    if (inHand.bearers.size && inHand.bearers.has(this.key)) wish.arms = inHand.arms(troupe!.motion.clips);
+    if (inHand.bearers.size && inHand.bearers.has(this.key)) wish.arms = inHand.arms(troupe!.motion.clips, this.key);
     body.update(Math.min(dt, 0.1), wish, this.speed, here, this.yaw);
     if (this.carried) drape(body, clock);
     else if (this.fall) tumble(body, this.fall);
