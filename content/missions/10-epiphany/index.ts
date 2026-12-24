@@ -1,9 +1,10 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
-import { areas, DOCK, held, HERS, JUDGE, ladders, middle, READER, RETURN, SILL, start, starts, STAY, structures } from './places.ts';
+import { areas, DOCK, held, HERS, JUDGE, ladders, middle, READER, RETURN, SILL, start, starts, STAY, structures, VIEW } from './places.ts';
 import { comeBack, flood, gather, hush } from './crowd.ts';
 import { AWNING, flat, go, say, stopped, trial } from './trial.ts';
 import { bulbs, fuse, hers, hooks, kitchen, KITCHEN, lawn, lit, opened as lookout, ram } from './houses.ts';
-import { door, knock, opened, out } from './court.ts';
+import { door, hold, knock, opened, out, peace } from './court.ts';
+import { captain } from './captain.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 
@@ -28,6 +29,7 @@ const square = [
   alive('hooks', hooks),
   alive('kitchen', kitchen),
   alive('knock', knock),
+  alive('captain', captain),
   { id: 'stay', when: (c: C) => c.used('stay') && mark(c, 'stay/down'), actions: [cue('stay/fall'), { blast: 'firstRoof', radius: 2.4, kind: 'boulder', damage: 130 }] },
   { id: 'box', when: (c: C) => c.used('phone') && mark(c, 'phone/up'), actions: [lines.phone] },
   { id: 'ring', once: false, when: (c: C) => !c.used('phone') && !!c.near(middle.root, 16) && c.tick % 180 < 60, actions: [cue('root/ring')] },
@@ -72,7 +74,7 @@ export default {
     { id: 'charge', at: [-187.4, -23.2, 654.5], via: 'use', radius: 2.6, actions: [] },
     { id: 'jukebox', at: [-184.6, -23.6, 648.5], via: 'shot', radius: 0.8, repeat: true, actions: [cue('saloon/plays')] },
     { id: 'phone', at: [-139.6, -25.2, 648.5], via: 'use', radius: 2.4, actions: [cue('root/up')] },
-    { id: 'waiting', at: [-169.95, -24.2, 718.02], via: 'use', radius: 2.4, work: 1.6, actions: [] },
+    { id: 'waiting', at: [-169.95, -24.2, 718.02], via: 'use', radius: 2.4, work: 6, actions: [] },
     { id: 'page', at: [-184.6, -24.1, 702.2], via: 'use', radius: 3, actions: [cue('names/page')] },
   ],
   acts: [
@@ -81,7 +83,8 @@ export default {
       goal: 'Who is reading?',
       quiet: true,
       region: ['row'],
-      beacon: READER,
+      // Up there somebody has pulled the parapet down. From there one sees who it is.
+      beacon: (c) => (c.near(VIEW, 5) ? READER : VIEW),
       arrive: [cue('film/epiphany'), { setProp: 'page', active: false }],
       population: [
         // More interested in the trial than in the roof they are on.
@@ -144,12 +147,13 @@ export default {
       id: 'court',
       goal: 'Open the waiting room',
       quiet: true,
-      region: ['court', 'row', 'street', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
+      // Only what is under its roof. Whoever crosses the lawn has not come in yet.
+      region: ['court'],
       beacon: SILL,
       arrive: [cue('court/still')],
       beats: [
         ...square,
-        { id: 'met', when: (c) => stopped(c) && !!c.near(HERS, 6), actions: [] },
+        alive('hold', hold),
         alive('meet', (c) => {
           // She only says it to somebody who has come up to her.
           if (stopped(c) && lit(c) && c.near(HERS, 5)) { say(c, 'met', lines.met[c.counters.how ?? AWNING]); if (c.elapsed > 4) say(c, 'forty', lines.forty); }
@@ -165,12 +169,13 @@ export default {
       enter: 'done',
       quiet: true,
       pace: 'walk',
-      region: ['court', 'street', 'row', 'lawnWest', 'lawnEast', 'south', 'west', 'north', 'down', 'east'],
+      region: ['court'],
       beacon: () => null,
       arrive: [{ director: false }, cue('names/begin'), { setProp: 'page', active: true }],
       beats: [
         ...square,
         alive('out', out),
+        alive('peace', peace),
         alive('comes', (c) => {
           // From her window, or from wherever she had got to. If she never left the dock she is there already.
           if (c.counters['hers/there'] !== undefined) go(c, 'okafor', 'hers/back', RETURN, 4.6);

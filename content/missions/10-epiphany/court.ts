@@ -1,8 +1,11 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { walk } from '../06-home-court/walkers.ts';
-import { held, SILL, structures, toSnow } from './places.ts';
-import { say } from './trial.ts';
+import { inside } from '../../../src/sim/region.ts';
+import { pose } from '../../../src/sim/roles.ts';
+import { anim } from '../../../src/sim/state.ts';
+import { areas, DOME, held, SILL, structures, toSnow } from './places.ts';
+import { flat, say } from './trial.ts';
 import { lines } from './lines.ts';
 
 // The court, and who waits behind its wooden door. All memory is in the saved counters.
@@ -30,6 +33,29 @@ export function knock(c: C) {
   c.counters.knock = c.tick;
   c.act({ signal: near ? 'court/knock' : 'court/knocks' });
   if (near && c.near(SILL, 12)) say(c, 'knock', lines.knock);
+}
+
+/**
+ * Whoever ran after them stops here. It is a court: those who are in already go down on their knees and wait for him to
+ * finish, the others stay outside the door. Hurt one, and he gets up.
+ */
+export function hold(c: C) {
+  if (c.id !== 'court' || c.tick % 10) return;
+  const g = host(c), a = g.s.army, v = a.view, up = c.players.filter((p) => p.health > 0);
+  if (!up.length || !up.every((p) => inside(areas.court, ...p.position))) return;
+  for (let i = 0; i < v.count; i++) {
+    if (a.hp[i] <= 0 || a.boss[i] || v.engine[i] || a.hp[i] < a.max[i] || a.stun[i] || a.climb[i]) continue;
+    const within = inside(areas.court, v.x[i], v.y[i], v.z[i]);
+    if (!v.pose[i] && !a.wind[i] && (within || flat([v.x[i], 0, v.z[i]], DOME) < 45)) { pose(g, i, 'guard'); a.steady[i] = c.tick + 90; }
+    if (within && v.pose[i] === 3) v.anim[i] = anim.kneel;
+  }
+}
+/** It is over, and everybody who is left knows it. */
+export function peace(c: C) {
+  if (c.tick % 10) return;
+  const g = host(c), a = g.s.army, v = a.view;
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !a.boss[i] && !v.engine[i]) { pose(g, i, 'guard'); [a.steady[i], a.calm[i]] = [4e9, 1]; }
+  g.s.missiles = g.s.missiles.filter((m) => !m.enemy);
 }
 
 /** Ten of them walk out through the hall. The others are behind them. */

@@ -1,0 +1,170 @@
+import type { MissionContext } from '../../../src/sim/mission.ts';
+import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
+import { hurt } from '../../../src/sim/combat.ts';
+import { pose } from '../../../src/sim/roles.ts';
+import { anim } from '../../../src/sim/state.ts';
+import { host, mark, since } from '../06-home-court/host.ts';
+import { DOME, NORTH_DOOR } from './places.ts';
+import { flat, say, slots, stopped } from './trial.ts';
+import { lines } from './lines.ts';
+
+// The captain of the pilgrims. He judged, and now he guards. One large old man with a very long sword: slow, no hurry, and
+// nothing from the front stops him. Only this file moves him. All memory is in the saved counters.
+type C = MissionContext;
+const SEATED = 0, STEPS = 1, WALKS_IN = 2, WAITS = 3, FIGHTS = 4, YIELDS = 5;
+const REACH = 5, WIND = 27, REST = 34, KNEELS = 5.5;
+/** In front of the north door. Whoever wants to run in behind her has to pass him. */
+const GUARD: Vec3 = [-182.3, -25.3, 705.4];
+const IN: Vec3[] = [GUARD, NORTH_DOOR, [-181.1, -25.34, 713.4], [-179.6, -25.34, 719], DOME];
+
+export const who = (c: C) => {
+  const [i] = slots(c, 'judge');
+  return i !== undefined && host(c).s.army.hp[i] > 0 ? i : -1;
+};
+export const mode = (c: C) => c.counters.captain ?? SEATED;
+const enter = (c: C, to: number) => { c.counters.captain = to; c.counters['captain/at'] = c.tick; };
+
+/** The nearest one he can get at. */
+function prey(c: C, i: number, reach: number): PlayerState | null {
+  const v = host(c).s.army.view;
+  let best: PlayerState | null = null, near = reach;
+  for (const p of c.players) {
+    if (p.health <= 0 || Math.abs(p.position[1] - v.y[i]) > 3.4) continue;
+    const d = Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]);
+    if (d < near) [best, near] = [p, d];
+  }
+  return best;
+}
+/** Turns him, slowly. Returns how much is left. */
+function turn(c: C, i: number, x: number, z: number, rate: number) {
+  const v = host(c).s.army.view, want = Math.atan2(v.x[i] - x, v.z[i] - z), left = Math.atan2(Math.sin(want - v.yaw[i]), Math.cos(want - v.yaw[i]));
+  v.yaw[i] += Math.max(-rate / 30, Math.min(rate / 30, left));
+  return Math.abs(left);
+}
+function step(c: C, i: number, x: number, z: number, pace: number) {
+  const g = host(c), v = g.s.army.view, dx = x - v.x[i], dz = z - v.z[i], d = Math.hypot(dx, dz);
+  if (d < 0.05) return true;
+  const k = Math.min(1, pace / 30 / d), X = v.x[i] + dx * k, Z = v.z[i] + dz * k, Y = g.world.groundHeight(X, Z, v.y[i] + 0.5);
+  if (g.world.blocked(X, Y, Z, 0.3, 1.8) || Math.abs(Y - v.y[i]) > 0.7) return false;
+  [v.x[i], v.y[i], v.z[i]] = [X, Y, Z];
+  v.anim[i] = anim.walk;
+  v.phase[i] = (v.phase[i] + pace * 0.017) % 1;
+  return d < 0.3;
+}
+/** One square after another towards a place, over the floor of the house. */
+function towards(c: C, i: number, to: ArrayLike<number>, pace: number) {
+  const { counters } = c, g = host(c), v = g.s.army.view, { land } = g;
+  if (c.tick % 9 === 0 || counters['captain/x'] === undefined) {
+    const from = land.near([v.x[i], v.y[i], v.z[i]], 3), goal = from < 0 ? -1 : land.near([to[0], to[1], to[2]], 4, land.part[from]);
+    if (goal < 0) return false;
+    land.spread(from, 90, goal);
+    const way = land.route(goal);
+    if (!way) return false;
+    const n = way.length > 3 ? 3 : 0;
+    [counters['captain/x'], counters['captain/z']] = [way[n], way[n + 2]];
+  }
+  turn(c, i, counters['captain/x'], counters['captain/z'], 2.6);
+  step(c, i, counters['captain/x'], counters['captain/z'], pace);
+  return true;
+}
+
+/** A long blade that goes all the way round in front of him. */
+function fight(c: C, i: number) {
+  const g = host(c), { s } = g, a = s.army, v = a.view, { counters } = c;
+  if (since(c, 'captain/knee') >= 0 && since(c, 'captain/knee') < KNEELS) { v.anim[i] = anim.kneel; counters['captain/wind'] = 0; return; }
+  const wind = counters['captain/wind'] ?? 0;
+  if (wind > 0) {
+    counters['captain/wind'] = wind - 1;
+    v.anim[i] = anim.attackHigh;
+    v.phase[i] = 1 - wind / WIND;
+    if (wind > 1) return;
+    counters['captain/rest'] = REST;
+    c.act({ signal: 'captain/swing' });
+    for (const p of c.players) {
+      const [x, y, z] = p.position, dx = x - v.x[i], dz = z - v.z[i], d = Math.hypot(dx, dz);
+      if (p.health <= 0 || d > REACH + 0.3 || Math.abs(y - v.y[i]) > 1.9) continue;
+      // Behind him, or flat on the floor under it.
+      if (d > 0.8 && (-dx * Math.sin(v.yaw[i]) - dz * Math.cos(v.yaw[i])) / d < 0.18) continue;
+      if (p.motion?.ticks && (p.motion.action === 'dive' || p.motion.action === 'roll')) continue;
+      if (g.world.covered(v.x[i], v.y[i] + 1.3, v.z[i], x, y + 1, z)) continue;
+      hurt(g, p, 44, [v.x[i], v.y[i] + 1.4, v.z[i]], false, true);
+      p.velocity[0] += (dx / Math.max(d, 0.3)) * 7;
+      p.velocity[2] += (dz / Math.max(d, 0.3)) * 7;
+    }
+    return;
+  }
+  if (counters['captain/rest'] > 0) counters['captain/rest']--;
+  const p = prey(c, i, 46);
+  if (!p) { v.anim[i] = anim.idle; return; }
+  const [x, y, z] = p.position, d = Math.hypot(x - v.x[i], z - v.z[i]), clear = !g.world.covered(v.x[i], v.y[i] + 1.3, v.z[i], x, y + 1, z);
+  if (d < REACH - 0.5 && clear && Math.abs(y - v.y[i]) < 1.7) {
+    // Slow to come round. Whoever keeps moving is always behind him.
+    const left = turn(c, i, x, z, 2.1);
+    v.anim[i] = anim.brace;
+    if (left < 0.5 && !(counters['captain/rest'] > 0)) { counters['captain/wind'] = WIND; c.act({ signal: 'captain/draws' }); }
+    return;
+  }
+  if (!towards(c, i, p.position, d > 13 ? 2.5 : 1.75)) { v.anim[i] = anim.idle; turn(c, i, x, z, 2.1); }
+}
+
+export function captain(c: C) {
+  const g = host(c), a = g.s.army, v = a.view, i = who(c), { counters } = c;
+  if (i < 0) { if (counters.captain !== undefined && mark(c, 'captain/dead')) c.act({ signal: 'captain/falls' }); return; }
+  if (counters['captain/hp'] === undefined) { a.hp[i] = a.max[i] = 1300 + 550 * (c.players.length - 1); counters['captain/hp'] = 1; }
+  // He is posed for the engine, so that nothing but this file has a say.
+  if (v.pose[i] !== 6) { pose(g, i, 'spectate'); a.steady[i] = 4e9; a.calm[i] = 1; }
+  a.stun[i] = a.vx[i] = a.vz[i] = a.vy[i] = 0;
+  const now = mode(c), t = since(c, 'captain/at');
+  if (now >= WAITS && now !== YIELDS)
+    for (const e of g.events) {
+      if (e.type !== 'soldierHit' || e.soldier !== v.id[i]) continue;
+      if (now === WAITS) enter(c, FIGHTS);
+      const behind = -e.impulse[0] * Math.sin(v.yaw[i]) - e.impulse[2] * Math.cos(v.yaw[i]) > 0.25 * Math.hypot(e.impulse[0], e.impulse[2]);
+      if (e.part === 'leg' && behind && !(since(c, 'captain/knee') >= 0 && since(c, 'captain/knee') < KNEELS + 3)) { counters['captain/knee'] = c.tick; c.act({ signal: 'captain/kneels' }); }
+    }
+  // The door is open, and somebody comes out and looks at him.
+  if (counters.opened !== undefined && now !== YIELDS && since(c, 'opened') > 1) { enter(c, YIELDS); c.act({ signal: 'captain/yields' }); }
+  if (mode(c) === YIELDS) { v.anim[i] = since(c, 'captain/at') < 1.2 ? anim.idle : anim.kneel; return; }
+
+  if (now === SEATED) {
+    v.anim[i] = anim.idle;
+    if (!stopped(c) || since(c, 'stopped') < 1.4) return;
+    enter(c, STEPS);
+    return;
+  }
+  const near = prey(c, i, 7.5);
+  if (now === STEPS || now === WALKS_IN) {
+    // Anybody close gets the sword. Otherwise he goes about his business.
+    if (near || (counters['captain/wind'] ?? 0) > 0) return fight(c, i);
+    if (now === STEPS) {
+      if (step(c, i, GUARD[0], GUARD[2], 1.9) || flat([v.x[i], 0, v.z[i]], GUARD) < 0.8) { v.anim[i] = anim.brace; turn(c, i, -184, 680, 2); }
+      if (t > 14 && !prey(c, i, 15) && (t > 40 || !prey(c, i, 30))) { enter(c, WALKS_IN); counters['captain/leg'] = 1; c.act({ signal: 'captain/goes' }); }
+      // Somebody has got into the house another way.
+      if (c.id === 'court' && t > 3) { enter(c, WALKS_IN); counters['captain/leg'] = 1; c.act({ signal: 'captain/goes' }); }
+      return;
+    }
+    const leg = counters['captain/leg'];
+    turn(c, i, IN[leg][0], IN[leg][2], 2.6);
+    if (step(c, i, IN[leg][0], IN[leg][2], 1.75) || t > 12 * leg) {
+      if (t > 12 * leg) [v.x[i], v.y[i], v.z[i]] = IN[leg];
+      if (leg === IN.length - 1) enter(c, WAITS); else counters['captain/leg'] = leg + 1;
+    }
+    return;
+  }
+  if (now === WAITS) {
+    // On a chair under forty candles, with the sword across his knees. He gets up when somebody is close enough.
+    v.anim[i] = t < 1 ? anim.idle : anim.kneel;
+    turn(c, i, NORTH_DOOR[0], NORTH_DOOR[2], 1.2);
+    const p = prey(c, i, 15);
+    if ((p && c.id === 'court' && !g.world.covered(v.x[i], v.y[i] + 1.4, v.z[i], p.position[0], p.position[1] + 1.2, p.position[2])) || c.work('waiting') > 0.12) {
+      enter(c, FIGHTS);
+      c.act({ signal: 'captain/stands' });
+      c.act(lines.hat);
+    }
+    return;
+  }
+  if (t > 9) say(c, 'walk', lines.walk);
+  if (t > 24) say(c, 'names', lines.stand);
+  if (t > 14 && since(c, 'captain/knee') < 0) say(c, 'knee', lines.knee);
+  fight(c, i);
+}

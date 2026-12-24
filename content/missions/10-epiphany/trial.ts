@@ -145,12 +145,12 @@ function listen(c: C) {
   for (const e of g.events) {
     if (e.type === 'soldierHit' && judge >= 0 && e.soldier === g.s.army.view.id[judge]) return stop(c, SHOT_JUDGE, JUDGE);
     if (e.type === 'soldierHit' && flat(e.position, DOCK) < 60) return stop(c, SHOT, e.position);
-    if (e.type === 'explosion') return stop(c, SHOT, e.position);
+    if (e.type === 'explosion' && flat(e.position, DOCK) < 110) return stop(c, SHOT, e.position);
   }
   // A knife is quiet. Everything else is the loudest thing this Square has heard all evening.
   if (c.noise > 30) {
-    const shot = g.events.find((e) => e.type === 'shot');
-    return stop(c, SHOT, shot && 'origin' in shot ? shot.origin : standing[0]?.position ?? DOCK);
+    // Three streets away it is only somebody else's trouble.
+    for (const e of g.events) if (e.type === 'shot' && flat(e.origin, DOCK) < 95) return stop(c, SHOT, e.origin);
   }
   for (const p of standing) {
     const [x, y, z] = p.position;

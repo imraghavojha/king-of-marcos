@@ -71,7 +71,7 @@ export const areas = {
   lawnWest: polygon([[-247, 713], [-199, 709], [-196, 744], [-218, 770], [-247, 772]], -27, 5),
   lawnEast: polygon([[-161.5, 705], [-131, 700], [-117, 772], [-150, 768], [-157, 742]], -27.5, 5),
   south: polygon([[-233, 771], [-218, 770], [-196, 743], [-157, 741], [-150, 768], [-117, 772], [-130, 786], [-210, 798], [-233, 796]], -28, 5),
-  court: polygon([[-199, 709], [-161.5, 705.2], [-156.6, 741.5], [-196.5, 745]], -18, 9),
+  court: polygon([[-199, 713], [-161.5, 707.6], [-157.2, 738.5], [-196.5, 742.5]], -18, 9),
   west: polygon([[-271, 684], [-247, 684], [-247, 704], [-271, 704]], -24.5, 4),
   north: polygon([[-131, 666], [-99, 662], [-99, 684], [-131, 690]], -27.5, 4),
   down: polygon([[-233, 793], [-211, 795], [-214, 811], [-232, 811]], -29.6, 4),
@@ -128,9 +128,9 @@ export const SILL: Vec3 = [-170.9, -25.34, 718.1];
 export const structures: CompiledBuilding[] = [{
   id: 130010, name: 'Waiting room', hero: false, enterable: false, min: [-171, -25.4, 716.5], max: [-164.5, -21.2, 724.5],
   panels: [
-    wood('door', 'woodDoor', DOOR, [0.6, 1.13, 0.05], WEST, 95),
+    wood('door', 'woodDoor', DOOR, [0.6, 1.13, 0.05], WEST, 260),
     // Boards over the way to the east door.
-    wood('door', 'woodDoor', BOARDS, [0.88, 1.24, 0.05], 0.1417, 130),
+    wood('door', 'woodDoor', BOARDS, [0.88, 1.24, 0.05], 0.1417, 260),
     // What the army built out of church pews.
     wood('partition', 'studSiding', west(0.72, -22.2), [0.6, 0.86, 0.06], WEST, 900),
     ...[2.3, 4.2, 5.75].map((d, i) => wood('partition', 'studSiding', west(d, -23.32), [i === 2 ? 0.6 : 0.95, 2, 0.06], WEST, 900)),
