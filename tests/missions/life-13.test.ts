@@ -364,8 +364,8 @@ test('9 luggage: eleven, then two; the last can be opened, and a shot makes them
 });
 
 test('10 hours: they sit, they stand up when it is time, nothing comes, they sit down', () => {
-  const g = start(1, 'out'), v = g.s.army.view, far: Vec3 = [-560, 0, 200], did = new Set<number>();
-  // The bus stays where it is.
+  const g = start(1, 'out'), v = g.s.army.view, far: Vec3 = [-500, 0, 120], did = new Set<number>();
+  // The bus stays where it is: it only comes after somebody who walks along its road.
   g.runtime.act({ throttle: 'coach', enabled: false });
   assert.equal(men(g, 'hours').length, 4);
   const { phases, went } = watch(g, 95, () => { const i = men(g, 'hours')[1]; did.add(v.pose[i]); return where(g, i); }, 'one of them', far);

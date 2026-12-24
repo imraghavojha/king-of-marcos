@@ -50,15 +50,17 @@ export function upstairs(c: C, to: Vec3): Vec3 {
   return STAIR[(n['deck/up'] = k)];
 }
 /**
- * And down again, for whoever is furthest behind. The bus itself lies straight ahead through the breach, eleven metres down: with the mark on it one
+ * And down again. Whoever is furthest leads, or the first ones turn round on the stair and all four stand in each other's way. Once somebody is
+ * down it shows the bus. The bus itself lies straight ahead through the breach, eleven metres down: with the mark on it one
  * walks over the broken edge, catches it, and hangs there with the whole drive shooting at one.
  */
 const DOWN = groups.deck.way.slice(0, -3);
 export function downstairs(c: C, to: Vec3): Vec3 {
-  let next = DOWN.length;
+  let next = 0;
   for (const p of c.players) {
     const at = p.position;
-    if (p.health <= 0 || p.vehicle !== null || at[1] < 15.5 || flat(at, DOWN[1]) > 60) continue;
+    if (p.health <= 0) continue;
+    if (p.vehicle !== null || at[1] < 15.5 || flat(at, DOWN[1]) > 60) return to;
     let k = 1, best = Infinity;
     for (let i = 1; i < DOWN.length; i++) {
       const a = DOWN[i - 1], b = DOWN[i], d = b.map((v, n) => v - a[n]), long = d[0] ** 2 + d[1] ** 2 + d[2] ** 2 || 1, t = Math.max(0, Math.min(1, d.reduce((sum, v, n) => sum + v * (at[n] - a[n]), 0) / long));
@@ -66,9 +68,9 @@ export function downstairs(c: C, to: Vec3): Vec3 {
       if (off < best - 0.01) [best, k] = [off, i];
     }
     while (k < DOWN.length && away(at, DOWN[k]) < 2.2) k++;
-    next = Math.min(next, k);
+    next = Math.max(next, k);
   }
-  return DOWN[next] ?? to;
+  return next ? (DOWN[next] ?? to) : to;
 }
 
 function call(c: C, id: GroupId) {
