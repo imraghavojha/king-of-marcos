@@ -1,5 +1,5 @@
 state: working
-step: downs on e0ef4115: 4 of 8 missions played, 16 of 32 games
+step: downs on e0ef4115: 6 of 8 missions played, 24 of 32 games
 
 ## Downs on the final walk, e0ef4115 (558fd3ea with the script of the acts), missions 01 to 08
 Downs for each player in ten minutes; the bar is 1 to 2.5 alone and 2 to 4.5 with four. ▼ under it, ▲ over it. In bold both games together, behind it seed 1 / seed 2. Helped: how often the lab had to put them at the goal or begin the next act. All lines as they were printed: `acts-558fd3ea.jsonl`.
@@ -10,7 +10,9 @@ Downs for each player in ten minutes; the bar is 1 to 2.5 alone and 2 to 4.5 wit
 | 02-toll-road | **2.1** (0.8 / 3.1) | ▼ **0.8** (0.9 / 0.8) | 4.0 / 0.9 | 2.0 / 1.3 | 12:09 / 16:09 | 14:14 / 9:50 | 2 / 1 | 0 / 1 |
 | 03-dine-in | ▼ **0.0** (0.0 / 0.0) | ▼ **0.0** (0.0 / 0.0) | 0.0 / 0.0 | 0.5 / 0.5 | 10:08 / 10:25 | 9:45 / 10:00 | 0 / 0 | 0 / 0 |
 | 04-new-year | ▲ **3.5** (3.4 / 3.6) | ▼ **1.2** (0.5 / 2.0) | 3.8 / 0.9 | 2.3 / 1.7 | 17:44 / 16:49 | 16:23 / 17:37 | 0 / 3 | 2 / 2 |
-| **all 4** | **1.7** | **1.0** | 2.4 / 0.8 | 1.4 / 1.3 | | | | |
+| 05-still-water | ▼ **0.0** (0.0 / 0.0) | ▼ **1.0** (1.2 / 0.9) | 0.9 / 0.1 | 0.0 / 0.3 | 10:45 / 11:23 | 8:39 / 10:40 | 0 / 0 | 0 / 0 |
+| 06-home-court | ▼ **0.0** (0.0 / 0.0) | ▼ **0.0** (0.0 / 0.0) | 0.4 / 0.0 | 0.9 / 0.0 | 11:59 / 11:20 | 9:03 / 9:06 | 0 / 0 | 0 / 0 |
+| **all 6** | **1.2** | **0.9** | 1.9 / 0.6 | 1.1 / 1.0 | | | | |
 
 **Outside the bar, and in which act they go down:**
 
@@ -18,6 +20,8 @@ Downs for each player in ten minutes; the bar is 1 to 2.5 alone and 2 to 4.5 wit
 - **02-toll-road** with four too few, 0.8: `out` 7, `ines` 1. Inside alone.
 - **03-dine-in** alone too few, 0.0: nobody goes down at all; with four too few, 0.0: nobody goes down at all.
 - **04-new-year** alone too many, 3.5: `The bowl` 10, `Out` 2; with four too few, 1.2: `The bowl` 17.
+- **05-still-water** alone too few, 0.0: nobody goes down at all; with four too few, 1.0: `ride` 7, `sky` 1.
+- **06-home-court** alone too few, 0.0: nobody goes down at all; with four too few, 0.0: nobody goes down at all.
 
 **Did not reach the end:** none so far.
 
