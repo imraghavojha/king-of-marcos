@@ -10,11 +10,11 @@ import { mute, TOWN } from './told.ts';
  * What a signal of one mission sounds like, where it happens, and what it ends. Looked up before the general table in cues.ts, because
  * two missions may use the same word for different things. `#` stands for a number in a name, `*` for whatever follows the first word.
  *
- * at: a prop or an area, `@piece+metres` for a piece of the moving ground, or one of the places that move with you: `ahead`, `above`, `below`, `behind`, `me`.
+ * at: metres in the world, a prop or an area, `@piece+metres` for a piece of the moving ground, or one of the places that move with you: `ahead`, `above`, `below`, `behind`, `me`.
  * Null hits: meant to be seen, or to be silent. `cut` ends sounds that begin so, `hush` turns the world down for that long.
- * `bed` goes on for `for` seconds, or until an entry whose `ends` its name begins with. `why`: the reason why something is silent.
+ * `bed` goes on for `for` seconds, or until an entry whose `ends` its name begins with; with `follows` it goes where the thing goes. `why`: the reason why something is silent.
  */
-export interface Told { hits: Hit[] | null; at?: string | Record<string, string>; cut?: string; hush?: number; bed?: Hit; for?: number; ends?: string; why?: string }
+export interface Told { hits: Hit[] | null; at?: string | Vec3 | Record<string, string | Vec3>; cut?: string; hush?: number; bed?: Hit; for?: number; follows?: true; ends?: string; why?: string }
 const BIG = OPEN | URGENT, HERE = FLAT | NOW;
 const told = (at: Told['at'], ...hits: Hit[]): Told => ({ hits, at });
 
@@ -107,7 +107,9 @@ export function toldAs(mission: string, name: string): { told: Told; part: strin
 }
 /** Where one of these happens. */
 export function spot(scene: Scene, { at }: Told, part: string, name: string): Vec3 {
-  const { ctx, mixer, cues } = scene, e = mixer.ear, key = typeof at === 'object' ? at[part] : at?.replace('#', part);
+  const { ctx, mixer, cues } = scene, e = mixer.ear, one = at && typeof at === 'object' && !Array.isArray(at) ? (at as Record<string, string | Vec3>)[part] : (at as string | Vec3 | undefined);
+  if (Array.isArray(one)) return one as Vec3;
+  const key = (one as string | undefined)?.replace('#', part);
   switch (key) {
     case 'ahead': return [e.x + e.fx * 9, e.y, e.z + e.fz * 9];
     case 'behind': return [e.x - e.fx * 11, e.y, e.z - e.fz * 11];

@@ -92,6 +92,8 @@ function settle(g: Game, p: PlayerState, place: Spot, health: number, step: BigS
   const at = spot(g, place), w = g.world, y = w.groundHeight(at[0], at[2], at[1] + 0.5);
   p.position = [at[0], y > at[1] - 1 ? y : at[1], at[2]];
   p.velocity = [0, 0, 0];
+  // The place is where the ground is now, however far his own steps are behind.
+  if (w.course) p.clock = g.s.time;
   p.motion = newMotion();
   delete p.stunt;
   p.stance = 'stand';

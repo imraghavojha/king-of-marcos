@@ -12,6 +12,7 @@ import { aimPoint, anglesTo, direction, steer } from './aim.ts';
 import { InstallError, openAssets } from './assets.ts';
 import { firstPacks } from './install-manifest.ts';
 import { ChaseCamera } from './camera.ts';
+import { depthAt } from '../../shared/under.ts';
 import type { ClientContext } from './context.ts';
 import { debugBodies } from './debug.ts';
 import { Input } from './input.ts';
@@ -23,7 +24,7 @@ import { after, finish, keep, save } from './save.ts';
 import { pickTier, settings } from './settings.ts';
 import { render } from '../render/api.ts';
 import { standIn } from '../lean/stand-in.ts';
-import { wantsLean } from '../lean/wanted.ts';
+import { chooseLean, wantsLean } from '../lean/wanted.ts';
 import { soloTransport, type SoloTransport } from './solo.ts';
 import { connect, lastRoom, NetError, type NetTransport } from './transport.ts';
 
@@ -46,8 +47,8 @@ export async function run(params: URLSearchParams) {
   try { await start(); } catch (error) { console.error(error); if (!card) throw error; card.fail(explain(error)); }
 
   async function start() {
-    const requested = pickTier(params.get('tier') ?? (wantsLean(params) ? 'low' : null));
-    const renderer = wantsLean(params) ? standIn(canvas) : new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL: params.has('webgl') });
+    const requested = pickTier(params.get('tier') ?? (wantsLean(params) ? 'low' : null)), lean = chooseLean(params, requested, params.has('join') ? '' : missionId);
+    const renderer = lean ? standIn(canvas) : new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL: params.has('webgl') });
     const [assets] = await Promise.all([openAssets(requested, params), renderer.init()]);
     const tier = 'tier' in assets ? assets.tier : requested;
 
@@ -67,10 +68,10 @@ export async function run(params: URLSearchParams) {
     let foreground: Promise<void> | undefined;
     if (playing && 'prepare' in assets && assets.prepare) {
       const opening = missionId === '01-quiet-hours';
-      const cold = opening && tier === 'low' && renderer.hasFeature('texture-compression-bc') && assets.has?.('city/ground/preview/colour.bc7')
+      const cold = !lean && opening && tier === 'low' && renderer.hasFeature('texture-compression-bc') && assets.has?.('city/ground/preview/colour.bc7')
         && (await assets.missing('ground-detail') > 0 || await assets.missing('wall-detail') > 0);
       if (cold) assets.afterStart = new Promise<void>(resolve => { startDetail = resolve; });
-      const wanted = firstPacks(missionId, save.character, Boolean(cold));
+      const wanted = firstPacks(missionId, save.character, Boolean(cold), lean);
       installed = 0;
       foreground = assets.prepare(wanted, (done, total) => { installed = Math.max(installed, done / Math.max(total, 1)); progress(); });
       // An early rejection must still reach the title card if another module is loading.
@@ -157,7 +158,7 @@ export async function run(params: URLSearchParams) {
       // Friends keep playing while one of them is in the menu.
       paused = !locked && !net;
     });
-    // Usually Escape gives the mouse back, and that opens the menu. If the game never had the mouse, nothing else would, and nobody would get to the room code.
+    // Escape gives the mouse back, and that opens the menu. If the browser has refused the mouse, nothing is given back, and this opens it.
     if (pause) window.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || e.defaultPrevented || over || waiting || pause.open || document.pointerLockElement) return;
       pause.show(true);
@@ -273,10 +274,11 @@ export async function run(params: URLSearchParams) {
         view.guide = gaze ? { at: gaze.on ? toWorld(course!.pose(course!.piece(gaze.on)), gaze.at) : gaze.at, pull: gaze.pull ?? 0.5, wider: gaze.wider ?? 0, back: gaze.back ?? 0 } : null;
         view.army = ctx.snapshot?.soldiers ?? null;
         view.update(dt, me, position, level?.world ?? null, ctx.camera, me.vehicle === null ? null : ctx.snapshot?.vehicles.find((v) => v.id === me.vehicle)?.kind);
-        const local = (ctx.local ??= { state: me, position, yaw: 0, pitch: 0, aim: [0, 0, 0], zoom: 0, shoulder: 1, shake: (n) => view.shake(n) });
+        const local = (ctx.local ??= { state: me, position, yaw: 0, pitch: 0, aim: [0, 0, 0], zoom: 0, shoulder: 1, depth: -Infinity, shake: (n) => view.shake(n) });
         local.state = me; local.position = position; local.yaw = view.yaw; local.pitch = view.pitch; local.zoom = view.zoom; local.shoulder = view.shoulder;
         ctx.film?.camera(Math.min(0.1, dt + skippedTime), ctx);
         lab?.camera(ctx.camera, Math.min(real, 0.1));
+        if (level?.world.under) local.depth = depthAt(level.world, ctx.camera.position.x, ctx.camera.position.y, ctx.camera.position.z);
       }
       drawBodies?.();
       if (!testing && document.hidden) return;

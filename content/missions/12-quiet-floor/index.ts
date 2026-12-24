@@ -4,6 +4,9 @@ import { areas, BROTHERS, deskOf, start, starts, structures, WEST, WICKS } from 
 import { alarmed, copyistsLeft, ears } from './ears.ts';
 import { blind, gallery } from './blind.ts';
 import { door, indoors, out, readers, wayDown, wayUp } from './door.ts';
+import { called, hushed, life, things } from './life.ts';
+import { act as fire, ashes, peopled, wayOut } from './fire.ts';
+import { fireAreas, fireCourse } from './well.ts';
 import { lines } from './lines.ts';
 
 // Seven floors, one of them lit. Nobody attacks until somebody rings, and nobody rings without a reason. See PLAN.md.
@@ -11,7 +14,7 @@ type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
 /** Not an event: something that lives while its act runs. */
 const alive = (...parts: ((c: C) => void)[]): Beat => ({ id: 'house', when: (c) => { for (const part of parts) part(c); return false; }, actions: [] });
-const house = alive(ears, door, readers, blind);
+const house = alive((c) => ears(hushed(c)), door, readers, (c) => called(c, blind), life);
 
 const night: Encounter[] = [
   { id: 'brothers', contingent: 'lantern', units: ['lantern', 'levy', 'lantern', 'manAtArms'] },
@@ -33,7 +36,8 @@ export default {
   start,
   starts,
   yaw: WEST,
-  areas,
+  areas: { ...areas, ...fireAreas },
+  course: fireCourse,
   structures,
   weapons: ['crossbow', 'knife', 'pumpShotgun', 'pistol'],
   objectives: [],
@@ -66,6 +70,7 @@ export default {
     ...WICKS.map(({ id, of }) => ({ id, at: deskOf(BROTHERS.find((b) => b.id === of)!), via: 'use' as const, radius: 1.7, actions: [cue('wick/out')] })),
     { id: 'list', at: 'list', via: 'use', radius: 2.6, work: 1.5, actions: [] },
     { id: 'names', at: 'bench', via: 'use', radius: 3.4, actions: [cue('names/read')] },
+    ...things,
   ],
   acts: [
     {
@@ -112,16 +117,18 @@ export default {
       settle: [cue('list/taken')],
       done: (c) => since(c, 'list') > 2,
     },
+    fire(house),
     {
       id: 'door',
       goal: 'The side door',
       region: ['low', 'high', 'quad', 'terrace'],
-      beacon: wayDown,
+      beacon: wayOut,
       enter: 'done',
       quiet: true,
+      breath: 20,
       pressure: { limit: 10, rest: [16, 26], mix: night },
       arrive: [{ setProp: 'list', active: false }, { reward: 'ammo', at: [-420, 13, 86] }, { reward: 'heal', at: 'lobby' }, { reward: 'ammo', at: [-407, 3.18, 63] }],
-      beats: [house, { ...alive(gallery), id: 'gallery' }],
+      beats: [peopled(house), alive((c) => ears(hushed(c)), door, ashes)],
       nudge: () => [lines.idleDoor],
       done: (c) => c.id === 'door' && out(c),
     },
@@ -134,6 +141,8 @@ export default {
       pace: 'walk',
       arrive: [{ director: false }, { setProp: 'names', active: true }, cue('alkek/still')],
       beats: [
+        peopled(house),
+        alive(ashes),
         { id: 'gone', when: (c) => (c.elapsed > 0.1 ? (calmDown(c), true) : false), actions: [] },
         { id: 'read', when: (c) => c.elapsed > 1.5 && !!c.near('bench', 6), actions: [lines.read] },
       ],

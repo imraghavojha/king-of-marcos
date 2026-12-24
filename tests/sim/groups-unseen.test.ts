@@ -24,3 +24,12 @@ test('out of his sight a shield wall that is to hold a place stands there, and d
   const v = g.s.army.view;
   for (const i of alive(g)) assert.ok(Math.hypot(v.x[i] - 4, v.z[i] + 24) < 5, `${v.x[i].toFixed(1)}, ${v.z[i].toFixed(1)}`);
 });
+/** He is inside, and the door is on the far side. */
+const house = [wall([0, 2, -5], [5, 2, 0.1]), wall([-5, 2, 0], [0.1, 2, 5]), wall([5, 2, 0], [0.1, 2, 5]), wall([0, 2, 5], [5, 2, 0.1], { opening: [-1, -2, 1, 0.2] })];
+test('out of his sight engineers sent to shut him in build their wall, and do not stand about waiting for him', () => {
+  for (const seed of [1, 2, 3]) {
+    const { g } = field({ kind: 'engineers', seed, walls: house, band: { goal: 'door', about: { player: 0 } } }),
+      all = run(g, 40, watch);
+    assert.ok(phases(all, 'band/engineers/built').length, `seed ${seed}: ${band(g)?.phase}`);
+  }
+});

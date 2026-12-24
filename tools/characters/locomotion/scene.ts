@@ -1,0 +1,72 @@
+// Runs in the page, for film.mjs: draws the course and the player on it with the game's own character and weapon modules, seen by the game's
+// own chase camera, and packs the pictures into a film as they come.
+import * as THREE from 'three/webgpu';
+import { ChaseCamera } from '../../../src/client/core/camera.ts';
+import { gait } from '../../../src/shared/gait.ts';
+import type { CharacterId, Vec3, WeaponId } from '../../../src/shared/types.ts';
+import type { World } from '../../../src/sim/world.ts';
+import { COURSE, KERB, R0, R1, R2, R3, SIZE, STAIRS, WALLS, Walker, type Box } from './course.ts';
+
+export interface Options { view: string; who: CharacterId; weapon: WeaponId; gait: number; legs?: string[]; width: number; height: number; /** Every so many pictures is drawn and filmed. */ every: number }
+export interface Row { t: number; leg: string; p: Vec3; v: number; yaw: number }
+
+/** Paving of one metre, so that speed and a sliding shoe can be read off the picture. */
+function paving() {
+  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d')!; g.fillStyle = '#8f8b83'; g.fillRect(0, 0, 512, 512);
+  let seed = 7; const dice = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 4; i++) { g.fillStyle = `rgba(${i % 3 ? 60 : 200},${i % 3 ? 55 : 195},${i % 3 ? 50 : 180},0.08)`; g.fillRect((i % 2) * 256, (i >> 1) * 256, 256, 256); }
+  for (let i = 0; i < 9000; i++) { const k = dice() * 90 + 80; g.fillStyle = `rgba(${k},${k - 4},${k - 10},0.35)`; g.fillRect(dice() * 512, dice() * 512, 1 + dice() * 2, 1 + dice() * 2); }
+  g.strokeStyle = 'rgba(45,42,38,0.75)'; g.lineWidth = 4; g.strokeRect(0, 0, 256, 256); g.strokeRect(256, 256, 256, 256); g.strokeRect(0, 0, 512, 512);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function build(game: any, o: Options) {
+  const { ctx } = game, m = game.modules.find((x: { name: string }) => x.name === 'characters'), run = m.update.bind(m), cam = ctx.camera as THREE.PerspectiveCamera, chase = new ChaseCamera(), eye = cam.clone();
+  gait.on = o.gait >= 2;
+  const at: Vec3 = [ctx.local.position[0], ctx.local.position[1] + 5, ctx.local.position[2]], stage = new THREE.Group(); stage.position.fromArray(at); ctx.scene.add(stage);
+  const map = paving(); map.repeat.set((SIZE.to[0] - SIZE.from[0]) / 2, (SIZE.to[1] - SIZE.from[1]) / 2); const floor = new THREE.Mesh(new THREE.BoxGeometry(SIZE.to[0] - SIZE.from[0], 0.2, SIZE.to[1] - SIZE.from[1]), new THREE.MeshStandardNodeMaterial({ map, roughness: 0.92 }));
+  floor.position.set((SIZE.from[0] + SIZE.to[0]) / 2, -0.1, -(SIZE.from[1] + SIZE.to[1]) / 2); floor.receiveShadow = true; stage.add(floor);
+  const stone = new THREE.MeshStandardNodeMaterial({ color: 0x9a948a, roughness: 0.9 }), wall = new THREE.MeshStandardNodeMaterial({ color: 0x8a6f5c, roughness: 0.95 });
+  const box = (b: Box, material: THREE.Material) => { const x = new THREE.Mesh(new THREE.BoxGeometry(b[1] - b[0], b[5] - b[4], b[3] - b[2] - 0.002), material); x.position.set((b[0] + b[1]) / 2, (b[4] + b[5]) / 2, -(b[2] + b[3]) / 2); x.castShadow = x.receiveShadow = true; stage.add(x); };
+  for (const b of STAIRS) box(b, stone); box(KERB, stone); for (const b of WALLS) box(b, wall);
+  const s = new THREE.Shape([new THREE.Vector2(R0, 0), new THREE.Vector2(R1, 1.5), new THREE.Vector2(R2, 1.5), new THREE.Vector2(R3, 0)]), slope = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 3.2, bevelEnabled: false }), stone); slope.rotation.y = Math.PI / 2; slope.position.set(24 - 1.6, 0, 0); slope.castShadow = slope.receiveShadow = true; stage.add(slope);
+  const legs = o.legs?.length ? COURSE.filter((l) => o.legs!.some((n) => l.name.includes(n))) : COURSE, walker = new Walker(at, o.who, o.weapon, legs), { seen } = walker;
+  const animator = () => m.bodies ? [...m.bodies.values()][0]?.animator : [...(game.modules.map((x: { bodies?: Map<number, { animator: unknown }> }) => x.bodies).find(Boolean)?.values() ?? [])][0]?.animator;
+  if (o.gait === 3) { const a = animator(), trial = await (await import('./procedural.ts')).procedural(a.rig, walker, at, '/refs/study/three-procedural-locomotion/src/index.ts'); a.walk = trial.hook; }
+  // The lens must see walls the way it does in the game.
+  const lens = { distance: Infinity, blocked: walker.world.blocked, groundHeight: walker.world.groundHeight, terrainRay: () => Infinity,
+    ray(x: number, y: number, z: number, dx: number, dy: number, dz: number, limit: number) { this.distance = Infinity; for (let t = 0.1; t < limit; t += 0.1) if (walker.world.blocked!(x + dx * t, y + dy * t - 0.05, z + dz * t, 0.03, 0.1) || walker.world.groundHeight(x + dx * t, z + dz * t, y + 1.2) > y + dy * t) { this.distance = t; break; } } } as unknown as World;
+  const rows: Row[] = []; let rolling = false, passed: object | null = null;
+  m.events = () => {};
+  m.update = (dt: number, c: unknown) => {
+    if (rolling && !walker.done) walker.step(dt);
+    const held = { ...ctx.snapshot, players: [{ ...seen.state, yaw: seen.yaw, pitch: seen.pitch }], soldiers: { ...ctx.snapshot.soldiers, count: 0 }, vehicles: [] }, level = { ...ctx.level, world: Object.assign(Object.create(ctx.level.world), { groundHeight: walker.world.groundHeight }) };
+    passed = Object.create(c as object, { snapshot: { value: held }, previous: { value: { ...held, players: [{ ...seen.before, yaw: seen.yaw, pitch: seen.pitch }] } }, alpha: { value: seen.alpha }, local: { value: null }, level: { value: level } });
+    if (seen.shot) game.modules.forEach((x: { name: string; bodies?: Map<number, { animator: { shot(k: number): void } }> }) => x.bodies?.forEach((b) => b.animator.shot(0.012)));
+    run(dt, passed); chase.yaw = seen.yaw; chase.pitch = seen.pitch - 0.05; chase.update(dt, seen.state, seen.position, lens, eye);
+  };
+  const arms = game.modules.find((x: { name: string }) => x.name === 'combat'), shoot = arms?.update.bind(arms); if (arms) { arms.events = () => {}; arms.update = (dt: number, c: unknown) => shoot(dt, passed ?? c); }
+  const draw = ctx.draw as () => void; let grab: (() => void) | null = null;
+  let turn = 0;
+  ctx.draw = () => {
+    if (rolling && turn++ % o.every) return;
+    if (o.view === 'play') { cam.position.copy(eye.position); cam.quaternion.copy(eye.quaternion); cam.fov = eye.fov; }
+    else { const p = seen.position, a = seen.yaw + ({ side: Math.PI / 2, front: Math.PI * 0.85, quarter: 0.7, low: 0.25 }[o.view] ?? 0), d = o.view === 'low' ? 2.6 : 3.6; cam.position.set(p[0] + Math.sin(a) * d, p[1] + (o.view === 'low' ? 0.5 : 1.15), p[2] + Math.cos(a) * d); cam.lookAt(p[0], p[1] + (o.view === 'low' ? 0.6 : 0.9), p[2]); cam.fov = 46; }
+    cam.updateProjectionMatrix(); cam.updateMatrixWorld(); draw(); grab?.();
+  };
+  return {
+    rows,
+    /** Films from here to the end of the course, or for so many seconds. Pieces of the film go to `send`. */
+    async play(send: (piece: string) => Promise<void>, seconds = 200) {
+      const canvas = ctx.renderer.domElement as HTMLCanvasElement, parts: Promise<void>[] = []; let n = 0, failed: unknown = null;
+      const film = new VideoEncoder({ error: (e) => { failed = e; }, output: (c) => { const u = new Uint8Array(c.byteLength); c.copyTo(u); let s = ''; for (let k = 0; k < u.length; k += 32768) s += String.fromCharCode(...u.subarray(k, k + 32768)); parts.push(send(btoa(s))); } });
+      const wishes = ['avc1.64002a', 'avc1.4d002a', 'avc1.42002a'].flatMap((codec) => (['no-preference', 'prefer-software'] as const).map((hardwareAcceleration) => ({ codec, width: o.width, height: o.height, bitrate: 14e6, framerate: 60 / o.every, avc: { format: 'annexb' as const }, hardwareAcceleration })));
+      let found: VideoEncoderConfig | null = null; for (const w of wishes) if (!found && (await VideoEncoder.isConfigSupported(w)).supported) found = w;
+      console.log('FILM is packed with', found?.codec, found?.hardwareAcceleration); if (!found) throw new Error('This browser packs no film.'); film.configure(found);
+      const until = seen.time + seconds; rolling = true;
+      await new Promise<void>((done) => { grab = () => { if (failed) { grab = null; done(); return; } try { const frame = new VideoFrame(canvas, { timestamp: Math.round(n * 1e6 * o.every / 60) }); film.encode(frame, { keyFrame: n % 60 === 0 }); frame.close(); if (n++ % 120 === 0) console.log('FILM', n, seen.leg.name, 'waiting for the encoder:', film.encodeQueueSize, film.state); rows.push({ t: seen.time, leg: seen.leg.name, p: [seen.position[0] - at[0], seen.position[1] - at[1], at[2] - seen.position[2]], v: Math.hypot(seen.state.velocity[0], seen.state.velocity[2]), yaw: seen.yaw }); if (walker.done || seen.time >= until || failed) { grab = null; rolling = false; done(); } } catch (e) { failed = e; } }; });
+      console.log('FILM is over', n); await film.flush(); console.log('FILM is packed', parts.length); await Promise.all(parts); if (failed) throw failed; return n;
+    },
+  };
+}

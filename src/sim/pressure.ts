@@ -1,7 +1,9 @@
+import { strike } from '../shared/movement.ts';
 import type { Game } from './index.ts';
 import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { anim as A, unit as U, counter } from './state.ts';
 import { standoff } from './space.ts';
+import { contact, reel, shoved } from './body.ts';
 import { hurt } from './combat.ts';
 import { herdBodies } from './herd.ts';
 import { mayControl, reach, spared } from './control.ts';
@@ -67,8 +69,7 @@ export function spare(g: Game, p: PlayerState, amount: number) {
 export function knock(p: PlayerState, dx: number, dz: number, speed: number, lift = 0) {
   if (p.vehicle !== null || p.health <= 0) return;
   const d = Math.max(0.01, Math.hypot(dx, dz));
-  p.velocity[0] += (dx / d) * speed;
-  p.velocity[2] += (dz / d) * speed;
+  strike(p, p.velocity[0] + (dx / d) * speed, p.velocity[2] + (dz / d) * speed);
   if (lift && !p.swimming) p.velocity[1] = Math.max(p.velocity[1], lift);
 }
 
@@ -139,6 +140,7 @@ export function crowdTick(g: Game) {
       a.wind[i] = a.press[i] = 0;
       a.vx[i] = v[0] * 0.55;
       a.vz[i] = v[2] * 0.55;
+      contact(g, i, { what: 'shove', cause: 'body', push: [a.vx[i], 0, a.vz[i]], ticks: 13, metres: reel(speed * 0.55, 13) });
       counter(s, 'press/bowled');
     } else if (!a.stun[i] && b.unit[i] !== U.dog) {
       // His body closes the direction he stands in, and half of those beside it.
@@ -334,6 +336,8 @@ export function pressing(g: Game, i: number) {
     counter(s, 'press/grab');
   } else {
     knock(p, dx, dz, b.shield[i] ? 12 : 9);
+    // With his back to a flight of stairs this throws him.
+    shoved(g, p, i, dx, dz, b.shield[i] ? 12 : 9, true);
     hurt(g, p, 3, [b.x[i], b.y[i] + 1.4, b.z[i]], false, true);
     counter(s, 'press/shove');
   }
@@ -407,7 +411,7 @@ export function unstackPosed(g: Game) {
   cells.clear();
   for (let i = 0; i < b.count; i++) {
     // A mass that presses mostly keeps itself apart (herd.ts, space.ts).
-    if (!a.hp[i] || (a.herd[i] && g.s.time % 24) || a.boss[i] || a.deck[i] || b.engine[i] || (a.rail[i] && !b.pose[i] && b.anim[i] === A.walk) || a.climb[i]) continue;
+    if (!a.hp[i] || (a.herd[i] && b.anim[i] !== A.idle && g.s.time % 24) || a.boss[i] || a.deck[i] || b.engine[i] || (a.rail[i] && !b.pose[i] && b.anim[i] === A.walk) || a.climb[i]) continue;
     const u = Math.floor(b.x[i] / 0.7),
       v = Math.floor(b.z[i] / 0.7),
       // Not the stands, where they sit by the thousand and nobody moves.

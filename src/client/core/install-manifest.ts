@@ -25,9 +25,11 @@ export const placeOf = (mission: string) => (mission.startsWith('explore:') ? 'e
 
 /** Foreground work on an empty install. The offline build also uses this
  * list to report the transfer before the title can yield to the player. */
-export function firstPacks(mission: string, character: string, preview: boolean) {
+export function firstPacks(mission: string, character: string, preview: boolean, lean = false) {
   // `place-` names what already lies in other packs, see tools/pack/places.ts.
   const place = placeOf(mission);
+  // The lean renderer brings its own walls, ground and sky, and asks for none of the full one's pictures.
+  if (lean) return ['lean', `lean-${place}`, `place-${place}`, 'height', 'vehicles', 'vegetation', 'characters', 'player-' + character, 'equipped', 'audio'];
   // Mission 1 begins without a wait, so its own pack comes first and whole.
   const packs = [...(mission === '01-quiet-hours' ? [`area-${place}`] : []), `place-${place}`, 'height', 'vehicles', 'ground', ...(preview ? ['preview'] : ['ground-detail','wall-detail']),
     'vegetation', 'characters', 'player-' + character, 'equipped', 'audio'];

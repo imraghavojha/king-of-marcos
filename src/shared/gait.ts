@@ -1,0 +1,79 @@
+// How fast a player goes, how soon he gets there and how he comes to rest. The only place where these numbers stand: `walk` in movement.ts
+// moves him by them on the host and on his own machine, soldiers and missions are scaled from them. Where they come from: docs/LOCOMOTION.md.
+// Only + - * / and Math.sqrt here, which give the same last digit on every machine.
+
+/** Metres per second. */
+export const PACE = {
+  /** Nothing is wrong, or he holds the key for it. */
+  walk: 1.6,
+  /** Danger: W alone. */
+  jog: 3.5,
+  sprint: 6,
+  /** With the weapon at his cheek. */
+  aim: 1.55,
+  crouch: 1.5,
+  /** Crouched and aiming. */
+  creep: 1.05,
+  /** On hands and knees, badly hurt. */
+  crawl: 0.8,
+};
+/** What is left of a speed when he goes sideways and backwards. */
+export const SIDEWAYS = 0.88, BACKWARDS = 0.72;
+
+/** Metres per second and second. */
+export const PUSH = {
+  /** From standing, and what is left of it at full sprint. */
+  start: 8.5, late: 2.6,
+  /** Against the way he goes: letting go of the keys, or turning back. */
+  brake: 8.5,
+  /** Across it: how tight a bend can be. Radius = speed² / bend. */
+  bend: 9,
+};
+
+/** Metres per second that are left to him right after a blow that was faster than he can run. */
+const THROWN = 3;
+/** What is left of the pace on stairs or a slope as steep as stairs, up and down. */
+const CLIMB = 0.68, DESCEND = 0.8;
+
+/**
+ * The new way of moving is behind `?gait=2` until soldiers and missions fit it. The simulation of solo play runs in a worker that has the
+ * page's query as its name. Before it goes online this becomes a constant: both sides have to agree.
+ */
+const asked = globalThis as { location?: { search?: string }; name?: string };
+export const gait = { on: /[?&]gait=2\b/.test(`${asked.location?.search ?? ''}${typeof asked.name === 'string' ? asked.name : ''}`) };
+
+/** What of his pace is left when he goes this way without turning his body: 1 forwards, 0 sideways, -1 backwards. */
+export const facing = (along: number) => SIDEWAYS + ((along > 0 ? 1 : BACKWARDS) - SIDEWAYS) * along * along;
+/** `rise`: metres up per metre forwards. */
+export const steepness = (rise: number) => 1 - (1 - (rise > 0 ? CLIMB : DESCEND)) * Math.min(1, Math.abs(rise) / 0.6);
+
+/**
+ * One step of the simulation from the speed he has to the one he wants. Legs can only push so hard, and how hard depends on the way:
+ * least into a run that is already fast, most against it and across it. So speed builds up, runs out, and a fast man takes a wide bend.
+ * `grip` is 1 on firm ground. Nothing is remembered but the speed itself.
+ */
+export function drive(v: [number, number, number], wantX: number, wantZ: number, grip: number, dt: number) {
+  const x = wantX - v[0], z = wantZ - v[2], far = Math.sqrt(x * x + z * z), now = Math.sqrt(v[0] * v[0] + v[2] * v[2]);
+  if (far < 0.02) { v[0] = wantX; v[2] = wantZ; return; }
+  // Faster than legs go he was thrown: a blow, a blast, a slide. Going that way anyway he runs it out, else he catches himself within a
+  // step or two and does not skate.
+  if (now > PACE.sprint * 1.06) {
+    const goes = wantX * v[0] + wantZ * v[2] > 0.5 * now * PACE.jog, left = goes ? Math.max(PACE.sprint, now - 16 * dt) : Math.max(THROWN, now * 0.45);
+    v[0] *= left / now; v[2] *= left / now; return;
+  }
+  let most = PUSH.start;
+  if (now > 0.25) {
+    const along = (x * v[0] + z * v[2]) / (far * now), on = along > 0 ? PUSH.start + (PUSH.late - PUSH.start) * Math.min(1, now / PACE.sprint) : PUSH.brake;
+    most = 1 / Math.sqrt((along * along) / (on * on) + (1 - along * along) / (PUSH.bend * PUSH.bend));
+  }
+  // The last of it comes softly, or he would jerk as he arrives at his pace.
+  const step = Math.min(most * grip * dt, far * 0.5) / far;
+  v[0] += x * step; v[2] += z * step;
+}
+
+/** The speed he wants, in eighths of a metre per second, as one whole number. 0 is standing. */
+export const packWish = (x: number, z: number) => { const a = Math.round(x * 8), b = Math.round(z * 8); return a || b ? (a + 64) * 128 + b + 64 : 0; };
+export function wished(wish: number | undefined, out: { x: number; z: number }) { out.x = wish ? ((wish >> 7) - 64) / 8 : 0; out.z = wish ? ((wish & 127) - 64) / 8 : 0; }
+
+/** One step of somebody who has been struck: three quarters of the speed is left, and his own will comes back slowly. */
+export function stagger(v: [number, number, number], wantX: number, wantZ: number) { v[0] = v[0] * 0.73 + wantX * 0.05; v[2] = v[2] * 0.73 + wantZ * 0.05; }

@@ -6,6 +6,7 @@ import { course, crane, loadAt, ride } from './crane.ts';
 import { bench, off, rule, things } from './bench.ts';
 import { mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
+import { life, lifeOff, lifeProps, lifeSetup } from './life.ts';
 
 // Machines, not men. Every workshop that is left alone makes the next fight worse. See PLAN.md, and works.ts for the machines.
 type C = MissionContext;
@@ -35,7 +36,7 @@ const learned: Encounter[] = [
 ];
 
 /** The machines work in every act, so that they can be broken in any order. */
-const works: Beat[] = [alive('crane', crane), alive('doors', doors), alive('bell', bell), alive('boiler', boiler), alive('store', store), alive('gun', gun), alive('impact', impact), alive('regroup', regroup), alive('bench', bench)];
+const works: Beat[] = [alive('crane', crane), alive('doors', doors), alive('bell', bell), alive('boiler', boiler), alive('store', store), alive('gun', gun), alive('impact', impact), alive('regroup', regroup), alive('bench', bench), alive('life', life)];
 const after: Beat[] = [
   { id: 'boom', when: (c) => since(c, 'boiler/burst') > 1.6 && mark(c, 'said/boom'), actions: [lines.boom] },
   { id: 'gone', when: (c) => since(c, 'store/gone') > 2.6 && mark(c, 'said/gone'), actions: [lines.gone] },
@@ -70,6 +71,7 @@ export default {
     { setProp: 'fuse', active: false },
     { setProp: 'aim', active: false },
     ...off,
+    ...lifeOff, ...lifeSetup,
     { reward: 'heal', at: 'gallery2' },
     { reward: 'ammo', at: 'receiving' },
     { reward: 'grenadeLauncher', at: 'roof' },
@@ -93,6 +95,7 @@ export default {
     { id: 'fuse', at: [-735.6, 16.9, 72.4], via: 'use', radius: 2.2, work: 0.7, actions: [] },
     { id: 'aim', at: 'gun', via: 'shot', radius: 0.1, actions: [] },
     ...things,
+    ...lifeProps,
   ],
   acts: [
     {

@@ -1,6 +1,7 @@
 """Silent recordings of every gun against advancing men, and a strip of the frames around the first shot.
 python3 src/client/combat/bake/feel.py OUT GUNS [extra query]      e.g. refs/shots/combat/feel pistol,revolver 'tier=high&units=knight,knight'
 Explosions: guns dynamite,propane,grenadeLauncher with 'lob=.1&near=16&units=...'. The strip then starts at the blast.
+A gun can carry words: carbine.hip, pistol.low.empty, pumpShotgun.dark, carbine.cut, pistol.swap (see feel.js).
 With 'count' it takes no pictures and fails if a pipeline, shader or texture is created once play has begun:
 python3 src/client/combat/bake/feel.py /tmp/hitch all 'tier=high&seconds=1&count'"""
 import base64, json, subprocess as sp, sys
@@ -39,7 +40,7 @@ for gun, film in films.items():
     shot = next((i for i, (m, _) in enumerate(frames[gun]) if ('e' if blast else 's') in m), 12)
     if load: shot = next((i for i, (m, _) in enumerate(frames[gun]) if 'r' in m), 40)
     sheet = Image.new('RGB', (4 * 640, 4 * 360))
-    for n, k in enumerate([-1, 0, 1, 2, 3, 5, 8, 12, 18, 26, 36, 50, 68, 90, 115, 145] if blast else [-1, 6, 14, 24, 34, 46, 58, 72, 86, 100, 116, 134, 152, 172, 194, 216] if wall else [-2, 3, 8, 13, 18, 24, 30, 36, 42, 48, 54, 60, 68, 76, 86, 100] if load else [-1, 0, 1, 2, 3, 4, 5, 6, 8, 10, 13, 16, 20, 26, 34, 44]):
+    for n, k in enumerate([-1, 0, 1, 2, 3, 5, 8, 12, 18, 26, 36, 50, 68, 90, 115, 145] if blast else [-1, 6, 14, 24, 34, 46, 58, 72, 86, 100, 116, 134, 152, 172, 194, 216] if wall and not load else [-2, 3, 8, 13, 18, 24, 30, 36, 42, 48, 54, 60, 68, 76, 86, 100] if load else [-1, 0, 1, 2, 3, 4, 5, 6, 8, 10, 13, 16, 20, 26, 34, 44]):
         if shot + k >= len(frames[gun]): break
         mark, data = frames[gun][shot + k]
         im = Image.open(io.BytesIO(data)).resize((640, 360))

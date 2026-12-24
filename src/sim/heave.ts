@@ -1,9 +1,12 @@
 import type { Game } from './index.ts';
 import { Button as B, type PlayerState, type Vec3 } from '../shared/types.ts';
-import { HANG, hands, OFF, start as onLine, type StuntKind } from '../shared/stunts.ts';
+import { HANG, hands, OFF, start as onLine, stepBack, type StuntKind } from '../shared/stunts.ts';
 import { anim as A, counter, LIMIT } from './state.ts';
 import { toLocal, toWorld, type Course } from '../shared/course.ts';
 import { hurt, wound } from './combat.ts';
+import { strike } from '../shared/movement.ts';
+import { joltNow } from '../shared/footing.ts';
+import { contact, contactPlayer, reel } from './body.ts';
 import { letGo } from './drag.ts';
 
 // The host's side of moving ground: soldiers, people and things ride and slide on it, somebody gives somebody
@@ -145,6 +148,16 @@ function room(g: Game, on: number, u: number): number | null {
       if (k >= rim && k <= length - rim && !g.world.blocked(...lip(g, on, k, -0.5, -0.02), 0.31, 1.29)) return k;
   return null;
 }
+/** Room behind somebody who holds a friend, in tenths of a metre: ground at about that height, and nothing in the way. */
+function behind(g: Game, on: number, u: number): number {
+  let free = 0;
+  for (let n = 1; n <= 11; n++) {
+    const at = lip(g, on, u, -0.35 - n / 10), y = g.world.groundHeight(at[0], at[2], at[1] + 0.45);
+    if (Math.abs(y - at[1]) > 0.45 || g.world.blocked(at[0], y + 0.02, at[2], 0.31, 1.29)) break;
+    free = n;
+  }
+  return free;
+}
 /** Somebody who hangs within reach of this player's hand, a friend or a person of the story. */
 export function hanging(g: Game, p: PlayerState): { on: number; u: number; who: PlayerState | string } | null {
   const c = g.world.course;
@@ -203,7 +216,10 @@ function handTick(g: Game) {
           p.stunt = { ...s0, kind: 'hang', t: 8, with: undefined };
           if (h) delete h.grip;
           if (q) delete q.stunt;
-        } else if (Math.abs(way) < 0.01) p.stunt = { ...s0, kind: 'lift', t: 0, n: hands.LIFT };
+        } else if (Math.abs(way) < 0.01) {
+          p.stunt = { ...s0, kind: 'lift', t: 0, n: hands.LIFT };
+          if (q?.stunt) q.stunt = { ...q.stunt, t: 0, n: behind(g, s0.on, s0.u) };
+        }
         else {
           const u = s0.u + Math.max(-0.035, Math.min(0.035, way));
           p.stunt = { ...s0, u };
@@ -229,11 +245,14 @@ function handTick(g: Game) {
       const p = s.players[g.playerIndex(h.grip)];
       if (p?.stunt?.kind !== 'held' && p?.stunt?.kind !== 'lift') {
         delete h.grip;
-        // He makes room.
-        const e = p && c.def.edges ? nearestEdge(g, p.position) : null;
+        // He makes room, if he could not step back.
+        const e = p && c.def.edges && flat(h.position, p.position) < 0.6 ? nearestEdge(g, p.position) : null;
         if (e) h.position = [h.position[0] + e.tx * 1.5 - e.ox * 0.9, h.position[1], h.position[2] + e.tz * 1.5 - e.oz * 0.9];
       }
-      else h.position = lip(g, p.stunt.on, p.stunt.u, -0.4);
+      else {
+        const { kind, on, u, t } = p.stunt, back = kind === 'lift' ? stepBack(behind(g, on, u), t) : 0, at = lip(g, on, u, -0.4 - back), y = back ? g.world.groundHeight(at[0], at[2], at[1] + 0.45) : at[1];
+        h.position = [at[0], Math.abs(y - at[1]) < 0.45 ? y : at[1], at[2]];
+      }
     }
     if (h.hang) {
       const on = c.def.edges!.findIndex((e) => e.id === h.hang), u = c.edge(on).length / 2, key = 'hang/' + h.id;
@@ -283,8 +302,8 @@ export function heaveTick(g: Game) {
   if (now % 4 === 0)
     for (const p of s.players) {
       if (p.health <= 0 || p.vehicle !== null || (p.stunt && p.stunt.kind !== 'skid')) continue;
-      // On a bad line he is still where he was some ticks ago, and so is the ground around him.
-      c.now = Math.min(now, (p.clock ?? now) + 1);
+      // His place belongs to the tick of his last step, which on a bad line is a few before this one or after it. So does the ground around him.
+      c.now = p.clock ?? now;
       if (c.overlap(...p.position, 0.31, 1.29) > 0.12 && c.moving(c.found)) hurt(g, p, 30, [...p.position]);
       c.now = now;
     }
@@ -333,7 +352,10 @@ export function heaveTick(g: Game) {
     b.x[i] = keptX[i] = spot[0];
     b.y[i] = spot[1];
     b.z[i] = keptZ[i] = spot[2];
-    if (slip < 0.35) continue;
+    if (slip < 0.35) {
+      if (!clings(c, on, spot, now)) sways(g, i, on, spot, slip);
+      continue;
+    }
     if (holds) {
       // He has a hand free all the same. See clinging() in slabs.ts.
       a.cling[i] = 4;
@@ -345,6 +367,7 @@ export function heaveTick(g: Game) {
     b.pose[i] = 0;
     b.anim[i] = A.knockdown;
   }
+  for (const p of s.players) swaying(g, p);
   for (const h of s.people) if (!h.hang && h.grip === undefined && h.mode !== 'carry' && h.mode !== 'drag') ride(h.position);
   for (const thing of [...s.pickups, ...s.tanks]) {
     if ('on' in thing && thing.on !== undefined) continue;
@@ -354,6 +377,39 @@ export function heaveTick(g: Game) {
     if (ride(spot) >= 0) thing.position = [...spot];
   }
   loose(g);
+}
+/** The way down on the ground asked about last, and the push of a man who has to catch himself on it. */
+function downhill(c: Course, slip: number): Vec3 {
+  const [x, , z] = c.normal, d = Math.hypot(x, z) || 1, speed = 0.55 + 1.5 * slip;
+  return [(x / d) * speed, 0, (z / d) * speed];
+}
+/** A jolt throws them the other way. On a slope they sway before they slide, one now and one then. */
+function sways(g: Game, i: number, on: number, at: Vec3, slip: number) {
+  const c = g.world.course!, a = g.s.army, b = a.view, now = g.s.time, jolt = joltNow(c, on, at, now);
+  if (!jolt && (slip < 0.04 || a.stun[i] || a.wind[i] || (now + b.look[i] * 7) % (32 + (b.look[i] % 19)))) return;
+  if (!jolt) c.top(at[0], at[2], at[1] + 0.4);
+  const [x, , z] = jolt ? [-jolt[0], 0, -jolt[2]] : downhill(c, slip), speed = Math.hypot(x, z), k = Math.min(1, 3 / speed), push: Vec3 = [x * k, 0, z * k];
+  // Whoever sits, climbs or is no ordinary man keeps his place. It is only seen.
+  const free = !b.pose[i] && !a.boss[i] && !a.climb[i] && !a.special[i] && !a.thrown[i];
+  if (free) {
+    const far = 0.35 + reel(speed * k, 8), stays = g.world.groundHeight(at[0] + (x / speed) * far, at[2] + (z / speed) * far, at[1] + 0.4) < at[1] - 0.6;
+    a.stun[i] = Math.max(a.stun[i], 8);
+    a.wind[i] = 0;
+    // Nobody is swayed over the brink.
+    a.vx[i] = stays ? 0 : push[0];
+    a.vz[i] = stays ? 0 : push[2];
+  }
+  contact(g, i, { what: 'stagger', cause: 'floor', push, ticks: free ? a.stun[i] : 0, metres: free ? reel(Math.hypot(a.vx[i], a.vz[i]), a.stun[i]) : 0 });
+  counter(g.s, 'heave/sways');
+}
+/** Players keep their feet and their aim. Only their bodies are told. */
+function swaying(g: Game, p: PlayerState) {
+  if (p.health <= 0 || p.vehicle !== null || p.stunt || p.floored || p.stance === 'air') return;
+  const c = g.world.course!, now = p.clock ?? g.s.time, on = c.under(p.position, now);
+  if (on < 0 || !c.age(on, now)) return;
+  const jolt = joltNow(c, on, p.position, now), [nx, ny, nz] = c.normal, slip = (Math.hypot(nx, nz) * ny - 0.2) / 0.22;
+  if (jolt) contactPlayer(g, p, { what: 'shove', part: 'torso', cause: 'floor', push: [-jolt[0], 0, -jolt[2]] });
+  else if (slip > 0.04 && slip < 0.6 && (now + p.id * 11) % 38 === 0) contactPlayer(g, p, { what: 'shove', part: 'legL', cause: 'floor', push: downhill(c, slip) });
 }
 /** The dead lie on it, slide with it, and fall when it is gone. `aboard` tells who has lain on moving ground before. */
 function fallen(g: Game, i: number, spot: Vec3, ride: (at: Vec3) => number) {
@@ -450,7 +506,7 @@ function loose(g: Game) {
         // Each thing hits a man once.
         s.counters[key] = 1;
         hurt(g, p, Math.min(14, 3 + speed * 1.5), at);
-        p.velocity = [push[0], 2, push[2]];
+        strike(p, push[0], push[2], 2);
         g.events.push({ type: 'impact', position: at, normal: [0, 1, 0], surface: 'wood', energy: 40, seed: g.random() });
       }
       for (let n = 0; n < b.count; n++)

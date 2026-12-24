@@ -13,7 +13,7 @@ import type { Recording } from '../../src/lab/session.ts';
 import { REPORTS, saveReport } from '../../server/lab.ts';
 import { levelFor, simBuild } from './level.ts';
 import { sheet } from './beside.ts';
-import { claim, loaded, SIZE, stage } from './stage.ts';
+import { claim, loaded, Pulse, SIZE, stage } from './stage.ts';
 import { faults, flash, row, type Fault } from './picture.ts';
 import { plan, planMoment, type Moment, type Plan } from './plan.ts';
 
@@ -52,7 +52,8 @@ export async function film(args: string[], project: string, { ready, made }: { r
   // ---- Play it again, with one ----
   const taken = await capture({ url: port ? `http://localhost:${port}` : '', query: `lab&play&film&mission=${mission}&report=${id}&tier=${tier}&from=${Math.max(0, p.from - LEAD) / 30}`, begin: p.from - CAMERA, to: p.to, master, project, alone: !args.includes('--shared') });
   // Broken files are usually half-saved ones. The caller tries again with a fresh copy.
-  if (!taken) { rmSync(out, { recursive: true, force: true }); return port ? 1 : 75; }
+  // A page that died does not come back to life with a fresh copy of the files.
+  if (!taken || taken === 'died') { rmSync(out, { recursive: true, force: true }); return port || taken ? 1 : 75; }
   const all = taken.rows.map(row), start = all.findIndex((r) => r.tick >= p.from), rows = all.slice(start).filter((r) => r.tick <= p.to);
   if (start < 0 || rows.length < 30) { console.error('The film stopped before it began.'); rmSync(out, { recursive: true, force: true }); return 1; }
   const skip = (rows[0].at - taken.began) / 1000 + await flash(master), long = (rows.at(-1)!.at - rows[0].at) / 1000, clip = join(out, 'clip.mp4'), ff = (...list: string[]) => execFileSync('nice', ['-n', '10', 'ffmpeg', '-loglevel', 'error', '-y', ...list]);
@@ -82,6 +83,7 @@ export async function film(args: string[], project: string, { ready, made }: { r
     `# ${mission}, ${clock(p.from)} to ${clock(p.to)}`, '', `${tier}, ${SIZE.width}x${SIZE.height}, ${args.includes('--shared') ? 'GPU shared with others' : 'GPU alone'}, build ${taken.build}. Watch the game itself: report \`${id}\` in the lab.`,
     taken.apart === null ? 'The film shows exactly the game that was played.' : `**This build plays the recording differently since ${clock(taken.apart)}.** It was made on build ${p.recording.build}. What the player does may make no sense after that.`, '',
     `Frames: ${(every.length / long).toFixed(0)} per second, half within ${at(0.5).toFixed(1)} ms, 95% within ${at(0.95).toFixed(1)} ms, ${every.filter((e) => e > 50).length} over 50 ms. The game ran at ${Math.round(pace * 100)}% of its speed.`,
+    taken.memory,
     `Bodies looked at: ${bodies.players} times a player, ${bodies.soldiers} times a soldier.`,
     `Picture: somebody in view ${Math.round(p.share.people * 100)}% of the time, a fight ${Math.round(p.share.fight * 100)}%, nothing but a close wall ${Math.round(p.share.wall * 100)}%. Acts: ${p.acts.filter(Boolean).join(', ') || 'not known'}.`, '',
     '## Worst moments a machine can find', '', ...(worst.length ? worst.map((w, i) => `${i + 1}. ${mark(w.from)} **${w.what}** for ${(w.to - w.from).toFixed(1)} s: ${w.note} (\`${w.file}\`)`) : ['None.']), '',
@@ -108,21 +110,30 @@ function distinct(list: Fault[]): Fault[] {
   return rank.filter((r) => r.k < 3).sort((a, b) => a.k - b.k).map((r) => r.f);
 }
 
-interface Taken { bodies: { wounds: { who: string; what: string; tick: number; at: number }[]; players: number; soldiers: number; problem: string }; apart: number | null; build: string; rows: number[][]; began: number; errors: string[] }
+interface Taken { memory: string; bodies: { wounds: { who: string; what: string; tick: number; at: number }[]; players: number; soldiers: number; problem: string }; apart: number | null; build: string; rows: number[][]; began: number; errors: string[] }
 /** Real Chrome, real time, silent. The tab films itself, so everything on the screen is in the picture, and the game doesn't notice. */
-async function capture(o: { url: string; query: string; begin: number; to: number; master: string; project: string; alone: boolean }): Promise<Taken | null> {
+async function capture(o: { url: string; query: string; begin: number; to: number; master: string; project: string; alone: boolean }): Promise<Taken | 'died' | null> {
+  const pulse = new Pulse();
   const scene = await stage(o.url, o.project, o.alone), { page, errors, wrong, whole } = scene, sink = new WebSocketServer({ port: 0, host: '127.0.0.1' }), file = createWriteStream(o.master);
   try {
-    sink.on('connection', (s: Line) => s.on('message', (d: Buffer) => file.write(d)));
+    // Without key pictures in between Chrome hands over the whole film in one piece, at the very end: 400 MB for 90 s. It comes in slices, and only
+    // when the page has closed the line is it all here. A line that breaks costs this film, not the whole run.
+    let bytes = 0;
+    const arrived = new Promise<number>((resolve, reject) => sink.on('connection', (s: Line) => { s.on('message', (d: Buffer) => { bytes += d.length; file.write(d); }); s.on('error', reject); s.on('close', () => resolve(bytes)); }));
+    arrived.catch(() => {});
     await page.goto(`${scene.url}/?${o.query}`);
-    await loaded(page);
+    await loaded(page); await pulse.beat(page);
     // The first pictures compile what they need. The surroundings load. Nobody films a loading screen.
     await page.waitForTimeout(2500);
     await page.evaluate((begin) => { const { __lab: lab } = window as never as { __lab: { speed: number; until: number } }; lab.until = begin; lab.speed = 1; }, o.begin);
-    await page.waitForFunction(() => { const { __lab: lab } = window as never as { __lab: { tick: number; until: number } }; return lab.tick >= lab.until; }, null, { timeout: 60_000 });
+    for (const late = Date.now() + 60_000; ;) {
+      await page.waitForTimeout(500); await pulse.beat(page);
+      if (await page.evaluate(() => { const { __lab: lab } = window as never as { __lab: { tick: number; until: number } }; return lab.tick >= lab.until; })) break;
+      if (Date.now() > late) throw new Error('The game did not reach the beginning of the film within a minute');
+    }
     whole();
     await page.evaluate(({ port, to }) => {
-      const w = window as never as { __lab: { speed: number; until: number; film: number[][] }; __film: { began: number; error?: string; stop?: () => Promise<void> } };
+      const w = window as never as { __lab: { speed: number; until: number; film: number[][] }; __film: { began: number; sent?: number; error?: string; stop?: () => Promise<void> } };
       w.__film = { began: 0 };
       // At once, or the next look at the clock takes the end of the warm-up for the end of the film.
       w.__lab.until = to;
@@ -134,7 +145,14 @@ async function capture(o: { url: string; query: string; begin: number; to: numbe
             // Left to itself Chrome writes a whole picture every 100 frames. That takes 50 to 65 ms at this rate, and showed up as the game's own stutter.
             videoKeyFrameIntervalDuration: 3_600_000 } as MediaRecorderOptions);
           let sending = Promise.resolve();
-          m.ondataavailable = (d) => { sending = sending.then(async () => socket.send(await d.data.arrayBuffer())); };
+          w.__film.sent = 0;
+          m.ondataavailable = (d) => { sending = sending.then(async () => {
+            for (let at = 0; at < d.data.size; at += 8e6) {
+              while (socket.bufferedAmount > 3e7) await new Promise((r) => setTimeout(r, 5));
+              const part = await d.data.slice(at, at + 8e6).arrayBuffer();
+              socket.send(part); w.__film.sent! += part.byteLength;
+            }
+          }); };
           // One white flash tells which picture of the film belongs to which moment of the game. It is cut away.
           m.onstart = () => setTimeout(() => {
             const flash = document.createElement('div');
@@ -142,7 +160,7 @@ async function capture(o: { url: string; query: string; begin: number; to: numbe
             requestAnimationFrame(() => { document.body.append(flash); w.__film.began = performance.now(); setTimeout(() => { flash.remove(); w.__lab.film.length = 0; w.__lab.until = to; w.__lab.speed = 1; }, 250); });
           }, 400);
           m.start(1000);
-          w.__film.stop = () => new Promise((r) => { m.onstop = () => { void sending.then(() => setTimeout(r, 400)); }; m.stop(); });
+          w.__film.stop = () => new Promise((r) => { m.onstop = () => { void sending.then(() => { socket.close(); r(); }); }; m.stop(); });
         } catch (error) { w.__film.error = String(error); }
       })(); }, { once: true, capture: true });
     }, { port: (sink.address() as { port: number }).port, to: o.to });
@@ -151,15 +169,18 @@ async function capture(o: { url: string; query: string; begin: number; to: numbe
     let last = -1, same = 0;
     for (;;) {
       await page.waitForTimeout(1000);
-      const s = await state();
+      const s = await state(); await pulse.beat(page);
       whole();
       if (s.error) throw new Error(`The tab could not be filmed: ${s.error}`);
       if (s.tick >= s.until) break;
       same = s.tick === last ? same + 1 : 0; last = s.tick;
       if (same > 25) throw new Error(`The game stopped at step ${s.tick}`);
     }
-    const { began, rows, apart, build, bodies } = await page.evaluate(async () => { const w = window as never as { __lab: { film: number[][]; apart: number | null; build?: string; anatomy: Taken['bodies'] }; __film: { began: number; stop(): Promise<void> } }; await w.__film.stop(); return { began: w.__film.began, rows: w.__lab.film, apart: w.__lab.apart, build: w.__lab.build ?? 'unknown', bodies: (({ wounds, players, soldiers, problem }) => ({ wounds, players, soldiers, problem }))(w.__lab.anatomy) }; });
+    const { sent, began, rows, apart, build, bodies } = await page.evaluate(async () => { const w = window as never as { __lab: { film: number[][]; apart: number | null; build?: string; anatomy: Taken['bodies'] }; __film: { began: number; sent: number; stop(): Promise<void> } }; await w.__film.stop(); return { sent: w.__film.sent, began: w.__film.began, rows: w.__lab.film, apart: w.__lab.apart, build: w.__lab.build ?? 'unknown', bodies: (({ wounds, players, soldiers, problem }) => ({ wounds, players, soldiers, problem }))(w.__lab.anatomy) }; });
+    const got = await Promise.race([arrived, new Promise<number>((r) => setTimeout(() => r(bytes), 60_000))]);
+    if (got !== sent) throw new Error(`Of the film only ${(got / 1e6).toFixed(0)} of ${(sent / 1e6).toFixed(0)} MB arrived`);
     await new Promise((r) => file.end(r));
-    return { rows, began, apart, build, bodies, errors: [...errors].map(([t, n]) => (n > 1 ? `${t} (${n} times)` : t)) };
-  } catch (error) { console.error(String(error).split('\n')[0]); for (const [t] of [...errors].slice(0, 5)) console.error(`  ${t}`); return null; } finally { sink.close(); file.destroy(); await scene.close(); }
+    await pulse.beat(page);
+    return { memory: pulse.text, rows, began, apart, build, bodies, errors: [...errors].map(([t, n]) => (n > 1 ? `${t} (${n} times)` : t)) };
+  } catch (error) { console.error(String(error).split('\n')[0]); for (const [t] of [...errors].slice(0, 5)) console.error(`  ${t}`); console.error(pulse.text); return /crashed|closed/.test(String(error)) ? 'died' : null; } finally { sink.close(); file.destroy(); await scene.close(); }
 }

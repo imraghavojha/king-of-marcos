@@ -115,8 +115,8 @@ export async function installProps(ctx, panels) {
   /** Merges a room. Around 5 ms for a full flat, so at most one a frame. */
   function build(c) {
     const lod = ctx.tier === 'low' ? 1 : 0;
-    // On Low the big soft pieces keep enough shape to be looked at from close by.
-    const pick = (i) => i.piece.lods[lod && i.piece.lods[0][3] < 2700 ? 0 : lod];
+    // On Low small things keep enough shape to be looked at from close by. The lean renderer's machines have to be thriftier: a furnished flat has 40,000 triangles.
+    const whole = ctx.renderer.isStandIn ? 900 : 2700, pick = (i) => i.piece.lods[lod && i.piece.lods[0][3] < whole ? 0 : lod];
     let nv = 0, ni = 0, nc = 0;
     for (const i of c.items) { const [, v, , n, solid] = pick(i); nv += v; ni += solid; nc += n - solid; }
     const position = new Float32Array(nv * 3), normal = new Int8Array(nv * 4), at = new Float32Array(nv * 2), tint = new Uint8Array(nv * 4), info = new Uint8Array(nv * 4), index = new Uint32Array(ni + nc);
@@ -179,20 +179,29 @@ export async function installProps(ctx, panels) {
     }
     return Boolean(r.windows) && d < limit && Math.abs(eye.y - 1.6 - r.floor) < 14;
   };
+  const size = new THREE.Vector3();
+  let started = false;
   const api = {
     cells, library,
     /** True once everything in reach is standing. */
     settled: false,
     update() {
       const eye = ctx.camera.position, spots = locate(eye);
-      let waiting = null, best = Infinity;
+      const waiting = [];
       for (const c of cells) {
         c.near = seen(c, eye, spots);
         if (c.mesh) c.mesh.visible = c.near;
-        else if (c.near) { const d = c.box.distanceToPoint(eye) + c.depth * 3; if (d < best) { best = d; waiting = c; } }
+        else if (c.near) waiting.push(c);
       }
-      api.settled = !waiting;
-      if (waiting) build(waiting);
+      api.settled = !waiting.length;
+      if (!waiting.length) return;
+      // The room one is in before the one next door: among those that reach the eye the smallest comes first.
+      const rank = (c) => c.box.distanceToPoint(eye) + c.depth * 3 + Math.min(c.box.getSize(size).x * size.z, 2000) / 1000;
+      waiting.sort((a, b) => rank(a) - rank(b));
+      // At the start everything around the camera at once, while the picture still loads: missions open with a close look at a room.
+      const until = performance.now() + (started ? 0 : 700);
+      started = true;
+      do build(waiting.shift()); while (waiting.length && performance.now() < until);
     },
     power(a, b) { small.value = a; lamps.value = b; },
     show(set, on) { if (on) hidden.delete(set); else hidden.add(set); render.staticChanged(); },

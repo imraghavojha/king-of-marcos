@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import test from 'node:test';
+import { BACKWARDS, drive, facing, gait, PACE, PUSH, SIDEWAYS, steepness } from '../../src/shared/gait.ts';
+import { Button as B } from '../../src/shared/types.ts';
+import { Game } from '../../src/sim/index.ts';
+import { arena, config } from './arenas.ts';
+
+// The numbers themselves are a matter of taste and stand in gait.ts. This holds whatever they are: nobody is flung about, nobody
+// goes faster than his pace, and who lets go of the keys stands still.
+const dt = 1 / 30, size = (v: readonly number[]) => Math.hypot(v[0], v[2]);
+const having = <T>(run: () => T): T => { gait.on = true; try { return run(); } finally { gait.on = false; } };
+/** One player on an empty field. Returns his speed after every tick. */
+function runs(ticks: number, input: (t: number) => { buttons?: number; moveX?: number; moveY?: number }) {
+  const g = new Game(config(), { mission: arena() }), p = g.s.players[0], speeds: number[] = [];
+  let last = [...p.position];
+  for (let t = 0; t < ticks; t++) {
+    Object.assign(g.s.kit[0].frame, { buttons: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0 }, input(t));
+    g.tick();
+    speeds.push(Math.hypot(p.position[0] - last[0], p.position[2] - last[2]) / dt);
+    last = [...p.position];
+  }
+  return { speeds, p };
+}
+
+test('the new way of moving is off until everything fits it, and the address switches it on', () => {
+  assert.equal(gait.on, false);
+  const ask = (code: string) => execFileSync(process.execPath, ['--experimental-strip-types', '--no-warnings', '--input-type=module', '-e', `${code}; console.log((await import('./src/shared/gait.ts')).gait.on)`], { encoding: 'utf8' }).trim();
+  assert.equal(ask(`globalThis.location = { search: '?mission=yard&gait=2' }`), 'true');
+  // The worker of solo play has the query as its name. If the two disagree, everybody is pulled back at every step.
+  assert.equal(ask(`globalThis.name = '?gait=2'`), 'true');
+  assert.equal(ask(`globalThis.location = { search: '?gait=20' }`), 'false');
+});
+test('from any speed to any other he gets there, and on the way legs push no harder than they can', () => {
+  const hardest = Math.max(PUSH.start, PUSH.brake, PUSH.bend), wants = [[0, 0], [PACE.walk, 0], [0, PACE.sprint], [-PACE.sprint, 0], [PACE.jog * 0.6, -PACE.jog * 0.8]];
+  for (const from of wants) for (const to of wants) for (const grip of [1, 0.4]) {
+    const v: [number, number, number] = [from[0], -3, from[1]], top = Math.max(Math.hypot(...from), Math.hypot(...to));
+    let ticks = 0;
+    for (; ticks < 300 && (v[0] !== to[0] || v[2] !== to[1]); ticks++) {
+      const [x, , z] = v;
+      drive(v, to[0], to[1], grip, dt);
+      assert.ok(Math.hypot(v[0] - x, v[2] - z) <= hardest * grip * dt + 0.02, `a jerk from ${from} to ${to}`);
+      assert.ok(Math.hypot(v[0] - to[0], v[2] - to[1]) <= Math.hypot(x - to[0], z - to[1]) + 1e-9, 'never away from it');
+      assert.ok(size(v) <= top + 1e-9, `faster than both: ${size(v)} from ${from} to ${to}`);
+    }
+    assert.ok(ticks < 300, `still ${v} on the way from ${from} to ${to}`);
+    assert.equal(v[1], -3, 'falling is not his legs');
+  }
+});
+test('sideways, backwards and uphill are slower, and nothing in between is faster or jumps', () => {
+  assert.equal(facing(1), 1);
+  assert.ok(Math.abs(facing(0) - SIDEWAYS) < 1e-9 && Math.abs(facing(-1) - BACKWARDS) < 1e-9);
+  for (let a = -1; a < 1; a += 0.01) assert.ok(facing(a) >= BACKWARDS - 1e-9 && facing(a + 0.01) >= facing(a) - 1e-9 && facing(a + 0.01) - facing(a) < 0.01, `${a}`);
+  assert.equal(steepness(0), 1);
+  for (let r = -2; r < 2; r += 0.05) assert.ok(steepness(r) <= 1 && steepness(r) >= 0.6, `${r}`);
+  assert.ok(steepness(0.6) < steepness(-0.6), 'up is harder than down');
+});
+test('in the game he reaches each pace and no more, and stands still soon after the keys are up', () => having(() => {
+  for (const [name, buttons, pace] of [['jog', 0, PACE.jog], ['sprint', B.sprint, PACE.sprint], ['aim', B.aim, PACE.aim], ['crouch', B.crouch, PACE.crouch]] as const) {
+    const { speeds } = runs(150, (t) => (t < 90 ? { moveY: 1, buttons } : {}));
+    assert.ok(Math.abs(speeds[85] - pace) < 0.05 * pace, `${name}: ${speeds[85]} for ${pace}`);
+    assert.ok(Math.max(...speeds) < 1.05 * pace, `${name}: ${Math.max(...speeds)}`);
+    // As far as braking takes, and the soft end of it.
+    const slid = speeds.slice(90).reduce((s, v) => s + v * dt, 0);
+    assert.ok(slid < pace ** 2 / (2 * PUSH.brake) + 0.5, `${name} slides on for ${slid} m`);
+    assert.equal(speeds.at(-1), 0, name);
+  }
+}));
+test('a man at full sprint takes a bend and does not stop dead for it', () => having(() => {
+  const { speeds } = runs(80, (t) => (t < 60 ? { moveY: 1, buttons: B.sprint } : { moveX: 1, buttons: B.sprint })), least = Math.min(...speeds.slice(60, 75));
+  assert.ok(least > 1, `${least} m/s round the corner`);
+}));

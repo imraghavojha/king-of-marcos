@@ -64,6 +64,8 @@ export class Land {
       for (let i = 0; i < this.count; i++) if (this.acts[i] & (1 << k) && this.part[i] === main) list.push(i);
       return Int32Array.from(list);
     });
+    // Copied while it is loading, not in the tick in which the first wall falls.
+    this.original = { count: this.count, y: this.y.slice(0, this.count), links: this.links.slice(0, this.count * LINKS), part: this.part.slice(0, this.count) };
   }
   /** Each area once, with a bit for every act that uses it. */
   private areas: { area: Area; acts: number }[];
@@ -221,6 +223,8 @@ export class Land {
 
   /** Goes up with every change, so that ways can be worked out again. */
   revision = 0;
+  /** The same for whoever changes `links` by hand, without anybody having to look for new ways at once. */
+  cuts = 0;
   /** The time of the game, for work that is spread over several ticks. */
   tick = 0;
   private log: [revision: number, x: number, z: number][] = [];
@@ -230,30 +234,33 @@ export class Land {
     if (!log.length || log[0][0] > since + 1) return true;
     return log.some((c) => c[0] > since && Math.abs(c[1] - x) < reach && Math.abs(c[2] - z) < reach);
   }
-  private original?: Pick<Land, 'count' | 'y' | 'links' | 'part'> & { cells: Map<number, number> };
+  private original: Pick<Land, 'count' | 'y' | 'links' | 'part'>;
+  /** Has anything ever been looked at again? */
+  private hurt = false;
+  /** The highest square of a cell says for all of them in which refresh() they were last looked at. */
+  private looked = new Uint32Array(0);
+  private look = 0;
   /**
    * Something fell or was moved in these rectangles: x0, z0, x1, z1. Their squares are looked at again, each once however
    * many of them overlap. What is gone is gone at once. The ways around it follow with settle().
    */
   refresh(where: readonly (readonly [number, number, number, number])[]) {
     if (!where.length) return;
-    this.original ??= {
-      count: this.count,
-      y: this.y.slice(0, this.count),
-      links: this.links.slice(0, this.count * LINKS),
-      part: this.part.slice(0, this.count),
-      cells: new Map(this.cells),
-    };
+    this.hurt = true;
     const w = this.world,
-      cols = this.columns,
-      seen = new Set<number>();
+      cols = this.columns;
+    if (this.looked.length < this.count) {
+      this.looked = new Uint32Array(this.x.length);
+      this.look = 0;
+    }
+    const look = ++this.look;
     for (const [x0, z0, x1, z1] of where)
       for (let u = Math.floor(x0) - 1; u <= Math.floor(x1) + 1; u++)
         for (let v = Math.floor(z0) - 1; v <= Math.floor(z1) + 1; v++) {
-          const cell = key(u, v);
-          if (seen.has(cell)) continue;
-          seen.add(cell);
-          for (let j = this.cells.get(cell) ?? -1; j >= 0; j = this.below[j]) {
+          const top = this.cells.get(key(u, v)) ?? -1;
+          if (top < 0 || this.looked[top] === look) continue;
+          this.looked[top] = look;
+          for (let j = top; j >= 0; j = this.below[j]) {
             if (this.y[j] === GONE) continue;
             // His floor is gone, or something lies on it now.
             if (cols.match(cols.get(w, this.x[j], this.z[j]), this.y[j], 0.3) < 0) {
@@ -293,19 +300,25 @@ export class Land {
       while (this.log.length && this.log[0][0] === oldest) this.log.shift();
     }
   }
-  /** Back to the undamaged town, for a restart. */
+  /** Back to the undamaged town, for a restart. False: nothing had happened to it yet. */
   reset() {
+    if (!this.hurt) return false;
     const o = this.original;
-    if (!o) return;
+    // New squares lie on top of the old ones in their cell. Taken off again, last one first, the old ones are what is left.
+    for (let i = this.count - 1; i >= o.count; i--) {
+      const cell = key(this.x[i], this.z[i]);
+      if (this.below[i] < 0) this.cells.delete(cell);
+      else this.cells.set(cell, this.below[i]);
+    }
     this.count = o.count;
     this.y.set(o.y);
     this.links.set(o.links);
     this.part.set(o.part);
-    this.cells = new Map(o.cells);
     this.pending = [];
     this.done = 0;
     this.revision++;
     this.log.length = 0;
+    return true;
   }
   /** The square under a point, or -1. */
   at(x: number, y: number, z: number, reach = 1.1) {

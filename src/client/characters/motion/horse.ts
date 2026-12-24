@@ -15,6 +15,8 @@ export const period = (v: number, g: 0 | 1 | 2) => (g === 0 ? Math.min(1.7, 1.25
 const wrap = (a: number) => a - Math.floor(a), near = (a: number) => a - 2 * Math.PI * Math.floor(a / (2 * Math.PI) + 0.5), smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** How far a hoof may be from its place under the horse before it has to come along, forward and back. */
 const REACH = 0.62;
+/** Up and down a slope the steps are shorter and quicker: by so much for each radian. */
+const SLOPE = 1.5;
 
 export class Hooves {
   /** World places of the soles: x y z of each hoof. `air` is the way through the swing, 0 to 1, and -1 while it stands. `turn` is the yaw of the hoof. */
@@ -25,17 +27,19 @@ export class Hooves {
   lift = 0; pitch = 0; roll = 0;
   /** Which hooves came down in this frame, as bits: a sound and a puff of dust each. */
   struck = 0;
-  private from = new Float32Array(16); private to = new Float32Array(16); private took = new Float32Array(4); private beat = new Float32Array(4); private duty = 0.62; private high = 0.1; private s = new Float32Array(6); private set = false; private quick = 0; private yaw = 0; private spin = 0;
+  private from = new Float32Array(16); private to = new Float32Array(16); private took = new Float32Array(4); private beat = new Float32Array(4); private duty = 0.62; private high = 0.1; private s = new Float32Array(6); private set = false; private quick = 0; private yaw = 0; private spin = 0; private y = 0;
   reset() { this.set = false; }
   step(dt: number, x: number, y: number, z: number, yaw: number, vx: number, vz: number, ground: Ground, size = 1) {
     const v = Math.hypot(vx, vz), c = Math.cos(yaw), s = Math.sin(yaw), { at, air, turn, from, to, took, beat } = this; this.struck = 0;
-    if (!this.set) { this.set = true; this.yaw = yaw; this.spin = 0; this.gait = v > UP[1] ? 2 : v > UP[0] ? 1 : 0; const g = [WALK, TROT, GALLOP][this.gait]; beat.set(g.beat); this.duty = g.duty; this.high = g.lift; this.s.fill(0); air.fill(-1); for (let i = 0; i < 4; i++) this.home(i, x, y, z, c, s, 0, 0, size, ground, at, i * 3), (turn[i] = yaw); this.body(0, x, y, z, c, s, size); return; }
+    if (!this.set) { this.set = true; this.yaw = yaw; this.y = y; this.spin = 0; this.gait = v > UP[1] ? 2 : v > UP[0] ? 1 : 0; const g = [WALK, TROT, GALLOP][this.gait]; beat.set(g.beat); this.duty = g.duty; this.high = g.lift; this.s.fill(0); air.fill(-1); for (let i = 0; i < 4; i++) this.home(i, x, y, z, c, s, 0, 0, size, ground, at, i * 3), (turn[i] = yaw); this.body(0, x, y, z, c, s, size); return; }
+    // The simulation takes a step of a stair at once. The trunk does not: what is more than a slope would give is taken back and dies away.
+    const rise = y - this.y, jump = Math.sign(rise) * Math.max(0, Math.abs(rise) - 0.55 * v * dt - 0.004); this.y = y; if (jump && Math.abs(jump) < 0.6) this.s[0] -= jump;
     const spin = near(yaw - this.yaw) / Math.max(dt, 1e-3); this.yaw = yaw; this.spin += (spin - this.spin) * Math.min(1, dt * 10);
     if (this.gait === 0 && v > UP[0]) this.gait = 1; else if (this.gait === 1 && v > UP[1]) this.gait = 2; else if (this.gait === 2 && v < DOWN[1]) this.gait = 1; else if (this.gait === 1 && v < DOWN[0]) this.gait = 0;
     // The faster he goes the sooner a hoof has to be on its way: at a gallop it leaves the ground already moving.
     this.quick = 0.85 * smooth(1, 7, v);
     // The beats of the new gait are reached within about a cycle: each hoof is late or early for a step or two, as in a real change.
-    const g = [WALK, TROT, GALLOP][this.gait], T = period(v, this.gait), k = 1 - Math.exp(-dt * 7); this.duty += (g.duty - this.duty) * k; this.high += (g.lift - this.high) * k; for (let i = 0; i < 4; i++) { let d = g.beat[i] - beat[i]; d -= Math.round(d); beat[i] = wrap(beat[i] + d * k); }
+    const g = [WALK, TROT, GALLOP][this.gait], T = period(v, this.gait) * (1 - Math.min(0.35, SLOPE * Math.abs(this.pitch))), k = 1 - Math.exp(-dt * 7); this.duty += (g.duty - this.duty) * k; this.high += (g.lift - this.high) * k; for (let i = 0; i < 4; i++) { let d = g.beat[i] - beat[i]; d -= Math.round(d); beat[i] = wrap(beat[i] + d * k); }
     const goes = v > 0.25; if (goes) this.phase = wrap(this.phase + dt / T); const stance = this.duty * T, swing = (1 - this.duty) * T; let up = 0; for (let i = 0; i < 4; i++) if (air[i] >= 0) up++;
     for (let i = 0; i < 4; i++) {
       const o = i * 3, q = i * 4;
@@ -50,8 +54,8 @@ export class Hooves {
         const t = Math.min(1, air[i] + dt / took[i]), rest = (1 - air[i]) * took[i];
         if (air[i] < 0.55) {
           // Under its place when it lands, plus half of what the horse travels while it stands there; round a bend the horse is turned by then.
-          const w = goes ? rest + Math.min(stance / 2, (REACH * 0.8 * size) / Math.max(v, 0.3)) : rest * 0.8, a = yaw + Math.max(-0.7, Math.min(0.7, this.spin * w)), h = yaw + this.spin * w * 0.5, l = goes ? -(vx * s + vz * c) : 0, side = goes ? vx * c - vz * s : 0, cc = Math.cos(h), ss = Math.sin(h), vX = goes ? -l * ss + side * cc : vx, vZ = goes ? -l * cc - side * ss : vz;
-          this.home(i, x, y, z, Math.cos(a), Math.sin(a), vX * w, vZ * w, size, ground, to, q); to[q + 3] = a;
+          // A foreleg reaches further ahead than back, so its whole step lies 12 cm further ahead, less at a gallop, where the back does the reaching.
+          const w = goes ? rest + Math.min(stance / 2, (REACH * 0.8 * size) / Math.max(v, 0.3)) : rest * 0.8, a = yaw + Math.max(-0.7, Math.min(0.7, this.spin * w)), h = yaw + this.spin * w * 0.5, l = goes ? -(vx * s + vz * c) : 0, side = goes ? vx * c - vz * s : 0, cc = Math.cos(h), ss = Math.sin(h), vX = goes ? -l * ss + side * cc : vx, vZ = goes ? -l * cc - side * ss : vz, W = w + (goes && i < 2 ? (0.12 * smooth(0.3, 1.5, v) * (1 - 0.6 * smooth(4, 8, v))) / v : 0); this.home(i, x, y, z, Math.cos(a), Math.sin(a), vX * W, vZ * W, size, ground, to, q); to[q + 3] = a;
           if (air[i] > 0) { const u = path(air[i], this.quick), e = 1 / (1 - u); from[q] = (at[o] - to[q] * u) * e; from[q + 2] = (at[o + 2] - to[q + 2] * u) * e; }
         }
         air[i] = t; const u = path(t, this.quick), rise = to[q + 1] - from[q + 1]; at[o] = from[q] + (to[q] - from[q]) * u; at[o + 2] = from[q + 2] + (to[q + 2] - from[q + 2]) * u; turn[i] = from[q + 3] + near(to[q + 3] - from[q + 3]) * smooth(0.1, 0.85, t);

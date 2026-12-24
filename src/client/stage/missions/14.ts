@@ -3,6 +3,7 @@ import { areas, hall, LANDING_RAILS, porch, porchYaw, RAILS, targets, TOP_RAILS 
 import { armAt, JIB, loadAt, MAST, seat } from '../../../../content/missions/14-office-hours/crane.ts';
 import { LAY, MASTER, PROOF, TANK } from '../../../../content/missions/14-office-hours/bench.ts';
 import { clamp, face, type Score } from '../score.ts';
+import { life } from './14-life.ts';
 
 const GUN: Vec3 = [areas.gun.center[0], areas.gun.center[1] + 1.75, areas.gun.center[2]];
 const YELLOW = 0xe6c81e, FORGE = 0xff8a32;
@@ -12,6 +13,7 @@ const blow = (t: number) => { const p = t % 2.4; return Math.max(Math.exp(-p * 7
 const ENDED = ['won', 'caught', 'drawn', 'silent', 'stays'];
 
 export const officeHours: Score = (f) => {
+  life(f);
   const hot = !f.has('boiler/burst'), smoke = !f.has('store/gone'), talk = f.has('bench/rule') && !ENDED.some((e) => f.has('bench/' + e)), hit = !talk && (f.has('forge/hammer') || f.t < 60) ? blow(f.t) : 0, w = f.t;
 
   // ---- The crane. It has a lamp at each end, one under the trolley, and one on the load
@@ -73,7 +75,7 @@ export const officeHours: Score = (f) => {
   } else f.put('shopGun', 'shopGun', [PROOF[0], top, PROOF[2]], { yaw: 2.5 });
   if (talk) {
     // One lamp over the table where they stand, and a small one that makes the gun shine.
-    f.light('talkLamp', [-651.4, -2.7, 223.6], 1500, 6.5, 0xffd2a0); if (!f.has('bench/laid')) f.light('proofLamp', [PROOF[0], top + 0.75, PROOF[2]], 170, 2.6, 0xfff0d8);
+    f.light('talkLamp', [-651.3, -2.6, 222.9], 2600, 5.5, 0xffd2a0); if (!f.has('bench/laid')) f.light('proofLamp', [PROOF[0], top + 0.75, PROOF[2]], 170, 2.6, 0xfff0d8);
   }
   if (f.active('chain')) { f.light('benchLamp', f.at(bench, 0.2, 1.5, 0.2), 900, 5, 0xfff0d8); f.put('chainEnd', 'chain', [-650.4, -4.95, 219.9], { pitch: 1.4, yaw: 0.6 }); }
   if (f.active('printers')) for (let i = 0; i < 3; i++) { const at: Vec3 = [-645.6 + i * 0.62, -4.1, 218.7 + i * 0.58]; f.put('printer' + i, 'printer', at, { yaw: 0.72 }); f.light('print' + i, f.at(at, 0, 0.3, -0.35), 130 + 60 * Math.sin(w * 3 + i * 2), 3, 0xbfe0ff); }

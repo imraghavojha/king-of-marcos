@@ -68,7 +68,7 @@ export const DRIVES = 9;
  * It is broken by whoever kills the last man with a hammer. The others were only there for him.
  */
 interface Crew { k: number }
-const holes = (c: Band) => wedges.map((_, k) => k).filter((k) => c.g.runtime.used('wedge' + k) && !c.g.runtime.prop('wedge' + k)?.active);
+const holes = (c: Band) => [0, 2].filter((k) => c.g.runtime.used('wedge' + k) && !c.g.runtime.prop('wedge' + k)?.active);
 const crew: Plan<Crew> = {
   id: 'wedge',
   roles: [
@@ -79,8 +79,8 @@ const crew: Plan<Crew> = {
   begin: (c) => ({ k: holes(c)[0] ?? -1 }),
   think(c, m) {
     const open = holes(c);
-    if (open.length !== 1) { m.k = -1; if (c.phase !== 'form') c.enter('stand'); return; }
-    m.k = open[0];
+    if (!open.length || c.g.s.counters['dam/loose'] !== undefined) { m.k = -1; if (c.phase !== 'form') c.enter('stand'); return; }
+    if (!open.includes(m.k)) m.k = open[0];
     if (c.phase === 'form') { if (c.age > 60) c.enter('walk'); return; }
     const near = c.in('hammer').some((i) => Math.hypot(c.g.s.army.view.x[i] - wedges[m.k][0], c.g.s.army.view.z[i] - (damZ - 0.3)) < 1.7 && !c.g.s.army.stun[i]);
     // Whoever stands beside him with a gun in his face keeps him from it.
