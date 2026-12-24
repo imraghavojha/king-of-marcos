@@ -656,7 +656,7 @@ Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
 | hall/bell | One stroke of a big bell, from the hall. Every twenty seconds. |
 | heron/n | A heron that stood like a post opens its wings and goes. |
 | steps/beside | One footstep on wet asphalt, a few metres to the left, and never anybody there. |
-| steps/stop | Half a step too many, after they have all stopped. |
+| steps/stop | Half a step too many, the first time they have all stopped. Somebody says so in the same moment, in the boat that does not start at the latest. |
 | booth/dark | Behind the shutter of the booth somebody puts out the light. |
 | booth/light | It is lit again. |
 | booth/looks | The shutter lifts by a hand's width for three seconds. Wood on wood, very softly. |
@@ -750,9 +750,9 @@ Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
 | follower/under | The lamp behind them goes under, still burning, and moves. |
 | taken | Where it last came up: the last boat it took, the man in the reeds, the breaking end of the boardwalk. Not to be touched. |
 | deep/takes | A boat goes down as if pulled by a rope, with everybody in it, and the water closes. |
-| deep/turns | The lamp under the water turns towards a noise. |
+| deep/turns | The lamp under the water turns towards a noise. In `ride` and `call` that is their small bell. |
 | deep/loses | It swims on over the place and has lost them. |
-| deep/bumps | A blow from below. The hull jumps sideways. |
+| deep/bumps | A blow from below. The hull jumps sideways. The first time right after it has turned: it hits the crew's own boat in passing. |
 | dive/down | Somebody goes under in the open lake: at a bell, or over the light. Everybody each time. |
 | dive/through | The same in the narrows, under two keels with lamps on them. |
 | house/opens | The crack is wider. In its light stand rows of seats, a stage and a curtain of weed, four metres down. |
@@ -797,8 +797,8 @@ Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
 | cable/there | Out at the mast. On the bank three men climb out and are held on to. |
 | cable/back | Somebody winds. The rope comes back by hand, a metre at a time. |
 | cable/home | Wood on wood. A bar goes up. |
-| call/knock | Wood on wood out in the fog, three slow and two quick. The skipper, with his pole. |
-| call/bell | A small bell, and it is not his. A lamp swings under it. |
+| call/knock | Wood on wood out in the fog, three slow and two quick. The skipper, with his pole. With friends it begins in `ride` already, before anybody has climbed up; he stops after the second bell, because something else hears as well. |
+| call/bell | A small bell, and it is not his. A lamp swings under it. The third time `deep/takes` comes four seconds into it: the bell breaks off in the middle of a stroke, and nothing is heard or said until `call/home`. |
 | call/dark | A hand on the hood: the last lamp is covered, a line of light stays. |
 | call/lit | The hood goes up again. |
 | call/turns | Out there they have nothing left to look at. The bell sounds further off. |

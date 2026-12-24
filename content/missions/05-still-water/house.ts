@@ -167,7 +167,7 @@ export function knocks(c: C) {
   if (s > 3 && (up(c).some((p) => p.under && inHouse(p.position)[2] > PIT[1]) || (there && s > 8)) && mark(c, 'house/sinks')) sinks(c);
   if (there && since(c, 'house/sinks') > 4 && k['house/free'] === undefined) say(c, 'ours', { fresh: 8 });
   if (c.used('grate') && mark(c, 'house/free')) cue(c, 'house/free');
-  if (k['house/free'] !== undefined && k['house/current'] === undefined) say(c, 'turns', { fresh: 5, shout: true });
+  if (k['house/free'] !== undefined && k['house/current'] === undefined && (k['say/ours'] === undefined || told(c, 'ours'))) say(c, 'turns', { fresh: 5, shout: true });
   const f = since(c, 'house/free');
   if (f > 2.5 && mark(c, 'house/wakes')) cue(c, 'house/wakes');
   if (f > TURNS) out(c);

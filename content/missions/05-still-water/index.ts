@@ -11,7 +11,7 @@ import { asksUs, home, LEVER, meanwhile, rides, wants, wayUp } from './cable.ts'
 import { across, breaks, reedmen, rotten, strings, swimmer, wayWalk } from './walk.ts';
 import { bandstand, big, building, course, wayOut } from './room.ts';
 import { cloakroom, wears, coat, COUNTER, CRUMBS, cups, CUP, disguise, emptied, flock, GRASS, GUEST, lesson, LINE, POOL, RACK, RING, BOTTLES, SHUTTER, skipper, sounding, TEACHER, ticket, turtles, WAITER, WAY } from './life.ts';
-import { hint, say, told, when } from './talk.ts';
+import { busy as speaking, hint, say, told, when } from './talk.ts';
 
 // The quiet one. They came out of this lake, and something is still open down there. PLAN.md has the reasons, NOTES.md
 // says what is where.
@@ -30,7 +30,7 @@ const beside = (c: C) => {
   const k = c.counters, walks = c.players.some((p) => p.health > 0 && Math.hypot(p.velocity[0], p.velocity[2]) > 0.8);
   if (walks) { k['walk/at'] = c.tick; k['walk/long'] = (k['walk/long'] ?? 0) + 1; }
   if (walks || c.tick - (k['walk/at'] ?? -99) < 16) { if (c.tick % 17 === 0) c.act(cue('steps/beside')); }
-  if (stands(c) && since(c, 'walk/at') > 1 && say(c, 'steps', { fresh: 6, shout: true })) c.act(cue('steps/stop'));
+  if (stands(c) && since(c, 'walk/at') > 1 && !speaking(c) && say(c, 'steps', { fresh: 6, shout: true })) c.act(cue('steps/stop'));
   if (told(c, 'steps') && since(c, 'say/steps') < 6) say(c, 'mine', { shout: true });
 };
 /** They have come some way, and are still out there in the fog. */
@@ -46,7 +46,9 @@ const alarm = (c: C) => {
 const noKey = (c: C) => {
   if (c.players.some((p) => p.vehicle !== null || p.deck !== undefined) && mark(c, 'boat/key')) c.act(cue('boat/dead'));
   // First the one who is not there. Whoever jumps out again at once is told at once.
-  if (c.counters['boat/key'] !== undefined && (told(c, 'mine') || since(c, 'walk/at') < 0.2 && since(c, 'boat/key') > 0.3 || since(c, 'boat/key') > 6)) say(c, 'boat', { fresh: 12 });
+  // The two of them finish first.
+  const talking = since(c, 'say/steps') >= 0 && since(c, 'say/steps') < 6 && !told(c, 'mine');
+  if (c.counters['boat/key'] !== undefined && !talking && (told(c, 'mine') || since(c, 'walk/at') < 0.2 && since(c, 'boat/key') > 0.3 || since(c, 'boat/key') > 6)) say(c, 'boat', { fresh: 12 });
 };
 /** The ones in the ballroom: rows on their knees, with their faces to the windows and the lake. */
 const choir = once('choir', (c) => {
