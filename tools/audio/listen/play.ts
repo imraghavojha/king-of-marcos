@@ -83,7 +83,7 @@ async function play(id: string, { seed = 1, skill = 1, cap = 720, volume = 1, ti
   const scene = new Scene(ac, ctx), any = scene as any, meter: number[][] = [], log: any[] = [], marks: any[] = [], errors = new Set<string>(), ids = new WeakMap<object, string>();
   // Measured before the samples are handed over to the mixer.
   any.bank.seen = (_: string, take: Take, b: AudioBuffer) => { loudness(take, b); };
-  await scene.open(ac.destination, (m) => meter.push([...m].map((v, i) => (i < 15 ? +(10 * Math.log10(v + 1e-12)).toFixed(1) : +v.toFixed(2)))));
+  await scene.open(ac.destination, (m) => meter.push([...m].map((v, i) => (i < m.length - 1 ? +(10 * Math.log10(v + 1e-12)).toFixed(1) : +v.toFixed(2)))));
   let serial = 0;
   let logging = 0;
   scene.mixer.heard = (kind, name, buffer: any, when, gain, bus, flags, left) => {

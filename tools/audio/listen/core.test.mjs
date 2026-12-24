@@ -7,7 +7,7 @@ import { ROOMS } from '../../../src/client/audio/space.ts';
 const RATE = 48000, N = 128;
 class Mix {
   frame = 0; slots = 0;
-  constructor({ lean = false, voices = 8, volume = 1, duck = 0, night = 0, hearing = 1 } = {}) { this.core = dsp(RATE, OP, { voices, lean, meter: false }, () => {}); this.say(OP.set, volume, night, 0, duck, hearing); this.run(0.5); }
+  constructor({ lean = false, voices = 8, volume = 1, duck = 0, night = 0, hearing = 1 } = {}) { this.core = dsp(RATE, OP, { voices, lean, meter: false }, () => {}); this.say(OP.set, volume, night, 0, duck, hearing, 1, 0); this.run(0.5); }
   say(...a) { const c = new Float64Array(SIZE); c.set(a); this.core.command(c, 0); }
   put(n, wave, right) { this.core.put(++this.slots, small(Float32Array.from({ length: n }, (_, i) => wave(i))), right ? small(Float32Array.from({ length: n }, (_, i) => right(i))) : null); return this.slots; }
   start(v, slot, { at = 0, rate = 1, from = 0, to = 0, bus = BUS.world, mode = FLAT_MODE, level = 1, cut = 20000, send = 0, fade = 0, x = 0, y = 0, z = 0 } = {}) { this.say(OP.start, v, slot, at, rate, from, to, from, bus, mode, level, cut, send, fade, x, y, z); }
@@ -85,6 +85,28 @@ test('the ceiling holds in the worst noise', () => {
 test('speech pulls the world down and lets it back', () => {
   const quiet = stage(3, tone, { duck: 7 }), plain = stage(3, tone);
   assert.ok(Math.abs(level(plain, 2, 2.9) - level(quiet, 2, 2.9) - 7) < 0.3);
+});
+/** How loud one pitch is between two moments, in decibels. */
+const pitch = (x, hz, from, to) => { let a = 0, b = 0; const i0 = from * RATE | 0, i1 = to * RATE | 0; for (let i = i0; i < i1; i++) { a += x[i] * Math.cos((2 * Math.PI * hz * i) / RATE); b += x[i] * Math.sin((2 * Math.PI * hz * i) / RATE); } return 10 * Math.log10((4 * (a * a + b * b)) / (i1 - i0) ** 2 + 1e-20); };
+test('words are understood: only their band gives way, slowly, and comes back', () => {
+  // A fight as three pitches, deep, middle and high, and a voice between them that is 8 dB quieter than the middle one.
+  const m = new Mix(), loop = (hz, level) => m.put(48000, (i) => level * Math.sin((2 * Math.PI * hz * i) / RATE)), go = (v, slot, o) => m.start(v, slot, { from: 0, to: 48000 - 1, fade: 0.02, ...o });
+  go(0, loop(60, 0.12)); go(1, loop(1000, 0.2)); go(2, loop(9000, 0.05)); m.run(4);
+  const words = m.put(RATE * 2, (i) => 0.08 * Math.sin((2 * Math.PI * 1700 * i) / RATE)), before = m.run(1)[0]; m.start(3, words, { at: m.frame + 0.22 * RATE, bus: BUS.line }); m.say(OP.set, 1, 0, 0, 0, 1, 1, 1);
+  const x = m.run(2.2)[0]; m.say(OP.set, 1, 0, 0, 0, 1, 1, 0); const after = m.run(3)[0], fell = (hz) => pitch(x, hz, 1, 2) - pitch(before, hz, 0, 1);
+  assert.ok(pitch(x, 1700, 0.3, 0.5) > pitch(x, 1000, 0.3, 0.5) + 3, 'the first syllable is clear'); assert.ok(pitch(x, 1700, 1, 2) > pitch(x, 1000, 1, 2) + 5, 'and all the others');
+  assert.ok(fell(1000) < -4 && fell(1000) > -13, `the middle steps back by ${fell(1000).toFixed(1)} dB`); assert.ok(Math.abs(fell(60)) < 1.5, `the deep stays: ${fell(60).toFixed(1)} dB`); assert.ok(Math.abs(fell(9000)) < 3, `the edge stays: ${fell(9000).toFixed(1)} dB`);
+  const all = Float32Array.from([...x, ...after]), curve = Array.from({ length: 100 }, (_, k) => pitch(all, 1000, k * 0.05, k * 0.05 + 0.05)), steps = curve.slice(1).map((v, k) => (v - curve[k]) / 0.05);
+  assert.ok(Math.min(...steps) > -56 && Math.max(...steps) < 20, `never faster than ${Math.min(...steps).toFixed(0)} and ${Math.max(...steps).toFixed(0)} dB a second`);
+  assert.ok(Math.abs(pitch(after, 1000, 2.4, 2.9) - pitch(before, 1000, 0, 1)) < 0.5, 'and everything is as it was');
+});
+test('nothing moves for words that are clear anyway, or for a player who turned the voices off', () => {
+  const run = (level, voices) => { const m = new Mix(), hum = m.put(48000, (i) => 0.02 * Math.sin((2 * Math.PI * 1000 * i) / RATE)); m.start(0, hum, { to: 47999 }); m.run(1); m.say(OP.set, 1, 0, 0, 0, 1, voices, 1); const a = m.run(0.5)[0]; m.start(1, m.put(48000, (i) => level * Math.sin((2 * Math.PI * 1700 * i) / RATE)), { bus: BUS.line }); return pitch(m.run(0.9)[0], 1000, 0.3, 0.9) - pitch(a, 1000, 0, 0.1); };
+  assert.ok(Math.abs(run(0.2, 1)) < 0.3); assert.ok(Math.abs(run(0, 0)) < 0.3);
+});
+test('a line that waits for its turn is not forgotten when memory is needed', () => {
+  const m = new Mix(), slot = m.put(9600, () => 0.2); m.start(0, slot, { at: m.frame + RATE, bus: BUS.line }); m.run(0.1); m.core.free(slot);
+  assert.ok(level(m.run(1.1)[0], 0.95, 1.05) > -20);
 });
 test('a full mix is cheap enough', () => {
   // The sound that arrives in one frame of a 30 fps game. Measured here on one core, the slowest of these is what counts.

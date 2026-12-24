@@ -20,7 +20,7 @@ const PAD = 0.12;
 /** Voices, and how many of them stay free so that a new sound never waits for an old one to fade. */
 const VOICES: Record<TierName, [voices: number, spare: number]> = { low: [36, 4], medium: [56, 5], high: [80, 6] };
 export const voicesOf = (tier: TierName) => VOICES[tier][0];
-const LINE: Record<Bus, number> = { call: BUS.ui, hit: BUS.ui, loud: BUS.loud, world: BUS.world, bed: BUS.world, voice: BUS.voice, music: BUS.music, ui: BUS.ui };
+const LINE: Record<Bus, number> = { call: BUS.ui, hit: BUS.ui, loud: BUS.loud, world: BUS.world, bed: BUS.world, voice: BUS.voice, line: BUS.line, music: BUS.music, ui: BUS.ui };
 
 interface Channel {
   /** Its voice in core.ts. */
@@ -45,7 +45,7 @@ export class Mixer {
   /** How loud the fight is, 0 to 1. Small sounds that nobody could hear in it are not played at all. */
   din = 0;
   /** Trims set by the player, as linear gains. */
-  readonly trim: Record<Bus, number> = { call: 1, hit: 1, loud: 1, world: 1, bed: 1, voice: 1, music: 1, ui: 1 };
+  readonly trim: Record<Bus, number> = { call: 1, hit: 1, loud: 1, world: 1, bed: 1, voice: 1, line: 1, music: 1, ui: 1 };
   /** Tests listen in here. Null in the game. */
   heard: ((kind: 'play' | 'loop' | 'cut' | 'full', id: string, take: Take | null, at: number, level: number, bus: Bus, flags: number, left: number) => void) | null = null;
   played = 0;

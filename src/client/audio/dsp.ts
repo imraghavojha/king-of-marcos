@@ -8,14 +8,14 @@ export const SIZE = 20;
 export const OP = { start: 1, aim: 2, move: 3, rate: 4, stop: 5, ear: 6, room: 7, set: 8, burst: 9 } as const;
 /** How a voice gets its place. flat: inside the head. pan: left and right. near: also the delay and the shadow of a head. */
 export const FLAT_MODE = 0, PAN_MODE = 1, NEAR_MODE = 2;
-export const BUS = { loud: 0, world: 1, music: 2, voice: 3, ui: 4 } as const;
+export const BUS = { loud: 0, world: 1, music: 2, voice: 3, ui: 4, line: 5 } as const;
 export interface CoreOptions { voices: number; lean: boolean; meter: boolean }
 
 /**
- * Buses: 0 guns and blasts, 1 everything else in the world, 2 music, 3 speech, 4 interface and whatever nothing may duck.
+ * Buses: 0 guns and blasts, 1 everything else in the world, 2 music, 3 speech, 4 interface and whatever nothing may duck, 5 words that must be understood.
  */
 export function dsp(RATE: number, OP: Record<'start' | 'aim' | 'move' | 'rate' | 'stop' | 'ear' | 'room' | 'set' | 'burst', number>, options: CoreOptions, send: (levels: Float32Array) => void) {
-  const N = 128, TAU = Math.PI * 2, BUSES = 5, UNIT = 1 / 16384;
+  const N = 128, TAU = Math.PI * 2, BUSES = 6, UNIT = 1 / 16384;
   const coefficient = (hz: number, rate = RATE) => 1 - Math.exp((-TAU * hz) / rate);
 
   interface Take { a: Int16Array; b: Int16Array | null; n: number }
@@ -118,10 +118,12 @@ export function dsp(RATE: number, OP: Record<'start' | 'aim' | 'move' | 'rate' |
   const LOOK = 96, OUT = 0.79; // 2 ms look-ahead, -2 dB ceiling
   // Half-sample interpolation, to see the peaks a converter would make between two samples.
   const H0 = 0.6107, H1 = -0.1464, H2 = 0.0395, H3 = -0.0038;
-  const m = { loud: 0, voice: 0, world: 1, music: 1, talk: 1, slow: 0, long: 0, duck: 0, night: 1, at: 0, min: 1, wat: 0, floor: 1, sum: LOOK, volume: 0, hear: 1, h1: 0, h2: 0, h3: 0, h4: 0 };
+  const m = { loud: 0, voice: 0, world: 1, music: 1, talk: 1, slow: 0, long: 0, duck: 0, night: 1, at: 0, min: 1, wat: 0, floor: 1, sum: LOOK, volume: 0, hear: 1, h1: 0, h2: 0, h3: 0, h4: 0, lineAt: 0, line: 0, behind: 0, cut: 0, lift: 0 };
+  /** The band where words live, left and right: two one-pole filters each. */
+  const words = new Float64Array(4), above = 1 - Math.exp((-TAU * 330) / RATE), below = 1 - Math.exp((-TAU * 4600) / RATE);
   const dl = new Float32Array(LOOK), dr = new Float32Array(LOOK), g = new Float32Array(LOOK).fill(1), wants = new Float64Array(LOOK + 4).fill(1), hl = new Float64Array(8), hr = new Float64Array(8), release = 1 - Math.exp(-1 / (0.06 * RATE));
-  const set = { night: 0, mono: 0, duck: 0, volume: 0, hearing: 1, tau: 0.04 };
-  let meter = options.meter ? new Float32Array(16) : null, count = 0; const lp = new Float32Array(20), gains = [1, 1, 1, 1, 1];
+  const set = { night: 0, mono: 0, duck: 0, volume: 0, hearing: 1, voices: 1, speaks: 0 };
+  let meter = options.meter ? new Float32Array(BUSES * 3 + 1) : null, count = 0; const lp = new Float32Array(BUSES * 4), gains = [1, 1, 1, 1, 1, 1];
   const power = (a: Float32Array, b: Float32Array) => { let s = 0; for (let i = 0; i < N; i += 4) s += a[i] * a[i] + b[i] * b[i]; return (s * 2) / N; };
   // Rounds off the first millisecond of a shot, which the ear reads as punch, so that it does not push everything else down.
   const shave = (x: number) => { const a = x < 0 ? -x : x; if (a <= 0.3) return x; const y = 0.3 + 0.42 * Math.tanh((a - 0.3) / 0.42); return x < 0 ? -y : y; };
@@ -129,14 +131,37 @@ export function dsp(RATE: number, OP: Record<'start' | 'aim' | 'move' | 'rate' |
   function measure(time: number) {
     const out = meter!;
     for (let q = 0; q < BUSES; q++) if (used[q]) {
-      const a = L[q], b = R[q], v = gains[q];
+      const a = L[q], b = R[q], v = gains[q], mid = q < 4 ? 10 ** (-m.cut / 10) : 1;
       for (let i = 0; i < N; i++) for (let c = 0; c < 2; c++) {
         const x = (c ? b[i] : a[i]) * v, k = q * 4 + c * 2;
         lp[k] += (x - lp[k]) * 0.0385; lp[k + 1] += (x - lp[k + 1]) * 0.408;
-        out[q * 3] += lp[k] * lp[k]; out[q * 3 + 1] += (lp[k + 1] - lp[k]) ** 2; out[q * 3 + 2] += (x - lp[k + 1]) ** 2;
+        out[q * 3] += lp[k] * lp[k]; out[q * 3 + 1] += (lp[k + 1] - lp[k]) ** 2 * mid; out[q * 3 + 2] += (x - lp[k + 1]) ** 2;
       }
     }
-    if ((count += N) >= 4800) { for (let i = 0; i < 15; i++) out[i] /= count; out[15] = time; send(out); meter = new Float32Array(16); count = 0; }
+    if ((count += N) >= 4800) { for (let i = 0; i < BUSES * 3; i++) out[i] /= count; out[BUSES * 3] = time; send(out); meter = new Float32Array(BUSES * 3 + 1); count = 0; }
+  }
+
+  /**
+   * Makes room for words. While somebody speaks, everything behind gives way in the band where words live and nowhere else, only as far as it must, and slowly.
+   * The deep of the guns and the edge of the steel stay as they are, so nobody hears it happen. In a loud place the speaker raises the voice as well.
+   */
+  function speak(l: Float32Array, r: Float32Array, time: number, near: (v: number, to: number, up: number, down: number) => number) {
+    // What the player turned down stays down: the need is worked out as if the voices were at full.
+    const own = used[5] ? 10 * Math.log10(power(L[5], R[5]) / Math.max(0.01, set.voices * set.voices) + 1e-9) : -90;
+    let [a, b, c, d] = words, sum = 0; const t = N / RATE, from = 1 - 10 ** (-m.cut / 20);
+    if (own > -46 || set.speaks) { if (time > m.lineAt + 0.6) m.line = -20; m.lineAt = time; }
+    const speaks = time < m.lineAt + 0.45 && set.voices > 0;
+    // Pauses between words say nothing about how loud somebody speaks.
+    if (own > m.line - 12) m.line = near(m.line, own, 0.15, 0.9);
+    const need = speaks ? Math.max(0, Math.min(19, 8 + 10 * Math.log10(m.behind + 1e-9) - m.line)) : 0, lift = Math.min(6.5, need * 0.5);
+    const lift0 = 10 ** (m.lift / 20), slow = (v: number, to: number) => v + Math.max(-14 * t, Math.min(48 * t, to - v)); // At most 48 dB a second down and 14 back.
+    m.lift = slow(m.lift, lift); m.cut = slow(m.cut, Math.min(12.5, need - lift));
+    const dk = (1 - 10 ** (-m.cut / 20) - from) / N;
+    for (let i = 0, k = from; i < N; i++, k += dk) { a += (l[i] - a) * above; b += (l[i] - b) * below; c += (r[i] - c) * above; d += (r[i] - d) * below; const x = b - a, y = d - c; sum += x * x + y * y; l[i] -= x * k; r[i] -= y * k; }
+    // Numbers that shrink forever cost a hundred times as much as zero.
+    const zero = (x: number) => (x < 1e-15 && x > -1e-15 ? 0 : x); words[0] = zero(a); words[1] = zero(b); words[2] = zero(c); words[3] = zero(d); m.behind = near(m.behind, sum / N, 0.1, 0.5);
+    if (used[5]) { const p = L[5], q = R[5], step = (10 ** (m.lift / 20) - lift0) / N; for (let i = 0, v = lift0; i < N; i++, v += step) { l[i] += p[i] * v; r[i] += q[i] * v; } }
+    gains[5] = 10 ** (m.lift / 20);
   }
 
   function finish(l: Float32Array, r: Float32Array, time: number) {
@@ -151,6 +176,7 @@ export function dsp(RATE: number, OP: Record<'start' | 'aim' | 'move' | 'rate' |
     if (used[1]) { const a = L[1], b = R[1]; for (let i = 0, v = m.world; i < N; i++, v += dw) { l[i] += a[i] * v; r[i] += b[i] * v; } }
     if (used[2]) { const a = L[2], b = R[2]; for (let i = 0, v = m.music; i < N; i++, v += dm) { l[i] += a[i] * v; r[i] += b[i] * v; } }
     if (used[3]) { const a = L[3], b = R[3]; for (let i = 0, v = m.talk; i < N; i++, v += dt) { l[i] += a[i] * v; r[i] += b[i] * v; } }
+    speak(l, r, time, near);
     if (used[4]) { const a = L[4], b = R[4]; for (let i = 0; i < N; i++) { l[i] += a[i]; r[i] += b[i]; } }
     if (meter) { gains[1] = world; gains[2] = music; gains[3] = talk; measure(time); }
     m.world = world; m.music = music; m.talk = talk;
@@ -254,7 +280,7 @@ export function dsp(RATE: number, OP: Record<'start' | 'aim' | 'move' | 'rate' |
   function command(c: Float64Array, o: number) {
     const op = c[o], v = voices[c[o + 1]];
     if (op === OP.start) {
-      v.on = true; v.slot = c[o + 2]; v.take = null; v.begin = c[o + 3]; v.rate = v.rateTo = c[o + 4]; v.loopFrom = c[o + 5]; v.loopTo = c[o + 6]; v.p = c[o + 7]; v.bus = c[o + 8]; v.mode = c[o + 9];
+      v.on = true; v.slot = c[o + 2]; v.take = takes.get(v.slot) ?? null; v.begin = c[o + 3]; v.rate = v.rateTo = c[o + 4]; v.loopFrom = c[o + 5]; v.loopTo = c[o + 6]; v.p = c[o + 7]; v.bus = c[o + 8]; v.mode = c[o + 9];
       v.levelTo = c[o + 10]; v.cut = v.cutTo = coefficient(Math.min(21000, c[o + 11] * 1.55)); v.send = v.sendTo = c[o + 12]; const fade = c[o + 13]; v.level = fade > 0 ? 0 : v.levelTo; v.k = pace(fade || 0.03);
       v.x = v.tx = c[o + 14]; v.y = v.ty = c[o + 15]; v.z = v.tz = c[o + 16]; v.km = 1; v.last = c[o + 17] || Infinity; v.y1 = v.y2 = v.q1 = v.q2 = v.h1 = 0; v.fresh = true; v.stopping = false; v.waited = 0;
     } else if (op === OP.aim) { if (!v.stopping) { v.levelTo = c[o + 2]; v.k = pace(c[o + 5]); } v.cutTo = coefficient(Math.min(21000, c[o + 3] * 1.55)); v.sendTo = c[o + 4]; }
@@ -263,7 +289,7 @@ export function dsp(RATE: number, OP: Record<'start' | 'aim' | 'move' | 'rate' |
     else if (op === OP.stop) { if (!v.on) return; if (c[o + 3] > now + N) { v.last = c[o + 3]; v.k = pace(c[o + 2]); } else { v.levelTo = 0; v.k = pace(c[o + 2]); v.stopping = true; if (v.begin > now) v.on = false; } }
     else if (op === OP.ear) { ex = c[o + 1]; ey = c[o + 2]; ez = c[o + 3]; rx = c[o + 4]; ry = c[o + 5]; rz = c[o + 6]; }
     else if (op === OP.room) { rooms[here].gainTo = rooms[here].gain; here = 1 - here; rooms[here].set(c[o + 1], c[o + 2], c[o + 3], c[o + 4], c[o + 5], c[o + 6]); quietFor = 0; }
-    else if (op === OP.set) { set.volume = c[o + 1]; set.night = c[o + 2]; set.mono = c[o + 3]; set.duck = c[o + 4]; set.hearing = c[o + 5]; }
+    else if (op === OP.set) { set.volume = c[o + 1]; set.night = c[o + 2]; set.mono = c[o + 3]; set.duck = c[o + 4]; set.hearing = c[o + 5]; set.voices = c[o + 6]; set.speaks = c[o + 7]; }
   }
 
   let now = 0;

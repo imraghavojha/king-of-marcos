@@ -176,19 +176,19 @@ export class Scene {
   }
 
   /** Volume, night mode and mono as the player wants them, how far the rest steps back, and how well he still hears. Said when one of them changes. */
-  private readonly told = [-1, -1, -1, -1, -1];
+  private readonly told = [-1, -1, -1, -1, -1, -1, -1];
   private master() {
-    const { told } = this, volume = curve(settings.volume), night = settings.night ? 1 : 0, mono = settings.mono ? 1 : 0, duck = this.cues.duck, hearing = Math.round(this.fight.hearing * 100) / 100;
-    if (told[0] === volume && told[1] === night && told[2] === mono && told[3] === duck && told[4] === hearing) return;
-    told[0] = volume; told[1] = night; told[2] = mono; told[3] = duck; told[4] = hearing;
-    this.core.say(OP.set, volume, night, mono, duck, hearing);
+    const { told } = this, volume = curve(settings.volume), night = settings.night ? 1 : 0, mono = settings.mono ? 1 : 0, duck = this.cues.duck, hearing = Math.round(this.fight.hearing * 100) / 100, voices = curve(settings.voices), speaks = this.cues.speaks ? 1 : 0;
+    if (told[0] === volume && told[1] === night && told[2] === mono && told[3] === duck && told[4] === hearing && told[5] === voices && told[6] === speaks) return;
+    told[0] = volume; told[1] = night; told[2] = mono; told[3] = duck; told[4] = hearing; told[5] = voices; told[6] = speaks;
+    this.core.say(OP.set, volume, night, mono, duck, hearing, voices, speaks);
   }
 
   private settings() {
     const s = settings, fx = curve(s.effects), { trim } = this.mixer;
     // The music slider is balanced so that its default, 0.7, is the intended mix.
     this.music.volume = Math.min(1.7, curve(s.music) / curve(0.7)) * (this.asleep ? 0.5 : 1);
-    trim.loud = trim.world = trim.bed = trim.call = fx; trim.voice = curve(s.voices);
+    trim.loud = trim.world = trim.bed = trim.call = fx; trim.voice = trim.line = curve(s.voices);
   }
 
   reset() { this.mixer.silence(); this.fight.reset(); this.host.reset(); this.voices.reset(); this.players.reset(); this.garage.reset(); this.around.reset(); this.cues.reset(); this.film.reset(); this.touch.reset(); this.steel.reset(); this.stunts.reset(); this.mass.reset(); this.tide.reset(); this.picture.reset(); this.music.reset(); }

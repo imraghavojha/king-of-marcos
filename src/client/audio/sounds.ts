@@ -2,7 +2,7 @@
 // near -22), so `gain` is only a trim. The first rule whose prefix matches a sound id wins.
 
 /** `call` has a place like the world, but nothing ever ducks it: horns and announced enemies. `hit`: the answer to a shot, heard through the shot. */
-export type Bus = 'call' | 'hit' | 'loud' | 'world' | 'bed' | 'voice' | 'music' | 'ui';
+export type Bus = 'call' | 'hit' | 'loud' | 'world' | 'bed' | 'voice' | 'line' | 'music' | 'ui';
 
 export interface Spec {
   /** Decibels added at the reference distance. */
@@ -141,12 +141,12 @@ const RULES: [string, Spec][] = [
   rule('mass.far', 0, 48, 0.75, 'world', 6, 6, 0.1, 0), rule('mass.ho.near', 1, 18, 0.5, 'world', 9, 2, 0.3, 0.02), rule('mass.ho.far', 1, 50, 0.7, 'world', 8, 2, 0.15, 0.02), rule('mass.surge', 2, 30, 0.55, 'world', 9, 1, 0.25, 0.04), rule('mass.still', 0, 20, 0.55, 'world', 8, 1, 0.2, 0.03),
   rule('mass.break', 3, 22, 0.5, 'call', 10, 1, 0.3, 0), rule('mass.groan', 3, 20, 0.5, 'world', 9, 2, 0.3, 0.04), rule('mass.chant', 0, 18, 0.5, 'world', 9, 1, 0.25, 0), rule('mass.', 0, 16, 0.55, 'world', 7, 3, 0.15, 0),
   // Scenes: close to the camera, level set by the recording.
-  rule('film.call', 4, 1.2, 0.5, 'voice', 10, 2, 0.05, 0), rule('film.dogs.far', 0, 1, 1, 'world', 10, 1, 0, 0), rule('film.dogs', 0, 8, 0.5, 'world', 10, 1, 0.02, 0), rule('film.', 0, 1.2, 0.6, 'world', 10, 3, 0.06, 0),
+  rule('film.call', 4, 1.2, 0.5, 'line', 10, 2, 0.05, 0), rule('film.dogs.far', 0, 1, 1, 'world', 10, 1, 0, 0), rule('film.dogs', 0, 8, 0.5, 'world', 10, 1, 0.02, 0), rule('film.', 0, 1.2, 0.6, 'world', 10, 3, 0.06, 0),
   rule('dam.', 4, 45, 0.5, 'loud', 10, 1, 0.3, 0),
   rule('ui.', 0, 1, 1, 'ui', 10, 3, 0, 0),
   rule('pickup.', -9, 1.5, 1, 'ui', 7, 2, 0.05, 0.04),
-  rule('line.', 6, 16, 0.5, 'voice', 10, 2, 0.12, 0),
-  rule('player:', 0, 5, 0.7, 'voice', 9, 2, 0.12, 0),
+  rule('line.', 6, 16, 0.5, 'line', 10, 2, 0.12, 0),
+  rule('player:', 0, 5, 0.7, 'line', 9, 2, 0.12, 0),
   rule('calm:wait', -3, 4, 0.9, 'voice', 5, 3, 0.2, 0.03),
   rule('calm:', -3, 3, 1, 'voice', 4, 2, 0.3, 0.03),
   rule('v:', -1, 6, 0.78, 'voice', 6, 9, 0.35, 0.03),

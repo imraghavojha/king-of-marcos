@@ -78,6 +78,9 @@ const CHANGES: Record<string, (s: Scene) => void> = {
 
 const slug = (text: string) => text.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
 
+/** The world steps back this long before the first word, so that it is heard as well. */
+const AHEAD = 0.22;
+
 /** Plays mission signals and spoken lines at the place where they happen. */
 export class Cues {
   private readonly scene: Scene;
@@ -91,7 +94,9 @@ export class Cues {
   constructor(scene: Scene) { this.scene = scene; }
   reset() { this.speech = []; this.lines = []; this.busy = this.speakUntil = this.hushUntil = this.calledUntil = 0; this.horn = null; }
   /** How far everything else steps back right now, in decibels. */
-  get duck() { const t = this.scene.mixer.now; return t > this.hushFrom && t < this.hushUntil ? 15 : t >= this.speakFrom && t < this.speakUntil ? 7 : t < this.calledUntil ? 6 : 0; }
+  get duck() { const t = this.scene.mixer.now; return t > this.hushFrom && t < this.hushUntil ? 15 : t < this.calledUntil ? 6 : 0; }
+  /** Somebody speaks, or will in a moment. The mixer makes room for the words (`speak` in dsp.ts). */
+  get speaks() { const t = this.scene.mixer.now; return t >= this.speakFrom - AHEAD && t < this.speakUntil; }
   /** The place holds its breath, so what comes next is heard. */
   hush(seconds: number, wait = 0) { this.hushFrom = this.scene.mixer.now + wait; this.hushUntil = this.hushFrom + seconds; }
 
@@ -167,7 +172,7 @@ export class Cues {
       if (!bank.has(key)) continue;
       const [x, y, z] = at?.position ?? speaker?.position ?? [mixer.ear.x + mixer.ear.fx * 3, mixer.ear.y, mixer.ear.z + mixer.ear.fz * 3];
       // Two people never talk over each other. The mixer waits for a line that is still being decoded.
-      const wait = Math.max(0, this.busy - mixer.now, Math.min(2.6, this.scene.fight.roarUntil - mixer.now)), length = bank.seconds(key);
+      const wait = Math.max(AHEAD, this.busy - mixer.now, Math.min(2.6, this.scene.fight.roarUntil - mixer.now)), length = bank.seconds(key);
       mixer.play(key, x, y, z, 0, own ? FLAT : URGENT | NOW, 1, wait);
       this.busy = mixer.now + wait + length + 0.15;
       if (mixer.now > this.speakUntil) this.speakFrom = mixer.now + wait;

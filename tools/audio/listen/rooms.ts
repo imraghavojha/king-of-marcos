@@ -22,7 +22,7 @@ function measure() {
   for (const place of Object.keys(ROOMS) as Place[]) {
     const r = ROOMS[place], mix = dsp(48000, OP, { voices: 1, lean: new URLSearchParams(location.search).get('tier') === 'low', meter: false }, () => {}), say = (...a: number[]) => { const c = new Float64Array(SIZE); c.set(a); mix.command(c, 0); };
     const answer = new Float32Array(Math.ceil((Math.max(r.low, r.mid) + 1) * 375) * N), other = new Float32Array(N), warm = 750;
-    mix.put(1, small(Float32Array.of(0, 0.02, 0, 0)), null); say(OP.set, 1, 0, 0, 0, 1); say(OP.room, r.low, r.mid, r.high, r.size, r.level, r.flutter);
+    mix.put(1, small(Float32Array.of(0, 0.02, 0, 0)), null); say(OP.set, 1, 0, 0, 0, 1, 1, 0); say(OP.room, r.low, r.mid, r.high, r.size, r.level, r.flutter);
     for (let b = 0; b < warm; b++) mix.render(other, new Float32Array(N), b * N);
     // Hardly any of the click itself, all of the room.
     say(OP.start, 0, 1, warm * N, 1, 0, 0, 0, 1, 1, 1e-4, 30000, 5e5);

@@ -179,6 +179,7 @@ export const SCENES: Record<string, Script> = {
   } },
 };
 
+const LINES = [['dhruv', 'that truck s got keys in it'], ['herald', 'and here they fell'], ['aadin', 'don t touch it'], ['driver', 'south bridge i ve got the bus'], ['dhruv', 'now give it everything'], ['aadin', 'they re coming out'], ['driver', 'four get in get in'], ['aadin', 'that s wet on this side'], ['dhruv', 'stay on the carpet'], ['aadin', 'i can hold the hose']] as const;
 const asked = new URLSearchParams(location.search);
 async function render(name: string, only: 'all' | 'fx' | 'music' = 'all', volume = 1, most = Infinity) {
   const script = SCENES[name], seconds = Math.min(script.seconds, most), ac = new OfflineAudioContext(2, seconds * 48000, 48000), stage = new Stage();
@@ -194,12 +195,15 @@ async function render(name: string, only: 'all' | 'fx' | 'music' = 'all', volume
   // Seconds of sound decoded, by kind, before and during the scene.
   const decoded: Record<string, number[]> = {}; let running = 0;
   if (asked.has('decoded')) { any.bank.seen = (id: string, take: any) => { const k = id.split('.')[0]; (decoded[k] ??= [0, 0])[running] += take.seconds; }; const stems = any.bank.stems.bind(any.bank); any.bank.stems = async (c: string, i: number) => { const b = await stems(c, i); for (const s of Object.values(b) as AudioBuffer[]) (decoded.MUSIC ??= [0, 0])[running] += s.duration * s.numberOfChannels; return b; }; }
-  await scene.open(ac.destination);
+  // ?talk: somebody speaks every four seconds, in turn beside you, across the street and far off. speech.py says whether it can be understood.
+  const talk = asked.has('talk'), meter: number[][] = [], spoken: any[] = [];
+  await scene.open(ac.destination, talk ? (m) => meter.push([...m].map((v, k) => (k < m.length - 1 ? +(10 * Math.log10(v + 1e-12)).toFixed(1) : +v.toFixed(2)))) : undefined);
   Object.assign(scene.space, { place: script.place, indoors: script.indoors, width: script.indoors ? 6 : 25 });
   if (!script.music) scene.music.update = () => {};
   script.start?.(stage);
   let busy = 0, peak = 0, sum = 0, live = 0; const log: string[] = [], dt = 1 / 30, frames = Math.floor(seconds * 30) - 1, places: string[] = [], states: any[] = [], heard: string[] = [];
   if (name === 'touches' || name === 'mass' || name === 'ranks') scene.mixer.heard = (kind, id, _b, when, level) => { if (kind === 'play' || (kind === 'cut' && id.startsWith('mass'))) heard.push(`${when.toFixed(2)} ${kind === 'cut' ? 'stop ' : ''}${id} ${(20 * Math.log10(level + 1e-6)).toFixed(0)}`); };
+  if (talk) scene.mixer.heard = (kind, id, _b, when) => { if (kind === 'play' || (kind === 'cut' && id.startsWith('line'))) spoken.push([kind, +when.toFixed(3), id]); };
   const settle = async () => { for (let k = 0; k < 200; k++) { const waiting = [...any.bank.sounds.values()].some((x: any) => x.pending) || (any.music.next && !any.music.next.buffers); if (!waiting) return any.core?.arrived(); await new Promise((r) => setTimeout(r, 1)); } };
   const frame = async (i: number) => {
     stage.t = i * dt; snapshot.tick = i;
@@ -211,6 +215,7 @@ async function render(name: string, only: 'all' | 'fx' | 'music' = 'all', volume
     me.health = stage.health; me.weapon = stage.weapon; me.ammo = stage.ammo; me.reloading = stage.reloading; me.velocity[2] = -stage.speed;
     view.count = Math.min(N, stage.men.length);
     for (let k = 0; k < view.count; k++) { const m = stage.men[k]; view.id[k] = m.id; view.unit[k] = m.unit; view.anim[k] = m.anim; view.x[k] = m.x; view.y[k] = m.y; view.z[k] = m.z; view.look[k] = m.look; view.pose[k] = m.pose; }
+    if (talk && every(4, 1.51)) { const n = Math.floor(stage.t / 4), [speaker, text] = LINES[n % LINES.length], far = [2.5, 14, 45][n % 3]; scene.cues.staged({ id: text, speaker, position: [far * 0.6, 1.6, stage.at[2] - far * 0.8] } as any); stage.events.push({ type: 'line', speaker, id: text }); }
     const from = performance.now();
     if (stage.events.length) { scene.events(stage.events); stage.events = []; }
     scene.update(dt);
@@ -226,6 +231,6 @@ async function render(name: string, only: 'all' | 'fx' | 'music' = 'all', volume
   await (window as any).__mark?.('end');
   const l = result.getChannelData(0), r = result.getChannelData(1), pcm = new Float32Array(l.length * 2);
   for (let i = 0; i < l.length; i++) { pcm[i * 2] = l[i]; pcm[i * 2 + 1] = r[i]; }
-  return { pcm, info: { seconds, wallMs: Math.round(wall), logicMs: +(busy / sum).toFixed(3), channels: peak, played: scene.mixer.played, dropped: scene.mixer.dropped, live: +(live / sum).toFixed(1), decodedMB: Math.round(scene.bank.decodedBytes / 1e6), music: places, states, heard, decoded, errors: [...new Set(log)].slice(0, 5) } };
+  return { pcm, info: { seconds, wallMs: Math.round(wall), logicMs: +(busy / sum).toFixed(3), channels: peak, played: scene.mixer.played, dropped: scene.mixer.dropped, live: +(live / sum).toFixed(1), decodedMB: Math.round(scene.bank.decodedBytes / 1e6), music: places, states, heard, decoded, ...(talk ? { talk: { id: name, meter, log: spoken } } : {}), errors: [...new Set(log)].slice(0, 5) } };
 }
 Object.assign(window, { __scenes: { names: Object.keys(SCENES), render, async save(name: string, only: any, volume: number, file: string) { const { pcm, info } = await render(name, only, volume); await (window as any).__write(file, ''); const bytes = new Uint8Array(pcm.buffer); for (let o = 0; o < bytes.length; o += 3e6) { let s = ''; const part = bytes.subarray(o, o + 3e6); for (let i = 0; i < part.length; i += 32768) s += String.fromCharCode(...part.subarray(i, i + 32768)); await (window as any).__write(file, btoa(s)); } return info; } } });
