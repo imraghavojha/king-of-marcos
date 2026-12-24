@@ -416,7 +416,7 @@ test('every camera of the film stands in free air and sees what it looks at', as
 
 test('every signal and every prop of the mission has a staging direction', () => {
   const file = readFileSync('content/missions/SIGNALS.md', 'utf8'), part = file.slice(file.indexOf('## 10 ·')).split(/\n## /)[0];
-  const rows = new Set([...part.matchAll(/^\| ([^|]+?) \|/gm)].map((r) => r[1])), dir = 'content/missions/10-epiphany/';
+  const rows = new Set([...part.matchAll(/^\| ([^|]+?) \|/gm)].flatMap((r) => r[1].split(', '))), dir = 'content/missions/10-epiphany/';
   const source = readdirSync(dir).filter((f) => f.endsWith('.ts')).map((f) => readFileSync(dir + f, 'utf8')).join('\n');
   const names = [...source.matchAll(/(?:signal: |cue\(|tell\(c, )'([a-z]+\/[a-z0-9/]+)'(?! \+)/g)].map((m) => m[1]).concat(level().mission.props!.map((q) => q.id));
   assert.ok(names.length > 45);

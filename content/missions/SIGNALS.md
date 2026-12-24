@@ -726,6 +726,33 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | captain/falls | He lies under his candles, and nobody comes to the door. |
 | chain | The chain of the ring is tied round the gallery rail with a pin and a lamp. |
 | knot | The same knot, for somebody who stands beside it. |
+| market/alarm | Somebody has seen what is under the coat. The heads nearest to it come round. |
+| rows | A fire in a basket, and two people beside it who are not talking to you. |
+| rope | Forty candles on a cask lid, one for each, and two people who count them. |
+| chair | A second fire, on the slope behind the judge. |
+| book | A ledger on a cask, and two people who have to keep it. |
+| hoods/comes | A sergeant has seen who did not kneel, and comes over through the rows. |
+| hoods/looks | He stands in front of somebody and looks at their hood. |
+| trial/laugh | A short laugh, from one of her guards. Nobody else. |
+| trial/taken | The captain nods, and two of them take her by the arms. |
+| trial/bit | She has bitten one of them, and nobody holds her any more. |
+| saloon/stops | The record is over. The jukebox goes dark, and everybody in the room looks round. |
+| engine | A generator on the little stage, its cord hanging out. |
+| engine/runs | It coughs, shakes and runs, and the lights over the stage come on for the first time in years. |
+| boys/go | Three boys put down what they held and go out by the front door, one after the other. |
+| panel | The panel of the big oven, with one button that is lit. |
+| again | The same button, once they stand in front of the oven. |
+| oven/speaks | The oven lights up from inside and beeps. |
+| ring0, ring1, ring2 | A telephone on a crate, one further back than the other. |
+| calls/n | The n-th of them rings and slides a little. |
+| calls/upn | Somebody has picked it up. |
+| free/saloon, free/taproom, free/harvers, free/barfish, free/root | Whoever was kept there runs, and one more point of the star over the saloon has light. |
+| room/name | They are upstairs with her and take hold of something. |
+| wire/dark | Her window goes out. She needs the fuse. |
+| wire/come | Candles, at the foot of her stairs. |
+| captain/leans | He is out of breath, and leans on the sword. |
+| belt | The key, on his belt. It is where he is. |
+| now/free-saloon, now/free-taproom, now/free-harvers, now/free-barfish, now/free-root | Nothing new, as above. |
 | star/on | Over the saloon a star of bulbs as large as a room warms up, one point after another. It has been dark for nineteen years. |
 | dome/whistle | Something large is in the air, and coming closer. |
 | mast/struck | A burning stone hits the saloon at the foot of the mast. Dust, embers, and a groan of steel. |
