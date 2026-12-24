@@ -1,5 +1,5 @@
 state: working
-step: the patches for build 552917b are made and played before and after; the last games with all of them together are running
+step: the build moved to 05868b4 this afternoon: 13 and 15 made again for it, all eight patches are being played before and after once more
 
 Based on build 552917b. Task E's table of all sixteen missions, taken on c18095e, stands further down.
 

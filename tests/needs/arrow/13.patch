@@ -1,5 +1,5 @@
 diff --git a/content/missions/13-bus-loop/index.ts b/content/missions/13-bus-loop/index.ts
-index 4e58dc7..6e52050 100644
+index 509f713..bafe22c 100644
 --- a/content/missions/13-bus-loop/index.ts
 +++ b/content/missions/13-bus-loop/index.ts
 @@ -1,4 +1,5 @@
@@ -7,8 +7,8 @@ index 4e58dc7..6e52050 100644
 +import type { Vec3 } from '../../../src/shared/types.ts';
  import { areas, busYaw, groups, ids, start, starts, structures } from './places.ts';
  import { ahead, board, called, calm, coach, everybody, people, place, queued, ride, volley } from './crowd.ts';
- import { aboard, bridge, course, down, edge, rolled, rolling, tower, LADDERS } from './bridge.ts';
-@@ -31,10 +32,34 @@ const chase: Encounter[] = [
+ import { aboard, bridge, course, down, edge, rolled, rolling, tower, LADDERS, WALL } from './bridge.ts';
+@@ -33,10 +34,34 @@ const chase: Encounter[] = [
  /** Whoever is still inside, the nearest first. Then the bus. */
  const next = (c: C) => {
    const me = c.players.find((p) => p.health > 0)?.position ?? start;
@@ -46,12 +46,12 @@ index 4e58dc7..6e52050 100644
  const towerParts = [
    alive('people', people),
    alive('volley', volley),
-@@ -157,7 +182,7 @@ export default {
+@@ -163,7 +188,7 @@ export default {
        goal: 'Up on the garage',
        region: ['deckEdge'],
        // First the lit stair at the corner, then the edge, then their side of the bridge, and back.
--      beacon: (c) => (['comes', 'rams', 'falls', 'look back'].includes(c.big) ? null : c.big === 'across' ? aboard(0, 12, 1) : c.big || c.players.some((p) => p.health > 0 && p.position[1] > 24) ? 'deckEdge' : 'launcher'),
-+      beacon: (c) => (['comes', 'rams', 'falls', 'look back'].includes(c.big) ? null : c.big === 'across' ? aboard(0, 12, 1) : c.big || topside(c) ? 'deckEdge' : 'launcher'),
+-      beacon: (c) => (['street', 'comes', 'rams', 'falls', 'look back'].includes(c.big) ? null : c.big === 'across' ? aboard(0, 12, 1) : c.big ? 'deckEdge' : c.players.some((p) => p.health > 0 && p.position[1] > 24) ? WALL : 'launcher'),
++      beacon: (c) => (['street', 'comes', 'rams', 'falls', 'look back'].includes(c.big) ? null : c.big === 'across' ? aboard(0, 12, 1) : c.big ? 'deckEdge' : topside(c) ? WALL : 'launcher'),
        // Dusk. What is left of the day is a strip behind the tower.
        arrive: [{ weather: 'storm', hour: 16.9 }, { reward: 'ammo', at: 'queue' }, { reward: 'heal', at: 'queue' }, { reward: 'ammo', at: 'launcher' }, { person: 'lee', kind: 'student', at: [-617, 24.91, -36] },],
        quiet: true,
