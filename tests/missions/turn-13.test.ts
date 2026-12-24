@@ -185,6 +185,14 @@ test('somebody can still fetch the last ones while the others lead the line away
   for (let s = 0; s < 90 && g.s.objective?.id === 'queue'; s++) run(g, 1, { at: LOOP });
   assert.ok(everybody(g.runtime));
 });
+test('the way to the roof leads over the stair, not through three ceilings', () => {
+  const g = start(), [x, y, z] = groups.deck.way[0], target = () => g.s.objective!.target as Vec3;
+  for (const id of ['jackson', 'ballroom'] as const) { g.s.counters['go/' + id] = 1; g.s.counters['way/' + id] = 1; }
+  run(g, 0.2, { at: [x, 14.05, z] });
+  assert.ok(flat(target(), [-609.27, 24.91, -7.64]) < 0.1);
+  run(g, 0.2, { at: [-609.27, 24.91, -9.6] });
+  assert.ok(g.s.players[0].position[1] > 24 && flat(target(), [x, y, z]) < 0.1);
+});
 test('whoever runs loses them, and they wait until the sign comes back or stands', () => {
   const g = stands(1, undefined, [-583, 13.8, -44]);
   run(g, 0.3, { at: [STAND[0], STAND[1], STAND[2] + 1] });

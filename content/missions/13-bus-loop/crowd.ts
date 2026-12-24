@@ -31,7 +31,12 @@ export const queued = (c: C, id: GroupId) => c.counters['in/' + id] !== undefine
 export const everybody = (c: C) => ids.every((id) => queued(c, id));
 /** The king's men stand in front of the bus door, behind the stop sign. See turn.ts. */
 export const held = (c: C) => c.counters['other/on'] !== undefined && c.counters['other/over'] === undefined;
-export const place = (c: C, id: GroupId): Vec3 => c.person(id)?.position ?? groups[id].way[0];
+/**
+ * Where to look for them. Whoever is not on the roof yet is shown the lit stair at the corner, as in the next act: a mark on the roof itself is
+ * seen through three ceilings, and one stands right below it and finds no way up.
+ */
+export const place = (c: C, id: GroupId): Vec3 =>
+  id === 'deck' && !called(c, id) && !c.players.some((p) => p.health > 0 && p.position[1] > 24) ? areas.launcher.center : (c.person(id)?.position ?? groups[id].way[0]);
 
 function call(c: C, id: GroupId) {
   if (!mark(c, 'go/' + id)) return;
