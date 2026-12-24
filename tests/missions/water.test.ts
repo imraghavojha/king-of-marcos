@@ -728,7 +728,22 @@ test('whoever sits in the bus after the drum is shown where to get out, and then
   const out = pointer(ctx(g))!, gap = (to: Vec3) => Math.hypot(to[0] - bus.position[0], to[2] - bus.position[2]);
   assert.ok(gap(out) < 5, `${gap(out)} m from the bus`);
   p.vehicle = null; p.stance = 'stand'; bus.occupants = [];
-  assert.ok(pointer(ctx(g))![1] > -42 && gap(pointer(ctx(g))!) > 6);
+  assert.ok(gap(pointer(ctx(g))!) > 6);
+});
+test('from the drum to the pin by the arrow alone: nobody is left standing below the bank', () => {
+  for (const from of [[474, -44, 101], [478, -42.6, 93], [470, -43.8, 120], [481, -41.7, 100]] as Vec3[]) {
+    const g = start();
+    startAt(g, 'water');
+    run(g, 0.5);
+    const p = g.s.players[0];
+    for (let i = MEN; i < g.s.army.view.count; i++) g.s.army.hp[i] = 0;
+    // Where the lab's players had left it: between the bed and the bank, right in front of whoever comes from the drum.
+    const bus = g.s.vehicles.find((o) => o.tag === 'gate')!;
+    bus.position = [479.4, g.world.groundHeight(479.4, 88.5, -41), 88.5]; bus.speed = 0;
+    run(g, 0.1, { at: from });
+    const events = race(g, 34, { until: (e) => said(e, 'big/pin') });
+    assert.ok(said(events, 'big/pin'), `from ${from}: he is at ${p.position.map((q) => q.toFixed(1))}, the arrow at ${pointer(ctx(g))?.map((q) => q.toFixed(1))}`);
+  }
 });
 
 test('two who have stopped on one spot after the rout make room for each other, and nobody else is moved', () => {
