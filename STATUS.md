@@ -19,10 +19,10 @@ step: built from 552917bc: the soldiers' pack with 190 parts, all six garments, 
 - With the built files in place: `army.test.ts` 19 pass, `gestures.test.ts` 10, `wear.test.ts` 12. 0 fail, 0 skipped. **For the first two a stand-in for `motion.*` lay there**: the 231 clips our scripts make without captures, and the 26 new ones behind them. Please run both once more with the real grown files.
 - `grow.mjs`: byte for byte what `extend.py gestures` writes, old frames untouched, and it refuses a double name, another skeleton file and the live folder as output. `gestures_check.py`: all within bounds.
 - The pack read back: lengths, triangle numbers, bone numbers and weights of all 190 parts, 0 faults.
-- `fit.py` on moving men, 22 pairs, old parts against new: nothing got worse by more than 0.9 points on average. Worst pose: king's cloak 4.2 % (was 3.3), Herald's curtain 8.1 % (was 7.1), hood 6.4 % (was 6.6). The three stage costumes over mail: at most 1.1 % comes through.
+- `fit.py` on moving men, 22 pairs, old parts against new: what comes through grew by at most 0.9 points on average. What is no longer covered grew by up to 1.6 points (king's cloak 7.1 to 8.7 %). Worst pose: king's cloak 4.2 % (was 3.3), Herald's curtain 8.1 % (was 7.1), hood 6.4 % (was 6.6). The three stage costumes over mail: at most 1.1 % comes through.
 - Garments: 336 fittings, none over the limits, with the players' new animator.
 - With the three patches in: `hooked.ts` puts the right garment on the right player in missions 5, 7 and 8; `extras.test.ts` passes; `tsc` clean but for the errors below.
-- `setup.sh --army --blender` on 552917bc: NOT READY. `tsc`: `tools/lab/arrow.ts` lines 94, 104, 224, 226, "Property 'dive' does not exist on type 'World'". Lab mission 1: "soldiers stacked, drive, two men in one place for 3 s (3583, -32, -317) 6:39". None of it is mine.
+- `setup.sh --army --blender` on 552917bc: NOT READY. `tsc`: `tools/lab/arrow.ts` lines 94, 104, 224, 226, "Property 'dive' does not exist on type 'World'". Lab mission 1: "soldiers stacked, drive, two men in one place for 3 s (3583, -32, -317) 6:39". One of 752 tests in `tests/sim` fails: from 3 m/s he stumbles, from 7 he goes down for 1.2 s and is thrown along. None of it is in files of mine.
 ## Pictures, please
 - Cloaks and hoods from behind at 5 m, beside the live ones: the folds lie differently.
 - The four commanders; `?wear=` with `king`, `sergeant`, `tree`, `coats`, `brother`, `vest` (needs `wear-players.patch`).
