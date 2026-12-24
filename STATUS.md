@@ -1,5 +1,5 @@
-state: working
-step: stairs in Lampasas and Trauth-Huffman are built and played; the comparison of missions 12 and 16 is running
+state: done
+step: the stairs that were allowed are built, played and proven. Two more wait for a yes to one floor piece each (Needs 1), the light waits for pictures
 Second task on this branch: the rooms of `quad-lampasas`, `quad-taylor-murphy`, `quad-trauth-huffman`. No new branch name was given, so it stays here.
 
 - **quad-lampasas: ready.** The lost property of the whole campus.
@@ -17,7 +17,15 @@ Second task on this branch: the rooms of `quad-lampasas`, `quad-taylor-murphy`, 
   - Lampasas and Trauth-Huffman were shells without any room, stair or door. The rooms are new. Doors to the outside were not added; the stairs came later, when they were allowed.
 
 ## Tested
-STAIRS
+The stairs:
+
+- **`places.test.ts`: 13 of 13 in Lampasas and in Trauth-Huffman**, against two records: `kept.json` (before the rooms) and `kept-rooms.json` (just before the stairs). All 611 and 2,167 panels keep number and name. All but the 4 and 6 in `cut.json` also keep shape, material and what carries them. Those 4 and 6 lost their hole or door and nothing else, measured in square metres. Outside, glass, far model, places, sets, circuits and the ground outdoors: unchanged. Taylor-Murphy 7 of 7, Old Main 5 of 5.
+- The test found a side effect: twelve neighbours of the cut in Lampasas would have leaned on other panels, and so fallen differently. They are held to the old ones.
+- `old-main/wayin.ts`, with the game's own movement and guns: 17 of 17. New: Lampasas down and up again; Trauth-Huffman over all three storeys and back; from the waiting hall through the thin wall and the window to the bunks over the arch.
+- Flood: the stairs and all landings are reached. Not reached: what lies behind whole glass or drywall, and the rooms of Needs 1.
+- Missions 12 and 16 in the lab, 23 games each, on today's `build` without and with the stairs: the same players finish, with the same findings; in mission 16 line for line. In both, `trespasser` finishes one of two games of mission 16, and `jumper` and `wanderer` one of two of mission 12. Shown on the city data of this machine, which is older than today's `build`.
+- 228 tests of the missions and the city: 217 pass, 6 fail, 5 are skipped, name by name the same without and with the stairs. One of the six, `hero.test.ts`, fails here because its example model needs Blender, which this machine lacks. So it has shown nothing.
+- Triangles inside: 63,148 and 93,027 of 120,000.
 
 Before the stairs, for all three houses:
 
