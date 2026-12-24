@@ -130,6 +130,8 @@ const RULES: [string, Spec][] = [
   rule('train.', 0, 60, 0.6, 'world', 5, 1, 0.2, 0),
   rule('bell.', 2, 40, 0.5, 'world', 9, 2, 0.3, 0),
   rule('buzzer', -2, 30, 0.6, 'world', 7, 1, 0, 0),
+  // Under water (under.ts). On the one who dives they have no place, and the others are heard by theirs.
+  rule('under.hush', -13, 1, 1, 'ui', 7, 1, 0, 0), rule('under.gasp', -5, 9, 0.7, 'voice', 9, 2, 0.15, 0.03), rule('under.in', -6, 9, 0.7, 'world', 7, 3, 0.15, 0.03), rule('under.out', -6, 9, 0.7, 'world', 7, 3, 0.15, 0.03), rule('under.swim', -9, 6, 0.8, 'world', 5, 4, 0.1, 0.05), rule('under.stroke', -9, 6, 0.75, 'world', 6, 4, 0, 0.05), rule('under.', -6, 6, 0.75, 'world', 7, 4, 0, 0.05),
   rule('heart', -4, 1, 1, 'ui', 9, 1, 0, 0),
   rule('player.', -2, 2, 1, 'ui', 9, 3, 0.05, 0.04),
   rule('siren', 0, 14, 0.7, 'world', 7, 1, 0.3, 0),
