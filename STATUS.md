@@ -137,5 +137,5 @@ step: second round after the first pictures in the game: windows, Encino, Elliot
 - docs/CAMPUS.md: row 112, Parking Services, is a hero building now (`west-parking-office`).
 ## Open
 - The pictures. I can mend what they show.
-- Brick: only Encino has the new colour (`BUFF` in its `model.py`). Elliott A, B, C and Parking Services keep the old buff of `west-kit/hill.py` until they are seen.
+- Brick: only Encino has the new colour (`BUFF` in its `model.py`). Elliott A, B, C, the pump house and Parking Services keep the old buff of `west-kit/hill.py` until they are seen.
 - Waiting for the engine or for others: the water in the tank, chlorine, sounds, climbable ladders, the door into the garage (all above).
