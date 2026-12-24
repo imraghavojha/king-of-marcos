@@ -1,5 +1,5 @@
-state: ready
-step: life in mission 13: all ten situations are built, staged, tested and measured; the film below is wanted
+state: working
+step: a turn in the middle of act `queue` of mission 13: origin/build merged, measuring before I change anything. The ten situations below are ready
 
 ## Take over
 - **Missing in build of my last jobs** (raw measurements only, everything else is there): `balance2/all-13-16.txt`, `balance2/sum-13-16.txt`, `balance3/answers-14 15 16.txt`, `balance3/sum-14 15 16.txt`. They are in this branch's history at 67d22aa.
