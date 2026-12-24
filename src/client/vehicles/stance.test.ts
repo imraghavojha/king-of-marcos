@@ -47,7 +47,7 @@ test('on its side it lies on the road and does not sink into it', { skip: !index
     const car = make('pickup'); let v = fresh('pickup', 14);
     v = stepVehicle(v, keys({}));
     // Thrown over.
-    v.chassis![7] = Math.round(1.2 * 4096); v.position[1] += 1;
+    v.chassis![7] = Math.round(1.6 * 4096); v.position[1] += 1;
     let least = 9;
     for (let i = 0; i < 70; i++) {
       const before = v; v = stepVehicle(v, keys({})); car.update(1 / 30, before, v, 1, around);

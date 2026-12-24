@@ -16,7 +16,9 @@ export interface CarSpec {
   hz: number; damping: number; lean: number;
   /** Metres a spring gives in before it hits the stop. */
   travel: number;
-  /** Grip on dry asphalt in front and behind, share of it that is left once a tyre slides, and what a doubled load costs. */
+  /** Grip on dry asphalt in front and behind, a third more than ordinary tyres have: nearer to GTA V than to IV, and so that somebody who only
+   * knows full left and full right stays on the road (tests/sim/driving/child.ts). The two tall cars carry their weight 8 cm lower than in
+   * truth for the same reason. Then: share of it that is left once a tyre slides, and what a doubled load costs. */
   front: number; rear: number; slide: number; sensitive: number;
   /** Largest angle of the front wheels, radians. */
   lock: number;
@@ -41,8 +43,8 @@ export interface CarSpec {
 export const CARS: Partial<Record<VehicleId, CarSpec>> = {
   // A single cab of the late nineties with a V8. Empty, its tail is light, as everybody knows who has driven one in the rain.
   pickup: {
-    mass: 2050, h: 0.66, ahead: 0.25, base: 1.67, track: 0.83, radius: 0.37, Iz: 5100, Iy: 4700, Ix: 920,
-    hz: 1.3, damping: 0.3, lean: 6.8, travel: 0.11, front: 0.9, rear: 0.94, slide: 0.8, sensitive: 0.1, lock: 0.6,
+    mass: 2050, h: 0.6, ahead: 0.25, base: 1.67, track: 0.83, radius: 0.37, Iz: 5100, Iy: 4700, Ix: 920,
+    hz: 1.3, damping: 0.3, lean: 6.8, travel: 0.11, front: 1.04, rear: 1.09, slide: 0.8, sensitive: 0.1, lock: 0.6,
     torque: 400, best: 3100, red: 5200, gears: [10.4, 5.8, 3.65, 2.6], reverse: 8.5, awd: 0, drag: 0.68, most: 34, back: 9,
     wide: 1, long: 2.7, tall: 1.8, belly: 0.27,
     seats: [[-0.2, -0.42, 0.95], [-0.2, 0.42, 0.95], [-1.35, -0.45, 1.65], [-1.35, 0.45, 1.65]], cargo: [-1.8, 0.95], tender: 0.28,
@@ -50,14 +52,14 @@ export const CARS: Partial<Record<VehicleId, CarSpec>> = {
   // Four doors, four cylinders, front wheel drive in truth. Driven from behind here: a tail that comes round is the whole pleasure.
   sedan: {
     mass: 1350, h: 0.52, ahead: 0.16, base: 1.36, track: 0.76, radius: 0.315, Iz: 2350, Iy: 2150, Ix: 490,
-    hz: 1.45, damping: 0.32, lean: 5, travel: 0.09, front: 0.97, rear: 1.02, slide: 0.8, sensitive: 0.09, lock: 0.62,
+    hz: 1.45, damping: 0.32, lean: 5, travel: 0.09, front: 1.12, rear: 1.18, slide: 0.8, sensitive: 0.09, lock: 0.62,
     torque: 215, best: 4000, red: 6300, gears: [13.2, 7.4, 4.9, 3.5], reverse: 12, awd: 0, drag: 0.42, most: 40, back: 10,
     wide: 0.9, long: 2.4, tall: 1.4, belly: 0.17,
     seats: [[-0.2, -0.37, 0.7], [-0.2, 0.37, 0.7], [-0.98, -0.37, 0.7], [-0.98, 0.37, 0.7]], cargo: [-1.8, 0.6], tender: 0.28,
   },
   suburban: {
-    mass: 2550, h: 0.74, ahead: 0.1, base: 1.65, track: 0.825, radius: 0.385, Iz: 6300, Iy: 5900, Ix: 1300,
-    hz: 1.2, damping: 0.28, lean: 7.6, travel: 0.11, front: 0.88, rear: 0.93, slide: 0.8, sensitive: 0.1, lock: 0.58,
+    mass: 2550, h: 0.66, ahead: 0.1, base: 1.65, track: 0.825, radius: 0.385, Iz: 6300, Iy: 5900, Ix: 1300,
+    hz: 1.2, damping: 0.28, lean: 7.6, travel: 0.11, front: 1, rear: 1.06, slide: 0.8, sensitive: 0.1, lock: 0.58,
     torque: 440, best: 3600, red: 5600, gears: [11.3, 6.1, 3.75, 2.6], reverse: 8.6, awd: 0.35, drag: 0.78, most: 33, back: 9,
     wide: 1, long: 2.79, tall: 1.92, belly: 0.28,
     seats: [[0.08, -0.44, 1], [0.08, 0.44, 1], [-0.86, -0.44, 1.02], [-0.86, 0.44, 1.02]], cargo: [-1.9, 0.9], tender: 0.28,
@@ -74,7 +76,7 @@ export const CARS: Partial<Record<VehicleId, CarSpec>> = {
   // Twelve metres and twelve tonnes. Its engine is a third stronger than a real one: nobody wants to wait twenty seconds.
   bus: {
     mass: 12500, h: 1.05, ahead: -0.6, base: 3.55, track: 1.02, radius: 0.48, Iz: 152000, Iy: 148000, Ix: 17000,
-    hz: 1, damping: 0.3, lean: 6, travel: 0.09, front: 0.7, rear: 0.74, slide: 0.82, sensitive: 0.08, lock: 0.75,
+    hz: 1, damping: 0.3, lean: 6, travel: 0.09, front: 0.84, rear: 0.88, slide: 0.82, sensitive: 0.08, lock: 0.75,
     torque: 1500, best: 1500, red: 2500, gears: [18.5, 10.5, 6.8, 4.7], reverse: 16, awd: 0, drag: 3, most: 25, back: 5,
     wide: 1.27, long: 6.1, tall: 3.08, belly: 0.3,
     seats: [[4.4, -0.72, 1.3], [3, 0, 1.6], [0.2, 0, 1.6], [-1.6, 0, 1.6]], cargo: [0, 1], tender: 0.2,

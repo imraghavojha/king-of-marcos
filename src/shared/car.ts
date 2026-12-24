@@ -35,6 +35,13 @@ export const hold = (q: number, slide: number) => { const g = (2 * q) / (1 + q *
 const ALONG = 0.11, ACROSS = 0.14;
 /** Nobody floors it backwards: the weight goes off the wheels that pull, and they would only spin. */
 const BACKWARDS = 0.5;
+/** Share of the g at which it would go over that a turned wheel may ask for. */
+const UPRIGHT = 0.68;
+/** What a foot on the brake uses of the grip there is. Less than in truth, because there is more grip than in truth: braking is to stay long. */
+const FOOT = 0.84;
+const LEAD = 0.35, SHORT = 0.35;
+/** How much of the engine it takes away from somebody who pushes wide, and how hard it brakes the wheel behind on the inside. */
+const HELP_GAS = 1, HELP_BRAKE = 1.5;
 /** Below this speed slip is counted as if it were this fast, or a car at rest would tremble. Metres per second. */
 const SLOW = 2.2;
 
@@ -55,6 +62,8 @@ function weigh(s: CarSpec, people: number, cargo: number) {
   all.Iz = s.Iz * more; all.Iy = s.Iy * more; all.Ix = s.Ix * more + (m - s.mass) * 0.3;
 }
 
+/** A body that is still swinging out will be lighter on the inside in a moment. */
+const swing = (roll: number, rate: number) => Math.max(0, roll > 0 ? rate : -rate) * LEAD;
 /** Newtons a spring gives per metre. */
 const spring = (s: CarSpec) => (s.mass * (TURN * s.hz) * (TURN * s.hz)) / 4;
 /** What it weighs now, with people and cargo, in kg. */
@@ -69,14 +78,15 @@ export function balance(v: Pick<VehicleState, 'kind' | 'chassis' | 'occupants'>)
  * left the wheels on the inside, `front` the grip there. One rule for the step and for the picture.
  */
 function lock(s: CarSpec, steer: number, r: number, fast: number, drift: number, front: number, h: number, light: number, hand: boolean): number {
-  // A top-heavy load would go over before the tyres let go. Hands know that and turn the wheel less.
+  // A top-heavy load, or one that sits to one side, would go over before the tyres let go. Hands know that and turn the wheel less.
   // And who feels the wheels on the inside go light opens the corner again. So it takes a kerb, a slope or a blow to turn a car over.
-  const ease = clamp((light - 0.6) / 0.4, 0, 1), limit = Math.min(front, (s.track / h) * 0.68) * G * (1 - ease * 0.75);
+  const ease = clamp((light - 0.62) / 0.38, 0, 1), limit = Math.min(front, ((s.track - Math.abs(all.right)) / h) * UPRIGHT) * G * (1 - ease * 0.75), part = limit / (front * G);
   // The front wheels point the way the car goes by themselves, as they do when a driver lets the wheel run through his hands. Whoever
   // holds the key into the slide, or the handbrake, keeps it going.
   const share = hand ? 0.35 : steer * r < -0.02 ? 0.55 : 0.88;
   // As much lock as the tyres can use at this speed, and a little more. The rest would only push the nose out.
-  const most = Math.min(s.lock, ACROSS * 1.02 * Math.min(1, limit / (front * G)) + (2 * s.base * limit * 0.62) / (fast * fast + 0.5));
+  // Where a tyre gives only that part of its grip, by the curve in `hold` read backwards.
+  const slip = part > 0.999 ? 1.02 : (1 - Math.sqrt(1 - part * part)) / part, most = Math.min(s.lock, ACROSS * slip + (2 * s.base * limit * 0.62) / (fast * fast + 0.5));
   return clamp(drift * share * Math.min(1, (fast - 3) / 4) + steer * most, -s.lock, s.lock);
 }
 /**
@@ -87,7 +97,7 @@ export function wheels(v: Pick<VehicleState, 'kind' | 'driveSpeed' | 'slip' | 'o
   const s = CARS[v.kind]!;
   weigh(s, v.occupants.length, CARGO * of.cargo);
   const u = v.driveSpeed ?? 0, w = v.slip ?? 0, r = of.yawRate, fast = Math.abs(u), hand = fast > 1 && !of.treadRL && !of.treadRR && of.treadFL !== 0;
-  const left = of.springFL + of.springRL, right = of.springFR + of.springRR, light = (-Math.min(left, right) * spring(s)) / ((s.mass * G) / 2);
+  const left = of.springFL + of.springRL, right = of.springFR + of.springRR, light = (-Math.min(left, right) * spring(s)) / ((s.mass * G) / 2) + swing(of.roll, of.rollRate);
   const at = lock(s, of.steer, r, fast, fast > 3 && u > 0 ? angle((w - r * (s.base - all.ahead)) / fast) : 0, s.front, all.h, light, hand);
   for (let i = 0; i < 4; i++) {
     const x = (i < 2 ? s.base : -s.base) - all.ahead, y = (i % 2 ? s.track : -s.track) - all.right, vl = u + r * y, vw = w - r * x, turn = i < 2 ? at : 0;
@@ -197,10 +207,13 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
   }
 
   // ---- What the wheels want
-  const heavyR = press[1] + press[3], heavyL = press[0] + press[2], light = (-Math.min(heavyL, heavyR) * K) / (front0 + rear0), into = c.steer * r < -0.02;
+  const heavyR = press[1] + press[3], heavyL = press[0] + press[2], light = (-Math.min(heavyL, heavyR) * K) / (front0 + rear0) + swing(roll, vr), into = c.steer * r < -0.02;
   // On a road that falls to one side it does not follow the slope: whoever sits at the wheel holds against it without thinking.
   const drift = fast > 3 ? (angle((w - r * A[0]) / fast) + (slopeR * ACROSS) / (2 * grip[0])) * (u > 0 ? 1 : 0) : 0, steerAt = lock(s, c.steer, r, fast, drift, grip[0], h, light, hand);
   last.lock = steerAt;
+  // Somebody holds the key and the nose still pushes wide: the car helps, as real ones do. The engine eases off and the wheel behind on
+  // the inside brakes, until the bend is possible. Whoever slides on purpose, with the handbrake or the tail out, is left alone.
+  const wants = clamp((c.steer * (u > 0 ? 1 : -1) * (r > 0 ? -1 : 1) - 0.75) / 0.2, 0, 1), help = hand || u < 6 || Math.abs(w) > fast * 0.13 ? 0 : wants * clamp((fast * Math.abs(r) / (grip[0] * G) - 0.7) / 0.2, 0, 1), inside = c.steer > 0 ? 3 : 2;
   const sd = sine(steerAt), cd = cosine(steerAt);
   const gearRatio = ratio(s, c.gear), turns = (Math.abs(u) / s.radius) * gearRatio * (60 / TURN);
   if (c.shift > 0) c.shift--;
@@ -213,7 +226,7 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
   const stall = s.red * 0.34, rpm = Math.max(stall, turns, spin), off = (rpm - s.best) / (s.red * 0.92), most2 = c.gear < 0 ? s.back : s.most;
   // The converter pulls harder while it slips. Near the top speed the foot comes off by itself.
   let pull = rpm > s.red * 1.04 ? 0 : s.torque * (1 - off * off) * (1 + 0.5 * (1 - Math.min(1, turns / stall))) * c.gas;
-  pull *= clamp((most2 - fast) / 1.5, 0, 1) * (c.shift ? 0.1 : 1) * (v.health < 60 ? 0.6 : 1) * (c.gear < 0 ? BACKWARDS : 1);
+  pull *= clamp((most2 - fast) / 1.5, 0, 1) * (c.shift ? 0.1 : 1) * (v.health < 60 ? 0.6 : 1) * (c.gear < 0 ? BACKWARDS : 1) * (1 - help * HELP_GAS);
   const thrust = ((pull * gearRatio * 0.88) / s.radius) * (c.gear < 0 ? -1 : 1), engineBrake = c.gas > 0.05 ? 0 : (s.torque * 0.09 * gearRatio) / s.radius;
   const inertia = (m * 0.0065 + 3) * 1, geared = inertia + (s.torque * 0.00045 * gearRatio * gearRatio) / (s.radius * s.radius) / 2;
 
@@ -253,7 +266,7 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
       // The wheel, at once with the force it causes: it is far too light to be asked one after the other.
       let turn = (tread[i] + step * (thrust * driven + kx * along)) / (1 + step * kx);
       // A foot that knows how hard it may press, and a handbrake that does not.
-      const halt = c.brake * most3 * 0.93 + (hand && !front ? most3 * 2.5 : 0) + (driven && c.gas <= 0.05 ? engineBrake * driven : 0) + still[i] * N, take = (step * halt) / (1 + step * kx);
+      const halt = (i === inside ? Math.max(c.brake, help * HELP_BRAKE) : c.brake) * most3 * FOOT + (hand && !front ? most3 * 2.5 : 0) + (driven && c.gas <= 0.05 ? engineBrake * driven : 0) + still[i] * N, take = (step * halt) / (1 + step * kx);
       turn = Math.abs(turn) <= take ? 0 : turn - (turn > 0 ? take : -take);
       tread[i] = turn;
       const Fa = kx * (turn - along), Fc = -ky * across, Ff = front ? Fa * cd - Fc * sd : Fa, Fr = front ? Fa * sd + Fc * cd : Fc;
@@ -264,7 +277,9 @@ export function rollCar<T extends DrivingState>(v: T, f: InputFrame | null, W: V
     const air = s.drag * u * Math.abs(u);
     // The tyres pull at the road, a height below its centre: it squats, dives and leans.
     let Mu = Fu, Mw = Fw;
-    Mp += Mu * h * cr; Mr += Mw * h * cr;
+    // Past the lean of any ordinary bend it acts a little higher up, and so with a shorter arm: a slide on a flat road frightens and does
+    // not turn a car over. Kerbs, ramps, ditches and blows still do.
+    Mp += Mu * h * cr; Mr += Mw * h * cr * (1 - SHORT * clamp((Math.abs(roll) - 0.16) / 0.14, 0, 1));
     // The belly, and when it lies on its side or its roof, the edges of the body.
     if (under > up + s.belly - 0.02 || roll > 0.75 || roll < -0.75 || pitch > 0.35 || pitch < -0.35) {
       for (let j = 0; j < 9; j++) {

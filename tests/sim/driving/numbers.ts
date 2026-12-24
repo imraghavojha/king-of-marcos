@@ -28,9 +28,9 @@ export function measure(kind: VehicleId, people = 1): Numbers {
   let low = Infinity, high = -Infinity;
   run(start(kind, 8, people), (t, v) => { if (t > 8) { low = Math.min(low, v.position[0]); high = Math.max(high, v.position[0]); } return keys({ moveX: 1, moveY: v.speed < 2.3 ? 0.5 : 0 }); }, 60);
   n.circle = high - low;
-  // Full key at a speed that is held: what the tyres give and how far it leans.
+  // Full key at 50 km/h: what the tyres give and how far it leans. Later the car itself slows down, so that the bend becomes possible.
   let parts = 0;
-  run(start(kind, 50, people), (t, v, c) => { if (t > 4) { parts++; n.grip += Math.abs(c.yawRate * v.speed) / 9.81; n.lean += Math.abs(c.roll) * DEG; } return keys({ moveX: 1, moveY: v.speed < 50 / 3.6 ? 0.6 : 0 }); }, 7);
+  run(start(kind, 50, people), (t, v, c) => { if (t > 1.2 && t < 2.7) { parts++; n.grip += Math.abs(c.yawRate * v.speed) / 9.81; n.lean += Math.abs(c.roll) * DEG; } return keys({ moveX: 1, moveY: v.speed < 50 / 3.6 ? 0.6 : 0 }); }, 7);
   n.grip /= parts; n.lean /= parts;
   // A tug at the handbrake in a bend at 60 km/h, then the hands go off and a foot stays on the gas: how far out the tail comes, and after how long it is back in line.
   const out = (v: DrivingState) => Math.abs(Math.atan2(v.slip ?? 0, Math.max(0.1, v.speed))) * DEG;

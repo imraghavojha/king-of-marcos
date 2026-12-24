@@ -76,41 +76,53 @@ Four fixed smaller steps of 1/120 s in each step of 1/30 s. Forward is `f`, righ
 | 0 to 60 km/h, s | 4.1 | 4.2 | 4.7 | 9.4 | – |
 | 0 to 100 km/h, s | 9.3 | 9.2 | 10.4 | – | – |
 | top, km/h | 121 | 142 | 118 | 88 | 46 |
-| 60 km/h to 0, m | 18.4 | 17.2 | 19.0 | 22.1 | – |
-| 60 mph to 0, m | 45.9 | 43.0 | 47.0 | – | – |
-| nose down when braking, degrees | 2.3 | 2.3 | 3.0 | 1.1 | 2.3 |
-| nose up under gas, degrees | 1.5 | 1.7 | 1.7 | 0.6 | 1.9 |
-| turning circle, m | 11.5 | 9.3 | 11.6 | 18.3 | 5.7 |
-| bend at 50 km/h, g | 0.71 | 0.80 | 0.72 | 0.51 | 0.58 |
-| lean in it, degrees | 5.4 | 4.6 | 5.9 | 3.1 | 4.0 |
-| tug at the handbrake at 60: tail out, degrees | 40 | 52 | 43 | 15 | 73 |
-| back in line after, s | 1.4 | 1.5 | 1.3 | 0.9 | 1.2 |
-| handbrake held until it stands: turned, degrees | 148 | 147 | 150 | 112 | 150 |
+| 60 km/h to 0, m | 17.7 | 16.6 | 18.5 | 20.6 | – |
+| 60 mph to 0, m | 44.1 | 41.4 | 45.7 | – | – |
+| nose down when braking, degrees | 2.1 | 2.4 | 2.8 | 1.2 | 2.1 |
+| nose up under gas, degrees | 1.4 | 1.7 | 1.6 | 0.6 | 1.9 |
+| turning circle, m | 11.4 | 9.2 | 11.5 | 18.2 | 5.7 |
+| bend at 50 km/h, g | 0.85 | 0.93 | 0.81 | 0.63 | 0.50 |
+| lean in it, degrees | 6.6 | 5.5 | 7.0 | 3.9 | 4.4 |
+| tug at the handbrake at 60: tail out, degrees | 43 | 55 | 44 | 16 | 78 |
+| back in line after, s | 1.3 | 1.4 | 1.3 | 0.9 | 1.2 |
+| handbrake held until it stands: turned, degrees | 152 | 152 | 153 | 115 | 151 |
 
 **Sources are thin, and this is said plainly.** The network here opens no car magazine and no video. "Found" means: read in the excerpt of a web search, the page itself could not be opened. "Guess" means ordinary values from memory, or what films of the games look like, without a measurement behind it. Nobody seems to have published stopping distances, lean or grip for GTA IV or V: a search for them found opinions and handling mods only.
 
 | | Ours | Real | GTA IV | GTA V |
 |---|---|---|---|---|
 | Pickup, 0 to 60 mph | 8.8 s | 9.1 s, 1997 F-150 4x2, engine not named (found: The Auto Channel) | guess 9 to 11 s | guess 7 to 9 s |
-| Pickup, 60 mph to 0 | 46 m | guess 43 to 48 m | guess 50 m and more | guess 30 to 35 m |
-| Pickup, turning circle | 11.5 m | guess 12 to 13 m | guess wider | guess 11 m |
-| Pickup, grip and lean in a bend | 0.71 g, 5.4° | guess 0.70 to 0.75 g, 5 to 6° | guess 0.7 g, 8 to 10° | guess 1 g or more, 3 to 4° |
+| Pickup, 60 mph to 0 | 44 m | guess 43 to 48 m | guess 50 m and more | guess 30 to 35 m |
+| Pickup, turning circle | 11.4 m | guess 12 to 13 m | guess wider | guess 11 m |
+| Pickup, grip and lean in a bend | 0.85 g, 6.6° | guess 0.70 to 0.75 g, 5 to 6° | guess 0.7 g, 8 to 10° | guess 1 g or more, 3 to 4° |
 | Pickup, top speed | 121 km/h | guess 160 km/h, held back by its electronics | – | about 154 km/h, Bobcat XL (found: GTABoom) |
 | Saloon, 0 to 60 mph | 8.6 s | 8.0 s with six cylinders, 1998 Accord (found: MotorWeek); about 9 s with four, as its maker says (found: Cars.com) | guess 8 to 10 s | guess 7 to 8 s |
-| Saloon, 60 mph to 0 | 43 m | 36.6 m, the same Accord (found: MotorWeek) | guess 45 m and more | guess 28 to 32 m |
-| Saloon, turning circle | 9.3 m | guess 11 to 12 m | – | – |
+| Saloon, 60 mph to 0 | 41 m | 36.6 m, the same Accord (found: MotorWeek) | guess 45 m and more | guess 28 to 32 m |
+| Saloon, turning circle | 9.2 m | guess 11 to 12 m | – | – |
 | Bus, 0 to 80 km/h | 17 s | 16.4 s, a 7.6 m diesel bus (found: Altoona test); a full 12 m one is slower, guess 25 to 30 s | – | guess 12 to 15 s |
-| Bus, 60 km/h to 0 | 22 m, 6.3 m/s² | guess 20 to 28 m in an emergency. With people standing, planners allow 2.4 m/s² (found: TxDOT) | – | – |
+| Bus, 60 km/h to 0 | 21 m, 6.7 m/s² | guess 20 to 28 m in an emergency. With people standing, planners allow 2.4 m/s² (found: TxDOT) | – | – |
 | Character | – | – | heavy, soft, leans a lot (found: Kotaku, Car Throttle and players, all agree) | light, brakes late, changes its mind at once (found, the same) |
 
 **Where ours is poorer, or bent on purpose**
 - Top speeds are those the missions were built for, below real cars and below GTA V. The numbers above 100 km/h mean little on our maps.
-- The saloon brakes 6 m longer than a real one. On purpose: long braking is half of what weight feels like. It is still shorter than what GTA IV feels like.
+- The saloon brakes 5 m longer than a real one. On purpose: long braking is half of what weight feels like. It is still shorter than what GTA IV feels like.
 - Turning circles are one or two metres smaller than real ones, for car parks and keys. The bus turns in 18 m, a real one needs 21 or more.
 - The saloon is driven from behind, a real one of its kind from the front. Else no tail would come round.
 - The bus pulls a third harder than a real one.
+- More grip across than a real car: 0.85 g for the pickup, which lies between the guess for GTA IV (0.7) and for V (1). A foot on the brake uses only 84 % of it, so braking stays long.
+- The two tall cars carry their weight 6 to 8 cm lower than in truth, and past 9 degrees of lean the tyres lever them over with a shorter arm. So no zigzag on a flat road turns a car over (480 tried). Kerbs, ramps and blows do.
+- Whoever holds the key while the nose pushes wide gets help, as from the stability control of a real car: the engine eases off and the rear wheel on the inside brakes. Not with the handbrake or with the tail out.
 - No tyre temperature, no wear, no clutch, no locked differential. One tyre curve for all kinds of tyre.
 - A spin dies down sooner than in a real car, and part of the counter-steer comes by itself.
+
+**A child and somebody good.** `tests/sim/driving/child.ts` drives 975 m of winding road, bends down to 38 m. Nine children know only full left, full right and full gas, and see a third of a second late. Somebody good lifts off and brakes before the bend.
+
+| | pickup | sedan | suburban | bus |
+|---|---|---|---|---|
+| children who arrive, of 9 | 9 | 9 | 9 | 9 |
+| spins | 0 | 0 | 0 | 0 |
+| seconds off the road, mean (before, with the old cars) | 3.1 (2.2) | 3.4 (4.2) | 3 (1.6) | 0.7 (0.3) |
+| somebody good: seconds, metres from the middle at worst | 49, 2.0 | 49, 2.0 | 50, 1.9 | 56, 2.7 |
 
 ## The driving course
 
@@ -119,6 +131,7 @@ Four fixed smaller steps of 1/120 s in each step of 1/30 s. Forward is `f`, righ
 ## Where it comes from
 
 - Pacejka, *Tire and Vehicle Dynamics*: the shape of the grip curve, combined slip by one normalized number, load sensitivity. The formula above is ours.
+- GTA V's `handling.meta` as modders describe it in public has a height at which side forces act (roll centre). The idea of the shorter arm is from there, from memory; no value was taken.
 - Milliken and Milliken, *Race Car Vehicle Dynamics*: load transfer through springs and bars, understeer and oversteer as front against rear slip angles, friction circle.
 - Implicit wheel speed: standard numerics for stiff equations.
 

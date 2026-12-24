@@ -1,3 +1,4 @@
+import { children, drives, flick } from './child.ts';
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { car } from '../../../src/shared/car.ts';
@@ -50,4 +51,17 @@ test('the driving course does what each station promises', () => {
   assert.ok(by.car.health < 350 && by.car.end < 25, 'a car stops a car'); assert.ok(by.bus.lean < 5);
   // Over, and back on its wheels.
   assert.ok(by.over.over > 60 && by.over.lean > 80, 'turns over'); assert.ok(by.over.end > -5);
+});
+test('a child gets to the end of the road, and somebody good drives it cleanly', () => {
+  for (const kind of ['pickup', 'sedan', 'suburban', 'bus'] as const) {
+    const all = children(kind), good = drives(kind, 'good');
+    assert.equal(all.arrive, 9, `${kind}: ${JSON.stringify(all)}`); assert.equal(all.spins, 0, kind); assert.ok(all.off < 6, `${kind}: ${all.off} s off the road`);
+    assert.ok(good.done && good.off === 0 && good.worst < 3.5, `${kind}: ${JSON.stringify(good)}`);
+  }
+});
+test('keys thrown over at full speed frighten and do not spin', () => {
+  for (const [kind, speed] of [['pickup', 30], ['sedan', 30], ['suburban', 30], ['bus', 22]] as const) for (const held of [8, 15, 24]) { const f = flick(kind, speed, held); assert.ok(f.out < 30 && f.back < 1.5, `${kind} held ${held}: ${JSON.stringify(f)}`); }
+});
+test('it backs up as straight as it is steered, and its wheels do not run away', () => {
+  for (const kind of KINDS) { let fast = 0; const v = run(start(kind), (t, w, c) => { fast = Math.max(fast, Math.abs(c.treadRL) - Math.abs(w.speed)); return t > 6 ? null : keys({ moveY: -1 }); }); assert.ok(fast < 3, `${kind}: wheels ${fast.toFixed(1)} m/s ahead of the car`); assert.ok(Math.abs(v.yaw) < 0.1); }
 });
