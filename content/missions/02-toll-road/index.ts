@@ -110,8 +110,10 @@ const stretch = (c: C): Vec3 | null => {
   // Up there already, from the ramp or over their own gangway.
   if (onRamp(p) || (p[1] > -21 && p[0] > 2589 && p[0] < LIP + 1 && Math.abs(p[2] - Z) < 5)) return c.id === 'out' ? areas.span.center as Vec3 : rampAt(80);
   if (p[1] > -27 && p[0] < 2606) return [2640, -33, -448];
+  // The last landing of the stair lies beside the ramp, as high as it. From there it is one step, and not back down.
+  if (c.id === 'out' && p[1] > -21 && p[0] > LIP && p[0] < 2668 && Math.abs(p[2] - Z) < 11) return areas.span.center as Vec3;
   // On foot, below the new bridge: up the workmen's stair. At its foot and on it, simply on.
-  if (c.id === 'out' && who!.vehicle === null && p[0] > 2600 && p[0] < 2668 && p[1] < -19) return (p[1] > -31 && p[2] < -420 && p[2] > -424) || Math.hypot(p[0] - stairFoot[0], p[2] - stairFoot[2]) < 3 ? areas.span.center as Vec3 : stairFoot;
+  if (c.id === 'out' && who!.vehicle === null && p[0] > 2600 && p[0] < (c.counters['way/stair'] ? 2700 : 2668) && p[1] < -19) return (p[1] > -31 && p[2] < -420 && p[2] > -424) || Math.hypot(p[0] - stairFoot[0], p[2] - stairFoot[2]) < 3 ? areas.span.center as Vec3 : stairFoot;
   if (p[0] > 2574 && p[0] < 2622 && p[2] < -417 && p[2] > -442 && p[1] < -26.4) return [2606, -31.9, -410];
   // It changes where nothing stands beside the road. At the stair a truck went to and fro between the two for a minute and a half.
   if (p[0] < 2656 && c.id === 'out') return [2672, -32.2, -411];
@@ -352,7 +354,13 @@ export default {
         alive('deck', moment),
         alive('truck', tough),
         alive('volley', (c) => (!c.big || c.big === 'groans' || c.big === 'gives' ? exit(c) : ['climb', 'slips', 'hand'].includes(c.big) && across(c))),
-        alive('foot', (c) => { if (c.near('foot', 9)) mark(c, 'ramp/foot'); }),
+        alive('foot', (c) => {
+          if (c.near('foot', 9)) mark(c, 'ramp/foot');
+          // Stair or ramp: they lie on opposite sides, so whoever has been sent to one of them is not sent to the other for every step to and fro.
+          const p = c.players.find((q) => q.health > 0);
+          if (p && p.vehicle === null && p.position[0] > 2600 && p.position[0] < 2664) c.counters['way/stair'] = 1;
+          else if (!p || p.vehicle !== null || p.position[0] > 2700) delete c.counters['way/stair'];
+        }),
         { id: 'ramp', gap: 1, when: (c) => c.elapsed > 2.5 && freed(c), actions: [lines.ramp] },
         { id: 'follow', gap: 4, when: (c) => calmly(c) && freed(c) && c.elapsed > 14 && ['one', 'two'].some((tag) => { const v = c.vehicle(tag); return !!v?.health && Math.abs(v.speed) > 2 && c.near(v.position, 16); }), actions: [lines.follow] },
         { id: 'keys', gap: 4, when: (c) => !riding(c) && !c.big && c.elapsed > 8 && freed(c), actions: [lines.keys] },

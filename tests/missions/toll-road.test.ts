@@ -55,6 +55,12 @@ function follow(g: Game, seconds: number, until: () => boolean, each?: () => voi
 /** The act ends with the moment. */
 const ended = (g: Game) => act(g) === 'motel' || g.runtime.big === 'over';
 const everybodyUp = (g: Game) => g.s.players.every((p) => p.position[0] > LIP - 0.5 && p.position[1] > rampAt(Math.max(0, p.position[0] - LIP))[1] - 1.2);
+/** Follows it to the end and says whether everybody was up when the view stood still. After that the lab's player gets bored and may hop over the rail. */
+function upAtLook(g: Game, seconds: number) {
+  let up: boolean | null = null;
+  follow(g, seconds, () => ended(g), () => { if (up === null && g.runtime.big === 'look') up = everybodyUp(g); });
+  return up === true;
+}
 /** On the ramp in the truck, with some speed. */
 function drive(g: Game, tag = 'truck') {
   const v = g.runtime.vehicle(tag)!;
@@ -207,9 +213,9 @@ test('on foot, four of them: everybody climbs, nobody waits for a second pair of
   const g = start(4, 'out'), c = g.runtime;
   hold(g, 1);
   stand(g, rampAt(16));
-  follow(g, 110, () => ended(g));
+  const up = upAtLook(g, 110);
   assert.ok(ended(g), c.big);
-  assert.ok(everybodyUp(g));
+  assert.ok(up, 'somebody was not up at `look`');
 });
 test('whoever takes the family’s own car onto the deck loses it there, and the motel does not wait for it', () => {
   const g = start(1, 'out'), c = g.runtime;
@@ -305,8 +311,8 @@ test('whoever steps off the side while it only groans is up there again when it 
   p.position = [LIP, TOP - 5, Z + 7];
   hold(g, 0.3);
   assert.ok(p.position[1] > TOP - 1 && Math.abs(p.position[2] - Z) < 4.4, p.position.join());
-  follow(g, 60, () => ended(g));
-  assert.ok(ended(g) && everybodyUp(g), c.big);
+  const up = upAtLook(g, 60);
+  assert.ok(ended(g) && up, c.big);
 });
 test('spikes on every road out of town stop a truck, and it still drives back', () => {
   const g = start(1), v = g.runtime.vehicle('truck')!;
@@ -400,6 +406,25 @@ test('on foot, the marker leads through the toll and not to it', () => {
   assert.ok(along < -18, `it lies ${along.toFixed(0)} m from the beam`);
   follow(g, 40, () => act(g) !== 'line');
   assert.notEqual(act(g), 'line', p.position.join());
+});
+test('on every landing of the stair the marker leads up, and nobody is sent to and fro below it', () => {
+  const g = start(1, 'out'), p = g.s.players[0], to = () => g.s.objective!.target!;
+  g.runtime.act({ director: false });
+  // The top landing, where the lab found somebody who was sent down again.
+  for (const at of [[2637.4, TOP, -420.7], [2636.7, -25.4, -421.8], [2633.8, -20, -421.5]] as Vec3[]) {
+    p.position = [...at]; p.velocity = [0, 0, 0];
+    hold(g, 0.1);
+    assert.ok(to()[1] > TOP - 1 && to()[0] < LIP, `at ${at.join()} it leads to ${to().join()}`);
+  }
+  let turns = 0, last = 0;
+  for (let i = 0; i < 12; i++) {
+    stand(g, [i % 2 ? 2661 : 2676, -32.1, -400]);
+    hold(g, 0.2);
+    const way = Math.sign(to()[0] - p.position[0]);
+    if (last && way !== last) turns++;
+    last = way;
+  }
+  assert.ok(turns <= 1, `it turned round ${turns} times`);
 });
 test('whoever ends up on foot under the new bridge walks up the workmen’s stair', () => {
   const g = start(4, 'out'), c = g.runtime;
