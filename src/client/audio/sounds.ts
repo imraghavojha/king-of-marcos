@@ -155,6 +155,7 @@ const RULES: [string, Spec][] = [
   rule('dam.', 4, 45, 0.5, 'loud', 10, 1, 0.3, 0),
   rule('ui.', 0, 1, 1, 'ui', 10, 3, 0, 0),
   rule('pickup.', -9, 1.5, 1, 'ui', 7, 2, 0.05, 0.04),
+  rule('line.phone.', 6, 16, 0.5, 'line', 10, 2, 0, 0), // at the ear: no room answers
   rule('line.', 6, 16, 0.5, 'line', 10, 2, 0.12, 0),
   rule('player:', 0, 5, 0.7, 'line', 9, 2, 0.12, 0),
   rule('calm:wait', -3, 4, 0.9, 'voice', 5, 3, 0.2, 0.03),

@@ -99,3 +99,22 @@ test('in the tunnel the crowd is behind wood, and then it is not', () => {
   cuts(); const open = cuts().find((a) => a.length > 4); o.send('film/tunnel'); o.run(0.2); const shut = cuts().find((a) => a.length > 4); assert.ok(o.loops.some((l) => l.id === 'tunnel.dark'), 'breath in the dark'); assert.ok(shut[2] < open[2] * 0.4 && shut[3] <= 500, `${open} ${shut}`);
   o.send('mouth/opens'); assert.deepEqual(o.plays.map((p) => p.id), ['film.mouth', 'film.ringing']); assert.ok(o.plays.every((p) => p.flags & FLAT)); o.run(0.2); const wide = cuts().find((a) => a.length > 4); assert.ok(wide[2] > open[2] * 1.5 && wide[3] > 1000); o.run(8); const later = cuts().find((a) => a.length > 4); assert.ok(Math.abs(later[2] / open[2] - 1) < 0.1);
 });
+
+test('a friend calls out from where they stand, and the one on the phone is at your ear', () => {
+  const o = play('04-x', [], {}), ctx = o.ctx, { bank, me } = o.scene, who = (id, character, x, health = 100) => ({ ...ctx.snapshot.players[0], id, character, health, position: [x, 0, 0] });
+  const said = 'They’re at the car with torches!', has = bank.has.bind(bank); bank.has = (id) => id.startsWith('line.') || has(id); o.scene.cues.scene.bank.seconds = () => 2;
+  const say = (speaker, id) => { const n = o.plays.length; o.scene.cues.line({ type: 'line', speaker, id }); o.scene.cues.update(); return o.plays.slice(n); };
+  ctx.snapshot.players = [who(me, 'raghav', 0), who(me + 1, 'aadin', 6), who(me + 2, 'mohit', 3, 0), who(me + 3, 'dhruv', 30)];
+  const [call] = say('player', said); assert.equal(call.id, 'line.aadin.they-re-at-the-car-with-torches', 'the nearest who stands, and never you'); assert.equal(call.x, 6); assert.ok(call.flags & URGENT && !(call.flags & FLAT));
+  const [ring] = say('phone', 'Okay. Not that way, then.'); assert.equal(ring.id, 'line.phone.okay-not-that-way-then'); assert.ok(ring.flags & FLAT); assert.ok(ring.at > call.at + 2, 'not over each other'); assert.equal(specOf(ring.id).send, 0, 'no room answers a phone');
+});
+test('the script that makes the voices knows every line', async () => {
+  const { spawnSync } = await import('node:child_process'), { slug } = await import('../../../src/client/audio/cues.ts');
+  const code = `import sys, json; sys.path.insert(0, ${JSON.stringify(root + 'tools/audio/voice')}); import script; print(json.dumps([script.lines(), sorted(script.CAST)]))`, run = spawnSync('python3', ['-B', '-c', code], { encoding: 'utf8' }); assert.equal(run.status, 0, run.stderr);
+  const [made, cast] = JSON.parse(run.stdout), lost = new Set(), need = (who, text) => { for (const w of who === 'player' ? ['raghav', 'aadin', 'dhruv', 'mohit'] : [who]) if (!made[`line.${w}.${slug(text)}`]) lost.add(`${w}: ${text}`); else if (!cast.includes(w)) lost.add(`nobody plays ${w}`); };
+  // What the missions really hold once they are loaded, found by walking through them.
+  let seen = 0; for (const id of CAMPAIGN) { const done = new Set(), go = (v) => { if (!v || typeof v !== 'object' || done.has(v)) return; done.add(v); if (typeof v.line === 'string' && typeof v.speaker === 'string') { seen++; need(v.speaker, v.line); } for (const k of Object.values(v)) go(k); }; go(await loadMission(id)); for (const f of walk(`${root}content/missions/${id}`)) go(await import(f)); }
+  const { ANSWERS } = await import('../../../src/sim/answers.ts'); for (const a of Object.values(ANSWERS)) if (a.line) { need('player', a.line); seen++; }
+  const crew = read('src/sim/crew.ts'); for (const m of crew.matchAll(/'([^']{12,})'/g)) if (/[.!?…]$/.test(m[1])) { seen++; if (!Object.keys(made).some((k) => k.endsWith('.' + slug(m[1])))) lost.add(m[1]); }
+  assert.ok(seen > 400, String(seen)); assert.deepEqual([...lost], []);
+});

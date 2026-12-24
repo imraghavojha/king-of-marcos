@@ -179,15 +179,22 @@ export class Cues {
   staged(line: Speech | null) { if (line) this.speech.push(line); else this.reset(); }
   line(e: Extract<SimEvent, { type: 'line' }>) { this.lines.push(e); }
 
+  /** Who calls out to you: never you, and nobody who lies on the ground while another still stands. */
+  private friend() {
+    const { mixer, ctx, me } = this.scene, far = (p: { health: number; position: Vec3 }) => mixer.distance(...p.position) + (p.health > 0 ? 0 : 1e4);
+    return ctx.snapshot?.players.filter((p) => p.id !== me).sort((a, b) => far(a) - far(b))[0];
+  }
+
   update() {
     this.blow();
     const { mixer, ctx, bank } = this.scene;
     for (const e of this.lines) {
       const at = this.speech.find((s) => s.id === e.id && s.speaker === e.speaker);
-      const speaker = ctx.snapshot?.players.find((p) => p.character === e.speaker), own = speaker?.id === this.scene.me;
-      const key = `line.${e.speaker}.${slug(e.id)}`;
+      // `player` is whichever friend is nearest. `phone` is the friend who is not here: at your ear, wherever you go.
+      const speaker = e.speaker === 'player' ? this.friend() : ctx.snapshot?.players.find((p) => p.character === e.speaker), own = speaker?.id === this.scene.me || e.speaker === 'phone';
+      const key = `line.${e.speaker === 'player' ? speaker?.character : e.speaker}.${slug(e.id)}`;
       if (!bank.has(key)) continue;
-      const [x, y, z] = at?.position ?? speaker?.position ?? [mixer.ear.x + mixer.ear.fx * 3, mixer.ear.y, mixer.ear.z + mixer.ear.fz * 3];
+      const [x, y, z] = (e.speaker !== 'player' && at?.position) || speaker?.position || [mixer.ear.x + mixer.ear.fx * 3, mixer.ear.y, mixer.ear.z + mixer.ear.fz * 3];
       // Two people never talk over each other. The mixer waits for a line that is still being decoded.
       const wait = Math.max(AHEAD, this.busy - mixer.now, Math.min(2.6, this.scene.fight.roarUntil - mixer.now)), length = bank.seconds(key);
       mixer.play(key, x, y, z, 0, own ? FLAT : URGENT | NOW, 1, wait);
