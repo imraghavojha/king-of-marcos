@@ -42,7 +42,7 @@ export function hang(c: C, i: number) {
   forget(c, 'cloth/hung');
   c.counters['cloth/wait'] = turning(c);
   c.counters['cloth/hands'] = 0;
-  for (const k of ['horn', 0, 1, 2, 'l0', 'l1', 'l2']) forget(c, 'cloth/' + k);
+  for (const k of ['horn', 's0', 's1', 's2', 'l0', 'l1', 'l2']) forget(c, 'cloth/' + k);
   mark(c, 'cloth/hung');
   c.act({ signal: 'cloth/hung' });
   c.act({ signal: 'cloth/' + side });
@@ -113,7 +113,7 @@ function stones(c: C) {
   const side = WINDOWS[c.counters['cloth/window']].side, to = TARGETS[side];
   if (t >= HORN && mark(c, 'cloth/horn')) blow(c);
   LAND.forEach((land, k) => {
-    if (t >= land - FLIGHT && mark(c, 'cloth/' + k)) {
+    if (t >= land - FLIGHT && mark(c, 'cloth/s' + k)) {
       c.act({ signal: 'stone/loose' });
       // The front is thrown at by the two in front of it, the hill side by the one on the hill.
       hurl(c, side === 'front' ? (k === 1 ? 'engineWest' : 'engineSouth') : k === 1 ? 'engineWest' : 'engineHill', to[k], FLIGHT, 8.5, 420);

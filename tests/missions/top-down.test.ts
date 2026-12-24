@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { hang as hangs } from '../../content/missions/09-top-down/cloth.ts';
 import { LIPS } from '../../content/missions/09-top-down/lean.ts';
 import { stages } from '../../content/missions/09-top-down/stages.ts';
 import { AWAY, building, clearance, course, floorOf, holes, inTower, levels, lookouts, OPEN, spot, storey, WINDOWS, type Side } from '../../content/missions/09-top-down/places.ts';
@@ -138,6 +139,18 @@ for (const [name, { from, points }] of Object.entries(ways))
     assert.ok(t.heard.includes('kellam/fall/6'), 'the tower is down');
     assert.ok(p.health > 0);
   });
+
+// `cloth/1` was both "player 1 carries it" and "stone 1 is on its way": with player 1 on the ground a stone came in every step.
+test('red cloth brings three stones, also when somebody is on the ground', built, async () => {
+  const t = await tower(4), { g } = t, seen = new Set<object>();
+  hangs(g.runtime as never, 0);
+  for (let k = 0; k < 30 * 12; k++) {
+    g.s.players[0].health = 0;
+    t.step(undefined, false);
+    for (const m of g.s.missiles) seen.add(m);
+  }
+  assert.ok(seen.size >= 3 && seen.size < 9, seen.size + ' stones');
+});
 
 test('running away is not the end: it falls when somebody turns round, or stands about for ten seconds', built, async () => {
   for (const [turns, stays] of [[true, true], [false, true], [false, false]]) {

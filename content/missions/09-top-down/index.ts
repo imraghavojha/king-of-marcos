@@ -48,11 +48,11 @@ const turned = (p: PlayerState) => {
   const [x, , z] = areas.nine.center, dx = x - p.position[0], dz = z - p.position[2];
   return (-Math.sin(p.yaw) * dx - Math.cos(p.yaw) * dz) / Math.hypot(dx, dz) > 0.5;
 };
-/** It falls when all of them are out and one of them sees it: on stopping at the van, on turning round, or after standing about long enough. */
+/** It falls when all of them are out and one of them sees it: on stopping at the van, on turning round, or after standing about long enough. After forty seconds outside it falls wherever they are. */
 function seen(c: C) {
   if (!standing(c).length || living(c).filter((p) => !outside(c, p)).length) return forget(c, 'outside'), false;
   mark(c, 'outside');
-  return standing(c).some((p) => (atVan(p) && Math.hypot(p.velocity[0], p.velocity[2]) < 3) || (near(p, 60) && turned(p)) || (near(p, 45) && since(c, 'outside') > 10));
+  return since(c, 'outside') > 40 || standing(c).some((p) => (atVan(p) && Math.hypot(p.velocity[0], p.velocity[2]) < 3) || (near(p, 60) && turned(p)) || (near(p, 45) && since(c, 'outside') > 10));
 }
 /** Said once in the whole mission, whichever act it happens in. */
 const once = (id: string, when: (c: C) => boolean, actions: Action[], gap = 0): Beat => ({ id: 'say/' + id, when: (c) => c.counters['said/' + id] === undefined && when(c) && c.tick - host(c).s.acts.lastBeat >= gap * 30 && mark(c, 'said/' + id), actions });

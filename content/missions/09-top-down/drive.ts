@@ -2,7 +2,7 @@ import type { MissionContext } from '../../../src/sim/mission.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
-import { host, mark, since } from '../06-home-court/host.ts';
+import { forget, host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 import { FLIGHT, hurl, living } from './tower.ts';
 import { spot } from './places.ts';
@@ -233,12 +233,17 @@ function opens(c: C) {
     }
   }
 }
-/** Nobody is in it any more, and nobody is near it: then they walk, as in every other way out. Whoever is only ahead of it while his sister drives waits for her at the carts. */
+/**
+ * Nobody is in it, and nobody is near it: then they walk, as in every other way out. Only as long as it stands there or is a wreck, and once shots
+ * have fallen. After he has let them pass his sister drives it home in any case, wherever they are, and only this act can stop it there.
+ */
 export function strays(c: C) {
-  const v = van(c), left = !v || !(v.health > 0) || (living(c).length > 0 && !v.occupants.length && living(c).every((p) => Math.hypot(p.position[0] - v.position[0], p.position[2] - v.position[2]) > 45 && !((v.route || since(c, 'drive/alone') >= 0) && p.position[2] > v.position[2] && flat(p.position, CARTS) < 60)));
-  if (!left) { delete c.counters['drive/left']; return false; }
+  const v = van(c), wreck = !v || !(v.health > 0), far = !wreck && living(c).length > 0 && !v.occupants.length && living(c).every((p) => Math.hypot(p.position[0] - v.position[0], p.position[2] - v.position[2]) > 45);
+  if (!wreck && (!far || (passed(c) && !broken(c)))) { forget(c, 'drive/left'); return false; }
   mark(c, 'drive/left');
-  return since(c, 'drive/left') > 5;
+  if (since(c, 'drive/left') <= 5) return false;
+  if (v) delete v.route;
+  return true;
 }
 export function driveTalk(c: C) {
   const him = since(c, 'guard/follows') >= 0, t = since(c, 'last/home');

@@ -338,7 +338,7 @@ test('the last man: over the bridge between lowered crossbows, or not', built, a
 
 test('the drive: he looks in, they make room, and they are home; whoever gets out is driven after', built, async () => {
   const { person } = await import('../../tools/lab/person.ts'), { led } = await import('../../src/lab/adapter.ts');
-  for (const how of ['stays in', 'walks beside it', 'walks ahead']) {
+  for (const how of ['stays in', 'walks beside it', 'walks ahead', 'goes back', 'is far away']) {
     const leaves = how !== 'stays in';
     const t = await later('last', spot(3, 20, -1)), { g, has, n } = t;
     t.wait(0.5);
@@ -346,14 +346,14 @@ test('the drive: he looks in, they make room, and they are home; whoever gets ou
     const h = g.s.people.find((q) => q.id === 'last')!;
     h.position = [...areas.litter.center];
     t.put(t.p, [areas.van.center[0] + 3, areas.van.center[1], areas.van.center[2]]);
-    const bot = person(g, 5, 0);
+    const bot = person(g, 5, 0), there = ([x, z]: [number, number]): Vec3 => [x, g.world.groundHeight(x, z, -15), z];
     let snap = g.tick().snapshot, worst = 100;
     for (let k = 0; k < 30 * 170 && !has('drive/home'); k++) {
       const out = leaves && has('drive/pass');
       // Out of it, and never in again. He goes along beside it.
       const v = g.s.vehicles.find((q) => q.kind === 'suburban')!;
       if (out && t.p.vehicle !== null) { v.occupants.splice(0); t.p.vehicle = null; }
-      if (out && k % 20 === 0) how === 'walks ahead' ? t.put(t.p, [104, g.world.groundHeight(104, 134, -30), 134]) : t.put(t.p, [v.position[0] + 5, g.world.groundHeight(v.position[0] + 5, v.position[2], v.position[1] + 1), v.position[2]]);
+      if (out && k % 20 === 0) how !== 'walks beside it' ? t.put(t.p, there(how === 'walks ahead' ? [104, 134] : how === 'goes back' ? [100, 24] : [40, 190])) : t.put(t.p, [v.position[0] + 5, g.world.groundHeight(v.position[0] + 5, v.position[2], v.position[1] + 1), v.position[2]]);
       g.input(1, out ? { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 } : { ...bot.play(led(g, snap)), seq: g.s.time + 1 });
       const r = g.tick();
       snap = r.snapshot;
@@ -367,4 +367,18 @@ test('the drive: he looks in, they make room, and they are home; whoever gets ou
     assert.ok(worst > 60, 'nobody shoots at them: ' + worst);
     assert.ok(t.until(() => t.act() === 'look', 8), t.act());
   }
+});
+
+test('outside, and nobody ever looks round: it falls all the same, and no empty van goes round and round', built, async () => {
+  const t = await later('drive', [93, -23.3, 22.4]), { g } = t, v = g.s.vehicles.find((q) => q.kind === 'suburban')!;
+  // A shot has fallen, and then they walk off, a long way from the tower and from the van.
+  t.n['drive/broken'] = t.n['drive/pass'] = g.s.time;
+  v.route = [[...v.position]];
+  const far: Vec3 = [104, g.world.groundHeight(104, 150, -30), 150], away = () => ({ yaw: toward(t.p, spot(9, 0, 0)) + Math.PI });
+  for (let k = 0; k < 30 * 75 && t.act() !== 'look'; k++) {
+    if (k % 15 === 0) t.put(t.p, far), t.quiet();
+    t.step(away);
+  }
+  assert.equal(t.act(), 'look');
+  assert.equal(v.route, undefined, 'nobody drives it any more');
 });
