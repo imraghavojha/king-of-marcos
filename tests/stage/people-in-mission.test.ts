@@ -6,6 +6,7 @@ import { registerHooks } from 'node:module';
 import test from 'node:test';
 import * as T from 'three/webgpu';
 import type { ClientContext } from '../../src/client/core/context.ts';
+import { later } from '../sim/clock.ts';
 
 // What Vite does for the browser: an imported picture is its address, and a glob is a list of files. Here nobody looks at either.
 registerHooks({
@@ -39,7 +40,9 @@ test('the people of mission 1 are drawn when the real stage plays the real missi
   const [{ Session }, { levelFor }, { create }, { count, onStage }] = await Promise.all([import('../../src/lab/session.ts'), import('../../tools/lab/level.ts'), import('../../src/client/stage/index.ts'), import('../../src/client/stage/people.ts')]);
   const level = (await levelFor('01-quiet-hours'))(), session = new Session({ mission: '01-quiet-hours', act: 'run', seed: 1, players: [{ id: 0, character: 'raghav' }], difficulty: 'easy' } as never, level), idle = { seq: 0, moveX: 0, moveZ: 0, yaw: 0, pitch: 0, buttons: 0 };
   let snapshot = session.step([idle as never]).snapshot;
-  for (let i = 0; i < 420; i++) snapshot = session.step([idle as never]).snapshot;
+  // The camera stands where the first runner is, and he has to have come to where the others are: that is a way, so with the new walk it takes longer.
+  // 500 ticks with the old one, 675 with the new one, and five or six people are before the camera. With 420 it was three with the old and two with the new.
+  for (let i = 0; i < later(500); i++) snapshot = session.step([idle as never]).snapshot;
   const people = snapshot.people ?? [], middle = people.find((p) => p.id === 'runner0') ?? people[0], read = async (path: string) => Uint8Array.from(readFileSync(new URL('../../assets/built/' + path, import.meta.url))).buffer, scene = new T.Scene(), camera = new T.PerspectiveCamera(60, 1.7, 0.1, 500);
   camera.position.set(middle.position[0], middle.position[1] + 1.6, middle.position[2] + 6);
   const warnings: string[] = [], warn = console.warn; console.warn = (...a: unknown[]) => { warnings.push(a.map((x) => (x instanceof Error ? x.stack?.split('\n').slice(0, 3).join(' ') : String(x))).join(' ')); };
