@@ -147,21 +147,27 @@ function guard(f: Frame) {
   n.key = 'guard';
   n.role = 'owner';
   const near = f.s.players.map((p) => p.position).sort((a, b) => Math.hypot(a[0] - n.position[0], a[2] - n.position[2]) - Math.hypot(b[0] - n.position[0], b[2] - n.position[2]))[0];
-  if (!f.has('guard/found')) {
-    // By torchlight, with a wrench against the pipe: three, and three.
-    const post = areas.nineEast.center, k = f.has('nine/knock') ? f.age('nine/knock') : 9, beat = k < 1.1 ? k % 0.36 : k < 2.4 && k > 1.3 ? (k - 1.3) % 0.36 : 9, hit = Math.exp(-beat * 9);
-    if (Math.hypot(n.position[0] - post[0], n.position[2] - post[2]) > 2.5) return;
-    const pipe = f.at(n.position, 0.42, 0, -0.42, n.yaw);
-    n.pose = 'wait';
-    n.rightHand = f.at(n.position, 0.3, 1.24, -0.32 - 0.12 * hit, n.yaw);
-    f.put('pipe', 'pole', pipe, { size: 1.02 });
-    f.put('wrench', 'staff', f.at(n.position, 0.34, 1.26, -0.34 - 0.12 * hit, n.yaw), { yaw: n.yaw + Math.PI / 2, size: 0.18 });
-    // How he has lived since December 30.
-    f.put('guardBed', 'litter', f.at(n.position, -1.3, 0.1, 0.5, n.yaw), { yaw: n.yaw });
-    f.put('guardFlask', 'flask', f.at(n.position, -0.7, 0, -0.3, n.yaw));
-    f.put('guardBag', 'bag', f.at(n.position, -1.2, 0, 1.6, n.yaw), { yaw: 0.6 });
-    f.lamp('guardLamp', f.at(n.position, -0.72, 0.02, 0.1, n.yaw), true, 240);
-    return;
+  // How he has lived since December 30: the store behind the door, with everything along its left wall.
+  if (Math.abs(f.s.players[0].position[1] - levels[8]) < 9 && !f.has('kellam/fall/3')) {
+    f.put('guardBed', 'litter', spot(9, -7.1, -13.4, 0.1), { yaw: TO.engines });
+    f.put('guardFlask', 'flask', spot(9, -6.3, -12.7), { yaw: 1 });
+    f.put('guardBag', 'bag', spot(9, -7, -11.6), { yaw: 0.6 });
+    f.lamp('guardLamp', spot(9, -6.35, -13), true, 240);
+    f.put('pipe', 'pole', spot(9, -3.75, -10.98), { size: 1.02 });
+  }
+  // At the wall beside the door until somebody is in there with him, and then a step towards them.
+  const wall = spot(9, -4.2, -11.4), came = f.has('guard/found') ? clamp(f.age('guard/found') / 1.1) : 0;
+  if (came < 1 && Math.hypot(n.position[0] - areas.post.center[0], n.position[2] - areas.post.center[2]) < 2.5) {
+    n.position = [0, 1, 2].map((k) => wall[k] + (n.position[k] - wall[k]) * came) as Vec3;
+    if (!came) {
+      // With a wrench against the pipe: three, and three.
+      const k = f.has('nine/knock') ? f.age('nine/knock') : 9, beat = k < 1.1 ? k % 0.36 : k < 2.4 && k > 1.3 ? (k - 1.3) % 0.36 : 9, hit = Math.exp(-beat * 9);
+      n.yaw = TO.engines;
+      n.pose = 'wait';
+      n.rightHand = f.at(wall, 0.3, 1.24, -0.2 - 0.12 * hit, n.yaw);
+      f.put('wrench', 'staff', f.at(wall, 0.34, 1.26, -0.22 - 0.12 * hit, n.yaw), { yaw: n.yaw + Math.PI / 2, size: 0.18 });
+      return;
+    }
   }
   // The last of the coffee goes into the lid, and the lid goes to whoever stands next to him.
   const t = f.has('guard/thermos') ? f.age('guard/thermos') : -1;

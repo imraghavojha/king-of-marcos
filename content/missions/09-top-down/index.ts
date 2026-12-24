@@ -4,7 +4,7 @@ import { CAUGHT, SHAFT, AWAY, BACK, areas, piles, building, clearance, course, l
 import { brace, drops, fell, finale, follow, highest, linger, living, lowest, remap, standing } from './tower.ts';
 import { MOMENT, lean, leaning, settled, split } from './lean.ts';
 import { cloth, clothGoal, helper, ROLLS, rolls } from './cloth.ts';
-import { banner, signing, climbers, curious, empty, guard, hospital, rubble, run, runners, sewers, sidestep, tables } from './people.ts';
+import { apart, banner, signing, climbers, curious, empty, guard, hospital, rubble, run, runners, sewers, sidestep, tables } from './people.ts';
 import { open } from './floors.ts';
 import { forget, host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
@@ -119,7 +119,7 @@ const talk: Beat[] = [
 ];
 /** Somebody has gone out of the house, whatever he was asked in there. */
 const away: Beat = { id: 'away', when: leaves, actions: [{ goto: 'out' }] };
-const always = [...tower, ...talk, alive('map', remap)];
+const always = [...tower, ...talk, alive('map', remap), alive('apart', apart)];
 
 export default {
   // Nobody rings in there: half of the way down is somebody holding his breath.

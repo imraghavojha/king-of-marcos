@@ -6,6 +6,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { building, DOOR, floorOf, inTower, spot } from './places.ts';
 import { near, unaware } from './life.ts';
 import { lines } from './lines.ts';
+import { freeze } from './people.ts';
 import { fell, living, standing } from './tower.ts';
 import { split } from './lean.ts';
 
@@ -112,9 +113,9 @@ export function hush(c: C) {
   for (let i = 0; i < v.count; i++) {
     if (!(a.hp[i] > 0) || v.pose[i] || v.engine[i] || Math.hypot(...inTower(v.x[i], v.z[i])) > 30) continue;
     // Those who belong further down stay there, and stand still. The house makes noises they do not like.
-    if (LOWER.includes(a.groups[a.group[i]])) pose(g, i, 'spectate'), (a.calm[i] = 1);
+    if (LOWER.includes(a.groups[a.group[i]])) freeze(c, i);
     else if (!c.looks([v.x[i], v.y[i] + 1.4, v.z[i]], 30)) c.retire(v.id[i]);
-    else pose(g, i, 'spectate'), (a.calm[i] = 1);
+    else freeze(c, i);
   }
 }
 

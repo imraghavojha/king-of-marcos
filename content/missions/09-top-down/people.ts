@@ -90,6 +90,31 @@ export function climbers(c: C) {
   n['climb/' + v.id[last] + '/t'] = c.tick;
 }
 
+// ---- Standing still
+/** He stops where he is and looks. Two who were just passing each other would stand in one another from then on: the second goes half a metre further. */
+export function freeze(c: C, i: number) {
+  const g = host(c), a = g.s.army, v = a.view;
+  for (let j = 0; j < v.count; j++) if (j !== i && a.hp[j] > 0 && v.pose[j] && Math.abs(v.y[i] - v.y[j]) < 0.5 && Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j]) < 0.45) { c.counters['apart/' + v.id[i]] = 7; break; }
+  pose(g, i, 'spectate');
+  a.calm[i] = 1;
+}
+export function apart(c: C) {
+  if (c.tick % 3) return;
+  const g = host(c), a = g.s.army, v = a.view;
+  for (const key in c.counters) {
+    if (!key.startsWith('apart/')) continue;
+    const i = v.id.indexOf(+key.slice(6)), left = c.counters[key]--;
+    if (left <= 0 || i < 0 || !(a.hp[i] > 0)) { delete c.counters[key]; continue; }
+    // Wherever there is floor at the same height, each in a direction of his own.
+    for (let k = 0; k < 6; k++) {
+      const turn = v.id[i] * 2.4 + k * 1.05, x = v.x[i] + 0.1 * Math.cos(turn), z = v.z[i] + 0.1 * Math.sin(turn), y = g.world.groundHeight(x, z, v.y[i] + 0.4);
+      if (Math.abs(y - v.y[i]) > 0.15) continue;
+      [v.x[i], v.y[i], v.z[i]] = [x, y, z];
+      break;
+    }
+  }
+}
+
 // ---- The night guard
 /** He has something to do first, on the only floor where nothing has happened. */
 export const signing = (c: C) => since(c, 'guard/found') >= 0 && since(c, 'guard/follows') < 0;

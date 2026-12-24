@@ -7,6 +7,7 @@ import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
 import { building, CAUGHT, FAR, CLINGS, JAM, floorOf, inTower, levels, LIFTDOORS, RIDE, SHAFT, spot, STOP, storey, TO } from './places.ts';
 import { stay, turn, walk } from './life.ts';
 import { lines } from './lines.ts';
+import { freeze } from './people.ts';
 import { drop, living } from './tower.ts';
 
 // Three stones too many. What they take on five, four and three is the stairs, and the only thing that still goes down is the lift the
@@ -18,7 +19,7 @@ export const BALES: [number, number][] = [[-5.2, 1.5], [-0.8, 1.5]];
 const PIECES = ['car', 'stones'];
 /** Seconds of the ride in which the two of them are in the car, and in which one looks up. */
 export const LOOK = [13.4, 16.6] as const;
-const GOES = RIDE[2][0], ENDS = RIDE[RIDE.length - 1][0];
+const ENDS = RIDE[RIDE.length - 1][0];
 
 export const cut = (c: C) => since(c, 'stairs/gone') >= 0;
 export const riding = (c: C) => since(c, 'lift/go') >= 0 && since(c, 'lift/down') < 0;
@@ -122,8 +123,7 @@ function ride(c: C) {
   if (!fast) {
     const { army: a } = host(c).s, v = a.view;
     for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !v.engine[i] && v.y[i] > levels[3] - 0.5 && Math.abs(v.x[i] - spot(5, -3, -2)[0]) < 22 && Math.abs(v.z[i] - spot(5, -3, -2)[2]) < 22) {
-      pose(host(c), i, 'spectate');
-      a.calm[i] = 1;
+      freeze(c, i);
     }
   }
   // He stands beside them, wherever that is by now.
