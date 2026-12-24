@@ -69,6 +69,8 @@ S['hand-walk'] = { title: 'a hand while walking', seconds: 2.8, view: behind, st
 // The grenade of critic.mjs: five metres in front of him, and one behind him.
 S['blast-front'] = { title: 'a grenade in front, 5 m', seconds: 3.2, view: [0.35, 0.5, 4], blows: [[0.5, { kind: 'blast', part: 'torso', push: [-0.78, 2.02, 4.3] }, {}]] };
 S['blast-back'] = { title: 'a grenade behind, 5 m', seconds: 3.2, view: [0.35, 0.5, 4], blows: [[0.5, { kind: 'blast', part: 'torso', push: [0.6, 2.02, -4.3] }, {}]] };
+// Goes down against the front of a parked car, with a foot under the bumper: nobody may be thrown into the air by where he stood.
+for (const [n, d, x, z] of [[1, 0.25, 3, -2.5], [2, 0.12, -2.5, -3], [3, 0.4, 0.5, -4], [4, 0.05, 2, 2]] as const) S[`car-front-${n}`] = { title: `goes down at a parked car ${n}`, seconds: 3.2, view: [0.5, 0.3, 5], things: () => [thing('car', 0.3, 0.7, -2.2 - d, 0.88, 0.7, 2.2)], blows: [[0.5, shove(x, z), { metres: 0.21 }], [0.9, shove(-x, z), { metres: 0.21, floored: 90 }]] };
 S['over-wall'] = { title: 'thrown over a low wall', seconds: 5, view: [1.9, 0.3, 4.6], things: () => [thing('rail', 0, 0.38, -0.95, 3, 0.38, 0.16)], blows: [[0.5, { kind: 'shove', part: 'torso', push: [0.3, 0.3, -3.4] }, { floored: 48, metres: 0.5 }]] };
 export const SCENES = S;
 
