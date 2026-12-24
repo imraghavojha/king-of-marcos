@@ -487,3 +487,72 @@ def way_down(s, land, a, out, wide, top, set_=None, slope=9.0, always=None, over
         n = max(1, round((top - g) / 0.155))
         if always != "ramp" and top - g > 0.42 and l >= 0.33 * (n - 1): s.steps((a[0] + out[0] * l, a[1] + out[1] * l, g), (*a, top), wide, n, over, cheeks=cheeks, set_=set_); return "steps", l, g
     raise ValueError("the ground runs away")
+
+
+def ramp(s, a, b, wide, over=CONC, deep=0.45, set_=None):
+    """The street's ramp, with a footing under it where the hill stands high above the origin."""
+    before = len(s.kit.panels); s.ramp(a, b, wide, over, deep, set_=set_)
+    for p in s.kit.panels[before:]:
+        l = p.props["size"][1]; low = p.center[2] - abs(math.sin(p.tilt)) * l / 2 - 0.32
+        if low - 0.3 > 0.1: p.props["supports"] = s.kit.panel(s.name("footing"), "floor", "concrete", (p.center[0], p.center[1], (low + 0.3) / 2), p.yaw, 0.0, (wide, l * math.cos(p.tilt), low - 0.3), 0, set=set_).name
+
+
+def footpath(s, land, points, wide, over=("concrete#c6bca9@0.4",), lift=0.05, step=3.4, cuts=None, ends=None):
+    """A paved walk laid on the hill along `points`, in slabs that follow the slope. Appends the ground cuts it needs to `cuts`."""
+    n = 0; heights = ends or {}
+    for a, c in zip(points, points[1:]):
+        l = math.dist(a, c); k = max(1, round(l / step)); q = [(a[0] + (c[0] - a[0]) * i / k, a[1] + (c[1] - a[1]) * i / k) for i in range(k + 1)]; side = (-(c[1] - a[1]) / l * wide / 2, (c[0] - a[0]) / l * wide / 2)
+        top = lambda p: heights.get(tuple(p), max(land(*p), (land(p[0] + side[0], p[1] + side[1]) + land(p[0] - side[0], p[1] - side[1])) / 2) + lift)
+        for p, e in zip(q, q[1:]):
+            z0, z1 = top(p), top(e); ramp(s, (*p, z0), (*e, z1), wide, over[n % len(over)]); n += 1
+            if cuts is not None: cuts.append(cut_ring(s.kit, [(p[0] + side[0], p[1] + side[1]), (e[0] + side[0], e[1] + side[1]), (e[0] - side[0], e[1] - side[1]), (p[0] - side[0], p[1] - side[1])], min(z0, z1) - 0.2))
+
+
+def bed_ring(s, x0, y0, x1, y1, land, over=0.42, wall=None, seed=1): g = min(land(x, y) for x in (x0, x1) for y in (y0, y1)); hi = max(land(x, y) for x in (x0, x1) for y in (y0, y1)); return s.planter(x0, y0, x1, y1, g - 0.1, hi - g + over, wall or STONE, "stucco#d6ccb6@0.35", seed=seed, thick=0.28)
+
+
+def vent_unit(m, w, d, t):
+    """An air-conditioning unit on legs, a fan on top."""
+    m.box((-w / 2, -d / 2, 0.0), (w / 2, d / 2, 0.15), IRON, "z-"); m.box((-w / 2, -d / 2, 0.15), (w / 2, d / 2, t), "paint#c9c7bd@0.4", "z-"); n = max(1, round(w / 0.9))
+    for i in range(n): x = -w / 2 + 0.06 + i * w / n; [m.box((x, -d / 2 - 0.02, 0.3 + j * 0.16), (x + w / n - 0.12, -d / 2, 0.36 + j * 0.16), "paint#7d7f7d@0.4", "y+") for j in range(int((t - 0.45) / 0.16))]
+    for i in range(n): x = -w / 2 + (i + 0.5) * w / n; r = min(w / n, d) * 0.42; m.lathe([(r, t), (r, t + 0.1), (r * 0.9, t + 0.1), (r * 0.85, t + 0.02), (0, t + 0.03)], (x, 0, 0), IRON, 10); m.beam((x - r * 0.8, 0, t + 0.08), (x + r * 0.8, 0, t + 0.08), 0.07, 0.02, "paint#8f9294@0.3")
+
+
+def rack(s, land, x, y, turn=0.0):
+    c = (x, y); g = land(*c); p = s.kit.panel(s.name("rack"), "rail", "railing", (*c, g + 0.42), turn, 0, (0.8, 0.84, 0.06), 0); m = p.mesh((*c, g)); pts = [(-0.35, 0, -0.1), (-0.35, 0, 0.6), (-0.22, 0, 0.8), (0.22, 0, 0.8), (0.35, 0, 0.6), (0.35, 0, -0.1)]; [m.tube(a, e, 0.026, GALV, 6, caps=False) for a, e in zip(pts, pts[1:])]
+
+
+def bicycle(s, land, x, y, turn, colour, lean=0.12):
+    g = land(x, y); p = s.kit.panel(s.name("bicycle"), "rail", "railing", (x, y, g + 0.5), turn, 0, (1.7, 1.0, 0.1), 0); m = p.mesh((x, y, g)); T_ = lambda u, z: (u, z * lean, z)
+    for u in (-0.52, 0.52): ring = [T_(u + 0.33 * math.cos(i * math.pi / 6), 0.34 + 0.33 * math.sin(i * math.pi / 6)) for i in range(12)]; [m.tube(ring[i], ring[(i + 1) % 12], 0.02, "paint#17181a@0.3", 4, caps=False) for i in range(12)]; [m.tube(T_(u, 0.34), ring[i], 0.004, STEELY, 3, caps=False) for i in range(0, 12, 2)]
+    for a, e in (((-0.52, 0.34), (-0.12, 0.3)), ((-0.12, 0.3), (0.38, 0.78)), ((-0.24, 0.78), (0.38, 0.8)), ((-0.12, 0.3), (-0.26, 0.86)), ((-0.24, 0.78), (-0.52, 0.34)), ((0.36, 0.92), (0.52, 0.34))): m.tube(T_(*a), T_(*e), 0.017, colour, 5, caps=False)
+    m.box((-0.38, 0.05, 0.86), (-0.14, 0.17, 0.91), IRON); m.beam((0.38, -0.15, 0.95), (0.38, 0.37, 0.95), 0.025, 0.025, IRON)
+
+
+def wheelie(m, w, d, t, colour="paint#3b5a46@0.3"):
+    """A big waste bin on four wheels."""
+    b = -t / 2; a, e = w / 2, d / 2; lo = [(-a + 0.08, -e + 0.05), (a - 0.08, -e + 0.05), (a - 0.08, e - 0.05), (-a + 0.08, e - 0.05)]; hi = [(-a, -e), (a, -e), (a, e), (-a, e)]
+    for i in range(4): j = (i + 1) % 4; m.quad((*lo[i], b + 0.18), (*lo[j], b + 0.18), (*hi[j], t / 2 - 0.12), (*hi[i], t / 2 - 0.12), colour, (hi[i][0] + hi[j][0], hi[i][1] + hi[j][1], 0))
+    m.box((-a - 0.03, -e - 0.03, t / 2 - 0.12), (a + 0.03, e + 0.03, t / 2), "paint#26282b@0.3"); [m.tube((x, y - 0.05, b + 0.09), (x, y + 0.05, b + 0.09), 0.09, IRON, 8) for x in (-a + 0.2, a - 0.2) for y in (-e + 0.15, e - 0.15)]
+
+
+def set_down(h, p, x, y, z, storey):
+    """Moves a street piece of the occupation, made for the ground, on to a floor upstairs."""
+    k = h.kit; tall = p.props["size"][1]; p.center = (x, y, z + tall / 2); p.props["storey"] = storey; p.props["supports"] = nearest(h, x, y, z).name; p.meshes = {(tuple(p.center), False, ""): list(p.meshes.values())[0]}; return p
+
+
+def bags(h, x, y, z, storey, turn=0.0, long=2.4, rows=4):
+    p = sandbags(h.street, x, y, z, turn, long, rows)
+    if storey: p.props["size"][1] = round(0.27 * rows, 4); set_down(h, p, x, y, z, storey)
+    return p
+
+
+class Raised:
+    """A mesh seen from a higher floor, and turned a quarter if asked."""
+    def __init__(self, m, z, turned=False): self.m, self.z, self.t = m, z, turned
+    def p(self, q): x, y, z = q; return (-y, x, z + self.z) if self.t else (x, y, z + self.z)
+    def box(self, a, c, material, skip=""):
+        if not self.t: return self.m.box(self.p(a), self.p(c), material, skip)
+        turn_ = {"x-": "y-", "x+": "y+", "y-": "x+", "y+": "x-"}; self.m.box((-c[1], a[0], a[2] + self.z), (-a[1], c[0], c[2] + self.z), material, " ".join(turn_.get(k, k) for k in skip.split()))
+    def lathe(self, profile, at, *more): self.m.lathe(profile, self.p(at), *more)
+    def beam(self, a, c, *more, **k): self.m.beam(self.p(a), self.p(c), *more, **k)
