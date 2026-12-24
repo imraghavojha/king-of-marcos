@@ -1,0 +1,34 @@
+Tests on 28841ca6 (cloud/new-walk): tests/sim, tests/core, tests/lab and tests/sim.test.ts
+FIRST THE BARE LIST. The reasons, GAME or TEST, follow in this file. 108 files, 927 tests: 904 passed, 23 failed, 0 skipped. On ec0bb15b it was 10.
+
+NEW SINCE ec0bb15b: 16
+  boss-rules:55           nobody raises a hand against somebody in a net, and nobody throws a net while he raises his
+  chase:36                after some seconds they are out of breath and fall back
+  course:91               stepping off he catches the lip behind him, stays 2 m below it, shoots with one hand and drops
+  course:104              he jumps from one lip to the next, and up again
+  course:112              a floor tips: he slides and shoots, scrambles up again, and men and desks go down
+  course:163              alone, a neighbour takes his wrist and pulls him up, though he needs a hand
+  course:173              a friend does the same, and may let go
+  course:216              shot while he hangs he falls, and below the pit he is dead
+  course:301              whoever has pulled a friend up steps back, and the two do not stand in one another
+  drag:25                 walking backwards with use held takes a friend along at 1.6 m/s, and he does not bleed
+  herd:127                a pressing mass leaves a player room, slows him down, and closes behind him last
+  mission-tools:97        wounded are carried, dropped, and followers find a hideout
+  plays:162               burden: with somebody on his shoulders they come close and dare, and a friend with a gun keeps them off
+  squad:7                 eight men are dangerous to a good shot who stands still, and hit no harder for it
+  squad:17                they get there by smoke, by both sides and together
+  water-and-traps:110     walking through an open side of a damaged deck does not force a climb
+
+STILL FAILING: 7
+  moments:125             players find the place where it waits, even without a goal, and see every step
+  quiet:33                no way round: something flies to his other side, and then he goes
+  boss-rules:106          one who walks away after the first one is not reached by the second
+  course:79               he jumps short, catches the far lip, hangs, moves along and pulls himself up
+  course:130              he jumps from a sinking slab to one that rises, and takes its speed with him
+  plays:94                hold: leaning on the door keeps it shut, letting go loses it, and it really opens
+  water-and-traps:66      both theatre traps release players, companions and soldiers without teleporting
+
+GONE: 3
+  boss-gait:47            bots that react after 0.4 s are hit about as often as they were
+  course:198              he ducks before a beam, a slab that has come down and a low door, but not before a table
+  parking:189             blocked solo approach highlights the ladder without moving the authored finish
