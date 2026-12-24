@@ -16,7 +16,7 @@ AIM = dict(rp=(0.2, 0.36, -0.44), rd=(0.0, 0.66, -0.75), re=(0.9, -0.3, 0))
 
 def clips(keyed, guard):
     for cls, (left, _, rest) in KIT.items():
-        tag = f"_{cls}" if cls else ""; info = dict(layer="full", **({"cls": cls} if cls else {})); G = {**guard, **rest, **STANCE}
+        tag = f"_{cls}" if cls else ""; info = dict(layer="full", **({"cls": cls} if cls else {})); G = {k: v for k, v in {**guard, **rest, **STANCE}.items() if k != "slide"}
         shield = left == "shield"
         # Whoever holds a shaft or a gun lets go with the left hand. A key without `slide` means that.
         hold = {} if shield or "slide" not in rest else dict(rp=rest["rp"])

@@ -2,6 +2,7 @@ import type { Game } from './index.ts';
 import type { PlayerState, UnitId, Vec3 } from '../shared/types.ts';
 import type { Contingent, Encounter } from './mission.ts';
 import { planNames, type About } from './bands.ts';
+import { forgotten, isAlone } from './crew.ts';
 import { levelOf } from './difficulty.ts';
 import { hidden } from './director.ts';
 import { crate, enough, torchable } from './jobs.ts';
@@ -91,6 +92,8 @@ export function options(g: Game, mix: readonly Encounter[]): Option[] {
   }
   for (const [band, kind] of Object.entries(BANDS)) {
     if (!known.includes(band) || out.some((o) => o.band === band)) continue;
+    // Alone one idea at a time.
+    if (isAlone(g) && g.s.bands.length) continue;
     // The author's list decides. Without one, whoever belongs to the army of this mission.
     if (bands ? !bands.includes(band) : team && !kind.of.includes(team)) continue;
     if (kind.open && g.s.players.every((p) => p.health <= 0 || roofed(g, p))) continue;
@@ -111,7 +114,7 @@ export function whose(g: Game): PlayerState | undefined {
   for (const p of alive) {
     const lonely = alive.length > 2 && alive.every((o) => o === p || flat(o.position, p.position) > 18),
       waited = (s.time - (turns[p.id] ?? -900)) / 30,
-      mark = alive.length > 1 && turns[p.id] === before && before >= 0 ? -1e6 : waited + (lonely ? 60 : 0) + chance(g);
+      mark = alive.length > 1 && turns[p.id] === before && before >= 0 ? -1e6 : waited + (lonely ? 60 : 0) + (forgotten(g, p) ? 45 : 0) + chance(g);
     if (mark > score) [score, best] = [mark, p];
   }
   return best;
@@ -276,10 +279,11 @@ export function approach(g: Game, p: PlayerState, { near = 26, far = 72, ahead =
  * `room`: the most men it may have. `besides`: what is on its way already, for a second front. Without `loose` no goal
  * comes back that was there in the last two.
  */
-export function compose(g: Game, from: readonly Option[], { room, fresh = false, loose = false, besides, way = {}, size }: { room: number; fresh?: boolean; loose?: boolean; besides?: Sentence; way?: Way; size?: (o: Option) => UnitId[] }): Sentence | null {
-  const p = whose(g);
+export function compose(g: Game, from: readonly Option[], { room, fresh = false, loose = false, besides, way = {}, size, target }: { room: number; fresh?: boolean; loose?: boolean; besides?: Sentence; way?: Way; size?: (o: Option) => UnitId[]; target?: PlayerState }): Sentence | null {
+  const p = target ?? whose(g);
   if (!p) return null;
   const was = last(g),
+    crew = g.s.players.length,
     places = new Map<string, { square: number; side: number; open?: true; about?: About } | null>(),
     // Where they would come from depends on the goal and not on who comes, and looking is dear.
     place = (goal: Goal, planned: boolean) => {
@@ -303,7 +307,9 @@ export function compose(g: Game, from: readonly Option[], { room, fresh = false,
       if (besides?.goal === goal || (!loose && was.some((w) => w.goal === goal))) continue;
       const cost = (was.some((w) => w.band === o.band) ? 4 : 0) + (was.some((w) => w.goal === goal) ? (goal === 'kill' ? 7 : 6) : 0);
       if (fresh && cost) continue;
-      list.push([cost + chance(g) - (o.plan ? 0.5 : 0), o, goal]);
+      // From three players on the second group wants something at another place, so that they have to share out.
+      const elsewhere = besides && crew > 2 && goal !== 'kill' && goal !== 'cut' ? 3 : 0;
+      list.push([cost + chance(g) - (o.plan ? 0.5 : 0) - elsewhere, o, goal]);
     }
   }
   list.sort((a, b) => a[0] - b[0]);

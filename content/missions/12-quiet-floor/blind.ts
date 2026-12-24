@@ -130,8 +130,8 @@ export function gallery(c: C) {
     if (c.players.some((p) => p.health > 0 && lampUp(p) && Math.abs(p.position[1] - areas.gallery.center[1]) < 2)) counters.bright = (counters.bright ?? 0) + 1;
   }
   if (c.used('list') && mark(c, 'list')) {
-    // Half a second of standing up is a mistake. Two seconds are a visit.
-    if (host(c).s.kills > 0 || (counters.bright ?? 0) > 60 || alarmed(c) || (counters.rings ?? 0) > 0) mark(c, 'boy/goes');
+    // Half a second of standing up is a mistake. Two seconds are a visit. A bell that is long over is forgiven, a dead man is not.
+    if (host(c).s.kills > 0 || (counters.bright ?? 0) > 60 || alarmed(c) || (counters.relit !== undefined && since(c, 'relit') < 15)) mark(c, 'boy/goes');
     c.act({ signal: 'list/taken' });
     c.act(counters['boy/goes'] === undefined ? lines.shh : lines.got);
     c.act({ checkpoint: true });

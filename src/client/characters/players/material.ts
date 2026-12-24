@@ -1,10 +1,11 @@
 import * as THREE from 'three/webgpu';
 import type { TierName } from '../../../shared/types.ts';
-import { environment, render, surface } from '../../render/api.ts';
+import { surface } from '../../render/api.ts';
 import { tsl, type Node } from '../../render/tsl.ts';
 import type { Person, Shared } from './data.ts';
+import { ClothLight, HairLight, LitMaterial, SkinLight } from './light.ts';
 
-const { Fn, If, Discard, float, vec2, vec3, vec4, attribute, uniform, uniformArray, texture, uv, mix, smoothstep, normalMap, screenCoordinate, positionGeometry, hash, varying, faceDirection, max, select, positionWorld, normalWorld } = tsl;
+const { Fn, If, Discard, float, vec2, vec3, vec4, attribute, uniform, uniformArray, texture, uv, mix, smoothstep, normalMap, screenCoordinate, positionGeometry, hash, varying, faceDirection, max, select, positionView, positionViewDirection, dFdx, dFdy } = tsl;
 
 // Same order as LAYERS in tools/characters/players/cloth.py.
 export const LAYERS = ['denim', 'canvas', 'jersey', 'nylon', 'flannel', 'leather', 'rubber', 'webbing', 'metal', 'plastic', 'rib', 'stitch', 'fleece', 'skin', 'eye', 'hair', 'glass', 'print', 'indigo'] as const;
@@ -15,14 +16,14 @@ const LOOK: [number, number, number, number][] = [
 ];
 
 export const WOUNDS = 6;
-export interface PersonState { dirt: { value: number }; blood: { value: number }; fade: { value: number }; bends: THREE.Vector4; push: { value: number }; stubble: { value: number }; /** Bullet and blade marks: place on the resting body, then how bad, 0 to 1. */ wounds: THREE.Vector4[] }
-export interface PersonMaterials { cloth: THREE.Material; skin: THREE.Material; hair: THREE.Material; glass: THREE.Material; state: PersonState }
+export interface PersonState { dirt: { value: number }; blood: { value: number }; fade: { value: number }; bends: THREE.Vector4; push: { value: number }; stubble: { value: number }; /** 0 rested, 1 a bad night: shadows under the eyes, red lids. */ tired: { value: number }; /** Bullet and blade marks: place on the resting body, then how bad, 0 to 1. */ wounds: THREE.Vector4[] }
+export interface PersonMaterials { cloth: THREE.Material; skin: THREE.Material; limb: THREE.Material; hair: THREE.Material; brow: THREE.Material; glass: THREE.Material; state: PersonState }
 
 const linear = (c: Node): Node => c.pow(2.2);
 
 export function personMaterials(shared: Shared, person: Person, tier: TierName): PersonMaterials {
   const looks = uniformArray(LOOK.map((v) => new THREE.Vector4(...v)), 'vec4');
-  const dirt = uniform(0.12), blood = uniform(0), fade = uniform(1), push = uniform(0), stubble = uniform(0.8), bends = new THREE.Vector4(), bent: Node = uniform(bends), wounds = Array.from({ length: WOUNDS }, () => new THREE.Vector4()), sore: Node = uniformArray(wounds, 'vec4');
+  const dirt = uniform(0.12), blood = uniform(0), fade = uniform(1), push = uniform(0), stubble = uniform(0.8), tired = uniform(0.25), bends = new THREE.Vector4(), bent: Node = uniform(bends), wounds = Array.from({ length: WOUNDS }, () => new THREE.Vector4()), sore: Node = uniformArray(wounds, 'vec4');
   /** How close a point of the body is to a wound. Blood runs down, so it reaches further below. */
   const wounded = Fn(() => {
     const p = positionGeometry, worst = float(0).toVar();
@@ -31,11 +32,13 @@ export function personMaterials(shared: Shared, person: Person, tier: TierName):
   });
   const tint: Node = attribute('tint', 'vec4'), extra: Node = attribute('extra', 'vec4'), layer: Node = extra.x.mul(255).add(0.5).floor();
   // Close to a wall the camera ends up inside him, so he thins out in a fine screen pattern.
-  const thin = (): void => { If(fade.lessThan(0.99), () => { Discard(screenCoordinate.xy.dot(vec2(0.06711056, 0.00583715)).fract().mul(52.9829189).fract().greaterThan(fade)); }); };
+  const thin_ = (): void => { If(fade.lessThan(0.99), () => { Discard(screenCoordinate.xy.dot(vec2(0.06711056, 0.00583715)).fract().mul(52.9829189).fract().greaterThan(fade)); }); };
   const high = tier !== 'low';
 
   // ---- clothes and kit
-  const cloth = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide }), look: Node = varying(looks.element(layer.toInt()));
+  const soft: Node = varying(layer.equal(2).or(layer.equal(12)).or(layer.equal(10)).or(layer.equal(4)).select(1, 0)), cloth = new LitMaterial({ side: THREE.DoubleSide }, () => new ClothLight(soft)), look: Node = varying(looks.element(layer.toInt()));
+  // The rule that thins out leaves in front of the camera is not meant for people, who are looked at from half a metre.
+  cloth.userData.nearFade = false;
   // Creases gather at elbows and knees as they bend.
   const spot = Fn(() => {
     const p = positionGeometry, side = p.x.sign(), left = p.x.lessThan(0);
@@ -46,6 +49,9 @@ export function personMaterials(shared: Shared, person: Person, tier: TierName):
   const packed: Node = varying(spot()), crease: Node = packed.x, at: Node = packed.z, hurt: Node = packed.w;
   const weave: Node = texture(shared.detail, uv().mul(look.x)).depth(at.add(0.5).floor().toInt());
   const folds: Node = texture(shared.folds, uv().mul(1.9)), turned: Node = vec2(uv().x.mul(0.8).sub(uv().y.mul(0.6)), uv().x.mul(0.6).add(uv().y.mul(0.8))), broad: Node = texture(shared.folds, turned.mul(0.83).add(0.37));
+  // Close to, a T-shirt is rows of loops and a jacket is threads. The scans are too coarse for that, so the last millimetre is drawn. It fades before it could shimmer.
+  const metres: Node = uv().mul(1000), blurred: Node = max(dFdx(metres).length(), dFdy(metres).length()), knitted: Node = at.sub(2).abs().lessThan(0.5), close: Node = smoothstep(0.5, 0.16, blurred).mul(high ? 1 : 0).mul(at.lessThan(4.5).or(at.greaterThan(17.5)).select(1, 0));
+  const wale: Node = metres.x.mul(knitted.select(5.2, 9.5)), course: Node = metres.y.mul(knitted.select(6.3, 9.5)).add(knitted.select(wale.sin().abs().mul(1.9), 0)), loops: Node = vec2(wale.cos(), course.cos()).mul(close).mul(knitted.select(0.30, 0.22)), hollow: Node = wale.cos().mul(0.5).add(course.sin().mul(0.5)).mul(close);
   // How freely this piece creases: a shirt fully, a belt hardly.
   const loose: Node = extra.z, flannel: Node = at.sub(4).abs().lessThan(0.5), printed: Node = at.sub(17).abs().lessThan(0.5), blue: Node = at.lessThan(0.5).or(at.greaterThan(17.5)).select(1, 0);
   const stripe = (x: Node, middle: number, half: number): Node => smoothstep(half + 0.03, half, x.sub(middle).abs());
@@ -54,7 +60,7 @@ export function personMaterials(shared: Shared, person: Person, tier: TierName):
   const ragged: Node = texture(shared.folds, uv().mul(5.3)).b.mul(0.34).add(texture(shared.detail, uv().mul(9)).depth(int0).b.mul(0.12)), edge: Node = hurt.sub(ragged.add(0.4)), soft_: Node = loose.greaterThan(0.2);
   cloth.maskNode = printed.not().or(texture(shared.print, uv()).r.greaterThan(0.5)).and(soft_.and(edge.greaterThan(0)).not());
   cloth.colorNode = Fn(() => {
-    thin();
+    thin_();
     const w = weave.b.toConst(), ridge = smoothstep(0.52, 0.8, folds.b).toConst(), wear = extra.y.toConst(), base = linear(tint.rgb).toVar();
     If(flannel, () => {
       // Buffalo plaid with a fine pale overcheck. Where warp and weft agree the colour is full.
@@ -62,7 +68,7 @@ export function personMaterials(shared: Shared, person: Person, tier: TierName):
       base.assign(mix(mix(base, vec3(0.012, 0.011, 0.012), dark), vec3(0.42, 0.36, 0.26), pale.mul(0.5)));
     });
     // Indigo rubs off where cloth stands proud: seams first, then the ridges of folds.
-    const rubs = blue.mul(0.8).add(0.2), c = base.mul(w.mul(1.5).add(0.25)).mul(mix(1, broad.a.mul(0.5).add(0.75), blue.mul(0.7).add(0.2))).toVar();
+    const rubs = blue.mul(0.8).add(0.2), c = base.mul(hollow.mul(0.16).add(1)).mul(w.mul(1.5).add(0.25)).mul(mix(1, broad.a.mul(0.5).add(0.75), blue.mul(0.7).add(0.2))).toVar();
     // Broken threads show pale round a tear.
     c.assign(mix(c, c.mul(1.6).add(0.02), smoothstep(-0.07, 0, edge).mul(soft_.select(1, 0)).mul(0.8)));
     return mix(c, c.mul(1.7).add(0.012), wear.mul(0.5).add(ridge.mul(loose).mul(0.3)).mul(rubs).mul(w.add(0.2)).clamp());
@@ -70,50 +76,71 @@ export function personMaterials(shared: Shared, person: Person, tier: TierName):
   cloth.roughnessNode = look.y.add(weave.b.sub(0.5).mul(-0.12)); cloth.metalnessNode = look.z; cloth.aoNode = tint.a;
   cloth.normalNode = Fn(() => {
     const slope = broad.rg.sub(0.5).mul(2).toConst();
-    const n = weave.rg.sub(0.5).mul(2).mul(look.w).mul(high ? 0.8 : 0.6).add(folds.rg.sub(0.5).mul(2).mul(crease).mul(loose).mul(0.3)).add(vec2(slope.x.mul(0.8).add(slope.y.mul(0.6)), slope.y.mul(0.8).sub(slope.x.mul(0.6))).mul(loose).mul(0.2)).toConst();
+    const n = weave.rg.sub(0.5).mul(2).mul(look.w).mul(high ? 0.8 : 0.6).add(folds.rg.sub(0.5).mul(2).mul(crease).mul(loose).mul(0.3)).add(vec2(slope.x.mul(0.8).add(slope.y.mul(0.6)), slope.y.mul(0.8).sub(slope.x.mul(0.6))).mul(loose).mul(soft.mul(0.28).add(0.2))).add(loops).toConst();
     return normalMap(vec3(n.mul(0.5).add(0.5), 1), vec2(faceDirection, faceDirection));
   })();
   surface(cloth, { porosity: 0.85, puddles: 0, snow: 0.35, dirt: dirt.mul(smoothstep(0.9, 0.1, packed.y).mul(1.6).add(0.55)), blood: blood.add(hurt.mul(hurt).mul(1.5)).clamp(), height: folds.b });
 
   // ---- skin and eyes
-  const skin = new THREE.MeshStandardNodeMaterial(), face: Node = texture(shared.skin, uv()), pores: Node = texture(shared.detail, uv().mul(vec2(24, 33))).depth(int13), eye: Node = varying(layer.equal(14).select(1, 0)), raw: Node = varying(wounded()), under: Node = varying(extra.z).greaterThan(0.9);
-  // The body under the clothes is only there inside a tear.
-  skin.maskNode = under.not().or(raw.greaterThan(0.3));
-  const iris = Fn(() => {
-    const r = uv().length().toConst(), a = uv().y.atan(uv().x).toConst(), fibres = hash(a.mul(28).floor()).mul(0.4).add(a.mul(41).sin().mul(0.15)).add(0.75);
-    const colour = linear(tint.rgb).mul(fibres).mul(smoothstep(0.12, 0.42, r).mul(0.7).add(0.6)).mul(smoothstep(0.5, 0.42, r).mul(0.75).add(0.25)), white = mix(vec3(0.50, 0.44, 0.40), vec3(0.42, 0.24, 0.19), smoothstep(0.62, 1.0, r));
-    // The upper lid and its lashes shade the ball.
-    const lid = smoothstep(0.95, 0.2, uv().y).mul(0.4).add(0.6);
-    return mix(vec3(0.004), mix(colour, white, smoothstep(0.455, 0.505, r)), smoothstep(0.155, 0.18, r)).mul(lid);
-  });
-  const flesh = Fn(() => {
-    const c = face.rgb.pow(2.2).mul(linear(tint.rgb)).toVar(), dots = smoothstep(0.35, 0.62, texture(shared.detail, uv().mul(vec2(60, 82))).depth(int13).b), beard = extra.y.mul(stubble).toConst();
-    // Stubble is dots close up and a blue-grey shade from further off.
-    c.assign(mix(c, c.mul(vec3(0.42, 0.43, 0.46)), beard.mul(0.55))); c.assign(mix(c, vec3(0.018, 0.014, 0.013), beard.mul(dots).mul(0.6)));
-    // Hollows go red before they go dark, and skin is never one even colour.
-    c.assign(c.mul(mix(vec3(1.0, 0.84, 0.76), vec3(1), smoothstep(0.3, 0.95, tint.a)))); c.assign(c.mul(mix(vec3(1.05, 0.95, 0.93), vec3(0.97, 1.01, 1.0), pores.b.mul(0.5).add(folds.a.mul(0.5)))));
-    return mix(c, iris(), eye);
-  });
-  skin.colorNode = Fn(() => { thin(); return flesh(); })();
-  // Light that enters skin comes out a little further on, red furthest. It softens the edge between light and shade and reddens it.
-  skin.emissiveNode = Fn(() => {
-    const l = environment.sunDirection, d = normalWorld.dot(l).toConst(), reach = vec3(0.34, 0.16, 0.10), spread = max(d.add(reach).div(reach.add(1)), 0).pow(1.4).sub(max(d, 0)), sun = render.sun ? render.sun.sunAtPoint(positionWorld.add(l.mul(0.05))) : float(1);
-    return flesh().mul(max(spread, 0)).mul(environment.sunColor).mul(sun).div(Math.PI).mul(eye.oneMinus()).mul(0.45).add(flesh().mul(environment.groundRadiance).mul(normalWorld.y.mul(-0.5).add(0.5)).mul(0.22));
-  })();
-  skin.roughnessNode = mix(float(0.46).add(pores.b.sub(0.5).mul(0.3)).add(extra.y.mul(0.2)), 0.045, eye); skin.metalnessNode = float(0); skin.aoNode = mix(tint.a.mul(0.75).add(0.25), 0.9, eye);
-  skin.normalNode = normalMap(vec3(mix(vec2(0.5), pores.rg, eye.oneMinus().mul(0.45)), 1));
-  surface(skin, { porosity: 0.15, puddles: 0, snow: 0, dirt: dirt.mul(0.5), blood: blood.mul(0.6).add(raw.mul(1.2)).clamp() });
+  // Two sheets: colour and, in its alpha, where light shines through (ears) or a bad night shows (round the eyes); relief, gloss, and the roots of a beard.
+  const face: Node = texture(shared.skin, uv()), pores: Node = texture(shared.pores, uv()), ball: Node = layer.equal(14);
+  // The vertex stage may hand over sixteen values and three.js needs most of them, so ours travel four at a time.
+  const kinds: Node = varying(vec4(ball.select(1, 0), ball.select(smoothstep(0.2, 0.4, extra.y), 0), ball.select(0, smoothstep(0.42, 0.22, tint.r)), ball.select(0, smoothstep(0.12, 0.02, tint.a)))), eye: Node = kinds.x, oral: Node = kinds.y, scalp: Node = kinds.z, inner: Node = kinds.w;
+  const places: Node = varying(vec4(wounded(), extra.z, extra.z.greaterThan(0.9).select(0, extra.z.mul(1.67)), smoothstep(0.058, 0.066, positionGeometry.x.abs()))), raw: Node = places.x, under: Node = places.y.greaterThan(0.9), wet: Node = places.z, ear: Node = places.w;
+  // Between the hairs the skin is dark and dull.
+  const mark: Node = face.a.oneMinus(), thin: Node = mark.mul(ear), night: Node = mark.mul(ear.oneMinus()), root: Node = pores.a.oneMinus();
+  const skinned = (limb: boolean): THREE.MeshStandardNodeMaterial => {
+    const skin = new LitMaterial({}, () => new SkinLight({ eye: limb ? float(0) : eye.mul(oral.oneMinus()), oral: limb ? float(0) : max(oral, inner.mul(0.3)), thin, oil: limb ? float(0.10) : mix(mix(scalp.oneMinus().mul(0.25), 1.5, max(eye, wet)), 0.35, oral) }));
+    // The body under the clothes is only there inside a tear.
+    if (limb) skin.maskNode = under.not().or(raw.greaterThan(0.3));
+    const iris = Fn(() => {
+      // The iris lies behind the clear dome of the cornea, so it shifts as you move past it.
+      const x = dFdx(positionView), y = dFdy(positionView), a = dFdx(uv()), b = dFdy(uv()), det = a.x.mul(b.y).sub(a.y.mul(b.x)).sign(), pu = x.mul(b.y).sub(y.mul(a.y)).mul(det).add(1e-9).normalize(), pv = y.mul(a.x).sub(x.mul(b.x)).mul(det).add(1e-9).normalize(), v = positionViewDirection, dome = smoothstep(0.52, 0.36, uv().length());
+      const q = uv().sub(vec2(v.dot(pu), v.dot(pv)).mul(0.17).mul(dome)).toConst(), r = q.length().toConst(), w = q.y.atan(q.x).toConst();
+      const fibres = hash(w.mul(34).floor()).mul(0.30).add(hash(w.mul(13).floor().add(70)).mul(0.25)).add(w.mul(41).sin().mul(0.10)).add(0.62), ring = smoothstep(0.20, 0.27, r).mul(smoothstep(0.38, 0.29, r));
+      const colour = linear(tint.rgb).mul(fibres).mul(smoothstep(0.14, 0.40, r).mul(0.55).add(0.75)).add(linear(tint.rgb).mul(vec3(1.25, 1.0, 0.7)).mul(ring).mul(0.35)).mul(smoothstep(0.475, 0.40, r).mul(0.86).add(0.14)).mul(1.25);
+      const o = uv().length().toConst(), veins = texture(shared.folds, uv().mul(vec2(0.21, 0.5))).b.mul(0.7).add(texture(shared.folds, uv().mul(vec2(0.5, 1.3))).b.mul(0.3)), red = smoothstep(0.55, 0.95, uv().x.abs()).mul(tired.mul(0.55).add(0.35)).add(smoothstep(0.62, 0.8, veins).mul(tired.mul(0.45).add(0.12))).clamp();
+      const white = mix(vec3(0.44, 0.385, 0.35), vec3(0.36, 0.14, 0.11), red);
+      // The upper lid and its lashes shade the ball, and the corners lie deep.
+      const lid = smoothstep(0.62, 0.05, uv().y).mul(0.55).add(0.45).mul(smoothstep(1.02, 0.55, uv().x.abs()).mul(0.45).add(0.55));
+      const globe = mix(vec3(0.0025), mix(colour, white, smoothstep(0.445, 0.515, o)), smoothstep(0.150, 0.178, r)).mul(lid);
+      // Teeth and tongue are drawn with the eyes: wet things that are not skin.
+      return oral.greaterThan(0.5).select(linear(tint.rgb), globe);
+    });
+    const flesh = Fn(() => {
+      const c = face.rgb.pow(2.2).mul(linear(tint.rgb)).toVar(); c.assign(mix(c, vec3(c.dot(vec3(0.3, 0.6, 0.1))), 0.27));
+      if (!limb) {
+        const beard = extra.y.mul(stubble).toConst();
+        // Stubble: a blue-grey shade below the skin, and the cut hairs themselves.
+        c.assign(mix(c, c.mul(vec3(0.50, 0.53, 0.58)), beard.mul(0.62))); c.assign(mix(c, vec3(0.014, 0.011, 0.010), beard.mul(root).mul(0.85)));
+        // Too little sleep: blue below the eyes, red at the rims.
+        c.assign(c.mul(mix(vec3(1), vec3(0.70, 0.56, 0.62), night.mul(tired).mul(0.9)))); c.assign(mix(c, vec3(0.30, 0.095, 0.075), wet.mul(tired.mul(0.35).add(0.30))));
+      }
+      // Hollows go red before they go dark.
+      c.assign(c.mul(mix(vec3(1.0, 0.82, 0.74), vec3(1), smoothstep(0.25, 0.95, tint.a))));
+      return limb ? c : eye.greaterThan(0.5).select(iris(), c);
+    });
+    skin.colorNode = Fn(() => { thin_(); return flesh(); })();
+    skin.roughnessNode = limb ? pores.b.add(0.02) : mix(mix(mix(pores.b.add(extra.y.mul(0.12)), 0.95, scalp), 0.16, wet), 0.115, eye); skin.metalnessNode = float(0); skin.aoNode = limb ? tint.a.mul(0.8).add(0.2) : mix(tint.a.mul(0.75).add(0.25), 0.85, eye);
+    skin.normalNode = normalMap(vec3(pores.rg.sub(0.5).mul(1.6).mul(limb ? 1 : eye.oneMinus()).mul(0.5).add(0.5), 1));
+    surface(skin, { porosity: 0.15, puddles: 0, snow: 0, dirt: dirt.mul(0.5), blood: blood.mul(0.6).add(raw.mul(1.2)).clamp() }); return skin;
+  };
+  const skin = skinned(false), limb = skinned(true);
 
   // ---- hair, brows and lashes
-  // Dithered by coverage: the antialiasing turns the dither into soft strand ends.
-  const hair = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, alphaHash: true }), strand: Node = texture(person.hair, uv()), brow: Node = uv().y.greaterThan(0.5).and(uv().y.lessThan(0.625));
-  hair.colorNode = Fn(() => { thin(); return linear(tint.rgb).mul(strand.r.mul(1.7).add(0.2)).add(strand.r.pow(3).mul(0.012)); })(); hair.opacityNode = strand.a.mul(brow.select(uv().x.lessThan(0.5).select(1.9, 0.62), 1.25)).clamp();
-  hair.roughnessNode = float(0.42).add(strand.r.oneMinus().mul(0.3)); hair.metalnessNode = float(0); hair.aoNode = tint.a.mul(0.55).add(0.45);
-  surface(hair, { porosity: 0.5, puddles: 0, snow: 0.3 });
+  // Dithered by coverage: the antialiasing turns the dither into soft strand ends. Further off the strands are finer than a pixel and are filled up.
+  const stranded = (brows: boolean): THREE.MeshStandardNodeMaterial => {
+    const hair = new LitMaterial({ side: THREE.DoubleSide, alphaHash: true }, () => new HairLight(tint.a)), strand: Node = texture(person.hair, uv()), card: Node = uv().y.greaterThan(0.5).and(uv().y.lessThan(0.625)), far: Node = smoothstep(0.7, 5, positionView.z.negate());
+    hair.colorNode = Fn(() => { thin_(); return linear(tint.rgb).mul(strand.r.mul(1.35).add(0.12)).mul(mix(0.72, 1, smoothstep(0, 0.3, uv().y.mul(2)))); })(); hair.opacityNode = strand.a.mul(brows ? card.select(uv().x.lessThan(0.5).select(1.15, 0.85), 1.35) : mix(1.25, 2.6, far)).clamp();
+    hair.roughnessNode = float(0.55); hair.metalnessNode = float(0); hair.aoNode = tint.a.mul(0.6).add(0.4); hair.userData.nearFade = false;
+    surface(hair, { porosity: 0.5, puddles: 0, snow: brows ? 0 : 0.3 }); return hair;
+  };
+  const hair = stranded(false), brow = stranded(true);
 
   const glass = new THREE.MeshStandardNodeMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false }); glass.colorNode = vec3(0.02); glass.roughnessNode = float(0.03); glass.metalnessNode = float(0); glass.opacityNode = max(0.1, fade.mul(0.14));
+  glass.userData.nearFade = false;
   // What the lean renderer reads instead of the shaders above.
-  cloth.userData.lean = { kind: 'cloth', map2: shared.folds }; skin.userData.lean = { kind: 'skin', map: shared.skin }; hair.userData.lean = { kind: 'hair', map: person.hair }; glass.userData.lean = { color: 0x020202, opacity: 0.16 };
-  return { cloth, skin, hair, glass, state: { dirt, blood, fade, bends, push, stubble, wounds } };
+  cloth.userData.lean = { kind: 'cloth', map2: shared.folds }; skin.userData.lean = limb.userData.lean = { kind: 'skin', map: shared.skin }; hair.userData.lean = brow.userData.lean = { kind: 'hair', map: person.hair }; glass.userData.lean = { color: 0x020202, opacity: 0.16 };
+  return { cloth, skin, limb, hair, brow, glass, state: { dirt, blood, fade, bends, push, stubble, tired, wounds } };
 }
-const int13: Node = tsl.int(13), int0: Node = tsl.int(0);
+const int0: Node = tsl.int(0);

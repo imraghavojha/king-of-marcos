@@ -282,8 +282,8 @@ export interface BigStep {
   late?: Spot[];
   /** Metres from the first `stand` at which somebody is missing. Default 24. */
   lost?: number;
-  /** What soldiers within 60 m do. busy: they stay on their feet as well as they can and hit nobody. Default fight. */
-  men?: 'fight' | 'busy' | 'flee';
+  /** What soldiers within 60 m do. busy: they stay on their feet as well as they can and hit nobody. look: one after another they stop and stare at what matters. Default fight. */
+  men?: 'fight' | 'busy' | 'look' | 'flee';
   /** Weapons are down. `drawn` is the step that follows at once if somebody draws anyway. Name one, or nothing happens. */
   truce?: true;
   drawn?: string;
@@ -344,6 +344,8 @@ export interface Act {
   done(ctx: MissionContext): boolean;
 }
 export interface Mission {
+  /** False: nobody rings whoever plays alone. For missions in which he has no phone, or in which it would give him away. */
+  phone?: boolean;
   /** What the army has heard about whoever brings no habits of his own: eight numbers from 0 to 100. For yards. */
   habits?: readonly number[];
   /** Replaces objectives, which must then be empty. */

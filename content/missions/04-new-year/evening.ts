@@ -485,6 +485,9 @@ function fair(ctx: MissionContext) {
     if (e.type !== 'playerHurt') continue;
     const p = g.s.players[g.playerIndex(e.player)];
     if (!p) continue;
+    // It is a show. In the first round nobody has been told to kill them, and in the second only the horses have not been told.
+    const held = c.broken !== undefined ? 0 : ([0, 0.5, 0.35, 0.2, 0][c.round ?? 0] ?? 0);
+    if (held && p.health > 0) p.health = Math.min(100, p.health + Math.floor(e.amount * held));
     const ahead = (x: number, z: number) => {
         const X = x - p.position[0],
           Z = z - p.position[2];
@@ -695,6 +698,12 @@ const { army } = host(ctx).s,
     openMouth(ctx);
     say(ctx, lines.up);
   }
+  // Nobody stands at the foot of a ladder and fights while the ground is burning.
+  if (!ctx.big)
+    for (const p of ctx.players) {
+      const guard = guardOf(host(ctx), p);
+      guard.strike = guard.shot = Math.max(guard.strike, ctx.tick + 30);
+    }
   moment(
     ctx,
     () => {

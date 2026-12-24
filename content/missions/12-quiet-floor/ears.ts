@@ -161,6 +161,7 @@ function subside(c: C) {
   if (g.s.noise > 30) counters.lost = c.tick;
   if (since(c, 'alarm') < 40 || since(c, 'lost') < 14) return;
   delete counters.alarm;
+  counters.relit = c.tick;
   c.act({ director: false });
   c.act({ signal: 'alkek/candles' });
   if (mark(c, 'said/relit')) c.act(lines.relit);

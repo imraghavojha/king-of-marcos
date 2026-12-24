@@ -3,6 +3,7 @@ import { Pass, distanceFromDepth, internalUv, isLit, luma, noiseAt, octDecode, o
 import { farGlow, fogAt, fogDepth, fogGlow, indoors, mistDepth } from './fog.ts';
 import { aboveSkyline, indirectShare, roomShare, wallLight } from './lighting.ts';
 import { eachLight } from './lights.ts';
+import type { Bodies } from './bodies.ts';
 import type { Probes } from './probes.ts';
 import type { Quality } from './quality.ts';
 import { Layer, type Cover, type Shadows } from './shadows.ts';
@@ -46,7 +47,7 @@ export class Screen {
   private readonly farPass: Pass; private readonly occlusionPass: Pass; private readonly settlePass: Pass; private readonly mirrorPass: Pass | null; private readonly shaftPass: Pass; private readonly softenPass: Pass; private readonly composePass: Pass;
   private readonly gpu: Gpu; private readonly shaftDivide: number; private readonly settles: boolean; private readonly thrifty: boolean; private mirrored = false;
 
-  constructor(gpu: Gpu, quality: Quality, width: number, height: number, sky: Sky, shadows: Shadows, cover: Cover, probes: Probes) {
+  constructor(gpu: Gpu, quality: Quality, width: number, height: number, sky: Sky, shadows: Shadows, cover: Cover, probes: Probes, bodies: Bodies) {
     this.gpu = gpu; this.settles = quality.settleOcclusion; this.thrifty = quality.reflectionSteps < 10; this.width = width; this.height = height;
     const rt = this.opaque = target('output', width, height, { depth: true });
     const add = (name: string, format: THREE.PixelFormat, type: THREE.TextureDataType): THREE.Texture => {
@@ -96,7 +97,6 @@ export class Screen {
     this.shafts = target('Shafts', Math.ceil(width / this.shaftDivide), Math.ceil(height / this.shaftDivide)); this.rays = target('Shaft rays', this.shafts.width, this.shafts.height);
 
     const farAt = (view: Node): Node => texture(this.far.texture, internalUv(view)).level(0).r;
-    const viewNormalAt = (view: Node): Node => frame.view.mul(vec4(octDecode(texture(this.normal, internalUv(view)).level(0).xy), 0)).xyz;
 
     // Half-size distance. Alternating nearest and farthest keeps both sides of an edge represented.
     this.farPass = new Pass('Distance', Fn(() => {
@@ -112,7 +112,7 @@ export class Screen {
       const at = uv().toConst(), distance = farAt(at).toConst();
       const result = vec4(0, 0, 0, 1).toVar();
       If(distance.lessThan(260), () => {
-        const p = viewPositionAt(at, distance.mul(0.9985)).toConst(), n = viewNormalAt(at).toConst(), v = p.negate().normalize().toConst();
+        const p = viewPositionAt(at, distance.mul(0.9985)).toConst(), facing = octDecode(texture(this.normal, internalUv(at)).level(0).xy).toConst(), n = frame.view.mul(vec4(facing, 0)).xyz.toConst(), v = p.negate().normalize().toConst();
         const noise = pixelNoise().toConst(), other = noiseAt(screenCoordinate.xy.add(vec2(37, 17)), frame.index).toConst();
         const reach = distance.mul(0.025).add(1.5).toConst();
         const pixels = reach.mul(frame.lens.y).mul(0.5).div(distance).min(0.22).toConst();
@@ -150,7 +150,7 @@ export class Screen {
           const arc = (h: Node): Node => cosN.add(h.mul(2).mul(tilt.sin())).sub(h.mul(2).sub(tilt).cos()).mul(0.25);
           seen.addAssign(length.mul(arc(horizons[0]).add(arc(horizons[1]))));
         }
-        const open = seen.div(quality.aoSlices).clamp().pow(1.65);
+        const open = seen.div(quality.aoSlices).clamp().pow(1.65).mul(bodies.left(worldFromView(p), facing));
         result.assign(vec4(light.div(quality.aoSlices), mix(open, 1, smoothstep(180, 260, distance))));
       });
       return result;
@@ -300,7 +300,9 @@ export class Screen {
         contact.assign(mix(contact, 1, smoothstep(18, 28, distance)));
         // Only what the sun or the moon gives can be taken away by it. By a lamp at night the moon's share is next to nothing.
         const gives = environment.sunColor.mul(this.base ? textureLoad(this.base, pixel).rgb.max(0.03) : vec3(0.3)).mul(world.dot(environment.sunDirection).max(0)).mul(frame.exposure).mul(1.25 / Math.PI).toConst(), has = scene.rgb.mul(scene.a.oneMinus()).toConst();
-        contact.assign(mix(1, contact, gives.x.add(gives.y).add(gives.z).div(has.x.add(has.y).add(has.z).max(1e-6)).clamp()));
+        const suns = gives.x.add(gives.y).add(gives.z).div(has.x.add(has.y).add(has.z).max(1e-6)).clamp().toConst();
+        // Under cloud the main light comes from half the sky, so what stands around takes it away like all other light from there.
+        contact.assign(mix(1, contact.mul(mix(1, occlusion.a, environment.blur.div(0.3).mul(0.85))), suns));
         color.assign(scene.rgb.mul(mix(contact, occlusion.a, scene.a)));
         if (this.base) {
           const base = textureLoad(this.base, pixel).toConst();

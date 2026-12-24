@@ -1,6 +1,7 @@
 import type { Game } from './index.ts';
 import type { PlayerState, Vec3 } from '../shared/types.ts';
 import { anim as A, unit as U, counter } from './state.ts';
+import { standoff } from './space.ts';
 import { hurt } from './combat.ts';
 import { herdBodies } from './herd.ts';
 import { mayControl, reach, spared } from './control.ts';
@@ -34,6 +35,11 @@ export interface Guard {
   until: number;
   /** No new shield wall against him before this tick. */
   wall: number;
+  /** The last tick at which something frightened those around him, and by how many metres it drives them back. See space.ts. */
+  scared?: number;
+  fear?: number;
+  /** How many stand packed in front of him, the way he wants to go. */
+  mass?: number;
 }
 export function guardOf(g: Game, p: PlayerState): Guard {
   return (g.s.guards[p.id] ??= { log: [], strike: 0, shot: 0, shove: 0, grab: 0, held: 0, until: 0, wall: 0 });
@@ -87,6 +93,8 @@ const press = new Float32Array(4 * 8),
   pushZ = new Float32Array(4);
 const at = (k: number, s: number) => ring[k * SECTORS + ((s + SECTORS) % SECTORS)];
 
+/** The way his feet want to take him, or nothing. */
+export const heading = (k: number) => [goalX[k], goalZ[k]] as const;
 /** After select: who stands where around each player, and what their bodies do to him. */
 export function crowdTick(g: Game) {
   const s = g.s,
@@ -160,7 +168,14 @@ export function crowdTick(g: Game) {
     for (let o = 0; o < 8; o++) {
       const n = press[k * 8 + o];
       if (n >= 0.9) bodies++;
-      crush |= (n < 0.9 ? 0 : n < 1.9 ? 1 : n < 2.8 ? 2 : 3) << (o * 2);
+      // Bodies slow him down to a crawl, and never stop him. Only arms round his neck do that.
+      // Against people in flight nobody gets on at all.
+      crush |= (n < 0.9 ? 0 : p.swept ? (n < 1.9 ? 1 : n < 2.8 ? 2 : 3) : n < 1.7 ? 1 : 2) << (o * 2);
+    }
+    if ((m.mass ?? 0) > 3 && (goalX[k] || goalZ[k])) {
+      const to = Math.round(Math.atan2(goalX[k], goalZ[k]) / (Math.PI / 4)) & 7,
+        slow = m.mass! > 6 ? 2 : 1;
+      for (const o of [to, (to + 1) & 7, (to + 7) & 7]) if (((crush >> (o * 2)) & 3) < slow) crush = (crush & ~(3 << (o * 2))) | (slow << (o * 2));
     }
     if (m.held) {
       const i = m.held - 1,
@@ -235,19 +250,14 @@ export function station(g: Game, i: number, k: number, q: Vec3, out: { x: number
   if ((gx || gz) && x * gx + z * gz > far * 0.3 && far < 4.2) {
     const across = -x * gz + z * gx,
       width = Math.max(-1.1, Math.min(1.1, across * 0.45)),
-      depth = 0.8 + (place >> 3) * 0.55;
+      depth = 1.7 + (place >> 3) * 0.55;
     out.x = gx * depth - gz * width - x;
     out.z = gz * depth + gx * width - z;
     out.pace = Math.min(5.2, 1 + Math.hypot(out.x, out.z) * 4);
     return;
   }
-  // Once there are enough of them they come right up to him, chest to chest.
-  let around = 0;
-  for (let o = 0; o < SECTORS; o++) if (at(k, o)) around++;
-  const tight = around >= 6;
-  let radius = (tight ? (place < 7 ? 0.92 : long ? 2.5 : 1.7) : long ? 2.7 : 1.75) + (place >> 3) * 0.8 + ((look >> 3) % 4) * 0.12;
-  // Somebody always leans in and back out again.
-  if ((s.time + look) % 96 < 13) radius -= 0.55;
+  // As close as they dare. See space.ts.
+  const radius = Math.max(standoff(g, k, i, x, z), long ? 2.6 : 0) + 0.05 + (place >> 3) * 0.8;
   const angle = Math.atan2(x, z) + (turn * WEDGE * 0.8);
   out.x = Math.sin(angle) * radius - x;
   out.z = Math.cos(angle) * radius - z;
@@ -310,7 +320,7 @@ export function pressing(g: Game, i: number) {
     return true;
   }
   if (!a.press[i]) return false;
-  b.anim[i] = grab ? A.cheer : b.shield[i] ? A.shieldWall : A.thrust;
+  b.anim[i] = grab ? A.grab : A.shove;
   b.phase[i] = 1 - a.press[i] / warned(g, TELL);
   if (--a.press[i]) return true;
   a.delay[i] = 26 + (b.look[i] % 20);
@@ -390,7 +400,8 @@ export function unstackPosed(g: Game) {
   if (chain.length < b.count) chain = new Int32Array(b.id.length);
   cells.clear();
   for (let i = 0; i < b.count; i++) {
-    if (!a.hp[i] || a.boss[i] || a.deck[i] || b.engine[i] || (a.rail[i] && !b.pose[i] && b.anim[i] === A.walk) || a.climb[i]) continue;
+    // A mass that presses mostly keeps itself apart (herd.ts, space.ts).
+    if (!a.hp[i] || (a.herd[i] && g.s.time % 24) || a.boss[i] || a.deck[i] || b.engine[i] || (a.rail[i] && !b.pose[i] && b.anim[i] === A.walk) || a.climb[i]) continue;
     const u = Math.floor(b.x[i] / 0.7),
       v = Math.floor(b.z[i] / 0.7),
       // Not the stands, where they sit by the thousand and nobody moves.

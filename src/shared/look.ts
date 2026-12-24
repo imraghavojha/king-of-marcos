@@ -183,20 +183,36 @@ export const HOUSES: readonly (House & { contingent: Contingent })[] = ([
 export const HOUSES_OF = Object.fromEntries(CONTINGENTS.map((c) => [c, HOUSES.flatMap((h, i) => (h.contingent === c ? [i] : []))])) as Record<Contingent, number[]>;
 
 const SKINS = [0xd9ab8e, 0xcf9d7c, 0xc48f6c, 0xb67f5b, 0x9c6b4a, 0x7d5239, 0x5d3b2a];
-const HAIRS = [0x15110e, 0x2a1c13, 0x46301f, 0x6b4a2c, 0x8f6b41, 0x7a3b1e];
-// From nearly white to nearly black: at five metres men are told apart by light and dark, long before by hue.
-const LINENS = [0xcabf9f, 0xb3a688, 0x9a8c6f, 0x96713a, 0x8d8b84, 0x6b5a42, 0x474039];
-/** What a coat of livery looks like after a winter on the road: bleached, undyed, ochre, grey, brown, dark hide. */
-const FADED = [0xc2b697, 0xa29475, 0x94703a, 0x87857d, 0x64513a, 0x3b322b];
+const HAIRS = [0x15110e, 0x241a13, 0x3a2a1d, 0x54402b, 0x766044, 0x55331f];
+// A contingent has to be told from another at sixty metres, and a man from his neighbour at five. So each has three cloths of its
+// own, far apart in brightness: one dark, one in its colour, one pale. How many wear which is the same everywhere (see DYED).
+const CLOTHS: Record<Contingent, { dark: readonly number[]; dyed: readonly number[]; pale: readonly number[] }> = {
+  // Rust and bleached linen.
+  pilgrims: { dark: [0x3a2a1f, 0x44342a, 0x2f2620], dyed: [0x8a4526, 0x7a3a22, 0x96562c], pale: [0xd2c7a8, 0xc6b996, 0xb9a985] },
+  // Blood red and black.
+  redBoar: { dark: [0x211c1b, 0x2b2220, 0x191616], dyed: [0x7d1c18, 0x6b1715, 0x8c2620], pale: [0xb8ab90, 0xa3937a] },
+  // Blue and white.
+  orsola: { dark: [0x1f2734, 0x262c36, 0x2b2b2e], dyed: [0x2a4a7c, 0x223d69, 0x37598c], pale: [0xd6cfba, 0xcac3b0, 0xbdb7a8] },
+  // Moss green, ochre, brown hide.
+  guild: { dark: [0x2c2a1e, 0x33291d, 0x26221b], dyed: [0x4c5a2a, 0x5a6432, 0x8c6526], pale: [0xb8a679, 0xa8946a] },
+  // Night and brass: nearly nobody is pale here.
+  lantern: { dark: [0x17171f, 0x1d1b26, 0x141418], dyed: [0x35294c, 0x2a2542, 0x3c3050], pale: [0x77736e, 0x6a655f] },
+  // White and gold, with wine red.
+  household: { dark: [0x33181a, 0x3a2420, 0x2a1f1c], dyed: [0x9c7426, 0x7a1f22, 0x8b6620], pale: [0xdcd3ba, 0xd2c6a6, 0xc7baa0] },
+};
+/** Of a hundred men this many are dark and this many wear the colour. The rest are pale. */
+const DYED: Record<Contingent, readonly [dark: number, dyed: number]> = {
+  pilgrims: [0.26, 0.34], redBoar: [0.38, 0.46], orsola: [0.26, 0.42], guild: [0.34, 0.44], lantern: [0.6, 0.34], household: [0.2, 0.36],
+};
 /** Wool anybody's mother could have woven. Mixed with a contingent's own. */
 const PLAIN_WOOL = [0x9b8f76, 0x8b887f, 0x80613a, 0x5c4c3a];
 /** One strong colour per contingent, each its own hue, so a crowd of two contingents still reads as two. */
 const BRIGHT: Record<Contingent, readonly [field: number, second: number, charge: number]> = {
-  pilgrims: [0xa84a1e, 0xc2b697, 0xd8cdb0], redBoar: [0xa31d16, 0x2a2422, 0xd8cdb0], orsola: [0x24509c, 0xd8cdb0, 0xe0d6bb],
+  pilgrims: [0x9c4520, 0xc2b697, 0xd8cdb0], redBoar: [0x991d17, 0x2a2422, 0xd8cdb0], orsola: [0x23467f, 0xd8cdb0, 0xe0d6bb],
   guild: [0x4a6a2c, 0xb08430, 0xe0d6bb], lantern: [0x46305f, 0x26242e, 0xd2a03c], household: [0xc98c22, 0xd8cdb0, 0x8f1a18],
 };
-const BRIGHT_UNIT: Partial<Record<UnitId, number>> = { bearer: 1, sergeant: 0.6, knight: 0.32, cavalry: 0.4, hornblower: 0.7, drummer: 0.45, falconer: 0.5 };
-const LEATHERS = [0x3a2517, 0x5b3b22, 0x2a1d15, 0x7a5230, 0x1e1916];
+const BRIGHT_UNIT: Partial<Record<UnitId, number>> = { bearer: 1, sergeant: 0.7, knight: 0.5, cavalry: 0.5, hornblower: 0.7, drummer: 0.55, falconer: 0.5 };
+const LEATHERS = [0x4a2c19, 0x6b4224, 0x2a1d15, 0x8a5a30, 0x5a3218];
 const HOODIES = [0x55585c, 0x1b1c20, 0x5a1f22, 0x24324a, 0x7a7466, 0x31402f];
 const HORSES = [0x3b2418, 0x53301c, 0x1c1613, 0x6d4a2c, 0x8a8379, 0x2a1c16];
 const DOGS = [0x4a3b2c, 0x1f1b19, 0x6e5d48, 0x574f49];
@@ -241,7 +257,7 @@ const PLAIN_LEGS: Weighted<LegArmor> = [['hose', 5], ['wrapped', 5]];
 
 const KITS: Record<UnitId, Kit> = {
   levy: {
-    helmet: [['none', 4], ['cap', 3], ['hood', 3], ['bandage', 1], ['skullcap', 2], ['kettle', 1]], body: [['tunic', 7], ['gambeson', 3]], over: [['none', 8], ['tabard', 1]],
+    helmet: [['none', 1], ['cap', 5], ['hood', 4], ['bandage', 1], ['skullcap', 2], ['kettle', 1]], body: [['tunic', 7], ['gambeson', 3]], over: [['none', 8], ['tabard', 1]],
     hands: [['bare', 7], ['leather', 2]], legs: PLAIN_LEGS, shield: [['none', 7], ['round', 3]],
     held: [['axe', 3], ['spear', 4], ['pitchfork', 3], ['flail', 2], ['scythe', 2], ['cleaver', 2]], pack: [['none', 6], ['bedroll', 3]], sidearm: 0.3, rough: 0.2, posture: -0.4,
   },
@@ -260,7 +276,7 @@ const KITS: Record<UnitId, Kit> = {
     hands: [['leather', 5], ['bare', 3]], legs: PLAIN_LEGS, held: [['crossbow', 1]], pack: [['quiver', 1]], sidearm: 0.7,
   },
   longbowman: {
-    helmet: [['hood', 4], ['none', 2], ['skullcap', 3], ['cap', 2]], body: [['gambeson', 5], ['tunic', 5]], over: [['tabard', 3], ['none', 6]],
+    helmet: [['hood', 4], ['none', 1], ['skullcap', 3], ['cap', 3]], body: [['gambeson', 5], ['tunic', 5]], over: [['tabard', 3], ['none', 6]],
     hands: [['bare', 3], ['leather', 5]], legs: PLAIN_LEGS, held: [['longbow', 1]], pack: [['quiver', 1]], sidearm: 0.7,
   },
   knight: {
@@ -268,7 +284,7 @@ const KITS: Record<UnitId, Kit> = {
     hands: [['gauntlet', 1]], legs: [['plate', 1]], shield: [['none', 5], ['heater', 5]], held: [['sword', 4], ['poleaxe', 4], ['greatsword', 3], ['mace', 1]], cloak: 0.2, sidearm: 0.6, rough: -0.15, posture: 0.7,
   },
   penitent: {
-    helmet: [['none', 5], ['bandage', 4], ['hood', 3]], body: [['tunic', 7], ['robe', 3]], over: [['none', 1]],
+    helmet: [['none', 3], ['bandage', 4], ['hood', 5]], body: [['tunic', 7], ['robe', 3]], over: [['none', 1]],
     hands: BARE, legs: [['hose', 4], ['wrapped', 5]], held: [['flail', 4], ['axe', 3], ['mace', 3], ['cleaver', 2]], rough: 0.35, posture: -0.2,
   },
   cavalry: {
@@ -362,8 +378,8 @@ const KITS: Record<UnitId, Kit> = {
 interface Habit { chance: number; helmet: Weighted<Helmet>; over?: Weighted<Over>; body?: Weighted<BodyArmor>; /** For men whose unit leaves the back free. */ pack?: Weighted<Pack>; crest: number; cloak: number; barefoot: number; lamp: number; rough: number }
 const HABITS: Record<Contingent, Habit> = {
   // Read from the skyline: straw brims and bedrolls, red coats under kettle brims, tall crests and cloaks, ladders and aprons, hoods and lamps.
-  pilgrims: { chance: 0.85, helmet: [['pilgrimHat', 8], ['none', 3], ['hood', 3], ['bandage', 2]], over: [['none', 4], ['mattress', 1]], body: [['tunic', 7], ['gambeson', 2]], pack: [['bedroll', 5], ['none', 5]], crest: 0, cloak: 0.12, barefoot: 0.8, lamp: 0, rough: 0.15 },
-  redBoar: { chance: 0.75, helmet: [['kettle', 8], ['sallet', 3], ['none', 1]], over: [['tabard', 7], ['none', 2]], body: [['coatOfPlates', 5], ['gambeson', 4]], crest: 0.25, cloak: 0, barefoot: 0, lamp: 0, rough: 0.05 },
+  pilgrims: { chance: 0.85, helmet: [['pilgrimHat', 6], ['none', 1], ['hood', 5], ['cap', 3], ['bandage', 1]], over: [['none', 4], ['mattress', 1]], body: [['tunic', 7], ['gambeson', 2]], pack: [['bedroll', 5], ['none', 5]], crest: 0, cloak: 0.12, barefoot: 0.8, lamp: 0, rough: 0.15 },
+  redBoar: { chance: 0.75, helmet: [['kettle', 8], ['sallet', 3], ['cap', 1]], over: [['tabard', 7], ['none', 2]], body: [['coatOfPlates', 5], ['gambeson', 4]], crest: 0.25, cloak: 0, barefoot: 0, lamp: 0, rough: 0.05 },
   orsola: { chance: 0.75, helmet: [['openBascinet', 6], ['nasal', 3]], over: [['surcoat', 1]], crest: 1, cloak: 0.8, barefoot: 0, lamp: 0, rough: -0.1 },
   guild: { chance: 0.85, helmet: [['leatherHood', 7], ['cap', 2], ['skullcap', 2]], over: [['apron', 1]], pack: [['ladder', 3], ['rope', 3], ['potSack', 2], ['none', 3]], crest: 0, cloak: 0, barefoot: 0, lamp: 0.15, rough: 0.12 },
   lantern: { chance: 0.95, helmet: [['hood', 1]], over: [['scapular', 1]], body: [['mail', 5], ['robe', 4]], pack: [['lanternPole', 4], ['none', 5]], crest: 0, cloak: 0.25, barefoot: 0, lamp: 0.7, rough: -0.1 },
@@ -426,22 +442,23 @@ function blend(a: number, b: number, t: number): number {
   return mix(16) | mix(8) | mix(0);
 }
 
-/** The livery as this man wears it: in full colour, or washed out until only his contingent's tint is left. The device stays readable. */
-function worn(house: House & { contingent: Contingent }, bright: boolean, r: number): House {
-  if (bright) {
-    const [field, second, charge] = BRIGHT[house.contingent];
-    return { ...house, field, second: house.second === house.field ? field : second, charge };
-  }
-  const base = from(FADED, r),
-    // Bleached red is pink, so pale cloth keeps hardly any of it.
-    field = blend(base, house.field, ((base >> 8) & 255) > 120 ? 0.1 : 0.24),
-    light = ((field >> 8) & 255) > 105;
-  return {
-    ...house,
-    field,
-    second: house.second === house.field ? field : blend(light ? 0x6e5c44 : 0xa29475, house.second, 0.3),
-    charge: blend(light ? 0x3a2c22 : 0xc2b697, house.charge, 0.25),
-  };
+/** One of his contingent's cloths: `r` decides between dark, dyed and pale, `r2` which bolt it was cut from. */
+function clothOf(contingent: Contingent, r: number, r2: number): number {
+  const [dark, dyed] = DYED[contingent], c = CLOTHS[contingent];
+  return from(r < dark ? c.dark : r < dark + dyed ? c.dyed : c.pale, r2);
+}
+
+/**
+ * The livery as this man wears it. Fresh for some, washed out for most, but it stays the livery: the coat is what tells a contingent
+ * apart from far away. The device is always light on dark or dark on light.
+ */
+function worn(house: House & { contingent: Contingent }, bright: boolean, r: number, r2: number): House {
+  const [field, second, charge] = BRIGHT[house.contingent];
+  if (bright) return { ...house, field, second: house.second === house.field ? field : second, charge };
+  // Whoever has no new coat wears the old one: the same colours, or the pale one his contingent marches in.
+  const c = CLOTHS[house.contingent], pale = r > (house.contingent === 'orsola' || house.contingent === 'household' ? 0.55 : 0.75) && house.contingent !== 'lantern',
+    coat = pale ? from(c.pale, r2) : from(r < 0.22 ? c.dark : c.dyed, r2);
+  return { ...house, field: coat, second: house.second === house.field ? coat : pale ? from(c.dyed, r2) : from(c.pale, r2), charge: pale ? blend(field, 0x1d1714, 0.25) : blend(charge, 0x8a7a5c, 0.2) };
 }
 
 export function lookOf(unit: UnitId | number, seed: number): Look {
@@ -506,9 +523,9 @@ export function lookOf(unit: UnitId | number, seed: number): Look {
   let pack = kit.pack ? pick(kit.pack, r(50)) : 'none';
   if (footman && pack === 'none' && habit.pack && held !== 'banner' && r(61) < habit.chance) pack = pick(habit.pack, r(62));
   const bright = r(70) < (BRIGHT_UNIT[name] ?? 0.24),
-    cloth = over === 'hoodie' ? from(HOODIES, r(28)) : from(LINENS, r(28));
+    cloth = over === 'hoodie' ? from(HOODIES, r(28)) : clothOf(house.contingent, r(28), r(75));
   const look: Look = {
-    unit: name, boss: null, contingent: house.contingent, stage, houseIndex, house: worn(house, bright, r(71)), bright, scarf: false,
+    unit: name, boss: null, contingent: house.contingent, stage, houseIndex, house: worn(house, bright, r(71), r(74)), bright, scarf: false,
     helmet, crest: crested ? pick(CREST_FOR[house.contingent], r(51)) : 'none', body, over, pads,
     arms: harness ?? (kit.arms ? pick(kit.arms, r(4)) : ARMS_FOR[body]), legs, shield, held,
     aventail: (METAL_HATS.has(helmet) && helmet !== 'skullcap') && (body === 'mail' || body === 'coatOfPlates' || body === 'plate'),
@@ -523,7 +540,7 @@ export function lookOf(unit: UnitId | number, seed: number): Look {
     height: 1 + (r(14) + r(15) - 1) * 0.075 + tall + (name === 'knight' ? 0.015 : 0),
     girth: 1 + (r(16) + r(17) - 1) * 0.13 + wide + (house.contingent === 'pilgrims' && !kit.fixed ? -0.04 : 0),
     head, age,
-    hairstyle: r(57) < clamp01(age - 0.25) * 0.6 ? pick([['bald', 3], ['receding', 6]] as const, r(58)) : house.contingent === 'lantern' || name === 'priest' || name === 'censer' ? pick([['tonsure', 7], ['cropped', 3]] as const, r(58)) : pick([['cropped', 3], ['short', 5], ['long', 3]] as const, r(58)),
+    hairstyle: r(57) < clamp01(age - 0.35) * 0.45 ? pick([['bald', 2], ['receding', 6]] as const, r(58)) : house.contingent === 'lantern' || name === 'priest' || name === 'censer' ? pick([['tonsure', 7], ['cropped', 3]] as const, r(58)) : pick([['cropped', 3], ['short', 5], ['long', 3]] as const, r(58)),
     beard: !bearded ? 'none' : pick([['none', 2], ['stubble', 3], ['moustache', 1], ['short', 3], ['full', 3], ['long', house.contingent === 'pilgrims' ? 2 : 0.6]] as const, r(19)),
     scar: r(59) < 0.22 ? 1 + Math.floor(r(60) * 4) : 0,
     skin: blend(SKINS[Math.floor(skinTone)], SKINS[Math.min(SKINS.length - 1, Math.floor(skinTone) + 1)], skinTone % 1),

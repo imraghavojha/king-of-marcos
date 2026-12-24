@@ -31,7 +31,7 @@ export const areas = {
   towerFoot: spot([-603.4, 13.2, -53], 4),
   fall: spot([-609, 12.8, -58.5], 5),
   /** Everything under the top deck, once the stairs burn. */
-  below: spot([-607, 15.5, -45], 70, 7),
+  below: spot([-607, 15.5, -45], 70, 8.7),
   /** The top deck, where the bridge will come down. */
   deckEdge: polygon([edge(1.5, -1), edge(18, -1), edge(18, -12), edge(1.5, -12)].map((p) => [p[0], p[2]] as [number, number]), 25.6, 1.6),
   porch: spot([-520, 8.25, 34.2], 7),

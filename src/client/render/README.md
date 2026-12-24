@@ -185,6 +185,8 @@ Use both on an unlit transparent material. `particleLight` is evaluated per vert
 
 Dense smoke whose sheet stores how much light gets through from the sun's side should use `smokeLight(color, toSun)` instead. It keeps the core dark and lets the edge toward a low sun burn.
 
+Light out of the sun comes from somewhere. `Cover.skyView` says how much sky a place sees and on which side it is open, so the side of a wall that faces the free street is brighter than the side in the corner. What looks down is dark, with a little warm light from the ground. `bodies.ts` keeps a small map around the camera of everybody who stands there, of vehicles and of the dead, painted on the CPU and read once per pixel. It gives the dark contact under feet and cars and between men in a crowd, which screen space occlusion misses. It takes the soldiers from the snapshot. A film or test that draws its own men sets `render.crowd` to that list, and back to null afterwards.
+
 Great columns of smoke from fires out of sight are not sprites. `render.setSmoke([{ position, width: 30, height: 260, soot: 0.9 }])` draws up to 6 of them in the distance. Each mission starts with the ones listed under `FIRES` in `grade.ts`. They stand broad and dark on the ground, lean with the wind and show fire at the foot. Give the height of the thick part; the thin top rises about half as far again.
 
 ## Indirect light

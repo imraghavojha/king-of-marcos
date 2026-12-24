@@ -29,6 +29,7 @@ TILES = {
     "cotton": ("cotton_jersey", 0.22, 0.92), "poplin": ("stretch_poplin", 0.24, 0.9), "fleece": ("knitted_fleece", 0.32, 0.97), "polar": ("polar_fleece", 0.3, 0.97), "denim": ("denim_fabric", 0.24, 0.9),
     "terry": ("terry_cloth", 0.24, 0.98), "linen": ("rough_linen", 0.28, 0.93), "corduroy": ("ribbed_corduroy", 0.26, 0.95), "gingham": ("gingham_check", 0.24, 0.9), "jogging": ("jogging_melange", 0.24, 0.93),
     "herringbone": ("poly_wool_herringbone", 0.24, 0.95), "waffle": ("waffle_pique_cotton", 0.24, 0.94), "leather": ("fabric_leather_02", 0.3, 0.55), "teddy": ("curly_teddy_natural", 0.35, 0.98), "canvas": ("hessian", 0.2, 0.88),
+    "tiles": ("tiles", 0.6, 0.38), "brick": ("brick", 0.6, 0.86), "boards": ("boards", 0.6, 0.45), "carpet": ("loop", 0.5, 0.97), "rubber": ("rubber", 0.5, 0.8),
     "oak": ("oak_veneer_01", 0.9, 0.55), "walnut": ("black_walnut_veneer_02", 0.9, 0.45), "maple": ("white_maple_veneer", 0.9, 0.5), "plywood": ("plywood", 0.9, 0.75),
 }
 
@@ -96,6 +97,35 @@ def tile(name):
         elif how == "granite":
             g = noise(9, 30, 250, power=0.2)
             c = c + 0.30 * np.clip(g - 0.8, 0, 2) - 0.25 * np.clip(-g - 0.9, 0, 2) + 0.12 * noise(10, 8, 60)
+        elif how in ("tiles", "brick"):
+            # Four floor tiles, or eight courses of three bricks
+            yy, xx = np.mgrid[0:SIZE, 0:SIZE] / SIZE
+            nx, ny = (2, 2) if how == "tiles" else (3, 8)
+            row = np.floor(yy * ny)
+            u = xx * nx + (0.5 * (row % 2) if how == "brick" else 0)
+            each = np.random.default_rng(13).random((ny, nx))[row.astype(int) % ny, np.floor(u).astype(int) % nx]
+            edge = np.minimum(np.minimum(u % 1, 1 - u % 1) / nx, np.minimum(yy * ny % 1, 1 - yy * ny % 1) / ny) * TILES[name][1]
+            wide = 0.0022 if how == "tiles" else 0.0055
+            face = np.clip((edge - wide) / (0.0015 if how == "tiles" else 0.003), 0, 1)
+            if how == "brick":
+                face = np.clip(face + 0.10 * noise(31, 8, 120, power=0.5) * (face > 0) * (face < 1), 0, 1)
+            c = (0.42 if how == "tiles" else 0.72) + (1 - (0.42 if how == "tiles" else 0.72)) * face
+            c = c * (1 + (0.10 if how == "tiles" else 0.34) * (each - 0.5) * face) * (1 + (0.035 if how == "tiles" else 0.09) * noise(32, 3, 90, power=0.7))
+            r = r + (1 - face) * (0.9 - rough) + 0.03 * noise(33, 2, 40)
+            h, k = face * 3 + (0.1 if how == "tiles" else 0.5) * noise(34, 12, 160, power=0.6), 0.09 if how == "tiles" else 0.16
+        elif how == "boards":
+            # Grooved wall boards, ten centimetres each
+            t = np.arange(SIZE) / SIZE * 6 % 1
+            g = np.clip(np.minimum(t, 1 - t) / 0.045, 0, 1)
+            h = np.repeat(g[None, :], SIZE, 0) * 3
+            c, k, r = c * (0.62 + 0.38 * h / 3) + 0.01 * noise(35, 1, 20), 0.12, r + 0.02 * noise(36, 2, 40)
+        elif how == "loop":
+            t = np.arange(SIZE) / SIZE * math.tau
+            h = np.sin(t * 60)[None, :] * np.cos(t * 60)[:, None] + 0.7 * noise(37, 40, 200, power=0.3)
+            c, k = c + 0.10 * h + 0.10 * noise(38, 2, 24), 0.22
+        elif how == "rubber":
+            g = noise(39, 60, 220, power=0.2)
+            c, h, k = c + 0.9 * np.clip(g - 1.5, 0, 1.4) + 0.04 * noise(40, 1, 10), noise(41, 40, 220, power=0.3), 0.05
         elif how == "hessian":
             t = np.arange(SIZE) / SIZE * math.tau * 70
             h, k = np.maximum(np.sin(t)[None, :] * np.sign(np.sin(t / 2))[:, None], np.sin(t)[:, None] * -np.sign(np.sin(t / 2))[None, :]), 0.12
@@ -245,6 +275,8 @@ def main():
                             flags |= 1
                         elif bit == "lamps":
                             flags |= 2
+                        elif bit == "always":  # runs on a battery
+                            flags |= 32
                         else:
                             metal = float(bit)
                     if "!" in spec:
@@ -277,7 +309,7 @@ def main():
                     elif key.startswith("mark_"):
                         flags |= 16
                         # Stains only take light away. They come second in the index, the paint first.
-                        if key.startswith(("mark_oil", "mark_arc", "mark_tread", "mark_dirt", "mark_edge", "mark_wet")):
+                        if key.startswith(("mark_oil", "mark_arc", "mark_tread", "mark_dirt", "mark_edge", "mark_wet", "mark_foot")):
                             cut |= tri
                     elif key == "fir" or key == "boxleaf" or key.startswith("hoof"):
                         flags |= 4
