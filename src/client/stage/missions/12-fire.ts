@@ -144,7 +144,7 @@ function five(f: Frame, burn: Burn) {
   if (rows >= 0) for (let k = 0; k < 5; k++) for (const s of [-1, 1]) { const p = piece(f, 'row' + k, [s * 2.2, 2.1, 0]); if (p) burn(`row${k}${s}`, p, 1.7); }
   // The end of the way for whoever would stay.
   const cane = age(f, 'cane'), gap = piece(f, 'gap5', [0, 0.7, 0]);
-  if (cane > 2.5) for (let i = 0; i < 3; i++) burn('after' + i, at(-7.6 + (i - 1) * 0.8, 13.6 - 0.5 * Math.min(12, cane - 2.5), FIVE), 1.7 * clamp((cane - 2.5) / 2));
+  if (cane > 5) for (let i = 0; i < 3; i++) burn('after' + i, at(-7.6 + (i - 1) * 0.8, 13.6 - 0.5 * Math.min(12, cane - 5), FIVE), 1.7 * clamp((cane - 5) / 2));
   if (gap) burn('gap', gap, 2);
   // The one light that goes on ahead: a novice's lantern, on the arm of somebody who needs none.
   const at5 = piece(f, 'cane', [0.35, 0.95, 0.5]);

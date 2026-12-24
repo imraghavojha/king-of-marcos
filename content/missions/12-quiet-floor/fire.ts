@@ -154,7 +154,7 @@ function players(c: C) {
       else if (late && !p.stunt) { haul(c, p, STANDS.ledge[0], SHEET); take(c, p, 'jump'); }
     }
     if (n > order.indexOf('spark') + 1 && level(p, SEVEN) && u < -9 && t('out') > 5) burns(c, p, at(u - 3, v, y));
-    if (past(c, 'cane') && level(p, FIVE) && v > 13 && t('cane') > 2.5) burns(c, p, at(u, v + 3, y));
+    if (past(c, 'cane') && level(p, FIVE) && v > 13 && t('cane') > 6.5) burns(c, p, at(u, v + 3, y));
   });
 }
 
