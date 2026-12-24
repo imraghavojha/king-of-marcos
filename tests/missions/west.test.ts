@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../../src/sim/index.ts';
 import loop from '../../content/missions/13-bus-loop/index.ts';
-import { CART, groups, ids, type GroupId } from '../../content/missions/13-bus-loop/places.ts';
+import { busWay, CART, groups, ids, type GroupId } from '../../content/missions/13-bus-loop/places.ts';
 import { coach, door, everybody } from '../../content/missions/13-bus-loop/crowd.ts';
 import { aboard, down, edge, ROLL, rolled } from '../../content/missions/13-bus-loop/bridge.ts';
 import type { SimEvent, Vec3 } from '../../src/shared/types.ts';
@@ -125,19 +125,25 @@ test('a wrecked bus is replaced, and the empty one drives home by itself', () =>
   g.runtime.vehicle('coach')!.health = 0;
   run(g, 1.5, [-690, 10, 70]);
   assert.equal(coach(g.runtime)?.tag, 'second');
-  for (let s = 0; s < 330 && act(g) === 'out'; s++) { const at = coach(g.runtime)!.position; run(g, 1, [at[0] + 30, at[1], at[2]]); }
+  // Somebody walks home, a little ahead of it. The road is not flat, but this world is.
+  for (const at of busWay.slice(3)) for (let s = 0; s < 60 && act(g) === 'out' && Math.hypot(at[0] - coach(g.runtime)!.position[0], at[2] - coach(g.runtime)!.position[2]) > 14; s++) run(g, 1, at);
   assert.equal(act(g), 'counted');
   run(g, 2);
   assert.equal(g.s.objective, null);
 });
-test('the empty bus waits for people on foot, but not for ever', () => {
+test('the empty bus comes after whoever walks on, and never drives away from anybody', () => {
   const g = start();
   run(g, 0.2, [-690, 10, 70]);
-  const from = [...coach(g.runtime)!.position], moved = () => Math.hypot(coach(g.runtime)!.position[0] - from[0], coach(g.runtime)!.position[2] - from[2]);
-  run(g, 35, [-690, 10, 70]);
+  const from = [...coach(g.runtime)!.position] as Vec3, moved = () => Math.hypot(coach(g.runtime)!.position[0] - from[0], coach(g.runtime)!.position[2] - from[2]);
+  // Behind it, at the bus, and in the fields beside the road: for three minutes nothing.
+  for (const at of [[from[0] + 25, from[1], from[2] + 10], [from[0] + 60, from[1], from[2] + 60]] as Vec3[]) run(g, 90, at);
   assert.ok(moved() < 3, String(moved()));
-  run(g, 20, [-690, 10, 70]);
-  assert.ok(moved() > 40);
+  // Sixty metres down the road.
+  const on = busWay[3];
+  run(g, 5, on);
+  assert.ok(moved() < 3, 'it starts at once');
+  run(g, 25, on);
+  assert.ok(Math.hypot(coach(g.runtime)!.position[0] - on[0], coach(g.runtime)!.position[2] - on[2]) < 16, 'it does not come');
 });
 
 test('a ladder that is pushed off brings nobody up any more, and the winch gives in by itself', () => {

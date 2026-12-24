@@ -176,6 +176,17 @@ export function door(bus: { position: Vec3; rotation: readonly number[] }): Vec3
 }
 /** Metres to walk, roughly. A storey counts three times: whoever stands on the deck right above the bus is not at the bus. */
 export const away = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], 3 * (a[1] - b[1]), a[2] - b[2]);
+/** How far along the bus's way the nearest point of it is, how far off, and how high the road is there. */
+function progress(at: Vec3): { d: number; off: number; y: number } {
+  let best = { d: 0, off: Infinity, y: 0 }, sum = 0;
+  for (let i = 1; i < busWay.length; i++) {
+    const a = busWay[i - 1], b = busWay[i], x = b[0] - a[0], z = b[2] - a[2], long = Math.hypot(x, z), t = Math.max(0, Math.min(1, ((at[0] - a[0]) * x + (at[2] - a[2]) * z) / (long * long)));
+    const off = Math.hypot(at[0] - a[0] - x * t, at[2] - a[2] - z * t);
+    if (off < best.off) best = { d: sum + long * t, off, y: a[1] + (b[1] - a[1]) * t };
+    sum += long;
+  }
+  return best;
+}
 /** All of the crew are in who were anywhere near, or he has waited long enough. Until then the marker stays at the door. */
 export const off = (c: C) => c.counters['bus/off'] !== undefined;
 const WAITS = 20;
@@ -202,17 +213,19 @@ export function ride(c: C) {
     return;
   }
   if (counters['bus/home'] !== undefined) return;
-  // Nobody in it leaves without the people who came for them. It stands until somebody is there, however long he needs down the stairs, and
-  // then two minutes more, because the seat at the wheel is his and somebody may be fighting beside it. If he would rather walk it rolls
-  // beside him, no faster than he can run, and stops when he falls behind. Only when nobody has been near for 40 s does it go home alone.
-  const up = c.players.filter((p) => p.health > 0), flatly = Math.min(...up.map((p) => flat(p.position, bus.position))), far = Math.min(...up.map((p) => away(p.position, bus.position)));
-  // Whoever stands on the same ground not far off has seen it too, and walks because he wants to.
-  if (far < 14 || (c.elapsed > 20 && far < 40)) mark(c, 'bus/met');
-  const met = since(c, 'bus/met'), lost = flatly > (met < 0 ? 60 : 40);
-  // Whoever comes back is not lost any more.
-  counters.lost = lost ? (counters.lost ?? 0) + 1 : 0;
-  if (counters.lost >= 1200) mark(c, 'bus/gone');
-  steer(c, (lost && counters.lost < 1200) || (!lost && met < 120 && counters['bus/gone'] === undefined) ? 0 : lost ? 8.5 : far < 9 ? 3 : 4.6);
+  // It never drives away from anybody: the seat at the wheel is his, however long he needs down the stairs or has to fight beside it. Whoever
+  // would rather walk has it behind him: when he is further along the road it comes after him, and stands again when it has caught up.
+  const here = progress(bus.position).d;
+  let gap = 0;
+  for (const p of c.players) {
+    if (p.health <= 0) continue;
+    if (away(p.position, bus.position) < 9) { gap = 0; break; }
+    const { d, off, y } = progress(p.position);
+    if (off < 45 && Math.abs(p.position[1] - y) < 5) gap = Math.max(gap, d - here);
+  }
+  // Six seconds, so that it does not start because somebody runs round it. Once it rolls it comes all the way.
+  counters.ahead = gap > (counters.ahead > 180 ? 7 : 22) ? (counters.ahead ?? 0) + 1 : 0;
+  steer(c, counters.ahead <= 180 ? 0 : gap > 40 ? 8.5 : 4.6);
   const x = counters.busX ?? 0, z = counters.busZ ?? 0;
   if (Math.hypot(bus.position[0] - x, bus.position[2] - z) > 1.5 || bus.cruise === 0) {
     counters.busX = bus.position[0];
