@@ -1,0 +1,27 @@
+GAME {"mission":"04-new-year","ping":20,"seed":1,"minutes":2.1,"acts":"Below The bowl The tower Out","complete":0,"pulls5cm":21.5,"pulls30cm":1.81,"jumps":0,"kbs":8.9,"kbsTop":16.1,"missing":4,"late":0,"twice":0,"waited":3.8,"dropped":16,"lost":0,"statuses":"","wall":38,"stopped":""}
+  PULL on foot                     202  >5cm    86  >30cm    7  middle 0.04  worst 0.88
+  PULL in a crowd                  139  >5cm    80  >30cm    7  middle 0.06  worst 0.86
+  PULL put somewhere                33  >5cm    28  >30cm   23  middle 3.87  worst 103.41
+  PULL on a moving piece             1  >5cm     0  >30cm    0  middle 0.03  worst 0.03
+  JERKS a minute: on foot 0.6, riding 0 in 0 minutes, worst 0.16 m
+  NOT HEARD mission 04-new-year stadium/relay (tick 1) x1, mission 04-new-year stadium/floodlights (tick 1) x1, mission 04-new-year Below (tick 1) x1, mission 04-new-year film/below (tick 1) x1
+  PICTURE walls that stand here and not there, or the other way round: 96 in 992 looks
+  PICTURE a soldier near by is in the wrong place: 42 in 992 looks
+  PICTURE a friend is more than 0.5 m away from his place: 7 in 992 looks
+  PICTURE a soldier near by is missing: 5 in 992 looks
+  PICTURE told differ: 1 in 992 looks
+  PICTURE panels apart: 8 8 8 8
+  AT 18.7s friend 0 0.88 m on foot 1346.8 -36.1 -217.1 | position [1347.67,-35.95,-217.17] -> [1347.2,-36.08,-217.11]; velocity [0,0,0] -> [-2.04,0,0]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":1} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}
+  AT 56.3s friend 0 0.35 m on foot 1301.7 -35.6 -191.6 | velocity [0.06,5.45,-0.01] -> [-3.71,5.45,-4.67]; health 93 -> 86
+  AT 94.1s friend 0 0.87 m on foot 1356.8 -36 -217.3 | velocity [0,0,0] -> [2.37,0,-1.15]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":2} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}
+  AT 95.1s friend 0 0.36 m on foot 1356.6 -35.9 -218.4 | velocity [0,5.45,0] -> [-0.21,5.45,0]; motion {"buttons":4,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":3} -> {"buttons":4,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}
+  AT 95.3s friend 0 0.31 m on foot 1356.7 -35.1 -218.5 | position [1356.62,-35.63,-218.46] -> [1356.55,-35.2,-218.46]; velocity [0.78,-1.8,0] -> [1.06,2.45,-0.58]
+  AT 109.3s friend 0 0.30 m on foot 1369.6 -35.9 -220.1 | velocity [-4.8,0,-0.09] -> [-8.49,0,-2.81]; health 64 -> 61
+  AT 81.7s friend 1 0.69 m in a crowd 1258.2 -35.3 -178.2 | velocity [-0.07,3.65,0.68] -> [10.72,3.65,-4.57]; health 79 -> 76
+  AT 94.2s friend 1 0.86 m in a crowd 1356.8 -36 -217.3 | velocity [0,0,0] -> [1.67,0,-1.87]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":3} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}
+  AT 97s friend 1 0.36 m in a crowd 1356.6 -35.9 -218.4 | motion {"buttons":4,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":2} -> {"buttons":4,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":9}
+  AT 97.9s friend 1 0.33 m in a crowd 1356.6 -35.7 -218.4 | the same
+  AT 98.1s friend 1 0.55 m in a crowd 1356.6 -35.3 -218.4 | position [1356.57,-35.63,-218.47] -> [1356.31,-35.21,-218.43]; velocity [0,-1.8,-0.62] -> [0,2.45,0]
+  AT 119.6s friend 1 0.35 m on foot 1373.4 -35.2 -227.4 | velocity [0.65,0.65,0.09] -> [3.67,0.65,-5.09]; health 76 -> 59
+  AT 81.5s friend 2 0.31 m in a crowd 1257.9 -36.1 -177.1 | velocity [-0.82,0,-0.4] -> [5.26,0,-10.73]; health 92 -> 89; crush 21760 -> 16384
+  AT 95.2s friend 2 0.82 m in a crowd 1356.8 -36 -217.2 | velocity [-0.27,0,-1.45] -> [1.01,0,-1.05]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":2} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}

@@ -1,0 +1,58 @@
+TAP version 13
+# Subtest: who joins in the middle of an act or of its big moment stands with the others and sees the same
+ok 1 - who joins in the middle of an act or of its big moment stands with the others and sees the same
+  ---
+  duration_ms: 15784.343061
+  type: 'test'
+  ...
+# Subtest: a wall that breaks while somebody is still loading is gone for them too
+ok 2 - a wall that breaks while somebody is still loading is gone for them too
+  ---
+  duration_ms: 12208.645055
+  type: 'test'
+  ...
+# Subtest: who loses the line is back within three seconds as the same player, and his place is kept for two minutes
+ok 3 - who loses the line is back within three seconds as the same player, and his place is kept for two minutes
+  ---
+  duration_ms: 28861.558455
+  type: 'test'
+  ...
+# Subtest: when the host leaves, the next one takes over, and all go to the next mission together
+ok 4 - when the host leaves, the next one takes over, and all go to the next mission together
+  ---
+  duration_ms: 14202.560221
+  type: 'test'
+  ...
+# Subtest: when the line of the host breaks for good, the next one can choose the mission
+ok 5 - when the line of the host breaks for good, the next one can choose the mission
+  ---
+  duration_ms: 11865.497455
+  type: 'test'
+  ...
+# Subtest: when everybody is down, all start again at the same checkpoint and with the same walls
+ok 6 - when everybody is down, all start again at the same checkpoint and with the same walls
+  ---
+  duration_ms: 19990.926074
+  type: 'test'
+  ...
+# Subtest: who does nothing or has the game in a background tab stays in the room, and is in the present again at once
+ok 7 - who does nothing or has the game in a background tab stays in the room, and is in the present again at once
+  ---
+  duration_ms: 11978.775439
+  type: 'test'
+  ...
+# Subtest: a line that is dead for three seconds costs nothing but these three seconds
+ok 8 - a line that is dead for three seconds costs nothing but these three seconds
+  ---
+  duration_ms: 6189.821755
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 121837.879675

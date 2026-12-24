@@ -1,0 +1,41 @@
+GAME {"mission":"01-quiet-hours","ping":80,"seed":1,"minutes":3.1,"acts":"home run armed truck drive overpass over","complete":4,"pulls5cm":15,"pulls30cm":2.81,"jumps":0,"kbs":13.8,"kbsTop":29.8,"missing":0,"late":0,"twice":0,"waited":3.9,"dropped":0,"lost":0,"statuses":"","wall":105,"stopped":""}
+  PULL on foot                     230  >5cm   131  >30cm   24  middle 0.06  worst 1.47
+  PULL put somewhere                22  >5cm    22  >30cm   20  middle 10.55  worst 225.20
+  PULL at the wheel                 14  >5cm    11  >30cm    1  middle 0.14  worst 2.30
+  PULL getting in or out            10  >5cm    10  >30cm   10  middle 1.18  worst 2.32
+  PULL dragging                      8  >5cm     7  >30cm    1  middle 0.12  worst 0.34
+  PULL in a crowd                    6  >5cm     5  >30cm    3  middle 0.57  worst 0.76
+  PULL downed                        4  >5cm     4  >30cm    1  middle 0.26  worst 0.67
+  PULL beside a vehicle              4  >5cm     3  >30cm    0  middle 0.06  worst 0.15
+  PULL swimming                      4  >5cm     4  >30cm    1  middle 0.21  worst 0.31
+  JERKS a minute: on foot 1.6, riding 34 in 0.4 minutes, worst 2.3 m
+  PICTURE a soldier near by is in the wrong place: 71 in 1475 looks
+  PICTURE a friend is more than 0.5 m away from his place: 22 in 1475 looks
+  PICTURE a soldier near by is missing: 9 in 1475 looks
+  PICTURE told differ: 3 in 1475 looks
+  PICTURE a vehicle is more than 1 m away from its place: 3 in 1475 looks
+  AT 48.7s friend 0 0.46 m on foot 3562 -31.3 -303.7 | velocity [0,0,0.64] -> [2.81,0,0.64]
+  AT 87s friend 0 0.39 m on foot 3559 -30.8 -329.8 | velocity [-1.28,0,-3.41] -> [-10.1,0,-5.21]; health 43 -> 18
+  AT 116.7s friend 0 0.57 m on foot 3526 -32 -369.3 | the same
+  AT 116.7s friend 0 0.67 m on foot 3525.5 -31.9 -369.1 | the same
+  AT 168.1s friend 0 1.46 m on foot 3397.7 -32.4 -367.6 | velocity [0,0,0] -> [-8.3,2.6,-3.48]; health 61 -> 21
+  AT 67.7s friend 1 0.37 m on foot 3583 -31.4 -294.7 | the same
+  AT 82.8s friend 1 0.54 m on foot 3567.5 -31.3 -325.3 | velocity [0.64,0,0.68] -> [9.05,2,-0.8]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":3518.77,"y":-24.29,"z":-301.42,"pressing":3} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":2,"buffered":0,"action":"","x":3518.77,"y":-24.29,"z":-301.42}; stance "stand" -> "air"; health 75 -> 55
+  AT 86.9s friend 1 0.67 m downed 3567.2 -31.3 -325.1 | stance "stand" -> "downed"; health 15 -> 0
+  AT 108.9s friend 1 0.47 m on foot 3529.6 -31.2 -373.2 | velocity [0.17,0,0.2] -> [0.71,0,-1.3]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":8} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}; health 47 -> 29
+  AT 109.9s friend 1 0.41 m on foot 3530.1 -32 -373.6 | velocity [0,0,0] -> [1.45,0,-8.88]; health 29 -> 26
+  AT 141.7s friend 1 0.57 m in a crowd 3609.3 -32.6 -390.7 | crush undefined -> 1024
+  AT 141.7s friend 1 0.57 m in a crowd 3608.9 -32.6 -391.3 | velocity [-3,0,-6.18] -> [-2.23,0,-4.69]; crush undefined -> 4096
+  AT 147.3s friend 1 0.31 m on foot 3582.2 -32.2 -407.9 | velocity [4.57,0,-0.68] -> [11.81,0,-6.03]; health 78 -> 75; crush 16384 -> undefined
+  AT 150.6s friend 1 0.31 m on foot 3589.7 -32.3 -399.7 | velocity [0.25,0,3.33] -> [-7.97,0,6.98]; health 75 -> 72
+  AT 15.9s friend 2 0.37 m on foot 3523.6 -25 -293.6 | the same
+  AT 16s friend 2 0.53 m on foot 3523.4 -24.9 -293.9 | the same
+  AT 16s friend 2 0.38 m on foot 3523.5 -25.3 -293.9 | the same
+  AT 16s friend 2 0.33 m on foot 3523.4 -25.1 -293.9 | the same
+  AT 51.3s friend 2 0.79 m on foot 3569.6 -31.4 -307.8 | the same
+  AT 78.9s friend 2 0.38 m on foot 3567.9 -30.3 -324.7 | velocity [0,1.25,0] -> [8.76,2.6,2.07]; health 100 -> 60
+  AT 80.5s friend 2 1.47 m on foot 3569.1 -31.2 -321.9 | velocity [2.03,0,-0.9] -> [7.22,2.6,6.46]; health 60 -> 20
+  AT 55.2s friend 3 0.40 m on foot 3568.6 -31.3 -307.9 | the same
+  AT 55.2s friend 3 0.58 m on foot 3569.1 -31.3 -307.9 | velocity [-1.28,0,-0.18] -> [0,0,-0.18]
+  AT 67.2s friend 3 0.40 m on foot 3583.2 -31.3 -294.4 | the same
+  AT 67.3s friend 3 1.32 m on foot 3584.3 -30.7 -294.9 | the same

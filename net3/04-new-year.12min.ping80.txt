@@ -1,0 +1,41 @@
+GAME {"mission":"04-new-year","ping":80,"seed":1,"minutes":12.1,"acts":"Below The bowl The tower","complete":0,"pulls5cm":124,"pulls30cm":17.83,"jumps":3,"kbs":8.5,"kbsTop":28.6,"missing":0,"late":0,"twice":0,"waited":5.6,"dropped":0,"lost":17,"statuses":"","wall":137,"stopped":""}
+  PULL on foot                    4955  >5cm  3551  >30cm  424  middle 0.10  worst 57.19
+  PULL in a crowd                 1868  >5cm  1559  >30cm  313  middle 0.13  worst 2.04
+  PULL dragging                    345  >5cm   231  >30cm   33  middle 0.07  worst 1.38
+  PULL downed                      170  >5cm    64  >30cm    7  middle 0.04  worst 0.79
+  PULL put somewhere                 6  >5cm     6  >30cm    6  middle 28.93  worst 34.61
+  PULL dead                          1  >5cm     1  >30cm    1  middle 47.48  worst 47.48
+  JERKS a minute: on foot 2.5, riding 0 in 0 minutes, worst 0.4 m
+  PICTURE a soldier near by is in the wrong place: 666 in 5795 looks
+  PICTURE walls that stand here and not there, or the other way round: 576 in 5795 looks
+  PICTURE a friend is more than 0.5 m away from his place: 205 in 5795 looks
+  PICTURE props differ: 70 in 5795 looks
+  PICTURE told differ: 23 in 5795 looks
+  PICTURE a soldier near by is missing: 6 in 5795 looks
+  PICTURE a friend is down, or not: 1 in 5795 looks
+  PICTURE panels apart: 6 6 6 6
+  AT 29.4s friend 0 1.85 m on foot 1346.1 -36.1 -216 | position [1347.93,-35.95,-215.52] -> [1347.5,-36.06,-215.52]; velocity [0,0,-3.43] -> [-5.98,0,-3.43]
+  AT 29.4s friend 0 0.86 m on foot 1346.7 -36.1 -215.9 | position [1347.93,-35.95,-215.75] -> [1347.08,-36.07,-215.75]; velocity [0,0,-3.42] -> [-6.31,0,-3.42]
+  AT 41.5s friend 0 0.41 m in a crowd 1332.5 -36.2 -197.6 | velocity [0.51,0,1.08] -> [-8.14,0,9.39]; health 100 -> 98; crush 64 -> undefined
+  AT 70.1s friend 0 1.96 m on foot 1354.9 -36 -216.7 | velocity [0,0,-1.81] -> [-6.39,0,-1.81]
+  AT 71.8s friend 0 2.21 m on foot 1345.7 -36.1 -215.6 | position [1347.95,-35.95,-215.74] -> [1347.35,-36.07,-215.74]; velocity [0,0,0.67] -> [-7.25,0,0.67]
+  AT 97.9s friend 0 0.30 m on foot 1304.6 -36.1 -203.5 | use "help" -> null
+  AT 100.8s friend 0 1.46 m on foot 1303.6 -35.3 -205.1 | velocity [-0.03,1.85,-0.52] -> [-8.42,1.85,-3.78]; health 89 -> 80
+  AT 112.4s friend 0 0.64 m dragging 1310.7 -36.1 -218.2 | use "drag" -> "help"; dragging 3 -> undefined
+  AT 114.8s friend 0 0.31 m dragging 1312.4 -36.1 -218.1 | velocity [1.59,0,0.15] -> [10.55,0,0.98]; health 80 -> 71
+  AT 116.3s friend 0 0.71 m dragging 1314.3 -35.4 -218.3 | use "drag" -> "help"; dragging 3 -> undefined
+  AT 118s friend 0 0.53 m dragging 1315.6 -36.1 -218.6 | use "drag" -> "help"; dragging 3 -> undefined
+  AT 156.9s friend 0 0.32 m on foot 1342.7 -30 -195.1 | velocity [1.63,0,3.12] -> [-3.3,0,10.65]; health 18 -> 16
+  AT 159.7s friend 0 1.01 m in a crowd 1343.6 -29.5 -196 | crush 43690 -> 16
+  AT 163.3s friend 0 0.59 m on foot 1349 -26.9 -197 | use "help" -> null
+  AT 164.4s friend 0 0.75 m in a crowd 1347.5 -27.5 -197.6 | stance "stand" -> "downed"; health 16 -> 0; crush undefined -> 1
+  AT 213.9s friend 0 0.79 m downed 1333.8 -33.5 -204 | stance "stand" -> "downed"; health 29 -> 0
+  AT 226.6s friend 0 0.48 m dragging 1329.9 -35.2 -206.8 | use null -> "drag"; dragging undefined -> 3
+  AT 226.8s friend 0 0.54 m dragging 1329.5 -35.3 -207.5 | velocity [-0.76,0,-2.38] -> [-0.28,0,-0.84]
+  AT 258.8s friend 0 0.36 m in a crowd 1311.6 -36.1 -209.4 | crush 1024 -> undefined
+  AT 259s friend 0 0.36 m in a crowd 1311.4 -36.1 -209.6 | velocity [-1.25,0,-2.35] -> [-2.21,0,-4.12]
+  AT 259s friend 0 0.36 m in a crowd 1311.1 -36.1 -210 | velocity [-1.28,0,-2.31] -> [-1.77,0,-3.21]; crush 1024 -> undefined
+  AT 259.1s friend 0 0.36 m in a crowd 1311.2 -36.1 -209.9 | velocity [-2.54,0,-4.05] -> [-2.4,0,-3.81]; crush undefined -> 1024
+  AT 259.1s friend 0 0.36 m in a crowd 1310.9 -36.1 -210.3 | velocity [-2.66,0,-3.97] -> [-1.97,0,-2.99]
+  AT 259.2s friend 0 0.36 m in a crowd 1310.9 -36.1 -210.2 | velocity [-2.87,0,-3.83] -> [-2.69,0,-3.58]; crush undefined -> 1024
+  AT 259.2s friend 0 0.36 m in a crowd 1310.6 -36.1 -210.6 | velocity [-1.59,0,-2.12] -> [-2.15,0,-2.86]; crush 1024 -> undefined

@@ -1,0 +1,16 @@
+GAME {"mission":"03-dine-in","ping":20,"seed":1,"minutes":2.6,"acts":"among supper house lane home","complete":0,"pulls5cm":1.6,"pulls30cm":0.21,"jumps":0,"kbs":11.8,"kbsTop":36.2,"missing":17,"late":12,"twice":0,"waited":3.8,"dropped":16,"lost":0,"statuses":"","wall":59,"stopped":""}
+  PULL put somewhere                56  >5cm    25  >30cm   19  middle 0.04  worst 49.99
+  PULL on foot                      17  >5cm    11  >30cm    2  middle 0.06  worst 0.47
+  PULL beside a vehicle              2  >5cm     2  >30cm    0  middle 0.09  worst 0.09
+  PULL in a crowd                    2  >5cm     1  >30cm    0  middle 0.07  worst 0.07
+  PULL stunt squeeze                 1  >5cm     1  >30cm    0  middle 0.18  worst 0.18
+  JERKS a minute: on foot 0, riding 0 in 0 minutes, worst 0 m
+  NOT HEARD panelBreak 385 114 (tick 1) x1, panelBreak 385 121 (tick 1) x1, panelBreak 385 123 (tick 1) x1, panelBreak 385 149 (tick 1) x1, panelBreak 385 157 (tick 1) x1, panelBreak 385 177 (tick 1) x1, panelBreak 385 217 (tick 1) x1, mission 03-dine-in among (tick 1) x1, mission 03-dine-in film/soup (tick 1) x1, mission 03-dine-in life/till/ticket (tick 1,781,1561) x1, mission 03-dine-in life/bowls/wipe (tick 1,301,601,1561) x1, mission 03-dine-in life/glow/fill (tick 1,1261) x1, mission 03-dine-in life/letter/write (tick 1,961) x1, mission 03-dine-in life/leave/pack (tick 1,1441) x1, mission 03-dine-in life/car/served (tick 1,1561) x1, mission 03-dine-in life/tooth/next (tick 1,781,1561) x1, mission 03-dine-in life/stew/stir (tick 1,1201) x1
+  PICTURE a soldier near by is in the wrong place: 165 in 1232 looks
+  PICTURE told differ: 24 in 1232 looks
+  PICTURE a friend is more than 0.5 m away from his place: 4 in 1232 looks
+  PICTURE walls that stand here and not there, or the other way round: 4 in 1232 looks
+  PICTURE props differ: 1 in 1232 looks
+  PICTURE panels apart: 4 4 4 4
+  AT 63.5s friend 0 0.34 m on foot 2661 -32.3 -332.7 | velocity [0,0,0] -> [-0.78,0,2.22]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2659.99,"y":-31.56,"z":-334.43,"pressing":11} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2659.99,"y":-31.56,"z":-334.43}
+  AT 63.6s friend 3 0.47 m on foot 2660.8 -32.3 -334.9 | velocity [0,0,0] -> [1.24,0,-3.32]; motion {"buttons":1,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2658.2,"y":-31.86,"z":-334.77,"pressing":8} -> {"buttons":1,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2658.2,"y":-31.86,"z":-334.77}

@@ -1,0 +1,48 @@
+GAME {"mission":"01-quiet-hours","ping":80,"seed":1,"minutes":11.7,"acts":"home run armed truck drive overpass over","complete":4,"pulls5cm":8.3,"pulls30cm":1.43,"jumps":3,"kbs":15.1,"kbsTop":38,"missing":14,"late":0,"twice":0,"waited":6.2,"dropped":0,"lost":15,"statuses":"","wall":323,"stopped":""}
+  PULL on foot                     378  >5cm   225  >30cm   26  middle 0.06  worst 35.33
+  PULL in a crowd                  138  >5cm   106  >30cm   32  middle 0.14  worst 1.03
+  PULL beside a vehicle             30  >5cm     5  >30cm    0  middle 0.02  worst 0.12
+  PULL at the wheel                 22  >5cm    10  >30cm    0  middle 0.04  worst 0.25
+  PULL put somewhere                12  >5cm    12  >30cm   10  middle 7.01  worst 21.98
+  PULL getting in or out             4  >5cm     4  >30cm    4  middle 1.81  worst 2.64
+  PULL downed                        3  >5cm     2  >30cm    1  middle 0.10  worst 0.35
+  PULL dragging                      2  >5cm     2  >30cm    1  middle 0.53  worst 0.53
+  PULL dead                          1  >5cm     1  >30cm    1  middle 18.23  worst 18.23
+  JERKS a minute: on foot 1.7, riding 4.7 in 2.3 minutes, worst 18.24 m
+  NOT HEARD projectile 271 arrow (tick 17461) x1, projectile 272 arrow (tick 17461) x1, projectile 273 arrow (tick 17461) x1, projectile 274 arrow (tick 17461) x1, projectile 275 arrow (tick 17461) x1, projectile 276 arrow (tick 17461) x1, projectile 277 arrow (tick 17461) x1, projectile 278 arrow (tick 17704) x1, projectile 279 arrow (tick 17704) x1, projectile 280 arrow (tick 17704) x1, projectile 281 arrow (tick 17704) x1, projectile 282 arrow (tick 17704) x1, projectile 283 arrow (tick 17704) x1, projectile 284 arrow (tick 17704) x1
+  PICTURE a soldier near by is in the wrong place: 608 in 5610 looks
+  PICTURE a soldier near by is missing: 365 in 5610 looks
+  PICTURE a friend is more than 0.5 m away from his place: 102 in 5610 looks
+  PICTURE told differ: 17 in 5610 looks
+  PICTURE walls that stand here and not there, or the other way round: 14 in 5610 looks
+  PICTURE a soldier who is not there: 9 in 5610 looks
+  PICTURE another act: 1 in 5610 looks
+  PICTURE props differ: 1 in 5610 looks
+  PICTURE course differ: 1 in 5610 looks
+  PICTURE a vehicle is more than 1 m away from its place: 1 in 5610 looks
+  PICTURE panels apart: 2 2 1 1
+  AT 45.2s friend 0 0.36 m on foot 3524.3 -25.4 -292.7 | stroll true -> undefined
+  AT 201.8s friend 0 0.70 m in a crowd 3590.1 -31.6 -390.1 | velocity [0,5.45,0] -> [7.46,5.45,-5.55]; motion {"buttons":4,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":3604.08,"y":-31.4,"z":-380.88,"pressing":4} -> {"buttons":4,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":3604.08,"y":-31.4,"z":-380.88}; health 54 -> 38
+  AT 212.8s friend 0 0.43 m on foot 3587.7 -32.1 -392.9 | velocity [0,-1.2,0] -> [-0.43,-1.2,0.09]
+  AT 225.7s friend 0 1.50 m on foot 3582.2 -31.9 -387.4 | velocity [0,0,0.34] -> [-4.14,0,1.78]
+  AT 241.8s friend 0 0.36 m in a crowd 3577.5 -31.9 -384.1 | crush 16 -> 1
+  AT 247.3s friend 0 0.36 m in a crowd 3565.9 -32.1 -389.6 | crush undefined -> 1344
+  AT 247.7s friend 0 0.39 m in a crowd 3566.7 -32.1 -391.2 | crush 1344 -> undefined
+  AT 283.8s friend 0 0.43 m in a crowd 3565.2 -31.9 -401.1 | velocity [-1.95,0,-1.73] -> [-1.08,0,-0.95]; crush 16389 -> 5376
+  AT 292.2s friend 0 0.53 m dragging 3565.7 -31.9 -396.3 | use "drag" -> "help"; dragging 1 -> undefined
+  AT 314.7s friend 0 1.25 m on foot 3576.2 -31.7 -385.1 | velocity [0,-1.15,0] -> [-9,-1.15,-0.06]; health 83 -> 58
+  AT 316.5s friend 0 1.30 m on foot 3575.1 -31.6 -386.8 | velocity [0,-0.55,-0.01] -> [-7.43,-0.55,-5.07]; health 58 -> 33
+  AT 319s friend 0 1.14 m on foot 3573.1 -31.9 -388.2 | velocity [-1.42,-2.95,0.96] -> [-6.8,-2.95,-6.25]; health 30 -> 5
+  AT 352.3s friend 0 0.31 m on foot 3571 -31.9 -370.4 | velocity [-0.26,0,-0.4] -> [0.24,0,-0.75]; health 45 -> 20
+  AT 379s friend 0 18.23 m dead 3572.6 -31.9 -389.5 | inputs were lost or folded
+  AT 45.1s friend 1 0.36 m on foot 3527 -25.4 -292.4 | velocity [0.24,0,-0.66] -> [0.55,0,-1.49]; stroll true -> undefined
+  AT 208.4s friend 1 0.35 m in a crowd 3589.9 -32.2 -392 | crush undefined -> 16384
+  AT 212.8s friend 1 1.03 m in a crowd 3587.3 -31.9 -392.6 | velocity [0,0,0] -> [-3.55,0,1.18]; motion {"buttons":8,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":9} -> {"buttons":8,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}; crush 1024 -> 256
+  AT 225.7s friend 1 1.53 m on foot 3581.8 -31.9 -387.8 | velocity [-1.37,0,-1.23] -> [-4.05,0,1.94]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":9} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}
+  AT 226.7s friend 1 0.48 m in a crowd 3580 -31.9 -385.5 | velocity [-0.3,0,4.7] -> [-0.21,0,2.82]; crush undefined -> 1
+  AT 232.2s friend 1 1.01 m in a crowd 3580.7 -31.9 -384.6 | velocity [1.77,-4.15,0.16] -> [13.69,-4.15,-1.23]; health 18 -> 15; crush 1 -> 4096
+  AT 237s friend 1 0.35 m in a crowd 3580.1 -31.9 -383.4 | crush undefined -> 4096
+  AT 239.3s friend 1 0.36 m in a crowd 3575.8 -31.9 -385.2 | crush undefined -> 256
+  AT 240.6s friend 1 0.36 m in a crowd 3572.1 -31.9 -389.1 | crush 1040 -> 16384
+  AT 328.8s friend 1 0.33 m in a crowd 3559.8 -31.9 -386.4 | velocity [-1.64,0,2.48] -> [-1.11,0,2.05]
+  AT 347.1s friend 1 0.36 m in a crowd 3561.4 -31.9 -369.6 | crush undefined -> 4

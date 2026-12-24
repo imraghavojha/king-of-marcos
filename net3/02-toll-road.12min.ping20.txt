@@ -1,0 +1,43 @@
+GAME {"mission":"02-toll-road","ping":20,"seed":1,"minutes":12.1,"acts":"line strip gate out","complete":0,"pulls5cm":12.1,"pulls30cm":1.13,"jumps":4,"kbs":20.5,"kbsTop":40.1,"missing":8,"late":0,"twice":0,"waited":4.5,"dropped":16,"lost":3,"statuses":"","wall":432,"stopped":""}
+  PULL on foot                     521  >5cm   254  >30cm   29  middle 0.05  worst 78.88
+  PULL in a crowd                  187  >5cm   132  >30cm    7  middle 0.08  worst 0.39
+  PULL dragging                    124  >5cm    63  >30cm    6  middle 0.05  worst 0.75
+  PULL at the wheel                116  >5cm    76  >30cm    5  middle 0.08  worst 1.28
+  PULL getting in or out            11  >5cm    11  >30cm   11  middle 1.21  worst 3.32
+  PULL beside a vehicle             11  >5cm     8  >30cm    1  middle 0.12  worst 0.31
+  PULL downed                       10  >5cm     6  >30cm    1  middle 0.06  worst 0.61
+  PULL on a moving piece             5  >5cm     5  >30cm    2  middle 0.21  worst 0.56
+  PULL put somewhere                 2  >5cm     2  >30cm    1  middle 3.66  worst 3.66
+  JERKS a minute: on foot 1.9, riding 12.1 in 3.2 minutes, worst 3.27 m
+  NOT HEARD panelBreak 69 432 (tick 1) x1, panelBreak 69 441 (tick 1) x1, panelBreak 69 449 (tick 1) x1, panelBreak 69 481 (tick 1) x1, panelBreak 69 487 (tick 1) x1, panelBreak 69 645 (tick 1) x1, mission 02-toll-road line (tick 1) x1, mission 02-toll-road film/hazard (tick 1) x1
+  PICTURE a soldier near by is missing: 252 in 5792 looks
+  PICTURE a soldier near by is in the wrong place: 203 in 5792 looks
+  PICTURE a friend is more than 0.5 m away from his place: 61 in 5792 looks
+  PICTURE a soldier who is not there: 33 in 5792 looks
+  PICTURE told differ: 3 in 5792 looks
+  PICTURE a friend is down, or not: 2 in 5792 looks
+  AT 16.4s friend 0 1.28 m at the wheel 2599 -25.7 -453.6 | pickup 9.2 m/s, expected 15.8
+  AT 17.1s friend 0 0.35 m at the wheel 2596.7 -25.7 -450.7 | pickup 4.3 m/s, expected 7.2
+  AT 34.3s friend 0 1.21 m getting in or out 2393.3 -28.3 -358.8 | position [2392.62,-28.04,-359.74] -> [2393.29,-28.33,-358.76]; velocity [0.4,0,-0.09] -> [0,0,0]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 251.9s friend 0 0.56 m on a moving piece 2635.7 -31.5 -422.3 | velocity [-1.68,-3.55,-0.83] -> [-9.95,-3.55,2.73]; health 91 -> 70
+  AT 254.8s friend 0 0.33 m on a moving piece 2629.7 -28.4 -421.5 | the same
+  AT 308.9s friend 0 0.61 m dragging 2621.2 -32.1 -429.4 | velocity [-1.47,0,0.54] -> [0.73,0,-0.24]; health 45 -> 20; use "drag" -> "help"; dragging 1 -> undefined
+  AT 363.9s friend 0 0.31 m in a crowd 2623.1 -32.1 -427.4 | velocity [-0.31,0,-2.07] -> [-6.78,0,8.03]; health 16 -> 13
+  AT 367.6s friend 0 0.61 m downed 2621.4 -32.1 -428.1 | velocity [0,0,-5.44] -> [1.49,0,-1.52]; stance "stand" -> "downed"; health 8 -> 0; use "help" -> null
+  AT 385.4s friend 0 0.56 m dragging 2618 -32 -427.9 | velocity [0,0,-0.35] -> [8.76,2.6,-2.4]; health 78 -> 38
+  AT 400.4s friend 0 67.65 m on foot 2554.8 -31.2 -414.2 | inputs were lost or folded
+  AT 448.7s friend 0 0.40 m on foot 2582.1 -32 -424.4 | velocity [-2.48,0,4.11] -> [-2.04,0,5.64]; health 29 -> 26
+  AT 577.3s friend 0 0.32 m on foot 2575 -28 -435.7 | velocity [-1.24,0,0] -> [-5.85,0,7.73]; health 70 -> 47
+  AT 656.3s friend 0 0.52 m on foot 2575 -24.9 -437.6 | velocity [0.01,0.05,-0.01] -> [-6.83,0.05,5.85]; health 78 -> 75
+  AT 662.9s friend 0 0.34 m dragging 2574.7 -28.3 -435.6 | position [2574.66,-28.47,-435.45] -> [2574.75,-28.25,-435.55]; velocity [-1.59,0,2.21] -> [-0.11,0,0.37]; use null -> "drag"; dragging undefined -> 3
+  AT 681.1s friend 0 0.36 m in a crowd 2574.4 -25.6 -441.4 | velocity [-1.96,0,-1.55] -> [3.6,0,-4.11]; health 84 -> 81; crush 21760 -> 5376
+  AT 696.5s friend 0 0.81 m on foot 2571.8 -30.1 -434.7 | position [2571.94,-29.35,-435.08] -> [2571.85,-29.79,-434.87]; velocity [-0.67,0,1.45] -> [-1.83,0,3.97]; use "drag" -> null
+  AT 1.6s friend 1 1.93 m getting in or out 2737.8 -27.5 -630.6 | position [2739.23,-27.61,-629.32] -> [2737.76,-27.48,-630.56]; velocity [0,0,0] -> [-1.28,0,1.63]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "stand" -> "driving"; vehicle null -> 0
+  AT 51.3s friend 1 1.21 m getting in or out 2534.9 -31.3 -411 | position [2535.6,-31,-410.12] -> [2534.87,-31.31,-411.03]; velocity [0.57,0,-0.2] -> [0,0,0]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 78.5s friend 1 0.31 m beside a vehicle 2536.2 -31.4 -421.3 | velocity [-0.65,0,-4.68] -> [-7.78,0,-14.34]; health 100 -> 97
+  AT 196.9s friend 1 0.48 m on foot 2547 -31.1 -430 | velocity [-1.91,4.85,2.87] -> [-3.99,4.85,2.41]; health 38 -> 13
+  AT 301.6s friend 1 0.55 m on foot 2619 -31.1 -428.5 | velocity [0.25,0.05,-1.93] -> [-4.59,2.6,-9.52]; health 66 -> 55
+  AT 304.2s friend 1 0.53 m on foot 2621 -32 -427.9 | velocity [-0.01,0,0.22] -> [8.96,2.6,-0.52]; health 55 -> 15
+  AT 331.3s friend 1 0.66 m on foot 2623.8 -31.5 -430.7 | velocity [0.49,-3.55,-1.37] -> [0.03,2.6,-10.36]; health 78 -> 38
+  AT 351.3s friend 1 0.31 m on foot 2619.1 -32.1 -428 | velocity [-2,0,0.83] -> [-3.42,0,12.75]; health 90 -> 87
+  AT 385.4s friend 1 0.52 m on foot 2619.8 -31.4 -425.7 | velocity [-0.04,4.25,-0.12] -> [-7.8,4.25,4.43]; health 65 -> 40

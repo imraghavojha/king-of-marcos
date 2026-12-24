@@ -1,0 +1,82 @@
+TAP version 13
+# Subtest: two who stand in the same place make room, the second one gives way, and nobody who walks is pushed
+ok 1 - two who stand in the same place make room, the second one gives way, and nobody who walks is pushed
+  ---
+  duration_ms: 6.535686
+  type: 'test'
+  ...
+# Subtest: a place that was rounded into a wall on the wire costs nobody his speed
+ok 2 - a place that was rounded into a wall on the wire costs nobody his speed
+  ---
+  duration_ms: 0.397898
+  type: 'test'
+  ...
+# Subtest: whoever is put elsewhere in the middle of a climb does not fly to the old edge
+ok 3 - whoever is put elsewhere in the middle of a climb does not fly to the old edge
+  ---
+  duration_ms: 2.912363
+  type: 'test'
+  ...
+# Subtest: the game says by itself that somebody was put elsewhere, once, and not when he only changes seats
+ok 4 - the game says by itself that somebody was put elsewhere, once, and not when he only changes seats
+  ---
+  duration_ms: 25.514801
+  type: 'test'
+  ...
+# Subtest: while his line is stuck a player waits, and then takes every step he has taken at home
+ok 5 - while his line is stuck a player waits, and then takes every step he has taken at home
+  ---
+  duration_ms: 27.086589
+  type: 'test'
+  ...
+# Subtest: a shot in a late input is fired, and nobody runs faster by sending more
+ok 6 - a shot in a late input is fired, and nobody runs faster by sending more
+  ---
+  duration_ms: 25.714225
+  type: 'test'
+  ...
+# Subtest: a server that stands still for half a second throws nobody back, and a page that hangs loses no input
+ok 7 - a server that stands still for half a second throws nobody back, and a page that hangs loses no input
+  ---
+  duration_ms: 622.698688
+  type: 'test'
+  ...
+# Subtest: friends of somebody whose line is stuck see him go on, and the picture moves evenly
+ok 8 - friends of somebody whose line is stuck see him go on, and the picture moves evenly
+  ---
+  duration_ms: 3.422824
+  type: 'test'
+  ...
+# Subtest: everything that names a tick is on the clock of the room
+ok 9 - everything that names a tick is on the clock of the room
+  ---
+  duration_ms: 0.899864
+  type: 'test'
+  ...
+# Subtest: who drives through a wall sees himself drive through it, and a wall that held stands again
+ok 10 - who drives through a wall sees himself drive through it, and a wall that held stands again
+  ---
+  duration_ms: 4.200706
+  type: 'test'
+  ...
+# Subtest: 150 ms and lost packets: nobody is pulled about, and every machine knows the same walls
+ok 11 - 150 ms and lost packets: nobody is pulled about, and every machine knows the same walls
+  ---
+  duration_ms: 15567.911645
+  type: 'test'
+  ...
+# Subtest: who rides along sits still in the car, and who drives is hardly corrected
+ok 12 - who rides along sits still in the car, and who drives is hardly corrected
+  ---
+  duration_ms: 16129.392177
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 33126.385355

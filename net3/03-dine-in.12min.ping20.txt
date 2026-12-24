@@ -1,0 +1,19 @@
+GAME {"mission":"03-dine-in","ping":20,"seed":1,"minutes":5.4,"acts":"among supper house lane home over","complete":4,"pulls5cm":2.5,"pulls30cm":0.3,"jumps":0,"kbs":12.6,"kbsTop":31.3,"missing":17,"late":33,"twice":0,"waited":3.9,"dropped":16,"lost":0,"statuses":"","wall":77,"stopped":""}
+  PULL on foot                      68  >5cm    39  >30cm    2  middle 0.05  worst 0.72
+  PULL put somewhere                 9  >5cm     9  >30cm    9  middle 5.29  worst 11.42
+  PULL in a net                      8  >5cm     8  >30cm    3  middle 0.18  worst 0.49
+  PULL in a crowd                    2  >5cm     2  >30cm    0  middle 0.28  worst 0.28
+  PULL stunt squeeze                 1  >5cm     1  >30cm    1  middle 0.44  worst 0.44
+  PULL downed                        1  >5cm     1  >30cm    0  middle 0.14  worst 0.14
+  JERKS a minute: on foot 0, riding 0 in 0 minutes, worst 0.16 m
+  NOT HEARD panelBreak 385 114 (tick 1) x1, panelBreak 385 121 (tick 1) x1, panelBreak 385 123 (tick 1) x1, panelBreak 385 149 (tick 1) x1, panelBreak 385 157 (tick 1) x1, panelBreak 385 177 (tick 1) x1, panelBreak 385 217 (tick 1) x1, mission 03-dine-in among (tick 1) x1, mission 03-dine-in film/soup (tick 1) x1, mission 03-dine-in life/till/ticket (tick 1,781,1561,2341,3121,3901) x1, mission 03-dine-in life/bowls/wipe (tick 1,301,601,1561,1861,2161,3121,3421,3721) x1, mission 03-dine-in life/glow/fill (tick 1,1261,2521,3781) x1, mission 03-dine-in life/letter/write (tick 1,961,1921,2881,3841) x1, mission 03-dine-in life/leave/pack (tick 1,1441) x1, mission 03-dine-in life/car/served (tick 1,1561,3121) x1, mission 03-dine-in life/tooth/next (tick 1,781,1561,2341,3121,3901) x1, mission 03-dine-in life/stew/stir (tick 1,1201,2401,3601,4192,5392) x1
+  PICTURE a soldier near by is in the wrong place: 158 in 2608 looks
+  PICTURE told differ: 46 in 2608 looks
+  PICTURE a friend is more than 0.5 m away from his place: 10 in 2608 looks
+  PICTURE props differ: 1 in 2608 looks
+  AT 317.7s friend 1 0.43 m in a net 2702.2 -32 -387.8 | velocity [2.02,0,4.1] -> [1.09,0,2.23]; use null -> "help"
+  AT 139.1s friend 2 0.44 m stunt squeeze 2661.2 -32.3 -333.1 | the same
+  AT 139.1s friend 2 0.72 m on foot 2661.3 -32.3 -332.4 | velocity [0.58,0,0.57] -> [0.01,0,2.62]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "crouch" -> "stand"; stunt {"kind":"squeeze","on":1,"t":1360,"n":0,"u":4.88,"face":0} -> undefined
+  AT 317.6s friend 2 0.49 m in a net 2708.8 -31.7 -374.3 | netTicks undefined -> 70
+  AT 137s friend 3 0.35 m on foot 2659.6 -32.3 -326.1 | velocity [0.27,0,0.77] -> [0.8,0,2.24]; stroll true -> undefined
+  AT 317.6s friend 3 0.49 m in a net 2710.3 -31.6 -369.1 | netTicks undefined -> 70

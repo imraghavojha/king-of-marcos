@@ -1,0 +1,14 @@
+GAME {"mission":"03-dine-in","ping":80,"seed":1,"minutes":2.6,"acts":"among supper house lane home","complete":0,"pulls5cm":2.8,"pulls30cm":0.54,"jumps":0,"kbs":14.6,"kbsTop":34,"missing":0,"late":0,"twice":0,"waited":3.9,"dropped":0,"lost":0,"statuses":"","wall":60,"stopped":""}
+  PULL put somewhere                44  >5cm    20  >30cm   18  middle 0.04  worst 60.09
+  PULL on foot                      40  >5cm    25  >30cm    4  middle 0.09  worst 0.72
+  PULL stunt squeeze                 3  >5cm     1  >30cm    1  middle 0.04  worst 0.81
+  JERKS a minute: on foot 0.5, riding 0 in 0 minutes, worst 0.19 m
+  PICTURE a soldier near by is in the wrong place: 262 in 1235 looks
+  PICTURE told differ: 39 in 1235 looks
+  PICTURE a friend is more than 0.5 m away from his place: 10 in 1235 looks
+  PICTURE props differ: 1 in 1235 looks
+  AT 64.1s friend 0 0.81 m stunt squeeze 2658.1 -32.3 -336.1 | the same
+  AT 64.2s friend 1 0.37 m on foot 2658.9 -32.3 -334.4 | velocity [0,0,0.26] -> [-1.51,0,0.26]
+  AT 80.9s friend 1 0.70 m on foot 2669.3 -32.1 -328.8 | velocity [0,0,0] -> [0,-0.6,0]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2668.95,"y":-31.39,"z":-328.5} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":2,"buffered":0,"action":"","x":2668.95,"y":-31.39,"z":-328.5}; stance "stand" -> "air"; use "work" -> null
+  AT 80.9s friend 2 0.72 m on foot 2668.9 -32.1 -328.4 | velocity [0,0,0] -> [0,-0.6,0]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":2668.94,"y":-31.39,"z":-328.46} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":2,"buffered":0,"action":"","x":2668.94,"y":-31.39,"z":-328.46}; stance "stand" -> "air"; use "work" -> null
+  AT 81s friend 3 0.53 m on foot 2669.8 -31.4 -327.3 | position [2669.83,-31.81,-327.25] -> [2669.83,-31.95,-327.25]; velocity [0,7.2,0] -> [0,4.85,0]; motion {"buttons":128,"ticks":7,"cooldown":0,"grace":0,"buffered":0,"action":"vault","x":2669.88,"y":-31.39,"z":-328.11} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":2669.9,"y":-31.39,"z":-328.11}; stance "mantle" -> "air"; use "work" -> null

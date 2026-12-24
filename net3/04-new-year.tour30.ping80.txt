@@ -1,0 +1,40 @@
+GAME {"mission":"04-new-year","ping":80,"seed":1,"minutes":2.1,"acts":"Below The bowl The tower Out","complete":0,"pulls5cm":27.8,"pulls30cm":7.69,"jumps":0,"kbs":9.7,"kbsTop":17.2,"missing":0,"late":0,"twice":0,"waited":4,"dropped":0,"lost":0,"statuses":"","wall":44,"stopped":""}
+  PULL on foot                     227  >5cm   139  >30cm   23  middle 0.08  worst 1.97
+  PULL in a crowd                   70  >5cm    66  >30cm   33  middle 0.29  worst 1.07
+  PULL put somewhere                38  >5cm    33  >30cm   33  middle 5.68  worst 102.29
+  PULL on a moving piece             3  >5cm     0  >30cm    0  middle 0.03  worst 0.03
+  PULL stunt climb                   1  >5cm     1  >30cm    1  middle 1.07  worst 1.07
+  JERKS a minute: on foot 2.2, riding 0 in 0 minutes, worst 0.36 m
+  PICTURE walls that stand here and not there, or the other way round: 96 in 995 looks
+  PICTURE a soldier near by is in the wrong place: 88 in 995 looks
+  PICTURE a friend is more than 0.5 m away from his place: 16 in 995 looks
+  PICTURE told differ: 3 in 995 looks
+  PICTURE props differ: 1 in 995 looks
+  PICTURE course differ: 1 in 995 looks
+  PICTURE weaponsLowered differ: 1 in 995 looks
+  PICTURE panels apart: 8 8 8 8
+  AT 29.4s friend 0 1.85 m on foot 1346.1 -36.1 -216 | position [1347.93,-35.95,-215.52] -> [1347.5,-36.06,-215.52]; velocity [0,0,-3.43] -> [-5.98,0,-3.43]
+  AT 29.4s friend 0 0.86 m on foot 1346.7 -36.1 -215.9 | position [1347.93,-35.95,-215.75] -> [1347.08,-36.07,-215.75]; velocity [0,0,-3.42] -> [-6.31,0,-3.42]
+  AT 95.7s friend 0 1.20 m on foot 1357.2 -36 -217.3 | velocity [0,0,-0.86] -> [2.48,0,-0.86]
+  AT 106.1s friend 0 0.82 m on foot 1371.7 -35.9 -218.3 | velocity [0.39,-2.35,0.84] -> [1.27,-2.35,6.77]; health 85 -> 68
+  AT 107.9s friend 0 0.31 m on foot 1371.1 -35.9 -220.2 | velocity [-4.44,0,-5.99] -> [-11.99,0,-10.89]; health 68 -> 45; crush 16 -> undefined
+  AT 18.2s friend 1 1.97 m on foot 1346.1 -36.1 -214.5 | position [1348.05,-35.95,-214.91] -> [1347.39,-36.06,-214.95]; velocity [0,0,0] -> [-6.28,0,1.17]; motion {"buttons":8,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":1} -> {"buttons":8,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}
+  AT 94.6s friend 1 1.28 m on foot 1357.2 -36 -217.3 | velocity [0,0,0] -> [2.02,0,0]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":5} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}
+  AT 95.8s friend 1 0.51 m on foot 1356.8 -35.3 -218.8 | velocity [-0.08,0,0] -> [0,0,0]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":12}
+  AT 95.9s friend 1 0.86 m on foot 1356.7 -36 -218.7 | velocity [1.07,5.45,-3.8] -> [1.08,5.45,0]
+  AT 96s friend 1 0.88 m on foot 1356.8 -35.1 -218.7 | position [1356.91,-35.29,-219.34] -> [1356.57,-35.29,-218.46]; velocity [1.23,3.05,-4.1] -> [1.11,3.05,0]
+  AT 105.8s friend 1 0.43 m in a crowd 1372 -35.9 -220.2 | velocity [-1.26,0,-2.2] -> [-1.69,0,-1.41]; crush undefined -> 21504
+  AT 105.8s friend 1 0.36 m in a crowd 1371.6 -35.9 -220.2 | velocity [-2.97,0,-1.5] -> [-2.14,0,-0.93]
+  AT 105.8s friend 1 0.36 m in a crowd 1371.8 -35.9 -220.2 | velocity [-3.81,0,-1.22] -> [-3.39,0,-0.93]; crush undefined -> 21504
+  AT 107s friend 1 0.68 m in a crowd 1367.3 -36 -222.4 | crush 5440 -> 16384
+  AT 107.2s friend 1 0.66 m in a crowd 1367.1 -36 -222.5 | velocity [-3.55,0,-2.24] -> [-6.25,0,-3.96]; crush 21760 -> 5376
+  AT 107.2s friend 1 0.51 m in a crowd 1366.6 -36 -222.9 | velocity [-3.47,0,-2.37] -> [-4.17,0,-2.82]; crush 21760 -> undefined
+  AT 110.7s friend 1 0.32 m in a crowd 1363.8 -36.2 -228.6 | crush undefined -> 16389
+  AT 110.8s friend 1 0.33 m in a crowd 1363.6 -36.2 -228.1 | velocity [-1.5,0,3.85] -> [-1.01,0,2.55]
+  AT 111.2s friend 1 0.31 m in a crowd 1363.2 -36.1 -227.3 | velocity [-1.04,0,3.74] -> [-9.55,0,3.2]; health 91 -> 88; crush undefined -> 16389
+  AT 111.5s friend 1 0.38 m in a crowd 1364 -36.1 -227.7 | crush 16389 -> 336
+  AT 112.8s friend 1 0.31 m in a crowd 1366.3 -36.2 -228.8 | velocity [2.09,0,-0.47] -> [-6.9,0,-0.05]; health 88 -> 85; crush 340 -> 1108
+  AT 113.6s friend 1 0.52 m in a crowd 1367.2 -36.2 -228.3 | crush 84 -> 20481
+  AT 113.7s friend 1 0.45 m in a crowd 1367.1 -36.1 -227.9 | velocity [-1.08,0,3.1] -> [-0.6,0,2.15]; crush 84 -> undefined
+  AT 120.7s friend 1 0.36 m in a crowd 1369.8 -35.9 -217.9 | crush undefined -> 21508
+  AT 120.9s friend 1 0.36 m in a crowd 1369 -35.9 -217.9 | velocity [-4.79,0,-0.11] -> [-2.71,0,-0.05]; crush 1 -> 16
