@@ -2,7 +2,8 @@
 //   node --experimental-strip-types --no-warnings tests/needs/speed/evening.ts record 09-top-down --into <folder>
 //   node ... evening.ts replay <folder> 09 [--runs 2] [--times <folder>]   Is it the same game to the last digit, and how long does each step take?
 //   node ... evening.ts why <folder> 09 [--over 12] [--times <folder>]     Which functions the long steps spend their time in, and the whole evening.
-//   node ... evening.ts table <times before> <times after>
+//   node ... evening.ts top <folder>                                     What `why` has found: the ten dearest functions, and the long steps with their causes.
+//   node ... evening.ts table <times before> <times after>               Two states of the code beside each other, one line per mission.
 // Two of the four want to finish, two break whatever they see. Nobody dies for good, but after every big moment, and twice besides, all four
 // are knocked out, so that the game goes back to its checkpoint with everything broken. An act nobody gets through in five minutes ends the
 // recording, and the next one starts behind it. Who is through begins again with other habits, until the minutes are full.
@@ -134,11 +135,41 @@ async function why(folder: string, which: string) {
       for (const m of into) { m.own.set(s[0], (m.own.get(s[0]) ?? 0) + part); for (const l of new Set(s)) m.all.set(l, (m.all.get(l) ?? 0) + part); }
     });
     inspector.disconnect();
-    writeFileSync(join(folder, f.replace('.rec.gz', '.why.json')), JSON.stringify({ file: f, inside, whole: { own: [...whole.own], all: [...whole.all] }, slow: [...slow].map(([tick, m]) => ({ tick, ms: least?.[tick] ?? (steps[tick][2] - steps[tick][1]) / 1000, own: [...m.own], all: [...m.all] })) }));
+    writeFileSync(join(option('into', folder), f.replace('.rec.gz', '.why.json')), JSON.stringify({ file: f, inside, whole: { own: [...whole.own], all: [...whole.all] }, slow: [...slow].map(([tick, m]) => ({ tick, ms: least?.[tick] ?? (steps[tick][2] - steps[tick][1]) / 1000, own: [...m.own], all: [...m.all] })) }));
     console.log(`${f}  ${slow.size} steps over ${over} ms, ${(inside / 1e6).toFixed(0)} s in steps`);
   }
+}
+
+type Found = { file: string; inside: number; whole: { own: [string, number][]; all: [string, number][] }; slow: { tick: number; ms: number; own: [string, number][]; all: [string, number][] }[] };
+/** `why` on every recording first. Percent of the time inside the simulation. */
+function top(folder: string) {
+  const all = readdirSync(folder).filter((f) => f.endsWith('.why.json')).sort().map((f) => JSON.parse(readFileSync(join(folder, f), 'utf8')) as Found);
+  if (!all.length) throw new Error('Nothing here. Run why first.');
+  const inside = all.reduce((n, w) => n + w.inside, 0), own = new Map<string, number>(), calls = new Map<string, number>();
+  for (const w of all) { for (const [k, v] of w.whole.own) own.set(k, (own.get(k) ?? 0) + v); for (const [k, v] of w.whole.all) calls.set(k, (calls.get(k) ?? 0) + v); }
+  const ours = (k: string) => /^\S.* (src\/(sim|shared)|content)\//.test(k);
+  console.log('| function | itself | with what it calls |\n|---|---:|---:|');
+  for (const [k, v] of [...own].filter(([k]) => ours(k)).sort((a, b) => b[1] - a[1]).slice(0, 10)) console.log(`| \`${k}\` | ${((100 * v) / inside).toFixed(1)} % | ${((100 * calls.get(k)!) / inside).toFixed(1)} % |`);
+  console.log('\n| recording | step | ms | where the time goes |\n|---|---:|---:|---|');
+  for (const { f, s } of all.flatMap((w) => w.slow.map((s) => ({ f: w.file.replace('.rec.gz', ''), s }))).sort((a, b) => b.s.ms - a.s.ms)) {
+    const sum = s.own.reduce((n, [, v]) => n + v, 0);
+    console.log(`| ${f} | ${s.tick} | ${s.ms.toFixed(0)} | ${s.all.filter(([k, v]) => ours(k) && !k.startsWith('tick src/sim/index') && v > 0.3 * sum).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${k.replace(/src\/(sim|shared)\/|content\/missions\/|\.ts:\d+/g, '')} ${((100 * v) / sum).toFixed(0)} %`).join(', ') || 'nothing above a third'} |`);
+  }
+}
+function table(before: string, after: string) {
+  const read = (d: string, f: string) => new Float32Array(new Uint8Array(readFileSync(join(d, f))).buffer), list = readdirSync(before).filter((f) => f.endsWith('.times') && existsSync(join(after, f))).sort(), all = [0, 0, 0, 0, 0, 0];
+  if (!list.length) throw new Error('No times in both folders');
+  console.log('| mission | mean step, ms | longest, ms | over 12 ms | over 33 ms |\n|---|---|---|---|---|');
+  for (const m of new Set(list.map((f) => f.split('.')[0]))) {
+    const [a, b] = [before, after].map((d) => { let n = 0, sum = 0, most = 0, long = 0, late = 0; for (const f of list) if (f.startsWith(`${m}.`)) for (const v of read(d, f)) { n++; sum += v; most = Math.max(most, v); if (v > 12) long++; if (v > 33) late++; } return { mean: sum / n, sum, most, long, late }; });
+    [a.sum, b.sum, a.long, b.long, a.late, b.late].forEach((v, i) => (all[i] += v));
+    console.log(`| ${m} | ${a.mean.toFixed(2)} → ${b.mean.toFixed(2)} | ${a.most.toFixed(0)} → ${b.most.toFixed(0)} | ${a.long} → ${b.long} | ${a.late} → ${b.late} |`);
+  }
+  console.log(`| **all** | ${(all[0] / 1000).toFixed(0)} s → ${(all[1] / 1000).toFixed(0)} s | | ${all[2]} → ${all[3]} | ${all[4]} → ${all[5]} |`);
 }
 
 if (mode === 'record') await record(args[0]);
 else if (mode === 'replay') await replay(args[0], args[1] ?? '');
 else if (mode === 'why') await why(args[0], args[1] ?? '');
+else if (mode === 'top') top(args[0]);
+else if (mode === 'table') table(args[0], args[1]);

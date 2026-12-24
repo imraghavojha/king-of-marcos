@@ -1,5 +1,28 @@
-state: working
-step: steps that take too long. Fresh start from build 77ac5f7d; first a replay of all sixteen missions as proof, then point 1
+state: ready
+step: point 1 of 4 is ready. Going on with point 2, the map after a restart
+
+## Take over
+
+One commit and one patch per point, tables in `tests/needs/speed/README.md`. All of them touch files of the level engine.
+
+1. `tests/needs/speed/1-first-wall.patch` (`src/sim/land.ts`): the first thing that breaks in a mission took 13 to 38 ms, now 2 to 4 in most. The same game to the last digit.
+
+## Tested
+
+- 50 recordings of all sixteen missions, four players, 288,000 steps, played again on unchanged code and after each point. State compared every 15 steps, with everything the players hear.
+- `tests/sim`: 633 of 644 pass, before and after. The 11 that fail do so on the unchanged build 77ac5f7d in this container: numbers 5, 164, 185, 214, 250, 450, 451, 464, 470, 578, 608 of the run (leaving player, runner on the floor, beaten man hides, piece takes panels out, pedestrian and sedan, half are down, Guild gives up, boat under passengers, column turns, contingents, a shot brings the nearest).
+
+## Pictures, please
+
+None. Nothing looks different.
+
+## Needs from others
+
+Nothing yet.
+
+## Open
+
+- Points 2, 3 and 4, then what else is slow (`tests/needs/speed/long-steps.md`).
 
 ## Missing from build of my earlier work
 
