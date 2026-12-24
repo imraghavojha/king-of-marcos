@@ -104,7 +104,8 @@ test('losing every car of the convoy still ends mission 2', () => {
   run(g, 0.2);
   for (const p of g.s.players) { p.vehicle = null; p.stance = 'stand'; }
   g.s.vehicles[0].occupants = [];
-  go(g, 'out');
+  // How one gets over the ramp is played in toll-road.test.ts, on the real one.
+  go(g, 'motel');
   for (const id of ['one', 'two']) c.vehicle(id)!.health = 0;
   run(g, 28, [2747, 0, -445]);
   assert.ok(settled(c));

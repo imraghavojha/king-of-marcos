@@ -19,6 +19,8 @@ interface Volley {
   bows: string;
   /** Along the wall: which way a man steps aside. */
   along: readonly [number, number];
+  /** Which way they look. Nobody opens for somebody behind them. */
+  front: readonly [number, number];
   /** Metres at which it is worth opening. */
   near: number;
   far: number;
@@ -26,7 +28,7 @@ interface Volley {
   every: number;
 }
 /** Ticks: apart, the arm goes down, bolts, together again. */
-const PART = 10, WARN = 6, LOOSE = 32, CLOSE = 46, SHUT = 56, ASIDE = 0.3;
+const PART = 10, WARN = 6, LOOSE = 32, CLOSE = 46, SHUT = 56, ASIDE = 0.36, BACK = 0.5;
 const SPEED = 46, GRAVITY = 9.81, DAMAGE = 11, GUARD = 3;
 /** How far apart it stands, 0 to 1, that many ticks after it began to open. */
 export const apart = (t: number) => (t < 0 || t >= SHUT ? 0 : t < PART ? t / PART : t < CLOSE ? 1 : (SHUT - t) / (SHUT - CLOSE));
@@ -53,11 +55,11 @@ export function volley(c: C, w: Volley) {
   const t = counters[key] === undefined ? Infinity : c.tick - counters[key];
   if (t < SHUT) {
     // Everybody moves by as much as the lane has grown since the last tick. Whoever has left the wall meanwhile stays out of it.
-    const step = (apart(t) - apart(t - 1)) * ASIDE;
-    if (step) for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && v.pose[i] === GUARD && shields.includes(a.group[i])) {
-      const side = v.id[i] % 2 ? step : -step;
-      v.x[i] += w.along[0] * side;
-      v.z[i] += w.along[1] * side;
+    // Every second one goes, and behind his neighbour's shoulder: straight aside he would only push him out of the wall.
+    const step = apart(t) - apart(t - 1);
+    if (step) for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && v.id[i] % 2 && v.pose[i] === GUARD && shields.includes(a.group[i])) {
+      v.x[i] += (w.along[0] * ASIDE - w.front[0] * BACK) * step;
+      v.z[i] += (w.along[1] * ASIDE - w.front[1] * BACK) * step;
     }
     if (t !== WARN && t !== LOOSE) return;
     let n = 0;
@@ -82,7 +84,7 @@ export function volley(c: C, w: Volley) {
     else if (v.pose[i] === GUARD && shields.includes(a.group[i])) held++;
   }
   if (men < 2 || (w.shields.length && held < 6)) return;
-  const seen = c.players.some((p) => { const d = Math.hypot(p.position[0] - x / men, p.position[2] - z / men); return p.health > 0 && d > w.near && d < w.far && Math.abs(p.position[1] - y / men) < 8; });
+  const seen = c.players.some((p) => { const d = Math.hypot(p.position[0] - x / men, p.position[2] - z / men); return p.health > 0 && d > w.near && d < w.far && Math.abs(p.position[1] - y / men) < 8 && ((p.position[0] - x / men) * w.front[0] + (p.position[2] - z / men) * w.front[1]) / d > 0.4; });
   if (!seen) return;
   counters[key] = c.tick;
   c.act({ signal: `volley/${w.id}` });

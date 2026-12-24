@@ -4,6 +4,7 @@ import { Button } from '../../../src/shared/types.ts';
 import { enter } from '../../../src/sim/vehicles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, barrier, convoyWay, GATE, HOOK, LEAVES, RING } from './places.ts';
+import { boils, dropHood } from './load.ts';
 import { lines } from './lines.ts';
 
 // Everything with a mind of its own: who sits in the truck at first, the chain, the gate, the cars of the travellers.
@@ -56,6 +57,7 @@ export function gateFalls(c: C) {
   c.act({ blast: [GATE[0] - 2.4, GATE[1] + 0.4, GATE[2]], radius: 4.5, damage: 90 });
   for (const id of ['hook', 'windlass']) c.act({ setProp: id, active: false });
   delete c.counters.towing;
+  dropHood(c);
   const v = truck(c);
   if (v?.route) delete v.route;
 }
@@ -94,6 +96,7 @@ export function gate(c: C) {
   if (!v.health) {
     // It burns, and the chain lies on the road again.
     delete counters.towing;
+    dropHood(c);
     c.act({ signal: 'chain/off' });
     return;
   }
@@ -118,6 +121,11 @@ export function gate(c: C) {
   if (Math.abs(v.speed) > 1.4) v.speed = Math.sign(v.speed) * 1.4;
   if (!pulls) return;
   if (!counters.strain) c.act({ signal: 'chain/taut' });
+  if ((counters.strain ?? 0) >= ENOUGH * 0.6 && boils(c, v.id)) {
+    counters.strain = ENOUGH * 0.6;
+    v.speed = 0;
+    return;
+  }
   counters.strain = (counters.strain ?? 0) + 1;
   g.s.noise = Math.max(g.s.noise, 40);
   if (counters.strain >= ENOUGH) gateFalls(c);
@@ -155,7 +163,12 @@ export function convoy(c: C) {
   for (const [k, id] of CARS.entries()) {
     const v = c.vehicle(id),
       home = 'home/' + id;
-    if (!v || counters[home] !== undefined) continue;
+    if (counters[home] !== undefined) continue;
+    if (!v) {
+      // It went onto the deck, and has another name since then. Its people walk.
+      if (c.id === 'motel') counters[home] = c.tick;
+      continue;
+    }
     if (!v.health) {
       // They run what is left of it.
       if (mark(c, 'afoot/' + id)) {

@@ -120,7 +120,7 @@ const pier: Piece = {
 const LEAF = 14.4, DECK = -25.5, STANDS_UP = 1.15, LIES = -Math.asin((TOP - DECK) / LEAF);
 const leaf: Piece = {
   id: 'leaf', at: at(PIER_AT - PIER / 2), yaw: WEST,
-  blocks: Array.from({ length: 6 }, (_, i): Block => ({ at: [0, -0.12, -LEAF * ((i + 0.5) / 6)], half: [3, 0.12, LEAF / 12], look: 'wood', surface: 'wood' })),
+  blocks: Array.from({ length: 6 }, (_, i): Block => ({ at: [0, -0.12, -LEAF * ((i + 0.5) / 6)], half: [WIDE - 0.1, 0.12, LEAF / 12], look: 'wood', surface: 'wood' })),
   keys: [{ t: 0, turn: [0, STANDS_UP, 0] }, { t: 0.5, turn: [0, STANDS_UP - 0.06, 0], ease: 'fall' }, { t: 1.2, turn: [0, STANDS_UP - 0.09, 0], ease: 'stop' }, { t: 2.6, turn: [0, LIES, 0], ease: 'fall' }, { t: 2.8, turn: [0, LIES + 0.05, 0], ease: 'stop' }, { t: 3, turn: [0, LIES, 0], ease: 'fall' }],
   cues: [{ t: 0.2, what: 'crack', energy: 0.7 }, { t: 2.6, what: 'hit', at: [0, 0, -LEAF], energy: 1 }],
 };
@@ -139,8 +139,22 @@ const rods: Piece = {
 export const WRECK = at(LIP - 15, GROUND + 0.1, Z - 1);
 /** Metres of lip for one man. */
 export const REACH = 2.1;
+/**
+ * Where the household puts up a breastwork: beside the chain, and across the way to the ramp. It is nailed together lying on the
+ * road and stood up in one go. It stops bolts and bullets from both sides, and leaves the road beside it free.
+ */
+export const SITES = [{ id: 'worksWest', at: at(2526, -31.35, -402.5), yaw: 1.05 }, { id: 'worksEast', at: at(2694, -32.15, -415), yaw: 1.4 }];
+const breastwork = ({ id, at: [x, y, z], yaw }: (typeof SITES)[number]): Piece => ({
+  id, at: [x, y, z], yaw,
+  blocks: [
+    ...[0.28, 0.72, 1.14].map((h, i): Block => ({ at: [(i - 1) * 0.12, h, 0], half: [2.7, 0.2, 0.09], look: 'wood', surface: 'wood' })),
+    ...[-2.2, 0, 2.2].map((k): Block => ({ at: [k, 0.8, 0.16], half: [0.09, 0.8, 0.09], look: 'wood', surface: 'wood' })),
+  ],
+  keys: [{ t: 0, move: [0, -4, 0] }, { t: 0.02, move: [0, 0.1, 0], turn: [0, -1.5, 0], ease: 'linear' }, { t: 1.5, turn: [0, 0.05, 0], ease: 'fall' }, { t: 1.8, ease: 'stop' }],
+  cues: [{ t: 0.2, what: 'creak', energy: 0.5 }, { t: 1.5, what: 'hit', energy: 0.5 }],
+});
 export const course: CourseDef = {
-  pieces: [road, span, taken, scaffold, trestle, pier, leaf, rim, rods],
+  pieces: [road, span, taken, scaffold, trestle, pier, leaf, rim, rods, ...SITES.map(breastwork)],
   // Two hands at the lip, and on either side of them room for whoever needs none. One hand pulls one man at a time.
   edges: ([['lipNorth', 0, 'walt'], ['lipSouth', -REACH, 'teo'], ['farNorth', REACH, undefined], ['farSouth', -REACH * 2, undefined]] as const).map(([id, x, hand]) => ({ id, on: 'ramp', a: [x, 0, 0], b: [x + REACH, 0, 0], out: [0, -1], reach: 2.4, ...(hand && { hand }) })),
   lines: [

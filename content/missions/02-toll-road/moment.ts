@@ -145,7 +145,7 @@ function reach(c: C, p: PlayerState, x: number) {
 export function moment(c: C) {
   const now = c.big;
   if (!now || now === 'over') return;
-  const g = host(c), step = (id: string) => big.steps.findIndex((s) => s.id === id), order = step(now);
+  const g = host(c), { counters } = c, step = (id: string) => big.steps.findIndex((s) => s.id === id), order = step(now);
   const car = caught(c), crew = alive(c);
   // They ran up behind the truck, and stay behind the edge.
   if (mark(c, 'deck/friends')) for (const [id, kind, side] of [['walt', 'neighbour', 1.4], ['teo', 'student', -1.4]] as const) {
@@ -172,6 +172,14 @@ export function moment(c: C) {
     if (s?.kind === 'climb' && s.t > (s.on === line('cab') ? 75 : 110) && order >= step('climb')) p.stunt = { ...s, u: s.u + 0.028 };
     // First the truck passes them, then somebody pulls them up.
     if (!landed && (s?.kind === 'held' || s?.kind === 'hang')) p.stunt = { ...s, t: Math.min(s.t, s.kind === 'held' ? 20 : 40) };
+    if (hanging(p)) mark(c, 'hung/' + p.id);
+    // Hand over hand is one thing, jumping about below the edge another: he lands where he was. And nobody hangs there for ever.
+    if (s && (hanging(p) || s.kind === 'leap') && landed && since(c, 'hung/' + p.id) > 5.5 && !['pull', 'lift'].includes(s.kind)) {
+      if (s.kind === 'leap') reach(c, p, local(c, p.position)[0]);
+      p.stunt = { ...p.stunt!, kind: 'pull', t: 0, n: 18 };
+      continue;
+    }
+    if (s?.kind === 'leap' && counters['hung/' + p.id] !== undefined) reach(c, p, local(c, p.position)[0]);
     // Two on one hand would be passed to and fro between them.
     if (hanging(p) && crew.some((q) => q.id < p.id && hanging(q) && q.stunt!.on === p.stunt!.on)) reach(c, p, local(c, p.position)[0]);
     if (p.stunt && p.stunt.kind !== 'skid' || lifted(p) || p.position[0] > LIP + 0.5) continue;
