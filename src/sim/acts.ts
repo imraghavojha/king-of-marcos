@@ -6,7 +6,7 @@ import { dist } from './state.ts';
 import { away, chance, muster, populate, queuePopulation, regionOf, regroup, watch, within } from './population.ts';
 import { Land } from './land.ts';
 import { hunters, limitOf } from './director.ts';
-import { bigHolds, bigLeave, bigRetry, bigStand, bigTick, checkBig } from './big.ts';
+import { bigHolds, bigLeave, bigRaise, bigRetry, bigTick, checkBig } from './big.ts';
 
 /** Names the mistake at load time instead of in the middle of a game. */
 function check(g: Game) {
@@ -92,7 +92,11 @@ export function retryAct(g: Game, retries: number) {
   s.director.next = s.time + 270;
   s.acts.nextMob = s.time + 1500;
   s.acts.calmUntil = s.time + 270;
+  // The map of the town knows nothing of pieces that move. Whoever stands on one stays there.
+  const c = g.world.course,
+    kept = s.players.map((p) => (c && c.under(p.position, s.time) >= 0 ? ([...p.position] as Vec3) : null));
   regroup(g);
+  s.players.forEach((p, i) => kept[i] && (p.position = kept[i]));
   bigRetry(g);
 }
 /** Puts cars in the street, facing along it, where there is room to drive off. The first one near the players. */
@@ -154,8 +158,7 @@ function comeBack(g: Game) {
     }
     fallen[p.id] ??= s.time;
     if (s.time - fallen[p.id] < 60) return;
-    const own = bigStand(g, i);
-    if (own) return stand(g, i, own);
+    if (bigRaise(g, i)) return;
     const from = land.near(friend.position, 8);
     if (from < 0) {
       stand(g, i, friend.position);
@@ -237,7 +240,7 @@ function arrivals(g: Game) {
         best = k;
       }
     }
-    if (best >= 0 && muster(g, units, best, group, contingent)) list.splice(i--, 1);
+    if (best >= 0 && muster(g, units, best, group, contingent, list[i].plan)) list.splice(i--, 1);
   }
 }
 /** Lets the map catch up with what fell or was pushed aside during this tick. */
@@ -335,4 +338,5 @@ export function actTick(g: Game) {
 }
 export type Send = { at: number; units: import('../shared/types.ts').UnitId[]; from: Vec3; group: string } & {
   contingent?: import('./mission.ts').Contingent;
+  plan?: string;
 };

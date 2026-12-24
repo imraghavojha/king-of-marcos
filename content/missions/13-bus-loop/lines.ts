@@ -18,12 +18,12 @@ export const lines = {
   alone: say('driver', 'They’re coming out by themselves. Cover them!'),
   idleQueue: say('driver', 'I can wait. That thing can’t.'),
   // The tower
-  full: say('driver', 'Eighteen. That’s everybody. And that’s our way out.'),
-  hook: say('driver', 'There’s a tow cable by my front wheel. Hang it on something it needs!'),
-  hooked: say('driver', 'Hold on to something!'),
-  wet: say('mohit', 'It’s soaked. We’re just putting holes in it.'),
-  bridge: say('aadin', 'They’re coming across on the top deck!'),
-  idleTower: say('driver', 'Hook, leg, gas. In that order.'),
+  full: say('driver', 'Eighteen. That’s everybody. Now somebody get up there and get that thing out of my way!'),
+  idleTower: say('driver', 'Top deck! It’s going to put that bridge down on the top deck!'),
+  bridge: say('raghav', 'It’s aiming at us. That whole bridge is aiming at us.'),
+  hook: say('driver', 'There’s an iron eye on their side. Get my cable on it and I’ll do the rest!'),
+  hooked: say('driver', 'Got it! Hold on. No. Don’t hold on. Run!'),
+  quiet: say('dhruv', 'Tell me somebody saw that.'),
   // Out
   go: say('driver', 'Sit down, hold on, don’t look left.'),
   late: say('driver', 'My sister’s got a van. She’ll get the others. Go!'),

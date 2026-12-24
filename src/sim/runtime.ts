@@ -8,6 +8,7 @@ import type { Boss } from '../shared/look.ts';
 import type { Posture, TrucePose } from './mission.ts';
 import { Button, type Vec3 } from '../shared/types.ts';
 import { spawn } from './army.ts';
+import { bandGroup, orderGroup } from './bands.ts';
 import { startHerd, stopHerd } from './herd.ts';
 import { openCourse, removePiece, startPiece, sweepOff } from './heave.ts';
 import { explode, wound } from './combat.ts';
@@ -303,7 +304,7 @@ export class Runtime implements MissionContext {
       s = g.s;
     if ('heroSets' in action) applyHeroSets(g.world, g.cityIndex, s.heroSets, action.heroSets);
     else if ('piece' in action) {
-      if (action.do === 'start') startPiece(g, action.piece, action.in);
+      if (action.do !== 'remove') startPiece(g, action.piece, action.in, action.do === 'then');
       else removePiece(g, action.piece);
     } else if ('gaze' in action) {
       const state = g.world.course!.state;
@@ -418,6 +419,8 @@ export class Runtime implements MissionContext {
     else if ('blast' in action)
       explode(g, g.point(action.blast), action.radius, action.kind ?? 'boulder', action.damage);
     else if ('reward' in action) s.pickups.push({ reward: action.reward, position: g.point(action.at) });
+    else if ('band' in action) bandGroup(g, action.plan, action.band, action);
+    else if ('orders' in action) orderGroup(g, action.orders, action);
     else if ('herd' in action) {
       if (action.way) startHerd(g, action.herd, action.way.map((at) => g.point(at)), action);
       else stopHerd(g, action.herd);
@@ -429,6 +432,7 @@ export class Runtime implements MissionContext {
         from: [...g.point(action.from)],
         contingent: action.contingent,
         group: action.group ?? 'sent',
+        plan: action.plan,
       });
     } else if ('alert' in action) {
       s.army.passive.fill(action.alert ? 0 : 1, 0, s.army.view.count);
