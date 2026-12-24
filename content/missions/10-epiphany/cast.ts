@@ -18,9 +18,10 @@ const DO = {
   stand: [8, anim.idle], work: [8, anim.operate], kneel: [8, anim.kneel], pray: [8, anim.pray], shout: [8, anim.shout], point: [8, anim.point],
   cheer: [8, anim.cheer], salute: [8, anim.brace], carry: [8, anim.carry], duck: [8, anim.cower], sit: [1, anim.idle], eat: [2, anim.kneel], talk: [5, anim.idle], sleep: [1, anim.idle], chalk: [8, anim.operate],
   drink: [8, anim.cheer], laces: [8, anim.operate], tend: [8, anim.operate],
+  bet: [5, anim.idle], argue: [5, anim.idle], answer: [5, anim.idle],
 } as const;
 /** Those of them that have a movement of their own, with whatever belongs into the hands. See src/sim/gesture.ts. */
-const OWN = ['sleep', 'chalk', 'pray', 'drink', 'laces', 'tend'] as const;
+const OWN = ['sleep', 'chalk', 'pray', 'drink', 'laces', 'tend', 'bet', 'argue', 'answer'] as const;
 const own = (does: Doing) => OWN.find((k) => k === does) ?? null;
 export type Doing = keyof typeof DO;
 /** From second `t` on he does this at `at`, facing `to`. Without a place he stays where he was. */

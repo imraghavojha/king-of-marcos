@@ -144,7 +144,7 @@ export function quiet(g: Game, seed: number): Bot & { readonly did: Quiet; hear(
       if (t < still) {
         duck();
         // Frozen, unless he stands in the open: then one step back out of the picture.
-        if (eyes && eyes.d < 9) { const back = cover(me, eyes); if (back) { body.walk(f, s, i, bearing(me, back)); duck(); } }
+        if (eyes && eyes.d < 9) { const back = cover(me, eyes); if (back) { body.walk(f, s, i, bearing(me, back)); f.buttons &= ~B.sprint; duck(); } }
         return f;
       }
 
@@ -171,7 +171,7 @@ export function quiet(g: Game, seed: number): Bot & { readonly did: Quiet; hear(
       // ---- Behind somebody who stands in the way: once, from the back ----
       const back = asleep.find((m) => !m.boss && !m.mild && m.d < 5 && facing(m, me) < -0.35 && points.slice(at, at + 12).some((q) => flat(q, m.at) < 2) && !asleep.some((o) => o !== m && flat(o.at, m.at) < 9 && facing(o, m.at) > 0.3));
       if (back && blocked > 0) {
-        body.walk(f, s, i, bearing(me, back.at)); f.buttons |= B.crouch;
+        body.walk(f, s, i, bearing(me, back.at)); f.buttons &= ~B.sprint; f.buttons |= B.crouch;
         if (back.d < 1.7) { f.moveY = 0; f.pitch = -0.1; if (t % 20 < 2) { f.buttons |= B.melee; did.knives += t % 20 ? 0 : 1; } }
         return f;
       }

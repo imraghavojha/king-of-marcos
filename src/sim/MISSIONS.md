@@ -102,7 +102,7 @@ export default {
 
 **The mission follows the players.** The act ends when `done` is true. One living player who stands in a later act's region, and not in the current one, takes everybody's mission there. So does a later `done` that turns true. Shared ground belongs to the current act. The mission never goes back. No act ends while everybody is on the ground.
 
-**Leaving.** Whoever is outside the regions of all acts for 4 s is hunted by riders, more of them each time, until he turns back. Give the last street of a region some width.
+**Leaving.** The ground of the mission is every `region`, 40 m around every road in `roads: { river: [[x, z], ...] }`, and wherever a player comes closer to the marker (or did in the last 20 s) or has a companion or a friend on that ground within 25 m. Whoever is elsewhere for 4 s first hears a horn and sees one rider far off. If he has not turned round 10 s later he is hunted, by more riders each time. This goes for quiet acts too. A mission that drives between its places should name its roads.
 
 ## Beats
 
@@ -131,8 +131,9 @@ Everything is deterministic: no clocks, no `Math.random`, no variables outside `
 - Patrols follow `route` in a circle, or make rounds that like to cross the way between players and beacon.
 - Men join the fight when they see a player, are hurt, or a shot falls within 14 m. A shot within 60 m alerts the others. They come one group at a time, the nearest first, while `pressure.limit` has room.
 - `{ alert: true }` alerts the whole act like that. `calm` men fight only when hurt, on that alert, or on `{ group: id, pose: 'join' }`.
-- **Until they notice somebody they have something to do** ([pastime.ts](pastime.ts)): a camp makes a fire, looters drag a chest, a patrol looks into a parked car or kneels beside one of their own who fell, two quarrel, pilgrims pray. That goes for groups without an `id`. A group with one is yours and stands as you put it: write `pastime: true` if it may. For men you have lined up with `spawn` there is `restless(g, groups, yaw)`, and `perform(g, squad, 'fire')` asks for one thing now. They notice as before, but whoever has his hands full is up to a second and a half later at his weapon.
+- **Until they notice somebody they have something to do** ([pastime.ts](pastime.ts)): a camp makes a fire, looters drag a chest, a patrol looks into a parked car or kneels beside one of their own who fell, two quarrel, pilgrims pray. That goes for groups without an `id`. A group with one is yours and stands as you put it: write `pastime: true` if it may. For men you have lined up with `spawn` there is `restless(g, groups, yaw)`, and `perform(g, squad, 'fire')` asks for one thing now. Two men in a line can have a bet, a quarrel over a place or a kick for the one who sleeps: `tell` and `duo` from [duo.ts](duo.ts). They notice as before, but whoever has his hands full is up to a second and a half later at his weapon.
 - `{ group: id, pose: 'flee' }` and later `pose: 'resume'` is how a group reacts and carries on. `join` wakes all of them, however far away. `flee` runs from the nearest player and along walls, and never stops by itself: retire them, or let the act end.
+- **When something falls on a crowd,** a roof, a mast, a scoreboard: `scatter` from [scatter.ts](scatter.ts) lets them see it, run, trip and drag each other away. Don't also give those men a `herd` or a pose.
 - `problems(game)` from [population.ts](population.ts) lists places nobody can walk to.
 
 ## The director

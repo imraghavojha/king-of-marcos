@@ -332,22 +332,7 @@ class Block(Place):
         self.rail(name + "r", at(-W, D - 0.03), at(W, D - 0.03), z, s, supports=deck)
         self.rail(name + "p", at(-W, 0.03), at(-W, D - 0.06), z, s, supports=deck)
         self.rail(name + "q", at(W, D - 0.06), at(W, 0.03), z, s, supports=deck)
-        k = self.count
-        m = M().place(mid[0], mid[1], z, turn)
-        if not self.balcony_things(name):
-            return
-        if k % 3 == 0:
-            for x in (-0.8, 0.7):
-                m.box((x - 0.22, -0.3, 0.38), (x + 0.22, 0.15, 0.42), "paint#3d3a37")
-                m.box((x - 0.22, -0.34, 0.42), (x + 0.22, -0.3, 0.86), "paint#3d3a37")
-                for p in (-0.2, 0.2):
-                    for q in (-0.28, 0.13):
-                        m.rod((x + p, q, 0), (x + p, q, 0.38), 0.012, "paint#3d3a37", 3, caps=False)
-        elif k % 3 == 1:
-            for x in (-1.0, -0.55, 0.95):
-                m.rod((x, 0.3, 0), (x, 0.3, 0.28), 0.1, "paint#a4623f", 7, 0.14, False)
-                m.ball((x, 0.3, 0.46), 0.24, "carpet#4f6b3a", 6, rough=0.5, seed=x)
-        self.attach(name + "t", m, deck, inside=False)
+        # What stands on it comes from fronts.py
 
     def spout(self, i, a, b, n):
         p = (a[0] + n[0] * 0.06, a[1] + n[1] * 0.06) if math.dist(a, b) < 1.5 else a
@@ -723,8 +708,14 @@ class Block(Place):
                 self.rail(t + "u", at(P + w, A), at(W - 0.09, A), z, s, supports=t + "l")
             if s == 0:
                 self.part(t + "k", at(P, A + 0.16), at(P, C - 0.06), 0, 1.6, 0, (), HALL, th=0.12, cased=False)
-            self.lamp(*at(P / 2, 1.2), z + 2.7, 420, 0xffe8c8, 7.5, t + "a", False, direction=(0, 0, -1), angle=1.3, softness=0.4, face=[0.19, -0.065])
-            self.lamp(*at(P / 2, depth - 1.6), z + 2.7, 520, 0xffe8c8, 7.0, t + "b", False, direction=(0, 0, -1), angle=1.3, softness=0.4, face=[0.19, -0.065])
+            # On the ground floor the first lamp has failed and the second flickers; what one sees by is the grey morning from the open end.
+            if s:
+                self.lamp(*at(P / 2, 1.2), z + 2.7, 420, 0xffe8c8, 7.5, t + "a", False, direction=(0, 0, -1), angle=1.3, softness=0.4, face=[0.19, -0.065])
+            self.lamp(*at(P / 2, depth - 1.6), z + 2.7, 520, 0xffe8c8, 7.0, t + "b", False, direction=(0, 0, -1), angle=1.3, softness=0.4, face=[0.19, -0.065], **({} if s else {"flicker": 0.7}))
+            if not s:
+                (x0_, y0_), (x1_, y1_) = at(P * 0.7, depth + 2.2), at(P * 0.55, depth - 4.5)
+                L = math.dist((x0_, y0_), (x1_, y1_))
+                self.lamp(x0_, y0_, z + 2.5, 1500, 0x9db4d6, 13, t + "b", False, direction=((x1_ - x0_) / L, (y1_ - y0_) / L, -0.36), angle=0.62, softness=0.8, battery=True, shadow=True)
             for u, v in ((P / 2, 1.2), (P / 2, depth - 1.6)):
                 x, y = at(u, v)
                 m = M()
@@ -841,6 +832,8 @@ class Block(Place):
                 m.box((x - 0.57, y - 0.12, z - 0.062), (x + 0.57, y + 0.12, z - 0.05), "paint#f2efe6")
                 over = next(r[5] for r in self.rects if r[0] == s + 1 and r[1] <= x <= r[3] and r[2] <= y <= r[4])
                 self.attach(f"lampc{s}.{i}", m, over)
+                if (s * 7 + i) % 22 == 6:
+                    continue  # this one has failed
                 self.lamp(x, y, z - 0.12, 1250 if i % 2 else 420, 0xfff4e4, 6.0, over, i % 2 == 1, **({"flicker": 0.55} if (s * 7 + i) % 22 == 4 else {}), direction=(0, 0, -1), angle=1.3, softness=0.35, face=[0.57, 0.052, 0.12])
 
     def finish(self):

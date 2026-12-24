@@ -1,7 +1,9 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { CLOCK, T } from './board.ts';
-import { areas, benches, court, inHall, table } from './places.ts';
+import { toWorld } from '../../../src/shared/course.ts';
+import { scatter as sees, scattered as calmed } from '../../../src/sim/scatter.ts';
+import { areas, benches, court, HALL, inHall, table } from './places.ts';
 import { eachSoldier, host, mark, since } from './host.ts';
 import { another, came, COMPANY, crew, cue, halt, halted, open, type Plan } from './people.ts';
 import { lines } from './lines.ts';
@@ -79,69 +81,108 @@ export function ram(c: C) {
 /** Four tons are coming down over their heads. Everybody who is on the court runs for the nearest door, and is not seen again. Twice: when it starts, and when it hits. */
 export function scatter(c: C) {
   const a = host(c).s.army, groups = new Set<string>();
-  eachSoldier(c, (i, x, y, z) => { const name = a.groups[a.group[i]], p = inHall([x, y, z]); if (name && !/^(host|flood|hound)/.test(name) && Math.abs(p[0]) < 28 && Math.abs(p[2]) < 44) groups.add(name); });
+  eachSoldier(c, (i, x, y, z) => { const name = a.groups[a.group[i]], p = inHall([x, y, z]); if (name && !/^(host|flood|hound|pushers)/.test(name) && Math.abs(p[0]) < 28 && Math.abs(p[2]) < 44) groups.add(name); });
   for (const group of groups) { c.act({ group, pose: 'flee' }); c.counters['scatter/' + group] = c.tick; }
 }
 export function scattered(c: C) {
   const a = host(c).s.army;
   eachSoldier(c, (i, x, y, z) => { const ago = since(c, 'scatter/' + a.groups[a.group[i]]); if (ago >= 0 && ago < 12 && (ago > 7 || !c.players.some((p) => flat(p.position, [x, y, z]) < 26))) c.retire(a.view.id[i]); });
 }
-/** While the board hangs over the court the door gives, and they fill it. */
+/** How many come in, group by group, and where each group is on its way to when it looks up. In hall metres, round the middle of the court and never inside a pen. */
+const FLOOD: { count: number; from: number; to: [x: number, z: number]; pace: number }[] = [
+  { count: 14, from: -14.2, to: [2.6, 0.6], pace: 5 }, { count: 14, from: -16.6, to: [-0.6, 4.6], pace: 4.9 }, { count: 15, from: -19, to: [-1.4, -4.6], pace: 4.8 },
+  { count: 15, from: -21.6, to: [-4.6, 1.8], pace: 4.6 }, { count: 14, from: -24.4, to: [5.4, -3.2], pace: 5 }, { count: 10, from: -27, to: [-7.4, -0.6], pace: 3.6 },
+];
+/** The cable has snapped, and they stop and stare at it. They run when it lets go. Before that nobody would be left for it to fall on. */
+const RUN = T.drops - 0.1;
+/** The last ones. They are not part of the crowd that sees it coming. */
+export const LATE = 'pushers';
+/** The board hangs over the court until here, in seconds of the piece. After that nobody has a reason to run any more. */
+const CALM = 36;
+/**
+ * They have broken in at the dock and come through the tunnel at a run, with torches, and fill the court. When the cable snaps over their
+ * heads they stop and look up, see the step `snaps` in fall.ts. As it falls they belong to src/sim/scatter.ts: they run, fall over one another, and drag their friends away.
+ */
 export function flood(c: C) {
-  const t = c.piece('board');
+  const t = c.piece('board'), g = host(c), { course } = g.world;
   if (t <= 0) return;
-  if (mark(c, 'scatter')) scatter(c);
+  // Whoever was in the hall before is not in the way of all that, and is gone once there is something else to look at.
+  if (t > T.snaps && mark(c, 'scatter')) scatter(c);
   if (c.tick % 15 === 0) scattered(c);
-  if (t > T.snaps + 1 && mark(c, 'flood')) {
+  // Already in the tunnel, under the stand, where nobody can see them from the bridge.
+  if (t > 0.3 && mark(c, 'flood')) {
     c.act(cue('dock/breaks'));
-    for (let k = 0; k < 5; k++) c.act({ spawn: { at: [areas.dock.center[0] - 3 - k * 4, YARD[1], areas.dock.center[2]], unit: 'levy', count: 16, group: 'flood' + k, fixed: true, pose: 'guard', yaw: -Math.PI / 2 } });
-    c.act({ spawn: { at: 'concourse', unit: 'sergeant', group: 'flood0', fixed: true, pose: 'guard', yaw: -Math.PI / 2 } });
-    c.act({ spawn: { at: 'concourse', unit: 'bearer', group: 'flood0', fixed: true, pose: 'guard', yaw: -Math.PI / 2 } });
+    FLOOD.forEach(({ count, from }, k) => c.act({ spawn: { at: court(from, 0, 0.4), unit: k === 3 ? 'spearman' : 'levy', count, group: 'flood' + k, fixed: true, pose: 'guard', yaw: HALL - Math.PI / 2 } }));
+    for (const unit of ['sergeant', 'bearer'] as const) c.act({ spawn: { at: court(-15.4, 0, unit === 'bearer' ? 0.9 : -0.1), unit, group: 'flood0', fixed: true, pose: 'guard', yaw: HALL - Math.PI / 2 } });
   }
   const f = since(c, 'flood');
-  for (let k = 0; k < 5; k++) if (f > 0.4 + k * 1.1 && f < 14 && mark(c, 'flood/' + k)) c.act({ herd: 'flood' + k, way: [areas.dock.center, court(-20, 0, 0.4), court(-11, 0, 0.4), court([-1, -5, -3, -8, -6][k], 0, [-4, 6, -9, 1, 10][k])], pace: 4.6, width: 1.6 });
-  // Through the tunnel they spread out. Then they stop, and look at what hangs over them.
-  for (let k = 0; k < 5; k++) if (f > 5.6 + k * 1.1 && t < T.runs - 6 && mark(c, 'flood/wide' + k)) c.act({ herd: 'flood' + k, way: [court([1, -4, -2, -8, -6][k], 0, [0, 4.5, -5, 3.5, 8.5][k])], pace: 3, width: 5 });
-  if (t > T.runs - 5 && t < T.hits && mark(c, 'flood/look')) for (let k = 0; k < 5; k++) { c.act({ herd: 'flood' + k, way: null }); c.act({ group: 'flood' + k, pose: 'guard' }); }
-  // The door is shut. Those in front of it run, those behind it stand in the yard and look at four tons of steel.
-  if (t > T.hits && mark(c, 'flood/shut')) {
-    for (let k = 0; k < 5; k++) c.act({ herd: 'flood' + k, way: null });
-    eachSoldier(c, (i, x, y, z) => { const a = host(c).s.army, at = inHall([x, y, z]); if (a.groups[a.group[i]]?.startsWith('flood') && at[0] < -13.5) c.retire(a.view.id[i]); });
-    for (let k = 0; k < 5; k++) c.act({ group: 'flood' + k, pose: 'flee' });
-    scatter(c);
-  }
-  if (t > T.hits + 9 && c.tick % 30 === 0) eachSoldier(c, (i, x, y, z) => { const a = host(c).s.army; if (a.groups[a.group[i]]?.startsWith('flood') && (t > T.hits + 26 || !c.players.some((p) => flat(p.position, [x, y, z]) < 14))) c.retire(a.view.id[i]); });
+  FLOOD.forEach(({ from, to, pace }, k) => {
+    if (f > 1.6 + k * 0.45 && t < T.snaps && mark(c, 'flood/' + k)) c.act({ herd: 'flood' + k, way: [court(from, 0, 0.4), court(-11, 0, 0.4), court(to[0] * 0.5 - 4, 0, to[1] * 0.5 + 0.2), court(to[0], 0, to[1])], pace, width: 1.8 });
+    // Out of the tunnel they spread.
+    if (f > 4.4 + k * 0.6 && t < T.snaps && mark(c, 'flood/wide' + k)) c.act({ herd: 'flood' + k, way: [court(to[0], 0, to[1])], pace: 2.6, width: 5 });
+  });
+  // Whoever has got deep into the tunnel is away. Otherwise they stand there and nobody comes in or out any more.
+  if (t > RUN + 2 && t < T.hits && c.tick % 10 === 0) eachSoldier(c, (i, x, y, z) => { const name = g.s.army.groups[g.s.army.group[i]] ?? '', at = inHall([x, y, z]); if (name.startsWith('flood') && at[0] < -17 && at[1] < 1) c.retire(g.s.army.view.id[i]); });
+  // Those outside have heard nothing of it and still push in, just as it comes their way.
+  if (t > T.runs - 6 && mark(c, 'flood/late')) c.act({ spawn: { at: court(-29, 0, 0.4), unit: 'levy', count: 14, group: LATE, fixed: true, pose: 'guard', yaw: HALL - Math.PI / 2 } });
+  if (t > T.runs - 3.2 && mark(c, 'flood/in')) c.act({ herd: LATE, way: [court(-29, 0, 0.4), court(-14, 0, 0.4), court(-9, 0, 0.4), court(-4, 0, 0.4)], pace: 5, width: 2.2 });
+  const board = course!.piece('board');
+  if (t > T.snaps + 1.2 && mark(c, 'flood/stands')) for (let k = 0; k < FLOOD.length; k++) { c.act({ herd: 'flood' + k, way: null }); c.act({ group: 'flood' + k, pose: 'spectate' }); }
+  if (t >= RUN && t < CALM) sees(c, 'board', {
+    men: 'flood', reach: 15,
+    danger: (ahead) => ({ at: toWorld(course!.pose(board, g.s.time + Math.round(ahead * 30)), [0, -1.95, 0]), half: [2.5, 2.75], yaw: HALL }),
+    ways: { north: [court(0, 0, -15), court(0, 0, -31)], south: [court(0, 0, 15), court(0, 0, 31)], east: [court(12, 0, 0.4), court(24, 0, 0.4)], ...(t < T.runs && { tunnel: [court(-12, 0, 0.4), court(-24, 0, 0.4)] }) },
+  });
+  // The tunnel is shut. Whoever is still behind the board stays outside, and those in the hall leave when nobody looks.
+  if (t > T.hits + 1 && mark(c, 'flood/shut')) eachSoldier(c, (i, x, y, z) => { const a = g.s.army, at = inHall([x, y, z]); if (/^(flood|pushers)/.test(a.groups[a.group[i]] ?? '') && at[0] < -14.5 && at[1] < 1) c.retire(a.view.id[i]); });
+  if (t > CALM && mark(c, 'flood/calm')) { calmed(c, 'board'); for (const group of [...FLOOD.map((_, k) => 'flood' + k), LATE]) { c.act({ herd: group, way: null }); c.act({ group, pose: 'flee' }); } if (c.id === 'board') scatter(c); }
+  if (t > CALM && c.tick % 30 === 0) eachSoldier(c, (i, x, y, z) => { const a = g.s.army; if (/^(flood|pushers)/.test(a.groups[a.group[i]] ?? '') && (t > T.hits + 26 || !c.players.some((p) => flat(p.position, [x, y, z]) < 14))) c.retire(a.view.id[i]); });
 }
 
 // ---- In the dark
-/** From where, and who. The doors take turns, and with more of them there are more doors at once. */
-const nights: { at: number; from: 'lobby' | 'northGate' | 'weights'; units: UnitId[] | Plan[]; crew?: number }[] = [
-  { at: 7, from: 'weights', units: ['levy', 'levy', 'sergeant'] },
-  { at: 12, from: 'northGate', units: ['penitent', 'penitent'], crew: 2 },
-  { at: 19, from: 'northGate', units: ['levy', 'levy', 'manAtArms'] },
+/** The two ends of the west stand, and the foot of the south stand, straight across the court. From here it is a few steps up the rows to whoever sits there. */
+const SIDES = { south: areas.endSouth.center, north: areas.endNorth.center, across: court(-1, 0, 23) } as const;
+/** So long after its door one hears nothing. Then they are there: nobody sees them cross the hall, and nobody stops half way to be shot at. */
+const CROSS = 6;
+/** Which door one hears, who, and on which side they come up. Alone it is one group from each end, a drum, one more, and the last ten seconds; every friend brings more. */
+const nights: { at: number; from: 'lobby' | 'northGate' | 'weights'; side: keyof typeof SIDES; units: UnitId[]; plan?: Plan; crew?: number }[] = [
+  { at: 6, from: 'weights', side: 'south', units: ['levy', 'levy', 'sergeant'] },
+  { at: 13, from: 'northGate', side: 'north', units: ['penitent', 'penitent'], crew: 2 },
+  // These do not hide. A drum on the far side of the court, slowly nearer, and one hears it under everything else.
+  { at: 16, from: 'weights', side: 'across', units: COMPANY.drum, plan: 'drum' },
+  { at: 24, from: 'northGate', side: 'north', units: ['levy', 'manAtArms', 'levy'] },
   // They try the front once, and find it locked: by now the janitor from the north-east pen is always free. The rest take the other doors.
-  { at: 25, from: 'lobby', units: ['levy', 'levy'] },
-  { at: 28, from: 'weights', units: ['shields', 'hooks'], crew: 3 },
-  { at: 31, from: 'northGate', units: ['drum', 'hooks', 'shields'] },
-  { at: 40, from: 'weights', units: ['climber', 'climber'], crew: 2 },
-  { at: 47, from: 'weights', units: ['spearman', 'levy', 'levy'] },
-  { at: 54, from: 'northGate', units: ['hooks', 'shields', 'drum'], crew: 4 },
-  { at: 60, from: 'lobby', units: ['bearer', 'levy', 'levy', 'manAtArms', 'levy'] },
-  { at: 68, from: 'northGate', units: ['knight', 'levy'], crew: 2 },
+  { at: 26, from: 'lobby', side: 'across', units: ['levy', 'levy'] },
+  { at: 29, from: 'weights', side: 'south', units: ['crossbowman', 'levy', 'levy'], crew: 3 },
+  { at: 36, from: 'northGate', side: 'north', units: ['climber', 'climber'], crew: 2 },
+  { at: 41, from: 'weights', side: 'south', units: ['hookman', 'levy', 'levy'] },
+  { at: 48, from: 'northGate', side: 'north', units: ['spearman', 'manAtArms', 'levy'], crew: 2 },
+  // They need nearly ten seconds over the court, so they are on the rows when the clock has ten left.
+  { at: 56, from: 'lobby', side: 'across', units: ['bearer', 'levy', 'manAtArms', 'levy', 'levy'] },
+  { at: 67, from: 'northGate', side: 'north', units: ['knight', 'levy'], crew: 3 },
 ];
+/** With one friend one more in each group, with more friends two. With three more the last groups found no room in the hall any more. */
+const FRIENDS: UnitId[] = ['levy', 'manAtArms'];
 export function night(c: C) {
   mark(c, 'night');
   const t = since(c, 'night');
   nights.forEach((w, i) => {
-    if (t > w.at - 3 && (w.crew ?? 1) <= crew(c) && !(w.from === 'lobby' && w.at < 45) && mark(c, 'growls/' + i)) growls(c, w.from);
-    if (t < w.at || (w.crew ?? 1) > crew(c) || !mark(c, 'night/' + i)) return;
-    // Nine thousand times. It holds for as long as he said.
-    if (w.from === 'lobby' && w.at < 45 && open(c, 'NE')) { c.act(cue('front/locked')); return; }
-    if (holds(c, w.from)) return;
-    c.act(cue('door/' + ['lobby', 'northGate', 'weights'].indexOf(w.from)));
-    const plan = w.units[0] in COMPANY ? another(c, ...(w.units as Plan[])) : null;
-    if (plan) came(c, plan);
-    c.act({ send: plan ? COMPANY[plan] : (w.units as UnitId[]), from: w.from, group: 'night' + i, ...(plan && { plan }) });
+    if ((w.crew ?? 1) > crew(c)) return;
+    if (t > w.at - 3 && !(w.from === 'lobby' && w.at < 45) && mark(c, 'growls/' + i)) growls(c, w.from);
+    if (t < w.at) return;
+    if (mark(c, 'night/' + i)) {
+      // Nine thousand times. It holds for as long as he said.
+      if (w.from === 'lobby' && w.at < 45 && open(c, 'NE')) { c.act(cue('front/locked')); return; }
+      if (holds(c, w.from)) return;
+      c.act(cue('door/' + ['lobby', 'northGate', 'weights'].indexOf(w.from)));
+      mark(c, 'night/in' + i);
+    }
+    if (since(c, 'night/in' + i) < CROSS || !mark(c, 'night/up' + i)) return;
+    came(c, w.plan);
+    // Each end has its own sound: in the south a chain, in the north a shield along the seats. The drum and the last ones are loud enough.
+    if (w.side === 'south') c.act(cue('end/south'));
+    if (w.side === 'north') c.act(cue('end/north'));
+    c.act({ send: [...w.units, ...FRIENDS.slice(0, crew(c) - 1)], from: SIDES[w.side], group: 'night' + i, ...(w.plan && { plan: w.plan }) });
   });
 }
 /** Seconds left on the clock. */

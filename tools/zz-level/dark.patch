@@ -1,0 +1,126 @@
+--- a/content/missions/06-home-court/army.ts
++++ b/content/missions/06-home-court/army.ts
+@@ -114,34 +114,49 @@
+ }
+ 
+ // ---- In the dark
+-/** From where, and who. The doors take turns, and with more of them there are more doors at once. */
+-const nights: { at: number; from: 'lobby' | 'northGate' | 'weights'; units: UnitId[] | Plan[]; crew?: number }[] = [
+-  { at: 7, from: 'weights', units: ['levy', 'levy', 'sergeant'] },
+-  { at: 12, from: 'northGate', units: ['penitent', 'penitent'], crew: 2 },
+-  { at: 19, from: 'northGate', units: ['levy', 'levy', 'manAtArms'] },
++/** The two ends of the west stand, and the foot of the south stand, straight across the court. From here it is a few steps up the rows to whoever sits there. */
++const SIDES = { south: areas.endSouth.center, north: areas.endNorth.center, across: court(-1, 0, 23) } as const;
++/** So long after its door one hears nothing. Then they are there: nobody sees them cross the hall, and nobody stops half way to be shot at. */
++const CROSS = 6;
++/** Which door one hears, who, and on which side they come up. Alone it is one group from each end, a drum, one more, and the last ten seconds; every friend brings more. */
++const nights: { at: number; from: 'lobby' | 'northGate' | 'weights'; side: keyof typeof SIDES; units: UnitId[]; plan?: Plan; crew?: number }[] = [
++  { at: 6, from: 'weights', side: 'south', units: ['levy', 'levy', 'sergeant'] },
++  { at: 13, from: 'northGate', side: 'north', units: ['penitent', 'penitent'], crew: 2 },
++  // These do not hide. A drum on the far side of the court, slowly nearer, and one hears it under everything else.
++  { at: 16, from: 'weights', side: 'across', units: COMPANY.drum, plan: 'drum' },
++  { at: 24, from: 'northGate', side: 'north', units: ['levy', 'manAtArms', 'levy'] },
+   // They try the front once, and find it locked: by now the janitor from the north-east pen is always free. The rest take the other doors.
+-  { at: 25, from: 'lobby', units: ['levy', 'levy'] },
+-  { at: 28, from: 'weights', units: ['shields', 'hooks'], crew: 3 },
+-  { at: 31, from: 'northGate', units: ['drum', 'hooks', 'shields'] },
+-  { at: 40, from: 'weights', units: ['climber', 'climber'], crew: 2 },
+-  { at: 47, from: 'weights', units: ['spearman', 'levy', 'levy'] },
+-  { at: 54, from: 'northGate', units: ['hooks', 'shields', 'drum'], crew: 4 },
+-  { at: 60, from: 'lobby', units: ['bearer', 'levy', 'levy', 'manAtArms', 'levy'] },
+-  { at: 68, from: 'northGate', units: ['knight', 'levy'], crew: 2 },
++  { at: 26, from: 'lobby', side: 'across', units: ['levy', 'levy'] },
++  { at: 29, from: 'weights', side: 'south', units: ['crossbowman', 'levy', 'levy'], crew: 3 },
++  { at: 36, from: 'northGate', side: 'north', units: ['climber', 'climber'], crew: 2 },
++  { at: 41, from: 'weights', side: 'south', units: ['hookman', 'levy', 'levy'] },
++  { at: 48, from: 'northGate', side: 'north', units: ['spearman', 'manAtArms', 'levy'], crew: 2 },
++  // They need nearly ten seconds over the court, so they are on the rows when the clock has ten left.
++  { at: 56, from: 'lobby', side: 'across', units: ['bearer', 'levy', 'manAtArms', 'levy', 'levy'] },
++  { at: 67, from: 'northGate', side: 'north', units: ['knight', 'levy'], crew: 3 },
+ ];
++/** With one friend one more in each group, with more friends two. With three more the last groups found no room in the hall any more. */
++const FRIENDS: UnitId[] = ['levy', 'manAtArms'];
+ export function night(c: C) {
+   mark(c, 'night');
+   const t = since(c, 'night');
+   nights.forEach((w, i) => {
+-    if (t > w.at - 3 && (w.crew ?? 1) <= crew(c) && !(w.from === 'lobby' && w.at < 45) && mark(c, 'growls/' + i)) growls(c, w.from);
+-    if (t < w.at || (w.crew ?? 1) > crew(c) || !mark(c, 'night/' + i)) return;
+-    // Nine thousand times. It holds for as long as he said.
+-    if (w.from === 'lobby' && w.at < 45 && open(c, 'NE')) { c.act(cue('front/locked')); return; }
+-    if (holds(c, w.from)) return;
+-    c.act(cue('door/' + ['lobby', 'northGate', 'weights'].indexOf(w.from)));
+-    const plan = w.units[0] in COMPANY ? another(c, ...(w.units as Plan[])) : null;
+-    if (plan) came(c, plan);
+-    c.act({ send: plan ? COMPANY[plan] : (w.units as UnitId[]), from: w.from, group: 'night' + i, ...(plan && { plan }) });
++    if ((w.crew ?? 1) > crew(c)) return;
++    if (t > w.at - 3 && !(w.from === 'lobby' && w.at < 45) && mark(c, 'growls/' + i)) growls(c, w.from);
++    if (t < w.at) return;
++    if (mark(c, 'night/' + i)) {
++      // Nine thousand times. It holds for as long as he said.
++      if (w.from === 'lobby' && w.at < 45 && open(c, 'NE')) { c.act(cue('front/locked')); return; }
++      if (holds(c, w.from)) return;
++      c.act(cue('door/' + ['lobby', 'northGate', 'weights'].indexOf(w.from)));
++      mark(c, 'night/in' + i);
++    }
++    if (since(c, 'night/in' + i) < CROSS || !mark(c, 'night/up' + i)) return;
++    came(c, w.plan);
++    // Each end has its own sound: in the south a chain, in the north a shield along the seats. The drum and the last ones are loud enough.
++    if (w.side === 'south') c.act(cue('end/south'));
++    if (w.side === 'north') c.act(cue('end/north'));
++    c.act({ send: [...w.units, ...FRIENDS.slice(0, crew(c) - 1)], from: SIDES[w.side], group: 'night' + i, ...(w.plan && { plan: w.plan }) });
+   });
+ }
+ /** Seconds left on the clock. */
+--- a/content/missions/06-home-court/places.ts
++++ b/content/missions/06-home-court/places.ts
+@@ -60,6 +60,8 @@
+   under: box(-10.8, 28, -34, 34, -36, 1.9),
+   /** The upper rows of the west stand. */
+   seats: at(court(-22.5, 5.9, 6), 8, 4),
++  /** The two ends of the west stand, where they come up in the dark. */
++  endSouth: at(court(-20.5, 0, 23.5)), endNorth: at(court(-20.5, 0, -23.5)),
+ } satisfies Record<string, Area>;
+ 
+ export type Side = 'NW' | 'SW' | 'NE' | 'SE';
+--- a/content/missions/06-home-court/NOTES.md
++++ b/content/missions/06-home-court/NOTES.md
+@@ -21,7 +21,7 @@
+ 
+ **Whom first.** Every pen is answered from another side and by another idea, with the plans of `src/sim/groups`, and who is out already changes it. Coach (NW): penitents out of the tunnel in a cloud of their own smoke. Nurse (SW): a shield wall with a crossbow from the weight room, but a bag for the rest of the mission. Janitor (NE): the kennel, and if the coach is out, the dogs go home. Student (SE): the forecourt in step behind a drum, and if the janitor is out, the front door is locked and nobody comes. Student: everybody of theirs stands still for four seconds.
+ 
+-**The opponent.** Outside a camp of two hundred round its fires, with a man in twenty five who carries something. In the hall the jailers at their table and two on the towers. Then the siege: a ram, eighty men through one tunnel, and at the end groups of three to five, each through another door, with torches, one of them with a drum in the north passage. In the dark one listens for the door.
++**The opponent.** Outside a camp of two hundred round its fires, with a man in twenty five who carries something. In the hall the jailers at their table and two on the towers. Then the siege: a ram, eighty men through one tunnel, and at the end groups of three to five, each through another door, with torches, one of them with a drum over the court. In the dark one listens for the door, and then for the end of the stand they come up at.
+ 
+ **The reversal.** They came in to get people out. The crowd comes home, there is no other house, and the prison is the fortress. The second one is small: the horn that ends every game here is the one that sends them home.
+ 
+@@ -108,6 +108,8 @@
+ - The hall has slits of five centimetres beside both aisles, hollow ground under the east half and open landings. `board.ts` closes them (`strips`, `joint`, `foundation`, `galleries`). If the building is made anew, run `home-court.test.ts` first.
+ - The shutters at the ends of the bridge wait until nobody stands under them: one that comes down on a player pushes him out over the rail.
+ - No wave of the dark before 45 s may hang on the lobby: that door is locked in every game.
++- In the dark nobody walks across the whole court any more to be shot at: 30 to 60 m took them 15 to 25 s, and in the games of the bots not one blow ever landed on whoever was alone. One hears the door, then nothing for six seconds, then a chain (south end of the west stand) or a shield along the seats (north end), and there they are. Only the drum and the last five come over the court.
++- A group with a plan stops 20 to 35 m away and does not come up the rows. So in the dark only the drum has one, and it has the time for it.
+ - No `pavise` in a drum or a hook band. In the lab he stopped at shooting range, the band stayed `loose` and never began. A man-at-arms takes the same place.
+ - `solid.ts`, `walkers.ts`, `nerve.ts` and `host.ts` are used by nearly every other mission.
+ 
+--- a/src/client/audio/signals.ts
++++ b/src/client/audio/signals.ts
+@@ -54,6 +54,7 @@
+     'strahan/dark': told('floor', ['light.clunk', 7, 0, OPEN], ['light.clunk', 6, 0.6, OPEN], ['light.clunk', 6, 1.2, OPEN], ['light.clunk', 7, 1.8, OPEN]), 'strahan/power': told('floor', ['sig.lamps.hum', 5, 0, OPEN]), 'clock/run': told('floor', ['light.clunk', 0, 0, OPEN]),
+     // First the hinge, then feet, then the light. Behind each of them other people.
+     'door/#': told({ 0: 'lobby', 1: 'northGate', 2: 'weights' }, ['sig.door.dark', 6, 0, BIG], ['foot.concrete', 8, 1.1, OPEN], ['foot.concrete', 8, 1.35, OPEN], ['foot.concrete', 7, 1.6, OPEN], ['fire.catch', 0, 2, OPEN]),
++    'end/south': told('endSouth', ['tell.chain', 6, 0, OPEN], ['tell.chain', 5, 1.3, OPEN], ['chain', 3, 2.4, OPEN]), 'end/north': told('endNorth', ['shield.clack', 4, 0, OPEN], ['shield.clack', 5, 0.7, OPEN], ['shield.clack', 4, 1.3, OPEN], ['shield.clack', 6, 2.1, OPEN]),
+     'breaker/on': told('breaker', ['sig.lamps.hum', 7, 0, BIG]), 'breaker/off': told('breaker', ['light.clunk', 6, 0, BIG]), 'buzzer/on': told('buzzer', ['buzzer', 2, 0, OPEN]), 'buzzer/zero': told('above', ['buzzer', 5, 0, BIG]), 'front/open': told('front', ['shutter', 0]), 'front/coats': told('front', ['cloth.snap', -7]),
+     'laces/bow': told('gateNW', ['rope.tug', 2]), 'laces/open': told('gateNW', ['foot.wood', 14]), 'laces/falls': told('gateNW', ['body.fall', 3]), 'laces/up': mute('a foot on a rail'), 'laces/count': mute('fourteen steps are heard as steps'), 'mill/mile': told('belt', ['spoon', 8, 0, 0, 0.7]), 'mill/arrived': told('belt', ['gear', 6]), 'mill/slows': mute('the verse is a line'), 'mill/verse': mute('the verse is a line'), 'mill/empty': mute('the belt sounds as before'),
+     'saint/speaks': mute('what he says is a line'), 'saint/bread': told('saint', ['cloth.snap', -9]), 'saint/bolts': told('saint', ['ball.far', 4]), 'father/writes': told('coat', ['quill', 2]), 'father/gives': told('coat', ['page', 2]), 'ring/found': told('ringBox', ['spoon', 4, 0, 0, 1.6]),
+--- a/content/missions/SIGNALS.md
++++ b/content/missions/SIGNALS.md
+@@ -853,6 +853,8 @@
+ | strahan/dark | The arena lights go out one bank at a time. |
+ | clock/run | The clock on the broken board comes on at 1:20 and runs. It is the only light in the hall, and it reads from the seats and from the court. |
+ | door/0, door/1, door/2 | A door in the dark: the lobby, the north, the weight room. First the hinge, then feet, then what they carry for a light. |
++| end/south | Six seconds after a door: a chain at the south end of the west stand. They come up there. |
++| end/north | The same at the north end: a shield knocks along the seats, row by row. |
+ | breaker | A grey box on the wall behind the top row, with a green lamp. |
+ | breaker/on | All lamps at once, white, with a hum. Everybody down there has a hand before his eyes. |
+ | breaker/off | It clacks, and it is darker than before. |

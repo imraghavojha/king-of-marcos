@@ -154,7 +154,7 @@ test('3 lookout: every flight of arrows is announced before it is heard', () => 
   line(g, 1);
   const { phases, went } = watch(g, 160, () => [...prop(g, 'attendant').position], 'the lookout');
   const order = phases.filter((p) => p === 'look/warns' || p === 'queue/down');
-  assert.ok(order.length >= 8 && went > 15, `${order.join()} ${went}`);
+  assert.ok(order.length === 8 && went > 15, `${order.join()} ${went}`);
   order.forEach((p, i) => assert.equal(p, i % 2 ? 'queue/down' : 'look/warns'));
 });
 test('3 lookout: the saucepan turns heads below, again after nine seconds; a shot makes him hide', () => {

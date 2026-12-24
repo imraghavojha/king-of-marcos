@@ -91,7 +91,7 @@ test('hide: a friend\'s hand does it for somebody who does not hold his breath',
   assert.equal(g.runtime.big, 'after');
 });
 
-const doorway: CourseDef = { pieces: [{ id: 'door', at: [-0.6, 0, -1], hinge: -1.7, keys: [], blocks: [{ at: [0.6, 1.05, 0], half: [0.6, 1.05, 0.05], surface: 'wood' }] }] };
+const doorway: CourseDef = { pieces: [{ id: 'door', at: [-0.6, 0, -1], hinge: -1.7, keys: [], blocks: [{ at: [0.6, 1.05, 0], half: [0.6, 1.05, 0.05], surface: 'wood' }] }, { id: 'wall', at: [0, 0, -1], keys: [], blocks: [-1, 1].map((s) => ({ at: [s * 2.62, 1.3, 0] as Vec3, half: [2, 1.3, 0.09] as Vec3 })) }] };
 test('hold: leaning on the door keeps it shut, letting go loses it, and it really opens', () => {
   const play: Play = { kind: 'hold', door: 'door', seconds: 12, group: 'mob', lost: 'worse' }, setup = [group('mob', [0, 0, -9], 5)];
   const g = game(play, setup, { course: doorway });

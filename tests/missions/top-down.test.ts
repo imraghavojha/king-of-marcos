@@ -290,6 +290,25 @@ test('a stage takes nothing from the house next door, however old the tower in t
   assert.equal(up(), was);
 });
 
+test('whoever begins the game in this act and is quick does not see the half jump back up', built, async () => {
+  const { lean } = await import('../../content/missions/09-top-down/lean.ts'), t = await tower(1), { g } = t, n = g.s.counters, { starts } = g.world.course!.state, half = g.world.course!.piece('half');
+  crownless(t);
+  t.step();
+  // Everything is done after 40 seconds of the game, and it has hung so long that it goes whether anybody looks or not.
+  g.s.time = 1200;
+  for (const id of ['go', 'start', 'swap', 'split', 'second', 'desks', 'last', 'back', 'groans', 'ready']) n['lean/' + id] = 100;
+  for (const id of ['mason/there', 'mason/looks', 'mason/hangs', 'mason/up', 'breach/there', 'breach/down']) n[id] = 200;
+  n['lean/turned'] = 300;
+  starts[half] = 60;
+  g.world.course!.now = g.s.time;
+  t.put(g.s.players[0], spot(8, 3, 4));
+  g.s.players[0].stance = 'stand';
+  g.s.players[0].velocity = [0, 0, 0];
+  lean(g.runtime as never);
+  assert.ok(n['lean/seen'] !== undefined, 'it is ready to go');
+  assert.ok(starts[half] >= 1 && g.runtime.piece('half') > 25, 'and it still hangs: ' + g.runtime.piece('half'));
+});
+
 test('wherever somebody hangs from the torn edge, there is room to be pulled up', built, async () => {
   const t = await tower(1), { g } = t, tight: string[] = [];
   await leaned(t);

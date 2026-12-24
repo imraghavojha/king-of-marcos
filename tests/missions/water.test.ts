@@ -310,7 +310,8 @@ test('whoever begins at the pin has skipped nothing', () => {
 });
 
 // ---- Groups with an idea
-const bandOf = (g: Game, plan: string) => g.s.bands.find((b) => b.plan === plan);
+/** The one that stands, if there is one: the director may have others of the same plan asleep round a corner. */
+const bandOf = (g: Game, plan: string) => { const of = g.s.bands.filter((b) => b.plan === plan); return of.find((b) => b.formed) ?? of[0]; };
 const alive = (g: Game, slots: number[], unit: string) => slots.filter((i) => g.s.army.hp[i] > 0 && UNITS[g.s.army.view.unit[i]] === unit);
 /** Two are out, the crew is on its way, and the player looks on from the lawn. */
 function toCrew(seed = 5) {

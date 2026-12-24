@@ -76,6 +76,18 @@ const tangent = Array.from({ length: 12 }, (_, i) => {
   const a = ((i % 2 ? 1 : -1) * (1 + (i >> 1)) * Math.PI) / 12;
   return [Math.cos(a), Math.sin(a)];
 });
+/** The top of a border between 0.6 and 1.1 m high, less than a step away in this direction or a little beside it. */
+function border(w: Game['world'], [x, y, z]: Vec3, dx: number, dz: number): Vec3 | undefined {
+  const far = Math.hypot(dx, dz);
+  if (far < 0.1 || w.blocked(x, y + 1.1, z, 0.25, 1.6)) return;
+  for (const turn of [0, 0.5, -0.5]) {
+    const u = (dx * Math.cos(turn) - dz * Math.sin(turn)) / far, v = (dx * Math.sin(turn) + dz * Math.cos(turn)) / far;
+    for (const d of [0.45, 0.65, 0.85]) {
+      const X = x + u * d, Z = z + v * d, Y = w.groundHeight(X, Z, y + 1.15);
+      if (Y - y >= 0.6 && Y - y <= 1.1 && !w.blocked(X, Y, Z, 0.25, 1.6)) return [X, Y, Z];
+    }
+  }
+}
 export function peopleTick(g: Game) {
   const s = g.s,
     w = g.world;
@@ -137,6 +149,13 @@ export function peopleTick(g: Game) {
       if (j >= 0) {
         dx = f.tx(j) - pos[0];
         dz = f.tz(j) - pos[2];
+      } else {
+        // No way round: he is shut in, or whoever he follows is. Then he climbs what is right in front of him.
+        const up = border(w, pos, dx, dz);
+        if (up) {
+          s.climbs.set(h.id, { to: up, ticks: 18 });
+          continue;
+        }
       }
     }
     const step = Math.min(1, (hiding ? 0.145 : 0.112) / Math.max(0.001, Math.hypot(dx, dz)));

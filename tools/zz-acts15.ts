@@ -1,0 +1,13 @@
+// node me.ts <act> <players> <seed> [who]: numbers of one act of mission 15 as in reports/gameplay/acts.md
+const R='../'; const [act,N,q,who]=[process.argv[2],+process.argv[3],+process.argv[4],process.argv[5]??'person'];
+const { levelFor } = await import(R+'tools/lab/level.ts'); const { Session } = await import(R+'src/lab/session.ts'); const { person } = await import(R+'tools/lab/person.ts'); const { led } = await import(R+'src/lab/adapter.ts');
+const s:any=new Session({mission:'15-open-gym',seed:q,players:[0,1,2,3].slice(0,N).map(id=>({id,character:['raghav','aadin','dhruv','mohit'][id],name:''})),act} as any,(await levelFor('15-open-gym'))()); const g=s.game; const ws=g.s.players.map((_:any,i:number)=>person(g,q+i*31,i));
+let snap:any={tick:0,players:g.s.players,soldiers:g.s.army.view,vehicles:g.s.vehicles,objective:g.s.objective,props:g.s.props,people:g.s.people,pickups:g.s.pickups};
+if(act==='field') g.s.players.forEach((p:any,k:number)=>{p.position=[-1258-k*2,21.9,-8-k];});
+if(act==='officers') g.s.players.forEach((p:any,k:number)=>{p.position=[-1257-k*2,21.8,-7-k];});
+let near=0,free=0,tot=0,q0=0,long=0,at=0,lost=0,downs=0,last=g.s.players.map((p:any)=>p.health),hist:number[]=[]; const ev:string[]=[],t0=Date.now(); let house=0;
+for(let i=0;i<30*480&&Date.now()-t0<540000;i++){ if(g.s.objective?.id!==act&&i>5) break; const l=led(g,snap); const o=s.step(ws.map((w:any)=>{const f=w.play(l); return who==='still'?{...f,moveX:0,moveY:0}:who==='runs'?{...f,buttons:f.buttons&~1}:f;}),...ws.map((w:any)=>w.look)); snap=o.snapshot; const a=g.s.army,v=a.view;
+ for(const e of o.events) if(e.type==='mission'&&/^(pass\/(two|over|hit)|captain\/comes|hall\/(in|shout|bell|up|post|cup|door|spared|cask)|banner)/.test(e.phase)) ev.push((i/30).toFixed(0)+' '+e.phase.replace('hall/',''));
+ for(const p of g.s.players){ let n=0,m=0,h=false; for(let k=0;k<v.count;k++){ if(!(a.hp[k]>0)||/^life/.test(a.groups[a.group[k]]??'')||v.anim[k]===28) continue; const d=Math.hypot(v.x[k]-p.position[0],v.y[k]-p.position[1],v.z[k]-p.position[2]); if(d<25){n++; if(!v.pose[k])m++; if(a.wind[k])h=true;} } tot++; if(n)near++; if(m)free++; if(h)at++; if(p===g.s.players[0]){ if(n)q0=0; else {q0++;long=Math.max(long,q0);} } }
+ g.s.players.forEach((p:any,k:number)=>{if(p.health<last[k])lost+=last[k]-p.health;if(p.health<=0&&last[k]>0)downs++;last[k]=p.health;}); house=i; }
+const min=house/1800; console.log(`${act} ${who} x${N} seed ${q}: ${(house/30).toFixed(0)} s -> ${g.s.objective?.id}, enemy near ${Math.round(near/tot*100)} % (not in a scene ${Math.round(free/tot*100)} %), attacks ${Math.round(at/tot*100)} %, longest without ${(long/30).toFixed(0)} s, lost ${(lost/min/N).toFixed(0)}/min each, downs ${downs} | ${ev.join(', ')}`);

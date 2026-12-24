@@ -75,6 +75,8 @@ export class Make {
   readonly starts: number[] = [];
   private m = new T.Matrix4();
   private count = 0;
+  /** Where `at` has brought us: for what has a mesh of its own and hangs among the rest. */
+  get here(): T.Matrix4 { return this.m; }
   get triangles(): number { return this.out.index.length / 3; }
 
   /** Everything drawn in `then` is moved and turned as one. */

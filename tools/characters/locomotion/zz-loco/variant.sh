@@ -1,0 +1,10 @@
+#!/bin/bash
+# Mission 6, the board: which part of the new camera costs the step "runs"? variant.sh <seed>: new camera, without others, without the lift at narrow places.
+cd "$(dirname "$0")/../../../.."; root=$PWD; out=${OUT_DIR:-/tmp/zz-var}; mkdir -p "$out"; export out SEED=${1:-1}; N="node --experimental-strip-types --no-warnings"; export N
+git apply --check --exclude='src/client/characters/army/land.ts' tools/characters/locomotion/zz-loco/walls.patch 2> /dev/null && git apply --exclude='src/client/characters/army/land.ts' tools/characters/locomotion/zz-loco/walls.patch
+sed -i 's/^function watch(/export function watch(/' tools/lab/moments.ts; grep -q 'camera.others = s;' tools/lab/person.ts || sed -i 's/^\( *\)camera.army = v;/&\n\1camera.others = s;/' tools/lab/person.ts
+for v in new noothers nosees nopress; do d=$(mktemp -d)/$v; mkdir -p "$d"; cp -r src content tools tests server package.json tsconfig.json "$d"/; for x in node_modules data assets public docs; do [ -e "$x" ] && ln -s "$root/$x" "$d/$x"; done; echo "$d" > "$out/$v.dir"
+  case $v in noothers) sed -i '/camera.others = s;/d' "$d"/tools/lab/*.ts;; nosees) sed -i 's/this.sees = ease(this.sees, .*/this.sees = 1;/' "$d/src/client/core/camera.ts";; nopress) sed -i 's/const press = driving ? 0 : clamp((1.15 - least) \/ 0.75);/const press = 0;/' "$d/src/client/core/camera.ts";; esac; done
+one() { IFS='|' read -r v h <<< "$1"; d=$(cat "$out/$v.dir"); cd "$d"; $N tools/characters/locomotion/zz-loco/look.ts "$d" 06-home-court board "$h" > "$out/moment-$v-06-board-${h// /_}.txt" 2>&1; }; export -f one
+for v in new noothers nosees nopress; do for h in "plays along" "looks away" "stops" "runs back" "shoots elsewhere" "goes down" "stays behind"; do echo "$v|$h"; done; done | tr '\n' '\0' | xargs -0 -P "$(nproc)" -I{} bash -c 'one "$1"' _ {}
+for v in new noothers nosees nopress; do echo "$v seen $(grep -l 'saw it' "$out"/moment-$v-*.txt | wc -l)"; grep -h 'good' "$out"/moment-$v-*.txt | awk '{g[$1]+=$5; n[$1]++} END{for(k in g) printf "  %s %.0f", k, g[k]/n[k]; print ""}'; done

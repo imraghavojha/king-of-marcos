@@ -26,6 +26,7 @@ PLAN.md says what it is. This says where things are.
 - *A leg up* does not exist in the engine yet.
 
 **The ride**
+- It begins within 11.5 m of the four with saddles (`horses`), not at the door of the hall: from there they are small, and the men at the desk stand beside whoever comes in.
 - Whatever stands on a piece of the course goes with it, vehicles too. So each horse stands in a pen nobody sees, its rider stays in the saddle with both hands free, and nothing in the engine had to change.
 - The pens stay level. Tilted, the horses slide out of them on the ramps.
 - The hooves must stay on the deck of the pool until its edge. If the pen sinks earlier, the deck holds the horse back and it falls out behind.
@@ -39,7 +40,11 @@ PLAN.md says what it is. This says where things are.
 - `hear` runs before the beats of each act and `speak` after them. A new act needs both, or its sentences stay in the queue.
 - Leave the first four seconds of a new picture without a word.
 
-**The field.** For fourteen seconds (`LAUGH`) nobody attacks: three knights run after three horses, six riders gallop off, one sentence. Their captain rides out of the dust from 80 m away while that goes on. He stands and waits for three and a half seconds, or until somebody shoots.
+**The field.** If the herd has gone over it, seven seconds (`REST`) in which nobody attacks: three knights run after three horses, one sentence. Then the charge, in three passes (`passes.ts`), about a minute with their captain:
+1. A line forms 99 m away where one can see it, as soon as somebody is within 75 m of the middle of the field (`SEEN`), or after 45 s: it does not ride at an empty field. A trumpet, 1.8 s in which nothing moves, and it rides through. The ground shakes harder the nearer it is. They bear round after whoever runs, until they are 34 m away, and from there on one can get out of the way.
+2. They wheel, divide, and come from the left and 1.7 s later from the right.
+3. Their captain, alone (`field.ts`, the act `duel`).
+A hit is 20, once in each pass, also when it comes from two sides, so whoever stands still for all of it lives. From knee to knee it is 3.3 m, and a horse takes 1.7 of them: between two of them there is room. Timber stops a horse: stand behind one of the four racks, and at most two riders in each pass are thrown (`refuses`), and the horses are yours. Nobody fights on the way, the riders are led (`rides`, `gallops`). It is not the stampede: that one runs with the player, this one runs at him. There is no ditch on this field, although the order asked for one.
 
 **The captain** is the finished boss in src/sim/bosses/rider.ts. Three ends, each with its sentence: his horse is frightened twice and somebody holds her or sits on her; he is shot; or a hundred seconds are over (70, 45, 24 for whoever he has ridden down before) and he turns round and rides home. Until `rider()` is called he stands like a statue: `captain()` uses that on purpose.
 
@@ -103,6 +108,15 @@ The act in Blanco Hall, in `blanco.ts`, drawn in `src/client/stage/missions/15-b
 | The mess holds the door, the lawn holds the grass | Three under the gallery. The rest stop at the doors | Whoever is in has nobody behind him |
 | The third stair is closed with pans | Two strings across the builders' stair | Walk, and nothing rings. Or cut them |
 | Whoever puts the light out is found | Two go to the switch with a lantern | Then there are two fewer upstairs, and nobody sees further than four metres |
+
+**On the stairs** (`stairs.ts`), once everybody is awake, with the same men:
+- Two of the watch wait one floor lower with the cupboard of the mess. It creaks for two seconds, goes down the last flight before the third floor and breaks on the half landing. 24 and a push for whoever is on that flight. Back round the corner, and it was a noise.
+- The levy shuts the door to the roof and holds it with his weight. Leaning on it for 2.6 s opens it (two are faster), so do eleven shots through the wood, or a charge. It moves with every push and springs back, so that one sees a man and not a lock. He gets tired and does not recover: when he did, whoever fell down the stair or had to fight in between never got through, not even the control of the lab (0 of 7 games finished).
+- He falls on his back and asks for his life. For five seconds the men at the mast wait how that ends. Let him go, and he runs over and says so, and all of them go down on their knees. Shoot him, or shoot at them, and they fight.
+- Whoever has a pose is passed over by the engine, also when he falls. That is why his fall is made by hand in `keeper`.
+- The marker (`before`) lies in front of the door as long as it is shut, and on the threshold for whoever is through. Behind the shut door it made people push at the wall next to it.
+- `handrails`: a rail on the inner side of every flight of both stairs. Somebody who looked at the marker and not at the steps walked into the well, four floors. At the top one more rail closes the landing above the last flight (`heads`); there it was open for 1.75 m.
+- `inHut`: on the last landing one is not on the roof yet. Without it the watch ran to the mast and nobody held the door.
 
 **The ways up.** Each one works alone and needs one idea.
 

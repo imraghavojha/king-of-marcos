@@ -25,7 +25,7 @@ const cue = (ctx: MissionContext, signal: string) => ctx.act({ signal });
 const posts = things.filter((t) => (t.kind === 'wreck' || t.kind === 'stakes') && ringed(t.x, t.z) < 0.85);
 export function trips(ctx: MissionContext, x: number, z: number): boolean {
   const [X, , Z] = local([x, 0, z]);
-  return posts.some((t) => Math.hypot(t.x - X, t.z - Z) < 1.75) || inTower(ctx, x, z, 0.7);
+  return posts.some((t) => Math.hypot(t.x - X, t.z - Z) < 2.4) || inTower(ctx, x, z, 0.7);
 }
 
 export const doors = DOORS.length;
@@ -69,7 +69,7 @@ export function circling(ctx: MissionContext) {
     a.delay[i] = Math.max(a.delay[i], 25);
   };
   const crew = ctx.players.filter((p) => p.health > 0),
-    lanes = LANES.filter((L) => !L || (c['r2/w2'] !== undefined && alive.length > 2)),
+    lanes = LANES.filter((L) => !L || (c['r2/w1'] !== undefined && alive.length > 2)),
     busy = new Map<number, number>();
   for (const L of LANES) if (c['lane/who' + L] !== undefined) busy.set(c['lane/who' + L], L);
 
@@ -90,7 +90,9 @@ export function circling(ctx: MissionContext) {
     if (who < 0) continue;
     const from: Vec3 = [v.x[who], v.y[who], v.z[who]],
       // Somebody who has lost this round before, or lies there every time, they ride past. It is close enough for the stand.
-      miss = g.s.director.recovering || (c['fell/' + p.id] ?? 0) >= 2 ? 2.7 : 0,
+      // Whoever has got behind a cart, as he was told, is ridden at straight through it.
+      hides = posts.some((t) => { const [X, , Z] = local(p.position); return Math.hypot(t.x - X, t.z - Z) < 3; }),
+      miss = !hides && (g.s.director.recovering || (c['fell/' + p.id] ?? 0) >= 2) ? 2.7 : 0,
       far = Math.hypot(p.position[0] - from[0], p.position[2] - from[2]) || 1,
       at: Vec3 = [p.position[0] + ((p.position[2] - from[2]) / far) * miss, p.position[1], p.position[2] - ((p.position[0] - from[0]) / far) * miss],
       [ex, ez] = beyond(from, at);
@@ -173,7 +175,11 @@ function pass(ctx: MissionContext, i: number, L: number, go: (i: number, X: numb
   }
   if (Math.hypot(end[0] - x, end[2] - z) > 1.8 && age < WARNING + 6) return;
   // Not a scratch on anybody. The people nearest to it have seen how close it was.
-  if (!c['lane/hit' + L]) please(ctx, 'blow', 0.5);
+  if (!c['lane/hit' + L]) {
+    please(ctx, 'blow', 0.5);
+    // Stepping out of the way of a lance is not standing about.
+    c.busy = ctx.tick;
+  }
   mark(ctx, 'lane/spent' + L);
 }
 function close(ctx: MissionContext, L: number, left: number) {

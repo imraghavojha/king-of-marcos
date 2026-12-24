@@ -143,7 +143,7 @@ function sky(f: Frame) {
   if (t < 0 || f.is(...EARLY, 'lake')) return;
   const [x, , z] = areas.spring.center, k = clamp(t / 6) * (f.is('reeds', ...LAST_ACTS) ? 0.3 : 1);
   f.put('otherSide', 'spring', [x, LAKE - 1.2, z], { yaw: bearing, size: 2.6 * k + 0.1, far: 140 });
-  for (let i = -3; i <= 3; i++) f.put('split' + i, 'crack', [x + Math.sin(bearing) * i * 4.3 + Math.sin(i * 2) * 0.9, LAKE + 0.03, z + Math.cos(bearing) * i * 4.3], { yaw: bearing + Math.sin(i * 1.7) * 0.4, size: (1.35 - Math.abs(i) * 0.16) * k + 0.05, far: 140 });
+  for (let i = -3; i <= 3; i++) f.put('split' + i, 'lakeSeam', [x + Math.sin(bearing) * i * 4.3 + Math.sin(i * 2) * 0.9, LAKE + 0.03, z + Math.cos(bearing) * i * 4.3], { yaw: bearing + Math.sin(i * 1.7) * 0.4, size: (1.35 - Math.abs(i) * 0.16) * k + 0.05, far: 140 });
   for (let i = -1; i <= 1; i++) f.light('open' + i, [x + Math.sin(bearing) * i * 9, LAKE - 1, z + Math.cos(bearing) * i * 9], (4200 + 500 * Math.sin(f.t * 0.8 + i)) * k, 20, BELOW, 170);
   // Ash Lake has trees down there. This has people, on their backs, and they look up.
   if (f.is('sky')) for (const v of f.s.vehicles) if (v.id === 0 && v.occupants.length && v.held === undefined) for (let i = 0; i < 5; i++) {
@@ -318,13 +318,18 @@ function theatre(f: Frame) {
   if (!(f.is('house') || (f.is('sky') && f.has('house/knock'))) || away > 14) return;
   // The stage is lit from behind, and what one takes for a curtain hangs in that light.
   for (const [i, x] of [-3.4, 0, 3.4].entries()) f.light('stageLight' + i, house(x, -2.2, 13.4), 2600 + 400 * Math.sin(f.t * 0.7 + i), 11, BELOW, 120);
-  f.light('seatLight', house(1, -2.4, -2.5), 1500, 10, 0xa9e8c8, 110);
+  f.light('seatLight', house(1, -2.4, -2.5), 700, 10, 0xa9e8c8, 110);
+  // One lamp of theirs went down on its rope beyond the seats and burns on. It hangs on the side where the next room is.
+  const hangs = house(5.7 + 0.12 * Math.sin(f.t * 0.6), -2.15, 3.4 + 0.1 * Math.cos(f.t * 0.47));
+  f.put('sunkLamp', 'lamp', hangs, { yaw: f.t * 0.13, roll: 0.09 * Math.sin(f.t * 0.6) }); f.light('sunkLight', [hangs[0], hangs[1] + 0.1, hangs[2]], 1300 + 120 * Math.sin(f.t * 7.3) * Math.sin(f.t * 2.9), 9, FLAME, 110);
   // A few that no bench held. They have been standing about here ever since.
   for (let i = 0; i < 9; i++) f.put('oldSeat' + i, 'chair', house(-5.4 + ((i * 3.7) % 11), -3.98, 4 + ((i * 2.3) % 3)), { yaw: i * 1.9, pitch: i % 3 === 1 ? 1.5 : 0, roll: i % 4 === 2 ? 1.3 : 0.05 });
-  for (let i = 0; i < 12; i++) f.put('houseWeed' + i, 'waterWeed', house(-7.4 + ((i * 4.1) % 15), -4, -7.4 + ((i * 3.3) % 11)), { size: 1 + 0.2 * (i % 3), yaw: i * 1.7, roll: 0.16 * Math.sin(f.t * 0.6 + i), pitch: 0.12 * Math.sin(f.t * 0.5 + i * 2) });
-  // Air on its way up, wherever somebody has it.
-  for (let i = 0; i < 3; i++) { const p = pocket(i); f.put('tinRing' + i, 'bubbles', [p[0], LAKE + 0.04, p[2]], { yaw: f.t * 0.2 + i, size: 0.5 }); f.light('tin' + i, [p[0], LAKE + 0.6, p[2]], 45, 2.6, BELOW); }
-  f.s.players.forEach((p) => { if (p.under || p.stunt?.kind === 'swept') for (let i = 0; i < 3; i++) { const u = (f.t * 0.9 + i / 3) % 1; f.put(`gasp${p.id}${i}`, 'bubbles', [p.position[0] + 0.2 * Math.sin(i * 2), p.position[1] + 1 + u * (LAKE - p.position[1] - 1), p.position[2]], { size: 0.12 + 0.2 * u }); } });
+  // Day comes into the rooms through the gap in each lid, and a little of it back from the water. Breath and grass are drawn by render/under.ts and drowned.ts.
+  for (let i = 0; i < 3; i++) {
+    const [x, , z] = pocket(i, 0.3, 0.1);
+    f.put('tin' + i, 'light', [x, LAKE + 1.1, z], { cd: 520, radius: 4, color: GREY, dir: [Math.cos(STAGE) * 0.1 + Math.sin(STAGE) * 0.16, -1, Math.cos(STAGE) * 0.16 - Math.sin(STAGE) * 0.1], angle: 0.36 });
+    f.light('tinBack' + i, [x, LAKE + 0.12, z], 26, 3.4, 0xa9bcae);
+  }
   // What their lamps reach. It goes over the benches like a hand.
   for (const v of f.s.vehicles) if (v.id > 0 && v.kind === 'glassBoat' && v.health > 0 && v.held === undefined && Math.hypot(v.position[0] - areas.theatre.center[0], v.position[2] - areas.theatre.center[2]) < 30) for (const y of [0.7, 2.2]) f.light(`beam${v.id}${y}`, [v.position[0], LAKE - y, v.position[2]], 700, 3.4, FLAME, 90);
   const prod = f.age('house/prods'), poke = f.age('house/pole');
@@ -349,14 +354,14 @@ function theatre(f: Frame) {
     const d = clamp(sinks / 6), y = -0.1 - 3.05 * d * d * (3 - 2 * d), rock = (1 - d) * 0.35 * Math.sin(sinks * 1.7);
     f.put('ourBoat', 'glassWreck', house(1.6 - 1.2 * d, y, 11.2), { yaw: STAGE + 0.9 + 0.3 * d, roll: 0.25 + rock, pitch: 0.18 * (1 - d) - 0.03 });
     f.light('ourLamp', house(1.6 - 1.2 * d, y + 0.8, 11.2), 480 * (sinks < 14 ? 1 : 0.4 + 0.3 * Math.sin(f.t * 11)), 5, FLAME, 90);
-    if (sinks < 9) for (let i = 0; i < 5; i++) f.put('ourAir' + i, 'bubbles', house(1.6 - 1.2 * d + Math.sin(i * 2) * 1.4, y + ((sinks * 1.3 + i * 0.6) % 3) * 0.9, 11.2 + Math.cos(i * 3)), { size: 0.7 });
   }
 }
 /** She sits behind the stage and knocks. Later she is always two steps behind somebody, and at last on the bank in a blanket. */
 function swimmer(f: Frame) {
   const at = f.at('swimmer');
   if (!f.is('house', 'reeds', ...LAST_ACTS) || !Number.isFinite(at[0])) return;
-  if (f.is('house')) { if (!f.has('house/current')) f.actor('swimmer', 'student', f.at(at, 0, 0.35), f.recent('house/knock', 2) ? 'bang' : 'cold', STAGE); return; }
+  // As far into her corner as the bars let her: in so small a room the lens is right behind the one she talks to.
+  if (f.is('house')) { if (!f.has('house/current')) f.actor('swimmer', 'student', f.at(at, 0.27, 0.35, 0.25, STAGE), f.recent('house/knock', 2) ? 'bang' : 'cold', STAGE); return; }
   const near = f.s.players.filter((p) => p.health > 0).sort((a, b) => Math.hypot(a.position[0] - at[0], a.position[2] - at[2]) - Math.hypot(b.position[0] - at[0], b.position[2] - at[2]))[0];
   const rests = !f.is('reeds') && Math.hypot(at[0] - 596, at[2] + 158) < 1;
   f.actor('swimmer', 'student', at, rests ? 'huddle' : 'walk', near ? face(at, near.position) : 0);

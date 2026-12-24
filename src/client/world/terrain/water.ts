@@ -1,10 +1,44 @@
 import * as T from 'three/webgpu';
 import { Drift,wakes,currentDirection } from './current.ts';
 import { api,shared } from './finish.ts';
-import { tsl } from '../../render/tsl.ts';
-const {attribute,cameraPosition,float,mix,positionLocal,positionWorld,texture,time,uniform,vec2,vec3,normalView,uv}=tsl;
+import { tsl,type Node } from '../../render/tsl.ts';
+import { pixelNoise } from '../../render/gpu.ts';
+import { skyMirror } from '../../render/sky.ts';
+import { frame } from '../../render/uniforms.ts';
+const {Break,Fn,If,Loop,attribute,cameraPosition,float,mix,positionLocal,positionWorld,texture,time,uniform,reflect,vec2,vec3,vec4,normalView,uv}=tsl;
 import type { ClientContext } from '../../core/context.ts';
+import { PLAIN } from '../../render/quality.ts';
+import { roomWater } from '../../render/room-water.ts';
+import { aboveWater } from '../../render/under.ts';
+import { inRooms,Ripples,roomNodes,roomsOf,stirred } from '../../render/waters.ts';
 import type { HeightField } from '../../../shared/height.ts';
+
+/** What the lake mirrors apart from the sky, less the sky that it hides. */
+const shore=(slope:Node,tilt:Node,muddy:Node,steps:number):Node=>Fn(()=>{
+  const p=positionWorld.toConst(),view=p.sub(cameraPosition).normalize().toConst(),n=vec3(slope.x.mul(.28),1,slope.y.mul(.28)).normalize().toConst();
+  // How much it mirrors has to be what the light of the surface reckons with, wave by wave. Otherwise more sky is taken away than there was, and the water gets black holes.
+  const full=vec3(tilt.x,1,tilt.y).normalize().toConst();
+  const back=reflect(view,n).toConst(),way=vec3(back.x,back.y.max(.012),back.z).normalize().toConst(),share=view.dot(full).negate().clamp(0,1).oneMinus().pow(5).mul(.96).add(.04).mul(muddy.mul(-.6).add(1)).toConst();
+  const sum=vec3(0).toVar();
+  If(share.greaterThan(.05).and(cameraPosition.y.greaterThan(p.y)),()=>{
+    const project=(q:Node):Node=>{const c=frame.viewProjection.mul(vec4(q,1)).toConst();return vec3(c.xy.div(c.w.max(1e-3)).mul(vec2(.5,-.5)).add(.5),c.w);};
+    // Short steps near the surface and long ones far away, 1 to about 240 m.
+    const noise=pixelNoise().toConst(),a=float(.2).toVar(),b=float(0).toVar(),grow=240**(1/steps);
+    Loop(steps,({i}:Node)=>{
+      const s=float(grow).pow(float(i).add(noise)).toConst(),q=project(p.add(way.mul(s))).toConst();
+      If(q.z.lessThan(.05).or(q.x.min(q.y).lessThan(.003)).or(q.x.max(q.y).greaterThan(.997)),()=>{Break();});
+      const past=q.z.sub(api.sceneDistance(q.xy.mul(frame.scale))).toConst();
+      If(past.greaterThan(.02).and(past.lessThan(s.sub(a).mul(1.4).add(1))),()=>{b.assign(s);Break();});
+      a.assign(s);
+    });
+    If(b.greaterThan(0),()=>{
+      for(let k=0;k<4;k++){const m=a.add(b).mul(.5).toConst(),q=project(p.add(way.mul(m))).toConst(),over=q.z.greaterThan(api.sceneDistance(q.xy.mul(frame.scale))).toConst();a.assign(over.select(a,m));b.assign(over.select(m,b));}
+      const q=project(p.add(way.mul(b))).toConst(),edge=q.xy.sub(.5).abs().toConst(),keep=edge.x.max(edge.y).smoothstep(.42,.495).oneMinus();
+      sum.assign(api.sceneColor(q.xy.mul(frame.scale)).sub(skyMirror(reflect(view,full).mul(vec3(1,0,1)).add(vec3(0,reflect(view,full).y.max(.012),0)).normalize(),float(.096)).mul(.85)).mul(share).mul(keep));
+    });
+  });
+  return sum;
+})();
 
 export class Springs {
   private rain=uniform(0);
@@ -20,11 +54,19 @@ export class Springs {
   private drift:Drift;
   private wake:T.Mesh;
   private patches: {mesh:T.Mesh,range:number}[]=[];
+  private rings:Ripples|null=null;
   private lastX=Infinity;
   private lastZ=Infinity;
   constructor(ctx:ClientContext,h:HeightField,detail:T.DataTexture) {
     this.h=h;
     this.drift=new Drift(ctx.scene);
+    // `?plain=rooms` shows how it was without all this, to compare and to measure.
+    const rooms=PLAIN.has('rooms')?[]:roomsOf(ctx.level?.mission.id),dens=rooms.map(roomNodes);
+    if(shared&&ctx.tier!=='low'&&!PLAIN.has('rooms')){
+      const rings=this.rings=new Ripples(rooms);
+      api.render.addPass({name:'Rings',stage:'beforeOpaque',render:({renderer,camera,dt})=>rings.draw(renderer,camera.position,dt)});
+    }
+    if(shared&&rooms.length){const m=roomWater(ctx,rooms);ctx.scene.add(m);api.render.prepare(m);}
     this.wake=wakes(h,detail);ctx.scene.add(this.wake);
     const add=(mesh:T.Mesh,range:number)=>{
       mesh.geometry.computeBoundingSphere();
@@ -53,7 +95,8 @@ export class Springs {
     const ring=cell.fract().sub(.5).add(seeds.rg.sub(.5).mul(.49)).length().sub(phase.mul(.28));
     const rain=float(1).sub(ring.abs().smoothstep(.006,.039)).mul(shared?api.environment.rain:this.rain)
       .mul(float(1).sub(phase)).mul(seeds.g.smoothstep(.31,.59)).mul(float(1).sub(range.smoothstep(4,13)));
-    const ripples=flow.rg.sub(.5).mul(.36).add(small.gr.sub(.5).mul(.195));
+    // A lake between trees on a morning with fog is nearly smooth. A river is not.
+    const calm=dens.length?.42:1,ripples=flow.rg.sub(.5).mul(.36*calm).add(small.gr.sub(.5).mul(.195*calm));
     const facing=view.y.abs().add(ripples.x).clamp();
     const grazing=float(1).sub(facing.smoothstep(.065,.52));
     const glint=grazing.mul(.88).add(range.smoothstep(14,52).mul(.12)).clamp();
@@ -64,7 +107,7 @@ export class Springs {
       .mul(this.crest.clamp()).mul(flow.a.add(small.a).smoothstep(.49,1.07))
       .mul(positionWorld.x.greaterThan(270).and(positionWorld.x.lessThan(760)).select(1,0));
     const foam=attribute('falls','float').mul(flow.a.add(small.a).smoothstep(.65,1.22)).add(breakwater).add(froth).clamp();
-    const slope=ripples.add(vec2(rain.mul(.15),rain.mul(-.21)));
+    const slope=ripples.add(vec2(rain.mul(.15),rain.mul(-.21))).add(this.rings?stirred(p).yz:vec2(0));
     const shallow=mix(vec3(.028,.18,.146),vec3(.005,.039,.042),depth.mul(.52).clamp());
     const scatter=mix(shallow,vec3(.055,.123,.132),glint.mul(.49).add(slope.x.abs()).clamp());
     const muddy=z.greaterThan(this.start).and(z.lessThan(this.end)).and(positionLocal.x.greaterThan(270)).and(positionLocal.x.lessThan(760)).select(1,0).mul(this.silt).clamp();
@@ -82,14 +125,16 @@ export class Springs {
     const transmittance=mix(vec3(-.61,-.235,-.28),vec3(-3.4,-4.4,-6),muddy).mul(optical).exp()
       .mul(float(1).sub(glint.mul(.87))).mul(float(1).sub(foam));
     mat.colorNode=waterTint.mul(vec3(1).sub(transmittance)).add(rain.mul(.055));
-    mat.emissiveNode=refracted.mul(transmittance).mul(small.a.sub(.5).mul(.42).add(1));
+    const lit=refracted.mul(transmittance).mul(small.a.sub(.5).mul(.42).add(1));
+    // The light of a surface mirrors nothing but sky. What stands on the far bank, hulls and people are found in the picture, and take the sky's place.
+    mat.emissiveNode=shared&&ctx.tier!=='low'&&!PLAIN.has('rooms')?lit.add(shore(slope.mul(float(1).div(range.mul(.045).add(1))),slope,muddy,ctx.tier==='high'?12:7).mul(foam.oneMinus())):lit;
     // A crest above two metres is drawn by the stage, as one body. Here the surface leaves room for it.
     const parted=this.crest.greaterThan(2).and(z.lessThan(190)).and(z.greaterThan(this.front.sub(5))).and(z.lessThan(this.front.add(7))).and(muddy.greaterThan(.5));
-    mat.opacityNode=tsl.select(parted,0,depth.smoothstep(0,.15).max(.24));
+    mat.opacityNode=tsl.select(parted,0,depth.smoothstep(0,.15).max(.24)).mul(dens.length?float(1).sub(inRooms(dens,p)):1);
     const plants=new T.MeshStandardNodeMaterial({side:T.DoubleSide,roughness:.78});
     const flex=attribute('flex','float');
     const dry=reach.mul(t).mul(this.draw.div(3)).clamp();
-    plants.colorNode=mix(attribute('color','vec3'),vec3(.05,.036,.022).mul(attribute('color','vec3').y.mul(1.9).add(.5)),dry);
+    plants.colorNode=mix(attribute('color','vec3'),vec3(.05,.036,.022).mul(attribute('color','vec3').y.mul(1.9).add(.5)),dry.max(muddy.mul(.8)));
     const blade=(t:typeof clock)=>{
       const flutter=positionLocal.x.mul(2.2).add(positionLocal.z.mul(.71)).sub(t.mul(2.7));
       // Without water it lies down in the mud, combed the way the river went. `flex` is the square of how far along a blade this is.
@@ -104,7 +149,7 @@ export class Springs {
     const haze=texture(detail,positionWorld.xz.mul(.083).add(vec2(time.mul(.026),0)));
     steam.positionNode=positionLocal.add(vec3(time.mul(.4).add(positionLocal.x).sin().mul(.56),0,0));
     steam.opacityNode=float(1).sub(uv().sub(.5).length().mul(2)).clamp().pow(2)
-      .mul(haze.a).mul(this.cold).mul(.26);
+      .mul(haze.a).mul(this.cold).mul(.26).mul(shared?aboveWater():1).mul(dens.length?float(1).sub(inRooms(dens,positionWorld.xz)):1);
     const g=h.fine, w=g.width;
     // Continuous, indexed water patches. Add one bank vertex outside the
     // channel so the opaque bed trims the shoreline at the actual waterline.
@@ -126,24 +171,31 @@ export class Springs {
         const seed=(code^(code>>>17))>>>0;
         const reach=x>360&&x<510&&z>20&&z<195;
         if(y-bed[n]>.38 && (reach?seed%4!==0:seed%11===0)){
-          const count=reach?(ctx.tier==='low'?4:9):(ctx.tier==='low'?1:3);
-          const [dx,dz]=currentDirection(z);
-          for(let i=0;i<count;i++){
+          const count=reach?(ctx.tier==='low'?4:9):(ctx.tier==='low'?2:7);
+          const [dx,dz]=reach?currentDirection(z):[.62,-.38];
+          // A room and what stands around it bring their own plants.
+          if(!rooms.some((r)=>Math.hypot(x-r.x,z-r.z)<11))for(let i=0;i<count;i++){
             const phase=seed*.01+i*2.39996;
-            const a=x+Math.cos(phase)*.89,b=z+Math.sin(phase)*.89;
+            const spread=reach?.89:.34*Math.sqrt((i+.5)/count);
+            const a=x+Math.cos(phase)*spread,b=z+Math.sin(phase)*spread;
             const k=h.terrainHeight(a,b)-.025;
-            const length=(reach?1.85:.8)+.65*Math.cos(phase*1.9);
+            const length=reach?1.85+.65*Math.cos(phase*1.9):.22+.16*Math.cos(phase*1.9);
             if(k>y-.27)continue;
-            const steps=reach?4:2;
+            // In a river it lies along the current. In the lake it stands, and only leans.
+            const rise=reach?.56+.23*Math.cos(phase):Math.min(.55+.5*((seed>>>7)%100)/100+.35*Math.cos(phase*2.3),(y-k)*.86);
+            const steps=reach?4:5,twist=phase*1.3;
             for(let j=0;j<=steps;j++){
               const t=j/steps,ix=weed.length/3;
-              const across=.21*Math.sin(phase+t*3.3)*t;
-              const u=a+dx*t*length+dz*across,v=b+dz*t*length-dx*across;
-              const ry=Math.min(y-.105,k+Math.sin(t*1.72)*(.56+.23*Math.cos(phase)));
-              const width=(.058+.026*Math.sin(phase))*(1-.91*t);
-              weed.push(u-dz*width,ry,v+dx*width,u+dz*width,ry+.013,v-dx*width);
-              const green=(.13+.27*t)*(.87+.13*Math.sin(phase));
-              tint.push(.23*green,green,.046,.38*green,green*1.2,.065);
+              const across=.21*Math.sin(phase+t*3.3)*t*(reach?1:.5);
+              const run=reach?t:t*t;
+              const u=a+dx*run*length+dz*across,v=b+dz*run*length-dx*across;
+              const ry=Math.min(y-.105,k+Math.sin(t*(reach?1.72:1.45))*rise);
+              const width=reach?(.058+.026*Math.sin(phase))*(1-.91*t):(.013+.007*Math.sin(phase))*(t<.7?1:Math.sqrt((1-t)/.3))+.0006;
+              const wx=reach?dz:Math.sin(twist+t*.8),wz=reach?-dx:Math.cos(twist+t*.8);
+              weed.push(u-wx*width,ry,v-wz*width,u+wx*width,ry+(reach?.013:0),v+wz*width);
+              const green=reach?(.13+.27*t)*(.87+.13*Math.sin(phase)):(.045+.13*t)*(.85+.25*Math.sin(phase*3.1));
+              const old=reach?.23:.42+.5*Math.max(0,Math.sin(phase*5.3));
+              tint.push(old*green,green,.046,(old+.15)*green,green*1.2,.05);
               flexes.push(t*t,t*t);
               if(j)ribbons.push(ix-2,ix,ix-1,ix-1,ix,ix+1);
             }
@@ -191,6 +243,7 @@ export class Springs {
   }
   update(ctx:ClientContext,dt:number){
     this.drift.update(dt,ctx.camera.position,this.h);
+    this.rings?.watch(ctx.snapshot,ctx.camera.position,ctx.local?.position??null,ctx.local?.state.id??-1,(x,z)=>ctx.level?.world.waterHeight(x,z)??-1e4,api.environment.time.value as number,dt,this.rings.drips(ctx.camera.position,api.environment.time.value as number,dt));
     this.wake.visible=!this.h.flood.drawdown||this.h.flood.frontZ>95;
     const {x,z}=ctx.camera.position;
     const mist=Math.max(0,1-Math.abs(7-ctx.environment.hour)*.24);

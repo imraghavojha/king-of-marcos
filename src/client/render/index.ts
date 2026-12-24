@@ -21,7 +21,7 @@ import { Bodies } from './bodies.ts';
 import { useCover } from './surface.ts';
 import { tsl, type Node } from './tsl.ts';
 import { environment, frame, skyLight } from './uniforms.ts';
-import { Underwater, WaterPass, waterOver } from './under.ts';
+import { dives, Underwater, WaterPass, waterOver } from './under.ts';
 import { Forge, Parade } from './warm.ts';
 import { guardBuffers } from './whole.ts';
 import { WEATHER, approach, weatherAt, type Weather } from './weather.ts';
@@ -421,7 +421,7 @@ export function create(): ClientModule {
       render.staticListener = (box, casts) => { cover.changed(box); if (casts) { shadows.changed(box); lamps.changed(box); } };
       sky = new Sky(gpu, shapes, quality);
       marks = new DecalPass(gpu, render.decals); columns = new Columns(scene, shapes, quality.columnSteps); falling = new Precipitation(cover, quality);
-      if (ctx.level?.mission.under?.length) under = new Underwater(scene, ctx.level.mission.id);
+      if (ctx.level && dives(ctx.level.mission)) under = new Underwater(scene, ctx.level.mission.id);
       renderer.lighting = new SceneLighting({ shadows, cover, probes: render.probes, lights: render.lights, lamps });
       // Runs for every material. Opaque ones are handled by the outputs in screen.ts.
       renderer.contextNode = context({

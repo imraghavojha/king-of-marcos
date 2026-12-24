@@ -1,7 +1,7 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import type { FirstDay } from '../../../../content/missions/16-first-day/index.ts';
-import { FRIENDS, STEPS, here, stands } from '../../../../content/missions/16-first-day/friends.ts';
-import { areas, bays, CLASS } from '../../../../content/missions/16-first-day/places.ts';
+import { FRIENDS, HEAP, helpers, STEPS, here, stands } from '../../../../content/missions/16-first-day/friends.ts';
+import { areas, bays, CLASS, CLIMBS, CREST, LADDERS, LAYS } from '../../../../content/missions/16-first-day/places.ts';
 import { crossingHorse } from '../crossing.ts';
 import { opening } from '../host-lamps.ts';
 import { boss } from '../lines.ts';
@@ -18,9 +18,11 @@ function friends(f: Frame, saved: FirstDay['homecoming']) {
   let step = 0;
   for (let i = 1; i < STEPS.length; i++) if (f.has('friends/' + i)) step = i;
   const gone = step ? f.age('friends/' + step) : 99, fighting = f.has('quad/lamps');
+  // In the breach: off the wall with everybody, into the gap behind the players, and up on the heap.
+  const heap = !step && f.has('breach/hand'), thrown = !step && !heap && f.has('wall/blown'), busy = f.s.people?.some((p) => p.id.startsWith('breach/')) ? helpers(saved.freed).map((one) => one.id) : [];
   for (const [k, one] of FRIENDS.entries()) {
-    if (!here(one, saved.freed)) continue;
-    const to = stands(one, step), from = step ? stands(one, step - 1) : to, far = Math.hypot(to[0] - from[0], to[2] - from[2]);
+    if (!here(one, saved.freed) || busy.includes(one.id) || thrown) continue;
+    const to = stands(one, heap ? HEAP : step), from = step > 1 ? stands(one, step - 1) : step ? stands(one, HEAP) : to, far = Math.hypot(to[0] - from[0], to[2] - from[2]);
     const t = far ? clamp((gone - k * 0.35) / (far / 3.4)) : 1, at = mix(from, to, t), shot = f.recent('friend/' + one.id, 0.09), east = face(at, areas.stockade.center) + Math.sin(k * 2.3) * 0.22;
     const low = f.recent('quad/rise', 14) && !f.recent('quad/rise', 4), yaw = t < 1 ? face(from, to) : east;
     f.actor('friend/' + one.id, one.role, at, t < 1 ? 'run' : low ? 'hide' : !fighting && one.id === 'cook' ? 'work' : 'wait', yaw, { ground: true });
@@ -34,6 +36,52 @@ function friends(f: Frame, saved: FirstDay['homecoming']) {
   }
 }
 
+const CLOTHES = ['student', 'neighbour', 'roommate', 'mechanic', 'student', 'cook', 'owner', 'neighbour', 'roommate', 'student', 'prisoner', 'neighbour', 'student', 'mechanic'];
+/** A town that comes running. They were behind the houses all night, and now they are behind you, and then beside you. */
+function ours(f: Frame) {
+  if (!f.is('breach') || !f.has('breach/meet')) return;
+  const all = f.s.players.filter((p) => p.health > 0), came = f.age('breach/meet'), up = f.age('breach/hold');
+  if (!all.length) return;
+  const mean = all.reduce((n, p) => n + p.position[0], 0) / all.length, pressing = f.has('crush/comes');
+  for (const [k, role] of CLOTHES.entries()) {
+    const lane = (k % 7) - 3, row = Math.floor(k / 7), sway = 0.14 * Math.sin(f.t * 1.6 + k * 2.1);
+    let at: Vec3, pose: 'run' | 'carry' | 'wait' = pressing ? 'carry' : 'run';
+    if (up >= 0) {
+      // On the north steps of the heap and behind it, where they are in nobody's way.
+      at = [CREST.west - 1.2 - row * 1.1, -7.2, 38.8 + (k % 7) * 1.25];
+      pose = 'wait';
+    } else {
+      const x = Math.min(mean - 1 - row * 1.05, -347 + came * 6.2 - (k % 3) * 0.7), z = 42.8 + lane * 1.05 + 0.3 * Math.sin(k * 4.7) + sway;
+      at = [x, -5.4, z];
+      if (all.some((p) => Math.hypot(p.position[0] - x, p.position[2] - z) < 0.7)) at[0] -= 0.7;
+    }
+    f.actor('ours/' + k, role, at, pose, -Math.PI / 2 + 0.2 * Math.sin(k * 3), { ground: true });
+  }
+}
+/** Cold light for a moment that would otherwise be nothing but fire: the white one they carry, our own lamps, and a grey morning behind the dust. */
+function breach(f: Frame) {
+  if (!f.is('breach')) return;
+  const lies = f.age('light/falls'), out = f.has('light/runs') && !f.has('wall/blown'), at = f.s.objective?.target;
+  if (out && at) {
+    const down = lies >= 0 && lies < 1.1;
+    f.put('far/white', 'flash', f.at(at, 0.3, down ? 0.25 : 2.05), { size: 0.85 + 0.14 * Math.sin(f.t * 31), yaw: f.t * 3 });
+    f.light('far/whiteLight', f.at(at, 0.3, down ? 0.5 : 2.4), 3400 * flicker(f.t), 26, 0xe4eeff);
+  }
+  const blown = f.age('wall/blown');
+  if (blown >= 0 && blown < 0.5) f.light('far/blown', [-314.5, -4, 43], 60000 * (1 - blown / 0.5), 60, 0xf4f6ff);
+  if (blown >= 0) {
+    // The two work lamps by Derrick's door: behind his back, so that whoever stands in the gap has a face.
+    for (const [i, z] of [39, 48].entries()) f.light('far/work' + i, [-331.5, -1.6, z], 1500, 26, 0xd6e4ff);
+    const grey = f.has('breach/turns') ? clamp(f.age('breach/turns') / 9) : 0;
+    f.light('far/grey', [-301, 5, 44], 700 + 5200 * grey, 46, 0xc3d0e2);
+  }
+  // What the heap is made of: logs with their points, shields, and a ladder that nobody needs any more.
+  if (blown > 0.8) {
+    for (let k = 0; k < 5; k++) f.put('heap/log' + k, 'stockade', [CREST.at[0] + 0.3 + (k % 2) * 1.5, CREST.top - 0.62 - (k % 2) * 0.5, 38.4 + k * 1.95], { yaw: 0.3 * Math.sin(k * 7), pitch: 1.4 + 0.1 * Math.sin(k * 3), roll: 0.12 * Math.sin(k * 5) });
+    f.put('heap/ladder', 'ladder', [CREST.at[0] + 3.6, CREST.top - 1.5, 41], { yaw: 0.6, pitch: 1.2, height: 4.4 });
+  }
+}
+
 function wall(f: Frame) {
   const lit = f.has('quad/lamps');
   // Our own fire, a pot on it, and light on faces. The only warm thing on this side.
@@ -41,7 +89,7 @@ function wall(f: Frame) {
   f.put('soupFire', 'flame', f.at('soup', 0.9, 0.12, 0.4), { size: 1.1 * flicker(f.t) });
   f.light('soupLight', f.at('soup', 0.7, 1.1, 0.2), 150 * flicker(f.t, 2), 9, 0xff9a48);
   f.lamp('stepLamp', [-339.4, -3.7, 41], true, 60);
-  f.lamp('gateLamp', [-321, -6.8, 46.4], true, 45);
+  if (!f.has('wall/blown')) f.lamp('gateLamp', [-319.1, -4.3, 52.6], true, 45);
   f.put('basket', 'watchBasket', f.at('basket', 0, 0), { ground: true });
   if (lit) blaze(f, 'basket', f.at('basket', 0, 0.9), 130, 11);
   else f.light('match', f.at('basket', 0, 1.3), 70, 3, 0xffc27a);
@@ -51,7 +99,21 @@ function wall(f: Frame) {
     f.put('rackFlash', 'flash', f.at('rack', 0.7, 1.1), { size: 0.9 + 0.5 * Math.sin(f.t * 40), yaw: -1.57 });
     f.light('rackBurn', f.at('rack', 0.8, 1.2), 1700 * (0.6 + 0.4 * Math.sin(f.t * 47)), 22, 0xffd6a0);
   }
-  for (let i = 0; i < 5; i++) if (!f.has('powder/blows')) f.put('keg' + i, 'powderKeg', f.at('powder', (i % 3) * 0.44 - (i > 2 ? 0.58 : 0.8), i > 2 ? 0.6 : 0, 0), { yaw: i * 1.4 });
+  for (let i = 0; i < 5; i++) if (!f.has('wall/blown')) f.put('keg' + i, 'powderKeg', f.at([-315.6, -7.4, 40.4], (i % 3) * 0.44 - (i > 2 ? 0.58 : 0.8), i > 2 ? 0.6 : 0, 0), { yaw: i * 1.4 });
+}
+
+/** Lies on the ground until it is raised, leans, and goes over backwards with everybody on it when it is pushed. */
+function ladders(f: Frame) {
+  for (let k = 0; k < LADDERS; k++) {
+    const { run, top } = CLIMBS[k], foot = run.at(-1)!, up = f.age(`ladder/${k}/up`), down = f.age(`ladder/${k}/falls`);
+    if (up < 0) continue;
+    const falls = down >= 0 && down < up, far = Math.hypot(top[0] - foot[0], top[2] - foot[2]), high = top[1] - foot[1], lean = Math.atan2(far, high);
+    if (falls && down > 14) continue;
+    const u = clamp(up / 1.7), v = falls ? clamp(down / 1.25) : 0;
+    // Minus is towards the wall.
+    const pitch = falls ? -lean + (1.52 + lean) * v * v : 1.5 - (1.5 + lean) * u * u * (3 - 2 * u);
+    f.put('siegeLadder' + k, 'ladder', foot, { yaw: face(foot, top), pitch, height: Math.hypot(far, high) + 0.35, ground: true });
+  }
 }
 
 function towers(f: Frame) {
@@ -69,13 +131,6 @@ function towers(f: Frame) {
     // The torch that shows what stands behind it.
     f.light('far/torch' + k, f.at(at, 0, 8 * low + 1), 9000 * grown * (down ? 0.35 : 1) * flicker(f.t, k), 56, 0xff8030);
   }
-  // The man with the white light. Everybody can see where he is.
-  if (f.has('light/runs') && !f.has('light/falls') && !f.has('wall/blown') && f.s.objective?.target) {
-    const at = f.s.objective.target;
-    f.put('far/white', 'flash', f.at(at, 0.3, 2.05), { size: 0.75 + 0.12 * Math.sin(f.t * 31), yaw: f.t * 3 });
-    f.light('far/whiteLight', f.at(at, 0.3, 2.3), 2600 * flicker(f.t), 22, 0xe9f2ff);
-  }
-  if (f.recent('light/falls', 1.3) && f.s.objective) f.light('far/dropped', f.at('powder', 0, 0.4), 5200, 18, 0xe9f2ff);
 }
 
 function stockade(f: Frame) {
@@ -132,6 +187,12 @@ function king(f: Frame) {
     const at: Vec3 = [a.x[i], a.y[i], a.z[i]];
     f.light('kingRim', f.at(at, 0.9, 1.8, 0.8), 900, 4, 0xbfe2ff);
   }
+  // What he does not need any more: gloves, helmet, sword. They stay where he has put them.
+  LAYS.forEach((at, k) => {
+    if (f.age('king/lays/' + k) < 1.1) return;
+    if (k === 0) for (const s of [-1, 1]) f.put('king/glove' + s, 'glove', f.at(at, 0.1 * s, 0.02, 0.05 * s), { yaw: 0.7 * s, ground: true });
+    else f.put('king/laid' + k, k === 1 ? 'helmet' : 'laid', at, { yaw: 0.6 + k, ground: true });
+  });
   if (!f.has('rope/out')) return;
   f.light('ropeGlow', f.at('rope', 0, 1.3, 0.6), 160, 3.4, 0xffca79);
   f.put('hold', 'heldLine', f.at('rope', 0, 0.006 * Math.sin(f.t * 9) - 0.1, 0.6));
@@ -183,9 +244,12 @@ function swords(f: Frame) {
 export const firstDay: Score = (f) => {
   const saved = (f.m as FirstDay).homecoming ?? {};
   life(f);
-  if (f.is('wall', 'quad')) {
+  if (f.is('wall', 'breach', 'quad')) {
     friends(f, saved);
+    ours(f);
+    breach(f);
     towers(f);
+    ladders(f);
     stockade(f);
     if (f.s.players.some((p) => p.position[0] < -230)) wall(f);
   } else if (f.is('hill')) stockade(f);

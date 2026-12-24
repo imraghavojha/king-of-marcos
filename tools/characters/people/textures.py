@@ -105,8 +105,8 @@ def skins():
         spots = K.smooth(0.17, 0.06, near) * np.clip(0.3 + 0.6 * mid, 0, 1) * np.clip(head + (yy < 1.3), 0, 1) * (0.25 + 0.75 * old); c = c * (1 + spots[:, None] * (np.array([0.80, 0.70, 0.62]) - 1)) * (1 + 0.02 * mid[:, None]); c = c + fine * 0.25 * face[:, None]
         # Every light sheet has the same mean, so that a tone in cast.py means the same on all of them.
         want = np.array([0.46, 0.29, 0.21]) if dark else np.array([0.775, 0.580, 0.480]); c = c * (want / mean); full = np.zeros(P.shape[:2] + (3,), np.float32) + want; full[on] = np.clip(c, 0, 1); full[1840:1960, 1660:1780] = (0.36, 0.13, 0.12); tiles.append(Image.fromarray((full * 255).round().astype("u1")).resize((1024, 1024), Image.LANCZOS))
-    out = Image.new("RGB", (1024, 1024 * len(tiles))); [out.paste(t, (0, 1024 * n)) for n, t in enumerate(tiles)]; out.save(OUT / "skins.webp", quality=90, method=5)
-    print("skins", (OUT / "skins.webp").stat().st_size // 1000, "KB")
+    out = Image.new("RGB", (1024, 1024 * len(tiles))); [out.paste(t, (0, 1024 * n)) for n, t in enumerate(tiles)]; clean = B.WORK / "clean"; clean.mkdir(exist_ok=True); out.save(clean / "skins.webp", lossless=True)  # brows.mjs paints the brows and writes next/skins.webp
+    print("skins", (clean / "skins.webp").stat().st_size // 1000, "KB")
 
 
 if __name__ == "__main__":

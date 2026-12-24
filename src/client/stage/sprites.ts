@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu';
-import { nits } from '../render/api.ts';
+import { nits, particleLight, surfaceNoise } from '../render/api.ts';
 import { tsl } from '../render/tsl.ts';
 
 // Fire, steam and spray as upright pictures that turn towards the camera. One quad each, all of a kind share a material.
@@ -75,4 +75,42 @@ export function sprite(kind: Kind) {
   const mesh = new T.Mesh(kind === 'torchFire' ? quad : middle, (made[kind] ??= material(kind)));
   mesh.renderOrder = kind === 'torchFire' ? 22 : 21;
   return mesh;
+}
+const flat: Partial<Record<'springBoil' | 'bubbles' | 'lakeSeam', T.Mesh>> = {};
+/** Light from below, through a tear in the lake: a thin ragged line that glows into the water on both sides. 5 m long at scale 1. */
+export function lakeSeam() {
+  if (!flat.lakeSeam) {
+    const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide }), { positionWorld, smoothstep } = tsl, p = positionWorld.xz;
+    m.forceSinglePass = true; m.name = 'Seam in the lake'; m.blending = T.AdditiveBlending;
+    const shape = Fn(() => {
+      const x = uv().x.sub(0.5).mul(2), y = uv().y, wide = surfaceNoise(p.mul(0.11)).r.sub(0.5).mul(0.9), fine = surfaceNoise(p.mul(0.63).add(time.mul(0.006))).g.sub(0.5);
+      const d = x.sub(wide).add(fine.mul(0.22)).abs(), ends = smoothstep(0, 0.22, y).mul(smoothstep(1, 0.78, y)).mul(smoothstep(1, 0.6, x.abs()));
+      return smoothstep(0.07, 0, d.add(fine.abs().mul(0.12))).add(d.mul(-5.5).exp().mul(0.16)).mul(ends);
+    })();
+    m.colorNode = nits(vec3(0.42, 0.78, 1), shape.mul(520)); m.opacityNode = float(1);
+    flat.lakeSeam = new T.Mesh(new T.PlaneGeometry(2.6, 5.4).rotateX(-Math.PI / 2), m); flat.lakeSeam.renderOrder = 3;
+  }
+  return flat.lakeSeam.clone();
+}
+/**
+ * Foam that lies on water. `springBoil`: water wells up, stays smooth in the middle and pushes a torn ring of foam outwards. `bubbles`: a loose
+ * patch of small ones that burst. Both are about 2.5 m long at scale 1, with the origin near one end, and look best a finger above the surface.
+ */
+export function foam(kind: 'springBoil' | 'bubbles') {
+  if (!flat[kind]) {
+    const boil = kind === 'springBoil', m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide }), { positionWorld, smoothstep, vec2 } = tsl;
+    m.forceSinglePass = true; m.name = 'Foam on water';
+    const at = uv().sub(0.5).mul(2), own = modelWorldMatrix.mul(vec4(0, 0, 0, 1)).xz.mul(0.31), r = at.length(), p = positionWorld.xz;
+    const shape = Fn(() => {
+      // Two layers take turns, so the foam drifts outwards for ever and never jumps.
+      const layer = (shift: number) => { const k = time.mul(boil ? 0.45 : 0.16).add(shift).fract(), q = at.mul(float(1).sub(k.mul(boil ? 0.55 : 0.12))).mul(0.42).add(own).add(shift * 3.1), a = surfaceNoise(q.mul(1.3)).g, b = surfaceNoise(vec2(q.y, q.x).mul(1.9)).b, fine = surfaceNoise(q.mul(5.2)).b; const lace = float(1).sub(a.sub(b).abs().mul(5)).clamp(); return lace.mul(0.62).add(fine.mul(0.55)).mul(float(1).sub(k.mul(2).sub(1).abs())); };
+      const lace = layer(0).add(layer(0.5)), torn = surfaceNoise(p.mul(0.21)).r.sub(0.5).mul(0.55), edge = r.add(torn);
+      const where = boil ? smoothstep(0.12, 0.6, edge).mul(smoothstep(0.98, 0.62, edge)) : smoothstep(0.85, 0.1, edge).mul(0.8);
+      return smoothstep(boil ? 0.5 : 0.62, boil ? 0.86 : 0.92, lace.mul(0.72).add(where.mul(0.5))).mul(where).mul(smoothstep(1, 0.85, r));
+    })();
+    m.colorNode = particleLight(vec3(0.62, 0.68, 0.66), { thickness: 0.9 }); m.opacityNode = shape.mul(boil ? 0.72 : 0.55);
+    const g = new T.PlaneGeometry(boil ? 2.7 : 1.1, boil ? 3.1 : 2.6).rotateX(-Math.PI / 2).translate(0, 0, boil ? 0.9 : 1.05);
+    flat[kind] = new T.Mesh(g, m); flat[kind]!.renderOrder = 3;
+  }
+  return flat[kind]!.clone();
 }

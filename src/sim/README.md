@@ -202,6 +202,14 @@ Who runs drops his shield and looks for a place the shooter cannot see, round th
 
 [pastime.ts](pastime.ts), used through [MISSIONS.md](MISSIONS.md#population). Every group that waits, halts or has lost the players takes up one thing after another: `fire`, `chest`, `argue`, `pray`, `car`, `fallen`, `dice`, `small`. 15 to 70 s each, 4 to 12 s between two, never one of its last two again if there is a choice. What suits them depends on what they were placed for and on their contingent. It begins within 105 m of a player, so it is under way when he comes round the corner. It asks `gesture.ts` for the movements and touches neither the shared dice nor anybody who is awake. `pastimeOf(g, squad)` for tests and the lab.
 
+It leaves alone whoever the mission holds (`steady` more than ten seconds ahead), and ends when the mission takes hold of him. Nobody turns his back and front every few seconds: a group one can sneak past stays readable, and `tests/sim/pastime.test.ts` counts the turns. A patrol that has stopped for something walks at least a minute and a half before it stops again.
+
+[duo.ts](duo.ts) tells a story of half a minute between two men who stand in a line: `tell(g, name, 'bet' | 'place' | 'kick', one, other, yaw)` once, `duo(g, name)` in every tick. They strike a bet, quarrel over the better place, or one kicks the other awake who sleeps on his spear. Nobody goes further than a metre from his place, and both go back to it. `hushed` stops it when something happens that all should look at. Mission 4 does it in [idle.ts](../../content/missions/04-new-year/idle.ts).
+
+## Something big comes down on them
+
+[scatter.ts](scatter.ts): `scatter(ctx, name, { men, danger, ways })` in every tick from the moment they notice. `danger(seconds)` says where the thing is so many seconds from now, `ways` are the doors. The nearest look up first, and they run after 0.3 to 2.5 s, not all at once. About a quarter trip, up to five pairs drag a friend away by the heels, and whoever will not make it throws himself flat. It hits those who are still under it (`crush`). `scattered(ctx, name)` gives them back to the mission. `scattering(g, name)` for tests.
+
 ## Chase
 
 [chase.ts](chase.ts). When a player leaves, those called out run at 5.9 m/s (levies), 5.4 (mail) or 4.6 (plate) for five seconds and strike while they run, then they are out of breath. So a jog (4.8) is not safe and a sprint is. Dogs run 8.2 for as long. A shield wall breaks up when he turns his back on it.

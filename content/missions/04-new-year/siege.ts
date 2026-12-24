@@ -49,7 +49,7 @@ export function inTower(ctx: MissionContext, x: number, z: number, more = 0): bo
 /** Its way: from where it has stood all evening through the north gate to its place in the ring. It follows nobody. */
 export const PLACE: [number, number] = [13, 17.5];
 const WAY: [number, number][] = [[14.5, -6], PLACE];
-const PACE = 1.15;
+const PACE = 1.7;
 export function rolls(ctx: MissionContext) {
   const c = ctx.counters,
     i = find(ctx);

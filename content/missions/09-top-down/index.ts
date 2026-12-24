@@ -106,6 +106,8 @@ const talk: Beat[] = [
   once('quiet', (c) => c.near('nineEast', 40) !== undefined && highest(c) >= 9 && lowest(c) === 9 && !c.counters['guard/found'], [lines.quiet], 6),
   once('desks', (c) => !split(c) && !settled(c) && !!c.near('eightA', 4.5), [lines.desks]),
   once('groan', (c) => leaning(c) > 1.3, [lines.groan]),
+  // Not into the fall, and after their own first words behind it.
+  once('pulled', (c) => since(c, 'mason/up') >= 0 && since(c, 'lean/rest') > 7, [lines.pulled], 3),
   once('slide', (c) => leaning(c) > 5, [lines.slide]),
   once('jump', (c) => leaning(c) > 9 && since(c, 'lean/back') < 0, [lines.jump]),
   once('alive', (c) => since(c, 'lean/rest') > 1.5, [lines.alive]),
@@ -137,7 +139,7 @@ export default {
     { person: 'guard', kind: 'neighbour', at: 'post' },
     { person: 'sister', kind: 'neighbour', at: [95.4, -23.4, 24.6] },
     { vehicle: 'suburban', at: 'van', yaw: 0.9, tag: 'van' },
-    ...['hang', 'mast', 'answer', 'stay', 'beam', 'bar', 'door', 'lamp', 'hook', 'brake', ...LOADS, ...ROPES.map((_, k) => 'rope' + k)].map((id) => ({ setProp: id, active: false })),
+    ...['planks', 'hang', 'mast', 'answer', 'stay', 'beam', 'bar', 'door', 'lamp', 'hook', 'brake', ...LOADS, ...ROPES.map((_, k) => 'rope' + k)].map((id) => ({ setProp: id, active: false })),
     ...things.map(({ id }) => ({ setProp: id, active: false })),
     // Beside the chair on top of the plant box, for whoever climbs up there.
     { reward: 'huntingRifle', at: spot(12, CHAIR.at[0] + 0.7, CHAIR.at[1], CHAIR.up) },
@@ -155,6 +157,8 @@ export default {
     { id: 'stay', at: spot(12, 1.1, -5.4, 3.7), via: 'use', radius: 2, work: 14, actions: [cue('mast/held')] },
     { id: 'answer', at: spot(12, 4.9, 5.1, 1.1), via: 'use', radius: 2.4, work: 0.8, actions: [cue('radio/answer')] },
     { id: 'bar', at: spot(10, 1.7, 4.9, 0.7), via: 'use', radius: 1.9, actions: [cue('bar/taken')] },
+    // Somebody is shut in behind the boards. Whoever stands there pulls at them until the first jolt takes them; hands alone are never enough.
+    { id: 'planks', at: spot(8, -1.95, 4.4, 1.1), via: 'use', radius: 2.9, work: 60, actions: [] },
     { id: 'door', at: spot(9, -5.1, -10.2, 1.1), via: 'use', radius: 2, work: 4.5, actions: [] },
     ...LOADS.map((id, k) => ({ id, at: spot(5, ...BALES[k], 0.02), via: 'use' as const, radius: 2, heavy: { to: spot(5, ...LOADING), within: NEAR }, actions: [cue('lift/' + id)] })),
     { id: 'lamp', at: spot(3, 2.6, 4.2, 1.1), via: 'use', radius: 2.4, work: 14, actions: [cue('ward/light')] },
@@ -420,7 +424,8 @@ export default {
 } satisfies Mission;
 
 /** While it leans: up to the boards that crack, as soon as they are gone well over the gap, and in the end to where one sees it go. */
-const across = (c: C) => (since(c, 'lean/split') < 0 ? 'boards' : since(c, 'lean/back') < 0 ? 'stays' : 'edge');
+// Never further from the torn edge than it has to be, also for whoever is across before the others: the way there is the way he looks.
+const across = (c: C) => (since(c, 'lean/split') < 0 ? 'boards' : since(c, 'mason/hangs') >= 0 && since(c, 'mason/up') < 0 ? 'rim' : 'edge');
 /** Whoever of theirs is still after them close by gives up. */
 function armed(c: C) {
   const g = host(c), v = g.s.army.view, ids: number[] = [];

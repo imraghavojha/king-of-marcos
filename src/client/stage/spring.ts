@@ -1,10 +1,11 @@
 import * as T from 'three/webgpu';
 import { nits } from '../render/api.ts';
+import { pixelNoise } from '../render/gpu.ts';
 import { tsl } from '../render/tsl.ts';
 
 // A second horizon seen through four panes. Build the cloud layer once on
 // the CPU. Its optical depth is independent of the fog above the boat.
-let reflection: T.MeshStandardNodeMaterial;
+let reflection: T.MeshStandardNodeMaterial, sunk: T.MeshStandardNodeMaterial;
 const panes = new T.PlaneGeometry(1.3, 5.1).rotateX(-Math.PI / 2);
 function noise(x: number, y: number) {
   const hash = (a: number, b: number) => {
@@ -80,6 +81,9 @@ export function spring(ridge = false) {
     map.needsUpdate = true;
     reflection = new T.MeshStandardNodeMaterial({ color: 0x30343f, roughness: 0.12, side: T.DoubleSide });
     reflection.emissiveNode = nits(tsl.texture(map).rgb, 3900);
+    // The one that lies in the lake is seen through water: dimmer, and lost towards its rim.
+    sunk = reflection.clone(); const at = tsl.uv(), open = tsl.smoothstep(0.8, 0.15, at.x.sub(0.5).abs().mul(2)).mul(tsl.smoothstep(0, 0.3, at.y)).mul(tsl.smoothstep(1, 0.7, at.y));
+    sunk.emissiveNode = nits(tsl.texture(map).rgb, open.mul(620)); sunk.maskNode = open.greaterThan(pixelNoise().mul(0.9).add(0.04)); sunk.name = 'Under the lake';
   }
-  return new T.Mesh(ridge ? seam : panes, reflection);
+  return new T.Mesh(ridge ? seam : panes, ridge ? sunk : reflection);
 }

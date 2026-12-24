@@ -57,7 +57,7 @@ const height = new Map([...before].map((k) => { const [x, y, z, seed] = k.split(
 const added = [[], []], said = {}, refused = [], onRoof = new Set(); for (let i = 0; i < roofs.length; i += 3) onRoof.add(roofs[i]);
 for (const slug of beds ? readdirSync(HEROES).sort() : []) {
   // plants.json: what the builder asked for. facets.json: real plants for the ones he modelled, written when the house is compiled.
-  const lists = ['plants.json', 'facets.json'].map((f) => new URL(`${slug}/${f}`, HEROES)).filter((f) => existsSync(f)); if (!lists.length) continue;
+  const own_ = existsSync(`${out}/../../../facets/${slug}.json`) ? [`${out}/../../../facets/${slug}.json`] : [new URL(`${slug}/facets.json`, HEROES)], lists = [new URL(`${slug}/plants.json`, HEROES), ...own_].filter((f) => existsSync(f)); if (!lists.length) continue; // a stage has facets of its own
   const wanted = lists.flatMap((f) => JSON.parse(readFileSync(f, 'utf8'))); said[slug] = wanted.length;
   for (const [name, x, y, z, turn, wide, high, seed, pick, panel = -1] of wanted) {
     const kind = KIND[name]; if (!kind) throw new Error(`${slug}: no plant called ${name}`);

@@ -2,36 +2,45 @@
 // the voyage. Sample the actual bed for the spaces between mapped vents.
 import * as T from 'three/webgpu';
 import { swimmer } from './fauna.js';
-import { attribute, float, vec3, positionLocal, positionWorld, instanceIndex, normalWorld } from 'three/tsl';
+import { attribute, cameraPosition, float, vec3, positionLocal, positionWorld, instanceIndex, normalWorld } from 'three/tsl';
 import {
   moving,
   environment,
   render,
   nits,
   surfaceNoise,
-  sceneDistance,
 } from '../../../../src/client/render/api.ts';
+import { skyIrradiance } from '../../../../src/client/render/sky.ts';
+import { inHouse, POCKETS } from '../../../../content/missions/05-still-water/places.ts';
+
+// The drowned theatre brings its own plants and stones (stage/drowned.ts), and nothing grows through its seats or into its rooms.
+const taken = (x, z) => {
+  const [u, , v] = inHouse([x, 0, z]);
+  return (Math.abs(u) < 6.4 && v > -8.5 && v < 13.5) || POCKETS.some(([a, b]) => Math.max(Math.abs(u - a), Math.abs(v - b)) < 2.4);
+};
 
 function mottled(properties) {
   const mat = new T.MeshStandardNodeMaterial({ roughness: 0.83, ...properties });
   const p = positionWorld,
     time = environment.time;
-  const wave = p.x
-    .mul(5.1)
-    .add(p.z.mul(2.7))
-    .add(time.mul(1.3))
-    .sin()
-    .add(p.z.mul(7.4).sub(p.x.mul(3.83)).add(time.mul(0.95)).cos())
-    .add(p.z.mul(13.6).add(p.x.mul(9.11)).sub(time.mul(2.21)).sin().mul(0.42));
+  // The net that small waves throw on the ground: day that comes through the water, never brighter than the day itself.
   const drift = surfaceNoise(p.xz.mul(0.125).add(time.mul(0.014)));
+  const bent = p.xz.add(drift.rg.sub(0.5).mul(0.5));
+  const one = surfaceNoise(bent.mul(0.31).add(time.mul(0.021))).g,
+    two = surfaceNoise(bent.yx.mul(0.27).sub(time.mul(0.017))).r;
   const depth = float(-38.72).sub(p.y).max(0);
-  const caustic = wave.add(drift.b.mul(0.54)).abs().smoothstep(0.021, 0.166).oneMinus();
-  const light = caustic.mul(normalWorld.y.max(0.08)).mul(drift.r.mul(0.67).add(0.56));
+  const line = one.sub(two).abs().mul(depth.mul(-0.1).exp().mul(6)).oneMinus().clamp();
   const attenuation = depth.mul(vec3(-0.27, -0.092, -0.076)).exp();
+  const own = properties.vertexColors ? attribute('color', 'vec3') : vec3(0.5, 0.46, 0.36);
   mat.colorNode = properties.vertexColors
     ? attenuation
     : vec3(0.65, 0.56, 0.4).mul(attenuation).mul(drift.g.mul(0.74).add(0.54));
-  mat.emissiveNode = nits(vec3(0.52, 0.96, 0.79), light.mul(1310).add(depth.mul(4)));
+  // From within the water the pass of render/under.ts draws the net, on everything. Here is only what one sees from a boat.
+  const above = cameraPosition.y.greaterThan(-38.72).select(1, 0);
+  mat.emissiveNode = nits(
+    own.mul(attenuation).mul(skyIrradiance(vec3(0, 1, 0))).div(Math.PI),
+    line.mul(line).mul(normalWorld.y.max(0.08)).mul(0.5).mul(above),
+  );
   return mat;
 }
 
@@ -44,14 +53,14 @@ function eelgrass() {
   for (let j = 0; j < 7; j++) {
     const a = j * 2.4,
       phase = j * 0.934,
-      len = 2.45 + 0.81 * Math.sin(phase);
+      len = 1.55 + 0.45 * Math.sin(phase);
     let start = points.length / 3;
     for (let i = 0; i <= 8; i++) {
       const t = i / 8,
-        s = 0.013 * (1 - t * t) + 0.001;
-      const cx = Math.cos(a) * t * 0.31 - t * t * len * 0.93,
-        cz = Math.sin(a) * t * 0.36 + 0.11 * Math.sin(t * 6 + a) * t + t * 0.81;
-      const y = len * (1.12 * t - 0.76 * t * t) + 0.04 * Math.sin(a + t * 10);
+        s = (0.012 + 0.006 * Math.sin(phase * 3)) * Math.min(1, (1 - t) * 3.5) + 0.0008;
+      const cx = Math.cos(a) * t * 0.31 - t * t * len * 0.42,
+        cz = Math.sin(a) * t * 0.36 + 0.11 * Math.sin(t * 6 + a) * t + t * 0.3;
+      const y = len * (1.1 * t - 0.26 * t * t) + 0.02 * Math.sin(a + t * 10);
       const twist = a + t * 3;
       for (const q of [-1, 0, 1]) {
         points.push(cx + Math.cos(twist) * s * q, y + (q ? 0 : 0.004), cz + Math.sin(twist) * s * q);
@@ -167,20 +176,6 @@ export function underwater(ctx, root, vents) {
 
   const bed = sandRill(low);
   root.add(bed);
-  // Only submerged cameras see the scattering along the line of sight.
-  // The overhead glass already gets absorption from the water renderer.
-  const scatter = new T.MeshBasicNodeMaterial({
-    transparent: true,
-    side: T.BackSide,
-    depthWrite: false,
-    depthTest: false,
-  });
-  scatter.colorNode = nits(environment.groundRadiance.mul(vec3(0.056, 0.31, 0.34)), 1);
-  scatter.opacityNode = sceneDistance().max(0).mul(-0.115).exp().oneMinus().mul(0.94);
-  const volume = new T.Mesh(new T.SphereGeometry(4, 10, 6), scatter);
-  volume.renderOrder = 6;
-  volume.frustumCulled = false;
-  root.add(volume);
   const objects = [];
   const mesh = ([g, m], count) => {
     const o = new T.InstancedMesh(g, m, count);
@@ -229,7 +224,7 @@ export function underwater(ctx, root, vents) {
         z = Z + v;
       const h = height(x, z),
         sc = 0.43 + random() * 0.87;
-      if (!wet(x, z)) continue;
+      if (!wet(x, z) || taken(x, z)) continue;
       // Sand scour prevents long rooted strands crossing the centre of a boil.
       const length = vent && u > -0.65 && u < 3.6 && Math.abs(v) < 2.28 ? 0.28 : 1;
       set(
@@ -238,7 +233,8 @@ export function underwater(ctx, root, vents) {
         h - 0.048,
         z,
         sc * length,
-        sc * 1.15 * length,
+        // Whatever its size, it ends a hand below the surface.
+        Math.min(sc * 1.15 * length, (-38.9 - h) / 1.72),
         sc * length,
         0.36 * (random() - 0.5),
         0.47 + random() * 0.59,
@@ -275,7 +271,7 @@ export function underwater(ctx, root, vents) {
         u = r * Math.cos(a),
         v = r * 0.69 * Math.sin(a);
       const size = 0.012 + random() ** 2 * 0.093;
-      if (!wet(X + u, Z + v)) continue;
+      if (!wet(X + u, Z + v) || taken(X + u, Z + v)) continue;
       set(
         pebbles,
         X + u,
@@ -321,8 +317,6 @@ export function underwater(ctx, root, vents) {
       const active = y < -28 && z < -98 && x > 480 && x < 895 && (vent || (ground?.waterDepth(x, z) ?? 0) > 1.85);
       if (active !== live || !previous) for (const o of objects) o.visible = active;
       live = active;
-      volume.visible = active && y < -38.84;
-      if (volume.visible) volume.position.copy(camera.position);
       bed.visible = vent && active;
       if (!active) return;
       if (vent) bed.position.fromArray(vents[nearest]);
@@ -342,7 +336,6 @@ export function underwater(ctx, root, vents) {
   });
   return () => {
     off();
-    scatter.dispose();
     bed.material.dispose();
     for (const material of new Set(objects.map((o) => o.material))) material.dispose();
     for (const o of objects) o.dispose();

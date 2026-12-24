@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu';
 import type { ClientModule, ClientContext } from '../core/context.ts';
 import type { SimEvent } from '../../shared/types.ts';
+import { drawn } from '../core/leaves.ts';
 import { render, type LocalLight } from '../render/api.ts';
 import { vehicles } from '../vehicles/api.ts';
 import { reach } from './reach.ts';
@@ -8,6 +9,7 @@ import { shoulderPose } from './carry.ts';
 import { Canopy } from './canopy.ts';
 import { loadTransport, transport } from './transport.ts';
 import { piece } from './kit.ts';
+import { drowned } from './drowned.ts';
 import { ladder, models } from './props.ts';
 import { spring } from './spring.ts';
 import { crossing } from './crossing.ts';
@@ -19,7 +21,7 @@ import { arena } from './arena.ts';
 import { river } from './river.ts';
 import { workshops } from './workshops.ts';
 import { build, isThing } from './things/index.ts';
-import { bore, sprite } from './sprites.ts';
+import { bore, foam, lakeSeam, sprite } from './sprites.ts';
 import { Siege } from './siege/index.ts';
 import { Stand } from './stand.ts';
 import { HostLamps } from './host-lamps.ts';
@@ -29,6 +31,8 @@ import { Timeline, type Note } from './score.ts';
 import { common } from './common.ts';
 import { Company } from './company.ts';
 import { Heaving } from './heave.ts';
+import { Shock } from './shock.ts';
+import { around } from './folk/mind.ts';
 import { locate, publish } from './lines.ts';
 import { Venues } from './venues.ts';
 import { loadScore } from './missions.ts';
@@ -52,6 +56,8 @@ function make(n: Note, signature: string): Item {
   if (n.model === 'spring') return { signature, seen: 0, object: spring(n.key === 'otherSide') };
   if (n.model === 'bore') return { signature, seen: 0, object: bore() };
   if (n.model === 'torchFire' || n.model === 'steam' || n.model === 'fume' || n.model === 'spume' || n.model === 'silt') return { signature, seen: 0, object: sprite(n.model) };
+  if (n.model === 'lakeSeam') return { signature, seen: 0, object: lakeSeam() };
+  if (n.model === 'springBoil' || n.model === 'bubbles') return { signature, seen: 0, object: foam(n.model) };
   if (isThing(n.model)) return { signature, seen: 0, object: build(n.model) };
   if (n.model === 'sedan') return { signature, seen: 0, object: transport(n.model) };
   if (n.model === 'light')
@@ -78,6 +84,7 @@ export function create(): ClientModule & { film(id: string): void } {
     timeline = new Timeline(),
     company = new Company(),
     heaving = new Heaving(),
+    shock = new Shock(),
     stand = new Stand(),
     siege = new Siege(),
     canopy = new Canopy(),
@@ -116,6 +123,7 @@ export function create(): ClientModule & { film(id: string): void } {
     stand.reset();
     siege.reset();
     timeline.reset();
+    shock.reset();
     venues.reset(broken);
     canopy.reset();
     trunk();
@@ -249,8 +257,12 @@ export function create(): ClientModule & { film(id: string): void } {
         }),
       );
       for (const kind of ['torchFire', 'steam', 'fume', 'spume', 'silt'] as const) early.push(sprite(kind));
-      // The wreck is a big thing: made in the moment it sinks, it stops the picture for half a second.
-      if (day === 5) early.push(spring(true), spring(false), build('glassWreck'), build('deepBack'));
+      if (day === 3 || day === 5) early.push(foam('springBoil'), foam('bubbles'));
+      if (day === 5) {
+        // The wreck is a big thing: made in the moment it sinks, it stops the picture for half a second.
+        early.push(lakeSeam(), spring(true), spring(false), build('glassWreck'), build('deepBack'));
+        group.add(drowned(ctx));
+      }
       if (day === 7) early.push(bore());
       render.prepare(...early);
       await Promise.all([
@@ -275,6 +287,7 @@ export function create(): ClientModule & { film(id: string): void } {
     events(events, ctx) {
       film.events(events, ctx);
       company.events(events);
+      shock.events(events);
       heaving.events(events, ctx);
       siege.events(events, ctx);
       for (const e of events) {
@@ -300,6 +313,10 @@ export function create(): ClientModule & { film(id: string): void } {
       venues.prepare(f);
       common(f, ctx.previous, ctx.alpha);
       score?.(f);
+      // In a film everybody does what the scene says.
+      if (film.active) shock.reset();
+      else shock.apply(f, ctx.level.world);
+      around.struck = shock.eyes;
       film.staged(f);
       if (f.m.id === '11-last-mile') trunk(f.cargo?.id, f.cargo?.kind === 'sedan' ? 'trunk' : 'tailgate');
       for (const e of pending)
@@ -339,6 +356,7 @@ export function create(): ClientModule & { film(id: string): void } {
       serial++;
       making = 0;
       for (const n of f.notes) present(n, ctx, f.t);
+      drawn(f.notes);
       for (const [key, item] of items)
         if (item.seen !== serial) {
           drop(item);

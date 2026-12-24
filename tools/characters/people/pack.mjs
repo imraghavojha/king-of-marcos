@@ -6,6 +6,7 @@ import { gzipSync } from 'node:zlib';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
+import { tidy } from './brows.mjs';
 
 await MeshoptSimplifier.ready;
 const [work, out, ...ids] = process.argv.slice(2);
@@ -123,10 +124,11 @@ for (const id of ids) {
     uv[i * 2] = toHalf(d.uv[v * 2]); uv[i * 2 + 1] = toHalf(d.uv[v * 2 + 1]); tint[i * 4 + 3] = Math.round(shade[i] * 255); extra[i * 4] = d.layer[v]; extra[i * 4 + 1] = Math.round(Math.min(1, d.wear[v]) * 255); extra[i * 4 + 2] = Math.round(Math.min(1, d.fold[v]) * 255); extra[i * 4 + 3] = sheet; let rest = 255;
     for (let k = 3; k >= 0; k--) { joints[i * 4 + k] = d.joints[v * 4 + k]; weights[i * 4 + k] = k ? Math.round(d.weights[v * 4 + k] * 255) : rest; rest -= k ? weights[i * 4 + k] : 0; }
   });
+  tidy({ ...who, range: RANGE, position, tint, extra, body: levels.body, hair: levels.hair });
   const moving = faceFirst.length, morph = new Int16Array(moving * FACE.length * 4); FACE.forEach((m, k) => { for (let i = 0; i < moving; i++) for (let c = 0; c < 3; c++) morph[(k * moving + i) * 4 + c] = Math.round(Math.max(-1, Math.min(1, d.morph[(m * total + source[i]) * 3 + c] / MORPH)) * 32767); });
   const blobs = []; let bytes = 0; const put = (a) => { const at = bytes; blobs.push(Buffer.from(a.buffer, a.byteOffset, a.byteLength)); bytes += a.byteLength; const pad = (4 - (bytes % 4)) % 4; if (pad) { blobs.push(Buffer.alloc(pad)); bytes += pad; } return at; };
   const wide = n > 65535, index = (l) => { const a = wide ? l : Uint16Array.from(l); return [put(a), a.length]; };
-  const info = { ...who, bones: BONES, vertices: n, moving, faces: FACE.length, range: RANGE, morphRange: MORPH, wide, position: put(position), normal: put(normal), uv: put(uv), joints: put(joints), weights: put(weights), tint: put(tint), extra: put(extra), morph: put(morph), body: levels.body.map(index), hair: levels.hair.map(index) }; info.bytes = bytes;
+  const info = { ...who, tidy: 2, bones: BONES, vertices: n, moving, faces: FACE.length, range: RANGE, morphRange: MORPH, wide, position: put(position), normal: put(normal), uv: put(uv), joints: put(joints), weights: put(weights), tint: put(tint), extra: put(extra), morph: put(morph), body: levels.body.map(index), hair: levels.hair.map(index) }; info.bytes = bytes;
   // A person without a coat or without legs is seen at once, so no such file leaves here.
   const cover = (index) => { const by = new Map(); for (let t = 0; t < index.length; t += 3) { const [a, b, c] = [source[index[t]] * 3, source[index[t + 1]] * 3, source[index[t + 2]] * 3], u = [0, 1, 2].map((k) => d.p[b + k] - d.p[a + k]), v = [0, 1, 2].map((k) => d.p[c + k] - d.p[a + k]), j = d.joints[(a / 3) * 4], part = PART[j] ?? j; by.set(part, (by.get(part) ?? 0) + Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2); } return by; }, finest = cover(levels.body[0]);
   levels.body.forEach((index, level) => { const now = cover(index); for (const [part, area] of finest) if (area > 0.02 && (now.get(part) ?? 0) < area * [1, 0.45, 0.2, 0.04][level]) { console.error(`${id}: level ${level} lost bone ${part}: ${Math.round(((now.get(part) ?? 0) / area) * 100)}% of its surface is left`); process.exitCode = 1; } });

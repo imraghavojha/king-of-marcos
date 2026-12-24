@@ -143,7 +143,7 @@ function draw(pic: Picture, x: { a: Animator; s: Shown; body: ReturnType<typeof 
   }
 }
 
-type Ready = { pose: Pose; rig: Rig; s: Shown; bends: number[]; groups: string[]; kinds: { name: string; v: Float32Array; w: Float32Array; c: Uint8Array; levels: Uint32Array[][] }[] };
+type Ready = { pose: Pose; rig: Rig; s: Shown; bends: number[]; groups: string[]; kinds: { name: string; v: Float32Array; w: Float32Array; c: Uint8Array; /** On the sheet, and layer, stubble and so on as the shader gets them. */ uv: Float32Array; x: Uint8Array; levels: Uint32Array[][] }[] };
 const ready = new Map<string, Ready>();
 /** Somebody in a pose of play, every point in the world. Kept, because it is asked for many times. */
 export interface Mask { face: ArrayLike<number>; /** Radians: to his left, up. */ eyes: [number, number] }
@@ -182,13 +182,13 @@ export function posed(folder: string, who: string, pose: string, mask?: Mask, ha
     const c = new Uint8Array(blob, k.color, n * 4).slice();
     // The iris is painted by the game's shader. Here it is a dark disc, so that one sees where he looks.
     if (mask && k.name === 'skin') { const L = new Uint8Array(blob, k.extra, n * 4); for (let i = 0; i < n; i++) if (L[i * 4] === 14) { const e = (P[i * 3] < 0 ? B.eyeL : B.eyeR) * 3, x = P[i * 3] - rig.rest[e], y = P[i * 3 + 1] - rig.rest[e + 1], z = P[i * 3 + 2] - rig.rest[e + 2], off = Math.atan2(Math.hypot(x, y), -z), shade = off < 0.20 ? 8 : off < 0.46 ? 62 : 215; if (Math.hypot(x, y, z) < 0.016) c[i * 4] = c[i * 4 + 1] = c[i * 4 + 2] = shade; } }
-    kinds.push({ name: k.name, v, w, c, levels: k.levels.map((g: [number, number][]) => g.map(([at, count]) => new Uint32Array(blob, at, count))) });
+    kinds.push({ name: k.name, v, w, c, uv: new Float32Array(blob, k.uv, n * 2), x: new Uint8Array(blob, k.extra, n * 4), levels: k.levels.map((g: [number, number][]) => g.map(([at, count]) => new Uint32Array(blob, at, count))) });
   }
   const out = { pose: a.pose, rig, s, bends, groups: j.groups as string[], kinds }; ready.set(key, out); return out;
 }
 /** One picture of a dressed body in a pose of play, seen from `view` (yaw, up, metres): shape, baked shade and folds, without the weaves of the real shader. `level`: which level of detail. */
-export function still(o: { folder: string; who: string; pose: string; view: string; size: number; level?: number; middle?: number; /** Looks at this joint instead. */ joint?: number; mask?: Mask; hand?: Reach; /** Paints red where one looks at the inside of cloth. */ inside?: boolean }) {
+export function still(o: { folder: string; who: string; pose: string; view: string; size: number; level?: number; middle?: number; /** Looks at this joint instead. */ joint?: number; mask?: Mask; hand?: Reach; /** Paints red where one looks at the inside of cloth. */ inside?: boolean; /** Only these garments. */ only?: string[] }) {
   const r = posed(o.folder, o.who, o.pose, o.mask, o.hand), near = o.joint === undefined ? null : r.pose.p.subarray(o.joint * 3, o.joint * 3 + 3), at = near ? [r.s.position[0] + near[0], 0, r.s.position[2] + near[2]] : r.s.position, skip = new Set(['under', 'rig', 'extras']), pic = new Picture(o.size, Math.round(o.size * 1.25), [at[0], near ? near[1] : o.middle ?? 1.12, at[2]], o.view.split(',').map(Number) as Scene['view']);
-  for (const k of r.kinds) r.groups.forEach((name, g) => { if (skip.has(name)) return; pic.now = g + 1; const t = k.levels[g][o.level ?? 0]; for (let i = 0; i < t.length; i += 3) pic.soft(k.v, k.w, k.c, t[i], t[i + 1], t[i + 2], !!o.inside && k.name === 'cloth'); });
+  for (const k of r.kinds) r.groups.forEach((name, g) => { if (skip.has(name) || (o.only && !o.only.includes(name))) return; pic.now = g + 1; const t = k.levels[g][o.level ?? 0]; for (let i = 0; i < t.length; i += 3) pic.soft(k.v, k.w, k.c, t[i], t[i + 1], t[i + 2], !!o.inside && k.name === 'cloth'); });
   return { width: pic.w, height: pic.h, pixels: Buffer.from(pic.rgb), tag: pic.tag, groups: r.groups };
 }

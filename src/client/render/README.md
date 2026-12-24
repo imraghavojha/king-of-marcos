@@ -243,6 +243,8 @@ render.addPass({
 - Down through it one sees what is really there, bent, without its red after a metre and without anything after four. Lamps under water make it glow.
 - Day comes through a gap in the ceiling (`GAP`). `net()` gives the moving lines that light makes on its way through or back from small waves. The walls in `stage/drowned.ts` use the same gap and the same waves, so the lines on the ceiling move when somebody moves.
 - `Ripples` is one surface for all missions: 12.8 m around the lens, 5 cm from point to point. Whoever wades, swims or stands in it makes rings and a wake, hands part it, and the walls of a room throw it back. `stirred(p)` gives its height and slope to any material. It costs nothing while nobody is in the water, and low does without.
+- The gap is the only daylight in a room. While the lens is in one, an almost empty light volume (`night` in `under.ts`) and a low `render.fill` take the sky's light away. What is left is the leaning sheet of light under the gap (`inBeam`, `beamNits`), its stripe on the water, the lines it throws back on walls and ceiling, and lamps that stand there. Dust and falling drops show only inside that sheet (`beams` in `stage/drowned.ts`).
+- A flood that comes over a place is not a room. The mission writes its wave into `flood`, and `floodOver(x, z)` tells the lens how high the water stands there.
 - `?plain=rooms` shows it all as it was before, to compare and to measure.
 
 ## Weather and time

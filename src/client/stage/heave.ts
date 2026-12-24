@@ -12,6 +12,7 @@ import { city } from '../world/buildings/api.ts';
 import type { PanelSpec } from '../world/buildings/chunks.ts';
 import type { MeshData } from '../world/buildings/mesh.ts';
 import { dice, drawLoose, drawPiece } from './heave-look.ts';
+import { Gusts } from './heave-gust.ts';
 import { broken, DustWave, Litter, Sign, Swing } from './heave-things.ts';
 
 // Draws the big moving pieces. Everything follows from the definition and the simulation's clock.
@@ -54,6 +55,13 @@ function spray(at: Vec3, dir: Vec3, pose: Pose, ctx: ClientContext, dt: number) 
     drop.drag = 0.4;
   }
 }
+/** What hangs on a panel of a building without being part of it, such as a lit screen. When a piece takes the panel it goes along, and comes back with it. */
+const riders: { building: number; panel: number; mesh: T.Object3D; home: T.Object3D | null; rest: T.Matrix4 }[] = [];
+export function ride(building: number, panel: number, mesh: T.Object3D) {
+  for (let i = riders.length - 1; i >= 0; i--) if (!riders[i].mesh.parent) riders.splice(i, 1);
+  mesh.updateMatrix();
+  riders.push({ building, panel, mesh, home: mesh.parent, rest: mesh.matrix.clone() });
+}
 interface Thing { mesh: T.Mesh; spin: Vec3 }
 interface Taken { meshes: { mesh: T.Mesh; ranges: Uint32Array; index: Uint32Array }[]; specs: PanelSpec[]; away: boolean }
 export class Heaving {
@@ -68,6 +76,7 @@ export class Heaving {
   private swings: Swing[][] = [];
   private signs: Sign[][] = [];
   private readonly wave = new DustWave();
+  private readonly gusts = new Gusts();
   private things: Thing[][] = [];
   private readonly m = new T.Matrix4();
   private readonly q = new T.Quaternion();
@@ -180,6 +189,13 @@ export class Heaving {
     this.pieces.forEach((piece, i) => {
       const { from, late } = course.def.pieces![i], begun = (!from && !late) || (state.starts[i] > 0 && clock >= state.starts[i]);
       if (from) this.hand(i, ctx, begun);
+      if (from && riders.length) for (const r of riders) {
+        if (r.building !== from.building || !course.taken[i]?.includes(r.panel) || r.mesh.parent === (begun ? piece : r.home)) continue;
+        r.mesh.matrixAutoUpdate = false;
+        r.mesh.matrix.copy(r.rest);
+        if (begun) r.mesh.matrix.premultiply(place(new T.Matrix4(), course.poseAt(i, 0.5)).invert());
+        (begun ? piece : r.home)?.add(r.mesh);
+      }
       // Until its meshes are here the building keeps standing for the eye.
       piece.visible = begun && !gone.includes(i);
       const things = this.things[i], age = course.age(i, clock);
@@ -193,6 +209,7 @@ export class Heaving {
       for (const w of this.signs[i]) w.update(dt, age, pose, piece.visible, ctx);
       for (const w of this.swings[i]) w.update(dt, pose, piece.visible, ctx.camera.position);
       if (piece.visible && age > 0) for (const jet of def.jets ?? []) if (age > jet.t && age < jet.t + (jet.lasts ?? 60)) spray(jet.at, jet.dir, pose, ctx, dt);
+      if (def.fronts && age > 0) this.gusts.update(course, i, def.fronts, age, ctx, () => this.wave.begin(ctx, true));
       if (!things.length) return;
       const spots = course.loose(i, Math.floor(clock)), next = course.loose(i, Math.floor(clock) + 1), k = clock - Math.floor(clock);
       things.forEach((thing, n) => {

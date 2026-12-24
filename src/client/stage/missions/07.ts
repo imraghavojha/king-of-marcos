@@ -9,6 +9,7 @@ import { LAKE, RIVER } from '../../../../content/missions/07-high-water/basin.ts
 import { afloat, CLING, crewOf, GROUND, queue, served, vests } from '../../../../content/missions/07-high-water/shallows.ts';
 import { DECK_Y, FLOTSAM, spots, turns } from '../../../../content/missions/07-high-water/lakeside.ts';
 import { ANIMS } from '../../../shared/constants.ts';
+import { flood } from '../../render/waters.ts';
 import { clamp, face, mix, type Frame, type Model, type Score } from '../score.ts';
 
 const FIRE = 0xff8a34;
@@ -125,13 +126,16 @@ function crossing(f: Frame) {
 /** Brown and white, over the edges, with things in it. The water itself is drawn by the terrain. */
 function wave(f: Frame) {
   const age = f.age('dam/breaks'), front = f.s.flood?.frontZ ?? 0;
+  flood.size = 0;
   if (age < 0) return;
   if (f.s.flood && f.s.flood.drawdown > 0 && front > 43 && front < 262) {
     // From the depth of the front to a place down the bed.
     let s = 0;
     while (s < 205 && down(s).z < front - 1) s += 1.5;
     const w = down(s);
-    f.put('bore', 'bore', [w.x + w.dx * 2.4, -43.8, w.z + w.dz * 2.4], { yaw: Math.atan2(-w.dx, -w.dz), size: w.half + 0.9, far: 280 });
+    Object.assign(flood, { x: w.x + w.dx * 2.4, y: -43.8, z: w.z + w.dz * 2.4, dx: w.dx, dz: w.dz, size: w.half + 0.9 });
+    // From within one sees mud and the light above it (render/under.ts), not the back of a sheet.
+    if (!flood.inside) f.put('bore', 'bore', [w.x + w.dx * 2.4, -43.8, w.z + w.dz * 2.4], { yaw: Math.atan2(-w.dx, -w.dz), size: w.half + 0.9, far: 280 });
     // Two rows of spray: a brown one that leans over at the foot, and a pale one torn off the top.
     for (let i = 0; i < 34; i++) {
       const foot = i % 2 === 0, turn = f.t * (foot ? 2.1 : 3.2) + i * 0.37, u = Math.sin(i * 2.4 + Math.floor(turn) * 1.9), life = turn % 1;

@@ -9,12 +9,15 @@ import { Pass, distanceFromDepth, internalUv, octDecode, pixelNoise, target, wor
 import { Sign, UNEASY, beat, heart } from './heart.ts';
 import { eachLight } from './lights.ts';
 import { surfaceNoise } from './noise.ts';
-import type { Quality } from './quality.ts';
+import { PROBE_HEADER, PROBE_MAGIC } from './probes.ts';
+import { PLAIN, type Quality } from './quality.ts';
 import type { Screen } from './screen.ts';
 import type { Shadows } from './shadows.ts';
 import { skyIrradiance, type Sky } from './sky.ts';
 import { tsl, type Node } from './tsl.ts';
 import { environment, frame } from './uniforms.ts';
+import { flood, floodOver, inRooms, net as netOf, roomNodes, roomSight, roomsOf, stirred, type RoomNodes, type WetRoom } from './waters.ts';
+import { house } from '../../../content/missions/05-still-water/places.ts';
 
 // The picture under water. Made only in a mission with `under`, and drawn only while the lens is in the water, breaks through the surface or
 // stands in an air pocket. The pass lies between the finished solid picture and everything transparent. See "Under water" in README.md.
@@ -31,11 +34,14 @@ export interface WaterLook {
   glow: Vec3;
   /** Strength of the columns of light, and of the net of light on the bed. */
   columns: number; net: number;
+  /** Strength of the clouds of fine silt that hang in it in layers, and how unequal the light is between looking up and looking down: 0 the same. */
+  veil: number;
 }
-const LAKE: WaterLook = { murk: [0.62, 0.23, 0.31], fade: [0.36, 0.1, 0.16], glow: [0.028, 0.15, 0.105], columns: 1, net: 1 };
+const LAKE: WaterLook = { murk: [0.62, 0.23, 0.31], fade: [0.36, 0.1, 0.16], glow: [0.028, 0.15, 0.105], columns: 1, net: 1, veil: 0.5 };
 /** By the first two figures of the mission. A lake is green and clear, a river that broke a dam is mud. */
 const LOOKS: Record<string, Partial<WaterLook>> = {
-  '05': { murk: [0.56, 0.2, 0.26], glow: [0.024, 0.145, 0.112] },
+  // The springs are among the clearest water there is: one sees thirty metres, and what is far turns blue-green.
+  '05': { murk: [0.4, 0.125, 0.135], fade: [0.3, 0.1, 0.105], glow: [0.03, 0.15, 0.16], columns: 1.5, veil: 1 },
   '07': { murk: [0.72, 0.6, 0.78], fade: [0.34, 0.27, 0.45], glow: [0.13, 0.11, 0.055], columns: 0.5, net: 0.5 },
 };
 
@@ -46,7 +52,7 @@ const water = {
   level: own(-1e4), lake: own(-1e4),
   /** The pocket next to the lens: middle, half size and height of its water. x of half is 0 without one. */
   boxAt: own(new THREE.Vector3()), boxHalf: own(new THREE.Vector3()), boxLevel: own(-1e4),
-  murk: own(new THREE.Vector3()), fade: own(new THREE.Vector3()), glow: own(new THREE.Vector3()), columns: own(1), net: own(1),
+  murk: own(new THREE.Vector3()), fade: own(new THREE.Vector3()), glow: own(new THREE.Vector3()), columns: own(1), net: own(1), veil: own(0.5),
   /** Toward the sun as it stands seen from below, always within the 48 degrees of the bright hole. */
   sun: own(new THREE.Vector3(0, 1, 0)),
   /** 1 right after going under, and right after coming up. Both die away. */
@@ -63,13 +69,30 @@ const paneDepth = (dir: Node): Node => {
   const p = frame.cameraPosition.add(dir.mul(PANE)).toConst();
   return water.level.add(surfaceNoise(p.xz.mul(1.1).add(frame.time.mul(0.09))).level(0).g.sub(0.5).mul(0.05)).sub(p.y);
 };
+/** 1 where the lens looks at this pixel through air, for what draws its own surface. */
+export const aboveWater = (): Node => paneDepth(worldDirection(screenUV.div(frame.scale))).greaterThan(0).select(0, 1);
+/** The rooms of this mission that stand in the water. Known before the first screen is built. */
+let dens: RoomNodes[] = [];
 const inBox = (p: Node): Node => { const d = p.sub(water.boxAt.xz).abs(); return d.x.lessThan(water.boxHalf.x).and(d.y.lessThan(water.boxHalf.z)); };
 /** Daylight that arrives below `depth` metres of water, in lux. */
 const daylight = (depth: Node): Node => skyIrradiance(vec3(0, 1, 0)).add(environment.sunColor.mul(environment.sunDirection.y.max(0))).mul(water.fade.mul(depth.max(0)).negate().exp());
+/**
+ * Two or three wide shafts that wander over the bed, 0 to 1, by where their light enters the lake. Each falls apart into finer ones.
+ * One to a square of 4.6 m, some of them empty, and none through the roof of a room.
+ */
+const shafts = (entry: Node): Node => Fn(() => {
+  const t = frame.time, at = entry.div(4.6).toConst(), cell = at.floor().toConst(), k = cell.dot(vec2(12.9898, 78.233)).sin().mul(43758.55).fract().toConst(), off = vec2(k.mul(6.28).add(t.mul(0.09)).sin(), k.mul(17).add(t.mul(0.07)).cos()).mul(0.2);
+  const from = at.fract().sub(0.5).sub(off).mul(4.6).toConst(), wide = k.mul(0.55).add(0.5).toConst(), fine = from.x.mul(9).add(from.y.mul(4)).add(k.mul(40)).add(from.y.mul(5).add(t.mul(0.21)).sin().mul(1.3)).add(t.mul(0.17)).sin().mul(0.35).add(0.65);
+  return smoothstep(wide, wide.mul(0.2), from.length()).mul(k.greaterThan(0.3).select(1, 0)).mul(fine).mul(dens.length ? inRooms(dens, entry).oneMinus() : float(1));
+})();
 /** What `length` metres of water do to a colour. The light falls off with depth, so it is bright above and dark below; the sum along a line has an exact answer. */
-const soak = (color: Node, dir: Node, length: Node): Node => {
+const soak = (color: Node, dir: Node, metres: Node): Node => {
+  // What is close stands dark and sharp before what is far: in clear water the first two metres hardly count, in mud only the first hand.
+  const length = metres.mul(metres).div(metres.add(float(0.2).div(water.murk.y))).toConst();
   const lost = water.murk.sub(water.fade.mul(dir.y)).toConst(), toSun = dir.dot(water.sun).max(0).toConst();
-  const glow = daylight(water.lake.sub(frame.cameraPosition.y)).mul(water.glow).div(Math.PI).mul(water.murk).div(lost).mul(toSun.pow(6).mul(0.9).add(1));
+  const glow = daylight(water.lake.sub(frame.cameraPosition.y)).mul(water.glow).div(Math.PI).mul(water.murk).div(lost).mul(toSun.pow(6).mul(0.9).add(1))
+    // What comes up from below is a small part of what comes down: bright above, dark towards the ground.
+    .mul(mix(1, mix(0.3, 1.4, smoothstep(-0.6, 0.5, dir.y)), water.veil));
   return color.mul(water.murk.mul(length).negate().exp()).add(glow.mul(frame.exposure).mul(lost.mul(length).negate().exp().oneMinus()));
 };
 
@@ -77,7 +100,7 @@ const soak = (color: Node, dir: Node, length: Node): Node => {
 export const waterOver = (color: Node, position: Node, cover: Node, alpha: Node): Node => Fn(() => {
   const toward = position.sub(frame.cameraPosition).toConst(), distance = toward.length().max(1e-3).toConst(), dir = toward.div(distance).toConst();
   const result = vec4(0).toVar();
-  If(paneDepth(worldDirection(screenUV)).greaterThan(0), () => {
+  If(paneDepth(worldDirection(screenUV.div(frame.scale))).greaterThan(0), () => {
     const top = inBox(position.xz).select(water.boxLevel, water.lake);
     If(position.y.lessThan(top.sub(0.05)), () => {
       const whole = soak(color, dir, distance).toConst(), bare = color.mul(water.murk.mul(distance).negate().exp());
@@ -86,6 +109,9 @@ export const waterOver = (color: Node, position: Node, cover: Node, alpha: Node)
   }).Else(() => { result.assign(vec4(fogOver(color, position, cover), alpha)); });
   return result;
 })();
+
+/** Whether the lens can get below the surface in a mission. In 7 nobody dives, but the flood takes people with it. */
+export const dives = (m: { id: string; under?: readonly unknown[] } | undefined): boolean => !!m && (!!m.under?.length || m.id === '07-high-water');
 
 /** One screen size. */
 export class WaterPass {
@@ -103,17 +129,24 @@ export class WaterPass {
       If(paneDepth(dir).greaterThan(-0.02), () => {
         const noise = pixelNoise().toConst(), step = end.div(quality.shaftSteps).toConst(), dark = environment.solarDirection.y.lessThan(0.12).toConst();
         const toSun = unit.dot(water.sun).max(0).toConst(), phase = toSun.pow(5).mul(1.6).add(0.4).toConst();
-        const strong = water.columns.mul(environment.blur.div(0.3).clamp().mul(0.8).oneMinus()).mul(smoothstep(0.02, 0.3, environment.sunDirection.y)).toConst();
+        const skylight = skyIrradiance(vec3(0, 1, 0)).toConst(), strong = water.columns.mul(environment.blur.div(0.3).clamp().mul(0.8).oneMinus()).mul(smoothstep(0.02, 0.3, environment.sunDirection.y)).toConst();
         Loop(quality.shaftSteps, ({ i }: Node) => {
           const t = float(i).add(noise).mul(step).toConst(), p = frame.cameraPosition.add(unit.mul(t)).toConst(), deep = water.lake.sub(p.y).max(0).toConst();
           const left = water.murk.mul(t).negate().exp().toConst(), entry = p.xz.add(water.sun.xz.div(water.sun.y.max(0.5)).mul(deep)).toConst();
           // Two slow patterns cross. Where both are bright a column stands, and it leans with the sun.
           const a = surfaceNoise(entry.mul(0.083).add(frame.time.mul(0.006))).level(1).g, b = surfaceNoise(entry.yx.mul(0.137).sub(frame.time.mul(0.009))).level(1).r;
           const beam = smoothstep(0.5, 0.72, a.add(b).mul(0.5)).toConst();
+          // Without a sun the sky itself falls through the same lenses, softer and straight down.
+          light.addAssign(skylight.mul(beam.mul(0.3).add(shafts(entry).mul(2.6))).mul(water.fade.mul(deep).negate().exp()).mul(water.glow).mul(left).mul(water.columns).mul(0.55));
+          // Fine silt hangs in sheets that drift past each other.
+          const sheet = surfaceNoise(p.xz.mul(0.031).add(vec2(p.y.mul(0.043), p.y.mul(-0.027))).add(frame.time.mul(0.0011))).level(0).toConst(), cloud = smoothstep(0.5, 0.74, sheet.r.mul(0.62).add(sheet.g.mul(0.4))).toConst();
+          light.addAssign(skylight.mul(cloud).mul(water.fade.mul(deep.add(0.6)).negate().exp()).mul(water.glow).mul(left).mul(water.veil).mul(0.75));
           If(beam.mul(strong).greaterThan(0.01), () => {
             light.addAssign(environment.sunColor.mul(shadows.sunAtPoint(p)).mul(beam).mul(strong).mul(phase).mul(water.fade.mul(deep).negate().exp()).mul(water.glow).mul(left));
           });
-          If(dark, () => { eachLight(p, ({ lux, direction }) => { light.addAssign(lux.mul(water.glow).mul(left).mul(unit.dot(direction).max(0).pow(3).add(0.35))); }); });
+          If(dark, () => { const warm = mix(water.glow, water.glow.y.mul(vec3(1.1, 0.7, 0.5)), 0.6).toConst(), kept = vec3(water.murk.x.min(water.murk.y.mul(1.2)), water.murk.yz).mul(t).negate().exp().toConst();
+            // A lamp keeps some of its red, or fire under water would be green.
+            eachLight(p, ({ lux, direction }) => { light.addAssign(lux.mul(warm).mul(kept).mul(unit.dot(direction).max(0).pow(3).add(0.35))); }); });
         });
         light.mulAssign(step.mul(0.28));
       });
@@ -137,7 +170,7 @@ export class WaterPass {
         eachLight(p, ({ lux, direction }) => { sum.addAssign(lux.mul(way.dot(direction).max(0).pow(sharp)).mul((sharp + 1) / (2 * Math.PI))); });
         return sum.mul(frame.exposure);
       };
-      const bent = (p: Node, t: Node, down: number): Node => { const s = ripple(p.xz).mul(float(1).div(t.mul(0.05).add(1))).toConst(); return vec3(s.x, down, s.y).normalize().toConst(); };
+      const bent = (p: Node, t: Node, down: number): Node => { const s = ripple(p.xz).mul(float(1).div(t.mul(0.05).add(1))).add(stirred(p.xz).yz).toConst(); return vec3(s.x, down, s.y).normalize().toConst(); };
 
       If(pane.greaterThan(0), () => {
         const rise = unit.y.max(1e-4).toConst(), toLake = water.lake.sub(eye.y).div(rise).toConst(), toBox = water.boxLevel.sub(eye.y).div(rise).toConst();
@@ -149,6 +182,8 @@ export class WaterPass {
           const seen = vec3(0).toVar();
           If(open, () => {
             seen.assign(boxed.select(daylight(water.lake.sub(p.y)).mul(0.03).mul(frame.exposure), sky.background(out).mul(frame.exposure).min(300)));
+            // Inside a room one sees its walls and never the sky.
+            for (const r of dens) If(r.local(p.xz).abs().sub(r.half).toVar().x.max(r.local(p.xz).abs().sub(r.half).y).lessThan(0.08), () => { seen.assign(roomSight(r, p, out).mul(frame.exposure)); });
             // Hulls, banks and people above the water, found at the place on the screen where the bent line leads.
             const reach = length.sub(t).clamp(0.6, 30).toConst(), spot = project(p.add(out.mul(reach))).toConst();
             const there = farAt(spot.xy).toConst(), high = eye.y.add(worldDirection(spot.xy).y.mul(there)).toConst();
@@ -158,21 +193,25 @@ export class WaterPass {
           const back = reflect(unit, n).toConst(), down = vec3(back.x, back.y.min(-0.03), back.z).normalize().toConst();
           const guess = project(p.add(down.mul(4))).toConst(), there = farAt(guess.xy).toConst(), hit = eye.add(worldDirection(guess.xy).mul(there)).toConst();
           const sure = guess.z.greaterThan(0.5).and(there.lessThan(60)).and(hit.y.lessThan(p.y)).toConst();
-          const mirror = soak(sure.select(behind(guess.xy).mul(water.fade.mul(water.lake.sub(hit.y).max(0)).negate().exp()), vec3(0)), down, sure.select(hit.sub(p).length(), 60));
+          // The mirror shows the water beside us far more than the dark below, or the surface would be darker than whatever stands in front of it.
+          const mirror = soak(sure.select(behind(guess.xy).mul(water.fade.mul(water.lake.sub(hit.y).max(0)).negate().exp()), vec3(0)), vec3(down.x, down.y.mul(-0.3), down.z).normalize(), sure.select(hit.sub(p).length(), 60));
           color.assign(mix(mirror, seen, passes)); length.assign(t);
         }).Else(() => {
           // The bed and all that stands on it: less light the deeper it lies, and the net of light that small waves throw.
           const p = eye.add(unit.mul(length)).toConst(), deep = water.lake.sub(p.y).max(0).toConst(), scene = behind(at).toConst();
           color.assign(nothing.select(vec3(0), scene.mul(water.fade.mul(deep).negate().exp())));
-          If(length.lessThan(16).and(environment.sunDirection.y.greaterThan(0.03)).and(deep.greaterThan(0.05)), () => {
+          // The ground of a spring is pale. What stands on it is dark against it, the more so the nearer it is.
+          const lies = smoothstep(0.55, 0.85, octDecode(textureLoad(screen.normal, pixel).xy).y).toConst();
+          color.mulAssign(mix(mix(0.5, 1.2, lies), 1, smoothstep(0.8, 6, length)));
+          If(length.lessThan(16).and(deep.greaterThan(0.05)), () => {
             const n = octDecode(textureLoad(screen.normal, pixel).xy).toConst();
             const facing = n.dot(water.sun).max(0).toConst(), entry = p.xz.add(water.sun.xz.div(water.sun.y.max(0.5)).mul(deep)).toConst();
-            const fine = length.mul(0.22).max(deep.mul(0.35)).add(0.4).log2().max(0).toConst();
-            const a = surfaceNoise(entry.mul(0.31).add(vec2(frame.time.mul(0.034), frame.time.mul(0.011)))).level(fine).g, b = surfaceNoise(entry.yx.mul(0.27).sub(vec2(frame.time.mul(0.013), frame.time.mul(0.031)))).level(fine).r;
-            const line = a.sub(b).abs().mul(deep.mul(-0.06).exp().mul(9)).oneMinus().clamp().toConst(), net = line.mul(line).mul(2.2).sub(0.28);
+            // Further away and further down the lines run together.
+            const net = netOf(entry, 0.62, length.mul(0.035).add(deep.mul(0.05)).add(0.16)).mul(1.1).sub(0.34).toConst();
             const base = screen.base ? textureLoad(screen.base, pixel).rgb : vec3(0.25), clouded = environment.blur.div(0.3).clamp().mul(0.85).oneMinus();
-            const lit = environment.sunColor.mul(shadows.sunAtPoint(p.add(n.mul(0.06)))).mul(facing).mul(base).mul(water.fade.mul(deep).negate().exp()).mul(frame.exposure).div(Math.PI);
+            const lit = environment.sunColor.mul(shadows.sunAtPoint(p.add(n.mul(0.06)))).mul(smoothstep(0.02, 0.1, environment.sunDirection.y)).mul(facing).add(skyIrradiance(vec3(0, 1, 0)).mul(n.y.max(0)).mul(0.3)).mul(base).mul(water.fade.mul(deep).negate().exp()).mul(frame.exposure).div(Math.PI);
             color.assign(color.add(lit.mul(net).mul(clouded).mul(water.net).mul(smoothstep(0.05, 0.5, deep)).mul(smoothstep(16, 9, length))).max(color.mul(0.45)));
+            color.addAssign(skyIrradiance(vec3(0, 1, 0)).mul(n.y.max(0)).mul(base).mul(water.fade.mul(deep).negate().exp()).mul(frame.exposure).div(Math.PI).mul(shafts(entry)).mul(net.add(0.75)).mul(water.columns).mul(smoothstep(16, 9, length)));
           });
         });
         // Air torn down with him: for a moment everything is white.
@@ -227,20 +266,35 @@ export class WaterPass {
   dispose(): void { this.rays.dispose(); this.rayPass.dispose(); this.pass.dispose(); }
 }
 
-const BUBBLES = 220, MOTES = 260, BOX = 9;
+/** What is left in a room of the soft light beside the lens. An odd number, so that it is known as ours. */
+const DIM = 0.1303;
+/** A light volume with next to nothing in it, over one room. Only while the lens is in there, so from outside its tin looks as before. */
+function night(r: WetRoom): ArrayBuffer {
+  const step = 0.35, wide = (r.half[0] + r.half[1]) * 0.74 + 0.8, nx = Math.ceil((wide * 2) / step) + 1, ny = Math.ceil((r.top + 2.1) / step) + 1, bytes = new ArrayBuffer(PROBE_HEADER + nx * ny * nx * 24), head = new DataView(bytes);
+  [PROBE_MAGIC, 1, nx, ny, nx].forEach((v, i) => head.setUint32(i * 4, v, true));
+  [r.x - wide, r.level - 1.9, r.z - wide, step, step, step].forEach((v, i) => head.setFloat32(20 + i * 4, v, true));
+  return bytes;
+}
+
+const BUBBLES = 220, MOTES = 620, BOX = 8, DROPS = 96;
 /** What does not depend on the size of the screen: the numbers above, bubbles, motes, and the torches of those who search. */
 export class Underwater {
   /** Whether the pass has work, and whether all of the picture lies under water. */
   active = false; deep = false;
-  private sign: Sign | null = null;
+  private sign: Sign | null = null; private readonly rooms: WetRoom[]; private room: WetRoom | undefined;
   private readonly bubbles: THREE.InstancedMesh; private readonly motes: THREE.Mesh; private readonly born: THREE.InstancedBufferAttribute; private readonly place: THREE.InstancedBufferAttribute;
+  private readonly runs: THREE.InstancedMesh; private readonly fell: THREE.InstancedBufferAttribute; private readonly hung: THREE.InstancedBufferAttribute; private nextDrop = 0; private lastDrop = -1e9;
+  /** By player: up to which height above the feet the clothes are full of water, and how much of it has not run out yet. */
+  private readonly full = new Map<number, { high: number; left: number; owed: number }>();
+  private leak: { at: Vec3; until: number; next: number } | null = null;
   private next = 0; private last = -1e9; private wet = false; private met = false; private readonly breaths = new Map<number, number>(); private readonly torches = new Map<number, LocalLight>();
   private readonly eye = new THREE.Vector3(); private readonly calm = matchMedia('(prefers-reduced-motion: reduce)'); private readonly clear = matchMedia('(prefers-contrast: more)');
 
   constructor(scene: THREE.Scene, mission: string) {
     const look = { ...LAKE, ...LOOKS[mission.slice(0, 2)] };
     for (const key of ['murk', 'fade', 'glow'] as const) water[key].value.set(...look[key]);
-    water.columns.value = look.columns; water.net.value = look.net;
+    this.rooms = PLAIN.has('rooms') ? [] : roomsOf(mission); dens = this.rooms.map(roomNodes);
+    water.columns.value = look.columns; water.net.value = look.net; water.veil.value = look.veil;
 
     const card = new THREE.PlaneGeometry(1, 1), side = vec3(cameraViewMatrix[0].x, cameraViewMatrix[1].x, cameraViewMatrix[2].x), up = vec3(cameraViewMatrix[0].y, cameraViewMatrix[1].y, cameraViewMatrix[2].y);
     const make = (name: string, position: Node, color: Node, opacity: Node): THREE.MeshBasicNodeMaterial => {
@@ -258,15 +312,22 @@ export class Underwater {
     const middle = from.xyz.add(vec3(sway.sin().mul(size).mul(1.3), climb, sway.mul(0.83).cos().mul(size).mul(1.3)));
     const alive = age.lessThan(born.y).and(middle.y.lessThan(water.lake.sub(0.06))).and(middle.sub(frame.cameraPosition).length().greaterThan(0.12)).select(1, 0);
     const wobble = age.mul(17).add(sway).sin().mul(0.16), card2 = positionGeometry.xy.mul(size.mul(2)).mul(alive).mul(vec2(wobble.add(1.08), wobble.negate().add(0.95)));
-    const q = uv().sub(0.5).mul(2), r = q.length(), rim = smoothstep(0.45, 0.93, r).mul(smoothstep(1, 0.94, r)), spark = smoothstep(0.3, 0.08, q.sub(vec2(-0.32, 0.4)).length());
-    this.bubbles = new THREE.InstancedMesh(drops, make('Bubbles', middle.add(side.mul(card2.x)).add(up.mul(card2.y)), particleLight(vec3(0.75, 0.95, 0.92), { thickness: 0.2 }).mul(rim.add(spark.mul(2.2)).add(0.15)), rim.mul(0.7).add(spark).add(0.07).mul(smoothstep(1, 0.96, r)).clamp()), BUBBLES);
+    const q = uv().sub(0.5).mul(2), r = q.length(), rim = smoothstep(0.6, 0.95, r).mul(smoothstep(1, 0.93, r)).mul(q.y.mul(0.45).add(0.55)), spark = smoothstep(0.2, 0.05, q.sub(vec2(-0.3, 0.46)).length());
+    this.bubbles = new THREE.InstancedMesh(drops, make('Bubbles', middle.add(side.mul(card2.x)).add(up.mul(card2.y)), particleLight(vec3(0.75, 0.95, 0.92), { thickness: 0.2 }).mul(rim.add(spark.mul(2.2)).add(0.15)), rim.mul(0.42).add(spark.mul(0.6)).add(0.04).mul(smoothstep(1, 0.96, r)).clamp()), BUBBLES);
+    // What runs out of wet clothes. Each drop hangs for a moment, falls, and is gone where it lands: on the ground or on the water.
+    const wet = card.clone();
+    this.fell = new THREE.InstancedBufferAttribute(new Float32Array(DROPS * 2).fill(-1e3), 2); this.hung = new THREE.InstancedBufferAttribute(new Float32Array(DROPS * 4), 4);
+    wet.setAttribute('fell', this.fell); wet.setAttribute('hung', this.hung);
+    const start = attribute('fell', 'vec2'), hang = attribute('hung', 'vec4'), since = frame.time.sub(start.x), falls = since.max(0), low = hang.y.sub(falls.mul(falls).mul(4.9)), thick = hash(instanceIndex).mul(0.0022).add(0.0014);
+    const there = since.greaterThan(-0.12).and(low.greaterThan(hang.w)).select(1, 0), card3 = positionGeometry.xy.mul(vec2(thick, thick.add(falls.mul(0.075)))).mul(there);
+    this.runs = new THREE.InstancedMesh(wet, make('Drops from clothes', vec3(hang.x, low, hang.z).add(side.mul(card3.x)).add(vec3(0, card3.y, 0)), particleLight(vec3(0.85, 0.92, 0.95), { thickness: 0.15 }), smoothstep(1, 0.3, r).mul(0.7)), DROPS);
     // Specks that hang in every lake. Without them one could not tell swimming from standing still.
     const flecks = new THREE.InstancedBufferGeometry(); flecks.index = card.index; flecks.attributes = card.attributes as never; flecks.instanceCount = MOTES;
     const seed = vec3(hash(instanceIndex), hash(instanceIndex.add(7919)), hash(instanceIndex.add(15838))), drift = vec3(frame.time.mul(0.021), frame.time.mul(-0.012), frame.time.mul(0.017));
     const spot = seed.mul(BOX).add(drift).sub(frame.cameraPosition).div(BOX).fract().sub(0.5).mul(BOX).add(frame.cameraPosition), away = spot.sub(frame.cameraPosition).length();
-    const speck = positionGeometry.xy.mul(seed.x.mul(0.011).add(0.004)).mul(spot.y.lessThan(water.level.sub(0.06)).and(away.greaterThan(0.35)).select(1, 0));
-    this.motes = new THREE.Mesh(flecks, make('Specks in the water', spot.add(side.mul(speck.x)).add(up.mul(speck.y)), particleLight(vec3(0.5, 0.52, 0.4), { thickness: 0.4 }), smoothstep(1, 0.2, r).mul(0.5).mul(smoothstep(BOX / 2, BOX / 4, away.toVarying()))));
-    for (const mesh of [this.bubbles, this.motes]) { mesh.name = (mesh.material as THREE.Material).name; mesh.frustumCulled = false; mesh.renderOrder = 5; mesh.visible = false; mesh.matrixAutoUpdate = false; scene.add(mesh); }
+    const speck = positionGeometry.xy.mul(seed.x.pow(3).mul(0.012).add(0.0025)).mul(spot.y.lessThan(water.level.sub(0.06)).and(away.greaterThan(0.22)).select(1, 0));
+    this.motes = new THREE.Mesh(flecks, make('Specks in the water', spot.add(side.mul(speck.x)).add(up.mul(speck.y)), particleLight(vec3(0.5, 0.52, 0.4), { thickness: 0.4 }), smoothstep(1, 0.1, r).mul(smoothstep(0.2, 1.1, away.toVarying()).mul(0.42).add(0.14)).mul(smoothstep(BOX / 2, BOX / 4, away.toVarying()))));
+    for (const mesh of [this.bubbles, this.motes, this.runs]) { mesh.name = (mesh.material as THREE.Material).name; mesh.frustumCulled = false; mesh.renderOrder = 5; mesh.visible = false; mesh.matrixAutoUpdate = false; scene.add(mesh); }
   }
 
   /** `size` in metres of radius, `spread` in metres. The oldest make room. */
@@ -279,16 +340,29 @@ export class Underwater {
     this.born.needsUpdate = this.place.needsUpdate = true; this.last = now;
   }
 
+  /** Whoever was in deeper than he is now drips: a lot at first, then less and less for about eight seconds. */
+  private drip(id: number, at: Vec3, deep: number, dt: number, now: number): void {
+    let f = this.full.get(id); if (!f) this.full.set(id, (f = { high: 0, left: 0, owed: 0 }));
+    if (deep > 0.25) { f.high = Math.max(Math.min(deep, 1.7), f.high - dt * 0.12); f.left = 1; } else f.left = Math.max(0, f.left - dt / 8);
+    const bare = f.high - Math.max(0, deep); if (bare < 0.25 || f.left <= 0) return;
+    f.owed = Math.min(4, f.owed + dt * 34 * f.left * f.left * Math.min(1, bare));
+    for (; f.owed >= 1; f.owed--) {
+      const k = this.nextDrop = (this.nextDrop + 1) % DROPS, a = Math.random() * 6.283, r = 0.12 + Math.random() * 0.14, y = Math.max(0, deep) + bare * Math.random() ** 1.6;
+      this.fell.setXY(k, now + 0.05 + Math.random() * 0.1, 0); this.hung.setXYZW(k, at[0] + Math.cos(a) * r, at[1] + y, at[2] + Math.sin(a) * r, at[1] + Math.max(0, deep)); this.fell.needsUpdate = this.hung.needsUpdate = true; this.lastDrop = now;
+    }
+  }
+
   events(events: SimEvent[]): void {
-    for (const e of events) if (e.type === 'mission' && e.phase === 'under/stone' && 'at' in e && e.at) this.release([e.at[0], e.at[1] - 0.5, e.at[2]], 26, 0.022, 0.22, 3);
+    for (const e of events) if (e.type === 'mission' && e.phase === 'under/stone' && 'at' in e && e.at) this.release([e.at[0], e.at[1] - 0.5, e.at[2]], 26, 0.022, 0.22, 3); else if (e.type === 'mission' && e.phase === 'house/sinks') this.leak = { at: house(1, -2.2, 11.2), until: (frame.time.value as number) + 10, next: 0 };
   }
 
   update(ctx: ClientContext, dt: number): void {
     const world = ctx.level?.world, now = frame.time.value as number, eye = this.eye.setFromMatrixPosition(ctx.camera.matrixWorld);
-    if (!world?.under) return;
-    const depth = depthAt(world, eye.x, eye.y, eye.z), lake = world.waterHeight(eye.x, eye.z);
+    if (!world) return;
+    const wave = floodOver(eye.x, eye.z), depth = Math.max(depthAt(world, eye.x, eye.y, eye.z), wave - eye.y), lake = Math.max(world.waterHeight(eye.x, eye.z), wave);
+    flood.inside = wave > eye.y;
     let box: Pocket | null = null, least = 9;
-    for (const p of world.under.pockets) {
+    for (const p of world.under?.pockets ?? []) {
       const gap = Math.max(...[eye.x, eye.y, eye.z].map((v, i) => Math.abs(v - p.at[i]) - p.half[i]));
       // A dry room has no water in it to draw.
       if (p.level > p.at[1] - p.half[1] + 0.05 && p.level < lake - 0.05 && gap < least) [box, least] = [p, gap];
@@ -312,10 +386,14 @@ export class Underwater {
     if (ctx.ui && (settings.breathSign || this.calm.matches || this.clear.matches || this.sign)) (this.sign ??= new Sign(ctx.ui)).update(heart.air, settings.breathSign || this.calm.matches || this.clear.matches);
 
     for (const p of ctx.snapshot?.players ?? []) {
+      if (p.vehicle === null && Math.hypot(p.position[0] - eye.x, p.position[2] - eye.z) < 14) { const at = ctx.local?.state.id === p.id ? ctx.local!.position : p.position; this.drip(p.id, at, p.under ? 1.7 : world.waterHeight(at[0], at[2], at[1] + 1) - at[1], dt, now); }
       if (!p.under || p.health <= 0) { this.breaths.delete(p.id); continue; }
       const mine = ctx.local?.state.id === p.id, at = mine ? ctx.local!.position : p.position, left = breathOf(p, ctx.level!.mission), due = this.breaths.get(p.id) ?? now + 0.8;
       if (now >= due) { this.release([at[0] - Math.sin(p.yaw) * 0.45, at[1] + 0.75, at[2] - Math.cos(p.yaw) * 0.45], left < UNEASY ? 7 : 12, 0.016, 0.07); this.breaths.set(p.id, now + (left < UNEASY ? 1.1 : 2.7)); } else this.breaths.set(p.id, due);
     }
+
+    // A boat that goes down gives up its air for a while.
+    if (this.leak && now >= this.leak.next) { this.leak.next = now + 0.3; if (now > this.leak.until) this.leak = null; else this.release(this.leak.at, 9, 0.034, 1.1, 5); }
 
     // The lights of those who go along the bank and look for him.
     const { soldiers, torches = [] } = (ctx.snapshot ?? {}) as { soldiers?: { count: number; id: Uint16Array; x: Float32Array; y: Float32Array; z: Float32Array; yaw: Float32Array }; torches?: number[] };
@@ -326,9 +404,17 @@ export class Underwater {
       if (!light) this.torches.set(id, render.lights.add({ position, color: 0xff9a45, candela: 90, radius: 18, flicker: 0.6 })); else light.position.lerp(front.set(...position), 1 - Math.exp(-dt * 10));
     }
 
+    // The mist lies on the lake and not in its rooms, and the grey of the sky does not get in either: they have the light that comes through the gap.
+    const room = wet ? undefined : this.rooms.find((r) => { const [x, z] = [eye.x - r.x, eye.z - r.z], c = Math.cos(r.yaw), n = Math.sin(r.yaw); return Math.abs(x * c - z * n) < r.half[0] + 0.1 && Math.abs(x * n + z * c) < r.half[1] + 0.1 && eye.y < r.level + r.top + 0.1; });
+    if (room) environment.mist.value.x = environment.fogDensity.value = environment.hazeDensity.value = 0;
+    if (room !== this.room) {
+      if (room) { render.probes.add('room', night(room)); render.fill ??= DIM; } else { render.probes.remove('room'); if (render.fill === DIM) render.fill = null; }
+      this.room = room;
+    }
+
     this.deep = depth > NEAR; this.active = depth > -NEAR || water.drops.value > 0 || water.strain.value > 0 || (!!box && least < 1);
-    this.motes.visible = depth > -NEAR; this.bubbles.visible = now - this.last < 6.5;
+    this.motes.visible = depth > -NEAR; this.bubbles.visible = now - this.last < 6.5; this.runs.visible = now - this.lastDrop < 1.2;
   }
-  reset(): void { water.plunge.value = water.drops.value = water.strain.value = heart.strain = 0; heart.air = 1; this.met = false; this.breaths.clear(); for (const light of this.torches.values()) light.remove(); this.torches.clear(); }
+  reset(): void { if (this.room) { render.probes.remove('room'); if (render.fill === DIM) render.fill = null; this.room = undefined; } flood.size = 0; flood.inside = false; this.leak = null; water.plunge.value = water.drops.value = water.strain.value = heart.strain = 0; heart.air = 1; this.met = false; this.breaths.clear(); this.full.clear(); for (const light of this.torches.values()) light.remove(); this.torches.clear(); }
 }
 const front = new THREE.Vector3();

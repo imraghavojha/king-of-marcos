@@ -1,6 +1,8 @@
 // node --experimental-strip-types tools/lab/manners.ts 01 [02 ...] [--seeds 3] [--seconds 300]
 // How the lab's own player (person.ts) behaves, and how far he gets: one line of JSON for each game. After a change to him, run it on two copies of the
-// same game that differ only in person.ts and players.ts. What moves between the two is what older numbers have to be read with.
+// same game that differ only in person.ts and players.ts (old-new.sh). What moves between the two is what older numbers have to be read with:
+//   node --experimental-strip-types tools/lab/manners.ts --compare <file with the lines> [...]
+import { readFileSync } from 'node:fs';
 import { CAMPAIGN } from '../../content/missions/index.ts';
 import { ANIMS } from '../../src/shared/constants.ts';
 import type { SimEvent, Snapshot } from '../../src/shared/types.ts';
@@ -8,6 +10,31 @@ import { actOf, isComplete, led } from '../../src/lab/adapter.ts';
 import { Session } from '../../src/lab/session.ts';
 import { levelFor } from './level.ts';
 import { person } from './person.ts';
+
+interface Row { player: 'old' | 'new'; mission: string; seed: number; seconds: number; done: boolean; stillInFight: { longest: number; all: number }; backwards: { longest: number; all: number }; kills: number; wounds: number; downs: number; acts: [string, number][] }
+/** The same games played by both, mission by mission and all together. The way is timed to the last place that both of a pair have reached. */
+export function compare(rows: Row[]): string {
+  const pairs = rows.filter((r) => r.player === 'old').flatMap((a) => { const b = rows.find((r) => r.player === 'new' && r.mission === a.mission && r.seed === a.seed); return b ? [{ old: a, new: b }] : []; });
+  const line = (name: string, list: typeof pairs) => {
+    const of = (who: 'old' | 'new') => {
+      const mine = list.map((p) => p[who]), minutes = mine.reduce((n, r) => n + r.seconds, 0) / 60, sum = (f: (r: Row) => number) => mine.reduce((n, r) => n + f(r), 0);
+      const way = list.reduce((n, p) => {
+        if (p.old.done && p.new.done) return n + p[who].seconds;
+        const both = p.old.acts.filter(([id]) => p.new.acts.some(([other]) => other === id)).at(-1)?.[0];
+        return n + (p[who].acts.find(([id]) => id === both)?.[1] ?? 0);
+      }, 0);
+      return { kills: sum((r) => r.kills) / minutes, health: sum((r) => r.wounds) / minutes, downs: (sum((r) => r.downs) / minutes) * 10, way: way / 60, done: sum((r) => +r.done), still: sum((r) => r.stillInFight.all) / minutes, back: sum((r) => r.backwards.all) / minutes };
+    };
+    const a = of('old'), b = of('new'), show = (k: keyof typeof a, digits = 1) => `${a[k].toFixed(digits)} > ${b[k].toFixed(digits)}${a[k] ? ` (${b[k] >= a[k] ? '+' : ''}${Math.round((b[k] / a[k] - 1) * 100)}%)` : ''}`;
+    return `${name}, ${list.length} pairs: kills a minute ${show('kills')}, health lost a minute ${show('health', 0)}, downs in ten minutes ${show('downs')}, minutes for the same way ${show('way')}, finished ${a.done} > ${b.done}, seconds a minute standing in a fight ${show('still')}, backwards ${show('back')}`;
+  };
+  const names = [...new Set(pairs.map((p) => p.old.mission))].sort();
+  return [...names.map((m) => line(m, pairs.filter((p) => p.old.mission === m))), line('all', pairs)].join('\n');
+}
+if (process.argv[2] === '--compare') {
+  console.log(compare(process.argv.slice(3).flatMap((f) => readFileSync(f, 'utf8').split('\n').filter((l) => l.startsWith('{"player"')).map((l) => JSON.parse(l) as Row))));
+  process.exit(0);
+}
 
 const DEATH = ANIMS.indexOf('death'), FLEE = ANIMS.indexOf('flee'), args = process.argv.slice(2), option = (name: string, or: number) => { const i = args.indexOf(`--${name}`); return i < 0 ? or : Number(args[i + 1]); };
 const names = args.filter((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--')), round = (n: number) => +n.toFixed(1);

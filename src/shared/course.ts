@@ -1,4 +1,5 @@
 import { TICK_DT as dt } from './constants.ts';
+import type { Front } from './gust.ts';
 import type { SurfaceId, Vec3 } from './types.ts';
 
 // The ground of a big moment: large pieces that move, lips to hang from, and lines to climb, squeeze or be
@@ -86,6 +87,8 @@ export interface Piece {
   dress?: { model: string; at: Vec3; yaw?: number; pitch?: number }[];
   /** Lamps on cables and open doors. They swing with every jerk and always show where down is. Only for the eye. */
   swings?: { model: 'lamp' | 'door' | 'water'; at: Vec3; yaw?: number }[];
+  /** Walls of dust that run out along the ground from where the piece strikes. They stagger people and take their sight for a moment, and hurt nobody. */
+  fronts?: Front[];
   /** Water from a burst pipe, from second t on. Only for the eye. */
   jets?: { t: number; at: Vec3; dir: Vec3; lasts?: number }[];
   /** The small signs before anything big. From second t: dust falls in a line from the ceiling, a crack runs along the floor, a thing slides from its place and drops. Only for the eye. */
@@ -108,6 +111,8 @@ export interface Edge {
   hand?: string;
   /** False: he needs a hand to get up. After eight seconds he manages alone. */
   alone?: false;
+  /** After so many seconds he pulls himself up unasked. For edges where hanging has no use and shows him only the wall. */
+  climbs?: number;
   /** Not usable until { course: id, open: true }. */
   shut?: true;
 }

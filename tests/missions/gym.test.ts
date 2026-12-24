@@ -4,7 +4,7 @@ import { Game } from '../../src/sim/index.ts';
 import gym from '../../content/missions/15-open-gym/index.ts';
 import { rider, RIDE } from '../../content/missions/15-open-gym/ride.ts';
 import { exit } from '../../src/sim/vehicles.ts';
-import { LAUGH } from '../../content/missions/15-open-gym/field.ts';
+import { REST } from '../../content/missions/15-open-gym/passes.ts';
 import { lines, type LineId } from '../../content/missions/15-open-gym/lines.ts';
 import { reads, tell } from '../../content/missions/15-open-gym/words.ts';
 import { areas } from '../../content/missions/15-open-gym/places.ts';
@@ -31,7 +31,7 @@ function run(g: Game, seconds: number, at?: Vec3) {
 const act = (g: Game) => g.s.objective?.id;
 const said = (events: SimEvent[], phase: string) => events.filter((e) => e.type === 'mission' && e.phase === phase).length;
 const use = (g: Game, id: string) => g.runtime.activate(g.mission.props!.findIndex((p) => p.id === id));
-const TRACK: Vec3 = [-1106, 24.99, 80];
+const TRACK: Vec3 = [-1106, 24.99, 80], HERE: Vec3 = [-1257, 21.8, -7];
 
 test('one noise, two seconds of nothing, and then the ground', () => {
   const g = start();
@@ -80,7 +80,7 @@ test('the ride: everybody in a saddle, through the pool and the glass, and out o
   const events: SimEvent[] = [];
   const all = (seconds: number, at?: Vec3) => { for (let i = 0; i < seconds * 30; i++) { g.s.players.forEach((p, k) => { if (at) { p.position = [at[0] + k, at[1], at[2]]; p.velocity = [0, 0, 0]; } g.input(k, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: -2.25, pitch: 0, weaponSlot: 0, buttons: 0 }); }); events.push(...g.tick().events); } };
   // Nobody touches a horse. They are put into the saddles all the same.
-  all(9, areas.middle.center);
+  all(9, [-1092, 21.1, 88]);
   for (let n = 0; n < 200 && g.runtime.piece('pen0') < 1; n++) all(0.1);
   assert.ok(g.runtime.piece('pen0') >= 1, 'it did not begin: ' + act(g) + ' ' + g.runtime.big);
   let furthest = 0;
@@ -150,13 +150,22 @@ test('the line waits until somebody is on the grass, and then it comes', () => {
   assert.equal(said(events, 'line/horn'), 1);
   assert.equal(said(events, 'line/charge'), 1);
 });
-test('whoever gets to where they stood has the line behind him', () => {
+/** Until the third pass begins, which is their captain's. Seconds it took. */
+const passed = (g: Game, at: Vec3) => { let t = 0; run(g, 0.2, at); while (act(g) === 'field' && t < 140) { run(g, 1, at); t++; } return t; };
+test('three passes: a line, two halves, and then their captain alone', () => {
   const g = start();
   g.runtime.act({ goto: 'field' });
-  run(g, 1, areas.near.center);
-  run(g, 5, areas.centre.center);
-  run(g, 20, areas.far.center);
-  // Then their captain comes himself, and the way is free when he is beaten.
+  run(g, 0.2, HERE);
+  const events: string[] = [], a = g.s.army, v = a.view;
+  let nearest = Infinity;
+  const seen = new Set<number>();
+  for (let t = 0; act(g) === 'field' && t < 100 * 30; t++) {
+    for (const e of run(g, 1 / 30, HERE)) if (e.type === 'mission' && /^(pass|line)\//.test(e.phase)) events.push(e.phase);
+    for (let i = 0; i < v.count; i++) if (a.groups[a.group[i]] === 'line' && !seen.has(v.id[i])) { seen.add(v.id[i]); nearest = Math.min(nearest, Math.hypot(v.x[i] - HERE[0], v.z[i] - HERE[2])); }
+  }
+  const order = ['pass/forms', 'line/horn', 'line/charge', 'pass/turns', 'pass/two', 'pass/over'];
+  assert.deepEqual(events.filter((e) => order.includes(e)), order);
+  assert.ok(nearest > 70, 'one of them appears ' + nearest.toFixed(0) + ' m away');
   assert.equal(act(g), 'duel');
   run(g, 4, areas.far.center);
   assert.ok(g.runtime.boss('orsolaCaptain')?.health);
@@ -164,6 +173,38 @@ test('whoever gets to where they stood has the line behind him', () => {
   // He kneels, and there is time to see it.
   run(g, 14, areas.far.center);
   assert.equal(act(g), 'officers');
+});
+test('whoever stands in their way is ridden down, once in each pass, and lives', () => {
+  const g = start();
+  g.runtime.act({ goto: 'field' });
+  run(g, 0.2, HERE);
+  // Down there he counts as outside the mission. Those who would hunt him for that are not what is tested.
+  g.s.acts.calmUntil = 1e9;
+  let hits = 0, lost = 0;
+  const p = g.s.players[0];
+  for (let t = 0; act(g) === 'field' && t < 100 * 30; t++) {
+    // On this empty ground the riders are down at its height, and so is he.
+    p.position = [HERE[0], g.world.groundHeight(HERE[0], HERE[2], 30), HERE[2]]; p.velocity = [0, 0, 0];
+    const before = p.health;
+    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 });
+    hits += said(g.tick().events, 'pass/hit');
+    lost += Math.max(0, before - p.health);
+  }
+  assert.ok(hits >= 1 && hits <= 3, hits + ' times');
+  assert.ok(p.health > 0 && lost < 90, 'lost ' + lost.toFixed(0));
+  assert.equal(act(g), 'duel');
+});
+test('nobody is out on the grass yet: the line does not ride for an empty field', () => {
+  const g = start();
+  g.runtime.act({ goto: 'field' });
+  assert.equal(said(run(g, 20, areas.middle.center), 'pass/forms'), 0);
+  assert.equal(said(run(g, 3, HERE), 'pass/forms'), 1);
+});
+test('whoever goes back to the hall instead does not wait for them for ever', () => {
+  const g = start();
+  g.runtime.act({ goto: 'field' });
+  run(g, 1, HERE);
+  assert.ok(passed(g, areas.middle.center) < 135, act(g));
 });
 test('the banner falls once, and only then is Holland the way home', () => {
   const g = start();
@@ -250,25 +291,22 @@ const after = () => {
   g.runtime.act({ goto: 'field' });
   return g;
 };
-const HERE: Vec3 = [-1257, 21.8, -7];
-test('what the stampede has done is seen and said, and only then their captain comes, from far away', () => {
+test('what the stampede has done is seen and said, and only then a line forms, and their captain comes from far away', () => {
   const g = after(), a = g.s.army, v = a.view, group = (n: string) => Array.from({ length: v.count }, (_, i) => i).filter((i) => a.hp[i] > 0 && a.groups[a.group[i]] === n);
   let laughs = 0, first = Infinity;
-  const heard = spoken(g, LAUGH - 0.5, HERE, () => {
-    if (group('unhorsed').length === 3 && group('unhorsed').every((i) => Math.hypot(v.x[i] - HERE[0], v.z[i] - HERE[2]) < 45)) laughs++;
-    for (const i of group('rider')) first = Math.min(first, Math.hypot(v.x[i] - HERE[0], v.z[i] - HERE[2]) + (first === Infinity ? 0 : 999));
-  });
+  const heard = spoken(g, REST - 0.5, HERE, () => { if (group('unhorsed').length === 3 && group('unhorsed').every((i) => Math.hypot(v.x[i] - HERE[0], v.z[i] - HERE[2]) < 45)) laughs++; });
   assert.equal(act(g), 'field');
   assert.ok(heard.length === 1 && is('loose')(heard[0]) && heard[0].t < 3, JSON.stringify(heard));
-  assert.ok(laughs > (LAUGH - 2) * 30, laughs + ' ticks');
-  assert.ok(first > 70, 'he appears ' + first.toFixed(0) + ' m away');
+  assert.ok(laughs > (REST - 2) * 30, laughs + ' ticks');
   assert.equal(g.s.players[0].health, 100);
-  run(g, 1, HERE);
+  assert.equal(g.s.counters['pass/forms'], undefined);
+  spoken(g, 60, HERE, () => { for (const i of group('rider')) if (first === Infinity) first = Math.hypot(v.x[i] - HERE[0], v.z[i] - HERE[2]); });
+  assert.ok(first > 70 && first < Infinity, 'he appears ' + first.toFixed(0) + ' m away');
   assert.equal(act(g), 'duel');
 });
 test('nobody has beaten him: he turns round and rides home, somebody says so, and there is time to see it', () => {
   const g = after();
-  run(g, LAUGH + 1, HERE);
+  passed(g, HERE);
   const heard = spoken(g, 118, HERE, () => { g.s.missiles.length = 0; }), left = heard.find(is('leaves'));
   assert.ok(left && left.t > 95, JSON.stringify(heard));
   assert.equal(act(g), 'officers');
@@ -279,7 +317,7 @@ test('nobody has beaten him: he turns round and rides home, somebody says so, an
 // A phone that rings beside her, as it does for the engine a moment before it does more than ring.
 test('something loud at her feet, twice, and a hand on her bridle: that is won, without a shot', () => {
   const g = after();
-  run(g, LAUGH + 1, HERE);
+  passed(g, HERE);
   let last = 0;
   const v = g.s.army.view, boss = () => g.s.counters['boss/rider/slot'];
   const heard = spoken(g, 30, undefined, () => {

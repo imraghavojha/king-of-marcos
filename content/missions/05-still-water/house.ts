@@ -17,12 +17,12 @@ export const current: Line = {
   id: 'current', kind: 'sweep', speed: 12, width: 2.2,
   points: [pocket(2), house(-7, -2.4, 18), ...([[618, -340], [606, -318], [598, -296], [604, -280], [622, -268], [648, -263], [676, -262], [694, -262]] as const).map(([x, z]): Vec3 => [x, LAKE - 2.3, z]), [705, LAKE - 1.3, -261.5]],
 };
-const mass = (x: number, y: number, z: number, hx: number, hy: number, hz: number, look: 'wood' | 'steel' | 'concrete') => ({ at: [x, y, z] as Vec3, half: [hx, hy, hz] as Vec3, surface: look === 'steel' ? 'metal' as const : look, look });
-/** Six rows of benches on the ground, a gangway through them, and the stage with its frame. Nobody has painted it since. */
+const mass = (x: number, y: number, z: number, hx: number, hy: number, hz: number, look: 'wood' | 'steel' | 'concrete', seen = true) => ({ at: [x, y, z] as Vec3, half: [hx, hy, hz] as Vec3, surface: look === 'steel' ? 'metal' as const : look, look: seen ? look : 'none' as const });
+/** Six rows of seats on the ground, a gangway through them, and the stage with its frame. The seats themselves are drawn by src/client/stage/drowned.ts. */
 export const theatre: Piece = {
   id: 'theatre', at: [645, LAKE, -375], yaw: STAGE, keys: [],
   blocks: [
-    ...[-6.5, -4.7, -2.9, -1.1, 0.7, 2.5].flatMap((z) => [-3.6, 3.6].flatMap((x) => [mass(x, -3.72, z, 2.5, 0.05, 0.24, 'wood'), mass(x, -3.45, z - 0.26, 2.5, 0.22, 0.04, 'wood'), mass(x, -3.95, z, 2.2, 0.2, 0.06, 'concrete')])),
+    ...[-6.5, -4.7, -2.9, -1.1, 0.7, 2.5].flatMap((z) => [-3.6, 3.6].flatMap((x) => [mass(x, -3.72, z, 2.5, 0.05, 0.24, 'wood', false), mass(x, -3.45, z - 0.26, 2.5, 0.22, 0.04, 'wood', false), mass(x, -3.95, z, 2.2, 0.2, 0.06, 'concrete', false)])),
     mass(0, -3.8, 11, 5.4, 0.3, 3, 'wood'), mass(-5.6, -2.6, 8.3, 0.25, 1.5, 0.25, 'concrete'), mass(5.6, -2.6, 8.3, 0.25, 1.5, 0.25, 'concrete'), mass(0, -1.25, 8.3, 5.85, 0.2, 0.25, 'wood'),
   ],
 };

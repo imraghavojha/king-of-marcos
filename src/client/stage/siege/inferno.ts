@@ -15,14 +15,19 @@ import { LANDS, point, skin, type SiegeTower } from './tower.ts';
 export const FLIGHT = 1.3;
 /** Where the can bursts, in the tower's metres. */
 const BURST: Vec3 = [-2.7, 6.4, -2.2];
-/** The part it burns on, the place in the tower's metres, how large, and how far the fire has to have come. */
-const SPOTS: [part: string, at: Vec3, size: number, from: number, column?: true][] = [
-  ['sideL', [-3, 5.6, -1.4], 1.25, 0.02], ['front', [-1.7, 6, -3.3], 1.3, 0.08], ['sideL', [-2.9, 8.3, 0.4], 1.5, 0.2], ['front', [0.9, 8.4, -3.05], 1.5, 0.3],
-  ['sideR', [2.95, 7.2, -0.3], 1.6, 0.4], ['front', [-2.75, 10.3, -2.6], 1.3, 0.5], ['sideL', [-3, 11, 1.3], 1.6, 0.56], ['headSides', [2.85, 15.4, 0.7], 1.7, 0.7],
-  ['headFront', [-1.3, 16, -3.15], 1.8, 0.76], ['headSides', [-2.85, 16.2, -0.4], 1.7, 0.84], ['roof', [-0.6, 18.7, -0.8], 2.4, 0.88, true], ['roof', [0.9, 19.3, 1.5], 2.5, 0.94],
+/**
+ * The part it burns on, the place in the tower's metres, how large, how far the fire has to have come, and when it has nothing left there.
+ * The first ones lie below the wall and are only a glow and smoke. From a third on it burns where those who are up there see it: outside
+ * the open sides of the fighting floor, and above its door.
+ */
+const SPOTS: { part: string; at: Vec3; size: number; from: number; until?: number; column?: true }[] = [
+  { part: 'sideL', at: [-3, 5.6, -1.4], size: 1.25, from: 0.02, until: 0.5 }, { part: 'front', at: [-1.7, 6, -3.3], size: 1.3, from: 0.06, until: 0.56 }, { part: 'sideL', at: [-2.95, 8.3, 0.4], size: 1.5, from: 0.12, until: 0.8 },
+  { part: 'front', at: [0.9, 8.4, -3.05], size: 1.5, from: 0.18, until: 0.86 }, { part: 'sideR', at: [3, 7.2, -0.3], size: 1.6, from: 0.24 }, { part: 'sideL', at: [-3.5, 11.6, 0.9], size: 1.5, from: 0.29 },
+  { part: 'headFront', at: [-1.5, 15.3, -3.3], size: 1.6, from: 0.35 }, { part: 'sideR', at: [3.55, 11.7, -0.6], size: 1.5, from: 0.42 }, { part: 'headSides', at: [2.95, 15.4, 0.7], size: 1.7, from: 0.5 },
+  { part: 'headFront', at: [1.3, 16.6, -3.25], size: 1.8, from: 0.57 }, { part: 'headSides', at: [-2.95, 16.2, -0.4], size: 1.7, from: 0.64 }, { part: 'roof', at: [-0.6, 18.7, -0.8], size: 2.4, from: 0.8, column: true }, { part: 'roof', at: [0.9, 19.3, 1.5], size: 2.5, from: 0.9 },
 ];
 /** Which of them lie on the same side, so that the fire can run from one to the other. */
-const LINKS: [number, number][] = [[0, 2], [2, 6], [1, 3], [1, 5], [0, 5], [3, 5], [4, 7], [6, 9], [8, 9], [7, 8], [9, 10], [10, 11], [7, 11]];
+const LINKS: [number, number][] = [[0, 2], [1, 3], [2, 5], [3, 6], [4, 7], [5, 6], [5, 10], [7, 8], [6, 9], [8, 9], [6, 10], [9, 11], [10, 11], [8, 12], [11, 12]];
 /** How long the wreck burns on in the road. */
 const AFTER = 62;
 
@@ -40,7 +45,7 @@ export class Inferno {
     if (fall >= 0) return Math.min(1, 0.86 + fall * 0.07);
     const t = f.has('tower/burns') ? f.age('tower/burns') - FLIGHT : -1;
     if (f.has('hook/taut')) return 0.86;
-    return t <= 0 ? 0 : Math.min(0.66, 0.03 + t * 0.031);
+    return t <= 0 ? 0 : Math.min(0.7, 0.03 + t * 0.044);
   }
   /** `where` is the place of a point of a part, wherever that part is by now. */
   update(f: Frame, ctx: ClientContext, dt: number, tower: SiegeTower, now: T.Matrix4, fall: number, thrower: Vec3) {
@@ -53,8 +58,8 @@ export class Inferno {
     tower.burn(this.level);
     if (!fx || this.level < 0.01 || left <= 0) return;
     const { particles } = fx, { r } = this;
-    for (const [i, [part, at, size, from, column]] of SPOTS.entries()) {
-      const grown = Math.min(1, Math.max(0, (this.level - from) / 0.13)) * (over < 0 ? 1 : 0.45 + 0.4 * left); if (grown < 0.08) continue;
+    for (const [i, { part, at, size, from, until = 9, column }] of SPOTS.entries()) {
+      const grown = Math.min(1, Math.max(0, (this.level - from) / 0.13)) * Math.min(1, Math.max(0, (until - this.level) / 0.08)) * (over < 0 ? 1 : 0.45 + 0.4 * left); if (grown < 0.08) continue;
       // In the wreck half of them are enough, and rain gets the better of them one after another.
       if (over > 0 && (i % 2 || left * 6 < (i / 2) % 6)) continue;
       const p = tower.where(part, at); fx.ignite(p, size * grown, 0.3, 700 + i, !!column && over < 20);
@@ -62,7 +67,7 @@ export class Inferno {
     // Between them it runs along the wood and the hides, in tongues, so that it is one fire and not twelve.
     this.tongues += dt * (over < 0 ? 26 + 70 * this.level : 14 * left);
     while (this.tongues > 1) {
-      this.tongues--; const [i, k] = LINKS[Math.floor(r() * LINKS.length)], [pa, a, sa, fa] = SPOTS[i], [pb, b, , fb] = SPOTS[k]; if (this.level < Math.max(fa, fb) + 0.02) continue;
+      this.tongues--; const [i, k] = LINKS[Math.floor(r() * LINKS.length)], { part: pa, at: a, size: sa, from: fa, until = 9 } = SPOTS[i], { part: pb, at: b, from: fb } = SPOTS[k]; if (this.level < Math.max(fa, fb) + 0.02 || this.level > until) continue;
       const u = r(), m = tower.where(pa, a), n = tower.where(pb, b), life = 0.35 + 0.4 * r();
       const e = particles.emit(TILE.flame + (r() < 0.5 ? 0 : 1), [m[0] + (n[0] - m[0]) * u + (r() - 0.5) * 0.4, m[1] + (n[1] - m[1]) * u + (r() - 0.3) * 0.5, m[2] + (n[2] - m[2]) * u + (r() - 0.5) * 0.4], 0xffb45c, sa * (0.3 + 0.28 * r()), life, 0.8, 2);
       e.vel.set((r() - 0.5) * 0.8, 2 + 2.6 * r(), (r() - 0.5) * 0.8); e.growth = -0.45; e.wind = 0.35;
@@ -70,13 +75,13 @@ export class Inferno {
     // Sparks go up with the heat, and scraps of burning hide with them, more and more.
     this.owed += dt * this.level * (fall >= 0 && over < 0 ? 95 : over < 0 ? 42 : 16 * left);
     while (this.owed > 1) {
-      this.owed--; const [part, at, size, from] = SPOTS[Math.floor(r() * SPOTS.length)]; if (this.level < from) continue;
+      this.owed--; const { part, at, size, from, until = 9 } = SPOTS[Math.floor(r() * SPOTS.length)]; if (this.level < from || this.level > until) continue;
       const p = tower.where(part, at), e = particles.emit(TILE.streak, [p[0] + (r() - 0.5) * size, p[1] + r() * size, p[2] + (r() - 0.5) * size], 0xff8a2a, 0.026 + 0.024 * r(), 1.3 + 1.6 * r(), 0.95, 5);
       e.vel.set((r() - 0.5) * 2.2, 2.4 + r() * 4.6, (r() - 0.5) * 2.2); e.wind = 0.7; e.stretch = 0.014; e.drag = 0.4;
     }
-    this.rags += dt * (this.level > 0.6 && over < 0 ? (fall >= 0 ? 9 : 2.6) : 0);
+    this.rags += dt * (this.level > 0.5 && over < 0 ? (fall >= 0 ? 9 : 2.6) : 0);
     while (this.rags > 1) {
-      this.rags--; const [part, at] = SPOTS[6 + Math.floor(r() * 6)], p = tower.where(part, at), e = particles.emit(TILE.flame + (r() < 0.5 ? 0 : 1), p, 0xffa557, 0.3 + 0.3 * r(), 1.5 + r(), 0.85, 1.6);
+      this.rags--; const { part, at } = SPOTS[7 + Math.floor(r() * 6)], p = tower.where(part, at), e = particles.emit(TILE.flame + (r() < 0.5 ? 0 : 1), p, 0xffa557, 0.3 + 0.3 * r(), 1.5 + r(), 0.85, 1.6);
       e.vel.set((r() - 0.5) * 3.4, 1 + r() * 2, (r() - 0.5) * 3.4); e.gravity = 4.2; e.drag = 0.7; e.wind = 0.5; e.growth = -0.12;
     }
     if (over >= 0 && !this.landed) { this.landed = true; for (let k = 0; k < 5; k++) this.sparks(fx, tower.where('frameHigh', [0, 3 + k * 3.4, 0]), 26, 7.5); }

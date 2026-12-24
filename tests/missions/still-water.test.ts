@@ -756,12 +756,13 @@ test('the stage in the new places: the theatre with their boat in it, strings wi
   a.play(3, { buttons: Button.crouch });
   a.play(4, { at: box(1) });
   a.play(11, { at: box(2) });
-  a.saw('stageLight0', 'seatLight', 'tinRing1', 'gasp00', 'trident', 'coil1', 'fold3', 'hookPole', 'swimmer');
+  // Rings, breath and the air of the boat are drawn by render/waters.ts and render/under.ts, not by the stage.
+  a.saw('stageLight0', 'seatLight', 'tin1', 'tinBack1', 'sunkLamp', 'trident', 'coil1', 'fold3', 'hookPole', 'swimmer');
   swim(down, [box(2, -2.9), ...WAYS.iron, ...WAYS.back, ...IN(1)]);
   a.play(12, { at: box(2) });
   a.play(20, { ...HOLD, at: box(2) });
   a.play(6);
-  a.saw('ourBoat', 'ourLamp', 'ourAir2');
+  a.saw('ourBoat', 'ourLamp');
   const over = from('reeds'), b = film(over);
   b.play(1);
   over.s.players[0].position = [...walk(STRINGS[0] + 2).at];

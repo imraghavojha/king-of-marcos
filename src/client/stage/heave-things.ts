@@ -32,7 +32,8 @@ export class Litter {
     const [w, , d] = block.half, n = Math.min(260, Math.round(w * d * 2.2));
     this.scraps = LITTER.map((_, k) => Array.from({ length: Math.ceil(n * [0.42, 0.16, 0.34, 0.08][k]) }, () => ({ x: (r() * 2 - 1) * (w - 0.5), z: (r() * 2 - 1) * (d - 0.5), vx: 0, vz: 0, yaw: r() * 6.3, grip: [0.3, 0.2, 0.26, 0.22][k] * (0.6 + r() * 0.9), gone: 0, from: [0, 0, 0], push: [0, 0, 0], spin: r() * 8 - 4 })));
     this.meshes = LITTER.map((model, k) => {
-      const one = own(model), mesh = new T.InstancedMesh(one.geometry, one.material as T.Material, this.scraps[k].length);
+      const one = own(model), some = this.scraps[k].length, mesh = new T.InstancedMesh(one.geometry, one.material as T.Material, Math.max(1, some));
+      mesh.count = some;
       mesh.frustumCulled = false;
       mesh.castShadow = model !== 'paper';
       mesh.receiveShadow = true;
@@ -269,17 +270,22 @@ export class DustWave {
   private lamp!: HTMLDivElement;
   private day!: HTMLDivElement;
   private age = -1;
+  private brief = false;
   private readonly at = new T.Vector3();
   /** It blows from where the players look, hard at first, and then the air stays restless. */
   wind(ctx: ClientContext): Vec3 | null {
     const t = this.age;
-    if (t < 0 || t > 24) return null;
+    if (t < 0 || t > (this.brief ? 4 : 24)) return null;
     this.at.set(0, 0, 1).applyQuaternion(ctx.camera.quaternion).setY(0).normalize();
     const force = t < 2.2 ? 15 : 4.6 * Math.max(0.35, 1 - (t - 2.2) / 20);
     return [this.at.x * force + force * 0.35, 0, this.at.z * force];
   }
-  begin(ctx: ClientContext) {
+  /** `brief`: one that passes, of src/shared/gust.ts. It takes the sight for a second and a half and is gone after four. */
+  begin(ctx: ClientContext, brief = false) {
+    // A small one does not cut a big one short.
+    if (brief && this.veil) return;
     this.end();
+    this.brief = brief;
     const veil = (this.veil = document.createElement('div'));
     veil.style.cssText = 'position:absolute;inset:0;pointer-events:none;opacity:0;overflow:hidden';
     // Two sheets of soft noise drift over each other. One flat colour would look like a fault.
@@ -320,15 +326,15 @@ export class DustWave {
     this.age += dt;
     if (this.age > 24) this.age = -1;
     if (!this.veil) return;
-    const t = this.age, thick = t < 0.45 ? t / 0.45 : t < 2.3 ? 1 : Math.max(0, 1 - (t - 2.3) / 3.6);
-    this.veil.style.opacity = String(0.93 * thick * (t < 2.3 ? 1 : thick));
+    const t = this.age, [comes, stays, thins] = this.brief ? [0.25, 1.5, 2.5] : [0.45, 2.3, 3.6], thick = t < comes ? t / comes : t < stays ? 1 : Math.max(0, 1 - (t - stays) / thins);
+    this.veil.style.opacity = String(0.93 * thick * (t < stays ? 1 : thick));
     [...this.veil.children].slice(0, 2).forEach((sheet, k) => { (sheet as HTMLElement).style.transform = `translate(${(k ? -1 : 1) * t * 26}px,${-t * (18 + 14 * k)}px) scale(${1 + t * 0.05})`; });
     // A friend, or somebody of the story, holds up his phone after a moment, and moves it.
     const me = ctx.local?.position, near = [...(ctx.snapshot?.people ?? []).map((h) => h.position), ...(ctx.snapshot?.players ?? []).filter((p) => p.id !== ctx.transport.playerId).map((p) => p.position)].filter((p) => me && Math.hypot(p[0] - me[0], p[1] - me[1], p[2] - me[2]) < 9)[0];
     if (near) this.put(this.lamp, [near[0] + 0.32 + Math.sin(t * 2.3) * 0.12, near[1] + 1.42 + Math.sin(t * 3.1) * 0.07, near[2]], ctx, Math.max(0, Math.min(1, (t - 0.8) * 2.5)) * (0.9 + Math.sin(t * 17) * 0.06));
     const gaze = ctx.snapshot?.course?.gaze;
     if (gaze && !gaze.on) this.put(this.day, gaze.at, ctx, 0.75);
-    if (t > 6) this.drop();
+    if (t > stays + thins + 0.1) this.drop();
   }
   private drop() {
     this.veil?.remove();

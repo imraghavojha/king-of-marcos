@@ -13,6 +13,8 @@ interface Block { x: number; z: number; vao: WebGLVertexArrayObject; buffers: We
 interface Pictures { size: number; levels: number; tiles: string[] }
 export interface GroundIndex { fine: Pictures; far: Pictures; streets: string[]; /** Tiles with a map of how much sky each place sees, `x_z.open`. */ open?: string[] }
 const OPEN = 128;
+/** Bytes of pictures sent to the chip in one go. */
+const BITE = 300_000;
 /** Pictures of one size, as layers of one texture. */
 class Album {
   readonly map: WebGLTexture; readonly free: number[]; readonly has: Set<string>; readonly set: Pictures; private readonly gl: GL; private readonly format: number;
@@ -21,8 +23,9 @@ class Album {
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, set.levels, this.format, set.size, set.size, layers);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v); if (soft) gl.texParameteri(gl.TEXTURE_2D_ARRAY, soft.TEXTURE_MAX_ANISOTROPY_EXT, 2);
   }
-  put(data: Uint8Array): number {
-    const { gl, set } = this, layer = this.free.pop()!; let at = 0; gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.map); for (let l = 0; l < set.levels; l++) { const s = set.size >> l, n = Math.max(1, s >> 2) ** 2 * 8; gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY, l, 0, 0, layer, s, s, 1, this.format, data, at, n); at += n; } return layer;
+  /** Sends one size of a picture and returns where the next one starts, or 0 after the last. */
+  put(data: Uint8Array, layer: number, level: number, at: number): number {
+    const { gl, set } = this, s = set.size >> level, n = Math.max(1, s >> 2) ** 2 * 8; gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.map); gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY, level, 0, 0, layer, s, s, 1, this.format, data, at, n); return level + 1 < set.levels ? at + n : 0;
   }
 }
 
@@ -55,6 +58,7 @@ export class Ground {
 
   /** Builds and loads what is near and missing, `most` tiles a call, and forgets what is far behind. */
   stream(x: number, z: number, most = 1): void {
+    for (let n = most; n > 0 && this.feed.length; n--) if (this.feed[0]()) this.feed.shift();
     const { tiles, blocks, reach, far } = this, want: [number, () => void][] = [], away = (X: number, Z: number, size: number): number => { const a = Math.max(X - x, 0, x - X - size), b = Math.max(Z - z, 0, z - Z - size); return Math.sqrt(a * a + b * b); };
     for (let j = Math.floor((z - reach) / S); j <= (z + reach) / S; j++) for (let i = Math.floor((x - reach) / S); i <= (x + reach) / S; i++) { const d = away(i * S, j * S, S), key = `${i}_${j}`; if (d < reach && !tiles.has(key)) want.push([d, () => this.tile(key, i, j)]); }
     for (let j = Math.floor((z - far) / BLOCK); j <= (z + far) / BLOCK; j++) for (let i = Math.floor((x - far) / BLOCK); i <= (x + far) / BLOCK; i++) { const d = away(i * BLOCK, j * BLOCK, BLOCK), key = `${i}_${j}`; if (d < far && !blocks.has(key)) want.push([d + 60, () => this.block(key, i * BLOCK, j * BLOCK)]); }
@@ -92,11 +96,20 @@ export class Ground {
     this.worker.onmessage ??= ({ data: m }: MessageEvent<{ id: number; out?: Uint8Array; error?: string }>) => { if (m.error) console.warn('A picture of the ground is broken:', m.error); this.waiting.get(m.id)?.(m.out ?? null); this.waiting.delete(m.id); };
     const id = ++this.asks; this.worker.postMessage({ id, data }, [data]); return new Promise((done) => this.waiting.set(id, done));
   }
+  /** Pictures that have arrived and wait for their turn: while one plays, the chip gets one bite of at most `BITE` bytes per frame. */
+  private readonly feed: (() => boolean)[] = [];
+  private send(t: Tile, what: 'fine' | 'far', data: Uint8Array): Promise<void> {
+    const album = this.albums[what]; let layer = -1, level = 0, at = 0;
+    return new Promise((done) => this.feed.push(() => {
+      const gone = this.tiles.get(t.key) !== t; if (layer < 0) { if (gone || !album.free.length) { done(); return true; } layer = album.free.pop()!; } else if (gone) { album.free.push(layer); done(); return true; }
+      for (let left = BITE; left > 0;) { const next = album.put(data, layer, level++, at); if (!next) { t[what] = layer; note(`ground ${what} ${t.key}`); done(); return true; } left -= next - at; at = next; } return false;
+    }));
+  }
   private async load(t: Tile, what: 'fine' | 'far' | 'streets' | 'open'): Promise<void> {
     this.busy++; const { gl, assets } = this, end = { fine: 'webp', far: 'far.webp', streets: 'streets', open: 'open' }[what];
     try {
       const file = await assets.buffer(`lean/ground/${t.key}.${end}`);
-      if (what === 'open') this.see(t, new Uint8Array(await unzip(file))); else if (what !== 'streets') { const picture = await this.packed(file); if (this.tiles.get(t.key) === t && picture && this.albums[what].free.length) { t[what] = this.albums[what].put(picture); note(`ground ${what} ${t.key}`); } }
+      if (what === 'open') this.see(t, new Uint8Array(await unzip(file))); else if (what !== 'streets') { const picture = await this.packed(file); if (picture) await this.send(t, what, picture); }
       else { const data = await unzip(file); if (this.tiles.get(t.key) !== t) return; const n = new Uint32Array(data, 0, 2), vb = buffer(gl, gl.ARRAY_BUFFER, new Uint8Array(data, 8, n[0] * 20)), ib = buffer(gl, gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(data, 8 + n[0] * 20, n[1])); t.streets = { vao: vertexArray(gl, vb, 20, TOWN_VERTEX(gl), ib), buffers: [vb, ib], count: n[1] }; note(`street pieces ${t.key} ${(data.byteLength / 1e6).toFixed(1)} MB`); }
       t.wants.splice(t.wants.indexOf(what), 1);
     } catch (error) { console.warn('No ground for', t.key, (error as Error).message); } finally { this.busy--; }

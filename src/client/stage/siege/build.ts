@@ -166,12 +166,15 @@ export function material() {
   const order: Node = p.y.sub(4).div(15).clamp().mul(0.58).add(surfaceNoise(plane.mul(0.13)).g.mul(0.3)).add(fine.r.sub(0.5).mul(0.12)).add(0.03).toConst(), eaten: Node = burn.mul(1.12).sub(order).toConst();
   const coal: Node = smoothstep(0, 0.1, eaten).toConst(), thin: Node = hide.max(cloth).toConst();
   m.colorNode = mix(color, vec3(0.012, 0.0105, 0.0095).mul(grain.r.add(0.5)), coal.mul(0.94));
-  const edge: Node = smoothstep(0.0, 0.035, eaten).mul(smoothstep(0.1, 0.045, eaten)).add(thin.mul(smoothstep(0.1, 0.15, eaten))), cracks: Node = wood.mul(coal).mul(smoothstep(0.6, 0.7, grain.b.add(fine.a.sub(0.5).mul(0.3)))).mul(0.6);
-  const breath: Node = frame.time.mul(2.3).add(p.x.mul(3)).add(p.y.mul(2)).sin().mul(0.25).add(0.75);
-  m.emissiveNode = own.mul(part.z).add(vec3(1, 0.23, 0.035).mul(edge.add(cracks)).mul(breath).mul(burn.greaterThan(0.001).select(520, 0)));
+  // What glows is a thin line: white-yellow where the skin is being eaten, dark red a hand's breadth behind it. Between them it is black.
+  // Broad patches of one orange look like paint.
+  const cut: Node = fine.g.mul(0.07).add(0.115).toConst(), rimmed: Node = thin.mul(smoothstep(0.03, 0.002, cut.sub(eaten).abs())).toConst(), creeps: Node = smoothstep(0, 0.008, eaten).mul(smoothstep(0.026, 0.01, eaten)).mul(smoothstep(0.42, 0.6, fine.a)).toConst();
+  const cracks: Node = wood.mul(coal).mul(smoothstep(0.66, 0.74, grain.b.add(fine.a.sub(0.5).mul(0.3)))).mul(smoothstep(0.45, 0.62, broad.b)).toConst();
+  const breath: Node = frame.time.mul(2.3).add(p.x.mul(3)).add(p.y.mul(2)).sin().mul(0.25).add(0.75), heat: Node = rimmed.max(creeps.mul(0.6)).max(cracks.mul(0.4)).toConst();
+  m.emissiveNode = own.mul(part.z).add(mix(vec3(1, 0.09, 0.008), vec3(1, 0.44, 0.1), heat.mul(heat)).mul(heat.mul(heat).mul(1500).add(heat.mul(130))).mul(breath).mul(burn.greaterThan(0.001).select(1, 0)));
   // Holes from arrows and years, and later from the fire.
   const hole: Node = pore.b.mul(0.35).add(blotch.a.mul(0.75)).greaterThan(0.86).and(rim.greaterThan(0.12)).and(hide.greaterThan(0.5));
-  m.maskNode = hole.not().and(thin.greaterThan(0.5).and(eaten.greaterThan(fine.g.mul(0.07).add(0.115))).not());
+  m.maskNode = hole.not().and(thin.greaterThan(0.5).and(eaten.greaterThan(cut)).not());
   // Only running water shines, and only a little. Loose fibre swallows light that comes in low.
   const drip: Node = smoothstep(0.6, 0.72, run.r).mul(hide).mul(coat.oneMinus()).toConst();
   const dry: Node = wood.mul(0.86).add(hide.mul(0.95)).add(cloth.mul(0.95)).add(iron.mul(0.55)).add(paint.mul(0.42)), damp: Node = wood.mul(0.56).add(hide.mul(0.9)).add(cloth.mul(0.88)).add(iron.mul(0.34)).add(paint.mul(0.24));

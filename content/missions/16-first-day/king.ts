@@ -1,10 +1,11 @@
 import type { MissionContext } from '../../../src/sim/mission.ts';
 import { Button, type Vec3 } from '../../../src/shared/types.ts';
 import { newMotion } from '../../../src/shared/movement.ts';
+import { hidden } from '../../../src/sim/director.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { areas, corridorStarts, UP } from './places.ts';
+import { areas, corridorStarts, ROUND, STOPS } from './places.ts';
 import { hour, slots } from './night.ts';
 import { lines } from './lines.ts';
 
@@ -16,6 +17,13 @@ export const LITTER = 4, HORSE = 8, LAST = 11, ALL = 13;
 export function truce(c: C) {
   const g = host(c), a = g.s.army, v = a.view;
   for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !v.engine[i] && !a.boss[i]) pose(g, i, 'sit');
+  // A captain nobody has beaten in the Quad comes after you, and the truce is for him as well. He puts his hands down, and once nobody looks he has gone.
+  for (const name of a.groups) if (name.startsWith('captain/')) for (const i of slots(c, name)) {
+    if (!(a.hp[i] > 0)) continue;
+    [a.wind[i], a.special[i], a.delay[i], a.passive[i], a.steady[i], a.calm[i]] = [0, 0, 30, 1, 4e9, 1];
+    v.pose[i] = 3;
+    if (hidden(g, v.x[i], v.y[i], v.z[i])) c.retire(v.id[i]);
+  }
   g.s.missiles = g.s.missiles.filter((m) => !m.enemy);
 }
 /** Takes away the two pieces of ridge above the repair walk. */
@@ -34,11 +42,50 @@ function hatch(c: C) {
 export function wayUp(c: C): Vec3 {
   const { counters } = c;
   if (c.players.some((p) => p.health > 0 && p.position[1] > 22)) return counters.asked !== undefined ? areas.rope.center : areas.king.center;
-  let k = counters.up ?? 0;
-  const p = c.players.find((q) => q.health > 0);
-  if (p) UP.forEach((at, i) => { if (i >= k && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < 3 && Math.abs(p.position[1] - at[1]) < 1.6) k = i + 1; });
-  counters.up = k;
-  return UP[Math.min(k, UP.length - 1)];
+  // First he himself. Then the ladder of his own men, straight up to the ridge.
+  if ((counters.round ?? 0) >= LENGTH || counters['king/dead'] !== undefined) return areas.ladder.center;
+  const [i] = slots(c, 'king'), v = host(c).s.army.view;
+  return i === undefined ? areas.ladder.center : [v.x[i], v.y[i], v.z[i]];
+}
+const legs = ROUND.slice(1).map((p, i) => Math.hypot(p[0] - ROUND[i][0], p[2] - ROUND[i][2])), LENGTH = legs.reduce((a, b) => a + b, 0);
+/** Metres a second: beside his wounded, on the rungs. Seconds at each thing he lays down, and until he goes on alone. */
+const STROLL = 1.7, RUNGS = 2.9, LAYS_DOWN = 2.4, ALONE = 9;
+/** One walks beside him. He waits for whoever stays behind, but not for ever. True: he is up there. */
+function round(c: C, i: number): boolean {
+  const g = host(c), v = g.s.army.view, { counters } = c, d = counters.round ?? 0, [ux, uy, uz] = areas.king.center, foot = areas.ladder.center;
+  if (counters.above !== undefined) return true;
+  const above = () => { [v.x[i], v.y[i], v.z[i]] = [ux, uy, uz]; v.yaw[i] = 1.4; counters.round = LENGTH; mark(c, 'above'); return true; };
+  // Somebody has gone up another way, and nobody is down here to see him.
+  if (c.players.some((p) => p.health > 0 && p.position[1] > 22) && !c.near([v.x[i], v.y[i], v.z[i]], 40)) return above();
+  if (d >= LENGTH) {
+    const up = (counters.rungs = (counters.rungs ?? 0) + RUNGS / 30), high = Math.min(up, uy - 0.02);
+    [v.x[i], v.y[i], v.z[i]] = [foot[0], 0.02 + high, foot[2]];
+    [v.anim[i], v.phase[i], v.yaw[i]] = [anim.climb, (high * 0.9) % 1, 1.4];
+    return high < uy - 0.02 ? false : above();
+  }
+  let n = 0, rest = d;
+  while (n < legs.length - 1 && rest > legs[n]) rest -= legs[n++];
+  const p = ROUND[n], q = ROUND[n + 1], t = rest / legs[n], x = p[0] + (q[0] - p[0]) * t, z = p[2] + (q[2] - p[2]) * t;
+  [v.x[i], v.z[i]] = [x, z];
+  v.y[i] = g.world.groundHeight(x, z, 0.6);
+  v.yaw[i] = Math.atan2(p[0] - q[0], p[2] - q[2]);
+  const k = STOPS.findIndex((at, j) => d >= at && !(since(c, 'king/lays/' + j) > LAYS_DOWN)), beside = c.near([x, 0.02, z], 6);
+  if (k >= 0) {
+    if (mark(c, 'king/lays/' + k)) c.act({ signal: 'king/lays/' + k });
+    v.anim[i] = anim.kneel;
+    v.phase[i] = 0;
+    return false;
+  }
+  counters.waits = beside ? 0 : (counters.waits ?? 0) + 1;
+  // Nobody comes near him at all: then he goes his round alone.
+  const goes = (since(c, 'met') > 1.5 && (beside || counters.waits > ALONE * 30)) || since(c, 'house') > 25;
+  if (goes) counters.round = d + STROLL / 30;
+  [v.anim[i], v.phase[i]] = goes ? [anim.walk, (c.tick % 34) / 34] : [anim.idle, 0];
+  if (counters.round >= LENGTH) {
+    // He asks while he has a hand on the ladder. What one answers is a deed, up there.
+    if (mark(c, 'asked')) c.act(lines.ask);
+  }
+  return false;
 }
 
 export function king(c: C) {
@@ -49,6 +96,7 @@ export function king(c: C) {
     c.act({ ladder: 'hatch', state: 'enable' });
     c.act({ setProp: 'rope', active: false });
     c.act({ spawn: { unit: 'boss', boss: 'king', at: 'king', group: 'king', passive: true, pose: 'guard', yaw: 1.4, contingent: 'household' } });
+    c.act({ setProp: 'bench', active: false });
     c.act({ signal: 'house/ward' });
     mark(c, 'sky');
   }
@@ -66,8 +114,7 @@ export function king(c: C) {
     // Not a target: he stands there with his hands open.
     v.pose[i] = counters.leaves === undefined ? 3 : 0;
   }
-  if (c.near('hall', 26) && mark(c, 'said/ward')) c.act(lines.ward);
-  const up = c.players.filter((p) => p.health > 0 && p.position[1] > 22);
+  const up = c.players.filter((p) => p.health > 0 && p.position[1] > 22), there = alive && counters.leaves === undefined ? round(c, i) : true;
   if (alive && a.hp[i] < a.max[i] && mark(c, 'king/hurt')) {
     c.act(lines.shot);
     c.act({ signal: 'king/hurt' });
@@ -78,18 +125,19 @@ export function king(c: C) {
     c.act(counters.leaves === undefined ? lines.dead : lines.fallen);
     mark(c, 'asked');
   }
-  if (up.length && alive && mark(c, 'met')) c.act(lines.king);
+  if ((up.length || c.near([v.x[i], v.y[i], v.z[i]], 7)) && alive && mark(c, 'met')) c.act(lines.king);
   // He waits until he has their attention. A gun in his face does not count.
-  if (alive && counters.asked === undefined) {
+  if (alive && there && counters.asked === undefined) {
     const heard = up.some((p) => !p.aiming && Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < 6);
     counters.offer = heard ? (counters.offer ?? 0) + 1 : (counters.offer ?? 0);
     if ((counters.offer > 90 || since(c, 'met') > 26) && mark(c, 'asked')) c.act(lines.ask);
   }
   // Nobody has come up. Then his own men have to do it, and it does not wait for ever.
-  if (counters.asked === undefined && since(c, 'house') > 190 && mark(c, 'asked')) c.act(lines.ask);
-  if (counters.asked === undefined) return;
+  if (counters.asked === undefined && since(c, 'house') > 70 && mark(c, 'asked')) c.act(lines.ask);
+  if (counters.asked === undefined || (!there && !up.length)) return;
   if (mark(c, 'rope/out')) {
     c.act({ setProp: 'rope', active: true });
+    c.act({ setProp: 'bench', active: true });
     c.act({ signal: 'rope/out' });
     c.act({ checkpoint: true });
   }
@@ -101,8 +149,14 @@ export function king(c: C) {
     c.act(lines.hand);
     c.act({ signal: 'sky/arrows-rise' });
   }
+  // Or somebody sits down beside him, and leaves it to those whose friends they are. That is an answer as well.
+  if (c.used('bench') && mark(c, 'sits')) {
+    c.act({ setProp: 'bench', active: false });
+    c.act({ signal: 'sky/arrows-rise' });
+  }
+  const sits = counters.sits !== undefined;
   counters.idle = held ? 0 : (counters.idle ?? 0) + 1;
-  counters.pull = (counters.pull ?? 0) + (held ? 1 : since(c, 'asked') > 25 || counters.idle > 450 ? 0.34 : 0) / 30;
+  counters.pull = (counters.pull ?? 0) + (held || sits ? 1 : since(c, 'rope/out') > 12 || counters.idle > 360 ? 0.5 : 0) / 30;
   if (s.objective) s.objective.progress = Math.min(1, counters.pull / ALL);
   if (counters.pull > LITTER && mark(c, 'litter')) c.act({ signal: 'sky/litter' });
   if (counters.pull > HORSE && mark(c, 'horse')) {
@@ -141,6 +195,7 @@ export function release(c: C) {
   counters.sky2 = c.tick;
   c.act({ signal: t >= 5 ? 'sky/thread' : 'sky/closes' });
   c.act({ setProp: 'rope', active: false });
+  c.act({ setProp: 'bench', active: false });
 }
 
 /** Half past nine. */

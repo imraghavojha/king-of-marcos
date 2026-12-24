@@ -15,6 +15,7 @@ S, H0, H1, N = -17.17, -17.05, -15.05, -14.93  # bedroom side and hall side of t
 OUT, BAY, COR = -20.785, -21.455, -10.875
 HOME = dict(flat="home", bounds=(-18.4, -21.6, -5.6, -10.8))
 NEXT = dict(flat="next", bounds=(-5.6, -21.0, 3.4, -10.8))
+FRONT = (-17.64, -10.645)  # hinge of the front door, on the corridor side
 WALL, DOOR = "drywall#dcd8ce@0.02", "#5f2f2c"
 
 
@@ -145,8 +146,7 @@ def furnish(b, light):
     d.wall("switch", -16.32, COR, R["down"])
     d.wall("thermostat", L0, -14.72, R["left"])
     d.wall("calendar", -15.95, COR, R["down"], 1.45)
-    f = d.put("door_flat", -17.1 - 0.52, COR - 0.03, -math.pi / 2 - 0.13, depth="big")
-    f.add("wreath", 0.5, 0.024, 0.0)
+    # The front door is front_door(): inwards it stood 0.6 m from the coats, and the lens went into that pocket.
 
     # Kitchen -------------------------------------------------------------------
     k = d.put("kitchen_run", L0, -13.08, R["left"], solid=(2.1, 0.62, 0.92), label="counter")
@@ -221,7 +221,7 @@ def furnish(b, light):
     h.put("door_room", -11.63, H0 + 0.035, 0.0, depth="big")
 
     # Bedroom 1: the streamer -------------------------------------------------------
-    o = Dress(b, "home bed 1", 2).room(near=0.5, **HOME)
+    o = Dress(b, "home bed 1", 2).room(near=0.5, behind=True, **HOME)
     bed1 = o.put("bedframe", -10.96, -17.19, R["down"], solid=(1.05, 2.0, 0.6), label="bed 1")
     bed1.add("mattress", tint="#d9d7d2", depth="big")
     bed1.add("pillow_head", 0.0, 0.33, 0.555, turn=3, tint="#c9d0d6", depth="big")
@@ -267,7 +267,7 @@ def furnish(b, light):
     o.ceiling("smoke_alarm", -12.6, -17.9)
 
     # Bedroom 2: the engineer ---------------------------------------------------------
-    o = Dress(b, "home bed 2", 2).room(near=0.5, **HOME)
+    o = Dress(b, "home bed 2", 2).room(near=0.5, behind=True, **HOME)
     q = o.put("bedframe", -6.32, OUT + 0.03, R["up"], solid=(1.05, 2.0, 0.6), label="bed 2")
     q.add("mattress", depth="big")
     q.add("duvet_made", tint="#b08a3e", depth="big")
@@ -302,7 +302,7 @@ def furnish(b, light):
     o.put("door_room", -7.0, S - 0.02, R["right"] - 0.05, depth="big")
 
     # Bedroom 3: the one who lifts ------------------------------------------------------
-    o = Dress(b, "home bed 3", 2).room(False, **HOME)
+    o = Dress(b, "home bed 3", 2).room(False, behind=True, **HOME)
     q = o.put("bedframe", -12.85, COR - 0.03, R["down"], solid=(1.05, 2.0, 0.6), label="bed 3")
     q.add("mattress", tint="#b9b6ae", depth="big")
     q.add("duvet_thrown", tint="#6d2a30", depth="big")
@@ -330,7 +330,7 @@ def furnish(b, light):
     o.put("door_room", -12.0, N + 0.02, R["up"] + math.pi / 2 - 0.06, depth="big")
 
     # Bedroom 4: plants, noodles, and a rifle at the back of the closet --------------------
-    o = Dress(b, "home bed 4", 2).room(False, **HOME)
+    o = Dress(b, "home bed 4", 2).room(False, behind=True, **HOME)
     q = o.put("bedframe", -6.32, COR - 0.03, R["down"], solid=(1.05, 2.0, 0.6), label="bed 4")
     q.add("mattress", depth="big")
     q.add("duvet_made", tint="#74866a", depth="big")
@@ -365,10 +365,10 @@ def furnish(b, light):
     b.mark("Mission", "Bedside crate, top", -11.70, -17.39, z + 0.5, "clear patch 0.15 x 0.2 m towards the bed")
 
     # Baths ------------------------------------------------------------------------------
-    m = Dress(b, "home bath south", 2).room(False, **HOME)
+    m = Dress(b, "home bath south", 2).room(False, behind=True, **HOME)
     bath(b, m, OUT, -18.72, True, True, "#5f8a90", "#3d7f86")
     half_bath(b, m, -18.6, S)
-    m = Dress(b, "home bath north", 2).room(False, **HOME)
+    m = Dress(b, "home bath north", 2).room(False, behind=True, **HOME)
     half_bath(b, m, N, -13.16, west=True)
     bath(b, m, -13.04, COR, False, True, "#7c6a86", "#c8c0d0")
 
@@ -490,7 +490,7 @@ def neighbour(b, X):
         o.raw("bulb_string", x, -22.33, o.z + 1.06, 0.0, "w27.2.126r")
     c = b.panels[deck]["centre"]
     b.mark("Mission", "Neighbour's balcony, middle", c.x, c.y, o.z, "she stands here; free floor 0.7 m around, 12 m from the home balcony")
-    e = Dress(b, "next bedrooms", 2).room(False, **NEXT)
+    e = Dress(b, "next bedrooms", 2).room(False, behind=True, **NEXT)
     w = X + 0.062
     for i, (x, y, f_, cover) in enumerate(((2.55, OUT + 0.03, R["up"], "#b8a0a8"), (2.55, N2, R["down"], "#4d7f86"))):
         q = e.put("bedframe", x, y, f_, solid=(1.05, 2.0, 0.6), label=f"next bed {i + 1}")
@@ -510,3 +510,21 @@ def neighbour(b, X):
     e.wall("framed_space", 1.5, -16.27, R["down"], 0.1)
     e.wall("poster_concert", 3.30, -13.2, R["left"], 1.3)
     window(e, 1.9, "#8d6f78")
+
+
+def front_door(b):
+    """Opened outwards and folded flat against the corridor wall, so nothing stands between the player leaving and the lens behind them. Runs after the corridors."""
+    x, y = FRONT
+    z = 2 * 3.25
+    # Nothing leans where the leaf lies
+    keep = []
+    for p in b.props:
+        u, v = b.local(p[1], p[3])
+        h = p[2] - b.info["origin"][1] - z
+        if not (p[10] == "corridor 2 n" and not p[0].startswith(("skin-", "plate_")) and x - 1.45 < u < x + 0.1 and v < y + 0.55 and -0.1 < h < 2.2):
+            keep.append(p)
+    print(f"front door: {len(b.props) - len(keep)} things moved out of its way")
+    b.props = keep
+    wall = min((n for n in b.panels if n.startswith("h2.-1.")), key=lambda n: abs(b.panels[n]["centre"].x - x))
+    Dress(b, "corridor 2 n", 2).raw("door_flat", x, y, z + 0.003, math.pi - 0.06, wall, depth="big")
+

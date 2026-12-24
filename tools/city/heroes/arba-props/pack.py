@@ -242,7 +242,7 @@ def main():
         if key in pictures:
             im = pictures[key].resize((iw, ih), Image.LANCZOS)
             a = np.asarray(im, np.uint8).copy()
-            b = np.dstack([np.full((ih, iw), 128, np.uint8)] * 2 + [np.full((ih, iw), 60 if key.startswith("screen") or key in ("mirror", "tv_news") else 90 if key[:3] in ("can", "tin") else 170, np.uint8), np.full((ih, iw), 255, np.uint8)])
+            b = np.dstack([np.full((ih, iw), 128, np.uint8)] * 2 + [np.full((ih, iw), 60 if key.startswith(("screen", "win_")) or key in ("mirror", "tv_news") else 90 if key[:3] in ("can", "tin") else 170, np.uint8), np.full((ih, iw), 255, np.uint8)])
             if a[..., 3].min() < 200 and not key.startswith("mark_"):
                 solid = a[..., 3:] > 60
                 edge_ = a[..., :3][solid[..., 0]].mean(0)
@@ -317,7 +317,7 @@ def main():
                     elif key.startswith("mark_"):
                         flags |= 16
                         # Stains only take light away. They come second in the index, the paint first.
-                        if key.startswith(("mark_oil", "mark_arc", "mark_tread", "mark_dirt", "mark_edge", "mark_wet", "mark_foot", "mark_scuff", "mark_shoe", "mark_hands", "mark_dent")):
+                        if key.startswith(("mark_oil", "mark_arc", "mark_tread", "mark_dirt", "mark_edge", "mark_wet", "mark_foot", "mark_soot", "mark_crack", "mark_scuff", "mark_shoe", "mark_hands", "mark_dent")):
                             cut |= tri
                     elif key == "fir" or key == "boxleaf" or key.startswith(("hoof", "cut_")):
                         flags |= 4
