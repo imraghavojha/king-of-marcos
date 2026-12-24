@@ -163,8 +163,9 @@ const engineers: Plan<State> = {
         out.z = z - Math.sin(s.yaw) * (n ? 0.45 : -0.45) + Math.cos(s.yaw) * 0.6;
         const there = Math.hypot(out.x - v.x[i], out.z - v.z[i]) < 0.8;
         if (there) out.anim = A.operate;
-        // Until then he keeps behind his own shield, wherever that is by now.
-        else if (own !== undefined && Math.hypot(v.x[own] - v.x[i], v.z[own] - v.z[i]) < 3) {
+        // Until then he keeps behind his own shield, wherever that is by now. Not if nobody is looking, and not for
+        // ever: a wall may stand where the shield wants to go.
+        else if (own !== undefined && !s.hid && c.age < 180 && Math.hypot(v.x[own] - v.x[i], v.z[own] - v.z[i]) < 3) {
           out.x = v.x[own] + Math.sin(s.yaw) * 1.25;
           out.z = v.z[own] + Math.cos(s.yaw) * 1.25;
         }
