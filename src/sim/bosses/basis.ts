@@ -18,6 +18,14 @@ export const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** Ticks. No blow of a boss lands sooner than this after its tell, on any difficulty. */
 export const TELL = 14;
+/** The first time an attack comes it is slower by this, and never shorter than so many ticks. */
+const LESSON = 1.8, SHOWN = 40;
+/** Health that is left to somebody whom an attack hits that they have never seen. */
+export const KEPT = 25;
+/** Ticks after an attack has been shown for the first time in which he begins no other. Enough to get up and away. */
+const RESPITE = 90;
+/** Metres from which somebody who sees an attack has learnt it as well. */
+const SEEN = 30;
 /** Ticks after a wound in which he only gets away. */
 export const CHANGE = 40;
 /** Ticks for which somebody who has just joined is not chosen. */
@@ -132,6 +140,27 @@ export class Body {
   taught(rule: string) { return this.has('rule/' + rule); }
   teach(rule: string) { if (this.once('rule/' + rule)) this.say('rule/' + rule); }
 
+  // ---- Every attack teaches itself. The first time it is slower, its sign is larger, and it kills nobody.
+  /** Has nobody seen this attack yet? */
+  first(id: string) { return !this.has('lesson/' + id); }
+  /** Ticks of warning for this attack now. Ask when it begins, and keep the answer: it changes when it lands. */
+  slow(id: string, ticks: number) { return this.first(id) ? Math.max(SHOWN, this.warned(ticks * LESSON)) : this.warned(ticks); }
+  /** The larger sign. Call it when an attack begins, together with whatever else is said. */
+  announce(id: string) { if (this.first(id)) this.say('first/' + id); }
+  /** It hits somebody. Whoever has never seen it lives to tell. */
+  hurts(id: string, p: PlayerState, amount: number, from: Vec3) {
+    if (!this.has('saw/' + id + '/' + p.id)) amount = Math.min(amount, p.health - KEPT);
+    if (amount > 0) hurt(this.g, p, amount, from, false, true);
+  }
+  /** It has come down, on somebody or on nobody. Whoever was near enough and could see it knows it from now on. */
+  shown(id: string) {
+    if (this.first(id)) this.set('respite', this.c.tick + RESPITE);
+    this.mark('lesson/' + id);
+    for (const p of this.standing()) if (flat(p.position, this.at) < SEEN && this.sees(p)) this.set('saw/' + id + '/' + p.id, 1);
+  }
+  /** They have just been taught something. He begins nothing new until they have had time to get away. */
+  get respite() { return this.c.tick < this.get('respite'); }
+
   // ---- Openings
   get open() { return this.c.tick < this.get('openTo') ; }
   opens(ticks: number, why: string) {
@@ -165,23 +194,26 @@ export class Body {
 
   // ---- Blows
   /** Ticks that this blow is announced, here and now. */
-  tell(b: Blow) { return this.warned(b.tell); }
+  tell(b: Blow) { return this.busy && this.def.blows[this.get('blow')].id === b.id ? this.get('long', this.warned(b.tell)) : this.slow(b.id, b.tell); }
   /** A warning of this many ticks on this difficulty, as for everybody in the army, but never as short as theirs may be. */
   warned(ticks: number) { return Math.max(TELL, Math.round(ticks * rules(this.g).tell)); }
   get busy() { return this.has('blow'); }
   strike(id: string, at: ArrayLike<number>, whom?: PlayerState) {
     const n = this.def.blows.findIndex((b) => b.id === id);
-    if (n < 0 || this.busy || this.open) return false;
+    if (n < 0 || this.busy || this.open || this.respite) return false;
     const b = this.def.blows[n];
     // Never two things at once: not while somebody whom it would meet is in a net or on a hook.
     if (this.standing().some((p) => (p === whom || flat(p.position, at) < b.reach + 1) && this.spared(p))) return false;
-    if (whom && b.push) this.grip(whom, this.tell(b));
+    const long = this.tell(b);
+    if (whom && b.push) this.grip(whom, long);
+    this.set('long', long);
     this.set('blow', n);
     this.mark('blowAt');
     this.put('blow', at);
     this.set('whom', whom ? whom.id : -1);
     if (whom) this.chose(whom);
     this.say('tell/' + id);
+    this.announce(id);
     return true;
   }
   /** Carries a blow on. True while it, or the rest after it, is all he does. Returns whom it hit through `hits`. */
@@ -189,12 +221,14 @@ export class Body {
     if (!this.busy) return false;
     const b = this.def.blows[this.get('blow')], long = this.tell(b), t = this.since('blowAt'), v = this.g.s.army.view;
     const whom = this.c.players.find((p) => p.id === this.get('whom', -1) && p.health > 0);
-    if (whom && b.fixed !== undefined && t < long - Math.max(TELL, b.fixed)) this.put('blow', whom.position);
+    const lesson = this.first(b.id), fixed = b.fixed === undefined ? undefined : Math.max(TELL, b.fixed) * (lesson ? LESSON : 1);
+    if (whom && fixed !== undefined && t < long - fixed) this.put('blow', whom.position);
     const to = this.place('blow');
     if (whom && t < long) this.aims(whom);
     if (t <= long) {
-      if (b.shape === 'spot' || t < 4 || (b.fixed !== undefined && t < long - Math.max(TELL, b.fixed))) this.turn(to, 9);
-      v.anim[this.i] = t < long * 0.7 ? anim.brace : anim.attackHigh;
+      if (b.shape === 'spot' || t < 4 || (fixed !== undefined && t < long - fixed)) this.turn(to, 9);
+      // The first time he throws up his arms before he strikes. That can be seen from the other end of a hall.
+      v.anim[this.i] = lesson ? (t < long * 0.45 ? anim.cheer : anim.attackHigh) : t < long * 0.7 ? anim.brace : anim.attackHigh;
       v.phase[this.i] = Math.min(0.99, t / long);
     }
     if (t === long) this.lands(b, to, hits);
@@ -215,11 +249,13 @@ export class Body {
       const dx = x - at[0], dz = z - at[2], d = Math.hypot(dx, dz);
       if (b.shape === 'spot' ? flat(p.position, to) > b.reach : d > b.reach || (d > 0.5 && (-dx * Math.sin(yaw) - dz * Math.cos(yaw)) / d < (b.arc ?? 0.18))) continue;
       if (this.g.world.covered(at[0], at[1] + 1.3, at[2], x, y + 1, z)) continue;
-      hurt(this.g, p, b.damage, [at[0], at[1] + 1.4, at[2]], false, true);
+      this.hurts(b.id, p, b.damage, [at[0], at[1] + 1.4, at[2]]);
       // The wound is one thing, being thrown another.
       if (b.push && this.takes(p)) knock(p, dx, dz, b.push);
       hits.push(p);
     }
+    // A blow that could not hit anybody yet has not been the first one.
+    if (shown) this.shown(b.id);
     if (b.rule) this.teach(b.rule);
     this.set('hit', hits.length ? 1 : 0);
     if (b.rest > 0) this.opens(b.rest, b.id);
@@ -379,13 +415,15 @@ function suffer(b: Body) {
   };
   const front = !struck && def.ward !== undefined && !b.open && !b.end && !b.changing && !blast && b.get('unwarded') === 0;
   if (front) {
+    // Slung over the back, for a ride away from everybody: then it is there, and nothing in front.
+    const way = v.yaw[i] + (b.get('slung') ? Math.PI : 0);
     // A knife leaves no direction behind. Its owner stands somewhere.
     const from = hits.length
-      ? hits.map((h) => facing(v.yaw[i], h.impulse))
-      : [facing(v.yaw[i], [v.x[i] - (b.pick(3)?.position[0] ?? v.x[i]), 0, v.z[i] - (b.pick(3)?.position[2] ?? v.z[i])])];
+      ? hits.map((h) => facing(way, h.impulse))
+      : [facing(way, [v.x[i] - (b.pick(3)?.position[0] ?? v.x[i]), 0, v.z[i] - (b.pick(3)?.position[2] ?? v.z[i])])];
     const turned = from.filter((f) => f > def.ward!).length;
     // Sparks, not blood.
-    for (const h of hits) if (facing(v.yaw[i], h.impulse) > def.ward!) h.armor = 'deflect';
+    for (const h of hits) if (facing(way, h.impulse) > def.ward!) h.armor = 'deflect';
     if (turned) {
       hp = last - (last - hp) * (1 - turned / from.length);
       if (b.since('wardAt') > 12) {

@@ -103,7 +103,7 @@ test('hold: leaning on the door keeps it shut, letting go loses it, and it reall
   const lazy = game(play, setup, { course: doorway }), c = lazy.world.course!, shut = c.pose(0, lazy.s.time).r.slice();
   run(lazy, 60);
   assert.equal(lazy.s.players[0].play?.danger ?? 0, 0, 'time to get there');
-  run(lazy, 100);
+  run(lazy, 160);
   assert.ok(Math.abs(c.pose(0, lazy.s.time).r[0] - shut[0]) > 0.01, 'it moves');
   run(lazy, 300, {}, () => lazy.runtime.big !== 'play');
   assert.equal(lazy.runtime.big, 'worse');

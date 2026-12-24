@@ -19,7 +19,7 @@ say() { echo "[$((SECONDS - began)) s] $*"; }
 node -e 'const [a, b] = process.versions.node.split(".").map(Number); if (a < 22 || (a === 22 && b < 18)) { console.error("Node 22.18 or newer is needed, this is " + process.version); process.exit(1); }'
 
 # Files that belong on the Mac or in the release never go into a commit from here.
-for line in '*.glb' 'data/' 'node_modules' 'reports/' '.cloud-*'; do grep -qxF "$line" "$(git rev-parse --git-path info/exclude)" 2>/dev/null || echo "$line" >> "$(git rev-parse --git-path info/exclude)"; done
+for line in '*.glb' 'data/' 'node_modules' 'reports/' '.cloud-*' 'tools/city/heroes/arba-props/colour.bin' 'tools/city/heroes/arba-props/surface.bin'; do grep -qxF "$line" "$(git rev-parse --git-path info/exclude)" 2>/dev/null || echo "$line" >> "$(git rev-parse --git-path info/exclude)"; done
 
 system() {
   local need=()

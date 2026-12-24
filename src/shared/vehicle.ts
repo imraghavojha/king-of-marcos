@@ -54,13 +54,13 @@ export function withinVehicle(
 
 export type VehicleWorld = MovementWorld & { ground?: unknown };
 export type DrivingState = VehicleState & { yaw: number; speed: number };
-type Impact<T> = (state: T, dx: number, dz: number, vx: number, vz: number) => void;
+export type Impact<T> = (state: T, dx: number, dz: number, vx: number, vz: number) => void;
 const level: VehicleWorld = { groundHeight: () => 0 };
 
 /** Client replay of one 30 Hz driver input. The input objects are never changed.
  * The server can omit yaw/speed on the wire. Quaternion + longitudinal speed
  * reconstruct the wheel frame without estimating it from a screen position. */
-export function stepVehicle(state: VehicleState, f: InputFrame | null, world: VehicleWorld = level): DrivingState {
+export function stepVehicle(state: VehicleState, f: InputFrame | null, world: VehicleWorld = level, impact?: Impact<DrivingState>): DrivingState {
   const yaw = 2 * Math.atan2(state.rotation[1], state.rotation[3]);
   const speed = state.driveSpeed ?? -Math.sin(yaw) * state.velocity[0] - Math.cos(yaw) * state.velocity[2];
   const v: DrivingState = {
@@ -72,7 +72,7 @@ export function stepVehicle(state: VehicleState, f: InputFrame | null, world: Ve
     yaw,
     speed,
   };
-  integrateVehicle(v, f, world);
+  integrateVehicle(v, f, world, impact);
   return v;
 }
 
@@ -102,7 +102,7 @@ function aboard(v: DrivingState, course: NonNullable<MovementWorld['course']>) {
   p[2] += fx * slide;
 }
 
-/** Mutating host path. Only the authoritative host can break walls on impact. */
+/** Changes `v`. Only the host really breaks walls. Whoever predicts can say in `impact` what he expects to give way. */
 export function integrateVehicle<T extends DrivingState>(
   v: T,
   f: InputFrame | null,

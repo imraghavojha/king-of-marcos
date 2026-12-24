@@ -114,6 +114,11 @@ export const works: Plan<Works> = {
   broken: (c, s) => c.phase !== 'built' && c.phase !== 'lift' && !!SITES[s.site] && (stands(c.g, s.site) || run(c, SITES[s.site].at[0], SITES[s.site].at[2])),
 };
 const stands = (g: Band['g'], site: number) => { const k = g.world.course; return !!k && k.state.starts[k.piece(SITES[site].id)] > 0; };
+const nearest = (g: Band['g'], x: number, z: number) => {
+  let best: readonly number[] | undefined, far = Infinity;
+  for (const p of g.s.players) { const d = Math.hypot(p.position[0] - x, p.position[2] - z); if (p.health > 0 && d < far) [best, far] = [p.position, d]; }
+  return best;
+};
 /** Nobody stays on top of one. Whoever was lifted up with it slides off to the side he is nearer to. Lives in every act. */
 export function offIt(g: Band['g']) {
   const a = g.s.army, v = a.view;
@@ -123,7 +128,9 @@ export function offIt(g: Band['g']) {
     for (let i = 0; i < v.count; i++) {
       const x = v.x[i] - at[0], z = v.z[i] - at[2], across = x * sin + z * cos;
       if (!(a.hp[i] > 0) || v.y[i] < at[1] + 0.6 || v.y[i] > at[1] + 2.4 || Math.abs(x * cos - z * sin) > 3 || Math.abs(across) > 0.8) continue;
-      const step = across < 0 ? -0.06 : 0.06;
+      // Whoever walks is on the way to somebody and goes off on that side, or his own pace cancels the push and he strolls along the top.
+      const walks = v.anim[i] === anim.walk || v.anim[i] === anim.run, to = walks ? nearest(g, v.x[i], v.z[i]) : undefined;
+      const side = to ? (to[0] - at[0]) * sin + (to[2] - at[2]) * cos : across, step = (side < 0 ? -1 : 1) * (to ? 0.12 : 0.06);
       v.x[i] += sin * step;
       v.z[i] += cos * step;
     }

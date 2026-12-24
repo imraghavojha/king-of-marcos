@@ -4,6 +4,9 @@ import type { ClientContext } from '../../../src/client/core/context.ts';
 import { settings } from '../../../src/client/core/settings.ts';
 import { Scene } from '../../../src/client/audio/engine.ts';
 import { wake } from '../../../src/client/stage/film/scenes/wake.ts';
+import { title } from '../../../src/client/stage/film/scenes/overpass.ts';
+import { below, caught } from '../../../src/client/stage/film/scenes/gladiator.ts';
+import { pen } from '../../../src/client/stage/film/scenes/quiet-floor.ts';
 import { point } from '../../../src/client/stage/film/tracks.ts';
 import type { Place } from '../../../src/client/audio/space.ts';
 import { ANIMS, UNITS } from '../../../src/shared/constants.ts';
@@ -46,6 +49,11 @@ function film(skipAt: number): Script['step'] {
     if (t < wake.control) { s.at[0] = eye[0]; s.at[1] = eye[1] - 1.5; s.at[2] = eye[2]; }
     s.speed = t > wake.control + 1.6 && t < wake.control + 3 ? 1.6 : 0;
   };
+}
+/** A scene whose sounds are recordings: only its clock and its sounds are needed, no camera. */
+function reel(of: { noises?: { at: number; id: string; position: Vec3 }[] }): Script['step'] {
+  let n = 0;
+  return (s) => { const t = s.t - 0.5, all = of.noises!; if (t < 0) { n = 0; return; } ((s.scene.ctx as any).film ??= {}).active = true; for (; n < all.length && t >= all[n].at; n++) s.scene.film.hear({ id: all[n].id, position: all[n].position, scene: true }); };
 }
 const SAID = [...['kill', 'door', 'burn', 'free', 'cut', 'steal', 'hold', 'leave'].map((g) => `encounter/shields/${g}`), ...['roof', 'blast', 'far', 'still', 'run', 'officer', 'wheels', 'indoors'].map((h) => `answer/${h}/seen`), 'answer/far/over', 'band/shields/form', 'band/shields/close', 'band/shields/volley', 'band/shields/charge', 'band/shields/broken'];
 function said(s: Stage) { const n = Math.floor(s.t / 4); if (SAID[n] && at(s, n * 4 + 1)) s.events.push({ type: 'mission', id: s.scene.mission, phase: SAID[n], at: [30, 0, s.at[2] - 40] }); }
@@ -158,6 +166,12 @@ export const SCENES: Record<string, Script> = {
   // The opening scene from its own file: cues, camera and all. Then the player stands, and takes a few steps. `skip` holds the key at 6.8 s.
   wake: { seconds: 24, mission: '01-quiet-hours', place: 'room', indoors: 1, hour: 6.7, music: true, step: film(Infinity) },
   skip: { seconds: 12, mission: '01-quiet-hours', place: 'room', indoors: 1, hour: 6.7, music: true, step: film(6.8) },
+  title: { seconds: 24, mission: '01-quiet-hours', place: 'open', indoors: 0, hour: 17, step: reel(title) },
+  caught: { seconds: 9, mission: '03-the-square', place: 'open', indoors: 0, hour: 20, step: reel(caught) },
+  below: { seconds: 14, mission: '04-new-year', place: 'garage', indoors: 1, hour: 20, step: reel(below) },
+  pen: { seconds: 8, mission: '12-quiet-floor', place: 'library', indoors: 1, hour: 20, step: reel(pen) },
+  // Twelve thousand on the stands, and you behind the boards from 5 s to 14 s.
+  tunnel: { seconds: 22, mission: '04-new-year', place: 'stadium', indoors: 0, hour: 21, start(s) { for (let i = 0; i < 500; i++) s.add('levy', 'pilgrims', (i % 25) * 3 - 36, -34 - Math.floor(i / 25) * 1.5, 'cheer').pose = 6; Object.assign(s.scene.ctx.level!.mission.areas, { tunnelStart: { center: [0, 0, 8] }, tunnelMouth: { center: [0, 0, -8] } }); }, step(s) { for (const [t, phase] of [[5, 'film/tunnel'], [14, 'mouth/opens']] as const) if (at(s, t)) s.events.push({ type: 'mission', id: s.scene.mission, phase }); } },
   // What a big fight really holds: 300 men in front, riders, a truck, rain, fires, three friends who shoot as well, and the score.
   battle: { seconds: 40, mission: '10-epiphany', weather: 'rain', place: 'street', indoors: 0, music: true, start(s) {
     for (let i = 0; i < 290; i++) { const a = (Math.random() - 0.5) * 2.2, d = 9 + 45 * Math.random() ** 1.3; (s.add((['levy', 'spearman', 'manAtArms', 'levy', 'crossbowman', 'knight'] as const)[i % 6], i % 3 ? 'redBoar' : 'household', Math.sin(a) * d, -Math.cos(a) * d, 'idle') as any).k = i; }

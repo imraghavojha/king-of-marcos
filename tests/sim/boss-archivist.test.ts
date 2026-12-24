@@ -33,6 +33,16 @@ test('whoever stands still is not there, whoever walks is', () => {
   loud.play(15, (_, q) => walk(q, 0, q.boss), (q) => !!q.hurt[0]);
   assert.ok(loud.hurt[0] > 0);
 });
+test('somebody with eyes may send him to a place, and not again and again to the same one', () => {
+  // A novice rings every four seconds for the lamp of somebody who does not move.
+  const lib: Library = { ...LIB, told: (c) => (c.tick % 120 === 0 ? c.players[0] : undefined) };
+  const r = lesson(start(1, lib)), p = r.p();
+  p.position = [6, 0, -8];
+  let blows = 0;
+  r.play(60, crouch, (q) => { p.health = 100; blows += +(q.when('archivist/blow/staff').at(-1) === q.t && far(q.boss, p.position) < 4); return false; });
+  assert.ok(blows >= 1, 'he comes for them');
+  assert.ok(blows <= 2, `${blows} blows in a minute`);
+});
 test('out of breath one is heard even standing, and crouching holds it', () => {
   for (const hush of [false, true]) {
     const r = lesson(start());

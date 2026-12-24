@@ -1,7 +1,25 @@
 import type { Vec3 } from '../../shared/types.ts';
 import type { Sound } from '../stage/lines.ts';
 import type { Scene } from './engine.ts';
+import { slug } from './cues.ts';
 import { FLAT, NOW, OPEN } from './mixer.ts';
+
+/** Scenes whose sound is one recording, cut to the picture. What a scene plays next is decoded when it plays the one before. */
+const CLIPS: Record<string, string[]> = {
+  'engine/dies': ['film.engine.dies'], 'host/still': ['film.host.still'], 'host/among': ['film.host.among'], 'title/drum': ['film.title.drum'], 'title/horn': ['film.title.horn'],
+  'net/falls': ['film.net.falls'], 'boots/gravel': ['film.boots.gravel'], 'net/drag': ['film.net.drag'], 'stand/stomp': ['film.stand.stomp'], 'straw/rustle': ['film.straw.rustle'], 'chain/drag': ['film.chain.drag'],
+  'film/tunnel': ['tunnel.dark'], 'mouth/opens': ['film.mouth', 'film.ringing'], 'pen/writes': ['film.pen.writes'],
+  'bulb/turn': ['film.bulb.turn'], 'bulb/on': ['film.bulb.on'], 'glove/creak': ['film.glove.creak'], 'stacks/ledger': ['film.ledger'], 'bus/horn': ['film.bus.horn'],
+};
+/** The ids of each scene in their order. The first must be ready when the mission is. */
+const REELS: Record<string, string[][]> = {
+  '01': [['engine/dies', 'host/still', 'host/among', 'title/drum', 'title/horn']], '03': [['net/falls', 'boots/gravel', 'net/drag']], '04': [['stand/stomp', 'straw/rustle', 'chain/drag', 'film/tunnel', 'mouth/opens']],
+  '09': [['stacks/ledger']], '10': [['bulb/turn', 'bulb/on', 'glove/creak']], '12': [['pen/writes']], '13': [['bus/horn']],
+};
+/** Scenes are mixed at the level of a spoken line. The recordings carry how far below it they belong. */
+const LIKE_VOICE = 4;
+/** Metres around the tunnel in which its boards are between you and the crowd, and how much of the crowd they take. */
+const TUNNEL = 34, BOARDS = -10, ROAR = 6;
 
 /** Seconds of almost nothing after the dogs stop. */
 const STILL = 3.7;
@@ -15,9 +33,16 @@ export class Film {
   private readonly scene: Scene;
   private stillUntil = 0;
   private phone: Vec3 | null = null;
+  /** Behind the boards of the tunnel, and the moment they came up. */
+  private dark = false; private torn = -99;
   constructor(scene: Scene) { this.scene = scene; }
 
-  reset() { this.stillUntil = 0; this.phone = null; }
+  /** What has to be decoded before the mission may begin. */
+  opening(): string[] {
+    const m = this.scene.mission.slice(0, 2), { bank } = this.scene;
+    return [...(m === '01' ? bank.ids('film.').filter((id) => /^film\.(buzz|take|line|call|dead|rustle|dogs)/.test(id)) : []), ...(REELS[m] ?? []).flatMap(([first]) => CLIPS[first])];
+  }
+  reset() { this.stillUntil = 0; this.phone = null; this.dark = false; this.torn = -99; this.scene.mixer.wood(0, 0); }
   get playing() { return this.scene.ctx.film?.active ?? false; }
   /** The held breath. Steps, shots and anything the player does are still heard. */
   get still() { return this.scene.mixer.now < this.stillUntil; }
@@ -28,10 +53,36 @@ export class Film {
   /** Danger ends the silence at once. */
   startle() { this.stillUntil = Math.min(this.stillUntil, this.scene.mixer.now); }
 
+  /** A recording that belongs to the picture, and the next one of its scene made ready. */
+  private clip(id: string): boolean {
+    const clips = CLIPS[id]; if (!clips) return false;
+    const { bank, mixer, mission } = this.scene, reel = REELS[mission.slice(0, 2)]?.find((r) => r.includes(id)), next = reel?.[reel.indexOf(id) + 1];
+    if (next) void bank.prepare(CLIPS[next]);
+    if (!bank.has(clips[0])) return false;
+    for (const c of clips) if (c !== 'tunnel.dark') mixer.play(c, 0, 0, 0, LIKE_VOICE, FLAT);
+    return true;
+  }
+
+  /** Moments that the simulation calls and the camera of a scene answers. True: nobody else has to find a sound for it. */
+  signal(name: string): boolean {
+    if (name !== 'film/tunnel' && name !== 'mouth/opens') return false;
+    this.clip(name === 'film/tunnel' || this.beside() ? name : '');
+    if (name === 'film/tunnel') this.dark = true; else { this.torn = this.dark && this.beside() ? this.scene.mixer.now : -99; this.dark = false; }
+    return name === 'film/tunnel' || this.torn > 0;
+  }
+  private beside() { const at = this.scene.ctx.level?.mission.areas.tunnelStart?.center, to = this.scene.ctx.level?.mission.areas.tunnelMouth?.center, { mixer } = this.scene; return !!at && !!to && mixer.distance((at[0] + to[0]) / 2, (at[1] + to[1]) / 2, (at[2] + to[2]) / 2) < TUNNEL; }
+  /** Every frame. In the tunnel the crowd is only heard through wood, and then all at once. */
+  update() {
+    const { mixer } = this.scene, since = mixer.now - this.torn;
+    if (this.dark && this.beside()) { mixer.wood(BOARDS, 500); mixer.hold('tunnel', 'tunnel.dark', 0, 0, 0, LIKE_VOICE, FLAT); }
+    else if (this.torn > 0 && since < 6) mixer.wood(ROAR * Math.min(1, (6 - since) / 4), 0);
+    else mixer.wood(0, 0);
+  }
+
   /** Null: skipped. Everything still sounding from the scene goes within a few hundredths of a second. */
   hear(sound: Sound | null) {
     const { mixer } = this.scene;
-    if (!sound) { mixer.cut('film.', 0.04); this.reset(); return; }
+    if (!sound) { mixer.cut('film.', 0.04); mixer.cut('line.', 0.04); this.reset(); return; }
     const { id, position, seconds = 0, text = '' } = sound, [x, y, z] = position;
     if (id === 'phone/buzz') { this.phone = position; mixer.play('film.buzz', x, y, z, 0, OPEN); }
     else if (id === 'phone/take') { this.phone = position; mixer.play('film.take', x, y, z, 0, OPEN); mixer.play('film.line', x, y + 0.4, z, 0, OPEN, 1, 0.5); }
@@ -47,6 +98,10 @@ export class Film {
     } else if (id === 'dogs/stop') {
       mixer.cut('film.dogs', 0.06);
       this.stillUntil = mixer.now + STILL;
-    } else this.scene.cues.at(id, position);
+    } else if (id.startsWith('voice/')) {
+      // Whoever speaks in a scene is the one whose lines they are. `player` is you.
+      const { ctx, bank, me } = this.scene, [, who] = id.split('/'), speaker = who === 'player' ? ctx.snapshot?.players.find((p) => p.id === me)?.character : who, clip = `line.${speaker}.${slug(text)}`;
+      if (bank.has(clip)) mixer.play(clip, x, y, z, 0, who === 'player' ? FLAT : OPEN | NOW);
+    } else if (!this.clip(id)) this.scene.cues.at(id, position);
   }
 }

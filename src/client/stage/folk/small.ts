@@ -60,12 +60,14 @@ function shape(folk: Folk, paint: Paint, level: number): T.BufferGeometry {
   const from = folk.body[level].attributes,
     used = new Map<number, number>(),
     index: number[] = [];
-  for (const part of [folk.body[level], folk.hair[2]]) {
-    const list = part?.index?.array ?? [];
+  // The third level carries its hair with it. A finer body borrows that hair: cards of single strands need see-through pixels.
+  const strand = (v: number) => Math.round(from.extra.getX(v) * 255) === 15,
+    borrowed = level > 1 ? [] : Array.from(folk.body[2].index!.array).filter((_, i, all) => strand(all[i - (i % 3)]));
+  for (const list of [folk.body[level].index!.array, borrowed]) {
     for (let t = 0; t < list.length; t += 3) {
       const three = [list[t], list[t + 1], list[t + 2]];
       // Without see-through pixels a card of thin strands would be a board in front of the face.
-      if (part === folk.hair[2]) {
+      if (strand(three[0])) {
         const mean = (c: 'getX' | 'getY') => (from.uv[c](three[0]) + from.uv[c](three[1]) + from.uv[c](three[2])) / 3;
         if (paint.hair(mean('getX'), mean('getY')) < 0.55) continue;
       }

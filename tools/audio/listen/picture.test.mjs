@@ -21,10 +21,10 @@ function spell(re) {
   return cut(src).flatMap(open).map((s) => s.replace(/\\d|\[0-9\]|\[0-5\]/g, '1'));
 }
 
-// The packed sounds, or the stand-in for them. Neither is in git: see standin.py.
-const pack = ['assets/built/audio', 'reports/standin-audio'].map((d) => `${root}${d}/sounds.json`).find((f) => fs.existsSync(f));
-test('every lead of a mission is a sound that there is', { skip: !pack && 'there are no packed sounds here, and no stand-in for them (tools/audio/listen/standin.py)' }, () => {
-  const sounds = JSON.parse(fs.readFileSync(pack, 'utf8')).sfx;
+// Whatever pack this machine has: the one it plays, or what was made here for want of it. The newest names are in the one with everything.
+const PACK = ['reports/whole-audio', 'assets/built/audio', 'reports/standin-audio'].map((d) => `${root}${d}/sounds.json`).find((f) => fs.existsSync(f));
+test('every lead of a mission is a sound that there is', { skip: !PACK && 'there are no packed sounds here, and no stand-in for them (tools/audio/listen/standin.py)' }, () => {
+  const sounds = JSON.parse(fs.readFileSync(PACK, 'utf8')).sfx;
   assert.deepEqual(CAMPAIGN.flatMap((id) => { const p = PICTURES[id.slice(0, 2)]; return [...p.leads.map((l) => l.id), p.end.id].filter((s) => !sounds[s]).map((s) => `${id}: no sound ${s}`); }), []);
 });
 test('sixteen missions, no two alike, and nothing in them that does not exist', async () => {

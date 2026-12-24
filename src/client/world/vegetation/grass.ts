@@ -133,8 +133,14 @@ export class Grass {
 
   useSoil(soil: (x: number, z: number) => number, ground: (x: number, z: number) => number): void { this.soil = soil; this.ground = ground; this.cx = this.cz = 1e9; }
 
+  /** Rows of the window that are still empty after a jump, nearest first. */
+  private rows: number[] = [];
+  private sow(most: number): void { const h = N / 2; for (const j of this.rows.splice(0, most)) if (j >= this.cz - h && j < this.cz + h) for (let i = this.cx - h; i < this.cx + h; i++) this.texel(i, j); this.window.needsUpdate = true; }
   private follow(eye: THREE.Vector3): void {
-    const x = Math.round(eye.x / STEP), z = Math.round(eye.z / STEP); if (x === this.cx && z === this.cz) return; const h = N / 2, all = Math.abs(x - this.cx) >= h || Math.abs(z - this.cz) >= h;
+    const x = Math.round(eye.x / STEP), z = Math.round(eye.z / STEP); if (x === this.cx && z === this.cz) { if (this.rows.length) this.sow(10); return; } const h = N / 2, all = Math.abs(x - this.cx) >= h || Math.abs(z - this.cz) >= h;
+    // After a jump all of it is new. The rows around the camera come at once, the others over the next pictures, and until then nothing grows there.
+    if (all && Number.isFinite(this.cx) && Math.abs(this.cx) < 1e8) { (this.window.image.data as Float32Array).fill(0); this.cx = x; this.cz = z; this.rows = Array.from({ length: N }, (_, k) => z + (k & 1 ? -1 : 1) * ((k + 1) >> 1)).filter((j) => j >= z - h && j < z + h); this.sow(24); return; }
+    if (this.rows.length) this.sow(10);
     for (let j = z - h; j < z + h; j++) { const rowNew = all || j < this.cz - h || j >= this.cz + h; for (let i = x - h; i < x + h; i++) if (rowNew || i < this.cx - h || i >= this.cx + h) this.texel(i, j); else if (!rowNew && x === this.cx) break; }
     this.cx = x; this.cz = z; this.window.needsUpdate = true;
   }

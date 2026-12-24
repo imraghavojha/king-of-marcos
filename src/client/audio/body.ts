@@ -21,7 +21,9 @@ export class Players {
       this.follow(state, at[0], at[1], at[2], own, dt);
       if (!own || p.health <= 0) continue;
       if (p.health < 34) mixer.hold('heart', 'heart', 0, 0, 0, (34 - p.health) / 6 - 4, FLAT, 1 + (34 - p.health) / 90);
-      if (p.health < 50) mixer.hold('breath', 'player.breath', 0, 0, 0, (50 - p.health) / 8 - 9, FLAT);
+      const lungs = this.scene.tells.lungs(dt, Math.hypot(state.velocity[0], state.velocity[2]), state.stance === 'crouch', state.vehicle !== null), hurt = p.health < 50 ? (50 - p.health) / 8 - 9 : -Infinity;
+      const breath = lungs === -Infinity ? lungs : Math.max(hurt, lungs ?? -Infinity);
+      if (breath > -Infinity) mixer.hold('breath', 'player.breath', 0, 0, 0, breath, FLAT);
     }
   }
 
