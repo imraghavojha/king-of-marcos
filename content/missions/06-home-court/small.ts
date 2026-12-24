@@ -43,7 +43,7 @@ export function rest(c: C, id: string) {
 }
 /** Only for somebody who is not fighting, and only when it is new. */
 export function does(c: C, id: string, pose: Pose) {
-  const m = calm(c, id), n = ['sit', 'eat', 'guard', 'work', 'talk', 'spectate'].indexOf(pose) + 1;
+  const m = calm(c, id), n = ['sit', 'eat', 'guard', 'work', 'talk', 'spectate', 'flee', 'patrol'].indexOf(pose) + 1;
   if (m && host(c).s.army.view.pose[m.i] !== n) c.act({ group: id, pose });
 }
 export const faces = (c: C, id: string, to: Vec3) => { const m = calm(c, id); if (m) host(c).s.army.view.yaw[m.i] = Math.atan2(m.at[0] - to[0], m.at[2] - to[2]); };

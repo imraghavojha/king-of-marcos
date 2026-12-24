@@ -901,16 +901,9 @@ Made of acts, see its NOTES.md. The board, the bridge and the rows are pieces of
 | zero/nothing | 0:00, and no horn. They have all stopped and look up at the clock. |
 | button | The buzzer under a hand. |
 | zero/click | A click. Again, a click. |
-| box | An iron box under the scorer's table, and a cable goes into it. |
-| key22 | His ring of keys, on the same belt as before. |
-| box/locked | A hand rattles at a small iron door. |
-| cobbler/kneels | Somebody goes down on one knee by the last pen. A lace. |
-| cobbler/stands | He gets up and looks at the clock like the rest of them. |
-| cobbler/runs | A ring of keys on wood, and running feet. |
-| box/key | Keys, held tight, so that they make no noise. |
-| box/open | A small iron door, and nothing behind it hums. |
 | torch/looks | One of those with a torch turns his head, because somebody ran. |
 | wait/over | One of them shouts an order, and it begins again. |
+| wait/some | One of us has shot at them, and those he has hit get up. The rest turn their heads, look at him, and go on waiting. |
 | horns/dead | The cut end of a cable knocks against tin, high over the roof, in the wind. |
 | hatch | The ladder over the west steps. |
 | ladder/open | A square of evening falls down on the steps. |
@@ -972,6 +965,12 @@ Small things that go on by themselves (`life.ts`, NOTES.md has the reasons). Eac
 | hound/up | He takes the stairs three at a time. |
 | hound/growls | Low, from the bench. He looks at a door, three seconds before it opens. |
 | horn | A horn on a post beside a fire. It steams. |
+| horn2 | Its twin, on the wall of the north side. Only there for a crew. |
+| blow, blow2 | The horn in a hand of ours, up at the mouth for as long as somebody holds on. |
+| horn/call | The same horn, and this time a man who can: long, and over all the roofs. |
+| horn/waits | Two hundred men stand up, turn their heads to the other side of the house, and wait. |
+| shift/south, shift/dock, shift/north, shift/front | Benches, boots, and somebody with his mouth full: the ones from the table come out of this door and ask who that was. |
+| shoe/kneels | Out in the lane a man with keys on his belt goes down on one knee. |
 | horn/hangs | He hangs it up and turns his back to it to warm his hands. |
 | horn/toot | A wet, short, miserable note. |
 | horn/answer | From the yard, one just like it, and two hundred men laughing. |
