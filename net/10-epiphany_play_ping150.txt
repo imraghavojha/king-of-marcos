@@ -1,0 +1,49 @@
+GAME {"mission":"10-epiphany","ping":150,"seed":1,"minutes":9.7,"acts":"roofs shot houses star court names over","complete":4,"pulls5cm":8.2,"pulls30cm":2.56,"jumps":29,"kbs":15.8,"kbsTop":40.3,"missing":0,"late":0,"twice":0,"waited":12.8,"dropped":0,"statuses":"","wall":278,"stopped":""}
+  PULL on foot                     214  >5cm   122  >30cm   17  middle 0.07  worst 33.79
+  PULL beside a vehicle             92  >5cm    17  >30cm    0  middle 0.03  worst 0.15
+  PULL on a moving piece            35  >5cm    26  >30cm   18  middle 3.11  worst 16.99
+  PULL in a crowd                   31  >5cm    30  >30cm   14  middle 0.24  worst 61.99
+  PULL dragging                     10  >5cm    10  >30cm    4  middle 0.29  worst 0.53
+  PULL downed                        8  >5cm     8  >30cm    4  middle 0.44  worst 0.85
+  PULL stunt grip                    7  >5cm     7  >30cm    4  middle 0.31  worst 1.37
+  PULL stunt hang                    6  >5cm     3  >30cm    3  middle 3.07  worst 18.24
+  PULL stunt held                    5  >5cm     5  >30cm    3  middle 1.22  worst 5.42
+  PULL dragged                       4  >5cm     4  >30cm    4  middle 0.75  worst 0.75
+  PULL stunt lift                    3  >5cm     3  >30cm    2  middle 0.30  worst 0.87
+  PULL dead                          2  >5cm     2  >30cm    2  middle 33.80  worst 33.80
+  PULL stunt skid                    1  >5cm     1  >30cm    1  middle 13.58  worst 13.58
+  JERKS a minute: on foot 4.3, riding 0 in 0 minutes, worst 18.25 m
+  PICTURE a soldier near by is missing: 2813 in 4664 looks
+  PICTURE a soldier near by is in the wrong place: 545 in 4664 looks
+  PICTURE a friend is more than 0.5 m away from his place: 233 in 4664 looks
+  PICTURE told differ: 82 in 4664 looks
+  PICTURE walls that stand here and not there, or the other way round: 19 in 4664 looks
+  PICTURE a soldier who is not there: 8 in 4664 looks
+  PICTURE props differ: 1 in 4664 looks
+  PICTURE course differ: 1 in 4664 looks
+  PICTURE panels apart: 6 1 6 2
+  AT 213.1s friend 0 0.31 m in a crowd -157.7 -25.9 667.2 | velocity [-0.4,0,4.77] -> [-9.35,0,3.83]; health 100 -> 97; crush undefined -> 16
+  AT 213.9s friend 0 0.31 m on foot -156.7 -26 665.2 | velocity [1.83,0,-3.24] -> [-0.42,0,-11.96]; health 97 -> 74
+  AT 214.7s friend 0 0.32 m in a crowd -154.8 -25.9 664 | crush 16 -> 100
+  AT 214.8s friend 0 0.31 m in a crowd -154.4 -25.9 663.9 | velocity [3.03,0,-1.8] -> [1.55,0,-0.99]; crush 16 -> 25
+  AT 214.9s friend 0 0.61 m in a crowd -154.8 -25.9 663.6 | velocity [2.68,0,-0.96] -> [-12.89,0,-10.38]; health 74 -> 48; crush 16 -> 281
+  AT 215s friend 0 0.36 m in a crowd -154.2 -25.9 663.4 | velocity [0.77,0,-0.22] -> [0.5,0,-1.96]; health 74 -> 48; crush 100 -> 64
+  AT 215.8s friend 0 0.38 m in a crowd -154 -25.9 663.7 | crush 43690 -> undefined
+  AT 216.6s friend 0 0.36 m in a crowd -151.6 -26.2 665.7 | velocity [3.9,0,2.79] -> [3.03,0,2.17]; health 48 -> 22; crush undefined -> 4
+  AT 241.3s friend 0 21.68 m dead -126.5 -27.4 666.5 | position [-148.14,-26.27,665.75] -> [-126.5,-27.37,666.5]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-189.69,"y":-14.59,"z":665.16} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "dead" -> "stand"; health 0 -> 45; clock 7136 -> 7191
+  AT 283.5s friend 0 0.47 m on foot -163.9 -25.8 654.6 | the same
+  AT 283.5s friend 0 0.65 m on foot -164.3 -25.4 654.8 | the same
+  AT 315.8s friend 0 0.53 m dragging -185.6 -25.1 696.3 | use "help" -> "drag"; dragging undefined -> 3
+  AT 316.1s friend 0 0.53 m dragging -185.4 -25.1 697.2 | dragging 3 -> undefined
+  AT 325s friend 0 0.54 m in a crowd -184.7 -25.1 697 | crush undefined -> 16384; use "take" -> null
+  AT 325.1s friend 0 0.54 m in a crowd -185.3 -25.1 697.5 | velocity [-5.82,0,3.65] -> [-3.82,0,2.3]; crush undefined -> 4096
+  AT 325.4s friend 0 0.69 m in a crowd -186.3 -25.1 698 | velocity [-5.7,0,4.52] -> [-7.94,0,11.15]; stance "stand" -> "downed"; health 16 -> 0; crush 4096 -> undefined
+  AT 331.6s friend 0 26.42 m on foot -160.6 -25.9 692 | inputs were lost or folded
+  AT 475.1s friend 0 1.55 m on foot -178.2 -25.3 718.2 | position [-177.59,-25.34,718.5] -> [-178.18,-25.34,718.3]; velocity [4.79,0,0.21] -> [0,0,0.18]
+  AT 475.8s friend 0 61.99 m in a crowd -181.5 -16.7 656.2 | position [-178.19,-25.34,717.79] -> [-182.2,-16.68,656.6]; velocity [0,0,-0.99] -> [0,0,0]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-179.7,"y":-24.6,"z":703.73} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "stand" -> "crouch"; crush undefined -> 4096; netTicks undefined -> 0
+  AT 480s friend 0 5.32 m on a moving piece -181.8 -16.6 656.6 | position [-177,-16.89,656.92] -> [-182.2,-16.53,656.61]; velocity [2.62,0,0.13] -> [0,0,0]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "stand" -> "crouch"
+  AT 482.4s friend 0 5.84 m on a moving piece -181.3 -16.1 656.7 | position [-176.07,-16.74,656.97] -> [-181.85,-16.11,656.68]; velocity [2.65,0,0.14] -> [2.55,0,0.14]
+  AT 485.6s friend 0 9.47 m on a moving piece -180.6 -15.7 668.2 | position [-176.53,-16.89,658.75] -> [-180.29,-15.65,667.86]; velocity [-2.82,0,3.6] -> [0,0,0]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "stand" -> "crouch"
+  AT 500.9s friend 0 1.22 m stunt held -176.9 -14.3 728.5 | position [-176.93,-14,728.46] -> [-176.93,-14.11,728.46]; velocity [0,0,0] -> [0,-3.42,0]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"climb","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"ladder","x":0,"y":0,"z":0}; stunt {"kind":"pull","on":0,"t":0,"n":18,"u":4.07,"face":1.71} -> {"kind":"held","on":0,"t":1,"n":0,"u":4.07,"face":1.71,"with":3}
+  AT 501.7s friend 0 3.74 m stunt held -179.1 -12 726.4 | position [-176.93,-14.3,728.46] -> [-178.72,-11.91,726.21]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"ladder","x":0,"y":0,"z":0} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "mantle" -> "crouch"; stunt {"kind":"held","on":0,"t":22,"n":0,"u":4.07,"face":1.71,"with":3} -> undefined
+  AT 503.6s friend 0 0.62 m stunt grip -177.7 -13.3 727.8 | velocity [1.26,0,0.69] -> [0,0,0]; stunt undefined -> {"kind":"grip","on":0,"t":0,"n":0,"u":3.27,"face":-1.43,"with":2}

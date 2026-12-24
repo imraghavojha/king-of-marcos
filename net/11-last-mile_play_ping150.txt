@@ -1,0 +1,46 @@
+GAME {"mission":"11-last-mile","ping":150,"seed":1,"minutes":12.1,"acts":"load chase run wagons","complete":0,"pulls5cm":12.2,"pulls30cm":2.89,"jumps":7,"kbs":9.9,"kbsTop":25,"missing":0,"late":0,"twice":0,"waited":12.9,"dropped":0,"statuses":"","wall":274,"stopped":""}
+  PULL beside a vehicle            291  >5cm   187  >30cm   24  middle 0.08  worst 18.50
+  PULL at the wheel                 76  >5cm    57  >30cm    8  middle 0.11  worst 2.14
+  PULL dragged                      60  >5cm    48  >30cm   29  middle 0.26  worst 1.39
+  PULL getting in or out            50  >5cm    50  >30cm   50  middle 1.45  worst 23.26
+  PULL on foot                      33  >5cm    16  >30cm   10  middle 0.04  worst 1317.23
+  PULL dragging                     33  >5cm    30  >30cm   17  middle 0.31  worst 1.47
+  PULL in a crowd                   31  >5cm    25  >30cm    8  middle 0.12  worst 1.34
+  PULL downed                       20  >5cm    17  >30cm    7  middle 0.18  worst 1.87
+  PULL swimming                      9  >5cm     5  >30cm    1  middle 0.05  worst 0.31
+  PULL dead                          4  >5cm     4  >30cm    4  middle 41.41  worst 1276.77
+  JERKS a minute: on foot 3, riding 14.1 in 9.4 minutes, worst 18.5 m
+  PICTURE a soldier near by is in the wrong place: 913 in 5795 looks
+  PICTURE a friend is more than 0.5 m away from his place: 494 in 5795 looks
+  PICTURE props differ: 96 in 5795 looks
+  PICTURE a soldier near by is missing: 41 in 5795 looks
+  PICTURE told differ: 27 in 5795 looks
+  PICTURE walls that stand here and not there, or the other way round: 13 in 5795 looks
+  PICTURE a friend is down, or not: 7 in 5795 looks
+  PICTURE a vehicle is more than 1 m away from its place: 5 in 5795 looks
+  PICTURE panels apart: 1 1 2 1
+  AT 15.7s friend 0 0.37 m beside a vehicle -162.8 -25.7 686.8 | position [-163.92,-25.63,687.15] -> [-163,-25.65,686.85]; velocity [0,0,0] -> [0,0,-1.23]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"pressing":5} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}
+  AT 15.8s friend 0 0.96 m beside a vehicle -161.9 -25.7 686.8 | position [-163.18,-25.65,686.83] -> [-161.86,-25.69,686.83]
+  AT 99.5s friend 0 2.75 m getting in or out -189.5 -24.7 684.1 | position [-187.1,-24.97,685.4] -> [-189.54,-24.74,684.13]; velocity [-0.48,0,-0.8] -> [0,0,0]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "stand" -> "driving"; use null -> "drive"; vehicle null -> 1
+  AT 101.5s friend 0 0.58 m at the wheel 0 0 0 | undefined
+  AT 101.6s friend 0 0.73 m at the wheel 0 0 0 | undefined
+  AT 101.6s friend 0 0.33 m at the wheel 0 0 0 | undefined
+  AT 101.7s friend 0 2.14 m at the wheel 0 0 0 | undefined
+  AT 117.1s friend 0 1.45 m getting in or out -182.5 -24.5 669 | position [-180.73,-24.54,668.79] -> [-182.09,-24.53,668.65]; velocity [-0.57,0,0.55] -> [0,0,0]; stance "driving" -> "downed"; health 26 -> 0; use "drive" -> null; vehicle 1 -> null
+  AT 139.1s friend 0 29.73 m dead -158.5 -25.9 651.5 | position [-182.48,-24.53,669.03] -> [-158.5,-25.89,651.5]; stance "dead" -> "stand"; health 0 -> 45
+  AT 185.7s friend 0 2.53 m getting in or out -51.2 -31.9 526.6 | position [-53.65,-31.9,525.95] -> [-51.21,-31.93,526.59]; velocity [0.12,0,0.04] -> [0.98,0,-0.26]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-124.56,"y":-28.95,"z":590} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":-124.56,"y":-28.95,"z":590}; stance "stand" -> "driving"; vehicle null -> 18
+  AT 227.7s friend 0 1.87 m at the wheel 0 0 0 | undefined
+  AT 228.3s friend 0 0.31 m at the wheel 0 0 0 | undefined
+  AT 228.9s friend 0 1.18 m getting in or out 116.8 -35.7 382.9 | position [117.43,-35.55,383.88] -> [116.8,-35.7,382.89]; velocity [0.16,0,-0.03] -> [0,0,0]; stance "driving" -> "stand"; vehicle 18 -> null
+  AT 270.6s friend 0 2.31 m getting in or out 122.2 -35.7 383.3 | position [122.84,-35.43,385.45] -> [122.23,-35.66,383.31]; velocity [0.41,-8.95,0.38] -> [0.64,0,-0.32]; stance "air" -> "driving"; use null -> "drive"; vehicle null -> 0
+  AT 286.1s friend 0 1.18 m getting in or out 76 -34.6 387.1 | position [76.65,-34.45,387.98] -> [75.96,-34.61,387.05]; velocity [0.19,0,-0.07] -> [0,0,0]; stance "driving" -> "stand"; vehicle 0 -> null
+  AT 305.6s friend 0 1.22 m downed 79.7 -34.7 388.4 | stance "stand" -> "downed"; health 38 -> 0; use "drive" -> null
+  AT 328.2s friend 0 41.41 m dead 120.5 -35.8 379.4 | position [80.08,-34.72,388.22] -> [120.53,-35.83,379.41]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":121.27,"y":-33.97,"z":384.23} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0}; stance "dead" -> "stand"; health 0 -> 45; use null -> "drive"
+  AT 343.4s friend 0 1.38 m dragged 121.8 -34.1 379.6 | velocity [0,0,0] -> [0.54,0,-3.16]
+  AT 343.4s friend 0 0.74 m dragged 121.7 -34.1 380.2 | the same
+  AT 343.6s friend 0 0.55 m dragged 121.8 -34.1 379.7 | velocity [0,0,0] -> [0.52,0,-2.7]
+  AT 343.6s friend 0 0.55 m dragged 121.7 -34.1 380.1 | velocity [0.54,0,-3.16] -> [0,0,-0.01]
+  AT 357.9s friend 0 1.84 m beside a vehicle 117.4 -35.7 383.4 | position [117.44,-33.87,383.35] -> [117.44,-34.59,383.35]; velocity [0,0,0] -> [0,-4.8,0]; motion {"buttons":128,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":117.77,"y":-33.87,"z":383.79} -> {"buttons":128,"ticks":0,"cooldown":0,"grace":0,"buffered":0,"action":"","x":117.77,"y":-33.87,"z":383.79}; stance "stand" -> "air"; use "take" -> "drive"
+  AT 401.3s friend 0 0.41 m beside a vehicle 210.4 -37.6 342.6 | velocity [5.77,0,-4.9] -> [-1.79,2.6,-0.03]; health 56 -> 16
+  AT 402.2s friend 0 0.53 m dragging 211.3 -37.6 339.7 | use "help" -> "drag"; dragging undefined -> 1
+  AT 406s friend 0 1317.23 m on foot -1067.4 19.2 23.6 | inputs were lost or folded

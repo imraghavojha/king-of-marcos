@@ -1,5 +1,5 @@
 state: ready
-step: balance of missions 01 to 04 is finished (balance/). Two network matrices are running: net/ (0d072bad), then net2/ (8529f1c2)
+step: balance of missions 01 to 04 is finished (balance/). Network matrices are running: net/ (0d072bad) is PARTIAL, then net2/ (8529f1c2)
 ## Measured: balance, missions 01 to 04
 Clean checkout of build 8529f1c2. **All 144 games ran and all 144 are in the table**; none ended with an error, none was stopped (the slowest took 146 s). Four at a time. `balance/all-01-04.txt`, `balance/sum-01-04.txt`.
 ```
@@ -22,6 +22,10 @@ regular, 2 players           12                  2.2                4.0         
 regular, 3 players           12                  2.1                3.7          9%         5%        40     15%
 regular, 4 players           12                  2.8                4.3          4%         8%        44     20%
 ```
+What I see in it, three seeds for each cell, bots only:
+- **Mission 04: not one encounter in 36 games of five minutes**, and yet the most downs of the four (4.2). Alone 6.7 / 8.7 / 8.7 on easy / regular / hard, with four players 1.2 / 2.8 / 4.0: it is hardest for one.
+- Mission 01 the other way round: alone 0.0 / 0.7 / 1.3, with four players 2.8 / 6.3 / 4.8.
+- Easy to regular makes little difference (1.5 against 2.8 with four, 2.1 against 2.2 with two). Mission 03 is almost free of downs on every level.
 ## Take over
 - `src/sim/groups/`, `tests/sim/groups-*.ts`, `content/missions/yard/groups.ts`. `nest.ts` and its line in `index.ts` are yours and unchanged. Nothing outside of these was touched. You have the state of `e9abf43`; everything since then is better at showing its idea, and **two things were wrong on the way** (engineers stood about instead of building, and the drum of mission 6 waited for nobody; your own tests found both): take the tip of the branch, not a commit on the way.
 - Tip against `e9abf43`: men stand straight behind the big shields and the front waits for them; fewer roles end a group when they are gone; phases have names your sound knows. Giving up was called `loose` and sounded like a bow being drawn. It is called `apart` now.
