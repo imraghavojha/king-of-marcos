@@ -1,5 +1,5 @@
 state: ready
-step: a copy for somebody who comes for the first time, on 5a86579a, see `fresh-copy.md`: no mission starts in it. The tests on 5a86579a are done, see `tests-5a86579a.txt`: 6 of 510 fail in my files, none in the ten files of tests/sim; 3 failures are new since 552917bc and 1 is gone. The buildings below are unchanged since 6c2f55b
+step: the tests on ec0bb15b (cloud/new-walk) are done, see `tests-ec0bb15b.txt`: 13 of 526 fail in my files, 3 in the ten files of tests/sim; 11 are new. TWO FAULTS OF THE GAME: whoever walks straight into a wall slides along it, and whoever has climbed onto something skids on and falls off. The buildings below are unchanged since 6c2f55b
 ## Take over
 `tools/city/heroes/quad-comal/`: rooms on all three floors, the mirrors, the cave, new ground cuts under the house, blinds, `clear`. White brick as before.
 

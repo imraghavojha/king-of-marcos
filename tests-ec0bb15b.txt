@@ -1,0 +1,406 @@
+Tests on ec0bb15b (cloud/new-walk), clean checkout, 24 December 2026. One file at a time, four files at once, as on 5a86579a. No file came near the eight minutes.
+Packs from tools/cloud/inputs.json in place: core, meshes, arba, models, audio. Run twice, with the same result both times.
+
+== 1. In short
+13 of 526 tests fail in my files, 500 pass, 13 are skipped. In the ten files of tests/sim 3 of 172 fail.
+11 failures are new since 5a86579a. Sorted: 5 the GAME is wrong (one of them only in part), 2 the TEST expects the old walk, 4 have nothing to do with the walk.
+How it was tried: each failing file ran in a scratch copy with gait.on = false (switch off). All 7 in the first two groups pass there. Because "passes with the old walk" does not yet say who is wrong, each was then followed step by step.
+
+Two faults of the game itself, both in src/shared/movement.ts, both to be felt in every mission:
+  A. Whoever walks straight into a wall slides along it.   B. Whoever has climbed onto something skids on and falls off the other side.
+
+== 2. New failures: the GAME is wrong
+tests/sim/course.test.ts:198, he ducks before a beam ... but not before a table
+    GAME, fault A. He runs straight at a table and should stand before it; he slides sideways at 1.5 m/s, round its end and on.
+tools/city/heroes/quad-nueces/places.test.ts (keep.ts:109), every route in walks.json, the route "round the terrace"
+    GAME, fault A. He gets stuck on the terrace. Without the piece of code of fault A he walks the route. (The route "stair" in the same test: see section 3.)
+tools/city/buildings/yards.test.ts:133, low roofs can be climbed by whoever looks for the way
+    GAME, fault B. He gets up, skids on and falls off. Old walk: 11 of 17 roofs. Now: 2 of 17. With fault B tried away: 15 of 17.
+tests/characters/players-stunts.test.ts:8, nothing jumps
+    GAME, how he is drawn, fault C. Getting up after he was thrown down, his feet snap 34 cm upwards in one picture (1.30 s).
+tests/characters/physical.test.ts:9, leaves the aim alone
+    GAME, how he is drawn, fault D. Pushed while aiming, the left hand comes 26 mm off the gun (12 allowed; 0 with the old walk).
+
+A. The wall. movement.ts:626-657, the new piece that starts with "A wall that is turned against both axes stops both steps".
+    It also acts when the wall is NOT slanted. Straight at a wall one axis is stopped, he has made no way, and the code looks for the smallest turn that is free. Up to 77 degrees one always is, as long as a few millimetres are left before the wall. So he goes sideways.
+    Measured, 5 s of W straight ahead, start 4 m before it:   building wall 1.16 m to the side (sprint 2.06 m), a box or table 5.5 m. Old walk: 0.00 to 0.12 m.
+    Turned a little to the left (0.02 rad) he even slides to the right, 0.89 m; the old walk goes 0.47 m to the left.
+    With that piece switched off and the rest of the new walk on, he stands still before all of them, and course:198 and the terrace pass. But then slanted walls are again as they were before it, which it was written for.
+B. The climb. movement.ts:508: at the last step of a climb the speed of the climb is left in v (5.2 m/s on 1.07 m, 3.2 m/s on 1.5 m). The old walk took it away at once, the new one brakes softly.
+    Measured, no key pressed after the jump:   1.07 m high: comes to rest 1.63 m behind the edge (old: 0.46 m).   1.5 m high: 0.94 m (old: 0.42 m).   On anything 0.9 m deep he falls down behind it both times.
+    Tried: v[0] = v[2] = 0 when the climb is over. He then stands 0.36 m behind the edge, and 15 of 17 roofs are reached.
+C. The legs. The check does not load moves.json, the recorded steps the game walks with. I gave them to it: then "swept" is gone, "floored" (67 cm) and "held" (48 cm) stay, and "reverse" (62 cm at 0.27 s, the first step) is new. The numbers are changes of speed from one picture to the next, not distances.
+    With the walk on, the new footwork is on too (motion/switch.ts:23). It puts the feet on the floor at once; the old one lets them stay under the floor for a while and brings them up slowly.
+D. The body. The same check also reports "joins while he lies there": 66.8 cm (45 allowed; 33 with the old walk). Who joins a game sees it once. With moves.json both stay. I have not looked at pictures of C and D.
+
+== 3. New failures: the TEST expects the old walk
+tests/sim/course.test.ts:79, he jumps short, catches the far lip
+    TEST. He runs without sprint and no longer reaches the other side, 4 m away. With sprint, jumping at step 20 to 28, he catches the lip, hangs and pulls himself up. For whoever builds missions: 4 m without sprint can no longer be done, 4 m with sprint can.
+tests/sim/course.test.ts:130, he jumps from a sinking slab to one that rises
+    TEST. He jumps at step 53, when he used to be at the edge; now he is 1.5 m short of where he was. Jumping at step 66 to 74 he lands on the second slab, corrected by 0.000 m.
+quad-nueces, the route "stair" (in the failure of section 2)
+    TEST. The walker of the test turns 90 degrees on the landing at full jog and falls off its edge. At walking pace (stick at 0.45) he gets up. A player who runs up there can fall off in the same way.
+
+== 4. New failures that have nothing to do with the walk (they fail with the switch off too)
+tests/stage/people.test.ts:173, one pulls the other along, and :182, whoever films sees the picture      since 30f4a17d
+    PACK. The program now expects "grips" (how a hand closes) in assets/built/characters/people/motion.json. The pack is from 09:51 UTC and has none. The people have to be packed again (tools/characters/people/pack.mjs) and published. Without it the game leaves the hands as they were.
+tests/stage/people-in-mission.test.ts:20, the people of mission 1 are drawn      since c3ad0588
+    TEST. After 14 s the first runner stands 13 m from where he was; the test puts its camera there and counts 2 people within 40 m, it wants 3. The third is at 40 m. All 10 are in the mission. The test stops there, so what it says about drawing them is not shown this time.
+tests/characters/physical.test.ts:15, many soldiers die, slow      since 30f4a17d
+    TEST, most likely. The dead now topple over instead of sitting, and that takes longer. One of 23 has not come to rest when the check ends at 18 s; at 22, 30 and 60 s all have.
+
+== 5. Older failures, 5 tests, and what is gone
+STAY  src/client/stage/gestures.test.ts:40 (pack: the army's motion.json has no gestures) and tests/stage/stage.test.ts:301: word for word as on 5a86579a.
+STAY  tools/audio/listen/signals.test.mjs:44, 52 signals without a sound (were 38; new: 2 in mission 1, 12 in mission 13), :55 the same 7 as before, :169, 29 (were 17; new: 2 in mission 1, 2 in mission 9, 8 in mission 13).
+GONE  tests/characters/players-whole.test.ts:12. Not repaired: b6c51938 took the check for triangles with two materials out of tools/characters/players/whole.ts again. The bodies in the pack are the same as before.
+New files: src/client/characters/motion/gait.test.ts, 5 tests, and tests/client/turns.test.ts, 6 tests, all pass.
+
+== 6. Skipped, so not shown to work: the same 13 as on 5a86579a
+stage.test.ts, 11 tests, written for old objectives. indoors.test.ts (no town) and wear.test.ts (garments): in no pack.
+
+== 7. My files
+file                                                 tests  passed  failed  skipped  seconds
+src/client/characters/army/army.test.ts                 19      19       0        0      1.0
+src/client/characters/army/falls.test.ts                11      11       0        0      1.0
+src/client/characters/army/life.test.ts                  2       2       0        0      0.5
+src/client/characters/army/mounts.test.ts                9       9       0        0      1.7
+src/client/characters/army/shock.test.ts                 2       2       0        0      0.2
+src/client/characters/motion/gait.test.ts                5       5       0        0      0.3
+src/client/characters/motion/motion.test.ts             17      17       0        0      1.5
+src/client/characters/motion/switch.test.ts              8       8       0        0      1.1
+src/client/core/camera.test.ts                           2       2       0        0      0.3
+src/client/stage/gestures.test.ts                       10       9       1        0      0.7
+src/client/vehicles/hurt.test.ts                         4       4       0        0      0.7
+src/client/vehicles/wgsl.test.ts                         1       1       0        0      1.0
+src/client/vehicles/wrecks.test.ts                       1       1       0        0      0.5
+src/client/world/buildings/debris.test.ts                5       5       0        0      1.4
+tests/characters/physical.test.ts                        3       1       2        0     12.8
+tests/characters/players-stunts.test.ts                  1       0       1        0      8.0
+tests/characters/players-whole.test.ts                   1       1       0        0     10.2
+tests/client/indoors.test.ts                             2       1       0        1      0.4
+tests/client/mend.test.ts                                1       1       0        0      1.2
+tests/client/trodden.test.ts                             2       2       0        0      0.4
+tests/client/turns.test.ts                               6       6       0        0      0.5
+tests/client/wear.test.ts                                6       5       0        1      0.6
+tests/render/fires.test.ts                               5       5       0        0      0.8
+tests/render/lean-blocks.test.ts                         1       1       0        0      0.5
+tests/render/lean-dress.test.ts                          2       2       0        0      1.9
+tests/render/light.test.ts                               5       5       0        0      1.1
+tests/render/lights.test.ts                              2       2       0        0      0.6
+tests/render/mains.test.ts                               5       5       0        0      2.6
+tests/render/under.test.ts                               5       5       0        0      0.7
+tests/render/warm.test.ts                                1       1       0        0      0.3
+tests/stage/film/film.test.ts                           20      20       0        0      0.6
+tests/stage/film/scenes.test.ts                          2       2       0        0      0.9
+tests/stage/people-in-mission.test.ts                    1       0       1        0      6.6
+tests/stage/people.test.ts                              14      12       2        0      4.7
+tests/stage/speakers.test.ts                             1       1       0        0      1.2
+tests/stage/stage.test.ts                               57      45       1       11     11.5
+tests/stage/things.test.ts                              10      10       0        0      9.0
+tools/audio/listen/calls.test.mjs                       10      10       0        0      0.6
+tools/audio/listen/core.test.mjs                        12      12       0        0      5.9
+tools/audio/listen/crowd.test.mjs                        5       5       0        0      1.1
+tools/audio/listen/exact.test.mjs                        4       4       0        0      0.5
+tools/audio/listen/music.test.mjs                        4       4       0        0      0.7
+tools/audio/listen/picture.test.mjs                      7       7       0        0      1.6
+tools/audio/listen/rooms.test.mjs                        5       5       0        0      0.3
+tools/audio/listen/signals.test.mjs                     22      19       3        0      2.8
+tools/audio/listen/steps.test.mjs                        8       8       0        0      0.5
+tools/audio/listen/under.test.mjs                       10      10       0        0      0.4
+tools/city/buildings/check-names.test.mjs                3       3       0        0      0.6
+tools/city/buildings/doors.test.ts                       1       1       0        0     58.4
+tools/city/buildings/facade.test.ts                      4       4       0        0      7.4
+tools/city/buildings/footprint.test.ts                   3       3       0        0      2.0
+tools/city/buildings/fronts.test.ts                      4       4       0        0     36.5
+tools/city/buildings/furniture.test.ts                   2       2       0        0      0.3
+tools/city/buildings/hero.test.ts                        6       6       0        0      0.5
+tools/city/buildings/lots.test.ts                        4       4       0        0     11.2
+tools/city/buildings/mesh.test.ts                        4       4       0        0      0.4
+tools/city/buildings/pack.test.ts                        5       5       0        0      0.2
+tools/city/buildings/publish.test.ts                     5       5       0        0      0.5
+tools/city/buildings/roofs.test.ts                       3       3       0        0     55.6
+tools/city/buildings/shapes.test.ts                      1       1       0        0      1.3
+tools/city/buildings/stability.test.ts                   5       5       0        0      9.1
+tools/city/buildings/strip.test.ts                       6       6       0        0      4.7
+tools/city/buildings/tile-breaks.test.ts                 2       2       0        0      0.8
+tools/city/buildings/works.test.ts                       3       3       0        0      4.4
+tools/city/buildings/yards.test.ts                       3       2       1        0     27.0
+tools/city/ground/height.test.ts                        13      13       0        0      2.4
+tools/city/heroes/dorm-kit/reflections.test.mjs          2       2       0        0      0.2
+tools/city/heroes/jc-kellam/effects.test.mjs             3       3       0        0      0.7
+tools/city/heroes/old-main/places.test.ts                5       5       0        0      3.0
+tools/city/heroes/quad-academic/places.test.ts           7       7       0        0      3.3
+tools/city/heroes/quad-brazos/places.test.ts             7       7       0        0      1.9
+tools/city/heroes/quad-comal/places.test.ts              3       3       0        0      2.1
+tools/city/heroes/quad-derrick/places.test.ts            3       3       0        0      2.8
+tools/city/heroes/quad-evans/places.test.ts              9       9       0        0      5.4
+tools/city/heroes/quad-lampasas/places.test.ts          18      18       0        0      1.7
+tools/city/heroes/quad-math/places.test.ts               3       3       0        0      2.1
+tools/city/heroes/quad-nueces/places.test.ts             7       6       1        0      2.5
+tools/city/heroes/quad-taylor-murphy/places.test.ts      7       7       0        0      2.1
+tools/city/heroes/quad-trauth-huffman/places.test.ts    18      18       0        0      2.5
+tools/city/heroes/stadium/runtime.test.mjs               2       2       0        0      0.4
+tools/city/heroes/strip-kit/access.test.mjs             15      15       0        0      3.4
+tools/city/heroes/strip-kit/detail.test.mjs              4       4       0        0      0.7
+82 files                                               526     500      13       13    361.5
+
+== 8. The ten files of tests/sim, run in addition
+file                                                 tests  passed  failed  skipped  seconds
+tests/sim/acts.test.ts                                  22      22       0        0      2.4
+tests/sim/boss-yards.test.ts                             7       7       0        0     18.9
+tests/sim/courage.test.ts                                8       8       0        0      3.8
+tests/sim/course.test.ts                                28      25       3        0      5.8
+tests/sim/fifth.test.ts                                 16      16       0        0      0.9
+tests/sim/manner.test.ts                                 7       7       0        0      9.2
+tests/sim/mission-tools.test.ts                         15      15       0        0      1.1
+tests/sim/nerve.test.ts                                  7       7       0        0      4.7
+tests/sim/specialists.test.ts                           22      22       0        0      1.8
+tests/sim/town.test.ts                                  40      40       0        0     15.8
+10 files                                               172     169       3        0     64.4
+
+== 9. Every failing test in my files
+Word for word; only the path of the checkout is cut off.
+
+--- every gesture has its movement in the pack
+test at src/client/stage/gestures.test.ts:40:1, fails in line 42: for (const name of names) assert.ok(clips.some((c) => c.mood === 'life' && c.cls === name), name);
+message: 'putDown'
+
+--- a pushed body stays near the game, leaves the aim alone, comes to rest and does the same thing twice
+test at tests/characters/physical.test.ts:9:1, fails in line 11: assert.equal(run.status, 0, run.stdout + run.stderr);
+message: |-
+    ┌─────────┬─────────────────┬─────┬───────┬────────┬─────────┬──────┬─────────┬───────────┬──────┬─────────┬──────────┬──────────┬──────┬────────┬──────┬──────────┬──────┐
+    │ (index) │ scene           │ by  │ steps │ off cm │ jump cm │ at   │ joint   │ slip cm/s │ at   │ sink cm │ head low │ lean     │ hips │ down s │ ms   │ worst ms │ turn │
+    ├─────────┼─────────────────┼─────┼───────┼────────┼─────────┼──────┼─────────┼───────────┼──────┼─────────┼──────────┼──────────┼──────┼────────┼──────┼──────────┼──────┤
+    │ 0       │ 'shove-back-2'  │ 'b' │ 7     │ 25     │ 12.8    │ 1.55 │ 'calfL' │ 21        │ 1.72 │ 0       │ 1.43     │ '-10 15' │ 0.77 │ ''     │ 2.47 │ 16.49    │ 0    │
+    │ 1       │ 'shove-back-2'  │ 'b' │ 7     │ 25     │ 8.8     │ 1.93 │ 'footL' │ 19        │ 1.7  │ 0       │ 1.48     │ '-6 15'  │ 0.83 │ ''     │ 0.54 │ 8.41     │ 2.4  │
+    │ 2       │ 'shove-left-3'  │ 'b' │ 7     │ 25     │ 21.7    │ 0.65 │ 'calfL' │ 20        │ 1.58 │ 0       │ 1.46     │ '-11 12' │ 0.82 │ ''     │ 0.42 │ 8.25     │ 0    │
+    │ 3       │ 'shove-front-1' │ 'b' │ 1     │ 14     │ 5.1     │ 0.67 │ 'calfL' │ 17        │ 0.93 │ -0      │ 1.55     │ '-7 0'   │ 0.9  │ ''     │ 0.5  │ 8.1      │ 3.1  │
+    │ 4       │ 'shot-legL'     │ 'b' │ 3     │ 17     │ 2.9     │ 1.35 │ 'footL' │ 52        │ 0.9  │ 0       │ 1.39     │ '-18 0'  │ 0.79 │ ''     │ 0.86 │ 16.4     │ 0    │
+    │ 5       │ 'shot-armR'     │ 'b' │ 1     │ 15     │ 7.6     │ 0.5  │ 'foreR' │ 17        │ 1.4  │ 0       │ 1.55     │ '-6 1'   │ 0.89 │ ''     │ 0.47 │ 9.24     │ 1.6  │
+    │ 6       │ 'blast-6'       │ 'b' │ 5     │ 25     │ 29.9    │ 1.12 │ 'calfL' │ 44        │ 2.03 │ 0       │ 1.25     │ '-16 0'  │ 0.84 │ ''     │ 0.61 │ 9.01     │ 0    │
+    │ 7       │ 'stairs'        │ 'b' │ 2     │ 72     │ 18.1    │ 3.38 │ 'toeL'  │ 162       │ 1.28 │ -3.3    │ 0.2      │ '-34 3'  │ 0.4  │ 0.88   │ 1.47 │ 16.62    │ 0    │
+    │ 8       │ 'aiming'        │ 'b' │ 1     │ 6      │ 4.5     │ 0.83 │ 'calfL' │ 5         │ 1.52 │ 0       │ 1.54     │ '-11 0'  │ 0.91 │ ''     │ 0.3  │ 8.27     │ 0    │
+    └─────────┴─────────────────┴─────┴───────┴────────┴─────────┴──────┴─────────┴───────────┴──────┴─────────┴──────────┴──────────┴──────┴────────┴──────┴──────────┴──────┘
+    ┌─────────┬────────────────────────────────────┬─────────────┬──────────────────┬────────┬───────────────┬─────────┬──────┬──────────┬──────────────┬────────────┬─────────────────┐
+    │ (index) │ case                               │ busy frames │ quiet at the end │ off cm │ getting up cm │ jump cm │ at   │ head low │ gun moved mm │ gun turned │ hand off gun mm │
+    ├─────────┼────────────────────────────────────┼─────────────┼──────────────────┼────────┼───────────────┼─────────┼──────┼──────────┼──────────────┼────────────┼─────────────────┤
+    │ 0       │ 'shoved with a gun'                │ 229         │ true             │ 19.9   │ 0             │ 8.4     │ 0.88 │ 1.53     │ 0            │ 0          │ 0               │
+    │ 1       │ 'shoved while aiming'              │ 135         │ true             │ 9      │ 0             │ 8.4     │ 0.88 │ 1.52     │ 0            │ 0.0007     │ 1               │
+    │ 2       │ 'shoved while aiming, other way'   │ 162         │ true             │ 9      │ 0             │ 15.9    │ 1.25 │ 1.49     │ 0            │ 0.001      │ 26              │
+    │ 3       │ 'shoved while walking'             │ 107         │ true             │ 18.6   │ 0             │ 11.8    │ 1.02 │ 1.27     │ 0            │ 0          │ 0               │
+    │ 4       │ 'blast that throws nobody'         │ 246         │ true             │ 25     │ 0             │ 10.8    │ 1.32 │ 1.32     │ 0            │ 0          │ 0               │
+    │ 5       │ 'shoved by three and a grenade'    │ 211         │ true             │ 25     │ 0             │ 10.3    │ 1.42 │ 1.16     │ 0            │ 0          │ 0               │
+    │ 6       │ 'pushed again when it was over'    │ 439         │ true             │ 25     │ 0             │ 8.4     │ 0.88 │ 1.53     │ 0            │ 0          │ 0               │
+    │ 7       │ 'thrown down twice'                │ 256         │ true             │ 0      │ 94            │ 12.8    │ 5.35 │ 0.48     │ 0            │ 0          │ 0               │
+    │ 8       │ 'pushed again, then he aims'       │ 321         │ true             │ 19.9   │ 0             │ 8.4     │ 0.88 │ 1.53     │ 0            │ 0          │ 0               │
+    │ 9       │ 'hard blast, only seen'            │ 252         │ true             │ 15.4   │ 0             │ 7.8     │ 0.6  │ 1.2      │ 0            │ 0          │ 0               │
+    │ 10      │ 'hard blast while aiming'          │ 110         │ true             │ 6.2    │ 0             │ 5.7     │ 0.78 │ 1.53     │ 0            │ 0.0007     │ 0               │
+    │ 11      │ 'thrown down'                      │ 111         │ true             │ 0      │ 54            │ 9.6     │ 1.37 │ 0.68     │ 0            │ 0          │ 0               │
+    │ 12      │ 'thrown down, news late'           │ 159         │ true             │ 0      │ 38            │ 18.3    │ 1.85 │ 0.17     │ 0            │ 0          │ 0               │
+    │ 13      │ 'thrown down, long frames'         │ 61          │ true             │ 0      │ 62            │ 10.6    │ 0.61 │ 0.96     │ 0            │ 0          │ 0               │
+    │ 14      │ 'shoved into a car seat'           │ 42          │ true             │ 19.9   │ 0             │ 8.4     │ 0.88 │ 1.53     │ 0            │ 0          │ 0               │
+    │ 15      │ 'out of strength, then dead'       │ 247         │ false            │ 0      │ 0             │ 25      │ 4.63 │ 0.1      │ 0            │ 0          │ 0               │
+    │ 16      │ 'out of strength, no news, crawls' │ 31          │ true             │ 0      │ 0             │ 10.6    │ 0.82 │ 0.64     │ 0            │ 0          │ 0               │
+    │ 17      │ 'shot dead'                        │ 266         │ false            │ 0      │ 0             │ 12.4    │ 0.75 │ 0.15     │ 0            │ 0          │ 0               │
+    │ 18      │ 'shot dead, other side'            │ 266         │ false            │ 0      │ 0             │ 10.8    │ 0.75 │ 0.04     │ 0            │ 0          │ 0               │
+    │ 19      │ 'joins while he lies there'        │ 0           │ true             │ 0      │ 0             │ 66.8    │ 1.95 │ 0.26     │ 0            │ 0          │ 0               │
+    └─────────┴────────────────────────────────────┴─────────────┴──────────────────┴────────┴───────────────┴─────────┴──────┴──────────┴──────────────┴────────────┴─────────────────┘
+    shoved while aiming, other way: the aim is not left alone
+    joins while he lies there: jumps 66.8 cm in a frame at 1.95
+    
+    
+    1 !== 0
+
+--- many soldiers die, slow: twelve bodies at most, nobody stuck, lost or left out of the picture
+test at tests/characters/physical.test.ts:14:38, fails in line 16: assert.equal(run.status, 0, run.stdout + run.stderr);
+message: |-
+    slow {"most":11,"busy":1,"stuck":1,"resting":22,"gaps":[],"lost":0,"ms":2.370800008333333,"worst":90.52141300000005,"low":0,"high":0.2947065234184265}
+    
+    
+    1 !== 0
+
+--- hanging, climbing, leaping, being held, hooked and dragged: hands stay on their holds and nothing jumps
+test at tests/characters/players-stunts.test.ts:8:1, fails in line 10: assert.equal(run.status, 0, run.stdout + run.stderr);
+message: |-
+    swept: calfR jumps 80 cm in one frame at 3.70 s
+    floored: footR jumps 67 cm in one frame at 1.30 s
+    held: calfL jumps 48 cm in one frame at 3.47 s
+    
+    
+    1 !== 0
+
+--- the people of mission 1 are drawn when the real stage plays the real mission
+test at tests/stage/people-in-mission.test.ts:20:1, fails in line 53: assert.ok(near > 2, `only ${near} people near the camera, the test looks the wrong way`);
+message: 'only 2 people near the camera, the test looks the wrong way'
+
+--- one pulls the other along and the hands meet, standing and running, whoever they are
+test at tests/stage/people.test.ts:173:1, fails in line 170: const { body, world } = s, h = left ? 9 : 16, [x, y, z] = body.motion.grips.hand.place;
+message: "Cannot read properties of undefined (reading 'hand')"
+
+--- whoever films sees the picture, and the fingers are round the phone
+test at tests/stage/people.test.ts:182:1, fails in line 183: const { out: [s], end } = play([['f', 'runner', 'film', [0, 0, 0]]], 2), { grips } = s.body.motion, hand = new T.Quaternion().fromArray(s.body.q, 64), out = new T.Vector3().fromArray(grips.axes.out).applyQuaternion(hand), to = new T.Vector3(s.body.p[15] - s.body.p[48], s.body.p[16] + 0.06 - s.body.p[49], s.body.p[17] - 0.05 - s.body.p[50]).normalize();
+message: "Cannot read properties of undefined (reading 'axes')"
+
+--- line cancellation, disposal and rewinds exercise the registered module
+test at tests/stage/stage.test.ts:301:1, fails in line 333: assert.equal(ctx.scene.getObjectByName('Stage')!.children.length, 0);
+message: |-
+    Expected values to be strictly equal:
+    
+    1 !== 0
+
+--- every signal an author has written down has a sound, or a reason why it has none
+test at tools/audio/listen/signals.test.mjs:44:1, fails in line 47: assert.deepEqual([...new Set(open)], []); assert.ok(count.heard > 3 * count.silent, JSON.stringify(count));
+message: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   '01 run/dressed',
+    +   '01 run/horse',
+    +   '03 warm/0',
+    +   '03 warm/1',
+    +   '03 warm/2',
+    +   '03 warm/3',
+    +   '03 hint/<k>',
+    +   '03 warm/shut/<k>',
+    +   '03 warden/talks',
+    +   '03 life/told<k>/sits',
+    +   '03 life/told<k>/wood',
+    +   '03 calls',
+    +   '03 pot/ladle',
+    +   '03 pot/rises',
+    +   '03 pot/over',
+    +   '03 leak/at/<k>',
+    +   '03 leak/dry/<k>',
+    +   '03 life/stew/away',
+    +   '03 crate/<i>',
+    +   '03 crate/out/<i>',
+    +   '03 moths/up',
+    +   '03 moths/turn',
+    +   '03 moths/down',
+    +   '03 soap/told',
+    +   '11 camp/alarm',
+    +   '11 camp/jury/looks',
+    +   '11 camp/jury/points',
+    +   '11 camp/jury/shouts',
+    +   '11 camp/jury/3',
+    +   '11 wagons/loose',
+    +   '11 oxen/bolt',
+    +   '11 hers/wheel',
+    +   '11 hers/up',
+    +   '11 camp/mare',
+    +   '11 camp/mare/runs',
+    +   '11 camp/mare/stands',
+    +   '11 riders/meet',
+    +   '11 hers/brakes',
+    +   '11 hers/yours',
+    +   '13 other/comes',
+    +   '13 other/stands',
+    +   '13 other/up',
+    +   '13 other/down',
+    +   '13 other/waits',
+    +   '13 other/asks',
+    +   '13 other/taxes',
+    +   '13 other/led',
+    +   '13 other/bored',
+    +   '13 other/fight',
+    +   '13 other/won',
+    +   '13 other/over',
+    +   '15 captain/leaves'
+    + ]
+    - []
+
+--- no name in the tables that the missions do not know, and every place exists
+test at tools/audio/listen/signals.test.mjs:55:1, fails in line 65: assert.deepEqual(wrong, []);
+message: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   '03: nobody sends wash/sleeps',
+    +   '03: nobody sends call/her',
+    +   '03: nobody sends cart/rattle',
+    +   '03: nobody sends soap/up',
+    +   '03: nobody sends late/looks',
+    +   '03: nobody sends late/seen',
+    +   '03: nobody sends call/lit'
+    + ]
+    - []
+
+--- what the missions really send is known to the ear, whether or not it is on the list
+test at tools/audio/listen/signals.test.mjs:169:1, fails in line 170: const open = unheard().map(([m, n, at]) => `${m} ${n} (${at})`); assert.deepEqual(open, []); assert.ok(Object.values(sent()).reduce((n, s) => n + s.size, 0) > 700);
+message: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   '11 camp/alarm (11-last-mile/wagons.ts:222)',
+    +   '11 camp/jury/shouts (11-last-mile/wagons.ts:220)',
+    +   '11 oxen/bolt (11-last-mile/wagons.ts:247)',
+    +   '11 wagons/loose (11-last-mile/wagons.ts:259)',
+    +   '11 hers/up (11-last-mile/wagons.ts:357)',
+    +   '11 hers/wheel (11-last-mile/wagons.ts:406)',
+    +   '11 camp/mare/runs (11-last-mile/wagons.ts:439)',
+    +   '11 camp/mare/stands (11-last-mile/wagons.ts:441)',
+    +   '11 camp/jury/3 (11-last-mile/wagons.ts:464)',
+    +   '11 riders/meet (11-last-mile/wagons.ts:484)',
+    +   '11 hers/brakes (11-last-mile/wagons.ts:492)',
+    +   '11 hers/yours (11-last-mile/wagons.ts:513)',
+    +   '13 other/comes (13-bus-loop/turn.ts:156)',
+    +   '13 other/over (13-bus-loop/turn.ts:165)',
+    +   '13 other/won (13-bus-loop/turn.ts:196)',
+    +   '13 other/stands (13-bus-loop/turn.ts:211)',
+    +   '13 other/asks (13-bus-loop/turn.ts:231)',
+    +   '13 other/taxes (13-bus-loop/turn.ts:233)',
+    +   '13 other/led (13-bus-loop/turn.ts:237)',
+    +   '13 other/bored (13-bus-loop/turn.ts:240)',
+    +   '15 captain/leaves (15-open-gym/field.ts:118)',
+    +   '01 run/dressed (01-quiet-hours/dropped.ts:98)',
+    +   '01 run/horse (01-quiet-hours/dropped.ts:124)',
+    +   '03 moths/up (03-dine-in/moths.ts:40)',
+    +   '03 moths/turn (03-dine-in/moths.ts:42)',
+    +   '03 moths/down (03-dine-in/moths.ts:56)',
+    +   '03 soap/told (03-dine-in/soaped.ts:32)',
+    +   '09 mason/hangs (09-top-down/lean.ts:327)',
+    +   '09 mason/up (09-top-down/lean.ts:331)'
+    + ]
+    - []
+
+--- low roofs can be climbed by whoever looks for the way
+test at tools/city/buildings/yards.test.ts:133:1, fails in line 149: assert.ok(homes > 30 && made >= homes * 0.2);
+message: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(homes > 30 && made >= homes * 0.2)
+
+--- quad-nueces: every route in walks.json can be walked, with the army there and without it
+test at tools/city/heroes/quad-academic/keep.ts:109:3, fails in line 125: assert.deepEqual(bad, []);
+message: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   'round the terrace: stops at -17.99,-18.32,0.25 on the way to -23,-19,0.25',
+    +   'stair: stops at -13.54,4.96,0.25 on the way to -13.6,5.4,2.45',
+    +   'round the terrace without the set: stops at -17.99,-18.32,0.25 on the way to -23,-19,0.25',
+    +   'stair without the set: stops at -13.54,4.96,0.25 on the way to -13.6,5.4,2.45'
+    + ]
+    - []
+
+== 10. Every failing test in the ten files of tests/sim
+Word for word; only the path of the checkout is cut off.
+
+--- he jumps short, catches the far lip, hangs, moves along and pulls himself up
+test at tests/sim/course.test.ts:79:1, fails in line 81: assert.ok(run.kinds.has('hang') || run.kinds.has('pull'), [...run.kinds].join());
+message: ''
+
+--- he jumps from a sinking slab to one that rises, and takes its speed with him
+test at tests/sim/course.test.ts:130:1, fails in line 136: assert.equal(c.under(run.me.position, run.g.s.time), 1, run.me.position.join());
+message: |-
+    0,0,-4.265625
+    
+    -1 !== 1
+
+--- he ducks before a beam, a slab that has come down and a low door, but not before a table
+test at tests/sim/course.test.ts:198:1, fails in line 206: assert.ok(table.me.position[2] > -3.2 && table.me.stance === 'stand', table.me.position.join() + table.me.stance);
+message: '2.361328125,0,-4.6259765625stand'
