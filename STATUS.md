@@ -4,7 +4,7 @@ step: both jobs are done: `home` of mission 1 with the buzzer, and the network w
 **NOTHING OF MINE IS MISSING IN BUILD** (checked against 552917bc: groups, their tests and `tools/lab/crew.ts` are the same there, and `ready.patch` is in). **Open is only `src/sim/groups/patches/stones.patch`:** it lies in build, is not applied, and still fits.
 
 ## Measured: `home` of mission 1 with the buzzer (for its author)
-Commit 552917bc, four players, `tools/lab/crew.ts`, whole games. You asked for the two old seeds; I added seeds 3 and 4, and the same four games with the buzzer and the box taken out in memory. Pages: `crew/pages/01-quiet-hours-552917bc-*.txt`.
+Commit 552917bc, four players, `tools/lab/crew.ts`, whole games. Seeds 1 and 2 as before the buzzer, seeds 3 and 4 as well, and the same four games again with the buzzer and the box taken out in memory. Pages: `crew/pages/01-quiet-hours-552917bc-*.txt`.
 
 **In short: the buzzer works and gives two people something to do for half a minute. The longest wait did not get shorter, because it lies after the buzzer, and because the act has become longer.**
 
