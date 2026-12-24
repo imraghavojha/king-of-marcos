@@ -56,7 +56,7 @@ export const ANSWERS: readonly Answer[] = [
     id: 'officer',
     shows: 'An ordinary man wears the officer’s coat and shouts. The real one walks behind without it, and the others look at him.',
     opens: 'While the coat shouts, nobody strikes. The real one has no mail, and when he falls they break.',
-    line: 'That wasn’t him. Watch who the others look at!',
+    line: 'He shouts, but they all look at that other one!',
   },
   {
     id: 'run',
@@ -120,6 +120,8 @@ export interface Army {
   on: { id: HabitId; player: number } | null;
   /** Encounters with an answer since one came without. */
   row: number;
+  /** Tick since which the director has been asked for such a group and has found no place for it. */
+  asked: number;
   reviewed: number;
   mood: string;
   /** Told already in this mission. */
@@ -129,6 +131,8 @@ export interface Army {
   bearers: Bearers[];
   masks: Mask[];
   bars: Bar[];
+  /** Whose arm is up while he waits: slot, id, until. */
+  arms: number[][];
   /** Pots in the air: tick, x, y, z. */
   pots: number[][];
   /** The small sight at the beginning: still to come, this one, or none any more. */
@@ -136,7 +140,7 @@ export interface Army {
 }
 export function army(g: Game): Army {
   const s = g.s as State & { answers?: Army };
-  return (s.answers ??= { on: null, row: 0, reviewed: -9999, mood: '', said: [], lines: [], bearers: [], masks: [], bars: [], pots: [], omen: 'wanted' });
+  return (s.answers ??= { on: null, row: 0, asked: 0, reviewed: -9999, mood: '', said: [], lines: [], bearers: [], masks: [], bars: [], arms: [], pots: [], omen: 'wanted' });
 }
 
 type Switches = Pressure & { answers?: boolean | HabitId[]; learn?: boolean };
@@ -169,21 +173,39 @@ function review(g: Game) {
     // The habit has faded, or another has become the stronger one.
     if (may(m.on.id) && now.share >= least && (!best || best.share <= now.share)) return void (m.on.player = now.player);
     // One can hear them give it up.
-    const i = nearest(g, (n) => !g.s.army.wind[n], 60);
-    if (i >= 0) hold(g, i, HOLD.shout, 30);
+    const i = nearest(g, () => true, 60);
+    if (i >= 0) shout(g, i);
     signal(g, m.on.id, 'over', i < 0 ? undefined : place(g, i));
     m.on = null;
   }
   if (best) m.on = { id: best.id, player: best.player };
 }
 const place = (g: Game, i: number): Vec3 => [g.s.army.view.x[i], g.s.army.view.y[i], g.s.army.view.z[i]];
+/** He lifts his arm and shouts. Whoever fights does it by himself, see standing() in nerve.ts. Whoever waits does not. */
+function shout(g: Game, i: number) {
+  const { view: v } = g.s.army;
+  if (v.pose[i]) army(g).arms.push([i, v.id[i], g.s.time + 30]);
+  else hold(g, i, HOLD.shout, 30);
+}
+function lift(g: Game, { arms }: Army) {
+  const { hp, view: v } = g.s.army;
+  for (let n = arms.length - 1; n >= 0; n--) {
+    const [i, id, until] = arms[n];
+    if (g.s.time > until || v.id[i] !== id || !(hp[i] > 0) || !v.pose[i]) {
+      arms.splice(n, 1);
+      continue;
+    }
+    v.anim[i] = anim.cheer;
+    v.phase[i] = (v.phase[i] + 0.03) % 1;
+  }
+}
 /** The closest man on his feet who will do, for any of the players. */
 function nearest(g: Game, ok: (i: number) => boolean, reach: number) {
-  const { hp, passive, view: v } = g.s.army;
+  const { hp, passive, wind, view: v } = g.s.army;
   let best = -1,
     least = reach;
   for (let i = 0; i < v.count; i++) {
-    if (!(hp[i] > 0) || v.pose[i] || passive[i] || v.engine[i] || v.unit[i] === U.dog || !ok(i)) continue;
+    if (!(hp[i] > 0) || wind[i] || (passive[i] && !v.pose[i]) || v.engine[i] || v.unit[i] === U.dog || !ok(i)) continue;
     for (const p of g.s.players) {
       const d = Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]);
       if (d < least) [least, best] = [d, i];
@@ -211,7 +233,11 @@ export function answered(g: Game, from: Option[]): Option[] {
   if (goal && ((goals && !goals.includes(goal)) || was.some((x) => x.goal === goal))) return from;
   // Horses and dogs keep no distance, throw nothing, bar no door and follow no officer.
   const plain = from.filter((o) => !o.plan).map((o) => ({ ...o, units: dress(on.id, o.units), ...(goal && { goals: [goal] }) }));
-  return goal && !available(g, goal) ? from : plain.length ? plain : from;
+  if (!plain.length || (goal && !available(g, goal))) return from;
+  const m = army(g);
+  m.asked ||= g.s.time;
+  // There may be no place for a post just now. Better an ordinary group than none.
+  return g.s.time - m.asked > 90 ? from : plain;
 }
 /** A door only matters to somebody who is in a house. */
 const available = (g: Game, goal: Goal) => goal !== 'door' || g.s.players.some((p) => p.health > 0 && indoors(g, p));
@@ -248,6 +274,7 @@ export function placed(g: Game, x: Sentence) {
     v = a.view,
     on = carried(g),
     q = g.s.acts.squads.at(-1);
+  m.asked = 0;
   if (!on || !q || !carries(on.id, x)) {
     m.row = 0;
     return;
@@ -382,8 +409,8 @@ function told(g: Game, id: HabitId, at: Vec3) {
   if (m.said.includes(id)) return;
   m.said.push(id);
   const men = m.bearers.filter((b) => b.id === id).flatMap((b) => b.slots.filter((i, k) => g.s.army.view.id[i] === b.ids[k])),
-    i = nearest(g, (n) => men.includes(n) && !g.s.army.wind[n], 70);
-  if (i >= 0) hold(g, i, HOLD.shout, 30);
+    i = nearest(g, (n) => men.includes(n), 70);
+  if (i >= 0) shout(g, i);
   signal(g, id, 'seen', at);
   m.lines.push({ at: g.s.time + 30, line: answer(id).line });
 }
@@ -492,6 +519,7 @@ function pretend(g: Game, m: Army) {
     if (v.id[coat] === mask.worn && a.hp[coat] > 0 && s.time >= mask.cry && !a.wind[coat] && !a.stun[coat] && !a.panic[coat]) {
       mask.cry = s.time + 105;
       hold(g, coat, HOLD.shout, 30);
+      if (visible(g, coat, 45)) told(g, 'officer', place(g, slot));
       for (const i of men) a.delay[i] = Math.max(a.delay[i], 30);
     }
     // With the coat gone they look at him all the more often.
@@ -596,4 +624,5 @@ export function answersTick(g: Game) {
     const sign = b.id === 'blast' ? apart(g) : left.find((i) => (b.id === 'far' ? v.engine[i] === 5 : b.id === 'roof' ? v.unit[i] === U.crossbowman : b.id === 'run' ? v.unit[i] === U.dog : true) && visible(g, i, 60));
     if (sign !== undefined && sign >= 0) told(g, b.id, place(g, sign));
   }
+  if (m.arms.length) lift(g, m);
 }

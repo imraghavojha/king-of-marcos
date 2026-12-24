@@ -44,6 +44,7 @@ export const { wound, explode, hurt, shoot }: typeof import('../../src/sim/comba
 export const { limitOf, hunters, hidden }: typeof import('../../src/sim/director.ts') = await load('director.ts');
 export const { habitOf, habitsTick, taste, keep, recall, HABITS, LESSON, memory }: typeof import('../../src/sim/habits.ts') = await load('habits.ts');
 export const { army, ANSWERS, answered, answersTick, leads, placed, threshold }: typeof import('../../src/sim/answers.ts') = await load('answers.ts');
+export const { enlist }: typeof import('../../src/sim/population.ts') = await load('population.ts');
 const { combinations }: typeof import('../../src/sim/director.ts') = await load('director.ts');
 export const { LEVELS }: typeof import('../../src/sim/difficulty.ts') = await load('difficulty.ts');
 export const { warned, RULES }: typeof import('../../src/sim/pressure.ts') = await load('pressure.ts');
