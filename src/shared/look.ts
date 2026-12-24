@@ -402,10 +402,11 @@ const BOSS_COLOURS: Record<Boss, readonly [skin: number, hair: number]> = {
 };
 const BOSS_KITS: Record<Boss, BossKit> = {
   quartermaster: { contingent: 'household', helmet: 'cap', body: 'coatOfPlates', over: 'apron', arms: 'mail', hands: 'leather', legs: 'wrapped', feet: 'boots', held: 'cleaver', height: 1.06, girth: 1.3, age: 0.65, hairstyle: 'receding', beard: 'full', pouches: 3, posture: 0.3, house: arms(RUSSET, WHITE, GOLD, 'chief', 'lantern') },
-  champion: { contingent: 'orsola', helmet: 'great', body: 'plate', over: 'surcoat', arms: 'plate', hands: 'gauntlet', legs: 'plate', feet: 'sabatons', shield: 'heater', held: 'lance', height: 1.09, girth: 1.1, age: 0.3, hairstyle: 'cropped', beard: 'stubble', scar: 2, posture: 1, sidearm: 'sword', house: arms(WHITE, BLACK, RED, 'quarterly', 'stagHead') },
-  herald: { contingent: 'household', helmet: 'cap', body: 'gambeson', over: 'tabard', arms: 'padded', hands: 'leather', legs: 'hose', feet: 'boots', held: 'staff', cloak: true, height: 1.02, girth: 0.9, age: 0.4, hairstyle: 'long', beard: 'moustache', posture: 1, house: arms(GOLD, RED, RED, 'quarterly', 'sunOverWater') },
-  archivist: { contingent: 'lantern', helmet: 'hood', body: 'robe', over: 'scapular', arms: 'cloth', hands: 'bare', legs: 'hose', feet: 'shoes', held: 'mirrorLamp', height: 1.05, girth: 0.86, age: 0.95, hairstyle: 'tonsure', beard: 'long', posture: -0.6, beltLamp: true, house: arms(BLACK, BLACK, WHITE, 'plain', 'wingedKey') },
-  king: { contingent: 'household', helmet: 'crown', body: 'plate', over: 'surcoat', arms: 'plate', hands: 'gauntlet', legs: 'plate', feet: 'sabatons', held: 'greatsword', cloak: true, height: 1.04, girth: 1.03, age: 0.7, hairstyle: 'receding', beard: 'short', posture: 0.3, sidearm: 'knife', house: arms(WHITE, GOLD, GOLD, 'bordure', 'antlerCrown') },
+  champion: { contingent: 'orsola', helmet: 'great', body: 'plate', over: 'none', cloth: 0x2c8f7f, arms: 'plate', hands: 'gauntlet', legs: 'plate', feet: 'sabatons', shield: 'heater', held: 'lance', height: 1.09, girth: 1.1, age: 0.3, hairstyle: 'cropped', beard: 'stubble', scar: 2, posture: 1, sidearm: 'sword', house: arms(WHITE, BLACK, RED, 'quarterly', 'stagHead') },
+  herald: { contingent: 'household', helmet: 'cap', body: 'gambeson', over: 'tabard', cloth: 0x24386b, arms: 'padded', hands: 'leather', legs: 'hose', feet: 'boots', held: 'staff', cloak: true, height: 1.02, girth: 0.9, age: 0.4, hairstyle: 'long', beard: 'moustache', posture: 1, house: arms(GOLD, RED, RED, 'quarterly', 'sunOverWater') },
+  archivist: { contingent: 'lantern', helmet: 'cap', body: 'robe', over: 'scapular', arms: 'cloth', hands: 'bare', legs: 'hose', feet: 'shoes', held: 'staff', height: 1.05, girth: 0.86, age: 0.95, hairstyle: 'bald', beard: 'long', posture: -0.6, house: arms(BLACK, BLACK, WHITE, 'plain', 'wingedKey') },
+  // He has laid the harness down. What he wears stops nothing.
+  king: { contingent: 'household', helmet: 'crown', body: 'robe', over: 'none', cloth: 0x6b2a24, arms: 'cloth', hands: 'bare', legs: 'hose', feet: 'shoes', held: 'greatsword', cloak: true, height: 1.04, girth: 1.03, age: 0.7, hairstyle: 'receding', beard: 'short', posture: 0.3, sidearm: 'knife', house: arms(WHITE, GOLD, GOLD, 'bordure', 'antlerCrown') },
   pilgrimCaptain: { contingent: 'pilgrims', helmet: 'none', body: 'robe', over: 'scapular', arms: 'cloth', hands: 'bare', legs: 'hose', feet: 'barefoot', held: 'staff', height: 0.97, girth: 0.92, age: 0.8, hairstyle: 'long', beard: 'none', posture: 0.4, house: arms(UNDYED, MADDER, RUSSET, 'chief', 'threeDrops') },
   boarCaptain: { contingent: 'redBoar', helmet: 'sallet', body: 'coatOfPlates', over: 'none', arms: 'plate', hands: 'gauntlet', legs: 'wrapped', feet: 'boots', held: 'axe', shield: 'none', height: 1.05, girth: 1.14, age: 0.45, hairstyle: 'bald', beard: 'moustache', scar: 1, posture: 0.4, sidearm: 'sword', house: arms(RED, BLACK, OCHRE, 'pale', 'boar') },
   orsolaCaptain: { contingent: 'orsola', helmet: 'openBascinet', body: 'plate', over: 'surcoat', arms: 'plate', hands: 'gauntlet', legs: 'plate', feet: 'sabatons', held: 'sword', shield: 'heater', cloak: true, height: 1, girth: 0.95, age: 0.4, hairstyle: 'cropped', beard: 'none', posture: 1, sidearm: 'knife', house: arms(BLUE, WHITE, WHITE, 'chevron', 'heron') },
@@ -557,6 +558,9 @@ export function lookOf(unit: UnitId | number, seed: number): Look {
     dog: name === 'dog' ? { coat: from(DOGS, r(37)), collar: pick([['spiked', 5], ['coat', 3], ['none', 2]] as const, r(38)) } : null,
   };
 
+  // The cape of a hood and a cloak want the same place on the shoulders.
+  if (helmet === 'hood' || helmet === 'leatherHood') look.cloak = false;
+
   // His colour has to be somewhere. A coat, a cloak or a painted shield will do, otherwise he ties it round his neck.
   look.scarf = bright && rank && over !== 'surcoat' && over !== 'tabard' && over !== 'scapular' && over !== 'hoodie' && !look.cloak && body !== 'coatOfPlates' && helmet !== 'hood';
 
@@ -575,7 +579,7 @@ export function lookOf(unit: UnitId | number, seed: number): Look {
     // The Champion and the captain of Saint Orsola ride. Ten added to the index is the same person after losing the horse.
     const rides = boss === 'champion' || boss === 'orsolaCaptain', onFoot = (seed & 1023) >= BOSSES.length;
     if (rides && !onFoot) look.mount = { coat: boss === 'champion' ? 0x1c1613 : 0x8a8379, barding: boss === 'champion' ? 'plate' : 'cloth' };
-    if (boss === 'champion' && onFoot) Object.assign(look, { helmet: 'coif', held: 'greatsword', shield: 'none', pack: 'championFoot', dirt: 0.75, wear: 0.6, tear: 0.5 });
+    if (boss === 'champion' && onFoot) Object.assign(look, { helmet: 'cap', held: 'greatsword', shield: 'none', pack: 'championFoot', dirt: 0.75, wear: 0.6, tear: 0.5 });
     look.aventail = look.helmet === 'great' || look.helmet === 'openBascinet' || look.helmet === 'sallet';
   }
   look.faceVisible = !COVERED.has(look.helmet);

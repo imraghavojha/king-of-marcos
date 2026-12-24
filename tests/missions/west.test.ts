@@ -134,3 +134,9 @@ test('the empty bus waits for people on foot, but not for ever', () => {
   run(g, 20, [-690, 10, 70]);
   assert.ok(moved() > 40);
 });
+
+test('the cover on the roof is where the stage draws it', async () => {
+  const { DECK, PARKED, SOLID } = await import('../../src/client/stage/siege/roof.ts'), { COVER } = await import('../../content/missions/13-bus-loop/places.ts');
+  const drawn = [...DECK.filter((p) => SOLID[p.kind]).map((p) => [p.kind, p.a, p.o, p.turn]), ...PARKED.map((p) => ['car', p.a, p.o, p.turn])];
+  assert.deepEqual(COVER.map(String).sort(), drawn.map(String).sort());
+});

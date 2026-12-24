@@ -31,7 +31,7 @@ export const front4 = (a: number, c: number, up = 0): Vec3 => [DOOR[0] + a * cos
 /** Beside the line from the porch to the burning wing: s metres along it, t to its left. Nobody stands on the line itself. */
 export const beside = (s: number, t: number): Vec3 => front4(3.9 + 0.75 * s - 0.66 * t, 0.7 + 0.66 * s + 0.75 * t);
 /** Where the neighbours end up, in twos and threes, with room between the groups. */
-export const DOORSTEP: Vec3[] = [beside(0.6, 4.6), beside(2.6, 6.6), beside(3.3, 7.4), beside(5.4, -6.2), beside(6.2, -5.4), beside(6.4, -7), beside(-0.6, -5.2), beside(10.5, 9.4), beside(11.4, 10)];
+export const DOORSTEP: Vec3[] = [beside(0.6, 4.6), beside(2.6, 6.6), beside(3.3, 7.4), beside(5.4, -6.2), beside(5.9, -5.85), beside(6.4, -7), beside(-0.6, -5.2), beside(10.5, 9.4), beside(11.4, 10)];
 /** Where they wait in the court: two by the wall that opens, three beyond it, one alone, two at the far side. */
 export const HUDDLE: Vec3[] = [court(-4.3, 1.5), court(-3.3, 2.3), court(2.3, 1.3), court(3.1, 2.2), court(1.9, 2.9), court(-4, 13.4), court(4.4, 13.8), court(5.4, 13)];
 /** The one warm light over it. */
@@ -64,19 +64,23 @@ export const road: Vec3[] = [
   [2645, -26.4, -512],
   [2578, -25.5, -428],
 ];
-/** The way out by the front: round building 4, past the family, onto Aquarena, and from there along the road above. 1.4 km. */
+/** The way out by the front: round building 4 on the lane, past the family, onto Aquarena, and from there along the road above. 1.4 km. */
 export const out: Vec3[] = [
   [3622, -32.8, -376],
   [3603, -32.5, -403],
-  [3575, -32.3, -429],
-  [3538, -32.4, -420],
-  [3506, -32.3, -405],
-  [3490, -32.2, -405],
-  [3476, -32.5, -423],
+  [3578, -32.3, -426],
+  [3561, -32.3, -417],
+  [3535, -32.3, -392],
+  [3511, -32.3, -399],
+  [3494, -32.3, -397],
+  [3481, -32.4, -414],
   ...road.slice(7),
 ];
+/** Metres along it. Aquarena begins at 208, so that the sights keep their numbers when the first part is moved. */
 const miles = out.reduce<number[]>((m, p, i) => [...m, i ? m[i - 1] + Math.hypot(p[0] - out[i - 1][0], p[2] - out[i - 1][2]) : 0], []);
-export const END = miles[miles.length - 1];
+const shift = 208 - miles[8];
+for (let i = 0; i < miles.length; i++) miles[i] += shift;
+export const START = miles[0];
 /** A place on it: s metres from the lot, `side` metres right of the line, and the way one looks who drives there. */
 export function on(s: number, side = 0): { at: Vec3; yaw: number } {
   let i = 0;
@@ -90,7 +94,7 @@ export function on(s: number, side = 0): { at: Vec3; yaw: number } {
   return { at: [p[0] + x * d * t - z * side, p[1] + (q[1] - p[1]) * Math.max(0, Math.min(1, t)), p[2] + z * d * t + x * side], yaw: Math.atan2(-x, -z) };
 }
 /** How far along it a place is, and how far beside it. Only looks at what is not more than 60 m behind `from`. */
-export function along(p: Vec3, from = 0): { s: number; off: number } {
+export function along(p: Vec3, from = START): { s: number; off: number } {
   let s = 0,
     off = Infinity;
   for (let i = 0; i + 1 < out.length; i++) {
@@ -104,11 +108,13 @@ export function along(p: Vec3, from = 0): { s: number; off: number } {
   }
   return { s, off };
 }
+/** Where the family loads its car: at the end of the straight along building 4. */
+export const FAMILY = along([3541, -32.3, -397.8]).s;
 const stretch = Object.fromEntries(
   road.slice(0, 20).map((center, i): [string, Area] => ['road' + i, { center, radius: 45 }]),
 );
 /** Parts of the road that lie well away from home. Standing there means having left. */
-export const away = ['road3', 'road4', ...Array.from({ length: 10 }, (_, i) => 'road' + (i + 10))];
+export const away = [...Array.from({ length: 10 }, (_, i) => 'road' + (i + 10))];
 
 export const areas: Record<string, Area> = {
   complex: polygon(
@@ -184,7 +190,7 @@ export const areas: Record<string, Area> = {
   block: { center: on(575).at, radius: 8 },
   camp: { center: [2906, -30.3, -262], radius: 12 },
   house: { center: [3319, -32.8, -262], radius: 14 },
-  family: { center: on(101, 4.4).at, radius: 3 },
+  family: { center: on(FAMILY, 4.4).at, radius: 3 },
   jam: { center: [2784, -31.8, -367], radius: 24 },
   shop: { center: [2737, -31.6, -374], radius: 12 },
   underpass: { center: [2660, -32.3, -410], radius: 12 },

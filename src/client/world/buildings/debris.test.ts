@@ -76,6 +76,16 @@ test('what lay on a floor falls on when the floor goes', () => {
   assert.ok(lying(debris).every((p) => p.high < 2), 'something stayed where the floor was');
 });
 
+test('a wall that breaks under a roof does not climb onto it', () => {
+  // The eaves are 20 cm above the wall.
+  const under = (_: number, __: number, top = Infinity) => (top >= 3.05 ? 3.05 : 0), world = () => ({ groundHeight: under, floorBelow: under, raycast: () => null }) as unknown as WorldQuery;
+  const debris = new Debris(new THREE.Scene(), new THREE.MeshStandardMaterial(), 'high', world, () => false);
+  debris.spawn([wall('studSiding', [0, 1.5, 0])], 3, [0, 0, 60], [0, 1.4, 0]);
+  for (let t = 0; t < 10; t += 1 / 60) debris.update(1 / 60);
+  const above = lying(debris).filter((p) => p.y > 2).length;
+  assert.equal(above, 0, `${above} pieces lie on the roof`);
+});
+
 test('heavy pieces are heard, a few at a time', () => {
   const heard: number[] = [], hear = (_: string, __: Vec3, kg: number) => { heard.push(kg); };
   knocks.add(hear); drop([wall('concrete', [0, 5, 0])], { y: 0 }, 4); knocks.delete(hear);

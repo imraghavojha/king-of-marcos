@@ -399,19 +399,52 @@ class Place(Hero):
                 m.poly([(p[0], p[1], -h + 0.1), (q[0], q[1], -h + 0.1), (q[0], q[1], h - 0.05), (p[0], p[1], h - 0.05)], metal)
         return self.panel(name, m, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z + h), math.atan2(b[1] - a[1], b[0] - a[0]), "rail", "railing", storey, [L, height, 0.05], **props)
 
-    def door_spot(self, a, b, want, width, th=0.12, reach=0.9):
-        """Moves a doorway along its wall until the soldiers' one-metre path grid runs through it. Returns the distance from a."""
+    def door_spot(self, a, b, want, width, th=0.12, reach=0.9, clean=False):
+        """Moves a doorway along its wall until the soldiers' one-metre path grid runs through it. Returns the distance from a.
+
+        `clean` looks on for a place where no step grazes a jamb. Doors under 1.25 m have none at this angle to the grid."""
         L = math.hypot(b[0] - a[0], b[1] - a[1])
         u = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
+        best = None
         for k in range(int(reach / 0.05) + 1):
             for s in (1, -1) if k else (1,):
                 at = want + s * k * 0.05
                 if at - width / 2 < 0.12 or at + width / 2 > L - 0.12:
                     continue
-                if self._crosses((a[0] + u[0] * at, a[1] + u[1] * at), u, width, th):
-                    return at
-        print(f"no path-grid door near {self.world(a[0] + u[0] * want, a[1] + u[1] * want)}")
-        return want
+                c = (a[0] + u[0] * at, a[1] + u[1] * at)
+                if self._crosses(c, u, width, th):
+                    if not clean:
+                        return at
+                    score = self.traps(c, u, width, th) * 10 + self.traps(c, u, width, th, 0.36) + k * 0.05
+                    if best is None or score < best[0]:
+                        best = (score, at)
+        if best is None:
+            print(f"no path-grid door near {self.world(a[0] + u[0] * want, a[1] + u[1] * want)}")
+            return want
+        if best[0] >= 10:
+            print(f"a body may hang in the door near {self.world(a[0] + u[0] * best[1], a[1] + u[1] * best[1])}")
+        return best[1]
+
+    def traps(self, c, u, width, th, body=0.30):
+        """Steps of the path grid through a doorway on which a body of that radius touches a jamb. The game walks a step whose ends have 0.33 m
+        and whose middle has 0.26 m, and grows walls by a square, see World.navBlocked and World.blocked."""
+        X, _, Z = self.world(*c)
+        bx, bz = math.floor(X), math.floor(Z)
+
+        def gap(gx, gz):
+            x, y = self.local(gx, gz)
+            dx, dy = x - c[0], y - c[1]
+            along, across = abs(dx * u[0] + dy * u[1]), abs(-dx * u[1] + dy * u[0])
+            return max(across - th / 2, width / 2 - along)
+        n = 0
+        for i in range(-3, 4):
+            for j in range(-3, 4):
+                for di, dj in ((1, 0), (0, 1)):
+                    P, Q = (bx + i + 0.5, bz + j + 0.5), (bx + i + di + 0.5, bz + j + dj + 0.5)
+                    if gap(*P) < 0.32 or gap(*Q) < 0.32 or gap((P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2) < 0.25:
+                        continue
+                    n += min(gap(P[0] + di * t / 20, P[1] + dj * t / 20) for t in range(21)) < body
+        return n
 
     def line(self, level, axis):
         """The nearest level for a wall running along x (axis 1) or y (axis 0) where the one-metre path grid has cells in its doorways."""

@@ -5,6 +5,7 @@ import { both, broken, calm, closed, dam, next, out, over } from './dam.ts';
 import { course } from './course.ts';
 import './bands.ts';
 import { big, moment, pointer } from './moment.ts';
+import { life, people, things } from './life.ts';
 import { since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 
@@ -12,7 +13,7 @@ import { lines } from './lines.ts';
 type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
 /** Not an event: the men in the bed and the dam live in every act. */
-const always: Beat = { id: 'river', when: (c) => (moment(c), dam(c), bed(c), false), actions: [] };
+const always: Beat = { id: 'river', when: (c) => (moment(c), dam(c), bed(c), life(c), false), actions: [] };
 
 const wet: Encounter[] = [
   { id: 'pickets', contingent: 'pilgrims', units: ['levy', 'spearman', 'levy'] },
@@ -48,6 +49,8 @@ export default {
   setup: [
     // First, so that the men in the bed are soldiers 0 to 299. Both the hook and the stage count on it.
     ...column,
+    // And then those with something else to do, for the same reason.
+    ...people,
     { weather: 'storm', hour: 17.5 },
     { flood: closed },
     { setProp: 'pin', active: false },
@@ -68,6 +71,7 @@ export default {
     ...wedges.map((at, k) => ({ id: 'wedge' + k, at, via: 'use' as const, radius: 3.4, work: 8, actions: [cue('wedge/out')] })),
     // Bare wood as thick as a leg, in the mud. It can only be worked once somebody stands there and everybody sees it.
     { id: 'pin', at: PIN, via: 'use' as const, radius: 2, work: 5, actions: [cue('pin/out')] },
+    ...things,
   ],
   acts: [
     {
@@ -78,7 +82,6 @@ export default {
       quiet: true,
       arrive: [cue('film/turtle'), cue('storm/gutters')],
       population: [
-        { id: 'shed', kind: 'looters', at: areas.yard.center, count: [2, 3, 3, 4], units: ['looter', 'levy', 'looter'], contingent: 'redBoar' },
         { id: 'supper', kind: 'camp', at: areas.breezeway.center, count: [4, 5, 6, 7], contingent: 'pilgrims' },
         { id: 'hutmen', kind: 'stragglers', at: areas.hut.center, count: 3, contingent: 'pilgrims' },
         { id: 'round', kind: 'patrol', at: areas.oaks.center, count: [3, 4, 4, 5], contingent: 'guild', units: ['sergeant', 'manAtArms', 'levy'] },
@@ -101,7 +104,7 @@ export default {
       region: ['park', 'lawn', 'damhead'],
       beacon: (c) => back(c) ?? areas.crown.center,
       population: [
-        { id: 'east', kind: 'camp', at: areas.campEast.center, count: [5, 6, 8, 9], contingent: 'guild', units: ['engineer', 'levy', 'manAtArms', 'levy'] },
+        { id: 'east', kind: 'camp', at: areas.campEast.center, count: [3, 4, 5, 6], contingent: 'guild', units: ['manAtArms', 'levy', 'engineer', 'levy'] },
         { id: 'under', kind: 'stragglers', at: areas.tablesEast.center, count: 3, contingent: 'pilgrims' },
         { id: 'picnic', kind: 'camp', at: areas.tablesWest.center, count: [4, 5, 6, 7], contingent: 'redBoar', units: ['crossbowman', 'levy', 'pavise', 'levy'] },
         // At the edge of the west bank, and with two or more players at the edge of the east one as well.

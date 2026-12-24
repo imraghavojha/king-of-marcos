@@ -5,7 +5,7 @@ import { LIGHT, SHADE } from './shaders.ts';
  * Kinds of things that need more than a colour. The full renderer has a shader for each; here they are variants of one, and each reads the
  * same attributes as the original. The number is the KIND the shader is built for.
  */
-export const KIND = { plain: 0, smoke: 1, spark: 2, plume: 3, burst: 4, fireball: 5, dust: 6, flame: 7, steam: 8, cloth: 9, car: 10, carGlass: 11, carShade: 12, glow: 13, skin: 14, hair: 15, wall: 16, breath: 17, puff: 18, banner: 19, hole: 20, arrow: 21, sigh: 22 } as const;
+export const KIND = { plain: 0, smoke: 1, spark: 2, plume: 3, burst: 4, fireball: 5, dust: 6, flame: 7, steam: 8, cloth: 9, car: 10, carGlass: 11, carShade: 12, glow: 13, skin: 14, hair: 15, wall: 16, breath: 17, puff: 18, banner: 19, hole: 20, arrow: 21, sigh: 22, prop: 23 } as const;
 export type Kind = (typeof KIND)[keyof typeof KIND];
 
 /** Materials that need nothing but their name. Everything else says it in `userData.lean`. */
@@ -27,7 +27,7 @@ uniform mat4 uLight;
 ${LIGHT}
 #endif
 uniform sampler2D uBones, uMorphs; uniform mat4 uBind, uUnbind; uniform int uMorphRows, uMorphCount; uniform vec4 uMorphA; uniform vec2 uMorphB;
-uniform vec4 uColor; uniform vec3 uShine, uEmit, uRight, uUp; uniform float uSide;
+uniform vec4 uColor; uniform vec2 uPower; uniform vec3 uShine, uEmit, uRight, uUp; uniform float uSide;
 #if KIND >= 10 && KIND <= 12 || KIND == 20 || KIND == 21
 uniform sampler2D uRows, uRig, uLooks; uniform int uLive;
 #endif
@@ -130,8 +130,11 @@ void main() {
 #endif
 #if KIND == 22
   vExtra = aA;
+#elif KIND == 23
+  // Furniture: which picture, metal, how open it lies, and whose current makes it glow.
+  tint = vec4(aColor.rgb * aColor.rgb * 4. * mix(.5, 1., aA.z), 1.); vLayer = floor(aA.x * 255. + .5); shine = aA.y * .5; { int f = int(aA.w * 255. + .5); vExtra.x = aColor.a * aColor.a * 1200. * (((f & 1) > 0 ? uPower.x : 0.) + ((f & 2) > 0 ? uPower.y : 0.) + ((f & 32) > 0 ? 1. : 0.)); }
 #endif
-#if KIND != 6 && (KIND < 17 || KIND == 22)
+#if KIND != 6 && (KIND < 17 || KIND >= 22)
   p = (uModel * vec4(p, 1.)).xyz; n = mat3(uModel) * n;
 #endif
 #endif
@@ -166,7 +169,7 @@ void main() {
 }
 #else
 ${SHADE}
-uniform sampler2D uMap, uMap2; uniform sampler2DArray uWalls; uniform vec4 uColor; uniform float uCut, uGlow, uTime, uSunSide; uniform int uSpot; uniform vec3 uSunLight;
+uniform sampler2D uMap, uMap2; uniform sampler2DArray uWalls, uLayers; uniform vec4 uColor; uniform float uCut, uGlow, uTime, uSunSide; uniform int uSpot; uniform vec3 uSunLight;
 in vec4 vTint; in vec2 vUv, vUv2; in vec3 vGlow; flat in float vLayer; in vec4 vExtra;
 /** Light on smoke and dust: from all around, and the sun where nothing is in its way. */
 vec3 cloud(vec3 c, float through) { return (c * (vAmb * .62 + uSunLight * sun() * through) * vKeep + vAir) * uExposure; }
@@ -215,6 +218,9 @@ void main() {
 #elif KIND == 11
   color = vec4(show((t.rgb * vAmb + vShine * .8) * vKeep + vAir + vGlow).rgb, clamp(t.a + dot(vShine, vec3(.33)) * uExposure * .5, 0., 1.));
 #else
+#if KIND == 23
+  { vec4 m = texture(uLayers, vec3(vUv, vLayer)); if (m.a < uCut) discard; t.rgb = clamp(t.rgb * m.rgb, .012, .86); color = vec4(show(lit(t.rgb) + t.rgb * vExtra.x * vKeep).rgb, 1.); return; }
+#endif
 #if KIND == 9
   // Creases of the cloth: one lookup.
   t.rgb *= .62 + texture(uMap2, vUv2 * 1.9).b * .72;

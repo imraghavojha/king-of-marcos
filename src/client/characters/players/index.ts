@@ -3,6 +3,7 @@ import { save } from '../../core/save.ts';
 import { Button, type CharacterId, type PlayerState, type SimEvent, type Vec3 } from '../../../shared/types.ts';
 import { ANIMS } from '../../../shared/constants.ts';
 import { WEAPON_STATS } from '../../../shared/weapons.ts';
+import { isLean } from '../../lean/wanted.ts';
 import type { ClientContext, ClientModule } from '../../core/context.ts';
 import { SPECS, type Seat } from '../../vehicles/specs.ts';
 import { vehicles } from '../../vehicles/api.ts';
@@ -103,9 +104,11 @@ export class Body {
     const m = this.materials.state; m.blood.value = this.wounds * 0.55; m.bends.fromArray(a.bends); for (let i = 0; i < 3; i++) this.folds[i] = a.folds[i]; this.folds[3] = a.folds[3]; this.folds[4] = this.strapped; for (let i = 0; i < FACES; i++) this.face[i] = a.face[i];
     const away = ctx.camera.getWorldPosition(eye).distanceTo(direction.set(s.position[0], s.position[1] + 1.3, s.position[2])), own = ctx.local?.state === p; m.fade.value = own && !filmed ? clamp((away - 0.34) / 0.5, 0.12, 1) : 1;
     const seen = away * Math.tan((ctx.camera.fov * Math.PI) / 360) / 0.577, r = REACH[ctx.tier], level = seen < r[0] ? 0 : seen < r[1] ? 1 : seen < r[2] ? 2 : 3;
-    if (level !== this.level) { this.level = level; this.meshes.forEach((mesh, i) => { mesh.geometry = this.shapes[i][level]; mesh.visible = (mesh.geometry.index?.count ?? 0) > 0; }); }
+    const spare = isLean(ctx) && !filmed ? 1 : 0;
+    if (level !== this.level || spare !== this.spare) { this.level = level; this.spare = spare; this.meshes.forEach((mesh, i) => { mesh.geometry = this.shapes[i][/cloth|limb/.test(mesh.name) ? Math.min(3, level + spare) : level]; mesh.visible = (mesh.geometry.index?.count ?? 0) > 0; }); }
   }
-  private filmed = false; private seat = new THREE.Matrix4(); private offset = new THREE.Matrix4(); private frame = new THREE.Matrix4(); private aboard: number | null = null;
+  /** The small renderer spends its corners on scenes. In play clothes are a level coarser. */
+  private spare = 0; private filmed = false; private seat = new THREE.Matrix4(); private offset = new THREE.Matrix4(); private frame = new THREE.Matrix4(); private aboard: number | null = null;
   /** Finds the seat and works out where hands, feet and aim are from it. */
   private ride(ctx: ClientContext): boolean {
     const s = this.shown, id = s.state.vehicle, now = id === null ? undefined : ctx.snapshot?.vehicles.find((v) => v.id === id); if (id === null || !now) { s.seat = null; this.aboard = null; return false; }

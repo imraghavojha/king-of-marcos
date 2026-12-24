@@ -9,6 +9,8 @@ import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/share
 import type { MissionContext } from '../../src/sim/mission.ts';
 import { areas, court, held, inHall, LINE, row, seat, sides, table, WALK, type Side } from '../../content/missions/06-home-court/places.ts';
 import { boardAt, CLOCK, T } from '../../content/missions/06-home-court/board.ts';
+import { BARS, BELT, BOX, HOOP, HORN, LEASH, LINE as THROW, PHONES, SAINT, WALL } from '../../content/missions/06-home-court/life.ts';
+import { lines } from '../../content/missions/06-home-court/lines.ts';
 import { halted } from '../../content/missions/06-home-court/people.ts';
 
 // Mission 6 in the real hall. One test for each way it can be played, the wrong ones included.
@@ -322,7 +324,7 @@ test('begun in the dark by a save: the stands are shut, the board lies in the tu
 test('every signal and every prop of the mission has a staging direction', () => {
   const file = readFileSync('content/missions/SIGNALS.md', 'utf8'), part = file.slice(file.indexOf('## 06 ·')).split(/\n## /)[0];
   const rows = new Set([...part.matchAll(/^\| ([^|]+?) \|/gm)].flatMap((r) => r[1].split(', '))), dir = 'content/missions/06-home-court/';
-  const source = ['army', 'fall', 'index', 'people'].map((f) => readFileSync(`${dir}${f}.ts`, 'utf8')).join('\n');
+  const source = ['army', 'fall', 'index', 'life', 'people'].map((f) => readFileSync(`${dir}${f}.ts`, 'utf8')).join('\n');
   const names = [...source.matchAll(/(?:signal: |cue\((?:c, )?)'([a-z]+\/[a-z0-9/]+)'(?! \+)/g)].map((m) => m[1]).concat(level().mission.props!.map((q) => q.id));
   assert.ok(names.length > 30 && readdirSync(dir).includes('fall.ts'));
   assert.deepEqual([...new Set(names)].filter((n) => !rows.has(n) && !rows.has(n.replace(/\d$/, 'n'))), []);
@@ -360,8 +362,9 @@ test('the stage follows a whole game: every thing somewhere, once, eight differe
   const play = (seconds: number, how: How = {}) => { for (let i = 0; i < seconds * 5; i++) { events.push(...run(g, 0.2, how)); draw(); } return draw(); };
   const seenAll = (...names: string[]) => names.forEach((k) => assert.ok(seen.has(k), k)), people = (f: ReturnType<typeof draw>) => f.notes.filter((n) => n.key.startsWith('person:'));
   const first = play(2);
-  assert.equal(new Set(people(first).map((n) => n.role)).size, 8);
-  assert.ok(people(first).every((n) => n.pose === 'sit'));
+  assert.equal(new Set(people(first).map((n) => n.role)).size, 10);
+  const penned = people(first).filter((n) => !/father|mascot/.test(n.key));
+  assert.ok(penned.length === 8 && penned.filter((n) => n.pose === 'floor').length > 6, penned.map((n) => n.pose).join());
   seenAll('fire0', 'breadCart', 'shaft0', 'mote00', 'cell/NW', 'cell/SE-lamp', 'soup0', 'list', 'scoringBox', 'fence-100', 'top10', 'tunnelLight', 'boardGlow');
   play(1, { at: areas.guardSouth.center });
   for (const s of sides) { use(g, 'cell/' + s); play(2, { at: areas.guardSouth.center }); }
@@ -489,4 +492,192 @@ test('whoever needs long for the way up does not have it harder and harder, and 
   for (const e of events) if (e.type === 'mission' && /^band\/\w+\/form$/.test(e.phase)) plans.push(e.phase.split('/')[1]);
   assert.ok(most > 3 && most <= 9, `${most} at once`);
   assert.ok(plans.length >= 2 && plans.every((name, i) => name !== plans[i - 1]), plans.join(' '));
+});
+
+// ---- Small things (life.ts): they run without anybody, and each can be watched, used or spoiled.
+const SMALL = ['jailer', 'server', 'pilgrim', 'beadle', 'hornman', 'keeper', 'hound'] as const;
+const first = (g: Game, group: string) => soldiers(g, (name) => name === group)[0];
+const pose = (g: Game, group: string) => g.s.army.view.pose[first(g, group)];
+const place = (g: Game, group: string): Vec3 => { const v = g.s.army.view, i = first(g, group); return [v.x[i], v.y[i], v.z[i]]; };
+const until = (g: Game, phase: string, how: How = {}, seconds = 60) => { const e = run(g, seconds, { ...how, until: (x) => said(x, phase) }); assert.ok(said(e, phase), 'never ' + phase); return e; };
+const lying = (g: Game, reward: string, at: Vec3, far = 3) => g.s.pickups.filter((q) => q.reward === reward && flat(q.position, at) < far).length;
+const AWAY: Vec3 = [660, -36.2, 76];
+test('life runs by itself: nobody comes, everybody has something to do, and nobody gets up for it', () => {
+  const g = begin(), events = run(g, 96, { at: AWAY });
+  for (const phase of ['laces/up', 'laces/bow', 'laces/count', 'laces/open', 'names/right', 'names/again', 'mill/mile', 'mill/slows', 'mill/verse', 'saint/bread', 'saint/eats', 'saint/still', 'father/goes', 'father/turned', 'father/back', 'father/writes', 'hound/hears', 'hound/scratches', 'horn/hangs', 'horn/toot', 'horn/answer', 'phones/lights/7', 'phones/covers', 'phones/answers'])
+    assert.ok(said(events, phase), phase);
+  assert.equal(act(g), 'doors');
+  for (const id of SMALL) assert.ok(pose(g, id) > 0, id);
+  // Nothing of it says anything to somebody who is not there.
+  assert.ok(!events.some((e) => e.type === 'line' && [lines.laces, lines.saint, lines.father].some((x) => e.id === x.line)));
+});
+test('the laces: whoever waits until he stands at the bars has one man less, for a while. Walking, he is there at once', () => {
+  const g = begin();
+  until(g, 'laces/bow', { at: AWAY });
+  const events = run(g, 3, { at: court(8, 0, 0) });
+  assert.ok(said(events, 'laces/falls'));
+  assert.equal(pose(g, 'jailer'), 1);
+  run(g, 14, { at: court(8, 0, 0) });
+  assert.equal(pose(g, 'jailer'), 0);
+  const h = begin();
+  until(h, 'laces/open', { at: AWAY });
+  assert.ok(!said(run(h, 1, { at: court(8, 0, 0) }), 'laces/falls'));
+  assert.equal(pose(h, 'jailer'), 0);
+  assert.ok(flat(place(begin(), 'jailer'), BARS) < 2);
+});
+test('the book: with it eight names are read out right under the star, and without it nobody reads', () => {
+  for (const takes of [true, false]) {
+    const g = begin();
+    assert.ok(!ctx(g).prop('register')!.active);
+    run(g, 1, { at: court(8, 0, 0) });
+    assert.ok(ctx(g).prop('register')!.active);
+    if (takes) { use(g, 'register'); assert.ok(said(run(g, 0.2, { at: court(8, 0, 0) }), 'names/book')); assert.ok(!ctx(g).prop('register')!.active); }
+    startAt(g, 'star');
+    const events = run(g, 20, { at: AWAY, until: (e) => said(e, 'names/true/7') || said(e, 'complete') });
+    assert.equal(said(events, 'names/true/7'), takes);
+  }
+});
+test('the pilgrim: stopped he has arrived. Hurt, the other one gets up', () => {
+  const g = begin();
+  run(g, 1, { at: AWAY });
+  use(g, 'belt');
+  assert.ok(said(run(g, 0.2, { at: AWAY }), 'mill/arrived'));
+  assert.ok(lying(g, 'heal', BELT) === 1 && !ctx(g).prop('belt')!.active && pose(g, 'pilgrim') === 1);
+  run(g, 10, { at: AWAY });
+  assert.ok(pose(g, 'pilgrim') === 5 && pose(g, 'beadle') === 5);
+  const h = begin();
+  run(h, 1, { at: AWAY });
+  ctx(h).retire(h.s.army.view.id[first(h, 'pilgrim')]);
+  assert.ok(said(run(h, 0.5, { at: AWAY }), 'mill/empty'));
+  assert.equal(pose(h, 'beadle'), 0);
+});
+test('the saint: he speaks, and whoever believes in him does not fight. A shot, and he runs and leaves his head', () => {
+  const g = begin();
+  run(g, 1, { at: AWAY });
+  // As long as somebody kneels before him one had better not.
+  until(g, 'saint/bread', { at: AWAY });
+  run(g, 0.2, { at: AWAY });
+  assert.ok(!ctx(g).prop('saint')!.active);
+  run(g, 20, { at: AWAY, until: (_, h) => ctx(h).prop('saint')!.active });
+  use(g, 'saint');
+  const events = run(g, 1, { at: AWAY });
+  assert.ok(said(events, 'saint/speaks') && lying(g, 'heal', SAINT) === 1 && lying(g, 'ammo', SAINT) === 1);
+  assert.equal(pose(g, 'pool'), 6);
+  run(g, 9, { at: [604, -36.1, 128] });
+  assert.equal(pose(g, 'pool'), 6, 'they look, and do nothing');
+  run(g, 25, { at: AWAY });
+  assert.ok(flat(ctx(g).person('mascot')!.position, areas.passage.center) < 3);
+  const h = begin(), near: Vec3 = [SAINT[0] - 5, SAINT[1], SAINT[2]];
+  assert.ok(said(run(h, 2, { at: near, look: [SAINT[0], SAINT[1] + 6, SAINT[2]], buttons: Button.fire }), 'saint/bolts'));
+  assert.ok(!ctx(h).prop('saint')!.active);
+});
+test('the coat: she leans for nine seconds and not twelve, and he is there when they come out. After a shot too', () => {
+  const g = begin();
+  run(g, 1, { at: WALL });
+  use(g, 'coat');
+  assert.ok(said(run(g, 0.3, { at: WALL }), 'father/gives'));
+  const h = begin();
+  assert.ok(said(run(h, 1.5, { at: [WALL[0] + 3, WALL[1], WALL[2] - 2], look: [660, -30, 80], buttons: Button.fire }), 'father/hides'));
+  assert.ok(ctx(h).prop('coat')!.active, 'he has left it lying');
+  for (const q of [g, h]) { startAt(q, 'star'); assert.ok(said(run(q, 60, { at: AWAY, until: (e) => said(e, 'father/meets') }), 'father/meets')); }
+});
+test('row fourteen: the box is found up there, and asked for under the star', () => {
+  const g = from('board');
+  assert.ok(ctx(g).prop('ringBox')!.active);
+  assert.ok(!g.world.blocked(BOX[0], BOX[1] + 0.3, BOX[2], 0.1, 0.2));
+  use(g, 'ringBox');
+  assert.ok(said(run(g, 0.2, { at: UP }), 'ring/found'));
+  startAt(g, 'star');
+  assert.ok(said(run(g, 60, { at: AWAY, until: (e) => said(e, 'ring/yes') }), 'ring/yes'));
+  const h = from('star');
+  assert.ok(!said(run(h, 24, { at: AWAY }), 'ring/asks'));
+});
+test('the ball: whoever looks at the ring hits it, and two who take turns have a game', () => {
+  const g = from('star', 2), at = [court(0, 0, 8.2), court(1.4, 0, 8.2)], throws = (who: number, look: Vec3) => {
+    run(g, 0.1, { at: at[who], look });
+    g.s.players[1 - who].position = [...AWAY];
+    use(g, 'ball');
+    return run(g, 1.6, { at: who ? [AWAY, at[1]] : [at[0], AWAY], look });
+  };
+  assert.ok(said(throws(0, [THROW[0], THROW[1] - 0.4, THROW[2]]), 'ball/rim'));
+  assert.ok(!ctx(g).prop('ball')!.active, 'it has to roll back first');
+  run(g, 3, { at: AWAY });
+  const good = throws(0, HOOP);
+  assert.ok(said(good, 'ball/in') && said(good, 'ball/helmet') && lying(g, 'ammo', HOOP) === 1 && !said(good, 'ball/game'));
+  run(g, 3, { at: AWAY });
+  assert.ok(said(throws(1, HOOP), 'ball/game'));
+});
+test('no small thing is in the way of one that matters', () => {
+  const g = from('pens'), near = (id: string) => ctx(g).prop(id)!;
+  run(g, 1, { at: court(8, 0, 0) });
+  assert.ok(!near('ball').active, 'two gates beside it are still shut');
+  const props = level().mission.props!, small = ['register', 'belt', 'saint', 'coat', 'ringBox', 'ball', 'leash', 'horn', 'phones'], spot = (id: string) => near(id).position, wide = (id: string) => (props.find((q) => q.id === id) as { radius: number }).radius;
+  for (const id of small) for (const q of props) if (!small.includes(q.id) && !(id === 'ball' && /cell.S/.test(q.id)) && !(id === 'register' && q.id === 'buzzer')) assert.ok(flat(spot(id), spot(q.id)) > wide(id) + wide(q.id) || Math.abs(spot(id)[1] - spot(q.id)[1]) > 3, `${id} and ${q.id}`);
+  use(g, 'cell/SW'); use(g, 'cell/SE');
+  run(g, 0.2, { at: court(8, 0, 0) });
+  assert.ok(near('ball').active);
+  const h = from('dark');
+  run(h, 0.2, { at: UP });
+  assert.ok(!ctx(h).prop('register')!.active && ctx(h).prop('buzzer')!.active);
+});
+test('the dog: untied he runs to the pen, then up to his master, and in the dark he knows the door first', () => {
+  const g = begin();
+  run(g, 1, { at: AWAY });
+  use(g, 'leash');
+  assert.ok(said(run(g, 0.2, { at: AWAY }), 'hound/free'));
+  run(g, 25, { at: AWAY });
+  assert.ok(flat(place(g, 'hound'), areas.gateNW.center) < 4, `${place(g, 'hound')}`);
+  use(g, 'cell/NW');
+  run(g, 30, { at: areas.guardSouth.center, each: (h) => { if (h.s.time % 30 === 0) for (const i of soldiers(h, (n) => n !== 'hound' && n !== 'host').reverse()) ctx(h).retire(h.s.army.view.id[i]); } });
+  assert.ok(place(g, 'hound')[1] > -31 && flat(place(g, 'hound'), ctx(g).person('coach')!.position) < 4, `${place(g, 'hound')}`);
+  startAt(g, 'dark');
+  const events = run(g, 30, { at: UP });
+  assert.ok(when(events, 'hound/growls') >= 0 && when(events, 'hound/growls') < when(events, 'door/2'));
+  assert.ok(alive(g, 'hound') === 1);
+});
+test('the horn: whoever has it can shoot, and the yard does not hear of it', () => {
+  const shoots: How = { at: AWAY, look: [690, -30, 76], buttons: Button.fire };
+  const g = begin();
+  assert.ok(said(run(g, 3, shoots), 'host/early'));
+  const h = begin();
+  run(h, 8, { at: AWAY });
+  assert.ok(ctx(h).prop('horn')!.active && flat(place(h, 'hornman'), HORN) < 3);
+  use(h, 'horn');
+  const events = run(h, 40, { at: AWAY });
+  assert.ok(said(events, 'horn/have') && said(events, 'horn/looks'));
+  assert.ok(!said(run(h, 6, shoots), 'host/early'));
+});
+test('the box in the lobby: two to throw at once, and eight small lights in the dark', async () => {
+  const { Timeline } = await import('../../src/client/stage/score.ts'), { homeCourt } = await import('../../src/client/stage/missions/06.ts');
+  const g = begin(), time = new Timeline();
+  run(g, 1, { at: AWAY });
+  use(g, 'phones');
+  const events = run(g, 0.3, { at: AWAY });
+  assert.ok(said(events, 'phones/have') && lying(g, 'phone', PHONES) === 2);
+  time.read(g.mission, shown(g), events);
+  startAt(g, 'dark');
+  const f = time.read(g.mission, shown(g), [...events, ...run(g, 1, { at: UP })]);
+  homeCourt(f);
+  assert.equal(f.notes.filter((n) => n.key.startsWith('heldPhone')).length, 8);
+});
+test('when the horn sounds in the west nobody is left at his small business, and the dog stays where he is tied', () => {
+  const g = begin();
+  run(g, 1, { at: AWAY });
+  for (const s of sides) use(g, 'cell/' + s);
+  run(g, 25, { at: UP, until: (_, h) => act(h) === 'board' });
+  run(g, 16, { at: UP });
+  for (const id of SMALL) assert.equal(alive(g, id), id === 'hound' ? 1 : 0, id);
+});
+test('the small things on the stage: each once, each in its place, and nothing left over', async () => {
+  const { Timeline } = await import('../../src/client/stage/score.ts'), { homeCourt } = await import('../../src/client/stage/missions/06.ts'), { roles } = await import('../../src/client/stage/people.ts');
+  const g = begin(), time = new Timeline(), seen = new Set<string>();
+  const play = (seconds: number, at: Vec3) => { for (let i = 0; i < seconds * 3; i++) { const f = time.read(g.mission, shown(g), run(g, 1 / 3, { at })); homeCourt(f); const keys = f.notes.map((n) => n.key); assert.equal(new Set(keys).size, keys.length); for (const n of f.notes) { assert.ok([...n.position, n.yaw, n.pitch ?? 0, n.roll ?? 0, n.size ?? 1].every(Number.isFinite), n.key); if (n.model === 'actor') assert.ok(roles.includes(n.role!)); seen.add(n.key); } } };
+  play(42, AWAY);
+  for (const key of ['coatParcel', 'phoneBox', 'taken3', 'overIt', 'drying', 'hornItself', 'hornPost']) assert.ok(seen.has(key), key);
+  play(3, [612, -36.1, 128]);
+  for (const key of ['belt01', 'beltMark2', 'beltBox', 'saintHead', 'offering', 'candle1']) assert.ok(seen.has(key), key);
+  play(2, [599, -36.1, 50]);
+  for (const key of ['leashPost', 'leashRope']) assert.ok(seen.has(key), key);
+  play(2, court(8, 0, 0));
+  for (const key of ['stroke0', 'stake', 'score19', 'ball', 'seatCoat1', 'banner', 'ringCase']) assert.ok(seen.has(key), key);
 });

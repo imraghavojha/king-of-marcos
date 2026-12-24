@@ -18,7 +18,7 @@ SKINS = [("young_f", "young_caucasian_female/young_lightskinned_female_diffuse")
          ("old_f", "old_caucasian_female/old_lightskinned_female_diffuse"), ("old_m", "old_caucasian_male/old_lightskinned_male_diffuse"), ("dark_young_f", "young_african_female/young_darkskinned_female_diffuse"), ("dark_young_m", "young_african_male/young_darkskinned_male_diffuse"),
          ("dark_old_f", "old_african_female/old_darkskinned_female_diffuse"), ("dark_old_m", "old_african_male/old_darkskinned_male_diffuse")]
 W, H = 2048, 3584
-CELLS = {"bob01": (1024, 0, 1024), "long01": (0, 1024, 1024), "braid01": (1024, 1024, 1024), "ponytail01": (0, 2048, 1024), "afro01": (1024, 2048, 1024), "short02": (0, 3072, 512), "short04": (512, 3072, 512), "bob02": (1024, 3072, 512)}
+CELLS = {"bob02": (1024, 0, 1024), "long01": (0, 1024, 1024), "braid01": (1024, 1024, 1024), "ponytail01": (0, 2048, 1024), "afro01": (1024, 2048, 1024), "short02": (0, 3072, 512), "short04": (512, 3072, 512), "bob01": (1024, 3072, 512)}
 FINE = {"eyebrow001": (1536, 3072), "eyebrow008": (1792, 3072), "eyebrow006": (1536, 3200), "eyebrow012": (1792, 3200), "eyelashes01": (1536, 3328), "eyelashes04": (1792, 3328)}
 
 

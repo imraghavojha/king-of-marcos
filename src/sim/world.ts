@@ -294,6 +294,7 @@ export class World implements MovementWorld {
     return this.lot?.overlap(x, y, z, r, 1.5)?.home.id ?? -1;
   }
   boats?: readonly VehicleState[];
+  crew?: MovementWorld['crew'];
   deckAt(x: number, y: number, z: number) {
     if (this.boats)
       for (const v of this.boats) {

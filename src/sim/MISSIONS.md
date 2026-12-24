@@ -152,7 +152,45 @@ It needs nothing from you. **Build:** three or four men every 15 to 25 s, and ev
 - **Together.** From three on, the second group wants something at another place. Whoever is over 40 m from everybody for 12 s gets a pack of his own, which everybody hears, at most every 90 s. Whoever has nobody near him while friends fight is the next one they come for. Two at a prop with `work` need 0.6 of the time, four a third; one can always do it alone. A friend's hand brings somebody back with 78 health, gives the helper 12, and nobody falls upon the two for two seconds. Whoever is left lying comes back with 45.
 - **Alone.** One group with a plan at a time. Specials half as often, heard a second earlier. A fifth more rest. A friend on the phone, each line once. `phone: false` on the mission where that makes no sense: no phone, or a quiet place.
 
-What only you can do: a job at two places at once, something to carry while others cover, two ways that meet again. Give it a reward, never make it a condition: every goal must be possible alone. `count: [3, 5, 6, 8]` in a population is for one to four players.
+What only you can do: a job at two places at once, two ways that meet again. Give it a reward, never make it a condition: every goal must be possible alone. `count: [3, 5, 6, 8]` in a population is for one to four players.
+
+### Reasons to help each other
+
+Four building blocks ([blocks.ts](blocks.ts)). You only place them. Each works alone, only slower or with a trick, and nobody is told to help: it is simply better.
+
+**Something heavy.** Whoever holds use pulls it along at 1.6 m/s and can fire a pistol. Two on it make 2.8 m/s, three 3.4. Meanwhile somebody has to cover them. `actions` run when it has arrived.
+
+```ts
+{ id: 'generator', at: 'shed', via: 'use', radius: 2, heavy: { to: 'gate', within: 2 }, actions: [{ signal: 'generator/runs' }, { setProp: 'gateLamp', active: true }] }
+```
+
+Good for 15 to 30 m with a bend in it. The model has to follow `props[].position`.
+
+**A door, a rope, a valve that somebody holds.** Open while use is held and `lasts` seconds longer (4), enough for the friend to come after. Whoever is alone jams it: after `wedge` seconds of holding in all (8) it stays open and `actions` run. Signals: `<id>/open`, `/shut`, `/wedged`.
+
+```ts
+{ id: 'winch', at: 'gatehouse', via: 'use', hold: { open: [{ setProp: 'bars', active: false }], shut: [{ setProp: 'bars', active: true }], lasts: 4, wedge: 8 }, actions: [] }
+```
+
+Put the winch where one can see the gate, and something on the other side that is worth being first.
+
+**A post that looks at whoever makes noise.** Crossbows behind something solid. They see and shoot only at whoever fired last, for three and a half seconds, even if his friend is closer. Whoever comes within 4 m from the side breaks it. Alone a bottle, a brick or a telephone turns their heads for a second and a half.
+
+```ts
+population: [{ id: 'post', kind: 'guard', at: 'steps', count: [3, 4, 5, 6], units: ['crossbowman', 'pavise', 'crossbowman', 'pavise'], yaw: 0 }],
+arrive: [{ band: 'post', plan: 'nest' }],
+```
+
+It needs a second way in, at least 60 degrees off their front, and bottles or bricks nearby (`{ reward: 'bottle', at }`).
+
+**One on the truck.** The driver cannot shoot, whoever sits beside him or on the bed can. So put something across the road that opens when it is hit, and that one alone can also open on foot.
+
+```ts
+{ id: 'chain', at: [410, -30.2, 88], via: 'shot', radius: 0.7, actions: [{ setProp: 'barrier', active: false }, { signal: 'chain/falls' }] },
+{ id: 'pin', at: 'barrier', via: 'use', work: 4, actions: [{ setProp: 'barrier', active: false }] },
+```
+
+One switches the other off with `setProp`, so that nothing happens twice. A spear nearly stops a car and costs it 55 health, once: another reason to have somebody who shoots.
 
 `{ send: ['cavalry', 'cavalry'], from: 'gate', horn: true }` calls one group from a direction. It counts towards the limit and waits up to 20 s for room.
 
