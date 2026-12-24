@@ -14,6 +14,7 @@ import { FOOT, GO, HOME, LEVER } from '../../content/missions/05-still-water/cab
 import { FIRST, KNOCKS, ROUND, theyRing } from '../../content/missions/05-still-water/call.ts';
 import { planks } from '../../content/missions/05-still-water/walk.ts';
 import { route } from '../../tools/lab/route.ts';
+import { gestureOf } from '../../src/sim/gesture.ts';
 import { wearing } from '../../src/client/characters/players/wear.ts';
 import { allSilent } from '../../content/missions/05-still-water/quiet.ts';
 import { CRUMBS, CUP, GRASS, LINE, LOG, RACK, RING, SHUTTER, TEACHER, WAITER } from '../../content/missions/05-still-water/life.ts';
@@ -1099,4 +1100,27 @@ test('the cabin: whoever hops about in there, on the spot or against any side, s
     assert.ok(flat(p.position, ours()) < 1.9 && Math.abs(p.position[1] - ours()[1]) < 1.6, `${tell}: he is out of it`);
     assert.ok(!hurt, `${tell}: it hits him`);
   }
+});
+test('what their hands do: sweep, pray, haul, carry a coat, and stop as soon as something is wrong', () => {
+  const g = from('coats'), seen = new Map<string, Set<string>>(), look = (h: Game, stage = seen) => {
+    const a = h.s.army;
+    for (let i = 0; i < a.view.count; i++) if (a.hp[i] > 0) { const does = gestureOf(h, i), id = a.groups[a.group[i]]; if (does) stage.set(id, (stage.get(id) ?? new Set()).add(does)); }
+  };
+  run(g, 90, { at: hall(-30, -1.4, -24), each: look });
+  const did = (id: string) => [...(seen.get(id) ?? [])].sort().join();
+  for (const [id, does] of [['slow', 'sweep'], ['lobbymen', 'pray'], ['stairs', 'laces'], ['guest', 'parcel'], ['sounder', 'back,haul'], ['waiter', 'pray'], ['choir', 'kneel']]) assert.equal(did(id), does, id);
+  // Haul, step back, haul: he does not wander off the jetty backwards.
+  const q = squadOf(g, 'sounder')!, v = g.s.army.view;
+  assert.ok(flat([v.x[q.first], 0, v.z[q.first]], hall(20.3, 0, -16.4)) < 0.8, 'he has backed away');
+  // A bang, and nobody sweeps or prays any longer.
+  run(g, 0.2, { at: LOBBY });
+  run(g, 3, { at: LOBBY, look: hall(0, 3, -5), buttons: Button.fire });
+  const after = new Map<string, Set<string>>();
+  look(g, after);
+  assert.ok(!after.has('slow'), 'he sweeps on');
+  const far = from('far'), there = new Map<string, Set<string>>();
+  run(far, 150, { at: [640, -36, -100], each: (h) => look(h, there), until: () => !!there.get('teacher')?.has('cheer') });
+  assert.ok(far.s.counters['lesson/n'] >= 4, `${far.s.counters['lesson/n']} times into the water`);
+  assert.equal([...(there.get('keeper') ?? [])].join(), 'tend');
+  assert.ok(there.get('pupil')?.has('back') && there.get('teacher')?.has('cheer'));
 });

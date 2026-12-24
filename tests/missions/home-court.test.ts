@@ -467,7 +467,7 @@ test('whoever lies in a ditch a long way off is back in front of the hall after 
   assert.ok(flat(g.s.players[0].position, start) < 12);
 });
 test('each pen has its own idea to beat: smoke, shields, and a drum, and in the dark a drum again', () => {
-  for (const [side, plan, look] of [['NW', 'smoke', court(-6, 0, -1)], ['SW', 'shields', court(2, 0, 14)], ['SE', 'drum', court(0, 0, 6)]] as const) {
+  for (const [side, plan, look] of [['NW', 'smoke', court(-6, 0, -1)], ['SW', 'shields', court(2, 0, 14)], ['SE', 'drum', court(0, 0, 3)]] as const) {
     const g = from('pens');
     clear(g);
     run(g, 0.2);

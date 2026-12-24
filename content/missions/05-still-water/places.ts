@@ -129,6 +129,5 @@ export const areas = {
   // Herons. They stand still until somebody comes.
   heron1: at([884, -38.4, -503], 1), heron2: at(hall(18, -4.2, -18), 1), heron3: at([576, -38.5, -168], 1),
 } satisfies Record<string, Area>;
-/** Where one can go under: at the bells, over the theatre, and in the narrows. The engine is about to rename the field, so both names are here. */
-const WET = [water(BELLS[0][0], BELLS[0][2], 20), water(BELLS[1][0], BELLS[1][2], 20), water(S[0], S[2], 27), areas.narrows];
-export const WATERS = { dive: WET, under: WET };
+/** Where one can go under: at two of the bells, over the theatre, and in the narrows. */
+export const WET: Area[] = [water(BELLS[0][0], BELLS[0][2], 20), water(BELLS[1][0], BELLS[1][2], 20), water(S[0], S[2], 27), areas.narrows];

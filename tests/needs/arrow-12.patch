@@ -1,0 +1,13 @@
+diff --git a/content/missions/12-quiet-floor/places.ts b/content/missions/12-quiet-floor/places.ts
+index 901c909..6f59001 100644
+--- a/content/missions/12-quiet-floor/places.ts
++++ b/content/missions/12-quiet-floor/places.ts
+@@ -55,7 +55,7 @@ export const areas = {
+ export type Mark = keyof typeof areas;
+ 
+ /** The way up, for whoever asks. Each once somebody is near the one before. */
+-export const UP: Vec3[] = [areas.north.center, areas.rope2.center, areas.rope3.center, areas.rope4.center, areas.study.center, areas.southUp.center, areas.fifthSouth.center, areas.oak.center, areas.fifthNorth.center, areas.list.center];
++export const UP: Vec3[] = [areas.north.center, areas.rope2.center, areas.rope3.center, areas.rope4.center, areas.study.center, areas.southUp.center, areas.fifthSouth.center, areas.oak.center, areas.fifthNorth.center, [-430.5, 17.4, 8.3], [-432.7, 21.8, 8.6], areas.list.center];
+ /** And down again: the south-west corner stair, then across the lobby. */
+ export const DOWN: Vec3[] = [[-432.7, 21.8, 8.6], [-430.5, 17.4, 8.3], [-404, 17.4, 60], [-420, 15.2, 92], [-415, 13, 88], [-420, 8.6, 89], [-420, 3.18, 86], areas.exit.center];
+ 

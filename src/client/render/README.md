@@ -221,6 +221,17 @@ render.addPass({
 
 `sceneColor(uv)` and `sceneDistance(uv)` read the opaque image and its distance in metres. Use them in water, glass and heat haze instead of `viewportSharedTexture` and `viewportDepthTexture`.
 
+## Under water
+
+`under.ts`, only in a mission with `under`. Elsewhere not one shader differs. It draws while the lens is less than 10 cm above the water or below it, for two seconds after it has come up, while somebody is short of breath, and in an air pocket. Otherwise it is skipped.
+
+- Two passes, `Water rays` (a sixteenth of the pixels) and `Under water`, between the finished solid picture and everything transparent. They read depth, so nothing has to know about them.
+- The water takes red first, then blue, and gives back its own green. The numbers for each mission are in `LOOKS`; `3 / murk` is about how many metres one sees.
+- From below the surface is worked out, not drawn: refraction in a hole 48 degrees to every side with the whole sky in it, a mirror around it. What stands above is found on the screen, so a hull that is not in the picture is not in the hole either. Every lamp of `render.lights` breaks up in it.
+- Transparent things below the surface get water instead of fog by themselves. Those above it are left out for a lens under water, and so is any mesh that draws the lake.
+- `Underwater.release(at, count, size, spread)` lets bubbles go. Divers breathe out by themselves.
+- Want of breath closes the picture in from the edge, in time with `pulse()`. With "reduce motion" it closes without a beat.
+
 ## Weather and time
 
 Set `ctx.environment` and the look follows. `weather` blends over `render.weatherSeconds` (20 by default); `render.snapWeather()` jumps. The first snapshot of a mission always jumps. `wetness` and `snow` follow the weather by themselves (rain soaks the ground in under a minute, it dries over several) and the result is written back to `ctx.environment`. Set either one yourself and it stays yours. 

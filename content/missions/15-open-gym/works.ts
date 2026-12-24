@@ -73,11 +73,11 @@ export function herd(c: C) {
     const loud = near && c.noise > 55 && c.inside('courts');
     if (!c.used('board') && !c.used('alarm')) {
       if (!loud) return;
-      // While they get ready one shot is a warning: heads go up, a groom begs. The horses bear six seconds of it in all, and never the first eight after it began.
+      // While they get ready one shot is a warning: heads go up, a groom begs. The horses bear a dozen of them, and give at least eight seconds after the first.
       if (c.id !== 'stampede') {
         if (mark(c, 'herd/uneasy')) c.act(lines.uneasy);
         n['herd/loud'] = (n['herd/loud'] ?? 0) + 1;
-        if (n['herd/loud'] < 180 || since(c, 'herd/uneasy') < 8) return;
+        if (n['herd/loud'] < 12 || since(c, 'herd/uneasy') < 8) return;
       }
     }
     mark(c, 'herd/hush');

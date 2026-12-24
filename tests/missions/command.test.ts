@@ -421,15 +421,15 @@ test('with every board of the stage shot away he still stands on it, and can sti
 });
 test('the marker stays with one machine until it has been used, or until somebody walks up to another one', () => {
   const { c, step, put } = evening('herald');
-  put(areas.balcony.center);
-  step(30);
+  // Held up there: after a minute one of the company comes up and pushes him over the rail, down to another machine.
+  const above = () => { put(areas.balcony.center); return false; };
+  step(30, {}, above);
   const at = target(c);
-  for (let i = 0; i < 30; i++) { step(90); assert.deepEqual(target(c), at); }
+  for (let i = 0; i < 30; i++) { step(90, {}, above); assert.deepEqual(target(c), at); }
   put(rigs[2].hand);
   step(5);
   assert.deepEqual(target(c), rigs[2].hand);
-  put(areas.balcony.center);
-  step(30 * 30);
+  step(30 * 30, {}, above);
   assert.deepEqual(target(c), rigs[2].hand);
 });
 test('every one of the four machines wounds him, three wounds are enough, and his castle hides him in between', () => {

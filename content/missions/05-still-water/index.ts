@@ -1,10 +1,11 @@
 import type { Action, Beat, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { mark, since } from '../06-home-court/host.ts';
-import { along, areas, pocket, STRINGS, WATERS, walk, bearing, BELLS, COAT, FLOOR, hall, HALL, MID, start, yaw } from './places.ts';
+import { along, areas, pocket, STRINGS, WET, walk, bearing, BELLS, COAT, FLOOR, hall, HALL, MID, start, yaw } from './places.ts';
 import { allSilent, asks, bells, byWater, deep, drift, fade, follow, gates, gather, LIT, lost, nextBell, people, search, silent, turn, wells } from './quiet.ts';
 import { boards, door, keepers, knock, open, watches, wayDoor } from './choir.ts';
 import { breaths, forgotten, goesUnder, knocks, over, wayDown } from './house.ts';
+import { busy } from './hands.ts';
 import { call, isIn, ROAD, told } from './call.ts';
 import { asksUs, home, LEVER, rides, wants, wayUp } from './cable.ts';
 import { across, breaks, reedmen, rotten, strings, swimmer, wayWalk } from './walk.ts';
@@ -17,7 +18,7 @@ import { lines } from './lines.ts';
 type C = MissionContext;
 const cue = (signal: string): Action => ({ signal });
 /** Not an event: something that lives while its act runs. */
-const alive = (id: string, ...parts: ((c: C) => void)[]): Beat => ({ id, when: (c) => { for (const part of parts) part(c); return false; }, actions: [] });
+const alive = (id: string, ...parts: ((c: C) => void)[]): Beat => ({ id, when: (c) => { for (const part of parts) part(c); busy(c); return false; }, actions: [] });
 const crew = (c: C) => Math.min(4, Math.max(1, c.players.length));
 const once = (key: string, run: (c: C) => void) => (c: C) => { if (mark(c, key)) run(c); };
 
@@ -66,7 +67,7 @@ export default {
   start,
   yaw,
   areas,
-  ...WATERS,
+  under: WET,
   course,
   structures: [bandstand, door, boards],
   objectives: [],

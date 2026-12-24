@@ -419,7 +419,7 @@ export function playerTick(g: Game, i: number) {
   const world = g.world,
     before = p.stunt?.kind;
   world.crew = g.s.players;
-  const bare = !world.course && !world.boxes.length && !world.ground && !world.lot && !world.ladders?.length && !world.boats?.length && !world.dive;
+  const bare = !world.course && !world.boxes.length && !world.ground && !world.lot && !world.ladders?.length && !world.boats?.length && !world.under;
   // Online there can be none, or some that come late. Each belongs to a tick, and so does the ground under it.
   const moves = inOtherHands(p) ? [f] : (k.moves ?? [f]);
   moves.forEach((move, n) => {

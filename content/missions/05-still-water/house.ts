@@ -9,7 +9,7 @@ import { lines } from './lines.ts';
 // The theatre under the light. Forty years ago people sat here and looked at mermaids through glass. Somebody has been sitting in it
 // since midnight and knocks. One dives from air to air, under their boats, and while one is down there something fetches the crew's own.
 //
-// They swim it themselves (src/sim/DIVING.md). Without hurry the way over the seats takes two thirds of a breath, the one through the pit four fifths. In
+// They swim it themselves (src/sim/UNDER.md). Without hurry the way over the seats takes two thirds of a breath, the one through the pit four fifths. In
 // between there is the surface, with their lamps on it.
 
 /** Out, when the thing behind the stage turns round. The one way that carries them. */

@@ -1,6 +1,6 @@
 // Behaviour of the civilians with the real packs, without a graphics chip.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import * as T from 'three/webgpu';
 import type { ClientContext } from '../../src/client/core/context.ts';
@@ -15,7 +15,8 @@ const read = async (path: string) => Uint8Array.from(readFileSync(new URL('../..
   camera = new T.PerspectiveCamera(60, 1.7, 0.1, 500),
   ctx = { tier: 'high', scene, camera, local: null, assets: { ensure: async () => {}, buffer: read, json: async (p: string) => JSON.parse(new TextDecoder().decode(await read(p))) } } as unknown as ClientContext;
 camera.position.set(0, 1.6, 8);
-await wardrobe(ctx);
+const here = existsSync(new URL('../../assets/built/characters/people/people.json', import.meta.url)), packed = { skip: !here && 'the finished people are not in the cloud pack (assets/built/characters/people)' };
+if (here) await wardrobe(ctx);
 
 type Extra = { player?: Vec3; fire?: Vec3; walk?: number };
 /** Plays `seconds` of a scene at 60 frames a second and returns everybody. */
@@ -64,20 +65,20 @@ function reach(s: ReturnType<typeof onStage>[number]) {
 }
 const turnOf = (q: Float32Array, i: number) => { const [x, y, z, w] = q.subarray(i * 4, i * 4 + 4); return Math.atan2(2 * (x * z + w * y), 1 - 2 * (x * x + y * y)); };
 
-test('nobody is on stage twice while somebody else is free, and everybody stays who they are', () => {
+test('nobody is on stage twice while somebody else is free, and everybody stays who they are', packed, () => {
   const all = ['robe', 'nightcoat', 'hoodie', 'runner', 'denim', 'scarf', 'office', 'vest', 'shawl', 'parka'], there = new Map(all.map((id) => [id, 1])), c = new Casting(), keys = Array.from({ length: 10 }, (_, i) => 'person:runner' + i), out: string[] = [];
   keys.forEach((k, i) => out.push(c.pick(k, i % 2 ? 'student' : 'someone', there, keys.slice(0, i))!));
   assert.equal(new Set(out).size, all.length, out.join());
   assert.deepEqual(keys.map((k, i) => c.pick(k, i % 2 ? 'student' : 'someone', there, keys)), out);
 });
 
-test('people who only wait do not move alike and do not stand still', () => {
+test('people who only wait do not move alike and do not stand still', packed, () => {
   const { out, end } = play(Array.from({ length: 6 }, (_, i) => ['w' + i, 'someone', 'wait', [i * 1.2, 0, 0]]), 3), first = out.map((s) => s.body.q.slice());
   for (let i = 0; i < 6; i++) for (let j = 0; j < i; j++) { let d = 0; for (let k = 0; k < 28 * 4; k++) d += Math.abs(first[i][k] - first[j][k]); assert.ok(d > 1.2, `${i} and ${j} stand alike (${d.toFixed(2)})`); }
   end();
 });
 
-test('a body keeps its place when the player walks round it, and only the head follows from near by', () => {
+test('a body keeps its place when the player walks round it, and only the head follows from near by', packed, () => {
   const far = play([['a', 'someone', 'stand', [0, 0, 0], 0.4]], 4, { player: [9, 0, -9] }), yaw = far.out[0].world.elements.slice(0, 12); far.end();
   const near = play([['a', 'someone', 'stand', [0, 0, 0], 0.4]], 9, { player: [1.6, 0, -1.6] });
   yaw.forEach((v, i) => assert.ok(Math.abs(v - near.out[0].world.elements[i]) < 0.02, 'the whole body turned'));
@@ -85,7 +86,7 @@ test('a body keeps its place when the player walks round it, and only the head f
   assert.equal(facing('person:x', [0, 0, 0]), facing('person:x', [0, 0, 0]));
 });
 
-test('with a fire to one side most heads are turned to it most of the time', () => {
+test('with a fire to one side most heads are turned to it most of the time', packed, () => {
   let toFire = 0, n = 0;
   const cast = Array.from({ length: 6 }, (_, i) => ['f' + i, 'someone', 'stand', [i * 3, 0, 0], 0] as [string, string, Pose, Vec3, number]);
   const { end } = play(cast, 24, { fire: [-30, 0, -14] }, (t) => { if (t > 2) for (const s of onStage()) { n++; if (turnOf(s.body.q, 5) > 0.35) toFire++; } });
@@ -93,7 +94,7 @@ test('with a fire to one side most heads are turned to it most of the time', () 
   end();
 });
 
-test('a bang near by makes everybody start, one far away does not', () => {
+test('a bang near by makes everybody start, one far away does not', packed, () => {
   const hips = () => onStage().map((s) => s.body.p[1]);
   for (const [at, starts] of [[[4, 0, -6], true], [[400, 0, 0], false]] as const) {
     let before: number[] = [], least: number[] = [];
@@ -103,7 +104,7 @@ test('a bang near by makes everybody start, one far away does not', () => {
   }
 });
 
-test('somebody running past is let through', () => {
+test('somebody running past is let through', packed, () => {
   const player: Vec3 = [0.2, 0, 6];
   let most = 0;
   const { end } = play([['g', 'someone', 'stand', [0, 0, 0]]], 2.4, { player }, () => { player[2] -= 5 / 60; most = Math.max(most, Math.abs(onStage().at(-1)?.world.elements[12] ?? 0)); });
@@ -111,7 +112,7 @@ test('somebody running past is let through', () => {
   end();
 });
 
-test('two who hug stand close and face each other, wherever the mission put them', () => {
+test('two who hug stand close and face each other, wherever the mission put them', packed, () => {
   const notes = [{ key: 'a', model: 'actor', role: 'someone', pose: 'hug', position: [0, 0, 0], yaw: 2 }, { key: 'b', model: 'actor', role: 'someone', pose: 'hug', position: [1.4, 0, 0.5], yaw: 2 }] as Note[];
   gather({ notes, s: { players: [], soldiers: { count: 0 } } as unknown as Snapshot } as unknown as Frame, ctx, 1 / 60);
   const [a, b] = notes;
@@ -119,7 +120,7 @@ test('two who hug stand close and face each other, wherever the mission put them
   assert.ok(Math.abs(Math.abs(a.yaw - b.yaw) - Math.PI) < 0.01);
 });
 
-test('in every pose the feet or the seat are on the ground, in every size', () => {
+test('in every pose the feet or the seat are on the ground, in every size', packed, () => {
   const bad: string[] = [];
   for (const pose of POSES) {
     if (['sit', 'write', 'wrap', 'eat', 'hug', 'hugged'].includes(pose)) continue;
@@ -130,7 +131,7 @@ test('in every pose the feet or the seat are on the ground, in every size', () =
   assert.deepEqual(bad, []);
 });
 
-test('sixty people cost the processor little', () => {
+test('sixty people cost the processor little', packed, () => {
   // Poses and matrices, which is nearly all of it.
   const { out, end: stop } = play(Array.from({ length: 60 }, (_, i) => ['m' + i, 'someone', 'wait', [(i % 10) * 1.5 - 7, 0, -(i / 10 | 0) * 2]]), 0.2), wish = { clip: 'cold', arms: 'phoneFilm', look: [3, 1, -9], mood: [0, 0, 0, 0.4, 0, 0], talk: false, fade: 0.5, still: false };
   // The fastest of forty frames: a busy machine slows some of them, never all.
