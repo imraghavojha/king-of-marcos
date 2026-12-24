@@ -14,7 +14,7 @@ const DEATH = ANIMS.indexOf('death'), DOWN = ANIMS.indexOf('knockdown'), FLEE = 
 const DUCK = 14, /** Metres in front of a man that belong to him, and the cosine of half the angle. */ FRONT = 10, HALF = 0.5;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), bearing = (from: Vec3, to: Vec3) => Math.atan2(from[0] - to[0], from[2] - to[2]);
 
-interface Man { /** In sight, and not only heard through the wall: a pen, a cough, a boot. */ seen: boolean; j: number; id: number; at: Vec3; yaw: number; d: number; awake: boolean; boss: boolean }
+interface Man { /** In sight, and not only heard through the wall: a pen, a cough, a boot. */ seen: boolean; j: number; id: number; at: Vec3; yaw: number; d: number; awake: boolean; boss: boolean; /** An apron and empty hands: nobody to be afraid of. */ mild: boolean }
 /** What he did, for the report. */
 export interface Quiet { waits: number; throws: number; knives: number; freezes: number; dares: number; climbs: number }
 /** Things a careful person does before going on, in missions where somebody would know. By prop id. */
@@ -45,7 +45,7 @@ export function quiet(g: Game, seed: number): Bot & { readonly did: Quiet; hear(
   const { world } = g, body = new Body(g.world, seed), did: Quiet = { waits: 0, throws: 0, knives: 0, freezes: 0, dares: 0, climbs: 0 };
   // One in three goes straight for the goal. The others do first what a thorough person does.
   const errands = seed % 3 === 1 ? [] : (ERRANDS[g.mission.id] ?? []).slice(0, seed % 3 === 2 ? 1 : 2), tried = new Map<string, number>();
-  let points: Vec3[] = [], at = 0, planned = -999, goal = '', wait = 0, still = 0, look = 0, looked = '', blocked = 0, toss: { yaw: number; pitch: number; from: number } | null = null, stuck = { at: [0, 0, 0] as Vec3, since: 0 }, last = 0, dare = 0, hurt = -999, health = 100, low = 0, lessons = 0, loud = -999, whole = false;
+  let points: Vec3[] = [], at = 0, planned = -999, goal = '', wait = 0, still = 0, look = 0, looked = '', blocked = 0, toss: { yaw: number; pitch: number; from: number } | null = null, stuck = { at: [0, 0, 0] as Vec3, since: 0 }, last = 0, dare = 0, hurt = -999, health = 100, low = 0, lessons = 0, loud = -999, whole = false, half = 0;
   // Once somebody is after him there is nothing left to be quiet for.
   const fighter = seeker(g, seed);
 
@@ -58,7 +58,7 @@ export function quiet(g: Game, seed: number): Bot & { readonly did: Quiet; hear(
       if (v.anim[j] === DEATH || v.anim[j] === DOWN || v.anim[j] === FLEE || v.engine?.[j] || v.pose?.[j] === 7 || Math.abs(v.y[j] - p[1]) > 3.4) continue;
       const d = Math.hypot(v.x[j] - p[0], v.z[j] - p[2]);
       const seen = d < 28 && body.sees(p, v.x[j], v.y[j] + 1.5, v.z[j]);
-      if (seen || d < DUCK) out.push({ seen, j, id: v.id[j], at: [v.x[j], v.y[j], v.z[j]], yaw: v.yaw[j], d, awake: !v.pose?.[j], boss: v.unit[j] === BOSS });
+      if (seen || d < DUCK) out.push({ seen, j, id: v.id[j], at: [v.x[j], v.y[j], v.z[j]], yaw: v.yaw[j], d, awake: !v.pose?.[j], boss: v.unit[j] === BOSS, mild: v.unit[j] === HARMLESS });
     }
     return out.sort((a, b) => a.d - b.d);
   };
@@ -83,7 +83,7 @@ export function quiet(g: Game, seed: number): Bot & { readonly did: Quiet; hear(
       if (Math.hypot(x - p[0], z - p[2]) > 1.2) for (const m of list) {
         if (m.awake || Math.abs(m.at[1] - y) > 2.2) continue;
         const d = Math.hypot(x - m.at[0], z - m.at[2]);
-        if (d < (m.boss ? 3.4 : 1.5) || (!m.boss && d < front && facing(m, [x, y, z]) > HALF && open(m, x, y, z))) { is = true; break; }
+        if (d < (m.boss ? 3.4 : 1.5) || (!m.boss && !m.mild && d < front && facing(m, [x, y, z]) > HALF && open(m, x, y, z))) { is = true; break; }
       }
       known.set(key, is);
       return is;
@@ -138,7 +138,7 @@ export function quiet(g: Game, seed: number): Bot & { readonly did: Quiet; hear(
         return f;
       }
       // ---- Somebody turns to him, or the blind one is close ----
-      const eyes = asleep.find((m) => !m.boss && m.d < 9 && facing(m, me) > 0.6 && open(m, ...me)), blind = asleep.find((m) => m.boss && m.d < 4.2);
+      const eyes = asleep.find((m) => !m.boss && !m.mild && m.d < 9 && facing(m, me) > 0.6 && open(m, ...me)), blind = asleep.find((m) => m.boss && m.d < 4.2);
       if (blind) { duck(); if (t > still) did.freezes++; still = t + 20; return f; }
       if (eyes && t > look) { if (t > still) did.freezes++; still = Math.max(still, t + 30); look = t + 240; }
       if (t < still) {
@@ -169,7 +169,7 @@ export function quiet(g: Game, seed: number): Bot & { readonly did: Quiet; hear(
       if (t < wait) { duck(); return f; }
 
       // ---- Behind somebody who stands in the way: once, from the back ----
-      const back = asleep.find((m) => !m.boss && s.soldiers.unit[m.j] !== HARMLESS && m.d < 5 && facing(m, me) < -0.35 && points.slice(at, at + 12).some((q) => flat(q, m.at) < 2) && !asleep.some((o) => o !== m && flat(o.at, m.at) < 9 && facing(o, m.at) > 0.3));
+      const back = asleep.find((m) => !m.boss && !m.mild && m.d < 5 && facing(m, me) < -0.35 && points.slice(at, at + 12).some((q) => flat(q, m.at) < 2) && !asleep.some((o) => o !== m && flat(o.at, m.at) < 9 && facing(o, m.at) > 0.3));
       if (back && blocked > 0) {
         body.walk(f, s, i, bearing(me, back.at)); f.buttons |= B.crouch;
         if (back.d < 1.7) { f.moveY = 0; f.pitch = -0.1; if (t % 20 < 2) { f.buttons |= B.melee; did.knives += t % 20 ? 0 : 1; } }
@@ -177,7 +177,7 @@ export function quiet(g: Game, seed: number): Bot & { readonly did: Quiet; hear(
       }
 
       // ---- The way ----
-      const moved = list.some((m) => !m.awake && points.slice(at, at + 16).some((q) => flat(q, m.at) < (m.boss ? 3.2 : FRONT) && (m.boss || (facing(m, q) > HALF && open(m, ...q)))));
+      const moved = list.some((m) => !m.awake && !m.mild && points.slice(at, at + 16).some((q) => flat(q, m.at) < (m.boss ? 3.2 : FRONT) && (m.boss || (facing(m, q) > HALF && open(m, ...q)))));
       // Whoever has found a whole way keeps to it, or he would change his mind between two ways for ever.
       if (t - planned > (moved ? 20 : whole ? 900 : 90) || t - stuck.since > 120 || at >= points.length || !points.length) {
         let found = way(me, to, asleep, FRONT);
@@ -186,13 +186,14 @@ export function quiet(g: Game, seed: number): Bot & { readonly did: Quiet; hear(
         // Along the edge if there is no other way, and over something only if there is none at all.
         for (const bold of [1, 2]) if (!found.reached && (found.exhausted || dare > 0)) { const over = way(me, to, asleep, FRONT, bold); if (over.reached) { found = over; if (bold > 1) did.climbs++; } }
         planned = t; whole = found.reached; stuck.since = t;
+        if (whole) half = t;
         if (found.reached) { points = found.points; at = 1; if (dare !== 2) blocked = 0; }
         else {
           points = found.points; at = 1;
           // As far as nobody looks, and there he waits. Then he makes somebody look elsewhere.
-          if (found.points.length < 5) {
+          if (found.points.length < 5 || t - half > 300) {
             blocked++;
-            const m = asleep.filter((o) => !o.boss).sort((a, b) => flat(a.at, to!) + a.d - flat(b.at, to!) - b.d)[0], arm = blocked >= 2 && p.holding && m && m.d < 26 ? aim(p, m, to) : null;
+            const m = asleep.filter((o) => !o.boss && !o.mild).sort((a, b) => flat(a.at, to!) + a.d - flat(b.at, to!) - b.d)[0], arm = blocked >= 2 && p.holding && m && m.d < 26 ? aim(p, m, to) : null;
             if (arm) { toss = { ...arm, from: t }; did.throws++; blocked = 0; return f; }
             did.waits++; wait = t + 60 + body.rnd() * 60;
             if (blocked > 4) dare = Math.max(dare, 1);

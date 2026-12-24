@@ -1,6 +1,6 @@
 import { hideByCar } from './car-cover.ts';
 import { freePosition } from '../shared/movement.ts';
-import { recover, separate } from './recovery.ts';
+import { backOff, balk, recover, separate } from './recovery.ts';
 import { pose, changeRole, bossIndex } from './roles.ts';
 import { BOSSES, HOUSES_OF, bossLook, packLook, stageForDay } from '../shared/look.ts';
 import { teams, utility, tactics, specialStrike } from './specialists.ts';
@@ -770,7 +770,9 @@ export function armyTick(g: Game) {
       continue;
     }
     if (a.cling[i]) continue;
-    if (!ranged && !e && !panic && !watching && apart(g, i, k)) {
+    const aloof = a.aloof[i] > s.time && Math.abs(y - q[1]) > 1;
+    if (aloof && !panic && backOff(g, i, q, d)) continue;
+    if (!ranged && !e && !panic && !watching && (aloof || apart(g, i, k))) {
       // Air between them. He throws what he has, shakes his shield, and waits for the ground to do something.
       if (mayHurl(g, i, k, p, d)) continue;
       b.yaw[i] = Math.atan2(x - q[0], z - q[2]);
@@ -1246,4 +1248,5 @@ export function armyTick(g: Game) {
   unstack(g);
   unstackPosed(g);
   separate(g);
+  balk(g);
 }

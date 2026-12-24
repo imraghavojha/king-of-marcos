@@ -200,6 +200,9 @@ export function bigTick(g: Game) {
   s.director.enabled = false;
   s.acts.calmUntil = Math.max(s.acts.calmUntil, s.time + 30);
   soldiers(g, step);
+  // Whoever watches something begin stands still, and that is no reason to throw smoke in front of it. Pots that
+  // soldiers throw by themselves are numbered from 60000. What the author orders and what a censer gives off stays.
+  for (let i = s.smoke.length - 1; i >= 0; i--) if (s.smoke[i].soldier >= 60000) s.smoke.splice(i, 1);
   if (step.truce) {
     // The others see the hand move before anything happens.
     let drawn = false;

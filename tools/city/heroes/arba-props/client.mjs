@@ -62,7 +62,11 @@ function materials(maps, small, lamps) {
   const mark = make(false);
   mark.transparent = true; mark.depthWrite = false; mark.side = THREE.FrontSide; mark.polygonOffset = true; mark.polygonOffsetFactor = -2; mark.polygonOffsetUnits = -4;
   mark.opacityNode = texture(maps[0], uv()).depth(int(layer.add(0.5))).a;
-  return [make(false), make(true), mark];
+  // Stains take light away and give none back. Lit like a surface they would mirror the sky when wet and come out lighter than the paving.
+  const stain = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  stain.colorNode = TSL.vec3(0.0005); stain.opacityNode = texture(maps[0], uv()).depth(int(layer.add(0.5))).a;
+  for (const m of [mark, stain]) m.userData.lean = { skip: true };
+  return [make(false), make(true), mark, stain];
 }
 
 const nothing = { cells: [], settled: true, update() {}, power() {}, show() {}, break() {}, reset() {}, dispose() {}, count: () => ({ rooms: 0, draws: 0, triangles: 0, textureMB: 0 }) };
@@ -125,7 +129,7 @@ export async function installProps(ctx, panels) {
     g.setAttribute('position', new THREE.BufferAttribute(position, 3)); g.setAttribute('normal', new THREE.BufferAttribute(normal, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(at, 2));
     g.setAttribute('tint', new THREE.BufferAttribute(tint, 4, true)); g.setAttribute('info', new THREE.BufferAttribute(info, 4, true)); g.setIndex(new THREE.BufferAttribute(index, 1));
     if (nc) { g.addGroup(0, ni, 0); g.addGroup(ni, nc, 1); }
-    c.mesh = new THREE.Mesh(g, c.soft ? looks[2] : nc ? looks.slice(0, 2) : looks[0]); c.mesh.name = `arba ${c.key}`;
+    c.mesh = new THREE.Mesh(g, c.soft ? (nc ? looks.slice(2, 4) : looks[2]) : nc ? looks.slice(0, 2) : looks[0]); c.mesh.name = `arba ${c.key}`;
     if (c.soft) c.mesh.renderOrder = -1;
     c.mesh.castShadow = !c.soft && c.depth < (ctx.tier === 'low' ? 1 : 2); c.mesh.receiveShadow = true; c.mesh.matrixAutoUpdate = false;
     ctx.scene.add(c.mesh);

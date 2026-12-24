@@ -1,6 +1,6 @@
 import type { Action, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
-import { ahead, areas, away, court, front4, look, progress, road, starts, truckAt, truckYaw } from './places.ts';
+import { ahead, areas, away, DOORSTEP, HUDDLE, look, progress, road, starts, truckAt, truckYaw } from './places.ts';
 import { lines } from './lines.ts';
 import { big, course, drivenHome, run, runAreas, way } from './run.ts';
 
@@ -93,7 +93,7 @@ const runners: Action[] = (
 ).flatMap((at, i): Action[] => [
   { person: 'runner' + i, kind: i % 2 ? 'student' : 'neighbour', at },
   // Along the wall that will open, in view and out of the way. They are the first ones through.
-  { person: 'runner' + i, to: court(-4.3 + (i % 4) * 1.25, 1.5 + (i >> 2) * 1.6), pace: 'run' },
+  { person: 'runner' + i, to: HUDDLE[i], pace: 'run' },
 ]);
 const matePlace = (c: C): Vec3 => c.person('mate')?.position ?? areas.mate.center;
 const chasers = ['hunters', 'siege', 'firstRiders', 'armed/riders', ...lastPush.map((e) => e.id)];
@@ -102,8 +102,6 @@ const street = ['home', 'run', 'armed', 'truck', 'drive'].map((act) => act + '/s
 const everyone = [...chasers, ...street, 'cart', 'fires', 'bridge', 'shop', 'verge', 'lastRank'];
 const all = (who: string[], pose: 'flee' | 'resume' | 'guard'): Action[] => who.map((group) => ({ group, pose }));
 
-/** Where the neighbours end up in front of the shutter: a place for everyone, and none between the players and what they look back at. */
-const DOORSTEP: [a: number, c: number][] = [[-0.6, -2.6], [-0.7, -4.4], [0.7, -5.6], [-0.8, -0.8], [0.9, -4], [2.2, -5], [0.4, -7], [2.4, -6.6], [1.8, -8]];
 /** The world after the horn, whoever was there to hear it. */
 const morning: Action[] = [
   { pace: 'run' },
@@ -148,8 +146,8 @@ export default {
     { person: 'neighbour', kind: 'neighbour', at: 'nextDoor' },
     { person: 'mechanic', kind: 'neighbour', at: 'hood', hideAt: 'shelter' },
     { reward: 'pistol', at: 'glovebox' },
-    { reward: 'pumpShotgun', at: 'office' },
-    { reward: 'ammo', at: [3514.1, -31.9, -371.6] },
+    { reward: 'pumpShotgun', at: [3513.4, -31.9, -362.4] },
+    { reward: 'ammo', at: [3516.2, -31.9, -364.2] },
     { reward: 'heal', at: 'gym' },
     { setProp: 'leads', active: false },
     // Behind the seat of a maintenance truck in Texas.
@@ -157,7 +155,7 @@ export default {
     { reward: 'heal', at: [3617.6, -32.8, -377] },
   ],
   props: [
-    { id: 'leads', at: 'office', via: 'use', radius: 2.4, actions: [cue('office/cables')] },
+    { id: 'leads', at: 'lounge', via: 'use', radius: 2.4, actions: [cue('office/cables')] },
     { id: 'cables', at: 'hood', via: 'use', radius: 3, work: 55, actions: [cue('truck/charged')] },
   ],
   acts: [
@@ -285,7 +283,7 @@ export default {
           // The wall is open. Whoever is in the court runs for it, and shouts.
           id: 'through',
           when: (c) => c.counters['run/front'] > 0 && c.tick - c.counters['run/front'] > 55,
-          actions: [lines.mateRun, ...DOORSTEP.map(([a, d], i): Action => ({ person: i ? 'runner' + (i - 1) : 'mate', to: front4(a, d), pace: 'run' }))],
+          actions: [lines.mateRun, ...DOORSTEP.map((to, i): Action => ({ person: i ? 'runner' + (i - 1) : 'mate', to, pace: 'run' }))],
         },
         { id: 'duck', when: (c) => c.big === 'slab', actions: [lines.duck] },
         { id: 'here', when: (c) => c.big === 'lot', actions: [lines.door] },
@@ -310,10 +308,10 @@ export default {
     },
     {
       id: 'armed',
-      goal: 'Cables from the office',
+      goal: 'Cables from the clubhouse',
       region: ['complex'],
       // There and back, across everything they have just run through.
-      beacon: (c) => (c.used('leads') ? (c.vehicle('truck')?.position ?? truckAt) : 'office'),
+      beacon: (c) => (c.used('leads') ? (c.vehicle('truck')?.position ?? truckAt) : 'lounge'),
       breath: 20,
       arrive: [
         { person: 'ana', kind: 'wounded', at: 'hurt' },
@@ -355,8 +353,9 @@ export default {
         },
         ...WAYS.map((name, n) => ({
           id: 'shut/' + name,
-          when: (c: C) => c.used('leads') && c.counters['way/came'] === n + 1,
-          actions: [{ encounter: { band: n === 1 ? 'drum' : 'shields', goal: 'hold', from: name } } as Action, [lines.shutFour, lines.shutPool, lines.shutNorth][n]],
+          // Not in anybody's face: it happens while they are at the other end of the complex.
+          when: (c: C) => c.used('leads') && c.counters['way/came'] === n + 1 && !c.near('hall', 14),
+          actions: [...(n ? [] : [{ piece: 'shutter2', do: 'start' } as Action]), { encounter: { band: n === 1 ? 'drum' : 'shields', goal: 'hold', from: name } } as Action, [lines.shutFour, lines.shutPool, lines.shutNorth][n]],
         })),
         { id: 'preach', gap: 5, when: (c) => !!c.near('pool', 34) && c.alive('flock') > 3, actions: [lines.priest] },
         { id: 'cold', gap: 7, when: (c) => !!c.near('four', 9) && c.alive('thieves') > 0, actions: [lines.loot] },

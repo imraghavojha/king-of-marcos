@@ -1,6 +1,6 @@
 # The director: what comes, why, and what it has learned
 
-Design for sections 3 and 5 of [GAMEPLAY.md](GAMEPLAY.md). Status: **steps 1 and 2 of section 9 are built** (sections 1, 2, 5, 6, the save, and the switches `goals`, `bands`, `things`, `encounter`, `learn`, `ctx.habit`). The answers of section 3 are not. When: `src/sim/director.ts`. What: `src/sim/choice.ts`. How well: `src/sim/difficulty.ts`. Habits: `src/sim/habits.ts`. Models: Left 4 Dead (rhythm), Metal Gear Solid V (the enemy buys helmets because you shoot heads), Alien: Isolation (never cheats, only hears).
+Design for sections 3 and 5 of [GAMEPLAY.md](GAMEPLAY.md). Status: **all three steps of section 9 are built.** When: `src/sim/director.ts`. What: `src/sim/choice.ts`, and what ordinary men do who were not sent for the players: `src/sim/jobs.ts`. How well: `src/sim/difficulty.ts`. Habits: `src/sim/habits.ts`. Answers, the shout, the friend's line and the small sight at the start of the next mission: `src/sim/answers.ts`. The eight groups: `src/sim/groups/`. Not built: pincers, waves and screens of ordinary men. Models: Left 4 Dead (rhythm), Metal Gear Solid V (the enemy buys helmets because you shoot heads), Alien: Isolation (never cheats, only hears).
 
 ## 1. An encounter is a sentence
 
@@ -17,11 +17,10 @@ Design for sections 3 and 5 of [GAMEPLAY.md](GAMEPLAY.md). Status: **steps 1 and
 | `hold` | a passage towards the beacon | they arrive first, build, wait | going round, waiting for smoke, blast |
 | `leave` | 35 s without contact, or low nerve | nobody; a horn goes away | nothing: this is your rest |
 
-**No repeats:** an encounter shares neither band, nor goal, nor direction with either of the two before it. If an act allows too little for that, direction gives way last. `kill` is at most every third.
+**No repeats:** an encounter shares neither band, nor goal, nor direction with either of the two before it. If an act allows too little for that, direction gives way last. `kill` is at most every third. When nothing new is possible, a horn goes away and they are left in peace for eight seconds: `leave` is a sentence too. After a restart the army still knows what came before it.
 
 ## 2. What it notes
 
-*Built a little differently from the first idea:* a habit is a share of what a player does (of his kills, how many with explosives; of his time in a fight, how much on a roof), so it fades as soon as he does something else. About a dozen men or a minute of fighting make one or undo one. In quiet it halves in seven minutes. Every ten seconds somebody who was there and is still alive passes it on.
 
 Counted for each player, once every half second or from events that exist already. A habit is a number from 0 to 1. It grows with evidence, halves after two encounters without any, and **counts only if a soldier who saw or heard it is alive ten seconds later.** No witness, no lesson: finishing a group quickly is an answer to the answers.
 
@@ -81,7 +80,7 @@ Same weapons, same wounds, same health, on both sides. What differs:
 | Warning before a blow or a volley | × 1.4 | × 1 | × 0.7, never under 0.35 s |
 | Somebody spoils it (leaves early, wrong side, drops the pot) | 4 of 10 | 2 of 10 | 1 of 20 |
 | Two bands together | never | at a peak | often, and timed to each other |
-| Share from which a habit is answered | 0.68 | 0.55 | 0.42 |
+| Fights with evidence before they answer | 4 | 3 | 2 |
 | Badly hurt while they should breathe | nobody shoots under 65 health | under 45 | no mercy |
 | Ways in they use | front, side | and behind | and roofs, windows, through walls |
 | Rest between | × 1.3 | × 1 | × 0.75 |

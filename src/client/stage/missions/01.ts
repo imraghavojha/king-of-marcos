@@ -1,6 +1,6 @@
 import { face, type Score } from '../score.ts';
 import { clamp, mix } from '../score.ts';
-import { court, front4, LAMP, LANE, MOUTH } from '../../../../content/missions/01-quiet-hours/places.ts';
+import { court, DOORSTEP, front4, LAMP, LANE, MOUTH } from '../../../../content/missions/01-quiet-hours/places.ts';
 
 // What stays in Quiet Hours for as long as the world is in that state. Things
 // that happen once, around the player, are moments and belong to ../film.
@@ -63,6 +63,9 @@ export const quietHours: Score = (f) => {
     f.light('doorLamp', front4(0.4, -2.2, 2.7), 3600, 27, 0xffa94e, 180);
     if (!out) {
       // Before: one lamp by the garden door. Then the gas main in the broken corner lights everything that falls.
+      // Dawn in the opening above, and the lamp of the far door: both behind whoever crosses the court.
+      f.light('courtSky', court(8.5, 12.5, 9), 5200 * (1 - broken * 0.6), 30, 0x9db6d6);
+      f.light('farLamp', court(12.2, 8.3, 3), 1700 * (1 - broken), 17, 0xffb46a);
       f.light('courtLamp', court(-4.2, 8.4, 3.3), 800 * (1 - broken * 0.7), 15, 0xffb46a);
       if (broken > 0) {
         f.put('cornerFire', 'blaze', court(11.4, 0.6, 7), { size: 2 + 3.5 * broken });
@@ -89,6 +92,23 @@ export const quietHours: Score = (f) => {
       f.put('wingFireB', 'blaze', court(4.2, -11.6, 5.2), { size: 7 * wing });
       f.light('wingGlow', court(-1, -21, 7.5), 42000 * wing * flicker(4), 78, 0xff7426, 170);
     }
+  }
+
+  // At the shutter nobody stares at the player. They look at what was their home, one has sat down, two hold on to each other.
+  if (f.has('big/lot') && act < 3)
+    for (const p of people) {
+      const n = p.id === 'mate' ? 0 : p.id.startsWith('runner') ? Number(p.id.slice(6)) + 1 : -1;
+      if (n < 0 || !DOORSTEP[n] || Math.hypot(p.position[0] - DOORSTEP[n][0], p.position[2] - DOORSTEP[n][2]) > 1.4) continue;
+      const fire = court(-1, -14, 6),
+        roles = ['roommate', 'student', 'neighbour', 'owner', 'student', 'prisoner', 'neighbour', 'owner', 'roommate'];
+      f.notes = f.notes.filter((q) => q.key !== 'person:' + p.id);
+      f.actor('person:' + p.id, roles[n], p.position, n === 6 ? 'sit' : n === 1 ? 'hide' : 'wait', face(p.position, fire) + [0.5, -0.4, 0.6, 0.35, -0.7, 0.9, 0.2, -0.5, 0.7][n], { ground: true });
+    }
+  // The fire of the priest on the pool deck. It stands in the glass front of the lounge.
+  if (act === 2 || act === 3) {
+    f.put('flockFire', 'blaze', f.at('pool', 1.5, 0.1, 2), { size: 1.7 });
+    f.light('flockGlow', f.at('pool', 1.5, 1.6, 2), 2600 + 400 * Math.sin(f.t * 12) + 260 * Math.sin(f.t * 19), 24, 0xff8a36, 140);
+    f.light('loungeLamp', f.at('lounge', -2.4, 1.3, -1.8), 260, 7, 0xffb866);
   }
 
   // The road. Each sight stays where it is, so it can be seen again in the mirror.

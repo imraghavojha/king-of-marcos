@@ -26,7 +26,7 @@ export function sounds(c: C): Sound[] {
     const speed = Math.hypot(p.velocity[0], p.velocity[2]);
     if (speed < 0.6) continue;
     // Terrazzo below, carpet above. A crouching man makes no sound that anybody else can hear.
-    const stone = p.position[1] < 4.6, reach = p.stance === 'crouch' ? 1.1 : speed > 4.2 ? (stone ? 12.5 : 9) : stone ? 4.6 : 2.6;
+    const stone = p.position[1] < 4.6, reach = p.stance === 'crouch' ? 1.1 : speed > 5.5 ? (stone ? 12.5 : 9) : stone ? 4.6 : 2.6;
     out.push({ at: p.position, reach });
   }
   return out;
@@ -268,8 +268,8 @@ function brother(c: C, b: Brother, now: Sound[], going: number): boolean {
       counters[key + '/s'] += 2;
       turn(seen?.position ?? loud!.at);
     } else counters[key + '/s'] = Math.max(0, counters[key + '/s'] - 0.6);
-    // A second and a half in his eyes. Whoever drops at the first look has not been there.
-    if (counters[key + '/s'] >= 90 && t > 30 && going < 2) go();
+    // A good second in his eyes. Whoever drops at the first look has not been there.
+    if (counters[key + '/s'] >= 74 && t > 30 && going < 2) go();
     else if (t > 150) {
       counters[key] = EAR.idle;
       if (!b.way) v.yaw[i] = b.yaw;

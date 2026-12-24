@@ -226,6 +226,15 @@ export const course: CourseDef = {
       ],
       cues: [{ t: 0, what: 'creak', at: [0, 0, 0], energy: 0.2 }],
     },
+    // The same shutter once more, waiting rolled up. Somebody of theirs lets it down while the players are in the office.
+    {
+      id: 'shutter2',
+      at: front4(-1.75, -2.2, 2.78),
+      yaw: YAW,
+      blocks: [{ at: [0, 1.5, 0], half: [0.05, 1.5, 3.2], surface: 'metal', look: 'steel' }],
+      keys: [{ t: 0.9, move: [0, -2.78, 0], ease: 'fall' }],
+      cues: [{ t: 0.9, what: 'hit', at: [0, 0, 0], energy: 0.3 }],
+    },
     // The outside of the whole north-east wing above the ground floor, twenty metres of it.
     piece(
       'wing',

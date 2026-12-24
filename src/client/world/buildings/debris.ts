@@ -5,7 +5,6 @@ import type { WorldQuery } from '../../core/context.ts';
 import { particleLight, softEdge, surfaceNoise } from '../../render/api.ts';
 import { tsl, type Node } from '../../render/tsl.ts';
 import { SHAPES, cutPanel, type PanelSpec, type Shape, type Slab } from './chunks.ts';
-import { layerOf } from './mesh.ts';
 import { seeded } from './wounds.ts';
 
 // Loose pieces of buildings. They fall, topple, pile up and stay. Looks only: the sim never sees them.
@@ -143,7 +142,7 @@ export class Debris {
   spawn(specs: PanelSpec[], seed: number, push: Vec3, from: Vec3 | null, dusty = true) {
     const r = seeded(seed), low = Math.min(...specs.map((s) => s.center[1]));
     // A whole building goes to larger pieces, so its rubble fits and stays instead of pushing itself out.
-    const detail = Math.min(this.limit.detail, Math.max(0.34, (this.limit.pieces * 0.4) / (specs.length * 62)));
+    const detail = Math.min(this.limit.detail, Math.max(0.34, (this.limit.pieces * 0.4) / (specs.length * 95)));
     specs.forEach((spec, i) => this.queue.push({ spec, seed: (seed + i * 7919) >>> 0, push, from, detail, delay: from ? 0 : 0.05 + (spec.center[1] - low) * 0.07 + r() * 0.18 }));
     this.queue.sort((a, b) => a.delay - b.delay);
     // Dust sized to what broke, a few puffs per panel at most.

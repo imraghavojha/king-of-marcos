@@ -2,6 +2,7 @@ import type { Game } from './index.ts';
 import type { Army } from './state.ts';
 import { anim, unit, counter, ACTIVE } from './state.ts';
 import { hidden } from './director.ts';
+import { hold, HOLD } from './nerve.ts';
 import type { Vec3 } from '../shared/types.ts';
 
 // Sample actual travel rather than the walk animation or contact counter.
@@ -133,6 +134,114 @@ function ride(g: Game, i: number) {
   b.phase[i] = (b.phase[i] + 0.04) % 1;
   return true;
 }
+/** Every step he tries is refused, but there is room somewhere. The way there that leads most towards his goal. */
+function opening(g: Game, i: number, dx: number, dz: number) {
+  const a = g.s.army,
+    b = a.view,
+    w = g.world,
+    x = b.x[i],
+    y = b.y[i],
+    z = b.z[i];
+  let best = -Infinity;
+  for (let j = 0; j < directions.length; j++) {
+    const [u, v] = directions[j];
+    let free = 0;
+    for (const r of [0.08, 0.3, 0.6, 0.9]) {
+      const X = x + u * r,
+        Z = z + v * r,
+        H = w.groundHeight(X, Z, y + 0.42);
+      if (Math.abs(H - y) > 0.5 || w.blocked(X, Math.max(y, H), Z, 0.28, 1.66)) break;
+      free = r;
+    }
+    if (free < 0.3) continue;
+    // Not always the same one, or he would come back to where he is.
+    const rank = (u * dx + v * dz) / Math.max(0.1, Math.hypot(dx, dz)) + free * 0.5 + (((j * 5 + a.attempt[i] * 7) % 12) / 12) * Math.min(1.5, a.attempt[i] * 0.4);
+    if (rank <= best) continue;
+    best = rank;
+    a.wayX[i] = x + u * free;
+    a.wayZ[i] = z + v * free;
+  }
+  return best > -Infinity;
+}
+const WALK = anim.walk,
+  RUN = anim.run;
+/**
+ * Nobody walks on the spot. Who gets nowhere for a second stops moving his legs. After two and a half he gives up,
+ * stands, and tries another way later. Who has given up three times in one place, unseen, is put back on the map.
+ */
+export function balk(g: Game) {
+  const s = g.s,
+    a = s.army,
+    b = a.view;
+  for (let i = 0; i < b.count; i++) {
+    if (!(a.hp[i] > 0) || b.pose[i] || b.engine[i] || a.herd[i]) continue;
+    const x = b.x[i],
+      z = b.z[i];
+    if ((x - a.treadX[i]) ** 2 + (z - a.treadZ[i]) ** 2 > 0.16) {
+      a.treadX[i] = x;
+      a.treadZ[i] = z;
+      a.treadAt[i] = s.time;
+      if (a.balked[i] && (x - a.balkX[i]) ** 2 + (z - a.balkZ[i]) ** 2 > 4) a.balked[i] = 0;
+      continue;
+    }
+    if (b.anim[i] !== WALK && b.anim[i] !== RUN) {
+      a.treadAt[i] = s.time;
+      continue;
+    }
+    const late = s.time - a.treadAt[i];
+    if (late < 30) continue;
+    b.anim[i] = a.passive[i] ? anim.idle : b.shield[i] ? anim.shieldWall : anim.brace;
+    if (late < 75 || a.passive[i]) continue;
+    a.treadAt[i] = s.time;
+    a.paths.delete(i);
+    a.detour[i] = a.gap[i] = a.rail[i] = a.jam[i] = 0;
+    a.attempt[i]++;
+    if (!a.balked[i]) {
+      a.balkX[i] = x;
+      a.balkZ[i] = z;
+    }
+    if (a.balked[i] < 255) a.balked[i]++;
+    counter(s, 'sim/balked');
+    const k = g.crowd.near[i],
+      p = s.players[k],
+      up = p ? p.position[1] - b.y[i] : 0;
+    // He is right under or over a player and there is no way up or down. From further off he can at least throw something.
+    if (p && Math.abs(up) > 1.1 && Math.hypot(p.position[0] - x, p.position[2] - z) < 5) a.aloof[i] = s.time + 260;
+    else if (b.look[i] % 3 === 0 && !a.balked[i]) hold(g, i, HOLD.shout, 24);
+    else a.sentry[i] = a.balked[i] > 2 ? 200 : 45 + (b.look[i] % 60);
+    if (a.balked[i] === 3) counter(s, 'sim/stuck');
+    if (a.balked[i] < 3 || !hidden(g, x, b.y[i], z)) continue;
+    const own = g.land ? g.land.near([x, b.y[i], z], 4) : -1;
+    if (own === undefined || own < 0) continue;
+    const to = g.land!.point(own);
+    if (!hidden(g, ...to) || g.world.blocked(to[0], to[1], to[2], 0.28, 1.6)) continue;
+    [b.x[i], b.y[i], b.z[i]] = to;
+    a.balked[i] = 0;
+  }
+}
+/** He keeps three to six metres away from somebody he cannot get to. True while he is on his way there. */
+export function backOff(g: Game, i: number, q: Vec3, d: number) {
+  if (d > 3.6) return false;
+  const a = g.s.army,
+    b = a.view,
+    w = g.world,
+    away = d > 0.3 ? Math.atan2(b.x[i] - q[0], b.z[i] - q[2]) : i * 2.4;
+  for (const turn of [0, 0.7, -0.7, 1.4, -1.4]) {
+    const X = b.x[i] + Math.sin(away + turn) * 0.06,
+      Z = b.z[i] + Math.cos(away + turn) * 0.06,
+      Y = w.groundHeight(X, Z, b.y[i] + 0.42);
+    if (Math.abs(Y - b.y[i]) > 0.42 || w.blocked(X, Y, Z, 0.28, 1.66)) continue;
+    b.x[i] = X;
+    b.y[i] = Y;
+    b.z[i] = Z;
+    // Backwards, with his eyes on him.
+    b.yaw[i] = Math.atan2(b.x[i] - q[0], b.z[i] - q[2]);
+    b.anim[i] = WALK;
+    b.phase[i] = (b.phase[i] + 0.03) % 1;
+    return true;
+  }
+  return false;
+}
 /** A short local detour. Even outside a player's flow field the rank can
  * follow the wall until a doorway appears. No snapping through geometry. */
 export function recover(g: Game, i: number, q: Vec3, expected: boolean) {
@@ -178,6 +287,13 @@ export function recover(g: Game, i: number, q: Vec3, expected: boolean) {
         }
       }
     }
+  }
+  if (a.jam[i] >= 12 && a.jam[i] % 12 === 0 && opening(g, i, q[0] - x, q[2] - z)) {
+    a.paths.delete(i);
+    a.detour[i] = 14;
+    a.attempt[i]++;
+    counter(s, 'sim/opening');
+    return true;
   }
   if (a.paths.size && a.paths.has(i)) {
     const path = a.paths.get(i)!;
@@ -249,7 +365,7 @@ export function recover(g: Game, i: number, q: Vec3, expected: boolean) {
       const X = x + turn * box.c * 0.55,
         Z = z - turn * box.s * 0.55,
         H = w.groundHeight(X, Z, y + 0.39);
-      if (Math.abs(H - y) <= 0.5 && !w.blocked(X, H, Z, 0.28, 1.66)) {
+      if (Math.abs(H - y) <= 0.5 && !w.blocked(X, H, Z, 0.28, 1.66) && !w.blocked(x + turn * box.c * 0.1, y, z - turn * box.s * 0.1, 0.28, 1.66)) {
         a.wayX[i] = x + turn * box.c * length + w.normal[0] * 0.2;
         a.wayZ[i] = z - turn * box.s * length + w.normal[2] * 0.2;
         a.detour[i] = Math.min(240, Math.round(23 * length));
@@ -266,6 +382,8 @@ export function recover(g: Game, i: number, q: Vec3, expected: boolean) {
     const u = directions[j][0],
       v = directions[j][1];
     let h = y;
+    // An edge right in front of him counts too, not only one a step away.
+    if (w.blocked(x + u * 0.1, Math.max(y, w.groundHeight(x + u * 0.1, z + v * 0.1, y + 0.39)), z + v * 0.1, 0.28, 1.66)) continue;
     for (let n = 1; n <= 10; n++) {
       const X = x + u * n * 0.32,
         Z = z + v * n * 0.32,
