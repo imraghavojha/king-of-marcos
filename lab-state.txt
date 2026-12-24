@@ -1,0 +1,27 @@
+Lab run on 68df7536, share 3 of 4. State at 2026-12-24 11:53:54 UTC
+
+NOT RUNNING. It was started once and ended by itself after 0 seconds with exit code 1, at the git checkout, before any game.
+It was not interrupted: neither the machine nor Claude stopped it. It has not been started again; Claude reported the failure and waited for an answer.
+Log last written: 2026-12-24 11:00:54 UTC
+
+1. Everything lab.sh has printed (4 lines, fewer than 30):
+
+error: The following untracked working tree files would be overwritten by checkout:
+	tools/cloud/lab.sh
+Please move or remove them before you switch branches.
+Aborting
+
+Lines 'Share k of 4: n of m games': 0. So there are no dots.
+
+2. uptime; ps -eo etime,time,rss,args | grep -E 'numbers|run.ts' | head
+
+ 11:53:54 up 0 min,  0 user,  load average: 0.00, 0.00, 0.00
+      00:00 00:00:00  3476 /bin/bash -c [the shell that ran this very command; its long command line is cut here]
+      00:00 00:00:00  1948 grep -E numbers|run.ts
+
+(Both lines are the query itself: no lab process exists.)
+
+The machine: it has restarted or been paused since. It was up 1 min at 11:02 UTC and 0 min at 11:53 UTC, so it does not stay up while Claude is idle.
+That did not cause this failure (the script had already ended), but it could interrupt a long run.
+
+Branches cloud/lab-68df7536-* on the remote:(none: no share of any machine has arrived)
