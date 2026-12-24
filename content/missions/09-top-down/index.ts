@@ -114,6 +114,7 @@ export default {
     { person: 'sister', kind: 'neighbour', at: [95.4, -23.4, 24.6] },
     { vehicle: 'suburban', at: 'van', yaw: 0.9, tag: 'van' },
     { setProp: 'hang', active: false },
+    ...things.map(({ id }) => ({ setProp: id, active: false })),
     // Beside the chair on top of the plant box, for whoever climbs up there.
     { reward: 'huntingRifle', at: spot(12, CHAIR.at[0] + 0.7, CHAIR.at[1], CHAIR.up) },
     { reward: 'ammo', at: 'viewing' }, { reward: 'heal', at: 'conference' },

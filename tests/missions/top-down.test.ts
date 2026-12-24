@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import mission from '../../content/missions/09-top-down/index.ts';
 import { LIPS } from '../../content/missions/09-top-down/lean.ts';
-import { CAKE, CANDLES, CHAIR, COPIER, MESS, PANE, PHONE, PLUMB, SWEEPS, plays, sweeps } from '../../content/missions/09-top-down/life.ts';
+import { CAKE, CANDLES, CHAIR, COPIER, MESS, PANE, PHONE, PLUMB, SWEEPS, plays, sweeps, things } from '../../content/missions/09-top-down/life.ts';
 import { stages } from '../../content/missions/09-top-down/stages.ts';
 import { AWAY, building, clearance, course, floorOf, HALF, holes, inTower, levels, lookouts, OPEN, spot, storey, WINDOWS, type Side } from '../../content/missions/09-top-down/places.ts';
 import { toLocal } from '../../src/shared/course.ts';
@@ -732,6 +732,21 @@ test('life on one: the seventh bowl can be eaten, and six men take that badly', 
   assert.ok(t.heard.includes('bowl/eaten'));
   t.wait(1);
   assert.ok(mess() >= 5, mess() + ' got up');
+});
+
+test('life: nothing on another floor can be used, and nothing at all while the tower splits', built, async () => {
+  const t = await tower(), ids = things.map((q) => q.id), on = () => t.g.s.props.filter((q) => q.active && ids.includes(q.id)).map((q) => q.id).sort(), p = t.g.s.players[0];
+  t.wait(1);
+  assert.deepEqual(on(), []);
+  for (const [level, x, y, there] of [[10, 5, 6.5, ['cake', 'pair']], [9, 7, 7.2, ['candles', 'sweeper']], [11, 5, 2, []]] as const) {
+    t.put(p, spot(level, x, y));
+    t.wait(0.5);
+    assert.deepEqual(on(), there, 'on ' + level);
+  }
+  t.g.s.counters['lean/ready'] = t.g.s.time;
+  t.put(p, spot(9, 7, 7.2));
+  t.wait(0.5);
+  assert.deepEqual(on(), []);
 });
 
 test('life on the roof: whoever climbs up to the chair finds what the watcher left', built, async () => {
