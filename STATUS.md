@@ -1,5 +1,7 @@
 state: ready
-step: Tests on ea9eb35b (trial) are in tests-ea9eb35b.txt with the reasons. 18 red, none new since de81cabf, tests/net all green. Three were not old on de81cabf and are still red: 1 the game (small: the arrow beside the steps of the board walk in mission 5, walk.ts:161), 2 the test.
+step: 352bcf3e, the three closed-in patches: FOR A PLAYER NONE IS A TRAP. All three can be entered, by a jump or a dive, never on foot, crouched or by a slide. All three can be left by ONE jump at the border: 276 of 276 tries, from every place and side. On foot, at a sprint or by a slide nobody gets out (0 of 1104). Thrown in, down, dragged, a neighbour, a soldier: being tried now, comes next.
+  A  (-473.0, 4.8, 58.6)  3.4 m2 inside, border 0.6 m high.    B  (-462.4, 4.2, 66.8)  7.1 m2, border 0.5 to 0.8 m.    C  (-476.5, 4.6, 73.5)  9.7 m2, border 0.5 to 1.0 m.
+  Each is a low stone border about 0.3 m thick with a level top, all the way round. Players come within 15 m in missions 12 and 13 only (all 331 games on de81cabf).
 ## Take over
 ### Cibolo Hall (new)
 `tools/city/heroes/dorm-cibolo/`: everything in the folder. `python3 tools/city/heroes/dorm-cibolo/model.py` makes the model. It needs `dorm-alamito/` (the shared generator) and `dorm-san-jacinto/rooms.py` beside it. `NOTES.md` says what is measured and what is guessed.
