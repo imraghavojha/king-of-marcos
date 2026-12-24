@@ -9,7 +9,7 @@ import { SCENES, lamp, pool } from '../../content/missions/08-command-performanc
 import { RACKS, part, played } from '../../content/missions/08-command-performance/wardrobe.ts';
 import { stagePoint, STAGE } from '../../content/missions/08-command-performance/machines.ts';
 import { aboard, bus, cast, everybody, freed, stopped } from '../../content/missions/08-command-performance/show.ts';
-import { current, full, hiding, hits, lit, rigs, silenced, spent, target } from '../../content/missions/08-command-performance/fight.ts';
+import { current, full, hiding, hits, lit, rigs, silenced, spent, struck, target } from '../../content/missions/08-command-performance/fight.ts';
 import type { Mission } from '../../src/sim/mission.ts';
 import definition from '../../content/missions/08-command-performance/index.ts';
 import { common } from '../../src/client/stage/common.ts';
@@ -449,6 +449,20 @@ test('every one of the four machines wounds him, three wounds are enough, and hi
     assert.ok(silenced(c) && heard.includes('herald/silent'));
     assert.equal(c.id, 'fall');
   }
+});
+test('beaten while his castle still hides him, he is beaten, and the same castle goes up again', () => {
+  const { c, heard, step, put } = evening('herald', 4);
+  put(stagePoint(6, 2));
+  step(30 * 10);
+  struck(c, 'swing');
+  step(30 * 4);
+  assert.ok(hiding(c) && c.piece('castle/1') > 0);
+  // Four friends at four ropes: the other two wounds come before the first castle has gone.
+  for (const by of ['deck', 'weight']) for (let i = 0, n = hits(c); i < 60 && hits(c) === n; i++) { delete c.counters['by/' + by]; struck(c, by); step(10); }
+  assert.ok(silenced(c) && hiding(c), 'he was not beaten behind it: ' + hits(c));
+  for (let i = 0; i < 60 && !heard.includes('castle/up'); i++) step(30);
+  assert.ok(silenced(c), heard.slice(-20).join(' '));
+  assert.ok(heard.includes('castle/up') && !hiding(c));
 });
 test('nothing kills the first time: the first blow of the staff leaves everybody a quarter, and then he steps back', () => {
   const { g, c, s, step, put, heard } = evening('herald');
