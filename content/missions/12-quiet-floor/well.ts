@@ -25,7 +25,7 @@ export const STANDS = {
   five: four([[-0.8, 9.6], [0.4, 9.8], [-1.6, 10.6], [-0.4, 11]], FIVE),
   corner: four([[-2.2, 13.6], [-1.4, 13.3], [-2.6, 14.2], [-1.4, 14.3]], FIVE),
   between: four([[-7.6, 12.6], [-7.2, 13.4], [-8, 13.4], [-7.6, 14.2]], FIVE),
-  ledge: four([[-2.4, 3.4], [-2.9, 2.6], [-3.2, 3.4], [-3.6, 2.8]], FIVE),
+  ledge: four([[-2.3, 2.8], [-2.8, 1.8], [-3.1, 2.8], [-3.5, 2]], FIVE),
   four: four([[0.6, 9.4], [1.9, 9.8], [-0.7, 9.8], [0.6, 10.8]], FOUR),
 };
 const field = (u0: number, u1: number, v0: number, v1: number, y: number, height = 2) => polygon([at(u0, v0, y), at(u1, v0, y), at(u1, v1, y), at(u0, v1, y)].map((p): [number, number] => [p[0], p[2]]), y + 0.8, height);
@@ -34,19 +34,19 @@ export const fireAreas = {
   doorway: field(-18.5, -14, -9.4, -6.4, SEVEN),
   passage: field(-24, -6, -14.4, -8.4, SEVEN),
   west: field(-33, -18.6, -16, -8.4, SEVEN),
-  brink: field(-4.6, 5.4, -14.4, HOLE.north, SEVEN),
+  brink: field(-3.4, 5.4, -14.4, HOLE.north, SEVEN),
   upstairs: field(-33, 6, -20, 32, SEVEN, 2.6),
-  landed: field(-4, 5.4, HOLE.south, 15.8, FIVE),
+  landed: field(-4, 5.4, HOLE.south, 12.2, FIVE),
   corner: field(-9, -0.8, 12.4, 16, FIVE),
-  ledge: field(-4.2, HOLE.west, 0.6, 5, FIVE),
+  ledge: field(-3.6, HOLE.west, 0.6, 5.4, FIVE),
   fifth: field(-33, 6, -20, 40, FIVE, 2.4),
 };
 
 // ---- The line on which the pages dry. The flame runs along it: over their heads, out of the only door, and along the passage.
 const HIGH = SEVEN + 2.5;
 export const DESK = at(-9.7, -5.4, SEVEN + 0.8);
-const LINE_IN: Vec3[] = [DESK, at(-10, -5.6, HIGH), at(-13, -6.2, HIGH), at(-16.2, -7.4, HIGH)];
-const LINE_OUT: Vec3[] = [at(-16.2, -7.4, HIGH), at(-15.6, -10.4, HIGH), at(-8, -10.8, HIGH), at(-2, -9.9, HIGH), at(0.4, -9.2, HIGH)];
+const LINE_IN: Vec3[] = [DESK, at(-10, -5.6, HIGH), at(-13, -6.2, HIGH), at(-16.2, -7.4, HIGH), at(-16.1, -9, HIGH)];
+const LINE_OUT: Vec3[] = [at(-16.1, -9, HIGH), at(-15.2, -10.5, HIGH), at(-8, -10.8, HIGH), at(-2, -9.9, HIGH), at(0.4, -9.2, HIGH)];
 export const DRYING = [...LINE_IN, ...LINE_OUT.slice(1)];
 /** Keys that take something along a line at a steady pace, in metres from where it began. */
 const run = (from: Vec3, line: Vec3[], pace: number, wait = 0): Key[] => {
@@ -59,18 +59,18 @@ const run = (from: Vec3, line: Vec3[], pace: number, wait = 0): Key[] => {
 export const lasts = (keys: Key[]) => keys[keys.length - 1].t;
 
 // ---- The blind man's way through the smoke on five, and nobody else knows it
-export const LEADS = 3.1;
+export const LEADS = 2.5;
 export const CANE_IN: Vec3[] = [at(-2.1, 19, FIVE), at(-1.8, 14.6, FIVE), at(-3.4, 14.4, FIVE)];
-export const CANE_ON: Vec3[] = [at(-3.4, 14.4, FIVE), at(-7.6, 14.4, FIVE), at(-7.6, 3.2, FIVE), at(-3.4, 3, FIVE)];
+export const CANE_ON: Vec3[] = [at(-3.4, 14.4, FIVE), at(-7.6, 14.4, FIVE), at(-7.6, 1.9, FIVE), at(-3.1, 2, FIVE)];
 /** And on, to the stair in the north-east, past where the floor breaks off behind them. */
-export const CANE_OUT: Vec3[] = [at(-3.4, 3, FIVE), at(-4.6, 0.8, FIVE), at(-4.7, -8.5, FIVE), at(-2, -13, FIVE), at(-1.6, -14.8, FIVE)];
+export const CANE_OUT: Vec3[] = [at(-3.1, 2, FIVE), at(-4.6, 0.6, FIVE), at(-4.7, -8.5, FIVE), at(-2, -13, FIVE), at(-1.6, -14.8, FIVE)];
 /** All of it, as one way, for those who hold on to each other behind him. */
 export const CANE: Vec3[] = [at(-2.1, 33, FIVE), ...CANE_IN, ...CANE_ON.slice(1), ...CANE_OUT.slice(1)];
 
 // ---- The banner, from under the roof down to five, and the sheet on four
 export const CLOTH: Vec3[] = [at(0.7, -7.6, 26.5), at(0.8, -6.7, 26.6), at(0.9, -5.7, 24.6), at(0.8, -3.4, 22.3), at(0.5, 0.4, 20.4), at(0, 4.4, 18.9), at(-0.6, 8.4, FIVE + 0.05), at(-0.8, 9.6, FIVE)];
-export const SHEET = at(1, 4.9, FOUR + 0.95);
-const JUMP: Vec3[] = [at(-2, 3.4, FIVE), at(-1.1, 3.7, FIVE + 0.55), at(-0.1, 4.2, FIVE), at(1, 4.9, FOUR + 0.5), at(1, 6.6, FOUR + 0.35), at(0.8, 8.6, FOUR)];
+export const SHEET = at(1, 3.8, FOUR + 0.95);
+const JUMP: Vec3[] = [at(-2, 2.8, FIVE), at(-1.1, 3, FIVE + 0.55), at(-0.1, 3.4, FIVE), at(1, 3.8, FOUR + 0.5), at(1, 6, FOUR + 0.35), at(0.8, 8.6, FOUR)];
 
 // ---- What falls
 const wood = (a: Vec3, half: Vec3, more: Partial<Block> = {}): Block => ({ at: a, half, surface: 'wood', look: 'wood', ...more });
