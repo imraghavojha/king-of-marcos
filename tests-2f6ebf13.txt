@@ -1,10 +1,43 @@
 Tests on 2f6ebf13 (cloud/new-walk): tests/sim, tests/core, tests/lab and tests/sim.test.ts. Only what is different from 558fd3ea.
-24 December 2026. Clean checkout, packs of its own inputs.json in place, node v22.24.0.
+24 December 2026. Clean checkout, packs of its own inputs.json in place, node v22.24.0, 4 processors, each file by itself, four at once, 160 s in all.
 
-110 files, 935 tests: 927 passed, 8 failed, 0 skipped. On 558fd3ea 933 tests and 16 failures.
-THIS IS THE BARE LIST. GAME or TEST and why follow in this file.
+110 files, 935 tests: 927 passed, 8 failed, 0 skipped. On 558fd3ea 933 tests and 16 failures: 10 are gone, 2 are new, 6 still fail.
+The files that fail were run twice more: the same failures every time. Repaired nothing.
 
-GONE (10; the line is the one in the file today)
+IN SHORT, BEFORE IT GOES LIVE
+  1. The repair of the hanging men (6fe602af) has a price: soldiers on a winding staircase now fall into the stairwell and die (stairs:12, new).
+  2. The boss of mission 15 still gets stuck in the gym (boss-yards:35). src/sim/horse.ts is the same as on 558fd3ea.
+
+NEW (2), both from 6fe602af alone: on 8507e075, one commit before, both pass, and on 2f6ebf13 without it too
+
+  stairs:12        GAME. In building 2 of Arba 12 of 144 soldiers (four seeds) who have to get to a player on another floor fall about 5 m and die,
+                   on 8507e075 none of 144. They fall no more often than before (80 and 88 times). Before, a man who stepped off an edge
+                   walked on while he fell and came down on the next flight. Now he "does nothing else until he is down", that is, he drops
+                   straight into the well, and at more than 12 m/s that kills him. Cause: src/sim/army.ts:532 with dropping() in
+                   src/sim/slabs.ts, which moves him down only. All twelve at two places: nine at 3539/-27/-267, three at 3505/-27/-279.
+  under:190        TEST. Its lake is there for the player only. For soldiers w.waterHeight() is nothing there, so on both commits all four walk off
+                   the island, fall 10 m to the bed and die. They came as near as 0.4 m only because they walked on while they fell, now it
+                   is 3.7 m. With water for the soldiers as well (scratch copy) they swim on both commits: 1.0 to 1.6 m near, 6 to 9 blows
+                   in 30 s, none dead, and 4.7 m from one who is under. The test needs that water.
+
+GONE (10)
+
+  boss-rules:55    by 8507e075. A net during a boss's warning: 0 of 30 games, on 558fd3ea 14.
+  course:112       by 6fe602af. Of 96 men on tipping floors none hangs in the air any more, on 558fd3ea 20. To know: the test asks for two dead of
+                   three now, it was three. All three do die, so it could ask for three again.
+  course: 79, 91, 104, 130, 163, 173, 216, 301    by the new course.test.ts.
+
+STILL FAILS (6), with the same numbers as on 558fd3ea, reasons there
+
+  boss-yards:35    GAME. Played the same four ways again: twice held for 12 s, twice never free again (99 s, until I stopped).
+  quiet:33         GAME. src/sim/lure.ts and the lab are the same.
+  boss-gait:47, stride:41, mission-tools:98, plays:163    TEST.
+
+TESTS THAT ARE NEW: 2, both pass (course 1, falls 1). No test is gone.
+
+THE LISTS BY NAME
+
+GONE
   boss-rules:55         nobody raises a hand against somebody in a net, and nobody throws a net while he raises his
   course:79             he jumps short, catches the far lip, hangs, moves along and pulls himself up
   course:91             stepping off he catches the lip behind him, stays 2 m below it, shoots with one hand and drops
@@ -16,14 +49,186 @@ GONE (10; the line is the one in the file today)
   course:216            shot while he hangs he falls, and below the pit he is dead
   course:301            whoever has pulled a friend up steps back, and the two do not stand in one another
 
-NEW (2)
+NEW
   stairs:12             on a winding staircase a soldier gets to a player on another floor, up and down
   under:190             soldiers come for a swimmer, and not for one who is under
 
-STILL FAILS (6)
+STILL FAILS
   quiet:33              no way round: something flies to his other side, and then he goes
   boss-gait:47          bots that react after 0.6 s are hit about as often as they were
   boss-yards:35         the rider follows into the gym, right through it and out at the other end
   mission-tools:98      wounded are carried, dropped, and followers find a hideout
   plays:163             burden: with somebody on his shoulders they come close and dare, and a friend with a gun keeps them off
   stride:41             the heavier, the later he is at his speed, the longer he runs out, the wider he turns
+
+FILES
+file                                       tests  passed  failed  skipped  seconds
+tests/core/crowd-camera.test.ts                1       1       0        0      0.5
+tests/core/first-visit.test.ts                 2       2       0        0      0.5
+tests/core/names.test.ts                       2       2       0        0      0.2
+tests/core/play.test.ts                        7       7       0        0      0.6
+tests/core/save.test.ts                        2       2       0        0      0.3
+tests/lab/anatomy.test.ts                      6       6       0        0      0.2
+tests/lab/balance.test.ts                      4       4       0        0     46.1
+tests/lab/curve.test.ts                        5       5       0        0      0.7
+tests/lab/gather.test.ts                       3       3       0        0      0.2
+tests/lab/judge.test.ts                        5       5       0        0      1.3
+tests/lab/moments.test.ts                     28      28       0        0     36.8
+tests/lab/numbers.test.ts                      9       9       0        0      1.8
+tests/lab/picture.test.ts                      6       6       0        0      6.8
+tests/lab/quiet.test.ts                        4       3       1        0      1.3
+tests/lab/reports.test.ts                      1       1       0        0      0.3
+tests/lab/rules.test.ts                       11      11       0        0      3.0
+tests/lab/session.test.ts                      4       4       0        0      3.5
+tests/lab/shape.test.ts                       16      16       0        0      1.7
+tests/lab/share.test.ts                        5       5       0        0      0.3
+tests/lab/stage.test.ts                        3       3       0        0      3.0
+tests/lab/stranger.test.ts                     4       4       0        0     18.5
+tests/sim/acts.test.ts                        22      22       0        0      2.8
+tests/sim/answers-bots.test.ts                 2       2       0        0     44.9
+tests/sim/answers-fair.test.ts                 5       5       0        0     22.6
+tests/sim/answers-shapes.test.ts               7       7       0        0     40.6
+tests/sim/answers.test.ts                      8       8       0        0      9.3
+tests/sim/armour.test.ts                       3       3       0        0      1.0
+tests/sim/balk.test.ts                         2       2       0        0      1.0
+tests/sim/bands.test.ts                        7       7       0        0      1.9
+tests/sim/big.test.ts                         10      10       0        0      2.9
+tests/sim/blocks.test.ts                       6       6       0        0      1.3
+tests/sim/body.test.ts                        11      11       0        0      1.3
+tests/sim/boss-archivist.test.ts              15      15       0        0      2.0
+tests/sim/boss-basis.test.ts                  23      23       0        0      3.1
+tests/sim/boss-champion.test.ts                4       4       0        0      0.9
+tests/sim/boss-gait.test.ts                    6       5       1        0     23.3
+tests/sim/boss-herald.test.ts                 12      12       0        0      1.9
+tests/sim/boss-places.test.ts                  9       9       0        0     22.3
+tests/sim/boss-rider.test.ts                  10      10       0        0      2.5
+tests/sim/boss-rules.test.ts                  18      18       0        0      4.5
+tests/sim/boss-yards.test.ts                   7       6       1        0     27.6
+tests/sim/burden.test.ts                       6       6       0        0      0.6
+tests/sim/cars.test.ts                        12      12       0        0      1.2
+tests/sim/charges.test.ts                      7       7       0        0      0.6
+tests/sim/chase-pace.test.ts                   6       6       0        0      2.7
+tests/sim/chase.test.ts                        4       4       0        0      1.9
+tests/sim/control.test.ts                      1       1       0        0      3.8
+tests/sim/courage.test.ts                      8       8       0        0      3.9
+tests/sim/course.test.ts                      29      29       0        0      7.6
+tests/sim/crew.test.ts                         8       8       0        0     16.3
+tests/sim/director.test.ts                    12      12       0        0     34.0
+tests/sim/drag.test.ts                        11      11       0        0      1.6
+tests/sim/falls.test.ts                        1       1       0        0      1.7
+tests/sim/fifth.test.ts                       16      16       0        0      0.9
+tests/sim/footing.test.ts                      6       6       0        0      1.2
+tests/sim/fourth.test.ts                      14      14       0        0      1.5
+tests/sim/gait.test.ts                         5       5       0        0      2.3
+tests/sim/gesture.test.ts                     20      20       0        0      1.7
+tests/sim/groups-all.test.ts                  42      42       0        0     11.9
+tests/sim/groups-archers.test.ts               7       7       0        0      2.8
+tests/sim/groups-director.test.ts             11      11       0        0     19.9
+tests/sim/groups-drum.test.ts                  6       6       0        0      1.7
+tests/sim/groups-engineers.test.ts             6       6       0        0      3.0
+tests/sim/groups-falcon.test.ts                5       5       0        0      1.6
+tests/sim/groups-hears.test.ts                 2       2       0        0      1.2
+tests/sim/groups-helpers.test.ts               4       4       0        0      1.6
+tests/sim/groups-hooks.test.ts                 7       7       0        0      1.7
+tests/sim/groups-ready.test.ts                 6       6       0        0      3.6
+tests/sim/groups-residents.test.ts             8       8       0        0     15.4
+tests/sim/groups-ride.test.ts                  1       1       0        0      1.1
+tests/sim/groups-riders.test.ts                5       5       0        0      1.7
+tests/sim/groups-shields.test.ts               8       8       0        0      1.9
+tests/sim/groups-smoke.test.ts                 5       5       0        0      1.9
+tests/sim/groups-unseen.test.ts                3       3       0        0      1.6
+tests/sim/guide.test.ts                        2       2       0        0      3.4
+tests/sim/habits.test.ts                      16      16       0        0      5.7
+tests/sim/herd.test.ts                         8       8       0        0      2.9
+tests/sim/hero-sets.test.ts                    5       5       0        0      0.8
+tests/sim/hook.test.ts                         8       8       0        0      1.2
+tests/sim/horse.test.ts                        3       3       0        0      1.5
+tests/sim/interactions.test.ts                 8       8       0        0      0.9
+tests/sim/kick.test.ts                        12      12       0        0      0.9
+tests/sim/lanes.test.ts                        5       5       0        0      0.8
+tests/sim/lookout.test.ts                      1       1       0        0      0.7
+tests/sim/lost.test.ts                         5       5       0        0      1.8
+tests/sim/manner.test.ts                       7       7       0        0     10.9
+tests/sim/mercy.test.ts                        7       7       0        0      2.9
+tests/sim/mission-tools.test.ts               15      14       1        0      1.3
+tests/sim/nerve.test.ts                        7       7       0        0      5.5
+tests/sim/occupied.test.ts                     2       2       0        0      0.3
+tests/sim/parking.test.ts                     13      13       0        0      1.3
+tests/sim/pastime.test.ts                     10      10       0        0      3.8
+tests/sim/phone.test.ts                        6       6       0        0      1.6
+tests/sim/plays.test.ts                       11      10       1        0      4.9
+tests/sim/pressure.test.ts                    13      13       0        0      7.5
+tests/sim/reload-half.test.ts                  1       1       0        0      0.7
+tests/sim/shock.test.ts                        4       4       0        0      1.4
+tests/sim/simulation.test.ts                  27      27       0        0      1.8
+tests/sim/slabs.test.ts                        4       4       0        0      1.2
+tests/sim/slide.test.ts                        2       2       0        0      0.8
+tests/sim/specialists.test.ts                 22      22       0        0      1.5
+tests/sim/squad.test.ts                        4       4       0        0      3.6
+tests/sim/stairs.test.ts                       1       0       1        0      4.2
+tests/sim/stride.test.ts                      10       9       1        0      1.3
+tests/sim/toss.test.ts                        10      10       0        0      1.1
+tests/sim/town.test.ts                        40      40       0        0     15.8
+tests/sim/truck.test.ts                        6       6       0        0      1.1
+tests/sim/under.test.ts                       26      25       1        0      2.8
+tests/sim/water-and-traps.test.ts              5       5       0        0      1.3
+tests/sim.test.ts                              2       2       0        0      0.7
+
+THE TWO NEW FAILURES, WORD FOR WORD (paths as printed; duration included)
+
+--- tests/sim/stairs.test.ts
+not ok 1 - on a winding staircase a soldier gets to a player on another floor, up and down
+  ---
+  duration_ms: 3267.651589
+  type: 'test'
+  location: '/home/user/king-of-marcos/tests/sim/stairs.test.ts:12:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+
+    + [
+    +   'south 0 to 2, manAtArms',
+    +   'south 2 to 0, manAtArms',
+    +   'south 2 to 1, spearman'
+    + ]
+    - []
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'south 0 to 2, manAtArms'
+    1: 'south 2 to 0, manAtArms'
+    2: 'south 2 to 1, spearman'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/king-of-marcos/tests/sim/stairs.test.ts:32:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+
+--- tests/sim/under.test.ts
+not ok 12 - soldiers come for a swimmer, and not for one who is under
+  ---
+  duration_ms: 149.676403
+  type: 'test'
+  location: '/home/user/king-of-marcos/tests/sim/under.test.ts:190:1'
+  failureType: 'testCodeFailure'
+  error: 'they come as near as 3.7 m to a swimmer, 4.7 m to one who is under'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/king-of-marcos/tests/sim/under.test.ts:194:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
