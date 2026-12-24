@@ -67,7 +67,7 @@ function living(f: Frame) {
     }
   }
   // He has paid. The wipers are the only thing here that hurries.
-  if (seen(PAID) && f.is('strip', 'ines', 'batteries', 'gate')) {
+  if (seen(PAID) && f.is('strip', 'ines', 'batteries', 'fare', 'gate')) {
     const car = f.s.vehicles.find((v) => v.health > 0 && Math.hypot(v.position[0] - PAID[0], v.position[2] - PAID[2]) < 0.6);
     f.put('receipts', 'tollReceipts', RECEIPTS, { yaw: 0.5, ground: true });
     if (!used('receipt') && !spoiled('receipt')) lantern(f, 'receiptLamp', f.at(RECEIPTS, -0.2, 0.7, 0.1), 330, 5);
@@ -79,7 +79,7 @@ function living(f: Frame) {
     }
   }
   // A shield that has to be clean by tomorrow, and a machine that is stronger than the man.
-  if (seen(HOSE) && f.is('strip', 'ines', 'batteries', 'gate')) {
+  if (seen(HOSE) && f.is('strip', 'ines', 'batteries', 'fare', 'gate')) {
     const u = t('wash'), on = !spoiled('wash') && !used('wash') && u < 19, slips = clamp((u - 16) / 1.5), away = spoiled('wash') || used('wash');
     f.put('washer', 'tollWasher', [2349, -28.34, -373.2], { yaw: 0.4, ground: true });
     f.put('washed', 'tollShield', away ? f.at(SHIELD, 0.3, 0.05) : f.at(SHIELD, 0.5 * slips, 0.25 * (1 - slips)), { yaw: -2.6, pitch: away || slips >= 1 ? 1.5 : 0.12 + slips * 1.3 });
@@ -88,15 +88,15 @@ function living(f: Frame) {
     f.light('washLight', f.at(HOSE, 0.6, 2.6, 0.8), 620, 8, 0xdfe9ff);
   }
   // Everybody's telephones, in one crate. One of them rings.
-  if (seen(PHONES) && f.is('strip', 'ines', 'batteries', 'gate') && !spoiled('phones')) {
+  if (seen(PHONES) && f.is('strip', 'ines', 'batteries', 'fare', 'gate') && !spoiled('phones')) {
     const u = t('phones'), rings = !used('phones') && u < 14, on = rings && (u % 2) < 1.35, k = Math.floor(f.t / 40);
     f.put('phones', 'tollPhones', PHONES, { yaw: 0.2, ground: true });
     if (on) { const at = f.at(PHONES, 0.14 * Math.sin(k * 5), 0.41, 0.1 * Math.cos(k * 3)); f.put('ringing', 'tollPhoneLit', at, { yaw: k * 1.7 + 0.05 * Math.sin(f.t * 90) }); f.light('ringLight', f.at(at, 0, 0.35), 260, 5.5, 0xb9d4ff); }
     if (used('phones') && f.age('life/phones/used') < 4) f.light('ringLight', f.at(PHONES, 0, 0.7), 320, 6, 0xb9d4ff);
   }
-  if (seen(DRUM) && f.is('strip', 'ines', 'batteries', 'gate')) { f.put('drum', 'tollDrum', DRUM, { yaw: 0.4, ground: true }); lantern(f, 'drillLamp', f.at(DRUM, 0.7, 0, -0.4), 420, 8); }
+  if (seen(DRUM) && f.is('strip', 'ines', 'batteries', 'fare', 'gate')) { f.put('drum', 'tollDrum', DRUM, { yaw: 0.4, ground: true }); lantern(f, 'drillLamp', f.at(DRUM, 0.7, 0, -0.4), 420, 8); }
   // Under the bridge, where it is dry: a car that was on its way from a church.
-  if (seen(WEDDING) && f.is('strip', 'ines', 'batteries', 'gate', 'out')) {
+  if (seen(WEDDING) && f.is('strip', 'ines', 'batteries', 'fare', 'gate', 'stall', 'out')) {
     const rattles = f.recent('life/wedding/rattle', 2.5) || (t('wedding') > 33 && t('wedding') < 34.5), shake = rattles ? 0.05 * Math.sin(f.t * 40) : 0;
     f.put('weddingCar', 'sedan', WEDDING, { yaw: WEDDING_YAW });
     f.put('wedding', 'tollWedding', WEDDING, { yaw: WEDDING_YAW });
@@ -160,7 +160,7 @@ function missing(f: Frame) {
   if (hers?.health > 0 && near(f, hers.position, 110)) {
     const { at } = frame(hers), nose = at(0, 0, -1), yaw = Math.atan2(hers.position[0] - nose[0], hers.position[2] - nose[2]), k = f.s.vehicles.findIndex((_, i) => f.has('ines/in/' + i));
     if (alarm) hazards(f, 'inesAlarm', at, yaw, 1.4 * f.t);
-    if (!f.has('ines/afoot') && !f.has('ines/home') && !f.is('gate', 'out', 'motel', 'complete')) {
+    if (!f.has('ines/afoot') && !f.has('ines/home') && !f.is('fare', 'gate', 'stall', 'out', 'motel', 'complete')) {
       const beside = hers.occupants.length > 0;
       f.actor('person:ines', 'neighbour', at(beside ? 0.36 : -0.36, 0.02, 0.2), 'sit', yaw);
       f.light('inesDome', at(0, 1.05, 0.2), 190, 4, 0xffd9a0);
@@ -170,7 +170,7 @@ function missing(f: Frame) {
     }
   }
   const cart = f.s.props?.find((p) => p.id === 'cart/pull')?.position;
-  if (cart && f.is('strip', 'ines', 'batteries', 'gate') && near(f, cart, 90)) {
+  if (cart && f.is('strip', 'ines', 'batteries', 'fare', 'gate') && near(f, cart, 90)) {
     // It follows whoever has the shafts.
     const hands = [...f.s.players.map((p) => p.position), ...(f.s.people ?? []).map((p) => p.position)].filter((p) => Math.hypot(p[0] - cart[0], p[2] - cart[2]) < 2.2).sort((a, b) => Math.hypot(a[0] - cart[0], a[2] - cart[2]) - Math.hypot(b[0] - cart[0], b[2] - cart[2]))[0];
     f.put('batteries', 'tollBatteries', cart, { yaw: hands && f.has('cart/moves') && !f.has('cart/there') ? face(cart, hands) : f.has('cart/there') ? 2.6 : 0.7, ground: true });
@@ -190,16 +190,19 @@ export const tollRoad: Score = (f) => {
   living(f);
   missing(f);
   // Their winch is of no use once the gate lies in the road, and that is in every snapshot: whoever joins later sees it down as well.
-  const late = f.is('motel', 'complete'), down = f.has('gate/falls') || !f.active('windlass'), fell = f.has('gate/falls') ? f.age('gate/falls') : 99;
-  const outside = f.has('people/out') || f.is('gate', 'out') || late, broken = f.has('deck/trestle') || late;
+  const late = f.is('motel', 'complete'), down = f.has('gate/falls') || !f.active('windlass'), since = f.has('gate/falls') ? f.age('gate/falls') : 99;
+  const outside = f.has('people/out') || f.is('fare', 'gate', 'stall', 'out') || late, broken = f.has('deck/trestle') || late;
 
+  const dead = f.has('stall/dies') && !f.has('stall/starts') && !late;
   // ---- Cars. Lights first: they are half of the picture.
   for (const [k, v] of f.s.vehicles.entries()) {
     // On the hanging span the engine is dead and the lamps are not. They shine on what is under it.
     const hangs = f.has('deck/trestle') && !f.has('deck/boom') && onSpan(v.position);
     if (v.health <= 0 && !hangs) continue;
-    const { at } = frame(v), used = hangs || v.occupants.length > 0 || k === 0 || (k <= 2 && (f.has('convoy/go') || f.is('out', 'motel')));
+    const { at } = frame(v), used = hangs || v.occupants.length > 0 || k === 0 || (k <= 2 && !(k === 1 && dead) && (f.has('convoy/go') || f.is('fare', 'stall', 'out', 'motel')));
     if (hangs && Math.sin(f.t * 31) + Math.sin(f.t * 7.3) > 1.55) continue;
+    // It has died in the opening: the last of the battery that ran the sign goes into four small lamps, and its hood steams.
+    if (k === 1 && dead) { const nose = at(0, 0, -1); hazards(f, 'stallLamps', at, Math.atan2(v.position[0] - nose[0], v.position[2] - nose[2]), k, true); f.put('stallSteam', 'steam', at(0, 1, -1.5), { size: 1.1 }); continue; }
     if (!used) {
       // Left in a hurry: hazards, and one of them is dying.
       if (k > 2 && k !== HERS && Math.hypot(v.position[0] - PAID[0], v.position[2] - PAID[2]) > 1) { const nose = at(0, 0, -1); hazards(f, 'hazard' + k, at, Math.atan2(v.position[0] - nose[0], v.position[2] - nose[2]), k, k % 2 === 1); }
@@ -209,6 +212,13 @@ export const tollRoad: Score = (f) => {
     f.light('beamNear' + k, at(0, 0.9, -3.2), 700, 7, HEAD);
     f.light('tail' + k, at(0, 0.85, 3), v.driveSpeed !== undefined && Math.abs(v.driveSpeed) < 1 ? 340 : 120, 6, TAIL);
   }
+
+  // Nobody has pushed. So Walt does, and somebody else steers.
+  const back = f.s.props?.find((p) => p.id === 'stall/push')?.position;
+  if (dead && back && f.has('stall/walt')) f.actor('person:walt', 'neighbour', [back[0] + 0.1, back[1] - 1.2, back[2] + 0.35], 'work', -Math.PI / 2, { ground: true });
+  // The clerk counts in the light of two cars and one lantern, and it is in his way.
+  const purse = f.s.props?.find((p) => (p.id === 'fare/pay' || p.id === 'fare/paper') && p.active)?.position;
+  if (purse) f.light('fareLight', purse, 380, 5, CANDLE);
 
   // ---- What it carries: in three heaps by the scale, or one of them on a truck and the others left behind.
   for (const [id, model, up, back] of [['doors', 'tollDoors', 0.42, -2.72], ['chest', 'tollChest', 0.78, 1.5], ['gas', 'tollGas', 0, 0]] as const) {
@@ -270,7 +280,7 @@ export const tollRoad: Score = (f) => {
   // ---- The strip: one sign, and people behind glass
   if (near(f, areas.bar.center, 190)) {
     // Somebody has found the switch while they were up there.
-    if (!f.has('sign/dark') && !f.is('batteries', 'gate', 'out') && !late) f.light('sign', [2356.9, -19.6, -367], 5200, 34, 0xf3efe6);
+    if (!f.has('sign/dark') && !f.is('batteries', 'fare', 'gate', 'stall', 'out') && !late) f.light('sign', [2356.9, -19.6, -367], 5200, 34, 0xf3efe6);
     f.light('dining', [2377.6, -25.6, -363], 1500, 11, 0xffe2b8);
     f.light('diningDoor', [2388.6, -25.8, -358.6], 1300, 9, 0xffd7a0);
     fire(f, 'lotFire', [2406.5, -28.9, -380.5], 1500, 12);
@@ -328,12 +338,14 @@ export const tollRoad: Score = (f) => {
   }
   // The leaves, standing: beams on end with a fire behind every gap. They lean the way the chain pulls, let go, and lie in the road for the rest of the mission.
   if (near(f, areas.gate.center, 170)) for (const [k, [z, model]] of LEAF.entries()) {
-    const t = down ? clamp((fell - k * 0.12) / 1.5) : 0, strain = !down && f.recent('chain/taut', 2) ? 0.05 + 0.015 * Math.sin(f.t * 45) : 0;
+    // The small door goes first and by itself. The other two have caught in one another, and lean.
+    const lies = down || (k === 2 && f.has('gate/jams')), fell = k === 2 && f.has('gate/jams') ? f.age('gate/jams') + 0.24 : since;
+    const t = lies ? clamp((fell - k * 0.12) / 1.5) : 0, strain = lies ? 0 : f.has('gate/jams') ? 0.11 + (f.recent('chain/taut', 2) ? 0.012 * Math.sin(f.t * 45) : 0) : f.recent('chain/taut', 2) ? 0.05 + 0.015 * Math.sin(f.t * 45) : 0;
     // Once it is down it bounces, once.
-    const jump = down && fell - k * 0.12 > 1.5 ? 0.07 * Math.max(0, 1 - Math.abs((fell - k * 0.12 - 1.72) / 0.22)) : 0;
+    const jump = lies && fell - k * 0.12 > 1.5 ? 0.07 * Math.max(0, 1 - Math.abs((fell - k * 0.12 - 1.72) / 0.22)) : 0;
     f.put('leaf' + k, model, [2551 - 0.3 * t, -31.35 + 0.12 * t, z], { yaw: 1.57, pitch: -(strain + t * t * t * 1.54 - jump) });
   }
-  if (down && fell > 1.5 && fell < 3) for (const [k, [z]] of LEAF.entries()) f.put('gateSpray' + k, 'spume', [2548.4, -31.3, z], { size: 2.2 });
+  if (down && since > 1.5 && since < 3) for (const [k, [z]] of LEAF.entries()) f.put('gateSpray' + k, 'spume', [2548.4, -31.3, z], { size: 2.2 });
 
   // ---- East of the bridge
   if (f.has('gate/falls') || f.is('out', 'motel', 'complete')) {

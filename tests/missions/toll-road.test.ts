@@ -12,7 +12,9 @@ import { placeOf, things, tied } from '../../content/missions/02-toll-road/camp.
 import { scenes, towelsAt, type Id } from '../../content/missions/02-toll-road/life.ts';
 import { deck, GATE, HOOK, ladders, wreckAt } from '../../content/missions/02-toll-road/places.ts';
 import { course, LIP, rampAt, SITES, SPAN, TOP, Z } from '../../content/missions/02-toll-road/flyover.ts';
-import { open } from '../../content/missions/02-toll-road/road.ts';
+import { freed, gateFalls, jammed, open } from '../../content/missions/02-toll-road/road.ts';
+import { paid, SPOT } from '../../content/missions/02-toll-road/fare.ts';
+import { stalled } from '../../content/missions/02-toll-road/stall.ts';
 import { loadOf, stacks, type Load } from '../../content/missions/02-toll-road/load.ts';
 import { inesHome, opened, roundAt } from '../../content/missions/02-toll-road/ines.ts';
 import { CART, HOODS, ready, there } from '../../content/missions/02-toll-road/cart.ts';
@@ -25,7 +27,7 @@ const level = await levelFor('02-toll-road'), EAST = -Math.PI / 2;
 const crew = (n: number) => Array.from({ length: n }, (_, id) => ({ id, name: '', character: (['raghav', 'aadin', 'mohit', 'dhruv'] as const)[id] }));
 function start(players = 1, act?: string, seed = 5) {
   const g = new Game({ seed, mission: '02-toll-road', players: crew(players) }, level());
-  if (act) { g.runtime.act({ goto: act }); stand(g, act === 'motel' ? [2690, -32.1, -404] : act === 'out' ? [2590, -31.7, -411] : act === 'gate' ? [2500, -30.8, -411] : [2380, -28.1, -366]); hold(g, 0.1); }
+  if (act) { g.runtime.act({ goto: act }); stand(g, act === 'motel' ? [2690, -32.1, -404] : act === 'out' ? [2590, -31.7, -411] : act === 'gate' ? [2500, -30.8, -411] : act === 'stall' ? [2560, -31.1, -407] : [2380, -28.1, -366]); hold(g, 0.1); }
   return g;
 }
 /** Out of the truck and to a place, one beside the other. */
@@ -125,8 +127,10 @@ for (const how of ['the chain', 'their own winch', 'explosives'] as const)
       events.push(...hold(g, 12, Button.use, () => open(c)));
     } else for (let i = 0; i < 12 && !open(c); i++) { c.act({ blast: [GATE[0] - 1, GATE[1] + 1.5, GATE[2]], radius: 7, damage: 600 }); events.push(...hold(g, 0.2)); }
     assert.ok(open(c), how);
+    // One pull is not enough: the small door comes out, and the big leaves catch in one another.
+    assert.equal(heard(events, 'gate/jams'), how === 'the chain' ? 1 : 0);
     hold(g, 5);
-    assert.equal(act(g), 'out');
+    assert.equal(act(g), 'stall');
   });
 test('a truck on the bridge overhead is not beside the chain', () => {
   const g = start(1, 'gate'), c = g.runtime, v = c.vehicle('one')!;
@@ -813,11 +817,148 @@ test('the batteries: one pulls, both hoods, and with somebody at the second it t
     assert.ok(ready(c), 'and nobody has to');
     for (const id of ['one', 'two']) assert.equal(c.vehicle(id)!.held, undefined);
     hold(g, 0.2);
-    assert.equal(act(g), 'gate');
+    assert.equal(act(g), 'fare');
     return c.tick;
   };
   const alone = took(false), two = took(true);
   assert.ok(two < alone * 0.7, `${two} ticks with a hand, ${alone} without`);
+});
+test('the chain and the winch together are quicker than the chain alone', () => {
+  const took = (cranks: boolean) => {
+    const g = start(1, 'gate'), c = g.runtime, v = c.vehicle('one')!;
+    v.position = [HOOK[0] - 4, -31.3, HOOK[2]]; v.yaw = -Math.PI / 2;
+    stand(g, [HOOK[0], HOOK[1], HOOK[2] + 1]);
+    hold(g, 0.3); hold(g, 2, Button.use, () => c.counters.towing !== undefined);
+    hold(g, 40, 0, () => jammed(c));
+    assert.ok(jammed(c) && !open(c), 'stuck');
+    const from = c.tick;
+    if (cranks) stand(g, [2554.6, -31.4, -409.4]);
+    hold(g, 60, cranks ? Button.use : 0, () => open(c));
+    assert.ok(open(c));
+    return c.tick - from;
+  };
+  const alone = took(false), two = took(true);
+  assert.ok(alone > 600 && two < alone * 0.5, `${two} ticks with somebody at the winch, ${alone} without`);
+});
+
+// ---- Be counted
+/** In the row, still, guns down. */
+const row = (n = 1) => { const g = start(n, 'fare'); stand(g, [SPOT[0] - (n - 1) * 0.55, SPOT[1], SPOT[2]]); return g; };
+for (const n of [1, 4]) test(`counted: ${n} in the row stand still, pay, take the receipt, and nobody has drawn a weapon`, () => {
+  const g = row(n), c = g.runtime, events = hold(g, 80, 0, () => c.counters['fare/asks'] !== undefined);
+  assert.ok(g.s.weaponsLowered, 'guns are down');
+  assert.equal(heard(events, 'fare/count'), 4 + n, 'every head once');
+  events.push(...hold(g, 3, Button.use, () => c.counters['fare/given'] !== undefined));
+  assert.ok(c.used('fare/pay'), 'one pays');
+  events.push(...hold(g, 25, 0, () => c.counters['fare/paper'] !== undefined));
+  events.push(...hold(g, 3, Button.use));
+  assert.ok(paid(c), 'and one takes it');
+  events.push(...hold(g, 20, 0, () => act(g) === 'gate'));
+  assert.equal(act(g), 'gate');
+  assert.ok(!g.s.weaponsLowered && c.alive('fare') > 0 && c.counters['fare/turns'] === undefined, 'they stay beside the cars and leave everybody alone');
+  for (const id of ['one', 'two']) assert.equal(c.vehicle(id)!.held, undefined, 'the keys are back');
+});
+test('counted: nobody has to do anything, and nobody who only watches is stuck there', () => {
+  const g = start(1, 'fare');
+  stand(g, [2398, -28.7, -376]);
+  hold(g, 130, 0, () => act(g) === 'gate');
+  assert.equal(act(g), 'gate');
+  assert.ok(paid(g.runtime), 'Rosa has taken it');
+});
+test('counted: whoever raises a gun has chosen, and the keys come back at once', () => {
+  const g = row(), c = g.runtime;
+  hold(g, 22);
+  assert.ok(g.s.weaponsLowered);
+  hold(g, 0.5, Button.fire);
+  hold(g, 0.3);
+  assert.ok(!g.s.weaponsLowered && c.counters['fare/broken'] !== undefined && !paid(c));
+  assert.equal(c.vehicle('one')!.held, undefined);
+  hold(g, 14, 0, () => act(g) === 'gate');
+  assert.equal(act(g), 'gate');
+});
+test('counted: whoever still ran about with an axe is sent away and hits nobody whose hands are empty', () => {
+  const g = row(), c = g.runtime;
+  hold(g, 8);
+  assert.ok(g.s.weaponsLowered);
+  c.act({ spawn: { unit: 'levy', at: [SPOT[0] + 6, SPOT[1], SPOT[2] + 14], count: 3, group: 'late' } });
+  hold(g, 1);
+  const a = g.s.army, late = men(g, 'late');
+  assert.ok(late.every((i) => !(a.hp[i] > 0) || poses[a.view.pose[i]] === 'flee'), 'they go');
+});
+test('counted: a receipt keeps the men under the bridge quiet until the chain rattles', () => {
+  const quiet = (has: boolean) => {
+    const g = start(1, 'gate'), c = g.runtime;
+    if (has) c.counters['fare/paid'] = c.tick;
+    c.act({ spawn: { unit: 'levy', at: [2562, -31.2, -407], count: 3, group: 'fires', pose: 'guard', wakes: 'seen' } });
+    hold(g, 1);
+    const v = g.s.army.view, one = men(g, 'fires').find((i) => g.s.army.hp[i] > 0)!;
+    assert.ok(one !== undefined, 'somebody sits there');
+    stand(g, [v.x[one], v.y[one], v.z[one] - 6]);
+    const awake = () => men(g, 'fires', 'gap').filter((i) => g.s.army.hp[i] > 0 && !g.s.army.view.pose[i]).length;
+    hold(g, 9);
+    return awake();
+  };
+  assert.equal(quiet(true), 0);
+  assert.ok(quiet(false) > 0, 'without it they get up');
+});
+
+// ---- It dies in the gate
+/** The gate is down, and it has just died. */
+function dies(n = 1) {
+  const g = start(n, 'stall'), c = g.runtime;
+  gateFalls(c);
+  hold(g, 70, 0, () => stalled(c));
+  assert.ok(stalled(c), 'it has died');
+  return g;
+}
+const quietly = (g: Game) => { for (const i of men(g, 'rush', 'toll')) g.runtime.retire(g.s.army.view.id[i]); };
+/** Behind it, wherever it is. */
+const behind = (g: Game, k = 0) => { const p = g.s.players[k], at = g.runtime.prop('stall/push')!.position; p.position = [at[0] - 0.9, g.world.groundHeight(at[0] - 0.9, at[2] + k * 0.9, at[1]), at[2] + k * 0.9]; p.velocity = [0, 0, 0]; };
+test('the car dies in the gate: pushed by two it is over sooner than by one, and by one sooner than by Walt', () => {
+  const took = (hands: number) => {
+    const g = dies(2), c = g.runtime, from = c.tick, at = c.vehicle('one')!.position[0];
+    if (!hands) stand(g, [2566, -31.2, -404]);
+    for (let i = 0; i < 30 * 130 && stalled(c); i++) {
+      for (let k = 0; k < hands; k++) behind(g, k);
+      if (hands === 1) g.s.players[1].position = [2570, -31.5, -404];
+      hold(g, 1 / 30, hands ? Button.use : 0);
+      quietly(g);
+    }
+    assert.ok(!stalled(c), 'it runs again');
+    assert.ok(c.vehicle('one')!.position[0] > at + 20, 'and it has moved');
+    for (const id of ['one', 'two']) assert.equal(c.vehicle(id)!.held, undefined);
+    hold(g, 4, 0, () => act(g) === 'out');
+    assert.equal(act(g), 'out');
+    return c.tick - from;
+  };
+  const [walt, one, two] = [took(0), took(1), took(2)];
+  assert.ok(two < one * 0.75 && one < walt * 0.7, `${two}, ${one}, ${walt} ticks`);
+});
+test('the car dies in the gate: a bumper does it as well', () => {
+  const g = dies(), c = g.runtime, v = c.vehicle('truck')!, one = c.vehicle('one')!;
+  const two = c.vehicle('two')!; two.position = [2500, -31, -411];
+  v.position = [one.position[0] - 6, one.position[1], one.position[2]]; v.yaw = EAST; v.speed = 0; v.health = 500; v.occupants = [g.s.players[0].id];
+  g.s.players[0].vehicle = v.id; g.s.players[0].stance = 'driving';
+  for (let i = 0; i < 30 * 40 && stalled(c); i++) { g.s.players[0].health = 100; g.input(g.s.players[0].id, { seq: g.s.time + 1, moveX: 0, moveY: 1, yaw: EAST, pitch: 0, weaponSlot: 0, buttons: 0 }); g.tick(); quietly(g); }
+  assert.ok(!stalled(c) && c.work('stall/push') < 0.1, 'not a hand on it');
+});
+test('counted and stalled: saved and restored in the middle of it, it goes on the same', () => {
+  const play = (id: 'fare' | 'stall', again: boolean) => {
+    const g = id === 'fare' ? row() : dies(), c = g.runtime;
+    hold(g, id === 'fare' ? 32 : 20);
+    if (again) { const save: Checkpoint = g.save(); hold(g, 5); g.restore(save); }
+    hold(g, 6);
+    return { act: act(g), counters: Object.entries(c.counters).filter(([k]) => /^(fare|stall)\//.test(k)), car: c.vehicle('one')!.position, low: g.s.weaponsLowered, clerk: men(g, 'fare/clerk').map((i) => [g.s.army.view.x[i], g.s.army.view.z[i], g.s.army.view.anim[i]]) };
+  };
+  for (const id of ['fare', 'stall'] as const) assert.deepEqual(play(id, true), play(id, false));
+});
+test('at the door: they ask what a burger costs, and open for whoever knows', () => {
+  const g = start(1, 'strip'), c = g.runtime;
+  stand(g, [2376.6, -28.1, -363]);
+  hold(g, 6);
+  assert.ok(!freed(c) && c.counters['door/asks'] !== undefined, 'not yet');
+  hold(g, 12, 0, () => freed(c));
+  assert.ok(freed(c));
 });
 test('the batteries: whoever came after them loses them in the dark, and nobody comes until the wheels turn', () => {
   const g = start(1, 'batteries'), c = g.runtime, a = g.s.army;

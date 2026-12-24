@@ -1,16 +1,18 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { areas, barrier, clock, closed, deck, fires, GATE, HOOK, ladders, motelDoors, NORTH, queue, ranks, SOUTH, starts, tollGate, truckAt } from './places.ts';
-import { aboard, along, board, calledOff, scatter, gateLost, caltrops, tough, calm, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, onDeck, open, riding, settled, pullBack, shies, remains, spears, strays, through, truck, wedged } from './road.ts';
+import { aboard, along, board, calledOff, scatter, gateLost, caltrops, tough, calm, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, jammed, onDeck, open, riding, settled, pullBack, shies, remains, spears, strays, through, truck, wedged } from './road.ts';
 import { keepFires } from './fires.ts';
 import { camp, trodden } from './camp.ts';
 import { host as game, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 import { volley } from './volley.ts';
 import { life, lifeClosed, lifeProps, lifeSetup, parked } from './life.ts';
-import { closed as nothingYet, load, props as loads } from './load.ts';
+import { closed as nothingYet, load, props as loads, stacks } from './load.ts';
 import { closed as shut, ines, CREW, opened, patrolWay, pickers, props as inesProps, SEDAN, shoulder, southQueue } from './ines.ts';
 import { batteries, CARS_AT, closed as noCart, HOODS, props as cartProps, ready, there, fitted } from './cart.ts';
+import { closed as noFare, fare, fareBeacon, honoured, props as fareProps, settled as counted, SPOT } from './fare.ts';
+import { BESIDE, closed as noStall, props as stallProps, rolls, stall, stallBeacon } from './stall.ts';
 import { offIt } from './bands.ts';
 import { course, LIP, PIER_AT, rampAt, stairFoot, SPAN, TOP, Z } from './flyover.ts';
 import { afterwards, big, moment, fell, shy, wayOut } from './moment.ts';
@@ -95,11 +97,14 @@ const gateBeacon = (c: C) => {
   // Asked from another act, it is where this one ends.
   if (c.id !== 'gate') return 'gate';
   if (!freed(c)) return 'bar';
+  if (jammed(c) && !(foremost(c)?.vehicle !== null)) return 'windlass';
   if (c.counters.towing !== undefined) return 'gate';
+  // Nobody lets them through with the cars. So first something to open it with: three heaps, and room for one.
+  if (c.elapsed < 40 && c.counters.load === undefined && c.prop('load/chest')?.active && c.near(stacks.chest, 45)) return stacks.chest;
   return c.prop('hook')?.active || c.players.some((p) => p.vehicle !== null) ? 'hook' : 'windlass';
 };
 /** Where each act ends, for whoever is furthest along. */
-const ends: Record<string, Vec3> = { line: deck(0, 0), strip: areas.dining.center as Vec3, ines: SEDAN, batteries: CARS_AT, gate: GATE, out: areas.span.center as Vec3, motel: areas.court.center as Vec3 };
+const ends: Record<string, Vec3> = { line: deck(0, 0), strip: areas.dining.center as Vec3, ines: SEDAN, batteries: CARS_AT, fare: SPOT, gate: GATE, stall: BESIDE, out: areas.span.center as Vec3, motel: areas.court.center as Vec3 };
 /** There is one marker for all of them, and it goes by whoever is furthest along. With the first in the list it led one player off the ramp, because another one was still in town. */
 const foremost = (c: C) => {
   const far = (p: C['players'][number]) => {
@@ -122,7 +127,7 @@ const lanes = (c: C): Vec3 | string => {
 const down = (c: C): Vec3 | null => {
   const first = foremost(c), p = first?.position;
   // On foot, under the bridge is nearer.
-  if (!p || (!['strip', 'ines'].includes(c.id) && (!['batteries', 'gate'].includes(c.id) || first.vehicle === null)) || p[1] < -28 || p[0] < 2492 || !onDeck(p) && p[0] > 2560) return null;
+  if (!p || (!['strip', 'ines'].includes(c.id) && (!['batteries', 'fare', 'gate', 'stall'].includes(c.id) || first.vehicle === null)) || p[1] < -28 || p[0] < 2492 || !onDeck(p) && p[0] > 2560) return null;
   const side = 0.786 * (p[0] - 2575.7) + 0.619 * (p[2] + 424);
   return along(p) > -56 ? deck(side < -14 ? -22 : 0, -64) : [2484, -29.4, -366];
 };
@@ -174,6 +179,12 @@ const homeward = (c: C): Vec3 | string => {
 /** They have a receipt, and it still counts. */
 const paidFor = (c: C) => c.counters['life/receipt/used'] !== undefined && c.counters['life/receipt/void'] === undefined;
 const inPlace = (c: C) => c.inside('dining') || c.used('bar');
+/** Two days of men with lists: they do not open for everybody. One question, and whoever has ever eaten here knows the answer. */
+const trusted = (c: C) => {
+  if (mark(c, 'door/asks')) c.act(cue('door/asks'));
+  ([[0.5, lines.doorWho], [4, lines.doorProve], [8.5, lines.doorAnswer], [12.5, lines.doorOpen]] as const).forEach(([at, line], k) => { if (since(c, 'door/asks') >= at && mark(c, 'door/' + k)) c.act(line); });
+  return since(c, 'door/asks') > 15.5;
+};
 
 /** Lives in every act from the start: the gate can be opened and the people let out in any order. */
 const always: Beat[] = [
@@ -184,9 +195,12 @@ const always: Beat[] = [
   alive('spears', spears),
   alive('remains', remains),
   alive('fires', (c) => { if (c.id === 'line') keepFires(c, fires.line); if (c.id !== 'motel') keepFires(c, fires.strip); if (open(c)) keepFires(c, fires.east); }),
-  alive('doors', (c) => { if (!freed(c) && inPlace(c)) free(c); }),
+  alive('doors', (c) => { if (!freed(c) && (inPlace(c) || c.counters['door/asks'] !== undefined) && (!['line', 'strip'].includes(c.id) || trusted(c))) free(c); }),
   alive('ines', ines),
   alive('batteries', (c) => batteries(c, () => board(c))),
+  alive('fare', fare),
+  alive('honoured', honoured),
+  alive('stall', stall),
   alive('convoy', convoy),
   alive('load', load),
   alive('strays', strays),
@@ -245,6 +259,8 @@ export default {
     ...lifeClosed,
     ...shut,
     ...noCart,
+    ...noFare,
+    ...noStall,
     host(-6, 338, 90), host(6, 338, 90), host(0, 352, 90),
     // One who carries the colours or gives the orders for every thirty.
     ...Array.from({ length: 10 }, (_, i): Action => ({ spawn: { unit: i % 2 ? 'sergeant' : 'bearer', at: deck(-9 + (i % 5) * 4.5, 329 + (i > 4 ? 10 : 0), -28.2), group: 'host', yaw: SOUTH, pose: 'guard', fixed: true } })),
@@ -278,6 +294,8 @@ export default {
     ...lifeProps,
     ...inesProps,
     ...cartProps,
+    ...fareProps,
+    ...stallProps,
     { id: 'hook', at: HOOK, via: 'use', radius: 2.4, actions: [] },
     { id: 'windlass', at: [2554.6, -30.6, -411], via: 'use', radius: 2.4, work: 6, actions: [cue('windlass/turned')] },
     { id: 'pumps', at: [2708.6, -30.6, -373.1], via: 'shot', radius: 1.3, actions: [] },
@@ -359,7 +377,7 @@ export default {
         { id: 'list', gap: 2, when: (c) => !!c.near('clerk', 26) && !c.seen, actions: [lines.clerk] },
       ],
       nudge: () => [lines.idleStrip, cue('sign/horn')],
-      done: inPlace,
+      done: freed,
     },
     {
       id: 'ines',
@@ -413,12 +431,29 @@ export default {
       done: ready,
     },
     {
+      id: 'fare',
+      goal: 'Be counted',
+      region: everywhere,
+      beacon: (c) => down(c) ?? fareBeacon(c),
+      // Two engines have been heard. Those who come now come with a list, and want eight dollars a head. See fare.ts.
+      quiet: true,
+      arrive: [{ director: false }, { weather: 'rain', hour: clock(17, 28) }, ...['toll', 'rush'].map((group): Action => ({ group, pose: 'flee' })), { reward: 'heal', at: [2405.4, -28.9, -383.6] }],
+      beats: [
+        ...always,
+        alive('engines', scatter),
+        { id: 'row', gap: 2, when: (c) => since(c, 'fare/come') > 3 && c.counters['fare/broken'] === undefined, actions: [lines.fareRow] },
+        { id: 'hide', gap: 1, when: (c) => since(c, 'fare/come') > 5.5 && c.counters['fare/broken'] === undefined && c.counters['fare/counted'] === undefined, actions: [lines.fareHide] },
+      ],
+      nudge: (c) => (c.counters['fare/come'] === undefined || c.counters['fare/here'] !== undefined ? [] : [lines.idleFare]),
+      done: counted,
+    },
+    {
       id: 'gate',
       goal: 'Open the gate',
       region: everywhere,
       beacon: (c) => down(c) ?? gateBeacon(c),
       quiet: true,
-      arrive: [{ director: false }, { weather: 'rain', hour: clock(17, 30) }, { reward: 'heal', at: [2405.4, -28.9, -383.6] }, ...['toll', 'rush'].map((group): Action => ({ group, pose: 'flee' })), { reward: 'repair', at: [2394, -28.6, -372] }, cue('gate/fires'),
+      arrive: [{ director: false }, { weather: 'rain', hour: clock(17, 31) }, ...['toll', 'rush'].map((group): Action => ({ group, pose: 'flee' })), { reward: 'repair', at: [2394, -28.6, -372] }, cue('gate/fires'),
         // What is left of the wall sees no way down to them, and goes to the ramp.
         ...['wallLeft', 'wallMiddle', 'wallRight', 'bows'].map((group): Action => ({ group, pose: 'flee' }))],
       pressure: { limit: 7, rest: [26, 40], mix: under },
@@ -433,6 +468,25 @@ export default {
       ],
       nudge: (c) => [freed(c) ? lines.idleGate : lines.idleStrip],
       done: (c) => since(c, 'gate/down') > 3 && ready(c),
+    },
+    {
+      id: 'stall',
+      goal: 'Push',
+      region: everywhere,
+      beacon: (c) => down(c) ?? stallBeacon(c),
+      // Two cars in a hole one car wide, and those who heard the gate fall. Nobody else: whoever pushes cannot shoot. See stall.ts.
+      quiet: true,
+      arrive: [{ director: false }, { weather: 'rain', hour: clock(17, 35) }],
+      beats: [
+        ...always,
+        alive('fallen', gateLost),
+        { id: 'why', gap: 2, when: (c) => since(c, 'stall/at') > 3.5 && rolls(c) < 0, actions: [lines.stallPush] },
+        { id: 'sign', gap: 2, when: (c) => since(c, 'stall/at') > 8 && rolls(c) < 0, actions: [lines.stallWhy] },
+        // Whoever pushes has his back to the road he came from. Alone, those whom the gate has woken are enough.
+        { id: 'behindHim', when: (c) => since(c, 'stall/at') > 6 && (crew(c, [], [takers('innLot')], [wall(4, 2, 'innLot', true)], [send(['levy', 'spearman', 'levy'], 'frontage', 'rush')]), true), actions: [] },
+      ],
+      nudge: (c) => (c.counters['stall/at'] === undefined ? [] : [lines.idleStall]),
+      done: (c) => rolls(c) > 2.5,
     },
     {
       id: 'out',

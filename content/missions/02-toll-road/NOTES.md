@@ -14,9 +14,11 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 | `camp.ts` | Tents, desk, cart, pot, washing, picket, the luggage beside the queue, the barricade: one list, read by the simulation (what stops you, what a truck flattens) and by the picture |
 | `ines.ts` | The one who is missing: the queue from the south, who goes through it, the two who knock, her way home on foot or in a car |
 | `cart.ts` | The batteries: the cart, the two hoods, and Walt, who does all of it if nobody else does |
+| `fare.ts` | Be counted: the clerk, the row, the price, the receipt; how the truce ends, and what the receipt is good for at the gate |
+| `stall.ts` | The first car dies in the opening: pushing it by hand, with a bumper, or Walt |
 | `life.ts` | Ten small things that go on without anybody. See below |
 | `fires.ts`, `lines.ts` | Fires; what is said |
-| `index.ts` | The seven acts. `always` is what goes on in all of them |
+| `index.ts` | The nine acts. `always` is what goes on in all of them |
 | `src/client/stage/missions/02.ts`, `toll-kit.ts` | Lamps, gate, chain, loads, steam, wreck |
 | `src/client/stage/film/scenes/toll-road.ts` | `hazard` opens, `tray` closes |
 | `tests/missions/toll-road.test.ts` | One test for each promise, on the real road. `strip.test.ts` has the older ones on flat ground |
@@ -27,9 +29,11 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 2. **The burger place.** A car horn under the one lit sign. Eleven people behind a rail. Beside the scale lies what the toll took, in three heaps, and a truck has room for one.
 3. **Get Ines out.** Act `ines`. They count themselves: ten. The eleventh sits locked in her car on the interstate since yesterday, on the far shoulder, behind twenty-one stopped cars. Two men knock at her window and are polite. A horn calls whoever was after the players back to the bridge, so it is quiet. Four ways to her: from car to car while the two warm their hands (42 s a round: 15 at the window, 7 there, 13 at the fire, 7 back); past them upright with a receipt, at a walk; after leaning on the horn of a car at the other end, and everybody goes to see which one it was; or loud. She opens to whoever knocks. Then her alarm goes off, and everybody is awake. Home: beside her on foot, or in her car along the shoulder.
 4. **Batteries to the cars.** Act `batteries`. The place has changed: the sign is off, both hoods stand open, and the toll has taken every battery so that nobody leaves without having paid. They are on a hand cart by the fence. One pulls (two are almost twice as quick), the others keep a small toll off them. Then two hoods: one is Walt's, the other is for whoever has a hand free. It takes half as long with two.
-5. **Open the gate.** Their own chain and a truck; their winch; explosives; or going round, and then the people open it themselves. Hanging the chain on is heard. A truck below 330 of its 540 boils when it pulls: somebody lifts the hood for four seconds while the toll comes, or Walt does it later and worse. Two men with hammers put up a breastwork next to it if nobody stops them.
-6. **Block the new ramp.** The household has finished what the state had not: planks from the interstate to a half-built exit. The column is on its way. You drive up to put a truck across it, or walk up the workmen's stair from below. Their sergeant shouts his men off the new part, and the road gives way. The column stands at the other side of the gap and looks across.
-7. **The motel.** Down the ramp, or whatever way they like. Their road is gone: a sergeant calls the rest of them back, and nobody hunts anybody any more. It rains, there is light, and a man with a tray.
+5. **Be counted.** Act `fare`. Two engines have been heard, so the toll comes to them: a clerk, a lantern, three to six men in no hurry. Guns down, stand in the headlights, hold still. He counts aloud, asks eight dollars a head, takes three dollars, a bus pass and some gum (or sixty burgers), sits down in the wet road and writes a receipt. It works, and it is good for people. "The wagons stay." So the gate has to be opened anyway, and that is why. Whoever raises a gun, drives off or hangs the chain on has chosen the other way: a short fight, and no receipt.
+6. **Open the gate.** The marker lies on the three heaps first: something to open it with, and room for one. Their own chain and a truck; their winch; explosives; or going round, and then the people open it themselves. Hanging the chain on is heard. A truck below 330 of its 540 boils when it pulls: somebody lifts the hood for four seconds while the toll comes, or Walt does it later and worse. Two men with hammers put up a breastwork next to it if nobody stops them.
+7. **Push.** Act `stall`. The first car dies in the opening: its battery had lit the sign for two days. The second cannot pass. One pushes with the key held and walks along, two are faster, a bumper is fastest, and whoever pushes cannot shoot. After 14 s without anybody Walt gets out.
+8. **Block the new ramp.** The household has finished what the state had not: planks from the interstate to a half-built exit. The column is on its way. You drive up to put a truck across it, or walk up the workmen's stair from below. Their sergeant shouts his men off the new part, and the road gives way. The column stands at the other side of the gap and looks across.
+9. **The motel.** Down the ramp, or whatever way they like. Their road is gone: a sergeant calls the rest of them back, and nobody hunts anybody any more. It rains, there is light, and a man with a tray.
 
 ## Length and shape
 
@@ -38,10 +42,12 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 | Act | Kind of play |
 |---|---|
 | `line` | driving |
-| `strip` | driving, or a fight on foot |
+| `strip` | driving, or a fight on foot; a question at the door |
 | `ines` | sneaking, pretending, or a fight; then a rescue and an escape |
 | `batteries` | hauling and repairing, holding a place |
-| `gate` | driving, sabotage with the chain; or climbing round it to the winch |
+| `fare` | talking and pretending, nobody shoots |
+| `gate` | choosing a load, driving, sabotage with chain and winch |
+| `stall` | rescue, by pushing |
 | `out` | climbing, and the big moment |
 | `motel` | quiet |
 
@@ -51,6 +57,12 @@ PLAN.md says what it is. This says where things are and what is easy to break.
 - **When the gate falls, whoever kept it runs** (`gateLost`), only on the town side of x 2600. And at the foot of the ramp nobody new comes from the streets (`hush`). That is the room before the deck. Before, the men of three acts followed one player for minutes, and one game went down twelve times in `out`.
 - **In `out` the marker goes through the open gate first** (`stretch`). What they built beside it still stands. Straight at the ramp, a car pushed against that for four minutes.
 - **In `gate` the marker lies on the gate and never on a car.** Everybody knows what a car is for. With the marker on it, the lab's players stood beside it for two minutes until the men came, in half of all games.
+- **At the door they ask first** (`trusted` in `index.ts`), 15 s. Once asked it runs on, whether anybody stays inside or not. When it only counted while somebody stood there, whoever stepped out again fought the car park for three minutes.
+- **`fare` is a truce of the engine** (`weaponsLowered`, `allowRaise`). It stops wits, director and nerve, but not men who are already running at somebody. `hush` sends those away, every fifth tick, or they hit people with empty hands. The two cars are `held` meanwhile: with doors to open, everybody sat down in one of them instead of standing in the row.
+- **After a paid `fare` nobody fights.** The clerk's men stay beside the cars, and the men under the bridge look away (`honoured`), until the chain rattles or a shot falls.
+- **The gate jams after the first pull** (`jams` in `road.ts`): the wicket falls, the leaves catch in one another. The truck alone needs 22 s more. Through the hole and at the winch it is 6 s. Before, a paid-up game was through the gate in 27 s.
+- **The convoy's rescue jump and `stall`.** A car stuck for six seconds is put onto the next point of its way, and the one after the gate is 46 m further on. So in `stall` a car that is held up within 19 m before the opening dies where it is.
+- **Nobody is sent after somebody who pushes alone.** Those whom the falling gate has woken are enough. From two players on somebody comes from behind.
 - **No horses at the gate** (`under` in place of `push`). One rider after another was the whole fight, up to 3:46.
 - **A new act brings new people into the streets.** `<act>/street` in the lab's lists is the engine's own. Two more acts were two more helpings of them. `quiet: true` keeps them out until `{ director: true }`.
 

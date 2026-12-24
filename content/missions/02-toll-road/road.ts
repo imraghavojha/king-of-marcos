@@ -11,6 +11,7 @@ import { onStair } from './flyover.ts';
 import { boils, dropHood } from './load.ts';
 import { ready } from './cart.ts';
 import { lines } from './lines.ts';
+import { stalled } from './stall.ts';
 
 // Everything with a mind of its own: who sits in the truck at first, the chain, the gate, the cars of the travellers.
 // All memory is in the saved counters.
@@ -113,13 +114,24 @@ export function gateFalls(c: C) {
   const v = truck(c);
   if (v?.route) delete v.route;
 }
+/** The first pull takes the small door out of it, and then the big leaves have caught in one another. From there on it takes a lot longer, or
+ * somebody goes through the hole and lets their winch run. With somebody at each end it is quickest. */
+export const jammed = (c: C) => c.counters['gate/jam'] !== undefined && !open(c);
+const WICKET = 2, JAM = 660;
+function jams(c: C) {
+  mark(c, 'gate/jam');
+  c.counters.strain = 0;
+  c.act({ collapse: barrier.id, panels: [WICKET] });
+  c.act({ signal: 'gate/jams' });
+  c.act(lines.jams);
+}
 export function gate(c: C) {
   if (open(c)) return;
   const g = host(c),
     { counters } = c,
     base = g.world.panelBase(barrier.id);
   if (c.used('windlass')) return gateFalls(c);
-  if (base !== undefined && LEAVES.some((i) => !(g.world.hp[base + i] > 0))) return gateFalls(c);
+  if (base !== undefined && LEAVES.some((i) => !(g.world.hp[base + i] > 0) && !(i === WICKET && jammed(c)))) return gateFalls(c);
   // Something nobody steers, with a tank in the bed. What hit the gate is gone in the same tick.
   let loose = 0;
   for (const v of g.s.vehicles) if (v.runaway && flat(v.position, GATE) < 16 && v.speed > 5 && g.s.tanks.some((t) => t.on === v.id)) loose = v.id + 1;
@@ -174,14 +186,15 @@ export function gate(c: C) {
   if (Math.abs(v.speed) > 1.4) v.speed = Math.sign(v.speed) * 1.4;
   if (!pulls) return;
   if (!counters.strain) c.act({ signal: 'chain/taut' });
-  if ((counters.strain ?? 0) >= ENOUGH * 0.6 && boils(c, v.id)) {
+  if (!jammed(c) && (counters.strain ?? 0) >= ENOUGH * 0.6 && boils(c, v.id)) {
     counters.strain = ENOUGH * 0.6;
     v.speed = 0;
     return;
   }
   counters.strain = (counters.strain ?? 0) + 1;
   g.s.noise = Math.max(g.s.noise, 40);
-  if (counters.strain >= ENOUGH) gateFalls(c);
+  if (jammed(c)) { if (counters.strain >= JAM) gateFalls(c); }
+  else if (counters.strain >= ENOUGH) jams(c);
 }
 
 // ---- The travellers
@@ -214,7 +227,7 @@ export function convoy(c: C) {
   if (mark(c, 'convoy')) {
     c.act({ signal: 'convoy/go' });
     // They are in the cars now, and drawn there.
-    for (const id of Object.keys(PEOPLE)) {
+    for (const id of [...Object.keys(PEOPLE), 'ines']) {
       delete g.s.errands[id];
       g.s.people = g.s.people.filter((h) => h.id !== id);
     }
@@ -228,6 +241,8 @@ export function convoy(c: C) {
       if (c.id === 'motel') counters[home] = c.tick;
       continue;
     }
+    // It has died in the gate, and moves as fast as somebody pushes it.
+    if (k === 0 && stalled(c)) { counters['stuck/' + id] = c.tick; continue; }
     if (!v.health) {
       // They run what is left of it.
       if (mark(c, 'afoot/' + id)) {
@@ -273,13 +288,13 @@ export function convoy(c: C) {
     }
     // Never on top of the one in front, and not far ahead of the people who came for them.
     const front = k ? c.vehicle(CARS[k - 1]) : undefined,
-      close = front?.health && counters['home/' + CARS[k - 1]] === undefined && flat(front.position, v.position) < 11;
+      close = front?.health && counters['home/' + CARS[k - 1]] === undefined && flat(front.position, v.position) < (stalled(c) ? 15 : 11);
     // And not into the back of somebody who runs the same way on foot: it used to push him along in front of it.
     const ahead = Math.min(99, ...c.players.map((p) => {
       const dx = p.position[0] - v.position[0], dz = p.position[2] - v.position[2], on = -dx * Math.sin(v.yaw) - dz * Math.cos(v.yaw);
       return p.health > 0 && p.vehicle === null && on > 0 && Math.abs(dx * Math.cos(v.yaw) - dz * Math.sin(v.yaw)) < 1.7 && Math.abs(p.position[1] - v.position[1]) < 2 ? on : 99;
     }));
-    const lost = !c.near(v.position, 55);
+    const lost = c.id !== 'stall' && !c.near(v.position, 55);
     v.route = [[...convoyWay[i]]];
     v.waypoint = 0;
     v.cruise = close || ahead < 6 ? 0 : ahead < 11 ? 3.5 : lost ? 4 : 8.5;

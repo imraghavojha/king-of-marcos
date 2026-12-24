@@ -75,10 +75,11 @@ for (const how of ['chain, driven', 'chain, nobody at the wheel', 'windlass', 'e
       const reach: number[] = [], watch = () => { if (!open(c)) reach.push(Math.hypot(truck.position[0] - RING[0], truck.position[2] - RING[2])); };
       if (how === 'chain, driven') {
         g.s.players[0].vehicle = truck.id; truck.occupants = [0];
-        for (let i = 0; i < 30 * 10 && !open(c); i++) { g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 1, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 }); events.push(...g.tick().events); watch(); }
-      } else events.push(...run(g, 16, [HOOK[0], 0, HOOK[2] + 9], 0, watch));
+        for (let i = 0; i < 30 * 40 && !open(c); i++) { g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 1, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 }); events.push(...g.tick().events); watch(); }
+      } else events.push(...run(g, 46, [HOOK[0], 0, HOOK[2] + 9], 0, watch));
       assert.ok(Math.max(...reach) < 14.6, 'the chain holds until it gives: ' + Math.max(...reach));
       assert.ok(said(events, 'chain/taut') >= 1);
+      assert.equal(said(events, 'gate/jams'), 1, 'the small door first, and then the big leaves catch');
     } else if (how === 'windlass') { assert.ok(use(g, 'windlass')); events.push(...run(g, 0.2)); }
     else if (how === 'explosives') { for (let i = 0; i < 12 && !open(c); i++) { g.runtime.act({ blast: [GATE[0] - 1, GATE[1] + 1.5, GATE[2]], radius: 7, damage: 600 }); events.push(...run(g, 0.2)); } }
     else { go(g, 'out'); events.push(...run(g, 9.5, [2700, 0, -404])); }

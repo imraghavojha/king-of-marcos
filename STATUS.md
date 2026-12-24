@@ -1,5 +1,5 @@
-state: ready
-step: length and shape: two new acts between the burger place and the gate, seven acts in all
+state: working
+step: length and shape: "Be counted" and "Push" are in, nine acts; being measured
 ## Take over
 **One step is missing in `build`** (as of 4866962e). It has this mission exactly as in b5eef523. The step after it, 2ea0b0bf, ends the five-minute fight in `batteries` and the waiting in `gate`. It changes four files, and mine can be taken whole, because nobody else changed them: `index.ts`, `road.ts` and `NOTES.md` of the mission, and `tests/missions/toll-road.test.ts`. A plain merge reports conflicts in just these four. The numbers below are not measured with the three newest commits of `build`.
 

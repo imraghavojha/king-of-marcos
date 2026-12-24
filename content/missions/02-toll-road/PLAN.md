@@ -16,9 +16,11 @@ They have closed the interstate and take a toll: your car, your food, your phone
 | 2 The strip | frontage road, burger place, car wash, motel car park | the only lit sign west of the bridge, a car horn under it | somebody is inside with them | **Left 4 Dead 2, Dead Center 2, the streets.** You see the shop across the car park long before you get there; three ways round the cars |
 | 3 Ines | the interstate south of the bridge, twenty-one stopped cars | a drum with a fire, lanterns between the cars, one car with a light on inside | she is back with the others | **The queue on the bridge in every film about the end of the world,** but with somebody still in it, and two men who knock |
 | 4 The batteries | the burger place again, dark now, hoods up | a hand cart by the fence, two open hoods | both cars start | **Left 4 Dead 2, the gas cans:** one has his hands full, the others see to it that he gets there |
-| 5 The gate | under the bridge | the gate, with fires behind it | the gate is down | **Kingdom of Heaven, the ropes on the towers:** hook, rope, pull, lean, a long fall into their own men, 35 s from cause to end |
-| 6 The new ramp | the unfinished exit over Aquarena | a gangway falls onto the interstate, a column behind it, and an empty ramp | they have looked back at the hole | **Uncharted 2, the train on the cliff.** See NOTES.md |
-| 7 The motel | Care Inn | a sign, a yard with its lights on, and a sergeant who calls his men back | it has been quiet for a moment | **Left 4 Dead, the safe room.** Yellow light, and nobody comes |
+| 5 Be counted | in front of the two cars, in their headlights | a lantern and a man with a list coming along the road | the receipt is written, or somebody has raised a gun | **the queue at any counter,** with axes |
+| 6 The gate | under the bridge | the gate, with fires behind it | the gate is down | **Kingdom of Heaven, the ropes on the towers:** hook, rope, pull, lean, a long fall into their own men, 35 s from cause to end |
+| 7 Push | in the opening of the gate | a car with its hazards on, across the only way out | it runs again | **Little Miss Sunshine, the van:** everybody behind it, and then everybody running |
+| 8 The new ramp | the unfinished exit over Aquarena | a gangway falls onto the interstate, a column behind it, and an empty ramp | they have looked back at the hole | **Uncharted 2, the train on the cliff.** See NOTES.md |
+| 9 The motel | Care Inn | a sign, a yard with its lights on, and a sergeant who calls his men back | it has been quiet for a moment | **Left 4 Dead, the safe room.** Yellow light, and nobody comes |
 
 **Three ways past the bridge.** Through: the wall, the tents, under the toll beam. West bank: over the grass to the frontage road, no wall, but pikes. East bank: down to the other frontage road and on foot through the gap beside the gate.
 
@@ -48,6 +50,11 @@ A column on the bridge, forty-two and an officer, that never gets across.
 | drive up to her in the truck | everybody hears it, and she gets in |
 | open her door and walk away | she waits half a minute for company, and then goes by herself |
 | never touch the cart | Walt pulls it, slowly, and does both hoods |
+| will not be counted | a raised gun ends it: the clerk runs with his list, three men come, and the gate knows |
+| run about while he counts | he waits, says so once, and after 14 s writes it down as it is |
+| do not pay, and do not take the receipt | Ines offers sixty burgers, and Rosa takes the paper |
+| never push | Walt gets out after 14 s and does it alone |
+| drive the family’s car through the gate themselves | it dies under them, or they are through before it notices |
 | go to the motel at once | the act moves there, and the cars come to them |
 | shoot from the bank for ten minutes | the wall sends riders round both sides |
 | lose every car of the convoy | the people run the rest |
