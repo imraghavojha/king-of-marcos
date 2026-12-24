@@ -113,8 +113,8 @@ function apart(m: Make, gap: number): number[][] {
 }
 /** What is worn or lies about in several pieces. The tree is a hat and two boards, the ropes are two, and the ashes lie under the pot. Five signs of chalk are five, and a card stands beside the bell. A hammer leans at the wedge, and the pot that was kicked over lies away from its stand. */
 const PIECES: Partial<Record<ThingName, number>> = {
-  // A tent, and what lies in it on the straw.
-  ...Object.fromEntries(names.filter((n) => /^tent((Soaked|Officer|Low)(Out)?|(Toll|Soaked|Patched|Officer|Low)(Out)?Far)$/.test(n)).map((n) => [n, 2])),
+  // A tent, what lies in it on the straw, and what stands in front of it.
+  ...Object.fromEntries(names.flatMap((n) => { const k = /^tent(Toll|Soaked|Patched|Officer|Low)(Out)?Far$/.test(n) || /^tentBell(Out)?$/.test(n) ? 2 : /^tent(Soaked|Officer|Low)(Out)?$/.test(n) ? 3 : 0; return k ? [[n, k]] : []; })),
   treeCostume: 2, cradleRopes: 2, stewPot: 2, chalkBlessing: 5, ticketBell: 2, cutCable: 2, oakWedge: 2, stewPotSpilt: 3, partPosts: 4, partBearings: 21, partSprings: 21, partNuts: 21, starLit: 12, meterFlag: 2, crossingMan: 2, halyardLine: 2, laidArmour: 7 };
 test('nothing on them hangs in the air', () => each((n, m) => { if (WRITTEN.has(n)) return; const g = apart(m, 0.005); return g.length !== (PIECES[n] ?? 1) && `${g.length} pieces that do not touch: ${g.slice(1, 6).map((x) => { const { low, high } = extent(m.out.position.slice(m.starts[x[0]] * 3, (m.starts[x[0] + 1] ?? 1e9) * 3)); return `${x} at ${low.map((l, i) => ((l + high[i]) / 2).toFixed(2))}`; }).join('; ')}`; }));
 

@@ -1,7 +1,7 @@
 import type { Vec3 } from '../../../shared/types.ts';
 import { blend, clamp, look, mix, sides, thing, w, type Make, type P2, type Thing } from './make.ts';
 import { rope as line } from './grips.ts';
-import { bed, BOLT, bucket, cloth, guy, hang, keg, LAMP, litter, MUD, PATCHED, peg, SOAKED, step, TOLL, wood, type Cut } from './tent.ts';
+import { bed, BOLT, bucket, cloth, guy, hang, keg, LAMP, litter, MUD, PATCHED, peg, SOAKED, step, stool, TOLL, wood, type Cut } from './tent.ts';
 
 // The rest of a camp that is made of cloth: the round tent of somebody who does not sleep on the ground, a sheet over two
 // paddles, the awning of a courthouse on its way down, and what is left of a tent after a truck.
@@ -35,7 +35,7 @@ function bell(m: Make, lit: boolean, far: boolean): void {
   m.turn(look('leather', 0x3a2a1f, { under: 0x6a5038 }), [0, high - 0.07, 0], [[0.13, 0], [0.075, 0.1], [0.03, 0.14]], 9);
   m.turn(look('metal', 0x8a6d3a, { under: 0xb89a5c, wear: 0.3 }), [0, high + 0.41, 0], [[0.02, 0], [0.05, 0.05], [0.02, 0.1], [0, 0.17]], 8);
   for (let g = 0; g < n; g += 2) { if (g === mouth) continue; const p = roof(g, 0, 1), a = g * gore + Math.PI / 2, b: Vec3 = [(r + 1.05) * Math.cos(a), 0.05, (r + 1.05) * Math.sin(a)]; if (g === 4) guy(m, p, b, true, 3); else { m.tube(line, [p, [mix(p[0], b[0], 0.5), mix(p[1], b[1], 0.5) - 0.035, mix(p[2], b[2], 0.5)], b], 0.014, 3, 4); peg(m, b[0], b[2], -a, g); } }
-  litter(m, 2.7, 2.6); keg(m, LAMP[0], LAMP[2]); bed(m, 1.05, 0.45, 0x5a2430, 4, 0.1); bucket(m, -0.6, 0.9);
+  litter(m, 2.7, 2.6); keg(m, LAMP[0], LAMP[2]); bed(m, 1.05, 0.45, 0x5a2430, 4, 0.1); bucket(m, -0.6, 0.9); stool(m, -1.2, -2.7, -0.5);
 }
 
 // ---- A sheet over a line between two paddles. The rain has found the middle of it.
@@ -118,9 +118,9 @@ function adrift(m: Make): void {
 }
 
 export const camp = {
-  tentBell: thing('stand', [6.137, 4.016, 5.249], (m) => bell(m, true, false)),
+  tentBell: thing('stand', [6.137, 4.016, 6.03], (m) => bell(m, true, false)),
   tentBellFar: thing('stand', [3.974, 3.85, 3.937], (m) => bell(m, true, true)),
-  tentBellOut: thing('stand', [6.137, 4.016, 5.249], (m) => bell(m, false, false)),
+  tentBellOut: thing('stand', [6.137, 4.016, 6.03], (m) => bell(m, false, false)),
   tentBellOutFar: thing('stand', [3.974, 3.85, 3.937], (m) => bell(m, false, true)),
   tentLean: thing('stand', [4.16, 2.416, 3.969], (m) => lean(m, RIVER, false)),
   tentLeanFar: thing('stand', [4.112, 2.33, 3.756], (m) => lean(m, RIVER, true)),

@@ -1,10 +1,11 @@
 # The things missions play with
 
 Real objects for what used to be made out of something else: a cake that is a cake, a copier that is not two coolers.
-Everything is drawn by code, comes out the same every time and shares one material. Nothing is loaded.
+Everything is drawn by code, comes out the same every time and shares one material; the cloth of tents has one of its own. Nothing is loaded.
 
 - `make.ts` the bench: boxes with rounded edges, rods, turned and sawn shapes, cloth, rope, and what things are made of.
 - `material.ts` the one material: grain along the wood, threads in the cloth, wear on edges and where hands go, down to what is underneath.
+- `tent.ts`, `camp.ts` tents, awnings and what is left of them, and `encamp` to pitch them.
 - `theatre.ts` and the others: one file for each mission.
 - `swaps/`: for each mission a patch that replaces the makeshift.
 - `tests/stage/things.test.ts`: size, triangles, names, nothing inside out, nothing hanging in the air, and that this table is true.
@@ -21,6 +22,21 @@ yet lies in `swaps/`, one patch for each mission: `git apply src/client/stage/th
 any order. They fit `build`; `07` needs `shared` before it, and `07-high-water` is the one for the branch of that author and takes
 the place of `07`. A patch that is in is deleted here.
 
+## Tents
+
+`encamp(f, 'tent', [['tentToll', at, yaw], ['tentOfficer', at, yaw, pitch, roll]])` from `tent.ts` pitches them: `yaw` is where
+the mouth looks, `pitch` and `roll` are the lean of the ground. A lit tent gets its lantern on the keg and the light of it.
+The names ending in `Out` have the lamp out.
+
+- From 27 m on `build` shows the far version by itself, by the eye and not by the sun's camera. Nobody has to ask for it.
+- The shadow on `tentToll` is a cloak on a stake with a hat on it. The shadow on `tentPatched` belongs to somebody: put an actor
+  with the pose `sit` at `SEAT` (its x turned round), looking at the lamp, or take `tentPatchedOut`.
+- Three of them (`tentToll`, `tentSoaked`, `tentPatched`) have the footprint of mission 2's old ones, 3.4 m wide and 2.3 m high, and one walks
+  in at -z. A truck makes `tentTollFlat` and so on of them.
+- Swaps: `NN-tent.patch` needs none of the others and goes in before or after `NN.patch`; `city-tent.patch` is for the roofs.
+- Seams, stitches, wet, the lamp and the shadow are worked out for each pixel in `canvas()`. The wind is a few sines for each
+  corner. No processor time, no buffer, no texture beyond the noise all surfaces read.
+
 ## The table
 
 ### Tents, every camp
@@ -31,21 +47,21 @@ the place of `07`. A patch that is in is deleted here.
 | `tentTollFar` | The same from 27 m on | 3.41 × 2.595 × 6.532 | 258 | standing |  | comes by itself with `tentToll` |
 | `tentTollOut` | The same with the lamp out | 3.84 × 2.698 × 6.653 | 2427 | standing | breathes | `f.put(key, name, at, { yaw, ground: true, far: 150 })`, the mouth looks to -z |
 | `tentTollOutFar` | The same from 27 m on | 3.41 × 2.595 × 6.532 | 258 | standing |  | comes by itself with `tentTollOut` |
-| `tentSoaked` | 3.6 m, wet through: the ridge gives, the slopes hang deep, a front rope lies in the mud, a bucket under the leak | 3.841 × 2.634 × 5.999 | 2034 | standing | breathes | `f.put(key, name, at, { yaw, ground: true, far: 150 })`, the mouth looks to -z |
+| `tentSoaked` | 3.6 m, wet through: the ridge gives, the slopes hang deep, a front rope lies in the mud, a bucket under the leak; wet firewood in front | 3.841 × 2.634 × 5.999 | 2234 | standing | breathes | `f.put(key, name, at, { yaw, ground: true, far: 150 })`, the mouth looks to -z |
 | `tentSoakedFar` | The same from 27 m on | 3.41 × 2.535 × 5.932 | 234 | standing |  | comes by itself with `tentSoaked` |
 | `tentPatched` | 4 m, brown-red, five patches out of other people's cloth, lamp inside. Whose shadow is on the -x side leans over and drinks: put somebody there, `sit` on the keg | 3.847 × 2.698 × 6.429 | 2220 | standing | breathes; the shadow drinks | `f.put(key, name, at, { yaw, ground: true, far: 150 })`, the mouth looks to -z; lamp at `LAMP` with x turned round, person at `SEAT` with x turned round |
 | `tentPatchedFar` | The same from 27 m on | 3.41 × 2.595 × 6.332 | 258 | standing |  | comes by itself with `tentPatched` |
 | `tentPatchedOut` | The same, nobody home, lamp out | 3.847 × 2.698 × 6.429 | 2220 | standing | breathes | `f.put(key, name, at, { yaw, ground: true, far: 150 })`, the mouth looks to -z |
 | `tentPatchedOutFar` | The same from 27 m on | 3.41 × 2.595 × 6.332 | 258 | standing |  | comes by itself with `tentPatchedOut` |
-| `tentOfficer` | Wall tent: upright walls of 0.92 m, ropes at the eaves, turf on the flap along the foot, one bed, lamp | 5.293 × 2.486 × 6.1 | 2393 | standing | breathes | `f.put(key, name, at, { yaw, ground: true, far: 150 })`, the mouth looks to -z |
+| `tentOfficer` | Wall tent: upright walls of 0.92 m, ropes at the eaves, turf on the flap along the foot, one bed, lamp; a folding stool in front | 5.293 × 2.486 × 6.389 | 2481 | standing | breathes | `f.put(key, name, at, { yaw, ground: true, far: 150 })`, the mouth looks to -z |
 | `tentOfficerFar` | The same from 27 m on | 3.2 × 2.392 × 5.988 | 186 | standing |  | comes by itself with `tentOfficer` |
-| `tentOfficerOut` | The same with the lamp out | 5.293 × 2.486 × 6.1 | 2393 | standing | breathes | `f.put(key, name, at, { yaw, ground: true, far: 150 })`, the mouth looks to -z |
+| `tentOfficerOut` | The same with the lamp out | 5.293 × 2.486 × 6.389 | 2481 | standing | breathes | `f.put(key, name, at, { yaw, ground: true, far: 150 })`, the mouth looks to -z |
 | `tentOfficerOutFar` | The same from 27 m on | 3.2 × 2.392 × 5.988 | 186 | standing |  | comes by itself with `tentOfficerOut` |
-| `tentLow` | For two who crawl in: 1.4 m high, two beds, two boots | 2.526 × 1.817 × 4.434 | 2038 | standing | breathes | `f.put(key, name, at, { yaw, ground: true, far: 150 })`, the mouth looks to -z |
+| `tentLow` | For two who crawl in: 1.4 m high, two beds, two boots; a pan in front | 2.526 × 1.817 × 4.434 | 2140 | standing | breathes | `f.put(key, name, at, { yaw, ground: true, far: 150 })`, the mouth looks to -z |
 | `tentLowFar` | The same from 27 m on | 2.112 × 1.714 × 4.314 | 234 | standing |  | comes by itself with `tentLow` |
-| `tentBell` | Round, on one pole, sixteen gores in linen and dark red, cut border at the eave, brass on top, lamp | 6.137 × 4.016 × 5.249 | 1569 | standing | breathes | `f.put(key, name, at, { yaw, ground: true, far: 150 })`, the mouth looks to -z |
+| `tentBell` | Round, on one pole, sixteen gores in linen and dark red, cut border at the eave, brass on top, lamp; a folding stool in front | 6.137 × 4.016 × 6.03 | 1705 | standing | breathes | `f.put(key, name, at, { yaw, ground: true, far: 150 })`, the mouth looks to -z |
 | `tentBellFar` | The same from 27 m on | 3.974 × 3.85 × 3.937 | 126 | standing |  | comes by itself with `tentBell` |
-| `tentBellOut` | The same with the lamp out | 6.137 × 4.016 × 5.249 | 1569 | standing | breathes | `f.put(key, name, at, { yaw, ground: true, far: 150 })`, the mouth looks to -z |
+| `tentBellOut` | The same with the lamp out | 6.137 × 4.016 × 6.03 | 1705 | standing | breathes | `f.put(key, name, at, { yaw, ground: true, far: 150 })`, the mouth looks to -z |
 | `tentBellOutFar` | The same from 27 m on | 3.974 × 3.85 × 3.937 | 126 | standing |  | comes by itself with `tentBellOut` |
 | `tentLean` | Blue sheet over a line between two paddles, rain standing in the middle of it. Open side to -z | 4.16 × 2.416 × 3.969 | 750 | standing | breathes | `f.put(key, name, at, { yaw, ground: true, far: 150 })`, the mouth looks to -z |
 | `tentLeanFar` | The same from 27 m on | 4.112 × 2.33 × 3.756 | 136 | standing |  | comes by itself with `tentLean` |
@@ -597,3 +613,6 @@ Drawn from scratch; nothing was copied, no picture is stored. Only sizes and how
 - The last round. Generator: 28.4 by 27.2 by 28 inches ([one maker](https://www.briggsandstratton.com/en-us/products/5000-watt-portable-generator)), 33.5 by 26.5 by 27.5 ([another](https://www.abt.com/Generac-GP-Series-5000-Watts-Portable-Generator-5622/p/44908.html)). Lattice mast: legs of 1 1/4 inches, 12.5 inches wide, struts of 5/16 inch, bays of about 15.75 inches ([sheet](https://3starinc.com/rohn_25g_towers.html)). Field radio: 273 by 100 by 273 mm ([sheet](https://www.rigreference.com/rigs/5079-anprc-77)). Wrecking bar: 36 inches of 3/4 inch hexagon ([one](https://www.staples.com/Ames-True-Temper-Painted-Medium-Carbon-Steel-Wrecking-Bar-Hexagon-Shape-3-4-in-Dia-36-in-L/product_853581)).
 - Parcel lockers: compartments 12 inches wide, 15 deep, 15 to 20.5 high ([sheet](https://www.florencemailboxes.com/node/2366)). Entry phone: 86 by 187 by 47 mm ([sheet](https://manualmachine.com/alpha/ht40w/6880320-specsheet/)). Hand winch: a crank of 10 inches, a drum 2 to 2 1/2 inches wide ([sheet](https://www.etrailer.com/Trailer-Winch/CURT/C85ZJ.html)). Pin rail: a pipe of 3 1/2 inches with a hole every 12, pins of 17 or 21 inches ([sheet](https://www.wengercorp.com/Lit/JR%20Clancy_Wenger/JR%20Clancy_Pin%20Rail%20and%20Accessories_TS.pdf)); ours are closer together, so that the coil can be reached.
 - Kegs, quick-release hook, field gate, drum, lighting desk, hamper and the rest of that round: no drawing with sizes was looked up. They have the sizes the missions gave the makeshifts, or general knowledge.
+- Tents. Built around two uprights and a ridge pole with the canvas staked down against them ([history of tents](https://www.oocities.org/historyoftents/intro.html)); wedge tents in rows for soldiers, larger ones for officers ([one overview](https://www.battlemerchant.com/en/blog/tent-types-in-the-middle-ages-from-simple-to-magnificent)); a ridge pole that reaches beyond the cloth ([a reconstruction](https://modernchivalry.org/forum/index.php/topic,3041.5.html)). Round ones: a stiffened eave from which the ropes start, about twice as many gores in the roof as widths in the wall ([a reconstruction](https://florilegium.org/files/DWELLINGS/16thC-pavilon-art.html)).
+- Wall tents of 10 by 12 feet are 8 feet 3 to 8 feet 11 high with walls of about 5 feet ([one](https://www.sportsmansguide.com/product/index/guide-gear-10x12-canvas-wall-tent-and-aluminum-frame?a=2274486), [another](https://www.sportsmans.com/camping-gear-supplies/tents-shelters/tents/montana-canvas-traditional-canvas-tent/p/103158)); ours has walls of 0.92 m, lower than all of these, because it is an old one. A sod cloth keeps the hem off the ground, from which canvas draws water ([maker](https://www.walltentshop.com/collections/types/products/tent-with-stove-jack)).
+- Cloth: canvas 28 1/2 inches wide, two and a half stitches to the inch, from a manual of 1865 ([Palmetto Riflemen](https://palmettoriflemen.org/Documents/Quartermaster/Tents_CommonlyKnownastheCommonTent_SOsman.pdf)): 0.72 m and 10 mm here. Wet canvas shrinks by 1 to 2 % ([maker](https://www.walltentshop.com/pages/angle-kit-instructions)), its threads swell and it grows heavy ([JAIC](https://cool.culturalheritage.org/jaic/articles/jaic31-02-002_3.html)). No source gives the depth of the sag: 17 cm for a damp slope and 26 for a soaked one are our own.

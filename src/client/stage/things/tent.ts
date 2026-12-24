@@ -198,7 +198,7 @@ function bank(m: Make, t: Cut, s: number, n: number): void {
 }
 /** Turf laid on the flap that runs along the foot of the wall. */
 function sods(m: Make, t: Cut, s: number): void {
-  const n = 7; for (let k = 0; k < n; k++) { const z = ((k + 0.5) / n - 0.5) * t.long * 0.96; m.box(look('earth', (_, y) => (y > 0.015 ? blend(0x3c4424, 0x57562e, 0.5 + 0.5 * w(k)) : 0x33281b), { under: 0x2c2217, wear: 0.35 }), [s * (t.half + 0.03 + 0.02 * w(k * 3)), 0.035, z], [0.2, 0.075, (t.long / n) * (0.86 + 0.1 * w(k * 7))], [0.05 * w(k), 0.08 * w(k * 5), 0.06 * w(k * 2)], 0); }
+  const n = 5; for (let k = 0; k < n; k++) { const z = ((k + 0.5) / n - 0.5) * t.long * 0.96; m.box(look('earth', (_, y) => (y > 0.015 ? blend(0x3c4424, 0x57562e, 0.5 + 0.5 * w(k)) : 0x33281b), { under: 0x2c2217, wear: 0.35 }), [s * (t.half + 0.03 + 0.02 * w(k * 3)), 0.035, z], [0.2, 0.075, (t.long / n) * (0.86 + 0.1 * w(k * 7))], [0.05 * w(k), 0.08 * w(k * 5), 0.06 * w(k * 2)], 0); }
 }
 // ---- What people keep in them
 /** Straw on the ground, thicker where they sleep. */
@@ -231,6 +231,26 @@ export function bucket(m: Make, x: number, z: number): void {
   m.turn(look('wood', (_, y) => (y > 0.2 || (y > 0.05 && y < 0.08) ? 0x333436 : 0x7a6143), { under: 0xa58a60 }), [x, 0, z], [[0.115, 0], [0.14, 0.25], [0.125, 0.25], [0.11, 0.19], [0, 0.19]], 10);
 }
 
+/** Split wood that somebody has carried in and nobody can light. */
+function firewood(m: Make, x: number, z: number, turn: number): void {
+  m.at([x, 0, z], [0, turn, 0], () => { for (const [k, [a, y]] of ([[-0.08, 0.045], [0.008, 0.045], [0.096, 0.045], [-0.036, 0.118], [0.052, 0.118]] as const).entries()) m.rod(wood(k % 2 ? 0x4a3a28 : 0x7a6040), [a, y, -0.24 + 0.03 * w(k)], [a + 0.015 * w(k * 3), y, 0.24 + 0.04 * w(k * 5)], 0.098, 0.09, 5); });
+}
+/** An iron pan with what is left in it, and a spoon. */
+function pan(m: Make, x: number, z: number): void {
+  const black = look('metal', 0x26272a, { rough: 0.62, under: 0x6a6c6d, wear: 0.25 });
+  m.turn(black, [x, 0, z], [[0.1, 0], [0.135, 0.045], [0.125, 0.045], [0.095, 0.012], [0, 0.012]], 10); m.rod(black, [x + 0.12, 0.036, z], [x + 0.33, 0.06, z + 0.05], 0.018, 0.014, 4);
+  m.rod(wood(0x9a7a50), [x - 0.04, 0.018, z + 0.03], [x - 0.15, 0.07, z - 0.09], 0.012, 0.015, 4);
+}
+/** A folding stool: two crossed frames and a strip of hide. */
+export function stool(m: Make, x: number, z: number, turn: number): void {
+  const beech = wood(0x7a5c3a);
+  m.at([x, 0, z], [0, turn, 0], () => {
+    for (const s of sides) for (const e of sides) m.rod(beech, [s * 0.19, 0, e * 0.16 + s * 0.012], [-s * 0.19, 0.42, e * 0.16 + s * 0.012], 0.0215, 0.0215, 5);
+    for (const s of sides) m.rod(beech, [s * 0.19, 0.42, -0.19], [s * 0.19, 0.42, 0.19], 0.0215, 0.0215, 5);
+    m.sheet(look('leather', 0x5a3524, { under: 0x9a7048, wear: 0.4 }), 4, 2, (u, v) => [(v - 0.5) * 0.39, 0.432 - 0.05 * 4 * v * (1 - v), (u - 0.5) * 0.3]);
+  });
+}
+
 // ---- The wedge tent
 function wedgeTent(m: Make, t: Cut, inside: () => void): void {
   const g = wedge(t);
@@ -252,11 +272,11 @@ export const PATCHED: Cut = { ...nothing, long: 4, sag: 0.2, dip: 0.09, c: 0x643
 const LOW: Cut = { ...nothing, half: 1.05, high: 1.42, long: 2.4, sag: 0.13, dip: 0.07, c: 0x7b7159, seed: 11, spans: 3, soak: 0.6, side: 1, loose: [-1, -1], patches: [[1, 0.55, 0.5, 0.4, 0.34, 0x5d6350]] };
 
 const WALL: Cut = { ...nothing, half: 1.5, eave: 1.6, wall: 0.92, high: 2.4, long: 3.8, sag: 0.13, dip: 0.05, c: 0x968c76, seed: 15, spans: 3, soak: 0.25, lamp: true, who: 0, side: 1, loose: [1, 1], patches: [[1, 0.66, 0.34, 0.42, 0.36, 0x7a7058]] };
-const inWall = (m: Make): void => { litter(m, 2.3, 2.9); keg(m, LAMP[0], LAMP[2]); bed(m, 0.95, 0.7, 0x5a2430, 12); boot(m, 0.8, -1.4, 0.4); };
+const inWall = (m: Make): void => { litter(m, 2.3, 2.9); keg(m, LAMP[0], LAMP[2]); bed(m, 0.95, 0.7, 0x5a2430, 12); boot(m, 0.8, -1.4, 0.4); stool(m, 0.8, -3.2, 0.7); };
 const inToll = (m: Make): void => { litter(m, 2.5, 3.85); keg(m, LAMP[0], LAMP[2]); scarecrow(m, 0.6, 0.12); bed(m, -0.86, 1.05, 0x5b2a2a, 2); bed(m, 0.84, 1.2, 0x3d4438, 5, 0.1); boot(m, 0.52, -1.72, 0.5); boot(m, 0.38, -1.66, 0.2); };
-const inSoaked = (m: Make): void => { litter(m, 2.4, 2.7); bed(m, 0.8, 0.5, 0x4a4a40, 8, -0.06); bucket(m, -0.32, 0.25); bed(m, -0.86, 0.62, 0x4c3a30, 3, 0.1); boot(m, -0.7, -1.3, 2.4, 0.2); };
+const inSoaked = (m: Make): void => { litter(m, 2.4, 2.7); bed(m, 0.8, 0.5, 0x4a4a40, 8, -0.06); bucket(m, -0.32, 0.25); bed(m, -0.86, 0.62, 0x4c3a30, 3, 0.1); boot(m, -0.7, -1.3, 2.4, 0.2); firewood(m, 0.85, -2.65, 0.5); };
 const inPatched = (m: Make): void => { litter(m, 2.5, 3.7); keg(m, -LAMP[0], LAMP[2]); keg(m, -SEAT[0], SEAT[2], 0.42, 0.34); bed(m, 0.86, 1.0, 0x3c4a55, 6, 0.05); bed(m, -0.86, 1.12, 0x6a5a3a, 9); bucket(m, 0.75, -1.45); };
-const inLow = (m: Make): void => { litter(m, 1.5, 1.9, 5, 5); bed(m, 0.3, 0.15, 0x4e4636, 4); bed(m, -0.42, 0.2, 0x3a4048, 7, 0.06); boot(m, 0.62, -0.95, 0.9, 0.22); boot(m, 0.45, -0.98, 0.6, 0.22); };
+const inLow = (m: Make): void => { litter(m, 1.5, 1.9, 5, 5); bed(m, 0.3, 0.15, 0x4e4636, 4); bed(m, -0.42, 0.2, 0x3a4048, 7, 0.06); boot(m, 0.62, -0.95, 0.9, 0.22); boot(m, 0.45, -0.98, 0.6, 0.22); pan(m, -0.45, -1.75); };
 
 /** Lamp out: the same tent by day, or once somebody has blown it out. */
 const dark = (t: Cut): Cut => ({ ...t, lamp: false, who: 0 });
@@ -271,9 +291,9 @@ export const tents = {
   tentPatchedFar: thing('stand', [3.41, 2.595, 6.332], (m) => wedgeFar(m, PATCHED)),
   tentPatchedOut: thing('stand', [3.847, 2.698, 6.429], (m) => wedgeTent(m, dark(PATCHED), () => inPatched(m))),
   tentPatchedOutFar: thing('stand', [3.41, 2.595, 6.332], (m) => wedgeFar(m, dark(PATCHED))),
-  tentOfficer: thing('stand', [5.293, 2.486, 6.1], (m) => wedgeTent(m, WALL, () => inWall(m))),
+  tentOfficer: thing('stand', [5.293, 2.486, 6.389], (m) => wedgeTent(m, WALL, () => inWall(m))),
   tentOfficerFar: thing('stand', [3.2, 2.392, 5.988], (m) => wedgeFar(m, WALL)),
-  tentOfficerOut: thing('stand', [5.293, 2.486, 6.1], (m) => wedgeTent(m, dark(WALL), () => inWall(m))),
+  tentOfficerOut: thing('stand', [5.293, 2.486, 6.389], (m) => wedgeTent(m, dark(WALL), () => inWall(m))),
   tentOfficerOutFar: thing('stand', [3.2, 2.392, 5.988], (m) => wedgeFar(m, dark(WALL))),
   tentLow: thing('stand', [2.526, 1.817, 4.434], (m) => wedgeTent(m, LOW, () => inLow(m))),
   tentLowFar: thing('stand', [2.112, 1.714, 4.314], (m) => wedgeFar(m, LOW)),

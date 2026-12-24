@@ -38,7 +38,7 @@ const surfaced = (m: T.MeshStandardNodeMaterial): T.MeshStandardNodeMaterial => 
  * much light comes through, whose shadow it is, and 1 + how wet it is (0 is wood, rope and whatever else is no cloth).
  *
  * The wind costs a few sines for each corner and nothing on the processor: no buffer is written, no bone moves. What holds
- * the cloth does not move, and the far version has nothing that does.
+ * the cloth does not move.
  */
 let sewn: T.MeshStandardNodeMaterial | undefined;
 export function canvas(): T.MeshStandardNodeMaterial {
