@@ -35,7 +35,18 @@ export function gather(c: C, all = false) {
 }
 /** As many of the company as are not standing where they were told to. */
 export const loose = (c: C) => { const { view } = host(c).s.army; return FILES.flatMap((f) => slotsOf(c, f)).filter((i) => !view.pose[i] || view.pose[i] === 8); };
+/** Whoever has been shot out of a company steps back into the row behind him, which has its orders and stands. He makes room, a hand's breadth at a time. */
+export function apart(c: C) {
+  const a = host(c).s.army, v = a.view, men = FILES.flatMap((f) => slotsOf(c, f));
+  for (const i of men) if (!v.pose[i]) for (const j of men) {
+    const dx = v.x[i] - v.x[j], dz = v.z[i] - v.z[j], d = Math.hypot(dx, dz);
+    if (i === j || !v.pose[j] || d >= 0.45) continue;
+    v.x[i] += (d > 0.01 ? dx / d : 1) * 0.03;
+    v.z[i] += (d > 0.01 ? dz / d : 0) * 0.03;
+  }
+}
 export function fooled(c: C) {
+  if (c.id === 'house' || c.id === 'lane') apart(c);
   if (c.id !== 'lane') return;
   const g = host(c), a = g.s.army, v = a.view, { counters: n } = c;
   if (n['lane/loud'] !== undefined) return;

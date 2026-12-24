@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { apart } from '../../content/missions/03-dine-in/lane.ts';
 import { Game } from '../../src/sim/index.ts';
 import { enterAct } from '../../src/sim/acts.ts';
 import { problems } from '../../src/sim/population.ts';
@@ -835,6 +836,20 @@ test('keys: the lanterns get in, somebody who stands about is told once, and a s
   stay(dash.g, 20, [room(9, 27)], 0, () => (dash.g.s.players[0].health = 100));
   assert.ok(dash.n['lane/loud'] - dash.n['lane/at'] < 16 * 30, 'and somebody finds the open door');
   assert.ok(line(idle.events, lines.without) && ctx(idle.g).id === 'lane', 'she does it without');
+});
+test('lane: a man of the company who steps back into the row behind him does not stand inside his neighbour', () => {
+  const g = start();
+  g.tick();
+  act(g, 'lane');
+  g.tick();
+  const a = g.s.army, v = a.view, row = Array.from({ length: v.count }, (_, i) => i).filter((i) => a.hp[i] > 0 && a.groups[a.group[i]] === 'company1' && v.pose[i]), one = Array.from({ length: v.count }, (_, i) => i).find((i) => a.hp[i] > 0 && a.groups[a.group[i]] === 'company0')!;
+  assert.ok(row.length > 1 && one !== undefined);
+  v.pose[one] = 0;
+  for (let t = 0; t < 15; t++) {
+    if (!t) { v.x[one] = v.x[row[0]] + 0.05; v.z[one] = v.z[row[0]]; }
+    apart(ctx(g));
+  }
+  assert.ok(Math.min(...row.map((i) => Math.hypot(v.x[i] - v.x[one], v.z[i] - v.z[one]))) > 0.4);
 });
 test('lane: they search the wrong house until somebody shoots, is looked at for a second, or the van coughs', () => {
   const loudAfter = (what: 'waits' | 'shoots' | 'stands' | 'pushes') => {
