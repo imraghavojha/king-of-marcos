@@ -1,0 +1,37 @@
+diff --git a/content/missions/06-home-court/people.ts b/content/missions/06-home-court/people.ts
+index 20b7d25..8988fc8 100644
+--- a/content/missions/06-home-court/people.ts
++++ b/content/missions/06-home-court/people.ts
+@@ -3,10 +3,14 @@ import type { Action, MissionContext } from '../../../src/sim/mission.ts';
+ import { areas, benches, building, gates, held, seat, sides, start, type Side } from './places.ts';
+ import { host, mark, since } from './host.ts';
+ import { lines } from './lines.ts';
++import { HOLD, hold } from '../../../src/sim/nerve.ts';
++import { anim } from '../../../src/sim/state.ts';
+ 
+ // Four pens. Whoever comes out of one does something for you at once and something else in the dark, and each pen is answered from another
+ // side. So the order is a decision: the coach has the dogs, the janitor has the front door, the nurse has a bag and the student the microphone.
+ type C = MissionContext;
++/** The pose of somebody on patrol. */
++const WALKS = 8;
+ export const open = (c: C, side: Side) => c.used('cell/' + side);
+ export const opened = (c: C) => sides.filter((s) => open(c, s)).length;
+ export const cue = (signal: string): Action => ({ signal });
+@@ -29,9 +33,15 @@ export function halt(c: C, seconds: number) { c.counters['halt/until'] = c.tick
+ export const halted = (c: C) => (c.counters['halt/until'] ?? 0) > c.tick;
+ /** Held still: no step and no blow. Whoever is hit does not wait. */
+ export function halts(c: C) {
+-  const a = host(c).s.army;
++  const { s } = host(c), a = s.army, v = a.view;
+   if (!halted(c)) return;
+-  for (let i = 0; i < a.view.count; i++) if (a.hp[i] > 0 && !a.boss[i]) { a.hold[i] = Math.max(a.hold[i], 6); a.wind[i] = 0; }
++  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !a.boss[i]) {
++    hold(host(c), i, a.hold[i] || HOLD.shield, 6);
++    a.wind[i] = 0;
++    if (v.pose[i] === WALKS) v.anim[i] = anim.idle;
++  }
++  // Those who are only on their way here stop as well.
++  for (const q of s.acts.squads) q.pause = Math.max(q.pause, c.tick + 6);
+ }
+ 
+ /** Each pen has its own idea to beat, not just more men. The plans are those of src/sim/groups. */

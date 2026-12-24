@@ -72,7 +72,8 @@ test('an officer falls: all look, then most run for eight to twelve seconds, som
 });
 
 test('a beaten man hides out of sight and comes back', () => {
-  const g = crowd('pilgrims', 6, 'sergeant', [building(wall([-9, 1.5, -26], [6, 1.5, 0.2], { health: 1e6 }), wall([9, 1.5, -26], [6, 1.5, 0.2], { health: 1e6 }))] as never),
+  // Not pilgrims: hardly any of them runs, they kneel (MANNERS.md).
+  const g = crowd('redBoar', 6, 'sergeant', [building(wall([-9, 1.5, -26], [6, 1.5, 0.2], { health: 1e6 }), wall([9, 1.5, -26], [6, 1.5, 0.2], { health: 1e6 }))] as never),
     a = g.s.army,
     v = a.view,
     p = g.s.players[0];

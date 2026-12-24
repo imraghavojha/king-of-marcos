@@ -1,3 +1,4 @@
+import { ROLES } from '../../src/client/stage/folk/roles.ts';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import test from 'node:test';
@@ -20,8 +21,8 @@ import { levelFor } from '../../tools/lab/level.ts';
 // they can run side by side, and each level is read from the disk once for all of its tests.
 const skip = existsSync('assets/built/city') ? false : 'the city is not built here: tools/cloud/setup.sh';
 const crew = (n: number) => CHARACTERS.slice(0, n).map((character, id) => ({ id, character, name: '' }));
-/** Everybody the stage can show: its own cast, and those company.ts dresses as people of the army. Anybody else would come as the student. */
-const CAST = new Set<string>([...roles, ...BOSSES, 'scribe', 'sleeper', 'survivor', 'soldier', 'netter']);
+/** Everybody the stage can show: its own cast, those of roles.ts and each of its people by name (src/client/stage/README.md), and those company.ts dresses as people of the army. Anybody else would come as the student. */
+const CAST = new Set<string>([...roles, ...Object.values(ROLES).flat(), ...BOSSES, 'scribe', 'sleeper', 'survivor', 'soldier', 'netter']);
 type Level = () => SimOptions & { mission: Mission };
 const game = (level: Level, players = 1) => { const l = level(); return new Game({ mission: l.mission.id, seed: 4, players: crew(players) }, l); };
 

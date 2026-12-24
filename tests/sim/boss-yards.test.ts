@@ -23,7 +23,8 @@ test('the Archivist gets all the way round his shelves, and nobody who lies low 
 test('whoever runs across the floor is found', { skip }, () => {
   const y = Yard.open(archivistYard);
   y.play(15, () => ({ buttons: B.crouch }), (q) => q.count('archivist/rule/sound') > 0);
-  y.play(40, (n, q) => go(q, n, q.t % 400 < 200 ? [-399, 17.4, 5] : [-394, 17.4, 76], B.sprint), (q) => !!q.hurt[0]);
+  // The first blow of a kind is a lesson, slow and beside him (src/sim/bosses/README.md). So it is the second that hurts.
+  y.play(60, (n, q) => go(q, n, q.t % 400 < 200 ? [-399, 17.4, 5] : [-394, 17.4, 76], B.sprint), (q) => !!q.hurt[0]);
   assert.ok(y.hurt[0] > 0);
 });
 test('the rider follows into the gym, right through it and out at the other end', { skip }, () => {

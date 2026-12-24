@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../../src/sim/index.ts';
 import { Button as B, type InputFrame } from '../../src/shared/types.ts';
-import { stepMovement } from '../../src/shared/movement.ts';
+import { GRID, stepMovement } from '../../src/shared/movement.ts';
 import { handling, stepVehicle, vehicleHeight } from '../../src/shared/vehicle.ts';
 import { WEAPON_STATS } from '../../src/shared/weapons.ts';
 import { arena, building, config, wall } from './arenas.ts';
@@ -53,7 +53,8 @@ test('a pedestrian cannot walk through an empty sedan, and lands on the roof fro
   p.velocity = [0, 0, 0];
   g.input(0, frame);
   run(g, 40);
-  assert.equal(p.position[1], vehicleHeight.sedan);
+  // To the nearest step of the grid that fits on the wire.
+  assert.ok(Math.abs(p.position[1] - vehicleHeight.sedan) <= 0.5 / GRID, `${p.position[1]}`);
 });
 test('soldiers route around parked vehicles and never enter the chassis', () => {
   const g = new Game(config(), {

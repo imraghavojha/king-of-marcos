@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { ANIMS } from '../../src/shared/constants.ts';
 import { Button as B, type UnitId, type Vec3 } from '../../src/shared/types.ts';
 import { lookOf } from '../../src/shared/look.ts';
 import { Game, type Mission } from '../../src/sim/index.ts';
@@ -338,9 +339,14 @@ test('the looter takes a real dropped gun and the recovered slot keeps its origi
 test('contingents change movement and the Guild breaks through occupied buildings', () => {
   const pilgrims = foe('levy', 15, 1, { contingent: 'pilgrims' }),
     ordinary = foe('levy', 15);
-  run(pilgrims, 15);
-  run(ordinary, 15);
-  assert.ok(pilgrims.s.army.view.z[0] > ordinary.s.army.view.z[0] + 0.4);
+  run(pilgrims, 60);
+  run(ordinary, 60);
+  // On his knees while the other runs, then he walks on (MANNERS.md; more of it in manner.test.ts).
+  assert.equal(ANIMS[pilgrims.s.army.view.anim[0]], 'pray');
+  const knelt = pilgrims.s.army.view.z[0];
+  assert.ok(ordinary.s.army.view.z[0] > knelt + 4);
+  run(pilgrims, 150);
+  assert.ok(pilgrims.s.army.view.z[0] > knelt + 4);
   const boar = foe('levy', 5, 1, { contingent: 'redBoar' });
   run(boar, 8);
   assert.ok(boar.s.army.view.z[0] < -5.5);
@@ -349,8 +355,10 @@ test('contingents change movement and the Guild breaks through occupied building
   assert.ok(Math.abs(hunters.s.army.view.x[0]) > 1.5);
   const day = foe('levy', 15, 1, { contingent: 'lantern', setup: [{ weather: 'clear', hour: 11 }] });
   const night = foe('levy', 15, 1, { contingent: 'lantern', setup: [{ weather: 'clear', hour: 23 }] });
-  run(day, 20);
-  run(night, 20);
+  // They stand while they are looked at (MANNERS.md), so he turns his back. At night they are quicker.
+  for (const g of [day, night]) g.s.kit[0].frame.yaw = Math.PI;
+  run(day, 180);
+  run(night, 180);
   assert.ok(night.s.army.view.z[0] > day.s.army.view.z[0] + 0.45);
   const g = new Game(config(), {
     mission: arena({ contingent: 'guild', setup: [{ spawn: { unit: 'engineer', at: [0, 0, -6] } }] }),

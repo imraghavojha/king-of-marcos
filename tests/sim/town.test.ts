@@ -304,11 +304,13 @@ test('a shot brings the nearest, up to the limit, and the others as those fall',
             break;
           }
     });
+  // population.ts: up to 1.4 times the limit the next group still comes, and a group has five men. So 13 and one more group.
+  const CEILING = Math.ceil(10 * 1.4) - 1 + 5;
   assert.ok(v.count > 45, v.count + ' men');
   shoot(600, false);
-  assert.ok(most >= 5 && most <= 15, most + ' at once');
+  assert.ok(most >= 5 && most <= CEILING, most + ' at once');
   shoot(1800, true);
-  assert.ok(most <= 15, most + ' at once');
+  assert.ok(most <= CEILING, most + ' at once');
   assert.ok(fallen >= 10, fallen + ' came in turn');
 });
 

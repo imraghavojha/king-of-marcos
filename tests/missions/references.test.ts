@@ -24,8 +24,9 @@ function actions(m: Mission): Action[] {
 for (const [i, m] of missions.entries())
   test(m.id + ' resolves all authored references', () => {
     assert.equal(m.id, CAMPAIGN[i]);
-    const ids = new Set(m.objectives.map((o) => o.id));
-    assert.equal(ids.size, m.objectives.length);
+    // A mission is a chain of objectives or of acts, and `goto` leads to either.
+    const steps = [...m.objectives, ...(m.acts ?? [])].map((o) => o.id), ids = new Set(steps);
+    assert.equal(ids.size, steps.length);
     const phases = new Set(m.objectives.flatMap((o) => o.phases?.map((p) => p.id) ?? []));
     const props = new Set(m.props?.map((p) => p.id));
     assert.equal(props.size, m.props?.length ?? 0);
