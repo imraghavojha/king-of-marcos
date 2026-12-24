@@ -210,7 +210,7 @@ def cropped_hair(h, style, color, count=1500, seed=3, hat=False, bed=False):
         if bed:
             d = d + np.array([0.0, -0.5, 0.75]) * flat(p) + np.array([0, 0.35, 0.25]) * back(p) * (0.6 + 0.6 * wander(p, 0.02, seed + 5))
         return d
-    length = lambda p, k: lerp(top, 0.021, side(p)) * lerp(1, 0.45, smooth(1.645, 1.585, p[1])) * (1 + 0.22 * wander(p, 0.02, seed + 9)); length = (lambda p, k: 0.012 * lerp(1, 0.6, smooth(1.63, 1.585, p[1]))) if hat else length; width = lambda p: lerp(0.0080, 0.0056, side(p))
+    length = lambda p, k: lerp(top, 0.021, side(p)) * lerp(1, 0.45, smooth(1.645, 1.585, p[1])) * (1 + 0.22 * wander(p, 0.02, seed + 9)); length = (lambda p, k: 0.017 * lerp(1, 0.6, smooth(1.63, 1.585, p[1]))) if hat else length; width = lambda p: lerp(0.0080, 0.0056, side(p)) * (0.62 if hat else 1)
     field = lambda v: scalp_mask(v) * 0.92 + 0.10 * smooth(1.565, 1.60, v[:, 1]) * smooth(100, 125, np.degrees(np.arctan2(np.abs(v[:, 0]), -(v[:, 2] - SKULL[2])))); keep = None
     if hat and getattr(h, "rim", None) is not None:
         rim = h.rim; ra = np.arctan2(rim[:, 0], -(rim[:, 2] - o[2])); k = np.argsort(ra); keep = lambda p: p[1] < np.interp(np.arctan2(p[0], -(p[2] - o[2])), ra[k], rim[k, 1], period=2 * np.pi) + 0.012
@@ -220,7 +220,7 @@ def cropped_hair(h, style, color, count=1500, seed=3, hat=False, bed=False):
         if bed:
             a = a * (1 - 0.55 * flat(p)) * (1 + 1.1 * max(0, wander(p, 0.024, seed + 2))) + 0.55 * back(p) * max(0, wander(p, 0.02, seed + 5) + 0.35)
         return a * (0.25 if hat else 1)
-    dark = tuple(int(c * 0.72) for c in color); steps = 3 if hat else 4; n = int(count * (2.6 if hat else 2.4)); curl = 0.9 if style == "wave" else 0.35
+    dark = tuple(int(c * 0.72) for c in color); steps = 3 if hat else 4; n = int(count * (4.6 if hat else 2.4)); curl = 0.9 if style == "wave" else 0.35
     parts = [locks(h, field, int(n * 0.55), seed + 1, flow, lambda p, k: length(p, k) * 0.62, lambda p: width(p) * 1.25, lift=0.06, gravity=0.3, steps=2, color=dark, keep=keep, columns=(0, 6)),
              locks(h, field, n, seed, flow, length, width, lift=lift, press=0.95 if not hat else 1.3, gravity=0.42, steps=steps, color=color, keep=keep, curl=curl, columns=(0, 6), stray=0.20, wild=0.15)]
     if not hat:

@@ -182,7 +182,7 @@ export async function run(params: URLSearchParams) {
       finish(missionId);
       document.exitPointerLock();
       const next = after(missionId);
-      const proceed = next && (net ? (net.playerId === Math.min(...net.roster.map((r) => r.id)) ? () => net!.startMission(next) : null) : () => { location.search = `?mission=${next}`; });
+      const proceed = next && (net ? (net.leads ? () => net!.startMission(next) : null) : () => { location.search = `?mission=${next}`; });
       // A mission may end with a scene of its own. The menu waits until the picture is dark.
       const show = () => { if (ctx.film?.active) setTimeout(show, 100); else endScreen(ui, next, proceed || null); };
       setTimeout(show, 2500);
@@ -252,7 +252,7 @@ export async function run(params: URLSearchParams) {
       }
       // Solo snapshots answer our own steps, so everyone else moves on exactly the same clock as this player.
       const mine = net ? null : ctx.snapshot?.players.find((p) => p.id === transport.playerId);
-      ctx.alpha = mine ? Math.min(Math.max(stepper.alpha + seq - mine.ackSeq, 0), 1) : Math.min((now - snapshotTime) / (TICK_DT * 1000), 1);
+      ctx.alpha = mine ? Math.min(Math.max(stepper.alpha + seq - mine.ackSeq, 0), 1) : net ? net.blend(now) : Math.min((now - snapshotTime) / (TICK_DT * 1000), 1);
       if (pending.length) { const events = pending; pending = []; react(events); for (const module of modules) module.events?.(events, ctx); }
       const me = predictor.current;
       if (playing && me) {

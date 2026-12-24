@@ -132,6 +132,8 @@ export interface VehicleState {
   /** The piece of the course whose body it is now, by position in the course. Nobody can drive it, and `rotation` is its whole attitude. */
   held?: number;
   driveSpeed?: number;
+  /** As for players: its driver's line is stuck, and it should be so many ticks further on. */
+  behind?: number;
   slip?: number;
   throttleLocked?: boolean;
   /** Nobody drives, a brick lies on the pedal. Until this tick at the latest. It moves off 240 ticks before that. */

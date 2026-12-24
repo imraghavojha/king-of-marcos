@@ -246,9 +246,14 @@ export function heaveTick(g: Game) {
   // The dead keep theirs: it says that they lay on moving ground and may still have to fall.
   for (let i = 0; i < b.count; i++) if (a.hp[i] > 0 || a.aboard[i] !== 255) a.aboard[i] = 0;
   if (!pieces.length) return;
-  for (const p of s.players)
-    if (p.health > 0 && p.vehicle === null && (!p.stunt || p.stunt.kind === 'skid') && c.overlap(...p.position, 0.31, 1.29) > 0.12 && c.moving(c.found) && now % 4 === 0)
-      hurt(g, p, 30, [...p.position]);
+  if (now % 4 === 0)
+    for (const p of s.players) {
+      if (p.health <= 0 || p.vehicle !== null || (p.stunt && p.stunt.kind !== 'skid')) continue;
+      // On a bad line he is still where he was some ticks ago, and so is the ground around him.
+      c.now = Math.min(now, (p.clock ?? now) + 1);
+      if (c.overlap(...p.position, 0.31, 1.29) > 0.12 && c.moving(c.found)) hurt(g, p, 30, [...p.position]);
+      c.now = now;
+    }
   const spot: Vec3 = [0, 0, 0];
   let on = -1;
   /** Moves a point with its piece. The share of footing lost there, or -1 if it stands on none. */

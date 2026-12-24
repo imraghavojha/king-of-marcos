@@ -17,7 +17,7 @@ export async function badNetwork(target: number, line: Line) {
     from.on('message', (data: Buffer, binary) => {
       const now = performance.now();
       let at = now + line.delay + Math.random() * line.jitter;
-      while (Math.random() < line.loss) at += line.delay * 2 + 20;
+      while (Math.random() < line.loss) at += line.delay * 2 + 100;
       free = Math.max(free, at);
       queue.push([data, binary]);
       setTimeout(() => { const [next, isBinary] = queue.shift()!; if (to.readyState === WebSocket.OPEN) to.send(next, { binary: isBinary }); }, free - now);

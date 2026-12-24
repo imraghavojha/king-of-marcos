@@ -37,6 +37,7 @@ export const lines = {
   hand: say('raghav', 'Give me the rope.'),
   shot: say('king', 'Yes. Afterwards. They go first.'),
   dead: say('surgeon', 'Then he goes with them. Somebody take the rope. Please.'),
+  fallen: say('surgeon', 'He was the last one. He said he would be.'),
   horse: say('dhruv', 'Is that a horse?'),
   last: say('king', 'I said I would be last.'),
   idleKing: say('raghav', 'Up. The attic, then the ladder.'),

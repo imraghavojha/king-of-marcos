@@ -132,7 +132,9 @@ async function capture(o: { url: string; query: string; begin: number; to: numbe
         try {
           const stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 60, width: 1920, height: 1080 }, preferCurrentTab: true, audio: false } as never), socket = new WebSocket(`ws://127.0.0.1:${port}`);
           await new Promise((r, bad) => { socket.onopen = r; socket.onerror = bad; });
-          const m = new MediaRecorder(stream, { mimeType: 'video/mp4;codecs=avc1.640034', videoBitsPerSecond: 34e6 });
+          const m = new MediaRecorder(stream, { mimeType: 'video/mp4;codecs=avc1.640034', videoBitsPerSecond: 34e6,
+            // Left to itself Chrome writes a whole picture every 100 frames. That takes 50 to 65 ms at this rate, and showed up as the game's own stutter.
+            videoKeyFrameIntervalDuration: 3_600_000 } as MediaRecorderOptions);
           let sending = Promise.resolve();
           m.ondataavailable = (d) => { sending = sending.then(async () => socket.send(await d.data.arrayBuffer())); };
           // One white flash tells which picture of the film belongs to which moment of the game. It is cut away.

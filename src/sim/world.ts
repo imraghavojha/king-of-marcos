@@ -507,7 +507,10 @@ export class World implements MovementWorld {
     if (this.course && !sceneryOnly) base = Math.max(base, this.course.top(x, z, maxY));
     return this.lot && !sceneryOnly ? Math.max(base, this.lot.top(x, z, maxY, 0.31)) : base;
   }
+/** The box that blocked() found last, or -1 when it was a car, a boat, the ground or nothing. */
+  stopped = -1;
   blocked(x: number, y: number, z: number, r: number, h: number, sceneryOnly = false) {
+    this.stopped = -1;
     if (!sceneryOnly && this.lot?.overlap(x, y, z, r, h)) return true;
     if (this.course && !sceneryOnly && this.course.overlap(x, y, z, r, h) > 0.03) return true;
     if (!sceneryOnly && this.boats)
@@ -538,7 +541,10 @@ export class World implements MovementWorld {
       if (isFlat(p.kind) && cp > 0.1) {
         const top = (p.half[1] - v * sp) / cp;
         if (!panelCovers(p, dx * c - dz * s, v * cp - top * sp)) continue;
-        if (p.center[1] + top > y + 0.39 && p.center[1] + top - (2 * p.half[1]) / cp < y + h - 0.025) return true;
+        if (p.center[1] + top > y + 0.39 && p.center[1] + top - (2 * p.half[1]) / cp < y + h - 0.025) {
+          this.stopped = i;
+          return true;
+        }
         continue;
       }
       if (Math.abs(dx * c - dz * s) >= p.half[0] + r) continue;
@@ -559,6 +565,7 @@ export class World implements MovementWorld {
         continue;
       if (p.outline && !panelCovers(p, side, isFlat(p.kind) ? v * cp - dy * sp : dy)) continue;
       if (cp > 0.1 && p.center[1] + (p.half[1] - v * sp) / cp <= y + 0.39) continue;
+      this.stopped = i;
       return true;
     }
     const g = this.ground;
