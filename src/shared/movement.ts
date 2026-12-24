@@ -423,7 +423,7 @@ export function stepMovement(
       (p.carrying ? 0.6 : 1) *
       (trapped ? 0.32 : down ? 1.3 : crouch ? creeping : p.aiming ? Math.min(3.1, walking) : sprint ? 7.65 : walking) *
       (wet > 0.6 ? 0.45 : wet > 0.15 ? 0.72 : 1);
-    const a = grounded ? (len ? 0.49 : 0.64) * (1 - 0.86 * slip) : 0.091;
+    const a = grounded ? (len || slip > 0.3 ? 0.49 : 0.64) * (1 - 0.91 * slip) : 0.091;
     // Somebody else's arms move him, at the velocity the host gave him.
     if (!hauled) {
       const pace = (floored ? 0 : hauling ? Math.min(speed, HAUL) : speed) * (p.crush && len ? crowdLeaves(p.crush, dx, dz) : 1);

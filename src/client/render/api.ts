@@ -57,6 +57,11 @@ class RenderApi {
   addPass(pass: CustomPass): () => void { this.passes.push(pass); return () => { this.passes.splice(this.passes.indexOf(pass), 1); }; }
   /** Things that will appear later in a mission. Their shaders are then ready before the title card opens, or are made one per frame. */
   readonly expected: THREE.Object3D[] = [];
+  /**
+   * Mean brightness of the sky right now in nits, red, green, blue, with cloud, twilight and moon as they are drawn. Baked light that has a
+   * share for the sky must be scaled with this. A sky guessed from the height of the sun is black long before the real one.
+   */
+  readonly skyNits: [number, number, number] = [3000, 3000, 3000];
   /** Set when the title card opens. From here on every frame counts. */
   playing = false;
   prepare(...things: THREE.Object3D[]): void { this.expected.push(...things); }
@@ -91,6 +96,9 @@ export { distanceFromDepth };
 /** 0 where a sprite touches a surface, 1 once it is `metres` in front of it. */
 export const softEdge = (metres = 0.5): Node => sceneDistance().add(positionView.z).div(metres).clamp();
 
+/** A sprite is metres wide, so the light a hand's breadth from a flame must not count for all of it. */
+const near = (distance: Node): Node => { const square = distance.mul(distance); return square.div(square.add(2.5)); };
+
 /** Light on smoke, dust and spray, worked out per vertex. `thickness` 0 lets the sun shine through, 1 is solid. */
 export const particleLight = (color: Node, options: { thickness?: number } = {}): Node => {
   const { thickness = 0.6 } = options;
@@ -99,7 +107,7 @@ export const particleLight = (color: Node, options: { thickness?: number } = {})
     const toward = p.sub(frame.cameraPosition).normalize(), forward = toward.dot(environment.sunDirection).max(0);
     const sun = render.sun ? render.sun.sunAtPoint(p) : float(1);
     total.addAssign(environment.sunColor.mul(sun).mul(mix(0.34, 0.2, thickness).add(forward.pow(6).mul(1 - thickness * 0.75))));
-    eachLight(p, ({ lux }) => { total.addAssign(lux.mul(0.4)); });
+    eachLight(p, ({ lux, distance }) => { total.addAssign(lux.mul(0.4).mul(near(distance))); });
     return total.div(Math.PI);
   })().toVarying();
   return vec3(color).mul(lit).mul(frame.exposure);
@@ -114,7 +122,7 @@ export const smokeLight = (color: Node, toSun: Node): Node => {
     return environment.sunColor.mul(sun).mul(phaseM(cosine, 0.6).mul(0.75).add(phaseM(cosine, -0.2).mul(0.45)).add(0.05)).mul(2.6);
   })().toVarying(), rest = Fn(() => {
     const total = skyIrradiance(vec3(0, 1, 0)).div(Math.PI).mul(skyOpen(positionWorld).mul(0.88).add(0.12)).toVar();
-    eachLight(positionWorld, ({ lux }) => { total.addAssign(lux.mul(0.5 / Math.PI)); });
+    eachLight(positionWorld, ({ lux, distance }) => { total.addAssign(lux.mul(0.5 / Math.PI).mul(near(distance))); });
     return total;
   })().toVarying();
   const through = toSun.clamp().toConst();

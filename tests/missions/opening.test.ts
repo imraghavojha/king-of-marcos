@@ -13,7 +13,7 @@ function game(n: number) {
     { mission, capacity: 3000 },
   );
 }
-// Focused branch fixtures. Full runs in opening-runs.ts use only real input.
+// Single branches of mission 5, the last of the first five on the old structure. The lab plays all of it.
 function begin(g: Game, id: string) {
   const index = g.mission.objectives.findIndex((o) => o.id === id);
   assert.ok(index >= 0);

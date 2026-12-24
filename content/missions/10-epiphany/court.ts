@@ -1,0 +1,120 @@
+import type { Game } from '../../../src/sim/index.ts';
+import type { MissionContext } from '../../../src/sim/mission.ts';
+import { host, mark, since } from '../06-home-court/host.ts';
+import { walk } from '../06-home-court/walkers.ts';
+import { inside } from '../../../src/sim/region.ts';
+import { pose } from '../../../src/sim/roles.ts';
+import { anim } from '../../../src/sim/state.ts';
+import { areas, DOME, held, RETURN, SILL, structures, toSnow } from './places.ts';
+import { flat, say } from './trial.ts';
+import { lines } from './lines.ts';
+
+// The court, and who waits behind its wooden door. All memory is in the saved counters.
+type C = MissionContext;
+
+/** The waiting room is open: somebody opened the door, or there is no door any more, or somebody stands inside. */
+export function door(c: C) {
+  if (c.counters.opened !== undefined) return;
+  const { world } = host(c), base = world.panelBase(structures[0].id);
+  const broken = base !== undefined && [0, 1, 3, 4, 5].some((k) => world.hp[base + k] <= 0);
+  if (!c.used('waiting') && !broken && !c.inside('waiting')) return;
+  mark(c, 'opened');
+  if (base !== undefined && world.hp[base] > 0) c.act({ collapse: structures[0].id, panels: [0] });
+  c.act({ signal: 'court/door' });
+  held.forEach((_, i) => c.act({ person: 'held' + i, mode: 'hide' }));
+  c.act({ checkpoint: true });
+}
+export const opened = (c: C) => c.counters.opened !== undefined;
+
+/** They knock, and stop, and knock again, louder when somebody is near. */
+export function knock(c: C) {
+  if (opened(c) || c.tick % 30) return;
+  const near = c.near(SILL, 24), age = since(c, 'knock');
+  if (age >= 0 && age < (near ? 5 : 11)) return;
+  c.counters.knock = c.tick;
+  c.act({ signal: near ? 'court/knock' : 'court/knocks' });
+  if (near && c.near(SILL, 12)) say(c, 'knock', lines.knock);
+}
+
+/**
+ * He stands still from now on. Not inside somebody else: then he takes one step first. The engine wakes everybody who
+ * poses and has a wound, in every tick, so what he has left is all he ever had.
+ */
+function calm(g: Game, i: number) {
+  const a = g.s.army, v = a.view, w = g.world;
+  const free = (x: number, y: number, z: number) => { for (let j = 0; j < v.count; j++) if (j !== i && a.hp[j] > 0 && Math.abs(v.x[j] - x) < 0.6 && Math.abs(v.z[j] - z) < 0.6 && Math.abs(v.y[j] - y) < 1.5) return false; return true; };
+  if (!free(v.x[i], v.y[i], v.z[i])) {
+    for (let k = 0; k < 8; k++) {
+      const x = v.x[i] + 0.15 * Math.sin(k * 0.785 + i), z = v.z[i] + 0.15 * Math.cos(k * 0.785 + i), y = w.groundHeight(x, z, v.y[i] + 0.4);
+      if (Math.abs(y - v.y[i]) > 0.3 || w.blocked(x, y, z, 0.28, 1.6)) continue;
+      const near = (px: number, pz: number) => { let d = 9; for (let j = 0; j < v.count; j++) if (j !== i && a.hp[j] > 0 && Math.abs(v.y[j] - y) < 1.5) d = Math.min(d, Math.hypot(v.x[j] - px, v.z[j] - pz)); return d; };
+      if (near(x, z) <= near(v.x[i], v.z[i])) continue;
+      [v.x[i], v.y[i], v.z[i]] = [x, y, z];
+      break;
+    }
+    return false;
+  }
+  pose(g, i, 'patrol');
+  a.max[i] = a.hp[i];
+  return true;
+}
+
+/**
+ * Whoever ran after them stops here. It is a court: those who are in already go down on their knees and wait for him to
+ * finish, the others stay outside the door. Hurt one, and he gets up.
+ */
+export function hold(c: C) {
+  if (c.id !== 'court') return;
+  const g = host(c), a = g.s.army;
+  for (const e of g.events) if (e.type === 'soldierHit' && inside(areas.court, ...e.position) && !a.boss[a.view.id.indexOf(e.soldier)]) c.counters['court/hit'] = c.tick;
+  if (since(c, 'court/hit') > 12) delete c.counters['court/hit'];
+  if (c.tick % 10) return;
+  const v = a.view, up = c.players.filter((p) => p.health > 0);
+  if (!up.length || !up.every((p) => inside(areas.court, ...p.position))) return;
+  for (let i = 0; i < v.count; i++) {
+    if (a.hp[i] <= 0 || a.boss[i] || v.engine[i] || a.stun[i] || a.climb[i]) continue;
+    const within = inside(areas.court, v.x[i], v.y[i], v.z[i]);
+    if (!v.pose[i] && !a.wind[i] && (within || flat([v.x[i], 0, v.z[i]], DOME) < 45) && since(c, 'court/hit') === -1 && calm(g, i)) a.steady[i] = c.tick + 90;
+    if (v.pose[i] === 8) v.anim[i] = within ? anim.kneel : anim.brace;
+  }
+}
+/** It is over, and everybody who is left knows it. */
+export function peace(c: C) {
+  if (c.tick % 10) return;
+  const g = host(c), a = g.s.army, v = a.view;
+  // Nobody goes to look what that noise was, either.
+  g.s.lures.length = 0;
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && (!v.pose[i] || v.pose[i] === 3) && !a.boss[i] && !v.engine[i] && !a.climb[i] && !a.stun[i] && calm(g, i)) [v.anim[i], a.steady[i], a.calm[i]] = [anim.brace, 4e9, 1];
+  g.s.missiles = g.s.missiles.filter((m) => !m.enemy);
+}
+
+/** Ten of them walk out through the hall. The others are behind them. */
+export function out(c: C) {
+  if (!opened(c)) return;
+  const t = since(c, 'opened');
+  if (t > 1.2) say(c, 'over', lines.over);
+  if (t > 2.6) say(c, 'no', lines.no);
+  if (t > 1.6) walk(c, 'snow', toSnow, 0.8);
+}
+
+/** Seconds from the first name until she reaches for the bulb, until the whole string is lit, and until it is over. */
+const BULB = 12.6, STRING = 14.2, OVER = 17;
+/** She reads them out herself. People answer. One name gets no answer. */
+export function reading(c: C) {
+  const h = c.person('okafor');
+  if (c.counters.reading === undefined) {
+    // She begins when somebody has come out to hear it. If nobody does, or something keeps her, the list is read all the same.
+    const table = RETURN[RETURN.length - 1], ready = h && flat(h.position, table) < 1.6 && c.near(table, 13) && !c.inside('court');
+    if (c.elapsed < 4 || (!ready && c.elapsed < 45 && c.counters.asks === undefined)) return;
+    if (mark(c, 'asks') && ready) c.act(lines.page);
+    if (since(c, 'asks') < 2.4) return;
+    mark(c, 'reading');
+    c.act({ signal: 'film/names' });
+    c.act({ signal: 'names/read' });
+  }
+  const t = since(c, 'reading');
+  lines.reading.forEach(([at, line], i) => { if (t >= at) say(c, 'name' + i, line); });
+  if (t >= BULB && mark(c, 'names/bulb')) c.act({ signal: 'names/bulb' });
+  if (t >= STRING && mark(c, 'string')) c.act({ signal: 'freed/square' });
+}
+export const read = (c: C) => since(c, 'reading') > OVER;

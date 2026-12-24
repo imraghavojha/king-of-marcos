@@ -9,8 +9,21 @@ cd "$(dirname "$0")/.."
 export LAB_REPORTS="$PWD/reports"
 port=${1:-8080} releases="$HOME/.cache/kingofmarcos/releases"
 copy="$releases/$(date +%Y%m%d-%H%M%S)"
+project="$PWD"
+# Freeze first, build from that. Other people change the files all the time, and the page and the server must be the same game.
+work=$(mktemp -d "${TMPDIR:-/tmp}/king-of-marcos-release-XXXXXX")
+trap 'rm -rf "$work"' EXIT
+mkdir -p "$work/tools/city" "$work/tests/missions" "$work/assets"
+rsync -a src server content package.json index.html vite.config.ts tsconfig.json "$work/"
+rsync -a tools/pack tools/lab "$work/tools/"
+cp tests/missions/*.ts "$work/tests/missions/"
+rsync -a --exclude '*.py' --exclude '*.pyc' --exclude '*.png' --exclude '*.blend*' --exclude '*.glb' tools/city/heroes "$work/tools/city/"
+# A clone costs a second and no space. Where the disk cannot do that, it is a copy.
+cp -cR assets/built "$work/assets/built" 2>/dev/null || { rm -rf "$work/assets/built"; cp -R assets/built "$work/assets/built"; }
+ln -s "$project/node_modules" "$work/node_modules"
+cd "$work"
 node tools/pack/build.mjs
-mkdir -p "$copy/assets/built/city" "$copy/assets/built/vehicles" "$copy/tools/city"
+mkdir -p "$copy/assets/built/city" "$copy/assets/built/vehicles" "$copy/tools/city" "$copy/tests"
 cp assets/built/vehicles/parked.json "$copy/assets/built/vehicles/"
 rsync -a dist src server content package.json "$copy/"
 # The simulation and the missions read a few tables and functions that live with the hero buildings.
@@ -18,9 +31,11 @@ rsync -a --prune-empty-dirs --include='*/' --include='*.json' --include='*.mjs' 
 rsync -a --exclude raw assets/built/city/ground "$copy/assets/built/city/"
 rsync -a --exclude '*.mesh' --exclude textures assets/built/city/buildings "$copy/assets/built/city/"
 # The lab goes along, so that machines can test exactly what people play: npm run lab -- 01 --game $port
-mkdir -p "$copy/tests/missions"
 rsync -a tools/lab "$copy/tools/"
-cp tests/missions/opening-pilot.ts tests/missions/b-path.ts "$copy/tests/missions/"
+rsync -a tests/missions "$copy/tests/"
+# npm run server serves dist/ of the project.
+rsync -a --delete dist/ "$project/dist/"
+cd "$project"
 ln -s "$PWD/node_modules" "$copy/node_modules"
 cd "$copy"
 cat > serve.sh <<'KEEP'

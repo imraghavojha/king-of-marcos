@@ -1,11 +1,9 @@
 import type { CompiledBuilding } from '../shared/city.ts';
-import { fortifications } from '../../content/missions/16-quad/places.ts';
 import type { Mission } from './mission.ts';
 
-/** Supply the same list to the prediction world and the building renderer.
- * The Quad shipped its place file separately, before missions could own panels. */
+/** Walls and floors a mission brings along. Supply the same list to the prediction world and the building renderer. */
 export function missionStructures(mission: Mission): readonly CompiledBuilding[] {
-  return mission.structures ?? (mission.id === '16-quad' ? fortifications : []);
+  return mission.structures ?? [];
 }
 
 export function appendStructures(buildings: CompiledBuilding[], mission: Mission) {

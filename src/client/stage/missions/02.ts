@@ -38,7 +38,7 @@ export const tollRoad: Score = (f) => {
   // ---- The queue on the interstate. Hazards, one that burns, a door left open with the light on.
   if (f.is('line')) for (const [k, at] of wreckAt.entries()) {
     const yaw = NORTH + wrecks[k][2];
-    f.put('queue' + k, 'sedan', at, { yaw });
+    f.put('queue' + k, k === 1 || k === 5 ? 'tollWreck' : 'sedan', at, { yaw });
     if (k === 1 || k === 5) {
       f.light('burning' + k, f.at(at, 0, 2, 0), 5200 * flicker(f, k), 24, FIRE);
     } else if (k % 3 === 0) { if (Math.sin(f.t * 6.3 + k * 1.7) > 0) for (const side of [-0.7, 0.7]) f.light('queueHazard' + k + side, f.at(at, side, 0.75, 2.4, yaw), 620, 8, 0xff9a20); }
@@ -53,7 +53,7 @@ export const tollRoad: Score = (f) => {
     fire(f, 'tentFire', deck(2.2, 12), 1100, 10);
   }
   // Rows of cars nobody will ever move again. Only those somebody could see.
-  if (near(f, jam[16], 190)) for (const [k, p] of jam.entries()) if (near(f, p, 150)) f.put('jam' + k, 'sedan', p, { yaw: jamYaw + Math.PI / 2 + ((k * 37) % 7) * 0.03, ground: true });
+  if (near(f, jam[16], 190)) for (const [k, p] of jam.entries()) if (near(f, p, 150)) f.put('jam' + k, k % 3 ? 'tollWreck' : 'sedan', p, { yaw: jamYaw + Math.PI / 2 + ((k * 37) % 7) * 0.03, ground: true });
 
   // ---- The strip: one sign, and people behind glass
   if (!f.is('out', 'motel', 'complete')) {
@@ -83,8 +83,9 @@ export const tollRoad: Score = (f) => {
   if (near(f, areas.gate.center, 170)) {
     for (const [k, p] of barrier.panels.entries()) if (k > 2) {
       const [x, , z] = p.center;
-      f.put('wreck' + k, 'sedan', [x, -31.7, z], { yaw: ((k * 13) % 5) * 0.05, ground: true });
-      f.put('wreckTop' + k, 'sedan', [x + 0.15, -30.25, z + 0.2], { yaw: Math.PI + ((k * 7) % 5) * 0.06, roll: k % 2 ? Math.PI : 0.04 });
+      f.put('wreck' + k, k % 3 ? 'tollWreck' : 'sedan', [x, -31.7, z], { yaw: ((k * 13) % 5) * 0.05, ground: true });
+      f.put('wreckTop' + k, 'tollWreck', [x + 0.15, -30.35, z + 0.2], { yaw: Math.PI + ((k * 7) % 5) * 0.06, roll: k % 2 ? 0.05 : 0.02, pitch: 0.02 });
+      if (k % 4 === 0) f.put('patch' + k, 'tollPatch', [x - 1.05, -31.6, z + 1.6], { yaw: 1.57, ground: true });
     }
     if (!late) {
       fire(f, 'gateFireA', [2571, -31.7, -401.5], 2600, 17);
@@ -92,8 +93,7 @@ export const tollRoad: Score = (f) => {
       fire(f, 'gapFire', [2555.2, -31.9, -428.6], 1200, 10);
     }
     if (!down) {
-      f.put('winch', 'lever', [2554.6, -30.6, -411], { yaw: 1.57, roll: 0.3 * Math.sin(f.t * 5) * (f.recent('windlass', 1) ? 1 : 0), size: 1.8 });
-      f.put('winchPost', 'post', [2554.6, -31.3, -411.5], { size: 1.2 });
+      f.put('winch', 'tollWinch', [2554.6, -31.2, -411], { yaw: 1.57, size: 1.15 });
       f.light('winchLight', [2555.4, -29.9, -411], 620, 6, 0xffc27a);
     }
   }
@@ -110,10 +110,10 @@ export const tollRoad: Score = (f) => {
     }
     if (f.active('hook')) { f.put('hookEnd', 'latch', f.at(HOOK, 0, 0.2), { size: 1.9 }); f.light('hookLight', f.at(HOOK, 0, 0.9), 900, 6, 0xffd08a); }
   }
-  // Where it lay down, the beams stay for the rest of the mission.
-  if (down) for (let i = 0; i < 6; i++) {
-    const t = clamp(fell / 1.1), z = -416 + i * 1.95;
-    f.put('beam' + i, 'plank', [2550.6 - t * (2.2 + (i % 2) * 0.8), -31.2 + (1 - t * t) * 2.4, z], { yaw: 1.57 + (i - 2.5) * 0.07 * t, roll: t * 1.57, size: 2.4 });
+  // The leaves, standing. Then they lean, let go, and lie in the road for the rest of the mission.
+  if (near(f, areas.gate.center, 170)) for (const [k, z] of [-414.6, -409.8, -405.6].entries()) {
+    const t = down ? clamp((fell - k * 0.12) / 1.5) : 0, strain = !down && f.recent('chain/taut', 2) ? 0.05 + 0.015 * Math.sin(f.t * 45) : 0;
+    f.put('leaf' + k, 'tollLeaf', [2551 - 0.3 * t, -31.35, z], { yaw: 1.57, pitch: strain + t * t * t * 1.5 });
   }
 
   // ---- East of the bridge

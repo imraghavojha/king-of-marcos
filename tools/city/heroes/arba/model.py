@@ -17,11 +17,15 @@ NORTH, SOUTH = (3.4, 10.05), (-9.74, -3.27)
 class Home(Block):
     def fill_panel(self, name, wall, style="sash", blind=0.0, **kw):
         # The roommates' windows get blinds and curtains of their own. Glass is drawn with an invented room behind it, which is wrong from inside.
-        mine = ".2." in name and self.panels[wall]["centre"].x < -5.6 and self.panels[wall]["centre"].y < -20
+        mine = ".2." in name and self.panels[wall]["centre"].x < -2.7 and self.panels[wall]["centre"].y < -20
         return super().fill_panel(name, wall, style, blind=0.0 if mine else blind, glass=not mine, **kw)
 
     def balcony_things(self, name):
-        return name != "w29.2.11"
+        return name not in ("w29.2.11", "w27.2.126")
+
+    def extra_balcony(self, x, y):
+        # The neighbour films from hers, in sight of the roommates'.
+        return y < -20 and abs(x + 4.1) < 0.8
 
     def slider(self, name, k, a, b, s, n):
         x = (a[0] + b[0]) / 2

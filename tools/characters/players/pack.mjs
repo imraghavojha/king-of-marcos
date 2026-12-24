@@ -32,7 +32,7 @@ const kindOf = (layer) => (LAYERS[layer] === 'skin' || LAYERS[layer] === 'eye' ?
 /** Only faces act. Hands, arms and the hair on top of the head go without the fifteen expressions, which are large. */
 const splitKind = (d, groups, t) => { const v = d.tri[t], kind = kindOf(d.layer[v]), group = groups[d.group[t / 3]]; return kind === 1 && (group === 'under' || Math.abs(d.p[v * 3]) > 0.2 || d.p[v * 3 + 1] < 1.3) ? 4 : kind === 2 && group === 'face' ? 5 : kind; };
 // Share of a kind's triangles kept at each level, for the body as a whole: near on High, near on Low, middle, far.
-const TARGET = [[37000, 15000, 4200, 900], [24000, 7000, 1000, 200], [1800, 1200, 420, 0], [500, 260, 0, 0], [12000, 3600, 600, 120], [1800, 1200, 420, 0]];
+const TARGET = [[37000, 15000, 4200, 900], [24000, 7000, 1000, 200], [1800, 1200, 420, 0], [500, 260, 0, 0], [12000, 3600, 700, 260], [1800, 1200, 420, 0]];
 
 /** Hats, packs and shoes are looked at from behind all game, so they keep more. One number per level; Low starts at the second. */
 const RICH = { hat: [2.2, 3, 2.2, 2.2], pack: [1.7, 3.6, 2.2, 1.7], shoes: [1.6, 3.2, 2, 1.6], under: [0.5, 0.5, 0.5, 0.5] };

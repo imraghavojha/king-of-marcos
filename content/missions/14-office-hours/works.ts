@@ -1,6 +1,6 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
-import { pose } from '../../../src/sim/roles.ts';
+import { pose, poses } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, OLD_MAIN, STORE, targets, TURN, WINDOW } from './places.ts';
 import { lines } from './lines.ts';
@@ -13,6 +13,14 @@ export function scatter(c: C, at: Vec3, r: number, calm: number) {
   const g = host(c), { s } = g, v = s.army.view;
   for (let i = 0; i < v.count; i++) if (s.army.hp[i] > 0 && !v.engine[i] && Math.hypot(v.x[i] - at[0], v.z[i] - at[2]) < r) pose(g, i, 'flee');
   s.acts.calmUntil = Math.max(s.acts.calmUntil, s.time + calm * 30);
+  c.counters.regroup = s.time + calm * 30;
+}
+/** Nobody runs for ever. When the calm is over they come back, instead of standing in a heap at the end of a corridor. */
+export function regroup(c: C) {
+  const g = host(c), { s } = g, v = s.army.view;
+  if (c.counters.regroup === undefined || s.time < c.counters.regroup) return;
+  delete c.counters.regroup;
+  for (let i = 0; i < v.count; i++) if (s.army.hp[i] > 0 && v.pose[i] === poses.indexOf('flee')) pose(g, i, 'join');
 }
 
 /** Doors the Guild has taken off: they carry long things. Found by place, because panel numbers change with every build of the house. */
@@ -65,14 +73,17 @@ export function boiler(c: C) {
 // ---- The store
 function windowBroken(c: C) {
   const w = host(c).world, base = w.panelBase(STORE);
-  return base !== undefined && !(w.hp[base + WINDOW] > 0);
+  if (base === undefined) return false;
+  // The window, or any board of the shed.
+  for (let k = 0; k <= WINDOW; k++) if (!(w.hp[base + k] > 0)) return true;
+  return false;
 }
 /** Glass is thin. Whatever breaks it, a shot or a brick or a grenade, reaches what stands behind it. */
 export function store(c: C) {
   if (c.counters['store/gone'] !== undefined) {
     // One drum after another.
     for (const [k, t] of [0.35, 0.8, 1.5].entries())
-      if (since(c, 'store/gone') > t && mark(c, 'store/' + k)) c.act({ blast: [areas.store.center[0] + (k - 1) * 1.6, areas.store.center[1] + 0.8, areas.store.center[2] + (k - 1) * -1.2], radius: 5 + k, damage: 110, kind: 'propane' });
+      if (since(c, 'store/gone') > t && mark(c, 'store/' + k)) c.act({ blast: [areas.store.center[0] + (k - 1) * 1.6, areas.store.center[1] + 0.8, areas.store.center[2] + 0.4], radius: 5 + k, damage: 110, kind: 'propane' });
     return;
   }
   if (!c.used('drums') && !windowBroken(c)) return;
@@ -108,15 +119,17 @@ export function gun(c: C) {
   if (fired(c)) return;
   if (running(c)) {
     n['gun/turn'] = Math.min(TURN * 30, (n['gun/turn'] ?? 0) + 1);
-    // One man at the chain is enough to stop it.
-    for (let i = 0; i < v.count; i++)
-      if (g.s.army.hp[i] > 0 && !v.pose[i] && !v.engine[i] && Math.abs(v.y[i] - at[1]) < 2 && Math.hypot(v.x[i] - at[0], v.z[i] - at[2]) < 1.9) {
-        n['gun/runs'] = 0;
-        c.act({ setProp: 'hoist', active: true });
-        c.act({ signal: 'gun/jam' });
-        if (mark(c, 'said/jam')) c.act(lines.jam);
-        break;
-      }
+    // One man at the chain is enough to stop it, once he has had two thirds of a second with it. Running past is not enough.
+    let there = false;
+    for (let i = 0; i < v.count && !there; i++)
+      there = g.s.army.hp[i] > 0 && !v.pose[i] && !v.engine[i] && Math.abs(v.y[i] - at[1]) < 2 && Math.hypot(v.x[i] - at[0], v.z[i] - at[2]) < 1.7;
+    n['gun/held'] = Math.max(0, (n['gun/held'] ?? 0) + (there ? 1 : -0.5));
+    if (n['gun/held'] > 20) {
+      n['gun/held'] = n['gun/runs'] = 0;
+      c.act({ setProp: 'hoist', active: true });
+      c.act({ signal: 'gun/jam' });
+      if (mark(c, 'said/jam')) c.act(lines.jam);
+    }
     if (turned(c) >= TURN) n['gun/runs'] = 0;
   } else if (c.id === 'gun' && turned(c) < TURN && !c.prop('hoist')?.active) {
     n['gun/runs'] = 1;
@@ -139,6 +152,7 @@ export function gun(c: C) {
   }
   if (since(c, 'gun/lit') < 2.2) return;
   mark(c, 'gun/fired');
+  scatter(c, areas.gun.center, 24, 9);
   c.act({ signal: 'film/recoil' });
   c.act({ signal: 'gun/fired' });
 }

@@ -3,6 +3,7 @@
 // Needs only playwright-core, so it also runs on a laptop without the checkout. On the shared Mac, hold a turn (bench/page.mjs) first.
 // node live.mjs --inputs 04-new-year.json --from 4500 --seconds 12 --backend gl|gpu --tier low --size 1280x720 --url http://127.0.0.1:8090/
 //   --query "res=960x540&drs=0"  --passes (time single passes)  --cpu (sampling profile)  --shot file.png  --out file.json  --minutes 5  --freeze (stop time at --from, for pictures)
+//   --knock (with --freeze: hides one kind of thing after the other and says what each costs)
 import { execFile, spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
@@ -137,6 +138,36 @@ async function census() {
   await renderer.setAnimationLoop(loop); backend.draw = draw; gpu.begin = begin;
   return Object.entries(list).map(([k, v]) => [k, ...v]).sort((a, b) => b[3] - a[3]);
 }
+/** With time standing still: leaves out one kind of thing after the other. What a pass gets cheaper by is what that kind costs. */
+async function knock() {
+  const { ctx } = window.__game, { renderer, scene } = ctx, { gpu } = window.__render, loop = renderer.getAnimationLoop(), before = scene.onBeforeRender, kinds = new Map();
+  const middle = (l) => [...l].sort((a, b) => a - b)[l.length >> 1] ?? 0;
+  for (const o of scene.children) { const k = (o.name || o.type).replace(/[:\d].*$/, '').split('/')[0].trim() || o.type; if (!kinds.has(k)) kinds.set(k, []); kinds.get(k).push(o); }
+  // Large groups say more in parts.
+  for (const name of ['Buildings', 'Survey and pavement']) for (const o of kinds.get(name)?.[0]?.children ?? []) { const k = `${name}/${o.name || o.type}`; if (!kinds.has(k)) kinds.set(k, []); kinds.get(k).push(o); }
+  // Only what is worth asking about: the kinds that draw the most triangles.
+  const weight = new Map(), { backend, info } = renderer, draw = backend.draw, kindOf = (o) => { for (const [k, list] of kinds) if (k.includes('/') && list.some((q) => q === o || q === o.parent || q === o.parent?.parent)) return k; for (; o.parent && o.parent !== scene; o = o.parent); return [...kinds].find(([, l]) => l.includes(o))?.[0]; };
+  backend.draw = function (o, i) { const t = info.render.triangles, out = draw.call(this, o, i), k = kindOf(o.object); if (k) weight.set(k, (weight.get(k) ?? 0) + info.render.triangles - t); return out; };
+  await new Promise((r) => renderer.setAnimationLoop((...a) => { loop(...a); r(); })); backend.draw = draw;
+  const heavy = new Set([...weight].sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k]) => k));
+  let hidden = [];
+  scene.onBeforeRender = (...a) => { before.apply(scene, a); for (const o of hidden) o.visible = false; };
+  const frames = async (n) => { const main = []; await new Promise((done) => renderer.setAnimationLoop((...a) => { const t = performance.now(); loop(...a); main.push(performance.now() - t); if (main.length >= n) done(); })); return middle(main); };
+  const cost = async (list) => {
+    const was = list.map((o) => o.visible); hidden = list; await frames(4);
+    for (let i = 0; i < 60 && gpu.backlog; i++) await new Promise(requestAnimationFrame);
+    gpu.timings.clear(); gpu.profiling = true; const main = await frames(14); gpu.profiling = false;
+    for (let i = 0; i < 60 && gpu.backlog; i++) await new Promise(requestAnimationFrame);
+    hidden = []; list.forEach((o, i) => { o.visible = was[i]; });
+    const get = (k) => middle(gpu.timings.get(k) ?? []), moving = (gpu.timings.get('Shadows, moving') ?? []).reduce((a, b) => a + b, 0) / 14;
+    return [get('frame'), get('Scene'), moving, get('Transparent'), main];
+  };
+  const all = [await cost([])], out = [];
+  for (const [k, list] of kinds) { if (!heavy.has(k)) continue; out.push([k, list.length, await cost(list)]); if (out.length % 8 === 0) all.push(await cost([])); }
+  all.push(await cost([])); scene.onBeforeRender = before; await renderer.setAnimationLoop(loop);
+  const base = all[0].map((_, i) => middle(all.map((a) => a[i])));
+  return { base, spread: all.map((a) => +a[0].toFixed(1)), out: out.map(([k, n, c]) => [k, n, c.map((v, i) => +(base[i] - v).toFixed(2))]).sort((a, b) => b[2][0] - a[2][0]) };
+}
 const stats = (list) => { const s = [...list].sort((a, b) => a - b), at = (q) => s[Math.min(s.length - 1, Math.floor(q * s.length))] ?? 0; return { p50: at(0.5), p95: at(0.95), p99: at(0.99), max: at(1), mean: s.reduce((a, b) => a + b, 0) / Math.max(s.length, 1) }; };
 const run = (cmd, a) => new Promise((r) => execFile(cmd, a, { encoding: 'utf8' }, (e, out, err) => r(`${out}${err}`)));
 
@@ -188,11 +219,12 @@ try {
     for (const [k, list] of by) { list.sort((x, y) => x.ts - y.ts || y.dur - x.dur); let end = 0, wall = 0, cpu = 0; for (const e of list) if (e.ts >= end) { wall += e.dur; cpu += e.tdur ?? 0; end = e.ts + e.dur; } const label = `${processes.get(Number(k.split('/')[0])) ?? '?'}: ${names.get(k) ?? k}`, share = (b - a) / 100, was = threads[label] ?? [0, 0]; threads[label] = [was[0] + wall / share, was[1] + cpu / share]; }
   }
   const drawn = args.census ? await page.evaluate(census) : null;
+  const parts = args.knock ? await page.evaluate(knock) : null;
   if (args.shot) await page.screenshot({ path: String(args.shot), timeout: 60_000 }).catch((e) => log('no picture', String(e).slice(0, 100)));
   const gaps = got.rows.slice(1).map((r) => r[1]), col = (i) => got.rows.map((r) => r[i]);
   result = { mission: record.id, from, backend, tier, size: [width, height], query: args.query ?? '', loadMs: load, at, fps: gaps.length / (got.rows.at(-1)[0] / 1000), gap: stats(gaps), over33: gaps.filter((g) => g > 33.4).length, over50: gaps.filter((g) => g > 50).length, main: stats(col(2)), gpu: stats(col(3).filter(Boolean)), draws: stats(col(4)), triangles: stats(col(5)), scale: col(6).at(-1), simSpeed: (got.rows.at(-1)[7] - got.rows[0][7]) / 30 / (got.rows.at(-1)[0] / 1000),
     modules: Object.fromEntries(Object.entries(got.costs).map(([k, v]) => [k, { ...stats(v), perFrame: v.reduce((x, y) => x + y, 0) / got.rows.length }])), passes: Object.fromEntries(Object.entries(got.passes).map(([k, v]) => [k, stats(v)])),
-    threads: Object.fromEntries(Object.entries(threads).filter(([, v]) => v[0] > 1).sort((a, b) => b[1][0] - a[1][0]).map(([k, v]) => [k, v.map((x) => +x.toFixed(1))])), gc, machine, errors: [...errors], drawn, got };
+    threads: Object.fromEntries(Object.entries(threads).filter(([, v]) => v[0] > 1).sort((a, b) => b[1][0] - a[1][0]).map(([k, v]) => [k, v.map((x) => +x.toFixed(1))])), gc, machine, errors: [...errors], drawn, parts, got };
   if (linux) { const ps = await run('sh', ['-c', "ps -eo pss,rss,args --sort=-rss 2>/dev/null | grep -E 'chrome.*(type=renderer|type=gpu-process)' | grep -v grep | awk '{print $1,$2,($0 ~ /gpu-process/)?\"gpu\":\"renderer\"}' | head -4"]); result.rss = ps.trim().split('\n'); }
   if (args.out) writeFileSync(String(args.out), JSON.stringify(result));
   const f = (v, n = 1) => (v ?? 0).toFixed(n), three = (s) => `${f(s.p50)}/${f(s.p95)}/${f(s.max)}`;
@@ -209,6 +241,7 @@ try {
   { const inside = got.made.filter((m) => m[0] >= 0), sum = (l) => l.reduce((n, m) => n + m[1], 0).toFixed(0), after = got.made.filter((m) => m[0] > got.title), group = {}; for (const m of args.all ? got.made : after) { const g = group[`${m[2]} | ${m[3]} | ${m[4]} | ${m[5]} ${m[6]}`] ??= [0, 0]; g[0]++; g[1] += m[1]; }
     console.log(`shaders written: ${got.made.length} in ${sum(got.made)} ms, after the first view ${after.length} in ${sum(after)} ms, during the sample ${inside.length} in ${sum(inside)} ms`); for (const [k, [n, ms]] of Object.entries(group).sort((a, b) => b[1][1] - a[1][1]).slice(0, Number(args.made ?? 14))) console.log(`  ${n}x ${ms.toFixed(1)} ms  ${k}`); }
   if (drawn) console.log('census: objects, draws, triangles\n' + drawn.slice(0, 26).map(([k, a, b, c]) => `  ${String(a).padStart(5)} ${String(b).padStart(5)} ${String(c).padStart(8)}  ${k}`).join('\n'));
+  if (parts) console.log(`what each kind costs [whole frame, Scene, moving shadows, Transparent on the chip, main thread], ms. Everything: ${parts.base.map((v) => v.toFixed(1)).join(', ')}, repeats ${parts.spread.join(' ')}\n` + parts.out.slice(0, 18).map(([k, n, c]) => `  ${c.map((v) => v.toFixed(2).padStart(6)).join(' ')}  ${k} (${n})`).join('\n'));
   if (errors.size) console.log('errors', [...errors].slice(0, 5));
   void cdpBrowser;
 } catch (e) { log('FAILED', String(e).slice(0, 600)); console.log(gone, [...errors].slice(0, 6)); process.exitCode = 1; } finally { await context.close(); }

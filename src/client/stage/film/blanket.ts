@@ -19,6 +19,8 @@ export class Blanket {
     this.mesh.material = this.mesh.material as T.Material; (this.mesh.material as T.Material).userData.nearFade = false;
     this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mesh.name = 'Blanket';
   }
+  /** The next frame takes the shape at once instead of sinking into it. */
+  reset() { this.height.fill(-1); }
   /** `edge` is where the top hem lies, along the bed. */
   update(joints: Float32Array, edge: number, dt: number) {
     const { bed, height, next, at } = this, x0 = bed.x0 - 0.13, x1 = bed.x1 + 0.03, fresh = height[0] < 0;

@@ -41,6 +41,8 @@ export function crowdings(n: number) {
     recoil: new Uint8Array(n),
     /** Ticks for which he has to move on, because he was standing in a doorway. */
     narrow: new Uint8Array(n),
+    /** His part in a squad: 1 keeps the player busy, 2 and 3 go round him. */
+    part: new Uint8Array(n),
     /** What stands between him and the player. 1 at eye level, 2 at the knee, 8 once he has looked. */
     glance: new Uint8Array(n),
     /** Something solid stands where his way round would begin. */

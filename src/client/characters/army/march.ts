@@ -135,11 +135,15 @@ export class Man implements SoldierPose {
   offset: number;
   /** 1 when something frightening has just happened, 0 when he has been left in peace for a quarter of a minute. */
   unease = 0;
+  /** Weapon and shield are laid aside for a staged scene. */
+  aside = false;
   /** His outline in the far ranks. */
   far?: Far;
   /** Whole-body scenes for a man with nothing to do: leaning, squatting, tightening a strap. */
   private rests: Clip[];
   private restAt = 0;
+  private sceneOf = 0;
+  private part: Clip | undefined;
   private restLeft = 0;
   private restSeed = 1;
 
@@ -183,6 +187,16 @@ export class Man implements SoldierPose {
       this.restLeft = 24 + this.offset * 38;
     }
     return this.rests[this.restAt];
+  }
+
+  /** His part in a staged scene. Neighbours by id take different parts, so two talk and a third listens. */
+  scene(data: MotionData, seat: number): Clip | undefined {
+    if (this.sceneOf !== seat) {
+      this.sceneOf = seat;
+      const parts = data.clips.filter((c) => c.mood === 'life' && c.cls === LIFE[seat - FIRST_LIFE]);
+      this.part = parts[this.id % Math.max(1, parts.length)];
+    }
+    return this.part;
   }
 
   sample(v: SoldierView, i: number, prev: SoldierView, j: number, t: number, dt: number, fresh: boolean) {
@@ -253,6 +267,9 @@ export class Man implements SoldierPose {
 
 /** SoldierView.pose to CrowdPose. The simulation's 8 is a man on patrol with his ordinary walk, while ours is a man on his knees. */
 export const seatOf = (told: number) => (told > 7 ? 0 : told);
+/** CrowdPose from 11 on: scenes from tools/characters/army/life.py, played with empty hands. Clips are found by `cls`. */
+export const LIFE = ['cook', 'nap', 'pray', 'chat', 'load', 'groom', 'dice', 'write', 'mend', 'stare', 'haul', 'dazed', 'phone', 'slide', 'cling'] as const;
+export const FIRST_LIFE = 11;
 /** The pole across both shoulders, arms hung over it. */
 const YOKE = 'stand_pole_c';
 /** Everything a man only does when he knows there is an enemy. */
@@ -304,6 +321,7 @@ export function pose(
   else if (wall) clip = m.speed > 0.12 ? m.clips[1] : m.wall;
   else if (anim === 11) clip = c.data.clip.get(m.reaction)!;
   else if (seat === 1 || seat === 2 || seat === 5 || seat === 10) clip = m.clips[0];
+  else if (seat >= FIRST_LIFE) clip = m.scene(c.data, seat) ?? m.clips[0];
   else if (seat === 8) clip = m.clips[14];
   else if (seat === 9 || seat === 6) clip = seat === 9 || m.offset > 0.68 ? m.clips[22] : m.clips[0];
   else if (seat === 4) clip = m.clips[18];
@@ -397,7 +415,7 @@ export function pose(
     // The front that waits for its turn stands idle and faces the player. That is no rest.
     if (!seat && best < 32 * 32 && Math.abs(yaw) < 0.3) m.unease = Math.max(m.unease, 0.6);
     // Left in peace, only some men stare. The others mind their own business and glance over now and then.
-    const watching = m.unease > 0.12 || m.offset < 0.3 || Math.sin(time * 0.37 + m.offset * 61) > 0.72 ? 1 : 0.12;
+    const watching = seat >= FIRST_LIFE ? 0 : m.unease > 0.12 || m.offset < 0.3 || Math.sin(time * 0.37 + m.offset * 61) > 0.72 ? 1 : 0.12;
     m.gaze += clamp(clamp(yaw, 0.85) * watching - m.gaze, dt * 3);
     m.pitch += clamp(clamp(pitch, 0.45) * watching - m.pitch, dt * 2);
     if (m.distance < 18 && anim !== 16 && (fresh || ((Math.floor(time * 60) + m.id) & 3) === 0)) {
@@ -442,16 +460,17 @@ export function pose(
     (near && m.alive && anim !== 16 && anim !== 12 && anim !== 14 && !(reaction && (anim === PRAY || anim === COWER)) && m.seatY === 0 && (!seat || seat === 3 || seat === 7 || seat === 9)
       ? 32768
       : 0);
-  a[o + 22] = seat;
+  // The solver knows the seats it bends itself. A scene is a finished clip.
+  a[o + 22] = seat >= FIRST_LIFE ? 0 : seat;
   a[o + 23] = !m.alive ? bits(Math.min(1, (dying?.age ?? m.elapsed) * 1.8)) : 0;
   a[o + 24] = m.alive ? Math.round(m.fade * 255) : 0;
   const blink = near ? Math.max(0, 1 - Math.abs(((time + 5 * m.offset) % (3 + m.offset * 2)) - 0.09) / 0.09) : 0;
   // Nobody here has slept. Lids hang by age and character, and open wide when he is frightened.
-  const heavy = (0.33 + l.age * 0.12 + Math.max(0, -l.posture) * 0.14 + ((m.offset * 7) % 1) * 0.14) * (1 - 0.7 * m.unease),
+  const heavy = (0.56 + l.age * 0.1 + Math.max(0, -l.posture) * 0.14 + ((m.offset * 7) % 1) * 0.14) * (1 - 0.7 * m.unease),
     timid = l.contingent === 'pilgrims' || l.unit === 'levy' || l.unit === 'looter' ? 1 : l.contingent === 'lantern' || l.boss ? 0.25 : 0.55,
     fear = hurry || anim === 14 || (reaction && (anim === FLINCH || anim === PRAY || anim === COWER)) ? 220 : Math.round(170 * m.unease * timid * (0.45 + 0.55 * ((m.offset * 13) % 1)));
   a[o + 25] = near
-    ? Math.round((seat === 10 ? 1 : Math.max(heavy, blink)) * 255) |
+    ? Math.round((seat === 10 || seat === 12 ? 1 : Math.max(heavy, blink)) * 255) |
       (fear << 8) |
       (Math.round(Math.min(m.speed * 31, 160)) << 16) |
       (Math.round(f * 235) << 24)

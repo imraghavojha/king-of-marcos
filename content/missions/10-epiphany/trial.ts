@@ -1,0 +1,181 @@
+import type { Action, MissionContext } from '../../../src/sim/mission.ts';
+import type { Vec3 } from '../../../src/shared/types.ts';
+import { pose } from '../../../src/sim/roles.ts';
+import { anim } from '../../../src/sim/state.ts';
+import { host, mark, since } from '../06-home-court/host.ts';
+import { before, scatter } from './crowd.ts';
+import { ANSWER, DOCK, FLIGHT, JUDGE, NORTH_DOOR } from './places.ts';
+import { answers, lines, list } from './lines.ts';
+
+// The trial. It has no clock: the reader goes through his list until somebody stops him, and then through it again.
+// It runs in every act before the last, because one can come from every side. All memory is in the saved counters.
+type C = MissionContext;
+/** Seconds from one name to the next. */
+const TURN = 17;
+export const AWNING = 1, SHOT_JUDGE = 2, SHOT = 3, WALKED = 4, BEHIND = 5, OPENED = 6;
+export const stopped = (c: C) => c.counters.how !== undefined;
+export const flat = (a: ArrayLike<number>, b: ArrayLike<number>) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+export const slots = (c: C, name: string) => {
+  const a = host(c).s.army, k = a.groups.indexOf(name), out: number[] = [];
+  if (k > 0) for (let i = 0; i < a.view.count; i++) if (a.group[i] === k) out.push(i);
+  return out;
+};
+export const say = (c: C, key: string, line: Action) => { if (mark(c, 'said/' + key)) c.act(line); };
+
+/** Moves somebody along a way that is known to be clear, a little further each tick. True at its end. */
+export function go(c: C, id: string, key: string, way: readonly Vec3[], pace: number): boolean {
+  const h = c.person(id), { counters } = c;
+  if (!h) return false;
+  let d = (counters[key] = (counters[key] ?? 0) + pace / 30);
+  h.mode = 'wait';
+  for (let i = 1; i < way.length; i++) {
+    const long = Math.max(0.01, flat(way[i - 1], way[i]));
+    if (d > long) { d -= long; continue; }
+    const t = d / long, a = way[i - 1], b = way[i], x = a[0] + (b[0] - a[0]) * t, z = a[2] + (b[2] - a[2]) * t, y = a[1] + (b[1] - a[1]) * t, floor = host(c).world.groundHeight(x, z, y + 0.7);
+    h.position = [x, Math.abs(floor - y) < 1.2 ? floor : y, z];
+    return false;
+  }
+  h.position = [...way[way.length - 1]];
+  return true;
+}
+
+/** The list goes on. One is led out, answers, and is led back. */
+function read(c: C) {
+  const { counters } = c;
+  if (counters.name === undefined) [counters.name, counters.nameAt] = [0, c.tick + 75];
+  const n = counters.name, t = (c.tick - counters.nameAt) / 30, tick = Math.round(t * 30);
+  if (tick === 0) {
+    c.act({ speaker: 'reader', line: list[n % list.length] });
+    c.act({ signal: 'trial/name' });
+  }
+  before(c, counters.nameAt);
+  if (n === 0) {
+    // She has been standing there the whole time.
+    if (tick === 105) c.act(lines.asked);
+    if (tick === 180) c.act(lines.invoice);
+  } else {
+    if (tick === 30) {
+      if (!c.person('called')) c.act({ person: 'called', kind: 'prisoner', at: NORTH_DOOR });
+      c.act({ person: 'called', to: ANSWER, pace: 'walk' });
+    }
+    if (tick === 285) c.act(answers[(n - 1) % answers.length]);
+    if (tick === 345) {
+      c.act(lines.next);
+      c.act({ person: 'called', to: NORTH_DOOR, pace: 'walk' });
+    }
+  }
+  if (tick === 240) c.act({ signal: 'crowd/cough' });
+  if (t >= TURN) [counters.name, counters.nameAt] = [n + 1, c.tick + 1];
+}
+
+/** Everybody the four guards would have to answer for. */
+function guards(c: C, at: ArrayLike<number>, run: boolean) {
+  const g = host(c), a = g.s.army, v = a.view;
+  for (const i of slots(c, 'guards')) {
+    if (a.hp[i] <= 0 || !v.pose[i]) continue;
+    const dx = at[0] - v.x[i], dz = at[2] - v.z[i], d = Math.hypot(dx, dz);
+    v.yaw[i] = Math.atan2(-dx, -dz);
+    if (!run || d < 1.4) { v.anim[i] = anim.brace; continue; }
+    const x = v.x[i] + (dx / d) * 0.1, z = v.z[i] + (dz / d) * 0.1, y = g.world.groundHeight(x, z, v.y[i] + 0.4);
+    if (g.world.blocked(x, y, z, 0.28, 1.6)) continue;
+    [v.x[i], v.y[i], v.z[i]] = [x, y, z];
+    v.anim[i] = anim.run;
+    v.phase[i] = (v.phase[i] + 0.05) % 1;
+  }
+}
+
+/** Ends it. `how` is one of the ways above, `from` is where the fright starts. */
+export function stop(c: C, how: number, from: ArrayLike<number>) {
+  if (stopped(c)) return;
+  c.counters.how = how;
+  mark(c, 'stopped');
+  c.act({ signal: 'trial/ends' });
+  c.act({ signal: 'trial/' + ['', 'awning', 'judge', 'shot', 'walked', 'behind', 'opened'][how] });
+  c.act({ setProp: 'awning', active: false });
+  scatter(c, from);
+  // Whatever happens to those who did it, it stays done.
+  c.act({ checkpoint: true });
+}
+/** What happens on the stage in the ten seconds after. */
+function after(c: C) {
+  const { how } = c.counters, t = since(c, 'stopped');
+  // She does not wait for anybody. In the last act she comes back.
+  if (c.counters['hers/runs'] !== undefined && c.id !== 'names' && c.counters['hers/there'] === undefined && go(c, 'okafor', 'hers/way', FLIGHT, 4.6)) mark(c, 'hers/there');
+  if (t > 12) return;
+  const runs = how === SHOT ? 4.2 : how === AWNING ? 0.5 : how === OPENED ? 3 : 1.4;
+  const free = c.counters['hers/runs'] !== undefined;
+  if (how === AWNING) {
+    if (mark(c, 'canvas')) {
+      // Canvas and a foot of snow. It buries, it does not kill.
+      const g = host(c);
+      for (const i of slots(c, 'guards')) if (g.s.army.hp[i] > 0) { pose(g, i, 'patrol'); g.s.army.view.anim[i] = anim.kneel; }
+      c.act({ signal: 'awning/fall' });
+      c.act({ heroSets: { courthouse: { awning: false } } });
+    }
+    if (t > 1.6) say(c, 'canvas', lines.canvas);
+  }
+  if (how === SHOT_JUDGE && t > 1.1) say(c, 'judge', c.players.some((p) => p.position[1] > -20) ? lines.roof : lines.there);
+  if (how === SHOT) {
+    if (t > 0.8) say(c, 'inside', lines.inside);
+    if (!free && t > 0.9) {
+      // They drag her towards the door, and get as far as the end of the stage.
+      const h = c.person('okafor');
+      if (h && t < runs - 0.4) {
+        const d = Math.max(0.1, flat(NORTH_DOOR, h.position)), g = host(c), x = h.position[0] + ((NORTH_DOOR[0] - h.position[0]) / d) * 0.05, z = h.position[2] + ((NORTH_DOOR[2] - h.position[2]) / d) * 0.05;
+        h.position = [x, g.world.groundHeight(x, z, h.position[1] + 0.5), z];
+      }
+      guards(c, h?.position ?? DOCK, true);
+    }
+    if (t > runs - 0.3) say(c, 'bit', lines.bit);
+  }
+  if (how === WALKED && t > 1.3) say(c, 'who', lines.who);
+  if (how === BEHIND && t > 0.4) say(c, 'you', lines.you);
+  if (t >= runs && mark(c, 'hers/runs')) {
+    c.act({ signal: 'okafor/runs' });
+    c.act({ person: 'called', to: NORTH_DOOR, pace: 'run' });
+  }
+  // From here on they are four men with halberds and a bad evening.
+  if (t > runs + (how === AWNING ? 3.6 : 1) && mark(c, 'guards/up')) c.act({ group: 'guards', pose: how === OPENED ? 'guard' : 'join' });
+}
+
+/** Watches for the five ways. */
+function listen(c: C) {
+  const g = host(c), judge = g.s.army.boss.findIndex((b, i) => b > 0 && g.s.army.hp[i] > 0), standing = c.players.filter((p) => p.health > 0);
+  if (c.used('awning')) return stop(c, AWNING, DOCK);
+  if (c.counters.opened !== undefined) return stop(c, OPENED, JUDGE);
+  const { heard } = c.counters;
+  // What it hit is known a moment after it was heard, and that decides.
+  if (heard !== undefined && c.tick > heard + 1) return stop(c, SHOT, [c.counters['heard/x'], 0, c.counters['heard/z']]);
+  for (const e of g.events) {
+    if (e.type === 'soldierHit' && judge >= 0 && e.soldier === g.s.army.view.id[judge]) return stop(c, SHOT_JUDGE, JUDGE);
+    if (e.type === 'soldierHit' && flat(e.position, DOCK) < 60) return stop(c, SHOT, e.position);
+    if (e.type === 'explosion' && flat(e.position, DOCK) < 110) return stop(c, SHOT, e.position);
+  }
+  // A knife is quiet. Everything else is the loudest thing this Square has heard all evening.
+  if (c.noise > 30) {
+    // Three streets away it is only somebody else's trouble.
+    for (const e of g.events) if (e.type === 'shot' && flat(e.origin, DOCK) < 95 && mark(c, 'heard')) [c.counters['heard/x'], c.counters['heard/z']] = [e.origin[0], e.origin[2]];
+  }
+  for (const p of standing) {
+    const [x, y, z] = p.position;
+    if (Math.abs(y - DOCK[1]) > 3) continue;
+    const d = flat(p.position, DOCK), seat = flat(p.position, JUDGE);
+    // Behind his chair, and he makes room before he looks.
+    if (seat < 3.4 && z > JUDGE[2] - 0.6 && d > 3) {
+      if (mark(c, 'chair')) { c.act({ signal: 'judge/chair' }); c.act(lines.sit); }
+    } else if (d < 9.5 && d > 4 && z < 700 && g.s.army.view.count) say(c, 'row', lines.row);
+    if (d < 3.1) {
+      say(c, 'took', lines.took);
+      return stop(c, WALKED, [x, y, z]);
+    }
+  }
+  if (since(c, 'chair') > 2.6) return stop(c, BEHIND, JUDGE);
+}
+
+export function trial(c: C) {
+  if (stopped(c)) return after(c);
+  listen(c);
+  if (stopped(c)) return after(c);
+  read(c);
+  if ((c.counters.name ?? 0) >= 5 && since(c, 'said/five') < 0 && c.tick - c.counters.nameAt > 75) say(c, 'five', lines.five);
+}
