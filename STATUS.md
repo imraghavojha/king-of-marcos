@@ -1,7 +1,8 @@
 state: ready
-step: tests of tests/missions, a to l, on 5a86579a of build are done: `tests-5a86579a.txt`. 32 files, 730 tests, 719 passed, 11 failed, 0 skipped. New since 552917bc: 4. Gone: 10,
-among them the men who prayed and the checkpoint that did not go on the same way twice. One of the new ones is in the game: a soldier drops 5.4 m off the gantry in one tick (army.ts).
-Nothing repaired. Lab share 2 of 4 on 5a86579a is on `cloud/lab-5a86579a-2-of-4`. Older runs: `tests-552917bc.txt`, `tests-894f210a.txt`, `tests-c18095e3.txt`, `tests-6680d1eb.txt`.
+step: tests of tests/missions, a to l, on ec0bb15b (cloud/new-walk) are done: `tests-ec0bb15b.txt`. 33 files, 740 tests, 722 passed, 18 failed, 0 skipped; in tests/sim 3 more, in course.
+12 are new, sorted there: 5 faults of the game, 4 tests that expect the old walk, 2 that trip over something else, 1 missing row. **Look at two before it goes live**: whoever walks straight
+at a wall slides along it at 1.5 m/s (`src/shared/movement.ts:630`), and mission 14 has no gatemen (`14-office-hours/places.ts:44` lies outside the act's ground). Nothing repaired.
+Lab share 2 of 4 on ec0bb15b is on `cloud/lab-ec0bb15b-2-of-4`. Older runs: `tests-5a86579a.txt`, `tests-552917bc.txt`, `tests-894f210a.txt`, `tests-c18095e3.txt`, `tests-6680d1eb.txt`.
 My buildings are as before: all four of the third brief are ready for build (`dorm-chautauqua`, `dorm-college-inn`, `west-central-plant`, `west-housing-office`); waiting for pictures.
 ## Take over
 - `tools/city/heroes/west-housing-office`: the Housing Office (c34856). New. It needs the newest `west-kit`.

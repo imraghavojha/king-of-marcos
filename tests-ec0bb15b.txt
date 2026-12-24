@@ -1,0 +1,290 @@
+Tests on ec0bb15b (branch cloud/new-walk), 24 December 2026
+Done as on 5a86579a: clean checkout with the packs that its tools/cloud/inputs.json names. Linux, 4 processors, node 22.24. Every file a process of its own, four at once, at most
+eight minutes a file. No file ran out of time, none was cancelled, no test was skipped.
+
+SHORT, against 5a86579a
+
+- tests/missions a to l: 740 tests, 722 passed, 18 failed, in 9 files (11 in 6 files on 5a86579a). The ten files of tests/sim besides my share: 3 failures, all in course (none before).
+- 12 are new, 2 are gone, 9 are as before. Of the 12 new ones 5 are faults of the GAME, 4 are tests that expect the old walk, 2 are tests that trip over something else, 1 is a missing row.
+- Look at 1 and 2 before it goes live. 1 meets every player at every wall.
+
+THE NEW ONES, THE FAULTS OF THE GAME FIRST. The last column: does it pass with the old walk (gait.on = false)?
+
+THE GAME IS WRONG
+ 1. sim/course:198     whoever walks straight at a wall or a table slides along it at 1.5 m/s, to the right, even if he looks a little to the left        since ec0bb15b   passes
+ 2. all:46             mission 14: the gatemen do not exist. Their place lies outside the ground of the act, none of them is ever there                  since fbde4cf7   fails too
+ 3. dine-in:660        mission 3: running with a bowl does not spill it any more. A sprint needs 10 m for it, the ways are 7 to 11 m long                 since c3ad0588   passes
+ 4. home-court:848     mission 6, zero: the men with torches attack somebody who only stands there. Older than the new walk, which shows it              since c3ad0588   passes, by luck
+ 5. fire-12:54         mission 12: at the end of the fire he is below floor four. The known one, now in "when nobody has heard anything"                  since fbde4cf7   fails too
+THE TEST EXPECTS THE OLD WALK
+ 6. sim/course:79      the run-up is too short, and without the sprint key. With a sprint and 5 ticks more it passes                                     since ec0bb15b   passes
+ 7. sim/course:130     the same: 7 ticks from standing to the jump. With 22 ticks he lands on the other slab                                             since ec0bb15b   passes
+ 8. life-04:205        he runs for 0.6 s and is at 3.9 m/s by then; the candle goes out above 5. With 1.2 s it passes                                     since c3ad0588   passes
+ 9. home-court:249     the student needs 11.4 s down to the table and not 8.4. Zero comes after 70.0 s, the test wants less than 68, the clock has 80       since c3ad0588   passes
+THE TEST TRIPS OVER SOMETHING ELSE
+10. life-11:407        he is healed by 20, and in the same tick somebody hits him for 25. One second later in the test and it passes                      since c3ad0588   passes, by luck
+11. life-01:197        somebody stands at the lamp for longer than the test waits for the dark: the men have pastimes now (pastime.ts)                    since fbde4cf7   fails too
+A MISSING ROW
+12. c-signals:9        for 09-top-down: `mason/hangs` and `mason/up` are not in SIGNALS.md                                                               since 30f4a17d   fails too
+
+- GONE, 2: command:256 (the man who drops off the gantry) and fire-12:54 in "when somebody has killed the blind man" (see 5: it has moved to another of the three fires).
+  command:256 passes since c3ad0588, but WITH THE OLD WALK IT STILL FAILS, in the same words. So the drop in army.ts is probably not mended, it only does not come up here any more.
+- STILL THERE, 9: c-signals:9 for 01, 02, 03, 04, 12 and 16 (the same names as before), c-game:18 (stadium/encore), life-04:226 (the shirt), home-court:423 (cameras, root is null).
+- The switch: src/shared/gait.ts alone does not turn the lab's tests back. tools/lab/gait.ts, which every test with a real level loads, sets gait.on again. Both have to be off, or
+  LAB_GAIT=1 for the second. With only the first one off I had 9 failures "with the old walk" which were none.
+- Not run: tests/missions from m to z, and in tests/sim everything but the ten files at the end.
+- A second run of every file with a failure is still going on; its result will stand here.
+- "since" was found by running the twelve on every commit from 5a86579a to ec0bb15b.
+
+WHAT IS BEHIND THEM. Nothing repaired. What is said to be tried was tried in throwaway copies.
+
+1. src/shared/movement.ts:630, the rule "Then he goes along it: the smallest turn to either side that is free". It is there for walls that stand askew, but it works at every wall, with
+   turns up to 77 degrees, and asks the right side first. Measured, W alone, after six seconds:
+      looks at a wall of 20 m      new walk                old walk
+      straight                     6.9 m to the right      0.1 m
+      2 degrees to the left        6.5 m to the RIGHT      1.0 m to the left
+      5 degrees to the left        8.1 m to the left       2.5 m to the left
+   At a table 4 m wide he is round it after three seconds, which is what the test says. Tried: without this rule the test passes and he stands still at the wall; turns only up to 56
+   degrees change nothing. Not tried: to ask for the side first towards which he looks, and to leave the rule out where he looks at the wall squarely. The three other parts of this
+   test (beam, slab, low door) are not wrong.
+2. content/missions/14-office-hours/places.ts:44. northStreet went from [-735, -5, 312] to [-672, -7.6, 300], so that they do not shoot into the opening film. The act `site` has the
+   regions site, street and road; site ends at x = -700 there, street at z = 274. No field of the ground lies within 12 m of the new place. Counted, with four players: 0 gatemen at the
+   beginning and 0 after 30 s. With the old place 6, and the test passes. Either the region gets a corner more, or the place comes back inside it.
+3. content/missions/03-dine-in/kitchen.ts:65 counts (pace - 2.4) * 0.35 a second and takes 0.5 away. That was made for 4.8 and 7.65 m/s. At 3.5 m/s (W alone) it stays at zero, so not
+   even the sliding is ever seen. At a sprint it slides after 5.8 m and spills after 10.0 m, from standing and straight on. The four ways from the counter are 11.2, 9.3, 8.4 and
+   7.1 m. The numbers want the old pace: `fit` in src/shared/stride.ts is made for that.
+4. content/missions/06-home-court/roof.ts:31. After 26 s they stop and take the pose `guard`, and a guard who looks at somebody notices him (src/sim/wits.ts). Until then they are led and
+   see nothing. I stood still at ten places on the court for 40 s: with the old walk I was noticed at 6 of them, with the new one at 8, always 27 to 33 s after the beginning. The test
+   stands at one place, and that one was free with the old walk. By the test's own words whoever walks is one of them. What comes after this line in the test has not been run.
+5. The player of the test ends at height 10.8, floor four is at 13; unhurt, all steps of the fire done. Of the seeds 1 to 4 only seed 1 ends there. Since the railings of 38c5015f, see
+   tests-552917bc.txt. How he gets there I did not look at.
+6. and 7. Worth knowing for the missions: with W alone nobody gets over a gap of 4 m any more, not even to its far lip. With a sprint he does. The old walk did it with W alone.
+8. content/missions/04-new-year/life.ts:201 asks for more than 5 m/s. A sprint has that after a second. So in the game it still works, for whoever really comes running.
+9. content/missions/06-home-court/army.ts, `student`. She is worth 10 s now and was worth 13. If that is enough, the limit in the test should be 72.
+10. 60 + 20 - 25 = 55. The test looks only at that one tick, as its comment says, and this time the blow came in it.
+11. Tried: without `pastimes` in src/sim/index.ts it passes. In the act `truck` one to three men are within 10 m of the lamp for 25 s and more, and as long as one is, it goes on again.
+
+MY SHARE: tests/missions, names from a to l
+
+file                                       tests  passed  failed  skipped  seconds
+tests/missions/all.test.ts                    32      31       1        0     30.9
+tests/missions/b-game.test.ts                  4       4       0        0      7.1
+tests/missions/blanco-15.test.ts              28      28       0        0    105.6
+tests/missions/c-game.test.ts                  2       1       1        0      1.5
+tests/missions/c-signals.test.ts              16       9       7        0      1.5
+tests/missions/caught.test.ts                  4       4       0        0      9.9
+tests/missions/command.test.ts                36      36       0        0    118.0
+tests/missions/dine-in.test.ts                88      87       1        0    331.6
+tests/missions/epiphany.test.ts               72      72       0        0    312.9
+tests/missions/every-1.test.ts                 6       6       0        0     47.2
+tests/missions/every-2.test.ts                 6       6       0        0     48.9
+tests/missions/every-3.test.ts                 6       6       0        0     27.6
+tests/missions/every-4.test.ts                 6       6       0        0     18.6
+tests/missions/every-5.test.ts                 6       6       0        0     23.0
+tests/missions/every-6.test.ts                 6       6       0        0     28.1
+tests/missions/every-7.test.ts                 6       6       0        0     32.7
+tests/missions/every-8.test.ts                 6       6       0        0     28.9
+tests/missions/explore.test.ts                 3       3       0        0     20.5
+tests/missions/fire-12.test.ts                10       9       1        0     96.4
+tests/missions/first-day.test.ts              15      15       0        0     18.1
+tests/missions/gladiator.test.ts              15      15       0        0     63.3
+tests/missions/ground-15.test.ts               3       3       0        0     18.7
+tests/missions/gym.test.ts                    24      24       0        0     10.1
+tests/missions/home-court.test.ts             65      62       3        0    184.1
+tests/missions/last-mile.test.ts              20      20       0        0      8.6
+tests/missions/life-01.test.ts                17      16       1        0     94.5
+tests/missions/life-04.test.ts                44      42       2        0    102.2
+tests/missions/life-11.test.ts                21      20       1        0     69.9
+tests/missions/life-12.test.ts                27      27       0        0     73.1
+tests/missions/life-13.test.ts                29      29       0        0    156.0
+tests/missions/life-14.test.ts                37      37       0        0    128.0
+tests/missions/life-15.test.ts                39      39       0        0    100.7
+tests/missions/life-16.test.ts                41      41       0        0    166.8
+33 files                                     740     722      18        0
+
+EVERY FAILING TEST OF MY SHARE, word for word (after "|" stands the message of the test)
+
+not ok  14-office-hours stands on ground that can be walked on
+  test at tests/missions/all.test.ts:46, the line that failed: 51
+  | Expected values to be strictly deep-equal:
+  | + actual - expected
+  | 
+  | + [
+  | +   'site: gatemen is 22 m from ground they can walk to'
+  | + ]
+  | - []
+
+not ok  every flag of the campaign is still earned somewhere in its mission
+  test at tests/missions/c-game.test.ts:18, the line that failed: 30
+  | 04-new-year never signals stadium/encore, so stadium can no longer be freed
+
+not ok  01-quiet-hours staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'leads',
+  | +   'life/door',
+  | +   'buzzer',
+  | +   'box'
+  | + ]
+  | - []
+
+not ok  02-toll-road staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'cart/pull',
+  | +   'cars/horns'
+  | + ]
+  | - []
+
+not ok  03-dine-in staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'lantern'
+  | + ]
+  | - []
+
+not ok  04-new-year staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'mouth',
+  | +   'grilleA',
+  | +   'grilleB',
+  | +   'grilleS',
+  | +   'lashing0',
+  | +   'lashing1',
+  | +   'laneA0',
+  | +   'laneB0',
+  | +   'laneA1',
+  | +   'laneB1',
+  | +   'love'
+  | + ]
+  | - []
+
+not ok  09-top-down staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'mason/hangs',
+  | +   'mason/up'
+  | + ]
+  | - []
+
+not ok  12-quiet-floor staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'life/chess/moved',
+  | +   'life/tally/takes'
+  | + ]
+  | - []
+
+not ok  16-first-day staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'life/shirts',
+  | +   'life/laces',
+  | +   'life/english',
+  | +   'life/relief',
+  | +   'life/lesson',
+  | +   'life/chess',
+  | +   'life/receipts',
+  | +   'life/birds',
+  | +   'life/dog',
+  | +   'life/phones'
+  | + ]
+  | - []
+
+not ok  kitchen: running spills it, three times at most, and it costs soup and not the mission
+  test at tests/missions/dine-in.test.ts:660, the line that failed: 663
+  | Expected values to be strictly equal:
+  | 
+  | 0 !== 3
+
+not ok  the fire, when nobody has heard anything: every step in its turn, everybody out alive
+  test at tests/missions/fire-12.test.ts:54, the line that failed: 64
+  | The expression evaluated to a falsy value:
+  | 
+  |   assert.ok(Math.abs(p.g.s.players[0].position[1] - FOUR) < 1)
+
+not ok  three ways not to wait for zero: lean on it yourself, clear the court for the student, or let the rows out
+  test at tests/missions/home-court.test.ts:249, the line that failed: 254
+  | and it is no use
+
+not ok  every camera of the film stands in free air and sees what it looks at
+  test at tests/missions/home-court.test.ts:423, the line that failed: 435
+  | "Cannot read properties of null (reading 'add')"
+
+not ok  zero: whoever walks is one of them, whoever runs is looked at once, and whoever shoots has begun it again
+  test at tests/missions/home-court.test.ts:848, the line that failed: 851
+  | The expression evaluated to a falsy value:
+  | 
+  |   assert.ok(alive(calm, 'torch0') >= 3 && pose(calm, 'torch0') > 0)
+
+not ok  lamp: it goes on for whoever passes, turned round it costs them a second, and it can be shot out
+  test at tests/missions/life-01.test.ts:197, the line that failed: 200
+  | it never goes out
+
+not ok  3, Walter: somebody in a hurry blows out the candle, and then it takes longer to read
+  test at tests/missions/life-04.test.ts:205, the line that failed: 206
+  | Expected values to be strictly equal:
+  | 
+  | false !== true
+
+not ok  3, Walter: his shirt is known in the cheap seats, and something comes over the wall for it
+  test at tests/missions/life-04.test.ts:226, the line that failed: 227
+  | Expected values to be strictly equal:
+  | 
+  | false !== true
+
+not ok  light: a battery there and a battery back, held for you, and out while somebody shoots
+  test at tests/missions/life-11.test.ts:407, the line that failed: 424
+  | 0
+
+
+BESIDES MY SHARE: the same ten files of tests/sim as on 5a86579a
+
+file                                       tests  passed  failed  skipped  seconds
+tests/sim/acts.test.ts                        22      22       0        0      2.4
+tests/sim/boss-yards.test.ts                   7       7       0        0     22.9
+tests/sim/courage.test.ts                      8       8       0        0      3.1
+tests/sim/course.test.ts                      28      25       3        0      5.1
+tests/sim/fifth.test.ts                       16      16       0        0      0.7
+tests/sim/manner.test.ts                       7       7       0        0      9.6
+tests/sim/mission-tools.test.ts               15      15       0        0      1.1
+tests/sim/nerve.test.ts                        7       7       0        0      4.8
+tests/sim/specialists.test.ts                 22      22       0        0      1.5
+tests/sim/town.test.ts                        40      40       0        0     16.8
+10 files                                     172     169       3        0
+
+not ok  he jumps short, catches the far lip, hangs, moves along and pulls himself up
+  test at tests/sim/course.test.ts:79, the line that failed: 81
+  | 
+
+not ok  he jumps from a sinking slab to one that rises, and takes its speed with him
+  test at tests/sim/course.test.ts:130, the line that failed: 136
+  | 0,0,-4.265625
+  | 
+  | -1 !== 1
+
+not ok  he ducks before a beam, a slab that has come down and a low door, but not before a table
+  test at tests/sim/course.test.ts:198, the line that failed: 206
+  | 2.361328125,0,-4.6259765625stand
