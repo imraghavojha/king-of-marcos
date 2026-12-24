@@ -7,17 +7,18 @@ Nothing changes for players: without `?car=2` every car drives as before.
 - `src/sim/vehicles.ts`: **small patch in a file the owner of the engine is changing too.** `struck()` (one car hits another), `burden()` (rain and cargo), `hands` (a mission drives a car), and `integrateVehicle` gets one more callback.
 - `content/missions/yard/drive.ts` and one line in `content/missions/index.ts`: the driving course as data, `?mission=yard-drive&car=2`.
 - `tests/sim/film/station.mjs`: `QUERY` adds to the address. `tests/net/evening.ts`: `--car 2`. `tests/net/car-exact.test.ts`, `tests/sim/driving/`: new.
-- `src/sim/ram.ts`: a car with tyres loses speed by the weight of what it breaks. A plank fence costs a pickup 1 km/h, no longer everything.
+- `src/sim/ram.ts`: a car with tyres loses speed by the weight of what it breaks. A plank fence costs a pickup 1 km/h, no longer everything. It goes through the wall of a house at 58 km/h and has 49 left.
 - `src/sim/vehicles.ts`: men, bodies and whoever is dragged cost speed by weight (`WEIGHT`). A braced spear still stops a car, as in docs/DESIGN.md. A car that slides sideways sweeps people away too.
 - `src/client/vehicles/car.ts`, `trail.ts`, `impacts.ts`: with tyres, body and wheels stand as the model says, tyres smoke when they are dragged, and the body bends on the side a blow came from. Test: `stance.test.ts`.
 - `src/sim/bed.ts` (new): whoever stands on the bed and shoots does not hold on. In a hard bend he is told, about a second later he is thrown. Letting go of the aim, ducking, or a softer bend keeps him on. Shot tyres go flat.
 - `src/sim/vehicles.ts`: asks `bump()` of `src/sim/cars.ts` what a car pays for hitting a player.
 - `src/shared/car.ts`: help for beginners (the engine eases and an inner wheel brakes when the nose pushes wide), and a stick that is fine near the middle.
+- `src/shared/car-mirror.patch`: for the owner of the engine, see below. Not applied here.
 - `src/client/vehicles/view.ts` (new, nobody calls it yet): what the camera of a driver needs.
 - `tests/sim/fifth.test.ts`, `mission-tools.test.ts`: two tests say what they expect for either position of the switch.
 ## Tested
-- **Lab, one game of every player, new cars and old ones.** 01: all 19 finish, both ways. 02: 19 of 19 without a fault, both ways. 11: all 12 finish, with the old cars one did not. 13: the pair stops in `tower`, both ways. 15 with build b6c5193: the same two faults as the build (strangers lost in `officers`, 23 s in `ridge`). None of the faults comes from a car.
-- **On the line** (`tests/net/evening.ts`, 20 evenings, 80 and 150 ms, 2 % loss): pulls over 30 cm at the wheel 3.0 a minute before, about 2 now; jerks in a car 15 before, about 12 now. Not better in every act; table and reasons under "On the line" in `src/shared/CAR.md`. With the patch for mirror.ts, see below.
+- **Lab, one game of every player, new cars and old ones.** 01: all 19 finish, both ways. 02: 19 of 19 without a fault, both ways. 11 on build b6152d5: all 12 finish, with the old cars one did not. 11 on build b6c5193, with its new strangers: the same trespasser stops in `load` both ways, strangers get lost in `load`, `chase` and `wagons` both ways, and one of two also in `run` with the new cars. That one was not followed. 13: the pair stops in `tower`, both ways. 15 with build b6c5193: the same two faults as the build (strangers lost in `officers`, 23 s in `ridge`). None of the faults comes from a car.
+- **On the line** (`tests/net/evening.ts`, 20 evenings, 80 and 150 ms, 2 % loss): pulls over 30 cm at the wheel 3.0 a minute before, 1.8 now; jerks in a car 15.1 before, 11.5 now; the largest single pull 3.2 m before, 4.4 m now (a braced spear, most likely). Not better in every act; table and reasons under "On the line" in `src/shared/CAR.md`. With the patch for mirror.ts, see below.
 - **Cost:** 15 steps on the map of mission 1 take 0.105 ms. The old cars: 0.02 ms.
 - All tests with vehicles in both positions of the switch, on build b6c5193: one fails, `crew.test.ts` "alone a friend rings". It fails in the build as well.
 - Nine scripted children with full keys only reach the end of 975 m of winding road, none spins. Table in `src/shared/CAR.md`.

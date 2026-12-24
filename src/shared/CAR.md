@@ -135,18 +135,20 @@ Twenty evenings of two minutes with four bots on a line that loses 2 %, build b6
 |---|---|---|---|---|
 | 01 drive, 80 | 53 → 33 | 10.0 → 4.1 | 3.2 → 3.8 | 9.4 → 7.2 |
 | 01 drive, 150 | 53 → 23 | 8.9 → 3.5 | 1.8 → 4.4 | 7.9 → 5.8 |
-| 02 out, 80 | 9 → 38 | 3.2 → 3.3 | 1.0 → 0.5 | 12.5 → 6.3 |
-| 02 out, 150 | 30 → 19 | 2.0 → 3.5 | 1.4 → 2.6 | 11.5 → 8.2 |
-| 02 strip, 80 | 29 → 27 | 1.8 → 1.6 | 2.2 → 0.6 | 7.0 → 5.8 |
-| 02 strip, 150 | 22 → 25 | 1.2 → 2.0 | 1.6 → 2.6 | 8.4 → 4.9 |
-| 11 wagons, 80 | 1 → 14 | 0 → 1.0 | 0.1 → 1.7 | 7.6 → 5.3 |
+| 02 out, 80 | 9 → 37 | 3.2 → 2.1 | 1.0 → 0.5 | 12.5 → 6.3 |
+| 02 out, 150 | 30 → 27 | 2.0 → 1.8 | 1.4 → 1.0 | 11.5 → 7.4 |
+| 02 strip, 80 | 29 → 26 | 1.8 → 1.5 | 2.2 → 0.6 | 7.0 → 5.7 |
+| 02 strip, 150 | 22 → 24 | 1.2 → 1.3 | 1.6 → 2.8 | 8.4 → 4.6 |
+| 11 chase, 80 | 0 → 16 | 0 → 5.7 | 0 → 2.2 | 114 → 61 |
+| 11 chase, 150 | 16 → 5 | 7.5 → 0 | 2.6 → 0.2 | 127 → 147 |
+| 11 wagons, 80 | 1 → 14 | 0 → 0.2 | 0.1 → 0.3 | 7.6 → 4.6 |
 | 11 wagons, 150 | 0 → 4 | 0 → 0 | 0.1 → 0.2 | 7.7 → 9.3 |
-| all, with 11 chase | 26 → 24 | 3.0 → 2.2 | 3.2 → 4.4 | 15.1 → 11.7 |
+| all | 26 → 24 | 3.0 → 1.8 | 3.2 → 4.4 | 15.1 → 11.5 |
 
-Better together, not in every row: 02 at 150 ms and the wagons have more pulls. What was looked at closely:
-- The largest ones in the table are a braced spear, which only the server knows of, and which stops a car as docs/DESIGN.md wants it. The old cars had the same leap at such a man.
-- The small ones in 11 are men who are run over. The server alone knows what each of them costs.
-- 11 chase says little: the bots climb in and out of a parked truck, and the meter counts the step to the seat as a jerk of the ride, about 130 a minute with the old cars as well.
+Better together, not in every row. What is known:
+- The largest in 01 at 80 ms were followed one by one: men with a braced spear. Only the server knows of them, and they stop a car as docs/DESIGN.md wants it. The largest at 150 ms (4.4 m, from 16 to 4.5 m/s) looks the same and was not followed.
+- The small ones in 11 wagons come in rows while the car slows down by itself, as when men are run over. The server alone knows what each of them costs.
+- 11 chase says little about driving: a minute or two of it, in which the bots climb in and out of a parked truck. The meter counts the step to the seat as a jerk of the ride.
 
 Fifteen steps on the map of mission 1 cost 0.105 ms (one in a hundred 0.26 ms) on a cloud machine. The old cars: 0.02 ms.
 
