@@ -65,6 +65,8 @@ Ten small situations after docs/LIFE.md, in `life.ts`, drawn in `src/client/stag
 
 The act in Blanco Hall, in `blanco.ts`, drawn in `src/client/stage/missions/15-blanco.ts`, tested in `tests/missions/blanco-15.test.ts`. Outside it is a fight. Inside it is a house at dinner, and as long as nobody shouts it stays one.
 
+**How it goes.** A ride of 190 m behind men who run home. The lawn, a fight of under a minute, or round it. Then the house, quiet or loud. Then six seconds at the rope with everybody on their way up.
+
 **Their plan.** The officers knew this day would come and wrote it down (four sheets on the third floor, in the room of the clerk). It has five sentences, and each of them is a hole:
 
 | Their sentence | What they do | The hole |
@@ -95,7 +97,8 @@ The act in Blanco Hall, in `blanco.ts`, drawn in `src/client/stage/missions/15-b
 - `beacon` leads floor by floor, first to the stair, then to the next landing. A light three ceilings up says nothing about where the stair is.
 - The three doors are opened as broken panels in the first tick. That also gives the soldiers' map the whole house: without it nobody inside can walk.
 - The bell cannot stand in the kitchen, where it would be prettier. The soldiers' map does not reach it.
-- While everybody is inside, `director` is off. The lawn fills again only for somebody who is out there.
+- The act is `quiet`: no groups by chance, no reinforcements. Whoever stands on the lawn stands there because their plan says so. With them the machine fought up to four minutes on the grass before it saw the house.
+- It begins on the field, 190 m from the door, after a duel that costs every round. So `respite()` sends whoever is still there home for good, and puts two boxes of ammunition and a horse next to each player. Only for those who are more than 90 m away.
 
 **From others**, from memory, no frames and no code
 - *Dishonored*, Lady Boyle and the brothel: several ways into one house, each with its own idea, and the reward is that the front of the house never learns of it.

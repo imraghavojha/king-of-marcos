@@ -1,4 +1,4 @@
-import type { Act, Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
+import type { Act, Action, Beat, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { PlayerState, UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { UNITS } from '../../../src/shared/constants.ts';
 import { PACE } from '../../../src/shared/gait.ts';
@@ -9,7 +9,7 @@ import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { cast, doing, engage, one, rise, towards } from '../10-epiphany/cast.ts';
 import { areas } from './places.ts';
-import { fallen } from './works.ts';
+import { fallen, scatter } from './works.ts';
 
 // The act "officers": up through Blanco Hall to the one rope that holds the banner. Outside it is a fight, inside it is a house full of
 // people who do not know yet. They have a plan for the day somebody comes, and every way up is a hole in it. NOTES.md, "Officers".
@@ -20,6 +20,7 @@ const FOREVER = 4e9;
 const flat = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const line = (speaker: string, line: string): Action => ({ speaker, line });
 export const lines = {
+  home: line('mohit', 'Look at them run. All the same way. That’s where they live, isn’t it?'),
   door: line('raghav', 'They rode a horse in through the door. The door’s just open. Go!'),
   back: line('dhruv', 'Somebody’s propped the back door open with a keg.'),
   quiet: line('aadin', 'Listen. Forks. They’re having dinner. They don’t know we’re in here.'),
@@ -79,8 +80,25 @@ const MESS: [UnitId, Vec3][] = [['sergeant', [-1337.1, 23.67, 210.7]], ['knight'
 const TABLE: Vec3 = [-1337, 23.67, 211.6];
 const G = { watch: 'hall/watch', mess: 'hall/mess', boy: 'hall/boy', clerk: 'hall/clerk', edge: 'hall/edge', asleep: 'hall/asleep', head: 'hall/head' };
 const looks = (at: Vec3, to: Vec3) => Math.atan2(at[0] - to[0], at[2] - to[2]);
+/** Their captain is beaten, and whoever is still on the field runs home. The act begins 190 metres from the door, and after him nobody
+ *  has a round left: so there is ammunition where they stand, and a horse for each. Not for somebody who is at the house already. */
+const FIELD = 90;
+export const afield = (p: PlayerState) => flat(p.position, doorstep.portal) > FIELD && !indoors(p);
+function respite(c: C) {
+  const { land } = host(c), out = c.players.filter(up).filter(afield);
+  out.forEach((p, k) => {
+    scatter(c, p.position, 110, 25);
+    const [x, y, z] = p.position, d = flat(p.position, doorstep.portal), ahead = (by: number, side: number): Vec3 => [x + ((doorstep.portal[0] - x) * by - (doorstep.portal[2] - z) * side) / d, y, z + ((doorstep.portal[2] - z) * by + (doorstep.portal[0] - x) * side) / d];
+    const put = (at: Vec3): Vec3 => { const i = land?.near(at, 12) ?? -1; return i < 0 ? at : land!.point(i); };
+    c.act({ reward: 'ammo', at: put(ahead(3, 1.5)) }); c.act({ reward: 'ammo', at: put(ahead(5, -1.5)) });
+    const at = put(ahead(11, k % 2 ? 4 : -4)); c.act({ vehicle: 'horse', at, yaw: looks(at, doorstep.portal), tag: 'hall/horse/' + (k + 1) });
+  });
+  // They do not come back. scatter() would call them after its time is up.
+  if (out.length) delete c.counters.regroup;
+}
 function movein(c: C) {
   const m = host(c), n = Math.min(4, Math.max(1, c.players.length));
+  respite(c);
   for (const o of OPEN) open(c, o.at);
   const go = (group: string, unit: UnitId, at: Vec3, to: Vec3) => { const s = one(group, unit, at, looks(at, to)); if ('spawn' in s) s.spawn.contingent = 'household'; c.act(s); };
   go(G.watch, WATCH[0], STAIRS.west.stand[1], STAIRS.west.well);
@@ -419,8 +437,7 @@ function threshold(c: C) {
   const { s } = host(c), a = s.army, v = a.view, m = c.counters, alive = c.players.filter(up), all = alive.length > 0 && alive.every(indoors), some = alive.some(indoors);
   if (some && mark(c, 'hall/in')) { cue(c, 'hall/in'); }
   if (all) m['hall/all'] ??= c.tick; else delete m['hall/all'];
-  const shut = since(c, 'hall/all') > 1, call = !some && c.elapsed < 130;
-  if ((m['hall/called'] ?? 1) !== +call) { m['hall/called'] = +call; c.act({ director: call }); }
+  const shut = since(c, 'hall/all') > 1;
   for (let i = 0; i < v.count; i++) {
     if (!(a.hp[i] > 0) || v.engine[i] || a.boss[i] || inside(HOUSE, v.x[i], Math.min(v.y[i], ROOF), v.z[i])) continue;
     const key = 'hall/bag/' + v.id[i];
@@ -454,11 +471,6 @@ export function beacon(c: C): Vec3 | string | null {
   return next === undefined ? stair.out : [stair.foot[0], next, stair.foot[2]];
 }
 
-const porch: Encounter[] = [
-  { id: 'porch', contingent: 'household', units: ['duelist', 'manAtArms', 'levy'] },
-  { id: 'guard', contingent: 'orsola', units: ['spearman', 'spearman', 'dog'] },
-  { id: 'runners', contingent: 'orsola', units: ['levy', 'spearman', 'levy'] },
-];
 const high = (at: Vec3, by: number): Vec3 => [at[0], at[1] + by, at[2]];
 export const hallProps: NonNullable<Mission['props']> = [
   { id: 'hall/bell', at: high(PLACES.bell, 1.9), via: 'shot', radius: 0.5, actions: [] },
@@ -472,10 +484,12 @@ export const officers = (works: Beat[], seen: Action): Act => ({
   id: 'officers',
   goal: 'The war banner',
   region: ['blanco', 'heights'],
+  // Whoever is on this lawn stands there because their plan says so. Nobody else comes.
+  quiet: true,
   beacon,
   arrive: [
     { weather: 'clear', hour: 17.2 }, { reward: 'ammo', at: 'touch' }, { reward: 'ammo', at: 'lawn' }, { reward: 'heal', at: 'lawn' }, { reward: 'ammo', at: 'siege' }, { reward: 'heal', at: 'siege' }, { reward: 'ammo', at: 'mess' },
-    { reward: 'bottle', at: [-1334.2, 23.67, 208.8] }, { reward: 'bottle', at: [-1335.8, 26.53, 212.4] }, { reward: 'bottle', at: [-1276.4, 23.67, 262.4] }, { reward: 'heal', at: [-1282.4, 26.53, 252.6] }, { reward: 'ammo', at: [-1318.8, 29.39, 232] },
+    { reward: 'ammo', at: [-1337.6, 26.53, 218] }, { reward: 'bottle', at: [-1334.2, 23.67, 208.8] }, { reward: 'bottle', at: [-1335.8, 26.53, 212.4] }, { reward: 'bottle', at: [-1276.4, 23.67, 262.4] }, { reward: 'heal', at: [-1282.4, 26.53, 252.6] }, { reward: 'ammo', at: [-1318.8, 29.39, 232] },
   ],
   population: [
     { id: 'colours', kind: 'guard', at: 'lawn', count: [3, 4, 5, 6], units: ['manAtArms', 'spearman', 'levy'], contingent: 'household' },
@@ -483,11 +497,11 @@ export const officers = (works: Beat[], seen: Action): Act => ({
     { id: 'door', kind: 'guard', at: 'portal', count: [2, 2, 3, 4], units: ['spearman', 'manAtArms'], contingent: 'household' },
     { id: 'mounts', kind: 'horses', at: 'circle', count: [2, 2, 3, 4] },
   ],
-  pressure: { limit: 5, rest: [28, 42], mix: porch, mobs: false, specials: false },
   beats: [
     ...works,
     { id: 'hall', when: (c) => (hall(c), false), actions: [] },
     { id: 'see', when: (c) => !!c.looks([-1326.6, 37, 212.6], 130), actions: [seen] },
+    { id: 'home', when: (c) => c.elapsed > 2 && c.players.some((p) => up(p) && afield(p)), actions: [lines.home] },
     { id: 'door', gap: 5, when: (c) => !!c.near(doorstep.portal, 34) && !c.players.some(indoors), actions: [lines.door] },
     { id: 'back', gap: 5, when: (c) => !!c.near(doorstep.back, 22) && !c.players.some(indoors), actions: [lines.back] },
     { id: 'quiet', gap: 2, when: (c) => since(c, 'hall/in') > 1.5 && c.counters['hall/shout'] === undefined && c.counters['hall/up'] === undefined, actions: [lines.quiet] },

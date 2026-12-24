@@ -4,10 +4,11 @@ import { Game } from '../../src/sim/index.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { route } from '../../tools/lab/route.ts';
 import { ANIMS, UNITS } from '../../src/shared/constants.ts';
-import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
+import { Button, type SimEvent, type Snapshot, type UnitId, type Vec3 } from '../../src/shared/types.ts';
 import { beacon, CASK, doorstep, DUTY, HOUSE, indoors, OPEN, PLACES, STAIRS } from '../../content/missions/15-open-gym/blanco.ts';
 import { areas } from '../../content/missions/15-open-gym/places.ts';
 import { inside } from '../../src/sim/region.ts';
+import { poses } from '../../src/sim/roles.ts';
 import { openGym } from '../../src/client/stage/missions/15.ts';
 import { common } from '../../src/client/stage/common.ts';
 import { Timeline } from '../../src/client/stage/score.ts';
@@ -21,13 +22,14 @@ const NONE = { moveX: 0, moveY: 0, yaw: 0, pitch: 0, buttons: 0, weaponSlot: 0 }
 type How = 'crouch' | 'jog' | 'sprint';
 class Run {
   g: Game; events: SimEvent[] = []; snap!: Snapshot; hurt = 0;
-  constructor(players = 1, seed = 5) {
+  constructor(players = 1, seed = 5, from = AWAY, left: UnitId[] = []) {
     this.g = new Game({ seed, mission: '15-open-gym', players: Array.from({ length: players }, (_, id) => ({ id, name: '', character: CREW[id] })) }, level());
     this.tick(); this.g.runtime.act({ goto: 'officers' });
-    this.put(AWAY); this.wait(1.4, AWAY);
+    for (const unit of left) this.g.runtime.act({ spawn: { unit, at: [from[0] + 6, from[1], from[2] + 9], count: 2, group: 'left' } });
+    this.put(from); this.wait(1.4, from);
     assert.equal(this.g.s.objective?.id, 'officers');
     // What happens on the lawn is not what is asked here.
-    this.clear();
+    if (!left.length) this.clear();
   }
   /** Nobody outside, as if they had fought well. */
   clear() { const a = this.g.s.army, v = a.view; for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !/^(hall|life)/.test(a.groups[a.group[i]] ?? '')) this.g.runtime.retire(v.id[i]); this.g.s.director.enabled = false; }
@@ -247,6 +249,23 @@ test('the beacon leads: the nearer door, then the nearer stair floor by floor, t
   assert.deepEqual(at(LOBBY), STAIRS.west.foot); assert.equal(at(STAIRS.west.foot)[1], 26.53); assert.equal(at([-1339.8, 26.53, 223.92])[1], 29.39); assert.deepEqual(at([-1339.8, 29.39, 223.92]), STAIRS.west.out);
   assert.deepEqual(at([-1356, 17.95, 186]).map((v) => +v.toFixed(2)), [-1339.8, 17.95, 223.92]); assert.equal(at([-1274.33, 17.95, 268.25])[1], 20.81); assert.deepEqual(at([-1295, 26.53, 251]), [-1274.33, 26.53, 268.25]); assert.ok(off(at([-1330, 32.25, 216]), areas.banner.center) < 0.1);
   assert.equal(typeof beacon, 'function'); assert.ok(UNITS.length);
+});
+test('across the field: whoever is still there runs home, and everybody has two boxes and a horse', () => {
+  const middle: Vec3 = [-1284, 21.9, -5];
+  for (const crew of [1, 4]) {
+    const r = new Run(crew, 5, middle, ['levy', 'spearman']), { g } = r, { s } = g, v = s.army.view, k = s.army.groups.indexOf('left');
+    let men = 0; for (let i = 0; i < v.count; i++) if (s.army.group[i] === k && s.army.hp[i] > 0) { men++; assert.equal(v.pose[i], poses.indexOf('flee'), 'he runs'); }
+    assert.ok(men > 0); assert.equal(s.counters.regroup, undefined, 'and he does not come back'); assert.equal(s.director.enabled, false, 'nobody else comes');
+    const horses = s.vehicles.filter((c) => c.tag?.startsWith('hall/horse/'));
+    assert.equal(horses.length, crew);
+    const spots = horses.map((h) => [...h.position] as Vec3);
+    for (const at of spots) assert.ok(s.players.some((p) => off(p.position, at) < 24));
+    assert.ok(s.pickups.filter((q) => q.reward === 'ammo' && s.players.some((p) => off(p.position, q.position) < 16)).length >= 2 * crew);
+    // A horse is in its own way, so they step aside first.
+    horses.forEach((h, n) => { h.position = [-1262, 60, 10 + 5 * n]; }); r.tick();
+    for (const [x, y, z] of spots) assert.ok(!g.world.blocked(x, y + 0.4, z, 0.6, 1.3), 'a horse has room');
+  }
+  assert.ok(!new Run(1, 5, [-1322, 22, 196]).g.s.vehicles.some((c) => c.tag?.startsWith('hall/horse/')), 'nobody who stands at the house gets one');
 });
 test('the stairs hold a fight, not a charge, and when a flight is gone the sign shows the other one', () => {
   const r = new Run(), w = r.g.world, last = [...w.around(STAIRS.west.well[0], STAIRS.west.well[2], 3.5)].filter((j) => w.boxes[j].panel.kind === 'stair' && w.boxes[j].owner === j).sort((a, b) => w.boxes[b].panel.center[1] - w.boxes[a].panel.center[1]);
