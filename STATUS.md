@@ -1,16 +1,17 @@
-state: working
-step: The deaf guard once more, commit 34f9499a, 20 of 32 games
+state: done
+step: The deaf guard once more, commit 34f9499a, 32 of 32 games
 
 <!-- unrest2 -->
-## The deaf guard once more, missions 14 and 1: without > with the repair (20 of 32 games)
+## The deaf guard once more, missions 14 and 1: without > with the repair (32 of 32 games)
 Commit 34f9499a. Without: the same commit with `src/sim` of 843a01ac (fields.ts, nerve.ts, wits.ts differ). `zz-acts.ts play`, four at a time. All lines unchanged in `unrest2-without.jsonl` and `unrest2-with.jsonl`.
 
 | Mission, crew | Downs per ten minutes | Seed by seed | Minutes a game | Games not to the end | Pushes by the lab |
 |---|---|---|---|---|---|
 | 14-office-hours, alone (6 seeds) | **2.01 > 1.30** | 3.40 > 0.00, 0.00 > 0.92, 2.28 > 1.93, 2.95 > 3.74, 2.34 > 0.00, 1.79 > 0.92 | 9.1 > 10.2 | 0 > 0 | 2 > 1 |
 | 14-office-hours, with four (4 seeds) | **1.37 > 3.16** | 2.62 > 3.01, 0.99 > 2.64, 0.32 > 2.51, 1.14 > 4.12 | 9.5 > 9.7 | 0 > 0 | 2 > 4 |
+| 01-quiet-hours, with four (6 seeds) | **1.09 > 0.80** | 1.28 > 0.31, 0.52 > 0.00, 1.19 > 0.79, 0.72 > 0.29, 1.93 > 2.32, 0.89 > 0.86 | 8.4 > 8.9 | 0 > 0 | 2 > 1 |
 
-Downs are per player; all seeds together are weighted by time. The same to the tick on both sides: 0 of 10 pairs.
+Downs are per player; all seeds together are weighted by time. The same to the tick on both sides: 0 of 16 pairs.
 <!-- /unrest2 -->
 
 <!-- unrest -->
