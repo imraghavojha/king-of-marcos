@@ -1,17 +1,17 @@
 diff --git a/content/missions/09-top-down/cloth.ts b/content/missions/09-top-down/cloth.ts
-index bc6c928..6b28037 100644
+index 322ec38..61cbd14 100644
 --- a/content/missions/09-top-down/cloth.ts
 +++ b/content/missions/09-top-down/cloth.ts
-@@ -35,7 +35,7 @@ export function hang(c: C, i: number) {
-   const g = host(c), { at, side } = WINDOWS[i];
-   c.counters['cloth/window'] = i;
+@@ -42,7 +42,7 @@ export function hang(c: C, i: number) {
    forget(c, 'cloth/hung');
+   c.counters['cloth/wait'] = turning(c);
+   c.counters['cloth/hands'] = 0;
 -  for (const k of ['horn', 0, 1, 2, 'l0', 'l1', 'l2']) forget(c, 'cloth/' + k);
 +  for (const k of ['horn', 'stone0', 'stone1', 'stone2', 'l0', 'l1', 'l2']) forget(c, 'cloth/' + k);
    mark(c, 'cloth/hung');
    c.act({ signal: 'cloth/hung' });
    c.act({ signal: 'cloth/' + side });
-@@ -101,7 +101,7 @@ function stones(c: C) {
+@@ -111,7 +111,7 @@ function stones(c: C) {
    const side = WINDOWS[c.counters['cloth/window']].side, to = TARGETS[side];
    if (t >= HORN && mark(c, 'cloth/horn')) blow(c);
    LAND.forEach((land, k) => {
