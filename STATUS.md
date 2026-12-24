@@ -1,7 +1,7 @@
 state: done
 step: the bosses and the new way of moving: table, rule and patches (ready after each, now all three)
 
-**This branch is cloud/moving-bodies (c386eed1, with build 1dad4903) and my part on top. It goes in with cloud/moving-bodies, never alone.** Without `gait.on` my bosses play the same to the last digit.
+**This branch is cloud/moving-bodies (5fcd9daa) and my part on top. It goes in with cloud/moving-bodies, never alone.** Without `gait.on` my bosses play the same to the last digit.
 
 ## Take over
 1. **The table**, `src/sim/bosses/GAIT.md`: every attack of every boss and named opponent, old, new, and new with the rule; what was unfair, what was too easy; openings; hard; bots at 0.25, 0.4 and 0.6 s; whole fights.
@@ -12,8 +12,9 @@ step: the bosses and the new way of moving: table, rule and patches (ready after
 **For cloud/moving-bodies:** touched are only `src/sim/bosses/*`, `tests/sim/boss-*` and STATUS.md. Your flat ten ticks (`heed`) are replaced there by `more(reach)`; `b.warned(ticks)` without a way still gives them. Merging gives a conflict in STATUS.md only: keep yours.
 
 ## Tested, on the merged state, with the old and the new way of moving
-- All ten `tests/sim/boss-*.test.ts`: 104 pass, none fail.
-- With the patches: mission 10 72 of 72, 4 (`gladiator`) 15 of 15, 12 16 and 27 of 27, 3 71 of 74, 4 (`life-04`) 42 of 44. Without patches: 8 36 of 36, 15 15 of 15 and 38 of 39.
+- All nine `tests/sim/boss-*.test.ts`: 104 pass, none fail.
+- With the patches, on c386eed1: mission 10 72 of 72, 4 (`gladiator`) 15 of 15, 12 16 and 27 of 27, 3 71 of 74, 4 (`life-04`) 42 of 44. Without patches: 8 36 of 36, 15 15 of 15 and 38 of 39.
+- On 5fcd9daa again: boss tests, table and bots, all the same.
 - The six red ones are red on c386eed1 without anything of mine, too: `dine-in` "keys: the lanterns get in", "call: two are faster", "call: whoever does nothing"; `life-04` "life: all of it goes on", "3, Walter: somebody in a hurry"; `life-15` "the house: all of it goes on" (`life/beds 8.10`).
 - Not run: the whole suite and the full lab.
 
