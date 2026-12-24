@@ -111,6 +111,9 @@ export const SWIMMERS: { from: P; to: P; starts: number }[] = [
   { from: [462, 176], to: [483.5, 190], starts: 20 }, { from: [458, 184], to: [482.6, 193], starts: 26 }, { from: [466, 196], to: [482.8, 201.6], starts: 18 }, { from: [470, 150], to: [500, 137], starts: 34 },
   { from: [452, 158], to: [480, 188], starts: 38 }, { from: [448, 128], to: [408, 128], starts: 40 }, { from: [474, 122], to: [507, 120], starts: 30 }, { from: [456, 84], to: [404, 90], starts: 44 },
 ];
+/** The timber bridge is just awash. On it stand those who would rather have the boat than a place in it. */
+export const DECK = { from: [427, 186.9] as P, to: [439.6, 186.9] as P, y: -39.5 };
+export const HOLDS: (typeof UNITS)[number][] = ['crossbowman', 'levy', 'hookman', 'spearman', 'levy', 'crossbowman', 'levy', 'crossbowman', 'levy', 'spearman'];
 /** Every soldier of the lake, in the order in which they come. */
 export const crew: { spot: string; unit: (typeof UNITS)[number]; at: Vec3 }[] = [
   ...spots.flatMap((s) => Array.from({ length: s.men }, (_, k) => ({ spot: s.id, unit: (({ roof: ['crossbowman'], post: ['levy', 'spearman'], table: ['knight'], drum: ['sergeant'], bus: ['levy', 'levy', 'engineer', 'spearman'] }) as Record<string, (typeof UNITS)[number][]>)[s.id][k], at: [s.at[0] + (s.stand?.[k][0] ?? 0), -41, s.at[2] + (s.stand?.[k][1] ?? 0)] as Vec3 }))),

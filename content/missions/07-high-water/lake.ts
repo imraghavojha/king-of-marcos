@@ -5,10 +5,10 @@ import { launch } from '../../../src/sim/combat.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { lake as level, LAKE, RISE, RIVER, spread, wet } from './basin.ts';
-import { closed } from './dam.ts';
+import { calm, closed } from './dam.ts';
 import { ANGLER } from './places.ts';
 import { lines } from './lines.ts';
-import { crew, DECK_Y, DOOR, door, DOWN, ebb, FLOATS, goes, LANE, MOORED, sail, SHORE, SLIP, spots, STALL, SWIMMERS, UP, type Spot } from './lakeside.ts';
+import { crew, DECK, DECK_Y, DOOR, door, DOWN, ebb, FLOATS, goes, HOLDS, LANE, MOORED, sail, SHORE, SLIP, spots, STALL, SWIMMERS, UP, type Spot } from './lakeside.ts';
 
 /**
  * The same park, and two metres of water on it. What the army put into its river has stopped at the next bridge, and the
@@ -333,6 +333,45 @@ function swim(c: C) {
 
 /** The door, the boat, the bus. */
 const ACTS = ['tide', 'lake', 'horse', 'drift'];
+/** How many hold the timber bridge. */
+const holding = (c: C) => Math.min(HOLDS.length, 7 + c.players.length);
+/**
+ * Not everybody wants to be helped. A few on the timber bridge want the boat, and they still have their bolts. They cannot
+ * leave it: they stay on the planks, wherever they would like to go. When the bus comes by they have a better idea.
+ */
+function holdouts(c: C) {
+  const g = host(c), a = g.s.army, v = a.view, m = c.counters, b = boat(c), h = bus(c);
+  if (mark(c, 'lake/holds')) for (let k = 0; k < holding(c); k++) c.act({ spawn: { unit: HOLDS[k], at: [DECK.from[0] + ((DECK.to[0] - DECK.from[0]) * (k + 0.5)) / holding(c), DECK.y, DECK.from[1]], pose: 'guard', wakes: 'hurt', fixed: true, group: 'holdouts', contingent: 'redBoar' } });
+  const group = a.groups.indexOf('holdouts'), men: number[] = [];
+  if (group >= 0) for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && a.group[i] === group) men.push(i);
+  if (!men.length || !b) return;
+  if (since(c, 'lake/boat') > 4 && Math.hypot(b.position[0] - 433, b.position[2] - 187) < 46 && mark(c, 'lake/ours')) { c.act({ group: 'holdouts', pose: 'join' }); c.act(cue('lake/ours')); c.act(lines.ours); }
+  if (since(c, 'lake/ours') < 0) return;
+  // The bus. It passes so close that nobody has to be told.
+  if (since(c, 'lake/bus') >= 0 && h && since(c, 'lake/jump') < 0 && Math.hypot(h.position[0] - 440, h.position[2] - 190) < 13 && mark(c, 'lake/jump')) { c.act(cue('lake/jump')); c.act(lines.jump); }
+  const t = since(c, 'lake/jump');
+  men.forEach((i, n) => {
+    if (t < 0) {
+      if (v.water[i] || v.x[i] < DECK.from[0] || v.x[i] > DECK.to[0] || Math.abs(v.z[i] - DECK.from[1]) > 0.45 || v.y[i] < DECK.y - 0.5) {
+        v.x[i] = Math.max(DECK.from[0], Math.min(DECK.to[0], v.x[i])); v.z[i] = Math.max(DECK.from[1] - 0.45, Math.min(DECK.from[1] + 0.45, v.z[i])); v.y[i] = g.world.groundHeight(v.x[i], v.z[i], -38.4); v.water[i] = 0;
+      }
+      return;
+    }
+    if (!h || since(c, 'lake/jam') >= 0) { if (mark(c, `lake/left/${n}`)) g.runtime.retire(v.id[i]); return; }
+    keep(c, i);
+    // One after the other, over the rail and onto the roof.
+    const s = Math.sin(h.yaw), k = Math.cos(h.yaw), u = n % 2 ? 0.55 : -0.55, w = -3.8 + 0.95 * n, to: Vec3 = [h.position[0] + u * k + w * s, h.position[1] + 3.1, h.position[2] - u * s + w * k], go = Math.max(0, Math.min(1, (t - 0.35 * n) / 0.8));
+    if (go <= 0) return;
+    if (go >= 1) { put(c, i, to, h.yaw + n, n % 3 ? 'kneel' : 'cheer'); return; }
+    put(c, i, [v.x[i] + (to[0] - v.x[i]) * go * 0.3, v.y[i] + (to[1] + Math.sin(go * Math.PI) - v.y[i]) * go * 0.4, v.z[i] + (to[2] - v.z[i]) * go * 0.3], Math.atan2(v.x[i] - to[0], v.z[i] - to[2]), 'run');
+  });
+}
+/** Nobody on dry ground is an enemy any more. Those on the planks are. */
+export function truce(c: C) {
+  const group = host(c).s.army.groups.indexOf('holdouts');
+  if (since(c, 'lake/ours') < 0 || since(c, 'lake/jump') >= 0) { calm(c, group); return; }
+  calm(c, group, true);
+}
 export function lake(c: C) {
   const g = host(c), m = c.counters;
   // A screen that comes later, and a save that is older, have the ground without it.
@@ -349,6 +388,7 @@ export function lake(c: C) {
   adrift(c);
   people(c);
   swim(c);
+  holdouts(c);
   reins(c);
   // It hurts nobody any more. Cold, that is all.
   if (since(c, 'lake/jam') > DOWN + 1.5 && mark(c, 'lake/over')) {

@@ -10,7 +10,7 @@ import './bands.ts';
 import { big, moment, pointer } from './moment.ts';
 import { life, people, SAWS, things } from './life.ts';
 import { since } from '../06-home-court/host.ts';
-import { drained, heading, lake, landed } from './lake.ts';
+import { drained, heading, lake, landed, truce } from './lake.ts';
 import { spots } from './lakeside.ts';
 import { lines } from './lines.ts';
 
@@ -229,7 +229,7 @@ export default {
       arrive: [{ director: false }, { alert: false }, { weather: 'rain', hour: 17.54 }, cue('lake/rises')],
       beats: [
         always,
-        { id: 'calm', when: (c) => (calm(c), false), actions: [] },
+        { id: 'calm', when: (c) => (truce(c), false), actions: [] },
         { id: 'backs', when: (c) => c.elapsed > 4, actions: [lines.backs] },
         { id: 'rises', gap: 3, when: (c) => c.elapsed > 9, actions: [lines.rises] },
         { id: 'fish', gap: 2, when: (c) => since(c, 'lake/ride') > 9, actions: [lines.fish] },
@@ -247,7 +247,7 @@ export default {
       arrive: [{ director: false }, { alert: false }],
       beats: [
         always,
-        { id: 'calm', when: (c) => (calm(c), false), actions: [] },
+        { id: 'calm', when: (c) => (truce(c), false), actions: [] },
         { id: 'glass', when: (c) => c.elapsed > 1.5, actions: [lines.glass] },
       ],
       nudge: () => [lines.idleLake],
@@ -264,7 +264,7 @@ export default {
       arrive: [{ director: false }, { alert: false }],
       beats: [
         always,
-        { id: 'calm', when: (c) => (calm(c), false), actions: [] },
+        { id: 'calm', when: (c) => (truce(c), false), actions: [] },
         { id: 'horse', when: (c) => c.elapsed > 2, actions: [lines.horse] },
       ],
       nudge: () => [lines.idleHorse],
@@ -281,7 +281,7 @@ export default {
       arrive: [{ director: false }, { alert: false }, cue('lake/horn')],
       beats: [
         always,
-        { id: 'calm', when: (c) => (calm(c), false), actions: [] },
+        { id: 'calm', when: (c) => (truce(c), false), actions: [] },
         { id: 'horn', when: (c) => c.elapsed > 1.5, actions: [lines.horn] },
         { id: 'drains', when: (c) => since(c, 'lake/jam') > 5, actions: [lines.drains] },
       ],

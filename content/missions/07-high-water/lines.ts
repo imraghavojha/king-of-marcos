@@ -49,6 +49,8 @@ export const lines = {
   swims: say('mohit', 'She’s not getting in. She’s swimming.'),
   slow: say('dhruv', 'Slower. She can’t keep up.'),
   idleHorse: say('dhruv', 'Somebody has to get that horse.'),
+  ours: say('mate', 'That’s our boat! Bring it here!'),
+  jump: say('aadin', 'They’re taking the bus. They’re actually taking the bus.'),
   fouls: say('dhruv', 'Something’s round the propeller.'),
   freed: say('mohit', 'It’s a tent. It’s one of their tents.'),
   help: say('neighbour', 'Hey. Hey! It’s going the wrong way!'),
