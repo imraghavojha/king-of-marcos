@@ -30,6 +30,12 @@ const rule = (prefix: string, gain: number, ref: number, roll: number, bus: Bus,
 const RULES: [string, Spec][] = [
   // What the army is up to, told by ear (calls.ts).
   rule('call.', 1, 30, 0.6, 'call', 9, 2, 0.3, 0.02),
+  // What somebody with a name is about to do (tells.ts). The chain and the hooves also say how far away he is.
+  rule('tell.chain', 1, 5, 0.85, 'world', 10, 3, 0.35, 0.04), rule('tell.hooves', 0, 12, 0.7, 'world', 10, 4, 0.3, 0.03), rule('tell.', 0, 9, 0.6, 'world', 10, 3, 0.2, 0.02),
+  // What missions 5, 6 and 7 announce by name (signals.ts).
+  rule('sig.bell.hall', -2, 45, 0.6, 'world', 9, 2, 0.3, 0), rule('sig.bell.wool', 2, 5, 0.9, 'world', 6, 2, 0.2, 0.03), rule('sig.bell.held', 0, 14, 0.8, 'world', 7, 2, 0.2, 0.03), rule('sig.bell.hand', -2, 7, 0.75, 'world', 8, 2, 0.2, 0.01), rule('sig.bell.', -3, 26, 0.7, 'world', 8, 3, 0.25, 0),
+  rule('sig.rope', 0, 5, 0.9, 'world', 6, 2, 0.15, 0.05), rule('sig.claws', -2, 6, 0.8, 'world', 6, 3, 0.25, 0.05), rule('sig.pa.', -2, 30, 0.6, 'world', 6, 2, 0.4, 0.01), rule('sig.horn', -2, 70, 0.5, 'call', 9, 2, 0.2, 0), rule('sig.jet.bursts', -2, 14, 0.75, 'world', 8, 3, 0.2, 0.03), rule('sig.jet', 0, 7, 0.9, 'world', 7, 2, 0.15, 0),
+  rule('sig.deep', 0, 30, 0.6, 'loud', 9, 2, 0.05, 0.02), rule('sig.wave', -1, 40, 0.5, 'loud', 10, 2, 0.05, 0), rule('sig.board', -2, 30, 0.55, 'loud', 9, 2, 0.15, 0), rule('sig.seats', -2, 24, 0.6, 'loud', 9, 2, 0.15, 0), rule('sig.', -2, 18, 0.65, 'world', 8, 3, 0.2, 0.02),
   // What a mission is remembered by (picture.ts). Quiet, and heard because nothing else is there.
   rule('drop.gutter', 0, 6, 0.9, 'world', 3, 3, 0.35, 0.06), rule('drop.well', 1, 9, 0.8, 'world', 3, 3, 0.5, 0.06), rule('oar.far', 1, 40, 0.8, 'world', 5, 2, 0.1, 0.05), rule('flood.growl', -7, 1, 1, 'bed', 6, 2, 0, 0), rule('pool.lap', 0, 1, 1, 'bed', 4, 1, 0, 0),
   rule('trunk.knock', -2, 20, 0.8, 'world', 5, 2, 0.2, 0.08), rule('hull.creak', 1, 3, 0.9, 'world', 5, 2, 0.1, 0.06), rule('axle', -5, 34, 0.7, 'world', 7, 2, 0.2, 0.05), rule('fly.rope', 0, 11, 0.8, 'world', 4, 2, 0.4, 0.06), rule('spoon', 2, 5, 0.9, 'world', 5, 4, 0.35, 0.05),

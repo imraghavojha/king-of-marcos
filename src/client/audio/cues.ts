@@ -2,9 +2,10 @@ import type { SimEvent, Vec3 } from '../../shared/types.ts';
 import type { Speech } from '../stage/lines.ts';
 import type { Scene } from './engine.ts';
 import { FLAT, NOW, OPEN, URGENT } from './mixer.ts';
+import { spot, toldAs } from './signals.ts';
 
-/** Sound, trim, seconds to wait, flags. */
-type Hit = [id: string, db?: number, wait?: number, flags?: number];
+/** Sound, trim, seconds to wait, flags, speed. */
+export type Hit = [id: string, db?: number, wait?: number, flags?: number, rate?: number];
 const DUCT = OPEN | NOW;
 
 /** What a staged moment sounds like. The first rule that matches the signal wins. See content/missions/SIGNALS.md. */
@@ -107,8 +108,21 @@ export class Cues {
     CHANGES[name]?.(this.scene);
     if (name === 'horn') { this.horn = place ?? 'somewhere'; return; }
     if (name.startsWith('special/')) { this.announce(name.slice(8), place); return; }
+    if (this.told(name, place)) return;
     const hits = this.find(name);
     if (hits) this.ring(hits, place ?? this.where(name));
+  }
+
+  /** What this mission means by it (signals.ts). */
+  private told(name: string, place?: Vec3) {
+    const { scene } = this, as = toldAs(scene.mission, name);
+    if (!as) return false;
+    const { told, part } = as, fill = (id: string) => id.replace('#', part);
+    if (told.cut) scene.mixer.cut(fill(told.cut), 0.12);
+    // Below zero: first the sound itself, then nothing for that long.
+    if (told.hush) { if (told.hush > 0) this.hush(told.hush); else this.hush(-told.hush, 1.3); }
+    if (told.hits) this.ring(told.hits.map(([id, ...rest]) => [fill(id), ...rest]), place ?? spot(scene, told, part, name));
+    return true;
   }
 
   /** Special enemies on their way. One clear call from the right direction, and everything else steps back to let it through. */
@@ -132,6 +146,7 @@ export class Cues {
   at(name: string, position: Vec3) {
     // The first horn of the war. The simulation's own signal for it, sent in the same moment, must not blow a second one.
     if (name === 'horn/first') { this.horn = position; this.first = true; return; }
+    if (this.told(name, position)) return;
     const hits = this.find(name); if (hits) this.ring(hits, position);
   }
   private find(name: string) {
@@ -139,7 +154,7 @@ export class Cues {
     if (hits === undefined) { const rule = RULES.find(([test]) => test.test(name)); this.known.set(name, (hits = rule ? (rule.slice(1) as Hit[]) : null)); }
     return hits;
   }
-  private ring(hits: Hit[], [x, y, z]: Vec3) { for (const [id, db = 0, wait = 0, flags = 0] of hits) this.scene.mixer.play(id, x, y, z, db, flags, 1, wait); }
+  ring(hits: Hit[], [x, y, z]: Vec3) { for (const [id, db = 0, wait = 0, flags = 0, rate = 1] of hits) this.scene.mixer.play(id, x, y, z, db, flags, rate, wait); }
 
   /** Where a signal happens: its prop, an area with the same name, the current goal, or beside the player. */
   /** Where a signal happens that did not say so. */

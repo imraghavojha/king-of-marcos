@@ -12,6 +12,7 @@ import { Mass } from './mass.ts';
 import { Tide } from './tide.ts';
 import { Pictures } from './picture.ts';
 import { Calls } from './calls.ts';
+import { Tells } from './tells.ts';
 import { Mixer, voicesOf } from './mixer.ts';
 import { Music, SCORE } from './music.ts';
 import { Surroundings } from './place.ts';
@@ -41,7 +42,7 @@ export class Scene {
   readonly space = new Space();
   mixer!: Mixer; music!: Music; reverb!: Reverb; core!: Core; out!: AudioNode;
   readonly fight = new Fight(this); readonly host = new Host(this); readonly voices = new Voices(this);
-  readonly players = new Players(this); readonly garage = new Garage(this); readonly around = new Surroundings(this); readonly cues = new Cues(this); readonly film = new Film(this); readonly touch = new Touch(this); readonly steel = new Steel(this); readonly stunts = new Stunts(this); readonly mass = new Mass(this); readonly tide = new Tide(this); readonly picture = new Pictures(this); readonly calls = new Calls(this);
+  readonly players = new Players(this); readonly garage = new Garage(this); readonly around = new Surroundings(this); readonly cues = new Cues(this); readonly film = new Film(this); readonly touch = new Touch(this); readonly steel = new Steel(this); readonly stunts = new Stunts(this); readonly mass = new Mass(this); readonly tide = new Tide(this); readonly picture = new Pictures(this); readonly calls = new Calls(this); readonly tells = new Tells(this);
   mission = '';
   /** The library mission starts with a silencer on the pistol. */
   quietGuns = false;
@@ -123,7 +124,7 @@ export class Scene {
         else if (goals?.some((o) => o.id === e.phase)) this.music.won(false);
         else if (e.phase.startsWith('director/')) this.music.mood = e.phase.slice(9);
         else if (this.calls.signal(e.phase, e.at) || this.film.signal(e.phase)) continue;
-        else { this.cues.signal(e.phase, e.at); this.picture.signal(e.phase, e.at); }
+        else { if (!this.tells.signal(e.phase, e.at)) this.cues.signal(e.phase, e.at); this.picture.signal(e.phase, e.at); }
       }
     }
     // What is drawn now is heard now. The rest of the frame can take a while.
@@ -195,5 +196,5 @@ export class Scene {
     trim.loud = trim.world = trim.bed = trim.call = fx; trim.voice = trim.line = curve(s.voices);
   }
 
-  reset() { this.mixer.silence(); this.fight.reset(); this.host.reset(); this.voices.reset(); this.players.reset(); this.garage.reset(); this.around.reset(); this.cues.reset(); this.film.reset(); this.touch.reset(); this.steel.reset(); this.stunts.reset(); this.mass.reset(); this.tide.reset(); this.picture.reset(); this.calls.reset(); this.music.reset(); }
+  reset() { this.mixer.silence(); this.fight.reset(); this.host.reset(); this.voices.reset(); this.players.reset(); this.garage.reset(); this.around.reset(); this.cues.reset(); this.film.reset(); this.touch.reset(); this.steel.reset(); this.stunts.reset(); this.mass.reset(); this.tide.reset(); this.picture.reset(); this.calls.reset(); this.tells.reset(); this.music.reset(); }
 }

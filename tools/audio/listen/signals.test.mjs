@@ -1,0 +1,101 @@
+// node --test --experimental-strip-types --no-warnings tools/audio/listen/signals.test.mjs : what scenes, missions and bosses announce by name is heard, from the right place, and as what it is.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { CAMPAIGN, loadMission } from '../../../content/missions/index.ts';
+import { TOLD, toldAs } from '../../../src/client/audio/signals.ts';
+import { Tells } from '../../../src/client/audio/tells.ts';
+import { CALL, FLAT, URGENT } from '../../../src/client/audio/mixer.ts';
+import { specOf } from '../../../src/client/audio/sounds.ts';
+import { UNITS } from '../../../src/shared/constants.ts';
+import { BOSSES } from '../../../src/shared/look.ts';
+import { stage } from './bench.mjs';
+
+const root = new URL('../../../', import.meta.url).pathname, read = (f) => fs.readFileSync(root + f, 'utf8');
+const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : /\.ts$/.test(e.name) ? [path.join(d, e.name)] : []));
+const PACK = ['reports/whole-audio', 'assets/built/audio', 'reports/standin-audio'].map((d) => `${root}${d}/sounds.json`).find((f) => fs.existsSync(f)), sounds = PACK ? JSON.parse(fs.readFileSync(PACK, 'utf8')).sfx : null;
+/** The scene of a mission without its world: areas, props and signals. */
+function play(mission, props = [], areas = {}, men = 0) {
+  const o = stage(men), { scene, clock, ctx } = o, plays = [], stopped = [], real = scene.mixer.play.bind(scene.mixer);
+  scene.mission = mission; ctx.level = { mission: { id: mission, areas, objectives: [] } }; ctx.snapshot.props = props; scene.music = { ...scene.music, won() {}, mood: '' };
+  scene.mixer.play = (id, x, y, z, db = 0, flags = 0, rate = 1, delay = 0) => { const s = real(id, x, y, z, db, flags, rate, delay); plays.push({ id, x, y, z, db, flags, rate, at: clock.currentTime + delay, sounds: s > 0 }); return s; };
+  const cut = scene.mixer.cut.bind(scene.mixer); scene.mixer.cut = (id, f) => { stopped.push(id); cut(id, f); };
+  const run = (s) => { for (const end = clock.currentTime + s; clock.currentTime < end - 1e-6;) { clock.currentTime += 1 / 30; scene.mixer.frame(0, 1.6, 0, 0, 0, -1); scene.film.update(); scene.cues.update(); scene.calls.update(); } };
+  const send = (phase, at) => scene.events([{ type: 'mission', id: mission, phase, at }]);
+  run(1); return { ...o, plays, stopped, run, send };
+}
+/** What a mission writes down as a signal, with # for whatever is put in. */
+const written = (id) => walk(`${root}content/missions/${id}`).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+const doc = read('content/missions/SIGNALS.md').split(/^## /m).slice(1), named = (m) => [...doc.find((s) => s.startsWith(m)).matchAll(/^\| ([^|]+) \|/gm)].flatMap((r) => r[1].split(',').map((s) => s.trim().replace(/`/g, ''))).filter((s) => s && !/^-+$|^Signal/.test(s));
+
+test('every sound named in the tables exists and has a level of its own', { skip: !sounds && 'no pack here' }, () => {
+  const none = specOf('no such thing'), wrong = [], look = (from, hits) => { for (const [id] of hits ?? []) for (const n of id.includes('#') ? ['0', '1', '2'] : ['']) { const s = id.replace('#', n); if (!sounds[s]) wrong.push(`${from}: ${s} is not packed`); if (/^(sig|tell)\./.test(s) && specOf(s) === none) wrong.push(`${from}: ${s} has no rule`); } };
+  for (const [m, t] of Object.entries(TOLD)) for (const [k, v] of Object.entries(t)) look(`${m} ${k}`, v.hits);
+  for (const n of bossSignals()) look(n, Tells.find(n));
+  assert.deepEqual([...new Set(wrong)], []);
+});
+test('no name in the tables that the missions do not know, and every place exists', async () => {
+  const wrong = [], films = walk(root + 'src/client/stage/film/scenes').map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+  for (const [m, table] of Object.entries(TOLD)) {
+    const id = CAMPAIGN.find((c) => c.startsWith(m)), mission = await loadMission(id), src = written(id) + films, names = named(m), known = new Set(names.map((n) => n.replace(/\d+|<n>|\bn\b/, '#').replace(/([a-z])n$/, '$1#')));
+    for (const [k, { at }] of Object.entries(table)) {
+      if (!known.has(k) && !names.includes(k) && !src.includes(`'${k.split('#')[0]}`)) wrong.push(`${m}: nobody sends ${k}`);
+      for (const a of typeof at === 'object' ? Object.values(at) : at ? [at] : []) if (!['ahead', 'behind', 'above', 'below', 'me'].includes(a)) { const [b] = a.split('#'); if (!Object.keys(mission.areas).some((x) => x === a || (a !== b && x.startsWith(b))) && !new RegExp(`['"\`]${b.replace(/\d$/, '')}`).test(src)) wrong.push(`${m} ${k}: no place ${a}`); }
+    }
+  }
+  assert.deepEqual(wrong, []);
+});
+test('what the author named is heard, near the thing it belongs to', () => {
+  const at = (id, x) => ({ id, position: [x, 1, -20], active: true });
+  for (const [m, props, list] of [['05-still-water', [at('bell0', 10), at('bell1', 20), at('bell2', 30), at('taken', 40)], { 'bell/0': 10, 'bell/1': 20, 'bell/2': 30, 'deep/takes': 40, 'hand/rings': null, 'room/slides': null, 'room/splash': null, 'glass/falls': null }],
+    ['06-home-court', [at('breaker', 10)], { 'breaker/on': 10, 'names/on': null, 'seats/shut': null, 'seats/out': null, 'dogs/loose': null, 'front/locked': null, 'host/returns': null, 'pen/nw': null, 'pen/sw': null, 'pen/ne': null, 'pen/se': null, 'door/0': null, 'door/1': null, 'door/2': null }],
+    ['07-high-water', [at('pin', 10), { ...at('wedge0', 5), active: true }, { ...at('wedge1', 30), active: false }], { 'pin/bare': 10, 'pin/out': 10, 'wedge/out': 30, 'bed/breaks': null, 'bed/turns': null, 'crew/runs': null, 'wave/hits': null, 'wave/takes': null, 'mast/falls': null, 'bridge/struck': null, 'bridge/breaks': null, 'hand/ramp': null, 'band/wedge/drive': null, 'band/bank/step-out': null }]])
+    for (const [name, x] of Object.entries(list)) { const o = play(m, props, { gateNW: { center: [-50, 0, 0] } }); o.send(name, name.startsWith('band') ? [5, 0, -9] : undefined); assert.ok(o.plays.length && o.plays[0].sounds, `${m} ${name} is silent`); if (x !== null) assert.equal(o.plays[0].x, x, `${m} ${name}`); if (name === 'pen/nw') assert.equal(o.plays[0].x, -50); }
+});
+test('a bell that is held stops, and only that one', () => { const o = play('05-still-water', [{ id: 'bell1', position: [20, 1, 0], active: true }]); o.send('bell/1'); o.run(1); o.send('bell/hush/1'); assert.deepEqual(o.stopped, ['sig.bell.1']); assert.equal(o.plays.at(-1).id, 'sig.bell.held'); });
+test('after the pin nothing happens, and one hears that', () => { const o = play('07-high-water', [{ id: 'pin', position: [5, 0, -9], active: true }]); o.send('pin/out'); assert.equal(o.scene.cues.duck, 0, 'first the post itself'); o.run(1.6); assert.equal(o.scene.cues.duck, 15); o.run(1.5); assert.equal(o.scene.cues.duck, 0); });
+test('hammers stop when there is nobody left to swing them', () => { const o = play('07-high-water'); o.send('band/wedge/drive', [5, 0, -9]); assert.equal(o.plays[0].id, 'sig.wedge.drive'); o.run(2); o.send('band/wedge/broken', [5, 0, -9]); assert.ok(o.stopped.includes('sig.wedge.drive')); });
+test('the same word in two missions is two things', () => { assert.equal(toldAs('08-command-performance', 'booth/dark'), undefined); assert.equal(toldAs('05-still-water', 'booth/dark').told.hits[0][0], 'lantern.snuff'); for (const n of ['board/lies', 'board/brake', 'board/hits']) { const o = play('06-home-court'); o.send(n); assert.ok(!o.plays.some((p) => p.id === 'chairs'), n); } });
+
+/** Everything the bosses say, read from their own code. */
+function bossSignals() {
+  const src = (f) => read(`src/sim/bosses/${f}.ts`), says = (f) => [...src(f).matchAll(/say\('([^']+)'(?: \+)?/g)].map((m) => m[1]), blows = (f) => [...src(f).matchAll(/id: '([a-z]+)', tell/g)].map((m) => m[1]), out = [];
+  const fill = { 'hears/': ['thing', 'somebody'], 'true/': ['falls', 'bows', 'gift', 'sky'], 'writes/': ['light', 'army', 'duel'], 'scene/': ['light'], 'knows/': ['left', 'right'], 'learns/': ['left', 'right', 'low'], 'phase/': ['x'], 'rule/': ['x'], 'open/': ['x'], 'wound/': ['1', '2'], 'end/': ['yields'], 'now/': ['x'], 'now/wound/': ['1'], 'tell/': [], 'blow/': [] };
+  for (const [file, name] of [['archivist', 'archivist'], ['rider', 'rider'], ['herald', 'herald'], ['champion', 'study']]) for (const s of [...says(file), ...says('basis'), ...blows(file).flatMap((b) => [`tell/${b}`, `blow/${b}`])]) for (const e of s.endsWith('/') ? fill[s] ?? assert.fail(`${file}: ${s} is new`) : ['']) out.push(`${name}/${s}${e}`);
+  return [...new Set(out)];
+}
+test('nothing a boss says is unknown to the ear', () => {
+  const lost = bossSignals().filter((n) => Tells.find(n) === undefined); assert.deepEqual(lost, []);
+  // What the README has in bold is what one needs.
+  const bold = [...read('src/sim/bosses/README.md').matchAll(/^\* (Archivist|Rider|Herald): (.*)$/gm)].flatMap(([, who, text]) => [...text.matchAll(/\*\*`([^`]+)`\*\*/g)].flatMap((m) => { const [head, tail] = [m[1].slice(0, m[1].lastIndexOf('/') + 1), m[1].slice(m[1].lastIndexOf('/') + 1)]; return tail.split('|').map((t) => `${who.toLowerCase()}/${head}${t}`); }));
+  assert.ok(bold.length > 15, String(bold.length)); for (const n of bold) { const hits = Tells.find(n); assert.ok(hits?.length, `${n} has no sound`); assert.ok(hits[0][3] & CALL, `${n} can be drowned`); }
+});
+function boss(name, x, z) { const o = play('yard', [], {}, 1), s = o.s; s.unit[0] = UNITS.indexOf('boss'); s.look[0] = BOSSES.indexOf(name); s.x[0] = x; s.z[0] = z; o.scene.host.boss = name; o.scene.host.bossDistance = Math.hypot(x, z); return o; }
+test('a tell comes from him, and grows quieter with him where that matters', () => {
+  const level = (name, who, z) => { const o = boss(who, 0, z), v = []; o.scene.mixer.heard = (kind, _i, _t, _a, l) => { if (kind === 'play') v.push(20 * Math.log10(l)); }; o.send(name); assert.equal(o.plays[0].z, z, name); return v[0]; };
+  assert.ok(level('archivist/chain', 'archivist', -4) - level('archivist/chain', 'archivist', -20) > 8, 'the chain says how far');
+  assert.ok(level('rider/hooves', 'orsolaCaptain', -5) - level('rider/hooves', 'orsolaCaptain', -30) > 4); assert.ok(level('rider/hooves', 'orsolaCaptain', -45) > -20, 'heard long before he is seen');
+  const o = boss('champion', 0, -9); o.send('study/learns/right'); assert.ok(o.plays[0].x > 1, 'at the ear on that side');
+});
+test('your own breath: loud after a run, held when you crouch and keep still', () => {
+  const o = boss('archivist', 0, -9), t = o.scene.tells; for (let i = 0; i < 90; i++) t.lungs(1 / 30, 6, false, false);
+  const walking = t.lungs(1 / 30, 2, false, false), standing = t.lungs(1 / 30, 0, false, false); assert.ok(walking > -5 && standing > walking, 'standing still it gives you away'); assert.equal(t.lungs(1 / 30, 0, true, false), -Infinity);
+  o.scene.host.bossDistance = 60; assert.equal(t.lungs(1 / 30, 0, false, false), null);
+  // The same numbers as his.
+  assert.match(read('src/sim/bosses/archivist.ts'), /Math\.min\(150, b\.get\(key\) \+ \(run \? 2 : still && p\.stance === 'crouch' \? -3 : -1\)\)/); assert.match(read('src/sim/bosses/archivist.ts'), /breath > 40/);
+});
+
+test('every sound a film asks for is found, and a skip ends it', () => {
+  const src = walk(root + 'src/client/stage/film/scenes').map((f) => fs.readFileSync(f, 'utf8')).join('\n'), want = [...new Set([...src.matchAll(/id: '([a-z]+\/[a-z0-9/]+)'/g)].map((m) => m[1]))];
+  const mission = { engine: '01', host: '01', title: '01', net: '03', boots: '03', stand: '04', straw: '04', chain: '04', hall: '05', diver: '05', lamp: '05', pen: '12', bulb: '10', glove: '10', kellam: '09', stone: '09', stacks: '09', bus: '13', car: '11' };
+  const silent = new Set(['monk/stops', 'hazard/click']), none = [];
+  for (const id of want) { const o = play((mission[id.split('/')[0]] ?? '01') + '-x'); o.scene.film.hear({ id, position: [2, 1, -3], scene: true, text: '' }); if (!o.plays.length && !silent.has(id) && !id.startsWith('dogs/stop')) none.push(id); }
+  assert.deepEqual(none, []);
+  const o = play('01-x'); o.scene.film.hear({ id: 'title/horn', position: [0, 0, 0] }); o.scene.film.hear(null); assert.ok(o.stopped.includes('film.'));
+});
+test('in the tunnel the crowd is behind wood, and then it is not', () => {
+  const o = play('04-x', [], { tunnelStart: { center: [0, 0, 6] }, tunnelMouth: { center: [0, 0, -6] } }), cuts = () => { const said = []; o.scene.mixer.core.say = (...a) => said.push(a); o.scene.mixer.hold('stands', 'crowd.stadium', 0, 9, -40, 0, 4); o.scene.mixer.sweep(); return said; };
+  cuts(); const open = cuts().find((a) => a.length > 4); o.send('film/tunnel'); o.run(0.2); const shut = cuts().find((a) => a.length > 4); assert.ok(o.loops.some((l) => l.id === 'tunnel.dark'), 'breath in the dark'); assert.ok(shut[2] < open[2] * 0.4 && shut[3] <= 500, `${open} ${shut}`);
+  o.send('mouth/opens'); assert.deepEqual(o.plays.map((p) => p.id), ['film.mouth', 'film.ringing']); assert.ok(o.plays.every((p) => p.flags & FLAT)); o.run(0.2); const wide = cuts().find((a) => a.length > 4); assert.ok(wide[2] > open[2] * 1.5 && wide[3] > 1000); o.run(8); const later = cuts().find((a) => a.length > 4); assert.ok(Math.abs(later[2] / open[2] - 1) < 0.1);
+});
