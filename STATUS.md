@@ -1,6 +1,11 @@
 state: ready
-step: `west-central-plant` is ready for build. `dorm-college-inn` and `dorm-chautauqua` need taking over once more (stairs, see "Tested"). In work: `west-housing-office`.
+step: all four of the third brief are ready for build: `dorm-chautauqua`, `dorm-college-inn`, `west-central-plant`, `west-housing-office`. Nothing in work; waiting for pictures.
 ## Take over
+- `tools/city/heroes/west-housing-office`: the Housing Office (c34856). New. It needs the newest `west-kit`.
+- **Take everything of mine again.** Build (2f74582) holds older versions of my files: no central plant, no housing office, both halls with invisible stair landings, and the `hero.json`
+  of the first seven without the cuts that keep the hill out of the rooms. I compared every file: each one that differs in build is an earlier version from this branch, nobody else
+  has edited them. This branch has build merged; where both had a file of mine I kept the newer one.
+- `tools/city/heroes/west-elliott-c`: new `model.py`. Two open floor edges are closed, see "Tested".
 - `tools/city/heroes/west-central-plant`: the central plant with its fuel house (c26880, c31895). It needs the newest `west-kit`, which has a new file, `works.py`.
 - **Take `dorm-chautauqua`, `dorm-college-inn` and `west-kit/dorm.py` again**: their stairs' half landings were invisible, see "Tested".
 - `tools/city/heroes/dorm-college-inn`: the College Inn (c20975). It needs the newest `west-kit`. **Before you build**: `dorm-kit/exteriors.mjs` writes a `model.glb` into this
@@ -17,6 +22,18 @@ step: `west-central-plant` is ready for build. `dorm-college-inn` and `dorm-chau
 - `tools/city/heroes/west-pumps`: Jackson's fire pump house, wells and plant with the yard between them (c61292, c21935, c30679). It needs `west-kit` too.
 - `tools/city/heroes/west-parking-office`: Parking Services (c64500). It needs `west-kit` too.
 ## Tested
+- `west-housing-office`: 1,882 panels; 39,646 triangles outside and 118,187 inside with the set `occupied`, 31,630 and 116,313 without it; far 143. The same files come out
+  twice. 12 of 12 routes walked: corner door to court and counter, both stairs, both catwalks, the roof, the terrace, the little tower down to the mattress hall, roller door,
+  yard door, all rooms on the ring of each floor, round the house. All 50 places reached; one way in only for the model room, class, parcels, inspectors, meeting room, lounge,
+  files, the head of repairs, board room, drivers, and the roof (east stair). Things on walls over doors or windows: 0 of 76. Cloth in windows: 0 %.
+  Earth: one spot is left, 0.36 m, in the closed tip under the corner door, behind a block wall where nobody comes. Outdoors 6 m2 beside the paving at the street door
+  of the little tower and at the outer stair sink by up to 0.37 m, as a dip in the grass.
+  The stage notes a height of 17.0 m against 15.6 m in the survey: the lantern and the stair head, both guessed. "52 panels still stand with the ground storey gone": the corner,
+  the tower's landing and walls at the street, which rest in part on the ground there.
+- `west-elliott-c`: the slit over the green wall was the raw edge of the upper floor, and the same edge was open round the north stair. Both closed, looked at; 10 triangles more.
+- After merging build, all eleven staged together: 114 of 114 routes, earth above floors 0 but for the spot above. Simulation tests 319 of 319 (the three in `slabs.test.ts` pass
+  now). `npx tsc --noEmit` has one error that comes with build: `tests/missions/c-pilot.ts` line 5 imports `soundSources`, which `12-quiet-floor/places.ts` does not export.
+  Not run: the stage, mission and load tests. The office was judged in a plain viewer only, not in the game.
 - `west-central-plant`: 2,052 panels; 51,432 triangles outside and 114,616 inside with the set `occupied`, about 38,600 and 112,400 without it; far 150. The same file comes
   out twice. 13 of 13 routes walked: street to catwalks, the front stair from tunnel to roof, the steel stair in the yard, ramp and both tunnels, through the dry cooling
   tower to the roof, round the house, the fuel house. All 53 places reached; one way in only for the chief's room, washroom, computers, switch room, showers, loft, lookout
@@ -89,6 +106,16 @@ step: `west-central-plant` is ready for build. `dorm-college-inn` and `dorm-chau
 - At the end, all seven staged side by side: the routes of the other six walked again, 52 of 52. `npx tsc --noEmit` clean, simulation tests 291 of 291.
   Not run at the end: the stage, mission and load tests. Nobody has seen any of the seven in the game yet; I judged shapes in a plain viewer only.
 ## Pictures, please
+`west-housing-office`, 3 pm, clear; 1 and 5 with `occupied` shown and 1 once more at 9 pm; 2, 3, 4 and 6 as they are indoors with the power on:
+1. The corner door: camera (-551.7, 0.1, 248.2) target (-572.8, 0.1, 274.8)
+2. Inside, the court and the wall of keys: camera (-568.2, -1.1, 270.6) target (-572.7, -1.9, 281.9). Do the keys read as keys, and is it bright enough?
+3. Inside, the same from the third floor: camera (-569.4, 5.7, 270.3) target (-573.6, 2.1, 282.0)
+4. Inside, the foyer with the brass key: camera (-561.1, -1.1, 262.6) target (-567.5, -1.9, 269.9)
+5. The yard and the low hall: camera (-601.0, -2.9, 307.6) target (-581.5, -4.9, 302.5)
+6. Inside, the mattress hall: camera (-560.2, -5.6, 292.7) target (-577.6, -4.9, 301.9)
+7. The terrace and the little tower: camera (-570.9, -0.7, 299.3) target (-555.6, -1.9, 306.5)
+8. The street side with the tower: camera (-545.3, -0.9, 314.0) target (-563.4, -1.9, 301.7)
+
 `west-central-plant`, 3 pm, clear; 1 and 5 once more at 9 pm with `occupied` shown; 3 to 7 and 9 as they are indoors with the power on:
 1. The street front: camera (-559.1, 13.9, -153.4) target (-555.7, 9.9, -183.9)
 2. The cooling towers: camera (-597.5, 18.9, -199.9) target (-555.1, 8.0, -208.6)
@@ -174,6 +201,8 @@ step: `west-central-plant` is ready for build. `dorm-college-inn` and `dorm-chau
 5. Inside, counter and wall of clamps: camera (-504.0, 10.2, -121.3) target (-494.6, 10.3, -119.5)
 6. Inside, the yard with the cars: camera (-485.8, 6.8, -114.9) target (-481.1, 5.9, -124.7)
 ## Needs from others
+- docs/CAMPUS.md, row 115: the housing office is a hero building now (`west-housing-office`).
+- `tests/missions/c-pilot.ts`, line 5: `soundSources` is missing in `content/missions/12-quiet-floor/places.ts` (type error in build).
 - docs/CAMPUS.md, row 113: the central plant is a hero building now (`west-central-plant`).
 - Sound for `west-central-plant`, if heroes ever get a list of sounds: a deep roar before boiler 3 (building axes -7.6, -2, 0), a hum over the whole hall, water in the running
   cooling towers. The boiler's end could also be a mission: with its fire out the hill goes cold.
@@ -210,7 +239,6 @@ step: `west-central-plant` is ready for build. `dorm-college-inn` and `dorm-chau
   there and I open the tower's wall to match.
 - docs/CAMPUS.md: row 112, Parking Services, is a hero building now (`west-parking-office`).
 ## Open
-- `west-elliott-c`: over the green wall beside the kitchen door a slit shows the loft behind it (building axes about -3.9, -4.2, 2.9). Found with the new `holes.ts`; mine to close.
 - The pictures. I can mend what they show.
 - Brick: only Encino has the new colour (`BUFF` in its `model.py`). Elliott A, B, C, the pump house and Parking Services keep the old buff of `west-kit/hill.py` until they are seen.
 - Waiting for the engine or for others: the water in the tank, chlorine, sounds, climbable ladders, the door into the garage (all above).
