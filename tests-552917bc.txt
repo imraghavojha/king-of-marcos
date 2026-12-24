@@ -1,0 +1,235 @@
+Tests on 552917bc of build, 24 December 2026
+Done as on 894f210a: clean checkout with the packs that its tools/cloud/inputs.json names (the same as there). Linux, 4 processors, node 22.24. Every file a process of its own,
+four at once, at most eight minutes a file. No file ran out of time, none was cancelled, no test was skipped.
+The report on 894f210a is beside this one: tests-894f210a.txt, on the same branch since commit 7b20e0a9.
+
+MY SHARE: tests/missions, names from a to l
+
+file                                       tests  passed  failed  skipped  seconds
+tests/missions/all.test.ts                    32      32       0        0     29.5
+tests/missions/b-game.test.ts                  4       4       0        0      6.5
+tests/missions/blanco-15.test.ts              25      24       1        0     90.6
+tests/missions/c-game.test.ts                  2       1       1        0      1.4
+tests/missions/c-signals.test.ts              16      10       6        0      1.2
+tests/missions/caught.test.ts                  4       4       0        0      8.6
+tests/missions/command.test.ts                36      36       0        0    115.2
+tests/missions/dine-in.test.ts                74      74       0        0    285.4
+tests/missions/epiphany.test.ts               72      72       0        0    322.9
+tests/missions/every-1.test.ts                 6       6       0        0     45.2
+tests/missions/every-2.test.ts                 6       6       0        0     47.1
+tests/missions/every-3.test.ts                 6       6       0        0     24.9
+tests/missions/every-4.test.ts                 6       6       0        0     20.5
+tests/missions/every-5.test.ts                 6       6       0        0     25.8
+tests/missions/every-6.test.ts                 6       5       1        0     26.4
+tests/missions/every-7.test.ts                 6       6       0        0     34.8
+tests/missions/every-8.test.ts                 6       6       0        0     28.7
+tests/missions/explore.test.ts                 3       3       0        0     18.4
+tests/missions/fire-12.test.ts                10       9       1        0     84.3
+tests/missions/first-day.test.ts              15      15       0        0     17.7
+tests/missions/gladiator.test.ts              15      15       0        0     68.6
+tests/missions/gym.test.ts                    15      15       0        0      4.9
+tests/missions/home-court.test.ts             65      65       0        0    210.2
+tests/missions/last-mile.test.ts              19      19       0        0      6.3
+tests/missions/life-01.test.ts                17      14       3        0     97.7
+tests/missions/life-04.test.ts                44      43       1        0    118.2
+tests/missions/life-11.test.ts                21      21       0        0     75.0
+tests/missions/life-12.test.ts                27      27       0        0     83.7
+tests/missions/life-13.test.ts                29      27       2        0    181.9
+tests/missions/life-14.test.ts                37      37       0        0    150.3
+tests/missions/life-15.test.ts                39      38       1        0    123.2
+tests/missions/life-16.test.ts                41      41       0        0    201.4
+32 files                                     710     693      17        0
+
+SHORT, against 894f210a
+
+- tests/missions a to l: 17 failures in 9 files (13 in 6 files on 894f210a). The ten files of tests/sim besides my share: none (1 there).
+- NEW, 5, all in my share:
+    every-6, every.ts:155   "14-office-hours goes on the same way every time a checkpoint ... is loaded"   since 552917bc
+    blanco-15:240           "save and restore: the house goes on where it was ..."                         since 552917bc (the file is new since 1dad4903)
+    fire-12:54              "the fire, when somebody has killed the blind man ..."                         since 38c5015f
+    life-13:274             "7 lamp: it goes out while he stands still ..."                                since 1dad4903, where the file is new
+    life-13:376             "10 hours: then it comes, and they kneel ..."                                  since 1dad4903, where the file is new
+- GONE, 2: gladiator:59 (the test was brought up to date), and in tests/sim course:266 (own-tick.ts was mended; the test asks for more now, a gap of 50 ticks and one of 85).
+- STILL THERE, 12: life-01:44, :60 and :161, life-04:69, life-15:242 (the praying men, see 3), c-game:18 (stadium/encore), c-signals:9 for 01, 02, 04, 12, 14 and 16.
+  In c-signals nothing new is missing; for 04 the nine road/ names have rows now (11 left of 20), the others are as they were.
+- All other tests of the new files blanco-15 and life-13 pass.
+- Not run: road-04 and the others of tests/missions from m to z, and in tests/sim groups-ready, cars, chase, body and the rest. So ready.patch and the physical body are only covered
+  here as far as the missions a to l use them.
+- Every file with a failure now or on 894f210a ran a second time: the same tests failed at the same places, those that are gone passed again.
+- "since" was found by running the five tests on every commit from 894f210a to 552917bc.
+
+LIKELY CAUSES of the five new ones. Nothing repaired. What is said to be tried was tried in throwaway copies.
+
+1. every-6 (mission 14) and blanco-15: ONE CAUSE, IN THE GAME. The same checkpoint loaded twice does not go on in the same way any more; soldiers end up to a metre apart. It is the
+   quicker restart in src/sim/acts.ts: after a load the map of the ways is no longer worked out at once (`mapTick(g, all ? Infinity : undefined)`), but over the next two seconds or
+   so. Tried: with acts.ts and land.ts of 38c5015f both pass; with land.ts alone put back, or navigation.ts, population.ts, or floors.ts and world.ts, both still fail. That it is
+   acts.ts is certain. Which part of what was there before the load gets into those two seconds I did not find out. The comment there says that this must not happen.
+2. fire-12. 38c5015f gave the stairs of mission 12 railings that hold (12-quiet-floor/places.ts, RAILS). At the end of the fire the player of the test is at height 8.6 instead of 13,
+   so below floor four, unhurt (100), with all steps of the fire done. In the two other fires he ends at 13. Tried: with the old mission 12 (places.ts and door.ts) he ends at 13
+   here too. Whether he only went on down the stairs or got there past a railing I did not look at. Certain that it is this change, likely the railings.
+3. life-13 (two). The same fault as in life-01, -04 and -15, still open: 13-bus-loop/life.ts lets men pray with 10-epiphany/cast.ts, and mission 13 never calls gestures(c), so whoever has
+   begun to pray never gets up again. Tried: with `pray` out of the list OWN in cast.ts both pass, and life-01:44 as well. So this one fault makes
+   7 of the 17 failures. It is the one to mend first.
+
+EVERY FAILING TEST OF MY SHARE, word for word (after "|" stands the message of the test)
+
+not ok  save and restore: the house goes on where it was, and does the same again
+  test at tests/missions/blanco-15.test.ts:240, the line that failed: 244
+  | Expected values to be strictly equal:
+  | + actual - expected
+  | 
+  | + '-1339.38,29.39,224.26,brace,8;-1340.54,29.39,222.81,brace,8;-1338.47,29.39,225.55,brace,8;-1338.48,29.39,223.50,brace,8|-1333.78,23.67,202.88,brace,0;-1332.03,23.67,206.80,run,0;-1333.53,23.67,203.64,run,0|-1341.26,26.53,220.44,cower,8|-1328.76,32.25,215.04,brace,8|-1326.32,32.25,216.69,brace,8'
+  | - '-1339.38,29.39,224.26,brace,8;-1340.47,29.39,222.82,brace,8;-1338.49,29.39,225.55,brace,8;-1338.30,29.39,223.31,brace,8|-1333.78,23.67,202.88,brace,0;-1332.03,23.67,206.80,run,0;-1333.53,23.67,203.64,run,0|-1341.17,26.53,220.43,cower,8|-1328.76,32.25,215.04,brace,8|-1326.23,32.25,216.62,brace,8'
+
+not ok  every flag of the campaign is still earned somewhere in its mission
+  test at tests/missions/c-game.test.ts:18, the line that failed: 30
+  | 04-new-year never signals stadium/encore, so stadium can no longer be freed
+
+not ok  01-quiet-hours staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'leads',
+  | +   'life/door',
+  | +   'buzzer',
+  | +   'box'
+  | + ]
+  | - []
+
+not ok  02-toll-road staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'cart/pull',
+  | +   'cars/horns'
+  | + ]
+  | - []
+
+not ok  04-new-year staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'mouth',
+  | +   'grilleA',
+  | +   'grilleB',
+  | +   'grilleS',
+  | +   'lashing0',
+  | +   'lashing1',
+  | +   'laneA0',
+  | +   'laneB0',
+  | +   'laneA1',
+  | +   'laneB1',
+  | +   'love'
+  | + ]
+  | - []
+
+not ok  12-quiet-floor staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'life/chess/moved',
+  | +   'life/tally/takes'
+  | + ]
+  | - []
+
+not ok  14-office-hours staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'proof',
+  | +   'lay',
+  | +   'bench/back',
+  | +   'bench/look',
+  | +   'bench/ask',
+  | +   'bench/rule',
+  | +   'bench/come',
+  | +   'bench/talk',
+  | +   'bench/taken',
+  | +   'bench/laid'
+  | + ]
+  | - []
+
+not ok  16-first-day staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'life/shirts',
+  | +   'life/laces',
+  | +   'life/english',
+  | +   'life/relief',
+  | +   'life/lesson',
+  | +   'life/chess',
+  | +   'life/receipts',
+  | +   'life/birds',
+  | +   'life/dog',
+  | +   'life/phones'
+  | + ]
+  | - []
+
+not ok  14-office-hours goes on the same way every time a checkpoint in the middle of an act is loaded
+  test at tests/missions/every.ts:155, the line that failed: ?
+  | forge, loaded twice: soldiers differ, [200,105,8,-592.652,-2.001,206.955] and [200,105,8,-592.612,-1.941,206.033]
+
+not ok  the fire, when somebody has killed the blind man: every step in its turn, everybody out alive
+  test at tests/missions/fire-12.test.ts:54, the line that failed: 64
+  | The expression evaluated to a falsy value:
+  | 
+  |   assert.ok(Math.abs(p.g.s.players[0].position[1] - FOUR) < 1)
+
+not ok  home: all of it goes on without anybody, and nobody is told anything or hurt
+  test at tests/missions/life-01.test.ts:44, the line that failed: 53
+  | the three at the lights did only 1
+
+not ok  cars: the key calls all three away, twice, and whoever comes close or shoots is alone
+  test at tests/missions/life-01.test.ts:60, the line that failed: 71
+  | they did not come back
+
+not ok  star: out, and they do not know what to do; on again by hand, or by one of them; a shot ends it
+  test at tests/missions/life-01.test.ts:161, the line that failed: 166
+  | nobody has found the switch
+  | 
+  | 1 !== 2
+
+not ok  life: all of it goes on without anybody, on free ground, and nobody waits for a player
+  test at tests/missions/life-04.test.ts:69, the line that failed: 97
+  | life/falls went 2.7889860088041596 m
+
+not ok  7 lamp: it goes out while he stands still, and on when he lifts his arms
+  test at tests/missions/life-13.test.ts:274, the line that failed: 278
+  | 0
+
+not ok  10 hours: then it comes, and they kneel; and they are there for the next one
+  test at tests/missions/life-13.test.ts:376, the line that failed: 378
+  | they are not at the kerb
+
+not ok  the house: all of it goes on without anybody
+  test at tests/missions/life-15.test.ts:242, the line that failed: 252
+  | life/beds 8.102613413328744
+
+
+BESIDES MY SHARE: the same ten files of tests/sim as on 894f210a. Nothing fails there.
+
+file                                       tests  passed  failed  skipped  seconds
+tests/sim/acts.test.ts                        22      22       0        0      2.4
+tests/sim/boss-yards.test.ts                   7       7       0        0     26.9
+tests/sim/courage.test.ts                      8       8       0        0      3.0
+tests/sim/course.test.ts                      28      28       0        0      6.4
+tests/sim/fifth.test.ts                       16      16       0        0      1.0
+tests/sim/manner.test.ts                       7       7       0        0      9.1
+tests/sim/mission-tools.test.ts               15      15       0        0      1.1
+tests/sim/nerve.test.ts                        7       7       0        0      4.1
+tests/sim/specialists.test.ts                 22      22       0        0      1.7
+tests/sim/town.test.ts                        40      40       0        0     15.5
+10 files                                     172     172       0        0
