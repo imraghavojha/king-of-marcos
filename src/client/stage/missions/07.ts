@@ -24,9 +24,9 @@ const works = new Course(course), [WAGON, STANDARD, ADRIFT, DOOR] = ['wagon', 'm
 /** Yaw, pitch and roll of a rotation, column by column, in the order the stage turns things. */
 const angles = (r: ArrayLike<number>) => ({ yaw: Math.atan2(r[6], r[8]), pitch: Math.asin(-Math.max(-1, Math.min(1, r[7]))), roll: Math.atan2(r[1], r[4]) });
 /** Where the river stands now, dammed, let go or over the lawns. */
-const level = (f: Frame) => RIVER - Math.min(0, f.s.flood?.drawdown ?? 0);
+const surface = (f: Frame) => RIVER - Math.min(0, f.s.flood?.drawdown ?? 0);
 /** The front of the wave has been here. */
-const drowned = (f: Frame, z: number) => f.has('dam/breaks') && (f.s.flood?.frontZ ?? 0) > z;
+const drowned = (f: Frame, z: number) => f.has('dam/breaks') && (f.has('lake/rises') || (f.s.flood?.frontZ ?? 0) > z);
 
 function dam(f: Frame) {
   const age = f.age('dam/breaks'), shaking = f.has('wave/birds') ? 0.045 : f.has('dam/groan') ? 0.012 : 0;
@@ -148,7 +148,7 @@ function wave(f: Frame) {
   for (const [i, model] of things.entries()) {
     const s = 24 + ((i * 10 + f.age('wave/after') * 1.5) % 180), d = down(s), off = d.half * 0.62 * Math.sin(i * 3.7);
     const flat = model === 'shield' || model === 'tube' || model.startsWith('warCloth');
-    f.put('adrift' + i, model, [d.x - d.dz * off, -42.33 - 0.0022 * (d.z - 42) + 0.03 * Math.sin(f.t * 1.7 + i), d.z + d.dx * off], { yaw: i * 2 + 0.22 * f.t * (i % 2 ? 1 : -1), pitch: flat ? 1.5 : 0.06 * Math.sin(f.t + i), roll: model === 'drum' ? 1.45 : model === 'helmet' ? 2.6 : 0.05 * Math.sin(f.t * 1.3 + i), far: 140 });
+    f.put('adrift' + i, model, [d.x - d.dz * off, surface(f) + 0.03 - 0.0022 * (d.z - 42) + 0.03 * Math.sin(f.t * 1.7 + i), d.z + d.dx * off], { yaw: i * 2 + 0.22 * f.t * (i % 2 ? 1 : -1), pitch: flat ? 1.5 : 0.06 * Math.sin(f.t + i), roll: model === 'drum' ? 1.45 : model === 'helmet' ? 2.6 : 0.05 * Math.sin(f.t * 1.3 + i), far: 140 });
   }
 }
 
@@ -264,7 +264,7 @@ function life(f: Frame) {
     if (under(z)) {
       // What somebody has kept from the rain goes down the river after all. That is what it was for.
       if (!kept || crushed || !f.has('wave/after')) continue;
-      const t = f.age('wave/after'), a = 0.7 * k + 0.045 * t, p = across(-1.5 + (2.6 + 0.45 * k) * Math.cos(a), -42.33 + 0.02 * Math.sin(f.t * 1.4 + k), 3 + (2.2 + 0.4 * k) * Math.sin(a));
+      const t = f.age('wave/after'), a = 0.7 * k + 0.045 * t, p = across(-1.5 + (2.6 + 0.45 * k) * Math.cos(a), surface(f) + 0.03 + 0.02 * Math.sin(f.t * 1.4 + k), 3 + (2.2 + 0.4 * k) * Math.sin(a));
       f.put('boat' + k, 'smallBoat', p, { yaw: -a, roll: 0.06 * Math.sin(f.t * 1.7 + k), far: 120 });
       f.put('boatFlame' + k, 'flame', f.at(p, 0, 0.11), { far: 120 });
       f.light('boatLight' + k, f.at(p, 0, 0.35), 70 * flicker(f, k), 4.5, 0xffb060, 110);
@@ -368,7 +368,7 @@ const LOOSE: Model[] = ['tent', 'kayak', 'picnicTable', 'shield', 'cooler', 'pla
 /** What floats, who sits on what, and what has got caught where. The water over the lawns is in film/scenes/high-water.ts. */
 function park(f: Frame) {
   if (!f.has('lake/rises')) return;
-  const y = level(f), t = f.age('lake/rises'), gone = f.has('lake/gone'), boat = f.s.vehicles.find((v) => v.kind === 'glassBoat'), people = f.s.people ?? [];
+  const y = surface(f), t = f.age('lake/rises'), gone = f.has('lake/gone'), boat = f.s.vehicles.find((v) => v.kind === 'glassBoat'), people = f.s.people ?? [];
   // The doors of the river centre.
   const pose = works.poseAt(DOOR, f.s.tick), lies = angles(pose.r), bob = gone ? 0 : 0.03 * Math.sin(f.t * 1.3);
   f.put('frontDoors', 'frontDoors', pose.p, { ...lies, pitch: lies.pitch + bob, roll: lies.roll + bob * 0.7, far: 260 });
@@ -438,7 +438,7 @@ export const highWater: Score = (f) => {
   for (const [k, [at, wet]] of FIRES.entries()) {
     if (f.has('lake/rises')) {
       // The lake takes its time, and one basket after the other.
-      if (wet || level(f) > at[1] + 1 || f.has('lake/jam')) {
+      if (wet || surface(f) > at[1] + 1 || f.has('lake/jam')) {
         const t = f.age('lake/rises') - ((at[1] + 1 - RIVER) / (LAKE - RIVER)) * 32;
         if (!wet && t >= 0 && t < 4) for (let i = 0; i < 2; i++) f.put('steam' + k + i, 'steam', f.at(at, Math.sin(i * 2) * t, 1.6 + t * 0.8, Math.cos(i * 2) * t), { size: 1.4 + 1.4 * t, far: 180 });
         continue;

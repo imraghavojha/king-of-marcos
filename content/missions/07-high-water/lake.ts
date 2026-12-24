@@ -81,7 +81,7 @@ function begin(c: C) {
   c.act({ vehicle: 'horse', tag: 'mare', at: [...spot('horse').at], yaw: 2.1 });
   for (const s of spots) if (!late(s)) c.act({ setProp: 'save/' + s.id, active: true });
   // Everybody who has nothing to do in it is gone. A lawn full of men who sit under water helps nobody.
-  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.engine[i]) {
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.engine[i] && i !== m['life/float']) {
     const [x, y, z] = [v.x[i], v.y[i], v.z[i]], near = Math.min(...g.s.players.map((p) => Math.hypot(p.position[0] - x, p.position[2] - z)));
     if (near > 45 && y < LAKE + 0.4) g.runtime.retire(v.id[i]); else if (y < LAKE + 0.4) pose(g, i, 'flee');
   }

@@ -108,7 +108,8 @@ function toMoment(players = 1) {
   assert.ok(said(run(g, 14, { at: FOOT, until: (e) => said(e, 'big/pin') }), 'big/pin'), 'it did not begin');
   return g;
 }
-const finished = (e: SimEvent[]) => said(e, 'complete');
+/** The wave and its bridge are over: from here on the park is a lake, see water-lake.test.ts. */
+const finished = (e: SimEvent[]) => said(e, 'tide');
 
 // ---- The ground, and the men in it
 test('everybody has a place to stand, and the bed is full of men', () => {
@@ -455,7 +456,7 @@ test('the ramp goes, and nobody who hangs from it goes under the river with it',
     assert.ok(onPool(p.position).u > BANK - 1.6, `${when}: ${p.position}`);
     // Nor does the one who came to help.
     assert.ok(onPool(ctx(g).person('ranger')!.position).u > BANK, String(ctx(g).person('ranger')!.position));
-    assert.ok(finished(race(g, 60, { until: finished })) || g.runtime.id === '' , `${when}: it does not end`);
+    assert.ok(finished(race(g, 60, { until: finished })) || act(g) === 'tide', `${when}: it does not end`);
   }
 });
 

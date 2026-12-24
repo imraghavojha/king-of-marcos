@@ -4,11 +4,16 @@ PLAN.md says what it is. This says where things are, what they are modelled on, 
 
 | File | What |
 |---|---|
-| `index.ts` | The five acts: rain, bed, dam, water, after |
+| `index.ts` | The ten acts: rain, bed, dam, drum, water, tide, lake, horse, drift, after |
 | `places.ts` | Ground of the acts, marks, the dam, the line of the dry bed, the pool with the bridge. The bed was measured on the real ground |
 | `bed.ts` | Three hundred men, ten companies: how they stand, march, start, press, slip, lose heart and run |
 | `bands.ts` | Three groups with an idea: `bank`, `wedge`, `cloth` |
-| `dam.ts` | Wedges, repair, the break, the wave, the quiet afterwards |
+| `dam.ts` | What the river does about it: jets, repair, the break, the wave, the quiet afterwards |
+| `posts.ts`, `pins.ts` | Who stands at the three pins, and the three ways to undo them |
+| `drum.ts` | Three hundred men who follow a drum, whoever beats it |
+| `basin.ts` | The park as a lake: which squares of the ground get water, and its surface for the picture |
+| `lakeside.ts` | Who sits where on the lake, the door's way, the bus's way, open water for hulls. Data only, host and stage read it |
+| `lake.ts` | All of the lake: door, boat, hands, tent, horse, bus, the men on the timber bridge, the falling water, the arrow |
 | `moment.ts` | The big moment: its six steps, what it is about from second to second, where the arrow points |
 | `course.ts` | What moves in it: war wagon, standard, the five lengths of the bridge, the way the water takes |
 | `life.ts` | Ten small situations that go on without a player, see Life |
@@ -17,6 +22,7 @@ PLAN.md says what it is. This says where things are, what they are modelled on, 
 | `src/client/stage/missions/07.ts`, `river.ts` | Dam, pin, standard, bridge fires, torches, wave, what floats by, and their models |
 | `src/client/stage/film/scenes/high-water.ts` | Opening and ending |
 | `tests/missions/water.test.ts` | One test for each way through and each way to play it wrongly |
+| `tests/missions/water-lake.test.ts` | The lake: each person fetched and each left, full, fouled, saved, and what the picture shows |
 | `tests/missions/water-life.test.ts` | The ten: without anybody, passed, watched, used, spoiled, saved, and what the river leaves |
 
 ## What it is modelled on
@@ -77,6 +83,27 @@ How it works: a `Scene` has ways (`''` is the usual one), a way has legs for eac
 
 The pool has one level for all of the bed (`rain()` in dam.ts). It rises to 40 cm at the ford and no further, because the big moment is run in the same water: with 15 cm more the front caught whoever ran, and only 30 men were left in front of him. The rest is mud: he sinks deeper each time (`sinks`).
 
+## The lake, in numbers
+
+The water stands 2.76 m higher, up to the steps of the river centre. 32 s up, 46 s down, slow at first, so that there is time for one more trip.
+
+| | |
+|---|---|
+| The door | comes for whoever waits, leaves 1 s after somebody stands on it, 40 s up the lawn, at most 1.7 m/s |
+| The boat | four places. Never sinks. Whoever is on her deck can reach 6.4 m |
+| The men on the timber bridge | 12, with four players 15. They wake at 46 m, cannot leave the planks, and take the bus when it comes by |
+| The tent | once, on the way out in "And the horse". 6 s of pulling, or a minute of drifting |
+| The horse | swims 4.4 m/s behind the boat, and the boat is no faster while she does |
+| The bus | drifts at 1.7 m/s, waits for nobody, 9 m/s once it is empty. A boat beside it with nobody at the wheel is tied on |
+
+- **The meadows have water all the time**, on the host and on every screen, 2.76 m lower and so under the grass. `spread()` does that. Only the flood lifts it.
+- `meadows()` has to be asked before `spread()`, or there is nothing left to draw. `lawns` in film/scenes/high-water.ts does both, while the opening is built.
+- `turn` of a piece is yaw, then pitch, then roll. The door once had them wrong and shed everybody on it half way.
+- A prop inside a piece cannot be used. The hand on the floating ones is 0.9 m above them.
+- `lake` is three acts, because the arrow goes back and forth. A bot that has not come nearer to its goal for two minutes is put there by the lab.
+- `crew` has all soldiers of the lake in the order in which they come. `slot(c, n)` is the army's number for the n-th.
+- `retire()` and not `hp = 0`: a man without health who does not lie down is aimed at for ever.
+
 ## Rules that are easy to break
 
 - The men in the bed are soldiers 0 to 299. `...column` must stay first in `setup`. Hook and stage count on it.
@@ -88,11 +115,11 @@ The pool has one level for all of the bed (`rain()` in dam.ts). It rises to 40 c
 - `PACE` and `LANE` in bed.ts keep three hundred running men out of each other. With random numbers two of them always share a place somewhere. A sidestep (`round`) is for the picture only: stored, it adds up until all of them run in one line.
 - A man whom the front has passed belongs to `release()` in dam.ts. bed.ts leaves him alone, or two rules pull at him.
 - `passive` is not a mark of the water. Men on guard have it too.
-- `bed`, `dam`, `water` and `after` share their ground. Only `bed` begins by walking.
+- Everything from `bed` on shares its ground. Only `bed` begins by walking.
 - Whoever runs beyond x 572 gets an arrow along University Drive, round the arena.
 - `down()` changes evenly along the bed. When its direction jumped from metre to metre, 300 running men cost 45 KB/s and trembled.
 - `key.move` of a piece is along the axes of the map, not of the piece. `flow()` in course.ts translates.
-- `water` and `after` have `enter: 'done'`. Nobody gets there by walking.
+- Everything from `dam` on has `enter: 'done'`. Nobody gets there by walking.
 - The dam is solid while the prop `dam` is active. `settle()` from mission 6 does that for the host and for every screen.
 - The water is the terrain's, see `src/client/world/terrain/MISSION7.md`. With a crest above 2 m the stage draws the front.
 - The hero sets `span-1` to `span-3` and `ramps` are off. The old crossing would block the bed.

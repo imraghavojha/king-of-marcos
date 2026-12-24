@@ -616,16 +616,29 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | drum/beat | One beat of the drum in the middle of the bed. The files shift their weight. |
 | bed/crush | Nobody down here can lift his arms. Shoulders, breath, iron. |
 | bed/breaks | A company's cloth goes down. Its thirty men look for it, and run. |
-| wedge0 | An oak wedge with a rag round it, beaten into the west end of the dam. |
-| wedge1 | An oak wedge with a rag round it, beaten into the east end of the dam. |
+| wedge0 | An oak wedge with a rag round it in the west end of the dam. Somebody has sawn half way through it. |
+| wedge1 | A brace as long as a car in the east end, with a chain from its ring to a bus. |
+| wedge2 | The king post in the middle, two collars on it, and three men. |
+| watch/leans | The man with the lamp leans over the parapet. The light is on the pin below him. |
+| watch/calls | He has seen somebody, and shouts. |
+| plank | A pile of timber on the east bank. Whoever takes one has it on the shoulder. |
+| plank/up/<player> | That player has a timber on the shoulder. |
+| plank/down/<player> | Not any more. |
+| post/hold | The men at the post make room for somebody with a timber. |
+| tow/taut | The chain between the bus and the brace is tight. The wheels spin. |
+| tow/out | The brace comes out and bounces over the lawn behind the bus. |
 | wedge/out | The wedge jumps out and falls into the mud. |
 | dam | Nothing by itself. It is active while the dam stands. |
 | dam/jet0 | A jet as thick as an arm shoots out where the west wedge was. |
 | dam/jet1 | A jet as thick as an arm shoots out where the east wedge was. |
-| dam/jet2 | The river comes through where the pin was, a little more every second. |
+| dam/jet2 | A jet as thick as an arm shoots out where the king post was. |
+| dam/mended2 | The crew has a new king post in. The jet stops. |
+| dam/burst | The river comes through where the pin was, a little more every second. |
 | dam/mended0 | The crew has driven the west wedge back in. The jet stops. |
 | dam/mended1 | The crew has driven the east wedge back in. The jet stops. |
 | drum/stops | The drum stops. Every man in the bed turns round. |
+| bigDrum | The big drum on the war wagon, and nobody at it. |
+| drum/turns | The last ranks have turned round and walk towards whoever beats it, and past. |
 | horn | They have seen it. |
 | bed/near | The first of them are at the foot of the dam. |
 | band/bank/step-out | Two crossbows step out from behind the tall shield on the bank. 1.2 s until they shoot. |
@@ -658,6 +671,19 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | hand/ramp | The ranger has somebody by the wrist at the torn end of the ramp. |
 | wave/after | The river runs at its usual height, brown, with everything they had. |
 | moment/lookback | From the bank: the pool, half a bridge, and an army going by. |
+| lake/rises | The river has stopped going away, and comes up over the lawn. 32 s. |
+| lake/bolt | A crossbow from the roof of the shed. The bolt stands in the door. |
+| save/<place> | Somebody to be fetched: table, rice, post, roof, drum, horse, bus, chair. Within reach of the boat. |
+| lake/aboard/<place> | They are in the boat now. The horse is on a rope behind it. |
+| lake/ashore/<place> | They get out on the grass. |
+| lake/ours | The men on the timber bridge have seen the boat, and want it. |
+| lake/fouls | The propeller stops. A tent is round it. |
+| lake/tent | The end of the tent, at the stern. |
+| lake/free | It is out, and the boat goes again. |
+| lake/horn | A bus horn from upstream, long. |
+| lake/jump | The men on the timber bridge jump on the roof of the bus, one after the other. |
+| lake/jam | Far down the river the bus hits whatever holds the water. A blow, then wood. |
+| lake/gone | The lake has run out. Mud, and everything that floated lies in it. |
 | storm/eases | The rain thins and the far bank comes back into view. |
 | river/sound | The ordinary sound of the river returns. |
 | rope/bank | The river is free. Missions after this one remember it. |

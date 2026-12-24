@@ -272,11 +272,11 @@ test('what the river leaves of it: a light that was kept, a man in a jacket, two
       if (last) way += Math.hypot(v.x[i] - last[0], v.z[i] - last[1]);
       last = [v.x[i], v.z[i]];
     }
-    return said(g.events, 'complete') || g.runtime.id === '';
+    return said(g.events, 'tide');
   });
   assert.ok(told(g, 'wave/after') && told(g, 'life/afloat'), 'the wave has not passed');
   assert.ok(ticks > 450 && way > 3, `${ticks} ticks, drifted ${way}`);
-  // The closing film: from here on he swims like everybody else.
+  // The park becomes a lake, and he still has his jacket.
   hold(g, 10, [441, -39.8, 222]);
   const swims = g.s.counters['life/float'];
   assert.ok(g.s.army.hp[swims] > 0 && deep(swims) < 1.35, String(deep(swims)));
