@@ -25,11 +25,21 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 |---|---|---|---|---|
 | Student statue, brick circle | -143.08 | -8.68 | 6.94 |  |
 
+## Flowers, rooms
+
+| Place | x | y | z | Note |
+|---|---|---|---|---|
+| Poets' room, fireplace | -135.33 | -7.9 | 41.59 | main floor, behind the stair |
+| Hand press | -136.12 | -11.9 | 27.78 | lowest floor; the sheets on the lines are wet |
+| House of dictionaries | -113.2 | -3.1 | 27.38 | the surprise, behind a door marked BOOK REPAIR |
+| The open line | -172.52 | -7.9 | 33.26 | coffee bar with a small stage |
+| The stage | -97.74 | -7.9 | 26.09 | a playhouse front in a classroom |
+
 ## Light circuits
 
 `lights.json` lists every lamp. Switch power by circuit.
 
-`flowers0` 17, `flowers1` 25, `flowers2` 11, `walk` 1
+`flowers0` 35, `flowers1` 59, `flowers2` 37, `walk` 1
 
 ## Confirmed and guessed
 

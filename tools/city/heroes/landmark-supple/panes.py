@@ -47,12 +47,13 @@ def state_panes(path, blinds):
                         if _dot(w["z"], z) > 0.999 and abs(w["d"] - d) < 0.01 and min(max(s), w["s1"]) - max(min(s), w["s0"]) > 0.02: w["t"].append(t); w["s0"] = min(w["s0"], *s); w["s1"] = max(w["s1"], *s); break
                     else: windows.append({"z": z, "up": up, "x": x, "d": d, "s0": min(s), "s1": max(s), "t": [t]})
                 for w in windows:
+                    squeeze = SQUEEZE if w["s1"] - w["s0"] < 2.4 else 160.0  # the sums hold only close to the middle
                     ids = sorted({i for t in w["t"] for i in t}); mid = (w["s0"] + w["s1"]) / 2; v = [_dot(pos[i], w["up"]) for i in ids]; low, tall = min(v), max(v) - min(v); shown = min(tall, SHOWN); ky = tall / shown; may = kind == blinds; count[not may] += 1
-                    p = [(64 + (_dot(pos[i], w["x"]) - mid) / SQUEEZE, -64 + (h - low) / ky, 0.0) for i, h in zip(ids, v)]; order = [ids.index(i) for t in w["t"] for i in t]; name = f"glass#{_coded(HALF / 3)}{_coded(shown / 4)}{_coded((MIDDLE + 3) / 6)}@0.9" + ("" if may else "!1")
+                    p = [(64 + (_dot(pos[i], w["x"]) - mid) / squeeze, -64 + (h - low) / ky, 0.0) for i, h in zip(ids, v)]; order = [ids.index(i) for t in w["t"] for i in t]; name = f"glass#{_coded(HALF / 3)}{_coded(shown / 4)}{_coded((MIDDLE + 3) / 6)}@0.9" + ("" if may else "!1")
                     if name not in slots: slots[name] = len(doc["materials"]); doc["materials"].append({"name": name})
                     a = store(struct.pack(f"<{len(p) * 3}f", *[c for q in p for c in q]), "VEC3", len(p), 5126, min=[min(q[i] for q in p) for i in range(3)], max=[max(q[i] for q in p) for i in range(3)]); b = store(struct.pack(f"<{len(p) * 3}f", *[0.0, 0.0, 1.0] * len(p)), "VEC3", len(p), 5126); c = store(struct.pack(f"<{len(order)}I", *order), "SCALAR", len(order), 5125)
                     doc["meshes"].append({"primitives": [{"attributes": {"POSITION": a, "NORMAL": b}, "indices": c, "material": slots[name]}]}); base = at.get("translation", [0, 0, 0])
-                    made = {"name": f"{at['name']}:pane{sum(count)}", "mesh": len(doc["meshes"]) - 1, "rotation": _quaternion(w["x"], w["up"], w["z"]), "scale": [SQUEEZE, ky, 1.0], "translation": [base[i] + w["x"][i] * (mid - 64 * SQUEEZE) + w["up"][i] * (low + 64 * ky) + w["z"][i] * w["d"] for i in range(3)]}
+                    made = {"name": f"{at['name']}:pane{sum(count)}", "mesh": len(doc["meshes"]) - 1, "rotation": _quaternion(w["x"], w["up"], w["z"]), "scale": [squeeze, ky, 1.0], "translation": [base[i] + w["x"][i] * (mid - 64 * squeeze) + w["up"][i] * (low + 64 * ky) + w["z"][i] * w["d"] for i in range(3)]}
                     if "extras" in at: made["extras"] = at["extras"]
                     node["children"].append(len(doc["nodes"])); doc["nodes"].append(made)
             if not mesh["primitives"]: node["children"].remove(child); del at["mesh"]
