@@ -193,6 +193,19 @@ test('the way to the roof leads over the stair, not through three ceilings', () 
   run(g, 0.2, { at: [-609.27, 24.91, -9.6] });
   assert.ok(g.s.players[0].position[1] > 24 && flat(target(), [x, y, z]) < 0.1);
 });
+test('somebody leaves: the sign stays with whoever has it, and stands where it was if that was him', () => {
+  for (const gone of [0, 1]) {
+    const g = stands(2, undefined, [-583, 13.8, -44]);
+    run(g, 0.3, { who: 1, at: [STAND[0], STAND[1], STAND[2] + 1] });
+    tap(g, 1);
+    assert.equal(bearer(g.runtime), 1);
+    g.leave(gone);
+    run(g, 0.3);
+    assert.equal(bearer(g.runtime), gone ? -1 : 1);
+    if (gone) assert.ok(flat(sign(g.runtime), STAND) < 3);
+    else assert.ok(flat(sign(g.runtime), g.s.players[0].position) < 0.2);
+  }
+});
 test('whoever runs loses them, and they wait until the sign comes back or stands', () => {
   const g = stands(1, undefined, [-583, 13.8, -44]);
   run(g, 0.3, { at: [STAND[0], STAND[1], STAND[2] + 1] });

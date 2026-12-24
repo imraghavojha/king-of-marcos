@@ -58,7 +58,7 @@ const offer = (c: C, id: string, active: boolean) => { if (c.prop(id)!.active !=
 const again = (c: C, signal: string) => { c.counters[signal] = c.tick; c.act({ signal }); };
 const tell = (c: C, key: string, line: Action) => { if (mark(c, 'said/other/' + key)) c.act(line); };
 const spot = (c: C, i: number): Vec3 => { const v = host(c).s.army.view; return [v.x[i], v.y[i], v.z[i]]; };
-/** Who has the sign in his hands: a place in the list of players, or -1. */
+/** Who has the sign in his hands, by the player's own number, or -1. Not by the place in the list: that changes when somebody leaves. */
 export const bearer = (c: C) => c.counters['other/by'] ?? -1;
 export const how = (c: C) => c.counters['other/how'] ?? 0;
 /** They fight, and will not stand in any line again. */
@@ -94,7 +94,7 @@ const QUIET = 70, FOREVER = 4e9, hushed = (id: number) => 'other/hush/' + id;
 function hush(c: C) {
   const g = host(c), a = g.s.army, v = a.view;
   for (let i = 0; i < v.count; i++) {
-    if (a.hp[i] <= 0 || v.pose[i] || v.engine[i] || a.boss[i] || flat(spot(c, i), STAND) > QUIET || Math.abs(v.y[i] - STAND[1]) > 12) continue;
+    if (a.hp[i] <= 0 || v.pose[i] || v.engine[i] || a.boss[i] || a.stun[i] || a.vy[i] || flat(spot(c, i), STAND) > QUIET || Math.abs(v.y[i] - STAND[1]) > 12) continue;
     // Whoever is hurt from now on fights on. A wound he had before is no reason.
     const key = hushed(v.id[i]);
     if (a.hp[i] < (c.counters[key] ?? 0)) continue;
@@ -193,7 +193,7 @@ export function other(c: C) {
   if (!list.length) { end(c, FIGHT, { signal: 'other/won' }); return; }
 
   // ---- The sign, on the ground or in somebody's hands
-  const by = bearer(c), p = c.players[by], first = spot(c, list[0]);
+  const by = bearer(c), p = c.players.find((q) => q.id === by), first = spot(c, list[0]);
   if (by >= 0) {
     const does = p && c.posture(p.id);
     if (!p || p.health <= 0 || p.vehicle !== null || does === 'fire' || does === 'melee') setDown(c);
@@ -218,8 +218,8 @@ export function other(c: C) {
   // Whoever has it can put it down where it is of use. Otherwise a second press would undo the first. Shooting drops it anywhere.
   offer(c, 'stopsign', carried ? off(at) > ROOM || (off(at) > CLEAR && Object.values(ASIDE).some((a) => flat(a, at) < 5)) : stands >= 0 && off(at) < CLEAR && !(since(c, 'other/down') >= 0 && since(c, 'other/down') < 0.7));
   if (!carried && pressed(c, 'stopsign')) {
-    const { kit } = s, near = c.players.map((q, i) => ({ i, d: q.health > 0 && q.vehicle === null ? flat(q.position, at) + (kit[i].frame.buttons & B.use ? 0 : 1.5) : Infinity })).sort((x, y) => x.d - y.d)[0];
-    if (near && near.d < 4) { counters['other/by'] = near.i; mark(c, 'other/touch'); again(c, 'other/up'); tell(c, 'up', lines.up); }
+    const { kit } = s, near = c.players.map((q, i) => ({ id: q.id, d: q.health > 0 && q.vehicle === null ? flat(q.position, at) + (kit[i].frame.buttons & B.use ? 0 : 1.5) : Infinity })).sort((x, y) => x.d - y.d)[0];
+    if (near && near.d < 4) { counters['other/by'] = near.id; mark(c, 'other/touch'); again(c, 'other/up'); tell(c, 'up', lines.up); }
   }
   const talks = !carried && there && stands >= 0 && off(at) < CLEAR;
   if (talks) { const [x, , z] = first, d = Math.max(0.1, flat(first, at)); c.prop('first')!.position = [x + ((x - at[0]) / d) * 0.4, first[1] + HANDS, z + ((z - at[2]) / d) * 0.4]; }
