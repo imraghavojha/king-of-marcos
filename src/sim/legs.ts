@@ -68,11 +68,24 @@ export function face(g: Game, i: number, from: number, to: number) {
   return Math.abs(off) <= most ? to : from + (off > 0 ? most : -most);
 }
 /** He has begun to strike, and what he still has of his run carries him on, but not closer than `near` to the one he strikes at. */
-export function carryOn(g: Game, i: number, at: ArrayLike<number>, near: number) {
+export function carryOn(g: Game, i: number, at: ArrayLike<number>, near: number, gallop = 0) {
   const a = g.s.army,
     b = a.view;
   if (!gait.on) return;
-  legs(g, i, 0, 0);
+  // A lance is used from the gallop. The horse goes on at full speed, a good metre and a half beside him.
+  const now0 = Math.sqrt(a.goX[i] * a.goX[i] + a.goZ[i] * a.goZ[i]);
+  if (gallop && now0 > 3 && g.s.time - a.goAt[i] <= 2) {
+    const x = at[0] - b.x[i],
+      z = at[2] - b.z[i],
+      d = Math.max(0.01, Math.sqrt(x * x + z * z)),
+      side = x * a.goZ[i] - z * a.goX[i] > 0 ? 1.6 : -1.6,
+      ahead = x * a.goX[i] + z * a.goZ[i] > 0,
+      u = ahead ? x + (z / d) * -side : a.goX[i],
+      v = ahead ? z + (x / d) * side : a.goZ[i],
+      k = gallop / Math.max(0.01, Math.sqrt(u * u + v * v));
+    legs(g, i, u * k, v * k);
+    near = 1.1;
+  } else legs(g, i, 0, 0);
   if (went.x * went.x + went.z * went.z < 0.01) return;
   const X = b.x[i] + went.x * dt,
     Z = b.z[i] + went.z * dt,

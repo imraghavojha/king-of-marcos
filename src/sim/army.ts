@@ -674,7 +674,7 @@ export function armyTick(g: Game) {
     if (watching) a.wind[i] = 0;
     if (a.wind[i]) {
       if (u === U.cavalry && a.band[i]) rideOn(g, i);
-      else if (!e) carryOn(g, i, q, u === U.cavalry ? 2 : 1.05);
+      else if (!e) carryOn(g, i, q, u === U.cavalry ? 2 : 1.05, u === U.cavalry ? fit(speed[u]) : 0);
       // Behind a player's back he cries out first, and only then draws back his arm.
       const crying = !ranged && a.wind[i] > prep;
       if (a.wind[i] === prep && a.windup[i] > prep) b.anim[i] = u === U.spearman ? A.thrust : A.attackHigh;
@@ -694,6 +694,15 @@ export function armyTick(g: Game) {
           a.orders[i] = 2;
           a.turnX[i] = x + ((a.aimX[i] - x) / far) * 15;
           a.turnZ[i] = z + ((a.aimZ[i] - z) / far) * 15;
+          // He has struck in passing, so on is where he rides.
+          const now = Math.sqrt(a.goX[i] * a.goX[i] + a.goZ[i] * a.goZ[i]);
+          if (gait.on && now > 3) {
+            // Past somebody who stands there he wheels as soon as he can.
+            const v = s.players[target].velocity,
+              on = v[0] * v[0] + v[2] * v[2] > 9 ? 11 : 6;
+            a.turnX[i] = x + (a.goX[i] / now) * on;
+            a.turnZ[i] = z + (a.goZ[i] / now) * on;
+          }
         }
         // A longer warning takes nothing from the fight: he pauses for less.
         a.delay[i] = Math.max(
@@ -755,6 +764,8 @@ export function armyTick(g: Game) {
       !(regroup && ranged && s.time < s.director.nextVolley) &&
       !circle &&
       !panic &&
+      // Out on the other side first, and round again.
+      !(gait.on && u === U.cavalry && a.orders[i] === 2) &&
       !(u === U.duelist && s.duel && s.duel.soldier !== i + 1) &&
       !a.delay[i] &&
       d <= r &&
@@ -1007,7 +1018,17 @@ export function armyTick(g: Game) {
         }
       }
     }
-    if (a.orders[i] && !panic) {
+    if (gait.on && u === U.cavalry && a.orders[i] === 2 && !panic) {
+      // On past him. It is over as soon as that spot lies behind the horse: from there it swings round in a bend.
+      const tx = a.turnX[i] - x,
+        tz = a.turnZ[i] - z;
+      if (a.jam[i] > 24 || tx * tx + tz * tz < 4 || tx * a.goX[i] + tz * a.goZ[i] <= 0) a.orders[i] = 0;
+      else {
+        dx = tx;
+        dz = tz;
+        pace = speed[u];
+      }
+    } else if (a.orders[i] && !panic) {
       if (a.jam[i] > 24) a.orders[i] = 0;
       const tx = a.turnX[i] - x,
         tz = a.turnZ[i] - z,
@@ -1176,7 +1197,7 @@ export function armyTick(g: Game) {
     if (gait.on && gone && !e && !a.detour[i]) {
       // He slows down before he is there: at a spot of his own, or within arm's reach of somebody who may be running from him.
       if (place || own || lined || sheltering || hiding || waiting || (mood >= 0 && mood !== Mood.come)) gone = nearing(g, i, gone, length);
-      else if (!ranged && !panic && !watching && d < 12 && dx * (q[0] - x) + dz * (q[2] - z) > 0) gone = Math.min(gone, Math.max(0, away) + nearing(g, i, gone, d - r * 0.79) + 0.4);
+      else if (!ranged && !panic && !watching && u !== U.cavalry && d < 12 && dx * (q[0] - x) + dz * (q[2] - z) > 0) gone = Math.min(gone, Math.max(0, away) + nearing(g, i, gone, d - r * 0.79) + 0.4);
     }
     c.avoid(a, i, x, z, place || (own && b.flags[i] >> 5 === 6) ? 0.72 : mood >= 0 ? 1.35 : 0.86);
     // At a jammed corner an adjacent rank can cancel every step of a
