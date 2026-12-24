@@ -29,9 +29,10 @@ def weights76(c):
 class Piece(Part):
     """`hides`: gear that comes off while this is worn. `sways`: which cloth bones wear.ts swings for it. `cover`: heights between
     which the clothes below may be left out. `sleeves`: it has some.
+    `margin`: how many steps of 25 mm from an edge the clothes below stay on, if not the usual.
     `head`: inner rim of what sits on the head, which the game widens to everybody's hair or hat."""
     def __init__(self, name):
-        super().__init__(name); self.hides = ["pack", "rig", "extras"]; self.sways = []; self.cover = None; self.sleeves = False; self.head = None
+        super().__init__(name); self.hides = ["pack", "rig", "extras"]; self.sways = []; self.cover = None; self.sleeves = False; self.margin = None; self.head = None
 
     def pack(self):
         P, N, UV, W, L, C, F, E, T = [], [], [], [], [], [], [], [], []; base = 0
