@@ -1,9 +1,9 @@
-state: working
-step: downs on the new walk (28841ca6), missions 9 to 16, 7 of 8 played. The critiques of 9 and 10 are finished.
+state: ready
+step: downs on the new walk (28841ca6), missions 9 to 16, 8 of 8 played. The critiques of 9 and 10 are finished.
 
 <!-- walk -->
 # Downs on the new walk, 28841ca6, missions 9 to 16
-7 of 8 played. The bar: downs for each player in ten minutes, alone 1 to 2.5, with four 2 to 4.5. ▼ under it, ▲ over it. Bold: both games together, behind it seed 1 / seed 2.
+8 of 8 played. The bar: downs for each player in ten minutes, alone 1 to 2.5, with four 2 to 4.5. ▼ under it, ▲ over it. Bold: both games together, behind it seed 1 / seed 2.
 
 | mission | downs per ten minutes alone | minutes | with four | minutes |
 |---|---|---|---|---|
@@ -14,8 +14,8 @@ step: downs on the new walk (28841ca6), missions 9 to 16, 7 of 8 played. The cri
 | 13-bus-loop | ▲ **2.6** (1.6 / 3.3) | 12:08, helped 1, 1 restarts / 15:04, helped 3, 1 restarts | **3.4** (4.3 / 2.7) | 10:59, helped 1, 1 restarts / 17:20 not to the end, helped 3, 1 restarts |
 | 14-office-hours | **2.0** (2.8 / 0.9) | 14:10, helped 2, 1 restarts / 10:42, helped 2 | ▼ **0.6** (1.1 / 0.0) | 8:44 / 6:54 |
 | 15-open-gym | ▼ **0.0** (0.0 / 0.0) | 8:04 / 8:51 | ▼ **0.5** (0.3 / 0.6) | 7:52 / 7:48 |
-| 16-first-day | not played yet | | | |
-| **all played** | **1.7** | | **1.6** | |
+| 16-first-day | **1.1** (2.2 / 0.0) | 13:41, helped 1, 1 restarts / 12:57 | ▼ **0.0** (0.0 / 0.0) | 9:13, helped 1 / 7:47 |
+| **all played** | **1.6** | | **1.4** | |
 
 **Outside the bar, and in which act they go down** (both games together):
 
@@ -26,12 +26,19 @@ step: downs on the new walk (28841ca6), missions 9 to 16, 7 of 8 played. The cri
 - **13-bus-loop** alone too many, 2.6: `tower` 3, `out` 2, `rain` 1, `queue` 1.
 - **14-office-hours** with four too few, 0.6: `learned` 4.
 - **15-open-gym** alone too few, 0.0: nobody goes down at all; with four too few, 0.5: `duel` 3.
+- **16-first-day** with four too few, 0.0: nobody goes down at all.
 
-**Inside it:** 11-last-mile with four, 2.8: `run` 20, `wagons` 11, `gold` 1; 13-bus-loop with four, 3.4: `tower` 27, `queue` 6, `out` 5; 14-office-hours alone, 2.0: `store` 3, `learned` 2.
+**Inside it:** 11-last-mile with four, 2.8: `run` 20, `wagons` 11, `gold` 1; 13-bus-loop with four, 3.4: `tower` 27, `queue` 6, `out` 5; 14-office-hours alone, 2.0: `store` 3, `learned` 2; 16-first-day alone, 1.1: `king` 2, `quad` 1.
 
-**How:** `npm run lab -- curve <nn> --crews 1,4 --seeds 2` on a clean checkout of 28841ca6. That command plays four players only once, whatever `--seeds` says (`curve.ts`, "together once"), so seed 2 with four comes from the same `play()`, called by a script of mine outside the repository. Nothing in the checkout was changed. Two games a cell: a single number can easily be off by one.
+**Before it goes live: `setup.sh` ends with NOT READY, 21 of 800 quick tests fail on this commit, and it is the new walk.** The nine files with the failures, 104 tests, same checkout: with the new walk 83 pass, with the old one (`LAB_GAIT=1 node --import ./tools/lab/gait.ts --test …`) all 104. I have not looked into whether the walk is wrong or the tests expect the old one; some of them are things a player does:
 
-**`setup.sh` on this commit ends with NOT READY:** 21 of 800 quick tests fail. No file is missing, all 21 are assertions about how people move and fight: catching a lip, jumping between slabs, being pulled up by a neighbour, dragging and carrying somebody, holding a door, nets, blows, a crowd that presses, eight men against a good shot, the theatre traps, a damaged deck. The types pass and the lab plays.
+- `course` (9): jumps short and catches the lip, steps off and catches the lip behind him, jumps from one lip to the next, slides and scrambles on a tipping floor, jumps from a sinking slab to a rising one, is pulled up by a neighbour, is pulled up by a friend, falls when shot while he hangs, steps back after pulling somebody up.
+- `squad` (2): eight men are no longer dangerous to a good shot who stands still (he dies in 6 % of the games); they get there by smoke and by both sides.
+- `water-and-traps` (2): both theatre traps let go of everybody (mission 8); the open side of a damaged deck.
+- `plays` (2): leaning on a door keeps it shut; with somebody on his shoulders.
+- `boss-rules` (2): nets; walking away from the second blow. `chase` (1): they get out of breath. `drag` (1): dragging a friend backwards. `herd` (1): a crowd that presses. `mission-tools` (1): the wounded are carried.
+
+**How:** `npm run lab -- curve <nn> --crews 1,4 --seeds 2` on a clean checkout of 28841ca6, the new walk on. That command plays four players only once, whatever `--seeds` says (`curve.ts`, "together once"), so seed 2 with four comes from the same `play()`, called by a script outside the repository. Nothing in the checkout was changed. "Helped": how often the lab had to put them at the goal or begin the next act. Two games a cell: a single number can easily be off by one.
 
 <!-- /walk -->
 
