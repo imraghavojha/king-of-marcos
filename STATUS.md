@@ -1,6 +1,8 @@
 state: ready
 step: length and shape of missions 5 and 6: the new parts, the big moments with room around them, the measure. All built and tested.
 ## Take over
+**New since your last take-over (e094e2b1):** a rail at the chest in the cabins of the sky ride (`cable.ts`) with its test, the final numbers in both NOTES.md, and this file. Everything else below is in build already.
+
 Everything I own, on top of `build` at 5e06bbeb:
 - **Mission 5**, eleven acts: `content/missions/05-still-water/`. New files: `choir.ts` (hill door, choir), `house.ts` (theatre under water), `walk.ts` (boardwalk), `cable.ts` (sky ride), `call.ts` (the last boat). `src/client/stage/missions/05.ts`, `tests/missions/still-water.test.ts`
 - **Mission 6**, twelve acts: `content/missions/06-home-court/`. New files: `keys.ts`, `lead.ts`, `missing.ts`, `ready.ts`, `roof.ts`, `ladder.ts`, `box.ts`. `src/client/stage/missions/06.ts`, `tests/missions/home-court.test.ts`
@@ -31,7 +33,7 @@ The tool calls 5 "flat". It counts men, and what is dangerous in 5 is mostly not
 - 6, **the missing student** (`missing`), **zero and nobody goes home** (`zero`), **his keys again** (`box`): a plan goes wrong, somebody wants something, and the hall comes back full of men who only wait.
 - 6 now begins in the yard behind the pool and not at the glass front, because from there nobody had a fair way round.
 ## Tested
-On the merged state.
+On `build` 5e06bbeb, merged: both test files, `moments` with seed 1, and `curve` with seeds 1 and 2 (5: 10:14, 11:20; 6: 10:41, 9:53). The two full labs, the six seeds in the table and `moments` with seed 2 ran on `build` f295c93c, seven commits earlier, and have not been repeated since.
 - **`still-water.test.ts` 64 of 64, `home-court.test.ts` 65 of 65.**
 - **`lab -- 06 --seeds 3 --budget 600 --draw`: 41 of 41 finished**, 447 minutes, nobody by accident. Exit 1 for one finding in one game: two of the two hundred men in the column outside walked in the same spot for 3 s, 55 m from the player (`herd.ts`, see below).
 - **`lab -- 05 --seeds 3 --budget 1500 --draw`**: 38 of 39 played games finished, 401 minutes, nobody by accident. Exit 1 for two findings, both of the bots and explained below: jumper 3 kept getting back into the boat, and "fixed wait" for the boardwalk. *Two games did not run* (pair 1 and 2: over the lab's 180 s of computing; 139 of 174 s of such a game are the bots' search for a way). I played pair 1, 2 and 3 with the lab's own code and without that limit: all three finished, no finding.
