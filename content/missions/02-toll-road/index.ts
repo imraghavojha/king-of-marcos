@@ -93,8 +93,8 @@ const people: Action[] = [
   { person: 'rosa', kind: 'neighbour', at: [2374.4, -28.1, -363] },
   { person: 'teo', kind: 'student', at: [2380.6, -28.1, -365.2] },
 ];
-/** Their truck stands about there, with nothing on it yet. */
-const takesDoors = (c: C) => { const t = truck(c), p = foremost(c); return c.counters.load === undefined && !!t && !t.runaway && Math.hypot(t.position[0] - stacks.doors[0], t.position[2] - stacks.doors[2]) < 70 && (p?.vehicle === t.id || (p?.vehicle === null && !t.occupants.length && !!c.near(t.position, 70))); };
+/** They sit in their truck, not far from the three heaps, and there is nothing on it yet. */
+const takesDoors = (c: C) => { const t = truck(c); return c.counters.load === undefined && !!t && foremost(c)?.vehicle === t.id && Math.hypot(t.position[0] - stacks.doors[0], t.position[2] - stacks.doors[2]) < 70; };
 /** Where something can be done about the gate: at the chain with a truck, otherwise at their winch behind it. */
 const gateBeacon = (c: C) => {
   // Asked from another act, it is where this one ends.
@@ -102,15 +102,12 @@ const gateBeacon = (c: C) => {
   if (!freed(c)) return 'bar';
   // Off again, and on again. After that the winch, for whoever has his hands free.
   if (c.prop('hood')?.active) return c.prop('hood')!.position;
-  const chained = c.counters.towing === undefined ? undefined : game(c).s.vehicles[c.counters.towing];
-  // It is on, and nobody sits at the wheel.
-  if (chained?.health && !chained.occupants.length && !chained.route) return chained.position;
   if (jammed(c) && c.counters.towing === undefined && (c.prop('hook')?.active || foremost(c)?.vehicle !== null)) return HOOK;
   if (jammed(c) && foremost(c)?.vehicle === null) return 'windlass';
   if (c.counters.towing !== undefined) return 'gate';
   // Nobody lets them through with the cars. So first something to open it with: three heaps, and room for one.
   if (c.elapsed < 40 && c.prop('load/doors')?.active && c.near(stacks.doors, 45)) return stacks.doors;
-  if (c.elapsed < 40 && takesDoors(c)) return foremost(c)?.vehicle != null ? stacks.doors : truck(c)!.position;
+  if (c.elapsed < 40 && takesDoors(c)) return stacks.doors;
   return c.prop('hook')?.active || c.players.some((p) => p.vehicle !== null) ? 'hook' : 'windlass';
 };
 /** Where each act ends, for whoever is furthest along. */
@@ -173,11 +170,6 @@ const atDoor = (c: C) => {
   const p = foremost(c), at = p && p.vehicle === null ? ride(c, p.position) : null, d = at ? flat2(at, p!.position) : 99;
   if (d < 4) c.counters['way/door'] = 1;
   else if (d > 9) delete c.counters['way/door'];
-};
-/** They came to the ramp in one of the cars of the travellers, and there is a truck that belongs to nobody who sits in it. */
-const herTruck = (c: C): Vec3 | null => {
-  const p = foremost(c), v = c.vehicle('spare'), mine = p?.vehicle == null ? undefined : game(c).s.vehicles[p.vehicle].tag;
-  return c.id === 'out' && !c.big && v?.health && !v.occupants.length && flat2(v.position, areas.foot.center as Vec3) < 25 && flat2(p!.position, v.position) < 40 && p!.position[0] > v.position[0] - 2 && (mine === 'one' || mine === 'two' || (mine === undefined && c.counters['rode/two'] !== undefined && flat2(p!.position, v.position) < 14)) ? [...v.position] : null;
 };
 const flat2 = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 /** Nobody tells stories while the bridge breaks. */
@@ -246,7 +238,7 @@ const always: Beat[] = [
   alive('shy', shy),
   alive('fell', fell),
   alive('offIt', (c) => offIt(game(c))),
-  { id: 'met', when: (c) => calmly(c) && since(c, 'freed') > 0.4 && mark(c, 'said/walt1'), actions: [lines.walt1] },
+  { id: 'met', when: (c) => c.id === 'strip' && since(c, 'freed') > 0.4 && mark(c, 'said/walt1'), actions: [lines.walt1] },
   // She says it beside whoever drives her car, a little before one sees the truck.
   { id: 'sister', when: (c) => c.id === 'out' && !c.big && since(c, 'rode/two') > 2.5 && since(c, 'ramp/told') > 4, actions: [lines.rosa] },
   // Turning their own winch or hanging the chain on is heard on the whole bridge. Bolts only where a second one can watch for them: alone they came out of the dark while both hands were on the chain.
@@ -255,7 +247,6 @@ const always: Beat[] = [
   { id: 'heard2', when: (c) => since(c, 'heard') > 11 && !open(c) && mark(c, 'heard2') && (crew(c, [takers('lot')]), true), actions: [{ group: 'sleepers', pose: 'join' }] },
   { id: 'heard3', when: (c) => since(c, 'heard') > 24 && !open(c) && mark(c, 'heard3'), actions: [send(['levy', 'levy', 'manAtArms', 'levy'], 'frontage', 'rush')] },
   // The engine counts every phase of a band.
-  { id: 'hammers', gap: 5, when: (c) => !!c.counters['band/tollworks/work'] && mark(c, 'said/hammers'), actions: [lines.hammers] },
   { id: 'built', gap: 4, when: (c) => !c.big && !!c.counters['band/tollworks/built'] && mark(c, 'said/built'), actions: [lines.built] },
   { id: 'pumps', when: (c) => c.used('pumps') && mark(c, 'pumps'), actions: [
     { blast: 'pumps', radius: 11, kind: 'propane', damage: 260 }, { group: 'stores', pose: 'flee' }, cue('pumps/burn'),
@@ -512,7 +503,7 @@ export default {
         // They know what the chain is for, and that somebody will come for it.
         { id: 'works', when: (c) => c.elapsed > 12 && !!c.near('mouth', 60) && (c.act(builders('innLot', c.players.length > 1)), true), actions: [] },
       ],
-      nudge: (c) => [freed(c) ? lines.idleGate : lines.idleStrip],
+      nudge: (c) => (!freed(c) ? [lines.idleStrip] : open(c) || c.counters.hooked !== undefined || c.counters.brings !== undefined ? [] : [lines.idleGate]),
       done: (c) => since(c, 'gate/down') > 3 && ready(c),
     },
     {
@@ -542,7 +533,7 @@ export default {
       // What lies beyond the frontage road, and the ramp over it. The rest belongs to the acts before.
       region: ['east', 'ramp', 'span'],
       // Round the foot and then up its middle. From beside it, the shortest way to the bridge would lead underneath.
-      beacon: (c) => wayOut(c) ?? doorOpen(c) ?? herTruck(c) ?? stretch(c) ?? (c.counters['ramp/foot'] !== undefined && c.near('foot', 45) ? rampAt(76) : 'foot'),
+      beacon: (c) => wayOut(c) ?? doorOpen(c) ?? stretch(c) ?? (c.counters['ramp/foot'] !== undefined && c.near('foot', 45) ? rampAt(76) : 'foot'),
       // Nobody new on the road between the gate and the ramp. Those who stand there are enough, and with four it was a fight without an end.
       arrive: [{ director: false }, { weather: 'rain', hour: clock(17, 38) }, { reward: 'ammo', at: [2590, -31.9, -404.4] }, { reward: 'heal', at: [2592.4, -31.9, -404] }, { reward: 'ammo', at: 'corner' }, { reward: 'ammo', at: [2733.6, -32.1, -421] }, { reward: 'ammo', at: [2639.6, -32, -418.4] }, { reward: 'ammo', at: landing }, { reward: 'heal', at: [landing[0], landing[1], landing[2] - 0.8] }, ...column, { piece: 'leaf', do: 'start' }, cue('leaf/down')],
       population: [
@@ -587,10 +578,10 @@ export default {
         alive('rounds', rounds),
         alive('heldBack', heldBack),
         { id: 'ramp', when: (c) => c.elapsed > 2.5 && freed(c) && mark(c, 'ramp/told'), actions: [lines.ramp] },
-        { id: 'follow', gap: 4, when: (c) => calmly(c) && freed(c) && c.elapsed > 14 && !c.players.some((p) => p.vehicle !== null && ['one', 'two'].includes(game(c).s.vehicles[p.vehicle].tag ?? '')) && ['one', 'two'].some((tag) => { const v = c.vehicle(tag); return !!v?.health && Math.abs(v.speed) > 2 && c.near(v.position, 16); }), actions: [lines.follow] },
-        { id: 'keys', gap: 4, when: (c) => !c.big && freed(c) && c.vehicle('spare')?.occupants.length === 0 && !!c.near(c.vehicle('spare')!.position, 48) && (!riding(c) || herTruck(c) !== null), actions: [lines.keys] },
+        { id: 'follow', gap: 4, when: (c) => calmly(c) && freed(c) && c.elapsed > 14 && c.counters['ride/two'] === undefined && ['one', 'two'].some((tag) => { const v = c.vehicle(tag); return !!v?.health && Math.abs(v.speed) > 2 && c.near(v.position, 16); }), actions: [lines.follow] },
+        { id: 'keys', gap: 4, when: (c) => !c.big && freed(c) && c.vehicle('spare')?.occupants.length === 0 && !!c.near(c.vehicle('spare')!.position, 48) && !riding(c), actions: [lines.keys] },
         // Up there with her car after all.
-        { id: 'letOut', gap: 2, when: (c) => { const p = foremost(c), tag = p?.vehicle == null ? '' : game(c).s.vehicles[p.vehicle].tag; return !c.big && (tag === 'one' || tag === 'two') && onRamp(p!.position) && p!.position[0] < 2706; }, actions: [lines.letOut] },
+        { id: 'letOut', when: (c) => { const p = foremost(c), tag = p?.vehicle == null ? '' : game(c).s.vehicles[p.vehicle].tag; return !c.big && (tag === 'one' || tag === 'two') && onRamp(p!.position) && p!.position[0] < 2706 && (c.act(tag === 'two' ? lines.letOut : lines.letOutWalt), true); }, actions: [] },
         { id: 'works', when: (c) => c.elapsed > 9 && !c.big && !!c.near('corner', 70), actions: [builders('store')] },
         { id: 'flank', when: (c) => c.elapsed > 26 && !c.big && c.players.length > 1, actions: [wall(5, 2, 'eastMouth', true)] },
         { id: 'chasers', when: (c) => since(c, 'convoy') > 7 && !c.big && !alone(c), actions: [send(['cavalry'], 'eastMouth', 'chase', true)] },

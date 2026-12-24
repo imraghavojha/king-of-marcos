@@ -1,5 +1,5 @@
 state: working
-step: `out` is mended for walkers (below); of the critic's five changes NONE is begun. Missing: all five, the sentences on top of each other, then tests, moments and lab, which have not run since build was merged. Before that, now: measuring mission 4 for you (d1fbb8b1)
+step: the critic's five changes for mission 2 are ALL built, first version, on top of build dd508b90. Seen without help, `out` alone 73 to 75 s, nobody down (two whole games: 10:48 and 11:33); with four the deck is reached in one to two minutes, before never in fifteen. MISSING: one test is red (alone, the three who should come when the cart rolls do not come in the test; in the games they do); the test file has not run whole since the last edits; strip, every-2, stage, moments and `lab -- 2 --seeds 3` have not run since; whole games with four are not finished; the before/after table, SIGNALS.md, NOTES.md and the voices list are not written. Not ready to go in
 ## Mission 4, measured for the coordinator
 Commit d1fbb8b1 of `cloud/gladiator-try`, clean checkout, `tools/cloud/setup.sh --no-check`. Nothing repaired. Raw output at the top of this branch.
 
@@ -48,7 +48,7 @@ Commit d1fbb8b1 of `cloud/gladiator-try`, clean checkout, `tools/cloud/setup.sh 
 | **most** | 409 | 574 | 176 | 39 | 262 | 19:57 |
 
 - **Three quarters of it is two acts:** the bowl and the road. The road takes nearly the same for everybody, the bowl twice as long for some as for others.
-- **`runner`, `driver` and `vandal` are one and the same game** with seeds 1 and 3, and `runner` and `driver` with seed 2 as well: with tied hands, no car and no explosives nothing of their misbehaviour arrives. They count as one witness, not as three.
+- **`runner`, `driver` and `vandal` are one and the same game** with seeds 1 and 3, and `runner` and `driver` with seed 2 as well: whatever sets them apart does not arrive in this mission (my guess: hands tied, nothing to drive). They count as one witness, not as three.
 - The two strangers (22:12 and 22:38, both to the end) get no acts from the lab.
 - Broken rules outside the moment: `goal out of reach` ("no way on foot to Below, 51 m away", `jumper` seeds 1 and 3), `soldiers stacked` (3 s in the bowl, `jumper` seed 3), `stranger lost` (both, on the road, 81 s without getting nearer, they follow the fires).
 - The moment again as in 1: one of seven sees it.

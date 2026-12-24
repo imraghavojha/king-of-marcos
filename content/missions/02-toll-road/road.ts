@@ -11,6 +11,7 @@ import { areas, barrier, convoyWay, GATE, HOOK, LEAVES, RING } from './places.ts
 import { onStair } from './flyover.ts';
 import { boils, dropHood } from './load.ts';
 import { ready } from './cart.ts';
+import { threat } from './ines.ts';
 import { lines } from './lines.ts';
 import { stalled } from './stall.ts';
 
@@ -202,8 +203,8 @@ export function gate(c: C) {
     c.act({ signal: 'chain/off' });
     return;
   }
-  // Nobody at the wheel? Somebody who has sat in that burger place for two days will do it, but he leaves it to them first.
-  if (!v.occupants.length && !v.runaway && since(c, 'hooked') > DRIVES && !v.route) {
+  // Nobody at the wheel? Somebody who has sat in that burger place for two days will do it, but he leaves it to them first. Not once he has sat there already, or has hung it on himself.
+  if (!v.occupants.length && !v.runaway && since(c, 'hooked') > (counters['said/walt'] === undefined && counters['said/waltHooked'] === undefined ? DRIVES : 5) && !v.route) {
     v.route = [[2466, -30.6, -411]];
     v.waypoint = 0;
     v.cruise = 6;
@@ -270,8 +271,8 @@ function onWay(p: Vec3): Vec3 {
   }
   return best;
 }
-/** Seconds one of them stands there with the door open, and metres from the ramp at which nobody needs a car any more. */
-const waits = (c: C) => (c.players.length > 1 ? 40 : 22), NEAR = 45;
+/** Seconds one of them stands there with the door open, twice as long for somebody who still has to defend himself beside it, and metres from the ramp at which nobody needs a car any more. */
+const waits = (c: C) => (c.players.some((p) => p.health > 0 && threat(c, p.position, 14)) ? 60 : 30), NEAR = 45;
 const onFoot = (p: C['players'][number]) => p.health > 0 && p.vehicle === null && p.position[1] < -26 && flat(p.position, areas.foot.center as Vec3) > NEAR;
 /**
  * Beyond the gate three hundred metres of road lie open, and whoever had pushed the car walked them, ridden down from behind. So the cars stop: Rosa beside whoever
@@ -343,13 +344,16 @@ export function convoy(c: C) {
     }
     const stop = v.runaway || counters.towing === v.id ? null : stopsFor(c, id);
     if (stop) {
-      const d = flat(v.position, stop);
-      counters['stuck/' + id] = c.tick;
-      if (d > 4.5 && !(counters['ride/' + id] !== undefined && d < 9)) { v.route = [stop]; v.waypoint = 0; v.cruise = d < 16 ? 5 : 11; continue; }
+      const d = flat(v.position, stop), [X, , Z] = v.position, still = Math.hypot(X - (counters['x/' + id] ?? 0), Z - (counters['z/' + id] ?? 0)) < 1.5;
+      const drives = d > 4.5 && !(counters['ride/' + id] !== undefined && d < 9);
+      if (!still || !drives) { counters['x/' + id] = X; counters['z/' + id] = Z; counters['stuck/' + id] = c.tick; }
+      // Caught in what is left of the gate: past it, as on the rest of the way.
+      else if (c.tick - (counters['stuck/' + id] ??= c.tick) > 120) { const k = Math.min(1, 9 / d), at = onWay([X + (stop[0] - X) * k, stop[1], Z + (stop[2] - Z) * k]); v.position = [at[0], g.world.groundHeight(at[0], at[2], at[1] + 2), at[2]]; v.speed = 0; counters['stuck/' + id] = c.tick; }
+      if (drives) { v.route = [stop]; v.waypoint = 0; v.cruise = d < 16 ? 5 : 11; continue; }
       delete v.route;
       v.speed *= 0.7;
       if (mark(c, 'ride/' + id)) c.act({ signal: 'convoy/stops/' + id });
-      if (since(c, 'ramp/told') > 3.2 && mark(c, 'said/getIn')) c.act(lines[id === 'two' ? 'getIn' : 'getInWalt']);
+      if (since(c, 'ramp/told') > 3.2 && (id === 'two' || counters['ride/two'] === undefined) && mark(c, 'said/getIn')) c.act(lines[id === 'two' ? 'getIn' : 'getInWalt']);
       continue;
     }
     if (since(c, 'convoy') < 2 + k * 3 || v.runaway || counters.towing === v.id) continue;

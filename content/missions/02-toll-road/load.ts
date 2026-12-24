@@ -42,7 +42,7 @@ export function load(c: C) {
       return;
     }
     for (const id of LOADS) if (c.prop('load/' + id) && c.prop('load/' + id)!.active !== !!car) c.act({ setProp: 'load/' + id, active: !!car });
-    if (car && c.near(LOT, 9) && mark(c, 'said/load')) c.act(lines.load);
+    if (car && c.id !== 'gate' && c.near(LOT, 9) && mark(c, 'said/load')) c.act(lines.load);
     return;
   }
   const v = g.s.vehicles[has.car], lies = c.prop('load/' + has.load);
