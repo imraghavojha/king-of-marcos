@@ -318,3 +318,83 @@ test('every signal and every prop of the mission has a staging direction', () =>
   assert.ok(names.length > 30 && readdirSync(dir).includes('fall.ts'));
   assert.deepEqual([...new Set(names)].filter((n) => !rows.has(n) && !rows.has(n.replace(/\d$/, 'n'))), []);
 });
+
+test('the board is cover once it lies there, and the way under it is shut', () => {
+  const g = from('board'), solid = () => { const at = court(-11.4, 0.2, 0.5); return g.world.blocked(...at, 0.3, 1.2); };
+  assert.ok(!solid());
+  drop(g);
+  run(g, 4);
+  assert.ok(solid());
+});
+test('nobody can end an act for people who all lie on the floor', () => {
+  for (const id of ['board', 'dark'] as const) {
+    const g = from(id);
+    for (let i = 0; i < 30 * 95; i++) { for (const p of g.s.players) { p.health = 0; p.stance = 'downed'; } g.s.retry = false; if (i % 30 === 0) clear(g); g.tick(); if (act(g) !== id) break; }
+    assert.equal(act(g), id);
+  }
+});
+test('the stage follows a whole game: every thing somewhere, once, eight different people, and a clock one can read', async () => {
+  const { Timeline } = await import('../../src/client/stage/score.ts'), { common } = await import('../../src/client/stage/common.ts'), { homeCourt } = await import('../../src/client/stage/missions/06.ts'), { roles } = await import('../../src/client/stage/people.ts');
+  const g = begin(2), time = new Timeline(), seen = new Set<string>();
+  let most = 0, lights = 0, events: SimEvent[] = [];
+  const draw = () => {
+    const f = time.read(g.mission, shown(g), events), keys = (events = [], common(f, null, 1), homeCourt(f), f.notes.map((n) => n.key));
+    assert.equal(new Set(keys).size, keys.length, 'twice: ' + keys.filter((k, i) => keys.indexOf(k) !== i));
+    for (const n of f.notes) {
+      assert.ok([...n.position, n.yaw, n.pitch ?? 0, n.roll ?? 0, n.size ?? 1, n.cd ?? 1].every(Number.isFinite), n.key);
+      if (n.model === 'actor') assert.ok(roles.includes(n.role!), n.role);
+      seen.add(n.key);
+    }
+    [most, lights] = [Math.max(most, f.notes.length), Math.max(lights, f.notes.filter((n) => n.model === 'light').length)];
+    return f;
+  };
+  const play = (seconds: number, how: How = {}) => { for (let i = 0; i < seconds * 5; i++) { events.push(...run(g, 0.2, how)); draw(); } return draw(); };
+  const seenAll = (...names: string[]) => names.forEach((k) => assert.ok(seen.has(k), k)), people = (f: ReturnType<typeof draw>) => f.notes.filter((n) => n.key.startsWith('person:'));
+  const first = play(2);
+  assert.equal(new Set(people(first).map((n) => n.role)).size, 8);
+  assert.ok(people(first).every((n) => n.pose === 'sit'));
+  seenAll('fire0', 'breadCart', 'shaft0', 'mote00', 'cell/NW', 'cell/SE-lamp', 'soup0', 'list', 'scoringBox', 'fence-100', 'top10', 'tunnelLight', 'boardGlow');
+  play(1, { at: areas.guardSouth.center });
+  for (const s of sides) { use(g, 'cell/' + s); play(2, { at: areas.guardSouth.center }); }
+  seenAll('cell/NW-link', 'cell/NW-dust');
+  assert.equal(act(g), 'board');
+  play(6, { at: areas.guardSouth.center });
+  seenAll('landing-1', 'landing1');
+  for (let i = 0; i < 40 && !g.s.course?.starts[g.world.course!.piece('board')]; i++) play(1, { at: BRIDGE, look: BOARD });
+  for (let i = 0; i < 90 && act(g) === 'board'; i++) play(1);
+  seenAll('bar0.5', 'hoist1', 'loose1', 'snap1', 'faces1', 'roofDust0', 'crash0', 'floorboard0', 'splinter0', 'fold0');
+  play(6, { at: UP });
+  assert.equal(act(g), 'dark');
+  seenAll('digit-120', 'digit120', 'colon11', 'clock-1', 'breakerBox', 'motorBox', 'buzzerKnob');
+  use(g, 'breaker'); play(2, { at: UP });
+  use(g, 'motor'); play(4, { at: UP });
+  seenAll('lamps0', 'push0');
+  use(g, 'buzzer'); play(12, { at: court(20, 0, 0) });
+  assert.equal(act(g), 'star');
+  play(6, { at: STAR });
+  seenAll('doorSun', 'hallLight', 'coats');
+  assert.ok(most < 330 && lights < 60, `${most} things, ${lights} lights`);
+});
+test('every camera of the film stands in free air and sees what it looks at', async () => {
+  const { zero, lights, ZERO, OFF } = await import('../../src/client/stage/film/scenes/home-court.ts'), { Timeline } = await import('../../src/client/stage/score.ts');
+  const early = begin(), late = from('star');
+  run(early, 1);
+  for (const [name, scene, g] of [['zero', zero, early], ['lights', lights, late]] as const) {
+    for (const [i, shot] of scene.shots.entries()) for (const k of [0, shot.eye.length - 1]) {
+      const eye = shot.eye[k][1], aim = shot.look[Math.min(k, shot.look.length - 1)][1], far = Math.hypot(aim[0] - eye[0], aim[1] - eye[1], aim[2] - eye[2]), t = Math.max(0, 1 - 1.4 / far);
+      assert.ok(eye[1] > g.world.groundHeight(eye[0], eye[2], eye[1] + 0.3) + 0.15, `${name} ${i} is under the ground`);
+      assert.ok(!g.world.blocked(eye[0], eye[1] - 0.15, eye[2], 0.15, 0.3), `${name} ${i} stands in a wall`);
+      assert.ok(!g.world.covered(...eye, eye[0] + (aim[0] - eye[0]) * t, eye[1] + (aim[1] - eye[1]) * t, eye[2] + (aim[2] - eye[2]) * t), `${name} ${i} looks at a wall`);
+    }
+    // Whoever walks through the picture has a floor under his feet, and nothing stands twice.
+    const set = scene.dress!(null as never, null as never), time = new Timeline();
+    for (let t = 0; t < scene.shots.at(-1)!.eye.at(-1)![0]; t += 0.25) {
+      const f = time.read(g.mission, shown(g), []);
+      set.staged!(f, t);
+      assert.equal(new Set(f.notes.map((n) => n.key)).size, f.notes.length);
+      for (const n of f.notes.filter((x) => x.model === 'actor')) assert.ok(Math.abs(g.world.groundHeight(n.position[0], n.position[2], n.position[1] + 0.4) - n.position[1]) < 0.12 && !g.world.blocked(n.position[0], n.position[1] + 0.05, n.position[2], 0.2, 1.6), `${n.key} at ${t}: ${inHall(n.position as Vec3).map((v) => v.toFixed(1))}`);
+    }
+    set.end?.();
+  }
+  assert.ok(ZERO < zero.shots[1].at && OFF[0] > lights.shots[1].at + 3 && lights.black! > OFF[1] + 1 && zero.control > 10 && zero.control < 13);
+});

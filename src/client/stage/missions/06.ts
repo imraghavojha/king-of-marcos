@@ -2,8 +2,8 @@ import { ANIMS, UNITS } from '../../../shared/constants.ts';
 import { Course, toWorld } from '../../../shared/course.ts';
 import type { Vec3 } from '../../../shared/types.ts';
 import { CLOCK, course, F, FENCES, T } from '../../../../content/missions/06-home-court/board.ts';
-import { areas, court, HALL, LINE, row, seat, sides, table, WALK } from '../../../../content/missions/06-home-court/places.ts';
-import { clamp, type Frame, type Score } from '../score.ts';
+import { areas, court, HALL, held, LINE, row, seat, sides, table, WALK } from '../../../../content/missions/06-home-court/places.ts';
+import { clamp, face, type Frame, type Score } from '../score.ts';
 
 // Grey daylight in shafts, dust, straw on maple, and maroon seats. Then no light at all but a clock and what they carry.
 const DAY = 0xcfdcec, FLAME = 0xffa24e, CLOCKED = 0xff6a3c, SLOPE = Math.atan(0.523);
@@ -110,15 +110,19 @@ function scoreboard(f: Frame) {
 /** The clock on the broken board still runs. In the dark it is the only light in the hall, and it reads from the seats and from the court. */
 function clock(f: Frame, at: (p: Vec3) => Vec3) {
   if (!f.has('clock/run') || !(dark(f) || f.recent('buzzer/zero', 8))) return;
-  const zero = f.has('buzzer/zero'), left = zero ? 0 : Math.max(0, Math.ceil(CLOCK - f.age('clock/run'))), digits = [Math.floor(left / 60), Math.floor((left % 60) / 10), left % 10];
+  const zero = f.has('buzzer/zero'), left = zero ? 0 : Math.max(0, Math.ceil(CLOCK - f.age('clock/run')));
   if (zero && f.t % 1 > 0.6) return;
-  for (const side of [-1, 1]) {
-    // Whoever reads the west side looks east and has the south on their right.
-    const place = (x: number, down: number) => at([side * 2.62, 0.35 - down, -side * x]);
-    digits.forEach((figure, n) => bars.forEach(([x, down, upright], k) => { if (figures[figure] & (1 << k)) f.put(`digit${side}${n}${k}`, upright ? 'segment' : 'segmentShort', place([-1.45, 0.2, 1.4][n] + x * 0.9, down * 0.68), upright ? { yaw: HALL, roll: Math.PI / 2, far: 90 } : { yaw: HALL + Math.PI / 2, far: 90 }); }));
-    for (const s of [-1, 1]) f.put(`colon${side}${s}`, 'segmentShort', place(-0.68, s * 0.3), { size: 0.24, yaw: HALL + Math.PI / 2 });
+  for (const side of [-1, 1] as const) {
+    reads(f, at, left, side);
     f.light('clock' + side, at([side * 4, 0.6, 0]), left <= 10 ? 1500 + 900 * Math.cos(f.t * 6.28) : 1900, 15, CLOCKED, 90);
   }
+}
+/** Minutes and seconds on one face of the board: -1 west, 1 east, 0 south. `at` takes a point of the board into the world. */
+export function reads(f: Frame, at: (p: Vec3) => Vec3, left: number, side: -1 | 0 | 1) {
+  // Whoever reads the west side looks east and has the south on their right.
+  const place = (x: number, down: number) => at(side ? [side * 2.62, 0.35 - down, -side * x] : [x, 0.35 - down, 2.62]), flat = HALL + (side ? Math.PI / 2 : 0);
+  [Math.floor(left / 60), Math.floor((left % 60) / 10), left % 10].forEach((figure, n) => bars.forEach(([x, down, upright], k) => { if (figures[figure] & (1 << k)) f.put(`digit${side}${n}${k}`, upright ? 'segment' : 'segmentShort', place([-1.45, 0.2, 1.4][n] + x * 0.9, down * 0.68), upright ? { yaw: flat - Math.PI / 2, roll: Math.PI / 2, far: 90 } : { yaw: flat, far: 90 }); }));
+  for (const s of [-1, 1]) f.put(`colon${side}${s}`, 'segmentShort', place(-0.68, s * 0.3), { size: 0.24, yaw: flat });
 }
 function night(f: Frame) {
   if (!f.is('dark')) return;
@@ -128,13 +132,27 @@ function night(f: Frame) {
     if ((a.unit[i] !== LEVY && a.unit[i] !== SERGEANT) || a.pose?.[i] || a.anim[i] === DEAD || (a.unit[i] === LEVY && a.id[i] % 2)) continue;
     const hand = f.at([a.x[i], a.y[i], a.z[i]], 0.34, 1.62, 0, a.yaw[i]);
     f.put('brand' + a.id[i], 'flame', hand, { size: 1.5 });
-    f.light('brand' + a.id[i], f.at(hand, 0, 0.3), 260, 6.5, FLAME);
+    f.light('brandLight' + a.id[i], f.at(hand, 0, 0.3), 260, 6.5, FLAME);
     lit++;
   }
   const flash = f.age('breaker/on');
   if (flash >= 0 && flash < 5) for (const [i, [x, z]] of SHAFTS.entries()) f.light('lamps' + i, court(x, 9, z), 5200 * (flash < 0.4 && f.t % 0.13 < 0.06 ? 0.2 : 1) * (1 - clamp((flash - 4.4) / 0.6)), 17, 0xf4f7ff, 100);
   if (f.active('breaker')) { const at = seat(-26.1, 9.4); f.put('breakerBox', 'control', f.at(at, 0, 1.15), { yaw: HALL + Math.PI / 2, size: 0.9 }); f.light('breakerLamp', f.at(at, 0.4, 1.7), 110, 3, 0x9dff9a); }
   if (f.active('motor')) { const at = seat(-19.4, 7.75); f.put('motorBox', 'control', f.at(at, 0, 0.75), { yaw: HALL + Math.PI, size: 0.7 }); f.light('motorLamp', f.at(at, 0, 1.3), 90, 2.6, 0xffd08a); }
+}
+/** Eight people who were on the road or at work. They sit on the floor of a pen, then high up in the stand, and at the end nobody sits. */
+const FACES = { coach: 'held0', NW0: 'held1', nurse: 'held5', SW0: 'held2', janitor: 'held4', NE0: 'held6', student: 'student', SE0: 'held7' } as const;
+function eight(f: Frame) {
+  for (const [id, role] of Object.entries(FACES)) {
+    const note = f.notes.find((n) => n.key === 'person:' + id), p = f.s.people?.find((q) => q.id === id);
+    if (!note || !p) continue;
+    note.role = role;
+    if (note.pose !== 'wait') continue;
+    const penned = f.is('doors', 'pens') && sides.some((s) => f.active('cell/' + s) && held[s].includes(id)), up = !penned && p.position[1] > -36.05 + 3;
+    if (penned || up) { note.pose = 'sit'; note.yaw = face(p.position, up ? court(0, 0, 3) : court(0, 0, 0)); }
+    // She has the buzzer under both hands.
+    else if (id === 'student' && f.is('dark') && Math.hypot(...near(f, id, table)) < 1.3) { note.pose = 'work'; note.yaw = face(p.position, areas.scorer.center); }
+  }
 }
 /** Dust in front of the lower rows, when they go in and when they come out. */
 function stands(f: Frame) {
@@ -151,6 +169,7 @@ function doorsOpen(f: Frame) {
 }
 export const homeCourt: Score = (f) => {
   if (f.s.course) steel.state = f.s.course;
+  eight(f);
   railings(f);
   yard(f);
   prison(f);
