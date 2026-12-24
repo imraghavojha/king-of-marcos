@@ -8,6 +8,7 @@ const SAYS: Record<keyof typeof CASES, string> = {
   late: 'who joins in the middle of an act or of its big moment stands with the others and sees the same',
   back: 'who loses the line is back within three seconds as the same player, and his place is kept for two minutes',
   host: 'when the host leaves, the next one takes over, and all go to the next mission together',
+  lost: 'when the line of the host breaks for good, the next one can choose the mission',
   down: 'when everybody is down, all start again at the same checkpoint and with the same walls',
   asleep: 'who does nothing or has the game in a background tab stays in the room, and is in the present again at once',
   stall: 'a line that is dead for three seconds costs nothing but these three seconds',

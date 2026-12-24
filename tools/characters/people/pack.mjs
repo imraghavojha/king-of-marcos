@@ -36,7 +36,7 @@ const SHEETS = ['young_f', 'young_m', 'mid_f', 'mid_m', 'old_f', 'old_m', 'dark_
 /** Which of the players' fifteen expressions a civilian has: blink, pain, shout, worry, wide eyes, open jaw. Same order as FACE in src/client/stage/folk/data.ts. */
 const FACE = [0, 2, 3, 7, 9, 10];
 /** Triangles for a whole body per level: up to 5 m, 13 m, 32 m and beyond. Hair cards come on top at the first two. */
-const BODY = [30000, 9500, 2300, 620], CARDS = [9000, 3000, 0, 0], BROWS = [1500, 420, 0, 0], SHELL = [0, 0, 420, 130];
+const BODY = [30000, 9500, 2300, 620], CARDS = [9000, 3000, 0, 0], BROWS = [7000, 2000, 0, 0], SHELL = [0, 0, 420, 130];
 const RANGE = 1.25, MORPH = 0.05;
 
 /** Bones of a hand count as one, and a foot with its toes. */
@@ -92,7 +92,8 @@ for (const id of ids) {
     const face = one('face', [0.27, 0.27, 0.22, 0.17][level]), skin = one('skin', Math.min(0.24, sets.skin.length / (sets.skin.length + sets.cloth.length) + 0.05)); body.push([...face, ...skin, ...garments(cloth, share(1) - face.length - skin.length, level), ...(level < 2 ? sets.glass : [])]);
     // A shell of hair is one piece and stays whole. Only loose strands are thinned out.
     const shellOf = (i) => d.uv[sets.cards[i - (i % 3)] * 2] > 0.5 || d.uv[sets.cards[i - (i % 3)] * 2 + 1] > 0.2857, whole = sets.cards.filter((_, i) => shellOf(i)), loose = sets.cards.filter((_, i) => !shellOf(i)), room = Math.max(0, CARDS[level] * 3 - whole.length);
-    const cards = CARDS[level] ? [...whole, ...shuffled(loose).slice(0, room - (room % 6))] : [], brow = BROWS[level] ? [...sets.brow.slice(0, 0), ...shuffled(sets.brow).slice(0, BROWS[level] * 3)] : [];
+    // Brows and lashes first: a thinner beard is not seen, a missing brow is.
+    const cards = CARDS[level] ? [...whole, ...shuffled(loose).slice(0, room - (room % 6))] : [], browAt = (i) => d.p[sets.brow[i - (i % 3)] * 3 + 1] > 1.64, brow = BROWS[level] ? [...sets.brow.filter((_, i) => browAt(i)), ...shuffled(sets.brow.filter((_, i) => !browAt(i)))].slice(0, BROWS[level] * 3) : [];
     const shell = SHELL[level] && sets.shell.length ? (sets.shell.length > SHELL[level] * 3 ? MeshoptSimplifier.simplifySloppy(new Uint32Array(sets.shell), d.p, 3, null, SHELL[level] * 3, 1)[0] : sets.shell) : []; hair.push([...cards, ...brow, ...shell]);
   }
   // Only what is still drawn is kept. Finest level first, so that coarse levels use a part of the same vertices.

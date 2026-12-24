@@ -54,6 +54,7 @@ export const way = (c: C): Way => WAYS[c.counters['herd/way'] ?? 1];
 export function herd(c: C) {
   const g = host(c), { s } = g, { counters: n } = c;
   if (n['herd/hush'] === undefined) {
+    if (c.id !== 'stable' && c.id !== 'stampede') return;
     const near = standing(c).some((p) => flat(p.position, areas.middle.center) < 46);
     if (!c.used('board') && !c.used('alarm') && !(near && c.noise > 55 && c.inside('courts'))) return;
     mark(c, 'herd/hush');

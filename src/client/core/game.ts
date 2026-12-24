@@ -182,7 +182,7 @@ export async function run(params: URLSearchParams) {
       finish(missionId);
       document.exitPointerLock();
       const next = after(missionId);
-      const proceed = next && (net ? (net.playerId === Math.min(...net.roster.map((r) => r.id)) ? () => net!.startMission(next) : null) : () => { location.search = `?mission=${next}`; });
+      const proceed = next && (net ? (net.leads ? () => net!.startMission(next) : null) : () => { location.search = `?mission=${next}`; });
       // A mission may end with a scene of its own. The menu waits until the picture is dark.
       const show = () => { if (ctx.film?.active) setTimeout(show, 100); else endScreen(ui, next, proceed || null); };
       setTimeout(show, 2500);

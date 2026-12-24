@@ -13,7 +13,7 @@ const library = Object.values(import.meta.glob('./library.json', { eager: true, 
 const files = import.meta.glob(['./library.bin', './*.bc7'], { eager: true, query: '?url', import: 'default' });
 // props.json is the newest build of a block, props.live.json the one that was published with the city. The one that fits the city is used.
 const built = import.meta.glob(['../arba*/props.json', '../arba*/props.live.json'], { eager: true, import: 'default' });
-const REACH = { low: [34, 13, 0], medium: [48, 22, 10], high: [70, 34, 16] };
+const REACH = { lean: [24, 9, 0], low: [34, 13, 0], medium: [48, 22, 10], high: [70, 34, 16] };
 const STRIDE = 32;
 
 /** Low takes the half-size textures out of the same file. */
@@ -88,7 +88,7 @@ export async function installProps(ctx, panels) {
   const [mesh, colour, relief] = await Promise.all(['./library.bin', './colour.bc7', './surface.bc7'].map((f) => get(files[f]))), bc = ctx.renderer.hasFeature('texture-compression-bc');
   const maps = [array(colour, true, ctx.tier, bc), array(relief, false, ctx.tier, bc)], small = TSL.uniform(1), lamps = TSL.uniform(1), looks = materials(maps, small, lamps);
   const floats = new Float32Array(mesh, 0, library.vertices * STRIDE / 4), bytes = new Uint8Array(mesh, 0, library.vertices * STRIDE), signed = new Int8Array(mesh, 0, library.vertices * STRIDE), indices = new Uint16Array(mesh, library.vertices * STRIDE);
-  const reach = REACH[ctx.tier] ?? REACH.high, cells = [], hidden = new Set(), broken = new Set();
+  const reach = ctx.renderer.isStandIn ? REACH.lean : REACH[ctx.tier] ?? REACH.high, cells = [], hidden = new Set(), broken = new Set();
   for (const [path, site] of Object.entries(sites)) {
     if (!slugs.includes(site.slug)) continue;
     const rooms = new Map();

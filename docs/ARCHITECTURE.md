@@ -20,6 +20,11 @@ Metres. x east, y up, z south. Origin and projection are in `data/geo/frame.json
 - Fixed 30 Hz tick, seeded random numbers only.
 - The sim owns health, enemies, projectiles that matter, panel damage, vehicles, objectives and pickups.
 - The client predicts its own movement and firing, and corrects smoothly.
+- **Playing together.** Whatever moves a player belongs in `stepMovement`, which runs on both sides. If the server moves somebody any other way, his machine learns of it too late and he is pulled about. If somebody has to be put somewhere, send `brought`.
+- Whatever he can run into or stand on must reach `Mirror.ground` (`src/client/core/mirror.ts`), or it stands on one side only.
+- A player whose line is stuck takes no step, and later several in one tick, each with its own `clock`. Never count on one step per player and tick.
+- A new field that names a tick goes into `server/room-clock.ts`. A change of the wire format raises `CODEC_VERSION`.
+- `tests/net/evening.ts <mission> --ping 150` plays a mission with four clients over a bad line and says what they would feel. `--steps` finds movement that differs between server and client.
 - Cosmetic things (debris motion, cloth, blood, shells, ragdoll poses) run on the client from seeded events. They never affect play.
 - Soldiers live in typed arrays, not objects. Paths come from shared flow fields. Snapshots are quantized, delta-coded and limited to what each player can perceive.
 - Bandwidth budget: 40 KB/s down per player in a full battle.

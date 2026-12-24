@@ -200,10 +200,11 @@ export class ChaseCamera {
     for (let i = 0; i < v.count; i++) {
       const kind = v.engine[i];
       if (!kind || (v.x[i] - from[0]) ** 2 + (v.z[i] - from[2]) ** 2 > 200) continue;
-      const [w, h, l] = ENGINES[kind - 1], cos = Math.cos(v.yaw[i]), sin = Math.sin(v.yaw[i]);
+      // A tower that has gone over lies beside its wheels, on its right side. The box is the one of 04-new-year/siege.ts.
+      const lies = kind === 4 && v.anim[i] === DEATH, [w, h, l] = lies ? [5.1, 3.6, 2.8] : ENGINES[kind - 1], off = lies ? 6.8 : 0, cos = Math.cos(v.yaw[i]), sin = Math.sin(v.yaw[i]);
       for (let t = 0; t < far; t += 0.15) {
         const x = from[0] + d[0] * t - v.x[i], y = from[1] + d[1] * t - v.y[i], z = from[2] + d[2] * t - v.z[i];
-        if (y > 0.3 && y < h && Math.abs(x * cos - z * sin) < w && Math.abs(x * sin + z * cos) < l) { far = Math.max(0, t - 0.25); break; }
+        if (y > 0.3 && y < h && Math.abs(x * cos - z * sin - off) < w && Math.abs(x * sin + z * cos) < l) { far = Math.max(0, t - 0.25); break; }
       }
     }
     return far;
