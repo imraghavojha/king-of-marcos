@@ -1,0 +1,19 @@
+GAME {"mission":"04-new-year","ping":150,"seed":1,"minutes":2.6,"acts":"Below The bowl The tower Out The road","complete":0,"pulls5cm":1.5,"pulls30cm":0.57,"jumps":0,"kbs":12.5,"kbsTop":20.8,"missing":0,"late":0,"twice":0,"waited":12.9,"dropped":0,"lost":0,"statuses":"","wall":51,"stopped":""}
+  PULL put somewhere                13  >5cm    13  >30cm   13  middle 14.17  worst 141.55
+  PULL on foot                      12  >5cm    11  >30cm    3  middle 0.21  worst 0.51
+  PULL in a crowd                    2  >5cm     2  >30cm    2  middle 0.73  worst 0.73
+  PULL stunt climb                   1  >5cm     0  >30cm    0  middle 0.02  worst 0.02
+  JERKS a minute: on foot 0.1, riding 0 in 0 minutes, worst 0.19 m
+  STEP velocity motion | here     -Infinity # | there     -Infinity #: 11 of 17394, worst 0.100 m, player 0 act Out at [1264.092,-35.774,-177.649] from speed [4.75,5.4,-0.691] air input {"seq":3285,"moveX":-0.362,"moveY":-0.071,"yaw":-1.315,"pitch":-0.005,"buttons":0,"weaponSlot":0} speeds [4.75,5.4,-0.691] [7.721,5.4,-0.273], others [[1264.092,-34.273,-177.649],[1333.089,-33.655,-206.995],[1264.092,-34.301,-177.649]]: here [1264.092,-35.774,-177.649], server [1264.092,-35.774,-177.649]; ground     -Infinity -36.07 |     -Infinity -36.07
+  STEP position | here    wall -Infinity # | there     -Infinity #: 3 of 17394, worst 0.097 m, player 2 act Out at [1281.511,-36.07,-190.742] from speed [0.383,0,-2.486] stand input {"seq":2945,"moveX":0.039,"moveY":-1,"yaw":2.324,"pitch":-0.186,"buttons":0,"weaponSlot":0} speeds [0.08,0,-0.241] [0.679,0,-2.487], others [[1264.092,-31.129,-177.649],[1264.24,-35.983,-177.671],[1264.092,-32.938,-177.649]]: here [1281.482,-36.07,-190.744], server [1281.534,-36.07,-190.825]; ground    wall -Infinity -36.07 |     -Infinity -36.07
+  PICTURE a soldier near by is in the wrong place: 126 in 1236 looks
+  PICTURE a friend is more than 0.5 m away from his place: 59 in 1236 looks
+  PICTURE props differ: 6 in 1236 looks
+  PICTURE told differ: 4 in 1236 looks
+  PICTURE weaponsLowered differ: 2 in 1236 looks
+  JERK friend 2 115.32s 0.19 m dive
+  AT 61.8s friend 2 0.42 m on foot 1301.2 -36.1 -187.8 | velocity [-3.36,0,-3.23] -> [-4.68,0,-3.96]; motion {"buttons":8,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":4633} -> {"buttons":8,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":0,"y":0,"z":0,"wish":4633,"thrown":11}; health 100 -> 93
+  AT 95s friend 2 0.64 m in a crowd 1272.3 -36.1 -181.9 | crush undefined -> 64
+  AT 95.1s friend 2 0.73 m in a crowd 1272.8 -36.1 -182.5 | the same
+  AT 100.4s friend 2 0.36 m on foot 1281.5 -36.1 -190.8 | velocity [-0.2,0,-2.47] -> [0.08,0,-2.49]
+  AT 100.5s friend 2 0.51 m on foot 1281.8 -36.1 -191.2 | velocity [-0.22,0,-2.44] -> [0.38,0,-2.49]

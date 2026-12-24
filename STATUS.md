@@ -1,7 +1,32 @@
 state: ready
-step: both jobs are done: `home` of mission 1 with the buzzer, and the network with the new gait (net6/)
+step: net7, first eight done (01, 04, 11, 13 on ec0bb15b); running: 02, 03, 05, 06 and life.ts
 
 **NOTHING OF MINE IS MISSING IN BUILD** (checked against 552917bc: groups, their tests and `tools/lab/crew.ts` are the same there, and `ready.patch` is in). **Open is only `src/sim/groups/patches/stones.patch`:** it lies in build, is not applied, and still fits.
+
+## Measured: the new walk that goes live (ec0bb15b, `net7/`)
+Commit ec0bb15b on `cloud/new-walk`, your command word for word, four players, 80 and 150 ms. **The first eight jobs (missions 01, 04, 11, 13) ran to the end without an error.** Missions 02, 03, 05, 06 and `life.ts` are running. Raw output: `net7/*.txt`.
+
+**In short, first four missions**
+- **Nothing on the line speaks against going live.** Corrections over 30 cm are lower than in net6: 0.59 a minute at 80 ms and 0.64 at 150 (net6 new: 1.86 and 2.29, old: 2.08 and 1.72). No jump of the picture, nothing said was lost, late or doubled.
+- **Look at this one: mission 04, the ladder of the tower.** From the middle of `The tower` on, two of the four go up and down the ladder at [1264, −36 to −22, −178] and do not get off it until the end, through `Out` and `The road`. I do not know yet whether that is the bot or the game. **So the low numbers of 04 are too good:** half of the time, half of the players hang on a ladder and do not walk.
+- **A little worse:** 13 jerks more on foot, 3.4 and 3.3 a minute (net6 new: 1.3 and 1.3, old: 2.1 and 2.8).
+
+### The table beside net6
+Corrections and jerks are per player and minute. *old* and *new* are net6 (552917bc, without and with `--gait 2`), **today** is ec0bb15b. One game for each cell.
+
+| mission | ping | >5 cm/min | | | >30 cm/min | | | jerks/min on foot | | | jumps | | | KB/s, top 5 s | | |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| | | old | new | **today** | old | new | **today** | old | new | **today** | old | new | **today** | old | new | **today** |
+| 01-quiet-hours | 80 | 2.5 | 6.4 | **6.3** | 0.64 | 3.09 | **1** | 1.3 | 3.1 | **1.1** | 0 | 0 | **0** | 11.6, 21.2 | 13, 21.9 | 13.3, 22.7 |
+| 01-quiet-hours | 150 | 3.6 | 4.3 | **2.9** | 1.43 | 2.1 | **0.57** | 2.5 | 3.1 | **1.4** | 0 | 0 | **0** | 12.1, 22 | 12.7, 22.5 | 12.8, 22.2 |
+| 04-new-year | 80 | 14.7 | 43.4 | **0.9** | 5.21 | 2.61 | **0.22** | 1.6 | 0.8 | **0.4** | 0 | 0 | **0** | 12.4, 25.1 | 12.6, 23.6 | 11.9, 20.3 |
+| 04-new-year | 150 | 47.8 | 68.9 | **1.5** | 4.11 | 6.39 | **0.57** | 2.0 | 2.9 | **0.1** | 1 | 1 | **0** | 13.4, 26.1 | 14, 28.6 | 12.5, 20.8 |
+| 11-last-mile | 80 | 10.9 | 6.5 | **5.3** | 2.63 | 1.27 | **0.89** | 1.5 | 1.4 | **1.2** | 2 | 1 | **0** | 9.3, 13.9 | 9.3, 15.2 | 9.5, 15.4 |
+| 11-last-mile | 150 | 10.7 | 4 | **8.4** | 1.43 | 0.96 | **1.15** | 0.5 | 1.6 | **2.1** | 1 | 0 | **0** | 9.6, 15.1 | 9.8, 14.5 | 9.7, 16.1 |
+| 13-bus-loop | 80 | 3.6 | 7.5 | **1.2** | 0 | 0.33 | **0** | 2.1 | 1.3 | **3.4** | 0 | 0 | **0** | 11.7, 17.8 | 11.7, 15.1 | 12.2, 17.1 |
+| 13-bus-loop | 150 | 1.5 | 0.7 | **1.5** | 0 | 0 | **0** | 2.8 | 1.3 | **3.3** | 0 | 0 | **0** | 12.4, 16.6 | 12.5, 16.9 | 13.7, 24.1 |
+| **all, by time** | 80 | **7.82** | **15.12** | **3.77** | **2.08** | **1.86** | **0.59** | **1.61** | **1.7** | **1.47** | 2 | 1 | 0 | | | |
+| **all, by time** | 150 | **15.13** | **18.13** | **4.13** | **1.72** | **2.29** | **0.64** | **1.91** | **2.24** | **1.76** | 2 | 1 | 0 | | | |
 
 ## Measured: `home` of mission 1 with the buzzer (for its author)
 Commit 552917bc, four players, `tools/lab/crew.ts`, whole games. Seeds 1 and 2 as before the buzzer, seeds 3 and 4 as well, and the same four games again with the buzzer and the box taken out in memory. Pages: `crew/pages/01-quiet-hours-552917bc-*.txt`.
