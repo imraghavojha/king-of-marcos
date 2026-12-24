@@ -11,7 +11,7 @@ const W = 160, H = 90, FPS = 30, COLS = 16, ROWS = 9;
 
 /** Small pictures of a film, one after the other. */
 async function* pictures(file: string, fps = FPS, seconds = 1e4): AsyncGenerator<Buffer> {
-  const child = spawn('ffmpeg', ['-loglevel', 'error', '-t', String(seconds), '-i', file, '-vf', `fps=${fps},scale=${W}:${H}:flags=area`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { stdio: ['ignore', 'pipe', 'inherit'] });
+  const child = spawn('ffmpeg', ['-loglevel', 'error', '-t', String(seconds), '-i', file, '-vf', `fps=${fps},scale=${W}:${H}:flags=area`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { stdio: ['ignore', 'pipe', fps === FPS ? 'inherit' : 'ignore'] });
   let rest: Buffer = Buffer.alloc(0);
   for await (const part of child.stdout) {
     rest = rest.length ? Buffer.concat([rest, part as Buffer]) : (part as Buffer);
@@ -84,7 +84,8 @@ export async function faults(file: string, rows: Row[], marks: number[]): Promis
   for (let i = 12; i < looks.length - 12; i++) {
     const around = [...looks.slice(i - 10, i), ...looks.slice(i + 1, i + 11)].map((l) => l.change).sort((a, b) => a - b), usual = around[10], tick = near[i].tick - first;
     const turn = Math.abs(near[i].yaw - near[i - 1].yaw) + Math.abs(near[i].pitch - near[i - 1].pitch), moved = Math.hypot(...near[i].eye.map((v, n) => v - near[i - 1].eye[n]));
-    let excused = scene(i) !== scene(i - 1) || moved > 0.45 || turn > 0.12;
+    // After a long frame everything has moved on. That is listed as a long frame.
+    let excused = scene(i) !== scene(i - 1) || near[i].at - near[i - 1].at > 90 || moved > 0.45 || turn > 0.12;
     for (let n = tick - 12; n <= tick + 6 && !excused; n++) if ((marks[n] ?? 0) & 4) excused = true;
     if (!excused && looks[i].change > 9 && looks[i].change > usual * 4 + 4) list.push({ what: 'sudden change', from: times[i], to: times[i] + 1 / FPS, how: Math.min(3, looks[i].change / 14), note: `${(looks[i].change / Math.max(usual, 0.1)).toFixed(0)} times the usual change between two pictures` });
   }

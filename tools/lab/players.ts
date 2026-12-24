@@ -307,14 +307,14 @@ function trespasser(g: Game, seed: number): Bot & { readonly target: string } {
 /** Does what a player who wants to finish would do with what can be seen: go to the goal, use what offers itself, fight, look around. */
 export function seeker(g: Game, seed: number, { fight = true, rush = false, smooth = false } = {}): Bot & { readonly idle: number; rest(): void; readonly body: Body } {
   const bodies = [0, 1, 2, 3].map((i) => { const b = new Body(g.world, seed + 101 * i); b.smooth = smooth; return b; }), tried = new Map<string, number>();
-  let goal = '', since = 0, idle = 0, closest = Infinity, closer = 0, plan: { key: string; at: Vec3; shoot: boolean; until: number } | null = null, drive = { at: [0, 0, 0] as Vec3, since: 0 };
+  let goal = '', since = 0, idle = 0, closest = Infinity, closer = 0, busy = 0, plan: { key: string; at: Vec3; shoot: boolean; until: number } | null = null, drive = { at: [0, 0, 0] as Vec3, since: 0 };
   return {
     /** Ticks spent at the goal with nothing left to do. */
     get idle() { return idle; },
     rest() { idle++; },
-    body: bodies[0],
+    get body() { return bodies[busy]; },
     play(s, i) {
-      const body = bodies[i], p = s.players[i];
+      const body = bodies[(busy = i)], p = s.players[i];
       if (!p.health) return down(body, s, i);
       const f = body.blank(s, i), now = goalOf(s), key = `${now?.id} ${now?.target?.map((v) => Math.round(v / 3))}`;
       if (key !== goal || s.tick < since) { goal = key; since = closer = s.tick; closest = Infinity; idle = 0; plan = null; tried.clear(); }

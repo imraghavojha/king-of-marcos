@@ -27,6 +27,11 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
 | cables | Someone has held the cables long enough. |
 | truck/charged | The battery holds. |
 | moment/truck | The engine catches, horn stuck on, high beams. Horses shy. |
+| road/house | The end of a block by the river burns from the ground to the roof. |
+| road/family | A father waves for the car to stop, his daughter beside him. |
+| road/jam | Three empty cars across the road, one with its hazard lights on. |
+| road/shop | Looters at the store on the corner. |
+| road/bridge | Men wait under the interstate. |
 | film/title | The engine dies. One rider. The host. The title. |
 
 ## 02 · Toll Road
@@ -196,6 +201,25 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 | king/press | He watches from behind the glass instead. |
 | king/gone | He has left already. Sent after a checkpoint. |
 | evening/breaks | It has stopped being a show. |
+| ring/burns | The camp has caught fire, and the ladder of the watch tower is the only way that has not. |
+| moment/tower | It is open. |
+| moment/hauled | Somebody who had not climbed has been pulled up by the collar. |
+| tower/struck | The mast arrives at the tower's legs. |
+| tower/over | It lies in the seats. |
+| crowd/flood | Everybody who is left comes down past them, over the field and into the tunnel. |
+| moment/lookback | It is quiet, and all of it can be seen from the end of the tunnel. |
+| show/early | The rockets go up while it is still a fight. |
+| rider/horn | One of the riders is about to leave the ring. |
+| pad/up0 | Somebody has put a shoulder to the first pad. The same for 1 and 2. |
+| pad/down0 | And let go of it. |
+| pad/hit0 | A horse has met it. |
+| grille/falls | Bars come down across the tunnels. |
+| grille/a | The wheel of the north-east grille has been turned. |
+| grille/b | The south-east one. |
+| grille/s | The south one. |
+| mouth/wait | They stand behind the boards at the end of the tunnel. |
+| mouth/shove | Somebody pushes at them. |
+| mouth/opens | They go up. |
 | mast/falls | Thirty-eight metres of steel make up their mind. |
 | mast/lands | It lies down across the seats with its lamps on the grass. |
 | mast/down | It is down already. Sent after a checkpoint. |
@@ -317,42 +341,39 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 
 ## 07 · High Water
 
+Made of acts, see its NOTES.md. The men in the bed, the dam and the fires are drawn from the snapshot. These are the moments.
+
 | Signal or prop | What the player sees |
 |---|---|
+| film/turtle | Rain on dry riverbed, a stranded turtle, and three hundred men who step round her. |
 | storm/gutters | Rain sheets off the river centre roof into blocked gutters. |
-| shed/tubes | Bright inner tubes hang in rows from the shed rafters. |
-| bed/column | The river is gone. Two hundred and seventy men stand in file down the wet channel. |
-| bridge/planks | Loose planks lie across the upper bridge where the rail was cut. |
-| bridge/cart | A cart blocks the lower bridge with one wheel through the rail. |
-| bed/drum | A drum starts and the whole file shifts its weight from one foot to the other. |
-| bed/tubes | Two levies float an inner tube on a puddle until a sergeant takes it from them. |
-| dam/leak | Water jets between two timbers at the west end of the dam. |
-| dam/1 | An iron pin with a rag tied to it stands at the end of each plate. |
-| dam/2 | An iron pin with a rag tied to it stands at the end of each plate. |
-| dam/3 | An iron pin with a rag tied to it stands at the end of each plate. |
-| dam/fall1 | The west crib folds and carries the middle plate down with it. |
-| dam/fall2 | The second crib leans downstream and wedges against the third. |
-| dam/fall3 | The last crib goes and the upstream face opens from bank to bank. |
-| ladder/dam/west/topple | The west ladder slides down the face with its plate. |
-| ladder/dam/middle/topple | The middle ladder falls flat in the mud. |
-| ladder/dam/east/topple | The east ladder is thrown clear as the last plate drops. |
-| bed/phone | Sunglasses, a shoe and a cracked phone lie in the exposed gravel. |
-| bed/fish | A fish turns over in the last pool. |
-| dam/groan | The timbers creak and a line of mud runs down the bank. |
-| dam/brace | Engineers run in from the stage with fresh props on their shoulders. |
-| column/march | The files in the channel start forward. |
-| wave/birds | Every bird upstream leaves the trees at once. |
-| wave/front | A brown front carrying timber comes round the upper bend. The rear files break for the banks. |
-| wave/after | The river runs at its usual height, full of shields floating face up. |
-| rope/caught | A man in mail has one arm over a branch. The thrown line lands across it. |
-| rope/bank | He is pulled out on his knees and unbuckles his own sword. |
-| stage/drum | A drum starts on the bandstand. Twenty-four tall shields close into a square round it. |
-| drum/beat | The whole square takes one pace toward the party, and opens for half a second as it does. |
-| drum/stops | The square comes apart. Shields drop in a ring, a third of the men kneel and the rest run. |
-| square | Nothing by itself. It marks the middle of the square. |
-| drift | The dam's timber lies along the east steps. Active while it is solid cover. |
+| drum/beat | One beat of the drum in the middle of the bed. The files shift their weight. |
+| bed/crush | Nobody down here can lift his arms. Shoulders, breath, iron. |
+| wedge0 | An oak wedge with a rag round it, beaten into the face of the dam. |
+| wedge1 | An oak wedge with a rag round it, beaten into the face of the dam. |
+| wedge2 | An oak wedge with a rag round it, beaten into the face of the dam. |
+| wedge/out | The wedge jumps out and falls into the mud. |
+| dam | Nothing by itself. It is active while the dam stands. |
+| dam/jet0 | A jet as thick as an arm shoots out where the west wedge was. |
+| dam/jet1 | A jet as thick as an arm shoots out where the middle wedge was. |
+| dam/jet2 | A jet as thick as an arm shoots out where the east wedge was. |
+| dam/mended0 | The crew has driven the west wedge back in. The jet stops. |
+| dam/mended1 | The crew has driven the middle wedge back in. The jet stops. |
+| dam/mended2 | The crew has driven the east wedge back in. The jet stops. |
+| drum/stops | The drum stops. Every man in the bed turns round. |
+| horn | They have seen it. |
+| bed/near | The first of them are at the foot of the dam. |
+| dam/groan | The whole wall moves a finger's width and stays there. |
+| wave/birds | Every bird upstream leaves at once. Five seconds. |
+| dam/breaks | The middle bays go first, then the ends, 0.6 s apart. |
+| ladder/dam/west/topple | The west ladder goes with the wall it leaned on. |
+| ladder/dam/east/topple | The east ladder goes with the wall it leaned on. |
+| wave/front | A brown front as high as a door comes down the bed. |
+| wave/hits | It reaches them. |
+| wave/after | The river runs at its usual height, brown, with everything they had. |
 | storm/eases | The rain thins and the far bank comes back into view. |
 | river/sound | The ordinary sound of the river returns. |
+| rope/bank | The river is free. Missions after this one remember it. |
 
 ## 08 · Command Performance
 
@@ -360,6 +381,7 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 |---|---|
 | film/playbill | The opening scene: a torn bill with four painted faces on the bridge rail, the four kneeling at the footlights with sixty men laughing, the party on the bank. |
 | film/page | The closing scene, one take in the bus: the burning theatre in the window, the script on a neighbour's knees, a last page with nothing on it. |
+| actors/rope | Nothing by itself. The last of the four actors is free, and the campaign remembers it. |
 | moment/playbill | Nothing by itself. Somebody has come up to the bill on the bridge. |
 | moment/play | Nothing by itself. Somebody has seen who is on the stage. |
 | moment/spotted | Both follow spots leave the play and go to whoever stopped it. |
@@ -606,7 +628,6 @@ Use the sound coordinates in the mission's places.ts for each true and false tel
 | Signal or prop | What the player sees |
 |---|---|
 | film/rain | The Mall in the rain, the bus with its hazards on, four people from behind. |
-| film/counted | The bus under Tower Hall, lit floors, the lobby through the door. |
 | bus/horn | Three short blasts from the loop, heard from anywhere on the Mall. |
 | bus/lamps | Hazard lamps and the driver waving beside the front door. |
 | found/ballroom | Nine people get up from the ballroom floor. |
@@ -630,115 +651,81 @@ Use the sound coordinates in the mission's places.ts for each true and false tel
 | bus/go | Lamps off, engine, everybody inside. |
 | bus/doors | The doors fold shut. |
 | bus/loop | The bus stands at Tower Hall. |
+| film/topple | From behind the queue: the tower leans, and goes down along the drive. |
 
-## 16-quad · The Quad
+## 14 · Office Hours
 
-| Signal or prop | What the player sees |
-|---|---|
-| mesquite/arcade | The arcade light picks out the long rifle. |
-| quad/wheels | A captured tower starts rolling east with people at its wheels. |
-| quad/bows-up | The archers lift their bows together. |
-| quad/volley | Strings release in a ripple and arrows strike the roof. |
-| quad/pitch | Pitch runs from a barrel beside the letters. |
-| wheel/chain | A length of chain catches in an axle. |
-| quad/chain | The cut chain falls and the wheels move again. |
-| quad/tower-bridge | The bridge drops into the engine park. |
-| quad/tower-lost | The damaged tower leans and its crew runs for the arcade. |
-| rope/west | Range knots meet on the arm aimed at the Stallions. |
-| rope/north | Knots meet on the arm aimed up the service lane. |
-| rope/east | Knots meet on the arm aimed toward the steps. |
-| powder/west | A powder sack shows under the Stallions barrier. |
-| powder/north | A powder sack shows under the north sill. |
-| powder/east | A powder sack shows at the foot of the stairs. |
-| powder/hiss | A short fuse spits sparks down the timber. |
-| wall/west | Timber opens at the Stallions. |
-| wall/north | Planks break down the service lane. |
-| wall/east | The stair barricade splits. |
-| empty/orsola | There are saddle blankets but no horses behind the gap. |
-| empty/guild | The sappers' tool rack hangs untouched. |
-| empty/redBoar | The crossbow line lowers its weapons. |
-| empty/pilgrims | A bare standard leans against the stair rail. |
-| quad/flags-turn | Standards turn toward the first breach. |
-| captains/stand-down | Remaining commanders reverse their blades. |
-| orsola/dead | The orsola standard lies beside its pole. |
-| orsola/paroled | The orsola standard is rolled up for the walk home. |
-| pilgrims/dead | The pilgrims standard lies beside its pole. |
-| pilgrims/paroled | The pilgrims standard is rolled up for the walk home. |
-| guild/dead | The guild standard lies beside its pole. |
-| guild/paroled | The guild standard is rolled up for the walk home. |
-| redBoar/dead | The redBoar standard lies beside its pole. |
-| redBoar/paroled | The redBoar standard is rolled up for the walk home. |
-| cloth/offer | A white sheet rises from the Stallions gap. |
-| sheet | Follow its leading edge at the moving prop position. |
-| cloth/turn | The sheet turns around the oak trunks. |
-| cloth/torn | A corner tears off on a fallen standard. |
-| cloth/raised | The broken standard becomes a stretcher pole. |
-| cloth/opens | The two files part for prisoners. |
-| quad/four-empty-poles | Four poles stand above the last flight without colours. |
-
-## 16-first-day · First Day of Class
+Made of acts, see its NOTES.md. The gun's direction is the place of the inactive prop `aim`.
 
 | Signal or prop | What the player sees |
 |---|---|
-| host/silence | An unarmed bearer comes out of the first rank. |
-| host/helmets | The helmets on both sides turn toward the bearer. |
-| host/cup | A paper cup passes into a gauntlet. |
-| host/part | Spear points on both sides turn out from the walk. |
-| host/one-bow | A single bow comes up above the kneeling front row. |
-| host/string | A hand slowly relaxes its draw. |
-| host/charge | A startled front file stoops behind its shields. |
-| host/arrow | A stray shaft strikes the bearer and his flag folds forward. |
-| host/split | The first ranks part to let a wounded man through. |
-| paper/rack-falls | The newspaper rack falls over at the west door and drops its papers. |
-| hall/red-hand | A red palm print appears beside the wounded bearer. |
-| hall/turn-back | Someone inside throws the door wide for the retreat. |
-| hill/relief | Two people freed from the arena meet the wounded bearer halfway down the hill. |
-| bus/blanket | A bus passenger unfolds a blanket over the wounded man. |
-| hill/south-closed | The south doors disappear behind a bank of smoke. |
-| hill/fallen-lances | Dropped lances roll down the east stair. |
-| hall/lock | A shoulder lifts the sticking lock under the fanlight. |
-| sky/glass | The display glass reflects a sky with a second horizon. |
-| hall/torn-lectern | A loose rope passes through the broken lectern. |
-| hall/stair-falls | A stair runner comes away under the players' feet. |
-| sky/chapel-light | A bright strip follows the white ribs of the chapel ceiling. |
-| roof/return-cord | A loop of the upper tie hangs into the winding stair. Pull it from the first landing if the stairs are broken. |
-| roof/batten | A batten rattles inside the northwest winding stair. |
-| roof/split | A daylight slit opens in the tiles above the steel walk. |
-| roof/anchor | A brass pin below the southeast line can be shot out from the studio if the tower is inaccessible. |
-| roof/guy | The line shudders on the southeast stair. |
-| roof/hatch | The return rope tightens over the metal walk. |
-| ladder/0/disable | Stow the shell-only ladder by the east stair. |
-| ladder/0/enable | A long ladder drops to the unfinished shell's floor. |
-| ladder/1/disable | The steel walk ladder retracts. |
-| ladder/1/enable | A short ladder unfolds above the steel walk. |
-| sky/ladder | A strip of red cloth marks the temporary route to the hip. |
-| sky/updraft | Loose sheets rise through the openwork ceiling. |
-| sky/wind-stops | The flags hang straight down. |
-| sky/sail | The king's white standard snaps open across both western towers. |
-| sail | The bottom corner travels along the ridge with the prop. |
-| sky/tether | The rope wraps around the player's arm. |
-| sky/crosswind | The standard bellies hard toward the valley. |
-| sky/gust | The mast bends backward and the tail pulls taut. |
-| sky/slack | The sheet hangs slack enough to run with it. |
-| sky/stitched | The cloth catches on the eastern finial and becomes a narrow passage. |
-| king/guard | The king faces the party with his blade across the ridge. |
-| king/parry | A blow glances off the guard and strikes a tile. |
-| king/rope-slips | The line jumps a groove. |
-| king/rope | The king turns the sword and offers the free end of the line. |
-| king/passage | The blade goes down and the last people begin to cross. |
-| rope/handhold | A visible knot moves between the three cleats at the prop position. |
-| sky/arrows-rise | Shafts lift point-first from the hillside as the whole host kneels in a single travelling ripple. |
-| sky/litter | A bandaged man is borne along the white cloth. |
-| sky/unridden-horse | An empty saddle passes between the two red towers. |
-| king/crossed | The king steps beyond the seam alive. |
-| sky/closes | The last strip of the other sky pinches out. |
-| sky/thread | Leave one hairline of reflected daylight over the spring. |
-| class/fluorescents | The ceiling lights start in uneven pairs. |
-| class/bus-brakes | A bus noses into its ordinary stop. |
-| paper/rack-upright | Hands scoop up the papers and straighten the rack. |
-| class/first-run | The first students step out carrying bags. |
-| class/backpack | A new student catches a strap on the folding door. |
-| class/crossing | She looks back down the hill and waves to the driver. |
-| class/door | The door swings inward and a hand holds it there. |
-| class/chairs | People make space in the front row of classroom 201. The roofline from the crossing is drawn on the whiteboard. |
-| class/bag-under-chair | A bag slides under the chair and someone takes the empty seat. |
+| film/printer | A trigger grows on a printer. The officer watches her work. Then the house from across the street. |
+| forge/hammer | Two blows. The light behind the big window jumps with them. |
+| bell/runs | A smith drops his tongs and makes for the bell. |
+| bell/rung | It swings. Everybody knows. |
+| bell | The alarm bell at the foot of the lobby stair. |
+| bell/off | Somebody has taken it down. |
+| chain | The chain on her bench. |
+| chain/off | She is up and running. |
+| boiler/valve | Steam from the green tank, more each second. |
+| boiler/burst | The forge goes. No more plate for anybody. |
+| printers | Three printers at work. |
+| printers/dead | Their lamps go out. |
+| store/smoke | Yellow smoke from the shed at Supple. |
+| drums | What stands behind the glowing window. |
+| store/gone | One flash, and then drum after drum. |
+| hoist | The chain hoist, waiting to be started. |
+| gun/turns | The chain is tight and the barrel moves. |
+| gun/jam | Somebody has stopped the chain. |
+| fuse | A burning match in a holder, once the barrel points at something. |
+| gun/lit | Sparks at the touch hole. |
+| gun/fired | The gun goes off and rolls back over its bed. |
+| film/recoil | From the side as it fires, then along the barrel. |
+| gun/hits | Wagons, camp or watchtower, whichever it pointed at. |
+| door/lamp | The lamp at McCoy is on. |
+| aim | Never seen. Where the barrel points. |
+
+## 16-first-day · First Day
+
+Acts: wall, quad, hill, king, class. The mission's PLAN.md has the reasons.
+
+| Cue or prop | What it is |
+|---|---|
+| basket | The signal basket on the wall. Used, the siege begins |
+| rack | New Year's rockets on the terrace. Active while the towers roll |
+| bar | The bar of the last stockade, six seconds of work |
+| rope | The end of the king's rope on the ridge, held with use |
+| seat | A chair in the first row of room 201 |
+| film/siege | Opening: soup, backs, a wall, a black hill |
+| quad/lamps | 46 lamps come on across the far slope, 8 s, from the middle outwards |
+| quad/rise | Twenty of them rise. The first lands 5 s later |
+| towers/roll | Two siege towers come out of the trees. Oak on stone, shouting |
+| rack/lit | Sixteen rockets in four seconds, from the terrace over the wall |
+| tower | `tower0/burns`, `tower1/falls` and so on: one of the two burns, falls, or drops its bridge |
+| quad/seen | A tower burns, and behind it stands the host. Four seconds without a shot |
+| light/runs | One man with a white light, through his own ranks |
+| light/falls | He is down. The light lies in front of their own powder |
+| powder/blows | Their powder, 1.1 s later |
+| wall/blown | He got through. The palisade runs down like sand, dust for 12 s |
+| crush/comes | Shapes in the dust, then the crush in the gap |
+| quad/out | Everybody goes out |
+| stockade/falls | The last stockade runs down |
+| sky/opens | The crack over Old Main opens and the whole host looks up. Everything else falls silent |
+| host/kneels | The first of them kneels |
+| house/ward | Old Main, full of wounded. Low voices |
+| king/hurt | A shot has hit the king |
+| king/dead | He is dead. His men go on |
+| rope/out | The rope lies ready |
+| sky/arrows-rise | Arrows lift from the lawn, straight up |
+| sky/litter | The wounded cross |
+| sky/unridden-horse | A horse without a rider crosses |
+| king/crossed | The king has gone, last |
+| sky/closes | The seam closes, 4.4 s |
+| sky/thread | A thread of it stays |
+| film/swords | From above: helmets. Then the same grass with swords in it. Then a corridor |
+| class/begins | The players stand in the corridor |
+| class/fluorescents | Power is back. A school at half past nine |
+| film/lesson | The seat beside you, and the last picture |
+| class/bag-under-chair | The bag comes off the seat |
+
+Also `assault/front`, `assault/north`, `assault/south`, `friends/1` to `3` (they come up behind the players) and `friend/<name>` (he has fired).

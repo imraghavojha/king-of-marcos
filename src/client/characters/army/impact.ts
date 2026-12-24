@@ -331,3 +331,30 @@ export class DeathMotion {
     m.chest[1] = this.y + 1.28 * h;
   }
 }
+
+/** What a blast does to those it does not wound: near it they are pushed off their feet's line, further out they duck. Runs in the frame of the flash. */
+export function shock(men: readonly (Man | undefined)[], e: Blast) {
+  if (e.kind === 'firework') return;
+  const [x, y, z] = e.position,
+    far = e.radius * 4.5;
+  for (const m of men) {
+    if (!m?.alive || m.physics) continue;
+    const dx = m.position[0] - x,
+      dz = m.position[2] - z,
+      d = Math.hypot(dx, dz);
+    if (d > far || Math.abs(m.position[1] - y) > e.radius * 2) continue;
+    const near = clamp01(1 - (d - e.radius * 0.6) / (e.radius * 1.9)),
+      cs = Math.cos(m.yaw),
+      sn = Math.sin(m.yaw),
+      ux = dx / Math.max(d, 0.01),
+      uz = dz / Math.max(d, 0.01);
+    m.flinch = 1;
+    // The sound is there before anybody can think. Only how long they stay down differs.
+    m.duck = 0.45 + 0.75 * near + 0.5 * m.offset;
+    m.freeze = near > 0.25 || m.offset < 0.4 ? 0.3 + 0.4 * near : 0;
+    m.staggerX = Math.max(-0.45, Math.min(0.45, m.staggerX + ux * 0.42 * near));
+    m.staggerZ = Math.max(-0.45, Math.min(0.45, m.staggerZ + uz * 0.42 * near));
+    m.push = 0.5 * near * (ux * sn + uz * cs);
+    m.side = 0.5 * near * (ux * cs - uz * sn);
+  }
+}

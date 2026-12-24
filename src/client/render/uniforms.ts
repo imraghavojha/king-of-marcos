@@ -41,6 +41,8 @@ export const environment = {
   /** Lightning: colour and strength in lux, and where the last stroke stands with a number that shapes it. */
   flash: v4(), bolt: v4(),
   fogDensity: make(0), fogHeight: make(100), fogBase: make(0), fogColor: v3(), fogSky: make(1), hazeDensity: make(0),
+  /** Mist that lies on the ground like water: thickness per metre, the height of its surface above the sea, how soft that surface is, and how much lower the denser part begins. */
+  mist: v4(),
 };
 
 /** Sky light on a surface, as second order spherical harmonics. */

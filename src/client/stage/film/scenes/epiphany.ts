@@ -13,8 +13,8 @@ const LIT = [5.9, 7.2] as const;
 /** One bulb in a dead string. It turns, it lights once, and then it does not. */
 function bulb(root: T.Group): SetPiece {
   const glass = new T.MeshStandardMaterial({ color: 0xc4b9aa, roughness: 0.25, emissive: 0xffd9a0, emissiveIntensity: 0 }), brass = new T.MeshStandardMaterial({ color: 0x8a6a32, metalness: 0.9, roughness: 0.4 }), wire = new T.MeshStandardMaterial({ color: 0x14120f, roughness: 0.9 }), dull = new T.MeshStandardMaterial({ color: 0x4a4640, roughness: 0.4 });
-  const set = new T.Group(), turning = new T.Group(), owned: T.BufferGeometry[] = [];
-  const add = (to: T.Group, g: T.BufferGeometry, m: T.Material, x: number, y: number, z: number) => { owned.push(g); const mesh = new T.Mesh(g, m); mesh.position.set(x, y, z); to.add(mesh); return mesh; };
+  const set = new T.Group(), turning = new T.Group();
+  const add = (to: T.Group, g: T.BufferGeometry, m: T.Material, x: number, y: number, z: number) => { const mesh = new T.Mesh(g, m); mesh.position.set(x, y, z); to.add(mesh); return mesh; };
   add(turning, new T.SphereGeometry(0.052, 20, 14).scale(1, 1.36, 1), glass, 0, -0.062, 0);
   add(turning, new T.CylinderGeometry(0.026, 0.026, 0.07, 14), brass, 0, 0.03, 0);
   add(set, new T.CylinderGeometry(0.036, 0.036, 0.07, 14), wire, 0, 0.085, 0);
@@ -26,6 +26,7 @@ function bulb(root: T.Group): SetPiece {
   set.add(turning, light);
   set.position.set(...SOCKET);
   root.add(set);
+  // Built once while the mission loads, and hidden afterwards.
   return {
     update(t) {
       const turns = Math.min(1, Math.max(0, (t - 3.9) / 1.9)), on = t > LIT[0] && t < LIT[1] ? 1 : 0;
@@ -35,7 +36,6 @@ function bulb(root: T.Group): SetPiece {
       glass.emissiveIntensity = on * 9;
       light.intensity = on * 60;
     },
-    dispose() { root.remove(set); for (const g of owned) g.dispose(); for (const m of [glass, brass, wire, dull]) m.dispose(); },
   };
 }
 

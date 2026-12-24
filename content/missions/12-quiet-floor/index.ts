@@ -1,4 +1,4 @@
-import { watchExits } from '../16-quad/ranks.ts';
+import { watchExits } from '../16-first-day/ranks.ts';
 import type { Action, Mission, MissionContext, Objective } from '../../../src/sim/mission.ts';
 import { host, mark } from '../06-home-court/host.ts';
 import { salvage } from './rescue.ts';

@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { quantizeInput } from '../../shared/codec.ts';
 import { ANIMS, TICK_DT } from '../../shared/constants.ts';
+import { toWorld } from '../../shared/course.ts';
 import { eyeHeight, flatWorld } from '../../shared/movement.ts';
 import { Button, type SimEvent, type Transport, type Vec3 } from '../../shared/types.ts';
 import { record } from '../../../content/missions/campaign.ts';
@@ -49,7 +50,7 @@ export async function run(params: URLSearchParams) {
     let net: NetTransport | null = null, solo: SoloTransport | null = null;
     if (online) {
       const room = lastRoom(), code = params.get('join') ?? undefined, server = params.get('server') ?? undefined;
-      net = await connect({ url: server, code, mission: params.get('host') ?? undefined, character: save.character, name: save.name, token: room && room.code === code ? room.token : undefined });
+      net = await connect({ url: server, code, mission: params.get('host') ?? undefined, difficulty: save.difficulty, character: save.character, name: save.name, token: room && room.code === code ? room.token : undefined });
       missionId = net.mission;
       // From here a reload comes back to the same place in the same room.
       history.replaceState(null, '', `?${new URLSearchParams({ join: net.code, ...(server && { server }) })}`);
@@ -75,7 +76,7 @@ export async function run(params: URLSearchParams) {
     void loading.catch(() => {});
     const level = playing ? await loadLevel(missionId, assets, lab ? lab.campaign : net ? undefined : save.campaign) : null;
     if (!net) {
-      const config = { mission: playing ? missionId : 'none', campaign: save.campaign, seed: Number(params.get('seed') ?? 1), players: [{ id: 0, character: save.character, name: '' }] };
+      const config = { mission: playing ? missionId : 'none', difficulty: save.difficulty, campaign: save.campaign, seed: Number(params.get('seed') ?? 1), players: [{ id: 0, character: save.character, name: '' }] };
       solo = lab ? await lab.transport(config, level) : await soloTransport(config, level);
     }
     const transport: Transport = net ?? solo!;
@@ -246,6 +247,8 @@ export async function run(params: URLSearchParams) {
           for (const snapshot of [ctx.previous, ctx.snapshot]) { const at = snapshot?.vehicles.findIndex((v) => v.id === car.id) ?? -1; if (at >= 0) snapshot!.vehicles[at] = car; }
           for (let i = 0; i < 3; i++) position[i] = car.position[i] + (net!.vehicle ? me.position[i] - net!.vehicle.position[i] : 0);
         }
+        const course = level?.world.course, gaze = course?.state.gaze;
+        view.guide = gaze ? { at: gaze.on ? toWorld(course!.pose(course!.piece(gaze.on)), gaze.at) : gaze.at, pull: gaze.pull ?? 0.5, wider: gaze.wider ?? 0, back: gaze.back ?? 0 } : null;
         view.update(dt, me, position, level?.world ?? null, ctx.camera, me.vehicle === null ? null : ctx.snapshot?.vehicles.find((v) => v.id === me.vehicle)?.kind);
         const local = (ctx.local ??= { state: me, position, yaw: 0, pitch: 0, aim: [0, 0, 0], zoom: 0, shoulder: 1, shake: (n) => view.shake(n) });
         local.state = me; local.position = position; local.yaw = view.yaw; local.pitch = view.pitch; local.zoom = view.zoom; local.shoulder = view.shoulder;

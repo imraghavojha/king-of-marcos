@@ -6,7 +6,7 @@ import type { Facing } from '../tracks.ts';
 // In bedroom 1 the bed lies along z with its head at 17.19. +z is the window, -x the desk and the open floor.
 export const YAW = -2.343226412426047;
 export const place = { origin: [3522.29, -25.36, -273.05] as Vec3, yaw: YAW };
-export const BED = { x0: -11.485, x1: -10.435, z1: 19.21, top: 0.75 };
+export const BED = { x0: -11.485, x1: -10.435, z1: 19.21, top: 0.655 };
 
 const D: Vec3 = [-1, 0, 0], UP: Vec3 = [0, 1, 0];
 /** On his right side, facing the crate, head towards the wall. */
@@ -14,12 +14,14 @@ const side: Facing = [D, [0, 0, -1]];
 export const CUT = 3.3, CLOSE = 7.55, RISE = 10.55, CONTROL = 12.7;
 
 /** The phone on the crate, and in the hand, seen from the hand: middle, then its long axis and its screen. */
-export const LYING: Vec3 = [-11.62, 0.51, 17.47];
+export const LYING: Vec3 = [-11.6, 0.507, 17.45];
 
 const reachFor: HandKey = { at: [-11.5, 0.6, 17.56], aim: [[-0.72, -0.35, -0.6], [0.35, 0.1, -0.93]], curl: 0.5 };
 const ear: HandKey = { on: 'head', at: [-0.112, -0.075, -0.075], aim: [[0.12, 0.88, 0.42], [-0.05, -0.42, 0.9]], curl: 0.75, elbow: [0.5, -0.75, -0.75] };
 const reading: HandKey = { at: [-11.84, 1.06, 18.22], aim: [[-0.1, 0.62, -0.78], [0.25, 0.76, 0.6]], curl: 0.75 };
-const tucked: HandKey = { at: [-11.27, 0.7, 17.62], aim: [[-0.5, 0.1, -0.86], [-0.4, 0.86, 0.3]], curl: 1 };
+// On the edge of the mattress in front of his chin, palm down.
+const tucked: HandKey = { at: [-11.31, 0.655, 17.73], aim: [[-0.28, -0.06, -0.96], [0.95, 0.12, -0.28]], curl: 0.55 };
+const under: HandKey = { at: [-11.06, 0.66, 17.98], aim: [[-0.8, 0, -0.6], [-0.6, 0.1, 0.8]], curl: 0.8 };
 const mattress: HandKey = { at: [-11.33, 0.66, 17.86], aim: [[-0.35, -0.12, -0.93], [-0.93, 0.1, 0.35]], curl: 0.25 };
 const knee: HandKey = { at: [-11.72, 0.69, 18.02], aim: [[-0.92, -0.32, 0.2], [0.2, 0.1, 0.97]], curl: 0.55 };
 
@@ -31,7 +33,7 @@ export const star: Performance = {
   eyes: [[0, [0, -0.1, 0]], [2.1, [0, -0.1, 0]], [2.3, [0.05, -0.16, 0]], [4.4, [0, 0.02, 0]], [5.3, [-0.18, 0.02, 0]], [6.4, [0.06, -0.12, 0]], [7.6, [0.02, 0, 0]], [8.3, [0.02, 0.03, 0]], [9.5, [0, -0.2, 0]], [10.0, [0, -0.22, 0]], [10.14, [-0.42, 0.1, 0]], [10.5, [0, 0, 0]]],
   hands: {
     L: [[0, tucked], [1.95, tucked], [2.5, { at: [-11.46, 0.78, 17.6], aim: [[-0.8, 0.02, -0.6], [0.1, 0.5, -0.86]], curl: 0.3 }], [2.95, { ...reachFor, curl: 0.25 }], [3.1, { ...reachFor, curl: 0.8 }], [3.6, { at: [-11.66, 0.84, 17.86], aim: [[-0.4, 0.5, -0.76], [0.1, 0.84, 0.5]], curl: 0.8 }], [4.35, ear], [9.3, ear], [9.72, reading], [10.35, { ...reading, at: [-11.86, 1.0, 18.26] }], [11.3, { at: [-12.0, 0.86, 18.5], aim: [[-0.35, -0.9, 0.25], [-0.6, 0.2, 0.7]], curl: 0.8 }]],
-    R: [[0, { at: [-11.28, 0.67, 17.72], aim: [[-0.7, 0, -0.7], [-0.7, 0.1, 0.7]], curl: 0.9 }], [2.6, { at: [-11.28, 0.67, 17.72], aim: [[-0.7, 0, -0.7], [-0.7, 0.1, 0.7]], curl: 0.9 }], [3.2, mattress], [4.4, mattress], [5.2, knee], [RISE - 0.1, knee], [RISE + 0.6, { ...knee, at: [-11.86, 0.72, 17.98] }], [RISE + 1.4, { at: [-12.2, 0.8, 17.86], aim: [[0, -0.97, 0.2], [0.1, 0.2, 0.97]], curl: 0.7 }]],
+    R: [[0, under], [2.5, under], [3.2, mattress], [4.4, mattress], [5.2, knee], [RISE - 0.1, knee], [RISE + 0.6, { ...knee, at: [-11.86, 0.72, 17.98] }], [RISE + 1.4, { at: [-12.2, 0.8, 17.86], aim: [[0, -0.97, 0.2], [0.1, 0.2, 0.97]], curl: 0.7 }]],
   },
   feet: {
     L: [[0, [-11.0, 0.78, 18.92]], [3.0, [-11.0, 0.78, 18.92]], [3.7, [-11.7, 0.56, 18.62]], [4.5, [-11.86, 0.1, 18.32]], [5, [-11.86, 0.085, 18.32]], [CONTROL, [-11.98, 0.085, 18.34]]],

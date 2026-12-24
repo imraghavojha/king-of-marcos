@@ -2,7 +2,6 @@ import { navigator as makeNavigator } from './c-path.ts';
 import { ANIMS, UNITS } from '../../src/shared/constants.ts';
 import { Button as B, type InputFrame, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 import type { Mission } from '../../src/sim/mission.ts';
-import { batteries } from '../../content/missions/16-quad/places.ts';
 import { soundSources } from '../../content/missions/12-quiet-floor/places.ts';
 
 const distance = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
@@ -19,12 +18,11 @@ export function pilot(
   world?: import('../../src/sim/world.ts').World,
   path?: ReturnType<typeof import('./c-path.ts').navigator>,
 ) {
-  const number = m.id === '16-quad' ? 14 : m.id === '16-first-day' ? 15 : Number(m.id.slice(0, 2)),
+  const number = m.id === '16-first-day' ? 15 : Number(m.id.slice(0, 2)),
     at = (key: string) => m.areas[key].center;
   let old = '',
     since = 0,
-    route: Vec3[] = [],
-    released = false;
+    route: Vec3[] = [];
   const walls = new Set<string>(),
     aim: number[] = [],
     slots: number[] = [];
@@ -214,7 +212,6 @@ export function pilot(
       if (old !== id) {
         old = id;
         since = s.tick;
-        released = false;
         if (!['Bring fuel downtown', 'Carry the cold box', 'Carry fuel west', 'Borrow the pickup'].includes(id))
           route = (paths[id] ?? []).map(at);
         if (city && road[id]) route = road[id].map(([x, z]) => [x, 0, z]);
@@ -312,22 +309,7 @@ export function pilot(
       if (id === 'Walk with the standard' && seed % 2 === 0) target = at('east');
       if (id === 'Enter the library' && seed % 3 === 0) target = at('gallery');
       if (id === 'Open a way upstairs' && seed % 2 === 0) target = at('bowl');
-      if (id === 'Flank the siege line' && seed % 2 === 0) target = pos[0] < -265 ? at('trail') : at('dorm');
       if (id === 'Follow the scratching') target = soundSources[s.bossPhase as keyof typeof soundSources] ?? pos;
-      const siege = id === 'Turn the trebuchets';
-      const b = siege ? batteries.find((_, j) => !walls.has(batteries[(j + seed) % 3].name)) : undefined;
-      const cast = b ? batteries[(batteries.indexOf(b) + seed) % 3] : null;
-      if (cast) {
-        target = at(cast.grip);
-        for (let j = 0; j < v.count; j++)
-          if (
-            v.engine?.[j] === 1 &&
-            Math.hypot(v.x[j] - at(cast.cast)[0], v.z[j] - at(cast.cast)[2]) < 4 &&
-            v.anim[j] === ANIMS.indexOf('death')
-          )
-            target = at(cast.wall);
-      }
-      if (id === 'Break the siege tower') target = at('high');
       // Get out of the engine frame after reaching the medical bag.
       // The upper flags offer a way out even with an empty revolver.
       if (id === 'Face the remaining captains')
@@ -530,13 +512,6 @@ export function pilot(
             ))
       )
         return f;
-      if (id === 'Break the siege tower' && s.props?.find((p) => p.id === 'wheel-stop')?.active) {
-        const [x, y, z] = at('brakePin');
-        f.yaw = toward(pos, at('brakePin'));
-        f.pitch = Math.atan2(y - pos[1] - 1.45, Math.hypot(x - pos[0], z - pos[2]));
-        f.buttons = B.aim | B.fire;
-        return f;
-      }
       // Supplies are collected in passing. Only a new gun needs a press.
       if (s.pickups?.some((x) => x.reward === m.weapons?.[0] && distance(pos, x.position) < 1.85)) f.buttons |= pulse;
       if (number === 13 && id === 'Shepherd them past the bays' && d < 1.5 && age < 1750) {
@@ -546,17 +521,6 @@ export function pilot(
       if (quiet && obj?.kind === 'stealth') {
         f.buttons |= B.crouch;
         return f;
-      }
-      if (cast && d < 2.4 && (i === 0 || !s.players[0].health)) {
-        f.yaw = toward(pos, at(cast.wall));
-        f.buttons = pulse;
-        if (pulse) released = true;
-        if (!released || age % 110 < 7 || age < 120) return f;
-      }
-      if (cast && age > 650 && d < 2.5) {
-        f.yaw = toward(pos, at(cast.wall));
-        f.buttons = pulse;
-        if (d < 2.5) return f;
       }
       let n = -1,
         best = [22, 32, 48][skill];
@@ -582,7 +546,7 @@ export function pilot(
           Math.atan2(pos[0] - v.x[n], pos[2] - v.z[n]) +
           Math.sin(23 * seed + s.tick * 1.19 + i * 7) * [0.035, 0.016, 0.005][skill];
       }
-      if (!p.ammo && !p.reserve && !p.reloading) slots[i] = number === 12 ? 2 : number === 14 ? 2 : 1;
+      if (!p.ammo && !p.reserve && !p.reloading) slots[i] = number === 12 ? 2 : 1;
       if (number === 12 && !quiet && best < 15) slots[i] = 2;
       f.yaw = aim[i];
       const low = unit === 'dog' || unit === 'manAtArms' || unit === 'porter' || unit === 'pavise';
