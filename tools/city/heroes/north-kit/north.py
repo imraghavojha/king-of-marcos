@@ -43,7 +43,7 @@ class Prop:
     def beam(self, a, b, w, h, material, up=(0, 0, 1), caps=True): self.m.beam(self.at(a), self.at(b), w, h, material, self.way(up), caps)
     def tube(self, a, b, r, material, sides=6, r2=None, caps=True): self.m.tube(self.at(a), self.at(b), r, material, sides, r2, caps)
     def sheet(self, pts, material, toward): self.face(pts, material, toward); self.face(pts, material, mul(toward, -1))  # seen from both sides
-    def text(self, words, at, height, material, right=(1, 0, 0), **more): self.m.text(words, self.at(at), height, material, right=self.way(right), up=self.way((0, 0, 1)), **more)
+    def text(self, words, at, height, material, depth=0.002, right=(1, 0, 0), **more): self.m.text(words, self.at(at), height, material, depth, right=self.way(right), up=self.way((0, 0, 1)), **more)
 
     def box(self, low, high, material, skip=""):
         (x0, y0, z0), (x1, y1, z1) = [min(a, b) for a, b in zip(low, high)], [max(a, b) for a, b in zip(low, high)]; out = skip.split()
@@ -98,7 +98,7 @@ class Walls(Block):
 
     def far(self, m):
         for f, tiers, wall in self.runs:
-            z0, z1 = min(t[3] for t in tiers), tiers[-1][1]; m.quad(f.point(0, 0, z0), f.point(f.length, 0, z0), f.point(f.length, 0, z1), f.point(0, 0, z1), wall, (-f.dir[1], f.dir[0], 0))
+            wall = wall[-1] if isinstance(wall, (list, tuple)) else wall; z0, z1 = min(t[3] for t in tiers), tiers[-1][1]; m.quad(f.point(0, 0, z0), f.point(f.length, 0, z0), f.point(f.length, 0, z1), f.point(0, 0, z1), wall, (-f.dir[1], f.dir[0], 0))
             for k, (lo, hi, _, _) in enumerate(tiers):
                 if any(p.name.startswith(f"{f.name}.{k}.") and p.kind == "window" for p in self.kit.panels): m.quad(f.point(1, 0.05, lo + 1), f.point(f.length - 1, 0.05, lo + 1), f.point(f.length - 1, 0.05, lo + 2.6), f.point(1, 0.05, lo + 2.6), "paint#4e4a44@0.2", (-f.dir[1], f.dir[0], 0))
 
