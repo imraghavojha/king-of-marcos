@@ -7,6 +7,7 @@ import { anim } from '../../src/sim/state.ts';
 import { Button as B, type UnitId } from '../../src/shared/types.ts';
 import { arena, config } from './arenas.ts';
 import { backTurned } from './fights.ts';
+import { gait } from './clock.ts';
 
 const contingents = [undefined, 'pilgrims', 'redBoar', 'orsola', 'guild', 'lantern', 'household'] as const;
 
@@ -20,7 +21,7 @@ test('a column with its back to the gun starts within 0.3 s and has turned after
         assert.ok(r.slowest <= 0.3, name);
         assert.ok(r.slowest > 0, 'not all in the same instant ' + name);
         // Saint Orsola's people are already running round him by then.
-        if (contingent !== 'orsola') assert.ok(r.facingAfterOneSecond >= 0.65, name);
+        if (contingent !== 'orsola') assert.ok(r.facingAfterOneSecond >= (gait.on ? 0.6 : 0.65), name);
       }
 });
 

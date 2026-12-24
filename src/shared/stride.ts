@@ -22,6 +22,14 @@ export function fit(v: number): number {
   if (v <= WAS.sprint) return PACE.jog + ((v - WAS.jog) * (PACE.sprint - PACE.jog)) / (WAS.sprint - WAS.jog);
   return (v * PACE.sprint) / WAS.sprint;
 }
+/** What has to stand in the code so that somebody goes at `v` as it is. For whoever gets out of the way of a car: cars are as fast as ever. */
+export function unfit(v: number): number {
+  if (!gait.on) return v;
+  if (v <= PACE.walk) return (v * WAS.walk) / PACE.walk;
+  if (v <= PACE.jog) return WAS.walk + ((v - PACE.walk) * (WAS.jog - WAS.walk)) / (PACE.jog - PACE.walk);
+  if (v <= PACE.sprint) return WAS.jog + ((v - PACE.jog) * (WAS.sprint - WAS.jog)) / (PACE.sprint - PACE.jog);
+  return (v * WAS.sprint) / PACE.sprint;
+}
 /**
  * A push on a player who stands on his feet. It used to be gone within a tenth of a second, 3.5 cm for every metre per second. Now he runs it
  * out like a run of his own, and 12 m/s would carry him fifteen metres. This is the push that costs him as many of his own steps as it did:

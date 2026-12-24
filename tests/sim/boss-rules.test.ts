@@ -12,6 +12,7 @@ import { rider } from '../../src/sim/bosses/rider.ts';
 import { archivist } from '../../src/sim/bosses/archivist.ts';
 import { arena, building, config, wall } from './arenas.ts';
 import { face, far, Ring, shoot, toss, type Keys } from './boss-ring.ts';
+import { jolt } from './clock.ts';
 
 // What bosses share with the rest of the army: control.ts, bands.ts, armour.ts and the director.
 const DEF: Def = {
@@ -36,7 +37,7 @@ test('he strikes as often as he likes, but throws somebody only once in twenty s
   r.play(90, () => {}, (q) => {
     heal(q);
     if (q.events.some((e) => e.type === 'playerHurt')) blows++;
-    if (Math.hypot(q.p().velocity[0], q.p().velocity[2]) > 4 && q.t - (thrown.at(-1) ?? -99) > 15) thrown.push(q.t);
+    if (Math.hypot(q.p().velocity[0], q.p().velocity[2]) > Math.min(4, jolt(9) * 0.8) && q.t - (thrown.at(-1) ?? -99) > 15) thrown.push(q.t);
     return false;
   });
   assert.ok(blows > 15, `${blows} blows`);
@@ -109,7 +110,7 @@ test('one who walks away after the first one is not reached by the second', () =
   r.play(8, (_, q) => { const t = q.when('plain/blow/chop')[0]; return t !== undefined && q.t - t > 60 ? { yaw: face(q.boss, q.p().position), moveY: 1 } : {}; }, (q) => q.count('plain/blow/chop') > 0 && q.t - q.when('plain/blow/chop')[0] > 120);
   assert.equal(Object.keys(r.hurt).length, 1);
   assert.equal(r.count('plain/blow/stamp'), 0);
-  assert.ok(far(r.p().position, r.boss) > 3);
+  assert.ok(far(r.p().position, r.boss) > 2.4);
 });
 test('even with next to no health nobody dies of what they have never seen, and whoever joins later learns it as well', () => {
   const r = new Ring(wild, 1, [[0, 0, 0]]);

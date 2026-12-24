@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { field, alive, band, beaten, gunner, has, look, middle, phases, run, wound, type Game } from './groups-field.ts';
 import '../../src/sim/groups/index.ts';
 import { spawn } from '../../src/sim/army.ts';
+import { later } from './clock.ts';
 
 const ID = 'drum';
 const watch = (_t: number, g: Game, k: number) => {
@@ -41,7 +42,7 @@ test('drum and officer: nobody runs before the roll has lasted a second, then on
 test('drum and officer: while it beats men around it do not lose their nerve. When it is silent they can', () => {
   const frightened = (drum: boolean) => {
     const { g } = field({ kind: ID, far: 26 });
-    run(g, 4, watch);
+    run(g, later(4), watch);
     // Six ordinary men in front of it, in no band.
     const first = g.s.army.view.count;
     spawn(g, { unit: 'levy', count: 6, at: [6, 0, -18], fixed: true });

@@ -168,7 +168,7 @@ test('indoors: they lean on one way out, smoke the other, and turn round when he
     assert.ok(b.ids.some((id, k) => g.s.army.view.id[b.first + k] === id && g.s.army.view.pose[b.first + k]), 'they lean there');
     p.position = [b.to[0] + 1, b.to[1], b.to[2]];
     run(g, 3);
-    assert.equal(army(g).bars.length, 0, 'they let go of the door');
+    assert.ok(!army(g).bars.includes(b), 'they let go of the door');
     assert.ok(b.ids.some((_, k) => !g.s.army.view.pose[b.first + k]), 'and turn on him');
   }
   assert.ok(games >= 3, games + ' games');

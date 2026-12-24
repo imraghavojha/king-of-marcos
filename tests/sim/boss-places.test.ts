@@ -9,6 +9,7 @@ import { body, type C } from '../../src/sim/bosses/basis.ts';
 import { def } from '../../src/sim/bosses/rider.ts';
 import { face, far } from './boss-ring.ts';
 import { Yard } from './boss-yard.ts';
+import { later } from './clock.ts';
 
 // The place does what more health would do elsewhere. So it has to be seen, it has to work, and it has to be possible to take it away.
 const skip = existsSync(new URL('../../assets/built', import.meta.url)) ? false : 'no city on this machine';
@@ -121,7 +122,7 @@ test('while the wound is bound they come at you, more of them for four than for 
     assert.equal(y.count('rider/sends'), 1);
     const row = men(y, 'rider/beside'), v = y.g.s.army.view;
     for (const i of row) assert.ok(!v.pose[i], 'one of the army again');
-    y.play(15, () => {}, (q) => { calm(q); return false; });
+    y.play(later(15), () => {}, (q) => { calm(q); return false; });
     assert.ok(row.some((i) => v.id[i] && Math.min(...y.g.s.players.map((p) => far(p.position, [v.x[i], 0, v.z[i]]))) < 12), 'they have come over');
     return row.length;
   });
@@ -141,7 +142,7 @@ test('hurt, the Archivist is gone between his shelves: nobody sees him, his lamp
     hurt(y);
     y.play(0.2, () => ({ buttons: B.crouch }));
     assert.equal(y.count('archivist/slings'), 1);
-    y.play(12, () => ({ buttons: B.crouch }), (q) => q.count('archivist/gone') > 0);
+    y.play(later(12), () => ({ buttons: B.crouch }), (q) => q.count('archivist/gone') > 0);
     assert.equal(y.count('archivist/gone'), 1);
     assert.ok(LIBRARY.nooks!.some((n) => far(n, y.boss) < 1.2), y.boss.join());
     assert.equal(seen(y), false, `from ${start}`);

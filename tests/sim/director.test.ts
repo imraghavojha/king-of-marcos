@@ -9,6 +9,7 @@ import { polygon } from '../../src/sim/region.ts';
 import type { Panel } from '../../src/shared/city.ts';
 import type { Vec3 } from '../../src/shared/types.ts';
 import { arena, building, config, wall } from './arenas.ts';
+import { told } from './clock.ts';
 
 // The rules of docs/DIRECTOR.md, sections 1, 5 and 6. The real plans live in groups/; whatever is not there yet stands in here.
 for (const id of Object.keys(BANDS)) registerPlan({ id, roles: [{ id: 'all', units: BANDS[id].units }], begin: () => null, think() {}, place: () => false });
@@ -214,7 +215,7 @@ test('while they breathe nobody shoots at whoever is badly hurt, except on hard,
       g.s.players[0].health = 25;
       const { events } = g.tick();
       // Whoever has drawn already lets go.
-      if (t > 30) n += events.filter((e) => e.type === 'projectile').length;
+      if (t > told(30)) n += events.filter((e) => e.type === 'projectile').length;
     }
     return n;
   };

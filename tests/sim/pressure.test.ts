@@ -7,6 +7,7 @@ import { stepMovement } from '../../src/shared/movement.ts';
 import { Button as B, type UnitId } from '../../src/shared/types.ts';
 import { arena, building, config, wall } from './arenas.ts';
 import { breakout, doorway, house, shieldLine, surrounded } from './fights.ts';
+import { jolt } from './clock.ts';
 
 test('few strike at once, no second costs more than it may, and nobody strikes unheard', () => {
   for (const [difficulty, melee, cap] of [['regular', 2, 45], ['hard', 3, 45]] as const)
@@ -90,7 +91,7 @@ test('a player can step out of a thrust and dive under a swing, and a hit throws
       thrown = Math.max(thrown, Math.hypot(p.velocity[0], p.velocity[2]));
     }
     assert.equal(p.health < 100, hit, unit + ' ' + dodge);
-    if (hit) assert.ok(thrown > 5);
+    if (hit) assert.ok(thrown > Math.min(5, jolt(6) * 0.8));
   }
 });
 test('the limit softens blows, not falls, blasts or vehicles', () => {

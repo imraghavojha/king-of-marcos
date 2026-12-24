@@ -6,6 +6,7 @@ import { Game, type Mission } from '../../src/sim/index.ts';
 import { explode, melee, shoot, wound, hurt } from '../../src/sim/combat.ts';
 import { anim, unit as U } from '../../src/sim/state.ts';
 import { arena, config, building, wall } from './arenas.ts';
+import { later, told } from './clock.ts';
 function foe(unit: UnitId, d = 7, n = 1, extra: Partial<Mission> = {}) {
   const g = new Game(config(8, n), {
     capacity: 64,
@@ -38,7 +39,7 @@ test('hook locks aim before pulling riders and can be dodged', () => {
   const g = foe('hookman', 7, 1, { setup: [{ vehicle: 'pickup', at: [0, 0, 0] }] });
   g.s.kit[0].frame.buttons = B.use;
   // 0.8 s of warning. Alone he is held on to, see hook.test.ts.
-  run(g, 25);
+  run(g, told(25));
   assert.equal(g.s.players[0].vehicle, 0);
   g.tick();
   assert.equal(g.s.players[0].vehicle, null);
@@ -47,14 +48,14 @@ test('hook locks aim before pulling riders and can be dodged', () => {
   const h = foe('hookman');
   h.tick();
   h.s.kit[0].frame.moveX = 1;
-  run(h, 25);
+  run(h, told(25));
   assert.equal(h.s.counters.hookEvaded, 1);
 });
 test('net pins sprint and jump, two rounds free the player or a friend can cut them out', () => {
   for (const n of [1, 2]) {
     const g = foe('netter', 6, n),
       p = g.s.players[0];
-    run(g, 23);
+    run(g, told(23));
     assert.ok(p.netTicks);
     g.s.kit[0].frame.buttons = B.fire | B.jump | B.sprint;
     g.s.kit[0].frame.moveY = 1;
@@ -87,7 +88,7 @@ test('the bird marks for passive allies and the lure, bird and handler can each 
 });
 test('siphon flame follows the committed line and an exposed tank detonates early', () => {
   const g = foe('siphoneer');
-  run(g, 29);
+  run(g, told(29));
   assert.equal(g.s.fires.length, 0);
   g.tick();
   assert.ok(g.s.fires.length >= 3);
@@ -139,7 +140,7 @@ test('duel spectators actually wait, a fair win releases them and a gunshot enra
     g.s.kit[0].frame.weaponSlot = 3;
     run(g, 23);
     assert.ok(g.s.duel?.accepted);
-    run(g, 34);
+    run(g, later(34));
     assert.equal(g.s.army.wind[1], 0);
     assert.ok(Math.hypot(g.s.army.view.x[1], g.s.army.view.z[1] + 2.5) > 4);
     wound(g, 0, 190, [0, 1, 0], fair ? 'melee' : 'bullet');
@@ -150,12 +151,12 @@ test('duel spectators actually wait, a fair win releases them and a gunshot enra
 });
 test('lantern flash needs eye contact, disabling the mirror prevents it', () => {
   const g = foe('lantern');
-  run(g, 24);
+  run(g, told(24));
   assert.equal(g.s.players[0].blindTicks, 36);
   assert.ok(g.s.lightsOut);
   const h = foe('lantern');
   h.s.kit[0].frame.yaw = Math.PI;
-  run(h, 24);
+  run(h, told(24));
   assert.ok(!h.s.players[0].blindTicks);
   const k = foe('lantern');
   k.tick();
@@ -167,7 +168,7 @@ test('porter absorbs light fire then throws his cover, leaving himself open', ()
   const g = foe('porter');
   shoot(g, 'pistol', [0, 1, 0], [0, 0, -1]);
   assert.equal(g.s.army.hp[0], 109);
-  run(g, 35);
+  run(g, told(35));
   assert.equal(g.s.army.view.shield[0], 0);
   assert.equal(g.s.missiles[0].kind, 'boulder');
   shoot(g, 'pistol', [0, 1, 0], [0, 0, -1]);
@@ -189,7 +190,7 @@ test('looters take guns, flee, learn to shoot late and drop them again if hit', 
     const g = foe('looter', 6, 1, { day, setup: [{ reward: 'carbine', at: [0, 0, -6] }] });
     run(g, 18);
     assert.equal(g.s.pickups.length, 0);
-    run(g, 40);
+    run(g, told(40));
     assert.ok(g.s.army.view.z[0] < -7);
     assert.equal(g.s.missiles.length > 0, day >= 8);
     wound(g, 0, 5, [0, 0, 0], 'bullet');
@@ -343,7 +344,7 @@ test('contingents change movement and the Guild breaks through occupied building
   run(ordinary, 60);
   assert.ok(pilgrims.s.army.view.z[0] < ordinary.s.army.view.z[0] - 0.4, 'they pray first');
   const boar = foe('levy', 5, 1, { contingent: 'redBoar' });
-  run(boar, 8);
+  run(boar, later(12) - 4);
   assert.ok(boar.s.army.view.z[0] < -5.5);
   const hunters = foe('dog', 14, 1, { contingent: 'orsola' });
   run(hunters, 12);
