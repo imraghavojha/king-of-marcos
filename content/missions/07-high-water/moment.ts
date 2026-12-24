@@ -59,7 +59,7 @@ export const big: Big = {
       actions: [cue('dam/lets'), { ladder: 'dam/west', state: 'topple' }, { ladder: 'dam/east', state: 'topple' }],
     },
     {
-      id: 'swept', after: 1, atMost: 20, when: (c) => host(c).s.players.some(rides), matters: { at: inBed(60, 0, -41.8), half: [5, 2, 5], pull: 0.95, wider: 12, back: 0.8 }, lost: 400, men: 'flee',
+      id: 'swept', after: 2.2, atMost: 20, when: (c) => host(c).s.players.some(rides), matters: { at: inBed(60, 0, -41.8), half: [5, 2, 5], pull: 0.95, wider: 12, back: 0.8 }, lost: 400, men: 'flee',
       actions: [cue('wave/takes')],
     },
     {
@@ -149,8 +149,9 @@ export function moment(c: C) {
 function look(c: C, first: number) {
   const { s } = host(c), riders = s.players.filter(rides), view = { pull: 0.95, wider: 12, back: 0.8 };
   if (c.big === 'run') {
-    if (first < 5 || since(c, 'dam/breaks') < 1.8) c.act({ gaze: { step: 'run', at: FACE, half: FOOT, ...view } });
-    else if (first < WAGON - 26 || first > WAGON + 4) { const d = down(first + 9); c.act({ gaze: { step: 'run', at: [d.x, -42.2, d.z], half: [6, 1.8, 9.5], ...view } }); }
+    // The gap with the river standing in it, higher than the wall was. Whoever has already got away from it looks where he runs.
+    if (first < 5 || (first < 11 && since(c, 'dam/breaks') < 1.8)) c.act({ gaze: { step: 'run', at: [FACE[0], -42.1, FACE[2]], half: [7.5, 2.1, 6], ...view } });
+    else if (first < WAGON - 26 || first > WAGON + 4) { const d = down(first + 9); c.act({ gaze: { step: 'run', at: [d.x, -41.9, d.z], half: [6, 2.2, 9.5], ...view } }); }
     else c.act({ gaze: { step: 'run', on: 'mast', at: [0, MAST - 3, 0], half: [1.6, 2.6, 0.7], ...view } });
     return;
   }

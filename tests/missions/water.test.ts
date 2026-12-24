@@ -242,6 +242,19 @@ test('the reversal: the wave they made is the one that takes them, and the playe
   assert.ok(ahead > 30, `only ${ahead} ran in front of him`);
   assert.ok(riders > 15, `only ${riders} swam with him`);
 });
+test('nobody runs or swims inside somebody else', () => {
+  const g = toMoment(), v = g.s.army.view, long = new Map<number, number>();
+  let worst = 0;
+  race(g, 60, { until: () => {
+    if (g.s.time % 10 || (g.runtime.big !== 'run' && g.runtime.big !== 'swept')) return g.runtime.big === 'bridge';
+    for (let i = 0; i < MEN; i++) for (let j = i + 1; j < MEN; j++) {
+      const key = i * MEN + j;
+      if (g.s.army.hp[i] > 0 && g.s.army.hp[j] > 0 && Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j]) < 0.22 && Math.abs(v.y[i] - v.y[j]) < 0.5) { const n = (long.get(key) ?? 0) + 1; long.set(key, n); worst = Math.max(worst, n); } else long.delete(key);
+    }
+    return false;
+  } });
+  assert.ok(worst < 10, `two of them share a place for ${(worst / 3).toFixed(1)} s`);
+});
 test('whoever never moves gets there as well', () => {
   const g = toMoment(), events = race(g, 120, { idle: [0], until: finished });
   assert.deepEqual(steps(events), ALL.slice(1));
