@@ -21,7 +21,7 @@ import { useCover } from './surface.ts';
 import { tsl, type Node } from './tsl.ts';
 import { environment, frame, skyLight } from './uniforms.ts';
 import { Parade } from './warm.ts';
-import { WEATHER, approach, type Weather } from './weather.ts';
+import { WEATHER, approach, weatherAt, type Weather } from './weather.ts';
 
 const { context, vec4, positionWorld, float } = tsl;
 
@@ -43,14 +43,18 @@ export function create(): ClientModule {
   let parade: Parade, lantern: LocalLight | null = null, quiet = 0;
   let scale = 1, slow = 0, quick = 0, sinceUp = 100, patience = 1, time = 0, index = 0, step = 1 / 60;
   const now: Weather = { ...WEATHER.clear }, air: Weather = { ...WEATHER.clear };
-  let weather: WeatherId = 'clear', hour = 8, met = false, refill = false, flash = 0, nextFlash = 4;
+  let weather: WeatherId = 'clear', hour = 8, met = false, refill = false, flash = 0, nextFlash = 4, dazzled = 0;
+  /** The hour that is shown. In mist it glides to where a mission sets it. */
+  let clock = 8, bound = 8, pace = 0;
+  /** Height of the ground where the mission starts. Mist lies a little above it. */
+  let home: number | null = null;
   /** What the eye is used to, as a power of two in nits. */
   let sight = 10;
   const wrote = { wet: 0, white: 0 };
   let smoked = -1;
   let forced: Partial<ClientContext['environment']> | null = null;
   const forward = new THREE.Vector3(), eye = new THREE.Vector3(), clean = new THREE.Matrix4(), nudge = new THREE.Matrix4();
-  const size = new THREE.Vector2(), balance = new THREE.Vector3(1, 1, 1), NIGHT = new THREE.Vector3(1, 1, 1);
+  const size = new THREE.Vector2(), balance = new THREE.Vector3(1, 1, 1), NIGHT = new THREE.Vector3(1, 1, 1), BLUE = new THREE.Vector3(0.8, 0.96, 1.24);
 
   /** Follows ctx.environment, which other modules set. */
   const follow = (dt: number): void => {
@@ -60,8 +64,12 @@ export function create(): ClientModule {
     // The mission's first weather arrives with the first snapshot. That is a start, not a change.
     if (!met && ctx.snapshot) { met = true; if (e.weather !== weather || Math.abs(e.hour - hour) > 0.02) render.snap = refill = true; }
     weather = e.weather; hour = e.hour;
+    // Acts of a mission set the hour in jumps. A sunrise must not jump, so in mist it takes fifteen seconds. Only the picture does this.
+    if (hour !== bound) { bound = hour; pace = Math.abs(hour - clock) / 15; }
+    if (render.snap || (weather as string) !== 'mist' || Math.abs(hour - clock) > 1) clock = hour;
+    else clock += THREE.MathUtils.clamp(hour - clock, -pace * dt, pace * dt);
     const share = render.snap ? 1 : 1 - Math.exp(-dt * 3 / render.weatherSeconds);
-    approach(now, WEATHER[weather], share);
+    approach(now, weatherAt(weather, clock), share);
     // The ground gets wet or white by itself, faster than it dries. Anyone who sets these values takes over.
     if (e.wetness === wrote.wet) e.wetness = wrote.wet = render.snap ? now.wet : wrote.wet + (now.wet - wrote.wet) * Math.min(1, dt / (now.wet > wrote.wet ? 45 : 240));
     if (e.snow === wrote.white) e.snow = wrote.white = render.snap ? now.white : wrote.white + (now.white - wrote.white) * Math.min(1, dt / 120);
@@ -75,25 +83,38 @@ export function create(): ClientModule {
         environment.bolt.value.set(Math.cos(a) * Math.cos(up), Math.sin(up), Math.sin(a) * Math.cos(up), Math.random() * 40);
       }
     }
+    dazzled = flash > 0 ? 0.4 : Math.max(0, dazzled - dt);
     flash = Math.max(0, flash - dt * 2.4);
     // Two strokes close together, like the real thing.
     const beat = flash > 0 ? flash ** 3 + (flash > 0.55 && flash < 0.68 ? 0.7 : 0) : 0;
-    environment.flash.value.set(0.8, 0.88, 1, beat * 2600 * now.lightning);
+    // Never so much more than the eye is used to that a dark morning turns white.
+    environment.flash.value.set(0.8, 0.88, 1, beat * Math.min(2600, 12 * 2 ** sight) * now.lightning);
     // Moisture and dust gather when the sun is low, and low sun is what makes them glow. This is most of what a war film looks like.
-    const golden = 1 - THREE.MathUtils.smoothstep(Math.abs(sunDirection(e.day, e.hour)[1] - 0.06), 0.05, 0.3), drama = golden * now.sun;
+    const golden = 1 - THREE.MathUtils.smoothstep(Math.abs(sunDirection(e.day, clock)[1] - 0.06), 0.05, 0.3), drama = golden * now.sun;
     Object.assign(air, now).haze = now.haze * (1 + 1.7 * drama);
-    sky.update(e.day, e.hour, air, e.wind, dt);
-    if (render.snap) { sky.forget(); sky.update(e.day, e.hour, air, e.wind, 0); }
+    sky.update(e.day, clock, air, e.wind, dt);
+    if (render.snap) { sky.forget(); sky.update(e.day, clock, air, e.wind, 0); }
     if (render.snap) { render.snap = false; post?.reset(); }
 
     environment.fogDensity.value = now.fog * (1 + 5.5 * drama) * render.grade.haze; environment.fogHeight.value = now.fogHeight; environment.fogSky.value = now.fogSky;
     environment.roomAir.value = 0.0011 * render.grade.haze;
     environment.indoor.value += ((post?.measured ? THREE.MathUtils.smoothstep(1 - post.measured.open, 0.3, 0.9) : environment.indoor.value) - environment.indoor.value) * (render.snap || (post?.measured?.id ?? 0) < 4 ? 1 : 1 - Math.exp(-dt * 3));
     environment.fogBase.value = ctx.world.groundHeight(eye.x, eye.z) || 0;
+    if (now.mist > 1e-4) {
+      const start = ctx.level?.mission.start ?? ctx.local?.position;
+      // Missions may begin upstairs, and floors and roofs count as ground here. Of many places around the start the lower ones are outdoors.
+      if (home === null && start) {
+        const around = Array.from({ length: 24 }, (_, i) => ctx.world.groundHeight(start[0] + Math.cos(i * 2.4) * (12 + i * 2), start[2] + Math.sin(i * 2.4) * (12 + i * 2))).filter(Number.isFinite).sort((a, b) => a - b);
+        home = around[6] ?? start[1];
+      }
+      environment.mist.value.set(now.mist, (home ?? environment.fogBase.value) + now.mistTop, 0.4, 2.6);
+    } else environment.mist.value.x = 0;
     environment.hazeDensity.value = 1.1e-5 + 1.4e-5 * now.haze;
     const mean = skyLight[0].value as THREE.Vector3;
     environment.fogColor.value.copy(mean).multiplyScalar(0.282095);
 
+    const whole = 1 / (Math.PI * sky.softShare);
+    for (const [i, axis] of (['x', 'y', 'z'] as const).entries()) render.skyNits[i] = sky.skyColor[axis] * whole;
     // Exposure from the light that is really there. The eye in post.ts corrects what this cannot know.
     const up = Math.max(environment.sunDirection.value.y, 0);
     const lux = sky.sunLux * (0.35 + 0.65 * up) + sky.skyLux;
@@ -103,16 +124,20 @@ export function create(): ClientModule {
     if (seen) goal = THREE.MathUtils.lerp(Math.log2(Math.max(seen.nits, 1e-3)), goal, 0.3 * seen.open);
     goal = THREE.MathUtils.clamp(goal, -6.6, 13);
     if (render.snap || (seen && seen.id < 4)) sight = goal;
-    else sight += (goal - sight) * (1 - Math.exp(-dt / (goal > sight ? 0.35 : 1)));
+    // An eye does not get used to lightning. If it did, every flash would leave a few seconds of darkness behind.
+    else if (dazzled === 0) sight += (goal - sight) * (1 - Math.exp(-dt / (goal > sight ? 0.35 : 1)));
     // Bright scenes are shown bright, dim rooms a little dim, and night stays night.
     const depth = sight * Math.LOG10E * Math.LN2, dark = THREE.MathUtils.clamp((depth + 0.8) / 2.6, 0, 1);
     // A low sun is worth seeing against dark ground. Evening everything out would lose it.
-    frame.exposure.value = tone(depth) * 2 ** (now.stops * 0.6 - 0.3 * drama) / 2 ** sight;
+    // The dark of the hour belongs to the street. In a room with a lamp on, the lamp decides.
+    const stops = now.blue > 0 ? now.stops * (1 - 0.5 * now.blue * THREE.MathUtils.smoothstep(environment.indoor.value, 0.75, 1)) : now.stops;
+    frame.exposure.value = tone(depth) * 2 ** (stops * 0.6 - 0.3 * drama) / 2 ** sight;
     // The eye calls the main light white. It does so fully under cloud and only in part at sunset, or sunsets would vanish.
     const main = balance.copy(environment.sunColor.value).multiplyScalar(up).add(sky.skyColor), bright = Math.max(main.x * 0.2126 + main.y * 0.7152 + main.z * 0.0722, 1e-9);
     const trust = THREE.MathUtils.lerp(0.42 - 0.22 * golden, 0.88, 1 - now.sun);
     balance.set(...(['x', 'y', 'z'] as const).map((k) => THREE.MathUtils.clamp(bright / Math.max(main[k], 1e-9), 0.45, 2.2) ** trust) as [number, number, number]);
     if (dark < 0.35) balance.lerp(NIGHT, 1 - dark / 0.35);
+    if (now.blue > 0) balance.lerp(BLUE, now.blue);
     post?.setGrade(render.grade, now.saturation, 1 + 0.24 * drama - 0.05 * (1 - now.sun) - 0.1 * (1 - dark), balance);
   };
 
@@ -277,6 +302,15 @@ export function create(): ClientModule {
     renderer.setRenderTarget(s.over);
     renderer.render(scene, camera);
     gpu.end();
+    p.falling.value = falling.active ? 1 : 0;
+    if (falling.active) {
+      s.air.viewport.set(0, 0, frame.size.value.x, frame.size.value.y);
+      gpu.begin('Rain and snow');
+      renderer.autoClear = true;
+      renderer.setRenderTarget(s.air);
+      renderer.render(falling.scene, camera);
+      gpu.end();
+    }
     renderer.opaque = true; renderer.autoClear = true;
     custom('afterTransparent', s.over, step);
     if (ctx.local) {
@@ -332,7 +366,7 @@ export function create(): ClientModule {
       render.sun = shadows; useCover(cover);
       render.staticListener = (box, casts) => { cover.changed(box); if (casts) { shadows.changed(box); lamps.changed(box); } };
       sky = new Sky(gpu, shapes, quality);
-      marks = new DecalPass(gpu, render.decals); columns = new Columns(scene, shapes, quality.columnSteps); falling = new Precipitation(scene, cover, quality);
+      marks = new DecalPass(gpu, render.decals); columns = new Columns(scene, shapes, quality.columnSteps); falling = new Precipitation(cover, quality);
       renderer.lighting = new SceneLighting({ shadows, cover, probes: render.probes, lights: render.lights, lamps });
       // Runs for every material. Opaque ones are handled by the outputs in screen.ts.
       renderer.contextNode = context({

@@ -250,24 +250,3 @@ test('late joins and the wire preserve the real objective start tick and interac
     { type: 'supply', reward: 'ammo', player: 0, weapon: 'pistol', amount: 1 },
   );
 });
-test('the rope hold remains usable at the outer edge and stops advertising after release', () => {
-  const g = new Game(config(), {
-    mission: arena({
-      id: '16-first-day',
-      props: [{ id: 'rope/handhold', at: [3, 0, 0], via: 'use', repeat: true, actions: [] }],
-      objectives: [
-        { kind: 'script', id: 'Hold the rope' },
-        { kind: 'script', id: 'Let go' },
-      ],
-    }),
-  });
-  const p = g.s.players[0];
-  g.tick();
-  assert.equal(p.use, 'work');
-  g.runtime.begin(1);
-  g.tick();
-  assert.equal(p.use, 'work');
-  g.s.counters.released = 2;
-  g.tick();
-  assert.equal(p.use, null);
-});

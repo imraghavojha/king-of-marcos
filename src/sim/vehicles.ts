@@ -60,6 +60,7 @@ export function enter(g: Game, p: PlayerState, apply = true) {
     const h = handling[v.kind],
       d = dist(p.position, v.position);
     if (
+      !v.gone &&
       v.health > 0 &&
       v.occupants.length < h.seats &&
       (d < (h.width + 2.1) ** 2 ||
@@ -139,6 +140,12 @@ export function drive(g: Game) {
     b = a.view,
     W = g.world;
   for (const v of s.vehicles) {
+    if (v.gone) continue;
+    if (W.course) {
+      v.clock = s.time - 1;
+      // Into the depths with it.
+      if (W.course.def.pit !== undefined && v.position[1] < W.course.def.pit) v.health = 0;
+    }
     const h = handling[v.kind],
       p = v.position,
       boat = v.kind === 'glassBoat';

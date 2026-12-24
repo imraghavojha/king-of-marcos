@@ -77,6 +77,8 @@ export class Lights {
   private readonly wrapped = new WeakMap<THREE.Light, LocalLight>();
   readonly picked: LocalLight[] = []; private readonly weight: number[] = [];
   private readonly counts = new Uint16Array(CELLS); private readonly starts = new Uint32Array(CELLS);
+  /** Cells touched by each light, one after the other, and where each light's cells end. */
+  private touched = new Uint16Array(16384); private readonly ends = new Uint32Array(MOST);
   private readonly center = new THREE.Vector3(); private readonly view = new THREE.Matrix4();
   most = 384;
   /** Longest list a cell may have this frame and how many entries all lists take, for the bench. */
@@ -188,7 +190,15 @@ export class Lights {
         }
       }
     };
-    for (let i = first; i < this.picked.length; i++) each(this.picked[i], (cell) => { counts[cell]++; });
+    // Finding the cells is the expensive half, so they are found once and kept for the second round.
+    let found = 0;
+    for (let i = first; i < this.picked.length; i++) {
+      each(this.picked[i], (cell) => {
+        if (found === this.touched.length) { const more = new Uint16Array(found * 2); more.set(this.touched); this.touched = more; }
+        counts[cell]++; this.touched[found++] = cell;
+      });
+      this.ends[i] = found;
+    }
     // When everything does not fit, every cell gives up its least important lights together, instead of the far ones losing all.
     let deepest = DEEPEST, total = 0;
     for (; deepest > 4; deepest -= 4) {
@@ -204,13 +214,13 @@ export class Lights {
       starts[i] = total; lightData[at] = total; lightData[at + 1] = 0;
       total += (counts[i] + 1) & ~1;
     }
-    for (let i = first; i < this.picked.length; i++) each(this.picked[i], (cell) => {
-      const at = cellAt(cell), n = lightData[at + 1];
-      if (n >= counts[cell]) return;
+    for (let i = first, k = 0; i < this.picked.length; i++) for (; k < this.ends[i]; k++) {
+      const cell = this.touched[k], at = cellAt(cell), n = lightData[at + 1];
+      if (n >= counts[cell]) continue;
       const slot = (starts[cell] + n) >> 1;
       if (n & 1) listData[slot] += i * PAIR; else listData[slot] = i;
       lightData[at + 1] = n + 1;
-    });
+    }
   }
 
   private write(light: LocalLight, i: number): void {

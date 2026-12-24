@@ -67,12 +67,15 @@ export const areas: Record<string, Area> = {
     12,
   ),
   flat: { center: [3519, -25.36, -292], radius: 11, height: 1.5 },
-  closet: { center: [3518.73, -25.36, -287.11], radius: 1.4, height: 1.2 },
+  // In front of the closet of bedroom 4. The rifle case is at its left end, at the back.
+  closet: { center: [3517.85, -25.36, -288.2], radius: 1.4, height: 1.2 },
   balcony: { center: [3517.41, -25.36, -300.07], radius: 2.2, height: 1.4 },
   nextDoor: { center: [3509.5, -25.36, -291.8], radius: 1.5, height: 1.4 },
-  arrow: { center: [3503.1, -30.6, -284.4], radius: 1.4 },
-  laundry: { center: [3513.8, -31.86, -282.9], radius: 4.5, height: 1.6 },
-  dryer: { center: [3513.8, -31.86, -282.9], radius: 1, height: 1.6 },
+  // The steel door in the recess beside the north passage. The arrow sits a metre above this point.
+  arrow: { center: [3504.31, -31.46, -281.05], radius: 1.4 },
+  laundry: { center: [3512.88, -31.86, -283.48], radius: 4.5, height: 1.6 },
+  // A step in front of the one that is running, at (3511.72, -284.61).
+  dryer: { center: [3512.88, -31.86, -283.48], radius: 1, height: 1.6 },
   hedge: { center: [3502.3, -32.7, -317], radius: 3 },
   riverLights: { center: [3640, -31.5, -203], radius: 12 },
   frontLights: { center: [3460, -31, -411], radius: 12 },

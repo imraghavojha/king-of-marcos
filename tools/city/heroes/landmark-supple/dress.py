@@ -46,9 +46,11 @@ from itertools import count  # noqa: E402
 CHARTS = (i * 3 % 7 for i in count())
 
 
+BACK = {k: [rect(lab.Frame(p.center[0], p.center[1], p.yaw), -p.props["size"][0] / 2, -0.4, p.props["size"][0] / 2, 0.4) for p in kit.panels if p.kind in ("wall", "partition") and p.center[2] - p.props["size"][1] / 2 < L[k] + 1.2 and p.center[2] + p.props["size"][1] / 2 > L[k] + 2.3] for k in range(4)}
 def spans(G, long_, k, z_door=0.3):
     """The free stretches of a wall that starts at G and runs along its u."""
-    cut = [(0.0, 0.06), (long_ - 0.06, long_)]
+    cut = [(0.0, 0.06), (long_ - 0.06, long_)]; n = int(long_ / 0.2)
+    cut += [(i * 0.2 - 0.12, i * 0.2 + 0.12) for i in range(1, n) if not any(within(q, *G(i * 0.2, -0.08)) for q in BACK[k])]  # no wall behind: the open side of the lobby
     for x, y, w, d in HOLES[k]:
         r = (x - G.x, y - G.y); u, v = r[0] * G.c + r[1] * G.s, -r[0] * G.s + r[1] * G.c
         if abs(v) < 0.75: cut.append((u - w - (z_door if d else 0.12), u + w + (z_door if d else 0.12)))
@@ -229,10 +231,12 @@ walls(W, (32.33, -7.5, 35.7, -4.2), k, ["cartons", "short", "bins"]); lights(W, 
 k = 1
 teaching(E, CA, k); lecture(E, CD, k, "s", 3, CDP); toilets(1)
 walls(E, WEST_, k, ["cork", "low", "chart", "doors", "case cones", "counter"]); islands(E, WEST_, k, "trays", True, edge=1.7); lights(E, WEST_, k, 2)
-lecture(E, CB, k, "w", 4); teaching(E, SA, k, "scopes", False); teaching(E, SB, k, "trays", True); teaching(E, SC, k, "wet", False); lecture(E, SD, k, "s", 5)
+take(rect(E, 2.4, -5.5, 5.4, -1.4), 1)  # the still of set `occupied`
+walls(E, CC, k, ["counter", "doors", "sink", "books", "chart", "red", "fridge"]); islands(E, (6.6, -7.91, 10.61, -0.09), k, "wet", False, edge=1.35, long_=3.0); lights(E, CC, k, 2, False)
+lecture(E, CB, k, "w", 3); teaching(E, SA, k, "scopes", False); teaching(E, SB, k, "trays", True); teaching(E, SC, k, "wet", False); lecture(E, SD, k, "s", 4)
 rounds(W, ((12.0, -12.4), (15.0, -12.6), (17.6, -12.2), (12.2, -8.4), (17.4, -8.6)), k); walls(W, WB, k, ["couch", "books", "cork2", "pot", "low"]); lights(W, WB, k, 2)
 teaching(W, WC, k, "bones", True, extra=("bones",)); office(W, PA, k, ((0.4, -19.2, 0), (3.6, -19.0, 0), (1.0, -22.4, math.pi), (4.2, -22.0, math.pi)), [W(-1.6, -17.09), W(6.57, -17.09), W(6.57, -24), W(-6.2, -24)][::-1])
-lecture(W, PB, k, "w", 4); teaching(W, PC, k, "scopes", True)
+lecture(W, PB, k, "w", 3); teaching(W, PC, k, "scopes", True)
 office(E, GA, k, ((-7.0, -32.0, R9), (-3.6, -32.2, -R9), (-7.4, -28.4, R9), (-3.4, -28.4, -R9), (-7.2, -24.6, R9), (-3.5, -25.0, -R9))); lecture(E, GB, k, "e", 3)
 teaching(W, CR2, k, "trays", True); lecture(W, CR3, k, "w", 3); office(W, ER, k, ((32.0, -2.0, 0),), names=("short", "couch", "fridge", "cork", "pot"))
 rounds(E, ((-6.6, 1.2), (-3.4, 0.6), (-4.4, 4.0)), k); rounds(W, ((8.2, 0.6), (11.4, -1.8), (11.2, 1.6)), k); walls(E, (-9.2, -1.61, -1.39, 6.6), k, ["case fish", "pot", "books", "frames"], only="se"); walls(W, (7.0, -3.91, 13.44, 3.36), k, ["books", "cork", "low", "chart"], only="se"); lights(W, (6.8, -3.91, 13.44, 3.36), k, 2); lights(E, (-8.4, -1.2, -1.6, 3.4), k, 1)
@@ -247,6 +251,8 @@ islands(E, CB, k, "papers", False, gas=False, sink=False)
 for p in [q for q in kit.panels if q.name.startswith("labbench") and q.props["storey"] == 2]: m = p.mesh((p.center[0], p.center[1], L[2]), True); w = p.props["size"][0]; [sheets_(m, -w / 2 + 0.35 + i * 0.42, o * 0.35, 0.92) for i in range(int((w - 0.4) / 0.42)) for o in (-1, 1) if rnd.random() < 0.8]
 walls(E, CB, k, ["tall", "chart", "books", "sink"]); lights(E, CB, k, 2, False); toilets(2)
 teaching(E, CC, k, "wet", True, extra=("freezer",)); islands(E, CD, k, "scopes", True, poly=CDP, gas=False); walls(E, CD, k, ["short", "freezer", "books", "cork"], CDP); lights(E, CD, k, 1, candela=500)
+take(rect(E, 14.7, -19.4, 21.6, -15.75), 2)  # where set `occupied` operates: an open floor for demonstrations
+walls(E, SB, k, ["counter", "hood", "wash", "sink", "tall", "charts", "doors"]); islands(E, (13.59, -15.4, 21.7, -10.66), k, "trays", True, edge=1.5); lights(E, SB, k, 2)
 teaching(E, SA, k, "trays", False); teaching(E, SC, k, "wet", True); teaching(E, SD, k, "wet", True, extra=("freezer",))
 islands(W, WB, k, "wet", True); walls(W, WB, k, ["freezer", "hood", "counter", "wash", "fridge"]); lights(W, WB, k, 2); teaching(W, WC, k, "scopes", True, extra=("freezer",))
 office(W, PA, k, ((0.4, -19.2, 0), (3.6, -19.0, 0), (1.0, -22.4, math.pi), (4.2, -22.0, math.pi)), [W(-1.6, -17.09), W(6.57, -17.09), W(6.57, -24), W(-6.2, -24)][::-1]); office(W, PB, k, ((8.6, -19.3, 0), (11.4, -19.3, 0), (13.9, -19.6, 0), (8.6, -22.3, math.pi), (11.6, -22.3, math.pi)))
@@ -261,6 +267,7 @@ k = 3
 walls(E, (-9.5, -22.0, -1.49, -16.49), k, ["tall", "case wings", "tall", "frogs", "tall", "case wings", "snake"]); islands(E, (-9.5, -22.0, -1.49, -16.49), k, "scopes", True, gas=False, sink=False); lights(E, (-9.5, -22.0, -1.49, -16.49), k, 2)
 walls(E, (-9.5, -16.31, -1.49, -10.95), k, ["sink", "cages", "chart", "doors", "short"]); lights(E, (-9.5, -16.31, -1.49, -10.95), k, 1)
 walls(E, (3.0, -22.0, 7.93, -15.69), k, ["counter", "chart", "sink", "fridge"]); lights(E, (3.0, -22.0, 7.93, -15.69), k, 1); walls(E, (-1.3, -22.0, 2.8, -10.95), k, ["frames", "cork", "pot"], only="sw"); lights(E, (-1.3, -22.0, 2.8, -15.7), k, 1, False)
+for x0, y0, x1, y1, mat in ((-9.52, -22.05, -1.45, -10.95, "tileFloor#8d5a45@0.25"), (-1.45, -22.05, 2.95, -15.6, "tileFloor#8d5a45@0.25"), (2.95, -22.05, 7.95, -15.65, "tileFloor#8d5a45@0.25"), (0.95, -29.55, 7.45, -22.6, "concrete#8d8a80@0.4")): b.on((x0 + x1) / 2 + 0.3, (y0 + y1) / 2 + 0.3, L[3]).face([(x0, y0, L[3] + 0.008), (x1, y0, L[3] + 0.008), (x1, y1, L[3] + 0.008), (x0, y1, L[3] + 0.008)], mat, (0, 0, 1))  # quarry tiles over the roof's felt
 # The glasshouse: trays on slatted tables, hanging baskets, a hose.
 for i, (x, y0, y1) in enumerate(((1.75, -29.2, -26.9), (1.75, -26.6, -24.2), (6.65, -29.2, -26.9), (6.65, -26.6, -24.2))):
     m = solid(G_(E, x, (y0 + y1) / 2, R9), "potting table", y1 - y0, 0.95, 0.85, k, "woodPost"); H = (y1 - y0) / 2; m.box((-H, -0.47, 0.76), (H, 0.47, 0.82), PINE); [m.box((a - 0.03, e_ - 0.03, 0), (a + 0.03, e_ + 0.03, 0.76), PINE, "z- z+") for a in (-H + 0.1, H - 0.1) for e_ in (-0.4, 0.4)]
@@ -281,6 +288,23 @@ c = (-2.9, -6.02); m = In(b.on(*c, L[1]), lab.Frame(*c, 0), L[1])
 for r0, r1, mat in ((1.9, 2.05, BRASS), (1.25, 1.9, "granite#6f5e4c@0.1"), (1.2, 1.25, BRASS)):
     for i in range(20): a, e_ = 2 * math.pi * i / 20, 2 * math.pi * (i + 1) / 20; m.face([(r * math.cos(t), r * math.sin(t), 0.004) for r, t in ((r0, a), (r1, a), (r1, e_), (r0, e_))], mat, (0, 0, 1))
 for i in range(5): a = 2 * math.pi * i / 5 + R9; m.face([(0, 0, 0.005), (0.62 * math.cos(a - 0.3), 0.62 * math.sin(a - 0.3), 0.005), (1.15 * math.cos(a), 1.15 * math.sin(a), 0.005), (0.62 * math.cos(a + 0.3), 0.62 * math.sin(a + 0.3), 0.005)], "granite#4f6d6a@0.1", (0, 0, 1))
+TIMBER = "lumber#a98a5c@0.2"  # wall plates close the joint between walls, ceiling and rafters
+def box(m, a, z, mat):
+    P_ = [(x, y, h) for h in (a[2], z[2]) for x, y in ((a[0], a[1]), (z[0], a[1]), (z[0], z[1]), (a[0], z[1]))]
+    for ids, w in (((0, 1, 5, 4), (0, -1, 0)), ((1, 2, 6, 5), (1, 0, 0)), ((2, 3, 7, 6), (0, 1, 0)), ((3, 0, 4, 7), (-1, 0, 0)), ((0, 1, 2, 3), (0, 0, -1)), ((4, 5, 6, 7), (0, 0, 1))): m.face([P_[i] for i in ids], mat, w)
+def onto(q, tag=""): return In(q.mesh((0, 0, 0), True, tag), lab.Frame(0, 0, -q.yaw), 0)  # draw in the building's axes, whichever way the panel is turned
+for q in list(kit.panels):
+    t = re.match(r"prism\.b\d$", q.name); a, d = q.center, q.props["size"][0] / 2
+    if t: box(onto(q), (-1.68, a[1] - d, 12.32), (-1.36, a[1] + d, 12.8), TIMBER)
+    if q.name == "i.n3.2.1": box(onto(q), (-9.2, -10.5, 12.3), (-1.4, -10.18, 13.0), TIMBER)
+    if q.name == "i.n4.2.1": box(onto(q), (-9.2, -1.92, 12.3), (-1.4, -1.6, 13.0), TIMBER)
+    if q.name == "i.n4.2.0": box(onto(q), (-4.7, -2.06, L[2]), (-4.28, -1.35, 12.4), WALLS[2])  # the corner between gallery and wing
+    if re.match(r"n4\.[12]\.0$", q.name): k = q.props["storey"]; onto(q).face([(x, -10.5, z) for x, z in ((-9.66, L[k]), (-9.05, L[k]), (-9.05, L[k + 1] - 0.3), (-9.66, L[k + 1] - 0.3))], WALLS[k], (0, -1, 0))  # and the joints between porch, gable and rooms
+    if q.name == "n6.1.0": onto(q).face([(-9.36, 3.62, L[1]), (-9.3, 4.08, L[1]), (-9.3, 4.08, 8.2), (-9.36, 3.62, 8.2)], WALLS[1], (1, 0, 0))
+    if q.name in ("porch.s0", "porch.s1"):
+        o = 1 if q.name[-1] == "0" else -1; y0, y1 = (-10.54, -10.2) if o > 0 else (-1.6, -1.94)
+        for y, mat, w in ((y0, WALLS[1], -o), (y1, BUFF, o)): onto(q).face([(x, y, z) for x, z in ((-9.66, L[1]), (-9.15, L[1]), (-9.15, 8.2), (-9.66, 8.2))], mat, (0, w, 0))
+        onto(q).face([(-6.4, y, z) for y, z in ((y0, L[1]), (y1, L[1]), (y1, 8.2), (y0, 8.2))], WALLS[1], (1, 0, 0))
 RAFTERS = [q for q in kit.panels if q.name.startswith("prism.") and q.kind == "roof"]
 def bones_(name, y0, y1, low, high):
     c = (-3.85, (y0 + y1) / 2, (low + high) / 2); near = sorted(RAFTERS, key=lambda q: math.dist(q.center[:2], c[:2]))[:3]; p = kit.panel(name, "rail", "woodPost", c, 0, 0, (2.2, high - low, y1 - y0), 2, supports=",".join(q.name for q in near)); return p.mesh((-3.85, -6.1, 11.75), True, "shell")
@@ -329,7 +353,8 @@ for z in (L[0], L[1], L[2], L[3]): kit.light((5.5, -13.1, z + 3.4), "#fff0da", 7
 kit.light((5.5, -13.1, ROOF4 + 2.0), "#fff0da", 500, 7, "stairs"); kit.light((19.8, -35.0, 2.9), "#fff0da", 700, 7, "lobby"); b.lamp(19.8, -35.0, PT - 0.18, 1.2, 0.3, "lobby", 0, 1, light=False)
 # What the pointed window shows from the court must not wait for the rooms to load: the lobby's shell belongs to the outside mesh.
 for p in kit.panels:
-    x, y, z = p.center; near = p.name.split(".")[0] in ("void", "prism", "gab") or -9.7 < x < 1.6 and -10.6 < y < -1.5 and 4.2 < z < 18 and (p.kind in ("partition", "wall", "rail") or p.name.startswith("case")) or p.name.startswith("f2.") and -9.7 < x < 1.6 and -10.7 < y < -1.4
-    if near: p.meshes = {(o, False, tag + "shell" if i else tag): m for (o, i, tag), m in p.meshes.items()}
+    x, y, z = p.center; near = p.name.split(".")[0] in ("void", "prism", "gab", "whale") or -9.7 < x < 1.6 and -10.6 < y < -1.5 and 4.2 < z < 18 and (p.kind in ("partition", "wall", "rail") or p.name.startswith("case")) or p.name.startswith("f2.") and -9.7 < x < 1.6 and -10.7 < y < -1.4
+    near = near or z < 4.2 and (-0.3 < x < 15.4 and y < -34.9 or x > 15.0 and y < -29.6)  # and what stands behind the loading door and the car park door, which are always open
+    if near: p.meshes = {(o, False, (tag or "shell") if i else tag): m for (o, i, tag), m in p.meshes.items()}
 for p in [q for q in kit.panels if re.match(r"(case|cabinet|counter|rack|plant|bench|locker|fridge|hood|sofa|terrarium|labbench|desk|stand|crate)\.", q.name)]:
     if not any(within(corners_of(q), p.center[0], p.center[1]) for q in kit.panels if q.kind == "floor" and abs(q.center[2] + q.props["size"][2] / 2 - (p.center[2] - p.props["size"][1] / 2)) < 0.05): print("no floor under", p.name, [round(v, 2) for v in p.center])

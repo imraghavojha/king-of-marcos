@@ -9,7 +9,7 @@ import flowUrl from './motion.png';
 
 class Lobe {
   pos=new T.Vector3();
-  censer=-1; rise=0; age=0; life=0; size=0; heat=0; wind=0; start=0; flip=1;
+  censer=-1; rise=0; age=0; life=0; size=0; heat=0; wind=0; start=0; flip=1; /** 1 hides what is behind it, less lets a fight be seen through it. */ body=1;
   tint=new T.Color();
 }
 
@@ -68,13 +68,14 @@ export class Plumes {
     this.mesh=new T.InstancedMesh(geo,mat,capacity);
     this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     this.mesh.frustumCulled=this.mesh.visible=false;
-    this.mesh.renderOrder=20;
+    // Behind the explosion it comes from.
+    this.mesh.renderOrder=17;
     ctx.scene.add(this.mesh);
   }
   spawn(pos:Vec3,size:number,life:number,tint:number,heat:number,seed:number,wind=.36,start=0) {
     const p=this.slots[this.cursor];
     this.cursor=(this.cursor+1)%this.slots.length;
-    p.censer=-1;p.rise=0;p.age=0;p.life=life;p.size=size;p.heat=heat;p.wind=wind;p.start=start;
+    p.censer=-1;p.rise=0;p.body=1;p.age=0;p.life=life;p.size=size;p.heat=heat;p.wind=wind;p.start=start;
     p.tint.setHex(tint);p.pos.fromArray(pos);p.flip=seed&1?1:-1;
     return p;
   }
@@ -100,6 +101,8 @@ export class Plumes {
     this.mesh.count=0;
     for(const p of this.slots) {
       if(p.life<=p.age) continue;
+      // Still to come.
+      if(p.age<0) {p.age+=dt;continue;}
       const t=p.age/p.life, i=this.mesh.count++;
       // Rapid pressure expansion gives way to a slower rising plume.
       const phase=p.start+(46.99-p.start)*Math.pow(t,.68);
@@ -113,7 +116,7 @@ export class Plumes {
       obj.scale.set(size,size,1);
       obj.updateMatrix();
       this.mesh.setMatrixAt(i,obj.matrix);
-      this.frame.setXYZW(i,phase,p.heat,p.rise?Math.min(1,(1-t)*3.7):Math.min(1,1.25*(1-t)),p.flip);
+      this.frame.setXYZW(i,phase,p.heat,p.rise?Math.min(1,(1-t)*3.7,.15+p.age*1.4)*p.body:Math.min(1,1.25*(1-t)),p.flip);
       // Dust loses its colour as it thins out.
       const grey=(p.tint.r*.21+p.tint.g*.72+p.tint.b*.07),pale=p.rise?0:.25+.5*t;
       this.tint.setXYZ(i,p.tint.r+(grey-p.tint.r)*pale,p.tint.g+(grey-p.tint.g)*pale,p.tint.b+(grey-p.tint.b)*pale);

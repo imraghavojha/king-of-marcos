@@ -135,7 +135,7 @@ export const looks: Record<Exclude<Kind, 'box'>, Draw[]> = {
   }],
   gatepost: [(p) => {
     p.rod(dark, [0, -0.3, 0], [0, 3.5, 0], 0.26); for (const y of [0.5, 2.6]) p.rod(rope, [0, y, 0], [0, y + 0.18, 0], 0.31);
-    p.rod(raw, [0, 3.5, 0], [0, 3.85, 0], 0.12); p.egg(0x9a8b70, [0, 3.98, 0], [0.24, 0.3, 0.28]); hang(p, wine, [-0.32, 3.2, -0.16], [0.32, 3.2, -0.16], 1.5, 0.04, 5);
+    for (const [i, a] of [[0, 0.3], [1, 2.2], [2, 4.4]]) p.rod(raw, [0, 3.3, 0], [0.22 * Math.cos(a), 4.1 + i * 0.13, 0.22 * Math.sin(a)], 0.05); p.box(plank, [0, 3.24, 0], [0.95, 0.09, 0.09], [0, 0, 0.05]); hang(p, wine, [-0.32, 3.2, -0.16], [0.32, 3.2, -0.16], 1.5, 0.04, 5);
   }],
   crates: [(p) => {
     for (const y of [0.3, 0.9]) { p.box(raw, [0.03 * y, y, 0], [1.04, 0.56, 1], [0, y * 0.16, 0]); for (const s of sides) for (const k of [-0.2, 0.2]) p.box(plank, [0.03 * y, y + k, s * 0.51], [1.08, 0.1, 0.03], [0, y * 0.16, 0]); }
@@ -157,7 +157,7 @@ export const looks: Record<Exclude<Kind, 'box'>, Draw[]> = {
     p.egg(iron, [-0.1, 0.12, -0.7], [0.27, 0.24, 0.3]); p.rod(tin, [0.5, 0.05, 0.4], [1.3, 0.05, 0.6], 0.035); p.box(hide, [1, 0.03, 0.2], [0.7, 0.05, 0.5], [0, 0.6, 0]);
   }],
   arrows: [(p) => {
-    for (let i = 0; i < 16; i++) { const x = w(i) * 1.9, z = w(i, 3) * 1.9, lean = 0.3 + 0.1 * w(i, 5); p.rod(raw, [x, -0.05, z], [x - lean, 0.62, z + 0.08 * w(i, 7)], 0.013); p.box(0xa9a08a, [x - lean * 0.92, 0.56, z + 0.07 * w(i, 7)], [0.03, 0.13, 0.05], [0, 0, 0.45]); }
+    for (let i = 0; i < 16; i++) { const x = w(i) * 1.9, z = w(i, 3) * 1.9, lean = 0.3 + 0.1 * w(i, 5); p.rod(raw, [x, -0.05, z], [x - lean, 0.62, z + 0.08 * w(i, 7)], 0.013); p.box(0x5a5142, [x - lean * 0.92, 0.56, z + 0.07 * w(i, 7)], [0.034, 0.13, 0.034], [0, 0, 0.45]); }
   }],
   // The bags off the sled, on their own iron foot, with straps to hold them by.
   pad: [(p) => {

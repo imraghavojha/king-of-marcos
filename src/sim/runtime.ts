@@ -1,4 +1,3 @@
-import { batteries } from '../../content/missions/16-quad/places.ts';
 import { applyHeroSets } from './hero-sets.ts';
 import { inside } from './region.ts';
 import { appoint } from './officers.ts';
@@ -9,6 +8,7 @@ import type { Boss } from '../shared/look.ts';
 import type { Posture, TrucePose } from './mission.ts';
 import { Button, type Vec3 } from '../shared/types.ts';
 import { spawn } from './army.ts';
+import { startHerd, stopHerd } from './herd.ts';
 import { openCourse, removePiece, startPiece, sweepOff } from './heave.ts';
 import { explode, wound } from './combat.ts';
 import type { Game } from './index.ts';
@@ -260,44 +260,10 @@ export class Runtime implements MissionContext {
       o = g.mission.objectives[g.s.step];
     if (!o || !p.health) return false;
     if (o.area && o.kind === 'interact' && this.present(p, g.mission.areas[o.area])) return true;
-    // The authored holds read continuous button state in their update hook.
-    // Their grip radii extend beyond the ordinary two-metre prop trigger.
-    const { mission, s } = g;
-    if (mission.id === '16-quad' && o.id === 'Turn the trebuchets') {
-      for (const b of batteries) {
-        if (
-          s.counters['powder/' + b.name] === undefined ||
-          s.counters['fuse/' + b.name] !== undefined ||
-          s.counters['open/' + b.name] !== undefined
-        )
-          continue;
-        const [x, , z] = g.point(b.wall);
-        if (Math.hypot(x - p.position[0], z - p.position[2]) < 6) return true;
-      }
-    }
-    if (mission.id === '16-first-day' && o.id === 'Let go') return s.counters.released === undefined;
-    if (mission.id === '16-first-day' && o.id === 'Make room' && o.area) {
-      const {
-        center: [x, y, z],
-        radius,
-      } = mission.areas[o.area];
-      return (
-        !!g.world.boxes.length &&
-        g.world.groundHeight(x, z, y + 0.5) < y - 2 &&
-        Math.hypot(x - p.position[0], z - p.position[2]) < radius
-      );
-    }
-    const grip =
-      mission.id === '12-quiet-floor' && (o.id === 'Wheel the books south' || o.id === 'Bring the cart through')
-        ? 'cart'
-        : mission.id === '16-first-day' && o.id === 'Bring the standard east'
-          ? 'sail'
-          : mission.id === '16-first-day' && o.id === 'Hold the rope'
-            ? 'rope/handhold'
-            : undefined;
-    if (!grip) return false;
-    const prop = this.prop(grip);
-    return !!prop?.active && dist(p.position, prop.position) < (grip === 'cart' ? 9 : 12.25);
+    // The library's trolley is held, not pressed, and its mission reads the button itself.
+    if (g.mission.id !== '12-quiet-floor' || (o.id !== 'Wheel the books south' && o.id !== 'Bring the cart through')) return false;
+    const cart = this.prop('cart');
+    return !!cart?.active && dist(p.position, cart.position) < 9;
   }
   canCarry(p: import('../shared/types.ts').PlayerState, at: Vec3) {
     return (
@@ -335,6 +301,10 @@ export class Runtime implements MissionContext {
     else if ('piece' in action) {
       if (action.do === 'start') startPiece(g, action.piece, action.in);
       else removePiece(g, action.piece);
+    } else if ('gaze' in action) {
+      const state = g.world.course!.state;
+      if (action.gaze) state.gaze = action.gaze;
+      else delete state.gaze;
     } else if ('course' in action) openCourse(g, action.course, action.open);
     else if ('sweep' in action) sweepOff(g, action.sweep, action.near === undefined ? undefined : g.point(action.near), action.radius);
     else if ('hang' in action) {
@@ -444,7 +414,10 @@ export class Runtime implements MissionContext {
     else if ('blast' in action)
       explode(g, g.point(action.blast), action.radius, action.kind ?? 'boulder', action.damage);
     else if ('reward' in action) s.pickups.push({ reward: action.reward, position: g.point(action.at) });
-    else if ('send' in action) {
+    else if ('herd' in action) {
+      if (action.way) startHerd(g, action.herd, action.way.map((at) => g.point(at)), action);
+      else stopHerd(g, action.herd);
+    } else if ('send' in action) {
       if (action.horn) g.events.push({ type: 'mission', id: g.mission.id, phase: 'horn', at: [...g.point(action.from)] });
       s.acts.sends.push({
         at: s.time + (action.horn ? 75 : 0),

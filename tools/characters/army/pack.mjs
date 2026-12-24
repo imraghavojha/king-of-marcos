@@ -71,9 +71,20 @@ function occlusion(part, withBody) {
 const half = (v) => THREE.DataUtils.toHalfFloat(v);
 const RANGE = 3.2768;
 
+/** Linen and wool below the belt: 1 on the open edge, 0 from 5 cm up. The game tears the hem there and dirties it. */
+function markHems(src, count) {
+  const cloth = (i) => (src.mat[i] === 4 || src.mat[i] === 5) && src.p[i * 3 + 1] < 0.95, at = (i) => [0, 1, 2].map((c) => Math.round(src.p[i * 3 + c] * 1e5)).join();
+  const sides = new Map(); for (let t = 0; t < src.tri.length; t += 3) for (let k = 0; k < 3; k++) { const a = src.tri[t + k], b = src.tri[t + (k + 1) % 3]; if (!cloth(a) || !cloth(b)) continue; const key = [at(a), at(b)].sort().join('|'), e = sides.get(key); if (e) e.n++; else sides.set(key, { a, b, n: 1 }); }
+  const rim = []; for (const e of sides.values()) if (e.n === 1) for (const i of [e.a, e.b]) rim.push([src.p[i * 3], src.p[i * 3 + 1], src.p[i * 3 + 2]]);
+  for (let i = 0; i < count; i++) if (cloth(i) && src.wear[i] > 0.95) rim.push([src.p[i * 3], src.p[i * 3 + 1], src.p[i * 3 + 2]]);
+  if (!rim.length) return;
+  for (let i = 0; i < count; i++) if (cloth(i)) { let d = 1; for (const q of rim) d = Math.min(d, Math.hypot(q[0] - src.p[i * 3], q[1] - src.p[i * 3 + 1], q[2] - src.p[i * 3 + 2])); src.wear[i] = Math.max(0, 1 - d / 0.05); }
+}
+
 function process_(name) {
   const words = [], morphs = [];
   const src = npz(join(cache, 'parts', `${name}.npz`)), count = src.p.length / 3, budget = BUDGET.find(([re]) => re.test(name))[1];
+  markHems(src, count);
   const cards = /^(hair|beard)_/.test(name);
   // Normals and position drive the simplifier. Material borders stay where they are.
   const attributes = new Float32Array(count * 5); for (let i = 0; i < count; i++) attributes.set([src.n[i * 3], src.n[i * 3 + 1], src.n[i * 3 + 2], src.uv[i * 2], src.uv[i * 2 + 1]], i * 5);

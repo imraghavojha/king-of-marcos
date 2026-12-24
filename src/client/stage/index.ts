@@ -17,19 +17,22 @@ import { street } from './street.ts';
 import { supplies } from './supplies.ts';
 import { arena } from './arena.ts';
 import { river } from './river.ts';
+import { workshops } from './workshops.ts';
 import { bore, sprite } from './sprites.ts';
 import { Stand } from './stand.ts';
 import { HostLamps } from './host-lamps.ts';
+import { Herd } from './herd.ts';
 import { performer, roles, wardrobe } from './people.ts';
 import { Timeline, type Note } from './score.ts';
 import { common } from './common.ts';
 import { Company } from './company.ts';
+import { Heaving } from './heave.ts';
 import { locate, publish } from './lines.ts';
 import { Venues } from './venues.ts';
 import { loadScore } from './missions.ts';
-import { ENDS, Film, SCENES, Moments, MOMENTS, Morning, Touch, HOLDS, heard, quiet, watcher } from './film/index.ts';
+import { ENDS, Film, SCENES, Moments, MOMENTS, Gaze, Morning, SETS, WALKS, Walks, worth, Touch, HOLDS, heard, quiet, watcher } from './film/index.ts';
 export { onStageLine, onStageSound, type Sound, type Speech } from './lines.ts';
-const catalogue = { ...models, ...supplies, ...street, ...effects, ...business, ...crossing, ...arena, ...river };
+const catalogue = { ...models, ...supplies, ...street, ...effects, ...business, ...crossing, ...arena, ...river, ...workshops };
 interface Item {
   signature: string;
   seen: number;
@@ -46,7 +49,7 @@ function drop(item: Item) {
 function make(n: Note, signature: string): Item {
   if (n.model === 'spring') return { signature, seen: 0, object: spring(n.key === 'otherSide') };
   if (n.model === 'bore') return { signature, seen: 0, object: bore() };
-  if (n.model === 'torchFire' || n.model === 'steam' || n.model === 'spume' || n.model === 'silt') return { signature, seen: 0, object: sprite(n.model) };
+  if (n.model === 'torchFire' || n.model === 'steam' || n.model === 'fume' || n.model === 'spume' || n.model === 'silt') return { signature, seen: 0, object: sprite(n.model) };
   if (n.model === 'sedan') return { signature, seen: 0, object: transport(n.model) };
   if (n.model === 'light')
     return {
@@ -71,13 +74,17 @@ export function create(): ClientModule & { film(id: string): void } {
     items = new Map<string, Item>(),
     timeline = new Timeline(),
     company = new Company(),
+    heaving = new Heaving(),
     stand = new Stand(),
     canopy = new Canopy(),
     venues = new Venues(),
     film = new Film(),
     moments = new Moments(),
-    touch = new Touch();
+    touch = new Touch(),
+    gaze = new Gaze(),
+    walks = new Walks();
   let lamps: HostLamps | null = null;
+  let horses: Herd | null = null;
   let morning: Morning | null = null,
     signals: string[] = [],
     filmed = -99;
@@ -110,7 +117,9 @@ export function create(): ClientModule & { film(id: string): void } {
     filmed = -99;
     moments.reset();
     touch.reset();
-    if (ctx) film.stop(ctx);
+    gaze.reset();
+    walks.reset();
+    if (ctx) film.reset(ctx);
     pending = [];
     speech.clear();
     publish(null);
@@ -194,13 +203,19 @@ export function create(): ClientModule & { film(id: string): void } {
       if (army) ({ soldierPose } = await import('../characters/army/index.ts'));
       score = await loadScore(ctx.level.mission.id);
       film.init(ctx);
+      heaving.init(ctx);
       film.me = ctx.transport?.playerId ?? 0;
       film.touch = touch;
+      film.gaze = gaze;
+      film.walks = walks;
+      for (const id of SETS[ctx.level.mission.id] ?? []) film.build(SCENES[id], ctx);
+      if (ENDS[ctx.level.mission.id]) film.build(ENDS[ctx.level.mission.id], ctx);
       if (ctx.level.mission.id === '01-quiet-hours') {
         morning = new Morning(ctx);
         touch.holds = HOLDS;
       }
       if (ctx.level.mission.id === '16-first-day') lamps = new HostLamps(ctx);
+      if (ctx.level.mission.id === '15-open-gym') horses = new Herd();
       asked = ctx.params.get('film');
       group.name = 'Stage';
       ctx.scene.add(group);
@@ -223,6 +238,7 @@ export function create(): ClientModule & { film(id: string): void } {
     reset,
     events(events, ctx) {
       film.events(events, ctx);
+      heaving.events(events, ctx);
       for (const e of events) {
         if (e.type === 'mission' && e.id === ctx.level?.mission.id) {
           if (e.phase === 'restore') timeline.reset();
@@ -240,11 +256,13 @@ export function create(): ClientModule & { film(id: string): void } {
         asked = null;
       }
       film.update(dt, ctx);
+      heaving.update(dt, ctx);
       const f = timeline.read(ctx.level.mission, ctx.snapshot, pending);
       if (f.m.id === '05-still-water') canopy.update(ctx);
       venues.prepare(f);
       common(f, ctx.previous, ctx.alpha);
       score?.(f);
+      film.staged(f);
       if (f.m.id === '11-last-mile') trunk(f.cargo?.id, f.cargo?.kind === 'sedan' ? 'trunk' : 'tailgate');
       for (const e of pending)
         if (e.type === 'line') {
@@ -265,8 +283,15 @@ export function create(): ClientModule & { film(id: string): void } {
       signals.length = 0;
       moments.update(f, watcher(ctx));
       lamps?.update(f, ctx);
+      horses?.update(f, ctx, dt);
       morning?.update(f, ctx, dt);
-      touch.update(dt, ctx, quiet(ctx, f));
+      const calm = quiet(ctx, f);
+      touch.update(dt, ctx, calm);
+      if (morning) {
+        gaze.subjects = worth(f);
+        gaze.update(dt, ctx, calm, watcher(ctx).clear);
+      }
+      walks.update(f, dt, WALKS[f.m.id] ?? [], !film.active && ctx.local?.state.vehicle === null && ctx.local.state.stance === 'stand' && !ctx.local.state.aiming);
       company.update(f, ctx, dt);
       stand.update(f, ctx, dt);
       venues.receive(pending);

@@ -19,19 +19,19 @@ WALL, DOOR = "drywall#dcd8ce@0.02", "#5f2f2c"
 
 
 def bath(b, d, y0, y1, west, up, tint, curtain):
-    """1.3 m wide. The tub lies across the end away from the door; `west` doors are on the west wall."""
+    """1.3 m wide, so only the tub is solid: a basin with collision would leave nowhere to stand. The tub lies across the end away from the door; `west` doors are on the west wall."""
     x, k = (A1 + B0) / 2, 0.89
     ty = y0 if up else y1
     f = R["up"] if up else R["down"]
     sg = 1 if up else -1
-    t = d.put("tub", x, ty, f, solid=(1.28, 0.70, 0.44), scale=k)
+    t = d.put("tub", x, ty, f, solid=(0.9, 0.5, 0.44) if west else (1.28, 0.60, 0.44), shift=0.19 if west else 0.0, scale=k)  # beside a west door it is not solid at the door end
     d.raw("shower_curtain", x, ty + sg * 0.70, d.z, f, t.panel, tint=curtain, scale=0.88, depth="big")
     d.wall("shower_fittings", A1 + 0.005 if not west else B0 - 0.005, ty + sg * 0.34, R["right"] if not west else R["left"])
     t.add("bath_bottles", 0.32, 0.0, 0.392, depth="small")
     wx, wf = (B0, "left") if west else (A1, "right")
     face = R[wf]
     a = ty + sg * 1.14
-    v = d.put("vanity", wx, a, face, solid=(0.62, 0.5, 0.86))
+    v = d.put("vanity", wx, a, face, depth="big")
     d.wall("mirror_bath", wx, a, face)
     d.wall("bulbs_bath", wx, a, face)
     v.add("brush_cup", 0.2 * sg, 0.02, 0.852, depth="small")
@@ -369,7 +369,7 @@ def furnish(b, light):
     half_bath(b, m, -18.6, S)
     m = Dress(b, "home bath north", 2).room(False, **HOME)
     half_bath(b, m, N, -13.16, west=True)
-    bath(b, m, -13.04, COR, False, False, "#7c6a86", "#c8c0d0")
+    bath(b, m, -13.04, COR, False, True, "#7c6a86", "#c8c0d0")
 
     # Balcony ------------------------------------------------------------------------------
     o = Dress(b, "home balcony", 2).room()
@@ -394,16 +394,16 @@ def half_bath(b, d, y0, y1, west=False):
     """The two small ones, 1.3 x 1.43 to 1.75: shower tub left out, basin and toilet side by side."""
     x = (A1 + B0) / 2
     if west:
-        d.put("tub", x, y1, R["down"], solid=(1.28, 0.70, 0.44), scale=0.89)
+        d.put("tub", x, y1, R["down"], solid=(0.9, 0.5, 0.44), shift=-0.19, scale=0.89)  # not solid at the door end, which it half covers
         d.raw("shower_curtain", x, y1 - 0.70, d.z, R["down"], b.floor_at(x, y1 - 0.4, 2), tint="#a8553f", scale=0.88, depth="big")
         wx, f = B0, R["left"]
-        v = d.put("vanity", wx, y0 + 0.42, f, solid=(0.62, 0.5, 0.86))
+        v = d.put("vanity", wx, y0 + 0.42, f, depth="big")
         d.wall("mirror_bath", wx, y0 + 0.42, f)
         d.wall("bulbs_bath", wx, y0 + 0.42, f)
         v.add("brush_cup", -0.2, 0.02, 0.852, depth="small")
         return
     wx, f = A1, R["right"]
-    v = d.put("vanity", wx, y0 + 0.36, f, solid=(0.62, 0.5, 0.86))
+    v = d.put("vanity", wx, y0 + 0.36, f, depth="big")
     d.wall("mirror_bath", wx, y0 + 0.36, f)
     d.wall("bulbs_bath", wx, y0 + 0.36, f)
     v.add("brush_cup", 0.2, 0.02, 0.852, depth="small")
@@ -432,7 +432,7 @@ def lamps(b, light):
 
 def neighbour(b, X):
     """Next door, x -5.51 to 3.31, partition at X. She leaves for home tomorrow: half packed, very tidy, a camera tripod kind of person."""
-    d = Dress(b, "next living", 2).room(False, **NEXT)
+    d = Dress(b, "next living", 2).room(near=0.5, **NEXT)
     W, E2, N2 = -5.51, X - 0.062, -10.88
     s = d.put("sofa_end", W, -18.5, R["right"], solid=(1.5, 0.92, 0.6), label="next couch", tint="#8a7a66")
     s.add("scatter_cushion", -0.42, 0.34, 0.44, turn=-14, rx=-24, tint="#7c3550")
@@ -469,14 +469,27 @@ def neighbour(b, X):
     d.put("vintage_suitcase", -1.55, -11.35, -0.5, tint="#7a5a4a")
     d.put("parcel_big", E2 - 0.45, -15.6, 1.4)
     d.put("cardboard_box_01", E2 - 0.4, -14.95 - 0.95, 0.2, scale=0.9)
-    d.put("tree_small", W + 0.5, -20.15, 0.4, scale=0.85, depth="big")
+    d.put("tree_small", W + 0.45, -19.95, 0.4, scale=0.85, depth="big")
     d.put("potted_plant_01", E2 - 0.4, -20.35, 0.5, scale=0.9, depth="big")
     d.put("sneakers_b", -2.4, -11.2, 3.0)
     d.wall("framed_river", W, -18.6, R["right"], 0.1)
     d.wall("framed_plants", W, -16.6, R["right"], 0.1)
     d.wall("calendar", W, -13.5, R["right"], 1.4)
     d.wall("photos_wall", E2, -18.0, R["left"], 1.8)
-    window(d, -4.1, "#c9b9a0")
+    # Her balcony door stands open: she is out there with a camera
+    d.wall("curtain_rod", -4.1, OUT, R["up"], 0.02)
+    d.wall("curtain_side", -5.12, OUT, R["up"], tint="#c9b9a0", depth="big")
+    d.wall("curtain_side", -2.86, OUT, R["up"], tint="#c9b9a0", depth="big")
+    o = Dress(b, "next balcony", 2).room()
+    deck = "w27.2.126d"
+    o.put("plastic_monobloc_chair_01", -5.15, -21.75, R["right"] - 0.3, on=deck, depth="big", tint="#c9d2cc")
+    o.put("pot_dead", -2.95, -22.05, 0.4, on=deck)
+    o.put("potted_plant_02", -3.0, -21.6, 1.2, on=deck, scale=0.75, depth="big")
+    o.put("mug", -5.35, -22.25, 0.5, on=deck, tint="#7f9ea6", depth="small")
+    for x in (-5.05, -3.12):
+        o.raw("bulb_string", x, -22.33, o.z + 1.06, 0.0, "w27.2.126r")
+    c = b.panels[deck]["centre"]
+    b.mark("Mission", "Neighbour's balcony, middle", c.x, c.y, o.z, "she stands here; free floor 0.7 m around, 12 m from the home balcony")
     e = Dress(b, "next bedrooms", 2).room(False, **NEXT)
     w = X + 0.062
     for i, (x, y, f_, cover) in enumerate(((2.55, OUT + 0.03, R["up"], "#b8a0a8"), (2.55, N2, R["down"], "#4d7f86"))):

@@ -58,6 +58,32 @@ python3 src/client/combat/bake/feel.py refs/shots/combat/feel/hitch all 'tier=hi
 node --experimental-strip-types --test src/client/combat/bake/feel.test.mjs
 ```
 
+## An explosion, step by step
+
+`effects.ts` `explosion()` directs, `bursts.ts` plays the two baked sheets, `plumes.ts` holds what stays in the air.
+
+| When | What |
+| --- | --- |
+| frame 0 | White flash for three pictures (the `wide` glare gives way to the ground behind it, men stand dark in front of it), light from above head height, the camera jumps once, the dead leave the ground, the pressure ring starts |
+| 0 to 0.6 s | A shell, stick or stone throws a column of earth with no fire. Petrol and propane burn: white, orange folds, black. Clods fly ahead of the dust |
+| 0.6 to 2.5 s | Grains rain down, the column thins and leans with the wind |
+| up to 20 s | Three to five clouds hang and drift. Petrol leaves a fire at the foot |
+
+The colour comes from the ground: black earth from soil, grey dust from paving, red from brick, spray from water. Sizes hang on the event's `radius`: a stick of dynamite throws earth about 3.4 times its radius high on soil, less on paving.
+
+`earth.png` and `fire.png` are 8 x 8 pictures of 256 px, two variants of 32 each, 2048 x 2048 (about 21 MB each on the GPU with mipmaps). Red and green hold the light that gets through from the right and the left, blue the heat, alpha the density. `reach()` in `bursts.ts` follows the speeds in `burst.py`: two pictures are brought to the same size before they blend. Change both together.
+
+```sh
+tools/heavy.sh python3 src/client/combat/bake/burst.py earth /tmp/look.npy   # six pictures, about 20 s
+tools/heavy.sh python3 src/client/combat/bake/burst.py earth                 # the sheet; `fire` can run beside it
+python3 src/client/combat/bake/feel.py OUT dynamite 'tier=high&seconds=3.6&near=20&lob=.1&on=grass&hour=16.9&units=levy,knight,...'
+python3 src/client/combat/bake/feel.py OUT pistol 'tier=high&seconds=3.6&near=18&fake=propane&on=grass'
+```
+
+`lob` throws once and starts the strip at the blast. The log then says after how many pictures each of the dead had moved. `fake` shows a kind nobody can set off alone: looks only, nobody is hurt.
+
+`shock(men, event)` in `characters/army/impact.ts` pushes and ducks those the blast does not wound. The army module has to call it when it handles an explosion.
+
 ## Specialist actions
 
 The local simulation supplies smoke volumes, birds, blindness, nets, lights-out timers and per-quadrant shield state on snapshots. The specialist presenter consumes these plus attack animation and phase. It uses the nearest player's position for windups without an explicit aim point. A canceled windup can leave a short-lived visual miss. A caught net follows the actual player. Mirror blindness uses the local player's timer only. World lamp owners can subscribe with `combat.specialists.blackout.add(off => ...)` to extinguish and restore their light and globe together.

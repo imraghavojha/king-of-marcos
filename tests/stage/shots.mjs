@@ -116,36 +116,6 @@ const missions = {
     ['aisle', { id: 'Find the missing student', at: ['doors', 1, 0, 3], to: ['doors', 0, 1] }],
     ['bay', { id: 'Find the missing student', at: ['doors', 2.8, 0, -6.6], to: ['doors', -1.2, 1, -4.81] }],
   ],
-  '16-quad': [
-    ['sheet', { id: 'Collect the white sheet', at: ['westWall', 2, 0, 2], to: ['westWall', 0, 1], active: ['sheet'] }],
-    ['flags', { id: 'Walk up the Quad', at: ['upper', 0.4, 0, 3], to: ['upper', 0, 1.8], hour: 17 }],
-  ],
-  '16-first-day': [
-    [
-      'rope',
-      {
-        id: 'Hold the rope',
-        at: ['standard', -2, 0, 1],
-        to: ['crown', 0, 1.2],
-        phase: 'king/passage',
-        active: ['rope/handhold'],
-      },
-    ],
-    [
-      'horse',
-      {
-        id: 'Hold the rope',
-        at: ['crown', -2, 0, 1],
-        to: ['crown', 2, 1.28, -0.3],
-        phase: 'king/passage',
-        progress: 0.83,
-        active: ['rope/handhold'],
-      },
-    ],
-    ['rack', { id: 'Pick up the papers', at: ['rack', 0.7, 0, 1.7], to: ['rack', 0, 0.48], hour: 9.46 }],
-    ['seat', { id: 'Make room', at: ['seat201', -0.25, 0, -1.82], to: ['seat201', 0, 0.89], hour: 9.46 }],
-    ['class', { id: 'complete', at: ['seat201', -0.25, 0, -1.82], to: ['seat201', 0, 0.89], hour: 9.46 }],
-  ],
 };
 for (const [mission, list] of Object.entries(missions)) {
   const num = mission.slice(0, 2);

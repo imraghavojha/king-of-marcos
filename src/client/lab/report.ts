@@ -4,7 +4,7 @@ import type { Recording } from '../../lab/session.ts';
 /** One line of the list, as the server keeps it. */
 export interface Report {
   id: string; when: string; by: string; mission: string; act: string; note: string; ticks: number; build: string; at: number[]; picture: string | null;
-  rule?: string; from?: number; tier?: string; size?: string; p95?: number;
+  rule?: string; as?: number; from?: number; tier?: string; size?: string; p95?: number;
 }
 
 const send = async <T>(path: string, data: unknown): Promise<T> => {

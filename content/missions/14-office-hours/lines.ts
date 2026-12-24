@@ -11,7 +11,7 @@ export const lines = {
   free: say('student', 'I told them it’s a water heater. It’s not a water heater. Run!'),
   boom: say('student', 'I’ve been wanting to do that since Tuesday.'),
   printers: say('mohit', 'Those are triggers. They’re printing triggers.'),
-  idleForge: say('raghav', 'There’s a woman in there giving them orders. Follow the light.'),
+  idleForge: say('raghav', 'Somebody in there is giving them orders. In English. Follow the light.'),
   // The store
   store: say('student', 'Yellow smoke, behind Supple. That’s the chemistry store. All of it.'),
   far: say('student', 'One shot, through the window. From further away than that!'),
@@ -29,6 +29,6 @@ export const lines = {
   // Learned
   shot: say('dhruv', 'Was that a gun? They’ve got guns?'),
   bad: say('aadin', 'He had his eyes shut!'),
-  door: say('student', 'McCoy! Down Comanche, the door with the lamp!'),
-  idleRoad: say('student', 'I’m holding the door. I’m not holding it forever.'),
+  door: say('student', 'McCoy! Down Comanche, where the lamp is!'),
+  idleRoad: say('student', 'I’m at the doors. I’d like not to be alone here.'),
 };

@@ -6,18 +6,18 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync, createWriteStream } from 'node:fs';
 import { join } from 'node:path';
-import { chromium } from 'playwright';
 import { WebSocketServer, type WebSocket as Line } from 'ws';
 import { CAMPAIGN } from '../../content/missions/index.ts';
 import type { Recording } from '../../src/lab/session.ts';
 import { REPORTS, saveReport } from '../../server/lab.ts';
-import { levelFor, ROOT, simBuild } from './level.ts';
+import { levelFor, simBuild } from './level.ts';
 import { sheet } from './beside.ts';
+import { loaded, SIZE, stage } from './stage.ts';
 import { faults, flash, row, type Fault } from './picture.ts';
 import { plan, type Moment, type Plan } from './plan.ts';
 
 // The game runs for a while before the camera does, so that everything near the player has arrived and faded in.
-const LEAD = 13 * 30, CAMERA = 4 * 30, SIZE = { width: 1920, height: 1080 };
+const LEAD = 13 * 30, CAMERA = 4 * 30;
 
 export async function film(args: string[], project: string): Promise<number> {
   const option = (name: string, or = '') => { const i = args.indexOf(`--${name}`); return i < 0 ? or : args[i + 1]; }, name = args[0] ?? '';
@@ -96,27 +96,11 @@ function distinct(list: Fault[]): Fault[] {
 interface Taken { apart: number | null; build: string; rows: number[][]; began: number; errors: string[] }
 /** Real Chrome, real time, silent. The tab films itself, so everything on the screen is in the picture, and the game doesn't notice. */
 async function capture(o: { url: string; query: string; begin: number; to: number; master: string; project: string; alone: boolean }): Promise<Taken | null> {
-  const { takeTurn } = await import(join(o.project, 'tools/bench/page.mjs')) as { takeTurn(kind: string): Promise<() => Promise<void>> };
-  let close = async () => {}, { url } = o;
-  if (!url) {
-    const { createServer } = await import('vite');
-    const server = await createServer({ root: ROOT, configFile: join(ROOT, 'vite.config.ts'), cacheDir: join(ROOT, '.vite'), logLevel: 'silent', server: { forwardConsole: false, port: 5900 + Math.floor(Math.random() * 90), strictPort: false, hmr: false, watch: null, fs: { strict: false } } });
-    await server.listen(); await server.warmupRequest('/src/client/core/main.ts').catch(() => {});
-    url = `http://localhost:${server.config.server.port}`; close = () => server.close();
-  }
-  console.log(o.alone ? 'Waiting for the GPU, alone' : 'Waiting for the GPU');
-  const end = await takeTurn(o.alone ? 'timing' : 'picture'), sink = new WebSocketServer({ port: 0, host: '127.0.0.1' }), file = createWriteStream(o.master), errors = new Map<string, number>();
-  const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--enable-unsafe-webgpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--mute-audio', '--auto-accept-this-tab-capture', '--auto-select-tab-capture-source-by-title=King'] });
+  const scene = await stage(o.url, o.project, o.alone), { page, errors, wrong, whole } = scene, sink = new WebSocketServer({ port: 0, host: '127.0.0.1' }), file = createWriteStream(o.master);
   try {
     sink.on('connection', (s: Line) => s.on('message', (d: Buffer) => file.write(d)));
-    const page = await browser.newPage({ viewport: SIZE }), wrong = (text: string) => errors.set(text.slice(0, 240), (errors.get(text.slice(0, 240)) ?? 0) + 1);
-    page.on('console', (m) => { const t = m.text(); if (m.type() === 'error' || (m.type() === 'warning' && /missing|not found|failed|could not|unable|without/i.test(t) && !/TSL: Vertex attribute/.test(t))) wrong(t); });
-    let crashes = 0;
-    page.on('pageerror', (e) => { crashes++; wrong(String(e)); });
-    const whole = () => { if (crashes > 20) throw new Error('The game fails in every frame'); };
-    page.on('response', (r) => { if (r.status() >= 400) wrong(`${r.status()} ${new URL(r.url()).pathname}`); });
-    await page.goto(`${url}/?${o.query}`);
-    await page.waitForFunction(() => { const w = window as never as { __lab?: unknown; __game?: { ctx: { snapshot: unknown } } }; return w.__lab && w.__game?.ctx.snapshot; }, null, { timeout: 150_000 });
+    await page.goto(`${scene.url}/?${o.query}`);
+    await loaded(page);
     // The first pictures compile what they need. The surroundings load. Nobody films a loading screen.
     await page.waitForTimeout(2500);
     await page.evaluate((begin) => { const { __lab: lab } = window as never as { __lab: { speed: number; until: number } }; lab.until = begin; lab.speed = 1; }, o.begin);
@@ -160,5 +144,5 @@ async function capture(o: { url: string; query: string; begin: number; to: numbe
     const { began, rows, apart, build } = await page.evaluate(async () => { const w = window as never as { __lab: { film: number[][]; apart: number | null; build?: string }; __film: { began: number; stop(): Promise<void> } }; await w.__film.stop(); return { began: w.__film.began, rows: w.__lab.film, apart: w.__lab.apart, build: w.__lab.build ?? 'unknown' }; });
     await new Promise((r) => file.end(r));
     return { rows, began, apart, build, errors: [...errors].map(([t, n]) => (n > 1 ? `${t} (${n} times)` : t)) };
-  } catch (error) { console.error(String(error).split('\n')[0]); for (const [t] of [...errors].slice(0, 5)) console.error(`  ${t}`); return null; } finally { await browser.close(); sink.close(); file.destroy(); await end(); await close(); }
+  } catch (error) { console.error(String(error).split('\n')[0]); for (const [t] of [...errors].slice(0, 5)) console.error(`  ${t}`); return null; } finally { sink.close(); file.destroy(); await scene.close(); }
 }

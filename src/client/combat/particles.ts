@@ -8,7 +8,7 @@ import atlasUrl from './fx.png';
 
 /** Tiles of fx.png, 8 x 8. bake/atlas.py draws them and lists what is where. */
 export const TILE = { flame:4, glow:8, streak:9, ripple:10, wave:11, blood:12, scorch:13, hole:14, clod:15,
-  star:16, tongue:24, jet:28, smoke:32, spray:40, drops:44, thread:46, burst:48, ring:49, skirt:50, splinter:52, glint:54, flake:55 } as const;
+  star:16, tongue:24, jet:28, smoke:32, spray:40, drops:44, thread:46, burst:48, ring:49, skirt:50, splinter:52, glint:54, flake:55, lump:56, grains:60 } as const;
 /** Bent air. Not in the sheet: it redraws what is behind it. */
 export const HEAT = -1;
 const isSmoke = (tile: number) => tile >= TILE.smoke && tile < TILE.spray;
@@ -83,6 +83,8 @@ class Batch {
 class Puff {
   age = 0; life = 0; tile = 0; size = 0; growth = 0; opacity = 0; spin = 0; angle = 0;
   wind = 0; gravity = 0; drag = 0; stretch = 0; glow = 0; flat = false;
+  /** A flash larger than a man. */
+  wide = false;
   censer=-1;
   /** Metres it is drawn nearer to the camera than it is, so that a body does not hide what comes out of it. */
   nearer=0;
@@ -106,6 +108,7 @@ export class Particles {
   private readonly smoke: Batch;
   private readonly hot: Batch;
   private readonly heat: Batch | null;
+  private readonly glare: Batch;
   private readonly right = new T.Vector3();
   private readonly up = new T.Vector3();
   private readonly u = new T.Vector3();
@@ -137,6 +140,11 @@ export class Particles {
     hot.name="hot particles"; hot.lights=false;
     if(api)hot.opacityNode=api.softEdge(.095);
     this.hot=new Batch(ctx.scene,n,hot,30);
+    // A flash metres wide would end in a line where it meets the road. This one gives way to whatever is close behind it.
+    const glare=new T.MeshBasicNodeMaterial({...options,blending:T.AdditiveBlending,fog:false});
+    glare.name="glare"; glare.lights=false;
+    if(api)glare.opacityNode=api.softEdge(6).pow(.7);
+    this.glare=new Batch(ctx.scene,24,glare,31);
     this.heat = null;
     if (ctx.tier === 'high') {
       const mat = new T.MeshBasicNodeMaterial({transparent:true, depthWrite:false, vertexColors:true});
@@ -146,7 +154,8 @@ export class Particles {
       const st=screenUV.add(vec2(wobble,0));
       mat.colorNode = api ? api.nits(api.sceneColor(st),1) : viewportSharedTexture(st).rgb;
       mat.opacityNode = uv().sub(.5).length().mul(-2).add(1).clamp().mul(.55);
-      this.heat = new Batch(ctx.scene,16,mat,20);
+      // It shows only what is solid behind it, so it has to come before every kind of smoke.
+      this.heat = new Batch(ctx.scene,16,mat,16);
     }
   }
 
@@ -168,7 +177,7 @@ export class Particles {
     p.wind=isSmoke(tile) ? .68 : 0;
     p.spin=isSmoke(tile) ? this.random.signed()*.37 : 0;
     p.angle=tile===4 || tile===5 ? this.random.signed()*.24 : this.random.next()*6.283;
-    p.flat=p.anchored=false;p.censer=-1;p.floor=-Infinity;
+    p.flat=p.anchored=p.wide=false;p.censer=-1;p.floor=-Infinity;
     return p;
   }
 
@@ -188,7 +197,7 @@ export class Particles {
   reset() {
     this.next=0;
     for(const p of this.pool)p.life=p.age=0;
-    this.smoke.flush();this.hot.flush();this.heat?.flush();
+    this.smoke.flush();this.hot.flush();this.glare.flush();this.heat?.flush();
   }
 
   update(dt: number, ctx: ClientContext) {
@@ -242,7 +251,7 @@ export class Particles {
           b.uvs.setXY(j,0,0).setXY(j+1,1,0).setXY(j+2,1,1).setXY(j+3,0,1);
         }
       } else {
-        const batch=p.glow ? this.hot : this.smoke;
+        const batch=p.wide&&this.glare.cursor<24 ? this.glare : p.glow ? this.hot : this.smoke;
         const soft=isSmoke(p.tile);
         const fade = soft ? Math.min(1,(1-t)*2.1) : 1-t*t;
         // Keep windblown particles from turning the shoulder camera into a full-screen wash.
@@ -262,6 +271,7 @@ export class Particles {
     }
     this.smoke.flush();
     this.hot.flush();
+    this.glare.flush();
     this.heat?.flush();
   }
 }
