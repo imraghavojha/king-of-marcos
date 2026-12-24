@@ -4,7 +4,7 @@ UPY = lambda x: Frame(x, 0, math.pi / 2)    # u = y; the first side looks toward
 D = lambda at, leaf="open", wide=1.0, swing=1, **k: dict(at=at, wide=wide, high=2.15, leaf=leaf, swing=swing, wood=k.pop("wood", "paint#5e7a72@0.2"), **k)
 H = lambda at, wide=1.6, high=2.4: dict(at=at, wide=wide, high=high, leaf=None)
 def line(name, F, u0, u1, k, doors=(), sides=(HALLW, HALLW), thick=0.16, build="drywall", z1=None, z0=None, dado=None, base=None, **m):
-    a = UP[k] if z0 is None else z0; c = z1 or (UP[k + 1] - (0.25 if k == 2 else 0.3)); return lean_wall(h, name, F, u0, u1, a, c, k, doors, sides, thick=thick, build=build, dado=dado, base=base or "paint#6b6f68@0.2", step=4.8, trim=m.pop("trim", "paint#6d7a70@0.2"), **m)
+    a = UP[k] if z0 is None else z0; c = z1 or (UP[k + 1] - (0.25 if k == 2 else 0.0 if name[:2] in ("wa", "wb", "wc", "wd", "we") else 0.3)); return lean_wall(h, name, F, u0, u1, a, c, k, doors, sides, thick=thick, build=build, dado=dado, base=base or "paint#6b6f68@0.2", step=4.8, trim=m.pop("trim", "paint#6d7a70@0.2"), **m)
 BLOCK, OFFICE, GLAZED = "brickPainted#d9d6c9@0.3", "paint#ddd6c4@0.12", "tileFloor#d5d3c4@0.15"
 hall_ = dict(build="block", thick=0.24, dado=(GREENW, 1.3))
 # A: between the hall and the front block. Its first side looks into the hall.

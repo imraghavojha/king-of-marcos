@@ -45,7 +45,7 @@ near_wall = lambda x, y, z: min((p for p in kit.panels if p.kind in ("wall", "pa
 exec(compile((HERE / "walls.py").read_text(), "walls.py", "exec"))
 TRUSS = {}
 for i, y in enumerate(YT_):
-    e = 18.36 if y < YC else WOUT; steel_column(f"col.a{i}", -4.6, y); TRUSS[y] = [truss(f"truss.a{i}", (WIN, y), (-4.6, y), f"col.a{i},{near_wall(WX0, y, 8)}"), truss(f"truss.b{i}", (-4.6, y), (WOUT, y), f"col.a{i}," + (near_wall(9.55, y, 8) if y > YC else f"col.m{i}"))] if y > YC else None
+    e = 18.36 if y < YC else WOUT; steel_column(f"col.a{i}", -4.6, y); TRUSS[y] = [truss(f"truss.a{i}", (WIN, y), (-4.6, y), f"col.a{i},{near_wall(WX0, y, 8)}"), truss(f"truss.b{i}", (-4.6, y), (WOUT, y), f"col.a{i},{near_wall(9.55, y, 8)}")] if y > YC else None
     if y < YC: steel_column(f"col.m{i}", WOUT, y); TRUSS[y] = [truss(f"truss.a{i}", (WIN, y), (-4.6, y), f"col.a{i},{near_wall(WX0, y, 8)}"), truss(f"truss.b{i}", (-4.6, y), (WOUT, y), f"col.a{i},col.m{i}"), truss(f"truss.c{i}", (WOUT, y), (18.36, y), f"col.m{i},{near_wall(EX1, y, 8)}")]
 XR = [-14.7, -1.4, 5.2, 11.8]
 for i, x in enumerate((-1.4, 5.2, 11.8)): steel_column(f"col.r{i}", x, -30.0); TRUSS[x] = [truss(f"truss.r{i}", (x, -41.9), (x, -30.0), f"col.r{i},{near_wall(x, YS, 8)}"), truss(f"truss.s{i}", (x, -30.0), (x, -18.1), f"col.r{i},{near_wall(x, YD, 8)}")]
@@ -66,6 +66,7 @@ hung_roof("m", xs, [-18.0, -11.4, -4.8, 1.8, 8.4, 15.0, 21.6, 28.42], by_y); hun
 hung_roof("r", [-8.0, -1.4, 5.2, 11.8, 18.36], [-41.9, -35.95, -30.0, -24.05, -18.0], by_x); roof("rw", -18.36, -41.9, -8.0, -18.0, (), CEILP, 5.2)
 
 # ---- The brick stair from the cellar to the roof, and the two towers with their tiled hips.
+X.joints(tone=HALLW)
 S1 = Frame(7.75, 35.35, math.pi / 2); STEP, SIDE = "granite#a59f93@0.25", "paint#77706a@0.2"
 for k in (0, 1, 2): X.switch("s1", 7.75, 35.35, math.pi / 2, k, 5.76, 1.5, run=3.5)
 def pit(tag, S, z0, z1, run, far, wide, tread=STEP, open_=(1, -1)):

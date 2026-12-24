@@ -80,7 +80,7 @@ def parapet(tag, p, q, z1=TOP, gaps=(), wall=BRICK, build="brick", z0=RF):
             m.box((s0 - (0.05 if i == 0 else 0), -0.35, z1), (s1 + (0.05 if i == n - 1 else 0), 0.06, z1 + 0.1), BAND, "" if i in (0, n - 1) else "x- x+")
             for e, o in ((s0, -1), (s1, 1)):
                 if (o < 0 and i == 0) or (o > 0 and i == n - 1): m.quad((e, -0.3, z0), (e, 0, z0), (e, 0, z1), (e, -0.3, z1), wall, (o, 0, 0))
-for part in ("frame", "machines", "front", "rear", "below", "towers", "annex", "yard", "places"):
+for part in ("frame", "towers", "machines", "front", "rear", "below", "annex", "yard", "places"):
     if (HERE / f"{part}.py").exists(): exec(compile((HERE / f"{part}.py").read_text(), f"{part}.py", "exec"))
 def far(m): X.far(m); [m.face(c, o, n) for c, o, n in kit.sheets]; m.box((WX0, YS, RF - 0.3), (EX1, YC, RF), REDROOF, "z-"); m.box((WX1, YC, RF - 0.3), (CX1, YF, RF), REDROOF, "z-")
 kit.far.append(far); kit.write()
