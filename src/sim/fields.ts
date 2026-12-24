@@ -52,19 +52,6 @@ export function crowdings(n: number) {
     lane: new Float32Array(n),
     /** And how far behind his place, where there is no room beside it. */
     lag: new Float32Array(n),
-    /** How a horse stood after the last tick, horse.ts. 0: not yet. */
-    rein: new Float32Array(n),
-    reinX: new Float32Array(n),
-    reinZ: new Float32Array(n),
-    /** Radians a tick it is bending, and for how many ticks it still backs up. */
-    bend: new Float32Array(n),
-    backs: new Uint8Array(n),
-    /** Ticks in which there was no room for the whole of it. */
-    pinned: new Uint8Array(n),
-    /** The last place where it stood free, and ticks in which it does not squeeze through again. */
-    freeX: new Float32Array(n),
-    freeZ: new Float32Array(n),
-    tight: new Uint16Array(n),
     laneX: new Float32Array(n),
     laneZ: new Float32Array(n),
     /** Where he last got anywhere on foot, and when. See balk() in recovery.ts. */
