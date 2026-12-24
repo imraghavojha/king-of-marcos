@@ -1,91 +1,104 @@
 state: ready
-step: all five changes of the critique are in, and nobody talks into anybody any more. Lab, moments and the before/after follow
+step: the five changes of the critique are in, in their order. Nobody talks into anybody. Three faults the critique did not name were found on the way and are gone
 
-**`call` is gone, cart, van and all.** The critic is right: by then the danger is over, and the cart was mission 2 once more. `hide` leads straight to `home`. He with the soap in his eyes sits on the kerb in `hide`: when the riders look, he answers for everybody, once ("It's me! Only me, and some of the lads!"), and when the two lights come he asks whether it is morning. The numbers below are from before that.
-**The van.** It runs, "They chase lights. Take the taco car.", 4 s later "Keep it lit. I'll be at the car wash.", and only then she drives off. "After the light!" comes 3 s after somebody is at the wheel. **And the light is seen at 0:20:** a man walks past the fires with a lantern, ten get up and follow, he stops, they stop, and in the end they sit round it. Not a word.
-**The count.** From the last word at the table until "Where's three?" nobody has a gun in his hand, so nobody shoots into it. The sign starts 3.2 s after his last word: the order to get up now comes 4 s before anything falls, and 4 s after it comes through nobody says a word. "Two left." **The book** can only be taken once he has come out. Nobody shoots whoever stands at her bolt with both hands.
-**The table.** "So this is all of you? Nobody at home, either?" "It is. I counted them going in." "Eat while it's hot" comes 4 s after an answer.
-**One mouth** (`voice.ts`): sentences wait for each other, and what is said by the way is only said into silence.
 ## Take over
-- `content/missions/03-dine-in/` (new: `fires.ts`, `chores.ts`)
+- `content/missions/03-dine-in/` (gone: `call.ts`; new: `moths.ts`, `soaped.ts`, `voice.ts`)
 - `src/client/stage/missions/03.ts`
 - `tests/missions/dine-in.test.ts`
 - section 03 of `content/missions/SIGNALS.md`
-## What is new
-**`among`: he asks everybody the same things (idea 3).** Four small fires in gaps of the rows on the way to the door. At each sits somebody who has been in to him already and remembers one question: whether the gun is loaded, whether that is all of you, who gives the orders, the toll road. 5 s with `use`. A true answer to a question somebody has heard is worth one spoon, and he asks who has been talking.
-- **Added to the idea, because its own measurement said that all four walk past what lies beside the road:** the fires are in the way, not beside it; with two or more the marker goes past the first one; and a sergeant comes for whoever sits there. He is one man for four fires, and he stops for whoever stands in front of him. So one can keep him talking while three listen. Nobody is told to.
-- Alone only the two fires call whose questions will come, and the marker goes straight to the door as before.
 
-**`kitchen`: hands that carry nothing.** Only three bowls are ever out. With three players there is a ladle: the pot rises, wants stirring, and boils over. With four there is a bucket too, for rain that comes through the ceiling in two places, because of the men on the roof. Done well, each is worth a spoon. A pot that burnt twice is a sentence at the table. Nothing waits for either, and with one or two players there is neither.
+You already have the first three steps. New since then: her lamps go off, the Quartermaster with four, the roof, the marker at the taco car, `must`.
 
-**`ride`: the back seat.** Whoever does not drive has a bottle in his hand, nine in all. A horse stands for 3 s where it breaks.
+## The five changes
+1. **`call` is out**, all of it. The critic is right: the danger is over, everybody expects the end, and the cart was mission 2 again. `hide` goes straight to `home`. The man with soap in his eyes sits on the kerb in `hide` and answers once for everybody: "It's me! Only me, and some of the lads!" When the two lights come: "Is it morning?"
+2. **The van.** "It's running!", 2 s later "They chase lights. Take the taco car.", 3.5 s later "Keep it lit. I'll be at the car wash.", and only then she drives. "The light! After the light!" comes 3 s after somebody drives. **And the light is there at 0:20:** a man walks past the fires with a lantern, ten follow him, he stops, they stop. Not a word about it.
+3. **The count.** No gun is up until "Where's three?". "Two left."
+4. **The book** can be taken once he has come out from behind the flour.
+5. **The table.** "So this is all of you? Nobody at home, either?" "Eat while it's hot" comes 4 s after an answer. He now teaches his rule there: "Is it loaded?" "I know. I counted them going in."
 
-**Three faults found on the way, all mine:**
-- The marker looked only at the first player. Whoever ran ahead of him waited at the sign.
-- In `ride` the marker could point 120 m ahead instead of at the car.
-- Beaten down at the very end, a lone player began the ending again, or was left lying there. `caught.test.ts` showed it. Now the king gets them alive.
-## Measured
-`tools/lab/crew.ts`, four players. **Before and after on the same engine** (`build` 552917bc, which still had the mission without this job). Longest time in which somebody has nothing to do, in seconds, seeds 1, 2, 3, 4:
+**Where I went another way**
+- The guns stay down from his last word at the table, not only from the count. A shot during the fall broke the silence just as well.
+- The sign starts 3.2 s later than before. "Off the table!" used to come 2 s before the roof, which is less than it takes to get up from a bench.
+- Moving single sentences was not enough: one third of all sentences could not be read. So all of them go through `voice.ts`, and one speaks at a time. For four seconds after the sign has come through nobody says anything.
+- Nobody shoots whoever has both hands on her bolt.
 
-| | before | after | average |
-|---|---|---|---|
-| `among` | 83, 84, 77, 54 | 57, 30, 61, 54 | 75 → **51** |
-| `kitchen` | 39, 27, 57, 37 | 40, 22, 33, 47 | 40 → **36** |
-| `ride` | 14, 16, 14, 19 | 18, 14, 19, 14 | 16 → **16** |
-| `call` | 12, 31, 18, 34 | 8, 11, 9, 8 | 24 → **9** |
-| `home` | 20, 29, 25, 27 | 27, 27, 26, 43 | 25 → **31** |
+**Three faults nobody had named**
+- **The roof came down on people a minute after the picture.** The building rests its roof on metal screens, and those on the wooden counter. Half a magazine into the counter, and 74 to 95 were gone, for up to two people at a time. Now nothing breaks that still carries a piece of the roof.
+- **In one game of four the car wash was left out.** The marker ran 120 m ahead as soon as somebody was within 11 m of the taco car, and her van stood there because it waited for everybody to step back. Since then all twenty games I looked at drive through the wash.
+- **With four, the Quartermaster was beaten 0.1 to 2.5 s after coming out, by four rifles.** Leaving the book alone was not enough for the critic's point 4. He still has 340 health, but nobody shoots him past something he has not done yet: first he stands in the open, then he opens the flour, then he is a man like the others. Now 10, 44, 47 and 55 s.
 
-The other six acts stay under 20 s before and after.
-- **`among` is better and still far from 20 s.** These players all follow the one marker and never share out. What is left is the walk round the house to the kitchen door: rain and shadow, quiet on purpose.
-- **`kitchen` is hardly better by this measure.** 4 s in four games is chance. What did change: whoever has least to do is busy 10 to 33 % of the time instead of 2 to 20 %.
-- **`ride`: no difference.** The 47 s of the first measurement came from the marker fault, and did not come back in these four games before the fix either. The bottles do not show, because these players never throw.
-- **`call` and `home`:** I changed nothing there that is meant to shorten a wait, so I claim neither.
-- **Friends who share out** (my own copy of `crew.ts`, everybody takes the nearest job that is free; older engine, same four seeds): `among` 62, 31, 32, 48; `kitchen` 95, 18, 22, 25, against 33, 53, 58, 38 before. The 95 is one player who stood about in one game.
+## Before and after
+The critic's way: whole games, second by second, what is said and how long it can be read. Same seeds. "Guest" nods and keeps his seat, like the critic's.
 
-**Alone** (`shape.ts`): 11:43 and 11:25, 11 acts, 6 kinds of play. `curve --seeds 6`, one engine earlier: 11:23, 11:25, 11:10, 10:50, 12:25, 11:29, nothing to complain about.
-- `shape.ts` now marks `kitchen` and `supper` together as one kind for 3:07 and 3:18, over the three minutes; 3:13 and 2:19 before. It counts the falling roof as talking, because that is still the act `supper`. From the kitchen door to the first groan it is **2:49, 2:59, 2:46 and 2:28** (seeds 1 to 4). Just inside. Left as it is.
+| | Length | Sentences | Cannot be read | In the same moment | Heard late | Hits |
+|---|---|---|---|---|---|---|
+| alone, seed 1 | 10:21 → **10:19** | 104 → 92 | 32 % → **3 %** | 3 → 0 | 17 → 0 | 5 → 8 |
+| guest, seed 1 | 10:42 → **10:58** | 114 → 102 | 32 % → **1 %** | 5 → 0 | 13 → 0 | 2 → 3 |
+| guest, seed 2 | 11:55 → **11:20** | 109 → 97 | 30 % → **0 %** | 5 → 0 | 12 → 0 | 2 → 6 |
+| four, seed 1 | 10:47 → **9:45** | 114 → 89 | 35 % → **0 %** | 5 → 0 | 26 → 0 | 5 → 8 |
 
-**The coming speeds** (`gait` on, one engine earlier for the lone player): alone 11:23, 11:44 and 12:05. Four players finish too: `among` 30 and 35, `kitchen` 22 and 54, `ride` 16 and 18. Nothing in the mission needs 7.65.
+**More hits than before, and that is no accident:** before there was hardly a fight with the Quartermaster, now there is one. With four, three of the five hits before were the sign, 95 each; now the sign hits nobody, and the hardest hit in eight games takes 40. In the other three games with four it is 5, 14 and 17 hits. More than half of all of them still come from outside the picture.
+
+With the engine's own rule (`tools/lab/words.ts --rule`) as well, with four and seed 1, 0 of 87 cannot be read and 2 are held back. The two rules do not get in each other's way.
+
+**The van, alone, seed 1**
+
+| Before | After |
+|---|---|
+| 6:46.6 "It's running! Oh, you beautiful wreck, it's running!" 0.0 s to read | 7:40.4 "It's running! It's running!" |
+| 6:46.6 "They'll come after me. They come after anything with a light on it." 0.0 s | 7:42.6 "They chase lights. Take the taco car." |
+| 6:46.6 "Take the delivery car. Keep the sign lit. I'll pick you up at the car wash." | 7:46.1 "Keep it lit. I'll be at the car wash." |
+| 6:57.3 "Nobody ever tell anyone I drove this." 0.0 s | 7:58.3 "Nobody ever tell anyone I drove this." |
+| 6:57.3 "The light! After the light!" | 8:01.6 "The light! After the light!" |
+
+**The count, four, seed 1**
+
+| Before | After |
+|---|---|
+| 4:34.5 the sign hits three of four for 95 | nobody is hit |
+| 4:49.0 "Not now. It'll burn." into the silence | 4:20.4 "One." |
+| 4:50.1 "One." 4:51.5 "Two." | 4:21.7 "Two." |
+| 4:54.1 "…Four." cut off by the cook after 0.5 s | 4:24.4 "…Four." |
+| 4:56.1 "Three. …Where's three?" cut off | 4:26.4 "Three. …Where's three?" |
+| 4:59.7 the book is taken; four sentences in 1.5 s | 4:29.9 "Keep going, keep going, it's moving!" |
+| 5:02.3 beaten, 0.1 s after he came out | 4:31.6 he comes out, and is beaten 47 s later |
+
+**New length: 9:26 to 11:20** in eight games on this state, alone and with four. Ten acts. With four it is often under ten minutes, as allowed.
+
 ## Tested
-With `build` 552917bc merged in. Then merged b6152d50 as well and ran `dine-in.test.ts` again: 85 of 85. Nothing else was repeated on it.
-- `npm run lab -- 03 --seeds 3 --budget 300`: 41 games, 41 finished, no findings. The run before, on the older engine, had one: a man who comes past stops inside one who has orders to stand (see below, not new).
-- `tests/missions/dine-in.test.ts`: 85 of 85, eleven of them new.
-- `caught.test.ts`, `strip.test.ts`: 17 of 17. `c-signals.test.ts`: 03 passes; 01, 02, 04, 12, 14 and 16 lack lines.
-- `tests/stage/stage.test.ts`: 43 pass, 1 fails ("line cancellation, disposal and rewinds"). It fails the same way on `build` without my changes.
-- `npm run lab -- moments 03 --draw`, seeds 1 to 3: 20 of 21 saw the roof. The one who runs back missed it in seed 2. `build` without my changes, seeds 2 and 3: 13 of 14, another player and another seed.
-- Whole games through `03.ts` with one, three and four players, one engine earlier: no position that is not a number, no unknown model, no key twice.
-- `npx tsc --noEmit`: nothing in my files; `tools/lab/arrow.ts` has errors that came with `build` (`dive` is missing on `World`).
+All on this state, with `build` 30f4a17d in it, unless it says otherwise.
+- `npm run lab -- 03 --seeds 3 --budget 300`: 43 games, 43 finished, no findings. **The run before, without the change to the Quartermaster, had one:** a stranger without a marker did not find the taco car within 60 s, 43 m away. It is rare now, not gone: one of four full runs since she switches her own lamps off. Before that both strangers got lost there, because they followed her tail lights.
+- `tests/missions/dine-in.test.ts`: 91 of 91. The new ones for the roof and the van fail on the code from before.
+- `npm run lab -- moments 03 --draw --seed 1`, `2`, `3`: 20 of 21, as before. The one who plays along looks round too late in seed 2. **`moments` ignores `--seeds`: it plays seed 1 and says nothing.**
+- `caught.test.ts`, `strip.test.ts`: 17 of 17. `c-signals.test.ts`: 03 passes, six other missions lack lines.
+- Before the change to the Quartermaster: whole games through `03.ts` with one, three and four players finish, and nothing is odd on the stage. `stage.test.ts`: 43 pass, "line cancellation, disposal and rewinds" fails, as on `build` without my changes.
+- **What the clean lab does not show:** its stranger never gets into a car. He goes on through the way out for people on foot, so his `wash` and `hide` last 0 s.
+
 ## Pictures, please
-Night, rain. **None of the parts after the supper has ever been rendered.** World metres.
-**First, the new ones, with four players if you can:**
-a. `among`, 60 s: the four fires in the gaps, and the sergeant on his way to one. **Does one see from the road that somebody there wants to talk to you? Does one see whom he is coming for?**
-b. `kitchen`, 40 s with four: steam over the pot when it rises and when it boils over, the drips and the bucket. The drops are small puffs of steam, because there is no drop among the models. **Does it look like rain, or like smoke?**
-c. `ride`, 30 s from the back seat: the bottle in the hand, the throw, the horse that stands.
+Night, rain. World metres. Nothing after the supper has ever been rendered.
+1. `among`, 0:05 to 0:50, from the road: the lantern, and ten men behind it. **Does one see that they follow the light, without being told?**
+2. `supper` from the bench, from "Finish your soup" to "Where's three?", 45 s. **Is it silence, or does it only look as if the sound were broken?**
+3. `lane` and `ride`: the van starts, her lamps go off, the violet box goes on, she points at it out of the window, about (2684, -394).
+4. `hide` and `home`: he with the soap on the kerb by the bay, about (2345, -368); two riders take the lamp away; the two lights that come apart.
+5. `ride` and `wash`, 90 s from the driver's seat. The brushes are turning cloths. **Is it a car wash, or washing in the wind?**
+6. `keys`: the dark hall from (2664, -30.6, -338). **Does one see the gap, and that it is meant for you?**
+7. `kitchen` with four: rain through the ceiling. **Rain, or smoke?**
 
-**Still open from before:**
-
-0. **`call`, the new one, 60 s:** the wash dark with one red eye; her van from (2462, -408) west to (2272, -408); the cart from (2355, -351) to the brushes at (2353, -377); then everything lights up. **Is it a light one could see from the road? Does the cart point the way it rolls? Does one see that he has soap in his eyes?**
-0b. The gestures from your patch: the one with the letter by the third fire, the net menders, the old man with the bowl.
-1. **A film of the whole mission, one player, straight through.** Most of all: does the light read as the reason for everything after the roof?
-2. `ride` and `wash`, 90 s from the driver's seat: the violet box on the roof, dark along the shops at about (2465, -409), the brushes and the foam in the bay at about (2349, -371). The brushes are turning cloths, because there is no round brush among the models. **Is it a car wash, or washing in the wind? And does one really see nothing in the foam?**
-3. `hide` and `home`: two riders lift the lamp off the car at about (2339, -327) and ride away with it. Then the two lights, side by side, that come apart after 6.5 s.
-4. `keys`: the dark hall, from (2664, -30.6, -338) to (2664, -31.6, -329): dust, three men by the wall, lanterns coming in. **Does one see the gap, and that it is meant for you? Is it dark, or only black?**
-5. `kitchen`: tray and bowl in the hands of the one who carries, standing and running.
-6. Stills of the three new situations: tins behind the stoves (act `kitchen`), the cart before the shops at (2460, -399) (act `ride`), the shirts in front of the car wash (act `wash`).
-7. The film for life from last time (act `among`, 60 s, nobody shoots) is still open, if you have not done it.
 ## Needs from others
-- **`src/sim/players.ts:436`: nobody in a car can throw**, because `arming` is deleted there while `vehicle` is set. I throw the bottle from inside the mission instead (`crate` in `ride.ts`). It works, but the client probably shows no arc. Wish: let whoever does not drive throw; then my part can go.
-- **`tools/lab/crew.ts`: four players who share out.** They all follow one marker, so a second job in sight is rarely taken, and every mission with one will look worse than it is.
-- **`tools/lab/shape.ts`: a big moment inside an act** should end the kind of play before it.
-- **Voices:** 19 new lines without one: `comeWarm`, `hintLoaded`, `hintAll`, `hintOrder`, `hintRoad`, `askRow`, `warden`, `shoo`, `shoo2`, `stir`, `burns`, `burns2`, `stirred`, `leak`, `leak2`, `leakDone`, `seatBurnt`, `ready`, `crate`. The 15 of `call` as well, unless they have come since (`behindYou` to `idleCart`).
-- **Models:** a car-wash brush (upright, about 2 m, bristles, turns), a delivery sign for a car roof, a drop of water.
-- `src/sim/population.ts`: two squads on one way walk inside each other, and a man who comes past may stop inside one who has orders to stand.
-- `src/sim/course`: a line of kind `squeeze` takes hold of whoever walks into it. Wish: a line that only takes whom the mission puts on it.
-- `tools/lab`: the players never answer at the table and never keep low when somebody searches.
-- As before: a dentist and an old couple among the people, `people.json` in the cloud inputs, a prompt on a `squeeze` line.
+- **Voices** for eight new sentences. Cook: "It's running! It's running!", "They chase lights. Take the taco car.", "Keep it lit. I'll be at the car wash." Quartermaster: "I know. I counted them going in.", "It is. I counted them going in.", "So this is all of you? Nobody at home, either?", "Two left." Marshal: "Not in the house! They're out here!"
+- **`src/client/audio/picture.ts`, '03': `finish` is still `/^rack\/fall$/`.** The picture of this mission is the sign: `/^sign\/through$/`. As it is, the client is silent for 4 s when the shelf falls.
+- **`tests/needs/words/lines/03.patch` and `must/03.patch` no longer fit** and are not needed: `voice.ts` sets `must` itself.
+- **`tools/lab` `moments`:** an unknown option such as `--seeds` should be an error.
+- **`tools/lab/stranger.ts`:** let him get into a car.
+- **Buildings:** a concrete roof should not rest on a counter. Other missions in halls with counters will have the same thing.
+- `src/sim/players.ts`: whoever does not drive cannot throw. My bottles in `ride.ts` work round it.
+- `tools/lab/crew.ts`: four players who share out. `tools/lab/shape.ts`: a big moment inside an act should end the kind of play before it.
+- **Models:** a car-wash brush, a delivery sign for a car roof, a drop of water.
+- `src/sim/population.ts`: a man who comes past may stop inside one who has orders to stand. `src/sim/course`: a line of kind `squeeze` that only takes whom the mission puts on it.
+
 ## Open
-- **Not judged, because nothing here can see, hear or play:** whether four friends share out the fires by themselves; whether anybody notices that the sergeant can be kept talking; whether stirring a pot is a pleasure or a chore; whether they connect the question at the table with the one they heard outside.
-- Everybody hears what is said at every fire. So the third and fourth friend are useful for having been there, not for a secret of their own. A line only one player hears would be the stronger idea; the game has none.
-- With four players (three not measured) the kitchen now takes 85 to 119 s instead of 71 to 95.
-- As before: whether one understands that they follow the light, and that a cart can start a car wash; whether the silence after the roof is long or only slow; whether anybody hopes when the two lights come.
-- Your two decisions from last time are still open: the curve is flat after the supper, and there are about two minutes without a fight before the net.
+- **Not judged, because nothing here can see, hear or play:** whether it is more fun. Whether anybody connects the lantern at 0:20 with the taco car seven minutes later. Whether the silence after the roof is long or only slow. Whether a nod with the mouse feels natural. Bots show that it works, no more.
+- Alone, the bots no longer beat the Quartermaster in time: she has had enough after 38 s and walks out, as she always could. `house` takes 60 to 75 s then. Whether that is a duel or a wait, a person has to say.
+- With four the last act takes 77 s, alone 26 s: four run from the net for longer. I left it.
+- Crossbows from 14 to 20 m are still the most frequent hit from outside the picture. Fewer of them would be the next thing I would try.
+- "Five left in that one." comes up to four times in one fight. He is right each time, and the engine's rule holds back a repeat within 20 s.

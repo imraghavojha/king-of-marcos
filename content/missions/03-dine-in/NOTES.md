@@ -233,7 +233,7 @@ From the camp or the fight: 135 to 142 m from the table two riders are in front 
 
 - Leaving the rest of the roof to the engine. It rests on metal screens, and those on the wooden counter: half a magazine into the counter, and a ton of concrete came down on two people, a minute after the picture. `propUp` in `sign.ts` keeps up what still carries something. The sign takes what it takes.
 - A marker that runs ahead as soon as somebody is within 11 m of the car, and a van that waits for everybody to step back. In one game of four nobody drove, and the car wash was left out. Now it is 4 m, and she waits only for whoever stands in front of her.
-- A shelf that finished the Quartermaster within a tenth of a second. He falls down, gets up and comes out.
+- A Quartermaster whom four rifles finish in a second. He has no more health for it (340), but until he has stood in the open for a while he does not fall below 60 %, and until he has opened the flour not below 40 %. A shelf on his head brings him out.
 - A nudge while somebody talks. "It's getting cold!" came into the cook's one confession.
 - Telling people to put the guns down thirteen seconds after they have been down all along.
 
