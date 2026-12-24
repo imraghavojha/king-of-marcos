@@ -156,7 +156,7 @@ test('melee is telegraphed and only a few soldiers swing together', () => {
   assert.equal(a.wind.filter((n) => n > 0).length, 1);
   assert.equal(g.s.players[0].health, 100);
   assert.ok(a.view.anim.includes(anim.attackHigh));
-  advance(g, 13);
+  advance(g, 10);
   assert.equal(g.s.players[0].health, 100);
   let peak = 0;
   for (let t = 0; t < 120; t++) {

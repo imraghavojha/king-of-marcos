@@ -1,3 +1,4 @@
+import { remember } from './told.ts';
 import { initialSets, applyHeroSets } from './hero-sets.ts';
 import { approach } from './approach.ts';
 import { parkingTick } from './parked-combat.ts';
@@ -19,6 +20,7 @@ import type { Land } from './land.ts';
 import { errandTick } from './errands.ts';
 import { specialistTick } from './specialists.ts';
 import { armyTick } from './army.ts';
+import './groups/index.ts';
 import { beginPieces, heaveTick, stayAboard } from './heave.ts';
 import { Course } from '../shared/course.ts';
 import { hazards, hurt, wound } from './combat.ts';
@@ -267,6 +269,8 @@ export class Game implements Sim {
     if (this.world.course && this.s.course) this.world.course.state = this.s.course;
     if (this.world.ground && this.s.flood) this.s.flood = Object.assign(this.world.ground.flood, this.s.flood);
     this.world.revision++;
+    // The ways it has worked out belong to what is being forgotten. Kept, the same checkpoint would go on differently each time.
+    this.crowd = new Crowd();
     remap(this);
     for (const p of [...this.s.players]) if (!this.roster.has(p.id)) this.leave(p.id);
     for (const member of this.roster.values()) if (this.playerIndex(member.id) < 0) this.join(member);
@@ -307,6 +311,7 @@ export class Game implements Sim {
     for (const player of s.players) if (under(...player.position)) hurt(this, player, Math.min(95, p.mass), p.center);
   }
   tick() {
+    remember(this);
     if (this.output.snapshot.tick !== 0) this.events.length = 0;
     if (this.s.retry) {
       const retries = this.s.director.recovering + 1,
@@ -435,6 +440,8 @@ export class Game implements Sim {
     snap.smoke = s.smoke;
     snap.birds = s.birds;
     snap.lightsOut = s.lightsOut;
+    remember(this);
+    snap.told = s.told;
     return this.output;
   }
 }

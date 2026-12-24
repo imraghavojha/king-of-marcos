@@ -54,7 +54,7 @@ for i, (x, tone) in enumerate(((-2.45, "paint#8a3f34@0.2"), (0.4, "paint#3f6b8a@
 # Beds along the foot of the house, and lamps.
 for i, (a, c, v) in enumerate(((0.6, 6.7, 1), (10.8, 13.7, 1), (14.4, 20.7, 1), (25.9, 32.2, 1), (32.9, 39.2, 1), (39.9, 46.0, 1))): y = YF + 0.12; angular_bed(h, f"front{i}", [F(a, 0)[:1] + (y + 1.15,), F(c, 0)[:1] + (y + 1.15,), F(c, 0)[:1] + (y,), F(a, 0)[:1] + (y,)][::-1], land, 0.32, wall="concrete#c4b9a4@0.4", seed=30 + i, thick=0.2)
 for i, (a, c) in enumerate(((0.6, 3.2), (7.3, 13.8), (16.4, 20.6), (21.2, 32.0))): y = F(0, -OUT)[1] - 0.12; angular_bed(h, f"rear{i}", [F(a, 0)[:1] + (y,), F(c, 0)[:1] + (y,), F(c, 0)[:1] + (y - 1.1,), F(a, 0)[:1] + (y - 1.1,)][::-1], lambda x, y: TZ, 0.32, wall="concrete#c4b9a4@0.4", seed=40 + i, thick=0.2)
-for x, y in ((-26.8, 2.2), (-26.8, -13.9), (-4.6, -14.2), (7.6, -11.2)): post_lamp(s, x, y, TZ)
+for x, y in ((-27.05, 3.2), (-26.8, -13.9), (-4.6, -14.2), (7.6, -11.2)): post_lamp(s, x, y, TZ)
 for x, y in ((17.4, -15.6), (25.2, -11.2), (-3.4, 15.0), (3.5, 15.0), (-19.4, 14.6), (17.6, 14.6), (28.6, 8.4)): post_lamp(s, x, y, land(x, y) + 0.05)
 for i, (x, y) in enumerate(((17.2, -10.6), (14.9, -10.6))): g = land(x, y); solid(h, f"waste{i}", Frame(x, y, 0), 0, 0, g, 1.7, 1.0, 1.3, 0, build="metalSheet", draw=wheelie)
 [bin_bag(kit.panels[-1].mesh((0, 0, 0)), Frame(18.5 + i * 0.5, -10.4 - 0.3 * (i % 2)), 0, 0, land(18.5, -10.5)) for i in range(2)]
@@ -62,8 +62,8 @@ for i, (x, y) in enumerate(((17.2, -10.6), (14.9, -10.6))): g = land(x, y); soli
 # ---- The army: the lobby is a checkpoint, the roof looks over the street. Set `occupied`.
 hold = "occupied"
 map_table(h, "occ.map", X.at(24.35, 9.95), 0, 0, B0, 0, w=1.7, d=1.0); radio(h, "occ.radio", X.at(30.9, 9.0, -math.pi / 2), 0, 0, B0, 0); kit.light((*F(24.35, 9.9), B0 + 1.9), "#ffb765", 420, 6, hold); crates(h, "occ.c0", X.at(M[2] + 1.4, 10.0), 0, 0, B0, 0, 4, seed=3); crates(h, "occ.c1", X.at(21.2, 2.2 - 0.0 + 9.6), 0, 0, B0, 0, 2, seed=5)
-for x, y, z, k, t, l_ in ((*F(21.6, 13.2), B0, 0, 0.0, 1.8), (*F(25.4, 12.2), B0, 0, 0.25, 1.6), (*F(20.2, 7.95), F1, 1, 0.0, 1.8), (CX - 3.4, 16.4, land(CX - 3.4, 16.4) + 0.05, 0, 0.2, 2.2), (CX + 3.5, 16.4, land(CX + 3.5, 16.4) + 0.05, 0, -0.2, 2.2), (*F(20.0, 14.9), ROOF, 10, 0.0, 2.4), (*F(40.0, 14.9 - 0.2), ROOF, 10, 0.0, 2.4), (WX + 0.7, 2.6, TZ, 0, 1.4, 1.8)): bags(h, x, y, z, k, t, l_, 4)
-[cot(h, f"occ.cot{i}", X.at(12.5 + i * 0.95, 1.4 - 0.0 + 10.6, math.pi / 2), 0, 0, B0, 0, seed=i + 4) for i in range(0)]; crates(h, "occ.c2", X.at(24.6, 12.8), 0, 0, ROOF, 10, 3, seed=8)
+for x, y, z, k, t, l_ in ((*F(21.6, 13.2), B0, 0, 0.0, 1.8), (*F(25.4, 12.2), B0, 0, 0.25, 1.6), (*F(20.2, 7.95), F1, 1, 0.0, 1.8), (CX - 3.4, 16.4, land(CX - 3.4, 16.4) + 0.05, 0, 0.2, 2.2), (CX + 3.5, 16.4, land(CX + 3.5, 16.4) + 0.05, 0, -0.2, 2.2), (*F(20.0, 14.9), ROOF, 10, 0.0, 2.4), (*F(40.0, 14.9 - 0.2), ROOF, 10, 0.0, 2.4), (WX + 0.45, 4.6, TZ, 0, 1.4, 1.8)): bags(h, x, y, z, k, t, l_, 4)
+crates(h, "occ.c2", X.at(24.6, 12.8), 0, 0, ROOF, 10, 3, seed=8)
 for i, j in enumerate((0, 11)): hang(kit, f"occ.h{i}", (*F(MID(j) + 1.75, FRONT + OUT + 0.06), UP[8]), 2.4, 6.5, 0.0, f"c.railf7.{j}", 7, seed=i)
 standard(kit, s, (CX + 5.2, 16.0, land(CX + 5.2, 16.0)), 4.6, hold, ground=True)
 exec(compile((HERE / "places.py").read_text(), "places.py", "exec"))

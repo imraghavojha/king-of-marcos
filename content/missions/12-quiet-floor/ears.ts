@@ -110,7 +110,8 @@ export function own(c: C, i: number) {
 export function people(c: C) {
   if (!mark(c, 'people')) return;
   for (const b of BROTHERS) c.act({ spawn: { unit: 'lantern', at: b.at, group: 'monk/' + b.id, pose: b.pose, yaw: b.yaw, fixed: true, contingent: 'lantern' } });
-  for (const [x, y, z, yaw] of COPYISTS) c.act({ spawn: { unit: 'priest', at: [x, y, z], group: 'copyists', pose: 'work', yaw, fixed: true, contingent: 'lantern' } });
+  // An apron and bare hands. Everybody else in the army carries something to kill with.
+  for (const [x, y, z, yaw] of COPYISTS) c.act({ spawn: { unit: 'surgeon', at: [x, y, z], group: 'copyists', pose: 'work', yaw, fixed: true, contingent: 'lantern' } });
 }
 
 export const alarmed = (c: C) => c.counters.alarm !== undefined;

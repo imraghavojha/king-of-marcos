@@ -144,6 +144,8 @@ test('walking off ends in a net, and back at the mouth of the tunnel', { skip: !
   const { g, said, run, c } = game();
   run(40, bowl(88, 14, 0.3));
   assert.equal(c.broken, undefined);
+  // He may have been taken back once already. What counts is the next time.
+  said.length = 0;
   for (let k = 0; k < 90; k++) {
     g.s.players[0].position = said.includes('moment/dragged') ? g.s.players[0].position : bowl(88, 14, 0.3);
     if (!said.includes('moment/dragged')) g.s.players[0].netTicks = 90;

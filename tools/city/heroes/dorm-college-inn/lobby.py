@@ -115,7 +115,7 @@ room_ = lambda sd, a, c: (X.at((M[a] + M[c]) / 2, D1_, math.pi) if sd > 0 else X
 def lamps0(R, d, at=(0.28, 0.72), on_=(1, 1), w=0.0):
     for t, o in zip(at, on_): COMMON.lamp(R, w, d * t, 0, 520, on=bool(o))
 R, w, d = room_(1, 9, 11); A, B = COMMON.side(R, w, -1), COMMON.side(R, w, 1); m = on(0, *((M[9] + M[11]) / 2, 12))  # two rows of white washers back to back would hide a man: they stand along the walls
-for i in range(8): thing("washer", A if i < 8 else B, 0.6 + i * 0.7, -0.37, 0, 0.68, 0.7, 0.98, lambda m, a, b_, t, i=i: washer(m, a, b_, t, end=i in (0, 7)), build="metalSheet")
+for i in (0, 1, 2, 3, 6, 7): thing("washer", A, 0.6 + i * 0.7, -0.37, 0, 0.68, 0.7, 0.98, lambda m, a, b_, t, i=i: washer(m, a, b_, t, end=i in (0, 3, 6, 7)), build="metalSheet")
 for i in range(3): thing("dryer", B, -(0.6 + i * 0.72), -0.39, 0, 0.7, 0.74, 1.75, lambda m, a, b_, t, i=i: (washer(m, a, b_, t, True, i in (0, 2))), build="metalSheet")
 for i in range(3): thing("dryer", B, -(5.3 + i * 0.72), -0.39, 0, 0.7, 0.74, 1.75, lambda m, a, b_, t, i=i: (washer(m, a, b_, t, True, i in (0, 2))), build="metalSheet")
 for i in range(6): thing("washer", X.at((M[9] + M[11]) / 2 - 0.35, 0, -math.pi / 2), -(10.6 + i * 0.7), 0, 0, 0.68, 0.7, 0.98, lambda m, a, b_, t, i=i: washer(m, a, b_, t, end=i in (0, 5)), build="metalSheet")
@@ -129,7 +129,7 @@ g = wl("u+", LONG - 0.3, 3.4); [thing("bins", X.at(LONG - 0.75, v), 0, 0, 0, 0.6
 
 # ---- West: bedding, bicycles, trunks.
 R, w, d = room_(-1, 2, 4)
-q = (M[2] + M[4]) / 2; [thing("pile", X.at(q - 2.6 + i * 1.3, 0.0), 0, 0, 0, 0.94, 2.0, 0.17 * n, mattresses(n, i), build="woodFloor") for i, n in enumerate((9, 11, 6, 3))]; [thing("pile", X.at(q - 1.9 + i * 2.6, 3.6, math.pi / 2), 0, 0, 0, 0.94, 2.0, 0.17 * n, mattresses(n, i + 5), build="woodFloor") for i, n in enumerate((8, 5))]; m = on(0, q, 3); [m.beam(X.F(q + 2.9 + 0.08 * i, 4.4, B0), X.F(q + 3.1 + 0.08 * i, 4.5, B0 + 1.95), 0.09, 0.025, "lumber#c9a878@0.15") for i in range(3)]; lamps0(room_(-1, 2, 4)[0], d, on_=(0, 1))
+q = (M[2] + M[4]) / 2; [thing("pile", X.at(q - 2.6 + i * 1.3, 0.0), 0, 0, 0, 0.94, 2.0, 0.17 * n, mattresses(n, i), build="woodFloor") for i, n in enumerate((9, 11, 6))]; [thing("pile", X.at(q + 1.15, 3.6, math.pi / 2), 0, 0, 0, 0.94, 2.0, 0.17 * n, mattresses(n, i + 5), build="woodFloor") for i, n in enumerate((8,))]; m = on(0, q, 3); [m.beam(X.F(q + 2.9 + 0.08 * i, 4.4, B0), X.F(q + 3.1 + 0.08 * i, 4.5, B0 + 1.95), 0.09, 0.025, "lumber#c9a878@0.15") for i in range(3)]; lamps0(room_(-1, 2, 4)[0], d, on_=(0, 1))
 class Flat:  # what bicycle() and rack() expect of a street, indoors
     kit = kit
     @staticmethod
@@ -145,7 +145,7 @@ for i in range(9): u, v = q - 2.9 + (i % 5) * 1.05, 14.3 if i < 5 else 13.55; w_
 for j in (1, 3, 9, 11): X.lamp_row(0, MID(j), "base", on=j != 3)
 X.lamp_row(0, MID(12), "base")
 # Boards along the lower corridor.
-for u, v, sd, seed_ in ((5.6, C1, 1, 51), (12.6, C1, 1, 52), (36.8, C1, 1, 53), (43.6, C1, 1, 54), (37.2, C0, -1, 55)): Y_ = X.at(0, v, 0 if sd > 0 else math.pi); flyers(on(0, u, 7.25), Frame(*Y_(0, -0.06), Y_.angle), sd * u, B0, seed_, 1.4)
+for u, v, sd, seed_ in ((7.2, C1, 1, 51), (11.4, C1, 1, 52), (36.8, C1, 1, 53), (43.6, C1, 1, 54), (37.0, C0, -1, 55)): Y_ = X.at(0, v, 0 if sd > 0 else math.pi); flyers(on(0, u, 7.25), Frame(*Y_(0, -0.06), Y_.angle), sd * u, B0, seed_, 1.4)
 
 # ---- The first floor beside the gallery: the office of the hall, with a window on the car park.
 q = MID(UTIL); fit.desk(X.at(q - 0.3, 1.9), 0, 0, 1, seed=12, on=True); fit.desk(X.at(q - 0.6, 4.1, math.pi / 2), 0, 0, 1, seed=14); fit.cabinet(X.at(q + 0.6, D0_, math.pi), 0, 0, 1, 1.35); fit.books(wl("u-", M[7] + 0.06, 2.2), 0, 1, w=1.4, high=1.95, seed=4); COMMON.lamp(X.at(q, 0), 0, 2.4, 1, 460); flyers(on(1, q, 3), wl("u+", M[8] - 0.06, 3.4), 0, F1, 61, 1.5, 0.9); thing("arm", X.F, q + 1.2, 0.6, 1, 0.8, 0.78, 0.8, lambda m_, w, d_, t: armchair(m_, w, d_, t, LIMES), turn=-math.pi / 2 - 0.3)

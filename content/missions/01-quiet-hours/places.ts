@@ -22,12 +22,14 @@ export const O: Vec3 = [3579.523, -31.3, -309.685],
   cos = Math.cos(YAW),
   sin = Math.sin(YAW);
 export const court = (a: number, c: number, up = 0): Vec3 => [O[0] + a * cos + c * sin, O[1] + up, O[2] - a * sin + c * cos];
-/** Outside, in front of the steel door of building 4. */
+/** Outside, in front of the roller shutter that closes the north passage of building 4. */
 export const DOOR: Vec3 = [3584.8, -32.2, -367.3];
 /** A few steps before it. From here the whole wing of building 3 can be seen. */
 export const PORCH: Vec3 = [3587, -32.2, -364];
+/** Metres from there along the same straight axes: a out of building 4, c along its front. */
+export const front4 = (a: number, c: number, up = 0): Vec3 => [DOOR[0] + a * cos + c * sin, DOOR[1] + up, DOOR[2] - a * sin + c * cos];
 /** The one warm light over it. */
-export const LAMP: Vec3 = [DOOR[0], DOOR[1] + 2.3, DOOR[2]];
+export const LAMP: Vec3 = front4(-1.2, -2.2, 3.1);
 /** The middle of the passage behind the hole, and where it comes out. */
 export const LANE = -1.35,
   MOUTH = -14.6;
@@ -91,7 +93,7 @@ export const areas: Record<string, Area> = {
   laundry: { center: [3512.88, -31.86, -283.48], radius: 4.5, height: 1.6 },
   // A step in front of the one that is running, at (3511.72, -284.61).
   dryer: { center: [3512.88, -31.86, -283.48], radius: 1, height: 1.6 },
-  hedge: { center: [3502.3, -32.7, -317], radius: 3 },
+  hedge: { center: [3503.7, -32.7, -318.4], radius: 3 },
   riverLights: { center: [3640, -31.5, -203], radius: 12 },
   frontLights: { center: [3460, -31, -411], radius: 12 },
   glovebox: { center: [3461.85, -32.53, -296.75], radius: 1.5 },

@@ -4,7 +4,7 @@ import type { Scene } from './film.ts';
 import type { Moment, Watcher } from './moments.ts';
 import type { Walk } from './walk.ts';
 import { MORNING } from './morning.ts';
-import { counted, rain, topple } from './scenes/bus-loop.ts';
+import { counted, rain } from './scenes/bus-loop.ts';
 import { pins, printer, recoil } from './scenes/office-hours.ts';
 import { broom, holland, stampede } from './scenes/open-gym.ts';
 import { lesson, siege, swords } from './scenes/first-day.ts';
@@ -20,7 +20,7 @@ import { names as roll, pen } from './scenes/quiet-floor.ts';
 import { wake } from './scenes/wake.ts';
 
 /** `{ signal: 'film/<id>' }` in a mission plays the scene with that name. */
-export const SCENES: Record<string, Scene> = { wake, title, rain, topple, printer, recoil, broom, stampede, turtle, playbill, page, hazard, tray, siege, swords, lesson, soup, caught, below, epiphany: star, names, roof: above, down, pen };
+export const SCENES: Record<string, Scene> = { wake, title, rain, printer, recoil, broom, stampede, turtle, playbill, page, hazard, tray, siege, swords, lesson, soup, caught, below, epiphany: star, names, roof: above, down, pen };
 /** Scenes that end a mission. They play by themselves when it is complete, and it stays dark until the next one. */
 export const ENDS: Record<string, Scene> = {
   '12-quiet-floor': roll,

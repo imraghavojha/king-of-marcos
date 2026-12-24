@@ -55,8 +55,9 @@ function flood({ game: { world }, middle }: Block, step: number, radius: number,
       const dx = -Math.sin(turn), dz = -Math.cos(turn), far = STEP * (Math.abs(dx * dz) > 0.1 ? Math.SQRT2 : 1), to: Vec3 = [Math.round((x + dx * far) / STEP) * STEP, 0, Math.round((z + dz * far) / STEP) * STEP];
       if (Math.abs(to[0] - X) > WIDE || Math.abs(to[2] - Z) > WIDE) continue;
       to[1] = world.groundHeight(to[0], to[2], y + step);
-      const mid: Vec3 = [(x + to[0]) / 2, 0, (z + to[2]) / 2]; mid[1] = world.groundHeight(mid[0], mid[2], y + step);
-      if (y - to[1] < 3 && !world.blocked(to[0], Math.max(to[1], y - 0.05), to[2], radius, tall) && !world.blocked(...to, radius, tall) && !world.blocked(mid[0], Math.max(mid[1], y - 0.05), mid[2], radius, tall)) { visit(to, s, false); continue; }
+      // Every quarter of the stride, because a way that brushes the corner of a bin is no way for somebody who walks straight on.
+      const clear = () => [0.25, 0.5, 0.75].every((t) => { const px = x + (to[0] - x) * t, pz = z + (to[2] - z) * t; return !world.blocked(px, Math.max(world.groundHeight(px, pz, y + step), y - 0.05), pz, radius, tall); });
+      if (y - to[1] < 3 && !world.blocked(to[0], Math.max(to[1], y - 0.05), to[2], radius, tall) && !world.blocked(...to, radius, tall) && clear()) { visit(to, s, false); continue; }
       if (!climbs) continue;
       // Hands find the edge, or not, within a few centimetres. Only what works from a little nearer and farther counts.
       const reach = (off: number) => { const X0 = x + dx * off, Z0 = z + dz * off; let top = world.groundHeight(X0 + dx * 0.86, Z0 + dz * 0.86, y + 1.94); for (let d = 0.3; d < 0.86; d += 0.09) top = Math.max(top, world.groundHeight(X0 + dx * d, Z0 + dz * d, y + 1.94)); return top; };

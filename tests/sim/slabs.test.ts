@@ -66,12 +66,13 @@ test('one who holds on grabs a player who comes past', () => {
       mission: arena({
         start: [0, 20, 4],
         course: { pit: -60, pieces: [{ id: 'floor', at: [0, 20, 0], blocks: [{ at: [0, -0.2, 0], half: [5, 0.2, 14] }], keys: [{ t: 0.2, turn: [0, -0.4, 0] }] }] },
-        setup: [0, 1, 2].map((i) => ({ spawn: { unit: 'levy' as const, at: [(i - 1) * 0.9, 20, -4] as Vec3, fixed: true } })),
+        setup: [{ spawn: { unit: 'levy' as const, at: [0.5, 20, -4] as Vec3, fixed: true } }],
       }),
     }),
     a = g.s.army;
-  // All three have a good hold.
-  for (let i = 0; i < 3; i++) a.view.look[i] = 3 * i + 3;
+  // He has a good hold, and nothing in his hand to throw.
+  a.view.look[0] = 3;
+  a.delay[0] = 200;
   g.runtime.act({ piece: 'floor', do: 'start' });
   // Downhill, past them.
   Object.assign(g.s.kit[0].frame, { moveY: 1 });

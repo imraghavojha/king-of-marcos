@@ -28,12 +28,12 @@ try {
         const stage = new THREE.Scene();
         for (const o of all) { const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide }); m.colorNode = o.material.colorNode; m.map = o.material.map; m.fog = false; const mesh = new THREE.Mesh(o.geometry, m); mesh.frustumCulled = false; stage.add(mesh); }
         // In steps of 8 m: the game shows the joints of the paving only close to the lens. Straight down, north up.
-        const N = 8, side = pixels / N, rt = new THREE.RenderTarget(side, side, { type: THREE.FloatType, generateMipmaps: false }), canvas = new OffscreenCanvas(pixels, pixels), pen = canvas.getContext('2d'), im = pen.createImageData(pixels, pixels), enc = (x) => 255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055);
+        const N = 8, side = pixels / N, F = 4, big = side * F, rt = new THREE.RenderTarget(big, big, { type: THREE.FloatType, generateMipmaps: false }), canvas = new OffscreenCanvas(pixels, pixels), pen = canvas.getContext('2d'), im = pen.createImageData(pixels, pixels), enc = (x) => 255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055);
         renderer.setMRT(null); renderer.setClearColor(0, 1); renderer.autoClear = true; const cam = new THREE.OrthographicCamera(-4, 4, 4, -4, 1, 900); cam.up.set(0, 0, -1);
         for (let J = 0; J < N; J++) for (let I = 0; I < N; I++) {
           const X = u + I * 8 + 4, Z = v + J * 8 + 4; cam.position.set(X, 300, Z); cam.lookAt(X, 0, Z); cam.updateMatrixWorld(); renderer.setRenderTarget(rt); renderer.render(stage, cam); renderer.setRenderTarget(null);
-          const data = await renderer.readRenderTargetPixelsAsync(rt, 0, 0, side, side);
-          for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) { const a = (y * side + x) * 4, b = ((J * side + side - 1 - y) * pixels + I * side + x) * 4; for (let k = 0; k < 3; k++) im.data[b + k] = enc(Math.max(0, Math.min(1, data[a + k]))); im.data[b + 3] = 255; }
+          const data = await renderer.readRenderTargetPixelsAsync(rt, 0, 0, big, big);
+          for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) { const mean = [0, 0, 0], low = [9, 9, 9]; for (let q = 0; q < F * F; q++) { const o = ((y * F + (q >> 2)) * big + x * F + (q & 3)) * 4; for (let k = 0; k < 3; k++) { mean[k] += data[o + k] / F / F; low[k] = Math.min(low[k], data[o + k]); } } const a = 0; for (let k = 0; k < 3; k++) mean[k] = mean[k] * 0.72 + low[k] * 0.28; const b = ((J * side + side - 1 - y) * pixels + I * side + x) * 4; for (let k = 0; k < 3; k++) im.data[b + k] = enc(Math.max(0, Math.min(1, mean[a + k]))); im.data[b + 3] = 255; }
         }
         pen.putImageData(im, 0, 0); rt.dispose(); const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.86 }), bytes = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let q = 0; q < bytes.length; q += 8192) s += String.fromCharCode(...bytes.subarray(q, q + 8192)); return btoa(s);
       }, { u, v, pixels });
