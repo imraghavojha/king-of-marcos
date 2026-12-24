@@ -83,7 +83,8 @@ function star(f: Frame) {
     f.put('starBulb' + i, burns ? 'headlamp' : 'coldBulb', toWorld(pose, p), { far: 420, size: 1.5 });
   });
   const flicker = broken >= 0 ? 0.55 + 0.35 * Math.sin(f.t * 11) * Math.sin(f.t * 3.7) : 1;
-  f.light('starLight', toWorld(pose, [0, 0, 0]), on * 260 * flicker, broken >= 0 ? 17 : 34, BULB, 420);
+  // For that one second it reaches the east end of the street, where somebody stands.
+  f.light('starLight', toWorld(pose, [0, 0, 0]), on * (cough ? 560 : 260) * flicker, broken >= 0 ? 17 : cough ? 62 : 34, BULB, 420);
   // An aircraft lamp, halfway. Someone is still paying for it.
   const foot = hung.poseAt(MAST, f.s.tick);
   if (n > 0 && over < 14) f.light('mastRed', toWorld(foot, [0, LONG * 0.5, -0.7]), f.t % 1.6 < 0.8 ? 420 : 30, 9, RED, 300);
