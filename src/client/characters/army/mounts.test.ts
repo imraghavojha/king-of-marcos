@@ -50,7 +50,7 @@ function horse(id = 0): VehicleState {
   };
 }
 test('the final tack, gait thresholds, stride, breathing, mud and falls use the packed horse', (t) => {
-  if (!data) return t.skip();
+  if (!data) return t.skip('No built army pack');
   const m = new MountHorse(data, 58),
     v = horse();
   assert.deepEqual(
@@ -105,7 +105,7 @@ test('the final tack, gait thresholds, stride, breathing, mud and falls use the 
   assert.deepEqual(m.rows, pose);
 });
 test('local prediction is used once, remote ids interpolate in any order, seats follow bone 30', (t) => {
-  if (!data) return t.skip();
+  if (!data) return t.skip('No built army pack');
   const a = horse(0),
     b = horse(91),
     prev = horse(91);
@@ -173,7 +173,7 @@ test('local prediction is used once, remote ids interpolate in any order, seats 
 });
 test('the Champion of mission 4 rides in and gets down', (t) => {
   const path = 'assets/built/' + INDEX_PATH;
-  if (!existsSync(path)) return t.skip();
+  if (!existsSync(path)) return t.skip('The city is not built: tools/cloud/setup.sh');
   const cityIndex = JSON.parse(readFileSync(path, 'utf8'));
   const game = new Game({ mission: stadium.id, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, { mission: stadium, cityIndex });
   game.runtime.act({ spawn: { unit: 'boss', boss: 'champion', role: 'mounted', at: 'south', group: 'champion' } });
@@ -184,7 +184,7 @@ test('the Champion of mission 4 rides in and gets down', (t) => {
   assert.equal(lookOf(16, stadiumLook(v, champion)).mount, null);
 });
 test('driving prediction steers the mounted pose across the yaw seam and through reversals', async (t) => {
-  if (!data) return t.skip();
+  if (!data) return t.skip('No built army pack');
   const { DrivePredictor } = await import('../../core/predict.ts');
   const drive = new DrivePredictor({ groundHeight: () => 0 }),
     v = horse(12),
@@ -214,7 +214,7 @@ test('driving prediction steers the mounted pose across the yaw seam and through
   assert.ok((m.phase - phase + 1) % 1 > 0.9);
 });
 test('WebGL retains the previous mounted pose per id, including first draw after a gap', (t) => {
-  if (!data) return t.skip();
+  if (!data) return t.skip('No built army pack');
   const v = horse(1),
     h = new MountHorse(data, 19);
   let captured: Float32Array | undefined;
@@ -255,7 +255,7 @@ test('without a character pack a horse vehicle uses the existing procedural anim
 
 test('refitted harness keeps its skin corrections inside the original packed slot at every detail level', async (t) => {
   const info = fixture();
-  if (!info) return t.skip();
+  if (!info) return t.skip('No built army pack');
   const { gunzipSync } = await import('node:zlib');
   const { fitHorse } = await import('./tack.ts');
   const pack = JSON.parse(readFileSync(new URL('army.json', dir), 'utf8'));
@@ -291,7 +291,7 @@ test('refitted harness keeps its skin corrections inside the original packed slo
 });
 test('both falls leave the cheek down and the front and hind hooves apart', async (t) => {
   const info = fixture();
-  if (!info) return t.skip();
+  if (!info) return t.skip('No built army pack');
   const { settleHorses } = await import('./horse-fall.ts');
   settleHorses(info);
   for (const seed of [1, 2]) {

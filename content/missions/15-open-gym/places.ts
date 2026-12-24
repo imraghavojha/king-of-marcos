@@ -4,8 +4,9 @@ import { polygon } from '../../../src/sim/region.ts';
 // Heights: Academy Street 20, lobby and courts 21.09, weight floor 20.19, track and upper gym 24.99, roof 32.7.
 // The field 21.9, Bobcat Trail 17, Blanco's lawn 18 to 22, the west road 24, the ridge on Holland Street 26.4.
 const spot = (center: Vec3, radius = 4, height = 2.25) => ({ center, radius, height });
-export const start: Vec3 = [-1040, 20.17, 60];
-export const starts: Vec3[] = [start, [-1042, 19.93, 57], [-1041, 20.1, 62.5], [-1037, 20.42, 58]];
+/** Across the street from the front, where no tree stands between them and the tall windows. */
+export const start: Vec3 = [-1084, 18.75, 6];
+export const starts: Vec3[] = [start, [-1080, 18.65, 5], [-1088, 18.85, 7], [-1082, 18.7, 9]];
 
 /** The hall stands at 45 degrees. u runs along it towards the east hall, v across it towards the lounge. */
 export const hall = (u: number, v: number, y = 21.09): Vec3 => [-1096.812 + 0.7133 * u - 0.7009 * v, y, 85.856 + 0.7009 * u + 0.7133 * v];
@@ -76,3 +77,6 @@ export const areas = {
 /** Where riders wait, and which way they look: at the gym, over the whole field. */
 export const LINE_YAW = -2.36;
 export const line = (n: number): Vec3 => [-1290 + (n - 6) * 2.5 * 0.7071, 21.95, -28 - (n - 6) * 2.5 * 0.7071];
+
+/** What they see from Holland Street: torches on the slope between them and Old Main. Nobody carries them, they are only light. */
+export const TORCHES: Vec3[] = [[-1419,28.4,-156],[-1419,29,-150],[-1421,29.3,-145],[-1425,29,-140],[-1429,28.7,-135],[-1436,28,-133],[-1438,27.2,-125],[-1441,26.4,-117],[-1441,26.2,-110],[-1414,29,-114],[-1416,27.6,-104],[-1426,26,-101],[-1424,25.9,-93],[-1340,30.5,-198],[-1344,30.1,-188],[-1388,29.5,-121],[-1391,29,-111],[-1395,28,-102],[-1398,27.5,-96],[-1403,27,-90],[-1403,25.9,-77],[-1411,25.7,-72],[-1312,30.1,-194],[-1322,30,-185],[-1324,29.8,-175],[-1330,28.9,-169],[-1364,26.2,-107],[-1367,24.4,-93],[-1372,24,-86],[-1378,23.8,-76],[-1385,24.3,-68],[-1393,25.3,-62],[-1397,25.4,-50],[-1295,29.7,-184],[-1304,29.4,-173],[-1306,29.1,-162],[-1311,27.7,-150],[-1320,27.1,-132],[-1329,26.5,-122],[-1330,25.8,-110],[-1341,25.3,-104],[-1345,24.7,-92],[-1347,23.8,-81],[-1355,23.9,-72],[-1364,24,-64],[-1363,24.1,-50],[-1370,24.2,-40],[-1378,25.6,-31],[-1262,29.7,-190],[-1264,29.5,-178],[-1272,29.2,-168],[-1278,27.9,-154],[-1290,27.8,-145],[-1296,26.3,-133],[-1297,23.2,-121],[-1308,23.3,-114],[-1311,23.4,-97],[-1321,23.6,-89],[-1329,23.7,-78],[-1334,23.8,-68],[-1342,23.9,-57],[-1340,24.1,-42],[-1353,24.2,-32],[-1353,24.3,-20],[-1366,25.8,-11]];

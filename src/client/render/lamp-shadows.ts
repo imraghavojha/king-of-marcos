@@ -124,11 +124,13 @@ export class LampShadows {
       If(clip.w.greaterThan(0.02).and(at.x.min(at.y).greaterThan(0.002)).and(at.x.max(at.y).lessThan(0.998)), () => {
         const lens = this.lenses.element(int(layer)).toConst(), turn = pixelNoise().mul(6.2831853).toConst(), slope = facing.max(0.12).toConst(), lean = slope.mul(slope).oneMinus().sqrt().div(slope).min(3).toConst();
         const metres = (stored: Node): Node => lens.x.div((reversed ? stored : stored.oneMinus()).add(lens.y)), texel = w.div(lens.z).div(size).toConst();
+        // With a single lamp, as on Low, the map has no layers and may not be asked for one.
+        const read = (pixel: Node): Node => (this.slots.length > 1 ? textureLoad(depth, pixel).depth(int(layer)) : textureLoad(depth, pixel)).r;
         const base = float(0.004).add(texel.mul(1.5)).add(texel.mul(lean)).toConst();
         // What stands between here and the lamp, and how far away is it?
         const reach = lens.w.div(w).mul(lens.z).mul(1.6).clamp(1.5 / size, 0.06).toConst(), wide = reach.div(lens.z).mul(w).toConst(), limit = w.sub(base).sub(wide.mul(lean).min(0.05)).toConst(), near = float(0).toVar(), hits = float(0).toVar();
         for (let i = 0; i < SEARCH; i++) {
-          const a = turn.add(i * 2.39996), r = Math.sqrt((i + 0.5) / SEARCH), d = metres(textureLoad(depth, ivec2(at.add(vec2(a.cos(), a.sin()).mul(reach.mul(r))).clamp(0, 0.9999).mul(size))).depth(int(layer)).r).toConst(), hit = d.lessThan(limit).select(1, 0);
+          const a = turn.add(i * 2.39996), r = Math.sqrt((i + 0.5) / SEARCH), d = metres(read(ivec2(at.add(vec2(a.cos(), a.sin()).mul(reach.mul(r))).clamp(0, 0.9999).mul(size)))).toConst(), hit = d.lessThan(limit).select(1, 0);
           near.addAssign(d.mul(hit)); hits.addAssign(hit);
         }
         If(hits.greaterThan(0), () => {

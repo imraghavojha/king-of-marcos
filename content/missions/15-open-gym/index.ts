@@ -42,11 +42,13 @@ export default {
   contingent: 'orsola',
   start,
   starts,
-  yaw: 1.62,
+  yaw: 3.01,
   areas,
   heroSets: { 'landmark-rec': { cavalry: true } },
   weapons: ['leverAction', 'autoShotgun', 'knife'],
   objectives: [],
+  // Nothing moves here. The gentle turn of the view when the herd breaks loose belongs to the course.
+  course: {},
   setup: [
     { weather: 'clear', hour: 16.55 },
     { reward: 'heal', at: 'desk' },
@@ -148,7 +150,7 @@ export default {
     {
       id: 'officers',
       goal: 'The war banner',
-      region: ['blanco', 'heights', 'field', 'west'],
+      region: ['blanco', 'heights'],
       beacon: (c) => (fallen(c) ? null : 'banner'),
       population: [
         { id: 'colours', kind: 'guard', at: 'lawn', count: [4, 5, 6, 8], units: ['knight', 'manAtArms', 'bearer', 'spearman'], contingent: 'household' },
@@ -175,7 +177,7 @@ export default {
       goal: 'Up to Holland',
       // Every act may use these roads. Only the banner makes them the way home.
       enter: 'done',
-      region: ['heights', 'blanco', 'field', 'west'],
+      region: ['heights', 'blanco'],
       beacon: 'ridge',
       breath: 12,
       arrive: [{ weather: 'clear', hour: 17.35 }, { vehicle: 'horse', at: [-1274, 19.8, 183], yaw: 0.2, tag: 'bay' }, { reward: 'ammo', at: 'road' }, { reward: 'heal', at: 'freedom' }],

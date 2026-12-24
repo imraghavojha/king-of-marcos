@@ -13,13 +13,14 @@ import { sampleHouse } from './sample.ts';
 // A city of one house and one hero, damaged in each way that has gone wrong before.
 const folder = `${await mkdtemp(join(tmpdir(), 'city-'))}/`;
 after(() => rm(folder, { recursive: true, force: true }));
-await mkdir(`${folder}tiles`); await mkdir(`${folder}heroes`);
 const house = sampleHouse(0), hero = { ...sampleHouse(1, 200), hero: true }, mesh = new Uint8Array([1, 2, 3]), print = createHash('sha1').update(mesh).digest('hex').slice(0, 16);
 const look = (extra: Partial<BuildingLook> = {}): BuildingLook => ({ family: 'ranch', seed: 0, skins: [], parts: [], texts: [], ...extra });
 const tile = (b: typeof house, l: BuildingLook) => new Uint8Array(packTile([b], writeLooks({ looks: [l], panels: new Uint8Array(b.panels.length * 4) })));
 const entry = (b: typeof house, source: string, at: string) => ({ source, tile: at, min: b.min, max: b.max, panels: b.panels.length, hero: b.hero });
 const index = { version: 1, tileSize: 128, heroes: { h: 'hall' }, builds: { hall: print }, buildings: [entry(house, 'a', '0_0'), entry(hero, 'h', '1_0'), { ...entry(house, 'gone', '0_2'), min: [0, 0, 300] as [number, number, number], max: [0, 0, 300] as [number, number, number], panels: 0 }] };
+/** A whole city again, without anything an earlier test has left. */
 const good = async () => {
+  for (const part of ['tiles', 'heroes']) { await rm(folder + part, { recursive: true, force: true }); await mkdir(folder + part); }
   await writeFile(`${folder}index.json`, JSON.stringify(index));
   await writeFile(`${folder}tiles/0_0.bin`, tile(house, look()));
   await writeFile(`${folder}tiles/1_0.bin`, tile(hero, look({ family: 'hero', hero: 'hall', build: print })));
