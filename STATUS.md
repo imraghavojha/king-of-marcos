@@ -1,5 +1,5 @@
-state: working
-step: b588af37 is not harder alone than ec0bb15b, see the second table; no soldiers' number has to change for it. Last question, being played: what made 558fd3ea harder
+state: ready
+step: b588af37 is not harder alone than ec0bb15b; proposal: change no number of the soldiers or of the player. Second table
 
 ## Alone: downs in ten minutes, by part
 tools/lab/zz-acts.ts, one player, seeds 1 to 4, mission 10, 11, 13. In brackets the number of downs. Four games are few: with five downs the true value can be anything from half to twice as much.
@@ -14,18 +14,23 @@ tools/lab/zz-acts.ts, one player, seeds 1 to 4, mission 10, 11, 13. In brackets 
 | soldiers lose nothing on stairs | 2.7 (13) | 4.9 (29) | 0.2 (1) | 2.9 (43), 2.3 to 3.6 | 65.3 / 1.37 |
 | the lab's player as on 28841ca6 | 1.2 (6) | 5.1 (27) | 3.0 (17) | 3.1 (50), 2.8 to 3.4 | not touched |
 
-The range is nine out of ten draws of twelve games from the twelve that were played. **No part taken back makes it easier: all five are as hard as b588af37 or harder, and all ranges overlap.** So far none of the four numbers is the cause. Single games decide the sums: the boss in `court` of mission 10 alone gives 3 to 10 downs in four games.
+The range is nine out of ten draws of twelve games from the twelve that were played. **No part taken back makes it easier: all five are as hard as b588af37 or harder, and all ranges overlap.** So none of the four numbers is the cause, as far as twelve games can show it. Single games decide the sums: the boss in `court` of mission 10 alone gives 3 to 10 downs in four games.
 
-**What matters for tonight: b588af37 is not harder, it is the easiest of the three.** The same three missions with twice as many seeds:
+**What matters for tonight: alone, b588af37 is not harder than ec0bb15b.** The same three missions with seeds 1 to 8, 24 games each:
 
-| | seeds | 10 | 11 | 13 | all three, and the range chance allows |
-|---|---|---|---|---|---|
-| ec0bb15b | 5 to 8 (1 to 4 are being played) | 2.4 (12) | 6.5 (23) | 0.8 (3) | 3.0 (38), 2.4 to 3.6 |
-| 558fd3ea | 1 to 8 | 2.5 (25) | 7.0 (70) | 2.5 (26) | 4.0 (121), 3.3 to 4.7 |
-| **b588af37** | 1 to 8 | 1.0 (10) | 3.8 (40) | 1.2 (10) | **2.1 (60), 1.7 to 2.5** |
+| | 10 | 11 | 13 | all three, and the range chance allows |
+|---|---|---|---|---|
+| ec0bb15b | 1.6 (16) | 5.7 (49) | 0.5 (4) | 2.6 (69), 2.2 to 3.0 |
+| 558fd3ea | 2.5 (25) | 7.0 (70) | 2.5 (26) | 4.0 (121), 3.3 to 4.7 |
+| 558fd3ea with the lab's player of b588af37 | 2.5 (25) | 3.0 (30) | 2.3 (21) | 2.6 (76), 2.0 to 3.3 |
+| **b588af37** | 1.0 (10) | 3.8 (40) | 1.2 (10) | **2.1 (60), 1.7 to 2.5** |
 
-The good values of ec0bb15b look like four lucky seeds. 558fd3ea really is harder than b588af37, and between those two no number of the soldiers was changed. What was: the lab's player, who hung in the air at a car's edge for good; a net while a commander raises his hand; the horses. I am playing 558fd3ea with today's lab player to see whether that alone is it.
-A caution for mission 11: on b588af37 the lab's player skips the truck chase (see below), so its 3.8 is not quite the same mission. 10 and 13 are.
+- 558fd3ea really was harder, you measured right. In mission 11 it was the lab's own player and not the soldiers: with his two files of today (tools/lab/person.ts and players.ts) it falls from 7.0 to 3.0. Part of that is the truck chase he skips since then (see below).
+- In 10 and 13 he makes no difference. There 2.5 became about 1 through something else between 558fd3ea and b588af37. I have not taken it apart. No number of the soldiers changed in between; the net while a commander raises his hand, the horses, falling men and the speeds of the crowd in 10 did.
+- ec0bb15b looked better than it was: its seeds 5 to 8 give 3.0, 1 to 4 give 2.2.
+- Mission 11 stays above the bar of 2.5, on every state. On b588af37 25 of its 40 downs are in `wagons`.
+
+**Proposal: change no number.** The nearest candidate would be `PUSH.hurry` for soldiers, 1.6 to 1. It makes the missions no easier (2.9 against 2.3 on the same four seeds, within chance), but the eight men weaker: squad:7 from 65.3 to 59.9 damage, squad:17 from 1.37 to 1.23 sides. PUSH.rest = 1 for the player: 2.4 against 2.3, nothing gained either. If 11 has to become easier, that is for its author, in `wagons`.
 
 The last two lines are my addition: soldiers on stairs and the lab's own player (tools/lab/players.ts, he brakes before the end of his way) changed between 28841ca6 and 558fd3ea as well.
 
@@ -56,16 +61,7 @@ I looked at step() in src/sim/bosses/basis.ts, which you put together by hand: i
 The mission tests in which somebody is lured, played on 15bdd772, before 129e396a came in: sixteen files, four tests fail, and all four fail on b588af37 without my commits too: still-water "whoever goes in beside the walk" (at 44 m the arrow turns round between two flights of steps, a note for the author of 5) life-13 "every flight of arrows is announced before it is heard", dine-in "running spills it" and life-04 "his shirt is known in the cheap seats". 2703b8fe (build, already in cloud/new-walk) mends tests of missions; I have not played these sixteen again after it.
 
 ## Mission 11 alone
-Nothing in the soldiers' numbers makes it harder: with the new walk one goes down no more often there than with the old one, and I cannot find your 7.3 on 558fd3ea again.
-Twelve games each, `person`, alone, regular, seeds 1 to 12, played with tools/lab/balance.ts; downs in ten minutes:
-
-| | old walk | new walk |
-|---|---|---|
-| ec0bb15b | 8.4 ±0.7 | 3.8 ±0.3 |
-| 558fd3ea | not played | 4.0 ±0.5 |
-| 15bdd772 | 4.2 ±0.3 | 3.9 ±0.6 |
-
-If yours were played by somebody else, on hard, or over a few games only, that would explain the difference. The value is still above the bar of 2.5 for one alone, with either walk.
+What stood here, that I could not find your 7.3 on 558fd3ea again, is out of date: I had used another script (tools/lab/balance.ts, 4.0). With yours I get 7.0.
 
 A fault I found on the way, not mine: **the truck chase of mission 11 is skipped.** On 15bdd772 the act `chase` ends after one tick in all 24 games, with either walk; on ec0bb15b it lasts 40 to 70 s. Since 40a6aa55 the lab's player gets into the car the marker stands on, so he jumps into the truck 0.4 s after it is stolen, while it does 5.6 m/s with three thieves in it, and the mission takes that for won back. A real player who stands at the bonnet can do the same. It could happen before that commit too, only more rarely: 5 of 12 games in the lab on 16b25ba8, 1 of 12 on 558fd3ea. For the author of 11: nobody gets in while a thief sits at the wheel and the truck is moving. For the lab: until then its numbers for `chase` and `run` say little.
 
