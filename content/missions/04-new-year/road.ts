@@ -199,7 +199,7 @@ function calmer(c: C) {
   if (drawn) c.counters['rd/drawn'] = c.tick;
   if (!g.s.weaponsLowered && since(c, 'rd/drawn') > 3) c.act({ weaponsLowered: true, allowRaise: true });
   if (!up.length || (t >= 0 && t < 9) || !g.s.weaponsLowered) return;
-  if (since(c, 'rd/enough') < 0 || since(c, 'rd/enough') > 15) { c.act(LINES.enough); cue(c, 'road/enough'); }
+  if (since(c, 'rd/enough') < 0 || since(c, 'rd/enough') > 15) { if (mark(c, 'rd/say/enough')) c.act(LINES.enough); cue(c, 'road/enough'); }
   c.counters['rd/enough'] = c.tick;
   for (const i of up) { pose(g, i, 'patrol'); a.steady[i] = 4e9; a.calm[i] = 1; }
   for (const k of FIRES.keys()) { c.counters['rd/heat' + k] = Math.min(0.5, c.counters['rd/heat' + k] ?? 0); c.counters['rd/hurt' + k] = c.tick; }
@@ -281,7 +281,8 @@ function halted(c: C): '' | 'down' | 'fear' | 'far' {
   if (!row(c).length) return '';
   if (awake(c).some((i) => flat(where(c, i), f) < 18)) return 'fear';
   if (p.stance === 'crouch' && flat(p.position, f) < 9) return 'down';
-  const d = flat(p.position, f);
+  // Whoever stands where they are going next has not left them behind. He is waiting.
+  const d = flat(p.position, roadGoal(c)) < HERE ? 0 : flat(p.position, f);
   // They wait for three quarters of a minute in all. After that they know who they are walking with, and go where they saw you go.
   if ((n['rd/waited'] ?? 0) < PATIENCE && (n['rd/far'] !== undefined ? d > NEAR : d > FAR)) {
     if (mark(c, 'rd/far')) { cue(c, 'road/wait'); if (mark(c, 'rd/say/wait')) c.act(LINES.wait); }
@@ -648,6 +649,7 @@ export function road(c: C) {
   uneasy(c);
   calmer(c);
   people(c);
+  guides(c);
   champion(c);
   lift(c);
   riders(c);
@@ -656,11 +658,44 @@ export function road(c: C) {
   if (since(c, 'rd/say/begin') > 1.9 && mark(c, 'rd/say/answer')) c.act(LINES.answer);
   if (since(c, 'rd/end') > 4 && c.counters['rd/brought'] && mark(c, 'rd/say/town')) c.act(LINES.town);
 }
-/** Back to them, if they have stopped somewhere. Otherwise over to the bank, and up. */
+/** The three ways as places, one after another, close enough together that nobody who waits at one has left the ten behind. */
+const EVERY = 14, HERE = 7;
+interface Place { at: P; far: number }
+const PLACES: readonly (readonly Place[])[] = Object.values(WAYS).map((way: readonly P[]) => {
+  let far = 0;
+  return way.slice(1).flatMap((q, k) => {
+    const p = way[k], d = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.round(d / EVERY)), from = far;
+    far += d;
+    return Array.from({ length: n }, (_, m): Place => { const s = (m + 1) / n; return { at: [p[0] + (q[0] - p[0]) * s, p[1] + (q[1] - p[1]) * s], far: from + d * s }; });
+  });
+});
+/** How far along a way somebody is, and how far beside it. */
+function project(way: readonly P[], [x, z]: P) {
+  let far = 0, best = { far: 0, off: Infinity };
+  for (let k = 1; k < way.length; k++) {
+    const [a, b] = [way[k - 1], way[k]], dx = b[0] - a[0], dz = b[1] - a[1], d = Math.hypot(dx, dz), s = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (d * d))), off = Math.hypot(x - a[0] - dx * s, z - a[1] - dz * s);
+    if (off < best.off) best = { far: far + d * s, off };
+    far += d;
+  }
+  return best;
+}
+/** The next place for the ten, wherever anybody else is. It only ever goes on. Another way counts when they are clearly nearer to it,
+ *  and to come back they would have to be clearly nearer to the first one: with one line between the two it would flicker. */
+function guides(c: C) {
+  const n = c.counters, f = front(c);
+  if (!f || !row(c).length) return;
+  const [x, , z] = local(f), all = Object.values(WAYS).map((way) => project(way, [x, z])), near = all.reduce((b, q, k) => (q.off < all[b].off ? k : b), 0);
+  // Straight on between the fires, as long as nobody goes anywhere else.
+  if (all[near].off + 6 < all[n['rd/way'] ?? 0].off) { n['rd/way'] = near; n['rd/next'] = 0; }
+  n['rd/way'] ??= 0;
+  const list = PLACES[n['rd/way']], next = list.findIndex((q) => q.far > all[n['rd/way']].far + HERE);
+  n['rd/next'] = Math.max(n['rd/next'] ?? 0, next < 0 ? list.length - 1 : next);
+}
+/** Where one waits for them. With nobody on foot behind him he is sent to the bank, and up. */
 export function roadGoal(c: C): Vec3 {
-  const p = leader(c), f = front(c);
-  if (p && f && c.counters['rd/far'] !== undefined && members(c).length) return f;
-  const near = p ?? living(c)[0];
+  const place = PLACES[c.counters['rd/way'] ?? 0][c.counters['rd/next'] ?? 0].at, begins = c.counters['rd/n'] === undefined && ALL.some((id) => c.person(id));
+  if (begins || (c.counters['rd/next'] !== undefined && row(c).length)) return on(c, place, place[1] < -94 ? -26 : -34);
+  const near = leader(c) ?? living(c)[0];
   if (near && (local(near.position)[2] < -83 && local(near.position)[0] > 120 && (flat(near.position, on(c, FOOT)) < 12 || near.position[1] > -34.6))) return near.position[1] > -34.6 ? on(c, TOWN, -26) : on(c, KERB, -28);
   return on(c, FOOT);
 }

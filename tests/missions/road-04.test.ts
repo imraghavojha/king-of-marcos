@@ -289,6 +289,13 @@ test('camp: a blow brings a few of them to their feet, never many, and empty han
   t.stand(16, { each: () => { t.g.s.players[0].health = 100; } });
   assert.ok(t.g.s.weaponsLowered && t.said.includes('road/enough'));
   assert.equal(t.up(), 0);
+  // A second time it is over as well, and he does not say it again.
+  for (let k = 0; k < 90; k++) { t.stand(1 / 30, { buttons: k % 12 < 3 ? Button.melee : 0 }); t.g.s.players[0].health = 100; }
+  assert.ok(t.up() > 0);
+  t.stand(18, { each: () => { t.g.s.players[0].health = 100; } });
+  assert.equal(t.up(), 0);
+  assert.equal(t.said.filter((s) => s === 'road/enough').length, 2);
+  assert.equal(t.lines.filter((l) => l.startsWith('Leave it')).length, 1);
 });
 test('camp: a blade in the hand is noticed at a fire, even if nobody is struck', { skip }, () => {
   const t = game({ people: 0 });
@@ -345,12 +352,53 @@ test('group: whoever runs ahead is called, and in the end they come by themselve
   const f = [...front(t.c)!];
   t.stand(10);
   assert.ok(flat(f, front(t.c)!) < 0.1, 'they stand and wait');
-  // The goal is where they are, until somebody has gone back to them.
-  assert.ok(flat(t.g.s.objective!.target!, f) < 1);
+  // The goal is their next place, a little in front of them. It has not run ahead with him, and it does not turn round for them.
+  const ahead = flat(t.g.s.objective!.target!, f);
+  assert.ok(ahead > 6 && ahead < 22, ahead.toFixed(1));
   const long = t.walk([[190, -76], FOOT, KERB, TOWN], { runs: true, seconds: 300 });
   assert.ok(over(t) && t.said.includes('road/late'));
   assert.ok(long < 215, `${long.toFixed(0)} s, and nobody stands up there for five minutes`);
   assert.equal(t.n()['rd/brought'], 10);
+});
+/** Every place the goal has been at, in order. */
+const goals = (t: ReturnType<typeof game>) => { const list: Vec3[] = []; return { list, look: () => { const to = t.g.s.objective?.target; if (to && !(list.length && flat(to, list.at(-1)!) < 1)) list.push([...to]); } }; };
+const again = (list: Vec3[]) => list.filter((q, k) => list.slice(0, k).some((was) => flat(was, q) < 4)).length;
+test('goal: it goes on with the ten, never back, and somebody who runs to and fro does not move it', { skip }, () => {
+  for (const way of Object.values(WAYS)) {
+    const t = game({ love: 40 }), { list, look } = goals(t);
+    t.walk(way, { each: look });
+    assert.ok(over(t));
+    assert.equal(again(list), 0, list.map((q) => local(q).map(Math.round).join()).join(' '));
+    assert.ok(list.length > 8 && list.length < 26, `${list.length} places`);
+  }
+  // Out to thirty metres in front of them and back again, five times: that was a goal that turned round each time.
+  const t = game({ love: 40 }), { list, look } = goals(t);
+  t.walk(ASK, { seconds: 8, each: look });
+  for (let k = 0; k < 5; k++) { t.walk([[118, -9]], { seconds: 5, runs: true, each: look }); t.walk([[92, 9]], { seconds: 5, runs: true, each: look }); }
+  assert.equal(again(list), 0);
+  assert.ok(list.length <= 5, `${list.length}`);
+});
+test('goal: whoever goes there and waits has the ten with him, and nobody calls', { skip }, () => {
+  const t = game({ love: 40 }), { list, look } = goals(t);
+  let long = 0;
+  // Straight to the goal at a run, and stand there until it goes on.
+  for (; long < 330 && !over(t); long += 0.5) { const to = local(t.g.s.objective!.target!), me = local(t.g.s.players[0].position); t.walk(Math.hypot(to[0] - me[0], to[2] - me[2]) > 1.5 ? [[to[0], to[2]]] : [], { seconds: 0.5, runs: true, each: look }); }
+  assert.ok(over(t) && long < 270, `${long} s`);
+  assert.ok(!t.said.includes('road/wait') && t.n()['rd/waited'] === undefined);
+  assert.equal(again(list), 0);
+  assert.equal(t.n()['rd/brought'], 10);
+});
+test('goal: between two ways it stays with one of them', { skip }, () => {
+  const t = game({ love: 40 }), { list, look } = goals(t);
+  t.walk([DOOR, [96, 12]], { seconds: 14, each: look });
+  const was = list.length;
+  // To and fro across the middle between the fires and the south, with all of them behind him.
+  for (let k = 0; k < 6; k++) t.walk([k % 2 ? [102, 13] : [103, 9]], { seconds: 6, each: look });
+  assert.ok(list.length - was <= 2 && again(list) === 0, list.map((q) => local(q).map(Math.round).join()).join(' '));
+  // And whoever really goes round the south has it in front of him there.
+  t.walk([[118, 26], [134, 16]], { seconds: 40, each: look });
+  const [x, , z] = local(t.g.s.objective!.target!);
+  assert.ok(z > -10 && x > 118, `${x.toFixed(0)}, ${z.toFixed(0)}`);
 });
 test('group: when he goes down on his knees, they do as well', { skip }, () => {
   const t = game();

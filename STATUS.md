@@ -1,5 +1,5 @@
-state: ready
-step: mission 14 for two: the cause is src/sim/chase.ts, the patch is in tests/needs/fourteen
+state: working
+step: mission 4, "The road": the marker stays with the next place for the ten; measuring somebody alone
 
 ## Take over
 - `tests/needs/fourteen/chase.patch`: three lines in `src/sim/chase.ts` and a test. Applies to b6c5193. For the owner of `src/sim`.
