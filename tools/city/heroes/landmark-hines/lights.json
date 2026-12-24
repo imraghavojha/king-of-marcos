@@ -1154,6 +1154,182 @@
    "candela": 600,
    "radius": 7,
    "circuit": "stairs"
+  },
+  {
+   "position": [
+    57.68,
+    -14.7,
+    -78.04
+   ],
+   "color": "#ffd7a1",
+   "candela": 2300,
+   "radius": 16,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    70.41,
+    -16.29,
+    -79.64
+   ],
+   "color": "#ffd7a1",
+   "candela": 2300,
+   "radius": 16,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    41.75,
+    -13.43,
+    -79.64
+   ],
+   "color": "#ffd7a1",
+   "candela": 2300,
+   "radius": 16,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    79.88,
+    -19.33,
+    -94.67
+   ],
+   "color": "#ffd7a1",
+   "candela": 2300,
+   "radius": 16,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    53.65,
+    -19.54,
+    -116.66
+   ],
+   "color": "#ffd7a1",
+   "candela": 2300,
+   "radius": 16,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    22.93,
+    -15.51,
+    -101.7
+   ],
+   "color": "#ffd7a1",
+   "candela": 2300,
+   "radius": 16,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    55.67,
+    -16.32,
+    -81.42
+   ],
+   "color": "#ffe6bd",
+   "candela": 800,
+   "radius": 8,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    59.66,
+    -16.32,
+    -81.67
+   ],
+   "color": "#ffe6bd",
+   "candela": 800,
+   "radius": 8,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    63.65,
+    -16.32,
+    -81.92
+   ],
+   "color": "#ffe6bd",
+   "candela": 800,
+   "radius": 8,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    24.98,
+    -16.67,
+    -100.53
+   ],
+   "color": "#ffd9a0",
+   "candela": 520,
+   "radius": 9,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    59.24,
+    -21.07,
+    -113.76
+   ],
+   "color": "#ffd9a0",
+   "candela": 520,
+   "radius": 9,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    56.25,
+    -21.07,
+    -113.57
+   ],
+   "color": "#ffd9a0",
+   "candela": 520,
+   "radius": 9,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    75.75,
+    -21.07,
+    -103.67
+   ],
+   "color": "#ffd9a0",
+   "candela": 520,
+   "radius": 9,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    68.58,
+    -16.77,
+    -88.54
+   ],
+   "color": "#ffd9a0",
+   "candela": 520,
+   "radius": 9,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    72.28,
+    -16.77,
+    -88.78
+   ],
+   "color": "#ffd9a0",
+   "candela": 520,
+   "radius": 9,
+   "circuit": "walk"
+  },
+  {
+   "position": [
+    34.54,
+    -11.17,
+    -119.26
+   ],
+   "color": "#ffd9a0",
+   "candela": 420,
+   "radius": 8,
+   "circuit": "roof"
   }
  ]
 }
