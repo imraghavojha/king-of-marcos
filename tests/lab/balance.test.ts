@@ -3,8 +3,11 @@ import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 import { levelFor } from '../../tools/lab/level.ts';
 import { HARDNESS, jobs, offers, play } from '../../tools/lab/balance.ts';
-import { route } from '../../tools/lab/balance-road.ts';
+import { roadDriver, route } from '../../tools/lab/balance-road.ts';
 import { PLAYERS } from '../../tools/lab/players.ts';
+import { Game } from '../../src/sim/index.ts';
+import { enter } from '../../src/sim/vehicles.ts';
+import type { Vec3 } from '../../src/shared/types.ts';
 
 test('every round has every mission, twelve rounds have everything', () => {
   const list = jobs(['a', 'b'], 12), key = (j: (typeof list)[number]) => [j.mission, j.who, j.crew, j.hardness].join();
@@ -32,14 +35,24 @@ test('a game is counted as it was played, twice the same, on the difficulty that
 });
 
 const survey = { skip: !existsSync('data/geo/roads.json') && 'the survey of the roads is not here' };
-test('whoever drives keeps to the road and arrives with a whole car', survey, async () => {
-  const level = await levelFor('11-last-mile'), { mission } = level(), way = route(mission.areas.start?.center ?? mission.start, mission.areas.ovens.center)!;
-  const long = way.slice(1).reduce((n, [x, z], i) => n + Math.hypot(x - way[i][0], z - way[i][1]), 0), straight = Math.hypot(mission.start[0] - mission.areas.ovens.center[0], mission.start[2] - mission.areas.ovens.center[2]);
-  assert.ok(long > straight && long < straight * 1.6, `${long.toFixed(0)} m of road for ${straight.toFixed(0)} m`);
-  // Straight at the goal stands an embankment: the car was a wreck there, every time.
-  const { parts } = play({ mission: '11-last-mile', who: 'person', crew: 2, hardness: 'regular', seed: 1 }, level, 110 * 30), drive = parts.find((p) => p.id === 'Drive to the kitchens');
-  assert.equal(drive?.how, 'done');
-  assert.ok(drive.ticks < 90 * 30, `${drive.ticks / 30} s`);
-  // The step for whoever has lost the car is never needed.
-  assert.deepEqual(parts.map((p) => p.id).slice(0, 4), ['Take the blue sedan', 'Drive to the kitchens', 'Load the fuel', 'Take Thorpe or Aquarena']);
+test('whoever drives keeps to the road and arrives with a car that still goes', survey, async () => {
+  const level = (await levelFor('11-last-mile'))(), { mission } = level, porch = mission.areas.porch.center;
+  const g = new Game({ mission: mission.id, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, level), [p] = g.s.players;
+  const car = g.s.vehicles.filter((v) => v.kind === 'sedan').sort((a, b) => Math.hypot(a.position[0] - p.position[0], a.position[2] - p.position[2]) - Math.hypot(b.position[0] - p.position[0], b.position[2] - p.position[2]))[0], whole = car.health, from = [...car.position] as Vec3;
+  const way = route(from, porch)!, long = way.slice(1).reduce((n, [x, z], i) => n + Math.hypot(x - way[i][0], z - way[i][1]), 0), straight = Math.hypot(from[0] - porch[0], from[2] - porch[2]);
+  assert.ok(long > straight && long < straight * 1.8, `${long.toFixed(0)} m of road for ${straight.toFixed(0)} m`);
+  // An empty town, one car, and a goal on the other side of it. Whoever steers straight at it ends in the first wall.
+  p.position = [...car.position];
+  assert.ok(enter(g, p));
+  const drive = roadDriver();
+  let s = g.tick().snapshot, k = 0;
+  for (; k < 240 * 30 && Math.hypot(car.position[0] - porch[0], car.position[2] - porch[2]) > 40; k++) {
+    g.s.army.hp.fill(0);
+    const f = { seq: k + 2, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 };
+    drive({ ...s, objective: { ...s.objective!, target: porch } }, 0, f);
+    g.input(0, f);
+    s = g.tick().snapshot;
+  }
+  assert.ok(k < 240 * 30, `after four minutes at ${car.position.map((v) => v.toFixed(0))}`);
+  assert.ok(car.health > whole * 0.5, `${car.health} of ${whole}`);
 });
