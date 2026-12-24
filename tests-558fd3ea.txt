@@ -1,0 +1,316 @@
+Tests on 558fd3ea (branch cloud/new-walk, the final commit of the new walk), 24 December 2026
+Done as on ec0bb15b: clean checkout with its own packs, Linux, 4 processors, node 22.24, every file a process of its own, four at once, at most eight minutes a file. None ran out of
+time, none was cancelled, no test was skipped. src/shared/movement.ts is f656a794. Nothing repaired.
+
+THE BARE LIST
+
+- tests/missions a to l: 745 tests, 725 passed, 20 failed, in 10 of 34 files (18 in 9 files on ec0bb15b). The ten files of tests/sim: 172 tests, 161 passed, 11 failed (3 on ec0bb15b).
+- Every one of the 31 was run three times more: again on 558fd3ea (all 31 red again), on today's build b62c332c with its old walk, and on 558fd3ea with the old walk (both switches off).
+- 16 are OLD, red on build with the old walk too. 15 are not.
+
+OLD, red on build too (16)
+    all:46            mission 14 has no gatemen
+    c-game:18         stadium/encore
+    c-signals:9       for 01, 02, 03, 04, 09, 12, 16 (seven tests): rows missing in SIGNALS.md, the same names as on ec0bb15b
+    home-13:40 :52 :60 :68   the whole new file but one test: "Hero sets require SimOptions.cityIndex"       new since ec0bb15b, the file is new
+    home-court:423    the cameras of the film, the root is null
+    life-04:229       the shirt
+    life-13:152       "every flight of arrows is announced before it is heard"                              new since ec0bb15b
+
+GREEN ON BUILD, RED HERE (15)                                                                     since ec0bb15b    here with the old walk
+    sim/course:79     he jumps short, catches the far lip                                         as before          green
+    sim/course:130    from a sinking slab to one that rises                                       as before          green
+    sim/course:91     stepping off he catches the lip behind him                                  NEW                green
+    sim/course:104    from one lip to the next, and up again                                      NEW                green
+    sim/course:112    a floor tips                                                                NEW                green
+    sim/course:163    alone, a neighbour takes his wrist                                          NEW                green
+    sim/course:173    a friend does the same                                                      NEW                green
+    sim/course:216    shot while he hangs he falls                                                NEW                green
+    sim/course:301    whoever has pulled a friend up steps back                                   NEW                green
+    sim/boss-yards:35 the rider follows into the gym                                              NEW                green
+    sim/mission-tools:98  wounded are carried, dropped                                            NEW                green
+    fire-12:54        "when the bell has rung ...": ends below floor four                         moved again        green
+    dine-in:660       running spills the bowl                                                     as before          green
+    home-court:848    zero: the men with torches                                                  as before          green
+    epiphany:387      riders do not queue at the door of a courthouse                             NEW                RED, so not the walk itself
+
+GONE since ec0bb15b (6)
+    sim/course:198 (whoever walks at a table no longer slides round it), life-01:197, life-04:205, life-11:407, home-court:249, and fire-12:54 in "when nobody has heard anything" (see above).
+
+THE REASONS follow in the next push.
+
+MY SHARE: tests/missions, names from a to l
+
+file                                       tests  passed  failed  skipped  seconds
+tests/missions/all.test.ts                    32      31       1        0     34.7
+tests/missions/b-game.test.ts                  4       4       0        0      7.5
+tests/missions/blanco-15.test.ts              28      28       0        0    109.6
+tests/missions/c-game.test.ts                  2       1       1        0      1.4
+tests/missions/c-signals.test.ts              16       9       7        0      1.6
+tests/missions/caught.test.ts                  4       4       0        0     12.7
+tests/missions/command.test.ts                37      37       0        0    138.0
+tests/missions/dine-in.test.ts                88      87       1        0    362.2
+tests/missions/epiphany.test.ts               72      71       1        0    338.5
+tests/missions/every-1.test.ts                 6       6       0        0     59.1
+tests/missions/every-2.test.ts                 6       6       0        0     59.4
+tests/missions/every-3.test.ts                 6       6       0        0     35.4
+tests/missions/every-4.test.ts                 6       6       0        0     25.7
+tests/missions/every-5.test.ts                 6       6       0        0     31.1
+tests/missions/every-6.test.ts                 6       6       0        0     35.3
+tests/missions/every-7.test.ts                 6       6       0        0     44.3
+tests/missions/every-8.test.ts                 6       6       0        0     36.5
+tests/missions/explore.test.ts                 3       3       0        0     26.8
+tests/missions/fire-12.test.ts                10       9       1        0    126.1
+tests/missions/first-day.test.ts              15      15       0        0     26.4
+tests/missions/gladiator.test.ts              15      15       0        0     98.4
+tests/missions/ground-15.test.ts               3       3       0        0     26.2
+tests/missions/gym.test.ts                    24      24       0        0     15.1
+tests/missions/home-13.test.ts                 4       0       4        0      0.8
+tests/missions/home-court.test.ts             65      63       2        0    225.0
+tests/missions/last-mile.test.ts              20      20       0        0     11.1
+tests/missions/life-01.test.ts                17      17       0        0    115.2
+tests/missions/life-04.test.ts                44      43       1        0    126.9
+tests/missions/life-11.test.ts                21      21       0        0     86.8
+tests/missions/life-12.test.ts                27      27       0        0     87.5
+tests/missions/life-13.test.ts                29      28       1        0    166.7
+tests/missions/life-14.test.ts                37      37       0        0    143.6
+tests/missions/life-15.test.ts                39      39       0        0    120.3
+tests/missions/life-16.test.ts                41      41       0        0    227.6
+34 files                                     745     725      20        0
+
+EVERY FAILING TEST OF MY SHARE, word for word (after "|" stands the message of the test)
+
+not ok  14-office-hours stands on ground that can be walked on
+  test at tests/missions/all.test.ts:46, the line that failed: 51
+  | Expected values to be strictly deep-equal:
+  | + actual - expected
+  | 
+  | + [
+  | +   'site: gatemen is 22 m from ground they can walk to'
+  | + ]
+  | - []
+
+not ok  every flag of the campaign is still earned somewhere in its mission
+  test at tests/missions/c-game.test.ts:18, the line that failed: 30
+  | 04-new-year never signals stadium/encore, so stadium can no longer be freed
+
+not ok  01-quiet-hours staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'leads',
+  | +   'life/door',
+  | +   'buzzer',
+  | +   'box'
+  | + ]
+  | - []
+
+not ok  02-toll-road staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'cart/pull',
+  | +   'cars/horns'
+  | + ]
+  | - []
+
+not ok  03-dine-in staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'lantern'
+  | + ]
+  | - []
+
+not ok  04-new-year staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'mouth',
+  | +   'grilleA',
+  | +   'grilleB',
+  | +   'grilleS',
+  | +   'lashing0',
+  | +   'lashing1',
+  | +   'laneA0',
+  | +   'laneB0',
+  | +   'laneA1',
+  | +   'laneB1',
+  | +   'love'
+  | + ]
+  | - []
+
+not ok  09-top-down staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'mason/hangs',
+  | +   'mason/up'
+  | + ]
+  | - []
+
+not ok  12-quiet-floor staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'life/chess/moved',
+  | +   'life/tally/takes'
+  | + ]
+  | - []
+
+not ok  16-first-day staging cues have a description
+  test at tests/missions/c-signals.test.ts:9, the line that failed: 29
+  | no line in SIGNALS.md
+  | + actual - expected
+  | 
+  | + [
+  | +   'life/shirts',
+  | +   'life/laces',
+  | +   'life/english',
+  | +   'life/relief',
+  | +   'life/lesson',
+  | +   'life/chess',
+  | +   'life/receipts',
+  | +   'life/birds',
+  | +   'life/dog',
+  | +   'life/phones'
+  | + ]
+  | - []
+
+not ok  kitchen: running spills it, three times at most, and it costs soup and not the mission
+  test at tests/missions/dine-in.test.ts:660, the line that failed: 663
+  | Expected values to be strictly equal:
+  | 
+  | 0 !== 3
+
+not ok  riders do not queue at the door of a courthouse
+  test at tests/missions/epiphany.test.ts:387, the line that failed: 394
+  | 32 s at the wall, 1 left of 5
+
+not ok  the fire, when the bell has rung and the candles are out: every step in its turn, everybody out alive
+  test at tests/missions/fire-12.test.ts:54, the line that failed: 64
+  | The expression evaluated to a falsy value:
+  | 
+  |   assert.ok(Math.abs(p.g.s.players[0].position[1] - FOUR) < 1)
+
+not ok  the driver counts aloud after every group, and never says zero to people who are there
+  test at tests/missions/home-13.test.ts:40, the line that failed: 13
+  | Hero sets require SimOptions.cityIndex
+
+not ok  six seconds after the tower stands, those on the deck come by themselves
+  test at tests/missions/home-13.test.ts:52, the line that failed: 13
+  | Hero sets require SimOptions.cityIndex
+
+not ok  the first act stays quiet for somebody who walks, until he is seen
+  test at tests/missions/home-13.test.ts:60, the line that failed: 61
+  | Hero sets require SimOptions.cityIndex
+
+not ok  one drives home oneself: the marker is the bus, the wreck, one at the door, and home
+  test at tests/missions/home-13.test.ts:68, the line that failed: 13
+  | Hero sets require SimOptions.cityIndex
+
+not ok  every camera of the film stands in free air and sees what it looks at
+  test at tests/missions/home-court.test.ts:429, the line that failed: 441
+  | "Cannot read properties of null (reading 'add')"
+
+not ok  zero: whoever walks is one of them, whoever runs is looked at once, and whoever shoots has begun it again
+  test at tests/missions/home-court.test.ts:854, the line that failed: 857
+  | The expression evaluated to a falsy value:
+  | 
+  |   assert.ok(alive(calm, 'torch0') >= 3 && pose(calm, 'torch0') > 0)
+
+not ok  3, Walter: his shirt is known in the cheap seats, and something comes over the wall for it
+  test at tests/missions/life-04.test.ts:229, the line that failed: 230
+  | Expected values to be strictly equal:
+  | 
+  | false !== true
+
+not ok  3 lookout: every flight of arrows is announced before it is heard
+  test at tests/missions/life-13.test.ts:152, the line that failed: 158
+  | Expected values to be strictly equal:
+  | + actual - expected
+  | 
+  | + 'queue/down'
+  | - 'look/warns'
+
+
+BESIDES MY SHARE: the same ten files of tests/sim as before
+
+file                                       tests  passed  failed  skipped  seconds
+tests/sim/acts.test.ts                        22      22       0        0      3.4
+tests/sim/boss-yards.test.ts                   7       6       1        0     32.3
+tests/sim/courage.test.ts                      8       8       0        0      4.1
+tests/sim/course.test.ts                      28      19       9        0      7.1
+tests/sim/fifth.test.ts                       16      16       0        0      0.7
+tests/sim/manner.test.ts                       7       7       0        0     10.7
+tests/sim/mission-tools.test.ts               15      14       1        0      1.1
+tests/sim/nerve.test.ts                        7       7       0        0      5.1
+tests/sim/specialists.test.ts                 22      22       0        0      2.3
+tests/sim/town.test.ts                        40      40       0        0     33.5
+10 files                                     172     161      11        0
+
+not ok  the rider follows into the gym, right through it and out at the other end
+  test at tests/sim/boss-yards.test.ts:35, the line that failed: 40
+  | Expected values to be strictly equal:
+  | 
+  | 0 !== 1
+
+not ok  he jumps short, catches the far lip, hangs, moves along and pulls himself up
+  test at tests/sim/course.test.ts:79, the line that failed: 83
+  | 1.0986328125,18,-0.340087890625
+
+not ok  stepping off he catches the lip behind him, stays 2 m below it, shoots with one hand and drops
+  test at tests/sim/course.test.ts:91, the line that failed: 95
+  | 0,20,0.05322265625
+
+not ok  he jumps from one lip to the next, and up again
+  test at tests/sim/course.test.ts:104, the line that failed: 107
+  | 
+
+not ok  a floor tips: he slides and shoots, scrambles up again, and men and desks go down
+  test at tests/sim/course.test.ts:112, the line that failed: 125
+  | the men fell
+
+not ok  he jumps from a sinking slab to one that rises, and takes its speed with him
+  test at tests/sim/course.test.ts:130, the line that failed: 136
+  | 0,0,-3.9599609375
+  | 
+  | -1 !== 1
+
+not ok  alone, a neighbour takes his wrist and pulls him up, though he needs a hand
+  test at tests/sim/course.test.ts:163, the line that failed: 166
+  | 
+
+not ok  a friend does the same, and may let go
+  test at tests/sim/course.test.ts:173, the line that failed: 177
+  | 
+
+not ok  shot while he hangs he falls, and below the pit he is dead
+  test at tests/sim/course.test.ts:216, the line that failed: 219
+  | Expected values to be strictly equal:
+  | + actual - expected
+  | 
+  | + undefined
+  | - 'hang'
+
+not ok  whoever has pulled a friend up steps back, and the two do not stand in one another
+  test at tests/sim/course.test.ts:301, the line that failed: 312
+  | both stand up there, also if he lets go of the key meanwhile
+
+not ok  wounded are carried, dropped, and followers find a hideout
+  test at tests/sim/mission-tools.test.ts:98, the line that failed: 113
+  | The expression evaluated to a falsy value:
+  | 
+  |   assert.ok(g.runtime.person('hurt') .position[2] < -1)

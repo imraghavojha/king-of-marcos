@@ -1,7 +1,6 @@
 state: ready
-step: the tests that expected the old walk are adapted, on a branch of their own from cloud/new-walk (544f4c44): `cloud/encino-tests`, one commit, see "Take over". The list for 28841ca6
-was not begun and is left out, as you said; my whole share of the tests follows on the final commit of the walk. Last full run: `tests-ec0bb15b.txt`.
-Lab share 2 of 4 on fa32be4e is on `cloud/lab-fa32be4e-2-of-4`. Older runs: `tests-5a86579a.txt`, `tests-552917bc.txt`, `tests-894f210a.txt`, `tests-c18095e3.txt`, `tests-6680d1eb.txt`.
+step: tests of tests/missions, a to l, on 558fd3ea (the final new walk): the bare list is in `tests-558fd3ea.txt`, the reasons are being added there. 34 files, 745 tests, 725 passed, 20 failed;
+in ten files of tests/sim 11 more. Of the 31 red ones 16 are old (red on build b62c332c too), 15 are green on build. Nothing repaired. Before: `tests-ec0bb15b.txt`.
 My buildings are as before: all four of the third brief are ready for build (`dorm-chautauqua`, `dorm-college-inn`, `west-central-plant`, `west-housing-office`); waiting for pictures.
 ## Take over
 - **`cloud/encino-tests`** (622c4840, one commit on 544f4c44, only files in tests/missions): the tests that expected the old walk. All pass with both walks. Each was also run against a
