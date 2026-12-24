@@ -32,7 +32,7 @@ export class Balance {
   /** A blow: how much faster his weight is after it. */
   push(vx: number, vz: number) { const l = Math.hypot(vx, vz), k = l > FALLS ? FALLS / l : 1; if (this.still) { this.wait = REACT; this.steps = 0; } this.vx += vx * k; this.vz += vz * k; this.sax += vx * k * 1.6; this.saz += vz * k * 1.6; }
   step(dt: number) {
-    if (this.still) { this.x = this.z = this.vx = this.vz = 0; return; }
+    if (this.x === 0 && this.z === 0 && this.vx === 0 && this.vz === 0 && this.tipX === 0 && this.tipZ === 0) return; if (this.still && Math.abs(this.tipX) + Math.abs(this.tipZ) < 0.001) { this.x = this.z = this.vx = this.vz = this.tipX = this.tipZ = this.sax = this.saz = this.alarm = 0; return; }
     for (let left = Math.min(dt, 0.1); left > 1e-6; left -= 1 / 120) this.part(Math.min(left, 1 / 120));
   }
   private part(h: number) {

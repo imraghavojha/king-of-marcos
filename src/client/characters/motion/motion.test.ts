@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { DataUtils } from 'three';
 import { answer, Balance, FALLS, HOLDS, REACT } from './balance.ts';
 import { ride, RIDES } from './bench/horses.ts';
 import { rises } from './bench/rises.ts';
@@ -9,6 +10,7 @@ import { film, WALKS } from './bench/soldiers.ts';
 import { clipsHere } from './bench/today.ts';
 import { MAN, MOST, O, ORDER, OUT, Ranks } from './crowd.ts';
 import { Feet, going } from './feet.ts';
+import { half2 } from './half.ts';
 import { Heft } from './heft.ts';
 import { Hooves } from './horse.ts';
 import { Inertia } from './inertia.ts';
@@ -76,6 +78,10 @@ test('nobody snaps out of a pose: the first picture of a new pose is the last on
 test('getting up from any pose is slower at its fastest than today', clips, async () => { const [old, now] = [await rises(true), await rises(false)]; assert.ok(Math.max(...now.map((g) => g.jump)) < Math.max(...old.map((g) => g.jump)) * 0.6); assert.ok(Math.max(...now.map((g) => g.snap)) < 0.09); assert.ok(now.every((g) => g.seconds <= 0.75)); });
 test('weight: he leans into a start and against a stop, and a fall goes into the knees and comes out again', () => {
   const h = new Heft(); h.step(1 / 60, 0, 0, 0); let on = 0, off = 0; for (let f = 0; f < 60; f++) { h.step(1 / 60, 0, -4.8, 0); on = Math.max(on, h.pitch); } for (let f = 0; f < 60; f++) { h.step(1 / 60, 0, 0, 0); off = Math.min(off, h.pitch); } assert.ok(on > 0.05 && off < -0.05, `${on} ${off}`); h.step(1 / 60, 0, 0, 0, 5); let dip = 0; for (let f = 0; f < 90; f++) { h.step(1 / 60, 0, 0, 0); dip = Math.max(dip, h.dip); } assert.ok(dip > 0.05 && dip < 0.35, `${dip}`); assert.ok(h.dip < 0.005); assert.ok(Math.abs(h.pitch) < 0.005);
+});
+test('the short way to a half float gives the same bits as three.js, for every size of number a command can hold', () => {
+  let tried = 0; const hold = (v: number, w: number) => { tried++; assert.equal(half2(v, w), (DataUtils.toHalfFloat(v) | (DataUtils.toHalfFloat(w) << 16)) >>> 0, `${v} ${w}`); };
+  for (let e = -28; e < 16; e++) for (let k = 0; k < 400; k++) { const v = 2 ** e * (1 + k / 400 + 1e-4); hold(v, -v); } for (const v of [0, -0, 1, -1, 65504, -65504, 6.1e-5, 6e-8, 5.9e-8]) hold(v, v); assert.ok(tried > 17000);
 });
 test('it is only a picture: no line of it reads a clock, rolls a die, or knows the simulation', () => {
   const files = readdirSync(here).filter((f) => f.endsWith('.ts') && !f.includes('.test.')); assert.ok(files.length >= 10); for (const f of files) { const text = readFileSync(here + f, 'utf8').replace(/\/\/.*|\/\*[\s\S]*?\*\//g, ''); assert.doesNotMatch(text, /Math\.random|Date\.|performance\.|setTimeout|from 'three|\/sim\//, f); }

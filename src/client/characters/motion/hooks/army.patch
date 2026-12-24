@@ -1,5 +1,5 @@
 diff --git a/src/client/characters/army/march.ts b/src/client/characters/army/march.ts
-index ac90368..bc8b247 100644
+index ac90368..2ccfb3e 100644
 --- a/src/client/characters/army/march.ts
 +++ b/src/client/characters/army/march.ts
 @@ -8,6 +8,7 @@ import { ANIMS } from '../../../shared/constants.ts';
@@ -29,28 +29,69 @@ index ac90368..bc8b247 100644
  function key(a: Uint32Array, o: number, clip: Clip, phase: number) {
    const f = clip.loop ? (phase - Math.floor(phase)) * clip.count : Math.min(1, Math.max(0, phase)) * (clip.count - 1);
    const i = f | 0,
-@@ -392,6 +398,13 @@ export function pose(
+@@ -392,13 +398,19 @@ export function pose(
      fb = key(a, o + 5, m.old, m.oldCycle);
    const ua = key(a, o + 6, m.arms, m.offset + time / m.arms.seconds),
      ub = key(a, o + 7, arm, m.recovery ? m.recoveryPhase : m.offset + time / arm.seconds);
+-  const cs = Math.cos(m.yaw),
+-    sn = Math.sin(m.yaw);
 +  // Everything that loops leaves him his own feet: standing, walking, running, waiting. A blow, a seat and a fall bring theirs along.
-+  const feet = near && m.alive && !!ctx.world && !m.beast?.riding && !l.mount && !(m.flags & 8) && m.seatY === 0 && anim !== 16 && anim !== 12 && anim !== 14;
++  const stood = !!m.tread?.on, feet = near && m.alive && !!ctx.world && !m.beast?.riding && !l.mount && !(m.flags & 8) && m.seatY === 0 && anim !== 16 && anim !== 12 && anim !== 14;
 +  if (feet) {
 +    ground = ctx.world;
-+    (m.tread ??= new Tread()).step(c.data, m.body, m.old, t, m.cycle, m.oldCycle, p[0] + m.seatX, p[1], p[2] + m.seatZ, m.yaw, m.vx, m.vz, l.height, m.body.loop && !seat, m, dt, fresh, floor);
++    (m.tread ??= new Tread()).step(c.data, m.body, m.old, t, m.cycle, m.oldCycle, p[0] + m.seatX, p[1], p[2] + m.seatZ, m.yaw, m.vx, m.vz, l.height, m.body.loop && !seat, m, dt, fresh, floor, m.distance > 14);
 +  } else if (m.alive && m.tread) m.tread.on = false;
 +  const tread = feet ? m.tread! : undefined;
-   const cs = Math.cos(m.yaw),
-     sn = Math.sin(m.yaw);
    if (near && m.alive) {
-@@ -436,13 +449,15 @@ export function pose(
+     let yaw = 0,
+       pitch = 0,
+       best = 40 * 40;
+     const players = ctx.snapshot?.players;
++    let nearest;
+     if (players)
+       for (let i = 0; i < players.length; i++) {
+         const pl = players[i];
+@@ -409,21 +421,29 @@ export function pose(
+           d = x * x + z * z;
+         if (d >= best) continue;
+         best = d;
+-        yaw = angle(Math.atan2(-x, -z) - m.yaw);
+-        pitch = Math.atan2(q[1] + 1.5 - m.head[1], Math.sqrt(d));
++        nearest = pl;
+       }
++    // Two angles for the nearest player, and not for every one who is nearer than the one before.
++    if (nearest) {
++      const q = nearest.position;
++      yaw = angle(Math.atan2(p[0] - q[0], p[2] - q[2]) - m.yaw);
++      pitch = Math.atan2(q[1] + 1.5 - m.head[1], Math.sqrt(best));
++    }
+     // The front that waits for its turn stands idle and faces the player. That is no rest.
+     if (!seat && best < 32 * 32 && Math.abs(yaw) < 0.3) m.unease = Math.max(m.unease, 0.6);
+     // Left in peace, only some men stare. The others mind their own business and glance over now and then.
+     const watching = seat >= FIRST_LIFE ? 0 : m.unease > 0.12 || m.offset < 0.3 || Math.sin(time * 0.37 + m.offset * 61) > 0.72 ? 1 : 0.12;
+     m.gaze += clamp(clamp(yaw, 0.85) * watching - m.gaze, dt * 3);
+     m.pitch += clamp(clamp(pitch, 0.45) * watching - m.pitch, dt * 2);
+-    if (m.distance < 18 && anim !== 16 && (fresh || ((Math.floor(time * 60) + m.id) & 3) === 0)) {
++    // Feet of their own ask for the floor themselves, twice in a step. Only the others need its slope.
++    if (!tread && m.distance < 18 && anim !== 16 && (fresh || stood || ((Math.floor(time * 60) + m.id) & 3) === 0)) {
+       const w = ctx.world,
+         x = p[0],
+         z = p[2];
+       const sx = clamp((w.groundHeight(x + 0.25, z) - w.groundHeight(x - 0.25, z)) * 2, 0.55);
+       const sz = clamp((w.groundHeight(x, z + 0.25) - w.groundHeight(x, z - 0.25)) * 2, 0.55);
++      const cs = Math.cos(m.yaw),
++        sn = Math.sin(m.yaw);
+       m.slopeX = cs * sx - sn * sz;
+       m.slopeZ = sn * sx + cs * sz;
+     }
+@@ -436,13 +456,15 @@ export function pose(
    a[o] = bits(p[0] + m.seatX + (m.alive ? m.staggerX : 0));
    a[o + 1] = bits(p[1] + m.seatY);
    a[o + 2] = bits(p[2] + m.seatZ + (m.alive ? m.staggerZ : 0));
 -  a[o + 3] = bits(m.yaw);
 +  a[o + 3] = bits(tread ? tread.hips : m.yaw);
-+  if (tread) tread.words(a, o + 36, half2);
-+  else a.fill(0, o + 36, o + 44);
++  if (tread) tread.words(a, o + 36);
++  else a[o + 43] = 0; // The shader looks at the other seven only when this one says so.
    a[o + 8] = unorm2(fa, fb);
    a[o + 9] = unorm2(ua, ub);
    a[o + 10] = unorm2(1 - t, was + (arms - was) * t);
@@ -162,4 +203,17 @@ index 981156e..bbdfbd2 100644
 +    if (tread) rigLegs(p, q, rest, tread, m.position[0] + m.seatX + m.staggerX, m.position[1] + m.seatY, m.position[2] + m.seatZ + m.staggerZ, h);
    }
  }
+ 
+diff --git a/src/client/characters/army/crowd.ts b/src/client/characters/army/crowd.ts
+index 20ffd3f..3fde0ff 100644
+--- a/src/client/characters/army/crowd.ts
++++ b/src/client/characters/army/crowd.ts
+@@ -27,7 +27,7 @@ export const bits = (v: number): number => {
+   f32[0] = v;
+   return u32[0];
+ };
+-export const half2 = (a: number, b: number): number => (THREE.DataUtils.toHalfFloat(a) | (THREE.DataUtils.toHalfFloat(b) << 16)) >>> 0;
++export { half2 } from '../motion/half.ts';
+ export const unorm2 = (a: number, b: number): number =>
+   (Math.round(Math.min(1, Math.max(0, a)) * 65535) | (Math.round(Math.min(1, Math.max(0, b)) * 65535) << 16)) >>> 0;
  
