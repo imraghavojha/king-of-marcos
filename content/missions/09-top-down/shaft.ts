@@ -190,8 +190,9 @@ function caught(c: C, t: number) {
   c.act({ signal: 'lift/free' });
   if (q?.active) c.act({ setProp: 'hook', active: false });
   // Nothing moves while it hangs, so the clock of the pieces can jump to just before it goes on.
+  // Never before the first tick: a start of 0 means it has not begun. In a game that begins in this act it then hangs a little longer.
   const { course } = host(c).world;
-  if (t < JAM + CLINGS - 0.6) for (const piece of PIECES) course!.state.starts[course!.piece(piece)] = c.tick - Math.round((JAM + CLINGS - 0.4) * 30);
+  if (t < JAM + CLINGS - 0.6) for (const piece of PIECES) course!.state.starts[course!.piece(piece)] = Math.max(1, c.tick - Math.round((JAM + CLINGS - 0.4) * 30));
 }
 /** Two men who think the lift has been sent for them. They bring a chest in, put it down, one of them wonders about the light, and they knock. */
 function loaders(c: C, t: number) {

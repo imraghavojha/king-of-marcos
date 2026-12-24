@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { areas, building, clearance, floorOf, inTower, spot, storey } from '../../content/missions/09-top-down/places.ts';
+import { areas, building, clearance, CLINGS, floorOf, inTower, JAM, spot, storey } from '../../content/missions/09-top-down/places.ts';
 import { LOADING } from '../../content/missions/09-top-down/shaft.ts';
+import { startAt } from '../../src/lab/adapter.ts';
 import { Button } from '../../src/shared/types.ts';
 import type { PlayerState, Vec3 } from '../../src/shared/types.ts';
 import { built, flat, M, tower, toward, type Tower } from './tower.ts';
@@ -266,6 +267,8 @@ test('the bales: one pulls them across the red floor, two are faster, and for wh
 async function ride(crew: number) {
   const t = await later('lift', spot(5, -3, -3), crew);
   const { g } = t;
+  // Nobody gets here in the first minute, and before that its clock cannot jump the whole way: see the games that begin with it.
+  t.until(() => g.s.time > 30 * CLINGS, CLINGS);
   // Those three things are only on once the stairs are gone, so everything as it is after the third stone.
   assert.ok(t.until(() => t.n['stairs/gone'] !== undefined, 8), 'the stairs go');
   for (const id of ['load0', 'load1']) if (!g.s.used.includes(id)) g.s.used.push(id);
@@ -292,6 +295,32 @@ for (const [crew, helps] of [[1, true], [4, false]] as const)
     for (const p of g.s.players) assert.equal(floorOf(p), 3);
     t.wait(13);
     assert.equal(t.act(), 'ward');
+  });
+
+// Pushing it off lets the clock of the lift jump. In a game that begins in this act that can be before the first tick, and a start of 0 means it has not begun.
+for (const [when, tick] of [['at once', 0], ['exactly when its start would be 0', Math.round((JAM + CLINGS - 0.4) * 30)]] as const)
+  test(`the lift, in a game that begins with it: pushed off ${when}, it goes on down`, built, async () => {
+    const t = await tower(1, 3), { g, has } = { ...t, has: (id: string) => t.heard.includes(id) }, n = g.s.counters, c = g.world.course!, p = g.s.players[0], pieces = ['car', 'stones'].map((id) => c.piece(id)), high = () => c.pose(pieces[0]).p[1];
+    const until = (what: () => boolean, seconds: number) => { for (let k = 0; k < seconds * 30 && !what(); k++) { g.s.army.hp.fill(0); t.step(); } return what(); };
+    startAt(g, 'lift');
+    // The leaning is behind them. Without this it calls everybody back to the act after it.
+    n['lean/skip'] = g.s.time;
+    t.wait(1);
+    for (const id of ['load0', 'load1']) if (!g.s.used.includes(id)) g.s.used.push(id);
+    t.put(p, spot(5, -3.6, -3, 0.06));
+    t.step();
+    g.s.used.push('brake');
+    assert.ok(until(() => has('lift/jam'), 60));
+    assert.ok(until(() => g.s.time >= tick - 1, 30));
+    const hangs = high();
+    g.s.used.push('hook');
+    t.step();
+    assert.ok(has('lift/free') && (!tick || g.s.time === tick), 'pushed off at ' + g.s.time);
+    for (const i of pieces) assert.ok(c.state.starts[i] > 0, 'for the picture too it has begun: ' + c.state.starts[i]);
+    t.step();
+    assert.ok(high() < hangs + 0.1, `it does not jump back up, ${hangs.toFixed(2)} to ${high().toFixed(2)}`);
+    assert.ok(until(() => has('lift/down'), 45), 'and it arrives');
+    assert.equal(floorOf(p), 3);
   });
 
 test('the lift: a shot over their heads, and they let go of the brake', built, async () => {
