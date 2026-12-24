@@ -30,6 +30,8 @@ export interface Library {
   lamps?: readonly { id: string; at: Vec3 }[];
   /** Is it carpet here? Default yes: it is a library. */
   carpet?(at: Vec3): boolean;
+  /** Somebody with eyes tells him where one of them is, in this tick. For him that is one more sound, and he believes it. */
+  told?(c: C): PlayerState | undefined;
   /** The lesson begins when somebody is on his floor. False: later. */
   ready?(c: C): boolean;
 }
@@ -350,7 +352,8 @@ export function archivist(c: C, l: Library) {
     b.act(b.since('endAt') < 30 ? 'idle' : 'kneel');
     return;
   }
-  const all = sounds(b, l);
+  const all = sounds(b, l), shown = l.told?.(c);
+  if (shown && b.phase < 2) all.push({ at: [...shown.position], reach: 90, kind: 'step', who: shown.id });
   if (b.phase || b.wounds) snuffs(b, l);
   if (b.changing) {
     // He cries out, and then he is between the shelves.
