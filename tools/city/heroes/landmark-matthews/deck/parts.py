@@ -193,11 +193,11 @@ def pay(G, k, x, y, turn, out=False):
     return p
 
 
-def entrance(G, k, F, half, arm=(True, False), z=None, bar=True, island=True):
+def entrance(G, k, F, half, arm=(True, False), z=None, bar=True, island=True, lift=0.0):
     """A way in. In its frame u runs along the wall, v goes into the garage, 0 is the outer face of the wall. The height bar hangs outside, an island with machine and arms stands behind the wall."""
     kit = G.kit; Z = G.Z[k] if z is None else z; q = G.piece(k, *F(0, 2.5)); turn = F.angle
     if bar:
-        h = G.land(*F(0, -1.6)) if z is None else Z; h = min(h, Z); top = Z + 2.2
+        h = G.land(*F(0, -1.6)) if z is None else Z; h = min(h, Z); top = Z + 2.2 + lift
         for s in (-1, 1):
             p = kit.panel(G.id("bar.post"), "column", "steelColumn", F(s * (half + 0.25), -1.6, (h + top + 0.75) / 2), turn, 0, (0.16, top + 0.75 - h + 0.3, 0.16), 1, supports=q.name, need=0.1, health=400); m = p.mesh(F(s * (half + 0.25), -1.6, h - 0.3)); m.box((-0.08, -0.08, 0), (0.08, 0.08, top + 1.05 - h), YELLOW, "z-"); [m.box((-0.083, -0.083, 0.5 + 0.5 * i), (0.083, 0.083, 0.75 + 0.5 * i), BLACK, "z- z+") for i in range(4)]
         p = kit.panel(G.id("bar"), "rail", "railing", F(0, -1.6, top + 0.42), turn, 0, (half * 2 + 0.66, 0.6, 0.14), 1, supports=p.name, need=0.1, health=500); m = p.mesh(F(0, -1.6, top)); m.box((-half - 0.33, -0.06, 0.6), (half + 0.33, 0.06, 0.74), YELLOW)

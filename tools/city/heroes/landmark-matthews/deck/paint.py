@@ -132,7 +132,7 @@ def pipe(G, k, x, y, r=0.06, material="paint#6a6d6b@0.4", side=(1, 0)):
     for h in (0.5, 2.0): m.tube((px, py, z0 + h), (px, py, z0 + h + 0.09), r + 0.018, material, 7)
 
 
-def columns(G, letters="ABCDEFGH", names=True):
+def columns(G, letters="ABCDEFGHJKLM", names=True):
     """Bands in the colour of the car park, corners rubbed down to the concrete, black rubber at bumper height, and where you stand: 3 C 5."""
     for p in G.columns:
         k, x, y, w, d = p.at

@@ -101,3 +101,11 @@ def fields(G, name, rects, height, material, step=4.0, lift=0.04, k=None):
                 z = [mid - u - v, mid + u - v, mid + u + v, mid - u + v]; pts = [(*p, w) for p, w in zip(q, z)]; g = G.under(k, (a + b) / 2, (c + d) / 2, most=1, reach=60)[0]; p = G.tilted(G.id(name), pts, 0.3, "slab", 1, supports=g, need=0.1, health=2500); mesh = Sloped(p, False); mesh.face(pts, material, (0, 0, 1)); out.append((p, mesh, pts))
                 for e in range(4): r, s = pts[e], pts[(e + 1) % 4]; mesh.face([r, s, (s[0], s[1], s[2] - 0.6), (r[0], r[1], r[2] - 0.6)], material, ((r[0] + s[0]) / 2 - (a + b) / 2, (r[1] + s[1]) / 2 - (c + d) / 2, 0))
     return out
+
+
+def drive_way(G, k, rect, side, over="concrete#a29d90@0.35", step=1.8):
+    """A paved way from a street to deck k in small cells: level with the deck at the wall, with the ground at its far end, soft at both ends. Smoother than `apron` where the ground also falls across the way."""
+    x0, y0, x1, y1 = rect; z = G.Z[k]
+    def height(x, y):
+        t = {"w": (x1 - x) / (x1 - x0), "e": (x - x0) / (x1 - x0), "n": (y - y0) / (y1 - y0), "s": (y1 - y) / (y1 - y0)}[side]; t = max(0.0, min(1.0, t)); e = 0.6 * t + 0.4 * t * t * (3 - 2 * t); far = G.land(*{"w": (x0, y), "e": (x1, y), "n": (x, y1), "s": (x, y0)}[side]); return z - 0.04 + (far - z + 0.03) * e
+    return fields(G, "way", [rect], height, over, step)

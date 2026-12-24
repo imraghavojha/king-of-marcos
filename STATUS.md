@@ -1,9 +1,11 @@
 state: ready
-step: 11, Tower Garage, whole. I carry on with 12 pleasant, 13 gary
+step: 12, Pleasant Street Garage, whole. I carry on with 13 gary
 
 **Step 10: `landmark-woods` can go in.** Three levels, a flat bay and a bay that slopes, so people park on the ramp. The upper ramp is open to the sky, as the aerial photograph shows. Four stair houses, two lifts, the way in from Talbot Street.
 
 **Step 11: `landmark-tower-deck` can go in.** Four decks in the slope below Tower Hall. The top is level with the lane, as in the photograph, so from there it is a plain car park and from North Guadalupe Street a building. Two shafts with one ramp per level: one takes them in turn, so there is no turning round on the way up.
+
+**Step 12: `landmark-pleasant` can go in.** Three wide decks on a falling corner: level 1 opens to Pleasant Street, level 2 to LBJ Drive and to the cut-out corner. One ramp shaft with two lanes.
 
 **Car parks, step 9: `landmark-matthews` can go in.** Six decks in the hill, five straight ramps on top of each other, three stair houses with glass, two lifts that do not run, both ways in level with their streets. A pickup drives from Matthews Street to the roof and back. It needs one thing from you before its parked cars can stand on the decks, see Needs.
 
@@ -20,6 +22,8 @@ step: 11, Tower Garage, whole. I carry on with 12 pleasant, 13 gary
 `tools/city/heroes/landmark-woods/`, all of it, after or with `landmark-matthews`. The same two commands with its name. `yaw` and outline are turned a quarter, so that its ramps run along y; the place is the same.
 
 `tools/city/heroes/landmark-tower-deck/`, all of it, after or with `landmark-matthews` (its `deck/` has grown). The same two commands with its name. `hero.ts` notes 8.6 m instead of 11.9 m: the survey has no laser point there, see NOTES.md.
+
+`tools/city/heroes/landmark-pleasant/`, all of it, after or with `landmark-matthews` (its `deck/` has grown). The same two commands with its name. `hero.ts` notes 11.0 m instead of 9.5 m: the stair roofs.
 
 `tools/city/heroes/landmark-matthews/`, all of it: `python3 tools/city/heroes/landmark-matthews/model.py`, then `hero.ts build landmark-matthews`. It brings cuts (the two lowest decks lie in the hill) and `clear` in `hero.json`. Its folder `deck/` is shared by all five car parks, so it must go in with or before the others.
 
@@ -46,6 +50,11 @@ Tower Garage (step 11):
 - These ramps are short: 14 %, 18.8 % at the steepest. The pickup takes them at 13 m/s. At 16 m/s downhill it takes off at the crest by 18 cm and lands on the deck; that is over my limit of 15 cm, so the route in the test runs at 13.
 - `holes.ts` 195,404 points, all with their floor. `fall.ts`: one column 4 of 1,086 floors, two 20, the west ramps row by row 177. `walk.ts` 3 of 3, `reach.ts` 16 of 16 with and without `occupied`, `clash.py` none.
 - `drive.ts` takes corners tighter than before; Matthews (8 of 8) and Woods (6 of 6) were driven again with it.
+
+Pleasant Street Garage (step 12):
+- 1,858 panels, 27,166 triangles outside, 75,937 inside, 100 far. Same files with two hash seeds; Matthews and Tower come out unchanged after the changes in `deck/`.
+- `drive.ts`: 6 of 6 with the pickup and 6 of 6 with the sedan. Pleasant Street to the top (278 m), LBJ Drive through level 2 to the cut-out corner, one ramp at 12 m/s, each both ways. Wheels within 3.8 cm of one plane, least free height 2.03 m (under a bar on a sloping drive).
+- `holes.ts` 196,699 points, all with their floor, and no ground above the lowest floor. `fall.ts`: one column none of 1,172 floors, three in a row 32, the ramp pair by pair 119. `walk.ts` 3 of 3, `reach.ts` 12 of 12 with and without `occupied`, `clash.py` none.
 
 Matthews Street Garage (step 9), with the game's own simulation, all scripts in `landmark-matthews/deck/`:
 - 2,248 panels, 46,683 triangles outside, 102,912 inside, 134 far. Two builds with different hash seeds give the same files. No panel floats.
@@ -115,6 +124,16 @@ Tower Garage:
 53. Lookout toward Old Main: from -347.5 -5.3 236.5 to -341.4 -6.5 230.4, 17:30, `occupied` shown
 54. The way to the stairs: from -351.8 -11.4 258.5 to -345.5 -11.7 251.4, 20:00
 
+Pleasant Street Garage:
+55. From Pleasant Street: from -197.4 -11.9 -117.8 to -180.3 -15.0 -102.0, 10:00. Is the stucco cream, or too yellow?
+56. The way in from LBJ Drive: from -209.3 -11.4 -55.0 to -194.1 -12.9 -56.3, 16:30
+57. The corner with the stair house: from -205.2 -4.4 -30.2 to -172.2 -12.4 -81.4, 10:00
+58. Along level 2: from -194.7 -11.8 -58.2 to -169.0 -12.6 -84.4, 20:00
+59. Horses on level 1: from -173.8 -14.8 -65.3 to -180.9 -15.8 -53.9, 20:00, `occupied` shown
+60. The sleeping place: from -202.1 -15.3 -81.8 to -205.7 -16.6 -78.3, 20:00
+61. Lookout over the crossing: from -190.6 -8.5 -97.9 to -199.3 -9.6 -102.7, 17:30, `occupied` shown
+62. Stairs and lifts: from -153.0 -11.8 -72.4 to -142.6 -12.4 -69.2, 20:00
+
 Matthews Street Garage:
 35. From the street: from -428.5 3.3 -166.4 to -464.0 8.3 -144.9, 10:00. Does it read as a real car park, and do the bands of wall turn blue anywhere?
 36. The way in: from -444.7 2.1 -143.5 to -460.1 1.9 -159.2, 20:00. Bar, island, lamps in the dark behind
@@ -183,6 +202,7 @@ The ground between:
 - `docs/CAMPUS.md`: the row of Sima Hall still says "missing".
 - A wish: creaking boards. `west-thornton/PLACES.md` lists eight loose boards under "Creaking boards". A step there could call `s.noise` with a sound of its own, so that one hears people in the house. The sim has no such place today.
 ## Open
+- Pleasant: the drive in the west lies on ground that the survey smooths; the edges of the new ground there are rough where they meet the old.
 - **Which garage is in mission 13?** Its places lie at (-600, -36), in `lbj-garage`, "LBJ Student Center Parking Garage", with decks at 14.05 to 24.91. That folder was not in your list, so I leave it alone. If you want it, give it to me: the same library builds it.
 - Woods: the north-east stair stands inside the outline; in the photograph its roof lies 2 m outside it.
 - Matthews: how many decks there are and which ones stop at the hill is my guess from the eave and the slope (`NOTES.md`). A photo would settle it.
