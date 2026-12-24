@@ -1,5 +1,7 @@
 """Clothes and armour. blender -b --python run.py -- wear [names...]"""
+import cloth as C
 from kitlib import *
+from kitlib import _bf
 
 PARTS = {}
 
@@ -333,65 +335,75 @@ def hood_top(mat, slot, open_deg, noise, thickness=0.004, back=0.0, w=0.092, f=0
     return out, edge, chin
 
 
-def cowl(mat, slot, length, lift, wide=(0.1, 0.126, 0.128), open_deg=54, peak=0.03, neck=(0.098, 0.118, 0.092), rolls=0.009, folds=0.016, waves=7, dag=0.0, grow=0.1, stiff=2.5, thickness=0.004, seg=96):
-    """A hood cut from one piece: over the skull, loose at the neck, out over the shoulders. Returns the cloth and the line of its face opening."""
-    ang = np.linspace(-180, 180, seg, endpoint=False); a = np.radians(ang); c, s_ = np.cos(a), np.sin(a); w, f, b = wide; rows, ys = [], []
-    for t in np.linspace(0.04, 1, 13):  # the skull, drawn out at the back
-        q = np.pi / 2 * t; y = 1.708 + 0.108 * np.cos(q); r = np.sin(q); back = np.clip(-c, 0, 1)
-        rows.append(np.stack([s_ * w * r, np.full(seg, y) + peak * 0.5 * back ** 2 * (1 - t), SKULL[2] - np.where(c > 0, c * f, c * (b + peak * (1 - 0.6 * t))) * r], 1)); ys.append(y)
-    nw, nf, nb = neck
-    for t in np.linspace(0, 1, 13)[1:]:  # falling to the neck: straight at the sides, close at the nape, a loose bag under the chin
-        y = 1.708 - 0.2 * t; k = smooth(0.25, 1, t); W, F, B = lerp(w, nw, k), lerp(f, nf, smooth(0.55, 1, t)), lerp(b + peak * 0.4, nb, k)
-        rows.append(np.stack([s_ * W, np.full(seg, y) - 0.012 * k * np.clip(c, 0, 1), SKULL[2] + 0.012 * k - np.where(c > 0, c * F, c * B)], 1)); ys.append(y)
-    pv, pf = _padded(); tree = make_bvh(pv, pf); o = np.array([0, 1.30, -0.03]); first = len(rows); prof = []
-    for j in range(seg):
-        path = []
-        for e in np.radians(np.linspace(66, -45, 90)):
-            d = np.array([s_[j] * np.cos(e), np.sin(e), -c[j] * np.cos(e)]); h = tree.ray_cast(Vector(o + d * 0.7), Vector(-d), 0.7)
-            if h[0] is not None:
-                path.append(np.array(h[0]) + d * lift)
-        path = np.array(path); start = rows[-1][j]; path = path[path[:, 1] < start[1] - 0.006]; path = path[np.linalg.norm((path - o) * [1, 0, 1], axis=1) > np.linalg.norm((start - o) * [1, 0, 1]) * 1.02]
-        path = np.concatenate([[start], path]); l = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))]); prof.append((l, path))
-    for t in np.linspace(0, 1, 15)[1:]:
-        L = t * (length * (1 + 0.1 * c + 0.05 * np.sin(a * 2 + 1)) - dag * (np.sin(a * 13) > 0) * t); rows.append(np.array([[np.interp(L[j], prof[j][0], prof[j][1][:, m]) for m in range(3)] for j in range(seg)])); ys.append(1.5 - t)
-    P = np.array(rows)
-    for _ in range(4):
-        Q = P.copy(); Q[first - 6:-1] = (P[first - 7:-2] + 2 * P[first - 6:-1] + P[first - 5:]) / 4; P = Q
-    # The hole for the face: a rounded arch, lowest under the lip.
-    top, low = 1.738, 1.578; half = lambda y: open_deg * np.sqrt(np.clip(1 - ((y - 1.652) / 0.089) ** 2, 0, 1)) ** 0.75; R = len(P); hole = np.zeros((R, seg), bool)
-    for i in range(first):
-        hole[i] = (np.abs(ang) < half(ys[i])) & (ys[i] < top) & (ys[i] > low)
-    ch = outward(grid(P, close=True, mat=mat, slot=slot, sharp=80), (0, 1.5, -0.04)); fi, inv = welded(ch); order = np.sort(fi); at = np.searchsorted(order, fi[inv]); quads = [[int(at[i]) for i in q] for q in ch.f]; base = ch.v[order]
-    flat = P.reshape(-1, 3); key = {tuple(np.round(q, 6)): i for i, q in enumerate(flat)}; cell = np.array([key[tuple(np.round(q, 6))] for q in base]); gone = hole.reshape(-1)[cell]
-    keep = [k for k, q in enumerate(quads) if not all(gone[i] for i in q)]; quads = [quads[k] for k in keep]; ch.f = [ch.f[k] for k in keep]
-    n = normals(base, quads); y = base[:, 1]; az = np.arctan2(base[:, 0], -(base[:, 2] + 0.045)); deg = np.degrees(np.abs(az)); face = np.zeros(len(base), bool); count = {}
-    for q in quads:
-        for u, v_ in zip(q, q[1:] + q[:1]):
-            count[tuple(sorted((u, v_)))] = count.get(tuple(sorted((u, v_))), 0) + 1
-    for (u, v_), k in count.items():
-        if k == 1 and y[u] > 1.52 and y[v_] > 1.52 and y[u] < 1.76:
-            face[u] = face[v_] = True
-    pin = np.maximum(smooth(1.775, 1.80, y), face * 0.9); out = drape(base, quads, pin=pin, grow=grow, frames=26, gap=0.005, stiff=stiff, bend=0.35, mass=0.35, body=True, extra=[_padded()])
-    out = clamp_normal(out, base, n, np.where(y > 1.52, -0.003, -0.002), np.where(y > 1.52, 0.014, 0.03))
-    # What a heavy cloth does and a short simulation does not: rolls under the chin, a sag from brow to nape, broad waves over the shoulders.
-    ridge = lambda u: np.abs(np.sin(u)) ** 0.75 - 0.5; free = 1 - np.clip(face * 1.0, 0, 1); throat = smooth(1.475, 1.505, y) * smooth(1.60, 1.565, y); side = smooth(open_deg + 2, open_deg + 40, deg) * smooth(1.79, 1.74, y) * smooth(1.52, 1.56, y); down = smooth(1.5, 1.38, y)
-    out = out + n * (free * (rolls * 1.5 * throat * ridge(y * 118 + 1.6 * np.cos(az) + 0.4 * np.sin(az * 3)) + rolls * 1.3 * side * ridge((y - 1.6) * 58 + deg * 0.034 + np.sign(az) * 0.7) + folds * down * ridge(az * waves / 2 + 0.7 * np.sin(az * 2 + 1))))[:, None]
-    ch.v = out[at]; ch.w = nearest_weights(ch.v, only=["neck", "chest", "clavL", "clavR", "upperarmL", "upperarmR", "spine2"]); t = smooth(1.485, 1.545, ch.v[:, 1])[:, None]; ch.w = ch.w * (1 - t) + head_neck_weights(ch.v) * t
-    # The opening as a closed line, for its hem.
+def cowl(mat, slot, cape=0.25, wide=(0.1, 0.122, 0.11), face=(50, 1.728, 1.532), peak=0.05, neck=1.0, spare=0.05, stiff=9, bend_=1.2, mass=0.45, frames=44, sweep=0.005, under=0.029, waves=5, wave=0.014, thickness=0.006, seg=100, seed=0, crumple=1.0, soft=3, brow=0.0055):
+    """A hood cut from one piece: over the skull, straight off the back of the head on to the shoulders, out over the arms.
+
+    Seen from behind a worn hood has no neck. The cloth leaves the head at the ears, slopes to the shoulders like a tent and folds
+    where the slope ends, because the piece is longer there than the way it has to go. Returns the cloth, the line of the face
+    opening and a function that finds the surface, for whatever is sewn on.
+    """
+    ang = np.linspace(-180, 180, seg, endpoint=False); a = np.radians(ang); c, s_ = np.cos(a), np.sin(a); back = np.clip(-c, 0, 1); front = np.clip(c, 0, 1); w, f, b = wide; rows, ys = [], []; g = np.random.default_rng(seed); ph = g.uniform(0, 6.28, 6)
+    for t in np.linspace(0.05, 1, 12):  # the skull, drawn out to a blunt point at the back
+        q = np.pi / 2 * t; y = 1.708 + 0.1 * np.cos(q); r = np.sin(q)
+        rows.append(np.stack([s_ * w * r, np.full(seg, y) + peak * 0.22 * back ** 3 * np.sin(np.pi * t), SKULL[2] - np.where(c > 0, c * f, c * b) * r + peak * back ** 6 * np.sin(np.pi * min(1, t * 1.15)) ** 2], 1)); ys.append(y)
+    # From here down: height, then the distance from the axis of the head at the side, behind and in front.
+    prof = np.array([(1.708, w, b, f), (1.66, w * 1.04, b * 1.02, f * 1.03), (1.61, w * 1.08 * neck, b * 1.05, f * 1.06), (1.56, w * 1.24 * neck, b * 1.16, f * 1.09), (1.525, w * 1.52, b * 1.36, f * 1.14), (1.495, w * 1.92, b * 1.6, f * 1.22), (1.468, w * 2.34, b * 1.86, f * 1.36), (1.43, w * 2.68, b * 2.06, f * 1.5), (1.38, w * 2.86, b * 2.16, f * 1.58), (1.31, w * 2.96, b * 2.22, f * 1.62), (1.22, w * 3.04, b * 2.28, f * 1.66)])
+    way = np.concatenate([[0], np.cumsum(np.hypot(np.diff(prof[:, 0]), np.diff(prof[:, 1])))]); total = np.interp(1.495, prof[::-1, 0], way[::-1]) + cape
+    for l in np.linspace(0, 1, 34)[1:]:
+        L = total * l * (1 + 0.05 * smooth(0.55, 1, l) * np.sin(a * 2 + ph[0]) + 0.03 * smooth(0.55, 1, l) * c); y, W, B, F = (np.interp(L, way, prof[:, k]) for k in range(4)); m = np.interp(total * l, way, prof[:, 0]); r = np.where(c > 0, F, B)
+        # Spare cloth is there before the fall: slack rolls round the neck, higher on one side, and broad waves in the cape.
+        slack_ = np.exp(-((m - 1.55) / 0.045) ** 2) * 0.017 * crumple * np.sin(y * 105 + 1.5 * np.sin(a + ph[1]) + ph[2]) * (0.35 + 0.65 * smooth(20, 60, np.abs(ang))); out = 1 + (slack_ + wave * 1.6 * smooth(1.5, 1.4, m) * np.sin(a * waves + ph[3] + 0.6 * np.sin(a * 2 + ph[4]))) / 0.2
+        rows.append(np.stack([s_ * W * out, y, SKULL[2] + 0.012 * smooth(1.6, 1.48, y) - c * r * out], 1)); ys.append(m)
+    P = np.array(rows); ys = np.array(ys); R = len(P); half, top, low = face; mid, tall = (top + low) / 2, (top - low) / 2
+    # The hole for the face. Its edge is moved on to a smooth egg, or the opening would be a staircase.
+    arch = lambda y: half * np.sqrt(np.clip(1 - ((y - mid) / tall) ** 2, 0, 1)) ** 0.8; hole = np.abs(ang)[None] < arch(P[:, :, 1]) - 0.01; hole[~((P[:, :, 1] < top) & (P[:, :, 1] > low))] = False; cut = np.array([hole[i, j] or hole[i, (j + 1) % seg] or hole[i + 1, j] or hole[i + 1, (j + 1) % seg] for i in range(R - 1) for j in range(seg)])
+    v, quads, dress = C.closed(P, mat=mat, slot=slot); kept = [q for q, x in zip(quads, cut) if not x]; count = {}
+    for q in kept:
+        for u, x in zip(q, q[1:] + q[:1]):
+            k = (min(u, x), max(u, x)); count[k] = count.get(k, 0) + 1
     nxt = {}
-    for (u, v_), k in count.items():
-        if k == 1 and face[u] and face[v_]:
-            nxt.setdefault(u, []).append(v_); nxt.setdefault(v_, []).append(u)
-    loop = [min(nxt, key=lambda i: out[i][1])]
+    for (u, x), k in count.items():
+        if k == 1 and u // seg > 0 and x // seg < R - 1 and u // seg < R - 1:
+            nxt.setdefault(u, []).append(x); nxt.setdefault(x, []).append(u)
+    loop = [min(nxt, key=lambda i: v[i, 1])]
     while True:
         go = [i for i in nxt[loop[-1]] if i not in loop[-2:]]
-        if not go or go[0] == loop[0] or len(loop) > 400:
+        if not go or go[0] == loop[0] or len(loop) > 300:
             break
         loop.append(go[0])
-    line = out[loop]
-    for _ in range(5):
+    line = v[loop]
+    for _ in range(14):
         line = (np.roll(line, 1, 0) + 2 * line + np.roll(line, -1, 0)) / 4
-    return thick(ch, thickness), line
+    move = np.zeros_like(v); move[loop] = line - v[loop]; near = np.zeros(len(v)); near[loop] = 1
+    for _ in range(3):  # neighbours come along
+        move = np.where((near > 0)[:, None], move, C.even(move, kept, 2, 0.8)); near = np.maximum(near, 0)
+    v = v + move; used = np.zeros(len(v), bool); used[np.unique(kept)] = True
+    solids = [(C.body(), _bf[(REF[_bf][:, :, 1] > 1.5).all(1)]), C.padded(under, low=1.05)]; row = np.arange(len(v)) // seg; edge = np.zeros(len(v)); edge[loop] = 1
+    pin = np.maximum(smooth(1.755, 1.80, v[:, 1]), edge * 0.55 * smooth(1.60, 1.70, v[:, 1])); ids = np.flatnonzero(used); to = np.full(len(v), -1); to[ids] = np.arange(len(ids)); fs = [[int(to[i]) for i in q] for q in kept]
+    out = C.fall(v[ids], fs, solids, pin=pin[ids], frames=frames, mass=mass, stiff=stiff, bend_=bend_, spare=spare, quality=6); rim_ = np.maximum(edge[ids], (row[ids] == R - 1) * 1.0)
+    # Round the skull the cloth lies on hair and lining and loses its pleats; the rest is only evened a little. Then the few long
+    # folds a worn hood really has there: from the temples down and round to the nape, where the weight of the cape pulls.
+    out = C.even(out, fs, 14, 0.7, pin=np.maximum(rim_, 1 - smooth(1.58, 1.67, out[:, 1]))); out = C.even(out, fs, soft, 0.5, pin=rim_ * 0.7)
+    # Behind the armpit the arm pinches the cape to a navel no wool would make: deep narrow pits are pulled flat.
+    for _ in range(3):
+        broad = C.even(out, fs, 24, 0.6, pin=rim_); pit = C.even(smooth(0.003, 0.009, -((out - broad) * normals(broad, fs)).sum(1)) * smooth(1.5, 1.47, out[:, 1]), fs, 5, 0.6); out = out + (broad - out) * np.clip(pit * 2.5, 0, 1)[:, None]
+    th = ang[ids % seg]; y = out[:, 1]; way_ = y + 0.13 * smooth(45, 180, np.abs(th)) + 0.012 * np.sin(np.radians(th) + ph[5]); fold = np.abs(np.cos(np.pi * way_ / 0.052)) ** 3 - 0.3; out = out + normals(out, fs) * (sweep * fold * smooth(48, 80, np.abs(th)) * smooth(1.785, 1.74, y) * smooth(1.53, 1.6, y) * (0.75 + 0.25 * np.sin(np.radians(th) * 2 + ph[2])))[:, None]
+    out = C.clear(out, fs, solids, 0.006); out = C.even(out, fs, 1, 0.5, pin=rim_)
+    ws = C.weights_at(out, ["chest", "clavL", "clavR", "upperarmL", "upperarmR"]); ws = C.even(ws, fs, 34, 0.8); t = smooth(1.485, 1.56, out[:, 1])[:, None]; up = smooth(1.545, 1.6, out[:, 1])[:, None]; ws = C.four(C.even(C.four(C.even(ws * (1 - t) + (rigid(len(out), "neck") * (1 - up) + rigid(len(out), "head") * up) * t, fs, 20, 0.6)), fs, 4, 0.5)); top_ = row[ids] == 0; out[top_] = out[top_].mean(0) + [0, 0.0035, 0]; ws[top_] = ws[top_].mean(0); still = C.unbend(out, ws)
+    full, W = v.copy(), np.zeros((len(v), len(NAMES))); full[ids] = still; W[ids] = ws; W[~used, INDEX["head"]] = 1; ch = outward(dress(full, W, cut), (0, 1.5, -0.04)); at = np.unique([i for q in ch.f for i in q]); back_ = np.full(len(ch.v), -1); back_[at] = np.arange(len(at)); ch = Chunk(ch.v[at], [[int(back_[i]) for i in q] for q in ch.f], ch.uv[at], mat, slot, "none", ch.w[at], 80)
+    line, lw = full[loop], W[loop]
+    for _ in range(8):  # the line itself is as smooth as the band sewn over it, and the cloth goes to meet it
+        line = (np.roll(line, 1, 0) + 2 * line + np.roll(line, -1, 0)) / 4; lw = (np.roll(lw, 1, 0) + 2 * lw + np.roll(lw, -1, 0)) / 4
+    kd = C.KDTree(len(loop))
+    for k, i in enumerate(loop):
+        kd.insert(full[i], k)
+    kd.balance()
+    for i, q in enumerate(ch.v):
+        _, k, d = kd.find(q)
+        if d < 0.02:
+            ch.v[i] = q + (line[k] - full[loop[k]]) * (1 - d / 0.02)
+    band = tube(line, brow, 7, closed=True, squash=0.75, mat=mat, slot=slot, sharp=80); band.w = np.repeat(np.concatenate([lw, lw[:1]]), 8, 0) if band.v.shape[0] == (len(line) + 1) * 8 else None
+    return [C.hem(ch, thickness, 0.034, 0.0018, 0.013), band], (line, ch), make_bvh(still, fs)
 
 
 def head_neck_weights(v):
@@ -410,27 +422,43 @@ def helmet_coif(p):
 
 @part
 def helmet_hood(p):
-    cloth, line = cowl("wool", "under", 0.2, 0.013, peak=0.045, dag=0.016, seg=112)
-    tail = tube([(0, 1.772, 0.075), (0.006, 1.765, 0.118), (0.016, 1.715, 0.15), (0.021, 1.63, 0.152), (0.016, 1.53, 0.142), (0.02, 1.44, 0.17)], [0.036, 0.026, 0.02, 0.017, 0.014, 0.009], 12, squash=0.75, mat="wool", slot="under", sharp=80)
-    tail.v = tail.v + weld_normals(tail) * (0.0035 * np.sin(tail.v[:, 1] * 130 + tail.v[:, 0] * 60))[:, None]
-    hem = tube(line, 0.0055, 7, closed=True, squash=0.7, mat="wool", slot="under", sharp=80)
-    for c in (tail, hem):
-        c.w = head_neck_weights(c.v)
-    p.add(cloth, tail, hem)
+    cloth, (_, plain), tree = cowl("wool", "under", 0.235, spare=0.03, bend_=2.0, wave=0.024)
+    # The point is drawn out into a tail and hangs down the back of the head on to the cape, wherever that turns.
+    def behind(x, y):
+        h = tree.ray_cast(Vector((x, y, 0.6)), Vector((0, 0, -1)), 1.0)[0]; return h.z if h is not None else 0.05
+    ys = np.linspace(1.735, 1.33, 15); xs = 0.004 + 0.018 * np.sin(np.arange(15) * 0.36); r = np.interp(np.arange(15), [0, 3, 14], [0.027, 0.02, 0.0135]); floor = np.array([max(behind(x, y + e) for e in (-0.012, 0, 0.012)) for x, y in zip(xs, ys)]) + r * 0.62; z = floor.copy()
+    for _ in range(12):
+        z[1:-1] = (z[:-2] + 2 * z[1:-1] + z[2:]) / 4; z = np.maximum(z, floor)
+    for _ in range(3):
+        z[1:-1] = (z[:-2] + 2 * z[1:-1] + z[2:]) / 4
+    at = np.concatenate([[(0, 1.785, behind(0, 1.785) - 0.034), (0.001, 1.762, behind(0, 1.762) - 0.012)], np.stack([xs, ys, z], 1)]); at[1:7] = (at[:6] + 2 * at[1:7] + at[2:8]) / 4; r = np.concatenate([[0.026, 0.029], r])
+    tail = tube(at, np.array(r), 10, squash=0.72, up=(0, 0, 1), mat="wool", slot="under", sharp=80); tail.v = tail.v + weld_normals(tail) * (0.002 * np.sin(tail.v[:, 1] * 90 + tail.v[:, 0] * 40))[:, None]
+    still = plain.v; kd = C.KDTree(len(still))
+    for i, q in enumerate(still):
+        kd.insert(q, i)
+    kd.balance(); tail.w = np.array([np.mean([plain.w[j] for _, j, _ in kd.find_n(q, 6)], 0) for q in tail.v])
+    p.add(cloth, tail)
 
 
 @part
 def helmet_leatherHood(p):
     # The Guild's fire hood: heavy leather, riveted seam, glass eyepieces pushed up on the brow.
-    hide, line = cowl("leather", "leather", 0.165, 0.018, wide=(0.098, 0.124, 0.12), open_deg=48, peak=0.0, neck=(0.1, 0.116, 0.096), rolls=0.006, folds=0.009, waves=5, grow=0.04, stiff=12, thickness=0.005)
-    chunks = [tube(line, 0.006, 7, closed=True, **LEATHER)]
-    seam = [(0, 1.70 + 0.108 * np.sin(a), SKULL[2] - np.cos(a) * (0.127 if np.cos(a) > 0 else 0.121)) for a in np.linspace(0.1, np.pi - 0.05, 16)]
-    chunks.append(tube(seam, 0.007, 6, squash=0.4, **LEATHER))
-    chunks += [rivet(q, unit(np.array(q) - SKULL), 0.0035, **BRASS) for q in seam[::2]]
+    hide, _, tree = cowl("leather", "leather", 0.2, wide=(0.1, 0.124, 0.112), face=(47, 1.722, 1.532), peak=0.0, neck=1.04, spare=0.0, sweep=0.0025, soft=6, stiff=25, bend_=9, mass=0.9, waves=4, wave=0.01, thickness=0.007, seed=3, crumple=0.6)
+    # Seam over the crown, strap and eyepieces lie on the hood as it fell.
+    def on(d, off=0.0, o=A3(0, 1.70, -0.05)):
+        d = unit(np.asarray(d, float)); h = tree.ray_cast(Vector(o + d * 0.4), Vector(-d), 0.36)[0]; return np.array(h if h is not None else tree.find_nearest(Vector(o + d * 0.12))[0]) + d * off
+    chunks = []; seam = [on((0, np.sin(a), -np.cos(a)), 0.002) for a in np.linspace(0.4, np.pi - 0.1, 18)]
+    seam = np.array(seam)
+    for _ in range(3):
+        seam[1:-1] = (seam[:-2] + 2 * seam[1:-1] + seam[2:]) / 4
+    chunks.append(tube(seam, 0.0036, 6, squash=2.6, up=(1, 0, 0), **LEATHER)); chunks += [rivet(q + unit(q - [0, 1.70, -0.05]) * 0.003, unit(q - [0, 1.70, -0.05]), 0.0038, **BRASS) for q in seam[1::2]]
+    strap = np.array([on((np.sin(a), 0.2 + 0.1 * np.cos(a), -np.cos(a)), 0.0035) for a in np.linspace(0, 2 * np.pi, 40, endpoint=False)])
+    for _ in range(3):
+        strap = (np.roll(strap, 1, 0) + 2 * strap + np.roll(strap, -1, 0)) / 4
+    chunks.append(tube(strap, 0.0095, 6, squash=0.3, closed=True, mat="leather", slot="dark"))
     for s in (1, -1):
-        q = rim_loop(1.735, 0.098, 0.13, 0.12, 2, s * 17, s * 18)[0]; n = unit((q - SKULL) * [1, 0.9, 1])
-        chunks += [revolve([(0.026, -0.006), (0.027, 0.006), (0.024, 0.012), (0.0205, 0.012), (0.02, 0.006)], 16, **BRASS).move(rot=frame(n)).move(q), revolve([(0.0215, 0.007), (0.012, 0.0095), (0.0003, 0.0105)], 14, mat="glass", slot="dark").move(rot=frame(n)).move(q)]
-    chunks.append(tube(rim_loop(1.733, 0.1, 0.131, 0.123), 0.008, 6, squash=0.3, closed=True, **LEATHER))
+        d = unit(A3(s * 0.27, 0.32, -1)); q = on(d, 0.004); n = unit(d * [1, 0.8, 1])
+        chunks += [revolve([(0.024, -0.01), (0.0265, 0.006), (0.024, 0.013), (0.0205, 0.013), (0.02, 0.006)], 16, **BRASS).move(rot=frame(n)).move(q), revolve([(0.0215, 0.007), (0.012, 0.0095), (0.0003, 0.0105)], 14, mat="glass", slot="dark").move(rot=frame(n)).move(q)]
     for c in chunks:
         c.w = head_neck_weights(c.v); p.add(c)
     p.add(hide)
@@ -799,7 +827,6 @@ def hand_mesh(offset, sub=0, cuff=0.0, only="handfing", ease=0):
     return vv, ff, WEIGHTS[use], use, f
 
 
-from kitlib import _bf  # noqa: E402
 
 
 @part
