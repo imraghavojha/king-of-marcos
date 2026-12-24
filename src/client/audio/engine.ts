@@ -114,7 +114,7 @@ export class Scene {
 
   update(dt: number) {
     const { ctx, mixer, space, ac } = this, c = ctx.camera.position, m = ctx.camera.matrixWorld.elements;
-    if (!mixer) return;
+    if (!mixer || this.deaf()) return;
     this.settings();
     // The ear sits between the camera and the head, so walls behind the camera do not muffle the fight.
     const at = ctx.local?.position, k = at && !this.film.playing ? 0.6 : 0, x = c.x + ((at?.[0] ?? c.x) - c.x) * k, y = c.y + ((at ? at[1] + 1.6 : c.y) - c.y) * k, z = c.z + ((at?.[2] ?? c.z) - c.z) * k;
@@ -134,6 +134,14 @@ export class Scene {
     if ((this.wait -= dt) <= 0) { this.wait = 0.1; mixer.sweep(); }
     this.master();
     this.core.flush();
+  }
+
+  /** Until the first click, and in a tab nobody sees, the browser holds all sound back. Nothing is said to nobody, and nothing piles up for later. */
+  private deaf() {
+    const { ac, core } = this;
+    if (ac.state === 'suspended' && !('startRendering' in ac)) return true;
+    if (core.lost) { core.lost = false; this.told.fill(-1); this.mixer.silence(); this.reverb.lost(); this.music.lost(); }
+    return false;
   }
 
   /** Solo time stands still in the menu. So does the sound, apart from the score, which steps back. */

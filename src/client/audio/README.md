@@ -6,21 +6,40 @@ The mix is worked out from sim events and snapshots only. Nothing here changes p
 |---|---|
 | `index.ts` | The client module. Opens the audio context and wakes it on the first click or key |
 | `engine.ts` | `Scene`: owns everything below, places the ear, reads the settings, pauses with the game |
-| `bank.ts` | Opus files in memory, decoded on first use, oldest dropped at 110 MB (Low) or 220 MB |
+| `bank.ts` | Opus files in memory, decoded on first use, oldest dropped at 80 MB (Low) or 160 MB. The last sections of the score stay decoded |
 | `sounds.ts` | The mix as one table: loudness, reach, priority and copies for every kind of sound |
-| `mixer.ts` | Fixed channels, priorities, distance, delay by the speed of sound, walls, loops |
-| `space.ts` | Rays and the hero building's name pick one of 21 rooms, each with its own reverb. Muffling through walls |
-| `master.ts` | Worklet: guns push the rest down, limiter below -1 dB true peak, night mode, mono |
+| `mixer.ts` | Decides what is worth hearing: a fixed set of voices, priorities, distance, delay by the speed of sound, walls, loops |
+| `core.ts` | The game thread's end of the mixer: a ring of commands in shared memory, and samples handed over without a copy |
+| `dsp.ts` | The mixer itself: voices, one shared room, ducking, levelling, limiter below -1 dB true peak, night mode, mono |
+| `worklet.ts`, `packer.ts` | The audio thread that runs `dsp.ts`, and a helper that turns decoded sound into 16 bit |
+| `space.ts` | Rays and the hero building's name pick one of 21 rooms: how long it rings below, in the middle and above, its size, its flutter. Muffling through walls |
 | `fight.ts`, `host.ts`, `body.ts`, `place.ts` | Events, the army, players and vehicles, weather and rooms |
 | `cues.ts` | Mission signals and spoken lines. Add a rule here for a new signal |
 | `film.ts` | Sound for the scenes in `src/client/stage/film`: picks the sample for each cue, stops on a skip, and holds the silence after the opening |
 | `music.ts` | Which cue plays, which of its layers are open, changes on bar lines |
+
+## What it costs
+
+Everything between a decoded sample and the loudspeaker runs in one worklet, because a graph of a hundred Web Audio nodes costs the same whether they sound or not. The numbers are million processor cycles for each frame of a 30 fps game, all threads together, from `cost.mjs`:
+
+COSTTABLE
+
+Rules that keep it there:
+
+- No Web Audio nodes for sounds, no automation, no convolvers. A new effect goes into `dsp.ts` and must cost nothing while it is not used.
+- Nothing is allocated per frame, on either thread. `core.say` takes numbers only.
+- `low` is the lean mode: 36 voices instead of 56 or 80, a room at half the sample rate, five takes of each sound instead of all, one decoder at a time with rests in between, words decoded when they are spoken. The room keeps its length and level.
+- The worklet is a file, never a script put together in memory: the policy of `server/static.ts` would refuse it, and only on the real server. `built.mjs` checks this.
 
 ## Working on it
 
 Nobody may play sound on the shared Mac. Listen with files:
 
 ```sh
+node --test --experimental-strip-types --no-warnings tools/audio/listen/core.test.mjs       # the mixer: start on the sample, rooms, limiter, cost
+node --experimental-strip-types --no-warnings tools/audio/listen/built.mjs                # does it also work bundled, under the real server's rules?
+node tools/audio/listen/cost.mjs --scenes battle,quiet --tier low                         # processor time per thread. --old DIR for an earlier version
+python3 tools/audio/listen/standin.py                                                     # no packed sounds here? makes made-up ones of the right length and level
 tools/heavy.sh node tools/audio/listen/scenes.mjs --out /tmp/scenes --scenes fight,library   # scripted, offline
 node tools/audio/listen/game.mjs --mission yard --seconds 25 --out /tmp/yard.wav             # the real game with a bot
 python3 tools/audio/listen/names.py                                                       # names without a sound

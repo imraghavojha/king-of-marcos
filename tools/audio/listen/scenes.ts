@@ -170,13 +170,16 @@ async function render(name: string, only: 'all' | 'fx' | 'music' = 'all', volume
   const ctx = { tier: asked.get('tier') ?? 'high', assets: assetsWith(asked.get('pack') ?? ''), transport: { playerId: 0 }, camera: { position, matrixWorld: { elements: matrix } }, params: new URLSearchParams(), snapshot, previous: snapshot, alpha: 0, world: null,
     environment: { weather: script.weather ?? 'clear', hour: script.hour ?? 9, day: 363, wetness: 0, snow: 0, wind: [1, 0, 0.3] }, level: { mission: { id: script.mission, objectives: [], areas: {}, weapons: ['carbine', 'pumpShotgun', 'huntingRifle', 'battleRifle'] }, world: { boxes: [], ground: null } }, local: { state: me, position: stage.at } } as unknown as ClientContext;
   const scene = (stage.scene = new Scene(ac, ctx)), any = scene as any;
+  // Seconds of sound decoded, by kind, before and during the scene.
+  const decoded: Record<string, number[]> = {}; let running = 0;
+  if (asked.has('decoded')) { any.bank.seen = (id: string, take: any) => { const k = id.split('.')[0]; (decoded[k] ??= [0, 0])[running] += take.seconds; }; const stems = any.bank.stems.bind(any.bank); any.bank.stems = async (c: string, i: number) => { const b = await stems(c, i); for (const s of Object.values(b) as AudioBuffer[]) (decoded.MUSIC ??= [0, 0])[running] += s.duration * s.numberOfChannels; return b; }; }
   await scene.open(ac.destination);
   Object.assign(scene.space, { place: script.place, indoors: script.indoors, width: script.indoors ? 6 : 25 });
   if (!script.music) scene.music.update = () => {};
   script.start?.(stage);
   let busy = 0, peak = 0, sum = 0, live = 0; const log: string[] = [], dt = 1 / 30, frames = Math.floor(seconds * 30) - 1, places: string[] = [], states: any[] = [], heard: string[] = [];
   if (name === 'touches' || name === 'mass') scene.mixer.heard = (kind, id, _b, when, level) => { if (kind === 'play' || (kind === 'cut' && id.startsWith('mass'))) heard.push(`${when.toFixed(2)} ${kind === 'cut' ? 'stop ' : ''}${id} ${(20 * Math.log10(level + 1e-6)).toFixed(0)}`); };
-  const settle = async () => { for (let k = 0; k < 200; k++) { const waiting = [...any.bank.sounds.values()].some((x: any) => x.pending) || (any.music.next && !any.music.next.buffers); if (!waiting) return; await new Promise((r) => setTimeout(r, 1)); } };
+  const settle = async () => { for (let k = 0; k < 200; k++) { const waiting = [...any.bank.sounds.values()].some((x: any) => x.pending) || (any.music.next && !any.music.next.buffers); if (!waiting) return any.core?.arrived(); await new Promise((r) => setTimeout(r, 1)); } };
   const frame = async (i: number) => {
     stage.t = i * dt; snapshot.tick = i;
     const every = (s: number, o = 0) => Math.floor((stage.t - o) / s) !== Math.floor((stage.t - dt - o) / s) && stage.t >= o;
@@ -196,12 +199,12 @@ async function render(name: string, only: 'all' | 'fx' | 'music' = 'all', volume
     await settle();
   };
   for (let i = 1; i <= frames; i++) void ac.suspend(i * dt).then(async () => { try { await frame(i); } catch (e) { log.push(String((e as Error).stack ?? e)); } await ac.resume(); });
-  await frame(0);
+  await frame(0); running = 1;
   await (window as any).__mark?.('begin');
   const from = performance.now(), result = await ac.startRendering(), wall = performance.now() - from;
   await (window as any).__mark?.('end');
   const l = result.getChannelData(0), r = result.getChannelData(1), pcm = new Float32Array(l.length * 2);
   for (let i = 0; i < l.length; i++) { pcm[i * 2] = l[i]; pcm[i * 2 + 1] = r[i]; }
-  return { pcm, info: { seconds, wallMs: Math.round(wall), logicMs: +(busy / sum).toFixed(3), channels: peak, played: scene.mixer.played, dropped: scene.mixer.dropped, live: +(live / sum).toFixed(1), decodedMB: Math.round(scene.bank.decodedBytes / 1e6), music: places, states, heard, errors: [...new Set(log)].slice(0, 5) } };
+  return { pcm, info: { seconds, wallMs: Math.round(wall), logicMs: +(busy / sum).toFixed(3), channels: peak, played: scene.mixer.played, dropped: scene.mixer.dropped, live: +(live / sum).toFixed(1), decodedMB: Math.round(scene.bank.decodedBytes / 1e6), music: places, states, heard, decoded, errors: [...new Set(log)].slice(0, 5) } };
 }
 Object.assign(window, { __scenes: { names: Object.keys(SCENES), render, async save(name: string, only: any, volume: number, file: string) { const { pcm, info } = await render(name, only, volume); await (window as any).__write(file, ''); const bytes = new Uint8Array(pcm.buffer); for (let o = 0; o < bytes.length; o += 3e6) { let s = ''; const part = bytes.subarray(o, o + 3e6); for (let i = 0; i < part.length; i += 32768) s += String.fromCharCode(...part.subarray(i, i + 32768)); await (window as any).__write(file, btoa(s)); } return info; } } });

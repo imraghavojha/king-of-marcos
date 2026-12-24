@@ -6,19 +6,22 @@ import { applyDamage, loadLevel } from '../../../src/client/core/level.ts';
 import { settings } from '../../../src/client/core/settings.ts';
 import { Scene } from '../../../src/client/audio/engine.ts';
 import { CHARACTERS } from '../../../src/shared/constants.ts';
+import type { Take } from '../../../src/client/audio/bank.ts';
+import { assetsWith } from './pack.ts';
 import { eyeHeight } from '../../../src/shared/movement.ts';
 import type { SimEvent, Snapshot } from '../../../src/shared/types.ts';
 import { Game } from '../../../src/sim/index.ts';
 import { pilot as opening } from '../../../tests/missions/opening-pilot.ts';
 import { pilot as middle } from '../../../tests/missions/b-pilot.ts';
 import { plans } from '../../../tests/missions/b-plans.ts';
-import { pilot as late } from '../../../tests/missions/c-pilot.ts';
 import { navigator as paths } from '../../../tests/missions/c-path.ts';
 
 const HZ = 30, RATE = 48000;
 
 async function setup(id: string, seed: number, skill: number) {
   const level = await loadLevel(id, devAssets()), n = Number(id.slice(0, 2)), m = level.mission;
+  // Only fetched when a late mission is played: this bot is often being worked on.
+  const late = n > 10 ? (await import('../../../tests/missions/c-pilot.ts')).pilot : null!;
   const make = () => {
     const game = new Game({ mission: id, seed, players: [{ id: 0, character: CHARACTERS[0], name: '' }] }, { mission: m, tiles: level.tiles as ArrayBuffer[], ground: level.ground as ArrayBuffer, parked: level.parked ?? undefined, cityIndex: level.cityIndex ?? undefined, capacity: 3000 });
     const bot: any = n <= 5 ? opening(m, skill, seed, game.world) : n <= 10 ? middle(m, plans[n] ?? {}, skill, seed, game.world) : wrap(late(m, skill, seed, true, game.world, paths(game.world)));
@@ -39,10 +42,10 @@ function length(make: () => { game: Game; bot: any }, cap: number) {
 }
 
 const BANDS = [[0, 300], [300, 4000], [4000, 24000]];
-const known = new WeakMap<AudioBuffer, number[]>();
+const known = new WeakMap<object, number[]>();
 /** Loudest tenth of a second of a take, in the same three bands as the meter. */
-function loudness(b: AudioBuffer) {
-  let v = known.get(b);
+function loudness(take: Take | AudioBuffer, b = take as AudioBuffer) {
+  let v = known.get(take);
   if (v) return v;
   const x = b.getChannelData(0), best = [0, 0, 0], sum = [0, 0, 0]; let l = 0, m = 0, n = 0;
   for (let i = 0; i < x.length; i++) {
@@ -51,13 +54,13 @@ function loudness(b: AudioBuffer) {
     if (++n === 4800 || i === x.length - 1) { for (let k = 0; k < 3; k++) { best[k] = Math.max(best[k], sum[k] / 4800); sum[k] = 0; } n = 0; }
   }
   // Two channels, as the meter adds them.
-  known.set(b, (v = best.map((p) => +(10 * Math.log10(p * 2 + 1e-12)).toFixed(1))));
+  known.set(take, (v = best.map((p) => +(10 * Math.log10(p * 2 + 1e-12)).toFixed(1))));
   return v;
 }
 
 async function play(id: string, { seed = 1, skill = 1, cap = 720, volume = 1, tier = 'high', from = 0, audio = '' } = {}) {
   const { level, make } = await setup(id, seed, skill), run = length(make, cap), seconds = run.ticks / HZ - from + 5, { game, bot } = make();
-  const ac = new OfflineAudioContext(2, Math.ceil(seconds * RATE), RATE), assets = audio ? { ...devAssets(), buffer: async (p: string) => (await fetch(p.startsWith('audio/') ? audio + p.slice(6) : `/assets/built/${p}`)).arrayBuffer(), json: async (p: string) => (await fetch(p.startsWith('audio/') ? audio + p.slice(6) : `/assets/built/${p}`)).json() } : devAssets();
+  const ac = new OfflineAudioContext(2, Math.ceil(seconds * RATE), RATE), assets = assetsWith(audio);
   let r = 12345; Math.random = () => { r = (Math.imul(r, 1103515245) + 12345) & 0x7fffffff; return r / 0x7fffffff; };
   Object.assign(settings, { volume, music: 0.7, effects: 1, voices: 1, night: false, mono: false });
   let { snapshot } = game.tick(), events: SimEvent[] = [], tick = 1;
@@ -67,14 +70,16 @@ async function play(id: string, { seed = 1, skill = 1, cap = 720, volume = 1, ti
     tier, assets, transport: { playerId: 0 }, camera, params: new URLSearchParams(), level, world: null, snapshot, previous: snapshot, alpha: 0,
     environment: { weather: 'clear', hour: 8, day: 363, wetness: 0, snow: 0, wind: [1, 0, 0.3] }, local: { state: snapshot.players[0], position: at },
   } as unknown as ClientContext;
-  const scene = new Scene(ac, ctx), any = scene as any, meter: number[][] = [], log: any[] = [], marks: any[] = [], errors = new Set<string>(), ids = new WeakMap<AudioBuffer, string>();
+  const scene = new Scene(ac, ctx), any = scene as any, meter: number[][] = [], log: any[] = [], marks: any[] = [], errors = new Set<string>(), ids = new WeakMap<object, string>();
+  // Measured before the samples are handed over to the mixer.
+  any.bank.seen = (_: string, take: Take, b: AudioBuffer) => { loudness(take, b); };
   await scene.open(ac.destination, (m) => meter.push([...m].map((v, i) => (i < 15 ? +(10 * Math.log10(v + 1e-12)).toFixed(1) : +v.toFixed(2)))));
   let serial = 0;
   let logging = 0;
-  scene.mixer.heard = (kind, name, buffer, when, gain, bus, flags, left) => {
+  scene.mixer.heard = (kind, name, buffer: any, when, gain, bus, flags, left) => {
     const t0 = performance.now();
     if (buffer && !ids.has(buffer)) ids.set(buffer, `${name}#${++serial}`);
-    log.push([kind, +when.toFixed(3), kind === 'cut' ? ids.get(buffer!) : name, buffer ? ids.get(buffer)!.split('#')[1] : '', +(20 * Math.log10(gain + 1e-6)).toFixed(1), bus, flags, +Math.min(999, left).toFixed(2), buffer && kind !== 'cut' ? loudness(buffer) : 0, buffer ? +buffer.duration.toFixed(2) : 0]);
+    log.push([kind, +when.toFixed(3), kind === 'cut' ? ids.get(buffer!) : name, buffer ? ids.get(buffer)!.split('#')[1] : '', +(20 * Math.log10(gain + 1e-6)).toFixed(1), bus, flags, +Math.min(999, left).toFixed(2), buffer && kind !== 'cut' ? loudness(buffer) : 0, buffer ? +(buffer.seconds ?? buffer.duration).toFixed(2) : 0]);
     logging += performance.now() - t0;
   };
   const look = (s: Snapshot) => {
@@ -83,7 +88,7 @@ async function play(id: string, { seed = 1, skill = 1, cap = 720, volume = 1, ti
     e[8] = -f[0]; e[9] = -f[1]; e[10] = -f[2];
     camera.position.x = at[0] - f[0] * back; camera.position.y = at[1] + eyeHeight(p) + 0.2 - f[1] * back; camera.position.z = at[2] - f[2] * back;
   };
-  const settle = async () => { for (let k = 0; k < 400; k++) { if (![...any.bank.sounds.values()].some((x: any) => x.pending) && !(any.music.next && !any.music.next.buffers)) return; await new Promise((ok) => setTimeout(ok, 1)); } };
+  const settle = async () => { for (let k = 0; k < 400; k++) { if (![...any.bank.sounds.values()].some((x: any) => x.pending) && !(any.music.next && !any.music.next.buffers)) return any.core?.arrived(); await new Promise((ok) => setTimeout(ok, 1)); } };
   let goal = '', place = '', cue = '', spent = 0, worst = 0, frames = 0;
   const frame = async () => {
     const time = ac.currentTime;
@@ -110,7 +115,7 @@ async function play(id: string, { seed = 1, skill = 1, cap = 720, volume = 1, ti
     if (scene.space.place !== place) marks.push([now, 'place', (place = scene.space.place)]);
     if (scene.music.playing !== cue) marks.push([now, 'music', (cue = scene.music.playing) || 'silence']);
     // What is being held right now, once a second.
-    if (frames % HZ === 0) for (const c of any.mixer.all) if (c.loop?.channel === c && c.source?.buffer) log.push(['held', now, c.loop.id, '', +(20 * Math.log10(c.level + 1e-6)).toFixed(1), c.spec.bus, c.flags, 0, loudness(c.source.buffer), 1]);
+    if (frames % HZ === 0) for (const c of any.mixer.all) if (c.loop?.channel === c && (c.take ?? c.source?.buffer)) log.push(['held', now, c.loop.id, '', +(20 * Math.log10(c.level + 1e-6)).toFixed(1), c.spec.bus, c.flags, 0, loudness(c.take ?? c.source.buffer), 1]);
     if (d > 3) marks.push([now, 'slow frame', d.toFixed(1)]);
     await settle();
   };

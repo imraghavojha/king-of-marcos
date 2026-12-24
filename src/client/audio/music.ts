@@ -1,4 +1,4 @@
-import type { Bank } from './bank.ts';
+import type { Bank, Layer } from './bank.ts';
 import { BUS, FLAT_MODE, OP, type Core } from './core.ts';
 import type { Scene } from './engine.ts';
 import { toGain } from './sounds.ts';
@@ -6,9 +6,9 @@ import { toGain } from './sounds.ts';
 /** How open each layer is, in decibels. -60 is closed. */
 type Mix = Record<'bed' | 'pulse' | 'lead' | 'power', number>;
 interface Section { cue: string; index: number; start: number; end: number; bar: number; parts: Part[] }
-/** One layer of a section: its voice and samples in core.ts, and the level it was last told. */
-interface Part { stem: string; voice: number; slot: number; level: number }
-interface Next { cue: string; index: number; buffers: Record<string, AudioBuffer> | null; bar: number; length: number }
+/** One layer of a section: its voice in core.ts and the level it was last told. */
+interface Part { stem: string; voice: number; level: number }
+interface Next { cue: string; index: number; buffers: Layer[] | null; bar: number; length: number }
 
 /** Voices for the score: four layers each of what plays, what fades and what fades behind that. */
 export const SCORE = 16;
@@ -54,6 +54,8 @@ export class Music {
   /** `first`: the first of its own voices in core.ts. */
   constructor(ac: BaseAudioContext, bank: Bank, scene: Scene, core: Core, first: number) { this.ac = ac; this.bank = bank; this.scene = scene; this.core = core; this.first = first; }
 
+  /** Everything it said was lost. It begins again. */
+  lost() { for (let v = 0; v < SCORE; v++) this.core.say(OP.stop, this.first + v, 0.1); this.inUse.fill(0); this.now = this.next = null; this.fading.length = 0; }
   reset() { this.tension = 0; this.fought = 0; this.wonUntil = 0; this.hopeUntil = 0; this.bossUntil = 0; this.mood = ''; this.ended = false; this.calmSince = this.ac.currentTime; this.stopAll(1.2); this.restUntil = this.ac.currentTime + 1.5; }
   /** A goal reached after a real fight earns its music. */
   won(final: boolean) { if (final) this.ended = true; else if (this.fought > 25) { this.wonUntil = this.ac.currentTime + 18; this.hopeUntil = this.ac.currentTime + 140; this.fought = 0; } }
@@ -133,19 +135,19 @@ export class Music {
     if (index === last && sections.length > 1) index = (index + 1) % sections.length;
     const next: Next = { cue, index, buffers: null, bar: sections[index].bar, length: sections[index].len };
     this.next = next;
-    this.bank.stems(cue, index).then((buffers) => { next.buffers = buffers; }, (error) => { console.warn(`Music ${cue} could not be loaded`, error); if (this.next === next) this.next = null; this.restUntil = this.ac.currentTime + 20; });
+    this.bank.section(cue, index).then((buffers) => { next.buffers = buffers; }, (error) => { console.warn(`Music ${cue} could not be loaded`, error); if (this.next === next) this.next = null; this.restUntil = this.ac.currentTime + 20; });
   }
 
   private begin(n: Next, at: number) {
     const mix = this.mix(n.cue), parts: Part[] = [];
     if (this.merged) mix.power = Math.max(mix.power, mix.pulse - 2);
-    for (const [stem, buffer] of Object.entries(n.buffers!)) {
-      const v = this.inUse.findIndex((until) => until <= at), length = buffer.duration, slot = this.core.put(buffer);
-      if (v < 0) { this.core.free(slot); continue; }
+    for (const { stem, slot, seconds } of n.buffers!) {
+      const v = this.inUse.findIndex((until) => until <= at);
+      if (v < 0) continue;
       const level = this.level(mix[stem as keyof Mix]);
-      this.inUse[v] = at + length + 0.1;
+      this.inUse[v] = at + seconds + 0.1;
       this.core.say(OP.start, this.first + v, slot, Math.round(at * this.core.rate), 1, 0, 0, 0, BUS.music, FLAT_MODE, level, 20000);
-      parts.push({ stem, voice: v, slot, level });
+      parts.push({ stem, voice: v, level });
     }
     this.now = { cue: n.cue, index: n.index, start: at, end: at + n.length, bar: n.bar, parts };
     this.lastIndex.set(n.cue, n.index);
@@ -173,7 +175,7 @@ export class Music {
   private stopParts(s: Section, tau: number, at = 0) { for (const p of s.parts) { this.core.say(OP.stop, this.first + p.voice, tau, Math.round(at * this.core.rate)); this.inUse[p.voice] = Math.min(this.inUse[p.voice], (at || this.ac.currentTime) + tau * 11); } }
   /** Lets go of what has sounded. */
   private tidy(t: number) {
-    for (let i = this.fading.length - 1; i >= 0; i--) if (this.fading[i].end + 4 < t) { for (const p of this.fading[i].parts) this.core.free(p.slot); this.fading.splice(i, 1); }
+    for (let i = this.fading.length - 1; i >= 0; i--) if (this.fading[i].end + 4 < t) this.fading.splice(i, 1);
   }
 
   /** Low downloads two layers instead of four: pulse and power share one. */

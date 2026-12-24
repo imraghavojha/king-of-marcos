@@ -15,15 +15,19 @@ export function pack(args) {
   return at.startsWith('..') ? `/@fs${resolve(found)}/` : `/${at}/`;
 }
 
+/** Never on a speaker. The Mac has Chrome, cloud machines have a browser of their own. */
+export async function chrome(more = []) {
+  const args = ['--mute-audio', '--js-flags=--max-old-space-size=8192', ...more], own = '/opt/pw-browsers/chromium';
+  return chromium.launch(existsSync(own) ? { executablePath: own, headless: true, args } : { channel: 'chrome', headless: true, args });
+}
+
 /** `old`: a folder with an earlier copy of src/client/audio in `client`. Its imports are followed as if it still stood there. */
 export async function open(html, args = {}) {
   const old = args.old && resolve(args.old), here = resolve('src/client/audio');
   const swap = { name: 'old-sound', enforce: 'pre', async resolveId(id, from) { if (!old || !from) return null; if (id.endsWith('src/client/audio/engine.ts')) return join(old, 'client/engine.ts'); if (from.startsWith(join(old, 'client')) && id.startsWith('../')) return resolve(here, id); return null; } };
   const server = await createServer({ plugins: [swap], logLevel: 'error', cacheDir: `node_modules/.vite-listen`, optimizeDeps: { entries: [`tools/audio/listen/${html}`] }, server: { port: 6100 + Math.floor(Math.random() * 800), strictPort: false, hmr: false, watch: null, fs: { allow: [process.cwd(), ...(old ? [old] : []), ...(args.pack ? [resolve(args.pack)] : [])] } } });
   await server.listen();
-  const flags = ['--mute-audio', '--js-flags=--max-old-space-size=8192'];
-  // The Mac has Chrome, cloud machines have the browser that came with Playwright.
-  const browser = await chromium.launch({ channel: 'chrome', headless: true, args: flags }).catch(() => chromium.launch({ headless: true, args: flags }));
+  const browser = await chrome();
   const close = async () => { await browser.close(); await server.close(); };
   const page = async (query = '', ready = '__scenes') => {
     const p = await browser.newPage();

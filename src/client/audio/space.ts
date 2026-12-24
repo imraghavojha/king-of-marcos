@@ -54,6 +54,7 @@ export class Reverb {
   private place: Place | null = null;
   private since = -10;
   constructor(core: Core) { this.core = core; }
+  lost() { this.place = null; this.since = -10; }
   set(place: Place, now: number) {
     if (place === this.place || now - this.since < 0.9) return;
     this.since = now; this.place = place;

@@ -7,7 +7,7 @@ import { open, options, pack, threads } from './pages.mjs';
 const args = options(), seconds = Number(args.seconds ?? 20), scenes = (args.scenes ?? 'battle,mass,storm,quiet').split(','), MHZ = Number(args.mhz ?? /cpu MHz\s*:\s*([\d.]+)/.exec(readFileSync('/proc/cpuinfo', 'utf8'))?.[1] ?? 2800);
 const base = pack(args), room = await open('scenes.html', args), rows = [];
 // Names are cut at 15 letters by the system.
-const PART = [['audio thread', /Audio/], ['decoding', /Decod|ThreadPool|HRTF|Reverb/]];
+const PART = [['audio thread', /Audio/], ['decoding', /Decod|ThreadPool|DedicatedWorker|HRTF|Reverb/]];
 try {
   for (const tier of (args.tier ?? 'low').split(',')) for (const name of scenes) {
     const page = await room.page(`tier=${tier}&pack=${encodeURIComponent(base)}`);
