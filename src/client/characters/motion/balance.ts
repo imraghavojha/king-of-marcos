@@ -49,6 +49,6 @@ export class Balance {
     // The place he is shown at may not leave the place where he can be hit.
     const l = Math.hypot(this.x, this.z); if (l > this.most) { const nx = this.x / l, nz = this.z / l, out = this.vx * nx + this.vz * nz; this.x = nx * this.most; this.z = nz * this.most; if (out > 0) { this.vx -= nx * out; this.vz -= nz * out; } }
     // The back is a softer spring than the legs: it goes with the blow and comes back.
-    this.sax += (-90 * this.tipX - 15 * this.sax) * h; this.saz += (-90 * this.tipZ - 15 * this.saz) * h; this.tipX += this.sax * h; this.tipZ += this.saz * h; this.alarm += (Math.min(1, Math.max(0, Math.hypot(cx, cz) - HOLD * 0.6) * 5) - this.alarm) * Math.min(1, h * 9);
+    this.sax += (-90 * this.tipX - 15 * this.sax) * h; this.saz += (-90 * this.tipZ - 15 * this.saz) * h; this.tipX += this.sax * h; this.tipZ += this.saz * h; this.alarm += (Math.min(1, Math.max(0, Math.hypot(cx, cz) - HOLD) * 6) - this.alarm) * Math.min(1, h * 9);
   }
 }
