@@ -14,6 +14,7 @@ import { FOOT, GO, HOME, LEVER } from '../../content/missions/05-still-water/cab
 import { FIRST, KNOCKS, ROUND, theyRing } from '../../content/missions/05-still-water/call.ts';
 import { planks } from '../../content/missions/05-still-water/walk.ts';
 import { route } from '../../tools/lab/route.ts';
+import { wearing } from '../../src/client/characters/players/wear.ts';
 import { allSilent } from '../../content/missions/05-still-water/quiet.ts';
 import { CRUMBS, CUP, GRASS, LINE, LOG, RACK, RING, SHUTTER, TEACHER, WAITER } from '../../content/missions/05-still-water/life.ts';
 import { along, areas, BELLS, COAT, DECK, FLOOR, HALF, HALL, hall, inHall, LAKE, LAST, pocket, ROTTEN, STAND, start as START, STRINGS, TOWER, walk } from '../../content/missions/05-still-water/places.ts';
@@ -660,7 +661,12 @@ test('the stage follows a whole game: every thing somewhere, once, and the lamps
   seenAll('ticketShutter', 'shoe15', 'fled25', 'secondCup', 'waiterLamp', 'poured', 'bird4');
   use(h, 'cowl');
   look(h, 2, hall(10, 0.3, 0));
-  seenAll('coatRail', 'coatOn0', 'lineDown', 'crust');
+  seenAll('coatRail', 'lineDown', 'crust');
+  // The coat is on the player himself, and only until he shoots.
+  assert.equal(wearing(h.mission.id, shown(h)).get(0), 'brother');
+  run(h, 0.5, { buttons: Button.fire });
+  run(h, 0.5);
+  assert.equal(wearing(h.mission.id, shown(h)).size, 0);
   const l = from('lake');
   time.reset();
   look(l, 8, [836, -39, -510]);
