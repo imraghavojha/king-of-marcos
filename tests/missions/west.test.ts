@@ -125,7 +125,7 @@ test('a wrecked bus is replaced, and the empty one drives home by itself', () =>
   g.runtime.vehicle('coach')!.health = 0;
   run(g, 1.5, [-690, 10, 70]);
   assert.equal(coach(g.runtime)?.tag, 'second');
-  for (let s = 0; s < 240 && act(g) === 'out'; s++) { const at = coach(g.runtime)!.position; run(g, 1, [at[0] + 30, at[1], at[2]]); }
+  for (let s = 0; s < 330 && act(g) === 'out'; s++) { const at = coach(g.runtime)!.position; run(g, 1, [at[0] + 30, at[1], at[2]]); }
   assert.equal(act(g), 'counted');
   run(g, 2);
   assert.equal(g.s.objective, null);
@@ -176,6 +176,12 @@ test('the marker stays on the bus until somebody sits in it, however long that t
 test('the bus does not leave while somebody is still on the deck above it', () => {
   const g = out(), from = [...coach(g.runtime)!.position], roof = edge(14, -7);
   run(g, 90, roof);
+  assert.ok(near(coach(g.runtime)!.position, from));
+});
+test('whoever fights beside the bus still has it after a minute and a half', () => {
+  const g = out(), from = [...coach(g.runtime)!.position];
+  run(g, 2, beside(g));
+  run(g, 90, [from[0] + 22, from[1], from[2]]);
   assert.ok(near(coach(g.runtime)!.position, from));
 });
 test('the order to drive is given at the bus and not on the roof', () => {

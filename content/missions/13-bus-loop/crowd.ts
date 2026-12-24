@@ -203,14 +203,16 @@ export function ride(c: C) {
   }
   if (counters['bus/home'] !== undefined) return;
   // Nobody in it leaves without the people who came for them. It stands until somebody is there, however long he needs down the stairs, and
-  // then 40 s more, because the seat at the wheel is his. If he would rather walk it rolls beside him, no faster than he can run, and stops
-  // when he falls behind. Only when nobody is anywhere near for 40 s does it go home alone.
+  // then two minutes more, because the seat at the wheel is his and somebody may be fighting beside it. If he would rather walk it rolls
+  // beside him, no faster than he can run, and stops when he falls behind. Only when nobody has been near for 40 s does it go home alone.
   const up = c.players.filter((p) => p.health > 0), flatly = Math.min(...up.map((p) => flat(p.position, bus.position))), far = Math.min(...up.map((p) => away(p.position, bus.position)));
   // Whoever stands on the same ground not far off has seen it too, and walks because he wants to.
   if (far < 14 || (c.elapsed > 20 && far < 40)) mark(c, 'bus/met');
   const met = since(c, 'bus/met'), lost = flatly > (met < 0 ? 60 : 40);
-  if (lost && (counters.lost = (counters.lost ?? 0) + 1) >= 1200) mark(c, 'bus/met');
-  steer(c, (lost && counters.lost < 1200) || (!lost && met < 40) ? 0 : lost ? 8.5 : far < 9 ? 3 : 4.6);
+  // Whoever comes back is not lost any more.
+  counters.lost = lost ? (counters.lost ?? 0) + 1 : 0;
+  if (counters.lost >= 1200) mark(c, 'bus/gone');
+  steer(c, (lost && counters.lost < 1200) || (!lost && met < 120 && counters['bus/gone'] === undefined) ? 0 : lost ? 8.5 : far < 9 ? 3 : 4.6);
   const x = counters.busX ?? 0, z = counters.busZ ?? 0;
   if (Math.hypot(bus.position[0] - x, bus.position[2] - z) > 1.5 || bus.cruise === 0) {
     counters.busX = bus.position[0];
