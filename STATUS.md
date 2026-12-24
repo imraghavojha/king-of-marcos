@@ -1,5 +1,7 @@
 state: ready
-step: tests on 6680d1eb for the merged state, see tests-6680d1eb.txt; all five car parks stay ready
+step: tests on c18095e3 for the merged state, see tests-c18095e3.txt; all five car parks stay ready
+
+**Tests on c18095e3** (`tests/sim`, `tests/core`, `tests/lab`, `tests/sim.test.ts`): 88 files, 783 tests, 777 passed, 6 failed, 0 skipped. **Five failures are new, all from one line:** `onGrid` in `src/shared/movement.ts` rounds a height of 0 up to `-0`, and `assert.equal` tells that from 0 (dive:66, hook:37, simulation:43, specialists:53, water-and-traps:109). With `+ 0` behind it all five files pass; tried in a copy only. Gone: acts:129, fifth:46, mission-tools:181, specialists:338, boss-yards:23. Still there: town:284. Word for word in `tests-c18095e3.txt`. Nothing repaired.
 
 **Tests on 6680d1eb** (`tests/sim`, `tests/core`, `tests/lab`, `tests/sim.test.ts`): 86 files, 738 tests, 732 passed, 6 failed, 0 skipped. No failing test is new. Of the eleven known ones acts:129, boss-yards:23, fifth:46, mission-tools:181, specialists:338 and town:284 are still there; courage, course, manner (both) and nerve pass. `specialists:338` fails at a new line (355) for a new reason: at the seed of the test the Lantern man has not moved yet when it measures. Everything word for word in `tests-6680d1eb.txt`. Nothing repaired.
 

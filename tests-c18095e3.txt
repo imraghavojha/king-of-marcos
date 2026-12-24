@@ -1,0 +1,296 @@
+Tests on c18095e3: tests/sim, tests/core, tests/lab and tests/sim.test.ts
+24 December 2026. Clean checkout, packs of its own inputs.json in place (the same as for 6680d1eb), node v22.24.0, 4 processors.
+Each file by itself, four at once: node --test --experimental-strip-types --no-warnings <file>. Limit 8 minutes, longest file 43 s (tests/sim/answers-bots.test.ts), 114 s in all.
+
+88 files, 783 tests: 777 passed, 6 failed, 0 skipped. No file without tests, none stopped by the limit.
+FIVE FAILURES ARE NEW, ALL FROM ONE LINE. One is old (town:284).
+The six files were run twice more on the otherwise idle machine: the same six fail every time.
+
+NEW SINCE 6680d1eb
+  dive:66               never through the ground, a wall, a ceiling or a block (new test, last check, line 83)
+  hook:37               warned for 0.8 s, then dragged (line 49)          passed on 6680d1eb
+  simulation:43         sprint slide, dive, roll and jump settle (line 59) passed on 6680d1eb
+  specialists:53        net pins sprint and jump (line 64)                passed on 6680d1eb
+  water-and-traps:109   open side of a damaged deck (line 123)            passed on 6680d1eb
+  All five say the same: the height of a player on the ground is -0, expected is 0.
+
+CAUSE, PROVEN
+  src/shared/movement.ts:159, onGrid (since ae4e10e): height is now rounded up,  Math.ceil(p.position[i] * GRID - 1e-4) / GRID.
+  For a height of exactly 0 that is Math.ceil(-0.0001), and in JavaScript this is -0. assert.equal tells -0 from 0.
+  Tried in a throwaway copy, not in the repository: with  + 0  behind that expression all five files pass completely
+  (dive 23 of 23, hook 8, simulation 27, specialists 22, water-and-traps 5). So nothing else hides behind the first failing check.
+  For < > === and in sums the two zeros are the same, so I expect no change in play from it; I did not look for places that care.
+  Tests in tests/missions or tests/net that compare a height with 0 can fail for the same reason. I did not run those.
+
+GONE SINCE 6680d1eb (the test files of all five were changed)
+  acts:129            passes. Allows 1 mm now instead of exact equality
+  fifth:46            passes. The same
+  mission-tools:181   passes. The same
+  specialists:338     passes. The player now looks away from the Lantern Brothers, and it measures after 140 ticks instead of 170
+  boss-yards:23       replaced by "whoever runs across the floor is found, more often than not": eight hunts, three must find him.
+                      The new one passes; the old one no longer exists
+
+STILL THERE
+  town:284            the same message as on 6680d1eb and 77ac5f7d: "17 at once", at most 15 are allowed
+
+NEW TESTS: 46. dive 23, gesture 19, moments 2, lanes 1, boss-yards 1 (in place of the old one). 45 pass, dive:66 fails.
+Repaired nothing.
+
+FILES
+file                                       tests  passed  failed  skipped  seconds
+tests/sim.test.ts                              2       2       0        0      0.6
+tests/core/crowd-camera.test.ts                1       1       0        0      0.5
+tests/core/first-visit.test.ts                 2       2       0        0      0.5
+tests/core/names.test.ts                       2       2       0        0      0.2
+tests/core/play.test.ts                        7       7       0        0      0.7
+tests/core/save.test.ts                        2       2       0        0      0.2
+tests/lab/anatomy.test.ts                      6       6       0        0      0.2
+tests/lab/curve.test.ts                        5       5       0        0      0.6
+tests/lab/gather.test.ts                       2       2       0        0      0.2
+tests/lab/judge.test.ts                        5       5       0        0      1.1
+tests/lab/moments.test.ts                     22      22       0        0     24.2
+tests/lab/numbers.test.ts                      9       9       0        0      2.0
+tests/lab/picture.test.ts                      6       6       0        0      6.7
+tests/lab/quiet.test.ts                        4       4       0        0      1.3
+tests/lab/reports.test.ts                      1       1       0        0      0.4
+tests/lab/rules.test.ts                       10      10       0        0      2.9
+tests/lab/session.test.ts                      4       4       0        0      2.7
+tests/lab/share.test.ts                        5       5       0        0      0.9
+tests/sim/acts.test.ts                        22      22       0        0      2.5
+tests/sim/answers-bots.test.ts                 2       2       0        0     43.1
+tests/sim/answers-fair.test.ts                 5       5       0        0     22.0
+tests/sim/answers-shapes.test.ts               7       7       0        0     42.1
+tests/sim/answers.test.ts                      8       8       0        0      9.5
+tests/sim/armour.test.ts                       3       3       0        0      0.7
+tests/sim/balk.test.ts                         2       2       0        0      1.0
+tests/sim/bands.test.ts                        7       7       0        0      1.7
+tests/sim/big.test.ts                          9       9       0        0      2.7
+tests/sim/blocks.test.ts                       6       6       0        0      1.4
+tests/sim/boss-archivist.test.ts              15      15       0        0      1.9
+tests/sim/boss-basis.test.ts                  23      23       0        0      3.4
+tests/sim/boss-champion.test.ts                4       4       0        0      1.0
+tests/sim/boss-herald.test.ts                 12      12       0        0      2.3
+tests/sim/boss-places.test.ts                  9       9       0        0     26.5
+tests/sim/boss-rider.test.ts                  10      10       0        0      2.1
+tests/sim/boss-rules.test.ts                  18      18       0        0      4.5
+tests/sim/boss-yards.test.ts                   7       7       0        0     27.0
+tests/sim/burden.test.ts                       6       6       0        0      0.6
+tests/sim/charges.test.ts                      7       7       0        0      0.7
+tests/sim/control.test.ts                      1       1       0        0      3.4
+tests/sim/courage.test.ts                      8       8       0        0      3.4
+tests/sim/course.test.ts                      26      26       0        0      6.0
+tests/sim/crew.test.ts                         8       8       0        0     12.9
+tests/sim/director.test.ts                    12      12       0        0     25.3
+tests/sim/dive.test.ts                        23      22       1        0      3.2
+tests/sim/drag.test.ts                        11      11       0        0      1.2
+tests/sim/fifth.test.ts                       16      16       0        0      0.8
+tests/sim/fourth.test.ts                      14      14       0        0      1.1
+tests/sim/gesture.test.ts                     19      19       0        0      1.7
+tests/sim/groups-all.test.ts                  42      42       0        0     10.4
+tests/sim/groups-archers.test.ts               7       7       0        0      2.7
+tests/sim/groups-director.test.ts             10      10       0        0     15.9
+tests/sim/groups-drum.test.ts                  6       6       0        0      1.6
+tests/sim/groups-engineers.test.ts             6       6       0        0      2.2
+tests/sim/groups-falcon.test.ts                5       5       0        0      1.7
+tests/sim/groups-hears.test.ts                 2       2       0        0      1.1
+tests/sim/groups-hooks.test.ts                 7       7       0        0      1.7
+tests/sim/groups-ride.test.ts                  1       1       0        0      0.8
+tests/sim/groups-riders.test.ts                5       5       0        0      1.5
+tests/sim/groups-shields.test.ts               8       8       0        0      2.0
+tests/sim/groups-smoke.test.ts                 5       5       0        0      1.5
+tests/sim/groups-unseen.test.ts                2       2       0        0      1.3
+tests/sim/guide.test.ts                        2       2       0        0      3.6
+tests/sim/habits.test.ts                      16      16       0        0      5.3
+tests/sim/herd.test.ts                         8       8       0        0      3.1
+tests/sim/hero-sets.test.ts                    5       5       0        0      0.8
+tests/sim/hook.test.ts                         8       7       1        0      1.1
+tests/sim/interactions.test.ts                 8       8       0        0      0.9
+tests/sim/kick.test.ts                        12      12       0        0      0.8
+tests/sim/lanes.test.ts                        5       5       0        0      0.8
+tests/sim/lookout.test.ts                      1       1       0        0      0.7
+tests/sim/manner.test.ts                       7       7       0        0      9.9
+tests/sim/mission-tools.test.ts               15      15       0        0      0.9
+tests/sim/nerve.test.ts                        7       7       0        0      4.9
+tests/sim/occupied.test.ts                     2       2       0        0      0.2
+tests/sim/parking.test.ts                     13      13       0        0      0.9
+tests/sim/phone.test.ts                        6       6       0        0      1.2
+tests/sim/plays.test.ts                       11      11       0        0      5.2
+tests/sim/pressure.test.ts                    13      13       0        0      6.7
+tests/sim/shock.test.ts                        4       4       0        0      1.2
+tests/sim/simulation.test.ts                  27      26       1        0      1.8
+tests/sim/slabs.test.ts                        3       3       0        0      1.3
+tests/sim/slide.test.ts                        2       2       0        0      0.7
+tests/sim/specialists.test.ts                 22      21       1        0      1.5
+tests/sim/squad.test.ts                        4       4       0        0      2.9
+tests/sim/toss.test.ts                        10      10       0        0      1.5
+tests/sim/town.test.ts                        40      39       1        0     13.2
+tests/sim/truck.test.ts                        6       6       0        0      1.3
+tests/sim/water-and-traps.test.ts              5       4       1        0      1.5
+
+EVERY FAILING TEST, WORD FOR WORD (paths as printed; duration included)
+
+--- tests/sim/dive.test.ts:66
+not ok 4 - never through the ground, a wall, a ceiling or a block, from any side
+  ---
+  duration_ms: 301.639754
+  type: 'test'
+  location: '/home/user/king-of-marcos/tests/sim/dive.test.ts:66:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + -0
+    - 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: -0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/king-of-marcos/tests/sim/dive.test.ts:83:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+
+--- tests/sim/hook.test.ts:37
+not ok 1 - he is warned for 0.8 s, then dragged at 2.2 m/s, and after six seconds he is in the line and bleeds
+  ---
+  duration_ms: 35.48021
+  type: 'test'
+  location: '/home/user/king-of-marcos/tests/sim/hook.test.ts:37:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + -0
+    - 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: -0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/king-of-marcos/tests/sim/hook.test.ts:49:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+
+--- tests/sim/simulation.test.ts:43
+not ok 2 - sprint slide, dive, roll and jump settle with no repeated jump on hold
+  ---
+  duration_ms: 7.934265
+  type: 'test'
+  location: '/home/user/king-of-marcos/tests/sim/simulation.test.ts:43:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + -0
+    - 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: -0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/king-of-marcos/tests/sim/simulation.test.ts:59:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+
+--- tests/sim/specialists.test.ts:53
+not ok 3 - net pins sprint and jump, two rounds free the player or a friend can cut them out
+  ---
+  duration_ms: 6.232065
+  type: 'test'
+  location: '/home/user/king-of-marcos/tests/sim/specialists.test.ts:53:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + -0
+    - 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: -0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/king-of-marcos/tests/sim/specialists.test.ts:64:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+
+--- tests/sim/town.test.ts:284
+not ok 15 - a shot brings the nearest, up to the limit, and the others as those fall
+  ---
+  duration_ms: 433.005662
+  type: 'test'
+  location: '/home/user/king-of-marcos/tests/sim/town.test.ts:284:1'
+  failureType: 'testCodeFailure'
+  error: '17 at once'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/king-of-marcos/tests/sim/town.test.ts:311:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+
+--- tests/sim/water-and-traps.test.ts:109
+not ok 5 - walking through an open side of a damaged deck does not force a climb
+  ---
+  duration_ms: 5.949737
+  type: 'test'
+  location: '/home/user/king-of-marcos/tests/sim/water-and-traps.test.ts:109:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + -0
+    - 0
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: -0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/user/king-of-marcos/tests/sim/water-and-traps.test.ts:123:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
