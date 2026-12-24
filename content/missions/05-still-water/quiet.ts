@@ -15,7 +15,7 @@ const n = (c: C) => Math.min(4, Math.max(1, c.players.length)) - 1;
 const up = (c: C) => c.players.filter((p) => p.health > 0);
 const say = (c: C, key: string, line: { speaker: string; line: string }) => { if (mark(c, 'say/' + key)) c.act(line); };
 const cue = (c: C, signal: string) => c.act({ signal });
-const floats = (c: C, tag: string) => { const v = c.vehicle(tag); return v && v.health > 0 && !v.gone ? v : undefined; };
+const floats = (c: C, tag: string) => { const v = c.vehicle(tag); return v && v.health > 0 && v.held === undefined ? v : undefined; };
 const taken = (c: C, v: Boat) => up(c).some((p) => p.vehicle === v.id || p.deck === v.id);
 /** Deep enough for a hull, or for something with a back. */
 const wet = (c: C, x: number, z: number) => { const w = host(c).world; return w.waterHeight(x, z) - w.ground!.terrainHeight(x, z) > 1.6; };
@@ -28,7 +28,7 @@ export function pressed(c: C, prop: string) {
 }
 
 /** A boat somebody could climb into from here. */
-export const boatNear = (c: C, at: Vec3) => host(c).s.vehicles.some((v) => v.health > 0 && !v.gone && flat(v.position, at) < 6);
+export const boatNear = (c: C, at: Vec3) => host(c).s.vehicles.some((v) => v.health > 0 && v.held === undefined && flat(v.position, at) < 6);
 
 // ---- The fog
 const WAY: Vec3[] = [start, hall(0, 0, 0), ...BELLS, areas.spring.center, areas.round.center, areas.bend.center, areas.bank.center];
@@ -155,7 +155,7 @@ function behind(c: C, tag: string, at: Vec3) {
   let best: Vec3 | null = null, least = Infinity;
   for (let i = 0; i + 1 < CHANNEL.length; i++) for (let u = 0; u < 1; u += 0.2) {
     const x = CHANNEL[i][0] + (CHANNEL[i + 1][0] - CHANNEL[i][0]) * u, z = CHANNEL[i][2] + (CHANNEL[i + 1][2] - CHANNEL[i][2]) * u, d = flat(at, [x, 0, z]);
-    if (d < 36 || d > 75 || !wet(c, x, z) || c.near([x, LAKE, z], 34) || host(c).s.vehicles.some((v) => !v.gone && flat(v.position, [x, 0, z]) < 8)) continue;
+    if (d < 36 || d > 75 || !wet(c, x, z) || c.near([x, LAKE, z], 34) || host(c).s.vehicles.some((v) => v.held === undefined && flat(v.position, [x, 0, z]) < 8)) continue;
     // In front counts as thirty metres further.
     const ahead = (-Math.sin(p.yaw) * (x - at[0]) - Math.cos(p.yaw) * (z - at[2])) / d, cost = d + ahead * 30;
     if (cost < least) [least, best] = [cost, [x, LAKE, z]];
@@ -231,14 +231,16 @@ export function turn(c: C, boats: readonly string[]) {
 export function take(c: C, tag: string) {
   const v = c.vehicle(tag);
   if (!v || !(v.health > 0)) return;
-  const at = v.position, g = host(c), ids: number[] = [];
+  const at: Vec3 = [...v.position], g = host(c), ids: number[] = [];
   c.counters['deep/x'] = at[0]; c.counters['deep/z'] = at[2];
-  c.act({ moveProp: 'taken', at: [...at] });
+  c.act({ moveProp: 'taken', at });
   cue(c, 'deep/takes');
   eachSoldier(c, (i, x, y, z) => { if (Math.hypot(x - at[0], z - at[2]) < 5) ids.push(g.s.army.view.id[i]); });
   for (const id of ids) c.retire(id);
   v.health = 0;
-  v.gone = true;
+  // As the engine does with what a piece has taken away: nobody finds it there.
+  v.held = 0;
+  v.position = [at[0], -900, at[2]];
   c.counters['deep/fed'] = c.tick;
 }
 const THEIRS = ['bell0', 'bell1', 'bell2', 'watch', 'hunter2', 'hunter3', 'hunter4', 'hunter5', 'late', 'gate0', 'gate1'];

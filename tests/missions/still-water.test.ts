@@ -198,7 +198,7 @@ test('the reversal: a hand bell, the lamp goes under, and a boat of theirs is go
   run(g, 1);
   const before = men(), events = reversal(g);
   for (const [a, b] of [['hand/bell', 'follower/under'], ['follower/under', 'deep/takes']]) assert.ok(when(events, a) >= 0 && when(events, a) < when(events, b), `${a} before ${b}`);
-  assert.ok(men() < before && g.s.vehicles.some((v) => v.gone));
+  assert.ok(men() < before && g.s.vehicles.some((v) => v.held !== undefined));
   assert.ok(!g.s.props.find((p) => p.id === 'follower')!.active);
 });
 test('it happens as well when the crew has emptied every boat on the lake', () => {
@@ -243,7 +243,7 @@ test('nobody has to swim the lake: an empty boat drifts to them', () => {
   boat(g).health = 0;
   const events = run(g, 40, { at: [668, -40, -400] });
   assert.ok(said(events, 'boat/drifts'));
-  assert.ok(g.s.vehicles.some((v) => v.health > 0 && !v.gone && flat(v.position, [668, 0, -400]) < 9), 'it does not get there');
+  assert.ok(g.s.vehicles.some((v) => v.health > 0 && v.held === undefined && flat(v.position, [668, 0, -400]) < 9), 'it does not get there');
 });
 
 test('the far bank on foot: the bells stop one after the other, and the lamp ends it', () => {
@@ -306,4 +306,60 @@ test('every signal and every prop of the mission has a staging direction', () =>
   const names = [...source.matchAll(/(?:signal: |cue\((?:c, )?)'([a-z]+\/[a-z0-9/]+)'(?! \+)/g)].map((m) => m[1]).concat(level().mission.props!.map((q) => q.id.replace(/\d$/, 'n')));
   assert.ok(names.length > 40);
   assert.deepEqual([...new Set(names)].filter((n) => !rows.has(n) && !rows.has(n.replace(/\d$/, 'n'))), []);
+});
+
+test('the stage follows a whole game: every thing somewhere, once, and the lamps of the ballroom go where the ballroom goes', async () => {
+  const { Timeline } = await import('../../src/client/stage/score.ts'), { common } = await import('../../src/client/stage/common.ts'), { stillWater } = await import('../../src/client/stage/missions/05.ts'), { roles } = await import('../../src/client/stage/people.ts');
+  const g = begin(2), time = new Timeline(), seen = new Set<string>();
+  let most = 0, lights = 0, events: SimEvent[] = [];
+  const draw = () => {
+    const f = time.read(g.mission, shown(g), events), keys = (events = [], common(f, null, 1), stillWater(f), f.notes.map((n) => n.key));
+    assert.equal(new Set(keys).size, keys.length, 'twice: ' + keys.filter((k, i) => keys.indexOf(k) !== i));
+    for (const n of f.notes) {
+      assert.ok([...n.position, n.yaw, n.pitch ?? 0, n.roll ?? 0, n.size ?? 1, n.cd ?? 1].every(Number.isFinite), n.key);
+      if (n.model === 'actor') assert.ok(roles.includes(n.role!), n.role);
+      seen.add(n.key);
+    }
+    [most, lights] = [Math.max(most, f.notes.length), Math.max(lights, f.notes.filter((n) => n.model === 'light').length)];
+    return f;
+  };
+  const play = (seconds: number, how: How) => { for (let i = 0; i < seconds * 5; i++) { events.push(...run(g, 0.2, how)); draw(); } return draw(); };
+  const seenAll = (...names: string[]) => names.forEach((k) => assert.ok(seen.has(k), k));
+  play(3, {});
+  seenAll('boothLamp', 'wet0', 'lobby0', 'hillLamp', 'heron1', 'lastLight');
+  play(2, { at: LOBBY });
+  play(45, { at: g.runtime.id === 'hall' ? undefined : ON_STAND, look: WINDOWS });
+  for (let i = 0; i < 60 && act(g) !== 'lake'; i++) play(1, { at: act(g) === 'hall' && !g.s.course?.starts[0] ? ON_STAND : undefined, look: WINDOWS });
+  seenAll('prayer0', 'boatKey', 'shaft0', 'plaster0', 'wash0', 'gush1', 'back0', 'backLight');
+  play(4, {});
+  seenAll('ring0', 'bellLamp2', 'raft1');
+  put(g, [662, 0, -396]);
+  const v = boat(g);
+  v.health = 315; v.held = undefined; v.position = [662, v.position[1] < -100 ? -38.7 : v.position[1], -396]; v.occupants = [0]; g.s.players[0].vehicle = v.id;
+  play(4, {});
+  startAt(g, 'sky');
+  v.occupants = [0]; g.s.players[0].vehicle = v.id;
+  play(8, {});
+  seenAll('otherSide', 'open0', 'split0', 'face0');
+  startAt(g, 'far');
+  play(2, { at: LAMP });
+  use(g, 'hood');
+  play(4, { at: LAMP });
+  seenAll('lastHood', 'lastSmoke');
+  assert.ok(most < 330 && lights < 60, `${most} things, ${lights} lights`);
+});
+test('every camera of the film stands in free air, over the water, and sees what it looks at', async () => {
+  const { still, lamp, COMES_ON, KNOCKS } = await import('../../src/client/stage/film/scenes/still-water.ts'), g = begin();
+  run(g, 1);
+  for (const [name, scene] of Object.entries({ still, lamp })) for (const [i, shot] of scene.shots.entries()) for (const k of [0, shot.eye.length - 1]) {
+    const eye = shot.eye[k][1], aim = shot.look[Math.min(k, shot.look.length - 1)][1], far = Math.hypot(aim[0] - eye[0], aim[1] - eye[1], aim[2] - eye[2]);
+    assert.ok(eye[1] > g.world.groundHeight(eye[0], eye[2], eye[1] + 0.3) + 0.15, `${name} ${i} is under the ground`);
+    assert.ok(eye[1] > g.world.waterHeight(eye[0], eye[2]) + 0.1, `${name} ${i} is under water`);
+    if (name === 'still' && i === 1) continue; // In the boat, through its own floor.
+    const t = Math.max(0, 1 - 1.4 / far);
+    assert.ok(!g.world.blocked(eye[0], eye[1] - 0.15, eye[2], 0.15, 0.3), `${name} ${i} stands in a wall`);
+    assert.ok(!g.world.covered(...eye, eye[0] + (aim[0] - eye[0]) * t, eye[1] + (aim[1] - eye[1]) * t, eye[2] + (aim[2] - eye[2]) * t), `${name} ${i} looks at a wall`);
+  }
+  assert.ok(COMES_ON > lamp.shots[1].at + 1 && lamp.black! > COMES_ON + 2 && KNOCKS.every((t) => t > still.shots[1].at && t < still.shots[2].at));
+  assert.ok(still.control > 10 && still.control < 13);
 });

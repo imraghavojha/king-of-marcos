@@ -41,7 +41,9 @@ const choir = once('choir', (c) => {
     for (let i = 0; i < count; i++) c.act({ spawn: { unit: 'lantern', at: hall(MID + 1.4 + (r === 2 ? 0.37 : 0) + (i - (count - 1) / 2) * 1.5, FLOOR, z), group: 'choir', pose: 'spectate', wakes: 'hurt', fixed: true, yaw: HALL + (((r * 7 + i * 3) % 5) - 2) * 0.05, contingent: 'lantern' } });
   });
 });
-const before = [stroke, beside, alarm, noKey, lost];
+/** One wrong thing at a time, and most of them are herons. */
+const herons = (c: C) => { if (c.tick % 10 === 0) for (let i = 0; i < 3; i++) if (c.near('heron' + (i + 1), 11) && mark(c, 'heron/' + i)) c.act(cue('heron/' + i)); };
+const before = [herons, stroke, beside, alarm, noKey, lost];
 
 // ---- On the water
 /** A lamp on the last bank, and an old man beside it. */
@@ -86,12 +88,12 @@ export default {
       beacon: 'hillDoor',
       quiet: true,
       pace: 'walk',
-      arrive: [cue('shore/fog')],
+      arrive: [cue('film/still'), cue('shore/fog')],
       beats: [
         alive('before', ...before),
-        { id: 'who', when: (c) => c.elapsed > 6, actions: [lines.bell] },
+        { id: 'who', when: (c) => c.elapsed > 13, actions: [lines.bell] },
         { id: 'booth', when: (c) => !!c.near('booth', 13), actions: [cue('booth/dark')] },
-        { id: 'steps', gap: 6, when: (c) => c.elapsed > 24, actions: [lines.steps, cue('steps/stop')] },
+        { id: 'steps', gap: 6, when: (c) => c.elapsed > 27, actions: [lines.steps, cue('steps/stop')] },
         { id: 'mine', gap: 2, when: (c) => c.elapsed > 27, actions: [lines.mine] },
       ],
       nudge: () => [lines.idleShore],
@@ -174,7 +176,7 @@ export default {
         { id: 'pierMen', kind: 'guard', at: [573, -36.9, -141], count: [1, 2, 3, 4], units: ['lantern', 'crossbowman', 'netter'], contingent: 'lantern', pose: 'guard', yaw: Math.PI / 2 },
       ],
       beats: [
-        alive('far', bells, fade, gates, keeper, drift, follow_, (c) => { if (c.counters.turned === undefined && c.near('steps', 60)) turn(c, ['gate1', 'gate0']); }, deep, dive('gap', 'through')),
+        alive('far', herons, bells, fade, gates, keeper, drift, follow_, (c) => { if (c.counters.turned === undefined && c.near('steps', 60)) turn(c, ['gate1', 'gate0']); }, deep, dive('gap', 'through')),
         { id: 'lamp', when: (c) => !!c.near('steps', 40), actions: [lines.lamp] },
         { id: 'out', gap: 3, when: (c) => !!c.near('lamp', 9), actions: [lines.out] },
       ],

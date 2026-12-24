@@ -246,8 +246,10 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 
 | Signal or prop | What the player sees or hears |
 |---|---|
+| film/still | The opening, eleven seconds: the lake, a knock on the glass from below, and them. |
 | shore/fog | Fog down to ten metres. Two street lamps, and between them nothing. |
 | hall/bell | One stroke of a big bell, from the hall. Every twenty seconds. |
+| heron/n | A heron that stood like a post opens its wings and goes. |
 | steps/beside | One footstep on wet asphalt, a few metres to the left, and never anybody there. |
 | steps/stop | Half a step too many, after they have all stopped. |
 | booth/dark | Behind the shutter of the booth something puts out its light. |

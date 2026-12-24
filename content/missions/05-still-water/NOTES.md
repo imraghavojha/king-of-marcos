@@ -1,20 +1,38 @@
-# Still Water
+# 5 · Still Water, as it is
 
-Choose when to leave a wake while a second boat and the people beneath the glass listen for the motor.
+Five acts, one lake, no fight that anybody wants. The acts are in `index.ts`, the ballroom in `room.ts`, everything that listens in `quiet.ts`, all distances in `places.ts`.
 
-## First solo plan · 12–14 minutes
+| Act | Goal | Ends when |
+|---|---|---|
+| shore | Follow the bell | somebody has left the car park: to the hall, the slip, the boat or the water |
+| hall | The boat key | the ballroom has gone into the lake. It is the big moment, and it cannot be walked round: the key hangs in it |
+| lake | Stop three bells | all three are still, by a hand on the clapper or because nobody is left to ring them |
+| sky | Not a sound | it has turned, and they are through the narrows, or have dived under them |
+| far | The last lamp | somebody has put it out |
 
-- **0–2 min.** Follow wet tracks past the ticket shutter into the hall. Find the keys beside the display, then take the steps to the old slip. Getting straight aboard sets off the horn. Pick up the crossbow or trust the fog.
-- **2–4 min.** Let the first shadow cross the well. A knock moves from bow to stern. Follow the bubbles to the patrol boat. Keep the wake low through the sweep or use speed to escape its crew.
-- **4–6 min.** A sounding cord slips away. Bubbles cover the well and stop at once. Look down at the spring. The impossible sky below the glass sharpens as the real shore disappears.
-- **6–9 min.** The motor misses. Coast over the next vent and settle the hull. Step out of the helm onto the deck and cut the line with a blade while a friend watches the wheel. A diver can free it if nobody intervenes. Prime the motor at low speed.
-- **9–12 min.** Take the south channel around the island. A line between two cork floats becomes a net. Then the paired lamps reveal an actual chain. A hard wake brings the bank watch. Keep enough speed to escape, then coast into the lower landing.
-- **12–14 min.** Tie the line, snuff the hooded lamp and head for the trees. The horn brings a shore party to the landing. A quiet route can finish without a shot.
+**What is only here.** Noise is counted: motor above 3.4 m/s, shots, bells. It drains away when they are quiet. Over the limit come a warning, three seconds, then boats, and the second one from behind. Bells are a tool: pull one, and everybody goes there instead. A boat whose bell is still has nothing to steer by.
 
-**New.** Lantern Brothers, netters, swimming divers, a captured crossbow, a boat with a walkable deck and another crew on the patrol. The wake trips the watch at four metres per second. A quiet bolt falls below the alarm threshold.
+**The opponent** is a boat that searches, and one lamp that only follows. It keeps twenty metres, stops when they stop, and can be shot out for six seconds. After that it is five metres nearer.
 
-**If it goes wrong.** A loud approach changes the patrol passage into a pursuit. A destroyed hull opens the bank route and the crew can swim to the steps.
+**The reversal.** Over the light somebody rings a hand bell. The lamp behind them goes under without going out, and the hand bell and its boat are gone. From then on noise calls *it*, not boats, and it does not ask whose noise it was: ring a bell, shoot at the shore, and it takes the Brothers for you. At the crew's own boat it bumps three times before it takes water.
 
-**Quiet.** No bubbles and no shore. **Memory.** A hand reaches up through the reflected sky.
+**Ways that work.** Through the hall between those who kneel, or over the hill. Three bells in any order, by hand, by shot, from the boat or swimming. Through the narrows by boat behind a bell that rings elsewhere, or under them, diving. Round the lake on foot: the bells stop by themselves, one after the other, and the lamp waits. Nobody can be stranded: whoever swims for eight seconds without a boat gets an empty one, drifting. Whoever walks 140 m into the fog on foot comes out at the ticket booth.
 
-**Fit.** The two slips, lower steps, lamp and vent marks use the lake landing survey. The watch boat moves along its patrol. The throttle cuts only once the crew has coasted to the vent. The restart stays available even if residual drift carries the boat beyond the original approach circle.
+**With two, three, four.** One steers and hears nothing but the motor. One looks down through the glass and is the only one who sees where it is after the turn. Two watch the fog. More players bring other boats: marksmen on the watch boat from three on, one more searching boat for each. Never more health, and nothing needs two at once.
+
+## The big moment
+The ballroom breaks off the hall with everybody in it, slides 27 m down the bank, floats, and they leave through the roof light. Six steps, 50 s: listen, gives, slides, flood, out, below. What matters is in the room with them until the last step, so it cannot be missed by looking away. The hill door jams, the wall behind is solid, `wayOut` leads to the bandstand. The rising water lifts everybody through the skylight at second 21, whether they swim or not. Something longer than the roof passes on the open side at second 35: the only side with twelve metres of water and no bank in the picture.
+
+## What I studied, and what was taken
+- **Uncharted 3, the cruise ship.** The environment moves while one is on it, and turns on its side in the middle of a fight; it is simulated and played, not shown ([PlayStation Blog](https://blog.playstation.com/2011/06/06/uncharted-3-drakes-deception-e3-2011-preview/), [CGW](https://www.cgw.com/Publications/CGW/2012/Volume-35-Issue-2-Feb-Mar-2012-/Drakes-Deception.aspx), [Naughty Dog at GDC 2012](https://www.naughtydog.com/blog/naughty_dog_at_gdc_2012)). Taken: small things slide first, the floor becomes a wall, glass overhead is danger and then the way out. I found no source with exact seconds for the ballroom itself. The seconds here are our own, from what the seven players in the lab could follow.
+- **Silent Hill 2, the walk down.** It is long, nothing keeps you there and nothing happens, and that is the point ([Unwinnable](https://unwinnable.com/?p=49300), [GamesRadar](https://gamesradar.com/silent-hill-opening)). Taken: one minute, one sound beside you, no enemy.
+- **Dark Souls, Ash Lake.** Water without an end, trunks standing in it, no music at first ([Giant Bomb](https://giantbomb.com/wiki/Locations/Ash_Lake), [Barzan](https://medium.com/@Doshmanziari/worlds-worth-believing-in-on-demon-s-souls-and-dark-souls-8414cb8b9a8e)). Taken: three upright shapes with one lamp each, and nothing between them.
+- **Dead Marshes.** From the film as remembered, without a source: faces under the water that look up, and lights one should not follow.
+
+## Differences from PLAN.md
+- The key hangs in the ballroom. In the plan one could take the boat at once and never see the hall, and so miss the big moment.
+- No terrace, no boat house: the hall that stands there has neither.
+- The four boats that leave for the shore after a shot are boats of the lake, and are missing there later, as planned.
+
+## Not known
+Bots show that it works and that nobody can lose the moment. They do not show whether it is frightening, whether a minute of fog is long or boring, or whether anybody grasps by himself that noise now calls something else.

@@ -31,6 +31,7 @@ const at = (center: Vec3, radius: number, height?: number): Area => ({ center, r
 /** Bells over the water: the reeds, the raft, the spring. */
 export const BELLS: Vec3[] = [[794, LAKE, -477], [706, LAKE, -432], [645, LAKE, -374]];
 
+export const booth: Vec3 = [896.57, -36.4, -511.43];
 export const areas = {
   // One
   booth: at([896.57, -36.4, -511.434], 4),
@@ -66,4 +67,6 @@ export const areas = {
   steps: at([578, -36.9, -142], 3.6),
   lamp: at([587, -36.7, -154], 3),
   bank: at([602, -36, -138], 7),
+  // Herons. They stand still until somebody comes.
+  heron1: at([884, -38.4, -503], 1), heron2: at(hall(18, -4.2, -18), 1), heron3: at([576, -38.5, -168], 1),
 } satisfies Record<string, Area>;
