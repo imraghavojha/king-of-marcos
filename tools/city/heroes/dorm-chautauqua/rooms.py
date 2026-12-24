@@ -4,7 +4,6 @@ def kind_of(X, k, sd, j):
     n = (k * 37 + j * 11 + (sd > 0) * 5 + ord(X.name) * 3) % 20
     return "army" if (X.name, k) in ARMY and n % 2 else "live" if n in (3, 9, 14) else "pack" if n in (1, 6, 12, 17) else "strip"
 ARMY = {("n", 1), ("s", 5), ("w", 1)}  # floors where soldiers sleep
-USE = {("n", 0, -1, 4): "laundry", ("s", 0, -1, 5): "laundry"}
 number_ = lambda X, k, sd, j: f"{k + 1}{X.no + 2 * j + (sd > 0):02d}"
 
 def bay_side(X, sd, j):

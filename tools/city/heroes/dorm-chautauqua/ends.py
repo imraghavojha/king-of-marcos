@@ -38,12 +38,14 @@ SX, WX = lambda u, v: S.F(u, v), lambda u, v: W.F(u, v)
 CW = corner(S, W, "cw", [SX(61.93, 12.2), (-14.85, -38.16), (-17.15, -37.1), (-19.3, -34.9), WX(0, 9.3)], [WX(0, 0), SX(61.93, 0)])
 W.edge("st", (0, 9.3), (0, 12.3), 1, range(7), None, lambda k: RED if k == 0 else CREAMW if k == 6 else BRICK, foot=-1.2, top=GA[-1] + 1.0)
 
-def hip(X, name, u0, v0, u1, v1, z, high, storey, over, out=0.6):
+def hip(X, name, u0, v0, u1, v1, z, high, storey, over, out=0.6, rests=None):
     """A hipped roof over a rectangle of a wing's frame."""
     u0, v0, u1, v1 = u0 - out, v0 - out, u1 + out, v1 + out; F = X.F; z -= 0.02; r = min(u1 - u0, v1 - v0) / 2
     if u1 - u0 > v1 - v0: a, c = (u0 + r, (v0 + v1) / 2), (u1 - r, (v0 + v1) / 2); sides = [((u0, v0), (u1, v0), c, a), ((u1, v1), (u0, v1), a, c), ((u1, v0), (u1, v1), c), ((u0, v1), (u0, v0), a)]
     else: a, c = ((u0 + u1) / 2, v0 + r), ((u0 + u1) / 2, v1 - r); sides = [((u1, v0), (u1, v1), c, a), ((u0, v1), (u0, v0), a, c), ((u0, v0), (u1, v0), a), ((u1, v1), (u0, v1), c)]
+    before = len(kit.panels)
     for i, q in enumerate(sides): kit.slope(f"{X.name}.{name}{i}", [(*F(*p), z if j < 2 else z + high) for j, p in enumerate(q)], "trussTile", storey, over, step=(5, 9))
+    if rests: [p.props.update(supports=rests[int(p.name.split(".")[-3][-1])]) for p in kit.panels[before:]]
     p = min((p for p in kit.panels if p.kind == "wall" and not p.tilt), key=lambda p: math.dist(p.center, (*F(u0, (v0 + v1) / 2), z - 1.5))); m = p.mesh((0, 0, 0)); F.box(m, (u0, v0, z - 0.3), (u1, v1, z - 0.02), "paint#6b5a4a@0.25", "z+")
 
 def stair_end(X, sign, v0, v1, long):
@@ -83,7 +85,7 @@ def tower(X, u0, u1, v1, stair_u, lift_u, roof_side):
     X.edge("to", (u0, v1), (u1, v1), 3, range(K), st("o"), wall, foot=-1.2, top=roof); X.edge("ti", (u1, 0), (u0, 0), 2, range(K), st("i"), wall, foot=-1.2, top=roof)
     side_u = u0 if roof_side > 0 else u1; other = u1 if roof_side > 0 else u0
     X.side = (side_u, v1); a, c = ((side_u, 0), (side_u, v1)) if side_u == u0 else ((side_u, v1), (side_u, 0)); lob = [0, 6.1, 8.4, v1] if side_u == u0 else [0, v1 - 8.4, v1 - 6.1, v1]
-    X.edge("ts", a, c, lob, range(K), lambda k, i: dict(w=1.8, h=2.5, sill=0, open=True, cols=0, reveal=WARM, frame=CASING) if i == 1 and k < 2 else None, wall, foot=-1.2, top=roof)
+    X.edge("ts", a, c, lob, range(K), lambda k, i: dict(w=1.8, h=2.5, sill=0, open=True, cols=0, reveal=WARM, frame=CASING) if i == 1 and k < 2 else dict(w=1.1, h=1.5, sill=0.95, cols=1, frame=BRONZE, shelf=STONEW) if i == 1 and k > 2 else None, wall, foot=-1.2, top=roof)
     if abs(v1 - reach(X, other)) > 0.05: q = [(other, reach(X, other)), (other, v1)]; X.edge("tr", *(q if (v1 < q[0][1]) == (other == u1) else q[::-1]), 1, range(K), None, wall, foot=-1.2, top=roof + 1.0) if v1 < reach(X, other) else X.edge("tr", *(q if other == u0 else q[::-1]), 1, range(K), None, wall, foot=-1.2, top=roof)
     far_ = 4.42; z = lambda k: L[k + 1] - 0.28
     for k in range(K + 1):
@@ -108,7 +110,7 @@ def tower(X, u0, u1, v1, stair_u, lift_u, roof_side):
             f = Facade(kit, f"{X.name}.loft{n_}.{i}", X.F(*p), X.F(*q)); top_ = n_ == len(stages) - 1
             for j in range(3):
                 s0, s1 = f.length * j / 3, f.length * (j + 1) / 3; c = (s0 + s1) / 2; out_ = n_ == 0 and (p[0] == q[0] == other); v = p[1] + (q[1] - p[1]) * (j + 0.5) / 3; dr = out_ and s0 < (v1 - 5.6 if p[1] > q[1] else 5.6) < s1; dc = (v1 - 5.6 if p[1] > q[1] else 5.6)
-                hole = (dc - 0.6, z0 + 0.02, dc + 0.6, z0 + 2.2) if dr else None; pn = f.panel(f"{X.name}.loft{n_}.{i}.{j}", s0, s1, z0, z1, "brick", 0.3, K + n_, opening=hole); m = f.mesh(pn); arch = Arch(dc, 0.6, z0 + 2.2, "flat") if dr else None; m.pierced(s0, s1, z0, z1, 0, BRICK, arch, z0 + 0.02 if dr else None); m.pierced(s0, s1, z0, z1, -0.3, "paint#cfc4ae@0.3", arch, z0 + 0.02 if dr else None, -1)
+                hole = (dc - 0.6, z0 - 0.06, dc + 0.6, z0 + 2.2) if dr else None; pn = f.panel(f"{X.name}.loft{n_}.{i}.{j}", s0, s1, z0 - (0.1 if dr else 0), z1, "brick", 0.3, K + n_, opening=hole); m = f.mesh(pn); arch = Arch(dc, 0.6, z0 + 2.2, "flat") if dr else None; m.pierced(s0, s1, z0, z1, 0, BRICK, arch, z0 + 0.02 if dr else None); m.pierced(s0, s1, z0, z1, -0.3, "paint#cfc4ae@0.3", arch, z0 + 0.02 if dr else None, -1)
                 if dr: m.reveal(arch, z0 + 0.02, -0.3, 0, "paint#4a4138@0.2"); ajar_leaves(m, arch, z0 + 0.02, 0.0, dict(h=2.18, cols=1, solid="paint#6d6a60@0.35"))
                 if top_:
                     m.box((s0 if j else -0.1, 0, z1 - 0.35), (s1 if j < 2 else f.length + 0.1, 0.1, z1), CREAMW, "y- z+" + (" x-" if j else "") + (" x+" if j < 2 else "")); lz, r = z1 - 1.55, 0.62; cc = c
@@ -116,5 +118,5 @@ def tower(X, u0, u1, v1, stair_u, lift_u, roof_side):
                         m.upright([(cc - r, lz - r), (cc + r, lz - r), (cc + r, lz + r), (cc - r, lz + r)], 0.012, "paint#35322e@0.3"); [m.box((cc + a, 0, lz + e), (cc + a2, 0.06, lz + e2), CREAMW, "y-") for a, e, a2, e2 in ((-r - 0.1, -r - 0.1, -r, r + 0.1), (r, -r - 0.1, r + 0.1, r + 0.1), (-r, r, r, r + 0.1), (-r, -r - 0.1, r, -r))]; [m.face([(cc - r, 0.05, lz - r + 0.1 + e * 0.2), (cc + r, 0.05, lz - r + 0.1 + e * 0.2), (cc + r, 0.012, lz - r + 0.23 + e * 0.2), (cc - r, 0.012, lz - r + 0.23 + e * 0.2)], "paint#7b7364@0.35", (0, 1, 0.5)) for e in range(6)]
                 elif i != 9 and not dr and j == 1: pass
     kit.light((*X.F(half_, 9.0), roof + 2.4), "#ffdca8", 500, 9, "stairs")
-    hip(X, "hip", u0, 0, u1, v1, TOWER, 3.05, K + len(stages), HIP, 0.75)
+    hip(X, "hip", u0, 0, u1, v1, TOWER, 3.05, K + len(stages), HIP, 0.75, [",".join(f"{X.name}.loft{len(stages) - 1}.{i}.{j}" for j in range(3)) for i in (2, 0, 1, 3)])
 tower(N, -9.07, 0.0, 13.3, -2.1, -6.6, 1); tower(W, 24.29, 32.29, 12.3, 26.4, 30.3, -1)

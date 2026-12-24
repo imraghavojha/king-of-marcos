@@ -50,8 +50,8 @@ def sheet(m, F, u0, z0, u1, z1, v, material, out=-1): m.face([F(u0, v, z0), F(u1
 def tile_(m, F, u0, v0, u1, v1, z, material, up=1): m.face([F(u0, v0, z), F(u1, v0, z), F(u1, v1, z), F(u0, v1, z)], material, (0, 0, up))
 
 
-def lean_wall(h, name, F, u0, u1, z0, z1, k, doors=(), sides=(WHITE, WHITE), base="paint#5a4a3e@0.15", thick=0.12, step=3.4, trim=CASING, supports=None, ends=(False, False), kind="partition", build="drywall"):
-    """A wall along the u axis of F, its -v face first in `sides` (None leaves a face away). `doors`: at, wide, high, leaf ('open', 'shut', None), hinge (-1, 1), swing (-1 to -v, 1), bare (no casing)."""
+def lean_wall(h, name, F, u0, u1, z0, z1, k, doors=(), sides=(WHITE, WHITE), base="paint#5a4a3e@0.15", thick=0.12, step=3.4, trim=CASING, supports=None, ends=(False, False), kind="partition", build="drywall", dado=None):
+    """A wall along the u axis of F, its -v face first in `sides` (None leaves a face away). `doors`: at, wide, high, leaf ('open', 'shut', None), hinge (-1, 1), swing (-1 to -v, 1), bare (no casing). `dado`: colour and height of a painted band on the -v face, in place of its skirting."""
     out, s, cells = [], u0, []; t = thick / 2
     for q in sorted(doors, key=lambda q: q["at"]):
         lo, hi = max(q["at"] - q["wide"] / 2 - 0.3, s), min(q["at"] + q["wide"] / 2 + 0.3, u1)
@@ -68,7 +68,7 @@ def lean_wall(h, name, F, u0, u1, z0, z1, k, doors=(), sides=(WHITE, WHITE), bas
             v = t * o
             for x0, x1 in ([(a, d0), (d1, b)] if q else [(a, b)]):
                 if x1 - x0 < 0.004: continue
-                sheet(m, F, x0, z0, x1, z1 if not q else top, v, mat, o); sheet(m, F, x0, z0, x1, z0 + 0.11, v + 0.012 * o, base, o) if base and x1 - x0 > 0.4 else None
+                sheet(m, F, x0, z0, x1, z1 if not q else top, v, mat, o); sheet(m, F, x0, z0, x1, z0 + dado[1], v + 0.006 * o, dado[0], o) if dado and o < 0 else sheet(m, F, x0, z0, x1, z0 + 0.11, v + 0.012 * o, base, o) if base and x1 - x0 > 0.4 else None
             if q: sheet(m, F, a, top, b, z1, v, mat, o)
             if q and not q.get("bare"):
                 w = v + 0.025 * o
@@ -212,13 +212,14 @@ class Wing:
         """Two flights round a half landing, from floor k to the next. (u, v) is the middle of the open edge; it runs off along `angle` as far as `far`."""
         S, z0 = self.at(u, v, angle), self.L[k]; z1 = z1 or self.L[k + 1]; zm = (z0 + z1) / 2; run = run or (zm - z0) / math.tan(math.radians(34.5)); g = 0.06
         self.flight(f"{self.name}.{name}{k}a", S, -g - wide, -g, z0, zm, 0, run, k, 1, tread); c = S((run + far) / 2, 0); t = 0.2; w = wide + g
-        p = self.kit.panel(f"{self.name}.{name}{k}l", "floor", "slab", (*c, zm - t / 2), S.angle, 0, (far - run, 2 * w, t), k + 1, supports=self.posts(f"{name}{k}", S, run, far, w, z0, zm - t, k)); m = p.mesh((0, 0, 0), True); tile_(m, S, run, -w, far, w, zm, tread); tile_(m, S, run, -w, far, w, zm - t, "paint#77706a@0.2", -1); m.face([S(run, -g, zm - t), S(run, w, zm - t), S(run, w, zm), S(run, -g, zm)], "paint#77706a@0.2", S.way(-1, 0))
+        p = self.kit.panel(f"{self.name}.{name}{k}l", "floor", "slab", (*c, zm - t / 2), S.angle, 0, (far - run, 2 * w, t), k + 1, supports=self.posts(f"{name}{k}", S, run, far, w, (self.L[k - 1] + z0) / 2 if f"{self.name}.{name}{k - 1}l" in self.kit.names else z0, zm - t, k))  # its posts stand on the landing below; m = p.mesh((0, 0, 0), True); tile_(m, S, run, -w, far, w, zm, tread); tile_(m, S, run, -w, far, w, zm - t, "paint#77706a@0.2", -1); m.face([S(run, -g, zm - t), S(run, w, zm - t), S(run, w, zm), S(run, -g, zm)], "paint#77706a@0.2", S.way(-1, 0))
         self.b.floors.append((c[0] - 0.7, c[1] - 0.7, c[0] + 0.7, c[1] + 0.7, zm, p)); self.flight(f"{self.name}.{name}{k}b", S, g, g + wide, zm, z1, run, 0, k + 1, -1, tread, supports=p.name)
         return S
 
     def posts(self, name, S, run, far, w, z0, z1, k):
         made = []
-        for i, (u, v) in enumerate(((run + 0.1, -w + 0.1), (run + 0.1, w - 0.1), (far - 0.1, -w + 0.1), (far - 0.1, w - 0.1))): p = self.kit.panel(f"{self.name}.{name}p{i}", "column", "steelColumn", (*S(u, v), (z0 + z1) / 2), S.angle, 0, (0.1, z1 - z0, 0.1), k); S.box(p.mesh((0, 0, 0), True), (u - 0.05, v - 0.05, z0), (u + 0.05, v + 0.05, z1), "steel#4a4c50@0.2", "z- z+"); made.append(p.name)
+        near_ = max(run, 2.92) if far > 3.4 else run  # clear of the flight under it, which is longer where the lower storey is higher
+        for i, (u, v) in enumerate(((near_ + 0.1, -w + 0.1), (near_ + 0.1, w - 0.1), (far - 0.1, -w + 0.1), (far - 0.1, w - 0.1))): p = self.kit.panel(f"{self.name}.{name}p{i}", "column", "steelColumn", (*S(u, v), (z0 + z1) / 2), S.angle, 0, (0.1, z1 - z0, 0.1), k); S.box(p.mesh((0, 0, 0), True), (u - 0.05, v - 0.05, z0), (u + 0.05, v + 0.05, z1), "steel#4a4c50@0.2", "z- z+"); made.append(p.name)
         return ",".join(made)
 
     def guard(self, k, S, v0, v1, z=None):
@@ -232,12 +233,12 @@ class Wing:
         """The corridor's wall over one bay on side -1 (court) or 1. `door` is the u of its door; a shut one is drawn on the wall and never opens."""
         F, z, c = self.F, self.L[k], self.ceiling(k); v = self.C0 if side < 0 else self.C1; X = self.at(0, v, 0 if side > 0 else math.pi); s = 1 if side > 0 else -1; a, b = sorted((s * u0, s * u1)); look = self.look["corridor"]; back = self.look.get("room", WHITE)
         doors = list(extra) + ([dict(at=s * door, wide=0.96, high=2.1, leaf="open", swing=1, hinge=opening or 1)] if open_ else [])
-        made = lean_wall(self.h, self.tag("cw"), X, a, b, z, c, k, doors, (look, back if open_ or door is None else None), step=5.2)
+        made = lean_wall(self.h, self.tag("cw"), X, a, b, z, c, k, doors, (look, back if open_ or door is None else None), step=5.2, dado=self.look.get("dado"))
         if door is None: return made
         m = min(made, key=lambda p: math.dist(p.center[:2], X(s * door, 0))).mesh((0, 0, 0), True); x, w, q = s * door, 0.48, -0.06
         if not open_:
-            sheet(m, X, x - w - 0.08, z, x + w + 0.08, z + 2.18, q - 0.014, CASING); sheet(m, X, x - w, z + 0.01, x + w, z + 2.1, q - 0.018, DOORW); sheet(m, X, x + w - 0.17, z + 1.0, x + w - 0.06, z + 1.03, q - 0.045, KICK); sheet(m, X, x + w - 0.11, z + 0.95, x + w - 0.06, z + 1.12, q - 0.022, KICK)
-        if no: e = x + (w + 0.24) * (1 if (a + b) / 2 > x else -1); sheet(m, X, e - 0.1, z + 1.42, e + 0.1, z + 1.6, q - 0.012, MAROON if no != "card" else IRON); (number(m, X, e, q - 0.014, z + 1.48, no, 0.07) if no != "card" else sheet(m, X, e - 0.08, z + 1.44, e + 0.08, z + 1.58, q - 0.014, "paint#d9d2be@0.15"))
+            sheet(m, X, x - w - 0.08, z, x + w + 0.08, z + 2.18, q - 0.014, CASING); sheet(m, X, x - w, z + 0.01, x + w, z + 2.1, q - 0.018, DOORW); sheet(m, X, x + w - 0.17, z + 1.0, x + w - 0.06, z + 1.03, q - 0.045, KICK)
+        if no: e = x + (w + 0.24) * (1 if (a + b) / 2 > x else -1); (sheet(m, X, e - 0.1, z + 1.42, e + 0.1, z + 1.6, q - 0.012, MAROON) if no != "card" else None); (number(m, X, e, q - 0.014, z + 1.48, no, 0.07) if no != "card" else sheet(m, X, e - 0.08, z + 1.45, e + 0.08, z + 1.57, q - 0.012, "paint#8f7f6a@0.15"))
         return made
 
     def lamp_row(self, k, u, circuit, on=True, candela=420):
@@ -326,7 +327,7 @@ def pool_table(m, w, d, t):
     for x in (-w / 2 + 0.28, w / 2 - 0.28):
         for y in (-d / 2 + 0.2, d / 2 - 0.2): m.box((x - 0.07, y - 0.07, -t / 2), (x + 0.07, y + 0.07, top - 0.2), "planks#4a2f1c@0.1", "z- z+")
     r = random.Random(7)
-    for i in range(8): x, y = r.uniform(-w / 2 + 0.25, w / 2 - 0.25), r.uniform(-d / 2 + 0.22, d / 2 - 0.22); m.lathe([(0.0, 0), (0.029, 0.029), (0, 0.057)], (x, y, top - 0.045), ("paint#e8e2d0@0", "paint#c8342a@0", "paint#d9a92f@0", "paint#23438a@0", "paint#1b1b1d@0", "paint#5a2a6b@0", "paint#1f6b43@0", "paint#c9662a@0")[i], 6)
+    for i in range(6): x, y = r.uniform(-w / 2 + 0.25, w / 2 - 0.25), r.uniform(-d / 2 + 0.22, d / 2 - 0.22); m.lathe([(0.0, 0), (0.029, 0.029), (0, 0.057)], (x, y, top - 0.045), ("paint#e8e2d0@0", "paint#c8342a@0", "paint#d9a92f@0", "paint#23438a@0", "paint#1b1b1d@0", "paint#5a2a6b@0", "paint#1f6b43@0", "paint#c9662a@0")[i], 6)
     m.beam((-0.5, -0.3, top + 0.01), (0.85, 0.35, top + 0.03), 0.022, 0.022, "planks#c9a26a@0.1")
 
 
@@ -340,7 +341,7 @@ class Rooms:
 
     def shell(self, R, k, z, c, w, d, s, joined, tone=WHITE, shut_=False):
         """The wall between room and band with the way in, the closet and the bath, and the walls behind it."""
-        A, t = R.angle, self.BAND; doors = [dict(at=s * (w / 2 - 0.66), wide=1.0, high=2.2, bare=True)] + ([] if shut_ else [dict(at=s * 0.42, wide=1.05, high=2.1, bare=True)]) + [ dict(at=-s * (w / 2 - 0.98), wide=0.8, high=2.1, bare=True)]
+        A, t = R.angle, self.BAND; doors = [dict(at=s * (w / 2 - 0.66), wide=1.0, high=2.2, bare=True)] + ([] if shut_ else [dict(at=s * 0.42, wide=1.05, high=2.1, bare=True)]) + [ dict(at=-s * (w / 2 - 0.98), wide=0.92, high=2.1, bare=True)]
         made = lean_wall(self.h, self.name("band"), Frame(*R(0, t), A), -w / 2, w / 2, z, c, k, doors, (tone, WHITE), None, step=9)
         if shut_:  # two sliding doors drawn to
             q = min(made, key=lambda p: math.dist(p.center[:2], R(s * 0.42, t))).mesh((0, 0, 0), True); [sheet(q, R, s * 0.42 + a, z + 0.02, s * 0.42 + e, z + 2.1, t - 0.06 - o, "paint#d3cab6@0.12") for a, e, o in ((-0.6, 0.03, 0.03), (-0.03, 0.6, 0.012))]; sheet(q, R, s * 0.42 - 0.66, z, s * 0.42 + 0.66, z + 2.16, t - 0.065, CASING); return self.b.on(*R(0, d - 0.7), z), None, None, None
@@ -504,9 +505,9 @@ def heap(m, R, u, v, z, seed=0, r=0.34):
     for j in range(3): a = k.uniform(0, 6.28); x, y = u + k.uniform(-0.15, 0.15), v + k.uniform(-0.15, 0.15); ring = [(x + r * k.uniform(0.6, 1.1) * math.cos(a + i * 1.05), y + r * k.uniform(0.6, 1.1) * math.sin(a + i * 1.05)) for i in range(6)]; [m.face([R(x, y, z + 0.1 + j * 0.035), R(*p, z + 0.006 + j * 0.012), R(*q, z + 0.006 + j * 0.012)], CLOTHS[(seed + j) % 7], (0, 0, 1)) for p, q in zip(ring, ring[1:] + ring[:1])]
 
 
-def washer(m, w, d, t, dryer=False):
-    """A white front loader, looking to -y."""
-    m.box((-w / 2, -d / 2, -t / 2), (w / 2, d / 2, t / 2), "paint#e6e5e0@0.1", "z- y+ x- x+"); n = 9; ring = lambda r, y: [(r * math.cos(i * math.tau / n), y, -0.06 + r * math.sin(i * math.tau / n)) for i in range(n)]; f = -d / 2
+def washer(m, w, d, t, dryer=False, end=False):
+    """A white front loader, looking to -y. In a row only the last one shows a side."""
+    m.box((-w / 2, -d / 2, -t / 2), (w / 2, d / 2, t / 2), "paint#e6e5e0@0.1", "z- y+" + ("" if end else " x- x+")); n = 9; ring = lambda r, y: [(r * math.cos(i * math.tau / n), y, -0.06 + r * math.sin(i * math.tau / n)) for i in range(n)]; f = -d / 2
     for i in range(n): a, b, c, e = ring(0.21, f - 0.03), ring(0.155, f - 0.035), ring(0.23, f), None; j = (i + 1) % n; m.face([a[i], a[j], b[j], b[i]], "steel#a9acae@0.1", (0, -1, 0)); m.face([c[i], c[j], a[j], a[i]], "steel#8d9092@0.1", (0, -1, 0))
     m.face(ring(0.155, f - 0.02), "paint#1b1e22@0.05" if not dryer else "paint#33312e@0.05", (0, -1, 0)); m.upright([(-w / 2 + 0.03, t / 2 - 0.15), (w / 2 - 0.03, t / 2 - 0.15), (w / 2 - 0.03, t / 2 - 0.03), (-w / 2 + 0.03, t / 2 - 0.03)], f - 0.004, "paint#c4c6c6@0.1", -1); m.upright([(0.06, t / 2 - 0.125), (0.2, t / 2 - 0.125), (0.2, t / 2 - 0.055), (0.06, t / 2 - 0.055)], f - 0.006, "paint#20262a@0", -1); m.box((-0.2, f - 0.03, t / 2 - 0.115), (-0.14, f, t / 2 - 0.06), "steel#8d9092@0.1", "y+")
 
@@ -580,4 +581,37 @@ class Commons:
             f.thing("tennis", F, 0, d * 0.5, k, 2.74, 1.52, 0.76, tennis); f.bench(F, -w / 2 + 1.1, 0.4, k); telly(on(w / 2 - 0.3, d / 2), B, -d * 0.5, z, 1.4); [side_chair(on(u, v), F, u, v, z, t) for u, v, t in ((w / 2 - 0.6, 0.6, math.pi - 0.4), (w / 2 - 1.3, 0.55, math.pi + 0.2))]
         elif what == "army":  # where soldiers eat and mend their things
             for i, o in enumerate((-1, 1)): cot(self.h, f.tag("cot"), Frame(*F(o * (w / 2 - 0.55), d * 0.5), F.angle + math.pi / 2), 0, 0, z, k, set_=None, seed=seed + i)
-            crates(self.h, f.tag("crate"), F, 0, 0.55, z, k, 2, None, seed); f.thing("table", F, 0, d * 0.55, k, 1.2, 0.7, 0.74, plain_table("planks#7a5b38@0.25", CRATE)); m = on(0.2, d * 0.5); [m.lathe([(0.045, 0), (0.045, 0.11), (0, 0.11)], F(-0.3 + i * 0.22, d * 0.55 + 0.1 * (i % 2), z + 0.74), "steel#8b8e90@0.3", 6) for i in range(3)]; heap(m, F, 0.8, d * 0.5 + 0.9, z, seed, 0.28)
+            f.thing("crate", F, 0, 0.5, k, 1.2, 0.5, 0.4, lambda m, a, b, t: [m.box((x, -b / 2, -t / 2), (x + 0.57, b / 2, t / 2), c, "z-") for x, c in ((-0.6, CRATE), (0.03, ARMYGREEN))]); f.thing("table", F, 0, d * 0.55, k, 1.2, 0.7, 0.74, plain_table("planks#7a5b38@0.25", CRATE)); m = on(0.2, d * 0.5); [m.lathe([(0.045, 0), (0.045, 0.11), (0, 0.11)], F(-0.3 + i * 0.22, d * 0.55 + 0.1 * (i % 2), z + 0.74), "steel#8b8e90@0.3", 6) for i in range(3)]; heap(m, F, 0.8, d * 0.5 + 0.9, z, seed, 0.28)
+
+
+# ---- Out of doors.
+def post_lamp(s, x, y, z, candela=1500, circuit="walk", tone="paint#2a2b2d@0.2"):
+    """A slim dark post with a flat round head, in few faces: there are many of them."""
+    p = s.kit.panel(s.name("post"), "column", "steelColumn", (x, y, z + 1.9), 0, 0, (0.16, 4.2, 0.16), 0); m = p.mesh((x, y, z)); m.lathe([(0.2, -0.25), (0.2, 0.12), (0.075, 0.2), (0.05, 3.7)], (0, 0, 0), tone, 8); m.lathe([(0.34, 3.78), (0.36, 3.86), (0, 3.96)], (0, 0, 0), tone, 10); m.lathe([(0.0, 3.74), (0.3, 3.76)][::-1], (0, 0, 0), "paint#fff0cf@0!1.0", 10); m.lathe([(0.05, 3.7), (0.34, 3.78)], (0, 0, 0), tone, 10); s.kit.light((x, y, z + 3.6), "#ffd7a1", candela, 14, circuit)
+
+
+def red_table(h, name, x, y, z, turn=0.0, seats_=4, tone="paint#a32f26@0.12"):
+    """A round table of red metal with its seats on arms, one piece, bolted down."""
+    def draw(m, w, d, t):
+        b = -t / 2; ring = lambda r, zz, cx=0.0, cy=0.0, n=12: [(cx + r * math.cos(i * math.tau / n), cy + r * math.sin(i * math.tau / n), zz) for i in range(n)]; m.face(ring(0.55, t / 2), tone, (0, 0, 1)); m.lathe([(0.55, t / 2 - 0.05), (0.55, t / 2)], (0, 0, 0), tone, 12); m.face(ring(0.55, t / 2 - 0.05), tone, (0, 0, -1)); m.tube((0, 0, b), (0, 0, t / 2 - 0.05), 0.05, tone, 6, caps=False)
+        for i in range(seats_): a = i * math.tau / seats_ + 0.4; c, e = 0.88 * math.cos(a), 0.88 * math.sin(a); m.face(ring(0.18, b + 0.46, c, e, 8), tone, (0, 0, 1)); m.lathe([(0.18, b + 0.42), (0.18, b + 0.46)], (c, e, 0), tone, 8); m.beam((0, 0, b + 0.12), (c, e, b + 0.12), 0.05, 0.05, tone, caps=False); m.beam((c, e, b + 0.1), (c, e, b + 0.43), 0.05, 0.05, tone, caps=False)
+    return solid(h, name, Frame(x, y, turn), 0, 0, z, 1.0, 1.0, 0.74, 0, build="metalSheet", draw=draw)
+
+
+def metal_loop(h, name, x, y, z, tall=3.4, tone="steel#c3c7c9@0.03"):
+    """A closed loop of polished tube that crosses itself once, on a round stone."""
+    n, r = 30, tall / 2 - 0.12; P_ = [(r * 0.95 * math.cos(i * math.tau / n), 0.62 * math.sin(2 * i * math.tau / n), 0.42 + r + r * math.sin(i * math.tau / n + 0.35 * math.sin(i * math.tau / n))) for i in range(n)]
+    p = h.kit.panel(name, "parapet", "metalSheet", (x, y, z + (tall + 0.4) / 2), 0.5, 0, (tall * 0.9, tall + 0.4, 0.5), 0); m = p.mesh(None); o = -(tall + 0.4) / 2; m.lathe([(0.95, o - 0.4), (0.95, o + 0.38), (0.88, o + 0.42), (0, o + 0.42)], (0, 0, 0), "ledgestone#cfc3a8@0.35", 14)
+    for i in range(n): a, c = P_[i], P_[(i + 1) % n]; m.tube((a[0], a[1], a[2] + o), (c[0], c[1], c[2] + o), 0.115, tone, 7, caps=False)
+
+
+def tier(h, name, C, ra, rb, a0, a1, wide, z, n, land, over, face="ledgestone#c9bb9c@0.35", cap="granite#d8ccb0@0.3"):
+    """One step of an oval of seats: from the ellipse ra, rb outward by `wide`, its top at z. Returns the rings to cut the ground with."""
+    out = []; at = lambda t, o: (C[0] + (ra + o) * math.cos(t), C[1] + (rb + o) * math.sin(t))
+    for i in range(n):
+        t0, t1 = math.radians(a0 + (a1 - a0) * i / n), math.radians(a0 + (a1 - a0) * (i + 1) / n); q = [at(t0, 0), at(t0, wide), at(t1, wide), at(t1, 0)]; xs, ys = [p[0] for p in q], [p[1] for p in q]; deep = 0.62
+        p = h.kit.slab(f"{name}.{i}", min(xs), min(ys), max(xs), max(ys), z, deep, "slab", 0, None, None, outline=q, inside=False); m = p.mesh((0, 0, 0)); e = 0.34; m.face([(*at(t0, e), z), (*at(t0, wide), z), (*at(t1, wide), z), (*at(t1, e), z)], over[i % len(over)], (0, 0, 1)); m.face([(*at(t0, 0), z), (*at(t0, e), z), (*at(t1, e), z), (*at(t1, 0), z)], cap, (0, 0, 1))
+        sides = [(q[3], q[0], (C[0] - (q[0][0] + q[3][0]) / 2, C[1] - (q[0][1] + q[3][1]) / 2)), (q[1], q[2], ((q[1][0] + q[2][0]) / 2 - C[0], (q[1][1] + q[2][1]) / 2 - C[1]))] + ([(q[0], q[1], (math.sin(t0), -math.cos(t0)))] if i == 0 else []) + ([(q[2], q[3], (-math.sin(t1), math.cos(t1)))] if i == n - 1 else [])
+        for a, c, w in sides: g = [min(land(*v), z - 0.1) - 0.4 for v in (a, c)]; m.quad((*a, g[0]), (*c, g[1]), (*c, z), (*a, z), face, (*w, 0))
+        out.append((q, z - 0.35))
+    return out

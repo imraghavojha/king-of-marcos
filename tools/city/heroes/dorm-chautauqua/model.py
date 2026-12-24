@@ -18,10 +18,10 @@ UP = [G] + [G + 4.0 + STOREY * i for i in range(7)]  # 0.3, 4.3, 7.45 ... 23.2
 CH, GA = UP[:7], UP[:8]  # the last one is the roof
 TOWER = 26.3  # where the hip roofs of both towers begin
 h = Hall(HERE, Looks(WHITE, None, None, CASING, DOORW, "paint#5a4a3e@0.15")); kit, b, s = h.kit, h.inside, h.street
-LOOK = {"plinth": "stucco#b9a98c@0.45", "stone": STONEW, "corridor": WARM, "room": WHITE}
+LOOK = {"plinth": "stucco#b9a98c@0.45", "stone": STONEW, "corridor": WARM, "room": WHITE, "dado": ("paint#93a69c@0.12", 1.02)}; LOOKG = {**LOOK, "dado": ("paint#bb8a6a@0.12", 1.02)}  # each hall has its own colour along the corridors
 rad = math.radians; SW0, SA = (-30.481, -4.356), rad(-53.85); S0, SB = (-9.728, -26.567), rad(5.6)
 N = Wing(h, "n", Frame(-22.0, 16.45, 0.0), CH, LOOK); E = Wing(h, "e", Frame(39.379, 16.635, rad(-60.3)), CH, LOOK)
-S = Wing(h, "s", Frame(S0[0] + 61.93 * math.cos(SB), S0[1] + 61.93 * math.sin(SB), SB + math.pi), GA, LOOK); W = Wing(h, "w", Frame(SW0[0] + 28.0 * math.cos(SA), SW0[1] + 28.0 * math.sin(SA), SA + math.pi), GA, LOOK)
+S = Wing(h, "s", Frame(S0[0] + 61.93 * math.cos(SB), S0[1] + 61.93 * math.sin(SB), SB + math.pi), GA, LOOKG); W = Wing(h, "w", Frame(SW0[0] + 28.0 * math.cos(SA), SW0[1] + 28.0 * math.sin(SA), SA + math.pi), GA, LOOKG)
 WINGS = {"n": N, "e": E, "s": S, "w": W}
 run = lambda a, b_, n: [a + (b_ - a) * i / n for i in range(n)]
 N.marks = run(0, 19.89, 4) + run(19.89, 32.89, 3) + run(32.89, 52.78, 4) + [52.78, 57.05]; E.marks = [0.0] + run(4.2, 24.0, 4) + [24.0, 28.5]
@@ -34,6 +34,7 @@ PASS = {"n": 5, "s": 6}  # the bay of the passage through the ground floor, from
 
 # ---- Which rooms open. In the long bays two rooms share a bath, so an open pair is also a way past a stretch of corridor.
 def pairs(X): return [(sd, j) for a, b_, v in X.outer if v > 14 for sd in (-1, 1) for j in (lambda q: (q[0], q[2]))([i for i, u in enumerate(X.marks[:-1]) if a - 0.01 <= u < b_ - 0.01])]
+USE = {("n", 0, -1, 4): "laundry", ("s", 0, -1, 5): "laundry"}
 OPEN = {}  # (wing, floor, side, bay) -> (side of the bay the door is on, True when a bath joins it to its partner)
 MIDDLE = {"n": 5, "s": 6}
 for X, turn in ((N, 0), (E, 1), (S, 2), (W, 1)):
@@ -44,7 +45,7 @@ for X, turn in ((N, 0), (E, 1), (S, 2), (W, 1)):
             if (X.name, k, -1, j) not in OPEN and reach(X, (X.marks[j] + X.marks[j + 1]) / 2) < 14 and j != MIDDLE.get(X.name) and (j + k + turn) % 3 == 1 and k: OPEN[X.name, k, -1, j] = (1, False)
 for n_, k, sd, j in (("s", 5, 1, 3), ("s", 6, 1, 10), ("s", 4, 1, 1), ("n", 3, 1, 7), ("s", 2, -1, 1)): del OPEN[n_, k, sd, j], OPEN[n_, k, sd, j + 1]  # enough is enough: about one door in three opens, shared rooms counted
 OPEN["e", 5, -1, 1], OPEN["e", 5, -1, 2] = (-1, True), (1, True)
-seen = lambda X, k, sd, j: (X.name, k, sd, j) in OPEN or j == MIDDLE.get(X.name)
+seen = lambda X, k, sd, j: (X.name, k, sd, j) in OPEN or j == MIDDLE.get(X.name) or (X.name, k, sd, j) in USE
 
 # ---- Outer walls. An arcade of red-brown brick, buff brick over it, cream panels at the top; the long bays step forward under strips of tile.
 def shell(X):
@@ -88,7 +89,7 @@ def floors(X):
         if v < 14: continue
         F, z0, z1 = X.F, roof + 0.28, roof + 2.5; n = 4; w = (u1 - u0) / n
         for j in range(n):
-            a, c = u0 + w * j, u0 + w * (j + 1); p = kit.panel(f"{X.name}.tb{i}.{j}", "parapet", "stud", (*F((a + c) / 2, 10.7), (roof + z1) / 2 - 0.1), F.angle, 0, (c - a, z1 - roof - 0.2, 0.16), K, supports=f"{X.name}.ro{next(q for q, u in enumerate(X.marks) if abs(u - a) < 0.02)}"); m = p.mesh((0, 0, 0)); sheet(m, F, a, roof, c, z1, 10.62, CREAMW); F.box(m, (a, 10.5, z1 - 0.05), (c, 10.75, z1 + 0.06), STONEW, "x- x+")
+            a, c = u0 + w * j, u0 + w * (j + 1); p = kit.panel(f"{X.name}.tb{i}.{j}", "parapet", "studStucco", (*F((a + c) / 2, 10.7), (roof + z1) / 2 - 0.1), F.angle, 0, (c - a, z1 - roof - 0.2, 0.16), K, supports=f"{X.name}.ro{next(q for q, u in enumerate(X.marks) if abs(u - a) < 0.02)}"); m = p.mesh((0, 0, 0)); sheet(m, F, a, roof, c, z1, 10.62, CREAMW); F.box(m, (a, 10.5, z1 - 0.05), (c, 10.75, z1 + 0.06), STONEW, "x- x+")
             if j in (1, 2): sheet(m, F, (a + c) / 2 - 0.7, roof + 0.7, (a + c) / 2 + 0.7, roof + 1.7, 10.61, "paint#4a4a48@0.3"); [F.box(m, ((a + c) / 2 - 0.7, 10.56, roof + 0.72 + e * 0.2), ((a + c) / 2 + 0.7, 10.61, roof + 0.8 + e * 0.2), "paint#8d8a80@0.35", "y+ x- x+") for e in range(5)]
             if j in (0, n - 1): e = a if j == 0 else c; o = -1 if j == 0 else 1; m.face([F(e, 10.62, roof), F(e, v + 0.1, roof), F(e, v + 0.1, z0), F(e, 10.62, z1)], CREAMW, F.way(o, 0)); m.face([F(e - 0.02 * o, 10.62, roof), F(e - 0.02 * o, v, roof), F(e - 0.02 * o, v, z0), F(e - 0.02 * o, 10.62, z1)], CREAMW, F.way(-o, 0))
         d = (z1 - z0) / (v - 10.6) * 0.5; kit.slope(f"{X.name}.tile{i}", [(*F(u0 - 0.25, v + 0.5), z0 - d + 0.12), (*F(u1 + 0.25, v + 0.5), z0 - d + 0.12), (*F(u1 + 0.25, 10.6), z1 + 0.12), (*F(u0 - 0.25, 10.6), z1 + 0.12)], "trussTile", K, TILE, step=(5.2, 6))

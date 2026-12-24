@@ -24,6 +24,7 @@ for I, X, n, turn in ((CE, N, "n", 0), (CW, S, "s", 1)):
     C_ = COMMON[n]; x, y = I.mid
     for k in range(K_OF[n]):
         z = X.L[k]; f = C_.f; m = f.on(k, x, y); q = (k + turn) % 3; r0 = 2.35; put = lambda a, r=r0: (x + r * math.cos(a), y + r * math.sin(a)); C_.lamp(Frame(x, y), 1.5, 0.0, k, 520, on=k % 4 != 3); base = math.atan2(I.ring[2][1] - y, I.ring[2][0] - x)
+        rug(m, Frame(x, y, base), 0.9, 0, z, 3.4, 4.6, ("carpet#4a5b6b@0.2", "carpet#7a4a3a@0.2", "carpet#6b6a48@0.2")[k % 3])
         if q == 0:
             for i in range(3): a = base + (i - 1) * 0.75; g = Frame(*put(a, 2.1), a + math.pi / 2); f.thing("arm", g, 0, 0, k, 0.8, 0.78, 0.8, lambda m, a_, b_, t, i=i: armchair(m, a_, b_, t, CLOTHS[(k + i * 2) % 7]), turn=math.pi)
             g = Frame(*put(base, 0.95), base + math.pi / 2); f.thing("table", g, 0, 0, k, 1.0, 0.55, 0.42, low_table)
@@ -37,7 +38,7 @@ for I, X, n, turn in ((CE, N, "n", 0), (CW, S, "s", 1)):
 for (n, k, sd, j) in USE:
     X, C_ = WINGS[n], COMMON[n]; f = C_.f; u0, u1 = X.marks[j], X.marks[j + 1]; um, w = (u0 + u1) / 2, u1 - u0 - 0.12; F = X.at(um, 0.3); z = X.L[k]; A, B = C_.side(F, w, -1), C_.side(F, w, 1); m = X.on(k, um, 3)
     for i in range(6):
-        f.thing("washer", A, 0.55 + i * 0.7, -0.37, k, 0.68, 0.7, 0.98, washer, build="metalSheet"); f.thing("dryer", B, -(0.55 + i * 0.7), -0.37, k, 0.68, 0.7, 0.98, lambda m, a, b_, t: washer(m, a, b_, t, True), build="metalSheet")
+        f.thing("washer", A, 0.55 + i * 0.7, -0.37, k, 0.68, 0.7, 0.98, lambda m, a, b_, t: washer(m, a, b_, t, end=i == 5), build="metalSheet"); f.thing("dryer", B, -(0.55 + i * 0.7), -0.37, k, 0.68, 0.7, 0.98, lambda m, a, b_, t: washer(m, a, b_, t, True, i == 5), build="metalSheet")
     f.thing("folding", F, 0, 2.3, k, 0.8, 1.7, 0.85, plain_table("paint#d5d2c8@0.1", IRON)); heap(m, F, 0.05, 2.0, z + 0.85, 5, 0.26); [F.box(m, (-0.3 + i * 0.02, 2.75, z + 0.85 + i * 0.05), (0.05, 3.05, z + 0.9 + i * 0.05), CLOTHS[i], "z-") for i in range(3)]; heap(m, F, 1.15, 4.65, z, 9, 0.22)
     poster(m, A, 2.4, 0, z, ("LAUNDRY",), ("ONE LOAD A DAY",), w=0.7, high=0.6, low=1.35); C_.lamp(F, 0, 1.6, k, 520); C_.lamp(F, 0, 4.2, k, 520)
 

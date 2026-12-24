@@ -27,6 +27,19 @@ watch("pins", lambda g: (g["u"] - g["w"] / 2, g["u"] + g["w"] / 2, g["low"], g["
 watch("room_sign", lambda g: (g["u"] - 0.11, g["u"] + 0.11, 1.42, 1.62))
 watch("clock", lambda g: (g["u"] - g["r"], g["u"] + g["r"], g["high"] - g["r"], g["high"] + g["r"]))
 watch("lockers", lambda g: (g["u0"], g["u1"], 0.1, g["high"]))
+if "dorm" in open("model.py").read():  # the student halls: what dorm.py hangs, and the shut doors it draws on corridor walls
+    import dorm
+    for name, sides, low, high in (("flyers", lambda g: g["w"] / 2, lambda g: g["low"], lambda g: g["low"] + g["high"]), ("telly", lambda g: g["w"] / 2, lambda g: g["low"], lambda g: g["low"] + g["w"] * 0.58), ("extinguisher", lambda g: 0.14, lambda g: 0.95, lambda g: 1.6), ("art", lambda g: g["w"] / 2, lambda g: 0, lambda g: g["high"])):
+        def wrap(name=name, sides=sides, low=low, high=high):
+            own = getattr(dorm, name); sig = inspect.signature(own)
+            def f(*a, **k): b = sig.bind(*a, **k); b.apply_defaults(); g = b.arguments; F = g.get("F") or g["R"]; hung.append((name, F(g["u"] - sides(g), g.get("v", 0)), F(g["u"] + sides(g), g.get("v", 0)), g["z"] + low(g), g["z"] + high(g))); return own(*a, **k)
+            setattr(dorm, name, f)
+        wrap()
+    bay = dorm.Wing.corridor_bay
+    def corridor_bay(self, k, side, u0, u1, door=None, *a, **q):
+        if door is not None: v = self.C0 if side < 0 else self.C1; doors.append((f"{self.name} door at {door:.1f}, floor {k}", self.F(door - 0.55, v), self.F(door + 0.55, v), self.L[k], self.L[k] + 2.17))
+        return bay(self, k, side, u0, u1, door, *a, **q)
+    dorm.Wing.corridor_bay = corridor_bay
 own = inside.Inside._door
 
 
