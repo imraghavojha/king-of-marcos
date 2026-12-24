@@ -77,7 +77,19 @@ All on `build` 552917bc (b6152d50 is merged since; the patches fit it, `tsc` and
 
 ## Pictures, please
 
-When the Mac has power again. Missions 2, 3, 6 and 7 after applying their patch, the others as they are in `build`. If there is time for six only: 17, 18, 21, 22, 23 and 1.
+Of the last round first, after applying the patches. If there is time for eight only: A to H.
+
+- **A.** Mission 13, act `across` with `hook/taut`, from the parapet: does the chain hang from the roof down to the nose of the bus in one piece? Before it did not, every piece lay across the way.
+- **B.** Mission 10, the generator in the yard from 2 m, and the ring of candles in the hall from below.
+- **C.** Mission 16, the gate of the stockade from behind, at (-148.5, -7.2, 6.8) looking east: is it in front of the logs, does the bar lie in its hooks? Then 2 s after `stockade/falls`.
+- **D.** Mission 8, the three pin rails and the crank at the edge of the stage, 2.5 m, seen from the lectern. Do they look at one, does the rope go up without crossing anything?
+- **E.** Mission 6, the last bar: it lies across its door now and not along the way. Right so?
+- **F.** Mission 7, the big drum from where one beats it.
+- **G.** Mission 4, the mast winch and the lashings of the tower, whole and cut.
+- **H.** Mission 11, the ice chest on her lap in the truck, and the hamper with its lid open.
+- Mission 9, the field radio and the crowbar in somebody's hand. Mission 5, the grate before and after. Mission 1, the lockers with one door open. Mission 15, the halyard. Mission 3, the bolt of the cooler. Mission 2, the open hood from where one works. Mission 14, the gun on its bench. Mission 12, the desk with the book.
+
+Of the rounds before, what is still open. If there is time for six only: 17, 18, 21, 22, 23 and 1.
 
 1. Mission 8, scene `death`, 4 s after the king has come down. Camera (147.5, -31.6, 266), target (146, -30, 255.5). Night, inside. Is it one king, or a board in front of a pile of blocks?
 2. Mission 8, scene `storm`, 1.3 s after `event/wave`. Camera (147.5, -32, 267), target (146.5, -33, 257). Do the waves read as painted sea?
@@ -122,15 +134,26 @@ When the Mac has power again. Missions 2, 3, 6 and 7 after applying their patch,
 
 ## Needs from others
 
-- Coordinator: left are `03.patch` first, then `02`, `06` and `07`. They go in as they are, in any order. `03-dine-in.patch` is for the branch of that author and takes the place of `03`.
-- Authors of missions 1, 4, 13 and 15, and of the stage: the eight tests under "Tested".
-- Whoever owns `tools/lab/arrow.ts`: it asks `World` for `dive`, which it does not have. These five lines are all that `tsc` prints on `build` 552917bc.
+- Coordinator: `shared.patch` first, then the others in any order, `07-high-water` instead of `07` if that branch comes in before.
+- Whoever owns `score.ts` or the stage: something that refuses a model name twice. `river.ts` took `pin` and `chain` away from `props.ts` and nothing noticed. One test that merges the names of all kits and looks for doubles is enough.
+- Whoever owns `tools/lab/arrow.ts` and `tests/sim/pastime.test.ts`: the first asks `World` for `dive`, which it does not have; the second leaves out `beacon` and `parked`. That is all `tsc` prints on `build` fbde4cf7.
+- Author of mission 8: `then they are given real swords` in `command.test.ts` fails, with and without my patch: "4: 132 jumps off the gantry".
 - Author of mission 16: the queen in the chess game goes from (0, 3) to (2, -2), which no queen may. From (2, 3) she could.
 - Author of mission 1: a wish that is still open is the bandaged hand. The stage does not know where a soldier's hand is; beside the nurse lies a roll of gauze.
 - Author of mission 6: a treadmill's belt is 0.16 m above the floor and the pilgrim stands on the floor. The patch lets the machine 0.1 m into the floor, so his feet are 6 cm deep in the belt instead of 16. Better would be to raise him by 0.16 m and take the -0.1 out of `mill`.
 - Whoever draws `index.ts` of the stage: the first time a thing is seen, its shape is made. `render.prepare(build(name))` while a mission loads would take that away. The shapes of all 307 together took 1.3 s in the cloud, while four test runs were going.
 
 ## Open
+
+Of the last round:
+
+- Mission 6: the last bar lay along the way one walks. It lies across the door now. If that was meant, take the `yaw` back.
+- Mission 13: the pieces of the chain leaned the wrong way, forward and down instead of back and down. Now each reaches from its upper end to the one before. The man at the winch upstairs is seen from below only, so I took the bracket and the chairs instead of the winch.
+- Mission 16: the signal fire over the stockade hung in the air, 4.5 m above the ground. It has a mast now. The gate is new: whoever lifts a bar should see what it bars. It falls with its bay.
+- Mission 16: the posts on the roof stood 15 to 18 cm above its boards, now they stand on them. The four who hold the line are as they were.
+- Mission 8: post and rope looked to the house, now rails and crank look to the middle of the stage, where one comes from.
+
+Of the rounds before:
 
 What hung in the air or stood in the ground is put right in the patches; the marks of the missions are as they were:
 
