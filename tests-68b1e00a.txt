@@ -77,7 +77,8 @@ THE REAL BIG MOMENTS, all 15 in 14 missions (11 and 16 have none), on 68b1e00a, 
 3. What is left is the GAME or its author's box, and it is old:
      13-bus-loop, "street"      0 % of 4.2 s for everybody, with every player and camera I tried. On de81cabf 0 % as well.
      04-new-year, "midnight"    1 to 15 % of 2.6 s for "looks away", "rows" 32 to 37 % of 3.1 s. On de81cabf 14 % and 32 %.
-     09-top-down                one step missed in every variant, on de81cabf too, but a different one: near the limit, and chance decides.
+     09-top-down                "plays along" misses one step in every variant, on de81cabf too, but not always the same: near the limit, and chance decides.
+     14-office-hours            better than on de81cabf, where "looks away" never got to the place where it waits. Now he does.
    Not played: the other five habits, except in 09, and other seeds.
 
 quiet:33 (old)   GAME. With the new walk the bottle holds the guard for less time than the slower walk past him needs. Repaired in d21aeaa5 on
