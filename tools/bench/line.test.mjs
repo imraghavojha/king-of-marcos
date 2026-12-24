@@ -13,6 +13,10 @@ test('a timing that may not start holds nobody up', () => {
   assert.deepEqual(order([timing, old, young], { own: old, room: 1, now }), [old, young]);
   assert.deepEqual(order([timing, old, young], { own: old, room: 3, now }), [timing, old, young]);
 });
+test('jobs that go first keep their own order, after those of older copies', () => {
+  const line = [young, `0a${ago(2)}_9_picture`, `0a${ago(8)}_7_picture`, '0_99999_picture'].sort();
+  assert.deepEqual(order(line, { own: young, now }), ['0_99999_picture', `0a${ago(8)}_7_picture`, `0a${ago(2)}_9_picture`, young]);
+});
 test('a frozen job keeps nobody waiting', () => assert.deepEqual(order([old, young], { own: young, frozen: new Set(['2']), now }), [young]));
 test('a job that goes first goes first', () => assert.deepEqual(order([first, old, young], { own: old, now }), [first, old, young]));
 test('after one of those, a picture that has waited long has its turn', () => {

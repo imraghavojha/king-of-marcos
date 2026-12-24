@@ -75,7 +75,7 @@ const knows = (n) => { try { return readFileSync(join(LINE, n), 'utf8') === KNOW
  * Jobs with GPU_FIRST go first, but when one of them has just ended, a picture that has waited 40 minutes has its turn before the next one. The offer stands for a minute and a half.
  */
 export function order(names, { own = '', frozen = new Set(), room = PICTURES_AT_ONCE, together = false, urgentLast = false, knows = () => true, now = Date.now() } = {}) {
-  const timing = (n) => n.endsWith('_timing'), urgent = (n) => n.startsWith('0_');
+  const timing = (n) => n.endsWith('_timing'), urgent = (n) => n.startsWith('0');
   let line = names.filter((n) => n === own || !(frozen.has(n.split('_')[1]) || (timing(n) && room < PICTURES_AT_ONCE)));
   // Right after a timing the other timings come first, but nobody goes ahead of a release check.
   if (together && line.some(timing) && !urgent(line[0])) line = [...line.filter(timing), ...line.filter((n) => !timing(n))];
@@ -92,8 +92,8 @@ export function order(names, { own = '', frozen = new Set(), room = PICTURES_AT_
  */
 export async function takeTurn(kind = 'timing', patience = 3_600_000, near = null) {
   await mkdir(LINE, { recursive: true }); await mkdir(INSIDE, { recursive: true });
-  // The line is in the order of these names. GPU_FIRST=1 is for checking a release that people wait for and for the films of docs/LOCOMOTION.md (one at a time, four minutes at most), and for nothing else.
-  const name = `${process.env.GPU_FIRST ? 0 : Date.now()}_${process.pid}_${kind}`, started = Date.now();
+  // The line is in the order of these names: 0a and the time comes before the time alone, and after the 0_ of older copies. GPU_FIRST=1 is for checking a release that people wait for and for the films of docs/LOCOMOTION.md (one at a time, four minutes at most), and for nothing else.
+  const name = `${process.env.GPU_FIRST ? '0a' : ''}${Date.now()}_${process.pid}_${kind}`, started = Date.now();
   await writeFile(join(LINE, name), KNOWS);
   // A killed run must not make everyone else wait.
   const leave = () => {
@@ -146,7 +146,7 @@ export async function takeTurn(kind = 'timing', patience = 3_600_000, near = nul
   return async () => {
     clearInterval(beat); process.off('SIGTERM', quit); process.off('SIGINT', quit);
     if (kind === 'timing') writeFileSync(BATCH, `${first} ${Date.now()}`);
-    if (name.startsWith('0_')) writeFileSync(URGENT, String(Date.now())); else rmSync(URGENT, { force: true });
+    if (name.startsWith('0')) writeFileSync(URGENT, String(Date.now())); else rmSync(URGENT, { force: true });
     leave();
   };
 }
