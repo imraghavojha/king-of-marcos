@@ -21,7 +21,12 @@ export const areas = {
   // Things in it
   edge: spot([477, -41.5, 122], 9),
   crown: spot([464.2, -41.35, 44.6], 9),
-  foot: spot([464.2, -43.8, 49], 5),
+  /** In the mud in front of the last pin. Not on the crown above it. */
+  foot: polygon([[457.6, 45.4], [470.8, 45.4], [471.4, 50], [468, 54.6], [460.4, 54.6], [457, 50]], -43.8, 1.9),
+  /** The crown, the road and both ends of it. Closed once the dam goes. */
+  shut: polygon([[436, 10], [436, 46], [492, 46], [492, 10]], -38, 3.6),
+  /** Behind the east wall of the pool, where one gets out. */
+  landing: polygon([[436, 212.6], [441.4, 209.8], [446.4, 204], [449.4, 199.6], [462, 206], [466, 232], [440, 232], [430, 222]], -40.6, 3),
   hire: spot([482, -37.89, 219], 5),
   breezeway: spot([510.4, -37.77, 215], 5),
   yard: spot([487, -37.9, 206], 5),
@@ -57,8 +62,10 @@ export const dam: CompiledBuilding = {
     health: FULL, mass: 5000, supports: [], need: 0, outline: null, opening: null,
   })),
 };
-/** They stick out of the downstream face at the height of the crown, in reach from there and from the mud. */
-export const wedges: Vec3[] = [457.8, 464.2, 470.6].map((x) => [x, crownY + 0.25, damZ + 1]);
+/** Two that anybody can reach, from the crown or from the mud. They hold the ends. */
+export const wedges: Vec3[] = [457.8, 470.6].map((x) => [x, crownY + 0.25, damZ + 1]);
+/** And the one that holds the middle, down in the mud, where the river presses hardest. */
+export const PIN: Vec3 = [464.2, -43.15, damZ + 1.25];
 /** Two ladders at its foot. They go when it goes. */
 export const ladders = [
   { id: 'dam/west', foot: [461, -43.5, 45.7] as Vec3, height: 2.15 },
@@ -89,6 +96,11 @@ export function down(s: number) {
   const at = Math.max(0, Math.min(bends.length - 1.001, s)), i = Math.floor(at), t = at - i, a = bends[i], b = bends[i + 1], p = bends[Math.max(0, i - 2)], q = bends[Math.min(bends.length - 1, i + 3)], long = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
   return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, half: a[2] + (b[2] - a[2]) * t, dx: (q[0] - p[0]) / long, dz: (q[1] - p[1]) / long };
 }
+/** A place in the bed: `s` metres down, `off` metres to the left of the way the water runs. */
+export function inBed(s: number, off: number, y = -43.8): Vec3 {
+  const d = down(s);
+  return [d.x - d.dz * off, y, d.z + d.dx * off];
+}
 /** How far down the bed a point lies, and how far from its middle. */
 export function along(x: number, z: number) {
   let best = Infinity, s = 0;
@@ -99,3 +111,17 @@ export function along(x: number, z: number) {
   }
   return { s, off: best };
 }
+
+// ---- The pool south of the lower footbridge, and the timber bridge the army built across it for its wagons
+export const CROSSING = 186;
+const mid = down(CROSSING);
+/** `u` metres across the pool, from its middle to the east bank, `v` metres down the river from the bridge. */
+export const across = (u: number, y: number, v = 0): Vec3 => [mid.x + mid.dz * u + mid.dx * v, y, mid.z - mid.dx * u + mid.dz * v];
+/** The same the other way round. */
+export const onPool = ([x, , z]: ArrayLike<number> & Iterable<number>): { u: number; v: number } => ({ u: (x - mid.x) * mid.dz - (z - mid.z) * mid.dx, v: (x - mid.x) * mid.dx + (z - mid.z) * mid.dz });
+/** Turns a piece so that its x runs across the pool and its z with the water. */
+export const crosswise = Math.atan2(mid.dx, mid.dz);
+/** Height of its planks, of the wall on the east side, and where that wall stands. */
+export const DECK = -41.3, LIP = -41.6, BANK = 12;
+/** Metres down the bed at which their war wagon stands. */
+export const WAGON = 57;
