@@ -1,5 +1,5 @@
 state: working
-step: lab, please: the commit that holds this file (rough state of the new speeds, to see where it breaks)
+step: lab, please: a1805efe (rough state of the new speeds, to see where it breaks)
 
 ## What this state is
 Order b and c, the first rough cut, **not to be taken into build**. The lab on this branch plays with `gait=2` by itself (`tools/lab/gait.ts`); `LAB_GAIT=1` plays the old way.
