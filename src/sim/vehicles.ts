@@ -3,13 +3,17 @@ import type { PlayerState, Vec3, VehicleId } from '../shared/types.ts';
 import { freePosition } from '../shared/movement.ts';
 import { handling, integrateVehicle, vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
 export { handling } from '../shared/vehicle.ts';
-import { unit, dist } from './state.ts';
+import { unit, dist, type Car } from './state.ts';
 import type { Game } from './index.ts';
 import { carryDeck } from './water.ts';
 import { wound } from './combat.ts';
 import { ram } from './ram.ts';
 import { rolled, runaway } from './truck.ts';
+import { hasTyres } from '../shared/car.ts';
+import { FIELDS } from '../shared/car-grid.ts';
 import { ownTick } from './own-tick.ts';
+
+const YAW_RATE = FIELDS.findIndex(([name]) => name === 'yawRate');
 
 export function addVehicle(g: Game, kind: VehicleId, at: Vec3, yaw = 0, tag?: string) {
   g.s.vehicles.push({
@@ -178,6 +182,7 @@ export function drive(g: Game) {
         const push = Math.max(-0.85, Math.min(0.85, side * 0.75));
         bumpParked(g, id, vx - vz * push, vz + vx * push, speed);
       },
+      (other, dvx, dvz, turn, blow) => struck(g, other as Car, dvx, dvz, turn, blow),
     );
     });
     const dx = -Math.sin(v.yaw),
@@ -264,6 +269,17 @@ export function drive(g: Game) {
       for (let k = 0; k < 3; k++) rider.velocity[k] = v.velocity[k];
     }
   }
+}
+
+/** Another car has run into this one. Along and across are its own. */
+function struck(g: Game, v: Car, dvx: number, dvz: number, turn: number, blow: number) {
+  const dx = -Math.sin(v.yaw), dz = -Math.cos(v.yaw);
+  v.speed += dvx * dx + dvz * dz;
+  if (hasTyres(v.kind)) {
+    v.slip = (v.slip ?? 0) - dvx * dz + dvz * dx;
+    if (v.chassis) v.chassis[YAW_RATE] += Math.round(Math.max(-3, Math.min(3, turn)) * 2048);
+  }
+  if (blow > 4) v.health = Math.max(0, v.health - blow * blow * 0.18);
 }
 
 export function parkedFootprints(g: Game) {

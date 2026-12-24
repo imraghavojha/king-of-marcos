@@ -1,5 +1,7 @@
 import { Button as B, type Vec3, type VehicleState, type VehicleId, type InputFrame } from './types.ts';
 import type { MovementWorld } from './movement.ts';
+import { hasTyres, rollCar } from './car.ts';
+import { yawOf } from './car-grid.ts';
 interface Handling {
   max: number;
   accel: number;
@@ -52,7 +54,19 @@ export function withinVehicle(
   return Math.max(0, side) ** 2 + Math.max(0, end) ** 2 < r * r;
 }
 
-export type VehicleWorld = MovementWorld & { ground?: unknown };
+/** What a car asks of the place it is in. A World of the simulation has all of it, a plain in a test nothing but the height of the ground. */
+export type VehicleWorld = MovementWorld & {
+  ground?: { surfaceAt(x: number, z: number, layer: number): import('./types.ts').SurfaceId };
+  ray?(x: number, y: number, z: number, dx: number, dy: number, dz: number, limit: number): number;
+  distance?: number;
+  normal?: Vec3;
+  /** Parked cars, by the number that parkedAt() gives. */
+  lot?: { bodies: ReadonlyMap<number, { state: { x: number; z: number }; c: number; s: number; hulls: readonly { width: number; front: number; back: number }[] }> };
+  /** All cars that somebody can drive, himself included. */
+  boats?: readonly VehicleState[];
+};
+/** Somebody else is hit: how much faster he goes for it, in metres per second, how much he turns, and how hard the blow was. */
+export type Shove = (other: VehicleState, dvx: number, dvz: number, turn: number, blow: number) => void;
 export type DrivingState = VehicleState & { yaw: number; speed: number };
 export type Impact<T> = (state: T, dx: number, dz: number, vx: number, vz: number) => void;
 const level: VehicleWorld = { groundHeight: () => 0 };
@@ -61,7 +75,7 @@ const level: VehicleWorld = { groundHeight: () => 0 };
  * The server can omit yaw/speed on the wire. Quaternion + longitudinal speed
  * reconstruct the wheel frame without estimating it from a screen position. */
 export function stepVehicle(state: VehicleState, f: InputFrame | null, world: VehicleWorld = level, impact?: Impact<DrivingState>): DrivingState {
-  const yaw = 2 * Math.atan2(state.rotation[1], state.rotation[3]);
+  const yaw = state.chassis && hasTyres(state.kind) ? yawOf(state.chassis) : 2 * Math.atan2(state.rotation[1], state.rotation[3]);
   const speed = state.driveSpeed ?? -Math.sin(yaw) * state.velocity[0] - Math.cos(yaw) * state.velocity[2];
   const v: DrivingState = {
     ...state,
@@ -76,17 +90,23 @@ export function stepVehicle(state: VehicleState, f: InputFrame | null, world: Ve
   return v;
 }
 
-/** What stands on a piece goes with it, turns with it, and rolls or slides once it tips. */
-function aboard(v: DrivingState, course: NonNullable<MovementWorld['course']>) {
+/** What stands on a piece goes with it and turns with it. True if it stands on one. */
+export function carried(v: DrivingState, course: NonNullable<MovementWorld['course']>) {
   const p = v.position,
     now = (course.now = v.clock = (v.clock ?? 0) + 1),
     on = course.under(p, now - 1);
-  if (on < 0) return;
+  if (on < 0) return false;
   const ahead: Vec3 = [p[0] - Math.sin(v.yaw), p[1], p[2] - Math.cos(v.yaw)];
   if (course.carry(on, p)) {
     course.carry(on, ahead);
     v.yaw = Math.atan2(p[0] - ahead[0], p[2] - ahead[2]);
   }
+  return true;
+}
+/** And it rolls or slides once the piece tips. */
+function aboard(v: DrivingState, course: NonNullable<MovementWorld['course']>) {
+  if (!carried(v, course)) return;
+  const p = v.position;
   if (course.top(p[0], p[2], p[1] + 0.64) === -Infinity) return;
   const [nx, ny, nz] = course.normal,
     slope = Math.hypot(nx, nz);
@@ -109,7 +129,9 @@ export function integrateVehicle<T extends DrivingState>(
   W: VehicleWorld,
   impact?: Impact<T>,
   bump?: (id: number, vx: number, vz: number, speed: number) => void,
+  shove?: Shove,
 ) {
+  if (hasTyres(v.kind)) return rollCar(v, f, W, impact, bump, shove);
   const h = handling[v.kind],
     p = v.position,
     boat = v.kind === 'glassBoat',

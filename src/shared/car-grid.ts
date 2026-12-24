@@ -67,6 +67,10 @@ export function readChassis(from: readonly number[], out: Chassis): Chassis {
   return out;
 }
 
+const YAW = FIELDS.findIndex(([name]) => name === 'yaw');
+/** The heading to its last digit. The rotation on the wire is coarser. */
+export const yawOf = (chassis: readonly number[]) => chassis[YAW] / FIELDS[YAW][1];
+
 /** Rounds every field, in place, and returns the whole numbers. */
 export function onRoad(c: Chassis): number[] {
   const out = new Array<number>(FIELDS.length);
