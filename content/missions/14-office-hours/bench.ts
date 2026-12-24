@@ -1,10 +1,12 @@
 import type { Action, Big, MissionContext } from '../../../src/sim/mission.ts';
-import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
-import { poses } from '../../../src/sim/roles.ts';
+import { Button, type PlayerState, type Vec3 } from '../../../src/shared/types.ts';
+import { hidden } from '../../../src/sim/director.ts';
+import { pose, poses } from '../../../src/sim/roles.ts';
 import { bring, gestures } from '../03-dine-in/table.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas } from './places.ts';
-import { scatter } from './works.ts';
+import { pause, quiet, spoken } from './voice.ts';
+import { FUSE, scatter } from './works.ts';
 
 // The workshop rule. There is powder on the shelf, so nobody draws in here, not they and not we. The master asks, and the answer is
 // what somebody does with their head. The prisoner is not sure about leaving: thirty people write down every word. What changes that
@@ -16,6 +18,7 @@ const cue = (signal: string): Action => ({ signal });
 
 const FLOOR = -5.07;
 export const MASTER: Vec3 = [-651.6, FLOOR, 222.4];
+const FACE: Vec3 = [MASTER[0], FLOOR + 1.6, MASTER[2]];
 /** The green tank, on the players' left. The prisoner has told everybody that it heats water. */
 export const TANK: Vec3 = [-654.3, -3.9, 225.1];
 /** One of the finished guns, on their right, and the bench that stands between them and the prisoner. */
@@ -43,6 +46,8 @@ export const words = {
   drawn: say('master', 'In here? In HERE?'),
   enough: say('master', 'Enough. The scholar goes on the wagon. And ring the bell.'),
   stay: say('student', 'Then I’d rather stay where I’m useful. Sorry.'),
+  // What the last scene of the mission counts. Nobody had said the word before.
+  pins: say('mohit', 'Those are firing pins. They’re printing firing pins.'),
 } as const;
 type Ask = 'smiths' | 'sent' | 'missed' | 'come';
 const ASKS: Ask[] = ['smiths', 'sent', 'missed', 'come'];
@@ -63,15 +68,18 @@ export const talking = (c: C) => ['rule', 'come', 'talk'].includes(c.big) && !en
 /** He has turned to his fire. The one moment in which nobody watches their hands and eyes. */
 export const away = (c: C) => (c.counters['bn/back'] ?? 0) > c.tick;
 
-const pause = (a: { line: string }) => 0.9 + a.line.length * 0.05;
-function speak(c: C, a: { speaker: string; line: string }) { c.act(a); c.counters['bn/quiet'] = Math.max(c.counters['bn/quiet'] ?? 0, c.tick) + Math.round(pause(a) * 30); }
+/** Everything that is said here goes through this, and nobody begins before the last one could be read. */
+function speak(c: C, a: { speaker: string; line: string }) { c.act(a); hold(c, a); }
+function hold(c: C, a: { line: string }) { c.counters['bn/quiet'] = c.tick + Math.round(pause(a) * 30); spoken(c, a); }
 const free = (c: C) => (c.counters['bn/quiet'] ?? 0) <= c.tick;
 const flat = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 
 /** Is this what somebody looks at? Not "roughly in front": the middle of the picture, up and down as well. */
-export function eyesOn(p: PlayerState, at: Vec3, wide = 0.2) {
+export const eyesOn = (p: PlayerState, at: Vec3, wide = 0.2) => gaze(p, at) > Math.cos(wide);
+/** 1 when it is exactly in the middle of the picture. */
+function gaze(p: PlayerState, at: Vec3) {
   const dx = at[0] - p.position[0], dy = at[1] - p.position[1] - 1.6, dz = at[2] - p.position[2], d = Math.hypot(dx, dy, dz) || 1, k = Math.cos(p.pitch);
-  return (dx * -Math.sin(p.yaw) * k + dy * Math.sin(p.pitch) + dz * -Math.cos(p.yaw) * k) / d > Math.cos(wide);
+  return (dx * -Math.sin(p.yaw) * k + dy * Math.sin(p.pitch) + dz * -Math.cos(p.yaw) * k) / d;
 }
 /** The master looks at whoever he talks to, and at his fire when he has turned away. */
 function turns(c: C) {
@@ -84,20 +92,28 @@ function turns(c: C) {
 }
 function back(c: C, seconds: number) { c.counters['bn/back'] = c.tick + Math.round(seconds * 30); c.act(cue('bench/back')); }
 
+/** Somebody's hand goes to the chain, and their eyes with it. */
+function reaches(c: C) {
+  const at = c.prop('chain')!.position, { kit } = host(c).s;
+  return c.players.some((p, i) => p.health > 0 && flat(p.position, at) < 2.4 && !!(kit[i].frame.buttons & Button.use) && eyesOn(p, at, 0.35));
+}
+
 /** What eyes and hands do while he watches. */
 function watched(c: C) {
   const { counters: n } = c;
   // Whoever walks out has answered as well.
   n['bn/gone'] = c.near(MASTER, 11) ? 0 : (n['bn/gone'] ?? 0) + 1;
-  if (n['bn/gone'] > 105) { speak(c, words.enough); return finish(c, 'silent'); }
+  if (n['bn/gone'] > 105 && free(c)) { speak(c, words.enough); return finish(c, 'silent'); }
   if (away(c)) return;
-  const eyes = c.players.some((p) => p.health > 0 && flat(p.position, MASTER) < 12 && eyesOn(p, TANK));
+  // From the far side of the shop the tank stands right beside him. Whoever looks at him looks at him.
+  const eyes = c.players.some((p) => p.health > 0 && flat(p.position, MASTER) < 12 && eyesOn(p, TANK) && gaze(p, TANK) > gaze(p, FACE));
   n['bn/eyes'] = Math.max(0, (n['bn/eyes'] ?? 0) + (eyes ? 1 : -0.25));
   // The first time he only asks. That is the warning, and there is no second one.
-  if (n['bn/eyes'] > 34 && mark(c, 'bn/over')) { n['bn/eyes'] = 0; speak(c, words.over); c.act(cue('bench/look')); }
-  else if (n['bn/over'] !== undefined && since(c, 'bn/over') > 1.2 && n['bn/eyes'] > 26) { speak(c, words.heater); return finish(c, 'caught'); }
-  // The chain takes two seconds. He says it once, and then he is there.
-  if (c.work('chain') > 0.3) { if (mark(c, 'bn/hand')) speak(c, words.hand); else if (since(c, 'bn/hand') > 0.8) { speak(c, words.enough); finish(c, 'silent'); } }
+  if (n['bn/eyes'] > 34 && free(c) && mark(c, 'bn/over')) { n['bn/eyes'] = 0; speak(c, words.over); c.act(cue('bench/look')); }
+  else if (n['bn/over'] !== undefined && since(c, 'bn/over') > 1.2 && n['bn/eyes'] > 26 && free(c)) { speak(c, words.heater); return finish(c, 'caught'); }
+  // The chain is out of reach as long as he looks: it was the old order on the screen, and it ended the scene before it had begun. Whoever
+  // tries it all the same is told so once, and nothing is lost by it.
+  if (free(c) && !c.prop('lay')?.active && reaches(c) && mark(c, 'bn/hand')) speak(c, words.hand);
 }
 
 /** One question after the other. A question that gets no answer costs patience, and he has three of it. */
@@ -108,20 +124,24 @@ function asks(c: C) {
     let says = 0;
     for (let i = 0; i < c.players.length && !says; i++) if (c.players[i].health > 0 && (n[`head/${i}/at`] ?? -1) >= n['bn/asked'] + pause(words[ask]) * 0.55 * 30) says = n[`head/${i}`];
     if (!says && t < 6.5) return;
+    // Whoever is quick with an answer still gets to hear the question.
+    if (!free(c)) return;
     n['bn/open'] = 0;
     n['bn/ask'] = k + 1;
-    speak(c, answers[ask][says === 1 ? 'yes' : says === 2 ? 'no' : 'none']);
     c.act(cue('bench/' + (says === 1 ? 'yes' : says === 2 ? 'no' : 'none')));
     if (!says) n['bn/none'] = (n['bn/none'] ?? 0) + 1;
+    // One sentence for one answer. If it is the last one, that is the one.
+    const reply = answers[ask][says === 1 ? 'yes' : says === 2 ? 'no' : 'none'];
     // "Somebody has noticed" is kind, and the prisoner knows it.
     if (ask === 'missed' && says === 1) n['bn/kind'] = 1;
     if (ask === 'sent') back(c, 9.5);
     if (ask === 'come') {
       if (says === 1 || (says === 2 && !n['bn/kind'])) finish(c, 'won');
-      else if (n['bn/kind']) { speak(c, words.stay); finish(c, 'stays'); }
-      else { n['bn/ask'] = k; if ((n['bn/again'] = (n['bn/again'] ?? 0) + 1) > 1) { speak(c, words.stay); finish(c, 'stays'); } }
+      else if (n['bn/kind'] || (n['bn/again'] = (n['bn/again'] ?? 0) + 1) > 1) finish(c, 'stays');
+      else n['bn/ask'] = k;
     }
-    if ((n['bn/none'] ?? 0) >= 3 && !ended(c)) { speak(c, words.enough); finish(c, 'silent'); }
+    if ((n['bn/none'] ?? 0) >= 3 && !ended(c)) finish(c, 'silent');
+    speak(c, ended(c) === 'stays' ? words.stay : ended(c) === 'silent' ? words.enough : reply);
     return;
   }
   if (!free(c) || k >= ASKS.length) return;
@@ -146,24 +166,67 @@ function asks(c: C) {
   c.act(cue('bench/ask'));
 }
 
-const press = (c: C, id: string) => { const g = host(c); g.runtime.activate(g.mission.props!.findIndex((p) => p.id === id)); };
+/** The prisoner does it. Nobody else has to, so it may have been out of reach until then. */
+const press = (c: C, id: string) => { const g = host(c); if (!c.used(id)) c.act({ setProp: id, active: true }); g.runtime.activate(g.mission.props!.findIndex((p) => p.id === id)); };
 /** What follows, whichever way it went. Each of them leads to the boiler, which is what the act waits for. */
 function after(c: C) {
   const way = ended(c), t = since(c, 'bn/ended');
   if (way === 'won') {
-    if (t > 1.6 && mark(c, 'bn/out')) { c.act(words.out); press(c, 'printers'); scatter(c, areas.forge.center, 30, 16); }
-    if (t > 4 && mark(c, 'bn/valve')) press(c, 'chain');
+    // First they run, then one sees what the machines have made, and only then it is the tank's turn.
+    if (t > 1.6 && free(c) && mark(c, 'bn/out')) { speak(c, words.out); scatter(c, areas.forge.center, 30, 20); }
+    if (since(c, 'bn/out') > 1 && free(c) && mark(c, 'bn/pins')) { mark(c, 'said/printers'); if (!c.used('printers')) { press(c, 'printers'); speak(c, words.pins); } }
+    if (since(c, 'bn/pins') > 0.5 && free(c) && mark(c, 'bn/valve')) press(c, 'chain');
   } else if (way === 'caught') {
     // Whoever opens it to look inside has opened it. Half the time to get out.
-    if (t > 1.4 && mark(c, 'bn/valve')) press(c, 'chain');
-    if (t > 1.4 && c.counters['boiler/opened'] !== undefined && mark(c, 'bn/short')) c.counters['boiler/opened'] -= 100;
+    if (t > 1.4 && free(c) && mark(c, 'bn/valve')) press(c, 'chain');
+    if (c.counters['boiler/opened'] !== undefined && mark(c, 'bn/short')) c.counters['boiler/opened'] -= Math.round((FUSE - 3) * 30);
   } else if (way && mark(c, 'bn/loud')) {
-    if (way === 'drawn') c.act(words.drawn);
+    if (way === 'drawn') speak(c, words.drawn);
     // He is at the bell himself, so nobody has to run for it.
     mark(c, 'bell/rung');
     c.act({ setProp: 'bell', active: false });
     for (const a of [cue('bell/runs'), cue('bell/rung'), { group: 'master', pose: 'join' }, { director: true }, { send: ['levy', 'spearman', 'manAtArms', 'engineer'], from: 'carts' }] satisfies Action[]) c.act(a);
   }
+}
+/** Ten minutes are ten minutes. Who has been sent out by the prisoner stays out, or the best end of the talk fills the yard with everybody nobody has shot. Called in every act. */
+export function rest(c: C) {
+  const t = since(c, 'bn/out'), g = host(c), v = g.s.army.view;
+  if (t < 0 || t > 90 || c.tick % 15) return;
+  c.counters.regroup = Math.max(c.counters.regroup ?? 0, c.counters['bn/out'] + 90 * 30);
+  const first = mark(c, 'bn/rest');
+  for (let i = v.count - 1; i >= 0; i--) {
+    if (!(g.s.army.hp[i] > 0)) continue;
+    const id = 'bn/sent/' + v.id[i], runs = poses[v.pose[i]] === 'flee';
+    if (first && runs) mark(c, id);
+    if (c.counters[id] === undefined) continue;
+    // One of them sees somebody, and the whole group turns round (src/sim/population.ts). Not today.
+    if (!runs) pose(g, i, 'flee');
+    if (t > 3 && c.players.every((p) => flat(p.position, [v.x[i], 0, v.z[i]]) > 16) && hidden(g, v.x[i], v.y[i], v.z[i])) g.runtime.retire(v.id[i]);
+  }
+}
+/**
+ * What the screen asks for, and where the marker is. The old order is gone as soon as he opens his mouth, or it wins against the scene:
+ * "Break the chain" had it over after one second. Then it says whom to answer, with what, and what to bring.
+ */
+function order(c: C) {
+  const { s, mission } = host(c), o = s.objective;
+  if (!o) return;
+  if (!talking(c)) {
+    const hers = ended(c) === 'won' || ended(c) === 'caught';
+    if (ended(c) && !hers && mark(c, 'bn/chain/back') && !c.used('chain')) c.act({ setProp: 'chain', active: true });
+    // It is open, and it is going to burst. Or the prisoner is just doing it, and then nobody else has to.
+    o.goal = c.counters['boiler/opened'] !== undefined || ended(c) === 'caught' ? 'Get out' : hers ? 'Stand back' : mission.acts![s.step].goal;
+    if (hers) o.target = null;
+    return;
+  }
+  // Out of reach, but only while he looks. Who sees that his back is turned and thinks of it has earned it.
+  if (!c.used('chain') && c.prop('chain')!.active !== away(c)) c.act({ setProp: 'chain', active: away(c) });
+  const { counters: n } = c, shows = n['bn/said/look'] !== undefined && n['bn/said/notches'] === undefined;
+  if (shows) { o.goal = 'Show them the gun'; o.target = [...(c.prop('lay')?.active ? LAY : PROOF)]; return; }
+  // Somebody who has not found out after three seconds how one answers without a word is told.
+  if (n['bn/open'] && since(c, 'bn/asked') - pause(words[ASKS[n['bn/ask'] ?? 0]]) > 1) mark(c, 'bn/how');
+  o.goal = n['bn/how'] === undefined ? 'Answer him' : 'Nod, or shake';
+  o.target = [...((n['bn/ask'] ?? 0) > 1 ? LAY : MASTER)];
 }
 /** Lives in the act for as long as it runs. */
 export function bench(c: C) {
@@ -176,7 +239,12 @@ export function bench(c: C) {
   }
   // Set down in the middle of his shop by the crane, nobody has to look round first: he shouts as soon as the dust has settled.
   const waits = host(c).s.acts.big;
-  if (waits && waits.step < 0 && c.counters['crane/in'] !== undefined && !c.used('chain')) waits.faced = 99;
+  // Somebody stands in his shop, and he is about to look up. Until then the chain is out of reach as well, and out of the shop again it is not.
+  if (!c.used('chain') && !ended(c) && (c.big === '' || c.big === 'over')) { const free = !(waits && waits.step < 0 && waits.since); if (c.prop('chain')!.active !== free) c.act({ setProp: 'chain', active: free }); }
+  if (waits && waits.step < 0 && waits.since && !c.used('chain')) {
+    // Whoever is speaking finishes. The view is led to him for a second and a half, and then he does not wait for eyes any more.
+    if (!quiet(c)) waits.faced = 0; else if (c.counters['crane/in'] !== undefined && c.tick - waits.since > 45) waits.since = Math.min(waits.since, c.tick - 370);
+  }
   if (c.big === 'loud') finish(c, 'drawn');
   if (c.big && c.big !== 'over' && mark(c, 'bn/begins')) for (const id of ['proof']) c.act({ setProp: id, active: true });
   if (c.used('proof') && mark(c, 'bn/taken')) {
@@ -184,8 +252,13 @@ export function bench(c: C) {
     // Whose hands it is in, for the picture.
     const near = c.players.reduce((a, p, i) => (flat(p.position, PROOF) < flat(c.players[a].position, PROOF) ? i : a), 0);
     c.act(cue('bench/by/' + near));
-    if (talking(c)) speak(c, words.takes); }
-  if (talking(c)) { gestures(c); turns(c); if (c.used('chain')) finish(c, 'won'); else if (c.big === 'talk') {
+  }
+  // The sentences of the first two steps come from the moment itself. Here they get their time as well.
+  for (const [step, a] of [['rule', words.rule], ['come', words.here]] as const) if (c.big === step && mark(c, 'bn/said/' + step)) hold(c, a);
+  order(c);
+  if (talking(c)) {
+    if (since(c, 'bn/taken') < 2.5 && c.used('proof') && free(c) && mark(c, 'bn/said/takes')) speak(c, words.takes);
+    gestures(c); turns(c); if (c.used('chain')) finish(c, 'won'); else if (c.big === 'talk') {
     // Whoever has not come by now is led there. A talk across a hall is none.
     if (mark(c, 'bn/near')) c.players.forEach((p, i) => { if (p.health > 0 && flat(p.position, MASTER) > NEAR + 1.4) bring(c, i, stands[i % 4], MASTER); });
     watched(c); if (!ended(c)) asks(c);
