@@ -1,0 +1,83 @@
+diff --git a/src/sim/army.ts b/src/sim/army.ts
+index 86fec43..7d7b184 100644
+--- a/src/sim/army.ts
++++ b/src/sim/army.ts
+@@ -20,7 +20,7 @@ import { aside } from './truck.ts';
+ import { hauling, hookTick } from './hook.ts';
+ import { behind, CRY, crowdIn, crowdTick, guardOf, knock, pressing, rules, station, unstack, unstackPosed, warned } from './pressure.ts';
+ import { apart, clinging, hurl, mayHurl, slabTick } from './slabs.ts';
+-import { bandPlace, bandStrikes, bandTick } from './bands.ts';
++import { bandErrand, bandPlace, bandStrikes, bandTick } from './bands.ts';
+ import { controlTick, mayControl, netsLeft, reach as reachFor, spared, took } from './control.ts';
+ import { herdTick } from './herd.ts';
+ import { witsTick } from './wits.ts';
+@@ -943,7 +943,7 @@ export function armyTick(g: Game) {
+       pace = speed[u];
+     }
+     // He belongs to a band with a plan. Out of sight he comes on like the others.
+-    const place = a.band[i] && !waiting && !panic && !watching && !a.rage[i] && !e && !sheltering && !unseen && p.health > 0 ? bandPlace(g, i) : null;
++    const place = a.band[i] && !waiting && !panic && !watching && !a.rage[i] && !e && !sheltering && (!unseen || bandErrand(g, i)) && p.health > 0 ? bandPlace(g, i) : null;
+     if (place) {
+       dx = place.x - x;
+       dz = place.z - z;
+diff --git a/src/sim/bands.ts b/src/sim/bands.ts
+index 3ce9ecf..a5a4395 100644
+--- a/src/sim/bands.ts
++++ b/src/sim/bands.ts
+@@ -275,6 +275,11 @@ const found = (g: Game, i: number) => {
+   return id ? g.s.bands.find((o) => o.id === id) : undefined;
+ };
+ const order: Order = { x: 0, z: 0, pace: 0 };
++/** They have something to do that is not the player: hold a place, burn a car. Then they do it out of his sight as well. */
++export function bandErrand(g: Game, i: number) {
++  const data = found(g, i);
++  return !!data && (data.goal === 'hold' || (data.goal !== 'kill' && !!data.about));
++}
+ /** Where the plan wants this man. Null: he is on his own for now. */
+ export function bandPlace(g: Game, i: number): Order | null {
+   const data = found(g, i);
+diff --git a/src/sim/groups/ground.ts b/src/sim/groups/ground.ts
+index 3b3f33a..aa9d48c 100644
+--- a/src/sim/groups/ground.ts
++++ b/src/sim/groups/ground.ts
+@@ -84,7 +84,7 @@ export function target(c: Band, f: Front): Vec3 | null {
+ export function gathered(c: Band, f: Front) {
+   const { g } = c,
+     v = g.s.army.view;
+-  if (sees(g, f.x, f.y, f.z, c.player)) return true;
++  if (sees(g, f.x, f.y, f.z, c.player) || c.goal === 'hold' || (c.goal !== 'kill' && c.data.about)) return true;
+   if (!c.men.length) return false;
+   const [x, , z] = c.centre();
+   // The man closest to the middle of them stands on real ground. The middle itself may be inside a wall.
+diff --git a/tests/sim/groups-unseen.test.ts b/tests/sim/groups-unseen.test.ts
+new file mode 100644
+index 0000000..1a3420c
+--- /dev/null
++++ b/tests/sim/groups-unseen.test.ts
+@@ -0,0 +1,26 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { field, alive, band, phases, run, wall, type Game } from './groups-field.ts';
++import '../../src/sim/groups/index.ts';
++
++const watch = (_t: number, g: Game, k: number) => (g.s.players[k].health = 100);
++/** A wall between them and him, six metres high and forty wide. */
++const between = [wall([0, 3, -12], [20, 3, 0.2])];
++
++test('out of his sight engineers go to the car they were sent to, and burn it', () => {
++  const { g } = field({
++    kind: 'engineers', walls: between,
++    mission: { setup: [{ vehicle: 'pickup', at: [12, 0, -22], tag: 'truck' }, ...['engineer', 'engineer', 'pavise', 'crossbowman'].map((unit, i) => ({ spawn: { unit: unit as 'engineer', at: [i * 1.3, 0, -26] as [number, number, number], yaw: Math.PI, fixed: true, group: 'group' } })), { band: 'group', plan: 'engineers', goal: 'burn', about: { car: 'truck' } }, { alert: true }] },
++  });
++  const life = g.s.vehicles[0].health,
++    all = run(g, 40, watch);
++  assert.ok(phases(all, 'garage/picks/group').length > 5, 'he hears them');
++  assert.ok(g.s.vehicles[0].health < life * 0.2, `${g.s.vehicles[0].health} of ${life}`);
++});
++test('out of his sight a shield wall that is to hold a place stands there, and does not come for him one by one', () => {
++  const { g } = field({ kind: 'shieldWall', walls: between, band: { goal: 'hold', about: { at: [4, 0, -24] } } });
++  run(g, 25, watch);
++  assert.ok(band(g));
++  const v = g.s.army.view;
++  for (const i of alive(g)) assert.ok(Math.hypot(v.x[i] - 4, v.z[i] + 24) < 5, `${v.x[i].toFixed(1)}, ${v.z[i].toFixed(1)}`);
++});

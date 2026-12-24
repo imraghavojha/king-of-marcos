@@ -1,0 +1,71 @@
+diff --git a/src/sim/army.ts b/src/sim/army.ts
+index 86fec43..1973ccf 100644
+--- a/src/sim/army.ts
++++ b/src/sim/army.ts
+@@ -70,6 +70,23 @@ const hp = column(0),
+   damage = column(4);
+ /** Health of each kind of man. */
+ export const strength: readonly number[] = hp;
++/** A rider whose band sends him through strikes in passing. His horse does not stop for it. */
++function rideOn(g: Game, i: number) {
++  const b = g.s.army.view,
++    to = bandPlace(g, i);
++  if (!to || !to.pace) return;
++  const dx = to.x - b.x[i],
++    dz = to.z - b.z[i],
++    d = Math.hypot(dx, dz),
++    k = Math.min(1, (Math.min(9.5, to.pace) * dt) / Math.max(0.01, d)),
++    X = b.x[i] + dx * k,
++    Z = b.z[i] + dz * k,
++    Y = g.world.groundHeight(X, Z, b.y[i] + 0.4);
++  if (Math.abs(Y - b.y[i]) > 0.42 || g.world.blocked(X, Y, Z, 0.42, 2.3)) return;
++  b.x[i] = X;
++  b.y[i] = Y;
++  b.z[i] = Z;
++}
+ function range(g: Game, i: number) {
+   const a = g.s.army,
+     b = a.view,
+@@ -608,6 +625,7 @@ export function armyTick(g: Game) {
+     const prep = a.hurl[i] && a.wind[i] ? a.windup[i] : warned(g, e ? (e <= 2 ? 54 : 32) : wind[u]);
+     if (watching) a.wind[i] = 0;
+     if (a.wind[i]) {
++      if (u === U.cavalry && a.band[i]) rideOn(g, i);
+       // Behind a player's back he cries out first, and only then draws back his arm.
+       const crying = !ranged && a.wind[i] > prep;
+       if (a.wind[i] === prep && a.windup[i] > prep) b.anim[i] = u === U.spearman ? A.thrust : A.attackHigh;
+diff --git a/tests/sim/groups-ride.test.ts b/tests/sim/groups-ride.test.ts
+new file mode 100644
+index 0000000..aebebf2
+--- /dev/null
++++ b/tests/sim/groups-ride.test.ts
+@@ -0,0 +1,29 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { field, band, has, look, middle, pain, run, type Game } from './groups-field.ts';
++import '../../src/sim/groups/index.ts';
++
++test('riders: a horse does not stop in the middle of a charge to let its rider strike, and he still hits', () => {
++  let hurt = 0;
++  for (const seed of [1, 2, 3]) {
++    const { g } = field({ kind: 'ridersFoot', far: 26, seed }),
++      v = g.s.army.view,
++      riders = has(g, 'cavalry'),
++      was = riders.map(() => [0, 0]);
++    for (const i of has(g, 'spearman')) g.s.army.delay[i] = 9999;
++    let still = 0, longest = 0;
++    const all = run(g, 25, (_t: number, g: Game, k: number) => {
++      const m = middle(g), b = band(g);
++      g.s.players[k].health = 100;
++      if (m) look(g, k, m.x, m.z);
++      const riding = b?.phase === 'charge' && g.s.time - b.since > 5 && g.s.time - b.since < 60;
++      const slow = riders.some((i, n) => Math.hypot(v.x[i] - was[n][0], v.z[i] - was[n][1]) * 30 < 3);
++      still = riding && slow ? still + 1 : 0;
++      longest = Math.max(longest, still);
++      riders.forEach((i, n) => (was[n] = [v.x[i], v.z[i]]));
++    }, () => band(g)?.phase === 'turn');
++    assert.ok(longest < 4, `one stands for ${longest} ticks in the middle of it`);
++    hurt += pain(all);
++  }
++  assert.ok(hurt >= 80, `${hurt}`);
++});

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { field, band, alive, gunner, look, middle, phases, run, UNITS, type Game } from './groups-field.ts';
+import { field, band, alive, card, formBand, gunner, look, middle, phases, run, UNITS, type Game } from './groups-field.ts';
 import '../../src/sim/groups/index.ts';
 import { planNames } from '../../src/sim/bands.ts';
 import { controlOf, helpless } from '../../src/sim/control.ts';
@@ -92,4 +92,30 @@ for (const id of kinds) {
 }
 test('groups: every card names a plan, or says nothing', () => {
   assert.deepEqual(kinds, list.map((c) => c.id));
+});
+
+test('two at once, as the director may send them: nobody who stands there loses more in a second than the base allows, and one marksman draws', () => {
+  const pairs: [GroupId, GroupId][] = [['drumOfficer', 'shieldWall'], ['drumOfficer', 'ridersFoot'], ['engineers', 'smokeRush'], ['hookmen', 'archersFoot'], ['falconDogs', 'shieldWall']];
+  for (const [one, two] of pairs) {
+    const men = card(two).units(2, 'hard');
+    const { g } = field({ kind: one, level: 'hard', players: 2 });
+    const first = g.s.army.view.count;
+    men.forEach((unit, i) => g.runtime.act({ spawn: { unit, at: [22, 0, (i - men.length / 2) * 1.3], yaw: Math.PI / 2, fixed: true, group: 'second' } }));
+    assert.ok(formBand(g, two, men.map((_, i) => first + i)), two);
+    g.runtime.act({ alert: true });
+    let formed = 0;
+    const all = run(g, 40, (t, g, k) => {
+      watch(t, g, k);
+      g.s.players[k].health = 100;
+      formed = Math.max(formed, g.s.bands.filter((b) => b.formed).length);
+      const a = g.s.army;
+      for (const p of g.s.players)
+        assert.ok(alive(g).filter((i) => a.wind[i] && a.target[i] === p.id && ['crossbowman', 'longbowman', 'pavise'].includes(UNITS[a.view.unit[i]])).length <= RULES.hard.ranged, `${one} and ${two}`);
+    });
+    assert.equal(formed, 2, `${one} and ${two}`);
+    for (const p of g.s.players) {
+      const log = hurts(all).filter((e) => e.player === p.id);
+      for (const e of log) assert.ok(log.filter((o) => o.t >= e.t && o.t < e.t + 30).reduce((n, o) => n + o.amount, 0) <= RULES.hard.perSecond + 0.01, `${one} and ${two}`);
+    }
+  }
 });
