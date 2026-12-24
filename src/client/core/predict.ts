@@ -60,6 +60,8 @@ export class Predictor {
 /** The same idea for the car this player drives online, so the wheel answers at once. */
 export class DrivePredictor {
   shown: VehicleState | null = null;
+  /** How far the last answer disagreed. */
+  lastError = 0;
   private current: VehicleState | null = null;
   private from: VehicleState | null = null;
   private offset: Vec3 = [0, 0, 0];
@@ -82,7 +84,7 @@ export class DrivePredictor {
     for (const frame of this.pending) next = stepVehicle(next, frame, this.world);
     this.current = next;
     if (!old || old.id !== next.id || !this.from) { this.from = next; this.offset = [0, 0, 0]; return; }
-    const gap = next.position.map((v, i) => old.position[i] - v) as Vec3, jump = Math.hypot(...gap) > 6;
+    const gap = next.position.map((v, i) => old.position[i] - v) as Vec3, jump = (this.lastError = Math.hypot(...gap)) > 6;
     this.from = { ...this.from, position: this.from.position.map((v, i) => v - gap[i]) as Vec3 };
     for (let i = 0; i < 3; i++) this.offset[i] = jump ? 0 : this.offset[i] + gap[i];
   }

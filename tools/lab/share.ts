@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import type { Job, Result } from './play.ts';
@@ -22,10 +22,35 @@ export function dealt<T extends { mission: string }>(all: readonly T[], k: numbe
   const mine = all.filter((_, i) => i % n === k - 1), order = [...new Set(all.map((j) => j.mission))];
   return mine.sort((a, b) => order.indexOf(a.mission) - order.indexOf(b.mission));
 }
-export function pack(into: string, part: Omit<Part, 'results'> & { results: Result[] }): string {
-  const results = part.results.map(({ recording, second, ...r }) => ({ ...r, ...(r.failures.length && { recording: readFileSync(recording, 'utf8'), ...(second && { second: readFileSync(second, 'utf8') }) }) })), file = join(into, `lab-${part.share[0]}-of-${part.share[1]}.json.gz`);
+/** A result with its recordings inside, so that it needs no other file. */
+const whole = ({ recording, second, ...r }: Result): Part['results'][number] => ({ ...r, ...(r.failures.length && { recording: readFileSync(recording, 'utf8'), ...(second && { second: readFileSync(second, 'utf8') }) }) });
+const nameOf = (j: Job) => `${j.mission}-${j.who}-${j.act ?? ''}-${j.seed}`.replace(/[^\w-]+/g, '_');
+/** Finished games, one file each. What lies there from another build is thrown away. */
+export class Shelf {
+  private readonly at: string;
+  constructor(at: string, kind: string) {
+    this.at = at;
+    const label = join(at, 'kind.txt');
+    if (existsSync(at) && (!existsSync(label) || readFileSync(label, 'utf8') !== kind)) for (const f of readdirSync(at)) if (/\.(json|txt)$/.test(f)) rmSync(join(at, f));
+    mkdirSync(at, { recursive: true }); writeFileSync(label, kind);
+  }
+  has(job: Job) { return existsSync(join(this.at, `${nameOf(job)}.json`)); }
+  /** Never half a file, even if the machine stops at this very moment. */
+  private put(name: string, what: unknown) { const file = join(this.at, name); writeFileSync(`${file}.part`, JSON.stringify(what)); renameSync(`${file}.part`, file); }
+  keep(r: Result) { this.put(`${nameOf(r.job)}.json`, { result: whole(r) }); }
+  fail(b: Broken) { this.put(`${nameOf(b.job)}.json`, { broken: b }); }
+  /** Minutes of one call. */
+  add(minutes: number) { writeFileSync(join(this.at, 'minutes.txt'), String(this.minutes + minutes)); }
+  private get minutes() { try { return Number(readFileSync(join(this.at, 'minutes.txt'), 'utf8')) || 0; } catch { return 0; } }
+  all(): { results: Part['results']; broken: Broken[]; minutes: number } {
+    const list = readdirSync(this.at).filter((f) => f.endsWith('.json')).sort().map((f) => JSON.parse(readFileSync(join(this.at, f), 'utf8')) as { result?: Part['results'][number]; broken?: Broken });
+    return { results: list.flatMap((x) => x.result ?? []), broken: list.flatMap((x) => x.broken ?? []), minutes: this.minutes };
+  }
+}
+export function pack(into: string, part: Part): string {
+  const file = join(into, `lab-${part.share[0]}-of-${part.share[1]}.json.gz`);
   mkdirSync(into, { recursive: true });
-  writeFileSync(file, gzipSync(JSON.stringify({ ...part, results } satisfies Part), { level: 9 }));
+  writeFileSync(file, gzipSync(JSON.stringify(part), { level: 9 }));
   return file;
 }
 /** Reads all shares in a folder. `commit`: only these. The recordings go into `folder`. */

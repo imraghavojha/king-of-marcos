@@ -172,16 +172,16 @@ export class Heaving {
   update(dt: number, ctx: ClientContext) {
     const { course } = this;
     if (!course || !this.pieces.length || !ctx.snapshot) return;
-    const state = ctx.snapshot.course ?? course.state;
+    // The newest state, which also moves this player's feet. But a piece leaves the picture with the snapshot whose event brings its rubble.
+    const { state } = course, gone = (ctx.snapshot.course ?? state).gone;
     // The simulation's own clock. In solo and for this player it runs with the prediction.
-    const clock = (ctx.local?.state.clock ?? ctx.snapshot.players[0]?.clock ?? course.now) - 1 + ctx.alpha, kept = course.state;
-    course.state = state;
+    const clock = (ctx.local?.state.clock ?? ctx.snapshot.players[0]?.clock ?? course.now) - 1 + ctx.alpha;
     let shaken = 0;
     this.pieces.forEach((piece, i) => {
       const { from, late } = course.def.pieces![i], begun = (!from && !late) || (state.starts[i] > 0 && clock >= state.starts[i]);
       if (from) this.hand(i, ctx, begun);
       // Until its meshes are here the building keeps standing for the eye.
-      piece.visible = begun && !state.gone.includes(i);
+      piece.visible = begun && !gone.includes(i);
       const things = this.things[i], age = course.age(i, clock);
       place(piece.matrix, course.poseAt(i, clock));
       if (course.moving(i, Math.floor(clock)) && piece.visible) {
@@ -212,7 +212,6 @@ export class Heaving {
         thing.mesh.matrix.multiplyMatrices(piece.matrix, this.m);
       });
     });
-    course.state = kept;
     this.wave.update(dt, ctx);
     // Ground that moves is felt all the time, not only when it breaks.
     this.rumble += (Math.min(0.42, shaken * 2.2) - this.rumble) * Math.min(1, dt * 6);

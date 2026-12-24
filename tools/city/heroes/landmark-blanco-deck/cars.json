@@ -1,0 +1,184 @@
+[
+ {
+  "model": "midsize00",
+  "position": [
+   -1341.83,
+   17.95,
+   252.24
+  ],
+  "yaw": 2.554,
+  "seed": 26777,
+  "flags": 0,
+  "level": 0,
+  "note": ""
+ },
+ {
+  "model": "truck10",
+  "position": [
+   -1354.3,
+   17.95,
+   261.12
+  ],
+  "yaw": 5.678,
+  "seed": 36361,
+  "flags": 0,
+  "level": 0,
+  "note": ""
+ },
+ {
+  "model": "hatch90",
+  "position": [
+   -1330.77,
+   17.95,
+   277.39
+  ],
+  "yaw": 5.696,
+  "seed": 53862,
+  "flags": 0,
+  "level": 0,
+  "note": ""
+ },
+ {
+  "model": "minivan",
+  "position": [
+   -1320.44,
+   17.95,
+   267.02
+  ],
+  "yaw": 2.537,
+  "seed": 65362,
+  "flags": 1,
+  "level": 0,
+  "note": "looted"
+ },
+ {
+  "model": "economy",
+  "position": [
+   -1326.86,
+   17.95,
+   262.58
+  ],
+  "yaw": 2.537,
+  "seed": 59925,
+  "flags": 0,
+  "level": 0,
+  "note": ""
+ },
+ {
+  "model": "suv00",
+  "position": [
+   -1382.5,
+   17.95,
+   224.25
+  ],
+  "yaw": 5.14,
+  "seed": 32597,
+  "flags": 0,
+  "level": 0,
+  "note": ""
+ },
+ {
+  "model": "compact10",
+  "position": [
+   -1380.87,
+   17.95,
+   192.67
+  ],
+  "yaw": 1.998,
+  "seed": 16101,
+  "flags": 0,
+  "level": 0,
+  "note": ""
+ },
+ {
+  "model": "estate",
+  "position": [
+   -1354.3,
+   22.2,
+   261.12
+  ],
+  "yaw": 5.678,
+  "seed": 26491,
+  "flags": 0,
+  "level": 1,
+  "note": ""
+ },
+ {
+  "model": "van",
+  "position": [
+   -1337.72,
+   22.2,
+   255.08
+  ],
+  "yaw": 2.572,
+  "seed": 23074,
+  "flags": 0,
+  "level": 1,
+  "note": "of the crew that mends the hall"
+ },
+ {
+  "model": "midsize20",
+  "position": [
+   -1335.05,
+   22.2,
+   274.43
+  ],
+  "yaw": 5.661,
+  "seed": 46903,
+  "flags": 0,
+  "level": 1,
+  "note": ""
+ },
+ {
+  "model": "crossover",
+  "position": [
+   -1316.17,
+   22.2,
+   269.97
+  ],
+  "yaw": 2.537,
+  "seed": 15337,
+  "flags": 0,
+  "level": 1,
+  "note": ""
+ },
+ {
+  "model": "fullsize90",
+  "position": [
+   -1328.52,
+   22.2,
+   278.7
+  ],
+  "yaw": 5.678,
+  "seed": 31361,
+  "flags": 1,
+  "level": 1,
+  "note": "looted"
+ },
+ {
+  "model": "coupe",
+  "position": [
+   -1374.16,
+   22.2,
+   207.35
+  ],
+  "yaw": 1.998,
+  "seed": 41541,
+  "flags": 0,
+  "level": 1,
+  "note": ""
+ },
+ {
+  "model": "truck90",
+  "position": [
+   -1398.47,
+   22.2,
+   190.17
+  ],
+  "yaw": 5.14,
+  "seed": 41286,
+  "flags": 8,
+  "level": 1,
+  "note": "burnt"
+ }
+]

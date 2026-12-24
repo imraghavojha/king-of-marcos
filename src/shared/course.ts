@@ -266,7 +266,7 @@ export class Course {
   /** By piece, how many ticks its keys and its `then` take. */
   private lasts: [number, number][];
   private wholes: Whole[] = [0, 1].map(() => ({ tick: -1, now: -1, state: null, held: null, opens: undefined, gone: 0, min: [0, 0, 0], max: [0, 0, 0] }));
-  private slides = new Map<number, { start: number; steps: Slide[][] }>();
+  private slides = new Map<number, Run>();
   /** Of the last hit. */
   distance = 0;
   normal: Vec3 = [0, 1, 0];
@@ -568,34 +568,68 @@ export class Course {
 
   /** Where the loose things of a piece are at this tick, in its own metres. Null once one is over the edge. */
   loose(i: number, tick = this.now): Slide[] {
-    const { loose = [], blocks } = this.def.pieces![i], start = this.state.starts[i], n = start ? Math.max(0, tick - start) : 0;
+    const start = this.state.starts[i], n = Math.min(1800, start ? Math.max(0, tick - start) : 0), run = this.run(i, start);
+    while (run.steps.length <= n) this.slide(i, run);
+    return run.steps[n];
+  }
+  /** What has been worked out so far, as far as it still holds. A checkpoint that starts a piece at another tick changes nothing about how its things slide. */
+  private run(i: number, start: number): Run {
+    const { on, vehicle, loose = [], blocks } = this.def.pieces![i], second = this.state.thens[i], turn = second ? second - start : Infinity;
+    // How the ground under it moves, for a piece that rides on others.
+    const under: number[] = [];
+    for (let k = on; k !== undefined; k = this.def.pieces![this.piece(k)].on) under.push(this.state.starts[this.piece(k)], this.state.thens[this.piece(k)]);
     let run = this.slides.get(i);
-    if (!run || run.start !== start) this.slides.set(i, (run = { start, steps: [loose.map((l) => ({ at: [...l.at], vx: 0, vz: 0, off: 0 }))] }));
-    while (run.steps.length <= Math.min(n, 1800)) {
-      const r = this.pose(i, start + run.steps.length).r, last = run.steps[run.steps.length - 1];
-      // Gravity in the piece's own directions.
-      const gx = -r[1], gz = -r[7], tilt = Math.hypot(gx, gz);
-      run.steps.push(last.map((s, k): Slide => {
-        if (s.off) return s;
-        const grip = Math.sin(loose[k].grip ?? 0.3), speed = Math.hypot(s.vx, s.vz);
-        if (speed < 0.05 && tilt < grip) return { ...s, vx: 0, vz: 0 };
-        const rub = speed > 0.05 ? (9.8 * grip * 0.7 * dt) / speed : 0, keep = Math.max(0, 1 - rub);
-        const vx = s.vx * keep + gx * 9.8 * dt, vz = s.vz * keep + gz * 9.8 * dt, x = s.at[0] + vx * dt, z = s.at[2] + vz * dt;
-        const { half } = loose[k];
-        // It stops at a block that stands in its way, and leaves where no block is under it.
-        const solid = (low: boolean) => blocks.some((b) => {
-          if (b.pitch) return false;
-          const c = Math.cos(b.yaw ?? 0), q = Math.sin(b.yaw ?? 0), u = x - b.at[0], w = z - b.at[2], top = b.at[1] + b.half[1], foot = b.at[1] - b.half[1];
-          const grow = low ? 0 : Math.min(half[0], half[2]);
-          return Math.abs(u * c - w * q) < b.half[0] + grow && Math.abs(u * q + w * c) < b.half[2] + grow && (low ? Math.abs(top - s.at[1]) < 0.1 : top > s.at[1] + 0.15 && foot < s.at[1] + half[1]);
-        });
-        if (solid(false)) return { ...s, vx: 0, vz: 0 };
-        return { at: [x, s.at[1], z], vx, vz, off: solid(true) ? 0 : start + run!.steps.length };
-      }));
+    if (run && run.start === start && run.turn === turn && under.every((v, k) => v === run!.under[k])) return run;
+    if (!run || on !== undefined || vehicle !== undefined) {
+      const solids = blocks.filter((b) => !b.pitch).map((b) => ({ x: b.at[0], z: b.at[2], c: Math.cos(b.yaw ?? 0), q: Math.sin(b.yaw ?? 0), w: b.half[0], d: b.half[2], top: b.at[1] + b.half[1], foot: b.at[1] - b.half[1] }));
+      run = { start, turn, under, solids, by: [], gx: NaN, gz: NaN, steps: [loose.map((l) => ({ at: [...l.at], vx: 0, vz: 0, off: 0 }))] };
+      this.slides.set(i, run);
+      return run;
     }
-    return run.steps[Math.min(n, run.steps.length - 1)];
+    // Up to where it goes over to something else it is the same slide.
+    if (run.turn !== turn) run.steps.length = Math.min(run.steps.length, Math.max(1, Math.min(run.turn, turn) + 1));
+    if (run.start !== start) {
+      const later = start - run.start, moved = new Map<Slide, Slide>();
+      const shift = (s: Slide) => { if (!s.off) return s; let t = moved.get(s); if (!t) moved.set(s, (t = { ...s, off: s.off + later })); return t; };
+      run.steps = run.steps.map((step) => (step.some((s) => s.off) ? step.map(shift) : step));
+    }
+    run.start = start;
+    run.turn = turn;
+    run.gx = run.gz = NaN;
+    return run;
+  }
+  /** One tick more. */
+  private slide(i: number, run: Run) {
+    const { loose = [] } = this.def.pieces![i], { steps, solids, by } = run, tick = run.start + steps.length, last = steps[steps.length - 1], before = steps[steps.length - 2];
+    // Gravity in the piece's own directions. Once it has stopped that is what it was, and 0.7 s is how long a truck takes to glide into its place.
+    const stopped = run.gx === run.gx && steps.length > 23 && !this.moving(i, tick) && !this.moving(i, tick - 1), r = stopped ? null : this.work(i, tick).r;
+    const gx = r ? -r[1] : run.gx, gz = r ? -r[7] : run.gz, tilt = Math.hypot(gx, gz), same = gx === run.gx && gz === run.gz;
+    run.gx = gx;
+    run.gz = gz;
+    let still = true;
+    const next = last.map((s, k): Slide => {
+      // Gone, or it lay still a tick ago on the same slope: then it does so again. Once the floor tips on, it is asked anew.
+      if (s.off || (same && before && s === before[k])) return s;
+      const { half } = loose[k], grip = Math.sin(loose[k].grip ?? 0.3), speed = Math.hypot(s.vx, s.vz), rest = (): Slide => (s.vx || s.vz ? { ...s, vx: 0, vz: 0 } : s);
+      if (speed < 0.05 && tilt < grip) return rest();
+      const rub = speed > 0.05 ? (9.8 * grip * 0.7 * dt) / speed : 0, keep = Math.max(0, 1 - rub);
+      const vx = s.vx * keep + gx * 9.8 * dt, vz = s.vz * keep + gz * 9.8 * dt, x = s.at[0] + vx * dt, z = s.at[2] + vz * dt, y = s.at[1], wide = Math.min(half[0], half[2]);
+      const over = (b: Flat, grow: number) => { const u = x - b.x, w = z - b.z; return Math.abs(u * b.c - w * b.q) < b.w + grow && Math.abs(u * b.q + w * b.c) < b.d + grow; };
+      const stops = (b: Flat) => b.top > y + 0.15 && b.foot < y + half[1] && over(b, wide);
+      // It stops at a block that stands in its way, most likely the one it already leans on, and leaves where no block is under it.
+      if (by[k] && stops(by[k]!)) return rest();
+      by[k] = solids.find(stops);
+      if (by[k]) return rest();
+      still = false;
+      return { at: [x, y, z], vx, vz, off: solids.some((b) => Math.abs(b.top - y) < 0.1 && over(b, 0)) ? 0 : run.start + steps.length };
+    });
+    steps.push(still && next.every((s, k) => s === last[k]) ? last : next);
   }
 }
+/** A block, seen from above. */
+interface Flat { x: number; z: number; c: number; q: number; w: number; d: number; top: number; foot: number }
+/** The loose things of a piece, tick by tick. `turn`: ticks after the start at which it went over to `then`. `by`: what each one leans on. */
+interface Run { start: number; turn: number; under: number[]; solids: Flat[]; by: (Flat | undefined)[]; gx: number; gz: number; steps: Slide[][] }
 export interface Slide {
   at: Vec3;
   vx: number;

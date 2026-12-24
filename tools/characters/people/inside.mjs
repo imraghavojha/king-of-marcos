@@ -3,9 +3,9 @@
 import { writeFileSync } from 'node:fs';
 import { arguments_, open } from '../../bench/page.mjs';
 const a = arguments_(), said = [];
-const s = await open({ query: `play&mission=${a.mission ?? '01-quiet-hours'}${a.act ? `&act=${a.act}` : ''}&${a.query ?? 'tier=high'}`, size: '1280x720', ready: 90_000, before: async (page) => { page.on('console', (m) => { if (['warning', 'error'].includes(m.type())) said.push(m.text().slice(0, 400)); }); } });
+const s = await open({ query: `play&mission=${a.mission ?? '01-quiet-hours'}${a.act ? `&act=${a.act}` : ''}&${a.query ?? 'tier=high'}`, size: '1280x720', ready: 300_000, before: async (page) => { page.on('console', (m) => { if (['warning', 'error'].includes(m.type())) said.push(m.text().slice(0, 400)); }); } });
 try {
-  const { page } = s, all = [];
+  const { page } = s, all = []; await page.waitForFunction(() => window.__game?.ctx?.snapshot, null, { timeout: 120_000 }).catch(() => { throw new Error(`The mission never started. The page said: ${JSON.stringify([...new Set(said), ...s.errors()].slice(0, 8))}`); });
   for (let i = 0; i < Number(a.shots ?? 3); i++) {
     await page.waitForTimeout(Number(a.after ?? 7) * 1000);
     all.push(await page.evaluate(async () => {

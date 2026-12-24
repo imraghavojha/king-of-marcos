@@ -12,6 +12,8 @@ import { settle } from '../06-home-court/solid.ts';
 import { areas, bowl, doors, east, local, north, outside, south } from './places.ts';
 import { beside, champion, enter, watch } from './champion.ts';
 import { audience, descends } from './king.ts';
+import { circling, doors as doorways, rider } from './riders.ts';
+import { solid } from './siege.ts';
 import { guardOf } from '../../../src/sim/pressure.ts';
 import { clear, crowd, hush, please, stampede, turning, won } from './crowd.ts';
 import { lines } from './lines.ts';
@@ -229,67 +231,6 @@ function push(ctx: MissionContext, group: string, units: UnitId[], through: 'wes
     ctx.act({ spawn: { unit, at: bowl(x, z), group, yaw: east, contingent: unit === 'levy' || unit === 'penitent' ? 'pilgrims' : 'household', fixed: true } });
   });
 }
-const DOORS: { at: [number, number]; gate: string; yaw: number }[] = [
-  { at: [2, 82], gate: 'south', yaw: north }, { at: [-34, 14], gate: 'west', yaw: east }, { at: [14, -22], gate: 'north', yaw: south }, { at: [-30, 62], gate: 'south', yaw: east },
-];
-function rider(ctx: MissionContext, i: number) {
-  const door = DOORS[i];
-  cue(ctx, 'door/' + i);
-  ctx.act({ spawn: { unit: 'cavalry', at: bowl(...door.at), group: 'r2', yaw: door.yaw, contingent: 'orsola', fixed: true } });
-  const a = host(ctx).s.army,
-    n = a.view.count - 1;
-  a.hp[n] = a.max[n] = 98;
-  ctx.counters['way/' + a.view.id[n]] = GATES.findIndex((g) => g.name === door.gate);
-}
-/** They ride round and round, always the same way, and every few seconds one of them leaves the ring and comes through. */
-function circling(ctx: MissionContext) {
-  const g = host(ctx),
-    c = ctx.counters,
-    a = g.s.army,
-    v = a.view,
-    group = a.groups.indexOf('r2');
-  if (group < 0 || c.balk) return;
-  let n = 0,
-    turn = 0;
-  const alive: number[] = [];
-  for (let i = 0; i < v.count; i++) if (a.group[i] === group && a.hp[i] > 0) alive.push(i);
-  if (ctx.tick >= (c.pass ?? 0) && alive.length) {
-    // The horn is for the crowd. It is also the only warning there is.
-    c.pass = ctx.tick + 30 * Math.max(3.4, 8 - alive.length);
-    turn = alive[(c.passes = (c.passes ?? 0) + 1) % alive.length];
-    c.charger = v.id[turn];
-    c.charge = ctx.tick + 32;
-    cue(ctx, 'rider/horn');
-  }
-  for (const i of alive) {
-    n++;
-    const key = 'way/' + v.id[i],
-      way = c[key];
-    const go = (x: number, z: number) => {
-      const [X, , Z] = bowl(x, z);
-      a.orders[i] = 2;
-      a.turnX[i] = X;
-      a.turnZ[i] = Z;
-    };
-    const [x, , z] = local([v.x[i], 0, v.z[i]]);
-    if (way !== undefined && way >= 0) {
-      // First through the gate, then inside it.
-      const gate = GATES[way],
-        inside = Math.hypot((x - RING.x) / RING.rx, (z - RING.z) / RING.rz) < 0.9;
-      if (inside) c[key] = -1;
-      else go(gate.x + (RING.x - gate.x) * 0.28, gate.z + (RING.z - gate.z) * 0.28);
-      continue;
-    }
-    // One of them has been told to go. He is the ordinary horseman until he is past.
-    if (c.charger === v.id[i] && ctx.tick >= c.charge) {
-      if (ctx.tick < c.charge + 110) continue;
-      delete c.charger;
-    }
-    const at = Math.atan2((z - RING.z) / RING.rz, (x - RING.x) / RING.rx) + 0.42,
-      lane = 0.76 - (n % 3) * 0.07;
-    go(RING.x + Math.cos(at) * RING.rx * lane, RING.z + Math.sin(at) * RING.rz * lane);
-  }
-}
 /** A lineman's pad held up by somebody who is not afraid of it. A horse is. */
 function pads(ctx: MissionContext) {
   const g = host(ctx),
@@ -396,6 +337,7 @@ function finished(ctx: MissionContext, round: number): boolean {
     return since(ctx, 'r1/c') > 3 && ctx.alive('anselm') === 0;
   }
   if (round === 2) {
+    if (due(ctx, 'said/cart', 'r2', 3)) say(ctx, lines.cart);
     if (due(ctx, 'said/wheels', 'r2', 38) && !ctx.players.some((p) => p.vehicle !== null)) say(ctx, lines.wheels);
     // Out of the dark on every side, a second apart. Nobody knows where to look.
     const more = Math.floor(ctx.players.length / 2);
@@ -406,7 +348,7 @@ function finished(ctx: MissionContext, round: number): boolean {
         if (k === 2) push(ctx, 'r2/dogs', ['dog', 'dog'], 'west');
       } else if (!k) mark(ctx, key);
       const age = since(ctx, key);
-      for (let i = 0; i < n; i++) if (age >= i && age < i + 2 && mark(ctx, key + '/' + i)) rider(ctx, (i + k) % DOORS.length);
+      for (let i = 0; i < n; i++) if (age >= i && age < i + 2 && mark(ctx, key + '/' + i)) rider(ctx, (i + k) % doorways);
     }
     circling(ctx);
     return since(ctx, 'r2/w2') > 7 && ctx.alive('r2') === 0;
@@ -486,6 +428,9 @@ function fair(ctx: MissionContext) {
   // The marshals and the spears at the wall keep people out of the seats. What happens in the ring is none of their business.
   if (c.broken === undefined && ctx.tick % 10 === 0 && ctx.players.every((p) => p.health <= 0 || ringed(local(p.position)[0], local(p.position)[2]) < 1.25))
     for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && /^(marshal|line)\//.test(a.groups[a.group[i]] ?? '')) a.delay[i] = Math.max(a.delay[i], 25);
+  // Its foot is where it is weak, and where everybody has been told to go. It has no arms down there.
+  for (let i = 0; i < v.count; i++)
+    if (v.engine[i] && a.hp[i] > 0 && ctx.players.some((p) => Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < 4.5)) a.delay[i] = Math.max(a.delay[i], 20);
   for (const e of g.events) {
     if (e.type === 'playerDowned') c['fell/' + e.player] = (c['fell/' + e.player] ?? 0) + 1;
     if (e.type !== 'playerHurt') continue;
@@ -860,6 +805,7 @@ export function evening(ctx: MissionContext) {
   pads(ctx);
   trapdoors(ctx);
   tower(ctx);
+  solid(ctx);
   king(ctx);
   crowd(ctx, (c.round ?? 0) > 0 && c['over/' + c.round] === undefined && c.yield === undefined);
   // While the Champion is in the ring nobody in the stand does anything but look. What they do about it comes after.

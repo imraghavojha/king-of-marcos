@@ -71,7 +71,7 @@ def long_hair(h, name, color, seed=4, wisps=420, tuck=None):
     return out
 
 
-def full_beard(h, color, count=2200, length=0.009, moustache=False, seed=9):
+def full_beard(h, color, count=3400, length=0.009, moustache=False, seed=9):
     flow = lambda p, n: np.array([p[0] * 0.5, -1.0, 0.1]); lip_ = lambda v: np.exp(-((v[:, 1] - 1.5965) / 0.006) ** 2) * (np.abs(v[:, 0]) < 0.030) * (v[:, 2] < -0.12)
     field = lip_ if moustache else (lambda v: np.maximum(beard_mask(v), lip_(v))); c = locks(h, field, count // (4 if moustache else 1), seed, flow, lambda p, k: length * (0.7 + 0.5 * k), lambda p: 0.0050, lift=0.42, gravity=0.35, steps=2, color=color, columns=(0, 8), least=0.15, clear=0.0006, stray=0.22); return stranded(h.settle(c, 0.0005))
 
@@ -294,8 +294,23 @@ def fur_collar(k, s, color=(120, 96, 70), hole=(0.088, 0.048, 0.0)):
 
 
 def headscarf(h, color, layer="nylon"):
-    """A scarf wound round head and neck, only the face left free."""
-    ch, line = KW.cowl(layer, color, 0.17, 0.016, wide=(0.090, 0.112, 0.118), open_deg=50, peak=0.012, rolls=0.007, folds=0.010, waves=6, grow=0.08, stiff=2.5, thickness=0.003, seg=88); hem = tube(line, 0.0035, 6, closed=True, squash=0.6, mat=layer, slot=dim(color, 0.92), sharp=180); hem.w = KW.head_neck_weights(hem.v); ch.sharp = 180; hem.sharp = 180; return [ch, hem]
+    """A scarf wound round head and neck, only the face left free: over the skull, close under the chin, out on to the shoulders."""
+    seg = 88; o = np.array([0, 1.675, -0.045]); P, a = h.hood_of(np.radians([0.5, 9, 18, 28, 38, 48, 58, 68, 78, 88, 98]), seg, lambda t, q: 0.013 + 0.010 * max(0, -np.cos(q)) * np.sin(t) + 0.0016 * np.sin(q * 7 + t * 5) * np.sin(t), o); rows = [r for r in P]
+    ring_ = lambda y, x, f, b_, wob: np.stack([np.sin(a) * x, np.full(seg, y) + wob * np.sin(a * 5 + y * 90) * 0.004, -0.030 - np.where(np.cos(a) > 0, np.cos(a) * f, np.cos(a) * b_)], 1)
+    for y, x, f, b_ in ((1.625, 0.090, 0.112, 0.106), (1.595, 0.086, 0.112, 0.098), (1.568, 0.081, 0.108, 0.088), (1.542, 0.078, 0.094, 0.080), (1.518, 0.080, 0.088, 0.078), (1.496, 0.092, 0.096, 0.086), (1.474, 0.120, 0.112, 0.102), (1.450, 0.155, 0.128, 0.120), (1.420, 0.180, 0.142, 0.134)):
+        rows.append(ring_(y, x, f, b_, smooth(1.60, 1.52, y)))
+    G_ = np.array(rows); k = len(P)
+    for _ in range(3):
+        G_[k - 3:-1] = (G_[k - 4:-2] + 2 * G_[k - 3:-1] + G_[k - 2:]) / 4
+    c = outward(grid(G_, close=True, mat=layer, slot=color, sharp=180), (0, 1.6, -0.04)); body_ = tree_of(type("C", (), dict(v=B.REF, f=[[int(i) for i in q if i >= 0] for q in BF]))())
+    for i, p in enumerate(c.v):  # nowhere inside the head, the neck or the shoulders
+        for tree in (h.bvh, body_):
+            q, n, _, d = tree.find_nearest(Vector(p)); q, n = np.array(q), np.array(n); gap = (c.v[i] - q) @ n
+            if gap < 0.009 and d < 0.05:
+                c.v[i] = c.v[i] + n * (0.009 - gap)
+    y = c.v[:, 1]; az = np.arctan2(c.v[:, 0], -(c.v[:, 2] + 0.03)); n = weld_normals(c); low = smooth(1.60, 1.54, y); c.v = c.v + n * (low * (0.0050 * np.abs(np.sin(y * 150 + 1.6 * np.cos(az) + 0.5 * np.sin(az * 3))) + 0.003 * np.sin(az * 9 + y * 60)))[:, None]
+    face = lambda p: np.where(p[:, 2] < -0.075, (p[:, 0] / 0.054) ** 2 + ((p[:, 1] - 1.640) / np.where(p[:, 1] > 1.640, 0.078, 0.092)) ** 2 - 1, 1.0); v, f, w = cut(c.v, c.f, KW.head_neck_weights(c.v), face); t = smooth(1.50, 1.45, v[:, 1])[:, None]; w = w * (1 - t) + nearest_weights(v, only=["neck", "chest", "clavL", "clavR"]) * t
+    out = lip(cloth_chunk(v, f, w, layer, color), 0.004); out.fold = 0.5; out.sharp = 180; return [out]
 
 
 def brimmed(h, color=(94, 74, 52), band=(44, 34, 28)):

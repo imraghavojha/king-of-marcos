@@ -11,6 +11,7 @@ What was taken from what (nothing copied; forms and habits, no single piece):
 """
 import cloth as C
 import kit_wear as W
+from kit_wear import lap
 from kitlib import *
 
 PARTS = {}
@@ -30,11 +31,6 @@ def near(ch, pts):
     for i, q in enumerate(ch.v):
         kd.insert(q, i)
     kd.balance(); return np.array([ch.w[kd.find(q)[1]] for q in pts])
-
-
-def lap(ch, share=0.75):
-    """Below the belt a gown lies on the thighs and goes with them when he kneels or runs; further down it hangs free again."""
-    first, inv = welded(ch); v = ch.v[first]; f = [[int(inv[i]) for i in q] for q in ch.f]; y = v[:, 1]; front = smooth(0.02, -0.08, v[:, 2]); k = share * smooth(1.02, 0.93, y) * smooth(0.40, 0.66, y) * front; w = nearest_weights(v, only=["pelvis", "thighL", "thighR"]); w = C.even(w, f, 12, 0.6); own = ch.w[first]; ch.w = C.four(own * (1 - k)[:, None] + w * k[:, None])[inv]
 
 
 def fur_edge(ch, line, r, seed=0, bald=0.16, own=None):
@@ -60,15 +56,16 @@ def fur_edge(ch, line, r, seed=0, bald=0.16, own=None):
 def body_king(p):
     k = {x: GOWN[x] for x in ("mat", "slot")}
     W.garment(p, 0.012, 0.030, (0.032, 0.045), (0.046, 0.135), k["mat"], k["slot"], 0.15, grow=0.12, pleats=7, folds=11, slits=(0,), frames=40, sleeve=0.014, stiff=6)
-    gown = p.chunks[-1]; lap(gown); trunk_ = next(c for c in p.chunks if hasattr(c, "neck"))
-    p.add(W.collar(p, 0.012, stand=0.042, mat="fur", slot="dark"))
+    gown = p.chunks[-1]; lap(gown); W.swing(gown, 0.7); trunk_ = next(c for c in p.chunks if hasattr(c, "neck"))
+    line_ = trunk_.neck[0]; fur = W.collar(p, 0.0095, stand=0.042, mat="fur", slot="dark"); kd = C.KDTree(len(line_)); [kd.insert(a, i) for i, a in enumerate(line_ * [1, 0, 1])]; kd.balance()
+    low = np.array([line_[kd.find(a)[1]][1] for a in fur[0].v * [1, 0, 1]]); fur[0].v[:, 1] = np.maximum(fur[0].v[:, 1], low + 0.001); p.add(fur)  # or its lower edge shows through the cloth
     # Fur along the hem and up both edges of the opening, moulted.
     first, inv = welded(gown); v = gown.v[first]; f = [[int(inv[i]) for i in q] for q in gown.f]; loops = [l for l in C.rims(v, f) if v[l][:, 1].min() < 0.3]
     for l in loops:
         q = v[l]; high = np.argmax(q[:, 1]); q = np.roll(q, -high, 0); own = np.roll(gown.w[first][l], -high, 0); m = q[:, 1] < 0.86; p.add(fur_edge(gown, q[m], 0.0165, 3, own=own[m]))
     # Down the breast, from the collar to the belt, the two edges meet: a line of fur and small worn buttons beside it.
     tree = make_bvh(trunk_.v, trunk_.f); line = []
-    for y in np.linspace(1.462, 1.05, 24):
+    for y in np.linspace(1.480, 1.05, 25):
         h = tree.ray_cast(Vector((0.006 * np.sin(y * 9), y, -0.6)), Vector((0, 0, 1)), 0.6)[0]
         if h is not None:
             line.append(np.array(h) + [0, 0, -0.004])

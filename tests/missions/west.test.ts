@@ -96,8 +96,13 @@ test('the tower waits in front of the garage until somebody is up there', () => 
 test('bridge, cable, tilt, fall: every step once, and then the way is free', () => {
   const g = ready(), events = watch(g, 14);
   assert.equal(step(g), 'across');
-  assert.ok(g.runtime.prop('eye')!.active);
   assert.ok(g.runtime.alive('bridgemen') > 4);
+  assert.ok(g.runtime.alive('ladder') > 0);
+  // One of them winds the eye out of reach, until he is stopped or tired.
+  assert.ok(!g.runtime.prop('eye')!.active);
+  g.s.army.hp.fill(0, 0, g.s.army.view.count);
+  events.push(...watch(g, 3));
+  assert.ok(g.runtime.prop('eye')!.active);
   const eye = g.runtime.prop('eye')!.position;
   events.push(...watch(g, 0.2, [eye[0], eye[1] - 1.1, eye[2]]));
   g.runtime.activate(g.mission.props!.findIndex((p) => p.id === 'eye'));
@@ -133,4 +138,21 @@ test('the empty bus waits for people on foot, but not for ever', () => {
   assert.ok(moved() < 3, String(moved()));
   run(g, 20, [-690, 10, 70]);
   assert.ok(moved() > 40);
+});
+
+test('a ladder that is pushed off brings nobody up any more, and the winch gives in by itself', () => {
+  const g = ready();
+  watch(g, 14);
+  for (const id of ['ladderFar', 'ladderNear']) g.runtime.activate(g.mission.props!.findIndex((p) => p.id === id));
+  g.s.army.hp.fill(0, 0, g.s.army.view.count);
+  watch(g, 8);
+  assert.equal(g.runtime.alive('ladder'), 0);
+  const h = ready();
+  watch(h, 14 + 30);
+  assert.ok(h.runtime.prop('eye')!.active || down(h.runtime));
+});
+test('the cover on the roof is where the stage draws it', async () => {
+  const { DECK, PARKED, SOLID } = await import('../../src/client/stage/siege/roof.ts'), { COVER } = await import('../../content/missions/13-bus-loop/places.ts');
+  const drawn = [...DECK.filter((p) => SOLID[p.kind]).map((p) => [p.kind, p.a, p.o, p.turn]), ...PARKED.map((p) => ['car', p.a, p.o, p.turn])];
+  assert.deepEqual(COVER.map(String).sort(), drawn.map(String).sort());
 });

@@ -28,6 +28,8 @@ export const areas = {
   fallenEast: polygon([[-700, 262], [-620, 262], [-620, 346], [-700, 346]], -20, 15.4),
   // The building site. Once the load has left, nobody is in the house any more.
   building: polygon([[-838, 226], [-787.8, 226], [-787.8, 312], [-838, 314]], 10, 24),
+  /** The storeys under the seventh, and the slot: whoever is still down there when it begins has been waited for. */
+  below: polygon([[-838, 226], [-776, 226], [-776, 312], [-838, 314]], -9, 31),
   top: spot([-792.6, 25, 269.4], 4, 1.5),
   yard: spot([-765, -2.6, 289], 7, 3),
   hall: spot([-778, -1.5, 290], 7, 3),
@@ -122,11 +124,22 @@ export const porchYaw = PORCH;
 // Two flights a storey: the first climbs towards the west, the second back towards the east, 1.5 m wide each.
 const FLOORS = [-1.4, 3, 7.4, 11.8, 16.2, 20.6];
 /** One railing beside a flight: its line in z, height at the west and at the east end. */
-export const RAILS = FLOORS.flatMap((y) => [{ z: 269.67, west: y + 2.2, east: y }, { z: 268.07, west: y + 2.2, east: y + 4.4 }, { z: 266.48, west: y + 2.2, east: y + 4.4 }]);
+export const RAILS = FLOORS.flatMap((y) => [{ z: 269.67, west: y + 2.2, east: y }, { z: 268.29, west: y + 2.2, east: y }, { z: 268.07, west: y + 2.2, east: y + 4.4 }, { z: 266.48, west: y + 2.2, east: y + 4.4 }]);
 const WEST = -796.35, EAST = -793.05;
 const railing: Panel[] = RAILS.flatMap(({ z, west, east }) =>
   [0.125, 0.375, 0.625, 0.875].map((t): Panel => ({ kind: 'rail', surface: 'metal', build: 'railing', storey: 0, center: [WEST + (EAST - WEST) * t, west + (east - west) * t + 0.52, z], half: [0.43, 0.56, 0.035], yaw: 0, pitch: 0, health: 300, mass: 30, need: 0, supports: [], outline: null, opening: null })));
+/** Round the stairwell on the open top floor: one length of 1.65 m each, level. */
+export const TOP_RAILS: { at: Vec3; yaw: number }[] = [...[-796.75, -795.1, -793.9].map((x) => ({ at: [x, 25, 269.95] as Vec3, yaw: 0 })), { at: [-793, 25, 269.1], yaw: Math.PI / 2 }];
+/** And round the landing half way up each storey, where one turns. */
+export const LANDING_RAILS: { at: Vec3; yaw: number }[] = FLOORS.flatMap((y) => [268.9, 267.35].map((z) => ({ at: [-798.05, y + 2.2, z] as Vec3, yaw: Math.PI / 2 })).concat([{ at: [-797.2, y + 2.2, 269.72], yaw: 0 }, { at: [-797.2, y + 2.2, 266.5], yaw: 0 }]));
+/** The lift shaft beside the crane's slot. Seventeen metres deep, and somebody has laid boards over it. */
+export const SHAFT: Vec3 = [-789.5, 25, 269.6];
+const topFloor: Panel[] = [
+  ...[...TOP_RAILS, ...LANDING_RAILS].map(({ at: [x, y, z], yaw }): Panel => ({ ...box('rail', 'railing', 'metal', [x, y + 0.52, z], [0.82, 0.56, 0.035], yaw, 300), mass: 30 })),
+  box('floor', 'woodFloor', 'wood', [SHAFT[0], SHAFT[1] - 0.04, SHAFT[2]], [2.15, 0.06, 1.95], 0, 900),
+];
 export const structures: CompiledBuilding[] = [
+  { id: 140005, name: 'Stair and top floor, made safe', hero: false, enterable: false, min: [-799, 0, 266], max: [-787, 27, 272], panels: topFloor },
   { id: 140004, name: 'Railing on the open stair', hero: false, enterable: false, min: [-797, -2, 266], max: [-792, 27, 270], panels: railing },
   {
     // The turntable it stands on, and the timber behind it. The barrel turns above.

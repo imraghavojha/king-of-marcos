@@ -12,6 +12,8 @@ const cue = (signal: string): Action => ({ signal });
 /** Not an event: something that lives while its act runs. */
 const alive = (id: string, tick: (c: C) => void): Beat => ({ id, when: (c) => (tick(c), false), actions: [] });
 const free = (c: C) => c.used('chain');
+/** A second of it, and not just a corner cut. */
+const stays = (c: C) => (c.counters['elsewhere'] = (c.counters['elsewhere'] ?? 0) + 1) > 30;
 
 const smiths: Encounter[] = [
   { id: 'apprentices', contingent: 'guild', units: ['engineer', 'levy', 'engineer'] },
@@ -96,21 +98,21 @@ export default {
       // They have a routine. It goes on until somebody sees a stranger, or hears one.
       quiet: true,
       region: ['site', 'street', 'road'],
-      beacon: (c) => (c.big === 'hook' ? loadAt(0) : c.big ? null : 'top'),
+      beacon: (c) => (c.big === 'hook' ? [-787.3, 25, 266.35] : c.big ? null : 'top'),
       arrive: [cue('film/printer')],
       population: [
         { id: 'yardmen', kind: 'camp', at: 'yard', count: [4, 5, 6, 7], units: ['levy', 'engineer', 'spearman', 'levy'] },
         { id: 'gatemen', kind: 'patrol', at: 'northStreet', count: [3, 4, 5, 6], units: ['sergeant', 'spearman', 'crossbowman'] },
-        { id: 'plans', kind: 'camp', at: 'canteen', count: [4, 5, 6, 7], units: ['engineer', 'manAtArms', 'engineer', 'levy'], pose: 'eat' },
+        { id: 'plans', kind: 'camp', at: 'canteen', count: [3, 3, 4, 5], units: ['engineer', 'manAtArms', 'engineer', 'levy'], pose: 'eat' },
         { id: 'sleepers', kind: 'stragglers', at: 'beds', count: 4 },
         { id: 'hoisters', kind: 'guard', at: 'hoistDeck', count: [2, 2, 3, 3], units: ['engineer', 'levy'], pose: 'work' },
-        { id: 'boardmen', kind: 'patrol', at: 'boards', count: [3, 4, 4, 5], units: ['manAtArms', 'levy', 'crossbowman'] },
+        { id: 'boardmen', kind: 'patrol', at: 'boards', count: [2, 3, 3, 4], units: ['manAtArms', 'levy', 'crossbowman'] },
         { id: 'glaziers', kind: 'looters', at: 'glassStore', count: [2, 3, 4, 4], units: ['levy', 'engineer'] },
         { id: 'scaffolders', kind: 'guard', at: 'scaffold', count: [2, 2, 3, 3], units: ['spearman', 'levy'] },
         { id: 'carters', kind: 'patrol', at: 'carts', count: [4, 5, 6, 7], units: ['levy', 'engineer', 'levy'], route: ['carts', 'woodsEast', 'forecourt', 'carts', 'woodsWest'] },
         { id: 'door', kind: 'guard', at: 'forecourt', count: [3, 4, 5, 6], units: ['manAtArms', 'spearman', 'levy'] },
       ],
-      pressure: { limit: 7, rest: [25, 38], mix: smiths, mobs: false },
+      pressure: { limit: 5, rest: [32, 48], mix: smiths, mobs: false },
       big: ride,
       beats: [
         ...works,
@@ -120,7 +122,7 @@ export default {
         { id: 'idea', gap: 3.5, when: (c) => c.elapsed > 21, actions: [lines.crane] },
         { id: 'awake', when: (c) => c.elapsed > 15 && (c.seen || c.noise > 22 || c.elapsed > 110), actions: [{ director: true }] },
         // Somebody has got into Ingram on foot after all and set the prisoner free. Then the mission is there.
-        { id: 'opposite', when: (c) => c.used('chain') && c.big === '', actions: [{ goto: 'forge' }] },
+        { id: 'opposite', when: (c) => c.big === '' && (c.used('chain') || (['hill', 'lawn'].some((a) => c.inside(a)) && stays(c))), actions: [{ goto: 'forge' }] },
       ],
       nudge: () => [lines.idleSite],
       done: (c) => c.id === 'site' && c.big === 'over',

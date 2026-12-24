@@ -19,10 +19,10 @@ const MIDDLE = 1.2, BRIGHT = 2.6;
 /** The full game shows a view out of doors this much brighter than its sky alone would ask for. */
 const OUTSIDE = 1.35;
 /** Milliseconds a picture may take the chip: below the first it grows, above the second it shrinks, to this share of each side at least. */
-const CALM = [12.5, 16.5], LEAST = 0.62;
+const CALM = [15, 19.5], LEAST = 0.7;
 const FAR_BACK = [-1e6, -1e6, -1e6], FAR_ON = [1e6, 1e6, 1e6];
 /** How bright a room is shown at least, as a share of white. */
-const ROOM = 0.05;
+const ROOM = 0.08;
 let renderer: LeanRenderer | null = null;
 
 /** The army asks for this instead of its own crowd. */
@@ -48,8 +48,8 @@ class Lean implements ClientModule {
     const [index, hours, buildings] = await Promise.all([files.json<GroundIndex>('lean/ground/index.json'), Hours.open(files, around[6] ?? start[1]), LeanBuildings.open(gl, { ...ctx, assets: files } as ClientContext), lean.load(files)]);
     const mission = ctx.params.get('mission') ?? ctx.level?.mission.id; if (mission && GRADES[mission.slice(0, 2)]) render.setGrade(mission.slice(0, 2));
     this.fixed = Number(ctx.params.get('share') ?? 0); this.hours = hours; this.buildings = buildings; lean.town = buildings.town; lean.town.changed = (x, z) => lean.dirty(x, z);
-    lean.ground = new Ground(gl, files, { height: (x, z) => height?.heightAt(x, z, 'terrain') ?? 0, colour: (x, z) => GROUND[height?.materialAt(x, z) ?? 0] ?? none }, index); await lean.ground.prepare(); lean.finish();
-    this.frame = { eye: [0, 0, 0], view: [], world: [], fov: 60, aspect: 1, time: 0, centre: this.centre, light: null as never, skies: ['', ''], skyMix: 0, lamps: this.lamps, spots: this.spots, spotCount: 0, marks: render.decals, rooms: { count: 0, low: new Float32Array(12), scale: new Float32Array(12), rows: new Float32Array(16), gain: [0, 0, 0], data: new Uint16Array(), version: -1, height: 0 }, grade: { film: [], pull: [], gain: [1, 1, 1], shadows: [0, 0, 0], highlights: [0, 0, 0], grain: 0 } };
+    lean.ground = new Ground(gl, files, { height: (x, z) => height?.heightAt(x, z, 'terrain') ?? 0, water: (x, z) => height?.waterLevel(x, z) ?? -1e5, colour: (x, z) => GROUND[height?.materialAt(x, z) ?? 0] ?? none }, index); await lean.ground.prepare(); lean.finish();
+    this.frame = { eye: [0, 0, 0], view: [], world: [], fov: 60, aspect: 1, time: 0, centre: this.centre, light: null as never, skies: ['', ''], skyMix: 0, lamps: this.lamps, spots: this.spots, spotCount: 0, marks: render.decals, rooms: { count: 0, low: new Float32Array(12), scale: new Float32Array(12), rows: new Float32Array(16), gain: [0, 0, 0], data: new Uint16Array(), version: -1, height: 0 }, indoor: 0, grade: { film: [], pull: [], gain: [1, 1, 1], shadows: [0, 0, 0], highlights: [0, 0, 0], grain: 0 } };
     render.lights.cells = false; ctx.draw = () => this.draw(ctx); Object.assign(window, { __lean: this }); this.light(ctx, 0, true);
   }
   /** The first pictures upload and compile a lot, so the title card stays until they flow. */
@@ -59,7 +59,7 @@ class Lean implements ClientModule {
   private light(ctx: ClientContext, dt: number, snap: boolean): void {
     const e = ctx.environment, l = { ...this.hours.update(e.weather, e.hour, dt, snap, render.weatherSeconds) }, s = l.sunDirection, open = openAir(l), seen = this.seen = this.lean.measured / open;
     if (this.cuts !== render.cuts) { this.cuts = render.cuts; this.shut = 40; this.lean.hasty = 8; } if (snap) { this.shut = 40; this.lean.hasty = 8; }
-    if (seen > 0) { const goal = Math.min(this.roofed ? 90 : 7, Math.max(0.3, this.roofed && this.lean.measured * l.exposure < ROOM ? (ROOM / (this.lean.measured * l.exposure)) ** 0.92 : OUTSIDE * (seen < MIDDLE ? (MIDDLE / seen) ** 0.5 : (BRIGHT / Math.max(seen, BRIGHT)) ** 0.6))); this.eye *= (goal / this.eye) ** (this.shut > 0 ? 0.4 : 1 - Math.exp(-dt * (goal > this.eye ? 1.1 : 2.2))); if (this.shut > 0) this.shut--; }
+    if (seen > 0) { const goal = Math.min(this.roofed ? 90 : 7, Math.max(0.3, this.roofed && this.lean.measured * l.exposure < ROOM ? (ROOM / (this.lean.measured * l.exposure)) ** 0.92 : OUTSIDE * (seen < MIDDLE ? (MIDDLE / seen) ** 0.6 : (BRIGHT / Math.max(seen, BRIGHT)) ** 0.6))); this.eye *= (goal / this.eye) ** (this.shut > 0 ? 0.4 : 1 - Math.exp(-dt * (goal > this.eye ? 1.1 : 2.2))); if (this.shut > 0) this.shut--; }
     l.exposure *= this.eye; l.gains = [l.gains[0] * this.eye, l.gains[1] * this.eye]; if (this.frame) { this.frame.light = l; this.frame.skies = this.hours.skies; this.frame.skyMix = this.hours.mix; }
     // The mission's grade, or a scene's, on top of what the hour asks for.
     const g = render.grade, [contrast, foot, colour, ...pull] = l.look, bright = 2 ** g.stops / EXPOSED; if (this.frame) this.frame.grade = { film: [contrast * g.contrast, contrast * g.contrast * foot, colour * g.saturation, g.vignette], pull, gain: [(1 + g.warmth * 0.16) * bright, (1 + g.tint * 0.08) * bright, (1 - g.warmth * 0.18) * bright], shadows: g.shadows, highlights: g.highlights, grain: g.grain }; l.air = [l.air[0] * g.haze / l.hazed, l.air[1], l.air[2], l.air[3]];
@@ -87,7 +87,7 @@ class Lean implements ClientModule {
     const began = performance.now(), { lean, frame: f, lamps, spots } = this, cam = ctx.camera, { crowd: men } = lean; cam.updateMatrixWorld(); ctx.scene.updateMatrixWorld(); const eye = cam.matrixWorld.elements;
     // Under a roof the eye opens until the room can be read. Out of doors the dark of the hour stays dark.
     if (this.frames % 9 === 0) this.roofed = !!ctx.world.raycast([eye[12], eye[13], eye[14]], [0, 1, 0], 9);
-    f.eye = [eye[12], eye[13], eye[14]]; f.view = cam.matrixWorldInverse.elements; f.world = eye; f.fov = cam.zoom === 1 ? cam.fov : 2 * Math.atan(Math.tan(cam.fov * Math.PI / 360) / cam.zoom) * 180 / Math.PI; f.aspect = cam.aspect; f.time = this.time;
+    f.indoor += ((this.roofed ? 1 : 0) - f.indoor) * (this.shut > 0 ? 1 : 1 - Math.exp(-this.dt * 3)); f.eye = [eye[12], eye[13], eye[14]]; f.view = cam.matrixWorldInverse.elements; f.world = eye; f.fov = cam.zoom === 1 ? cam.fov : 2 * Math.atan(Math.tan(cam.fov * Math.PI / 360) / cam.zoom) * 180 / Math.PI; f.aspect = cam.aspect; f.time = this.time;
     const p = ctx.local?.position; f.centre = p && Math.hypot(p[0] - eye[12], p[2] - eye[14]) < 30 ? p : f.eye;
     render.lights.update(cam, this.dt, this.time); lamps.length = 0; const scale = 1 / Math.PI;
     for (const l of render.lights.picked) { if (lamps.length === 8) break; const k = l.power * scale; if (k * f.light.exposure < 0.0004) continue; lamps.push({ at: l.position.toArray(), reach: l.radius, color: [l.color.r * k * f.light.balance[0], l.color.g * k * f.light.balance[1], l.color.b * k * f.light.balance[2]], to: l.direction.toArray(), cone: l.spot ? Math.cos(l.angle) : -2, low: l.room?.min.toArray() ?? FAR_BACK, high: l.room?.max.toArray() ?? FAR_ON }); }

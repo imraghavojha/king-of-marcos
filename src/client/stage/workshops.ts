@@ -2,7 +2,7 @@ import { Part, brass, oak, paper, red, steel, tar, wood, yellow } from './kit.ts
 
 // What the Guild has built in five days out of a machine shop. Mission 14.
 const sides = [-1, 1];
-const iron = 0x45464a, rust = 0x6d4a34, weld = 0x8d8a84, soot = 0x26262a;
+const iron = 0x45464a, rust = 0x6d4a34, weld = 0x8d8a84, soot = 0x26262a, crane = 0xb8871f;
 export const workshops = {
   /** Five metres of welded pipe with shrunk-on hoops, looking along -z. The origin is its pivot. */
   cannon(p: Part) {
@@ -100,5 +100,53 @@ export const workshops = {
     const y = (x: number) => ((x + 1.65) / 3.3) * 2.2;
     for (const h of [0.5, 1.02]) p.rod(yellow, [-1.65, y(-1.65) + h, 0], [1.65, y(1.65) + h, 0], 0.045);
     for (let i = 0; i < 4; i++) { const x = -1.65 + i * 1.1; p.rod(yellow, [x, y(x), 0], [x, y(x) + 1.02, 0], 0.045); }
+  },
+  /** Tower crane: one length of its mast, 6.14 m high and 1.9 wide. */
+  mastLength(p: Part) {
+    const H = 6.14, a = 0.9;
+    for (const x of sides) for (const z of sides) p.box(crane, [x * a, H / 2, z * a], [0.17, H, 0.17]);
+    for (let i = 0; i < 4; i++) {
+      const y = (i * H) / 4, up = y + H / 4, d = i % 2 ? 1 : -1;
+      for (const s of sides) {
+        p.rod(crane, [-a, y, s * a], [a, y, s * a], 0.045); p.rod(crane, [s * a, y, -a], [s * a, y, a], 0.045);
+        p.rod(crane, [-a * d, y, s * a], [a * d, up, s * a], 0.04); p.rod(crane, [s * a, y, a * d], [s * a, up, -a * d], 0.04);
+      }
+    }
+  },
+  /** One length of its arm, 6.16 m along x: two rails below, one tube above, and the lacing between them. */
+  jibLength(p: Part) {
+    const L = 6.16, w = 0.55, h = 1.25;
+    for (const s of sides) p.box(crane, [0, 0, s * w], [L, 0.13, 0.13]);
+    p.rod(crane, [-L / 2, h, 0], [L / 2, h, 0], 0.075);
+    for (let i = 0; i < 4; i++) {
+      const x = -L / 2 + (i * L) / 4, m = x + L / 8;
+      p.rod(crane, [x, 0, -w], [x, 0, w], 0.04);
+      for (const s of sides) { p.rod(crane, [x, 0, s * w], [m, h, 0], 0.038); p.rod(crane, [m, h, 0], [x + L / 4, 0, s * w], 0.038); }
+    }
+  },
+  /** What turns on top of the mast: the cab, the peak with its stays, and the weights at the short end (+x). */
+  craneHead(p: Part) {
+    p.ring(iron, [0, -0.3, 0], 0.9, 1.15, [Math.PI / 2, 0, 0]);
+    p.box(iron, [0, 0, 0], [2.1, 0.5, 2.1]);
+    p.box(crane, [-2.2, -1.4, 0.2], [1.7, 2.1, 1.7], undefined, 0.06); p.box(0x232a30, [-3.06, -1.15, 0.2], [0.06, 1.2, 1.45]);
+    for (const s of sides) { p.box(0x232a30, [-2.3, -1.1, 0.2 + s * 0.87], [1.1, 1, 0.04]); p.rod(crane, [s * 0.75, 0.2, -0.75], [0, 7, 0], 0.09); p.rod(crane, [s * 0.75, 0.2, 0.75], [0, 7, 0], 0.09); }
+    p.rod(steel, [0, 7, 0], [-34, 1.5, 0], 0.045); p.rod(steel, [0, 7, 0], [-62, 1.5, 0], 0.045); p.rod(steel, [0, 7, 0], [16.5, 0.6, 0], 0.045);
+    for (let i = 0; i < 4; i++) p.box(0x84827b, [14.1 + i * 0.92, -0.95, 0], [0.86, 2.6 - (i % 2) * 0.2, 1.9], undefined, 0.03);
+    p.box(iron, [9, 0.62, 0.1], [2.2, 0.9, 1.1]);
+  },
+  /** The trolley that runs under the arm, with two sheaves. */
+  craneTrolley(p: Part) {
+    p.box(iron, [0, -0.25, 0], [1.7, 0.18, 1.3]);
+    for (const x of sides) { p.ring(steel, [x * 0.45, -0.5, 0], 0.13, 0.3); for (const z of sides) p.ring(iron, [x * 0.65, -0.05, z * 0.55], 0.05, 0.15); }
+  },
+  /** Six metres of steel rope, hanging down from its origin. */
+  wireRope(p: Part) {
+    p.rod(0x3a3b3d, [0, 0, 0], [0, -6, 0], 0.028);
+    for (let i = 0; i < 24; i++) p.rod(0x55565a, [0.02, -i * 0.25, 0], [-0.02, -i * 0.25 - 0.2, 0.02], 0.018);
+  },
+  /** The same, level, half as long. */
+  deckRail(p: Part) {
+    for (const h of [0.5, 1.02]) p.rod(yellow, [-0.83, h, 0], [0.83, h, 0], 0.045);
+    for (const x of [-0.8, 0, 0.8]) p.rod(yellow, [x, 0, 0], [x, 1.02, 0], 0.045);
   },
 };

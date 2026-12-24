@@ -184,7 +184,7 @@ def denim(k, p):
     person(k, p); jeans(k, (40, 42, 48), (70, 72, 78)); shoes(k, (206, 200, 188), trim=(178, 60, 46)); s = tee(k, (196, 190, 176)); neckband(k, s, (186, 180, 166)); inner = body_of(k, "jersey"); m = len(k.items); j = denim_jacket(k, (78, 100, 128)); tuck(k, 0, m, added(k, m)); covered(inner, j, 0.06, lambda q: (SEEN(q) & (q[:, 1] < 1.44)) | ((q[:, 1] > 1.40) & (np.abs(q[:, 0]) < 0.13)))
 
 
-@cast("m", 72, weight=0.66, muscle=0.4, belly=0.3, race=(0.2, 1, 0.05), sheet="dark_old_m", tone=(226, 214, 208), beard=0.9, hair="wreath", color=(150, 146, 142), browc=(120, 114, 110), iris=(44, 30, 22), whiskers=("beard", (158, 154, 150), 0.007), size=(1.76, 1.0, 0.98, 1.02, 1.0),
+@cast("m", 72, weight=0.66, muscle=0.4, belly=0.3, race=(0.2, 1, 0.05), sheet="dark_old_m", tone=(226, 214, 208), beard=0.9, hair="wreath", color=(150, 146, 142), browc=(120, 114, 110), iris=(44, 30, 22), whiskers=("beard", (112, 108, 104), 0.008), size=(1.76, 1.0, 0.98, 1.02, 1.0),
       face=F(head_oval=0.2, nose_width2=0.4, nose_volume=0.25, mouth_lowerlip_volume=0.25, cheek_volume=-0.1, eye_height2=-0.15))
 def vest(k, p):
     """A quilted vest over a checked shirt, corduroys, a wool cap."""
@@ -212,7 +212,7 @@ def coach(k, p):
     person(k, p, cover=lambda h: cap(h, (92, 32, 40), "canvas")); joggers(k, (60, 62, 68)); shoes(k, (206, 204, 198), trim=(92, 32, 40)); W_wind(k, (92, 32, 40), (212, 204, 186))
 
 
-@cast("f", 47, weight=0.55, muscle=0.45, cup=0.5, firm=0.5, race=(1, 0, 0.05), sheet="mid_f", tone=(248, 232, 222), hair="bob01", color=(142, 100, 66), browc=(104, 78, 56), iris=(76, 92, 80), size=(1.70, 0.99, 0.92, 0.90, 0.90),
+@cast("f", 47, weight=0.55, muscle=0.45, cup=0.5, firm=0.5, race=(1, 0, 0.05), sheet="mid_f", tone=(248, 232, 222), hair="bob02", color=(142, 100, 66), browc=(104, 78, 56), iris=(76, 92, 80), size=(1.70, 0.99, 0.92, 0.90, 0.90),
       face=F(head_oval=0.35, cheek_bones=0.3, nose_scale_vert=0.1, mouth_upperlip_volume=-0.15, chin_height=0.1))
 def blazer(k, p):
     """A lecturer: a dark coat, a pale blouse, trousers."""

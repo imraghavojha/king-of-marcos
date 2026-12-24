@@ -56,16 +56,16 @@ export const hunted: Mission = {
   ],
   objectives: [],
   acts: [{
-    id: 'hunted', region: ['lot'], beacon: 'inside', quiet: true, done: (c) => c.big === 'over',
+    id: 'hunted', region: ['lot'], beacon: (c) => (c.big && c.big !== 'they come' ? 'inside' : null), quiet: true, done: (c) => c.big === 'over',
     big: {
       place: at(0, 0, 50),
       steps: [
         // He sees who is coming before he has them behind him.
-        { id: 'they come', men: 'busy', matters: { at: at(0, 1.1, 56.5), half: [2.4, 1, 1], pull: 0.9 }, stand: [0, 1.4, -1.4, 2.8].map((x) => at(x, 0, 50)) },
-        { id: 'run', after: 2.4, play: { kind: 'chase', group: 'hunters', to: 'inside', gap: [1.7, 4.5] }, matters: { at: at(0, 1.7, 0), half: [6, 1.7, 0.4], pull: 0.7, wider: 6 }, stand: [0, 1.4, -1.4, 2.8].map((x) => at(x, 0, 50)) },
+        { id: 'they come', men: 'busy', matters: { at: at(0, 1.1, 55.5), half: [2.4, 1, 1], pull: 1 }, stand: [0, 1.4, -1.4, 2.8].map((x) => at(x, 0, 50)) },
+        { id: 'run', after: 2.8, play: { kind: 'chase', group: 'hunters', to: 'inside', gap: [1.7, 4.5] }, matters: { at: at(0, 1.7, 0), half: [6, 1.7, 0.4], pull: 0.7, wider: 6 }, stand: [0, 1.4, -1.4, 2.8].map((x) => at(x, 0, 50)) },
         { id: 'quiet', play: { kind: 'hide', group: 'seekers', place: 'inside', path: [at(0, 0, 1.6), at(0, 0, -6), at(3.2, 0, -6.6), at(0, 0, -6), at(0, 0, 3)] }, after: 0, matters: { at: at(3.2, 1.3, -6.6), half: [0.8, 0.7, 0.5], pull: 0.6, wider: 4 }, stand: [[4.75, -8.9], [5.4, -9], [4.8, -9.8], [5.5, -9.9]].map(([x, z]) => at(x, 0, z)), actions: [{ group: 'hunters', pose: 'flee' }] },
         { id: 'door', play: { kind: 'hold', door: 'door', seconds: 16, group: 'mob' }, after: 0, actions: [{ group: 'seekers', pose: 'flee' }, { spawn: { unit: 'levy', at: at(-13, 0, 7), count: 6, group: 'mob', fixed: true } }], matters: { at: at(0, 1.3, 0), half: [1.8, 1.3, 0.3], pull: 0.9, wider: 6 }, lost: 7, stand: [[0, -1.2], [0.8, -1.6], [-0.8, -1.6], [0, -2.4]].map(([x, z]) => at(x, 0, z)) },
-        { id: 'silence', after: 0, matters: { at: at(0, 1.4, 0), half: [2.4, 1.3, 0.3], pull: 0.9, wider: 6 }, men: 'flee', actions: [{ group: 'mob', pose: 'flee' }], lasts: 6 },
+        { id: 'silence', after: 0, matters: { at: at(0, 1.4, 0), half: [2.4, 1.3, 0.3], pull: 0.9, wider: 6 }, men: 'flee', actions: [{ group: 'mob', pose: 'flee' }], lasts: 8 },
       ],
     },
   }],
