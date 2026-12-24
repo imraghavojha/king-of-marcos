@@ -1294,31 +1294,45 @@ Acts: candles, quiet, dark, door, names.
 | look/leaves | He takes the stairs. |
 | button | The button on the post, on the side of the student centre. |
 | sign | The sign on the other side, to be shot at. |
-| cross/red, cross/white | The hand, and the man. White blinks for its last three seconds. |
+| cross/red | The hand is lit. They wait. |
+| cross/white | The man is lit. It blinks for its last three seconds. |
 | cross/pressed | The button lights up. |
 | cross/angry | They shout across the street, and stay on the kerb. |
 | cross/dark | Splinters under a dead sign. |
 | soup | The cart, wherever it is just now. |
-| soup/up, soup/down | He sets off. |
+| soup/up | He sets off up the ramp. |
+| soup/down | He sets off down the ramp. |
 | soup/empty | He takes the lid off and points into it. |
-| soup/rolls, soup/crash | It runs down the ramp, shaking. At the foot it lies on its side. |
+| soup/rolls | It runs down the ramp, shaking. |
+| soup/crash | It lies on its side at the foot. |
 | soup/flees | He runs, the cart stays. |
-| kettle, camp/tea | It steams, less and less. Then it is empty. |
-| mat, camp/key | The mat is turned over. A key lies by the stove. |
+| kettle | A pot on a stove. It steams, less and less. |
+| camp/tea | It is empty. |
+| mat | A mat at the white line. |
+| camp/key | It is turned over. A key lies by the stove. |
 | camp/spilt | The pot and two cups lie on their sides, the stove is out. |
 | camp/shoes | The four pairs are gone. |
-| bay/0 to bay/3 | The lamp over that part of the deck flickers and burns for eight seconds. |
-| lamp/met, lamp/both | He points up at it. Later it is dark for both of you. |
-| fuse, lamp/off | The lever hangs down, the four small red lights are weak. |
+| bay/0 | The lamp over the first part of the deck, by the stairs, flickers and burns for eight seconds. |
+| bay/1 | The same with the second. |
+| bay/2 | The same with the third. |
+| bay/3 | The same with the fourth, by the ramp. |
+| lamp/met | He points up at the lamp. |
+| lamp/both | It is dark for both of you. |
+| fuse | A box with a lever on the wall by the stairs. |
+| lamp/off | The lever hangs down, the four small red lights are weak. |
 | lamp/flees | He runs, and one lamp after the other goes on. |
-| seat, drill/guest | A ticket lies on the free chair. |
+| seat | The free chair, the last on the left. |
+| drill/guest | A ticket lies on it. |
 | drill/met | The sergeant at the wheel points at the free chair. |
 | drill/stop | They get off one after another. One chair falls. |
-| case, cases/open | The last of the eleven stands open. |
+| case | The last of the eleven bags. |
+| cases/open | It stands open. |
 | cases/fall | They fall from the middle to both ends. |
 | cases/taken | Two are left. |
-| timetable, hours/torn | Half a page is left in the case. |
-| hours/comes, hours/went | The light at the stop is brighter as long as the bus is near. |
+| timetable | The page in the case at the stop. |
+| hours/torn | Half of it is left. |
+| hours/comes | The light at the stop is brighter. |
+| hours/went | It is as before. |
 | hours/flee | They duck, then run. |
 
 ## 14 · Office Hours
