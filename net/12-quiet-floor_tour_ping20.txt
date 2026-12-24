@@ -1,0 +1,10 @@
+GAME {"mission":"12-quiet-floor","ping":20,"seed":1,"minutes":2.6,"acts":"candles quiet dark door names","complete":0,"pulls5cm":3.4,"pulls30cm":0.11,"jumps":0,"kbs":6.8,"kbsTop":9.8,"missing":4,"late":2,"twice":0,"waited":5.8,"dropped":0,"statuses":"","wall":39,"stopped":""}
+  PULL on foot                      49  >5cm    14  >30cm    1  middle 0.03  worst 0.37
+  PULL put somewhere                16  >5cm    16  >30cm   16  middle 17.10  worst 23.93
+  PULL in a crowd                    2  >5cm     1  >30cm    0  middle 0.08  worst 0.08
+  JERKS a minute: on foot 5, riding 0 in 0 minutes, worst 0.39 m
+  NOT HEARD mission 12-quiet-floor candles (tick 1) x1, mission 12-quiet-floor film/pen (tick 1) x1, mission 12-quiet-floor monk/stops (tick 1,305,445) x1, line He’s stopped writing. mohit (tick 1) x1
+  PICTURE a soldier near by is in the wrong place: 26 in 1232 looks
+  PICTURE a friend is more than 0.5 m away from his place: 21 in 1232 looks
+  PICTURE a soldier near by is missing: 3 in 1232 looks
+  AT 147.7s friend 1 0.37 m on foot -396.9 -0.1 14.1 | the same

@@ -1,5 +1,5 @@
 state: ready
-step: balance of missions 01 to 04 is finished (balance/). Network matrices are running: net/ (0d072bad) is PARTIAL, then net2/ (8529f1c2)
+step: balance of missions 01 to 04 (balance/) and the network matrix on 0d072bad (net/) are finished. The same matrix on 8529f1c2 (net2/) is running
 ## Measured: balance, missions 01 to 04
 Clean checkout of build 8529f1c2. **All 144 games ran and all 144 are in the table**; none ended with an error, none was stopped (the slowest took 146 s). Four at a time. `balance/all-01-04.txt`, `balance/sum-01-04.txt`.
 ```
@@ -26,6 +26,40 @@ What I see in it, three seeds for each cell, bots only:
 - **Mission 04: not one encounter in 36 games of five minutes**, and yet the most downs of the four (4.2). Alone 6.7 / 8.7 / 8.7 on easy / regular / hard, with four players 1.2 / 2.8 / 4.0: it is hardest for one.
 - Mission 01 the other way round: alone 0.0 / 0.7 / 1.3, with four players 2.8 / 6.3 / 4.8.
 - Easy against regular: hardly any difference alone and with two (2.3 to 2.9, 2.1 to 2.2), a clear one with three and four (0.7 to 2.1, 1.5 to 2.8). Mission 03 is almost free of downs on every level.
+## Measured: network, missions 09 to 12, commit 0d072bad
+All 28 jobs ran; none ended with an error, none took more than twenty minutes. Outputs in `net/`. Each cell is one run.
+`--tour 30`:
+```
+mission                 ping  runs  minutes  >5cm/min  >30cm/min  jumps  KB/s  top 5 s  not heard  late
+09-top-down               20     1      3.6      19.3       6.65     80  14.0     34.1         21     0
+09-top-down               80     1      3.6      15.7       2.72     19  13.7     29.9          0     0
+09-top-down              150     1      3.6      40.2       6.10     40  15.2     38.7          0     0
+10-epiphany               20     1      3.1       6.2       2.21     21  23.3     39.6         17     2
+10-epiphany               80     1      3.1       9.8       3.27     23  23.4     39.9          0     0
+10-epiphany              150     1      3.1      17.7       6.13     35  23.6     40.3          0     0
+11-last-mile              20     1      3.1      45.4       1.30      0  13.0     29.8          2     0
+11-last-mile              80     1      3.1      21.6       2.48      2  10.8     26.0          0     0
+11-last-mile             150     1      3.1      41.8       2.40      2  11.9     26.4          0     0
+12-quiet-floor            20     1      2.6       3.4       0.11      0   6.8      9.8          4     2
+12-quiet-floor            80     1      2.6       5.7       0.36      0   7.2      9.7          0     0
+12-quiet-floor           150     1      2.6       6.7       0.78      0   7.6     10.7          0     0
+```
+`--minutes 12` (a run ends when the mission is finished):
+```
+mission                 ping  runs  minutes  >5cm/min  >30cm/min  jumps  KB/s  top 5 s  not heard  late
+09-top-down               20     1      4.5       9.8       1.45     16  13.9     33.0         21     0
+09-top-down               80     1      3.9       8.9       1.94     18  13.6     39.5          0     0
+09-top-down              150     1      3.5      69.2      14.90     26  13.9     33.4          0     0
+10-epiphany               20     1      5.2       4.4       2.27     36  19.4     39.6         17     4
+10-epiphany               80     1      3.6       4.0       1.19      5  20.5     39.9          0     0
+10-epiphany              150     1      9.7       8.2       2.56     29  15.8     40.3          0     0
+11-last-mile              20     1     12.1       6.8       0.70      6  10.1     29.8          2     0
+11-last-mile              80     1     12.1      10.6       2.45      9   8.6     17.9          1     6
+11-last-mile             150     1     12.1      12.2       2.89      7   9.9     25.0          0     0
+12-quiet-floor            20     1     12.1       3.2       0.38      0   6.6     10.9          4     4
+12-quiet-floor            80     1     12.1       5.4       0.86      1   7.2     12.0          0     0
+12-quiet-floor           150     1     12.1      16.2       4.30      1   8.1     16.5          0     0
+```
 ## Take over
 - `src/sim/groups/`, `tests/sim/groups-*.ts`, `content/missions/yard/groups.ts`. `nest.ts` and its line in `index.ts` are yours and unchanged. Nothing outside of these was touched. You have the state of `e9abf43`; everything since then is better at showing its idea, and **two things were wrong on the way** (engineers stood about instead of building, and the drum of mission 6 waited for nobody; your own tests found both): take the tip of the branch, not a commit on the way.
 - Tip against `e9abf43`: men stand straight behind the big shields and the front waits for them; fewer roles end a group when they are gone; phases have names your sound knows. Giving up was called `loose` and sounded like a bow being drawn. It is called `apart` now.

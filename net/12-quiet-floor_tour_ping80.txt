@@ -1,0 +1,14 @@
+GAME {"mission":"12-quiet-floor","ping":80,"seed":1,"minutes":2.6,"acts":"candles quiet dark door names","complete":0,"pulls5cm":5.7,"pulls30cm":0.36,"jumps":0,"kbs":7.2,"kbsTop":9.7,"missing":0,"late":0,"twice":0,"waited":8.7,"dropped":0,"statuses":"","wall":43,"stopped":""}
+  PULL on foot                      63  >5cm    30  >30cm    3  middle 0.05  worst 0.51
+  PULL put somewhere                17  >5cm    17  >30cm   16  middle 12.86  worst 45.87
+  PULL in a crowd                    1  >5cm     1  >30cm    0  middle 0.05  worst 0.05
+  JERKS a minute: on foot 3.7, riding 0 in 0 minutes, worst 0.39 m
+  PICTURE a soldier near by is in the wrong place: 56 in 1235 looks
+  PICTURE a friend is more than 0.5 m away from his place: 45 in 1235 looks
+  PICTURE a soldier near by is missing: 5 in 1235 looks
+  PICTURE walls that stand here and not there, or the other way round: 4 in 1235 looks
+  PICTURE told differ: 2 in 1235 looks
+  PICTURE panels apart: 1 1 1 1
+  AT 30.3s friend 0 0.37 m on foot -396.9 0.3 14.1 | velocity [0,0,-0.8] -> [-0.12,0,-0.5]; motion {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-398.25,"y":3.7,"z":18.35} -> {"buttons":0,"ticks":0,"cooldown":0,"grace":3,"buffered":0,"action":"","x":-398.25,"y":3.7,"z":18.35,"pressing":7}
+  AT 56.9s friend 2 0.40 m on foot -396.5 -0.8 15 | the same
+  AT 56.9s friend 2 0.51 m on foot -396.9 -0.6 15 | the same
