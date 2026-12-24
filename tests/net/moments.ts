@@ -31,6 +31,8 @@ const gap: CourseDef = {
   edges: [{ id: 'near', a: [-4, 20, 0], b: [4, 20, 0], out: [0, -1], reach: 2.5 }, { id: 'far', a: [-4, 20, -4], b: [4, 20, -4], out: [0, 1] }],
 };
 const needsHand: CourseDef = { ...gap, edges: [{ ...gap.edges![0], alone: false }] };
+/** Three metres of run-up, and he jumps. At a jog he would not get far enough over the gap to catch the other side. */
+const run = (t: number) => B.sprint | (t > 23 && t < 27 ? B.jump : 0);
 /** Steps backwards off the edge and hangs from it. */
 const hanging: Hand = (t) => (t < 14 ? { yaw: 0, moveY: 0.4 } : { yaw: Math.PI });
 const plain = (more: Partial<Mission> = {}): Partial<Mission> => ({ weapons: ['pumpShotgun', 'pistol'], ...more });
@@ -42,7 +44,7 @@ export const MOMENTS: Record<string, Case> = {
     async play(e, wrong) {
       put(e, 0, [0, 20, 3]); put(e, 1, [2, 20, 8]);
       const kinds = new Set<string>();
-      await begin(e, { 0: (t) => (t < 60 ? { moveY: t < 40 ? 1 : 0, buttons: t > 17 && t < 21 ? B.jump : 0 } : t < 90 ? { moveX: 1 } : { moveY: t < 135 ? 1 : 0 }) });
+      await begin(e, { 0: (t) => (t < 60 ? { moveY: t < 40 ? 1 : 0, buttons: t < 40 ? run(t) : 0 } : t < 90 ? { moveX: 1 } : { moveY: t < 135 ? 1 : 0 }) });
       for (let i = 0; i < 60; i++) { await e.run(0.1); const k = seen(e.friends[1], 0).stunt?.kind; if (k) kinds.add(k); }
       const { position } = e.game.s.players[0];
       if (position[1] !== 20 || position[2] > -4) wrong(`he did not get up on the other side: ${position}`);
@@ -224,7 +226,7 @@ export const MOMENTS: Record<string, Case> = {
       e.friends[0].hand = () => ({});
       await e.run(1.6);
       e.friends[0].steps = 0;
-      e.friends[0].hand = (t) => (t < 40 ? { moveY: 1, buttons: t > 17 && t < 21 ? B.jump : 0 } : {});
+      e.friends[0].hand = (t) => (t < 40 ? { moveY: 1, buttons: run(t) } : {});
       await e.run(0.75);
       e.game.runtime.act({ course: 'far', open: true } as never);
       await e.run(2);

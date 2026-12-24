@@ -15,12 +15,14 @@ const UP = new T.Vector3(0, 1, 0);
 
 /** Collects triangles. `fine` 0 is for the eye at two metres, 1 at forty, 2 for a shape in the haze. */
 export class Build {
-  private readonly pos: number[] = []; private readonly nor: number[] = []; private readonly col: number[] = []; private readonly fin: number[] = []; private readonly idx: number[] = [];
+  private readonly pos: number[] = []; private readonly nor: number[] = []; private readonly col: number[] = []; private readonly fin: number[] = []; private readonly lay: number[] = []; private readonly idx: number[] = [];
   readonly fine: 0 | 1 | 2;
   constructor(fine: 0 | 1 | 2) { this.fine = fine; }
+  /** Where a corner of a skin lies on the animal: metres from its spine, metres down, half its width there, and which animal. */
+  private on: [number, number, number, number] = [0, 0, 0, 0];
   get triangles() { return this.idx.length / 3; }
   private vert(p: T.Vector3, n: T.Vector3, c: T.Color, kind: number, sway = 0, glow = 0) {
-    this.pos.push(p.x, p.y, p.z); this.nor.push(n.x, n.y, n.z); this.col.push(c.r, c.g, c.b); this.fin.push(kind, sway, glow);
+    this.lay.push(...this.on); this.pos.push(p.x, p.y, p.z); this.nor.push(n.x, n.y, n.z); this.col.push(c.r, c.g, c.b); this.fin.push(kind, sway, glow);
     return this.pos.length / 3 - 1;
   }
   private quad(a: T.Vector3, b: T.Vector3, c: T.Vector3, d: T.Vector3, color: T.Color, kind: number, glow = 0) {
@@ -102,7 +104,9 @@ export class Build {
       p.copy(o).addScaledVector(R, x).addScaledVector(D, y).addScaledVector(N, z);
       c.copy(base); if (stripe && Math.floor((s + 0.5) * stripe) % 2) c.copy(pale);
       c.lerp(dark, 0.75 * (1 - rim) + 0.25 * t * r());
+      this.on = [x, y, Math.max(0.05, (w * side) / 2), (seed % 61) + 1];
       this.vert(p, N, c, k, sway * t * t * (0.4 + 0.6 * Math.abs(s) * 2));
+      this.on = [0, 0, 0, 0];
       if (i < nx && j < ny) { const q = start + j * (nx + 1) + i; this.idx.push(q, q + nx + 1, q + 1, q + 1, q + nx + 1, q + nx + 2); }
     }
     this.normals(start, nx, ny, N);
@@ -122,35 +126,69 @@ export class Build {
   bake() {
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.Float32BufferAttribute(this.pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.nor, 3));
-    g.setAttribute('color', new T.Float32BufferAttribute(this.col, 3)); g.setAttribute('part', new T.Float32BufferAttribute(this.fin, 3)); g.setIndex(this.idx);
+    g.setAttribute('color', new T.Float32BufferAttribute(this.col, 3)); g.setAttribute('part', new T.Float32BufferAttribute(this.fin, 3)); g.setAttribute('lay', new T.Float32BufferAttribute(this.lay, 4)); g.setIndex(this.idx);
     g.computeBoundingSphere();
     return g;
   }
 }
 
-/** One material for all of it. Rain runs down the wood, stands in beads on the hides, and mud climbs up from the wheels. */
+/**
+ * One material for all of it. Rain runs down the wood, mud climbs up from the wheels, and the hides are leather: matt, creased, with
+ * hair left on some of them, sewn to each other with thongs. `userData.burn` of a mesh, 0 to 1, is how far fire has eaten it from
+ * below: the edge glows, wood turns to coal, and skins and cloth are gone where it has passed.
+ */
 export function material() {
-  const { attribute, positionLocal, normalLocal, vec2, vec3, float, mix, smoothstep } = tsl;
-  const m = new T.MeshStandardNodeMaterial(), part: Node = attribute('part', 'vec3'), own: Node = attribute('color', 'vec3'), kind: Node = part.x, is = (n: number): Node => smoothstep(0.5, 0.4, kind.sub(n).abs());
-  const p: Node = positionLocal, n: Node = normalLocal.abs(), plane: Node = mix(mix(p.xy, p.zy, smoothstep(0.4, 0.6, n.x)), p.xz, smoothstep(0.4, 0.6, n.y));
+  const { attribute, positionLocal, normalLocal, vec2, vec3, float, mix, smoothstep, uniform, transformNormalToView, negateOnBackSide, specularColor, specularColorBlended, specularF90 } = tsl;
+  const m = new T.MeshStandardNodeMaterial(), part: Node = attribute('part', 'vec3'), own: Node = attribute('color', 'vec3'), lay: Node = attribute('lay', 'vec4'), kind: Node = part.x, is = (n: number): Node => smoothstep(0.5, 0.4, kind.sub(n).abs());
+  const p: Node = positionLocal, n: Node = normalLocal.abs(), plane: Node = mix(mix(p.xy, p.zy, smoothstep(0.4, 0.6, n.x)), p.xz, smoothstep(0.4, 0.6, n.y)).toConst();
+  const hide: Node = is(1).toConst(), cloth: Node = is(2).toConst(), iron: Node = is(3).toConst(), paint: Node = is(4).toConst(), wood: Node = is(0).toConst();
   const fine: Node = surfaceNoise(plane.mul(1.7)).toConst(), broad: Node = surfaceNoise(plane.mul(0.23)).toConst(), grain: Node = surfaceNoise(plane.mul(vec2(0.42, 3.1))).toConst(), run: Node = surfaceNoise(vec2(plane.x.mul(1.9), plane.y.mul(0.09))).toConst();
-  const hide: Node = is(1), cloth: Node = is(2), iron: Node = is(3), paint: Node = is(4), wood: Node = is(0);
-  // Hides: dark blotches of the animal, veins, a pale worn ridge. Wood: grain and old weather.
-  const skin: Node = broad.r.mul(1.1).add(fine.g.mul(0.55)).add(0.12), oak: Node = grain.g.mul(0.9).add(fine.b.mul(0.35)).add(broad.b.mul(0.35)).add(0.12);
-  let tone: Node = wood.mul(oak).add(hide.mul(skin)).add(cloth.mul(fine.r.mul(0.4).add(0.72))).add(iron.mul(fine.g.mul(0.6).add(0.6))).add(paint.mul(broad.g.mul(0.5).add(0.68)));
-  // Water darkens what it runs over.
+  // --- The skin, in its own metres, so that nothing swims or stretches where it folds.
+  const q: Node = lay.xy.add(vec2(lay.w.mul(7.31), lay.w.mul(3.17))).toConst(), blotch: Node = surfaceNoise(q.mul(0.31)).toConst(), hair: Node = surfaceNoise(q.mul(vec2(5.2, 0.5))).toConst(), pore: Node = surfaceNoise(q.mul(2.6)).toConst(), fold: Node = surfaceNoise(q.mul(vec2(0.42, 0.95)).add(3.7)).toConst();
+  const crease: Node = smoothstep(0.075, 0, fold.r.sub(0.5).abs()).max(smoothstep(0.05, 0, fold.g.sub(0.47).abs()).mul(0.7)).toConst();
+  const coat: Node = smoothstep(0.5, 0.64, blotch.g.add(hair.g.sub(0.5).mul(0.4))).toConst(), stain: Node = smoothstep(0.5, 0.72, run.g.mul(0.6).add(blotch.b.mul(0.5))).toConst(), spine: Node = smoothstep(0.24, 0, lay.x.abs()).toConst();
+  // Sewn along both sides: a thong that goes in and out, and the pucker beside it.
+  const rim: Node = lay.z.sub(lay.x.abs()).toConst(), seam: Node = smoothstep(0.02, 0.008, rim.sub(0.058).add(pore.g.sub(0.5).mul(0.03)).abs()).mul(hide).toConst(), stitch: Node = seam.mul(smoothstep(0.3, 0.45, lay.y.mul(11).add(rim.mul(9)).add(lay.w).add(blotch.g.mul(2)).fract().sub(0.5).abs().mul(2).oneMinus())).mul(smoothstep(0.36, 0.44, pore.r)).toConst(), pucker: Node = smoothstep(0.13, 0.05, rim).mul(hide).toConst();
+  let leather: Node = own.mul(blotch.r.mul(0.95).add(pore.g.mul(0.35)).add(0.3)).mul(spine.mul(0.28).add(1));
+  leather = mix(leather, own.mul(0.34).mul(hair.r.mul(1.5).add(0.35)), coat.mul(0.85));
+  leather = leather.mul(crease.mul(-0.42).add(1)).mul(stain.mul(-0.4).add(1)).mul(pucker.mul(-0.3).add(1));
+  leather = mix(leather, vec3(0.1, 0.072, 0.043).mul(pore.r.mul(0.9).add(0.5)), stitch.mul(0.8));
+  // --- Everything else.
+  const oak: Node = grain.g.mul(0.9).add(fine.b.mul(0.35)).add(broad.b.mul(0.35)).add(0.12);
+  const tone: Node = wood.mul(oak).add(cloth.mul(fine.r.mul(0.4).add(0.72))).add(iron.mul(fine.g.mul(0.6).add(0.6))).add(paint.mul(broad.g.mul(0.5).add(0.68)));
   const wet: Node = smoothstep(0.42, 0.66, run.r.add(broad.a.sub(0.5).mul(0.4))).toConst();
-  tone = tone.mul(wet.mul(-0.26).add(1)).mul(1.9);
   const rust: Node = iron.add(paint.mul(smoothstep(0.6, 0.72, broad.r.add(fine.b.sub(0.5).mul(0.4))))).clamp();
-  const mud: Node = smoothstep(2.1, 0.2, p.y.add(broad.g.sub(0.5).mul(1.6))).mul(0.8);
-  m.colorNode = mix(mix(own.mul(tone), vec3(0.075, 0.03, 0.013).mul(fine.r.add(0.5)), rust.mul(0.55)), vec3(0.05, 0.036, 0.023).mul(fine.r.mul(0.6).add(0.7)), mud);
-  const dry: Node = wood.mul(0.82).add(hide.mul(0.62)).add(cloth.mul(0.9)).add(iron.mul(0.55)).add(paint.mul(0.42));
-  m.roughnessNode = mix(dry.add(fine.g.sub(0.5).mul(0.3)), dry.mul(mix(float(0.62), 0.94, cloth)), wet).clamp(0.28, 1);
-  m.metalnessNode = iron.mul(0.75).mul(mud.oneMinus());
-  m.emissiveNode = own.mul(part.z);
+  const mud: Node = smoothstep(2.1, 0.2, p.y.add(broad.g.sub(0.5).mul(1.6))).mul(0.8).toConst();
+  let color: Node = mix(own.mul(tone).mul(1.9), leather.mul(1.35), hide).mul(wet.mul(mix(float(-0.26), -0.14, hide)).add(1));
+  color = mix(mix(color, vec3(0.075, 0.03, 0.013).mul(fine.r.add(0.5)), rust.mul(0.55)), vec3(0.05, 0.036, 0.023).mul(fine.r.mul(0.6).add(0.7)), mud);
+  // --- Fire. It starts low and climbs, faster in one place than in another.
+  const burn: Node = uniform(0).onObjectUpdate(({ object }: { object: T.Object3D }) => (object.userData.burn as number | undefined) ?? 0);
+  const order: Node = p.y.sub(4).div(15).clamp().mul(0.58).add(surfaceNoise(plane.mul(0.13)).g.mul(0.3)).add(fine.r.sub(0.5).mul(0.12)).add(0.03).toConst(), eaten: Node = burn.mul(1.12).sub(order).toConst();
+  const coal: Node = smoothstep(0, 0.1, eaten).toConst(), thin: Node = hide.max(cloth).toConst();
+  m.colorNode = mix(color, vec3(0.012, 0.0105, 0.0095).mul(grain.r.add(0.5)), coal.mul(0.94));
+  const edge: Node = smoothstep(0.0, 0.035, eaten).mul(smoothstep(0.1, 0.045, eaten)).add(thin.mul(smoothstep(0.1, 0.15, eaten))), cracks: Node = wood.mul(coal).mul(smoothstep(0.6, 0.7, grain.b.add(fine.a.sub(0.5).mul(0.3)))).mul(0.6);
+  const breath: Node = frame.time.mul(2.3).add(p.x.mul(3)).add(p.y.mul(2)).sin().mul(0.25).add(0.75);
+  m.emissiveNode = own.mul(part.z).add(vec3(1, 0.23, 0.035).mul(edge.add(cracks)).mul(breath).mul(burn.greaterThan(0.001).select(520, 0)));
+  // Holes from arrows and years, and later from the fire.
+  const hole: Node = pore.b.mul(0.35).add(blotch.a.mul(0.75)).greaterThan(0.86).and(rim.greaterThan(0.12)).and(hide.greaterThan(0.5));
+  m.maskNode = hole.not().and(thin.greaterThan(0.5).and(eaten.greaterThan(fine.g.mul(0.07).add(0.115))).not());
+  // Only running water shines, and only a little. Loose fibre swallows light that comes in low.
+  const drip: Node = smoothstep(0.6, 0.72, run.r).mul(hide).mul(coat.oneMinus()).toConst();
+  const dry: Node = wood.mul(0.86).add(hide.mul(0.95)).add(cloth.mul(0.95)).add(iron.mul(0.55)).add(paint.mul(0.42)), damp: Node = wood.mul(0.56).add(hide.mul(0.9)).add(cloth.mul(0.88)).add(iron.mul(0.34)).add(paint.mul(0.24));
+  m.roughnessNode = mix(mix(dry.add(fine.g.sub(0.5).mul(0.2)), damp, wet), 0.5, drip).max(coal.mul(0.9)).clamp(0.2, 1);
+  m.metalnessNode = iron.mul(0.75).mul(mud.oneMinus()).mul(coal.oneMinus());
+  const matt: Node = hide.max(cloth).mul(drip.oneMinus()).toConst();
+  (m as unknown as { setupSpecular(): void }).setupSpecular = () => {
+    const f0: Node = vec3(0.04).mul(matt.mul(-0.7).add(1));
+    specularColor.assign(f0); specularColorBlended.assign(mix(f0, tsl.diffuseColor.rgb, tsl.metalness)); specularF90.assign(matt.mul(-0.86).add(1).mul(wood.mul(-0.5).add(1)));
+  };
+  // Relief: folds, hair and grain. The noise carries slopes in two of its channels.
+  const across: Node = vec3(normalLocal.z, 0, normalLocal.x.negate()).add(vec3(0.0001, 0, 0)).normalize(), upward: Node = normalLocal.cross(across);
+  const slope: Node = mix(grain.rg.sub(0.5).mul(vec2(0.25, 0.9)).mul(wood.mul(0.8)), fold.gb.sub(0.5).mul(1.5).add(pore.rg.sub(0.5).mul(0.5)).add(vec2(hair.r.sub(0.5).mul(coat).mul(1.1), 0)).add(vec2(lay.x.sign().mul(pucker).mul(0.35), 0)), hide).toConst();
+  m.normalNode = negateOnBackSide(transformNormalToView(normalLocal.add(across.mul(slope.x)).add(upward.mul(slope.y)).normalize()));
   // What is not nailed down moves.
   const gust: Node = frame.time.mul(5.1).add(p.x.mul(1.3)).add(p.y.mul(0.9)).sin().mul(0.6).add(frame.time.mul(8.7).add(p.z.mul(2.1)).add(p.x).sin().mul(0.4));
   m.positionNode = p.add(normalLocal.mul(gust.mul(part.y))).add(float(0));
   m.side = T.DoubleSide;
-  return surface(m as never, { porosity: 0.6, puddles: 0 }) as unknown as T.MeshStandardNodeMaterial;
+  return surface(m as never, { porosity: 1, puddles: 0, sheltered: true }) as unknown as T.MeshStandardNodeMaterial;
 }

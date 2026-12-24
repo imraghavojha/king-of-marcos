@@ -13,6 +13,8 @@ import { TEAM, teamOf } from './manner.ts';
 // Speeds are in the numbers of this code: a player jogs at 4.8 and sprints at 7.65 (see src/shared/stride.ts).
 
 const FLEES = 2.2,
+  /** Cosine. Closer than 75 degrees to where he looks, he has them in view. */
+  FACES = 0.26,
   FAR = 26,
   LIGHT = 5.9,
   MAIL = 5.4,
@@ -34,6 +36,8 @@ export function fleeing(g: Game, i: number, p: PlayerState) {
     f = g.s.kit[g.playerIndex(p.id)].frame;
   // Whoever is pushed about does not run away.
   if (Math.abs(f.moveX) + Math.abs(f.moveY) < 0.2) return 0;
+  // Nor does he who steps back and keeps his eyes on them. That is a fight, and they come as they always do.
+  if (x * Math.sin(p.yaw) + z * Math.cos(p.yaw) > FACES * Math.hypot(x, z)) return 0;
   return (x * p.velocity[0] + z * p.velocity[2]) / Math.max(0.3, Math.hypot(x, z));
 }
 /** His pace, given the one he would have. */

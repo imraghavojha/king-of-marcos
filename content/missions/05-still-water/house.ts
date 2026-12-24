@@ -4,7 +4,7 @@ import { host, mark, since } from '../06-home-court/host.ts';
 import { cue, flat, move, on, up, type C } from '../06-home-court/small.ts';
 import { areas, BOX, house, inHouse, LAKE, pocket, POCKETS, STAGE, WALK_WAY } from './places.ts';
 import { byWater, launch, take } from './quiet.ts';
-import { lines } from './lines.ts';
+import { say, told } from './talk.ts';
 
 // The theatre under the light. Forty years ago people sat here and looked at mermaids through glass. Somebody has been sitting in it
 // since midnight and knocks. One dives from air to air, under their boats, and while one is down there something fetches the crew's own.
@@ -59,8 +59,9 @@ export function goesUnder(c: C) {
   // He lies over it and looks down, and does not go.
   if (open && k['dived/down'] === undefined && c.tick % 30 === 0 && up(c).some((p) => p.swimming && flat(p.position, areas.theatre.center) < 20)) {
     k['over/light'] = (k['over/light'] ?? 0) + 1;
-    if (k['over/light'] === 3) c.act(lines.breath);
   }
+  // Not before he has heard that somebody is down there.
+  if (open && k['dived/down'] === undefined && (k['over/light'] ?? 0) >= 3 && (c.id === 'house' || told(c, 'knock'))) say(c, 'breath', { fresh: 99 });
 }
 /** A boat right above the box, and somebody reaches for it from inside: they push him back down with the pole. */
 function kept(c: C) {
@@ -79,6 +80,7 @@ function kept(c: C) {
   }
 }
 export function breaths(c: C) {
+  if (since(c, 'prodded') >= 0) say(c, 'prods', { fresh: 4 });
   kept(c);
   hook(c);
   up(c).forEach((p) => { const i = boxOf(p); if (i >= 0 && mark(c, `air/${p.id}/${i}`)) cue(c, 'house/air/' + i); });
@@ -89,7 +91,7 @@ function hook(c: C) {
   const there = up(c).filter((p) => boxOf(p) === 1), k = c.counters;
   if (there.length && k['house/pole'] === undefined && c.alive('over0') + c.alive('over1') > 0) { mark(c, 'house/pole'); cue(c, 'house/pole'); }
   const t = since(c, 'house/pole');
-  if (t > 0.4 && mark(c, 'say/hook')) c.act(lines.hook);
+  if (t > 0.4 && t < 6) say(c, 'hook', { shout: true });
   if (t > 3.4 && mark(c, 'house/pole/2')) cue(c, 'house/pole');
   if (t > 2.2 && t < 6) for (const p of there) prod(c, p, 10);
   // And again while somebody has the iron in the grate. Whoever rings the bell overhead has them all on their way to it, and what else hears it as well.
@@ -97,7 +99,7 @@ function hook(c: C) {
   if (!hers.length || !c.prop('grate')?.active || k['house/sinks'] !== undefined || (rung >= 0 && rung < 9) || c.alive('over0') + c.alive('over1') === 0) return;
   const h = since(c, 'house/hook');
   if (h < 0 || h > 6) { k['house/hook'] = c.tick; cue(c, 'house/pole'); }
-  if (h > 0.6 && c.prop('pull2')?.active && mark(c, 'say/rope')) c.act(lines.rope);
+  if (h > 0.6 && c.prop('pull2')?.active) say(c, 'rope', { fresh: 99 });
   if (h > 2.2 && h < 4) for (const p of hers) prod(c, p, 10);
 }
 /** A pole in the ribs. Never twice within three seconds, and never to death. */
@@ -106,7 +108,7 @@ function prod(c: C, p: PlayerState, by: number) {
   c.counters['prod/' + p.id] = c.tick;
   p.health = Math.max(Math.min(p.health, 12), p.health - by);
   cue(c, 'house/prods');
-  if (mark(c, 'say/prods')) c.act(lines.prods);
+  mark(c, 'prodded');
 }
 
 // ---- Above
@@ -147,22 +149,25 @@ export function knocks(c: C) {
   if (!there && k['house/found'] === undefined && (c.tick - k.knocks) % 210 === 60) cue(c, 'house/knock');
   // Whoever brushes past it in the dark has woken it a little. It is nearer later on.
   for (const p of up(c)) if (p.under && flat(p.position, COIL) < 2.5 && mark(c, 'house/touch')) cue(c, 'house/touch');
-  if (there && mark(c, 'house/found')) { cue(c, 'house/found'); c.act(lines.real); }
+  if (there && mark(c, 'house/found')) cue(c, 'house/found');
   const t = since(c, 'house/found');
-  if (t > 3.2 && mark(c, 'say/shoes')) c.act(lines.shoes);
-  if (t > 6.2 && mark(c, 'say/foot')) c.act(lines.foot);
+  // They come up out of a long breath. She lets them have a few of the next ones between two sentences.
+  if (t > 1.2) say(c, 'real', { fresh: 99 });
+  if (told(c, 'real')) say(c, 'shoes', { fresh: 99 });
+  if (since(c, 'say/shoes') > 4.5) say(c, 'foot', { fresh: 99 });
   // Whoever has picked it up on his way does not have to be told.
-  if (t > 9.6 && mark(c, 'say/iron') && k.trident === undefined) c.act(lines.iron);
+  if (since(c, 'say/foot') > 6 && k.trident === undefined && c.prop('grate')?.active === false) say(c, 'iron', { fresh: 99 });
   for (const p of up(c)) if (p.under && away(p.position, TRIDENT) < 1.6 && mark(c, 'trident')) cue(c, 'house/trident');
   on(c, 'grate', k.trident !== undefined && there && !c.used('grate'));
   // The plan was to come up again and row away. Then something above them bumps against wood that is theirs.
-  if (since(c, 'trident') > 2 && t > 9.6 && mark(c, 'house/boat')) cue(c, 'deep/bumps');
+  if (since(c, 'trident') > 2 && told(c, 'foot') && mark(c, 'house/boat')) cue(c, 'deep/bumps');
   const s = since(c, 'house/boat');
   for (const at of [1.1, 2.1]) if (s > at && mark(c, 'house/boat/' + at)) cue(c, 'deep/bumps');
   // It waits until somebody is on his way over the stage again and sees it.
   if (s > 3 && (up(c).some((p) => p.under && inHouse(p.position)[2] > PIT[1]) || (there && s > 8)) && mark(c, 'house/sinks')) sinks(c);
-  if (there && since(c, 'house/sinks') > 4 && mark(c, 'say/ours')) c.act(lines.ours);
-  if (c.used('grate') && mark(c, 'house/free')) { cue(c, 'house/free'); c.act(lines.turns); }
+  if (there && since(c, 'house/sinks') > 4 && k['house/free'] === undefined) say(c, 'ours', { fresh: 8 });
+  if (c.used('grate') && mark(c, 'house/free')) cue(c, 'house/free');
+  if (k['house/free'] !== undefined && k['house/current'] === undefined && (k['say/ours'] === undefined || told(c, 'ours'))) say(c, 'turns', { fresh: 5, shout: true });
   const f = since(c, 'house/free');
   if (f > 2.5 && mark(c, 'house/wakes')) cue(c, 'house/wakes');
   if (f > TURNS) out(c);

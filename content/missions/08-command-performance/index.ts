@@ -21,12 +21,12 @@ const enable = (setProp: string, active = true): Action => ({ setProp, active })
 const always = { id: 'evening', when: (c: C) => (evening(c), false), actions: [] };
 /** Everybody who has something to do in this house. The same men in the two acts that go through it. */
 const HOUSE: Group[] = [
-    { id: 'lobby', kind: 'guard', at: areas.boxOffice.center, count: [2, 2, 3, 3], units: ['manAtArms', 'levy'] },
-    { id: 'carpenters', kind: 'stragglers', at: areas.shop.center, count: 1, units: ['engineer'], pose: 'sit' },
+    { id: 'lobby', kind: 'guard', pastime: true, at: areas.boxOffice.center, count: [2, 2, 3, 3], units: ['manAtArms', 'levy'] },
+    { id: 'carpenters', kind: 'stragglers', pastime: true, at: areas.shop.center, count: 1, units: ['engineer'], pose: 'sit' },
     { id: 'lampCrew', kind: 'guard', at: areas.booth.center, count: 2, units: ['engineer', 'levy'], pose: 'work' },
-    { id: 'wings', kind: 'guard', at: areas.dockWest.center, count: [2, 2, 3, 4], units: ['sergeant', 'manAtArms'] },
-    { id: 'props', kind: 'stragglers', at: areas.dockEast.center, count: 1, units: ['levy'] },
-    { id: 'studio', kind: 'camp', at: areas.studio.center, count: [3, 4, 5, 6], pose: 'eat' },
+    { id: 'wings', kind: 'guard', pastime: true, at: areas.dockWest.center, count: [2, 2, 3, 4], units: ['sergeant', 'manAtArms'] },
+    { id: 'props', kind: 'stragglers', pastime: true, at: areas.dockEast.center, count: 1, units: ['levy'] },
+    { id: 'studio', kind: 'camp', pastime: true, at: areas.studio.center, count: [3, 4, 5, 6], pose: 'eat' },
 ];
 /** At the foot of the stage, behind the west wing. */
 const wings = 'dockWest';
@@ -90,19 +90,19 @@ export default {
       id: 'queue', goal: 'The theatre', region: ['pond'], beacon: 'wings', quiet: true,
       arrive: [cue('film/playbill'), cue('play/drum')],
       population: [
-        { id: 'guests', kind: 'patrol', at: 'westBank', count: [3, 4, 5, 6], units: ['levy'], route: ['westBank', 'westBridge', 'forecourt'] },
-        { id: 'late', kind: 'stragglers', at: 'forecourt', count: [2, 3, 3, 4], units: ['levy'], pose: 'talk' },
-        { id: 'ushersWest', kind: 'guard', at: areas.westDoor.center, count: 2, units: ['manAtArms', 'levy'], yaw: 1.4 },
-        { id: 'ushersNorth', kind: 'guard', at: areas.northDoor.center, count: 2, units: ['levy', 'spearman'], yaw: 0 },
-        { id: 'ushersSouth', kind: 'stragglers', at: areas.southDoor.center, count: 2, units: ['levy'], yaw: Math.PI },
-        { id: 'ushersEast', kind: 'guard', at: areas.eastDoor.center, count: 2, units: ['manAtArms', 'levy'], yaw: -1.6 },
-        { id: 'camp', kind: 'camp', at: 'northBank', count: [5, 7, 9, 10] },
+        { id: 'guests', kind: 'patrol', pastime: true, at: 'westBank', count: [3, 4, 5, 6], units: ['levy'], route: ['westBank', 'westBridge', 'forecourt'] },
+        { id: 'late', kind: 'stragglers', pastime: true, at: 'forecourt', count: [2, 3, 3, 4], units: ['levy'], pose: 'talk' },
+        { id: 'ushersWest', kind: 'guard', pastime: true, at: areas.westDoor.center, count: 2, units: ['manAtArms', 'levy'], yaw: 1.4 },
+        { id: 'ushersNorth', kind: 'guard', pastime: true, at: areas.northDoor.center, count: 2, units: ['levy', 'spearman'], yaw: 0 },
+        { id: 'ushersSouth', kind: 'stragglers', pastime: true, at: areas.southDoor.center, count: 2, units: ['levy'], yaw: Math.PI },
+        { id: 'ushersEast', kind: 'guard', pastime: true, at: areas.eastDoor.center, count: 2, units: ['manAtArms', 'levy'], yaw: -1.6 },
+        { id: 'camp', kind: 'camp', pastime: true, at: 'northBank', count: [5, 7, 9, 10] },
         { id: 'mounts', kind: 'horses', at: [126, -35.8, 192], count: 2 },
-        { id: 'carters', kind: 'camp', at: 'eastBank', count: [4, 5, 6, 7], units: ['engineer', 'levy', 'porter', 'levy'], pose: 'work' },
+        { id: 'carters', kind: 'camp', pastime: true, at: 'eastBank', count: [4, 5, 6, 7], units: ['engineer', 'levy', 'porter', 'levy'], pose: 'work' },
         { id: 'fishers', kind: 'stragglers', at: [118, -35.7, 316], count: 2, units: ['levy'] },
         // The same way round, half a lap apart, so that they never meet.
-        { id: 'round', kind: 'patrol', at: 'southBank', count: [3, 4, 4, 5], route: ['southBank', 'eastBank', 'northBank', 'westBank'], units: ['sergeant', 'spearman', 'levy'] },
-        { id: 'roundNorth', kind: 'patrol', at: 'northBank', count: [3, 4, 4, 5], route: ['northBank', 'westBank', 'southBank', 'eastBank'], units: ['sergeant', 'spearman', 'levy'] },
+        { id: 'round', kind: 'patrol', pastime: true, at: 'southBank', count: [3, 4, 4, 5], route: ['southBank', 'eastBank', 'northBank', 'westBank'], units: ['sergeant', 'spearman', 'levy'] },
+        { id: 'roundNorth', kind: 'patrol', pastime: true, at: 'northBank', count: [3, 4, 4, 5], route: ['northBank', 'westBank', 'southBank', 'eastBank'], units: ['sergeant', 'spearman', 'levy'] },
       ],
       beats: [
         always,

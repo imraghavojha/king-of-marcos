@@ -191,3 +191,18 @@ test('whoever has given up does not look up at a bang', () => {
   assert.ok(least > 0.2, 'the head came up');
   end();
 });
+test('whoever pushes has both hands on the car, and whoever learns lines holds the script', () => {
+  let near = 9, far = 0, low = 9, high = 0;
+  const { end } = play([['p', 'roommate', 'push', [0, 0, 0]]], 7, {}, (t) => { const s = onStage()[0]; if (t > 1 && s) for (const left of [true, false]) { const h = fist(s, left); near = Math.min(near, -h.z); far = Math.max(far, -h.z); low = Math.min(low, h.y); high = Math.max(high, h.y); } });
+  end();
+  assert.ok(near > 0.4 && far - near < 0.16 && low > 0.85 && high < 1.35, `hands ${near.toFixed(2)} to ${far.toFixed(2)} m ahead, ${low.toFixed(2)} to ${high.toFixed(2)} m high`);
+  const { out: [s], end: stop } = play([['l', 'coach', 'lines', [0, 0, 0]]], 2);
+  assert.equal(s.body.holds, 'script');
+  assert.ok(fist(s, true).distanceTo(fist(s, false)) < 0.42);
+  stop();
+});
+test('whoever shakes trembles, and does not stop', () => {
+  const restless = (pose: Pose) => { let was: number[] | null = null, sum = 0; const { end } = play([['s', 'someone', pose, [0, 0, 0]]], 4, {}, (t) => { const s = onStage()[0]; if (t < 1.5 || !s) return; const now = [...s.body.q.subarray(60, 64)]; if (was) sum += now.reduce((a, v, i) => a + Math.abs(v - was![i]), 0); was = now; }); end(); return sum; };
+  const calm = restless('cold'), shakes = restless('shake');
+  assert.ok(shakes > calm * 1.8, `${shakes.toFixed(2)} against ${calm.toFixed(2)}`);
+});

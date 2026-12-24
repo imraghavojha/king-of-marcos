@@ -18,6 +18,8 @@ const cue = (signal: string): Action => ({ signal });
 
 const FLOOR = -5.07;
 export const MASTER: Vec3 = [-651.6, FLOOR, 222.4];
+/** What he wears: hood, apron, full beard, a hammer. Left to chance he had a ladder on his back and a road sign for a shield. */
+const SMITH = 58620;
 /** Where the load comes to rest. */
 const LANDS: Vec3 = [-657, FLOOR, 234];
 const FACE: Vec3 = [MASTER[0], FLOOR + 1.6, MASTER[2]];
@@ -27,17 +29,19 @@ export const TANK: Vec3 = [-654.3, -3.9, 225.1];
 export const TABLE: Vec3[] = [[-652.05, FLOOR, 223.75], [-650.75, FLOOR, 223.75]];
 /** One of the finished guns, on their right, and the place on his table where it is laid down in front of everybody. */
 export const PROOF: Vec3 = [-648.3, -4.05, 223.9], LAY: Vec3 = [-650.75, -4.05, 223.7];
-export const stands: Vec3[] = [[-651.85, FLOOR, 224.42], [-651.2, FLOOR, 224.42], [-652.5, FLOOR, 224.42], [-650.55, FLOOR, 224.42]];
+export const stands: Vec3[] = [[-651.85, FLOOR, 224.32], [-651.2, FLOOR, 224.32], [-652.5, FLOOR, 224.32], [-650.55, FLOOR, 224.32]];
 
+/** Somebody has to answer it or do it: it waits for its turn on the screen instead of being dropped (client/core/turns.ts). */
+const must = <T extends object>(line: T) => ({ ...line, must: true as const });
 export const words = {
-  rule: say('master', 'Down! Put it down, all of you! That shelf is powder.'),
+  rule: must(say('master', 'Down! Put it down, all of you! That shelf is powder.')),
   door: say('master', 'That was my door.'),
-  here: say('master', 'Come here. Slowly. Hands on my table.'),
-  table: say('master', 'Hands. On the table.'),
-  smiths: say('master', 'You come through my door on a beam. Are you smiths?'),
-  sent: say('master', 'Has somebody sent you for my scholar?'),
-  missed: say('student', 'Did anybody notice I was gone? At school, I mean.'),
-  come: say('student', 'I could break all of it. Then I’m nobody again. You’re sure?'),
+  here: must(say('master', 'Come here. Slowly. Hands on my table.')),
+  table: must(say('master', 'Hands. On the table.')),
+  smiths: must(say('master', 'You come through my door on a beam. Are you smiths?')),
+  sent: must(say('master', 'Has somebody sent you for my scholar?')),
+  missed: must(say('student', 'Did anybody notice I was gone? At school, I mean.')),
+  come: must(say('student', 'I could break all of it. Then I’m nobody again. You’re sure?')),
   left: say('student', 'He’s not looking. Listen. Whatever you do, don’t look left.'),
   thirty: say('student', 'Here I say something and thirty people write it down.'),
   wolves: say('student', 'And it’s for wolves. They told me it’s for wolves.'),
@@ -118,10 +122,14 @@ function watched(c: C) {
   const off = n['bn/said/look'] === undefined && !c.near(MASTER, NEAR + 0.5);
   n['bn/off'] = off ? (n['bn/off'] ?? 0) + 1 : 0;
   if (n['bn/off'] > 40 && free(c)) {
-    n['bn/off'] = 0;
-    if (!mark(c, 'bn/table') && since(c, 'bn/table') > 4) { delete n['bn/table']; mark(c, 'bn/table'); n['bn/none'] = (n['bn/none'] ?? 0) + 1; }
-    if ((n['bn/none'] ?? 0) >= 3) { speak(c, words.enough); return finish(c, 'silent'); }
-    speak(c, words.table);
+    const first = mark(c, 'bn/table');
+    // The screen does not show the same sentence twice within twenty seconds, and nobody pays for one they have not been told.
+    if (first || since(c, 'bn/table') > 21) {
+      n['bn/off'] = 0; n['bn/table'] = c.tick;
+      if (!first) n['bn/none'] = (n['bn/none'] ?? 0) + 1;
+      if ((n['bn/none'] ?? 0) >= 3) { speak(c, words.enough); return finish(c, 'silent'); }
+      speak(c, words.table);
+    }
   }
   // Only a look that somebody makes: standing, not in the first two seconds, because one way in leads past the tank, and nearer to the tank
   // than to him. From the far side of the shop it stands right beside him, and whoever looks at him looks at him.
@@ -214,8 +222,15 @@ function after(c: C) {
     for (const a of [cue('bell/runs'), cue('bell/rung'), { group: 'master', pose: 'join' }, { director: true }, { send: ['levy', 'spearman', 'manAtArms', 'engineer'], from: 'carts' }] satisfies Action[]) c.act(a);
   }
 }
+/** The master is always the same man, after a restart as well. */
+function dressed(c: C) {
+  if (c.tick % 15) return;
+  const a = host(c).s.army, v = a.view;
+  for (let i = 0; i < v.count; i++) if (a.groups[a.group[i]] === 'master') v.look[i] = SMITH;
+}
 /** Ten minutes are ten minutes. Who has been sent out by the prisoner stays out, or the best end of the talk fills the yard with everybody nobody has shot. Called in every act. */
 export function rest(c: C) {
+  dressed(c);
   const t = since(c, 'bn/out'), g = host(c), v = g.s.army.view;
   if (t < 0 || t > 90 || c.tick % 15) return;
   c.counters.regroup = Math.max(c.counters.regroup ?? 0, c.counters['bn/out'] + 90 * 30);

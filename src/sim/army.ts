@@ -82,10 +82,10 @@ const hp = column(0),
   damage = column(4);
 /** Health of each kind of man. */
 export const strength: readonly number[] = hp;
-/** A rider whose band sends him through strikes in passing. His horse does not stop for it. */
 /** Cosine from which on his way is no retreat, and how much faster one runs who goes by himself. See `storm`. */
 const TOWARDS = -0.4,
   MORE = 1.35;
+/** A rider whose band sends him through strikes in passing. His horse does not stop for it. */
 function rideOn(g: Game, i: number) {
   const b = g.s.army.view,
     to = bandPlace(g, i);

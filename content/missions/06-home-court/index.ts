@@ -108,11 +108,11 @@ export default {
       arrive: [cue('film/court'), cue('names/on')],
       quiet: true,
       population: [
-        { id: 'porch', kind: 'guard', at: [634.5, -36.1, 80.5], count: [3, 4, 5, 7], units: ['levy', 'levy', 'spearman', 'levy', 'crossbowman', 'levy', 'levy'], yaw: -Math.PI / 2 },
+        { id: 'porch', kind: 'guard', pastime: true, at: [634.5, -36.1, 80.5], count: [3, 4, 5, 7], units: ['levy', 'levy', 'spearman', 'levy', 'crossbowman', 'levy', 'levy'], yaw: -Math.PI / 2 },
         { id: 'rounds', kind: 'patrol', groups: 1, count: [3, 3, 4, 5], units: ['falconer', 'dog', 'levy', 'dog', 'levy'], route: [[640, -36.1, 104], [628, -36.1, 122], [612, -36.1, 168]] },
-        { id: 'bread', kind: 'guard', at: [569, -36.1, 81], count: [2, 2, 3, 4], units: ['porter', 'levy', 'levy', 'crossbowman'], yaw: Math.PI / 2 },
-        { id: 'north', kind: 'guard', at: [601, -36.1, 37], count: [2, 3, 3, 4], units: ['spearman', 'levy', 'levy', 'crossbowman'], yaw: Math.PI },
-        { id: 'pool', kind: 'looters', at: [607, -36.1, 126], count: [3, 3, 4, 5], units: ['levy', 'penitent', 'levy', 'levy', 'penitent'] },
+        { id: 'bread', kind: 'guard', pastime: true, at: [569, -36.1, 81], count: [2, 2, 3, 4], units: ['porter', 'levy', 'levy', 'crossbowman'], yaw: Math.PI / 2 },
+        { id: 'north', kind: 'guard', pastime: true, at: [601, -36.1, 37], count: [2, 3, 3, 4], units: ['spearman', 'levy', 'levy', 'crossbowman'], yaw: Math.PI },
+        { id: 'pool', kind: 'looters', pastime: true, at: [607, -36.1, 126], count: [3, 3, 4, 5], units: ['levy', 'penitent', 'levy', 'levy', 'penitent'] },
         // Those with something else on their minds. None of them begins a fight.
         { id: 'jailer', kind: 'patrol', at: BARS, count: 1, units: ['levy'], calm: true, route: BEAT },
         { id: 'server', kind: 'patrol', at: ALTAR[0], count: 1, units: ['penitent'], calm: true, route: ALTAR },

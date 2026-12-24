@@ -62,14 +62,15 @@ function large(index, p) {
 }
 
 /** Thins one stretch of triangles. Faces and hands are thinned apart from the rest, and less. */
-function thin(index, want, level, p, traits, joints, seam = false) {
+function thin(index, want, level, p, traits, joints, seam = null) {
   want = Math.max(0, Math.floor(want / 3) * 3); if (want >= index.length) return new Uint32Array(index); if (want < 12) return new Uint32Array(0); index = new Uint32Array(index);
-  const weights = [0.6, 0.6, 0.6, 0.3, 0.3, 0.3], tries = [];
-  // `seam`: another piece is thinned by itself and has to go on fitting along the edge.
-  const edge = seam ? ['LockBorder'] : [];
+  // The shape counts most. With 0.6 for the normals every pleat was kept and the sleeves fell in.
+  const weights = [0.15, 0.15, 0.15, 0.08, 0.08, 0.08], tries = [];
+  // `seam`: corners that stay, because another piece is thinned by itself and has to go on fitting there. Never all edges: a garment has metres of them.
   // Near the camera no loose piece may be dropped: pockets, buttons and collars are loose pieces.
+  // 'Permissive': edges where only the normal or the weave changes may go. Without it a coat never gets below nine thousand triangles, and whoever asks for less gets sheets of paper.
   const loose = level > 1 ? ['Prune'] : [];
-  for (const [error, flags] of [[0.02, []], [0.06, loose], [0.2, loose], [0.6, []], [1, []]]) tries.push(MeshoptSimplifier.simplifyWithAttributes(index, p, 3, traits, 6, weights, null, want, error, [...flags, ...edge])[0]);
+  for (const [error, flags] of [[0.02, []], [0.06, loose], [0.2, loose], [0.6, []], [1, []]]) tries.push(MeshoptSimplifier.simplifyWithAttributes(index, p, 3, traits, 6, weights, seam, want, error, ['Permissive', ...flags])[0]);
   if (!seam) tries.push(MeshoptSimplifier.simplifySloppy(index, p, 3, null, want, 1)[0]);
   const cost = tries.map((x, i) => Math.max(0, Math.log(Math.max(x.length, 3) / want)) * 1.6 + Math.max(0, Math.log(want / Math.max(x.length, 3))) * 0.5 + (!seam && i === tries.length - 1 ? [9, 1.6, 0.5, 0.1][level] : i * 0.02) + Math.max(0, 0.5 - kept(index, x, p, joints)) * [8, 8, 3, 1.5][level]);
   return tries[cost.indexOf(Math.min(...cost))];
@@ -95,8 +96,10 @@ for (const id of ids) {
   const garments = (list, want, level) => {
     const fine = [], neck = [], rest = [], high = (v) => d.p[v * 3 + 1] > 1.36 && Math.abs(d.p[v * 3]) < 0.23;
     for (let t = 0; t < list.length; t += 3) (FINE.has(d.layer[list[t]]) ? fine : level < 2 && high(list[t]) && high(list[t + 1]) && high(list[t + 2]) ? neck : rest).push(list[t], list[t + 1], list[t + 2]);
-    const small = thin(fine, want * [0.24, 0.16, 0.12, 0.08][level], level, d.p, traits, d.joints), collar = neck.length ? thin(neck, Math.min(neck.length, want * [0.30, 0.24][level]), level, d.p, traits, d.joints, true) : [];
-    return [...small, ...collar, ...thin(rest, Math.max(want - small.length - collar.length, want * 0.5), level, d.p, traits, d.joints, neck.length > 0)];
+    let seam = null;
+    if (neck.length) { const spot = (v) => `${Math.round(d.p[v * 3] * 2e4)},${Math.round(d.p[v * 3 + 1] * 2e4)},${Math.round(d.p[v * 3 + 2] * 2e4)}`, one = new Set(neck.map(spot)), both = new Set(rest.map(spot).filter((k) => one.has(k))); seam = new Uint8Array(total); for (const v of [...neck, ...rest]) if (both.has(spot(v))) seam[v] = 1; }
+    const small = thin(fine, want * [0.24, 0.16, 0.12, 0.08][level], level, d.p, traits, d.joints), collar = neck.length ? thin(neck, Math.min(neck.length, want * [0.30, 0.24][level]), level, d.p, traits, d.joints, seam) : [];
+    return [...small, ...collar, ...thin(rest, Math.max(want - small.length - collar.length, want * 0.5), level, d.p, traits, d.joints, seam)];
   };
   for (let level = 0; level < 4; level++) {
     const wear = shown(bare(sets.cloth, level), [-1, -1, 0.06, 0.12][level]), cloth = level < 1 ? wear : wear.filter((_, i) => d.layer[wear[i - (i % 3)]] !== STITCH), share = (n) => BODY[level] * 3 * n, one = (name, part) => sets[name].length ? thin(shown(name === 'skin' ? bare(sets[name], level) : sets[name], [-1, -1, 0.05, 0.08][level]), share(part), level, d.p, traits, d.joints) : [];

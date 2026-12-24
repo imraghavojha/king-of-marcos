@@ -257,7 +257,7 @@ test('camp: the Champion walks behind them, slower than they are, and people mak
 // ---- The camp
 test('camp: somebody who runs is noticed, and it goes from fire to fire and runs out', { skip }, () => {
   const t = game({ people: 0 });
-  t.walk([[100, 8], [117, 0], [100, -4], [117, 0], [100, -4]], { runs: true, seconds: 7 });
+  t.walk([[100, 8], [117, 0], [100, -4], [117, 0], [100, -4]], { runs: true, seconds: 10 });
   assert.ok(t.heat(0) > 0.5 && t.said.some((s) => /^road\/turn\d/.test(s)));
   t.put(60, 60);
   t.stand(4);

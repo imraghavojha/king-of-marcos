@@ -30,11 +30,11 @@ interface Row { what: string; found: string; wanted: string; good: boolean | nul
 const mark = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`, some = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
 /** The short table. Null is neither good nor bad: it could not be found out. */
 export function table(lab: Summary | null, f: Film | null, compared: boolean): Row[] {
-  const missed = lab?.problems.filter((p) => p.rule.startsWith('moment')) ?? [], other = lab?.problems.filter((p) => !p.rule.startsWith('moment')) ?? [], frames = f?.frames, seen = f ? f.bodies.players + f.bodies.soldiers : 0;
+  const missed = lab?.problems.filter((p) => p.rule.startsWith('moment')) ?? [], other = lab?.problems.filter((p) => !p.rule.startsWith('moment')) ?? [], few = !!lab?.watchers && lab.moments < lab.watchers, frames = f?.frames, seen = f ? f.bodies.players + f.bodies.soldiers : 0;
   return [
     { what: 'Rules of the lab', found: lab ? `${other.length ? some(other.length, 'problem') : 'none broken'} in ${some(lab.games, 'game')}${lab.broken.length ? `, ${lab.broken.length} did not run` : ''}` : 'did not run', wanted: 'none broken', good: lab && lab.games ? !other.length && !lab.broken.length : null },
-    { what: 'Can be finished', found: lab ? lab.doubt || `${lab.won} of ${some(lab.games - lab.moments, 'game')} got through` : 'did not run', wanted: 'yes', good: lab && lab.games ? !lab.doubt : null },
-    { what: 'Big moment', found: lab ? (!lab.moments ? 'there is none yet' : missed.length ? `${some(missed.length, 'part')} missed` : 'seen by everybody') : 'did not run', wanted: 'impossible to miss', good: lab?.moments ? !missed.length : null },
+    { what: 'Can be finished', found: lab ? lab.doubt || (lab.games > lab.moments ? `${lab.won} of ${some(lab.games - lab.moments, 'game')} got through` : 'nobody had time to try') : 'did not run', wanted: 'yes', good: lab && lab.games > lab.moments ? !lab.doubt : null },
+    { what: 'Big moment', found: lab ? (!lab.moments ? (lab.watchers ? 'nobody had time to watch it' : 'there is none yet') : `${missed.length ? `${some(missed.length, 'part')} missed` : `seen by ${few ? 'those who watched' : 'everybody'}`}${few ? `, but only ${lab.moments} of ${lab.watchers} players had time to` : ''}`) : 'did not run', wanted: 'impossible to miss', good: lab?.moments ? (missed.length ? false : few ? null : true) : null },
     ...(f && frames ? [
     { what: 'Broken bodies', found: f.bodies.problem ? `not checked: ${f.bodies.problem}` : `${f.bodies.wounds.length} in ${some(seen, 'look')}`, wanted: '0', good: f.bodies.problem || !seen ? null : !f.bodies.wounds.length },
     { what: 'Frames', found: `${frames.perSecond.toFixed(0)} per second, half within ${frames.half.toFixed(1)} ms, 95% within ${frames.most.toFixed(1)} ms, ${frames.long} over 50 ms${f.alone ? '' : ' (GPU shared, says nothing)'}`, wanted: '60 per second, 95% within 20 ms, none over 50', good: f.alone ? frames.perSecond >= 58 && frames.most <= 20 && !frames.long : null },
@@ -83,7 +83,8 @@ export async function judge(args: string[], project: string): Promise<number> {
   // The games are played while the film is being planned. Both are over before the camera runs.
   console.log(`Playing the lab on ${mission}`);
   const log = createWriteStream(join(out, 'lab.txt'));
-  const child = spawn(process.execPath, ['--experimental-strip-types', '--no-warnings', fileURLToPath(new URL('./run.ts', import.meta.url)), mission, '--seeds', option('seeds', '1'), ...(args.includes('--moment') ? ['--only', 'moments'] : []), '--budget', '240', '--summary', summary], { stdio: ['ignore', 'pipe', 'pipe'], env: process.env });
+  const child = spawn(process.execPath, ['--experimental-strip-types', '--no-warnings', fileURLToPath(new URL('./run.ts', import.meta.url)), mission, '--seeds', option('seeds', '1'), ...(args.includes('--moment') ? ['--only', 'moments'] : []), // A page about the moment without all seven who can miss it says little. On an idle Mac this takes two minutes.
+    '--budget', args.includes('--moment') ? '900' : '240', '--summary', summary], { stdio: ['ignore', 'pipe', 'pipe'], env: process.env });
   child.stdout.pipe(log, { end: false }); child.stderr.pipe(log, { end: false });
   const quit = () => { child.kill('SIGTERM'); };
   // Stopped by hand: nothing goes on, and no half page stays.

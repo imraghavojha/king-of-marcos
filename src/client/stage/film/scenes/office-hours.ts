@@ -62,9 +62,9 @@ const OVER = ['won', 'caught', 'drawn', 'silent', 'stays'];
  * their eyes and hands is the answer. The picture only comes nearer, and the white hall behind the lamp goes dark.
  */
 /** All along his edge of the table, flat, fingers towards the master. */
-const EDGE: Handhold[] = TABLE.flatMap(([x, y, z]) => [-0.55, -0.33, -0.11, 0.11, 0.33, 0.55].map((u): Handhold => ({ at: [x + u, y + 0.8, z + 0.24], normal: [0, 1, 0], along: [0, 0, -1], reach: 0.78 })));
+const EDGE: Handhold[] = TABLE.flatMap(([x, y, z]) => [-0.6, -0.48, -0.36, -0.24, -0.12, 0, 0.12, 0.24, 0.36, 0.48, 0.6].map((u): Handhold => ({ at: [x + u, y + 0.8, z + 0.24], normal: [0, 1, 0], along: [0, 0, -1], reach: 0.78 })));
 export const talk: Walk = {
   on: (f) => f.has('bench/come') && !OVER.some((e) => f.age('bench/' + e) > 1.2),
-  back: 1.25, low: 0.12, lens: 36, pace: 0.5, beside: true, holds: EDGE,
+  back: 1.3, low: 0.22, lens: 40, pace: 0.5, beside: true, holds: EDGE,
   look: () => ({ stops: -3, contrast: 1.4, saturation: 0.86, warmth: 0.08, vignette: 0.5, haze: 1.2, fill: 0.05 }),
 };

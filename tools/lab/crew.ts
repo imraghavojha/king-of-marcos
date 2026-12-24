@@ -116,13 +116,15 @@ function thereIs(g: Game, team: PlayerState[], foes: number, s: Snapshot): strin
   return out;
 }
 
-export async function crewOf(mission: string, { crew = 4, seed = 1, minutes = 20, act: start = '', difficulty = 'regular' as 'easy' | 'regular' | 'hard', enough = 900 } = {}): Promise<Played> {
+export async function crewOf(mission: string, { crew = 4, seed = 1, minutes = 20, act: start = '', difficulty = 'regular' as 'easy' | 'regular' | 'hard', enough = 900, stay = '' } = {}): Promise<Played> {
   const who = CHARACTERS.slice(0, crew).map((character, id) => ({ id, character, name: '' })), began = performance.now(), cpu = process.cpuUsage();
   const session = new Session({ mission, seed, players: who, difficulty, ...(start && { act: start }) }, (await levelFor(mission))()), { game } = session, { world } = game;
   const people = who.map((_, i) => person(game, seed + i * 31, i)), wins = who.map((_, i) => contender(game, i));
   const out: Played = { mission, crew, seed, level: difficulty, seconds: 0, finished: false, stopped: '', wall: 0, acts: [], does: who.map(() => ''), at: who.map(() => []), there: [], done: [], two: '', hands: '', talk: [], lost: [], helped: [], restarts: [], brought: [], downs: [], sights: [], places: {} };
   const goals = new Map(actsOf(game.mission).map((a) => [a.id, a.title])), areas = Object.entries(game.mission.areas).map(([name, z]) => [name, ...z.center.map(Math.round), Math.round(z.radius)] as Played['places'][string][number]);
   for (const a of game.mission.acts ?? []) out.places[a.id] = areas.filter(([name]) => a.region.includes(name));
+  // Bots all walk to the one marker. People split up: `ride:lamp:2` keeps the last two of them at that area for that act.
+  const [stayAct, stayAt, stayN] = stay.split(':'), post = game.mission.areas[stayAt]?.center;
   const never = () => who.map(() => -9999), fought = never(), hurt = never(), used = never(), lured = never(), climbed = never(), helped = never(), pressed = who.map(() => 0), held: (string | undefined)[] = who.map(() => undefined), health = who.map(() => 100), thing: string[] = who.map(() => ''), lying = new Map<number, Down & { since: number }>(), gone = new Set<number>(), best = who.map(() => Infinity), better = who.map(() => 0);
   const offered = new Runs(), tasks = new Runs();
   const first = game.s;
@@ -141,7 +143,7 @@ export async function crewOf(mission: string, { crew = 4, seed = 1, minutes = 20
 
   while (session.tick < minutes * 1800 && game.s.objective) {
     if (session.tick % 300 === 0) { const c = process.cpuUsage(cpu); if ((c.user + c.system) / 1e6 > enough) { out.stopped = `more than ${enough} s of computing`; break; } }
-    const to = led(game, s), frames = people.map((p, i) => { p.gaze = null; return wins[i](p.play(to), (yaw) => { p.gaze = [yaw, 0]; }); });
+    const to = led(game, s), frames = people.map((p, i) => { p.gaze = null; const own = post && act === stayAct && i >= crew - +stayN && to.objective ? { ...to, objective: { ...to.objective, target: post } } : to; return wins[i](p.play(own), (yaw) => { p.gaze = [yaw, 0]; }); });
     const before = game.s.props.map((q) => q.active);
     try { ({ snapshot: s, events } = session.step(frames, ...people.map((p) => p.look))); } catch (error) { out.stopped = String((error as Error)?.message ?? error).slice(0, 200); break; }
     const g = game.s, t = session.tick, a = g.army, v = a.view, team = g.players, up = (p: PlayerState) => p.health > 0 && p.stance !== 'dead';
@@ -476,7 +478,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   if (args[0] === 'sum') console.log(table(load(), +option('worst', '10')));
   else if (args[0] === 'show') console.log(load().map(page).join('\n\n'));
   else {
-    const g = await crewOf(args[0], { crew: +option('crew', '4'), seed: +option('seed', '1'), minutes: +option('minutes', '20'), act: option('act', ''), difficulty: option('level', 'regular') as 'regular' });
+    const g = await crewOf(args[0], { crew: +option('crew', '4'), seed: +option('seed', '1'), minutes: +option('minutes', '20'), act: option('act', ''), difficulty: option('level', 'regular') as 'regular', stay: option('stay', '') });
     if (option('raw', '')) appendFileSync(option('raw', ''), `${JSON.stringify(g)}\n`);
     console.log(page(g));
     console.log(`(${g.wall} s to play)`);
