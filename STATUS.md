@@ -1,6 +1,6 @@
-next, 1 of 5 missions, what looks bad: 02 alone 0.8; 02 with four 0.2
+next, 2 of 5 missions, what looks bad: 02 alone 0.8; 02 with four 0.2; 03 alone 0.4; 03 with four 0.1
 state: working
-step: downs on cloud/next ea800de7, 6 of 30 games played, result in next-downs-a.md
+step: downs on cloud/next ea800de7, 12 of 30 games played, result in next-downs-a.md
 
 ## Take over
 Nothing but next-downs-a.md. No game code was changed.

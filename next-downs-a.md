@@ -1,15 +1,16 @@
-next, 1 of 5 missions, what looks bad: 02 alone 0.8; 02 with four 0.2
+next, 2 of 5 missions, what looks bad: 02 alone 0.8; 02 with four 0.2; 03 alone 0.4; 03 with four 0.1
 
 # Downs on cloud/next, ea800de7: missions 02, 03, 05, 06, 07
 
-Clean checkout, tools/cloud/setup.sh --no-check, tools/lab/zz-acts.ts from cloud/unrest-2 laid on it, new walk, regular. Alone seeds 1 to 4, four players seeds 1 and 2, twenty minutes at most. 6 of 30 games played. Nothing repaired.
+Clean checkout, tools/cloud/setup.sh --no-check, tools/lab/zz-acts.ts from cloud/unrest-2 laid on it, new walk, regular. Alone seeds 1 to 4, four players seeds 1 and 2, twenty minutes at most. 12 of 30 games played. Nothing repaired.
 Goals: alone 1 to 2.5, with four 2 to 4.5 downs in ten minutes **for each player**.
 
 | mission | players | downs in ten minutes for each player (downs of all players, game by game) | length, game by game | finished | the act that costs most |
 |---|---|---|---|---|---|
 | 02 | 1 | **0.8** too easy (0, 0, 2, 2 downs) | 10:48, 11:04, 12:10, 14:24 | 4 of 4, helped on 3× | `batteries`: 2 of 4 downs in 2:25 a game |
 | 02 | 4 | **0.2** too easy (0, 2 downs) | 11:39, 11:09 | 2 of 2, helped on 2× | `batteries`: 1 of 2 downs in 1:55 a game |
-| 03 | not played yet | | | | | | |
+| 03 | 1 | **0.4** too easy (0, 0, 1, 1 downs) | 10:52, 10:58, 11:24, 11:43 | 4 of 4 | `lane`: 1 of 2 downs in 1:38 a game |
+| 03 | 4 | **0.1** too easy (0, 1 downs) | 10:13, 10:19 | 2 of 2 | `supper`: 1 of 1 downs in 1:22 a game |
 | 05 | not played yet | | | | | | |
 | 06 | not played yet | | | | | | |
 | 07 | not played yet | | | | | | |
@@ -21,3 +22,5 @@ Few games: with five downs in all, the true value can be anything from half to t
 
 - 02, alone: line 0 / 0:19 / 22, strip 0 / 1:05 / 19, ines 0 / 1:23 / 30, batteries 2 / 2:25 / 61, fare 0 / 1:53 / 0, gate 0 / 1:14 / 0, stall 2 / 1:08 / 39, out 0 / 1:39 / 18, motel 0 / 0:56 / 6
 - 02, with four: line 0 / 0:19 / 11, strip 0 / 1:07 / 6, ines 0 / 1:48 / 21, batteries 1 / 1:55 / 17, fare 0 / 2:07 / 3, gate 1 / 1:06 / 9, stall 0 / 0:34 / 0, out 0 / 1:22 / 15, motel 0 / 1:03 / 0
+- 03, alone: among 0 / 1:40 / 0, kitchen 0 / 1:38 / 0, supper 0 / 1:43 / 0, house 0 / 1:14 / 74, keys 0 / 0:30 / 0, lane 1 / 1:38 / 40, ride 1 / 0:58 / 9, wash 0 / 0:18 / 0, hide 0 / 0:52 / 0, home 0 / 0:40 / 0
+- 03, with four: among 0 / 1:25 / 0, kitchen 0 / 1:25 / 0, supper 1 / 1:22 / 12, house 0 / 1:02 / 38, keys 0 / 0:20 / 0, lane 0 / 1:13 / 11, ride 0 / 0:52 / 0, wash 0 / 0:20 / 0, hide 0 / 0:55 / 0, home 0 / 1:17 / 0
