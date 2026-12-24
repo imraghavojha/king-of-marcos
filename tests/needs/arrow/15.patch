@@ -28,7 +28,7 @@ index db52398..30813ad 100644
          // While it stands they come back, and every time a little better dressed.
          { id: 'rally', when: (c) => c.elapsed > 75 && !fallen(c), actions: [{ send: ['knight', 'manAtArms', 'spearman', 'levy'], from: 'portal', contingent: 'household', horn: true }] },
 diff --git a/content/missions/15-open-gym/works.ts b/content/missions/15-open-gym/works.ts
-index 86dc855..219293c 100644
+index 86dc855..f613e9d 100644
 --- a/content/missions/15-open-gym/works.ts
 +++ b/content/missions/15-open-gym/works.ts
 @@ -36,9 +36,13 @@ export function regroup(c: C) {
@@ -73,9 +73,9 @@ index 86dc855..219293c 100644
 +    if (y > 22.8 && x < -1329.5 && z > 207.5 && flat(at, TO_BANNER[2]) < 17) return 2;
 +    return y > 22.8 && flat(at, TO_BANNER[0]) < 5 ? 1 : 0;
 +  });
-+  // A mark that has been reached stays reached, or the marker turns round on the threshold. From the start again only when all have gone away.
-+  const { counters: n } = c, gone = !standing(c).some((p) => flat(p.position, areas.banner.center) < 45);
-+  // Only the stair itself is begun again by whoever has fallen down its well.
++  // A mark that has been reached stays reached, or the marker turns round on the threshold. From the door again only when all have gone away, or have fallen to the floor below.
++  const { counters: n } = c, gone = !standing(c).some((p) => p.position[1] > 21.5 && flat(p.position, areas.banner.center) < 45);
++  // The stair is begun again by whoever has slipped off it.
 +  const fell = n['banner/way'] === 4 && !standing(c).some((p) => p.position[1] > 25);
 +  return TO_BANNER[(n['banner/way'] = gone ? 0 : Math.max(fell ? 3 : n['banner/way'] ?? 0, ...got))];
 +};
