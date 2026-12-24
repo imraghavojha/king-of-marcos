@@ -41,8 +41,8 @@ const slab = (points: [number, number][], low: number, high: number): Area => po
 
 /** Rectangles of the podium. */
 const wings = [[-25.2, -24, 19.1, 20.4], [-13.9, 20.4, 7.3, 29.2], [-14.8, -33.3, 6.3, -24], [19.1, -12.8, 36.4, 8.8]];
-/** Far enough outside, in metres. The van stands at 25, so whoever moves about beside it is still out. */
-export const AWAY = 18;
+/** Far enough outside, in metres. */
+export const AWAY = 25;
 /** Metres from the walls of the building, 0 inside. */
 export function clearance(X: number, Z: number) {
   const [x, y] = inTower(X, Z);
@@ -171,8 +171,8 @@ export const structures: CompiledBuilding[] = [...heaps, ...furniture];
 // ---- The nets on the west corner. Each one is a line the engine lets people climb, from the podium roof to one window.
 export const nets = [{ id: 'net4', level: 4, y: 1.93 }, { id: 'net6', level: 6, y: 4.36 }, { id: 'net8', level: 8, y: 6.8 }] as const;
 export const NET = 11.02;
-/** Open before anybody came: the window over the timber ramp, the bays the nets hang in front of, and a slab each on six, seven and ten that a stone went through. */
-export const OPEN = [104, 819, 820, 1043, 1044, 1267, 1268, 956, 1065, 1425];
+/** Open before anybody came: the window over the timber ramp, the bays the nets hang in front of, and a slab each on six, seven and ten that a stone went through. The last three belong to the lobby's curved wall and stand outside it, where they shut somebody in. */
+export const OPEN = [104, 819, 820, 1043, 1044, 1267, 1268, 956, 1065, 1425, 1712, 1713, 1714];
 /** What tips on eight: hinge along the stairs, outer edge down to the floor after next. */
 export const HINGE = { x: -3, y: 0.62, half: 9.75, long: 11.1, angle: 0.58 };
 /** Where the edge of the tipped floor ends up, seen from above. */

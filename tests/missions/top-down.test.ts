@@ -80,7 +80,7 @@ test('text is rare: four words at most for a goal, no clocks, no old steps', () 
 test('what is open from the start is where the mission thinks it is', built, async () => {
   const { g } = await tower(), base = g.world.panelBase(building)!;
   const kinds = OPEN.map((id) => { const { panel } = g.world.boxes[base + id]; return panel.kind + storey(panel.center[1] - panel.half[1]); });
-  assert.deepEqual(kinds, ['window1', 'wall4', 'window4', 'wall6', 'window6', 'wall8', 'window8', 'floor6', 'floor7', 'floor10']);
+  assert.deepEqual(kinds, ['window1', 'wall4', 'window4', 'wall6', 'window6', 'wall8', 'window8', 'floor6', 'floor7', 'floor10', 'partition1', 'partition1', 'partition1']);
   assert.ok(OPEN.every((id) => g.world.hp[base + id] <= 0));
 });
 
@@ -214,11 +214,31 @@ for (const [name, { from, points }] of Object.entries(ways))
       g.runtime.run([{ collapse: building, panels: g.world.boxes.filter((q) => q.b === building && q.panel.kind === 'window' && Math.abs(q.panel.center[1] - levels[0] - 1.6) < 1.7 && flat(q.panel.center, spot(1, -25, 5)) < 3).map((q) => q.id) }]);
     const there = walk(t, points);
     assert.ok(there || clearance(p.position[0], p.position[2]) > AWAY, 'he got to ' + inTower(p.position[0], p.position[2]).map(Math.round) + ' at ' + p.position[1].toFixed(1));
-    t.wait(20);
+    // He turns round to it.
+    t.wait(20, () => ({ yaw: toward(p, spot(9, 0, 0)) }));
     assert.ok(t.heard.includes('look/back'), 'act ' + t.act());
     assert.ok(t.heard.includes('kellam/fall/6'), 'the tower is down');
     assert.ok(p.health > 0);
   });
+
+test('running away is not the end: it falls when somebody turns round, or stands about for ten seconds', built, async () => {
+  for (const [turns, stays] of [[true, true], [false, true], [false, false]]) {
+    const t = await tower(), p = t.g.s.players[0], away = () => ({ yaw: toward(p, spot(9, 0, 0)) + Math.PI });
+    t.put(p, spot(1, -3.3, turns || stays ? 60 : 78));
+    p.position[1] = t.g.world.groundHeight(p.position[0], p.position[2], levels[0]);
+    t.wait(5, away);
+    assert.notEqual(t.act(), 'look');
+    t.wait(turns ? 0.5 : 7, turns ? () => ({ yaw: away().yaw + Math.PI }) : away);
+    assert.equal(t.act() === 'look', turns || stays, t.act());
+  }
+});
+
+test('nobody is shut in at the foot of the tower beside the entrance', built, async () => {
+  const t = await tower(), p = t.g.s.players[0], [x, , z] = spot(1, 8.2, 21.6);
+  t.put(p, [x, -33.9, z]);
+  t.wait(0.3);
+  assert.ok(walk(t, [spot(1, 12, 25), spot(1, 16, 34)], 8), 'he got to ' + inTower(p.position[0], p.position[2]).map((v) => v.toFixed(1)));
+});
 
 test('the nets carry somebody down from eight, and he counts as out', built, async () => {
   const t = await tower(), { g } = t, p = g.s.players[0];

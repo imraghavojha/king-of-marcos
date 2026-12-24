@@ -38,7 +38,8 @@ World metres, camera → target. 09:12, weather as the mission sets it.
 - `src/sim`: a player who falls through a hole and steers back under the floor is pulled up onto its edge again, and again. Seen for about 25 s at the hole of six, tower metres (0.3, 5.1), 3 bots, seed 4. A second's pause after a grab that ended in a drop would do. The same for climb lines: letting go of a net catches it again at once.
 - `src/sim`, `Land`: soldiers do not know course pieces and walk against them. `rubble` in `people.ts` cuts the squares out by hand.
 - The lab does not count nets, holes or course lines as ways between acts. That is its "2 separate ways" in `knocking`: the third is the nets and the fourth the tipping floor.
-- Going back to a checkpoint mends the whole tower in one step, 65 to 110 ms. That is the `slow` on the roof.
+- Going back to a checkpoint mends the whole tower in one step, 45 to 110 ms (`Game.restore` → `remap` → `Land.refresh`). That is the `slow` on the roof.
+- `tools/city/heroes/jc-kellam`: the lobby's curved metal wall (panels 1709 to 1719) runs out through the outer wall beside the entrance, tower metres (8 to 12, 20.5 to 22). Between the two somebody could be shut in for good. The mission takes 1712, 1713 and 1714 out; other missions near the tower still have it.
 - The client does not draw course pieces. I draw them from existing tiles. A broken concrete slab with reinforcement, a rope net and a bent window frame would do more than anything else for the look of eight.
 - Weather: the plan wants torn cloud with a hard low sun from the south-east. There is only `overcast`.
 

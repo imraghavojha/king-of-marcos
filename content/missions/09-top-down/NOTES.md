@@ -13,7 +13,7 @@ Eleven storeys, three engines, and whatever hangs red gets hit. Go down as the b
 
 ## How it holds together
 
-**The building waits.** Six stages from the top and one for the bottom, in `stages.ts`, generated from the model's `collapse.json`. A stage goes when the last living player is off it and off the floor it lands on. Whoever is far below has it on his heels sooner. Standing still for 40 seconds brings a stone in beside you: it costs glass, never health. All of it is in `tower.ts`.
+**The building waits.** Six stages from the top and one for the bottom, in `stages.ts`, generated from the model's `collapse.json`. A stage goes when the last living player is off it and off the floor it lands on. Somebody downed counts, and the ending waits for them too. Whoever is far below has it on his heels sooner. Standing still for 40 seconds brings a stone in beside you: it costs glass, never health. All of it is in `tower.ts`.
 
 **The cloth.** Three rolls on five, and there is always another. `cloth.ts` has the windows' three sides and what each takes away: the front loses three blocks and gets a slope of rubble, the hill side loses its nets and climbers, the bridge loses its guards. Alone, the guard hangs one if you don't.
 
@@ -27,7 +27,7 @@ Eleven storeys, three engines, and whatever hangs red gets hit. Go down as the b
 
 **Optional** · The sling of the hill engine, shot from the west window on six: every stage after it waits nine seconds longer.
 
-**If it goes wrong** · Nothing falls on a timer, so slow is safe. A fall of more than thirteen metres is not. Somebody who joins late starts beside a friend, and the tower waits for them too.
+**If it goes wrong** · Nothing falls on a timer, so slow is safe. A fall of more than thirteen metres is not, which is why the roof has a railing. It goes with the corners the first two stones take. Somebody who joins late starts beside a friend, and the tower waits for them too.
 
 **Quiet** · The last of a thermos, in the lid. **Memory** · In the dark, the sound of one sheet of paper landing.
 
