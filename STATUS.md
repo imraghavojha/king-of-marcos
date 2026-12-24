@@ -1,5 +1,5 @@
-state: ready
-step: network matrix on 86eaa4c4, 28 of 28 jobs and three test files ran; outputs in net3/, table against 0d072bad below
+state: working
+step: answers of the army on a clean 77ac5f7d: 32 games, four at a time; results follow in balance4/
 ## Network matrix: 86eaa4c4 against 0d072bad
 Clean checkout of `86eaa4c4` in its own folder, the same 28 commands, four at a time, afterwards the three test files. Outputs in `net3/`, same names as in `net/`; the tests are `net3/test.<name>.txt`.
 - **No job stopped on an error.** 28 of 28 ran with exit code 0, nothing on the error output, no `stopped`. The longest took 7 min 13 s (02-toll-road.12min.ping20). Nothing repaired.
