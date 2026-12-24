@@ -1,5 +1,70 @@
-state: done
-step: all three buildings are ready: Chemistry, Student Health Center, Hines; pictures would help
+state: ready
+step: missions 13-16 measured, 144 games, in balance2/; the three buildings are ready as before, pictures would help
+
+## Measured: missions 13-16
+Commit 68df7536 of `build` in a folder of its own, `tools/cloud/setup.sh --no-check`, `tools/lab/downs.ts`, 5 minutes a game, 1 to 4 players, easy, regular and hard, seeds 1 to 3, four at a time. All games: `balance2/all-13-16.txt`; the table: `balance2/sum-13-16.txt`.
+
+```
+                          games  downs/10 min/player  encounters/10 min  same group  same goal  hurt/min  unseen
+13-bus-loop                  36                  1.4                7.6          6%         7%        29     37%
+14-office-hours              36                  2.4               10.6          2%         2%        37     30%
+15-open-gym                  36                  1.6               10.3          0%         2%        27     27%
+16-first-day                 36                  1.5                5.2          0%         0%        23     21%
+all                         144                  1.7                8.3          2%         3%        29     29%
+easy, 1 player               12                  0.8                7.8          4%         2%        24     48%
+easy, 2 players              12                  0.6                7.8          0%         5%        22     41%
+easy, 3 players              12                  1.3                7.6          0%         7%        25     24%
+easy, 4 players              12                  0.9                8.5          4%         4%        20     32%
+hard, 1 player               12                  3.6                8.6          4%         0%        48     38%
+hard, 2 players              12                  2.5                8.5          4%         0%        38     32%
+hard, 3 players              12                  3.0                9.6          2%         2%        37     27%
+hard, 4 players              12                  3.5                8.7          4%         2%        36     21%
+regular, 1 player            12                  1.4                7.8          0%         0%        26     38%
+regular, 2 players           12                  1.5                8.7          0%         4%        32     30%
+regular, 3 players           12                  1.1                8.5          2%         6%        25     25%
+regular, 4 players           12                  0.7                8.0          0%         4%        24     31%
+```
+
+Downs per 10 minutes and player, three games in each cell, so single cells jump about:
+
+| Mission | Level | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|
+| 13-bus-loop | easy | 0.0 | 0.0 | 0.9 | 0.5 |
+| 13-bus-loop | regular | 2.0 | 1.0 | 0.9 | 0.7 |
+| 13-bus-loop | hard | 2.0 | 3.0 | 2.7 | 3.2 |
+| 14-office-hours | easy | 2.0 | 1.3 | 1.3 | 2.0 |
+| 14-office-hours | regular | 3.4 | 2.0 | 1.3 | 0.7 |
+| 14-office-hours | hard | 4.7 | 3.0 | 3.8 | 4.7 |
+| 15-open-gym | easy | 0.7 | 0.0 | 0.8 | 0.2 |
+| 15-open-gym | regular | 0.0 | 1.1 | 0.2 | 0.6 |
+| 15-open-gym | hard | 3.9 | 2.5 | 3.7 | 4.2 |
+| 16-first-day | easy | 0.7 | 1.0 | 2.0 | 0.7 |
+| 16-first-day | regular | 0.0 | 2.0 | 2.0 | 0.8 |
+| 16-first-day | hard | 4.0 | 1.3 | 2.0 | 1.8 |
+
+- Level check, before the run: mission 14, seed 1, 2 players gave three different games (easy 1 down, regular 2, hard 5), and hard played twice gave the same file. In the full run no game is the same on two levels.
+- Games that did not run: none. Games that ended with an error: none. Games stopped after four minutes: none (13 to 91 s each). 144 of 144 in the file, each with the mission, crew, level and seed asked for.
+- 18 games are shorter than five minutes because the bots had completed the mission:
+  - 14-office-hours, 1 player, regular, seed 2: 4.7 min
+  - 14-office-hours, 4 players, regular, seed 3: 4.4 min
+  - 15-open-gym, 1 player, regular, seed 1: 3.1 min
+  - 15-open-gym, 1 player, regular, seed 2: 4.1 min
+  - 15-open-gym, 1 player, regular, seed 3: 4.6 min
+  - 15-open-gym, 1 player, hard, seed 3: 2.9 min
+  - 15-open-gym, 2 players, easy, seed 1: 2.9 min
+  - 15-open-gym, 2 players, easy, seed 2: 3.3 min
+  - 15-open-gym, 2 players, regular, seed 1: 3.5 min
+  - 15-open-gym, 2 players, hard, seed 3: 3.8 min
+  - 15-open-gym, 3 players, easy, seed 2: 3.1 min
+  - 15-open-gym, 3 players, regular, seed 2: 4.9 min
+  - 15-open-gym, 3 players, hard, seed 1: 3.5 min
+  - 15-open-gym, 4 players, easy, seed 1: 3 min
+  - 15-open-gym, 4 players, easy, seed 2: 4.2 min
+  - 15-open-gym, 4 players, easy, seed 3: 3.3 min
+  - 15-open-gym, 4 players, regular, seed 1: 3.8 min
+  - 15-open-gym, 4 players, regular, seed 2: 2.9 min
+- No encounter at all in two games: 16-first-day, hard, seed 3, with 1 and with 4 players.
+- Nothing was repaired.
 
 ## Take over
 - `tools/city/heroes/landmark-chem/`: ready. Run `python3 tools/city/heroes/landmark-chem/model.py`, then the compiler. 2,051 panels, 35,430 triangles near, 116,767 inside, 374 far. The three buildings share `landmark-chem/parts.py` and its checks (`falls.ts`, `leaks.ts`, `ground.ts`, `look.ts`).
