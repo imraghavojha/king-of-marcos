@@ -1,11 +1,49 @@
-state: working
-step: mission 4, "The road": the marker stays with the next place for the ten; measuring somebody alone
+state: ready
+step: mission 4, "The road": the marker stays with the next place for the ten; somebody alone comes home, but not within the 15 minutes of shape.ts, because of The bowl
 
 ## Take over
-- `tests/needs/fourteen/chase.patch`: three lines in `src/sim/chase.ts` and a test. Applies to b6c5193. For the owner of `src/sim`.
-- `tests/needs/fourteen/who.ts`: who puts players down, for any mission. `README.md` beside it.
+- `content/missions/04-new-year/road.ts`, `NOTES.md`, `tests/missions/road-04.test.ts`: the marker, and "Leave it" once.
+- `content/missions/04-new-year/life.ts`, `road.ts`, `tests/missions/road-04.test.ts`: small corrections of mine from before that are still not in build (the pupil falls from his feet; the patrols of "Out" go home).
+- `tests/missions/life-04.test.ts`: the test of Walter's shirt fails in build, because the stands now throw nothing in the first 28 s. The bowl is right, the test was old.
+- `tests/needs/road/marker.ts` (jumps of the marker) and `alone.ts` (somebody alone from the beginning, by round).
+- From the job before: `tests/needs/fourteen/chase.patch` for `src/sim/chase.ts`.
 
 ## Tested
+### Mission 4, "The road"
+**Why it turned round.** The marker stood at the bank on the other side of the car park. The machine ran there, at 24 m the ten stopped and the marker jumped back to them, at 12 m it jumped to the bank again. So there were two edges already, and it still turned round, because it followed the player and not the group.
+
+**Now.** The marker is the next place for the ten, 7 to 21 m in front of them, and only goes on. It lies between the fires, until the ten are 6 m nearer to one of the other two ways. Whoever waits at it has not left them behind, however far it is.
+
+The lab's machine from "Out" on, the same ten games: seeds 1 to 6 alone, 3 and 4 with two, 1 and 2 with four:
+
+| | before | now |
+|---|---|---|
+| jumps of the marker in a game | 10 to 16 | 15 to 18, each to the next place |
+| of them back to where it has been | 7 to 12 | 0 |
+| the ten stand and wait | 45 s, all there is | 0 s |
+| the camp gets up and fights | 10 of 10 games | 0 of 10 |
+| the act takes | 3:10 to 4:14 | 3:26 to 4:34 |
+
+- I never saw 42 jumps, 16 was the most. `arrow.ts 04 --act Out`, six games: 0 back, 0 to and fro.
+- "Leave it. Leave it! What for?" is said once. The second time they only grumble and sit down.
+- Tests: road 35 of 35, the arena 15 of 15, life 44 of 44 with the old test put right, `shape.test.ts` 16 of 16. The three new tests of the marker and the one of "Leave it" fail on the old code. The whole `npm test` was not run.
+
+**Somebody alone.** Eight games from the beginning, without help: 8 of 8 come home, with all ten. But they need 17:38 to 24:28, and `shape.ts 4` stops at 15 minutes, so its row still says "not through (The bowl) / not through (The tower)".
+
+| seed | restarts | Below | round 1 | 2 | 3 | 4 | The bowl in all | tower and out | road | home at |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 0 | 1:31 | 2:43 | 4:05 | 1:45 | 5:05 | 13:44 | 1:34 | 3:31 | 20:20 |
+| 2 | 2 | 1:17 | 3:05 | 1:55 | 4:45 | 3:43 | 13:36 | 1:27 | 3:31 | 19:51 |
+| 3 | 2 | 1:15 | 2:22 | 4:05 | 6:16 | 5:23 | 18:12 | 1:28 | 3:33 | 24:28 |
+| 4 | 1 | 1:41 | 2:26 | 4:05 | 2:25 | 3:16 | 12:21 | 1:27 | 3:32 | 19:01 |
+| 5 | 2 | 1:14 | 2:27 | 5:53 | 4:59 | 2:20 | 15:46 | 1:30 | 3:35 | 22:05 |
+| 6 | 0 | 1:05 | 2:52 | 4:05 | 1:21 | 2:19 | 10:48 | 2:34 | 3:31 | 17:58 |
+| 7 | 1 | 2:04 | 2:44 | 3:43 | 1:38 | 2:21 | 10:36 | 1:30 | 3:28 | 17:38 |
+| 8 | 1 | 1:14 | 3:30 | 3:10 | 1:57 | 3:00 | 11:43 | 1:28 | 3:28 | 17:53 |
+
+With 14 minutes for everything, and the other acts as they are, The bowl may take about 7:30. Its plan says 6 to 10. Round 2 ran until its clock ended it in four of eight games (`LONGEST` in evening.ts: 230 s). The ring is on the list of what I leave alone, so nothing is changed there.
+
+### Mission 14 for two (the job before)
 Regular, a person plays, 12 minutes at most, the games of `npm run lab -- numbers` (checked: the same to the tick). ± is one standard error between games.
 
 **1. The table.** Downs in ten minutes for each player, seeds 1 to 10, and with two then more seeds:
@@ -49,6 +87,8 @@ Regular, a person plays, 12 minutes at most, the games of `npm run lab -- number
 None.
 
 ## Needs from others
+- Owner of mission 4: for `shape.ts 4` The bowl has to be shorter for somebody alone, for example with lower limits for rounds 2 to 4. Your decision.
+- Owner of `src/lab`: `startAt` (adapter.ts:43) puts whoever begins at "The road" where the marker of "Out" is, and that is inside the building. They cannot get out, and `arrow.ts 04 --act "The road"` then says "closed in". Until then begin at "Out".
 - Owner of `src/sim`: `git apply tests/needs/fourteen/chase.patch`.
 - Which build and how many games gave the 0.6?
 
