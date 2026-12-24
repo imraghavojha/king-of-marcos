@@ -156,7 +156,7 @@ export function styleOf(family: Family, b: Source, p: Place, r: () => number): S
       s.floor = skin('concreteWorn', '#928d84', 0.7); s.inside = skin(base.build === 'block' ? 'block' : 'corrugated', c(['#b4b1a8', '#a8aaa6']));
       if (steep < 0.7 && family === 'warehouse') flatRoof(); else base.pitched = 'gable';
       // A hall this wide has wide frames, and stays within the panel budget.
-      if (b.use === 'garage' && p.area > 900) base.bay = 7;
+      if (b.use === 'garage' && p.area > 900) base.bay = 8;
       break;
     case 'garden':
       base.window = r() < 0.5 ? 'slider' : 'pair'; base.bay = 3.4; base.accentOn = 'ground'; base.overhang = 0.5;

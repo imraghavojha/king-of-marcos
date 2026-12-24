@@ -9,6 +9,7 @@ import { dressBase } from './skirts.ts';
 import { displayOf, dressShop } from './shopfront.ts';
 import { CLOSED, SHUT } from './forecourt.ts';
 import { addLot } from './lots.ts';
+import { dressRoof } from './roofs.ts';
 import { apron, courtWalls, gallery } from './flats.ts';
 import { addPorch, flight, gable, type Ink, type Kit, type Wall } from './porch.ts';
 import { aftermath } from './war.ts';
@@ -546,6 +547,17 @@ export function generate(b: Source, id: number, site: Site): Generated {
   const slopes = roofIds.filter((id) => k.panels[id].pitch && !k.panels[id].outline);
   if (slopes.length && ['bungalow', 'victorian', 'ranch'].includes(family) && r() < 0.5) k.part('chimney', slopes[Math.floor(r() * slopes.length)], [0, 0, 0], [0.75, 1.5, 0.6], 'base');
   if (slopes.length && homes && r() < 0.35) k.part('dish', slopes[Math.floor(r() * slopes.length)], [0.4, 0.1, -0.5], [0.5, 0, 0], 'frame');
+
+  // Solid things on a roof stand on the piece below them. Its own luck, so that the rooms and yards stay as they were.
+  dressRoof({
+    panels: k.panels, parts: k.parts as unknown as (number | string)[][], ink: (layer, color, dirt) => k.ink(layer, color, dirt), part: (kind, panel, at, size, skin, words) => k.part(kind, panel, at, size, skin, words),
+    stand: (roof, x, z, half, skin) => {
+      const p = k.panels[roof], c = Math.cos(p.yaw), s = Math.sin(p.yaw);
+      const panel = makePanel({ kind: 'column', build: 'steelColumn', center: [p.center[0] + x * c + z * s, p.center[1] + p.half[1] + half[1] - 0.02, p.center[2] - x * s + z * c], half, yaw: p.yaw, storey: p.storey, supports: [roof], need: 1, health: 900, mass: 120, surface: 'metal' });
+      k.panels.push(panel); k.meta.push(row(skin), row(skin), 0, 0);
+      return k.panels.length - 1;
+    },
+  }, roofIds, family, trade, k.at(0, 0, 0).filter((_, i) => i !== 1) as unknown as [number, number], random(seed ^ 0x510e527f));
 
   // Lights along the eaves, left up since before Christmas.
   if (homes && family !== 'trailer' && r() < site.profile.strings) {

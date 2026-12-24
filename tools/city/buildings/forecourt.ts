@@ -13,6 +13,8 @@ import type { Trade } from './trades.ts';
 
 /** What the lot lends to whoever builds on it. Plan coordinates throughout. */
 export interface Ground {
+  /** Is this within `room` of the step outside a door? */
+  atDoor(u: number, v: number, room: number): boolean;
   part(kind: PartKind, panel: number, at: Vec3, size: Vec3, skin: Ink, text?: string): void;
   ink(layer: string, color: string, dirt?: number): number;
   block(skin: Ink, u: number, v: number, half: Vec3, turn: number, o?: { y?: number; pitch?: number; build?: Panel['build']; surface?: Panel['surface']; health?: number; paved?: boolean; thing?: boolean }): number;
@@ -34,6 +36,8 @@ const COUNTER = /Chick|Popeye|Layne|Burger|Whata|Taco|Wing|McDon|Wend|Jack in|KF
 const TENANTS = ['NAILS', 'LIQUOR', 'TACOS', 'PAWN', 'LAUNDRY', 'VAPE'];
 
 export function addForecourt(g: Ground, shop: Shop): void {
+  // A shed behind a restaurant is no restaurant.
+  if (/storage/i.test(shop.name) && shop.family !== 'warehouse') return;
   const { site, r, low, high, facing, back, across } = g, chance = (p: number) => r() < p, axis = facing < 2 ? 1 : 0;
   const cement = g.ink('concreteWorn', '#b4aea2', 0.6), white = g.ink('paint', '#cfccc0', 0.5), yellow = g.ink('paint', '#b99a3a', 0.45), steel = g.ink('steel', '#8b8d88', 0.5);
   /** A coffee window or a storeroom has room for three cars and a sign, no more. */
@@ -98,7 +102,7 @@ export function addForecourt(g: Ground, shop: Shop): void {
       if (i % 2 === 0 && Math.abs(ground) < 0.12) { g.part('pilaster', id, [-dir * 0.25, ground, 2.01], [1.2, 0.04, 0.12], white); for (let q = 0; q < 4; q++) g.part('pilaster', id, [dir * (0.42 + q * 0.12), ground, 1.95 + 0.3 - q * 0.08], [0.12, 0.04, 0.6 - q * 0.16], white); }
     }
     if (laid > 1) {
-      const w = at(long * 0.18, 0.2), pane = g.block('trim', w[0], w[1], [0.8, 0.62, 0.24], turn, { y: g.floorY + 1.35, paved: true, health: 200 });
+      const w = [0.18, 0.05, 0.3, -0.08, 0.4].map((t) => at(long * t, 0.2)).find((p) => !g.atDoor(...p, 1.9)) ?? at(long * 0.18, 0.2), pane = g.atDoor(...w, 1.9) ? -1 : g.block('trim', w[0], w[1], [0.8, 0.62, 0.24], turn, { y: g.floorY + 1.35, paved: true, health: 200 });
       if (pane >= 0) { g.part('band', pane, [0, 0.05, -0.24], [1.25, 0.85, 0.02], g.ink('paint', '#23282c', 0.1)); g.part('band', pane, [0, -0.42, -0.24], [1.5, 0.06, 0.2], steel); g.part('awning', pane, [0, 0.62, -0.24], [2, 0.45, 1], 'accent'); }
       const b = at(-long * 0.32, off + 0.7), board = open(...b, 0.1, -0.3, false) && !carAt(...b, 0.3) ? g.block(g.ink('paint', '#2b2f2d', 0.3), b[0], b[1], [0.95, 0.72, 0.1], turn, { y: g.height(...b) + 1.35, surface: 'metal', health: 160 }) : -1;
       if (board >= 0) {
@@ -121,7 +125,7 @@ export function addForecourt(g: Ground, shop: Shop): void {
   // Rows of its own: wherever round the shop the longest ones fit, nose to the wall or tail to the lane, the front first.
   const wide = high[axis] - low[axis], beside = (n: number, a: number, d: number): Point => { const ax = n < 2 ? 1 : 0, out = (n % 2 ? high : low)[1 - ax] + (n % 2 ? d : -d); return ax ? [out, a] : [a, out]; };
   if (stalls < 4 && !['canopy', 'fuel'].includes(shop.family)) {
-    const want = kiosk ? 3 : Math.min(Math.max(5, Math.round(wide / 3.6)), 14);
+    const want = kiosk ? 3 : Math.min(Math.max(4, Math.round(wide / 3.6)), 14);
     for (let round = 0; round < 3 && stalls < want; round++) {
       let best: { score: number; n: number; d: number; to: 1 | -1; at: number[] } | null = null;
       for (const n of [facing, g.aside, 0, 1, 2, 3]) for (const d of [1.9, 4, 7, 10, 13, 17]) for (const to of [1, -1] as const) {

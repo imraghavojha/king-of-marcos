@@ -1,5 +1,5 @@
 state: ready
-step: round two, 1 to 3 of 4 are ready (pictures, strip, industrial east). Next: 4 the roofs
+step: round two, all four points are ready (pictures, strip, industrial east, roofs)
 ## Round two
 `origin/build` is merged (`7597a30`).
 
@@ -21,10 +21,10 @@ Tested on the final code: 13 test files, 48 tests, 0 fail (`fronts.test.ts` is n
 ### 2. The strip: ready
 Points 2 and 3 share code and are in one commit. New file `forecourt.ts`, test `strip.test.ts`. The 71 generated shops, motels, offices and stations between x 1600 to 3100 and z -1000 to 0 now have:
 
-- **Car parks.** 431 stalls at 57 buildings, with concrete stops and painted lines. Where your parked cars stand (`parked.json`) the paint follows the cars, elsewhere rows are laid along the front or back onto the lane. Surveyed car parks are left alone, because the ground paints those. 95 kerbed islands, 25 lamp masts.
+- **Car parks.** 401 stalls at 56 buildings, with concrete stops and painted lines. Where your parked cars stand (`parked.json`) the paint follows the cars, elsewhere rows are laid along the front or back onto the lane. Surveyed car parks are left alone, because the ground paints those. 96 kerbed islands, 24 lamp masts.
 - **Signs.** 21 pole signs stand on islands by the road (they used to hang on the shop wall), and plazas have a ladder of boards on two posts, readable from both sides.
 - **Drive-throughs** at 7 places: kerb, arrows, height bar, order board, window with awning.
-- **Behind the kitchen:** 14 walled bin yards, 52 stacks of pallets, 11 grease bins (every kitchen with room for one).
+- **Behind the kitchen:** 13 walled bin yards, 48 stacks of pallets, 12 grease bins.
 - **Petrol stations, all over town.** What the survey calls a station is the roof over the pumps; it was built as a shop with walls. Now it is a canopy on columns with islands and pumps. Two are closed: `c36183` on the interstate (pumps in bags, NO GAS, a line of barriers, tyres and pallets, empty shop beside it) and `c21429` on Eastwood Street (closed for years: pumps gone, boards over the holes, cactus).
 
 ### 3. The industrial east: ready
@@ -38,7 +38,7 @@ New file `works.ts`, test `works.test.ts`. A firm's name decides what stands in 
 ### Tested, points 2 and 3
 - 15 test files, all pass. Compile twice, the same byte for byte. 1,303,161 panels (-3.3 % against the start).
 - **7 of 914 tiles are over +10 %**: `17_0` +32 % (28 panels before), `29_11` +29 %, `13_-8` +19 %, `12_-10` +14 %, `17_11` +14 %, `15_12` +12 % (378 before, the body shop that is no deck any more), `30_-4` +11 %. The others had fewer than 130.
-- Missions, with the tiles of point 2 against those from before it: the same tests fail on both (`c-signals` 3 and 4, "looks the same to somebody who joins late" in 13 missions, one checkpoint test in 04, one bandwidth test in 13). `strip`, `gladiator`, `command`, `c-signals` were run again on the final tiles: only `c-signals` 3 and 4 fail.
+- Missions, with the tiles of point 2 against those from before it: the same tests fail on both (`c-signals` 3 and 4, "looks the same to somebody who joins late" in 12 missions, one checkpoint test in 04, one bandwidth test in 13). `strip`, `gladiator`, `command`, `c-signals` were run again on the final tiles: only `c-signals` 3 and 4 fail.
 - `strip-walk.ts` 02 and 03 on the final tiles: every place as reachable as before.
 - `npm run lab` 02 and 03, tiles of point 2: it ran out of time before all its games, on both. "Too few ways in" at the motel is there with the old tiles too. New in 02 is one report of two soldiers in one place for 3 s at (2593, -437), in one game of nine; I cannot tell whether that is chance. Not run again after point 3.
 - Seen only as flat-shaded drawings.
@@ -51,6 +51,35 @@ New file `works.ts`, test `works.test.ts`. A firm's name decides what stands in 
 | 21 | 1958.1, -26.4, -437.2 | 1973.2, -25.9, -447.1 | 9 | the station closed long ago |
 | 22 | 2186.6, -29.0, 520.5 | 2215.0, -31.9, 554.1 | 10 | scrap yard: are the bales readable, or only boxes? |
 | 23 | 2369.3, -32.1, 977.9 | 2371.0, -34.0, 948.0 | 14 | equipment rental: loaders and lifts |
+
+### 4. The roofs: ready
+New file `roofs.ts`, tests `roofs.test.ts` and `doors.test.ts`.
+
+- **Flat roofs** (shops, flats, halls, offices, downtown): coolers with ducts and gas lines, rows of small ones on blocks of flats, kitchen fans with a run of grease, hatches, skylights, dishes, aerials, tar patches and tar seams, now and then a sheet held down with blocks.
+- **Coolers and other large units are solid now.** They were drawn before, but one could walk and shoot through them. They are cover, stand on one piece of roof and fall with it.
+- **Sloping roofs:** box vents, patches in another shade, dishes, water coolers on 188 trailers and older houses, a line of fans on shops and halls.
+- **After the storm:** 153 homes have a sheet nailed down with laths (mostly blue, some olive, grey or brown). The storm came from the north-west over South LBJ: along its path 9 % of the homes have one (22 of 251), elsewhere 3 % (131 of 4805).
+- Tested: units stand on their piece of roof and not over its edge, nothing laid flat hangs over an edge, no flat roof above 200 m2 is empty.
+
+**Doors, found on the way.** The lab reported a player who could not leave a restaurant on the interstate: a crate stood before its back door. A count found about 1,300 cases in town of a bin, bench, fence or the like before a door, and 143 more of something that belongs to a neighbour. All 20,302 ground-floor doors are free now, and `doors.test.ts` keeps it so. Fences and things also keep 1.15 m from the walls of other houses. That is why there are fewer stalls and pallets than I first wrote under point 2.
+
+I changed one test: the search in `yards.test.ts` looked only at the middle of each step and sent the walker against corners by 1 to 4 cm. It looks at every quarter now, which is stricter; the limits are the same. A player reaches 99.8 % of the open ground as before the change; 1 of 102 walks stops, at a ledge 43 cm high.
+
+### Tested, all four points
+- 17 test files, all pass. Compile twice, the same byte for byte. 1,300,124 panels (-3.5 % against the start).
+- **6 of 914 tiles are over the +10 % you allow**, all small: `29_11` +29 % (108 panels before), `13_-8` +19 % (129), `17_0` +18 % (28), `12_-10` +13 % (98), `12_4` +12 % (347, a drive-through with its forecourt), `30_-4` +11 % (87).
+- All 26 mission test files: 15 tests fail. All 15 also failed with the old tiles: `c-signals` 3 and 4, "looks the same to somebody who joins late" in 12 missions, one checkpoint test in 04. The bandwidth test in 13 failed in earlier runs and passed in this one; I do not count that as mended.
+- `strip-walk.ts` 02 and 03: every place as reachable as before.
+- `npm run lab` 02: 9 of 34 games before time ran out, one report ("too few ways in" at the motel, also there with the old tiles). 03: all 34 games; frozen soldier, stacked soldiers and 47 KB/s for one player at the house. With the tiles from before all my work the same three come up at the same place (44 KB/s).
+- Seen only as flat-shaded drawings.
+
+| | Camera | Target | Hour | Question |
+|---|---|---|---|---|
+| 24 | -60.0, -5.0, 800.0 | -66.8, -27.0, 843.5 | 10 | downtown roofs from above: enough, or too even? |
+| 25 | 2107.0, 2.0, -160.0 | 2127.7, -24.0, -230.0 | 16 | flats and houses by the river: vents and dishes at a distance |
+| 26 | -167.6, 15.3, -479.5 | -189.5, 5.1, -481.8 | 12 | a sheet after the storm: is the blue too loud? |
+| 27 | 2514.9, -4.9, -252.5 | 2528.1, -29.4, -209.4 | 14 | a long shop roof on the interstate: do the tar patches lie flat, without flicker? |
+| 28 | 3324.1, -22.6, -1200.2 | 3339.7, -29.0, -1209.2 | 9 | an old house with a water cooler on the slope |
 
 ## Round one
 ### Take over

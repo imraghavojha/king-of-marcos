@@ -99,6 +99,21 @@ export function addLot(k: LotSink, input: LotInput, r: () => number): Lot | null
   })();
   const onLane = (u: number, v: number, half: number) => lane !== null && Math.abs((lane.axis ? v : u) - lane.line) < lane.wide + half && (facing === 0 ? u < lane.start[0] : facing === 1 ? u > lane.start[0] : facing === 2 ? v < lane.start[1] : v > lane.start[1]);
 
+  const planAt = (x: number, z: number): Point => { const dx = x - plan.origin[0], dz = z - plan.origin[1]; return [dx * c - dz * s, dx * s + dz * c]; };
+  /** A step outside every door on the ground. Nothing is put down there, so that soldiers and neighbours get in and out. */
+  const doorsteps = input.doorways.map((at) => planAt(...at)), atDoor = (u: number, v: number, room: number) => doorsteps.some(([a, b]) => Math.hypot(a - u, b - v) < room);
+  /**
+   * Does something of this size stand within a step of somebody else's wall? A lot does not know where the doors of the
+   * house next door are, so it leaves that whole wall free.
+   */
+  const crowds = (u: number, v: number, w: number, d: number, turn: number) => {
+    const co = Math.cos(turn), si = Math.sin(turn), n = Math.max(2, Math.ceil((w + 1.15) / 0.6));
+    for (let i = 0; i <= n; i++) for (const e of [-1, 0, 1]) {
+      const a = ((i * 2) / n - 1) * (w + 1.15), b = e * (d + 1.15), hit = site.owner(...world(u + a * co + b * si, v - a * si + b * co));
+      if (hit >= 0 && hit !== id) return true;
+    }
+    return false;
+  };
   const fence = (kind: FenceId, a: Point, b: Point, gate: Point | null) => {
     const long = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(long / (kind === 'dryStone' ? 2.6 : 3.2))), [tall, half, surface, health] = FENCE_SIZE[kind], du = (b[0] - a[0]) / long, dv = (b[1] - a[1]) / long;
     const yaw = Math.atan2(-dv, du), step = long / n, builds: Record<FenceId, BuildId> = { chainLink: 'railing', picket: 'woodPost', cedar: 'woodPost', dryStone: 'limestone', iron: 'railing' };
@@ -108,7 +123,7 @@ export function addLot(k: LotSink, input: LotInput, r: () => number): Lot | null
     const short = gate === null && n > 3 && r() < 0.6 ? 1 + Math.floor(r() * (n - 2)) : -1;
     for (let i = 0; i < n; i++) {
       const u = a[0] + du * step * (i + 0.5), v = a[1] + dv * step * (i + 0.5);
-      if (i === short || onLane(u, v, (step / 2) * Math.abs(facing < 2 ? dv : du))) continue;
+      if (i === short || atDoor(u, v, step / 2 + 0.5) || onLane(u, v, (step / 2) * Math.abs(facing < 2 ? dv : du))) continue;
       if (r() < worn) continue;
       if (![-0.5, 0, 0.5].every((t) => free(u + du * step * t, v + dv * step * t, true))) continue;
       const passage = gate !== null && Math.abs((gate[0] - u) * du + (gate[1] - v) * dv) < step / 2 + 0.05;
@@ -124,6 +139,7 @@ export function addLot(k: LotSink, input: LotInput, r: () => number): Lot | null
         at = [u - (du * step) / 2 + Math.cos(turn) * w, v - (dv * step) / 2 - Math.sin(turn) * w];
       }
       if (passage && !free(at[0], at[1], false)) continue;
+      if (crowds(at[0], at[1], w, half, turn)) continue;
       const [x, z] = world(...at);
       // Bullets and arrows pass through wire and bars; a person has to climb over.
       const open: Panel['opening'] = kind === 'chainLink' || kind === 'iron' ? [-w + 0.06, -h + 0.08, w - 0.06, h - 0.07] : null;
@@ -155,12 +171,15 @@ export function addLot(k: LotSink, input: LotInput, r: () => number): Lot | null
   }
 
   /** Puts one thing down, if there is room for all of it. `turn` is in plan space. */
-  const taken: { u: number; v: number; r: number }[] = [];
+  const taken: { u: number; v: number; r: number }[] = doorsteps.map(([u, v]) => ({ u, v, r: home ? 0.6 : 1.15 }));
   const put = (what: YardId, u: number, v: number, turn: number, on: 'soil' | 'any' | number = 'any'): boolean => {
     const [w, h, d, surface, health] = YARD[what], size = Math.hypot(w, d) / 2, co = Math.cos(turn), si = Math.sin(turn);
     if (taken.some((t) => Math.hypot(t.u - u, t.v - v) < t.r + size * 0.8)) return false;
+    // Long things reach further than their round measure says.
+    if (doorsteps.some(([a, b]) => { const x = a - u, z = b - v; return Math.abs(x * co - z * si) < w / 2 + 0.45 && Math.abs(x * si + z * co) < d / 2 + 0.45; })) return false;
     if (typeof on === 'number') { const [x, z] = world(u, v); if (site.roadGap(x, z) < 0.6 || site.keepClear(x, z)) return false; }
     if (typeof on !== 'number') for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]]) if (!free(u + (a * w * co) / 2 + (b * d * si) / 2, v - (a * w * si) / 2 + (b * d * co) / 2, on === 'soil')) return false;
+    if (h > 0.6 && crowds(u, v, w / 2, d / 2, turn)) return false;
     const y = typeof on === 'number' ? on : Math.min(height(u - (w * co) / 2, v + (w * si) / 2), height(u + (w * co) / 2, v - (w * si) / 2), height(u, v)) - 0.02, [x, z] = world(u, v);
     const panel = makePanel({ kind: 'rail', build: surface === 'metal' ? 'metalDoor' : 'woodPost', surface, center: [x, y + h / 2, z], half: [w / 2, h / 2, d / 2], yaw: plan.yaw + turn, health, mass: Math.round(w * h * d * 160), need: 0 });
     panel.furnishing = true;
@@ -172,6 +191,7 @@ export function addLot(k: LotSink, input: LotInput, r: () => number): Lot | null
   const block = (skin: Ink, u: number, v: number, half: Vec3, turn: number, o: { y?: number; pitch?: number; build?: BuildId; surface?: Panel['surface']; health?: number; paved?: boolean; thing?: boolean } = {}): number => {
     const co = Math.cos(turn), si = Math.sin(turn);
     if (!o.paved) for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]]) if (!free(u + a * half[0] * co + b * half[2] * si, v - a * half[0] * si + b * half[2] * co, false)) return -1;
+    if (half[1] >= 0.3 && !o.paved && crowds(u, v, half[0], half[2], turn)) return -1;
     const [x, z] = world(u, v), build = o.build ?? 'woodPost', panel = makePanel({ kind: 'column', build, center: [x, o.y ?? height(u, v) + half[1] - 0.03, z], half, yaw: plan.yaw + turn, pitch: o.pitch ?? 0, need: 0, ...(o.surface ? { surface: o.surface } : {}), ...(o.health ? { health: o.health } : {}) });
     if (o.thing !== false) panel.furnishing = true;
     return k.add(panel, skin);
@@ -214,7 +234,6 @@ export function addLot(k: LotSink, input: LotInput, r: () => number): Lot | null
       return;
     }
   };
-  const planAt = (x: number, z: number): Point => { const dx = x - plan.origin[0], dz = z - plan.origin[1]; return [dx * c - dz * s, dx * s + dz * c]; };
   const across = Math.atan2(toward[0], toward[1]), rented = household === 'student';
   let drive = -1;
   const flag = () => {
@@ -243,6 +262,7 @@ export function addLot(k: LotSink, input: LotInput, r: () => number): Lot | null
     for (const row of rows) row.forEach((p, i) => {
       const q = row[i + 1] ?? row[i - 1]; let turn = Math.atan2(-(q[1] - p[1]), q[0] - p[0]);
       if (-Math.sin(turn) * street[0] - Math.cos(turn) * street[1] < 0) turn += Math.PI;
+      if (atDoor(p[0], p[1], 0.9)) return;
       const id = block(wood, p[0], p[1], [0.05, 1.4, 0.05], turn, { y: height(...p) + 1.35, thing: false });
       if (id < 0) return;
       if (row[i + 1]) string(id, p, row[i + 1], turn, 1.36);
@@ -258,7 +278,7 @@ export function addLot(k: LotSink, input: LotInput, r: () => number): Lot | null
     const [bu, bv] = at((r() < 0.5 ? -0.3 : 0.3) * span, side === facing ? deep + 0.5 : deep - 1), board = block(k.ink('paint', '#2b2f2d', 0.3), bu, bv, [0.36, 0.55, 0.05], across + Math.PI, { health: 24 });
     if (board >= 0) { k.part('sign', board, [0, 0.2, -0.05], [0.62, 0.24, 0.02], 'trim', 'COLD BEER'); for (const y of [-0.06, -0.2, -0.33]) k.part('pilaster', board, [(r() - 0.5) * 0.12, y, -0.05], [0.42, 0.03, 0.004], k.ink('plaster', '#d9d4c6', 0.1)); }
   };
-  const ground: Ground = { part: (kind, panel, at, size, skin, words) => k.part(kind, panel, at, size, skin, words), ink: (layer, color, dirt) => k.ink(layer, color, dirt), block, put: (what, u, v, turn) => put(what, u, v, turn), height, world, planAt, site, id, yaw: plan.yaw, low, high, facing, back, aside, reach, toward, across, street, door: doors.front, floorY, taken, r };
+  const ground: Ground = { atDoor, part: (kind, panel, at, size, skin, words) => k.part(kind, panel, at, size, skin, words), ink: (layer, color, dirt) => k.ink(layer, color, dirt), block, put: (what, u, v, turn) => put(what, u, v, turn), height, world, planAt, site, id, yaw: plan.yaw, low, high, facing, back, aside, reach, toward, across, street, door: doors.front, floorY, taken, r };
   if (input.pumps) {
     addPumps(ground, input.pumps.islands, input.pumps.alongU, input.pumps.state);
     addForecourt(ground, { family: 'fuel', trade: null, text: input.pumps.state === 'long ago' ? '' : input.text, name: input.name });
@@ -334,7 +354,6 @@ export function addLot(k: LotSink, input: LotInput, r: () => number): Lot | null
     if (['strip', 'fastFood', 'fuel', 'bigBox'].includes(family) || (family === 'downtown' && site.cars.length > 0)) addForecourt(ground, { family, trade, text: input.text, name: input.name });
     if (household === 'service' || trade === 'garage') {
       // Doctors, laundries and hairdressers are 'service' in the survey too, and have nothing to stack behind the house.
-      for (const at of input.doorways) { const [u, v] = planAt(...at); taken.push({ u, v, r: 1.15 }); }
       if (!/Dental|Dentist|Laundry|Clean|Massage|Preschool|Animal|Veterinary|Press|Phone|EMS|Cowboy/i.test(input.name) && input.trade !== 'wash') addWorks(ground, firmOf(input.name, input.use, trade), input.plot);
       if (trade === 'storage' || family === 'shed') return null;
     }

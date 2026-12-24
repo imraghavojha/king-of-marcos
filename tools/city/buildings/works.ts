@@ -159,11 +159,11 @@ export function addWorks(g: Ground, firm: Firm, area: number): void {
       break;
     }
     case 'body':
-      for (let i = 0; i < (large ? 4 : 2); i++) stand(covered(), all);
+      for (let i = 0; i < (large ? 3 : 2); i++) stand(covered(), all);
       if (large || chance(0.35)) stand(container(), hidden);
       if (chance(0.6)) stand(skip(), hidden);
       if (chance(0.5)) stand(tanks(1), hidden, 0.5);
-      small(['tyres', 'tyres', 'pallets', 'bin', 'crates'], 4, all);
+      small(['tyres', 'tyres', 'pallets', 'bin', 'crates'], 3, all);
       break;
     case 'scrap':
       for (let i = 0; i < 5; i++) stand(bales(), all);
