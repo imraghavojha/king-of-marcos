@@ -27,3 +27,5 @@
 - Lamps in `lights.json`, circuits `level1` to `level4`, `hall1` to `hall4`, `stairs`, `gallery`, `scriptorium`, `darkroom` (red), `forge` (orange, and one white-blue arc), `kiln`, `casts`, `skylight`, `court`, `yard`, `occupied`.
 - Low roofs over the west block and the south block can be walked, from level 3 and from the stairs.
 - The sign reads JOANN COLE MITTA: one letter changed, as the brief asks, like the twin. `TITLE` in `outside.py`.
+- The hill end of the bridge has no rails for its last 3 m, so that the long stair, the south walk of `landmark-roy` and the bridge meet as one path.
+- Six pairs of doors stand open: bridge, court, footpath, sculpture yard, kiln yard, south block. `walks.json` has ten routes for `quad-kit/walk.ts`.

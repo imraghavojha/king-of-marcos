@@ -13,7 +13,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "science-kit"))
 from lab import *  # noqa: E402,F403
-import lab  # noqa: E402
+import lab, halls  # noqa: E402
 from kit import clip  # noqa: E402
 
 h = Hall(HERE); kit, b, s = h.kit, h.inside, h.street
@@ -55,8 +55,8 @@ def wall(name, a, z, ks, bays, foot=None, **more): WALLS[name] = run(name, a, z,
 JOINT = dict(w=3.0, h=3.0, open=True, frame=BRONZE); JY = -3.5; JS = math.dist(N1, E1) * (N1[1] - JY) / (N1[1] - E1[1])
 low = LOWF
 # West block: two storeys, bands above, doors to the sculpture yard, the footpath and the kiln yard.
-wall("ww", W0, W1, (0, 1), lambda k, n: spots(n, [(8, roller(3.4)), (15.4, band()), (22.3, door(2.0)), (30, band()), (36.4, band()), (43, roller(3.0)), (50.4, band())]) if k == 0 else row(n, 5.8, band()), low)
-wall("wn", W1, W2, (0, 1), lambda k, n: spots(n, [(5.4, band()), (11.4, band()), (16.7, door(2.0)), (24.6, roller(3.8))]) if k == 0 else row(n, 5.15, band()), low)
+wall("ww", W0, W1, (0, 1), lambda k, n: spots(n, [(8, roller(3.4)), (15.4, band()), (22.3, ajar(2.0)), (30, band()), (36.4, band()), (43, roller(3.0)), (50.4, band())]) if k == 0 else row(n, 5.8, band()), low)
+wall("wn", W1, W2, (0, 1), lambda k, n: spots(n, [(5.4, band()), (11.4, band()), (16.7, ajar(2.0)), (24.6, roller(3.8))]) if k == 0 else row(n, 5.15, band()), low)
 wall("mw", W2, M0, (0, 1), lambda k, n: [(0, n, None)], low)
 wall("mn", M0, M1, (0, 1), lambda k, n: spots(n, [(4.0, roller(4.2)), (10.2, roller(4.2)), (15.6, steel())]) if k == 0 else row(n, 4.75, band(3.6)), low)
 wall("me", M1, M2, (0, 1), lambda k, n: spots(n, [(9.6, steel())]) if k == 0 else row(n, 5.56, band(3.6), skip=(0,)), low)
@@ -69,11 +69,11 @@ wall("se", E1, G0, (0, 1, 2, 3), lambda k, n: spots(n, [(n - 4.4, STRIP)]) if k 
 # The left wall: the lift tower and the south block, plain as well.
 wall("tw", C0, T0, (0, 1, 2, 3), lambda k, n: row(n, 4.0, None), low)
 wall("sx", T0, S1, (0, 1, 2), lambda k, n: spots(n, [(5.0, steel())]) if k == 0 else row(n, 5.5, None), low)
-wall("ss", S1, S2, (0, 1, 2), lambda k, n: spots(n, [(4.0, band()), (10.4, band()), (15.6, door(2.0)), (20.8, band(3.4))]) if k == 0 else row(n, 5.04, band() if k != 1 else band(4.3, 0.75, 2.3)), low)
+wall("ss", S1, S2, (0, 1, 2), lambda k, n: spots(n, [(4.0, band()), (10.4, band()), (15.6, ajar(2.0)), (20.8, band(3.4))]) if k == 0 else row(n, 5.04, band() if k != 1 else band(4.3, 0.75, 2.3)), low)
 wall("sw", S2, S3, (0, 1, 2), lambda k, n: row(n, 5.56, band()) if k else spots(n, [(2.8, band(3.4)), (8.4, band()), (13.9, band(3.4))]), low)
 wall("s3", S3, S4, (0, 1, 2), lambda k, n: [(0, n, None)], low)
 wall("s4", S4, S5, (0, 1, 2), lambda k, n: row(n, 4.27, band(3.0)) if k else spots(n, [(4.3, door(1.6))]), low)
-wall("ws", S5, W0, (0, 1), lambda k, n: spots(n, [(6.6, band()), (12.4, band()), (18.7, door(2.0)), (25.6, band()), (31.6, band())]) if k == 0 else row(n, 5.9, band()), low)
+wall("ws", S5, W0, (0, 1), lambda k, n: spots(n, [(6.6, band()), (12.4, band()), (18.7, ajar(2.0)), (25.6, band()), (31.6, band())]) if k == 0 else row(n, 5.9, band()), low)
 # Main block above the low roofs.
 wall("us", S5, X0, (2, 3), lambda k, n: [(0, n, None)])
 wall("uw", X0, X1, (2, 3), lambda k, n: spots(n, [(8, band()), (22.3, door(1.6)), (30.5, band()), (37.6, band())] if k == 2 else [(8, NORTH), (22.3, band(2.6)), (30.5, NORTH), (37.6, NORTH)]))
@@ -93,8 +93,10 @@ def grille(name, a, z, tiers, cols, F_=None):
             p = g.panel(f"{name}.{t}.{i}", s0, s1, z0, z1, "metalSheet", 0.24, k, out=-0.12, opening=(c - w, lo, c + w, hi)); m = g.mesh(p)
             for o, y in ((1, -0.12), (-1, -0.36)): m.pierced(s0, s1, z0, z1, y, BLACK, ar, lo, o)
             m.reveal(ar, lo, -0.36, -0.12, BLACK)
+            if (t, i) in OPENED: halls.ajar(m, ar, lo, -0.12, 2, BLACK, GLASS); continue
             q = g.panel(f"{name}.{t}.{i}{'d' if dr else 'w'}", c - w, c + w, lo, hi, "metalDoor" if dr else "curtainWall", 0.1, k, kind="door" if dr else "window", out=-0.19); lab.glaze(g.mesh(q), ar, lo, -0.19, 2, 1 if dr or z1 - z0 < 2 else 2, BLACK, "clear", dr)
     return g
+OPENED = {(0, 1), (2, 1)}  # one pair stands open in the court and one on the bridge
 GLASSCOLS = [0, 2.475, 4.95, 7.425, 9.9]
 grille("front", G0, C0, [(low + 0.55, L[0] + 2.65, 0, (1, 2)), (L[0] + 2.65, L[1], 0, ()), (L[1], L[1] + 2.65, 1, (1, 2)), (L[1] + 2.65, L[2], 1, ()), (L[2], L[2] + 2.4, 2, ()), (L[2] + 2.4, L[3], 2, ()), (L[3], L[3] + 2.3, 3, ()), (L[3] + 2.3, L[3] + 4.6, 3, ())], GLASSCOLS)
 g = Facade(kit, "front.top", G0, C0); 

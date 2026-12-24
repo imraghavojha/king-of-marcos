@@ -1,5 +1,5 @@
 state: done
-step: all four folders are complete: `landmark-joann`, `landmark-joann-wing`, `west-870`, `west-science-greenhouse`
+step: hill end of the bridge opened for Roy's south walk; all four folders are complete: `landmark-joann`, `landmark-joann-wing`, `west-870`, `west-science-greenhouse`
 
 ## Take over
 - `tools/city/heroes/landmark-joann/`, whole folder. Replaces the empty shell. Make `model.glb` with `python3 tools/city/heroes/landmark-joann/model.py`; it runs the other scripts in the folder.
@@ -10,13 +10,20 @@ step: all four folders are complete: `landmark-joann`, `landmark-joann-wing`, `w
 - The last three use `common.py` and `things.py` in `landmark-joann/`, so take that folder with them. Each is made with `python3 tools/city/heroes/<folder>/model.py`.
 
 ## Tested
-- Compiled and staged: `landmark-joann` has 3,072 panels, 52,879 triangles outside, 118,182 inside, 160 far (Ingram: 3,904 panels, 77,757 and 146,630). All four models come out the same, byte for byte, when made twice.
+- Compiled and staged: `landmark-joann` has 3,066 panels, 53,279 triangles outside, 118,182 inside, 160 far (Ingram: 3,904 panels, 77,757 and 146,630). All four models come out the same, byte for byte, when made twice.
+- **The seam with `landmark-roy`** (`build` merged into this branch, both staged together, `quad-kit/walk.ts` for both, the game's own movement): 25 of 25 routes pass with Roy as in `build`, 27 of 27 with Roy's newest version (`cloud/mitte-roy`, 45a8c64). Before the change Roy's route "street, long outside stair, south walk, forecourt" stopped at my bridge, as you wrote. My folder has a `walks.json` of its own now, ten routes.
+  What changed: the white rails stop 3 m before the hill end on both sides, and one low step runs along each edge there, because the deck lies up to 0.4 m above the ground. The openings of the joint have not moved.
+- **Doors, a correction:** the flood check opens every door, but in the game a closed door is a panel that has to be broken. My status did not say so. Six pairs stand open in `landmark-joann` now: bridge, court, footpath, sculpture yard, kiln yard, south block. The others are shut, as in Ingram.
 - `science-kit/flood.ts` (the check behind `walk.sh`, with a box wide enough for the bridge) on the furnished model with the set: every named place is reached. With `--ways`, in eight parts, all eight finished: no named place hangs on a single door. (Two earlier `--ways` runs did not pass: one lost a part to lack of memory and I reported it as passed too early; its repeat found the annex behind a single door. The annex has a second door since.)
-- Supports, with furniture and set: any one wall panel, column, partition or floor panel gone, nothing else falls. A whole wall of one storey gone, at most 53 panels fall, furniture included. A row of eight columns gone takes 25 to 39 down.
+- **Supports of `landmark-joann`, a correction.** I wrote that nothing else falls when any one panel goes. That was wrong: my script had been started without the option for single panels and printed 0 without measuring. Measured now, with furniture and set:
+  - One wall panel gone: at most 4 others fall. One partition gone: fewer than 3. One floor panel: at most 8, the bridges of the hall that hang on it included. One column of the frame: at most 5.
+  - One post of a stair landing gone: the landing, its flight and everything of that stair above it, up to 20 pieces. The stair is the one from `science-kit/lab.py`, which I may not change.
+  - One round column of the concrete bridge gone: its two spans with rails and bicycles, up to 14 pieces.
+  - A whole wall of one storey gone: at most 53. A row of columns gone: up to 54.
 - Holes to the sky: `quad-kit/leaks.ts` counts every clear pane as a hole, so its long list says little here, as with Ingram. With the panes closed for the test, what is left outside the glass front of the hall is single rays at joints; one real sliver was found this way and closed. In the glass front about 4,400 rays of 1.1 million still pass, because the grid's clear panes are not in the mesh. I take that for the glass and not for gaps, but have not proved it pane by pane.
 - The other three, staged with their sets, `--ways` on: every named place reached and none hangs on a single door. Wing 8 buildings and 830,140 standing places (before the last change, which moved no panel; the plain walk was repeated after it), `west-870` 53,276, greenhouse 68,256.
 - Supports of the other three: in the wing one lost trestle leg drops the plank bridge (16 set panels), no wall takes more than 20 with it. In the greenhouse one lost post takes 5 pieces of frame, a whole row of posts 13, which is the roof of that bay, and the panes on them. In `west-870` the whole back wall gone drops the roof.
-- `npx tsc --noEmit` clean, `tests/sim` 291 of 291 pass. No mission was played: the lab was not run with these buildings.
+- `npx tsc --noEmit` clean, `tests/sim` 291 of 291 pass, with `build` merged. No mission was played: the lab was not run with these buildings.
 - I looked at the shapes in a plain viewer of my own (flat colours, no game). That says nothing about materials, light or trees.
 
 ## For `mitte-roy`: the glass joint
@@ -67,7 +74,8 @@ The small buildings and the wing, same hour and weather:
 | Four bicycles | -776.0, 14.0, 0.2 | -771.9, 13.3, 1.0 |  |
 
 ## Needs from others
-- `content/names.ts`: please add `MITTE: 'MITTA'`. The building reads JOANN COLE MITTA now, because my brief asks for exactly one changed letter on the building and `landmark-roy` on `build` already reads ROY F. MITTA. The head of `names.ts` says the opposite for buildings named after people, so one of the two texts should change. To go back: `TITLE` in `landmark-joann/outside.py`.
+- `content/names.ts`: MITTA is decided and the building reads JOANN COLE MITTA, but the file on `build` (3bd4dce) has no line for it yet. Please add `MITTE: 'MITTA'`; the head of the file still says that buildings named after people keep their real names.
+- Please take Roy's newest version along with this one. In the version on `build` one white rail of the long stair still stands on my deck (building 60, -31); one can walk round it, and the newer version has left it out.
 - `docs/CAMPUS.md`, line 143: the row for Joann Cole Mitte can change from `shell` when it goes in.
 - For information: `cuts` lower the hill inside my outline. Beds close the edge along my east wall, except from model y -11 to 4, where the glass joint comes. Whoever builds the joint covers that strip.
 
@@ -75,5 +83,5 @@ The small buildings and the wing, same hour and weather:
 - Height of the wing: the brief says 16 m. The survey's height comes only from a storey count, and in the 2024 aerial its shadow is about 1.6 m wide where the 9 m west block beside it casts about 2.9 m. That points to a shed of about 5 m. I built the tower as briefed; `HIGH = False` in its `model.py` builds the shed instead, and NOTES.md says what to change in `hero.json` with it.
 - `west-870`: the 2024 aerial shows bare gravel and a parked truck on the surveyed outline, and a small brown roof about 10 m further west. I followed the survey. If the building should go there, only `origin` in its `hero.json` moves, then its `ground.json` and `cuts` have to be made again.
 - With a set hidden, the loading door of the wing (level 3) opens onto a drop of 9 m.
-- The two openings for the glass joint are open to the sky until `mitte-roy` goes in.
+- In the wing, `west-870` and the greenhouse all outside doors are shut and have to be broken. If they should stand open too, tell me which.
 - Left from the old shell and no longer used: `site.json` and `counts.json` in `landmark-joann/` and `landmark-joann-wing/`.

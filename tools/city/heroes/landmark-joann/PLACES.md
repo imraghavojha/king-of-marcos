@@ -7,16 +7,16 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Place | x | y | z | Note |
 |---|---|---|---|---|
 | Court doors under the bridge, west leaf | -846.94 | 12.41 | 25.62 | level 1, through the glass |
-| Court doors under the bridge, east leaf | -845.21 | 12.41 | 27.42 | level 1 |
+| Court doors under the bridge, east leaf | -845.21 | 12.41 | 27.42 | level 1, stands open |
 | Bridge doors, west leaf | -846.94 | 16.5 | 25.62 | level 2, from the bridge |
-| Bridge doors, east leaf | -845.21 | 16.5 | 27.42 | level 2 |
+| Bridge doors, east leaf | -845.21 | 16.5 | 27.42 | level 2, stands open |
 | Joint to Roy Mitte, level 2 | -818.78 | 16.5 | 28.4 | 3 m wide and high, open |
 | Joint to Roy Mitte, level 3 | -818.78 | 21.3 | 28.4 | 3 m wide and high, open |
-| Footpath doors, west block | -876.11 | 12.41 | -8.8 | level 1 |
-| Sculpture yard doors | -869.67 | 12.41 | -34.36 | level 1, end of the long corridor |
+| Footpath doors, west block | -876.11 | 12.41 | -8.8 | level 1, stands open |
+| Sculpture yard doors | -869.67 | 12.41 | -34.36 | level 1, end of the long corridor, stands open |
 | Sculpture studio, roller door | -880.65 | 12.41 | -25.2 | level 1, 3.4 wide |
 | Clay studio, roller door | -853.46 | 12.41 | -47.24 | level 1 |
-| Kiln yard doors | -832.76 | 12.41 | -43.94 | level 1 |
+| Kiln yard doors | -832.76 | 12.41 | -43.94 | level 1, stands open |
 | Glaze store, roller door | -827.79 | 12.41 | -37.8 | level 1 |
 | Kiln room, roller door west | -820.65 | 12.41 | -30.59 | level 1, 4.2 wide |
 | Kiln room, roller door east | -816.44 | 12.41 | -26.02 | level 1 |
@@ -27,7 +27,7 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 | Wood shop, roller door to the lumber shed | -812.85 | 12.41 | 2.22 | level 1, 4.4 wide |
 | Wood shop, roller door to the yard | -805.77 | 12.41 | 10.0 | level 1 |
 | Yard stair, outside door | -802.79 | 12.41 | 13.51 | level 1 |
-| South block, end doors | -877.49 | 12.41 | 28.88 | level 1 |
+| South block, end doors | -877.49 | 12.41 | 28.88 | level 1, stands open |
 | South block, side door to the court | -859.94 | 12.41 | 31.87 | level 1 |
 | South block, corner door | -868.71 | 12.41 | 8.89 | level 1, by the footpath |
 
@@ -35,28 +35,28 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 | Place | x | y | z | Note |
 |---|---|---|---|---|
-| Yard stair, level 1 to 2: foot | -807.81 | 12.41 | 18.6 |  |
-| Yard stair, level 1 to 2: head | -808.75 | 16.5 | 17.44 |  |
-| West stair, level 1 to 2: foot | -851.71 | 12.41 | -8.24 |  |
-| West stair, level 1 to 2: head | -850.7 | 16.5 | -7.0 |  |
-| South stair, level 1 to 2: foot | -874.66 | 12.41 | 14.54 |  |
-| South stair, level 1 to 2: head | -873.62 | 16.5 | 15.62 |  |
-| Yard stair, level 2 to 3: foot | -807.81 | 16.5 | 18.6 |  |
-| Yard stair, level 2 to 3: head | -808.75 | 21.3 | 17.44 |  |
-| West stair, level 2 to 3: foot | -851.71 | 16.5 | -8.24 |  |
-| West stair, level 2 to 3: head | -850.7 | 21.3 | -7.0 |  |
-| South stair, level 2 to 3: foot | -874.66 | 16.5 | 14.54 |  |
-| South stair, level 2 to 3: head | -873.62 | 21.3 | 15.62 |  |
-| Yard stair, level 3 to 4: foot | -807.81 | 21.3 | 18.6 |  |
-| Yard stair, level 3 to 4: head | -808.75 | 26.1 | 17.44 |  |
-| West stair, level 3 to 4: foot | -851.71 | 21.3 | -8.24 |  |
-| West stair, level 3 to 4: head | -850.7 | 26.1 | -7.0 |  |
-| South stair, level 3 to 4: foot | -874.66 | 21.3 | 14.54 |  |
-| South stair, level 3 to 4: head | -873.62 | 26.06 | 15.62 |  |
-| Yard stair, level 4 to 5: foot | -807.81 | 26.1 | 18.6 |  |
-| Yard stair, level 4 to 5: head | -808.75 | 32.51 | 17.44 |  |
-| West stair, level 4 to 5: foot | -851.71 | 26.1 | -8.24 |  |
-| West stair, level 4 to 5: head | -850.7 | 32.51 | -7.0 |  |
+| Yard stair, level 1 to 2: foot | -808.75 | 12.41 | 17.44 |  |
+| Yard stair, level 1 to 2: head | -807.81 | 16.5 | 18.6 |  |
+| West stair, level 1 to 2: foot | -850.7 | 12.41 | -7.0 |  |
+| West stair, level 1 to 2: head | -851.71 | 16.5 | -8.24 |  |
+| South stair, level 1 to 2: foot | -873.62 | 12.41 | 15.62 |  |
+| South stair, level 1 to 2: head | -874.66 | 16.5 | 14.54 |  |
+| Yard stair, level 2 to 3: foot | -808.75 | 16.5 | 17.44 |  |
+| Yard stair, level 2 to 3: head | -807.81 | 21.3 | 18.6 |  |
+| West stair, level 2 to 3: foot | -850.7 | 16.5 | -7.0 |  |
+| West stair, level 2 to 3: head | -851.71 | 21.3 | -8.24 |  |
+| South stair, level 2 to 3: foot | -873.62 | 16.5 | 15.62 |  |
+| South stair, level 2 to 3: head | -874.66 | 21.3 | 14.54 |  |
+| Yard stair, level 3 to 4: foot | -808.75 | 21.3 | 17.44 |  |
+| Yard stair, level 3 to 4: head | -807.81 | 26.1 | 18.6 |  |
+| West stair, level 3 to 4: foot | -850.7 | 21.3 | -7.0 |  |
+| West stair, level 3 to 4: head | -851.71 | 26.1 | -8.24 |  |
+| South stair, level 3 to 4: foot | -873.62 | 21.3 | 15.62 |  |
+| South stair, level 3 to 4: head | -874.66 | 26.06 | 14.54 |  |
+| Yard stair, level 4 to 5: foot | -808.75 | 26.1 | 17.44 |  |
+| Yard stair, level 4 to 5: head | -807.81 | 32.51 | 18.6 |  |
+| West stair, level 4 to 5: foot | -850.7 | 26.1 | -7.0 |  |
+| West stair, level 4 to 5: head | -851.71 | 32.51 | -8.24 |  |
 | Hall stair, level 1 to 2: foot | -836.29 | 12.41 | 14.27 |  |
 | Hall stair, level 1 to 2: head | -844.37 | 16.5 | 20.82 |  |
 | Hall stair, level 2 to 3: foot | -842.6 | 16.5 | 23.0 |  |
@@ -223,3 +223,5 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 - Lamps in `lights.json`, circuits `level1` to `level4`, `hall1` to `hall4`, `stairs`, `gallery`, `scriptorium`, `darkroom` (red), `forge` (orange, and one white-blue arc), `kiln`, `casts`, `skylight`, `court`, `yard`, `occupied`.
 - Low roofs over the west block and the south block can be walked, from level 3 and from the stairs.
 - The sign reads JOANN COLE MITTA: one letter changed, as the brief asks, like the twin. `TITLE` in `outside.py`.
+- The hill end of the bridge has no rails for its last 3 m, so that the long stair, the south walk of `landmark-roy` and the bridge meet as one path.
+- Six pairs of doors stand open: bridge, court, footpath, sculpture yard, kiln yard, south block. `walks.json` has ten routes for `quad-kit/walk.ts`.

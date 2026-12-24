@@ -71,6 +71,7 @@ def sheet(name, ring, z, t, build, st, over, under, F=E, holes=(), step=6.3, kin
 
 def band(w=4.3, h_=1.55, sill=1.15, **more): return dict(w=w, h=h_, sill=sill, cols=max(2, round(w / 1.45)), rows=1, frame=BRONZE, pane=GLASS, deep=0.2, **more)
 def door(w=2.0, h_=2.35, **more): return dict(w=w, h=h_, door=True, cols=2 if w > 1.5 else 1, rows=1, frame=BRONZE, pane=GLASS, deep=0.25, **more)
+def ajar(w=2.0, h_=2.35, **more): return door(w, h_, open="leaf", **more)  # stands open: nobody has to break it to get in
 def roller(w=3.6, h_=3.2, **more): return dict(w=w, h=h_, door=True, build="rollDoor", solid="corrugated#8f8d86@0.35", cols=1, rows=1, frame=BRONZE, deep=0.2, **more)
 def steel(w=1.2, h_=2.3, **more): return door(w, h_, solid="paint#6a6558@0.25", **more)
 def row(n, pitch, o, skip=(), ends=0.0): return even(n, pitch, o, ends, skip)

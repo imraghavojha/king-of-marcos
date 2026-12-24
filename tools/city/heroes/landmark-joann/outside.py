@@ -44,7 +44,7 @@ for i in range(NB):
     t0, t1 = i / NB, (i + 1) / NB; (x0, y0), (x1, y1) = bp(t0), bp(t1); rise = bz(t1) - bz(t0); r_ = math.dist((x0, y0), (x1, y1)); long = math.hypot(rise, r_)  # it climbs toward the hill
     p = kit.panel(f"bridge.{i}", "floor", "slab", ((x0 + x1) / 2, (y0 + y1) / 2, (bz(t0) + bz(t1)) / 2 - 0.21), math.atan2(-e_[1], -e_[0]) - math.pi / 2, math.atan2(rise, r_), (2 * BW, long, 0.42), 1, supports=hold[i] + "," + hold[i + 1]); m = p.mesh(((x0 + x1) / 2, (y0 + y1) / 2, (bz(t0) + bz(t1)) / 2)); hull(m, BW, long + 0.02)
     for o in (-1, 1):
-        for j in range(2): ta, tb = t0 + (t1 - t0) * j / 2, t0 + (t1 - t0) * (j + 1) / 2; white_rail((*bp(ta, o * (BW - 0.1)), bz(ta)), (*bp(tb, o * (BW - 0.1)), bz(tb)), 1, p.name)
+        for j in range(2 if i < NB - 1 else 1): ta, tb = t0 + (t1 - t0) * j / 2, t0 + (t1 - t0) * (j + 1) / 2; white_rail((*bp(ta, o * (BW - 0.1)), bz(ta)), (*bp(tb, o * (BW - 0.1)), bz(tb)), 1, p.name)
 a, c = (B1[0] + 0.3, B1[1], BTOP - 0.02), (B1[0] + 4.2, B1[1] - 0.6, land(B1[0] + 4.2, B1[1] - 0.6) + 0.04); low_ = min(a[2], c[2]) - 0.32
 kit.panel("hill", "floor", "concrete", ((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, (low_ + 0.3) / 2), math.atan2(c[1] - a[1], c[0] - a[0]), 0, (3.9, 3.4, low_ - 0.3), 0); s.ramp(a, c, 3.4, WALK, deep=0.4)
 
@@ -52,6 +52,11 @@ kit.panel("hill", "floor", "concrete", ((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, (l
 way = math.atan2(e_[1], e_[0])
 for t, o, tint in ((0.10, 1, "paint#7f2620@0.2"), (0.135, 1, "paint#2c4a5c@0.2"), (0.33, -1, "paint#c9b37a@0.2"), (0.36, -1, "paint#3f5a3f@0.2"), (0.72, 1, "paint#d8d6d0@0.2")): bike(bp(t, o * (BW - 0.32)), way + (math.pi if o < 0 else 0), tint, bz(t), 1, f"bridge.{int(t * NB)}")
 for u, tint in ((1.0, "paint#5b2f6a@0.2"), (3.1, "paint#26282b@0.2")): bike(S(u, PV + 0.42), S.angle + math.pi, tint, BZ, 1, "landing.0")
+
+# The hill end is open on both sides: the long stair of the twin comes up along the south edge, its south walk leaves to the east, and all
+# three meet here. The rails stop 3 m short; the deck is up to 0.4 m above the ground there, so one low step runs along each edge.
+OPEN_ = (0.905, 0.978); mid_ = sum(OPEN_) / 2; half_ = LB * (OPEN_[1] - OPEN_[0]) / 2
+for o, top_ in ((-1, 4.83), (1, 4.85)): x, y = bp(mid_, o * (BW + 0.25)); s.pad(x - half_, y - 0.25, x + half_, y + 0.25, top_, 0.5, WALK, STONEW, turn=way)
 
 # ---- The court below: paving, a low wall to sit on against the hill, leaves.
 CP = [S(0.05, 0.0), S(GW + 0.3, 0.0), S(GW + 0.3, -8.6), (27.4, -34.4), S(0.05, -10.2)]
