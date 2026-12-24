@@ -125,14 +125,7 @@ function strike(c: C, n: number) {
 }
 /** Everything on this floor and above is gone with that stage. */
 const LEAVES: Record<number, number> = { 2: 11, 3: 9, 4: 7, 5: 6, 6: 1 };
-/** One stage: thrown, hit, dust, gone. Everything but the last. */
-function stage(c: C, n: number) {
-  if (fell(c, n) || since(c, 'throw/' + n) < FLIGHT) return;
-  if (mark(c, 'warn/' + n)) {
-    c.act({ signal: 'stone/hit' });
-    c.act({ signal: 'kellam/warn/' + n });
-  }
-  if (since(c, 'warn/' + n) < patience(c) * (n ? haste(c, n) : 0.35) || occupied(c, n)) return;
+function gone(c: C, n: number) {
   mark(c, 'fell/' + n);
   clear(c, n);
   fall(c, n);
@@ -141,6 +134,21 @@ function stage(c: C, n: number) {
   for (const l of ladders) if (n === (l.level === 9 ? 3 : 2)) c.act({ ladder: l.id, state: 'disable' });
   // What was piled up on a floor goes with it.
   for (const q of [...piles, ...FURNITURE]) if ('stage' in q ? q.stage === n : q.level >= (LEAVES[n] ?? 99) && q.level < (LEAVES[n - 1] ?? 99)) c.act({ collapse: q.id });
+}
+/** For whoever begins further on: the crown came down before. */
+export function crowned(c: C) {
+  for (const n of [0, 1, 2]) if (!fell(c, n)) for (const what of ['throw/', 'warn/']) mark(c, what + n);
+  for (const n of [0, 1, 2]) if (!fell(c, n)) gone(c, n);
+}
+/** One stage: thrown, hit, dust, gone. Everything but the last. */
+function stage(c: C, n: number) {
+  if (fell(c, n) || since(c, 'throw/' + n) < FLIGHT) return;
+  if (mark(c, 'warn/' + n)) {
+    c.act({ signal: 'stone/hit' });
+    c.act({ signal: 'kellam/warn/' + n });
+  }
+  if (since(c, 'warn/' + n) < patience(c) * (n ? haste(c, n) : 0.35) || occupied(c, n)) return;
+  gone(c, n);
 }
 export function follow(c: C) {
   if (!standing(c).length) return;

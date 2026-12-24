@@ -74,7 +74,7 @@ function walk(t: Tower, points: Vec3[], seconds = 40) {
 
 test('text is rare: four words at most for a goal, no clocks, no old steps', () => {
   assert.deepEqual(M.objectives, []);
-  assert.deepEqual(M.acts!.map((a) => a.id), ['roof', 'knocking', 'cloth', 'out', 'look']);
+  assert.deepEqual(M.acts!.map((a) => a.id), ['roof', 'knocking', 'down', 'lean', 'cloth', 'out', 'look']);
   for (const a of M.acts!) assert.ok(!a.goal || a.goal.split(' ').length <= 4, a.goal);
   assert.equal(M.clock, undefined);
 });
@@ -341,6 +341,8 @@ test('the half that leans takes everybody along, and nobody down with it', built
     if (k % 15 === 0) g.s.army.hp.fill(0);
     const from = g.s.players.map((p) => [...p.position] as Vec3), age = piece();
     const events = t.step((p) => {
+      // One of them goes up to the boards, and that begins it.
+      if (p === runs && !age && inTower(p.position[0], p.position[2])[0] < -5.5) return { yaw: toward(p, spot(8, -4, 3)), walk: 1 };
       const goal = spot(8, 5, p === short ? 9 : 3), dash = { yaw: toward(p, goal), walk: 1, buttons: Button.sprint };
       if (p === runs && age > 11.3 && !over) return { ...dash, buttons: Button.sprint | (age > 13 && inTower(p.position[0], p.position[2])[0] > -4 && k % 8 < 2 ? Button.jump : 0) };
       // Walks off the edge without a jump.

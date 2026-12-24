@@ -103,7 +103,7 @@ export const areas = {
   nineWest: mark([134, levels[8], 67.5], 3),
   /** The part of the eighth floor that goes, and the part that stays. */
   leans: part(8, -16.2, 0.8, -2.2, 11.4), stays: part(8, -0.6, 0.8, 10, 11.4),
-  edge: mark(spot(8, 3, 4.6)),
+  edge: mark(spot(8, 3, 4.6)), boards: mark(spot(8, -4, 4.4)), cracks: part(8, -6.6, 1, 4.8, 8.4),
   eightA: mark(coreA(8)), eightB: mark(coreB(8)),
   racks: part(7, -16, -15, 10, 0),
   sixWindow: mark([134, levels[5], 67.5], 3),
@@ -143,8 +143,8 @@ const heaps: CompiledBuilding[] = piles.map(({ id, level, x, holds }) => {
   return {
     id, name: 'Furniture on floor ' + level, hero: false, enterable: false, min: [X - 2, y - 1, Z - 2], max: [X + 2, y + 3, Z + 2],
     panels: [wood(level, x, -1.9, 0.62, [1.0, 0.6, 0.34], holds ? HOLDS : 260), wood(level, x, -1.75, 1.72, [0.95, 0.46, 0.3], holds ? HOLDS : 200, 0.12),
-      // Mattresses and doors on their edge, between this flight and the one that goes up beside it.
-      wood(level, x - 0.95, -2.55, 0.95, [1.1, 1.35, 0.07], holds ? HOLDS : 260, Math.PI / 2)],
+      // Mattresses and doors on their edge, between this flight and the one that goes up beside it, as far as somebody could squeeze through.
+      wood(level, x - 0.95, -3.1, 1.35, [1.7, 1.75, 0.07], holds ? HOLDS : 260, Math.PI / 2)],
   };
 });
 export const RACKS = [-8.7, -6.8, -4.6, -2.4];

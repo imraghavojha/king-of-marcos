@@ -2,7 +2,7 @@ import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../
 import type { PlayerState } from '../../../src/shared/types.ts';
 import { AWAY, BACK, areas, piles, building, clearance, course, ladders, OPEN, spot, start, starts, START_YAW, structures, TO, floorOf } from './places.ts';
 import { brace, drops, fell, finale, follow, highest, linger, living, lowest, remap, standing } from './tower.ts';
-import { lean, leaning, settled, split } from './lean.ts';
+import { MOMENT, lean, leaning, settled, split } from './lean.ts';
 import { answered, cloth, helper, ROLLS, rolls } from './cloth.ts';
 import { banner, climbers, curious, empty, guard, hospital, rubble, run, runners, sewers, sidestep, tables } from './people.ts';
 import { open } from './floors.ts';
@@ -20,8 +20,6 @@ const alive = (id: string, tick: (c: C) => void): Beat => ({ id, when: (c) => (t
 const landed = (p: PlayerState) => !!p.stunt || p.stance !== 'air' && Math.abs(p.velocity[1]) < 3;
 /** One of them has his feet on a floor under this one, or hangs on a net. */
 const below = (c: C, level: number) => standing(c).some((p) => landed(p) && floorOf(p) < level);
-/** All of them have. */
-const allBelow = (c: C, level: number) => below(c, level) && living(c).every((p) => (p.health <= 0 || landed(p)) && floorOf(p) < level);
 /** Far enough away, or beside the van, which stands just at that distance. */
 const atVan = (p: PlayerState) => Math.hypot(p.position[0] - areas.van.center[0], p.position[2] - areas.van.center[2]) < 9;
 /** Once out, he stays out while he waits for the others, unless he goes back to it. */
@@ -115,7 +113,8 @@ export default {
     { vehicle: 'suburban', at: 'van', yaw: 0.9, tag: 'van' },
     { setProp: 'hang', active: false },
     { reward: 'ammo', at: 'viewing' }, { reward: 'heal', at: 'conference' },
-    { reward: 'ammo', at: spot(8, 1.4, 4.2) }, { reward: 'grenadeLauncher', at: spot(8, 3, 9) },
+    // Not on eight: whoever crosses the gap there should look back, and not at the floor.
+    { reward: 'ammo', at: spot(7, 4.2, 4.2) }, { reward: 'grenadeLauncher', at: spot(7, 6.2, 9) },
     { reward: 'ammo', at: spot(4, -10, 3.4) }, { reward: 'ammo', at: spot(4, 4, 4) }, { reward: 'heal', at: spot(4, -3, 3.2) },
     { reward: 'heal', at: spot(3, 3.6, 3.8) }, { reward: 'heal', at: spot(3, -8, 3.6) },
     { reward: 'ammo', at: 'lobbyStair' }, { reward: 'heal', at: 'counter' },
@@ -152,7 +151,7 @@ export default {
       id: 'knocking',
       goal: 'Whoever is knocking',
       region: ['upper'],
-      beacon: (c) => (split(c) && !settled(c) ? across(c) : highest(c) < 9 && !settled(c) ? 'leans' : c.person('guard')?.position ?? 'nineEast'),
+      beacon: (c) => (highest(c) < 9 && !settled(c) ? 'leans' : c.person('guard')?.position ?? 'nineEast'),
       arrive: [cue('nine/knock')],
       population: [
         { id: 'sleepers', kind: 'camp', at: spot(10, -11.6, 3.4), count: [6, 8, 10, 12], units: ['levy', 'engineer', 'climber', 'levy'], pose: 'sit' },
@@ -171,7 +170,32 @@ export default {
       ],
       nudge: (c) => (highest(c) > 9 ? [lines.idleKnock] : highest(c) === 8 ? [lines.desks] : [lines.idleKnock]),
       settle: [cue('nine/quiet')],
-      done: (c) => !!c.counters['guard/found'] || allBelow(c, 7),
+      done: (c) => !!c.counters['guard/found'],
+    },
+    {
+      // From nine into the room on eight that has no way on. lean.ts leads on from here, or past it if somebody is below already.
+      id: 'down',
+      goal: 'The red floor',
+      region: ['upper'],
+      enter: 'done',
+      beacon: 'leans',
+      pressure: { limit: 8, mobs: false, specials: false, every: [16, 24], rest: [18, 30], mix: ropes },
+      beats: always,
+      nudge: () => [lines.desks],
+      settle: [cue('nine/quiet')],
+      done: () => false,
+    },
+    {
+      // Entered from lean.ts, once they are all in the room and the floors above are down, and left from there as well.
+      id: 'lean',
+      region: ['upper'],
+      enter: 'done',
+      quiet: true,
+      beacon: (c) => across(c),
+      beats: always,
+      settle: [],
+      done: () => false,
+      big: MOMENT,
     },
     {
       id: 'cloth',
@@ -179,11 +203,9 @@ export default {
       region: ['red'],
       // The first of them who goes down does not take the others off the ninth floor.
       enter: 'done',
-      // Until the tower has split there is no way further down than eight.
-      beacon: (c) => (settled(c) ? 'loom' : split(c) ? across(c) : 'leans'),
+      beacon: 'loom',
       arrive: [cue('five/glow')],
       population: [
-        // From here on, because seven is cut off by the boards on eight until the building splits.
         { id: 'racks', kind: 'looters', at: spot(7, -3, -11), count: [4, 5, 6, 8], units: ['engineer', 'siphoneer', 'levy'] },
         { id: 'papers', kind: 'looters', at: spot(6, 7.6, 4.8), count: [5, 6, 7, 9], units: ['levy', 'engineer', 'crossbowman'] },
         { id: 'sewers', kind: 'camp', at: spot(5, -3, 3.2), count: [6, 6, 7, 8], units: ['levy', 'engineer', 'levy', 'sergeant'], pose: 'work', calm: true },
@@ -258,8 +280,8 @@ export default {
   ],
 } satisfies Mission;
 
-/** While it leans: over there, as soon as the boards are gone. And once they are, back to the edge they have come over, to see it go. */
-const across = (c: C) => (since(c, 'lean/split') < 0 ? 'leans' : since(c, 'lean/back') < 0 ? 'stays' : 'edge');
+/** While it leans: up to the boards that crack, as soon as they are gone well over the gap, and in the end to where one sees it go. */
+const across = (c: C) => (since(c, 'lean/split') < 0 ? 'boards' : since(c, 'lean/back') < 0 ? 'stays' : 'edge');
 /** Whoever of theirs is still after them close by gives up. */
 function armed(c: C) {
   const g = host(c), v = g.s.army.view, ids: number[] = [];
