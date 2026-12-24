@@ -111,6 +111,12 @@ const bridge: Piece[] = [
   ], [{ t: 0.35, what: 'crack', energy: 0.8 }, { t: 0.9, what: 'hit', at: [-2.3, 0, 0], energy: 0.7 }, { t: 11.4, what: 'crack', energy: 1 }]),
 ];
 
+// ---- The way out of the mud. Everybody who built the dam has carried something up here
+const ways: Piece = {
+  id: 'ways', at: [472, -43.2, 48.1], yaw: 0, keys: [],
+  blocks: [0, 1, 2, 3].map((k) => wood([-1.35 + 0.72 * k, 0.24 + 0.17 * k, 0], [0.4, 0.24 + 0.17 * k, 1.1])),
+};
+
 /** Height of somebody's feet in the river: his shoulders are out of it. */
 const AFLOAT = -43.25;
 /** The way the water goes, from the dam to the bridge, and up onto it. */
@@ -120,7 +126,7 @@ const ashore: Vec3[] = [across(-9, AFLOAT, 3), across(2, AFLOAT, 5), across(BANK
 
 export const RIDE = 9.5;
 export const course: CourseDef = {
-  pieces: [wagon, mast, ...bridge],
+  pieces: [wagon, mast, ...bridge, ways],
   lines: [
     { id: 'wave', kind: 'sweep', points: way, speed: RIDE, width: 1.6 },
     { id: 'ashore', kind: 'sweep', points: ashore, speed: 5, width: 0.8 },

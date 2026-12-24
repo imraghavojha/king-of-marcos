@@ -3,6 +3,7 @@ import { Course, toWorld, type Pose } from '../../../shared/course.ts';
 import { across, BANK, bays, crownY, damZ, down, inBed, PIN, wedges } from '../../../../content/missions/07-high-water/places.ts';
 import { MEN, torch } from '../../../../content/missions/07-high-water/bed.ts';
 import { course, GONE, MAST } from '../../../../content/missions/07-high-water/course.ts';
+import { PILE, POST, TOW as TOWED } from '../../../../content/missions/07-high-water/posts.ts';
 import { ANGLER, BOATS, CRATE, DRY, first, GRAVES, HEAP, HOOK, LOADS, MUD, NORTH, PLANTS, RICE, SOUTH, TABLE } from '../../../../content/missions/07-high-water/life.ts';
 import { ANIMS } from '../../../shared/constants.ts';
 import { clamp, face, mix, type Frame, type Model, type Score } from '../score.ts';
@@ -45,15 +46,16 @@ function dam(f: Frame) {
     const worked = f.active('pin') && f.s.objective?.id === 'water' ? (f.s.objective.progress ?? 0) : 0;
     f.put('pin', 'pin', [PIN[0], PIN[1] + 0.1, PIN[2] - 0.15 + 0.22 * worked], { yaw: 0, roll: worked * 0.3 * Math.sin(f.t * 9), far: 130 });
     if (f.active('pin')) f.light('pinLight', [PIN[0], PIN[1] + 0.9, PIN[2] + 0.9], 420, 6, 0xffc887, 120);
-  } else if (f.has('dam/jet2')) {
+  } else if (f.has('dam/burst')) {
     // What was behind it, and more of it every second.
-    const full = clamp(f.age('dam/jet2') / 4.2);
+    const full = clamp(f.age('dam/burst') / 4.2);
     for (const [i, x] of [0, -0.7, 0.8].entries()) if (full > i * 0.3) f.put('burst' + i, 'jet', [PIN[0] + x * full, PIN[1] + 0.25 - 0.1 * i, PIN[2] - 0.4], { size: 0.8 + 1.5 * full + 0.07 * Math.sin(f.t * 29 + i), yaw: 0.22 * x, far: 190 });
     for (let i = 0; i < 4; i++) f.put('burstFoot' + i, 'boil', [PIN[0] + 1.9 * Math.sin(i * 1.7 + f.t), -43.7, PIN[2] + 2.4 + (2 + i) * full], { size: 0.4 + 0.7 * full, yaw: f.t * 3 + i, far: 140 });
   }
   for (const [k, at] of wedges.entries()) {
     if (f.active('wedge' + k)) {
-      f.put('wedge' + k, 'wedge', at, { size: 1.15, roll: (f.s.objective?.id === 'dam' ? (f.s.objective.progress ?? 0) : 0) * 0.12 * Math.sin(f.t * 21), far: 90 });
+      const worked = f.s.objective?.id === 'dam' && f.s.players.some((p) => Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < 3.6) ? (f.s.objective.progress ?? 0) : 0;
+      f.put('wedge' + k, (['wedge', 'brace', 'kingPost'] as const)[k], at, { size: k ? 1 : 1.15, roll: worked * (k ? 0.03 : 0.12) * Math.sin(f.t * (k ? 9 : 21)), pitch: k === POST ? -0.12 * worked : 0, far: 130 });
       if (f.is('bed', 'dam')) f.light('wedgeLight' + k, f.at(at, 0, 0.7, 0.5), 260, 4.5, 0xffc887);
     } else if (f.has('dam/jet' + k)) {
       const out = clamp(f.age('dam/jet' + k) / 1.5);
@@ -88,11 +90,20 @@ function standard(f: Frame) {
     f.put('standard' + i, i === 1 ? 'warClothMiddle' : 'warCloth', toWorld(pose, [(i - 1) * 0.94, MAST - 0.56, 0.02 * (i % 2)]), { ...lie, pitch: lie.pitch + sway, far: 330 });
   }
   if (under) return;
+  // The big drum looks up the bed, towards the dam. Rain jumps off its skin at every stroke, and there are fifty between two.
+  const beat = f.age('drum/beat'), ours = f.has('drum') && f.recent('drum/beat', 1.6), hit = beat >= 0 ? Math.max(0, 1 - beat / 0.35) : 0, skin = toWorld(wagon, [0, 1.04, -1.25]), side = angles(wagon.r).yaw;
+  f.put('warDrum', 'warDrum', skin, { yaw: side, size: 1 + 0.012 * hit * Math.sin(f.t * 60), far: 150 });
+  if (hit > 0) for (let i = 0; i < 5; i++) f.put('skinRain' + i, 'spray', f.at(skin, 0.5 * Math.sin(i * 2.5), 1 + 0.4 * Math.cos(i * 2.5), -0.6 - 0.7 * (1 - hit), side), { size: 0.3 + 0.3 * (1 - hit), far: 60 });
+  if (!ours) for (const k of [0, 1]) f.put('mallet' + k, 'mallet', f.at(skin, 0.75 - 0.2 * k, 0.03, -0.62, side), { yaw: side + 1.2 + 0.3 * k, far: 50 });
+  else for (const [k, p] of f.s.players.filter((q) => Math.hypot(q.position[0] - skin[0], q.position[2] - skin[2]) < 4.2).slice(0, 2).entries()) for (const s of [-1, 1]) {
+    // One arm after the other, over the shoulder.
+    const up = Math.max(0, Math.sin((beat / 1.5) * Math.PI + (s + 1) * 0.6 + k)), yaw = face(p.position, skin);
+    f.put('mallet' + k + s, 'mallet', f.at(p.position, 0.28 * s, 1.15 + 0.45 * up, -0.35, yaw), { yaw, pitch: 0.9 * up - 0.1 });
+  }
   const at = toWorld(wagon, [0, 1.04, 1.45]);
   f.put('wagonFire', 'fireBasket', at, { yaw: 0.4, size: 0.8, far: 170 });
   f.put('wagonBlaze', 'torchFire', f.at(at, 0, 0.92), { size: 1.05, far: 260 });
   f.light('wagonLight', f.at(at, 0, 2), 3200 * flicker(f, 17), 19, FIRE, 230);
-  f.put('wagonDrum', 'drum', toWorld(wagon, [0, 1.04, -0.9]), { yaw: 0.3, far: 130 });
 }
 /** The fires at both ends of their bridge, and one on the length that floats away with it. It is what one swims towards. */
 function crossing(f: Frame) {
@@ -141,14 +152,41 @@ function wave(f: Frame) {
 interface Man { at: Vec3; yaw: number; anim: string }
 /** Everybody with something else to do, by his number. Those too far away to be sent are missing. */
 function folk(f: Frame) {
-  const a = f.s.soldiers, last = first('boats') + 1, men = new Map<number, Man>();
+  const a = f.s.soldiers, last = first('gang') + 3, men = new Map<number, Man>();
   for (let i = 0; i < a.count; i++) { const n = a.id[i] - 1; if (n >= MEN && n < last && a.anim[i] !== DEATH) men.set(n, { at: [a.x[i], a.y[i], a.z[i]], yaw: a.yaw[i], anim: ANIMS[a.anim[i]] }); }
   return men;
 }
 const TOW = 1;
+/** The man with the lamp, the men at the post, the timber on somebody's shoulder, and the chain. */
+function pins(f: Frame) {
+  if (f.has('dam/breaks')) return;
+  const men = folk(f), he = men.get(first('watch')), gang = first('gang');
+  if (he && !f.has('life/watch/over')) {
+    // The light on the crown says when he looks. It is there a moment before he is.
+    const hand = f.at(he.at, 0.3, he.anim === 'spot' ? 1.05 : 0.85, he.anim === 'spot' ? -0.7 : -0.25, he.yaw), looks = he.anim === 'spot';
+    f.put('watchLamp', 'lamp', hand, { far: 90 });
+    f.light('watchFire', f.at(hand, 0, looks ? -0.5 : 0.2, looks ? -1.6 : 0, he.yaw), looks ? 1500 * flicker(f, 5) : 220, looks ? 8 : 5, 0xffd9a0, 150);
+  }
+  // Two of them hold a beam against the post, for as long as all three believe in it.
+  if (men.has(gang + 1) && !f.has('life/gang/over') && f.active('wedge2')) f.put('gangBeam', 'propTimber', [wedges[POST][0] + 1.25, crownY + 0.75, damZ + 0.5], { yaw: 1.35, pitch: 0.42 + 0.02 * Math.sin(f.t * 3), far: 90 });
+  f.put('timberPile', 'timberPile', PILE, { ground: true, yaw: 0.7, far: 110 });
+  f.lamp('pileLamp', f.at(PILE, -1, 0.05, -0.6), true, 120);
+  for (const p of f.s.players) if (f.has('plank/up/' + p.id) && !(f.age('plank/down/' + p.id) >= 0 && f.age('plank/down/' + p.id) <= f.age('plank/up/' + p.id))) f.put('timber' + p.id, 'propTimber', p.position, { carrier: p.id });
+  // From the brace to the bus. What was a brace a moment ago goes behind it over the lawn.
+  const bus = f.s.vehicles.find((v) => v.kind === 'bus');
+  if (!bus) return;
+  const [qx, qy, qz, qw] = bus.rotation, nose = Math.atan2(2 * (qw * qy + qx * qz), 1 - 2 * (qy * qy + qx * qx));
+  const back = (d: number, y: number): Vec3 => [bus.position[0] + Math.sin(nose) * d, bus.position[1] + y, bus.position[2] + Math.cos(nose) * d], rear = back(5.05, 0.55), out = f.age('tow/out');
+  if (f.active('wedge' + TOWED)) { const ring = f.at(wedges[TOWED], 0.2, 0.12, -0.05), long = Math.hypot(rear[0] - ring[0], rear[2] - ring[2]); rope(f, 'chain', ring, rear, Math.max(0.02, 0.9 - 0.06 * long), 'chain', 18); }
+  else if (out >= 0) {
+    const log = back(8.4, 0.1), jump = 0.25 * Math.max(0, 1 - out) * Math.abs(Math.sin(out * 9));
+    f.put('dragged', 'brace', [log[0], log[1] + 0.2 + jump, log[2]], { ground: out > 1, yaw: nose, pitch: 1.15, far: 110 });
+    rope(f, 'chain', rear, back(7.3, 0.3), 0.12, 'chain', 4);
+  }
+}
 /** A rope from here to there, hanging a little. */
-function rope(f: Frame, key: string, a: Vec3, b: Vec3, slack: number, model: Model = 'tow') {
-  const long = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.min(9, Math.max(1, Math.ceil(long / TOW)));
+function rope(f: Frame, key: string, a: Vec3, b: Vec3, slack: number, model: Model = 'tow', most = 9) {
+  const long = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.min(most, Math.max(1, Math.ceil(long / TOW)));
   const on = (t: number): Vec3 => { const p = mix(a, b, t); return [p[0], p[1] - slack * 4 * t * (1 - t), p[2]]; };
   for (let i = 0; i < n; i++) { const p = on(i / n), q = on((i + 1) / n), d = Math.hypot(q[0] - p[0], q[2] - p[2]); f.put(key + i, model, mix(p, q, 0.5), { yaw: Math.atan2(q[0] - p[0], q[2] - p[2]), pitch: -Math.atan2(q[1] - p[1], d), size: (Math.hypot(d, q[1] - p[1]) / TOW) * 1.02, far: 60 }); }
 }
@@ -330,6 +368,7 @@ export const highWater: Score = (f) => {
   if (f.s.course) works.state = f.s.course;
   works.now = f.s.tick;
   dam(f);
+  pins(f);
   standard(f);
   crossing(f);
   torches(f);

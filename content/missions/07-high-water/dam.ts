@@ -86,7 +86,11 @@ export function dam(c: C) {
   rail(c);
   blasts(c);
   const n = count(c);
-  wedges.forEach((_, k) => { if (out(c, k) && mark(c, 'jet/' + k + '/' + (c.counters['mended/' + k] ?? 0))) c.act(cue('dam/jet' + k)); });
+  wedges.forEach((_, k) => { if (out(c, k) && mark(c, 'jet/' + k + '/' + (c.counters['mended/' + k] ?? 0))) {
+    c.act(cue('dam/jet' + k));
+    // Whoever has pulled one does not pull it twice.
+    c.act({ checkpoint: true });
+  } });
   if (n >= 1) mark(c, 'dam/leaks');
   if (n >= 2 && mark(c, 'dam/alarm')) {
     for (const a of [cue('drum/stops'), cue('horn'), { group: 'crew', pose: 'join' }] as Action[]) c.act(a);

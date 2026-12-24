@@ -144,6 +144,47 @@ export const river = {
     for (let i = 0; i < 7; i++) p.egg(i % 3 ? 0x8b7a5e : 0x6e5c42, [Math.cos(i * 0.9) * 0.9, 0.1 * Math.sin(i * 3), Math.sin(i * 0.9) * 0.6], [1.5, 0.9 + 0.2 * (i % 2), 1.2], [0, i, 0.2 * Math.sin(i)]);
     for (let i = 0; i < 16; i++) p.egg(0xd8d3c4, [1.3 * Math.sin(i * 2.4), 0.42 + 0.24 * Math.cos(i * 1.7), 0.8 * Math.cos(i * 2.4)], [0.34, 0.2, 0.3], [0, i, 0]);
   },
+  /** A beam as long as a car, with an iron shoe, and the ring where the chain is. It stands with its foot in the mud and its head under the crown. */
+  brace(p: Part) {
+    p.box(oak, [0, -0.75, 0.25], [0.34, 2.5, 0.36], [0.42, 0, 0], 0.03);
+    p.box(iron, [0, 0.32, -0.23], [0.4, 0.3, 0.42], [0.42, 0, 0], 0.02);
+    p.box(iron, [0, -1.72, 0.72], [0.42, 0.34, 0.44], [0.42, 0, 0], 0.02);
+    p.ring(iron, [0.22, 0.12, -0.05], 0.3, 0.3, [0, 1.571, 0]);
+    for (const y of [-0.3, -0.9]) p.box(wet, [0.01, y, 0.25 - 0.45 * (y + 0.75)], [0.37, 0.05, 0.39], [0.42, 0, 0]);
+  },
+  /** The king post: a tree with its bark still on, two collars, and a mallet that leans on it. */
+  kingPost(p: Part) {
+    p.rod(wet, [0, -2.3, 0.05], [0.02, 0.95, 0], 0.36);
+    for (const y of [-0.1, 0.62]) p.rod(iron, [0.01, y - 0.05, 0], [0.01, y + 0.05, 0], 0.41);
+    p.box(0xd6b98a, [0.02, 0.96, 0], [0.24, 0.03, 0.24], undefined, 0.01);
+    for (const s of sides) p.rod(oak, [s * 0.75, -0.18, -0.3], [s * 0.05, 0.7, 0], 0.13);
+    p.box(cloth, [0, 0.3, 0.17], [0.3, 0.26, 0.05]);
+    p.rod(oak, [0.42, -0.22, 0.2], [0.24, 0.62, 0.12], 0.04);
+    p.box(iron, [0.23, 0.68, 0.12], [0.3, 0.14, 0.14], [0, 0, 0.2], 0.015);
+  },
+  /** One metre of chain along z: links turned against each other. */
+  chain(p: Part) {
+    for (let i = 0; i < 6; i++) p.ring(iron, [0, 0, -0.42 + i * 0.167], 0.12, 0.2, i % 2 ? [1.571, 0, 0] : [1.571, 0, 1.571]);
+  },
+  /** Trunks and porch beams, thrown on a heap. */
+  timberPile(p: Part) {
+    for (let i = 0; i < 9; i++) { const row = i < 4 ? 0 : i < 7 ? 1 : 2, x = (i - [1.5, 5, 7.5][row]) * 0.27; p.rod(i % 3 ? oak : wet, [x + 0.03 * Math.sin(i * 5), 0.13 + 0.22 * row, -1.25 - 0.12 * Math.sin(i * 3)], [x - 0.04 * Math.sin(i * 4), 0.13 + 0.22 * row, 1.25 + 0.14 * Math.cos(i * 2)], 0.2); }
+    for (const z of [-0.8, 0.8]) p.rod(iron, [-0.62, 0, z], [-0.6, 0.5, z], 0.05);
+  },
+  /** The big one: a brewer's kettle with a cow's hide over it, on a cradle, taller than whoever beats it. It looks up the bed. */
+  warDrum(p: Part) {
+    p.rod(0x7a3227, [0, 0.98, -0.42], [0, 0.98, 0.42], 1.62);
+    for (const z of [-0.4, 0.4]) p.rod(oak, [0, 0.98, z - 0.05], [0, 0.98, z + 0.05], 1.72);
+    p.rod(0xd9c9a6, [0, 0.98, -0.47], [0, 0.98, -0.44], 1.6);
+    p.rod(0xb79a6c, [0, 0.98, -0.476], [0, 0.98, -0.468], 0.62);
+    for (let i = 0; i < 14; i++) { const a = i * 0.4488, b = a + 0.2244; p.rod(paper, [0.84 * Math.cos(a), 0.98 + 0.84 * Math.sin(a), -0.38], [0.84 * Math.cos(b), 0.98 + 0.84 * Math.sin(b), 0.38], 0.028); }
+    for (const s of sides) { p.rod(oak, [s * 0.95, 0, -0.45], [s * 0.6, 0.62, 0], 0.11); p.rod(oak, [s * 0.95, 0, 0.45], [s * 0.6, 0.62, 0], 0.11); }
+  },
+  /** A stick as thick as a wrist with a head of felt. */
+  mallet(p: Part) {
+    p.rod(oak, [0, 0, 0], [0, 0, -0.62], 0.045);
+    p.egg(0xb5a98c, [0, 0, -0.68], [0.17, 0.17, 0.2]);
+  },
   propTimber(p: Part) {
     p.rod(oak, [0, 0, -1.2], [0, 0, 1.2], 0.15);
     p.box(iron, [0, 0, -1.2], [0.2, 0.2, 0.14]);

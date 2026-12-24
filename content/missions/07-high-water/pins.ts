@@ -43,7 +43,7 @@ function watchman(c: C) {
   const leans = v.anim[i] === facing('spot') && wayOf(s, m) === '';
   const seen = leans && up(c).some((p) => p.vehicle === null && !hauls(c, p.id) && Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) < 8 && p.position[2] > v.z[i] + 1
     // Low and still, he is one more trunk among the others.
-    && (p.stance !== 'crouch' || since(c, 'saw/at') < 0.3)
+    && (p.stance !== 'crouch' || (m['saw/at'] !== undefined && since(c, 'saw/at') < 0.3))
     && !g.world.covered(v.x[i], v.y[i] + 1.6, v.z[i] + 0.3, p.position[0], p.position[1] + 1.2, p.position[2]));
   m['watch/eye'] = Math.max(0, (m['watch/eye'] ?? 0) + (seen ? 1 : -0.5));
   // A second and a bit, in which the light stops and he bends further.
@@ -60,19 +60,19 @@ function timber(c: C) {
   const g = host(c), m = c.counters, gang = first('gang'), v = g.s.army.view;
   if (g.events.some((e) => e.type === 'mission' && e.phase === 'plank')) {
     const p = up(c).filter((q) => q.vehicle === null && !hauls(c, q.id)).sort((a, b) => flat(a.position, PILE) - flat(b.position, PILE))[0];
-    if (p && flat(p.position, PILE) < 3) { m['plank/' + p.id] = c.tick; c.act(cue('plank/up')); if (mark(c, 'plank/first') && fooled(c)) c.act(lines.plank); }
+    if (p && flat(p.position, PILE) < 3) { m['plank/' + p.id] = c.tick; c.act(cue('plank/up/' + p.id)); if (mark(c, 'plank/first') && fooled(c)) c.act(lines.plank); }
   }
   for (const p of g.s.players) {
     const key = 'plank/' + p.id, odd = 'plank/odd' + p.id;
     if (m[key] === undefined) continue;
     const busy = g.events.some((e) => (e.type === 'shot' && e.shooter === p.id) || (e.type === 'playerHurt' && e.player === p.id)) || c.melee(p.id);
-    if (p.health <= 0 || p.vehicle !== null || p.stunt || busy || loose(c)) { delete m[key]; delete m[odd]; c.act(cue('plank/down')); continue; }
+    if (p.health <= 0 || p.vehicle !== null || p.stunt || busy || loose(c)) { delete m[key]; delete m[odd]; c.act(cue('plank/down/' + p.id)); continue; }
     if (!fooled(c)) continue;
     // Nobody runs with a timber. Not for pay, and not here.
     const near = flat(p.position, wedges[POST]) < 11, fast = Math.hypot(p.velocity[0], p.velocity[2]) > 4.6;
     m[odd] = Math.max(0, (m[odd] ?? 0) + (near && fast ? 1 : -0.5));
     if (m[odd] > 12 && mark(c, 'plank/fire')) c.act(lines.fire);
-    if (m[odd] > 50) { delete m[key]; delete m[odd]; c.act(cue('plank/down')); alarm(c, 'gang'); continue; }
+    if (m[odd] > 50) { delete m[key]; delete m[odd]; c.act(cue('plank/down/' + p.id)); alarm(c, 'gang'); continue; }
     if (flat(p.position, wedges[POST]) < 3.4 && Math.abs(p.position[1] - wedges[POST][1]) < 1.2 && mark(c, 'post/hold')) for (const a of [cue('post/hold'), lines.hold] as Action[]) c.act(a);
   }
   // With a lever, and three men who help, it takes half the time.
@@ -144,6 +144,8 @@ export function next(c: C): Vec3 | null {
   if (k === POST) return fooled(c) && !carrier ? PILE : wedges[POST];
   const v = bus(c);
   if (!v || v.health <= 0) return wedges[TOW];
+  // Out of the mud at the end of the crown, and not through whoever stands in the bed.
+  if (me.position[1] < -42 && me.position[0] < 474) return [476.5, -41.4, 44.6];
   return up(c).some((p) => flat(p.position, v.position) < 5) ? road(c, me) : [...v.position];
 }
 /** East over the grass and on along University Drive. */

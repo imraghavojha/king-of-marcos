@@ -112,11 +112,13 @@ export function moment(c: C) {
   }
   // The wall groans, and whoever has eyes looks for the way out. A few stay with him, one more for each player: the drum and the
   // last pin are walks past men with something else on their minds, not another battle.
-  if ((c.id === 'drum' || (c.id === 'water' && !step)) && c.tick % 45 === 0) {
+  if ((c.id === 'drum' || (c.id === 'dam' && c.elapsed > 4) || (c.id === 'water' && !step)) && c.tick % 45 === 0) {
     const a = s.army, v = a.view, near = (i: number) => Math.min(...s.players.map((p) => Math.hypot(v.x[i] - p.position[0], v.z[i] - p.position[2]))), up: number[] = [];
-    for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !v.engine[i] && near(i) < 70) up.push(i);
-    up.sort((i, j) => near(i) - near(j));
-    for (const i of up.slice(2 + s.players.length)) if (i >= MEN || c.id !== 'drum') pose(g, i, 'flee');
+    for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !v.engine[i] && near(i) < 70 && (i >= MEN || c.id === 'water')) up.push(i);
+    // At the dam those with the hammers stay before all others.
+    const first = (i: number) => near(i) - (a.groups[a.group[i]] === 'crew' ? 99 : 0);
+    up.sort((i, j) => first(i) - first(j));
+    for (const i of up.slice((c.id === 'water' ? 2 : 1) + s.players.length)) if (a.groups[a.group[i]] !== 'crew') pose(g, i, 'flee');
   }
   letRampGo(c);
   if (!step || step === 'over') return;

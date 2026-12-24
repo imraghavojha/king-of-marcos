@@ -20,16 +20,18 @@ export const BEATS = 20, CLEAR = 31;
 /** Somebody beats it, now. */
 export const calls = (c: C) => since(c, 'drum/stroke') >= 0 && since(c, 'drum/stroke') < 1.2 && c.id === 'drum';
 export const beaten = (c: C) => since(c, 'drum/done') >= 0;
-/** For as long as they are in the drum's hands they fight nobody. It lets go of them when they see somebody at the pin. */
-export const tame = (c: C) => calls(c) || (beaten(c) && (c.big === '' || c.big === 'over'));
+/** For as long as they are in the drum's hands they fight nobody, and they wait for the next stroke before they do anything else. It lets go of them when they see somebody at the pin. */
+const HEARS = 11;
+export const tame = (c: C) => (c.id === 'drum' && since(c, 'drum/stroke') >= 0 && since(c, 'drum/stroke') < HEARS) || (beaten(c) && (c.big === '' || c.big === 'over'));
 const cue = (signal: string): Action => ({ signal });
 
 export function drum(c: C) {
   const m = c.counters, now = m['work/bigDrum'] ?? 0;
   if (c.id !== 'drum') return;
   if (now > (m['drum/was'] ?? 0)) { m['drum/stroke'] = c.tick; mark(c, 'drum/begun'); if (c.tick - (m['drum/last'] ?? -99) >= 45) { m['drum/last'] = c.tick; c.act(cue('drum/beat')); } }
-  m['drum/was'] = now;
   // Not by the clock alone. It is over when there is room.
   if (now > (BEATS - 0.5) * 30 && head(c) < CLEAR - 3 && c.prop('bigDrum')?.active) m['work/bigDrum'] = (BEATS - 0.5) * 30;
+  // After that, or a hand that is held there would not be heard any more.
+  m['drum/was'] = m['work/bigDrum'] ?? 0;
   if (c.used('bigDrum') && !c.prop('bigDrum')?.active && mark(c, 'drum/done')) c.act(cue('drum/turns'));
 }

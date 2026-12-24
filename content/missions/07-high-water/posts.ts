@@ -18,8 +18,8 @@ const hammer = (first: number): Leg[] => [{ s: first, anim: 'operate', face: woo
 
 export const posts: Scene[] = [
   {
-    // One man with a lamp. Four times in a minute he hangs over the parapet and looks at what holds the river.
-    id: 'watch', units: ['levy'], at: [walk[0]], contingent: 'guild', sees: 8, stare: 1.6, near: 'fight', loud: 'fight', alarm: 'fight',
+    // One man with a lamp. Three times on each round he hangs over the parapet and looks at what holds the river. What he does not light he does not see, pins.ts, unless it is beside him.
+    id: 'watch', units: ['levy'], at: [walk[0]], contingent: 'guild', sees: 3, stare: 1.6, near: 'fight', loud: 'fight', alarm: 'fight',
     ways: { '': { from: 0, men: [[lean(TOW, 3), go(walk[1], 1.15), lean(SAW, 4), go(walk[2], 1.05), { s: 2.5, anim: 'idle', face: [444, 34] }, go(walk[1], 1.05), lean(SAW, 4), go(walk[0], 1.15)]] } },
   },
   {

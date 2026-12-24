@@ -7,6 +7,8 @@ import { ANIMS } from '../../src/shared/constants.ts';
 import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
 import { ANGLER, BOATS, CRATE, first, floats, GRAVES, HEAP, HOOK, MUD, NORTH, RICE, scenes, SOUTH, TABLE, YARD } from '../../content/missions/07-high-water/life.ts';
 import { inBed, wedges } from '../../content/missions/07-high-water/places.ts';
+import { SKIN } from '../../content/missions/07-high-water/drum.ts';
+import { pull } from '../../content/missions/07-high-water/dam.ts';
 import { pointer } from '../../content/missions/07-high-water/moment.ts';
 import { BOAT_Y, GRAVE_Y, highWater } from '../../src/client/stage/missions/07.ts';
 import { Timeline } from '../../src/client/stage/score.ts';
@@ -45,8 +47,8 @@ const busy = (g: Game, id: string) => crowd(g, id).every((m) => m.pose === 8);
 const told = (g: Game, id: string) => g.s.told.some((t) => t.id === id);
 /** In front of a man, so many metres off. */
 const facing = (m: { x: number; z: number; yaw: number }, d: number, y: number): Vec3 => [m.x - Math.sin(m.yaw) * d, y, m.z - Math.cos(m.yaw) * d];
-/** The first wedge out: the drum stops and everybody knows. */
-const drum = (g: Game) => hold(g, 10, [wedges[1][0], -41.35, 44.6], { buttons: Button.use, until: (e) => said(e, 'drum/stops') });
+/** The second pin out: the drum stops and everybody knows. */
+const drum = (g: Game) => { hold(g, 1, [wedges[1][0], -41.35, 44.6]); for (const k of [0, 2]) pull(ctx(g), 'wedge' + k); return hold(g, 5, AWAY, { until: (e) => said(e, 'drum/stops') }); };
 
 test('all of it goes on without anybody', () => {
   const g = start(), cues = new Map<string, number>(), was = new Map<number, [number, number, number, number]>(), paths = new Map<number, number>();
@@ -221,8 +223,8 @@ test('the angler: shares what is in his cup, points at whoever shoots, and packs
   assert.ok(him()[0] > 510, String(him()));
 });
 
-test('the saw: that wedge is half through already', () => {
-  const time = (k: number) => { const g = start(); let t = 0; hold(g, 10, [wedges[k][0], -41.35, 44.6], { buttons: Button.use, each: (_, s) => (t = s), until: (e) => said(e, 'wedge' + k) }); return t; };
+test('the saw: that one is half through already', () => {
+  const time = (k: number) => { const g = start(); let t = 0; hold(g, 34, [wedges[k][0], -41.35, 44.6], { buttons: Button.use, each: (_, s) => (t = s), until: (e) => said(e, 'wedge' + k) }); return t; };
   const [saw, other] = [time(0), time(1)];
   assert.ok(saw < other - 2.5 && saw > 3.5, `${saw} ${other}`);
 });
@@ -242,7 +244,10 @@ test('four graves: whoever keeps the candles lit may pass the men who dug there'
 
 /** Both wedges, the pin, and then wherever the arrow points until it is over. */
 function flood(g: Game, until: (g: Game) => boolean) {
-  for (const k of [0, 1]) hold(g, 9, [wedges[k][0], -41.35, 44.6], { buttons: Button.use, until: (e) => said(e, 'wedge' + k) });
+  hold(g, 1, [wedges[1][0], -41.35, 44.6]);
+  for (const k of [0, 1, 2]) pull(ctx(g), 'wedge' + k);
+  hold(g, 1, AWAY);
+  assert.ok(said(hold(g, 34, [SKIN[0], SKIN[1], SKIN[2] - 1], { buttons: Button.use, until: (e) => said(e, 'drum/turns') }), 'drum/turns'));
   hold(g, 14, [464.2, -43.8, 47.4], { until: (e) => said(e, 'big/pin') });
   for (let i = 0; i < 120 * 30 && !until(g); i++) {
     const to = pointer(ctx(g)), p = g.s.players[0], base = { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: p.yaw, pitch: 0, weaponSlot: 0, buttons: 0 };
