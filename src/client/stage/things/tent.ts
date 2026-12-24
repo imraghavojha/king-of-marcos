@@ -19,10 +19,10 @@ export const SEAT: Vec3 = [0.56, 0, 0.1];
 /** A tent of a camp: which, where, where its mouth looks, and how the ground under it leans (towards the mouth, towards +x). */
 export type Pitched = readonly [name: Model, at: Vec3, yaw: number, pitch?: number, roll?: number];
 const LIT: Partial<Record<string, 1 | -1>> = { tentToll: 1, tentOfficer: 1, tentBell: 1, tentPatched: -1 };
-/** For the camp of a mission. Puts up the tents, and in every lit one the lantern on its keg and what light comes of it. */
-export function encamp(f: Frame, key: string, list: readonly Pitched[], far = 150): void {
+/** For the camp of a mission. Puts up the tents, and in every lit one the lantern on its keg and what light comes of it. `ground` false where the mission draws a ground of its own. */
+export function encamp(f: Frame, key: string, list: readonly Pitched[], far = 150, ground = true): void {
   for (const [k, [name, at, yaw, pitch = 0, roll = 0]] of list.entries()) {
-    f.put(key + k, name, at, { yaw, pitch, roll, ground: true, far });
+    f.put(key + k, name, at, { yaw, pitch, roll, ground, far });
     const side = LIT[name]; if (!side) continue;
     const lamp = f.at(at, LAMP[0] * side, 0.35, LAMP[2], yaw);
     f.put(key + k + 'lamp', 'tollLantern', lamp, { yaw: k, far: 40 });

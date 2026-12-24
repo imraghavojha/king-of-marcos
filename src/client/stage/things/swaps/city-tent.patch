@@ -1,0 +1,48 @@
+diff --git a/src/client/world/buildings/occupation.ts b/src/client/world/buildings/occupation.ts
+index f886a2da..63499b34 100644
+--- a/src/client/world/buildings/occupation.ts
++++ b/src/client/world/buildings/occupation.ts
+@@ -4,5 +4,5 @@ import type { Contingent, Occupation } from './api.ts';
+ import type { Context } from './facade.ts';
+ import { PanelFlag, type Opening } from './look.ts';
+-import { Frame, MeshSink, box, hex, layerOf, polygon, tube, type Look } from './mesh.ts';
++import { Frame, MeshSink, box, hex, layerOf, polygon, tube, type Look, UV_BASE } from './mesh.ts';
+ import { stain } from './walls.ts';
+ import { seeded } from './wounds.ts';
+@@ -75,12 +75,30 @@ function scaffold(sink: MeshSink, f: Frame, p: Panel, down: number) {
+ }
+ 
++/** On a roof. Its cloth hangs from the ridge to the hem and is tight only where two widths are sewn together. */
+ function tent(sink: MeshSink, f: Frame, y: number, w: number, d: number, who: Contingent) {
+-  const h = 2, stripe = look('canvas', ARMS[who].field, 0.5);
+-  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) {
+-    const x0 = -w + (2 * w * i) / 4, x1 = x0 + w / 2, l = Math.hypot(h, d), side: Vec3[] = [[x0, y + 0.05, s * d], [x1, y + 0.05, s * d], [x1, y + h, 0], [x0, y + h, 0]], cloth = i % 2 && who !== 'pilgrims' ? stripe : TENT, uv: [number, number][] = [[x0, 0], [x1, 0], [x1, l], [x0, l]];
+-    polygon(sink, f, side, [0, d / l, (s * h) / l], cloth, uv); polygon(sink, f, side, [0, -d / l, (-s * h) / l], cloth, uv, { ao: 0.6 });
++  const h = 2, stripe = look('canvas', ARMS[who].field, 0.5), l = Math.hypot(h, d), rows = 3, cols = 2;
++  // u along the ridge, v down the slope.
++  const at = (s: number, u: number, v: number): Vec3 => {
++    const free = Math.sin(u * 4 * Math.PI) ** 2, ends = Math.sin(Math.PI * u), belly = 0.17 * 4.34 * v ** 1.35 * (1 - v) ** 0.85 * (0.4 + 0.6 * free) * Math.min(1, ends * 3), hem = 0.03 + 0.07 * free;
++    return [-w + 2 * w * u, y + (h - 0.09 * ends) * (1 - v) + hem * v - (belly * d) / l, s * ((d - 0.06 * free) * v - (belly * h) / l)];
++  };
++  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) for (const face of [1, -1]) {
++    const cloth = i % 2 && who !== 'pilgrims' ? stripe : TENT, points: number[] = [];
++    for (let j = 0; j <= rows; j++) for (let k = 0; k <= cols; k++) {
++      const u = (i + k / cols) / 4, v = j / rows, e = 0.02, p = at(s, u, v), a = at(s, Math.min(1, u + e), v), b = at(s, Math.max(0, u - e), v), c = at(s, u, Math.min(1, v + e)), o = at(s, u, Math.max(0, v - e));
++      const du = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dv = [c[0] - o[0], c[1] - o[1], c[2] - o[2]], n = [du[1] * dv[2] - du[2] * dv[1], du[2] * dv[0] - du[0] * dv[2], du[0] * dv[1] - du[1] * dv[0]], q = (-s * face) / Math.hypot(n[0], n[1], n[2]);
++      points.push(sink.vertex(f.point(...p), f.direction(n[0] * q, n[1] * q, n[2] * q), UV_BASE + p[0], UV_BASE + l * (1 - v), cloth, face > 0 ? 1 : 0.6));
++    }
++    for (let j = 0; j < rows; j++) for (let k = 0; k < cols; k++) {
++      const p = points[j * (cols + 1) + k], q = points[j * (cols + 1) + k + 1], r = points[(j + 1) * (cols + 1) + k + 1], t = points[(j + 1) * (cols + 1) + k];
++      if (s * face < 0) { sink.triangle(p, q, r); sink.triangle(p, r, t); } else { sink.triangle(p, r, q); sink.triangle(p, t, r); }
++    }
++  }
++  // The ends are shut, and drawn in a little on the wind's side.
++  for (const n of [-1, 1]) polygon(sink, f, [[n * w, y + 0.03, -d], [n * w, y + 0.03, d], [n * w, y + h, 0]], [n, 0, 0], TENT, [[0, 0], [2 * d, 0], [d, h]]);
++  for (const x of [-w, w]) {
++    tube(sink, f, [x, y, 0], [x, y + h + 0.25, 0], 0.035, LOG, 6);
++    for (const s of [-1, 1]) tube(sink, f, [x, y + h, 0], [x + Math.sign(x) * 0.15, y + 0.02, s * (d + 0.2)], 0.008, ROPE, 3);
+   }
+-  for (const n of [-1, 1]) polygon(sink, f, [[-w, y + 0.05, -d], [-w, y + 0.05, d], [-w, y + h, 0]], [n, 0, 0], TENT, [[0, 0], [2 * d, 0], [d, h]]);
+-  for (const x of [-w, w]) tube(sink, f, [x, y, 0], [x, y + h + 0.25, 0], 0.035, LOG, 6);
+ }
+ 

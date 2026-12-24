@@ -1,0 +1,42 @@
+diff --git a/src/client/stage/bowl/index.ts b/src/client/stage/bowl/index.ts
+index b6eb92cd..55a79577 100644
+--- a/src/client/stage/bowl/index.ts
++++ b/src/client/stage/bowl/index.ts
+@@ -29,5 +29,6 @@ export class Bowl {
+     this.paint = material();
+     const owners = new Map<string, number[]>();
+-    things.forEach((t, i) => { const n = t.kind === 'box' ? 1 : looks[t.kind].length, key = `${t.kind}/${t.seed % n}`; owners.set(key, [...(owners.get(key) ?? []), i]); });
++    // The tents are things, and missions/04.ts puts them up.
++    things.forEach((t, i) => { if (t.kind === 'tent') return; const n = t.kind === 'box' ? 1 : looks[t.kind].length, key = `${t.kind}/${t.seed % n}`; owners.set(key, [...(owners.get(key) ?? []), i]); });
+     for (const [key, list] of owners) {
+       const [kind, variant] = key.split('/') as [Kind, string], part = new Part();
+diff --git a/src/client/stage/missions/04.ts b/src/client/stage/missions/04.ts
+index d624de7a..fe0a02df 100644
+--- a/src/client/stage/missions/04.ts
++++ b/src/client/stage/missions/04.ts
+@@ -1,3 +1,4 @@
+ import type { Vec3 } from '../../../shared/types.ts';
++import { things } from '../../../../content/missions/04-new-year/camp.ts';
+ import { COVERS } from '../../../../content/missions/04-new-year/evening.ts';
+ import { bowl, east, local, north, south, west, yaw } from '../../../../content/missions/04-new-year/places.ts';
+@@ -5,4 +6,5 @@ import { torches } from '../bowl/lanes.ts';
+ import { clamp, mix, type Frame, type Score } from '../score.ts';
+ import { concourse } from '../bowl/concourse.ts';
++import { encamp, type Pitched } from '../things/tent.ts';
+ import { life } from './04-life.ts';
+ import { road } from './04-road.ts';
+@@ -238,4 +240,7 @@ function ending(f: Frame) {
+ }
+ 
++/** Ten tents crowd the sidelines, no two next to each other the same. The round one belongs to a captain. */
++const KINDS = ['tentBell', 'tentPatchedOut', 'tentOfficer', 'tentSoaked', 'tentToll', 'tentLow', 'tentTollOut', 'tentBellOut', 'tentPatchedOut', 'tentOfficerOut'] as const;
++const TENTS: readonly Pitched[] = things.filter((t) => t.kind === 'tent').map((t, k) => [KINDS[k % KINDS.length], bowl(t.x, t.z, 0.12), yaw + t.turn]);
+ export const newYear: Score = (f) => {
+   if (f.active('bars')) f.put('bars', 'cageDoor', bowl(60.5, 14, 0.24), { yaw: west });
+@@ -261,4 +266,6 @@ export const newYear: Score = (f) => {
+   if (f.recent('moment/yield', 11) && f.s.objective) f.light('judgement', bowl(9, 27, 14), 9000, 30, 0xfff1d4);
+   life(f);
++  // On the mud the camp has made of the field, which lies a hand higher than the field.
++  encamp(f, 'campTent', TENTS, 170, false);
+   road(f);
+ };

@@ -1,12 +1,13 @@
 diff --git a/src/client/stage/missions/15.ts b/src/client/stage/missions/15.ts
-index bf945adf..65ec92a2 100644
+index bf945adf..2da2d3f7 100644
 --- a/src/client/stage/missions/15.ts
 +++ b/src/client/stage/missions/15.ts
-@@ -5,7 +5,21 @@ import { AT, rider, RIDE } from '../../../../content/missions/15-open-gym/ride.t
- import { wayOf } from '../herd.ts';
- import { clamp, type Score } from '../score.ts';
+@@ -1,3 +1,4 @@
+ import type { Vec3 } from '../../../shared/types.ts';
 +import { encamp, type Pitched } from '../things/tent.ts';
- import { life } from './15-life.ts';
+ import { areas, hall, TORCHES } from '../../../../content/missions/15-open-gym/places.ts';
+ import { COUNT, horse } from '../../../../content/missions/15-open-gym/herd.ts';
+@@ -8,4 +9,17 @@ import { life } from './15-life.ts';
  
  const WARM = 0xffb469;
 +/** Blanco's lawn, where the staff sleeps: round for the one who gives the orders. By day, so no lamp is lit. */
