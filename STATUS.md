@@ -1,5 +1,5 @@
-state: ready
-step: Cibolo Hall (dorm-cibolo) is ready. With it all three student halls are ready: San Jacinto, Alamito, Cibolo. McCoy is finished.
+state: done
+step: Cibolo Hall (dorm-cibolo) is ready. With it all three student halls are ready: San Jacinto, Alamito, Cibolo. McCoy is finished. Nothing is left in this brief; the pictures are for judging.
 ## Take over
 ### Cibolo Hall (new)
 `tools/city/heroes/dorm-cibolo/`: everything in the folder. `python3 tools/city/heroes/dorm-cibolo/model.py` makes the model. It needs `dorm-alamito/` (the shared generator) and `dorm-san-jacinto/rooms.py` beside it. `NOTES.md` says what is measured and what is guessed.
@@ -40,7 +40,7 @@ San Jacinto:
 - `ways.sh` (new, in the folder, for any hero): only bedrooms have one door; everything else has two ways round.
 - `supports.ts` (in the folder, takes a slug): no single piece costs more than 3 others; with the ground storey gone nothing above stays up.
 - The same model came out of two runs.
-- Not done, for all three halls: the game itself was never started, no frame rate, no night light, no mission. I looked with a small renderer of my own (flat colours, no lamps). `settle.mjs` was not run. The type check passes. The full test run is still going; its result follows here.
+- Not done, for all three halls: the game itself was never started, no frame rate, no night light, no mission. I looked with a small renderer of my own (flat colours, no lamps). `settle.mjs` was not run. The type check passes. `npm test`: 747 pass, 21 fail, 13 skipped. All 21 fail in the same way on `origin/build` (ed2a0a7) without my work; they are mission and `sim` tests. Five of them are not in `tests/TABLE.md`: `slabs.test.ts` (three), `top-down.test.ts` ("no floor falls while somebody alive is on it", one player) and 15-open-gym for somebody who joins late.
 ## Pictures, please
 World metres, camera then target. Clear weather. Cibolo:
 1. Entrance and canopy, 16:00: (-341.4, 8.3, -68.9), (-335.8, 8.7, -88.7)
