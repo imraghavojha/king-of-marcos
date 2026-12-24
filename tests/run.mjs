@@ -43,16 +43,21 @@ const run = (command, list) => new Promise((done) => {
   const timer = setTimeout(() => { late = true; child.kill('SIGKILL'); }, LIMIT);
   child.on('close', (code) => { clearTimeout(timer); done({ code, text, late, seconds: (performance.now() - began) / 1000 }); });
 });
-/** Names and reasons at the top level of a TAP report. */
+/** Names and reasons in a TAP report. When a group failed, those of the first test inside it that did: "1 subtest failed" helps nobody. */
 function read(file, { code, text, late, seconds }) {
   const lines = text.split('\n'), count = (what) => Number(text.match(new RegExp(`^# ${what} (\\d+)`, 'm'))?.[1] ?? 0), failed = [], skipped = [];
+  let inner = null;
   lines.forEach((line, i) => {
-    const bad = line.match(/^not ok \d+ - (.*)/), skip = line.match(/^ok \d+ - (.*) # SKIP ?(.*)/);
+    const bad = line.match(/^( *)not ok \d+ - (.*)/), skip = line.match(/^ok \d+ - (.*) # SKIP ?(.*)/);
     if (skip) skipped.push([skip[1], skip[2] || 'no reason given']);
     if (!bad) return;
-    const from = lines.findIndex((l, k) => k > i && /^  error:/.test(l)), one = lines[from]?.replace(/^  error: /, '') ?? '';
-    const more = []; for (let k = from + 1; /^ {4}/.test(lines[k] ?? '') && more.length < 9; k++) if (lines[k].trim()) more.push(lines[k].trim());
-    failed.push([bad[1], from < 0 ? '' : /^\|/.test(one) ? more.join(' ') : one]);
+    const pad = bad[1], from = lines.findIndex((l, k) => k > i && l.startsWith(pad + '  error:')), one = lines[from]?.trim().replace(/^error: /, '') ?? '';
+    const more = []; for (let k = from + 1; (lines[k] ?? '').startsWith(pad + '    ') && more.length < 9; k++) if (lines[k].trim()) more.push(lines[k].trim());
+    const why = from < 0 ? '' : /^\|/.test(one) ? more.join(' ') : one;
+    // The tests of a group come before the group itself.
+    if (pad) { if (!/subtests? failed/.test(why)) inner ??= [bad[2], why]; return; }
+    failed.push(inner ? [`${bad[2]}: ${inner[0]}`, inner[1]] : [bad[2], why]);
+    inner = null;
   });
   if (late) failed.push(['the file as a whole', `not finished after ${LIMIT / 1000} s`]);
   else if (code && !failed.length) failed.push(['the file as a whole', lines.filter((l) => /Error/.test(l))[0]?.trim() ?? 'exit code ' + code]);
