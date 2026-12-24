@@ -168,6 +168,30 @@ export const fires: [Vec3, number][] = ([['kettle', 0.9], ['fire', 0.9], ['brazi
  * first two can be seen from every seat; the others are out of the way of what comes through the roof. */
 export const eaters: Vec3[] = ([[1.6, -7.2], [1.9, -3.4], [-5, -7.6], [-5.5, -4.5], [-5, -2.8], [-4.4, -8.8], [4.6, -2.2], [-3.6, -1.2]] as const).map(([x, d]) => room(x, d));
 
+// ---- Life. Ten small situations, see life.ts: where each of them is.
+const at = (x: number, z: number, up = 0): Vec3 => [x, -32.2 + up, z];
+/** So many metres from a place, along x and z of the world. */
+export const off = (p: Vec3, x: number, z: number, up = 0): Vec3 => [p[0] + x, p[1] + up, p[2] + z];
+export const speaker = { post: room(-11.2, 9), front: room(-9.9, 9), line: [room(-9, 10.7), room(-8.1, 12.3)] };
+/** The drive-up window, from outside: last night's bags stand on the sill. */
+export const till = { sill: room(-7.25, -3.3, 1.05), front: room(-8.2, -3.3) };
+/** Eleven bowls in a row on the asphalt, for eleven men who have not come back from the toll road. */
+export const bowls: Vec3[] = Array.from({ length: 11 }, (_, i) => at(2680.9 + i * 0.62, -384.9 - i * 0.33));
+/** The pole sign, a bowl under it, and somebody by the wall who cannot walk that far. */
+export const glow = { pole: at(2659.2, -351.3), under: at(2661.4, -349.3), beside: at(2662.5, -350.3), friend: at(2668.8, -347.6) };
+/** One writes, one says what, one holds a shield over the paper. */
+export const letter = { desk: at(2657, -383), says: at(2655.7, -382.6), holds: at(2657.3, -382) };
+/** Two men who practise with a net, and the heap of nets behind them. */
+export const nets = { a: at(2720.6, -409.6), b: at(2716.8, -411.4), heap: at(2719.2, -413.6) };
+/** The car that did not get away, and the way to it from the pot. */
+export const wagon = { car: at(2684.6, -415.4), yaw: 1.9, door: at(2685.2, -413.3), pot: at(2695.7, -404) };
+/** Two men who have had enough, behind the house. */
+export const leavers = { bundle: room(1.4, 15), corner: room(7.6, 11.6), wall: room(-0.4, 14.2), road: [room(-3, 20), room(-9, 31)] };
+/** A folding chair under a lamp: somebody from the clinic pulls teeth. */
+export const tooth = { chair: at(2708.4, -369.4), she: at(2709.3, -368.9), light: at(2707.9, -368.2), holds: at(2708, -370.3), next: at(2705.9, -371), last: at(2705.3, -372.4) };
+/** The big pot in the kitchen, and the shelf with the salt. */
+export const stew = { pot: room(5.15, 1.9), man: room(4.35, 2.2), shelf: room(4.7, 4.9) };
+
 // The loaded trolley closes the grill side of the service pass. It is
 // visible at supper, so players can learn the open gap on the way out.
 // Its stock falls with the cases on the return trip.

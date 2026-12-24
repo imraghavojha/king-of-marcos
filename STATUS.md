@@ -1,5 +1,5 @@
-state: done
-step: all six steps of the brief are finished. Films are asked for below; nobody has played it yet
+state: working
+step: life in the places we have (docs/LIFE.md): ten small situations for mission 3. The mission itself is unchanged and in build
 ## Take over
 - `content/missions/03-dine-in/` (new: `table.ts`, `sign.ts`, `boss.ts`)
 - `src/client/stage/missions/03.ts`
