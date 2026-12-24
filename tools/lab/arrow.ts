@@ -89,16 +89,19 @@ function thingsAt(g: Game, at: Vec3): { id: string; there: () => boolean }[] {
   return out;
 }
 /** Where one has to be to be there: on the floor under a marker that hangs, and at the marker itself where people dive. */
-function footOf(w: Game['world'], at: Vec3): Vec3 {
+export function footOf(w: Game['world'], at: Vec3): Vec3 {
   const y = w.groundHeight(at[0], at[2], at[1] + 0.6);
-  return Math.abs(at[1] - y) > 1.6 && Number.isFinite(y) && !(w.dive && at[1] < w.waterHeight(at[0], at[2]) + 0.5) ? [at[0], y, at[2]] : at;
+  if (!(Math.abs(at[1] - y) > 1.6) || (w.dive && at[1] < w.waterHeight(at[0], at[2]) + 0.5)) return at;
+  // At the very edge of a roof the floor is half a step beside it.
+  for (const r of [0.6, 1.2]) for (let k = 0; k < 8; k++) { const x = at[0] + Math.cos(k * 0.785) * r, z = at[2] + Math.sin(k * 0.785) * r, h = w.groundHeight(x, z, at[1] + 0.6); if (Math.abs(at[1] - h) < 1) return [x, h, z]; }
+  return Number.isFinite(y) ? [at[0], y, at[2]] : at;
 }
 const eye = (p: Vec3): Vec3 => [p[0], p[1] + 1.6, p[2]];
 
 /** Can somebody stand within three metres of it, and get there? Says what is wrong, or ''. */
 function wrongWith(g: Game, from: Vec3, at: Vec3): string {
-  const w = g.world, y = w.groundHeight(at[0], at[2], at[1] + 0.6), water = w.waterHeight(at[0], at[2]);
-  const hangs = at[1] - Math.max(y, water), to = footOf(w, at), wet = !!w.dive && to === at && at[1] < water - 1, size = wet ? 25_000 : 90_000;
+  const w = g.world, water = w.waterHeight(at[0], at[2]), to = footOf(w, at);
+  const hangs = at[1] - Math.max(to[1], water), wet = !!w.dive && to === at && at[1] < water - 1, size = wet ? 25_000 : 90_000;
   const there = route(w, from, to, 3, size, 1.3, true);
   if (wet && !there.reached) return ''; // Under water the search is not good enough for a verdict.
   if (there.reached) return hangs > 2.4 ? `hangs ${hangs.toFixed(1)} m above the floor` : '';
@@ -249,8 +252,16 @@ const onwards = ({ stays, samples }: Trace) => stays.map((b, k) => {
   const a = stays[k - 1], x = samples.findLast((q) => q.t <= b.from && q.stay === k - 1);
   return !!x && !!a?.at && !!b.first && a.act === b.act && x.who.some((p) => { const u = [a.at![0] - p.at[0], a.at![2] - p.at[2]], v = [b.first![0] - a.at![0], b.first![2] - a.at![2]], w = Math.hypot(u[0], u[1]) * Math.hypot(v[0], v[1]); return w < 1 || (u[0] * v[0] + u[1] * v[1]) / w > 0.6; });
 });
-/** Somebody has fallen down a stair or run off: the new place lies on his way to the old one. Then it is right to go back to it. */
-const between = (a: Stay | undefined, b: Stay, i: number) => { const was = b.before[i] ?? Infinity, now = b.after[i] ?? Infinity; return !!a?.at && !!b.first && was < 1e4 && now < 1e4 && was - now > Math.max(3, 0.6 * far(a.at, b.first)); };
+/** Somebody has fallen down a stair or run off: the new place lies on his way to the old one, or on the storey where he is now
+ *  and the old one does not. Then it is right to go back to it. */
+const between = (a: Stay | undefined, b: Stay, i: number, samples: Sample[] = []) => {
+  if (!a?.at || !b.first) return false;
+  const was = b.before[i] ?? Infinity, now = b.after[i] ?? Infinity;
+  if (was < 1e4 && now < 1e4 && was - now > Math.max(3, 0.6 * far(a.at, b.first))) return true;
+  let lo = 0, hi = samples.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (samples[m].t < b.from) lo = m + 1; else hi = m; }
+  const y = samples[lo]?.who[i]?.at[1];
+  return y !== undefined && Math.abs(a.at[1] - y) > 3.5 && Math.abs(b.first[1] - y) < Math.abs(a.at[1] - y) - 2;
+};
 /** At least so many half seconds without getting nearer. Everybody looks around now and then. */
 const PATIENCE = 12;
 export function faults(tr: Trace): Fault[] {
@@ -272,7 +283,7 @@ export function faults(tr: Trace): Fault[] {
     const been = new Set<string>();
     let q = 0;
     stays.forEach((b, k) => {
-      const key = `${b.act} ${placeOf[k]}`, again = been.has(key) && !reason(b) && stays[k - 1]?.act === b.act && !between(stays[k - 1], b, i);
+      const key = `${b.act} ${placeOf[k]}`, again = been.has(key) && !reason(b) && stays[k - 1]?.act === b.act && !between(stays[k - 1], b, i, samples);
       let lost = 0;
       for (; q < samples.length && samples[q].stay <= k; q++) { const x = samples[q], me = x.who[i]; if (x.stay < k) continue; if (me.flat < 6) been.add(key); else if (again && me.free && !me.works) { spent[i].add(q); lost += STEP / 30; } }
       if (lost > 1 && b.at) say(b.act, 'somebody else’s', b.at, b.from, lost, `from ${where(stays[k - 1].at ?? b.at)}, where ${b.by === i || b.by < 0 ? 'somebody' : `player ${b.by + 1}`} was`, 1 / crew);
@@ -281,7 +292,7 @@ export function faults(tr: Trace): Fault[] {
   stays.forEach((b, k) => {
     const a = stays[k - 1];
     if (!a?.at || !b.at || a.act !== b.act) return;
-    const helps = Array.from({ length: crew }, (_, i) => between(a, b, i));
+    const helps = Array.from({ length: crew }, (_, i) => between(a, b, i, samples));
     if (!b.cause && !onward[k] && !helps.some(Boolean)) say(b.act, 'changes for nothing', b.at, b.from, 0, `from ${where(a.at)}`);
     // Back where it was, and nothing has happened in between.
     let j = k - 1;
@@ -353,7 +364,7 @@ export function moves(traces: Trace[]): Moves[] {
     const m = out.get(b.act) ?? { act: b.act, jumps: 0, reached: 0, nothing: 0, back: 0 }, a = stays[k - 1];
     out.set(b.act, m);
     if (!a?.at || !b.first || a.act !== b.act) return;
-    m.jumps++; if (b.cause === 'reached') m.reached++; const helps = b.before.some((_, i) => between(a, b, i)); if (!b.cause && !onward[k] && !helps) m.nothing++;
+    m.jumps++; if (b.cause === 'reached') m.reached++; const helps = b.before.some((_, i) => between(a, b, i, tr.samples)); if (!b.cause && !onward[k] && !helps) m.nothing++;
     if (!helps && stays.slice(0, k - 1).some((o) => o.act === b.act && o.first && far(o.first, b.first!) < 3)) m.back++;
   }); }
   return [...out.values()];
