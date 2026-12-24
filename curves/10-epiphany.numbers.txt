@@ -1,0 +1,60 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts numbers 10-epiphany --out /tmp/claude-0/s/774013575848/scratchpad/curves/10-epiphany.numbers.json
+
+
+10-epiphany
+
+       Games                                   3, 27 min, 1 to the end
+         together                              3, 23 min, 2 to the end (2, 2, 4 players)
+       Named groups in 10 min                  10.6: encounter/chapter 4, encounter/zeal 4, encounter/cover 4, special/drum 3, encounter/drum 3, encounter/none 3
+         together                              15.3: encounter/rank 7, encounter/chapter 6, special/bell 4, encounter/bell 4, encounter/cover 4, special/dogs 2
+       Different groups in one game            6.0
+         together                              8.0
+ good  The same group again within two         0
+         together                              0
+       Steps of their plans                    none
+         together                              none
+       Time spent                              shooting 52%, moving 28%, waiting 16%
+         together                              shooting 45%, moving 31%, waiting 15%, down 3%, striking 3%
+       Longest at one thing                    shooting for 103 s, in "houses" from 1:01 (seed 1)
+         together                              moving for 143 s, in "court" from 3:16 (seed 1)
+       Driven from a place in 10 min           15.1: a warning 38, men at arm's length 1, a wound 1
+         together                              11.7: a warning 45, men at arm's length 13, a wound 5
+       Took another weapon in 10 min           20.4: a warning 35, an empty magazine 8, men at arm's length 7, a wound 2, a blast 2
+         together                              24.4: a warning 91, an empty magazine 20, men at arm's length 17, a wound 3, a blast 1
+       Control taken                           a grip 1
+         together                              a grip 1, a bite or a pull 1
+ good  Shortest time between two losses        never twice
+         together                              never twice
+ good  Struck by others while helpless         0 of 1
+         together                              0 of 2
+ BAD   Wounds without a tell                   1 of 35: boss 1
+         together                              35 of 79: boss 35, 3 not known
+       Wounds from behind                      14%
+         together                              43%
+       Enemies within 40 m, in a fight         8.0 on average, 30 at most
+         together                              11.3 on average, 41 at most
+       From how many sides at once             1.8
+         together                              2.8
+       Knocked out, for each player in 10 min  1.9
+         together                              2.4
+       Back to a checkpoint                    1
+         together                              3
+       Metres to the next friend               -
+         together                              17
+
+Different ways through each act: roofs 1 of 6, houses 1 of 6, star 1 of 3, court 1 of 4, names 1 of 4
+
+Look at:
+  alone, seed 3, 1:52 in "court": boss took 44 without a tell
+  2 players, seed 1, 5:41 in "court": boss took 44 without a tell, from behind
+  2 players, seed 1, 5:43 in "court": boss took 44 without a tell
+  2 players, seed 1, 5:45 in "court": boss took 12 without a tell
+  2 players, seed 2, 5:08 in "star": boss took 44 without a tell, from behind
+  2 players, seed 2, 5:10 in "star": boss took 44 without a tell, from behind
+  2 players, seed 2, 5:12 in "star": boss took 12 without a tell
+  2 players, seed 2, 5:20 in "star": boss took 44 without a tell, from behind
+  4 players, seed 3, 3:07 in "court": boss took 44 without a tell, from behind
+
+Machines played these games. The numbers show what happens, how varied it is and whether it is fair. They cannot show that it is fun.

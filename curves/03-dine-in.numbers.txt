@@ -1,0 +1,49 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts numbers 03-dine-in --out /tmp/claude-0/s/774013575848/scratchpad/curves/03-dine-in.numbers.json
+
+
+03-dine-in
+
+       Games                                   3, 16 min, 3 to the end
+         together                              3, 15 min, 3 to the end (2, 2, 4 players)
+       Named groups in 10 min                  6.7: special/fuse 2, encounter/fuse 1, encounter/wall 1, special/dogs 1, encounter/dogs 1, encounter/riders 1
+         together                              4.0: special/dogs 1, encounter/dogs 1, encounter/engineers 1, band/engineers 1, special/fuse 1, encounter/fuse 1
+       Different groups in one game            3.7
+         together                              2.0
+ good  The same group again within two         0
+         together                              0
+       Steps of their plans                    engineers/form 1, engineers/go 1, engineers/broken 1
+         together                              engineers/form 1, engineers/go 1, engineers/build 1, engineers/broken 1
+       Time spent                              shooting 39%, moving 38%, waiting 14%, climbing 4%, working 3%
+         together                              moving 46%, shooting 27%, waiting 19%, climbing 5%, working 3%
+       Longest at one thing                    shooting for 166 s, in "lane" from 2:52 (seed 2)
+         together                              moving for 82 s, in "supper" from 0:01 (seed 3)
+       Driven from a place in 10 min           12.7: a warning 11, a wound 5, men at arm's length 5
+         together                              3.8: a warning 8, men at arm's length 5, a wound 2
+       Took another weapon in 10 min           38.2: a warning 46, men at arm's length 9, a wound 4, an empty magazine 3, a blast 1
+         together                              12.6: a warning 28, men at arm's length 16, an empty magazine 4, a wound 1
+       Control taken                           a net 3
+         together                              a net 10
+ good  Shortest time between two losses        never twice
+         together                              48.9 s, 0 of 2 under 20 s
+ good  Struck by others while helpless         0 of 3
+         together                              0 of 10
+ good  Wounds without a tell                   0 of 27, 5 not known
+         together                              0 of 9, 1 not known
+       Wounds from behind                      37%
+         together                              11%
+       Enemies within 40 m, in a fight         14.6 on average, 40 at most
+         together                              9.7 on average, 32 at most
+       From how many sides at once             3.3
+         together                              2.4
+       Knocked out, for each player in 10 min  1.8
+         together                              0.0
+       Back to a checkpoint                    0
+         together                              0
+       Metres to the next friend               -
+         together                              9
+
+Different ways through each act: among 1 of 6, supper 1 of 6, house 1 of 6, lane 3 of 6, home 3 of 6
+
+Machines played these games. The numbers show what happens, how varied it is and whether it is fair. They cannot show that it is fun.

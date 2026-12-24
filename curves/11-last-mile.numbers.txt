@@ -1,0 +1,57 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts numbers 11-last-mile --out /tmp/claude-0/s/774013575848/scratchpad/curves/11-last-mile.numbers.json
+
+
+11-last-mile
+
+       Games                                   3, 35 min, 1 to the end
+         together                              3, 36 min, 0 to the end (2, 2, 4 players)
+       Named groups in 10 min                  25.1: special/horn 76, encounter/none 3, encounter/falcon 2, band/falcon 2, encounter/dogs 2, encounter/riders 1
+         together                              37.5: special/horn 120, encounter/none 4, encounter/falcon 3, band/falcon 2, encounter/corner 2, encounter/dogs 2
+       Different groups in one game            4.7
+         together                              4.7
+ BAD   The same group again within two         72
+         together                              116
+       Steps of their plans                    falcon/search 5, falcon/drive 4, falcon/rest 4, falcon/form 2, falcon/broken 1, riders/form 1, riders/broken 1, falcon/loose 1
+         together                              falcon/form 2, falcon/broken 2, falcon/search 1, falcon/drive 1
+       Time spent                              moving 42%, shooting 25%, driving 25%, waiting 5%
+         together                              moving 35%, shooting 28%, driving 22%, waiting 8%, down 5%
+       Longest at one thing                    driving for 215 s, in "wagons" from 3:45 (seed 3)
+         together                              driving for 166 s, in "chase" from 4:00 (seed 1)
+       Driven from a place in 10 min           0.9: men at arm's length 1, a warning 1, a wound 1
+         together                              1.9: men at arm's length 9, a wound 6, a warning 3
+       Took another weapon in 10 min           14.5: men at arm's length 30, an empty magazine 12, a warning 5, a wound 4
+         together                              8.0: an empty magazine 33, men at arm's length 20, a warning 17, a wound 7
+       Control taken                           none
+         together                              a grip 1
+ good  Shortest time between two losses        never twice
+         together                              never twice
+ good  Struck by others while helpless         0 of 0
+         together                              0 of 1
+ BAD   Wounds without a tell                   8 of 62: manAtArms 6, spearman 1, dog 1, 10 not known
+         together                              1 of 97: manAtArms 1, 9 not known
+       Wounds from behind                      40%
+         together                              32%
+       Enemies within 40 m, in a fight         5.0 on average, 16 at most
+         together                              8.5 on average, 32 at most
+       From how many sides at once             1.7
+         together                              2.2
+       Knocked out, for each player in 10 min  4.6
+         together                              2.7
+       Back to a checkpoint                    4
+         together                              6
+       Metres to the next friend               -
+         together                              185
+
+Different ways through each act: load 1 of 6, chase 1 of 6, run 1 of 5, wagons 3 of 5, gold 1 of 1
+
+Look at:
+  alone, seed 1, 0:18 in "chase": spearman took 7 without a tell
+  alone, seed 3, 4:55 in "run": dog took 7 without a tell, from behind
+  alone, seed 3, 9:45 in "gold": manAtArms took 7 without a tell
+  alone, seed 3, 9:56 in "gold": manAtArms took 7 without a tell, from behind
+  alone, seed 3, 9:57 in "gold": manAtArms took 7 without a tell, from behind
+  2 players, seed 1, 6:42 in "chase": manAtArms took 7 without a tell
+
+Machines played these games. The numbers show what happens, how varied it is and whether it is fair. They cannot show that it is fun.

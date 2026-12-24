@@ -1,0 +1,49 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts numbers 12-quiet-floor --out /tmp/claude-0/s/774013575848/scratchpad/curves/12-quiet-floor.numbers.json
+
+
+12-quiet-floor
+
+       Games                                   3, 36 min, 0 to the end
+         together                              3, 22 min, 3 to the end (2, 2, 4 players)
+       Named groups in 10 min                  9.4: encounter/watch 8, encounter/brothers 7, encounter/shelves 5, special/bell 3, encounter/bell 3, encounter/smoke 3
+         together                              14.0: special/bell 6, encounter/bell 6, encounter/watch 5, encounter/shelves 5, encounter/brothers 4, encounter/smoke 2
+       Different groups in one game            6.3
+         together                              6.7
+ good  The same group again within two         0
+         together                              0
+       Steps of their plans                    smoke/form 3, smoke/broken 3, smoke/near 2, smoke/gather 2, smoke/quiet 1, smoke/cry 1, smoke/rush 1
+         together                              smoke/form 2, smoke/broken 2
+       Time spent                              moving 41%, shooting 32%, waiting 19%, striking 4%, down 2%
+         together                              moving 48%, shooting 34%, waiting 12%, down 3%
+       Longest at one thing                    moving for 68 s, in "dark" from 4:25 (seed 2)
+         together                              shooting for 85 s, in "quiet" from 0:37 (seed 2)
+       Driven from a place in 10 min           11.9: men at arm's length 35, a wound 5, a warning 3
+         together                              15.3: men at arm's length 69, a warning 19, a wound 2, a blast 1
+       Took another weapon in 10 min           16.7: men at arm's length 22, a warning 20, an empty magazine 14, a wound 4
+         together                              22.5: men at arm's length 87, a warning 28, an empty magazine 14, a wound 5
+       Control taken                           a blinding light 18, a grip 1
+         together                              a blinding light 7, a grip 1
+ good  Shortest time between two losses        20.7 s, 0 of 16 under 20 s
+         together                              26.8 s, 0 of 3 under 20 s
+ good  Struck by others while helpless         0 of 19
+         together                              0 of 8
+ good  Wounds without a tell                   0 of 72, 24 not known
+         together                              0 of 37, 14 not known
+       Wounds from behind                      26%
+         together                              24%
+       Enemies within 40 m, in a fight         6.0 on average, 19 at most
+         together                              13.9 on average, 42 at most
+       From how many sides at once             1.8
+         together                              3.1
+       Knocked out, for each player in 10 min  6.1
+         together                              1.2
+       Back to a checkpoint                    11
+         together                              1
+       Metres to the next friend               -
+         together                              8
+
+Different ways through each act: candles 1 of 6, quiet 1 of 6, dark 1 of 6, door 1 of 4, names 1 of 3
+
+Machines played these games. The numbers show what happens, how varied it is and whether it is fair. They cannot show that it is fun.

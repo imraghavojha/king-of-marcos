@@ -1,0 +1,49 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts numbers 01-quiet-hours --out /tmp/claude-0/s/774013575848/scratchpad/curves/01-quiet-hours.numbers.json
+
+
+01-quiet-hours
+
+       Games                                   3, 36 min, 0 to the end
+         together                              3, 26 min, 2 to the end (2, 2, 4 players)
+       Named groups in 10 min                  10.8: encounter/drum 5, special/horn 5, special/bell 4, encounter/bell 4, encounter/none 3, encounter/hounds 3
+         together                              7.8: special/horn 5, encounter/none 2, encounter/drum 2, band/drum 2, special/dogs 2, encounter/dogs 2
+       Different groups in one game            10.0
+         together                              5.7
+ BAD   The same group again within two         2
+         together                              3
+       Steps of their plans                    falcon/search 3, falcon/drive 3, drum/beat 3, falcon/rest 2, falcon/form 1, falcon/loose 1, engineers/form 1, engineers/go 1, engineers/broken 1, riders/form 1
+         together                              drum/beat 33, drum/walk 6, shields/walk 6, drum/roll 5, drum/rush 5, drum/rest 5, shields/volley 5, shields/open 5, drum/form 2, drum/broken 2
+       Time spent                              moving 47%, shooting 31%, waiting 18%, striking 2%
+         together                              moving 42%, shooting 18%, waiting 17%, driving 7%, down 6%, hiding 4%, striking 4%, working 2%
+       Longest at one thing                    moving for 88 s, in "run" from 1:00 (seed 3)
+         together                              hiding for 155 s, in "overpass" from 5:00 (seed 3)
+       Driven from a place in 10 min           2.5: men at arm's length 5, a warning 3, a wound 1
+         together                              2.5: men at arm's length 9, a warning 6, a wound 2
+       Took another weapon in 10 min           5.0: an empty magazine 10, men at arm's length 5, a blast 2, a wound 1
+         together                              2.1: an empty magazine 13, men at arm's length 1
+       Control taken                           none
+         together                              a grip 4
+ good  Shortest time between two losses        never twice
+         together                              178.5 s, 0 of 2 under 20 s
+ good  Struck by others while helpless         0 of 0
+         together                              0 of 4
+ good  Wounds without a tell                   0 of 37, 6 not known
+         together                              0 of 80, 1 not known
+       Wounds from behind                      24%
+         together                              23%
+       Enemies within 40 m, in a fight         5.8 on average, 21 at most
+         together                              10.8 on average, 56 at most
+       From how many sides at once             1.7
+         together                              2.5
+       Knocked out, for each player in 10 min  0.8
+         together                              1.9
+       Back to a checkpoint                    0
+         together                              0
+       Metres to the next friend               -
+         together                              43
+
+Different ways through each act: home 1 of 6, run 1 of 6, armed 1 of 6, truck 2 of 6, drive 3 of 6, overpass 2 of 2
+
+Machines played these games. The numbers show what happens, how varied it is and whether it is fair. They cannot show that it is fun.

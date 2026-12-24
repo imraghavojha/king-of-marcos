@@ -1,0 +1,49 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts numbers 15-open-gym --out /tmp/claude-0/s/774013575848/scratchpad/curves/15-open-gym.numbers.json
+
+
+15-open-gym
+
+       Games                                   3, 36 min, 0 to the end
+         together                              3, 36 min, 0 to the end (2, 2, 4 players)
+       Named groups in 10 min                  3.6: encounter/grooms 2, encounter/none 2, encounter/kennel 2, encounter/onfoot 1, encounter/hounds 1, encounter/falcon 1
+         together                              7.8: special/horn 7, special/falcon 4, encounter/falcon 4, band/falcon 4, encounter/onfoot 2, encounter/riders 2
+       Different groups in one game            4.3
+         together                              7.0
+ BAD   The same group again within two         0
+         together                              4
+       Steps of their plans                    falcon/form 1, falcon/broken 1
+         together                              falcon/search 11, falcon/drive 7, falcon/rest 7, falcon/form 4, riders/close 3, riders/line 3, riders/charge 3, riders/turn 3, falcon/broken 2, riders/form 2
+       Time spent                              moving 41%, shooting 31%, waiting 21%, striking 3%, driving 3%
+         together                              moving 35%, shooting 33%, down 10%, waiting 9%, driving 6%, striking 5%
+       Longest at one thing                    moving for 263 s, in "officers" from 4:17 (seed 2)
+         together                              moving for 181 s, in "officers" from 8:59 (seed 3)
+       Driven from a place in 10 min           6.1: men at arm's length 21, a warning 1
+         together                              4.8: men at arm's length 24, a warning 18, a wound 4
+       Took another weapon in 10 min           4.7: men at arm's length 8, a warning 4, an empty magazine 4, a wound 1
+         together                              9.1: men at arm's length 33, an empty magazine 30, a warning 14, a wound 10
+       Control taken                           a bite or a pull 5, a grip 1
+         together                              a bite or a pull 15, a grip 9
+ good  Shortest time between two losses        20.4 s, 0 of 4 under 20 s
+         together                              21.1 s, 0 of 16 under 20 s
+ good  Struck by others while helpless         0 of 6
+         together                              0 of 24
+ good  Wounds without a tell                   0 of 32, 1 not known
+         together                              0 of 207, 7 not known
+       Wounds from behind                      28%
+         together                              21%
+       Enemies within 40 m, in a fight         10.9 on average, 28 at most
+         together                              12.5 on average, 49 at most
+       From how many sides at once             2.6
+         together                              2.9
+       Knocked out, for each player in 10 min  1.7
+         together                              4.0
+       Back to a checkpoint                    1
+         together                              4
+       Metres to the next friend               -
+         together                              37
+
+Different ways through each act: stable 1 of 6, ready 1 of 4, stampede 2 of 5, ride 1 of 5, field 1 of 3, duel 1 of 5, officers 2 of 5
+
+Machines played these games. The numbers show what happens, how varied it is and whether it is fair. They cannot show that it is fun.

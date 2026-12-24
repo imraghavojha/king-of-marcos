@@ -1,0 +1,49 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts numbers 06-home-court --out /tmp/claude-0/s/774013575848/scratchpad/curves/06-home-court.numbers.json
+
+
+06-home-court
+
+       Games                                   3, 13 min, 3 to the end
+         together                              3, 12 min, 3 to the end (2, 2, 4 players)
+       Named groups in 10 min                  14.2: encounter/procession 3, band/shields 3, band/smoke 3, band/hooks 3, band/drum 2, encounter/smoke-wall 2
+         together                              16.9: encounter/procession 6, band/drum 4, encounter/smoke-wall 3, band/smoke 3, band/shields 2, encounter/none 1
+       Different groups in one game            6.3
+         together                              5.3
+ BAD   The same group again within two         0
+         together                              2
+       Steps of their plans                    shields/step 6, shields/form 3, shields/broken 3, smoke/form 3, smoke/near 3, smoke/broken 3, hooks/form 3, hooks/near 3, hooks/broken 3, shields/walk 2
+         together                              shields/step 8, drum/walk 5, drum/form 4, drum/broken 4, smoke/form 3, smoke/near 3, smoke/broken 3, shields/form 2, shields/broken 2, drum/roll 2
+       Time spent                              shooting 42%, moving 34%, waiting 21%
+         together                              moving 36%, shooting 36%, waiting 25%
+       Longest at one thing                    shooting for 70 s, in "board" from 0:01 (seed 3)
+         together                              shooting for 53 s, in "board" from 0:11 (seed 2)
+       Driven from a place in 10 min           9.0: a warning 11, a wound 1
+         together                              6.4: men at arm's length 15, a warning 5
+       Took another weapon in 10 min           28.5: a warning 27, men at arm's length 8, a wound 3
+         together                              24.8: a warning 47, men at arm's length 23, a wound 6, an empty magazine 2
+       Control taken                           none
+         together                              none
+       Shortest time between two losses        never twice
+         together                              never twice
+       Struck by others while helpless         0 of 0
+         together                              0 of 0
+ good  Wounds without a tell                   0 of 10
+         together                              0 of 10, 2 not known
+       Wounds from behind                      20%
+         together                              70%
+       Enemies within 40 m, in a fight         5.8 on average, 21 at most
+         together                              9.4 on average, 53 at most
+       From how many sides at once             1.5
+         together                              2.3
+       Knocked out, for each player in 10 min  0.0
+         together                              0.3
+       Back to a checkpoint                    0
+         together                              0
+       Metres to the next friend               -
+         together                              6
+
+Different ways through each act: doors 1 of 6, pens 1 of 6, board 1 of 6, dark 1 of 6, star 1 of 6
+
+Machines played these games. The numbers show what happens, how varied it is and whether it is fair. They cannot show that it is fun.

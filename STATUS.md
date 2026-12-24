@@ -1,5 +1,85 @@
-state: working
-step: the shape of all sixteen missions on f295c93c: curves are in curves/, `numbers` is running, the table follows
+state: ready
+step: the shape of all sixteen missions on f295c93c: curves and numbers in curves/, table and one sentence for each mission below
+
+## Measured: the shape of all sixteen missions on f295c93c
+`npm run lab -- curve <mission> --seeds 2` (seeds 1 and 2, one player) and `npm run lab -- numbers <mission>` (as it stands: three games alone, three together, 12 minutes at most), clean checkout, `tools/cloud/setup.sh --no-check`. All 32 calls ran to their end, nothing on the error output. Where `numbers` ended with code 1, that is its way of saying that a row is BAD.
+
+In `curves/`, for each mission: `.curve.txt` and `.numbers.txt` (raw outputs), `.curve.json` and `.numbers.json` (their data), `.svg` (the picture). The tool would also make a `.png` of the same picture in a browser. I left that step out from outside the repository, because nothing is rendered on cloud machines; the picture is the same.
+
+**No mission meets the whole measure.** None takes 10 to 14 minutes in both seeds without help. Nearest: 08-command-performance, then 14-office-hours.
+
+How to read the table (seed 1 / seed 2):
+- **Curve:** minutes from `curve`. That tool helps whoever gets no nearer to the goal for two minutes (puts him at the goal, a minute later ends the act). In brackets: how much of the time was such waiting. In acts where one holds a place it need not be lost time.
+- **Unaided:** the same seeds in `numbers`, where nobody helps. "stuck" is where the machine still was after 12 minutes. That can be the machine's fault as well as the mission's.
+- **Kinds of play:** neither tool counts them. This is my reading of index.ts, NOTES.md and PLAN.md of each mission, act by act (list below), so the authors may correct it. The time beside it is how long acts with the same main kind lasted one after the other; an ordinary fight is none of the nine kinds, but is timed too. "pretending" stands for "talking or pretending".
+- **One fight:** the longest stretch of one kind of fight, by the rule in `curve.ts`. **One thing:** `numbers`, the longest of its three games alone.
+
+| mission | old | curve | unaided | acts | kinds of play | longest of one kind of play | longest of one fight | longest at one thing | longest silence | big moment |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 01-quiet-hours |  | 11:46 (5:00) / 9:03 (3:00) | stuck, `drive` / stuck, `drive` | 6 | 3: escaping, holding, driving | 3:33 driving, `drive` / 3:00 driving, `drive` | 4:37, `armed` / 2:59, `truck` | moving 1:28, `run` | 8 s, `run` / 0 s | 2:51–3:36 / 2:32–3:17 (`run`) |
+| 02-toll-road |  | 3:38 / 11:31 | 3:37 / 11:31 | 5 | 5: driving, sabotage, rescue, escaping, climbing | 1:26 escaping, `out` / 5:57 sabotage, `gate` | 1:35, `gate` / 3:25, `gate` | shooting 2:28, `gate` | 1 s, `motel` / 0 s | 2:12–2:51 / 9:59–10:39 (`out`) |
+| 03-dine-in | 7:42 | 4:47 / 6:11 | 4:47 / 6:10 | 5 | 5: sneaking, talking, duel, rescue, escaping | 1:29 sneaking, `among` / 2:09 duel, `house` | 0:53, `lane` / 1:37, `house` | shooting 2:46, `lane` | 0 s / 0 s | 1:32–2:43 / 1:34–2:33 (`supper`) |
+| 04-new-year | 5:32 | 6:43 (3:00) / 6:45 (3:00) | stuck, `The bowl` / stuck, `The bowl` | 4 | 4: duel, sabotage, climbing, rescue | 3:20 duel, `The bowl` / 3:12 duel, `The bowl` | 2:49, `The bowl` / 2:40, `Below` | moving 2:05, `The bowl` | 6 s, `The bowl` / 0 s | 5:25–6:03 / 4:56–5:33 (`The tower`) |
+| 05-still-water | 6:57 | 3:45 / 3:28 | 3:45 / 3:27 | 5 | 4: sneaking, escaping, sabotage, driving | 1:18 sneaking, `hall` / 1:07 sneaking, `hall` | 0:20, `hall` / 0:20, `hall` | driving 2:11, `far` | 5 s, `far` / 6 s, `far` | 0:43–1:26 / 0:29–1:16 (`hall`) |
+| 06-home-court | 14:43 | 4:52 / 4:14 | 4:51 / 4:14 | 5 | 5: sneaking, rescue, climbing, sabotage, holding | 1:54 climbing, `board` / 1:24 climbing, `board` | 0:33, `pens` / 1:00, `doors` | shooting 1:10, `board` | 3 s, `star` / 3 s, `dark` | 2:14–3:06 / 1:36–2:29 (`board`) |
+| 07-high-water | 4:26 | 4:01 (2:00) / 5:11 (3:00) | 3:44 / 8:10 | 5 | 3: sneaking, sabotage, escaping | 2:26 sabotage, `dam` / 3:05 sabotage, `dam` | 0:52, `dam` / 1:00, `dam` | shooting 1:53, `water` | 0 s / 0 s | 3:03–3:50 / 4:15–5:01 (`water`) |
+| 08-command-performance | 6:46 | 10:04 / 8:45 | 10:03 / 8:44 | 13 | 6: sneaking, pretending, rescue, sabotage, duel, escaping | 2:59 pretending, `storm`+`wood`+`battle` / 3:08 pretending, `storm`+`wood`+`battle` | 2:08, `death` / 1:17, `battle` | moving 2:37, `battle` | 0 s / 0 s | 6:28–7:26, 8:22–9:10 / 5:30–6:27, 7:09–7:57 (`death`, `fall`) |
+| 09-top-down | 4:14 | 3:36 / 4:49 | 3:36 / 4:49 | 7 | 3: rescue, escaping, sabotage | 1:34 escaping, `out` / 2:44 fight, `down` | 1:27, `knocking` / 1:00, `down` | moving 0:47, `out` | 0 s / 0 s | 0:59–1:32 / 3:29–4:03 (`lean`) |
+| 10-epiphany | 5:04 | 4:32 (2:00) / 3:57 (2:00) | stuck, `houses` / stuck, `star` | 6 | 5: sneaking, rescue, escaping, climbing, duel | 2:06 fight, `houses` / 2:08 fight, `houses` | 2:25, `roofs` / 2:04, `houses` | shooting 1:43, `houses` | 0 s / 0 s | not seen by the tool; act `star` 2:16–3:39 / 2:19–2:58 |
+| 11-last-mile |  | 14:54 (14:00) / 13:32 (8:00) | stuck, `wagons` / stuck, `wagons` | 6 | 2: driving, rescue | 14:38 driving, `chase`+`run`+`wagons`+`gold` / 13:16 driving, `chase`+`run`+`wagons`+`gold` | 3:40, `wagons` / 2:58, `wagons` | driving 3:35, `wagons` | 17 s, `run` / 40 s, `wagons` | none / none |
+| 12-quiet-floor |  | 9:55 (8:00) / 8:20 (2:00) | stuck, `dark` / stuck, `door` | 5 | 3: sneaking, holding, escaping | 6:43 sneaking, `candles`+`quiet`+`dark` / 5:26 sneaking, `candles`+`quiet`+`dark` | 3:42, `quiet` / 4:38, `dark` | moving 1:08, `dark` | 7 s, `names` / 8 s, `names` | none / none |
+| 13-bus-loop |  | 9:39 (4:00) / 10:25 (5:00) | 8:50 / stuck, `out` | 5 | 4: rescue, holding, sabotage, driving | 4:52 rescue, `queue` / 3:25 rescue, `queue` | 2:57, `queue` / 5:02, `rain` | moving 1:38, `rain` | 5 s, `out` / 6 s, `out` | 6:12–7:01 / 6:49–7:56 (`tower`) |
+| 14-office-hours |  | 10:42 / 7:51 | 10:41 / 7:51 | 6 | 5: climbing, rescue, sabotage, holding, escaping | 3:25 holding, `gun` / 2:20 holding, `gun` | 2:01, `gun` / 1:51, `gun` | shooting 1:41, `learned` | 4 s, `learned` / 0 s | 0:32–1:08, 1:15–1:25 / 0:35–1:11, 1:15–1:24 (`site`, `forge`) |
+| 15-open-gym | 3:03 | 18:33 (5:00) / 9:49 (4:00) | stuck, `ready` / stuck, `officers` | 9 | 4: sneaking, sabotage, driving, duel | 7:05 sabotage, `ready`+`stampede` / 2:50 fight, `officers` | 4:44, `duel` / 5:59, `field` | moving 4:23, `officers` | 6 s, `stable` / 3 s, `ridge` | 7:28–8:11 / 0:45–1:27 (`ride`) |
+| 16-first-day |  | 16:44 (7:00) / 9:54 (5:00) | 11:27 / 7:45 | 5 | 2: holding, rescue | 8:01 fight, `quad` / 3:42 rescue, `king` | 2:49, `wall` / 3:49, `wall` | shooting 1:41, `wall` | 31 s, `class` / 22 s, `wall` | none / none |
+
+Old: "straight through now" in docs/GAMEPLAY.md, section 7, which has it for nine missions.
+
+**Nowhere is there a minute of nothing at all.** The longest silence is 40 s, in 11-last-mile, act `wagons`, while the machine was stuck there.
+
+### What is missing, mission by mission
+- **01-quiet-hours:** a fourth kind of play, and `armed` is the act for it: there an ordinary fight begins that once went on for 4:37, through `truck` into `drive`; besides, the machine alone got through `drive` in none of its games.
+- **02-toll-road:** a break in `gate`, which took 5:57 in one game with 3:25 of the same fight and 0:51 in the other; `line` and `strip` are over in 35 s together.
+- **03-dine-in:** five minutes, above all after the supper: `house` can be over in 25 s and `lane` takes 1:14.
+- **04-new-year:** a fifth act, and room after the tower, where `Out` lasts 0:40 to 1:12; in `The bowl` the machine never gets on alone.
+- **05-still-water:** six minutes and any danger at all (the curve is flat, 0.04 where under 0.2 counts as flat); `shore` is over in 8 s, so the ballroom comes after half a minute without room before it.
+- **06-home-court:** six minutes; the four pens in `pens`, each with an idea of its own, are all open within 36 to 38 s.
+- **07-high-water:** a fourth kind of play and everything after the wave: `after` lasts 10 s, the way back through the flooded park is not there; in `dam` the machine was helped on in both games of `curve`.
+- **08-command-performance:** a minute or so in the shorter game (8:45), for which `queue`, `call` and `play` have room at 8 to 10 s each; `storm`, `wood` and `battle` together are 3:08 of the same pretending in one game, just over the limit.
+- **09-top-down:** six minutes and a fourth kind of play: `roof` is over in 5 s and `cloth`, the red floor, in 10 to 15 s.
+- **10-epiphany:** six minutes, above all in `shot`, where the trial is over in the second in which it begins, and in `court` (10 to 13 s); `houses` is two minutes of plain fight until the machine is helped; the big moment is built without `Act.big`, so the tool cannot see it.
+- **11-last-mile:** a second and third kind of play between `chase` and `gold`, which are all driving, and a big moment; the minutes say little, because the tool had to end four acts in one game and two in the other.
+- **12-quiet-floor:** a fourth kind of play and the big moment that PLAN.md puts between `dark` and `door`; until then it is all sneaking, 5:26 to 6:43 without a change.
+- **13-bus-loop:** a change in `queue`, 3:25 to 4:52 of fetching people, where the machine was helped on both times; without help one game took 8:50 and the other did not end.
+- **14-office-hours:** room before the crane, which begins after half a minute in `site`; and `gun` and `learned` are 3:25 each of one kind in the longer game, while the shorter one ends at 7:51.
+- **15-open-gym:** something other than fighting in `officers`, where the machine without help was still in two games of three after 12 minutes, and an even length for `ready` (2 s in one game, 6:08 in the other), on which it depends whether the ride comes at 0:45 or 7:28; the same fight lasts 5:59 from `field` on.
+- **16-first-day:** two more kinds of play and a big moment (PLAN.md calls it the next step); `quad`, an act of ordinary fights, took eight minutes in one game and two in the other.
+
+### The most similar curves
+**01-quiet-hours and 04-new-year**, 0.66 on average over the four combinations of their seeds (0.62 to 0.69), measured with `alike()` of `curve.ts` for all 120 pairs. Next: 01 and 03 (0.64), 10 and 16 (0.61).
+
+With seed 1 only, which is how the tool does it, three pairs are over its alarm: 02-toll-road and 07-high-water (0.79), 07 and 09-top-down (0.79), 10 and 16 (0.76). Over both seeds they fall to 0.40, 0.38 and 0.61, so I do not trust the first two. That alarm is at 0.75; on average no pair reaches it. Be careful with all of this: two games of the same mission are often less alike than that (11: -0.50, 13: -0.44, 14: 0.06, 15: 0.15), and helping changes the curve of 01 and 04.
+
+### Kinds of play, act by act, as I read them
+First the main one. "fight": an ordinary fight, "-": none of the nine.
+- **01-quiet-hours:** `home` -, `run` escaping, `armed` fight, `truck` holding, `drive` driving, `overpass` -
+- **02-toll-road:** `line` driving, `strip` fight, `gate` sabotage + rescue, `out` escaping + driving + climbing, `motel` -
+- **03-dine-in:** `among` sneaking, `supper` talking, `house` duel + rescue, `lane` escaping, `home` -
+- **04-new-year:** `Below` -, `The bowl` duel + sabotage, `The tower` climbing, `Out` rescue
+- **05-still-water:** `shore` -, `hall` sneaking + escaping, `lake` sabotage + driving, `sky` sneaking, `far` driving
+- **06-home-court:** `doors` sneaking, `pens` rescue, `board` climbing + sabotage, `dark` holding, `star` -
+- **07-high-water:** `rain` sneaking, `bed` fight, `dam` sabotage, `water` escaping, `after` -
+- **08-command-performance:** `queue` sneaking, `wardrobe` pretending, `call` pretending, `play` rescue, `storm` pretending, `wood` pretending, `battle` pretending, `swords` sabotage, `death` pretending, `herald` duel, `fall` escaping, `bridge` rescue, `page` -
+- **09-top-down:** `roof` -, `knocking` rescue, `down` fight, `lean` escaping, `cloth` sabotage, `out` escaping, `look` -
+- **10-epiphany:** `roofs` sneaking, `shot` rescue, `houses` fight, `star` escaping + climbing, `court` duel + rescue, `names` -
+- **11-last-mile:** `load` -, `chase` driving, `run` driving + rescue, `wagons` driving, `gold` driving, `porch` -
+- **12-quiet-floor:** `candles` sneaking, `quiet` sneaking, `dark` sneaking, `door` holding + escaping, `names` -
+- **13-bus-loop:** `rain` fight, `queue` rescue, `tower` holding + sabotage, `out` driving, `counted` -
+- **14-office-hours:** `site` climbing, `forge` rescue + sabotage, `store` sabotage, `gun` holding, `learned` escaping, `last` -
+- **15-open-gym:** `stable` sneaking, `ready` sabotage, `stampede` sabotage, `ride` driving, `field` driving, `duel` duel, `officers` fight, `ridge` -, `last` -
+- **16-first-day:** `wall` holding, `quad` fight, `hill` -, `king` rescue, `class` -
+
+Two seeds: single numbers may be chance. Bots played these games. Nothing was repaired.
 
 ## Measured: answers to strong habits on 77ac5f7d
 `balance4/all.txt` (all 32 raw ANSWERS lines, unshortened, with `became`) and `balance4/sum.txt` (the table), from `tools/lab/answers.ts` in a clean checkout after `tools/cloud/setup.sh --no-check`, which fetched the new packs (release cloud-inputs-1224-0802). Seeds 1 and 2, habits still,blast / far,officer / roof,indoors / run,wheels, one player, 12 minutes at most, four at a time.

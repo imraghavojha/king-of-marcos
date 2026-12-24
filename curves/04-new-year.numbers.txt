@@ -1,0 +1,75 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts numbers 04-new-year --out /tmp/claude-0/s/774013575848/scratchpad/curves/04-new-year.numbers.json
+
+
+04-new-year
+
+       Games                                   3, 36 min, 0 to the end
+         together                              3, 32 min, 1 to the end (2, 2, 4 players)
+       Named groups in 10 min                  0.0: none
+         together                              0.3: encounter/retrieval 1
+       Different groups in one game            0.0
+         together                              0.3
+       The same group again within two         0
+         together                              0
+       Steps of their plans                    none
+         together                              none
+       Time spent                              moving 46%, striking 33%, waiting 12%, working 4%, down 2%
+         together                              moving 46%, striking 24%, down 11%, waiting 11%, working 3%
+       Longest at one thing                    moving for 125 s, in "The bowl" from 5:09 (seed 1)
+         together                              down for 115 s, in "The bowl" from 2:16 (seed 2)
+       Driven from a place in 10 min           20.3: men at arm's length 44, a wound 25, a warning 4
+         together                              19.8: men at arm's length 109, a wound 39, a warning 25, a blast 1
+       Took another weapon in 10 min           0.3: an empty magazine 1
+         together                              0.7: an empty magazine 6
+       Control taken                           a grip 28, a bite or a pull 3
+         together                              a grip 40, a bite or a pull 5, a blinding light 2
+ good  Shortest time between two losses        20.4 s, 0 of 28 under 20 s
+         together                              20.4 s, 0 of 39 under 20 s
+ BAD   Struck by others while helpless         3 of 31
+         together                              0 of 47
+ BAD   Wounds without a tell                   12 of 364: cavalry 12, 3 not known
+         together                              21 of 538: cavalry 18, boss 3, 19 not known
+       Wounds from behind                      24%
+         together                              21%
+       Enemies within 40 m, in a fight         8.3 on average, 20 at most
+         together                              13.6 on average, 49 at most
+       From how many sides at once             2.3
+         together                              2.8
+       Knocked out, for each player in 10 min  6.1
+         together                              4.3
+       Back to a checkpoint                    3
+         together                              2
+       Metres to the next friend               -
+         together                              6
+
+Different ways through each act: Below 1 of 6, The bowl 1 of 6, The tower 1 of 1, Out 1 of 1
+
+Look at:
+  alone, seed 2, 3:31 in "The bowl": a grip for 1.3 s, struck by somebody else meanwhile
+  alone, seed 3, 8:20 in "The bowl": a grip for 1.5 s, struck by somebody else meanwhile
+  alone, seed 3, 8:52 in "The bowl": a grip for 0.4 s, struck by somebody else meanwhile
+  alone, seed 1, 5:28 in "The bowl": cavalry took 26 without a tell
+  alone, seed 1, 6:14 in "The bowl": cavalry took 26 without a tell
+  alone, seed 1, 7:21 in "The bowl": cavalry took 26 without a tell, from behind
+  alone, seed 1, 7:24 in "The bowl": cavalry took 26 without a tell
+  alone, seed 2, 5:34 in "The bowl": cavalry took 26 without a tell
+  alone, seed 2, 6:04 in "The bowl": cavalry took 26 without a tell
+  alone, seed 2, 7:12 in "The bowl": cavalry took 26 without a tell
+  alone, seed 2, 7:52 in "The bowl": cavalry took 21 without a tell
+  alone, seed 3, 4:47 in "The bowl": cavalry took 26 without a tell
+  alone, seed 3, 4:57 in "The bowl": cavalry took 26 without a tell, from behind
+  2 players, seed 1, 4:33 in "The bowl": cavalry took 26 without a tell
+  2 players, seed 1, 4:59 in "The bowl": cavalry took 26 without a tell
+  2 players, seed 1, 5:33 in "The bowl": boss took 27 without a tell
+  2 players, seed 1, 5:33 in "The bowl": cavalry took 26 without a tell
+  2 players, seed 2, 4:52 in "The bowl": cavalry took 26 without a tell
+  2 players, seed 2, 5:54 in "The bowl": cavalry took 26 without a tell
+  2 players, seed 2, 6:02 in "The bowl": cavalry took 26 without a tell
+  2 players, seed 2, 7:06 in "The bowl": cavalry took 26 without a tell
+  4 players, seed 3, 4:55 in "The bowl": cavalry took 26 without a tell
+  4 players, seed 3, 5:04 in "The bowl": cavalry took 26 without a tell
+  4 players, seed 3, 5:21 in "The bowl": cavalry took 13 without a tell, from behind
+
+Machines played these games. The numbers show what happens, how varied it is and whether it is fair. They cannot show that it is fun.

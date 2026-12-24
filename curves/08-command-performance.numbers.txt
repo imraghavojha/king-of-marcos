@@ -1,0 +1,65 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts numbers 08-command-performance --out /tmp/claude-0/s/774013575848/scratchpad/curves/08-command-performance.numbers.json
+
+
+08-command-performance
+
+       Games                                   3, 28 min, 3 to the end
+         together                              3, 26 min, 3 to the end (2, 2, 4 players)
+       Named groups in 10 min                  2.5: encounter/drum 2, band/drum 2, encounter/archers 1, band/archers 1, encounter/ushers 1
+         together                              2.7: encounter/riders 2, band/riders 2, encounter/drum 1, band/drum 1, encounter/stagehands 1
+       Different groups in one game            2.3
+         together                              2.3
+ good  The same group again within two         0
+         together                              0
+       Steps of their plans                    drum/walk 6, drum/roll 4, drum/rush 4, drum/rest 4, drum/form 2, drum/broken 2, archers/form 1, archers/near 1, archers/nock 1, archers/broken 1
+         together                              riders/form 2, riders/close 2, drum/form 1, drum/walk 1, drum/broken 1, riders/loose 1, riders/broken 1
+       Time spent                              moving 59%, shooting 17%, waiting 15%, hiding 3%, driving 2%
+         together                              moving 58%, shooting 21%, waiting 14%, hiding 3%, driving 3%
+       Longest at one thing                    moving for 157 s, in "battle" from 1:43 (seed 1)
+         together                              moving for 190 s, in "battle" from 1:00 (seed 2)
+       Driven from a place in 10 min           11.9: men at arm's length 27, a wound 4, a warning 2
+         together                              8.3: men at arm's length 52, a wound 6, a warning 1
+       Took another weapon in 10 min           5.8: men at arm's length 9, a warning 7
+         together                              6.3: men at arm's length 26, a warning 7, a wound 6, an empty magazine 6
+       Control taken                           knocked down 7, a bite or a pull 1
+         together                              knocked down 17, a hook 1
+ good  Shortest time between two losses        79.7 s, 0 of 5 under 20 s
+         together                              43.4 s, 0 of 10 under 20 s
+ good  Struck by others while helpless         0 of 8
+         together                              0 of 18
+ BAD   Wounds without a tell                   4 of 31: manAtArms 2, spearman 1, boss 1, 24 not known
+         together                              30 of 77: levy 18, cavalry 5, spearman 3, manAtArms 2, 40 not known
+       Wounds from behind                      23%
+         together                              31%
+       Enemies within 40 m, in a fight         3.1 on average, 12 at most
+         together                              5.0 on average, 41 at most
+       From how many sides at once             1.6
+         together                              1.9
+       Knocked out, for each player in 10 min  0.0
+         together                              0.0
+       Back to a checkpoint                    0
+         together                              0
+       Metres to the next friend               -
+         together                              4
+
+Different ways through each act: queue 1 of 6, wardrobe 1 of 6, call 1 of 6, play 1 of 6, storm 1 of 6, wood 1 of 6, battle 1 of 6, swords 1 of 6, death 1 of 6, herald 1 of 6, fall 1 of 6, bridge 1 of 6, page 1 of 6
+
+Look at:
+  alone, seed 1, 4:07 in "battle": manAtArms took 4 without a tell
+  alone, seed 1, 4:39 in "battle": manAtArms took 4 without a tell
+  alone, seed 2, 4:15 in "battle": spearman took 5 without a tell, from behind
+  alone, seed 2, 4:37 in "battle": boss took 4 without a tell
+  2 players, seed 1, 2:30 in "wood": levy took 4 without a tell, from behind
+  2 players, seed 1, 3:17 in "wood": levy took 4 without a tell, from behind
+  2 players, seed 1, 3:56 in "battle": levy took 5 without a tell
+  2 players, seed 1, 4:23 in "swords": manAtArms took 4 without a tell
+  2 players, seed 2, 2:58 in "wood": levy took 4 without a tell, from behind
+  2 players, seed 2, 2:58 in "wood": levy took 4 without a tell
+  4 players, seed 3, 1:16 in "storm": levy took 5 without a tell
+  4 players, seed 3, 1:17 in "storm": levy took 5 without a tell
+  4 players, seed 3, 1:17 in "storm": levy took 5 without a tell
+  4 players, seed 3, 1:17 in "storm": levy took 5 without a tell
+
+Machines played these games. The numbers show what happens, how varied it is and whether it is fair. They cannot show that it is fun.

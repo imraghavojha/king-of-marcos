@@ -1,0 +1,49 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts numbers 14-office-hours --out /tmp/claude-0/s/774013575848/scratchpad/curves/14-office-hours.numbers.json
+
+
+14-office-hours
+
+       Games                                   3, 31 min, 2 to the end
+         together                              3, 27 min, 2 to the end (2, 2, 4 players)
+       Named groups in 10 min                  15.4: special/fuse 9, encounter/fuse 7, encounter/watchmen 4, encounter/none 4, encounter/carters 3, encounter/salvo 3
+         together                              13.0: special/fuse 5, encounter/fuse 5, encounter/watchmen 3, special/horn 3, encounter/pots 3, encounter/carters 2
+       Different groups in one game            10.7
+         together                              9.3
+ good  The same group again within two         0
+         together                              0
+       Steps of their plans                    engineers/built 4, engineers/go 3, engineers/build 3, engineers/form 2, engineers/broken 1, engineers/wait 1
+         together                              engineers/form 1, engineers/go 1, engineers/build 1, engineers/broken 1, hooks/form 1, hooks/near 1, hooks/loose 1
+       Time spent                              shooting 46%, moving 33%, waiting 15%, driving 3%
+         together                              moving 39%, shooting 31%, waiting 16%, down 7%, striking 2%, driving 2%
+       Longest at one thing                    shooting for 101 s, in "learned" from 4:55 (seed 2)
+         together                              shooting for 135 s, in "learned" from 3:06 (seed 1)
+       Driven from a place in 10 min           10.8: a warning 27, men at arm's length 4, a wound 2
+         together                              6.6: a warning 32, a wound 8, men at arm's length 5, a blast 2
+       Took another weapon in 10 min           19.3: a warning 43, an empty magazine 8, men at arm's length 5, a wound 2, a blast 1
+         together                              8.9: a warning 39, an empty magazine 14, a wound 6, men at arm's length 5
+       Control taken                           none
+         together                              a grip 1
+ good  Shortest time between two losses        never twice
+         together                              never twice
+ good  Struck by others while helpless         0 of 0
+         together                              0 of 1
+ good  Wounds without a tell                   0 of 77, 29 not known
+         together                              0 of 169, 56 not known
+       Wounds from behind                      44%
+         together                              21%
+       Enemies within 40 m, in a fight         6.4 on average, 20 at most
+         together                              12.5 on average, 59 at most
+       From how many sides at once             1.8
+         together                              2.5
+       Knocked out, for each player in 10 min  3.6
+         together                              3.1
+       Back to a checkpoint                    3
+         together                              2
+       Metres to the next friend               -
+         together                              26
+
+Different ways through each act: site 1 of 6, forge 1 of 6, store 2 of 6, gun 1 of 6, learned 1 of 5
+
+Machines played these games. The numbers show what happens, how varied it is and whether it is fair. They cannot show that it is fun.

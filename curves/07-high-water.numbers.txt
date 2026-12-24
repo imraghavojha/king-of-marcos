@@ -1,0 +1,49 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts numbers 07-high-water --out /tmp/claude-0/s/774013575848/scratchpad/curves/07-high-water.numbers.json
+
+
+07-high-water
+
+       Games                                   3, 24 min, 2 to the end
+         together                              3, 9 min, 3 to the end (2, 2, 4 players)
+       Named groups in 10 min                  14.6: band/bank 5, encounter/bolts 4, special/fuse 4, encounter/fuse 4, encounter/carriers 3, band/wedge 3
+         together                              15.8: band/bank 7, encounter/bolts 3, band/wedge 2, band/cloth 1, encounter/riders 1, encounter/devout 1
+       Different groups in one game            8.7
+         together                              3.3
+ BAD   The same group again within two         0
+         together                              5
+       Steps of their plans                    bank/walk 8, bank/step-out 7, bank/volley 7, bank/wind 6, bank/form 5, bank/broken 5, cloth/walk 5, cloth/go 5, wedge/walk 4, wedge/drive 4
+         together                              bank/walk 17, bank/step-out 12, bank/volley 10, bank/wind 10, bank/form 7, bank/broken 5, cloth/walk 2, wedge/form 2, cloth/form 1, cloth/go 1
+       Time spent                              shooting 47%, moving 33%, waiting 9%, climbing 3%, working 3%, hiding 2%, striking 2%
+         together                              shooting 50%, moving 22%, waiting 11%, climbing 11%, down 3%
+       Longest at one thing                    shooting for 113 s, in "water" from 0:51 (seed 1)
+         together                              shooting for 134 s, in "dam" from 0:09 (seed 1)
+       Driven from a place in 10 min           10.9: a warning 19, a wound 5, men at arm's length 2
+         together                              4.5: a warning 6, men at arm's length 3, a wound 2
+       Took another weapon in 10 min           27.6: a warning 38, an empty magazine 14, men at arm's length 10, a wound 4
+         together                              21.9: a warning 24, men at arm's length 20, an empty magazine 7, a wound 1, a blast 1
+       Control taken                           a grip 1
+         together                              a hook 1
+ good  Shortest time between two losses        never twice
+         together                              never twice
+ good  Struck by others while helpless         0 of 1
+         together                              0 of 1
+ good  Wounds without a tell                   0 of 67
+         together                              0 of 20, 9 not known
+       Wounds from behind                      25%
+         together                              65%
+       Enemies within 40 m, in a fight         10.2 on average, 45 at most
+         together                              8.0 on average, 29 at most
+       From how many sides at once             2.1
+         together                              2.0
+       Knocked out, for each player in 10 min  4.2
+         together                              0.8
+       Back to a checkpoint                    3
+         together                              0
+       Metres to the next friend               -
+         together                              12
+
+Different ways through each act: rain 1 of 6, bed 2 of 5, dam 2 of 6, water 1 of 5, after 1 of 5
+
+Machines played these games. The numbers show what happens, how varied it is and whether it is fair. They cannot show that it is fun.

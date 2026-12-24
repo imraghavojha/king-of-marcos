@@ -1,0 +1,52 @@
+
+> lab
+> node --experimental-strip-types --no-warnings tools/lab/run.ts numbers 02-toll-road --out /tmp/claude-0/s/774013575848/scratchpad/curves/02-toll-road.numbers.json
+
+
+02-toll-road
+
+       Games                                   3, 21 min, 3 to the end
+         together                              3, 14 min, 3 to the end (2, 2, 4 players)
+       Named groups in 10 min                  17.5: special/horn 6, encounter/hounds 5, band/tollworks 4, encounter/bridgemen 3, special/drum 3, encounter/riders 3
+         together                              16.7: band/tollwall 5, special/horn 4, band/tollworks 3, encounter/column 2, encounter/bridgemen 2, encounter/horn 1
+       Different groups in one game            7.7
+         together                              7.0
+ BAD   The same group again within two         2
+         together                              2
+       Steps of their plans                    tollworks/form 4, tollwall/walk 4, tollwall/open 4, tollwall/volley 4, tollworks/broken 3, tollwall/close 3, tollworks/work 2, tollworks/lift 2, tollworks/built 2, tollwall/form 1
+         together                              tollwall/walk 23, tollwall/open 21, tollwall/volley 21, tollwall/close 19, tollwall/form 5, tollworks/form 3, tollwall/broken 2, tollworks/work 1, tollworks/lift 1, tollworks/built 1
+       Time spent                              shooting 42%, moving 28%, driving 14%, waiting 10%, climbing 5%
+         together                              shooting 29%, moving 27%, driving 25%, waiting 8%, climbing 7%, down 3%
+       Longest at one thing                    shooting for 148 s, in "gate" from 1:34 (seed 2)
+         together                              shooting for 123 s, in "out" from 1:03 (seed 2)
+       Driven from a place in 10 min           6.3: a warning 7, men at arm's length 3, a wound 2, a blast 1
+         together                              6.0: men at arm's length 12, a warning 7, a wound 2
+       Took another weapon in 10 min           20.9: a warning 23, an empty magazine 8, a wound 7, men at arm's length 5
+         together                              14.6: a warning 23, men at arm's length 11, an empty magazine 11, a blast 4, a wound 2
+       Control taken                           none
+         together                              none
+       Shortest time between two losses        never twice
+         together                              never twice
+       Struck by others while helpless         0 of 0
+         together                              0 of 0
+ BAD   Wounds without a tell                   1 of 45: sergeant 1, 3 not known
+         together                              0 of 62, 10 not known
+       Wounds from behind                      31%
+         together                              16%
+       Enemies within 40 m, in a fight         8.0 on average, 21 at most
+         together                              10.1 on average, 31 at most
+       From how many sides at once             1.8
+         together                              2.0
+       Knocked out, for each player in 10 min  1.0
+         together                              1.4
+       Back to a checkpoint                    0
+         together                              1
+       Metres to the next friend               -
+         together                              29
+
+Different ways through each act: line 1 of 6, strip 1 of 6, gate 1 of 6, out 1 of 6, motel 1 of 6
+
+Look at:
+  alone, seed 2, 7:54 in "out": sergeant took 11 without a tell, from behind
+
+Machines played these games. The numbers show what happens, how varied it is and whether it is fair. They cannot show that it is fun.
