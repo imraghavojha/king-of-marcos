@@ -24,7 +24,7 @@ import { after, finish, keep, save } from './save.ts';
 import { pickTier, settings } from './settings.ts';
 import { render } from '../render/api.ts';
 import { standIn } from '../lean/stand-in.ts';
-import { wantsLean } from '../lean/wanted.ts';
+import { chooseLean, wantsLean } from '../lean/wanted.ts';
 import { soloTransport, type SoloTransport } from './solo.ts';
 import { connect, lastRoom, NetError, type NetTransport } from './transport.ts';
 
@@ -47,8 +47,8 @@ export async function run(params: URLSearchParams) {
   try { await start(); } catch (error) { console.error(error); if (!card) throw error; card.fail(explain(error)); }
 
   async function start() {
-    const requested = pickTier(params.get('tier') ?? (wantsLean(params) ? 'low' : null));
-    const renderer = wantsLean(params) ? standIn(canvas) : new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL: params.has('webgl') });
+    const requested = pickTier(params.get('tier') ?? (wantsLean(params) ? 'low' : null)), lean = chooseLean(params, requested, params.has('join') ? '' : missionId);
+    const renderer = lean ? standIn(canvas) : new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', forceWebGL: params.has('webgl') });
     const [assets] = await Promise.all([openAssets(requested, params), renderer.init()]);
     const tier = 'tier' in assets ? assets.tier : requested;
 
@@ -68,10 +68,10 @@ export async function run(params: URLSearchParams) {
     let foreground: Promise<void> | undefined;
     if (playing && 'prepare' in assets && assets.prepare) {
       const opening = missionId === '01-quiet-hours';
-      const cold = opening && tier === 'low' && renderer.hasFeature('texture-compression-bc') && assets.has?.('city/ground/preview/colour.bc7')
+      const cold = !lean && opening && tier === 'low' && renderer.hasFeature('texture-compression-bc') && assets.has?.('city/ground/preview/colour.bc7')
         && (await assets.missing('ground-detail') > 0 || await assets.missing('wall-detail') > 0);
       if (cold) assets.afterStart = new Promise<void>(resolve => { startDetail = resolve; });
-      const wanted = firstPacks(missionId, save.character, Boolean(cold));
+      const wanted = firstPacks(missionId, save.character, Boolean(cold), lean);
       installed = 0;
       foreground = assets.prepare(wanted, (done, total) => { installed = Math.max(installed, done / Math.max(total, 1)); progress(); });
       // An early rejection must still reach the title card if another module is loading.

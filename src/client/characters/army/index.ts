@@ -503,7 +503,9 @@ export class Army implements ClientModule {
           }
         }
         // Whoever stirs a pot has laid his weapon aside.
-        const aside = m.alive ? seat >= FIRST_LIFE && !armed(seat) : m.aside;
+        // Or it was shot out of his hand, or he has thrown it down (snapshot.maimed, src/sim/BODY.md: 4 his weapon, 32 he has given up).
+        const lost = m.alive && ctx.snapshot?.maimed?.length ? ctx.snapshot.maimed.some((o) => o.id === m!.id && o.what & 36) : false;
+        const aside = m.alive ? lost || (seat >= FIRST_LIFE && !armed(seat)) : m.aside;
         if (aside !== m.aside) {
           m.aside = aside;
           for (const k of [outfit.heldAt, outfit.shieldAt])
