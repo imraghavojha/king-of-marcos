@@ -175,7 +175,7 @@ export function hurl(c: C, engine: 'engineWest' | 'engineSouth' | 'engineHill', 
 }
 /** Where each stage is hit: high on the side the engines see. */
 const hits: Vec3[] = [spot(12, -14.8, 11.6, 0.6), spot(11, 9.5, -8, 2), spot(12, 0, 12, 0.2), spot(10, -4, 12, 1.5), spot(8, 6, 12, 1.5), spot(6, -14.9, 9, 1.5)];
-const FLIGHT = 2.4;
+export const FLIGHT = 2.4;
 
 function strike(c: C, n: number) {
   if (!mark(c, 'throw/' + n)) return;

@@ -113,14 +113,18 @@ export function guard(c: C) {
   }
   // Six nights, and the last one is not signed for. Only while there is somebody up here to wait for him.
   const waits = highest(c) >= 9 && !split(c), t = since(c, 'guard/found');
-  if (waits && t > 11 && mark(c, 'guard/signs')) {
-    c.act({ person: 'guard', to: 'book', pace: 'walk' });
+  // His last round first, the way he has gone it for six nights: to the window with the engines in it, and to the desk.
+  const at = areas.book.center, pane = areas.pane.center, by = (q: readonly number[]) => Math.hypot(p.position[0] - q[0], p.position[2] - q[2]) < 1.4;
+  if (waits && t > 9 && mark(c, 'guard/signs')) {
+    c.act({ person: 'guard', to: 'pane', pace: 'walk' });
     c.act(lines.signs);
   }
-  const at = areas.book.center;
-  if (since(c, 'guard/signs') > 1 && Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < 1.4 && mark(c, 'guard/book')) c.act({ signal: 'guard/book' });
+  if (since(c, 'guard/signs') > 1 && (by(pane) || since(c, 'guard/signs') > 30) && mark(c, 'guard/pane')) c.act({ signal: 'guard/pane' });
+  if (since(c, 'guard/pane') > 1.2 && mark(c, 'said/thumps')) c.act(lines.thumps);
+  if (since(c, 'guard/pane') > 6.5 && mark(c, 'guard/desk')) c.act({ person: 'guard', to: 'book', pace: 'walk' });
+  if (since(c, 'guard/desk') > 1 && by(at) && mark(c, 'guard/book')) c.act({ signal: 'guard/book' });
   if (since(c, 'guard/book') > 2.6 && mark(c, 'said/nothing')) c.act(lines.nothing);
-  if ((!waits || since(c, 'guard/book') > 6 || since(c, 'guard/signs') > 16) && mark(c, 'guard/follows')) c.act({ person: 'guard', mode: 'follow' });
+  if ((!waits || since(c, 'guard/book') > 6 || since(c, 'guard/signs') > 58) && mark(c, 'guard/follows')) c.act({ person: 'guard', mode: 'follow' });
   // Wherever the floor has taken them, he has found another way by the time they look round.
   const friend = standing(c)[0];
   if (friend && mark(c, 'guard/tick')) n['guard/lost'] = 0;
@@ -150,7 +154,7 @@ export function hospital(c: C) {
   let hit = false;
   if (code >= 0) for (let i = 0; i < v.count; i++) hit ||= a.group[i] === code && a.hp[i] < a.max[i];
   // Whoever comes down with a crash still has his finger on it.
-  const crash = since(c, 'lift/down') >= 0 && since(c, 'lift/down') < 3;
+  const crash = riding(c) || (since(c, 'lift/down') >= 0 && since(c, 'lift/down') < 4);
   if (!hit && (crash || since(c, 'ward/lit') >= 0 || !inside.some((p) => c.posture(p.id) === 'fire')) || !mark(c, 'ward/shot')) return;
   c.act({ signal: 'ward/shot' });
   // Two of them can still hold a sword. The others stay where they lie.

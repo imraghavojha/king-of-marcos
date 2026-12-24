@@ -106,7 +106,7 @@ export const areas = {
   /** Behind the door that no longer opens, and in front of it. */
   post: mark(spot(9, -5.4, -12.3), 3), door: mark(spot(9, -5.4, -9.8), 2.2),
   /** The desk with his book on it. */
-  book: mark(spot(9, 1.7, 4.3), 2),
+  book: mark(spot(9, 1.7, 4.3), 2), pane: mark(spot(9, -3.6, 12.6), 2),
   bar: mark(spot(10, 1.7, 4.3), 2.2),
   /** The part of the eighth floor that goes, and the part that stays. */
   leans: part(8, -16.2, 0.8, -2.2, 11.4), stays: part(8, -0.6, 0.8, 10, 11.4),
@@ -296,7 +296,9 @@ const TIPS: NonNullable<CourseDef['pieces']>[number]['keys'] = [
 ];
 /** How far the lift goes, and when, in seconds of the piece: a storey is 3.66. `STOP` is where its floor is level with four. */
 export const FAR = levels[4] - levels[2], STOP = levels[4] - SHAFT.tall - levels[3];
-export const RIDE: [t: number, down: number, ease: 'smooth' | 'linear' | 'fall' | 'stop'][] = [[0.8, 0, 'linear'], [6, STOP, 'linear'], [22, STOP, 'linear'], [47.4, FAR, 'linear']];
+/** Halfway down the basket comes up past it and catches on the mesh. It would tear loose by itself after CLINGS seconds. */
+export const JAM = 34, CLINGS = 45, CAUGHT = 4.77;
+export const RIDE: [t: number, down: number, ease: 'smooth' | 'linear' | 'fall' | 'stop'][] = [[0.8, 0, 'linear'], [6, STOP, 'linear'], [22, STOP, 'linear'], [JAM, CAUGHT, 'linear'], [JAM + CLINGS, CAUGHT, 'linear'], [JAM + CLINGS + 9, FAR, 'linear']];
 /** Its roof is a grating to stand on, with a mesh towards the basket so that nobody steps off that way. */
 const car: Block[] = (() => {
   const { half, front, middle, tall } = SHAFT, deep = (front - middle) / 2 - 0.1;
@@ -330,7 +332,7 @@ export const course: CourseDef = {
         { t: 3.6, what: 'creak', at: [0, 7, -5], energy: 0.6 }, { t: 4.4, what: 'hit', at: [-7, 0, -4], energy: 0.7 }, { t: 5.8, what: 'creak', at: [3, 7, -4], energy: 0.6 },
         { t: 6.9, what: 'crack', at: [7.8, 3.7, -5], energy: 0.6 }, { t: 7.9, what: 'hit', at: [-7, 0, -4], energy: 0.9 }, { t: 9.2, what: 'crack', at: [0, 7, -7], energy: 0.5 },
         { t: 10.2, what: 'creak', at: [0, 7, -5], energy: 0.8 }, { t: 11.1, what: 'hit', at: [-7.8, 0, 0], energy: 1 }, { t: 13, what: 'creak', at: [4, 7, -5], energy: 0.8 },
-        { t: 15.8, what: 'hit', at: [-7, 0, 3], energy: 0.7 }, { t: 17.6, what: 'creak', at: [0, 7, -5], energy: 1 }, { t: 24, what: 'creak', at: [0, 7, -5], energy: 0.7 }, { t: 28.5, what: 'crack', at: [4, 7, -5], energy: 0.6 }, { t: 33.5, what: 'creak', at: [0, 7, -5], energy: 0.9 }, { t: 39, what: 'crack', at: [5, 5, -6], energy: 0.7 }, { t: HANGS - 0.3, what: 'crack', at: [7, 5, -6], energy: 1 }, { t: HANGS, what: 'hit', at: [0, 0, 0], energy: 1 }, { t: HANGS + 1.5, what: 'hit', at: [0, 6, 0], energy: 1 }, { t: HANGS + 3.6, what: 'break', at: [0, 6, 0], energy: 1 },
+        { t: 15.8, what: 'hit', at: [-7, 0, 3], energy: 0.7 }, { t: 17.6, what: 'creak', at: [0, 7, -5], energy: 1 }, { t: 24, what: 'creak', at: [0, 7, -5], energy: 0.7 }, { t: 28.5, what: 'crack', at: [4, 7, -5], energy: 0.6 }, { t: 33.5, what: 'creak', at: [0, 7, -5], energy: 0.9 }, { t: 39, what: 'crack', at: [5, 5, -6], energy: 0.7 }, { t: CLINGS - 0.3, what: 'crack', at: [7, 5, -6], energy: 1 }, { t: CLINGS, what: 'hit', at: [0, 0, 0], energy: 1 }, { t: CLINGS + 1.5, what: 'hit', at: [0, 6, 0], energy: 1 }, { t: HANGS + 3.6, what: 'break', at: [0, 6, 0], energy: 1 },
       ],
     },
     // What is left of a wall hangs from the ceiling at the torn edge of eight, beside the way out. It goes over with the half and down with it, both sides
@@ -361,7 +363,7 @@ export const course: CourseDef = {
     // The lift. Down it goes by a hand's breadth at a time, stops level with four because somebody there has pulled the brake, and goes on
     // to three when he lets go. `then` is what happens if they notice who is on the roof. shaft.ts has the times.
     { id: 'car', at: spot(5, SHAFT.x, (SHAFT.front + SHAFT.middle) / 2 - 0.05), yaw: TURN, blocks: car, keys: RIDE.map(([t, down, ease]) => ({ t, move: [0, -down, 0] as Vec3, ease })),
-      cues: [{ t: 0.4, what: 'creak', energy: 0.3 }, { t: 3.4, what: 'creak', energy: 0.2 }, { t: 6, what: 'crack', energy: 0.3, dust: 0.05 }, { t: 22, what: 'creak', energy: 0.3 }, { t: 30, what: 'creak', energy: 0.2 }, { t: 38, what: 'creak', energy: 0.3 }, { t: 47.4, what: 'crack', energy: 0.35, dust: 0.1 }],
+      cues: [{ t: 0.4, what: 'creak', energy: 0.3 }, { t: 3.4, what: 'creak', energy: 0.2 }, { t: 6, what: 'crack', energy: 0.3, dust: 0.05 }, { t: 22, what: 'creak', energy: 0.3 }, { t: 30, what: 'creak', energy: 0.2 }, { t: JAM, what: 'crack', energy: 0.45, dust: 0.1 }, { t: JAM + CLINGS + 0.2, what: 'crack', energy: 0.35, dust: 0.05 }, { t: JAM + CLINGS + 9, what: 'crack', energy: 0.35, dust: 0.1 }],
       then: { keys: [{ t: 1.7, move: [0, -FAR, 0], ease: 'slam' }], cues: [{ t: 0.1, what: 'crack', energy: 0.6, dust: 0.1 }, { t: 1.7, what: 'hit', energy: 0.8, dust: 0.3 }] } },
     // The scissor gate somebody pulls shut before it goes. It rides along.
     { id: 'gate', on: 'car', at: [0, 0, 0], late: true, keys: [{ t: 0.1, move: [0, 0, 0] }], blocks: [{ at: [0, 1.1, (SHAFT.middle - SHAFT.front) / 2 - 0.12], half: [SHAFT.half - 0.06, 1.1, 0.2], look: 'none', surface: 'metal' }] },
@@ -371,7 +373,7 @@ export const course: CourseDef = {
     // Across the lane between their blocks, until somebody has looked into the van. Then four men lean on it.
     { id: 'wagon', at: [108.9, -34.1, 84.5], yaw: 0.1, keys: [{ t: 0.6, move: [0, 0, 0] }, { t: 4.4, move: [6.6, 0, 0], ease: 'smooth' }], cues: [{ t: 0.6, what: 'creak', energy: 0.3 }, { t: 2.6, what: 'creak', energy: 0.2 }],
       blocks: [{ at: [0, 0.95, 0], half: [2.3, 0.35, 0.8], surface: 'wood', look: 'wood' }, { at: [0, 0.4, 0], half: [1.9, 0.4, 0.15], surface: 'wood', look: 'none' }] },
-    { id: 'stones', at: spot(3, SHAFT.x, (SHAFT.middle + SHAFT.back) / 2, 0.1), yaw: TURN, blocks: [{ at: [0, 0.55, 0], half: [1.3, 0.55, 1.1], surface: 'wood', look: 'wood' }, { at: [0, 1.2, 0], half: [1.1, 0.25, 0.9] }],
+    { id: 'stones', at: spot(2, SHAFT.x, (SHAFT.middle + SHAFT.back) / 2, 0.1), yaw: TURN, blocks: [{ at: [0, 0.55, 0], half: [1.3, 0.55, 1.1], surface: 'wood', look: 'wood' }, { at: [0, 1.2, 0], half: [1.1, 0.25, 0.9] }],
       keys: RIDE.map(([t, down, ease]) => ({ t, move: [0, down, 0] as Vec3, ease })), then: { keys: [{ t: 1.7, move: [0, FAR, 0], ease: 'slam' }] } },
     // The ground floor under the bridge ends in the hillside. This is how the Guild carries its timber in, and the short way out to the van.
     { id: 'ramp', at: spot(1, RAMP.x, RAMP.y, 0.97), yaw: TO.hill, blocks: [{ at: [0, -0.1, 0], half: [1.2, 0.1, 3.05], pitch: 0.33, surface: 'wood', look: 'wood' }], keys: [] },

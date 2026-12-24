@@ -4,7 +4,7 @@ import { newMotion } from '../../../src/shared/movement.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { wound } from '../../../src/sim/combat.ts';
 import { eachSoldier, host, mark, since } from '../06-home-court/host.ts';
-import { building, FAR, floorOf, inTower, levels, LIFTDOORS, RIDE, SHAFT, spot, STOP, storey, TO } from './places.ts';
+import { building, CAUGHT, FAR, CLINGS, JAM, floorOf, inTower, levels, LIFTDOORS, RIDE, SHAFT, spot, STOP, storey, TO } from './places.ts';
 import { stay, turn, walk } from './life.ts';
 import { lines } from './lines.ts';
 import { drop, living } from './tower.ts';
@@ -18,7 +18,7 @@ export const BALES: [number, number][] = [[-5.2, 1.5], [-0.8, 1.5]];
 const PIECES = ['car', 'stones'];
 /** Seconds of the ride in which the two of them are in the car, and in which one looks up. */
 export const LOOK = [13.4, 16.6] as const;
-const GOES = RIDE[2][0], ENDS = RIDE[3][0];
+const GOES = RIDE[2][0], ENDS = RIDE[RIDE.length - 1][0];
 
 export const cut = (c: C) => since(c, 'stairs/gone') >= 0;
 export const riding = (c: C) => since(c, 'lift/go') >= 0 && since(c, 'lift/down') < 0;
@@ -52,7 +52,7 @@ export function stairs(c: C) {
 export const wanted = (c: C) => Math.max(0, 3 - c.players.length);
 const loaded = (c: C) => LOADS.filter((id) => c.used(id)).length >= wanted(c);
 export function liftGoal(c: C): string | Vec3 | null {
-  if (riding(c)) return null;
+  if (riding(c)) return jam(c) ? spot(5, SHAFT.x, SHAFT.middle + 0.9, -CAUGHT) : null;
   if (arrived(c)) return 'surgeon';
   if (!cut(c)) return 'loom';
   const k = LOADS.findIndex((id) => !c.used(id));
@@ -90,7 +90,7 @@ function pull(c: C, p: PlayerState, at: Vec3) {
   delete c.counters['air/' + p.id];
 }
 
-const TWO = [0, 1].map((k) => 'lift/loader/' + k), IN: [number, number][] = [[-3.7, -2.9], [-2.3, -2.7]], OUT: [number, number][] = [[-4.6, 3.6], [-1.4, 3.8]];
+const TWO = [0, 1].map((k) => 'lift/loader/' + k), IN: [number, number][] = [[-3.7, -2.9], [-2.3, -2.7]], EDGE: [number, number] = [-3.5, -1], OUT: [number, number][] = [[-4.6, 3.6], [-1.4, 3.8]];
 const who = (c: C, k: number) => {
   const a = host(c).s.army, code = a.groups.indexOf(TWO[k]);
   if (code >= 0) for (let i = 0; i < a.view.count; i++) if (a.group[i] === code) return a.hp[i] > 0 ? i : -1;
@@ -114,10 +114,10 @@ function ride(c: C) {
     c.act({ collapse: LIFTDOORS[4] });
     TWO.forEach((group, k) => c.act({ spawn: { unit: k ? 'levy' : 'engineer', at: spot(4, ...OUT[k]), group, fixed: true, pose: 'work', yaw: TO.back } }));
   }
-  // Whoever was after them on five and six has lost them. Nobody looks into a lift shaft.
+  // Whoever was after them on four, five and six has lost them. Nobody looks into a lift shaft.
   if (!fast) {
     const { army: a } = host(c).s, v = a.view;
-    for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !v.engine[i] && v.y[i] > levels[4] - 0.5 && Math.abs(v.x[i] - spot(5, -3, -2)[0]) < 22 && Math.abs(v.z[i] - spot(5, -3, -2)[2]) < 22) {
+    for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !v.pose[i] && !v.engine[i] && v.y[i] > levels[3] - 0.5 && Math.abs(v.x[i] - spot(5, -3, -2)[0]) < 22 && Math.abs(v.z[i] - spot(5, -3, -2)[2]) < 22) {
       pose(host(c), i, 'spectate');
       a.calm[i] = 1;
     }
@@ -128,6 +128,7 @@ function ride(c: C) {
     guard.position = spot(5, SHAFT.x + 1.2, SHAFT.front - 2.7, -depth(c));
   }
   if (!fast && t < ENDS) loaders(c, t);
+  if (!fast) caught(c, t);
   if (fast && since(c, 'lift/heard') > 0.9 && mark(c, 'lift/cut')) {
     c.act({ signal: 'lift/cut' });
     for (const piece of PIECES) c.act({ piece, do: 'then' });
@@ -141,14 +142,37 @@ function ride(c: C) {
   for (const group of TWO) { const i = who(c, TWO.indexOf(group)); if (i >= 0 && !fast) c.retire(host(c).s.army.view.id[i]); }
   if (guard && since(c, 'guard/follows') >= 0) c.act({ person: 'guard', mode: 'follow' });
 }
+/** The basket hangs on the mesh beside them. Somebody has to push it off, without a word, while the two on four wonder what that was. */
+export const jam = (c: C) => since(c, 'lift/jam') >= 0 && since(c, 'lift/free') < 0 && since(c, 'lift/heard') < 0;
+function caught(c: C, t: number) {
+  if (t >= JAM && mark(c, 'lift/jam')) c.act({ signal: 'lift/jam' });
+  const q = c.prop('hook');
+  if (q && !c.used('hook') && q.active !== jam(c)) c.act({ setProp: 'hook', active: jam(c) });
+  if (t < JAM || !(c.used('hook') || t > JAM + CLINGS - 0.6) || !mark(c, 'lift/free')) return;
+  c.act({ signal: 'lift/free' });
+  if (q?.active) c.act({ setProp: 'hook', active: false });
+  // Nothing moves while it hangs, so the clock of the pieces can jump to just before it goes on.
+  const { course } = host(c).world;
+  if (t < JAM + CLINGS - 0.6) for (const piece of PIECES) course!.state.starts[course!.piece(piece)] = c.tick - Math.round((JAM + CLINGS - 0.4) * 30);
+}
 /** Two men who think the lift has been sent for them. They bring a chest in, put it down, one of them wonders about the light, and they knock. */
 function loaders(c: C, t: number) {
   const men = [who(c, 0), who(c, 1)], v = host(c).s.army.view, stopped = Math.abs(depth(c) - STOP) < 0.05;
-  if (t > GOES + 6) return men.forEach((i) => { if (i >= 0) c.retire(v.id[i]); });
   if (men.some((i) => i >= 0 && host(c).s.army.hp[i] < host(c).s.army.max[i])) return hears(c, men);
-  const looks = t > LOOK[0] && t < LOOK[1];
+  const stuck = since(c, 'lift/jam'), down = stuck > 5 && stuck < 9, looks = (t > LOOK[0] && t < LOOK[1]) || down;
   men.forEach((i, k) => {
     if (i < 0) return;
+    // They have not seen anybody, however near that is. Standing a metre over somebody's head is what this is about.
+    const { army: a } = host(c).s;
+    if (a.view.pose[i] !== 4) pose(host(c), i, 'work');
+    a.calm[i] = a.passive[i] = 1;
+    a.startle[i] = 0;
+    // What was that? One of them comes back to the edge, with the lamp, and looks after it.
+    if (t > JAM) {
+      if (k || stuck < 2.4 || stuck > 9.4) return walk(c, i, 4, OUT[k]) && stay(c, i, 'idle');
+      if (walk(c, i, 4, EDGE)) stay(c, i, down ? 'point' : 'idle'), turn(c, i, IN[1]);
+      return;
+    }
     if (!stopped || t < 6.4) return stay(c, i, 'idle'), turn(c, i, IN[k]);
     if (t < 18) {
       if (!walk(c, i, 4, IN[k])) return;
@@ -163,11 +187,12 @@ function loaders(c: C, t: number) {
   });
   if (stopped && t > 6.4 && mark(c, 'lift/stops')) c.act({ signal: 'lift/stops' });
   if (t > 11.2 && mark(c, 'lift/chest')) c.act({ signal: 'lift/chest' });
-  if (looks && mark(c, 'lift/looks')) c.act({ signal: 'lift/looks' });
+  if (looks && !down && mark(c, 'lift/looks')) c.act({ signal: 'lift/looks' });
+  if (down && mark(c, 'lift/lamp')) c.act({ signal: 'lift/lamp' });
   if (t > 17 && mark(c, 'lift/knock')) c.act({ signal: 'lift/knock' });
   // He looks straight up through the grating. Whoever keeps still is a sack of flour.
-  const loud = living(c).some((p) => aboard(c, p) && (c.posture(p.id) === 'fire' || c.posture(p.id) === 'melee' || (looks && t > LOOK[0] + 0.7 && Math.hypot(p.velocity[0], p.velocity[2]) > (p.stance === 'crouch' ? 1.6 : 0.8))));
-  if (loud && t > 6.4 && t < 21) hears(c, men);
+  const loud = living(c).some((p) => aboard(c, p) && (c.posture(p.id) === 'fire' || c.posture(p.id) === 'melee' || (looks && (down ? stuck > 6 : t > LOOK[0] + 0.7) && Math.hypot(p.velocity[0], p.velocity[2]) > (p.stance === 'crouch' ? 1.6 : 0.8))));
+  if (loud && ((t > 6.4 && t < 21) || (stuck >= 0 && stuck < 12))) hears(c, men);
 }
 /** They run out from under it and one of them lets go of the brake. It is not a long way, but it is a quick one. */
 function hears(c: C, men: number[]) {
@@ -189,5 +214,6 @@ export function liftTalk(c: C) {
   if (t > 9.5 && wanted(c) && !loaded(c) && mark(c, 'said/heavy')) c.act(lines.heavy);
   if (since(c, 'lift/go') > 1.2 && mark(c, 'said/hush')) c.act(him ? lines.hush : lines.hushAlone);
   if (riding(c) && since(c, 'lift/heard') < 0 && c.piece('car') > 24.5 && mark(c, 'said/chest')) c.act(lines.chest);
+  if (since(c, 'lift/jam') > 0.7 && jam(c) && mark(c, 'said/jam')) c.act(lines.jam);
   if (since(c, 'lift/heard') > 0.2 && mark(c, 'said/caught')) c.act(lines.caught);
 }

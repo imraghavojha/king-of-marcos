@@ -4,7 +4,8 @@ import { anim } from '../../../src/sim/state.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
-import { living } from './tower.ts';
+import { FLIGHT, hurl, living } from './tower.ts';
+import { spot } from './places.ts';
 import { truce } from './below.ts';
 
 // The van goes back down. Their last wounded lies in the back, their carts stand behind their own army, and the only way is through the
@@ -15,6 +16,8 @@ type At = [x: number, z: number];
 export const WAY: At[] = [[93, 22.4], [100, 40], [104, 60], [108, 78], [111, 100], [111, 124], [110, 152]];
 /** Where he stands with his hand up, and the lane behind him, which opens when he lets them pass. */
 export const POST: At = [108.4, 80], LANE = { from: 82, to: 134, half: 3.4 };
+/** Between the second and the third row. */
+const THROW = 101, WAITS = 8;
 export const CARTS = WAY[WAY.length - 1];
 const laneX = (z: number) => { for (let k = 1; k < WAY.length; k++) { const [a, b] = [WAY[k - 1], WAY[k]]; if (z <= b[1]) return a[0] + (b[0] - a[0]) * Math.max(0, (z - a[1]) / (b[1] - a[1])); } return CARTS[0]; };
 const flat = (a: Vec3, b: At) => Math.hypot(a[0] - b[0], a[2] - b[1]);
@@ -121,6 +124,16 @@ function halt(c: C) {
   }
   if (ahead < 6 && !c.counters['drive/leads']) {
     if (step(c, i, [car.position[0] + (ahead < 3 ? 1.9 : 0.6), car.position[2] + 7], 3.2)) c.counters['drive/leads'] = 1;
+  } else if (z > THROW && since(c, 'drive/throw') < WAITS) {
+    // Their own engine, right over their heads, at a house with nobody in it. He holds the van back until it has come down.
+    if (mark(c, 'drive/throw')) {
+      c.act({ signal: 'drive/throw' });
+      c.act({ signal: 'stone/loose' });
+      hurl(c, 'engineSouth', spot(7, 2, 12, 1.4), FLIGHT);
+    }
+    if (since(c, 'drive/throw') > FLIGHT && mark(c, 'drive/lands')) c.act({ signal: 'stone/hit' });
+    face(c, i, car.position[0], car.position[2]);
+    v.anim[i] = anim.point;
   } else {
     c.counters['drive/leads'] = 1;
     step(c, i, [laneX(z + 1.5), z + 1.5], 2.5);
@@ -176,5 +189,6 @@ export function driveTalk(c: C) {
   if (since(c, 'drive/halt') > 0.3 && since(c, 'drive/stood') < 0 && mark(c, 'said/stop')) c.act(lines.stop);
   if (since(c, 'drive/looks') > 0.8 && mark(c, 'said/looks')) c.act(lines.smile);
   if (since(c, 'drive/pass') > 3.5 && !broken(c) && mark(c, 'said/hats')) c.act(lines.hats);
+  if (since(c, 'drive/lands') > 0.6 && !broken(c) && mark(c, 'said/what')) c.act(lines.what);
   if (since(c, 'drive/broken') > 0.3 && since(c, 'drive/off') >= 0 && mark(c, 'said/floor')) c.act(lines.floor);
 }

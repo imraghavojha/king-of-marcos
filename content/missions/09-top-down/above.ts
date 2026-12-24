@@ -18,15 +18,18 @@ export const cutOff = (c: C) => c.used('radio') && since(c, 'warn/0') > 0.4;
 export function mast(c: C) {
   const up = standing(c).some((p) => floorOf(p) >= 11), ready = cutOff(c) && up;
   if (ready && mark(c, 'mast/down')) c.act({ signal: 'mast/down' });
-  for (const [id, on] of [['mast', ready], ['answer', ready && c.used('mast')]] as const) {
+  // It does not stay up by itself. The next gust, and she is gone again in the middle of a sentence.
+  if (since(c, 'radio/answered') > SLIPS && mark(c, 'mast/slips')) c.act({ signal: 'mast/slips' });
+  for (const [id, on] of [['mast', ready], ['answer', ready && c.used('mast')], ['stay', ready && since(c, 'mast/slips') > 0.5]] as const) {
     const q = c.prop(id);
     if (q && !c.used(id) && q.active !== on) c.act({ setProp: id, active: on });
   }
 }
-/** She has said what she has to say. The mast stands for that long, and so does the roof. */
-export const spoken = (c: C) => since(c, 'radio/answered') > 13;
+/** She has said what she has to say. Somebody has held the mast for that long, and the others the roof. */
+export const spoken = (c: C) => since(c, 'mast/held') > 2 || since(c, 'radio/answered') > 60;
+const SLIPS = 4.6;
 /** Where one goes next up there. */
-export const roofGoal = (c: C) => (!c.used('radio') || c.used('mast') ? 'radio' : cutOff(c) ? 'mast' : spot(12, -5.2, 8.6));
+export const roofGoal = (c: C) => (!c.used('radio') || (c.used('mast') && !(since(c, 'mast/slips') >= 0 && !c.used('stay'))) ? 'radio' : cutOff(c) ? 'mast' : spot(12, -5.2, 8.6));
 
 // ---- The door on nine
 /** The wall it is in, and the two beside his room. Whoever makes a hole has made a way. */
@@ -94,6 +97,8 @@ export function sleepers(c: C) {
 export function talk(c: C) {
   const n = c.counters;
   if (c.used('answer')) mark(c, 'radio/answered');
+  if (c.used('stay')) mark(c, 'mast/held');
+  if (since(c, 'mast/slips') > 0.9 && mark(c, 'said/slips')) c.act(lines.slips);
   if (c.used('radio') && mark(c, 'said/broken')) c.act(since(c, 'warn/0') < 0 ? lines.hello : lines.crackle);
   if (since(c, 'mast/down') > 1.4 && mark(c, 'said/mast')) c.act(lines.mast);
   const t = since(c, 'door/heard');

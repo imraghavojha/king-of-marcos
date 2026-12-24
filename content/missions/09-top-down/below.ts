@@ -32,11 +32,48 @@ export const surgeon = (c: C) => {
   return -1;
 };
 /** What has been said, and that there is nothing left to stay for. */
-export const wardDone = (c: C) => since(c, 'ward/shot') > 1 || since(c, 'ward/lit') > 9 || since(c, 'ward/asked') > 60;
+export const wardDone = (c: C) => since(c, 'ward/shot') > 1 || since(c, 'ward/moved') > 9 || since(c, 'ward/asked') > 130;
+/** Two of them lie at the front windows, under the crack the last stone has made. They cannot walk, and he has two hands. */
+export const LYING: At[] = [[-7.6, 9.6], [6.6, 9.4]];
+const BEDS: At[] = [[1.2, 1.6], [3.6, 1.6]];
+const two = [0, 1].map((k) => 'bed' + k);
+const fetched = (c: C, k: number) => since(c, 'ward/bed/' + k) >= 0;
+export function fetch(c: C) {
+  if (since(c, 'ward/shot') >= 0 || since(c, 'ward/lit') < 1.2 || since(c, 'ward/pact') >= 0) return;
+  if (mark(c, 'ward/crack')) {
+    c.act({ signal: 'ward/crack' });
+    two.forEach((person, k) => c.act({ person, kind: 'wounded', at: spot(3, ...LYING[k], 0.02) }));
+  }
+  two.forEach((person, k) => {
+    const h = c.person(person);
+    if (!h || fetched(c, k)) return;
+    if (h.mode === 'carry' && mark(c, 'ward/lifted')) c.act({ signal: 'ward/lifted' });
+    if (near(BEDS[k], inTower(h.position[0], h.position[2])) > 3.2 || Math.abs(h.position[1] - spot(3, 0, 0)[1]) > 2) return;
+    if (h.mode === 'carry') c.act({ person, mode: 'drop' });
+    h.position = spot(3, ...BEDS[k], 0.02);
+    // Nobody lifts him again: for the engine somebody has him already.
+    h.mode = 'drag';
+    mark(c, 'ward/bed/' + k);
+    c.act({ signal: 'ward/bed/' + k });
+  });
+  if (two.every((_, k) => fetched(c, k))) mark(c, 'ward/moved');
+}
+export function wardGoal(c: C): Vec3 | string {
+  const k = two.findIndex((id, k) => !fetched(c, k) && c.person(id));
+  if (since(c, 'ward/crack') < 0 || k < 0) return 'surgeon';
+  const carried = two.findIndex((id, k) => !fetched(c, k) && c.person(id)?.mode === 'carry');
+  return carried >= 0 ? spot(3, ...BEDS[carried]) : c.person(two[k])!.position;
+}
 /** He is in the middle of something, and has two hands. */
 export function light(c: C) {
   const q = c.prop('lamp'), on = asked(c) && since(c, 'ward/shot') < 0 && here(c, 3).length > 0;
   if (q && !c.used('lamp') && q.active !== on) c.act({ setProp: 'lamp', active: on });
+  // It hits the house while he sews. The lamp stays where it is.
+  if (c.work('lamp') > 0.42 && mark(c, 'ward/hit')) {
+    c.act({ signal: 'stone/hit' });
+    c.act({ signal: 'ward/hit' });
+  }
+  if (since(c, 'ward/hit') > 0.7 && mark(c, 'said/higher')) c.act(lines.higher);
   if (c.used('lamp')) mark(c, 'ward/lit');
 }
 
@@ -148,6 +185,7 @@ export function empties(c: C) {
   c.act({ signal: 'ward/empty' });
   unaware(c, 'wounded', (i) => { if (i !== doc) c.retire(v.id[i]); });
   [v.x[doc], v.y[doc], v.z[doc]] = spot(3, COT[0] + 1.3, COT[1] + 0.4);
+  for (const person of two) if (c.person(person)) c.act({ person, mode: 'hide' });
   c.act({ person: 'last', kind: 'wounded', at: spot(3, ...COT, 0.02) });
   c.act({ weaponsLowered: true });
 }
@@ -212,7 +250,9 @@ export function leaves(c: C) {
   return since(c, 'leaves') > 4;
 }
 export function belowTalk(c: C) {
-  const t = since(c, 'ward/lit'), ok = since(c, 'ward/shot') < 0;
+  const t = since(c, 'ward/moved'), ok = since(c, 'ward/shot') < 0;
+  if (ok && since(c, 'ward/crack') > 0.4 && mark(c, 'said/crack')) c.act(lines.crack);
+  if (ok && since(c, 'ward/lifted') > 1.5 && mark(c, 'said/leg')) c.act(lines.leg);
   if (ok && since(c, 'ward/asked') > 4 && mark(c, 'said/lamp')) c.act(lines.lamp);
   if (ok && t > 0.6 && mark(c, 'said/saws')) c.act(lines.under);
   if (ok && t > 5 && mark(c, 'said/ropes')) c.act(lines.ropes);

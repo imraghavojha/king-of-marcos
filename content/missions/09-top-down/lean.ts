@@ -42,6 +42,8 @@ export const MOMENT: Big = {
 export const LIPS = ['lip', 'lipGuard', 'lipBack', 'lipBackGuard'];
 /** The stone is this long in the air, and the piece needs 0.4 s to begin. */
 const FLIGHT = 1.6;
+/** Whoever has dropped past the man behind the door on nine has this long to go back up for him. */
+const DOOR_WAITS = 75;
 
 /** The tower has split, or it cannot any more because somebody is already further down. */
 export const split = (c: C) => since(c, 'lean/go') >= 0;
@@ -208,13 +210,20 @@ function gather(c: C) {
     for (const p of all) {
       if (inRoom(p)) continue;
       const still = (c.tick - (n['still/' + p.id] ?? c.tick)) / 30;
+      // Whoever is up at the door with somebody behind it is busy.
+      if (!n['guard/found'] && floorOf(p) > 8 && waits < DOOR_WAITS) continue;
       if (waits > 25 || (waits > 7 && still > 7)) haul(c, p, spot(8, Math.min(-3, friend[0] + 0.9), Math.max(1.6, Math.min(10, friend[1])), 0.1));
     }
     return;
   }
   // The men in the room first, and nothing half fallen above it.
   // Whoever drops in here before he has been at that door is still called back up to it for a while.
-  if (waits < (n['guard/found'] ? 3 : 20) || !fell(c, 2) || !standing(c).length) return;
+  if (!n['guard/found'] && waits > 2 && mark(c, 'lean/desks')) {
+    // The desks on the stairs he has just come past give way: there is a way back up to nine.
+    c.act({ collapse: piles[1].id });
+    c.act({ signal: 'eight/desks' });
+  }
+  if (waits < (n['guard/found'] ? 3 : DOOR_WAITS) || !fell(c, 2) || !standing(c).length) return;
   // The act has the moment in it. Its own rules lead the view to the boards and begin when somebody looks there.
   mark(c, 'lean/ready');
   if (host(c).mission.acts![host(c).s.step]?.id !== 'lean') c.act({ goto: 'lean' });
