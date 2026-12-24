@@ -541,18 +541,20 @@ test('the sky ride: only with somebody in it, side by side over the thing in the
     assert.ok(said(run(g, 5, { at: LAMP, buttons: Button.use, until: (v) => said(v, 'complete') }), 'complete'));
   }
 });
-test('once the lever is pulled the arrow shows the way to whoever is still at the foot of the tower', () => {
+test('the arrow goes up the tower with the first one and never back down, and whoever is still at the foot is told the way', () => {
   const g = from('ride', 2), seat: Vec3 = [LEVER[0] + 0.5, LEVER[1] - 0.7, LEVER[2]], below: Vec3 = [TOWER[0], TOWER[1] + 0.05, TOWER[2] + 2];
+  run(g, 0.5, { at: [FOOT, below] });
+  assert.ok(wayUp(ctx(g))![1] < TOWER[1] + 2.5, 'over their heads from the start');
   run(g, 0.5, { at: [seat, below] });
-  const before = wayUp(ctx(g))!;
   use(g, 'lever');
-  run(g, 1, { at: [seat, below] });
-  const after = wayUp(ctx(g))!;
-  assert.ok(before[1] > TOWER[1] + 5, 'before that it leads to the lever');
-  assert.ok(after[1] < TOWER[1] + 2.5, `it points up to ${after[1] - TOWER[1]} m over his head`);
-  assert.ok(route(g.world, below, after, 1.5, 60_000).reached, 'no way there');
+  const e = run(g, 5, { at: [seat, below] });
+  assert.ok(wayUp(ctx(g))![1] > TOWER[1] + 5);
+  assert.ok(line(e, 'Up the back of the tower. The stairs fell off in like, June.'));
+  // The first one gets out again: the arrow stays where he has to go.
+  run(g, 1, { at: [FOOT, below] });
+  assert.ok(wayUp(ctx(g))![1] > TOWER[1] + 5, 'it goes back down');
 });
-test('the cabin waits for friends on the stairs, twenty seconds and no longer, and not for those far off', () => {
+test('the cabin waits for friends on the stairs, ten seconds and no longer, and not for those far off', () => {
   const seat = (i: number): Vec3 => [LEVER[0] + 0.5 + i * 0.55, LEVER[1] - 0.7, LEVER[2] + (i % 2 ? 0.4 : -0.4)], door: Vec3 = [TOWER[0] + 3, TOWER[1] + 5.6, TOWER[2] + 1];
   const goes = (others: (tick: number) => Vec3) => {
     const g = from('ride', 2);
@@ -563,7 +565,7 @@ test('the cabin waits for friends on the stairs, twenty seconds and no longer, a
   };
   const late = goes((t) => (t < 4 ? door : seat(1))), never = goes(() => door), far = goes(() => LAMP);
   assert.ok(late > 3 && late < 6, `a friend is in after 4 s, it goes after ${late}`);
-  assert.ok(never > 18 && never < 22, `a friend stays at the door, it goes after ${never}`);
+  assert.ok(never > 8 && never < 12, `a friend stays at the door, it goes after ${never}`);
   assert.ok(far < 1.5, `a friend is at the lamp, it goes after ${far}`);
 });
 test('from the bank up to the cabin there is a way, and whoever jumps out over the lake is not waited for', () => {
