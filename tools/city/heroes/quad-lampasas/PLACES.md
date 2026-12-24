@@ -53,7 +53,7 @@ World coordinates in metres: x east, y up, z south. y is the floor you stand on.
 
 ## The house
 
-Lampasas is the lost property of the whole campus, the last house before the hill. `model.py` is the shell and has not changed. `rooms.py` fills it.
+Lampasas is the lost property of the whole campus, the last house before the hill. `model.py` is the shell. `rooms.py` fills it and cuts two floor pieces and two inner walls for the stair.
 
 - **What nobody else has:** the hall behind the seven arches. A counter, a shelf for each kind of lost thing between the arch axes, and a canoe that was found on the fourth floor of the library.
 - **The surprise:** the corner under the roof that looks at Old Main. Somebody has watched its windows every night since the king came, has drawn them on brown paper, and has marked one lamp under the roof: STILL AWAKE.
@@ -62,8 +62,11 @@ Lampasas is the lost property of the whole campus, the last house before the hil
 
 ## Ways
 
-- The house has no door and no stair, as before. The seven plaza arches and the two side arches have glass down to the floor: break it and walk in. Hall, corridor and the five rooms behind it hang together from there. The room where people describe what they lost and the strong room lie in the west part, behind an outer wall of the shell: their way in is the long window in the room of the bears (y -3.3), glass down to the floor. The windows to the outside are 1.70 m high there, too low for a player of 1.75 m. `../old-main/wayin.ts` plays both ways.
-- The upper floor and the floor below the plaza have no way in. They are seen through their windows. A stair would fit the tower at the back (block C, 3.7 x 10 m, windows made for it). It needs holes in `C.f1` and `C.f2` and an opening from C into A on each floor, so it changes the shell. Not done.
+- The house has no door, as before. The seven plaza arches and the two side arches have glass down to the floor: break it and walk in. Hall, corridor and the five rooms behind it hang together from there. The room where people describe what they lost and the strong room lie in the west part, behind an outer wall of the shell: their way in is the long window in the room of the bears (y -3.3), glass down to the floor. The windows to the outside are 1.70 m high there, too low for a player of 1.75 m.
+- **Stair in the tower at the back (block C), since 24 December 2026.** From the menders' room through a door into the tower, 21 steps down to 1.6 m, through a second door to the things that need a truck. The two rooms beside that one have no door to it, as before. The stair was handed in and carries a tag. Beside it hang five stopped clocks, each as deep as the steps are there.
+- Cut for it, and listed in `cut.json`: a hole in `C.f2.0` and `C.f2.1`; `A.e0.1.3` and `A.e0.2.3` end beside their window, and the rest of each wall is a new piece with the door in it. `C.f1` was allowed too and stayed whole, because nothing is below it. Twelve neighbours would have leaned on other panels after the cut; `carried` in `cut.json` holds them to the old ones.
+- **The upper floor still has no way in.** An earlier note here said that holes in block C were enough. That was wrong: its roof is at 10.0 m and the upper floor at 9.3 m. The stair is written (`upward` in `rooms.py`, in the corridor of coats against the north wall), tested in a private copy, and needs a hole in one floor piece, `A.f3.8`. To build it, move that entry from `asked` to `panels` in `cut.json`.
+- `../old-main/wayin.ts` plays all these ways.
 - The lowest floor (-2.0) has no windows and is empty.
 
 ## Hill, eave and trees
