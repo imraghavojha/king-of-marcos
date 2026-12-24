@@ -44,7 +44,7 @@ export function apart(c: C) {
   if (c.tick % 3) return;
   const g = host(c), a = g.s.army, v = a.view, cells = new Map<string, number[]>(), cell = (x: number, z: number) => Math.floor(x) + ' ' + Math.floor(z);
   for (let i = 0; i < v.count; i++) {
-    if (!(a.hp[i] > 0) || a.boss[i] || v.engine[i] || alive(c).every((p) => flat(p.position, [v.x[i], 0, v.z[i]]) > 60)) continue;
+    if (!(a.hp[i] > 0) || a.boss[i] || v.engine[i] || alive(c).every((p) => flat(p.position, [v.x[i], 0, v.z[i]]) > 95)) continue;
     const at = cell(v.x[i], v.z[i]), list = cells.get(at);
     if (list) list.push(i); else cells.set(at, [i]);
   }
@@ -64,7 +64,6 @@ export function behind(c: C, i: number, ahead: number[]) {
   return v.pose[i] === 8 && ahead.some((j) => Math.hypot(v.x[i] - v.x[j], v.z[i] - v.z[j]) < 0.5);
 }
 export function fooled(c: C) {
-  if (c.id === 'house' || c.id === 'lane') apart(c);
   if (c.id !== 'lane') return;
   const g = host(c), a = g.s.army, v = a.view, { counters: n } = c;
   if (n['lane/loud'] !== undefined) return;

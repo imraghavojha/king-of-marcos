@@ -2,7 +2,7 @@ import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { areas, avenue, beside, delivery, deliveryYaw, camp, campYaw, company, eaters, fires, HEAD, indoors, ladders, looted, mourner, riggers, room, round, start, starts, stock } from './places.ts';
 import { aftermath, cook, free, hush, lesson, melt, net, now, outdoors, rude, scatter, strays, truce, usher, van, inHerWay } from './hall.ts';
-import { fooled, loud } from './lane.ts';
+import { apart, fooled, loud } from './lane.ts';
 import { have, keys, keysDone, keysProp, wanted } from './keys.ts';
 import { stores } from './boss.ts';
 import { atWash, base, boarded, dark, from, heading, hide, hopeful, lull, lit, locked, plugProp, ride, rideOver, waiting, washOver } from './ride.ts';
@@ -247,6 +247,7 @@ export default {
       breath: 14,
       pressure: { limit: 9, rest: [16, 26], mix: house },
       beats: [
+        alive('apart', apart),
         ...always,
         // They do not queue at a door. The windows on both sides of it go first, then the long one on the lane.
         { id: 'windows', when: (c) => c.elapsed > 17, actions: [{ collapse: 1965, panels: [229, 230] }] },
@@ -295,7 +296,7 @@ export default {
       pressure: { limit: 6, rest: [22, 32], mix: lane },
       beats: [
         ...always,
-        alive('fooled', fooled),
+        alive('fooled', fooled), alive('apart', apart),
         { id: 'walks', when: (c) => c.elapsed > 4.5 && loud(c) < 0 && free(c), actions: [lines.walks] },
         // The company knows its trade. As many files as there are of you, and the rest have eaten with you.
         alive('files', files),
