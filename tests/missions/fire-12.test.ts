@@ -110,6 +110,20 @@ test('the pictures of the fire: nothing twice, nothing nowhere, never more real 
   assert.ok(blazes > 6 && blazes <= 11, blazes + ' real fires');
   assert.ok(lights <= 16 && most < 240, `${lights} lights, ${most} things`);
 });
+test('whoever takes the list and is off with it does not miss the fire, and is not left waiting for it', built, () => {
+  // Down on three, in the other half of seven, out in the Quad: wherever he is by then.
+  for (const [k, to] of ([[-420, 8.6, 89], [-405, 26.2, 40], [-359.5, -3.7, 41]] as Vec3[]).entries()) {
+    let gone = 0;
+    const p = play({ act: 'dark', seed: k + 1, seconds: 40, until: (q) => q.heard.includes('big/line'), each: (q) => {
+      const { runtime, s } = q.g, me = s.players[0];
+      if (q.t === 20) { runtime.counters.list = s.time; me.position = [-412.6, 26.2, 14.2]; }
+      if (!gone && s.objective?.id === 'fire' && !runtime.big && q.t > 30) { gone = q.t; me.position = [...to]; }
+    } });
+    assert.ok(gone, 'he got away before it began');
+    assert.ok(p.heard.includes('big/line'), `from ${to} it never begins`);
+    assert.ok(p.steps[0][1] - gone / 30 < 4, `it begins ${p.steps[0][1] - gone / 30} s later`);
+  }
+});
 test('whoever goes down in the fire, with a whole house behind him, begins that step again and nobody is after him', built, () => {
   const loose = (g: Play['g']) => { const a = g.s.army, v = a.view; return [...Array(v.count).keys()].filter((i) => a.hp[i] > 0 && !v.pose[i] && !a.passive[i] && !a.boss[i]).length; };
   const fell: string[] = [], back: string[] = [];

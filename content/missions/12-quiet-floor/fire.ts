@@ -330,8 +330,6 @@ const risen = (c: C) => host(c).events.some((e) => e.type === 'mission' && e.pha
 const props = ['rope', 'silence', ...things.map((q) => q.id)];
 function begins(c: C) {
   if (!mark(c, 'fire')) return;
-  // Whoever starts here has just taken the list, and does not stand in the grass.
-  if (c.id === 'fire' && !crew(c).some((p) => inside(fireAreas.upstairs, ...p.position))) crew(c).forEach((p, i) => haul(c, p, STANDS.list[i % 4], DESK));
   // Whoever was after them has something else to do now, and so has the boy with the horn.
   mark(c, 'boy');
   if (alarmed(c)) delete c.counters.alarm;
@@ -342,9 +340,19 @@ function begins(c: C) {
   // The author's way down, from floor 4 on.
   c.counters.down = DOWN.findIndex((p) => p[1] < FOUR + 1);
 }
+/** It begins with somebody in the hall who looks (`place` of climbs). Whoever has taken the list and is off with it would miss it, and wait for ever:
+ *  so he is back at the lectern, with his face to the last desk. The same for whoever starts in this act. */
+function gathers(c: C) {
+  const n = c.counters;
+  if (c.big || crew(c).some((p) => inside(fireAreas.scribes, ...p.position))) { n['fire/off'] = 0; return; }
+  n['fire/off'] = (n['fire/off'] ?? 0) + 1;
+  if (n['fire/off'] === 15 || since(c, 'fire') < 0.1) crew(c).forEach((p, i) => haul(c, p, STANDS.list[i % 4], DESK));
+  if (n['fire/off'] >= 15) n['fire/off'] = 0;
+}
 /** Every tick of the act. */
 export function fire(c: C) {
   begins(c);
+  gathers(c);
   if (past(c, 'line') && mark(c, 'fire/lit')) c.act({ piece: 'spark', do: 'start' });
   if (past(c, 'spark') && mark(c, 'fire/goes')) c.act({ piece: 'spark', do: 'then' });
   const { counters } = c;
