@@ -14,7 +14,7 @@ THE REASONS: nothing is new, so there is none to give here. Those of the 15 old 
 BUT fire-12:54 is green by luck. GAME, the OLD fault is still there: in mission 12's fire, with the bell rung, he falls through the open stair and ends below floor four in 3 of 8 seeds: 4 (4.3 m below), 5 (2.1 m) and 8 (4.4 m).
 de81cabf: 3 of 8 too (2, 7, 8). The test plays seed 2 only, and that one goes well now. He loses no health.
 
-SECOND RUN of the red files: still going, it follows.
+SECOND RUN of the red files: 6 files, 160 tests: the same 15 tests red, no other one, none cancelled or skipped.
 
 MY SHARE: tests/missions, names from a to l
 
