@@ -17,8 +17,8 @@ export class Reach {
   private fx = 0; private fy = 0; private fz = 0; private t = 0; private T = 0.3; private gx = 0; private gy = 0; private gz = 0; private from = 0;
   reset() { this.phase = 'free'; this.weight = 0; this.miss = 0; }
   /** The hand sets out from where the clip has it now. */
-  take(hx: number, hy: number, hz: number, gx: number, gy: number, gz: number) {
-    if (this.phase === 'free') { this.x = hx; this.y = hy; this.z = hz; } this.fx = this.x; this.fy = this.y; this.fz = this.z; this.gx = gx; this.gy = gy; this.gz = gz; this.T = time(Math.hypot(gx - this.x, gy - this.y, gz - this.z)); this.t = 0; this.phase = 'goes'; this.weight = 1;
+  take(hx: number, hy: number, hz: number, gx: number, gy: number, gz: number, most = 1) {
+    if (this.phase === 'free') { this.x = hx; this.y = hy; this.z = hz; } this.fx = this.x; this.fy = this.y; this.fz = this.z; this.gx = gx; this.gy = gy; this.gz = gz; this.T = Math.min(most, time(Math.hypot(gx - this.x, gy - this.y, gz - this.z))); this.t = 0; this.phase = 'goes'; this.weight = 1;
   }
   /** Late joiner or restored game: the hand is already there. */
   hold(gx: number, gy: number, gz: number) { this.x = this.gx = gx; this.y = this.gy = gy; this.z = this.gz = gz; this.phase = 'holds'; this.weight = 1; this.miss = 0; }
@@ -47,7 +47,7 @@ export class Rail {
     // As far ahead as the way of the hand will take, and no further than the arm.
     let lead = Math.max(-0.5, Math.min(0.5, go * 0.45)), next = 0, off = 0; for (let k = 0; k < 5; k++, lead *= 0.7) { next = Math.max(0, Math.min(l, near + lead)); off = Math.hypot(a[0] + ux * next - sx, a[1] + uy * next - sy, a[2] + uz * next - sz); if (off < ARM * size * 0.95) break; }
     const ok = off < ARM * size * 0.97, now = Math.hypot(p[0] - sx, p[1] - sy, p[2] - sz); if (!ok) h.drop();
-    else if (h.phase === 'free' || (h.phase === 'holds' && ((near - this.at) * Math.sign(go || 1) > 0.26 || (now > ARM * size * 0.92 && off < now - 0.06)))) { this.at = next; h.take(hx, hy, hz, a[0] + ux * next, a[1] + uy * next, a[2] + uz * next); }
+    else if (h.phase === 'free' || (h.phase === 'holds' && ((near - this.at) * Math.sign(go || 1) > 0.26 || (now > ARM * size * 0.92 && off < now - 0.06)))) { const on = h.phase === 'holds'; this.at = next; h.take(hx, hy, hz, a[0] + ux * next, a[1] + uy * next, a[2] + uz * next, on ? 0.22 : 1); }
     p[0] = a[0] + ux * this.at; p[1] = a[1] + uy * this.at; p[2] = a[2] + uz * this.at; h.step(dt, p[0], p[1], p[2], sx, sy, sz, size); return ok;
   }
 }
