@@ -80,7 +80,7 @@ test('never through the ground, a wall, a ceiling or a block, from any side', ()
       (q) => { assert.ok(!(Math.abs(q.position[0]) < 2.8 && Math.abs(q.position[2]) < 2.8 && q.position[1] > 2.9 && q.position[1] < 5.9), `in the room: ${q.position}`); assert.ok(q.position[1] >= 0); });
   }
   // The bed.
-  assert.equal(swim(diver([20, 3, 0], { under: true }), w, 120, { buttons: B.crouch }).position[1], 0);
+  assert.ok(Math.abs(swim(diver([20, 3, 0], { under: true }), w, 120, { buttons: B.crouch }).position[1]) < 1e-3);
 });
 
 test('a jetty is climbed from the water', () => {

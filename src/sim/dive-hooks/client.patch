@@ -40,7 +40,7 @@ index 7da875e4..d58388cd 100644
  }
  
 diff --git a/src/client/core/game.ts b/src/client/core/game.ts
-index 961b373c..6d512cd8 100644
+index a249c140..150cf0b2 100644
 --- a/src/client/core/game.ts
 +++ b/src/client/core/game.ts
 @@ -12,6 +12,7 @@ import { aimPoint, anglesTo, direction, steer } from './aim.ts';
