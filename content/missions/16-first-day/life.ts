@@ -174,7 +174,9 @@ function lesson(c: C) {
   } else if (!over) {
     // The lesson is over. What they brought stays under the chairs.
     if (first(c, id, 'ends')) { c.act({ reward: 'ammo', at: [PUPILS[1][0] + 0.8, PUPILS[1][1] + 0.1, PUPILS[1][2]] }); }
-    if (broken(c, id, PUPILS[1], 16)) rise(c, who);
+    // Whoever is out of sight has gone, and that is no harm done to him.
+    const { hp, max } = host(c).s.army;
+    if (bang(c, PUPILS[1], 16) || slots(c, who).some((i) => hp[i] > 0 && hp[i] < max[i])) rise(c, who);
     else if (sat > 20) leave(c, who, [[-154.5, -9, -31], [-163, -10.2, -39], [-186, -13, -36]], 2.5);
   }
   on(c, who, !over && !done && !had(c, id, 'sat0'));

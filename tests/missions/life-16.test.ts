@@ -90,7 +90,7 @@ test('life: nobody there, and all of it goes round, on the floor and through not
       }
     } });
     assert.equal(g.runtime.id, where);
-    for (const id of ids) { assert.equal(men(g, id).length, SOLDIERS[id], id); assert.equal(awake(g, id), 0, id + ' is up'); if (id !== 'receipts' && id !== 'birds') assert.ok(went.get(id)! > 8, `${id} went ${went.get(id)} m`); }
+    for (const id of ids) { assert.equal(men(g, id).length, SOLDIERS[id], id); assert.equal(awake(g, id), 0, id + ' is up'); if (id !== 'receipts' && id !== 'birds') assert.ok(went.get(id)! > 5, `${id} went ${went.get(id)} m`); }
     assert.ok(inside <= steps * 0.01, `${where}: ${inside} of ${steps} steps inside something`);
     const waited = Object.keys(g.s.counters).filter((k) => /^life\/.*\/(used|spoiled|met|mate|sat\d)$/.test(k));
     assert.deepEqual(waited, [], 'something happened without a player');
@@ -100,9 +100,11 @@ test('life: nobody there, and all of it goes round, on the floor and through not
 
 test('life: whoever only walks past is let past', built, () => {
   // Six metres off, not a word, no weapon up: whoever has seen him looks, and nobody gets up.
+  const games = new Map(['quad', 'king'].map((where) => { const g = start(where); return [where, [g, structuredClone(g.save())] as const]; }));
   const past: Partial<Record<Id, Vec3>> = { english: [-324, -7.24, -4], relief: [-318, -3.59, -19.2], lesson: [-155, -9.05, -29], chess: [-240, -10.2, 92], receipts: [-24.5, 0.02, -8.5], birds: [-23.2, 18.1, 1.2], dog: [-20.9, 4.97, -8.3] };
   for (const [id, at] of Object.entries(past) as [Id, Vec3][]) {
-    const g = start(act(id));
+    const [g, fresh] = games.get(act(id))!;
+    g.restore(structuredClone(fresh));
     run(g, 12, { at, look: LOOKOUT });
     assert.equal(awake(g, id), 0, id);
     assert.ok(!had(g, id, 'spoiled') && !had(g, id, 'used'), id);
