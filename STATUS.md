@@ -30,13 +30,12 @@ step: downs on the new walk (28841ca6), missions 9 to 16, 8 of 8 played. The cri
 
 **Inside it:** 11-last-mile with four, 2.8: `run` 20, `wagons` 11, `gold` 1; 13-bus-loop with four, 3.4: `tower` 27, `queue` 6, `out` 5; 14-office-hours alone, 2.0: `store` 3, `learned` 2; 16-first-day alone, 1.1: `king` 2, `quad` 1.
 
-**Before it goes live: `setup.sh` ends with NOT READY, 21 of 800 quick tests fail on this commit, and it is the new walk.** The nine files with the failures, 104 tests, same checkout: with the new walk 83 pass, with the old one (`LAB_GAIT=1 node --import ./tools/lab/gait.ts --test …`) all 104. I have not looked into whether the walk is wrong or the tests expect the old one; some of them are things a player does:
+**Before it goes live: `setup.sh` ends with NOT READY, 21 of 800 quick tests fail on this commit, and only with the new walk.** The nine files with the failures, 104 tests, same checkout: with the new walk 83 pass, with the old one (`LAB_GAIT=1 node --import ./tools/lab/gait.ts --test …`) all 104. I have not looked into whether the walk is wrong or the tests press the keys for the old one. Both are possible.
 
-- `course` (9): jumps short and catches the lip, steps off and catches the lip behind him, jumps from one lip to the next, slides and scrambles on a tipping floor, jumps from a sinking slab to a rising one, is pulled up by a neighbour, is pulled up by a friend, falls when shot while he hangs, steps back after pulling somebody up.
-- `squad` (2): eight men are no longer dangerous to a good shot who stands still (he dies in 6 % of the games); they get there by smoke and by both sides.
-- `water-and-traps` (2): both theatre traps let go of everybody (mission 8); the open side of a damaged deck.
-- `plays` (2): leaning on a door keeps it shut; with somebody on his shoulders.
-- `boss-rules` (2): nets; walking away from the second blow. `chase` (1): they get out of breath. `drag` (1): dragging a friend backwards. `herd` (1): a crowd that presses. `mission-tools` (1): the wounded are carried.
+- **Look at these first, a player does them. `tests/sim/course.test.ts` (9):** whoever jumps short hangs and does not get up again; whoever steps off the edge still stands on it instead of hanging; the leap from lip to lip, the jump from a sinking slab to a rising one, and being pulled up by a neighbour or a friend do not happen in the test; on the tipping floor not all three men fall.
+- **`water-and-traps` (2):** whoever walks forward out of the theatre trap does not reach the stage (mission 8); he does not get through the open side of a damaged deck.
+- **`plays` (2):** the door that is leaned on ends as `worse` instead of `after`; with somebody on his shoulders a friend beside him no longer means fewer blows. **`boss-rules` (2):** he still has control in the net when a hand is raised against him; whoever walks away from the first blow is not far enough from the second. **`chase` (1):** the pursuers stay 2.6 m behind him instead of more than 5. **`mission-tools` (1):** the wounded person is not carried far enough.
+- **Missed by a little (4):** `squad` 59.5 health lost where 60 is asked, and 1.0 sides where more than 1 is asked; `drag` 5.98 m where 6 is asked; `herd` 49 ticks standing still where fewer than 40 are asked.
 
 **How:** `npm run lab -- curve <nn> --crews 1,4 --seeds 2` on a clean checkout of 28841ca6, the new walk on. That command plays four players only once, whatever `--seeds` says (`curve.ts`, "together once"), so seed 2 with four comes from the same `play()`, called by a script outside the repository. Nothing in the checkout was changed. "Helped": how often the lab had to put them at the goal or begin the next act. Two games a cell: a single number can easily be off by one.
 
