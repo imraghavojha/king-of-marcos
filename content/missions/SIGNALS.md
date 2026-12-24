@@ -33,8 +33,19 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
 | road/shop | Looters at the store on the corner. |
 | road/bridge | Men wait under the interstate. |
 | home/box | Somebody has emptied the parcel box by the north door. |
-| buzzer, box | The buzzer in the flat opens the parcel box by the north door for as long as a hand is on it; alone it jams open after 20 s. The box can only be opened meanwhile. |
 | run/dressed | The car park is full of what people left: cars, cases, bedding. One car stands with its nose in a post, and its horn is stuck from now on, at (3589, -340). |
+| run/groans | The whole wing of building 3 groans, at (3588, -320), 1.5 s before it begins to fall. Everybody turns round at the sound. |
+| dust/wave | The dust of the fallen house reaches them: two seconds inside the cloud, then it thins. |
+| run/locked | Somebody has reached the shutter, hammers on it and finds it locked. |
+| lot/shot | A bolt hits the car somebody has been standing beside for four seconds. |
+| lot/pull | A neighbour runs past somebody who stands still, and pulls at their sleeve. |
+| lot/search | A rider with a torch begins to search the rows of cars, at a walk. Where he is: `searcher(t)` in dropped.ts. |
+| lot/found | He has seen somebody. |
+| fire/outA | A car that people hide behind catches fire. It blows up 3.5 s later. |
+| fire/outB | The same, another car. |
+| fire/hazard | The same, another car. |
+| fire/pole | The same, another car. |
+| fire/far | The same, another car. |
 | run/horse | A loose horse shies away from a player, with its reins trailing. |
 | road/overrun | Riders come at the family that waves. Three seconds later their car burns. |
 | road/patrol | A patrol car on its side, its lights still turning. |
@@ -55,7 +66,6 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
 | big/wing | 5: the whole wing behind them goes. |
 | big/quiet | 6: dust, and the shutter goes up. |
 | office/cables | Jumper cables off their hook in the office. |
-| leads | The jumper cables on their hook in the office. Used, they are in his hand. |
 | film/title | The engine dies. One rider. The host. The title. |
 
 ### Life
@@ -77,7 +87,6 @@ Ten small situations, `content/missions/01-quiet-hours/life.ts`, drawn by `src/c
 | life/door/wedged | It is jammed and stays open. |
 | life/door/through | They have carried her out. |
 | life/door/spoiled | A shot. The door shuts from inside. |
-| life/door | Prop, held with use: the door they want to carry her through. |
 | life/chalk | The four strokes beside their own door are wiped off. |
 | life/chalk/again | There are five. |
 | life/star | The switch on the battery. |
@@ -96,6 +105,9 @@ Ten small situations, `content/missions/01-quiet-hours/life.ts`, drawn by `src/c
 | life/lamp | Somebody has turned it. |
 | life/bulb | A shot into the lamp. |
 | life/lamp/spoiled | It is dark, and nobody lives there any more. |
+| buzzer, box | The buzzer in the flat opens the parcel box by the north door for as long as a hand is on it; alone it jams open after 20 s. The box can only be opened meanwhile. |
+| leads | The jumper cables on their hook in the office. Used, they are in his hand. |
+| life/door | Prop, held with use: the door they want to carry her through. |
 
 ## 02 · Toll Road
 
