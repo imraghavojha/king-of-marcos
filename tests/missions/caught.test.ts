@@ -17,7 +17,7 @@ for (const [name, count, act] of [
   ['shooting', 1, 'shoot'],
   ['four people fighting', 4, 'shoot'],
 ] as const)
-  test('the net takes the party: ' + name, { skip: !installed }, () => {
+  test('the net takes the party: ' + name, { skip: installed ? false : 'the city is not built here: tools/cloud/setup.sh' }, () => {
     const g = new Game({ mission: mission.id, seed: 5, players: Array.from({ length: count }, (_, id) => ({ id, character: 'raghav' as const, name: '' })) }, level());
     enterAct(g, mission.acts!.findIndex((a) => a.id === 'home'));
     const [x, y, z] = mission.areas.homeward.center;

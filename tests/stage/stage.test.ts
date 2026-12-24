@@ -63,14 +63,52 @@ function read(t: Timeline, m: Mission, s: Snapshot, events: SimEvent[] = []) {
 function keys(f: Frame) {
   return f.notes.map((n) => n.key);
 }
+/** The same promises for a mission of acts: every act can be the first thing anyone sees of it. */
+function acted(m: Mission, cues: string[]) {
+  const steps = [...m.acts!.map((a) => a.id), 'complete'];
+  test(m.id + ' starts from any act without stale props', () => {
+    const t = new Timeline();
+    for (const id of steps) {
+      const s = snapshot(m, id, '', 0.63);
+      if (s.objective) s.objective.startTick = 5400;
+      const before = structuredClone(s),
+        join = read(new Timeline(), m, s);
+      assert.equal(new Set(keys(join)).size, join.notes.length, id + ' draws two things under one name');
+      const live = read(t, m, s, cues.map((c) => cue(m, c)));
+      assert.equal(new Set(keys(live)).size, live.notes.length, id + ' with every signal draws two things under one name');
+      for (const n of [...join.notes, ...live.notes])
+        assert.ok([...n.position, n.yaw, n.pitch ?? 0, n.roll ?? 0].every(Number.isFinite), id + ' ' + n.key);
+      t.reset();
+      assert.deepEqual(read(t, m, s, [cue(m, 'restore')]).notes, join.notes, id);
+      assert.deepEqual(s, before, 'snapshot must be read-only');
+    }
+  });
+  test(m.id + ' discards each of ' + cues.length + ' signals on rewind, in every act', () => {
+    for (const id of steps) {
+      const t = new Timeline(),
+        s = snapshot(m, id),
+        baseline = read(new Timeline(), m, s);
+      for (const c of cues) {
+        assert.equal(read(t, m, { ...s, tick: 6500 }, [cue(m, c)]).age(c), 0, c);
+        const restored = read(t, m, s);
+        assert.deepEqual(restored.notes, baseline.notes, id + ' ' + c);
+        assert.deepEqual(restored.cues, baseline.cues, id + ' ' + c);
+      }
+    }
+  });
+}
 const list = readFileSync(new URL('../../content/missions/SIGNALS.md', import.meta.url), 'utf8');
 const missions = await Promise.all(CAMPAIGN.map(loadMission));
-/** By name: positions shift whenever a mission joins the campaign. */
-function byId(id: string): Mission {
+/** By name, never by number: a mission put into the campaign moves every one after it. */
+function by(id: string): Mission {
   const m = missions.find((m) => m.id === id);
-  assert.ok(m, id);
+  assert.ok(m, id + ' has left the campaign: this test goes with it');
   return m;
 }
+/** What is told about a mission made of a chain of objectives ends when it is made of acts. */
+const chain = (id: string) => ({
+  skip: missions.find((m) => m.id === id)?.acts ? id + ' is made of acts now, the objectives this test stands in are gone' : false,
+});
 for (const m of missions) {
   const group = list.split('## ' + m.id.slice(0, 2) + ' ·')[1]?.split('\n## ')[0] ?? '';
   const names = new Set([...group.matchAll(/^\| ([^ |]+) \|/gm)].map((m) => m[1]));
@@ -82,7 +120,10 @@ for (const m of missions) {
     return value;
   });
   const cues = [...names];
-  if (!m.objectives.length) continue;
+  if (m.acts) {
+    acted(m, cues);
+    continue;
+  }
   test(m.id + ' starts from any objective, phase or checkpoint without stale props', () => {
     const t = new Timeline();
     for (const o of [...m.objectives, { id: 'complete', phases: [] }]) {
@@ -117,6 +158,24 @@ for (const m of missions) {
     }
   });
 }
+test('supper is written down, wrapped up, and gone the moment somebody draws', () => {
+  const m = by('03-dine-in'),
+    t = new Timeline(),
+    at = (second: number) => ({ ...snapshot(m, 'supper'), tick: 6000 + second * 30 }),
+    host = (f: Frame) => f.notes.find((n) => n.key === 'quartermaster')?.pose;
+  assert.equal(host(read(t, m, at(0))), 'eat');
+  assert.equal(host(read(t, m, at(1), [cue(m, 'spoon/down')])), 'sit');
+  assert.equal(host(read(t, m, at(2), [cue(m, 'ledger/tally')])), 'write');
+  assert.ok(!keys(read(t, m, at(9))).includes('parcel'));
+  const wrapping = read(t, m, at(10), [cue(m, 'meal/wrap')]);
+  assert.equal(host(wrapping), 'wrap');
+  const size = (f: Frame) => f.notes.find((n) => n.key === 'parcel')!.size!;
+  assert.ok(size(read(t, m, at(13))) > size(wrapping), 'the parcel grows while he wraps it');
+  assert.equal(host(read(t, m, at(18))), 'sit');
+  const drawn = keys(read(t, m, at(19), [cue(m, 'truce/broken')]));
+  for (const key of ['quartermaster', 'ledger', 'quill', 'parcel', 'candles']) assert.ok(!drawn.includes(key), key);
+  assert.ok(drawn.includes('hallBroken'));
+});
 test('blackout, toppling, active shot points, repeated signals and moving props', () => {
   const t = new Timeline(),
     m = plain,
@@ -126,20 +185,21 @@ test('blackout, toppling, active shot points, repeated signals and moving props'
   const f = read(t, m, s);
   assert.equal(f.notes.find((n) => n.key === 'ladder0')?.pitch, -1.56);
   assert.ok(!f.notes.some((n) => n.model === 'light'));
-  const lib = byId('12-quiet-floor'),
+  const lib = by('12-quiet-floor'),
     cart = snapshot(lib, 'Wheel the books south'),
     mark: Vec3 = [1, 2, 3];
   cart.props!.find((p) => p.id === 'cart')!.position = mark;
   assert.deepEqual(read(new Timeline(), lib, cart).notes.find((n) => n.key === 'trolley')?.position, mark);
-  const road = byId('02-toll-road'),
-    snap = snapshot(road, 'Break the toll line');
+  const road = by('02-toll-road'),
+    snap = snapshot(road, 'line');
   const once = read(t, road, snap, [cue(road, 'toll/broken')]),
     twice = read(t, road, snap, [cue(road, 'toll/broken')]);
+  assert.equal(once.age('toll/broken'), 0);
   assert.deepEqual(once.notes, twice.notes);
 });
 test('speech uses a copied mouth position, simulation time and a cancellation', () => {
-  const m = byId('03-dine-in'),
-    s = snapshot(m, 'Stay for supper', 'supper', 8 / 48);
+  const m = by('03-dine-in'),
+    s = snapshot(m, 'supper');
   const f = read(new Timeline(), m, s),
     log: (Speech | null)[] = [];
   const off = onStageLine((e) => log.push(e));
@@ -150,7 +210,9 @@ test('speech uses a copied mouth position, simulation time and a cancellation', 
   assert.equal(log.length, 2);
   assert.equal(log[0]?.source, 'actor');
   assert.equal(log[0]?.tick, 6000);
-  assert.ok(log[0]!.position[1] > m.areas.throne.center[1] + 1);
+  const host = f.notes.find((n) => n.key === 'quartermaster')!.position;
+  assert.deepEqual([log[0]!.position[0], log[0]!.position[2]], [host[0], host[2]]);
+  assert.ok(log[0]!.position[1] > host[1] + 1);
   assert.equal(log[1], null);
 });
 test('wardrobe is metre scale after skinning away from the world origin', async () => {
@@ -171,52 +233,50 @@ test('wardrobe is metre scale after skinning away from the world origin', async 
   }
 });
 
-test('real simulation save and restore recover a scene without replaying speech', async () => {
-  const { Game } = await import('../../src/sim/index.ts');
-  const m = byId('10-epiphany'),
-    game = new Game(
-      { mission: m.id, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] },
-      { mission: m, capacity: 1200 },
-    );
-  game.runtime.begin(m.objectives.findIndex((x) => x.id === 'Hear the trial'));
-  game.s.players[0].position = [...m.areas.roofView.center];
-  const t = new Timeline();
-  let now = game.tick();
-  read(t, m, now.snapshot, now.events);
-  // Far enough in for the first line to have been spoken and the exhibit to be out.
-  for (let i = 0; i < 14 * 30; i++) read(t, m, (now = game.tick()).snapshot, now.events);
-  assert.ok(keys(read(t, m, now.snapshot)).includes('exhibit'));
+test('real simulation save and restore recover supper without replaying speech', async () => {
+  const { Game } = await import('../../src/sim/index.ts'),
+    { enterAct } = await import('../../src/sim/acts.ts'),
+    { levelFor } = await import('../../tools/lab/level.ts');
+  const level = (await levelFor('03-dine-in'))(),
+    m = level.mission,
+    act = (id: string) => m.acts!.findIndex((a) => a.id === id),
+    game = new Game({ mission: m.id, seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, { ...level, capacity: 1200 });
+  enterAct(game, act('supper'));
+  const t = new Timeline(),
+    tick = () => {
+      const { snapshot, events } = game.tick();
+      return { f: read(t, m, snapshot, events), snapshot, events };
+    };
+  assert.ok(keys(tick().f).includes('quartermaster'));
   const saved = game.save();
-  game.runtime.begin(m.objectives.findIndex((x) => x.id === 'Drop to the alley'));
-  assert.ok(!keys(read(t, m, game.tick().snapshot)).includes('judge'));
+  enterAct(game, act('house'));
+  game.runtime.run([{ signal: 'truce/broken' }]);
+  assert.ok(!keys(tick().f).includes('quartermaster'));
   game.restore(saved);
-  const after = game.tick();
+  const after = tick();
   assert.ok(after.events.some((e) => e.type === 'mission' && e.phase === 'restore'));
   assert.ok(!after.events.some((e) => e.type === 'line'));
-  assert.deepEqual(read(t, m, after.snapshot, after.events).notes, read(new Timeline(), m, after.snapshot).notes);
+  assert.ok(keys(after.f).includes('quartermaster'));
+  assert.deepEqual(after.f.notes, read(new Timeline(), m, after.snapshot, after.events).notes);
 });
 
-test('explicit courthouse phases stop when players act', () => {
-  for (const [mission, phase, roles] of [
-    ['10-epiphany', 'trial', ['judge', 'witness']],
-  ] as const) {
-    const marks = ['lectern', 'house', 'trapEast', 'trapWest', 'bench', 'refuge', 'witness'];
-    const m: Mission = {
-      ...byId(mission),
-      objectives: [{ id: 'opening', kind: 'script' }],
-      areas: {
-        ...byId(mission).areas,
-        ...Object.fromEntries(marks.map((k, i) => [k, { center: [i, 0, -i] as Vec3, radius: 1 }])),
-      },
-    };
-    const s = snapshot(m, 'opening', phase),
-      t = new Timeline();
-    const frame = read(t, m, s);
-    for (const role of roles) assert.ok(keys(frame).includes(role));
-    const finished = read(t, m, { ...s, bossPhase: '', objective: null, props: [] });
-    for (const role of roles) assert.ok(!keys(finished).includes(role));
-    if (phase === 'trial') assert.equal(frame.notes.find((n) => n.key === 'judge')?.role, 'pilgrimCaptain');
-  }
+test('the rope of First Day is held where it is tied, and the horse crosses it once', () => {
+  const m = by('16-first-day'),
+    t = new Timeline(),
+    s = snapshot(m, 'king', '', 0.83),
+    at = (second: number) => ({ ...s, tick: 6000 + second * 30 });
+  const mark: Vec3 = [3, 2, 1];
+  s.props = [{ id: 'rope', position: mark, active: true }];
+  assert.ok(!keys(read(t, m, at(0))).includes('hold'));
+  const out = read(t, m, at(1), [cue(m, 'rope/out')]),
+    hold = out.notes.find((n) => n.key === 'hold');
+  assert.deepEqual([hold?.position[0], hold?.position[2]], [mark[0], mark[2] + 0.6]);
+  assert.ok(!keys(out).includes('mare'));
+  read(t, m, at(2), [cue(m, 'sky/unridden-horse')]);
+  assert.ok(keys(read(t, m, at(4))).includes('mare'));
+  assert.ok(!keys(read(t, m, at(9))).includes('mare'));
+  const lesson = keys(read(t, m, { ...snapshot(m, 'class'), tick: 6400 }));
+  assert.ok(lesson.includes('teacher') && !lesson.includes('hold') && !lesson.includes('mare'));
 });
 
 test('line cancellation, disposal and rewinds exercise the registered module', async () => {
@@ -293,27 +353,61 @@ test('named army direction follows encounter and leaves combat poses alone', asy
   const { direction } = await import('../../src/client/stage/blocking.ts');
   const { UNITS } = await import('../../src/shared/constants.ts');
   const { BOSSES } = await import('../../src/shared/look.ts');
-  for (const [mission, phase, speaker, gesture] of [
-    ['03-dine-in', 'supper', 'quartermaster', 'sit'],
-    ['10-epiphany', 'trial', 'pilgrimCaptain', 'sit'],
-    ['16-first-day', 'king/guard', 'king', 'guard'],
-  ] as const) {
-    const m = byId(mission),
-      s = snapshot(m, 'Scene', phase);
+  const one = (m: Mission, act: string, phase: string, name: (typeof BOSSES)[number]) => {
+    const s = snapshot(m, act, phase);
     Object.assign(s.soldiers, {
       count: 1,
       unit: Uint8Array.of(UNITS.indexOf('boss')),
       id: Uint16Array.of(9),
-      look: Uint16Array.of(BOSSES.indexOf(speaker)),
+      look: Uint16Array.of(BOSSES.indexOf(name)),
     });
-    const t = new Timeline();
-    assert.equal(direction(t.read(m, s), 0), gesture);
-    assert.equal(direction(t.read(m, { ...s, bossPhase: 'cases' }), 0), undefined);
-  }
+    return s;
+  };
+  const theatre = by('08-command-performance'),
+    s = one(theatre, 'play', '', 'herald'),
+    t = new Timeline();
+  assert.equal(direction(t.read(theatre, s), 0), 'talk');
+  assert.equal(direction(t.read(theatre, s, [cue(theatre, 'house/laugh')]), 0), 'cheer');
+  assert.equal(direction(t.read(theatre, { ...s, tick: 6090 }), 0), 'talk');
+  assert.equal(direction(t.read(theatre, { ...s, tick: 6091 }, [cue(theatre, 'play/stops')]), 0), undefined);
+  assert.equal(direction(new Timeline().read(theatre, one(theatre, 'herald', '', 'herald')), 0), undefined);
+  // The judge, for as long as his trial is a phase of an old objective.
+  const square = by('10-epiphany');
+  if (square.acts) return;
+  assert.equal(direction(new Timeline().read(square, one(square, 'Hear the trial', 'trial', 'pilgrimCaptain')), 0), 'sit');
+  assert.equal(direction(new Timeline().read(square, one(square, 'Hear the trial', 'cases', 'pilgrimCaptain')), 0), undefined);
 });
 
-test('patients drape over the actual carrier and stop following on drop', async () => {
-  const m = byId('06-home-court'),
+test('staged soldiers walk and stand on their feet, and only survivors kneel', async () => {
+  const { bearing } = await import('../../src/client/stage/company.ts');
+  assert.deepEqual(bearing('soldier', 'walk'), { unit: 'manAtArms', anim: 'walk', gesture: 'snapshot' });
+  assert.deepEqual(bearing('netter', 'wait'), { unit: 'netter', anim: 'idle', gesture: 'snapshot' });
+  assert.equal(bearing('survivor', 'walk').gesture, 'kneel');
+  assert.deepEqual(bearing('quartermaster', 'wrap'), { unit: 'boss', anim: 'idle', gesture: 'eat' });
+  assert.deepEqual(bearing('scribe', 'write'), { unit: 'lantern', anim: 'idle', gesture: 'work' });
+});
+for (const [mission, id, pairs] of [
+  ['06-home-court', 'Watch the roll call', [[0, 'soup0'], [28, 'westDoor']]],
+  ['09-top-down', 'Wait for his keys', [[0, 'flask'], [4, 'stream'], [13, 'ring']]],
+] as const)
+  test('the scene of ' + mission + ' follows the clock of its objective and stops when somebody acts', chain(mission), () => {
+    const m = by(mission),
+      s = snapshot(m, id),
+      t = new Timeline(),
+      before = s.tick;
+    for (const [seconds, key] of pairs) {
+      s.tick = before + seconds * 30;
+      const f = read(t, m, s);
+      assert.ok(keys(f).includes(key), id + ' ' + key);
+      if (key === 'ring') assert.ok(!keys(f).includes('stream'));
+    }
+    const next = snapshot(m, m.objectives[m.objectives.findIndex((o) => o.id === id) + 1].id);
+    next.tick = s.tick + 1;
+    const after = keys(read(t, m, next));
+    for (const [, key] of pairs) assert.ok(!after.includes(key), id + ' stale ' + key);
+  });
+test('patients drape over the actual carrier and stop following on drop', chain('06-home-court'), async () => {
+  const m = by('06-home-court'),
     s = snapshot(m, 'Carry him to the lockers');
   s.players = [{ id: 3, carrying: 'hurt', position: [2, 3, 4], yaw: 0 } as Snapshot['players'][number]];
   s.people = [{ id: 'hurt', mode: 'carry', kind: 'wounded', player: 3, position: [0, 0, 0] }];
@@ -336,18 +430,23 @@ test('patients drape over the actual carrier and stop following on drop', async 
   assert.equal(read(t, m, s).notes.find((n) => n.key === 'person:hurt')?.carrier, undefined);
 });
 
-test('thermos, collapsed tower and north-facing trial use authored marks', () => {
-  const tower = byId('09-top-down'),
-    square = byId('10-epiphany');
+test('the birds leave before the wave comes, and only then', () => {
+  const m = by('07-high-water'),
+    t = new Timeline(),
+    s = snapshot(m, 'dam');
+  assert.ok(!keys(read(t, m, s)).includes('flock0'));
+  assert.ok(keys(read(t, m, { ...s, tick: 6030 }, [cue(m, 'wave/birds')])).includes('flock0'));
+  assert.ok(!keys(read(t, m, { ...s, tick: 6330 })).includes('flock0'));
+});
+
+test('thermos and collapsed tower use authored marks', chain('09-top-down'), () => {
+  const tower = by('09-top-down');
   assert.ok(keys(read(new Timeline(), tower, snapshot(tower, 'Wait for his keys'))).includes('flask'));
   // The building still stands on entry. The last collapse now happens 2.5 s later.
   assert.ok(!keys(read(new Timeline(), tower, snapshot(tower, 'Look back'))).includes('mound0'));
   const ruin = read(new Timeline(), tower, snapshot(tower, 'Look back', '', 0.5));
   assert.equal(ruin.notes.filter((n) => n.model === 'scree').length, 4);
   assert.ok(!keys(ruin).includes('guild'));
-  const trial = read(new Timeline(), square, snapshot(square, 'Hear the trial', 'trial'));
-  assert.ok(trial.notes.find((n) => n.key === 'bench')!.position[2] < square.areas.bench.center[2]);
-  assert.ok(!keys(trial).includes('herald'));
 });
 
 test('the downward view removes only the packed canopy and restores the same draw', async () => {
@@ -400,38 +499,12 @@ test('the downward view removes only the packed canopy and restores the same dra
   }
 });
 
-test('court performances progress from the objective clock and stop on player action', () => {
-  for (const [mission, id, phase, pairs] of [
-    [
-      '06-home-court',
-      'Watch the roll call',
-      '',
-      [
-        [0, 'soup0'],
-        [28, 'westDoor'],
-      ],
-    ],
-    [
-      '09-top-down',
-      'Wait for his keys',
-      '',
-      [
-        [0, 'flask'],
-        [4, 'stream'],
-        [13, 'ring'],
-      ],
-    ],
-    [
-      '10-epiphany',
-      'Hear the trial',
-      'trial',
-      [
-        [0, 'judge'],
-        [13, 'exhibit'],
-      ],
-    ],
-  ] as const) {
-    const m = byId(mission),
+for (const [mission, id, phase, pairs] of [
+  ['06-home-court', 'Watch the roll call', '', [[0, 'soup0'], [28, 'westDoor']]],
+  ['09-top-down', 'Wait for his keys', '', [[0, 'flask'], [4, 'stream'], [13, 'ring']]],
+] as const)
+  test(mission + ' performances progress from the objective clock and stop on player action', chain(mission), () => {
+    const m = by(mission),
       s = snapshot(m, id, phase),
       t = new Timeline();
     const before = s.tick;
@@ -445,32 +518,10 @@ test('court performances progress from the objective clock and stop on player ac
     next.tick = s.tick + 1;
     const after = keys(read(t, m, next));
     for (const [, key] of pairs) assert.ok(!after.includes(key), id + ' stale ' + key);
-  }
-});
+  });
 
-test('north scaffold uses a single awning and resets the fallen cloth', () => {
-  const m = byId('10-epiphany'),
-    t = new Timeline(),
-    s = snapshot(m, 'Hear the trial', 'trial');
-  const built = (events: SimEvent[] = []) => {
-    const f = t.read(m, s, events);
-    f.courtHeight = -25;
-    common(f, null, 1);
-    scores[m.id](f);
-    return f;
-  };
-  const initial = built();
-  assert.equal(initial.notes.find((n) => n.key === 'seat')!.position[1], -25);
-  assert.ok(!keys(initial).includes('awning'));
-  built([cue(m, 'awning/fall')]);
-  s.tick += 30;
-  assert.ok(keys(built()).includes('awning'));
-  t.reset();
-  assert.ok(!keys(built()).includes('awning'));
-});
-
-test('the boat reveals the bow and two branches of the split at a shallow downward pitch', () => {
-  const m = byId('05-still-water'),
+test('the boat reveals the bow and two branches of the split at a shallow downward pitch', chain('05-still-water'), () => {
+  const m = by('05-still-water'),
     s = snapshot(m, 'Look through the glass');
   s.vehicles = [{ kind: 'glassBoat', position: [0, 0, 0], rotation: [0, 0, 0, 1] } as Snapshot['vehicles'][number]];
   const f = read(new Timeline(), m, s);
@@ -485,8 +536,8 @@ test('the boat reveals the bow and two branches of the split at a shallow downwa
   assert.ok(Math.abs(crossing[0].position[0]) > 3);
 });
 
-test('Alkek pull swings about one fixed point and the cut restores without a second bell', () => {
-  const m = byId('12-quiet-floor'),
+test('Alkek pull swings about one fixed point and the cut restores without a second bell', chain('12-quiet-floor'), () => {
+  const m = by('12-quiet-floor'),
     s = snapshot(m, 'Cut the bell rope'),
     t = new Timeline();
   const base = read(t, m, s);
@@ -530,45 +581,18 @@ test('set visibility follows wire edits and survives a reused map, omitted packe
   assert.deepEqual(calls, ['+strahan/prison', '-strahan/bleachers', '-alkek/monks', '+other/newSet']);
 });
 
-test('dressing is removed and restored by the same set booleans as the architecture', () => {
-  for (const [mission, id, phase, slug, set, key] of [
-    ['06-home-court', 'Watch the roll call', '', 'strahan', 'prison', 'soup0'],
-    ['10-epiphany', 'Hear the trial', 'trial', 'courthouse', 'trial', 'bench'],
-    ['10-epiphany', 'Hear the trial', 'trial', 'courthouse', 'awning', 'stay'],
-    ['12-quiet-floor', 'Slip past the bell', '', 'alkek', 'monks', 'scribe-14-21'],
-  ] as const) {
-    const m = byId(mission),
+for (const [mission, id, phase, slug, set, key] of [
+  ['06-home-court', 'Watch the roll call', '', 'strahan', 'prison', 'soup0'],
+  ['12-quiet-floor', 'Slip past the bell', '', 'alkek', 'monks', 'scribe-14-21'],
+] as const)
+  test('the set ' + slug + '/' + set + ' of ' + mission + ' takes its dressing with it', chain(mission), () => {
+    const m = by(mission),
       s = snapshot(m, id, phase);
     for (const visible of [true, false, true]) {
       s.heroSets = { [slug]: { [set]: visible } };
       assert.equal(keys(read(new Timeline(), m, s)).includes(key), visible, key);
     }
-  }
-});
-
-test('late joins reacquire an in-progress script from dialogue or a timed signal without replaying speech', () => {
-  const square = byId('10-epiphany');
-  for (const [m, id, phase, second, signal] of [
-    [square, 'Hear the trial', 'trial', 19, 'trial/lamp'],
-  ] as const) {
-    const s = snapshot(m, id, phase),
-      clock = new Timeline();
-    read(clock, m, s);
-    s.tick += 30;
-    const action = m.objectives
-      .find((o) => o.id === id)!
-      .triggers!.find((t) => t.after === second)!
-      .actions.find((a) => 'line' in a)!;
-    assert.ok('line' in action);
-    const aligned = read(clock, m, s, [{ type: 'line', speaker: action.speaker, id: action.line }]);
-    assert.equal(aligned.elapsed, second);
-    assert.equal(aligned.age(signal), second - 12);
-    s.tick += 45;
-    assert.equal(read(clock, m, s).elapsed, second + 1.5);
-    clock.reset();
-    assert.ok(!read(clock, m, s, [cue(m, 'restore')]).has(signal));
-  }
-});
+  });
 
 test('the civilian wrist solves for a world grip on a rotated character without stretching', async () => {
   const { reach } = await import('../../src/client/stage/reach.ts');
@@ -596,20 +620,8 @@ test('the civilian wrist solves for a world grip on a rotated character without 
   mesh.skeleton.dispose();
 });
 
-test('leaving the pub on the lamp tick keeps the lit bulb, then restores it with the hand lowered', () => {
-  const m = byId('10-epiphany'),
-    t = new Timeline(),
-    s = snapshot(m, 'Read the charges');
-  const exit = read(t, m, s, [cue(m, 'pub/lamp')]);
-  assert.ok(exit.notes.find((n) => n.key === 'witness')?.rightHand);
-  assert.equal(exit.notes.find((n) => n.key === 'bulb')?.model, 'headlamp');
-  const join = read(new Timeline(), m, s);
-  assert.equal(join.notes.find((n) => n.key === 'bulb')?.model, 'headlamp');
-  assert.equal(join.notes.find((n) => n.key === 'witness')?.rightHand, undefined);
-});
-
-test('delivery opens the hatch on the replacement vehicle at the live catch', () => {
-  const m = byId('11-last-mile'),
+test('delivery opens the hatch on the replacement vehicle at the live catch', chain('11-last-mile'), () => {
+  const m = by('11-last-mile'),
     s = snapshot(m, 'Open the trunk');
   const point = s.props!.find((p) => p.id === 'latch')!.position;
   s.vehicles = [
@@ -617,13 +629,4 @@ test('delivery opens the hatch on the replacement vehicle at the live catch', ()
     { id: 8, kind: 'suburban', position: point, rotation: [0, 0, 0, 1], health: 100, occupants: [] },
   ] as unknown as Snapshot['vehicles'];
   assert.equal(read(new Timeline(), m, s).cargo?.id, 8);
-});
-
-test('staged soldiers walk and stand on their feet, and only survivors kneel', async () => {
-  const { bearing } = await import('../../src/client/stage/company.ts');
-  assert.deepEqual(bearing('soldier', 'walk'), { unit: 'manAtArms', anim: 'walk', gesture: 'snapshot' });
-  assert.deepEqual(bearing('netter', 'wait'), { unit: 'netter', anim: 'idle', gesture: 'snapshot' });
-  assert.equal(bearing('survivor', 'walk').gesture, 'kneel');
-  assert.deepEqual(bearing('quartermaster', 'wrap'), { unit: 'boss', anim: 'idle', gesture: 'eat' });
-  assert.deepEqual(bearing('scribe', 'write'), { unit: 'lantern', anim: 'idle', gesture: 'work' });
 });

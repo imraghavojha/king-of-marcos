@@ -8,7 +8,7 @@ import atlasUrl from './fx.png';
 
 /** Tiles of fx.png, 8 x 8. bake/atlas.py draws them and lists what is where. */
 export const TILE = { flame:4, glow:8, streak:9, ripple:10, wave:11, blood:12, scorch:13, hole:14, clod:15,
-  star:16, tongue:24, jet:28, smoke:32, spray:40, drops:44, thread:46, burst:48, ring:49, skirt:50, splinter:52, glint:54, flake:55 } as const;
+  star:16, tongue:24, jet:28, smoke:32, spray:40, drops:44, thread:46, burst:48, ring:49, skirt:50, splinter:52, glint:54, flake:55, lump:56, grains:60 } as const;
 /** Bent air. Not in the sheet: it redraws what is behind it. */
 export const HEAT = -1;
 const isSmoke = (tile: number) => tile >= TILE.smoke && tile < TILE.spray;
@@ -154,7 +154,8 @@ export class Particles {
       const st=screenUV.add(vec2(wobble,0));
       mat.colorNode = api ? api.nits(api.sceneColor(st),1) : viewportSharedTexture(st).rgb;
       mat.opacityNode = uv().sub(.5).length().mul(-2).add(1).clamp().mul(.55);
-      this.heat = new Batch(ctx.scene,16,mat,20);
+      // It shows only what is solid behind it, so it has to come before every kind of smoke.
+      this.heat = new Batch(ctx.scene,16,mat,16);
     }
   }
 

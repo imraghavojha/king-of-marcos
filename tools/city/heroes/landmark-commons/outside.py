@@ -106,6 +106,7 @@ def build(g):
     for i in range(3): a, c = f.point(w + bay_ * i, -0.3), f.point(bay_ * (i + 1), -0.3); outdoors(b.rail(f"balrail.{i}", a[:2], c[:2], U, 3, 1.05, IR))
     fr = dict(w=1.5, h=2.45, door=True, cols=2, rows=1, frame="paint#4a2f22@0.2", deep=0.1, reveal=TRIM)
     up = Shell(h, [U], 10.55, RENDER, 0.35, "limestone", first=3); n = PX1 - PX0; win = dict(w=1.2, h=1.5, sill=0.9, cols=2, rows=2, frame="paint#4a2f22@0.2", deep=0.2, reveal=TRIM, shelf=TRIM)
+    kit.upper = up
     up.run("ub", (PX0, YB), (PX1, YB), (0,), lambda k, L_: [(0, n / 3 + 0.02, dict(fr, at=2.1)), (n / 3 + 0.02, 2 * n / 3, fr), (2 * n / 3, n, dict(win, deep=0.1))])
     up.run("uw", (PX0, YR), (PX0, YB), (0,), lambda k, L_: [(0, L_, win)], (0, 1)); up.run("ue", (PX1, YB), (PX1, YR), (0,), lambda k, L_: [(0, L_, win)], (1, 0))
     for tag, x, o in (("w", PX0, 1), ("e", PX1, -1)):

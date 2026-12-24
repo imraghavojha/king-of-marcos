@@ -220,7 +220,8 @@ export function heaveTick(g: Game) {
     b.z[i] = keptZ[i] = spot[2];
     if (slip < 0.35) continue;
     if (holds) {
-      a.stun[i] = Math.max(a.stun[i], 3);
+      // He has a hand free all the same. See clinging() in slabs.ts.
+      a.cling[i] = 4;
       continue;
     }
     if (!a.stun[i]) counter(s, 'heave/slid');

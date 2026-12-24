@@ -13,7 +13,7 @@ import type { InputFrame, PlayerState, SimEvent, Snapshot, SoldierView, VehicleS
  * Fields this file does not know about still travel: they go through a slower self-describing path. Give a field an entry
  * in the tables below when it is sent often. Bump CODEC_VERSION when the layout changes.
  */
-export const CODEC_VERSION = 5;
+export const CODEC_VERSION = 6;
 
 const TABLES = { UNITS, ANIMS, WEAPONS, VEHICLES, SURFACES, CHARACTERS, WEATHERS };
 
@@ -187,6 +187,12 @@ const position = (scale: number, group: number): Kind => ({
   r: (r, base, ref) => [0, 1, 2].map((i) => r.int(base ? group : 9) + (base ? base[i] : ref[i] * scale)),
 });
 const vector = (scale: number, group: number): Kind => { const p = position(scale, group); return { ...p, w: (w, c, b) => p.w(w, c, b ?? ZERO, ZERO), r: (r, b) => p.r(r, b ?? ZERO, ZERO) }; };
+/** Two numbers in eighths, usually close to the last ones. */
+const pair: Kind = {
+  q: (v) => (Array.isArray(v) && v.length === 2 ? v.map((n) => quant(n as number, 8)) : null), dq: (c) => [c[0] / 8, c[1] / 8],
+  w: (w, c, b) => { w.int(c[0] - (b?.[0] ?? 0), 5); w.int(c[1] - (b?.[1] ?? 0), 5); },
+  r: (r, b) => { const x = r.int(5) + (b?.[0] ?? 0); return [x, r.int(5) + (b?.[1] ?? 0)]; },
+};
 const vectorF: Kind = {
   q: (v) => (isVec(v, 3) ? [toSmallFloat(v[0]), toSmallFloat(v[1]), toSmallFloat(v[2])] : null),
   dq: (c) => c.map(fromSmallFloat),
@@ -322,7 +328,7 @@ const PLAYER: Keys<PlayerState> = [
   ['yaw', angle(16)], ['pitch', angle(16)], ['stance', oneOf(STANCES)], ['health', scaled(4, 5)], ['weapon', oneOf(WEAPONS)],
   ['ammo', uint(5)], ['reserve', uint(6)], ['reloading', bool], ['aiming', bool], ['vehicle', orNull(uint(6))], ['ackSeq', scaled(1, 3)],
   ['motion', optional(motion)], ['use', orNull(oneOf(['take', 'help', 'carry', 'drive', 'work', 'drag', 'free', 'jam', 'drop', 'pull']))],
-  ['crush', optional(uint(8))], ['stunt', optional(stunt)], ['clock', optional(scaled(1, 3))],
+  ['crush', optional(uint(8))], ['swept', optional(pair)], ['stunt', optional(stunt)], ['clock', optional(scaled(1, 3))],
 ];
 const VEHICLE: Keys<VehicleState> = [
   ['id', uint(6)], ['kind', oneOf(VEHICLES)], ['position', position(256, 7)], ['rotation', rotation], ['velocity', vector(64, 6)],

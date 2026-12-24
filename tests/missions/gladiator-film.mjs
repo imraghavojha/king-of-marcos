@@ -37,6 +37,8 @@ try {
   let still = '';
   page.on('console', (m) => { const t = m.text(); if (t.startsWith('PLAY ')) { appendFileSync(base + '.log', count + ' ' + t + '\n'); still = t.split('|')[1]?.trim() ?? ''; } });
   cdp = await page.context().newCDPSession(page);
+  // SLOW=4 makes this machine four times slower for the page, to see what a small one sees.
+  if (process.env.SLOW) await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.SLOW) });
   if (process.env.STALL) { await inspect('page', await page.context().newCDPSession(page)); page.on('close', () => {}); }
   ff = spawn('ffmpeg', ['-nostdin', '-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(Math.round(30 / Number(batch))), '-vcodec', 'mjpeg', '-i', 'pipe:0', '-an', '-c:v', 'libx264', '-crf', '21', '-preset', 'veryfast', '-threads', '2', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', base + '.mp4'], { stdio: ['pipe', 'ignore', 'inherit'] });
   cdp.on('Page.screencastFrame', async ({ data, sessionId }) => {

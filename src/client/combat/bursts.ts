@@ -13,7 +13,7 @@ export type BurstKind=keyof typeof SECONDS;
 
 class Burst {
   pos=new T.Vector3(); tint=new T.Color();
-  age=0; life=0; size=0; rate=1; variant=0; flip=1; heat=0;
+  age=0; life=0; size=0; rate=1; variant=0; flip=1; heat=0; body=1;
 }
 
 /** Which picture belongs to a moment. Most of them lie in the first half second. */
@@ -36,20 +36,20 @@ class Sheet {
   readonly kind:BurstKind;
   constructor(ctx:ClientContext,kind:BurstKind,url:string,side:T.UniformNode<'float',number>) {
     this.kind=kind;
-    const api=lighting(ctx), most=ctx.tier==='low'?6:14;
+    const api=lighting(ctx), most=ctx.tier==='low'?6:20;
     this.slots=Array.from({length:most},()=>new Burst());
     // The foot of the picture is the ground.
     const geo=new T.PlaneGeometry(2,2).translate(0,1,0);
     this.state=new T.InstancedBufferAttribute(new Float32Array(most*4),4).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
     this.tint=new T.InstancedBufferAttribute(new Float32Array(most*3),3).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
-    this.morph=new T.InstancedBufferAttribute(new Float32Array(most*2),2).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
+    this.morph=new T.InstancedBufferAttribute(new Float32Array(most*3),3).setUsage(T.DynamicDrawUsage) as T.InstancedBufferAttribute;
     geo.setAttribute('burstMorph',this.morph);
     geo.setAttribute('burstState',this.state);
     geo.setAttribute('burstTint',this.tint);
     const sheet=loadSheet(ctx,url);
     this.ready=sheet.ready;
     const state=attribute('burstState','vec4');
-    const frame=state.x.floor(), morph=attribute('burstMorph','vec2');
+    const frame=state.x.floor(), morph=attribute('burstMorph','vec3');
     // Two pictures only blend if both are brought to the same size first. Otherwise the later one shows as a ghost around the earlier.
     const at=(f:T.Node<'float'>,grown:T.Node<'float'>)=>texture(sheet.map,vec2(uv().x.sub(.5).mul(state.w).mul(grown).add(.5),uv().y.mul(grown)).clamp(.006,.994).add(vec2(f.mod(8),float(7).sub(f.div(8).floor()))).div(8));
     const gas=mix(at(frame,morph.x),at(frame.add(1),morph.y),state.x.fract());
@@ -74,7 +74,7 @@ class Sheet {
     const worn=smoothstep(gone.mul(.7),gone.mul(.7).add(.3),thick).mul(thick);
     const lens=smoothstep(.6,3,positionView.z.negate());
     // It rises out of the ground instead of standing on a line.
-    mat.opacityNode=worn.mul(lens).mul(smoothstep(0,.05,uv().y)).mul(api?api.softEdge(.6):float(1));
+    mat.opacityNode=worn.mul(morph.z).mul(lens).mul(smoothstep(0,.05,uv().y)).mul(api?api.softEdge(.6):float(1));
     this.mesh=new T.InstancedMesh(geo,mat,most);
     this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     this.mesh.frustumCulled=this.mesh.visible=false;
@@ -83,11 +83,11 @@ class Sheet {
     this.mesh.name=mat.name;
     ctx.scene.add(this.mesh);
   }
-  spawn(pos:Vec3,size:number,tint:number,seed:number,heat:number) {
+  spawn(pos:Vec3,size:number,tint:number,seed:number,heat:number,body:number) {
     const b=this.slots[this.cursor];
     this.cursor=(this.cursor+1)%this.slots.length;
     b.pos.fromArray(pos); b.tint.setHex(tint);
-    b.size=size; b.age=0; b.heat=heat;
+    b.size=size; b.age=0; b.heat=heat; b.body=body;
     b.variant=seed>>>1&1; b.flip=seed&1?1:-1;
     // What is larger takes longer, as the square root of its size.
     b.rate=Math.max(.66,Math.min(1.35,Math.sqrt(7/size)));
@@ -113,7 +113,7 @@ class Sheet {
       const left=1-b.age/b.life;
       const picture=pictureAt(this.kind,t+.02),whole=Math.floor(picture),part=picture-whole;
       const grows=reach(this.kind,secondsAt(this.kind,whole+1))/reach(this.kind,secondsAt(this.kind,whole));
-      this.morph.setXY(n,grows**-part,grows**(1-part));
+      this.morph.setXYZ(n,grows**-part,grows**(1-part),b.body);
       this.state.setXYZW(n,b.variant*FRAMES+picture,b.heat,Math.min(1,left*2.6),b.flip);
       this.tint.setXYZ(n,b.tint.r,b.tint.g,b.tint.b);
       n++;
@@ -140,7 +140,7 @@ export class Bursts {
     this.ready=Promise.all([this.earth.ready,this.fire.ready]);
   }
   /** `size` is half the width and height of the picture in metres. Earth climbs to about 1.7 of it. */
-  spawn(kind:BurstKind,ground:Vec3,size:number,tint:number,seed:number,heat=1) { this[kind].spawn(ground,size,tint,seed,heat); }
+  spawn(kind:BurstKind,ground:Vec3,size:number,tint:number,seed:number,heat=1,body=1) { this[kind].spawn(ground,size,tint,seed,heat,body); }
   reset() { this.earth.reset(); this.fire.reset(); }
   update(dt:number) {
     const api=lighting(this.ctx);

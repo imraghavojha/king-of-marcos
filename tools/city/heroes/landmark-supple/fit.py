@@ -28,6 +28,7 @@ def pick(*of): return of[int(rnd.random() * len(of))]
 
 # ---- Small things that lie on tops.
 def bottle(m, x, y, z, big=1.0, back="z-"):
+    if z > 1.6: back += " z+"
     r, hh = 0.045 * big, rnd.uniform(0.12, 0.2) * big; m.box((x - r, y - r, z), (x + r, y + r, z + hh), pick("paint#6b3d1c@0.1", "paint#dfe6e4@0.05", "paint#3d6f8f@0.1", "paint#c9bb95@0.1", "paint#5b7d58@0.1"), back); m.box((x - r * 0.5, y - r * 0.5, z + hh), (x + r * 0.5, y + r * 0.5, z + hh + 0.035), pick(WHITE, "paint#24282c@0.1", "paint#a3292b@0.1"), "z- x- x+ y-" if back != "z-" else "z- x- x+")
 def flask(m, x, y, z, mat=None): m.lathe([(0.07, 0), (0.018, 0.18)], (x, y, z), mat or pick("paint#cfe0dd@0.05", "paint#8fb7a0@0.05", "paint#d2b36a@0.05"), 5)
 def tubes(m, x, y, z):
@@ -45,7 +46,7 @@ def covered(m, x, y, z, turn=0.0):
 def clutter(m, x0, x1, y, z, n, kinds=(bottle, flask, tubes, papers, carton)):
     for i in range(n):
         if rnd.random() < 0.8: pick(*kinds)(m, x0 + (x1 - x0) * (i + 0.5 + rnd.uniform(-0.25, 0.25)) / n, y + rnd.uniform(-0.08, 0.08), z)
-def gastap(m, x, y, z): m.tube((x, y, z), (x, y, z + 0.13), 0.014, BRASS, 3, caps=False); m.beam((x - 0.08, y, z + 0.12), (x + 0.08, y, z + 0.12), 0.022, 0.022, BRASS) 
+def gastap(m, x, y, z): m.tube((x, y, z), (x, y, z + 0.13), 0.014, BRASS, 3, caps=False); m.beam((x - 0.08, y, z + 0.12), (x + 0.08, y, z + 0.12), 0.022, 0.022, BRASS, caps=False) 
 def tapsink(m, x, y, z, w=0.4, d=0.36): m.box((x - w / 2, y - d / 2, z + 0.001), (x + w / 2, y + d / 2, z + 0.004), "steel#6a6e70@0.15", "z- x- x+ y- y+"); m.tube((x, y + d / 2 + 0.04, z), (x, y + d / 2 + 0.04, z + 0.3), 0.013, CHROME, 3, caps=False); m.beam((x, y + d / 2 + 0.05, z + 0.3), (x, y - 0.03, z + 0.26), 0.022, 0.022, CHROME, caps=False)
 
 
@@ -86,10 +87,10 @@ def shield(m, x, z, size=0.5, horns=3):
         q.face([(o * r * 0.5, hd[1], hd[2] + r * 0.3), (o * r * 1.4, hd[1] - r * 0.2, hd[2] + r * 0.8), (o * r * 0.6, hd[1], hd[2] + r * 0.7)], C_, (0, 1, 0)); a_ = (o * r * 0.3, hd[1], hd[2] + r * 0.6)
         for i in range(horns): e_ = (a_[0] + o * r * (1.0 if i < 2 else 0.1), a_[1] + r * 0.2, a_[2] + r * 0.9); q.beam(a_, e_, 0.035, 0.035, BONE, caps=False); q.beam(e_, (e_[0], e_[1] + r * 0.3, e_[2] + r * 0.7), 0.025, 0.025, BONE, caps=False); a_ = e_
 def skull(m, x, y, z, l=0.3, turn=0.0, horns=0.0):
-    q = In(m, lab.Frame(x, y, turn), z); q.tube((0, -0.4 * l, 0.22 * l), (0, 0.05 * l, 0.24 * l), 0.16 * l, BONE, 6, 0.21 * l); q.tube((0, 0.05 * l, 0.24 * l), (0, 0.6 * l, 0.12 * l), 0.2 * l, BONE, 5, 0.09 * l)
+    q = In(m, lab.Frame(x, y, turn), z); q.tube((0, -0.4 * l, 0.22 * l), (0, 0.05 * l, 0.24 * l), 0.16 * l, BONE, 5, 0.21 * l, caps=False); q.tube((0, 0.05 * l, 0.24 * l), (0, 0.6 * l, 0.12 * l), 0.2 * l, BONE, 5, 0.09 * l)
     for o in (-1, 1):
         q.beam((o * 0.15 * l, -0.05 * l, 0.06 * l), (o * 0.05 * l, 0.56 * l, 0.03 * l), 0.03 * l, 0.07 * l, BONE, caps=False); q.box((o * 0.19 * l - 0.01, 0.06 * l, 0.22 * l), (o * 0.19 * l + 0.01, 0.16 * l, 0.32 * l), "paint#2a2118@0.2", "z- z+ y- y+")
-        if horns: q.tube((o * 0.14 * l, -0.2 * l, 0.36 * l), (o * (0.3 + horns) * l, -0.25 * l, 0.5 * l), 0.07 * l, "paint#5b4a36@0.3", 6, 0.05 * l, caps=False); q.tube((o * (0.3 + horns) * l, -0.25 * l, 0.5 * l), (o * (0.45 + horns) * l, -0.15 * l, 0.95 * l), 0.05 * l, "paint#5b4a36@0.3", 6, 0.005, caps=False)
+        if horns: q.tube((o * 0.14 * l, -0.2 * l, 0.36 * l), (o * (0.3 + horns) * l, -0.25 * l, 0.5 * l), 0.07 * l, "paint#5b4a36@0.3", 4, 0.05 * l, caps=False); q.tube((o * (0.3 + horns) * l, -0.25 * l, 0.5 * l), (o * (0.45 + horns) * l, -0.15 * l, 0.95 * l), 0.05 * l, "paint#5b4a36@0.3", 4, 0.005, caps=False)
 def fish(m, x, y, z, l=0.4, mat="paint#8a9490@0.2", fin="paint#5d6b66@0.2", way=1):
     """A mounted fish seen from the side, a little round."""
     for o in (1, -1): m.face([(x - way * l * 0.38, y, z), (x - way * l * 0.1, y + 0.05 * l * o, z + l * 0.13), (x + way * l * 0.3, y + 0.05 * l * o, z + l * 0.1), (x + way * l * 0.5, y, z), (x + way * l * 0.3, y + 0.05 * l * o, z - l * 0.1), (x - way * l * 0.1, y + 0.05 * l * o, z - l * 0.12)], mat, (0, o, 0)); m.face([(x - way * l * 0.36, y, z), (x - way * l * 0.56, y, z + l * 0.15), (x - way * l * 0.56, y, z - l * 0.15)], fin, (0, o, 0)); m.face([(x - way * l * 0.12, y, z + l * 0.12), (x + way * l * 0.1, y, z + l * 0.24), (x + way * l * 0.22, y, z + l * 0.1)], fin, (0, o, 0))
@@ -135,13 +136,13 @@ def cupboard(G, k, w=1.0, high=2.0, kind="doors", mat=None):
     mat = mat or ("paint#5f7a78@0.3", OAK, "paint#a9b29c@0.2", "paint#8f9692@0.2")[k]; m = solid(G_(G, 0, 0.26), "cabinet", w, 0.48, high, k); m = In(m, lab.Frame(0, -0.24, 0), 0); H = w / 2; m.box((-H, 0, 0), (H, 0.46, high), mat, "z- y-")
     if kind == "doors": m.upright([(-0.005, 0.06), (0.005, 0.06), (0.005, high - 0.06), (-0.005, high - 0.06)], 0.462, IRON); [m.box((o * 0.06 - 0.012, 0.46, 0.95), (o * 0.06 + 0.012, 0.49, 1.12), CHROME, "y-") for o in (-1, 1)]; [m.upright([(o * H * 0.5 - 0.1, high - 0.25 + i * 0.05), (o * H * 0.5 + 0.1, high - 0.25 + i * 0.05), (o * H * 0.5 + 0.1, high - 0.235 + i * 0.05), (o * H * 0.5 - 0.1, high - 0.235 + i * 0.05)], 0.462, IRON) for o in (-1, 1) for i in range(3)]
     elif kind == "drawers":
-        n = int(high / 0.17)
+        n = int(high / 0.24)
         for i in range(n): z = 0.06 + i * (high - 0.08) / n; m.upright([(-H + 0.02, z), (H - 0.02, z), (H - 0.02, z + 0.008), (-H + 0.02, z + 0.008)], 0.462, "paint#2a2622@0.2"); m.upright([(-0.06, z + 0.05), (0.06, z + 0.05), (0.06, z + 0.11), (-0.06, z + 0.11)], 0.464, "paint#ece6d2@0.1")
     else:
         rows = int(high / 0.36)
         for r in range(rows):
             z = 0.08 + r * (high - 0.1) / rows; m.upright([(-H + 0.04, z), (H - 0.04, z), (H - 0.04, z + 0.31), (-H + 0.04, z + 0.31)], 0.462, "paint#201a15@0.2"); x = -H + 0.05
-            while x < H - 0.12: q = rnd.uniform(0.08, 0.24); hh = rnd.uniform(0.19, 0.29); m.box((x, 0.462, z), (x + q, 0.475, z + hh), pick("canvas#6e2f30@0.2", "canvas#33506a@0.2", "canvas#4c6040@0.2", "canvas#b9a37c@0.2", "canvas#3b3a38@0.2", "canvas#8a5a2a@0.2"), "z- y- x-"); x += q + (0.006 if rnd.random() < 0.8 else 0.1)
+            while x < H - 0.12: q = rnd.uniform(0.08, 0.24); hh = rnd.uniform(0.19, 0.29); m.upright([(x, z), (x + q, z), (x + q, z + hh), (x, z + hh)], 0.468, pick("canvas#6e2f30@0.2", "canvas#33506a@0.2", "canvas#4c6040@0.2", "canvas#b9a37c@0.2", "canvas#3b3a38@0.2", "canvas#8a5a2a@0.2")); x += q + (0.006 if rnd.random() < 0.8 else 0.1)
     if rnd.random() < 0.6: (carton if kind != "books" else papers)(m, rnd.uniform(-H + 0.3, H - 0.3), 0.24, high)
 def rack(G, k, w=1.9, load="cartons", d=0.55, high=2.1, set_=None, light=None):
     """Open steel shelves. `load`: cartons, jars, cages, tanks, plants, bones, glass, boots."""
@@ -152,7 +153,7 @@ def rack(G, k, w=1.9, load="cartons", d=0.55, high=2.1, set_=None, light=None):
         if load == "cartons":
             x = -H + 0.24
             while x < H - 0.15: carton(m, x, d / 2, z, "z- y-") if rnd.random() < 0.8 else None; x += 0.52
-        elif load == "jars": [jar(m, -H + 0.14 + i * 0.205, d - 0.13 - (i % 2) * 0.03, z, rnd.choice((0.065, 0.075, 0.085)), rnd.uniform(0.2, 0.38), i * 3 + r * 5, (i + r) % 3 > 0) for i in range(int((w - 0.15) / 0.205)) if rnd.random() < 0.9]
+        elif load == "jars": [jar(m, -H + 0.16 + i * 0.26, d - 0.14 - (i % 2) * 0.05, z, rnd.choice((0.08, 0.09, 0.105)), rnd.uniform(0.22, 0.38), i * 3 + r * 5, (i + r) % 3 > 0) for i in range(int((w - 0.15) / 0.26)) if rnd.random() < 0.9]
         elif load == "cages":
             for i in range(int(w / 0.36)): x = -H + 0.2 + i * 0.36; m.box((x - 0.15, 0.06, z), (x + 0.15, d - 0.02, z + 0.2), "paint#c9cfc4@0.1", "z- y- z+ x- x+"); m.box((x - 0.16, 0.05, z + 0.2), (x + 0.16, d - 0.01, z + 0.25), "paint#3b6f94@0.15" if (i + r) % 5 else "paint#a3292b@0.15", "z- y- x- x+"); m.upright([(x - 0.14, z), (x + 0.14, z), (x + 0.14, z + 0.06), (x - 0.14, z + 0.06)], d - 0.017, "canvas#c2a568@0.2"); m.upright([(x - 0.05, z + 0.1), (x + 0.05, z + 0.1), (x + 0.05, z + 0.17), (x - 0.05, z + 0.17)], d - 0.016, "paint#ece6d2@0.1")
         elif load == "tanks":
@@ -160,7 +161,7 @@ def rack(G, k, w=1.9, load="cartons", d=0.55, high=2.1, set_=None, light=None):
         elif load == "plants":
             m.box((-H + 0.06, d / 2 - 0.04, z + step - 0.06), (H - 0.06, d / 2 + 0.04, z + step - 0.035), light or "paint#d46ae0@0!0.9", "z+") if r < rows - 1 or True else None
             for i in range(int(w / 0.3)): x = -H + 0.18 + i * 0.31; m.box((x - 0.05, d / 2 - 0.05, z), (x + 0.05, d / 2 + 0.05, z + 0.08), "paint#8a4a30@0.2", "z- z+ y-"); a = i * 1.3 + r; hh = rnd.uniform(0.12, 0.26); [m.face([(x + 0.02 * math.sin(a + j), d / 2 - 0.02 * math.cos(a + j), z + 0.08), (x + 0.07 * math.cos(a + j) + 0.03, d / 2 + 0.07 * math.sin(a + j), z + 0.1 + hh * 0.6), (x + 0.1 * math.cos(a + j), d / 2 + 0.1 * math.sin(a + j), z + 0.08 + hh)], "canvas#5a7f45@0.1", (0, o, 0.1)) for j in (0, 2.6) for o in (1, -1)]
-        elif load == "bones": [pick(skull, rock, shell_)(m, -H + 0.25 + i * 0.42, d / 2, z, *(() if rnd.random() < 0.5 else (rnd.uniform(0.09, 0.12),))) for i in range(int(w / 0.45))]
+        elif load == "bones": [pick(skull, rock, shell_)(m, -H + 0.25 + i * 0.42, d / 2, z, *(() if rnd.random() < 0.5 else (rnd.uniform(0.09, 0.12),))) for i in range(int(w / 0.5))]
         elif load == "glass": [flask(m, -H + 0.14 + i * 0.22, d / 2 + (i % 2) * 0.1, z, pick("paint#cfe0dd@0.05", "paint#bfd2d0@0.05", "paint#d9e2dc@0.05")) for i in range(int(w / 0.23)) if rnd.random() < 0.9]
         elif load == "boots": [(m.box((x - 0.05, d - 0.35, z), (x + 0.05, d - 0.05, z + 0.1), "paint#3f5238@0.3", "z-"), m.box((x - 0.05, d - 0.35, z + 0.1), (x + 0.05, d - 0.22, z + 0.36), "paint#3f5238@0.3", "z-")) for x in [-H + 0.12 + i * 0.13 + (i // 2) * 0.08 for i in range(int(w / 0.2))] if x < H - 0.08]
 def case(G, k, w=1.8, show="jars", high=2.15):
@@ -172,9 +173,9 @@ def case(G, k, w=1.8, show="jars", high=2.15):
     tops = [z0] if show in ("beast", "tall") else [z0, z0 + (high - 0.14 - z0) / 2] if show in ("birds", "bones", "fish") else [z0 + i * (high - 0.14 - z0) / 3 for i in range(3)]
     for z in tops[1:]: m.box((-H + 0.05, 0.03, z - 0.02), (H - 0.05, D - 0.05, z), "paint#c6d2ce@0.05", "x- x+ y-")
     for r, z in enumerate(tops):
-        if show == "jars": [jar(m, -H + 0.2 + i * 0.23, 0.2 + (i % 2) * 0.07, z, rnd.choice((0.06, 0.075, 0.09)), rnd.uniform(0.2, 0.36), i * 7 + r * 3) for i in range(int((w - 0.2) / 0.23)) if rnd.random() < 0.92]
-        elif show == "birds": [bird(m, -H + 0.3 + i * 0.44, 0.2, z, rnd.uniform(0.24, 0.36), math.pi / 2 * pick(1, -1) + rnd.uniform(-0.4, 0.4), pick(("paint#6b5a42@0.2", "paint#d9cdb2@0.2"), ("paint#33506e@0.2", "paint#c9b8a0@0.2"), ("paint#8a2f28@0.2", "paint#a8564a@0.2"), ("paint#2b2b2e@0.2", "paint#4d4d55@0.2"), ("paint#7d7f55@0.2", "paint#c9b85a@0.2"))) for i in range(int((w - 0.2) / 0.44))]
-        elif show == "bones": [skull(m, -H + 0.32 + i * 0.5, 0.18, z, rnd.uniform(0.2, 0.34), rnd.uniform(-0.6, 0.6), pick(0, 0, 0.5)) if (i + r) % 3 else (rock(m, -H + 0.32 + i * 0.5, 0.2, z, 0.1), shell_(m, -H + 0.5 + i * 0.5, 0.25, z, 0.06)) for i in range(int((w - 0.2) / 0.5))]
+        if show == "jars": [jar(m, -H + 0.21 + i * 0.27, 0.2 + (i % 2) * 0.07, z, rnd.choice((0.07, 0.085, 0.1)), rnd.uniform(0.2, 0.36), i * 7 + r * 3) for i in range(int((w - 0.2) / 0.27)) if rnd.random() < 0.92]
+        elif show == "birds": [bird(m, -H + 0.32 + i * 0.55, 0.2, z, rnd.uniform(0.24, 0.36), math.pi / 2 * pick(1, -1) + rnd.uniform(-0.4, 0.4), pick(("paint#6b5a42@0.2", "paint#d9cdb2@0.2"), ("paint#33506e@0.2", "paint#c9b8a0@0.2"), ("paint#8a2f28@0.2", "paint#a8564a@0.2"), ("paint#2b2b2e@0.2", "paint#4d4d55@0.2"), ("paint#7d7f55@0.2", "paint#c9b85a@0.2"))) for i in range(int((w - 0.2) / 0.56))]
+        elif show == "bones": [skull(m, -H + 0.32 + i * 0.58, 0.18, z, rnd.uniform(0.2, 0.34), rnd.uniform(-0.6, 0.6), pick(0, 0, 0.5)) if (i + r) % 3 else (rock(m, -H + 0.32 + i * 0.5, 0.2, z, 0.1), shell_(m, -H + 0.5 + i * 0.5, 0.25, z, 0.06)) for i in range(int((w - 0.2) / 0.6))]
         elif show == "fish": [fish(m, -H + 0.45 + i * 0.72, 0.16, z + 0.32 + (i % 2) * 0.05, rnd.uniform(0.45, 0.62), *pick(("paint#8a9490@0.2", "paint#5d6b66@0.2"), ("paint#8a7a4a@0.2", "paint#5d5230@0.2"), ("paint#6f8a7c@0.2", "paint#a5563a@0.2")), way=pick(1, -1)) for i in range(int((w - 0.2) / 0.72))]; [m.box((-H + 0.44 + i * 0.72, 0.15, z), (-H + 0.46 + i * 0.72, 0.17, z + 0.28), BRASS, "z- z+") for i in range(int((w - 0.2) / 0.72))]
         elif show == "cones": [(shell_ if (i + r) % 3 else rock)(m, -H + 0.16 + i * 0.2, 0.16 + (i % 3) * 0.06, z, rnd.uniform(0.045, 0.08)) for i in range(int((w - 0.2) / 0.2))]
         elif show == "wings":  # butterflies in rows, pinned to the back
@@ -248,7 +249,7 @@ def island(G, k, w, top="scopes", d=1.3, stools=True, sink=True, set_=None, gas=
         q = loose(G, k, 0.0)
         for o in (1, -1):
             for i in range(max(1, int((w - 0.4) / 0.9))):
-                if rnd.random() < 0.62: stool(q, -H + 0.5 + i * 0.95 + rnd.uniform(-0.12, 0.12), o * (D + 0.3 + rnd.uniform(-0.05, 0.12)))
+                if rnd.random() < 0.5: stool(q, -H + 0.5 + i * 0.95 + rnd.uniform(-0.12, 0.12), o * (D + 0.3 + rnd.uniform(-0.05, 0.12)))
 def rolling(G, k, n, w=0.95, deep=2.6, high=2.35, gap_at=2, gap=1.15):
     """Herbarium cabinets on rails, pushed together but for one aisle. x is the way they roll. Each is a panel of its own."""
     q = loose(G, k, 0.0); total = n * w + gap; x0 = -total / 2
@@ -309,30 +310,30 @@ def chart(G, k, kind=0, w=0.95, high=1.25):
     elif kind == 4:
         for r in range(7):
             for a, e_, c_ in ((0, 1 if r == 0 else 2, "paint#c96a4a@0.1"), (2 if r > 2 else 12, 12, "paint#d9b04a@0.1"), (12 if r else 17, 15 if r else 17, "paint#7fa7bd@0.1"), (15, 17 if r else 15, "paint#8fb07a@0.1"), (17, 18, "paint#b39ac0@0.1")):
-                if e_ > a: sheet(m, -H + 0.06 + a * 0.046, -H + 0.06 + e_ * 0.046, c + 0.32 - r * 0.1, c + 0.41 - r * 0.1, c_, y)
-        for i in range(1, 18): x = -H + 0.06 + i * 0.046; sheet(m, x - 0.003, x + 0.003, c - 0.3, c + (0.41 if i in (1, 17) else 0.31 if i in (2, 12, 13, 14, 15, 16) else 0.11), "paint#e4e6e6@0.08", y + 0.003)
+                if e_ > a: sheet(m, H - 0.06 - e_ * 0.046, H - 0.06 - a * 0.046, c + 0.32 - r * 0.1, c + 0.41 - r * 0.1, c_, y)
+        for i in range(1, 18): x = H - 0.06 - i * 0.046; sheet(m, x - 0.003, x + 0.003, c - 0.3, c + (0.41 if i in (1, 17) else 0.31 if i in (2, 12, 13, 14, 15, 16) else 0.11), "paint#e4e6e6@0.08", y + 0.003)
     elif kind == 5: pts = [(-0.3, c - 0.35), (0.0, c - 0.4), (0.3, c - 0.33), (-0.18, c), (0.2, c - 0.02), (0.02, c + 0.35)]; [line(pts[a], pts[e_], 0.01, "paint#8fb0c0@0.1") for a, e_ in ((0, 3), (1, 3), (1, 4), (2, 4), (3, 5), (4, 5))]; [m.upright(ring(x, z, 0.075, 9), y + 0.004, c_) for (x, z), c_ in zip(pts, ("paint#7fae5a@0.1", "paint#7fae5a@0.1", "paint#7fae5a@0.1", "paint#d9b04a@0.1", "paint#d9b04a@0.1", "paint#c95a3a@0.1"))]
     else: pts = ring(0, c, 0.3, 6); [line(a, e_, 0.012, "paint#8a6a4a@0.1") for a, e_ in zip(pts, pts[1:] + pts[:1])]; [m.upright(ring(x, z, 0.04 + i * 0.011, 7, 1.3), y + 0.004, ("paint#c9b04a@0.1", "paint#a8b05a@0.1", "paint#6f9a4a@0.1", "paint#5f7d6a@0.1", "paint#8a5a3a@0.1", "paint#c9703a@0.1")[i]) for i, (x, z) in enumerate(pts)]
     sheet(m, -H * 0.6, H * 0.6, z0 + high - 0.14, z0 + high - 0.08, INK if kind not in (2, 5) else "paint#e4dcc0@0.1", y); sheet(m, -H * 0.45, H * 0.3, z0 + 0.06, z0 + 0.085, INK if kind not in (2, 5) else "paint#e4dcc0@0.1", y)
 def frames(G, k, n=3):
     m = loose(G, k); m.z += DT[k] - 1.0
-    for i in range(n): x = (i - (n - 1) / 2) * 0.55; w, hh = rnd.uniform(0.18, 0.23), rnd.uniform(0.24, 0.3); m.box((x - w, 0, 1.5 - hh), (x + w, 0.025, 1.5 + hh), pick(OAK, IRON, BRASS), "y-"); sheet(m, x - w + 0.03, x + w - 0.03, 1.53 - hh, 1.47 + hh, CREAM, 0.027); C_ = pick("paint#5f7d45@0.1", "paint#8a6a4a@0.1", "paint#a3503a@0.1", "paint#4d6a78@0.1"); sheet(m, x - 0.005, x + 0.005, 1.36, 1.58, C_, 0.03); [m.upright([(x, z), (x + o * 0.1, z + 0.05), (x + o * 0.03, z + 0.08)], 0.031, C_) for z in (1.38, 1.46, 1.54) for o in (-1, 1)]
+    for i in range(n): x = (i - (n - 1) / 2) * 0.55; w, hh = rnd.uniform(0.18, 0.23), rnd.uniform(0.24, 0.3); m.box((x - w, 0, 1.5 - hh), (x + w, 0.025, 1.5 + hh), pick(OAK, IRON, BRASS), "y- z- x- x+"); sheet(m, x - w + 0.03, x + w - 0.03, 1.53 - hh, 1.47 + hh, CREAM, 0.027); C_ = pick("paint#5f7d45@0.1", "paint#8a6a4a@0.1", "paint#a3503a@0.1", "paint#4d6a78@0.1"); sheet(m, x - 0.005, x + 0.005, 1.36, 1.58, C_, 0.03); [m.upright([(x, z), (x + o * 0.1, z + 0.05), (x + o * 0.03, z + 0.08)], 0.031, C_) for z in (1.38, 1.46, 1.54) for o in (-1, 1)]
 def board(G, k, w=3.0, notes=True):
     m = loose(G_(G, 0, 0.055), k); H = w / 2; m.box((-H, -0.055, 0.9), (H, 0.025, 2.15), CHROME, "y-"); sheet(m, -H + 0.03, H - 0.03, 0.93, 2.12, "paint#eef0ee@0.05" if k else "paint#26382f@0.25", 0.028); m.box((-H, 0.025, 0.88), (H, 0.09, 0.9), CHROME, "y-")
     if notes:
         for j in range(3): x = -H + 0.25 + j * (w - 0.3) / 3; C_ = pick("paint#2a4a8a@0.05", "paint#1d1f22@0.05", "paint#a3292b@0.05") if k else "paint#d9dcd0@0.1"; [sheet(m, x, x + rnd.uniform(0.25, 0.7), 1.95 - i * 0.12, 1.965 - i * 0.12, C_, 0.03) for i in range(int(rnd.uniform(2, 7)))]
 def extinguisher(G, k): m = loose(G, k); m.box((-0.16, 0, 0.75), (0.16, 0.056, 1.55), "paint#a3292b@0.15", "y-"); m.lathe([(0.075, 0.82), (0.075, 1.22), (0, 1.36)], (0, 0.1, 0), "paint#b3201c@0.1", 5); m.box((-0.03, 0.07, 1.3), (0.03, 0.17, 1.36), "paint#17181a@0.1", "z- y-")
 def bins(G, k): m = loose(G, k); [(m.box((x - 0.2, 0.03, 0), (x + 0.2, 0.42, 0.78), c_, "z- y-"), m.box((x - 0.21, 0.02, 0.78), (x + 0.21, 0.43, 0.86), IRON, "z- y-"), sheet(m, x - 0.1, x + 0.1, 0.5, 0.62, WHITE, 0.424)) for x, c_ in ((-0.23, "paint#5b6165@0.2"), (0.23, "paint#2f5f86@0.2"))]
-def eyewash(G, k): m = loose(G, k); m.tube((0, 0.1, 0.0), (0, 0.1, 2.2), 0.02, "paint#d9b52a@0.15", 4, caps=False); m.beam((0, 0.1, 2.18), (0, 0.42, 2.18), 0.035, 0.035, "paint#d9b52a@0.15"); m.lathe([(0.04, 0.05), (0.14, 0)], (0, 0.42, 2.12), "paint#d9b52a@0.15", 7); m.lathe([(0.05, 0), (0.17, 0.09), (0, 0.04)], (0, 0.28, 0.95), "paint#4f8a52@0.15", 7); m.beam((0, 0.1, 0.98), (0, 0.25, 0.98), 0.03, 0.03, "paint#d9b52a@0.15"); sheet(m, -0.15, 0.15, 1.45, 1.75, "paint#2f8a52@0.1"); sheet(m, -0.03, 0.03, 1.5, 1.7, WHITE, 0.014); sheet(m, -0.1, 0.1, 1.57, 1.63, WHITE, 0.014)
+def eyewash(G, k): m = loose(G, k); m.tube((0, 0.1, 0.0), (0, 0.1, 2.2), 0.02, "paint#d9b52a@0.15", 4, caps=False); m.beam((0, 0.1, 2.18), (0, 0.42, 2.18), 0.035, 0.035, "paint#d9b52a@0.15", caps=False); m.lathe([(0.04, 0.05), (0.14, 0)], (0, 0.42, 2.12), "paint#d9b52a@0.15", 5); m.lathe([(0.05, 0), (0.17, 0.09), (0, 0.04)], (0, 0.28, 0.95), "paint#4f8a52@0.15", 5); m.beam((0, 0.1, 0.98), (0, 0.25, 0.98), 0.03, 0.03, "paint#d9b52a@0.15", caps=False); sheet(m, -0.15, 0.15, 1.45, 1.75, "paint#2f8a52@0.1"); sheet(m, -0.03, 0.03, 1.5, 1.7, WHITE, 0.014); sheet(m, -0.1, 0.1, 1.57, 1.63, WHITE, 0.014)
 def coats(G, k):
     m = loose(G, k); m.box((-0.6, 0, 1.72), (0.6, 0.03, 1.8), OAK, "y-")
     for i in range(5):
         x = -0.48 + i * 0.24; m.box((x - 0.01, 0.03, 1.74), (x + 0.01, 0.09, 1.76), BRASS, "y-")
         if rnd.random() < 0.75: C_ = pick("canvas#dcdcd4@0.15", "canvas#dcdcd4@0.15", "canvas#d4d6cc@0.15", "canvas#5d6f86@0.2"); lo, hi = [(x - 0.17, 0.02), (x - 0.1, 0.14), (x + 0.1, 0.15), (x + 0.17, 0.02)], [(x - 0.08, 0.02), (x - 0.05, 0.08), (x + 0.05, 0.08), (x + 0.08, 0.02)]; [m.quad((*lo[j], 0.72), (*lo[j + 1], 0.72), (*hi[j + 1], 1.72), (*hi[j], 1.72), C_, ((j - 1) * 1.0, 1 if j == 1 else 0.4, 0)) for j in range(3)]
 def digits(m, x, z, text, high, mat, y):
-    """Plain figures from bars, for the room numbers."""
+    """Plain figures from bars, for the room numbers. Whoever reads a wall sees its x run to the left."""
     SEG = {"0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc", "5": "afgcd", "6": "afgedc", "7": "abc", "8": "abcdefg", "9": "abcdfg"}; w, t = high * 0.5, high * 0.15; hh = high / 2; x -= (len(text) * (w + t) - t) / 2
     for c_ in text:
-        for g_ in SEG[c_]: a0, a1, e0, e1 = {"a": (0, w, high - t, high), "g": (0, w, hh - t / 2, hh + t / 2), "d": (0, w, 0, t), "b": (w - t, w, hh, high), "c": (w - t, w, 0, hh), "f": (0, t, hh, high), "e": (0, t, 0, hh)}[g_]; m.upright([(x + a0, z + e0), (x + a1, z + e0), (x + a1, z + e1), (x + a0, z + e1)], y, mat)
+        for g_ in SEG[c_]: a0, a1, e0, e1 = {"a": (0, w, high - t, high), "g": (0, w, hh - t / 2, hh + t / 2), "d": (0, w, 0, t), "b": (w - t, w, hh, high), "c": (w - t, w, 0, hh), "f": (0, t, hh, high), "e": (0, t, 0, hh)}[g_]; m.upright([(-x - a0, z + e0), (-x - a1, z + e0), (-x - a1, z + e1), (-x - a0, z + e1)], y, mat)
         x += w + t
 def plate(G, k, number): m = loose(G, k); sheet(m, -0.13, 0.13, 1.45, 1.66, ("paint#22383b@0.1", "paint#5b3a1e@0.1", "paint#33502f@0.1", "paint#33383a@0.1")[k], 0.012); digits(m, 0, 1.54, number, 0.075, CREAM, 0.015)

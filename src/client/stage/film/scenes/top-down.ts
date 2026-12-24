@@ -1,0 +1,100 @@
+import * as T from 'three/webgpu';
+import type { Vec3 } from '../../../../shared/types.ts';
+import { surface } from '../../../render/api.ts';
+import { START_YAW, TO, spot } from '../../../../../content/missions/09-top-down/places.ts';
+import { lines } from '../../../../../content/missions/09-top-down/lines.ts';
+import type { ClientContext } from '../../../core/context.ts';
+import type { Scene, SetPiece } from '../film.ts';
+import { ending, opening, take } from '../compose.ts';
+
+// The roof in the tower's own metres: x to the hill, up from the roof, z away from the engines.
+const roof = { origin: spot(12, 0, 0), yaw: TO.engines };
+const on = (x: number, y: number, up: number): Vec3 => [x, up, -y];
+/** Where somebody has put down a coffee: on the coping, a hand from the edge. */
+const CUP = { x: -6.3, y: 15.52, up: 0.215 };
+/** Something hits the building, far down. Each time harder. The third one is too much for the cup. */
+const HITS = [0.9, 2.3, 3.5], KNOCK = [0.35, 0.7, 1.15], OVER = 4.05;
+
+/** January 5, on top of eleven floors. Somebody's coffee, and what makes it shake. */
+export const above = opening('Top Down', [
+  take(4.5, { from: on(-6.05, 15.02, 0.5), to: on(-6.08, 15.08, 0.47), look: on(CUP.x, CUP.y, 0.28), lookTo: on(CUP.x, CUP.y + 0.05, 0.27), lens: 'portrait', sharp: on(CUP.x, CUP.y, 0.3), range: 0.12, hand: 0.5 }),
+  // After it, over the edge. Three of them, and one arm is already on its way up.
+  take(2.6, { from: on(-6.5, 14.9, 1.75), to: on(-6.4, 15.75, 1.5), look: on(-3, 24, -14), lookTo: on(-2, 60, -36), lens: 40, lensTo: 30, hand: 1.6 }),
+  // And whoever is up here, with a red standard on the corner in front of them.
+  take(3.4, { from: on(1.2, 7.4, 2.9), to: on(-2, 8.7, 2.15), look: on(-14, 9.9, 2.6), lens: 46, lensTo: 48, hand: 0.9 }),
+], {
+  place: roof, facing: START_YAW, pitch: 0.02, dress: coffee,
+  grade: { stops: -0.05, contrast: 1.24, saturation: 0.86, warmth: 0.12, vignette: 0.36 },
+  noises: [
+    ...HITS.map((at, i) => ({ at, id: i < 2 ? 'kellam/warn/6' : 'stone/hit', position: on(-4, 12, -30 + 8 * i) })),
+    { at: 6, id: 'stone/loose', position: on(-3, 60, -40) },
+  ],
+});
+
+const paint = (color: number, roughness: number) => surface(new T.MeshStandardNodeMaterial({ color, roughness }), { porosity: 0.6, dirt: 0.1, puddles: 0 });
+/** A paper cup, the coffee in it, and rings that start at the rim and run to the middle. */
+function coffee(root: T.Group): SetPiece {
+  const cup = new T.Group(), profile = [[0, 0.003], [0.027, 0.003], [0.027, 0], [0.029, 0], [0.0395, 0.108], [0.042, 0.11], [0.0415, 0.113], [0.0385, 0.111], [0.028, 0.006]].map(([x, y]) => new T.Vector2(x, y));
+  const sleeve = [[0.0322, 0.03], [0.0385, 0.092]].map(([x, y]) => new T.Vector2(x, y));
+  const part = (g: T.BufferGeometry, m: T.Material, y = 0) => { const mesh = new T.Mesh(g, m); mesh.position.y = y; mesh.castShadow = mesh.receiveShadow = true; cup.add(mesh); return mesh; };
+  const white = paint(0xe9e4d8, 0.8), card = paint(0x8f6a48, 0.95), dark = new T.MeshStandardNodeMaterial({ color: 0x1d0f08, roughness: 0.08 }), shine = new T.MeshStandardNodeMaterial({ color: 0x9a7152, roughness: 0.1 });
+  white.side = card.side = T.DoubleSide;
+  part(new T.LatheGeometry(profile, 48), white);
+  part(new T.LatheGeometry(sleeve, 48), card);
+  const level = part(new T.CircleGeometry(0.0368, 48), dark, 0.094); level.rotation.x = -Math.PI / 2;
+  const rings = Array.from({ length: 4 }, () => { const r = part(new T.TorusGeometry(1, 0.022, 6, 48), shine, 0.0941); r.rotation.x = -Math.PI / 2; r.castShadow = false; r.visible = false; return r; });
+  root.add(cup);
+  return {
+    update(t) {
+      let walk = 0, shake = 0, ring = 0;
+      for (const r of rings) r.visible = false;
+      HITS.forEach((at, i) => {
+        const s = t - at; if (s < 0) return;
+        const left = Math.exp(-s * 4.2) * KNOCK[i];
+        shake += left * Math.sin(s * 74); walk += KNOCK[i] * Math.min(1, s / 0.7);
+        // Two rings for every blow, further apart when it was harder.
+        for (const k of [0, 1]) {
+          const u = (s - k * 0.13) / 0.75; if (u < 0 || u > 1 || ring >= rings.length) continue;
+          const r = rings[ring++], size = 0.036 * (1 - u) + 0.002; r.visible = true; r.scale.set(size, size, 0.02 + 0.05 * KNOCK[i] * (1 - u));
+        }
+      });
+      const fall = Math.max(0, t - OVER), out = 0.032 * walk + 0.55 * fall;
+      cup.position.set(CUP.x + 0.0012 * shake, CUP.up + Math.abs(shake) * 0.0016 - 4.9 * Math.max(0, fall - 0.14) ** 2, -(CUP.y + out + 0.35 * fall ** 2));
+      cup.rotation.set(-Math.min(1.4, fall * 6) - 5 * Math.max(0, fall - 0.24), 0.18 * walk, shake * 0.012);
+      cup.visible = t < 6;
+    },
+  };
+}
+
+const HOME = { at: 3.4, seconds: 2.6, speaker: lines.home.speaker, text: lines.home.line }, LATE = { at: 3.4, seconds: 3, speaker: lines.late.speaker, text: lines.late.line };
+/**
+ * From the car park, in one take. It leans, it goes, and before the last of it is down it is dark. Then one sheet of paper lands.
+ * The mission counts the same seconds: the bottom gives way at nine.
+ */
+export const down: Scene = ending([
+  take(13, { from: [109.4, -33.7, 126.4], to: [107.6, -33.9, 128.6], look: [139.5, -9, 63], lookTo: [139.5, -24, 63], lens: 47, lensTo: 41, hand: 1.1 }),
+], {
+  facing: TO.back, voice: [110, -33.9, 124],
+  grade: { contrast: 1.2, saturation: 0.86, warmth: 0.14, haze: 0.5, vignette: 0.34 },
+  noises: [// The sound that exists for a page.
+    { at: 14.25, id: 'stacks/ledger', position: [108, -35.4, 126] }],
+  dress: papers,
+});
+/** The night guard speaks over it: one way if they found him, another if he had to find them. */
+export function tell(found: boolean) { down.lines = [found ? HOME : LATE]; }
+
+/** What an office of eleven floors has in it, coming towards the camera with the wind. */
+function papers(root: T.Group, _ctx: ClientContext): SetPiece {
+  const count = 90, white = paint(0xe8e2d2, 0.9), mesh = new T.InstancedMesh(new T.PlaneGeometry(0.21, 0.297), white, count), at = new T.Object3D();
+  white.side = T.DoubleSide; mesh.frustumCulled = false; root.add(mesh);
+  return {
+    update(t) {
+      for (let i = 0; i < count; i++) {
+        const s = t - 6.2 - (i % 30) * 0.16, k = (i * 0.618) % 1, far = Math.max(0, s);
+        at.position.set(132 - 4.2 * far + 26 * (k - 0.5) + 1.4 * Math.sin(far * 1.7 + i), -8 - 22 * ((i * 0.37) % 1) - 0.8 * far + 0.5 * Math.sin(far * 2.6 + i * 2), 78 + 7.5 * far + 16 * (((i * 0.71) % 1) - 0.5));
+        at.rotation.set(far * 3 + i, i * 2, far * 2.2); at.scale.setScalar(s > 0 ? 1 : 0); at.updateMatrix(); mesh.setMatrixAt(i, at.matrix);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+    },
+  };
+}

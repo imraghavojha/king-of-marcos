@@ -431,6 +431,28 @@
   },
   {
    "position": [
+    -745.94,
+    17.92,
+    153.04
+   ],
+   "color": "#fff1dc",
+   "candela": 1500,
+   "radius": 7.82,
+   "circuit": "level2"
+  },
+  {
+   "position": [
+    -746.59,
+    17.92,
+    148.58
+   ],
+   "color": "#fff1dc",
+   "candela": 1500,
+   "radius": 7.82,
+   "circuit": "level2"
+  },
+  {
+   "position": [
     -764.3,
     17.92,
     153.45
@@ -867,6 +889,28 @@
    "color": "#fff1dc",
    "candela": 500,
    "radius": 9.02,
+   "circuit": "level3"
+  },
+  {
+   "position": [
+    -757.87,
+    22.12,
+    164.17
+   ],
+   "color": "#fff1dc",
+   "candela": 1500,
+   "radius": 8.11,
+   "circuit": "level3"
+  },
+  {
+   "position": [
+    -753.41,
+    22.12,
+    163.52
+   ],
+   "color": "#fff1dc",
+   "candela": 1500,
+   "radius": 8.11,
    "circuit": "level3"
   },
   {
@@ -2364,6 +2408,110 @@
    "candela": 800,
    "radius": 8,
    "circuit": "walk"
+  },
+  {
+   "position": [
+    -758.31,
+    20.52,
+    164.19
+   ],
+   "color": "#d3e8ff",
+   "candela": 3600,
+   "radius": 9,
+   "circuit": "occupied"
+  },
+  {
+   "position": [
+    -754.25,
+    21.27,
+    161.18
+   ],
+   "color": "#cfe4ff",
+   "candela": 1300,
+   "radius": 8,
+   "circuit": "occupied"
+  },
+  {
+   "position": [
+    -753.13,
+    21.27,
+    166.07
+   ],
+   "color": "#cfe4ff",
+   "candela": 1100,
+   "radius": 8,
+   "circuit": "occupied"
+  },
+  {
+   "position": [
+    -747.44,
+    15.12,
+    148.61
+   ],
+   "color": "#ff8a3a",
+   "candela": 2400,
+   "radius": 9,
+   "circuit": "occupied",
+   "flicker": 0.35
+  },
+  {
+   "position": [
+    -746.59,
+    14.77,
+    149.24
+   ],
+   "color": "#5fa8ff",
+   "candela": 500,
+   "radius": 4,
+   "circuit": "occupied",
+   "flicker": 0.2
+  },
+  {
+   "position": [
+    -747.32,
+    16.97,
+    150.46
+   ],
+   "color": "#ff9a4a",
+   "candela": 1500,
+   "radius": 10,
+   "circuit": "occupied"
+  },
+  {
+   "position": [
+    -762.17,
+    24.97,
+    141.51
+   ],
+   "color": "#ffb066",
+   "candela": 1500,
+   "radius": 9,
+   "circuit": "occupied",
+   "flicker": 0.15
+  },
+  {
+   "position": [
+    -757.25,
+    24.97,
+    140.59
+   ],
+   "color": "#ffb066",
+   "candela": 700,
+   "radius": 7,
+   "circuit": "occupied",
+   "flicker": 0.15
+  },
+  {
+   "position": [
+    -749.71,
+    16.77,
+    141.72
+   ],
+   "color": "#ff9a4a",
+   "candela": 1200,
+   "radius": 9,
+   "circuit": "occupied",
+   "flicker": 0.2
   }
  ]
 }
