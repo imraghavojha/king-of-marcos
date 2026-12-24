@@ -49,6 +49,18 @@ export async function wardrobe(bare?: ClientContext) {
 
 const CLING: Wish = { clip: 'cling', arms: null, look: null, mood: [0, 0, 0, 0, 0, 0], talk: false, fade: 0.4, still: false },
   CHEST = 9;
+/** Hands that meet. Places in metres from between the feet: right, up, backwards. Both sides mean the same point in the world. */
+const HOLD = {
+    /** Pulls somebody along who comes 0.95 m behind and 0.25 m to the right. */
+    lead: { reach: { R: [0.17, 0.9, 0.42] }, lean: 0.12 },
+    led: { reach: { L: [-0.08, 0.9, -0.53] }, lean: 0.3 },
+    /** Holds on to the arm of somebody 0.4 m ahead with both hands. */
+    clutch: { reach: { L: [-0.05, 1.16, -0.33], R: [0.05, 1.04, -0.31] }, lean: 0.14 },
+  } as const,
+  /** A child at the right hand. */
+  CHILD = { right: 0.36, back: 0.1, adult: { reach: { R: [0.2, 0.78, 0.02] }, lean: 0.05 }, wish: { clip: 'walk', arms: null, look: null, mood: [0, 0, 0, 0.6, 0.2, 0], talk: false, fade: 0.35, still: false, reach: { L: [-0.16, 0.78, -0.08] } } as Wish },
+  /** Keys of those who pull somebody along. The others with the pose 'lead' have a child at their hand. */
+  led = new Set<string>();
 const matrix = new T.Matrix4(),
   turn = new T.Quaternion(),
   upright = new T.Euler(0, 0, 0, 'YXZ'),
@@ -112,7 +124,8 @@ class Actor extends T.Object3D {
       far = troupe!.distance(this.matrixWorld),
       tipped = Math.abs(this.rotation.x) + Math.abs(this.rotation.z) > 0.35,
       still = tipped || this.fall > 0,
-      attached = this.carried || tipped || this.pose === 'sit';
+      attached = this.carried || tipped || this.pose === 'sit' || this.pose === 'start',
+      paired = this.pose === 'lead' || this.pose === 'led' || this.pose === 'clutch' || this.pose === 'case';
     seen.shade = this.castShadow;
     let dx = x - this.at[0],
       dz = z - this.at[2];
@@ -135,16 +148,17 @@ class Actor extends T.Object3D {
       this.at[2] += mz;
       this.speed = ease(this.speed, dt > 0 ? Math.hypot(mx, mz) / dt : 0, 9, dt);
     }
-    this.giveWay(dt, attached || still);
-    // A body turns with its feet, not like a compass needle.
-    const want = wrap(this.rotation.y - this.yaw),
+    // Two who hold on to each other are not parted, and nobody lets a player push them off their suitcase.
+    this.giveWay(dt, attached || still || paired);
+    // A body turns with its feet, not like a compass needle. Who drags a case along walks backwards, with the face to it.
+    const want = wrap(this.rotation.y + (this.pose === 'case' && this.speed > 0.15 ? Math.PI : 0) - this.yaw),
       fast = attached ? 1e9 : this.speed > 0.4 ? 7 : 3.2;
     this.yaw = wrap(this.yaw + clamp(want * (1 - Math.exp(-9 * dt)), -fast * dt, fast * dt));
     shown.set(this.at[0] + this.aside[0], this.at[1], this.at[2] + this.aside[2]);
     if (tipped || this.carried) matrix.copy(this.matrixWorld);
     else matrix.compose(shown, turn.setFromEuler(upright.set(0, this.yaw, 0, 'YXZ')), one);
     seen.world.copy(matrix);
-    seen.floor = tipped || this.carried ? null : shown.y;
+    seen.floor = tipped || this.carried || this.pose === 'start' ? null : shown.y;
     this.hold(seen, dt);
     // Far away a pose every second or fourth frame is enough.
     this.rest += dt;
@@ -162,15 +176,18 @@ class Actor extends T.Object3D {
       here: Vec3 = [this.at[0] + this.aside[0], this.at[1], this.at[2] + this.aside[2]];
     const wish = this.mind!.think(this.pose, here, this.yaw, this.speed, this.talk, this.key, troupe!.motion, still || this.carried);
     if (inHand.bearers.size && inHand.bearers.has(this.key)) wish.arms = inHand.arms(troupe!.motion.clips, this.key);
-    body.update(Math.min(dt, 0.1), wish, this.speed, here, this.yaw);
+    if (this.pose in HOLD) Object.assign(wish, HOLD[this.pose as keyof typeof HOLD]);
+    if (this.pose === 'lead' && !led.has(this.key)) Object.assign(wish, CHILD.adult);
+    body.update(Math.min(dt, 0.1), wish, this.pose === 'case' ? -this.speed : this.speed, here, this.yaw);
     if (this.carried) drape(body, clock);
     else if (this.fall) tumble(body, this.fall);
   }
 
-  /** With the pose 'child' a child clings to the chest and goes along with it. */
+  /** With the pose 'child' a child clings to the chest and goes along with it. With 'lead', and nobody to pull, it runs along at the hand. */
   private hold(seen: Seen, dt: number) {
-    const small = troupe!.folk.get('child');
-    if (this.pose !== 'child' || !small || seen.folk === small) {
+    const small = troupe!.folk.get('child'),
+      beside = this.pose === 'lead' && !led.has(this.key);
+    if ((this.pose !== 'child' && !beside) || !small || seen.folk === small) {
       this.kid = null;
       return;
     }
@@ -179,6 +196,15 @@ class Actor extends T.Object3D {
     const { body } = this.kid,
       p = seen.body.p,
       k = seen.body.tall;
+    if (beside) {
+      const { wish } = CHILD;
+      wish.clip = this.speed < 0.25 ? 'restL' : this.speed < 1.5 ? 'walk' : 'trot';
+      body.update(dt, wish, this.speed, this.at, this.yaw);
+      this.kid.floor = seen.floor;
+      this.kid.world.copy(seen.world).multiply(matrix.makeTranslation(CHILD.right, 0, CHILD.back));
+      return;
+    }
+    this.kid.floor = null;
     CLING.mood[FACE.worry] = 0.6;
     body.update(dt, CLING, 0, this.at, this.yaw + Math.PI);
     // Their hips at the height of the belt, a hand's breadth in front of the chest, a little to the left.
@@ -400,6 +426,29 @@ function soldiers(s: Snapshot, ctx: ClientContext) {
 }
 /** Two who ask for 'hug' near each other hold on to each other. Whoever tends somebody kneels at the side of the one who lies there. */
 function pairs(notes: Note[]) {
+  // One pulls the other: who is pulled comes behind, wherever the mission has them, and goes the same way.
+  led.clear();
+  const behind = notes.filter((n) => n.model === 'actor' && n.pose === 'led');
+  for (const a of notes) {
+    if (a.model !== 'actor' || (a.pose !== 'lead' && a.pose !== 'clutch')) continue;
+    if (a.pose === 'clutch') {
+      // Stands turned to whoever is nearest, an arm's length away.
+      let near: Note | null = null, far = 2.6;
+      for (const b of notes) { const d = b === a || b.model !== 'actor' || !b.role || !isPerson(b.role) ? 9 : Math.hypot(b.position[0] - a.position[0], b.position[2] - a.position[2]); if (d < far) [far, near] = [d, b]; }
+      if (!near) continue;
+      const d = Math.max(far, 0.01), ux = (a.position[0] - near.position[0]) / d, uz = (a.position[2] - near.position[2]) / d;
+      a.position = [near.position[0] + ux * 0.46, a.position[1], near.position[2] + uz * 0.46];
+      a.yaw = Math.atan2(ux, uz);
+      continue;
+    }
+    let at = -1, far = 2.6;
+    behind.forEach((b, i) => { const d = Math.hypot(b.position[0] - a.position[0], b.position[2] - a.position[2]); if (d < far) [far, at] = [d, i]; });
+    if (at < 0) continue;
+    const [b] = behind.splice(at, 1), s = Math.sin(a.yaw), c = Math.cos(a.yaw);
+    led.add(a.key);
+    b.position = [a.position[0] + s * 0.95 + c * 0.25, a.position[1], a.position[2] + c * 0.95 - s * 0.25];
+    b.yaw = a.yaw;
+  }
   const alone = notes.filter((n) => n.model === 'actor' && n.pose === 'hug');
   while (alone.length > 1) {
     const a = alone.shift()!,

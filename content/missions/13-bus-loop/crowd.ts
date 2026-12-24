@@ -5,6 +5,7 @@ import { pose } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, busWay, groups, ids, type GroupId } from './places.ts';
 import { lines } from './lines.ts';
+import { other } from './turn.ts';
 
 // Everything with a mind of its own: the three groups and the bus. The tower is in bridge.ts. All memory is in the saved counters.
 type C = MissionContext;
@@ -28,7 +29,16 @@ export function along(way: readonly Vec3[], d: number): { at: Vec3; from: Vec3; 
 export const called = (c: C, id: GroupId) => c.counters['go/' + id] !== undefined;
 export const queued = (c: C, id: GroupId) => c.counters['in/' + id] !== undefined;
 export const everybody = (c: C) => ids.every((id) => queued(c, id));
-export const place = (c: C, id: GroupId): Vec3 => c.person(id)?.position ?? groups[id].way[0];
+/** Seconds after the king's men have gone in which the last group waits to be fetched. Then it comes by itself. It decides how long `queue` is. */
+export const PATIENCE = 60;
+/** The king's men stand in front of the bus door, behind the stop sign. See turn.ts. */
+export const held = (c: C) => c.counters['other/on'] !== undefined && c.counters['other/over'] === undefined;
+/**
+ * Where to look for them. Whoever is not on the roof yet is shown the lit stair at the corner, as in the next act: a mark on the roof itself is
+ * seen through three ceilings, and one stands right below it and finds no way up.
+ */
+export const place = (c: C, id: GroupId): Vec3 =>
+  id === 'deck' && !called(c, id) && !c.players.some((p) => p.health > 0 && p.position[1] > 24) ? areas.launcher.center : (c.person(id)?.position ?? groups[id].way[0]);
 
 function call(c: C, id: GroupId) {
   if (!mark(c, 'go/' + id)) return;
@@ -42,6 +52,7 @@ function threatened(c: C, at: Vec3) {
   return false;
 }
 export function people(c: C) {
+  other(c);
   const g = host(c), { counters } = c;
   for (const [k, id] of ids.entries()) {
     const h = c.person(id);
@@ -49,7 +60,14 @@ export function people(c: C) {
     if (!called(c, id)) {
       if (c.near(h.position, 4.5)) {
         call(c, id);
+        mark(c, 'met/' + id);
         c.act(lines.found[id]);
+      } else if (held(c)) {
+        // They can see the bus from where they are, and who stands in front of it. Not past those.
+      } else if (since(c, 'other/over') > PATIENCE) {
+        // Now or never. Somebody could have come for them, but nobody has to.
+        call(c, id);
+        if (mark(c, 'alone')) c.act(lines.alone);
       } else if (c.id !== 'rain' && c.elapsed > 210 + k * 25) {
         // Nobody came. They have watched the bus for long enough.
         call(c, id);
@@ -67,8 +85,11 @@ export function people(c: C) {
     const way = 'way/' + id, d = (counters[way] = (counters[way] ?? 0) + 3.3 / 30), { at, end } = along(groups[id].way, d);
     const y = g.world.groundHeight(at[0], at[2], at[1] + 0.9);
     h.position = [at[0], Math.abs(y - at[1]) < 1.2 ? y : at[1], at[2]];
-    if (end && mark(c, 'in/' + id)) {
-      c.act({ signal: 'queue/' + id });
+    if (!end) continue;
+    if (mark(c, 'line/' + id)) c.act({ signal: 'queue/' + id });
+    // Whoever was on the way already stands in the line, but nobody gets past the king's men to the door.
+    if (held(c) && ids.every((o) => o === id || queued(c, o))) continue;
+    if (mark(c, 'in/' + id)) {
       // Whoever is in the line stays in it, whatever happens to those who fetched them.
       c.act({ checkpoint: true });
     }
@@ -77,6 +98,8 @@ export function people(c: C) {
 /** Arrows on the queue. Everybody ducks at the sound, and two seconds later they land beside it. */
 export function volley(c: C) {
   if (!ids.some((id) => queued(c, id)) || c.counters['tower/down'] !== undefined || c.big !== '') return;
+  // Their own people stand there.
+  if (held(c)) return;
   const age = since(c, 'volley');
   // Three close together, so that everybody understands. After that seldom, so that it stays a fright.
   if (age < 0 || age > ((c.counters.volleys ?? 0) < 4 ? 17 : 48)) {

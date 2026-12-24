@@ -141,7 +141,7 @@ for (let i = -60; i < frames; i++) {
   view.update(dt, p, p.position as Vec3, null, ctx.camera); shown.zoom = ctx.local.zoom = view.zoom; ctx.local.aim = [p.position[0], 1.5, p.position[2] - 40];
   gun.root.position.toArray(motion.position); gun.root.quaternion.toArray(motion.quaternion); motion.body = gun.root.userData.body; motion.load = has('old') ? undefined : gun.root.userData.load;
   animator.update(dt, shown, null, motion); mount.position.fromArray(animator.mountPosition as never); mount.quaternion.fromArray(animator.mountQuaternion as never); group.position.fromArray(p.position); group.quaternion.setFromAxisAngle(new T.Vector3(0, 1, 0), animator.yaw); scene.updateMatrixWorld(true);
-  gun.pose(p, dt, ctx, fx); drops.update(dt); scene.updateMatrixWorld(true);
+  gun.hide(); gun.pose(p, dt, ctx, fx); drops.update(dt); scene.updateMatrixWorld(true);
   if (i < 0) continue;
   if (has('data')) { const o = animator.pose.p, r = (n: number) => +n.toFixed(4); rows.push({ t: r(now), pelvis: [...o.slice(0, 3)].map(r), chest: [...o.slice(9, 12)].map(r), head: [...o.slice(15, 18)].map(r), handL: [...o.slice(27, 30)].map(r), handR: [...o.slice(48, 51)].map(r), gun: gun.root.position.toArray().map(r) }); }
   const wants = i % Number(opt('skip', '2')) === 0, cell = i >= from && i < until && (i - from) % every === 0 && put < cells; if (!wants && !cell) continue;

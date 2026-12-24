@@ -4,6 +4,8 @@ A quality benchmark of its own, ordered by the owner on 24 December, **ahead of 
 
 The player looks at this one body, from behind, for the whole game. Models to study: **The Last of Us Part II, Red Dead Redemption 2, Uncharted 4, GTA V.** Theirs is the measure, not "better than yesterday".
 
+**Measured numbers, decisions, state and what is next: [LOCOMOTION-STUDY.md](LOCOMOTION-STUDY.md).**
+
 ## What is wrong today (measured in the code, 24 December)
 
 | | Today | A person |
