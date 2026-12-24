@@ -10,6 +10,7 @@ import { plantMaterial, renderApi, shared, terrainApi, type Node } from './mater
 import { Particles } from './particles.ts';
 import { standIn, type StandIn } from './standin.ts';
 import { TIERS } from './tiers.ts';
+import { healTrodden } from './trodden.ts';
 import { readTrunks, type Trunks } from './trunks.ts';
 
 const MASS: Record<string, [number, number]> = { pickup: [2400, 1.0], sedan: [1500, 0.9], suburban: [2600, 1.05], golfCart: [450, 0.65], dirtBike: [230, 0.4], bus: [12000, 1.3], glassBoat: [6000, 1.6], horse: [560, 0.4] };
@@ -48,7 +49,7 @@ export function create(): Vegetation {
       // A leaf or two comes down on its own, more in a gust.
       if (Math.random() < dt * (0.25 + Math.hypot(...env.wind) * 0.06)) { const a = Math.random() * 6.28, d = 4 + Math.random() * 14, x = shared.eye.value.x + Math.cos(a) * d, z = shared.eye.value.z + Math.sin(a) * d; particlesNear(x, z); }
     },
-    reset(broken) { for (const [building, list] of roofs) { const gone = new Set(broken[building] ?? []); for (const q of list) plantRows[q.row * 8 + 4] = gone.has(q.panel) ? 0 : q.size; } },
+    reset(broken) { healTrodden(); for (const [building, list] of roofs) { const gone = new Set(broken[building] ?? []); for (const q of list) plantRows[q.row * 8 + 4] = gone.has(q.panel) ? 0 : q.size; } },
     events(list, ctx) { for (const e of list) handle(e, ctx); },
     report: () => ({ near: batch.stats.instances, nearTriangles: batch.stats.triangles, far: far.visible, grassPatches: grass.patches, grassTriangles: grass.triangles, megabytes: Math.round(memory / 1e5) / 10 }),
   };
@@ -72,7 +73,7 @@ export function create(): Vegetation {
     for (let i = 0; i < s.soldiers.count; i++) see(s.soldiers.x[i], s.soldiers.z[i], 0.5);
     near.sort((a, b) => a.d - b.d); grass.setMovers(near); if (s.tick === tick) return; tick = s.tick;
     const step = (slot: number, x: number, z: number, radius: number, weight: number) => { const dx = x - steps[slot * 2], dz = z - steps[slot * 2 + 1], l = Math.hypot(dx, dz); if (l < 0.35) return; steps[slot * 2] = x; steps[slot * 2 + 1] = z; if (l < 6) grass.press(x, z, dx, dz, radius, weight); };
-    for (const p of s.players) step(65000 + p.id, p.position[0], p.position[2], 0.32, 0.10); for (let i = 0; i < s.soldiers.count; i++) step(s.soldiers.id[i] % 60000, s.soldiers.x[i], s.soldiers.z[i], s.soldiers.flags[i] & 8 ? 0.5 : 0.34, s.soldiers.flags[i] & 8 ? 0.3 : 0.12);
+    for (const p of s.players) step(65000 + p.id, p.position[0], p.position[2], 0.32, 0.07); for (let i = 0; i < s.soldiers.count; i++) step(s.soldiers.id[i] % 60000, s.soldiers.x[i], s.soldiers.z[i], s.soldiers.flags[i] & 8 ? 0.5 : 0.34, s.soldiers.flags[i] & 8 ? 0.2 : 0.07);
     for (const v of s.vehicles) { const [mass, half] = MASS[v.kind] ?? [1500, 1]; step(60000 + (v.id % 5000), v.position[0], v.position[2], half, 0.55); const speed = Math.hypot(v.velocity[0], v.velocity[2]), ahead = speed > 0.1 ? half * 1.7 / speed : 0; damage.ram(v.id, [v.position[0] + v.velocity[0] * ahead, v.position[1], v.position[2] + v.velocity[2] * ahead] as Vec3, v.velocity, mass, half); }
   }
   return self;

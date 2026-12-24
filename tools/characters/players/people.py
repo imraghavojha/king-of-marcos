@@ -136,7 +136,7 @@ def denim_jacket(k, color=(54, 73, 98), under=None):
     """A washed trucker jacket worn open over a T-shirt."""
     thread = tuple(int(c * 1.65 + 8) for c in color); trunk = lambda w: w[:, ARM_W].sum(1) < 0.3
     loose = lambda p, w: np.where(trunk(w), 0.017 + 0.005 * smooth(1.2, 1.02, p[:, 1]), 0.011); high = lambda p, w: np.where(trunk(w), 0.036 + 0.010 * smooth(1.25, 1.02, p[:, 1]), 0.027)
-    v, f, w = shell(loose, high, low=0.955, neck=1.535, to=0.97, grow=0.10, stiff=8, bend=0.7, mass=0.4); hole = (0.084, 0.046, 0.0); v, f, w = neck_hole(v, f, w, *hole); v = gather(v, w, 0.955, 0.06, 0.002, arms=0.95)
+    v, f, w = shell(loose, high, low=0.955, neck=1.535, to=0.97, grow=0.10, stiff=8, bend=0.7, mass=0.4); w = soft_armpit(v, f, w); hole = (0.084, 0.046, 0.0); v, f, w = neck_hole(v, f, w, *hole); v = gather(v, w, 0.955, 0.06, 0.002, arms=0.95)
     v, f, w = open_front(v, f, w, 0.050, 0.05, 0.96); s = Surface(v, f, w); shell_ = faded(lip(cloth_chunk(v, f, w, "denim", color), 0.004), 0.35); k.add("body", shell_); dark = tuple(int(c * 0.95) for c in color); edge_x = lambda y: 0.060 + 0.05 * (y - 0.96)
     k.add("body", turn_down_collar(s, hole, 0.030, 0.056, dark, "denim", 0.024)); waistband(k, s, 0.977, 0.050, dark, "denim", thread); cuffs(k, s, 0.935, dark, "denim", thread)
     for S in (-1, 1):
@@ -175,7 +175,7 @@ def hood_down(k, over, color, layer="jersey"):
 def work_jacket(k, color=(128, 94, 56)):
     """Duck canvas, blanket-lined, worn open."""
     thread = tuple(min(255, int(c * 1.22)) for c in color); trunk = lambda w: w[:, ARM_W].sum(1) < 0.3; lo = lambda p, w: np.where(trunk(w), 0.027 + 0.007 * smooth(1.2, 1.0, p[:, 1]), 0.019); hi = lambda p, w: np.where(trunk(w), 0.050 + 0.014 * smooth(1.2, 1.0, p[:, 1]), 0.036)
-    v, f, w = shell(lo, hi, low=0.875, neck=1.535, to=0.95, grow=0.085, stiff=14, bend=1.6, mass=0.5); hole = (0.088, 0.046, 0.0); v, f, w = neck_hole(v, f, w, *hole); v = gather(v, w, 0.875, 0.03, 0.008, arms=0.93); v, f, w = open_front(v, f, w, 0.058, 0.03, 0.9); s = Surface(v, f, w); c = lip(cloth_chunk(v, f, w, "canvas", color), 0.006); c.fold = 0.8; k.add("body", c); dark = tuple(int(c * 0.96) for c in color)
+    v, f, w = shell(lo, hi, low=0.875, neck=1.535, to=0.95, grow=0.085, stiff=14, bend=1.6, mass=0.5); w = soft_armpit(v, f, w); hole = (0.088, 0.046, 0.0); v, f, w = neck_hole(v, f, w, *hole); v = gather(v, w, 0.875, 0.03, 0.008, arms=0.93); v, f, w = open_front(v, f, w, 0.058, 0.03, 0.9); s = Surface(v, f, w); c = lip(cloth_chunk(v, f, w, "canvas", color), 0.006); c.fold = 0.8; k.add("body", c); dark = tuple(int(c * 0.96) for c in color)
     cuffs(k, s, 0.915, dark, "canvas", thread, 0.04, 0.003); h = hoop(s, 0.888, 60, 0.058); k.add("body", band_stitch(s, h, thread), band_stitch(s, h + [0, 0.012, 0], thread))
     for S in (-1, 1):
         x = lambda y: 0.070 + 0.03 * (y - 0.9); edge = [s.drop(S * x(y), y) for y in np.linspace(0.885, 1.44, 18)]; k.add("body", s.band(edge, 0.032, "canvas", dark, 0.001, 0.003)); k.add("body", *[s.stitch([p + [S * d, 0, 0] for p in edge], thread, lift=0.0048) for d in (-0.013, 0.013)])
@@ -186,7 +186,7 @@ def work_jacket(k, color=(128, 94, 56)):
 
 
 def flannel(k, color=(132, 34, 30)):
-    v, f, w = shell(0.008, 0.021, low=0.90, neck=1.535, to=0.965, grow=0.10, stiff=5); hole = (0.076, 0.034, 0.0); v, f, w = neck_hole(v, f, w, *hole); v = gather(v, w, 0.90, 0.02, 0.006, arms=0.945); s = Surface(v, f, w); body = lip(cloth_chunk(v, f, w, "flannel", color), 0.003); body.fold = 0.9; k.add("body", body); cuffs(k, s, 0.935, tuple(int(c * 0.94) for c in color), "flannel", width=0.055, thickness=0.003)
+    v, f, w = shell(0.008, 0.021, low=0.90, neck=1.535, to=0.965, grow=0.10, stiff=5); w = soft_armpit(v, f, w); hole = (0.076, 0.034, 0.0); v, f, w = neck_hole(v, f, w, *hole); v = gather(v, w, 0.90, 0.02, 0.006, arms=0.945); s = Surface(v, f, w); body = lip(cloth_chunk(v, f, w, "flannel", color), 0.003); body.fold = 0.9; k.add("body", body); cuffs(k, s, 0.935, tuple(int(c * 0.94) for c in color), "flannel", width=0.055, thickness=0.003)
     collar = turn_down_collar(s, hole, 0.026, 0.038, color, "flannel", 0.022); k.add("body", collar); edge = [s.drop(0.0, y) for y in np.linspace(0.905, 1.455, 18)]; k.add("body", s.band(edge, 0.03, "flannel", color, 0.001, 0.0025)); [k.add("body", s.button(s.drop(0, y), (232, 226, 212), 0.0055, "plastic", h=0.0055)) for y in np.linspace(0.96, 1.42, 6)]; return s, body
 
 
@@ -202,7 +202,7 @@ def puffer(k, color=(38, 58, 52), lining=(20, 24, 24)):
 
 def windbreaker(k, color=(96, 26, 36), stripe=(232, 224, 204)):
     """A nylon team jacket, zipped up."""
-    trunk = lambda w: w[:, ARM_W].sum(1) < 0.3; v, f, w = shell(lambda p, w: 0.015 + 0.010 * smooth(1.25, 1.05, p[:, 1]) * trunk(w), lambda p, w: np.where(trunk(w), 0.046 + 0.016 * smooth(1.25, 1.05, p[:, 1]), 0.034), low=0.935, neck=1.535, to=0.97, grow=0.15, stiff=4, bend=0.12, mass=0.12, frames=26); hole = (0.080, 0.030, 0.0); v, f, w = neck_hole(v, f, w, *hole); v = gather(v, w, 0.935, 0.06, -0.013, arms=0.945); s = Surface(v, f, w); line = lambda p: p[:, 1] - 0.10 * np.abs(p[:, 0]) - 1.352
+    trunk = lambda w: w[:, ARM_W].sum(1) < 0.3; v, f, w = shell(lambda p, w: 0.015 + 0.010 * smooth(1.25, 1.05, p[:, 1]) * trunk(w), lambda p, w: np.where(trunk(w), 0.046 + 0.016 * smooth(1.25, 1.05, p[:, 1]), 0.034), low=0.935, neck=1.535, to=0.97, grow=0.15, stiff=4, bend=0.12, mass=0.12, frames=26); w = soft_armpit(v, f, w); hole = (0.080, 0.030, 0.0); v, f, w = neck_hole(v, f, w, *hole); v = gather(v, w, 0.935, 0.06, -0.013, arms=0.945); s = Surface(v, f, w); line = lambda p: p[:, 1] - 0.10 * np.abs(p[:, 0]) - 1.352
     for part_, tint in ((cut(v, f, w, line), stripe), (cut(v, f, w, lambda p: -line(p)), color)):
         k.add("body", cloth_chunk(*part_, "nylon", tint))
     waistband(k, s, 0.957, None, tuple(int(c * 0.8) for c in color), "rib", width=0.048); cuffs(k, s, 0.935, tuple(int(c * 0.8) for c in color), "rib", width=0.05); [k.add("body", *[band_at(s, cuff_ring(s, S, t), 0.007, "rib", stripe, True, 0.0042, axis=J["hand" + S] - J["forearm" + S]) for t in (0.925, 0.945)]) for S in "LR"]
@@ -348,22 +348,28 @@ def person(k, who, brow, hair, style, cover=None, color=(30, 26, 25), glove=None
     k.add("hair", cropped_hair(h, style, color, count, hat=cover is not None, bed=bed)); k.add("hairfar", h.cards("hair", hair, (0, 0.625, 1, 0.375), color, tuck=h.crown)); return h
 
 
+# What no opening of a jacket ever shows: the sides of the trunk below the arms, and the back.
+DEEP = lambda p: ((np.abs(p[:, 0]) > 0.115) | (p[:, 2] > 0.02)) & (p[:, 1] > 1.0) & (p[:, 1] < 1.415) & (np.abs(p[:, 0]) < 0.30)
 SEEN = lambda p: (p[:, 2] < -0.02) & (np.abs(p[:, 0]) < 0.085)
 
 
 def raghav(k):
-    h = person(k, "raghav", "eyebrow001", "short02", "crop", cap, color=(26, 21, 19)); k.add("body", glasses(h)); jeans(k, (31, 34, 42), (84, 70, 52)); shoes(k, (58, 60, 66), (150, 144, 132), trim=(38, 40, 46)); s = tee(k, (24, 24, 26)); neckband(k, s, (22, 22, 24)); inner = k.items[-2][1]; n0 = len(k.items); j = denim_jacket(k); swing(k, n0, 1.05, 0.25); covered(inner, j, 0.06, lambda p: (SEEN(p) & (p[:, 1] < 1.44)) | ((p[:, 1] > 1.40) & (np.abs(p[:, 0]) < 0.13))); gear(k, j, (62, 66, 56))
+    k.folds = dict(top=1.35, trunk=1.15, cuff=0.935, hem=0.985)
+    h = person(k, "raghav", "eyebrow001", "short02", "crop", cap, color=(26, 21, 19)); k.add("body", glasses(h)); jeans(k, (31, 34, 42), (84, 70, 52)); shoes(k, (58, 60, 66), (150, 144, 132), trim=(38, 40, 46)); s = tee(k, (24, 24, 26)); neckband(k, s, (22, 22, 24)); inner = k.items[-2][1]; n0 = len(k.items); j = denim_jacket(k); swing(k, n0, 1.05, 0.25); covered(inner, j, 0.06, lambda p: (SEEN(p) & (p[:, 1] < 1.44)) | ((p[:, 1] > 1.40) & (np.abs(p[:, 0]) < 0.13)), DEEP); gear(k, j, (62, 66, 56))
 
 
 def aadin(k):
-    person(k, "aadin", "eyebrow001", "short04", "crop", beanie, color=(28, 22, 19), glove=("leather", (156, 124, 80))); jeans(k, (62, 59, 52), (92, 88, 78), "canvas"); shoes(k, (110, 76, 46), (70, 60, 48), boot=True, lace=(66, 48, 34), trim=(88, 60, 38), gum=(48, 42, 36)); s, body = hoodie(k); n0 = len(k.items); j = work_jacket(k); swing(k, n0, 1.05, 0.6); covered(body, j, 0.07, lambda p: (SEEN(p) & (p[:, 1] < 1.45)) | ((p[:, 1] > 1.40) & (np.abs(p[:, 0]) < 0.13))); hood_down(k, j, (128, 128, 126)); gear(k, j, (96, 82, 58))
+    k.folds = dict(top=1.4, wave=1.15, cuff=0.915, hem=0.90, trunk=1.1)
+    person(k, "aadin", "eyebrow001", "short04", "crop", beanie, color=(28, 22, 19), glove=("leather", (156, 124, 80))); jeans(k, (62, 59, 52), (92, 88, 78), "canvas"); shoes(k, (110, 76, 46), (70, 60, 48), boot=True, lace=(66, 48, 34), trim=(88, 60, 38), gum=(48, 42, 36)); s, body = hoodie(k); n0 = len(k.items); j = work_jacket(k); swing(k, n0, 1.05, 0.6); covered(body, j, 0.07, lambda p: (SEEN(p) & (p[:, 1] < 1.45)) | ((p[:, 1] > 1.40) & (np.abs(p[:, 0]) < 0.13)), DEEP); hood_down(k, j, (128, 128, 126)); gear(k, j, (96, 82, 58))
 
 
 def dhruv(k):
+    k.folds = dict(top=1.1, trunk=0.0, wave=0.9, cuff=0.935)
     person(k, "dhruv", "eyebrow001", "short02", "wave", color=(24, 19, 17), count=1200); jeans(k, (42, 54, 76), (120, 86, 48)); shoes(k, (62, 66, 74), (164, 158, 146), trim=(120, 44, 36)); s, body = flannel(k); n0 = len(k.items); j = puffer(k); swing(k, n0, 1.03, 0.4); covered(body, j, 0.08, lambda p: SEEN(p) | (p[:, 1] > 1.44) | (p[:, 1] < 0.93)); gear(k, j, (44, 48, 60))
 
 
 def mohit(k):
+    k.folds = dict(top=1.1, trunk=1.0, wave=0.8, legs=1.1, cuff=0.935, hem=0.965)
     person(k, "mohit", "eyebrow008", "short04", "swept", color=(20, 17, 16), count=1150); jeans(k, (44, 45, 49), (66, 68, 72), "jersey", (40, 40, 42)); shoes(k, (176, 172, 162), (158, 152, 140), trim=(92, 34, 42), lace=(150, 146, 136)); n0 = len(k.items); j = windbreaker(k); swing(k, n0, 1.03, 0.25); gear(k, j, (36, 38, 42))
 
 
@@ -424,18 +430,22 @@ def joggers(k, color):
 
 
 def raghav_home(k):
+    k.folds = dict(top=0.6, trunk=0.7, legs=0.9, wave=1.0, cuff=0.0, hem=0.93)
     person(k, "raghav", "eyebrow001", "short02", "crop", color=(26, 21, 19), count=1150, bed=True); joggers(k, (54, 56, 62)); sleep_shirt(k, (62, 70, 68))
 
 
 def aadin_home(k):
+    k.folds = dict(top=0.6, trunk=0.7, legs=0.9, wave=1.0, cuff=0.0, hem=0.93)
     person(k, "aadin", "eyebrow001", "short04", "crop", color=(28, 22, 19), count=1150, bed=True); joggers(k, (42, 46, 58)); sleep_shirt(k, (112, 104, 94))
 
 
 def dhruv_home(k):
+    k.folds = dict(top=0.6, trunk=0.7, legs=0.9, wave=1.0, cuff=0.0, hem=0.93)
     person(k, "dhruv", "eyebrow001", "short02", "wave", color=(24, 19, 17), count=1200, bed=True); joggers(k, (74, 72, 70)); sleep_shirt(k, (44, 52, 70))
 
 
 def mohit_home(k):
+    k.folds = dict(top=0.6, trunk=0.7, legs=0.9, wave=1.0, cuff=0.0, hem=0.93)
     person(k, "mohit", "eyebrow008", "short04", "swept", color=(20, 17, 16), count=1150, bed=True); joggers(k, (40, 41, 44)); sleep_shirt(k, (88, 46, 48))
 
 

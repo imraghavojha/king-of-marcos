@@ -27,12 +27,14 @@ Glasses, hats, hair and brows are chosen per person in `people.py`.
 | `head.py` | Skin, eyes, hair, hats, glasses, hands. Teeth: the upper row is set from this person's own lip, the lower row and the tongue ride on the jaw |
 | `skin.py` | The two skin sheets: colour, and relief with gloss and beard roots. Every pixel knows its place on the body. The front of the face has three times the share it had |
 | `cloth.py` | Simulated garments, clean cuts, seams, pockets, zips, straps. `neck_hole` cuts an opening that follows the shoulders up to the neck; collars grow out of that very edge (`neck_ring`); `over` lays one layer on the ones below |
+| `creases.py` | Folds where cloth makes them, from the place on the body alone, so stitches and pockets move along. Bent arms and knees and a raised gun bring in their own. Strength per person: `k.folds` in `people.py` |
 | `posed.py` | Simulates each garment again with arms or knees bent, for folds that follow the pose |
 | `people.py` | What each of the four wears, and the gear |
 | `crumple.py`, `textures.py` | Folds from a simulated sheet, weaves, plaid, lettering, skin, hair |
 | `clips.py` | Motion clips |
 | `pack.mjs` | Four levels of detail, baked occlusion, one compressed file per person. What lies round the neck is thinned out by itself, because it frames the face |
 | `measure.mjs` | Foot slip, jumps between poses and cost, without a browser |
+| `stunts.mjs`, `stunts.ts` | Hanging, climbing, leaping, being swept away, held, hooked and dragged, through the real movement code and animator, drawn with the real body **on the CPU**: no browser, no picture queue. `--check` is part of `npm test`. `--still raghav --pose aim --view 0.45,0.12,1.9` draws the clothes at full detail |
 | `film.mjs` | Plays scripted moves in the real game and records silent clips |
 | `whole.mjs`, `whole.ts` | Fails when a player is not whole: a part missing at any level of detail, a triangle torn across the body in a pose of play, code and pack for different skeletons. Every joint of every finger is counted. `GAME_ROOT` checks a private copy of the code. Runs in 5 s, also from `npm test` |
 | `publish.sh` | Copies finished files into the game, all together and only if `whole.mjs` passes. With a private copy of the game as second argument, its player code goes in at the same moment. `build.sh` builds in `$PLAYERS_WORK/next` and ends with it |
@@ -63,6 +65,11 @@ The army's 40 bones in their order (`tools/characters/army/SKELETON.md`), then `
 - Standing still and safe, they shift their weight, look at a friend within 4 m, nod back, check a magazine, or stamp their feet when it is cold.
 - `snapshot.weaponsLowered` slings long guns, holsters small ones and lets the arms hang.
 - In a vehicle a passenger who aims leans out of the window. `weaponMount:<id>.userData.armed` tells combat to draw the gun.
+- `stunts.ts` has the poses for whatever holds a player up when his feet don't: `p.stunt`, `p.hooked`, `p.draggedBy`. No clips. Hands and feet hold real places on the wall, and his height is what his arms leave him. Every pose sets `hands[S]` with `on`, how much that hand belongs to it; the right one leaves for the pistol.
+- Whoever holds a friend's wrist and the friend himself work out the same meeting point, `meet()`, from the edge. While he is pulled up both follow the same clock.
+- `held.ts` draws the bottle, brick or phone in the free hand, or at the belt while the gun needs both. The arm is cocked while `p.arming` and throws when that ends.
+- In a low car `Shown.seat.room` makes him slide forward and lean back until his head fits.
+- Dirt on clothes comes from sliding, crawling and being dragged, and goes in water and rain (`soil` in `index.ts`).
 - `holds.ts` says where each weapon sits when aimed, ready, at rest and while running.
 - The gun follows `weaponMount:<playerId>`. Hands follow the recoil and reload movement that the combat module gives `weapon:<playerId>`, one frame behind.
 - Gear appears by mission number: holster from 1, pack from 2, chest rig from 5, bandolier and radio from 9. `?gear=0` to `?gear=4` overrides it.

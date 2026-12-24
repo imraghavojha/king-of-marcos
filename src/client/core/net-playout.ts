@@ -7,6 +7,8 @@ const TICK_MS = TICK_DT * 1000;
 const MAX_AHEAD = 8;
 /** Corrections fade by this much each tick, so a late update never makes anyone jump. */
 const FADE = 0.72;
+/** A car is big and people sit in it, so it takes twice as long. */
+const FADE_CAR = 0.86;
 const JUMP = 3;
 const SAMPLES = 90;
 
@@ -32,7 +34,6 @@ export class Playout {
   private self: PlayerId;
   private clock = 0;
   private clockAt = 0;
-  private releasedAt = 0;
   private lateness: { base: number; at: number }[] = [];
   private pending: StatePacket[] = [];
   private history: StatePacket[] = [];
@@ -48,12 +49,19 @@ export class Playout {
   constructor(self: PlayerId) { this.self = self; }
 
   get newest() { return this.history.at(-1)?.tick ?? this.pending.at(-1)?.tick ?? -1; }
-  /** Server tick on screen right now, given that the game blends the last two snapshots over one tick. */
-  viewTick(now: number) { return Math.max(0, this.tick - 1 + Math.min(1, (now - this.releasedAt) / TICK_MS)); }
+  /**
+   * How far the picture is from the last snapshot but one to the last, 0 to 1. It comes from the clock that gives them out, not from
+   * the moment they came: a snapshot can be a frame early or late, and everything would stop and hurry with it.
+   */
+  blend(now: number) { return this.tick < 0 ? 0 : Math.max(0, Math.min(1, this.clock + (now - this.clockAt) / TICK_MS - this.tick)); }
+  /** Server tick on screen right now. */
+  viewTick(now: number) { return Math.max(0, this.tick - 1 + this.blend(now)); }
 
   push(packet: StatePacket, now: number) {
     // Somebody whose line is stuck has gone on for his own eyes.
-    for (const p of packet.players) if (p.behind && p.id !== this.self) p.position = p.position.map((v, i) => (i === 1 ? v : v + (p.velocity[i] * p.behind!) / TICK_RATE)) as Vec3;
+    const on = (b: Body, velocity: Vec3, ticks: number) => { b.position = b.position.map((v, i) => (i === 1 ? v : v + (velocity[i] * ticks) / TICK_RATE)) as Vec3; };
+    for (const p of packet.players) if (p.behind && p.id !== this.self) on(p, p.velocity, p.behind);
+    for (const v of packet.vehicles) if (v.behind && v.occupants[0] !== this.self) { on(v, v.velocity, v.behind); for (const p of packet.players) if (p.vehicle === v.id) on(p, v.velocity, v.behind); }
     this.pending.push(packet);
     this.lateness.push({ base: now - packet.tick * TICK_MS, at: now });
     if (this.lateness.length > SAMPLES) this.lateness.shift();
@@ -78,7 +86,6 @@ export class Playout {
     const due = Math.floor(this.clock), out = [];
     if (due - this.tick > 3) this.tick = due - 2;
     while (this.tick < due) out.push(this.release(++this.tick));
-    if (out.length) this.releasedAt = now;
     return out;
   }
 
@@ -109,9 +116,9 @@ export class Playout {
   }
 
   /** Between two packets, blend. Past the newest one, keep going at the same speed. */
-  private move<T extends Body & Partial<Pick<VehicleState, 'rotation'>> & Partial<Pick<PlayerState, 'yaw' | 'pitch'>>>(kind: string, a: T, aTick: number, b: T | undefined, bTick: number, tick: number): T {
+  private move<T extends Body & Partial<Pick<VehicleState, 'rotation'>> & Partial<Pick<PlayerState, 'yaw' | 'pitch' | 'behind'>>>(kind: string, a: T, aTick: number, b: T | undefined, bTick: number, tick: number): T {
     const key = kind + a.id, out = { ...a, position: [...a.position] as Vec3 };
-    const guessing = tick > aTick && !(b && bTick > aTick);
+    const guessing = (tick > aTick && !(b && bTick > aTick)) || !!a.behind;
     if (tick <= aTick) { /* exactly as sent */ } else if (b && bTick > aTick) {
       const t = (tick - aTick) / (bTick - aTick);
       for (let i = 0; i < 3; i++) out.position[i] += (b.position[i] - a.position[i]) * t;
@@ -124,7 +131,7 @@ export class Playout {
     } else for (let i = 0; i < 3; i++) out.position[i] += (a.velocity[i] * Math.min(tick - aTick, MAX_AHEAD)) / TICK_RATE;
     const last = this.bodies.get(key), offset: Vec3 = [0, 0, 0];
     if (last && last.tick === tick - 1) {
-      for (let i = 0; i < 3; i++) offset[i] = last.offset[i] * FADE + (last.guessing && !guessing ? last.next[i] - out.position[i] : 0);
+      for (let i = 0; i < 3; i++) offset[i] = last.offset[i] * (kind === 'v' || (a as Partial<PlayerState>).vehicle != null ? FADE_CAR : FADE) + (last.guessing && !guessing ? last.next[i] - out.position[i] : 0);
       if (Math.hypot(...offset) > JUMP) offset.fill(0);
     }
     this.bodies.set(key, { tick, guessing, offset, next: out.position.map((v, i) => v + a.velocity[i] / TICK_RATE) as Vec3 });
