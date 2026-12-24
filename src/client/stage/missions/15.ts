@@ -4,10 +4,12 @@ import { COUNT, horse } from '../../../../content/missions/15-open-gym/herd.ts';
 import { AT, rider, RIDE } from '../../../../content/missions/15-open-gym/ride.ts';
 import { wayOf } from '../herd.ts';
 import { clamp, type Score } from '../score.ts';
+import { life } from './15-life.ts';
 
 const WARM = 0xffb469;
 export const openGym: Score = (f) => {
   const go = f.age('herd/go'), hush = f.age('herd/hush'), w = f.t;
+  life(f);
 
   // ---- The hall: lanterns on the rails of the track, and the light that falls out of the tall windows
   const quake = go >= 0 && go < 9 ? 0.75 + 0.25 * Math.sin(w * 31) : 1;
