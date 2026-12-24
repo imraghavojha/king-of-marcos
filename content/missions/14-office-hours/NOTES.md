@@ -54,3 +54,28 @@ His back is turned for 9.5 s after "Has somebody sent you", and once more for 5 
 - Panel numbers of Ingram change with every build. `doors` finds them by place.
 - The barrel's direction reaches the client as the place of the inactive prop `aim`.
 - What still works makes later fights worse: forge (knights, porters), printers (crossbows, more guns), store (pots, liquid fire).
+
+## Life
+
+Ten small situations (docs/LIFE.md). `life.ts` plays them, `14-life.ts` in `src/client/stage/missions` draws what they have in their hands, `tests/missions/life-14.test.ts` holds them to it. One thought for all ten: an army that has found paper believes in it. It queues, it obeys signs, it goes home at five. Who knows that gets through without a shot.
+
+| Id | Where | Why | What goes on | What one can do | What is left |
+|---|---|---|---|---|---|
+| wait | site, under the open sky, (-761, 296) | Everybody needs a permit | A priest calls a number every 22 s. It is nobody's. One of three goes and shows theirs, and sits down again | **Stamp** all three: they go home and leave a bandage and a phone. Come close: you are shown the last chair. Shoot: under the chairs, then away | Empty chairs, and he goes on calling |
+| hats | site, by the street, (-760, 285) | An accident last night | Nobody there. A wiped tally "days without accident", somebody under a sheet, his hat, a candle | **Put on a hat**: whoever has not noticed anything on the site does not look twice, until a shot falls or the crane goes. Shoot beside it: the shelf falls | One hat less |
+| printer | Ingram, upper lobby, (-638, 204) | The levy brings printers, nobody knows why they jam | An engineer has laid one out to the last screw, in order of size. Three more are waiting. He counts, and one is missing | **Find the screw** by the courtyard doors: he opens his box (ammunition). Come close: mind the parts. Run through: it flies, he holds his head and goes. He never fights | The row is complete, or it is not |
+| planes | Ingram, gallery, (-621, 213), and lobby below | He is meant to file forms | A levy folds them into planes. One circles down three floors every 24 s. Below, a clerk picks it up, unfolds it, stamps it, files it | **Let one fly**: heads in the lobby turn to the far end. Come close: he offers you one. Shoot: it snows paper | A plane in the far corner |
+| hours | Ingram, room 2203, (-653, 213) | It is office hours | Two polite levies ask the professor which way round a part goes in. Weapons stay outside the door | **Put the clock to five**: they say thank you and go home without their crossbow, and there is a bandage. Take the crossbow. Shoot: they run for it, and if it is gone, they run | It is five for good |
+| fish | store, side door of Supple, (-737, 170) | The hall is going to burn | A levy carries the fish out, one bucket each. He warns of the window: down, and hands over the ears | **Lend a hand**: the men from inside come out and carry too, and the hall is empty. When the hall goes up: he lies down, counts, and all are alive. Shoot: he runs | Nine buckets |
+| flag | gun, (-723, 86) | Safety rules | Red flag up: three recruits lie down, hands over their ears. One is always late | **Raise the spare flag**: for 26 s everybody within 46 m of the gun lies down, whoever comes running too, until a shot falls. Come close and duck: you are the fifth man. Do not duck: they notice | The flag, upright |
+| stamp | gun, (-750, 91) | Nobody touches the gun without a permit | The stamp is right, the date is wrong, back to the end of the queue. Every 30 s | **Stamp "work has ended"**: the crew leaves the gun and queues for its copy, 55 s or until a shot. Shoot: the clerk goes under the table, the queue fights | A notice on the table |
+| wedge | gun, at the turntable, (-731, 78) | Somebody has sat here all night and worked it out | Nobody there. A chalk arc, a candle where it ends, eleven wrong sheets, a wedge under the platform | **Pull the wedge**: the barrel rolls to the powder wagons by itself in 13 s, no horn, no wave. **Shoot it away**: 6 s, but everybody is up | The wedge in the grass |
+| aim | learned, behind Comanche, (-635, 110) | Three have found one rifle | They teach one another to shoot, eyes shut. Whoever shoots lies on his back. The paper has not been hit yet | **Take the cartridges**: then they only look into the barrel. Seen from close by: hands up, and away. Shoot: they fight, but not without cartridges | An unhurt target |
+
+The three around the gun fit together. Two can share them: one raises the flag, the other pulls the wedge.
+
+- Nothing here is ever needed, and nothing is offered while something big goes on.
+- The men are the groups `life/<id>`. They are awake and busy, but no fight, until they are called up (`rise`) or sent away (`leave`).
+- `wedge` writes `gun/turn`, the same counter the hoist writes. So the hoist goes on where the wedge has stopped, and a wedge is of no use once the chain has run.
+- The flag and the queue take men out of a fight by giving them a pose and `steady`. Both give it back when they end. Whoever adds a third thing that holds men by the gun has to ask `life/flag/<man>` first, as `stamp` does.
+- What a player has on their head is not drawn. The hat is missing from the shelf, that is all.

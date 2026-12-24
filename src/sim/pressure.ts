@@ -407,7 +407,7 @@ export function unstackPosed(g: Game) {
   cells.clear();
   for (let i = 0; i < b.count; i++) {
     // A mass that presses mostly keeps itself apart (herd.ts, space.ts).
-    if (!a.hp[i] || (a.herd[i] && g.s.time % 24) || a.boss[i] || a.deck[i] || b.engine[i] || (a.rail[i] && !b.pose[i] && b.anim[i] === A.walk) || a.climb[i]) continue;
+    if (!a.hp[i] || (a.herd[i] && b.pose[i] === 3 && g.s.time % 24) || a.boss[i] || a.deck[i] || b.engine[i] || (a.rail[i] && !b.pose[i] && b.anim[i] === A.walk) || a.climb[i]) continue;
     const u = Math.floor(b.x[i] / 0.7),
       v = Math.floor(b.z[i] / 0.7),
       // Not the stands, where they sit by the thousand and nobody moves.
