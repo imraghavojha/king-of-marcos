@@ -45,7 +45,7 @@ export const ridersFoot = station('riders', 'ridersFoot');
 export const engineers = station('engineers', 'engineers');
 /** The shields part, a man swings a rope. Aside, or something between you and him. Alone on the rope: five quick pulls. */
 export const hookmen = station('hookmen', 'hookmen');
-/** One arrow whistles, their own men step back, two seconds later it rains there. */
+/** Their own men step back, then arrows come down where you stand. Move when one is announced, or run at the bows while they kneel. */
 export const archersFoot = station('archers', 'archersFoot');
 /** A bird, dogs, an arrow. Shoot the bird or its master. */
 export const falconDogs = station('falcon', 'falconDogs');
