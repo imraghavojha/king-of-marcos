@@ -1,5 +1,5 @@
-state: working
-step: build c18095e3 is merged, group tests are green, both patches are made again; lab on 02, 13 and 16 is running
+state: ready
+step: the groups are on today's build and can be taken over. Next: the crew task, missions 3, 5, 6, 8, 9 and 10 again on c18095e3
 **NOT IN BUILD: MY NEWER GROUPS.** Everything under "Take over" is on this branch and missing in build (checked against c18095e3). `tools/lab/crew.ts` is missing too.
 ## Take over
 The branch is build c18095e3 plus these files, and nothing else outside STATUS.md and the folders with results. The merge had no conflict. What others changed in the groups since (`gathered()` with a goal, `nest.ts`, `groups-hears`, `groups-ride`) is in. `nest.ts`, `index.ts`, `types.ts`, `list.ts`, `fits.ts` and `content/missions/yard/groups.ts` are the same as in build.
@@ -13,7 +13,7 @@ In `src/sim/groups/`:
 | `engineers.ts` | They hammer behind their own shields, so more often a wall gets finished before he has shot them. |
 | `falcon.ts` | Dogs bark when the hunt begins. **In build he hears hammers on a wedge there**, because the phase is called `drive`. |
 | `hooks.ts` | A rope creaks before the hook comes, instead of a drum beat. The shields wait for each other, the hookman walks behind one and not in the gap, and he goes on when the men beside him are dead. |
-| `riders.ts` | The first charge comes as soon as the horses are at his side, (in build three seconds later), and it comes too when the spears in front are dead (in build it does not). |
+| `riders.ts` | The first charge comes as soon as the horses are at his side (in build three seconds later), and it comes too when the spears in front are dead (in build it does not). |
 | `shields.ts`, `smoke.ts` | When they give up, he no longer hears a bow being drawn, which sounded like a volley that never came. |
 | `ground.ts` | By itself nothing: it holds what the others share (straight behind a shield, wait for each other, wait round the corner). |
 | `README.md` | Nothing. The new names of the phases, and a section for whoever writes another plan. |
@@ -27,6 +27,11 @@ In `tools/lab/`: `crew.ts`, new (the crew task below). A player notices nothing.
 - **`men.patch` is gone.** I do not stand by it: the groups get larger, and a quarter fewer of them come.
 - Both patches are made on today's files. Each applies alone and with the other, and types are clean with both.
 - To try: `?mission=yard-shields`, `yard-drum`, `yard-riders`, `yard-engineers`, `yard-hooks`, `yard-archers`, `yard-falcon`, `yard-smoke`.
+### Tested today, on c18095e3
+- Group tests and the frame's (`bands`, `blocks`, `director`): 145, all green. With both patches and their tests: 152, all green. Types are clean both ways. Mission 09's own 42 tests with both patches, on 5e06bbeb (its files are the same now): 41 green, 1 skipped, as the file itself says.
+- `npm run lab -- 02`, `13`, `16`, with my branch and on plain build: **the same findings on both sides**, every game finished. 02: none. 13: "tips" in sight for only 32 % for somebody who looks away. 16: 43 KB/s for one player at 4:25, 40 are allowed. Both are in build without me.
+- The lab plays only as many games as fit into 80 seconds here: 6 of 41, 8 of 41 and 6 of 34. That the results are equal shows that nothing broke, not that the groups are better. That is shown by the tests and the older numbers below.
+- The other tests in `tests/sim` (558, on 5e06bbeb): three fail, on plain build as well: "whoever runs across the floor is found", "one is carried over the shoulder wherever the other goes", "a shot brings the nearest, up to the limit".
 ## Has each of four friends a part to play?
 Clean checkout of f295c93c (the newest build when it began), `tools/lab/crew.ts`, regular, 20 minutes at most. **Bots play, two games for each cell.** All 32 games with four players ran without an error. One, two and three players are still being played. Raw data, a page for each game and the summary: `crew/`.
 ### Ten worst, five best
