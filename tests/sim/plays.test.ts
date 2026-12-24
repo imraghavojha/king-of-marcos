@@ -10,6 +10,7 @@ import { polygon } from '../../src/sim/region.ts';
 import { World } from '../../src/sim/world.ts';
 import { arena, config } from './arenas.ts';
 import { wired } from './wire.ts';
+import { later } from './clock.ts';
 
 const still: InputFrame = { seq: 0, buttons: 0, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0 };
 type Hand = Partial<InputFrame>;
@@ -148,7 +149,7 @@ test('carried: his own machine moves him the same way, 150 ms late', () => {
 test('ring: they close round him, push him back in, and it ends with the one inside', () => {
   const g = game({ kind: 'ring', group: 'shields', at: [0, 0, 0], radius: [8, 5], against: 'champion', seconds: 10 }, [group('shields', [0, 0, -14], 18), group('champion', [0, 0, -4], 1)]), p = g.s.players[0];
   g.s.army.hp[slots(g, 'champion')[0]] = 1e6;
-  run(g, 240);
+  run(g, later(240));
   const at = slots(g, 'shields').map((i) => Math.hypot(g.s.army.view.x[i], g.s.army.view.z[i]));
   assert.ok(Math.max(...at) - Math.min(...at) < 1 && at[0] < 7, 'a ring: ' + at.map((d) => d.toFixed(1)).join());
   let out = 0;
@@ -179,7 +180,7 @@ test('burden: with somebody on his shoulders they come close and dare, and a fri
   assert.equal(alone.g.runtime.big, 'after', 'he gets her there');
   assert.ok(said(alone.log, 'dares') >= 2 && said(alone.log, 'blow') >= 1, `dares ${said(alone.log, 'dares')}, blows ${said(alone.log, 'blow')}`);
   const two = walk(2);
-  assert.ok(two.g.runtime.big === 'after' && said(two.log, 'blow') < said(alone.log, 'blow'), 'fewer with a friend beside him');
+  assert.ok(two.g.runtime.big === 'after' && said(two.log, 'blow') < said(alone.log, 'blow'), `fewer with a friend beside him: ${said(two.log, 'blow')} and ${said(alone.log, 'blow')}`);
 });
 
 test('somebody who never plays along does not hold up the others for ever', () => {

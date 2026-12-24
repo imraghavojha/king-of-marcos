@@ -79,7 +79,7 @@ export function onWay(c: Walk, pace: number, kind: Gear = gearOf[U.levy]): numbe
   const to = Math.min(c.done, far),
     at = c.at ?? 0;
   if (to >= far && far - at < 0.05) return null;
-  c.v = Math.min(build(c.v ?? 0, fit(pace) * 1.1, kind, dt), arrive(to - at, kind));
+  c.v = Math.min(build(c.v ?? 0, fit(pace) * 1.1, kind, dt), arrive(to - at, kind, 1));
   return (c.at = Math.min(to, at + Math.max(to >= far ? 0.3 : 0, c.v) * dt));
 }
 /** Turns him from the yaw he had towards the one he wants. */

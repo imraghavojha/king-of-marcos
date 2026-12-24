@@ -4,6 +4,7 @@ import { Game } from '../../src/sim/index.ts';
 import { launch, melee, shoot, wound } from '../../src/sim/combat.ts';
 import { Button as B } from '../../src/shared/types.ts';
 import { arena, building, config, wall } from './arenas.ts';
+import { told } from './clock.ts';
 function run(g: Game, t: number) {
   while (t--) g.tick();
 }
@@ -141,7 +142,7 @@ test('even a rear crossbow emits a warning well before release', () => {
   const g = new Game(config(), { mission: arena({ setup: [{ spawn: { unit: 'crossbowman', at: [0, 0, 12] } }] }) });
   let cue = -1,
     attack = -1;
-  for (let i = 0; i < 50; i++)
+  for (let i = 0; i < told(50); i++)
     for (const e of g.tick().events) {
       if (e.type === 'rangedWarning') cue = i;
       if (e.type === 'projectile') attack = i;
