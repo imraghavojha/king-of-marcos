@@ -397,6 +397,40 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 | break/mast | It was the mast. |
 | break/clock | It was midnight, with nobody having won. |
 
+Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
+
+| Signal or prop | What the player sees |
+|---|---|
+| line/begins | The groundsman puts his machine down at the first column. |
+| line/done | The line has reached the last one. He kneels and looks along it. |
+| line/step | Somebody has walked through it wet. `life/step` is where. |
+| life/string | The end of his string, on a nail at the far column. |
+| line/string | It is pulled tight. He raises a hand. |
+| line/blot | He has been frightened. `life/blot` is where. |
+| life/end | How far the line is dry. |
+| line/pull | He pulls, and the machine in the ring goes over. `striper/burst` comes with it. |
+| falls/caught | One of them stands guard and the other is dead. |
+| falls/asks | They ask whoever has stayed to try. |
+| life/fall | The one who falls. |
+| falls/deal | He falls for somebody, the long one. |
+| falls/long | He does it with a prayer and an arm, for himself. |
+| life/wall | The drawing in chalk. |
+| wall/dark | Somebody in a hurry has blown out the candle. |
+| wall/read | Somebody has read it. |
+| wall/gone | The plaster comes down. |
+| life/shirt | A shirt with a number, on a nail. |
+| wall/shirt | Somebody has put it on. |
+| shirt/seen | The families know it. |
+| life/hidden | A bag and a candle under the wagon. |
+| wall/found | The bag is open. |
+| dogs/bark | Three dogs at once. |
+| dogs/sniffs | The smallest one comes. |
+| dogs/bread | Its keeper cuts his bread in half. |
+| life/scraps | The bucket. |
+| dogs/fed | It is empty. |
+| dogs/loose | Nobody holds them. |
+| dogs/knows | A dog from under a lid sits down. |
+
 ## 05 · Still Water
 
 `n` is a number from 0. Cues `room/…` come from the piece `room`, whose pose says where it is.

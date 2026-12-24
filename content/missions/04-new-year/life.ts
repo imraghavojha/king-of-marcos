@@ -4,7 +4,7 @@ import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { pose } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { bang, cast, dismiss, doing, engage, hurt, leave, play, rise, round, seen, tell, towards, type Step } from '../10-epiphany/cast.ts';
+import { bang, cast, doing, engage, hurt, leave, play, rise, round, seen, tell, towards, type Step } from '../10-epiphany/cast.ts';
 import { things } from './camp.ts';
 import { clear, please } from './crowd.ts';
 import { bowl, local } from './places.ts';
@@ -37,8 +37,8 @@ function move(c: C, i: number | undefined, name: 'attackHigh' | 'knockdown' | 'g
 // ---- 1. The walk under the east stand. It is Thursday, and there is a game on Saturday. So the line is painted again.
 /** Along x, from the first place to the last. It runs past both cells and ends where the team would line up. */
 export const LINE = { x: 52.4, from: -3, to: 42 };
-/** How far his machine is in front of him. */
-export const ARM = 0.9;
+/** He walks this far behind the place where the paint comes out. */
+export const ARM = 1.85;
 const PAINTS = 0.55, BACK = 2.1, DONE = (LINE.to - LINE.from) / PAINTS, TURNS = DONE + 8, HOME = TURNS + (LINE.to - LINE.from) / BACK, AGAIN = HOME + 4;
 export const PEG: Vec3 = bowl(LINE.x, LINE.to + 0.8, 0.9);
 /** Out of tunnel A, between the pens and round to the fence, from where a string reaches the other machine. */
@@ -58,7 +58,10 @@ function line(c: C) {
   if (!show(c)) { stroll(c, h, Math.abs(local(h.position)[2] - ERRAND[0][1]) > 0.4 && local(h.position)[0] > 45 ? at(ERRAND[0]) : bowl(76, -5.6), 2.6); return; }
   if (heard(c, 'life/string')) { n['line/friend'] = c.tick; c.act({ signal: 'line/string' }); }
   if (loud(c, h.position, 22)) {
-    if (since(c, 'line/shy') < 0 || since(c, 'line/shy') > 8) c.act({ signal: 'line/blot' });
+    if (since(c, 'line/shy') < 0 || since(c, 'line/shy') > 8) {
+      c.act({ moveProp: 'life/blot', at: bowl(LINE.x, painting((n['line/t'] ?? 0) / 30)) });
+      c.act({ signal: 'line/blot' });
+    }
     n['line/shy'] = c.tick;
     delete n['line/friend'];
     c.act({ setProp: 'life/string', active: true });
@@ -80,7 +83,7 @@ function line(c: C) {
   // Straight through it while it is wet. He looks at the shoes, and then he goes back two metres.
   const shoes = t < DONE && since(c, 'line/step') !== 0 && !(since(c, 'line/step') >= 0 && since(c, 'line/step') < 12) && c.players.find((p) => {
     const [x, y, pz] = local(p.position);
-    return p.health > 0 && y < 1.6 && Math.abs(x - LINE.x) < 0.4 && pz > LINE.from && pz < z - 0.7 && pz > z - 4;
+    return p.health > 0 && y < 1.6 && Math.abs(x - LINE.x) < 0.4 && pz > LINE.from && pz < z - ARM - 0.4 && pz > z - ARM - 4;
   });
   if (shoes) {
     n['line/step'] = c.tick;
@@ -91,6 +94,8 @@ function line(c: C) {
   if (since(c, 'line/step') >= 0 && since(c, 'line/step') < 1.4) return;
   stroll(c, h, bowl(LINE.x, z - ARM), t < DONE ? PAINTS * 2.4 : BACK * 1.2);
   n['line/t']++;
+  // How far it is dry behind him, for whoever comes later.
+  if (t < DONE && z > (n['line/end'] ?? LINE.from) + 1) { n['line/end'] = z; c.act({ moveProp: 'life/end', at: bowl(LINE.x, z) }); }
   if (n['line/t'] === Math.ceil(DONE * 30)) c.act({ signal: 'line/done' });
 }
 /** The horses have not been told about paint. evening.ts has: it asks for nothing but this signal. */
@@ -272,17 +277,22 @@ function tame(c: C) {
 }
 
 const GROUPS = ['life/falls', 'life/dogs', 'life/keeper'];
-export const lifeSetup: Action[] = [
+/** Not there before somebody is there to see it. An act of the fall that is begun by itself has none of them, and nothing in it is different. */
+const PEOPLE: Action[] = [
   { person: 'painter', kind: 'neighbour', at: bowl(LINE.x, LINE.from - ARM) },
   man('falls', 'levy', FALLS[0], 'pilgrims'), man('falls', 'levy', FALLS[1], 'pilgrims'),
   ...KENNEL.map((p) => man('dogs', 'dog', p, 'guild')), man('keeper', 'engineer', TABLE, 'guild'),
-  { setProp: 'life/hidden', active: false },
 ];
+/** What can be used as long as it is a show. Whoever is running for his life is not asked to hold a string. */
+const OFFERS = ['string', 'fall', 'wall', 'shirt', 'scraps'];
+export const lifeSetup: Action[] = [...OFFERS, 'hidden'].map((id) => ({ setProp: 'life/' + id, active: false }));
 const thing = (id: string, p: Vec3, more: Partial<Prop> = {}): Prop => ({ id: 'life/' + id, at: p, via: 'use', radius: 2, actions: [], ...more });
 export const lifeProps: Prop[] = [
   thing('string', PEG, { work: 1.2 }),
-  // Where somebody has walked through it. Never touched.
+  // Where somebody has walked through it, where he was frightened, and how far it goes. Never touched.
   thing('step', bowl(LINE.x, LINE.from), { via: 'shot', radius: 0.01 }),
+  thing('blot', bowl(LINE.x, LINE.from), { via: 'shot', radius: 0.01 }),
+  thing('end', bowl(LINE.x, LINE.from), { via: 'shot', radius: 0.01 }),
   thing('fall', at(FALLS[1], 1), { radius: 2.4 }),
   thing('wall', WALL, { via: 'shot', radius: 0.7 }),
   thing('shirt', SHIRT, { radius: 1.8 }),
@@ -291,6 +301,8 @@ export const lifeProps: Prop[] = [
 ];
 /** All of them, every tick, in every act. Before the evening, which listens for one of their signals. */
 export function life(c: C) {
-  if (mark(c, 'life')) for (const group of GROUPS) { if (c.id === 'Below' || c.id === 'The bowl') engage(c, group); else dismiss(c, group); }
+  if (c.counters.life === undefined && c.id !== 'Below' && c.id !== 'The bowl') return;
+  if (mark(c, 'life')) { for (const a of PEOPLE) c.act(a); for (const group of GROUPS) engage(c, group); for (const id of OFFERS) c.act({ setProp: 'life/' + id, active: true }); }
+  if (!show(c) && mark(c, 'life/late')) for (const id of OFFERS) c.act({ setProp: 'life/' + id, active: false });
   for (const does of [line, falls, walter, dogs]) does(c);
 }

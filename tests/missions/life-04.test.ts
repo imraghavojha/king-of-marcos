@@ -3,10 +3,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import mission from '../../content/missions/04-new-year/index.ts';
 import { bowl, local } from '../../content/missions/04-new-year/places.ts';
-import { ARM, FALLS, HIDDEN, KENNEL, LINE, PEG, SCRAPS, WALL } from '../../content/missions/04-new-year/life.ts';
+import { ARM, FALLS, HIDDEN, KENNEL, LINE, PEG, SCRAPS, SHIRT, WALL } from '../../content/missions/04-new-year/life.ts';
 import { INDEX_PATH } from '../../src/shared/city-load.ts';
 import { ANIMS } from '../../src/shared/constants.ts';
-import { Button, type SimEvent, type Vec3 } from '../../src/shared/types.ts';
+import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 import { Game } from '../../src/sim/index.ts';
 import { wound } from '../../src/sim/combat.ts';
 import { levelFor } from '../../tools/lab/level.ts';
@@ -14,9 +14,9 @@ import { levelFor } from '../../tools/lab/level.ts';
 // The ten small things of docs/LIFE.md in mission 4. Each goes on by itself, and each way of meeting it comes to an end.
 const installed = existsSync('assets/built/' + INDEX_PATH), skip = !installed;
 const level = installed ? await levelFor(mission.id) : () => ({ mission });
-/** What bangs in the next tick. It has to happen inside of it, like a real one. */
-const bangs: Vec3[] = [];
-for (const act of mission.acts!) act.beats!.unshift({ id: 'bang', when: (c) => { for (const at of bangs.splice(0)) (c as unknown as { g: Game }).g.events.push({ type: 'shot', origin: at } as unknown as SimEvent); return false; }, actions: [] });
+/** What happens in the next tick. It has to happen inside of it, like a real shot or a real hand. */
+const next: ((g: Game) => void)[] = [];
+for (const act of mission.acts!) act.beats!.unshift({ id: 'next', when: (c) => { for (const does of next.splice(0)) does((c as unknown as { g: Game }).g); return false; }, actions: [] });
 const CREW = ['raghav', 'aadin', 'mohit', 'dhruv'] as const;
 type At = Vec3 | ((t: number) => Vec3);
 interface How { yaw?: number; pitch?: number; buttons?: number; runs?: boolean; until?(): boolean; each?(t: number): void }
@@ -42,7 +42,7 @@ function game(n = 1) {
   const men = (group: string) => { const code = g.s.army.groups.indexOf(group), w = g.s.army.view; return [...Array(w.count).keys()].filter((i) => code > 0 && g.s.army.group[i] === code && g.s.army.hp[i] > 0); };
   const there = (i: number): Vec3 => { const w = g.s.army.view; return [w.x[i], w.y[i], w.z[i]]; };
   const up = (group: string) => men(group).filter((i) => !g.s.army.view.pose[i]).length;
-  const use = (id: string) => assert.ok(g.runtime.activate(g.s.props.findIndex((p) => p.id === id)), id + ' cannot be used');
+  const use = (id: string) => { next.push((g) => assert.ok(g.runtime.activate(g.s.props.findIndex((p) => p.id === id)), id + ' cannot be used')); };
   /** By hand, with the key held, from where somebody would stand. */
   const work = (id: string, dx = 0, dz = 0, long = 3) => {
     const [x, y, z] = local(g.s.props.find((p) => p.id === id)!.position), n = said.length;
@@ -50,7 +50,8 @@ function game(n = 1) {
     assert.ok(said.includes(id, n), id + ' can be worked from where it is');
     run(0.1, bowl(x + dx, z + dz, y - 0.6));
   };
-  const shot = (at: Vec3) => bangs.push([...at]);
+  const shot = (at: Vec3) => { next.push((g) => g.events.push({ type: 'shot', origin: [...at] } as unknown as SimEvent)); };
+  run(1 / 30, NOWHERE);
   const painter = () => local(g.runtime.person('painter')!.position);
   return { g, said, run, men, there, up, use, work, shot, painter, c: () => g.s.counters, anim: (i: number) => ANIMS[g.s.army.view.anim[i]], act: () => g.runtime.id, a, v, c0: c };
 }
@@ -316,4 +317,51 @@ test('life: everything one can use can be reached and is free to stand at', { sk
     for (let k = 0; k < 16; k++) { const x = p[0] + Math.cos(k * 0.39) * 1.5, z = p[2] + Math.sin(k * 0.39) * 1.5, y = g.world.groundHeight(x, z, p[1] + 0.3); if (!g.world.blocked(x, y, z, 0.32, 1.7)) free++; }
     assert.ok(free >= 5, `${local(p)}: ${free}`);
   }
+});
+test('life: whoever stands beside one of them sees it, and nothing is drawn twice or without an end', { skip }, async () => {
+  const { Timeline } = await import('../../src/client/stage/score.ts'), { common } = await import('../../src/client/stage/common.ts'), { life } = await import('../../src/client/stage/missions/04-life.ts'), { roles } = await import('../../src/client/stage/people.ts');
+  const { g, run, use, said, painter } = game(), time = new Timeline();
+  let most = 0, before: Snapshot | null = null;
+  const from = (at: Vec3) => {
+    const s = structuredClone(g.tick().snapshot);
+    s.players = s.players.map((p) => ({ ...p, position: at }));
+    const f = time.read(g.mission, s, []);
+    common(f, before, 1);
+    before = s;
+    life(f);
+    const keys = f.notes.map((n) => n.key);
+    assert.equal(new Set(keys).size, keys.length, 'twice: ' + keys.filter((k, i) => keys.indexOf(k) !== i));
+    for (const n of f.notes) { assert.ok([...n.position, n.yaw, n.pitch ?? 0, n.roll ?? 0, n.size ?? 1, ...(n.leftHand ?? []), ...(n.rightHand ?? [])].every(Number.isFinite), n.key); if (n.model === 'actor') assert.ok(roles.includes(n.role!), n.role); }
+    most = Math.max(most, keys.filter((k) => k.startsWith('life/')).length);
+    return { keys, n: (start: string) => keys.filter((k) => k.startsWith('life/' + start)).length, get: (k: string) => f.notes.find((x) => x.key === k)! };
+  };
+  const hall = bowl(LINE.x, 20);
+  from(hall);
+  run(0.1, NOWHERE);
+  assert.equal(from(hall).n('line'), 0);
+  run(20, NOWHERE);
+  from(hall); run(0.1, NOWHERE);
+  const first = from(hall), him = first.get('person:painter');
+  assert.ok(first.n('line') >= 5 && first.n('line') <= 8, `${first.n('line')}`);
+  assert.ok(him.role === 'janitor' && him.leftHand && flat(him.leftHand, him.position) < 0.5, 'his hands are on it');
+  // The machine is in front of him, and the paint ends at its nozzle.
+  assert.ok(local(first.get('life/machine').position)[2] > painter()[2] + 1);
+  const chalk = from(BEFORE);
+  assert.ok(chalk.n('chalk/edge') === 20 && chalk.n('chalk/cross') === 2 && chalk.n('chalk/night') === 11 && chalk.keys.includes('life/walterFlame') && chalk.keys.includes('life/shirt'));
+  // Up is up: every stroke lies flat on the wall, and the cross is where the wagon is.
+  const cross = local(chalk.get('life/chalk/cross1').position), wall = local(WALL);
+  assert.ok(cross[2] < wall[2] && cross[1] > wall[1] && Math.abs(cross[0] - wall[0]) < 0.02, `${cross} ${wall}`);
+  use('life/shirt'); use('life/scraps'); use('cut');
+  run(1, BEFORE);
+  run(0.6, BEFORE, { yaw: 2.5, buttons: Button.melee });
+  const after = from(BEFORE);
+  assert.ok(said.includes('wall/gone'), 'the plaster holds');
+  assert.ok(after.n('chalk') === 0 && after.n('crumbs') === 5 && !after.keys.includes('life/shirt') && !after.keys.includes('life/walterFlame') && SHIRT.length === 3);
+  assert.equal(from(KENNELS).get('life/bucket').pitch, 1.5);
+  assert.ok(from(bowl(62, 4)).keys.includes('life/fallsLight'));
+  run(75, NOWHERE);
+  assert.ok(from(hall).n('line') >= 23);
+  run(6, GRASS);
+  assert.ok(from(GRASS).keys.includes('life/bundle'));
+  assert.ok(most < 110, `${most} things`);
 });
