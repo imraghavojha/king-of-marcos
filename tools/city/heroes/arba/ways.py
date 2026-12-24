@@ -17,7 +17,7 @@ DECOR = ("wreath", "dec_wrapped", "dec_garland", "dec_flakes", "dec_board", "dec
 
 # What hangs in the ways, with the height its lower edge needs. Dealt like the doors: nothing twice on a floor until all have hung once.
 PICTURES = [("framed_river", 0.12), ("framed_space", 0.12), ("framed_plants", 0.12), ("hanging_picture_frame_01", 1.25), ("hanging_picture_frame_02", 1.45), ("hanging_picture_frame_03", 1.4), ("framed_plan_a", 0.05), ("framed_plan_c", 0.05), ("framed_map", 0.1),
-            ("poster_river", 1.25), ("poster_plants", 1.2), ("poster_concert", 1.2), ("poster_film", 1.2), ("photos_wall", 1.75), ("wall_clock", 1.7), ("poster_circuit", 1.2), ("poster_games", 1.2)]
+            ("poster_river", 1.25), ("poster_plants", 1.2), ("poster_concert", 1.2), ("poster_film", 1.2), ("photos_wall", 1.75), ("poster_circuit", 1.2), ("poster_games", 1.2)]
 
 
 class Deal:
@@ -195,8 +195,8 @@ def corridors(b):
                 if hung:
                     q.raw(hung, x - z * 0.0235, y + c * 0.0235, s * 3.25, face, leaf, depth="big" if hung in ("dec_wrapped", "dec_garland", "wreath") else "home")
             q.wall(f"plate_{n % 8}", *at(0.78, 0), face)
-            if r.random() < 0.72:
-                q.put("doormat", *at(r.uniform(-.05, .05), 0.03), face + r.uniform(-0.08, 0.08))
+            if r.random() < 0.8:
+                q.put(("doormat", "doormat_4", "doormat_2", "doormat_1", "doormat_4", "doormat_3", "doormat_2")[(n * 3 + s) % 7], *at(r.uniform(-.05, .05), 0.03), face + r.uniform(-0.1, 0.1))
             spot = r.choice((-1, 1)) * r.uniform(0.85, 1.05)
             pick = r.random()
             if pick < 0.30:

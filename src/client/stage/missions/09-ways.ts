@@ -116,9 +116,9 @@ function lift(f: Frame) {
   // The gate somebody pulls shut before it goes.
   if (moves) f.put('gate', 'cageDoor', roof(0, SHAFT.front - 0.12), { yaw: TO.engines, size: 1.16 * clamp(f.age('lift/go') / 0.5) });
   if (f.active('brake')) f.put('brakeLever', 'lever', f.at('brake', 0, -0.25), { yaw: TO.engines, size: 1.6 });
-  // Bales out of the store. What has been carried on lies on the grating.
+  // Bales out of the store: where somebody has pulled them, or the house has let them slide. What has been carried on lies on the grating.
   for (const [k, [x, y]] of BALES.entries()) {
-    const done = f.has('lift/load' + k), at = done ? roof(k ? 1.25 : -1.25, front - 1, 0.02) : spot(5, x, y, 0.02);
+    const done = f.has('lift/load' + k), prop = f.s.props?.find((q) => q.id === 'load' + k), at = done ? roof(k ? 1.25 : -1.25, front - 1, 0.02) : prop ? prop.position : spot(5, x, y, 0.02);
     f.put('bale' + k, 'hamper', at, { yaw: TO.engines + (done ? 0.1 * k : 0.3 - 0.5 * k), size: 1.15 });
     for (const s of [-1, 1]) f.put(`baleRoll${k}/${s}`, 'spool', f.at(at, 0.3 * s, 0.78, 0, TO.engines), { yaw: TO.engines, size: 1.35 });
   }

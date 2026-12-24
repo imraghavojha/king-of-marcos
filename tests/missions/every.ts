@@ -1,3 +1,4 @@
+import { ROLES } from '../../src/client/stage/folk/roles.ts';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import test from 'node:test';
@@ -5,9 +6,11 @@ import { CAMPAIGN } from '../../content/missions/index.ts';
 import { Interest } from '../../server/interest.ts';
 import { common } from '../../src/client/stage/common.ts';
 import { SCORES } from '../../src/client/stage/missions.ts';
+import { roles } from '../../src/client/stage/people.ts';
 import { Timeline } from '../../src/client/stage/score.ts';
 import { SnapshotDecoder, SnapshotEncoder, WorldFrame } from '../../src/shared/codec.ts';
 import { CHARACTERS } from '../../src/shared/constants.ts';
+import { BOSSES } from '../../src/shared/look.ts';
 import type { SimEvent, Snapshot } from '../../src/shared/types.ts';
 import { enterAct } from '../../src/sim/acts.ts';
 import { Game, type SimOptions } from '../../src/sim/index.ts';
@@ -18,6 +21,8 @@ import { levelFor } from '../../tools/lab/level.ts';
 // they can run side by side, and each level is read from the disk once for all of its tests.
 const skip = existsSync('assets/built/city') ? false : 'the city is not built here: tools/cloud/setup.sh';
 const crew = (n: number) => CHARACTERS.slice(0, n).map((character, id) => ({ id, character, name: '' }));
+/** Everybody the stage can show: its own cast, those of roles.ts and each of its people by name (src/client/stage/README.md), and those company.ts dresses as people of the army. Anybody else would come as the student. */
+const CAST = new Set<string>([...roles, ...Object.values(ROLES).flat(), ...BOSSES, 'scribe', 'sleeper', 'survivor', 'soldier', 'netter']);
 type Level = () => SimOptions & { mission: Mission };
 const game = (level: Level, players = 1) => { const l = level(); return new Game({ mission: l.mission.id, seed: 4, players: crew(players) }, l); };
 
@@ -59,17 +64,29 @@ function same(a: ReturnType<typeof state>, b: ReturnType<typeof state>, why: str
 /** Four play the mission act by act, somebody leaves and comes back in each, and everything that is wrong is written down. */
 async function campaign(level: Level) {
   const g = game(level, 4), m = g.mission, ids = steps(m), score = (await SCORES[m.id]?.()) ?? (() => {});
-  const wrong = { late: [] as string[], four: [] as string[] }, watcher = new Timeline(), frame = new WorldFrame();
+  const wrong = { late: [] as string[], four: [] as string[] }, strangers = new Set<string>(), watcher = new Timeline(), frame = new WorldFrame();
   const look = (t: Timeline, s: Snapshot, events: SimEvent[]) => {
     const f = t.read(m, s, events);
     common(f, null, 1);
     score(f);
+    for (const n of f.notes) if (n.model === 'actor' && !CAST.has(n.role!)) strangers.add(`${n.key.replace(/\d+/g, '#')} is a "${n.role}", and nobody plays that`);
     return new Set(f.notes.map((n) => n.key.replace(/\d+/g, '#') + ':' + n.model));
   };
   // A tick begins by forgetting the events of the last one, and what the test does between two ticks sends some as well.
   let sent: SimEvent[] = [], compared = 0;
   const between = (act: () => void) => { g.events.length = 0; act(); sent.push(...structuredClone(g.events)); };
-  const watch = (s: Snapshot, events: SimEvent[]) => { if (sent.length + events.length) watcher.read(m, s, [...sent, ...events]); sent = []; };
+  // A cue or a stone is sent once. In five steps in a row it is a condition that forgot that it has happened.
+  const rows = new Map<string, [last: number, count: number]>();
+  let tick = 0;
+  const storm = (events: SimEvent[]) => {
+    tick++;
+    for (const key of new Set(events.map((e) => (e.type === 'mission' ? 'the cue ' + e.phase : e.type === 'explosion' ? 'an explosion, ' + e.kind : e.type === 'projectile' && e.kind === 'boulder' ? 'a stone' : '')))) {
+      const [last, count] = rows.get(key) ?? [0, 0], now = last === tick - 1 ? count + 1 : 1;
+      rows.set(key, [tick, now]);
+      if (key && now === 5) wrong.four.push(`${g.runtime.id}: ${key} in five steps in a row`);
+    }
+  };
+  const watch = (s: Snapshot, events: SimEvent[]) => { storm(events); if (sent.length + events.length) watcher.read(m, s, [...sent, ...events]); sent = []; };
   for (const k of ids.keys()) {
     if (k) between(() => enter(g, k));
     // The first one is the host.
@@ -83,7 +100,7 @@ async function campaign(level: Level) {
     if (Math.min(...g.s.players.filter((p) => p !== back).map((p) => Math.hypot(...p.position.map((v, i) => v - back.position[i])))) > 30) wrong.four.push(`${ids[k]}: whoever comes back stands far from the others`);
 
     // Whoever came back and the next one. After four acts it was everybody's turn, and all four stand together anyway.
-    const lines = [gone, (gone + 1) % 4].map((id) => ({ id, encoder: new SnapshotEncoder(1), decoder: new SnapshotDecoder(1), interest: new Interest(), bytes: 0 })), seconds = 5;
+    const lines = [gone, (gone + 1) % 4].map((id) => ({ id, encoder: new SnapshotEncoder(1), decoder: new SnapshotDecoder(1), interest: new Interest(), bytes: 0, ticks: 0 })), seconds = 5;
     let ticks = 0;
     play(g, 30 * (seconds + 1), (s, events, last) => {
       watch(s, events);
@@ -95,13 +112,18 @@ async function campaign(level: Level) {
         const data = line.encoder.encode(frame, { tolerance: line.interest.update(me, s.soldiers, g.viewDistance), budget: 1e5, events, ref: me.position.map(Math.round), stamp: ticks, echo: null });
         const got = line.decoder.decode(data)!;
         line.encoder.acknowledge(line.decoder.ack!);
-        // As the lab measures it: the first second carries the whole picture once, then five are counted.
-        if (ticks > 30) line.bytes += data.length;
+        // As the lab measures it: the first second carries the whole picture once, then five are counted, or fewer when the
+        // mission ends before. The limit is one for a battle, and behind the end card nobody fights.
+        if (ticks > 30 && s.objective) { line.bytes += data.length; line.ticks++; }
         assert.equal(got.events.length, events.length);
         if (last) try { arrives(ids[k], s, got); } catch (error) { wrong.four.push((error as Error).message); }
       }
     });
-    for (const line of lines) if (line.bytes / seconds > 40_000) wrong.four.push(`${ids[k]}: ${Math.round(line.bytes / seconds / 1000)} KB/s for player ${line.id}`);
+    for (const line of lines) {
+      const rate = (line.bytes / line.ticks) * 30;
+      if (line.ticks >= 30 && rate > 40_000) wrong.four.push(`${ids[k]}: ${Math.round(rate / 1000)} KB/s for player ${line.id}`);
+      if (line.ticks < 30 && g.s.objective) wrong.four.push(`${ids[k]}: nothing was counted for player ${line.id}`);
+    }
 
     between(() => work(g));
     play(g, 90, watch);
@@ -115,6 +137,7 @@ async function campaign(level: Level) {
       if (missing || extra) wrong.late.push(`${at}: ${missing && 'does not see ' + missing}${missing && extra && ', '}${extra && 'still sees ' + extra}`);
     });
   }
+  wrong.four.push(...strangers);
   if (compared < ids.length - 1) wrong.late.push(`only ${compared} of ${ids.length} acts were looked at`);
   return wrong;
 }
@@ -127,7 +150,7 @@ function checks(id: string, load: () => Promise<Level>) {
 
   test(id + ' looks the same to somebody who joins late as to somebody who was there', { skip }, async () => assert.deepEqual((await found()).late, []));
 
-  test(id + ' holds four players in every act, sends them all of it, and needs less than 40 KB/s for each', { skip }, async () => assert.deepEqual((await found()).four, []));
+  test(id + ' holds four players in every act, sends them all of it once, and needs less than 40 KB/s for each', { skip }, async () => assert.deepEqual((await found()).four, []));
 
   test(id + ' goes on the same way every time a checkpoint in the middle of an act is loaded', { skip }, async () => {
     const g = game(await level(), 2), ids = steps(g.mission);

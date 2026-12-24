@@ -3,7 +3,7 @@ import type { Vec3 } from '../../../src/shared/types.ts';
 import { ANIMS } from '../../../src/shared/constants.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { across, call, land, onIt, spin, SPIN, stagePoint, STAGE, swing, SWING, X, Z } from './machines.ts';
-import { bolts, caught, fight, fighting, PAUSE, rigs } from './fight.ts';
+import { above, bolts, caught, fight, fighting, PAUSE, rigs } from './fight.ts';
 import { dying, falling } from './big.ts';
 import { life } from './life.ts';
 import { call as lineUp } from './call.ts';
@@ -344,6 +344,7 @@ export function evening(c: C) {
   gone(c);
   lineUp(c);
   bolts(c);
+  above(c);
   scenes(c);
   dying(c);
   falling(c);

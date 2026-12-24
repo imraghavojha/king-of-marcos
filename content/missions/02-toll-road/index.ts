@@ -446,7 +446,8 @@ export default {
         { id: 'cornermen', kind: 'guard', at: 'corner', count: [3, 5, 6, 7], units: ['levy', 'levy', 'manAtArms'] },
         { id: 'stores', kind: 'camp', at: 'pumps', count: [4, 7, 8, 10], units: ['levy', 'levy', 'looter', 'priest'] },
         { id: 'shop', kind: 'looters', at: 'store', count: [2, 3, 4, 5], units: ['looter', 'looter', 'crossbowman'], contingent: 'redBoar' },
-        { id: 'drive', kind: 'patrol', at: 'drive', count: [2, 4, 5, 6] },
+        // A fixed place, so that they are there from the start. `drive` is seen from the bridge and from the gate, and nobody appears in plain view: they were missing in every third game.
+        { id: 'drive', kind: 'patrol', at: [2744, -32.2, -430], count: [2, 4, 5, 6] },
         { id: 'stables', kind: 'horses', at: 'stores', count: [2, 2, 3, 4], contingent: 'orsola' },
       ],
       pressure: { limit: 9, rest: [20, 32], mix: push },

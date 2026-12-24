@@ -42,12 +42,15 @@ export const lines = {
   idleSky: say('raghav', 'It’s right under us. Under the light.'),
   /** Under the light. */
   knock: say('dhruv', 'That’s not him. That’s somebody knocking.'),
+  breath: say('mohit', 'Big breath. Head down, and kick.'),
+  hook: say('aadin', 'Hook! Get your head under!'),
   box: say('raghav', 'My mom was a mermaid here. That’s a whole theater down there.'),
   prods: say('dhruv', 'He got me with a pole. A pole!'),
   real: say('student', 'Are you real? Say something real.'),
   shoes: say('aadin', 'Your shoes are still on the bank.'),
   foot: say('student', 'My foot’s in the grate. He brings me air. He just won’t let me go.'),
   iron: say('student', 'It won’t bend. There’s a trident on the stage. Real iron, they never cheaped out on those.'),
+  rope: say('student', 'Ring the bell up there. They always run to it.'),
   ours: say('raghav', 'That was our boat.'),
   turns: say('student', 'Hold on to each other. When he turns round, the whole lake goes with him.'),
   // The boardwalk

@@ -8,6 +8,7 @@ import { GROUPS, type GroupId } from '../../src/sim/groups/types.ts';
 import { men } from '../../src/sim/groups/list.ts';
 import { polygon } from '../../src/sim/region.ts';
 import type { Panel } from '../../src/shared/city.ts';
+import { PHASES } from '../../src/client/audio/calls.ts';
 import { arena, building, config, wall } from './arenas.ts';
 import { field } from './groups-field.ts';
 
@@ -64,7 +65,7 @@ for (const id of GROUPS)
     if (process.env.SHOW) console.log(`# ${id}: ${[...new Set(seen)].join(' ')}`);
     assert.equal(sent, 3, 'announced');
     assert.equal(formed, 0b111000, 'formed every time');
-    const act: Record<GroupId, string> = { shields: 'volley', drum: 'roll', riders: 'charge', engineers: 'built', hooks: 'swing', archers: 'rain', falcon: 'drive', smoke: 'rush' };
+    const act: Record<GroupId, string> = { shields: 'volley', drum: 'roll', riders: 'charge', engineers: 'built', hooks: 'rope', archers: 'rain', falcon: 'hunt', smoke: 'rush' };
     assert.ok(seen.includes(act[id]), `${act[id]}: only ${[...new Set(seen)].join(', ')}`);
   });
 
@@ -86,4 +87,12 @@ test('the director sends them for every other goal it knows for them, and nothin
     }
   // Only an author can name a door, a person or a captive. This street has none.
   assert.ok(never.every((x) => /door|free|steal/.test(x)), never.join(', '));
+});
+
+test('the sound knows the sign of every group, and does not take the end of an idea for one', () => {
+  const heard = (phase: string) => PHASES.findIndex(([name]) => name.test(phase)),
+    signs: Partial<Record<GroupId, string>> = { shields: 'volley', drum: 'roll', engineers: 'build', hooks: 'rope', archers: 'draw', falcon: 'hunt', riders: 'charge', smoke: 'rush' };
+  for (const [id, sign] of Object.entries(signs)) assert.ok(heard(sign!) >= 0, `${id}: ${sign}`);
+  assert.equal(heard('apart'), -1, 'nobody draws a bow when they give up');
+  assert.equal(heard('draw'), heard('volley'));
 });

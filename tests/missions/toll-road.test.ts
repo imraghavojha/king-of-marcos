@@ -481,12 +481,12 @@ test('from the broken edge to the motel, and the mission ends', () => {
 
 // ---- Life in the places we have: ten small things, see life.ts. They run without a player, and each way of meeting one ends.
 /** One player at a place in the right act. What is loud at the start of an act is over by then. */
-function visit(s: (typeof scenes)[Id], at: Vec3, seconds = 0.1) {
+function visit(s: (typeof scenes)[Id], at: Vec3, seconds = 0.1, seed = 5, from: Vec3 = [2690, -32.1, -404]) {
   // `start(1, 'strip')` stands in the dining room, and there that act is over.
-  const g = start(1);
+  const g = start(1, undefined, seed);
   if (s.acts[0] !== 'line') g.runtime.act({ goto: s.acts[0] });
   // Nobody appears in plain view, so he comes from far away. The gate falls at the start of `out`, and that is loud.
-  if (s.acts[0] === 'out') { stand(g, [2690, -32.1, -404]); hold(g, 8); }
+  if (s.acts[0] === 'out') { stand(g, from); hold(g, 8); }
   if (s.acts[0] === 'strip') { stand(g, [2500, -31, -409]); hold(g, 3); }
   stand(g, at); hold(g, seconds);
   return g;
@@ -560,21 +560,16 @@ test('life: a receipt keeps the men at the scale quiet, until a shot falls', () 
   shoot(g); hold(g, 6);
   assert.ok(clerk.some((i) => !a.view.pose[i]), 'a shot does not wake them');
 });
-test('life: the light on the roof sends the riders away, and the keys call the others to the car', () => {
-  // From where the patrol has not seen him yet: whoever is after somebody already does not care about a light.
-  const g = start(1, 'out'), a = g.s.army;
-  g.runtime.act({ director: false });
-  stand(g, place(scenes.roof, 0.9)); hold(g, 0.3);
-  const drive = () => [...Array(a.view.count).keys()].filter((i) => a.hp[i] > 0 && a.groups[a.group[i]] === 'drive');
-  hold(g, 3, Button.use);
-  // They ride up from somewhere he does not see them come from, after that.
-  for (let i = 0; i < 60 && !drive().length; i++) { stand(g, [2590, -31.7, -411]); hold(g, 0.2); }
-  const were = drive().length; hold(g, 0.5);
-  assert.ok(were > 0 && drive().every((i) => a.view.pose[i] === FLEES), 'they still ride about');
-  // Two who stand about near by, instead of whoever the streets happen to send.
-  const k = visit(scenes.window, place(scenes.window, 0.9));
-  for (const z of [-398, -401]) k.runtime.act({ spawn: { unit: 'levy', at: [2706, -32, z], group: 'passers', yaw: 0, pose: 'guard' } });
-  const events = hold(k, 2, Button.use);
+test('life: the light on the roof sends the patrol away, and the keys call the others to the car', () => {
+  // With a place to look for, instead of a fixed one, the patrol was missing in the first three of these: it appears unseen, and that place is seen from far.
+  for (const seed of [4, 7, 10, 5]) {
+    const g = visit(scenes.roof, place(scenes.roof, 0.9), 0.1, seed), a = g.s.army, drive = () => [...Array(a.view.count).keys()].filter((i) => a.hp[i] > 0 && a.groups[a.group[i]] === 'drive');
+    assert.ok(drive().length > 0, `seed ${seed}: there is no patrol on the drive`);
+    hold(g, 3.5, Button.use);
+    assert.ok(drive().every((i) => a.view.pose[i] === FLEES), `seed ${seed}: they still walk about`);
+  }
+  // Out of a quiet camp. Whoever has been woken by the gate is after him already, and does not go to look at a car.
+  const k = visit(scenes.window, place(scenes.window, 0.9), 0.1, 5, [2585, -31.7, -411]), events = hold(k, 2, Button.use);
   assert.ok(events.some((e) => e.type === 'heard' && e.goes), 'nobody goes to look at the car');
 });
 test('life: what goes on is the same after a restore', () => {

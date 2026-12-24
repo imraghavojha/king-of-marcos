@@ -1,7 +1,7 @@
 import { anim as A } from '../state.ts';
 import { warned } from '../pressure.ts';
 import { dissolve, registerPlan, type Band, type Plan } from '../bands.ts';
-import { face, front, gathered, line, off, reached, room, spot, step, target, type Front } from './ground.ts';
+import { face, front, gathered, line, off, reached, room, spot, step, target, patient, type Front } from './ground.ts';
 
 // Smoke, and behind it more and more feet. Then for a second nothing. Then a cry, and all of them at once, at a run, to
 // the place where he stood when they cried. Whoever is somewhere else by then sees a handful of men without breath.
@@ -50,14 +50,14 @@ const smoke: Plan<State> = {
       to = target(c, s),
       foot = c.in('foot');
     if (!to || s.stuck > 60 || (s.rushes >= RUSHES && c.phase === 'near')) {
-      c.enter('loose');
+      c.enter('apart');
       for (const i of foot) c.call(i);
       return dissolve(g, c.data, false);
     }
     const running = c.phase === 'cry' || c.phase === 'rush';
     // Smoke hides them from him, and that is no reason to lose the order.
     s.loose = c.phase !== 'open' && !running && !gathered(c, s) && !thick(c, s);
-    if (s.loose) return;
+    if (s.loose || (s.hid && c.phase === 'near')) return;
     if (c.phase === 'form') {
       face(s, p[0], p[2], 0.3);
       if (c.age > 60) c.enter('near');
@@ -174,4 +174,4 @@ const smoke: Plan<State> = {
     );
   },
 };
-registerPlan(smoke);
+registerPlan(patient(smoke));

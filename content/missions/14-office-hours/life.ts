@@ -7,6 +7,7 @@ import { host, mark, reach, since } from '../06-home-court/host.ts';
 import { bang, cast, doing, engage, hurt, leave, one, play, rise, round, seen, tell, type Step } from '../10-epiphany/cast.ts';
 import { flat, slots } from '../10-epiphany/trial.ts';
 import { areas, targets } from './places.ts';
+import { way, wayMen } from './way.ts';
 import { fired } from './works.ts';
 
 // Ten small things that go on in these offices whether anybody comes or not. docs/LIFE.md says what they are for, NOTES.md has a line for
@@ -359,6 +360,7 @@ export const lifeSetup: Action[] = [
   one('life/stamp/clerk', 'priest', CLERK), one('life/stamp', 'engineer', queue(0)), one('life/stamp', 'levy', queue(1)), one('life/stamp', 'engineer', queue(2)),
   one('life/wait', 'priest', by(DESK, 0, -0.9)), one('life/planes', 'levy', FOLDER), one('life/planes/clerk', 'priest', by(FILES, 0, 0.9)),
   one('life/hours', 'levy', GUESTS[0]), one('life/hours', 'levy', GUESTS[1]), one('life/fish', 'levy', SIDE_DOOR), ...[0, 1, 2].map((k) => one('life/aim', 'levy', shooter(k))),
+  ...wayMen,
 ];
 const use = (id: string, at: Vec3, up: number, radius: number, work?: number) => ({ id: 'life/' + id, at: [at[0], at[1] + up, at[2]] as Vec3, via: 'use' as const, radius, ...(work && { work }), actions: [] as Action[] });
 /** The radius is measured from the feet to a point at chest height, so on the ground it is a good third of a metre less.
@@ -382,4 +384,6 @@ export const lifeOff: Action[] = lifeProps.map((p) => ({ setProp: p.id, active: 
 export function life(c: C) {
   if (mark(c, 'life')) for (const group of GROUPS) engage(c, group);
   for (const does of [printer, wedge, flag, stamp, wait, hats, planes, hours, fish, aim]) does(c);
+  // The way through the gun. It comes last, so that a red flag goes before it.
+  way(c);
 }
