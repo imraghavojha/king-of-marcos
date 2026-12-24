@@ -2026,7 +2026,8 @@ What the big moment says (`12-quiet-floor/fire.ts`). Nothing here has a sound ye
 | bridge/more | The second wave comes out from under the roof. |
 | winch/turns | A man on the fighting floor winds the eye up out of reach. |
 | winch/free | Nobody holds the winch any more. The eye drops back to where it was. |
-| ladders/up | Two ladders against the parapet, left of the bridge. |
+| ladders/both | More than one of the crew is here: then there are two ladders. Somebody who is alone gets the one beside the bridge. |
+| ladders/up | The ladders against the parapet, left of the bridge. |
 | ladderFar | The head of the ladder further from the bridge. Whoever pushes is rid of it. |
 | ladderNear | The head of the one beside the bridge. |
 | ladderFar/topple | It goes over backwards, with everybody on it. |
@@ -2037,8 +2038,8 @@ What the big moment says (`12-quiet-floor/fire.ts`). Nothing here has a sound ye
 | door/on | A man hangs on to the outside of the door. |
 | door/off | He does not any more. |
 | hook/on | The cable is in. |
-| bridge/tips | The whole tower leans, and everything on it slides. |
-| tower/falls | It goes over along the drive. |
+| bridge/tips | The whole tower leans, and everything on it slides. 4.8 s later it hangs still until everybody stands on the roof again. |
+| tower/falls | It goes on, over along the drive, and lies 5 s later. |
 | tower/lands | Timber and dust on the road. |
 
 **The other line** (`13-bus-loop/turn.ts`, the sign drawn by `stage/missions/13-life.ts`)

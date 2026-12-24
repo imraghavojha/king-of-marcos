@@ -33,7 +33,10 @@ PLAN.md says what it is. This says where things are.
 
 **The bridge, second version**
 - The first wave stands on the bridge before it comes down: two pavises, the one with the hook, five more, and two on the outside who go over the side when it hits. The second wave comes when three are left, or after 16 s.
-- Two ladders, both left of the bridge: right of it the roof has a gap. Climbers are helped over the parapet and stumble four metres in, because beside the wall they would look for another way. Push a ladder and it is gone.
+- The moment begins along the wall (`wallside`), three metres before it, and the marker lies just beyond the wall and not before it (`SIGN`). With the walk at human speed somebody was there, had turned round again and gone before it began.
+- The tower only comes up when everybody on the roof has had the street before him for two and a half seconds, and for longer than he did not (`looked` in bridge.ts), at the latest after ten: whoever turns away or is hit just then still gets to see it.
+- When it tips, it hangs still at `HANGS` until everybody stands on the roof again (`home`), at most eighteen seconds after it began. It fell by the clock before, while somebody was still climbing back over the wall. The hold moves both start times of `keep`, so that what stands loose on it waits too.
+- Two ladders for a crew, one (`ladderNear`) for somebody who is alone: the second was the same thing over again, with the hook already in his hand. In the one game compared this took the act from 184 s to 126 s. Both left of the bridge: right of it the roof has a gap. Climbers are helped over the parapet and stumble four metres in, because beside the wall they would look for another way. Push a ladder and it is gone.
 - A man at a winch holds the iron eye out of reach. It comes down when he falls, or after 28 s.
 - `clearDecks` keeps the stairs empty while everybody looks at the tower. Two who came up behind the players were enough to turn them round.
 - Nobody can sit in the bus during `tower`: a test player drove it to and fro for five minutes.
