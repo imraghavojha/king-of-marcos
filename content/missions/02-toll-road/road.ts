@@ -333,8 +333,8 @@ export function calledOff(c: C) {
   if (mark(c, 'called/off')) { c.act({ signal: 'host/recall' }); c.act(lines.recall); }
   letGo(c);
 }
-/** Two engines catch, and every lamp on the lot goes on at once. They have seen this morning what comes after that. */
-export function engines(c: C) {
+/** The first seconds of an act in which nobody is after them any more: the sign goes dark and they are lost from sight, or two engines catch, and everybody has seen this morning what comes after that. */
+export function scatter(c: C) {
   if (c.elapsed > 0.5 && c.elapsed < 14) letGo(c);
 }
 /** The gate lies in the road. Whoever stood there to keep it shut has nothing left to do here, and does not want to be asked about it. */

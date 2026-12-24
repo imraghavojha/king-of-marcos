@@ -1,7 +1,7 @@
 import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../src/sim/mission.ts';
 import type { UnitId, Vec3 } from '../../../src/shared/types.ts';
 import { areas, barrier, clock, closed, deck, fires, GATE, HOOK, ladders, motelDoors, NORTH, queue, ranks, SOUTH, starts, tollGate, truckAt } from './places.ts';
-import { aboard, along, board, calledOff, engines, gateLost, caltrops, tough, calm, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, onDeck, open, riding, settled, pullBack, shies, remains, spears, strays, through, truck, wedged } from './road.ts';
+import { aboard, along, board, calledOff, scatter, gateLost, caltrops, tough, calm, convoy, convoyAt, dismiss, free, freed, gate, gateFalls, onDeck, open, riding, settled, pullBack, shies, remains, spears, strays, through, truck, wedged } from './road.ts';
 import { keepFires } from './fires.ts';
 import { camp, trodden } from './camp.ts';
 import { host as game, mark, since } from '../06-home-court/host.ts';
@@ -96,9 +96,6 @@ const gateBeacon = (c: C) => {
   if (c.id !== 'gate') return 'gate';
   if (!freed(c)) return 'bar';
   if (c.counters.towing !== undefined) return 'gate';
-  // Something that pulls stands there with its lights on, and whoever is on foot beside it is shown that first.
-  const who = foremost(c), pulls = [truck(c), c.vehicle('one')].find((v) => who?.vehicle === null && v && v.health > 0 && v.held === undefined && !v.occupants.length && Math.hypot(v.position[0] - who.position[0], v.position[2] - who.position[2]) < 60 && Math.hypot(v.position[0] - HOOK[0], v.position[2] - HOOK[2]) > 14 && v.position[0] < 2540 && v.position[1] < -28);
-  if (pulls && who!.position[0] < 2500) return pulls.position;
   return c.prop('hook')?.active || c.players.some((p) => p.vehicle !== null) ? 'hook' : 'windlass';
 };
 /** Where each act ends, for whoever is furthest along. */
@@ -395,20 +392,20 @@ export default {
       goal: 'Batteries to the cars',
       region: everywhere,
       beacon: (c) => down(c) ?? (there(c) ? (fitted(c, 'one') ? HOODS.two : HOODS.one) : c.players.some((p) => p.dragging === 'cart/pull') ? CARS_AT : c.prop('cart/pull')!.position),
-      // The sign is dark now, and the cars stand there with their hoods up.
-      arrive: [{ director: true }, { weather: 'rain', hour: clock(17, 26) }, cue('sign/dark'), ...[...CREW, 'posse'].map((group): Action => ({ group, pose: 'flee' })), { reward: 'ammo', at: [2390.6, -28.2, -357] }],
-      population: [
-        { id: 'keepers', kind: 'guard', at: 'penned', count: [3, 3, 4, 5], units: ['porter', 'looter', 'levy'] },
-        { id: 'hoods', kind: 'looters', at: 'lot', count: [3, 4, 5, 6], units: ['engineer', 'levy', 'looter'] },
-      ],
+      // The sign is dark now, and the cars stand there with their hoods up. Whoever came after Ines loses them in that, and nobody is here:
+      // quiet until the wheels turn on the gravel.
+      quiet: true,
+      arrive: [{ director: false }, { weather: 'rain', hour: clock(17, 26) }, cue('sign/dark'), ...[...CREW, 'posse'].map((group): Action => ({ group, pose: 'flee' })), { reward: 'ammo', at: [2390.6, -28.2, -357] }],
       pressure: { limit: 8, rest: [22, 34], mix: onFoot, mobs: false },
       beats: [
         ...always,
+        alive('dark', scatter),
+        { id: 'heardThem', when: (c) => since(c, 'cart/moves') > 1 || c.elapsed > 30, actions: [{ director: true }] },
         { id: 'inesSays', when: (c) => c.elapsed > 0.6 && !!c.near('dining', 45), actions: [lines.inesHome] },
         { id: 'dead', gap: 3, when: (c) => c.elapsed > 4, actions: [lines.dead] },
         { id: 'cartSeen', gap: 2.5, when: (c) => c.elapsed > 8 && c.counters['cart/moves'] === undefined, actions: [lines.cartSeen] },
         // They hear the wheels on the gravel. From the road with shields, and then from behind the place.
-        { id: 'wheels', when: (c) => since(c, 'cart/moves') > 2 && (crew(c, [wall(4, 2, 'frontage', true)], [takers('innLot')], [send(['levy', 'spearman', 'levy'], 'frontage', 'rush')]), true), actions: [{ group: 'hoods', pose: 'join' }] },
+        { id: 'wheels', when: (c) => since(c, 'cart/moves') > 2 && (crew(c, [wall(4, 2, 'frontage', true)], [takers('innLot')], [send(['levy', 'spearman', 'levy'], 'frontage', 'rush')]), true), actions: [] },
         { id: 'behind', when: (c) => since(c, 'cart/there') > 3 && (crew(c, [takers('washer')], [send(['levy', 'manAtArms', 'levy', 'crossbowman'], 'washer', 'rush')]), true), actions: [] },
         { id: 'all', gap: 1, when: ready, actions: [lines.batteriesIn] },
       ],
@@ -421,13 +418,13 @@ export default {
       region: everywhere,
       beacon: (c) => down(c) ?? gateBeacon(c),
       quiet: true,
-      arrive: [{ director: false }, { weather: 'rain', hour: clock(17, 30) }, { reward: 'heal', at: [2405.4, -28.9, -383.6] }, ...['hoods', 'keepers', 'toll', 'rush'].map((group): Action => ({ group, pose: 'flee' })), { reward: 'repair', at: [2394, -28.6, -372] }, cue('gate/fires'),
+      arrive: [{ director: false }, { weather: 'rain', hour: clock(17, 30) }, { reward: 'heal', at: [2405.4, -28.9, -383.6] }, ...['toll', 'rush'].map((group): Action => ({ group, pose: 'flee' })), { reward: 'repair', at: [2394, -28.6, -372] }, cue('gate/fires'),
         // What is left of the wall sees no way down to them, and goes to the ramp.
         ...['wallLeft', 'wallMiddle', 'wallRight', 'bows'].map((group): Action => ({ group, pose: 'flee' }))],
       pressure: { limit: 7, rest: [26, 40], mix: under },
       beats: [
         ...always,
-        alive('engines', engines),
+        alive('engines', scatter),
         // The road belongs to whoever sits at one of the wheels, until they are close to the gate or take too long.
         { id: 'go', when: (c) => c.elapsed > 50 || c.counters.heard !== undefined || !!c.near('mouth', 30), actions: [{ director: true }] },
         { id: 'chain', gap: 2, when: (c) => !!c.near('hook', 16) && c.counters.towing === undefined, actions: [lines.chain] },

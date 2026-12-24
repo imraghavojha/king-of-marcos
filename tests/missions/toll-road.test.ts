@@ -791,7 +791,7 @@ test('the batteries: one pulls, both hoods, and with somebody at the second it t
   const took = (helps: boolean) => {
     const g = start(1, 'batteries'), c = g.runtime, p = g.s.players[0];
     c.act({ director: false });
-    const quiet = () => { for (const i of men(g, 'keepers', 'hoods', 'toll', 'rush')) c.retire(g.s.army.view.id[i]); };
+    const quiet = () => { for (const i of men(g, 'toll', 'rush')) c.retire(g.s.army.view.id[i]); };
     hold(g, 0.5); quiet();
     assert.ok(c.vehicle('one')!.held !== undefined && c.vehicle('two')!.held !== undefined, 'nothing to start them with');
     if (helps) {
@@ -812,12 +812,27 @@ test('the batteries: one pulls, both hoods, and with somebody at the second it t
   const alone = took(false), two = took(true);
   assert.ok(two < alone * 0.7, `${two} ticks with a hand, ${alone} without`);
 });
+test('the batteries: whoever came after them loses them in the dark, and nobody comes until the wheels turn', () => {
+  const g = start(1, 'batteries'), c = g.runtime, a = g.s.army;
+  // One of those who were after them, not far from the cart.
+  c.act({ spawn: { unit: 'levy', at: [2420, -29.4, -362], group: 'posse2', yaw: 0 } });
+  hold(g, 13);
+  assert.equal(men(g, 'posse2').filter((i) => a.view.pose[i] !== FLEES).length, 0, 'he has given up');
+  assert.equal(g.s.director.enabled, false);
+  assert.equal(c.counters['cart/moves'], undefined);
+  stand(g, [CART[0], CART[1], CART[2] - 1.3]);
+  hold(g, 0.3, Button.use);
+  walk(g, [2403, -28.7, -360], { use: Button.use });
+  hold(g, 1.5);
+  assert.ok(c.counters['cart/moves'] !== undefined);
+  assert.equal(g.s.director.enabled, true, 'now they have heard it');
+});
 for (const [how, holds] of [['only fiddles with it', (t: number) => t % 40 < 12], ['holds it and stands there', () => true]] as const)
   test('the batteries: the cart gets there with somebody who ' + how, () => {
     const g = start(1, 'batteries'), c = g.runtime, p = g.s.players[0];
     c.act({ director: false });
     for (let i = 0; i < 110 * 30 && !there(c); i++) {
-      for (const k of men(g, 'keepers', 'hoods', 'toll', 'rush')) c.retire(g.s.army.view.id[k]);
+      for (const k of men(g, 'toll', 'rush')) c.retire(g.s.army.view.id[k]);
       const cart = c.prop('cart/pull')!.position;
       if (Math.hypot(p.position[0] - cart[0], p.position[2] - cart[2]) > 2) stand(g, [cart[0], cart[1], cart[2] - 1]);
       hold(g, 1 / 30, holds(i) ? Button.use : 0);
@@ -913,7 +928,7 @@ test('the stage: whoever joins late sees Ines, the cart and the hoods as everybo
   const way = hold(g, 9);
   assert.ok(g.runtime.person('ines'));
   assert.ok(!same(g, t, 'on foot', way).includes('person:ines'), 'she is not in two places');
-  const b = start(1, 'batteries'), u = new Timeline(), quiet = () => { for (const i of men(b, 'keepers', 'hoods', 'toll', 'rush')) b.runtime.retire(b.s.army.view.id[i]); return false; };
+  const b = start(1, 'batteries'), u = new Timeline(), quiet = () => { for (const i of men(b, 'toll', 'rush')) b.runtime.retire(b.s.army.view.id[i]); return false; };
   b.runtime.act({ director: false });
   assert.deepEqual(same(b, u, 'by the fence', hold(b, 1, 0, quiet)), ['batteries', 'openHoodone', 'openHoodtwo']);
   assert.equal(same(b, u, 'between the cars', hold(b, 150, 0, () => { quiet(); return there(b.runtime); })).length, 5);
