@@ -1,0 +1,24 @@
+import * as T from 'three/webgpu';
+import { Make, type Thing } from './make.ts';
+import { material } from './material.ts';
+import { theatre } from './theatre.ts';
+
+export const things = { ...theatre };
+export type ThingName = keyof typeof things;
+export { kingHangs, MOUTH } from './theatre.ts';
+
+export const isThing = (model: string): model is ThingName => model in things;
+
+const drawn = new Map<ThingName, T.BufferGeometry>();
+/** Its shape alone. Drawn once and then kept. */
+export function shape(name: ThingName): T.BufferGeometry {
+  let g = drawn.get(name);
+  if (!g) { const m = new Make(); (things[name] as Thing).draw(m); drawn.set(name, (g = m.bake())); }
+  return g;
+}
+/** For make() in ../index.ts: a mesh with the one material all things share. */
+export function build(name: ThingName): T.Mesh {
+  const g = shape(name), mesh = new T.Mesh(g, material());
+  mesh.name = name; mesh.receiveShadow = true; mesh.castShadow = g.boundingSphere!.radius > 0.12;
+  return mesh;
+}
