@@ -1,17 +1,17 @@
 state: working
-step: net7: all 16 network jobs done and usable; running: life.ts for eight missions and the check of the worse places with other seeds
+step: net7: network (16 jobs) and life.ts are done and usable; the check of the worse places with other seeds is still running
 
 **NOTHING OF MINE IS MISSING IN BUILD** (checked against 552917bc: groups, their tests and `tools/lab/crew.ts` are the same there, and `ready.patch` is in). **Open is only `src/sim/groups/patches/stones.patch`:** it lies in build, is not applied, and still fits.
 
 ## Measured: the new walk that goes live (ec0bb15b, `net7/`)
-Commit ec0bb15b on `cloud/new-walk`, your command word for word, four players, 80 and 150 ms, missions 01, 02, 03, 04, 05, 06, 11, 13. **All 16 network jobs ran to the end without an error.** `life.ts` for the eight is running. Raw output: `net7/*.txt`.
+Commit ec0bb15b on `cloud/new-walk`, your command word for word, four players, 80 and 150 ms, missions 01, 02, 03, 04, 05, 06, 11, 13. **All 16 network jobs ran to the end without an error.** `life.ts`: 63 of 64 cases good, below. Raw output: `net7/*.txt`.
 
 **In short**
 - **The walk itself does not speak against going live.** Over the eight missions there are 10.3 corrections over 5 cm a minute at 80 ms and 9.7 at 150 (net6 new: 11.9 and 12.8, old: 11.0 and 12.4); over 30 cm about the same as before. Nothing that was said got lost, late or doubled.
-- **Clearly worse, 1: at the wheel in 02.** The driver's car is corrected twice as often: 219 → 415 times at 80 ms, 187 → 403 at 150, mostly by 5 to 6 cm. That is the car and not the walk.
-- **Clearly worse, 2: somebody on the ground in a moving boat, 05 `reeds`, 150 ms.** He is corrected 47 cm in every step for over three seconds, seconds 11 to 15: the server moves him with the boat, his own machine leaves him where he is. Seen once.
+- **Correction: 02 is not worse.** The first version said that the driver is corrected twice as often (187 → 403 at 150 ms). Nearly all of it is exactly 5.0 cm, on cars that hardly move: `wedged()` in `content/missions/02-toll-road/road.ts:75` frees a car that is stuck between wrecks, 5 cm in every step. The code is old; the bots were stuck longer this time. Without it: 91 → 88 corrections at 150 ms.
+- **One real fault, but an old one: 05 `reeds`, 150 ms.** The driver of the boat goes down at 14 m/s and lies on the deck. `carryDeck` in `src/sim/water.ts:22` takes him along on the server, his own machine leaves him where he is: 47 cm in every step for over three seconds. That code is the same in 552917bc.
 - **Worse, small: 06 `dark` and `box`, 80 ms**, carried along by a crowd, 5 to 10 cm at a time.
-- **Look at this one: 04, the ladder of the tower.** From the middle of `The tower` on, two of the four go up and down the ladder at [1264, −36 to −22, −178] until the end. I do not know yet whether that is the bot or the game. **So the low numbers of 04 are too good.**
+- **A bug in the game, old as well: 04, the ladder of the tower**, [1264, −36 to −22, −178]. Whoever climbs *down* it and walks away from the wall with W falls off at the foot, takes hold again, falls off again, and does not get away in ten seconds. The same in 552917bc. Walking up to it from the ground and climbing up is fine. Here it held two of the four from `The tower` to the end, because `--tour` jumps away before the mission closes the ladder. **So the low numbers of 04 are too good**; its last three acts are being played one by one.
 
 **Being checked right now:** these places with other seeds, on 552917bc and on ec0bb15b.
 

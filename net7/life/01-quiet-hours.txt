@@ -1,0 +1,8 @@
+01-quiet-hours late: good (9 s)
+01-quiet-hours loading: good (8 s)
+01-quiet-hours back: good (19 s)
+01-quiet-hours host: good (12 s)
+01-quiet-hours lost: good (11 s)
+01-quiet-hours down: good (8 s)
+01-quiet-hours asleep: good (10 s)
+01-quiet-hours stall: good (5 s)

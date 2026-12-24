@@ -1,0 +1,8 @@
+11-last-mile late: good (11 s)
+11-last-mile loading: good (15 s)
+11-last-mile back: good (42 s)
+11-last-mile host: good (16 s)
+11-last-mile lost: good (15 s)
+11-last-mile down: good (13 s)
+11-last-mile asleep: good (20 s)
+11-last-mile stall: good (6 s)
