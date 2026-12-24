@@ -15,6 +15,7 @@ import { barAt, DOCK, doorways, HERS, JUDGE, ladders, middle, NORTH_DOOR, READER
 import { passed, WAIT } from '../../content/missions/10-epiphany/moment.ts';
 import { BAG, BASKET, CAKE, DOORS, LANDED, PANE, PLUG, SILL_OUT, SLEEPER, SLICE, SNOWMEN, TREE, VIGIL } from '../../content/missions/10-epiphany/life.ts';
 import { ENGINE, HOUSES, PANEL, OUTSIDE, PHONES, PULLS, SONG, TABLE, TRACK } from '../../content/missions/10-epiphany/list.ts';
+import { next as nextTo, SILL_A, SILL_B, WEDGE } from '../../content/missions/10-epiphany/door.ts';
 import { TALKS } from '../../content/missions/10-epiphany/market.ts';
 import { COUNTER, FIRE, RUG, SEAT, SALE } from '../../content/missions/10-epiphany/stalls.ts';
 import { startAt } from '../../src/lab/adapter.ts';
@@ -315,7 +316,8 @@ test('over the roofs: the mast, the run, the dome and down, and nobody is left o
   assert.ok(passed(c) && g.s.players.every((p) => p.health > 0 && p.position[1] < -21 && flat(p.position, HUNG) < 8), g.s.players.map((p) => p.position.map(Math.round)).join(' | '));
   run(g, 10, { until: () => act(g) === 'court' });
   assert.equal(act(g), 'court');
-  assert.equal(g.world.course!.def.pieces?.length, 8);
+  // Eight of the mast and the dome, and the front door of the taproom.
+  assert.equal(g.world.course!.def.pieces?.length, 9);
 });
 test('whoever keeps walking off the open end of the planks stands on the last board, and still comes down with them', () => {
   const g = start(), c = ctx(g), p = g.s.players[0];
@@ -1054,19 +1056,19 @@ test('the beam goes over whoever ducks, two of them can carry it, and one cannot
   assert.ok(carryUp(j, HERS, 0, (n) => { if (n === 60) for (const i of men(j, 'beam').slice(0, 3)) j.s.army.hp[i] = 0; }).at[2] < 648, 'one of them can');
 });
 /** Takes hold of it and walks, `hands` of them. Seconds until it is out, or -1. */
-function haulOut(g: Game, hands: number, seconds = 90): number {
-  const it = g.s.props.find((p) => p.id === 'generator')!, leg = g.s.players.map(() => 1), way: Vec3[] = [...TRACK, [OUTSIDE[0], OUTSIDE[1], OUTSIDE[2] + 4]];
+function haulOut(g: Game, hands: number, seconds = 90, gone = ['looks', 'l1', 'doors'], each?: () => void): number {
+  const it = g.s.props.find((p) => p.id === 'generator')!, far: Vec3 = [OUTSIDE[0], OUTSIDE[1], OUTSIDE[2] + 4];
   g.s.players.forEach((p, k) => { p.position = [ENGINE[0] + 0.2, ENGINE[1], ENGINE[2] + 0.9 + k * 0.7]; p.velocity = [0, 0, 0]; });
   for (let i = 0; i < seconds * 30; i++) {
     // One before the other, there is no room for two between the tables.
     g.s.players.forEach((p, k) => {
       p.health = 100;
-      while (leg[k] < way.length - 1 && flat(p.position, way[leg[k]]) < 0.3) leg[k]++;
-      const to = way[leg[k]], waits = k >= hands || flat(p.position, it.position) > 1.4 + k * 0.7;
+      const point = nextTo(ctx(g), p.position, TRACK), to = point === OUTSIDE || flat(point, OUTSIDE) < 0.1 ? far : point, waits = k >= hands || flat(p.position, it.position) > 1.4 + k * 0.7;
       g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: waits ? 0 : 1, yaw: Math.atan2(p.position[0] - to[0], p.position[2] - to[2]), pitch: 0, weaponSlot: 0, buttons: k < hands ? Button.use : 0 });
     });
     g.tick();
-    for (const group of ['looks', 'l1']) for (const j of men(g, group)) g.s.army.hp[j] = 0;
+    for (const group of gone) for (const j of men(g, group)) g.s.army.hp[j] = 0;
+    each?.();
     if (ctx(g).used('generator')) return i / 30;
   }
   return -1;
@@ -1078,23 +1080,71 @@ test('the generator: one drags it out, two are faster, and with nobody’s hand 
   // Nobody touches it, somebody is near, and a friend of hers comes down and pushes.
   const g = start(), events: SimEvent[] = [], it = g.s.props.find((p) => p.id === 'generator')!;
   startAt(g, 'drag');
-  let most = 0;
+  const came = new Set<number>();
   for (let n = 0; n < 120 && act(g) === 'drag'; n++) {
     const was = [...g.s.props.find((p) => p.id === 'generator')!.position];
     events.push(...run(g, 1, { at: [was[0] + 1.6, was[1], was[2] + 1.6] }));
-    most = Math.max(most, men(g, 'looks').length);
+    for (const k of ['looks', 'doors']) for (const j of men(g, k)) came.add(g.s.army.view.id[j]);
     // Whoever is near keeps the others off her.
     const { view: v, hp } = g.s.army;
     if (n % 6 === 5) for (let j = 0; j < v.count; j++) if (!v.pose[j] && flat([v.x[j], 0, v.z[j]], was) < 9) hp[j] = 0;
   }
   assert.equal(act(g), 'power');
-  assert.ok(most >= 3 && said(events, 'engine/drags'), `${most} came to see`);
+  assert.ok(came.size >= 4 && said(events, 'engine/drags'), `${came.size} came to see`);
   assert.ok(flat(g.s.props.find((p) => p.id === 'generator')!.position, OUTSIDE) < 1.3 && it);
   // Far away nobody works for them.
   const h = start();
   startAt(h, 'drag');
   run(h, 60, { at: FAR });
   assert.ok(act(h) === 'drag' && flat(h.s.props.find((p) => p.id === 'generator')!.position, ENGINE) < 0.1);
+});
+const shutAt = (g: Game) => (g.s.counters['door/share'] ?? 0) / 100, leafIn = (g: Game) => g.world.blocked(SILL_A[0], SILL_A[1] + 0.1, SILL_A[2] - 0.05, 0.3, 1.6);
+test('the front door: two of them shut it in front of him, wedge it, and the thing goes out by the other opening', () => {
+  const g = start(), share: number[] = [];
+  startAt(g, 'drag');
+  assert.ok(!leafIn(g), 'it is shut from the beginning');
+  // Whoever is slower than they are.
+  const it = () => g.s.props.find((p) => p.id === 'generator')!.position, events: SimEvent[] = [];
+  g.s.props.find((p) => p.id === 'generator')!.position = [-168.05, -25.4, 651];
+  for (let n = 0; n < 30 && g.s.counters['door/shut'] === undefined; n++) { events.push(...run(g, 1, { at: [-168, -25.4, 646] })); for (const j of men(g, 'looks')) g.s.army.hp[j] = 0; share.push(shutAt(g)); }
+  assert.ok(said(events, 'door/looks') && phases(events).filter((k) => k === 'door/wedge').length >= 4 && said(events, 'door/brace'));
+  assert.ok(share.at(-1) === 1 && share.filter((k) => k > 0 && k < 1).length >= 3, `all at once: ${share}`);
+  assert.ok(leafIn(g) && g.s.props.find((p) => p.id === 'wedge')!.active);
+  for (const j of men(g, 'doors')) g.s.army.hp[j] = 0;
+  const way: Vec3[] = [];
+  g.s.players[0].position = [-168.05, -25.4, 652.2];
+  let out = -1;
+  for (let i = 0; i < 40 * 30 && out < 0; i++) {
+    const p = g.s.players[0], point = nextTo(ctx(g), p.position, TRACK), to: Vec3 = flat(point, OUTSIDE) < 0.1 ? [OUTSIDE[0] - 4, OUTSIDE[1], OUTSIDE[2]] : point;
+    p.health = 100;
+    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: flat(p.position, it()) > 1.4 ? 0 : 1, yaw: Math.atan2(p.position[0] - to[0], p.position[2] - to[2]), pitch: 0, weaponSlot: 0, buttons: Button.use });
+    g.tick();
+    for (const k of ['looks', 'l1']) for (const j of men(g, k)) g.s.army.hp[j] = 0;
+    way.push([...it()]);
+    if (ctx(g).used('generator')) out = i / 30;
+  }
+  assert.ok(out > 5 && out < 32, `out after ${out} s, at ${it()}`);
+  assert.ok(way.some((p) => flat(p, SILL_B) < 1) && !way.some((p) => flat(p, SILL_A) < 1), 'it goes through a shut door');
+  // Then nobody needs it shut any more.
+  run(g, 3, { at: CORD });
+  assert.ok(shutAt(g) === 0 && !leafIn(g), 'it stays shut for the rest of the evening');
+});
+test('the front door: whoever stops the two keeps it, whoever stands in it as well, and from outside the wedge can be knocked away', () => {
+  const begin = () => { const g = start(); startAt(g, 'drag'); run(g, 1, { at: [-168, -25.4, 646] }); g.s.props.find((p) => p.id === 'generator')!.position = [-168.05, -25.4, 651]; return g; };
+  const g = begin();
+  run(g, 20, { at: [-168, -25.4, 646], until: () => shutAt(g) > 0.3 });
+  assert.ok(shutAt(g) > 0.3);
+  for (const j of men(g, 'doors')) g.s.army.hp[j] = 0;
+  run(g, 3, { at: [-168, -25.4, 646] });
+  assert.ok(shutAt(g) === 0 && g.s.counters['door/shut'] === undefined);
+  const h = begin();
+  run(h, 15, { at: SILL_A });
+  assert.ok(shutAt(h) < 0.1 && !leafIn(h), 'they shut it on him');
+  const j = begin();
+  run(j, 30, { at: [-168, -25.4, 646], until: () => j.s.counters['door/shut'] !== undefined });
+  assert.equal(shutAt(j), 1);
+  run(j, 3, { at: [WEDGE[0], -25.3, WEDGE[2] + 1], buttons: Button.use });
+  assert.ok(shutAt(j) === 0 && !leafIn(j) && !j.s.props.find((p) => p.id === 'wedge')!.active, 'the wedge stays');
 });
 /** Living men of those who come through the dark, and how far each of them is from the engine. */
 const inTheDark = (g: Game) => men(g, 'dark').map((i) => { const v = g.s.army.view; return { i, d: flat([v.x[i], 0, v.z[i]], OUTSIDE), at: [v.x[i], v.y[i], v.z[i]] as Vec3 }; });

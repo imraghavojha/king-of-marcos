@@ -1,3 +1,4 @@
+import { leaf } from './door.ts';
 import { Course, toLocal, toWorld, type CourseDef, type Key, type Piece } from '../../../src/shared/course.ts';
 import { newMotion } from '../../../src/shared/movement.ts';
 import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
@@ -174,7 +175,7 @@ const stone: Piece = {
   cues: [{ t: FLIGHT, what: 'break', energy: 1 }],
 };
 export const course: CourseDef = {
-  pieces: [...ringPieces, mast, deck, star, last, stone, gangway],
+  pieces: [...ringPieces, mast, deck, star, last, stone, gangway, leaf],
   // Whoever slips off it has a second chance.
   edges: [...[-1, 1].map((z) => ({ id: z < 0 ? 'plankEast' : 'plankWest', on: 'bridge', a: [-3.2, 0.05, z * (WIDE + 0.02)] as Vec3, b: [3.2, 0.05, z * (WIDE + 0.02)] as Vec3, out: [0, z] as [number, number] })), ...[-1, 1].map((x) => ({ id: x < 0 ? 'west' : 'east', on: 'mast', a: [x * 1.02, 1, -SIDE] as Vec3, b: [x * 1.02, LONG - 1, -SIDE] as Vec3, out: [x, 0] as [number, number] }))],
 };

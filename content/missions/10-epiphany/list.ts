@@ -7,6 +7,7 @@ import { bang, cast, doing, engage, hurt, one, play, rise, seek, tell, towards, 
 import { barAt, bars, FLIGHT, HERS } from './places.ts';
 import { dark, first } from './dark.ts';
 import { climbers, WAY } from './stairs.ts';
+import { barred, door, next as nextTo, out, swing, WEDGE } from './door.ts';
 import { toHers } from './houses.ts';
 import { flat, go, say, slots } from './trial.ts';
 import { lines } from './lines.ts';
@@ -246,6 +247,7 @@ export const props = [
   { id: 'panel', at: PANEL, via: 'use' as const, radius: 2.2, actions: [] as Action[] },
   { id: 'again', at: PANEL, via: 'use' as const, radius: 2.2, actions: [] as Action[] },
   ...PHONES.map((at, k) => ({ id: 'ring' + k, at: [at[0], at[1] + 0.8, at[2]] as Vec3, via: 'use' as const, radius: 2.2, actions: [] as Action[] })),
+  { id: 'wedge', at: WEDGE, via: 'use' as const, radius: 1.7, work: 1.5, actions: [] as Action[] },
   { id: 'beam', at: WAY[0], via: 'use' as const, radius: 0.1, actions: [] as Action[] },
 ];
 export const off0: Action[] = props.map((p) => ({ setProp: p.id, active: false }));
@@ -281,7 +283,7 @@ export const isOut = (c: C) => c.used('generator');
 /** Where to go for it: the nearest door, then the thing itself, and out with it as soon as somebody has hold of it. */
 export function haulTo(c: C): Vec3 {
   const at = machine(c).position, p = up(c).sort((a, b) => flat(a.position, at) - flat(b.position, at))[0];
-  if (since(c, 'gen/held') >= 0 && since(c, 'gen/held') < 2) return OUTSIDE;
+  if (since(c, 'gen/held') >= 0 && since(c, 'gen/held') < 2) return barred(c) ? nextTo(c, at, TRACK) : OUTSIDE;
   if (!p || barAt(p.position) === 1 || (at[2] > 658 && p.position[2] > 660)) return [...at];
   return p.position[2] < 643 ? BACK : DOORS[1];
 }
@@ -296,7 +298,7 @@ export function drag(c: C) {
     counters['gen/who'] = [1, 0, 2, 3, 4].find((k) => freed(c, k)) ?? 0;
     for (const key of ['stairs/', 'room/']) mark(c, key + counters['gen/who']);
   }
-  const at = it.position, next = TRACK.find((p) => p[2] > at[2] + 0.4) ?? OUTSIDE, far = Math.max(0.01, flat(at, next)), dx = (next[0] - at[0]) / far, dz = (next[2] - at[2]) / far;
+  const at = it.position, next = nextTo(c, at, TRACK), far = Math.max(0.01, flat(at, next)), dx = (next[0] - at[0]) / far, dz = (next[2] - at[2]) / far;
   if (c.players.some((p) => p.dragging === 'generator')) counters['gen/held'] = c.tick;
   // Between two boards there is a gap of two millimetres, and whoever puts his foot right there while he pulls is in it up to the knee.
   for (const p of c.players) if (p.dragging === 'generator' && p.position[1] < at[1] - 0.25) {
@@ -332,7 +334,10 @@ export function drag(c: C) {
     counters['gen/last'] = at[2];
   }
   // It screams on the floorboards, and that is heard outside.
-  if (at[2] > 649.5 && counters['gen/sent'] === undefined && come(c)) { mark(c, 'gen/sent'); say(c, 'loud', lines.loud); }
+  if (counters['gen/moves'] !== undefined) {
+    door(c, at, counters['gen/there'] !== undefined || !h);
+    if (counters['door/looks'] !== undefined) say(c, 'loud', lines.loud);
+  }
   if (flat(it.position, OUTSIDE) < 1.2) arrive(c);
 }
 /** It stands at the door, and her cable is in it. */
@@ -352,7 +357,8 @@ export const caught = (c: C) => (c.counters.pulls ?? 0) >= PULLS && since(c, 'pu
 export function power(c: C) {
   const { counters } = c, a = host(c).s.army, v = a.view, n = counters.pulls ?? 0;
   brought(c);
-  if (mark(c, 'power')) { c.act({ setProp: 'engine', active: false }); c.act(lines.plugged); }
+  swing(c);
+  if (mark(c, 'power')) { out(c); c.act({ setProp: 'engine', active: false }); c.act(lines.plugged); }
   for (let k = 0; k < PULLS; k++) {
     const id = 'pull' + k, on = k === n && !c.used(id) && (n === 0 || since(c, 'pull') > (n === 1 ? REST : REST / 2 + c.players.length - 1));
     if (c.prop(id)!.active !== on && !c.used(id)) c.act({ setProp: id, active: on });
@@ -367,13 +373,3 @@ export function power(c: C) {
   if (n === 1 && since(c, 'pull') > 1.4) say(c, 'saw', lines.saw);
   dark(c, OUTSIDE, counters.pulls ?? 0, since(c, 'pull'));
 }
-const COMES: Vec3[] = [[-152, -26.1, 673], [-163, -25.8, 673.5], [-150, -26, 678], [-172, -25.5, 676], [-161.6, -25.8, 640.2], [-157.6, -25.9, 646.4]];
-/** From wherever nobody looks. False while there is no such place. */
-function come(c: C): boolean {
-  const g = host(c), from = [STREET, ...COMES].find(([x, y, z]) => hidden(g, x, y, z) && up(c).every((p) => flat(p.position, [x, 0, z]) > 12));
-  if (!from) return false;
-  LOOK.slice(0, 2 + Math.ceil(c.players.length / 2)).forEach((unit, k) => c.act({ spawn: { unit, at: by(from, (k % 2) * 1.1, Math.floor(k / 2) * 1.1), group: 'looks', fixed: true } }));
-  return true;
-}
-/** Who comes to see what that was. */
-const LOOK: UnitId[] = ['levy', 'levy', 'spearman', 'levy'];
