@@ -1,0 +1,36 @@
+diff --git a/src/sim/groups/nest.ts b/src/sim/groups/nest.ts
+index 258d913..45e4321 100644
+--- a/src/sim/groups/nest.ts
++++ b/src/sim/groups/nest.ts
+@@ -33,6 +33,8 @@ registerPlan({
+   think(c, n: Nest) {
+     const { s } = c.g,
+       k = loud(c);
++    // They stand behind their barrier already. A shot that comes close is no reason to walk out from behind it.
++    for (const i of c.men) s.army.coverUntil[i] = 0;
+     for (const e of c.g.events)
+       if (e.type === 'clatter' || e.type === 'ring') [n.heard, n.x, n.z] = [s.time + 45, e.position[0], e.position[2]];
+     if (k >= 0 && s.time >= n.heard) {
+@@ -49,7 +51,8 @@ registerPlan({
+     Object.assign(out, { x, z, pace: Math.hypot(x - v.x[i], z - v.z[i]) > 0.5 ? 2 : 0, yaw: Math.atan2(v.x[i] - n.x, v.z[i] - n.z) });
+   },
+   // Only at whoever they are looking at, and only while he makes himself heard.
+-  strikes: (c, i, n: Nest) => c.g.s.army.target[i] === c.data.player && c.g.s.time - n.heard < LATE,
++  // `target` is only who they struck last. Whom they would strike now is `near`.
++  strikes: (c, i, n: Nest) => c.g.s.players[c.g.crowd.near[i]]?.id === c.data.player && c.g.s.time - n.heard < LATE,
+   // Somebody else beside them, and it is over.
+   broken: (c) => {
+     const v = c.g.s.army.view;
+diff --git a/src/sim/index.ts b/src/sim/index.ts
+index 3b7e130..d5e47ec 100644
+--- a/src/sim/index.ts
++++ b/src/sim/index.ts
+@@ -153,7 +153,7 @@ export class Game implements Sim {
+     this.runtime = new Runtime(this);
+     this.s.director.next = Math.round((this.mission.director?.initialDelay ?? 6) * 30);
+     for (const prop of this.mission.props ?? [])
+-      this.s.props.push({ id: prop.id, position: this.point(prop.at), active: !prop.phase });
++      this.s.props.push({ id: prop.id, position: [...this.point(prop.at)], active: !prop.phase });
+     this.runtime.run(this.mission.setup);
+     if (this.mission.acts) startActs(this);
+     else if (this.mission.objectives.length) this.runtime.begin(0);

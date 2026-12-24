@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { CAMPAIGN, loadMission } from '../../content/missions/index.ts';
 import type { Snapshot, SimEvent, Vec3 } from '../../src/shared/types.ts';
@@ -217,12 +217,13 @@ test('speech uses a copied mouth position, simulation time and a cancellation', 
   assert.ok(log[0]!.position[1] > host[1] + 1);
   assert.equal(log[1], null);
 });
+const packed = { skip: !existsSync(new URL('../../assets/built/characters/people/people.json', import.meta.url)) && 'the finished people are not in the cloud pack (assets/built/characters/people)' };
 /** The real packs, read from disk, without a graphics chip. */
 const bench = () => {
   const read = async (path: string) => Uint8Array.from(readFileSync(new URL('../../assets/built/' + path, import.meta.url))).buffer;
   return { tier: 'low', assets: { ensure: async () => {}, buffer: read, json: async (path: string) => JSON.parse(new TextDecoder().decode(await read(path))) } } as unknown as Parameters<typeof wardrobe>[0];
 };
-test('wardrobe is metre scale after skinning away from the world origin', async () => {
+test('wardrobe is metre scale after skinning away from the world origin', packed, async () => {
   await wardrobe(bench());
   for (const role of ['student', 'roommate', 'mechanic', 'owner', 'neighbour', 'cook', 'prisoner']) {
     const actor = performer(role),
@@ -610,7 +611,7 @@ for (const [mission, id, phase, slug, set, key] of [
     }
   });
 
-test('the civilian wrist solves for a world grip on a rotated character without stretching', async () => {
+test('the civilian wrist solves for a world grip on a rotated character without stretching', packed, async () => {
   const { reach } = await import('../../src/client/stage/reach.ts');
   const T = await import('three/webgpu');
   await wardrobe(bench());
