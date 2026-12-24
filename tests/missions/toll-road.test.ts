@@ -649,3 +649,21 @@ test('no rider follows anybody up the stair', () => {
   }
   assert.ok(high < -29.8, 'a horse stands on the stair, at ' + high.toFixed(1));
 });
+
+test('two patrols do not walk inside one another behind somebody\'s back, and nobody vanishes before their eyes', () => {
+  // Yaw 0 looks north, and there they are.
+  for (const [yaw, left] of [[Math.PI, 1], [0, 2]] as const) {
+    const g = start(), c = g.runtime, at: Vec3 = [2574, -27, -455];
+    stand(g, [2574, -27, -430]);
+    for (const group of ['first patrol', 'second patrol']) c.act({ spawn: { unit: 'spearman', at, group, yaw: 0, pose: 'patrol' } });
+    const v = g.s.army.view, there = () => Array.from(v.id.subarray(0, v.count), (_, i) => i).filter((i) => g.s.army.hp[i] > 0 && ['first patrol', 'second patrol'].includes(g.s.army.groups[g.s.army.group[i]]));
+    assert.equal(there().length, 2);
+    for (let t = 0; t < 45; t++) {
+      for (const i of there()) { v.x[i] = at[0]; v.z[i] = at[2]; v.y[i] = g.world.groundHeight(at[0], at[2], -25); }
+      g.s.players[0].health = 100;
+      g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw, pitch: 0, weaponSlot: 0, buttons: 0 });
+      g.tick();
+    }
+    assert.equal(there().length, left);
+  }
+});

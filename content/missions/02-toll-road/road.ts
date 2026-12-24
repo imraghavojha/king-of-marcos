@@ -341,6 +341,17 @@ export function dismiss(c: C, far: number, group?: string) {
   for (let i = 0; i < v.count; i++)
     if (a.hp[i] > 0 && (group === undefined || a.group[i] === only) && c.players.every((p) => Math.hypot(p.position[0] - v.x[i], p.position[2] - v.z[i]) > far)) c.retire(v.id[i]);
 }
+const WALKS = poses.indexOf('patrol');
+/** The town sends two patrols down the same street, and one overtakes the other by walking through it. While nobody looks, one of the two goes. */
+export function through(c: C) {
+  if (c.tick % 15) return;
+  const g = host(c), a = g.s.army, v = a.view, walk: number[] = [];
+  for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && v.pose[i] === WALKS) walk.push(i);
+  for (let k = 1; k < walk.length; k++) {
+    const i = walk[k];
+    if (walk.some((j, n) => n < k && a.hp[j] > 0 && Math.abs(v.x[i] - v.x[j]) < 0.4 && Math.abs(v.z[i] - v.z[j]) < 0.4 && Math.abs(v.y[i] - v.y[j]) < 0.6) && hidden(g, v.x[i], v.y[i], v.z[i])) c.retire(v.id[i]);
+  }
+}
 /** Awake on the interstate, and everybody they want is down on the other roads: they find no way, and walk against the rail for ever. */
 export function strays(c: C) {
   if (c.tick % 60 || c.players.some((p) => p.position[1] > -28.5)) return;
