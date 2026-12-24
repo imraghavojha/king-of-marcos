@@ -2,7 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../../src/sim/index.ts';
 import { launch, melee, shoot, wound } from '../../src/sim/combat.ts';
-import { GRID } from '../../src/shared/movement.ts';
 import { Button as B } from '../../src/shared/types.ts';
 import { arena, building, config, wall } from './arenas.ts';
 function run(g: Game, t: number) {
@@ -202,8 +201,7 @@ test('a driver turns a boat under walking passengers and a guard on deck', () =>
   assert.ok(p.position[2] < -4);
   assert.equal(g.s.army.view.water[0], 4);
   assert.ok(g.s.army.view.z[0] < -4);
-  // To the nearest step of the grid that fits on the wire.
-  assert.ok(Math.abs(p.position[1] - 0.45) <= 0.5 / GRID, `${p.position[1]}`);
+  assert.ok(Math.abs(p.position[1] - 0.45) < 1e-3, String(p.position[1]));
 });
 test('swimmers float, divers surface on cue, and plate sinks', () => {
   const g = new Game(config(), {

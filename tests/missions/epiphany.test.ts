@@ -7,12 +7,15 @@ import { levelFor } from '../../tools/lab/level.ts';
 import { Button, type SimEvent, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
 import type { MissionContext } from '../../src/sim/mission.ts';
 import { breach } from '../../content/missions/10-epiphany/breach.ts';
-import { mode, who } from '../../content/missions/10-epiphany/captain.ts';
+import { ENOUGH, mode, who } from '../../content/missions/10-epiphany/captain.ts';
 import { CROWD } from '../../content/missions/10-epiphany/crowd.ts';
 import { answers, list } from '../../content/missions/10-epiphany/lines.ts';
-import { barAt, DOCK, doorways, HERS, JUDGE, middle, NORTH_DOOR, READER, SILL, STAY, VIEW, WINDOW } from '../../content/missions/10-epiphany/places.ts';
+import { barAt, DOCK, doorways, HERS, JUDGE, ladders, middle, NORTH_DOOR, READER, SILL, STAY, VIEW, WINDOW } from '../../content/missions/10-epiphany/places.ts';
 import { passed, WAIT } from '../../content/missions/10-epiphany/moment.ts';
 import { BAG, BASKET, CAKE, DOORS, LANDED, PANE, PLUG, SILL_OUT, SLEEPER, SLICE, SNOWMEN, TREE, VIGIL } from '../../content/missions/10-epiphany/life.ts';
+import { ENGINE, HOUSES, PANEL, PHONES, PULLS, REST, SONG, TABLE } from '../../content/missions/10-epiphany/list.ts';
+import { TALKS } from '../../content/missions/10-epiphany/market.ts';
+import { COUNTER, FIRE, RUG, SEAT, SALE } from '../../content/missions/10-epiphany/stalls.ts';
 import { startAt } from '../../src/lab/adapter.ts';
 import { HUNG, KNOT } from '../../content/missions/10-epiphany/ring.ts';
 
@@ -25,9 +28,9 @@ const ctx = (g: Game) => g.runtime as unknown as MissionContext;
 const shown = (g: Game) => (g as unknown as { output: { snapshot: Snapshot } }).output.snapshot;
 const act = (g: Game) => g.runtime.id;
 const flat = (a: ArrayLike<number>, b: ArrayLike<number>) => Math.hypot(a[0] - b[0], a[2] - b[2]);
-interface How { at?: Vec3 | (Vec3 | undefined)[]; look?: Vec3; buttons?: number; until?(e: SimEvent[]): boolean; mortal?: true }
+interface How { at?: Vec3 | (Vec3 | undefined)[]; look?: Vec3; buttons?: number; until?(e: SimEvent[]): boolean; mortal?: true; /** Presses instead of holding. */ tap?: true }
 /** Plays. Whoever has a place in `at` is held there, everybody stays healthy unless they are mortal. */
-function run(g: Game, seconds: number, { at, look, buttons = 0, until, mortal }: How = {}) {
+function run(g: Game, seconds: number, { at, look, buttons = 0, until, mortal, tap }: How = {}) {
   const events: SimEvent[] = [], places = at && typeof at[0] === 'number' ? [at as Vec3] : ((at ?? []) as (Vec3 | undefined)[]);
   for (let i = 0; i < seconds * 30; i++) {
     g.s.players.forEach((p, k) => {
@@ -36,7 +39,7 @@ function run(g: Game, seconds: number, { at, look, buttons = 0, until, mortal }:
       if (!mortal) p.health = 100;
       const e = [p.position[0], p.position[1] + 1.62, p.position[2]], d = look && [look[0] - e[0], look[1] - e[1], look[2] - e[2]];
       // One pull of the trigger every third of a second.
-      g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: d ? Math.atan2(-d[0], -d[2]) : 0, pitch: d ? Math.atan2(d[1], Math.hypot(d[0], d[2])) : 0, weaponSlot: 0, buttons: buttons & Button.fire && i % 10 ? 0 : buttons });
+      g.input(p.id, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: d ? Math.atan2(-d[0], -d[2]) : 0, pitch: d ? Math.atan2(d[1], Math.hypot(d[0], d[2])) : 0, weaponSlot: 0, buttons: (buttons & Button.fire && i % 10) || (tap && i % 10 > 4) ? 0 : buttons });
     });
     events.push(...g.tick().events);
     if (until?.(events)) break;
@@ -59,6 +62,18 @@ function toCourt(players = 1) {
   g.runtime.activate(g.mission.props!.findIndex((q) => q.id === 'awning'));
   run(g, 34, { at: all(FAR) });
   assert.equal(mode(ctx(g)), 3, 'the captain has not sat down');
+  // Three of the five are with her, and she has her fuse.
+  startAt(g, 'star');
+  run(g, 0.2, { at: all(FAR) });
+  return g;
+}
+/** And with the star down in it. */
+function toDuel(players = 1) {
+  const g = toCourt(players), all = g.s.players.map(() => [-179.6, -25.34, 723.6] as Vec3);
+  run(g, 30, { at: all, until: (e) => said(e, 'dome/whistle') });
+  run(g, 30, { until: () => act(g) === 'court' });
+  assert.equal(act(g), 'court');
+  run(g, 0.2);
   return g;
 }
 
@@ -118,17 +133,30 @@ test('ending 3: any shot, and one of her guards is bitten', () => {
 });
 test('ending 4: somebody simply walks up to her', () => {
   const g = start();
+  // While everybody still kneels, somebody lays a shaft across, and nothing ends.
+  assert.ok(!said(run(g, 4, { at: [DOCK[0] - 0.4, DOCK[1], DOCK[2] - 2.2] }), 'trial/ends') && act(g) === 'market');
+  startAt(g, 'shot');
   assert.ok(!said(run(g, 4, { at: [-187.2, -24.9, 692.6] }), 'trial/ends'), 'the crowd did not let them through');
-  const events = run(g, 1, { at: [DOCK[0] - 0.4, DOCK[1], DOCK[2] - 2.2] });
+  const events = run(g, 5, { until: (e) => said(e, 'trial/walked'), at: [DOCK[0] - 0.4, DOCK[1], DOCK[2] - 2.2] });
   assert.ok(said(events, 'trial/walked') && line(events, 'Well, don’t just stand there. Which way?'));
   reachesHer(g);
 });
 test('ending 5: out of the courthouse, behind his chair', () => {
-  const g = start(), events = run(g, 1, { at: NORTH_DOOR });
+  const g = start();
+  startAt(g, 'shot');
+  const events = run(g, 1, { at: NORTH_DOOR });
   assert.ok(!said(events, 'trial/ends'));
   const chair = run(g, 1.5, { at: [JUDGE[0] + 1.2, JUDGE[1], JUDGE[2] + 1.6] });
   assert.ok(line(chair, 'Sit, sit. There’s room.') && !said(chair, 'trial/ends'), 'he should make room before he looks');
-  assert.ok(said(run(g, 3, { at: [JUDGE[0] + 1.2, JUDGE[1], JUDGE[2] + 1.6] }), 'trial/behind'));
+  // Then he dictates. Whoever stays sitting gets to hear it all, and only then does he look.
+  const clerk = run(g, 15, { at: [JUDGE[0] + 1.2, JUDGE[1], JUDGE[2] + 1.6], until: (e) => said(e, 'trial/behind') }), order = ['Write down that she laughed.', 'I didn’t laugh.', 'Read that back to me.'].map((s) => clerk.findIndex((e) => e.type === 'line' && e.id === s));
+  assert.ok(order.every((at, i) => at >= 0 && (!i || at > order[i - 1])) && said(clerk, 'trial/behind'), `${order}`);
+  assert.ok(!line(clerk, 'Say that you are sorry, and go home.'), 'two things at once');
+  // Whoever gets up again is looked at at once.
+  const h = start();
+  startAt(h, 'shot');
+  run(h, 4, { at: [JUDGE[0] + 1.2, JUDGE[1], JUDGE[2] + 1.6] });
+  assert.ok(said(run(h, 1, { at: NORTH_DOOR }), 'trial/behind'));
   reachesHer(g);
 });
 test('a shot three streets away is not heard', () => {
@@ -150,9 +178,11 @@ test('nothing for 0.7 s, then a wave outwards, four gaps, and a hundred who stay
   assert.ok(far.filter(ran).length < far.length * 0.2, `${far.filter(ran).length} of ${far.length} far ones`);
   // Which gaps they take, and that it gets tight there.
   const used = new Set<number>();
-  let tight = 0;
+  let tight = 0, six = 0;
+  const files = () => Array.from({ length: 10 }, (_, k) => count(g, 'file' + k)).reduce((n, x) => n + x, 0);
   for (let t = 0; t < 30; t++) {
     run(g, 1, { at: FAR });
+    if (g.s.counters['hers/lit'] === undefined) six = files();
     const cells = new Map<string, number>();
     for (let i = 0; i < 380; i++) if (a.hp[i] > 0 && a.fleeX[i]) { if (a.fleeX[i] <= 4) used.add(a.fleeX[i]); const k = `${Math.floor(v.x[i])},${Math.floor(v.z[i])}`; cells.set(k, (cells.get(k) ?? 0) + 1); }
     tight = Math.max(tight, ...cells.values());
@@ -162,9 +192,9 @@ test('nothing for 0.7 s, then a wave outwards, four gaps, and a hundred who stay
   run(g, 30, { at: FAR });
   assert.equal(count(g, 'crowd'), 0, 'some are still running after a minute');
   assert.equal(count(g, 'lawn'), 40);
-  let six = 0;
-  for (let k = 0; k < 10; k++) six += count(g, 'file' + k);
+  // Sixty stay, and stand in ranks until she sends them the wrong way.
   assert.ok(six > 50, `${six} of sixty`);
+  assert.ok(files() < 12, `${files()} of them did not believe her`);
 });
 
 test('every boarded doorway is there and breaks, and the lookout sees the dock', () => {
@@ -224,14 +254,33 @@ test('from the front nothing stops him. From behind, a knee, and one walks past'
   const at: Vec3 = [v.x[i] + 1.4, v.y[i], v.z[i] + 0.6];
   const calm = run(g, 5, { at, mortal: true });
   assert.ok(!said(calm, 'captain/swing') && g.s.players[0].health === 100, 'he struck on his knees');
-  const open = run(g, 12, { at: SILL, buttons: Button.use, until: (e) => said(e, 'court/door') });
+  // The door is locked for as long as the iron still hangs, and he has the key.
+  assert.ok(!said(run(g, 4, { at: SILL, buttons: Button.use, until: (e) => said(e, 'court/door') }), 'court/door'));
+});
+test('the duel: the key is on his belt, not at the first grab, then for whoever is beside him while he is down, or after the third time for everybody', () => {
+  const g = toDuel(), i = who(ctx(g)), v = g.s.army.view, beside = (): Vec3 => [v.x[i] + Math.sin(v.yaw[i]) * 1.5, v.y[i], v.z[i] + Math.cos(v.yaw[i]) * 1.5];
+  const belt = g.s.props.find((q) => q.id === 'belt')!;
+  // The ring has just come down on him.
+  assert.ok(belt.active && !g.s.props.find((q) => q.id === 'waiting')!.active, 'the door is open to everybody');
+  // The first hand on it is too early.
+  const early = run(g, 3, { at: beside(), look: [v.x[i], v.y[i] + 0.9, v.z[i]], buttons: Button.use, until: (e) => said(e, 'captain/grips') });
+  assert.ok(said(early, 'captain/grips') && line(early, 'Take your hand off that.') && !belt.active, 'he lets them have it at once');
+  // He is up again, and has to go down once more.
+  const again = run(g, 40, { at: [-179.9, -25.34, 719], until: (e) => said(e, 'captain/leans') });
+  assert.ok(said(again, 'captain/swing') && said(again, 'captain/leans') && !said(again, 'captain/yields'));
+  run(g, 0.2);
+  const got = run(g, 3, { at: beside(), look: [v.x[i], v.y[i] + 0.9, v.z[i]], buttons: Button.use, until: (e) => line(e, 'Got it. Got it, got it!') });
+  assert.ok(line(got, 'Got it. Got it, got it!') && !belt.active);
+  const open = run(g, 14, { at: SILL, buttons: Button.use, until: (e) => said(e, 'court/door') });
   assert.ok(said(open, 'court/door'), 'the door did not open');
-  // The ten wait inside until it is over.
-  const over = run(g, 16, { at: SILL, until: () => act(g) === 'names' });
-  assert.ok(said(over, 'ring/lands') && act(g) === 'names');
-  const end = over.concat(run(g, 3, { at: SILL }));
-  assert.ok(said(end, 'captain/yields') && g.s.army.hp[i] > 0);
+  const over = open.concat(run(g, 8, { at: SILL }));
+  assert.ok(act(g) === 'names' && said(over, 'captain/yields') && g.s.army.hp[i] > 0);
   assert.ok(!said(run(g, 6, { at: [v.x[i] + 1.5, v.y[i], v.z[i]], mortal: true }), 'captain/swing'));
+  // Nobody takes it: he swings until he has to lean on something, and the third time he stays down.
+  const h = toDuel(), all = run(h, 60, { at: [-179.9, -25.34, 719], until: (e) => said(e, 'captain/yields') });
+  assert.ok(said(all, 'captain/swing') && said(all, 'captain/leans') && said(all, 'captain/yields'));
+  run(h, 0.2);
+  assert.ok(h.s.props.find((q) => q.id === 'waiting')!.active);
 });
 test('the ring comes down once: on him, and with whoever stands on its bridge', () => {
   const g = toCourt(), i = who(ctx(g)), hp = g.s.army.hp[i], p = g.s.players[0];
@@ -250,9 +299,11 @@ test('over the roofs: the mast, the run, the dome and down, and nobody is left o
   const wait = run(g, 25, { at: [FAR, FAR] });
   assert.ok(!said(wait, 'dome/whistle') && said(wait, 'star/on'));
   // One of them is there, and the other sits on the far side of the courthouse.
-  const begin = run(g, 14, { at: [WAIT, FAR], until: (e) => said(e, 'dome/whistle') });
-  assert.ok(said(begin, 'dome/whistle') && said(begin, 'moment/hauled'));
-  run(g, 0.1);
+  const begin = run(g, 20, { at: [WAIT, FAR], until: (e) => said(e, 'big/light') });
+  assert.ok(said(begin, 'big/light') && !said(begin, 'dome/whistle'), 'it does not begin');
+  // Eleven seconds in which nothing at all is wrong, and then something is in the air.
+  const calm = run(g, 9), after = run(g, 4, { until: (e) => said(e, 'dome/whistle') });
+  assert.ok(!said(calm, 'dome/whistle') && said(after, 'dome/whistle'));
   for (const p of g.s.players) assert.ok(flat(p.position, WAIT) < 6 && p.position[1] > -18, `player ${p.id} at ${p.position.map(Math.round)}`);
   // Neither of them touches anything any more.
   const events: SimEvent[] = [], where: number[] = [];
@@ -260,9 +311,53 @@ test('over the roofs: the mast, the run, the dome and down, and nobody is left o
   const order = ['mast/struck', 'mast/falls', 'dome/hit', 'mast/lies', 'roof/falls', 'mast/sinks', 'bridge/creaks', 'ring/falls', 'ring/lands'].map((s) => events.findIndex((e) => e.type === 'mission' && e.phase === s));
   assert.ok(order.every((v, i) => v >= 0 && (!i || v > order[i - 1])), order.join());
   assert.ok(passed(c) && g.s.players.every((p) => p.health > 0 && p.position[1] < -21 && flat(p.position, HUNG) < 8), g.s.players.map((p) => p.position.map(Math.round)).join(' | '));
-  run(g, 1);
+  run(g, 10, { until: () => act(g) === 'court' });
   assert.equal(act(g), 'court');
   assert.equal(g.world.course!.def.pieces?.length, 8);
+});
+test('whoever keeps walking off the open end of the planks stands on the last board, and still comes down with them', () => {
+  const g = start(), c = ctx(g), p = g.s.players[0];
+  startAt(g, 'star');
+  run(g, 60, { at: WAIT, until: (e) => said(e, 'dome/whistle') });
+  run(g, 60, { until: (e) => said(e, 'bridge/creaks') });
+  let hauled = 0, steps = 0, far = 0;
+  for (; steps < 60 * 30 && c.counters['ring/down'] === undefined; steps++) {
+    // Back out through the hole they came in by, at a run.
+    g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 1, yaw: 0.102, pitch: 0, weaponSlot: 0, buttons: 0 });
+    if (said(g.tick().events, 'moment/hauled')) hauled++;
+    far = Math.max(far, flat(p.position, HUNG));
+  }
+  assert.ok(steps > 60 && steps < 1800 && far > 2.5, `${steps} steps, ${far.toFixed(1)} m from the middle`);
+  assert.ok(hauled <= 1, `thrown back ${hauled} times`);
+  run(g, 20, { until: () => passed(c) });
+  // Down with them. The end of it lies at the gallery, and whoever is still walking then walks onto that.
+  assert.ok(passed(c) && p.health > 0 && p.position[1] < -20.5, `at ${p.position}`);
+});
+test('whoever is set down somewhere else is told so, and looks at what matters there', () => {
+  const g = start(4), c = ctx(g), jumps: string[] = [];
+  let told = 0, was = g.s.players.map((p) => [...p.position]);
+  const step = () => {
+    const events = g.tick().events;
+    g.s.players.forEach((p, i) => {
+      const far = Math.hypot(...p.position.map((v, k) => v - was[i][k])), word = events.find((e) => e.type === 'brought' && e.player === p.id);
+      if (word) { told++; assert.equal((word as { yaw: number }).yaw, p.yaw); }
+      if (far > 2.5 && !word) jumps.push(`player ${p.id}: ${far.toFixed(1)} m at ${(g.s.time / 30).toFixed(1)} s in ${act(g)}`);
+      p.health = Math.max(p.health, 60);
+    });
+    was = g.s.players.map((p) => [...p.position]);
+  };
+  // Out of town, by the shortest way.
+  g.s.players[3].position = [-180, g.world.groundHeight(-180, 480), 480];
+  was[3] = [...g.s.players[3].position];
+  for (let n = 0; n < 24 * 30; n++) step();
+  assert.ok(told >= 1 && !jumps.length, jumps.join(', ') || 'nobody was fetched');
+  startAt(g, 'star');
+  g.s.players.forEach((p, i) => (p.position = i < 2 ? [WAIT[0] + i, WAIT[1], WAIT[2]] : [FAR[0] + i, FAR[1], FAR[2]]));
+  was = g.s.players.map((p) => [...p.position]);
+  told = 0;
+  for (let n = 0; n < 90 * 30 && !passed(c); n++) step();
+  assert.ok(passed(c) && told >= 6, `${told} times`);
+  assert.deepEqual(jumps, []);
 });
 test('in the hall it waits until they stand under it, and fetches whoever does not', () => {
   const g = toCourt(2), hall: Vec3 = [-179.6, -25.34, 723.6];
@@ -298,14 +393,29 @@ test('one shot at the knot, seen from the floor, brings it down', () => {
 });
 test('straight to the waiting room: the door ends the trial by itself', () => {
   const g = start();
+  startAt(g, 'place');
   run(g, 1, { at: YARD });
   const events = run(g, 14, { at: SILL, buttons: Button.use, until: (e) => said(e, 'trial/ends') });
   assert.ok(said(events, 'trial/opened') && said(events, 'court/door'));
-  const rest = run(g, 60, { at: [-190, -25, 694], until: (e) => said(e, 'complete') });
-  assert.ok(said(rest, 'complete'), 'it does not end');
+  // But the evening goes on, and the star is still to come. Afterwards nobody has to open that door a second time.
+  reachesHer(g);
+  assert.equal(act(g), 'houses');
+  startAt(g, 'star');
+  assert.ok(!said(run(g, 6, { at: FAR }), 'dome/whistle'));
+  run(g, 40, { at: [-179.6, -25.34, 723.6], until: (e) => said(e, 'dome/whistle') });
+  run(g, 30, { until: () => act(g) === 'court' });
+  // An open door is no use to anybody while he stands in front of it.
+  run(g, 8, { at: SILL });
+  assert.equal(act(g), 'court');
+  assert.ok(!g.s.props.find((q) => q.id === 'belt')!.active, 'nobody needs a key for an open door');
+  g.s.counters['captain/knees'] = ENOUGH;
+  g.s.counters['captain/knee'] = g.s.counters['captain/last'] = g.s.time - 40;
+  run(g, 4, { at: SILL, until: () => act(g) === 'names' });
+  assert.equal(act(g), 'names');
 });
 test('the ten come out into the snow, and those who ran are back with empty hands', () => {
-  const g = toCourt();
+  const g = toDuel();
+  use(g, 'belt');
   run(g, 14, { at: SILL, buttons: Button.use, until: (e) => said(e, 'court/door') });
   run(g, 16, { at: SILL, until: () => act(g) === 'names' });
   assert.equal(act(g), 'names');
@@ -358,7 +468,6 @@ test('four of them: more men come through the wall, and he has only one sword', 
   const hits = run(g, 2.5, { at: [[v.x[i] - Math.sin(v.yaw[i]) * 2.6, v.y[i], v.z[i] - Math.cos(v.yaw[i]) * 2.6], at(1), at(2), at(3)], until: (e) => said(e, 'captain/swing'), mortal: true });
   assert.ok(said(hits, 'captain/swing'));
   assert.ok(g.s.players[0].health < 100 && g.s.players.slice(1).every((p) => p.health === 100), g.s.players.map((p) => p.health).join(' '));
-  assert.ok(said(run(g, 10, { at: g.s.players.map(() => SILL), buttons: Button.use, until: (e) => said(e, 'court/door') }), 'court/door'));
 });
 test('her window looks onto the street', () => {
   assert.ok(flat(WINDOW, HERS) < 4);
@@ -390,14 +499,27 @@ test('the stage follows a whole game: every thing somewhere, once, and the ring 
   assert.ok(seen.has('stayLight') && seen.has('small'));
   for (const id of ['stay', 'charge', 'awning']) g.runtime.activate(g.mission.props!.findIndex((q) => q.id === id));
   play(34, { at: FAR });
-  for (const k of ['canvas', 'hersOut', 'dropped0', 'okafor']) assert.ok(seen.has(k), k);
+  for (const k of ['canvas', 'hersOut', 'dropped0', 'okafor', 'basketBlaze0', 'wax3', 'dues']) assert.ok(seen.has(k), k);
+  // Each house, with somebody in it.
+  startAt(g, 'list');
+  for (const at of HOUSES) play(3, { at: at.at });
+  for (const k of ['engineBody', 'drill', 'oven', 'call0', 'call2', 'music']) assert.ok(seen.has(k), k);
+  startAt(g, 'wire');
+  play(20, { at: HERS });
+  assert.ok(seen.has('herTorch') && [...seen].some((k) => k.startsWith('taper')), 'nobody comes up the stairs with a candle');
+  startAt(g, 'star');
+  play(1, { at: FAR });
   g.runtime.activate(g.mission.props!.findIndex((q) => q.id === 'chain'));
   for (let i = 0; i < 40; i++) {
     const f = play(0.2, { at: [-179.9, -25.34, 713] }), plank = f.notes.find((n) => n.key === 'bridge00')!, i0 = g.world.course!.pose(0, shown(g).tick);
     assert.ok(Math.hypot(plank.position[0] - i0.p[0], plank.position[1] - i0.p[1], plank.position[2] - i0.p[2]) < 0.06);
   }
-  g.runtime.activate(g.mission.props!.findIndex((q) => q.id === 'waiting'));
   let f = draw();
+  for (let i = 0; i < 30 && act(g) === 'star'; i++) f = play(1, { at: [-179.6, -25.34, 723.6] });
+  assert.equal(act(g), 'court');
+  g.runtime.activate(g.mission.props!.findIndex((q) => q.id === 'belt'));
+  play(1, { at: SILL });
+  g.runtime.activate(g.mission.props!.findIndex((q) => q.id === 'waiting'));
   for (let i = 0; i < 60 && !f.has('complete'); i++) f = play(1, { at: i < 12 ? SILL : [-187, -25.1, 690] });
   assert.ok(f.has('complete') && f.has('freed/square'), g.runtime.id);
   for (const k of ['forty9', 'last', 'list', 'held']) assert.ok(seen.has(k), k);
@@ -416,7 +538,7 @@ test('every camera of the film stands in free air and sees what it looks at', as
 
 test('every signal and every prop of the mission has a staging direction', () => {
   const file = readFileSync('content/missions/SIGNALS.md', 'utf8'), part = file.slice(file.indexOf('## 10 ·')).split(/\n## /)[0];
-  const rows = new Set([...part.matchAll(/^\| ([^|]+?) \|/gm)].map((r) => r[1])), dir = 'content/missions/10-epiphany/';
+  const rows = new Set([...part.matchAll(/^\| ([^|]+?) \|/gm)].flatMap((r) => r[1].split(', '))), dir = 'content/missions/10-epiphany/';
   const source = readdirSync(dir).filter((f) => f.endsWith('.ts')).map((f) => readFileSync(dir + f, 'utf8')).join('\n');
   const names = [...source.matchAll(/(?:signal: |cue\(|tell\(c, )'([a-z]+\/[a-z0-9/]+)'(?! \+)/g)].map((m) => m[1]).concat(level().mission.props!.map((q) => q.id));
   assert.ok(names.length > 45);
@@ -458,6 +580,8 @@ const up = (g: Game, name: string) => men(g, name).filter((i) => !g.s.army.view.
 const use = (g: Game, id: string) => g.runtime.activate(g.mission.props!.findIndex((q) => q.id === id));
 const phases = (events: SimEvent[]) => events.flatMap((e) => (e.type === 'mission' ? [e.phase] : []));
 const NOWHERE: Vec3 = [-209, -24.2, 614];
+/** From here on they have their hoods down and weapons in their hands. With the hood up nobody minds them. */
+const arm = (g: Game) => { startAt(g, 'shot'); g.s.weaponsLowered = false; };
 
 test('life: all ten go on without anybody, and nobody walks through a wall or waits for a player', () => {
   const g = start(), { world } = g, last = new Map<number, Vec3>(), went = new Map<string, number>(), still = new Map<number, number>(), told: string[] = [];
@@ -475,7 +599,7 @@ test('life: all ten go on without anybody, and nobody walks through a wall or wa
       last.set(i, p);
     }
   }
-  assert.equal(act(g), 'roofs');
+  assert.equal(act(g), 'market');
   for (const name of LIFE) assert.ok(men(g, name).length > 0 && up(g, name) === 0, name);
   for (const name of ['snowboy', 'snowmen', 'billet', 'king', 'watch', 'bread', 'vigil']) assert.ok(went.get(name)! > 25, `${name} went ${went.get(name)} m`);
   assert.ok(inside / steps < 0.01, `${inside} of ${steps} steps inside something`);
@@ -485,7 +609,11 @@ test('life: all ten go on without anybody, and nobody walks through a wall or wa
 });
 test('life 1: the snowman. Seen, they send the boy away first. Whoever puts the helmet straight is left in peace', () => {
   const near: Vec3 = [-226, -23.5, 635.5], g = start();
-  run(g, 20, { at: NOWHERE });
+  run(g, 10, { at: NOWHERE });
+  // With a hood over their head they are somebody who looks at a snowman.
+  run(g, 10, { at: near });
+  assert.ok(men(g, 'snowboy').length > 0 && up(g, 'snowmen') === 0);
+  arm(g);
   run(g, 3, { at: near });
   assert.equal(up(g, 'snowmen'), 0);
   run(g, 7, { at: near });
@@ -508,6 +636,7 @@ test('life 2: the chalk. It is true, and it stops in the middle for whoever dist
   const g = start(), [door] = DOORS;
   const events = run(g, 60, { at: NOWHERE });
   assert.ok(phases(events).includes('chalk/1') && !phases(events).includes('chalk/4'));
+  arm(g);
   const [priest] = men(g, 'billet'), p = there(g, priest);
   const after = phases(run(g, 70, { at: [p[0] + 1, p[1], p[2] + 5] }));
   assert.ok(after.includes('chalk/stop') && !after.includes('chalk/4'));
@@ -516,6 +645,7 @@ test('life 2: the chalk. It is true, and it stops in the middle for whoever dist
   // Whatever the engine has written about a man who ran before, he still finds his way out.
   const h = start();
   run(h, 5, { at: NOWHERE });
+  arm(h);
   for (const i of men(h, 'billet')) h.s.army.fleeX[i] = -0.7;
   assert.ok(phases(run(h, 20, { at: [DOORS[0][0], DOORS[0][1], DOORS[0][2] + 5] })).includes('chalk/stop'));
   assert.ok(g.world.ray(door[0], door[1], door[2] + 1, 0, 0, -1, 2) >= 0, 'there is a wall to write on');
@@ -540,6 +670,7 @@ test('life 4: two watches. His friend stands before him, and the sleeper wakes l
   run(g, 6, { at: NOWHERE });
   // Whoever comes while he is at the other end can take what lies beside the sleeper.
   assert.ok(g.s.pickups.some((p) => p.reward === 'ammo' && flat(p.position, SLEEPER) < 2));
+  arm(g);
   run(g, 9.5, { at: roof });
   assert.equal(up(g, 'watch'), 1);
   assert.equal(up(g, 'sleeper'), 0);
@@ -626,6 +757,18 @@ test('life 10: forty candles. Whoever helps gets all of them lit, and whoever ru
   assert.ok(!phases(run(g, 80, { at: beside })).some((k) => k === 'vigil/wind' || k === 'vigil/round'));
   assert.equal(up(g, 'vigil'), 0);
 });
+test('all of them stand on something, and nobody inside a parked car or a wall', () => {
+  const g = start(4), a = g.s.army, v = a.view, seen = new Map<string, number>();
+  for (let n = 0; n < 24; n++) {
+    run(g, 2.5, { at: [NOWHERE, NOWHERE, NOWHERE, NOWHERE] });
+    for (let i = 0; i < v.count; i++) if (a.hp[i] > 0 && !a.vy[i]) {
+      // On the edge of a step he may be a step off, and the boards over the lawn wall have steps of 0.25.
+      const y = g.world.groundHeight(v.x[i], v.z[i], v.y[i] + 0.4), air = Math.abs(v.y[i] - y) > 0.3, stuck = g.world.blocked(v.x[i], v.y[i] + 0.35, v.z[i], 0.08, 1);
+      if (air || stuck) { const key = `${a.groups[a.group[i]]} ${i} ${air ? 'in the air' : 'inside something'} at ${[v.x[i], v.y[i], v.z[i]].map((q) => q.toFixed(1))}`; seen.set(key, (seen.get(key) ?? 0) + 1); }
+    }
+  }
+  assert.deepEqual([...seen].filter(([, n]) => n > 3).map(([key]) => key), []);
+});
 test('life: whoever stands beside one of the ten sees it, and nothing is drawn twice or without an end', async () => {
   const { Timeline } = await import('../../src/client/stage/score.ts'), { common } = await import('../../src/client/stage/common.ts'), { epiphany } = await import('../../src/client/stage/missions/10.ts');
   const { roles } = await import('../../src/client/stage/people.ts');
@@ -649,13 +792,13 @@ test('life: whoever stands beside one of the ten sees it, and nothing is drawn t
   wait(1);
   assert.ok(!from(SNOWMEN[0]).includes('snowHelmet'));
   wait(64);
-  assert.ok(from(SNOWMEN[0]).includes('snowHelmet') && n(from(SNOWMEN[0]), 'snowball') >= 3);
+  assert.ok(from(SNOWMEN[0]).includes('snowHelmet') && from(SNOWMEN[0]).includes('snowman0'));
   // Two doors are done, two have not been thought of yet.
-  assert.ok(n(from(DOORS[0]), 'chalk0/') > 14 && n(from(DOORS[0]), 'count0/') === 2 && n(from(DOORS[4]), 'chalk4/') === 0);
+  assert.ok(from(DOORS[0]).includes('chalk0') && n(from(DOORS[0]), 'count0/') === 2 && n(from(DOORS[4]), 'chalk4') === 0);
   for (const k of ['crown', 'cakeTray', 'slice']) assert.ok(from(CAKE).includes(k), k);
   for (const k of ['standIn', 'standInHelmet']) assert.ok(from(SLEEPER).includes(k), k);
   assert.ok(from(NOWHERE).includes('shopBroom') && from(NOWHERE).includes('sillCandle'));
-  assert.ok(n(from(BAG), 'coat') === 11 && n(from(BAG), 'print') === 15 && n(from(BAG), 'cell') === 13 && from(BAG).includes('bag'));
+  assert.ok(from(BAG).includes('coats') && n(from(BAG), 'print') === 15 && n(from(BAG), 'cell') === 13 && from(BAG).includes('bag'));
   assert.ok(!from(BAG).some((k) => k === 'ladder' + g.mission.ladders!.findIndex((l) => l.id === 'coats')), 'the coats are not a ladder of oak');
   assert.ok(n(from(TREE), 'treeString') === 14 && n(from(TREE), 'lit') === 0);
   const burning = n(from(VIGIL), 'vigil');
@@ -680,4 +823,305 @@ test('the ring: whoever is pushed into the floor by it is set beside it, and not
   assert.ok(down && over > down, `${down} ${over}`);
   assert.ok(g.s.players.every((p) => p.position[1] > -26), g.s.players.map((p) => p.position[1]).join());
   assert.ok((over - course.state.starts[mast]) / 30 >= (course.def.pieces![mast].keys.at(-1)?.t ?? 0), 'it lies still');
+});
+
+// ---- The market in the snow
+const hold = (g: Game, at: Vec3, seconds: number, buttons = 0) => run(g, seconds, { at, buttons });
+test('the market: two talks, then who reads, and every one of them can be heard to the end', () => {
+  for (const [i, talk] of TALKS.entries()) {
+    const g = start(), events = hold(g, talk.near, 26, Button.crouch);
+    assert.ok(phases(events).includes('heard/' + talk.id), `${talk.id} (${i}) is never heard to the end`);
+    assert.ok(talk.says.every(([, l]) => 'line' in l && line(events, l.line)), talk.id);
+    assert.ok(!said(events, 'trial/ends') && !said(events, 'hoods/comes'));
+  }
+  const g = start();
+  hold(g, TALKS[0].near, 24, Button.crouch);
+  assert.equal(act(g), 'market');
+  hold(g, TALKS[1].near, 24, Button.crouch);
+  assert.equal(act(g), 'reader');
+  hold(g, TALKS[3].near, 24, Button.crouch);
+  assert.equal(act(g), 'place');
+});
+test('the market: whoever does not kneel gets one warning, and then a sergeant', () => {
+  const g = start(), at = TALKS[0].near, events: SimEvent[] = [];
+  for (let k = 0; k < 90 && !said(events, 'hoods/looks'); k++) events.push(...hold(g, at, 1));
+  assert.ok(said(events, 'hoods/comes') && said(events, 'hoods/looks'), 'nobody minds');
+  // Down on their knees, late: that is all he wanted.
+  hold(g, at, 9, Button.crouch);
+  assert.ok(g.s.counters['hoods/deaf'] === undefined && act(g) === 'market' && !said(events, 'market/alarm'));
+  // Four hundred people do not all turn round because somebody stays on their feet.
+  const h = start(), all = hold(h, at, 100);
+  assert.ok(phases(all).filter((k) => k === 'hoods/comes').length === 1 && h.s.counters['hoods/deaf'] !== undefined);
+});
+test('the market: a weapon that nobody sees goes back under the coat, and one that somebody sees is the end of it', () => {
+  const g = start();
+  run(g, 1, { at: YARD });
+  run(g, 1, { at: YARD, buttons: Button.aim });
+  assert.ok(!g.s.weaponsLowered, 'they cannot be raised');
+  assert.ok(!said(run(g, 6, { at: YARD }), 'market/alarm') && g.s.weaponsLowered);
+  const seen = run(g, 4, { at: TALKS[0].near, buttons: Button.aim, look: DOCK });
+  assert.ok(said(seen, 'market/alarm'));
+  assert.ok(up(g, 'rows') === 2, 'they go on talking');
+});
+test('three places for the first shot, and each of them counts', () => {
+  for (const [how, at] of [[1, VIEW], [2, [-189.6, -25, 706.8]], [3, [-188.6, -25, 691.4]]] as [number, Vec3][]) {
+    const g = start();
+    startAt(g, 'place');
+    run(g, 0.4, { at: YARD });
+    assert.equal(act(g), 'place');
+    run(g, 2, { at, look: DOCK });
+    assert.ok(act(g) === 'shot' && g.s.counters.place === how, `${how}: ${act(g)}, ${g.s.counters.place}`);
+  }
+});
+test('if nobody does anything she does it herself', () => {
+  const g = start();
+  startAt(g, 'shot');
+  const events = run(g, 70, { at: YARD, until: (e) => line(e, 'She bit me!') });
+  assert.ok(said(events, 'trial/taken') && said(events, 'trial/bit') && line(events, 'She bit me!'), phases(events).filter((k) => k.startsWith('trial')).join());
+  reachesHer(g);
+});
+
+// ---- Three from the list
+/** At her window, with all of them out of the way. */
+function toList(players = 1) {
+  const g = start(players);
+  startAt(g, 'list');
+  run(g, 3, { at: g.s.players.map(() => FAR) });
+  for (let k = 0; k < 5; k++) assert.ok(g.s.counters['set/' + k] !== undefined, `nobody in house ${k}`);
+  return g;
+}
+const nobodyUp = (g: Game, k: number) => assert.equal(g.s.counters['woke/' + k], undefined, `house ${k} woke up`);
+test('the saloon: move while it plays, stand while it does not', () => {
+  const g = toList(), p = g.s.players[0], from: Vec3 = [-181, -24.6, 655.5], to: Vec3 = [-185.6, -24.6, 646.2];
+  // On foot and by hand: held in one place nobody moves.
+  const walk = (stops: boolean) => {
+    let d = 0;
+    for (let n = 0; n < 60 * 30 && g.s.counters['free/0'] === undefined && g.s.counters['woke/0'] === undefined; n++) {
+      const t = ((g.s.time - g.s.counters['set/0']) / 30) % (SONG + 3.6), goes = !stops || (t > 0.3 && t < SONG - 0.6), was = d;
+      d = Math.min(1, d + (goes ? 0.0016 : 0));
+      const at: Vec3 = [from[0] + (to[0] - from[0]) * d, -24.6, from[2] + (to[2] - from[2]) * d];
+      run(g, 1 / 30, { at });
+      // What the engine would have written if they had walked there.
+      p.velocity = d > was ? [-1.4, 0, -2.6] : [0, 0, 0];
+    }
+  };
+  walk(true);
+  nobodyUp(g, 0);
+  assert.ok(g.s.counters['free/0'] !== undefined);
+});
+test('the taproom: a generator, and a room full of men who have never heard one', () => {
+  const g = toList(), events = run(g, 9, { at: [ENGINE[0] + 1, ENGINE[1], ENGINE[2] - 0.4], look: ENGINE, buttons: Button.use, until: (e) => said(e, 'engine/runs') });
+  assert.ok(said(events, 'engine/runs'), 'nobody can start it');
+  nobodyUp(g, 1);
+  assert.ok(said(run(g, 5, { at: ENGINE }), 'free/taproom'));
+  run(g, 25, { at: FAR });
+  assert.equal(men(g, 'l1').length, 0, 'they are still there');
+});
+test('Harvers: three boys, who only listen to somebody with empty hands', () => {
+  const at: Vec3 = [TABLE[0] - 0.5, TABLE[1], TABLE[2] + 4.4], g = toList();
+  const calm = run(g, 20, { at, look: TABLE, until: (e) => said(e, 'free/harvers') });
+  assert.ok(said(calm, 'free/harvers'));
+  nobodyUp(g, 2);
+  assert.ok(said(run(g, 30, { at }), 'boys/go'));
+  run(g, 20, { at: FAR });
+  assert.equal(men(g, 'l2').length, 0);
+  const h = toList();
+  assert.ok(!said(run(h, 20, { at, look: [TABLE[0], TABLE[1] + 4, TABLE[2]], buttons: Button.aim }), 'free/harvers'), 'they talk to somebody who aims at them');
+});
+test('the Barfish: the oven speaks once and they come, and once more and they are gone', () => {
+  const g = toList(), at: Vec3 = [PANEL[0] - 0.4, PANEL[1] - 1.2, PANEL[2]], press = (seconds: number, id: string) => run(g, seconds, { at, look: PANEL, buttons: Button.use, tap: true, until: () => g.s.used.includes(id) });
+  assert.ok(said(press(3, 'panel').concat(run(g, 0.2, { at })), 'oven/speaks'));
+  press(24, 'again');
+  assert.ok(g.s.used.includes('again'), 'it cannot be pressed again');
+  nobodyUp(g, 3);
+  assert.ok(said(run(g, 5, { at }), 'free/barfish'));
+  run(g, 25, { at: FAR });
+  assert.equal(men(g, 'l3').length, 0);
+});
+test('Root Collar: he rings, and rings again from further in', () => {
+  const g = toList();
+  for (const [k, at] of PHONES.entries()) assert.ok(phases(run(g, 6, { at: [at[0] + 0.9, at[1], at[2]], look: [at[0], at[1] + 0.8, at[2]], buttons: Button.use, tap: true, until: (e) => said(e, 'calls/up' + k) })).includes('calls/up' + k), `the telephone ${k}`);
+  assert.ok(said(run(g, 4, { at: HOUSES[4].at }), 'free/root'));
+});
+test('in every house one can also simply fight, and afterwards they are free all the same', () => {
+  for (let k = 0; k < 4; k++) {
+    const g = toList(), at = HOUSES[k].at;
+    run(g, 1, { at: [at[0] + 1, at[1], at[2]], look: [at[0], at[1] + 9, at[2]], buttons: Button.fire });
+    const a = g.s.army, names = men(g, 'l' + k);
+    // A shot in the air only makes the boys afraid.
+    if (k === 2) { assert.equal(g.s.counters['woke/2'], undefined); a.hp[names[0]] -= 5; run(g, 0.2, { at: [at[0] + 1, at[1], at[2]] }); }
+    assert.ok(g.s.counters['woke/' + k] !== undefined && names.some((i) => !a.view.pose[i]), `house ${k} sleeps through a shot`);
+    for (const i of names) a.hp[i] = 0;
+    run(g, 3, { at: [at[0] + 1, at[1], at[2]] });
+    assert.ok(g.s.counters['free/' + k] !== undefined, `house ${k}`);
+  }
+});
+test('three of five in any order, they come to her room, and the stairs are kept for as long as she works', () => {
+  const g = toList();
+  for (const k of [4, 2, 0]) {
+    // Whatever way it went.
+    g.runtime.act({ signal: 'x' });
+    g.s.counters['free/' + k] = g.s.time;
+    g.runtime.act({ person: HOUSES[k].who, to: HERS, pace: 'run' });
+    run(g, 0.5, { at: FAR });
+  }
+  assert.equal(act(g), 'wire');
+  run(g, 60, { at: FAR });
+  assert.equal(g.s.counters['wire'], undefined, 'it begins without anybody');
+  for (const k of [4, 2, 0]) assert.ok(flat(g.runtime.person(HOUSES[k].who)!.position, HERS) < 9, HOUSES[k].who + ' is not with her');
+  const events: SimEvent[] = [];
+  for (let n = 0; n < 200 && act(g) === 'wire'; n++) { events.push(...run(g, 1, { at: HERS })); if (n % 5 === 4) for (const i of men(g, 'stairs')) g.s.army.hp[i] = 0; }
+  assert.ok(said(events, 'wire/dark') && phases(events).filter((s) => s === 'wire/come').length >= 2);
+  assert.equal(act(g), 'power');
+});
+test('three pulls at the cord: two flashes that bring somebody to the door, and the third one lights the star', () => {
+  const g = start();
+  startAt(g, 'power');
+  assert.equal(act(g), 'power');
+  const by: Vec3 = [ENGINE[0] + 0.6, ENGINE[1], ENGINE[2] + 0.8], events = run(g, 2, { at: by });
+  for (let n = 0; n < PULLS; n++) {
+    const pull = run(g, 5, { at: by, buttons: Button.use, until: (e) => said(e, 'engine/coughs') || said(e, 'engine/runs') });
+    events.push(...pull);
+    assert.ok(said(pull, n < 2 ? 'engine/coughs' : 'engine/runs'), `pull ${n}`);
+    if (n === 2) break;
+    // The cord has to come back first.
+    const rest = run(g, REST - 1, { at: by, buttons: Button.use });
+    assert.ok(!said(rest, 'engine/coughs') && !said(rest, 'engine/runs'));
+    assert.ok(men(g, 'looks').length >= 3, 'nobody comes to see what that was');
+    for (const i of men(g, 'looks')) g.s.army.hp[i] = 0;
+    run(g, 1.5, { at: by });
+  }
+  assert.ok(!said(events, 'star/on'));
+  assert.ok(said(run(g, 3, { at: by }), 'star/on'));
+  assert.equal(act(g), 'star');
+});
+test('whoever has no floor left under her window is with her too, and whoever walks off to the north is brought back', () => {
+  const g = start();
+  startAt(g, 'wire');
+  run(g, 14, { at: [HERS[0], -25.9, HERS[2] - 3] });
+  assert.ok(g.s.counters['wire'] !== undefined, 'she waits for somebody who cannot come up');
+  g.s.players[0].position = [-182, -27, 496];
+  run(g, 24);
+  assert.ok(g.s.players[0].position[2] > 600, 'he is still out there');
+});
+
+// ---- Four small things at the market
+test('market 1: relics. One is sold every half minute, and a shot folds the rug', () => {
+  const g = start(), events = run(g, SALE * 2 + 1, { at: YARD });
+  assert.equal(phases(events).filter((k) => k === 'relic/sold').length, 2);
+  assert.ok(men(g, 'relics').length === 3 && up(g, 'relics') === 0);
+  // With a hood up one can stand in the queue.
+  hold(g, [RUG[0], RUG[1], RUG[2] + 3.4], 6, Button.crouch);
+  assert.equal(up(g, 'relics'), 0);
+  arm(g);
+  const after = run(g, 20, { at: [RUG[0], RUG[1], RUG[2] + 5] });
+  assert.ok(said(after, 'relic/folds'));
+  run(g, 14, { at: FAR });
+  assert.equal(men(g, 'relics').length, 0, 'they are still there');
+});
+test('market 2: dry boots. They change hands without anybody, and whoever sets them back gives the sergeant something else to do', () => {
+  const g = start(), prop = () => g.s.props.find((q) => q.id === 'boots')!;
+  run(g, 10, { at: YARD });
+  assert.ok(!prop().active);
+  run(g, 12, { at: YARD });
+  assert.ok(prop().active);
+  run(g, 22, { at: YARD });
+  assert.ok(!prop().active && g.s.counters['hoods/deaf'] === undefined, 'he has sat down again, and it is over until next time');
+  run(g, 24, { at: YARD });
+  const back = run(g, 5, { at: [FIRE[0] - 1.5, FIRE[1], FIRE[2] + 2.4], look: [FIRE[0] - 1.5, FIRE[1], FIRE[2] + 1.1], buttons: Button.use | Button.crouch });
+  assert.ok(said(back, 'boots/back') && line(back, 'Those are my boots. Those are MY boots.') && g.s.counters['hoods/deaf'] !== undefined);
+  assert.equal(up(g, 'boots'), 0);
+  // Spoiled: both run in socks.
+  const h = start();
+  run(h, 5, { at: YARD });
+  arm(h);
+  run(h, 4, { at: [FIRE[0], FIRE[1], FIRE[2] + 6] });
+  assert.ok(h.s.counters['boots/over'] !== undefined);
+});
+test('market 3: knots. She counts them, stops while somebody looks, and gives it to whoever stays', () => {
+  const g = start(), her = () => g.runtime.person('counter')!.position;
+  run(g, 20, { at: YARD });
+  const n = g.s.counters['knot/n'];
+  assert.ok(n > 500);
+  const beside: Vec3 = [COUNTER[0] + 1.6, COUNTER[1], COUNTER[2]];
+  assert.ok(!said(hold(g, beside, 4, Button.crouch), 'knots/given'));
+  assert.ok(g.s.counters['knot/n'] - n < 5, 'she goes on counting under their eyes');
+  const before = g.s.pickups.length;
+  assert.ok(said(hold(g, beside, 5, Button.crouch), 'knots/given') && g.s.pickups.length === before + 1);
+  run(g, 45, { at: YARD });
+  assert.ok(flat(her(), COUNTER) > 30, 'she stands there still');
+  const h = start();
+  run(h, 5, { at: YARD });
+  arm(h);
+  const gone = run(h, 15, { at: [COUNTER[0] + 5, COUNTER[1], COUNTER[2]] });
+  assert.ok(!said(gone, 'knots/given') && flat(h.runtime.person('counter')!.position, COUNTER) > 20);
+});
+test('market 4: a place that is kept. He brushes the snow off it, and pours for whoever asks', () => {
+  const g = start(), v = g.s.army.view;
+  let nearest = Infinity;
+  for (let k = 0; k < 42; k++) { run(g, 1, { at: YARD }); nearest = Math.min(nearest, flat(there(g, men(g, 'seat')[0]), SEAT)); }
+  assert.ok(nearest < 0.95 && v.count > 0, `he never comes closer than ${nearest}`);
+  const before = g.s.pickups.length, asked = run(g, 2, { at: [SEAT[0] - 0.2, SEAT[1], SEAT[2] + 1.7], look: SEAT, buttons: Button.use | Button.crouch });
+  assert.ok(said(asked, 'seat/shared') && g.s.pickups.length === before + 1);
+  assert.equal(up(g, 'seat'), 0);
+  const h = start();
+  run(h, 1, { at: YARD });
+  arm(h);
+  run(h, 3, { at: [SEAT[0] - 5, SEAT[1], SEAT[2]] });
+  assert.ok(h.s.counters['seat/over'] !== undefined && h.s.props.find((q) => q.id === 'flask')!.active, 'it stays where it is');
+});
+test('nobody is lost: whoever walks out of town hears it, and is back with the others after twenty seconds', () => {
+  for (const far of [[40, 0, 636], [-180, 0, 860], [-190, 0, 540]] as Vec3[]) {
+    const g = start(), p = g.s.players[0], y = g.world.groundHeight(far[0], far[2], 0);
+    const early = run(g, 10, { at: [far[0], y, far[2]] });
+    assert.ok(!said(early, 'moment/hauled'), 'ten seconds are a look round, not a stray');
+    assert.ok(said(run(g, 14, { until: () => flat(p.position, YARD) < 60 }), 'moment/hauled') && flat(p.position, YARD) < 60, `still out there at ${p.position}`);
+  }
+  // A back yard with walls all round it, and nobody comes out of there.
+  const h = start(), p = h.s.players[0];
+  run(h, 1, { at: [-148, -27, 599] });
+  assert.ok(said(run(h, 50, { until: () => flat(p.position, YARD) < 60 }), 'moment/hauled'), `still in there at ${p.position}`);
+  // On the edge of the Square nobody is fetched.
+  const g = start();
+  assert.ok(!said(run(g, 30, { at: [-100, g.world.groundHeight(-100, 680, 0), 680] }), 'moment/hauled'));
+});
+test('all of them on the roof, and nobody looks up: it begins all the same, wherever on that roof they are', () => {
+  for (const spots of [[WAIT, WAIT], [[-185.6, -16.9, 657.6], [-178, -16.9, 655]]] as Vec3[][]) {
+    const g = start(2);
+    startAt(g, 'star');
+    // The boots, not the star.
+    const up = run(g, 6, { at: spots, look: [-182, -30, 640], until: (e) => said(e, 'big/light') });
+    assert.ok(said(up, 'big/light'), 'they stand on the roof and wait for nothing');
+  }
+  // One alone up there, with a friend down in the street, is told where to look: straight up.
+  const h = start(2);
+  startAt(h, 'star');
+  run(h, 2, { at: [WAIT, FAR] });
+  const to = h.s.objective!.target!;
+  assert.ok(to[1] > WAIT[1] + 15 && flat(to, WAIT) < 1, `the arrow points at ${to}`);
+});
+test('her stairs are gone: nobody is sent up steps that are not there, not to her and not to the star', () => {
+  const gone = (act: string, landing = false) => {
+    const g = start();
+    startAt(g, act);
+    const hit = new Map<number, number[]>();
+    for (const q of g.world.boxes) { const [x, y, z] = q.panel.center; if (landing ? q.panel.kind === 'floor' && x > -164 && x < -159 && z > 645 && z < 650 && y > -22.5 && y < -20.5 : q.panel.kind === 'stair' && x > -162.8 && x < -160 && z > 637 && z < 649 && y > -26.5 && y < -20) hit.set(q.b, [...(hit.get(q.b) ?? []), q.id]); }
+    assert.ok(hit.size, 'which stairs?');
+    for (const [building, panels] of hit) ctx(g).act({ collapse: building, panels });
+    return g;
+  };
+  const inside: Vec3 = [-158, -25.9, 641], ladder = ladders.find((l) => l.id === 'mast')!.foot;
+  // The steps, or only the floor they lead to.
+  for (const landing of [false, true]) {
+    const g = gone('star', landing);
+    run(g, 2, { at: inside });
+    assert.ok(flat(g.s.objective!.target!, ladder) < 1, `the star: the arrow points at ${g.s.objective!.target}`);
+  }
+  const h = gone('wire');
+  run(h, 1, { at: inside });
+  const to = h.s.objective!.target!;
+  assert.ok(flat(to, HERS) < 9 && to[1] < -25, `her: the arrow points at ${to}`);
+  // The same from the other end of the room, or one would go to and fro.
+  run(h, 1, { at: [-157, -25.9, 654] });
+  assert.ok(flat(h.s.objective!.target!, to) < 0.1);
 });

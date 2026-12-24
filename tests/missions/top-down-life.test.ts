@@ -186,10 +186,13 @@ test('life on two: while he listens every saw stands still, and one sound sends 
 });
 
 test('life on one: the seventh bowl can be eaten, and six men take that badly', built, async () => {
+  // Up here nobody has made an agreement with anybody.
   const t = await above('bowl'), mess = () => { const code = t.a.groups.indexOf('mess'); let up = 0; for (let i = 0; i < t.v.count; i++) if (t.a.group[i] === code && t.a.hp[i] > 0 && !t.v.pose[i]) up++; return up; };
   assert.ok(t.until(() => t.n['life/bowl/step'] === 2));
   t.stay(1);
   assert.equal(mess(), 0);
+  t.n['ward/shot'] = t.g.s.time;
+  t.g.runtime.act({ goto: 'out' } as never);
   t.put(t.p, spot(1, MESS.bowl[0] + 1.4, MESS.bowl[1] - 0.2));
   t.wait(0.4);
   assert.equal(t.v.anim[t.slot()], ANIMS.indexOf('cower'), 'he has a ladle, and ducks');

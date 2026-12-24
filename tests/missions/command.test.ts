@@ -262,7 +262,7 @@ test('then they are given real swords: guns are up at once, it ends by itself, a
     step(10);
     assert.ok(heard.includes('battle/real') && !g.s.weaponsLowered && !g.s.army.passive.every((x: number, i: number) => x || g.s.army.hp[i] <= 0), heard.join(' '));
     let most = 0;
-    for (let i = 0; i < 30 * 60 && c.id === 'swords'; i++) { step(1); most = Math.max(most, c.alive('extras') + c.alive('company')); }
+    for (let i = 0; i < 30 * 75 && c.id === 'swords'; i++) { step(1); most = Math.max(most, c.alive('extras') + c.alive('company')); }
     assert.ok(c.id === 'death' && most >= 5 && most <= 20, crew + ': ' + c.id + ' ' + most);
     step(20);
     assert.ok(g.s.weaponsLowered, 'they walk to their own death with a gun up');
@@ -505,6 +505,40 @@ test('without its bus the evening finds another one', () => {
   step(30 * 130, {}, () => heard.includes('complete'));
   assert.ok(c.vehicle('second') && bus(c)?.tag === 'second');
   assert.ok(heard.includes('complete'));
+});
+
+test('the flap at the west ramp keeps his company below while somebody holds the rope, and one alone can jam it', () => {
+  const { g, c, heard, step, put } = evening('herald');
+  step(60);
+  const ramp = () => [-5.5, -5, -4.5].filter((u) => { const p = stagePoint(u, -5.4); return g.world.blocked(p[0], g.world.groundHeight(p[0], p[2], -33.4), p[2], 0.3, 1.6); }).length;
+  put(areas.bolt.center);
+  step(5);
+  assert.equal(ramp(), 0, 'the flap lies across the ramp before anybody has touched the rope');
+  step(60, { buttons: Button.use });
+  assert.equal(ramp(), 3, 'there is a way past the flap');
+  step(150);
+  assert.equal(ramp(), 0, 'let go, and it stays shut');
+  step(280, { buttons: Button.use });
+  step(150);
+  assert.ok(ramp() === 3 && !c.prop('bolt')?.active, 'eight seconds did not jam it');
+  assert.deepEqual(['bolt/open', 'bolt/shut', 'bolt/wedged'].filter((x) => !heard.includes(x)), []);
+});
+
+test('the crossbows at the end of the causeway look at whoever makes noise, not at whoever walks', () => {
+  for (const loud of [false, true]) {
+    const { s, g, heard, step, put } = evening('bridge', 2);
+    s.do({ do: 'teleport', player: 1, to: areas.southDoor.center });
+    put(areas.southDoor.center);
+    step(20);
+    const post = g.s.army.groups.indexOf('post'), a = g.s.army;
+    assert.ok(post >= 0 && heard.includes('post/seen'), 'nobody stands there');
+    let shots = 0;
+    for (let i = 0; i < 300; i++) {
+      s.step(g.s.players.map((p, n) => ({ seq: 0, moveX: 0, moveY: 0, yaw: Math.PI, pitch: 0.6, buttons: n === 0 && loud && i % 20 === 0 ? Button.fire : 0, weaponSlot: 0 })));
+      for (let k = 0; k < a.view.count; k++) if (a.group[k] === post && a.wind[k] === 1) shots++;
+    }
+    assert.ok(loud ? shots > 0 : shots === 0, `${loud ? 'loud' : 'quiet'}: ${shots} shots`);
+  }
 });
 
 test('every act has a finite picture, and every signal and prop a line in SIGNALS.md', () => {

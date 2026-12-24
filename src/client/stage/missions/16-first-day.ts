@@ -6,6 +6,7 @@ import { crossingHorse } from '../crossing.ts';
 import { opening } from '../host-lamps.ts';
 import { boss } from '../lines.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
+import { life } from './16-life.ts';
 
 const flicker = (t: number, k = 0) => 0.84 + 0.1 * Math.sin(t * 11 + k * 3) + 0.06 * Math.sin(t * 27 + k * 5);
 /** The fire itself comes from the simulation. This is the light of it. `far/`: seen from the other end of the Quad. */
@@ -173,6 +174,7 @@ function swords(f: Frame) {
 
 export const firstDay: Score = (f) => {
   const saved = (f.m as FirstDay).homecoming ?? {};
+  life(f);
   if (f.is('wall', 'quad')) {
     friends(f, saved);
     towers(f);

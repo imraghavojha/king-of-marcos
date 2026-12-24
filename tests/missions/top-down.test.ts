@@ -10,7 +10,7 @@ import { built, fellUnder, flat, M, member, riding, tower, toward, walk, type To
 
 test('text is rare: four words at most for a goal, no clocks, no old steps', () => {
   assert.deepEqual(M.objectives, []);
-  assert.deepEqual(M.acts!.map((a) => a.id), ['roof', 'knocking', 'down', 'lean', 'cloth', 'out', 'look']);
+  assert.deepEqual(M.acts!.map((a) => a.id), ['roof', 'knocking', 'door', 'down', 'lean', 'cloth', 'lift', 'ward', 'saws', 'last', 'drive', 'out', 'look']);
   for (const a of M.acts!) assert.ok(!a.goal || a.goal.split(' ').length <= 4, a.goal);
   assert.equal(M.clock, undefined);
 });
@@ -18,7 +18,7 @@ test('text is rare: four words at most for a goal, no clocks, no old steps', () 
 test('what is open from the start is where the mission thinks it is', built, async () => {
   const { g } = await tower(), base = g.world.panelBase(building)!;
   const kinds = OPEN.map((id) => { const { panel } = g.world.boxes[base + id]; return panel.kind + storey(panel.center[1] - panel.half[1]); });
-  assert.deepEqual(kinds, ['window1', 'wall4', 'window4', 'wall6', 'window6', 'floor6', 'floor7', 'floor10', 'floor11', 'roof12', 'floor10', 'floor11', 'roof12', 'partition1', 'partition1', 'partition1']);
+  assert.deepEqual(kinds, ['window1', 'wall4', 'window4', 'wall6', 'window6', 'floor6', 'floor7', 'floor10', 'floor11', 'roof12', 'floor10', 'floor11', 'roof12', 'partition1', 'partition1', 'partition1', 'floor5', 'floor4', 'floor3']);
   assert.ok(OPEN.every((id) => g.world.hp[base + id] <= 0));
 });
 
@@ -148,7 +148,7 @@ test('running away is not the end: it falls when somebody turns round, or stands
 test('whoever is sent running keeps running, however loud it gets', built, async () => {
   const t = await tower(), { g } = t, p = g.s.players[0], a = g.s.army;
   t.wait(1);
-  g.s.counters['guard/found'] = g.s.time;
+  g.runtime.act({ goto: 'out' } as never);
   t.wait(0.2);
   const [x, , z] = spot(1, -3, 34);
   t.put(p, [x, g.world.groundHeight(x, z, -32), z]);
@@ -186,6 +186,8 @@ test('nobody is shut in at the foot of the tower beside the entrance', built, as
 /** The crown is down and nobody has to be waited for: the moment comes as soon as they are all in the room on eight. */
 function crownless({ g }: Tower) {
   for (const id of ['throw/0', 'fell/0', 'fell/1', 'fell/2']) g.s.counters[id] = g.s.time;
+  // And the man behind the door on nine has had his time.
+  g.s.counters['guard/found'] = g.s.time - 1500;
 }
 /** Until the half has come down. */
 async function leaned(t: Tower) {
@@ -290,7 +292,7 @@ test('there is a way up onto everything that stands on the roof', built, async (
   }
 });
 
-test('the nets carry somebody down from eight, and he counts as out', built, async () => {
+test('the nets carry somebody down from eight, and into the hospital', built, async () => {
   const t = await tower(), { g } = t, p = g.s.players[0];
   await leaned(t);
   t.put(p, spot(8, 8.6, 6.8));
@@ -299,8 +301,8 @@ test('the nets carry somebody down from eight, and he counts as out', built, asy
   for (let k = 0; k < 30 * 20 && !(floorOf(p) === 3 && !p.stunt); k++) t.step(() => ({ yaw, walk: 1 }));
   assert.equal(floorOf(p), 3, 'he is at ' + inTower(p.position[0], p.position[2]) + ' ' + p.position[1]);
   assert.ok(p.health > 0);
-  t.wait(1);
-  assert.equal(t.act(), 'out');
+  t.wait(20);
+  assert.equal(t.act(), 'ward');
 });
 
 /** Takes a roll on five and hangs it from this window, with nothing but the use button. */
@@ -382,6 +384,7 @@ test('whoever stands still gets a stone beside him, and nothing worse', built, a
 test('nobody fights in the hospital until a player does', built, async () => {
   const t = await tower(), { g } = t, p = g.s.players[0], a = g.s.army;
   // Everybody else is out of it.
+  g.runtime.act({ goto: 'ward' } as never);
   t.put(p, spot(3, -9, 2));
   const beds = () => { let up = 0; for (let i = 0; i < a.view.count; i++) if (a.groups[a.group[i]] === 'wounded' && a.hp[i] > 0 && !a.view.pose[i]) up++; return up; };
   t.wait(15);

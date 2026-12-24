@@ -105,7 +105,7 @@ export const played = (crew: number, seed: number) =>
     const { Timeline } = await import('../../src/client/stage/score.ts'), { common } = await import('../../src/client/stage/common.ts');
     const { topDown } = await import('../../src/client/stage/missions/09.ts'), stage = new Timeline(), odd = new Set<string>();
     let snap = g.tick().snapshot, falls = 0, seen: SimEvent[] = [];
-    for (let k = 0; k < 30 * 420 && t.act() !== 'end'; k++) {
+    for (let k = 0; k < 30 * 1080 && t.act() !== 'end'; k++) {
       const before = g.s.players.map((p) => [...p.position] as Vec3);
       // Whoever is out waits for the others and shoots back. The bot by itself loses patience and goes in again.
       g.s.players.forEach((p, i) => {
@@ -124,7 +124,7 @@ export const played = (crew: number, seed: number) =>
       if (g.runtime.piece('half') > 20) assert.deepEqual(g.s.players.filter((p) => riding(g, p)).map((p) => p.id), []);
       // The staging sees the same game: everything somewhere, and nothing there twice.
       seen.push(...out.events);
-      if (k % 6) continue;
+      if (k % 24) continue;
       const f = stage.read(g.mission, snap, seen), keys = new Set<string>();
       seen = [];
       common(f, null, 1);

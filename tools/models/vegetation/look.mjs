@@ -32,7 +32,7 @@ const shots = (only ? only.split(',') : Object.keys(VIEWS)).map((name, i) => {
     const aim = () => { c.position.set(${a[0]}, y + ${high}, ${a[1]}); c.fov = ${fov}; c.updateProjectionMatrix(); c.lookAt(${b[0]}, t + 0.9, ${b[1]}); c.updateMatrixWorld(); }; aim();
     ctx.environment.wind = [3, 0, 1]; await __render.jump({ hour: ${hour}, weather: '${weather}', wetness: ${weather === 'rain' ? 1 : weather === 'mist' ? 0.35 : 0}, snow: 0 }); aim();
     const map = await import('/src/client/world/vegetation/trodden.ts').catch(() => null);
-    if (map) for (const [[x0, z0], [x1, z1], men, wide] of ${JSON.stringify(walks)}) for (let m = 0; m < men; m++) { const l = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / l, uz = (z1 - z0) / l, off = (((m * 0.618) % 1) - 0.5) * 2 * wide; for (let q = (m * 0.13) % 0.35; q < l; q += 0.35) { const w = off + Math.sin(q * 0.8 + m) * 0.12; map.tread(x0 + ux * q - uz * w, z0 + uz * q + ux * w, ux, uz, 0.34, 0.07); } }
+    if (map) for (const [[x0, z0], [x1, z1], men, wide] of ${JSON.stringify(walks)}) for (let m = 0; m < men; m++) { const l = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / l, uz = (z1 - z0) / l, off = (((m * 0.618) % 1) - 0.5) * 2 * wide; for (let q = (m * 0.13) % 0.35; q < l; q += 0.35) { const w = off + Math.sin(q * 0.8 + m) * 0.12; map.tread(x0 + ux * q - uz * w, z0 + uz * q + ux * w, ux, uz, 0.34, 0.11); } }
     const from = performance.now(); do await new Promise(requestAnimationFrame); while (performance.now() - from < ${i ? 3000 : 7000});
     console.log('PLAY ${name} ground ' + y.toFixed(2) + ' ' + JSON.stringify(game.modules.find((m) => m.name === 'vegetation').report()));` };
 });

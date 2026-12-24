@@ -4,6 +4,7 @@ import { bowl, east, local, north, south, west, yaw } from '../../../../content/
 import { torches } from '../bowl/lanes.ts';
 import { clamp, mix, type Frame, type Score } from '../score.ts';
 import { concourse } from '../bowl/concourse.ts';
+import { life } from './04-life.ts';
 
 /** venues.ts warms these four banks for a mission that switches them on by hand. This one does not. */
 export const banks = ['westLow', 'westHigh', 'north', 'south', 'eastLow', 'eastHigh'];
@@ -247,4 +248,5 @@ export const newYear: Score = (f) => {
   ending(f);
   // A yielding man, and a very bright field with nobody else on it.
   if (f.recent('moment/yield', 11) && f.s.objective) f.light('judgement', bowl(9, 27, 14), 9000, 30, 0xfff1d4);
+  life(f);
 };

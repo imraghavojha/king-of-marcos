@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Game, type Act, type Mission } from '../../src/sim/index.ts';
 import { polygon } from '../../src/sim/region.ts';
 import { hurt, wound } from '../../src/sim/combat.ts';
-import { GRID, stepMovement } from '../../src/shared/movement.ts';
+import { stepMovement } from '../../src/shared/movement.ts';
 import { Button, type Vec3 } from '../../src/shared/types.ts';
 import { arena, building, config, wall } from './arenas.ts';
 
@@ -132,8 +132,8 @@ test('one player who leaves takes the mission along and leaves the others in pea
   g.s.players[2].position = [0, 0, -30];
   run(g, 3);
   assert.equal(g.s.objective?.id, 'yard');
-  // To the nearest step of the grid that fits on the wire.
-  assert.ok(g.s.players[1].position.every((v, i) => Math.abs(v - at[i]) <= 0.5 / GRID), `${at} to ${g.s.players[1].position}`);
+  // Places are counted in steps of a quarter of a millimetre, see onGrid.
+  assert.ok(Math.hypot(...g.s.players[1].position.map((v, i) => v - at[i])) < 1e-3, String(g.s.players[1].position));
 });
 
 test('ground shared by two acts belongs to the current one', () => {

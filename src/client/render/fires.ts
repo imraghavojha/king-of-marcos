@@ -7,6 +7,8 @@ interface Hearth { light: LocalLight; x: number; y: number; z: number; /** Sum o
 const BIG = 1.2, MOST = 6, TOGETHER = 15;
 /** How far out of the wall the light stands, in sizes of the fire. Any closer and the wall glares while the street stays dark. */
 const OUT = 1.15;
+/** Half the width of the flames as a source of light, in sizes of the fire. */
+export const CORE = 0.7;
 
 /**
  * Big fires light the place. Whoever makes one adds a light with `fire`, the size of the flames in metres. Neighbours are put together
