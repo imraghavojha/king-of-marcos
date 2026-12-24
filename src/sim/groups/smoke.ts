@@ -50,7 +50,7 @@ const smoke: Plan<State> = {
       to = target(c, s),
       foot = c.in('foot');
     if (!to || s.stuck > 60 || (s.rushes >= RUSHES && c.phase === 'near')) {
-      c.enter('loose');
+      c.enter('apart');
       for (const i of foot) c.call(i);
       return dissolve(g, c.data, false);
     }

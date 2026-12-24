@@ -46,7 +46,7 @@ const drum: Plan<State> = {
       to = target(c, s),
       foot = c.in('foot');
     if (!to || s.stuck > 48) {
-      c.enter('loose');
+      c.enter('apart');
       for (const i of foot) c.call(i);
       return dissolve(g, c.data, false);
     }

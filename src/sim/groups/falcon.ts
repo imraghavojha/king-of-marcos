@@ -74,7 +74,7 @@ const falcon: Plan<State> = {
       };
     const about = c.data.about ? c.about() : p;
     if (!about || (!dogs.length && !c.in('bow').length)) {
-      c.enter('loose');
+      c.enter('apart');
       heel();
       return dissolve(g, c.data, false);
     }
@@ -108,11 +108,11 @@ const falcon: Plan<State> = {
       if (s.seen >= FOUND && c.age > 45 && !s.loose) {
         from(c, s);
         g.events.push({ type: 'mission', id: g.mission.id, phase: 'hunt/whistle/group', at: [s.x, s.y + 1.6, s.z] });
-        c.enter('drive');
+        c.enter('hunt');
       }
       return;
     }
-    if (c.phase === 'drive') {
+    if (c.phase === 'hunt') {
       // At the water's edge they stop and bark.
       if (hidden === 'water') heel();
       else if (c.age > WHISTLE && !s.sent) {
@@ -128,7 +128,7 @@ const falcon: Plan<State> = {
   },
   place(c, i, s, out) {
     if (c.is(i, 'dog')) {
-      if (c.phase === 'drive' && hides(c.g, c.player) !== 'water') {
+      if (c.phase === 'hunt' && hides(c.g, c.player) !== 'water') {
         const n = c.in('dog').indexOf(i);
         out.x = s.dx + n * 0.8;
         out.z = s.dz;
@@ -153,17 +153,17 @@ const falcon: Plan<State> = {
     else if (covers.length) {
       // Behind the second shield, or behind his master. He steps out of it to shoot.
       const n = line(c, s, 'bow').indexOf(i);
-      [out.x, out.z] = c.phase === 'drive' ? spot(s, n & 1 ? -1.4 : 2.1 + n * 0.5, 0) : spot(s, covers.length > 1 ? 0.68 : 0, (covers.length > 1 ? -0.35 : -1.1) - n * 0.8);
-      out.anim = c.phase === 'drive' ? A.shoot : A.idle;
+      [out.x, out.z] = c.phase === 'hunt' ? spot(s, n & 1 ? -1.4 : 2.1 + n * 0.5, 0) : spot(s, covers.length > 1 ? 0.68 : 0, (covers.length > 1 ? -0.35 : -1.1) - n * 0.8);
+      out.anim = c.phase === 'hunt' ? A.shoot : A.idle;
     } else {
       const men = line(c, s, 'bow');
       [out.x, out.z] = spot(s, (men.indexOf(i) - (men.length - 1) / 2) * 2 + (men.length === 1 ? 1.3 : 0), 0.5);
-      out.anim = c.phase === 'drive' ? A.shoot : A.idle;
+      out.anim = c.phase === 'hunt' ? A.shoot : A.idle;
     }
   },
   strikes(c, i, s) {
-    if (c.is(i, 'bow')) return c.phase === 'drive' && c.age > 30 && c.age < LONG - 40 && !!c.player.markedTicks && !hides(c.g, c.player);
-    return c.is(i, 'dog') ? c.phase === 'drive' && s.sent : c.is(i, 'master') && c.far(i) < 2.4;
+    if (c.is(i, 'bow')) return c.phase === 'hunt' && c.age > 30 && c.age < LONG - 40 && !!c.player.markedTicks && !hides(c.g, c.player);
+    return c.is(i, 'dog') ? c.phase === 'hunt' && s.sent : c.is(i, 'master') && c.far(i) < 2.4;
   },
   // The bird is shot, or there is nobody under it for eleven seconds.
   broken: (c, s) => s.lost > LOST || c.in('master').some((i) => c.g.s.army.disabled[i] > 0),

@@ -42,7 +42,7 @@ index 0000000..0460b1e
 +
 +// A group has an idea only if one gets to see it. Here somebody who shoots as people do stands 28 m from them in the
 +// open and fires as soon as they are in order. In at least so many of twelve games they do what they came for.
-+const act = { shields: ['volley', 6], drum: ['roll', 9], archers: ['rain', 6], falcon: ['drive', 9], smoke: ['rush', 9], engineers: ['built', 3], riders: ['charge', 4], hooks: ['swing', 9] } as const;
++const act = { shields: ['volley', 6], drum: ['roll', 9], archers: ['rain', 6], falcon: ['hunt', 9], smoke: ['rush', 9], engineers: ['built', 3], riders: ['charge', 4], hooks: ['rope', 9] } as const;
 +
 +for (const id of Object.keys(act) as (keyof typeof act)[])
 +  test(`${id}: one sees what they are for before they are beaten`, () => {

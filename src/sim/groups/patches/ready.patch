@@ -65,7 +65,7 @@ index 0000000..727bb35
 +import '../../src/sim/groups/index.ts';
 +
 +const watch = (_t: number, g: Game, k: number) => (g.s.players[k].health = 100);
-+for (const [id, first] of [['shields', 'volley'], ['drum', 'roll'], ['hooks', 'swing'], ['archers', 'nock'], ['engineers', 'built']] as const)
++for (const [id, first] of [['shields', 'volley'], ['drum', 'roll'], ['hooks', 'rope'], ['archers', 'draw'], ['engineers', 'built']] as const)
 +  test(`${id}: round the corner they stand in order and wait for him, and begin when he comes`, () => {
 +    // Half a street of wall. He stands behind it for twenty seconds, and then steps out.
 +    const { g } = field({ kind: id, far: 26, walls: [wall([-10, 3, -12], [18, 3, 0.2])] }),

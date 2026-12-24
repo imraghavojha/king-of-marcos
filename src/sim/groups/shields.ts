@@ -46,7 +46,7 @@ const wall: Plan<State> = {
       to = target(c, s);
     // Before steps or in a doorway too narrow for two. They lower the shields and come like everybody else.
     if (!to || s.stuck > 48) {
-      c.enter('loose');
+      c.enter('apart');
       return dissolve(g, c.data, false);
     }
     s.loose = !gathered(c, s);

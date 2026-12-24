@@ -58,7 +58,7 @@ const engineers: Plan<State> = {
       p = c.player.position,
       to = target(c, s);
     if (!to || (s.stuck > 48 && !s.built)) {
-      c.enter('loose');
+      c.enter('apart');
       return dissolve(g, c.data, false);
     }
     if (s.works.some(([i, id]) => v.id[i] !== id || !(a.hp[i] > 0))) s.lost = true;

@@ -59,7 +59,7 @@ const archers: Plan<State> = {
       foot = c.in('foot'),
       to = target(c, s);
     if (!to) {
-      c.enter('loose');
+      c.enter('apart');
       for (const i of foot) c.call(i);
       return dissolve(g, c.data, false);
     }
@@ -86,8 +86,8 @@ const archers: Plan<State> = {
       // Nobody shoots at a roof. Then those with blades have to do it alone.
       if (roofed(g, c.player) || c.player.vehicle !== null) {
         if (off(s.foot, p[0], p[2]) < AWAY + 4) rush(c, s);
-      } else c.enter('nock');
-    } else if (c.phase === 'nock') {
+      } else c.enter('draw');
+    } else if (c.phase === 'draw') {
       if (slow) walk(c, s, AWAY);
       if (c.age > NOCK) {
         s.rains++;
@@ -113,7 +113,7 @@ const archers: Plan<State> = {
         n = men.indexOf(i) - (men.length - 1) / 2;
       [out.x, out.z] = spot(s, n * 1.5, 0);
       out.yaw = s.yaw;
-      out.anim = c.phase === 'nock' || c.phase === 'rain' ? A.shoot : c.phase === 'rush' || c.phase === 'open' ? A.kneel : A.brace;
+      out.anim = c.phase === 'draw' || c.phase === 'rain' ? A.shoot : c.phase === 'rush' || c.phase === 'open' ? A.kneel : A.brace;
       return;
     }
     if (c.is(i, 'cover')) {

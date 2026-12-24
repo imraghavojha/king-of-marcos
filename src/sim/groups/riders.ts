@@ -96,7 +96,7 @@ const riders: Plan<State & { fled: boolean }> = {
       to = target(c, s);
     if (!to || s.fenced > 60) {
       // Steps, water, a fence. Riders are of no use here.
-      c.enter('loose');
+      c.enter('apart');
       return dissolve(g, c.data, false);
     }
     s.loose = !gathered(c, s, c.in('spear'));

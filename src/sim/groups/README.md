@@ -39,7 +39,7 @@ What the cards know and the director does not ask yet: whether the ground suits 
 
 ## Phases
 
-The sound and the picture hang on `band/<plan>/<phase>`, and `band/<plan>/broken` when it is over. `loose` means nobody has beaten them: the ground is not made for it, and they come on as ordinary men.
+The sound and the picture hang on `band/<plan>/<phase>`, and `band/<plan>/broken` when it is over. `apart` means nobody has beaten them: the ground is not made for it, and they come on as ordinary men. The sound goes by how a name begins (`PHASES` in `src/client/audio/calls.ts`), so a sign gets a name it knows.
 
 | Plan | Phases | The sign to notice |
 |---|---|---|
@@ -47,9 +47,9 @@ The sound and the picture hang on `band/<plan>/<phase>`, and `band/<plan>/broken
 | `drum` | walk, roll, rush, rest. Every beat: `band/drum/beat` | roll |
 | `riders` | close, line, charge, turn | line |
 | `engineers` | go, build, wait, volley, open, light, burn. Every wall: `band/engineers/built` | build, light |
-| `hooks` | near, swing, haul, blades, rest | swing |
-| `archers` | near, nock, rain, rush, open | nock |
-| `falcon` | search, drive, rest | drive |
+| `hooks` | near, rope, pull, blades, rest | rope |
+| `archers` | near, draw, rain, rush, open | draw |
+| `falcon` | search, hunt, rest | hunt |
 | `smoke` | near, gather, quiet, cry, rush, open | quiet, cry |
 
 Three existing signals are used where they fit: `horses/line/group`, `garage/picks/group`, `hunt/whistle/group`.

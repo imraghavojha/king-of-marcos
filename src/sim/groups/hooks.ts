@@ -51,7 +51,7 @@ const hookmen: Plan<State> = {
       blades = c.in('blade'),
       to = target(c, s);
     if (!to || s.stuck > 48) {
-      c.enter('loose');
+      c.enter('apart');
       for (const i of blades) c.call(i);
       return dissolve(g, c.data, false);
     }
@@ -62,7 +62,7 @@ const hookmen: Plan<State> = {
       s.ended = ended;
       s.thrown = false;
       for (const i of blades) c.call(i);
-      c.enter('haul');
+      c.enter('pull');
       return;
     }
     if (s.hauling) {
@@ -79,7 +79,7 @@ const hookmen: Plan<State> = {
       if (c.age > 60) c.enter('near');
       return;
     }
-    if (c.phase === 'swing') {
+    if (c.phase === 'rope') {
       face(s, p[0], p[2], 0.08);
       if (hooks.some((i) => a.wind[i] > 0)) s.thrown = true;
       else if (s.thrown) {
@@ -113,7 +113,7 @@ const hookmen: Plan<State> = {
     if (c.age < 30 || off(s, p[0], p[2]) > 11 || Math.abs(p[1] - s.y) > 1.6 || c.player.vehicle !== null) return;
     if (mayControl(g, c.player, hooks[0])) {
       s.swings++;
-      c.enter('swing');
+      c.enter('rope');
     } else if (controlOf(g, c.player).next > g.s.time + 90) {
       // The rope may not fly for a while.
       c.enter('blades');
@@ -123,14 +123,14 @@ const hookmen: Plan<State> = {
   },
   place(c, i, s, out) {
     if (s.loose) return false;
-    const open = c.phase === 'swing' || c.phase === 'haul';
+    const open = c.phase === 'rope' || c.phase === 'pull';
     out.yaw = s.yaw;
     out.pace = c.is(i, 'hook') ? 4.6 : 3.2;
     if (c.is(i, 'hook')) {
       const men = line(c, s, 'hook'),
         n = men.indexOf(i);
       // Only one steps out. The other has the next throw.
-      const turn = c.phase === 'swing' && n === s.swings % men.length;
+      const turn = c.phase === 'rope' && n === s.swings % men.length;
       // Until then he walks straight behind one of the shields. Between two of them there is a gap.
       [out.x, out.z] = turn ? spot(s, 0, 1.7) : spot(s, SHUT * (c.in('shield').length > 1 ? 0.5 - n : n), -0.05);
       if (turn) out.anim = A.operate;
@@ -148,7 +148,7 @@ const hookmen: Plan<State> = {
     }
   },
   strikes(c, i, s) {
-    if (c.is(i, 'hook')) return c.phase === 'swing' && c.age >= SWING && line(c, s, 'hook').indexOf(i) === s.swings % c.in('hook').length;
+    if (c.is(i, 'hook')) return c.phase === 'rope' && c.age >= SWING && line(c, s, 'hook').indexOf(i) === s.swings % c.in('hook').length;
     return c.is(i, 'blade') && c.g.s.army.view.unit[i] !== U.pavise && c.far(i) < 3.6;
   },
   broken: (c, s) => s.cut || c.men.length < s.of * 0.45,

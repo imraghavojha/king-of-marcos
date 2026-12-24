@@ -39,13 +39,13 @@ test('falcon: under a roof, in smoke or in water nothing comes, and after eleven
     // Afterwards they are soldiers like others, and a dog may come back for him.
     const over = phases(all, `band/${ID}/broken`)[0]?.t ?? Infinity;
     assert.equal(all.filter((e) => e.type === 'playerHurt' && e.t < over).length, 0, how);
-    assert.equal(phases(all, `band/${ID}/drive`).length, 0, how);
+    assert.equal(phases(all, `band/${ID}/hunt`).length, 0, how);
     assert.equal(phases(all, `band/${ID}/broken`).length, 1, how);
   }
 });
 test('falcon: smoke in the middle of the hunt calls the dogs off', () => {
   const { g } = field({ kind: ID });
-  run(g, 20, watch, () => band(g)?.phase === 'drive' && g.s.time - band(g)!.since > 70);
+  run(g, 20, watch, () => band(g)?.phase === 'hunt' && g.s.time - band(g)!.since > 70);
   const all = run(g, 5, (t, g, k) => {
     watch(t, g, k);
     if (t % 60 === 0) g.s.smoke.push({ soldier: 61000 + t, position: [0, 1, 0], radius: 3.5, ticks: 70 });
@@ -77,8 +77,8 @@ test('falcon: sent to cut, the dogs come from where his friend is', () => {
   const all = run(g, 25, (t, g, k) => {
     watch(t, g, k);
     g.s.players[k].position = [k ? 12 : -12, 0, 0];
-  }, () => band(g)?.phase === 'drive');
-  assert.equal(phases(all, `band/${ID}/drive`).length, 1);
+  }, () => band(g)?.phase === 'hunt');
+  assert.equal(phases(all, `band/${ID}/hunt`).length, 1);
   const s = band(g)!.state as { dx: number; dz: number };
   assert.ok(Math.abs(s.dx) < 4 && Math.abs(s.dz) < 4, `${s.dx.toFixed(1)}, ${s.dz.toFixed(1)}`);
 });

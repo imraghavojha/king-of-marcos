@@ -5,7 +5,7 @@ import '../../src/sim/groups/index.ts';
 
 const watch = (_t: number, g: Game, k: number) => (g.s.players[k].health = 100);
 const men = { archers: ['longbowman', 'longbowman', 'pavise', 'levy', 'levy'], riders: ['cavalry', 'cavalry', 'spearman', 'levy'], hooks: ['hookman', 'pavise', 'pavise', 'levy', 'levy'] } as const;
-const act = { archers: 'rain', riders: 'charge', hooks: 'swing' } as const;
+const act = { archers: 'rain', riders: 'charge', hooks: 'rope' } as const;
 
 for (const id of ['archers', 'riders', 'hooks'] as const)
   test(`${id}: those in front are only there to help. When they fall, the idea goes on without them`, () => {
