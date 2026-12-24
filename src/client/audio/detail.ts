@@ -149,6 +149,7 @@ export const DETAIL: Record<string, Record<string, Told>> = {
   },
   // From a car, going past: short, and louder than on foot.
   '11': {
+    'crew/brushes': near('ahead', ['imp.metal', 7, 0, URGENT], ['hit.shield', 1, 0.03], ['tell.flinches', 3, 0.08, OPEN], ['body.fall', 3, 0.5]),
     'crew/stalls': near('ahead', ['sig.motor.coughs', 7, 0, WARN], ['film.engine.dies', 3, 1.2, OPEN], ['strike.shout', 3, 1.9, OPEN], ['rope.torn', 3, 2.8, OPEN]), 'life/shrine': thing, 'life/dog': thing, 'life/jury': thing, 'life/guard': thing,
     'life/shrine/coin': t(['coins', 3], ['sig.bell.coat', -16, 0.35, 0, 1.6]), 'life/shrine/over': t(['sig.clock', 6]), 'life/shrine/used': t(['gear', 7], ['film.buzz', 4, 0.2], ['mail.move', 13, 0.7]), 'life/shrine/bread': t(['cloth.snap', -9]), 'life/shrine/spoiled': t(['tell.flinches', 4], ['imp.wood', 3, 0.2], ['lantern.snuff', 3, 0.3], ...steps(5, 'foot.concrete', 18, 0.2, 0.3)),
     'life/dog/barks': t(['dog.bark', 3, 0, OPEN], ['dog.bark', 3, 0.35, OPEN]), 'life/dog/used': t(['dog.yelp', -10]), 'life/dog/runs': t(['sig.claws', 4], ['dog.bark', 4, 0.4, OPEN], ['dog.bark', 3, 1.1, OPEN]), 'life/dog/spoiled': t(['dog.yelp', 2, 0, OPEN], ['sig.claws', 5, 0.2]), 'life/dog/home': t(['dog.bark', 5, 0, OPEN], ['dog.bark', 5, 0.4, OPEN]),
