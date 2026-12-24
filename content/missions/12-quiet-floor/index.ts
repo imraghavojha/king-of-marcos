@@ -141,6 +141,7 @@ export default {
       pace: 'walk',
       arrive: [{ director: false }, { setProp: 'names', active: true }, cue('alkek/still')],
       beats: [
+        peopled(house),
         alive(ashes),
         { id: 'gone', when: (c) => (c.elapsed > 0.1 ? (calmDown(c), true) : false), actions: [] },
         { id: 'read', when: (c) => c.elapsed > 1.5 && !!c.near('bench', 6), actions: [lines.read] },

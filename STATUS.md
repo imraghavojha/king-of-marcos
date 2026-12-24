@@ -10,12 +10,12 @@ Hook lines in `12-quiet-floor/index.ts`:
 - `areas: { ...areas, ...fireAreas }` and `course: fireCourse`
 - `fire(house),` between `dark` and `door`
 - in `door`: `beacon: wayOut`, `breath: 20`, `beats: [peopled(house), alive((c) => ears(hushed(c)), door, ashes)]` in place of `[house, gallery]`
-- in `names`: `alive(ashes)` as the first beat
+- in `names`: `peopled(house), alive(ashes)` as the first beats
 
 Hook lines in `src/client/stage/missions/12.ts`: the import, `fire(f)` after `life(...)`, `dark()` is also true after `fire/line`, `bell()` returns after `fire/bell`.
 ## Tested
 See the last lines of this file for the long measurement.
-- `tests/missions/fire-12.test.ts` 9 of 9, `quiet-floor.test.ts` 13 of 13, `life-12.test.ts` 27 of 27, `every-4.test.ts` for mission 12 3 of 3, tsc clean.
+- `tests/missions/fire-12.test.ts` 10 of 10, `quiet-floor.test.ts` 13 of 13, `life-12.test.ts` 27 of 27, `every-4.test.ts` for mission 12 3 of 3, tsc clean.
 ## Pictures, please
 One film decides more than pictures: act `fire` from the start to the first seconds of `door`, one player. What I cannot judge here: whether it is light enough on 7 and dark enough on 5, whether the banner reads as cloth, whether the flames in the well hide the edge.
 If pictures: `fire/far` + 2.5 s, `fire/slide` + 1 s, `fire/cane` + 3 s, `fire/bell` + 2 s, and the Quad in `names`.

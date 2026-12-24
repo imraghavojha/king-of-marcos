@@ -107,3 +107,15 @@ test('the pictures of the fire: nothing twice, nothing nowhere, never more real 
   assert.ok(blazes > 6 && blazes <= 11, blazes + ' real fires');
   assert.ok(lights <= 16 && most < 240, `${lights} lights, ${most} things`);
 });
+test('while the list is read, those who got out sit in the grass, each in his own place', built, () => {
+  const time = new Timeline(), seats = new Map<string, Vec3>();
+  play({ act: 'names', until: (q) => q.t > 6 * 30, each: (q) => {
+    const f = time.read(M, { ...q.s, course: q.g.world.course!.state } as Snapshot, q.events);
+    if (q.t < 90) return;
+    quietFloor(f);
+    for (const n of f.notes) if (/^fire\/(seat|blind$)/.test(n.key)) seats.set(n.key, [...n.position] as Vec3);
+  } });
+  assert.ok(seats.has('fire/blind') && seats.size >= 9, [...seats.keys()].join());
+  const all = [...seats.values()];
+  for (const [i, a] of all.entries()) for (const b of all.slice(i + 1)) assert.ok(Math.hypot(a[0] - b[0], a[2] - b[2]) > 0.7, `${a} and ${b}`);
+});
