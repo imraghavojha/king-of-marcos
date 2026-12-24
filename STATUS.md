@@ -1,5 +1,47 @@
 state: working
-step: a turn in the middle of act `queue` of mission 13: origin/build merged, measuring before I change anything. The ten situations below are ready
+step: a turn in the middle of act `queue` of mission 13 is built and pushed; the last comparisons are running
+
+# The turn in `queue`: the other line
+
+**What happens.** Two groups are fetched, and a few of the king's men see people standing in a line. They have learned that there is something at the end of a queue, so they stand in one: behind the stop sign, in front of the bus door. As long as they stand there nobody on the loop shoots, and nobody gets into the bus. One can take the sign and lead them off, explain to them that this is the line for taxes, fight, or do nothing. Then the war goes on, and the last group, which did not dare to come past them, waits a minute to be fetched and then comes by itself. So: fetch, then not a shot, then fetch and cover. No new wave (the men come in place of reinforcements, which are off as long as they stand), no longer walk. The rest is in NOTES.md, "The other line".
+
+**The act still ends as before,** with all 18 at the bus. The top deck a = 1 to 26, o = 0 to -14 is untouched, and so is `src/client/stage/siege`.
+
+## Lines in the files of the author of 13
+- `index.ts`, four places: `import { aside, turnProps, turnSetup } from './turn.ts';` / `...turnSetup,` after `...lifeSetup,` / `...turnProps,` after `...lifeProps,` / in act `queue` `beacon: (c) => aside(c) ?? next(c),` in place of `beacon: next,`
+- `crowd.ts`: the import of `other`; `held()`; `other(c)` at the start of `people()`; a mark `met/<id>` when a player fetches a group; an uncalled group waits while `held` and comes by itself `PATIENCE` = 60 s afterwards (`lines.alone`, which was there already); signal `queue/<id>` when a group is at the kerb, `in/<id>` for the last one only when the door is free; `volley` is quiet while `held`.
+- `crowd.ts`, not part of the turn: `place()` shows the lit stair at the corner for the group on the top deck, until somebody of the crew is up there. The marker used to hang over the people themselves, and in one game (seed 2) the player ran about right below it, two storeys down, for 170 s.
+- `src/client/stage/missions/13.ts`: nothing.
+
+## Before and after
+Being measured on c7f191f.
+
+## Why one game never got out of `out`
+1. **It was cut off, it did not hang.** `numbers` ends every game after 12 minutes. On f295c93c, alone, seed 2 was 58 s into `out` when that happened. The same game with 20 minutes finishes at 13:34.
+2. **Why it takes that long:** after 40 s the marker of `out` goes from the bus to `drive` as soon as nobody is aboard. On foot the way there leads back through the Student Center, away from the bus. The bus loses its crew, waits 40 s and drives home alone.
+3. **Found on the way, a real trap:** on the merged build the player gets wedged in the steps of the bowl in the Student Center at (-538.6, 8.1, 25.6). He cannot walk or jump out in any direction. From (-538.4, 7.6, 25.4) towards +z it can be repeated: 0.00 m in 5 s. It is one of 72 starts I tried, and `numbers` seed 2 stood there for more than 100 s until it was cut. That is the building or the movement, not the script.
+
+I changed nothing in `out`. Keeping the marker on the bus until it is home sounds right, but I tried it on one game and `out` still took 209 s, so I do not claim that it helps.
+
+## Tested for the turn
+`turn-13`, `west`, `life-13` pass. The rest is running.
+
+## Pictures, please, for the turn
+**One film of 45 s, act `queue`, High:** fetch the ballroom and Jackson, then stand at (-576, 13.8, -50) and look at the stop sign (-585, 13.8, -46). To be seen: the men come one after the other and stand behind the sign with their arms lowered; take the sign (use), walk to (-576, 13.8, -66), put it down (use); they follow in a line and stay. Questions: does one see at once that they have joined the queue? Does the sign look carried, or does it float? One still of the sign on the ground from 4 m.
+
+## Needs from others, for the turn
+- **Voices** for the new lines in `turn.ts` (comes, sign, hush, up, waits, led, asks, fees, taxes, fight, bored). Until then they are subtitles only.
+- **Sound:** `other/stands` (the war goes quiet), `other/up`, `other/down` (a metal foot on asphalt), `other/taxes` (many boots, quickly).
+- **A model:** a bus stop's sign on a foot. A pole, a shield and a playbill stand in for it.
+- **`tools/lab/shape.ts`** (not mine): the row of 13 says `queue rescue`. It is now two kinds, a rescue and a pretence.
+- **The wedge** in the bowl at (-538.6, 8.1, 25.6): whoever has the Student Center or the movement.
+
+## Open, for the turn
+- I have seen none of it. Whether it is funny, whether one understands without words that they queue, and whether the quiet feels like a relief or like a hole can only be judged by people.
+
+---
+
+# The job before this one: ten small situations (taken)
 
 ## Take over
 - **Missing in build of my last jobs** (raw measurements only, everything else is there): `balance2/all-13-16.txt`, `balance2/sum-13-16.txt`, `balance3/answers-14 15 16.txt`, `balance3/sum-14 15 16.txt`. They are in this branch's history at 67d22aa.
