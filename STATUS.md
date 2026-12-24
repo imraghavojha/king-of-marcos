@@ -1,5 +1,5 @@
 state: ready
-step: a turn in the middle of act `queue` of mission 13: built, measured, origin/build (5a86579) merged, everything tested again
+step: a turn in the middle of act `queue` of mission 13: built, measured, origin/build merged and tested again
 
 # The turn in `queue`: the other line
 
@@ -74,6 +74,8 @@ I changed nothing in `out`. Keeping the marker on the bus until it is home sound
 - `moments 13`: six of seven saw it, on the clean build too.
 - `curve 13`, 24 games: whole mission 10:35 (7:30 to 17:30), `queue` 3:34 (2:25 to 5:41), helped in `queue` in 6 games, 10 games under ten minutes, all 24 to the end. I have no curve of the clean 5a86579 to compare with; the tables above are from before the merge.
 - `npx tsc --noEmit`: four errors, `tests/lab/film.browser.ts(36)` and `tools/lab/arrow.ts(94, 104, 224)`, all from origin/build.
+
+**Two commits of origin/build (up to b6c5193) came in after that.** On that merge I ran only `turn-13` (25 of 25), `life-13` (29 of 29), `west` (11 of 11), `c-signals` (the same six) and `tsc` (three of the four errors are left), not the lab, `moments`, `curve` or `tests/sim`.
 
 **Before the merge.** The lab on 33dbdfd: 41 games, one finding ("stays behind" missed "comes" with 49 %, on 768ebfa too). One game on c7f191f also had a soldier who walked on the spot at (-571, 14, -65) in `tower`: he belongs to `queue/street`, and none of my men was within 7 m. `numbers` and the six games of four ran on c7f191f, one step before the 150 s rule, and were not repeated.
 
