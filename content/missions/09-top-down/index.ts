@@ -9,7 +9,7 @@ import { open } from './floors.ts';
 import { forget, host, mark, since } from '../06-home-court/host.ts';
 import { lines } from './lines.ts';
 import { CHAIR, life, things } from './life.ts';
-import { door, doorGoal, heard, mast, opened, roofGoal, sleepers, spoken, talk as aboveTalk } from './above.ts';
+import { door, doorGoal, heard, mast, opened, roofGoal, hush, sleepers, spoken, talk as aboveTalk } from './above.ts';
 import { arrived, BALES, cut, lift, liftGoal, liftTalk, LOADS, riding } from './shaft.ts';
 import { delivered, drive, driveGoal, driveTalk, strays } from './drive.ts';
 import { alone, archive, bearers, belowTalk, carried, empties, fetch, lastGoal, leaves, light, pact, ROPES, sawsDone, sawsGoal, wardDone, wardGoal } from './below.ts';
@@ -93,7 +93,7 @@ const tower: Beat[] = [
   alive('stitchers', sewers),
   alive('life', life),
   // What makes the way longer than its stairs: above.ts, shaft.ts and below.ts.
-  alive('mast', mast), alive('door', door), alive('sleepers', sleepers), alive('above', aboveTalk),
+  alive('mast', mast), alive('door', door), alive('hush', hush), alive('sleepers', sleepers), alive('above', aboveTalk),
   alive('lift', lift), alive('liftTalk', liftTalk),
   alive('light', light), alive('fetch', fetch), alive('archive', archive), alive('bearers', bearers), alive('belowTalk', belowTalk),
   alive('empty', (c) => { if (c.tick % 30 === 1) empty(c); }),
@@ -235,7 +235,7 @@ export default {
       // He will not go before he has signed off. Those who will not wait for that go on.
       beacon: (c) => back(c) ?? (signing(c) ? (c.person('guard')?.position ?? 'book') : 'leans'),
       breath: 26,
-      pressure: { limit: 8, mobs: false, specials: false, every: [16, 24], rest: [18, 30], mix: ropes },
+      quiet: true,
       beats: always,
       nudge: () => [lines.desks],
       settle: [cue('nine/quiet')],

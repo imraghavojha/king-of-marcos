@@ -151,11 +151,15 @@ export function hospital(c: C) {
   if (since(c, 'ward/pact') >= 0) return;
   const g = host(c), a = g.s.army, v = a.view, code = a.groups.indexOf('wounded');
   // Once they have an agreement, a shot at somebody else who has come up the stairs does not end it. One of the wounded does.
-  let hit = false;
-  if (code >= 0) for (let i = 0; i < v.count; i++) hit ||= a.group[i] === code && a.hp[i] < a.max[i];
+  let hurt = 0;
+  if (code >= 0) for (let i = 0; i < v.count; i++) if (a.group[i] === code && a.hp[i] < a.max[i]) hurt++;
   // Whoever comes down with a crash still has his finger on it.
-  const crash = riding(c) || (since(c, 'lift/down') >= 0 && since(c, 'lift/down') < 4);
-  if (!hit && (crash || since(c, 'ward/lit') >= 0 || !inside.some((p) => c.posture(p.id) === 'fire')) || !mark(c, 'ward/shot')) return;
+  // Or he is still at it with somebody who has come down after him. From three seconds after he has stepped out of it, it counts.
+  const crash = c.id === 'lift' || (c.id === 'ward' && c.elapsed < 3);
+  // And what has gone astray until then nobody holds against him.
+  if (crash) return void (c.counters['ward/hurt'] = hurt);
+  const hit = hurt > (c.counters['ward/hurt'] ?? 0);
+  if (!hit && (since(c, 'ward/lit') >= 0 || !inside.some((p) => c.posture(p.id) === 'fire')) || !mark(c, 'ward/shot')) return;
   c.act({ signal: 'ward/shot' });
   // Two of them can still hold a sword. The others stay where they lie.
   for (let i = 0, two = 2; i < v.count && two; i++) {

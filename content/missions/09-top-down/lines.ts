@@ -82,6 +82,10 @@ export const lines = {
   smile: say('driver', 'Nobody smile.'),
   hats: say('aadin', 'They’re making room. They’re actually making room.'),
   what: say('driver', 'There’s nobody even in it. What are they throwing at?'),
+  lena: say('driver', 'Fine. Walk, then. I’ve got him.'),
+  kin: say('driver', 'Now what does this one want?'),
+  brother: say('neighbour', 'Same as you, Lena. He’s come for his brother.'),
+  brotherAlone: say('dhruv', 'That’s his brother. That’s got to be his brother.'),
   floor: say('driver', 'Well, that’s that. Floor it!'),
   idleDrive: say('driver', 'Keys are in it. I’m not driving through that.'),
   // Out

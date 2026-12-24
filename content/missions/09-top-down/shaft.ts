@@ -57,7 +57,7 @@ export const wanted = (c: C) => Math.max(0, 3 - c.players.length);
 const loaded = (c: C) => LOADS.filter((id) => c.used(id)).length >= wanted(c);
 export function liftGoal(c: C): string | Vec3 | null {
   if (riding(c)) return jam(c) ? spot(5, SHAFT.x, SHAFT.middle + 0.9, -CAUGHT) : null;
-  if (arrived(c)) return 'surgeon';
+  if (since(c, 'lift/down') >= 0) return 'surgeon';
   if (!cut(c)) return 'loom';
   const k = LOADS.findIndex((id) => !c.used(id));
   return !loaded(c) && k >= 0 ? spot(5, BALES[k][0], BALES[k][1] + 0.4) : 'lift';
@@ -66,7 +66,7 @@ export function liftGoal(c: C): string | Vec3 | null {
 export function lift(c: C) {
   stairs(c);
   const prop = (id: string, active: boolean) => { const q = c.prop(id); if (q && !c.used(id) && q.active !== active) c.act({ setProp: id, active }); };
-  const here = living(c).some((p) => floorOf(p) === 5), ready = cut(c) && !riding(c) && !arrived(c);
+  const here = living(c).some((p) => floorOf(p) === 5), ready = cut(c) && since(c, 'lift/go') < 0;
   for (const id of LOADS) prop(id, ready && here && !loaded(c));
   prop('brake', ready && loaded(c) && living(c).some((p) => aboard(c, p)));
   if (c.used('brake') && since(c, 'lift/go') < 0) return board(c);
@@ -214,7 +214,7 @@ function hears(c: C, men: number[]) {
 export function liftTalk(c: C) {
   const t = since(c, 'stairs/gone'), him = since(c, 'guard/follows') >= 0;
   if (t > 1.6 && mark(c, 'said/stairs')) c.act(lines.stairs);
-  if (t > 5 && !arrived(c) && living(c).some((p) => floorOf(p) === 5) && mark(c, 'said/lift')) c.act(him ? lines.lift : lines.liftAlone);
+  if (t > 5 && since(c, 'lift/go') < 0 && living(c).some((p) => floorOf(p) === 5) && mark(c, 'said/lift')) c.act(him ? lines.lift : lines.liftAlone);
   if (t > 9.5 && wanted(c) && !loaded(c) && mark(c, 'said/heavy')) c.act(lines.heavy);
   if (since(c, 'lift/go') > 1.2 && mark(c, 'said/hush')) c.act(him ? lines.hush : lines.hushAlone);
   if (riding(c) && since(c, 'lift/heard') < 0 && c.piece('car') > 24.5 && mark(c, 'said/chest')) c.act(lines.chest);

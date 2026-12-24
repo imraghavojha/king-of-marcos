@@ -97,6 +97,20 @@ export function sleepers(c: C) {
   if (up) wake(c);
 }
 
+/**
+ * Nine is quiet. Whoever was after them on the roof has lost them, or stops in the middle of the room and listens like everybody else.
+ * Until somebody wakes ten, or the last round is done.
+ */
+export function hush(c: C) {
+  if (!heard(c) || split(c) || since(c, 'ten/woken') >= 0 || c.tick % 3) return;
+  const g = host(c), a = g.s.army, v = a.view;
+  for (let i = 0; i < v.count; i++) {
+    if (!(a.hp[i] > 0) || v.pose[i] || v.engine[i] || v.y[i] < spot(8, 0, 0)[1] - 1 || Math.hypot(...inTower(v.x[i], v.z[i])) > 30) continue;
+    if (!c.looks([v.x[i], v.y[i] + 1.4, v.z[i]], 30)) c.retire(v.id[i]);
+    else pose(g, i, 'spectate'), (a.calm[i] = 1);
+  }
+}
+
 /** What they say up here, each once. */
 export function talk(c: C) {
   const n = c.counters;
