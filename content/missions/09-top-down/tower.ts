@@ -216,7 +216,9 @@ export function follow(c: C) {
   // Or as soon as somebody has her on the radio.
   if (c.used('radio')) mark(c, 'radio/on');
   if (c.tick > 30 * 11.6 || since(c, 'radio/on') > 1.2) strike(c, 0);
-  if ((c.used('radio') || highest(c) < 11 || c.tick > 30 * 95) && fell(c, 0) && since(c, 'fell/0') > 14) strike(c, 1);
+  // Not while one of them has the aerial in his arms, unless he takes for ever.
+  const talks = c.used('radio') && since(c, 'mast/held') < 1 && c.tick < 30 * 120;
+  if ((highest(c) < 11 || (c.used('radio') ? !talks : c.tick > 30 * 95)) && fell(c, 0) && since(c, 'fell/0') > 14) strike(c, 1);
   // The crown is hit once more while they are on it, and holds.
   if (highest(c) >= 11 && fell(c, 1) && since(c, 'fell/1') > 30 && mark(c, 'crown/hit')) {
     c.act({ signal: 'stone/loose' });

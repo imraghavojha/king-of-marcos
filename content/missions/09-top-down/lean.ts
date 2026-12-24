@@ -43,7 +43,7 @@ export const LIPS = ['lip', 'lipGuard', 'lipBack', 'lipBackGuard'];
 /** The stone is this long in the air, and the piece needs 0.4 s to begin. */
 const FLIGHT = 1.6;
 /** Whoever has dropped past the man behind the door on nine has this long to go back up for him. */
-const DOOR_WAITS = 75;
+const DOOR_WAITS = 75, FETCHED = 9;
 
 /** The tower has split, or it cannot any more because somebody is already further down. */
 export const split = (c: C) => since(c, 'lean/go') >= 0;
@@ -218,10 +218,11 @@ function gather(c: C) {
   }
   // The men in the room first, and nothing half fallen above it.
   // Whoever drops in here before he has been at that door is still called back up to it for a while.
-  if (!n['guard/found'] && waits > 2 && mark(c, 'lean/desks')) {
-    // The desks on the stairs he has just come past give way: there is a way back up to nine.
-    c.act({ collapse: piles[1].id });
-    c.act({ signal: 'eight/desks' });
+  // What lies on the stairs of his side of the boards gives way: there is a way back up to nine.
+  const side = inTower(here[0].position[0], here[0].position[2])[0] < HALF.crack ? 1 : 0;
+  if (!n['guard/found'] && waits > 2 && mark(c, 'lean/desks/' + side)) {
+    c.act({ collapse: piles[side].id });
+    c.act({ signal: 'eight/desks/' + side });
   }
   if (waits < (n['guard/found'] ? 3 : DOOR_WAITS) || !fell(c, 2) || !standing(c).length) return;
   // The act has the moment in it. Its own rules lead the view to the boards and begin when somebody looks there.
@@ -230,7 +231,13 @@ function gather(c: C) {
 }
 /** One of them is up at the boards. Whoever does nothing meanwhile does not keep him waiting, and after a while nobody does. */
 function fetch(c: C, all: readonly PlayerState[]) {
-  const there = all.filter((p) => inside(areas.cracks, ...p.position));
+  const there = all.filter((p) => inside(areas.cracks, ...p.position)), n = c.counters;
+  // Down the hill stairs or through a hole after all of them were in here: it is about to happen, so he is fetched before it does.
+  for (const [i, p] of all.entries()) {
+    const key = 'lean/off/' + p.id;
+    if (floorOf(p) >= 8 || !landed(p)) delete n[key];
+    else if ((n[key] = (n[key] ?? 0) + 1) > 30 * FETCHED) delete n[key], haul(c, p, spot(8, -5.4 + 0.6 * i, 3 + 1.1 * i, 0.1));
+  }
   if (!there.length || !mark(c, 'lean/at') && since(c, 'lean/at') < 4) return;
   for (const [i, p] of all.entries()) if (!there.includes(p) && (since(c, 'lean/at') > 14 || c.tick - (c.counters['still/' + p.id] ?? c.tick) > 4 * 30)) haul(c, p, spot(8, -5.4 + 0.6 * i, 3 + 1.1 * i, 0.1));
 }
