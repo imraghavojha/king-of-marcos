@@ -1,3 +1,4 @@
+import type { Falling } from './falling.ts';
 import type { AssetStore } from '../core/context.ts';
 import type { Bridge } from './bridge.ts';
 import { DRESSES, LIVE, MOST, type LeanCrowd, type MenInfo } from './crowd.ts';
@@ -11,6 +12,7 @@ import type { Touch, Town } from './town.ts';
 
 /** What the modules hand over for one picture. Nothing here knows about missions. */
 export interface LeanFrame {
+  /** Metres a second. */ wind: ArrayLike<number>;
   eye: ArrayLike<number>; /** World to camera, and the camera's turn. */ view: ArrayLike<number>; world: ArrayLike<number>; fov: number; aspect: number; time: number;
   /** What the shadows are drawn around: the player, or the camera in a film. */ centre: ArrayLike<number>;
   light: Light; skies: [string, string]; skyMix: number; lamps: Lamp[]; spots: Float32Array; spotCount: number; marks: Marks; /** Nits behind the glass of a lit room, and of a lit shop. */ panes: number[]; grade: Finish; rooms: Rooms; /** 0 in the open, 1 under a roof. */ indoor: number;
@@ -24,15 +26,18 @@ export interface Finish { film: number[]; pull: number[]; gain: number[]; shadow
 export interface Marks { data: Float32Array; count: number; version: number; capacity: number }
 
 /** How far things reach, and how fine the picture is. These are the knobs when a machine does not make it. */
-export interface Knobs { pixels: number; detail: number; rooms: number; trees: number; cards: number; shadows: 0 | 1 | 2; /** Metres within which the depth of houses is drawn before their colours. */ first: number; /** 1: lamps and rooms are only looked at where they reach. 2: and what none of them reaches gets a shorter program. */ near: 0 | 1 | 2; /** 1: the clock counts every kind of thing for itself. */ split: 0 | 1; /** 0: no film curve, to see what it costs. 2: the last pass also gets what it needs to work the film out itself, for `exactfilm` in tools/lean/freeze.mjs. */ film: 0 | 1 | 2 }
-export const KNOBS: Knobs = { pixels: 1280 * 720, detail: 105, rooms: 40, trees: 42, cards: 420, shadows: 2, first: 40, near: 2, split: 0, film: 1 };
+export interface Knobs { pixels: number; detail: number; rooms: number; trees: number; cards: number; shadows: 0 | 1 | 2; /** Metres within which the depth of houses is drawn before their colours. */ first: number; /** 1: lamps and rooms are only looked at where they reach. 2: and what none of them reaches gets a shorter program. */ near: 0 | 1 | 2; /** 1: the clock counts every kind of thing for itself. */ split: 0 | 1; /** 0: no film curve, to see what it costs. 2: the last pass also gets what it needs to work the film out itself, for `exactfilm` in tools/lean/freeze.mjs. */ film: 0 | 1 | 2; /** 1: a picture is drawn at the start of the next step, so that chip and processor work at the same time. */ ahead: 0 | 1 }
+export const KNOBS: Knobs = { pixels: 1280 * 720, detail: 105, rooms: 40, trees: 42, cards: 420, shadows: 2, first: 40, near: 2, split: 0, film: 1, ahead: 1 };
 /** Light on a surface that nobody can tell from none, in the units of the film curve. */
 const LEAST_SEEN = 0.0012;
+/** Square of the metres from which a lamp is soft enough for the corners of the ground, which lie two metres apart. */
+const SOFT = 36;
 /** Different sets of lamps in one picture. */
 const SLOTS = 96;
 const NEAR_MAP = 1024, FAR_MAP = 2048, NEAR_HALF = 26, FAR_HALF = 190, DEEP = 700, /** Corners and triangle ends of outfits made while playing. */ MORE = [420_000, 1_300_000], SPOTS = 1100, MARKS = 1536;
 
 export class LeanRenderer {
+  /** Rain and snow, if somebody makes any. */ falling: Falling | null = null;
   readonly gl: GL; readonly clock: Clock; readonly knobs: Knobs; readonly programs = {} as Record<ShaderName, Program>; readonly canvas: HTMLCanvasElement; readonly plants: Plants;
   /** Triangles since somebody last asked, by layer. */
   readonly parts: Record<string, number> = {};
@@ -154,8 +159,12 @@ export class LeanRenderer {
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_3D, null); gl.viewport(0, 0, CURVE, CURVE); gl.bindVertexArray(this.empty); const p = this.programs.curve.use().vec('uFilm', now[0], now[1], now[2], 0).vec('uPull', now[3], now[4], now[5], now[6]).vec('uShadows', now[7], now[8], now[9]).vec('uHighlights', now[10], now[11], now[12]);
     for (let i = 0; i < CURVE; i++) { gl.bindFramebuffer(gl.FRAMEBUFFER, this.curveTo[i]); p.float('uSeed', i); gl.drawArrays(gl.TRIANGLES, 0, 3); }
   }
-  private meter(W: number, H: number): void {
+  /** Picks up what `meter` measured. Before anything of this frame has been sent: reading waits until the driver has gone through all that came before. */
+  private read(): void {
     const { gl, reads } = this; for (const r of reads) if (r.fence && gl.getSyncParameter(r.fence, gl.SYNC_STATUS) === gl.SIGNALED) { gl.deleteSync(r.fence); r.fence = null; gl.bindBuffer(gl.PIXEL_PACK_BUFFER, r.buffer); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, this.byte); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); this.measured = 2 ** ((this.byte[0] / 255 - 0.85) * 14) / r.exposure; }
+  }
+  private meter(W: number, H: number): void {
+    const { gl, reads } = this;
     if (++this.beat % (this.hasty > 0 ? 5 : 32)) return; if (this.hasty > 0) this.hasty--; let r = reads.find((q) => !q.fence); if (!r) { if (reads.length > 2) return; const b = gl.createBuffer()!; gl.bindBuffer(gl.PIXEL_PACK_BUFFER, b); gl.bufferData(gl.PIXEL_PACK_BUFFER, 4, gl.STREAM_READ); reads.push(r = { buffer: b, fence: null, exposure: 1 }); } r.exposure = this.f.light.exposure;
     if (!this.meterTo) { const t = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, 1, 1); this.meterTo = this.frameOf(() => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0)); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.meterTo); gl.viewport(0, 0, 1, 1); this.programs.meter.use().int('uPicture', 1).vec('uShare', W / this.width, H / this.height); this.bind(1, gl.TEXTURE_2D, this.picture!); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -169,25 +178,25 @@ export class LeanRenderer {
   /** Everything that is the same for the whole picture, see BLOCKS in shaders.ts. The sets of lamps the last picture needed go along, because this one will need nearly the same. */
   private tell(): void {
     const { gl, f, frameData: d } = this, l = f.light, r = f.rooms; let at = 0; const put = (a: ArrayLike<number>, n: number, last = 0): void => { for (let i = 0; i < n; i++) d[at + i] = a[i]; if (n === 3) d[at + 3] = last; at += n === 3 ? 4 : n; }; this.told = true;
-    put(this.vp, 16); put(this.nearM, 16); put(this.farM, 16); put(l.air, 4); put(l.mist, 4); put(f.eye, 3, f.indoor); put(l.sunDirection, 3, l.exposure); for (const c of [l.sun, l.skyUp, l.skySide, l.bounce, l.fog, l.fogSun, r.gain]) put(c, 3);
+    put(this.vp, 16); put(this.nearM, 16); put(this.farM, 16); put(l.air, 4); put(l.mist, 4); put(f.eye, 3, f.indoor); put(l.sunDirection, 3, l.exposure); for (const c of [l.sun, l.skyUp, l.skySide]) put(c, 3); put(l.bounce, 3, this.falling?.wet ?? 0); put(l.fog, 3, this.falling?.white ?? 0); put(l.fogSun, 3); put(r.gain, 3);
     for (const v of [r.low, r.scale]) for (let i = 0; i < 4; i++) { for (let k = 0; k < 3; k++) d[at + k] = v[i * 3 + k]; at += 4; } put(r.rows, 16);
     if (!this.frameBlock) { this.frameBlock = gl.createBuffer(); this.nearBlock = gl.createBuffer(); const step = (gl.getParameter(gl.UNIFORM_BUFFER_OFFSET_ALIGNMENT) as number) || 256; this.stride = Math.ceil(640 / step) * step / 4; this.nearData = new Float32Array(this.stride * SLOTS); }
     gl.bindBuffer(gl.UNIFORM_BUFFER, this.frameBlock); gl.bufferData(gl.UNIFORM_BUFFER, d, gl.STREAM_DRAW); gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, this.frameBlock);
     // Slot 0 has all lamps. It also serves whoever comes when there is no slot left.
-    const all = (1 << this.lampCount) - 1, before = [...this.asked]; this.slots.clear(); this.asked.clear(); this.lay(all, 0); for (const mask of before) if (mask !== all && !(mask & ~all) && this.slots.size < SLOTS / 2) this.lay(mask, this.slots.size);
+    const all = (1 << this.lampCount) - 1, before = [...this.asked]; this.slots.clear(); this.asked.clear(); this.lay(all, 0); for (const mask of before) if (mask !== all && !((mask | mask >> 8) & 255 & ~all) && this.slots.size < SLOTS / 2) this.lay(mask, this.slots.size);
     gl.bindBuffer(gl.UNIFORM_BUFFER, this.nearBlock); gl.bufferData(gl.UNIFORM_BUFFER, this.nearData, gl.STREAM_DRAW); this.slot = -1; this.reachOf(0);
   }
-  /** The lamps that count move together, so that the shader has nothing to skip. */
-  private lay(mask: number, slot: number): void {
-    const { nearData: d, lampA, lampB, lampC, lampLow, lampHigh } = this, o = slot * this.stride; this.slots.set(mask, slot); let n = 0;
-    for (let i = 0; i < 8; i++) if (mask >> i & 1) { for (let k = 0; k < 4; k++) { d[o + n * 4 + k] = lampA[i * 4 + k]; d[o + 32 + n * 4 + k] = lampB[i * 4 + k]; } for (let k = 0; k < 3; k++) { d[o + 64 + n * 4 + k] = lampC[i * 3 + k]; d[o + 96 + n * 4 + k] = lampLow[i * 3 + k]; d[o + 128 + n * 4 + k] = lampHigh[i * 3 + k]; } n++; }
+  /** The lamps that count move together, so that the shader has nothing to skip: first those for pixels, bits 0 to 7, then those for corners, 8 to 15. */
+  private lay(key: number, slot: number): void {
+    const { nearData: d, lampA, lampB, lampC, lampLow, lampHigh } = this, o = slot * this.stride; this.slots.set(key, slot); let n = 0;
+    for (let q = 0; q < 16; q++) { const i = q & 7; if (!(key >> q & 1)) continue; for (let k = 0; k < 4; k++) { d[o + n * 4 + k] = lampA[i * 4 + k]; d[o + 32 + n * 4 + k] = lampB[i * 4 + k]; } for (let k = 0; k < 3; k++) { d[o + 64 + n * 4 + k] = lampC[i * 3 + k]; d[o + 96 + n * 4 + k] = lampLow[i * 3 + k]; d[o + 128 + n * 4 + k] = lampHigh[i * 3 + k]; } n++; }
   }
   /** Points the shaders at a set of lamps and says how many there are. */
   private reachOf(mask: number): number {
     const { gl } = this, all = (1 << this.lampCount) - 1; let slot = mask ? this.slots.get(mask) : 0; if (mask) this.asked.add(mask);
     if (slot === undefined) { if (this.slots.size < SLOTS) { slot = this.slots.size; this.lay(mask, slot); gl.bindBuffer(gl.UNIFORM_BUFFER, this.nearBlock); gl.bufferSubData(gl.UNIFORM_BUFFER, slot * this.stride * 4, this.nearData, slot * this.stride, 160); } else { slot = 0; mask = all; } }
     if ((mask || this.slot < 0) && slot !== this.slot) { this.slot = slot; gl.bindBufferRange(gl.UNIFORM_BUFFER, 1, this.nearBlock, slot * this.stride * 4, 640); }
-    let n = 0; for (let m = mask; m; m &= m - 1) n++; return n;
+    let n = 0; for (let m = mask & 255; m; m &= m - 1) n++; return n;
   }
   /** Gives a program everything that light needs. */
   readonly lit = (p: Program, lamps = 8): Program => {
@@ -197,24 +206,25 @@ export class LeanRenderer {
   /**
    * Which lamps and rooms reach a box. Bits 0 to 7: one for each lamp that adds anything one could see there, 8 to 10: the last furnished room that touches it, plus one,
    * 11 and 12: the first. Every lamp in the list is worked out for every pixel, so a wall must not carry those that shine elsewhere.
+   * With `fine` corners, bits 13 to 20 take the lamps that shine all round from so far away that nobody could tell whether pixels or corners were lit.
    */
-  private reaching(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, most: number, rooms = true): number {
+  private reaching(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, most: number, rooms = true, fine = false): number {
     const { lampA: A, lampC: C, lampLow: L, lampHigh: H, f } = this, r = f.rooms, n = Math.min(most, this.lampCount); if (!this.knobs.near) return (1 << n) - 1 | (rooms ? r.count << 8 : 0); const least = LEAST_SEEN / f.light.exposure; let lamps = 0, first = 0, last = 0;
     for (let i = 0; i < n; i++) {
       const o = i * 4, k = i * 3; if (x1 < L[k] || x0 > H[k] || y1 < L[k + 1] || y0 > H[k + 1] || z1 < L[k + 2] || z0 > H[k + 2]) continue;
       const a = Math.max(x0 - A[o], 0, A[o] - x1), b = Math.max(y0 - A[o + 1], 0, A[o + 1] - y1), c = Math.max(z0 - A[o + 2], 0, A[o + 2] - z1), d2 = a * a + b * b + c * c, fade = 1 - d2 / (A[o + 3] * A[o + 3]);
-      if (fade > 0 && Math.max(C[k], C[k + 1], C[k + 2]) * fade * fade > least * Math.max(d2, 0.12)) lamps |= 1 << i;
+      if (fade > 0 && Math.max(C[k], C[k + 1], C[k + 2]) * fade * fade > least * Math.max(d2, 0.12)) lamps |= 1 << (fine && d2 > SOFT && this.lampB[o + 3] < -1 ? i + 13 : i);
     }
     if (rooms) for (let i = 0; i < r.count; i++) { const o = i * 3, q = i * 4, l = r.low, s = r.scale, m = r.rows; if (x1 + 0.25 > l[o] - 0.5 / s[o] && x0 - 0.25 < l[o] + (m[q] - 0.5) / s[o] && y1 + 0.25 > l[o + 1] - 0.5 / s[o + 1] && y0 - 0.25 < l[o + 1] + (m[q + 1] - 0.5) / s[o + 1] && z1 + 0.25 > l[o + 2] - 0.5 / s[o + 2] && z0 - 0.25 < l[o + 2] + (m[q + 2] - 0.5) / s[o + 2]) { if (!last) first = i; last = i + 1; } }
     return lamps | last << 8 | first << 11;
   }
   /** Tells a program which lamps and rooms to work out. */
-  private setReach(p: Program, state: number): void { p.int('uVolumes', state >> 8 & 7).int('uVolFrom', state >> 11).int('uLamps', this.reachOf(state & 255)); }
+  private setReach(p: Program, state: number): void { const soft = state >> 13; let n = 0; for (let m = soft; m; m &= m - 1) n++; p.int('uVolumes', state >> 8 & 7).int('uVolFrom', state >> 11 & 3).int('uLamps', this.reachOf(state & 255 | soft << 8)).int('uSmooth', this.slot ? n : 0); }
   /** Up to three programs that draw the same thing: bare, with lamps, with lamps and rooms. Each is made ready the first time a picture needs it. */
-  private family(ready: (p: Program) => void, bare: Program, lamps: Program, rooms: Program | null = null): Touch & { begin(): Program } {
-    const all = [bare, lamps, rooms ?? lamps], group = (state: number): number => (this.knobs.near < 2 || state >> 8 ? 2 : state ? 1 : 0); let done = new Set<Program>();
+  private family(ready: (p: Program) => void, bare: Program, lamps: Program, rooms: Program | null = null, fine = false): Touch & { begin(): Program } {
+    const all = [bare, lamps, rooms ?? lamps], group = (state: number): number => (this.knobs.near < 2 || state >> 8 & 31 ? 2 : state & 255 ? 1 : 0); let done = new Set<Program>();
     return {
-      of: (x0, y0, z0, x1, y1, z1) => this.reaching(x0, y0, z0, x1, y1, z1, 8, !!rooms), group,
+      of: (x0, y0, z0, x1, y1, z1) => this.reaching(x0, y0, z0, x1, y1, z1, 8, !!rooms, fine), group,
       set: (p, state) => { const q = all[group(state)]; if (!done.has(q)) { done.add(q); ready(q); } else if (q !== p) q.use(); this.setReach(q, state); return q; },
       begin: () => { done = new Set(); return bare; },
     };
@@ -240,7 +250,7 @@ export class LeanRenderer {
     gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_3D, this.probes); if (r.count && r.version !== this.probed) { this.probed = r.version; gl.pixelStorei(gl.UNPACK_IMAGE_HEIGHT, 128); gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, 0, 192, Math.min(128, r.height), 64, gl.RGBA, gl.HALF_FLOAT, r.data); gl.pixelStorei(gl.UNPACK_IMAGE_HEIGHT, 0); }
   }
   draw(f: LeanFrame): void {
-    const { gl, knobs, vp, seen, crowd, bridge, lit, drawn, clock } = this, P = this.programs, x = f.eye[0], z = f.eye[2]; this.draws = this.triangles = 0; clock.collect();
+    const { gl, knobs, vp, seen, crowd, bridge, lit, drawn, clock } = this, P = this.programs, x = f.eye[0], z = f.eye[2]; this.draws = this.triangles = 0; clock.collect(); this.read();
     gl.bindVertexArray(null); this.town.stream(x, z); if (this.beat % 4 === 0 || !this.settled) this.ground.stream(x, z); this.plants.sort(x, z); this.upload(); gl.disable(gl.BLEND); this.shadows(f);
 
     const W = Math.max(8, Math.round(this.width * this.share)), H = Math.max(8, Math.round(this.height * this.share));
@@ -256,7 +266,7 @@ export class LeanRenderer {
     this.town.draw(walls.begin(), seen, x, z, knobs.detail, knobs.rooms, this.pass, false, false, walls); gl.disable(gl.CULL_FACE); this.ground.drawStreets(walls.begin(), seen, drawn, walls);
     part('plants'); this.plants.draw(lit, f.time, f.light.wind, drawn);
     part('ground'); gl.enable(gl.CULL_FACE); this.bind(2, gl.TEXTURE_2D, this.grain);
-    const photo = this.family((p) => { lit(p).float('uSide', 64).int('uGround', 1).int('uGrain', 2).int('uOpen', 3); }, P.groundBare, P.ground), land = this.family((p) => { lit(p).int('uGrain', 2); }, P.land, P.land);
+    const photo = this.family((p) => { lit(p).float('uSide', 64).int('uGround', 1).int('uGrain', 2).int('uOpen', 3); }, P.groundBare, P.ground, null, knobs.near === 2), land = this.family((p) => { lit(p).int('uGrain', 2); }, P.land, P.land);
     this.ground.draw((map) => { this.bind(1, gl.TEXTURE_2D_ARRAY, map); this.bind(3, gl.TEXTURE_2D_ARRAY, this.ground.sky); return photo; }, land, seen, x, z, drawn);
     this.plants.drawCards(lit, drawn);
     { const p = P.sky.use(), t = this.turn, tan = Math.tan(f.fov * Math.PI / 360), l = f.light, a = this.sky(f.skies[0]), b = this.sky(f.skies[1]), g = f.light.gains; for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) t[c * 3 + r] = f.world[c * 4 + r]; gl.disable(gl.CULL_FACE); gl.depthMask(false); gl.uniformMatrix3fv(p.loc('uTurn'), false, t); p.vec('uLens', tan * f.aspect, tan, 0, 0).vec('uAir', l.air[0], l.air[1], l.air[2], l.air[3]).vec('uMist', l.mist[0], l.mist[1], l.mist[2], l.mist[3]).vec('uFog', l.fog[0] * l.exposure, l.fog[1] * l.exposure, l.fog[2] * l.exposure).vec('uFogSun', l.fogSun[0] * l.exposure, l.fogSun[1] * l.exposure, l.fogSun[2] * l.exposure).vec('uSunDir', l.sunDirection[0], l.sunDirection[1], l.sunDirection[2]).float('uHigh', f.eye[1]).int('uSky', 1).int('uSky2', 2); const one = a ?? b; if (one) { this.bind(1, gl.TEXTURE_2D, one); this.bind(2, gl.TEXTURE_2D, b ?? one); p.vec('uGain', a ? g[0] : g[1], g[1], a && b ? f.skyMix : 0); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); drawn(1); } }
@@ -267,7 +277,7 @@ export class LeanRenderer {
     if (this.ground.hasWater) { lit(P.water, 4).int('uGrain', 2).float('uTime', f.time); this.bind(2, gl.TEXTURE_2D, this.grain); this.ground.drawWater(P.water, seen, drawn); }
     const m = f.marks, marks = Math.min(m.count, m.capacity, MARKS); if (marks) { if (this.marked !== m.version) { this.marked = m.version; gl.bindBuffer(gl.ARRAY_BUFFER, this.markBuffer); gl.bufferSubData(gl.ARRAY_BUFFER, 0, m.data, 0, marks * 12); } lit(P.marks).int('uGrain', 2); this.bind(2, gl.TEXTURE_2D, this.grain); gl.bindVertexArray(this.markVao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, marks); drawn(marks * 2); }
     if (knobs.rooms) { const panes = this.family(houses, P.pane, P.pane, P.pane); this.bind(1, gl.TEXTURE_2D_ARRAY, this.walls); this.town.draw(panes.begin(), seen, x, z, knobs.detail, knobs.rooms, this.pass, true, false, panes); }
-    this.bind(5, gl.TEXTURE_2D_ARRAY, this.walls); bridge.drawClear(this.litThings); gl.disable(gl.BLEND); gl.depthMask(true); part('last'); this.draws += bridge.draws; this.triangles += bridge.triangles;
+    this.bind(5, gl.TEXTURE_2D_ARRAY, this.walls); bridge.drawClear(this.litThings); if (this.falling?.active) { gl.enable(gl.BLEND); gl.depthMask(false); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(this.empty); this.falling.draw(gl, lit(P.fall, 3).int('uVolumes', 0), f.time, f.wind, 2 * Math.tan(f.fov * Math.PI / 360) / H, drawn); } gl.disable(gl.BLEND); gl.depthMask(true); part('last'); this.draws += bridge.draws; this.triangles += bridge.triangles;
 
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); if (knobs.film) this.develop(f.grade); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.canvas.width, this.canvas.height); P.last.use().int('uPicture', 1).int('uCurve', 3).vec('uPixel', 1 / this.width, 1 / this.height).vec('uShare', W / this.width, H / this.height); { const g = f.grade, p = P.last, v = (n: string, a: ArrayLike<number>): void => { gl.uniform3f(p.loc(n), a[0], a[1], a[2]); }; p.vec('uFilm', g.film[0], g.film[1], g.film[2], g.film[3]).float('uCalm', g.grain).int('uPlain', knobs.film ? 0 : 1).float('uSeed', (f.time * 60) % 97); v('uGainBy', g.gain); if (knobs.film === 2) { p.vec('uPull', g.pull[0], g.pull[1], g.pull[2], g.pull[3]); v('uShadows', g.shadows); v('uHighlights', g.highlights); } } if (this.curve) this.bind(3, gl.TEXTURE_3D, this.curve); this.bind(1, gl.TEXTURE_2D, this.picture!); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); this.meter(W, H); gl.bindVertexArray(null); clock.end();
   }

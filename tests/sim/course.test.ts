@@ -1,3 +1,4 @@
+import { MOST_MISSED } from '../../src/shared/constants.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Predictor } from '../../src/client/core/predict.ts';
@@ -264,25 +265,27 @@ test('the dead slide with the floor they lie on, and do not stay in the air when
 });
 
 test('whoever is stuck on a bad line is not crushed by a floor that has moved on without him', () => {
-  const g = new Game(config(), { mission: arena({ start: [0, 20, 0], course: { pieces: [floor([{ t: 3, move: [0, 6, 0] }])] } }) }), p = g.s.players[0], k = g.s.kit[0];
-  for (let t = 0; t < 5; t++) g.tick();
-  g.runtime.act({ piece: 'floor', do: 'start' });
-  for (let t = 0; t < 30; t++) g.tick();
-  // For 50 ticks nothing arrives from him, then all of it at once.
-  for (let t = 0; t < 50; t++) { k.moves = []; g.tick(); }
-  assert.equal(p.health, 100, 'nothing touches him where he was');
-  k.moves = Array.from({ length: 51 }, () => ({ ...k.frame }));
-  g.tick();
-  delete k.moves;
-  for (let t = 0; t < 40; t++) g.tick();
-  assert.equal(p.health, 100);
-  assert.ok(Math.abs(p.position[1] - 26) < 0.3, 'he stands on it again, at ' + p.position[1]);
+  for (const stall of [50, MOST_MISSED + 25]) {
+    const g = new Game(config(), { mission: arena({ start: [0, 20, 0], course: { pieces: [floor([{ t: 3, move: [0, 6, 0] }])] } }) }), p = g.s.players[0], k = g.s.kit[0];
+    for (let t = 0; t < 5; t++) g.tick();
+    g.runtime.act({ piece: 'floor', do: 'start' });
+    for (let t = 0; t < 30; t++) g.tick();
+    // For so long nothing arrives from him, then all of it at once: within what the room makes up for, and far beyond.
+    for (let t = 0; t < stall; t++) { k.moves = []; g.tick(); }
+    assert.equal(p.health, 100, 'nothing touches him where he was');
+    k.moves = Array.from({ length: stall + 1 }, () => ({ ...k.frame }));
+    g.tick();
+    delete k.moves;
+    for (let t = 0; t < 40; t++) g.tick();
+    assert.equal(p.health, 100);
+    assert.ok(Math.abs(p.position[1] - 26) < 0.3, `after ${stall} he stands on it again, at ${p.position[1]}`);
+  }
 });
 
 test('a wave takes everybody whose steps are late, whatever happens to their clocks', () => {
   const lines = [{ id: 'away', kind: 'sweep' as const, points: [[0, 0, 0], [0, 0, 25]] as Vec3[] }];
   // So many of his steps are lost for good, before the wave is announced or just after. In every tick of a second once.
-  for (const [before, after] of [[0, 0], [12, 0], [20, 0], [0, 12], [0, 45]]) for (let phase = 0; phase < 30; phase++) {
+  for (const [before, after] of [[0, 0], [12, 0], [20, 0], [0, 12], [0, 45], [0, MOST_MISSED + 25]]) for (let phase = 0; phase < 30; phase++) {
     const g = new Game(config(), { mission: arena({ course: { lines } }) }), p = g.s.players[0], k = g.s.kit[0], step = () => { delete k.moves; g.tick(); };
     const lose = (n: number) => { for (let t = 0; t < n; t++) { k.moves = []; g.tick(); } };
     for (let t = 0; t < 40 + phase; t++) step();
@@ -454,14 +457,19 @@ test('ruins at rest cost next to nothing', () => {
   const c = new Course({ pieces: Array.from({ length: 11 }, (_, i) => ({ id: 'r' + i, at: [i * 4, 0, 0], blocks: Array.from({ length: 6 }, (_, k) => ({ at: [0, k, 0] as Vec3, half: [2, 0.4, 2] as Vec3 })), keys: [{ t: 1, move: [0, -1, 0] }] })) });
   c.state.starts.fill(1);
   const ask = (x: number) => {
-    const from = performance.now();
-    for (let q = 0; q < 200000; q++) {
-      c.now = 500 + Math.floor(q / 2000);
-      c.top(x + (q % 7), 0, 9);
-      c.under([x, 0, 0], c.now - 1);
-      c.overlap(x, 0, 3, 0.3, 1.7);
+    // The best of many short rounds: whatever else runs on the processor can only make one slower.
+    let best = Infinity;
+    for (let round = 0; round < 40; round++) {
+      const from = performance.now();
+      for (let q = 0; q < 5000; q++) {
+        c.now = 500 + Math.floor(q / 50) + round * 100;
+        c.top(x + (q % 7), 0, 9);
+        c.under([x, 0, 0], c.now - 1);
+        c.overlap(x, 0, 3, 0.3, 1.7);
+      }
+      best = Math.min(best, ((performance.now() - from) * 1e6) / 15000);
     }
-    return ((performance.now() - from) * 1e6) / 600000;
+    return best;
   };
   ask(900);
   const far = ask(900);

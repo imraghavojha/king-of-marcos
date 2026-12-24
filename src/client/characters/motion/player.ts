@@ -28,10 +28,10 @@ export class Body {
   constructor(animator: object) { this.a = animator as Inner; }
   /** He begins, joined late or was moved through space: the next frame has the feet under him. */
   forget() { this.feet.forget(); this.hand.reset(); this.lower = this.lowerV = this.climb = 0; this.set = false; }
-  /** Somebody else has drawn the legs until now, see walk.ts: go on from there. Both feet stand, or are about to. */
-  adopt(from: readonly { x: number; z: number; yaw: number; shoe: { y: number } }[], s: Shown) {
-    const p = s.position; from.forEach((d, n) => { const f = this.feet.foot[n]; f.x = f.tx = f.sx = d.x; f.z = f.tz = f.sz = d.z; f.yaw = f.tyaw = f.syaw = d.yaw; f.y = f.base = f.ty = d.shoe.y; f.down = true; f.since = 1; f.t = 1; f.load = 1; f.vx = f.vz = f.mx = f.mz = f.over = f.extra = 0; });
-    this.feet.stands(p[1]); this.wasYaw = this.a.yaw; this.x = p[0]; this.y = p[1]; this.z = p[2]; this.set = true; this.going.vx = this.going.vz = 0; this.going.walks = false;
+  /** Somebody else has drawn the legs until now, see walk.ts: go on from there. One in the air finishes its step. */
+  adopt(from: readonly { x: number; z: number; yaw: number; shoe: { y: number }; down?: boolean; vx?: number; vz?: number }[], p: readonly number[]) {
+    from.forEach((d, n) => { const f = this.feet.foot[n]; f.x = f.tx = f.sx = d.x; f.z = f.tz = f.sz = d.z; f.yaw = f.tyaw = f.syaw = d.yaw; f.y = f.base = f.ty = d.shoe.y; f.down = true; f.since = 1; f.t = 1; f.load = 1; f.vx = f.vz = f.mx = f.mz = f.over = f.extra = 0; });
+    this.feet.stands(p[1]); from.forEach((d, n) => { if (d.down === false && d.shoe.y - p[1] > 0.02) this.feet.hangs(n, p[1], d.vx ?? 0, d.vz ?? 0, 0.24); }); this.wasYaw = this.a.yaw; this.x = p[0]; this.y = p[1]; this.z = p[2]; this.set = true; this.going.vx = this.going.vz = 0; this.going.walks = false;
   }
   /** He does something else from this frame on. From hands and knees it is half a metre to the clip that gets up, see bench/rises.ts. */
   changed(was: string, mode: string) { if (on.rise && (was === 'downed' || was === 'floored') && mode === 'ground') this.a.span = 0.55; }

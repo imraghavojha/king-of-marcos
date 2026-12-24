@@ -4,7 +4,7 @@ import { areas, building, clearance, floorOf, inTower, spot, storey } from '../.
 import { LOADING } from '../../content/missions/09-top-down/shaft.ts';
 import { Button } from '../../src/shared/types.ts';
 import type { PlayerState, Snapshot, Vec3 } from '../../src/shared/types.ts';
-import { built, flat, M, tower, type Tower } from './tower.ts';
+import { built, flat, M, tower, toward, type Tower } from './tower.ts';
 
 // ---- The long way down: what is between the stairs
 /** As if they had come this far. The floors above are down, and they stand where this act begins. */
@@ -144,6 +144,32 @@ test('two of theirs in one place: one steps aside, whoever he is', built, async 
   for (const axis of [v.x, v.z]) axis[two[1]] = axis[two[0]];
   t.wait(3);
   assert.ok(gap() > 0.4, 'they are ' + gap().toFixed(2) + ' m apart');
+  // On the ramp in front of the tower they stand almost half a metre deep in the ground.
+  for (const [k, i] of two.entries()) [v.x[i], v.y[i], v.z[i]] = [131.894 + 0.033 * k, -34.03, 86.672 + 0.034 * k];
+  t.wait(3);
+  assert.ok(gap() > 0.4, 'on the ramp they are ' + gap().toFixed(2) + ' m apart');
+  // Both have run away from somebody into the same corner of the stairs, and whatever moves them, their legs push them back. One gives up.
+  t.put(t.p, [132.14, -18.37, 62.12]);
+  g.runtime.act({ group: 'pairs', pose: 'flee' } as never);
+  let k = 0;
+  for (; k < 30 * 5 && two.every((i) => v.pose[i] !== 1); k++) {
+    for (const i of two) [v.x[i], v.y[i], v.z[i]] = [153.556, -16.54, 58.715];
+    t.step();
+  }
+  assert.ok(k < 80, 'nobody gives up in the corner');
+  t.wait(3);
+  assert.ok(gap() > 0.3, 'in the corner they are ' + gap().toFixed(2) + ' m apart');
+});
+
+test('whoever is across and does not look round has the way on within half a minute', built, async () => {
+  const t = await later('lean', spot(8, 3, 3)), { p, n } = t, hill = spot(8, 30, 3.7);
+  delete n['lean/skip'];
+  // Up the slope with everybody, and then he stands with his back to it.
+  assert.ok(t.until(() => n['lean/back'] !== undefined, 60, () => (t.g.s.time % 15 || t.quiet(), {})), 'he is across');
+  t.put(p, spot(8, 3.8, 3.7));
+  const from = t.g.s.time;
+  assert.ok(t.until(() => t.act() === 'cloth', 29, () => ({ yaw: toward(p, hill) })), 'it is still hanging');
+  assert.ok(t.g.s.time - from > 30 * 12, 'he looked at it: ' + (t.g.s.time - from) / 30);
 });
 
 test('the man behind the door does not wait for ever', built, async () => {
@@ -312,7 +338,8 @@ test('the last man: over the bridge between lowered crossbows, or not', built, a
 
 test('the drive: he looks in, they make room, and they are home; whoever gets out is driven after', built, async () => {
   const { person } = await import('../../tools/lab/person.ts'), { roadDriver } = await import('../../tools/lab/balance-road.ts'), { led } = await import('../../src/lab/adapter.ts');
-  for (const leaves of [false, true]) {
+  for (const how of ['stays in', 'walks beside it', 'walks ahead']) {
+    const leaves = how !== 'stays in';
     const t = await later('last', spot(3, 20, -1)), { g, has, n } = t;
     t.wait(0.5);
     n['last/home'] = g.s.time;
@@ -327,7 +354,7 @@ test('the drive: he looks in, they make room, and they are home; whoever gets ou
       // Out of it, and never in again. He goes along beside it.
       const v = g.s.vehicles.find((q) => q.kind === 'suburban')!;
       if (out && t.p.vehicle !== null) { v.occupants.splice(0); t.p.vehicle = null; }
-      if (out && k % 20 === 0) t.put(t.p, [v.position[0] + 5, g.world.groundHeight(v.position[0] + 5, v.position[2], v.position[1] + 1), v.position[2]]);
+      if (out && k % 20 === 0) how === 'walks ahead' ? t.put(t.p, [104, g.world.groundHeight(104, 134, -30), 134]) : t.put(t.p, [v.position[0] + 5, g.world.groundHeight(v.position[0] + 5, v.position[2], v.position[1] + 1), v.position[2]]);
       g.input(1, out ? { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: 0, pitch: 0, weaponSlot: 0, buttons: 0 } : { ...drives(led(g, snap)), seq: g.s.time + 1 });
       const r = g.tick();
       snap = r.snapshot;
@@ -335,7 +362,7 @@ test('the drive: he looks in, they make room, and they are home; whoever gets ou
       worst = Math.min(worst, t.p.health);
     }
     const drive = t.heard.filter((q) => q.startsWith('drive')).join();
-    for (const id of ['drive/halt', 'drive/stood', 'drive/looks', 'drive/pass', 'drive/home']) assert.ok(has(id), id + ' of ' + drive);
+    for (const id of ['drive/halt', 'drive/stood', 'drive/looks', 'drive/pass', 'drive/home']) assert.ok(has(id), how + ': ' + id + ' of ' + drive);
     assert.equal(has('drive/lena'), leaves, drive);
     if (!leaves) for (const id of ['drive/throw', 'drive/kin', 'drive/found', 'drive/through']) assert.ok(has(id), id + ' of ' + drive);
     assert.ok(worst > 60, 'nobody shoots at them: ' + worst);

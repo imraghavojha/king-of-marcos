@@ -32,7 +32,7 @@ The wire carries no shot input sequence, so local reports are paired FIFO by sho
 
 ## A shot, frame by frame
 
-Frame 0 is the frame in which the `shot` event is handed out. The kick of gun, hands and camera, the flash and its light all belong to that frame. The blow back is complete there, the climb of the muzzle half done. `signatures.ts` holds the numbers for each gun, with `view` for the camera.
+Frame 0 is the frame in which the `shot` event is handed out. The kick of gun, hands and camera, the flash and its light all belong to that frame. The blow back is complete there, the climb of the muzzle a third done. `signatures.ts` holds the numbers for each gun, with `view` for the camera.
 
 | When | What | For sound |
 | --- | --- | --- |
@@ -67,7 +67,7 @@ One clock and one body for gun, hands and stance, so nothing can drift apart:
 | `Loader`: how far a reload is (`open`, `insert`, `chamber`), what happened in this picture, what an interrupted one had reached | `handling.ts` | rig, animator (`gun.userData.load`) |
 | `offHand()`: where the free hand is at that moment. `brought()`: where the magazine or shell is. Same path | `handling.ts` | animator, rig |
 | `Brace`: shoulder, chest, head and hips after a shot and during a reload. Springs, fixed steps, hips at most 6 cm | `handling.ts` | animator (`gun.userData.body`) |
-| `kickCurve`: muzzle and view, half in the first picture and climbing for a fifth of the time. `shoveCurve`: straight back, all of it at once | `signatures.ts` | rig, camera |
+| `kickCurve`: muzzle and view, a third in the first picture and climbing for a fifth of the time. `shoveCurve`: straight back, all of it at once | `signatures.ts` | rig, camera |
 | the old gun on its way to back or hip, .15 s, cut short by a shot | `rig.ts` `putAway` | |
 
 The numbers follow The Last of Us Part II in the same framing: a 12 bore climbs about 30 degrees in 100 to 150 ms, takes the shoulder along and needs nearly half a second to come back; a pistol jumps and is back after 200 ms; a rifle mostly pushes. Before the next shot can fall the view is back (test).
@@ -81,6 +81,8 @@ node --experimental-strip-types --no-warnings src/client/combat/bake/hands.ts /t
 The host continues an interrupted reload by the same rule (`half` in src/sim/players.ts, tests/sim/reload-half.test.ts).
 
 Films in the real game take several stances in one run: `feel.py OUT 'carbine,carbine.hip,pistol.low.empty,carbine.cut,pistol.swap,carbine.dark' 'tier=high&reload&seconds=4.6'`. With `GAME_ROOT` and `GAME_CACHE` it films a private copy.
+
+Still open here: the free hand grips a magazine with open fingers (hands belong to the players' modules). The camera stands further back than in the references, from the hip most of all. The big pack hides the left elbow, so an arm reaching behind the back cannot be read. Reloading while running, in vehicles and with `?gait=2` has not been looked at.
 
 Cost: no new pipeline, texture or upload, one extra gun drawn for .15 s after a change of weapon, a few springs per player on the processor. Not measured in milliseconds.
 

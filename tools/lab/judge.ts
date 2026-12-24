@@ -1,9 +1,9 @@
 // npm run lab -- judge 01 [--game 8080]   Everything a fresh critic needs, in one folder with one page:
-// the lab with the big moment, 90 s of real play on High with the GPU alone, stills next to the references, the worst moments, the frame times.
+// the lab with the big moment, 90 s of real play on High, stills next to the references, the worst moments, the frame times.
 //   --moment     the big moment alone, from 10 s before its warning to 5 s after its look back. Of the lab only the games about it, and no numbers
 //   --no-film    everything that needs no picture: for a cloud machine, or when the battery is low
 //   --games 3   --crews 2,2,4 (games for the numbers, alone and together, see numbers.ts)
-//   --seconds 90   --seeds 1   --act truck   --at 210   --shared (does not wait for the GPU alone, so the frame times say nothing)
+//   --seconds 90   --seeds 1   --act truck   --at 210   --alone (waits for the GPU alone; without it the frame times say nothing)
 // Writes reports/judge/<mission>/<time>/JUDGE.md. Ends with 1 if something in the table is not as it has to be.
 import { spawn } from 'node:child_process';
 import { constants, copyFileSync, createWriteStream, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -13,12 +13,12 @@ import { CAMPAIGN } from '../../content/missions/index.ts';
 import { REPORTS } from '../../server/lab.ts';
 import { beside } from './beside.ts';
 import { film } from './film.ts';
-import { claim } from './stage.ts';
+import { claim, surplus } from './stage.ts';
 import { facts, HONEST, measure, places, ways, type Game } from './numbers.ts';
 import type { Summary } from './run.ts';
 
 export interface Film {
-  report: string; build: string; tier: string; seconds: number; alone: boolean; apart: number | null; errors: string[];
+  report: string; build: string; tier: string; seconds: number; alone: boolean; apart: number | null; errors: string[]; crashed?: string;
   frames: { perSecond: number; half: number; most: number; long: number; pace: number; slowest: { at: number; most: number } };
   bodies: { wounds: { who: string; what: string }[]; players: number; soldiers: number; problem: string };
   /** Of a film of the big moment. */
@@ -54,6 +54,7 @@ export function page(mission: string, lab: Summary | null, f: Film | null, compa
   return [
     `# ${mission}: ${steps ? 'its big moment, ' : ''}ready for a critic?`, '',
     f ? `${f.seconds.toFixed(0)} s of real play, ${f.tier}, 1920x1080, build ${f.build}. ${steps ? 'The whole big moment, from ten seconds before its warning to five after its look back, as somebody sees it who plays along.' : 'A machine that plays like a person chose the stretch.'} Nothing is posed.` : `Without a film, build ${lab?.build ?? 'unknown'}. How it looks has not been judged.`, '',
+    ...(f?.crashed ? [f.crashed, ''] : []),
     '## For the critic', '',
     'You have not worked on this.', '',
     ...(f ? ['First watch `film.mp4`, then look at the pairs. Say which of each two is the poorer picture and why, the most important reason first. Leave taste out. What a good picture is: docs/QUALITY.md. This part is done when you cannot say at once which one is poorer.', ''] : []),
@@ -104,7 +105,7 @@ export async function judge(args: string[], project: string): Promise<number> {
   if (games.length) writeFileSync(join(out, 'numbers.json'), JSON.stringify(games));
   writeFileSync(join(out, 'JUDGE.md'), page(mission, lab, f, compared, again, games) + (silent ? `\nThe numbers are missing: ${silent}\n` : ''));
   if (lab) rmSync(join(out, 'lab.txt'));
-  for (const old of readdirSync(home).filter((n) => /^\d{8}-\d{6}$/.test(n)).sort().slice(0, -6)) rmSync(join(home, old), { recursive: true, force: true });
+  for (const old of surplus(home, 'JUDGE.md', 6)) rmSync(join(home, old), { recursive: true, force: true });
   const rows = table(lab, f, compared), wide = Math.max(...rows.map((r) => r.what.length)) + 2;
   console.log(`\n${mission}\n${rows.map((r) => `${r.good === null ? '  ?  ' : r.good ? ' good' : ' BAD '}  ${r.what.padEnd(wide)}${r.found}`).join('\n')}\n\n${relative(process.cwd(), out).startsWith('..') ? out : relative(process.cwd(), out)}/JUDGE.md`);
   return silent || rows.some((r) => r.good === false) || facts(games).some((r) => r.good === false) ? 1 : 0;

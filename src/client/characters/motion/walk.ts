@@ -6,8 +6,7 @@ import { clamp, ease, wrap } from '../players/maths.ts';
 import { Pose, type Rig } from '../players/skeleton.ts';
 import { AHEAD, Mover, Moves, type Way } from './moves.ts';
 import { Carriage } from './carriage.ts';
-import { Strides } from './strides.ts';
-import type { World } from '../../../sim/world.ts';
+import { Strides, type Floor } from './strides.ts';
 
 const all = new WeakMap<Rig, Moves>(), wish = { x: 0, z: 0 }, v: [number, number, number] = [0, 0, 0];
 const TICK = 1 / 30;
@@ -23,10 +22,10 @@ export class Walk {
   private spin = 0; private mover: Mover; private way: Way = { vx: 0, vz: 0, yaw: 0, ahead: new Float32Array(AHEAD.length * 3) };
   private hadX = 0; private hadZ = 0; private changed = false; private rests = 9; private stopped = 0; private away = false;
   constructor(rig: Rig) { let m = all.get(rig); const { info, bin } = rig.motion.moves!; if (!m) all.set(rig, (m = new Moves(bin, info, rig, new Pose()))); this.mover = new Mover(m, rig, new Pose(), new Pose()); }
-  readonly strides = new Strides(); private carries = (n: number) => this.mover.down[n]; private feet = new Float32Array(6);
+  readonly strides = new Strides(); private carries = (n: number) => this.mover.down[n]; private lands = (n: number, out: Float32Array) => this.mover.lands(n, out); private feet = new Float32Array(6);
   /** The legs of this frame. `feet`: where the animator drew the shoes last, for the first frame. */
-  legs(dt: number, rig: Rig, pose: Pose, s: Shown, vx: number, vz: number, world: World | null, gives: number, drawn: { fx: number; fz: number; fyaw: number }[]) {
-    drawn.forEach((f, n) => { this.feet[n * 3] = f.fx; this.feet[n * 3 + 1] = f.fz; this.feet[n * 3 + 2] = f.fyaw; }); this.strides.draw(dt, rig, pose, s.position, this.yaw, vx, vz, this.stretch, this.carries, this.feet, world, gives - this.carriage.drop, this.carriage.wide);
+  legs(dt: number, rig: Rig, pose: Pose, s: Shown, vx: number, vz: number, world: Floor | null, gives: number, drawn: { fx: number; fz: number; fyaw: number }[]) {
+    drawn.forEach((f, n) => { this.feet[n * 3] = f.fx; this.feet[n * 3 + 1] = f.fz; this.feet[n * 3 + 2] = f.fyaw; }); this.strides.draw(dt, rig, pose, s.position, this.yaw, vx, vz, this.stretch, this.carries, this.lands, this.feet, world, gives - this.carriage.drop, this.carriage.wide);
     // The animator's own feet go on from here when the takes are over.
     this.strides.foot.forEach((f, n) => { drawn[n].fx = f.x; drawn[n].fz = f.z; drawn[n].fyaw = f.yaw; });
   }
@@ -51,6 +50,8 @@ export class Walk {
     const want = free ? goes : s.yaw, k = free ? TURN : TURN_AIMED; this.lead(want, k, vx, vz);
     [this.yaw, this.spin] = spring(this.yaw, this.spin, want, k, dt); return true;
   }
+  /** The shoes were drawn somewhere else than the takes put them. */
+  moved(at: readonly { x: number; z: number; yaw: number }[]) { if (this.on) at.forEach((f, n) => this.strides.move(n, f.x, f.z, f.yaw)); }
   private leave() { if (this.on) { this.on = false; this.mover.stop(); } }
 
   /** The way he will go if nothing changes: the simulation's own steps, thought ahead. */
@@ -60,7 +61,10 @@ export class Walk {
   }
   pose(dt: number, out: Pose, shown: Pose) { this.way.yaw = this.yaw; this.mover.step(dt, this.way, this.changed, out, shown); this.changed = false; this.stretch = this.mover.stretch; const w = this.way; this.carriage.step(dt, out, Math.hypot(w.vx, w.vz), -w.vx * Math.sin(this.yaw) - w.vz * Math.cos(this.yaw), 1); }
   readonly carriage = new Carriage();
+  /** What the simulation asks of him, metres per second in the world. */
+  get wish() { return wish_(this.hadX, this.hadZ); }
 }
+const asked = { x: 0, z: 0 }, wish_ = (x: number, z: number) => { asked.x = x; asked.z = z; return asked; };
 /** One step towards an angle, without swinging over. Near a half turn he keeps to the side he has begun to turn to. */
 function spring(x: number, v0: number, to: number, w: number, dt: number): [number, number] {
   let d = wrap(to - x); if (Math.abs(d) > 2.5 && Math.abs(v0) > 0.6 && Math.sign(d) !== Math.sign(v0)) d += Math.sign(v0) * 2 * Math.PI;

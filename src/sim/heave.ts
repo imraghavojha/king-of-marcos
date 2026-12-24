@@ -5,6 +5,8 @@ import { anim as A, counter, LIMIT } from './state.ts';
 import { toLocal, toWorld, type Course } from '../shared/course.ts';
 import { hurt, wound } from './combat.ts';
 import { strike } from '../shared/movement.ts';
+import { joltNow } from '../shared/footing.ts';
+import { contact, contactPlayer, reel, slips } from './body.ts';
 import { letGo } from './drag.ts';
 
 // The host's side of moving ground: soldiers, people and things ride and slide on it, somebody gives somebody
@@ -339,7 +341,9 @@ export function heaveTick(g: Game) {
     }
     // One in three finds something to hold on to, as long as it is not too steep. Some have a pillar to cling to.
     const holds = clings(c, on, spot, now) ?? (b.look[i] % 3 === 0 && slip < 0.95);
-    if (holds && slip >= 0.35) {
+    // One goes after another, between 15 and 18 degrees, not all at a command.
+    const slides = slip >= 0.3 + (b.look[i] % 11) * 0.02;
+    if (holds && slides) {
       spot[0] = b.x[i];
       spot[1] = b.y[i];
       spot[2] = b.z[i];
@@ -350,18 +354,23 @@ export function heaveTick(g: Game) {
     b.x[i] = keptX[i] = spot[0];
     b.y[i] = spot[1];
     b.z[i] = keptZ[i] = spot[2];
-    if (slip < 0.35) continue;
+    if (!slides) {
+      if (!clings(c, on, spot, now)) sways(g, i, on, spot);
+      continue;
+    }
     if (holds) {
       // He has a hand free all the same. See clinging() in slabs.ts.
       a.cling[i] = 4;
       continue;
     }
     if (!a.stun[i]) counter(s, 'heave/slid');
+    slips(g, i, [c.normal[0] * c.normal[1] * slip * 12.6, 0, c.normal[2] * c.normal[1] * slip * 12.6]);
     a.stun[i] = Math.max(a.stun[i], 8);
     a.wind[i] = 0;
     b.pose[i] = 0;
     b.anim[i] = A.knockdown;
   }
+  for (const p of s.players) swaying(g, p);
   for (const h of s.people) if (!h.hang && h.grip === undefined && h.mode !== 'carry' && h.mode !== 'drag') ride(h.position);
   for (const thing of [...s.pickups, ...s.tanks]) {
     if ('on' in thing && thing.on !== undefined) continue;
@@ -371,6 +380,44 @@ export function heaveTick(g: Game) {
     if (ride(spot) >= 0) thing.position = [...spot];
   }
   loose(g);
+}
+/** The way down on the ground asked about last, and the push of a man who has to catch himself on it. Null: it is as good as level. From 6 degrees on, long before he slides. */
+function downhill(c: Course): Vec3 | null {
+  const [x, , z] = c.normal, d = Math.hypot(x, z), speed = 0.3 + 2.6 * d;
+  if (d < 0.1) return null;
+  return [(x / d) * speed, 0, (z / d) * speed];
+}
+/** A jolt throws them the other way. On a slope they sway before they slide, one now and one then. */
+function sways(g: Game, i: number, on: number, at: Vec3) {
+  const c = g.world.course!, a = g.s.army, b = a.view, now = g.s.time, jolt = joltNow(c, on, at, now);
+  // Once it lies still they have got used to it.
+  if (!jolt && (!c.moving(on, now) || a.stun[i] || a.wind[i] || (now + b.look[i] * 7) % (32 + (b.look[i] % 19)))) return;
+  if (!jolt) c.top(at[0], at[2], at[1] + 0.4);
+  const way = jolt ? ([-jolt[0], 0, -jolt[2]] as Vec3) : downhill(c);
+  if (!way) return;
+  const [x, , z] = way, speed = Math.hypot(x, z), k = Math.min(1, 3 / speed), push: Vec3 = [x * k, 0, z * k];
+  // Whoever sits, climbs or is no ordinary man keeps his place. It is only seen.
+  const free = !b.pose[i] && !a.boss[i] && !a.climb[i] && !a.special[i] && !a.thrown[i];
+  if (free) {
+    const far = 0.35 + reel(speed * k, 8), stays = g.world.groundHeight(at[0] + (x / speed) * far, at[2] + (z / speed) * far, at[1] + 0.4) < at[1] - 0.6;
+    a.stun[i] = Math.max(a.stun[i], 8);
+    a.wind[i] = 0;
+    // Nobody is swayed over the brink.
+    a.vx[i] = stays ? 0 : push[0];
+    a.vz[i] = stays ? 0 : push[2];
+  }
+  contact(g, i, { what: 'stagger', cause: 'floor', push, ticks: free ? Math.min(31, a.stun[i]) : 0, metres: free ? reel(Math.hypot(a.vx[i], a.vz[i]), a.stun[i]) : 0 });
+  counter(g.s, 'heave/sways');
+}
+/** Players keep their feet and their aim. Only their bodies are told. */
+function swaying(g: Game, p: PlayerState) {
+  if (p.health <= 0 || p.vehicle !== null || p.stunt || p.floored || p.stance === 'air') return;
+  const c = g.world.course!, now = p.clock ?? g.s.time, on = c.under(p.position, now);
+  if (on < 0 || !c.age(on, now)) return;
+  const jolt = joltNow(c, on, p.position, now), way = !jolt && (now + p.id * 11) % 38 === 0 && c.moving(on, now) ? downhill(c) : null;
+  if (jolt) contactPlayer(g, p, { what: 'shove', part: 'torso', cause: 'floor', push: [-jolt[0], 0, -jolt[2]] });
+  // From about 24 degrees on he slides, and that is another matter.
+  else if (way && Math.hypot(way[0], way[2]) < 1.35) contactPlayer(g, p, { what: 'shove', part: 'legL', cause: 'floor', push: way });
 }
 /** The dead lie on it, slide with it, and fall when it is gone. `aboard` tells who has lain on moving ground before. */
 function fallen(g: Game, i: number, spot: Vec3, ride: (at: Vec3) => number) {

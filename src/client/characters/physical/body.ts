@@ -26,7 +26,7 @@ const ONE = Float32Array.of(0, 0, 0, 1), KNEE = Float32Array.of(-1, 0, 0);
 const wrap = (a: number) => { a = (a + Math.PI) % (2 * Math.PI); return (a < 0 ? a + 2 * Math.PI : a) - Math.PI; };
 const ease = (a: number, b: number, rate: number, h: number) => a + (b - a) * (1 - Math.exp(-rate * h));
 
-export type Job = 'free' | 'balance' | 'wound' | 'cover' | 'brace' | 'hold' | 'catch' | 'tuck' | 'flail';
+export type Job = 'free' | 'balance' | 'seek' | 'thigh' | 'wound' | 'cover' | 'brace' | 'hold' | 'catch' | 'tuck' | 'flail';
 interface Hand { job: Job; x: number; y: number; z: number; on: number; /** Seconds in this job, and until he looks for another one. */ time: number; next: number; gx: number; gy: number; gz: number; thing: Thing; nx: number; nz: number; held: boolean; /** How much the palm lies on something, and on what kind of thing. */ palm: number; turn: Float32Array; on_: 'floor' | 'wall' | 'rail' }
 const newHand = (): Hand => ({ job: 'free', x: 0, y: 0, z: 0, on: 0, time: 0, next: 0, gx: 0, gy: 0, gz: 0, thing: newThing(), nx: 0, nz: 0, held: false, palm: 0, turn: Float32Array.of(0, 0, 0, 0), on_: 'wall' });
 
@@ -59,7 +59,7 @@ export class Body {
   /** Strength of every muscle, 0 to 1. */
   readonly power = f(PARTS).fill(1);
   /** What is left of him as a whole. Goes down in somebody who dies. */
-  life = 1;
+  life = 1; 
   private most = TRUTH;
   /** Metres from the game's place to the drawn one. */
   off = 0;
@@ -77,8 +77,12 @@ export class Body {
   private last: Pose = newPose(); private prev: Pose = newPose(); private first: Pose = newPose(); private lastDt = 0; private had = 0;
   private readonly com = f(3); private readonly cv = f(3); private readonly tcom = f(3); private readonly tv = f(3); private readonly ta = f(3);
   private api: Api; private world: RAPIER.World; private bones: Bones; size: number; mass: number; private ankle = 0.08; private toe = f(3); private pelvisUp = 0.95;
-  private woundAt = -1; private woundFor = 0; private readonly wound = f(3); private fold = 0; private folds = 0; private coverFor = 0; private kneel = 0; private kneels = 0; private lean = f(2); private readonly bias = f(2);
-  private readonly carry = [f(2), f(2)]; private gait = false; private phase = 0; private dying = 0; private seed = 1; private air = 0; private legs = false; private landed = 0; private settle = 0; private sprung = 0; private yaw = 0; private readonly push = f(2);
+  private woundAt = -1; private woundFor = 0; private readonly wound = f(3); private fold = 0; private folds = 0; private coverFor = 0; /** Metres per second he was given lately. */ private shock = 0; /** How far he will bend after a blast, when the first steps are done. */ private stoop = 0; private kneel = 0; private kneels = 0; private lean = f(2); private readonly bias = f(2);
+  /** The struggle before he goes down: how fast he runs after his weight, seconds he has for it, seconds since he lost, 0 to 1 how far it is, which way it bends, and on which knee it ends. */
+  private fight = 0.8; private lost = 0; private doom = 0; private bent = 0; private pace = 1; /** How far he turns on the way, how much of him goes over the knee, and how hard he braces this time. */ private twist = 0; private over = 1; private brace = 1; private down1 = 0;
+  /** After it is over: a breath, a hand on the thigh, a look at where it came from. */
+  private breath = 0; private shaken = 0; private readonly whence = f(2);
+  private readonly carry = [f(2), f(2)]; private gait = false; private phase = 0; private dying = 0; /** Who he is. With the push it settles how he takes it, the same on every machine. */ who = 1; private seed = 1; private air = 0; private legs = false; private landed = 0; private settle = 0; private sprung = 0; private yaw = 0; private readonly push = f(2);
 
   constructor(api: Api, world: RAPIER.World, bones: Bones, size = 1, mass = 80, pack = false) {
     this.api = api; this.world = world; this.bones = bones; this.size = size; this.mass = mass;
@@ -123,6 +127,7 @@ export class Body {
   /** The same body for somebody taller or heavier. Only while it is off. */
   fit(size: number, mass: number) {
     const k = size / this.size; if (Math.abs(k - 1) > 1e-3) { for (let i = 0; i < PARTS; i++) this.len[i] *= k; this.ankle *= k; this.pelvisUp *= k; for (let i = 0; i < 3; i++) this.toe[i] *= k; this.size = size; const r = this.bones.rest; for (let i = 1; i < PARTS; i++) { const a = HANGS[PARENT[i]] * 3, b = HANGS[i] * 3; T.x = (r[b] - r[a]) * size; T.y = (r[b + 1] - r[a + 1]) * size; T.z = (r[b + 2] - r[a + 2]) * size; this.joints[i]?.setAnchor1(T); } }
+    const m = mass / this.mass; if (Math.abs(m - 1) > 1e-3) for (const list of this.colliders) for (const c of list) c.setMass(c.mass() * m);
     this.mass = mass;
   }
   private say(what: string) { if (this.logging) this.log.push({ t: this.time, what }); }
@@ -134,8 +139,8 @@ export class Body {
   private begin(pose: Pose) {
     if (this.state !== 'off') return;
     this.keep = pose; this.frame.setEnabled(true); this.speeds(); const last = this.prev, { bones, size } = this, inv = this.had > 2 && this.lastDt > 1e-4 ? 1 / this.lastDt : 0;
-    this.state = 'up'; this.weight = 1; this.time = this.quiet = this.down = 0; this.life = 1; this.legs = false; this.dying = 0; this.fold = this.folds = 0; this.air = this.landed = this.settle = 0; this.log.length = 0; this.kneel = this.kneels = 0; this.woundFor = this.coverFor = 0; this.lean.fill(0); this.bias.fill(0); this.push.fill(0);
-    this.power.fill(1); this.seed = (this.seed * 16807 + 11) % 2147483647; for (const h of this.hands) { h.job = 'free'; h.on = h.palm = 0; h.turn.fill(0); h.held = false; h.next = 0; h.time = 9; }
+    this.state = 'up'; this.weight = 1; this.time = this.quiet = this.down = 0; this.life = 1; this.legs = false; this.dying = 0; this.fold = this.folds = 0; this.air = this.landed = this.settle = 0; this.log.length = 0; this.kneel = this.kneels = 0; this.woundFor = this.coverFor = this.stoop = 0; this.lean.fill(0); this.bias.fill(0); this.lost = this.doom = this.breath = this.shaken = 0; this.push.fill(0);
+    this.power.fill(1); for (const h of this.hands) { h.job = 'free'; h.on = h.palm = 0; h.turn.fill(0); h.held = false; h.next = 0; h.time = 9; }
     for (let i = 0; i < UPPER; i++) this.place(i, pose, last, inv);
     // Shoulders and neck hang where the pose has them now, not where they are at rest.
     for (const i of [P.head, P.armL, P.armR]) { const c = P.chest, b = HANGS[i] * 3, a = HANGS[c] * 3; qinvmul(q0, 0, pose.q, TURN[c] * 4, ONE, 0); rotate(t3, 0, q0, 0, pose.p[b] - pose.p[a], pose.p[b + 1] - pose.p[a + 1], pose.p[b + 2] - pose.p[a + 2]); T.x = t3[0]; T.y = t3[1]; T.z = t3[2]; this.joints[i]!.setAnchor1(T); }
@@ -175,27 +180,29 @@ export class Body {
 
   /** A push that makes the whole man faster by vx vy vz metres per second. `at` is where it meets him; without it the middle of the part. */
   shove(pose: Pose, part: Place, vx: number, vy: number, vz: number, at?: ArrayLike<number>, share = 0.5, metres = 0) {
-    this.freeze(false); this.begin(pose); this.quiet = 0; this.weight = Math.max(this.weight, 0.6); const M = this.moved(), i = PLACE[part];
+    // Nine pellets are one push, and nobody who keeps his feet was pushed faster than a man can push: what came in the last instant counts towards the same limit.
+    { const most = this.bound ? 4.6 : 9, had = this.state === 'off' ? 0 : this.shock, v = Math.hypot(vx, vy, vz), k = v > 0.01 ? Math.min(1, Math.max(0, most - had) / v) : 1; vx *= k; vy *= k; vz *= k; this.shock = had + v * k; }
+    const again = this.state !== 'off' && this.quiet < 0.05; this.freeze(false); this.begin(pose); this.quiet = 0; this.seed = 1 + Math.abs(Math.round(vx * 997) * 31 + Math.round(vz * 991) * 1009 + this.who * 7919) % 2147483646; this.dice(); this.dice(); this.weight = Math.max(this.weight, 0.6); const M = this.moved(), i = PLACE[part];
     const b = this.parts[i].isEnabled() ? this.parts[i] : this.parts[0]; T.x = vx * M * share; T.y = vy * M * share; T.z = vz * M * share;
     if (at) { const c = b.worldCom(); const A = { x: c.x + clamp(at[0] - c.x, -0.16, 0.16), y: c.y + clamp(at[1] - c.y, -0.16, 0.16), z: c.z + clamp(at[2] - c.z, -0.16, 0.16) }; b.applyImpulseAtPoint(T, A, true); } else b.applyImpulse(T, true);
     // The game says how far he goes. What is more than his feet can answer within that turns him instead of carrying him off.
-    const speed = Math.hypot(vx, vz), carry = speed > 0.01 ? Math.min(1, (this.bound ? (metres + 0.17) * 3.2 : (metres + 0.6) * 2.3) / speed) : 1, rest = carry - share;
-    for (const o of [P.pelvis, P.chest]) { const m = rest * (rest < 0 ? (o ? 0 : 1) : o ? 0.6 : 0.4) * M; T.x = vx * m; T.y = vy * m; T.z = vz * m; this.parts[o].applyImpulse(T, true); }
-    this.push[0] = vx; this.push[1] = vz; this.steps.startle(speed); this.steps.count = 0; this.say(`push ${Math.hypot(vx, vz).toFixed(1)}`);
+    const speed = Math.hypot(vx, vz), carry = speed > 0.01 ? Math.min(1, (this.bound ? (metres + 0.17) * 3.2 : (metres + 0.5) * 2) / speed) : 1, rest = carry - share;
+    for (const o of [P.pelvis, P.chest]) { const m = rest * (rest < 0 ? (o ? 0 : 1) : o ? 0.4 : 0.6) * M; T.x = vx * m; T.y = vy * m; T.z = vz * m; this.parts[o].applyImpulse(T, true); }
+    if (!again || speed > Math.hypot(this.push[0], this.push[1])) { this.push[0] = vx; this.push[1] = vz; } if (speed > 0.3) { this.whence[0] = -vx / speed; this.whence[1] = -vz / speed; } this.shaken = Math.max(this.shaken, speed); this.breath = 0; this.brace = 0.7 + 0.65 * this.dice(); this.steps.startle(speed, this.dice()); this.steps.count = 0; this.say(`push ${Math.hypot(vx, vz).toFixed(1)}`);
   }
   /** A bullet or a blade. The place gives way, a hand goes there. `hard` 0 to 1. */
   hurt(pose: Pose, part: Place, vx: number, vy: number, vz: number, hard: number, at?: ArrayLike<number>, metres = 0) {
-    this.shove(pose, part, vx, vy, vz, at, 0.72, metres); const i = PLACE[part], pw = this.power, k = 1 - 0.85 * hard;
-    if (part === 'legL' || part === 'legR') { const s = part === 'legL' ? 0 : 1; this.steps.feet[s].bad = Math.max(this.steps.feet[s].bad, 0.55 + 0.45 * hard); pw[i] = Math.min(pw[i], k); pw[i + 1] = Math.min(pw[i + 1], k); this.folds = Math.max(this.folds, 0.45); this.sprung = 0.16 * hard; }
+    this.shove(pose, part, vx, vy, vz, at, part[0] === 'l' ? 0.34 : part === 'torso' ? 0.56 : 0.72, metres); const i = PLACE[part], pw = this.power, k = 1 - 0.85 * hard;
+    if (part === 'legL' || part === 'legR') { const s = part === 'legL' ? 0 : 1; this.steps.feet[s].bad = Math.max(this.steps.feet[s].bad, 0.55 + 0.45 * hard); pw[i] = Math.min(pw[i], k); pw[i + 1] = Math.min(pw[i + 1], k); this.folds = Math.max(this.folds, 0.16); this.sprung = 0.1 * hard; }
     else if (part === 'armL' || part === 'armR') { pw[i] = Math.min(pw[i], 0.08); pw[i + 1] = Math.min(pw[i + 1], 0.08); }
-    else if (part === 'torso') { pw[P.chest] = Math.min(pw[P.chest], 0.45); this.folds = Math.max(this.folds, 0.75 * hard); this.sprung = 0.07 * hard; }
-    else { pw[P.head] = 0.05; pw[P.chest] = Math.min(pw[P.chest], 0.6); }
+    else if (part === 'torso') { pw[P.chest] = Math.min(pw[P.chest], 0.72); this.folds = Math.max(this.folds, 0.32 * hard); this.sprung = 0.05 * hard; }
+    else { pw[P.head] = 0.05; pw[P.chest] = Math.min(pw[P.chest], 0.8); }
     // Kept in the frame of the part, so the hand follows it.
     const b = this.parts[i].isEnabled() ? i : 0, c = this.parts[b].worldCom(); w3[0] = (at ? at[0] : c.x) - this.p[b * 3]; w3[1] = (at ? at[1] : c.y) - this.p[b * 3 + 1]; w3[2] = (at ? at[2] : c.z) - this.p[b * 3 + 2]; qinvmul(q0, 0, this.q, b * 4, ONE, 0); rotate(this.wound, 0, q0, 0, w3[0], w3[1], w3[2]); const l = Math.hypot(this.wound[0], this.wound[1], this.wound[2]); if (l > 0.45) for (let n = 0; n < 3; n++) this.wound[n] *= 0.45 / l;
     this.woundAt = i; this.woundFor = 1.6 + 2.2 * hard; for (const h of this.hands) h.next = Math.min(h.next, 0.22); this.say(`hit ${part}`);
   }
   /** A blast: from below and behind his guard. He covers his head. */
-  blast(pose: Pose, x: number, y: number, z: number, vx: number, vy: number, vz: number, metres = 0) { void x; void y; void z; this.shove(pose, 'torso', vx, vy, vz, undefined, 0.55, metres); this.coverFor = 1.0; this.folds = Math.max(this.folds, clamp(Math.hypot(vx, vz) * 0.35, 0.3, 1)); for (const h of this.hands) h.next = Math.min(h.next, 0.25); this.say('blast'); }
+  blast(pose: Pose, x: number, y: number, z: number, vx: number, vy: number, vz: number, metres = 0) { void x; void y; void z; this.shove(pose, 'torso', vx, vy, vz, undefined, 0.55, metres); this.coverFor = 1.25; this.stoop = clamp(Math.hypot(vx, vz) * 0.2, 0.12, 0.72) * (0.8 + 0.4 * this.dice()); for (const h of this.hands) h.next = Math.min(h.next, 0.25); this.say('blast'); }
   /** Nothing has happened yet, but a car is about to: he puts his hands on it. Asked every frame of those who are worth it. */
   sense(pose: Pose, ground: Ground) {
     if (this.state !== 'off' || this.had < 3) return; const n = ground.near(pose.p[0], pose.p[1], pose.p[2], 1.3, this.things); let car = false; for (let i = 0; i < n; i++) if (this.things[i].kind === 'car') { const t = this.things[i], w = closest(t, pose.p[0], pose.p[1], pose.p[2]), speed = t.vx * w.nx + t.vz * w.nz; if (speed > 0.4 && w.d < 0.3 + speed * 0.3) car = true; } if (car) { this.begin(pose); this.weight = 0.05; this.say('sees the car'); }
@@ -203,7 +210,15 @@ export class Body {
   /** Down on one knee, or up again. */
   knee(on: boolean) { this.kneels = on ? 1 : 0; }
   /** The game says he falls now. What he does about it is his. */
-  lose() { if (this.state === 'up' && !this.dying) this.dying = 0.35; }
+  lose(seconds = 1.1, metres = 0.7) { if (this.state !== 'up' || this.dying) return; this.dying = 0.35; this.lost = this.doom = 0; const a = this.dice(), b = this.dice(); this.fight = seconds * (0.86 + 0.28 * a); this.bent = (b - 0.5) * 1.5; this.pace = clamp((metres + 0.45) / (0.75 * this.fight), 0.9, 2); this.down1 = this.dice() < 0.5 ? 0 : 1; const t = this.dice() * 2 - 1; this.twist = t * Math.abs(t) * 1.5 + this.bent * 0.35; this.over = this.dice() < 0.3 ? 0.35 : 0.92; }
+  /** Has touched the ground with more than a hand. */
+  get landing() { return this.landed > 0; }
+  /** How far he is from giving up, 0 to 1. */
+  get lostBy() { return this.dying ? this.doom : 0; }
+  /** He has lost and still stands. */
+  get losing() { return this.state === 'up' && this.dying > 0; }
+  /** The same body and the same history give the same number. */
+  private dice() { this.seed = (this.seed * 16807 + 11) % 2147483647; return this.seed / 2147483647; }
 
   /** Everything that moves together. */
   private moved() { let m = 0; const n = this.legs ? PARTS : UPPER; for (let i = 0; i < n; i++) m += MASS[i]; return m * this.mass / 80; }
@@ -215,16 +230,17 @@ export class Body {
   private freeze(on: boolean) { if (this.frozen === on) return; this.frozen = on; this.rest = 0; for (const b of this.parts) b.setEnabled(!on); for (const b of this.boxes) b.body.setEnabled(false); if (this.field) this.field.setEnabled(!on); }
   /** Before the engine's step. `pose` is what the animation wants, the goal of all muscles. */
   before(h: number, pose: Pose, truth: Truth, ground: Ground) {
-    if (this.state === 'off' || this.frozen) return; if (truth.dead && this.still) { this.rest += h; if (this.rest > 0.4) { this.freeze(true); return; } } else this.rest = 0;
-    this.time += h; this.quiet += h; this.phase += h; if (this.settle) this.settle = Math.max(0, this.settle - h);
+    this.earth = ground; if (this.state === 'off' || this.frozen) return; if (truth.dead && this.still) { this.rest += h; if (this.rest > 0.4) { this.freeze(true); return; } } else this.rest = 0;
+    this.time += h; this.shock *= Math.exp(-h * 5); this.quiet += h; this.phase += h; if (this.dying) { this.lost += h; this.doom = clamp(this.lost / this.fight); } if (this.settle) this.settle = Math.max(0, this.settle - h);
     // Where the animation has its weight, and how that moves.
     const ox = this.tcom[0], oy = this.tcom[1], oz = this.tcom[2]; this.centre(pose, this.tcom, false); const { tcom, tv, ta } = this, inv = 1 / h; if (this.time > h * 1.5) { const k = 1 - Math.exp(-h * 14); for (let n = 0; n < 3; n++) { const v = clamp((tcom[n] - (n === 0 ? ox : n === 1 ? oy : oz)) * inv, -9, 9), was = tv[n]; tv[n] += (v - tv[n]) * k; ta[n] += (clamp((tv[n] - was) * inv, -12, 12) - ta[n]) * k; } }
     this.read(this.legs ? PARTS : UPPER); this.centre(null, this.com, true); this.home(pose);
     // Strength comes back, slower in somebody who is dying.
     for (let i = 0; i < PARTS; i++) this.power[i] = Math.min(1, this.power[i] + h * (i === P.armL || i === P.armR || i === P.foreL || i === P.foreR ? 1.1 : i === P.head ? 2.2 : 1.6));
     for (const g of this.steps.feet) g.bad = Math.max(0, g.bad - h * (truth.dead ? 0 : 0.16)); this.woundFor = Math.max(0, this.woundFor - h); this.coverFor = Math.max(0, this.coverFor - h);
-    this.folds = Math.max(0, this.folds - h * (this.woundFor > 0.8 ? 0.12 : 0.75)); this.fold = ease(this.fold, this.folds, this.folds > this.fold ? 9 : 3.5, h); this.kneel = ease(this.kneel, this.kneels, 6, h); this.sprung = Math.max(0, this.sprung - h * 0.16);
-    if (truth.dead) { this.dying = this.dying || 0.55; } if (this.dying) { this.life = truth.dead ? Math.max(0, this.life - h / (this.state === 'down' ? 1.3 : 2.2)) : this.life; }
+    if (this.stoop && this.quiet > 0.34) { this.folds = Math.max(this.folds, truth.falls || truth.aims > 0.3 ? 0.1 : this.stoop); if (this.quiet > 0.95 || truth.falls || truth.aims > 0.3) this.stoop = 0; }
+    this.folds = Math.max(0, this.folds - h * (this.woundFor > 0.8 ? 0.15 : 0.75)); this.fold = ease(this.fold, this.dying && this.state === 'up' ? Math.min(this.folds, 0.12) + 0.4 * smooth(0.55, 1, this.doom) : this.folds, this.folds > this.fold ? 9 : 3.5, h); this.kneel = ease(this.kneel, Math.max(this.kneels, this.state === 'up' ? this.over * smooth(0.6, 0.72, this.doom) : 0), 7, h); this.sprung = Math.max(0, this.sprung - h * 0.16);
+    if (truth.dead) { this.dying = this.dying || 0.55; } if (this.dying) { if (truth.dead) this.life = Math.max(0, this.life - h / (this.state === 'down' ? 1.3 : this.doom > 0.6 ? 1.6 : 9)); }
     this.tighten(h); this.count = ground.near(this.com[0], this.com[1], this.com[2], 1.5, this.things); this.surround(h);
     if (this.state === 'up') this.stand(h, pose, truth, ground); else this.lie(h, pose, truth, ground);
     this.arms(h, pose, truth, ground); this.muscles();
@@ -235,11 +251,11 @@ export class Body {
     const { com, cv, tcom, tv, ta, steps } = this, M = this.moved(), tall = 0.98 * this.size, W = Math.sqrt(G / tall), slow = Math.hypot(tv[0], tv[2]), floor = ground.floor(com[0], com[2], com[1]);
     const gait = slow > (this.gait ? 0.55 : 0.85) && truth.acts; if (gait !== this.gait) { this.gait = gait; if (gait) for (let i = 0; i < 2; i++) { const g = steps.feet[i]; this.carry[i][0] = clamp(g.sx - g.hx, -0.5, 0.5); this.carry[i][1] = clamp(g.sz - g.hz, -0.5, 0.5); } else { for (const g of steps.feet) { g.up = false; g.hy = ground.floor(g.hx, g.hz, floor + 0.5); } const keep = steps.count, al = steps.alarm; for (let i = 0; i < 2; i++) { const g = steps.feet[i]; g.x = g.sx; g.z = g.sz; g.y = ground.floor(g.sx, g.sz, floor + 0.5); g.yaw = g.syaw; g.at = 1; g.planted = true; } steps.count = keep; steps.alarm = al; } }
     let fx: number, fz: number; const keen = clamp(this.life * 1.2);
-    rotate(t3, 0, pose.q, 0, 0, 0, -1); const yawT = Math.atan2(-t3[0], -t3[2]); this.yaw = yawT;
+    const spin = this.dying ? this.twist * smooth(0.05, 0.85, this.doom) : 0; rotate(t3, 0, pose.q, 0, 0, 0, -1); const yawT = Math.atan2(-t3[0], -t3[2]) + spin; this.yaw = yawT;
     if (gait) {
       // Walking or running: everything is measured against the body the animation has. A foot that comes down comes down where it is needed.
       const x = com[0] - tcom[0], z = com[2] - tcom[2], vx = cv[0] - tv[0], vz = cv[2] - tv[2], cx = x + vx / W, cz = z + vz / W; let ax = 0, az = 0, n = 0;
-      for (let i = 0; i < 2; i++) { const g = steps.feet[i], c = this.carry[i]; if (g.up) { const k = 1 - Math.exp(-h * 13 * smooth(0, 0.2, this.quiet)); let gx = cx * 1.25, gz = cz * 1.25; const l = Math.hypot(gx, gz); if (l > 0.42) { gx *= 0.42 / l; gz *= 0.42 / l; } c[0] += (gx - c[0]) * k; c[1] += (gz - c[1]) * k; } else { ax += c[0]; az += c[1]; n++; } g.sx = g.hx + c[0]; g.sz = g.hz + c[1]; g.sy = g.hy; g.syaw = g.hyaw; g.x = g.sx; g.z = g.sz; g.heel = 0; }
+      for (let i = 0; i < 2; i++) { const g = steps.feet[i], c = this.carry[i]; if (g.up) { const k = 1 - Math.exp(-h * 13 * smooth(0, 0.2, this.quiet)); let gx = cx * 1.25, gz = cz * 1.25; const l = Math.hypot(gx, gz); if (l > 0.42) { gx *= 0.42 / l; gz *= 0.42 / l; } c[0] += (gx - c[0]) * k; c[1] += (gz - c[1]) * k; } else { ax += c[0]; az += c[1]; n++; } g.sx = g.hx + c[0]; g.sz = g.hz + c[1]; g.sy = g.hy; if (g.bad > 0.04) { const on = Math.min(1, g.bad * 1.6) * smooth(0, 0.3, this.quiet), k = 0.42 * on, under = ground.floor(g.sx, g.sz, floor + 0.5); g.sx += (com[0] - g.sx) * k; g.sz += (com[2] - g.sz) * k; g.sy = under + (g.sy - under) * (1 - 0.75 * on); } g.syaw = g.hyaw; g.x = g.sx; g.z = g.sz; g.heel = 0; }
       let px = cx * 1.6, pz = cz * 1.6; if (n) { ax /= n; az /= n; const dx = px - ax, dz = pz - az, l = Math.hypot(dx, dz), e = 0.1; if (l > e) { px = ax + dx * e / l; pz = az + dz * e / l; } } else { px = x; pz = z; }
       // Every stride swings his speed, and feet that only answer at the next one keep a push alive for ever. The whole stride takes it out of him, more as he recovers.
       const calm = 1.5 + 4.5 * smooth(0.3, 1.1, this.quiet);
@@ -247,39 +263,46 @@ export class Body {
     } else {
       // The pose he is in is one he can stand in, even with his weight a little beside the line between his feet: that much is taken off, and given back below.
       const [l, r] = steps.feet, wx = r.hx - l.hx, wz = r.hz - l.hz, u = clamp(((tcom[0] - l.hx) * wx + (tcom[2] - l.hz) * wz) / (wx * wx + wz * wz || 1e-6)); let bx = tcom[0] - l.hx - wx * u, bz = tcom[2] - l.hz - wz * u; const b = Math.hypot(bx, bz), k = slow < 0.25 && !l.up && !r.up ? Math.min(1, 0.12 / (b || 1)) : 0; bx = this.bias[0] = ease(this.bias[0], bx * k, 5, h); bz = this.bias[1] = ease(this.bias[1], bz * k, 5, h);
-      steps.patience = 0.06 * smooth(0.7, 1.5, this.quiet); steps.step(h, W, com[0] - bx, com[2] - bz, cv[0], cv[2], tcom[0] - bx, tcom[2] - bz, tv[0], tv[2], yawT, floor, keen, ground); steps.px += bx; steps.pz += bz;
+      steps.patience = 0.06 * smooth(0.7, 1.5, this.quiet); steps.step(h, W, com[0] - bx, com[2] - bz, cv[0], cv[2], tcom[0] - bx, tcom[2] - bz, tv[0], tv[2], yawT, floor, keen, ground, this.dying ? 0.12 : 0, this.dying ? 0.42 + 0.4 * smooth(0, 0.6, this.doom) : 9); steps.px += bx; steps.pz += bz;
       if (steps.tripped) this.say('trips');
       // Hips and arms take out what the feet leave over, the more the longer it lasts; without it small steps answer each other for ever.
       const calm = truth.acts ? 4 * smooth(0.6, 1.5, this.quiet) : 0;
-      fx = M * (W * W * (com[0] - steps.px) - calm * (cv[0] - tv[0])); fz = M * (W * W * (com[2] - steps.pz) - calm * (cv[2] - tv[2]));
+      const over = truth.acts ? 17 * smooth(0.9, 1.8, this.quiet) : 0; fx = M * (W * W * (com[0] - steps.px) - calm * (cv[0] - tv[0]) - over * (com[0] - tcom[0])); fz = M * (W * W * (com[2] - steps.pz) - calm * (cv[2] - tv[2]) - over * (com[2] - tcom[2]));
+      // He has lost, but does not know it yet: he runs after his own weight, in a bend that is never the same, slower and slower, and every step comes a little too short.
+      if (this.dying) { const l = Math.hypot(this.push[0], this.push[1]) || 1, a = this.bent * smooth(0, 0.45, this.doom), c = Math.cos(a), s = Math.sin(a), go = this.pace * (0.8 + 0.5 * smooth(0, 0.6, this.doom)) * (1 - 0.75 * smooth(0.62, 0.95, this.doom)), k = smooth(0, 0.12, this.lost), X = M * 7 * ((this.push[0] * c + this.push[1] * s) / l * go - cv[0]), Z = M * 7 * ((this.push[1] * c - this.push[0] * s) / l * go - cv[2]); fx = fx * 0.2 + (X - fx * 0.2) * k; fz = fz * 0.2 + (Z - fz * 0.2) * k; }
     }
     // A foot can only push as hard as the ground holds it. On ice it goes away under him instead.
     const mu = ground.grip(com[0], com[2]), most = M * G * mu * 1.05, l = Math.hypot(fx, fz); if (l > most) { const k = most / l; if (mu < 0.5) for (let i = 0; i < 2; i++) { const g = steps.feet[i]; if (!g.planted) continue; const s = clamp((l - most) / M, 0, 7) * h * 0.32; g.x -= fx / l * s; g.z -= fz / l * s; g.sx = g.x; g.sz = g.z; } fx *= k; fz *= k; }
     // Never far from where the game has him: soft from 12 cm on, a wall at TRUTH.
     let dx = com[0] - tcom[0], dz = com[2] - tcom[2]; const d = this.off = Math.hypot(dx, dz);
-    const span = this.most = TRUTH + (AIMED - TRUTH) * clamp(truth.aims), soft = span * 0.48; if (truth.acts || !truth.falls) { if (d > soft) { dx /= d; dz /= d; const out = Math.max(0, (cv[0] - tv[0]) * dx + (cv[2] - tv[2]) * dz), k = M * (95 * (TRUTH / span) * (d - soft) + 11 * (TRUTH / span) * out * smooth(span * 0.4, span, d)); fx -= dx * k; fz -= dz * k; } }
+    const span = this.most = TRUTH + (AIMED - TRUTH) * clamp(truth.aims), soft = span * 0.48; if (truth.acts || !truth.falls) { if (d > soft) { dx /= d; dz /= d; const out = Math.max(0, (cv[0] - tv[0]) * dx + (cv[2] - tv[2]) * dz), k = M * (95 * (TRUTH / span) * (d - soft) + 11 * (TRUTH / span) * out * smooth(span * 0.4, span, d)); fx -= dx * k; fz -= dz * k; } } else if (!truth.dead && d > 0.7) { const k = M * 9 * (d - 0.7); fx -= dx / d * k; fz -= dz / d * k; }
     // The hips push the trunk along, so half of it arrives there: otherwise it whips.
-    T.x = fx * 0.42; T.y = 0; T.z = fz * 0.42; this.force(P.pelvis, T, h); T.x = fx * 0.58; T.z = fz * 0.58; this.press(T, h);
+    const hip = this.dying ? 0.26 : 0.3; T.x = fx * hip; T.y = 0; T.z = fz * hip; this.force(P.pelvis, T, h); T.x = fx * (1 - hip); T.z = fz * (1 - hip); this.press(T, h);
 
     // ---- height and turn of the hips
-    const reach = (this.len[P.thighL] + this.len[P.calfL]) * 0.985; let high = pose.p[1], low = 0; const pel = this.p; high -= 0.05 * steps.alarm + 0.055 * this.fold + this.sprung;
-    for (let i = 0; i < 2; i++) { const g = steps.feet[i], part = i ? P.thighR : P.thighL, b = this.bones.rest, o = (i ? J.thighR : J.thighL) * 3; rotate(t3, 0, this.q, 0, (b[o] - b[0]) * this.size, (b[o + 1] - b[1]) * this.size, (b[o + 2] - b[2]) * this.size); const gx = g.sx - pel[0] - t3[0], gz = g.sz - pel[2] - t3[2], flat = Math.hypot(gx, gz), toe = g.at < 1 ? 0.3 : 0.075, r = reach + toe; void part; if (!gait && g.planted) high = Math.min(high, g.sy + this.ankle - t3[1] + Math.sqrt(Math.max(0.09, r * r - flat * flat))); low += g.bad * 0.10; }
+    const reach = (this.len[P.thighL] + this.len[P.calfL]) * 0.985; let high = pose.p[1], low = 0; const pel = this.p; high -= 0.03 * steps.alarm + 0.05 * this.fold + this.sprung;
+    for (let i = 0; i < 2; i++) { const g = steps.feet[i], part = i ? P.thighR : P.thighL, b = this.bones.rest, o = (i ? J.thighR : J.thighL) * 3; rotate(t3, 0, this.q, 0, (b[o] - b[0]) * this.size, (b[o + 1] - b[1]) * this.size, (b[o + 2] - b[2]) * this.size); const gx = g.sx - pel[0] - t3[0], gz = g.sz - pel[2] - t3[2], flat = Math.hypot(gx, gz), o_ = steps.feet[1 - i], behind = o_.planted && Math.hypot(o_.sx - pel[0], o_.sz - pel[2]) < Math.hypot(g.sx - pel[0], g.sz - pel[2]), toe = g.at < 1 ? 0.3 : behind ? 0.17 : 0.075, r = reach + toe; void part; if (!gait && g.planted && behind) { const up = high - g.sy - this.ankle + t3[1], span = Math.sqrt(Math.max(0.04, r * r - up * up)); if (flat > span) { const k = Math.min(flat - span, (this.dying ? 5 : 2.4) * h) / flat; g.x = g.sx -= gx * k; g.z = g.sz -= gz * k; } } if (!gait && g.planted) high = Math.min(high, g.sy + this.ankle - t3[1] + Math.sqrt(Math.max(0.09, r * r - flat * flat))); low += g.bad * (gait ? (g.up ? 0.01 : 0.12) : 0.07); }
     high -= low * (gait ? 0.6 : 1); high = high * (1 - this.kneel) + (floor + 0.50 * this.size) * this.kneel;
     let carries = (gait || steps.feet[0].planted || steps.feet[1].planted ? 1 : 0.8) * keen;
     // Legs that give in, a little at a time: he sinks, catches himself, sinks.
-    if (this.dying) { const give = truth.dead ? smooth(0, 0.9, this.quiet) : smooth(0.05, 0.6, this.quiet); carries *= 1 - 0.75 * give; high -= 0.32 * give; }
-    const lx = clamp((cv[0] - tv[0]) * 0.11 + (steps.px - com[0]) * -0.35 * (gait ? 0 : 1), -0.5, 0.5), lz = clamp((cv[2] - tv[2]) * 0.11 + (steps.pz - com[2]) * -0.35 * (gait ? 0 : 1), -0.5, 0.5); this.lean[0] = ease(this.lean[0], lx, 9, h); this.lean[1] = ease(this.lean[1], lz, 9, h);
+    if (this.dying) { const give = smooth(0.72, 1, this.doom), sag = 0.05 + 0.05 * Math.sin(this.lost * 9 + this.bent * 4); carries *= 1 - 0.6 * give; high -= sag * smooth(0.1, 0.5, this.doom) + 0.16 * give; }
+    // First the trunk stays behind and works against the push; only then does it come along, and only when he has lost does it go ahead of him.
+    const ps = Math.hypot(this.push[0], this.push[1]), early = (1 - smooth(0.2, 0.62, this.quiet)) * (1 - 0.8 * clamp(truth.aims)), ahead = ps > 0.2 ? -(this.push[0] * Math.sin(yawT) + this.push[1] * Math.cos(yawT)) / ps : 0, back = ps > 0.2 ? -Math.min(0.42, 0.13 * ps) * (0.68 + 0.32 * ahead) * this.brace * early / ps : 0, go = (gait ? 0.09 : 0.05) * (1 - early) + 0.11 * smooth(0.45, 0.9, this.doom), roll = this.dying ? 0.16 * Math.sin(this.lost * 6.5 + this.bent * 5) * smooth(0.1, 0.4, this.doom) : 0;
+    const lx = clamp((cv[0] - tv[0]) * go + this.push[0] * back + this.push[1] / (ps || 1) * roll, -0.55, 0.55), lz = clamp((cv[2] - tv[2]) * go + this.push[1] * back - this.push[0] / (ps || 1) * roll, -0.55, 0.55); this.lean[0] = ease(this.lean[0], lx, 9, h); this.lean[1] = ease(this.lean[1], lz, 9, h);
     // Lean along the way he goes, bend over a wound: about the axis to his right.
-    this.tip(q1, this.lean[0], this.lean[1]); const rx = Math.cos(yawT), rz = -Math.sin(yawT), bow = -(gait ? 0.16 : 0.42) * this.fold, side = (steps.feet[0].bad - steps.feet[1].bad) * 0.13; const s = Math.sin(bow / 2); q2[0] = rx * s; q2[1] = 0; q2[2] = rz * s; q2[3] = Math.cos(bow / 2); qmul(q1, 0, q1, 0, q2, 0); if (Math.abs(side) > 0.01) { q2[0] = -Math.sin(yawT) * Math.sin(side / 2); q2[1] = 0; q2[2] = -Math.cos(yawT) * Math.sin(side / 2); q2[3] = Math.cos(side / 2); qmul(q1, 0, q2, 0, q1, 0); } qmul(this.goal, 0, q1, 0, pose.q, 0);
-    T.x = pel[0]; T.y = high; T.z = pel[2]; this.frame.setTranslation(T, true); Q.x = this.goal[0]; Q.y = this.goal[1]; Q.z = this.goal[2]; Q.w = this.goal[3]; LEVEL.y = Math.sin(yawT / 2); LEVEL.w = Math.cos(yawT / 2); this.frame.setRotation(LEVEL, true); // turned with him: an angle near half a circle has no springs
-    this.pull(carries, clamp(keen * (this.dying ? 0.5 : 1)));
+    this.tip(q1, this.lean[0], this.lean[1]); const rx = Math.cos(yawT), rz = -Math.sin(yawT), bow = -(gait ? 0.16 : 0.42) * this.fold, side = (steps.feet[0].bad - steps.feet[1].bad) * 0.13; const s = Math.sin(bow / 2); q2[0] = rx * s; q2[1] = 0; q2[2] = rz * s; q2[3] = Math.cos(bow / 2); qmul(q1, 0, q1, 0, q2, 0); if (Math.abs(side) > 0.01) { q2[0] = -Math.sin(yawT) * Math.sin(side / 2); q2[1] = 0; q2[2] = -Math.cos(yawT) * Math.sin(side / 2); q2[3] = Math.cos(side / 2); qmul(q1, 0, q2, 0, q1, 0); } if (spin) { qturnY(q2, spin); qmul(q1, 0, q1, 0, q2, 0); } qmul(this.goal, 0, q1, 0, pose.q, 0);
+    if (this.dying) high = Math.max(high, floor + 0.47 * this.size); T.x = pel[0]; T.y = high; T.z = pel[2]; this.frame.setTranslation(T, true); Q.x = this.goal[0]; Q.y = this.goal[1]; Q.z = this.goal[2]; Q.w = this.goal[3]; LEVEL.y = Math.sin(yawT / 2); LEVEL.w = Math.cos(yawT / 2); this.frame.setRotation(LEVEL, true); // turned with him: an angle near half a circle has no springs
+    this.carryTrunk(h); this.pull(carries, clamp(keen * (this.dying ? 1 - 0.5 * smooth(0.65, 1, this.doom) : 1)));
     // ---- is he gone?
     const height = pel[1] - floor; rotate(t3, 0, this.q, 4, 0, 1, 0);
-    if (truth.falls && (height < 0.62 * this.pelvisUp || t3[1] < 0.35 || steps.count > 7 || (this.dying && this.quiet > 1.1) || steps.out > 0.95 && (steps.count > 1 || this.quiet > 0.5) || steps.tripped && steps.out > 0.3)) { this.fall(); return; }
+    if (truth.falls) { const why = this.doom >= 1 ? 'spent' : height < 0.4 * this.pelvisUp ? 'hips low' : t3[1] < 0.1 ? 'trunk level' : Math.min(Math.hypot(com[0] - steps.feet[0].sx, com[2] - steps.feet[0].sz), Math.hypot(com[0] - steps.feet[1].sx, com[2] - steps.feet[1].sz)) > 0.72 * this.size ? 'too far out' : steps.tripped && steps.out > 0.3 && this.doom > 0.25 ? 'tripped' : ''; if (why) { this.say(why); this.fall(); return; } }
     // ---- done?
     // The longer it has been quiet the less it takes to give him back to the animation.
     const late = smooth(1.5, 2.6, this.quiet);
-    if (!this.dying && truth.acts && !this.kneels && this.quiet > 0.7 && this.oncoming() < 0 && d < (gait ? 0.08 + 0.14 * late : 0.05 + 0.1 * late) && steps.alarm < (gait ? 0.12 + 0.4 * late : 0.06 + 0.18 * late) && Math.hypot(cv[0] - tv[0], cv[2] - tv[2]) < (gait ? 0.55 + 0.6 * late : 0.2) && (gait ? this.carried() < 0.08 + 0.25 * late : steps.home) && this.woundFor < 0.3 && this.fold < 0.08) { this.weight -= h / 0.35; if (this.weight <= 0) { this.say('calm'); this.end(); } } else this.weight = Math.min(1, this.weight + h / 0.2);
+    const calm = !this.dying && truth.acts && !this.kneels && this.quiet > 0.7 && this.oncoming() < 0 && d < (gait ? 0.08 + 0.14 * late : 0.05 + 0.1 * late) && steps.alarm < (gait ? 0.12 + 0.4 * late : 0.06 + 0.18 * late) && Math.hypot(cv[0] - tv[0], cv[2] - tv[2]) < (gait ? 0.55 + 0.6 * late : 0.2) && (gait ? this.carried() < 0.08 + 0.25 * late : steps.home) && this.woundFor < 0.3 && this.fold < 0.1 && Math.max(steps.feet[0].bad, steps.feet[1].bad) < (gait ? 0.12 : 0.6);
+    // Somebody who was really shaken does not snap back: he breathes, rests a hand on his thigh and looks where it came from. Aiming or walking off ends it at once.
+    if (calm && !gait && this.shaken > 1.7 && truth.aims < 0.2) { this.breath += h; if (this.breath < (this.shaken > 2.2 ? 1.45 : 1.1)) { this.folds = Math.max(this.folds, 0.07 * smooth(0, 0.3, this.breath) * (1 - smooth(0.9, 1.3, this.breath))); this.weight = 1; return; } }
+    if (calm) { this.weight -= h / (this.breath > 0 ? 0.5 : 0.35); if (this.weight <= 0) { this.say('calm'); this.end(); } } else this.weight = Math.min(1, this.weight + h / 0.2);
   }
 
   /** The frame's springs: height, and the three turns towards goal[0]. */
@@ -289,6 +312,16 @@ export class Body {
     R.jointConfigureMotorPosition(n, 1, 0, 5200 * k * carries, 620 * k * carries); R.jointSetMotorMaxForce(n, 1, M * G * 1.5 * carries); T.x = 0; T.y = M * G * carries * 0.96; T.z = 0; this.force(P.pelvis, T, this.h);
     for (let a = 0; a < 3; a++) { R.jointConfigureMotorPosition(n, 3 + a, 2 * Math.asin(clamp(q2[a] * w, -1, 1)), 900 * k * turns, 95 * k * turns); R.jointSetMotorMaxForce(n, 3 + a, 330 * k * turns); }
   }
+  /** The back carries the trunk, the arms and the head as they hang now, and the neck the head: springs alone would let somebody who stoops sink ever deeper. As much as is left in him.
+   *  1.9 and 1.4 are measured, not derived: with 1 he hung 15 to 20 degrees too low in every pose and at every weight, with 3 as much too high. */
+  private carryTrunk(h: number) {
+    const { p, mid } = this, k = this.mass / 80 * G; let x = 0, z = 0, hx = 0, hz = 0;
+    for (let i = P.chest; i < UPPER; i++) { const m = MASS[i] * k; x += (mid[i * 3] - p[P.chest * 3]) * m; z += (mid[i * 3 + 2] - p[P.chest * 3 + 2]) * m; } { const m = MASS[P.head] * k; hx = (mid[P.head * 3] - p[P.head * 3]) * m; hz = (mid[P.head * 3 + 2] - p[P.head * 3 + 2]) * m; }
+    const back = 1.9 * this.power[P.chest] * Math.min(1, this.life) * (1 - 0.6 * smooth(0.55, 1, this.dying ? this.doom : 0)) * h, neck = 1.4 * this.power[P.head] * this.life * h;
+    // Weight times lever: about the axis across the way he hangs over.
+    this.turn(P.chest, -z * back + hz * neck, x * back - hx * neck); this.turn(P.pelvis, z * back, -x * back); this.turn(P.head, -hz * neck, hx * neck);
+  }
+  private turn(i: number, x: number, z: number) { I.x = x; I.y = 0; I.z = z; this.parts[i].applyTorqueImpulse(I, true); }
   private h = 1 / 60;
   private force(i: number, F: V3, h: number) { this.h = h; I.x = F.x * h; I.y = F.y * h; I.z = F.z * h; this.parts[i].applyImpulse(I, true); }
   /** On the chest, at its weight. */
@@ -296,20 +329,32 @@ export class Body {
   /** A small turn that leans the upright towards x and z. */
   private tip(o: Float32Array, x: number, z: number) { const l = Math.hypot(x, z); if (l < 1e-4) { o[0] = o[1] = o[2] = 0; o[3] = 1; return; } const s = Math.sin(l / 2) / l; o[0] = z * s; o[1] = 0; o[2] = -x * s; o[3] = Math.cos(l / 2); }
 
+  private earth: Ground | null = null;
   /** Legs become bodies, with the speed they had in the picture. */
-  fall() {
-    if (this.state !== 'up') return; this.down = 0; this.say(`falls after ${this.steps.count} steps`); this.show(null); this.state = 'down'; this.legs = true;
-    const v = this.parts[0].linvel(), before = newPose(); before.p.set(this.out.p); before.q.set(this.out.q); for (let i = UPPER; i < PARTS; i++) { this.place(i, this.out, before, 0); T.x = v.x * 0.75; T.y = Math.min(0, v.y); T.z = v.z * 0.75; this.parts[i].setLinvel(T, true); }
+  fall(lies?: Pose) {
+    if (this.state !== 'up') return; this.down = 0; this.say(`falls after ${this.steps.count} steps`); this.show(null); if (lies) { this.out.p.set(lies.p); this.out.q.set(lies.q); } this.state = 'down'; this.legs = true; // legs that lie or kneel are where they were drawn, not under him
+    const v = this.parts[0].linvel(), before = this.first; before.p.set(this.out.p); before.q.set(this.out.q); for (let i = UPPER; i < PARTS; i++) { this.place(i, this.out, before, 0); T.x = v.x * 0.75; T.y = Math.min(0, v.y); T.z = v.z * 0.75; this.parts[i].setLinvel(T, true); }
+    // Knees and toes that are a little inside of the ground come out of it now, all of him together: the engine would throw him up.
+    this.read(PARTS); let deep = 0; for (const i of [P.calfL, P.calfR, P.footL, P.footR]) deep = Math.max(deep, (i === P.calfL || i === P.calfR ? 0.07 : 0.05) * this.size - (this.p[i * 3 + 1] - (this.earth?.floor(this.p[i * 3], this.p[i * 3 + 2], this.p[i * 3 + 1] + 0.3) ?? -1e9))); if (deep > 0) for (const b of this.parts) { b.translation(T); T.y += Math.min(deep, 0.12); b.setTranslation(T, true); }
+    // Nobody stays sitting on his heels when he is done: the last of his way tips him over, and a little to one side.
+    { const l = Math.hypot(this.push[0], this.push[1]) || 1, a = this.bent * 1.3, c = Math.cos(a), s = Math.sin(a), m = (MASS[P.chest] + MASS[P.head]) * this.mass / 80 * 1.1; T.x = (this.push[0] * c + this.push[1] * s) / l * m; T.y = 0; T.z = (this.push[1] * c - this.push[0] * s) / l * m; this.parts[P.chest].applyImpulse(T, true); }
     this.hips(true); this.frame.setEnabled(false); this.read(PARTS); this.loosen(UPPER, PARTS); this.touch(true);
   }
+  /** For whoever looks for the reason why he does not calm down. */
+  why() { const s = this.steps; return `${this.state} quiet ${this.quiet.toFixed(2)} off ${this.off.toFixed(3)} alarm ${s.alarm.toFixed(2)} speed ${Math.hypot(this.cv[0] - this.tv[0], this.cv[2] - this.tv[2]).toFixed(2)} home ${s.home} feet ${s.feet.map((f) => `${(f.sx - f.hx).toFixed(2)},${(f.sz - f.hz).toFixed(2)}${f.at < 1 ? '^' : ''}`).join(' ')} wound ${this.woundFor.toFixed(1)} fold ${this.fold.toFixed(2)} breath ${this.breath.toFixed(2)} weight ${this.weight.toFixed(2)} gait ${this.gait}`; }
   /** Straight down without a word, for somebody who is lying when he comes into view. */
-  collapse(pose: Pose) { this.begin(pose); this.fall(); }
+  collapse(pose: Pose) { this.begin(pose); this.fall(pose); }
 
   /** Falling, rolling, lying: he looks after his head and his hands, and then he moves less and less. */
   private lie(h: number, pose: Pose, truth: Truth, ground: Ground) {
     this.down += h; const { p, com, cv } = this, floor = ground.floor(com[0], com[2], com[1] + 0.2); this.floors(ground, floor);
     for (let i = 0; i < PARTS; i++) { const y = ground.floor(p[i * 3], p[i * 3 + 2], p[i * 3 + 1] + 0.5); if (p[i * 3 + 1] < y - 0.12) { const b = this.parts[i]; T.x = p[i * 3]; T.y = y + 0.06; T.z = p[i * 3 + 2]; b.setTranslation(T, true); b.linvel(T); T.x *= 0.5; T.y = 0; T.z *= 0.5; b.setLinvel(T, true); } }
     let touch = 0; for (let i = 0; i < UPPER; i++) if (p[i * 3 + 1] - ground.floor(p[i * 3], p[i * 3 + 2], p[i * 3 + 1] + 0.1) < 0.24) touch++; this.air = touch ? 0 : this.air + h; if (touch > 1) { if (!this.landed) this.say('lands'); this.landed += h; }
+    // The dead do not stay sitting on their heels: whoever has come to rest with his hips up goes over to the side he already leans to.
+    if (truth.dead && this.landed > 0.35 && p[1] - floor > 0.24 * this.size) { const o = P.thighL * 3, n = P.thighR * 3; let x = p[n] - p[o], z = p[n + 2] - p[o + 2]; const l = Math.hypot(x, z) || 1, s = (com[0] - p[0]) * x + (com[2] - p[2]) * z + (this.bent + 0.01) * 0.03 >= 0 ? 1 : -1; x *= s / l; z *= s / l; const k = this.mass * 2.6 * smooth(0.35, 0.8, this.landed); T.x = x * k; T.y = 0; T.z = z * k; this.force(P.chest, T, h); T.x *= 0.6; T.z *= 0.6; this.force(P.pelvis, T, h); }
+    // Nor do they sit bent over their own legs: a trunk that is still up goes over to the side it leans to.
+    const sits = Math.max(this.landed, this.down - 0.6); // only his hips touch the ground, and that alone does not count as landed
+    if (truth.dead && sits > 0.3) { const c = P.chest * 3, up = p[c + 1] - p[1]; if (up > 0.12 * this.size) { const o = P.thighL * 3, n = P.thighR * 3, x = p[n] - p[o], z = p[n + 2] - p[o + 2], l = Math.hypot(x, z) || 1, s = (p[c] - p[0]) * x + (p[c + 2] - p[2]) * z + (this.bent + 0.01) * 0.03 >= 0 ? 1 : -1, k = s / l * this.mass * 2.6 * smooth(0.3, 0.7, sits) * smooth(0.12, 0.22, up / this.size); T.x = x * k; T.y = 0; T.z = z * k; this.press(T, h); } }
     // The game knows where he comes to rest. He is drawn there by a hand as light as the rest of the fall allows.
     const dx = this.tcom[0] - com[0], dz = this.tcom[2] - com[2], d = this.off = Math.hypot(dx, dz);
     if (!truth.dead && d > 0.15) { const k = this.moved() * clamp((d - 0.15) * 9, 0, 6); T.x = dx / d * k - cv[0] * 25; T.y = 0; T.z = dz / d * k - cv[2] * 25; this.force(P.pelvis, T, h * 0.5); T.x *= 1; this.force(P.chest, T, h * 0.5); }
@@ -336,8 +381,9 @@ export class Body {
   private arms(h: number, pose: Pose, truth: Truth, ground: Ground) {
     const g = this.goal, { p, q, com, cv, tv, steps } = this, down = this.state === 'down';
     // The arms of the animation hang from the chest as it is meant to be; that is the goal while nothing better is to be done.
-    if (!down) { qinvmul(q0, 0, pose.q, 0, pose.q, TURN[P.chest] * 4); qeuler(q1, 0, 0, -(this.gait ? 0.3 : 0.62) * this.fold, 0); qmul(q0, 0, q0, 0, q1, 0); qmul(g, 4, g, 0, q0, 0); if (truth.aims > 0) qblend(g, 4, g, 4, pose.q, TURN[P.chest] * 4, truth.aims * 0.9); // eyes stay on what matters
-      qinvmul(q0, 0, pose.q, TURN[P.chest] * 4, pose.q, TURN[P.head] * 4); qeuler(q1, 0, 0, 0.45 * this.fold, 0); qmul(q0, 0, q0, 0, q1, 0); qmul(g, 8, g, 4, q0, 0); }
+    if (!down) { qinvmul(q0, 0, pose.q, 0, pose.q, TURN[P.chest] * 4); qeuler(q1, 0, 0, -(this.gait ? 0.16 : 0.62) * this.fold, 0); qmul(q0, 0, q0, 0, q1, 0); qmul(g, 4, g, 0, q0, 0); if (truth.aims > 0) qblend(g, 4, g, 4, pose.q, TURN[P.chest] * 4, truth.aims * 0.9); // eyes stay on what matters
+      qinvmul(q0, 0, pose.q, TURN[P.chest] * 4, pose.q, TURN[P.head] * 4); qeuler(q1, 0, 0, 0.45 * this.fold, 0); qmul(q0, 0, q0, 0, q1, 0); qmul(g, 8, g, 4, q0, 0);
+      if (this.breath > 0) { const look = smooth(0.25, 0.5, this.breath) * (1 - smooth(this.shaken > 2.2 ? 1.05 : 0.75, this.shaken > 2.2 ? 1.4 : 1.05, this.breath)); if (look > 0.01) { const to = clamp(wrap(Math.atan2(-this.whence[0], -this.whence[1]) - this.yaw), -1.15, 1.15) * look * (1 - truth.aims); qturnY(q1, to * 0.3); qmul(g, 4, q1, 0, g, 4); qturnY(q1, to); qmul(g, 8, q1, 0, g, 8); } } }
     // How he goes over: the way the weight goes and leans.
     const vx = cv[0] - (down ? 0 : tv[0]), vz = cv[2] - (down ? 0 : tv[2]), speed = Math.hypot(vx, vz), c = Math.cos(this.yaw), s_ = Math.sin(this.yaw); rotate(u3, 0, q, 4, 0, 1, 0);
     let dx = vx + u3[0] * 1.5, dz = vz + u3[2] * 1.5; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
@@ -349,8 +395,8 @@ export class Body {
         const near = was === 'catch' || p[P.chest * 3 + 1] - ground.floor(p[3], p[5], p[4]) < 1.25; if (o.time > 0.22 || was !== 'tuck' && was !== 'catch' && was !== 'flail') job = this.life < 0.18 ? 'free' : this.landed > 0.05 && Math.hypot(this.w[0], this.w[2]) > 3.4 ? 'tuck' : this.air > 0.35 && !near ? 'flail' : this.landed < 0.45 && near ? 'catch' : this.woundFor > 0 && i !== this.own(i) ? 'wound' : 'free'; if (o.held) { o.held = false; }
       } else if (o.next <= 0) {
         // In the order of what matters most to him.
-        const n = truth.aims > 0.5 ? -1 : steps.alarm > 0.16 || this.kneels ? reachable() : -1, car = this.oncoming();
-        job = car >= 0 && truth.aims < 0.5 ? 'brace' : was === 'hold' && o.held && steps.alarm > 0.03 ? 'hold' : n >= 0 ? 'hold' : this.coverFor > 0 && truth.aims < 0.5 ? 'cover' : this.woundFor > 0 && this.own(i) !== i && truth.aims < 0.5 ? 'wound' : steps.alarm > 0.1 && truth.aims < 0.9 ? 'balance' : 'free';
+        const n = truth.aims > 0.5 ? -1 : steps.alarm > 0.16 || this.kneels || this.dying ? reachable() : -1, car = this.oncoming();
+        const looks = this.dying && i === (this.bent > 0 ? 1 : 0) && this.doom > 0.22 && this.doom < 0.85; job = car >= 0 && truth.aims < 0.5 ? 'brace' : was === 'hold' && o.held && steps.alarm > 0.03 ? 'hold' : n >= 0 ? 'hold' : this.coverFor > 0 && truth.aims < 0.5 ? 'cover' : looks ? 'seek' : this.woundFor > 0 && this.own(i) !== i && truth.aims < 0.5 ? 'wound' : steps.alarm > 0.1 && truth.aims < 0.9 ? 'balance' : this.breath > 0 && i === this.down1 && truth.aims < 0.2 ? 'thigh' : 'free';
         if (job === 'hold' && was !== 'hold') { const t = this.things[n]; Object.assign(o.thing, t); const w = closest(t, sx + dx * 0.12, t.kind === 'rail' ? t.y + t.hy : Math.min(sy - 0.1, t.y + t.hy), sz + dz * 0.12); o.gx = w.x - t.x; o.gy = w.y - t.y; o.gz = w.z - t.z; o.nx = w.nx; o.nz = w.nz; } if (job === 'brace') { Object.assign(o.thing, this.things[car]); }
         o.next = 0.1;
       }
@@ -359,8 +405,11 @@ export class Body {
       let x = o.x, y = o.y, z = o.z, px = c * side * 0.5 + s_ * 0.3, py = -1, pz = -s_ * side * 0.5 + c * 0.3, fast = 5.5; const chest = (X: number, Y: number, Z: number) => { rotate(t3, 0, q, 4, X * this.size, Y * this.size, Z * this.size); x = p[3] + t3[0]; y = p[4] + t3[1]; z = p[5] + t3[2]; };
       if (job === 'balance') {
         // Arms go out and against the fall; when it gets serious they circle.
-        const a = steps.alarm, lead = (dx * c - dz * s_) * side, ahead = -(dx * s_ + dz * c), turn = this.phase * 11 + (i ? 1.9 : 0), big = smooth(0.35, 0.9, a); chest(side * (0.36 + 0.2 * a - 0.10 * lead), 0.05 + 0.24 * a - 0.18 * lead * a + big * 0.17 * Math.sin(turn), -0.14 - 0.24 * ahead * a + big * 0.2 * Math.cos(turn)); full = Math.min(1, 0.35 + a * 1.4) * (1 - truth.aims * 0.8); px = c * side + s_ * 0.2; py = -0.5; pz = -s_ * side + c * 0.2; fast = 4.5;
+        const a = steps.alarm, lead = (dx * c - dz * s_) * side, ahead = -(dx * s_ + dz * c), turn = this.phase * 11 + (i ? 1.9 : 0), big = smooth(0.35, 0.9, a); const lost = this.dying ? smooth(0, 0.3, this.doom) : 0; chest(side * (0.42 + 0.22 * a - 0.12 * lead), 0.08 + 0.26 * a - 0.24 * lead * a + big * (0.17 + 0.09 * lost) * Math.sin(turn), -0.12 - 0.26 * ahead * a + big * (0.2 + 0.1 * lost) * Math.cos(turn)); full = Math.min(1, 0.4 + a * 1.5) * (1 - truth.aims * 0.8); px = c * side + s_ * 0.2; py = -0.5; pz = -s_ * side + c * 0.2; fast = 4.5;
       } else if (job === 'wound') { const b = this.woundAt >= UPPER && !this.legs ? 0 : this.woundAt; rotate(t3, 0, q, b * 4, this.wound[0], this.wound[1], this.wound[2]); x = p[b * 3] + t3[0]; y = p[b * 3 + 1] + t3[1]; z = p[b * 3 + 2] + t3[2]; if (b === 0 && this.woundAt >= UPPER) { const side_ = this.woundAt === P.thighR ? 1 : -1; rotate(t3, 0, q, 0, side_ * 0.13, -0.24, -0.13); x = p[0] + t3[0]; y = p[1] + t3[1]; z = p[2] + t3[2]; } const wx = x - sx, wy = y - sy, wz = z - sz, l = Math.hypot(wx, wy, wz) || 1, cut = Math.max(0, l - 0.09) / l; x = sx + wx * cut; y = sy + wy * cut; z = sz + wz * cut; rotate(t3, 0, q, 4, 0, 0, -0.1); x += t3[0]; z += t3[2]; full = i === this.own(i) ? 0 : 0.95; fast = 3.4; py = -0.7; }
+      else if (job === 'seek') { // The hand on the side he is going to feels for something to hold on to: long, open, a little up and down.
+        const a = this.phase * 5 + i; x = sx + dx * 0.44 + c * side * (0.2 + 0.1 * Math.sin(a * 0.8)); y = sy - 0.12 - 0.3 * smooth(0.5, 0.9, this.doom) + 0.09 * Math.sin(a); z = sz + dz * 0.44 - s_ * side * (0.2 + 0.1 * Math.sin(a * 0.8)); full = 0.95; fast = 5; px = c * side; pz = -s_ * side; py = -0.4; }
+      else if (job === 'thigh') { const b = i ? P.thighR : P.thighL, t = (b === P.thighR ? 1 : -1); void b; rotate(t3, 0, LEVELS(this.yaw), 0, t * 0.13, -0.24, -0.17); x = p[0] + t3[0]; y = p[1] + t3[1]; z = p[2] + t3[2]; full = 0.92 * smooth(0, 0.3, this.breath); fast = 1.9; px = c * side * 0.8 + s_ * 0.5; pz = -s_ * side * 0.8 + c * 0.5; py = 0; }
       else if (job === 'cover') { rotate(t3, 0, q, 8, side * 0.1, 0.2, -0.17); x = p[6] + t3[0]; y = p[7] + t3[1]; z = p[8] + t3[2]; full = smooth(0, 0.25, this.coverFor); fast = 4.5; py = -0.6; }
       else if (job === 'tuck') { rotate(t3, 0, q, 8, side * 0.09, 0.12, -0.15); x = p[6] + t3[0]; y = p[7] + t3[1]; z = p[8] + t3[2]; full = 0.9; }
       else if (job === 'flail') { const t = this.phase * 8.5 + i * 2.4; chest(side * (0.45 + 0.1 * Math.sin(t * 0.7)), 0.35 + 0.28 * Math.sin(t), -0.15 + 0.3 * Math.cos(t)); }
@@ -422,7 +471,11 @@ export class Body {
   private floors(ground: Ground, floor: number) {
     const x = this.com[0], z = this.com[2]; if (Math.abs(x - this.fieldX) < 0.45 && Math.abs(z - this.fieldZ) < 0.45 && Math.abs(floor - this.fieldY) < 1.2) return; const X = this.fieldX = x + this.cv[0] * 0.15, Z = this.fieldZ = z + this.cv[2] * 0.15; this.fieldY = floor; const n = CELLS, w = n * CELL;
     for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) this.heights[j + i * (n + 1)] = Math.max(-3, ground.floor(X - w / 2 + i * CELL, Z - w / 2 + j * CELL, this.com[1] + 0.35) - floor);
-    if (this.field) this.world.removeCollider(this.field, false); this.field = this.world.createCollider(this.api.ColliderDesc.heightfield(n, n, this.heights, { x: w, y: 1, z: w }).setTranslation(X, floor, Z).setFriction(0.55 * clamp(ground.grip(x, z), 0.1, 1)).setCollisionGroups(0x00020001));
+    if (this.field) this.world.removeCollider(this.field, false);
+    // Most floors are flat, and a box costs a third less than a field of heights.
+    let low = 9, high = -9; for (let i = 0; i < this.heights.length; i++) { low = Math.min(low, this.heights[i]); high = Math.max(high, this.heights[i]); }
+    const rub = 0.55 * clamp(ground.grip(x, z), 0.1, 1); if (high - low < 0.012) { this.field = this.world.createCollider(this.api.ColliderDesc.cuboid(w / 2, 0.5, w / 2).setTranslation(X, floor + (low + high) / 2 - 0.5, Z).setFriction(rub).setCollisionGroups(0x00020001)); return; }
+    this.field = this.world.createCollider(this.api.ColliderDesc.heightfield(n, n, this.heights, { x: w, y: 1, z: w }).setTranslation(X, floor, Z).setFriction(rub).setCollisionGroups(0x00020001));
   }
 
   // ---------------------------------------------------------------- reading and showing
@@ -490,5 +543,8 @@ export class Body {
   bound = true;
   free() { this.end(); for (const b of this.parts) this.world.removeRigidBody(b); this.world.removeRigidBody(this.frame); for (const b of this.boxes) this.world.removeRigidBody(b.body); if (this.field) this.world.removeCollider(this.field, false); this.field = null; }
 }
+const qturnY = (o: Float32Array, a: number) => { o[0] = o[2] = 0; o[1] = Math.sin(a / 2); o[3] = Math.cos(a / 2); };
+const TURNED = f(4); /** Upright, facing `yaw`. */
+const LEVELS = (yaw: number) => { TURNED[0] = TURNED[2] = 0; TURNED[1] = Math.sin(yaw / 2); TURNED[3] = Math.cos(yaw / 2); return TURNED; };
 const LIMB = f(8), BEND = f(3), UP3 = f(3), N3 = f(3);
-void wrap;
+

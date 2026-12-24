@@ -25,6 +25,40 @@ All memory is in saved counters: `on/<soldier>` stands on a car, `ride/<soldier>
 - No car goes faster than 26 m/s (`TOP`). At 36 a wall takes a sedan in one hit.
 - Cars do not know each other in the engine. `touch` does it here, for this mission only.
 
+## The wagons
+
+`wagons.ts` (rules and places), `src/client/stage/missions/11-wagons.ts` and `11-wagons-kit.ts` (what one sees), `tests/missions/wagons-11.test.ts`.
+
+**What it is for.** Until here the mission was a quarter of an hour at the wheel. This is the one gate the truck does not get through, so you walk, and the only minute in which somebody else drives.
+
+**Three acts.**
+
+| Act | Goal | What happens | Over when |
+|---|---|---|---|
+| `wagons` | Open the wall | The truck stands behind a single wagon that lies across the street. She stays on it. You go into the camp. | the gate is loose or gone |
+| `bed` | Onto the truck | She takes the wheel, goes through the gap and rolls on at walking pace | everybody is on it |
+| `ride` | Keep them off her | Read Street, past the turn, round and home over the soccer field, at 7 to 12 m/s | she stops and gives the wheel back |
+
+**Three ways in.** Up the street and over the wagons: short, and they see you. They call out, and 0.8 s later two to four bolts come, every three seconds, every five once the whole camp is up, 14 each. Through the gardens on the right, and through the stadium on the left: nobody looks there. Crouched one is not noticed until the edge of the camp, where one man walks his round and one stands. Forty-five ticks lie between the first who gets up and the alarm: time to stop him.
+
+**Two ways to open it.** The *pin* holds both chains at the middle wagon: nine seconds of work alone, less with more hands, right behind the backs of the guards. After it the wagon is an ordinary wagon of 130, and she rams it. The *oxen* stand in their yoke, still tied to it: one slap, a gun within five metres or a blast within eleven, and they take the gate with them, over the kerb and up the street. The panel falls at once, so nothing one cannot see stands in the way.
+
+**At the wheel sits an id nobody has** (`WHEEL`, 6). The engine drives a car whose first seat belongs to no player along `route`, so she drives exactly as the riders' truck does. With one or two players the cooler (7) has the seat beside her, so that players stand on the bed, where they can shoot. Above 5 m/s the empty seats are filled as well, and nobody can get on. `her` and `her/car` say all the time that she is in that car. Nothing here has a truth of its own about her.
+
+**Getting on.** Hold *use* at the car, or simply stay beside it: after three seconds she gives you a hand. The truck rolls at 2.4 m/s when you are near, slower when you are not, and it stands when you are more than 22 m away. So walking (1.6 m/s) one is never left behind, jogging (3.5) one has it from ten metres in ten seconds, and a sprint (6) takes three. Whoever is missing is fetched after fourteen seconds, if somebody is on it already. If nobody is, she waits, for ever if need be. Nobody gets through this by accident.
+
+**Her minute.** A first pack from behind as soon as she is out of the camp, a second after the turn, three from the front on the way back, and a last one on the meadow: two or three each alone, more with more of you. Whoever gets onto the bed is yours to shoot. After seven and a half seconds she has had enough: "Hold on, dears," 0.7 s, and then the brake, and he goes over the cab. If one of you falls off she stops and has you back after four seconds.
+
+**When it goes wrong.** She cannot die, and in these acts the truck does not go below 40 percent. If they took her before the wall was open and are far away, she is at the wheel all the same: "I bit one of them." Whoever drives round the whole block with her has solved it too. Whoever was left behind on foot, with no car near, is picked up after eight seconds and stands behind the wagon. Everybody down: again at the wall, with the truck behind its wagon.
+
+**People you have met.** The three with the shields sit on a beam. They point at the oxen if you got two or three of them up by the river, and they give you away if you shot at them there. When she comes through the gap, all three go up. The farrier is looking after the oxen and gets out of their way. The mare stands with the horses and runs level with the truck again, past the turn. None of them fights.
+
+**Studied.**
+- *Hussite wagon forts.* Wagons joined with iron chains, a ditch outside, gaps that were opened from inside when it was time to come out. Taken: the gate is one wagon like the others, and only the inside can open it. [Wagon fort](https://en.wikipedia.org/wiki/Wagon_fort), [Battle Tactics of the Hussites](https://www.deremilitari.org/RESOURCES/SOURCES/hussites.htm), [medievalists.net](https://www.medievalists.net/2019/01/wagenberg-war-wagons/)
+- *Camps in Red Dead Redemption 2.* The men at the edge first, and the ground decides whether it can be quiet. Taken: the edge looks outward and the camp looks at its fire, being discovered is a turn and no failure. [PowerPyx](https://www.powerpyx.com/red-dead-redemption-2-faq-tips-tricks/)
+- *The truck in Raiders of the Lost Ark.* One long struggle for one vehicle, told by where on it somebody is. Taken: onto it while it rolls, and the brake that throws a man over the front. [Collider](https://collider.com/indiana-jones-raiders-truck-sequence/), [No Film School](https://nofilmschool.com/raiders-lost-ark-truck-chase-behind-scenes)
+- *The convoy in Uncharted 4.* Somebody else drives, on a course of his own, and your hands are free. Taken: she takes a wrong turn, so that the street is not a rail. [80.lv](https://80.lv/articles/uncharted-s-madagascar-chase-scene-explained-by-naughty-dog-devs), [Game Developer](https://gamedeveloper.com/design/video-the-science-of-off-roading-i-uncharted-4-s-i-4x4)
+
 ## Life
 
 Small situations after docs/LIFE.md, in `life.ts`, drawn by `src/client/stage/missions/11-life.ts`. None is needed, none waits, nobody in them begins a fight. The quiet ones are on the Square and on Holland Street. Those by the river road are met at 15 to 25 m/s: one shape, one movement, and something that is heard behind you.

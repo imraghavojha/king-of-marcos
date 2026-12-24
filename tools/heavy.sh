@@ -2,6 +2,8 @@
 # Runs one CPU-heavy job at low priority, at most three at a time across everyone on this machine.
 # tools/heavy.sh /Applications/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 --python model.py
 # When the battery runs low, tools/guard lowers the number, and at 5% nothing new starts until it has recovered.
+# A test run starts one process per core on its own, and three of them at once choke every film. Two each are enough.
+case " $* " in *" --test-concurrency"*) ;; *" --test "*) case $1 in node|*/node) node=$1; shift; set -- "$node" --test-concurrency=2 "$@";; esac;; esac
 slots=/tmp/king-of-marcos-heavy
 guard="$HOME/.cache/kingofmarcos/guard"
 mkdir -p "$slots"
@@ -9,6 +11,8 @@ told=
 while :; do
   case $(cat "$guard/level" 2>/dev/null) in 1) open="1 2";; 2) open="1";; 3|4) open="";; *) open="1 2 3";; esac
   [ "$(cat "$guard/disk" 2>/dev/null)" = full ] && open=""
+  # A weak charger and an empty battery: the system puts four of the ten cores to sleep. Then one job less.
+  [ "$open" = "1 2 3" ] && [ "$(sysctl -n kern.sched_recommended_cores 2>/dev/null | awk '{ for (n = 0; $1 >= 1; $1 = int($1 / 2)) n += $1 % 2; print n }')" = 6 ] && open="1 2"
   if [ -z "$open" ] && [ -z "$told" ]; then echo "Waiting: the battery or the free space of this Mac is too low (tools/guard/README.md). The job starts by itself." >&2; told=1; fi
   for n in $open; do
     slot="$slots/$n"

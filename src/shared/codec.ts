@@ -378,7 +378,7 @@ const EVENT_KINDS: [type: string, schema: Schema][] = [
   ['tumble', [['soldier', uint(10)], ['what', oneOf(['struck', 'through', 'over', 'landed'])], ['position', at], ['velocity', vectorF], ['by', uint(10)]]],
   ['chargeShot', [['soldier', uint(10)], ['unit', oneOf(UNITS)], ['position', at], ['by', player]]],
   ['body', [['who', uint(10)], ['player', optional(bool)], ['what', oneOf(['stagger', 'shove', 'fall', 'limp', 'kneel', 'drop', 'yield', 'dead', 'up'])], ['part', optional(oneOf(['head', 'torso', 'armL', 'armR', 'legL', 'legR']))],
-    ['push', vector(16, 6)], ['ticks', uint(5)], ['metres', scaled(32, 5)], ['at', optional(at)], ['cause', optional(oneOf(['bullet', 'blast', 'vehicle', 'hands', 'body', 'kerb']))], ['by', optional(uint(10))]]],
+    ['push', vector(16, 6)], ['ticks', uint(5)], ['metres', scaled(32, 5)], ['at', optional(at)], ['cause', optional(oneOf(['bullet', 'blast', 'vehicle', 'hands', 'body', 'kerb', 'floor']))], ['by', optional(uint(10))]]],
 ];
 const EVENT_BITS = 6, EVENT_OTHER = 63;
 const EVENT_INDEX = new Map(EVENT_KINDS.map(([type], i) => [type, i]));

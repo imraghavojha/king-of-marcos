@@ -4,7 +4,7 @@ Explosions: guns dynamite,propane,grenadeLauncher with 'lob=.1&near=16&units=...
 A gun can carry words: carbine.hip, pistol.low.empty, pumpShotgun.dark, carbine.cut, pistol.swap (see feel.js).
 With 'count' it takes no pictures and fails if a pipeline, shader or texture is created once play has begun:
 python3 src/client/combat/bake/feel.py /tmp/hitch all 'tier=high&seconds=1&count'"""
-import base64, json, subprocess as sp, sys
+import base64, json, subprocess as sp, sys, tempfile, time
 from pathlib import Path
 import io
 from PIL import Image, ImageDraw
@@ -15,14 +15,38 @@ guns = ALL if guns == 'all' else guns
 blast = 'lob=' in extra or 'fake=' in extra
 only = '' if 'only=' in extra else 'only=render,terrain,buildings,vegetation,characters,vehicles,combat&'
 mission = '' if 'mission=' in extra else '&mission=yard'
+def lines(proc, name):
+    # Through a file, not a pipe: on macOS Node writes to pipes in the background and drops what is left when it exits, which cut off the last films.
+    rest = b''
+    with open(name, 'rb') as f:
+        while True:
+            over = proc.poll() is not None
+            piece = f.read(1 << 22)
+            if not piece:
+                if over: break
+                time.sleep(.05); continue
+            *whole, rest = (rest + piece).split(b'\n')
+            for line in whole: yield line.decode(errors='replace') + '\n'
+    if rest: yield rest.decode(errors='replace') + '\n'
 for attempt in range(3):
-    proc = sp.Popen(['node', 'tools/bench/shot.mjs', '--query', f'{only}play&lab{mission}&weapons={ALL},dynamite,propane&guns={guns}&{extra}', '--size', '1280x720', '--eval', 'src/client/combat/bake/feel.js', '--wait', '1'], stdout=sp.PIPE, stderr=sp.STDOUT, text=True)
+    told = tempfile.NamedTemporaryFile(prefix='feel-', suffix='.log')
+    proc = sp.Popen(['node', 'tools/bench/shot.mjs', '--query', f'{only}play&lab{mission}&weapons={ALL},dynamite,propane&guns={guns}&{extra}', '--size', '1280x720', '--eval', 'src/client/combat/bake/feel.js', '--wait', '1'], stdout=told, stderr=sp.STDOUT)
     films, frames, log = {}, {}, (out / 'log.txt').open('w')
-    for line in proc.stdout:
+    for line in lines(proc, told.name):
         if line.startswith('PLAY frame '):
-            _, _, gun, i, mark, data = line.split()
-            data = base64.b64decode(data)
+            part = line.split()
+            if len(part) != 6: print('damaged line', len(line), flush=True); continue
+            _, _, gun, i, mark, data = part
+            try: data = base64.b64decode(data, validate=True)
+            except ValueError: data = b''
+            # A line that arrived damaged costs one picture, not the whole turn: the one before stands in for it.
+            if not data.endswith(b'\xff\xd9'):
+                print('damaged picture', gun, i, flush=True)
+                if gun not in frames: continue
+                data = frames[gun][-1][1]
             if gun not in films:
+                for done in films.values():
+                    if not done.stdin.closed: done.stdin.close()
                 films[gun] = sp.Popen(['ffmpeg', '-loglevel', 'error', '-y', '-framerate', '60', '-f', 'image2pipe', '-vcodec', 'mjpeg', '-i', '-', '-an', '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-crf', '17', '-movflags', '+faststart', str(out / f'{gun}.mp4')], stdin=sp.PIPE)
                 print(gun, flush=True)
             films[gun].stdin.write(data)
@@ -30,12 +54,13 @@ for attempt in range(3):
         else:
             log.write(line); log.flush()
             if line.startswith('PLAY '): print(line[:900].rstrip(), flush=True)
-    code = proc.wait(); log.close()
+    code = proc.wait(); log.close(); told.close()
     # Several dev servers starting together can rebuild the shared module cache under each other. That says nothing about the game.
     if films or 'PLAY gun' in (out / 'log.txt').read_text() or 'Outdated Optimize Dep' not in (out / 'log.txt').read_text(): break
 hitches = [l for l in (out / 'log.txt').read_text().splitlines() if l.startswith('PLAY hitches ')]
 for gun, film in films.items():
-    film.stdin.close(); film.wait()
+    if not film.stdin.closed: film.stdin.close()
+    film.wait()
     wall, load = 'wall=' in extra, 'reload' in extra
     shot = next((i for i, (m, _) in enumerate(frames[gun]) if ('e' if blast else 's') in m), 12)
     if load: shot = next((i for i, (m, _) in enumerate(frames[gun]) if 'r' in m), 40)

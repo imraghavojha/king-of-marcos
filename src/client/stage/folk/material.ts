@@ -209,7 +209,7 @@ export function looks(sheets: Sheets, table: T.DataTexture, faces: T.DataTexture
   hair.positionNode = placed;
   hair.colorNode = linear(tint.rgb).mul(strand.r.mul(1.7).add(0.2)).add(strand.r.pow(3).mul(0.012));
   hair.opacityNode = strand.a.mul(1.25).clamp();
-  hair.roughnessNode = float(0.44).add(strand.r.oneMinus().mul(0.3));
+  hair.roughnessNode = float(0.56).add(strand.r.oneMinus().mul(0.28));
   hair.metalnessNode = float(0);
   hair.aoNode = tint.a.mul(0.55).add(0.45);
   surface(hair, { porosity: 0.5, puddles: 0, snow: 0.3 });

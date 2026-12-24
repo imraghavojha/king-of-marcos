@@ -167,15 +167,41 @@ export const looted = { collapse: 385, panels: [114, 121, 123, 149, 157, 177, 21
 
 /** The lane they make for you, from the road to the door: two rows on each side, three and a half metres apart. */
 export const avenue: { at: Vec3; yaw: number; row: number }[] = [];
+const rows: [number, number][] = [[2725, -392], [2690, -372], [2660, -356], [2653, -346]];
+/** So many metres down the lane, and so many to the right of its middle. */
+export function down(s: number, aside = 0): Vec3 {
+  let i = 1;
+  for (; i < rows.length - 1; i++) { const long = Math.hypot(rows[i][0] - rows[i - 1][0], rows[i][1] - rows[i - 1][1]); if (s <= long) break; s -= long; }
+  const [x0, z0] = rows[i - 1], [x1, z1] = rows[i], long = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / long, dz = (z1 - z0) / long;
+  return [x0 + dx * s - dz * aside, -32.3, z0 + dz * s + dx * aside];
+}
+/** How far down the lane somebody is, and how far beside its middle. */
+export function lane([x, , z]: Vec3): [s: number, aside: number] {
+  let best: [number, number] = [0, 0], least = Infinity, before = 0;
+  for (let i = 1; i < rows.length; i++) {
+    const [x0, z0] = rows[i - 1], [x1, z1] = rows[i], long = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / long, dz = (z1 - z0) / long;
+    const t = Math.max(0, Math.min(long, (x - x0) * dx + (z - z0) * dz)), d = Math.hypot(x - x0 - dx * t, z - z0 - dz * t);
+    if (d < least) { least = d; best = [before + t, -(x - x0) * dz + (z - z0) * dx]; }
+    before += long;
+  }
+  return best;
+}
+/** Behind the rows, where the rows leave a gap: a small fire, and somebody who has already been in to him. Metres down the lane, side. */
+export const stoves = ([[17, -1], [32, 1], [63, -1], [79, 1]] as const).map(([s, side]) => {
+  const on = (aside: number): Vec3 => { const p = down(s, side * aside); return [p[0], s < 40 ? -31.8 : s < 70 ? -32.5 : -32.42, p[2]]; };
+  return { s, side, fire: on(5.5), man: on(6.6), guest: on(4.3) };
+});
 {
-  const way: [number, number][] = [[2725, -392], [2690, -372], [2660, -356], [2653, -346]];
+  const way = rows;
   let n = 0;
   for (let i = 1; i < way.length; i++) {
     const [x0, z0] = way[i - 1], [x1, z1] = way[i], long = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / long, dz = (z1 - z0) / long;
     for (let d = 0.8; d < long; d += 1.55, n++) for (const side of [-1, 1]) for (const row of [0, 1]) {
       // Not a parade: some stand back, some places are empty.
       if ((n * 7 + row * 3 + side) % 9 === 0 || (row && n % 2)) continue;
-      const off = side * (1.9 + row * 1.25 + ((n * 13) % 5) * 0.12), along = d + ((n * 5) % 7) * 0.09;
+      const off = side * (1.9 + row * 1.25 + ((n * 13) % 5) * 0.12), along = d + ((n * 5) % 7) * 0.09, [far] = lane([x0 + dx * along, 0, z0 + dz * along]);
+      // Where somebody sits by a fire of his own they have left a gap.
+      if (stoves.some((q) => q.side === side && Math.abs(q.s - far) < 1.7)) continue;
       avenue.push({ at: [x0 + dx * along - dz * off, -32.3, z0 + dz * along + dx * off], yaw: Math.atan2(-dz * off, dx * off), row });
     }
   }
@@ -260,3 +286,7 @@ export const tins = { shelf: room(2.3, 6.9), clerk: room(2.2, 8.2), pile: room(2
 export const doors: Vec3[] = [at(2474, -399, -30.7), at(2460, -399.5, -30.5), at(2446, -400, -30.2)];
 /** Before the car wash, beside the way in. */
 export const laundry = { tub: bay(-11, -5.5), line: bay(-8.5, -5.2), warm: bay(-7.2, -3.2) };
+
+// ---- In the kitchen, for hands that carry nothing
+/** Where the rain comes through while they pull on the roof: beside those who are eating. */
+export const leaks: Vec3[] = [room(1.2, -2.5, 0.9), room(0.3, -6.6, 0.9), room(-3.7, -2.6, 0.9), room(-3.6, -6.4, 0.9)];

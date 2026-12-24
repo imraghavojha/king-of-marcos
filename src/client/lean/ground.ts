@@ -11,7 +11,7 @@ export interface Surface { height(x: number, z: number): number; /** Level of th
 interface Tile { key: string; i: number; j: number; vao: WebGLVertexArrayObject; buffers: WebGLBuffer[]; box: number[]; /** Its places among the fine and the coarse pictures, or -1. */ fine: number; far: number; /** Its place among the maps of how much sky the ground sees, or 0 for open land. */ open: number; wants: string[]; water: { vao: WebGLVertexArrayObject; buffers: WebGLBuffer[]; count: number } | null; streets: { vao: WebGLVertexArrayObject; buffers: WebGLBuffer[]; count: number } | null }
 interface Block { x: number; z: number; vao: WebGLVertexArrayObject; buffers: WebGLBuffer[]; y: [number, number] }
 interface Pictures { size: number; levels: number; tiles: string[] }
-export interface GroundIndex { fine: Pictures; far: Pictures; streets: string[]; /** Tiles in open.bin, in its order. */ open?: string[] }
+export interface GroundIndex { fine: Pictures; far: Pictures; streets: string[]; /** Tiles with a map of how much sky each place sees, `x_z.open`. */ open?: string[] }
 const OPEN = 128;
 /** Pictures of one size, as layers of one texture. */
 class Album {
@@ -36,15 +36,13 @@ export class Ground {
   private readonly albums: { fine: Album; far: Album }; private busy = 0; private left = 1; /** Metres with a mesh of its own, with a fine picture, and with anything at all. */ readonly reach: number; readonly close: number; readonly far: number;
   changed: () => void = () => {};
   /** How much of the sky each half metre sees. Layer 0 is open land. */
-  readonly sky: WebGLTexture; private readonly skyFree = Array.from({ length: 180 }, (_, i) => i + 1); private readonly skyAt = new Map<string, number>(); private skyData: Uint8Array | null = null;
-  private skyOf(key: string): number {
-    const at = this.skyAt.get(key), { gl } = this; if (at === undefined || !this.skyData || !this.skyFree.length) return 0; const layer = this.skyFree.pop()!;
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.sky); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layer, OPEN, OPEN, 1, gl.RED, gl.UNSIGNED_BYTE, this.skyData.subarray(at * OPEN * OPEN, (at + 1) * OPEN * OPEN)); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); return layer;
+  readonly sky: WebGLTexture; private readonly skyFree = Array.from({ length: 180 }, (_, i) => i + 1); private readonly skies: ReadonlySet<string>;
+  private see(t: Tile, data: Uint8Array): void {
+    const { gl } = this; if (this.tiles.get(t.key) !== t || !this.skyFree.length) return; const layer = this.skyFree.pop()!;
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.sky); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layer, OPEN, OPEN, 1, gl.RED, gl.UNSIGNED_BYTE, data); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); t.open = layer;
   }
-  /** Before the first tile is made. */
-  async prepare(): Promise<void> { if (!this.index.open?.length) return; this.index.open.forEach((k, i) => this.skyAt.set(k, i)); this.skyData = new Uint8Array(await unzip(await this.assets.buffer('lean/ground/open.bin'))); }
   constructor(gl: GL, assets: AssetStore, surface: Surface, index: GroundIndex, reach = 330, close = 90, far = 1100) {
-    this.gl = gl; this.assets = assets; this.surface = surface; this.index = index;
+    this.gl = gl; this.assets = assets; this.surface = surface; this.index = index; this.skies = new Set(index.open ?? []);
     this.sky = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.sky); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.R8, OPEN, OPEN, 181); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 0, OPEN, OPEN, 1, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array(OPEN * OPEN).fill(255)); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); this.reach = reach; this.close = close; this.far = far; this.albums = { fine: new Album(gl, index.fine, 26), far: new Album(gl, index.far, 150) }; for (const t of index.streets) this.kerbs.add(t);
     const fine: number[] = [], rough: number[] = []; // In patches of 16 m, so that a lamp costs nothing beyond the patches it shines on.
     for (const [s, out] of [[1, fine], [2, rough]] as const) for (let patch = 0; patch < PATCHES * PATCHES; patch++) for (let v = 0; v < CELLS; v += s) for (let u = 0; u < CELLS; u += s) { const j = Math.floor(patch / PATCHES) * CELLS + v, i = patch % PATCHES * CELLS + u, a = j * N + i; out.push(a, a + s * N, a + s, a + s, a + s * N, a + s * N + s); }
@@ -66,9 +64,9 @@ export class Ground {
       this.drop(t.vao, t.buffers); if (t.water) this.drop(t.water.vao, t.water.buffers); if (t.open) this.skyFree.push(t.open); if (t.far >= 0) this.albums.far.free.push(t.far); tiles.delete(key);
     }
     for (const [key, b] of blocks) if (away(b.x, b.z, BLOCK) > far + 300) { this.drop(b.vao, b.buffers); blocks.delete(key); }
-    const { fine, far: coarse } = this.albums, ask: [number, Tile, 'fine' | 'far' | 'streets'][] = [];
-    for (const t of tiles.values()) { const d = away(t.i * S, t.j * S, S), miss = (what: string): boolean => !t.wants.includes(what); if (d < this.close && t.fine < 0 && miss('fine') && fine.has.has(t.key)) ask.push([d, t, 'fine']); if (t.far < 0 && miss('far') && coarse.has.has(t.key)) ask.push([d + 20, t, 'far']); if (d < 180 && !t.streets && miss('streets') && this.kerbs.has(t.key)) ask.push([d + 10, t, 'streets']); }
-    this.left += ask.length; ask.sort((a, b) => a[0] - b[0]); for (const [, t, what] of ask) { if (this.busy >= 3) break; if (what !== 'streets' && !this.albums[what].free.length) continue; t.wants.push(what); void this.load(t, what); }
+    const { fine, far: coarse } = this.albums, ask: [number, Tile, 'fine' | 'far' | 'streets' | 'open'][] = [];
+    for (const t of tiles.values()) { const d = away(t.i * S, t.j * S, S), miss = (what: string): boolean => !t.wants.includes(what); if (!t.open && miss('open') && this.skyFree.length && this.skies.has(t.key)) ask.push([d + 15, t, 'open']); if (d < this.close && t.fine < 0 && miss('fine') && fine.has.has(t.key)) ask.push([d, t, 'fine']); if (t.far < 0 && miss('far') && coarse.has.has(t.key)) ask.push([d + 20, t, 'far']); if (d < 180 && !t.streets && miss('streets') && this.kerbs.has(t.key)) ask.push([d + 10, t, 'streets']); }
+    this.left += ask.length; ask.sort((a, b) => a[0] - b[0]); for (const [, t, what] of ask) { if (this.busy >= 3) break; if ((what === 'fine' || what === 'far') && !this.albums[what].free.length) continue; t.wants.push(what); void this.load(t, what); }
   }
   private drop(vao: WebGLVertexArrayObject, buffers: WebGLBuffer[]): void { this.gl.deleteVertexArray(vao); for (const b of buffers) this.gl.deleteBuffer(b); }
   private mesh(X: number, Z: number, n: number, step: number): { vao: WebGLVertexArrayObject; buffers: WebGLBuffer[]; y: [number, number] } {
@@ -80,7 +78,7 @@ export class Ground {
     }
     const vb = buffer(gl, gl.ARRAY_BUFFER, u); return { vao: vertexArray(gl, vb, 20, [[0, 3, gl.FLOAT, 0], [1, 4, gl.BYTE, 12, true], [2, 4, gl.UNSIGNED_BYTE, 16, true]], null), buffers: [vb], y: [lo, hi] };
   }
-  private tile(key: string, i: number, j: number): void { const { vao, buffers, y } = this.mesh(i * S, j * S, N, 2); this.tiles.set(key, { key, i, j, vao, buffers, box: [i * S, y[0] - 1, j * S, i * S + S, y[1] + 1, j * S + S], fine: -1, far: -1, open: this.skyOf(key), wants: [], water: this.lake(i * S, j * S), streets: null }); }
+  private tile(key: string, i: number, j: number): void { const { vao, buffers, y } = this.mesh(i * S, j * S, N, 2); this.tiles.set(key, { key, i, j, vao, buffers, box: [i * S, y[0] - 1, j * S, i * S + S, y[1] + 1, j * S + S], fine: -1, far: -1, open: 0, wants: [], water: this.lake(i * S, j * S), streets: null }); }
   /** Water lies in cells of 2 m. Its edge is where the ground comes through. */
   private lake(X: number, Z: number): Tile['water'] {
     const { gl, surface } = this, at = new Float32Array(N * N), wet = new Uint8Array(N * N); let any = false; for (let j = 0; j < N; j += 4) for (let i = 0; i < N; i += 4) any ||= surface.water(X + i * 2, Z + j * 2) > surface.height(X + i * 2, Z + j * 2) - 0.6; if (!any) return null; any = false;
@@ -94,11 +92,11 @@ export class Ground {
     this.worker.onmessage ??= ({ data: m }: MessageEvent<{ id: number; out?: Uint8Array; error?: string }>) => { if (m.error) console.warn('A picture of the ground is broken:', m.error); this.waiting.get(m.id)?.(m.out ?? null); this.waiting.delete(m.id); };
     const id = ++this.asks; this.worker.postMessage({ id, data }, [data]); return new Promise((done) => this.waiting.set(id, done));
   }
-  private async load(t: Tile, what: 'fine' | 'far' | 'streets'): Promise<void> {
-    this.busy++; const { gl, assets } = this, end = { fine: 'webp', far: 'far.webp', streets: 'streets' }[what];
+  private async load(t: Tile, what: 'fine' | 'far' | 'streets' | 'open'): Promise<void> {
+    this.busy++; const { gl, assets } = this, end = { fine: 'webp', far: 'far.webp', streets: 'streets', open: 'open' }[what];
     try {
       const file = await assets.buffer(`lean/ground/${t.key}.${end}`);
-      if (what !== 'streets') { const picture = await this.packed(file); if (this.tiles.get(t.key) === t && picture && this.albums[what].free.length) t[what] = this.albums[what].put(picture); }
+      if (what === 'open') this.see(t, new Uint8Array(await unzip(file))); else if (what !== 'streets') { const picture = await this.packed(file); if (this.tiles.get(t.key) === t && picture && this.albums[what].free.length) t[what] = this.albums[what].put(picture); }
       else { const data = await unzip(file); if (this.tiles.get(t.key) !== t) return; const n = new Uint32Array(data, 0, 2), vb = buffer(gl, gl.ARRAY_BUFFER, new Uint8Array(data, 8, n[0] * 20)), ib = buffer(gl, gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(data, 8 + n[0] * 20, n[1])); t.streets = { vao: vertexArray(gl, vb, 20, TOWN_VERTEX(gl), ib), buffers: [vb, ib], count: n[1] }; }
       t.wants.splice(t.wants.indexOf(what), 1);
     } catch (error) { console.warn('No ground for', t.key, (error as Error).message); } finally { this.busy--; }
