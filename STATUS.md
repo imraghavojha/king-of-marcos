@@ -1,5 +1,5 @@
 state: ready
-step: Tests on de81cabf: the bare list is in tests-de81cabf.txt. 19 red: 16 old, 3 not old; the reasons for the three follow.
+step: Tests on de81cabf are in tests-de81cabf.txt with the reasons. 19 red: 16 old, 3 not old (1 the game, small: one place of ten beside the board walk of mission 5; 2 the test). 2f6ebf13 was left out, as you said.
 ## Take over
 ### Cibolo Hall (new)
 `tools/city/heroes/dorm-cibolo/`: everything in the folder. `python3 tools/city/heroes/dorm-cibolo/model.py` makes the model. It needs `dorm-alamito/` (the shared generator) and `dorm-san-jacinto/rooms.py` beside it. `NOTES.md` says what is measured and what is guessed.

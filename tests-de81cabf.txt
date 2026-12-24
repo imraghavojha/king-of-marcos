@@ -1,5 +1,25 @@
 Tests on de81cabf (cloud/new-walk): tests/missions m to z with wagons-11 and west, tests/net, and the ten files of tests/sim as before. Clean checkout, packs in place, Node 22, 4 cores. Nothing was repaired.
-The reasons for those that are not old follow in this file.
+The bare list is at the end; the reasons come first.
+
+19 are red: 16 OLD (red on build with the old walk too), 3 NOT OLD: 1 the GAME, 2 the TEST. All three have a reason. "Old walk" is gait.on = false in a scratch copy, checked at the end of each run. All trials were in scratch copies.
+The seven faults of the game in tests-558fd3ea.txt: six are green now, among them the rider in the gym, the riders in the dark and both races with the water. Of the seventh, the board walk, one place in ten is left.
+
+== NOT OLD ==
+GAME  still-water.test.ts:1186  whoever goes in beside the walk
+   Mission 5, small. One place of ten is left (44 m, on the side of +2.4); on 558fd3ea it was six, with the old walk none.
+   He swims to the steps at 41.5 m as the arrow says. At 42.6 m, close beside them, the arrow jumps to the next steps at 45.4 m. He turns round, swims against something there and does not move again for the rest of the test. With the old walk he comes 13 cm further, touches the lowest step at that moment and is up 0.6 s later. Whoever swims a little to the side should get free; the test only follows the arrow. The arrow changes in walk.ts, "Where the arrow points". What he swims against I have not traced.
+
+TEST  top-down-way.test.ts:365  the drive      new since 558fd3ea
+   Mission 9. The lab's player gets out of the van at 23.4 s, the test wants him to stay in. He gives up any car that has not gone 3 m in 500 ticks (tools/lab/players.ts, steer), and the soldier who walks ahead now needs 3.6 s instead of 2.6 to get in front, because drive.ts:178 has fit(speed) since 2696b75a. With that one number taken back it passes. If the player may not get out, the van is home after 77 s, before it was 75. Same with eight seeds of the player.
+   For people: they wait one second longer behind him, nothing else.
+
+TEST  water.test.ts:488  the ramp goes, and nobody who hangs from it      new since 558fd3ea
+   Mission 7. The test hangs the player from the ramp 7 s after it starts to go. By then the river has carried him to the bank (14.9 m; the bank begins at 12) and the scene has gone on to 'lookback', where nobody is carried any more. So he is set back into a scene that is over and stays in the bed at 6.6 m. In the game that cannot happen: 'lookback' waits until everybody stands on the bank, and whoever hangs does not count as standing there.
+   Hung there after 4 s instead of 7, while the scene still runs, he is pulled up, carried and on the bank after 12 s. It comes from the new speeds of the water in dam.ts (2696b75a): with the old dam.ts the test passes as it is.
+
+== OLD ==
+The reasons are in tests-558fd3ea.txt and have not changed: west (ten), turn-13 (two), the crossbows in water.test.ts, top-down-2 and -4, one in tests/net/server.test.ts. top-down-1 is green now.
+west: ten of its eleven tests stop at 'Hero sets require SimOptions.cityIndex' before they play anything, since 05868b40. They say nothing about the new walk, for or against it.
 
 == Bare list ==
 763 tests ran to the end: 745 passed, 18 failed, 0 skipped. Besides them tests/net/server.test.ts: 8 tests, 7 passed, 1 failed, then it hangs. 19 red in all; 558fd3ea had 35.
