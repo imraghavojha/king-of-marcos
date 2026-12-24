@@ -46,7 +46,9 @@ PLAN.md says what it is. This says where things are.
 
 **The last group** sees them too and does not dare to come past them. When they are gone it comes by itself: nobody has to walk that third way, but anybody may, also while the others get rid of the line. A group that was fetched before stands at the kerb, and the last of the three is not counted in before the door is free.
 
-**The way to the roof.** As long as nobody of the crew is up there, the marker for the group on the top deck shows the lit stair at the corner, as in act `tower`. On the group itself it was seen through three ceilings, and the players of the lab stood right below it for up to three minutes. This is what made `queue` long, more than the turn made it short.
+**What it does to the length.** `queue` is shorter with it, not longer, because one of three ways falls away: 2:56 in the middle instead of 4:34, and the whole mission 9:40 instead of 11:37 (`curve 13`, 24 games each). Whoever wants the time back lets the last group wait to be fetched again: the branch `since(c, 'other/over') > 1.5` in `people()` of crowd.ts.
+
+**The way to the roof.** As long as nobody of the crew is up there, the marker for the group on the top deck shows the lit stair at the corner, as in act `tower`. On the group itself it was seen through three ceilings, and the players of the lab stood right below it for up to three minutes.
 
 **While they stand there it is quiet.** No arrows, nobody new is sent, and whoever is awake within 70 m lowers his arms: nobody shoots at a line with his own people in it. Whoever is hurt from then on fights on. When it is over, those men wake up again.
 
