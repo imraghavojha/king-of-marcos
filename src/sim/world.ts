@@ -4,7 +4,7 @@ import { Parking } from './parking.ts';
 import type { VehicleState } from '../shared/types.ts';
 import { vehicleHeight, withinVehicle } from '../shared/vehicle.ts';
 import { onDeck } from './water.ts';
-import { Columns } from './floors.ts';
+import { Columns, STRIDE } from './floors.ts';
 import type { CompiledBuilding, Panel } from '../shared/city.ts';
 import { panelCovers } from '../shared/city-load.ts';
 import { isFlat } from '../shared/city.ts';
@@ -34,8 +34,7 @@ interface Box {
   maxY: number;
 }
 /** Side of the cells rays are traced through, and numbers kept per box. */
-const CELL = 4,
-  STRIDE = 10;
+const CELL = 4;
 const cell = (x: number, z: number) => Math.floor(x / 8) + 65536 * Math.floor(z / 8);
 const empty: number[] = [];
 /** Life of a panel that a moving piece has taken along. Less than nothing, but not broken. */
@@ -147,7 +146,7 @@ export class World implements MovementWorld {
   private tight = new Map<number, number[]>();
   /** Per box: centre x and z, squared reach seen from above, lowest and highest point, cosine and sine, half width,
    * depth of its top (-1 for walls that lean over), depth if it stands upright. Side by side, so that most can be passed over quickly. */
-  private bounds: Float64Array;
+  bounds: Float64Array;
   distance = 0;
   normal: Vec3 = [0, 0, 0];
   constructor(buildings: readonly CompiledBuilding[] = [], ground?: HeightField, ladders?: Mission['ladders']) {

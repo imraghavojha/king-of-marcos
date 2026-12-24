@@ -768,17 +768,22 @@ export function regroup(g: Game) {
     for (let i = q.first; i < q.first + q.count; i++) if (a.hp[i] > 0 && !a.boss[i]) g.runtime.retire(v.id[i]);
   }
   // Whoever the mission itself had sent, and is close, starts again from further away.
-  const n = home < 0 ? 0 : land.spread(home, 100),
-    free: Vec3[] = [];
-  for (let k = n - 1; k > n * 0.3 && free.length < 80; k -= 7) {
-    const at = land.point(land.reached[k]);
-    if (away(g, at[0], at[2]) > 35 && hidden(g, ...at)) free.push(at);
-  }
+  // The places are only looked for if there is such a man: it takes thousands of lines of sight.
+  let free: Vec3[] | undefined;
+  const places = () => {
+    const n = home < 0 ? 0 : land.spread(home, 100),
+      list: Vec3[] = [];
+    for (let k = n - 1; k > n * 0.3 && list.length < 80; k -= 7) {
+      const at = land.point(land.reached[k]);
+      if (away(g, at[0], at[2]) > 35 && hidden(g, ...at)) list.push(at);
+    }
+    return list;
+  };
   for (let i = 0; i < v.count; i++) {
     if (a.hp[i] <= 0 || v.pose[i] || a.passive[i]) continue;
     a.wind[i] = a.special[i] = 0;
     a.delay[i] = Math.max(a.delay[i], 150 + (v.look[i] % 60));
-    if (a.boss[i] || v.engine[i] || a.deck[i] || a.diver[i] || away(g, v.x[i], v.z[i]) > 40 || !free.length) continue;
+    if (a.boss[i] || v.engine[i] || a.deck[i] || a.diver[i] || away(g, v.x[i], v.z[i]) > 40 || !(free ??= places()).length) continue;
     [v.x[i], v.y[i], v.z[i]] = free.pop()!;
     a.climb[i] = a.stun[i] = a.vy[i] = a.detour[i] = a.progress[i] = 0;
     a.paths.delete(i);
