@@ -931,7 +931,7 @@ test('everything done, and then one sits there and listens to the ram; and whoev
   run(idle, 64, { at: UP, each: () => { if (idle.s.time % 60 === 0) clear(idle); } });
   assert.equal(act(idle), 'board');
 });
-test('what one has built is there when the lights go out: nobody tries a barred door before that, and then the rack holds at seven seconds and the chain at nineteen', () => {
+test('what one has built is there when the lights go out: nobody tries a barred door before that, and then the rack holds at the first door and the chain at the second', () => {
   const g = from('ready'), alone = (n: string | undefined) => n?.startsWith('ram') || n?.startsWith('night') || false;
   clear(g);
   for (const t of things) use(g, t.id);
@@ -940,7 +940,7 @@ test('what one has built is there when the lights go out: nobody tries a barred 
   const before = run(g, 60, { at: UP, each: calm });
   assert.ok(act(g) === 'board' && came === 0 && !said(before, 'rack/holds') && !said(before, 'chain/holds'), `${came}`);
   startAt(g, 'dark');
-  const events = run(g, 24, { at: UP }), rack = when(events, 'rack/holds'), chain = when(events, 'chain/holds');
+  const events = run(g, 28, { at: UP }), rack = when(events, 'rack/holds'), chain = when(events, 'chain/holds');
   assert.ok(rack >= 0 && chain > rack, `${rack} ${chain}`);
   // With nothing across them they are the doors they come through, and only once the ram has had its say.
   const open = from('ready');

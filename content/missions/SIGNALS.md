@@ -33,6 +33,7 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
 | road/shop | Looters at the store on the corner. |
 | road/bridge | Men wait under the interstate. |
 | home/box | Somebody has emptied the parcel box by the north door. |
+| buzzer, box | The buzzer in the flat opens the parcel box by the north door for as long as a hand is on it; alone it jams open after 20 s. The box can only be opened meanwhile. |
 | run/dressed | The car park is full of what people left: cars, cases, bedding. One car stands with its nose in a post, and its horn is stuck from now on, at (3589, -340). |
 | run/horse | A loose horse shies away from a player, with its reins trailing. |
 | road/overrun | Riders come at the family that waves. Three seconds later their car burns. |
@@ -54,6 +55,7 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
 | big/wing | 5: the whole wing behind them goes. |
 | big/quiet | 6: dust, and the shutter goes up. |
 | office/cables | Jumper cables off their hook in the office. |
+| leads | The jumper cables on their hook in the office. Used, they are in his hand. |
 | film/title | The engine dies. One rider. The host. The title. |
 
 ### Life
@@ -75,6 +77,7 @@ Ten small situations, `content/missions/01-quiet-hours/life.ts`, drawn by `src/c
 | life/door/wedged | It is jammed and stays open. |
 | life/door/through | They have carried her out. |
 | life/door/spoiled | A shot. The door shuts from inside. |
+| life/door | Prop, held with use: the door they want to carry her through. |
 | life/chalk | The four strokes beside their own door are wiped off. |
 | life/chalk/again | There are five. |
 | life/star | The switch on the battery. |
@@ -119,11 +122,14 @@ Made of acts, see its PLAN.md and NOTES.md. Everything lasting is drawn from the
 | ines/home | She is back with the others. |
 | sign/dark | The lamp at the sign is off from here on. |
 | cart/moves, cart/there | The hand cart with the batteries: somebody has the shafts; it stands between the two cars. Prop `cart/pull`. |
+| cart/pull | The shafts of that cart, to be pulled to the cars. It is gone once it stands there. |
+| cars/horns | The horn of one car is stuck: every two seconds for fourteen, and whoever hears it walks over. |
 | fit/one, fit/two | The open hoods. Nine seconds of work each. |
 | battery/one, battery/two | It is in, the engine turns, the hood is shut. |
 | door/asks | Voices behind the rail: who is there, and what does a burger cost? The rail stays until they are sure. |
 | people/out | Eleven people run for their cars, once both of them start. |
 | harold/asked | One is missing: Harold sits in the walk-in at the back of the kitchen. Prop `harold/knock` is its door. |
+| harold/knock | The door of the walk-in he sits behind, to be knocked on with use. |
 | harold/knocked | Somebody knocks, after 15 s Rosa. |
 | harold/out | He comes out with a tray of buns, and keeps it until the motel. |
 | fare/lanterns | A clerk with a list, a man with a lantern and three to six others come along the road. Guns are down from here on. |
@@ -148,6 +154,7 @@ Made of acts, see its PLAN.md and NOTES.md. Everything lasting is drawn from the
 | gate/brings | Whoever is at the gate has nothing that can pull, so Walt brings the big car. |
 | gate/falls | Two leaves of roof beams and the wicket, into the road. |
 | stall/dies | The first car stops in the opening: headlights out, four weak hazards, steam. Prop `stall/push` is its back bumper and moves with it. |
+| stall/push | The back bumper of the car that has stopped, to be pushed with use. It moves with the car. |
 | stall/walt | Nobody has pushed for 14 s, so Walt does. |
 | stall/all | It takes too long: the people under the blankets get out and push as well. |
 | stall/starts | It catches. |
@@ -473,10 +480,13 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 | goalpost/south | The south post goes down. |
 | tower/stands | The siege tower has reached its place in the ring. It goes no further, and its lashings can be cut. |
 | tower/cut0, tower/cut1 | One of its two lashings is through. With both it falls. |
+| lashing0, lashing1 | Those two lashings at its feet, 3.5 s of work each. Active once it stands. |
 | rider/horn, rider/lane0, rider/lane1 | A rider stops at the fence, and torches are thrown down along the line from prop `laneA0` to `laneB0` (or 1). 2.3 s later he rides it. |
+| laneA0, laneB0, laneA1, laneB1 | Not things. Where that line begins and ends, for the first and the second one. |
 | rider/rides0, rider/rides1 | The horse goes. |
 | rider/falls | It has found a cart, stakes or the fallen tower. |
 | crowd/coins | They have liked something: bread and small money from the stand. |
+| love | Not a thing. Its x is how much the crowd likes the players. |
 | bed/drum/ring | One stroke of the drums at the fence, with a blow of the players, once the stand likes them a little. |
 | champion/watches | He sits on his horse outside the south gate and looks at nobody but the players. From round two. |
 | champion/enters | He rides in. |
@@ -547,8 +557,10 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 | grille/a | The wheel of the north-east grille has been turned. |
 | grille/b | The south-east one. |
 | grille/s | The south one. |
+| grilleA, grilleB, grilleS | The three wheels that turn the bars up again, seven seconds of work: north-east, south-east, south. Active once the bars are down. |
 | mouth/wait | They stand behind the boards at the end of the tunnel. |
 | mouth/shove | Somebody pushes at them. |
+| mouth | The two leaves in the mouth of the east tunnel, to be pushed with use until they open. |
 | mouth/opens | They go up. |
 | mast/falls | Thirty-eight metres of steel make up their mind. |
 | mast/lands | It lies down across the seats with its lamps on the grass. |
@@ -1907,9 +1919,9 @@ What the small situations say (`12-quiet-floor/life.ts`). Nothing here has a sou
 | life/voice/1 to 4 | A chime and a woman's voice out of a ceiling, 11 s: closes in fifteen, ten, five minutes; closed, good night |
 | life/voice/dead | It breaks off |
 | board | The chessboard, only while he is away |
-| life/chess/sends, /answers, /moves, /wax, /moved, /stares, /mate | A lamp in the window and one across the Quad, and what happens on the board |
+| life/chess/sends, answers, moves, wax, moved, stares, mate | A lamp in the window and one across the Quad, and what happens on the board |
 | lookout | What the student on the half landing has to give |
-| life/tally/holds, /waves, /takes, /gives, /hides, /out | He holds up his hand, he waves on, he gives, he is gone, he is outside |
+| life/tally/holds, waves, takes, gives, hides, out | He holds up his hand, he waves on, he gives, he is gone, he is outside |
 | plug | The plug of the headphones on 6 |
 | life/phones/hums, /loud, /off | A few bars, wrong. Nine seconds of music out of something very small. Nothing |
 
