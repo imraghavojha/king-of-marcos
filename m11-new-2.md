@@ -7,6 +7,8 @@ dacea312 of `cloud/try-11-16`, clean checkout, `setup.sh --no-check`. Beside it 
 - **With four 2.4** (goal 2 to 4.5), c6c73111 2.2. The mean is inside, but three of the four games are below 2, and 22 of the 48 downs are one game. One chase lasts 10:37.
 - **Nobody is hunted on the roads of the mission any more.** What is left in `run` is the man on the bed of his own car, behind him and out of view, and that more often than before.
 - **Tests:** 74 of 75 pass. The one that fails is a fault of the test: there is no wagon in its world.
+- **The death at (-1068, 12) does not repeat itself:** three restarts in `wagons` alone, and no down after any of them.
+- **Mrs. Ybarra did not get stuck in any game, but the fault is still there.** Put into the wreck directly, she does not get out in 19 of 64 positions; it was 34. The car that is sent saves her in the other 15.
 
 ## 1. The tests
 
@@ -77,10 +79,10 @@ The cause is whoever took the most health in the ten seconds before.
 | `wagons`: crossbowman, bolt (`wall/top`) | 2 | 2 | 1 | - | 3 |
 | `wagons`: spearman, spear (`run/street`) | 1 | 2 | 1 | 3 | - |
 | `wagons`: crossbowman, bolt (`street`) | 4 | 2 | - | - | - |
-| `wagons`: crossbowman, bolt (`director: corner/kill`) | - | 1 | - | 1 | 1 |
 | `wagons`: crossbowman, bolt (`camp/watch`) | - | - | 2 | 1 | - |
 | `wagons`: levy, blow (`street`) | - | - | - | - | 3 |
 | `wagons`: levy, blow (`run/street`) | 1 | 1 | - | 1 | - |
+| `wagons`: crossbowman, bolt (`director: corner/kill`) | - | 1 | - | 1 | 1 |
 | `wagons`: others, each once or twice | 3 | 6 | 2 | 1 | 12 |
 | **`bed`, all** | **1** | **7** | **0** | **1** | **8** |
 | `bed`: crossbowman, bolt (`wall`) | 1 | - | - | - | 3 |
@@ -305,3 +307,24 @@ The cause is whoever took the most health in the ten seconds before.
 | 4, player 3 | `bed` 9 | at the wagon wall (-1104, -24) | crossbowman, bolt (`director: corner/kill`) 11 | crossbowman, bolt (`director: corner/kill`), 13.9 m | yes | on foot, 80 s after he got out |
 | 4, player 1 | `ride` 34 | road `round`, 385 m along (-1252, 26) | man on the bed of his own car (`pack`), blow 7 + 7 + 7 + 7 + 7 + 7 + 2 | man on the bed of his own car (`pack`), blow, 2.1 m | no, never | driving, 35 km/h |
 | 4, player 2 | `gold` 15 | road `out`, 447 m along (-1398, -47) | man on the bed of his own car (`pack`), blow 7 + 7 + 7 + 7 + 7 + 7 + 7 + 2 | man on the bed of his own car (`pack`), blow, 2.6 m | no, last 20 s before | driving, 58 km/h |
+
+## 3. The two old deaths
+
+**The death at (-1068, 12) in `wagons`: it did not repeat itself.** Alone there were three restarts in `wagons` (seeds 4, 6 and 7), and after none of them does he go down again before the end of the mission. On c6c73111 with the same player there were eight, and after seven of them he went down again, 23 to 139 s later. He now begins at (-1054, 3), usually at the wheel of the car, on c6c73111 as well. Of the ten downs in `wagons` alone one is still in a standing car: seed 7, 15 s into the act, at (-1064, 9), a spear. With four there was one restart (seed 3); 41 s later one of them went down at the wall, on foot.
+
+**Mrs. Ybarra at the wreck: in the games it did not happen, but the fault is still there.**
+- With a chase she never stands on the Square, on c6c73111 either, so the twelve games of section 2 say nothing about it. I therefore played the eight seeds without a chase too, as it was when she got stuck. dacea312: she is on the Square in two of eight games, 5.0 and 6.5 s, and never in a blocked place. c6c73111 with the same player: in five of eight games she stands blocked there, up to 9 s, in seeds 4 and 6 1.3 m from a wreck. (With the player of before 16:00 it was up to 100 s and more.)
+- Then directly, without a player: she is put at the place where she was stuck, (-135.38, 669.42), a broken truck 1.3 or 1.8 m from her in four directions, he ten metres away in eight, 30 s, no enemies. 64 positions:
+
+| | c6c73111 | dacea312 |
+|---|---|---|
+| walks out to him | 30 | 30 |
+| gets into the car that is sent | - | 15 |
+| **still inside of the wreck after 30 s** | **34** | **19** |
+
+What helps is the car that `lift()` now sends when somebody stands beside her: if it stops within 8 m of her, she gets in. If it stops further away, she stays where she is. She still cannot walk out of a wreck, and `guest.ts` still puts her back to the same place after four seconds: `kerb()` gives back the place it was asked about when that is less than 5 m or more than 60 m from the middle of a road, or when it finds no free one. How often she gets into a wreck in a real game the 64 positions do not say. In 18 others, in which the truck broke with her in it, she walked away every time, on both; once it took her 8.5 s.
+
+Without a chase the two versions are equally hard alone, 1.7 and 1.7 downs in ten minutes, and all sixteen games finish. The gain of section 2 shows only in the games with a chase.
+
+## How
+`ROOT=<checkout> node --experimental-strip-types --no-warnings --import <path>/m11-spots.ts <path>/m11-downs.ts 11-last-mile <crew> <seed>`: the downs on stdout as before, restarts and where Mrs. Ybarra stands still on stderr. `m11-wreck.ts` is the direct check. All three are in `tools/lab/` and only listen, except the last one, which puts the pieces where it wants them. All 40 games ended with exit 0.
