@@ -146,10 +146,16 @@ export function guard(c: C) {
 }
 
 const SURGEON = unit.surgeon;
+/** However loud it gets now: whoever cannot stand cannot stand. */
+function stayDown(c: C) {
+  const g = host(c), a = g.s.army, v = a.view, code = a.groups.indexOf('wounded');
+  if (code >= 0) for (let i = 0; i < v.count; i++) if (a.group[i] === code && a.hp[i] > 0 && !v.pose[i] && !c.counters['ward/up/' + v.id[i]]) pose(g, i, v.unit[i] === SURGEON ? 'work' : 'sit'), (a.calm[i] = 1);
+}
 // ---- The hospital. Nobody fights in it unless a player does.
 export function hospital(c: C) {
   const inside = living(c).filter((p) => floorOf(p) === 3 && c.inside('ward'));
-  if (!inside.length || since(c, 'ward/shot') >= 0) return;
+  if (since(c, 'ward/shot') >= 0) return stayDown(c);
+  if (!inside.length) return;
   if (mark(c, 'ward/seen')) c.act({ signal: 'ward/seen' });
   if (c.near('surgeon', 7) && mark(c, 'ward/asked')) c.act(lines.surgeon);
   if (since(c, 'ward/pact') >= 0) return;
@@ -169,6 +175,7 @@ export function hospital(c: C) {
   for (let i = 0, two = 2; i < v.count && two; i++) {
     if (a.group[i] !== code || !(a.hp[i] > 0) || !v.pose[i] || v.unit[i] === SURGEON) continue;
     pose(g, i, 'join');
+    mark(c, 'ward/up/' + v.id[i]);
     two--;
   }
 }

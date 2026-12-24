@@ -82,6 +82,8 @@ export function sleepers(c: C) {
   const g = host(c), v = g.s.army.view, sky = fell(c, 2), here = living(c).filter((p) => floorOf(p) === 10);
   if (sky && mark(c, 'ten/sky')) c.act({ signal: 'ten/sky' });
   let up = false;
+  // Nobody sleeps where somebody walks up and down in his boots.
+  if (!here.length && c.tick % 30 === 2) unaware(c, 'sleepers', (i) => { const [x, y] = inTower(v.x[i], v.z[i]); if (x > -2.9 && x < 3 && y > 2.6 && y < 4.6) [v.x[i], v.y[i], v.z[i]] = spot(10, x, y > 3.6 ? 4.7 : 2.5); });
   unaware(c, 'sleepers', (i) => {
     const want = sky ? 6 : 1;
     if (v.pose[i] !== want) pose(g, i, sky ? 'spectate' : 'sit');

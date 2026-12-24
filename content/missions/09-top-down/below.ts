@@ -82,7 +82,8 @@ export function light(c: C) {
 /** Whoever has come after them down the tower has no stairs any more. Three is quiet from the moment they step out of the lift. */
 export function alone(c: C) {
   const g = host(c), v = g.s.army.view;
-  for (let i = 0; i < v.count; i++) if (g.s.army.hp[i] > 0 && !v.pose[i] && !v.engine[i]) {
+  const beds = g.s.army.groups.indexOf('wounded');
+  for (let i = 0; i < v.count; i++) if (g.s.army.hp[i] > 0 && !v.pose[i] && !v.engine[i] && g.s.army.group[i] !== beds) {
     const [x, y] = inTower(v.x[i], v.z[i]);
     if (Math.abs(x + 3) < 15 && Math.abs(y + 2) < 15 && v.y[i] > areas.surgeon.center[1] - 1 && !c.looks([v.x[i], v.y[i] + 1.4, v.z[i]], 30)) c.retire(v.id[i]);
   }
