@@ -118,8 +118,18 @@ function broom(c: C) {
     return;
   }
   if (mark(c, 'life/broom/from')) c.act({ signal: 'life/broom/from' });
+  aside(c);
   const t = sweeps(since(c, 'life/broom/from')), steps: Step[] = Array.from({ length: BROOM.stations + 1 }, (_, k): Step => [k * BROOM.each, 'work', spotOn(k), LINE[1]]);
   play(c, g, 0, [...steps, [24, 'stand', hall(-4.6, 2.6), LINE[0]], [29, 'point', hall(-6.2, -2.6), BROOM.mare], [33, 'work', undefined, BROOM.mare], [38, 'stand', hall(-9.6, 2.3), LINE[1]], [44, 'stand', spotOn(0), LINE[1]]], t, 1.5);
+}
+/** The other grooms stand anywhere. Not on his line. */
+function aside(c: C) {
+  const { s } = host(c), v = s.army.view, [nx, nz] = [LINE[1][2] - LINE[0][2], LINE[0][0] - LINE[1][0]].map((d) => d / Math.hypot(LINE[1][0] - LINE[0][0], LINE[1][2] - LINE[0][2]));
+  for (const i of cast(c, 'grooms')) {
+    if (Math.abs(v.y[i] - LINE[0][1]) > 1 || off([v.x[i], 0, v.z[i]]) > 1) continue;
+    const side = (v.x[i] - LINE[0][0]) * nx + (v.z[i] - LINE[0][2]) * nz < 0 ? -0.03 : 0.03;
+    [v.x[i], v.z[i]] = [v.x[i] + nx * side, v.z[i] + nz * side];
+  }
 }
 /** Metres from the line, on the floor. */
 function off(p: readonly number[]) {

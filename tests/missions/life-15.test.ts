@@ -84,6 +84,14 @@ test('the broom: passed by and watched, he goes on', () => {
   assert.ok(!said(hold(g, 60, HALL), 'life/broom/again'));
   assert.ok(men(g, 'life/broom')[0].pose === 8 && !told(g, 'life/broom/over'));
 });
+test('the broom: another groom who stands on his line steps aside', () => {
+  const g = start();
+  hold(g, 18, AWAY);
+  const { i } = men(g, 'grooms')[0], v = g.s.army.view;
+  [v.x[i], v.y[i], v.z[i]] = spotOn(7);
+  hold(g, 2, AWAY);
+  assert.ok(off(men(g, 'grooms').find((m) => m.i === i)!, spotOn(7)) > 0.7);
+});
 test('the broom: whoever sweeps the last metre with him sees him take the bar off the front door', () => {
   const g = start();
   hold(g, 18, AWAY);

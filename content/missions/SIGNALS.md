@@ -1343,6 +1343,48 @@ Made of acts, see its NOTES.md. Where the herd is follows from `herd/go` and the
 | rope/cut | It runs out through somebody's hands. |
 | banner/down | Eleven metres of mast go over, and everybody on the lawn stops. |
 
+**Life** (life.ts, NOTES.md "Life"). Props are `life/<name>`, all of them `use`. Sounds are wanted where it says so.
+
+| Signal or prop | What the player sees |
+|---|---|
+| life/broom | The broom, held out. Afterwards it leans at the wall. |
+| life/broom/from | He begins at the left end of the line. |
+| life/broom/again | Boots on his line. He points at them. |
+| life/broom/bar | He lifts the bar off the front doors. |
+| life/broom/over | He drops it and runs. Sound: wood on wood. |
+| life/tread | The red button of the treadmill. |
+| life/tread/0 to 5 | One more stroke on the deck for every mile. |
+| life/tread/mile, guest | The clerk cheers; he shows a visitor how far it is. |
+| life/tread/arrived | The belt stops. He kneels. This is Rome. Sound: belt running down. |
+| life/tread/over | He falls off the belt. |
+| life/mare | The rope of a sick mare. |
+| life/mare/down | She wants to lie down. Sound: a groan. |
+| life/mare/help, shies | Somebody else holds her; she stands still after a shot. |
+| life/mare/relief | She is well. Everybody can hear why. Sound wanted, and it is the point of it. |
+| life/mare/waits, dead | She stands at Read Street with a saddle; she lies there. |
+| life/groom/over | Her groom has had enough. |
+| life/goal | A guard who has not been relieved since yesterday. |
+| life/goal/knock | He knocks at both posts. Sound: wood, twice. |
+| life/goal/halt, relieved, over | Halt; at last; now he is angry. |
+| life/beds | A row of boots, and their laces. |
+| life/beds/snore0 to 2 | One of three begins to snore. Sound: three different ones. |
+| life/beds/please | He asks for quiet, with both hands. |
+| life/beds/over, laces | All are up; three of them fall over each other's boots. |
+| life/wall | A wall between two rooms. |
+| life/wall/knock, answer | Two short, one long, from one side; the same from the other. Sound: a pipe. |
+| life/wall/count, hush | Both write; both are silent. |
+| life/wall/clear, met | That was somebody else; they are in one room. |
+| life/pane | A mug of water for a man with a broken leg. |
+| life/pane/sees, given, yours, over | There she is; he drinks; the horse is yours; he shouts for his groom. |
+| life/wash | One end of a banner as long as a child is tall. |
+| life/wash/holds, dryer, tore, over | He holds it up; it was that thing there; now there are two; under the bench. Sound: the dryer thumps the whole time, cloth tears. |
+| life/waits | A helmet on a stake. |
+| life/waits/calls, runs, taken, dead | She calls down to the field; she runs from a shot; she comes with you; she does not. Sound: a horse, far off. |
+| life/lamp | A lantern with a shutter. |
+| life/lamp/asks | Five beats. After three seconds the tower of Old Main answers two. |
+| life/lamp/yours | You send them, and it gives all five back. |
+| life/lamp/over, still | He runs; it answers all the same. |
+
 ## 16-first-day · First Day
 
 Acts: wall, quad, hill, king, class. The mission's PLAN.md has the reasons.
