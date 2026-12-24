@@ -1,6 +1,6 @@
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import type { Vec3 } from '../../../src/shared/types.ts';
-import { stepTo } from '../../../src/sim/lure.ts';
+import { lure, stepTo } from '../../../src/sim/lure.ts';
 import { pose, poses } from '../../../src/sim/roles.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark, reach, since } from '../06-home-court/host.ts';
@@ -198,12 +198,167 @@ function stamp(c: C) {
   }
 }
 
-const GROUPS = ['life/printer', 'life/flag', 'life/stamp', 'life/stamp/clerk'];
+/** A shot in this tick, and not what blows up as planned. */
+const shot = (c: C, at: Vec3, r: number) => host(c).events.some((e) => e.type === 'shot' && flat(e.origin, at) < r && Math.abs(e.origin[1] - at[1]) < 12);
+
+// ---- 5. On the way to the crane, under the open sky. A waiting room. The number that is called is never the number that anybody has.
+export const DESK: Vec3 = [-761, -3.21, 296];
+/** Five chairs in a row, the last two of them free. */
+export const chair = (k: number): Vec3 => [-762.4 + k * 1.15, -3.28, 299.2];
+const CALLS = 22;
+function wait(c: C) {
+  const id = 'wait', me = 'life/wait', [t, n] = round(c, 'life/wait/clock', CALLS);
+  offer(c, me, c.id === 'site' && !over(c, id));
+  const done = used(c, id);
+  if (done > 1.5 && mark(c, 'life/wait/left')) { c.act({ reward: 'heal', at: by(chair(0), 0, -0.9) }); c.act({ reward: 'phone', at: by(chair(2), 0.1, -0.8) }); }
+  ends(c, id, hurt(c, me) || bang(c, DESK, 30));
+  if (over(c, id)) { leave(c, me, [[-761.2, -3.3, 301.6], [-765, -3.3, 305.4], [-764.4, -3.3, 310.4], [-760.1, -3.5, 318]], 3.4); return; }
+  const look = met(c, id, by(DESK, 0.5, 1), 6, 18), guest = c.nearest(DESK)?.position, post = by(DESK, 0, -0.9);
+  // Everything is stamped, nobody is left, and there is still a pile of numbers. He goes on calling them.
+  if (done >= 0 && done < 6) { play(c, me, 0, [[0, 'stand', post, guest], [1.2, 'salute', undefined, guest], [4, 'stand', undefined, chair(1)]], done); return; }
+  if (look < 3.2) { play(c, me, 0, [[0, 'stand', post, guest], [0.8, 'point', undefined, chair(4)]], look); return; }
+  play(c, me, 0, [[0, 'work', post, DESK], [5, 'shout', undefined, chair(1)], [7.5, 'stand', undefined, chair(1)], [11, 'point', undefined, chair(n % 3)], [13.5, 'work', undefined, DESK]], t);
+  if (t > 5 && val(c, 'life/wait/round') !== n + 1 && reach(c, DESK) < 60) { c.counters['life/wait/round'] = n + 1; c.act({ signal: 'life/wait/call' }); c.act({ signal: 'life/wait/call/' + (n % 3) }); }
+}
+
+// ---- 6. By the street gate. Days without an accident: the number has been wiped off this morning. Somebody has left a candle, and the hats.
+export const HATS: Vec3 = [-760, -2.88, 285.4];
+/** Whoever wears one of these is from the site, and nobody on it has looked at the face under a hat for a week. */
+const BUILDERS = ['yardmen', 'gatemen', 'hoisters', 'boardmen', 'glaziers', 'scaffolders'];
+function hats(c: C) {
+  const id = 'hats', open = c.id === 'site' && !over(c, id);
+  offer(c, 'life/hats', open);
+  // The shelf comes down with a shot. Then there is no telling whose hat is whose.
+  ends(c, id, !c.used('life/hats') && shot(c, HATS, 9));
+  if (used(c, id) < 0 || has(c, 'life/hats/off')) return;
+  const off = c.noise > 24 || (!!c.big && c.big !== 'over') || c.id !== 'site', { army, acts } = host(c).s;
+  if (off) tell(c, 'life/hats/off');
+  for (const q of acts.squads) if (!q.awake && !q.wary && q.calm === off && BUILDERS.includes(army.groups[army.group[q.first]])) { q.calm = !off; army.calm.fill(off ? 0 : 1, q.first, q.first + q.count); }
+}
+
+// ---- 7. The lobby of Ingram. A levy on the gallery folds what he should have filed, and three floors of offices look on as it comes down.
+export const FOLDER: Vec3 = [-621.4, 4.83, 213], FORMS: Vec3 = [-621, 4.83, 214.4], LANDS: Vec3 = [-629.4, -5.07, 215.4], FILES: Vec3 = [-627, -5.07, 212.6], FAR_END: Vec3 = [-626, -5.07, 207];
+const PLANE = 24, FLIES = 6, DOWN = 9;
+function planes(c: C) {
+  const id = 'planes', me = 'life/planes', clerk = 'life/planes/clerk', [t, n] = round(c, 'life/planes/clock', PLANE);
+  offer(c, me, c.id === 'forge' && !over(c, id));
+  ends(c, id, hurt(c, me) || hurt(c, clerk) || bang(c, FOLDER, 16));
+  const mine = used(c, id);
+  // Yours goes further than any of his. Whoever stands in the lobby wants to see where it comes down.
+  if (mine > 4 && mark(c, 'life/planes/seen')) lure(host(c), FAR_END, 24);
+  if (over(c, id)) {
+    leave(c, me, [[-621.9, 4.83, 214.8], [-624, 4.83, 217], [-626.6, 4.83, 219.4], [-629, 4.83, 221.4]], 3.4);
+    if (since(c, 'life/planes/over') < 9) { for (const i of cast(c, clerk)) doing(c, i, 'duck'); } else leave(c, clerk, [[-630, -5.07, 210.4], [-633, -5.07, 206.6]], 2.4);
+    return;
+  }
+  if (t > FLIES && val(c, 'life/planes/round') !== n + 1 && reach(c, FOLDER) < 45) { c.counters['life/planes/round'] = n + 1; c.act({ signal: 'life/planes/fly' }); }
+  const look = met(c, id, FOLDER, 4, 20), guest = c.nearest(FOLDER)?.position;
+  if (mine >= 0 && mine < 9) play(c, me, 0, [[0, 'stand', FOLDER, FAR_END], [4.5, 'cheer', undefined, FAR_END], [7.5, 'salute', undefined, guest]], mine);
+  // Caught. He hides it behind his back, sees who it is, and offers one.
+  else if (look < 4.5) play(c, me, 0, [[0, 'stand', FOLDER, guest], [1.6, 'point', undefined, FORMS]], look);
+  else play(c, me, 0, [[0, 'work', FOLDER, FORMS], [5, 'point', undefined, LANDS], [6.6, 'stand', undefined, LANDS], [FLIES + DOWN, 'cheer', undefined, LANDS], [18, 'talk', undefined, FORMS]], t);
+  // Below it is a document. It is picked up, unfolded, read, stamped and filed.
+  play(c, clerk, 0, [[0, 'work', by(FILES, 0, 0.9), FILES], [4, 'stand', undefined, FILES], [FLIES + 2, 'stand', undefined, LANDS], [FLIES + DOWN + 0.4, 'kneel', by(LANDS, 0.6, 0), LANDS], [19, 'work', by(FILES, 0, 0.9), FILES]], t);
+}
+
+// ---- 8. Room 2203. The professor has office hours, and has them for everybody. Weapons stay outside the door.
+export const PROF: Vec3 = [-653, 0.03, 212.8], CLOCK: Vec3 = [-649.1, 0.03, 209.7], BOWS: Vec3 = [-646.7, 0.03, 212.9], GUESTS: Vec3[] = [[-651.2, 0.03, 213], [-649.9, 0.03, 211.1]];
+const LESSON = 40, HOME: Vec3[] = [[-648.4, 0.03, 212], [-644.8, 0.03, 212.2], [-641, 0.03, 212.2]];
+function hours(c: C) {
+  const id = 'hours', me = 'life/hours', [t, n] = round(c, 'life/hours/clock', LESSON), g = host(c), a = g.s.army;
+  offer(c, me, c.id === 'forge' && !over(c, id));
+  if (c.id === 'forge' && reach(c, PROF) < 40 && !over(c, id) && mark(c, 'life/hours/bows')) c.act({ reward: 'crossbow', at: BOWS });
+  const five = used(c, id), armed = () => g.s.pickups.findIndex((p) => flat(p.position, BOWS) < 1 && Math.abs(p.position[1] - BOWS[1]) < 1.5);
+  if (five > 5 && mark(c, 'life/hours/thanks')) c.act({ reward: 'heal', at: by(PROF, 1, -0.2) });
+  // "Same time next week." It is five by his clock, and they are well brought up.
+  if (five >= 0) { if (five < 2.2) cast(c, me).forEach((i) => doing(c, i, five < 1 ? 'stand' : 'salute', five < 1 ? CLOCK : PROF)); else leave(c, me, HOME, 1.9); return; }
+  ends(c, id, hurt(c, me) || bang(c, PROF, 14));
+  if (over(c, id)) {
+    // Out to the door for what they have left there. If it is not there any more, they are two boys with a spring in their hands.
+    if (!has(c, 'life/hours/how')) c.counters['life/hours/how'] = has(c, 'life/hours/bows') && armed() < 0 ? 1 : 2;
+    if (val(c, 'life/hours/how') === 1) { leave(c, me, HOME, 3.4); return; }
+    for (const i of cast(c, me)) if (goes(c, i, by(BOWS, -0.4, -0.7), 3.6) || since(c, 'life/hours/over') > 6) { rise(c, me, i); const k = armed(); if (k >= 0) g.s.pickups.splice(k, 1); }
+    return;
+  }
+  const look = met(c, id, by(PROF, 2, 0), 4.5, 25), guest = c.nearest(PROF)?.position, [first, second] = n % 2 ? [1, 0] : [0, 1];
+  // They have got up because a lady or a gentleman has come in.
+  if (look < 3) { cast(c, me).forEach((i, k) => doing(c, i, k ? 'stand' : 'salute', guest)); return; }
+  play(c, me, first, [[0, 'stand', GUESTS[0], PROF], [2, 'talk', undefined, PROF], [8, 'point', undefined, PROF], [11, 'stand', undefined, PROF], [20, 'work', undefined, PROF], [26, 'cheer', undefined, PROF], [29, 'salute', undefined, PROF], [31.5, 'stand', by(GUESTS[0], 1.3, -0.4), PROF], [34, 'sit', GUESTS[1], PROF]], t);
+  play(c, me, second, [[0, 'sit', GUESTS[1], PROF], [31, 'stand', undefined, PROF], [33.5, 'stand', by(GUESTS[0], 0.2, 0), PROF]], t);
+}
+
+// ---- 9. Beside the burning laboratory. Somebody carries the fish out of the aquarium, one bucket after another.
+export const SIDE_DOOR: Vec3 = [-731, 9.56, 167.6];
+export const bucket = (k: number): Vec3 => [-736.4 - k * 1.05, 9.59 + 0.0155 * k, 170 - 0.35 * Math.sin(k * 1.7)];
+export const BUCKETS = 9;
+const CARRY = 26;
+function fish(c: C) {
+  const id = 'fish', me = 'life/fish', [t, n] = round(c, 'life/fish/clock', CARRY), k = 3 + (n % (BUCKETS - 3)), spot = by(bucket(k), 0.2, -0.9), a = host(c).s.army;
+  offer(c, me, c.id === 'store' && !over(c, id) && !fell(c));
+  ends(c, id, hurt(c, me) || shot(c, bucket(3), 20));
+  if (over(c, id)) { leave(c, me, [[-744, 9.3, 175], [-750, 9, 182]], 3.6); return; }
+  // The house behind him goes up. First on the ground, then every bucket, then all of them are alive.
+  const gone = since(c, 'store/gone');
+  if (gone >= 0 && gone < 24) { play(c, me, 0, [[0, 'duck'], [5, 'kneel', by(bucket(2), 0.2, -0.9), bucket(2)], [10, 'kneel', by(bucket(5), 0.2, -0.9), bucket(5)], [15, 'cheer', undefined, bucket(5)]], gone); return; }
+  const helped = used(c, id);
+  // He will not leave before the last of them is out. So the men with the tanks come and carry too.
+  if (helped > 1.5 && gone < 0) {
+    const hands = living(c, 'tanks');
+    if (has(c, 'life/fish/done') || c.noise > 24 || helped > 70) { tell(c, 'life/fish/done'); for (const i of hands) if (val(c, 'life/fish/' + a.view.id[i])) { delete c.counters['life/fish/' + a.view.id[i]]; if (a.view.pose[i]) { a.steady[i] = 0; pose(host(c), i, 'join'); } } }
+    else for (const [m, i] of hands.entries()) {
+      const key = 'life/fish/' + a.view.id[i];
+      if (!a.view.pose[i] || a.stun[i] || a.vy[i]) continue;
+      if (mark(c, key)) { [a.steady[i], a.calm[i]] = [4e9, 1]; }
+      if (goes(c, i, by(bucket(2 * m + 2), 0.6, -1.1), 2.2)) doing(c, i, (c.tick / 30 + m * 4) % 13 < 9 ? 'kneel' : 'stand', bucket(2 * m + 2));
+    }
+  }
+  if (helped > 2 && mark(c, 'life/fish/thanks')) c.act({ reward: 'heal', at: by(bucket(1), 0.3, 1) });
+  const look = met(c, id, bucket(3), 7, 22), guest = c.nearest(bucket(3))?.position;
+  if (helped >= 0 && helped < 5) { play(c, me, 0, [[0, 'cheer', undefined, guest], [2, 'shout', undefined, SIDE_DOOR]], helped); return; }
+  // That window. Then this: down, and hands over the ears.
+  if (look < 5) { play(c, me, 0, [[0, 'stand', undefined, guest], [0.7, 'point', undefined, SIDE_DOOR], [2.6, 'duck', undefined, guest], [4.2, 'stand', undefined, guest]], look); return; }
+  play(c, me, 0, [[0, 'work', SIDE_DOOR, by(SIDE_DOOR, 2, -0.6)], [4, 'carry', spot, bucket(k)], [12.5, 'kneel', undefined, bucket(k)], [16.5, 'talk', undefined, bucket(k)], [19, 'stand', SIDE_DOOR, by(SIDE_DOOR, 2, -0.6)]], t, 1.7);
+  if (t > 12.6 && val(c, 'life/fish/round') !== n + 1) { c.counters['life/fish/round'] = n + 1; tell(c, 'life/fish/down/' + k); }
+}
+const fell = (c: C) => since(c, 'store/gone') >= 0;
+
+// ---- 10. Behind Comanche. Three who have found a rifle each teach one another to shoot. The paper has not been hit yet.
+export const MARK: Vec3 = [-642.4, 6.16, 109.6], CARTRIDGES: Vec3 = [-632.7, 5.75, 110.4];
+export const shooter = (k: number): Vec3 => [-635 + (k === 1 ? 0 : 0.5), 5.9, 108 + k * 1.6];
+const TURN = 9, OFF: Vec3[] = [[-639.9, 6.1, 108.6], [-645.3, 6.5, 105.2], [-654.3, 7.5, 96.7]];
+function aim(c: C) {
+  const id = 'aim', me = 'life/aim', [t, n] = round(c, 'life/aim/clock', TURN), a = host(c).s.army, v = a.view, empty = c.used(me);
+  offer(c, me, c.id === 'learned' && !over(c, id));
+  if (used(c, id) >= 0 && mark(c, 'life/aim/box')) c.act({ reward: 'ammo', at: by(CARTRIDGES, 0, 0.8) });
+  const near = seen(c, shooter(1), 6.5), loud = hurt(c, me) || bang(c, shooter(1), 30);
+  if (ends(c, id, !!near || loud)) c.counters['life/aim/how'] = loud && !empty ? 2 : 1;
+  if (over(c, id)) {
+    const s = since(c, 'life/aim/over');
+    if (val(c, 'life/aim/how') === 2) { if (s > 0.8) rise(c, me); }
+    // Down with the thing, up with the hands, and away.
+    else if (s < 1.8) cast(c, me).forEach((i) => doing(c, i, 'cheer', c.nearest(shooter(1))?.position)); else leave(c, me, OFF, 3.7);
+    return;
+  }
+  const turn = n % 3;
+  for (const k of [0, 1, 2]) {
+    if (k !== turn) { play(c, me, k, [[0, k === 1 ? 'stand' : 'talk', shooter(k), shooter(turn)], [2, 'stand', undefined, MARK], [3.6, 'duck', undefined, MARK], [5.2, empty ? 'stand' : 'cheer', undefined, shooter(turn)], [7.5, 'point', undefined, MARK]], t); continue; }
+    play(c, me, k, [[0, 'work', shooter(k), MARK], [2.2, 'stand', undefined, MARK]], t);
+    // Eyes shut, and then he lies on his back. Without cartridges he only looks into the barrel.
+    const i = slots(c, me)[k];
+    if (i === undefined || a.hp[i] <= 0 || t < 2.2 || t > 7.6) continue;
+    v.anim[i] = t < 4 ? anim.brace : empty ? anim.operate : t < 4.3 ? anim.shoot : t < 6.4 ? anim.knockdown : anim.getUp;
+  }
+  if (!empty && t > 4 && val(c, 'life/aim/round') !== n + 1 && reach(c, MARK) < 70) { c.counters['life/aim/round'] = n + 1; c.act({ signal: 'life/aim/shot' }); c.counters['life/aim/turn'] = turn; }
+}
+
+const GROUPS = ['life/printer', 'life/flag', 'life/stamp', 'life/stamp/clerk', 'life/wait', 'life/planes', 'life/planes/clerk', 'life/hours', 'life/fish', 'life/aim'];
 /** Everybody who has something to do here, before anybody looks. */
 export const lifeSetup: Action[] = [
   one('life/printer', 'engineer', row(0)), one('life/printer', 'levy', NEXT),
   one('life/flag', 'sergeant', FLAGMAN), ...[0, 1, 2].map((k) => one('life/flag', 'levy', recruit(k))),
   one('life/stamp/clerk', 'priest', CLERK), one('life/stamp', 'engineer', queue(0)), one('life/stamp', 'levy', queue(1)), one('life/stamp', 'engineer', queue(2)),
+  one('life/wait', 'priest', by(DESK, 0, -0.9)), one('life/planes', 'levy', FOLDER), one('life/planes/clerk', 'priest', by(FILES, 0, 0.9)),
+  one('life/hours', 'levy', GUESTS[0]), one('life/hours', 'levy', GUESTS[1]), one('life/fish', 'levy', SIDE_DOOR), ...[0, 1, 2].map((k) => one('life/aim', 'levy', shooter(k))),
 ];
 const use = (id: string, at: Vec3, up: number, radius: number, work?: number) => ({ id: 'life/' + id, at: [at[0], at[1] + up, at[2]] as Vec3, via: 'use' as const, radius, ...(work && { work }), actions: [] as Action[] });
 /** Behind the props of the mission: where two are in reach, its own come first. */
@@ -213,11 +368,17 @@ export const lifeProps = [
   { id: 'life/peg', at: [WEDGE[0], WEDGE[1] + 0.25, WEDGE[2]] as Vec3, via: 'shot' as const, radius: 0.24, actions: [] as Action[] },
   use('flag', SPARE, 1.1, 2, 0.5),
   use('stamp', TABLE, 1, 2, 1.2),
+  use('wait', DESK, 0.9, 1.9, 1.2),
+  use('hats', HATS, 1.1, 2),
+  use('planes', FORMS, 0.7, 1.8, 0.4),
+  use('hours', CLOCK, 1.5, 1.8, 0.5),
+  use('fish', bucket(4), 0.5, 2.2, 0.8),
+  use('aim', CARTRIDGES, 0.4, 1.8),
 ];
 export const lifeOff: Action[] = lifeProps.map((p) => ({ setProp: p.id, active: false }));
 
 /** All of it, every tick, in every act. */
 export function life(c: C) {
   if (mark(c, 'life')) for (const group of GROUPS) engage(c, group);
-  for (const does of [printer, wedge, flag, stamp]) does(c);
+  for (const does of [printer, wedge, flag, stamp, wait, hats, planes, hours, fish, aim]) does(c);
 }

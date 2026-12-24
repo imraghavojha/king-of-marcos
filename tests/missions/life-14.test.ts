@@ -10,10 +10,10 @@ import { areas } from '../../content/missions/14-office-hours/places.ts';
 import { aimed, fired, turned } from '../../content/missions/14-office-hours/works.ts';
 import { Timeline } from '../../src/client/stage/score.ts';
 import { officeHours } from '../../src/client/stage/missions/14.ts';
-import { FLAGMAN, lifeProps, PARTS, queue, recruit, SCREW, SPARE, TABLE, WEDGE } from '../../content/missions/14-office-hours/life.ts';
+import { BOWS, bucket, CARTRIDGES, chair, CLOCK, DESK, FOLDER, FORMS, HATS, lifeProps, LANDS, PARTS, PROF, queue, recruit, SCREW, shooter, SIDE_DOOR, SPARE, TABLE, WEDGE } from '../../content/missions/14-office-hours/life.ts';
 
 // Ten small situations, docs/LIFE.md. Each one runs without anybody, and each way of meeting it comes to an end.
-const level = await levelFor('14-office-hours');
+const level = await levelFor('14-office-hours'), M = level().mission;
 const CREW = ['raghav', 'aadin', 'mohit', 'dhruv'] as const;
 type Act = 'site' | 'forge' | 'store' | 'gun' | 'learned';
 /** On the ground of each act, and out of everybody's way. */
@@ -53,7 +53,12 @@ const use = (g: Game, at: Vec3, seconds = 3) => hold(g, seconds, at, { buttons: 
 const shoot = (g: Game, at: Vec3) => { for (let k = 0; k < 6; k++) { const e = hold(g, 0.5, at, { buttons: k % 2 ? 0 : Button.fire, yaw: Math.PI }); if (e.some((x) => x.type === 'shot')) return e; } throw new Error('no shot fell'); };
 /** Everybody who is not of these ten goes home, so that only one thing is looked at. */
 const alone = (g: Game, ...but: string[]) => { const a = g.s.army; for (let i = 0; i < a.view.count; i++) { const name = a.groups[a.group[i]]; if (a.hp[i] > 0 && !name.startsWith('life/') && !but.includes(name)) g.runtime.retire(a.view.id[i]); } };
-const GROUPS = ['life/printer', 'life/flag', 'life/stamp', 'life/stamp/clerk'];
+const GROUPS = ['life/printer', 'life/flag', 'life/stamp', 'life/stamp/clerk', 'life/wait', 'life/planes', 'life/planes/clerk', 'life/hours', 'life/fish', 'life/aim'];
+const press = (g: Game, id: string) => g.runtime.activate(g.mission.props!.findIndex((p) => p.id === id));
+const picks = (g: Game, at: Vec3, r = 1.6) => g.s.pickups.filter((p) => far({ x: p.position[0], z: p.position[2] }, at) < r && Math.abs(p.position[1] - at[1]) < 2).length;
+
+/** Where one sees them from, and which they are. */
+const ACTS = [['site', [-757, -3, 294], ['wait', 'hats']], ['forge', [-642, 4.83, 201], ['printer', 'planes', 'hours']], ['store', [-738, 9.7, 174], ['fish']], ['gun', [-728, 15, 96], ['wedge', 'flag', 'stamp']], ['learned', [-622, 4, 118], ['aim']]] as [Act, Vec3, string[]][];
 
 test('all of it goes on without anybody, on its own feet, on the ground and through no wall', () => {
   const g = start(), was = new Map<number, [number, number]>(), did = new Map<string, Set<string>>();
@@ -229,22 +234,177 @@ test('the stamps: a shot, and he dives under his table while the queue takes up 
   assert.ok(!men(g, 'life/stamp/clerk')[0].up);
 });
 
-test('saved in the middle and taken up again, it goes on the same to the last step', () => {
-  const g = start('gun');
-  hold(g, 9, AWAY.gun);
-  g.runtime.activate(g.mission.props!.findIndex((p) => p.id === 'life/wedge'));
-  hold(g, 4, AWAY.gun);
-  const save = structuredClone(g.save()), look = () => JSON.stringify([GROUPS.map((n) => men(g, n)), turned(ctx(g)), g.s.told.filter((t) => t.id.startsWith('life/')).map((t) => t.id)]);
-  hold(g, 25, AWAY.gun);
-  const once = look();
-  g.restore(save);
-  hold(g, 25, AWAY.gun);
-  assert.equal(look(), once);
+// ---- On the way to the crane
+test('the waiting room: a number is called, and it is nobody\'s. Whoever comes is shown the last chair', () => {
+  const g = start();
+  alone(g);
+  const e = hold(g, 26, AWAY.site);
+  assert.ok(said(e, 'life/wait/call') && !told(g, 'life/wait/met'));
+  const near = hold(g, 8, [DESK[0] + 1.5, -3.2, DESK[2] + 1.5]);
+  assert.ok(said(near, 'life/wait/met') && busy(g, 'life/wait'));
+});
+test('the waiting room: stamp all of them, and they go home and leave something', () => {
+  const g = start();
+  alone(g);
+  use(g, [DESK[0] + 0.3, -3.2, DESK[2] + 1.2], 2);
+  assert.ok(told(g, 'life/wait'));
+  hold(g, 3, AWAY.site);
+  assert.equal(picks(g, chair(0), 1.4) + picks(g, chair(2), 1), 2);
+  hold(g, 25, AWAY.site);
+  assert.ok(busy(g, 'life/wait') && !told(g, 'life/wait/over'));
+});
+test('the waiting room: a shot, and nobody is left in it', () => {
+  const g = start();
+  alone(g);
+  shoot(g, [DESK[0] + 9, -3.2, DESK[2] + 5]);
+  assert.ok(told(g, 'life/wait/over'));
+  hold(g, 30, AWAY.forge);
+  assert.ok(!men(g, 'life/wait')[0].up);
+});
+test('the hats: with one of them on, nobody on the site looks twice, until it gets loud', () => {
+  const calm = (g: Game) => g.s.acts.squads.filter((q) => !q.awake && ['yardmen', 'gatemen', 'hoisters'].includes(g.s.army.groups[g.s.army.group[q.first]]));
+  const g = start();
+  assert.ok(calm(g).length > 0 && calm(g).every((q) => !q.calm));
+  use(g, [HATS[0], -2.8, HATS[2] + 1.2], 1);
+  assert.ok(told(g, 'life/hats') && calm(g).length > 0 && calm(g).every((q) => q.calm));
+  shoot(g, AWAY.site);
+  hold(g, 0.3, AWAY.site);
+  assert.ok(told(g, 'life/hats/off') && calm(g).every((q) => !q.calm));
+});
+test('the hats: a shot beside them, and there is no telling whose is whose', () => {
+  const g = start();
+  alone(g);
+  shoot(g, [HATS[0] + 1.5, -2.9, HATS[2] + 4]);
+  hold(g, 0.2, AWAY.site);
+  assert.ok(told(g, 'life/hats/over') && !g.runtime.prop('life/hats')!.active);
+});
+
+// ---- In Ingram
+test('the planes: one flies, one is picked up and filed, and one is offered to you', () => {
+  const g = start('forge'), did = new Set<string>();
+  alone(g);
+  const e = hold(g, 50, AWAY.forge, { each: (g) => { const [m] = men(g, 'life/planes/clerk'); if (far(m, LANDS) < 1.2) did.add(m.anim); } });
+  assert.ok(did.has('kneel'), [...did].join());
+  assert.ok(!told(g, 'life/planes/met') || e.length);
+  hold(g, 24, [FOLDER[0] + 0.2, 4.83, FOLDER[2] - 1.6]);
+  assert.ok(told(g, 'life/planes/met') && told(g, 'life/planes/fly') && busy(g, 'life/planes'));
+});
+test('the planes: yours goes the whole length of the lobby, and heads turn', () => {
+  const g = start('forge');
+  use(g, [FORMS[0] - 0.4, 4.83, FORMS[2] + 0.4], 1.2);
+  assert.ok(told(g, 'life/planes'));
+  hold(g, 5, AWAY.forge);
+  assert.equal(g.s.counters['life/planes/seen'] !== undefined, true);
+  hold(g, 10, AWAY.forge);
+  assert.ok(busy(g, 'life/planes') && busy(g, 'life/planes/clerk'));
+});
+test('the planes: a shot, and he is gone, and so is the clerk', () => {
+  const g = start('forge');
+  alone(g);
+  shoot(g, [FOLDER[0] - 0.2, 4.83, FOLDER[2] - 3]);
+  assert.ok(told(g, 'life/planes/over'));
+  hold(g, 40, AWAY.forge);
+  assert.ok(!men(g, 'life/planes')[0].up && !men(g, 'life/planes/clerk')[0].up);
+});
+const DOOR: Vec3 = [-646.4, 0.03, 211.8];
+test('office hours: they take turns, and get up when somebody comes in', () => {
+  const g = start('forge');
+  alone(g);
+  const e = hold(g, 45, [DOOR[0] - 2.2, 0.03, DOOR[2]]);
+  assert.ok(said(e, 'life/hours/met') && busy(g, 'life/hours') && picks(g, BOWS) === 1);
+});
+test('office hours: it is five, they go home without their crossbow, and the professor says thank you', () => {
+  const g = start('forge');
+  alone(g);
+  use(g, [CLOCK[0] - 0.1, 0.03, CLOCK[2] + 0.5], 1);
+  assert.ok(told(g, 'life/hours'));
+  hold(g, 25, AWAY.forge);
+  assert.ok(men(g, 'life/hours').every((m) => !m.up) && picks(g, PROF, 1.6) >= 1);
+});
+test('office hours: a shot, and they fetch what they have left outside. If somebody else has it, they run', () => {
+  const g = start('forge'), empty = start('forge');
+  for (const x of [g, empty]) { alone(x); hold(x, 0.5, DOOR); }
+  empty.s.pickups.splice(0, empty.s.pickups.length);
+  for (const x of [g, empty]) { shoot(x, [DOOR[0] + 1.5, 0.03, DOOR[2]]); assert.ok(told(x, 'life/hours/over')); hold(x, 4, AWAY.forge); }
+  assert.ok(fight(g, 'life/hours') === 2 && picks(g, BOWS) === 0);
+  assert.equal(fight(empty, 'life/hours'), 0);
+  hold(empty, 20, AWAY.forge);
+  assert.ok(men(empty, 'life/hours').every((m) => !m.up));
+});
+
+// ---- By the laboratory, and behind Comanche
+test('the fish: a bucket every half minute, and a warning about the window', () => {
+  const g = start('store');
+  alone(g);
+  hold(g, 56, [-700, 7, 178]);
+  assert.ok(g.s.told.filter((t) => t.id.startsWith('life/fish/down/')).length >= 2);
+  hold(g, 6, [bucket(3)[0], 9.6, bucket(3)[2] + 4]);
+  assert.ok(told(g, 'life/fish/met') && busy(g, 'life/fish'));
+});
+test('the fish: lend a hand, and the men from inside come out and leave the hall to you', () => {
+  const g = start('store');
+  alone(g, 'tanks');
+  const inside = men(g, 'tanks').length;
+  use(g, [bucket(4)[0], 9.6, bucket(4)[2] + 1.2], 1.6);
+  assert.ok(told(g, 'life/fish') && inside > 0);
+  hold(g, 40, [-700, 7, 178]);
+  for (const m of men(g, 'tanks')) assert.ok(m.pose > 0 && far(m, bucket(4)) < 6, `${m.x} ${m.y} ${m.z}`);
+  hold(g, 35, [-700, 7, 178]);
+  assert.ok(told(g, 'life/fish/done'));
+});
+test('the fish: a shot beside them, and he takes one of them and runs', () => {
+  const g = start('store');
+  alone(g);
+  shoot(g, [bucket(3)[0] + 4, 9.6, bucket(3)[2] + 5]);
+  assert.ok(told(g, 'life/fish/over'));
+  hold(g, 25, [-690, 1, 206]);
+  assert.ok(!men(g, 'life/fish')[0].up);
+});
+test('the lesson: three shots a turn, none on the paper, and always one on his back', () => {
+  const g = start('learned'), did = new Set<string>();
+  alone(g);
+  const e = hold(g, 28, AWAY.learned, { each: (g) => men(g, 'life/aim').forEach((m, k) => did.add(k + m.anim)) });
+  assert.ok(e.filter((x) => x.type === 'mission' && x.phase === 'life/aim/shot').length >= 3);
+  for (const k of [0, 1, 2]) assert.ok(did.has(k + 'knockdown'), String(k));
+  assert.ok(busy(g, 'life/aim'));
+});
+test('the lesson: seen from close by they put their hands up and go', () => {
+  const g = start('learned');
+  alone(g);
+  hold(g, 1, [shooter(1)[0] + 4, 5.5, shooter(1)[2]]);
+  assert.ok(told(g, 'life/aim/over') && fight(g, 'life/aim') === 0);
+  hold(g, 30, [-600, 2.5, 146]);
+  assert.ok(men(g, 'life/aim').every((m) => !m.up));
+});
+test('the lesson: a shot, and they fight. Without cartridges they do not', () => {
+  const g = start('learned'), empty = start('learned'), here: Vec3 = [shooter(1)[0] + 13, 4.5, shooter(1)[2] + 4];
+  alone(g); alone(empty);
+  press(empty, 'life/aim');
+  for (const x of [g, empty]) { shoot(x, here); assert.ok(told(x, 'life/aim/over')); hold(x, 2, AWAY.learned); }
+  assert.equal(fight(g, 'life/aim'), 3);
+  assert.equal(fight(empty, 'life/aim'), 0);
+  assert.equal(picks(empty, CARTRIDGES) > 0, true);
+});
+
+test('saved in the middle and taken up again, all ten go on the same to the last step', () => {
+  for (const [act, at, ids] of ACTS) {
+    const g = start(act);
+    hold(g, 5, AWAY[act]);
+    for (const id of ids) press(g, 'life/' + id);
+    hold(g, 3, at);
+    const save = structuredClone(g.save()), look = () => JSON.stringify([GROUPS.map((n) => men(g, n)), turned(ctx(g)), g.s.pickups, g.s.told.filter((t) => t.id.startsWith('life/')), Object.entries(g.s.counters).filter(([k]) => k.startsWith('life/'))]);
+    hold(g, 14, AWAY[act]);
+    const once = look();
+    g.restore(save);
+    hold(g, 14, AWAY[act]);
+    // Restoring gives what is remembered in another order at most, never something else.
+    assert.equal(look(), once, act);
+  }
 });
 
 // ---- The picture
 const draw = (g: Game, t: Timeline) => {
-  const f = t.read(level().mission, structuredClone(g.tick().snapshot), g.events);
+  const f = t.read(M, structuredClone(g.tick().snapshot), g.events);
   officeHours(f);
   const mine = f.notes.filter((n) => n.key.startsWith('life/'));
   for (const n of mine) assert.ok([...n.position, n.yaw, n.pitch ?? 0, n.roll ?? 0, n.size ?? 1].every(Number.isFinite), n.key);
@@ -253,13 +413,13 @@ const draw = (g: Game, t: Timeline) => {
 };
 /** What somebody sees who has been here all along, and somebody who has come this moment. */
 const same = (g: Game, all: Timeline) => {
-  const shot = structuredClone(g.tick().snapshot), pick = (t: Timeline, events: SimEvent[]) => { const f = t.read(level().mission, shot, events); officeHours(f); return f.notes.filter((n) => n.key.startsWith('life/')); };
+  const shot = structuredClone(g.tick().snapshot), pick = (t: Timeline, events: SimEvent[]) => { const f = t.read(M, shot, events); officeHours(f); return f.notes.filter((n) => n.key.startsWith('life/')); };
   const old = pick(all, g.events), late = pick(new Timeline(), []);
   assert.ok(old.length > 0);
   assert.deepEqual(late, old);
 };
 test('late joiners see the same, before, in the middle and after', () => {
-  for (const [act, at, ids] of [['forge', [-642, 4.83, 201], ['printer']], ['gun', [-728, 15, 96], ['wedge', 'flag', 'stamp']]] as [Act, Vec3, string[]][]) {
+  for (const [act, at, ids] of ACTS) {
     const g = start(act), t = new Timeline();
     alone(g);
     const watch = (seconds: number) => { for (let i = 0; i < seconds; i++) { hold(g, 0.9, at); draw(g, t); } };
@@ -272,7 +432,7 @@ test('late joiners see the same, before, in the middle and after', () => {
   }
 });
 test('nothing of it floats, and nothing is in the ground', () => {
-  for (const [act, at, feet] of [['forge', [-642, 4.83, 201], ['printer/cup', 'printer/box', 'printer/next0', 'printer/next1', 'printer/lamp']], ['gun', [-728, 15, 96], ['wedge/table', 'wedge/seat', 'wedge/chalk0', 'wedge/chalk9', 'wedge/chalk18', 'wedge/peg', 'flag/crate', 'flag/ruleFoot', 'stamp/table', 'stamp/line', 'stamp/boardFoot']]] as [Act, Vec3, string[]][]) {
+  for (const [act, at, feet] of [['forge', [-642, 4.83, 201], ['printer/cup', 'printer/box', 'printer/next0', 'printer/next1', 'printer/lamp']], ['forge', [-630, -5, 211], ['planes/table', 'planes/old0-1', 'planes/old1-1', 'planes/old2-1']], ['forge', [-649.6, 0.03, 212.2], ['hours/desk', 'hours/chair', 'hours/line']], ['site', [-757, -3, 291], ['wait/desk', 'wait/chair0', 'wait/chair4', 'hats/post-1', 'hats/post1', 'hats/candle', 'hats/under']], ['store', [-738, 9.7, 174], ['fish/bucket0', 'fish/bucket2', 'fish/tray']], ['learned', [-622, 4, 118], ['aim/mark', 'aim/box', 'aim/rifle']], ['gun', [-728, 15, 96], ['wedge/table', 'wedge/seat', 'wedge/chalk0', 'wedge/chalk9', 'wedge/chalk18', 'wedge/peg', 'flag/crate', 'flag/ruleFoot', 'stamp/table', 'stamp/line', 'stamp/boardFoot']]] as [Act, Vec3, string[]][]) {
     const g = start(act);
     hold(g, 1, at);
     const notes = draw(g, new Timeline());

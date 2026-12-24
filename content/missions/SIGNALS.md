@@ -1307,6 +1307,24 @@ Made of acts, see its NOTES.md. The gun's direction is the place of the inactive
 | door/lamp | The lamp at McCoy is on. |
 | aim | Never seen. Where the barrel points. |
 
+**Life.** Ten small situations, `content/missions/14-office-hours/life.ts`. `life/<id>` is given when its prop has been used (for `peg`: shot), `life/<id>/met` when somebody has come close and is looked at, `life/<id>/over` when it is broken off for good. `<id>` is wait, hats, printer, planes, hours, fish, flag, stamp, wedge or aim. Not every one of them has all three. Besides these:
+
+| Signal | What there is to see and hear |
+|---|---|
+| life/wait/call | A hand bell, and a number called out. Every 22 s. |
+| life/wait/call/0, /1, /2 | Which of the three thinks it was theirs. |
+| life/hats/off | It has got loud: a hat does not help any more. |
+| life/planes/fly | A paper plane leaves the gallery. It lands nine seconds later. |
+| life/fish/down/<k> | Bucket number k (3 to 8) is set down in the row. |
+| life/fish/done | The men from the hall have carried enough. |
+| life/flag/up | A shout, and the red flag goes up for seven seconds. Every 24 s in `gun`. |
+| life/flag/good | You have ducked with them. He salutes. |
+| life/flag/down | The flag you have raised has fallen, and everybody gets up. |
+| life/stamp/down | The stamp comes down on the wrong date. |
+| life/stamp/shut | No more copies today: the crew goes back to the gun. |
+| life/wedge/rests | The barrel has come to rest on the powder wagons. A long groan of wood, until then. |
+| life/aim/shot | One shot of an old rifle, a flash and smoke. Somebody falls over. Nobody else is woken by it. |
+
 ## 15 · Open Gym
 
 Made of acts, see its NOTES.md. Where the herd is follows from `herd/go` and the way it took, see herd.ts.
