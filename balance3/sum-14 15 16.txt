@@ -1,0 +1,5 @@
+mission                   games  seen in  groups sent  two at once
+14-office-hours               8      38%          0.9          0 s
+15-open-gym                   8       0%          0.0          0 s
+16-first-day                  8      38%          0.4          0 s
+all                          24      25%          0.4          0 s

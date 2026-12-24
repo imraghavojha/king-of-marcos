@@ -1,5 +1,57 @@
 state: ready
-step: missions 13-16 measured, 144 games, in balance2/; the three buildings are ready as before, pictures would help
+step: answers to strong habits measured in missions 14-16, 24 games, in balance3/; before that missions 13-16 in balance2/; the three buildings are ready as before, pictures would help
+
+## Measured: does the army answer strong habits (missions 14-16)
+Commit c77885ae of `build` in a fresh folder, `tools/cloud/setup.sh --no-check`, `tools/lab/answers.ts`, 1 player, level regular (the tool's default), seeds 1 and 2, 12 minutes at most, four at a time. All games: `balance3/answers-14 15 16.txt`; the table: `balance3/sum-14 15 16.txt`.
+
+```
+mission                   games  seen in  groups sent  two at once
+14-office-hours               8      38%          0.9          0 s
+15-open-gym                   8       0%          0.0          0 s
+16-first-day                  8      38%          0.4          0 s
+all                          24      25%          0.4          0 s
+```
+
+The tool's own aim is one answer seen in every second mission and never two at once. Seen: 6 of 24 games. Two at once: never.
+
+- Did not run: none. Ended with an error: none. 24 of 24 games in the file, 12 to 69 s each.
+- An answer was wanted at some time in 16 of 24 games, sent in 7, seen in 6. So in 9 games the army wanted to answer and no group ever carried it; in 8 it never wanted to.
+- By pair of habits:
+  - still,blast: seen in 3 of 6, sent in 3 of 6
+  - far,officer: seen in 1 of 6, sent in 1 of 6
+  - roof,indoors: seen in 1 of 6, sent in 1 of 6
+  - run,wheels: seen in 1 of 6, sent in 2 of 6
+- In 14-office-hours with run,wheels, seed 1, the answer seen was to `officer`, which is not one of the two habits given.
+- 18 games ended before 12 minutes because the mission was over. 15-open-gym was over after 3.1 to 4.1 minutes in six of its eight games, which leaves little time for an answer.
+- Two seeds for each pair: enough to see that answers are rare, too few to compare single pairs.
+- Nothing was repaired.
+
+| Mission | Habits | Seed | Minutes | Groups | Wanted | Sent | Seen (minute) |
+|---|---|---|---|---|---|---|---|
+| 14-office-hours | still,blast | 1 | 11.2 | 6 | 580 s | 2 | still 3:26 |
+| 14-office-hours | still,blast | 2 | 12 | 7 | 266 s | 1 | still 7:54 |
+| 14-office-hours | far,officer | 1 | 12 | 11 | 4 s | 0 | - |
+| 14-office-hours | far,officer | 2 | 12 | 6 | 356 s | 0 | - |
+| 14-office-hours | roof,indoors | 1 | 10.8 | 10 | 556 s | 0 | - |
+| 14-office-hours | roof,indoors | 2 | 12 | 6 | 404 s | 0 | - |
+| 14-office-hours | run,wheels | 1 | 11.6 | 11 | 391 s | 3 | officer 6:41, officer 7:36 |
+| 14-office-hours | run,wheels | 2 | 11.7 | 11 | 95 s | 1 | - |
+| 15-open-gym | still,blast | 1 | 3.1 | 3 | 0 s | 0 | - |
+| 15-open-gym | still,blast | 2 | 4.1 | 7 | 0 s | 0 | - |
+| 15-open-gym | far,officer | 1 | 7 | 6 | 239 s | 0 | - |
+| 15-open-gym | far,officer | 2 | 4.1 | 7 | 0 s | 0 | - |
+| 15-open-gym | roof,indoors | 1 | 3.1 | 3 | 90 s | 0 | - |
+| 15-open-gym | roof,indoors | 2 | 4.1 | 7 | 90 s | 0 | - |
+| 15-open-gym | run,wheels | 1 | 12 | 11 | 0 s | 0 | - |
+| 15-open-gym | run,wheels | 2 | 4.1 | 7 | 0 s | 0 | - |
+| 16-first-day | still,blast | 1 | 10.1 | 5 | 158 s | 0 | - |
+| 16-first-day | still,blast | 2 | 7.4 | 4 | 90 s | 1 | still 3:12 |
+| 16-first-day | far,officer | 1 | 11.2 | 2 | 0 s | 0 | - |
+| 16-first-day | far,officer | 2 | 9.4 | 3 | 342 s | 1 | officer 4:22 |
+| 16-first-day | roof,indoors | 1 | 12 | 5 | 0 s | 0 | - |
+| 16-first-day | roof,indoors | 2 | 9.8 | 2 | 90 s | 1 | roof 3:14 |
+| 16-first-day | run,wheels | 1 | 11.4 | 5 | 297 s | 0 | - |
+| 16-first-day | run,wheels | 2 | 9.5 | 1 | 0 s | 0 | - |
 
 ## Measured: missions 13-16
 Commit 68df7536 of `build` in a folder of its own, `tools/cloud/setup.sh --no-check`, `tools/lab/downs.ts`, 5 minutes a game, 1 to 4 players, easy, regular and hard, seeds 1 to 3, four at a time. All games: `balance2/all-13-16.txt`; the table: `balance2/sum-13-16.txt`.

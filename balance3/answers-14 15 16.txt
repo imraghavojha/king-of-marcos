@@ -1,0 +1,24 @@
+ANSWERS {"mission":"14-office-hours","crew":1,"seed":1,"habits":"still,blast","minutes":11.2,"groups":6,"wanted":580,"sent":2,"both":0,"seen":["still 3:26"]}
+ANSWERS {"mission":"14-office-hours","crew":1,"seed":2,"habits":"still,blast","minutes":12,"groups":7,"wanted":266,"sent":1,"both":0,"seen":["still 7:54"]}
+ANSWERS {"mission":"14-office-hours","crew":1,"seed":1,"habits":"far,officer","minutes":12,"groups":11,"wanted":4,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"14-office-hours","crew":1,"seed":2,"habits":"far,officer","minutes":12,"groups":6,"wanted":356,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"14-office-hours","crew":1,"seed":1,"habits":"roof,indoors","minutes":10.8,"groups":10,"wanted":556,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"14-office-hours","crew":1,"seed":2,"habits":"roof,indoors","minutes":12,"groups":6,"wanted":404,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"14-office-hours","crew":1,"seed":1,"habits":"run,wheels","minutes":11.6,"groups":11,"wanted":391,"sent":3,"both":0,"seen":["officer 6:41","officer 7:36"]}
+ANSWERS {"mission":"14-office-hours","crew":1,"seed":2,"habits":"run,wheels","minutes":11.7,"groups":11,"wanted":95,"sent":1,"both":0,"seen":[]}
+ANSWERS {"mission":"15-open-gym","crew":1,"seed":1,"habits":"still,blast","minutes":3.1,"groups":3,"wanted":0,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"15-open-gym","crew":1,"seed":2,"habits":"still,blast","minutes":4.1,"groups":7,"wanted":0,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"15-open-gym","crew":1,"seed":1,"habits":"far,officer","minutes":7,"groups":6,"wanted":239,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"15-open-gym","crew":1,"seed":2,"habits":"far,officer","minutes":4.1,"groups":7,"wanted":0,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"15-open-gym","crew":1,"seed":1,"habits":"roof,indoors","minutes":3.1,"groups":3,"wanted":90,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"15-open-gym","crew":1,"seed":2,"habits":"roof,indoors","minutes":4.1,"groups":7,"wanted":90,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"15-open-gym","crew":1,"seed":1,"habits":"run,wheels","minutes":12,"groups":11,"wanted":0,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"15-open-gym","crew":1,"seed":2,"habits":"run,wheels","minutes":4.1,"groups":7,"wanted":0,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"16-first-day","crew":1,"seed":1,"habits":"still,blast","minutes":10.1,"groups":5,"wanted":158,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"16-first-day","crew":1,"seed":2,"habits":"still,blast","minutes":7.4,"groups":4,"wanted":90,"sent":1,"both":0,"seen":["still 3:12"]}
+ANSWERS {"mission":"16-first-day","crew":1,"seed":1,"habits":"far,officer","minutes":11.2,"groups":2,"wanted":0,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"16-first-day","crew":1,"seed":2,"habits":"far,officer","minutes":9.4,"groups":3,"wanted":342,"sent":1,"both":0,"seen":["officer 4:22"]}
+ANSWERS {"mission":"16-first-day","crew":1,"seed":1,"habits":"roof,indoors","minutes":12,"groups":5,"wanted":0,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"16-first-day","crew":1,"seed":2,"habits":"roof,indoors","minutes":9.8,"groups":2,"wanted":90,"sent":1,"both":0,"seen":["roof 3:14"]}
+ANSWERS {"mission":"16-first-day","crew":1,"seed":1,"habits":"run,wheels","minutes":11.4,"groups":5,"wanted":297,"sent":0,"both":0,"seen":[]}
+ANSWERS {"mission":"16-first-day","crew":1,"seed":2,"habits":"run,wheels","minutes":9.5,"groups":1,"wanted":0,"sent":0,"both":0,"seen":[]}
