@@ -11,9 +11,9 @@ import { group, scenes } from '../../content/missions/08-command-performance/lif
 import { SCENES, drawn, lamp, pool, whisper } from '../../content/missions/08-command-performance/scenes.ts';
 import { RACKS, part, played } from '../../content/missions/08-command-performance/wardrobe.ts';
 import { across, stagePoint, STAGE } from '../../content/missions/08-command-performance/machines.ts';
-import { ANIMS } from '../../src/shared/constants.ts';
+import { ANIMS, UNITS } from '../../src/shared/constants.ts';
 import { aboard, bus, cast, everybody, freed, stopped } from '../../content/missions/08-command-performance/show.ts';
-import { archers, company, current, full, hiding, high, hits, lit, rigs, silenced, spent, struck, target } from '../../content/missions/08-command-performance/fight.ts';
+import { archers, company, current, full, hiding, high, hits, lit, other, rigs, silenced, spent, struck, target } from '../../content/missions/08-command-performance/fight.ts';
 import { lines } from '../../content/missions/08-command-performance/lines.ts';
 import type { Mission } from '../../src/sim/mission.ts';
 import definition from '../../content/missions/08-command-performance/index.ts';
@@ -655,6 +655,30 @@ test('every man of his company comes in on a place of his own', () => {
     assert.ok(at.length >= 6, `${crew}: ${at.length} men`);
     // A body is 0.28 m to each side.
     at.forEach((p, i) => at.forEach((q, k) => assert.ok(k <= i || Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.56, `${crew} players, wave ${wave}: two men in one place`)));
+  }
+});
+
+test('the second lot after the second wound: for three and four those who shoot come up the other ramp, for one and two and after the first wound nothing is different', () => {
+  const WHO = ['spearman', 'pavise', 'crossbowman', 'manAtArms', 'spearman', 'crossbowman', 'levy'], shoots = (u: string) => u === 'pavise' || u === 'crossbowman';
+  const west = areas.dockWest.center as Vec3, east = areas.dockEast.center as Vec3, far = (p: Vec3, q: ArrayLike<number>) => Math.hypot(p[0] - q[0], p[2] - q[2]);
+  for (const [crew, wounds] of [[1, 2], [2, 1], [2, 2], [3, 2], [4, 1], [4, 2]]) {
+    const { s, g, c, heard, step } = evening('herald', crew), v = g.s.army.view, name = `${crew} players, wound ${wounds}`;
+    for (let i = 0; i < crew; i++) s.do({ do: 'teleport', player: i, to: stagePoint(i * 1.5 - 2, 2) });
+    step(30 * 9);
+    // The wound before this one, and all that comes of it.
+    if (wounds > 1) { struck(c, rigs[1].by); step(30 * 50, {}, () => heard.includes('castle/up')); assert.ok(heard.includes('castle/up'), name + ': he does not come out again'); step(30 * 4); heard.length = 0; }
+    struck(c, rigs[0].by);
+    let had = new Set<number>();
+    step(30 * 14, {}, () => { if (heard.includes('company/west')) return true; had = new Set([...v.id.slice(0, v.count)]); return false; });
+    if (crew === 1) { assert.ok(!heard.includes('company/west'), 'somebody alone gets a second lot'); continue; }
+    assert.ok(heard.includes('company/west') && hits(c) === wounds, name + ': no second lot');
+    // From below, where they come on. Those who come along the gantry are nobody of this lot.
+    const lot = [...Array(v.count).keys()].filter((i) => !had.has(v.id[i]) && v.y[i] < STAGE + 2).map((i) => ({ unit: UNITS[v.unit[i]] as string, at: [v.x[i], v.y[i], v.z[i]] as Vec3 }));
+    assert.deepEqual(lot.map((m) => m.unit), WHO.slice(0, 2 * crew - 1), name);
+    for (const m of lot) assert.ok(far(m.at, crew > 2 && wounds === 2 && shoots(m.unit) ? east : west) < 2.4, `${name}: ${m.unit} at ${m.at.map(Math.round)}`);
+    // Somebody stands at that ramp: then it is the west one again.
+    s.do({ do: 'teleport', player: 1, to: east });
+    assert.equal(other(c, 2), null);
   }
 });
 

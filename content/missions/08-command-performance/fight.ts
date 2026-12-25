@@ -99,8 +99,11 @@ function hides(c: C) {
   // Friends get a second lot, seven seconds later and all of them up the west ramp: that is when somebody should be at the rope of the flap.
   const more = c.players.length - 1;
   if (more > 0 && t > 9.6 && mark(c, 'company/late/' + n)) {
-    const [x, y, z] = areas.dockWest.center as Vec3;
-    for (let k = 0; k < Math.max(1, 1 + 2 * more - 2 * again); k++) c.act({ spawn: { unit: LATE[k], at: [x + (k % 3 - 1) * 0.9, y, z - (k > 2 ? 1 : 0)], group: 'company', fixed: true } });
+    const lot = LATE.slice(0, Math.max(1, 1 + 2 * more - 2 * again)), side = other(c, n);
+    lot.forEach((unit, k) => {
+      const nth = lot.slice(0, k).filter(shoots).length, [x, y, z] = side && shoots(unit) ? side : (areas.dockWest.center as Vec3);
+      c.act({ spawn: { unit, at: side && shoots(unit) ? [x + (nth - 1) * 0.9, y, z] : [x + (k % 3 - 1) * 0.9, y, z - (k > 2 ? 1 : 0)], group: 'company', fixed: true } });
+    });
     c.act({ signal: 'company/west' });
   }
   if (t < HIDES[0] || (t < HIDES[1] + 5 * more && c.alive('company') > 1)) return;
@@ -180,6 +183,16 @@ function gently(c: C, tick: () => void) {
   if (heard.has('herald/blow/staff')) c.act({ signal: 'herald/staff' });
 }
 
+const shoots = (unit: UnitId) => unit === 'pavise' || unit === 'crossbowman';
+/**
+ * After the first wound the first lot comes mostly up the east ramp and the second up the west one. After the second wound both came up the west ramp, and three or
+ * four players stood and looked at it. So there those three of the second lot who shoot come up the other ramp, unless somebody stands at it. The other four, and
+ * the rope of the flap, are as before. So are one and two players.
+ */
+export function other(c: C, wave: number): Vec3 | null {
+  const at = areas.dockEast.center as Vec3;
+  return c.players.length > 2 && wave % 2 === 0 && !c.near(at, 7) ? at : null;
+}
 const LATE: UnitId[] = ['spearman', 'pavise', 'crossbowman', 'manAtArms', 'spearman', 'crossbowman', 'levy'];
 /** Who comes on, in this order: a crowd, one who shoots over their heads, a shield he shoots from behind, and a sergeant who keeps them together. */
 const CALLED: UnitId[] = ['levy', 'manAtArms', 'crossbowman', 'spearman', 'levy', 'pavise', 'sergeant', 'spearman', 'crossbowman', 'manAtArms', 'levy', 'spearman', 'manAtArms', 'crossbowman', 'levy', 'spearman'];
