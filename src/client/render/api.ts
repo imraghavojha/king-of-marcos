@@ -22,7 +22,7 @@ export type { LightOptions, LocalLight } from './lights.ts';
 export type { DecalOptions } from './decals.ts';
 export type { Column } from './smoke.ts';
 
-const { Fn, If, Loop, float, vec3, uniform, uniformArray, texture, positionWorld, positionView, screenUV, mix } = tsl;
+const { Fn, If, Loop, float, vec3, uniform, uniformArray, texture, positionWorld, positionView, screenUV, mix, textureLoad, ivec2, screenCoordinate, smoothstep } = tsl;
 
 export type Stage = 'beforeOpaque' | 'afterOpaque' | 'afterTransparent' | 'afterTonemap';
 export interface CustomPass {
@@ -64,6 +64,8 @@ class RenderApi {
 
   /** Motion blur. The settings switch drives this. Always off when the system asks for reduced motion. */
   motionBlur = true;
+  /** The renderer draws large flames itself. Where it does not, whoever makes the fire uses sprites. */
+  flames = false;
   /** Far smoke from fires out of sight. Set by the mission's entry in grade.ts; call it to change them. */
   smoke: Column[] = []; smokeVersion = 0;
   setSmoke(columns: Column[]): void { this.smoke = columns; this.smokeVersion++; }
@@ -119,8 +121,10 @@ export const nits = (color: THREE.ColorRepresentation | Node, value: number | No
 };
 
 // Permanent textures would tie materials to one resolution, so these follow the current screen.
-const behindNode: Node = texture(new THREE.Texture()), farNode: Node = texture(new THREE.Texture());
-export const screenTextures = { behind: behindNode, far: farNode, usesBehind: false };
+const behindNode: Node = texture(new THREE.Texture()), farNode: Node = texture(new THREE.Texture()), sharpNode: Node = texture(new THREE.Texture());
+export const screenTextures = { behind: behindNode, far: farNode, sharp: sharpNode, usesBehind: false };
+/** Distance in metres to the opaque scene at exactly this pixel. Only there while `Flames` are in view. */
+export const exactDistance = (): Node => textureLoad(sharpNode, ivec2(screenCoordinate.xy)).r;
 /** The opaque scene, for water and glass. Takes `screenUV` plus any offset. */
 export const sceneColor = (at: Node = screenUV): Node => { screenTextures.usesBehind = true; return behindNode.sample(at.clamp(vec3(0.001).xy, frame.scale.sub(0.001))).level(0).rgb.div(frame.exposure); };
 /** Distance in metres to the opaque scene. Takes `screenUV` plus any offset. */
@@ -133,14 +137,25 @@ export const softEdge = (metres = 0.5): Node => sceneDistance().add(positionView
 /** A sprite is metres wide, so the light a hand's breadth from a flame must not count for all of it. */
 const near = (distance: Node): Node => { const square = distance.mul(distance); return square.div(square.add(2.5)); };
 
+/**
+ * How much of a big fire's light gets through smoke and dust to a place. Close by all of it. Further off the grains pass it on nearly straight ahead,
+ * so a cloud is brown only where the fire stands behind it, and grey with the light of the sky everywhere else.
+ */
+const fireThrough = (p: Node, direction: Node, distance: Node): Node => {
+  const ahead = p.sub(frame.cameraPosition).normalize().dot(direction).max(0);
+  return mix(1, ahead.pow(10).mul(0.6).add(0.06), smoothstep(5, 14, distance)).mul(distance.div(-22).exp());
+};
+/** Before sunrise dust and smoke are lit from above only, so they are darkest over the ground. */
+const lowDown = (p: Node): Node => mix(1, smoothstep(-1.7, 3.5, p.y.sub(frame.cameraPosition.y)).mul(0.55).add(0.45), environment.dawn.y.sub(1).clamp());
+
 /** Lamps on something without a surface. Roofs keep them out, and the few lamps with a shadow map are asked for their shadow. */
-const lampsOn = (p: Node, add: (lux: Node) => void): void => eachLight(p, ({ lux, distance, direction, core }) => { add(lux.mul(near(distance)).mul(core.greaterThan(0).select(float(1.8).div(distance.mul(distance).div(core.max(1).mul(10)).add(1)), 1)).mul(underRoof(p, direction, distance))); }, (layer, clip) => render.lampShadow ? render.lampShadow.at1(layer, clip) : float(1));
+const lampsOn = (p: Node, add: (lux: Node) => void): void => eachLight(p, ({ lux, distance, direction, core }) => { add(lux.mul(near(distance)).mul(core.greaterThan(0).select(float(1.8).div(distance.mul(distance).div(core.max(1).mul(10)).add(1)), 1)).mul(core.greaterThan(0).select(fireThrough(p, direction, distance), 1)).mul(underRoof(p, direction, distance))); }, (layer, clip) => render.lampShadow ? render.lampShadow.at1(layer, clip) : float(1));
 
 /** Light on smoke, dust and spray, worked out per vertex. `thickness` 0 lets the sun shine through, 1 is solid. */
 export const particleLight = (color: Node, options: { thickness?: number; /** How much of the light from sky and sun counts. Lamps always count in full. */ sky?: number } = {}): Node => {
   const { thickness = 0.6, sky = 1 } = options;
   const lit = Fn(() => {
-    const p = positionWorld.toConst(), total = skyIrradiance(vec3(0, 1, 0)).mul(0.32).add(skyIrradiance(vec3(0, -1, 0)).mul(0.2)).mul(skyOpen(p).mul(0.88).add(0.12)).toVar();
+    const p = positionWorld.toConst(), total = skyIrradiance(vec3(0, 1, 0)).mul(0.32).add(skyIrradiance(vec3(0, -1, 0)).mul(0.2)).mul(mix(vec3(1), environment.dawn, 0.8)).mul(skyOpen(p).mul(0.88).add(0.12)).toVar();
     const toward = p.sub(frame.cameraPosition).normalize(), forward = toward.dot(environment.sunDirection).max(0);
     const sun = render.sun ? render.sun.sunAtPoint(p) : float(1);
     total.addAssign(environment.sunColor.mul(sun).mul(mix(0.34, 0.2, thickness).add(forward.pow(6).mul(1 - thickness * 0.75))));
@@ -159,7 +174,8 @@ export const smokeLight = (color: Node, toSun: Node): Node => {
     const p = positionWorld.toConst(), sun = render.sun ? render.sun.sunAtPoint(p) : float(1), toward = p.sub(frame.cameraPosition).normalize(), cosine = toward.dot(environment.sunDirection);
     return environment.sunColor.mul(sun).mul(phaseM(cosine, 0.6).mul(0.75).add(phaseM(cosine, -0.2).mul(0.45)).add(0.05)).mul(2.6);
   })().toVarying(), rest = Fn(() => {
-    const total = skyIrradiance(vec3(0, 1, 0)).div(Math.PI).mul(skyOpen(positionWorld).mul(0.88).add(0.12)).toVar();
+    const total = skyIrradiance(vec3(0, 1, 0)).div(Math.PI).mul(mix(vec3(1), environment.dawn, 0.8)).mul(skyOpen(positionWorld).mul(0.88).add(0.12)).toVar();
+    total.mulAssign(lowDown(positionWorld));
     lampsOn(positionWorld.toConst(), (lux) => { total.addAssign(lux.mul(0.5 / Math.PI)); });
     return total;
   })().toVarying();

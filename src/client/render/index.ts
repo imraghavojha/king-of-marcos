@@ -6,7 +6,7 @@ import { sunDirection } from './astronomy.ts';
 import { DecalPass } from './decal-pass.ts';
 import { fogOver } from './fog.ts';
 import { Gpu, isLit } from './gpu.ts';
-import { FIRES, RIFTS, SUN_TURN } from './grade.ts';
+import { BLACK, BLACKS, FIRES, RIFTS, SUN_TURN } from './grade.ts';
 import { LampShadows } from './lamp-shadows.ts';
 import { SceneLighting } from './lighting.ts';
 import { createNoises } from './noise.ts';
@@ -22,9 +22,11 @@ import { useCover } from './surface.ts';
 import { tsl, type Node } from './tsl.ts';
 import { environment, frame, skyLight } from './uniforms.ts';
 import { Underwater, WaterPass, waterOver } from './under.ts';
+import { depthAt } from '../../shared/under.ts';
 import { Forge, Parade } from './warm.ts';
 import { guardBuffers } from './whole.ts';
 import { WEATHER, approach, weatherAt, type Weather } from './weather.ts';
+import { Flames } from './flames.ts';
 
 const { context, vec4, positionWorld, float } = tsl;
 
@@ -42,7 +44,7 @@ const tone = (depth: number): number => { const x = THREE.MathUtils.clamp(depth 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 export function create(): ClientModule {
-  let gpu: Gpu, sky: Sky, shadows: Shadows, cover: Cover, lamps: LampShadows, columns: Columns, marks: DecalPass, falling: Precipitation, bodies: Bodies;
+  let gpu: Gpu, sky: Sky, shadows: Shadows, cover: Cover, lamps: LampShadows, columns: Columns, flames: Flames | undefined, marks: DecalPass, falling: Precipitation, bodies: Bodies;
   let screen: Screen | null = null, post: Post | null = null;
   let ctx: ClientContext;
   /** Only in a mission with `under`. */
@@ -50,7 +52,7 @@ export function create(): ClientModule {
   let parade: Parade, lantern: LocalLight | null = null, quiet = 0, forging = false; const forge = new Forge();
   let scale = 1, slow = 0, quick = 0, sinceUp = 100, patience = 1, time = 0, index = 0, step = 1 / 60;
   const now: Weather = { ...WEATHER.clear }, air: Weather = { ...WEATHER.clear };
-  let weather: WeatherId = 'clear', room = 0, known = 0, hour = 8, met = false, refill = false, flash = 0, nextFlash = 4, dazzled = 0;
+  let weather: WeatherId = 'clear', room = 0, black = BLACK, mission = '', known = 0, hour = 8, met = false, refill = false, flash = 0, nextFlash = 4, dazzled = 0;
   /** The hour that is shown. In mist it glides to where a mission sets it. */
   let clock = 8, bound = 8, pace = 0;
   /** Seconds for which the clouds are still painted fast, because the hour moves or has just stopped. */
@@ -177,12 +179,14 @@ export function create(): ClientModule {
     if (navy > 0) balance.lerp(BLUE, navy * (1 - room));
     // In the street before sunrise the picture lives from black shapes against a few lights. Evenly lit fog has no black of its own, so the print makes it.
     const print = now.blue * (1 - room);
-    post?.setGrade(render.grade, now.saturation, 1 + 0.24 * drama - 0.05 * (1 - now.sun) - 0.1 * (1 - dark) + 0.12 * print, balance, drama, 0.01 * print, navy * (1 - room));
+    const act = BLACKS[mission.slice(0, 2) + '/' + (ctx.snapshot?.objective?.id ?? '')] ?? BLACK; black += (act - black) * (render.snap ? 1 : 1 - Math.exp(-dt / 2));
+    post?.setGrade(render.grade, now.saturation, 1 + 0.24 * drama - 0.05 * (1 - now.sun) - 0.1 * (1 - dark) + 0.12 * print, balance, drama, black * print, navy * (1 - room));
     // By day the light beside the lens would only flatten faces. In the dark it keeps people readable.
     // In a room with baked lamplight it steps back further, or it washes grey over every wall that the lamp leaves dark.
     // Before sunrise a man with the fire behind him would be a hole in the picture. A little more on people alone keeps the folds of a jacket.
     environment.halo.value = 1 + now.blue;
     environment.body.value = 1 + 1.6 * print;
+    environment.dawn.value.set(...([0.65, 1, 1.45].map((c) => 1 + 4 * c * print) as [number, number, number]));
     environment.fill.value = render.fill ?? THREE.MathUtils.lerp(0.65, 0.34, dark * (1 - 0.6 * environment.indoor.value)) * (1 - 0.65 * known * environment.indoor.value);
   };
 
@@ -201,7 +205,7 @@ export function create(): ClientModule {
     post = new Post(gpu, q, screen, cover, render.probes, size.x, size.y);
     if (under) waterPass = new WaterPass(gpu, q, screen, sky, shadows);
     frame.outputSize.value.copy(size);
-    screenTextures.behind.value = screen.behind.texture; screenTextures.far.value = screen.far.texture;
+    screenTextures.behind.value = screen.behind.texture; screenTextures.far.value = screen.far.texture; screenTextures.sharp.value = screen.sharp.texture;
   };
 
   /** three.js would do this during the first draw, after the projection has been saved to be put back, and far things would then cover near ones. */
@@ -318,9 +322,10 @@ export function create(): ClientModule {
     environment.lens.value.set(0.3, THREE.MathUtils.clamp(back + 0.9, 0.7, 4.5));
     render.lights.hearths.top ??= (x, z) => ctx.world.groundHeight(x, z);
     render.lights.update(camera, step, time);
+    render.flames = !!flames; flames?.update(render.lights.all, ctx.level?.world ?? null, render.decals, eye, time, render.snap);
     render.probes.update(eye);
     falling.update();
-    under?.update(ctx, step); if (under?.deep) falling.active = false;
+    under?.update(ctx, step); environment.bed.value = under?.deep && ctx.level ? ctx.camera.position.y + depthAt(ctx.level.world, ctx.camera.position.x, ctx.camera.position.y, ctx.camera.position.z) : -1e4; if (under?.deep) falling.active = false;
     if (smoked !== render.smokeVersion) { smoked = render.smokeVersion; columns.set(render.smoke); }
     void sky.draw(refill, gliding > 0); refill = false;
     const mask = camera.layers.mask;
@@ -347,6 +352,7 @@ export function create(): ClientModule {
     custom('afterOpaque', s.opaqueColor, step);
     s.draw();
     if (under) waterPass?.draw(gpu, s, under.active || parading);
+    if (flames?.shown) s.drawSharp();
     if (screenTextures.usesBehind) renderer.copyTextureToTexture(s.lit.texture, s.behind.texture);
 
     renderer.autoClear = false; renderer.opaque = false;
@@ -420,7 +426,7 @@ export function create(): ClientModule {
       render.sun = shadows; render.lampShadow = lamps; useCover(cover);
       render.staticListener = (box, casts) => { cover.changed(box); if (casts) { shadows.changed(box); lamps.changed(box); } };
       sky = new Sky(gpu, shapes, quality);
-      marks = new DecalPass(gpu, render.decals); columns = new Columns(scene, shapes, quality.columnSteps); falling = new Precipitation(cover, quality);
+      marks = new DecalPass(gpu, render.decals); columns = new Columns(scene, shapes, quality.columnSteps); if (ctx.tier !== 'low') flames = new Flames(scene, shapes, quality.columnSteps, render.lights); falling = new Precipitation(cover, quality);
       if (ctx.level?.mission.under?.length) under = new Underwater(scene, ctx.level.mission.id);
       renderer.lighting = new SceneLighting({ shadows, cover, probes: render.probes, lights: render.lights, lamps });
       // Runs for every material. Opaque ones are handled by the outputs in screen.ts.
@@ -437,9 +443,9 @@ export function create(): ClientModule {
           return vec4(fogOver(light, positionWorld, over).min(400), result.a);
         },
       });
-      const mission = ctx.level?.mission.id ?? params.get('mission');
+      mission = ctx.level?.mission.id ?? params.get('mission') ?? '';
       if (mission) render.setGrade(mission);
-      const fires = FIRES[(mission ?? '').slice(0, 2)], start = ctx.level?.mission.start;
+      const fires = FIRES[mission.slice(0, 2)], start = ctx.level?.mission.start;
       if (fires && start) {
         // Around the bearing of the sun when the mission begins, because smoke looks best with the light behind it.
         const first = ctx.level!.mission.setup?.find((a) => 'weather' in a) as { hour?: number } | undefined, sun = sunDirection(e.day, first?.hour ?? e.hour), bearing = Math.atan2(sun[0], -sun[2]);

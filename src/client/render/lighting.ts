@@ -9,7 +9,7 @@ import { skyIrradiance, skyMirror } from './sky.ts';
 import { tsl, type Node } from './tsl.ts';
 import { environment, frame } from './uniforms.ts';
 
-const { negateOnBackSide, cameraViewMatrix, normalView, normalWorld, normalWorldGeometry, positionWorld, positionView, positionViewDirection, property, roughness, metalness, normalViewGeometry, diffuseColor, vec3, mix, If, smoothstep } = tsl;
+const { float, negateOnBackSide, cameraViewMatrix, normalView, normalWorld, normalWorldGeometry, positionWorld, positionView, positionViewDirection, property, roughness, metalness, normalViewGeometry, diffuseColor, vec3, mix, If, smoothstep } = tsl;
 
 /** Low over the horizon a mirror that stands upright shows houses and trees, not the glow behind them. 1 where it shows the sky. */
 export const aboveSkyline = (normal: Node, toward: Node): Node => {
@@ -101,11 +101,13 @@ class SceneLights extends THREE.LightsNode {
     const { lamps } = this.sources, returned = vec3(0).toVar(), inFragment = builder.shaderStage !== 'vertex' && lamps.slots.length > 0;
     // With a fire or a flash behind it, cloth at a flat angle mirrors nearly all of it by the usual formula, and a sleeve gets a white rim.
     // Real cloth is fuzzy there. Metal and wet ground keep their shine.
-    eachLight(position, ({ direction, lux, core }) => {
+    const someone = inFragment ? moves().toConst() : float(0);
+    eachLight(position, ({ direction, lux, core, reach }) => {
       const gloss = reflected.directSpecular.toVar();
-      direct(cameraViewMatrix.transformDirection(direction), lux);
+      // The small light of a flame counts double on whoever stands beside it: dark clothes would swallow it.
+      direct(cameraViewMatrix.transformDirection(direction), lux.mul(core.greaterThan(0).and(reach.lessThan(7)).select(someone.add(1), 1)));
       reflected.directSpecular.assign(mix(gloss, reflected.directSpecular, core.greaterThan(0).select(metalness.max(smoothstep(0.5, 0.3, roughness)).mul(0.8).add(0.2), 1)));
-    }, inFragment ? (layer, clip, direction) => lamps.at4(layer, clip, flat.dot(direction).clamp()) : undefined, (near, spread) => returned.addAssign(near.mul(0.07).add(spread.mul(share.oneMinus()).mul(0.7))));
+    }, inFragment ? (layer, clip, direction) => lamps.at4(layer, clip, flat.dot(direction).clamp()) : undefined, (near, spread) => returned.addAssign(near.mul(0.07).add(spread.mul(share.oneMinus()).mul(0.7))), inFragment ? (direction, distance) => cover.pastHouses(position.add(flat.mul(0.8)), direction, distance) : undefined, flat);
 
     const baked = probes.light(position, flat).toVar('kmProbe');
     // What faces the free side gets more of the sky than what faces the wall.
@@ -134,7 +136,10 @@ class SceneLights extends THREE.LightsNode {
     // Out of the sun, too, light comes from somewhere: from above, and a little of it warm from the ground. What turns away from the sky is dark.
     const upward = smoothstep(-0.7, 0.75, normalWorld.y).toConst();
     bounced.addAssign(ground.mul(Math.PI).mul(vec3(1.3, 1, 0.68)).mul(upward.oneMinus()).mul(open).mul(0.45));
-    context.irradiance.addAssign(skyIrradiance(normalWorld).mul(open).mul(mix(0.55, 1.06, upward)).mul(environment.drama.mul(-0.22).add(1)).add(bounced).add(returned.mul(baked.a.oneMinus())).add(baked.rgb).add(trace));
+    // Before sunrise the sky reaches into yards and doorways further than the map of heights says. Deeper under a roof it runs out, a ceiling first, so
+    // the way from a window into a room is a slope from light to dark.
+    const reach = environment.dawn.y.sub(1).clamp().mul(0.3).mul(baked.a.oneMinus()).mul(smoothstep(0, 0.16, share).mul(0.75).add(0.25)).mul(smoothstep(-0.4, -0.9, flat.y).mul(-0.45).add(1));
+    context.irradiance.addAssign(skyIrradiance(normalWorld).mul(open.max(reach)).mul(environment.dawn).mul(mix(0.55, 1.06, upward)).mul(environment.drama.mul(-0.22).add(1)).add(bounced).add(returned.mul(baked.a.oneMinus())).add(baked.rgb).add(trace));
 
     const view = positionViewDirection, mirror = view.negate().reflect(normalView);
     const wide = roughness.mul(roughness);

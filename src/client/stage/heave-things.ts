@@ -32,7 +32,8 @@ export class Litter {
     const [w, , d] = block.half, n = Math.min(260, Math.round(w * d * 2.2));
     this.scraps = LITTER.map((_, k) => Array.from({ length: Math.ceil(n * [0.42, 0.16, 0.34, 0.08][k]) }, () => ({ x: (r() * 2 - 1) * (w - 0.5), z: (r() * 2 - 1) * (d - 0.5), vx: 0, vz: 0, yaw: r() * 6.3, grip: [0.3, 0.2, 0.26, 0.22][k] * (0.6 + r() * 0.9), gone: 0, from: [0, 0, 0], push: [0, 0, 0], spin: r() * 8 - 4 })));
     this.meshes = LITTER.map((model, k) => {
-      const one = own(model), mesh = new T.InstancedMesh(one.geometry, one.material as T.Material, this.scraps[k].length);
+      const one = own(model), some = this.scraps[k].length, mesh = new T.InstancedMesh(one.geometry, one.material as T.Material, Math.max(1, some));
+      mesh.count = some;
       mesh.frustumCulled = false;
       mesh.castShadow = model !== 'paper';
       mesh.receiveShadow = true;
@@ -263,27 +264,32 @@ export function broken(b: Block, pose: Pose, yaw: number): PanelSpec[] {
   return out;
 }
 
-/** Inside the cloud: brown for two seconds, but never blind. Whoever is close stays a shape, somebody holds up a lit phone, and there is daylight where the wall is gone. Then it thins from above. */
+/** Inside the cloud: grey for two seconds, darker over the ground, and brown only where the light of a fire comes through, but never blind. Whoever is close stays a shape, somebody holds up a lit phone, and there is daylight where the wall is gone. Then it thins from above. */
 export class DustWave {
   private veil: HTMLDivElement | null = null;
   private lamp!: HTMLDivElement;
   private day!: HTMLDivElement;
   private age = -1;
+  private brief = false;
   private readonly at = new T.Vector3();
   /** It blows from where the players look, hard at first, and then the air stays restless. */
   wind(ctx: ClientContext): Vec3 | null {
     const t = this.age;
-    if (t < 0 || t > 24) return null;
+    if (t < 0 || t > (this.brief ? 4 : 24)) return null;
     this.at.set(0, 0, 1).applyQuaternion(ctx.camera.quaternion).setY(0).normalize();
     const force = t < 2.2 ? 15 : 4.6 * Math.max(0.35, 1 - (t - 2.2) / 20);
     return [this.at.x * force + force * 0.35, 0, this.at.z * force];
   }
-  begin(ctx: ClientContext) {
+  /** `brief`: one that passes, of src/shared/gust.ts. It takes the sight for a second and a half and is gone after four. Pale like the clouds that bring it, and thinner: they are there as well. */
+  begin(ctx: ClientContext, brief = false) {
+    // A small one does not cut a big one short.
+    if (brief && this.veil) return;
     this.end();
+    this.brief = brief;
     const veil = (this.veil = document.createElement('div'));
     veil.style.cssText = 'position:absolute;inset:0;pointer-events:none;opacity:0;overflow:hidden';
     // Two sheets of soft noise drift over each other. One flat colour would look like a fault.
-    const low = ctx.environment.hour < 8 || ctx.environment.hour > 16, tint = low ? [124, 92, 58] : [138, 122, 100];
+    const low = ctx.environment.hour < 8 || ctx.environment.hour > 16, tint = brief ? (low ? [118, 111, 101] : [150, 143, 131]) : low ? [93, 95, 100] : [138, 130, 118];
     for (let k = 0; k < 2; k++) {
       const n = 96, canvas = document.createElement('canvas'), pen = canvas.getContext('2d')!, image = pen.createImageData(n, n);
       canvas.width = canvas.height = n;
@@ -303,8 +309,16 @@ export class DustWave {
       veil.append(div);
       return div;
     };
+    // Light comes from above. Down where people stand it is darkest.
+    const floor = document.createElement('div');
+    floor.style.cssText = 'position:absolute;inset:0;background:linear-gradient(rgba(14,16,20,0) 30%,rgba(14,16,20,.5))';
+    if (!brief) veil.append(floor);
     this.day = glow('rgba(255,205,140,.55),rgba(255,190,120,.22) 40%,transparent 70%', '95vh');
-    this.lamp = glow('#fff 0 2.5%,rgba(226,240,255,.85) 5%,rgba(200,225,255,.3) 16%,transparent 60%', '34vh');
+    // The light of a phone held up: a small glare, and a short soft cone down to where he walks.
+    this.lamp = glow('rgba(236,244,255,.8) 0 1.2%,rgba(210,228,255,.26) 5%,rgba(200,225,255,.08) 16%,transparent 45%', '34vh');
+    const cone = document.createElement('div'), soft = 'conic-gradient(from 152deg,transparent,#000 24deg 40deg,transparent 64deg)';
+    cone.style.cssText = `position:absolute;inset:-20%;background:radial-gradient(rgba(214,230,255,.62),rgba(200,222,255,.3) 24%,rgba(200,222,255,.08) 46%,transparent 62%);mask-image:${soft};-webkit-mask-image:${soft};filter:blur(5px)`;
+    this.lamp.append(cone);
     ctx.ui.prepend(veil);
     this.age = 0;
   }
@@ -320,15 +334,15 @@ export class DustWave {
     this.age += dt;
     if (this.age > 24) this.age = -1;
     if (!this.veil) return;
-    const t = this.age, thick = t < 0.45 ? t / 0.45 : t < 2.3 ? 1 : Math.max(0, 1 - (t - 2.3) / 3.6);
-    this.veil.style.opacity = String(0.93 * thick * (t < 2.3 ? 1 : thick));
+    const t = this.age, [comes, stays, thins] = this.brief ? [0.25, 1.5, 2.5] : [0.45, 2.3, 3.6], thick = t < comes ? t / comes : t < stays ? 1 : Math.max(0, 1 - (t - stays) / thins);
+    this.veil.style.opacity = String((this.brief ? 0.72 : 0.87) * thick * (t < stays ? 1 : thick));
     [...this.veil.children].slice(0, 2).forEach((sheet, k) => { (sheet as HTMLElement).style.transform = `translate(${(k ? -1 : 1) * t * 26}px,${-t * (18 + 14 * k)}px) scale(${1 + t * 0.05})`; });
     // A friend, or somebody of the story, holds up his phone after a moment, and moves it.
     const me = ctx.local?.position, near = [...(ctx.snapshot?.people ?? []).map((h) => h.position), ...(ctx.snapshot?.players ?? []).filter((p) => p.id !== ctx.transport.playerId).map((p) => p.position)].filter((p) => me && Math.hypot(p[0] - me[0], p[1] - me[1], p[2] - me[2]) < 9)[0];
     if (near) this.put(this.lamp, [near[0] + 0.32 + Math.sin(t * 2.3) * 0.12, near[1] + 1.42 + Math.sin(t * 3.1) * 0.07, near[2]], ctx, Math.max(0, Math.min(1, (t - 0.8) * 2.5)) * (0.9 + Math.sin(t * 17) * 0.06));
     const gaze = ctx.snapshot?.course?.gaze;
     if (gaze && !gaze.on) this.put(this.day, gaze.at, ctx, 0.75);
-    if (t > 6) this.drop();
+    if (t > stays + thins + 0.1) this.drop();
   }
   private drop() {
     this.veil?.remove();
