@@ -30,6 +30,14 @@ export class Trail {
       puffs.add(wet > 0.3 ? { at: p, velocity: v.copy(car.velocity).multiplyScalar(0.45).add(way.set(jitter(1.2), 0.9 + heavy, jitter(1.2))).clone(), size: 0.3, grow: 1.5 * heavy + 0.4, life: 0.55, color: 0xb9c0c4, alpha: 0.13 + heavy * 0.12, lift: -2.5 }
         : { at: p, velocity: v.copy(car.velocity).multiplyScalar(0.3).add(way.set(jitter(0.9), 0.35, jitter(0.9))).clone(), size: 0.35, grow: 1.6, life: 1.1, color: slide > 3 ? 0xc9c7c4 : 0xa28e6e, alpha: slide > 3 ? 0.24 : 0.09, lift: 0.1 });
     }
+    // A tyre dragged over a dry road smokes, in the rain it only throws water.
+    if (car.tyres && wet < 0.3) for (let i = 0; i < car.spec.wheels.length; i++) {
+      const hub = car.spec.wheels[i], c = hub.center, rub = car.rub[(c[2] < 0 ? 0 : 2) + (c[0] < 0 ? 0 : 1)];
+      // A hard bend squeals at three or four metres a second. It takes a tyre dragged twice as fast to burn.
+      if (rub < 7 || Math.random() > dt * Math.min(40, (rub - 6) * 5)) continue;
+      p.set(c[0], 0.1, c[2] + hub.radius * 0.6).applyMatrix4(car.body);
+      puffs.add({ at: p, velocity: v.copy(car.velocity).multiplyScalar(0.22).add(way.set(jitter(0.8), 0.5, jitter(0.8))).clone(), size: 0.4, grow: 2.2, life: 1.5, color: 0xd6d5d3, alpha: 0.3, lift: 0.35 });
+    }
     // Steam, then smoke, then flames. After that the combat module burns the wreck. Smoke keeps most of the car's own speed at first,
     // so that it pours over the bonnet and trails behind instead of appearing where the car used to be.
     if (car.health < 0.7 && now(2, car.wrecked ? 6 : car.health < 0.4 ? 11 : 12) && car.point('engine', p)) {

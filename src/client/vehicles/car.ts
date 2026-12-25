@@ -1,4 +1,7 @@
 import * as THREE from 'three/webgpu';
+import { readChassis, type Chassis } from '../../shared/car-grid.ts';
+import { balance, wheels as wheelsOf } from '../../shared/car.ts';
+import { CARS } from '../../shared/car-specs.ts';
 import type { Quat, Vec3, VehicleId, VehicleState } from '../../shared/types.ts';
 import { HEALTH, LOCK, RIDE } from './handling.ts';
 import type { Model } from './library.ts';
@@ -13,6 +16,10 @@ const tip = new THREE.Euler(), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vec
 const clamp = (x: number, a: number, b: number): number => Math.min(b, Math.max(a, x));
 const ease = (x: number, to: number, rate: number, dt: number): number => x + (to - x) * (1 - Math.exp(-rate * dt));
 
+const was = {} as Chassis, is = {} as Chassis, TREADS = ['treadFL', 'treadFR', 'treadRL', 'treadRR'] as const, SPRINGS = ['springFL', 'springFR', 'springRL', 'springRR'] as const;
+/** The model counts its wheels FL FR RL RR, the picture has its own list. */
+const wheelOf = (hub: Wheel): number => (hub.center[2] < 0 ? 0 : 2) + (hub.center[0] < 0 ? 0 : 1);
+
 export interface Surroundings { height(x: number, z: number, from: number): number; night: number; rain: number; time: number; cold: boolean }
 
 /** One vehicle as you see it: where the body leans, where each wheel sits, what is open, dented, dirty or gone. */
@@ -22,6 +29,7 @@ export class Car {
   readonly body = new THREE.Matrix4(); readonly spin = new THREE.Quaternion();
   readonly position = new THREE.Vector3(); readonly velocity = new THREE.Vector3(); readonly forward = new THREE.Vector3(0, 0, -1);
   speed = 0; health = 1; throttle = 0; braking = false; steer = 0; occupied = false; wrecked = false; engine = false; grounded = true;
+  /** A car with tyres (shared/car.ts): it says itself how it leans and what each wheel does. `rub`: how fast each tyre is dragged over the road, m/s. */ tyres = false; /** Radians it lies on its side, never below 0. */ leaning = 0; readonly rub = [0, 0, 0, 0]; private readonly loose = [0, 0]; private pull = 0; private clock = 0; lockNow = 0; private readonly tread = [0, 0, 0, 0];
   /** 1 when the boat's canopy is cut away for its driver. */ cutaway = 0;
   mud = 0; dust: number; blood = 0; burnt = 0;
   readonly state: Float32Array; readonly swing: Float32Array; private readonly wanted: Float32Array;
@@ -82,7 +90,7 @@ export class Car {
     }
     const k = o + (this.nextDent++ % LIVE.dents) * 4; d[k] = at.x; d[k + 1] = at.y; d[k + 2] = at.z; d[k + 3] = Math.min(radius, 0.8);
   }
-  puncture(i: number): void { this.flat[i] = 1; }
+  puncture(i: number): void { if (!this.tyres) this.flat[i] = 1; }
   toLocal(point: THREE.Vector3): THREE.Vector3 { return point.applyMatrix4(m.copy(this.body).invert()); }
   partMatrix(p: number): THREE.Matrix4 { return this.parts[p]; }
 
@@ -105,11 +113,13 @@ export class Car {
     }
     const along = this.push.dot(this.forward), across = -this.yawRate * this.speed;
     this.throttle = ease(this.throttle, clamp(along / 6, 0, 1), 5, dt); this.braking = along * Math.sign(this.speed) < -4 && Math.abs(this.speed) > 0.6 || (this.occupied && Math.abs(this.speed) < 0.4);
+    this.tyres = to.chassis !== undefined && to.held === undefined && CARS[this.kind] !== undefined;
     this.steer = ease(this.steer, from.steer + (to.steer - from.steer) * alpha, 16, dt); this.engine = this.occupied && !this.wrecked;
 
     // The simulation's deck is 9 cm higher above the water than the model's.
     this.board(to.occupants, dt);
     const [hz, damping, lean, dip] = RIDE[this.kind]!, hub: Wheel[] = this.wheels, base = position.y + (this.kind === 'glassBoat' ? 0.09 : 0);
+    if (this.tyres) { this.stand(from, to, alpha, base, side, around); this.fresh = false; this.move(dt, to, base, around, jumped); return; }
     if (to.held !== undefined) {
       // It hangs or falls as part of something larger, which knows its whole attitude. No spring has a say in that.
       for (const s of [this.heave, this.pitch, this.roll, this.dive, this.lateral]) s.at = s.speed = 0;
@@ -144,6 +154,30 @@ export class Car {
     this.move(dt, to, base, around, jumped);
   }
 
+  /** As the model says: nothing is added, or what one sees would not be what one drives. */
+  private stand(from: VehicleState, to: VehicleState, alpha: number, base: number, side: THREE.Vector3, around: Surroundings): void {
+    readChassis(to.chassis!, is); readChassis(from.chassis ?? to.chassis!, was);
+    const mix = (a: number, b: number): number => a + (b - a) * alpha, { h, ahead } = balance(to), hub = this.wheels;
+    let turn = is.roll - was.roll; turn -= Math.round(turn / (2 * Math.PI)) * 2 * Math.PI;
+    const pitch = mix(was.pitch, is.pitch), roll = this.roll.at = was.roll + turn * alpha; this.roll.speed = 0;
+    q.setFromAxisAngle(X, pitch); r.setFromAxisAngle(v.set(0, 0, 1), roll); q.multiply(r).premultiply(this.spin);
+    // Around its weight, which stands h above the road.
+    const middle = w.set(0, h, -ahead).applyQuaternion(this.spin).add(v.set(this.position.x, base, this.position.z));
+    this.body.compose(middle.sub(v.set(0, h, -ahead).applyQuaternion(q)), q, ONE);
+    this.loose[0] = mix(was.looseL, is.looseL) / 63; this.loose[1] = mix(was.looseR, is.looseR) / 63; this.clock = around.time;
+    this.pull = clamp(mix(was.yawRate, is.yawRate) * this.speed / 9.81, -1, 1);
+    this.lockNow = wheelsOf(to, is, this.rub);
+    this.throttle = is.gas; this.braking = this.occupied && (is.brake > 0.15 || Math.abs(this.speed) < 0.4);
+    let up = 0;
+    for (let i = 0; i < hub.length; i++) {
+      const c = hub[i].center, k = wheelOf(hub[i]);
+      this.drop[i] = around.height(this.position.x + side.x * c[0] - this.forward.x * c[2], this.position.z + side.z * c[0] - this.forward.z * c[2], base + 0.7) - base;
+      this.tread[i] = mix(was[TREADS[k]], is[TREADS[k]]);
+      if (is[SPRINGS[k]] < -0.3) up++;
+      this.flat[i] = Math.max(this.flat[i], Math.floor(is.flat / (1 << k)) % 2);
+    }
+    this.grounded = up < hub.length; this.leaning = Math.abs(roll);
+  }
   /** A kerb taken at speed is faster than any spring. Where a wheel runs out of travel, it lifts the body with it. */
   private bottom(hub: Wheel[], base: number): void {
     let up = 0, nose = 0, tilt = 0;
@@ -159,7 +193,7 @@ export class Car {
 
   /** Works out every part and writes the row. */
   private move(dt: number, to: VehicleState, base: number, around: Surroundings, jumped: boolean): void {
-    const { model, body, pool, parts } = this, lock = (LOCK[this.kind] ?? 0.55) * this.steer;
+    const { model, body, pool, parts } = this, lock = this.tyres ? this.lockNow : (LOCK[this.kind] ?? 0.55) * this.steer;
     const old = pool.data, start = this.row * pool.width * 4;
     this.wiper = around.rain > 0.05 && this.engine ? this.wiper + dt * (around.rain > 0.6 ? 5.4 : 3.3) : this.wiper % Math.PI > 0.15 ? this.wiper + dt * 3.3 : 0;
     this.gas = this.engine ? this.gas + dt * (30 + this.throttle * 60) : this.gas;
@@ -206,20 +240,22 @@ export class Car {
     const hub = this.wheels[k], p = this.model.parts[i], fork = this.model.parent[i];
     // The simulation turns every wheel as if it had a 0.35 m radius.
     this.wheelSpin[k] = -to.wheelSpin * 0.35 / hub.radius; let change = this.wheelSpin[k] - this.turned[k];
-    if (Math.abs(change) > 8) { this.turned[k] = this.wheelSpin[k]; change = 0; }
+    if (this.tyres) change = -this.tread[k] * dt / hub.radius / Math.max(1e-6, Math.min(1, dt * 30));
+    else if (Math.abs(change) > 8) { this.turned[k] = this.wheelSpin[k]; change = 0; }
     this.turned[k] += change * Math.min(1, dt * 30);
     // Keep the tyre on the ground as far as the suspension lets it.
     v.fromArray(p.pivot).applyMatrix4(this.body);
-    const lift = clamp(base + this.drop[k] + hub.radius - this.flat[k] * 0.085 * hub.radius / 0.35 - v.y, -hub.travel * 0.55, hub.travel * 0.5);
+    const lift = this.tyres && this.leaning > 0.6 ? -hub.travel * 0.4 : clamp(base + this.drop[k] + hub.radius - this.flat[k] * 0.085 * hub.radius / 0.35 - v.y, -hub.travel * 0.55, this.tyres ? Math.max(0.12, hub.travel * 0.5) : hub.travel * 0.5);
     if (fork >= 0) { out.copy(this.parts[fork]).multiply(m.makeTranslation(p.pivot[0], p.pivot[1] + lift * 0.4, p.pivot[2])); }
     else { out.copy(this.body).multiply(m.makeTranslation(p.pivot[0], p.pivot[1] + lift, p.pivot[2])); if (hub.steers) out.multiply(m.makeRotationAxis(Y, -lock)); }
     out.multiply(m.makeRotationX(this.turned[k])).multiply(m.makeTranslation(-p.pivot[0], -p.pivot[1], -p.pivot[2]));
   }
 
-  /** World matrix of a named seat's hip, looking forward. */
+  /** World matrix of a named seat's hip, looking forward. Whoever stands loose on the bed (sim/bed.ts) sways where the bend pulls him. */
   seat(i: number, target: THREE.Matrix4): boolean {
     const s = this.spec.seats[i]; if (!s) return false;
-    target.copy(this.body).multiply(m.makeTranslation(...s.hip)); return true;
+    const loose = this.kind === 'pickup' && i > 1 ? this.loose[i - 2] : 0;
+    target.copy(this.body).multiply(m.makeTranslation(s.hip[0] + loose * (this.pull * 0.2 + Math.sin(this.clock * 6.5 + i * 2) * 0.07), s.hip[1] - loose * 0.05, s.hip[2] + loose * Math.sin(this.clock * 4.7 + i) * 0.05)); return true;
   }
   point(name: string, target: THREE.Vector3): boolean {
     const p = this.spec.points[name]; if (!p) return false;
