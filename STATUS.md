@@ -1,4 +1,4 @@
-next, 3 of 4 missions, WHAT LOOKS BAD: only mission 7 on ea800de7, where the ordinary player with seed 1 does not get out of `water` (478,-43,93), new since 6cd9f572. Mission 7 is playing again on 8b7418c6. Lab, finished: 05: 23/25 on ea800de7, 07: 22/25 on ea800de7, 08: 23/25 on ea800de7, 10: 23/25 on ea800de7 `next-lab-b.md`
+next, 4 of 4 missions, WHAT LOOKS BAD: mission 7 on 8b7418c6 can be finished, but in `horse` whoever steps off the glass boat at 472,-39,165 does not get back on it (7 games, 60 to 170 s, trial 32 s at most), and at the drum (475,-44,100) nearly everybody is held 10 to 27 s. The trap in `water` of ea800de7 did not stop anybody on 8b7418c6. Lab, finished: 05: 23/25 on ea800de7, 07: 21/25 on 8b7418c6, 07: 22/25 on ea800de7, 08: 23/25 on ea800de7, 10: 4/6 on 53d2176c (still playing), 10: 23/25 on ea800de7 `next-lab-b.md`
 next, part 5 of 5, new red 0. `next-rest.txt`
 state: ready
 DRUM, MISSION 7, OLD AGAINST NEW GROUND: THE GROUND STAYS, by the lead's rule. All 20 games ended, and the median is 103.0 s on both sides (limit: a quarter slower).
