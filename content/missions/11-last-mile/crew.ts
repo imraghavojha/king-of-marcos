@@ -120,7 +120,9 @@ export function flight(c: C) {
   // Uncatchable at first, so that there is a chase. Then tired, then careless. Far ahead they wait to be seen.
   const near = driven(c).reduce((most, v) => Math.max(most, v.speed), 0), calm = Math.max(0, Math.min(1, (t - 42) / 45)), pace = 22 - 8 * calm;
   // Nobody comes after them but on foot. That makes them careless, and they stall it.
-  counters['truck/bored'] = driven(c).length ? 0 : (counters['truck/bored'] ?? 0) + 1;
+  // A car that is started half a town behind them, or stands against a wall there, is nobody after them: they stay where they are.
+  const after = driven(c).some((v) => v !== car && Math.abs(v.speed) > 4 && Math.hypot(v.position[0] - car.position[0], v.position[2] - car.position[2]) < 150);
+  counters['truck/bored'] = after || on.length ? 0 : (counters['truck/bored'] ?? 0) + 1;
   const stalled = counters['truck/bored'] > 30 * 30;
   if (counters['truck/bored'] === 30 * 30 + 1) c.act({ signal: 'crew/stalls' });
   const cruise = Math.min(99, stalled ? 0 : on.length ? 24 : far > 150 ? 5 : far > 80 ? 11 : far < 34 ? Math.max(pace, Math.min(25.5, near + 5 - 9 * calm)) : pace);

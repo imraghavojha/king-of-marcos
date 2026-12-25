@@ -19,7 +19,7 @@ while (session.tick < most * 30 && !isComplete(events)) {
   const sits = g.players.some((q: any) => car && q.vehicle === car.id); if (sits !== on) { on = sits; console.log(`  ${t.toFixed(1)} ${on ? 'on the truck' : 'off the truck'}`); }
   // JUMP=1150: eight seconds after the theft the truck is at that point of its road, with everybody on it.
   if (process.env.JUMP && now === 'chase' && t - began > 8 && !jumped) { jumped = true; const r = track(IN), n = +process.env.JUMP, w = session.game.world as any; g.counters['truck/at'] = n; car.position = [r.x[n], w.groundHeight(r.x[n], r.z[n], 30), r.z[n]]; car.yaw = Math.atan2(r.x[n] - r.x[n + 1], r.z[n] - r.z[n + 1]); car.speed = 10; for (const q of g.players) { if (q.vehicle !== null) { const o = g.vehicles[q.vehicle]; o.occupants = o.occupants.filter((x: number) => x !== q.id); q.vehicle = null; } q.position = [...car.position]; enter(session.game, q); } }
-  if (now === 'chase' && t - began > 230) { console.log('the chase does not end'); break; }
+  if (now === 'chase' && t - began > 500) { console.log('the chase does not end'); break; }
   if (session.tick % 300 === 0) console.log(`  ${f(t)} ${id} me ${p.position.map(f)} hp${f(p.health)} ${p.stance} car ${p.vehicle} | truck ${car?.position.map(f)} v${f(car?.speed ?? 0)} ${car?.tag} occ ${car?.occupants} at ${f(g.counters['truck/at'] ?? 0)} her ${g.counters.her}`);
 }
 console.log(`${now}: ${(session.tick / 30 - began).toFixed(0)} s, lost ${hurt.toFixed(0)}, downs ${downs}, brought ${brought}`);
