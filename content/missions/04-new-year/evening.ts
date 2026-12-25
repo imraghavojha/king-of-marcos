@@ -441,6 +441,11 @@ function squires(ctx: MissionContext) {
 }
 
 /**
+ * The share of a wound he gets back at once. It is a show: in the first round nobody has been told to kill them, and in the second only
+ * the horses have not been told. Three and more have friends who help them up, so to them nothing comes back in the middle of a fight.
+ */
+export const givenBack = (round: number, crew: number) => (crew > 2 ? 0 : ([0, 0.6, 0.55, 0.5, 0.4][round] ?? 0));
+/**
  * A fair arena. Whoever has just been struck by somebody he could not see is not struck again before he has turned
  * round, a heavy blow is followed by a breath, and nobody mobs a man who has been down twice and does not hit back.
  */
@@ -460,8 +465,7 @@ function fair(ctx: MissionContext) {
     if (e.type !== 'playerHurt') continue;
     const p = g.s.players[g.playerIndex(e.player)];
     if (!p) continue;
-    // It is a show. In the first round nobody has been told to kill them, and in the second only the horses have not been told.
-    const held = c.broken !== undefined ? 0 : ([0, 0.6, 0.55, 0.5, 0.4][c.round ?? 0] ?? 0);
+    const held = c.broken !== undefined ? 0 : givenBack(c.round ?? 0, ctx.players.length);
     if (held && p.health > 0) p.health = Math.min(100, p.health + Math.floor(e.amount * held));
     const ahead = (x: number, z: number) => {
         const X = x - p.position[0],
