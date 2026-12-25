@@ -6,6 +6,7 @@ import { dress, press, shy } from './dropped.ts';
 import { alarm, back, feedBeat, guide, homeward, lead, level } from './guide.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { AROUND, AWAY, BEHIND, GUIDE, LINE, NOOK, ROOTED, ROUND, SCATTER } from './crowd.ts';
+import { ease } from './ease.ts';
 import { flow } from './flow.ts';
 import { lines, voices } from './lines.ts';
 import { big, course, drivenHome, hurry, run, runAreas, way } from './run.ts';
@@ -478,6 +479,7 @@ export default {
             dress(c);
             shy(c);
             press(c);
+            ease(c);
             flow(c);
             if (!c.used('leads')) for (const [n, name] of WAYS.entries()) if (c.near(areas[name].center, areas[name].radius + 2)) c.counters['way/came'] = n + 1;
             return false;
@@ -527,6 +529,7 @@ export default {
           when: (c) => {
             dress(c);
             shy(c);
+            ease(c);
             // It can burn and look like it. It is not lost in six seconds while they fight for it.
             const t = c.vehicle('truck');
             if (t && t.health > 0) {
@@ -614,6 +617,7 @@ export default {
           id: 'along',
           when: (c) => {
             drive(c);
+            ease(c);
             return false;
           },
           actions: [],

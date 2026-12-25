@@ -3,6 +3,7 @@ import type { PlayerState, Vec3 } from '../../../src/shared/types.ts';
 import { hidden } from '../../../src/sim/director.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
+import { light, room } from './ease.ts';
 import { lines } from './lines.ts';
 import { cos, DOOR, front4, PORCH, sin } from './places.ts';
 
@@ -131,12 +132,12 @@ export function flow(c: C) {
   if (since(c, 'flow/yard') < 0 && since(c, 'flow/pool') < 0 && who.some(inYard)) { mark(c, 'flow/yard'); c.act({ signal: 'flow/yard' }); }
   const yard = since(c, 'flow/yard');
   // They are three alone and five for a crew, and only if not enough of the first line are still after them.
-  if ((yard > 0.6 || since(c, 'flow/four') > 2) && (c.players.length < 2 ? since(c, 'flow/breaks') > 4 : c.alive('line/right') + c.alive('line/left') < 3) && c.counters['flow/after'] === undefined) {
+  if ((yard > 0.6 || since(c, 'flow/four') > 2) && (c.players.length < 2 ? since(c, 'flow/breaks') > 4 : c.alive('line/right') + c.alive('line/left') < 3) && c.counters['flow/after'] === undefined && room(c) > 1) {
     const g = host(c), at = BEHIND_THEM.filter((p) => who.every((q) => flat(p, q.position) > 14) && who.some((q) => flat(p, q.position) < 27) && hidden(g, p[0], Y + 0.6, p[2])).sort((a, b) => Math.min(...who.map((q) => flat(a, q.position))) - Math.min(...who.map((q) => flat(b, q.position))))[0];
     if (at) {
       mark(c, 'flow/after');
       c.act({ spawn: { unit: 'levy', at, count: who.length > 1 ? 4 : 2, group: 'after' } });
-      c.act({ spawn: { unit: 'spearman', at: [at[0] + 1.4, at[1], at[2] + 1.2], count: 1, group: 'after' } });
+      c.act({ spawn: { unit: light(c, 'spearman'), at: [at[0] + 1.4, at[1], at[2] + 1.2], count: 1, group: 'after' } });
       c.act({ orders: 'after', apart: true });
     }
   }
@@ -147,7 +148,7 @@ export function flow(c: C) {
   }
   if (who.some(atPool) && mark(c, 'flow/pool')) {
     c.act({ signal: 'flow/pool' });
-    FENCE.forEach((at, i) => c.act({ spawn: { unit: i === 1 ? 'spearman' : 'levy', at, group: 'fence' } }));
+    FENCE.forEach((at, i) => c.act({ spawn: { unit: i === 1 ? light(c, 'spearman') : 'levy', at, group: 'fence' } }));
     c.act({ orders: 'fence', apart: true });
   }
   if (who.some(atClub) && mark(c, 'flow/club')) c.act({ signal: 'flow/club' });

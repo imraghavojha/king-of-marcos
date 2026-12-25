@@ -256,8 +256,8 @@ export function alarm(c: C, beside: boolean) {
 }
 
 /** So near a soldier has to be, so near the next box, so long until the next one for the same person. */
-const NEAR = 14, REACH = 6, PAUSE = 20 * 30, ON_FOOT = 90 * 30;
-/** Nobody stands among them with an empty gun and nothing to do: whoever is under a third of a magazine finds a box on his way, a few steps off. */
+const NEAR = 26, REACH = 6, PAUSE = 12 * 30, /** With no round left at all. */ EMPTY = 5 * 30, HAND = 4 * 30, ON_FOOT = 90 * 30;
+/** Nobody stands among them with an empty gun and nothing to do: whoever has less than one magazine for all his guns together finds a box on his way, a few steps off. (At a third he stood there with five rounds in the wrong gun, and nothing came for a minute.) */
 export function feed(c: C) {
   if (c.tick % 10) return;
   const { s, land, world } = host(c),
@@ -266,26 +266,41 @@ export function feed(c: C) {
   c.players.forEach((p, i) => {
     const kit = s.kit[i],
       key = 'feed/' + p.id;
-    if (p.health <= 0 || p.vehicle !== null || !land || c.tick < (c.counters[key] ?? 0)) return;
+    if (p.health <= 0 || p.vehicle !== null || !land) return;
     let left = 0,
       full = 0;
     kit.guns.forEach((w, k) => {
-      if (!WEAPON_STATS[w].reload.length) return;
+      // A gun that lies somewhere is no help, and neither are the shells for it: with 21 of them for a lost shotgun he ran about for four minutes with an empty pistol.
+      if (!WEAPON_STATS[w].reload.length || (k !== kit.slot && kit.clips[k] < 0)) return;
       left += k === kit.slot ? p.ammo + p.reserve : Math.max(0, kit.clips[k]) + kit.spare[k];
       full = Math.max(full, WEAPON_STATS[w].magazine);
     });
-    if (!full || left >= full / 3 || s.pickups.some((q) => q.reward === 'ammo' && flat(q.position, p.position) < REACH)) return;
+    // On the road the truck is the answer. With a full gun people stood and fought there for minutes instead of getting on.
+    const pause = s.objective?.id === 'drive' ? ON_FOOT : PAUSE, dry = 'feed/dry/' + p.id;
+    if (left || !full) delete c.counters[dry];
+    if (!full || left >= full || (left && (c.tick < (c.counters[key] ?? 0) || s.pickups.some((q) => q.reward === 'ammo' && flat(q.position, p.position) < REACH)))) return;
     let near = false;
     for (let k = 0; k < v.count && !near; k++) near = army.hp[k] > 0 && !v.pose[k] && flat([v.x[k], 0, v.z[k]], p.position) < NEAR;
     if (!near) return;
+    // In the pool there is nowhere to put a box, and a friend may have been quicker. Four seconds without a round are enough: a magazine goes from hand to hand.
+    if (!left && c.tick - (c.counters[dry] ??= c.tick) >= HAND) {
+      const slot = [kit.slot, ...kit.guns.keys()].find((k) => WEAPON_STATS[kit.guns[k]].reload.length && (k === kit.slot || kit.clips[k] >= 0))!, weapon = kit.guns[slot], amount = 2 * WEAPON_STATS[weapon].magazine;
+      if (slot === kit.slot) p.reserve += amount;
+      else kit.spare[slot] += amount;
+      host(c).events.push({ type: 'supply', player: p.id, reward: 'ammo', amount, weapon });
+      return void delete c.counters[dry];
+    }
+    if (c.tick < (c.counters[key] ?? 0) - (left ? 0 : pause - EMPTY)) return;
     const goal = s.objective?.target ?? p.position,
-      way = Math.atan2(goal[0] - p.position[0], goal[2] - p.position[2]);
+      way = Math.atan2(goal[0] - p.position[0], goal[2] - p.position[2]),
+      // With nothing left at all it lies at his feet: from four metres on he takes it by himself.
+      far = left ? 5 : 2.6;
     let best = -1,
       score = -Infinity;
     // On his way if possible, and not where he is looking: a box does not come out of nothing before anybody's eyes.
     for (let k = 0; k < 24; k++) {
       const turn = way + (k * Math.PI) / 12,
-        at: Vec3 = [p.position[0] + Math.sin(turn) * 5, p.position[1], p.position[2] + Math.cos(turn) * 5],
+        at: Vec3 = [p.position[0] + Math.sin(turn) * far, p.position[1], p.position[2] + Math.cos(turn) * far],
         cell = land.near(at, 1);
       if (cell < 0 || Math.abs(land.y[cell] - p.position[1]) > 0.8 || world.covered(p.position[0], p.position[1] + 1, p.position[2], land.x[cell], land.y[cell] + 0.5, land.z[cell])) continue;
       const seen = c.players.some((q) => q.health > 0 && -Math.sin(q.yaw) * (at[0] - q.position[0]) - Math.cos(q.yaw) * (at[2] - q.position[2]) > 0.55 * flat(at, q.position)),
@@ -293,8 +308,7 @@ export function feed(c: C) {
       if (value > score) [best, score] = [cell, value];
     }
     if (best < 0) return;
-    // On the road the truck is the answer. With a full gun people stood and fought there for minutes instead of getting on.
-    c.counters[key] = c.tick + (s.objective?.id === 'drive' ? ON_FOOT : PAUSE);
+    c.counters[key] = c.tick + pause;
     c.act({ reward: 'ammo', at: [land.x[best], land.y[best], land.z[best]] });
   });
 }
