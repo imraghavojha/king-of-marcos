@@ -168,8 +168,8 @@ export const big: Big = {
   place: 'garage',
   late: STAND,
   steps: [
-    { id: 'in', matters: { ...place(-3, 9, 17.4, [8, 3.4, 8]), pull: 0.8, wider: 6 }, actions: [start('truck'), start('bed'), { signal: 'garage/in' }], stand: STAND },
-    { id: 'up', after: after('in', 'foot0', -0.4), matters: { ...place(34, 0, Y1 + 0.95, [3.6, 1.5, 3.6]), pull: 0.8 }, stand: STAND },
+    { id: 'in', matters: { ...place(-3, 9, 17.4, [8, 3.4, 8]), pull: 0.95, wider: 6 }, actions: [start('truck'), start('bed'), { signal: 'garage/in' }], stand: STAND },
+    { id: 'up', after: after('in', 'foot0', -0.1), matters: { ...place(34, 0, Y1 + 0.95, [3.6, 1.5, 3.6]), pull: 0.8 }, stand: STAND },
     storey(0),
     { id: 'higher', after: next(0), matters: { ...place(34, 0, Y2 + 0.95, [3.6, 1.5, 3.6]), pull: 0.8 }, stand: STAND },
     storey(1),
