@@ -1,1 +1,1 @@
-state: ready | moments-8 done (all three orders done): death and fall both yes with seeds 1 and 3; swords-8 within the bar (1.6 alone, 1.7 four); plaza-13 has players standing 57-111 s in act out with four
+state: working | wall-16: 12 of 12 wall games, all bars met alone and with four; moments 16 running
