@@ -26,7 +26,7 @@ Players are P1-P4 (lab's 0-3). A place is x, y, z. "Put" moves everybody at once
 | four 3 | 7:27 | batteries, put | P4 | 2413.5,-29.1,-382.9 | 2405.9,-28.1,-385.7 | 8 m, clear straight walk, a suburban beside the line; it is being offered the wheel |
 
 ## Why the lab moves it in `fare`
-It moves the players when nobody has come 3 m nearer to a new goal for 120 s. In `fare` the goal is the counting spot, where they arrive in the first seconds, so a scene longer than 120 s counts as "stuck". The three moves came 123, 124 and 121 s after `fare` began, and the act ended by itself 14, 5 and 16 s later (7:32, 7:09, 8:01). In all three the paper had already been taken and the clerk was saying his last lines or about to. The scene was long in these games partly because the clerk waited for a player who walked about (525, 638 and 803 ticks in all; at most 420, 14 s, for one head).
+It moves the players when nobody has come 3 m nearer to a new goal for 120 s. In `fare` the goal is the counting spot, where they arrive in the first seconds, so a scene longer than 120 s counts as "stuck". The three moves came 123, 124 and 121 s after `fare` began, and the act ended by itself 14, 5 and 16 s later (7:32, 7:09, 8:01). In all three the paper had already been taken and the clerk was saying his last lines or about to. In these games the clerk had also used up all the waiting he has for players who walk about (420 ticks, 14 s, for the whole row together; `fare.ts`), which makes the scene longer. A player who stands in the row does not cost that time.
 
 ## Left out
 - Standing still means staying within 1.5 m for more than 30 s, alive, looked for in `batteries` and `fare` only.
