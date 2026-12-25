@@ -248,3 +248,22 @@ def paper(s):
     lump = lambda a, r, y: (r * (1 + .09 * math.sin(3 * a + 1) + .05 * math.sin(5 * a)), y)
     s.turn([(.031, .0), (.0315, .0045), (.027, .008), (.02, .006), (0, .0065)], 14, 'wax', (.174, -.144, .0045), (0, 0, 1), u=(.1, .9), v=(.95, .8, .7, .5, .4), dent=lump)
     return dict(reach=.05)
+
+
+@thing
+def bucket(s):
+    """Galvanised, two ribs, a rolled rim, knocked in on one side."""
+    def dent(a, r, y):
+        d = math.exp(-((a - 2.1) / .42) ** 2 - ((y - .2) / .09) ** 2) + .55 * math.exp(-((a - 4.9) / .3) ** 2 - ((y - .31) / .07) ** 2)
+        return r - .017 * d * (r > .09), y - .003 * math.sin(2 * a) * (y > .3)
+    wall = lambda y: .115 + .04 * y / .327
+    out = [(0, .006), (.104, .006), (.107, 0), (.115, 0), (wall(.03), .03), (wall(.1), .1), (wall(.104) + .003, .106), (wall(.112), .112), (wall(.2), .2), (wall(.24), .24), (wall(.246) + .003, .246), (wall(.252), .252), (.155, .322), (.16, .327), (.1605, .335), (.156, .34), (.151, .336)]
+    s.turn(out, 26, 'zinc', v=[1, .96, .95, .94] + [.93 - .9 * y / .34 for _, y in out[4:]], dent=dent)
+    s.turn([(.151, .336), (.148, .32), (.138, .2), (.113, .021), (0, .019)], 26, 'zinc', v=(.02, .06, .4, .9, 1), tint=.72, dent=dent)
+    for x in SIDES:
+        s.board((.1585 * x, .298, 0), (.004, .044, .036), turned(rz=-.11 * x), bevel=0, strip='iron', ends='brass')
+        s.turn([(.0095, 0), (.0095, .005), (0, .006)], 7, 'iron', (.162 * x, .304, 0), (x, 0, 0))
+    # The handle stands up, as it did, with a grip of turned wood.
+    s.line([(.17 * math.cos(a) * (1 + .06 * math.sin(a) ** 6 * 0), .3 + .2 * math.sin(a) ** .8, 0) for a in np.linspace(0, PI, 13)], .0032, 5, 'iron', smooth=2)
+    s.turn([(.005, -.057), (.0125, -.055), (.0145, -.03), (.0145, .03), (.0125, .055), (.005, .057)], 9, 'plank0', (0, .5, 0), (1, 0, 0), u=(.3, .33), tint=.85)
+    return dict(foot=mud(.09, .35), reach=.14)

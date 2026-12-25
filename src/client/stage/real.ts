@@ -10,7 +10,7 @@ import type { models } from './props.ts';
  * The small things of props.ts that have a real model, made by tools/models/things: same name, size and origin. All of them share one
  * file, one material and two pictures. As long as the file is missing, or a thing is not in it, the drawn one of props.ts stands there.
  */
-export const REAL: readonly (keyof typeof models)[] = ['rockets', 'lamp', 'post', 'rope', 'crate', 'ledger', 'cover', 'paper'];
+export const REAL: readonly (keyof typeof models)[] = ['rockets', 'lamp', 'post', 'rope', 'crate', 'ledger', 'cover', 'paper', 'bucket'];
 export const FILE = 'things/things.glb';
 /** Metres at which the second and the third step take over, for a thing of size 1. Low is content with the coarser ones sooner. */
 const STEPS = [4.5, 13], LOW = [1.8, 7];
