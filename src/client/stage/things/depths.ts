@@ -158,6 +158,12 @@ export const depths = {
     // Where it was hit.
     m.at([1.312, 0.02, -1.6], [0, HALF, 0], () => m.at([0, 0, 0], [0.146, 0, 0], () => { m.flat(look('earth', 0x0b0d0c), [[-0.55, -0.2], [-0.3, -0.32], [0.1, -0.22], [0.5, -0.3], [0.62, 0.02], [0.3, 0.16], [0.34, 0.3], [-0.1, 0.2], [-0.42, 0.28], [-0.36, 0.05]], 0.012); for (let i = 0; i < 7; i++) m.box(look('wood', 0x8a7552, { under: 0xb8a078, wear: 0.4 }), [-0.5 + 0.17 * i, 0.12 * Math.sin(i * 2.6), 0.024], [0.05, 0.36, 0.02], [0.1 * w(i), 0, 0.5 * w(i, 2)], 0.003); }));
   }),
+  /** What the boardwalk stands on: two piles and the beam across them, 2.6 m high. The lake has eaten at them where it rises and falls. */
+  walkPile: thing('hand', [2.0, 2.6, 0.16], (m) => {
+    const pile = { ...old, c: (_x: number, y: number) => (y < 0.35 ? 0x33402c : 0x5a4c38) };
+    for (const s of sides) m.rod(pile, [s * 0.84, 0, 0], [s * 0.8, 2.5, 0], 0.075, 0.085, 8);
+    m.box(old, [0, 2.53, 0], [2.0, 0.14, 0.16]); m.rod(old, [-0.8, 1.5, 0.05], [0.8, 2.36, 0.05], 0.03, 0.03, 6);
+  }),
   /** A stake in the lake with a nail in it, 2.85 m. The nail points to +x at 2.62 m. */
   stringStake: thing('hand', [0.192, 2.85, 0.128], (m) => {
     m.at([0, 1, 0], [0, 0, 0], () => {

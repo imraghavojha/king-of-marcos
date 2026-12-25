@@ -156,7 +156,7 @@ python3 src/client/combat/bake/feel.py OUT beltFed 'tier=high&seconds=4.4&soldie
 node tests/stage/heave.mjs --mission yard-corner --play watch --seconds 10 --out OUT                          # the falling corner
 ```
 
-`heave(event, ctx)` in `heave.ts` is the dust and splinters of a big moving piece.
+`heave(event, ctx)` in `heave.ts` is the dust and splinters of a big moving piece. Where it strikes water, `drench` (`drench.ts`) throws up a wall of water instead, never under a roof.
 
 `shock(men, event)` in `characters/army/impact.ts` pushes and ducks those the blast does not wound. The army module has to call it when it handles an explosion.
 

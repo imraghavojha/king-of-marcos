@@ -4,9 +4,10 @@ import type { TierName, Vec3 } from '../../../shared/types.ts';
 import type { WorldQuery } from '../../core/context.ts';
 import { particleLight, softEdge, surfaceNoise } from '../../render/api.ts';
 import { tsl, type Node } from '../../render/tsl.ts';
+import { bend } from './material.ts';
 import { SHAPES, cutPanel, type PanelSpec, type Shape, type Slab } from './chunks.ts';
 import { drawnLayer } from './mesh.ts';
-import { VARIANTS, shape } from './pieces.ts';
+import { SMALL_ROUGH, STONY, VARIANTS, shape } from './pieces.ts';
 import { seeded } from './wounds.ts';
 
 // Loose pieces of buildings. They fall, topple, pile up and stay. Looks only: the sim never sees them.
@@ -15,7 +16,7 @@ const LIMIT: Record<TierName, { pieces: number; puffs: number; detail: number; p
   low: { pieces: 3400, puffs: 90, detail: 0.62, perFrame: 350, sweep: 160 }, medium: { pieces: 10000, puffs: 160, detail: 0.8, perFrame: 600, sweep: 300 }, high: { pieces: 21000, puffs: 260, detail: 1, perFrame: 900, sweep: 480 },
 };
 /** How the pieces are shared out between the shapes. */
-const SHARE: Record<Shape, number> = { block: 0.05, rough: 0.105, slab: 0.035, board: 0.15, flake: 0.26, shard: 0.08, brick: 0.09, courses: 0.045, crumb: 0.17, frame: 0.0075, room: 0.0075 };
+const SHARE: Record<Shape, number> = { block: 0.045, rough: 0.15, slab: 0.02, board: 0.135, flake: 0.225, shard: 0.07, brick: 0.085, courses: 0.045, crumb: 0.206, frame: 0.007, room: 0.007, lamp: 0.003, chair: 0.002 };
 /** One mesh for every variant of every shape. */
 const MESHES = SHAPES.flatMap((name) => Array.from({ length: VARIANTS[name] }, (_, variant) => ({ name, variant })));
 const FIRST = Object.fromEntries(SHAPES.map((name) => [name, MESHES.findIndex((m) => m.name === name)])) as Record<Shape, number>;
@@ -30,8 +31,8 @@ const STRIDE = 26;
 /** Called when something heavy comes down, for sound: at most a few in a picture, the heaviest first. The position is borrowed. */
 export type Knock = (what: 'wood' | 'stone' | 'brick' | 'plaster' | 'glass' | 'metal', at: Vec3, kilograms: number, speed: number) => void;
 export const knocks = new Set<Knock>();
-const SOUND: Record<Shape, Parameters<Knock>[0]> = { block: 'metal', rough: 'stone', slab: 'stone', board: 'wood', flake: 'plaster', shard: 'glass', brick: 'brick', courses: 'brick', crumb: 'stone', frame: 'wood', room: 'wood' };
-const DENSITY: Record<Shape, number> = { block: 1600, rough: 2200, slab: 2300, board: 550, flake: 750, shard: 2500, brick: 1800, courses: 1800, crumb: 1500, frame: 300, room: 260 };
+const SOUND: Record<Shape, Parameters<Knock>[0]> = { block: 'metal', rough: 'stone', slab: 'stone', board: 'wood', flake: 'plaster', shard: 'glass', brick: 'brick', courses: 'brick', crumb: 'stone', frame: 'wood', room: 'wood', lamp: 'metal', chair: 'metal' };
+const DENSITY: Record<Shape, number> = { block: 1600, rough: 2200, slab: 2300, board: 550, flake: 750, shard: 2500, brick: 1800, courses: 1800, crumb: 1500, frame: 300, room: 260, lamp: 130, chair: 60 };
 
 /** What comes out of a wall when it breaks. */
 function dustOf(build: BuildId): Vec3 {
@@ -42,6 +43,34 @@ function dustOf(build: BuildId): Vec3 {
     case 'woodDoor': case 'woodPost': case 'woodFloor': case 'trussShingle': case 'trussTile': case 'trussMetal': return [0.42, 0.36, 0.28];
     default: return [0.6, 0.575, 0.53];
   }
+}
+
+/**
+ * Where it broke, a piece shows its inside: grey stones as large as a thumbnail in darker paste, pits where one fell out. What faces the sky has
+ * caught the dust of everything that came after it, in patches. Two looks at the noise and two for the relief. The simple renderer draws plain
+ * colours and does without.
+ */
+function broken(node: Record<string, Node>) {
+  const { mix, smoothstep, varying, attribute, vec2, vec3, float, select, max, positionGeometry, normalGeometry, normalWorldGeometry, positionWorld, Fn } = tsl;
+  const own = varying(attribute('own', 'vec4')), look = attribute('look', 'vec4'), at = positionGeometry.mul(attribute('size', 'vec3')), n = normalGeometry.abs();
+  // Laid on along the flattest axis and moved with the piece, so that nothing swims while it falls.
+  const plane = varying(select(n.x.greaterThan(max(n.y, n.z)), at.zy, select(n.y.greaterThan(n.z), at.xz, at.xy)).add(look.x.mul(17)));
+  const height = (p: Node): Node => { const s = surfaceNoise(p.mul(3.1)); return smoothstep(0.58, 0.8, s.a).mul(0.55).add(surfaceNoise(p.mul(1.3)).g.mul(0.9)); };
+  // Small ones are dirt all over, and no light of a room reaches them right: pale as the wall they came from they looked like dice.
+  const grime = varying(smoothstep(0.05, 0.22, tsl.length(attribute('size', 'vec3')))).mul(0.5).add(0.5);
+  const plain = node.colorNode, bump = node.normalNode, rough = own.w.mul(tsl.step(own.w.sub(STONY).abs(), float(0.006)));
+  node.colorNode = Fn(() => {
+    const s = surfaceNoise(plane.mul(3.1)).toConst(), stone = smoothstep(0.6, 0.72, s.a).toConst(), wide = surfaceNoise(plane.mul(0.7)).toConst();
+    const inside = own.xyz.mul(mix(s.b.mul(0.7).add(0.45), wide.g.mul(1.1).add(0.95), stone)).mul(mix(vec3(1), vec3(1.05, 0.98, 0.9), wide.r));
+    // What was a wall or a floor for thirty years is not one colour: scuffed, stained, and dirty from the fall.
+    const worn = vec3(plain).mul(wide.r.mul(0.55).add(s.b.mul(0.45)).add(0.32));
+    const color = mix(worn, mix(own.xyz.mul(wide.g.mul(0.7).add(0.65)), inside, rough), own.w);
+    const patch = surfaceNoise(positionWorld.xz.mul(0.8)).toConst(), lies = smoothstep(0.35, 0.9, normalWorldGeometry.y).mul(smoothstep(0.3, 0.62, patch.g.mul(0.6).add(patch.b.mul(0.4)))).mul(0.62);
+    return mix(color, vec3(0.165, 0.152, 0.132).mul(patch.b.mul(0.7).add(0.6)), lies).mul(grime);
+  })();
+  if (!bump) return;
+  const step = 0.004, tilt = Fn(() => { const h = height(plane).toConst(); return vec2(h.sub(height(plane.add(vec2(step, 0)))), h.sub(height(plane.add(vec2(0, step))))).mul(float(1.5)).clamp(-0.6, 0.6); })();
+  node.normalNode = mix(vec3(bump), bend(tilt, plane), rough).normalize();
 }
 
 interface Spot { ground: number; pile: number; /** From this height down it is known that nothing lies in between. */ seen: number; /** Which pieces came to rest here: kind × 65536 + number. */ by: number[] }
@@ -84,15 +113,14 @@ export class Debris {
 
   constructor(scene: THREE.Object3D, material: THREE.Material, tier: TierName, world: () => WorldQuery, gone: (building: number, panel: number) => boolean) {
     this.world = world; this.gone = gone; this.limit = LIMIT[tier];
-    this.capacity = MESHES.map(({ name }) => Math.floor((this.limit.pieces * SHARE[name]) / VARIANTS[name]));
+    // The small lumps of stone are many and cost little: with an equal share the next piece of wall took them away again from where one stood.
+    this.capacity = MESHES.map(({ name, variant }) => Math.floor(((this.limit.pieces * SHARE[name]) / VARIANTS[name]) * (name === 'rough' && variant >= SMALL_ROUGH ? 2.6 : 1)));
     this.state = this.capacity.map((n) => new Float32Array(n * STRIDE));
     this.live = MESHES.map(() => new Set());
     this.slabsOf = MESHES.map(() => []);
     // Glass is nothing but edges and reflections. It lies there and glitters.
     const glass = new THREE.MeshStandardMaterial({ name: 'loose glass', color: 0xa8c0ba, roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.36, depthWrite: false, side: THREE.DoubleSide });
-    // Where it broke, a piece shows its inside. The simple renderer draws plain colours and does without.
-    const node = material as unknown as Record<string, Node>;
-    if (node.colorNode) { const own = tsl.varying(tsl.attribute('own', 'vec4')); node.colorNode = tsl.mix(tsl.vec3(node.colorNode), own.xyz.mul(surfaceNoise(tsl.positionWorld.xz.add(tsl.positionWorld.y).mul(1.3)).g.mul(0.7).add(0.65)), own.w); }
+    if ((material as unknown as Record<string, Node>).colorNode) broken(material as unknown as Record<string, Node>);
     this.meshes = MESHES.map(({ name, variant }, k) => {
       const g = shape(name, variant), n = this.capacity[k], mesh = new THREE.InstancedMesh(g, name === 'shard' ? glass : material, n);
       g.setAttribute('look', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4));
@@ -111,7 +139,9 @@ export class Debris {
     this.puffs = new THREE.InstancedMesh(g, puffMaterial(), n);
     // The shader places the puffs itself, so their matrices only have to be valid.
     for (let i = 0; i < n; i++) this.puffs.setMatrixAt(i, this.m.identity());
-    this.puffs.count = 0; this.puffs.frustumCulled = false; this.puffs.renderOrder = 20;
+    this.puffs.count = 0; this.puffs.frustumCulled = false; 
+    // Before the dust of the whole house (16, combat/pall.ts), which hides them.
+    this.puffs.renderOrder = 15;
     scene.add(this.puffs);
   }
 
@@ -130,10 +160,26 @@ export class Debris {
     const detail = Math.min(this.limit.detail, Math.max(0.34, (this.limit.pieces * 0.42) / (specs.length * 120)));
     specs.forEach((spec, i) => this.queue.push({ spec, seed: (seed + i * 7919) >>> 0, push, from, detail, falling, delay: from || falling ? 0 : 0.05 + (spec.center[1] - low) * 0.07 + r() * 0.18 }));
     this.queue.sort((a, b) => a.delay - b.delay);
+    this.askAbove(specs);
     // Dust sized to what broke, a few puffs per panel at most.
     const every = Math.max(1, Math.ceil(specs.length / (this.limit.puffs * 0.3)));
     if (dusty) specs.forEach((s, i) => { if (i % every === 0 && s.build !== 'glass' && s.build !== 'railing') this.puff(s.center, Math.min(Math.max(...s.half) * (from ? 0.8 : 1.2), 3), r, dustOf(s.build)); });
   }
+
+  /**
+   * Whatever lay on it goes with it, so what rests there is asked first. In its turn, a few hundred of twenty thousand in a picture, it hung in
+   * the air for a second and then fell by itself.
+   */
+  private askAbove(specs: PanelSpec[]) {
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const { center: [x, y, z], half } of specs) { const r = Math.hypot(half[0], half[2]) + 0.5; x0 = Math.min(x0, x - r); x1 = Math.max(x1, x + r); y0 = Math.min(y0, y - half[1] - 0.5); z0 = Math.min(z0, z - r); z1 = Math.max(z1, z + r); }
+    let id = 0;
+    for (let k = 0; k < MESHES.length; k++) for (let i = 0, a = this.state[k], n = this.used[k]; i < n; i++, id++) {
+      const at = i * STRIDE; if (a[at] > x0 && a[at] < x1 && a[at + 2] > z0 && a[at + 2] < z1 && a[at + 1] > y0 && !this.live[k].has(i)) this.soon.push(k * 65536 + i);
+    }
+    this.hurry = id;
+  }
+  private soon: number[] = [];
 
   /** The same, for a wall that only loses some of its skin: `share` of the pieces nearest to a point. It stands on. */
   shed(spec: PanelSpec, seed: number, at: Vec3, out: Vec3, most: number) { this.release({ spec, seed, delay: 0, push: out, from: at, detail: 1 }, most); }
@@ -188,7 +234,7 @@ export class Debris {
     const lx = (r() - 0.5) * 1.4, lz = (r() - 0.5) * 1.4, tx = (r() - 0.5) * 1.1, ty = (r() - 0.5) * 0.5, tz = (r() - 0.5) * 1.1;
     let again = false;
     for (const c of chunks) {
-      const k = FIRST[c.shape] + (VARIANTS[c.shape] > 1 ? Math.floor(r() * VARIANTS[c.shape]) : 0), i = this.next[k]++ % this.capacity[k], at = i * STRIDE, a = this.state[k], mesh = this.meshes[k];
+      const few = c.shape === 'rough' ? (Math.max(c.w, c.h, c.d) > 0.3 ? SMALL_ROUGH : VARIANTS.rough - SMALL_ROUGH) : VARIANTS[c.shape], k = FIRST[c.shape] + (c.shape === 'rough' && few !== SMALL_ROUGH ? SMALL_ROUGH : 0) + (few > 1 ? Math.floor(r() * few) : 0), i = this.next[k]++ % this.capacity[k], at = i * STRIDE, a = this.state[k], mesh = this.meshes[k];
       if (i < this.used[k] && !this.live[k].has(i)) again = true;
       this.used[k] = Math.max(this.used[k], i + 1);
       v.set(c.x, c.y, c.z).applyQuaternion(turn);
@@ -232,7 +278,7 @@ export class Debris {
 
   /** Takes every piece away, for a checkpoint. */
   clear() {
-    this.queue.length = 0; this.cells.clear(); this.dropped.clear(); this.puffLive = 0; this.sweep = this.hurry = 0;
+    this.queue.length = this.soon.length = 0; this.cells.clear(); this.dropped.clear(); this.puffLive = 0; this.sweep = this.hurry = 0;
     this.meshes.forEach((m, k) => { m.count = 0; this.next[k] = this.used[k] = 0; this.live[k].clear(); });
   }
 
@@ -383,12 +429,12 @@ export class Debris {
     }
     this.bear(a[at], a[at + 2], y, u.x, u.z, L * 0.96, slabs, this.along);
     this.bear(a[at], a[at + 2], y, vx, vz, M * 0.96, slabs, this.across);
-    const height = Math.max(this.along[0], this.across[0]), rough = L < 0.6 ? 0.22 : 0.05, su = this.along[1] + (dice - 0.5) * rough, sv = this.across[1] + (((dice * 7.3) % 1) - 0.5) * rough;
+    const height = Math.max(this.along[0], this.across[0]), kind = MESHES[id >> 16].name, stone = kind === 'rough' || kind === 'slab', other = (dice * 31.7) % 1, rough = stone && L < 0.45 ? 0.75 : L < 0.6 ? 0.22 : 0.05, su = this.along[1] + (dice - 0.5) * rough, sv = this.across[1] + (((dice * 7.3) % 1) - 0.5) * rough;
     // Its own axes when it lies: along, up and across.
     u.set(u.x, su, u.z).normalize(); w.set(vx, sv, vz); n.crossVectors(w, u).normalize(); if (n.y < 0) n.negate(); w.crossVectors(u, n);
-    // Whichever of its two faces is nearer goes down.
+    // Whichever of its two faces is nearer goes down. A lump of stone rolls on, and as often as not its broken side is up.
     v.set(thin === 0 ? 1 : 0, thin === 1 ? 1 : 0, thin === 2 ? 1 : 0).applyQuaternion(q);
-    if (v.dot(n) < 0) { n.negate(); w.negate(); }
+    if (v.dot(n) < 0 !== (stone && other < 0.4)) { n.negate(); w.negate(); }
     const axes: THREE.Vector3[] = []; axes[long] = u; axes[thin] = n; axes[mid] = w;
     // Three axes in this order must be right-handed, or the piece would be turned inside out.
     if (this.s.crossVectors(axes[0], axes[1]).dot(axes[2]) < 0) w.negate();
@@ -474,10 +520,13 @@ export class Debris {
   private undermined() {
     const total = this.used.reduce((n, u) => n + u, 0);
     const step = total % 7919 ? 7919 : 1;
-    for (let n = Math.min(this.hurry ? this.limit.sweep : 24, total); n > 0; n--) {
-      let i = (this.sweep = (this.sweep + step) % total), k = 0;
-      if (this.hurry) this.hurry--;
-      while (i >= this.used[k]) i -= this.used[k++];
+    for (let n = Math.min(this.hurry || this.soon.length ? this.limit.sweep : 24, total); n > 0; n--) {
+      let i = 0, k = 0;
+      if (this.soon.length) { const id = this.soon.pop()!; k = id >> 16; i = id & 65535; if (i >= this.used[k]) continue; } else {
+        i = this.sweep = (this.sweep + step) % total;
+        if (this.hurry) this.hurry--;
+        while (i >= this.used[k]) i -= this.used[k++];
+      }
       if (this.live[k].has(i)) continue;
       const a = this.state[k], at = i * STRIDE, floor = this.floorAt([a[at], a[at + 1] + 0.3, a[at + 2]], this.slabsOf[k][i]);
       const stands = floor > a[at + 16] - 0.2 || !Number.isFinite(floor);
@@ -486,6 +535,8 @@ export class Debris {
       if (stands) { const id = k * 65536 + i, was = this.dropped.get(id); if (was !== undefined && Math.abs(was - a[at + 1]) < 0.05) continue; this.dropped.set(id, a[at + 1]); }
       if (!stands) this.cells.delete((Math.floor(a[at] / CELL) * 73856093) ^ (Math.floor(a[at + 2] / CELL) * 19349663));
       if (!stands) a[at + 16] = floor;
+      // A crumb that goes down with its floor nobody misses in the dust. Falling by itself through a dark room it is a white die.
+      if (!stands && Math.max(a[at + 13], a[at + 14], a[at + 15]) < 0.13) a[at + 13] = a[at + 14] = a[at + 15] = 0;
       a[at + 18] = a[at + 19] = 0; a[at + 4] = -0.1;
       this.hurry = total;
       this.live[k].add(i);
@@ -508,14 +559,15 @@ export class Debris {
 }
 
 function puffMaterial(): THREE.Material {
-  const { Fn, attribute, cameraViewMatrix, cos, float, positionGeometry, sin, smoothstep, uv, varying, vec2, vec3, vec4, cameraProjectionMatrix } = tsl;
+  const { Fn, attribute, cameraViewMatrix, cos, float, mix, positionGeometry, sin, smoothstep, uv, varying, vec2, vec3, vec4, cameraProjectionMatrix } = tsl;
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }), place: Node = attribute('place', 'vec4'), age: Node = attribute('age', 'vec4');
   void cameraProjectionMatrix; void vec4;
   const right = vec3(cameraViewMatrix.element(0).x, cameraViewMatrix.element(1).x, cameraViewMatrix.element(2).x), up = vec3(cameraViewMatrix.element(0).y, cameraViewMatrix.element(1).y, cameraViewMatrix.element(2).y);
   m.positionNode = Fn(() => { const c = cos(age.w), s = sin(age.w), q = positionGeometry.xy, t = vec2(q.x.mul(c).sub(q.y.mul(s)), q.x.mul(s).add(q.y.mul(c))).mul(place.w); return place.xyz.add(right.mul(t.x)).add(up.mul(t.y)); })();
   m.userData.lean = { kind: 'dust' };
   const life = varying(age.x), stuff = varying(attribute('stuff', 'vec3')), turn = varying(age.w);
-  m.colorNode = particleLight(stuff, { thickness: 0.45 });
+  // Plaster dust in the last sun is grey, not a glowing orange patch.
+  m.colorNode = Fn(() => { const c = particleLight(stuff, { thickness: 0.45 }).toConst(); return mix(c, vec3(c.dot(vec3(0.2126, 0.7152, 0.0722))), 0.65); })();
   m.opacityNode = Fn(() => {
     // Two sizes of cloud pattern that drift through each other. The thin parts go first.
     const d = uv().sub(0.5).length().mul(2), at = uv().mul(0.42).add(turn), big = surfaceNoise(at.add(life.mul(0.09))).r, small = surfaceNoise(at.mul(3.1).sub(life.mul(0.16))).g;
