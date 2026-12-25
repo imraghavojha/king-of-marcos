@@ -14,6 +14,7 @@ import { calm, voiced } from './voice.ts';
 import { CHAIR, life, things } from './life.ts';
 import { door, doorGoal, heard, mast, opened, roofGoal, hush, sleepers, spoken, talk as aboveTalk } from './above.ts';
 import { arrived, BALES, cut, lift, liftGoal, liftTalk, LOADING, LOADS, NEAR, riding } from './shaft.ts';
+import { brought, reserve } from './reserve.ts';
 import { crate, edge, waits } from './crate.ts';
 import { delivered, drive, driveGoal, driveTalk, strays } from './drive.ts';
 import { alone, archive, bearers, belowTalk, carried, empties, fetch, lastGoal, leaves, light, pact, ROPES, sawsDone, sawsGoal, BEAM, beam, FRAME, wardDone, wardGoal } from './below.ts';
@@ -128,7 +129,7 @@ const talk: Beat[] = [
 ];
 /** Somebody has gone out of the house, whatever he was asked in there. */
 const away: Beat = { id: 'away', when: leaves, actions: [{ goto: 'out' }] };
-const always = [...tower, ...talk, alive('apart', apart), alive('dazed', dazed)];
+const always = [...tower, ...talk, alive('apart', apart), alive('dazed', dazed), alive('reserve', reserve)];
 
 export default {
   // Nobody rings in there: half of the way down is somebody holding his breath.
@@ -198,9 +199,9 @@ export default {
         ...always,
         { id: 'crackle', when: (c) => c.elapsed > 9 && !c.used('radio') && !c.used('answer'), gap: 1, actions: [cue('radio/calls')] },
         { id: 'called', when: (c) => since(c, 'radio/answered') > 0.6, actions: [lines.call] },
-        { id: 'climbs', when: (c) => since(c, 'fell/0') > 3, actions: [{ send: ['climber', 'climber', 'levy'], from: 'roofB' }] },
+        { id: 'climbs', when: (c) => since(c, 'fell/0') > 3 && !brought(c, 'climbs'), actions: [{ send: ['climber', 'climber', 'levy'], from: 'roofB' }] },
         // While one of them holds the mast, the others hold the roof.
-        { id: 'climbs2', when: (c) => c.work('mast') > 0.2 || c.used('mast'), actions: [{ send: ['climber', 'levy', 'climber', 'manAtArms'], from: 'gap' }] },
+        { id: 'climbs2', when: (c) => (c.work('mast') > 0.2 || c.used('mast')) && !brought(c, 'climbs2'), actions: [{ send: ['climber', 'levy', 'climber', 'manAtArms'], from: 'gap' }] },
       ],
       // Not to somebody who is on the stairs already.
       nudge: (c) => (since(c, 'fell/0') < 0 ? [lines.idleRadio] : lowest(c) > 11 ? [lines.idleRoof] : undefined),
@@ -221,7 +222,7 @@ export default {
       pressure: { limit: 8, mobs: false, specials: false, every: [16, 24], rest: [18, 30], mix: ropes },
       beats: [
         ...always,
-        { id: 'after', when: (c) => c.elapsed > 4 && c.used('answer') && highest(c) > 10, actions: [{ send: ['climber', 'manAtArms', 'levy', 'climber'], from: 'eleven' }] },
+        { id: 'after', when: (c) => c.elapsed > 4 && c.used('answer') && highest(c) > 10 && !brought(c, 'after'), actions: [{ send: ['climber', 'manAtArms', 'levy', 'climber'], from: 'eleven' }] },
         { id: 'knock', once: false, when: (c) => !c.counters['guard/found'] && c.elapsed % 7 < 0.5, actions: [cue('nine/knock')] },
         { id: 'who', gap: 3, when: (c) => (c.elapsed > 13 || highest(c) < 11) && calm(c), actions: [lines.knock] },
         { id: 'lamps', when: (c) => lowest(c) <= 10, actions: [cue('ten/lamps')] },
@@ -291,9 +292,9 @@ export default {
       beats: [
         ...always,
         { id: 'sewers', when: (c) => lowest(c) <= 5 && !!c.near('five', 14) && mark(c, 'five/seen'), actions: [cue('five/seen'), lines.red] },
-        { id: 'watch', gap: 8, when: (c) => since(c, 'five/seen') > 14, actions: [{ send: ['manAtArms', 'levy', 'spearman', 'levy'], from: 'four' }] },
+        { id: 'watch', gap: 8, when: (c) => since(c, 'five/seen') > 14 && !brought(c, 'watch'), actions: [{ send: ['manAtArms', 'levy', 'spearman', 'levy'], from: 'four' }] },
         // The second time somebody down there has understood, and sends men to pull it in.
-        { id: 'pull-in', when: (c) => c.counters['cloth/times'] === 1 && since(c, 'cloth/hung') > 1 && since(c, 'cloth/hung') < 9, actions: [{ send: ['manAtArms', 'climber', 'spearman', 'levy', 'levy'], from: 'four', horn: true }] },
+        { id: 'pull-in', when: (c) => c.counters['cloth/times'] === 1 && since(c, 'cloth/hung') > 1 && since(c, 'cloth/hung') < 9 && !brought(c, 'pull-in'), actions: [{ send: ['manAtArms', 'climber', 'spearman', 'levy', 'levy'], from: 'four', horn: true }] },
       ],
       nudge: () => [lines.idleRed],
       settle: [],

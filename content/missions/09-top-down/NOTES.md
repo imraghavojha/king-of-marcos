@@ -108,4 +108,11 @@ Then it hangs, quite still, until everybody has faced it for half of the time. F
 
 **Never** · Falling people, or faces in the dust. Whoever of theirs is still up there is gone before a stage goes.
 
+**Three and four players** (`reserve.ts`, `../nearer.ts`; with one or two nothing of it runs). One game with four, seed 1, before it was changed:
+- `cloth`, 104 of 106 s dangerous, never five near, five within 25 m in 80 %: that is the pond outside, the racks one or two floors above and the stores. Of the four of `watch` and the five of `pull-in` one at a time is within 25 m.
+- `lift`, 38 of 53 s, five near in 7 %, five within 25 m in 52 %: those who run down after them come one lot after the other (`AFTER` in `shaft.ts`, already from two sides), the ranks and the hospital only look on.
+- `roof` and `knocking`, 63 of 77 s, five near in 25 and 2 %: the feast is awake, the sleepers are not, and those who climb up are the only ones to come. The other acts are quiet because they are meant to be.
+
+What moves: the five groups the beats send (`climbs`, `climbs2`, `after`, `watch`, `pull-in`) start on the steps or the next floor nearest to the players where nobody sees them, half of them at once and half from another side nine seconds later. The stands of the pictures and small scenes (racks, sewers, sleepers, hospital) stay as they are.
+
 **Checks** · `tests/missions/top-down-1`, `-2` and `-4` play crews of one, two and four to the end and look at every floor under every foot; `top-down` has the building, `top-down-way` what is between the stairs, `top-down-life` the small situations. `npm run lab -- moments 09 --draw --seed 1`: can the leaning half be missed? Every part of it is counted by itself.
