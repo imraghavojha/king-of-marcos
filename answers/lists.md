@@ -5,7 +5,32 @@ List a took 84.6 min (01:59:47-03:24:25 UTC; about 9 min of it beside a second c
 Seeds 1, 2, 3 (blocked: seed 1). Pack names as in tools/cloud/inputs.json (newest cloud-inputs-1224-1715); buildings index 6c0f61d8. "Before": not counted, the order brings no numbers.
 The tests write an untracked `tools/city/heroes/quad-academic/facets.json`, so testers.sh calls the folder "changed". No tracked file differs from the commit.
 
-Re-counts (toll-road test alone, blocked 03/08/16 with three seeds, moments 01/02, red tests on the build before) are still running.
+## In short
+- **Tests:** none is newly red: the same 15 test names are red on 993f1e0f (origin/build, taken as "the build before").
+- **Moments:** 15 missions have a big moment; 01, 02, 06, 08, 12, 14 are OUTSIDE.
+- **Whole games:** all 96 finished. 0 of 32 rows are inside every bar. Downs alone: 6 of 16 in the bar, 8 too few, 2 too many. With four: 3 in the bar, 13 too few, 0 too many. Somebody was put at the goal in 12 rows (01 four, 02 alone, 02 four, 07 alone, 09 alone, 12 alone, 13 alone, 13 four, 14 alone, 14 four, 16 alone, 16 four).
+- **Show nothing:** with three seeds, soldiers in 03 (29 %) and 08 (18 %) are at 15 % or more.
+
+## Seconds to look at (seed, minute:second of the game)
+| Mission, act | When | What happens there |
+|---|---|---|
+| 13 tower, alone | seed 3, 5:14 | 71 s quiet |
+| 11 run, four | seed 1, 6:31 | 68 s quiet |
+| 14 store, gun, last, alone | seed 1 5:42 and 6:42; seed 2 7:50 and 16:02; seed 3 8:03 | put at the goal |
+| 13 tower and out, four | seed 1 7:19, 9:35, 11:37; seed 2 8:26 | put at the goal |
+| 01 truck and drive, four | seed 1 5:25; seed 2 15:11; seed 3 6:49 | put at the goal |
+| 02 fare | alone seed 2 7:12, seed 3 6:40; four seed 1 7:27 | put at the goal |
+| 03 supper | seed 1, 4:56 | 42 of 42 show nothing at a falling |
+| 08 swords | seed 1, 3:36 | 13 of 30 show nothing at a death |
+| 16 quad | seed 3, 7:11 | 14 of 24 show nothing at a death |
+
+The other places where somebody was put at the goal (07, 09, 12, 13 alone, 14 four, 16) are in table 2. The moments report gives seeds and percentages, no times.
+
+## Left out, and what to hold against these numbers
+- Nothing of either list was left out. Mission 11 has no big moment to count.
+- Table 2 has the whole-game line of every mission and crew, not the single acts (the order names none); their rows are in `lists-acts-NN.txt`.
+- "Before" numbers for moments, games and blocked were not counted.
+- List a's 84.6 min includes the overlap described under "Timing". Moments 01 and 02 counted again alone gave the same summaries, in 154 and 642 s instead of 209 and 788, so list a alone is likely 81 to 82 min (an estimate).
 
 ## 1. Moments (bar: 6 of 7 in two seeds; first hit and finish missed by nobody)
 | Mission | every step, seen by (of 7) in seeds 1/2/3 | steps that fail | first hit and finish (nobody may miss) | Result |
@@ -136,7 +161,7 @@ Put at the goal means the player stood still two minutes and was helped: read th
 | 16 | 56/469 (12 %) | 0/256 (0 %) | 17 / 6 / 13 % | ok |
 
 ## 4. Tests: 322 files, 3174 pass, 16 fail, 17 skip
-No list of red tests of the build before came with the order. `tests/missions/toll-road.test.ts` counts among the 16 but is only "not finished after 240 s": alone it did not finish within 240 s either, and run directly without the limit it passed 110 of 110 in 636 s. It is not red.
+No list of red tests of the build before came with the order. `tests/missions/toll-road.test.ts` counts among the 16 but is only "not finished after 240 s": run again by itself it still did not finish in 240 s, and run directly without the limit it passed 110 of 110 in 636 s. It is not red.
 
 The other 15 are red. I ran their 10 files on 993f1e0f: each of the same test names is red there too, so **none is new**. `tests/missions/water.test.ts` shows only "test failed" in that run; run directly there it gives 48 of 49, and the one is the same "the ramp goes…" test.
 
