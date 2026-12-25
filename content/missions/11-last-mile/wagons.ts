@@ -547,8 +547,9 @@ export function inside(c: C): Vec3 {
   if (lost && flat(her(c), PIN) < 160 && c.counters.her === HER.taken && !foot) return toward(c, 'before');
   // On foot first past the end of the ditch, and only then to the pin. Up the middle of the street they shoot.
   // Once somebody is there it stays the pin till he is well back in the street, or the mark jumps to and fro at the end of the ditch.
+  // The line lies three metres before YARD: whoever stops a step short of the mark has got there as well.
   const there = (line: number) => up(c).some((p) => p.vehicle === null && past(p.position) > line && flat(p.position, PIN) < 40);
-  c.counters['camp/yard'] = there(c.counters['camp/yard'] ? -14 : -1) ? 1 : 0;
+  c.counters['camp/yard'] = there(c.counters['camp/yard'] ? -14 : -4) ? 1 : 0;
   if (foot && !lost && !c.counters['camp/yard']) return YARD;
   return foot || lost ? PIN : lane(c, COVER);
 }

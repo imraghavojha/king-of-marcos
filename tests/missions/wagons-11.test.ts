@@ -363,3 +363,10 @@ test('beside the gardens the mark does not jump to and fro: once past the ditch 
   for (const on of [-1.3, -0.8, -2.6, -4.5]) assert.equal(at(on), true, `${on} m past the wall`);
   assert.equal(at(-20), false, 'and from the street again the same way as before');
 });
+
+test('whoever stands at the mark beside the gardens is sent on to the chain, and so is whoever stands at the wagons', () => {
+  // He stops a step before the mark, as everybody does. It lay on the line behind which it goes on, and he stood there till he crossed it by chance.
+  const to = (right: number, on: number) => { const g = start(); run(g, 0.2, { at: spot(right, on), each: alone }); return flat(inside(g.runtime as never), PIN) < 1; };
+  for (const [right, on] of [[14, -2], [13.4, -2.1], [15, -2.6], [2, -1.3], [-4.8, -1.1]]) assert.ok(to(right, on), `${right} ${on}: goes on`);
+  for (const [right, on] of [[14, -8], [4, -9], [9, -25]]) assert.ok(!to(right, on), `${right} ${on}: first past the end of the ditch`);
+});
