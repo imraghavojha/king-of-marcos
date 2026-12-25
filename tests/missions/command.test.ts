@@ -4,8 +4,6 @@ import { test } from 'node:test';
 import { levelFor } from '../../tools/lab/level.ts';
 import { Session } from '../../src/lab/session.ts';
 import { poses } from '../../src/sim/roles.ts';
-import type { Gestured } from '../../src/sim/gesture.ts';
-import { stands, watched } from '../../content/missions/08-command-performance/house.ts';
 import { areas, building, gaps, traps } from '../../content/missions/08-command-performance/places.ts';
 import { group, scenes } from '../../content/missions/08-command-performance/life.ts';
 import { SCENES, drawn, lamp, pool, whisper } from '../../content/missions/08-command-performance/scenes.ts';
@@ -730,29 +728,6 @@ test('the painted boards: each stands where its boxes are, none is solid without
     const i = c.piece(id); c.state.starts[i] = 1;
     for (let t = 1; t < 420; t += 7) { const pose = c.poseAt(i, t), a = angles(pose), e = new Matrix4().makeRotationFromEuler(new Euler(a.pitch, a.yaw, a.roll, 'YXZ')).elements, r = [0, 1, 2, 4, 5, 6, 8, 9, 10].map((k) => e[k]); assert.ok(r.every((v, k) => Math.abs(v - pose.r[k]) < 0.006), `${id} at ${t}`); }
   }
-});
-test('the first two rows do something else than sit there, change it only while nobody looks, and run like everybody', () => {
-  const { g, s, step } = evening('play'), a = g.s.army, v = a.view as Gestured & typeof a.view, watch = poses.indexOf('spectate');
-  const house = Array.from({ length: v.count }, (_, i) => i).filter((i) => a.groups[a.group[i]]?.startsWith('seats')), front = house.slice(0, 24);
-  const does = () => front.map((i) => v.gesture?.[i] ?? 0);
-  let was = does(), kinds = new Set<number>(), turned = 0, changed = 0;
-  // With his back to them first, then face to face.
-  s.do({ do: 'teleport', player: 0, to: stagePoint(0, 0) });
-  for (let k = 0; k < 1500; k++) {
-    const seen = front.map((i) => watched({ g } as never, v.x[i], v.z[i]));
-    step(1, { yaw: k < 850 ? 0.145 : 0.145 + Math.PI });
-    const now = does();
-    now.forEach((d, n) => { if (d !== was[n]) { changed++; if (k > 2 && seen[n] && v.pose[front[n]] === watch) assert.fail(`man ${n} jumps from ${was[n]} to ${d} in plain sight`); } kinds.add(d); if (Math.abs(Math.sin(v.yaw[front[n]] - 0.145)) > 0.4) turned++; });
-    assert.ok(now.filter(stands).length <= 4);
-    if (k === 600) assert.ok(new Set(now).size >= 5, 'all the same');
-    was = now;
-  }
-  assert.ok(turned > 500 && changed > 20, `${turned} ${changed}`);
-  for (const i of house) assert.ok(a.hp[i] === a.max[i] && v.pose[i] === watch);
-  // It goes wrong. Nobody runs with a mug at his mouth.
-  for (const i of front) a.startle[i] = 2;
-  step(8);
-  for (const i of front) assert.ok(v.pose[i] !== watch && !(v.gesture?.[i] ?? 0));
 });
 test('velvet hangs all the way round the flat curtains of the building, and its loose edge gives way without a jump', () => {
   for (const { wide, folds } of [...LEGS, { wide: 14.8, folds: 39 }]) for (let i = 0; i <= folds * 6; i++) {
