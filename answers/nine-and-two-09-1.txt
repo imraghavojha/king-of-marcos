@@ -1,0 +1,26 @@
+09-top-down, 1, seed 1: 15:52 finished
+09-top-down, 1, seed 2: 10:51 finished
+09-top-down, 1, seed 3: 10:31 finished
+09-top-down, 1, seed 4: 11:06 finished
+09-top-down, 1, seed 5: 10:38 finished
+09-top-down, 1, seed 6: 10:34 finished
+09-top-down, 1, seed 7: 11:31 finished
+09-top-down, 1, seed 8: 12:01 finished
+## 09-top-down, alone, 8 games (seed 1, 2, 3, 4, 5, 6, 7, 8)
+finished 8 of 8; 10:31 to 15:52 minutes; downs in ten minutes 1.1 (bar 1 to 2.5: ok); longest quiet 29 s in lift at 6:34 (seed 8); put at the goal 2x: lift 7:20 (seed 1), saws 13:34 (seed 1)
+
+| act | games | length | near | attacks | longest quiet | health a minute | downs in 10 min |
+|---|---|---|---|---|---|---|---|
+| roof | 8 | 1:05 to 1:35 | 98% | 7% | 2 s at 1:04 (seed 2) | 21 | 1.8 |
+| knocking | 8 | 0:10 to 0:39 | 98% | 12% | 3 s at 1:36 (seed 2) | 202 | 0.0 |
+| door | 8 | 0:26 to 0:40 | 34% | 1% | 15 s at 1:41 (seed 3) | 0 | 0.0 |
+| down | 8 | 0:59 to 1:22 | 0% | 0% | 12 s at 3:48 (seed 8) | 0 | 0.0 |
+| lean | 8 | 0:31 to 0:56 | 35% | 6% | 7 s at 3:12 (seed 6) | 1 | 0.0 |
+| cloth | 8 | 1:13 to 3:24 | 97% | 19% | 3 s at 4:39 (seed 6) | 40 | 2.2 |
+| lift | 8 | 0:51 to 1:53 | 83% | 9% | 29 s at 6:34 (seed 8) | 19 | 1.1 |
+| ward | 8 | 0:58 to 1:14 | 58% | 0% | 21 s at 7:29 (seed 4) | 0 | 0.0 |
+| saws | 8 | 0:39 to 3:47 | 84% | 10% | 5 s at 7:36 (seed 5) | 35 | 4.5 |
+| last | 8 | 0:39 to 0:53 | 31% | 0% | 12 s at 11:59 (seed 1) | 0 | 0.0 |
+| drive | 8 | 1:21 to 1:35 | 4% | 0% | 16 s at 12:51 (seed 1) | 0 | 0.0 |
+| look | 8 | 0:15 | 0% | 0% | 4 s at 13:37 (seed 1) | 0 | 0.0 |
+exit 1
