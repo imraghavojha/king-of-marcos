@@ -1,0 +1,45 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+22.8 min in 609 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **11-last-mile** | **all** | **498** | 645 | 432 | 893 | 0 | 1, 23 min |
+| 11 | horses in another body | 154 | 160 | 97 | 98 | | |
+| 11 | horses jumps | 70 | 144 | 0 | 0 | | |
+| 11 | soldiers in another body | 50 | 55 | 0 | 0 | | |
+| 11 | horses in a wall, house or prop | 41 | 57 | 19 | 21 | | |
+| 11 | players in another body | 39 | 40 | 5 | 6 | | |
+| 11 | soldiers jumps | 27 | 43 | 0 | 0 | | |
+| 11 | horses appears in sight | 17 | 17 | 0 | 0 | | |
+| 11 | people of the stage vanishes in sight | 16 | 16 | 0 | 0 | | |
+| 11 | horses vanishes in sight | 15 | 15 | 0 | 0 | | |
+| 11 | players jumps | 12 | 12 | 5 | 5 | | |
+| 11 | soldiers appears in sight | 11 | 11 | 0 | 0 | | |
+| 11 | people of the stage jumps | 7 | 13 | 0 | 0 | | |
+| 11 | people of the stage appears in sight | 7 | 7 | 0 | 0 | | |
+| 11 | players in a wall, house or prop | 6 | 6 | 0 | 0 | | |
+| 11 | cars in another body | 5 | 5 | 1 | 1 | | |
+| 11 | soldiers vanishes in sight | 5 | 5 | 0 | 0 | | |
+| 11 | soldiers above the floor | 4 | 11 | 3 | 3 | | |
+| 11 | soldiers in a wall, house or prop | 4 | 8 | 1 | 1 | | |
+| 11 | cars in a wall, house or prop | 3 | 3 | 2 | 3 | | |
+| 11 | soldiers in the floor | 3 | 4 | 1 | 1 | | |
+| 11 | horses above the floor | 1 | 5 | 0 | 0 | | |
+| 11 | people of the stage in another body | 1 | 1 | 0 | 0 | | |
+| 11 | soldiers turns at once | 0 | 0 | 277 | 688 | | |
+| 11 | dogs turns at once | 0 | 0 | 19 | 47 | | |
+| 11 | horses turns at once | 0 | 0 | 2 | 19 | | |
+| 11 | dogs above the floor | 0 | 4 | 0 | 0 | | |
+| 11 | dogs jumps | 0 | 2 | 0 | 0 | | |
+| 11 | dogs in a wall, house or prop | 0 | 1 | 0 | 0 | | |
+
+### 11-last-mile
+1. **pack/cavalry** in another body, act gold: 179 cases, 106 severe, 105 of them in sight, in 1 of 1 games. In rider pack/cavalry, 0.43 m for 11.6 s, 9.1 m from a player at 21:06 (step 37997), 4 players, seed 1. At -1438.7 24.4 -84.5; -1485.0 24.9 -153.9; -1476.9 24.9 -155.6; -1478.8 25.5 -164.9.
+2. **pack/manAtArms** in another body, act run: 17 cases, 17 severe, 17 of them in sight, in 1 of 1 games. In car driven pickup, 0.58 m for 20.8 s, 1 m from a player at 5:14 (step 9440), 4 players, seed 1. At -536.0 -3.1 293.7; -534.8 -3.7 303.4; -513.0 -13.0 440.4; -511.5 -18.8 526.3.
+3. **camp/meet/cavalry** in another body, act gold: 37 cases, 23 severe, 23 of them in sight, in 1 of 1 games. In rider pack/cavalry, 0.45 m for 6.4 s, 6.7 m from a player at 20:54 (step 37647), 4 players, seed 1. At -1484.2 26.2 -175.3; -1473.2 25.4 -168.5; -1490.6 25.4 -165.6; -1477.3 26.4 -183.0.
+4. **pack/cavalry** in a wall, house or prop, act gold: 43 cases, 25 severe, 24 of them in sight, in 1 of 1 games. In parked car 1252, 0.8 m for 3.1 s, 7.1 m from a player at 19:59 (step 35992), 4 players, seed 1. At -1265.8 18.5 107.0; -1472.3 26.4 -187.5; -1460.2 25.3 -169.5; -1463.4 26.1 -192.4.
+5. **pack/cavalry** jumps, act chase: 30 cases, 30 severe, 12 of them in sight, in 1 of 1 games. 1.8 m for 15.9 s, 2.2 m from a player at 3:27 (step 6236), 4 players, seed 1. At -31.8 -30.6 413.6; 126.5 -35.9 381.7; 223.2 -37.7 331.7; 228.5 -37.7 315.9.
+6. **pack/cavalry** jumps, act run: 52 cases, 52 severe, 24 of them in sight, in 1 of 1 games. 2.04 m for 1.6 s, 2.9 m from a player at 5:32 (step 9960), 4 players, seed 1. At -686.1 10.0 -79.8; -703.9 11.5 58.2; -692.5 11.2 62.1; -713.3 12.2 49.3.
+7. **pack/manAtArms** in another body, act chase: 6 cases, 6 severe, 6 of them in sight, in 1 of 1 games. In car driven pickup, 0.58 m for 20.8 s, 2.1 m from a player at 2:40 (step 4814), 4 players, seed 1. At 314.5 -36.3 -95.3; 293.1 -36.1 -104.8; 269.7 -35.7 -111.6; -203.4 -21.8 -233.4. Moved by `content/missions/11-last-mile/bed.ts:152 < content/missions/11-last-mile/index.ts:25 < content/missions/11-last-mile/index.ts:24`
+8. **pack/manAtArms** in another body, act chase: 6 cases, 6 severe, 6 of them in sight, in 1 of 1 games. In car driven pickup, 0.58 m for 11.6 s, 2.1 m from a player at 3:25 (step 6167), 4 players, seed 1. At -476.7 3.4 -228.6; -622.0 11.3 -95.8.
+9. **pack/manAtArms** in another body, act ride: 5 cases, 5 severe, 5 of them in sight, in 1 of 1 games. In car driven pickup, 0.58 m for 20.8 s, 1 m from a player at 15:06 (step 27201), 4 players, seed 1. At -1254.1 22.3 47.1; -1247.8 18.0 95.4; -1264.4 18.7 119.7.
+10. **pack/cavalry** in another body, act chase: 8 cases, 5 severe, 4 of them in sight, in 1 of 1 games. In rider pack/cavalry, 0.33 m for 5.5 s, 2.7 m from a player at 2:53 (step 5216), 4 players, seed 1. At 331.7 -37.4 146.4; 342.4 -37.6 139.6; 418.2 -39.9 5.5; -32.1 -30.7 -258.3.
