@@ -1,7 +1,7 @@
 # trial-01-16 (commit 08238fc9)
 
 - **Order 1 (moments 01): holds.** Every step is seen by 6 of 7 in two of three seeds, `wing` included (7/7/6). But `quiet`, the finish, is 6/5/6, and the lab's own line "nobody may miss the finish" says MISSED.
-- **Order 2 (acts 01): does not hold.** All 12 games finish, but with four players somebody was put at the goal twice (before: 5 times). No rules were checked: this counter has none.
+- **Order 2 (acts 01): does not hold.** All 12 games finish, but with four players somebody was put at the goal twice (before: 5 times). The acts counter checks no rules; a separate check (`npm run lab -- 01`) lists three broken ones.
 - **Order 3 (16 `wall`): does not hold.** Alone: 5.2 downs in ten minutes (bar 1 to 3) and a quiet of 10 s or less in only 3 of 6 games. Four: 1.6 downs (bar 2 to 4). Near and health hold.
 - **Order 4 (moments 16, `breach`): does not hold.** In seed 2 only 5 of 7 see `light` (seeds 1, 2, 3: 7/5/6), and `hand` is over 5 % near the lens (4/8/6 %). Nobody misses the first hit (`goes`) or the finish (`turns`).
 
@@ -59,6 +59,17 @@ four at the goal when nobody has come closer than the best so far for two minute
 
 This is a bot's behaviour meeting the rule "a carrier within 9 m of the truck" (`content/missions/01-quiet-hours/index.ts`, `carried`). I do not say whether people would do the same.
 Nobody was seen hanging on the apartment floors, landings or doorsteps in these two games; I did not trace the other ten.
+
+### Rules (extra, not in the order's command)
+`npm run lab -- 01 --budget 480` (the short check of docs/TESTERS.md; default seeds). 20 of up to 43 games ran in 506 s, 19 finished; **no time for 23**, so this check is half done.
+
+| rule | act | when | what |
+|---|---|---|---|
+| stranger lost | run | 8:45, stranger 1 | 243 s without getting nearer, 198 m to go, at (3741, -38, -339) |
+| stranger lost | armed | 23:20, stranger 1 | 243 s without getting nearer, 79 m to go, at (3574, -32, -346) |
+| snapshot | overpass | 9:55, wanderer 1 | 40 KB/s for one player, 40 are allowed, at (2591, -25, -442) |
+
+"Stranger" is a bot that does not look at the marker. Stranger 2 found the way in all 6 acts.
 
 ## Order 3: mission 16, act `wall`, seeds 1-6
 Script: `tools/lab/zz-wall.sh` and `.ts` from origin/cloud/mission-16 (not in the commit), run as its own node command, one output file a game, 4 side by side.
