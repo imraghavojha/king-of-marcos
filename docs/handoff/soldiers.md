@@ -48,6 +48,8 @@ The old patch files are gone, the commits replace them.
 - `tests/sim/shock.test.ts` is somebody else's (blast waves); ours is `strike.test.ts`.
 
 ## 6. Others
+**`pots.patch` is not yours.** It is Gun feel's (the thrown smoke pots) and not finished: two tests in `squad.test.ts` are red because small squads became weaker, and the lead decides that first. Neither apply nor change it.
+
 Physical bodies builds pushes (`jostle.ts`). They may ask about one line in `strike()` in `army.ts` (no melee blow for 0.7 s after a hard push); conditions: rather no blow begins than one that swings through him, once per push, not renewed. Count theirs without the glance. They do not touch `glance.ts`, you do not touch `jostle.ts`, `kick.ts`, `slide.ts`, `space.ts`.
 
 ## 7. Not proven
