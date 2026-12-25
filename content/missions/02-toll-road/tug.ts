@@ -129,7 +129,7 @@ function tells(c: C, plan: string, phase: string, at: Vec3) {
   if (band) { band.phase = phase; band.since = c.tick; }
   host(c).events.push({ type: 'mission', id: host(c).mission.id, phase: `band/${plan}/${phase}`, at: [...at] });
 }
-const claims = (c: C) => { if (c.tick % 5 === 0) gather(c, CLAIM, 'claim', 60); };
+const claims = (c: C) => { if (c.tick % 5 === 0) gather(c, CLAIM, 'claim', 26); };
 const rope = (c: C) => {
   const band = bandOf(c, 'tug'), a = host(c).s.army;
   return band ? band.slots.filter((i, k) => band.roles[k] === 0 && a.view.id[i] === band.men[k] && a.hp[i] > 0 && !a.panic[i]) : [];

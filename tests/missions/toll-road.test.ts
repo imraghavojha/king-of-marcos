@@ -1211,6 +1211,11 @@ test('the batteries: whoever came after them loses them in the dark, and nobody 
   // Alone nobody comes but those one can see: on foot, and not one with a bow.
   assert.ok(come().length >= 3, `now they have heard it: ${come().length}`);
   assert.ok(come().every((i) => UNITS[a.view.unit[i]] !== 'crossbowman'));
+  // For him the quick ones, and they walk up like anybody on that road. Only close to the cart do they run: from sixty metres off they were shot on the way.
+  assert.ok(men(g, 'claim').every((i) => UNITS[a.view.unit[i]] !== 'spearman'), 'for one man alone nobody with a spear');
+  const cart = c.prop('cart/pull')!, dist = (i: number) => Math.hypot(a.view.x[i] - cart.position[0], a.view.z[i] - cart.position[2]);
+  let ran = 0;
+  hold(g, 12, 0, () => { const runs = men(g, 'claim').filter((i) => a.band[i]); if (runs.length && !ran) { ran = 1; assert.ok(Math.min(...runs.map(dist)) < 27, `they run from ${Math.min(...runs.map(dist))} m`); } return !!ran; });
   assert.equal(g.s.director.enabled, false);
   const two = start(2, 'batteries');
   hold(two, 0.5);
@@ -1219,6 +1224,8 @@ test('the batteries: whoever came after them loses them in the dark, and nobody 
   walk(two, [2403, -28.7, -360], { use: Button.use });
   hold(two, 1.5);
   assert.equal(two.s.director.enabled, true, 'two of them: one can watch the road');
+  hold(two, 25, 0, () => men(two, 'claim').length >= 3);
+  assert.ok(men(two, 'claim').some((i) => UNITS[two.s.army.view.unit[i]] === 'spearman'), 'for two of them the same as ever');
 });
 test('whoever hangs over the edge alone is shot at and not hit: his hands are full', () => {
   const g = start(1, 'out'), c = g.runtime, p = g.s.players[0], a = g.s.army;

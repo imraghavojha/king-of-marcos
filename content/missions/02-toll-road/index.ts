@@ -85,7 +85,9 @@ const behind = (c: C, side = 0): Vec3 => {
 /** They want the batteries from whoever has them, see `claim` in tug.ts. For each player more there is one more from the same side, and from three on also somebody from a third, with bows: three of them have their hands free. */
 const claimants = (c: C, side: number, ...units: UnitId[]) => {
   const n = c.players.length;
-  c.act(send([...units, ...(['spearman', 'penitent', 'penitent'] as const).slice(0, n - 1)], behind(c, side), CLAIM));
+  // Somebody alone looks one way at a time. Those with a spear were dead before they had crossed the car park, so for him the quick ones come.
+  const first = n > 1 ? units : units.map((u) => (u === 'spearman' ? 'penitent' : u));
+  c.act(send([...first, ...(['spearman', 'penitent', 'penitent'] as const).slice(0, n - 1)], behind(c, side), CLAIM));
   if (n > 2) c.act(send(['crossbowman', 'penitent', 'crossbowman', 'penitent', 'spearman'].slice(0, n + 1) as UnitId[], behind(c, 2), CLAIM));
   return true;
 };
