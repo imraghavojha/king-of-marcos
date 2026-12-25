@@ -1,0 +1,32 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+8.7 min in 150 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **06-home-court** | **all** | **353** | 692 | 210 | 721 | 0 | 1, 9 min |
+| 06 | soldiers above the floor | 201 | 365 | 25 | 90 | | |
+| 06 | soldiers vanishes in sight | 51 | 51 | 0 | 0 | | |
+| 06 | players in another body | 33 | 33 | 9 | 9 | | |
+| 06 | soldiers jumps | 23 | 85 | 0 | 0 | | |
+| 06 | soldiers in another body | 12 | 48 | 34 | 95 | | |
+| 06 | soldiers in a wall, house or prop | 10 | 78 | 1 | 3 | | |
+| 06 | people of the stage in another body | 10 | 14 | 1 | 3 | | |
+| 06 | soldiers appears in sight | 9 | 9 | 0 | 0 | | |
+| 06 | soldiers in the floor | 3 | 3 | 4 | 14 | | |
+| 06 | soldiers in a moving piece | 1 | 1 | 0 | 0 | | |
+| 06 | soldiers turns at once | 0 | 0 | 130 | 496 | | |
+| 06 | dogs turns at once | 0 | 0 | 6 | 9 | | |
+| 06 | dogs in a wall, house or prop | 0 | 3 | 0 | 0 | | |
+| 06 | people of the stage jumps | 0 | 2 | 0 | 0 | | |
+| 06 | people of the stage in a wall, house or prop | 0 | 0 | 0 | 2 | | |
+
+### 06-home-court
+1. **host/levy** above the floor, act yard: 130 cases, 127 severe, 127 of them in sight, in 1 of 1 games. 0.24 m above it for 13.7 s, 35.3 m from a player at 1:01 (step 1845), 4 players, seed 1. At 540.0 -37.4 60.1; 535.0 -37.4 51.1; 535.0 -37.4 69.1; 540.0 -37.4 78.1.
+2. **home#/levy** above the floor, act star: 66 cases, 66 severe, 66 of them in sight, in 1 of 1 games. 4.46 m above it for 44.3 s, 29.1 m from a player at 8:42 (step 15681), 4 players, seed 1. At 651.1 -36.2 108.0; 658.9 -36.2 110.0; 666.9 -36.2 108.0.
+3. **host#/levy** above the floor, act roof: 159 cases, 158 severe, 0 of them in sight, in 1 of 1 games. 0.21 m above it for 43.4 s, 33.2 m from a player at 7:16 (step 13091), 4 players, seed 1. At 539.0 -37.4 102.4; 540.0 -37.4 65.5; 533.0 -37.4 93.4; 534.0 -37.4 72.5.
+4. **flood#/levy** vanishes in sight, act board: 30 cases, 30 severe, 30 of them in sight, in 1 of 1 games. for 0.0 s, 5.3 m from a player at 5:19 (step 9571), 4 players, seed 1. At 581.6 -36.1 82.8; 618.4 -36.1 80.5.
+5. **host/levy** in another body, act doors: 52 cases, 7 severe, 5 of them in sight, in 1 of 1 games. In man host/levy, 0.33 m for 1.6 s, 37.9 m from a player at 1:16 (step 2306), 4 players, seed 1. At 532.3 -37.9 74.7; 538.4 -37.7 81.5; 532.7 -38.3 56.3; 534.0 -37.8 90.4.
+6. **host/levy** jumps, act doors: 18 cases, 18 severe, 18 of them in sight, in 1 of 1 games. 0.76 m for 0.0 s, 38.5 m from a player at 1:10 (step 2103), 4 players, seed 1. At 534.0 -38.2 51.1.
+7. **host/levy** turns at once, act doors: 139 cases, 0 severe, 0 of them in sight, in 1 of 1 games. 1.71 radians for 0.0 s, 26.9 m from a player at 1:13 (step 2202), 4 players, seed 1. At 538.0 -37.7 82.0; 534.0 -37.8 72.0; 540.0 -37.6 66.0; 531.9 -37.9 88.5.
+8. **home#/sergeant** above the floor, act star: 3 cases, 3 severe, 3 of them in sight, in 1 of 1 games. 4.44 m above it for 41.6 s, 28.5 m from a player at 8:19 (step 14973), 4 players, seed 1. At 660.0 -36.2 104.0; 667.9 -36.2 109.0.
+9. **flood#/spearman** vanishes in sight, act board: 11 cases, 11 severe, 11 of them in sight, in 1 of 1 games. for 0.0 s, 14.1 m from a player at 5:10 (step 9300), 4 players, seed 1. At 580.8 -36.1 82.6.
+10. **host/bearer** above the floor, act yard: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. 0.19 m above it for 12.8 s, 38.9 m from a player at 1:01 (step 1852), 4 players, seed 1. At 539.0 -37.4 66.0; 539.0 -37.4 84.0.
