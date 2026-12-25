@@ -281,6 +281,22 @@ test('out of the corner behind the garden wall, by the arrow alone', () => {
   assert.ok(out > 0, `she is still at ${b.position.map((v) => v.toFixed(1))}, the arrow at ${g.s.objective?.target?.map((v) => v.toFixed(1))}`);
 });
 
+test('the arrow stays on her until she offers a seat: nobody stands two steps away from her and is shown nothing', () => {
+  for (const act of ['lake', 'horse']) {
+    const g = start(act), p = g.s.players[0], none: string[] = [];
+    run(g, 1);
+    const b = boat(g);
+    for (const far of [2.6, 3.2, 3.8, 4.4, 4.9, 5.2]) for (let k = 0; k < 8; k++) {
+      b.position = [SLIP[0], LAKE, SLIP[1]]; b.yaw = 0.35; b.speed = 0; b.velocity = [0, 0, 0]; b.occupants.length = 0;
+      const x = SLIP[0] + far * Math.cos(k * 0.785), z = SLIP[1] + far * Math.sin(k * 0.785);
+      p.vehicle = null; p.deck = undefined; p.stance = 'stand'; p.velocity = [0, 0, 0]; p.position = [x, Math.max(LAKE - 1.2, g.world.groundHeight(x, z, LAKE + 0.4)), z];
+      run(g, 1 / 30);
+      if (!g.s.objective?.target && p.use !== 'drive') none.push(`${far} m, ${k * 45} degrees`);
+    }
+    assert.deepEqual(none, [], act);
+  }
+});
+
 test('whoever crosses the lake by himself swims with his arms, and gets up where there is ground under him', () => {
   const g = start('lake'), n0 = crew.length - EDGE - SWIMMERS.length, swam = new Set<number>(), dry = new Map<number, number>(), v = g.s.army.view;
   run(g, 100, { each: () => SWIMMERS.forEach((_, k) => {

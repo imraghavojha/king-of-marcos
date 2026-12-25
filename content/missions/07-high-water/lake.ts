@@ -490,7 +490,7 @@ function point(c: C): Vec3 | null {
   // On her deck one waits until they have pulled her there. Whoever walks towards the rope walks into the lake.
   if (tied && !full && me.deck === b.id && flat(to!, b.position) < REACH + 3) return flat(to!, me.position) < 4 ? to! : [...b.position];
   // Nobody at the wheel, and nobody within reach who needs a hand: there is the boat. Beside her it is quiet.
-  if (to && !b.occupants.length && !(full ? flat(slip, b.position) < 12 : flat(to, b.position) < REACH && me.deck === b.id)) return flat(me.position, b.position) > (ebbs || adrift ? 2.4 : 5) ? [...b.position] : ebbs || flat(to, b.position) > 62 ? to : null;
+  if (to && !b.occupants.length && !(full ? flat(slip, b.position) < 12 : flat(to, b.position) < REACH && me.deck === b.id)) return flat(me.position, b.position) > 2.4 ? [...b.position] : ebbs || flat(to, b.position) > 62 ? to : null;
   if (!to || !next) return to ?? null;
   if (full) return slip;
   // They get out one after the other, and she waits for the last.
