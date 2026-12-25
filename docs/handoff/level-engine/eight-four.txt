@@ -1,0 +1,6 @@
+commit 2e34ca2fb980501487d9954860124c056648d413
+('08-command-performance', '4', '1', 'after') min 10.3 fin True downs 20 per10 4.85 outside 0/2224 hunts 0 hunter beside 0 {}
+('08-command-performance', '4', '2', 'after') min 8.9 fin True downs 7 per10 1.97 outside 0/2052 hunts 0 hunter beside 0 {}
+('08-command-performance', '4', '3', 'after') min 8.7 fin True downs 10 per10 2.86 outside 0/1925 hunts 0 hunter beside 0 {}
+Files: reports/ran/1224-172235-83248
+code 0

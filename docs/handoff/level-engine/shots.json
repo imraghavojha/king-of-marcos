@@ -1,0 +1,56 @@
+[
+ {
+  "eval": "const lab=window.__lab, view=game.view; lab.command({do:'god',on:true}); lab.command({do:'ammo',on:true}); lab.command({do:'teleport',player:0,to:[576.6,-29.9,88.1]});",
+  "wait": 300
+ },
+ {
+  "eval": "const lab=window.__lab, view=game.view; lab.pace(1); const from=window.__t0??=game.ctx.snapshot.tick; for(let i=0;i<900&&game.ctx.snapshot.tick<180;i++){ view.yaw=-1.6; view.pitch=-0.28;  await new Promise(r=>setTimeout(r,33)); } lab.pace(0); const v=game.ctx.snapshot.soldiers,p=game.ctx.snapshot.players[0].position,l=[]; for(let i=0;i<v.count;i++){ const d=Math.hypot(v.x[i]-p[0],v.z[i]-p[2]); if(d<60&&!v.pose[i]) l.push(d.toFixed(0)); } let n=document.getElementById('zz')??document.body.appendChild(Object.assign(document.createElement('div'),{id:'zz'})); n.style='position:fixed;left:8px;top:8px;color:#fff;font:14px monospace;z-index:99'; n.textContent=(game.ctx.snapshot.tick/30).toFixed(0)+' s, men at '+l.sort((a,b)=>a-b).join(' ')+' m';",
+  "wait": 900,
+  "out": "reports/handoff/level-engine/dark/06.png"
+ },
+ {
+  "eval": "const lab=window.__lab, view=game.view; lab.pace(1); const from=window.__t0??=game.ctx.snapshot.tick; for(let i=0;i<900&&game.ctx.snapshot.tick<600;i++){ view.yaw=-1.6; view.pitch=-0.28;  await new Promise(r=>setTimeout(r,33)); } lab.pace(0); const v=game.ctx.snapshot.soldiers,p=game.ctx.snapshot.players[0].position,l=[]; for(let i=0;i<v.count;i++){ const d=Math.hypot(v.x[i]-p[0],v.z[i]-p[2]); if(d<60&&!v.pose[i]) l.push(d.toFixed(0)); } let n=document.getElementById('zz')??document.body.appendChild(Object.assign(document.createElement('div'),{id:'zz'})); n.style='position:fixed;left:8px;top:8px;color:#fff;font:14px monospace;z-index:99'; n.textContent=(game.ctx.snapshot.tick/30).toFixed(0)+' s, men at '+l.sort((a,b)=>a-b).join(' ')+' m';",
+  "wait": 900,
+  "out": "reports/handoff/level-engine/dark/20.png"
+ },
+ {
+  "eval": "const lab=window.__lab, view=game.view; let n0; const fx=game.modules.find((m)=>m?.fx?.light)?.fx, p=game.ctx.snapshot.players[0].position; n0=document.getElementById('zz'); if(!fx) n0.textContent+=' NO FLASH FOUND'; else { fx.light([p[0]-Math.sin(view.yaw)*0.9,p[1]+1.4,p[2]-Math.cos(view.yaw)*0.9],0xffb673,60,10.5,40,true); n0.textContent+=' + flash'; }",
+  "wait": 700,
+  "out": "reports/handoff/level-engine/dark/20-flash.png"
+ },
+ {
+  "eval": "const lab=window.__lab, view=game.view; lab.pace(1); const from=window.__t0??=game.ctx.snapshot.tick; for(let i=0;i<900&&game.ctx.snapshot.tick<840;i++){ view.yaw=-1.6; view.pitch=-0.28;  await new Promise(r=>setTimeout(r,33)); } lab.pace(0); const v=game.ctx.snapshot.soldiers,p=game.ctx.snapshot.players[0].position,l=[]; for(let i=0;i<v.count;i++){ const d=Math.hypot(v.x[i]-p[0],v.z[i]-p[2]); if(d<60&&!v.pose[i]) l.push(d.toFixed(0)); } let n=document.getElementById('zz')??document.body.appendChild(Object.assign(document.createElement('div'),{id:'zz'})); n.style='position:fixed;left:8px;top:8px;color:#fff;font:14px monospace;z-index:99'; n.textContent=(game.ctx.snapshot.tick/30).toFixed(0)+' s, men at '+l.sort((a,b)=>a-b).join(' ')+' m';",
+  "wait": 900,
+  "out": "reports/handoff/level-engine/dark/28.png"
+ },
+ {
+  "eval": "const lab=window.__lab, view=game.view; let n0; const fx=game.modules.find((m)=>m?.fx?.light)?.fx, p=game.ctx.snapshot.players[0].position; n0=document.getElementById('zz'); if(!fx) n0.textContent+=' NO FLASH FOUND'; else { fx.light([p[0]-Math.sin(view.yaw)*0.9,p[1]+1.4,p[2]-Math.cos(view.yaw)*0.9],0xffb673,60,10.5,40,true); n0.textContent+=' + flash'; }",
+  "wait": 700,
+  "out": "reports/handoff/level-engine/dark/28-flash.png"
+ },
+ {
+  "eval": "const lab=window.__lab, view=game.view; lab.pace(1); const from=window.__t0??=game.ctx.snapshot.tick; for(let i=0;i<900&&game.ctx.snapshot.tick<990;i++){ view.yaw=-1.6; view.pitch=-0.28;  await new Promise(r=>setTimeout(r,33)); } lab.pace(0); const v=game.ctx.snapshot.soldiers,p=game.ctx.snapshot.players[0].position,l=[]; for(let i=0;i<v.count;i++){ const d=Math.hypot(v.x[i]-p[0],v.z[i]-p[2]); if(d<60&&!v.pose[i]) l.push(d.toFixed(0)); } let n=document.getElementById('zz')??document.body.appendChild(Object.assign(document.createElement('div'),{id:'zz'})); n.style='position:fixed;left:8px;top:8px;color:#fff;font:14px monospace;z-index:99'; n.textContent=(game.ctx.snapshot.tick/30).toFixed(0)+' s, men at '+l.sort((a,b)=>a-b).join(' ')+' m';",
+  "wait": 900,
+  "out": "reports/handoff/level-engine/dark/33.png"
+ },
+ {
+  "eval": "const lab=window.__lab, view=game.view; lab.pace(1); const from=window.__t0??=game.ctx.snapshot.tick; for(let i=0;i<900&&game.ctx.snapshot.tick<1260;i++){ view.yaw=-1.6; view.pitch=-0.28;  await new Promise(r=>setTimeout(r,33)); } lab.pace(0); const v=game.ctx.snapshot.soldiers,p=game.ctx.snapshot.players[0].position,l=[]; for(let i=0;i<v.count;i++){ const d=Math.hypot(v.x[i]-p[0],v.z[i]-p[2]); if(d<60&&!v.pose[i]) l.push(d.toFixed(0)); } let n=document.getElementById('zz')??document.body.appendChild(Object.assign(document.createElement('div'),{id:'zz'})); n.style='position:fixed;left:8px;top:8px;color:#fff;font:14px monospace;z-index:99'; n.textContent=(game.ctx.snapshot.tick/30).toFixed(0)+' s, men at '+l.sort((a,b)=>a-b).join(' ')+' m';",
+  "wait": 900,
+  "out": "reports/handoff/level-engine/dark/42.png"
+ },
+ {
+  "eval": "const lab=window.__lab, view=game.view; let n0; const fx=game.modules.find((m)=>m?.fx?.light)?.fx, p=game.ctx.snapshot.players[0].position; n0=document.getElementById('zz'); if(!fx) n0.textContent+=' NO FLASH FOUND'; else { fx.light([p[0]-Math.sin(view.yaw)*0.9,p[1]+1.4,p[2]-Math.cos(view.yaw)*0.9],0xffb673,60,10.5,40,true); n0.textContent+=' + flash'; }",
+  "wait": 700,
+  "out": "reports/handoff/level-engine/dark/42-flash.png"
+ },
+ {
+  "eval": "const lab=window.__lab, view=game.view; lab.pace(1); const from=window.__t0??=game.ctx.snapshot.tick; for(let i=0;i<900&&game.ctx.snapshot.tick<1680;i++){ view.yaw=-1.6; view.pitch=-0.28;  await new Promise(r=>setTimeout(r,33)); } lab.pace(0); const v=game.ctx.snapshot.soldiers,p=game.ctx.snapshot.players[0].position,l=[]; for(let i=0;i<v.count;i++){ const d=Math.hypot(v.x[i]-p[0],v.z[i]-p[2]); if(d<60&&!v.pose[i]) l.push(d.toFixed(0)); } let n=document.getElementById('zz')??document.body.appendChild(Object.assign(document.createElement('div'),{id:'zz'})); n.style='position:fixed;left:8px;top:8px;color:#fff;font:14px monospace;z-index:99'; n.textContent=(game.ctx.snapshot.tick/30).toFixed(0)+' s, men at '+l.sort((a,b)=>a-b).join(' ')+' m';",
+  "wait": 900,
+  "out": "reports/handoff/level-engine/dark/56.png"
+ },
+ {
+  "eval": "const lab=window.__lab, view=game.view; let n0; const fx=game.modules.find((m)=>m?.fx?.light)?.fx, p=game.ctx.snapshot.players[0].position; n0=document.getElementById('zz'); if(!fx) n0.textContent+=' NO FLASH FOUND'; else { fx.light([p[0]-Math.sin(view.yaw)*0.9,p[1]+1.4,p[2]-Math.cos(view.yaw)*0.9],0xffb673,60,10.5,40,true); n0.textContent+=' + flash'; }",
+  "wait": 700,
+  "out": "reports/handoff/level-engine/dark/56-flash.png"
+ }
+]

@@ -1,0 +1,20 @@
+A cloud machine has it.
+commit 2e34ca2fb980501487d9954860124c056648d413
+file:///tmp/tmp.NNHICxQXyn/t/tools/lab/run.ts:74
+      const sync = (...list          ) => { const { status, stderr } = spawnSync('rsync', ['-a', ...list], { cwd: HERE, encoding: 'utf8' }); if (status && status !== 24) throw new Error(stderr); };
+                                                                                                                                                                                ^
+
+Error: rsync: [sender] link_stat "/tmp/tmp.NNHICxQXyn/t/index.html" failed: No such file or directory (2)
+rsync: [sender] link_stat "/tmp/tmp.NNHICxQXyn/t/vite.config.ts" failed: No such file or directory (2)
+rsync: [sender] link_stat "/tmp/tmp.NNHICxQXyn/t/tsconfig.json" failed: No such file or directory (2)
+rsync error: some files/attrs were not transferred (see previous errors) (code 23) at main.c(1381) [sender=3.2.8]
+
+    at sync (file:///tmp/tmp.NNHICxQXyn/t/tools/lab/run.ts:74:177)
+    at frozen (file:///tmp/tmp.NNHICxQXyn/t/tools/lab/run.ts:75:7)
+    at file:///tmp/tmp.NNHICxQXyn/t/tools/lab/run.ts:42:27
+    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)
+
+Node.js v22.24.0
+code 1

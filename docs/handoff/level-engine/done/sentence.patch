@@ -1,0 +1,34 @@
+--- a/src/client/core/game.ts
++++ b/src/client/core/game.ts
+@@ -37,7 +37,9 @@
+   full: 'That room is full.', 'not-found': 'That room is gone.', unreachable: 'Could not reach the server.', version: 'Your game and your friend’s are different versions. Reload this page to get the newest one.',
+   'room-closed': 'The room closed.', replaced: 'You joined from another tab.', 'disk-full': 'Not enough space on this computer.', offline: 'You are offline.', slow: 'The server is not answering.', outdated: 'Reload to update the game.',
+ };
+-const explain = (error: unknown) => error instanceof InstallError && error.reason === 'offline' && navigator.onLine ? reasons.slow! : (error instanceof NetError || error instanceof InstallError ? reasons[error.reason] : undefined) ?? 'Something went wrong.';
++/** A file of the game itself did not come: Chrome, Firefox and Safari each say it in their own words. */
++const lost = (error: unknown) => error instanceof TypeError && /dynamically imported module|module script|failed to fetch|load failed|networkerror/i.test(error.message);
++const explain = (error: unknown) => lost(error) ? (navigator.onLine ? reasons.slow! : reasons.offline!) : error instanceof InstallError && error.reason === 'offline' && navigator.onLine ? reasons.slow! : (error instanceof NetError || error instanceof InstallError ? reasons[error.reason] : undefined) ?? 'Something went wrong.';
+ 
+ const firstTry = (build: string) => { try { if (sessionStorage.getItem(TRIED) === build) return false; sessionStorage.setItem(TRIED, build); return true; } catch { return false; } };
+ 
+@@ -49,7 +51,7 @@
+   const lab = params.has('lab') && playing && !online ? await (await import('../lab/index.ts')).openLab(params, ui) : null;
+   let missionId = params.get('mission') ?? params.get('host') ?? 'yard';
+   let card = testing ? null : titleCard(ui, params.has('join') ? '' : missionId);
+-  try { await start(); } catch (error) { console.error(error); if (!card) throw error; card.fail(explain(error)); }
++  try { await start(); } catch (error) { console.error(error); if (!card) throw error; card.fail(explain(error), lost(error) || (error instanceof InstallError && error.reason === 'offline')); }
+ 
+   async function start() {
+     const requested = pickTier(params.get('tier') ?? (wantsLean(params) ? 'low' : null)), lean = chooseLean(params, requested, params.has('join') ? '' : missionId);
+--- a/src/client/ui/menu.ts
++++ b/src/client/ui/menu.ts
+@@ -143,7 +143,8 @@
+   ui.append(card);
+   return {
+     progress(part: number) { bar.style.width = `${part * 100}%`; },
+-    fail(message: string) { bar.remove(); const back = pick('Back', () => { location.search = ''; }), said = el('b', '', message); said.role = 'alert'; text.replaceChildren(said, back); back.focus(); },
++    /** `again`: the same address may work in a moment, and with no connection it opens the game that is already here. */
++    fail(message: string, again = false) { bar.remove(); const back = again ? pick('Try again', () => { location.reload(); }) : pick('Back', () => { location.search = ''; }), said = el('b', '', message); said.role = 'alert'; text.replaceChildren(said, back); back.focus(); },
+     async open(wait: boolean) {
+       bar.style.width = '100%';
+       if (wait) { bar.style.opacity = '0'; await new Promise<void>((r) => { const start = pick('Start', r); text.append(start); start.focus(); }); }

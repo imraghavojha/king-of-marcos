@@ -1,0 +1,33 @@
+Who saw which step, of seven kinds of player, seeds 1 | 2 | 3. cloud/next cd0ff4ec, new walk, before and after death.patch
+== before 21 games; never began: []
+  king       5 saw it, missed: runs back 43%, shoots elsewhere 37% | 6 saw it, missed: shoots elsewhere 2% | 6 saw it, missed: shoots elsewhere 12%
+  first      3 saw it, missed: plays along 43%, runs back 41%, shoots elsewhere 17%, goes down 44% | 3 saw it, missed: runs back 32%, shoots elsewhere 37%, goes down 36%, stays behind 38% | 5 saw it, missed: plays along 42%, goes down 29%
+  second     3 saw it, missed: plays along 38%, shoots elsewhere 40%, goes down 44%, stays behind 23% | 5 saw it, missed: goes down 20%, stays behind 44% | 3 saw it, missed: plays along 32%, goes down 32%, stays behind 44%, never came to it: shoots elsewhere
+  fall       4 saw it, missed: plays along 43%, goes down 44%, stays behind 0% | 4 saw it, missed: shoots elsewhere 32%, goes down 36%, stays behind 20% | 4 saw it, missed: goes down 32%, stays behind 0%, never came to it: shoots elsewhere
+  cut        5 saw it, missed: plays along 2%, stays behind 29% | 4 saw it, missed: shoots elsewhere 49%, goes down 43%, stays behind 28% | 4 saw it, missed: plays along 36%, runs back 43%, never came to it: shoots elsewhere
+  rise       3 saw it, missed: plays along 32%, runs back 28%, goes down 24%, stays behind 48% | 3 saw it, missed: plays along 12%, shoots elsewhere 0%, goes down 23%, stays behind 0% | 4 saw it, missed: plays along 27%, goes down 22%, stays behind 0%
+  theirs     3 saw it, missed: plays along 28%, shoots elsewhere 25%, goes down 47%, stays behind 13% | 3 saw it, missed: plays along 0%, shoots elsewhere 13%, goes down 30%, stays behind 31% | 5 saw it, missed: goes down 31%, stays behind 39%
+== after 21 games; never began: []
+  king       6 saw it, missed: runs back 18% | 7 saw it | 7 saw it
+  first      7 saw it | 6 saw it, missed: runs back 32% | 7 saw it
+  second     7 saw it | 7 saw it | 6 saw it, never came to it: shoots elsewhere
+  fall       7 saw it | 7 saw it | 6 saw it, never came to it: shoots elsewhere
+  cut        7 saw it | 6 saw it, missed: runs back 38% | 5 saw it, missed: runs back 43%, never came to it: shoots elsewhere
+  rise       7 saw it | 7 saw it | 7 saw it
+  theirs     6 saw it, missed: runs back 37% | 7 saw it | 7 saw it
+
+The other moment, fall:
+== before 21 games; never began: []
+  sparks     6 saw it, missed: runs back 48% | 7 saw it | 7 saw it
+  mast       7 saw it | 7 saw it | 7 saw it
+  trees      7 saw it | 7 saw it | 7 saw it
+  castle     7 saw it | 7 saw it | 7 saw it
+  grid       7 saw it | 7 saw it | 6 saw it, missed: runs back 48%
+  look back  7 saw it | 7 saw it | 7 saw it
+== after 21 games; never began: []
+  sparks     6 saw it, missed: runs back 48% | 7 saw it | 7 saw it
+  mast       7 saw it | 7 saw it | 7 saw it
+  trees      7 saw it | 7 saw it | 7 saw it
+  castle     7 saw it | 7 saw it | 7 saw it
+  grid       7 saw it | 7 saw it | 6 saw it, missed: runs back 48%
+  look back  7 saw it | 7 saw it | 7 saw it

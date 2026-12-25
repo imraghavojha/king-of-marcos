@@ -1,0 +1,189 @@
+Sent as 1224-164418-94453
+A cloud machine has it.
+commit 2e34ca2fb980501487d9954860124c056648d413
+== 1-1.txt
+{"mission":"10-epiphany","act":"wire","crew":1,"seed":1,"hurt":0,"downs":0,"players":["-152/-21/664","-157/-21/665","-156/-21/662","-157/-21/659","-156/-21/664","-156/-21/666","-155/-21/666","-155/-26/664","-161/-26/667","-162/-25/668","-160/-26/665","act over at 57.6"]}
+crowd      ordered - put 0 men 280 at -191/-25/694 (31 m) nearest 15 each 5 s [25 16 22 31 32 46 47 52 46 45 48] strikes 0 dead 279 last -196/-25/697 {"pose 8":9035}
+lawn       ordered - put 0 men 40 at -207/-25/705 (59 m) nearest 59 each 5 s [67 70 79 81 77 76 77 77 71 70 73] strikes 0 dead 0 last -208/-26/720 {"pose 8":699,"pose 3":1581}
+file0      ordered - put 0 men 6 at -197/-25/702 (57 m) nearest 56.5 each 5 s [64 66 78 91 98 107 120 134 143] strikes 0 dead 5 last -222/-30/802 {"pose 8":206}
+file1      ordered - put 0 men 6 at -171/-25/697 (38 m) nearest 27.5 each 5 s [30 30 45 64 72 81 93 108 122] strikes 0 dead 5 last -102/-29/776 {"pose 8":226}
+file2      ordered - put 0 men 6 at -205/-25/694 (58 m) nearest 58.1 each 5 s [66 68 83 95 104 114 128 141] strikes 0 dead 5 last -222/-30/802 {"pose 8":245}
+file3      ordered - put 0 men 6 at -168/-26/692 (32 m) nearest 25.8 each 5 s [27 33 47 61 71 80 91 104 118] strikes 0 dead 5 last -102/-29/775 {"pose 8":243}
+file4      ordered - put 0 men 6 at -167/-26/698 (36 m) nearest 28.4 each 5 s [30 34 48 65 72 84 97 111] strikes 0 dead 5 last -102/-29/775 {"pose 8":235}
+file5      ordered - put 0 men 6 at -177/-25/685 (31 m) nearest 19.6 each 5 s [22 24 32 48 59 70 81 95 108 122] strikes 0 dead 5 last -102/-29/775 {"pose 8":271}
+file6      ordered - put 0 men 6 at -200/-25/688 (51 m) nearest 50.7 each 5 s [58 65 76 90 97 107 120 133 142] strikes 0 dead 5 last -223/-30/803 {"pose 8":266}
+file7      ordered - put 0 men 6 at -167/-26/704 (42 m) nearest 37.6 each 5 s [39 42 60 78 89 101 113] strikes 0 dead 5 last -103/-29/777 {"pose 8":206}
+file8      ordered - put 0 men 6 at -169/-25/704 (40 m) nearest 34.6 each 5 s [36 39 56 70 81 93 105 121] strikes 0 dead 5 last -102/-29/775 {"pose 8":212}
+file9      ordered - put 0 men 6 at -204/-25/696 (58 m) nearest 57.8 each 5 s [66 67 81 93 99 109 123 137 146] strikes 0 dead 5 last -222/-30/802 {"pose 8":236}
+judge      ordered - put 0 men 1 at -184/-25/703 (51 m) nearest 46.7 each 5 s [52 48 51 60 62 66 66 68 63 62 65] strikes 0 dead 0 last -179/-25/728 {"pose 1":1,"pose 8":56}
+reader     ordered - put 0 men 1 at -182/-25/702 (48 m) nearest 38.6 each 5 s [48 45 48 50 46 44 45 46 40 39 42] strikes 0 dead 0 last -182/-25/702 {"pose 8":57}
+guards     ordered - put 0 men 4 at -189/-25/698 (48 m) nearest 3.6 each 5 s [47 36 27 15 5 12 22 16 7 8 5] strikes 0 dead 3 last -157/-26/661 {"pose 3":16,"free":53,"climbs":1,"gesture":13}
+smiths     ordered - put 0 men 3 at -68/-29/760 (131 m) nearest 126.5 each 5 s [128 130 132 135 131 129 128 130 132 132 133] strikes 0 dead 0 last -68/-29/760 {"pose 4":171}
+king       ordered - put 0 men 3 at -168/-25/658 (13 m) nearest 4.6 each 5 s [16 12 12 11 9 5 16 11 7 10 7] strikes 0 dead 2 last -158/-26/661 {"pose 2":23,"pose 8":18,"pose 1":14,"pose 5":7,"free":68,"gesture":12}
+bread      ordered - put 0 men 1 at -159/-27/727 (65 m) nearest 55.6 each 5 s [64 61 61 64 58 56 56 63 60 59 62] strikes 0 dead 0 last -159/-27/726 {"pose 8":57}
+vigil      ordered - put 0 men 1 at -180/-25/740 (82 m) nearest 72.6 each 5 s [81 78 81 84 79 76 77 79 74 74 77] strikes 0 dead 0 last -176/-25/740 {"pose 8":57}
+rows       ordered - put 0 men 2 at -209/-25/685 (57 m) nearest 57.5 each 5 s [75 90] strikes 0 dead 0 last -241/-25/707 {"pose 8":24}
+rope       ordered - put 0 men 2 at -210/-25/706 (70 m) nearest 69.5 each 5 s [87 96] strikes 0 dead 0 last -252/-25/700 {"pose 8":24}
+chair      ordered - put 0 men 2 at -206/-26/716 (75 m) nearest 75.1 each 5 s [88 96] strikes 0 dead 0 last -252/-25/701 {"pose 8":24}
+book       ordered - put 0 men 2 at -205/-26/729 (83 m) nearest 82.5 each 5 s [88 92] strikes 0 dead 0 last -245/-25/704 {"pose 8":24}
+hoods      ordered - put 0 men 2 at -207/-25/691 (60 m) nearest 2.5 each 5 s [56 46 36 20 5 9 20 12 11 6] strikes 0 dead 1 last -159/-26/665 {"pose 8":2,"free":85,"gesture":5,"climbs":3}
+first      ordered - put 0 men 2 at -212/-16/654 (58 m) nearest 52.4 each 5 s [61 56 57 55 56 57 58 58 53 62 73] strikes 0 dead 0 last -234/-15/640 {"pose 1":16,"pose 3":74,"pose 8":18,"free":6}
+middle     ordered - put 0 men 2 at -204/-16/665 (50 m) nearest 35 each 5 s [52 48 58 69 81 86 76 62 46 38 37] strikes 1 dead 0 last -192/-24/672 {"pose 3":18,"pose 8":92,"free":4}
+east       ordered - put 0 men 2 at -177/-17/663 (23 m) nearest 22.2 each 5 s [26 22 28 30 36 44 49 44 39 38 37] strikes 10 dead 0 last -176/-25/633 {"pose 3":14,"pose 8":16,"free":84}
+top        ordered - put 0 men 2 at -153/-16/657 (8 m) nearest 6.8 each 5 s [9 11 8 7 10 12 11 13 17 29 31] strikes 9 dead 1 last -141/-18/643 {"pose 3":12,"free":68,"gesture":3,"climbs":1}
+store      ordered - put 0 men 2 at -138/-26/650 (21 m) nearest 1.6 each 5 s [20 21 16 9 8 14 18 17 9 9 6] strikes 0 dead 1 last -157/-26/665 {"pose 8":28,"pose 3":12,"free":54,"gesture":13}
+stairs     ordered - put 5.1 men 6 at -163/-26/674 (15 m) nearest 1.9 each 5 s [5 7 16 15 3 7 4] strikes 0 dead 5 last -156/-26/669 {"free":101,"climbs":1,"gesture":3,"stunned":1}
+== 1-2.txt
+{"mission":"10-epiphany","act":"wire","crew":1,"seed":2,"hurt":0,"downs":0,"players":["-152/-21/665","-151/-21/665","-155/-21/665","-154/-21/664","-156/-21/662","-156/-21/662","-157/-21/658","-159/-21/658","-156/-21/654","-153/-21/657","-153/-21/666","-151/-21/664","-151/-21/664","act over at 67.7"]}
+crowd      ordered - put 0 men 280 at -191/-25/694 (31 m) nearest 15.9 each 5 s [24 17 19 25 33 46 51 102 116 125] strikes 0 dead 279 last -101/-29/775 {"pose 8":9019}
+lawn       ordered - put 0 men 40 at -207/-25/705 (59 m) nearest 59.1 each 5 s [66 75 77 79 79 79 81 80 85 85 78 81 81] strikes 0 dead 0 last -208/-26/720 {"pose 8":728,"pose 3":1952}
+file0      ordered - put 0 men 6 at -197/-25/702 (57 m) nearest 56 each 5 s [60 74 83 96 106 118 133 146] strikes 0 dead 5 last -222/-30/802 {"pose 8":219}
+file1      ordered - put 0 men 6 at -171/-25/697 (38 m) nearest 29 each 5 s [30 31 47 61 76 89 107 121] strikes 0 dead 5 last -102/-29/775 {"pose 8":235}
+file2      ordered - put 0 men 6 at -205/-25/694 (58 m) nearest 58.1 each 5 s [65 72 76 89 98 110 124 136 153] strikes 0 dead 5 last -223/-30/802 {"pose 8":241}
+file3      ordered - put 0 men 6 at -168/-26/692 (32 m) nearest 26 each 5 s [26 30 44 59 75 87 104 118] strikes 0 dead 5 last -102/-29/775 {"pose 8":223}
+file4      ordered - put 0 men 6 at -167/-26/698 (36 m) nearest 28.5 each 5 s [29 31 46 60 78 94 110 126] strikes 0 dead 5 last -101/-29/775 {"pose 8":230}
+file5      ordered - put 0 men 6 at -177/-25/685 (31 m) nearest 19.5 each 5 s [22 21 30 43 61 72 88 102 117 127] strikes 0 dead 5 last -102/-29/775 {"pose 8":279}
+file6      ordered - put 0 men 6 at -200/-25/688 (51 m) nearest 50.7 each 5 s [57 69 74 88 98 109 123 135 152] strikes 0 dead 5 last -223/-30/802 {"pose 8":282}
+file7      ordered - put 0 men 6 at -167/-26/704 (42 m) nearest 37.8 each 5 s [38 39 54 67 85 100 117] strikes 0 dead 5 last -101/-29/775 {"pose 8":217}
+file8      ordered - put 0 men 6 at -169/-25/704 (40 m) nearest 35.5 each 5 s [35 38 53 68 86 101 118] strikes 0 dead 5 last -101/-29/775 {"pose 8":219}
+file9      ordered - put 0 men 6 at -204/-25/696 (58 m) nearest 57.8 each 5 s [66 72 78 91 100 112 127 139 156] strikes 0 dead 5 last -223/-30/802 {"pose 8":238}
+judge      ordered - put 0 men 1 at -184/-25/703 (51 m) nearest 48.4 each 5 s [51 51 48 57 65 70 73 73 77 75 67 70 70] strikes 0 dead 0 last -179/-25/728 {"pose 1":1,"pose 8":66}
+reader     ordered - put 0 men 1 at -182/-25/702 (48 m) nearest 45.1 each 5 s [47 48 45 47 48 48 50 50 54 54 46 49 49] strikes 0 dead 0 last -182/-25/702 {"pose 8":67}
+guards     ordered - put 0 men 4 at -189/-25/698 (48 m) nearest 4.4 each 5 s [47 34 24 14 5 12 20] strikes 0 dead 3 last -161/-21/646 {"pose 3":16,"free":61,"stunned":1}
+smiths     ordered - put 0 men 3 at -68/-29/760 (131 m) nearest 126.1 each 5 s [128 126 129 129 132 132 135 137 138 134 127 128 128] strikes 0 dead 0 last -68/-29/760 {"pose 4":201}
+king       ordered - put 0 men 3 at -168/-25/658 (13 m) nearest 3 each 5 s [16 18 14 15 12 12 11 7 7 15 6 7 13] strikes 0 dead 1 last -166/-26/669 {"pose 2":31,"pose 8":26,"pose 1":34,"pose 5":7,"free":73,"gesture":13,"climbs":7}
+bread      ordered - put 0 men 1 at -159/-27/727 (65 m) nearest 57.5 each 5 s [63 61 58 59 60 60 64 70 73 71 62 61 60] strikes 0 dead 0 last -157/-27/723 {"pose 8":67}
+vigil      ordered - put 0 men 1 at -180/-25/740 (82 m) nearest 77 each 5 s [80 79 77 80 81 81 84 84 88 86 78 80 80] strikes 0 dead 0 last -175/-25/740 {"pose 8":67}
+rows       ordered - put 0 men 2 at -209/-25/685 (57 m) nearest 57.5 each 5 s [74] strikes 0 dead 1 last -232/-25/713 {"pose 8":18}
+rope       ordered - put 0 men 2 at -210/-25/706 (70 m) nearest 69.5 each 5 s [86] strikes 0 dead 1 last -237/-25/710 {"pose 8":13}
+chair      ordered - put 0 men 2 at -206/-26/716 (75 m) nearest 75.1 each 5 s [87] strikes 0 dead 0 last -236/-25/711 {"pose 8":14}
+book       ordered - put 0 men 2 at -205/-26/729 (83 m) nearest 82.5 each 5 s [87] strikes 0 dead 1 last -233/-25/712 {"pose 8":16}
+hoods      ordered - put 0 men 2 at -207/-25/691 (60 m) nearest 4.4 each 5 s [56 49 33 15 5 12 19 14] strikes 0 dead 1 last -162/-22/645 {"pose 8":2,"free":72,"gesture":1,"climbs":1,"stunned":2}
+first      ordered - put 0 men 2 at -212/-16/654 (58 m) nearest 47.3 each 5 s [61 62 58 59 57 57 67 75 86 78 68 56 49] strikes 0 dead 0 last -199/-23/665 {"pose 1":26,"pose 3":32,"pose 8":76}
+middle     ordered - put 0 men 2 at -204/-16/665 (50 m) nearest 27.1 each 5 s [52 53 50 61 71 82 83 69 58 51 46 46 34] strikes 0 dead 0 last -177/-25/672 {"pose 3":26,"pose 8":108}
+east       ordered - put 0 men 2 at -180/-17/659 (27 m) nearest 26.4 each 5 s [29 31 28 35 42 44 37 34 33 37 38 37 37] strikes 14 dead 0 last -176/-25/636 {"pose 3":24,"pose 8":30,"free":76,"gesture":4}
+top        ordered - put 0 men 2 at -153/-16/658 (6 m) nearest 4.4 each 5 s [8 9 10 9 7 7 5 5 6 7 11 10 10] strikes 10 dead 1 last -158/-16/657 {"pose 3":22,"free":74}
+store      ordered - put 0 men 2 at -139/-26/655 (18 m) nearest 4.4 each 5 s [17 15 17 6 5 10 17 14 13 14 13 10 10] strikes 0 dead 1 last -156/-21/653 {"pose 8":23,"pose 3":16,"pose 4":2,"free":43,"gesture":16,"stunned":3,"climbs":1}
+stairs     ordered - put 5.1 men 6 at -161/-26/641 (26 m) nearest 1.8 each 5 s [18 9 2 6 17 12 10 5 7 9 11 5] strikes 1 dead 4 last -158/-21/663 {"free":190,"gesture":20,"climbs":3}
+== 1-3.txt
+{"mission":"10-epiphany","act":"wire","crew":1,"seed":3,"hurt":0,"downs":0,"players":["-152/-21/665","-154/-21/663","-156/-21/662","-156/-21/662","-158/-21/659","-156/-21/657","-157/-21/659","-152/-21/657","-152/-21/651","-152/-21/650","-152/-21/658","act over at 56"]}
+crowd      ordered - put 0 men 280 at -191/-25/694 (31 m) nearest 18.3 each 5 s [23 19 22 27 34 47 51 97 115 130] strikes 0 dead 279 last -101/-29/775 {"pose 8":9102}
+lawn       ordered - put 0 men 40 at -207/-25/705 (59 m) nearest 59.1 each 5 s [66 71 79 79 80 83 81 85 90 90 85] strikes 0 dead 0 last -208/-26/720 {"pose 8":705,"pose 3":1535}
+file0      ordered - put 0 men 6 at -197/-25/702 (57 m) nearest 56.7 each 5 s [64 73 86 95 107 123 134 151] strikes 0 dead 5 last -223/-30/802 {"pose 8":220}
+file1      ordered - put 0 men 6 at -171/-25/697 (38 m) nearest 28.8 each 5 s [29 30 42 56 71 84 94 107 127] strikes 0 dead 5 last -101/-29/775 {"pose 8":256}
+file2      ordered - put 0 men 6 at -205/-25/694 (58 m) nearest 58.1 each 5 s [66 75 88 99 113 129 140 157] strikes 0 dead 5 last -223/-30/802 {"pose 8":217}
+file3      ordered - put 0 men 6 at -168/-26/692 (32 m) nearest 25.5 each 5 s [25 35 49 61 76 88 100 110 130] strikes 0 dead 5 last -101/-29/775 {"pose 8":226}
+file4      ordered - put 0 men 6 at -167/-26/698 (36 m) nearest 29.1 each 5 s [29 35 49 63 82 97 109 121] strikes 0 dead 5 last -102/-29/775 {"pose 8":230}
+file5      ordered - put 0 men 6 at -177/-25/685 (31 m) nearest 20.8 each 5 s [23 23 35 46 62 77 88 99 117 131] strikes 0 dead 5 last -102/-29/775 {"pose 8":268}
+file6      ordered - put 0 men 6 at -200/-25/688 (51 m) nearest 50.7 each 5 s [57 68 78 90 102 117 129 146 165] strikes 0 dead 5 last -222/-30/802 {"pose 8":256}
+file7      ordered - put 0 men 6 at -167/-26/704 (42 m) nearest 37.4 each 5 s [38 46 62 73 90 106 119] strikes 0 dead 5 last -102/-29/775 {"pose 8":200}
+file8      ordered - put 0 men 6 at -169/-25/704 (40 m) nearest 35.7 each 5 s [36 39 52 63 78 91 105 116] strikes 0 dead 5 last -101/-29/775 {"pose 8":232}
+file9      ordered - put 0 men 6 at -204/-25/696 (58 m) nearest 57.8 each 5 s [66 75 89 101 116 132 143 161] strikes 0 dead 5 last -222/-30/802 {"pose 8":201}
+judge      ordered - put 0 men 1 at -184/-25/703 (51 m) nearest 50.3 each 5 s [51 51 51 57 66 74 73 75 81 82 75] strikes 0 dead 0 last -179/-25/728 {"pose 1":1,"pose 8":55}
+reader     ordered - put 0 men 1 at -182/-25/702 (48 m) nearest 46.9 each 5 s [47 48 48 47 49 52 50 54 59 60 53] strikes 0 dead 0 last -182/-25/702 {"pose 8":56}
+guards     ordered - put 0 men 4 at -189/-25/698 (48 m) nearest 4.6 each 5 s [47 34 24 9 6 5 14 10 9] strikes 0 dead 3 last -161/-21/651 {"pose 3":16,"free":151,"climbs":2,"gesture":6}
+smiths     ordered - put 0 men 3 at -68/-29/760 (131 m) nearest 126.3 each 5 s [127 130 132 132 136 136 135 133 138 139 133] strikes 0 dead 0 last -68/-29/760 {"pose 4":168}
+king       ordered - put 0 men 3 at -168/-25/658 (13 m) nearest 4.7 each 5 s [16 14 12 12 10 10 5 11 12 11 15] strikes 0 dead 0 last -160/-21/650 {"pose 2":23,"pose 8":26,"pose 1":17,"pose 5":7,"free":68,"gesture":27}
+bread      ordered - put 0 men 1 at -159/-27/727 (65 m) nearest 60 each 5 s [63 64 61 61 63 65 63 70 76 78 70] strikes 0 dead 0 last -159/-27/727 {"pose 8":56}
+vigil      ordered - put 0 men 1 at -180/-25/740 (82 m) nearest 79.5 each 5 s [80 80 80 81 83 85 84 86 92 93 86] strikes 0 dead 0 last -177/-25/740 {"pose 8":56}
+rows       ordered - put 0 men 2 at -209/-25/685 (57 m) nearest 57.5 each 5 s [74 93] strikes 0 dead 1 last -239/-25/708 {"pose 8":20}
+rope       ordered - put 0 men 2 at -210/-25/706 (70 m) nearest 69.5 each 5 s [86] strikes 0 dead 0 last -233/-25/712 {"pose 8":12}
+chair      ordered - put 0 men 2 at -206/-26/716 (75 m) nearest 75.1 each 5 s [87] strikes 0 dead 0 last -232/-25/713 {"pose 8":12}
+book       ordered - put 0 men 2 at -205/-26/729 (83 m) nearest 82.5 each 5 s [87] strikes 0 dead 1 last -237/-25/710 {"pose 8":17}
+hoods      ordered - put 0 men 2 at -207/-25/691 (60 m) nearest 4.4 each 5 s [56 44 31 18 7 5 16 15] strikes 0 dead 1 last -160/-21/652 {"pose 8":2,"free":77,"climbs":1}
+first      ordered - put 0 men 2 at -212/-16/655 (59 m) nearest 54.9 each 5 s [61 59 57 57 55 57 56 61 61 60 61] strikes 0 dead 0 last -212/-16/655 {"pose 1":20,"pose 3":92}
+east       ordered - put 0 men 2 at -181/-17/664 (25 m) nearest 25.2 each 5 s [28 26 27 34 42 41 39 40 34 29 34] strikes 10 dead 0 last -177/-25/635 {"pose 3":18,"pose 8":34,"free":60}
+top        ordered - put 0 men 2 at -154/-16/659 (6 m) nearest 5.5 each 5 s [8 7 6 6 7 6 6 6 9] strikes 6 dead 1 last -154/-21/666 {"pose 3":18,"free":53,"gesture":4}
+store      ordered - put 0 men 2 at -137/-26/655 (18 m) nearest 3 each 5 s [18 18 17 8 5 9 10] strikes 0 dead 1 last -152/-21/653 {"pose 4":18,"pose 3":2,"pose 8":28,"free":27,"stunned":1}
+middle     ordered - put 0 men 2 at -204/-16/664 (50 m) nearest 46.4 each 5 s [52 50 48 48 46 49 47 53 53 53 52] strikes 0 dead 0 last -204/-16/664 {"pose 3":112}
+stairs     ordered - put 5.1 men 6 at -161/-26/641 (26 m) nearest 5.9 each 5 s [20 20 12 9 8 9 9] strikes 0 dead 0 last -158/-26/650 {"free":100,"gesture":36,"stunned":1}
+== 4-1.txt
+{"mission":"10-epiphany","act":"wire","crew":4,"seed":1,"hurt":0,"downs":0,"players":["-152/-21/664 -152/-21/664 -152/-21/664 -152/-21/664","-156/-21/666 -154/-21/663 -154/-21/665 -153/-21/663","-156/-21/662 -156/-21/662 -155/-21/661 -155/-21/662","-156/-21/663 -157/-21/660 -157/-21/659 -157/-21/658","-158/-21/659 -156/-21/657 -156/-21/660 -156/-21/660","-157/-21/656 -157/-21/656 -157/-21/656 -157/-21/655","-156/-21/662 -153/-21/657 -156/-21/654 -154/-21/655","-158/-21/666 -152/-21/666 -153/-21/648 -153/-21/649","-158/-21/666 -154/-26/666 -153/-21/644 -154/-21/644","-158/-21/657 -155/-26/661 -160/-21/647 -161/-21/647","-160/-21/648 -156/-26/655 -160/-21/646 -159/-21/648","act over at 56"]}
+crowd      ordered - put 0 men 280 at -191/-25/694 (30 m) nearest 14.8 each 5 s [24 16 21 27 34 50 48 91 103 122] strikes 0 dead 279 last -102/-29/775 {"pose 8":9022}
+lawn       ordered - put 0 men 40 at -207/-25/705 (59 m) nearest 58.4 each 5 s [66 70 79 78 80 83 79 74 75 80 84] strikes 0 dead 0 last -208/-26/720 {"pose 8":699,"pose 3":1541}
+file0      ordered - put 0 men 6 at -197/-25/702 (56 m) nearest 55.8 each 5 s [63 67 77 88 100 115 123 131 145] strikes 0 dead 5 last -222/-30/802 {"pose 8":206}
+file1      ordered - put 0 men 6 at -171/-25/697 (38 m) nearest 27.6 each 5 s [30 29 45 60 75 91 97 106 120] strikes 0 dead 5 last -102/-29/776 {"pose 8":226}
+file2      ordered - put 0 men 6 at -205/-25/694 (57 m) nearest 57.2 each 5 s [65 68 83 92 106 122 131 138] strikes 0 dead 5 last -222/-30/802 {"pose 8":245}
+file3      ordered - put 0 men 6 at -168/-26/692 (32 m) nearest 24.9 each 5 s [27 32 46 57 74 89 95 102 115] strikes 0 dead 5 last -102/-29/775 {"pose 8":243}
+file4      ordered - put 0 men 6 at -167/-26/698 (36 m) nearest 28 each 5 s [30 33 48 61 76 93 101 109] strikes 0 dead 5 last -102/-29/775 {"pose 8":235}
+file5      ordered - put 0 men 6 at -177/-25/685 (31 m) nearest 19.6 each 5 s [22 24 31 44 63 79 85 92 105 125] strikes 0 dead 5 last -102/-29/775 {"pose 8":271}
+file6      ordered - put 0 men 6 at -200/-25/688 (50 m) nearest 49.9 each 5 s [58 65 76 87 100 115 122 130 145] strikes 0 dead 5 last -223/-30/803 {"pose 8":266}
+file7      ordered - put 0 men 6 at -167/-26/704 (42 m) nearest 37 each 5 s [38 41 59 74 92 110 117] strikes 0 dead 5 last -103/-29/777 {"pose 8":206}
+file8      ordered - put 0 men 6 at -169/-25/704 (40 m) nearest 34.3 each 5 s [35 38 55 66 84 102 109 119] strikes 0 dead 5 last -102/-29/775 {"pose 8":212}
+file9      ordered - put 0 men 6 at -204/-25/696 (57 m) nearest 57 each 5 s [66 68 80 90 102 117 126 134 148] strikes 0 dead 5 last -222/-30/802 {"pose 8":236}
+judge      ordered - put 0 men 1 at -184/-25/703 (50 m) nearest 46.3 each 5 s [51 48 51 56 66 75 70 65 65 71 76] strikes 0 dead 0 last -179/-25/728 {"pose 1":1,"pose 8":55}
+reader     ordered - put 0 men 1 at -182/-25/702 (48 m) nearest 42.5 each 5 s [48 45 48 46 49 52 47 43 43 48 53] strikes 0 dead 0 last -182/-25/702 {"pose 8":56}
+guards     ordered - put 0 men 4 at -189/-25/698 (47 m) nearest 4.4 each 5 s [47 36 25 14 7 4 10 9] strikes 0 dead 3 last -158/-21/645 {"pose 3":16,"free":55}
+smiths     ordered - put 0 men 3 at -68/-29/760 (131 m) nearest 125.9 each 5 s [128 128 132 131 134 137 132 127 128 132 137] strikes 0 dead 0 last -68/-29/760 {"pose 4":168}
+king       ordered - put 0 men 4 at -168/-25/658 (12 m) nearest 4.2 each 5 s [16 14 12 11 10 10 6 4] strikes 0 dead 3 last -161/-26/640 {"pose 2":23,"pose 1":38,"pose 8":29,"pose 5":7,"free":63,"gesture":11}
+bread      ordered - put 0 men 1 at -159/-27/727 (65 m) nearest 57.8 each 5 s [63 61 61 60 62 66 60 61 61 66 72] strikes 0 dead 0 last -159/-27/727 {"pose 8":56}
+vigil      ordered - put 0 men 1 at -180/-25/740 (82 m) nearest 75.4 each 5 s [80 77 80 80 82 86 81 76 76 82 87] strikes 0 dead 0 last -177/-25/740 {"pose 8":56}
+rows       ordered - put 0 men 2 at -209/-25/685 (57 m) nearest 56.5 each 5 s [74 90] strikes 0 dead 1 last -248/-25/703 {"pose 8":25}
+rope       ordered - put 0 men 2 at -210/-25/706 (69 m) nearest 68.9 each 5 s [87 97] strikes 0 dead 0 last -257/-24/697 {"pose 8":26}
+chair      ordered - put 0 men 2 at -206/-26/716 (75 m) nearest 74.8 each 5 s [88 96] strikes 0 dead 1 last -257/-24/697 {"pose 8":25}
+book       ordered - put 0 men 2 at -205/-26/729 (82 m) nearest 82.3 each 5 s [87 93] strikes 0 dead 0 last -249/-25/702 {"pose 8":26}
+hoods      ordered - put 0 men 2 at -207/-25/691 (59 m) nearest 4.4 each 5 s [56 50 37 18 8 5 6 9 9 5] strikes 0 dead 1 last -162/-23/643 {"pose 8":2,"free":87,"gesture":6,"climbs":1,"stunned":1}
+east       ordered - put 0 men 3 at -182/-17/662 (25 m) nearest 21.5 each 5 s [29 27 31 33 37 36 36 35 30 22 22] strikes 13 dead 0 last -175/-25/631 {"pose 3":21,"pose 8":18,"free":127,"gesture":2}
+top        ordered - put 0 men 3 at -154/-16/655 (8 m) nearest 4.4 each 5 s [11 10 8 6 6 6 6 5 4 6 7] strikes 11 dead 1 last -159/-16/654 {"pose 3":21,"free":112,"gesture":5,"climbs":2}
+store      ordered - put 0 men 4 at -142/-26/652 (15 m) nearest 3 each 5 s [16 17 16 14 6 5 10 8 8] strikes 0 dead 3 last -160/-21/646 {"pose 4":28,"pose 3":18,"pose 8":50,"free":66,"gesture":10,"climbs":1,"stunned":1}
+stairs     ordered - put 5.4 men 9 at -161/-26/641 (24 m) nearest 3.9 each 5 s [19 14 13 17 16 10 8 4 7] strikes 0 dead 8 last -162/-25/640 {"climbs":2,"free":108,"gesture":42,"stunned":6}
+== 4-2.txt
+{"mission":"10-epiphany","act":"wire","crew":4,"seed":2,"hurt":0,"downs":0,"players":["-152/-21/665 -153/-21/663 -151/-21/661 -152/-21/665","-151/-21/665 -151/-21/665 -151/-21/665 -153/-21/663","-154/-21/665 -155/-21/662 -155/-21/662 -156/-21/662","-155/-21/662 -156/-21/659 -156/-21/661 -156/-21/661","-157/-21/659 -156/-21/657 -156/-21/659 -157/-21/658","-157/-21/655 -157/-21/655 -157/-21/656 -157/-21/656","-158/-21/657 -154/-21/655 -157/-21/656 -155/-21/655","-156/-21/653 -156/-21/653 -154/-21/653 -153/-21/657","-154/-21/643 -161/-21/646 -154/-21/642 -153/-21/666","-154/-19/644 -161/-21/647 -150/-18/650 -153/-21/666","-150/-18/649 -159/-25/645 -145/-18/654 -159/-21/666","act over at 56"]}
+crowd      ordered - put 0 men 280 at -191/-25/694 (30 m) nearest 15.9 each 5 s [24 16 19 28 34 49 50 100 104 118] strikes 0 dead 279 last -101/-29/775 {"pose 8":9019}
+lawn       ordered - put 0 men 40 at -207/-25/705 (59 m) nearest 58.4 each 5 s [66 74 78 79 81 82 82 84 78 78 74] strikes 0 dead 0 last -208/-26/720 {"pose 8":728,"pose 3":1512}
+file0      ordered - put 0 men 6 at -197/-25/702 (56 m) nearest 55.8 each 5 s [60 73 84 96 108 121 134 149] strikes 0 dead 5 last -222/-30/802 {"pose 8":219}
+file1      ordered - put 0 men 6 at -171/-25/697 (38 m) nearest 27.9 each 5 s [30 31 47 63 79 94 108 119] strikes 0 dead 5 last -102/-29/775 {"pose 8":235}
+file2      ordered - put 0 men 6 at -205/-25/694 (57 m) nearest 57.3 each 5 s [65 71 77 89 100 113 124 139 144] strikes 0 dead 5 last -223/-30/802 {"pose 8":241}
+file3      ordered - put 0 men 6 at -168/-26/692 (32 m) nearest 24.9 each 5 s [26 30 44 61 78 93 105 116] strikes 0 dead 5 last -102/-29/775 {"pose 8":223}
+file4      ordered - put 0 men 6 at -167/-26/698 (36 m) nearest 27.3 each 5 s [29 31 47 62 81 99 112 124] strikes 0 dead 5 last -101/-29/775 {"pose 8":230}
+file5      ordered - put 0 men 6 at -177/-25/685 (31 m) nearest 19.5 each 5 s [22 21 31 46 63 78 90 101 105 119] strikes 0 dead 5 last -102/-29/775 {"pose 8":279}
+file6      ordered - put 0 men 6 at -200/-25/688 (50 m) nearest 49.8 each 5 s [57 69 75 88 99 112 123 138 143] strikes 0 dead 5 last -223/-30/802 {"pose 8":282}
+file7      ordered - put 0 men 6 at -167/-26/704 (42 m) nearest 37 each 5 s [38 39 54 70 88 105 119] strikes 0 dead 5 last -101/-29/775 {"pose 8":217}
+file8      ordered - put 0 men 6 at -169/-25/704 (40 m) nearest 34.8 each 5 s [35 38 53 70 89 107 120] strikes 0 dead 5 last -101/-29/775 {"pose 8":219}
+file9      ordered - put 0 men 6 at -204/-25/696 (57 m) nearest 56.9 each 5 s [65 71 79 91 102 116 127 142 147] strikes 0 dead 5 last -223/-30/802 {"pose 8":238}
+judge      ordered - put 0 men 1 at -184/-25/703 (50 m) nearest 48.9 each 5 s [51 51 50 57 67 75 74 75 67 67 65] strikes 0 dead 0 last -179/-25/728 {"pose 1":1,"pose 8":55}
+reader     ordered - put 0 men 1 at -182/-25/702 (48 m) nearest 41.2 each 5 s [47 47 46 48 50 52 51 53 46 46 42] strikes 0 dead 0 last -182/-25/702 {"pose 8":56}
+guards     ordered - put 0 men 4 at -189/-25/698 (47 m) nearest 4.3 each 5 s [47 35 30 29 18 10 5 5 5 5] strikes 0 dead 3 last -162/-23/644 {"pose 3":16,"free":59,"gesture":13,"climbs":1}
+smiths     ordered - put 0 men 3 at -68/-29/760 (131 m) nearest 126.1 each 5 s [128 126 129 132 135 137 136 134 127 128 131] strikes 0 dead 0 last -68/-29/760 {"pose 4":168}
+king       ordered - put 0 men 4 at -168/-25/658 (12 m) nearest 4.4 each 5 s [15 15 12 11 10 10 4 7 7 7 8] strikes 0 dead 3 last -155/-26/671 {"pose 2":23,"pose 1":38,"pose 8":29,"pose 5":7,"free":77,"gesture":18,"climbs":1}
+bread      ordered - put 0 men 1 at -159/-27/727 (65 m) nearest 57.8 each 5 s [63 61 59 61 63 65 65 70 62 62 61] strikes 0 dead 0 last -159/-27/727 {"pose 8":56}
+vigil      ordered - put 0 men 1 at -180/-25/740 (82 m) nearest 75.2 each 5 s [80 79 78 81 84 86 85 86 78 78 76] strikes 0 dead 0 last -177/-25/740 {"pose 8":56}
+rows       ordered - put 0 men 2 at -209/-25/685 (57 m) nearest 56.5 each 5 s [74 94 103] strikes 0 dead 1 last -260/-24/695 {"pose 8":26}
+rope       ordered - put 0 men 2 at -210/-25/706 (69 m) nearest 68.9 each 5 s [86] strikes 0 dead 1 last -244/-25/705 {"pose 8":15}
+chair      ordered - put 0 men 2 at -206/-26/716 (75 m) nearest 74.8 each 5 s [87] strikes 0 dead 0 last -243/-25/706 {"pose 8":18}
+book       ordered - put 0 men 2 at -205/-26/729 (82 m) nearest 82.3 each 5 s [87] strikes 0 dead 0 last -237/-25/710 {"pose 8":18}
+hoods      ordered - put 0 men 2 at -207/-25/691 (59 m) nearest 4.1 each 5 s [55 45 33 16 5 5 13 12] strikes 0 dead 1 last -161/-24/642 {"pose 8":2,"free":71,"climbs":1,"gesture":7}
+east       ordered - put 0 men 3 at -182/-17/661 (27 m) nearest 17.3 each 5 s [30 30 30 35 42 38 37 34 24 25 18] strikes 8 dead 1 last -170/-25/633 {"pose 3":27,"pose 8":48,"free":60,"gesture":4}
+top        ordered - put 0 men 3 at -156/-16/657 (7 m) nearest 4.3 each 5 s [8 9 7 5 5 5 5 6 7 10 10] strikes 13 dead 1 last -156/-16/658 {"pose 3":27,"free":105,"gesture":31}
+store      ordered - put 0 men 4 at -138/-26/649 (18 m) nearest 2.4 each 5 s [17 19 17 13 5 5 9 12] strikes 0 dead 3 last -159/-21/647 {"pose 4":36,"pose 3":4,"pose 8":32,"free":78}
+stairs     ordered - put 5.1 men 9 at -161/-26/641 (23 m) nearest 3.4 each 5 s [20 22 14 12 10 16 10 5 6 4] strikes 0 dead 3 last -159/-26/646 {"free":156,"gesture":75,"stunned":6,"climbs":1}
+== 4-3.txt
+{"mission":"10-epiphany","act":"wire","crew":4,"seed":3,"hurt":0,"downs":0,"players":["-152/-21/665 -155/-21/662 -152/-21/664 -151/-21/665","-153/-21/663 -151/-21/665 -153/-21/662 -153/-21/663","-156/-21/662 -153/-21/663 -151/-21/665 -155/-21/662","-157/-21/659 -155/-21/662 -152/-21/665 -156/-21/661","-156/-21/661 -157/-21/659 -153/-21/663 -156/-21/660","-158/-21/655 -156/-21/659 -155/-21/662 -159/-21/655","-161/-22/646 -157/-21/656 -156/-21/660 -157/-21/655","-161/-23/644 -154/-21/655 -157/-21/656 -154/-21/655","-161/-23/643 -159/-21/651 -154/-21/655 -153/-21/666","-159/-26/645 -162/-23/644 -154/-21/656 -152/-26/669","-157/-26/646 -160/-21/650 -156/-21/661 -159/-26/671","act over at 56"]}
+crowd      ordered - put 0 men 280 at -191/-25/694 (30 m) nearest 15.3 each 5 s [23 17 17 23 29 45 49 100 102 112] strikes 0 dead 279 last -101/-29/775 {"pose 8":9102}
+lawn       ordered - put 0 men 40 at -207/-25/705 (59 m) nearest 58.5 each 5 s [65 72 79 80 80 79 80 83 78 76 70] strikes 0 dead 0 last -208/-26/720 {"pose 8":705,"pose 3":1535}
+file0      ordered - put 0 men 6 at -197/-25/702 (56 m) nearest 56.1 each 5 s [64 74 86 96 107 119 133 150] strikes 0 dead 5 last -223/-30/802 {"pose 8":220}
+file1      ordered - put 0 men 6 at -171/-25/697 (38 m) nearest 27.6 each 5 s [29 28 37 52 66 79 92 110 114] strikes 0 dead 5 last -101/-29/775 {"pose 8":256}
+file2      ordered - put 0 men 6 at -205/-25/694 (57 m) nearest 57.4 each 5 s [65 75 88 100 113 125 139 156] strikes 0 dead 5 last -223/-30/802 {"pose 8":217}
+file3      ordered - put 0 men 6 at -168/-26/692 (32 m) nearest 24.7 each 5 s [25 32 44 57 71 83 98 113 117] strikes 0 dead 5 last -101/-29/775 {"pose 8":226}
+file4      ordered - put 0 men 6 at -167/-26/698 (36 m) nearest 27.8 each 5 s [29 32 44 58 77 92 107 125] strikes 0 dead 5 last -102/-29/775 {"pose 8":230}
+file5      ordered - put 0 men 6 at -177/-25/685 (31 m) nearest 19.4 each 5 s [23 21 31 42 57 72 86 102 104 114] strikes 0 dead 5 last -102/-29/775 {"pose 8":268}
+file6      ordered - put 0 men 6 at -200/-25/688 (50 m) nearest 49.8 each 5 s [56 68 78 91 102 114 128 145 152] strikes 0 dead 5 last -222/-30/802 {"pose 8":256}
+file7      ordered - put 0 men 6 at -167/-26/704 (42 m) nearest 37.1 each 5 s [37 43 57 69 85 101 117] strikes 0 dead 5 last -102/-29/775 {"pose 8":200}
+file8      ordered - put 0 men 6 at -169/-25/704 (40 m) nearest 34.3 each 5 s [35 36 47 59 73 87 103 119] strikes 0 dead 5 last -101/-29/775 {"pose 8":232}
+file9      ordered - put 0 men 6 at -204/-25/696 (57 m) nearest 57.1 each 5 s [64 75 89 102 116 128 142 160] strikes 0 dead 5 last -222/-30/802 {"pose 8":201}
+judge      ordered - put 0 men 1 at -184/-25/703 (50 m) nearest 50.2 each 5 s [51 51 51 57 65 70 71 75 67 64 60] strikes 0 dead 0 last -179/-25/728 {"pose 1":1,"pose 8":55}
+reader     ordered - put 0 men 1 at -182/-25/702 (48 m) nearest 38.1 each 5 s [47 48 48 48 48 48 49 52 46 44 38] strikes 0 dead 0 last -182/-25/702 {"pose 8":56}
+guards     ordered - put 0 men 4 at -189/-25/698 (47 m) nearest 2.2 each 5 s [46 39 27 17 8 7 6 6 8] strikes 0 dead 3 last -156/-26/668 {"pose 3":16,"free":125,"gesture":18,"climbs":1}
+smiths     ordered - put 0 men 3 at -68/-29/760 (131 m) nearest 124.1 each 5 s [126 127 126 127 130 132 133 136 127 124 128] strikes 0 dead 0 last -68/-29/760 {"pose 4":168}
+king       ordered - put 0 men 4 at -168/-25/658 (12 m) nearest 2.8 each 5 s [13 15 12 11 11 9 8 4 3 7] strikes 0 dead 3 last -159/-26/666 {"pose 2":23,"pose 1":39,"pose 8":29,"pose 5":7,"free":87,"gesture":14}
+bread      ordered - put 0 men 1 at -159/-27/727 (65 m) nearest 56 each 5 s [63 62 58 58 60 60 62 71 62 58 56] strikes 0 dead 0 last -159/-27/727 {"pose 8":56}
+vigil      ordered - put 0 men 1 at -180/-25/740 (82 m) nearest 71.1 each 5 s [79 79 78 80 81 80 82 86 78 75 71] strikes 0 dead 0 last -177/-25/740 {"pose 8":56}
+rows       ordered - put 0 men 2 at -209/-25/685 (57 m) nearest 56.5 each 5 s [73 93 102] strikes 0 dead 1 last -262/-24/694 {"pose 8":33}
+rope       ordered - put 0 men 2 at -210/-25/706 (69 m) nearest 68.9 each 5 s [85 100 110] strikes 0 dead 1 last -262/-24/694 {"pose 8":29}
+chair      ordered - put 0 men 2 at -206/-26/716 (75 m) nearest 74.8 each 5 s [86 100] strikes 0 dead 1 last -260/-24/695 {"pose 8":28}
+book       ordered - put 0 men 2 at -205/-26/729 (82 m) nearest 82.3 each 5 s [86 96 105] strikes 0 dead 1 last -258/-24/697 {"pose 8":30}
+hoods      ordered - put 0 men 2 at -207/-25/691 (59 m) nearest 3.1 each 5 s [53 51 39 23 10 5 4 11 8 5] strikes 0 dead 1 last -156/-26/666 {"pose 8":2,"free":84,"gesture":1,"climbs":1}
+east       ordered - put 0 men 3 at -178/-17/660 (21 m) nearest 20.9 each 5 s [22 24 26 33 43 37 29 27 25 24 26] strikes 11 dead 0 last -176/-25/629 {"pose 3":27,"pose 8":48,"free":93}
+top        ordered - put 0 men 3 at -154/-16/659 (5 m) nearest 3.6 each 5 s [6 6 5 5 5 5 5 6 7 7 5] strikes 14 dead 2 last -155/-16/660 {"pose 3":24,"free":110,"gesture":2}
+store      ordered - put 0 men 4 at -140/-26/652 (16 m) nearest 4.4 each 5 s [17 16 10 5 7 12 13 15 8 6 12] strikes 0 dead 2 last -146/-26/668 {"pose 3":18,"pose 8":19,"pose 4":15,"free":111,"gesture":16,"climbs":1}
+stairs     ordered - put 5.1 men 9 at -161/-26/641 (22 m) nearest 1.2 each 5 s [22 14 16 13 5 2 5 3 9] strikes 1 dead 8 last -160/-26/639 {"free":146,"stunned":9,"gesture":11,"climbs":2}

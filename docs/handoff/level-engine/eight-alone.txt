@@ -1,0 +1,7 @@
+A cloud machine has it.
+commit 2e34ca2fb980501487d9954860124c056648d413
+('08-command-performance', '1', '1', 'after') min 12.1 fin True downs 4 per10 3.31 outside 0/716 hunts 0 hunter beside 0 {}
+('08-command-performance', '1', '2', 'after') min 11.6 fin True downs 4 per10 3.46 outside 0/687 hunts 0 hunter beside 0 {}
+('08-command-performance', '1', '3', 'after') min 11.3 fin True downs 2 per10 1.77 outside 0/673 hunts 0 hunter beside 0 {}
+Files: reports/ran/1224-172235-83256
+code 0

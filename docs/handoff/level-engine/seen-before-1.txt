@@ -1,0 +1,58 @@
+A cloud machine has it.
+commit cd0ff4ece8a5ba38beefdeb83ec57198be113a2d
+
+08-command-performance, "death"
+plays along       MISSED  king 66%, first 43%, second 39%, fall 44%, cut 2%, rise 32%, theirs 29%
+  plays along: "first" in sight for 43% of the 6.0 s, more than half is needed
+  plays along: "second" in sight for 39% of the 13.2 s, more than half is needed
+  plays along: "fall" in sight for 44% of the 16.0 s, more than half is needed
+  plays along: "cut" in sight for 2% of the 12.3 s, more than half is needed
+  plays along: "rise" in sight for 32% of the 8.7 s, more than half is needed
+  plays along: "theirs" in sight for 29% of the 6.0 s, more than half is needed
+looks away        saw it  king 91%, first 79%, second 84%, fall 54%, cut 87%, rise 77%, theirs 91%
+stops             saw it  king 100%, first 100%, second 100%, fall 100%, cut 100%, rise 100%, theirs 100%
+runs back         may miss  king 43%, first 41%, second 71%, fall 60%, cut 2%, rise 29%, theirs 73%   (refused to look at cut, one each time is allowed)
+  runs back: "king" in sight for 43% of the 6.0 s, more than half is needed
+  runs back: "first" in sight for 41% of the 6.2 s, more than half is needed
+  runs back: "rise" in sight for 29% of the 7.4 s, more than half is needed
+shoots elsewhere  MISSED  king 38%, first 17%, second 41%, fall 71%, cut 38%, rise 6%, theirs 25%   (refused to look at cut, one each time is allowed)
+  shoots elsewhere: "king" in sight for 38% of the 14.6 s, more than half is needed
+  shoots elsewhere: "first" in sight for 17% of the 9.4 s, more than half is needed
+  shoots elsewhere: "second" in sight for 41% of the 8.5 s, more than half is needed
+  shoots elsewhere: "theirs" in sight for 25% of the 6.0 s, more than half is needed
+goes down         MISSED  king 73%, first 44%, second 44%, fall 45%, cut 59%, rise 24%, theirs 47%
+  goes down: after the fall in "king", "first" in sight for 44% of the 6.0 s, more than half is needed
+  goes down: after the fall in "king", "second" in sight for 44% of the 15.8 s, more than half is needed
+  goes down: after the fall in "king", "fall" in sight for 45% of the 16.0 s, more than half is needed
+  goes down: after the fall in "king", "rise" in sight for 24% of the 7.8 s, more than half is needed
+  goes down: after the fall in "king", "theirs" in sight for 47% of the 6.0 s, more than half is needed
+stays behind      MISSED  king 63%, 2nd: king 100%, first 54%, 2nd: first 100%, second 23%, 2nd: second 100%, fall 1%, 2nd: fall 100%, cut 30%, 2nd: cut 100%, rise 49%, 2nd: rise 100%, theirs 14%, 2nd: theirs 100%
+  stays behind: "second" in sight for 23% of the 8.5 s, more than half is needed
+  stays behind: "fall" in sight for 1% of the 3.5 s, more than half is needed
+  stays behind: "cut" in sight for 30% of the 9.0 s, more than half is needed
+  stays behind: "rise" in sight for 49% of the 6.5 s, more than half is needed
+  stays behind: "theirs" in sight for 14% of the 6.0 s, more than half is needed
+
+08-command-performance, "fall"
+plays along       saw it  sparks 79%, mast 100%, trees 98%, castle 92%, grid 76%, look back 74%
+looks away        saw it  sparks 81%, mast 69%, trees 75%, castle 81%, grid 78%, look back 71%
+stops             saw it  sparks 100%, mast 100%, trees 100%, castle 95%, grid 100%, look back 100%
+runs back         may miss  sparks 48%, mast 77%, trees 6%, castle 71%, grid 55%, look back 100%   (refused to look at trees, one each time is allowed)
+  runs back: "sparks" in sight for 48% of the 13.5 s, more than half is needed
+shoots elsewhere  saw it  sparks 80%, mast 72%, trees 9%, castle 90%, grid 74%, look back 100%   (refused to look at trees, one each time is allowed)
+goes down         saw it  sparks 100%, mast 75%, trees 74%, castle 92%, grid 84%, look back 100%
+stays behind      saw it  sparks 79%, 2nd: sparks 100%, mast 100%, 2nd: mast 100%, trees 98%, 2nd: trees 100%, castle 92%, 2nd: castle 96%, grid 76%, 2nd: grid 100%, look back 98%, 2nd: look back 100%
+
+Seen by six of seven, only the impatient one (runs back) may miss it:
+08-command-performance, "death": NO
+  NO   king: seen by 5 of 7. In sight for runs back 43% (seed 1); shoots elsewhere 38% (seed 1)
+  NO   first: seen by 3 of 7. In sight for plays along 43% (seed 1); runs back 41% (seed 1); shoots elsewhere 17% (seed 1); goes down 44% (seed 1)
+  NO   second: seen by 3 of 7. In sight for plays along 39% (seed 1); shoots elsewhere 41% (seed 1); goes down 44% (seed 1); stays behind 23% (seed 1)
+  NO   fall: seen by 4 of 7. In sight for plays along 44% (seed 1); goes down 45% (seed 1); stays behind 1% (seed 1)
+  NO   cut: seen by 5 of 7. In sight for plays along 2% (seed 1); stays behind 30% (seed 1)
+  NO   rise: seen by 3 of 7. In sight for plays along 32% (seed 1); runs back 29% (seed 1); goes down 24% (seed 1); stays behind 49% (seed 1)
+  NO   theirs: seen by 3 of 7. In sight for plays along 29% (seed 1); shoots elsewhere 25% (seed 1); goes down 47% (seed 1); stays behind 14% (seed 1)
+08-command-performance, "fall": yes
+  yes  sparks 6, mast 7, trees 7, castle 7, grid 7, look back 7
+Files: reports/ran/1224-180016-31901
+code 0

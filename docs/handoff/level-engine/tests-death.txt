@@ -1,0 +1,6 @@
+A cloud machine has it.
+commit cd0ff4ece8a5ba38beefdeb83ec57198be113a2d
+tsc 0
+# pass 49
+# fail 0
+code 0

@@ -1,0 +1,31 @@
+A cloud machine has it.
+commit cd0ff4ece8a5ba38beefdeb83ec57198be113a2d
+
+08-command-performance, "death"
+plays along       saw it  king 100%, first 100%, second 60%, fall 100%, cut 91%, rise 83%, theirs 100%
+looks away        saw it  king 80%, first 76%, second 84%, fall 54%, cut 88%, rise 77%, theirs 77%
+stops             saw it  king 100%, first 100%, second 100%, fall 100%, cut 100%, rise 100%, theirs 100%
+runs back         may miss  king 56%, first 100%, second 64%, fall 100%, cut 44%, rise 100%, theirs 67%
+  runs back: "cut" in sight for 44% of the 11.9 s, more than half is needed
+shoots elsewhere  saw it  king 61%, first 44%, rise 2%, theirs 91%   (refused to look at first, one each time is allowed)
+goes down         saw it  king 100%, first 100%, second 78%, fall 100%, cut 100%, rise 67%, theirs 100%
+stays behind      saw it  king 100%, 2nd: king 100%, first 100%, 2nd: first 100%, second 61%, 2nd: second 100%, fall 100%, 2nd: fall 100%, cut 100%, 2nd: cut 100%, rise 71%, 2nd: rise 100%, theirs 100%, 2nd: theirs 100%
+
+08-command-performance, "fall"
+plays along       saw it  sparks 81%, mast 100%, trees 100%, castle 94%, grid 73%, look back 100%
+looks away        saw it  sparks 81%, mast 69%, trees 75%, castle 81%, grid 78%, look back 71%
+stops             saw it  sparks 100%, mast 100%, trees 100%, castle 95%, grid 100%, look back 100%
+runs back         may miss  sparks 55%, mast 2%, trees 62%, castle 59%, grid 49%, look back 73%   (refused to look at mast, one each time is allowed)
+  runs back: "grid" in sight for 49% of the 8.0 s, more than half is needed
+shoots elsewhere  saw it  sparks 96%, mast 5%, trees 100%, castle 89%, grid 100%, look back 76%   (refused to look at mast, one each time is allowed)
+goes down         saw it  sparks 100%, mast 91%, trees 93%, castle 91%, grid 100%, look back 82%
+stays behind      saw it  sparks 81%, 2nd: sparks 100%, mast 100%, 2nd: mast 100%, trees 100%, 2nd: trees 100%, castle 89%, 2nd: castle 96%, grid 100%, 2nd: grid 100%, look back 75%, 2nd: look back 100%
+
+Seen by six of seven, only the impatient one (runs back) may miss it:
+08-command-performance, "death": yes
+  yes  king 7, first 7, second 6, fall 6, cut 5, rise 7, theirs 7
+  not played to this step: second by shoots elsewhere (seed 3); fall by shoots elsewhere (seed 3); cut by shoots elsewhere (seed 3)
+08-command-performance, "fall": yes
+  yes  sparks 7, mast 7, trees 7, castle 7, grid 6, look back 7
+Files: reports/ran/1224-180016-31919
+code 0

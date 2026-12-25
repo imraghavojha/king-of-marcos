@@ -1,0 +1,1 @@
+Scripts, patches and results for ../level-engine.md. Copy this folder to tools/zz-level to run the scripts. `done/`: patches that are in the build. pictures.sh, shots.json, collect.sh and jobs-a.txt are for the Mac only.

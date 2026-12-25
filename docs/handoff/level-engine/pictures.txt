@@ -1,0 +1,18 @@
+Waiting: the battery or the free space of this Mac is too low (tools/guard/README.md). This starts by itself.
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+page.evaluate: TypeError: Cannot read properties of undefined (reading 'view')
+    at eval (eval at evaluate (:377:30), <anonymous>:1:78)
+    at eval (eval at evaluate (:377:30), <anonymous>:1:214)
+    at eval (<anonymous>)
+    at UtilityScript.evaluate (<anonymous>:377:30)
+    at UtilityScript.<anonymous> (<anonymous>:1:47)
+    at run (tools/bench/shot.mjs:15:32)
+    at tools/bench/shot.mjs:32:28 {
+  log: []
+}
+
+Node.js v22.18.0
+code 1

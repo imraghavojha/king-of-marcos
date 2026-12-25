@@ -1,0 +1,30 @@
+A cloud machine has it.
+commit cd0ff4ece8a5ba38beefdeb83ec57198be113a2d
+
+08-command-performance, "death"
+plays along       saw it  king 100%, first 98%, second 73%, fall 95%, cut 93%, rise 100%, theirs 100%
+looks away        saw it  king 81%, first 76%, second 84%, fall 54%, cut 87%, rise 78%, theirs 77%
+stops             saw it  king 100%, first 100%, second 100%, fall 100%, cut 100%, rise 100%, theirs 100%
+runs back         may miss  king 75%, first 33%, second 57%, fall 100%, cut 39%, rise 4%, theirs 100%   (refused to look at rise, one each time is allowed)
+  runs back: "first" in sight for 33% of the 6.0 s, more than half is needed
+  runs back: "cut" in sight for 39% of the 10.0 s, more than half is needed
+shoots elsewhere  saw it  king 63%, first 99%, second 61%, fall 100%, cut 99%, rise 7%, theirs 100%   (refused to look at rise, one each time is allowed)
+goes down         saw it  king 100%, first 100%, second 77%, fall 100%, cut 100%, rise 82%, theirs 83%
+stays behind      saw it  king 100%, 2nd: king 100%, first 98%, 2nd: first 100%, second 73%, 2nd: second 100%, fall 100%, 2nd: fall 100%, cut 100%, 2nd: cut 100%, rise 75%, 2nd: rise 100%, theirs 66%, 2nd: theirs 100%
+
+08-command-performance, "fall"
+plays along       saw it  sparks 96%, mast 100%, trees 100%, castle 94%, grid 74%, look back 74%
+looks away        saw it  sparks 84%, mast 69%, trees 75%, castle 81%, grid 78%, look back 71%
+stops             saw it  sparks 100%, mast 100%, trees 100%, castle 95%, grid 100%, look back 100%
+runs back         saw it  sparks 55%, mast 69%, trees 53%, castle 35%, grid 63%, look back 83%   (refused to look at castle, one each time is allowed)
+shoots elsewhere  saw it  sparks 82%, mast 74%, trees 100%, castle 2%, grid 80%, look back 74%   (refused to look at castle, one each time is allowed)
+goes down         saw it  sparks 79%, mast 100%, trees 100%, castle 92%, grid 100%, look back 100%
+stays behind      saw it  sparks 96%, 2nd: sparks 100%, mast 94%, 2nd: mast 100%, trees 100%, 2nd: trees 100%, castle 72%, 2nd: castle 96%, grid 78%, 2nd: grid 100%, look back 100%, 2nd: look back 100%
+
+Seen by six of seven, only the impatient one (runs back) may miss it:
+08-command-performance, "death": yes
+  yes  king 7, first 6, second 7, fall 7, cut 6, rise 7, theirs 7
+08-command-performance, "fall": yes
+  yes  sparks 7, mast 7, trees 7, castle 7, grid 7, look back 7
+Files: reports/ran/1224-180016-31937
+code 0
