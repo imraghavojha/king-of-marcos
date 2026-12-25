@@ -1,0 +1,34 @@
+Machine at 2babd726 of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+14.1 min in 165 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **07-high-water** | **all** | **407** | 540 | 210 | 329 | 0 | 1, 14 min |
+| 07 | soldiers in another body | 208 | 269 | 130 | 140 | | |
+| 07 | soldiers jumps | 113 | 168 | 0 | 0 | | |
+| 07 | soldiers in a wall, house or prop | 35 | 47 | 2 | 2 | | |
+| 07 | soldiers above the floor | 18 | 20 | 2 | 3 | | |
+| 07 | soldiers appears in sight | 16 | 16 | 0 | 0 | | |
+| 07 | people of the stage above the floor | 4 | 5 | 0 | 0 | | |
+| 07 | soldiers in the floor | 3 | 3 | 0 | 0 | | |
+| 07 | people of the stage jumps | 2 | 4 | 0 | 0 | | |
+| 07 | cars in a wall, house or prop | 2 | 2 | 0 | 0 | | |
+| 07 | horses in a wall, house or prop | 2 | 2 | 0 | 0 | | |
+| 07 | horses in another body | 1 | 1 | 0 | 0 | | |
+| 07 | people of the stage in a moving piece | 1 | 1 | 0 | 0 | | |
+| 07 | horses jumps | 1 | 1 | 0 | 0 | | |
+| 07 | players in a wall, house or prop | 1 | 1 | 0 | 0 | | |
+| 07 | soldiers turns at once | 0 | 0 | 73 | 181 | | |
+| 07 | horses turns at once | 0 | 0 | 2 | 2 | | |
+| 07 | people of the stage in the floor | 0 | 0 | 1 | 1 | | |
+
+### 07-high-water
+1. **bed/manAtArms** in another body, act drum: 45 cases, 44 severe, 43 of them in sight, in 1 of 1 games. In car bus, 1.07 m for 18.4 s, 1.8 m from a player at 2:37 (step 4717), alone, seed 2. At 473.5 -43.7 97.5.
+2. **bed/spearman** in another body, act water: 56 cases, 54 severe, 40 of them in sight, in 1 of 1 games. In car bus, 0.21 m for 165.2 s, 2.7 m from a player at 3:15 (step 5877), alone, seed 2. At 474.5 -43.9 99.5.
+3. **bed/manAtArms** in another body, act water: 62 cases, 60 severe, 35 of them in sight, in 1 of 1 games. In car bus, 1.07 m for 185.1 s, 1.8 m from a player at 2:56 (step 5292), alone, seed 2. At 474.3 -43.9 99.7.
+4. **bed/spearman** in another body, act drum: 27 cases, 26 severe, 25 of them in sight, in 1 of 1 games. In car bus, 1.28 m for 205.7 s, 0.7 m from a player at 2:36 (step 4695), alone, seed 2. At 474.1 -43.7 97.7.
+5. **bed/levy** in another body, act drum: 14 cases, 14 severe, 13 of them in sight, in 1 of 1 games. In car bus, 0.72 m for 204.1 s, 2.2 m from a player at 2:37 (step 4720), alone, seed 2. At 473.8 -43.8 98.5.
+6. **bed/manAtArms** in another body, act water: 37 cases, 2 severe, 2 of them in sight, in 1 of 1 games. In man bed/manAtArms, 0.31 m for 3.3 s, 7.5 m from a player at 6:20 (step 11421), alone, seed 2. At 468.6 -43.5 89.0; 467.2 -43.1 104.8; 472.8 -43.7 97.2; 465.0 -43.5 80.4.
+7. **bed/manAtArms** jumps, act water: 41 cases, 41 severe, 28 of them in sight, in 1 of 1 games. 1.21 m for 0.0 s, 3.1 m from a player at 2:55 (step 5259), alone, seed 2. At 473.9 -43.0 102.6; 465.2 -42.4 75.0; 468.6 -42.1 85.8; 477.8 -43.2 111.0.
+8. **lake/levy** above the floor, act tide: 4 cases, 4 severe, 4 of them in sight, in 1 of 1 games. 0.45 m above it for 12.4 s, 27.2 m from a player at 6:59 (step 12599), alone, seed 2. At 452.0 -41.0 158.0; 462.0 -41.0 176.0; 458.0 -41.0 184.0; 466.0 -41.0 196.0.
+9. **bed/manAtArms** in another body, act drum: 13 cases, 11 severe, 8 of them in sight, in 1 of 1 games. In man bed/levy, 0.37 m for 2.3 s, 6.1 m from a player at 2:14 (step 4030), alone, seed 2. At 472.9 -43.4 92.9; 472.4 -44.4 111.0.
+10. **bed/manAtArms** jumps, act drum: 24 cases, 24 severe, 17 of them in sight, in 1 of 1 games. 1.13 m for 0.0 s, 2.2 m from a player at 2:31 (step 4545), alone, seed 2. At 470.6 -43.6 96.6; 473.9 -43.0 104.1; 469.8 -43.6 76.4.
