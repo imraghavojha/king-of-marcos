@@ -1,6 +1,6 @@
 # seven-eight (commit 28c721a35)
 
-**Part 1 (mission 7): the moments hold; the whole games do not, because with four players `lake` is quiet for 123 s once (bar 60 s). Nobody was put at the goal in `lake`, `horse` or `drift`, but one game was in `dam`. Part 2 (mission 8): running.**
+**Part 1 (mission 7): the moments hold; the whole games do not, because with four players `lake` is quiet for 123 s once (bar 60 s). Nobody was put at the goal in `lake`, `horse` or `drift`, but one game was in `dam`. Part 2 (mission 8): `bridge` holds (over 60 s in 2 of 16 games, bar at most 5); moments `death` and `fall` running.**
 
 Fresh worktree of 28c721a35; packs core 1224-2228, models 1224-2211, meshes, arba, audio 1224-2101, army and vehicles 1224-0802, blender 1223-1917; md5sum of buildings/index.json 1bb26d05. 4 processors.
 
@@ -41,3 +41,20 @@ The one miss: runs back, seed 3, `run` 49 % of 3.0 s. Near the lens: under 5 % i
 
 ## Left out
 Nothing in part 1. Only the one bad game was traced.
+
+## Part 2a: `acts 08 --seeds 9-24 --crews 1`, with and without the audience that eats
+
+| 16 games, alone | with (28c721a35) | without (5366b4994) |
+|---|---|---|
+| finished | 16 | 16 |
+| `bridge` lasted over 60 s | **2** (seed 18: 121 s, seed 20: 78 s) | 2 (seed 13: 73 s, seed 19: 154 s) |
+| `bridge` length, shortest to longest | 0:25 to 2:01 | 0:27 to 2:34 |
+| game length | 9:19 to 12:22, mean 10:34 | 9:17 to 12:09, mean 10:26 |
+| downs, all games | 56 (3.3 in ten minutes) | 47 (2.8 in ten minutes) |
+| lab's bar for downs, 1 to 2.5 | too many | too many |
+| put at the goal | 7 | 6 |
+| health a minute in `bridge` / downs in ten minutes there | 25 / 1.7 | 64 / 4.8 |
+
+I read "`bridge` over 60 s" as the act lasting longer than 60 s (its longest quiet is 10 s in both).
+Downs and length: the length is the same. The downs differ by 9, which counts of this size can do by chance, so I cannot say they are either the same or different.
+Put at the goal (the lab names the act that runs in that second; in mission 1 it was the end of the act before): with, `swords` in seeds 9, 13, 16, 17, 22 and `death` in 13, 16; without, `swords` in 11, 17, 22, 24, `herald` in 16, `bridge` in 19. Not traced.
