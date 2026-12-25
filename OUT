@@ -1,0 +1,149 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+01-quiet-hours seed 1: 8.7 min; 10 severe 1.0 s, 8 light 5.6 s; played in 228 s
+  ! inside wall (studStone) of 105: 2 times, 0.2 s, 12 cm; 2:50.9 (step 5127) in armed, lens 3582.61 -30.19 -367.05, 2.46 m from him, looks -13.54 -0.06, he at 3584.32 -31.93 -368.73, stand, begins at 0.87
+  ! a person (sprinter): 2 times, 0.2 s, 6 cm; 2:39.2 (step 4776) in run, lens 3585.98 -31.01 -359.9, 3.91 m from him, looks -9.46 0.12, he at 3586.35 -32.45 -356.01, stand, begins at 0.90
+  ! bus: 1 times, 0.2 s, 53 cm; 8:14.5 (step 14836) in drive, lens 2822.41 -28.34 -330.45, 5.73 m from him, looks -17.95 -0.10, he at 2818.04 -30.87 -333.9, drives, begins at 0.08
+  ! a person (resident): 1 times, 0.1 s, 7 cm; 2:40.7 (step 4820) in run, lens 3586.99 -30.98 -356.08, 3.86 m from him, looks -9.45 0.12, he at 3587.42 -32.41 -352.26, stand, begins at 0.90
+  ! cuts open rail (railing) of 99: 1 times, 0.1 s, 14 cm; 1:31.9 (step 2758) in home, lens 3507.83 -27.56 -279.09, 1.72 m from him, looks -10.89 -0.27, he at 3506.58 -29.54 -278.2, stand, begins at 0.09
+  ! cuts open partition (drywall) of 99: 1 times, 0.1 s, 12 cm; 0:29.3 (step 879) in home, lens 3526.92 -23.85 -293.23, 1.36 m from him, looks -4.22 -0.05, he at 3525.75 -25.36 -292.62, stand, begins at 0.08
+  ! cuts open floor (woodFloor) of 99: 1 times, 0.1 s, 12 cm; 0:40.4 (step 1211) in home, lens 3522.3 -22.59 -295.71, 1.34 m from him, looks -5.12 -0.42, he at 3521.18 -24.51 -295.85, air, begins at 0.08
+  ! inside wall (studStone) of 100: 1 times, 0.1 s, 4 cm; 2:08.2 (step 3847) in run, lens 3568.58 -29.83 -307.21, 1.93 m from him, looks -7.52 -0.03, he at 3570.39 -31.42 -306.69, stand, begins at 0.33
+    begins behind rail (railing) of 355: 3 times, 2.7 s, 189 cm; 5:28.7 (step 9860) in armed, lens 3541.17 -29.79 -357.7, 3.2 m from him, looks -33.22 -0.12, he at 3544.26 -31.78 -357.43, air, begins at 2.79
+    begins behind floor (steelDeck) of 99: 1 times, 1.3 s, 67 cm; 1:23.2 (step 2497) in home, lens 3504.64 -30.7 -278.91, 1.5 m from him, looks -1.35 0.16, he at 3506.08 -31.86 -278.52, stand, begins at 0.81
+    begins behind stair (steelDeck) of 99: 1 times, 0.5 s, 136 cm; 1:32.6 (step 2777) in home, lens 3505.84 -27.51 -276.85, 1.71 m from him, looks -13.29 -0.33, he at 3506.35 -29.51 -278.29, air, begins at 1.15
+    begins behind wall (studStone) of 100: 1 times, 0.5 s, 93 cm; 2:07.8 (step 3834) in run, lens 3568.03 -29.81 -307.49, 1.65 m from him, looks -7.85 -0.05, he at 3569.61 -31.41 -307.31, stand, begins at 1.03
+01-quiet-hours seed 2: 9.4 min; 20 severe 2.0 s, 6 light 3.4 s; played in 218 s
+  ! inside partition (drywall) of 105: 3 times, 0.5 s, 8 cm; 3:03.7 (step 5511) in armed, lens 3577.35 -30.17 -372.92, 1.36 m from him, looks 23.65 -0.17, he at 3578.5 -31.94 -372.47, stand, begins at 0.52
+  ! inside wall (studStucco) of 355: 3 times, 0.3 s, 12 cm; 4:42.9 (step 8486) in armed, lens 3518.25 -30.44 -360.52, 1.54 m from him, looks 19.17 -0.10, he at 3517.87 -31.9 -361.99, stand, begins at 0.21
+  ! inside partition (drywall) of 99: 3 times, 0.2 s, 8 cm; 0:21.0 (step 630) in home, lens 3527.06 -23.62 -293.42, 1.18 m from him, looks -4.88 -0.07, he at 3526.32 -25.36 -294.17, stand, begins at 0.22
+  ! bus: 1 times, 0.2 s, 53 cm; 8:36.6 (step 15499) in drive, lens 2822.2 -28.34 -330.59, 5.73 m from him, looks 13.46 -0.10, he at 2817.84 -30.87 -334.06, drives, begins at 0.08
+  ! pickup: 2 times, 0.2 s, 35 cm; 6:03.1 (step 10894) in truck, lens 3620.92 -31 -375.48, 0.83 m from him, looks 14.30 -0.06, he at 3620.89 -32.79 -374.89, stand, aims, begins at 0.90
+  ! inside wall (studStone) of 100: 1 times, 0.1 s, 8 cm; 1:40.3 (step 3009) in run, lens 3563.95 -29.39 -284.08, 1.84 m from him, looks 10.78 -0.01, he at 3565.55 -31.27 -284.67, stand, begins at 0.39
+  ! a person (resident): 2 times, 0.1 s, 13 cm; 3:20.9 (step 6028) in armed, lens 3564.48 -30.34 -347.3, 2.25 m from him, looks 22.28 -0.06, he at 3564.1 -32.08 -345.14, stand, begins at 0.90
+  ! inside window (glass) of 355: 1 times, 0.1 s, 4 cm; 4:25.4 (step 7963) in armed, lens 3521.54 -30.44 -361.81, 1.8 m from him, looks 21.95 0.03, he at 3522.14 -31.95 -360.14, stand, begins at 0.15
+  ! inside wall (studSiding) of 99: 1 times, 0.1 s, 8 cm; 1:06.5 (step 1994) in home, lens 3509.76 -23.69 -272.06, 1.27 m from him, looks 7.18 -0.07, he at 3508.62 -25.36 -272.39, stand, begins at 0.25
+  ! inside window (glass) of 99: 1 times, 0.1 s, 4 cm; 1:14.4 (step 2233) in home, lens 3516.64 -23.47 -279.24, 1.35 m from him, looks 6.69 -0.05, he at 3515.65 -25.36 -279.84, stand, begins at 0.09
+  ! a person (sprinter): 1 times, 0.1 s, 2 cm; 2:28.6 (step 4457) in run, lens 3587.5 -30.96 -357.04, 3.66 m from him, looks 15.78 0.03, he at 3588.27 -32.44 -353.47, stand, begins at 0.90
+  ! cuts open wall (studStucco) of 355: 1 times, 0.1 s, 11 cm; 4:43.4 (step 8503) in armed, lens 3520.01 -30.36 -362.49, 1.24 m from him, looks 21.06 -0.08, he at 3518.85 -31.9 -362.24, stand, begins at 0.10
+02-toll-road seed 1: 11.7 min; 26 severe 4.2 s, 3 light 3.3 s; played in 213 s
+  ! inside the ground: 6 times, 1.5 s, 44 cm; 7:33.1 (step 13594) in gate, lens 2537.31 -29.39 -410.24, 2.2 m from him, looks 18.56 -0.10, he at 2538.93 -31.23 -411.58, stand, begins at 0.90
+  ! inside wall (woodPost) of 20001: 5 times, 1.1 s, 20 cm; 7:42.9 (step 13886) in gate, lens 2550.98 -28.89 -411.33, 2.01 m from him, looks 20.28 -0.30, he at 2549.89 -31.31 -412.5, stand, begins at 0.37
+  ! a person (neighbour): 6 times, 0.5 s, 13 cm; 5:12.3 (step 9369) in fare, lens 2407.28 -27.1 -383.97, 3.3 m from him, looks -12.83 -0.07, he at 2407.64 -28.93 -387.2, stand, begins at 0.90
+  ! suburban: 3 times, 0.4 s, 12 cm; 8:50.5 (step 15915) in stall, lens 2554.21 -29.51 -409.08, 3.21 m from him, looks 32.41 -0.04, he at 2551.32 -31.14 -410.41, stand, begins at 0.90
+  ! pickup: 2 times, 0.2 s, 31 cm; 11:17.8 (step 20335) in motel, lens 2714.2 -29.21 -429.25, 3.24 m from him, looks -7.57 -0.14, he at 2716.99 -31.27 -430.66, stand, begins at 0.90
+  ! sedan: 2 times, 0.2 s, 19 cm; 8:57.5 (step 16125) in stall, lens 2551.25 -29.38 -409.37, 3.22 m from him, looks 36.91 -0.04, he at 2553.07 -31.1 -411.97, stand, begins at 0.90
+  ! a person (student): 2 times, 0.2 s, 15 cm; 6:13.6 (step 11207) in fare, lens 2403.95 -27.12 -390.52, 3.32 m from him, looks 10.65 -0.10, he at 2407.13 -29.03 -389.89, stand, begins at 0.90
+    begins behind piece span: 1 times, 1.9 s, 25 cm; 10:38.9 (step 19167) in out, lens 2625.94 -18.77 -428.67, 0.93 m from him, looks -4.55 -0.97, he at 2625.66 -20.76 -428.26, mantle, begins at 0.30
+    begins behind piece ramp: 1 times, 1.1 s, 79 cm; 10:37.0 (step 19110) in out, lens 2626.57 -17.72 -429.05, 2.31 m from him, looks -4.54 -0.94, he at 2625.66 -20.89 -428.26, mantle, aims, begins at 1.49
+    begins behind wall (metalSheet) of 20001: 1 times, 0.3 s, 116 cm; 8:01.7 (step 14451) in gate, lens 2550.92 -28.4 -417.54, 2.26 m from him, looks 21.08 -0.27, he at 2550.47 -30.89 -415.75, air, begins at 0.98
+02-toll-road seed 2: 11.6 min; 18 severe 2.7 s, 5 light 4.2 s; played in 143 s
+  ! inside the ground: 8 times, 1.2 s, 4 cm; 8:02.1 (step 14462) in gate, lens 2542.58 -29.01 -410.09, 2.78 m from him, looks 31.21 -0.26, he at 2542.49 -31.27 -412.66, stand, begins at 0.90
+  ! inside wall (woodPost) of 20001: 1 times, 0.6 s, 20 cm; 8:26.6 (step 15198) in gate, lens 2550.88 -28.6 -408.57, 1.89 m from him, looks 29.94 -0.52, he at 2551.64 -31.23 -409.54, stand, begins at 0.79
+  ! inside wall (studStucco) of 1053: 3 times, 0.4 s, 12 cm; 2:07.4 (step 3823) in ines, lens 2390.91 -26.38 -361.18, 1.85 m from him, looks 16.13 -0.06, he at 2390.57 -28.25 -359.49, stand, begins at 0.19
+  ! suburban: 2 times, 0.2 s, 8 cm; 5:16.9 (step 9506) in batteries, lens 2413.54 -27.49 -385.26, 2.66 m from him, looks 28.21 -0.02, he at 2413.74 -29.14 -382.65, stand, begins at 0.90
+  ! a person (neighbour): 1 times, 0.1 s, 10 cm; 6:01.1 (step 10833) in fare, lens 2414.22 -27.59 -388.46, 3.26 m from him, looks 32.87 0.00, he at 2410.98 -29.18 -388.38, stand, begins at 0.90
+  ! pickup: 1 times, 0.1 s, 20 cm; 2:03.0 (step 3690) in ines, lens 2394.92 -26.06 -358.94, 3.09 m from him, looks 14.19 -0.08, he at 2392.02 -28.28 -358.68, stand, begins at 0.90
+  ! a person (student): 1 times, 0.1 s, 15 cm; 6:13.7 (step 11211) in fare, lens 2403.79 -27.01 -388.44, 3.32 m from him, looks 36.32 -0.12, he at 2406.84 -29 -389.5, stand, begins at 0.90
+  ! cuts open piece stairs: 1 times, 0.1 s, 13 cm; 10:53.8 (step 19613) in motel, lens 2637.83 -30.9 -423.34, 2.31 m from him, looks 48.55 -0.16, he at 2640.12 -32.05 -423.54, dive, begins at 0.15
+    begins behind piece span: 1 times, 1.9 s, 21 cm; 10:28.1 (step 18843) in out, lens 2625.95 -18.85 -428.64, 0.86 m from him, looks 45.61 -0.96, he at 2625.66 -20.76 -428.26, mantle, begins at 0.22
+    begins behind piece ramp: 1 times, 1.0 s, 68 cm; 10:26.1 (step 18784) in out, lens 2626.61 -17.62 -428.93, 2.36 m from him, looks 45.61 -0.97, he at 2625.66 -20.87 -428.26, mantle, aims, begins at 1.49
+    begins behind wall (metalSheet) of 20006: 1 times, 0.5 s, 213 cm; 3:00.8 (step 5423) in ines, lens 2479.66 -24.53 -305.97, 3.11 m from him, looks 17.64 -0.06, he at 2482.34 -26.33 -307.43, stand, begins at 2.42
+    begins behind wall (woodPost) of 20001: 1 times, 0.4 s, 85 cm; 8:27.4 (step 15223) in gate, lens 2550.83 -29.55 -408.25, 1.45 m from him, looks 30.34 -0.04, he at 2552.2 -31.19 -408.49, stand, begins at 0.55
+03-dine-in seed 1: 9.8 min; 9 severe 0.9 s, 2 light 0.7 s; played in 77 s
+  ! inside wall (studStucco) of 1965: 2 times, 0.4 s, 12 cm; 5:26.5 (step 9794) in keys, lens 2662.58 -30.11 -321.01, 1.24 m from him, looks 24.16 -0.53, he at 2663.33 -32.29 -320.87, stand, begins at 0.33
+  ! inside partition (woodPost) of 30001: 1 times, 0.1 s, 28 cm; 4:15.7 (step 7671) in supper, lens 2664.82 -30.89 -330.82, 1.22 m from him, looks 0.91 0.03, he at 2664.15 -32.29 -331.82, stand, begins at 0.36
+  ! inside partition (drywall) of 1965: 2 times, 0.1 s, 4 cm; 5:27.0 (step 9810) in keys, lens 2664.11 -29.67 -320.98, 1.33 m from him, looks 25.49 -0.08, he at 2663.24 -31.33 -321.87, air, begins at 0.31
+  ! suburban: 1 times, 0.1 s, 7 cm; 0:24.5 (step 736) in among, lens 2687.6 -30.1 -371.68, 3.57 m from him, looks 3.08 -0.22, he at 2687.98 -32.86 -368.49, stand, begins at 0.90
+  ! cuts open wall (studStucco) of 1965: 1 times, 0.1 s, 12 cm; 2:30.0 (step 4501) in kitchen, lens 2659.94 -30.88 -323.71, 1.51 m from him, looks 10.99 0.04, he at 2661.41 -32.29 -324.01, stand, begins at 0.08
+  ! a soldier (spearman): 1 times, 0.1 s, 20 cm; 4:03.7 (step 7312) in supper, lens 2659.34 -31.2 -330.61, 2.45 m from him, looks -2.15 0.11, he at 2660 -32.29 -328.25, stand, begins at 0.08
+  ! cuts open partition (drywall) of 1965: 1 times, 0.1 s, 14 cm; 5:23.2 (step 9697) in keys, lens 2663.8 -30.7 -320.76, 1.48 m from him, looks 18.53 -0.05, he at 2663.92 -32.29 -322.18, stand, begins at 0.09
+    begins behind door (metalDoor) of 1965: 1 times, 0.4 s, 33 cm; 5:55.3 (step 10658) in lane, lens 2669.42 -30.56 -321.69, 1.98 m from him, looks 30.45 -0.06, he at 2671.19 -32.29 -322.43, stand, begins at 0.22
+    begins behind partition (drywall) of 1965: 1 times, 0.3 s, 60 cm; 5:27.0 (step 9809) in keys, lens 2664.17 -29.83 -320.96, 1.34 m from him, looks 25.45 -0.07, he at 2663.23 -31.31 -321.88, stand, begins at 0.40
+03-dine-in seed 2: 11.7 min; 14 severe 1.5 s, 2 light 0.6 s; played in 101 s
+  ! inside wall (studStucco) of 1965: 6 times, 0.7 s, 12 cm; 5:47.8 (step 10434) in house, lens 2671.91 -30.8 -329.66, 1.26 m from him, looks -3.97 -0.04, he at 2670.75 -32.29 -329.27, stand, begins at 0.20
+  ! suburban: 2 times, 0.3 s, 41 cm; 8:11.8 (step 14754) in lane, lens 2688.56 -30.66 -370.73, 2.98 m from him, looks 6.48 0.01, he at 2687.58 -32.17 -373.54, stand, begins at 0.90
+  ! inside partition (drywall) of 1965: 2 times, 0.1 s, 4 cm; 5:47.6 (step 10429) in house, lens 2672.06 -30.8 -329.2, 1.52 m from him, looks -4.97 -0.02, he at 2670.59 -32.29 -329.48, stand, begins at 0.36
+  ! sedan: 1 times, 0.1 s, 8 cm; 10:02.7 (step 18080) in wash, lens 2351.59 -26.53 -364.82, 3.26 m from him, looks 0.25 -0.07, he at 2350.3 -28.34 -367.76, stand, begins at 0.90
+  ! cuts open column (steelColumn) of 1053: 1 times, 0.1 s, 12 cm; 10:15.7 (step 18471) in hide, lens 2353 -26.54 -364.31, 2.64 m from him, looks 6.24 -0.07, he at 2352.8 -28.34 -366.87, stand, begins at 0.15
+  ! inside column (steelColumn) of 1053: 1 times, 0.1 s, 20 cm; 11:18.8 (step 20363) in home, lens 2352.95 -26.26 -364.11, 2.36 m from him, looks 7.88 -0.05, he at 2350.81 -28.43 -363.94, stand, begins at 0.41
+  ! cuts open wall (studStucco) of 1965: 1 times, 0.1 s, 12 cm; 3:21.4 (step 6041) in kitchen, lens 2661.13 -30.18 -322.56, 1.43 m from him, looks 17.65 -0.08, he at 2662.21 -31.92 -323.32, air, begins at 0.08
+    begins behind furniture (woodPost) of 1965: 1 times, 0.3 s, 50 cm; 5:17.4 (step 9522) in supper, lens 2655.09 -31.43 -334.4, 2.7 m from him, looks -2.09 0.05, he at 2657.59 -32.29 -333.45, crouch, begins at 1.40
+    begins behind wall (studStucco) of 1965: 1 times, 0.3 s, 79 cm; 6:29.6 (step 11689) in house, lens 2671.73 -30.48 -330.21, 1.12 m from him, looks 1.97 -0.03, he at 2670.81 -32.29 -330.08, stand, begins at 0.61
+04-new-year seed 1: 12.9 min; 22 severe 6.8 s, 11 light 9.3 s; played in 97 s
+  ! an engine (tower): 3 times, 4.1 s, 151 cm; 4:58.3 (step 8948) in The bowl, lens 1300.81 -33.89 -206.91, 2.05 m from him, looks 0.26 -0.31, he at 1299.97 -36.07 -208.51, stand, begins at 0.36
+  ! inside wall (concrete) of 2: 4 times, 0.9 s, 12 cm; 0:18.3 (step 548) in Below, lens 1347.08 -33.38 -218.64, 1.42 m from him, looks 4.66 -0.19, he at 1347.94 -35.44 -217.91, air, begins at 0.25
+  ! inside what is only drawn there: 4 times, 0.6 s, 16 cm; 9:48.6 (step 17658) in Out, lens 1339.09 -33.52 -184.01, 1.91 m from him, looks 0.48 -0.53, he at 1337.84 -36.11 -184.42, stand, begins at 0.63
+  ! inside rail (woodPost) of 30060: 4 times, 0.4 s, 59 cm; 9:29.4 (step 17081) in The tower, lens 1287.72 -35.27 -173.95, 0.61 m from him, looks 4.95 0.03, he at 1288.05 -35.96 -174.01, dive, begins at 0.08
+  ! inside wall (metalSheet) of 2: 1 times, 0.3 s, 40 cm; 0:16.2 (step 486) in Below, lens 1348.48 -34.46 -220.24, 1.12 m from him, looks 2.31 -0.05, he at 1348.17 -35.95 -219.2, stand, begins at 0.58
+  ! cuts open what is only drawn there: 1 times, 0.2 s, 2 cm; 4:06.6 (step 7398) in The bowl, lens 1334.48 -33.61 -187.58, 2.96 m from him, looks -4.61 -0.14, he at 1331.63 -34.83 -186.81, downed, begins at 0.08
+  ! a person (held3): 1 times, 0.1 s, 12 cm; 12:47.7 (step 23031) in The road, lens 1427.63 -26.65 -344.68, 3.21 m from him, looks 13.84 -0.03, he at 1424.49 -28.35 -345.15, stand, begins at 0.90
+  ! cuts open rail (woodPost) of 30060: 1 times, 0.1 s, 17 cm; 7:07.1 (step 12812) in The bowl, lens 1320.67 -35.07 -199.91, 0.52 m from him, looks 7.29 -0.07, he at 1320.32 -36.07 -199.59, downed, begins at 0.08
+  ! golfCart: 1 times, 0.1 s, 35 cm; 8:43.8 (step 15715) in The bowl, lens 1326.09 -34.28 -170.44, 3.27 m from him, looks -10.02 -0.06, he at 1324.74 -36.07 -167.53, stand, begins at 0.90
+  ! inside column (concrete) of 2: 1 times, 0.1 s, 16 cm; 10:13.9 (step 18416) in Out, lens 1364.37 -33.71 -191.46, 2.98 m from him, looks -0.36 -0.08, he at 1365.14 -35.59 -194.26, stand, begins at 0.50
+  ! a person (held4): 1 times, 0.1 s, 17 cm; 12:47.5 (step 23026) in The road, lens 1427.5 -26.66 -343.61, 3.21 m from him, looks 13.52 -0.03, he at 1424.66 -28.36 -345.02, stand, begins at 0.90
+    begins behind rail (woodPost) of 30060: 8 times, 6.3 s, 262 cm; 7:02.3 (step 12670) in The bowl, lens 1321.64 -33.59 -202.23, 3.25 m from him, looks 8.79 -0.28, he at 1320.25 -36.07 -199.59, stand, begins at 2.77
+04-new-year seed 2: 13.6 min; 32 severe 12.1 s, 18 light 11.7 s; played in 106 s
+  ! an engine (tower): 6 times, 7.4 s, 163 cm; 5:06.2 (step 9187) in The bowl, lens 1300.37 -33.95 -212.95, 2.43 m from him, looks -19.10 -0.22, he at 1300.46 -36.07 -215.2, stand, begins at 0.90
+  ! inside what is only drawn there: 6 times, 2.3 s, 20 cm; 8:01.8 (step 14455) in The bowl, lens 1332.47 -35.22 -175.99, 0.21 m from him, looks -17.95 0.02, he at 1332.37 -36.25 -176.06, crouch, begins at 0.08
+  ! inside column (concrete) of 2: 5 times, 0.8 s, 16 cm; 0:22.8 (step 684) in Below, lens 1350.07 -34.51 -216.72, 1.14 m from him, looks -3.94 -0.05, he at 1348.97 -35.95 -216.53, stand, begins at 0.61
+  ! inside wall (concrete) of 2: 4 times, 0.4 s, 12 cm; 10:30.7 (step 18920) in Out, lens 1359.5 -32.91 -194.55, 3.02 m from him, looks 2.36 -0.07, he at 1357.74 -34.7 -192.17, air, begins at 0.26
+  ! cuts open what is only drawn there: 1 times, 0.2 s, 5 cm; 1:22.1 (step 2463) in Below, lens 1334.66 -35.15 -179.87, 1.23 m from him, looks 3.99 -0.05, he at 1335.87 -36.18 -179.74, crouch, begins at 0.09
+  ! inside rail (woodPost) of 30060: 2 times, 0.2 s, 59 cm; 9:34.2 (step 17225) in The tower, lens 1287.72 -35.27 -173.95, 0.61 m from him, looks -1.37 0.03, he at 1288.05 -35.96 -174.01, dive, begins at 0.08
+  ! inside piece tower: 1 times, 0.2 s, 12 cm; 9:22.0 (step 16860) in The tower, lens 1248.51 -32.35 -174.64, 0.13 m from him, looks -1.46 0.13, he at 1248.61 -33.57 -174.58, dive, begins at 0.89
+  ! a horse or its rider (cavalry): 1 times, 0.1 s, 23 cm; 3:55.7 (step 7071) in The bowl, lens 1314.07 -34.31 -192.44, 3.22 m from him, looks -6.86 -0.05, he at 1315.28 -36.07 -195.38, stand, begins at 0.90
+  ! inside piece mast: 1 times, 0.1 s, 8 cm; 9:29.6 (step 17089) in The tower, lens 1256.02 -34.62 -171.34, 2.17 m from him, looks -4.22 -0.02, he at 1254.42 -35.37 -169.96, dive, begins at 0.26
+  ! a person (held1): 1 times, 0.1 s, 3 cm; 10:17.0 (step 18510) in Out, lens 1349.3 -33.75 -189.3, 3.29 m from him, looks 4.80 -0.04, he at 1352.46 -35.46 -190.07, stand, begins at 0.90
+  ! a soldier (manAtArms): 1 times, 0.1 s, 15 cm; 1:05.5 (step 1966) in Below, lens 1351.82 -33.99 -192.45, 2.14 m from him, looks 1.84 -0.06, he at 1349.86 -35.7 -193.17, stand, begins at 0.61
+  ! cuts open rail (woodPost) of 30060: 1 times, 0.1 s, 13 cm; 4:22.2 (step 7867) in The bowl, lens 1297.03 -34.27 -168.08, 2.32 m from him, looks -12.98 -0.09, he at 1297.15 -36.07 -170.31, stand, begins at 0.15
+05-still-water seed 1: 11.8 min; 21 severe 2.8 s, 18 light 12.4 s; played in 208 s
+  ! inside piece tower: 7 times, 1.1 s, 44 cm; 9:25.7 (step 16972) in ride, lens 602.39 -32.97 -183.62, 2 m from him, looks 9.94 0.12, he at 603.24 -34.06 -181.81, mantle, begins at 1.36
+  ! inside piece theatre: 3 times, 0.5 s, 28 cm; 4:48.8 (step 8665) in house, lens 637.12 -42.49 -368.45, 3.06 m from him, looks 1.55 0.97, he at 635.68 -41.03 -367.99, crouch, begins at 0.58
+  ! inside piece room: 3 times, 0.4 s, 12 cm; 2:16.0 (step 4079) in hall, lens 850.49 -29.73 -550.69, 1.97 m from him, looks 15.87 -0.15, he at 851.13 -32.22 -549.36, stand, begins at 0.69
+  ! inside piece boxes: 3 times, 0.3 s, 8 cm; 4:42.7 (step 8480) in house, lens 648.97 -39.83 -367.73, 1.69 m from him, looks -2.90 0.00, he at 649.43 -40.25 -366.3, crouch, begins at 0.39
+  ! a person (student): 2 times, 0.2 s, 2 cm; 7:55.9 (step 14277) in reeds, lens 688.2 -36.07 -232.24, 3.31 m from him, looks -4.01 -0.10, he at 686.04 -37.98 -229.83, stand, begins at 0.90
+  ! cuts open floor (woodFloor) of 436: 1 times, 0.1 s, 6 cm; 0:56.0 (step 1680) in coats, lens 864.96 -38.3 -536.33, 1.85 m from him, looks 8.61 0.09, he at 863.74 -39.79 -534.96, stand, begins at 0.08
+  ! cuts open wall (studStucco) of 436: 1 times, 0.1 s, 8 cm; 1:06.6 (step 1998) in coats, lens 851.51 -31.84 -540.14, 2.45 m from him, looks 14.69 -0.04, he at 849.74 -34.18 -538.89, stand, begins at 0.15
+  ! cuts open piece room: 1 times, 0.1 s, 12 cm; 2:30.9 (step 4528) in hall, lens 865.57 -37.64 -531.29, 1.88 m from him, looks 16.30 -0.41, he at 866.48 -39.96 -530.09, stand, begins at 0.20
+    begins behind floor (woodFloor) of 3488: 2 times, 3.3 s, 285 cm; 0:39.4 (step 1182) in coats, lens 874.9 -37.78 -536.07, 3.16 m from him, looks 8.16 0.01, he at 872.11 -39.46 -534.67, stand, begins at 2.77
+    begins behind floor (woodFloor) of 436: 2 times, 2.0 s, 287 cm; 0:49.5 (step 1484) in coats, lens 866.22 -38.01 -537.88, 2.99 m from him, looks 8.60 0.07, he at 864.36 -39.66 -535.58, stand, begins at 1.99
+    begins behind the ground: 3 times, 1.9 s, 175 cm; 4:35.0 (step 8249) in house, lens 641.54 -42.53 -380.34, 2.76 m from him, looks 1.12 0.90, he at 640 -41.44 -380.49, crouch, begins at 1.12
+    begins behind piece ours: 2 times, 1.7 s, 67 cm; 10:38.8 (step 19163) in ride, lens 588.65 -30.32 -176.91, 1.79 m from him, looks 11.83 -0.06, he at 589.42 -31.79 -178.5, stand, begins at 1.04
+05-still-water seed 2: 11.5 min; 13 severe 2.4 s, 14 light 7.7 s; played in 165 s
+  ! inside wall (studStucco) of 436: 1 times, 0.7 s, 12 cm; 1:18.8 (step 2363) in coats, lens 849.01 -32 -538.65, 1.48 m from him, looks 5.88 -0.32, he at 848.71 -34.18 -539.71, stand, begins at 0.59
+  ! inside piece theatre: 3 times, 0.5 s, 28 cm; 4:56.2 (step 8886) in house, lens 637.26 -42.54 -368.45, 3.03 m from him, looks 1.55 0.95, he at 635.78 -41.13 -367.99, crouch, begins at 0.62
+  ! cuts open floor (woodFloor) of 436: 1 times, 0.3 s, 17 cm; 1:05.6 (step 1969) in coats, lens 859.63 -38.3 -532.63, 0.27 m from him, looks 8.94 0.25, he at 859.58 -39.75 -532.54, air, begins at 0.08
+  ! inside piece tower: 2 times, 0.3 s, 28 cm; 9:09.5 (step 16484) in ride, lens 602.54 -32.38 -183.4, 1.94 m from him, looks 10.31 0.03, he at 603.64 -33.42 -181.81, mantle, begins at 0.90
+  ! inside piece room: 2 times, 0.2 s, 8 cm; 2:23.2 (step 4296) in hall, lens 851.22 -29.28 -551.1, 2.96 m from him, looks 9.38 -0.09, he at 851.58 -31.68 -548.42, stand, begins at 0.30
+  ! inside piece boxes: 2 times, 0.2 s, 8 cm; 4:56.7 (step 8901) in house, lens 636.58 -39.89 -368.47, 1.61 m from him, looks 1.57 0.00, he at 635.22 -40.35 -368, crouch, begins at 0.37
+  ! a person (student): 1 times, 0.2 s, 15 cm; 7:35.3 (step 13659) in reeds, lens 689.4 -36.49 -232.29, 3.22 m from him, looks 2.29 0.01, he at 687.37 -37.98 -229.82, stand, begins at 0.90
+  ! cuts open piece room: 1 times, 0.1 s, 12 cm; 2:23.1 (step 4294) in hall, lens 851.23 -28.99 -551.55, 3.35 m from him, looks 9.38 -0.09, he at 851.57 -31.35 -548.43, stand, begins at 0.08
+    begins behind floor (woodFloor) of 436: 3 times, 2.3 s, 132 cm; 0:53.4 (step 1601) in coats, lens 865.11 -38.2 -536.03, 1.62 m from him, looks 8.37 0.08, he at 863.75 -39.73 -535.23, stand, begins at 1.23
+    begins behind piece room: 2 times, 1.9 s, 234 cm; 2:39.5 (step 4784) in hall, lens 867.13 -37.24 -531.95, 2.96 m from him, looks 9.54 -0.44, he at 867.96 -40.04 -529.61, mantle, begins at 2.21
+    begins behind the ground: 2 times, 0.9 s, 172 cm; 4:42.5 (step 8475) in house, lens 641.54 -42.51 -380.38, 2.76 m from him, looks 1.13 0.90, he at 640 -41.43 -380.5, crouch, begins at 1.10
+    begins behind piece boxes: 2 times, 0.7 s, 104 cm; 5:18.1 (step 9544) in house, lens 637.09 -40.12 -368.44, 2.02 m from him, looks 1.56 0.00, he at 635.28 -40.52 -368.01, crouch, begins at 0.98
+06-home-court seed 1: 11.2 min; 24 severe 2.3 s, 11 light 4.7 s; played in 132 s
+  ! cuts open stair (steelDeck) of 5: 5 times, 0.4 s, 11 cm; 5:16.8 (step 9505) in ready, lens 600.63 -34.45 103.37, 3.12 m from him, looks 25.59 -0.02, he at 599.19 -36.11 100.65, stand, begins at 0.08
+  ! inside partition (woodDoor) of 5: 2 times, 0.3 s, 8 cm; 2:12.1 (step 3963) in pens, lens 594.33 -34.4 76.81, 1.55 m from him, looks 5.77 -0.05, he at 595.66 -36.05 76.16, stand, begins at 0.69
+  ! a person (held0): 3 times, 0.3 s, 7 cm; 8:33.7 (step 15412) in dark, lens 572.97 -25.85 91.68, 2.29 m from him, looks -1.50 -0.47, he at 574.41 -28.82 91.57, stand, begins at 0.90
+  ! cuts open wall (steelColumn) of 5: 1 times, 0.3 s, 11 cm; 6:09.1 (step 11073) in ready, lens 597.45 -34.34 63.78, 3.12 m from him, looks 37.70 -0.05, he at 597.17 -36.11 60.72, stand, begins at 0.08
+  ! inside piece stairsWest: 2 times, 0.2 s, 40 cm; 9:21.3 (step 16839) in zero, lens 573.47 -27.14 89.96, 2.49 m from him, looks 15.81 -0.01, he at 574.4 -28.83 92.21, stand, begins at 1.46
+  ! a person (held2): 2 times, 0.2 s, 16 cm; 9:26.2 (step 16987) in zero, lens 573.62 -27.01 93.82, 2.65 m from him, looks 17.46 -0.34, he at 575.72 -29.52 92.86, stand, begins at 0.90
+  ! inside wall (brick) of 5: 2 times, 0.2 s, 12 cm; 11:05.9 (step 19977) in star, lens 631.28 -23.84 78.78, 2.16 m from him, looks 17.20 -0.42, he at 633.17 -26.01 78.41, dive, begins at 0.40
+  ! a person (held5): 1 times, 0.1 s, 6 cm; 2:55.0 (step 5251) in out, lens 598.49 -34.51 120.57, 3.33 m from him, looks 9.42 0.00, he at 598.98 -36.11 123.84, stand, begins at 0.90
+  ! cuts open roof (trussMetal) of 5: 1 times, 0.1 s, 18 cm; 10:06.2 (step 18185) in roof, lens 573.03 -21.55 86.19, 0.82 m from him, looks 17.95 -0.38, he at 573.12 -21.94 86.12, dive, begins at 0.10
+  ! cuts open an open door: 1 times, 0.1 s, 0 cm; 1:41.8 (step 3053) in pens, lens 596.93 -34.43 102.89, 2.57 m from him, looks -0.72 -0.03, he at 598.33 -36.11 100.78, stand, begins at 0.08
+  ! cuts open partition (woodDoor) of 5: 1 times, 0.1 s, 5 cm; 2:27.2 (step 4417) in out, lens 600.58 -33.41 70.4, 3.19 m from him, looks 3.18 -0.06, he at 601.26 -35.2 73.46, air, begins at 0.15
+  ! cuts open wall (block) of 5: 1 times, 0.1 s, 14 cm; 3:20.0 (step 6000) in out, lens 600.26 -34.39 139.37, 2.97 m from him, looks 6.81 -0.04, he at 598.53 -36.11 137.02, stand, begins at 0.17
+06-home-court seed 2: 12.6 min; 37 severe 4.2 s, 12 light 6.8 s; played in 124 s
+  ! inside furniture (steelColumn) of 5: 4 times, 0.7 s, 36 cm; 4:52.7 (step 8780) in missing, lens 616.52 -34.4 120.98, 2.1 m from him, looks -16.96 -0.05, he at 615.31 -36.11 122.61, stand, begins at 0.53
+  ! cuts open stair (steelDeck) of 5: 3 times, 0.5 s, 12 cm; 5:12.0 (step 9361) in ready, lens 600.69 -34.37 102.94, 2.56 m from him, looks -18.44 -0.05, he at 599.61 -36.11 100.68, stand, begins at 0.08
+  ! inside wall (block) of 5: 4 times, 0.3 s, 8 cm; 4:02.6 (step 7277) in out, lens 600.59 -34.39 147.31, 1.77 m from him, looks -16.95 -0.06, he at 598.9 -36.11 147.26, stand, begins at 0.17
+  ! cuts open wall (metalSheet) of 5: 2 times, 0.3 s, 12 cm; 1:12.7 (step 2181) in doors, lens 580.28 -34.32 80.73, 2.32 m from him, looks -2.49 -0.08, he at 581.81 -36.11 82.38, stand, begins at 0.12
+  ! inside wall (metalSheet) of 5: 1 times, 0.3 s, 8 cm; 3:15.9 (step 5876) in out, lens 596.16 -34.36 107.48, 2.6 m from him, looks -20.90 -0.05, he at 598.44 -36.11 108.62, stand, begins at 0.20
+  ! cuts open partition (woodPost) of 30016: 2 times, 0.3 s, 16 cm; 8:01.8 (step 14455) in board, lens 572.75 -24.5 90.55, 1.82 m from him, looks -13.71 -0.07, he at 573.6 -26.4 89.09, stand, begins at 0.09
+  ! a person (held0): 3 times, 0.3 s, 13 cm; 4:00.1 (step 7204) in out, lens 596.08 -34.33 148.45, 3.07 m from him, looks -20.01 -0.06, he at 598.6 -36.11 146.8, stand, begins at 0.90
+  ! a person (student): 2 times, 0.2 s, 18 cm; 4:20.0 (step 7800) in missing, lens 606.21 -34.27 142.7, 3.33 m from him, looks -13.60 -0.06, he at 608.73 -36.06 140.6, stand, begins at 0.90
+  ! a person (held1): 2 times, 0.2 s, 8 cm; 3:04.2 (step 5525) in out, lens 596.47 -34.29 96.89, 3.17 m from him, looks -21.59 -0.07, he at 597.78 -36.07 99.71, stand, begins at 0.90
+  ! inside piece stairsWest: 1 times, 0.1 s, 8 cm; 10:34.5 (step 19036) in zero, lens 573.86 -27.68 90.29, 2.75 m from him, looks 10.26 -0.12, he at 575.96 -29.9 91.75, stand, begins at 0.16
+  ! cuts open roof (trussMetal) of 5: 1 times, 0.1 s, 18 cm; 11:35.7 (step 20872) in roof, lens 573 -21.54 86.14, 0.87 m from him, looks 17.45 0.01, he at 573.12 -21.88 86.12, dive, begins at 0.10
+  ! a person (held4): 1 times, 0.1 s, 14 cm; 3:05.0 (step 5551) in out, lens 596.33 -34.14 99.27, 3.27 m from him, looks -21.27 -0.09, he at 598.49 -36.11 101.61, stand, begins at 0.90
