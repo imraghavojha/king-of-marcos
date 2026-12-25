@@ -36,6 +36,9 @@ PLAN.md says what it is. This says where things are.
 - In `hold` and `turns` the crowd pushes whoever goes too far east back onto the heap, in `turns` also whoever goes under the tower.
 - Pieces that start from code do not count as "first hit" in the lab. The light starts from code: the first hit is the wall.
 - `breach()` marks lamps, towers and the palisade itself, `ruins()` does it for the acts behind it, so that every act can be the first one somebody plays.
+- The lens needs its room: 4 to 5 m behind him in `turns`, to the north-west. The wreck of the second tower is turned into the field at the blast (`blows`), the friends are at the front edge in the north and on the steps in the south (`stands`), the townspeople keep off the line of his view (`ours`), the men in the crush off the lane behind him (`press`).
+- What a step turns the view to must never end up behind him. The target of `crush` is the gap, not the middle of the crowd.
+- Light: two work lamps on the houses in the west give the backs 11 to 19 lux of cold light; the fire in the south gives 3 to 9 of the orange.
 - The score of the mission must not load host-lamps.ts: that one loads the burning tower with its pictures, and then no test can load the score.
 
 **Rules that are easy to break**
