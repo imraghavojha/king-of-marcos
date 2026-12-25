@@ -1,0 +1,108 @@
+Machine at 53d694f0c of 2026-12-25 06:30, packs cloud-inputs-1225-0624; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+TAP version 13
+# SEED 1 safe 236.2 end 238.2 read false
+#   0.0 act fire, copyists 6
+#   73.8 act door, copyists 6
+#   236.0 act names, copyists 6
+#   236.1 names copyist 16 70 -> 0 at -331.1,-5,42, player 14.4 m, buttons pistol | 
+#   236.1 names copyist 17 70 -> 0 at -331.7,-4.9,44.3, player 14.3 m, buttons pistol | 
+#   236.1 names copyist 18 70 -> 0 at -333.4,-4.5,46.1, player 13.5 m, buttons pistol | 
+#   236.1 names copyist 19 70 -> 0 at -335.7,-4.1,46.9, player 11.9 m, buttons pistol | 
+#   236.1 names copyist 20 70 -> 0 at -333.8,-3.6,35.4, player 12.2 m, buttons pistol | 
+#   236.1 names copyist 21 70 -> 0 at -330.9,-3.6,37.2, player 14.6 m, buttons pistol | 
+# SEED 2 safe 276.8 end 278.8 read false
+#   0.0 act fire, copyists 6
+#   81.6 act door, copyists 6
+#   276.6 act names, copyists 6
+#   276.7 names copyist 16 70 -> 0 at -331.1,-5,42, player 22.5 m, buttons crossbow | 
+#   276.7 names copyist 17 70 -> 0 at -331.7,-4.9,44.3, player 22.4 m, buttons crossbow | 
+#   276.7 names copyist 18 70 -> 0 at -333.4,-4.5,46.1, player 21.4 m, buttons crossbow | 
+#   276.7 names copyist 19 70 -> 0 at -335.7,-4.1,46.9, player 19.7 m, buttons crossbow | 
+#   276.7 names copyist 20 70 -> 0 at -333.8,-3.6,35.4, player 19.5 m, buttons crossbow | 
+#   276.7 names copyist 21 70 -> 0 at -330.9,-3.6,37.2, player 22.3 m, buttons crossbow | 
+# SEED 3 safe 218.7 end 220.8 read false
+#   0.0 act fire, copyists 6
+#   86.9 act door, copyists 6
+#   218.6 act names, copyists 6
+#   218.7 names copyist 16 70 -> 0 at -331.1,-5,42, player 30.4 m, buttons pumpShotgun | 
+#   218.7 names copyist 17 70 -> 0 at -331.7,-4.9,44.3, player 30.0 m, buttons pumpShotgun | 
+#   218.7 names copyist 18 70 -> 0 at -333.4,-4.5,46.1, player 28.7 m, buttons pumpShotgun | 
+#   218.7 names copyist 19 70 -> 0 at -335.7,-4.1,46.9, player 26.6 m, buttons pumpShotgun | 
+#   218.7 names copyist 20 70 -> 0 at -333.8,-3.6,35.4, player 28.0 m, buttons pumpShotgun | 
+#   218.7 names copyist 21 70 -> 0 at -330.9,-3.6,37.2, player 30.6 m, buttons pumpShotgun | 
+# SEED 4 safe 321.1 end 323.1 read false
+#   0.0 act fire, copyists 6
+#   76.7 act door, copyists 6
+#   320.9 act names, copyists 6
+#   321.0 names copyist 16 70 -> 0 at -331.1,-5,42, player 21.7 m, buttons pistol | 
+#   321.0 names copyist 17 70 -> 0 at -331.7,-4.9,44.3, player 21.7 m, buttons pistol | 
+#   321.0 names copyist 18 70 -> 0 at -333.4,-4.5,46.1, player 20.8 m, buttons pistol | 
+#   321.0 names copyist 19 70 -> 0 at -335.7,-4.1,46.9, player 19.1 m, buttons pistol | 
+#   321.0 names copyist 20 70 -> 0 at -333.8,-3.6,35.4, player 18.5 m, buttons pistol | 
+#   321.0 names copyist 21 70 -> 0 at -330.9,-3.6,37.2, player 21.3 m, buttons pistol | 
+# SEED 5 safe 246.4 end 246.5 read true
+#   0.0 act fire, copyists 6
+#   72.5 act door, copyists 6
+#   236.4 door copyist 16 70 -> 0 at -331.1,-5,42, player 17.0 m, buttons pumpShotgun | {"type":"soldierHit","soldier":46,"position":[-343.0153417172413,-2.6681981392740153,38.34525633759816],"impulse":[3.558863313685965,-0.4056176050588643,1.2688444636622969],"part":"arm","armor":"none"} {"type":"body","who":46,"ticks":0,"metres":0,"what":"drop","part":"armR","cause":"bullet","push":[3.558863313685965,-0.4056176050588643,1.2688444636622969],"at":[-343.0153417172413,-2.6681981392740153,38.34525633759816]} {"type":"impact","position":[-317.9972127730617,-4.997033391579191,44.15429654565734],"normal":[-0.9914441490165792,0,0.13053160299632857],"surface":"wood","energy":15.261552313375265,"seed":1142776736} {"type":"soldierHit","soldier":46,"position":[-342.8846358768098,-2.3393910585585487,37.93692339915893],"impulse":[3.6831672147512156,-0.12750472516933706,0.926294668688784],"part":"torso","armor":"none"}
+#   246.3 act names, copyists 5
+#   246.4 names copyist 17 70 -> 0 at -331.1,-5,42, player 15.8 m, buttons pistol | 
+#   246.4 names copyist 18 70 -> 0 at -331.7,-4.9,44.3, player 16.1 m, buttons pistol | 
+#   246.4 names copyist 19 70 -> 0 at -333.4,-4.5,46.1, player 15.5 m, buttons pistol | 
+#   246.4 names copyist 20 70 -> 0 at -335.7,-4.1,46.9, player 14.2 m, buttons pistol | 
+#   246.4 names copyist 21 70 -> 0 at -333.8,-3.6,35.4, player 12.6 m, buttons pistol | 
+#   246.4 act -, copyists 0
+# SEED 6 safe 274.4 end 276.4 read false
+#   0.0 act fire, copyists 6
+#   77.5 act door, copyists 6
+#   274.2 act names, copyists 6
+#   274.3 names copyist 16 70 -> 0 at -331.1,-5,42, player 28.4 m, buttons pistol | 
+#   274.3 names copyist 17 70 -> 0 at -331.7,-4.9,44.3, player 27.9 m, buttons pistol | 
+#   274.3 names copyist 18 70 -> 0 at -333.4,-4.5,46.1, player 26.4 m, buttons pistol | 
+#   274.3 names copyist 19 70 -> 0 at -335.7,-4.1,46.9, player 24.3 m, buttons pistol | 
+#   274.3 names copyist 20 70 -> 0 at -333.8,-3.6,35.4, player 26.6 m, buttons pistol | 
+#   274.3 names copyist 21 70 -> 0 at -330.9,-3.6,37.2, player 29.0 m, buttons pistol | 
+# Subtest: seed 1
+ok 1 - seed 1
+  ---
+  duration_ms: 25553.509541
+  type: 'test'
+  ...
+# Subtest: seed 2
+ok 2 - seed 2
+  ---
+  duration_ms: 24471.817511
+  type: 'test'
+  ...
+# Subtest: seed 3
+ok 3 - seed 3
+  ---
+  duration_ms: 28420.171849
+  type: 'test'
+  ...
+# Subtest: seed 4
+ok 4 - seed 4
+  ---
+  duration_ms: 50373.404722
+  type: 'test'
+  ...
+# Subtest: seed 5
+ok 5 - seed 5
+  ---
+  duration_ms: 37264.673727
+  type: 'test'
+  ...
+# Subtest: seed 6
+ok 6 - seed 6
+  ---
+  duration_ms: 41657.318038
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 208889.717571
