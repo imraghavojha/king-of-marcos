@@ -1,1 +1,1 @@
-state: working | bad-line, part 1a running, 0 of 71 games
+state: working | bad-line, 18 of 71 games of part 1a, part 2 script runs (12 runs going)
