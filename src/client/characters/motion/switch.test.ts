@@ -15,13 +15,15 @@ import { Body, bodyOf, READS } from './player.ts';
 import { on, PARTS, type Part } from './switch.ts';
 
 const clips = { skip: clipsHere() ? false : 'the built clips of the players are not on this machine' }, dt = 1 / 60;
+/** What is on when nobody asks for anything. Read before the first test, and every test begins with all of them off. */
+const shipped = PARTS.filter((p) => on[p]); for (const p of PARTS) on[p] = false;
 /** Runs with some switches on, and leaves them all off. */
 const having = <T>(parts: Part[], run: () => T): T => { for (const p of parts) on[p] = true; try { return run(); } finally { for (const p of PARTS) on[p] = false; } };
 const clip = { start: 0, count: 2, loop: true, stride: 0, seconds: 1 }, data = { frames: new Uint32Array(128), skeletons: [{ parents: [], rest: new Float32Array(120) }] }; { const raw = new Int16Array(data.frames.buffer); for (let f = 0; f < 2; f++) for (let b = 0; b < 30; b++) raw[f * 128 + b * 4 + 3] = 32767; }
 const soldier = () => ({ staggerX: 0, staggerZ: 0, turn: 0, alive: true, flags: 3, seatX: 0, seatY: 0, seatZ: 0, anim: 0, position: [0, 0, 0], body: clip, old: clip, cycle: 0, oldCycle: 0, yaw: 0.3, vx: 0, vz: 0, outfit: { look: { height: 1 } } }) as Parameters<typeof treadOf>[1], floor = { groundHeight: () => 0 };
 
 test('on is what the new way of moving needs; without it no feet, no lean, no hooves, and not one letter more in the shader', () => {
-  assert.deepEqual(PARTS.filter((p) => on[p]), ['feet', 'weight', 'rise'], 'a part may only be on when its owner has seen it: then this line changes with it'); for (const p of PARTS) on[p] = false; assert.equal(LEG_WORDS, 0); assert.deepEqual(Object.values(planted), ['', '', '', '']); assert.equal(bodyOf({}), null); assert.equal(hoofed(), null);
+  assert.deepEqual(shipped, ['feet', 'weight', 'rise'], 'a part may only be on when its owner has seen it: then this line changes with it'); assert.equal(LEG_WORDS, 0); assert.deepEqual(Object.values(planted), ['', '', '', '']); assert.equal(bodyOf({}), null); assert.equal(hoofed(), null);
   const m = soldier(), words = new Uint32Array(44).fill(7); assert.equal(treadOf(data, m, 1, true, 0, floor, dt, true), undefined); assert.equal(m.tread, undefined); putFeet(words, 36, undefined); assert.ok(words.every((w) => w === 7), 'the words behind a command belong to the next man');
 });
 test('the address line switches on what it names, for this visit, and nothing it does not know', () => {
