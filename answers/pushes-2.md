@@ -12,10 +12,11 @@ Checked: `touch` seed 1 is identical to `all` in both missions, so its other 22 
 | all | 13 | 12 | 8.7 | 5 | 4/12 | 1: 24 | 24 2 14 10 2 4 0 15 3 18 6 1 |
 | touch | 13 | 1 | 24.0 | 24 | 0/1 | 1: 24 | 24 - - - - - - - - - - - |
 | heave | 13 | 12 | 8.7 | 5 | 4/12 | 1: 24 | 24 2 14 10 2 4 0 15 3 18 6 1 |
+| noshove | 13 | 2 | 13.3 | 12 | 1/2 | 1: 22 | 22 2 - - - - - - - - - - |
 | before | 16 | 8 | 4.8 | 3.5 | 5/8 | 7: 14 | 8 2 4 0 3 2 14 4 - - - - |
 | all | 16 | 12 | 6.8 | 5.5 | 4/12 | 5: 15 | 5 6 3 1 15 3 1 5 9 10 12 9 |
 | touch | 16 | 1 | 5.0 | 5 | 0/1 | 1: 5 | 5 - - - - - - - - - - - |
-| heave | 16 | 6 | 5.7 | 4 | 3/6 | 5: 15 | 5 6 3 1 15 3 - - - - - - |
+| heave | 16 | 12 | 7.1 | 5.5 | 4/12 | 5: 15 | 5 6 3 1 15 3 3 5 9 10 14 9 |
 
 - bar, grace, mission 13: 8.7 against at most 9.8; finished 4 against 6: NOT met
 - bar, all, mission 13: 8.7 against at most 9.8; finished 4 against 6: NOT met
