@@ -1,6 +1,6 @@
 # Big moments, the last count before the freeze, cloud/next, fb54fb29
 
-11 of 16 missions with all three seeds, not played: 10, 14, 16, 11, 12. Clean checkout in a folder of its own, `setup.sh --no-check`, `npm run lab -- moments <mission> --draw --seed 1` (2, 3). Compared with `next-moments.md` (53d2176c), same seeds, same seven players. Nothing was repaired.
+12 of 16 missions with all three seeds, 14 with fewer, not played: 16, 11, 12. Clean checkout in a folder of its own, `setup.sh --no-check`, `npm run lab -- moments <mission> --draw --seed 1` (2, 3). Compared with `next-moments.md` (53d2176c), same seeds, same seven players. Nothing was repaired.
 
 A step passes if six of the seven players see it in two of three seeds. **yes \***: passes by that rule, but not by the one of the lab, where only the impatient one, "runs back", may be the seventh. "Not there": his game ended or went another way before the step began. Forgiven: in sight for half or less, but counted as seen by the lab, because he refused on purpose with a hand on the mouse, or because he saw another piece that began in the same second. **†**: passes only because of that. Change: how many more or fewer players see it, all three seeds together, of 21.
 
@@ -17,6 +17,7 @@ A step passes if six of the seven players see it in two of three seeds. **yes \*
 | 03 through | 7 / 7 / 7 | 7 / 6 / 7 | **−1** | yes | plays along 49 % (2) |
 | 02 falls | 7 / 7 / 7 | 7 / 6 / 7 | **−1** | yes | runs back 38 % (2) |
 | 06 runs | 7 / 7 / 7 | 7 / 6 / 7 | **−1** | yes | runs back 48 % (2) |
+| 10 falls | 7 / 7 / 7 | 7 / 6 / 7 | **−1** | yes | looks away 49 % (2) |
 
 Fewer in one seed, but not in all three together: 03 roof, seed 3: 6 to 5 (goes down 28 %, stays behind 45 %).
 
@@ -37,6 +38,8 @@ Without an old number, because they were not in the last job: 01, 04, 11, 12, 13
 | 02-toll-road | 3 | 11 | 11 | - | - | - |
 | 05-still-water | 3 | 6 | 6 | - | - | - |
 | 06-home-court | 3 | 6 | 6 | - | shuts | - |
+| 10-epiphany | 3 | 7 | 7 | - | - | - |
+| 14-office-hours | 1 | 7 | 7 | - | - | - |
 
 ## Every step
 ### 08-command-performance
@@ -164,3 +167,25 @@ Without an old number, because they were not in the last job: 01, 04, 11, 12, 13
 | runs | 7 | 6 | 7 | yes | 7 / 7 / 7 | **−1** | runs back: 48 % (2); forgiven: runs back 46 % (1), shoots elsewhere 49 % (1) |
 | shuts | 6 | 6 | 7 | yes * | 7 / 7 / 7 | **−2** | looks away: 50 % (1), 50 % (2) |
 | quiet | 7 | 7 | 7 | yes | 7 / 7 / 7 | 0 | forgiven: shoots elsewhere 41 % (2) |
+
+### 10-epiphany
+| step | seed 1 | seed 2 | seed 3 | passes | on 53d2176c | change | who misses it, and how much of it was in sight (seed) |
+|---|---|---|---|---|---|---|---|
+| light | 7 | 7 | 7 | yes | 7 / 7 / 7 | 0 |  |
+| whistle | 7 | 7 | 7 | yes | 7 / 7 / 7 | 0 |  |
+| falls | 7 | 6 | 7 | yes | 7 / 7 / 7 | **−1** | looks away: 49 % (2); forgiven: runs back 4 % (3), shoots elsewhere 5 % (3) |
+| bridge | 7 | 7 | 7 | yes | 7 / 7 / 7 | 0 |  |
+| sinks | 7 | 7 | 7 | yes | 7 / 7 / 7 | 0 |  |
+| planks | 7 | 7 | 7 | yes | 7 / 7 / 7 | 0 |  |
+| down | 7 | 7 | 7 | yes | 7 / 7 / 7 | 0 |  |
+
+### 14-office-hours, only seed 1
+| step | seed 1 | seed 2 | seed 3 | passes | on 53d2176c | change | who misses it, and how much of it was in sight (seed) |
+|---|---|---|---|---|---|---|---|
+| hook | 7 | - | - | yes | 7 | 0 |  |
+| out | 7 | - | - | yes | 7 | 0 |  |
+| round | 7 | - | - | yes | 7 | 0 |  |
+| rope | 7 | - | - | yes | 7 | 0 |  |
+| street | 7 | - | - | yes | 7 | 0 | forgiven: runs back 46 % (1) |
+| in | 7 | - | - | yes | 7 | 0 |  |
+| quiet | 7 | - | - | yes | 7 | 0 |  |
