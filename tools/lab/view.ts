@@ -66,6 +66,52 @@ function part(m: Matter, hit: Vec3): boolean {
   return p.every((v, k) => Math.abs(v) < m.half[k] + near) && m.rest.some(([a, b]) => p.every((v, k) => v > a[k] - 0.2 && v < b[k] + 0.2));
 }
 
+/** Half width, height and half length of the engines, as in src/client/core/camera.ts. */
+const ENGINES = [[1.5, 3, 2.5], [0.7, 1.4, 1], [1.2, 2.2, 2.6], [2.2, 11, 2.65], [1.1, 2.1, 0.3]];
+/** How far beside its wheels the floors of a siege tower stand when it lies. Measured in the film of mission 16 of 25 December. */
+const FLOORS = [2.9, 5.6, 8.3];
+type Army = Snapshot['soldiers'];
+/** Metres along the ray into a box, 0 from inside, Infinity past it. */
+const into = (o: Vec3, d: Vec3, low: Vec3, high: Vec3) => { let a = 0, b = Infinity; for (let i = 0; i < 3; i++) { if (Math.abs(d[i]) < 1e-9) { if (o[i] < low[i] || o[i] > high[i]) return Infinity; continue; } const u = (low[i] - o[i]) / d[i], v = (high[i] - o[i]) / d[i]; a = Math.max(a, Math.min(u, v)); b = Math.min(b, Math.max(u, v)); } return b >= a ? a : Infinity; };
+/**
+ * Metres to the boards of an engine, or Infinity. To the simulation they are soldiers, and the wreck of a siege tower is a dead one: no ray of the world meets them, and in the
+ * breach of mission 16 two walls of planks as high as a house stood before a tower that counted as seen. The engine that is the thing itself, `m`, hides nothing.
+ */
+function boards(army: Army | undefined, o: Vec3, d: Vec3, limit: number, m: Matter): number {
+  let best = Infinity;
+  if (army?.engine) for (let i = 0; i < army.count; i++) {
+    const kind = army.engine[i], x = o[0] - army.x[i], y = o[1] - army.y[i], z = o[2] - army.z[i];
+    if (!kind || kind > ENGINES.length || x * x + z * z > (limit + 14) ** 2 || local(m, [army.x[i], army.y[i] + 0.5, army.z[i]]).every((v, k) => Math.abs(v) < m.half[k] + 0.5)) continue;
+    const c = Math.cos(army.yaw[i]), s = Math.sin(army.yaw[i]), a: Vec3 = [x * c - z * s, y, x * s + z * c], b: Vec3 = [d[0] * c - d[2] * s, d[1], d[0] * s + d[2] * c], [w, h, l] = ENGINES[kind - 1];
+    // Gone over it lies beside its wheels, on its right side. Its front and back have come off, and its floors stand up as walls.
+    if (kind === 4 && army.anim[i] === DEATH) for (const floor of FLOORS) best = Math.min(best, into(a, b, [floor - 0.06, 0, -2.4], [floor + 0.06, 4.2, 2.4]));
+    else best = Math.min(best, into(a, b, [-w, 0, -l], [w, h, l]));
+  }
+  return best;
+}
+const ACROSS = 9, DOWN = 5, /** Of all rays. */ ONE = 0.85, /** Metres. */ PRESSED = 2.2;
+/**
+ * Is the whole picture one surface? Nearly every ray of it meets the same side of the thing, or whatever stands within two metres of the lens. A wall of planks from edge to edge
+ * is nothing one has seen, even if it is the very tower. The ground he stands on is no such surface.
+ */
+function oneSurface(world: World, eye: Eye, player: PlayerState, m: Matter, army?: Army): boolean {
+  const f = direction(eye.yaw, eye.pitch), right: Vec3 = [Math.cos(eye.yaw), 0, -Math.sin(eye.yaw)], up: Vec3 = [right[1] * f[2] - right[2] * f[1], right[2] * f[0] - right[0] * f[2], right[0] * f[1] - right[1] * f[0]], t = Math.tan(eye.fov / 2), from = local(m, eye.at), within = from.every((v, k) => Math.abs(v) <= m.half[k]);
+  const sides = new Map<number, number>(); let close = 0;
+  for (let i = 0; i < ACROSS; i++) for (let k = 0; k < DOWN; k++) {
+    const u = (((i + 0.5) / ACROSS) * 2 - 1) * t * WIDE, v = (((k + 0.5) / DOWN) * 2 - 1) * t, d = f.map((n, j) => n + right[j] * u + up[j] * v) as Vec3, long = Math.hypot(...d);
+    for (let j = 0; j < 3; j++) d[j] /= long;
+    const near = Math.min(solidRay(world, eye.at, d, PRESSED), boards(army, eye.at, d, PRESSED, m));
+    if (near < PRESSED - 0.01 && eye.at[1] + d[1] * near > player.position[1] + 0.3) close++;
+    // Only a piece has sides one can see. The box round a crowd or a place has none.
+    if (within || !m.rest) continue;
+    const at = local(m, [eye.at[0] + d[0], eye.at[1] + d[1], eye.at[2] + d[2]]), way = at.map((n, j) => n - from[j]) as Vec3, far = into(from, way, m.half.map((n) => -n) as Vec3, m.half);
+    if (far === Infinity) continue;
+    const hit = way.map((n, j) => Math.abs(from[j] + n * far) / m.half[j]), side = hit.indexOf(Math.max(...hit));
+    sides.set(side, (sides.get(side) ?? 0) + 1);
+  }
+  return close >= ONE * ACROSS * DOWN || Math.max(0, ...sides.values()) >= ONE * ACROSS * DOWN;
+}
+
 export interface Sight {
   /** Share of the rays to its near sides that arrive. */
   reached: number;
@@ -75,12 +121,14 @@ export interface Sight {
   middle: [number, number] | null;
   /** It lies around the player on two sides, or he is on it. */
   around: boolean;
-  /** Seen, not at the edge, and not a speck. */
+  /** The whole picture is one surface: see oneSurface(). */
+  flat: boolean;
+  /** Seen, not at the edge, not a speck, and more than a wall. */
   good: boolean;
 }
 
-/** How much of the thing that matters this picture shows. `sent` takes the points of its near sides that are in the picture. */
-export function sight(world: World, eye: Eye, player: PlayerState, m: Matter, sent?: Vec3[]): Sight {
+/** How much of the thing that matters this picture shows. `sent` takes the points of its near sides that are in the picture. With `army` the boards of engines are in the way as well. */
+export function sight(world: World, eye: Eye, player: PlayerState, m: Matter, sent?: Vec3[], army?: Army): Sight {
   const from = local(m, eye.at), me = local(m, player.position), N = 5;
   let rays = 0, arrive = 0, x0 = 1, x1 = -1, y0 = 1, y1 = -1;
   const bearings: number[] = [];
@@ -98,7 +146,8 @@ export function sight(world: World, eye: Eye, player: PlayerState, m: Matter, se
       rays++;
       const d: Vec3 = [p[0] - eye.at[0], p[1] - eye.at[1], p[2] - eye.at[2]], far = Math.hypot(...d) || 1;
       // Its own walls and holes are part of it: whatever stops the ray inside the box is the thing itself.
-      const stop = solidRay(world, eye.at, [d[0] / far, d[1] / far, d[2] / far], far + 1);
+      const way: Vec3 = [d[0] / far, d[1] / far, d[2] / far], stop = solidRay(world, eye.at, way, far + 1);
+      if (boards(army, eye.at, way, far, m) < far - 0.35) continue;
       if (stop > far - 0.35 || part(m, eye.at.map((v, k) => v + (d[k] / far) * stop) as Vec3)) arrive++;
     }
   }
@@ -108,7 +157,9 @@ export function sight(world: World, eye: Eye, player: PlayerState, m: Matter, se
   const on = me.every((v, i) => Math.abs(v) < m.half[i] + (i === 1 ? 2.2 : 0.6)), inside = from.every((v, i) => Math.abs(v) <= m.half[i]);
   const around = on || gap < Math.PI, reached = inside ? 1 : rays ? arrive / rays : 0, some = x1 > x0 && y1 > y0, height = some ? (y1 - y0) / 2 : 0;
   const middle: Sight['middle'] = some ? [(x0 + x1) / 2, (y0 + y1) / 2] : null;
-  return { reached, height, middle, around, good: around ? some || inside : reached >= 0.6 && height > 0.05 && !!middle && Math.abs(middle[0]) <= 0.7 && Math.abs(middle[1]) <= 0.7 };
+  // This also counts for what lies round him on every side.
+  const flat = (some || inside) && oneSurface(world, eye, player, m, army);
+  return { reached, height, middle, around, flat, good: flat ? false : around ? some || inside : reached >= 0.6 && height > 0.05 && !!middle && Math.abs(middle[0]) <= 0.7 && Math.abs(middle[1]) <= 0.7 };
 }
 
 /** Metres from the lens within which something is in the way. */
@@ -181,7 +232,7 @@ export class Audience {
     s.players.forEach((p, i) => { this.eyes[i] = (this.lenses[i] ??= new Lens(this.world)).step(s, p, looks[i], events, guide); });
     const now = new Set<string>(), { world } = this, look = tick % EVERY === 0 && matters.length > 0, people = look ? s.players.map((p) => bodies(s, p, frame, (x, z, y) => world.groundHeight(x, z, y))) : [];
     for (const m of matters) s.players.forEach((p, i) => {
-      const key = `${m.step} ${i}`, sent: Vec3[] = [], view = sight(world, this.eyes[i], p, m, sent);
+      const key = `${m.step} ${i}`, sent: Vec3[] = [], view = sight(world, this.eyes[i], p, m, sent, s.soldiers);
       now.add(key);
       let seen = this.open.get(key);
       if (!seen) this.open.set(key, (seen = { step: m.step, player: i, from: tick, to: tick, good: 0, ticks: 0, late: null, row: 0, peak: 0, around: 0, busy: 0, calm: 0, point: !!m.point, worst: null, bad: -1 }));

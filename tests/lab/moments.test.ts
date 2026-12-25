@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { ANIMS } from '../../src/shared/constants.ts';
 import test from 'node:test';
 import type { CompiledBuilding, Panel } from '../../src/shared/city.ts';
 import type { Piece } from '../../src/shared/course.ts';
@@ -33,6 +34,19 @@ test('seen, large and not at the edge', () => {
   assert.equal(sight(open, eye, me, box([0, 6, 20], [4, 6, 3])).good, false, 'behind the player');
   const floor = sight(open, eye, me, box([0, -0.2, -2], [8, 0.2, 8]));
   assert.ok(floor.around && floor.good, 'the floor he stands on is around him');
+});
+test('not seen: what stands behind the boards of an engine, and what fills the picture as one flat wall', () => {
+  const open = new World([]), tower = box([0, 6, -20], [4, 6, 3]);
+  // The wreck of a siege tower lies to the right of its wheels. Turned a quarter, its floors stand across the picture.
+  const wreck = (x: number, z: number, yaw: number, dead = true) => ({ count: 1, x: [x], y: [0], z: [z], yaw: [yaw], anim: [dead ? ANIMS.indexOf('death') : 0], engine: [4], flags: [0] }) as never;
+  assert.equal(sight(open, { ...eye, at: [0, 1.6, 0] }, me, { ...tower, middle: [0, 2, -20], half: [2, 2, 2] }, undefined, wreck(0, -3, Math.PI / 2)).good, false, 'behind the wreck');
+  assert.ok(sight(open, { ...eye, at: [0, 1.6, 0] }, me, { ...tower, middle: [0, 2, -20], half: [2, 2, 2] }, undefined, wreck(-7, -8, 0)).reached > 0.6, 'between its floors one looks through');
+  assert.ok(sight(open, eye, me, tower, undefined, wreck(-30, -8, 0)).good, 'the wreck lies elsewhere');
+  assert.equal(sight(open, eye, me, tower, undefined, wreck(0, -8, 0, false)).good, false, 'behind one that stands');
+  assert.ok(sight(open, eye, me, tower, undefined, wreck(0, -20, 0, false)).good, 'it is the engine itself');
+  const side = { ...box([0, 0, -9], [30, 30, 0.5]), rest: [] as [Vec3, Vec3][] };
+  const flat = sight(open, eye, me, side as Matter); assert.ok(flat.flat && !flat.good, 'one side of it from edge to edge');
+  const near = sight(new World(house(wall(0, -1.5, 20, 12))), eye, me, box([0, -0.2, -2], [8, 0.2, 8])); assert.ok(near.flat && !near.good, 'planks right before the lens, though it lies all round him');
 });
 test('the camera of the lab follows a player as the game does', () => {
   const s = new Session({ mission: 'm', seed: 1, players: [{ id: 0, character: 'raghav', name: '' }] }, { mission: { id: 'm', start: [0, 0, 0], areas: {}, objectives: [] } }), lens = new Lens(s.game.world);
