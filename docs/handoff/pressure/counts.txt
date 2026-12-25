@@ -1,0 +1,87 @@
+mission 03: games 3/3, seconds 1944/2045, finished 3/3, ms a tick [0.684, 0.686, 0.637]/[6.983, 6.78, 6.229]
+  act              foes near %      men near %      attacked %     downs          hurt
+  among                  0 / 0       100 / 100           0 / 0     0 / 0         0 / 0
+  kitchen                0 / 0       100 / 100           0 / 0     0 / 0         0 / 0
+  supper               12 / 12       100 / 100           0 / 0     0 / 0         0 / 0
+  house                96 / 95       100 / 100         19 / 14     0 / 0      256 / 74
+  keys                 76 / 85       100 / 100           0 / 0     0 / 0         0 / 0
+  lane                 86 / 74       100 / 100         20 / 15     0 / 0     153 / 125
+  ride                 19 / 12         82 / 83           0 / 0     0 / 0         0 / 0
+  wash                 51 / 65       100 / 100           2 / 2     0 / 0         0 / 0
+  hide                   7 / 6         96 / 99           0 / 0     0 / 0         0 / 0
+  home                  24 / 6         71 / 81           7 / 4     1 / 0        72 / 0
+  end                    0 / 0         0 / 100           0 / 0     0 / 0         0 / 0
+  all                  31 / 30         97 / 97           5 / 4     1 / 0     481 / 199
+mission 08: games 3/3, seconds 2012/2012, finished 3/3, ms a tick [3.25, 2.809, 3.081]/[2.136, 1.742, 2.213]
+  act              foes near %      men near %      attacked %     downs          hurt
+  queue                59 / 59         70 / 70           0 / 0     0 / 0         0 / 0
+  wardrobe           100 / 100       100 / 100           0 / 0     0 / 0         0 / 0
+  call               100 / 100       100 / 100           0 / 0     0 / 0         0 / 0
+  play               100 / 100       100 / 100           0 / 0     0 / 0         0 / 0
+  storm              100 / 100       100 / 100           0 / 0     0 / 0       44 / 44
+  wood               100 / 100       100 / 100           0 / 0     0 / 0       12 / 12
+  battle               88 / 88       100 / 100           2 / 2     0 / 0       60 / 60
+  swords             100 / 100       100 / 100         69 / 69     4 / 4     501 / 501
+  death              100 / 100       100 / 100           0 / 0     0 / 0       12 / 12
+  herald             100 / 100       100 / 100         25 / 25     1 / 1     428 / 428
+  fall               100 / 100       100 / 100           0 / 0     0 / 0       25 / 25
+  bridge               74 / 74         75 / 75           9 / 9     2 / 2     157 / 157
+  page                   0 / 0           0 / 0           0 / 0     0 / 0         0 / 0
+  end                    0 / 0           0 / 0           0 / 0     0 / 0         0 / 0
+  all                  94 / 94         96 / 96         16 / 16     7 / 7   1239 / 1239
+mission 13: games 3/3, seconds 1650/1825, finished 3/3, ms a tick [3.855, 3.599, 3.625]/[5.595, 5.146, 4.383]
+  act              foes near %      men near %      attacked %     downs          hurt
+  rain                 86 / 78         87 / 78           8 / 9     0 / 0        34 / 0
+  queue                95 / 92        100 / 98         14 / 14     0 / 0     157 / 245
+  tower                70 / 62         76 / 68         11 / 14     0 / 2     109 / 191
+  out                  64 / 57         65 / 58           7 / 6     0 / 1      64 / 184
+  counted              71 / 94       100 / 100           6 / 0     0 / 0         0 / 0
+  end                100 / 100       100 / 100         100 / 0     0 / 0         0 / 0
+  all                  81 / 73         85 / 77         11 / 11     0 / 3     364 / 620
+
+BEFORE/blocked-03.json: 3 games, soldiers doing nothing 52 of 150 = 35 %; falling 25/27, death 27/123 | holding on purpose {'asked': 274, 'nothing': 185}
+    15 supper engineer operate, posed work (act asked 44 )
+    15 supper manAtArms brace, posed guard (act asked 44 )
+    6 supper crossbowman brace, posed guard (act asked 44 )
+    6 supper spearman brace, posed guard (act asked 44 )
+    2 house manAtArms brace (act asked 38 )
+    2 home cavalry brace, posed guard (act asked 2 )
+    boss: {'house word': 2, 'house nothing': 1, 'house crouch': 1, 'house turn': 1}
+BEFORE/blocked-08.json: 3 games, soldiers doing nothing 61 of 223 = 27 %; death 27/161, falling 34/62 | holding on purpose {'asked': 1308, 'nothing': 1138}
+    14 swords boss idle (act asked 81 )
+    4 storm levy walk, posed patrol (act asked 28 )
+    4 swords crossbowman idle (act asked 81 )
+    3 queue boss idle, posed talk (act asked 28 )
+    3 storm sergeant brace, posed guard (act asked 28 )
+    3 storm manAtArms brace, posed guard (act asked 28 )
+    boss: {'queue nothing': 3, 'storm word': 3, 'battle word': 4, 'swords word': 2, 'swords nothing': 14, 'death word': 3, 'herald turn': 3, 'herald step': 9, 'herald nothing': 6, 'battle crouch': 1, 'death nothing': 2, 'herald crouch': 2, 'fall crouch': 7, 'battle nothing': 1}
+BEFORE/blocked-13.json: 3 games, soldiers doing nothing 6 of 145 = 4 %; death 6/135, falling 0/8, explosion 0/2 | holding on purpose {'asked': 27, 'nothing': 12}
+    1 queue manAtArms walk (act asked 61 )
+    1 queue sergeant walk, posed patrol (act asked 61 )
+    1 queue spearman walk, posed patrol (act asked 61 )
+    1 out spearman idle (act asked 38 )
+    1 queue manAtArms run, posed patrol (act asked 61 )
+    1 queue sapper run, posed patrol (act asked 61 )
+AFTER (before the cure for the boss)/blocked-03.json: 3 games, soldiers doing nothing 11 of 203 = 5 %; falling 0/28, death 11/173, explosion 0/2 | holding on purpose {'asked': 344, 'nothing': 223}
+    2 house levy brace (act asked 37 )
+    1 supper levy run (act asked 44 )
+    1 lane manAtArms brace (act asked 112 )
+    1 lane spearman brace (act asked 112 )
+    1 lane levy brace, posed guard (act asked 112 )
+    1 lane manAtArms idle (act asked 112 )
+    boss: {'house word': 1, 'house crouch': 3}
+AFTER (before the cure for the boss)/blocked-08.json: 3 games, soldiers doing nothing 43 of 223 = 19 %; death 23/161, falling 20/62 | holding on purpose {'asked': 1308, 'nothing': 958}
+    14 swords boss idle (act asked 81 )
+    4 storm levy walk, posed patrol (act asked 28 )
+    4 swords crossbowman idle (act asked 81 )
+    3 storm spearman walk, posed patrol (act asked 28 )
+    3 battle levy walk, posed patrol (act asked 30 )
+    3 battle spearman walk, posed patrol (act asked 30 )
+    boss: {'queue crouch': 3, 'storm crouch': 3, 'battle crouch': 4, 'battle word': 1, 'swords word': 2, 'swords nothing': 14, 'death word': 3, 'herald crouch': 9, 'herald step': 6, 'herald turn': 1, 'death nothing': 2, 'herald nothing': 4, 'fall crouch': 7, 'battle nothing': 1}
+AFTER (before the cure for the boss)/blocked-13.json: 3 games, soldiers doing nothing 6 of 159 = 4 %; death 6/120, falling 0/24, explosion 0/15 | holding on purpose {'asked': 32, 'nothing': 0}
+    1 queue levy run (act asked 43 )
+    1 out engineer cheer, posed spectate (act asked 53 )
+    1 queue crossbowman idle (act asked 43 )
+    1 tower crossbowman brace, posed guard (act asked 60 )
+    1 tower pavise brace, posed guard (act asked 60 )
+    1 out levy climb (act asked 53 )
