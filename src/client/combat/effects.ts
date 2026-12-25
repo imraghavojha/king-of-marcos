@@ -424,7 +424,7 @@ export class Effects {
         const y=1-2*(i+.5)/n, a=i*2.39996, h=Math.sqrt(1-y*y);
         const shell=i%3===0;
         const p=fx.emit(8,pos,shell?0xffce73:tint,.36+r.next()*.24,1.4+r.next()*.98,1,11,shell?.14:0);
-        p.vel.set(Math.cos(a)*h,y,Math.sin(a)*h).multiplyScalar((shell?10:19)+r.signed()*1.5);
+        p.vel.set(Math.cos(a)*h,y,Math.sin(a)*h).multiplyScalar(19+r.signed()*1.5);
         p.gravity=6.8; p.drag=.86;
         const tail=fx.emit(9,pos,shell?0xffb358:tint,.078,1.65+r.next()*.71,.94,6,shell?.14:0);
         tail.vel.copy(p.vel); tail.gravity=p.gravity; tail.drag=p.drag; tail.stretch=.255;
@@ -436,7 +436,7 @@ export class Effects {
         }
       }
       for (let i=0;i<6;i++) {
-        const p=fx.emit(i%4,pos,0x98899b,2,5,.29);
+        const p=fx.emit(i%4,pos,0x98899b,2,5,.11);
         p.growth=14; p.vel.set(r.signed()*2,r.signed()*2,r.signed()*2);
       }
       return;

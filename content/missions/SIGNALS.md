@@ -496,7 +496,6 @@ Three acts, `Below`, `The bowl` and `Out`. PLAN.md in the mission folder has the
 | stadium/cheer | Most of the stand on its feet at once. |
 | stadium/countdown | Ten seconds on the boards. |
 | stadium/salvo | The show, and midnight. |
-| stadium/encore | Somebody is out and the people are with them. |
 | crowd/roar | The players step into the light. |
 | crowd/cheer | One block likes what it saw. |
 | crowd/boo | Bread. |
@@ -719,7 +718,7 @@ Life, from `life.ts`. Whatever is only meant to be heard has no picture yet.
 | road/leave | The horses go. |
 | road/up | Up on the road. It is dark and there is wind. |
 | road/town | The first one sees the lights. |
-| road/end | All of them are there. Nine seconds of nothing. |
+| road/end | All of them are there. Nine seconds of nothing. Frees the stadium in the campaign. |
 | lashing0, lashing1 | Those two lashings at its feet, 3.5 s of work each. Active once it stands. |
 | laneA0, laneB0, laneA1, laneB1 | Not things. Where that line begins and ends, for the first and the second one. |
 | love | Not a thing. Its x is how much the crowd likes the players. |

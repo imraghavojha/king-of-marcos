@@ -43,7 +43,7 @@ const RULES: [RegExp, ...Hit[]][] = [
   [/^stadium\/panic/, ['crowd.break', 3, 0, DUCT]], [/^stadium\/(cheer|countdown)|^ring\/kneel/, ['crowd.roar', 1, 0, DUCT]], [/^stadium\/colour/, ['pa.feedback', -3, 0, DUCT], ['horn.household', 2, 0.8, DUCT]],
   [/^lists\/(break|split)|^lists$/, ['break.wood', 4], ['crowd.gasp', -2, 0.3, DUCT]], [/^lance\/sparks|^shield\/sparks|^king\/(guard|parry)/, ['blade.clash', 5]], [/^tilt\/(one|two|three|four|foul)/, ['horn.orsola', -2, 0, DUCT]],
   [/^horse\/|^horses\/|^tether\//, ['horse.neigh', 3]], [/^keys\/toss/, ['coins', 0]], [/^midnight/, ['buzzer', 2, 0, DUCT], ['crowd.roar', 3, 0.6, DUCT]], [/^touchOff|^lightFuse|^rack\/sparks|^garage\/fuse$|^powder\/hiss/, ['fuse', 3]],
-  [/^stadium\/(salvo|encore)/, ['firework.rise', 2], ['firework.rise', 2, 0.35], ['firework.burst', 4, 1.2, OPEN], ['firework.burst', 4, 1.8, OPEN], ['firework.burst', 5, 2.6, OPEN]],
+  [/^stadium\/salvo/, ['firework.rise', 2], ['firework.rise', 2, 0.35], ['firework.burst', 4, 1.2, OPEN], ['firework.burst', 4, 1.8, OPEN], ['firework.burst', 5, 2.6, OPEN]],
   // 5
   [/^diver\/knock/, ['knock', 6, 0, URGENT]], [/^diver\/|^bubbles\/|^vent\/boil|^glass\/(drag|faces|reach)/, ['paddle', 0], ['splash.big', -12, 0.2]], [/^patrol\/(oars|port|wash)/, ['paddle', 3]], [/^patrol\/horn/, ['horn.household', 0]],
   [/^patrol\/volley/, ['bolt.pass', 2], ['bolt.pass', 1, 0.18], ['bolt.pass', 2, 0.31]], [/^lamp\/(shutters|out|pair|false)|^hood|^lamp\/snuff/, ['lantern.shutter', 3]], [/^watch\/(answer|dark)/, ['lantern.shutter', -4]], [/^net\//, ['net.land', 2]], [/^glass\/leak/, ['imp.glass', 6]],
