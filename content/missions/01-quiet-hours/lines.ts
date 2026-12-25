@@ -31,6 +31,14 @@ export const lines = {
   inHere: say('mate', 'In here! Come on, come on!'),
   inHereCrew: say('student', 'In here! Come on, come on!'),
   clubhouse: say('mate', 'The clubhouse. Through four, this way!'),
+  /** From the locked shutter: the other way. */
+  round: say('student', 'Round by the pool! Go, go!'),
+  /** Whoever runs ahead of them from the shutter to the clubhouse. */
+  thisWay: say('ahead', 'This way! Keep up!'),
+  pastPool: say('ahead', 'Past the pool! Don’t stop!'),
+  dontStop: say('ahead', 'They’re behind you! Run!'),
+  here2: say('mate', 'Over here. Stay close.'),
+  onward: say('mate', 'Not far. Keep going.'),
   move: say('student', 'Move! You can’t stay here!'),
   safe: say('mechanic', 'That was my kitchen.'),
   runner: say('student', 'My keys. I don’t have my keys!'),

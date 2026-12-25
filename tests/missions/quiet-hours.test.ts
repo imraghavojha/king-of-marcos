@@ -228,3 +228,37 @@ for (const crew of [1, 2])
     assert.equal(before, 0, 'before the first shot: ' + [...names]);
     assert.ok(line / looked < 0.02, `${line} of ${looked}: ${[...names]}`);
   });
+
+// He once spent half a minute within eight metres of the locked door, and then half a minute alone.
+test('from the locked door on it goes one way, alone: down, up, off, and somebody to meet', { skip: built ? false : 'the city is not built here: tools/cloud/setup.sh' }, async () => {
+  const { Session } = await import('../../src/lab/session.ts'), { levelFor } = await import('../../tools/lab/level.ts'), { person } = await import('../../tools/lab/person.ts');
+  const s = new Session({ mission: M.id, seed: 1, act: 'run', players: [{ id: 0, character: 'raghav', name: '' }] }, (await levelFor(M.id))()), g = s.game.s, who = person(s.game, 1), v = g.army.view, p = g.players[0];
+  let snap = { tick: 0, players: g.players, soldiers: v, vehicles: g.vehicles, objective: g.objective, props: g.props, people: g.people, pickups: g.pickups } as Parameters<typeof who.play>[0], locked = -1, down = -1, floor = 0, armed = -1, press = 0;
+  for (let t = 0; t < 30 * 150 && (armed < 0 || t < armed + 30 * 15); t++) {
+    const out = s.step([who.play(snap)], who.look);
+    snap = out.snapshot;
+    if (locked < 0 && out.events.some((e) => e.type === 'mission' && e.phase === 'run/locked')) locked = t;
+    if (g.acts.big?.step === 5 && p.floored) { if (down < 0) down = t; floor++; }
+    if (armed < 0 && g.objective?.id === 'armed') armed = t;
+    let n = 0;
+    for (let i = 0; i < v.count; i++) if (/^line/.test(g.army.groups[g.army.group[i]] ?? '') && g.army.hp[i] > 0 && !v.pose[i] && g.army.rage[i] > 0) n++;
+    if (armed >= 0 && n > 2) press++;
+  }
+  assert.ok(locked >= 0 && down > locked && down - locked < 30 * 10, `locked ${locked}, down ${down}`);
+  assert.ok(floor >= 20 && floor <= 30, `on the ground for ${floor} ticks`);
+  assert.ok(armed > 0 && armed - down < 30 * 9, `down ${down}, armed ${armed}`);
+  // Somebody whose friend has just been killed beside him may lose his temper on top of that, for a moment.
+  assert.ok(press < 30 * 15 * 0.15, `more than two of the line pressed him at once for ${press} ticks of ${30 * 15}`);
+});
+
+// Four of them once lay under the floor of building 4, among them the cartridges for the first fight.
+test('whatever lies about for the errand can be taken', { skip: built ? false : 'the city is not built here: tools/cloud/setup.sh' }, async () => {
+  const { Session } = await import('../../src/lab/session.ts'), { levelFor } = await import('../../tools/lab/level.ts');
+  const s = new Session({ mission: M.id, seed: 1, act: 'armed', players: [{ id: 0, character: 'raghav', name: '' }] }, (await levelFor(M.id))()), w = s.game.world;
+  for (let t = 0; t < 10; t++) s.step([]);
+  const under = s.game.s.pickups.filter(({ position: [x, y, z] }) => ![0, 1, 2, 3, 4, 5, 6, 7].some((k) => {
+    const px = x + Math.cos(k * 0.785) * 1.5, pz = z + Math.sin(k * 0.785) * 1.5;
+    return !w.covered(px, w.groundHeight(px, pz, y + 0.8) + 1, pz, x, y + 0.16, z);
+  }));
+  assert.deepEqual(under.map((q) => `${q.reward} ${q.position.map((n) => n.toFixed(1))}`), []);
+});

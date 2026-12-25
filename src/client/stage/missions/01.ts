@@ -3,6 +3,7 @@ import type { Vec3 } from '../../../shared/types.ts';
 import type { Pose } from '../people.ts';
 import { BEHIND, clear, GUIDE, IN, OUT, ROOTED, runner, RUNNERS } from '../../../../content/missions/01-quiet-hours/crowd.ts';
 import { BANG, CARS, CONE, FIRES, GROUND, onCar, PIPE, searcher, SOOT, STARTER } from '../../../../content/missions/01-quiet-hours/dropped.ts';
+import { passes } from '../../../../content/missions/01-quiet-hours/flow.ts';
 import { LEAD } from '../../../../content/missions/01-quiet-hours/guide.ts';
 import { face, type Score } from '../score.ts';
 import { clamp, mix } from '../score.ts';
@@ -40,6 +41,10 @@ const WAY_IN: [Vec3, number][] = [
   [[3564, -29.2, -283], 1500], [[3573, -29.1, -292], 500], [[3566, -28.6, -301], 500],
   [[3562, -29.5, -331], 1500], [[3569, -29.1, -323], 500], [[3576, -29.1, -316], 500],
 ];
+/** Candela of a brake lamp on the wet ground: against fires of 17,000 it once was 200, and red was a fourteenth of all colour. */
+const RED = 1500;
+/** What burns beside the way from the shutter to the clubhouse: place, size. The pool furniture and the bins, where nobody has to pass. */
+const GARDEN: [Vec3, number][] = [[[3566.4, -31.9, -335.4], 2.2], [[3541.5, -31.8, -343.4], 2.4]];
 /** Which way somebody last went, and whether he has stood for half a second. From his steps, so that it is right however seldom one looks. */
 const steps = new Map<string, { at: Vec3; t: number; yaw: number }>();
 function trail(f: Parameters<Score>[0], id: string, p: Vec3): [boolean, number] {
@@ -48,6 +53,7 @@ function trail(f: Parameters<Score>[0], id: string, p: Vec3): [boolean, number] 
   const now = steps.get(id)!;
   return [f.t - now.t > 0.5, now.yaw];
 }
+const still0 = (f: Parameters<Score>[0], id: string, p: Vec3) => trail(f, id, p)[0];
 /** Somebody who is awake stands within sixteen metres. */
 function fights(f: Parameters<Score>[0], at: Vec3) {
   const v = f.s.soldiers;
@@ -61,7 +67,7 @@ const ACTS = ['home', 'run', 'armed', 'truck', 'drive', 'overpass'];
 /** Soot on the walls beside the burning rooms. Marks belong to the renderer and are placed once, not described in every frame. */
 let sooted = 0;
 function soot(f: Parameters<Score>[0]) {
-  const stage = f.age('big/wing') > 7 ? 2 : f.age('big/corner') > 6 ? 1 : 0;
+  const stage = f.age('big/wing') > 5 ? 2 : f.age('big/corner') > 6 ? 1 : 0;
   if (stage === sooted || typeof document === 'undefined') return;
   const before = stage < sooted ? 0 : sooted;
   sooted = stage;
@@ -224,7 +230,13 @@ export const quietHours: Score = (f) => {
       const brakes = dead ? 1 : 0.45;
       for (const [n, right] of [-0.68, 0.68].entries()) {
         f.put('hazard/brake' + n, 'ledRed', onCar('hazard', right, 0.78, -2.35), { size: 1.7 * brakes, far: 170 });
-        f.light('hazard/stop' + n, onCar('hazard', right, 0.6, -2.75), 200 * brakes, 12, 0xff1a0c, 170);
+        f.light('hazard/stop' + n, onCar('hazard', right, 0.6, -2.75), RED * brakes, 14, 0xff1a0c, 170);
+      }
+      // Three more whose drivers braked and ran. Low and red on the wet ground, on both sides of the way.
+      for (const [n, id] of (['pole', 'outA', 'outB'] as const).entries()) {
+        const lit = (f.t * 0.7 + n * 0.4) % 5 < 4.6 ? 1 : 0.3;
+        for (const right of [-0.68, 0.68]) f.put(`brake/lens${n}${right > 0 ? 'r' : 'l'}`, 'ledRed', onCar(id, right, 0.82, -2.35), { size: 1.7 * lit, far: 170 });
+        f.light('brake/light' + n, onCar(id, 0, 0.6, -2.9), 1.7 * RED * lit, 15, 0xff1a0c, 170);
       }
       // The one in the post: one lamp left, steam from the radiator.
       f.light('pole/beam', onCar('pole', 0.5, 0.8, 2.6), dead ? 120 : 20, 13, 0xe4ecff, 170);
@@ -259,8 +271,8 @@ export const quietHours: Score = (f) => {
       for (const [n, [a, c, up, size]] of ([[2.2, -2.4, 4.6, 1.8], [3.4, -1.6, 3, 2.6], [4.6, -2.9, 1.4, 3.4]] as const).entries()) f.put('shutter/haze' + n, 'steam', front4(a, c + 0.3 * Math.sin(f.t * 0.4 + n * 2), up), { size, far: 170 });
       // A patrol car that got as far as this. Nobody in it. Its lights are the only red and blue of the morning.
       const beat = (f.t * 2.1) % 1;
-      f.light('police/red', onCar('police', -0.4, 1.75, 0.1), beat < 0.5 ? 420 : 0, 28, 0xff1c12, 220);
-      f.light('police/blue', onCar('police', 0.4, 1.75, 0.1), beat >= 0.5 ? 620 : 0, 28, 0x2348ff, 220);
+      f.light('police/red', onCar('police', -0.4, 1.75, 0.1), beat < 0.5 ? 5200 : 0, 30, 0xff1c12, 220);
+      f.light('police/blue', onCar('police', 0.4, 1.75, 0.1), beat >= 0.5 ? 4200 : 0, 30, 0x2348ff, 220);
       for (const [n, x] of [-0.4, 0.4].entries()) if (beat < 0.5 !== !!n) f.put('police/bar' + n, n ? 'ledBlue' : 'ledRed', onCar('police', x, 1.55, 0.1), { size: 3, far: 220 });
       // The first of the army, at the edge of the car park and behind the fire. They come no closer than that, and that is enough.
       for (let n = 0; n < 11; n++) {
@@ -294,7 +306,7 @@ export const quietHours: Score = (f) => {
           was = f.notes.find((q) => q.key === 'person:bang' + n);
         if (!p || act > 2) continue;
         const there = Math.hypot(p.position[0] - at[0], p.position[2] - at[2]) < 0.8,
-          turned = f.has('big/wing') && f.age('big/wing') > 1.2 + n;
+          turned = f.has('big/wing') && f.age('big/wing') > 0.5 + 0.6 * n;
         f.notes = f.notes.filter((q) => q.key !== 'person:bang' + n);
         f.actor('person:bang' + n, 'resident', p.position, !there ? 'flee' : turned ? (n ? 'head' : 'mouth') : 'bang', there ? face(p.position, turned ? court(-1, -14, 6) : front4(-6, n ? -0.4 : -4.1)) : (was?.yaw ?? 0), { ground: true, far: 150 });
       }
@@ -304,7 +316,7 @@ export const quietHours: Score = (f) => {
         const was = f.notes.find((q) => q.key === 'person:drags'),
           // When the line comes he lets go of it and runs like the others.
           gone = Math.hypot(drags.position[0] - 3590.8, drags.position[2] + 355.4),
-          far = 0.275 * Math.min(6, Math.max(0, f.age('big/lot'))) * clamp(1 - gone / 3);
+          far = 0.275 * Math.min(12, Math.max(0, f.age('big/lot'))) * clamp(1 - gone / 3);
         f.notes = f.notes.filter((q) => q.key !== 'person:drags');
         if (gone < 0.3) f.actor('person:drags', 'resident', clear(f.at(drags.position, -far, 0, -1.1 * far), f.s.players, 1.4), 'case', 0.7, { ground: true, far: 120 });
         else f.actor('person:drags', 'resident', clear(f.at(drags.position, -far, 0, -1.1 * far), f.s.players, 1), 'flee', was?.yaw ?? 0.7, { ground: true, far: 120 });
@@ -330,7 +342,7 @@ export const quietHours: Score = (f) => {
       }
       // The main breaks where the wing has come down on it.
       const water = f.age('big/quiet');
-      if (water > -1 && f.has('big/wing') && f.age('big/wing') > 7) {
+      if (water > -1 && f.has('big/wing') && f.age('big/wing') > 5) {
         for (let n = 0; n < 5; n++) {
           const t = (f.t * 0.9 + n / 5) % 1;
           f.put('pipe/' + n, 'spume', [PIPE[0] - 1.5 * t + 0.25 * Math.sin(n * 2.4), PIPE[1] + 0.3 + 11 * t - 12.5 * t * t, PIPE[2] - 1.1 * t], { size: 0.9 + 1.5 * t, far: 120 });
@@ -344,18 +356,36 @@ export const quietHours: Score = (f) => {
         f.put('back/lamp' + n, 'led', at, { size: 1.2, far: 120 });
         f.light('back/light' + n, f.at(at, 0, -0.3, 0), 1500, 19, 0xffc890, 130);
       }
+    // The garden: two fires, the west door of building 4 wide open and warm, and the torch of the rider who comes towards them.
+    if (act === 2 || act === 3) {
+      for (const [n, [at, size]] of GARDEN.entries()) {
+        f.put('garden/fire' + n, 'blaze', at, { size: size + 0.2 * Math.sin(f.t * 3 + n), far: 170 });
+        f.light('garden/glow' + n, f.at(at, 0, 1.7, 0), 6500 * flicker(n * 4 + 1), 30, 0xffa046, 170);
+      }
+      f.put('garden/lamp', 'led', [3554.4, -29.5, -354.2], { size: 1.6, far: 170 });
+      f.light('garden/door', [3553.6, -30.2, -353.4], 7000, 24, 0xffb765, 170);
+      const rides = f.age('flow/rider'), at = rides >= 0 ? passes(rides) : undefined;
+      if (at) {
+        const hand = f.at(at.at, -0.55, 2.25, -0.35, at.yaw);
+        f.put('flow/pole', 'torchPole', f.at(hand, 0, -0.6, 0), { far: 90 });
+        f.put('flow/flame', 'torchFire', hand, { size: 0.7, far: 170 });
+        f.light('flow/glow', f.at(hand, 0, 0.4, 0), 2600 * flicker(5), 20, 0xffa040, 170);
+      }
+    }
     // And over the door of the clubhouse, until they have been in there.
     if (act === 2 && f.active('leads')) {
       f.put('club/lamp', 'led', [3521, -29.2, -360.5], { size: 1.2, far: 120 });
       f.light('club/light', [3521, -29.5, -360.5], 4000, 22, 0xffc890, 130);
     }
     // The shutter goes up, and the light of a staircase falls out under it.
-    const lift = since('quiet', 2.5, 2.4);
-    if (lift > 0 || act > 1) f.light('hallLight', front4(-3.4, -2.2, 0.7 + 1.5 * (act > 1 ? 1 : lift)), 3000 * (act > 1 ? 1 : lift), 20, 0xffc27a);
+    const lift = since('wing', 4.6, 1.4);
+    if (lift > 0 || act > 1) f.light('hallLight', front4(-3.4, -2.2, 0.7 + 1.5 * (act > 1 ? 1 : lift)), (act > 1 ? 3000 + 9000 * clamp(1 - f.elapsed / 3) : 12000 * lift), act > 1 ? 20 : 30, 0xffc27a);
+    // For whoever has just been pulled up it is the one warm thing: its light lies on the wet ground as far as his feet.
+    if (act === 1 && lift > 0) f.light('hallSpill', front4(1.6, -2.2, 1.7), 9000 * lift, 26, 0xffb765);
     // Rooms burn behind the wing's wall. The flames would come through it: they show once it has torn off.
-    const torn = since('wing', 5.8, 1.4);
+    const torn = since('wing', 3.2, 1.2);
     if (torn > 0) {
-      for (const [n, [a, c, up, size, late]] of ROOMS.entries()) f.put('wingFire' + n, 'blaze', court(a, c, up), { size: size * since('wing', 5.8 + late, 1.4) });
+      for (const [n, [a, c, up, size, late]] of ROOMS.entries()) f.put('wingFire' + n, 'blaze', court(a, c, up), { size: size * since('wing', 3.2 + late, 1.2) });
       f.light('wingGlow', court(-1, -21, 7.5), 42000 * torn * flicker(4), 78, 0xffaa4b, 170);
     }
   }
@@ -380,7 +410,14 @@ export const quietHours: Score = (f) => {
         toDanger = face(p.position, danger);
       // At the truck only the friend is left of them.
       if (act === 3 && p.id !== guide) continue;
-      if (p.id.startsWith('pulls')) actor(p.id, clear(p.position, lens, 1), 'urge', way);
+      if (p.id === 'pullsUp') {
+        // An arm for whoever lies there, and then on to the light with him.
+        const t = f.age('big/quiet'), low = lens.map((q) => ({ q, d: Math.hypot(q.position[0] - p.position[0], q.position[2] - p.position[2]) })).sort((a, b) => a.d - b.d)[0];
+        if (act === 1 && low && low.d < 2.2 && t > 0.5 && t < 2) actor(p.id, p.position, 'haul', face(p.position, low.q.position));
+        else actor(p.id, clear(p.position, lens, 1), 'urge', way);
+      } else if (p.id.startsWith('pulls')) actor(p.id, clear(p.position, lens, 1), 'urge', way);
+      // The one who runs ahead of them to the clubhouse, looks round and waves.
+      if (p.id === 'ahead') actor(p.id, p.position, still0(f, p.id, p.position) ? 'beckon' : f.t % 3.4 < 1.7 ? 'urge' : 'flee', way);
       if (n < 0) continue;
       const [still, course] = trail(f, p.id, p.position);
       // While somebody fights near he keeps his head down, where the way goes on.
@@ -426,8 +463,10 @@ export const quietHours: Score = (f) => {
     }
     // The nameless ones between the passage and the shutter. Never fewer than eight in the picture.
     for (const [n, r] of act === 3 ? [] : RUNNERS.entries()) {
-      const t = f.age('big/' + r.step);
-      if (t < 0 && f.age('big/slab') < 0) continue;
+      // Those of the way to the clubhouse begin with a signal and not with a step, and may have set out a second before it.
+      const later = r.step.startsWith('flow/'),
+        t = f.age(later ? r.step : 'big/' + r.step);
+      if (t < 0 && (later || f.age('big/slab') < 0)) continue;
       const q = runner(n, t < 0 ? -99 : t);
       if (!q) continue;
       const other = r.help === undefined ? undefined : runner(r.help, t),

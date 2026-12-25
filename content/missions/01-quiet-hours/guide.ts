@@ -39,7 +39,7 @@ export function homeward(c: C, truck: Vec3): Vec3 {
   return along > 10 ? ROUND[2] : truck;
 }
 /** So near he goes on. So long nobody may stay behind before he calls. So long he is quiet after a call. So often he fetches somebody in one act. */
-const COMES = 6, CREW_CALLS = 10 * 30, CREW_TIMES = 3, ANSWER = 5 * 30, QUIET = 6 * 30, TIMES = 10, WITH = 20 * 30,
+const CALLS = 10, COMES = 6, CREW_CALLS = 10 * 30, CREW_TIMES = 3, ANSWER = 5 * 30, QUIET = 6 * 30, TIMES = 10, WITH = 20 * 30,
   /** With the cables in somebody's hand the truck is the better help sooner. He once stood still for twenty seconds in each of two fights on the way back, and they with him. */
   WITH_CABLES = 8 * 30;
 
@@ -82,7 +82,8 @@ export function lead(c: C, who: string, places: Vec3[], calls: Action[], key: st
     },
     say = () => {
       // Not from another floor: whoever is outside already would run back into the house.
-      if (c.tick < (n[k('said')] ?? 0) || !level(me.position, mate.position)) return;
+      // And not across an empty yard: until he is near he runs, and calls when he is there.
+      if (c.tick < (n[k('said')] ?? 0) || !level(me.position, mate.position) || (key !== 'home' && d > CALLS)) return;
       // The longer nobody listens, the less he shouts.
       n[k('said')] = c.tick + QUIET * (1 + Math.floor((n[k('calls')] ?? 0) / 3));
       n[k('calls')] = (n[k('calls')] ?? 0) + 1;
@@ -211,7 +212,7 @@ export function guide(c: C) {
     { s, land } = host(c),
     who = leader(c),
     mate = c.person(who),
-    calls = [lines.clubhouse, lines.inHere, lines.mateRun];
+    calls = [lines.clubhouse, lines.here2, lines.onward];
   if (!mate) return;
   if (c.used('leads')) return back(c);
   const me = c.players.filter((p) => p.health > 0).sort((a, b) => flat(a.position, mate.position) - flat(b.position, mate.position))[0];
@@ -241,7 +242,7 @@ export function guide(c: C) {
 }
 /** At the truck, and whoever runs off from it is fetched. */
 export function back(c: C, slack = 14) {
-  if (c.players.length < 2) lead(c, 'mate', c.counters['way/came'] === 1 ? ROUND : THROUGH, [lines.mateRun, lines.inHere], 'back', slack);
+  if (c.players.length < 2) lead(c, 'mate', c.counters['way/came'] === 1 ? ROUND : THROUGH, [lines.onward, lines.here2], 'back', slack);
 }
 
 /** The battery stands still when everybody is out hunting. The mechanic says so, from the bonnet, and the starter is heard. */

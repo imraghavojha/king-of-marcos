@@ -3,7 +3,7 @@ import { launch } from '../../../src/sim/combat.ts';
 import { anim, type Car } from '../../../src/sim/state.ts';
 import type { Action, MissionContext } from '../../../src/sim/mission.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
-import { ahead, along, FAMILY, leg, on, progress, START } from './places.ts';
+import { ahead, along, FAMILY, leg, on, progress, START, truckAt } from './places.ts';
 import { lines } from './lines.ts';
 
 // The drive. Model: the first drive in The Last of Us. Every hundred metres something is going on, and it has a cause.
@@ -205,6 +205,10 @@ function arrows(c: C) {
 /** Every tick of the drive. */
 export function drive(c: C) {
   measure(c);
+  // As in the act before: it is not lost while they still fight for it in the lot. Four men once broke it in nine seconds beside
+  // the man it was meant for, and he had twelve hundred metres to walk.
+  const truck = c.vehicle('truck');
+  if (truck && truck.health > 0 && far(truck.position, truckAt) < 30) truck.health = Math.max(truck.health, 150);
   if (mark(c, 'drive/set')) {
     // On its side since the night. It stands where one passes it, not where one drives.
     const { at, yaw } = on(S.patrol, 5.4),

@@ -35,7 +35,7 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
 | road/bridge | Men wait under the interstate. |
 | home/box | Somebody has emptied the parcel box by the north door. |
 | run/dressed | The car park is full of what people left: cars, cases, bedding. One car stands with its nose in a post, and its horn is stuck from now on, at (3589, -340). |
-| run/groans | The whole wing of building 3 groans, at (3588, -320), 1.5 s before it begins to fall. Everybody turns round at the sound. |
+| run/groans | The whole wing of building 3 groans, at (3588, -320), one second before it begins to fall. Everybody turns round at the sound. |
 | dust/front | The dust of the fallen house reaches them. Only heard: it is drawn by the front of the piece. |
 | run/locked | Somebody has reached the shutter, hammers on it and finds it locked. |
 | lot/shot | A bolt hits the car somebody has been standing beside for four seconds. |
@@ -64,8 +64,15 @@ Made of acts, see its NOTES.md. `film/` plays a scene, `moment/` is staged aroun
 | big/front | 2: the wall beside them opens, three storeys lean over the way out. |
 | big/slab | 3: the ceiling of the passage comes down in front of them. |
 | big/lot | 4: the car park, riders across it, one warm lamp over a shutter that is locked. |
-| big/wing | 5: the whole wing behind them goes. |
-| big/quiet | 6: dust, and the shutter goes up. |
+| big/wing | 5: somebody shouts that it goes round by the pool, everybody turns, and the wing falls before their eyes, beside the way they came. |
+| big/quiet | 6: the blow of air throws them down, a neighbour pulls them up, and the shutter goes up over a lit hall. |
+| flow/yard | They have left the shutter by the outside. Eight neighbours run the same way, and one overtakes and calls. |
+| flow/breaks | Alone, the first fight ends: whoever of them still stands off at a distance loses heart and runs. |
+| flow/four | They go through the hall. Five run ahead of them along the corridor and out by the west door. |
+| flow/back | They have come out of the back of building 4. Five neighbours run past them to the clubhouse. |
+| flow/rider | A rider with a torch gallops past them, towards the lot. Where he is: `passes(t)` in flow.ts. |
+| flow/pool | They are at the corner of the pool. The next neighbours, and four soldiers behind the fence. |
+| flow/club | They are near the clubhouse. The last neighbours run by, to the south. |
 | office/cables | Jumper cables off their hook in the office. |
 | film/title | The engine dies. One rider. The host. The title. |
 

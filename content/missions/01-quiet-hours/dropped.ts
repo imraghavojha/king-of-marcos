@@ -24,8 +24,8 @@ export const CARS: Record<'pole' | 'stone' | 'hazard' | 'outA' | 'outB' | 'far' 
   // Half out of their spaces.
   outA: { kind: 'pickup', at: [3599, -349.6], yaw: 1.26 },
   outB: { kind: 'suburban', at: [3597.4, -358.2], yaw: 2.2 },
-  // It came too late for anybody.
-  police: { kind: 'sedan', at: [3612.8, -343.2], yaw: 2.5 },
+  // It came too late for anybody. Beside the shutter: whoever runs there has red and blue on the wet ground before him all the way, and it stands clear of the way in.
+  police: { kind: 'sedan', at: [3578.4, -357.7], yaw: 2.33 },
   far: { kind: 'sedan', at: [3615.4, -351.6], yaw: 0.5 },
 };
 /** A place on a car: metres to its right, up, and towards its nose. */
@@ -144,7 +144,7 @@ export function getaway(c: C) {
   }
 }
 /** Along the wall of building 4, none of them closer than nine metres to a fire: no horse stands beside one. */
-const HORSE: Vec3[] = [[3578.6, GROUND, -356.2], [3574.5, GROUND, -352.5], [3562, GROUND, -338], [3568.5, GROUND, -346.5]];
+const HORSE: Vec3[] = [[3568.5, GROUND, -346.5], [3574.5, GROUND, -351.5], [3562, GROUND, -338], [3584, GROUND, -356]];
 /** The loose horse goes to the next of its places when somebody comes within eight metres, or when something blows up. */
 export function shy(c: C) {
   const horse = c.vehicle('loose');
@@ -160,9 +160,12 @@ export function shy(c: C) {
     delete horse.route;
     counters['horse/rests'] = c.tick;
   }
-  if (!horse.route && close && c.tick - (counters['horse/rests'] ?? -999) > 45) {
+  // While houses fall it never stands: a horse beside a fire is a horse that runs.
+  const wild = c.id === 'run' && !!c.big && c.big !== 'corner' && c.big !== 'front',
+    from = close ?? (wild ? c.players.find((q) => q.health > 0) : undefined);
+  if (!horse.route && from && c.tick - (counters['horse/rests'] ?? -999) > (wild ? 12 : 45)) {
     // Away from whoever is nearest, and never through them.
-    const p = close,
+    const p = from,
       to = HORSE.filter((q) => far(q) > 6).sort((a, b) => Math.hypot(b[0] - p.position[0], b[2] - p.position[2]) - Math.hypot(a[0] - p.position[0], a[2] - p.position[2]))[0];
     horse.route = [to];
     horse.waypoint = 0;
@@ -224,13 +227,26 @@ function idle(c: C) {
   });
 }
 /** The two who run out of the dust, those who come behind them, and the rider who has seen somebody do not wait in the loose line with the others. For these seconds they keep on until they have struck, and after that the line sends its men as ever. */
+const PRESS = 2;
 export function charging(c: C) {
   if (c.tick % 10) return;
   const { army } = host(c).s;
-  for (const [group, key, seconds] of [['line/charge', 'line/runs', 14], ['line/left', 'line/comes', 13], ['searcher', 'lot/found', 9]] as const) {
-    const code = army.groups.indexOf(group), t = since(c, key);
-    if (code < 0 || t < 0 || t > seconds) continue;
-    for (let i = 0; i < army.view.count; i++) if (army.group[i] === code && army.hp[i] > 0 && !army.view.pose[i]) army.rage[i] = Math.max(army.rage[i], 30);
+  const code = army.groups.indexOf('searcher'), found = since(c, 'lot/found'), v = army.view, runs = since(c, 'line/runs');
+  if (code >= 0 && found >= 0 && found <= 9) for (let i = 0; i < v.count; i++) if (army.group[i] === code && army.hp[i] > 0 && !v.pose[i]) army.rage[i] = Math.max(army.rage[i], 30);
+  // Of the line two at a time go straight at each of them, the nearest. The others keep their distance and four metres between them until it is their turn. Six at once stood inside each other.
+  if (runs < 0 || runs > 80) return;
+  const mine = ['line/charge', 'line/left', 'line/right'].map((group) => army.groups.indexOf(group)), men: { i: number; d: number; p: number }[] = [];
+  for (let i = 0; i < v.count; i++) {
+    if (!(army.hp[i] > 0) || v.pose[i] || !mine.includes(army.group[i])) continue;
+    let d = Infinity, p = -1;
+    c.players.forEach((q, n) => { const e = Math.hypot(q.position[0] - v.x[i], q.position[2] - v.z[i]); if (q.health > 0 && e < d) [d, p] = [e, n]; });
+    men.push({ i, d, p });
+  }
+  const sent = new Map<number, number>();
+  for (const { i, p } of men.sort((a, b) => a.d - b.d)) {
+    const n = sent.get(p) ?? 0;
+    sent.set(p, n + 1);
+    army.rage[i] = n < PRESS ? Math.max(army.rage[i], 30) : 0;
   }
 }
 /** What lies about is low, and a soldier neither steps nor climbs over anything between a hand and 39 cm: he runs against it for ever. Whoever of the first line has got no further for a second and a half goes three metres to the side, where it is free, and comes on from there. */
@@ -275,7 +291,8 @@ export function press(c: C) {
   unstick(c);
   gone(c);
   if (counters['lot/search'] === undefined) {
-    if (c.elapsed < 0.6 || !c.players.some(inTheOpen)) return;
+    // Alone not into the first fight: a rider in the middle of it cost ten seconds and half his blood. Then only for whoever still stands about when it is long over.
+    if (c.elapsed < 0.6 || !c.players.some(inTheOpen) || (c.players.length < 2 && since(c, 'flow/breaks') < 14)) return;
     mark(c, 'lot/search');
     c.act({ spawn: { unit: 'cavalry', at: searcher(0).at, count: 1, fixed: true, group: 'searcher', contingent: 'orsola', pose: 'guard', yaw: searcher(0).yaw } });
     c.act({ signal: 'lot/search' });

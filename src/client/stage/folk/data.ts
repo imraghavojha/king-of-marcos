@@ -181,6 +181,13 @@ export function straighten(frames: Int16Array, { start, count }: Pick<Clip, 'sta
 }
 export const loadCast = (assets: AssetStore) => assets.json<{ people: Who[] }>(PATH + '/people.json').then((x) => x.people);
 
+/** A shirt in the colour of her own skin: from behind she ran through the car park with nothing on. Until the next build of the people has the colour of cast.py. */
+const DYED: Record<string, { from: readonly number[]; to: readonly number[] }> = { barefoot: { from: [126, 74, 58], to: [170, 176, 166] } };
+export function redress(id: string, tint: Uint8Array) {
+  const dye = DYED[id];
+  if (!dye) return;
+  for (let i = 0; i < tint.length; i += 4) if (dye.from.every((v, k) => Math.abs(tint[i + k] - v) < 5)) dye.to.forEach((v, k) => (tint[i + k] = v));
+}
 /** Texels a line of the sheet of expressions has. */
 export const FACE_ROW = 1024;
 /** Unpacks one person. `faces` is the shared sheet, four half floats a texel; this person's part begins at texel `at`. */
@@ -208,6 +215,7 @@ export async function loadFolk(assets: AssetStore, who: Who, faces: Uint16Array,
     tint: new T.BufferAttribute(new Uint8Array(blob, who.tint, n * 4), 4, true),
     extra: new T.BufferAttribute(new Uint8Array(blob, who.extra, n * 4), 4, true),
   };
+  redress(who.id, shared.tint.array as Uint8Array);
   const list = ([from, count]: Span) => (who.wide ? new Uint32Array(blob, from, count) : new Uint16Array(blob, from, count));
   const make = (span: Span, more?: Span) => {
     if (!span[1]) return null;
