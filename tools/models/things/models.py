@@ -230,3 +230,21 @@ def cover(s):
     band = lambda b: .0018 if not s.level and (.112 < abs(b) < .128) else 0
     s.net([[V(x - band(b) * math.sin(k * PI / n), y, b) for k, (x, y) in enumerate(arc)] for b in zs], [[s.on('cloth', (b + .219) / .438, k / n) for k in range(n + 1)] for b in zs], 1, out=V(.03, .0175, 0), crease=40)
     return dict(reach=.05)
+
+
+@thing
+def paper(s):
+    """A notice between two round sticks, sealed. It hangs in x and y and is read from +z."""
+    n, m = [(12, 8), (6, 4), (2, 1)][s.level]
+    xs, ys = np.linspace(-.25, .25, n + 1), np.linspace(.175, -.175, m + 1)
+    wave = lambda x, y: .0042 * math.sin(x * 15 + 1) * math.cos(y * 9) + .0024 * math.sin(x * 31 + y * 26) + (.0045 * (abs(y) / .175) ** 4 * math.cos(x * 7))
+    for side in SIDES:
+        s.begin()
+        p = [[V(x, y, wave(x, y) + .0004 * side) for x in xs] for y in ys]
+        uv = [[s.on('notice' if side > 0 else 'kraft', (x + .25) / .5 if side > 0 else (x + .25) * .9, (.175 - y) / .35) for x in xs] for y in ys]
+        s.net(p, uv, 1 if side > 0 else .95, out=V(0, 0, -9 * side), crease=80)
+    for x in SIDES:
+        s.turn([(0, -.203), (.011, -.202), (.0165, -.194), (.0165, -.186), (.009, -.178), (.0105, -.172), (.0105, .172), (.009, .178), (.0165, .186), (.0165, .194), (.011, .202), (0, .203)], 9, 'plank1', (x * .251, 0, 0), u=(.1, .13), tint=.75)
+    lump = lambda a, r, y: (r * (1 + .09 * math.sin(3 * a + 1) + .05 * math.sin(5 * a)), y)
+    s.turn([(.031, .0), (.0315, .0045), (.027, .008), (.02, .006), (0, .0065)], 14, 'wax', (.174, -.144, .0045), (0, 0, 1), u=(.1, .9), v=(.95, .8, .7, .5, .4), dent=lump)
+    return dict(reach=.05)
