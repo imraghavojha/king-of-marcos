@@ -1,6 +1,6 @@
 # seven-eight (commit 28c721a35)
 
-**Part 1 (mission 7): the moments hold; the whole games do not, because with four players `lake` is quiet for 123 s once (bar 60 s). Nobody was put at the goal in `lake`, `horse` or `drift`, but one game was in `dam`. Part 2 (mission 8): `bridge` holds (over 60 s in 2 of 16 games, bar at most 5); moments `death` and `fall` running.**
+**Holds: mission 7 moments; mission 8 `bridge` (over 60 s in 2 of 16 games); every step of mission 8 `death` and `fall`. Does not hold: mission 7 whole games (four players, seed 2: 123 s of quiet in `lake`); and, by mission 7's rule, runs back misses the first hit of `death` (`king`, seed 1) and of `fall` (`sparks`, all three seeds).**
 
 Fresh worktree of 28c721a35; packs core 1224-2228, models 1224-2211, meshes, arba, audio 1224-2101, army and vehicles 1224-0802, blender 1223-1917; md5sum of buildings/index.json 1bb26d05. 4 processors.
 
@@ -58,3 +58,32 @@ Nothing in part 1. Only the one bad game was traced.
 I read "`bridge` over 60 s" as the act lasting longer than 60 s (its longest quiet is 10 s in both).
 Downs and length: the length is the same. The downs differ by 9, which counts of this size can do by chance, so I cannot say they are either the same or different.
 Put at the goal (the lab names the act that runs in that second; in mission 1 it was the end of the act before): with, `swords` in seeds 9, 13, 16, 17, 22 and `death` in 13, 16; without, `swords` in 11, 17, 22, 24, `herald` in 16, `bridge` in 19. Not traced.
+
+## Part 2b: `moments 08 --draw --seeds 3` (28c721a35)
+The lab plays both big acts, `death` and `fall`. The order gives no bar here; I used the one for mission 7.
+
+| `death` | king | first | second | fall | cut | rise | theirs |
+|---|---|---|---|---|---|---|---|
+| seen by, seeds 1/2/3 | 6/7/7 | 7/6/7 | 7/6/6 | 7/7/6 | 6/7/5 | 7/7/7 | 7/7/7 |
+
+| `fall` | sparks | mast | trees | castle | grid | look back |
+|---|---|---|---|---|---|---|
+| seen by, seeds 1/2/3 | 6/6/6 | 7/7/6 | 7/7/7 | 7/7/7 | 7/7/7 | 7/7/7 |
+
+All steps hold (6 of 7 in two of three seeds). `death`: in seed 3 `shoots elsewhere` was not played to `second`, `fall` and `cut`. Near the lens: under 5 % everywhere.
+
+## Seconds to look at, mission 8 (from the start of the lab's recording of the act to where the miss ends)
+| act | seed | time | player | step, share in sight |
+|---|---|---|---|---|
+| death | 1 | 0:16 | runs back | `king` (first hit) 18 % |
+| death | 1 | 0:42 | runs back | `cut` 2 % |
+| death | 2 | 0:23 | runs back | `first` 48 % |
+| death | 2 | 0:26 | shoots elsewhere | `second` 42 % |
+| death | 3 | 0:44 | runs back | `cut` 45 % |
+| fall | 1, 2, 3 | 0:14 | runs back | `sparks` (first hit) 43, 43, 49 % |
+| fall | 3 | 0:26 | runs back | `mast` 1 % |
+
+Whole games, `bridge` over 60 s: with the audience that eats, seed 18 (121 s) and seed 20 (78 s).
+
+## Left out
+Part 2: the games where somebody was put at the goal (7 with, 6 without) were not traced. With three seeds, one player decides a step's pass in a seed.

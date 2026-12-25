@@ -1,1 +1,1 @@
-state: working | seven-eight: part 1 done; 08 bridge holds (over 60 s in 2 of 16); 08 moments death and fall running
+state: ready | seven-eight done: 07 moments and 08 bridge hold; 07 four players have 123 s of quiet in lake (seed 2), and runs back misses the first hit of 08 death and fall
