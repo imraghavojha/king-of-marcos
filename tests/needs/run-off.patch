@@ -1,0 +1,79 @@
+diff --git a/src/sim/acts.ts b/src/sim/acts.ts
+index 08523198..d4d00331 100644
+--- a/src/sim/acts.ts
++++ b/src/sim/acts.ts
+@@ -147,13 +147,27 @@ export function sound(g: Game) {
+       !s.missiles.some((m) => m.enemy))
+   );
+ }
++/** The ground of this act that is closest to a place, however far outside it is. */
++function home({ s, land }: Game, at: Vec3) {
++  const here = land.near(at, 8);
++  if (here >= 0) return here;
++  let near = Infinity, best = -1;
++  for (const j of land.of[Math.min(s.step, land.of.length - 1)] ?? []) {
++    const d = (land.x[j] - at[0]) ** 2 + (land.z[j] - at[2]) ** 2;
++    if (d < near) [near, best] = [d, j];
++  }
++  return best;
++}
+ /** While somebody still stands, nobody stays dead. He catches up from where no enemy is. */
+ function comeBack(g: Game) {
+   const s = g.s,
+     { fallen } = s.acts,
+     { land } = g,
+-    friend = s.players.find((p) => p.health > 0);
++    up = s.players.filter((p) => p.health > 0),
++    goal = s.objective?.target;
+   s.players.forEach((p, i) => {
++    const far = (at: Vec3) => Math.hypot(at[0] - p.position[0], at[2] - p.position[2]),
++      friend = up.reduce<(typeof up)[number] | undefined>((a, b) => (a && far(a.position) <= far(b.position) ? a : b), undefined);
+     if (p.stance !== 'dead' || !friend) {
+       delete fallen[p.id];
+       return;
+@@ -161,7 +175,10 @@ function comeBack(g: Game) {
+     fallen[p.id] ??= s.time;
+     if (s.time - fallen[p.id] < 60) return;
+     if (bigRaise(g, i)) return;
+-    const from = land.near(friend.position, 8);
++    // Not beside somebody who has run off: from there it is a kilometre back to where he is needed.
++    const off = goal && far(friend.position) > 80 && dist(friend.position, goal) > dist(p.position, goal),
++      here = off ? home(g, p.position) : -1,
++      from = here < 0 ? land.near(friend.position, 8) : here;
+     if (from < 0) {
+       stand(g, i, friend.position);
+       return;
+diff --git a/tests/sim/acts.test.ts b/tests/sim/acts.test.ts
+index b5352a1b..71616b27 100644
+--- a/tests/sim/acts.test.ts
++++ b/tests/sim/acts.test.ts
+@@ -314,6 +314,29 @@ test('going down for good alone means the checkpoint after two seconds', () => {
+   assert.ok(ticks <= 63, `${ticks} ticks`);
+ });
+ 
++test('whoever dies comes back beside the nearest friend, and not beside one who has run off', () => {
++  const still: Act = { ...yard, population: [], quiet: true, done: () => false };
++  const back = (fell: Vec3, ...friends: Vec3[]) => {
++    const g = game(mission([still]), friends.length + 1), [p] = g.s.players;
++    run(g, 2);
++    p.position = [...fell];
++    friends.forEach((at, i) => (g.s.players[i + 1].position = [...at]));
++    p.health = 0;
++    p.stance = 'dead';
++    run(g, 90, () => p.health > 0);
++    assert.ok(p.health > 0, 'he is back');
++    return p.position;
++  };
++  const near = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
++  const fell: Vec3 = [0, 0, -70];
++  assert.ok(near(back(fell, [20, 0, -30]), [20, 0, -30]) < 32, 'a friend some way back: beside him');
++  assert.ok(near(back(fell, [0, 0, 200], [20, 0, -40]), [20, 0, -40]) < 32, 'the first of them has run off, the second has not');
++  assert.ok(near(back(fell, [0, 0, 400]), fell) < 32, 'the only one has run off: where he fell');
++  const out = back([0, 0, -190], [0, 0, 400]);
++  assert.ok(near(out, [0, 0, -90]) < 32, 'he fell outside the act: around its nearest ground, ' + out);
++  assert.ok(near(back([0, 0, 90], [0, 0, -70]), [0, 0, -70]) < 32, 'the friend is further on: to him');
++});
++
+ test('work that is switched on again starts from nothing', () => {
+   const g = game(
+     mission(undefined, { props: [{ id: 'bar', at: [0, 3.1, -1], via: 'use', work: 1, actions: [{ signal: 'pulled' }] }] }),
