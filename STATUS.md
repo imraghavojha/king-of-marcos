@@ -23,9 +23,11 @@ Bars: `people` who show nothing **below 15 %** in every mission. In `PROBE`: `wa
 ## Pictures, please
 None yet beyond the films of 13 `queue`, 2 `ines` and 9 `drive` that the lead orders. In them: does the hand reach the neighbour's shoulder, does anybody slide while stepping back.
 ## Needs from others
-- **On the Mac, once, with Blender's packages: the parcel through water.** The source is right (`tools/characters/people/clips.py`, line 131, -0.227), the published motion is older. From the project's root:
-  `PEOPLE_WORK=/tmp/people-parcel tools/characters/people/build.sh clips`
-  The captures in `STYLE_BVH` (default /tmp/people/style) and `CMU_FAST` (refs/motion/cmu) have to be there. Then `tools/characters/people/water_check.py` has to pass for `parcel`. What has to be published: `assets/built/characters/people/motion.bin` and `motion.json`, nothing else (now dd49af2c and d62a407c). `motion.json` must still name the same clips. Please send me the two new sha1.
+- **On the Mac, once: the parcel through water.** The source is right (`tools/characters/people/clips.py`, line 131, -0.227), the published motion is older. It needs no Blender, only Python and the captures (`CMU_BVH`, `CMU_FAST`, `STYLE_BVH`) and `data/army/joints.json`. **Not `build.sh clips`**: with an empty work folder its `publish.sh` would write a people.json with nobody in it. From the project's root:
+  ```
+  out=$(mktemp -d); python3 tools/characters/people/water_check.py && python3 tools/characters/people/clips.py "$out" && node tools/characters/people/changed.mjs assets/built/characters/people "$out" parcel && cp "$out"/motion.bin "$out"/motion.json assets/built/characters/people/
+  ```
+  `changed.mjs` lets only `parcel` differ and stops before the copy otherwise; then please send me its line. To be published: `assets/built/characters/people/motion.bin` and `motion.json`, nothing else (now dd49af2c and d62a407c).
 ## Open
 - Not seen in any picture: every reaction, the hands half up before a soldier, the hand on the neighbour's shoulder.
 - A soldier can still walk through somebody who stands there: the simulation does not know these people.
