@@ -129,3 +129,10 @@ test('a car that is hit bends on the side the blow came from, and nobody bends f
   assert.equal(dents(hit).length, 1); assert.ok(dents(hit)[0][0] > 0.6, `on its right side: ${dents(hit)[0]}`); assert.equal(dents(hits).length, 1); assert.ok(dents(hits)[0][1] < -1.5, `on its nose: ${dents(hits)[0]}`);
   hits.position.set(60, 0, 0); hit.velocity.set(-2, 0, 0); hits.velocity.set(-4, 0, 0); impacts.update(1 / 60, () => 0); assert.equal(dents(hit).length + dents(hits).length, 2);
 });
+test('from 60 km/h a car needs about two of its lengths to stop, with either brake or both, and it stands and stays', () => {
+  for (const kind of KINDS) for (const f of [{ moveY: -1 }, { buttons: B.crouch }, { moveY: -1, buttons: B.crouch }]) {
+    let v = stepVehicle(fresh(kind, 60), keys()), i = 0; const from = v.position[2]; for (; i < 90 && v.speed > 0.3; i++) v = stepVehicle(v, keys(f));
+    const way = from - v.position[2]; assert.ok(way > 8 && way < 13, `${kind} ${JSON.stringify(f)}: ${way.toFixed(1)} m`);
+    if (!('moveY' in f)) { for (let n = 0; n < 60; n++) v = stepVehicle(v, keys(f)); assert.ok(Math.abs(v.speed) < 0.01); }
+  }
+});

@@ -168,6 +168,8 @@ function shares(v: DrivingState, x: number, z: number, dx: number, dz: number, b
   }
   return hit;
 }
+/** What brakes take off at most, metres per second and second: still more than real ones. It was twice as much, and the handbrake five times. */
+const BRAKES = 13;
 /** Changes `v`. Only the host really breaks walls. Whoever predicts can say in `impact` what he expects to give way. */
 export function integrateVehicle<T extends DrivingState>(
   v: T,
@@ -187,11 +189,14 @@ export function integrateVehicle<T extends DrivingState>(
     oldZ = p[2],
     oldYaw = v.yaw;
   const gas = f && !v.throttleLocked && v.health > 0 ? f.moveY : 0;
-  v.speed += (gas * h.accel * (v.speed * gas < 0 ? 2.4 : 1)) / 30;
+  const road = !boat && v.kind !== 'horse' && v.kind !== 'dirtBike';
+  const foot = v.speed * gas < 0;
+  v.speed += (gas * (foot ? (road ? Math.min(BRAKES, h.accel * 2.4) : h.accel * 2.4) : h.accel)) / 30;
   const brake = !!(f && f.buttons & B.crouch);
   const drift = brake && !boat && v.kind !== 'horse' && Math.abs(v.speed) > 5 && Math.abs(f?.moveX ?? 0) > 0.15;
-  v.speed *= drift ? 0.976 : brake ? 0.85 : gas ? 0.996 : boat ? 0.968 : 0.982;
-  const road = !boat && v.kind !== 'horse' && v.kind !== 'dirtBike';
+  // Below eleven kilometres an hour it stops as short as ever, above it tyres give what they have.
+  if (road && brake && !drift) v.speed -= Math.sign(v.speed) * Math.min(Math.abs(v.speed) * 0.15, foot && Math.abs(v.speed) > 3 ? 0 : BRAKES / 30);
+  else v.speed *= drift ? 0.976 : brake ? 0.85 : gas ? 0.996 : boat ? 0.968 : 0.982;
   const reverse = road ? Math.min(4.25, h.max * 0.17) : h.max * 0.36;
   v.speed = Math.max(-reverse, Math.min(v.speed, h.max));
   v.steer += ((f?.moveX ?? 0) - v.steer) * 0.29;
