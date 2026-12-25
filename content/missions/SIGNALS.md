@@ -1866,7 +1866,7 @@ What happens on a car is heard from inside it: close, dull, through the roof. Wh
 | crew/brushes | Their truck brushes somebody aside who stood in its way. Sheet metal against a shoulder. |
 | crew/lifts | One of them lifts a full cask over his head. It is the moment to pull over. |
 | crew/hits | The cask bursts on your hood. Staves, water, and most of your speed gone. |
-| crew/misses | It bursts on the street beside you and rolls away behind. |
+| crew/misses | It bursts on the street beside you and rolls away behind. Also when one falls off their bed by itself: as the stalled truck jumps, and as they jump the kerb. |
 | cask/<n>/gone | One cask fewer on their bed. No sound of its own. |
 | leap | Somebody steps from one moving car into the other. Wind, a boot on metal, a door. |
 | truck/ours | The driver goes out on the left, and you have the wheel. |
