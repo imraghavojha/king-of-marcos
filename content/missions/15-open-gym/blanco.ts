@@ -5,7 +5,7 @@ import { PACE } from '../../../src/shared/gait.ts';
 import { WEAPON_STATS } from '../../../src/shared/weapons.ts';
 import { hurt as wound } from '../../../src/sim/combat.ts';
 import { inside, polygon } from '../../../src/sim/region.ts';
-import { pose } from '../../../src/sim/roles.ts';
+import { pose, poses } from '../../../src/sim/roles.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { cast, doing, engage, one, rise, towards } from '../10-epiphany/cast.ts';
 import { areas } from './places.ts';
@@ -67,10 +67,14 @@ const looks = (at: Vec3, to: Vec3) => Math.atan2(at[0] - to[0], at[2] - to[2]);
  *  has a round left: so there is ammunition where they stand, and a horse for each. Not for somebody who is at the house already. */
 const FIELD = 90;
 export const afield = (p: PlayerState) => flat(p.position, doorstep.portal) > FIELD && !indoors(p);
+const HERE = new Set(['colours', 'readmen', 'door']);
 function respite(c: C) {
-  const { land } = host(c), out = c.players.filter(up).filter(afield);
+  const { land, s } = host(c), out = c.players.filter(up).filter(afield), v = s.army.view;
+  // The men of this act are not from the field. Whoever comes from the captain has them in reach, and they ran as well.
+  const ours = [...s.army.group.subarray(0, v.count)].flatMap((k, i) => (HERE.has(s.army.groups[k]) && s.army.hp[i] > 0 ? [[i, v.pose[i]] as const] : []));
   out.forEach((p, k) => {
     scatter(c, p.position, 110, 25);
+    for (const [i, was] of ours) if (v.pose[i] !== was) pose(host(c), i, poses[was] || 'join');
     const [x, y, z] = p.position, d = flat(p.position, doorstep.portal), ahead = (by: number, side: number): Vec3 => [x + ((doorstep.portal[0] - x) * by - (doorstep.portal[2] - z) * side) / d, y, z + ((doorstep.portal[2] - z) * by + (doorstep.portal[0] - x) * side) / d];
     const put = (at: Vec3): Vec3 => { const i = land?.near(at, 12) ?? -1; return i < 0 ? at : land!.point(i); };
     c.act({ reward: 'ammo', at: put(ahead(3, 1.5)) }); c.act({ reward: 'ammo', at: put(ahead(5, -1.5)) });
@@ -518,8 +522,9 @@ export const officers = (first: Beat[], last: Beat[]): Act => ({
     { reward: 'ammo', at: [-1337.6, 26.53, 218] }, { reward: 'heal', at: [-1336.6, 23.67, 221.6] }, { reward: 'bottle', at: [-1334.2, 23.67, 208.8] }, { reward: 'bottle', at: [-1335.8, 26.53, 212.4] }, { reward: 'bottle', at: [-1276.4, 23.67, 262.4] }, { reward: 'heal', at: [-1282.4, 26.53, 252.6] }, { reward: 'ammo', at: [-1318.8, 29.39, 232] },
   ],
   population: [
-    { id: 'colours', kind: 'guard', pastime: true, at: 'lawn', count: [3, 4, 5, 6], units: ['manAtArms', 'spearman', 'levy'], contingent: 'household' },
-    { id: 'readmen', kind: 'patrol', pastime: true, at: 'read', count: [2, 3, 4, 5], units: ['spearman', 'levy', 'crossbowman'] },
+    { id: 'colours', kind: 'guard', pastime: true, at: 'fire', count: [3, 4, 5, 6], units: ['manAtArms', 'spearman', 'levy'], contingent: 'household' },
+    // On the way everybody takes. Two streets further east nobody met them, and the ride up to the house was half a minute with nobody in it.
+    { id: 'readmen', kind: 'patrol', pastime: true, at: 'slope', count: [2, 3, 4, 5], units: ['spearman', 'levy', 'crossbowman'] },
     { id: 'door', kind: 'guard', pastime: true, at: 'portal', count: [2, 2, 3, 4], units: ['spearman', 'manAtArms'], contingent: 'household' },
     { id: 'mounts', kind: 'horses', at: 'circle', count: [2, 2, 3, 4] },
   ],

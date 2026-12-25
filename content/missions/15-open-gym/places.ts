@@ -68,9 +68,13 @@ export const areas = {
   // Blanco
   read: spot([-1240, 17.2, 99], 9, 4),
   circle: spot([-1262, 17.6, 140], 10, 4),
+  /** On the slope below the lawn, where the way from the field and the way from the captain meet. */
+  slope: spot([-1298, 22.5, 122], 7, 3),
   /** On the roof over the middle portal. */
   banner: spot([-1326.6, 32.25, 212.59], 3),
   lawn: spot([-1284, 20.8, 194], 11, 4),
+  /** At the first of the three fires on it (15.ts), beside the way to the open portal. */
+  fire: spot([-1302, 22, 189], 5, 4),
   wing: spot([-1240, 20.4, 196], 7, 4),
   deck: spot([-1352, 17.6, 205], 9, 4),
   portal: spot([-1322.8, 23.57, 209.4], 5, 4),
