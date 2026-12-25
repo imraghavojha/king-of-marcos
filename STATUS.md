@@ -1,5 +1,5 @@
 state: working
-step: gameplay pass, mission 7. `dam` is finished, `tide` is being measured, then `drift`
+step: gameplay pass, mission 7. `dam` and `tide` are finished, `drift` is being measured
 
 Mission 7, High Water, on the new walk. Branch `cloud/play-07`, from 12bb555c of `cloud/new-walk`.
 
@@ -20,15 +20,33 @@ Files: `content/missions/07-high-water/` `mend.ts` (new), `bands.ts`, `dam.ts`, 
 | Enemy near | 63 % | 62 % | 41 % | **62 %** | 60 % or more |
 | Somebody attacks | 8.5 % | 8.1 % | 6.2 % | **9.3 %** | 8 to 20 % |
 | Health lost per minute | 35 | 23 | 14 | 15 | 20 to 60 alone |
-| Longest nothing, each game | 2 to 22 s | 3 to 12 s, **one game 26 s** | not noted | 1 to 3 s | 15 s |
+| Longest nothing, each game | 2 to 22 s | 3 to 12 s, **one game 26 s** | 0 to 10 s | 1 to 3 s | 15 s |
 
 Eight games alone, four with four, before and after, `tools/lab/zz-acts.ts`. The row "now" was measured together with commit 3. All twelve finished.
 
 **3. `77bf9cab` From the drum to the pin the arrow stays in the bed**
 Files: `content/missions/07-high-water/moment.ts`, `tests/missions/water.test.ts`. The arrow pointed at a place over the bank for whoever was down in the bed, beside the bus even through it. Before the big moment only; nothing in the moment itself has changed. Act `water` alone went from 157 s to 111 s.
 
+**4. `aaf7d31a` Act `tide`: the others cannot swim either**, and **5. `a2ecf12e` what one sees of it.** They belong together: 4 can go in without 5, but then the door does not lean and tree and car are not drawn.
+Files of 4: `content/missions/07-high-water/` `tide.ts`, `hands.ts` (new), `course.ts`, `dam.ts`, `index.ts`, `lake.ts`, `lakeside.ts`, `NOTES.md`; `content/missions/SIGNALS.md`; `tests/missions/water-tide.test.ts` (new), `water-lake.test.ts`. Files of 5: `src/client/stage/missions/07.ts`, `tests/missions/water-tide-picture.test.ts` (new).
+
+- **Why no wound came. Two faults.** The truce with the whole army begins with the lake, and nobody had been put in its place. And hardly anybody was on the door: the arrow pointed at one's own feet, and at the boat 60 m away for whoever fell off, so the lab's players swam behind it.
+- **Now:** men in iron take hold and the door leans to them, two on one side tip off whoever only stands there. Pull them up, kick them off or push them a plank. One crossbowman on the roof, warned 2.5 s ahead. One branch to duck under, one car that knocks. The arrow points to the door, and it waits for whoever fell in.
+- **The tent with ropes is left out.** Act `horse` has one round the propeller a minute later.
+- No new spoken line.
+
+| `tide` | Alone before | Alone now | Four before | Four now | Wanted |
+|---|---|---|---|---|---|
+| Length | 79 s | 92 s | 72 s | 94 s | |
+| Somebody attacks | 0 % | **8.6 %** | 0 % | 1.2 % | 8 to 20 % |
+| Health lost per minute | 0 | 15 | 2 | 11 | 20 to 60 alone |
+| Longest nothing, each game | 25 to 35 s | 7 to 20 s, **two of eight over 15** | 13 to 33 s | 10 to 20 s, **one of four over 15** | 15 s |
+| Enemy near | 6 % | **12 %** | 14 % | **12 %** | 60 % or more |
+
+Whole games, eight alone and four with four, all finished. **"Enemy near" cannot be reached here with this counter:** it does not count men the mission leads by the hand, which is everybody who hangs from the door, and it ends at 25 m; the one on the roof is 35 m away. With four he is usually shot after one or two bolts, hence the 1.2 %. The whole mission takes 11.2 to 16.3 minutes alone (before 10.2 to 14.7) and 9.6 to 11.9 with four (before 9.6 to 11.4), downs per ten minutes 0.74 and 0.22 (before 0.79 and 0.25).
+
 ## Tested
-24 December, on this machine.
+24 and 25 December, on this machine. With `tide` in: 107 of the mission's 108 tests pass.
 
 - **Disobedient at the dam**, three seeds each, alone, 60 s: who runs past and who stands still loses nothing as long as nobody has heard them. Who goes back into the army on the bank loses 100 to 184 health and is down once, after 14 s. Who shoots at once loses 55 to 285, down up to twice. Who stands still **with a pin already out** I have only measured roughly.
 - **One test fails, and it fails on the untouched 12bb555c as well:** "the ramp goes, and nobody who hangs from it goes under the river with it". See Needs from others, first point.
@@ -40,6 +58,7 @@ Nothing yet for this pass.
 ## Needs from others
 - **The big moment, `letRampGo` in `content/missions/07-high-water/moment.ts`.** Not touched, as ordered. On the new walk, whoever the ranger has pulled up and who then stands still on the ramp slides into the pool with it. Nobody is lost: act `tide` begins and they swim on with full health. Repair: the sweep that takes people ashore has to include whoever stands on the ramp. One line, if I may.
 - **`arrivals()` in `src/sim/acts.ts`.** It keeps trying the nearest square while a player looks at it, and it waits for room behind men the mission has placed itself. That is why no crew came to the dam. I go round it with `mend.ts`; other missions have the same.
+- **Sound, for `raft/*`** in SIGNALS.md, section 07: hands on wood, the crossbow wound on the roof (`raft/believes`, the most important one, it is the warning), the tree, the car. None of them has one yet.
 - **The engine's plan for a nest.** The first bolt comes 1 to 1.5 s after the nest has turned round, under the two seconds of the rules.
 - **`src/client/stage/panic.ts` is not needed in this mission.** No crowd flees in its three acts.
 - **Legs, `shared/movement.ts`.** East of Strahan Arena something hangs 1.6 m above the slope, around (603, 108) and (598, 88). `tools/lab/route.ts` expects that one ducks there by oneself; one does not, crouching by hand works. In three games with one player and one with a pair, the bots were stuck there for minutes. I lead people round it, the place is still there for others.
