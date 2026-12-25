@@ -1,0 +1,1 @@
+cd ${0:a:h}/got; for n in $@; do echo "== $n: $(grep -E 'pass,|^# (pass|fail)|still at|^CODE|error TS|^sent|no way' $n.txt | tr '\n' ' ' | cut -c1-260)"; grep -E "MISSED|may miss|^  [a-z].*(sight|never|up again|nobody|nothing)" $n.txt | cut -c1-260; grep -c "saw it" $n.txt | sed 's/^/   saw it: /'; done
