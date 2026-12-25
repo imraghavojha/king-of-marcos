@@ -39,7 +39,8 @@ export class Bend {
     // Pulled to the side he cannot fall forwards as well: the lean of the run goes over into the lean of the bend.
     const bow = Math.max(Math.max(0, fore - FORE) * 0.6 * this.much, Math.max(0, fore - bows) * 0.85) * weight;
     // A trunk of forty kilos is not somewhere else in the next picture: it is brought there, and what the take sways meanwhile is let through.
-    const h = Math.min(dt, 1 / 30), w = BRINGS; this.tipV += ((turn - this.tip) * w * w - 2 * w * this.tipV) * h; this.tip += this.tipV * h; this.backV += ((bow - this.back) * w * w - 2 * w * this.backV) * h; this.back += this.backV * h; if (Math.abs(this.tip) + Math.abs(this.back) < 1e-4) return;
+    // Never in steps longer than a sixtieth of a second: so stiff a spring swings wider with every picture below 32 a second, until he runs upside down.
+    const steps = Math.max(1, Math.ceil(dt * 60 - 0.01)), h = Math.min(dt, 0.25) / steps, w = BRINGS; for (let i = 0; i < steps; i++) { this.tipV += ((turn - this.tip) * w * w - 2 * w * this.tipV) * h; this.tip += this.tipV * h; this.backV += ((bow - this.back) * w * w - 2 * w * this.backV) * h; this.back += this.backV * h; } if (Math.abs(this.tip) + Math.abs(this.back) < 1e-4) return;
     qaxis(q0, 0, -uz, 0, ux, this.back); qmul(pose.local, 0, q0, 0, pose.local, 0); qaxis(q0, 0, ux, 0, uz, this.tip); qmul(pose.local, 0, q0, 0, pose.local, 0);
   }
 }
