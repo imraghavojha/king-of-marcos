@@ -1,6 +1,6 @@
 import { ANIMS, UNITS } from '../../src/shared/constants.ts';
 import { eyeHeight } from '../../src/shared/movement.ts';
-import { Button as B, type InputFrame, type Snapshot, type Vec3 } from '../../src/shared/types.ts';
+import { Button as B, type InputFrame, type Snapshot, type Vec3, type WeaponId } from '../../src/shared/types.ts';
 import { WEAPON_STATS } from '../../src/shared/weapons.ts';
 import type { Game } from '../../src/sim/index.ts';
 import { aimPoint, anglesTo, direction, solidRay } from '../../src/client/core/aim.ts';
@@ -16,6 +16,8 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v: nu
 const STILL = 75, BACKWARDS = 25, FORWARDS = 75, /** Standing between two short ways backwards, while the picture is drawn to something. */ WATCH = 45;
 /** Metres within which somebody awake is more important than what the picture is drawn to, and ticks after a hit. */
 const CLOSE = 8, SORE = 45;
+/** His own gun on the ground: metres from which he goes back for it, with nobody about and with enemies in view, and how close to him or to it nobody may stand. Ticks without getting nearer, and ticks altogether, after which he lets it be. */
+const FETCH = 20, FETCH_CHASED = 8, ARM = 3, HOPELESS = 150, ENOUGH = 750;
 
 /** What the camera shows at one step, for choosing the moments worth filming. */
 export interface Seen { near: number; crowd: number; wall: number; fighting: boolean; driving: boolean }
@@ -56,6 +58,19 @@ export function person(g: Game, seed: number, i = 0) {
     for (let n = 0; n < 2; n++) { const o = beside(from), base: Vec3 = [from[0] + Math.cos(yaw) * o[0], from[1] + o[1], from[2] - Math.sin(yaw) * o[0]]; [yaw, pitch] = anglesTo(base, to); }
     return [yaw, pitch];
   };
+  /** The gun he goes back for, how near he has come, for how many ticks no nearer, and for how many in all. And those he cannot get to. */
+  let fetch: { gun: WeaponId; nearest: number; stuck: number; spent: number } | null = null;
+  const hopeless = new Set<WeaponId>();
+  /** The nearest gun that he dropped, misses and would go back for just now. */
+  const missed = (s: Snapshot, foes: { d: number; at: Vec3 }[]) => {
+    const p = s.players[i], kit = g.s.kit[i], at = p.position, misses = (w: string) => kit.clips[kit.guns.indexOf(w as WeaponId)] < 0;
+    for (const w of hopeless) if (!misses(w)) hopeless.delete(w);
+    if (fetch && !misses(fetch.gun)) fetch = null;
+    if (p.vehicle !== null || p.carrying || p.dragging !== undefined || p.play || p.under || p.hooked !== undefined || s.players.some((q) => q !== p && q.stance === 'downed') || foes.some((e) => e.d < ARM)) return undefined;
+    const far = foes.length ? FETCH_CHASED : FETCH;
+    return (s.pickups ?? []).filter((q) => q.owner === p.id && misses(q.reward) && !hopeless.has(q.reward as WeaponId) && flat(q.position, at) < far && Math.abs(q.position[1] - at[1]) < 3 && !foes.some((e) => flat(e.at, q.position) < ARM))
+      .sort((a, b) => flat(a.position, at) - flat(b.position, at))[0];
+  };
   const clear = (a: Vec3, b: Vec3) => !world.covered(a[0], a[1], a[2], b[0], b[1], b[2]);
   /** At the edge of a car's roof somebody can hang in the air and never fall (freePosition puts him back up): how high, and since when. */
   let hung = [0, 0];
@@ -74,7 +89,7 @@ export function person(g: Game, seed: number, i = 0) {
     brought(yaw: number) { camera.yaw = yaw; camera.pitch = 0; speed[0] = speed[1] = 0; cover = glance = dodge = stood = null; back = forwards = sideways = 0; },
     play(s: Snapshot): InputFrame {
       const t = s.tick, p = s.players[i], at = p.position, v = s.soldiers, eye: Vec3 = [at[0], at[1] + eyeHeight(p) - 0.09, at[2]], kit = g.s.kit[i];
-      if (t < last) { noticed.clear(); target = -1; glance = null; cover = null; nextGlance = t + 40; nextCover = pause = burst = stepUntil = stop = back = forwards = avoid = sideways = 0; dodge = stood = null; hurtAt = fired = -999; }
+      if (t < last) { noticed.clear(); target = -1; glance = null; cover = null; nextGlance = t + 40; nextCover = pause = burst = stepUntil = stop = back = forwards = avoid = sideways = 0; dodge = stood = null; hurtAt = fired = -999; fetch = null; hopeless.clear(); }
       last = t;
       const f: InputFrame = { seq: 0, moveX: 0, moveY: 0, yaw: p.yaw, pitch: 0, buttons: 0, weaponSlot: slot };
       if (p.stance !== 'air' || p.vehicle !== null || Math.abs(at[1] - hung[0]) > 0.03) hung = [at[1], t];
@@ -109,6 +124,20 @@ export function person(g: Game, seed: number, i = 0) {
       foes.sort((a, b) => a.d - b.d);
       // On the ground he has nothing to do but look.
       if (p.health <= 0) { drawn = !impatient && !!camera.guide && !gaze; f.buttons = B.use; return finish(f, s, camera.yaw, -0.2, 3, 1.5); }
+
+      // Nobody walks off and leaves his rifle lying.
+      const own = missed(s, foes);
+      if (own) {
+        const gun = own.reward as WeaponId, left = legs.body.go(f, s, i, own.position, 0.8, true);
+        if (fetch?.gun !== gun) fetch = { gun, nearest: left, stuck: 0, spent: 0 };
+        if (left < fetch.nearest - 0.5) { fetch.nearest = left; fetch.stuck = 0; }
+        if (++fetch.stuck > HOPELESS || ++fetch.spent > ENOUGH) { hopeless.add(gun); fetch = null; }
+        slot = f.weaponSlot = kit.guns.indexOf(gun);
+        const yaw = f.yaw, way: [number, number] = [f.moveX * Math.cos(yaw) - f.moveY * Math.sin(yaw), -f.moveX * Math.sin(yaw) - f.moveY * Math.cos(yaw)];
+        f.buttons = (f.buttons & (B.jump | B.crouch)) | (p.use === 'take' && t % 12 < 2 ? B.use : 0) | (left > 4 && Math.abs(wrap(yaw - camera.yaw)) < 0.5 ? B.sprint : 0);
+        glance = cover = null;
+        return finish(f, s, yaw, left < 3 ? -0.5 : -0.1, 9, 5.5, way);
+      }
 
       // A marker high over his head with nothing to stand on says: look up. He goes to the floor under it, stands there and looks.
       // Where only the floor under it has broken away, and beside it there still is some, it is a place to get to as before.

@@ -8,6 +8,7 @@ import { person } from '../../tools/lab/person.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { ChaseCamera } from '../../src/client/core/camera.ts';
 import { eyeHeight } from '../../src/shared/movement.ts';
+import { hurt } from '../../src/sim/combat.ts';
 import { WAIT } from '../../content/missions/10-epiphany/moment.ts';
 
 // The manners of the lab's own player: what somebody who watches a film of it takes for granted.
@@ -50,6 +51,54 @@ test('backwards only for the length of a glance', () => {
     assert.ok(g.at(-1)!.at[2] < -20, `seed ${seed}: he gets nowhere, ${g.at(-1)!.at}`);
     assert.ok(back <= 1.6, `seed ${seed}: ${back.toFixed(1)} s`);
   }
+});
+
+// Whoever falls drops the gun in his hand. A person goes back for it, if that is no trouble.
+const dropped = (at: Vec3, more: { ticks?: number; seed?: number; each?: (t: number, s: Session) => void } = {}) => {
+  let session!: Session, back = -1;
+  const way = game(more.ticks ?? 450, [0, 0, -120], (t, s) => {
+    session = s;
+    const p = s.game.s.players[0], k = s.game.s.kit[0];
+    if (t === 20) { k.slot = 1; [p.weapon, p.ammo, p.reserve] = ['pumpShotgun', 7, 28]; hurt(s.game, p, 999, [1, 0, 0]); s.game.s.pickups[0].position = at; p.health = 78; p.stance = 'stand'; k.bleed = k.rescue = 0; }
+    more.each?.(t, s);
+    if (t > 21 && back < 0 && k.clips[1] >= 0) back = t;
+  }, more.seed);
+  return { way, back, lies: session.game.s.pickups.some((q) => q.owner === 0), nearest: Math.min(...way.slice(21).map((x) => Math.hypot(x.at[0] - at[0], x.at[2] - at[2]))) };
+};
+test('he goes back for his own gun, and then on his way', () => {
+  for (const seed of [1, 2, 3]) {
+    const g = dropped([2, 0, 11], { seed, ticks: 900 });
+    assert.ok(g.back > 0 && g.back < 20 + 8 * 30, `seed ${seed}: he has it again at tick ${g.back}`);
+    assert.ok(!g.lies);
+    assert.ok(g.way.at(-1)!.at[2] < -5, `seed ${seed}: and goes on, ${g.way.at(-1)!.at}`);
+  }
+});
+test('not for a friend\'s gun, not from across the map, not while driving, and not for ever for one he cannot get to', () => {
+  const friends = dropped([2, 0, 11], { each: (t, s) => { if (t === 20) s.game.s.pickups[0].owner = 1; } });
+  assert.ok(friends.nearest > 8, `a friend's: ${friends.nearest.toFixed(1)} m`);
+  const far = dropped([2, 0, 45]);
+  assert.ok(far.nearest > 40, `far away: ${far.nearest.toFixed(1)} m`);
+  const drive = (gun: boolean) => dropped([0, 0, 12], { ticks: 200, each: (t, s) => { if (t === 19) s.game.runtime.act({ vehicle: 'sedan', at: [0, 0, 0] }); if (t === 20) { const p = s.game.s.players[0], v = s.game.s.vehicles[0]; p.vehicle = v.id; p.stance = 'driving'; v.occupants = [p.id]; if (!gun) s.game.s.pickups.length = 0; } } });
+  const drives = drive(true);
+  assert.ok(drives.lies && drives.way.at(-1)!.at[2] < -15, `he drives on, ${drives.way.at(-1)!.at}`);
+  assert.deepEqual(drives.way, drive(false).way, 'in a car it is as if it did not lie there');
+  // Under a floor he cannot get below, 2.5 m down.
+  const under = dropped([0, -2.5, 6], { ticks: 1200 });
+  assert.equal(under.back, -1);
+  assert.ok(under.nearest < 3, 'he tried');
+  assert.ok(under.way.at(-1)!.at[2] < -20, `and went on, ${under.way.at(-1)!.at}`);
+});
+test('not with somebody at arm\'s length: first the man, then the gun', () => {
+  let id = -1;
+  const g = dropped([6, 0, 0], { ticks: 700, each: (t, s) => {
+    const { army, players } = s.game.s, at = players[0].position;
+    if (t === 20) { guard(s, [at[0], 0, at[2] - 1.6]); id = 0; }
+    if (id < 0) return;
+    army.delay[0] = 99;
+    // He stays at his heels and does not fall before tick 250.
+    if (t < 250) { army.hp[0] = 1e4; army.stun[0] = army.view.anim[0] = 0; army.view.x[0] = at[0]; army.view.z[0] = at[2] - 1.6; } else army.hp[0] = 0;
+  } });
+  assert.ok(g.back > 250, `he has it at tick ${g.back}`);
 });
 
 // Between walls the lens stands nearer to his head than at his usual place beside the shoulder. Somebody who reckons with the usual place shoots past a man at arm's length.
