@@ -31,11 +31,11 @@ A negotiation. The man you talk to asks, and what you do with your head, your ey
 | `kitchen` | pretending: they take you for the help | 1:25 to 1:45 |
 | `supper` | talking, then the roof | 1:20 to 1:45 |
 | `house` | quiet, the Quartermaster, the cook | 0:20 to 1:20 |
-| `keys` | back into the dark hall, and pretending once more | 0:08 to 0:35 |
+| `keys` | back into the dark hall. One of them goes through it with a lantern, twice | 0:12 to 0:50 |
 | `lane` | past them while they search the wrong house, then the van that will not start | 1:00 to 2:05 |
-| `ride` | driving: the light draws them off her | 0:50 to 1:10 |
+| `ride` | driving: the light draws them off her, and two of them ride beside the window | 0:45 to 1:25 |
 | `wash` | nobody sees anybody, and then out of the car | 0:17, in the seat 0:36 |
-| `hide` | two riders come back for the lamp. Low and still under the roof | 0:30 to 0:45 |
+| `hide` | two riders come back for the lamp, and one of them gets down to look | 0:25 to 0:50 |
 | `home` | hoping, "Is it morning?", the net | 0:30 to 1:20 |
 
 **One thought holds the second half together: they follow the light.** The Quartermaster's king wants the violet sign. When it lies in the soup, the only violet thing left is the box on the roof of the delivery car. So she can get away if somebody drives that box in the other direction.
@@ -58,7 +58,7 @@ A negotiation. The man you talk to asks, and what you do with your head, your ey
 
 **She does not walk past him.** The cooler can be opened at any time, but while he is on his feet near it she stays in the door. He is beaten, or drawn to the other end of the house, or she has had enough after 38 s.
 
-**Three.** He has hung up her keys by the counter. So somebody has to go back into the hall they have eaten in: dark, the sign in the soup, the roof creaks and everybody who can run has run out. Three men sit along the wall, with a gap between two of them, and he sits beside them and counts his sacks. When the keys are off the hook a party with lanterns comes in and has them count off. After the roof nobody was three. Whoever sits down in the gap, or keeps still there, is. Then he has his say, and that was decided at the table:
+**Three.** He has hung up her keys by the counter. So somebody has to go back into the hall they have eaten in: dark, the sign in the soup, the roof creaks and everybody who can run has run out. Three men sit along the wall, with a gap between two of them, and he sits beside them and counts his sacks. Six seconds in, when the last of them have run out, a party comes in at the front, whether the keys are off the hook or not. The others keep the door. Their sergeant goes round with the light: past the crates, along the row ("One." "Two."), round its end to the hook, into the kitchen, and back, and the second time he stops behind the gap: "…Three?" After the roof nobody was three. Nobody answers for 2.8 s. Whoever sits in the gap then, or keeps still there, is. Then he has his say, and that was decided at the table:
 
 | At the table | He says | What follows |
 |---|---|---|
@@ -67,7 +67,7 @@ A negotiation. The man you talk to asks, and what you do with your head, your ey
 | took his book | "Somebody's taken my book. I couldn't say." | the party goes |
 | anything else | "Don't talk to me, I'm counting." | the party goes |
 
-Whoever stands about is told once to sit down, then he has two and a half seconds. Out through the kitchen before they are in: nobody has counted anybody, and after 14 s somebody finds the open door. Hidden in the kitchen: they look, and find pots. A shot: they fight, and the lane is loud from the start. After 100 s she starts the van with a fork. Whoever has not beaten him finds him sitting there all the same: his men run out from under the roof, and his flour cannot.
+His light reaches 3.6 m. In it one does what the others do: sits, or is low and still, anywhere in the hall. Out of it one can move, but he hears somebody run within 9 m, stops and holds the light that way for 2.6 s. The marker stands on the hook, and on the gap while there is light on the hook. Whoever stands or walks in the light for a second is told to sit down and gets 4 s for it. The second time the one with the sacks speaks up for him, the same way the man with soap in his eyes does in `hide`, and has the light on himself for 4 s; not for somebody who has lied to him twice. The third time they fight. Out through the kitchen while he is busy with the row: nobody has counted anybody, and after 14 s somebody finds the open door. Hidden in the kitchen: they look, and find pots. A shot: they fight, and the lane is loud from the start. After 100 s she starts the van with a fork. Whoever has not beaten him finds him sitting there all the same: his men run out from under the roof, and his flour cannot.
 
 **The wrong house.** Everybody outside runs to the front of a dark hall while they walk out of the back. The marker goes that way too, through the kitchen and round the dark side: straight to the van it led past all of them, and in four games out of four somebody was seen. That ends with a shot, with being looked at for a second, with the men he posted at the van (if he was told about it), or when the van coughs. After 80 s in any case.
 
@@ -75,9 +75,13 @@ Whoever stands about is told once to sit down, then he has two and a half second
 
 **The light.** As long as it is lit they run after it. Along the shops the plug falls out, the sign and the engine die, and they turn back to her. The plug lies behind the car. If it stays out, they reach the end of the row, she is followed, and nobody hopes for headlights at the end.
 
+**Those who want it.** Two seconds after the car drives off a horn, and two riders ahead set off at a gallop, one on each side of the road. A car is faster than a horse, so they do not come from behind: they let it come up to them. Seven to nine seconds after driving off they are level with the windows. The first blow on each side is a hook in the mirror: the car loses a quarter of its speed and nobody is hurt. After that it is the lance, 9 hp to one of those in the car. A lance is drawn back for a second, and while it is drawn he rides straight on: whoever steers away from him is out of its reach. Nobody below 30 hp is hit any more, the door is hit instead. The ford under the interstate slows them down to a walk, and one is rid of them. In the dark they want nothing from anybody. When it is lit again two more come, from the front, and if the car still stands after four seconds they come to it. Whoever has shot them all beside the car meets one more in front of the narrow place. Where the road goes in between the wall and the pumps, one of them does not get his horse round and falls, and the others give up. Two at a time are beside the car, three with three or four friends.
+
 **The car wash** is still running. The belt has the car, the brushes close, foam, no sight. Men feel their way along the car. Speaking softly means: no shots, no blows. The doors open after ten seconds, and the light goes on without anybody in it. Whoever stays in his seat is pulled out.
 
-**The end.** Two riders come back. One has a look round, one stays with the empty car. What they were after is the lamp: they take it off and ride away with it, and the camp goes after that. So it gets quiet, and somebody has promised to come. Two lights, side by side, as far apart as on a car. Then they are further apart.
+**The end.** Two riders come back. One rides to the empty car. The other stops in front of the roof, because somebody under there has said something, and gets down. What they were after is the lamp: they take it off and ride away with it, and the camp goes after that. So it gets quiet, and somebody has promised to come. Two lights, side by side, as far apart as on a car. Then they are further apart.
+
+**The one who gets down.** He walks up one side of the place where the car stood, round its end and back down the other side, with the lantern by his knee. His horse stays where he left it. It smells that somebody is there and blows, for 3 s, again and again, and always when he turns round at the end. While it blows nobody hears a step: that is the time to get to the other side, and the marker shows where that is. In the quiet he hears a step within 7 m, stops and holds the light that way for 2 s. After the second and the third he walks to where it came from. The fourth time he knows. The light reaches 3.3 m, and somebody who is low and does not move is part of the dark in it, unless he lies right in front of the boots. The first time he finds somebody the horse shies in the same moment and he looks round at it for 3.6 s, and then goes on past and does not look again until they are behind him. That happens once, so whoever only stands there gets through as well. The second time he shouts, and he alone comes. Then he gets back up, and they take the lamp. Whoever shoots has a fight with one of them, and the other one still wants the lamp. Nobody else can get onto the horse.
 
 What was changed against the assignment, and why: the chase is not only about getting away but about being followed, because a chase that one wins by losing them would have hurt her. The sign goes out half way, so that the kind of play changes once inside the drive. They leave the car in the foam, because otherwise the wash is only a tunnel.
 

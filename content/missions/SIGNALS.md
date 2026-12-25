@@ -267,6 +267,11 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | hall/creaks | The rest of the roof. Everybody who can run runs out. Dust falls for as long as somebody is in there. |
 | keys/have | Her keys are off the hook. |
 | party/at | Lanterns outside the front door. They come in. |
+| party/in | The first of them is through the door, and goes round with his light. The others stay there. |
+| round/0 … round/8 | He has got to the next place on his round: 2 the first man, 3 the row, 5 the hook, 6 the kitchen, 8 behind the gap, where he asks for three. |
+| party/hears | Somebody has run in the dark. He stops and holds the light that way. |
+| party/warned | Somebody stood in his light. "You. Sit down." |
+| party/vouched | It happened again, and the Quartermaster speaks up for him. The light goes over to the sacks. |
 | party/three | Somebody has said "Three". |
 | his/word | The Quartermaster says what he makes of it. |
 | party/seen | They have been found. |
@@ -308,9 +313,16 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | delivery/locked | A door handle. She has not given them the key yet. |
 | delivery/lit | The box on the roof of the delivery car goes on, violet. In the same second her own lamps go off, and she points at it. |
 | ride/on | Somebody drives. They leave her and run after the light. |
-| ride/horn | Two riders behind the car. |
+| ride/horn | Two riders ahead set off, one on each side of the road, and let the car come up to them. |
+| mirror/left | A hook takes the mirror on the left. The car is torn round for a moment. |
+| mirror/right | The same on the right. |
+| ride/lance | A lance through the window. It has hit somebody. |
+| ride/door | A lance into the door. Nobody is hurt. |
+| ride/misses | The lance was drawn back, and the car has steered away from it. |
+| ride/ford | The water under the interstate. The horses slow down to a walk, the car does not. |
 | ride/gate | Under the interstate pikes close one half of the road. |
-| ride/horn2 | Two more, from the side. |
+| ride/horn2 | Two more, from the front, because it is lit again. |
+| ride/falls | The narrow place. One of them does not get his horse round. The others give up. |
 | crate/<i> | Player i, who does not drive, has taken a bottle from under the seat. |
 | crate/out/<i> | He has thrown it. |
 | horse/shies | It has come down in front of a rider. He stands for three seconds. |
@@ -332,6 +344,11 @@ Made of acts, see its NOTES.md. `film/caught` belongs to the Gladiator story: it
 | moths/turn | He stops and turns round. They stop. |
 | moths/down | He has put it down, and they sit round it. |
 | soap/told | He on the kerb, who cannot open his eyes, answers for everybody. For 5 s the riders believe him. |
+| hide/down | One of them gets down. His horse stands in front of the roof. |
+| horse/blows | The horse smells somebody and blows. For 3 s nobody hears a step. |
+| hide/hears | A step in the quiet. He stops and holds the light that way. |
+| hide/spared | He would have found somebody, but the horse shies, and he looks round at it. Once. |
+| hide/round | He turns round at the end and comes back down the other side. |
 | light/taken | They lift the sign off the car and ride away with it, lit. |
 | light/dead | Nobody has carried the sign off. It goes out by itself on the empty car, for good. |
 | home/past | They are gone. |
