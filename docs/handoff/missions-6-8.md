@@ -1,5 +1,5 @@
 # Handoff: missions 6 to 8 (home court, high water, command performance)
-Branch `cloud/missions-6-8`, merged with cloud/next at a659dfcd. Every order given is done as far as it is polish. Read this, then `STATUS.md`, then the NOTES.md of the mission.
+Branch `cloud/missions-6-8`, merged with cloud/next at 6c4e427f. Every order given is done as far as it is polish. Read this, then `STATUS.md`, then the NOTES.md of the mission.
 
 ## 1. Who and what
 King of Marcos is a browser co-op shooter for one to four: a medieval army in a Texas university town. The job: finish and polish missions 6 (`06-home-court`) and 8 (`08-command-performance`). "at this point i want perfection in what is already planned without adding more major contents": nothing new of any size.
@@ -9,7 +9,7 @@ King of Marcos is a browser co-op shooter for one to four: a medieval army in a 
 - **Level engine:** act `dark` of mission 6 with its list of waves (`night` in `army.ts`), and all of `src/sim`. **Residents:** one drawing function each in `06.ts` and `08.ts`.
 
 ## 2. Finished (files and proof in STATUS.md, "Take over")
-- **Mission 7, NEW, not yet in cloud/next: c9eb6696** (the arrow led the boat through a garden wall) and **f1b5a296** (it went out before the boat offers a seat). The table of all places, also those left alone, is in STATUS.md.
+- **Mission 7, in cloud/next as 58c8c4ba: c9eb6696** (the arrow led the boat through a garden wall) and **f1b5a296** (it went out before the boat offers a seat). The table of all places, also those left alone, is in STATUS.md.
 - In cloud/next: **bad8d332** (no bars above the hip before the lens), **9e3b250f** (the stands look lived in), **1ef9b2b2** (each sentence once, the right one wins).
 - **1d47e87c**, mission 6 `star`: the father has his daughter in his arms before the act ends; nobody waits longer than 14 s for a dead one.
 - **ae9fe53a**, mission 8: `gaps` held a brick wall instead of a railing, and 23 tonnes of roof fell into the hall in the first second of every game.
@@ -19,7 +19,7 @@ King of Marcos is a browser co-op shooter for one to four: a medieval army in a 
 - `death` was repaired by the Level engine and counted: both big moments of mission 8 are seen (tester-c, answers/moments-8.md). Balance of 8: alone 1.6 downs in ten minutes, with four 1.7 (answers/swords-8.md).
 
 ## 3. Half done
-Nothing. **The very next step:** read the testers' answer to order 0 (mission 7). If somebody is put at the goal in `lake`, `horse` or `drift` again, go on as in "Learnt", first line. Then the testers' answer about abaac3e0 (order 1 in STATUS.md). If the audience makes the game harder, find out how: `house.ts` moves a man who stands 0.42 m forward and turns the others by up to 0.62 rad, everything else is picture. After that everything depends on the lead's answers to the three questions in STATUS.md, "Open": two cues instead of three, idea 10 for four players, the shortening of `swords` and `fall`. All of them move the balance, so none is begun.
+Nothing. **The very next step:** read the testers' answer to order 0 (mission 7). If somebody is put at the goal in `lake`, `horse` or `drift` again, go on as in "Learnt", first line. Then order 1: whether `bridge` in mission 8 is long as seldom with the audience (9cd3ab57, before: abaac3e0) as without. For single games it is proven to be chance, see STATUS.md.
 - Two cues: take `cueLow` out of `storm` and `cueWalk` out of `wood` in `SCENES` (`scenes.ts`), no new voice. Then see that the house can still reach 5 (`fight.ts:264`, `will`).
 - Idea 10: `git show origin/cloud/encounter-groups:STATUS.md`, item 10. `hold` on the prop `sheet`, a new prop `beam` at [139.6, -28.5, 262.2]; `WAITS` and `POOL` in `scenes.ts`.
 - `swords`: `REAL` and `lots` in `scenes.ts`. `fall`: steps `mast` and `trees` in `big.ts`.
@@ -52,7 +52,9 @@ Must not be done: nothing in `swords` or `herald` (the balance is one change for
 - Whoever changes a key of the stage runs the whole test file of the mission: `home-court.test.ts` asks for keys by name, and I left it red once.
 - `show(g, i, n)` of `src/sim/gesture.ts` changes only what one sees of a man (numbers of `CrowdPose`). A pose changes how he hears, sees and runs. Sitting (1, 2, 6) and standing do not blend.
 - `matters.at` is where the view is led to, from the height of somebody's head. On a thing people stand on it must not lie under their feet: the lens goes up 3.5 m and into the ceiling (`snaps`). The lab's `Lens` leaves the leading out (`pull: 0`), so a test has to work out the view by itself.
-- To prove that something is only picture: the same scripted player in two worktrees, every other soldier and the player written down per tick, then the first line that differs. Two whole games prove nothing: a hair's difference in where the lab's player looks becomes another game.
+- **Is a difference between two commits chance?** Write down per tick the die (`g.s.seed`), the player and a checksum of every array of the army, and look for the first line that differs. Then play the new commit again with one more `g.random()` at that tick: if the difference is gone, it was chance. A nudge of his view for one tick does nothing. Where a man stands and turns is simulation, only `gesture` is picture.
+- Mission 8, `bridge`: the post at the south end hears a shot up to 60 m away, and comes to the stage door from the tenth second on. Whoever is still fighting behind the stage then has it in the doorway, and the act takes 60 to 140 s and not 35.
+- **The lead, for places where somebody stands still:** if a real person could stand there without knowing where to go, light, a voice or a friend shows him the way. Never a marker, neither a new one nor a bigger one.
 - A piece of the course as a drawn thing: `poseAt`, then `angles()` in `08-boards.ts`. All its boxes `none`, or the two judder against each other. Whatever comes by surprise is made before, at `size: 0`.
 - `standRails` and the like: one thing has at most 4,000 triangles, and loose parts are declared in `PIECES` of `tests/stage/things.test.ts`.
 - Commands: `node --experimental-strip-types --no-warnings tools/lab/words.ts 08 --crew 1 --seed 1 --rule` (every sentence of a whole game, five minutes) · `npm run -s lab -- moments 08 --habit "shoots elsewhere" --seed 1` (13 s) · `npm run -s lab -- acts 08 --seeds 1 --crews 1` · one test: `node --test --experimental-strip-types --no-warnings --test-name-pattern="..." tests/missions/command.test.ts`. The whole file in four parts side by side: 80 s.
@@ -64,6 +66,6 @@ Nothing runs. Waiting: Test lab (bandages 3 m above him, parked vehicles in `rou
 - Mission 7: two games with four after the repairs, one of them only up to 12:36. Not played with the balance a06459f2, no `moments 07`.
 - No person has played any of it and no picture has been taken. Whether the stands read as a camp, and whether the bars are out of his way in the film, only a picture can say.
 - No time per picture has been measured, only calls and triangles counted.
-- Whether abaac3e0 leaves the length and the downs as they were: two games were long and hard, eight are ordered.
+- Whether `bridge` of mission 8 is long as seldom with the audience as without: two games were taken apart, sixteen are ordered.
 - Velvet, boards and audience have not been seen in the game by anybody. `moments 08` not since the boards.
 - With four, the attacks in the hold of `board` stay under 8 % (4.6 %), and downs are far under the bar in the whole mission. Bots shoot well.
