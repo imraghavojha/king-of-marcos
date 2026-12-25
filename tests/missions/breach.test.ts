@@ -7,6 +7,9 @@ import { startAt } from '../../src/lab/adapter.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { big } from '../../content/missions/16-first-day/breach.ts';
 import { CREST } from '../../content/missions/16-first-day/places.ts';
+import { firstDay as score } from '../../src/client/stage/missions/16-first-day.ts';
+import { Timeline } from '../../src/client/stage/score.ts';
+import { FRIENDS, HEAP, stands } from '../../content/missions/16-first-day/friends.ts';
 import type { SimEvent } from '../../src/shared/types.ts';
 
 // The big moment of the last mission, on its real ground.
@@ -15,7 +18,7 @@ const level = built.skip ? undefined! : await levelFor('16-first-day');
 const heard = (events: SimEvent[], phase: string) => events.filter((e) => e.type === 'mission' && e.phase === phase).length;
 
 /** Up on the wall, looking out. `play` puts him somewhere, or leaves him to the game. */
-function breach(seconds: number, until = 'over', each?: (g: Game) => void) {
+function breach(seconds: number, until = 'over', each?: (g: Game) => void, after?: (g: Game, out: ReturnType<Game['tick']>) => void) {
   const g = new Game({ seed: 3, mission: '16-first-day', players: [{ id: 0, name: '', character: 'raghav' }] }, level()), events: SimEvent[] = [];
   startAt(g, 'breach');
   g.s.players[0].position = [-318.3, -4.3, 46.4];
@@ -25,7 +28,9 @@ function breach(seconds: number, until = 'over', each?: (g: Game) => void) {
     p.health = Math.max(p.health, 60);
     g.input(0, { seq: g.s.time + 1, moveX: 0, moveY: 0, yaw: Math.atan2(p.position[0] - at[0], p.position[2] - at[2]), pitch: 0, weaponSlot: 0, buttons: 0 });
     each?.(g);
-    events.push(...g.tick().events);
+    const out = g.tick();
+    events.push(...out.events);
+    after?.(g, out);
   }
   return { g, events };
 }
@@ -71,4 +76,25 @@ test('whoever goes down at the foot of the heap is not stood up without health',
   });
   assert.equal(lies, 48, 'he lay there');
   assert.equal(stood, 0, 'on his feet and dead: nobody can help him then');
+});
+
+test('while they hold the heap everybody on it is down, and everybody behind it has work and ground under his feet', built, () => {
+  const seen = new Set<string>(), hold = big.steps.findIndex((s) => s.id === 'hold'), line = new Timeline();
+  let frames = 0, armed = 0;
+  const { g } = breach(130, 'turns', undefined, (q, out) => {
+    const f = line.read(q.mission, out.snapshot, out.events);
+    if (q.s.acts.big?.step !== hold || q.s.time % 10) return;
+    score(f);
+    for (const n of f.notes) {
+      if (n.key.startsWith('friend/') && q.s.time - q.s.counters['breach/hold'] > 200) { armed++; assert.ok(n.pose === 'hide' || n.pose === 'tend', `${n.key} ${n.pose}`); }
+      if (!n.key.startsWith('ours/')) continue;
+      const [x, , z] = n.position, y = q.world.groundHeight(x, z, n.position[1] + 0.9);
+      assert.ok(n.pose !== 'wait' && Math.abs(y - n.position[1]) < 0.95, `${n.key} ${n.pose} ${n.position} on ${y}`);
+      assert.ok(!q.world.blocked(x, y + 0.35, z, 0.2, 1.2), `${n.key} stands in something at ${n.position}`);
+      seen.add(n.pose!);
+    }
+    frames++;
+  });
+  assert.ok(frames > 20 && armed > 100 && ['push', 'carry', 'tend', 'run'].every((p) => seen.has(p)), `${frames} ${armed} ${[...seen]}`);
+  for (const f of FRIENDS) { const [x, y, z] = stands(f, HEAP); assert.ok(Math.abs(g.world.groundHeight(x, z, y + 0.5) - y) < 0.25, f.id); }
 });
