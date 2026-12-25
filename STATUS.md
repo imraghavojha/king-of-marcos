@@ -1,5 +1,5 @@
-state: handoff
-step: done. The hand-over is docs/handoff/missions-13-15.md
+state: working
+step: 13 `out`: what holds people on the roof at (-611, 24, -48); then `tower` with four, then the three points of the film
 
 ## Take over
 Each commit goes in by itself, in this order. Nothing in the engine is touched.
