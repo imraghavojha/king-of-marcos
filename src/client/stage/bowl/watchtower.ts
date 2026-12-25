@@ -39,8 +39,10 @@ export function watchtower(b: Build) {
   // --- To the north boards of whatever was lying about, knee-high, with skins over them, and a rope between the posts above.
   for (const z of [-1]) {
     for (const y of [14.05, 14.5]) log(b, oak, [-2.4, y, z * 2.2], [2.4, y + 0.02, z * 2.2], 0.11);
-    for (const x of [-2.2, 0, 2.2]) { const post: Post = [[x, 13.75, z * 2.24], [x, 15.24, z * 2.24], 0.11]; log(b, dark, ...post); lashing(b, [post], 15.07, { d: 0.024 }); }
-    for (const x of [-2.2, 0]) line(b, [x, 15.13, z * 2.24], [x + 2.2, 15.13, z * 2.24], 0.026, 0.05);
+    // The post at the ladder's corner is a stump: over it goes the lens.
+    const tops = [15.24, 15.24, 14.66];
+    for (const [k, x] of [-2.2, 0, 2.2].entries()) { const post: Post = [[x, 13.75, z * 2.24], [x, tops[k], z * 2.24], 0.11]; log(b, dark, ...post); lashing(b, [post], tops[k] - 0.17, { d: 0.024 }); }
+    for (const [k, x] of [-2.2, 0].entries()) line(b, [x, tops[k] - 0.11, z * 2.24], [x + 2.2, tops[k + 1] - 0.11, z * 2.24], 0.026, 0.05);
     boards(b, 430 + z, 11, (i, t) => [-2.18 + i * 0.436 + 0.03 * Math.sin(i * 3), 13.72 + (0.82 + 0.07 * Math.sin(i * 2.3 + z)) * t, z * 2.29], { w: 0.05, h: 0.4, miss: 0.08, joints: 1, lean: 1.57 });
     hides(b, 440 + z, (u, y) => [u * z, y, z * (2.38 + (14.66 - y) * 0.03)], [z, 0, 0], [0, -1, 0.04 * z], [14.6], 3, 4.5, 0.12, { ragged: 0.13, curl: 0.24, bulge: 0.12, sway: 0.05 }, 1.7);
   }
@@ -59,10 +61,11 @@ export function watchtower(b: Build) {
   for (const [y, d] of [[14.36, 0.08], [15.14, 0.1]] as const) log(b, y > 15 ? raw : oak, [-2.24, y, -2.4], [-2.24, y + 0.03, 2.4], d);
   for (const z of [-2.2, -1.1, 0, 1.1, 2.2]) { const post: Post = [[-2.24, 13.75, z], [-2.24, 15.24, z], 0.12]; log(b, dark, ...post); lashing(b, [post], 14.96, { d: 0.024 }); }
   line(b, [-2.24, 15.02, 2.2], [-2.31, 14.42, 0.04], 0.024, 0.16); line(b, [-2.31, 14.42, 0.04], [-2.34, 13.2, -0.3], 0.024, 0.03); knot(b, [-2.31, 14.42, 0.04], 0.024); knot(b, [-2.34, 13.2, -0.3], 0.024);
-  // --- The ladder, longer than it needs to be, and the rope they pull things up on.
-  ladder(b, [2.52, 0, 0], [2.5, 15.15, 0], [0, 0, 0.27]);
-  log(b, dark, [2.0, 16.1, -1.5], [3.35, 16.35, -1.5], 0.13); log(b, dark, [2.03, 13.9, -1.75], [2.03, 16.3, -1.5], 0.13); log(b, grey, [2.05, 15.1, -1.6], [3, 16.2, -1.5], 0.09);
-  if (b.fine < 2) { b.rod('iron', iron, [[3.2, 16.24, -1.53], [3.2, 16.24, -1.47]], 0.26, 1, 9); line(b, [3.2, 16.16, -1.5], [3.22, 0.9, -1.52], 0.03, 0.02); line(b, [3.2, 16.16, -1.5], [2.04, 14.9, -1.66], 0.03, 0.05); knot(b, [3.22, 0.9, -1.52], 0.03); }
+  // --- The ladder, a hand's breadth longer than it needs to be, and the rope they pull things up on.
+  ladder(b, [2.52, 0, 0], [2.5, 14.4, 0], [0, 0, 0.27]);
+  // Its boom sits below the deck: up there the lens looks over their shoulders from this very corner, all through midnight.
+  log(b, dark, [1.75, 12.8, -2.03], [3.35, 13.05, -2.03], 0.13); log(b, grey, [2.05, 11.8, -2.03], [3, 12.9, -2.03], 0.09);
+  if (b.fine < 2) { b.rod('iron', iron, [[3.2, 12.94, -2.06], [3.2, 12.94, -2]], 0.26, 1, 9); line(b, [3.2, 12.86, -2.03], [3.22, 0.9, -2.05], 0.03, 0.02); line(b, [3.2, 12.86, -2.03], [2.05, 10.6, -2.03], 0.03, 0.05); knot(b, [3.22, 0.9, -2.05], 0.03); }
   // --- Skins lower down against the wind, the marshals' colours under the rail, and arrows from people with opinions.
   hides(b, 461, (u, y) => [2.32, y, -u], [0, 0, -1], [0.05, -1, 0], [8.6], 2, 2.6, 0.2, { ragged: 0.14, curl: 0.3, sway: 0.09 }, 2.4);
   b.sheet('cloth', wine, [-2.42, 13.35, 0.1], [0, 0, 1], [-0.03, -1, 0], 3.5, 2.7, 462, { stripe: 0, ragged: 0.12, sway: 0.14, bulge: 0.14, curl: 0.2 });

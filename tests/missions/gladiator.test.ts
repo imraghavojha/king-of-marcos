@@ -72,12 +72,15 @@ test('the evening reaches midnight and a way out with nobody lifting a hand', { 
   run(1100, grass, () => said.includes('moment/tower'));
   // From here on nobody holds him to the grass, and somebody pulls him up.
   // The shells of midnight are light and sparks. Nothing burns up there after them.
-  let shells = 0, sky = 0;
+  // And where they lie afterwards nobody else lies or stands, alive or dead: the lens is on the ground with them.
+  let shells = 0, sky = 0, close = 99;
   run(100, undefined, () => {
     shells = Object.keys(c).filter((k) => k.startsWith('tm/shell')).length;
     sky = Math.max(sky, g.s.fires.filter((f) => local(f.position)[1] > 20).length);
+    if (c['tm/thousands'] && g.s.time > c['tm/thousands'] + 60 && !c['tm/tunnel']) { const v = g.s.army.view, p = g.s.players[0].position; for (let i = 0; i < v.count; i++) close = Math.min(close, Math.hypot(v.x[i] - p[0], v.z[i] - p[2])); }
     return act() === 'Out';
   });
+  assert.ok(close > 4 && close < 99, close.toFixed(1) + ' m to the nearest of them');
   assert.equal(shells, 12);
   assert.equal(sky, 0);
   for (const step of ['round/1', 'round/2', 'round/3', 'round/4', 'evening/breaks', 'stadium/salvo']) assert.ok(said.includes(step), step);
