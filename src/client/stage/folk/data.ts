@@ -148,7 +148,8 @@ export async function loadMotion(assets: AssetStore): Promise<Motion> {
   const [info, frames] = await Promise.all([assets.json<{ parents: number[]; rest: number[][]; clips: Clip[]; grips: Grips }>(PATH + '/motion.json'), assets.buffer(PATH + '/motion.bin')]);
   const all = new Int16Array(frames.slice(0));
   for (const c of info.clips) if (c.at === 'move') straighten(all, c);
-  return { grips: info.grips, frames: all, clips: Object.fromEntries(info.clips.map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()) };
+  return { grips: info.grips, frames: all, // Until the next motion file two clips are called haul: carrying, which goes round, and pulling somebody up, which happens once.
+    clips: Object.fromEntries(info.clips.map((c) => (c.name === 'haul' && c.loop ? { ...c, name: 'carry' } : c)).map((c) => [c.name, c])), parent: info.parents, rest: Float32Array.from(info.rest.flat()) };
 }
 type Turn = [number, number, number, number];
 const times = (a: Turn, b: Turn): Turn => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
