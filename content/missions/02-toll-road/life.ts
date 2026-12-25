@@ -189,8 +189,8 @@ function lasting(c: C) {
   }
   // The light says "this way", and the patrol on the drive goes to where it points.
   if (c.counters['life/roof/used'] !== undefined && c.counters['life/roof/sent'] === undefined) for (const q of of('drive')) {
-    // Off their round first, or the next step of it puts them back on it.
-    q.going = undefined; q.way = [];
+    // Off their round first, or the next step of it puts them back on it. And what they heard of the gate does not call them the other way.
+    q.going = undefined; q.way = []; q.alert = 0;
     if (mark(c, 'life/roof/sent')) c.act({ group: 'drive', pose: 'flee' });
   }
 }
