@@ -143,10 +143,10 @@ export function shy(c: C) {
     delete horse.route;
     counters['horse/rests'] = c.tick;
   }
-  if (!horse.route && close && c.tick - (counters['horse/rests'] ?? -999) > 45) {
-    // Away from whoever is nearest, and never through them.
-    const p = c.nearest([...horse.position])!,
-      to = HORSE.filter((q) => far(q) > 6).sort((a, b) => Math.hypot(b[0] - p.position[0], b[2] - p.position[2]) - Math.hypot(a[0] - p.position[0], a[2] - p.position[2]))[0];
+  // Away from whoever is nearest, and never through them. With everybody on the ground there is nobody to run from.
+  const p = c.nearest([...horse.position]);
+  if (p && !horse.route && close && c.tick - (counters['horse/rests'] ?? -999) > 45) {
+    const to = HORSE.filter((q) => far(q) > 6).sort((a, b) => Math.hypot(b[0] - p.position[0], b[2] - p.position[2]) - Math.hypot(a[0] - p.position[0], a[2] - p.position[2]))[0];
     horse.route = [to];
     horse.waypoint = 0;
     horse.cruise = 7.5;
