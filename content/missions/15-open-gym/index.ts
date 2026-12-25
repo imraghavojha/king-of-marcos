@@ -55,6 +55,8 @@ export default {
     { weather: 'clear', hour: 16.55 },
     { reward: 'heal', at: 'desk' },
     { reward: 'ammo', at: 'lounge' },
+    // Nobody cuts the banner down before its time (blanco.ts).
+    { setProp: 'rope', active: false },
     { reward: 'ammo', at: 'yard' },
     { reward: 'heal', at: 'upper' },
     { reward: 'battleRifle', at: 'weights' },
@@ -177,8 +179,9 @@ export default {
       beats: [...first, alive('line', drawUp),
         // Whoever has fetched the saddles knows whose they are.
         word('ours', (c) => c.big === 'saddles' && c.used('saddles'), 8), word('saddles', (c) => c.big === 'saddles' && !c.used('saddles'), 8),
-        ...last, { id: 'afoot', when: (c) => c.big === '' && c.elapsed > 12 && c.inside('field'), actions: [{ goto: 'field' }] }],
-      nudge: () => [],
+        ...last],
+      // The four wait, for as long as it takes. The field waits too: whoever is out there on foot already is told what stands in the hall.
+      nudge: (c) => (c.big === '' ? remind(c, c.used('saddles') ? 'ours' : 'saddles') : []),
       done: (c) => c.id === 'ride' && c.big === 'over',
     },
     {

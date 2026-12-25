@@ -507,12 +507,14 @@ const on = (c: C, y: number) => c.players.find((p) => up(p) && housed(c)(p) && M
 export const officers = (first: Beat[], last: Beat[]): Act => ({
   id: 'officers',
   goal: 'The war banner',
+  // Only after the captain. Whoever walked up the hill from the gym was here at once, and never saw the ride, the line or him.
+  enter: 'done',
   region: ['blanco', 'heights'],
   // Whoever is on this lawn stands there because their plan says so. Nobody else comes.
   quiet: true,
   beacon,
   arrive: [
-    { weather: 'clear', hour: 17.2 }, { reward: 'ammo', at: 'touch' }, { reward: 'ammo', at: 'lawn' }, { reward: 'heal', at: 'lawn' }, { reward: 'heal', at: DOORKIT }, { reward: 'ammo', at: 'siege' }, { reward: 'heal', at: 'siege' }, { reward: 'ammo', at: 'mess' },
+    { setProp: 'rope', active: true }, { weather: 'clear', hour: 17.2 }, { reward: 'ammo', at: 'touch' }, { reward: 'ammo', at: 'lawn' }, { reward: 'heal', at: 'lawn' }, { reward: 'heal', at: DOORKIT }, { reward: 'ammo', at: 'siege' }, { reward: 'heal', at: 'siege' }, { reward: 'ammo', at: 'mess' },
     { reward: 'ammo', at: [-1337.6, 26.53, 218] }, { reward: 'heal', at: [-1336.6, 23.67, 221.6] }, { reward: 'bottle', at: [-1334.2, 23.67, 208.8] }, { reward: 'bottle', at: [-1335.8, 26.53, 212.4] }, { reward: 'bottle', at: [-1276.4, 23.67, 262.4] }, { reward: 'heal', at: [-1282.4, 26.53, 252.6] }, { reward: 'ammo', at: [-1318.8, 29.39, 232] },
   ],
   population: [
