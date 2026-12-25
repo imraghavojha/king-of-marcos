@@ -1,0 +1,4 @@
+11-last-mile, 4 players, seed 1, regular: 790 s, finished, 10 downs, 0 restarts
+most at one player at once: 3 of all kinds, 2 from close by   (close 2, horse 1, head 0, shot 1, engine 0; not counted: shoves and grabs 1)
+three or more at one player: 0.6 s of all kinds in 1 cases, 0.0 s from close by in 0 cases
+   wagons, second 633.3, player 0, regular: 3 for 0.57 s, 2 from close by: shot: crossbowman #212 6.0 m, close: spearman #370 4.6 m, close: manAtArms #371 1.7 m

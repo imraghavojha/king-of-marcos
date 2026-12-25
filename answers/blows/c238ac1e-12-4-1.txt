@@ -1,0 +1,4 @@
+12-quiet-floor, 4 players, seed 1, regular: 449 s, finished, 3 downs, 0 restarts
+most at one player at once: 3 of all kinds, 2 from close by   (close 2, horse 0, head 0, shot 1, engine 0; not counted: shoves and grabs 0)
+three or more at one player: 0.3 s of all kinds in 1 cases, 0.0 s from close by in 0 cases
+   dark, second 161.1, player 2, regular: 3 for 0.27 s, 2 from close by: close: manAtArms #64 1.7 m, close: levy #73 1.4 m, shot: sergeant throws #114 8.8 m

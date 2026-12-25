@@ -1,0 +1,7 @@
+11-last-mile, 4 players, seed 2, regular: 867 s, finished, 8 downs, 1 restarts
+most at one player at once: 3 of all kinds, 2 from close by   (close 2, horse 1, head 0, shot 1, engine 0; not counted: shoves and grabs 1)
+three or more at one player: 1.7 s of all kinds in 4 cases, 0.0 s from close by in 0 cases
+   wagons, second 676.7, player 1, regular: 3 for 0.40 s, 2 from close by: shot: crossbowman #12 14.1 m, close: looter #216 3.2 m, close: porter #217 1.9 m
+   wagons, second 677.2, player 1, regular: 3 for 0.87 s, 2 from close by: shot: crossbowman #12 12.5 m, close: sergeant #31 1.2 m, close: porter #217 1.5 m
+   wagons, second 685.5, player 1, regular: 3 for 0.03 s, 2 from close by: shot: crossbowman #12 12.1 m, close: spearman #22 0.7 m, close: levy #34 1.6 m
+   wagons, second 686.3, player 1, regular: 3 for 0.43 s, 2 from close by: shot: crossbowman #12 12.1 m, close: spearman #22 2.6 m, close: levy #34 1.2 m
