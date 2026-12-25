@@ -55,7 +55,7 @@ test('broken buildings show clean torn edges, and pieces fill the panel they cam
       assert.equal(torn.solid.ranges[i * 2 + 1], 0, 'a broken panel still draws');
       const p = g.building.panels[i], skin = { layer: 1, tint: [0.4, 0.4, 0.4] as const }, chunks = cutPanel({ ...p, outer: skin, inner: skin, slabs: [] }, 5, 1), flat = p.kind === 'roof';
       // Broken concrete lies at every depth of the wall, and some of it went to dust: there it counts what somebody in front of it sees filled, not only what reaches the face.
-      if (p.build === 'concrete') {
+      if (p.build === 'concrete' || p.build === 'slab') {
         const [U, V] = [p.half[0], p.half[flat ? 2 : 1]], at = (i: number, half: number) => ((i + 0.5) / 30 - 1) * half; let seen = 0;
         for (let i = 0; i < 60; i++) for (let j = 0; j < 60; j++) if (chunks.some((k) => Math.abs(k.x - at(i, U)) <= k.w / 2 && Math.abs((flat ? k.z : k.y) - at(j, V)) <= (flat ? k.d : k.h) / 2)) seen++;
         assert.ok(chunks.length > 3 && seen > 3600 * 0.8, `${g.look.family} ${p.build}: ${chunks.length} pieces fill ${(seen / 36).toFixed(0)} % of the wall`);
