@@ -96,7 +96,7 @@ export function firstDay(state: Campaign = {}): FirstDay {
         quiet: true,
         arrive: [cue('film/siege')],
         beats: [siege],
-        nudge: (c) => (c.counters['rack/ready'] !== undefined && !c.used('rack') ? [lines.idleWall] : undefined),
+        nudge: (c) => (c.counters['rack/ready'] !== undefined && c.counters.seen === undefined && !c.used('rack') ? [lines.idleWall] : undefined),
         done: decided,
       },
       {

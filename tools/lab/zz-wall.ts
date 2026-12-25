@@ -72,6 +72,8 @@ const tick = (Game.prototype as any).tick;
   const out = tick.call(this), { s } = this, a = s.army, v = a.view;
   if (!this.mission.acts) return out;
   const id = this.mission.acts[s.step]?.id ?? 'end';
+  // ONLY=wall: nothing behind that act is played, a third of the time.
+  if (process.env.ONLY && rows[process.env.ONLY] && id !== process.env.ONLY) { done({ mission: first, who: 'curve', crew: s.players.length, seed: Number(rest[1] ?? 1), only: process.env.ONLY }); process.exit(0); }
   if (!rows[id]) { rows[id] = {}; order.push(id); calm = 0; heard.clear(); }
   const r = rows[id];
   add(r, 'ticks');

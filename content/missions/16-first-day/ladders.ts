@@ -24,6 +24,8 @@ const WAYS = CLIMBS.map(({ run, top, land, bridge, through = [] }) => {
 });
 export const ladderProps: Prop[] = CLIMBS.slice(0, LADDERS).map(({ hand }, k) => ({ id: 'ladder' + k, at: hand, via: 'use', radius: 2.3, work: 0.8, repeat: true, actions: [] }));
 
+/** A tower burns and one sees the host. That sentence stands alone: four seconds before it was the third of three at once. */
+export const hush = (c: C) => { const t = since(c, 'seen'); return t >= 0 && t < 5.5; };
 /** So many may be at the wall at once. The engine itself decides how many of them strike. */
 export const most = (c: C) => Math.round((16 + 8 * (c.players.length - 1)) * (host(c).s.acts.retries ? 0.75 : 1));
 const CREWS: UnitId[][] = [['levy', 'manAtArms', 'levy'], ['spearman', 'levy', 'manAtArms'], ['levy', 'levy', 'penitent'], ['manAtArms', 'levy', 'spearman']],
@@ -152,7 +154,7 @@ export function ladders(c: C, open: readonly number[]) {
   // Those at the wall before those in the house, whose stairs one has to know, and not the same place twice running.
   for (const k of [2, 3, 0, 1].sort((p, q) => +(p === counters['calls/last']) - +(q === counters['calls/last']))) {
     if (c.near(CLIMBS[k].land, 9)) counters[`lad/${k}/over`] = 0;
-    else if (counters['lad/' + k] !== undefined && (counters.calls ?? -1) < 0 && (counters[`lad/${k}/over`] >= 3 || (since(c, 'lad/' + k) > 0.6 && c.tick >= (counters['calls/next'] ?? 0)))) {
+    else if (counters['lad/' + k] !== undefined && (counters.calls ?? -1) < 0 && !hush(c) && (counters[`lad/${k}/over`] >= 3 || (since(c, 'lad/' + k) > 0.6 && c.tick >= (counters['calls/next'] ?? 0)))) {
       counters.calls = k;
       counters['calls/last'] = k;
       counters['calls/for'] = CALLS * 30;

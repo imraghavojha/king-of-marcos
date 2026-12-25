@@ -5,7 +5,7 @@ import { launch, wound } from '../../../src/sim/combat.ts';
 import { anim } from '../../../src/sim/state.ts';
 import { host, mark, since } from '../06-home-court/host.ts';
 import { areas, bays, FIRES, HILL_FROM, THEIRS, towerWays } from './places.ts';
-import { calls, drop, ladders, most, send } from './ladders.ts';
+import { calls, drop, hush, ladders, most, send } from './ladders.ts';
 import { lines } from './lines.ts';
 
 // The siege. It runs every tick and reads the world. All memory is in the saved counters, so any moment can be restarted.
@@ -51,9 +51,10 @@ export const SIGNAL: Vec3 = [-138.4, -4.2, 8];
 // --- The wall ------------------------------------------------------------------------------------------------------
 
 const WAVES: UnitId[][] = [
-  ['levy', 'spearman', 'levy', 'manAtArms', 'levy', 'levy', 'penitent', 'levy'],
-  ['manAtArms', 'spearman', 'manAtArms', 'levy', 'climber', 'spearman', 'levy'],
-  ['penitent', 'levy', 'penitent', 'levy', 'firePot', 'levy', 'levy', 'penitent'],
+  // One with a crossbow in each: whoever stands in the open behind the wall has to look for a post.
+  ['levy', 'spearman', 'crossbowman', 'manAtArms', 'levy', 'levy', 'penitent', 'levy'],
+  ['manAtArms', 'spearman', 'crossbowman', 'levy', 'climber', 'spearman', 'levy'],
+  ['penitent', 'levy', 'crossbowman', 'levy', 'firePot', 'levy', 'levy', 'penitent'],
   ['pavise', 'crossbowman', 'manAtArms', 'spearman', 'manAtArms', 'levy'],
 ];
 function wave(c: C) {
@@ -94,7 +95,7 @@ function towers(c: C) {
     if (hurt > 0 && hurt < 60) {
       a.hp[i] += hurt;
       counters.holes = (counters.holes ?? 0) + 1;
-      if (counters.holes > 7 && mark(c, 'said/hide')) c.act(lines.hide);
+      if (counters.holes > 7 && counters.seen === undefined && mark(c, 'said/hide')) c.act(lines.hide);
     }
     // Outside wet hide, inside dry wood. Whatever bursts on it only stops those who push, five times. It burns when its bridge is down and one sees into it.
     const mouth = since(c, name + '/here') > 6 || counters.rack !== undefined;
@@ -103,7 +104,7 @@ function towers(c: C) {
         counters[name + '/hits'] = (counters[name + '/hits'] ?? 0) + 1;
         counters[name + '/stops'] = c.tick + 90;
         c.act({ signal: name + '/stops' });
-        if (mark(c, 'said/hide')) c.act(lines.hide);
+        if (counters.seen === undefined && mark(c, 'said/hide')) c.act(lines.hide);
       }
       a.hp[i] = a.max[i];
       a.burn[i] = 0;
@@ -135,7 +136,7 @@ function towers(c: C) {
     if (d < total || burnt >= 0) return;
     if (mark(c, name + '/here')) {
       c.act({ signal: name + '/bridge' });
-      if (mark(c, 'said/bridge')) c.act(lines.bridge);
+      if (!hush(c) && mark(c, 'said/bridge')) c.act(lines.bridge);
     }
     const here = since(c, name + '/here');
     // Out of the tower, over the bridge, onto the wall. For as long as it does not burn.
@@ -260,20 +261,22 @@ export function wall(c: C) {
   if (later(c, 'said/towers', 'towers', 3)) c.act(lines.towers);
   // First the bridge comes down and they fight on the wall. Then somebody remembers what he has saved: a way out nobody needed before.
   const bridge = Math.max(since(c, 'tower0/here'), since(c, 'tower1/here'));
-  if ((bridge > 14 || since(c, 'towers') > 80) && mark(c, 'rack/ready')) {
+  const burnt = [0, 1].every((k) => counters['tower' + k + '/burns'] !== undefined);
+  if ((bridge > 14 || since(c, 'towers') > 80) && !burnt && !hush(c) && mark(c, 'rack/ready')) {
     c.act({ setProp: 'rack', active: true });
     c.act(lines.rack);
   }
   if (c.used('rack') && mark(c, 'rack')) c.act({ signal: 'rack/lit' });
   if (later(c, 'said/seen', 'seen', 2.6)) c.act(lines.seen);
   // Fire has decided the towers, or the towers have had their say. Then the last idea they have.
-  const burnt = [0, 1].every((k) => counters['tower' + k + '/burns'] !== undefined), stuck = Math.min(since(c, 'tower0/here'), since(c, 'tower1/here'));
+  const stuck = Math.min(since(c, 'tower0/here'), since(c, 'tower1/here'));
   if ((burnt && since(c, 'seen') > 9 && [0, 1].every((k) => since(c, 'tower' + k + '/burns') > 6)) || stuck > 55 || since(c, 'towers') > 150) mark(c, 'last');
 }
 /** Where act 1 is to be looked for just now. */
-export function atWall(c: C): Vec3 {
+export function atWall(c: C): Vec3 | null {
   const { counters } = c;
-  if (counters.lamps === undefined) return areas.basket.center;
+  // Before the mechanic has spoken there is soup, and people one knows, and nothing to walk to.
+  if (counters.lamps === undefined) return counters['said/basket'] === undefined ? null : areas.basket.center;
   if (counters.towers !== undefined && counters['rack/ready'] !== undefined && !c.used('rack') && counters.seen === undefined) return areas.rack.center;
   const call = calls(c);
   return call ?? areas.yard.center;
