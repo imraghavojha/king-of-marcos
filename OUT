@@ -1,0 +1,29 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+9.9 min in 269 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **05-still-water** | **all** | **96** | 139 | 59 | 139 | 0 | 1, 10 min |
+| 05 | players in another body | 35 | 35 | 3 | 3 | | |
+| 05 | soldiers vanishes in sight | 14 | 14 | 0 | 0 | | |
+| 05 | people of the stage above the floor | 8 | 9 | 0 | 0 | | |
+| 05 | players in a wall, house or prop | 8 | 8 | 0 | 0 | | |
+| 05 | people of the stage vanishes in sight | 8 | 8 | 0 | 0 | | |
+| 05 | soldiers jumps | 7 | 33 | 0 | 0 | | |
+| 05 | people of the stage jumps | 7 | 7 | 0 | 0 | | |
+| 05 | soldiers appears in sight | 5 | 5 | 0 | 0 | | |
+| 05 | soldiers in a wall, house or prop | 3 | 19 | 0 | 0 | | |
+| 05 | players jumps | 1 | 1 | 1 | 1 | | |
+| 05 | soldiers turns at once | 0 | 0 | 55 | 134 | | |
+| 05 | soldiers in another body | 0 | 0 | 0 | 1 | | |
+
+### 05-still-water
+1. **player raghav** in another body, act ride: 5 cases, 5 severe, 5 of them in sight, in 1 of 1 games. In player player mohit, 0.27 m for 8.6 s, 0 m from a player at 9:28 (step 17042), 4 players, seed 1. At 539.5 -34.8 -178.3; 502.9 -33.1 -178.4; 485.5 -31.1 -178.5; 593.2 -31.4 -178.1.
+2. **player aadin** in another body, act ride: 3 cases, 3 severe, 3 of them in sight, in 1 of 1 games. In player player mohit, 0.36 m for 11.1 s, 0 m from a player at 8:36 (step 15503), 4 players, seed 1. At 554.0 -34.6 -178.0; 539.5 -34.8 -178.5; 492.3 -31.9 -178.9.
+3. **player aadin** in another body, act ride: 4 cases, 3 severe, 3 of them in sight, in 1 of 1 games. In player player dhruv, 0.38 m for 8.8 s, 0 m from a player at 9:21 (step 16837), 4 players, seed 1. At 539.5 -34.8 -178.5; 513.9 -34.0 -178.7; 573.9 -33.4 -178.7; 595.2 -31.1 -178.7.
+4. **choir/lantern** vanishes in sight, act hall: 9 cases, 9 severe, 9 of them in sight, in 1 of 1 games. for 0.0 s, 3.9 m from a player at 3:13 (step 5800), 4 players, seed 1. At 869.9 -39.9 -527.1; 863.0 -40.0 -522.9.
+5. **player raghav** in another body, act house: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. In player player mohit, 0.35 m for 5.0 s, 0 m from a player at 5:07 (step 9229), 4 players, seed 1. At 635.2 -40.0 -368.0.
+6. **player raghav** in another body, act ride: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. In player player dhruv, 0.38 m for 7.0 s, 0 m from a player at 8:56 (step 16093), 4 players, seed 1. At 604.5 -33.4 -181.1; 539.5 -34.8 -178.5.
+7. **somebody of the stage face# (wait)** vanishes in sight, act sky: 7 cases, 7 severe, 7 of them in sight, in 1 of 1 games. for 0.0 s, 1.6 m from a player at 4:23 (step 7893), 4 players, seed 1. At 652.1 -40.0 -379.2.
+8. **player raghav** in another body, act coats: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. In player player dhruv, 0.35 m for 3.1 s, 0 m from a player at 1:37 (step 2910), 4 players, seed 1. At 878.0 -38.6 -521.3; 824.1 -35.3 -521.2.
+9. **player raghav** in another body, act ride: 3 cases, 2 severe, 2 of them in sight, in 1 of 1 games. In player player aadin, 0.38 m for 2.2 s, 0 m from a player at 8:56 (step 16095), 4 players, seed 1. At 539.5 -34.8 -178.5; 530.2 -34.6 -178.2; 502.6 -33.0 -178.4.
+10. **player aadin** in another body, act hall: 2 cases, 2 severe, 2 of them in sight, in 1 of 1 games. In player player dhruv, 0.35 m for 2.3 s, 0 m from a player at 3:10 (step 5729), 4 players, seed 1. At 849.7 -30.8 -550.7; 866.3 -38.6 -530.0.
