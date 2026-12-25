@@ -18,6 +18,11 @@ const SET_DOWN: [Vec3, number][] = [
   [[-533.4, 9.56, 19.2], 520], [[-548.6, 9.56, 6], 560], [[-568, 9.56, -1], 700], [[-583, 13.88, -23], 900],
   [[-541, 7.34, 4.7], 700], [[-509.6, 5.12, -47], 420], [[-520, 8.85, -66], 620], [[-535, 13.29, -60.5], 800], [[-549.6, 14.27, -24.4], 520],
 ];
+/** Up the garage, once everybody is in the queue: at its corner, in the door of the stair, one on every flight, and on the roof as far as the wall. */
+const UP: [Vec3, number][] = [
+  [[-603, 17, -10], 4200], [[-610.4, 16.2, -6.6], 2900], [[-606.6, 16.6, -1.2], 1700], [[-604.6, 16.9, -1.2], 1800], [[-609.6, 19.6, -8.6], 1900], [[-604.6, 20.5, -1.2], 2100], [[-609.6, 23.2, -8.6], 2300], [[-604.6, 24.1, -1.2], 2500], [[-609.6, 26.8, -8.6], 2700],
+  [[-610.5, 26.5, -19], 3000], [[-605.5, 26.4, -35], 3600],
+];
 const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 /** How far along its way a group is, read from where its first person stands. */
 function progress(way: readonly Vec3[], at: Vec3) {
@@ -66,11 +71,15 @@ export const busLoop: Score = (f) => {
 
   // ---- What shows the way: a lit thing behind every dark one
   f.light('porchFire', f.at('porch', 0, 0.9), 1500 + Math.sin(f.t * 9) * 260, 11, 0xff9440);
+  // From here on the way leads away from the bus. It puts its own lights out, and the garage is the bright thing. Whoever is still
+  // inside the building is led out of it: what lies beside the way there is almost dark.
+  const up = f.is('tower') && !f.has('tower/comes');
+  if (up) for (const [i, [at, cd]] of UP.entries()) f.light('up' + 'abcdefghijkl'[i], at, cd, i ? 8 : 16, i ? 0xdfe6ea : 0xfff0d2);
   // One lamp at each decision, the next always in sight of the last, and brighter: over the Mall's steps, the porch, the desk, the
   // west doors, up to the loop. What lies beside that way (the shop, the food court, the booths, upstairs) is lit, but dimmer.
-  for (const [i, [at, cd]] of WAY.entries()) f.light('way' + i, at, cd, 11, i % 3 === 2 ? 0xfff0d2 : 0xffc98a);
-  for (const [i, [at, cd]] of SET_DOWN.entries()) f.lamp('floor' + i, f.at(at, 0, 0.05), true, cd);
-  for (const [i, at] of ([[-616.1, 15.8, -26.4], [-616.1, 19.4, -26.4], [-616.1, 23, -26.4], [-640.9, 15.8, -54], [-640.9, 19.4, -54], [-640.9, 23, -54]] as Vec3[]).entries()) f.light('garage' + i, at, 1900, 9, 0xdfe6ea);
+  for (const [i, [at, cd]] of WAY.entries()) f.light('way' + i, at, up ? (i < 5 ? cd : i === 5 ? 1500 : i < 12 ? 250 : [600, 1000, 1700][i - 12]) : f.is('rain') ? cd : Math.min(cd, 1900), 11, i % 3 === 2 ? 0xfff0d2 : 0xffc98a);
+  for (const [i, [at, cd]] of SET_DOWN.entries()) f.lamp('floor' + i, f.at(at, 0, 0.05), !up || (i > 2 && i < 7) || i === 11, cd);
+  for (const [i, at] of ([[-616.1, 15.8, -26.4], [-616.1, 19.4, -26.4], [-616.1, 23, -26.4], [-640.9, 15.8, -54], [-640.9, 19.4, -54], [-640.9, 23, -54]] as Vec3[]).entries()) f.light('garage' + i, at, up ? 700 : 1900, 9, 0xdfe6ea);
   f.lamp('deskWick', f.at('desk', 0.45, 1.08), true, 700);
   if (!gone) {
     // A torch in the ballroom, one in Jackson, and a car alarm on the roof.
@@ -87,10 +96,10 @@ export const busLoop: Score = (f) => {
   if (bus) {
     const lit = !f.is('counted', 'complete');
     for (const side of [-1, 1]) {
-      f.light('head' + side, bay(side * 0.94, 0.91, -5.8), lit ? 900 : 0, 14, 0xffe5c2);
-      f.light('hazard' + side, bay(side * 1.1, 1, 5.3), !gone && blink ? 700 : gone ? 90 : 0, 7, gone ? 0xff3322 : 0xff9a20);
+      f.light('head' + side, bay(side * 0.94, 0.91, -5.8), !lit || up ? 0 : 900, 14, 0xffe5c2);
+      f.light('hazard' + side, bay(side * 1.1, 1, 5.3), gone ? 90 : blink && !up ? 700 : 0, 7, gone ? 0xff3322 : 0xff9a20);
     }
-    f.light('busStrip', bay(0, 2.5, 0), 220, 5, 0xffe8c5);
+    f.light('busStrip', bay(0, 2.5, 0), up ? 60 : 220, 5, 0xffe8c5);
     if (!gone) counts(f) || f.actor('driver', 'mechanic', bay(1.95, 0, -4.4), f.recent('queue/down', 2.9) ? 'hide' : 'wave', yaw - 1.47, { ground: true });
     // Everybody has got out, but for one: asleep in the back, his bag on the seat in front of him.
     else if (f.is('complete') && f.elapsed > 9) {

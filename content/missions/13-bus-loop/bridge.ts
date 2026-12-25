@@ -116,7 +116,15 @@ export function tower(c: C) {
   if (c.id === 'tower') {
     const g = host(c);
     for (const p of g.s.players) if (p.vehicle !== null && ['coach', 'second'].includes(g.s.vehicles[p.vehicle]?.tag ?? '')) {
+      const bus = g.s.vehicles[p.vehicle];
       exit(g, p);
+      // One tick at the wheel is one step on the pedal. Whoever tried again and again walked the bus up the drive, eighty metres in two minutes.
+      bus.speed = 0;
+      bus.velocity = [0, 0, 0];
+      // Out on the garage's side, a step too far away to reach the door again. Beside it the next press put him straight back in.
+      const x = -601.5 - bus.position[0], z = -33 - bus.position[2], d = Math.hypot(x, z), at: Vec3 = [bus.position[0] + (x / d) * 4.8, 0, bus.position[2] + (z / d) * 4.8];
+      at[1] = g.world.groundHeight(at[0], at[2], bus.position[1] + 0.9);
+      if (d > 8 && Math.abs(at[1] - bus.position[1]) < 1 && !g.world.blocked(at[0], at[1], at[2], 0.31, 1.75)) p.position = at;
       if (mark(c, 'said/seat')) c.act(lines.seat);
     }
   }
