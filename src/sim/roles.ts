@@ -70,39 +70,12 @@ export function nearest(g: Game, at: Vec3) {
   }
   return chosen;
 }
-/** Who is close by on the same floor, whether a way leads there or not. For somebody shut in, who would otherwise know nobody and never try. */
-function beside(g: Game, [x, y, z]: Vec3) {
-  let best = 15, chosen: PlayerState | undefined;
-  for (const p of g.s.players) {
-    const d = Math.hypot(p.position[0] - x, p.position[2] - z);
-    if (p.health && d < best && Math.abs(p.position[1] - y) < 1.5) [best, chosen] = [d, p];
-  }
-  return chosen;
-}
 // Flow cells are centred on a metre grid. Just before a corner a
 // capsule may need a sideways step to reach the next cell safely.
 const tangent = Array.from({ length: 12 }, (_, i) => {
   const a = ((i % 2 ? 1 : -1) * (1 + (i >> 1)) * Math.PI) / 12;
   return [Math.cos(a), Math.sin(a)];
 });
-/** He walks up what is lower than this, and sees nothing higher as ground. Others take a step of 0.65 m, and the ways are made for them. */
-const LIFTS = 0.4, STEPS = 0.65, CLIMBS = 1.1, DROPS = 0.2;
-/**
- * The top of a border in front of him that he cannot walk up, or the ground below one he stands on. `shut`: no way leads to where he wants
- * to go. Then he climbs as high as his chest, also a little to the side. Otherwise only what his way leads over.
- */
-function border(w: Game['world'], [x, y, z]: Vec3, dx: number, dz: number, shut: boolean): Vec3 | undefined {
-  const far = Math.hypot(dx, dz);
-  if (far < 0.1) return;
-  for (const turn of shut ? [0, 0.5, -0.5] : [0]) {
-    const u = (dx * Math.cos(turn) - dz * Math.sin(turn)) / far, v = (dx * Math.sin(turn) + dz * Math.cos(turn)) / far;
-    for (const d of [0.45, 0.65, 0.85]) {
-      const X = x + u * d, Z = z + v * d, Y = w.groundHeight(X, Z, y + (shut ? CLIMBS : STEPS) + 0.02), by = Y - y;
-      if (by > LIFTS ? w.blocked(x, Y, z, 0.25, 1.6) : by > -DROPS || by < -CLIMBS || w.blocked(X, y, Z, 0.25, 1.6)) continue;
-      if (!w.blocked(X, Y, Z, 0.25, 1.6)) return [X, Y, Z];
-    }
-  }
-}
 export function peopleTick(g: Game) {
   const s = g.s,
     w = g.world;
@@ -124,7 +97,7 @@ export function peopleTick(g: Game) {
     }
     // drag.ts moves him.
     if (h.mode === 'wait' || h.mode === 'drag') continue;
-    const player = p?.health ? p : (nearest(g, pos) ?? (h.mode === 'follow' ? beside(g, pos) : undefined));
+    const player = p?.health ? p : nearest(g, pos);
     // A closed flow cell at the bottom of a trap can make all players
     // unreachable. A companion can climb first and choose a route above.
     const climbing = s.climbs.get(h.id);
@@ -133,12 +106,10 @@ export function peopleTick(g: Game) {
       if (w.blocked(...to, 0.25, 1.6) || Math.abs(w.groundHeight(to[0], to[2], to[1] + 0.15) - to[1]) > 0.18)
         s.climbs.delete(h.id);
       else {
-        // Up and then forward. Down it is the other way round.
-        const down = to[1] < pos[1] - 0.01, first = ticks > 7, left = first ? ticks - 7 : ticks;
-        if (first !== down) pos[1] += (to[1] - pos[1]) / left;
+        if (ticks > 7) pos[1] += (to[1] - pos[1]) / (ticks - 7);
         else {
-          pos[0] += (to[0] - pos[0]) / left;
-          pos[2] += (to[2] - pos[2]) / left;
+          pos[0] += (to[0] - pos[0]) / ticks;
+          pos[2] += (to[2] - pos[2]) / ticks;
         }
         if (!--climbing.ticks) s.climbs.delete(h.id);
         continue;
@@ -153,8 +124,7 @@ export function peopleTick(g: Game) {
     }
     if (!dest || dist(pos, dest) < (hiding ? 0.15 : 2.56)) continue;
     let dx = dest[0] - pos[0],
-      dz = dest[2] - pos[2],
-      shut = false;
+      dz = dest[2] - pos[2];
     if (
       (w.boxes.length || w.lot || s.vehicles.length) &&
       (Math.abs(dest[1] - pos[1]) > 0.75 ||
@@ -168,8 +138,6 @@ export function peopleTick(g: Game) {
         dx = f.tx(j) - pos[0];
         dz = f.tz(j) - pos[2];
       }
-      // Where he stands no way begins. The square he is told then is the nearest one that has one, perhaps behind the border.
-      shut = j < 0 || f.distance(...pos) < 0;
     }
     const step = Math.min(1, (hiding ? 0.145 : 0.112) / Math.max(0.001, Math.hypot(dx, dz)));
     for (let i = -1; i < tangent.length; i++) {
@@ -178,12 +146,7 @@ export function peopleTick(g: Game) {
       const x = pos[0] + (dx * c - dz * sin) * step,
         z = pos[2] + (dx * sin + dz * c) * step,
         y = w.groundHeight(x, z, pos[1] + 0.4);
-      if (Math.abs(y - pos[1]) >= 0.6 || w.blocked(x, y, z, 0.25, 1.6)) {
-        const over = i < 0 && border(w, pos, dx, dz, shut);
-        if (!over) continue;
-        s.climbs.set(h.id, { to: over, ticks: 18 });
-        break;
-      }
+      if (Math.abs(y - pos[1]) >= 0.6 || w.blocked(x, y, z, 0.25, 1.6)) continue;
       pos[0] = x;
       pos[1] = y;
       pos[2] = z;
