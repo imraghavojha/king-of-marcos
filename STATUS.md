@@ -1,1 +1,1 @@
-state: working | plaza-13, 8 of 12 games (alone: all finished, downs 2.2, put at goal 5x, 4 of 8 under 10 min)
+state: working | plaza-13 done, 12 of 12 games (rain is clean; out has people standing 57-111 s near (-611,24,-48)); starting swords-8
