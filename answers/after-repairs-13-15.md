@@ -92,7 +92,7 @@ Downs in ten minutes 2.3 (37). Seed 4 had 12 downs in the one act `gun`: without
 
 ## Left out, and why
 - No game left out or repeated, no crash. The labs exit 1 when a figure is outside their own bars; that is not a crash.
-- Part 1: with four, downs and with one, downs are report only; 1 and 17 downs prove little. Parts 1, 3 and 4 have 4 to 8 games a row.
+- Part 1: downs are report only; 1 down alone and 17 with four prove little. Parts 1 and 4 have 4 to 8 games a row, part 3 has 5 a player.
 - Part 2: `--draw` draws from what the simulation knows; no pictures from the real game, and nothing was looked at by eye.
 - The counter gives no seconds for downs or restarts. No pictures, no judging.
 
