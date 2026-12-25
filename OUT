@@ -1,0 +1,37 @@
+Machine at 93d388767 of 2026-12-25 15:36, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+12.9 min in 144 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **07-high-water** | **all** | **354** | 498 | 134 | 236 | 0 | 1, 13 min |
+| 07 | soldiers in another body | 163 | 214 | 47 | 54 | | |
+| 07 | soldiers jumps | 129 | 199 | 0 | 0 | | |
+| 07 | soldiers in a wall, house or prop | 26 | 43 | 2 | 4 | | |
+| 07 | soldiers appears in sight | 18 | 18 | 0 | 0 | | |
+| 07 | soldiers above the floor | 3 | 4 | 0 | 0 | | |
+| 07 | cars in a wall, house or prop | 2 | 2 | 5 | 5 | | |
+| 07 | soldiers in the floor | 2 | 3 | 0 | 0 | | |
+| 07 | horses in a wall, house or prop | 2 | 2 | 0 | 0 | | |
+| 07 | people of the stage jumps | 1 | 3 | 0 | 0 | | |
+| 07 | people of the stage above the floor | 1 | 2 | 0 | 0 | | |
+| 07 | horses jumps | 1 | 2 | 0 | 0 | | |
+| 07 | players in a wall, house or prop | 1 | 1 | 0 | 0 | | |
+| 07 | horses in another body | 1 | 1 | 0 | 0 | | |
+| 07 | players jumps | 1 | 1 | 0 | 0 | | |
+| 07 | players in another body | 1 | 1 | 0 | 0 | | |
+| 07 | soldiers vanishes in sight | 1 | 1 | 0 | 0 | | |
+| 07 | people of the stage in a wall, house or prop | 1 | 1 | 0 | 0 | | |
+| 07 | soldiers turns at once | 0 | 0 | 80 | 171 | | |
+| 07 | horses turns at once | 0 | 0 | 0 | 2 | | |
+
+### 07-high-water
+1. **bed** jumps, act drum, water: 168 cases, 168 severe, 113 of them in sight, in 1 of 1 games. 1.18 m for 0.1 s, 1.3 m from a player at 3:41 (step 6631), alone, seed 1. At 471.2 -43.6 96.0; 474.1 -43.0 103.9; 463.4 -42.6 89.3; 459.9 -42.7 116.5. Moved by `src/sim/glance.ts:202 < src/sim/glance.ts:194`
+2. **bed** in another body, act drum, water: 144 cases, 144 severe, 108 of them in sight, in 1 of 1 games. In car bus, 1.26 m for 6.6 s, 1.4 m from a player at 3:24 (step 6128), alone, seed 1. At 473.0 -43.8 99.6. Moved by `src/sim/glance.ts:202 < src/sim/glance.ts:194`
+3. **bed** in another body, act drum, water: 123 cases, 69 severe, 54 of them in sight, in 1 of 1 games. In man bed/manAtArms, 0.36 m for 6.1 s, 3.9 m from a player at 3:33 (step 6406), alone, seed 1. At 472.6 -44.4 110.5; 472.5 -43.6 94.6; 470.2 -43.7 102.4; 464.4 -42.8 95.0. Moved by `src/sim/glance.ts:202 < src/sim/glance.ts:194`
+4. **lake** jumps, act tide, lake, horse, drift: 25 cases, 25 severe, 12 of them in sight, in 1 of 1 games. 1.44 m for 0.0 s, 0.5 m from a player at 8:56 (step 16083), alone, seed 1. At 452.1 -40.0 187.1; 454.9 -39.4 197.4; 478.0 -41.0 191.0; 486.8 -39.0 188.8. Moved by `content/missions/07-high-water/lake.ts:120 < content/missions/07-high-water/tide.ts:113`
+5. **holdouts** appears in sight, act tide: 12 cases, 12 severe, 12 of them in sight, in 1 of 1 games. for 0.0 s, 27.8 m from a player at 6:07 (step 11021), alone, seed 1. At 427.5 -39.7 186.9; 435.9 -39.5 186.9.
+6. **bed** in a wall, house or prop, act drum: 10 cases, 8 severe, 8 of them in sight, in 1 of 1 games. In piece wagon, 0.27 m for 2.9 s, 8.4 m from a player at 2:54 (step 5228), alone, seed 1. At 471.8 -43.9 101.3. Moved by `src/sim/glance.ts:202 < src/sim/glance.ts:194`
+7. **lake** appears in sight, act tide: 6 cases, 6 severe, 6 of them in sight, in 1 of 1 games. for 0.0 s, 30.7 m from a player at 6:07 (step 11021), alone, seed 1. At 459.0 -42.0 190.0; 462.0 -41.3 180.0; 452.0 -41.4 158.0.
+8. **bed** in a wall, house or prop, act drum, water: 7 cases, 7 severe, 5 of them in sight, in 1 of 1 games. In piece wagon, from one side to the other, 0.44 m for 0.8 s, 7.6 m from a player at 2:53 (step 5208), alone, seed 1. At 472.7 -44.1 104.7. Moved by `src/sim/glance.ts:202 < src/sim/glance.ts:194`
+9. **bed** in a wall, house or prop, act drum, water: 11 cases, 11 severe, 4 of them in sight, in 1 of 1 games. In wall (concrete) of 505, 1.97 m for 3.3 s, 34.7 m from a player at 5:10 (step 9312), alone, seed 1. At 461.4 -42.5 113.8; 463.3 -42.4 102.0; 462.6 -42.3 89.5; 429.6 -42.8 155.0. Moved by `src/sim/recovery.ts:131 < src/sim/recovery.ts:271`
+10. **bed** in a wall, house or prop, act water: 7 cases, 7 severe, 4 of them in sight, in 1 of 1 games. In stair (slab) of 505, 1.22 m for 0.7 s, 15 m from a player at 5:43 (step 10312), alone, seed 1. At 463.0 -42.7 112.6; 446.7 -43.2 138.4.
+drawn, not solid beside the ways, 7 kinds of place: river-center stair (slab) at 434.63 -41.67 168.57 (men); river-center partition (woodPost) at 478.97 -40.66 139.09 (men); river-center roof (steelDeck) at 484.99 -33.87 205.5 (men); river-center rail (railing) at 456.54 -40.8 141.18 (men horses); house 7384 wall (studSiding) at 482.61 -40.08 150.05 (men); river-center floor (woodFloor) at 457.9 -40.85 171.64 (men cars); river-hire wall (studStucco) at 484.38 -37.19 213.47 (men)
