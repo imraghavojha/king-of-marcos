@@ -1,6 +1,6 @@
 # Big moments, the last count before the freeze, cloud/next, fb54fb29
 
-10 of 16 missions with all three seeds, 06 with fewer, not played: 10, 14, 16, 11, 12. Clean checkout in a folder of its own, `setup.sh --no-check`, `npm run lab -- moments <mission> --draw --seed 1` (2, 3). Compared with `next-moments.md` (53d2176c), same seeds, same seven players. Nothing was repaired.
+11 of 16 missions with all three seeds, not played: 10, 14, 16, 11, 12. Clean checkout in a folder of its own, `setup.sh --no-check`, `npm run lab -- moments <mission> --draw --seed 1` (2, 3). Compared with `next-moments.md` (53d2176c), same seeds, same seven players. Nothing was repaired.
 
 A step passes if six of the seven players see it in two of three seeds. **yes \***: passes by that rule, but not by the one of the lab, where only the impatient one, "runs back", may be the seventh. "Not there": his game ended or went another way before the step began. Forgiven: in sight for half or less, but counted as seen by the lab, because he refused on purpose with a hand on the mouse, or because he saw another piece that began in the same second. **†**: passes only because of that. Change: how many more or fewer players see it, all three seeds together, of 21.
 
@@ -13,9 +13,10 @@ A step passes if six of the seven players see it in two of three seeds. **yes \*
 ## Worse than on 53d2176c
 | step | was, by seed | now | fewer players, of 21 | passes now | who misses it now, and how much of it was in sight (seed) |
 |---|---|---|---|---|---|
+| 06 shuts | 7 / 7 / 7 | 6 / 6 / 7 | **−2** | yes * | looks away 50 % (1); looks away 50 % (2) |
 | 03 through | 7 / 7 / 7 | 7 / 6 / 7 | **−1** | yes | plays along 49 % (2) |
 | 02 falls | 7 / 7 / 7 | 7 / 6 / 7 | **−1** | yes | runs back 38 % (2) |
-| 06 shuts | 7 | 6 | **−1** | yes * | looks away 50 % (1) |
+| 06 runs | 7 / 7 / 7 | 7 / 6 / 7 | **−1** | yes | runs back 48 % (2) |
 
 Fewer in one seed, but not in all three together: 03 roof, seed 3: 6 to 5 (goes down 28 %, stays behind 45 %).
 
@@ -35,7 +36,7 @@ Without an old number, because they were not in the last job: 01, 04, 11, 12, 13
 | 09-top-down | 3 | 3 | 3 | - | - | - |
 | 02-toll-road | 3 | 11 | 11 | - | - | - |
 | 05-still-water | 3 | 6 | 6 | - | - | - |
-| 06-home-court | 1 | 6 | 6 | - | shuts | runs |
+| 06-home-court | 3 | 6 | 6 | - | shuts | - |
 
 ## Every step
 ### 08-command-performance
@@ -154,12 +155,12 @@ Without an old number, because they were not in the last job: 01, 04, 11, 12, 13
 | out | 7 | 7 | 7 | yes | 7 / 7 / 7 | 0 |  |
 | below | 7 | 7 | 7 | yes | 7 / 7 / 7 | 0 |  |
 
-### 06-home-court, only seed 1
+### 06-home-court
 | step | seed 1 | seed 2 | seed 3 | passes | on 53d2176c | change | who misses it, and how much of it was in sight (seed) |
 |---|---|---|---|---|---|---|---|
-| brake | 7 | - | - | yes | 7 | 0 |  |
-| snaps | 7 | - | - | yes | 7 | 0 |  |
-| drops | 7 | - | - | yes | 7 | 0 |  |
-| runs | 7 | - | - | yes † | 7 | 0 | forgiven: runs back 46 % (1), shoots elsewhere 49 % (1) |
-| shuts | 6 | - | - | yes * | 7 | **−1** | looks away: 50 % (1) |
-| quiet | 7 | - | - | yes | 7 | 0 |  |
+| brake | 7 | 7 | 7 | yes | 7 / 7 / 7 | 0 |  |
+| snaps | 7 | 7 | 7 | yes | 7 / 7 / 7 | 0 |  |
+| drops | 7 | 7 | 7 | yes | 7 / 7 / 7 | 0 | forgiven: runs back 9 % (3), shoots elsewhere 0 % (3) |
+| runs | 7 | 6 | 7 | yes | 7 / 7 / 7 | **−1** | runs back: 48 % (2); forgiven: runs back 46 % (1), shoots elsewhere 49 % (1) |
+| shuts | 6 | 6 | 7 | yes * | 7 / 7 / 7 | **−2** | looks away: 50 % (1), 50 % (2) |
+| quiet | 7 | 7 | 7 | yes | 7 / 7 / 7 | 0 | forgiven: shoots elsewhere 41 % (2) |
