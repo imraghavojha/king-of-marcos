@@ -1,1 +1,1 @@
-state: working | wall-16: 12 of 12 wall games, all bars met alone and with four; moments 16 running
+state: ready | wall-16 and moments-16 done: wall meets all its bars alone and with four; in moments the finish (turns) is missed by runs back in seed 2

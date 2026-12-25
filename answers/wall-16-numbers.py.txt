@@ -1,0 +1,9 @@
+# Same formulas as docs/handoff/mission-16/scripts/wallsum.py, which needs 'finished' and 'downs' that ONLY=wall does not print.
+import json
+def rows(crew):
+    out=[]
+    for s in range(1,7):
+        L=[l for l in open(f'tools/zz-first-day/got/c{crew}-s{s}.txt') if l[:1]=='{']
+        assert len(L)==1; d=json.loads(L[0]); w=d['acts']['wall']; p=w.get('p',1) or 1; m=p*6/30/60; t=w['ticks']/30; dn=w.get('downs',0)
+        out.append(dict(seed=s,cut=d.get('only'),sec=t,near=100*w.get('foes near',0)/p,att=100*w.get('attacked',0)/p,calm=w.get('calm'),calmFrom=w.get('calmFrom'),hurt=w.get('hurt',0)/m,downs=dn,d10=dn/crew/t*600,d10up=dn/m*10,raw=L[0]))
+    return out

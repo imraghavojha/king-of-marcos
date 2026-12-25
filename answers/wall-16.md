@@ -42,4 +42,69 @@ Few downs: 6 alone and 23 with four, so the true rate alone can be anything from
 - four seeds 1 and 4: 7 downs each, against 2 to 3 in the other four.
 
 ## 2. moments 16
-Running.
+`npm run -s lab -- moments 16 --seeds 3 --draw` (seeds 1, 2, 3, all seven kinds of player; `--draw` only changes how a failure is pictured). The tool plays one player, and two for "stays behind": there are no numbers with four for this part.
+
+| step | seen by (of 7), seed 1 / 2 / 3 |
+|---|---|
+| light | 7 / 5 / 7 |
+| goes (first hit) | 7 / 7 / 7 |
+| silence, meet, crush, hold | 7 / 7 / 7 |
+| hand | 7 / 7 / 6 |
+| turns (finish) | 7 / 6 / 7 |
+| look | 6 / 6 / 7 |
+
+- Six of seven see every step: the tool says **yes** (it wants two of three seeds). In seed 2 alone, `light` is seen by only 5 of 7.
+- Nobody misses the first hit and the finish: **NOT met**. `goes` 7/7/7, but `turns` is missed by "runs back" in seed 2 (in sight 38 % of 9.1 s).
+
+### Seconds to look at (the tool gives no minute:second)
+- seed 2, "shoots elsewhere": `light` in sight 4 % of 11.9 s.
+- seed 2, "goes down": `light` in sight 49 % of 14.9 s after the fall.
+- seed 2, "runs back": `turns` 38 % of 9.1 s, `look` 20 % of 9.0 s.
+- seed 1, "runs back": `look` 13 % of 9.0 s.
+- seed 3, "stays behind", second player: `hand` never larger than 22 % of the picture's height (a quarter is needed).
+
+### Every step as printed
+```
+16-first-day, seed 1
+plays along       saw it  light 75%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 99%, turns 85%, look 100%
+looks away        saw it  light 63%, goes 77%, silence 64%, meet 64%, crush 100%, hand 100%, hold 95%, turns 78%, look 80%
+stops             saw it  light 80%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 100%, turns 90%, look 100%
+runs back         may miss  light 98%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 91%, turns 62%, look 13%
+  runs back: "look" in sight for 13% of the 9.0 s, more than half is needed
+shoots elsewhere  saw it  light 91%, goes 100%, silence 100%, meet 86%, crush 100%, hand 100%, hold 82%, turns 89%, look 64%
+goes down         saw it  light 87%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 100%, turns 98%, look 80%
+stays behind      saw it  light 96%, 2nd: light 93%, goes 100%, 2nd: goes 100%, silence 91%, 2nd: silence 100%, meet 98%, 2nd: meet 100%, crush 100%, 2nd: crush 100%, hand 100%, 2nd: hand 100%, hold 97%, 2nd: hold 100%, turns 92%, 2nd: turns 94%, look 100%, 2nd: look 100%
+
+16-first-day, seed 2
+plays along       saw it  light 93%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 99%, turns 98%, look 77%
+looks away        saw it  light 63%, goes 78%, silence 64%, meet 64%, crush 100%, hand 100%, hold 95%, turns 77%, look 79%
+stops             saw it  light 79%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 100%, turns 93%, look 100%
+runs back         may miss  light 100%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 49%, turns 38%, look 20%   (refused to look at hold, one each time is allowed)
+  runs back: "turns" in sight for 38% of the 9.1 s, more than half is needed
+  runs back: "look" in sight for 20% of the 9.0 s, more than half is needed
+shoots elsewhere  MISSED  light 4%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 64%, turns 93%, look 100%
+  shoots elsewhere: "light" in sight for 4% of the 11.9 s, more than half is needed
+goes down         MISSED  light 49%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 100%, turns 88%, look 100%
+  goes down: after the fall in "light", "light" in sight for 49% of the 14.9 s, more than half is needed
+stays behind      saw it  light 96%, 2nd: light 93%, goes 100%, 2nd: goes 100%, silence 100%, 2nd: silence 100%, meet 100%, 2nd: meet 100%, crush 100%, 2nd: crush 100%, hand 100%, 2nd: hand 100%, hold 99%, 2nd: hold 100%, turns 71%, 2nd: turns 95%, look 100%, 2nd: look 100%
+
+16-first-day, seed 3
+plays along       saw it  light 74%, goes 100%, silence 100%, meet 94%, crush 100%, hand 100%, hold 100%, turns 81%, look 89%
+looks away        saw it  light 63%, goes 77%, silence 64%, meet 64%, crush 100%, hand 100%, hold 79%, turns 77%, look 79%
+stops             saw it  light 80%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 98%, turns 77%, look 97%
+runs back         saw it  light 52%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 55%, turns 65%, look 100%
+shoots elsewhere  saw it  light 94%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 56%, turns 98%, look 96%
+goes down         saw it  light 86%, goes 100%, silence 100%, meet 100%, crush 100%, hand 100%, hold 99%, turns 98%, look 100%
+stays behind      MISSED  light 56%, 2nd: light 67%, goes 100%, 2nd: goes 100%, silence 100%, 2nd: silence 100%, meet 100%, 2nd: meet 100%, crush 100%, 2nd: crush 100%, hand 100%, 2nd: hand 100%, hold 100%, 2nd: hold 100%, turns 93%, 2nd: turns 94%, look 100%, 2nd: look 100%
+  stays behind, second player: "hand" never larger than 22% of the picture's height, a quarter is needed
+
+Seen by six of seven, only the impatient one (runs back) may miss it, in two of three seeds (1, 2, 3):
+16-first-day: yes
+  yes  light 7/5/7, goes 7/7/7, silence 7/7/7, meet 7/7/7, crush 7/7/7, hand 7/7/6, hold 7/7/7, turns 7/6/7, look 6/6/7
+
+First hit and finish, which nobody may miss:
+16-first-day: goes 7/7/7; turns 7/6/7 MISSED by runs back (seed 2)
+```
+
+## Left out, and why
+No game left out or repeated. The pictures under reports/ are not committed.
