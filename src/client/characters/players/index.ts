@@ -17,9 +17,10 @@ import { DirectSkeleton, Rig } from './skeleton.ts';
 import { Held } from './held.ts';
 import { Speech } from './speech.ts';
 import { Hang } from './hang.ts';
-import { Hook } from '../physical/hook.ts';
+import { Hook, wanted } from '../physical/hook.ts';
 import { Mien, NEAR, type Sight, type Toil } from './mien.ts';
 import { Outfits, Worn, type Piece } from './wear.ts';
+import { CLOSE, YIELDS } from '../motion/shock.ts';
 import { heatOf, heavesOf, type Alarm } from './alarm.ts';
 import { render } from '../../render/api.ts';
 import { toWorld } from '../../../shared/course.ts';
@@ -108,7 +109,7 @@ export class Body {
   /** How hard he works, for face and breath. */
   private works(a: Animator): Toil {
     const t = this.toil, p = this.shown.state, uses = !!((p.motion?.buttons ?? 0) & Button.use); t.speed = p.vehicle === null && !p.floored ? Math.hypot(p.velocity[0], p.velocity[2]) : 0; t.dead = p.stance === 'dead'; t.down = p.stance === 'downed'; t.aims = p.aiming; t.speaks = this.speech !== null; t.blind = !!p.blindTicks || !!p.netTicks;
-    t.heavy = t.dead ? 0 : Math.max(p.stunt && p.stunt.kind !== 'rise' || p.hooked !== undefined ? a.stunts.effort : 0, p.dragging !== undefined ? 0.8 : 0, p.carrying ? 0.55 : 0, p.netTicks ? 0.7 : 0, p.stance === 'mantle' ? 0.85 : 0, p.play?.kind === 'hold' ? 0.9 : 0, uses && (p.use === 'pull' || p.use === 'jam' || p.use === 'free') ? 0.8 : 0); return t;
+    t.heavy = t.dead ? 0 : Math.max(a.effort * 0.9, p.stunt && p.stunt.kind !== 'rise' || p.hooked !== undefined ? a.stunts.effort : 0, p.dragging !== undefined ? 0.8 : 0, p.carrying ? 0.55 : 0, p.netTicks ? 0.7 : 0, p.stance === 'mantle' ? 0.85 : 0, p.play?.kind === 'hold' ? 0.9 : 0, uses && (p.use === 'pull' || p.use === 'jam' || p.use === 'free') ? 0.8 : 0); return t;
   }
   /** What there is to look at from here: whoever is dangerous and close, a friend who speaks, something to pick up, somebody who needs him. */
   private around(now: NonNullable<ClientContext['snapshot']>, bodies: Map<number, Body>) {
@@ -127,6 +128,18 @@ export class Body {
     heatOf(render.lights.all, s.position, on); const course = ctx.level?.world.course, gaze = course?.state.gaze;
     heavesOf(course, (s.state.clock ?? course?.now ?? 1) - 1 + ctx.alpha, s.position, on, (i, tick) => { const pose = course!.poseAt(i, tick); return gaze?.on !== undefined && course!.piece(gaze.on) === i ? toWorld(pose, gaze.at) : [pose.p[0], pose.p[1], pose.p[2]]; });
   }
+  /** Somebody stands on top of him: he makes room, with the shoulder and with half a step. Only the picture of him does; where he is for the game stays as it is, and his feet follow by themselves. With ?body=2 the physical body does it instead. */
+  private readonly aside = [0, 0];
+  private room(dt: number, ctx: ClientContext, bodies: Map<number, Body>) {
+    const s = this.shown, p = s.state, [x, y, z] = s.position, a = this.animator, world = ctx.level?.world; let ox = 0, oz = 0;
+    const from = (X: number, Y: number, Z: number) => { const dx = x - X, dz = z - Z, d = Math.hypot(dx, dz); if (d > CLOSE[0] || d < 0.02 || Math.abs(Y - y) > 1.2) return; const k = Math.min(1, (CLOSE[0] - d) / (CLOSE[0] - CLOSE[1])) / d; ox += dx * k; oz += dz * k; };
+    if (!wanted(ctx) && (p.stance === 'stand' || p.stance === 'crouch') && a.stands && !p.floored && !p.stunt && !s.seat && p.hooked === undefined && p.dragging === undefined && p.draggedBy == null && !p.play && !ctx.film?.active) {
+      const e = ctx.snapshot?.soldiers; if (e) for (let i = 0; i < e.count; i++) if (e.anim[i] !== DEATH) from(e.x[i], e.y[i], e.z[i]); for (const b of bodies.values()) if (b !== this && (b.shown.state.stance === 'stand' || b.shown.state.stance === 'crouch')) from(b.shown.state.position[0], b.shown.state.position[1], b.shown.state.position[2]);
+    }
+    const all = Math.hypot(ox, oz), much = Math.min(1, all); a.shock.press(much, all > 0.01 ? wrap(Math.atan2(ox, oz) - a.yaw) : 0); let far = YIELDS * much * (1 - 0.65 * s.zoom) / Math.max(all, 1e-6);
+    if (much > 0.05 && world && (world.blocked(x + ox * far, y + 0.05, z + oz * far, 0.3, 1.6) || Math.abs(world.groundHeight(x + ox * far, z + oz * far, y + 0.4) - y) > 0.35)) far = 0;
+    const q = this.aside; q[0] += (ox * far - q[0]) * (1 - Math.exp(-7 * dt)); q[1] += (oz * far - q[1]) * (1 - Math.exp(-7 * dt)); if (!s.seat) { s.position[0] += q[0]; s.position[2] += q[1]; }
+  }
   event(e: SimEvent) {
     this.flesh.event(e); const a = this.animator; if (e.type === 'line' && e.speaker === this.character) this.say(e.id, Math.min(7, 0.4 + e.id.split(/\s+/).length * 0.33));
     if (e.type === 'shot' && e.shooter === this.id) { if (e.weapon === 'knife') a.play('slash'); else if (e.weapon === 'poleaxe') a.play('poleChop'); else if (e.weapon === 'grenade' || e.weapon === 'dynamite' || e.weapon === 'propane' || e.weapon === 'firework') a.play('throw'); else a.shot(WEAPON_STATS[e.weapon].recoil[0][1]); }
@@ -144,7 +157,7 @@ export class Body {
     if ((this.search -= dt) <= 0) { this.gun = ctx.scene.getObjectByName(`weapon:${this.id}`); this.search = 0.5; }
     if (this.gun) { this.gun.position.toArray(this.gunMotion.position); this.gun.quaternion.toArray(this.gunMotion.quaternion); this.gunMotion.body = this.gun.userData.body; this.gunMotion.load = this.gun.userData.load; }
     const seated = this.ride(ctx); this.mount.userData.armed = s.seat !== null && !s.seat.drives && a.armed;
-    const toil = this.works(a); this.mien.breathe(dt, toil); s.breath = this.mien.breath; this.fears(dt, ctx);
+    const toil = this.works(a); this.mien.breathe(dt, toil); s.breath = this.mien.breath; this.fears(dt, ctx); this.room(dt, ctx, bodies);
     a.update(dt, s, ctx.level?.world ?? null, this.gun ? this.gunMotion : null); this.hang.update(dt, a.carried, this.rig, a.pose);
     this.mount.position.fromArray(a.mountPosition); this.mount.quaternion.fromArray(a.mountQuaternion);
     if (seated) { this.group.matrix.copy(this.seat).multiply(shift.makeTranslation(-SEATED[0], -SEATED[1], -SEATED[2])); this.group.matrix.decompose(this.group.position, this.group.quaternion, this.group.scale); this.mount.position.applyMatrix4(this.group.matrix); this.mount.quaternion.premultiply(this.group.quaternion); }
