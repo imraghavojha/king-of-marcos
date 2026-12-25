@@ -1,0 +1,2 @@
+# fetch.sh <name>...   asks again for the last answer of each name
+cd /tmp/glad-git; for n in "$@"; do id=$(grep -o "Sent as [0-9-]*" /tmp/glad-tools/out/$n.txt | tail -1 | cut -d' ' -f3); (echo "Sent as $id" > /tmp/glad-tools/out/$n.new; SEND_WAIT=20 SEND_POLL=8 tools/cloud/send.sh --fetch $id >> /tmp/glad-tools/out/$n.new 2>&1; echo "code $?" >> /tmp/glad-tools/out/$n.new; mv /tmp/glad-tools/out/$n.new /tmp/glad-tools/out/$n.txt) & done; wait

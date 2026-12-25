@@ -1,0 +1,1 @@
+S=/tmp/glad-tools/send.sh; export WAIT=${WAIT:-9}; cd /tmp/glad-tools/out; for q in "$@"; do set -- ${q/x/ }; $S w$1x$2 node --experimental-strip-types --no-warnings tests/missions/watch-dbg.ts $1 $2 & sleep 1.4; done; wait; for q in ${ALL:-$(echo)}; do grep -v "^remote\|^Sent\|^A cloud\|^$" w$q.txt | cut -c1-200; done

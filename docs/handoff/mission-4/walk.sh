@@ -1,0 +1,1 @@
+S=/tmp/glad-tools/send.sh; export WAIT=6; cd /tmp/glad-tools/out; for q in "$@"; do $S r$q node --experimental-strip-types --no-warnings tests/missions/walk-dbg.ts ${q%x*} ${q#*x} & sleep 1.4; done; wait; for q in "$@"; do echo "=== $q"; grep -v "^remote\|^Sent\|^A cloud\|^$" r$q.txt | cut -c1-330; done
