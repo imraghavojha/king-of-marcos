@@ -17,6 +17,7 @@ PLAN.md says what it is. This says where things are, what they are modelled on, 
 | `shallows.ts`, `edge.ts` | Three small situations at its edge, see Life |
 | `lake.ts` | All of the lake: door, boat, hands, tent, horse, bus, the men on the timber bridge, the falling water, the arrow |
 | `tide.ts`, `hands.ts` | The ride on the door: who holds on to it, how it leans, the planks, the tree, the car, the one on the roof. `hands.ts` is data only, host and stage read it |
+| `drift.ts`, `pontoon.ts` | The bus: their pontoon, the two ropes, who stands on the roof. `pontoon.ts` is data only, host and stage read it |
 | `moment.ts` | The big moment: its six steps, what it is about from second to second, where the arrow points |
 | `course.ts` | What moves in it: war wagon, standard, the five lengths of the bridge, the way the water takes |
 | `life.ts` | Ten small situations that go on without a player, see Life |
@@ -26,7 +27,8 @@ PLAN.md says what it is. This says where things are, what they are modelled on, 
 | `src/client/stage/film/scenes/high-water.ts` | Opening and ending |
 | `tests/missions/water.test.ts` | One test for each way through and each way to play it wrongly |
 | `tests/missions/water-lake.test.ts` | The lake: each person fetched and each left, full, fouled, saved, and what the picture shows |
-| `tests/missions/water-tide.test.ts` | The ride: pull, kick, plank, nothing, nobody, and what the picture shows |
+| `tests/missions/water-tide.test.ts` | The ride: pull, kick, plank, nothing, nobody |
+| `tests/missions/water-drift.test.ts` | The bus: cut, shoot, ram, nothing, the roof, saved in the middle of it. `-picture`, here and for the ride: what one sees of it |
 | `tests/missions/water-shallows.test.ts` | The three at the edge |
 | `tests/missions/water-life.test.ts` | The ten: without anybody, passed, watched, used, spoiled, saved, and what the river leaves |
 
@@ -85,6 +87,27 @@ Act `tide`, 38 s on the move. `hands.ts` has every second and every metre. All o
 - **None of the seven drowns**, whatever one does. water.ts drowns iron after 3 s; these have their air reset every tick.
 - **The tent with its ropes is left out.** Act `horse` has a tent round the propeller, 60 s later, and that is the better place for it.
 - **Why nothing happened there** until 24 December: the truce with the whole army begins with the lake, and nobody had been put in place of it. One bolt into the wood was all there was. And hardly anybody was on the door to notice: the arrow pointed at one's own feet there, and at the boat 60 m away as soon as one fell off, so the lab's players swam the whole way.
+
+## The bus, and who else wants it
+
+Act `drift`. A bus across the weir would keep the water in, so they come for it. `pontoon.ts` has every second and every metre, counted from when the bus breaks free.
+
+| Second | What | Ways out |
+|---|---|---|
+| 1 | A lamp behind the bus: a pontoon casts off, with two at the ropes and two crossbows, who shoot one after the other. With three and four players also a spear and a third crossbow, and two shoot at once | Go there first |
+| 8.5 and 10 | Two hooks fly, one to the nose and one to the tail. Each rope makes the bus 0.45 m/s faster, and nobody up there lets go to take a hand | Cut them, 3 s each, from the boat or from the roof. Shoot whoever holds one: one of the others takes over, once. Run the boat into the pontoon: one rope each time |
+| From 48 m on | One hears a crossbow wound, then they shoot at the boat, every second bolt into her planks, and all of them once somebody is under 45 health. Never at a head in the water | Change course: they aim where the boat would be. Shoot back |
+| 1 s after a rope has been cut | Whoever held it has his hands free. He whirls his hook, 2 s and more, then it flies: 11 health, off the deck and towards the pontoon. Once each | A step aside on deck, or the wheel: he throws at where one stood. Tear it off (alone), cut it or lend a hand (others). After five seconds he lets go |
+| Each rope that comes off | The bus turns, by about 70 degrees. A boat that is tied to it turns with it | |
+
+- **The roof.** One jumps up from the boat, somebody gives a hand, and one rides along up there. Nobody can get into the bus: whoever tries is put on the roof.
+- **Her line.** Leave the wheel within 7.5 m of it, 10.5 m while there is a rope, and somebody up there pulls the boat in: half a metre a second, round until she lies alongside, and along to the nearest rope. So one person alone can do it. Without that she lay there askew, tied and out of reach. They catch it with somebody at the wheel too, below 3.2 m/s; whoever wants to get away gives throttle.
+- **Falling in.** For half a minute they hold on to the boat, and the bus goes 0.8 m/s, while somebody swims after her within 16 m. Without that three of eight lab games alone and all four with four lost the bus after one step too many: it drifts faster than one swims.
+- **The horn** sounds every seven seconds until somebody has taken them off.
+- **Doing nothing** changes nothing for the four up there. The pontoon does not hurt them, and the bus ends at the weir as it did before.
+- **Those on the timber bridge** look out for the bus meanwhile. They shoot only at whoever comes within 30 m, so that nobody is shot at from two sides.
+- **None of theirs ever leaves the pontoon.** When they have no rope any more they shoot after the boat until it is 45 m away, half a minute at most, and then they have had enough.
+- **Why nothing happened there** until 24 December: the truce again. One steered beside a bus for a minute and a half, and pressed one key.
 
 ## Life
 

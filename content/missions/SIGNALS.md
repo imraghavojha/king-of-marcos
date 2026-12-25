@@ -1184,6 +1184,18 @@ Made of acts, see its NOTES.md. The men in the bed, the dam, the standard, the b
 | raft/struck | It has somebody in the face. |
 | raft/car | A car with its lights on comes free with a jolt, on the right, and turns. 3 s until it is here. |
 | raft/bump | Its side against the door. |
+| drift/comes | A pontoon casts off behind the bus: three beams, a lamp at the bow, six voices at an oar. It comes nearer for eleven seconds. |
+| drift/throws/<k> | An iron hook flies and bites into the bus, 0 at the nose, 1 at the tail. The rope goes tight, wet, and creaks as long as it holds. |
+| drift/rope0, drift/rope1 | A knife on a tight wet rope, for whoever cuts it. |
+| drift/takes/<k> | Somebody else has picked the rope up. |
+| drift/cut/<k> | It parts, and its end whips into the water. The bus groans and begins to turn. |
+| drift/slips/<k> | It has slipped out of their hands and runs over the edge. The bus begins to turn. |
+| drift/free/<metres> | The last rope is off. The number is for the stage. |
+| drift/aims | On the pontoon two crossbows are wound. The same warning as raft/believes. |
+| drift/whirls/<k> | Whoever has lost his rope whirls his hook over his head, iron on a rope, round and round. 2 s until he can throw. |
+| drift/catches/<k> | It has somebody by the collar and takes him off the boat. After five seconds he lets go. |
+| drift/rams/<n> | The boat runs into the pontoon, glass against wood. They stagger. |
+| drift/enough | They put them down. |
 | lake/bolt | A crossbow from the roof of the shed. The bolt stands in the door. |
 | save/table | A man in all of his iron kneels on a picnic table that floats. Nine seconds, the longest. All eight work the same way: a hand over the side, within reach of the boat. |
 | save/rice | The gardener up on a lamp post with a tub of wild rice. The tub goes first. |
