@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { apart as makeRoom } from '../../content/missions/03-dine-in/lane.ts';
 import { Game } from '../../src/sim/index.ts';
+import { anim as A } from '../../src/sim/state.ts';
 import { enterAct } from '../../src/sim/acts.ts';
 import { problems } from '../../src/sim/population.ts';
 import { levelFor } from '../../tools/lab/level.ts';
@@ -271,6 +272,34 @@ test('the sign: as long as it comes down nobody within eight metres is awake, wh
     assert.deepEqual([...near], [], String(n));
     stay(g, 14, g.s.players.map((_, i) => room(3, -1.4 - i)));
     assert.ok(g.s.counters['boy/loose'] !== undefined, 'afterwards he is one of them again');
+  }
+});
+test('the roof comes in: everybody in the hall jumps, eater4 pulls eater3 down, nobody gets between you and the hole, and all have their seats again before the rest of it falls', () => {
+  const spots = [room(3, -1.4), room(2.6, -3.2), room(1.9, -0.9), room(3, -5.2)], hole = room(-0.4, -5.8);
+  /** Metres beside the straight way from a place to the hole. */
+  const beside = (p: Vec3, from: Vec3) => { const x = hole[0] - from[0], z = hole[2] - from[2], k = Math.max(0, Math.min(1, ((p[0] - from[0]) * x + (p[2] - from[2]) * z) / (x * x + z * z))); return Math.hypot(p[0] - from[0] - x * k, p[2] - from[2] - z * k); };
+  for (const kind of ['refused', 'drawn'] as const) {
+    const g = inside(), a = g.s.army, v = a.view, name = (i: number) => a.groups[a.group[i]] ?? '', where = (i: number): Vec3 => [v.x[i], v.y[i], v.z[i]];
+    if (kind === 'refused') dine(g, 100, [{ say: honest, eats: true }], ended);
+    else dine(g, 20, [{ buttons: (t) => (t > 200 ? Button.aim : 0) }], ended);
+    dine(g, 20, [{ stays: spots[0] }], () => ctx(g).piece('sign') > T.roof - 0.1);
+    const hall = [...Array(v.count).keys()].filter((i) => a.hp[i] > 0 && /^eater/.test(name(i)) && v.pose[i] !== 7), seats = new Map(hall.map((i) => [i, where(i)])), seen = new Map(hall.map((i) => [i, new Set<number>()])), life = new Map(hall.map((i) => [i, a.hp[i]]));
+    assert.ok(hall.length >= 7, `${kind}: ${hall.length} men in the hall`);
+    dine(g, 9, [{ stays: spots[0] }], () => {
+      const t = ctx(g).piece('sign');
+      for (const [i, s] of seen) {
+        if (!(a.hp[i] > 0)) continue;
+        if (t < T.roof + 1.5) s.add(v.anim[i]);
+        if (t < T.through) assert.equal(a.hp[i], life.get(i), `${kind}: ${name(i)} is hurt before the sign is there`);
+        for (const from of spots) { const now = beside(where(i), from); assert.ok(now > 0.75 || now > beside(seats.get(i)!, from) - 0.1, `${kind}: ${name(i)} stands in the way at ${t.toFixed(1)} s, ${now.toFixed(2)} m beside it`); }
+      }
+      return t >= T.down;
+    });
+    const who = (n: number) => seen.get(hall.find((i) => name(i) === 'eater' + n)!)!, does = (...anims: number[]) => [...seen.values()].filter((s) => anims.some((x) => s.has(x))).length;
+    assert.equal(does(A.flinch, A.knockdown), hall.length, `${kind}: all of them jump`);
+    assert.ok(does(A.knockdown) >= 1 && does(A.cower) >= 3, `${kind}: ${does(A.knockdown)} over, ${does(A.cower)} covered`);
+    assert.ok(who(4).has(A.grab) && who(3).has(A.cower), `${kind}: he pulls him down`);
+    for (const [i, seat] of seats) if (a.hp[i] > 0) assert.ok(apart(where(i), seat) < 0.3, `${kind}: ${name(i)} is ${apart(where(i), seat).toFixed(2)} m from his seat when the rest falls`);
   }
 });
 test('somebody who stays under it is hurt, and plays on from beside it', () => {
