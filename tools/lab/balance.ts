@@ -116,7 +116,11 @@ export function play(job: Job, level: () => SimOptions & { mission: Mission }, m
 
   games: while (tick < most) {
     const g = new Game({ mission: job.mission, seed: job.seed * 7 + 1, difficulty: job.hardness, players: names }, level()), clock = { tick: 0, game: g }, rules = new Rules(clock as unknown as Session);
-    if (from) startAt(g, from);
+    if (from) {
+      startAt(g, from);
+      // A car is locked until an act unlocks it on arrival. startAt() leaves that act out, and the truck of mission 11 never moved again.
+      if (hasActs(mission)) for (const a of mission.acts!.slice(0, order.indexOf(from))) for (const x of a.arrive ?? []) if ('throttle' in x) g.runtime.act(x);
+    }
     const minds = names.map((_, i) => person(g, job.seed * 10 + i, i)), wheels = names.map(roadDriver), bot = job.who === 'person' ? null : job.who === 'seeker' ? seeker(g, job.seed) : disobey(job.who as Name, g, job.seed), forever = job.who === 'seeker' || AMBITIOUS.includes(job.who as Name);
     let s: Snapshot = { tick: 0, players: g.s.players, soldiers: g.s.army.view, vehicles: g.s.vehicles, objective: g.s.objective, props: g.s.props, people: g.s.people, pickups: g.s.pickups }, act = actOf(s), entered = tick, news = tick, failed = 0;
     const heard = new Set<string>(), base = tick;

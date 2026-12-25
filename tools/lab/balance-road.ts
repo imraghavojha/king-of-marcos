@@ -61,7 +61,7 @@ export function route(from: Vec3, to: Vec3): [number, number][] | null {
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** Takes the wheel from one player of the lab as long as there is a road to follow. Everything else stays with them. */
 export function roadDriver() {
-  let way: [number, number][] | null = null, key = '', at = 0, still = 0, stood: Vec3 = [0, 0, 0], tight: Vec3 = [0, 0, 0], waited = 0, tries = 0, backing = 0, asked = -999, got = -999, mark: Vec3 = [0, 0, 0], went = -999;
+  let way: [number, number][] | null = null, key = '', at = 0, still = 0, stood: Vec3 = [0, 0, 0], tight: Vec3 = [0, 0, 0], waited = 0, tries = 0, backing = 0, asked = -999, got = -999, mark: Vec3 = [0, 0, 0], went = -999, behind = 0, left = -999;
   return (s: Snapshot, i: number, f: InputFrame) => {
     const p = s.players[i], car = s.vehicles.find((c) => c.id === p.vehicle), goal = s.objective?.target;
     // The arrow points at a car, and not at something on it: anybody would get in, and stay in for a moment. The lab's players
@@ -73,6 +73,11 @@ export function roadDriver() {
     // An arrow that keeps a few metres ahead of the car means: go on. Only one that stays where it is means: get out here,
     // and so does one that jumps between two places.
     if (car && goal) { const far = flat(goal, mark); if (far > 1) { mark = [...goal]; if (far < 12) went = s.tick; } }
+    // What crawls along in front of him at a walk is caught on foot. He drove behind the thieves' truck of mission 11 for ten minutes.
+    const slow = car && car.kind !== 'horse' && car.occupants[0] === p.id && goal && flat(car.position, goal) < 9 && Math.hypot(car.velocity[0], car.velocity[2]) < 6.5 && s.tick - went < 30;
+    behind = slow ? behind + 1 : 0;
+    if (behind > 240) { behind = 0; left = s.tick; f.buttons |= B.use; f.moveY = 0; return; }
+    if (!car && s.tick - left < 600) f.buttons &= ~B.use;
     if (car && car.kind !== 'horse' && car.occupants[0] === p.id && goal && flat(car.position, goal) < 25 && s.tick - went < 240) {
       const q = car.rotation, yaw = Math.atan2(2 * (q[3] * q[1] + q[0] * q[2]), 1 - 2 * (q[1] * q[1] + q[0] * q[0])), off = wrap(Math.atan2(car.position[0] - goal[0], car.position[2] - goal[2]) - yaw);
       f.yaw = yaw; f.buttons &= ~(B.use | B.crouch); f.moveX = Math.max(-1, Math.min(1, -off * 2)); f.moveY = Math.hypot(car.velocity[0], car.velocity[2]) > 7 ? 0 : 1;

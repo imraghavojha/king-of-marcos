@@ -1,0 +1,26 @@
+diff --git a/content/missions/05-still-water/index.ts b/content/missions/05-still-water/index.ts
+index f9328039..c81741b6 100644
+--- a/content/missions/05-still-water/index.ts
++++ b/content/missions/05-still-water/index.ts
+@@ -271,6 +271,8 @@ export default {
+       beacon: 'lamp',
+       quiet: true,
+       arrive: [cue('far/lamp'), { throttle: 'glass', enabled: true }, { reward: 'heal', at: 'steps' }],
++      // For whoever starts after it, as the Test lab does.
++      settle: [{ throttle: 'glass', enabled: true }],
+       population: [
+         { id: 'pierMen', kind: 'guard', at: [573, -36.9, -141], count: [1, 2, 3, 4], units: ['lantern', 'crossbowman', 'netter'], contingent: 'lantern', pose: 'guard', yaw: Math.PI / 2 },
+         { id: 'pupil', kind: 'patrol', at: POOL[0], count: 1, units: ['lantern'], contingent: 'lantern', route: POOL, calm: true },
+diff --git a/content/missions/11-last-mile/index.ts b/content/missions/11-last-mile/index.ts
+index 0a02b109..c46ea739 100644
+--- a/content/missions/11-last-mile/index.ts
++++ b/content/missions/11-last-mile/index.ts
+@@ -101,6 +101,8 @@ export function lastMile(state: Campaign = {}): Mission {
+           { id: 'cars', gap: 1.5, when: (c) => c.elapsed > 1.5 && !driven(c).length, actions: [lines.cars] },
+         ],
+         nudge: () => [lines.idleChase],
++        // For whoever starts after it, as the Test lab does: its engine was unlocked on arrival here.
++        settle: [{ throttle: 'truck', enabled: true }],
+         // Sitting in it before anybody has stolen it is not winning it back.
+         done: (c) => { const t = truck(c); return since(c, 'stolen') > LOCKED && (!t || !(t.health > 0) || ours(c, t)); },
+       },
