@@ -13,7 +13,7 @@ step: order 1, first half, is done. HUNT waits for the testers' count, the round
 - Commit 4514e7a3: four players, seeds 1 and 2: 6 and 9 downs, 1.4 and 2.3 for each player in ten minutes (0.3 on fff68294, goal 2 to 4.5), 10:36 and 9:46. gladiator 17/17, life-04 44/44. road-04 and idle-04 were not run again after it.
 - Commit 1c23a4a4:
 - Four whole games alone, lab's person, seeds 1 to 4, on exactly this code: 11:32, 12:55, 11:48, 12:01 (on fff68294: 15:14, 18:01, 13:14, 14:15). Downs 1, 2, 0, 2. One game with four, before the last trims: 9:21, one down.
-- Tests: gladiator 17/17, road-04 37/37, life-04 44/44, idle-04 3/3, types clean. In road-04 I changed four numbers and one title, because they said how slowly the ten walk.
+- Tests: gladiator 17/17, road-04 37/37, life-04 44/44, idle-04 3/3, types clean. In road-04 I changed expectations, because they described the old pace: the limits of two walks (120 to 200 s and 120 to 190 s, before 150 to 265 and 150 to 250), the speed of the group (1.1 to 1.7 m/s, before 0.8 to 1.35), the two paces of the one with the limp, one title.
 - Not counted: more seeds, the big moment (moment.ts is untouched), strangers without the marker.
 ## For the testers
 1. Commit 4514e7a3, mission 04, whole games act by act (zz-acts). Alone seeds 1 to 8, four players seeds 1 to 4. Bar: every game alone under 13:00; alone 1 to 2.5 downs in ten minutes, no game with more than two downs on the road or in Out; nobody helped on. With four 2 to 4.5 for each player; my two games lie at the lower edge.
@@ -24,5 +24,6 @@ One, when a film is made anyway: mission 4, act "The road", 20 to 30 s after it 
 Nothing.
 ## Open
 - Round 1 is mostly ended by the clock: the lab's person rarely beats Anselm in 24 s.
+- The cart can still get caught: seed 4 stood about 25 s at another parked car, at 116, 8 in the stadium's metres, when the driver had turned back for the ten. Only the first car has a marker around it.
 - HUNT stays false until answer 1 is here. The three riders who ask at the fire then go with the new road, as ordered.
 - docs/handoff/mission-4/bowl-dbg.ts prints a whole game with rounds, riders, foes and goals; copy it to tests/missions/ to run it (seed, players, act to stop at).
