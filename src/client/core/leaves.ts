@@ -31,7 +31,18 @@ export const BUILT: readonly (readonly [number, number, number, number, number, 
   [3573.43, -31.92, -385.41, 5.154, 0.96, 2.28], // arba-four: garden door east, glazed
   [3571.95, -31.92, -386.87, 2.605, 0.96, 2.28], // arba-four: garden door east, glazed
 ];
-const fixed = BUILT.map((l) => leafAt(...l));
+/**
+ * The walls of the four tunnels under the stands of the stadium. Its model draws them (`vomitory` in tools/city/heroes/stadium/model.mjs) and has a
+ * shape only for the floor: whoever walked along one had the lens in the concrete. Middle of the floor in the stadium's own metres.
+ */
+export const TUNNELS: readonly (readonly [x: number, z: number])[] = [[49, 46], [49, -6], [-49, 7], [-49, 59]];
+const YAW = 0.1443943496286877, PIECE = 1.2;
+/** Both faces of each wall, 18 cm apart. In pieces, because a leaf is looked for from its hinge. */
+const walls = TUNNELS.flatMap(([x, z]) => [-1.64, -1.46, 1.46, 1.64].flatMap((side) => Array.from({ length: 15 }, (_, k) => {
+  const u = x - 9 + k * PIECE, v = z + side, c = Math.cos(YAW), s = Math.sin(YAW);
+  return leafAt(1285.55 + u * c + v * s, -36.03, -221.19 - u * s + v * c, YAW, PIECE, 4.1);
+})));
+const fixed = [...BUILT.map((l) => leafAt(...l)), ...walls];
 /** Things of the stage that are as large as a door and have no body: width and height from the hinge along their own x. */
 const DRAWN: Partial<Record<string, readonly [w: number, h: number]>> = { door: [0.96, 2.07] };
 let moving: Leaf[] = [];

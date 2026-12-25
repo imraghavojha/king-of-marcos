@@ -2,7 +2,7 @@
 
 You are caught, and the army has a stadium. See [PLAN.md](PLAN.md) for the map, the rounds and the ways it can break.
 
-- `places.ts`: the bowl in its own metres, the acts' ground, the seats, the cell doors.
+- `places.ts`: the bowl in its own metres, the acts' ground, the seats, the cell doors. The walls of the four tunnels under the stands are only drawn (`vomitory` in tools/city/heroes/stadium/model.mjs). People still walk through them; the lens does not (`TUNNELS` in src/client/core/leaves.ts).
 - `crowd.ts`: seven blocks of spectators, what each of them likes, what they throw, how they turn.
 - `evening.ts`: the rounds, the break-out, and everything that can happen out of order. It runs every tick in all four acts.
 - `champion.ts`: round four. [CHAMPION.md](CHAMPION.md) is the design. Hits decide a phase, his health only shows how many are left.

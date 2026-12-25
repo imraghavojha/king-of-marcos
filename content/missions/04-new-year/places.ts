@@ -156,7 +156,8 @@ export const doors: CompiledBuilding[] = [
   door(30043, 'farBars', 60.5, 32, 'metal'),
   door(30044, 'farBack', 69.5, 32, 'metal'),
   // Planks and a bedsheet across the mouth of the tunnel. They wait behind it.
-  door(30045, 'mouth', 41, 46, 'wood'),
+  // As high as the tunnel: they are drawn 3.05 m high, and over a lower shape the lens went out through them.
+  solid(30045, 'mouth', 'wood', [{ at: bowl(41, 46, 0.2), half: [1.55, 2, 0.07], yaw: west }], 'rail'),
   // Let down when the evening goes wrong. Each has a wheel, and somebody has to stand at it.
   door(30046, 'grilleA', 42.4, -6, 'metal'),
   door(30047, 'grilleB', 42.4, 46, 'metal'),
