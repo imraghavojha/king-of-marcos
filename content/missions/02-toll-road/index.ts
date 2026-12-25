@@ -17,7 +17,7 @@ import { BACK, BACKMEN, closed as noTrap, FRONT, FRONTMEN, loose, POLEMEN, props
 import { closed as noHarold, everybody, harold, haroldWaits, props as haroldProps, WALKIN } from './harold.ts';
 import { BESIDE, closed as noStall, props as stallProps, rolls, stall, stallBeacon } from './stall.ts';
 import { offIt } from './bands.ts';
-import { course, landing, LIP, PIER_AT, rampAt, stairFoot, SPAN, TOP, Z } from './flyover.ts';
+import { course, landing, LIP, onStair, PIER_AT, rampAt, stairFoot, SPAN, TOP, Z } from './flyover.ts';
 import { afterwards, big, moment, fell, shy, wayOut } from './moment.ts';
 
 // One pickup, one wall, one gate, eleven people. See PLAN.md, and road.ts for everything that moves by itself.
@@ -189,8 +189,11 @@ const stretch = (c: C): Vec3 | null => {
   if (p[0] < 2656 && (c.id === 'out' || c.id === 'motel')) return [2672, -32.2, -411];
   return p[0] < 2690 && c.id === 'motel' ? [2698, -32.2, -438] : null;
 };
-/** One of the two cars stands there and waits for whoever is on foot. */
-const doorOpen = (c: C) => { const p = foremost(c); return p && p.vehicle === null && c.id === 'out' && !c.counters['way/door'] ? ride(c, p.position) : null; };
+/**
+ * One of the two cars stands there and waits for whoever is on foot down on the road, as in `onFoot` in road.ts. Not for whoever is on the workmen's stair or up on
+ * the new road: when one of four had fallen off the stair and the car stopped for him, the marker called the other three down again from the top, thirteen metres.
+ */
+const doorOpen = (c: C) => { const p = foremost(c), at = p?.position; return at && p!.vehicle === null && c.id === 'out' && at[1] < -26 && !onStair(...at) && !c.counters['way/door'] ? ride(c, at) : null; };
 /** At its door the marker shows where to drive to, and not the door. */
 const atDoor = (c: C) => {
   const p = foremost(c), at = p && p.vehicle === null ? ride(c, p.position) : null, d = at ? flat2(at, p!.position) : 99;
