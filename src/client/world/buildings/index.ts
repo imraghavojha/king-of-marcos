@@ -8,6 +8,7 @@ import { heroId, placePanels, setPanels } from '../../../shared/city-load.ts';
 import { city, type CityHost, type Part, type Zone } from './api.ts';
 import { isBurnt, type Dress } from './occupation.ts';
 import type { PanelSpec } from './chunks.ts';
+import { CourseBed, drawnAt } from './carry.ts';
 import { Debris } from './debris.ts';
 import { createMaterials, type Materials } from './material.ts';
 import { Arena, type Field, type Lane, type Piece as ArenaPiece } from '../arena.ts';
@@ -55,6 +56,8 @@ class Buildings implements ClientModule, CityHost {
   private skylineLeft = 1;
   private readonly changedSky = new Set<Skyline>();
   debris!: Debris;
+  /** The big moving pieces, for the rubble that lies on them. */
+  private bed: CourseBed | null = null;
   private readonly changed = new THREE.Box3();
 
   async init(ctx: ClientContext) {
@@ -89,7 +92,9 @@ class Buildings implements ClientModule, CityHost {
       worker.onerror = (e) => console.error('City worker failed:', e.message);
       this.workers.push({ worker, busy: 0, loaded: new Set() });
     }
-    this.debris = new Debris(ctx.scene, materials.loose, ctx.tier, () => ctx.world, (building, panel) => this.spots.get(building)?.broken.has(panel) ?? false);
+    const course = ctx.level?.world.course;
+    if (course?.def.pieces?.length) this.bed = new CourseBed(course);
+    this.debris = new Debris(ctx.scene, materials.loose, ctx.tier, () => ctx.world, (building, panel) => this.spots.get(building)?.broken.has(panel) ?? false, this.bed);
     this.index.buildings.forEach((_, id) => materials.states.set(id, 2, 0.45));
     city.attach(this);
     void this.skyline();
@@ -269,6 +274,7 @@ class Buildings implements ClientModule, CityHost {
     }
     wanted.sort((a, b) => a.d - b.d);
     for (const w of wanted) { if (budget-- <= 0) break; w.run(); }
+    if (this.bed) { this.bed.clock = drawnAt(ctx, this.bed.course); this.bed.gone = (ctx.snapshot?.course ?? this.bed.course.state).gone; }
     this.debris.update(dt);
     this.swapMaterials(); this.arena.update();
     if (!this.changed.isEmpty()) { render.staticChanged(this.changed.clone()); this.changed.makeEmpty(); }

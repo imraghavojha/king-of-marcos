@@ -9,6 +9,7 @@ import { render } from '../render/api.ts';
 import { heave as shed } from '../combat/heave.ts';
 import { TILE } from '../combat/particles.ts';
 import { city } from '../world/buildings/api.ts';
+import { drawnAt } from '../world/buildings/carry.ts';
 import type { PanelSpec } from '../world/buildings/chunks.ts';
 import type { MeshData } from '../world/buildings/mesh.ts';
 import { dice, drawLoose, drawPiece } from './heave-look.ts';
@@ -189,7 +190,7 @@ export class Heaving {
     // The newest state, which also moves this player's feet. But a piece leaves the picture with the snapshot whose event brings its rubble.
     const { state } = course, gone = (ctx.snapshot.course ?? state).gone;
     // The simulation's own clock. In solo and for this player it runs with the prediction.
-    const clock = (ctx.local?.state.clock ?? ctx.snapshot.players[0]?.clock ?? course.now) - 1 + ctx.alpha;
+    const clock = drawnAt(ctx, course);
     let shaken = 0;
     this.pieces.forEach((piece, i) => {
       const { from, late } = course.def.pieces![i], begun = (!from && !late) || (state.starts[i] > 0 && clock >= state.starts[i]);

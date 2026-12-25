@@ -1,9 +1,12 @@
 import * as THREE from 'three/webgpu';
 import type { BuildId } from '../../../shared/city.ts';
+import type { Pose } from '../../../shared/course.ts';
+import { toLocal, toWorld } from '../../../shared/course.ts';
 import type { TierName, Vec3 } from '../../../shared/types.ts';
 import type { WorldQuery } from '../../core/context.ts';
 import { particleLight, softEdge, surfaceNoise } from '../../render/api.ts';
 import { tsl, type Node } from '../../render/tsl.ts';
+import type { Bed, Face } from './carry.ts';
 import { bend } from './material.ts';
 import { SHAPES, cutPanel, type PanelSpec, type Shape, type Slab } from './chunks.ts';
 import { drawnLayer } from './mesh.ts';
@@ -73,7 +76,9 @@ function broken(node: Record<string, Node>) {
   node.normalNode = mix(vec3(bump), bend(tilt, plane), rough).normalize();
 }
 
-interface Spot { ground: number; pile: number; /** From this height down it is known that nothing lies in between. */ seen: number; /** Which pieces came to rest here: kind × 65536 + number. */ by: number[] }
+interface Spot { ground: number; pile: number; /** From this height down it is known that nothing lies in between. */ seen: number; /** Which pieces came to rest here: kind × 65536 + number. */ by: number[]; /** The moving piece whose upper side this is, or -1. */ piece: number }
+/** A loose piece on something that moves. `away`: how fast it slides, in the world. */
+interface Rider { face: Face; away: Vec3; grip: number; last: Vec3; sinks: number }
 
 export class Debris {
   private readonly meshes: THREE.InstancedMesh[];
@@ -95,6 +100,24 @@ export class Debris {
   private puffLive = 0;
   private readonly world: () => WorldQuery;
   private readonly gone: (building: number, panel: number) => boolean;
+  private readonly bed: Bed | null;
+  /** By moving piece, what lies on it and goes with it. */
+  private readonly riders = new Map<number, Map<number, Rider>>();
+  /** Which piece each of them is on. */
+  private readonly rides = new Map<number, number>();
+  /** What has left a moving piece, and which: it does not land on that one again. */
+  private readonly left = new Map<number, number>();
+  /** Where each piece was in the last picture in which it moved. */
+  private readonly was = new Map<number, Pose>();
+  /** Pieces that were there in the picture before, and what lies half on those that move. */
+  private readonly here = new Set<number>();
+  private readonly beside = new Map<number, number[]>();
+  /** Cells whose floor is a moving piece. */
+  private readonly laid = new Map<number, Set<number>>();
+  /** Over these the next look at the floor counts, not what was known before. */
+  private stale = 0;
+  /** First and last instance of each mesh that was carried in this picture. */
+  private readonly carried = MESHES.map((): [number, number] => [Infinity, -1]);
   /** Height at which a piece lay when it was last let go because nothing was under it. */
   private readonly dropped = new Map<number, number>();
   /** Next resting piece to be asked whether its floor is still there. */
@@ -111,8 +134,8 @@ export class Debris {
   private readonly w = new THREE.Vector3();
   private readonly n = new THREE.Vector3();
 
-  constructor(scene: THREE.Object3D, material: THREE.Material, tier: TierName, world: () => WorldQuery, gone: (building: number, panel: number) => boolean) {
-    this.world = world; this.gone = gone; this.limit = LIMIT[tier];
+  constructor(scene: THREE.Object3D, material: THREE.Material, tier: TierName, world: () => WorldQuery, gone: (building: number, panel: number) => boolean, bed: Bed | null = null) {
+    this.world = world; this.gone = gone; this.bed = bed; this.limit = LIMIT[tier];
     // The small lumps of stone are many and cost little: with an equal share the next piece of wall took them away again from where one stood.
     this.capacity = MESHES.map(({ name, variant }) => Math.floor(((this.limit.pieces * SHARE[name]) / VARIANTS[name]) * (name === 'rough' && variant >= SMALL_ROUGH ? 2.6 : 1)));
     this.state = this.capacity.map((n) => new Float32Array(n * STRIDE));
@@ -208,12 +231,20 @@ export class Debris {
     return -Infinity;
   }
 
-  /** Where something falling from a point would come to lie. */
-  private floorAt(at: Vec3, slabs: readonly Slab[]): number {
+  /** The moving piece that was the floor when `floorAt` was asked last, or -1. */
+  private on = -1;
+  /** Where something falling from a point would come to lie. `skip`: not on this moving piece. */
+  private floorAt(at: Vec3, slabs: readonly Slab[], skip = -1): number {
     const world = this.world();
+    this.on = -1;
     // The live collision grid already knows which floors are intact. The
     // stand-alone building viewer has only a terrain query and raycasts.
     let top = world.floorBelow?.(at[0], at[2], at[1] - 0.2) ?? Math.max(world.groundHeight(at[0], at[2]), this.floorUnder(at));
+    const under = this.bed?.under(at[0], at[2], at[1] - 0.2);
+    if (under && under.piece >= 0 && under.top > top - 0.001) {
+      if (under.piece !== skip) this.on = under.piece;
+      else top = world.floorBelow?.(at[0], at[2], at[1] - 0.2, true) ?? top;
+    }
     for (const s of slabs) { const dx = at[0] - s.x, dz = at[2] - s.z; if (s.top > top && s.top < at[1] && Math.abs(dx * s.cos - dz * s.sin) <= s.w && Math.abs(dx * s.sin + dz * s.cos) <= s.d) top = s.top; }
     return top;
   }
@@ -237,6 +268,7 @@ export class Debris {
       const few = c.shape === 'rough' ? (Math.max(c.w, c.h, c.d) > 0.3 ? SMALL_ROUGH : VARIANTS.rough - SMALL_ROUGH) : VARIANTS[c.shape], k = FIRST[c.shape] + (c.shape === 'rough' && few !== SMALL_ROUGH ? SMALL_ROUGH : 0) + (few > 1 ? Math.floor(r() * few) : 0), i = this.next[k]++ % this.capacity[k], at = i * STRIDE, a = this.state[k], mesh = this.meshes[k];
       if (i < this.used[k] && !this.live[k].has(i)) again = true;
       this.used[k] = Math.max(this.used[k], i + 1);
+      this.forget(k * 65536 + i);
       v.set(c.x, c.y, c.z).applyQuaternion(turn);
       a[at] = spec.center[0] + v.x; a[at + 1] = spec.center[1] + v.y; a[at + 2] = spec.center[2] + v.z;
       if (from) {
@@ -278,7 +310,7 @@ export class Debris {
 
   /** Takes every piece away, for a checkpoint. */
   clear() {
-    this.queue.length = this.soon.length = 0; this.cells.clear(); this.dropped.clear(); this.puffLive = 0; this.sweep = this.hurry = 0;
+    this.queue.length = this.soon.length = 0; for (const m of [this.riders, this.rides, this.left, this.was, this.laid, this.here, this.beside]) m.clear(); this.cells.clear(); this.dropped.clear(); this.puffLive = 0; this.sweep = this.hurry = 0;
     this.meshes.forEach((m, k) => { m.count = 0; this.next[k] = this.used[k] = 0; this.live[k].clear(); });
   }
 
@@ -288,13 +320,16 @@ export class Debris {
     // Until they are there one looks through a hole in the air.
     if (this.queue[0]?.falling) budget *= 2;
     while (this.queue.length && this.queue[0].delay <= 0 && budget > 0) budget -= this.release(this.queue.shift()!);
-    const step = Math.min(dt, 1 / 30);
+    // As long as the picture before, up to a tenth of a second. Cut at a thirtieth, everything fell at half its speed on a slow machine and seemed to float.
+    const step = Math.min(dt, 0.1);
     this.probes = this.limit.perFrame;
     this.loud.length = 0;
+    if (this.bed) this.carry(this.bed, step);
     this.undermined();
     for (let k = 0; k < MESHES.length; k++) {
+      const mesh = this.meshes[k], [least, most] = this.carried[k];
+      if (most >= 0) { mesh.instanceMatrix.addUpdateRange(least * 16, (most - least + 1) * 16); mesh.instanceMatrix.needsUpdate = true; this.carried[k][0] = Infinity; this.carried[k][1] = -1; }
       if (!this.live[k].size) continue;
-      const mesh = this.meshes[k];
       if (this.appearance[k]) {
         mesh.geometry.attributes.look.needsUpdate = mesh.geometry.attributes.size.needsUpdate = true;
         this.appearance[k] = false;
@@ -305,7 +340,7 @@ export class Debris {
         const at = i * STRIDE;
         if (i < first) first = i;
         if (i > last) last = i;
-        if (a[at + 19] > 0) { if (this.topple(a, at, step)) this.live[k].delete(i); this.write(k, i); continue; }
+        if (a[at + 19] > 0) { if (this.topple(a, at, step)) { this.live[k].delete(i); this.left.delete(k * 65536 + i); this.tipped(k, i); } this.write(k, i); continue; }
         a[at + 4] -= 9.81 * step;
         a[at + 3] *= slow; a[at + 5] *= slow;
         a[at] += a[at + 3] * step; a[at + 1] += a[at + 4] * step; a[at + 2] += a[at + 5] * step;
@@ -321,7 +356,7 @@ export class Debris {
         // High above everything known there is nothing to ask.
         if (a[at + 4] < 0 && low < a[at + 16] + 3) {
           // Only what was under it a moment ago can stop it. The edge of the roof above a falling wall is not its floor.
-          const spot = this.spot(a[at], a[at + 2], low - a[at + 4] * step + 0.06, this.slabsOf[k][i]), floor = spot.ground + spot.pile;
+          const spot = this.spot(a[at], a[at + 2], low - a[at + 4] * step + 0.06, this.slabsOf[k][i], this.left.size ? this.left.get(k * 65536 + i) : undefined), floor = spot.ground + spot.pile;
           a[at + 16] = spot.ground;
           if (low >= floor) { this.write(k, i); continue; }
           const speed = -a[at + 4], kg = a[at + 13] * a[at + 14] * a[at + 15] * DENSITY[MESHES[k].name];
@@ -332,7 +367,10 @@ export class Debris {
             // The end that hit is held, the rest goes on: it begins to turn over.
             for (let n = 10; n < 13; n++) a[at + n] *= 0.7;
             a[at + 10] += a[at + 5] * 0.5; a[at + 12] -= a[at + 3] * 0.5;
-          } else this.settle(a, at, this.slabsOf[k][i], k * 65536 + i);
+          } else {
+            this.settle(a, at, this.slabsOf[k][i], k * 65536 + i);
+            if (spot.piece >= 0 && a[at + 19] > 0 && this.was.has(spot.piece)) this.board(this.bed!, spot.piece, k * 65536 + i);
+          }
         }
         this.write(k, i);
       }
@@ -357,16 +395,17 @@ export class Debris {
   }
 
   /** The surface under a point. Asks the world only once for each cell and storey. */
-  private spot(x: number, z: number, y: number, slabs: readonly Slab[]): Spot {
+  private spot(x: number, z: number, y: number, slabs: readonly Slab[], skip = -2): Spot {
     const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), id = (cx * 73856093) ^ (cz * 19349663);
     let list = this.cells.get(id), best: Spot | null = null;
-    if (list) for (const s of list) if (s.ground <= y && (!best || s.ground > best.ground)) best = s;
+    if (list) for (const s of list) if (s.ground <= y && s.piece !== skip && (!best || s.ground > best.ground)) best = s;
     if (best && (y <= best.seen || this.probes <= 0)) return best;
     this.probes--;
     // In the middle of the cell, so that whoever asks first does not matter.
-    const mx = (cx + 0.5) * CELL, mz = (cz + 0.5) * CELL, found = this.floorAt([mx, y + 0.2, mz], slabs), ground = Number.isFinite(found) ? found : this.world().groundHeight(mx, mz);
-    if (best && Math.abs(best.ground - ground) < 0.1) { best.seen = y; return best; }
-    const made: Spot = { ground, pile: 0, seen: y, by: [] };
+    const mx = (cx + 0.5) * CELL, mz = (cz + 0.5) * CELL, found = this.floorAt([mx, y + 0.2, mz], slabs, skip), piece = this.on, ground = Number.isFinite(found) ? found : this.world().groundHeight(mx, mz);
+    if (best && best.piece === piece && Math.abs(best.ground - ground) < 0.1) { best.seen = y; return best; }
+    const made: Spot = { ground, pile: 0, seen: y, by: [], piece };
+    if (piece >= 0) { let ids = this.laid.get(piece); if (!ids) this.laid.set(piece, (ids = new Set())); ids.add(id); }
     if (!list) this.cells.set(id, (list = []));
     list.push(made);
     return made;
@@ -494,6 +533,152 @@ export class Debris {
     }
   }
 
+  private forget(id: number) {
+    this.left.delete(id);
+    const piece = this.rides.get(id);
+    if (piece === undefined) return;
+    this.rides.delete(id); this.riders.get(piece)?.delete(id);
+  }
+  /** From now on it goes where the moving piece under it goes. */
+  private board(bed: Bed, piece: number, id: number, known: { face: Face; top: number } | null = null) {
+    const a = this.state[id >> 16], at = (id & 65535) * STRIDE, found = known ?? bed.face(piece, [a[at], Math.max(a[at + 1] + 0.05, a[at + 16] + 0.35), a[at + 2]]);
+    if (!found) return false;
+    const long = Math.max(a[at + 13], a[at + 14], a[at + 15]), dice = Math.sin(id * 12.9898) * 43758.5453;
+    let list = this.riders.get(piece);
+    if (!list) this.riders.set(piece, (list = new Map()));
+    // What is small slides first, and a large slab holds on longest. Cosines of 25 to 40 degrees.
+    list.set(id, { face: found.face, away: [0, 0, 0], grip: 0.906 - 0.09 * Math.min(1, long) - 0.05 * (dice - Math.floor(dice)), last: [0, 0, 0], sinks: a[at + 16] - found.top > 0.08 ? Math.min(0.4, a[at + 16] - found.top) : 0 });
+    this.rides.set(id, piece);
+    return true;
+  }
+  /** It has lost its floor: with the speed it had, turning, and from now on it only falls. */
+  private drop(bed: Bed | null, piece: number, id: number, speed: Vec3, spin: Vec3) {
+    const k = id >> 16, i = id & 65535, a = this.state[k], at = i * STRIDE, loose = 1.6 / (0.4 + Math.max(a[at + 13], a[at + 14], a[at + 15])), r = (n: number) => { const s = Math.sin((id + n * 977) * 78.233) * 43758.5453; return (s - Math.floor(s) - 0.5) * loose; };
+    this.forget(id);
+    for (let n = 0; n < 3; n++) { a[at + 3 + n] = speed[n]; a[at + 10 + n] = spin[n] + r(n); }
+    a[at + 18] = a[at + 19] = 0; a[at + 25] = Infinity;
+    if (bed?.there(piece)) this.left.set(id, piece);
+    this.live[k].add(i);
+  }
+  /**
+   * Rubble goes with the floor it lies on. Once that is steep it slides, small pieces first, and over the edge it falls. Where the floor drops away
+   * under it faster than anything falls, or is gone from one picture to the next, it falls at once and keeps the speed it had. Looked for one by one in
+   * its turn, all of it hung in the sky for two seconds after a wing had gone.
+   */
+  private carry(bed: Bed, dt: number) {
+    for (let piece = 0; piece < bed.count; piece++) {
+      const there = bed.there(piece), list = this.riders.get(piece), before = this.was.get(piece);
+      if (!there) {
+        if (!before && !list?.size && !this.here.has(piece)) continue;
+        // It broke where it stood, without ever having moved: only now is it known what lay on it.
+        if (!before && this.here.has(piece)) this.adopt(bed, piece);
+        this.here.delete(piece); this.beside.delete(piece); this.was.delete(piece); this.lift(piece);
+        // Away with the piece, and nothing to tell how fast it was: the last speed of each is known.
+        for (const [id, rider] of this.riders.get(piece) ?? []) this.drop(null, piece, id, rider.last, [0, 0, 0]);
+        continue;
+      }
+      this.here.add(piece);
+      // It has stopped, and what still slides on it or lies too steep slides on.
+      if (!bed.moving(piece) && !(before && list && this.restless(bed, piece, list))) {
+        if (before) { this.was.delete(piece); this.beside.delete(piece); this.lift(piece); if (list) for (const rider of list.values()) rider.last = [0, 0, 0]; }
+        continue;
+      }
+      const now = bed.pose(piece);
+      this.was.set(piece, now);
+      if (!before) { this.adopt(bed, piece); continue; }
+      if (this.stale <= 0) {
+        this.lift(piece);
+        // What lies half on it, or against it, has to be asked again and again while it goes away.
+        if (this.soon.length < this.limit.sweep) for (const id of this.beside.get(piece) ?? []) this.soon.push(id);
+      }
+      if (!list?.size || dt <= 0) continue;
+      // How it has turned since the last picture, as a rotation and as a speed.
+      const p = before.r, r = now.r, m = this.m, turn = this.q2;
+      const t = (i: number, j: number) => r[i] * p[j] + r[i + 3] * p[j + 3] + r[i + 6] * p[j + 6];
+      turn.setFromRotationMatrix(m.set(t(0, 0), t(0, 1), t(0, 2), 0, t(1, 0), t(1, 1), t(1, 2), 0, t(2, 0), t(2, 1), t(2, 2), 0, 0, 0, 0, 1)).normalize();
+      if (turn.w < 0) turn.set(-turn.x, -turn.y, -turn.z, -turn.w);
+      const spin: Vec3 = [(turn.x * 2) / dt, (turn.y * 2) / dt, (turn.z * 2) / dt], normals = new Map<number, Vec3>();
+      for (const [id, rider] of list) {
+        const k = id >> 16, i = id & 65535, a = this.state[k], at = i * STRIDE, from: Vec3 = [a[at], a[at + 1], a[at + 2]], to = toWorld(now, toLocal(before, from)), { face, away, last } = rider;
+        const speed: Vec3 = [(to[0] - from[0]) / dt, (to[1] - from[1]) / dt, (to[2] - from[2]) / dt];
+        // Set back to its beginning, not moved.
+        if (speed[0] ** 2 + speed[1] ** 2 + speed[2] ** 2 > 3600) { this.drop(bed, piece, id, [0, 0, 0], [0, 0, 0]); continue; }
+        const key = face.block * 8 + face.axis * 2 + (face.sign > 0 ? 1 : 0);
+        let n = normals.get(key);
+        if (!n) normals.set(key, (n = bed.normal(piece, face)));
+        const large = Math.max(a[at + 13], a[at + 14], a[at + 15]) > 0.6, falls = speed[1] < last[1] - 9.81 * dt * 1.1 - 0.4;
+        // A great slab that lies flat is pulled along by nothing, but the eye takes it for a part of the floor.
+        if (n[1] < 0.5 || falls) { const own = falls && !large ? last : speed; this.drop(bed, piece, id, [own[0] + away[0], own[1] + away[1], own[2] + away[2]], spin); continue; }
+        const slides = Math.sqrt(away[0] ** 2 + away[1] ** 2 + away[2] ** 2);
+        if (n[1] < rider.grip || slides > 0.05) {
+          const rub = slides > 0.01 ? Math.min(1, (9.81 * 0.42 * n[1] * dt) / slides) : 0;
+          for (let j = 0; j < 3; j++) away[j] += 9.81 * dt * (n[1] * n[j] - (j === 1 ? 1 : 0)) - away[j] * rub;
+          // Along the floor, whichever way that has turned meanwhile.
+          const off = away[0] * n[0] + away[1] * n[1] + away[2] * n[2];
+          for (let j = 0; j < 3; j++) { away[j] -= off * n[j]; to[j] += away[j] * dt; }
+        } else away[0] = away[1] = away[2] = 0;
+        // The moving floor is seldom exactly as high as the one of the house that it took the place of.
+        if (rider.sinks > 0) { const down = Math.min(rider.sinks, 2.5 * dt); rider.sinks -= down; to[1] -= down; }
+        a[at] = to[0]; a[at + 1] = to[1]; a[at + 2] = to[2]; a[at + 16] += to[1] - from[1]; a[at + 24] += to[1] - from[1];
+        for (const o of [6, 20]) {
+          const q = this.q.set(a[at + o], a[at + o + 1], a[at + o + 2], a[at + o + 3]).premultiply(turn).normalize();
+          a[at + o] = q.x; a[at + o + 1] = q.y; a[at + o + 2] = q.z; a[at + o + 3] = q.w;
+        }
+        rider.last = speed;
+        // Over a seam between two blocks of one floor it slides on.
+        const next = !bed.over(piece, face, to) ? bed.face(piece, [to[0], to[1] + 0.25, to[2]]) : undefined;
+        if (next && next.top > to[1] - 0.4) rider.face = next.face;
+        else if (next !== undefined) this.drop(bed, piece, id, [speed[0] + away[0], speed[1] + away[1], speed[2] + away[2]], spin);
+        if (this.live[k].has(i)) continue;
+        this.write(k, i);
+        const range = this.carried[k]; range[0] = Math.min(range[0], i); range[1] = Math.max(range[1], i);
+      }
+    }
+    this.stale = this.stale <= 0 ? 0.1 : this.stale - dt;
+  }
+  /** It has come to lie on something that moves. If it tipped over an edge while doing so there is nothing under it, and it falls on. */
+  private tipped(k: number, i: number) {
+    const id = k * 65536 + i, piece = this.rides.get(id);
+    if (piece === undefined || !this.bed) return;
+    const a = this.state[k], at = i * STRIDE, y = a[at + 1], tall = this.tall(a, at), found = this.bed.face(piece, [a[at], y + 0.1, a[at + 2]]);
+    if (!found || found.top < y - tall - 0.25) this.drop(this.bed, piece, id, this.riders.get(piece)!.get(id)!.last, [0, 0, 0]);
+  }
+  /** Whether anything on a piece still slides, or is about to. */
+  private restless(bed: Bed, piece: number, list: Map<number, Rider>) {
+    for (const { face, away, grip } of list.values()) if (Math.hypot(...away) > 0.05 || bed.normal(piece, face)[1] < grip) return true;
+    return false;
+  }
+  /** Nothing is known any more about a floor that has moved. */
+  private lift(piece: number) {
+    const ids = this.laid.get(piece);
+    if (!ids) return;
+    for (const id of ids) { const left = this.cells.get(id)?.filter((s) => s.piece !== piece); if (left?.length) this.cells.set(id, left); else this.cells.delete(id); }
+    ids.clear();
+  }
+  /** A piece begins to move: whatever lies on it goes with it, and what lies beside it is asked at once. */
+  private adopt(bed: Bed, piece: number) {
+    const beside: number[] = [], touches = (a: Float32Array, at: number) => {
+      const long = Math.max(a[at + 13], a[at + 14], a[at + 15]), y = a[at + 1];
+      return long > 0.13 && [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([x, z]) => { const f = bed.face(piece, [a[at] + (x * long) / 2, y + 0.5, a[at + 2] + (z * long) / 2]); return !!f && f.top > y - long - 0.5; });
+    };
+    const [x0, z0, x1, z1] = bed.bounds(piece), on = (x: number, y: number, z: number) => { const f = bed.face(piece, [x, y + 0.35, z]); return f && Math.abs(f.top - y) < 0.35 ? f : null; };
+    for (let k = 0; k < MESHES.length; k++) for (let i = 0, a = this.state[k], n = this.used[k]; i < n; i++) {
+      const at = i * STRIDE, id = k * 65536 + i;
+      if (a[at] < x0 || a[at] > x1 || a[at + 2] < z0 || a[at + 2] > z1 || this.rides.has(id) || (this.live[k].has(i) && !(a[at + 19] > 0))) continue;
+      const found = on(a[at], a[at + 16], a[at + 2]);
+      if (!found || !this.board(bed, piece, id, found)) { this.soon.push(id); if (touches(a, at)) beside.push(id); }
+    }
+    this.beside.set(piece, beside);
+    // Until now its floor may have been one of the building's. In the next picture that is no longer there.
+    for (let cx = Math.floor(x0 / CELL); cx <= x1 / CELL; cx++) for (let cz = Math.floor(z0 / CELL); cz <= z1 / CELL; cz++) {
+      const id = (cx * 73856093) ^ (cz * 19349663), list = this.cells.get(id);
+      if (!list) continue;
+      const left = list.filter((s) => s.piece !== piece && !on((cx + 0.5) * CELL, s.ground, (cz + 0.5) * CELL));
+      if (left.length) this.cells.set(id, left); else this.cells.delete(id);
+    }
+    this.laid.get(piece)?.clear();
+  }
+
   /** One step of falling over onto its face. True once it lies. */
   private topple(a: Float32Array, at: number, dt: number) {
     const { q, q2 } = this, age = (a[at + 19] += dt);
@@ -520,14 +705,14 @@ export class Debris {
   private undermined() {
     const total = this.used.reduce((n, u) => n + u, 0);
     const step = total % 7919 ? 7919 : 1;
-    for (let n = Math.min(this.hurry || this.soon.length ? this.limit.sweep : 24, total); n > 0; n--) {
+    for (let n = Math.min(this.soon.length ? this.limit.sweep * 3 : this.hurry ? this.limit.sweep : 24, total); n > 0; n--) {
       let i = 0, k = 0;
       if (this.soon.length) { const id = this.soon.pop()!; k = id >> 16; i = id & 65535; if (i >= this.used[k]) continue; } else {
         i = this.sweep = (this.sweep + step) % total;
         if (this.hurry) this.hurry--;
         while (i >= this.used[k]) i -= this.used[k++];
       }
-      if (this.live[k].has(i)) continue;
+      if (this.live[k].has(i) || this.rides.has(k * 65536 + i)) continue;
       const a = this.state[k], at = i * STRIDE, floor = this.floorAt([a[at], a[at + 1] + 0.3, a[at + 2]], this.slabsOf[k][i]);
       const stands = floor > a[at + 16] - 0.2 || !Number.isFinite(floor);
       if (stands && this.held(k, i)) continue;

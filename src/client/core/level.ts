@@ -84,7 +84,7 @@ export function applyDamage(world: World, events: SimEvent[]) {
 export function worldQuery(world: World): WorldQuery {
   return {
     groundHeight: (x, z) => world.groundHeight(x, z),
-    floorBelow: (x, z, maxY) => world.groundHeight(x, z, maxY),
+    floorBelow: (x, z, maxY, bare) => world.groundHeight(x, z, maxY, bare),
     raycast(origin, direction, maxDistance) {
       const hit = world.ray(...origin, ...direction, maxDistance), wall = world.distance, normal: Vec3 = [...world.normal];
       const ground = world.terrainRay(origin, direction, maxDistance), distance = Math.min(wall, ground);

@@ -28,8 +28,8 @@ export interface AssetStore {
 
 export interface WorldQuery {
   groundHeight(x: number, z: number): number;
-  /** Highest support below a piece, using the local collision grid when available. */
-  floorBelow?(x: number, z: number, maxY: number): number;
+  /** Highest support below a piece, using the local collision grid when available. `bare`: only ground and buildings, nothing that moves. */
+  floorBelow?(x: number, z: number, maxY: number, bare?: boolean): number;
   raycast(origin: Vec3, direction: Vec3, maxDistance: number): Hit | null;
 }
 

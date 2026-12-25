@@ -6,6 +6,7 @@ import type { Vec3 } from '../../src/shared/types.ts';
 import { Game } from '../../src/sim/index.ts';
 import { levelFor } from '../../tools/lab/level.ts';
 import { arena, config } from '../sim/arenas.ts';
+import { COURSES } from './courses.ts';
 
 // Nothing floats after the last key. Whatever has moved lies on the ground, leans on a building, or on another piece that does.
 // FLOATS=09 node --test --experimental-strip-types tests/missions/floats.test.ts   only one mission, with every piece named
@@ -21,7 +22,6 @@ const HANGS: Record<string, string> = {
   ...Object.fromEntries(['ship', 'tree/0', 'tree/1', 'tree/2', 'tree/3', 'tower/0', 'tower/1', 'castle/1', 'castle/2', 'blade/0', 'blade/1', 'blade/2'].map((id) => ['08-command-performance/' + id, LOFT])),
   '09-top-down/stones': 'on the rope of the lift: they are its counterweight',
 };
-export const COURSES = ['yard-corner', 'yard-deck', 'yard-hunted', 'yard-street', 'yard-tower', '01-quiet-hours', '02-toll-road', '03-dine-in', '04-new-year', '05-still-water', '06-home-court', '07-high-water', '08-command-performance', '09-top-down', '10-epiphany', '11-last-mile', '12-quiet-floor', '13-bus-loop', '14-office-hours', '15-open-gym', '16-first-day'];
 
 /** Points all over the skin of a block, none further than a metre from the next. */
 function skin(c: Course, i: number, tick: number): Vec3[] {
