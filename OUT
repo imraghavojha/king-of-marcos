@@ -1,0 +1,41 @@
+Machine at 2babd726a of 2026-12-25 12:33, packs cloud-inputs-1225-1229; players walk 3c9f5310 of 2026-12-24 20:46; people walk 6fb84c5e of 2026-12-24 21:21 (UTC)
+11.1 min in 332 s
+| Mission | Class | severe, in sight | severe | light, in sight | light | at height 1000000 | games |
+|---|---|---|---|---|---|---|---|
+| **02-toll-road** | **all** | **434** | 540 | 566 | 1065 | 0 | 1, 11 min |
+| 02 | soldiers above the floor | 172 | 181 | 40 | 41 | | |
+| 02 | soldiers jumps | 41 | 111 | 0 | 0 | | |
+| 02 | soldiers vanishes in sight | 41 | 41 | 0 | 0 | | |
+| 02 | people of the stage in another body | 30 | 32 | 2 | 2 | | |
+| 02 | soldiers appears in sight | 27 | 27 | 0 | 0 | | |
+| 02 | players in another body | 20 | 21 | 3 | 3 | | |
+| 02 | cars in a wall, house or prop | 17 | 18 | 6 | 6 | | |
+| 02 | people of the stage vanishes in sight | 15 | 15 | 0 | 0 | | |
+| 02 | cars in another body | 13 | 14 | 3 | 3 | | |
+| 02 | soldiers in a wall, house or prop | 12 | 20 | 0 | 0 | | |
+| 02 | people of the stage appears in sight | 12 | 12 | 0 | 0 | | |
+| 02 | players jumps | 9 | 9 | 9 | 9 | | |
+| 02 | people of the stage in a wall, house or prop | 8 | 11 | 0 | 0 | | |
+| 02 | soldiers in another body | 7 | 10 | 11 | 67 | | |
+| 02 | players in a wall, house or prop | 5 | 5 | 0 | 0 | | |
+| 02 | horses in a wall, house or prop | 2 | 4 | 0 | 0 | | |
+| 02 | horses jumps | 2 | 3 | 0 | 0 | | |
+| 02 | cars jumps | 1 | 1 | 0 | 0 | | |
+| 02 | soldiers turns at once | 0 | 0 | 489 | 927 | | |
+| 02 | horses turns at once | 0 | 0 | 2 | 5 | | |
+| 02 | soldiers in a moving piece | 0 | 4 | 0 | 0 | | |
+| 02 | horses in another body | 0 | 0 | 0 | 1 | | |
+| 02 | people of the stage jumps | 0 | 1 | 0 | 0 | | |
+| 02 | dogs turns at once | 0 | 0 | 1 | 1 | | |
+
+### 02-toll-road
+1. **wallWest/manAtArms** above the floor, act line: 52 cases, 52 severe, 52 of them in sight, in 1 of 1 games. 0.2 m above it for 8.1 s, 16.8 m from a player at 0:11 (step 345), 4 players, seed 1. At 2579.3 -25.5 -464.5.
+2. **column/levy** above the floor, act out: 59 cases, 28 severe, 28 of them in sight, in 1 of 1 games. 0.16 m above it for 84.7 s, 16.6 m from a player at 8:13 (step 14796), 4 players, seed 1. At 2591.8 -25.5 -447.9; 2594.2 -25.5 -439.1.
+3. **wallLeft/manAtArms** above the floor, act line: 23 cases, 23 severe, 23 of them in sight, in 1 of 1 games. 0.23 m above it for 8.5 s, 3.6 m from a player at 0:11 (step 345), 4 players, seed 1. At 2596.0 -25.5 -454.3.
+4. **wallRight/manAtArms** above the floor, act line: 23 cases, 23 severe, 23 of them in sight, in 1 of 1 games. 0.22 m above it for 8.5 s, 2.3 m from a player at 0:11 (step 345), 4 players, seed 1. At 2602.3 -25.5 -449.3.
+5. **wallMiddle/manAtArms** above the floor, act line: 23 cases, 23 severe, 23 of them in sight, in 1 of 1 games. 0.2 m above it for 8.5 s, 1.1 m from a player at 0:11 (step 345), 4 players, seed 1. At 2598.9 -25.5 -452.0.
+6. **bows/crossbowman** above the floor, act line: 6 cases, 6 severe, 6 of them in sight, in 1 of 1 games. 0.17 m above it for 3.3 s, 7.4 m from a player at 0:11 (step 352), 4 players, seed 1. At 2590.2 -25.5 -451.1; 2596.9 -25.5 -445.8.
+7. **column/levy** appears in sight, act out: 23 cases, 23 severe, 23 of them in sight, in 1 of 1 games. for 0.0 s, 53.4 m from a player at 8:12 (step 14776), 4 players, seed 1. At 2591.8 -25.5 -443.0.
+8. **column/levy** vanishes in sight, act out: 22 cases, 22 severe, 22 of them in sight, in 1 of 1 games. for 0.0 s, 28.2 m from a player at 9:14 (step 16620), 4 players, seed 1. At 2589.4 -25.5 -444.8; 2587.8 -25.6 -436.3.
+9. **column/levy** in a wall, house or prop, act out: 4 cases, 4 severe, 4 of them in sight, in 1 of 1 games. In rail (woodPost) of 20004, 0.57 m for 28.0 s, 33 m from a player at 8:12 (step 14776), 4 players, seed 1. At 2594.2 -25.5 -439.1; 2587.5 -25.5 -444.8.
+10. **column/levy** turns at once, act out: 94 cases, 0 severe, 0 of them in sight, in 1 of 1 games. 2.13 radians for 0.6 s, 21.2 m from a player at 9:19 (step 16786), 4 players, seed 1. At 2592.3 -25.6 -441.6; 2597.3 -25.7 -448.5; 2596.7 -27.8 -434.7; 2590.7 -32.0 -427.4.
