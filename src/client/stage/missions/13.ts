@@ -1,5 +1,5 @@
 import type { Vec3 } from '../../../shared/types.ts';
-import { areas, groups, ids, RAILS, RAMP, type GroupId } from '../../../../content/missions/13-bus-loop/places.ts';
+import { aloft, areas, groups, ids, RAILS, RAMP, type GroupId } from '../../../../content/missions/13-bus-loop/places.ts';
 import { aboard, edge, rolling, ROLL, WOUND } from '../../../../content/missions/13-bus-loop/bridge.ts';
 import { clamp, face, mix, type Frame, type Score } from '../score.ts';
 import { PARKED } from '../siege/roof.ts';
@@ -23,6 +23,10 @@ const UP: [Vec3, number][] = [
   [[-603, 17, -10], 4200], [[-610.4, 16.2, -6.6], 2900], [[-606.6, 16.6, -1.2], 1700], [[-604.6, 16.9, -1.2], 1800], [[-609.6, 19.6, -8.6], 1900], [[-604.6, 20.5, -1.2], 2100], [[-609.6, 23.2, -8.6], 2300], [[-604.6, 24.1, -1.2], 2500], [[-609.6, 26.8, -8.6], 2700],
   [[-610.5, 26.5, -19], 3000], [[-605.5, 26.4, -35], 3600],
 ];
+/** Over the roof from the torn wall to the stair, before its door, which is seen from everywhere up there, and inside over its head. */
+const OVER_ROOF: Vec3[] = [[-605.5, 26.4, -35], [-610.5, 26.5, -19], [-612.8, 26.2, -9], [-609.6, 26.8, -8.6]];
+/** On the garage's stair, for the way down: the outer corner of the half landing, the corner of the landing below, and beside the head of the next flight. */
+const DOWN: Vec3[] = [24.91, 21.29, 17.67].flatMap((y): Vec3[] => [[-605.5, y - 1.81, -2.4], [-611, y - 3.62, -5], [-609.4, y - 3.62, -9.1]]);
 const flat = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 /** How far along its way a group is, read from where its first person stands. */
 function progress(way: readonly Vec3[], at: Vec3) {
@@ -75,11 +79,19 @@ export const busLoop: Score = (f) => {
   // inside the building is led out of it: what lies beside the way there is almost dark.
   const up = f.is('tower') && !f.has('tower/comes');
   if (up) for (const [i, [at, cd]] of UP.entries()) f.light('up' + 'abcdefghijkl'[i], at, cd, i ? 8 : 16, i ? 0xdfe6ea : 0xfff0d2);
+  // And down again, as long as somebody is up there: with the bus gone people went over the wall. Lamps over the roof, on the
+  // stair oil lamps in the corners, each seen from the landing above it. What the last of them has passed is dark, or it draws him back.
+  // Between the cars it is almost dark meanwhile.
+  const roof = gone ? f.s.players.filter(aloft).map((p) => p.position) : [];
+  if (gone) {
+    for (const [i, at] of OVER_ROOF.entries()) f.light('roof' + i, at, roof.some((p) => p[1] > 24 && (i === 3 || p[2] < at[2] - 2)) ? 2600 + i * 400 : 0, 8, 0xdfe6ea);
+    for (const [i, at] of DOWN.entries()) f.lamp('down' + i, f.at(at, 0, 0.05), roof.some((p) => at[1] < p[1] + 0.6), 3200 + i * 200);
+  }
   // One lamp at each decision, the next always in sight of the last, and brighter: over the Mall's steps, the porch, the desk, the
   // west doors, up to the loop. What lies beside that way (the shop, the food court, the booths, upstairs) is lit, but dimmer.
   for (const [i, [at, cd]] of WAY.entries()) f.light('way' + i, at, up || gone ? (i < 5 ? cd : i === 5 ? 0 : i < 12 ? 250 : [600, 900, 700][i - 12]) : f.is('rain') ? cd : Math.min(cd, 1900), 11, i % 3 === 2 ? 0xfff0d2 : 0xffc98a);
   for (const [i, [at, cd]] of SET_DOWN.entries()) f.lamp('floor' + i, f.at(at, 0, 0.05), !(up || gone) || (i > 2 && i < 6), cd);
-  for (const [i, at] of ([[-616.1, 15.8, -26.4], [-616.1, 19.4, -26.4], [-616.1, 23, -26.4], [-640.9, 15.8, -54], [-640.9, 19.4, -54], [-640.9, 23, -54]] as Vec3[]).entries()) f.light('garage' + i, at, up || gone ? 700 : 1900, 9, 0xdfe6ea);
+  for (const [i, at] of ([[-616.1, 15.8, -26.4], [-616.1, 19.4, -26.4], [-616.1, 23, -26.4], [-640.9, 15.8, -54], [-640.9, 19.4, -54], [-640.9, 23, -54]] as Vec3[]).entries()) f.light('garage' + i, at, roof.length ? 90 : up || gone ? 700 : 1900, 9, 0xdfe6ea);
   f.lamp('deskWick', f.at('desk', 0.45, 1.08), true, 700);
   if (!gone) {
     // A torch in the ballroom, one in Jackson, and a car alarm on the roof.

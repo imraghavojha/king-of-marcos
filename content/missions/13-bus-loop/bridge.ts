@@ -113,8 +113,9 @@ export function tower(c: C) {
   if (c.id === 'tower' && c.piece('roller') > 0 && c.piece('roller') < ROLL - 24 && mark(c, 'roller/hurried')) state.starts[0] = Math.max(1, c.tick - Math.round((ROLL - 24) * 30));
   // The driver keeps the bus alive until it leaves. After that it can burn.
   if (!down(c)) for (const tag of ['coach', 'second']) { const bus = c.vehicle(tag); if (bus) bus.health = Math.max(bus.health, 900); }
-  // It is not going anywhere while that stands in the road, and the driver does not get up for anybody.
-  if (c.id === 'tower') {
+  // It is not going anywhere while that stands in the road, and the driver does not get up for anybody. Nor while people are still being
+  // fetched: with everybody in the line the mark is the bus, so whoever came to it took the wheel and left it behind the brick house.
+  if (c.id === 'tower' || c.id === 'queue') {
     const g = host(c);
     for (const p of g.s.players) if (p.vehicle !== null && ['coach', 'second'].includes(g.s.vehicles[p.vehicle]?.tag ?? '')) {
       const bus = g.s.vehicles[p.vehicle];
@@ -126,7 +127,8 @@ export function tower(c: C) {
       const x = -601.5 - bus.position[0], z = -33 - bus.position[2], d = Math.hypot(x, z), at: Vec3 = [bus.position[0] + (x / d) * 4.8, 0, bus.position[2] + (z / d) * 4.8];
       at[1] = g.world.groundHeight(at[0], at[2], bus.position[1] + 0.9);
       if (d > 8 && Math.abs(at[1] - bus.position[1]) < 1 && !g.world.blocked(at[0], at[1], at[2], 0.31, 1.75)) p.position = at;
-      if (mark(c, 'said/seat')) c.act(lines.seat);
+      if (c.id === 'queue') { if (mark(c, 'said/waits')) c.act(lines.idleQueue); }
+      else if (mark(c, 'said/seat')) c.act(lines.seat);
     }
   }
   // It has arrived, and somebody is up there.
