@@ -144,6 +144,18 @@ test('whoever has a free way to a corner goes there, round the house and not thr
     assert.ok(Math.hypot(last.position[0] - n.position[0], last.position[2] - n.position[2]) < 0.05 && last.pose === 'wait', `${n.key} is back`);
   }
 });
+test('two who leave at the same time do not walk through each other, there or back', () => {
+  let through = 0, both = 0;
+  for (const x of [-3, -2, -1, 0]) for (const z of [-2, 0, 1, 2]) {
+    const out = play(few, { [T0]: [death([x, 0, z])] }, 130, town);
+    for (let k = 1; k < out.length; k++) {
+      const all = [...out[k].values()].map((n) => ({ n, step: Math.hypot(n.position[0] - out[k - 1].get(n.key)!.position[0], n.position[2] - out[k - 1].get(n.key)!.position[2]) })).filter((q) => q.step > 0.012);
+      for (let i = 0; i < all.length; i++) for (let j = 0; j < i; j++) { both++; if (Math.hypot(all[i].n.position[0] - all[j].n.position[0], all[i].n.position[2] - all[j].n.position[2]) < 0.35) through++; }
+    }
+  }
+  assert.ok(both > 2000, `${both} steps of two at once`);
+  assert.ok(through <= both * 0.002, `${through} of ${both} steps through each other`);
+});
 test('nobody leaves through a fight, from an open field, or who belongs to the game itself', () => {
   const leave = (people: () => Note[], level: Level, soldiers?: [number, number][], players: Vec3[] = []) => {
     const shock = new Shock(); let most = 0;
