@@ -1,13 +1,13 @@
 # Big moments, the last count before the freeze, cloud/next, fb54fb29
 
-2 of 16 missions with all three seeds, not played: 07, 15, 01, 13, 03, 09, 02, 05, 06, 10, 14, 16, 11, 12. Clean checkout in a folder of its own, `setup.sh --no-check`, `npm run lab -- moments <mission> --draw --seed 1` (2, 3). Compared with `next-moments.md` (53d2176c), same seeds, same seven players. Nothing was repaired.
+3 of 16 missions with all three seeds, not played: 15, 01, 13, 03, 09, 02, 05, 06, 10, 14, 16, 11, 12. Clean checkout in a folder of its own, `setup.sh --no-check`, `npm run lab -- moments <mission> --draw --seed 1` (2, 3). Compared with `next-moments.md` (53d2176c), same seeds, same seven players. Nothing was repaired.
 
 A step passes if six of the seven players see it in two of three seeds. **yes \***: passes by that rule, but not by the one of the lab, where only the impatient one, "runs back", may be the seventh. "Not there": his game ended or went another way before the step began. Forgiven: in sight for half or less, but counted as seen by the lab, because he refused on purpose with a hand on the mouse, or because he saw another piece that began in the same second. **†**: passes only because of that. Change: how many more or fewer players see it, all three seeds together, of 21.
 
 ## Worse than on 53d2176c
 No step so far.
 
-Better: 08 death/rise +11, 08 death/first +9, 08 death/second +9, 08 death/theirs +9, 08 death/fall +8, 08 death/cut +5, 08 death/king +3.
+Better: 08 death/rise +11, 08 death/first +9, 08 death/second +9, 08 death/theirs +9, 08 death/fall +8, 08 death/cut +5, 08 death/king +3, 07 lookback +2.
 Without an old number, because they were not in the last job: 01, 04, 11, 12, 13, 15.
 
 ## All missions
@@ -15,6 +15,7 @@ Without an old number, because they were not in the last job: 01, 04, 11, 12, 13
 |---|---|---|---|---|---|---|
 | 08-command-performance | 3 | 13 | 13 | - | - | - |
 | 04-new-year | 3 | 6 | 6 | - | - | thousands |
+| 07-high-water | 3 | 6 | 6 | - | - | - |
 
 ## Every step
 ### 08-command-performance
@@ -43,3 +44,13 @@ Without an old number, because they were not in the last job: 01, 04, 11, 12, 13
 | thousands | 7 | 7 | 7 | yes † | - | - | forgiven: runs back 0 % (1), shoots elsewhere 0 % (1), runs back 0 % (2), shoots elsewhere 20 % (2), runs back 0 % (3), shoots elsewhere 4 % (3) |
 | tunnel | 7 | 7 | 7 | yes | - | - |  |
 | look back | 7 | 7 | 6 | yes | - | - | runs back: 48 % (3) |
+
+### 07-high-water
+| step | seed 1 | seed 2 | seed 3 | passes | on 53d2176c | change | who misses it, and how much of it was in sight (seed) |
+|---|---|---|---|---|---|---|---|
+| pin | 7 | 7 | 7 | yes | 7 / 7 / 7 | 0 |  |
+| gives | 7 | 7 | 7 | yes | 7 / 7 / 7 | 0 | forgiven: runs back 39 % (3) |
+| run | 7 | 7 | 7 | yes | 7 / 7 / 7 | 0 |  |
+| swept | 7 | 7 | 7 | yes | 7 / 7 / 7 | 0 | forgiven: runs back 23 % (2), shoots elsewhere 26 % (2) |
+| bridge | 7 | 7 | 7 | yes | 7 / 7 / 7 | 0 |  |
+| lookback | 7 | 7 | 7 | yes | 7 / 6 / 6 | +2 |  |
