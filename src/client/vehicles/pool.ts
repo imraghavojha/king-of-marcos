@@ -12,7 +12,7 @@ export const REACH: Record<'lean' | 'low' | 'medium' | 'high', Reach> = {
 };
 
 interface Draw { mesh: THREE.Mesh; geometry: THREE.InstancedBufferGeometry; slots: THREE.InstancedBufferAttribute; count: number }
-interface Batch { model: Model; open: Draw[]; clear: Draw[]; shadow: Draw; members: number[] }
+interface Batch { model: Model; open: Draw[]; clear: Draw[]; shadow: Draw; members: number[]; /** Those of them that are anywhere near, and for how many pictures, for which lens and from where that holds. */ near: number[]; stale: number; lens: number; at: THREE.Vector3 }
 
 /** Many vehicles that share one table of rows. Draws each model once per distance level. */
 export class Pool {
@@ -48,12 +48,12 @@ export class Pool {
     this.models[row] = model; this.data.fill(0, row * this.width * 4, (row + 1) * this.width * 4);
     let batch = this.batches.get(model);
     if (!batch) this.batches.set(model, batch = this.prepare(model));
-    batch.members.push(row);
+    batch.members.push(row); batch.stale = 0;
     return row;
   }
   release(row: number): void {
     const model = this.models[row]; if (!model) return;
-    const members = this.batches.get(model)!.members; members.splice(members.indexOf(row), 1);
+    const batch = this.batches.get(model)!, { members } = batch; members.splice(members.indexOf(row), 1); batch.stale = 0;
     this.models[row] = null; this.free.push(row);
   }
   clear(): void { this.models.forEach((m, i) => { if (m) this.release(i); }); }
@@ -67,7 +67,7 @@ export class Pool {
       this.group.add(mesh);
       return { mesh, geometry, slots, count: 0 };
     };
-    const batch: Batch = { model, open: [], clear: [], members: [], shadow: draw(model.shadow, this.look.shadow, 0) };
+    const batch: Batch = { model, open: [], clear: [], members: [], near: [], stale: 0, lens: 0, at: new THREE.Vector3(), shadow: draw(model.shadow, this.look.shadow, 0) };
     model.lods.forEach(([open, clear], i) => {
       if (i < model.first) return;
       batch.open[i] = draw(open, i >= this.reach.plain ? this.look.far : this.look.open, Math.min(0, i - 4)); // near cars first, they hide the rest
@@ -107,9 +107,14 @@ export class Pool {
       for (const d of batch.open) if (d) d.count = 0;
       for (const d of batch.clear) if (d) d.count = 0;
       const { model } = batch, levels = model.class === 'parked' ? this.reach.parked : this.reach.hero, big = Math.max(1, model.radius / 3.2);
-      for (const row of batch.members) { const o = row * 4, x = s[o] - eye.x, y = s[o + 1] - eye.y, z = s[o + 2] - eye.z; this.far[row] = Math.max(0, Math.sqrt(x * x + y * y + z * z) - s[o + 3] * 0.6) * lens / big; }
+      // Of many cars, those far out of reach are only looked for now and then: in twelve pictures nobody comes thirty metres closer.
+      const few = batch.members.length < 24; if (few || --batch.stale < 0 || lens > batch.lens * 1.02 || lens < batch.lens * 0.98 || eye.distanceToSquared(batch.at) > 100) {
+        batch.stale = 12; batch.lens = lens; batch.at.copy(eye); const { near } = batch; near.length = 0;
+        for (const row of batch.members) { const o = row * 4; if (few || Math.hypot(s[o] - eye.x, s[o + 1] - eye.y, s[o + 2] - eye.z) - s[o + 3] * 0.6 < levels[4] * big / lens * 1.03 + 30) near.push(row); }
+      }
+      for (const row of batch.near) { const o = row * 4, x = s[o] - eye.x, y = s[o + 1] - eye.y, z = s[o + 2] - eye.z; this.far[row] = Math.max(0, Math.sqrt(x * x + y * y + z * z) - s[o + 3] * 0.6) * lens / big; }
       // The list stays nearly sorted from frame to frame, so this pass is short.
-      const list = batch.members; for (let i = 1; i < list.length; i++) { const row = list[i], d = this.far[row]; let j = i - 1; while (j >= 0 && this.far[list[j]] > d) { list[j + 1] = list[j]; j--; } list[j + 1] = row; }
+      const list = batch.near; for (let i = 1; i < list.length; i++) { const row = list[i], d = this.far[row]; let j = i - 1; while (j >= 0 && this.far[list[j]] > d) { list[j + 1] = list[j]; j--; } list[j + 1] = row; }
       for (const row of list) {
         const far = this.far[row];
         if (far > levels[4]) break;
