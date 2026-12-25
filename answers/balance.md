@@ -1,7 +1,7 @@
 # before-balance and after-balance, missions 09 to 12
 
 Before: commit 0a474031. After: commit a06459f2 (three commits of STATUS and handover notes, then the one change; its src/ part also adds src/sim/drive.ts, which army.ts imports). Same inputs for both: core+meshes cloud-inputs-1224-1715, arba+models 1224-1145, audio 1224-1021, army+vehicles 1224-0802, blender 1223-1917; buildings index 6c0f61d8. Counter, content and inputs.json are identical in both.
-`npm run -s lab -- acts <m> --seeds 1..8 --crews 1` and `--seeds 1..4 --crews 4`, default lanes (3), one count at a time, 4 processors, one clean folder for each commit. After: mission 09 done so far.
+`npm run -s lab -- acts <m> --seeds 1..8 --crews 1` and `--seeds 1..4 --crews 4`, default lanes (3), one count at a time, 4 processors, one clean folder for each commit. After: missions 09, 10 done so far.
 
 Goals, downs of one player in 10 minutes: alone 1 to 2.5, with four 2 to 4.5.
 
@@ -9,8 +9,8 @@ Goals, downs of one player in 10 minutes: alone 1 to 2.5, with four 2 to 4.5.
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 09 | alone | 0.32 (3 downs) | 9.55 (102 downs) | 8 of 8 | 7 of 8 | 0 | 94 | 1 | 2 | 11:36 (10:26-13:01) | 13:20 (10:34-25:00) | 11% | 8% | 27 | 177 | 64 s, lift, seed 8, 7:06 | 29 s, lift, seed 8, 6:34 | cloth (2 of 3) | cloth (95 of 102) |
 | 09 | four | 0.13 (2 downs) | 0.20 (3 downs) | 4 of 4 | 4 of 4 | 0 | 0 | 0 | 0 | 9:48 (8:41-10:39) | 9:28 (8:41-10:09) | 2% | 1% | 28 | 28 | 16 s, drive, seed 4, 9:03 | 16 s, drive, seed 4, 9:10 | knocking, cloth (1 of 2) | cloth (2 of 3) |
-| 10 | alone | 2.20 (23 downs) |  | 8 of 8 |  | 5 |  | 0 |  | 13:03 (11:46-14:43) |  | 4% |  | 108 |  | 37 s, star, seed 2, 10:02 |  | houses (12 of 23) |  |
-| 10 | four | 1.91 (37 downs) |  | 4 of 4 |  | 2 |  | 0 |  | 12:06 (10:30-13:06) |  | 1% |  | 67 |  | 41 s, star, seed 3, 10:19 |  | court (28 of 37) |  |
+| 10 | alone | 2.20 (23 downs) | 1.67 (17 downs) | 8 of 8 | 8 of 8 | 5 | 2 | 0 | 0 | 13:03 (11:46-14:43) | 12:42 (11:30-13:39) | 4% | 5% | 108 | 95 | 37 s, star, seed 2, 10:02 | 31 s, star, seed 3, 8:45 | houses (12 of 23) | court (9 of 17) |
+| 10 | four | 1.91 (37 downs) | 1.62 (29 downs) | 4 of 4 | 4 of 4 | 2 | 1 | 0 | 0 | 12:06 (10:30-13:06) | 11:12 (10:33-11:29) | 1% | 1% | 67 | 70 | 41 s, star, seed 3, 10:19 | 40 s, star, seed 2, 7:53 | court (28 of 37) | houses (17 of 29) |
 | 11 | alone | 1.41 (10 downs) |  | 8 of 8 |  | 3 |  | 0 |  | 8:52 (7:33-10:34) |  | 9% |  | 24 |  | 33 s, wagons, seed 5, 5:48 |  | wagons (9 of 10) |  |
 | 11 | four | 1.55 (33 downs) |  | 4 of 4 |  | 2 |  | 0 |  | 13:19 (11:49-14:27) |  | 5% |  | 22 |  | 68 s, run, seed 1, 6:31 |  | wagons (23 of 33) |  |
 | 12 | alone | 2.11 (17 downs) |  | 8 of 8 |  | 8 |  | 3 |  | 10:03 (7:25-15:10) |  | 6% |  | 28 |  | 49 s, door, seed 8, 6:23 |  | dark (15 of 17) |  |
@@ -19,6 +19,7 @@ Goals, downs of one player in 10 minutes: alone 1 to 2.5, with four 2 to 4.5.
 **Rows that are outside their goal, finish fewer games, or have more restarts or more "put at the goal" after**
 - 09, alone: outside its goal of 1 to 2.5: 0.32 -> 9.55 (above), was outside before; finishes fewer games: 8 -> 7 of 8; more restarts: 0 -> 94; more put at the goal: 1 -> 2; ONE GAME carries the number: seed 3 has 92 of 102 downs and 92 of 94 restarts (not finished); the other 7 games together have 1.22 (given for reading only, the table counts all games)
 - 09, four: outside its goal of 2 to 4.5: 0.13 -> 0.20 (below), was outside before
+- 10, four: outside its goal of 2 to 4.5: 1.91 -> 1.62 (below), was outside before
 
 **Falls apart from wounds:** the counter does not give them; its downs count both together.
 
@@ -36,6 +37,8 @@ Goals, downs of one player in 10 minutes: alone 1 to 2.5, with four 2 to 4.5.
 - after, 09, alone, seed 3: NOT finished after 25:00, last act cloth
 - after, 09, alone, seed 3, act cloth: 92 downs in this one act (the counter gives no time for a down)
 - after, 09, four, seed 1, act cloth: 2 downs in this one act (the counter gives no time for a down)
+- after, 10, alone, seed 1, act court: 4 downs in this one act (the counter gives no time for a down)
+- after, 10, four, seed 4, act houses: 9 downs in this one act (the counter gives no time for a down)
 
 ## Seconds to look at, before
 - before, 09, alone, seed 1, 7:20: put at the goal in lift
