@@ -51,10 +51,11 @@ Five downs alone prove little: the true value can be half to twice as much.
 | overpass | 0:06-0:25, 24 s, 0.0 | 0:06-0:07, 5 s, 0.0 |
 
 ### Where somebody hangs
-Both times at the **end of `armed`**, not in `truck` as the lab's line says (the act changes in the same second). Replayed both games with positions:
-one player **without** the cables stands at the truck (3622, -376), while whoever holds them stays 25 to 110 m west of it for two minutes and the act waits.
-- seed 2, four players: from about 3:40, player 2 is at the truck; players 1 and 3 hold cables, at x 3519 to 3599; put at the goal at 5:33.
-- seed 4, four players: from about 3:50, player 0 is at the truck; player 3 holds the cables, x 3508 to 3571, z -360, at times with 5 to 10 health; put at the goal at 5:50.
+Both times at the **end of `armed`**, not in `truck` as the lab's line says (the act changes in the same second). Replayed both games with positions.
+A player **without** the cables reaches the truck (3622, -376); whoever holds them does not come within 9 m, so the act waits. The lab puts all
+four at the goal when nobody has come closer than the best so far for two minutes.
+- seed 2: player 2 reaches the truck at about 3:40, then walks back west (x 3535 to 3582). Cables: players 1 and later 3, x 3519 to 3599. Put at the goal at 5:33.
+- seed 4: player 0 reaches the truck at about 3:50 and stays near it until at least 5:00. Cables: player 3, x 3508 to 3571, at times with 5 to 10 health. Put at the goal at 5:50.
 
 This is a bot's behaviour meeting the rule "a carrier within 9 m of the truck" (`content/missions/01-quiet-hours/index.ts`, `carried`). I do not say whether people would do the same.
 Nobody was seen hanging on the apartment floors, landings or doorsteps in these two games; I did not trace the other ten.
@@ -65,7 +66,7 @@ Mission 01, act `run`; the time is where the lab's recording of the miss ends.
 - seed 3, 1:21, runs back: `wing` only 44 %
 - seed 2, 1:34, runs back: `quiet` only 22 %
 - seed 1, 1:59, runs back: `quiet` only 47 %
-- act `armed`, four players: seed 2, 3:40 to 5:33, and seed 4, 3:50 to 5:50: the wait at the truck
+- act `armed`, four players: seed 2, 3:40 to 5:33, and seed 4, 3:50 to 5:50: the act waits for whoever holds the cables
 - act `home`: seed 3 (four) 1:55, seed 2 (alone) 1:43: 42 s and 38 s with nothing
 
 ## Left out
