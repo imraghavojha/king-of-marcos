@@ -1,5 +1,5 @@
-state: handoff
-step: the orders for 11 are done as far as they go without a count: chase, thief at the wheel, `run`. The handover is docs/handoff/missions-11-12.md
+state: working
+step: tester-l's count of the garage is read; now why `wagons` is harder after the garage (10 downs in 6 games alone): what the player brings along, from where he comes, who follows him
 ## Take over
 Goes in together with the garage (8e1af43f), after tester-l has said yes to it. On cloud/next alone it changes nothing for the worse, but it needs the garage to end the ride.
 1. "Mission 11: the chase is short enough" (the commit of this STATUS). Files: `content/missions/11-last-mile/` crew, guest, index, into, places, riders, NOTES.md; `tests/missions/last-mile.test.ts`; `tools/lab/zz-into.ts, zz-in.ts, zz-cut.ts`.
