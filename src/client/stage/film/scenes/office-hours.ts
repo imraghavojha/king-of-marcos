@@ -8,14 +8,13 @@ import { ending, opening, take } from '../compose.ts';
 import type { Handhold } from '../touch.ts';
 
 const GUN: Vec3 = [areas.gun.center[0], areas.gun.center[1] + 1.75, areas.gun.center[2]];
-const PRINT: Vec3 = [-645.6, -3.92, 218.7];
 
-/** January 11. A small part, printed in the dark. Then the building site across the street from the house it comes from, and four people below it. */
+/** January 11. Somebody with their hands on their head, and an army that has learnt to forge. Then the building site across the street from the house it comes from, and four people below it. */
 export const printer = opening('Office Hours', [
-  take(3.8, { from: [-644.98, -3.72, 219.42], to: [-645.08, -3.76, 219.3], look: PRINT, lens: 25, lensTo: 20, sharp: PRINT, range: 0.25, hand: 0.5 }),
-  take(3.4, { from: [-648.6, -3.35, 219.2], to: [-648.75, -3.38, 219.35], look: [-651.6, -3.45, 222.4], lens: 24, lensTo: 21, sharp: [-651.6, -3.45, 222.4], range: 0.7, hand: 0.9 }),
+  // Hands on a head, sharp, and behind them a forge in a room with a photocopier in it.
+  take(3.6, { from: [-648.3, -3.33, 218.95], to: [-648.5, -3.36, 219.15], look: [-651.2, -3.5, 222.8], lens: 29, lensTo: 26, sharp: [-649.5, -3.4, 220.15], range: 0.8, spread: 1.6, hand: 0.8 }),
   // The yard under the building site, and what hangs over it: seven open floors, and at the edge of the topmost one something that waits.
-  take(5.8, { from: [-759.6, -2, 301.8], to: [-760.6, -1.3, 300.6], look: [-783, 13, 272], lookTo: [-786, 24, 267], lens: 42, lensTo: 37, hand: 0.8 }),
+  take(5.2, { from: [-759.6, -2, 301.8], to: [-760.6, -1.3, 300.6], look: [-783, 13, 272], lookTo: [-786, 24, 267], lens: 42, lensTo: 37, hand: 0.8 }),
 ], { facing: 1.09, grade: { stops: -0.35, saturation: 0.8, contrast: 1.28, vignette: 0.42 } });
 
 /** The gun's own frame: x to its right, y up, z behind it. It is read once, at the shot. */
@@ -65,6 +64,6 @@ const OVER = ['won', 'caught', 'drawn', 'silent', 'stays'];
 const EDGE: Handhold[] = TABLE.flatMap(([x, y, z]) => [-0.6, -0.48, -0.36, -0.24, -0.12, 0, 0.12, 0.24, 0.36, 0.48, 0.6].map((u): Handhold => ({ at: [x + u, y + 0.8, z + 0.24], normal: [0, 1, 0], along: [0, 0, -1], reach: 0.78 })));
 export const talk: Walk = {
   on: (f) => f.has('bench/come') && !OVER.some((e) => f.age('bench/' + e) > 1.2),
-  back: 1.3, low: 0.22, lens: 40, pace: 0.5, beside: true, holds: EDGE,
+  back: 1.45, low: 0.12, lens: 38, pace: 0.5, beside: true, wide: 0.36, holds: EDGE,
   look: () => ({ stops: -3, contrast: 1.4, saturation: 0.86, warmth: 0.08, vignette: 0.5, haze: 1.2, fill: 0.05 }),
 };
