@@ -1,4 +1,4 @@
-next, part 2 of 8, new red 4
+next, part 3 of 8, new red 4
 
 state: done
 step: The deaf guard once more, commit 34f9499a, 32 of 32 games

@@ -1,6 +1,6 @@
 # The lab on cloud/next, whole missions
 
-Commit 4d65fd8e. `npm run lab -- <mission> --seeds 2`, then `npm run lab -- moments <mission> --draw` (no graphics chip here), then `npm run lab -- curve <mission> --crews 1,4 --seeds 2` for the downs. 4 of 16 missions.
+Commit 4d65fd8e. `npm run lab -- <mission> --seeds 2`, then `npm run lab -- moments <mission> --draw` (no graphics chip here), then `npm run lab -- curve <mission> --crews 1,4 --seeds 2` for the downs. 6 of 16 missions.
 
 ## New red
 
@@ -21,6 +21,8 @@ Nothing so far that is red only because a built file is missing.
 | 03-dine-in | 25 of 25 | stranger lost `among` 2x | none | **5 of 7** | 0.00 | 0.00 |
 | 06-home-court | 23 of 25, 2 still getting on | stranger lost `pens` 2x<br>stranger lost `out` 2x<br>stranger lost `missing` 2x<br>stranger lost `ready` 2x | none | **7 of 7** | 0.00 | 0.26 |
 | 09-top-down | 25 of 25 | none | none | **6 of 7** | 0.00 | 0.00 |
+| 14-office-hours | 25 of 25 | stranger lost `site` 2x<br>stranger lost `store` 1x<br>stranger lost `gun` 1x | none | **6 of 7** | 0.52 * | 0.96 |
+| 16-first-day | 25 of 25 | stranger lost `hill` 2x | snapshot `hill` 1x | no big moment | 0.52 * | 0.70 |
 
 Finished: to the end, or two acts further after the misbehaviour. Downs are per player; * somebody was helped on, or it did not end. The place is x, y, z in metres.
 
@@ -53,3 +55,18 @@ Finished: to the end, or two acts further after the misbehaviour. Downs are per 
 - **big moment may miss** by whoever runs back: runs back: "slides" in sight for 42% of the 5.9 s, more than half is needed
 - Goes down, alone (2 games), 10.6 min: nobody goes down
 - Goes down, with four (1 game), 9.4 min: nobody goes down
+
+### 14-office-hours
+- **stranger lost**, act `site`, at (-795, -5, 293), 2x, first 12:00 stranger 1: 243 s, most of them with enemies about, without getting nearer, still 100 m to go. Followed light "stairLow" 32x, light "stairHigh" 31x, light "wayLightstair" 29x. At the goal there is light "craneTip" and light "loadWork", but it did not draw him
+- **stranger lost**, act `store`, at (-729, 7, 252), 1x, first 14:10 stranger 2: 243 s, most of them with enemies about, without getting nearer, still 97 m to go. Followed light "fire" 7x, light "print" 5x, light "burnt" 3x. At the goal there is light "wayLightstore" and light "storeIn", but it did not draw him
+- **stranger lost**, act `gun`, at (-718, 8, 188), 1x, first 17:40 stranger 2: 81 s without getting nearer, still 129 m to go. Followed light "storeFire" 8x, light "life/fish/lampfire" 4x, voice "aadin: My ears. Whose idea was that?". At the goal there is light "gunFire" and light "hoistLight", but it did not draw him
+- **big moment MISSED** by whoever goes down: goes down: after the fall in "hook", "hook" in sight for 35% of the 7.7 s, more than half is needed
+- Goes down, alone (2 games), 9.6 min: `store` 1 (helped on at 5:23, 6:23)
+- Goes down, with four (1 game), 7.8 min: `store` 2, `gun` 1
+
+### 16-first-day
+- **stranger lost**, act `hill`, at (-163, -18, -142), 2x, first 13:50 stranger 1: 81 s without getting nearer, still 209 m to go. Followed light "far/signal" 3x, light "life/lesson/lampfire" 2x, voice "aadin: They’re not looking at us.". At the goal there is no light, nobody looks there and no voice comes from there
+- **snapshot**, act `hill`, at (-134, -7, 8), 1x, first 4:55 jumper 1: 41 KB/s for one player, 40 are allowed
+- Goes down, alone (2 games), 9.6 min: `wall` 1 (helped on at 2:19)
+- Goes down, with four (1 game), 7.1 min: `wall` 2
+- Other rules: soldiers stacked in `wall` 2x
