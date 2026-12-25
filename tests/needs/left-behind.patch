@@ -1,0 +1,43 @@
+diff --git a/content/missions/09-top-down/index.ts b/content/missions/09-top-down/index.ts
+index e99e920d..34fc7393 100644
+--- a/content/missions/09-top-down/index.ts
++++ b/content/missions/09-top-down/index.ts
+@@ -3,7 +3,7 @@ import type { Action, Beat, Encounter, Mission, MissionContext } from '../../../
+ import type { PlayerState } from '../../../src/shared/types.ts';
+ import { fit } from '../../../src/shared/stride.ts';
+ import { CAUGHT, SHAFT, AWAY, BACK, areas, piles, building, clearance, course, ladders, levels, OPEN, spot, start, starts, START_YAW, structures, TO, floorOf } from './places.ts';
+-import { brace, drops, fell, finale, follow, highest, linger, living, lowest, standing } from './tower.ts';
++import { brace, drops, fell, finale, follow, highest, linger, living, lowest, occupied, standing } from './tower.ts';
+ import { MOMENT, lean, leaning, settled, split } from './lean.ts';
+ import { cloth, clothGoal, hanging, helper, ROLLS, rolls } from './cloth.ts';
+ import { apart, banner, ROUND, roundGoal, signing, climbers, curious, dazed, empty, guard, hospital, rubble, run, runners, sewers, sidestep, tables } from './people.ts';
+@@ -413,7 +413,8 @@ export default {
+       region: ['around'],
+       enter: 'done',
+       quiet: true,
+-      beacon: () => null,
++      // It falls only when nobody is in it. Whoever stayed behind while the others drove off has to be told.
++      beacon: (c) => (c.elapsed > FALLS && !fell(c, 6) && occupied(c, 6) ? 'van' : null),
+       // The scene runs over the last fifteen seconds and goes dark while the building still falls. src/client/stage/film/scenes/top-down.ts
+       arrive: [{ director: false }, cue('look/back'), cue('film/down')],
+       beats: [
+diff --git a/tests/missions/top-down-way.test.ts b/tests/missions/top-down-way.test.ts
+index 79b8d702..86fe332f 100644
+--- a/tests/missions/top-down-way.test.ts
++++ b/tests/missions/top-down-way.test.ts
+@@ -528,3 +528,15 @@ test('outside, and nobody ever looks round: it falls all the same, and no empty
+   assert.equal(t.act(), 'look');
+   assert.equal(v.route, undefined, 'nobody drives it any more');
+ });
++test('the last picture: whoever stayed in the house is shown the way out, and it falls once he is', built, async () => {
++  const t = await tower(2, 5), { g } = t, [in_, out] = g.s.players;
++  g.runtime.act({ goto: 'look' });
++  t.put(in_, spot(1, 0, 0));
++  t.put(out, [112, -35.5, 157]);
++  t.wait(12);
++  assert.equal(t.act(), 'look');
++  assert.ok(g.s.objective?.target && flat(g.s.objective.target, M.areas.van.center) < 1, 'nobody told him, and the others wait for ever');
++  t.put(in_, [112, -35.5, 159]);
++  for (let k = 0; k < 30 * 25 && t.act() === 'look'; k++) t.step();
++  assert.equal(t.act(), 'end');
++});
